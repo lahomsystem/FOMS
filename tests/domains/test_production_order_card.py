@@ -193,7 +193,7 @@ def test_hand_check_on_is_refused_while_the_order_card_is_in_work(client, people
     login(client, people["lead"])
     resp = check_step(client, card.id, "cut", True)
     assert resp.status_code == 409 and code(resp) == "PART_USES_CARDS"
-    assert resp.get_json()["error"] == ORDER_CARD_LEFT_MESSAGE == "도면 없음 1장이 미완료예요. 그 장을 완료하면 자동으로 작업 완료 처리돼요."
+    assert resp.get_json()["error"] == ORDER_CARD_LEFT_MESSAGE == "'도면 없음'이 미완료예요. 완료하면 자동으로 작업 완료 처리돼요."  # 사장님 답 41
     assert resp.get_json()["data"]["left"] == 1 and resp.get_json()["data"]["total"] == 1
     assert check_step(client, card.id, "edge", True).status_code == 200  # @order 를 안 쓴 파트는 손 체크 그대로
 

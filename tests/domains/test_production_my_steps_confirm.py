@@ -217,7 +217,7 @@ def test_steps_tab_order_card_in_work_shows_left_instead_of_finish(client, cohor
     page = get_html(client, HOME + "?tab=steps")
     row = _row(page, working)
     assert CARDS in row and f'data-foms-home-step-done data-order-id="{working}"' not in row
-    assert "도면 없음 1장이 미완료예요. 그 장을 완료하면 자동으로 작업 완료 처리돼요." in row  # 까닭 = 공정 API 거절 글 그대로
+    assert "&#39;도면 없음&#39;이 미완료예요. 완료하면 자동으로 작업 완료 처리돼요." in row  # 까닭 = 공정 API 거절 글 그대로(사장님 답 41)
     plain_row = _row(page, plain)
     assert f'data-foms-home-step-done data-order-id="{plain}"' in plain_row and CARDS not in plain_row
 
