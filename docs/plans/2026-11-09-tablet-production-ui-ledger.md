@@ -3020,6 +3020,12 @@
 - 같은 커밋: 작업 시트 회색 [제작 완료] 누름 글 — '도면 없음' 카드 주문은 `sheets` 0 이지만 장 `@order` 한 장(`total_n` 1)이라 "도면이 없어요 — …" 대신 서버 글 "미완료가 있어요 — 엣지 1장 · …"(`foms-production-sheet-parts.js` why 한 줄, 핀 `20261128e`). 새 시험 `test_production_sheet_why_order_card_1128`(옛 JS 에서 실패 확인 · 음성 대조 = 장 0 자료는 옛 글).
 - 다시 넓은 시험: `20190 passed, 6 skipped` · 하네스 `687 passed`. 짧은 걷기(합친 가지, 가짜 주문): sim/q `walk_fix.py M` — B1 · B2 · G1 · G3 · PC · 폰 값이 일꾼 A 와 모두 같음, B3 만 다름(판 = 7번 줄 라온 [재단 완료], 목록이 그 줄로 굴러 고른 줄 보임 `sel_visible` true · `list_top` 417). sim/r `w_r.py` — 시작 창 사람 고르기 받기 GET 1 · 실행 POST 1(200) · 표시 줄 같음, 다른 것은 시각과 카드 순서(G1 덜 간 것부터 — 맞음)뿐. **사장님께 물을 것**: 판이 목록 밖 줄을 고르면 처음 화면이 그 줄 쪽으로 내려가 1~4번 줄이 위로 숨는다 — 평가자 둘째 안(맨 위 줄 고름)을 더할지.
 
+### B 몫 스테이징 올라감 (11-28 밤 23)
+
+- `safe_push.sh`: 스캔 다섯 0 · alembic 머리 하나 · smoke `22862 passed, 842 skipped` + `171 passed, 27 skipped` · DIRTY 0 BEHIND 0 · push `1654f20ce..95f19960f` → deploy.
+- CI(`95f19960`): FOMS CI · Harness CI · FOMS PostgreSQL Lane · perf-gate(staging) 모두 success. 배포 일치: staging `95f19960` SUCCESS · production `35d809bb` 그대로.
+- 사장님께 물음: B3 둘째 안 더할지 · "도면 없음 1장이 미완료예요…" 글 · 운영 올림 때 · "status bar" = 띠 막대 맞는지.
+
 ### 지금 상태(옛 기록 — 11-27 낮, CTX-GATE 55%. 최신은 바로 위 절들)
 
 - 운영 = #923(`5a541eadc`). 그 뒤 것은 모두 스테이징에만 — 다음 운영 올림은 `99700357a` 뒤 이 세션 커밋 전부(사장님이 말씀하실 때만).
