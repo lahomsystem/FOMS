@@ -39,7 +39,7 @@ PIN = "20261129v"  # 닿음 문 · 쓰는 상태 JS(pen-touch.js · pen.js) — 
 INK_PIN = "20261129w"  # 그리기 JS 둘(pen-live.js · pen-ink.js — 2026-11-29 쓸 때 지연 줄이기)
 VIEW_PIN = "20261129w"  # 보기 JS(켬 · 꺼짐 같은 핀 — w: 쓰기 JS 넷을 차례로 받는다)
 ZOOM_PIN = "20261129v"  # 확대 JS(켬 · 꺼짐 같은 핀 — v: 손날 문)
-CSS_PIN = "20261129v"  # pen-record.css 만 — 11-29 v: 쓰는 화면 touch-action · 진단 띠 · 11-29 a: 보는 줄 이름 칸 안 줄임 · '‹ 닫기' 19px(UI 평가 G11 · D15)
+CSS_PIN = "20261129x"  # pen-record.css 만 — 11-29 x: 펜으로 찍는 동안 누른 꼴(.is-pen-down) · v: 쓰는 화면 touch-action · 진단 띠 · 11-29 a: 보는 줄 이름 칸 안 줄임 · '‹ 닫기' 19px(UI 평가 G11 · D15)
 NOTE = {"version": 3, "by": "김재단", "at": "11/27 16:40", "view_url": "/api/files/view/orders/9/production/note3.png"}
 # 바탕 커밋(881aca26c) home_parts_overlays.html 의 도면 보기 — 스위치 꺼짐이면 한 글자도 같아야 한다(머리 줄 · 아래 줄).
 # 2026-11-29 아래 줄 [크게] · [도면 수정 요청](UI 평가 G9 · G5)은 켬 · 꺼짐 같이 더했다(아래 줄은 켬에서도 이 꼴 그대로)
