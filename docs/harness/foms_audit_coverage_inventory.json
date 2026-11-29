@@ -2884,7 +2884,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "add_user",
-      "lineno": 986,
+      "lineno": 987,
       "methods": [
         "POST"
       ],
@@ -2893,7 +2893,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "approve_user",
-      "lineno": 1299,
+      "lineno": 1301,
       "methods": [
         "POST"
       ],
@@ -2902,7 +2902,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "delete_user",
-      "lineno": 1223,
+      "lineno": 1225,
       "methods": [
         "POST"
       ],
@@ -2911,7 +2911,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "edit_user",
-      "lineno": 1062,
+      "lineno": 1063,
       "methods": [
         "POST"
       ],
@@ -2920,7 +2920,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "handle_reset_request",
-      "lineno": 1397,
+      "lineno": 1399,
       "methods": [
         "POST"
       ],
@@ -2929,7 +2929,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "login",
-      "lineno": 478,
+      "lineno": 479,
       "methods": [
         "POST"
       ],
@@ -2938,7 +2938,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "logout",
-      "lineno": 570,
+      "lineno": 571,
       "methods": [
         "POST"
       ],
@@ -2947,7 +2947,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "password_reset_request",
-      "lineno": 783,
+      "lineno": 784,
       "methods": [
         "POST"
       ],
@@ -2956,7 +2956,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "profile",
-      "lineno": 1445,
+      "lineno": 1447,
       "methods": [
         "POST"
       ],
@@ -2965,7 +2965,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "register",
-      "lineno": 678,
+      "lineno": 679,
       "methods": [
         "POST"
       ],
@@ -2974,7 +2974,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "reject_user",
-      "lineno": 1361,
+      "lineno": 1363,
       "methods": [
         "POST"
       ],
@@ -2983,7 +2983,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "switch_back",
-      "lineno": 649,
+      "lineno": 650,
       "methods": [
         "POST"
       ],
@@ -2992,7 +2992,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "switch_user",
-      "lineno": 596,
+      "lineno": 597,
       "methods": [
         "POST"
       ],
