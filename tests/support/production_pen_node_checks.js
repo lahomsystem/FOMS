@@ -5,6 +5,8 @@
 // (쓰는 층 rect = 좌표 기준 크기라 x · y 가 곧 기록 좌표) · {do:'tool'|'color'|'width', v} · {do:'btn', v} 쓰는 줄 단추(undo · redo · save · cancel ·
 // keep · drop · fit) · {do:'text', x, y, value} 글 놓기 · {do:'synced'} 30초 받아 오기 뒤 카드 고침 사건 · {do:'escape'} · {do:'show', v} ·
 // {do:'sheet', i} · {do:'release'} 붙잡아 둔 저장 응답 풀기. 쓰기 응답은 writes 를 차례로(hold:true 면 release 까지 붙잡음).
+// 2026-11-29 펜 입력(닿음 문 · 손날 문): {do:'ev', list:[{t:'pointer…', k, x, y, b(buttons), p(pressure), id} | {t:'touch…', all:[[id,x,y,r]…], ch:[…]}]}
+// 쓰는 층 위 날 사건 · {do:'wait', ms} 시계 앞으로(Date.now) · want.search = 주소 ?뒤(진단 띠 ?pendebug=1). 그림 rect 는 확대 transform 을 따른다.
 // 결과는 stdout JSON {out: [step 마다 모습]}.
 'use strict';
 const fs = require('fs');
@@ -60,6 +62,8 @@ const calls = { gets: [], writes: [], timers: 0 };
 let held = null;
 const queue = (want.writes || []).slice();
 const winListeners = {};
+let clock = 1000000;
+const intervals = []; // 걸음마다 한 번씩 돈다(진단 띠 보이기 · 숨기기)
 
 function svgRect(n) { // 쓰는 층 rect = viewBox 크기(보이는 px = 기록 좌표)
   const vb = String(n.getAttribute('viewBox') || '0 0 10 10').split(/\s+/).map(Number);
@@ -110,7 +114,7 @@ function resolveWrite() {
 }
 const ctx = {
   console, JSON, Math, Object, Array, String, Number, Boolean, Error, Proxy, Promise, isNaN, isFinite, encodeURIComponent, document, FormData,
-  Date: { now: () => 1000000 },
+  Date: { now: () => clock }, location: { search: want.search || '' }, setInterval: (f) => intervals.push(f),
   setTimeout: () => { calls.timers += 1; return calls.timers; }, clearTimeout: () => {},
   fomsUiZoom: () => want.ui_zoom || 1,
   fomsCsrfToken: () => 'tok-1',
@@ -151,7 +155,11 @@ Object.assign(img, { style: { transform: '' }, complete: true, naturalWidth: nat
 stage.style = {};
 stage.setPointerCapture = () => {};
 stage.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 600, right: 800, bottom: 600 });
-img.getBoundingClientRect = () => ({ left: 50, top: 50, width: 700, height: 500, right: 750, bottom: 550 });
+img.getBoundingClientRect = () => { // 확대 transform(scale)을 따른다 — 가운데(400, 300) 기준
+  const m = /scale\(([\d.]+)\)/.exec(img.style.transform || '');
+  const k = m ? Number(m[1]) : 1;
+  return { left: 400 - 350 * k, top: 300 - 250 * k, width: 700 * k, height: 500 * k, right: 400 + 350 * k, bottom: 300 + 250 * k };
+};
 const textBox = viewer.querySelector('[data-pp-ptext]');
 if (textBox) { textBox.value = ''; textBox.style = {}; }
 
@@ -187,6 +195,8 @@ function snap(extra) {
     meta: q('[data-pp-pmeta]') && !q('[data-pp-pmeta]').hidden ? txt(q('[data-pp-pmeta]')) : null,
     show: q('[data-pp-pshow]') && !q('[data-pp-pshow]').hidden ? (pressed('[data-pp-show]') || { getAttribute: () => '' }).getAttribute('data-pp-show') : null,
     write: q('[data-pp-pen-open]') ? { hidden: q('[data-pp-pen-open]').hidden, text: txt(q('[data-pp-pen-open]')) } : null,
+    zoom: ctx.FomsPartsZoom ? ctx.FomsPartsZoom.state() : null, inking: !!(pen && pen.inking()),
+    dbg: body.querySelector('[data-pp-pendbg]') ? { hidden: body.querySelector('[data-pp-pendbg]').hidden, text: body.querySelector('[data-pp-pendbg]').textContent } : null,
     loaded: loaded.slice(), gets: calls.gets.slice(), writes: calls.writes.slice(), has_pen: !!ctx.FomsPen,
     card: card ? { v: card.getAttribute('data-note-v'), by: card.getAttribute('data-note-by'), at: card.getAttribute('data-note-at'),
       url: card.getAttribute('data-note-url'), tag: !!card.querySelector('[data-pp-ptag]'), aria: card.querySelector('[data-pp-open]').getAttribute('aria-label') } : null,
@@ -199,6 +209,17 @@ function pointer(type, pts) {
   pts.slice(1).forEach((xy) => ev('pointermove', xy));
   ev('pointerup', pts[pts.length - 1]);
   return first.defaultPrevented;
+}
+function raw(o) { // 날 사건 하나 — pointer 는 buttons · pressure 를 준 것만 싣는다(옛 걸음과 같게), touch 는 Touch 꼴(반지름 r)
+  if (o.t.indexOf('touch') === 0) {
+    const mk = (a) => ({ identifier: a[0], clientX: a[1], clientY: a[2], radiusX: a[3] || 0, radiusY: a[3] || 0 });
+    return D.dispatch(stage, o.t, { touches: (o.all || []).map(mk), changedTouches: (o.ch || []).map(mk), cancelable: true });
+  }
+  const ex = { pointerId: o.id || 7, pointerType: o.k || 'pen', button: o.t === 'pointermove' ? -1 : (o.btn || 0), clientX: o.x, clientY: o.y, cancelable: true };
+  if (o.b !== undefined) { ex.buttons = o.b; }
+  if (o.p !== undefined) { ex.pressure = o.p; }
+  if (o.w !== undefined) { ex.width = o.w; ex.height = o.w; }
+  return D.dispatch(stage, o.t, ex);
 }
 const flush = () => new Promise((ok) => setImmediate(ok));
 
@@ -233,12 +254,17 @@ const flush = () => new Promise((ok) => setImmediate(ok));
       D.dispatch(q('[data-pp-show="' + s.v + '"]'), 'click');
     } else if (s.do === 'sheet') {
       D.dispatch(q('[data-pp-sheet="' + s.i + '"]'), 'click');
+    } else if (s.do === 'ev') {
+      s.list.forEach(raw);
+    } else if (s.do === 'wait') {
+      clock += s.ms;
     } else if (s.do === 'release') {
       const ok = held;
       held = null;
       if (ok) { ok(resolveWrite()); }
     }
     for (let i = 0; i < 6; i += 1) { await flush(); }
+    intervals.forEach((f) => f());
     out.push(snap(extra));
   }
   process.stdout.write(JSON.stringify({ out }));

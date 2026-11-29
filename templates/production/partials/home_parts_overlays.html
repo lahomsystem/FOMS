@@ -69,7 +69,7 @@
       보는 줄: [‹ 닫기] · 고객 #주문 · 품목 · 도면 1 · 2 · 3(기록 있으면 보라 점) · 쓴 사람 시각 · [생산 기록 | 원본] · [기록 쓰기]/[기록 고치기] —
       장 묶음 · 점 · 시각 · 바꾸기는 foms-production-parts-viewer.js 가 카드 data-note-* 로 그린다(그림 주소만 바꾼다).
       아래 줄(.pp-vbot — ◀ ▶ · 닫기 · 파트 단추)은 보는 상태에서 그대로(12번 답), 쓰는 상태에서만 숨긴다(foms-production-pen.js).
-      [기록 쓰기] · 쓰는 줄 · 묻는 줄은 쓰기 문을 지난 사람(판 설정 pen.can_write)에게만 — 누르면 쓰기 JS 둘을 그때 받는다(첫 화면 값 0). -#}
+      [기록 쓰기] · 쓰는 줄 · 묻는 줄은 쓰기 문을 지난 사람(판 설정 pen.can_write)에게만 — 누르면 쓰기 JS 셋(ink → touch → pen)을 그때 받는다(첫 화면 값 0). -#}
   <header class="pp-pbar" data-pp-pbar>
     <div class="pp-pset" data-pp-pview>
       <button type="button" class="pp-pb pp-pb--plain" data-pp-v-close>‹ 닫기</button>
@@ -79,7 +79,7 @@
       <span class="pp-psp"></span>
       <span class="pp-pmeta" data-pp-pmeta hidden></span>
       <span class="pp-seg" role="group" data-pp-pshow hidden><button type="button" data-pp-show="note" aria-pressed="false">생산 기록</button><button type="button" data-pp-show="orig" aria-pressed="true">원본</button></span>
-      {% if pen_w %}<button type="button" class="pp-pb pp-pb--pri" data-pp-pen-open data-pp-pen-ink="{{ url_for('static', filename='js/production/foms-production-pen-ink.js') }}?v=20261128q" data-pp-pen-js="{{ url_for('static', filename='js/production/foms-production-pen.js') }}?v=20261128q" hidden>기록 쓰기</button>{% endif %}
+      {% if pen_w %}<button type="button" class="pp-pb pp-pb--pri" data-pp-pen-open data-pp-pen-ink="{{ url_for('static', filename='js/production/foms-production-pen-ink.js') }}?v=20261129v" data-pp-pen-touch="{{ url_for('static', filename='js/production/foms-production-pen-touch.js') }}?v=20261129v" data-pp-pen-js="{{ url_for('static', filename='js/production/foms-production-pen.js') }}?v=20261129v" hidden>기록 쓰기</button>{% endif %}
     </div>
     {% if pen_w %}
     <div class="pp-pset" data-pp-pedit hidden>

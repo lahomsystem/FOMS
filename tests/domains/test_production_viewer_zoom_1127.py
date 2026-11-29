@@ -31,7 +31,7 @@ CHECK = ROOT / "tests/support/production_viewer_zoom_node_checks.js"
 JS = ROOT / "static/js/production"
 VIEWER_JS = JS / "foms-production-parts-viewer.js"
 ZOOM_JS = JS / "foms-production-parts-zoom.js"
-PIN = "20261129p"  # 11-29 e: 아래 줄 [크게](G9) — 보기 JS 도 같은 핀(펜 켬 · 꺼짐 한 핀)
+PIN = "20261129v"  # 11-29 v: 펜 입력 손날 문 · 11-29 e: 아래 줄 [크게](G9) — 보기 JS 도 같은 핀(펜 켬 · 꺼짐 한 핀)
 
 
 @pytest.fixture

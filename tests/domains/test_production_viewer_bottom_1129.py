@@ -31,7 +31,7 @@ from tests.support.production_part_claim_seed import login, make_user
 ROOT = Path(__file__).resolve().parents[2]
 CHECK = ROOT / "tests/support/production_viewer_zoom_node_checks.js"
 PARTS_CSS = ROOT / "static/css/contexts/production/parts.css"
-PIN = "20261129p"
+PIN = "20261129v"  # 11-29 v: 펜 입력 손날 문(확대 usable(e)) · 쓰기 JS 셋 사슬
 CARRIER = '<span class="pp-req" data-pp-req data-pp-req-opts="'
 BOTTOM = re.compile(r'data-pp-v-by></span>\s*'
                     r'<button type="button" class="foms-prod-home__btn pp-vbig" data-pp-v-big aria-pressed="false">크게</button>\s*'
