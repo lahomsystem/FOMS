@@ -301,6 +301,9 @@ _MAIN_RAW_WRITER_FILES = {
     "foms/api/production/orders.py",
     "foms/services/erp_sync_columns.py",
     "foms/services/orders/as_cycle_service.py",
+    # 보류를 풀며 진행하는 생산 길의 보류 축 풀기(2026-11-29) — 단계를 옮기지 않는다: 이미 정해진 축에서 옛 status 칸만 다시 계산
+    # (ON_HOLD → 그 단계 글). 생산 진입은 부르는 길(제작 시작 command)의 도면 게이트가 그대로 본다.
+    "foms/services/orders/hold_axis_release.py",
     "foms/services/orders/order_create.py",
     "foms/services/orders/order_transition_service.py",
     "foms/services/orders/repair_order_state_axes.py",
