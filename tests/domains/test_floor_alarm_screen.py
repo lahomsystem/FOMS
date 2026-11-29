@@ -18,8 +18,9 @@ BELL = "production/partials/notif_bell.html"
 PART = "production/partials/floor_alarm.html"
 INCLUDE = "{% include 'production/partials/floor_alarm.html' %}"
 PIN = "20261128b"  # floor-alarm.css · foms-floor-alarm.js — 11-28 b: 띠가 머리 줄 아래 한 줄 · 서버가 닫은 알람 바로 빼기 · 판 받아 오기
-#: 긴급 창 공용 자산 핀 — 11-28 b: foms-urgent-alert.js dismiss(서버가 닫은 생산 알람을 같은 창에서 바로 뺌), 나머지 둘은 그대로
-URGENT_PINS = {"css/components/foms-urgent-alert.css": "20261128a", "js/foms/urgent-sound.js": "20261128a",
+#: 긴급 창 공용 자산 핀 — 11-28 b: foms-urgent-alert.js dismiss(서버가 닫은 생산 알람을 같은 창에서 바로 뺌),
+#: 11-29 a: urgent-sound.js 생산 알람이 누르기 전에도 소리 장치를 만들어 봄(test_floor_alarm_sound_wake_1129), CSS 는 그대로
+URGENT_PINS = {"css/components/foms-urgent-alert.css": "20261128a", "js/foms/urgent-sound.js": "20261129a",
                "js/foms/foms-urgent-alert.js": "20261128b"}
 
 

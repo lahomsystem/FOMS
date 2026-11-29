@@ -153,11 +153,19 @@
       timers.push(setTimeout(function () { if (active && kind === name) ring(name, w[1]); }, w[0] * 1000));
     });
   }
+  // 생산 알람은 누르기 전에도 소리 장치를 만들어 본다 — 브라우저가 허락하면(홈 화면 앱 · 같은 사이트에서 이미 누름, §3-3 의 5 · §3-5)
+  // 바로 'running' 으로 생겨 운다. 허락하지 않으면 멈춘 채 생기고, 다음 누름(prime → prepare)이 그 장치를 깨운다. 사이렌(긴급 호출)은 그대로.
+  function wake(name) {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (ctx || !kindOf(name) || !Ctx) return;
+    try { ctx = new Ctx(); wave = null; } catch (e) { ctx = null; }
+  }
   function start(name) {
     stop();
     active = true;
     kind = kindOf(name);
     since = Date.now();
+    wake(name);
     if (!ctx || ctx.state !== 'running') {
       report('사이렌 소리를 켜려면 소리 켜기·시험을 눌러 주세요.');
       return;
@@ -203,7 +211,7 @@
   }
   window.FOMSUrgentSound = {
     start: start, stop: stop, test: test, sync: sync, toggle: toggle, state: state, plan: plan, kind: kindOf,
-    play: function (name) { if (!voice) ring(kindOf(name), 0); } // 띠 소리처럼 한 번만 — 울리는 중이면 끊지 않는다
+    play: function (name) { wake(name); if (!voice) ring(kindOf(name), 0); } // 띠 소리처럼 한 번만 — 울리는 중이면 끊지 않는다
   };
   document.addEventListener('click', prime);
   document.addEventListener('keydown', prime);
