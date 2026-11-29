@@ -198,6 +198,10 @@ function counts() {
     } else if (s.do === 'bulk') {
       click(body.querySelector('[data-pp-act="bulk"]'));
       out.push({ do: 'bulk', modal: modalState() });
+    } else if (s.do === 'bulkword') { // 판 머리 일괄 단추 — 보이는 글('모두'는 한 장이면 숨김, 2026-11-29 D6 ①)
+      const b = body.querySelector('[data-pp-act="bulk"]');
+      const all = b && b.querySelector('[data-pp-all]');
+      out.push({ do: 'bulkword', hidden: b ? b.hidden : null, count: b ? text(b.querySelector('[data-pp-count="unseen"]')) : null, all_hidden: all ? all.hidden : null });
     } else if (s.do === 'head') {
       out.push({ do: 'head', text: text(body.querySelector('[data-pp-unseen-text]')) });
     } else if (s.do === 'wait') { // 받을 사람 목록 같은 읽기 답이 창에 그려질 때까지 한 박자

@@ -132,7 +132,7 @@ def test_cut_account_sees_cards_view_buttons_bulk_and_one_modal(client, cohort):
     assert block.count("data-pp-card ") == 4 and 'data-key="oa/d0.png"' not in block  # 3 + 2 장 — 내가 담은 d0 은 '내 공정' 탭(11-28)
     assert all(f'data-pp-view="{view}"' in block for view in ("all", "done"))  # 칸 = 전체 도면 · 완료 둘('내 작업'만 없앰 — 11-28 답 10)
     assert 'data-pp-count="all">4<' in block and 'data-pp-view="need"' not in block and 'data-pp-count="done">1<' in block  # 칸 숫자 = 뺀 뒤
-    assert 'data-pp-act="bulk"' in block and "<span>남은 <span data-pp-count=\"unseen\">1</span>장 모두 기본</span>" in block
+    assert 'data-pp-act="bulk"' in block and "<span>남은 <span data-pp-count=\"unseen\">1</span>장<span data-pp-all hidden> 모두</span> 기본</span>" in block  # 한 장 = \"남은 1장 기본\"(D6 ①)
     assert block.count('data-pp-act="basic"') == 1 and block.count('data-pp-act="take"') == 1  # 안 본 장 하나
     assert "<b>박재단 작업\u00a0중</b>" in block and "pp-st-taken" in block and 'data-pp-act="join">재단 같이&nbsp;작업</button>' in block
     assert "기본 · 박재단" in block and "재단 완료 · 김재단" in block
@@ -183,11 +183,11 @@ def test_part_account_steps_tab_hidden_and_redirected_on_any_device(client, coho
     for ptr in ("coarse", "fine"):
         _login(client, me, ptr=ptr)
         html = _get(client, HOME + "?tab=steps")
-        assert 'data-foms-home-tab="date"' in html and ">남은 공정 <small>" not in html
+        assert 'data-foms-home-tab="date"' in html and ">남은 공정 <small" not in html
     # 대조군: 파트 없는 생산 계정은 '내 공정' 탭 그대로
     _login(client, _user("생산사람"))
     html = _get(client, HOME + "?tab=steps")
-    assert 'data-foms-home-tab="steps"' in html and ">남은 공정 <small>" in html
+    assert 'data-foms-home-tab="steps"' in html and ">남은 공정 <small" in html
 
 
 def test_part_account_on_mouse_device_gets_no_cards(client, cohort):
@@ -276,10 +276,10 @@ def test_date_tab_html_equals_before_except_parts_link(client, cohort, monkeypat
     # 파트 규칙을 끈 화면 = P15-5 전 화면(판 · 탭 · '내 공정' 숨김 모두 없음)
     monkeypatch.setattr("foms.web.production.home.part_view_mode", lambda user: "none")
     before = _normalize(_get(client, HOME))
-    flow = re.findall(r'<a class="foms-prod-home__navtab" href="/erp/production/home\?tab=crew" data-flow-tab="crew">작업 중 <small data-flow-count="crew">\d+</small></a>\n|'
+    flow = re.findall(r'<a class="foms-prod-home__navtab" href="/erp/production/home\?tab=crew" data-flow-tab="crew">작업 중 <small data-flow-count="crew" data-unit="장">\d+</small></a>\n|'
                       r'<script src="/static/js/production/foms-production-flow\.js\?v=[^"]+" defer></script>\n', now)  # 2026-11-28 흐름 탭 · 스크립트도 뺀다
-    assert len(flow) == 2 and re.sub("|".join(map(re.escape, [tab_line.group(0), *flow])), "", now) == before
-    assert ">남은 공정 <small>" in now and "fph-pane__now" not in now and "parts.css" not in now
+    assert len(flow) == 2 and re.sub("|".join(map(re.escape, [tab_line.group(0), *flow])), "", now).replace(' data-unit="건"', "", 2) == before  # 단위(D4)도 문 안만
+    assert '>남은 공정 <small data-unit="건">' in now and "fph-pane__now" not in now and "parts.css" not in now
 
 
 # --------------------------------------------------------------------------- #
@@ -491,7 +491,7 @@ def test_replaced_drawing_line_and_cap_notice(client, cohort, monkeypatch):
     _mark(order, "oa/old0.png", "cut", "DONE", picked=me, done=me, names=("김재단", "김재단"), sheet_id="oa-s0")
     _login(client, me)
     block = _parts_block(_first_pane(_get(client, HOME)))
-    assert block.count('class="pp-replaced"') == 1 and "바뀐 도면 · 전 도면 재단 완료(김재단)" in block
+    assert block.count('class="pp-replaced"') == 1 and "옛 도면으로 재단 완료(김재단)" in block
     assert 'data-pp-count="unseen">3<' in block  # 새 판은 안 봄부터
     monkeypatch.setattr("foms.services.production.part_board.PART_BOARD_CARD_CAP", 2)
     block = _parts_block(_first_pane(_get(client, HOME)))

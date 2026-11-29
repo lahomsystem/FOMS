@@ -20,10 +20,10 @@ from foms.services.partners.request_board import build_request_board
 from foms.services.erp_display import _ensure_dict, apply_erp_display_fields_to_orders, get_today_kst
 from foms.services.as_content_safety import as_content_html_to_text
 from foms.services.partners.schedule_request import (
-    pending_request,
     pending_request_orders,
     request_text,
     shipment_pending_requests,
+    wish_day_request,
 )
 from foms.services.shipment_dashboard_helpers import (
     AS_SHIPMENT_STATUSES,
@@ -196,7 +196,7 @@ def _erp_order_search_filter(query, q):
 
 
 def _partner_pending_orders(scoped_orders_query, dates: list[str], current_user, mine_only: bool) -> list[tuple]:
-    """dates 에 희망 시공일이 든 확정 대기 협력사 주문 (주문, 희망일) — 그날 시공 건수 · 자수 · 목록에 넣는다.
+    """dates 에 희망 시공일이 든 시공일 없는 협력사 주문 (주문, 희망일, 제작 완료 뒤 포함) — 그날 건수 · 자수 · 목록에.
 
     협력사는 주문 · 실측까지만 하고 시공은 우리가 한다(사용자 결정 2026-10-28 · 10-29). 내 담당만(mine · 시공팀)이면
     패널과 같은 ``is_order_related_to_user`` 로 거른다. 목록 칸 표시용으로 ``partner_request_text`` 를 붙인다.
@@ -206,7 +206,7 @@ def _partner_pending_orders(scoped_orders_query, dates: list[str], current_user,
         pairs = [(o, day) for o, day in pairs if is_order_related_to_user(o, current_user)]
     for order, _day in pairs:
         sd = _ensure_dict(order.structured_data)
-        order.partner_request_text = request_text(pending_request(sd, order.erp_stage_code or ""))
+        order.partner_request_text = request_text(wish_day_request(sd, order.erp_stage_code or ""))
     return pairs
 
 

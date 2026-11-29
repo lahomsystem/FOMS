@@ -133,8 +133,10 @@ def test_폰_글자를_키우면_이름_있는_줄의_공정_칸을_줄_폭으�
     assert ".fph-panes { container: fph-pane / inline-size; }" in phone
     head = "@container fph-pane (max-width: calc(138px + 9.4rem))"
     body = _block(phone, head)
-    assert ".fph-dr:has(> .fph-dr__steps .fph-dr__hd:not(.is-none)) .fph-dr__sg { grid-row: 1; }" in body
-    assert ".fph-dr__steps:has(.fph-dr__hd:not(.is-none)) { grid-column: 1 / 3; padding-left: 10px; }" in body
+    # 11-29 R6 열 맞춤: 이름이 모두 '미정'인 줄도 같이 편다(옛 규칙은 그 줄만 단계 칸 옆이라 열이 어긋났다) · 머리 공정 이름도 둘째 줄 전체로
+    assert ".fph-dr:has(> .fph-dr__steps.has-hd) .fph-dr__sg { grid-row: 1; }" in body
+    assert ".fph-dr__steps.has-hd { grid-column: 1 / 3; padding-left: 10px; }" in body
+    assert ".fph-pane__sl { grid-column: 1 / 3; grid-row: 2; padding-left: 10px; }" in body
     assert "display" not in body and "font-size" not in body and "max-width" not in body.split("{", 1)[1]  # 자리만 — 이름 글 · 칸 폭 그대로
     # 이름은 그대로 한 줄(줄바꿈 없음 · 15px × 배율) — 폰에서도 줄지 않는다
     hd = _rule(home, ".fph-dr__hd")

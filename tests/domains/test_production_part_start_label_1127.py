@@ -109,8 +109,8 @@ HERE = "/erp/production/home?tab=parts&part=cut&day=none"
 
 def _nav(html: str) -> dict:
     """위 탭 숫자 — '남은 공정 N' · '바뀐 것 N'(서버가 그린 화면)."""
-    steps = re.search(r"남은 공정 <small>(\d+)</small>", html)
-    changed = re.search(r'바뀐 것 <small(?: class="is-hot")?>(\d+)</small>', html)
+    steps = re.search(r'남은 공정 <small(?: data-unit="건")?>(\d+)</small>', html)  # 단위 '건'(UI 평가 D4 — 문 안만)
+    changed = re.search(r'바뀐 것 <small(?: data-unit="건")?(?: class="is-hot")?>(\d+)</small>', html)
     return {"making": int(steps.group(1)) if steps else None, "changed": int(changed.group(1))}
 
 
@@ -263,4 +263,4 @@ def test_source_contract_written_event_and_script_order():
     assert "window.FOMS_ERP_SHELL.invalidateFragmentCache = invalidateFragmentCache;" in shell  # 쓰는 셸 문은 이미 있는 것
     tpl = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
     assert tpl.index("foms-production-parts-sync.js") < tpl.index("foms-production-parts-fresh.js') }}?v=20261127t")
-    assert "foms-production-parts.js') }}?v=20261129d" in tpl  # 11-28 r: 반장 시작 창 사람 고르기 · 11-27 [<파트> 같이 작업] 알림 · 11-28 [시작 취소] 창 한 줄 · "창에 보인 대로만 된다"로 한 번씩 더
+    assert "foms-production-parts.js') }}?v=20261129q" in tpl  # 11-28 r: 반장 시작 창 사람 고르기 · 11-27 [<파트> 같이 작업] 알림 · 11-28 [시작 취소] 창 한 줄 · "창에 보인 대로만 된다"로 한 번씩 더

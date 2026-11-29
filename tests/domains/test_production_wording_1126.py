@@ -97,13 +97,15 @@ def test_change_tag_names_what_changed():
 
     assert change_tag([{"kind": "construction_date"}]) == "시공일 바뀜"
     assert change_tag([{"kind": "drawing"}]) == "도면 바뀜" and change_tag([{"kind": "factory"}]) == "공장 바뀜"
-    assert change_tag([{"kind": "construction_date"}, {"kind": "drawing"}]) == "시공일 외 1건 바뀜"
-    assert change_tag([{"kind": "drawing"}, {"kind": "drawing"}, {"kind": "factory"}]) == "도면 외 2건 바뀜"
+    assert change_tag([{"kind": "construction_date"}, {"kind": "drawing"}]) == "시공일 · 도면 바뀜"  # D6 ② — "외 1건" 대신 이름
+    assert change_tag([{"kind": "drawing"}, {"kind": "drawing"}, {"kind": "factory"}]) == "도면 · 공장 바뀜"  # 같은 이름은 한 번
     assert change_tag([{"kind": "something_new"}]) == "바뀜" and change_tag([]) == "" and change_tag(None) == ""
     parts = _read(TPL / "partials" / "home_parts.html")
     tag = "<em class=\"pp-chg\">{{ c.chg_text or '바뀜' }}</em>"
     # 표는 시공일 줄에(이름 줄에 두면 긴 표가 손님 이름을 한 글자로 밀어냈다 — 실화면 2026-11-26). 전체 도면 칸 · 작업 필요 칸
-    assert parts.count('<div class="pp-duerow">{{ fph_due(c) }}{% if c.has_changes %}' + tag + '{% endif %}</div>') == 2 and parts.count(tag) == 2
+    # 날짜 판 카드는 수정 제작 표가 먼저(시뮬 ⑦ 2026-11-29 — 같은 자리 · 같은 꼴), 남의 공장 카드는 바뀜 표만
+    assert parts.count('<div class="pp-duerow">{{ fph_due(c) }}{% if c.rework %}<em class="pp-chg">수정 제작</em>{% elif c.has_changes %}' + tag + '{% endif %}</div>') == 1
+    assert parts.count('<div class="pp-duerow">{{ fph_due(c) }}{% if c.has_changes %}' + tag + '{% endif %}</div>') == 1 and parts.count(tag) == 2
 
 
 def test_lead_picker_title_is_one_line_and_short_notices():
@@ -245,14 +247,14 @@ def test_big_button_default_dialog_texts_match_production_buttons():
     js = _read(ROOT / "static/js/foms/tablet-domain-sheets.js")
     assert '"오류: " + (data.message || "처리 실패")' not in js and js.count('"처리하지 못했어요"') == 4
     assert 'window.alert(data.message || "처리하지 못했어요");' in js
-    assert '"제작을 시작할까요?"' in js and r'plain: "제작을 완료할까요?" + (note ? "\n\n" + note : "")' in js  # 기본 창 글 그대로(11-27 앱 창은 본문 줄)
+    assert '"제작을 시작할까요?"' in js and r'"제작을 완료할까요?";' in js and r'plain: title + (note ? "\n\n" + note : "")' in js  # 기본 창 글 그대로(11-27 앱 창은 본문 줄)
     assert "var note = productionSplitNote(orderId);" in js
     assert 'var msg = "보류 중인 주문이에요";' in js
     assert js.count("사유 입력 창을 불러오지 못했어요. 새로고침한 뒤 다시 시도해 주세요.") == 2
     assert "시작하시겠습니까" not in js and "완료하시겠습니까" not in js and "불러오지 못했습니다" not in js
     assert 'window.alert("오류: " + (data.message || "저장 실패"));' in js  # 출고 저장 글은 그대로
     entry = _read(ROOT / "static/js/shipment/shipment-entry.js")
-    assert "tablet-domain-sheets.js?v=20261128c" in entry
+    assert "tablet-domain-sheets.js?v=20261129q" in entry
 
 
 def _py_strings(path: Path) -> str:
@@ -292,7 +294,7 @@ def test_no_pan_word_loading_text_and_replaced_label_say_drawing():
     assert 'data-foms-step-wait-text>받는 중이에요…</p>' in steps
     assert "foms-production-home-steppane.js') }}?v=20261128y" in _read(TPL / "partials" / "home_early.html")
     board = _py_strings(ROOT / "foms" / "services" / "production" / "part_board.py")
-    assert "바뀐 도면 · 전 도면 " in board.splitlines() and "전 판" not in board
+    assert "옛 도면" in board.splitlines() and "전 판" not in board and "전 도면" not in board  # D6 ③ "옛 도면으로 재단 완료(김재단)"
 
 
 def test_card_start_note_says_drawing_work_start():
@@ -309,7 +311,7 @@ def test_factory_request_notice_uses_the_reject_notice_voice_and_numbers():
     assert request_message(5801, "", [2, 3], "높이") == "주문 #5801 공장 도면 수정 요청이 접수됐어요. 대상: 도면 2 · 3. 사유: 높이"
     req = _read(JS / "foms-production-drawing-request.js")
     assert "tooBig: '사진이 너무 커요. 크기를 줄여 올려 주세요.'" in req and "너무 큽니다" not in req
-    assert "foms-production-drawing-request.js') }}?v=20261129e" in _read(TPL / "partials" / "home_scripts.html")
+    assert "foms-production-drawing-request.js') }}?v=20261129q" in _read(TPL / "partials" / "home_scripts.html")
 
 
 def test_pc_step_cell_not_started_says_mijeong():

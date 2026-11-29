@@ -25,13 +25,14 @@ CSS_DIR = ROOT / "static/css/contexts/production"
 #: 2026-11-27 지방 상차 표가 '남은 공정' 줄 시공 칸 · 곧 올 것 날 칸 안에 서는 꼴(사장님 "지방은 무조건 상차일 기준")이 home.css 만 올렸다.
 #: 2026-11-28 UI 평가 B1(태블릿 · 폰 날짜 줄 늦음 · 빠듯 글 색)이 home.css 만 한 번 더 올렸다.
 #: 2026-11-29 UI 평가 G7 · G8(네모 아래 사람 이름) · D4(날짜 칸 체크) · D3(레일 화면 크기 꼴)가 home.css 만 한 번 더 올렸다.
-PIN = "20261129k"
+#: 2026-11-29 UI 평가 R6(네 칸 폭 같게 · 머리 공정 이름)이 home.css 만 한 번 더 올렸다.
+PIN = "20261129q"  # 11-29 q: 날짜 줄 큰 글 "작업 중" 붙임(D6 ⑥)
 #: P2(2026-11-23 §4-12 여러 파트 고르기 · 다른 파트 줄 '내 담당')가 parts.css 만 다시 올렸다 — 2026-11-25 D4 [도면 수정 요청] 단추 · 창이
 #: 한 번 더, 여러 명 같이 작업 M2(2026-11-25 multi-holder — [같이 작업] 짝 1.4 : 1 · 이름 두 줄 · 사람 고르기)가 또 한 번 올렸다.
-PARTS_PIN = "20261129k"  # 11-29 e: 크게 보기 아래 줄 [크게] · [도면 수정 요청](G9 · G5) · 11-29 b: 완료 글 칸 글만(D5) · 11-29 g: 카드 b(D5) · 아래 줄 e(G9 · G5) · 창 d(D6 · D7 · D8)를 합친 parts.css
+PARTS_PIN = "20261129q"  # 11-29 q: [완료 취소] 옆 이름 다음 줄(D6 ⑥) · 11-29 e: 크게 보기 아래 줄 [크게] · [도면 수정 요청](G9 · G5) · 11-29 b: 완료 글 칸 글만(D5) · 11-29 g: 카드 b(D5) · 아래 줄 e(G9 · G5) · 창 d(D6 · D7 · D8)를 합친 parts.css
 #: PC 도면 목록 창(2026-11-24 "PC 에서도 도면별로 체크" · 둘째 · 셋째 판)이 pc.css 만 다시 올렸다(home_styles.html · sheet.html 같은 핀).
 #: 2026-11-27 옛 보드 없애기가 [보드 →] 규칙을 지우며 한 번 더 올렸다.
-PC_PIN = "20261129k"
+PC_PIN = "20261129p"
 #: 작업 시트 sheet.css(sheet.html — 칸반 본문은 2026-11-27 지움) — 2026-11-24 아래 단추 줄 정렬이 한 번 더 올렸다.
 #: 2026-11-27 m: 도면 밀어 넘기기(touch-action) · u: 도면 있는 주문 공정 보기 줄(사장님 "도면이 주, 작업 시트는 보기" — test_production_steps_view_only_1127).
 SHEET_PIN = "20261129h"
@@ -100,7 +101,7 @@ def test_새_토큰_값() -> None:
     parts, home = _css("parts.css"), _css("home.css")
     assert "--fph-release-700: var(--fph-holder-none);" in parts
     for line in ("--fph-holder: var(--fph-brand-dark);", "--fph-holder-done: var(--fph-dw-ok);", "--fph-holder-none: #68550d;",
-                 "--fph-step-w: calc(76px * var(--foms-fs, 1));"):
+                 "--fph-step-w: calc(48px * var(--foms-fs, 1));"):  # 11-29 R6 열 맞춤 — 한 칸 폭(옛 76 = 칸 넓힘 끝)
         assert line in home, line
     # 3단계(2공장): 공장 색은 생산 CSS 에 두지 않는다 — 공장 칩 한 곳(components/foms-factory-chip.css)의 --foms-fac1-* · --foms-fac2-* 를
     # 쓰기만 한다(2026-11-24 식별성 — 옛 2공장 청록 토큰 넷은 '완료' 초록과 가까워 뺐다). 값 · 거리는 test_factory_chip_colors.py.
@@ -165,8 +166,8 @@ def test_날짜_줄_칸_아래_이름_늘_보임() -> None:
     """UI 평가 G7 · G8(사장님 2026-11-29 "네모 아래에 사람 이름") — 칸 아래 이름이 12px 공정 이름 자리에 서고 어느 폭에서나 보인다.
     옛 숨김 셋(폰 · 세로 / 한 줄 꼴 문턱 아래 / 그 대신 줄 끝 이름 한 줄 .fph-dr__hl)은 없다."""
     home = _css("home.css")
-    # 칸 폭 = 네모와 이름 중 넓은 쪽(칸 넓힘), 76px × 배율까지 — 칸은 줄지 않고 모자라면 다음 줄로(폰 글자 150% '김… 미..' 막기)
-    assert ".fph-dr__steps.has-hd .fph-dr__st { flex-shrink: 0; min-width: 34px; max-width: var(--fph-step-w); }" in home
+    # 칸 폭 = 네 칸 같게(R6 열 맞춤 · 답 65 — 옛 '칸 넓힘' 34 ~ 76px), 넓은 화면 한 줄 꼴은 칸이 줄지 않는다
+    assert ".fph-dr__steps.has-hd .fph-dr__st { flex-shrink: 0; width: var(--fph-step-w); }" in home
     assert ".fph-dr__steps.has-hd { flex-wrap: wrap; }" in home
     hd = _rule(home, ".fph-dr__hd")
     assert "font-size: calc(15px * var(--foms-fs, 1))" in hd and "white-space: nowrap" in hd and "max-width: 100%" in hd
@@ -189,7 +190,8 @@ def test_날짜_줄_칸_아래_이름_늘_보임() -> None:
     wide_steps = _block(phone, "@container fph-pane (max-width: calc(138px + 9.4rem))")
     assert "display" not in wide_steps and "font-size" not in wide_steps
     phone = phone.replace(wide_steps, "")
-    assert "fph-dr__hd" not in phone and "has-hd" not in phone
+    assert "fph-dr__hd" not in phone  # 이름 숨김 없음(폰 has-hd 덩이는 네 칸을 똑같이 나누는 자리 규칙뿐 — R6)
+    assert "display: none" not in "".join(m.group(0) for m in re.finditer(r"[^{}]*has-hd[^{}]*\{[^}]*\}", phone))
     # 자리표시 키(F2): 한 줄 꼴 84 · 두 줄 꼴 · 폰 140(× 배율)
     assert "contain-intrinsic-size: auto calc(84px * var(--foms-fs, 1));" in _rule(home, ".fph-dr")
     assert "contain-intrinsic-size: auto calc(140px * var(--foms-fs, 1))" in two and "contain-intrinsic-size: auto calc(140px * var(--foms-fs, 1))" in phone
@@ -228,7 +230,7 @@ def test_카드_새_칸() -> None:
 def test_PC_칸_둘째_줄은_has_hd_일_때만_늘_보이고_꼬리는_안_줄인다() -> None:
     pc = _css("pc.css")
     m = _rule(pc, ".fpc-steps.has-hd .fpc-s__m")
-    assert "display: flex" in m and "font-size: calc(13px * var(--foms-fs, 1))" in m and "white-space: nowrap" in m
+    assert "display: flex" in m and "font-size: calc(14px * var(--foms-fs, 1))" in m and "white-space: nowrap" in m  # 13 → 14px(UI 평가 D5)
     assert "text-overflow: ellipsis" in _rule(pc, ".fpc-s__m > b") and "flex-shrink: 0" in _rule(pc, ".fpc-s__m > span")
     assert "color: var(--fpc-warn-ink)" in _rule(pc, ".fpc-s .fpc-s__m.is-none")  # F9 → G6: '미정' = 호박 글(지금 칸 연보라 위 7.93)
     # 지금 칸 글은 그대로 — 평소 숨김, 아주 넓을 때만(1,500px)

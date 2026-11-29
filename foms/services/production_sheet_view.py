@@ -22,6 +22,7 @@ from foms.services.orders.drawing_fix import confirm_extras
 from foms.services.production.factory_constants import FACTORY_2, factory_label
 from foms.services.production.factory_home import factory_sheet_view
 from foms.services.production.factory_scope import other_factory_note, steps_factory_note
+from foms.services.production.finish_offer import is_inspect_account, steps_all_done
 from foms.services.production_change_alerts import collect_production_change_alerts
 from foms.services.production_dashboard_display import (
     _ensure_dict,
@@ -307,7 +308,7 @@ def _drawing_wait(db: Any, order: Order, sd: dict[str, Any], today: datetime.dat
     manager = manager_label_from_parties(sd.get('parties')) or '-'
     day = today or get_today_kst()
     # 마감 기준 = 첫 화면 띠 · 장과 같은 기준 출고일(사장님 2026-11-25 "출고 일정 = 제작 일정") — 이미 읽은 주문 칸, 쿼리 0
-    view = sheet_wait_view(sd, due_day((d for d, _k in order_ship_dates(order)), day), manager, day)
+    view = sheet_wait_view(sd, due_day((d for d, _k in order_ship_dates(order, day)), day), manager, day)
     view['alert_line'] = sheet_alert_line(db, order.id)
     return view
 
@@ -378,6 +379,9 @@ def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool 
         # [완료 취소] · [수정 제작] 단추 = 반장 · 관리자만(사장님 2026-11-28 — 두 API 403 LEAD_REQUIRED 와 같은 함수). 파트 계정에게는 안 그린다.
         # 주문 전체 단추([보류] · [제작 시작] · [제작 시작 취소] · [제작 완료] · 공장 단추)도 같은 값으로 그린다(UI 평가 G10, 2026-11-29)
         sheet.update(steps_locked=bool(note), steps_locked_note=note or '', can_revert=can_revert_completed(user))
+        # 검수 파트 계정은 공정 넷이 실제로 다 끝난 주문에서만 [제작 완료] · 자기 공장 [N공장 제작 완료](사장님 2026-11-29 답 63 "두 곳 다" —
+        # 서버 문 can_complete_order 는 이미 받는다). 다른 주문 전체 단추(제작 시작 · 취소 · 보류)는 계속 반장 · 관리자만(답 46 · 54)
+        sheet.update(can_finish=is_inspect_account(user), steps_all_done=steps_all_done(sd, marks))
         # 다시 만들 도면을 골라 수정 제작 중인 주문은 고른 도면 표시가 전부 미정이어도 도면으로 본다(parts_in_use) — 바뀐 기록 · [제작 완료] 까닭
         if not sheet['uses_cards'] and parts_in_use(sd, marks):
             sheet.update(uses_cards=True, complete_why=(complete_block_body(sd, marks) or {}).get('message', ''))

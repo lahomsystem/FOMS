@@ -38,7 +38,7 @@
        href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}"
        data-foms-home-job data-day="{{ r.day_key }}" data-view="{{ r.home_view }}"
        data-changed="{{ '1' if r.has_changes else '0' }}" data-q="{{ r.search_text }}">
-      <span class="foms-prod-home__stage"><b>{{ r.home_stage }}</b><span>{{ r.home_stage_sub }}</span></span>
+      <span class="foms-prod-home__stage"><b>{{ r.stage_none or r.home_stage }}</b><span>{{ r.home_stage_sub }}</span></span>
       <span class="foms-prod-home__who">
         <span class="foms-prod-home__name"><b>{{ r.customer_name }}</b> <small>#{{ r.id }}</small>{{ fph_due(r, ship=False) }}</span>
         <span class="foms-prod-home__pr">{{ fph_ship(r) }}<b>{{ r.v3_product_label or '품목 없음' }}</b>{% if r.v3_spec_display %} · {{ r.v3_spec_display }}{% endif %}{% if r.v3_material %} · {{ r.v3_material }}{% endif %}</span>

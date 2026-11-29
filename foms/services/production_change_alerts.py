@@ -41,7 +41,7 @@ from foms.services.production_dashboard_display import (
 )
 from foms.services.production_read_model import fetch_production_current_run_ids
 from foms.services.orders.drawing_transfer_plan import changed_detail
-from foms.services.production.change_tag import REVISION_REQUEST_LABEL
+from foms.services.production.change_tag import REVISION_REQUEST_LABEL, factory_targets, revision_targets
 from foms.services.production.factory_constants import factory_label
 from foms.services.orders.drawing_fix import numbers_text
 from foms.services.orders.drawing_fix_marks import FIX_STARTED_EVENT, FIX_STOPPED_EVENT, written_by_current_stage_move
@@ -295,6 +295,8 @@ def _build_change_lists(
                 else (note.strip() if isinstance(note, str) and note.strip() else ""),
                 "by_id": by_id if isinstance(by_id, int) else None,
                 "by_name": by_name.strip() if isinstance(by_name, str) else "",
+                # 영업 수정 요청이 고른 장(카드 표는 그 장에만 — 답 66, change_tag.card_alerts)
+                **({"targets": revision_targets(entry, sd)} if action == "REQUEST_REVISION" else {}),
             },
         )
     return alerts, history
@@ -321,6 +323,7 @@ def _factory_change_item(event: OrderEvent) -> dict[str, Any] | None:
         "detail": detail,
         "by_id": event.created_by_user_id,
         "by_name": by_name.strip() if isinstance(by_name, str) else "",
+        "targets": factory_targets(rows),  # 옮긴 장(카드 표는 그 장에만 — 답 66)
     }
 
 

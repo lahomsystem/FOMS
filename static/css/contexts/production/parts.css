@@ -236,6 +236,8 @@ button.fph-wi { font-family: inherit; width: 100%; cursor: pointer; text-align: 
 .pp-vbot { --pp-vk: max(0, calc(var(--foms-fs, 1) - 1)); gap: 10px max(6px, calc(14px - 16px * var(--pp-vk))); padding: 10px max(8px, calc(16px - 16px * var(--pp-vk))); }
 .pp-vbot .pp-by { margin: 0 0 0 max(2px, calc(8px - 12px * var(--pp-vk))); flex-basis: 0; min-width: calc(72px * var(--foms-fs, 1)); max-height: calc(45px * var(--foms-fs, 1) + 2px); overflow: hidden; column-gap: max(8px, calc(14px - 12px * var(--pp-vk))); }
 .pp-vbot .pp-nav, .pp-vbot .pp-vbig { padding: 0 max(10px, calc(18px - 16px * var(--pp-vk))); }
+/* 아래 줄 담당 글의 '내 작업' 꼬리는 맨 앞(UI 평가 D3 — 글자 100% 에서 242px 칸 끝 '내 …'로 잘려 내 장인지 못 봤다). 모자라면 뒤 공정 글이 꺾이거나 숨는다 */
+.pp-vbot .pp-by .pp-tag { order: -1; flex: 0 1 auto; max-width: 100%; margin-left: 0; text-align: left; }
 /* 아래 줄 빈 칸(담당 글 뒤, 2026-11-29 UI 평가 G9 · G5): [크게](◀ ▶ 와 같은 폭 · 공용 단추 꼴, 그림이 아닌 장 · 못 받은 그림 = 그림이 숨으면 없음) ·
    [도면 수정 요청](카드에 있던 꼴 그대로 — 할 일 단추보다 앞서 눈에 띄지 않게 회색 글 · 보통 굵기(비평 C15), 키만 이 줄 단추와 같은 56px).
    자리 나누기: 담당 글은 제 폭(max-content)까지만 늘고 남는 빈 칸은 .pp-vsp 의 auto 여백이 [닫기] · 파트 단추를 오른쪽으로 민다(그때 모습 그대로).
@@ -331,6 +333,12 @@ body:has(.pp-modal:not([hidden])) { overflow: hidden; }
 .pp-two--join .pp-held__who b, .pp-held.pp-not-need .pp-held__who b { white-space: normal; word-break: keep-all; line-height: 1.15; }
 .pp-actbox > span.fph-wi.pp-act { white-space: normal; word-break: keep-all; text-align: center; line-height: 1.25; }
 .pp-actbox .pp-undo-row > span { white-space: normal; word-break: keep-all; line-height: 1.25; }
+/* [완료 취소] 옆 글 "재단 완료 · 김재단"은 이름 앞에서 줄을 바꾼다(D6 ⑥ — "재단 완료 ·" / "김재단"으로 점만 남던 꺾임). 줄이 바뀌니 점은 숨긴다(글 사본 · 크게 보기 사본은 점 그대로) */
+.pp-actbox .pp-undo-row > span > .pp-who { display: block; }
+.pp-actbox .pp-undo-row > span > .pp-who > .pp-sep { display: none; }
+/* 검수 파트 계정 완료 카드 [제작 완료](사장님 2026-11-29 답 63) — 되돌릴 수 없는 카드의 [완료 글][제작 완료] 한 층: 완료 글은 D5 처럼 테두리 · 바탕 없이
+   초록 글만, 칸이 좁으면 낱말에서 두 줄(잘리지 않게). 키는 단추 56px 그대로 */
+.pp-mkdone > span.fph-wi.pp-st-done { padding: 0 2px; border: 0; background: transparent; white-space: normal; word-break: keep-all; text-align: center; line-height: 1.2; }
 .foms-prod-home .pp-modal .pp-mchoices.pp-mchoices--who { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* "누구에게 줄까요?" 사람 칸(2026-11-28) — 두 줄 칸 그대로, 여섯 명(세 줄)을 넘으면 그 칸 안에서만 굴린다(넷째 줄이 살짝 보이게) */
 .foms-prod-home .pp-modal .pp-mchoices.pp-mchoices--give { max-height: 236px; overflow-y: auto; overscroll-behavior: contain; }

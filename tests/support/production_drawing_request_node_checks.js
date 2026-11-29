@@ -63,6 +63,21 @@ const out = {};
 
 (async () => {
   assert.ok(modal.hidden, '창은 처음에 닫혀 있다');
+  if (want.mode === 'one') { // 고를 장이 하나뿐인 주문(시뮬 ⑤ 2026-11-29) — 열면 골라져 있고, 눌러도 안 풀리고, 보내면 그 장
+    click(body.querySelector('[data-pp-v-req]'));
+    out.open = picks();
+    click(q('[data-pp-rq-picks]').children[0]);
+    out.afterTap = picks();
+    click(q('[data-pp-rq-picks]').children[0]);
+    out.afterTwo = picks();
+    q('[data-pp-rq-note]').value = '측판 길이';
+    send();
+    await tick(); await tick();
+    out.err = err();
+    out.targets = calls.filter((c) => /drawing-request$/.test(c.url)).map((c) => c.body.targets);
+    process.stdout.write(JSON.stringify(out));
+    return;
+  }
   click(body.querySelector('[data-pp-v-req]'));
   out.opened = !modal.hidden;
   out.who = q('[data-pp-rq-who]').textContent;

@@ -89,8 +89,10 @@ def test_A_협력사_희망일은_시공일이_하나도_없을_때만_출고_�
     assert _ship(_sd("2026-12-08", wish="2026-12-03"), partner=7) == [(D(2026, 12, 8), SHIP_BUILD)]
     assert _ship(_sd(items=[{"construction_date": "2026-12-09"}], wish="2026-12-03"), partner=7) == \
         [(D(2026, 12, 9), SHIP_BUILD)]
-    # 출고 화면이 희망일을 더 받지 않는 단계(시공 이후) · 협력사 주문이 아님 · 못 읽는 날 = 없음
-    assert _ship(_sd(wish="2026-12-03"), partner=7, stage="CONSTRUCTION") == []
+    # 제작 완료(시공 단계)도 희망일 그 날(답 62) — 시공을 마친 뒤(CS · 완료) · 협력사 주문이 아님 · 못 읽는 날 = 없음
+    assert _ship(_sd(wish="2026-12-03"), partner=7, stage="CONSTRUCTION") == [(D(2026, 12, 3), SHIP_WISH)]
+    assert _ship(_sd(wish="2026-12-03"), partner=7, stage="CS") == []
+    assert _ship(_sd(wish="2026-12-03"), partner=7, stage="COMPLETED") == []
     assert _ship(_sd(wish="2026-12-03"), partner=None) == []
     assert _ship(_sd(wish="12/3"), partner=7) == []
     # 지방 + 상차 예정일이 희망일보다 먼저
@@ -274,28 +276,31 @@ def test_C_납작_열이_옛날이어도_출고일이_남은_주문은_캡에_�
     user = _login(client)
     partner = _partner()
     multi = _order("옛첫날가짜", f"{_iso(-40)}, {_iso(3)}")                         # 납작 열 -40, 남은 날 +3
-    load_recent = _order("상차지난가짜", _iso(5), regional=True, loading=_iso(-2))    # 상차 -2(시공 +5 보다 앞) → 지난 7일
+    # 상차 -2(시공 +5 보다 앞) — 제작 완료(시공 단계)면 지난 7일(상차일), 아직 생산이면 시공일 +5(사장님 2026-11-29 답 60)
+    load_recent = _order("상차지난가짜", _iso(5), regional=True, loading=_iso(-2), stage="CONSTRUCTION")
+    load_making = _order("상차지난생산가짜", _iso(5), regional=True, loading=_iso(-2))
     wish = _order("희망만가짜", None, stage="DRAWING", partner=partner, wish=_iso(4))
-    early_load = _order("이른상차가짜", _iso(2), regional=True, loading=_iso(-12))    # 상차 -12 → 지난 출고일(캡 대상)
+    early_load = _order("이른상차가짜", _iso(2), regional=True, loading=_iso(-12), stage="CONSTRUCTION")  # → 지난 출고일
     late_build = _order("늦은상차가짜", _iso(-10), regional=True, loading=_iso(-2))   # 상차가 시공보다 뒤 → 시공 -10
     for off in (-30, -31, -32):
         _order(f"옛주문가짜{-off}", _iso(off))
     cutoff = (get_today_kst() - datetime.timedelta(days=7)).isoformat()
-    live = {oid for (oid,) in db_session.query(Order.id).filter(live_condition(cutoff)).all()}
-    assert live == {multi.id, load_recent.id, wish.id}  # 화면이 놓는 날과 같은 갈래로 가른다
-    monkeypatch.setattr(home_read_model, "PRODUCTION_KANBAN_MAX_ROWS", 5)
+    live = {oid for (oid,) in db_session.query(Order.id).filter(live_condition(cutoff, _iso(0))).all()}
+    assert live == {multi.id, load_recent.id, load_making.id, wish.id}  # 화면이 놓는 날과 같은 갈래로 가른다
+    monkeypatch.setattr(home_read_model, "PRODUCTION_KANBAN_MAX_ROWS", 6)
     rows, stats = build_production_home(db_session, user)
-    assert {r["id"] for r in rows} == {multi.id, load_recent.id, wish.id, early_load.id, late_build.id}
-    assert stats == {"past_hidden": 3, "total": 8}  # 출고일이 모두 지난 옛 주문 셋만 밀린다
+    assert {r["id"] for r in rows} == {multi.id, load_recent.id, load_making.id, wish.id, early_load.id, late_build.id}
+    assert stats == {"past_hidden": 3, "total": 9}  # 출고일이 모두 지난 옛 주문 셋만 밀린다
     days = production_home_days(rows, get_today_kst(), past_hidden=stats["past_hidden"])
     by = {p["key"]: p for p in days["panes"]}
     assert [r["id"] for r in by[_iso(3)]["make_rows"]] == [multi.id]
-    assert [r["id"] for r in by["recent"]["make_rows"]] == [load_recent.id]
+    assert [r["id"] for r in by["recent"]["done_rows"]] == [load_recent.id]
+    assert [r["id"] for r in by[_iso(5)]["make_rows"]] == [load_making.id]
     assert [r["id"] for r in by[_iso(4)]["wait_rows"]] == [wish.id]
-    assert [r["id"] for r in by["past"]["make_rows"]] == [late_build.id, early_load.id] and by["past"]["hidden"] == 3
-    assert by[_iso(2)]["total"] == 0 and by[_iso(5)]["total"] == 0  # 납작 열(시공) 장에 안 선다
+    assert [r["id"] for r in by["past"]["make_rows"] + by["past"]["done_rows"]] == [late_build.id, early_load.id]
+    assert by["past"]["hidden"] == 3 and by[_iso(2)]["total"] == 0  # 납작 열(시공) 장에 안 선다
     groups = production_home_groups(rows, get_today_kst(), past_hidden=stats["past_hidden"])
-    assert [g["key"] for g in groups] == [_iso(-2), _iso(3), _iso(4), "past"]
+    assert [g["key"] for g in groups] == [_iso(-2), _iso(3), _iso(4), _iso(5), "past"]
 
 
 # --------------------------------------------------------------------------- #

@@ -20,10 +20,11 @@
         <a class="foms-prod-home__navtab{% if tab in ('date', 'parts') %} is-on{% endif %}" href="{{ home_href(None, nav_part) }}"{% if tab in ('date', 'parts') %} aria-current="page"{% endif %}>날짜</a>
         {% if flow %}{#- 새 흐름(2026-11-28 설계서 §3-1 · 답 30, 태블릿 문 안만 — 문 밖 PC · 폰은 flow 가 None 이라 이 줄이 한 글자도 없다): 파트 계정 '내 공정 N',
            반장 · 관리자 · 읽기 전용 '작업 중 N'(뒤에 '남은 공정' 그대로). 숫자가 None 인 탭(남은 공정 · 바뀐 것 · 찾기)은 숫자 칸을 숨겨 두고
-           foms-production-flow.js 가 ?view=counts 로 채운다 -#}
-        {%- set ft = flow.tab %}{% set fn = counts[ft] if counts and ft in counts else none %}<a class="foms-prod-home__navtab{% if tab == ft %} is-on{% endif %}" href="{{ flow.mine_href }}" data-flow-tab="{{ ft }}"{% if tab == ft %} aria-current="page"{% endif %}>{{ '내 공정' if ft == 'mine' else '작업 중' }} <small data-flow-count="{{ ft }}"{% if fn is none %} hidden{% endif %}>{{ fn if fn is not none else '' }}</small></a>
-        {% endif %}{% if not hide_steps_tab %}<a class="foms-prod-home__navtab{% if tab == 'steps' %} is-on{% endif %}" href="{{ home_href('steps') }}"{% if tab == 'steps' %} aria-current="page"{% endif %}>남은 공정 <small>{{ counts.making }}</small></a>
-{% endif %}        <a class="foms-prod-home__navtab{% if tab == 'changes' %} is-on{% endif %}" href="{{ home_href('changes', nav_part) }}"{% if tab == 'changes' %} aria-current="page"{% endif %}>바뀐 것 <small{% if counts.changed %} class="is-hot"{% endif %}>{{ counts.changed }}</small></a>
+           foms-production-flow.js 가 ?view=counts 로 채운다. 숫자 뒤 단위(작업 중 · 내 공정 = 장, 남은 공정 · 바뀐 것 = 건, UI 평가 D4)는
+           data-unit 글(home.css ::after) — JS 는 숫자만 고친다. 단위도 문 안만(PC · 폰 탭 줄은 바이트 그대로) -#}
+        {%- set ft = flow.tab %}{% set fn = counts[ft] if counts and ft in counts else none %}<a class="foms-prod-home__navtab{% if tab == ft %} is-on{% endif %}" href="{{ flow.mine_href }}" data-flow-tab="{{ ft }}"{% if tab == ft %} aria-current="page"{% endif %}>{{ '내 공정' if ft == 'mine' else '작업 중' }} <small data-flow-count="{{ ft }}" data-unit="장"{% if fn is none %} hidden{% endif %}>{{ fn if fn is not none else '' }}</small></a>
+        {% endif %}{% if not hide_steps_tab %}<a class="foms-prod-home__navtab{% if tab == 'steps' %} is-on{% endif %}" href="{{ home_href('steps') }}"{% if tab == 'steps' %} aria-current="page"{% endif %}>남은 공정 <small{% if flow %} data-unit="건"{% endif %}>{{ counts.making }}</small></a>
+{% endif %}        <a class="foms-prod-home__navtab{% if tab == 'changes' %} is-on{% endif %}" href="{{ home_href('changes', nav_part) }}"{% if tab == 'changes' %} aria-current="page"{% endif %}>바뀐 것 <small{% if flow %} data-unit="건"{% endif %}{% if counts.changed %} class="is-hot"{% endif %}>{{ counts.changed }}</small></a>
         <a class="foms-prod-home__navtab{% if tab == 'all' %} is-on{% endif %}" href="{{ home_href('all', nav_part) }}"{% if tab == 'all' %} aria-current="page"{% endif %}>찾기</a>
       </nav>
       {# 오른쪽 묶음 — 줄이 넘치면 같이 다음 줄로 간다(단추 하나만 떨어져 한 줄이 비지 않게, 사용자 11-10 ②). 알림 종은 가로 태블릿만(11-21 ③) #}
@@ -57,7 +58,7 @@
 {% endif %}  </section>
   {% if (tab == 'changes' and can_ack) or (step_panel and can_act) %}
   {# [확인했어요] = 작업 시트와 같은 change-ack 배선 · '내 공정' 판의 [보류](tablet-domain-sheets.js, 이 화면은 기기 무관) #}
-  <script src="{{ url_for('static', filename='js/foms/tablet-domain-sheets.js') }}?v=20261128c" defer></script>
+  <script src="{{ url_for('static', filename='js/foms/tablet-domain-sheets.js') }}?v=20261129q" defer></script>
   {% endif %}{% if step_panel and can_act %}
   {# '내 공정' 판(설계서 2026-11-21-production-my-steps-panel §3-5): [보류] 사유 창 = 공용 사유 시트 세트(조각 · CSS · JS, 작업 시트와 같다),
      [불량] 칩 · 최근 불량 = 작업 시트 JS — 문서 리스너를 달므로 data-foms-run-once(셸 교체로 온 새 판은 그 파일이 foms:erp-shell-fragment-swapped 로 묶는다). #}

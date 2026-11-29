@@ -16,6 +16,7 @@ from foms.services.production.drawing_arrival import (
     drawing_deadline,
     wait_head_for_day,
 )
+from foms.services.production.part_holders import attach_part_holders
 from foms.services.production.pc_view import attach_late_rows, attach_pc_rows
 from foms.services.production.ship_dates import PANE_PAST, STRIP_DAYS, pane_slots, row_due
 from foms.services.production.steps import PRODUCTION_FINISHED_STAGE
@@ -30,16 +31,53 @@ from foms.services.production_home_read_model import (
 #: 날짜 탭 왼쪽 띠에 서는 날 수 — **내일부터**(사장님 2026-11-25 "당일은 이미 시공 중 … 내일 부터"). 앞에 '지난 7일'(오늘까지),
 #: 뒤에 '그 뒤' 한 줄씩 붙어 13줄(줄 수는 그대로 — 띠 칸 높이 · 줄 나누기 CSS 가 13줄을 잰다).
 PRODUCTION_HOME_STRIP_DAYS = STRIP_DAYS
-_BAR_ORDER = ('f', 'p', 'w', 'x')  # 막대 색 순서: 제작 완료 · 만드는 중 · 제작 대기 · 도면·컨펌 기다림
+_BAR_ORDER = ('f', 'p', 'w', 'x')  # 막대 색 순서: 완료 · 작업 중 · 미정 · 안 온 도면(도면·컨펌 기다림 · 실측 전)
 
 
 def _row_bar_kind(row: dict[str, Any]) -> str:
+    """줄 순서(:func:`_make_sort_key`)가 쓰는 단계 갈래 — 제작 완료 · 만드는 중 · 제작 대기 · 기다림. 막대 색은 :func:`_bar_kind`."""
     view = row.get('home_view')
     if view == 'done' or row.get('home_stage') == PRODUCTION_FINISHED_STAGE or row.get('fac_done'):  # 내 공장 완료(2공장, §4-14)도 완료 색
         return 'f'
     if view == 'prod':
         return 'w' if row.get('home_stage') == '제작 대기' else 'p'
     return 'x'
+
+
+def _bar_kind(row: dict[str, Any]) -> str:
+    """막대 조각 색 — 줄 큰 글과 같은 판정(사장님 2026-11-29 답 67 "막대를 줄과 같게 셈"): 만드는 중이라도 지금 공정에 담당이 없으면
+    ('재단 미정' — ``stage_none``, :mod:`~foms.services.production.part_holders`) 미정, 담당이 있으면 작업 중. 제작 대기 = 미정 · 완료 ·
+    안 온 도면은 그대로. 칸 아래 이름을 안 단 줄(표시 줄을 안 읽은 날)은 단계로만 센다 — 띠를 그리는 곳은 :func:`restripe` 로 다시 센다."""
+    kind = _row_bar_kind(row)
+    return 'w' if kind == 'p' and row.get('stage_none') else kind
+
+
+def _bar_segs(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """막대 조각 — SVG 가로 100 기준 좌표(x, w), 색 순서 :data:`_BAR_ORDER`."""
+    counts = dict.fromkeys(_BAR_ORDER, 0)
+    for row in rows:
+        counts[_bar_kind(row)] += 1
+    segs: list[dict[str, Any]] = []
+    x = 0.0
+    for kind in _BAR_ORDER:
+        if counts[kind]:
+            width = round(100 * counts[kind] / len(rows), 2)
+            segs.append({'k': kind, 'x': round(x, 2), 'w': width})
+            x += width
+    return segs
+
+
+def restripe(days: dict[str, Any], marks: list[Any], today: datetime.date) -> None:
+    """띠 막대를 줄과 같은 판정으로 다시 센다(답 67) — 이미 읽은 표시 줄(화면 생산 주문 전체, 쿼리 0)로 모든 날 줄에 칸 아래 이름
+    (``stage_none``)을 달고 조각을 다시 짓는다. 띠를 그리는 전체 페이지(태블릿 새 흐름 · PC)만 부른다 — 표시 줄을 넓게 읽은 때만."""
+    by_order: dict[int, list[Any]] = {}
+    for mark in marks:
+        by_order.setdefault(int(mark.order_id), []).append(mark)
+    for bucket in [*days['strip'], *days['footer']]:
+        rows = bucket.get('bar_rows') or []
+        attach_part_holders([r for r in rows if 'part_holders' not in r], by_order, today)
+        if rows:
+            bucket['segs'] = _bar_segs(rows)
 
 
 def _make_sort_key(row: dict[str, Any]) -> tuple[int, int]:
@@ -60,23 +98,14 @@ def _home_bucket(key: str, label: str, sub: str, title: str, rows: list[dict[str
     2026-11-22-production-drawing-arrival-upgrade §5-1 · §5-2). ``wait_head`` = 기다림 묶음 머리의 마감 글(하루 장 · 시공일 없음 장만,
     ``flags`` 로 받는다). 여러 날 장(지난 7일 · 그 뒤 · 지난 시공일)은 머리 대신 칸마다 마감을 쓴다(``show_day``).
     """
-    counts = dict.fromkeys(_BAR_ORDER, 0)
-    for row in rows:
-        counts[_row_bar_kind(row)] += 1
     total = len(rows)
-    segs: list[dict[str, Any]] = []
-    x = 0.0
-    for kind in _BAR_ORDER:
-        if counts[kind]:
-            width = round(100 * counts[kind] / total, 2)
-            segs.append({'k': kind, 'x': round(x, 2), 'w': width})
-            x += width
+    segs = _bar_segs(rows) if rows else []
     # 2공장(설계서 2026-11-23 §4-13 · §4-14, factory_home 이 단 칸 — 2공장 그림이 꺼지면 칸이 없어 지금 그대로): 내 공장 완료가
     # 살아 있는 섞인 주문은 '제작 완료' 묶음으로, 남의 공장 장만 있는 줄은 만들 것 묶음 끝 작은 머리 아래(elsewhere_rows)로.
     make_all = sorted((r for r in rows if r.get('home_view') == 'prod' and not r.get('fac_done')), key=_make_sort_key)
     make_rows = [r for r in make_all if not r.get('fac_elsewhere')]
     bucket = {
-        'key': key, 'label': label, 'sub': sub, 'title': title, 'total': total, 'segs': segs,
+        'key': key, 'label': label, 'sub': sub, 'title': title, 'total': total, 'segs': segs, 'bar_rows': rows,
         'make': len(make_all), 'make_rows': make_rows, 'elsewhere_rows': [r for r in make_all if r.get('fac_elsewhere')],
         'wait_rows': [r for r in rows if r.get('home_view') == 'wait'],
         'done_rows': [r for r in rows if r.get('home_view') == 'done' or r.get('fac_done')],
@@ -113,7 +142,7 @@ def _pane_row(row: dict[str, Any], day: datetime.date | None, today: datetime.da
 
 def production_home_days(
     rows: list[dict[str, Any]], today: datetime.date | None = None, selected: Any = None, *, past_hidden: int = 0,
-    focus_order: int | None = None,
+    focus_order: int | None = None, pre_rows: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """탭 "날짜"(안 3, 사용자 11-10 "3안으로"): 왼쪽 2주 띠(출고일마다 막대 + 도면 글 + 만들 것/전체) + 오른쪽 고른 날.
 
@@ -128,6 +157,9 @@ def production_home_days(
     ``focus_order``(주소 ``order=`` · 옛 ``focus_order=`` — 알림 · 검색 · 주문 목록 바로가기, 설계서 2026-11-21-production-pc-viewer
     §9-10): ``selected`` 가 없거나 모르는 값이면 그 주문이 선 첫 장을 고르고, 그 행에 ``home_focus`` 를 켠다(줄 테두리). 장 고르기는
     사용자가 고른 것과 같이 친다(``auto`` False — [다시 받기]가 그 날을 지킨다). 그 주문이 행에 없으면 지금처럼 고른다.
+
+    ``pre_rows`` = 실측 단계 "실측 전" 줄(:mod:`foms.services.production.pre_measure`, 사장님 2026-11-29 답 61) — 그날 장에만,
+    기다림 칸 맨 뒤에 선다. 장 · 띠의 출고 건수 · 막대 · 도면 x/n 에 같이 센다(출고 화면과 같은 숫자), 만들 것에는 안 센다.
     """
     today = today or get_today_kst()
     recent_from = today - datetime.timedelta(days=PRODUCTION_HOME_PAST_DAYS)
@@ -139,6 +171,10 @@ def production_home_days(
     for row in rows:
         for key, day in pane_slots(row, today):
             placed.setdefault(key, []).append((day or datetime.date.min, _pane_row(row, day, today)))
+    for row in pre_rows or []:
+        for key, day in pane_slots(row, today):
+            if day is not None and key == day.isoformat():  # 그날 장만(여러 날 장 · 출고일 없음 장에는 안 선다)
+                placed.setdefault(key, []).append((day, _pane_row(row, day, today)))
     # 여러 날 장(지난 7일 · 그 뒤 · 지난 출고일)은 놓은 날 순 — 지난 출고일은 최근 것부터(같은 날은 지금 행 순서)
     by_key = {key: [row for _day, row in sorted(items, key=lambda item: item[0], reverse=key == PANE_PAST)]
               for key, items in placed.items()}

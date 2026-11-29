@@ -108,7 +108,7 @@ function snap(extra) {
   return Object.assign({ scale: Math.round(z.scale * 1000) / 1000, tx: Math.round(z.tx * 10) / 10, ty: Math.round(z.ty * 10) / 10,
     transform: img.style.transform, zoomed: cls.includes('is-zoomed'), anim: cls.includes('is-anim'), hidden: viewer.hidden,
     src: img.getAttribute('src'), img_hidden: img.hidden, page: card ? card.textContent.trim() : '',
-    gv: calls.gv.length, open: calls.open.map((c) => c.url), acts: acts(), big: bottom('[data-pp-v-big]'), vreq: bottom('[data-pp-v-req]'),
+    gv: calls.gv.length, open: calls.open.map((c) => c.url), acts: acts(), big: bottom('[data-pp-v-big]'), bigText: text('[data-pp-v-big]'), vreq: bottom('[data-pp-v-req]'),
     rq: rq ? { open: !rq.hidden, who: rq.querySelector('[data-pp-rq-who]').textContent,
       picks: rq.querySelector('[data-pp-rq-picks]').children.map((b) => [b.textContent, b.getAttribute('aria-pressed')]) } : null,
     focus: focusOf() }, extra || {});
@@ -118,6 +118,7 @@ function bottom(sel) {
   const b = viewer.querySelector(sel);
   return b ? { hidden: b.hidden, pressed: b.getAttribute('aria-pressed') } : null;
 }
+function text(sel) { const b = viewer.querySelector(sel); return b ? String(b.textContent || '').trim() : null; } // 단추 글('크게' ↔ '원래대로', UI 평가 D2)
 function focusOf() {
   const f = D.focused[D.focused.length - 1];
   if (!f) { return ''; }

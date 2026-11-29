@@ -8,10 +8,12 @@
 - 상차 예정일(``Order.shipping_scheduled_date``, 지방 대시보드가 적는다)이 적힌 지방 주문은 그 날에, 적혀 있지 않으면 시공일에
   (출고 화면은 이번에 바꾸지 않는다 — 두 화면은 이 한 갈래만 다르다). 상차 예정일이 가장 이른 시공일보다 뒤면 잘못 적힌 것으로
   보고 시공일에 놓는다(사장님 2026-11-25 "시공일에 놓기" — 줄의 '상차 12/1' 표는 그대로 보여 어긋난 것을 알게 한다).
+  상차 예정일이 **이미 지났는데 아직 제작 완료 전**(접수 ~ 생산 단계)이면 시공일에 놓는다(사장님 2026-11-29 답 60 "시공일 장에
+  놓기" — 출고 화면과 같은 날, 줄의 상차 표는 '상차 11/26 지남'). 상차일이 오늘이거나 앞날이면 지금처럼 상차일.
 - 띠의 날 줄은 **내일부터**("당일은 이미 시공 중 … 내일 부터 날짜 보이면 됨") — 오늘 나가는 주문은 지난 묶음에 선다.
 
 순수 함수만 둔다(쿼리 0 · 요청 문맥 없음). 첫 화면은 주문을 통째로 읽으므로 칸을 그대로 쓴다. 시공일 전부는 일정 표와 같은
-출처 :func:`all_construction_dates`, 희망일은 출고 화면이 쓰는 :func:`pending_request` · :func:`clean_date` 그대로 —
+출처 :func:`all_construction_dates`, 희망일은 출고 화면이 쓰는 :func:`wish_day_request` · :func:`clean_date` 그대로 —
 두 화면이 같은 주문을 다른 날로 읽지 않게 한다. :func:`live_condition` 은 쿼리가 아니라 첫 화면 쿼리에 붙일 조건 식이다.
 """
 
@@ -24,13 +26,19 @@ from typing import Any, Iterable, Optional
 from sqlalchemy import and_, func, not_, or_, select
 
 from foms.services.orders.construction_dates import all_construction_dates
-from foms.services.partners.schedule_request import clean_date, pending_request
+from foms.services.partners.schedule_request import clean_date, wish_day_request
 from models import Order, OrderScheduleDate
 
 #: 출고일 종류 — 시공일 · 지방 상차 예정일 · 협력사 희망일(화면 글 머리말과 같다).
 SHIP_BUILD = '시공'
 SHIP_LOAD = '상차'
 SHIP_WISH = '희망일'
+#: 제작 완료 전 단계(접수 ~ 생산) — 상차 예정일이 지났는데 이 단계면 아직 실리지 않은 것으로 보고 시공일에 놓는다(답 60).
+#: 시공(= 제작 완료) 뒤는 상차일 그대로.
+MAKING_STAGES: tuple[str, ...] = ('주문접수', 'RECEIVED', '실측', 'MEASURE', '도면', 'DRAWING', '고객컨펌', 'CONFIRM', '생산',
+                                  'PRODUCTION')
+#: 실측 단계 — 생산 첫 화면 단계 밖이지만 그날 장의 '도면 · 컨펌 기다림' 칸에 "실측 전" 줄로만 선다(사장님 2026-11-29 답 61).
+PRE_MEASURE_STAGES: tuple[str, ...] = ('실측', 'MEASURE')
 #: 출고일이 이보다 더 지난 주문은 "지난 출고일" 한 장으로(첫 화면 ``PRODUCTION_HOME_PAST_DAYS`` 와 같은 값).
 PAST_DAYS = 7
 #: 띠에 서는 날 줄 수 — 내일부터(``PRODUCTION_HOME_STRIP_DAYS`` 와 같은 값). 앞 '지난 7일' · 뒤 '그 뒤' 와 13줄.
@@ -76,8 +84,13 @@ def _day(value: Any) -> Optional[datetime.date]:
         return None
 
 
+def loading_passed(loading: Optional[datetime.date], stage_code: Any, today: Optional[datetime.date]) -> bool:
+    """상차 예정일이 지났는데 아직 제작 완료 전인가(답 60) — ``today`` 가 없으면(옛 부름) 늘 False."""
+    return loading is not None and today is not None and loading < today and str(stage_code or '') in MAKING_STAGES
+
+
 def ship_dates(sd: Any, *, regional: bool, loading_date: Any, partner_org_id: Any,
-               stage_code: Any) -> list[tuple[datetime.date, str]]:
+               stage_code: Any, today: Optional[datetime.date] = None) -> list[tuple[datetime.date, str]]:
     """주문 하나의 출고일 목록 ``[(날, 종류)]``(날 순) — 위에서 처음 맞는 갈래 하나.
 
     Args:
@@ -85,34 +98,37 @@ def ship_dates(sd: Any, *, regional: bool, loading_date: Any, partner_org_id: An
         regional: ``Order.is_regional``.
         loading_date: ``Order.shipping_scheduled_date``(상차 예정일, 'YYYY-MM-DD').
         partner_org_id: ``Order.partner_org_id``(협력사 주문이면 값이 있다).
-        stage_code: ``Order.erp_stage_code`` — 출고 화면과 같은 칸으로 희망일을 더 받는 단계인지 본다.
+        stage_code: ``Order.erp_stage_code`` — 출고 화면과 같은 칸으로 희망일을 더 받는 단계인지 · 제작 완료 전인지 본다.
+        today: KST 오늘 — 지난 상차 예정일 갈래(:func:`loading_passed`)를 본다. 없으면 그 갈래를 안 본다.
 
     Returns:
-        ① 지방 주문 + 상차 예정일(시공일이 없거나 가장 이른 시공일과 같거나 앞) → ``[(그 날, '상차')]`` ② 시공일 전부(주문 칸
-        쉼표 날 + 취소 안 된 제품 날) → ``[(날, '시공'), …]`` ③ 시공일이 없는 협력사 주문의 확정 대기 희망일 → ``[(그 날, '희망일')]``
+        ① 지방 주문 + 상차 예정일(시공일이 없거나 가장 이른 시공일과 같거나 앞 · 시공일이 있으면 상차일이 지났는데 제작 완료 전이
+        아닐 때) → ``[(그 날, '상차')]`` ② 시공일 전부(주문 칸
+        쉼표 날 + 취소 안 된 제품 날) → ``[(날, '시공'), …]`` ③ 시공일이 없는 협력사 주문의 희망일(시공 단계까지 — 답 62)
+        → ``[(그 날, '희망일')]``
         ④ 그 밖 ``[]``(출고일 없음).
     """
     builds = [datetime.date.fromisoformat(day) for day in all_construction_dates(sd)]
     loading = loading_day(loading_date) if regional else None
-    if loading is not None and (not builds or loading <= builds[0]):
+    if loading is not None and (not builds or (loading <= builds[0] and not loading_passed(loading, stage_code, today))):
         return [(loading, SHIP_LOAD)]
     if builds:
         return [(day, SHIP_BUILD) for day in builds]
     if partner_org_id is not None:
-        request = pending_request(sd, str(stage_code or '')) or {}
+        request = wish_day_request(sd, str(stage_code or '')) or {}  # 제작 완료(시공 단계)도 희망일 그 날(답 62)
         wish = clean_date(request.get('date'))
         if wish:
             return [(datetime.date.fromisoformat(wish), SHIP_WISH)]
     return []
 
 
-def order_ship_dates(order: Any) -> list[tuple[datetime.date, str]]:
-    """``Order`` 한 건의 :func:`ship_dates`(이미 읽은 칸만 — 쿼리 0)."""
+def order_ship_dates(order: Any, today: Optional[datetime.date] = None) -> list[tuple[datetime.date, str]]:
+    """``Order`` 한 건의 :func:`ship_dates`(이미 읽은 칸만 — 쿼리 0). ``today`` = 지난 상차 예정일 갈래(답 60)를 볼 오늘."""
     sd = order.structured_data if isinstance(getattr(order, 'structured_data', None), dict) else {}
     return ship_dates(sd, regional=bool(getattr(order, 'is_regional', False)),
                       loading_date=getattr(order, 'shipping_scheduled_date', None),
                       partner_org_id=getattr(order, 'partner_org_id', None),
-                      stage_code=getattr(order, 'erp_stage_code', None))
+                      stage_code=getattr(order, 'erp_stage_code', None), today=today)
 
 
 def due_day(days: Iterable[datetime.date], today: datetime.date) -> Optional[datetime.date]:
@@ -136,14 +152,17 @@ def ship_fields(order: Any, today: datetime.date) -> dict[str, Any]:
 
     ``ship_mark`` = 줄 표 ``{'k': '상차', 'md': '12/1'}`` — 상차 예정일이 적힌 지방 주문(시공일보다 뒤라 시공일에 놓였어도) ·
     희망일로 놓인 협력사 주문. 그 밖은 None(줄의 "시공 11/28" 표가 이미 그 날이다). ``build_day`` = 그 표의 진짜 시공일.
+    상차 예정일이 지나 시공일에 놓인 주문(답 60)은 표에 ``'over': True`` — 남은 날 글이 '지남'(첫 화면 ``_load_mark``).
     """
-    ship = order_ship_dates(order)
+    ship = order_ship_dates(order, today)
     days = [day for day, _kind in ship]
     kind = ship[0][1] if ship else ''
     # 상차 표 = 적힌 상차 예정일(시공일보다 뒤라 시공일에 놓였어도 보인다 — 어긋남을 알게), 희망일 표 = 희망일로 놓인 주문
     loading = loading_day(getattr(order, 'shipping_scheduled_date', None)) if getattr(order, 'is_regional', False) else None
     marked = (SHIP_LOAD, loading) if loading is not None else ((SHIP_WISH, days[0]) if kind == SHIP_WISH else None)
     mark = {'k': marked[0], 'md': f"{marked[1].month}/{marked[1].day}"} if marked else None
+    if mark is not None and kind == SHIP_BUILD and loading_passed(loading, getattr(order, 'erp_stage_code', None), today):
+        mark['over'] = True
     sd = order.structured_data if isinstance(getattr(order, 'structured_data', None), dict) else {}
     return {'ship_days': days, 'ship_kind': kind, 'ship_due': due_day(days, today), 'ship_mark': mark,
             'build_day': build_day(sd, today)}
@@ -219,8 +238,9 @@ def _loading_sql() -> tuple[Any, Any]:
     return text, shape
 
 
-def _by_loading() -> Any:
+def _by_loading(today: str | None = None) -> Any:
     """SQL 로 본 ① 갈래 — 날짜 꼴 상차 예정일이 적힌 지방 주문이고 시공일(일정 표)이 없거나 상차 예정일이 가장 이른 시공일과 같거나 앞.
+    ``today``('YYYY-MM-DD')가 있으면 시공일이 있고 상차 예정일이 그 앞인데 제작 완료 전 단계인 주문은 뺀다(:func:`loading_passed`, 답 60).
 
     NULL 이 되지 않게 짰다(``IS TRUE`` · ``coalesce`` · 서브쿼리 NULL 은 ``IS NULL`` 갈래가 받는다).
     """
@@ -228,18 +248,23 @@ def _by_loading() -> Any:
                    .where(OrderScheduleDate.order_id == Order.id, OrderScheduleDate.kind == 'construction')
                    .correlate(Order).scalar_subquery())
     loading, shape = _loading_sql()
-    return and_(Order.is_regional.is_(True), shape, or_(first_build.is_(None), loading <= first_build))
+    by_loading = and_(Order.is_regional.is_(True), shape, or_(first_build.is_(None), loading <= first_build))
+    if today is None:
+        return by_loading
+    passed = and_(loading < today, func.coalesce(Order.erp_stage_code, '').in_(MAKING_STAGES))
+    return and_(by_loading, or_(first_build.is_(None), not_(passed)))
 
 
-def live_condition(cutoff: str) -> Any:
+def live_condition(cutoff: str, today: str | None = None) -> Any:
     """첫 화면이 **다** 읽는 주문 — 출고일이 ``cutoff``('YYYY-MM-DD') 뒤일 수 있는 주문(캡 · 경계는 납작 열만 보면 틀린다).
 
     :func:`ship_dates` 와 같은 갈래: 상차 예정일로 놓이는 지방 주문(:func:`_by_loading`)은 상차 예정일이 ``cutoff`` 뒤일 때,
     나머지는 납작 열(처음 적힌 시공일 하루)이 오래됐어도 다른 시공일(일정 표)이 ``cutoff`` 뒤일 때 다 읽는다. 시공일이 없는
     협력사 주문은 납작 열이 비어 늘 읽힌다. 각 갈래가 NULL 이 되지 않게 짰다 — ``not_(live_condition(c))`` 가 정확한 나머지다.
+    ``today`` = :func:`ship_dates` 에 넘기는 오늘(지난 상차 예정일 갈래, 답 60) — 첫 화면은 늘 넘긴다.
     """
     flat = Order.erp_construction_date
-    by_loading = _by_loading()
+    by_loading = _by_loading(today)
     return or_(
         and_(by_loading, _loading_sql()[0] >= cutoff),
         and_(not_(by_loading), or_(flat.is_(None), flat == '', flat >= cutoff, _build_on(cutoff))),
@@ -261,13 +286,20 @@ def window_condition(start: str, end: str) -> Any:
     )
 
 
+def pre_measure_condition(today: datetime.date) -> Any:
+    """실측 단계 주문 가운데 그날 장(내일 ~ 오늘 + :data:`STRIP_DAYS`)에 설 수 있는 것(넉넉한 후보 — 답 61, 날은 파이썬이 다시 센다)."""
+    start = today + datetime.timedelta(days=1)
+    return and_(Order.erp_stage_code.in_(PRE_MEASURE_STAGES),
+                window_condition(start.isoformat(), (today + datetime.timedelta(days=STRIP_DAYS)).isoformat()))
+
+
 def kind_word(kind: Any) -> str:
     """늦음 줄 · 마우스 글의 날 이름 — 놓인 날의 종류('시공' · '상차' · '희망일'). 모르면 '시공'(사장님 2026-11-25 "놓인 날의 이름으로")."""
     return kind if kind in (SHIP_BUILD, SHIP_LOAD, SHIP_WISH) else SHIP_BUILD
 
 
 __all__ = [
-    'PAST_DAYS', 'STRIP_DAYS', 'SHIP_BUILD', 'SHIP_LOAD', 'SHIP_WISH', 'build_day', 'due_day', 'kind_word', 'live_condition',
+    'MAKING_STAGES', 'PAST_DAYS', 'PRE_MEASURE_STAGES', 'STRIP_DAYS', 'loading_passed', 'pre_measure_condition', 'SHIP_BUILD', 'SHIP_LOAD', 'SHIP_WISH', 'build_day', 'due_day', 'kind_word', 'live_condition',
     'loading_day',
     'order_ship_dates', 'pane_key', 'pane_slots', 'placed_days', 'row_due', 'row_ship_days', 'ship_dates', 'ship_fields',
     'window_condition',
