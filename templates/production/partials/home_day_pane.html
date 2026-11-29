@@ -8,7 +8,7 @@
    2026-11-22-production-drawing-arrival-upgrade §5-2(사장님 "당일 것만 · 미도착 › 도착 › 끝난 주문"). 미리 보기 · 밀린 것은 뺐다.
    제목 작은 글 끝 = 도면 x/n 내려옴(띠와 같은 색), 기다림 묶음 머리 = 그날 마감(d.wait_head, 하루 장 · 시공일 없음 장만).
    여러 날 장(d.show_day — 지난 7일 · 그 뒤 · 지난 시공일)은 칸마다 둘째 줄 앞에 마감. #}
-{% from 'production/partials/home_date_macros.html' import fph_row, fph_chip, fph_wait, fph_wait_head, home_href %}
+{% from 'production/partials/home_date_macros.html' import fph_row, fph_chip, fph_wait, fph_wait_head, fph_notice_group, home_href %}
 <section class="fph-pane" data-foms-home-daypane="{{ d.key }}">
   {% if part_board %}{% include 'production/partials/home_parts.html' %}{% endif %}{% if tab != 'parts' %}{% if part_board %}<div class="fph-pane__now">{% endif %}<h2 class="fph-pane__h">{{ d.title }} <small>출고 {{ d.total }}건 · 만들 것 {{ d.make }}{% if d.arrival %} · <span class="fph-dwst is-{{ d.arrival.state }}">{{ d.arrival.pane }}</span>{% endif %}{% if d.note %} · {{ d.note }}{% endif %}</small>{% if parts_link %}<a class="fph-pane__cards" data-foms-home-partslink href="{{ home_href('parts', 'cut', d.key) }}">도면으로 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>{% endif %}</h2>
   {% if not d.total and not d.note %}
@@ -29,5 +29,5 @@
   {% if d.done_rows %}
   <h3 class="fph-pane__g">제작 완료 {{ d.done_rows | length }} <small>시공 대기</small></h3>
   <div class="fph-wg">{% for r in d.done_rows %}{{ fph_chip(r, true, '', (r.fac_done | factory_chips) if r.fac_done else none) }}{% endfor %}</div>
-  {% endif %}
+  {% endif %}{{ fph_notice_group(d) }}
 {% if part_board %}</div>{% endif %}{% endif %}</section>

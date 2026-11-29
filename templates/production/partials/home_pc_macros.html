@@ -6,11 +6,10 @@
 {% from 'production/partials/home_date_macros.html' import fph_why, home_href %}
 
 {# ① 시공일 칸 — 'M/D (요일)' 큰 글 + D-n · 오늘 · 내일 · n일 지남 · 외 n · 바뀐 날(← 옛 날). 마우스 글 = 일하는 날(색 기준, §8).
-   상차 예정일 · 협력사 희망일로 놓인 주문(d.mark, 사장님 2026-11-25)은 D-n 과 같은 꼴로 '상차 12/1' · '희망일 12/3' 을 더한다.
-   상차 예정일이 지났는데 제작 완료 전이라 시공일에 놓인 주문(d.mark.over, 답 60)은 '상차 11/26 지남'. #}
+   상차 예정일 · 협력사 희망일로 놓인 주문(d.mark, 사장님 2026-11-25)은 D-n 과 같은 꼴로 '상차 12/1' · '희망일 12/3' 을 더한다. #}
 {% macro pc_due_cell(r) -%}
 {%- set d = r.pc_due -%}
-<span class="fpc-due is-{{ d.state }}" data-foms-pc-due{% if r.pc_late and r.pc_late.tip %} data-tip="{{ r.pc_late.tip }}" tabindex="0" aria-label="시공 {{ d.md }}{% if d.rel %} {{ d.rel }}{% endif %}{% if d.mark %} · {{ d.mark.k }} {{ d.mark.md }}{% if d.mark.over %} 지남{% endif %}{% endif %} · {{ r.pc_late.tip }}"{% endif %}><b>{{ d.md }}</b>{% if d.rel %}<span>{{ d.rel }}</span>{% endif %}{% if d.mark %}<span>{{ d.mark.k }} {{ d.mark.md }}{% if d.mark.over %} 지남{% endif %}</span>{% endif %}{% if d.more %}<small>외 {{ d.more }}</small>{% endif %}{% if d.prev %}<em>← {{ d.prev }}</em>{% endif %}</span>
+<span class="fpc-due is-{{ d.state }}" data-foms-pc-due{% if r.pc_late and r.pc_late.tip %} data-tip="{{ r.pc_late.tip }}" tabindex="0" aria-label="시공 {{ d.md }}{% if d.rel %} {{ d.rel }}{% endif %}{% if d.mark %} · {{ d.mark.k }} {{ d.mark.md }}{% endif %} · {{ r.pc_late.tip }}"{% endif %}><b>{{ d.md }}</b>{% if d.rel %}<span>{{ d.rel }}</span>{% endif %}{% if d.mark %}<span>{{ d.mark.k }} {{ d.mark.md }}</span>{% endif %}{% if d.more %}<small>외 {{ d.more }}</small>{% endif %}{% if d.prev %}<em>← {{ d.prev }}</em>{% endif %}</span>
 {%- endmacro %}
 
 {# 찾기 탭 거르기 열쇠(foms-production-home.js 의 [data-foms-home-job]) — job=True 일 때만 #}
@@ -82,6 +81,16 @@ data-foms-home-job data-day="{{ r.day_key }}" data-view="{{ r.home_view }}" data
   {{ pc_status(r) }}
   {{ _who(r, spec=False, deadline=deadline) }}
   {{ _by(r) }}
+</div>
+{% endmacro %}
+
+{# '시공만' 알림 줄(태블릿 home_date_macros.fph_notice 의 PC 짝, 사장님 2026-11-29) = 세 칸(그 날 시공일 · 상차 표 · 손님/품목).
+   링크 · 공정 · 담당 · 늦음 없음, 상태 칸 자리에 '상차 11/26' + 지났으면 '함'(누름 · 마우스 꼴 없음 — home.css .fpc-r.is-notice). #}
+{% macro pc_notice(r) %}
+<div class="fpc-r fpc-r--mini is-notice" data-foms-home-notice="{{ r.id }}">
+  {{ pc_due_cell(r) }}
+  <span class="fpc-st"><b>{{ r.notice.k }} {{ r.notice.md }}</b>{% if r.notice.sub %}<small>{{ r.notice.sub }}</small>{% endif %}</span>
+  <span class="fpc-who"><span class="fpc-nm"><b>{{ r.customer_name }}</b><small>#{{ r.id }}</small></span><span class="fpc-pr">{{ r.v3_product_label }}</span></span>
 </div>
 {% endmacro %}
 

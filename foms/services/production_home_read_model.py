@@ -176,7 +176,7 @@ def _load_mark(mark: dict[str, Any], load: datetime.date, build: Any, today: dat
     "지방은 무조건 상차일 기준": 상차일이 시공일보다 늦어 시공일 장에 선 주문도). ``sub`` = 남은 날 글, ``state`` = 표 색
     ('today' · 'past' · ''), ``build_md`` = 남은 날을 뺀 시공일 표 글(시공일이 없으면 ''). 행의 ``day_label`` · ``day_sub`` ·
     장 · 정렬 · 늦음 판정은 그대로(PC 는 이 값을 안 읽는다)."""
-    word = '지남' if mark.get('over') else _day_count(load, today)  # 지나 시공일에 놓인 주문 = '상차 11/26 지남'(답 60)
+    word = _day_count(load, today)
     state = 'today' if word == '오늘' else ('past' if word.endswith('지남') else '')
     return {**mark, 'sub': word, 'state': state, 'build_md': production_home_day_plain(build, today)}
 
@@ -420,7 +420,7 @@ def build_production_home(
         db, user, '', '', production_home_mine_only(user), partner_org,
         stage_codes=PRODUCTION_HOME_STAGE_CODES + PRE_MEASURE_STAGES,  # 실측 단계는 그날 장 "실측 전" 줄만(답 61) — 같은 쿼리
     )
-    pre, live = Order.erp_stage_code.in_(PRE_MEASURE_STAGES), live_condition(cutoff, today.isoformat())
+    pre, live = Order.erp_stage_code.in_(PRE_MEASURE_STAGES), live_condition(cutoff)
     picked = apply_production_dashboard_sort(base.filter(or_(and_(not_(pre), live), pre_measure_condition(today))), '', '').all()
     orders = [o for o in picked if o.erp_stage_code not in PRE_MEASURE_STAGES]
     past_q = base.filter(not_(pre), not_(live))

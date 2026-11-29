@@ -112,9 +112,7 @@ def test_상차일_오늘_지남_색과_읽기_모델(client) -> None:
     rows, _stats = build_production_home(db_session, user)
     by = {r["id"]: r for r in rows}
     assert by[today_load.id]["ship_mark"] == {"k": "상차", "md": _md(0), "sub": "오늘", "state": "today", "build_md": _plain(3)}
-    # 상차일이 지났는데 아직 생산 단계 = 시공일 장에, 표는 '상차 M/D 지남'(사장님 2026-11-29 답 60)
-    assert by[past_load.id]["ship_mark"] == {"k": "상차", "md": _md(-2), "over": True, "sub": "지남", "state": "past",
-                                             "build_md": _plain(3)}
+    assert by[past_load.id]["ship_mark"] == {"k": "상차", "md": _md(-2), "sub": "2일 지남", "state": "past", "build_md": _plain(3)}
     assert by[far_load.id]["ship_mark"] == {"k": "상차", "md": _md(5), "sub": "D-5", "state": "", "build_md": _plain(9)}
     assert by[no_build.id]["ship_mark"]["build_md"] == "" and by[no_build.id]["day_label"] == "시공일 없음"
     assert by[wish.id]["ship_mark"] == {"k": "희망일", "md": _md(4)}  # 희망일은 그대로
@@ -123,11 +121,9 @@ def test_상차일_오늘_지남_색과_읽기_모델(client) -> None:
     recent = _pane(client.get(HOME + "?day=recent&view=day").get_data(as_text=True), "recent")
     assert _ship(_row_html(recent, today_load.id)) == (
         f'<span class="fph-due is-today" data-foms-home-ship><i>상차</i><b>{_md(0)}</b><small>오늘</small></span>')
-    day3 = _pane(client.get(HOME + f"?day={_iso(3)}&view=day").get_data(as_text=True), _iso(3))
-    assert f"/{past_load.id}\"" not in recent
-    assert _ship(_row_html(day3, past_load.id)) == (
-        f'<span class="fph-due is-past" data-foms-home-ship><i>상차</i><b>{_md(-2)}</b><small>지남</small></span>')
-    assert _due(_row_html(day3, past_load.id)) == (
+    assert _ship(_row_html(recent, past_load.id)) == (
+        f'<span class="fph-due is-past" data-foms-home-ship><i>상차</i><b>{_md(-2)}</b><small>2일 지남</small></span>')
+    assert _due(_row_html(recent, past_load.id)) == (
         f'<span class="fph-due" data-foms-home-due><i>시공</i><b>{_plain(3)}</b></span>')
     day2 = _pane(client.get(HOME + f"?day={_iso(2)}&view=day").get_data(as_text=True), _iso(2))
     nb = _row_html(day2, no_build.id)
@@ -192,17 +188,17 @@ def test_남은_공정_줄과_곧_올_것도_지방_상차는_상차일_기준(c
     assert _qdue(_qrow(cut, wrong.id)) == (
         f'<span class="fph-qr__due">시공<b>{_plain(3)}</b><span class="fph-due" data-foms-home-ship><i>상차</i>'
         f'<b>{_md(5)}</b><small>D-5</small></span></span>')
-    # 상차일이 지났으면 상차 표가 빨강(is-past) '상차 M/D 지남'(답 60 — 아직 생산이라 시공일로 놓임) — 시공 칸은 색 없이 날만
+    # 상차일이 지났으면 상차 표가 빨강(is-past) — 시공 칸은 색 없이 날만
     assert _qdue(_qrow(cut, past.id)) == (
         f'<span class="fph-qr__due">시공<b>{_plain(3)}</b><span class="fph-due is-past" data-foms-home-ship><i>상차</i>'
-        f'<b>{_md(-2)}</b><small>지남</small></span></span>')
+        f'<b>{_md(-2)}</b><small>2일 지남</small></span></span>')
     # 음성 대조군: 보통 주문은 지금 글 그대로(시공 칸에 날짜 탭 표 없음 · 지난 집은 빨강 + 'n일 지남')
     assert _qdue(_qrow(cut, plain.id)) == f'<span class="fph-qr__due">시공<b>{_label(4)}</b></span>'
     assert _qdue(_qrow(cut, plain_past.id)) == (
         f'<span class="fph-qr__due is-past">시공<b>{_label(-1)}</b><small>1일 지남</small></span>')
-    # 줄 순서는 그대로 출고일 순(보통 지남 -1 · 상차 +1 · 늦은 상차는 시공 +3 · 지난 상차도 시공 +3(답 60) · 보통 +4)
+    # 줄 순서는 그대로 출고일 순(지난 상차 -2 · 보통 지남 -1 · 상차 +1 · 늦은 상차는 시공 +3 · 보통 +4)
     order = [int(m) for m in re.findall(r'data-foms-home-qrow="(\d+)"', cut)]
-    assert order == [plain_past.id, load.id, wrong.id, past.id, plain.id]
+    assert order == [past.id, plain_past.id, load.id, wrong.id, plain.id]
     # 곧 올 것(제작 대기 → 재단): 날 칸 = 시공일 날 + 상차 표, 보통 주문은 그대로
     nx = cut.split('class="fph-q__nextlist"', 1)[1]
     soon_card = nx.split(f"/{soon.id}\"", 1)[1].split("</a>", 1)[0]

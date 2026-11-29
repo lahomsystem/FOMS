@@ -110,7 +110,7 @@ def ship_due_word(row: Any, today: datetime.date) -> Tuple[Optional[datetime.dat
     """
     sd = row.structured_data if isinstance(row.structured_data, dict) else {}
     ship = ship_dates(sd, regional=bool(row.is_regional), loading_date=row.shipping_scheduled_date,
-                      partner_org_id=row.partner_org_id, stage_code=row.erp_stage_code, today=today)
+                      partner_org_id=row.partner_org_id, stage_code=row.erp_stage_code)
     return due_day((day for day, _kind in ship), today), kind_word(ship[0][1] if ship else None)
 
 

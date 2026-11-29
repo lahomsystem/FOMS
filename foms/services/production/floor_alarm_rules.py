@@ -57,7 +57,7 @@ class _Case:
         # 지금 도면 {key: 번호} — 도면 0장 주문은 주문 카드 {'@order': None}(번호 없이 그 작업자도 받는다, 2026-11-28 흐름 §3-5)
         self.numbers = alarm_numbers(self.sd)
         customer = ((self.sd.get("parties") or {}).get("customer") or {}).get("name") or getattr(order, "customer_name", "")
-        ship = order_ship_dates(order, reads.today)
+        ship = order_ship_dates(order)
         due = due_day((day for day, _kind in ship), reads.today)
         self._customer = str(customer or "").strip()
         self._when = f"{due.month}/{due.day} {kind_word(ship[0][1])}" if due is not None else ""
@@ -236,7 +236,7 @@ def _hold_released(c: _Case) -> None:
 
 def _date_changed(c: _Case) -> None:
     today = c.reads.today
-    near = any(0 <= (day - today).days <= DATE_NEAR_DAYS for day, _kind in order_ship_dates(c.order, today))
+    near = any(0 <= (day - today).days <= DATE_NEAR_DAYS for day, _kind in order_ship_dates(c.order))
     if read_main_stage(c.order) != STAGE_PRODUCTION or not near or T.pulled_forward(c.m.get("detail"), today) is False:
         return
     left = [part for part, done in step_done_map(c.sd).items() if not done]
