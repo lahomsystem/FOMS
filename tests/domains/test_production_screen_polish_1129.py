@@ -2,7 +2,7 @@
 
 - R3: 글자를 키운 가로 태블릿(html[data-foms-fs])은 제목 줄이 꺾일 수 있다 — 탭이 모자라면 오른쪽 묶음이 다음 줄로(탭은 안 잘림).
   100%(속성 없음)는 '늘 한 줄'(11-14) 그대로, 크게 보기 머리(.pp-vtop)는 빼고.
-- D1: '작업 중' 탭 카드는 그림 칸 없음(글 카드), 화면 밖 자리표시는 글 카드보다 작게.
+- D1: (되돌림 — 사장님 답 79 "그림 되살리기") '작업 중' 탭 카드도 그림 카드.
 - D3: 크게 보기 아래 줄 '내 작업' 꼬리가 맨 앞(잘려도 공정 글이 잘린다).
 - D5: PC 13px 글 → 14px(날 띠 · 공정 칸 둘째 줄 · 이름표 · 앞 공정 · 묶음 머리 작은 글), 날짜 칸 94px(넓은 창만).
 - D4: 탭 숫자 단위는 data-unit 글(::after) — JS 가 숫자만 고쳐도 단위가 남는다.
@@ -59,11 +59,12 @@ def test_D4_탭_숫자_단위는_data_unit_글() -> None:
     assert body.count('data-unit="장"') == 1 and body.count('{% if flow %} data-unit="건"{% endif %}') == 2  # 문 안만(PC · 폰 바이트 그대로)
 
 
-def test_D1_작업_중_탭_카드는_그림_칸_없음() -> None:
-    tablet = _block(_plain("my-steps.css"), TABLET)
-    assert "display: none" in _rule(tablet, ".fpf-crew .pp-card .pp-img")
-    size = re.search(r"contain-intrinsic-size: (\d+)px", _rule(tablet, ".fpf-crew .pp-grid[data-pp-grid] .pp-card"))
-    assert size and int(size.group(1)) < 209  # 100% 글 카드 키 209px(실화면) 보다 작게 — 자리표시가 판 키를 정하지 않는다
+def test_D1_작업_중_탭_카드는_그림_카드_그대로() -> None:
+    """11-29 D1(글 카드)은 사장님 답 79 "그림 되살리기"로 되돌렸다 — '작업 중' 탭도 날짜 판과 같은 그림 카드(자세한 것은
+    test_production_thumb_names_1129.py)."""
+    steps = _plain("my-steps.css")
+    assert ".pp-img" not in steps  # 그림 칸을 숨기는 규칙이 없다
+    assert "contain-intrinsic-size" not in steps  # 자리표시 키는 parts.css 카드 키 일괄 그대로(344px)
 
 
 def test_D3_크게_보기_아래_줄_내_작업이_맨_앞() -> None:
