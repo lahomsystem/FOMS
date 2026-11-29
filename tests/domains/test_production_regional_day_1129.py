@@ -126,7 +126,8 @@ def test_지난_상차일_생산_주문_상차일_장_정상_줄_시공일_장_�
     assert '<h3 class="fph-pane__g is-notice">시공만 1</h3>' in pane
     line = _notice(pane, reg)
     assert '<b class="fph-wi__nm">지방상차가짜</b>' in line and f"<small>#{reg} · 붙박이장</small>" in line
-    assert f'<span class="fph-due"><i>상차</i><b>{_md(-3)}</b><small>함</small>' in line
+    # 상차일은 지났지만 아직 만드는 중 = '지남'(사장님 2026-11-29 답 "만드는 중이면 '지남'" — 상차일 장 '늦음 … 3일 지남'과 같은 말)
+    assert f'<span class="fph-due"><i>상차</i><b>{_md(-3)}</b><small>지남</small>' in line and "<small>함</small>" not in line
     assert "href" not in line and "fph-dr__st" not in line and "늦음" not in line and "영업" not in line
     assert _head(pane).startswith("출고 2건 · 만들 것 1")  # 출고 화면과 같은 건수 — 만들 것은 일거리만
     html = client.get(HOME).get_data(as_text=True)
@@ -156,6 +157,7 @@ def test_상차일_앞날이면_알림_줄_글은_날만_상차일_장은_정상
     pane = _pane(client, _iso(5))
     line = _notice(pane, reg)
     assert line.endswith(f'<span class="fph-due"><i>상차</i><b>{_md(2)}</b>') and "함" not in line  # '함' 없음
+    assert "지남" not in line  # 앞날 상차일은 꼬리 없음('지남'도 아님)
     assert _head(pane).startswith("출고 1건 · 만들 것 0")
     assert "이 날은 출고가 없어요" not in pane
 
@@ -204,7 +206,7 @@ def test_PC_시공일_장_알림_줄은_링크가_아니고_상태_칸에_상차
         client.set_cookie(k, v, domain="localhost")
     pane = _pane(client, _iso(2))
     row = pane.split(f'data-foms-home-notice="{reg}"', 1)[1].split("</div>", 1)[0]
-    assert f'<span class="fpc-st"><b>상차 {_md(-1)}</b><small>함</small></span>' in row
+    assert f'<span class="fpc-st"><b>상차 {_md(-1)}</b><small>지남</small></span>' in row  # 생산 단계 = 아직 만드는 중
     assert f'<span class="fpc-nm"><b>PC지방가짜</b><small>#{reg}</small></span>' in row and "href" not in row
     assert '<h3 class="fph-pane__g is-notice">시공만 1</h3>' in pane and "<small>출고 1건 · 만들 것 0" in pane
     assert f'data-foms-home-dayrow="{reg}"' in _pane(client, "recent")
@@ -272,4 +274,37 @@ def test_늦음_글은_상차일_기준_알림_줄에는_없음(client) -> None:
     assert row["ship_due"] == _day(-3) and row["pc_late"]["level"] == "late"
     days = production_home_days(rows, get_today_kst())
     notice = next(p for p in days["panes"] if p["key"] == _iso(1))["notice_rows"][0]
-    assert "pc_late" not in notice and notice["notice"] == {"k": "상차", "md": _md(-3), "sub": "함"}
+    assert "pc_late" not in notice and notice["notice"] == {"k": "상차", "md": _md(-3), "sub": "지남"}
+
+
+# --------------------------------------------------------------------------- #
+# 꼬리 글 — 지난 상차일: 만드는 중 '지남' · 제작 완료 '함' (사장님 2026-11-29 답 "만드는 중이면 '지남' (Recommended)")
+# --------------------------------------------------------------------------- #
+def test_지난_상차일_제작_완료_주문은_함_태블릿과_PC_같은_글(client) -> None:
+    """제작 완료(시공 단계 — ``home_view`` 'done') + 지난 상차일 = '상차 11/26 함'. 같은 날의 생산 단계 주문은 '지남'(대조군)."""
+    user = _login(client)
+    made = _order("완료지남가짜", _iso(2), stage="CONSTRUCTION", regional=True, loading=_iso(-2))
+    making = _order("생산지남가짜", _iso(2), regional=True, loading=_iso(-2))
+    pane = _pane(client, _iso(2))
+    assert f'<span class="fph-due"><i>상차</i><b>{_md(-2)}</b><small>함</small>' in _notice(pane, made)
+    assert f'<span class="fph-due"><i>상차</i><b>{_md(-2)}</b><small>지남</small>' in _notice(pane, making)
+    by = _days(user)
+    subs = {r["id"]: r["notice"]["sub"] for r in by[_iso(2)]["notice_rows"]}
+    assert subs == {made: "함", making: "지남"}
+    for k, v in PC.items():
+        client.set_cookie(k, v, domain="localhost")
+    pc = _pane(client, _iso(2))
+    row = lambda oid: pc.split(f'data-foms-home-notice="{oid}"', 1)[1].split("</div>", 1)[0]  # noqa: E731
+    assert f'<span class="fpc-st"><b>상차 {_md(-2)}</b><small>함</small></span>' in row(made)
+    assert f'<span class="fpc-st"><b>상차 {_md(-2)}</b><small>지남</small></span>' in row(making)
+
+
+def test_지난_상차일_도면_기다림_주문도_지남() -> None:
+    """도면 · 컨펌 기다림 · 실측 전(기다림 줄)에서 온 알림 줄도 '만드는 중' 쪽 = '지남'. 앞날 상차일은 꼬리 없음."""
+    from foms.services.production_home_days import _notice_sub
+    today = get_today_kst()
+    past, ahead = today - datetime.timedelta(days=3), today + datetime.timedelta(days=1)
+    for view in ("wait", "prod"):
+        assert _notice_sub({"home_view": view}, past, today) == "지남"
+    assert _notice_sub({"home_view": "done"}, past, today) == "함"
+    assert _notice_sub({"home_view": "done"}, today, today) == "" and _notice_sub({"home_view": "prod"}, ahead, today) == ""

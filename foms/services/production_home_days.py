@@ -148,12 +148,21 @@ def _pane_row(row: dict[str, Any], day: datetime.date | None, today: datetime.da
     return copy
 
 
+def _notice_sub(row: dict[str, Any], load: datetime.date, today: datetime.date) -> str:
+    """알림 줄 상차 표 꼬리 — 상차일이 지났으면 제작 완료 '함' · 아직이면 '지남', 오늘 · 앞날이면 빈 글(:func:`_notice_row`)."""
+    if load >= today:
+        return ''
+    return '함' if row.get('home_view') == 'done' else '지남'
+
+
 def _notice_row(row: dict[str, Any], day: datetime.date, today: datetime.date) -> dict[str, Any]:
     """상차일에 놓인 지방 주문의 시공만 하는 날(``build_only_days``) 장에 설 알림 줄 — 사장님 2026-11-29 "생산 30일엔 클릭 안되게
     (시공만 30일 임을 알려주고, 26일 상차 했음을 알려주게)".
 
-    누구 것인지(이름 · 번호 · 품목)와 그 날 시공일 표, 상차 표 ``notice`` = ``{'k': '상차', 'md': '11/26', 'sub': '함' | ''}``
-    (상차일이 지났으면 '함', 오늘 · 앞날이면 날만)만 싣는다 — 링크 · 공정 · 담당 · 늦음 · 바뀜 칸이 없는 새 행(이미 읽은 행에서, 쿼리 0).
+    누구 것인지(이름 · 번호 · 품목)와 그 날 시공일 표, 상차 표 ``notice`` = ``{'k': '상차', 'md': '11/26', 'sub': '함' | '지남' | ''}``
+    (상차일이 지났으면 제작 완료(``home_view`` 'done' — 늦음 규칙 ``late_rule`` 과 같은 판정)는 '함', 아직 만드는 중 · 기다림 · 실측 전은
+    '지남' — 사장님 2026-11-29 답 "만드는 중이면 '지남'", 상차일 장의 '늦음 … 지남'과 같은 말. 오늘 · 앞날이면 날만)만 싣는다 —
+    링크 · 공정 · 담당 · 늦음 · 바뀜 칸이 없는 새 행(이미 읽은 행에서, 쿼리 0).
     """
     load = row['ship_days'][0]  # build_only_days 가 있는 행 = 상차일 하나에 놓인 행(ship_dates ① 갈래)
     head = production_home_day(day, today)
@@ -161,7 +170,7 @@ def _notice_row(row: dict[str, Any], day: datetime.date, today: datetime.date) -
         'id': row['id'], 'customer_name': row.get('customer_name'), 'v3_product_label': row.get('v3_product_label') or '품목 없음',
         'home_view': NOTICE_VIEW, 'structured_data': {}, 'ship_days': [day], 'ship_due': day, 'build_day': day, 'ship_mark': None,
         'day_label': head['label'], 'day_sub': head['sub'], 'day_is_today': head['is_today'],
-        'notice': {'k': SHIP_LOAD, 'md': f"{load.month}/{load.day}", 'sub': '함' if load < today else ''},
+        'notice': {'k': SHIP_LOAD, 'md': f"{load.month}/{load.day}", 'sub': _notice_sub(row, load, today)},
     }
     notice['pc_due'] = pc_due(notice, today)  # PC ① 시공일 칸(그 날만 — 외 n · 옛 날 · 늦음 없음)
     return notice
