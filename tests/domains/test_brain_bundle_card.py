@@ -13,6 +13,7 @@ from __future__ import annotations
 import datetime
 import importlib.util
 import pathlib
+import re
 
 import pytest
 from sqlalchemy import func, select
@@ -300,6 +301,33 @@ def test_daily_cap_shared_with_backfill_script(world, monkeypatch):
     out = run_backfill(db_session, [{"links": []}], now=NOW.replace(tzinfo=datetime.timezone.utc), apply=False,
                        max_per_day=10)
     assert out["max_ask"] == 8  # 되채우기도 능력 질문 카드를 같이 센다
+
+
+def test_withdraw_closes_open_cq_cards_and_frees_the_day(world):
+    """운영 11-29 — 올린 카드의 이유 글을 고치려면 열린 카드를 거두고 다시 올린다(반영된 것은 그대로)."""
+    from foms.services.brain.bundle_plan import withdraw
+    from foms.services.brain.constants import CHANGE_EXPIRED, CHANGE_OPEN
+
+    spec = importlib.util.spec_from_file_location("brain_cq_cards_wd", _SCRIPT)
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    plan = {"groups": [{"calc_category_id": 4, "label": "합성 묶음", "card_order": 1}]}
+    assert script.run_cards(db_session, "group", plan, now=NOW, apply=True, max_per_day=10)["made"] == 1
+    card = db_session.query(BrainChange).filter_by(proposed_by="agent:brain_cq", status=CHANGE_OPEN).one()
+    assert withdraw(db_session, now=NOW, apply=False) == {"applied": False, "withdrawn": 1} and card.status == CHANGE_OPEN
+    assert withdraw(db_session, now=NOW, apply=True) == {"applied": True, "withdrawn": 1}
+    db_session.refresh(card)
+    assert (card.status, card.decided_action) == (CHANGE_EXPIRED, "withdraw") and cards_today(db_session, NOW) == 0
+    again = script.run_cards(db_session, "group", plan, now=NOW, apply=True, max_per_day=1)
+    assert again["made"] == 1 and again["room"] == 1  # 거둔 카드는 하루 수에서 빠지고, 같은 묶음을 다시 올릴 수 있다
+
+
+def test_card_reasons_are_owner_words():
+    spec = importlib.util.spec_from_file_location("brain_cq_cards_rs", _SCRIPT)
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    for kind, text in script.REASONS.items():  # 카드에 그대로 보이는 글 — 질문 번호 · 설계 글 이름 · 영어 낱말 없음
+        assert not re.search(r"설계 글|능력 질문|[A-Za-z]|\d{4}-\d{2}", text), kind
 
 
 # ── 5. '필요' · 옛 결정 잇기 카드 ─────────────────────────────────────────
