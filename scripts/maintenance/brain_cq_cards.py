@@ -15,6 +15,7 @@
 - ``decision-link``: 옛 결정에 더 이을 지식마다 연결 카드 하나.
 - **하루 상한** ``--max-per-day``(기본 10 — 사장님 하루 20장 가운데 되채우기 몫, 되채우기가 멈춘 동안 이 카드가 쓴다 · 9절 질문 11):
   그날(한국 날) 이 스크립트 · 되채우기가 올린 카드를 함께 세어 남은 만큼만. 다시 돌려도 열린 같은 카드는 또 만들지 않는다.
+- ``--withdraw``: 열린 능력 질문 정리 카드를 모두 거둔다(되돌리기 — 반영 · 거절된 카드는 그대로, 거둔 카드는 하루 수에서 뺀다).
 - 운영 막기는 기준 답 스크립트(``tools/ops/cs_agent_knowledge.py``)의 환경 판정 — local · staging 밖은 ``--i-have-owner-approval`` 없이
   넣지 않는다(미리 돌려 보기는 쓰기 0 이라 막지 않는다).
 
@@ -39,7 +40,7 @@ from app import app  # noqa: E402
 from db import DB_URL, db_session  # noqa: E402
 from foms.platform.sentry_setup import resolve_environment  # noqa: E402
 from foms.services.brain.bundle_plan import (  # noqa: E402
-    bundle_plan, cards_today, mask_amounts, propose_cq_link, propose_decision, propose_group,
+    bundle_plan, cards_today, mask_amounts, propose_cq_link, propose_decision, propose_group, withdraw,
 )
 from foms.services.brain.constants import CARDS_PER_DAY, RECHECK_PER_DAY  # noqa: E402
 from foms.services.brain.errors import BrainError, BrainGateError  # noqa: E402
@@ -53,10 +54,11 @@ KINDS = ("group", "requires", "decision", "decision-link")
 CQ_PER_DAY = CARDS_PER_DAY - RECHECK_PER_DAY
 HOLD = ("D10",)
 #: 카드 까닭(고정 글 — 계획 파일의 글을 DB 에 옮기지 않는다).
-REASONS = {"group": "계산기 옵션 묶음을 위 항목으로(능력 질문 E13 · O10 — 설계 글 2026-11-29-brain-cq-ruler 4단계)",
-           "requires": "꼭 함께 있어야 하는 짝(능력 질문 O03 · O04 · O06 — 설계 글 2026-11-29-brain-cq-ruler 4단계)",
-           "decision": "사장님이 질문 창에서 답한 결정 기록(능력 질문 E09 — 설계 글 2026-11-29-brain-cq-ruler 4단계)",
-           "decision-link": "옛 사장님 결정에 그 결정으로 정한 지식 잇기(설계 글 2026-11-29-brain-cq-ruler 4단계)"}
+#: 카드의 'AI 가 낸 이유' 줄에 그대로 보인다 — 사장님이 읽는 말만(질문 번호 · 설계 글 이름을 넣지 않는다. 운영 11-29 화면에서 고침).
+REASONS = {"group": "계산기에서 한 묶음인 옵션들을 위 항목 하나 아래로 모아요.",
+           "requires": "꼭 함께 있어야 하는 짝이에요.",
+           "decision": "사장님이 질문 창에서 답하신 결정을 기록으로 남겨요.",
+           "decision-link": "예전 사장님 결정에, 그 결정으로 정한 지식을 이어요."}
 
 
 def _knowledge_tool() -> Any:
@@ -76,8 +78,10 @@ def parse_args(argv: Optional[list] = None) -> argparse.Namespace:
     """CLI 인자."""
     parser = argparse.ArgumentParser(description="master brain — file competency-question cards (group · requires · "
                                                  "decision record · old decision links) for the owner (default dry-run).")
-    parser.add_argument("--kind", required=True, choices=KINDS, help="올릴 카드 갈래")
-    parser.add_argument("--plan", required=True, help="계획 JSON 경로(저장소 밖)")
+    parser.add_argument("--kind", choices=KINDS, help="올릴 카드 갈래(--withdraw 가 아니면 꼭)")
+    parser.add_argument("--plan", help="계획 JSON 경로(저장소 밖 — --withdraw 가 아니면 꼭)")
+    parser.add_argument("--withdraw", action="store_true",
+                        help="열린 능력 질문 정리 카드를 모두 거둔다(되돌리기 — 반영된 것은 그대로). --apply 없으면 수만")
     parser.add_argument("--apply", action="store_true", help="실제로 카드를 올린다(기본은 미리 돌려 보기)")
     parser.add_argument("--i-have-owner-approval", dest="owner_approval", action="store_true",
                         help="local · staging 밖(운영)에 넣을 때 꼭: 사장님이 미리 돌려 본 수를 보고 넣으라고 했다")
@@ -219,12 +223,17 @@ def run(argv: Optional[list] = None) -> int:
         if args.apply and TOOL.needs_owner_approval(environment) and not args.owner_approval:
             raise Refused("OWNER_APPROVAL_REQUIRED",
                           f"{environment} 에는 사장님 승인 표시(--i-have-owner-approval) 없이 넣지 않는다")
-        plan = read_plan(args.plan)
+        if not args.withdraw and not (args.kind and args.plan):
+            raise Refused("ARGS", "--kind 와 --plan 이 있어야 한다(거두기는 --withdraw)")
+        plan = None if args.withdraw else read_plan(args.plan)
         hold = tuple(part.strip() for part in str(args.hold or "").split(",") if part.strip())
         with app.app_context():
             try:
-                out.update(run_cards(db_session, args.kind, plan, now=now_utc_naive(), apply=args.apply,
-                                     max_per_day=args.max_per_day, hold=hold))
+                if args.withdraw:
+                    out.update(withdraw(db_session, now=now_utc_naive(), apply=args.apply))
+                else:
+                    out.update(run_cards(db_session, args.kind, plan, now=now_utc_naive(), apply=args.apply,
+                                         max_per_day=args.max_per_day, hold=hold))
             finally:
                 db_session.rollback()  # 미리 돌려 보기 · 멈춤의 트랜잭션을 닫는다(넣은 것은 이미 커밋)
                 db_session.remove()

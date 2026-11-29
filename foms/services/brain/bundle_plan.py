@@ -24,11 +24,11 @@ import types
 from dataclasses import dataclass, field
 from typing import Any, Optional, Sequence
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 
 from foms.persistence.brain.models import BrainChange, BrainLink, BrainObject
 from foms.services.brain.constants import (
-    BRAND_COMMON, CHANGE_OPEN, CQ_PROPOSER, DECISION_ACTION, GRADE_B, GRADE_B_LIGHT, GROUP_ACTION, GROUP_KEY_HEAD, LAYER_COMMON, LINK_OPS,
+    BRAND_COMMON, CHANGE_EXPIRED, CHANGE_OPEN, CQ_PROPOSER, DECISION_ACTION, GRADE_B, GRADE_B_LIGHT, GROUP_ACTION, GROUP_KEY_HEAD, LAYER_COMMON, LINK_OPS,
     MAX_EVIDENCE, MAX_REASON, OBJECT_OPS, SCOPE_ADMIN, SCOPE_ALL, STATUS_ACTIVE, cardinality, link_allowed,
 )
 from foms.services.brain.errors import BrainGateError, BrainOpenProposalError, BrainShapeError, BrainTargetError
@@ -40,9 +40,10 @@ from foms.services.brain.store import (
     OBJECT_FIELDS, current_link, current_object, in_force, is_current, kst_day, not_group,
 )
 from foms.services.datetime_kst import now_utc_naive
+from models import SecurityLog
 
 __all__ = ["AMOUNT_TAIL", "BUNDLE_OF", "CQ", "LINK_REF", "PROPOSER", "Plan", "bundle_plan", "cards_today", "has_amount",
-           "link_refs", "mask_amounts", "propose_cq_link", "propose_decision", "propose_group"]
+           "link_refs", "mask_amounts", "propose_cq_link", "propose_decision", "propose_group", "withdraw"]
 
 PROPOSER, LINK_REF, BUNDLE_OF = CQ_PROPOSER, "link:", "bundle_of:"
 GROUP_KIND, DECIDED = "broader", "decided_by"
@@ -50,6 +51,8 @@ GROUP_KIND, DECIDED = "broader", "decided_by"
 LINK_BRANDS = frozenset({"LAHOM", BRAND_COMMON})
 _KST = datetime.timedelta(hours=9)
 AMOUNT_MARK = "〔금액〕"
+#: 거둔 카드에 남기는 닫은 액션 이름(:func:`withdraw`).
+WITHDRAWN = "withdraw"
 AMOUNT_TAIL = "금액은 이어진 가격 규칙 · 계산기가 정본이에요."
 #: 금액 꼴(원 · 만원 · 천원 · 억 · 만 · 퍼센트 · 천 단위 쉼표 숫자). 치수(mm · cm) · 날짜 · 맨 숫자는 그대로 둔다.
 _AMOUNT = re.compile(r"\d[\d,]*(?:\.\d+)?\s*(?:[만천억]\s*원|원|만(?![가-힣])|%|퍼센트)|\d{1,3}(?:,\d{3})+(?![\d.])")
@@ -162,10 +165,27 @@ def bundle_plan(session: Any, card: Any, today: datetime.date) -> Plan:
 
 
 def cards_today(session: Any, now: datetime.datetime) -> int:
-    """그날(한국 날) 능력 질문 정리가 올린 카드 수 — 되채우기 스크립트와 하루 몫을 나눠 쓴다(설계 글 4단계 · 9절 질문 11)."""
+    """그날(한국 날) 능력 질문 정리가 올린 카드 수 — 되채우기 스크립트와 하루 몫을 나눠 쓴다(설계 글 4단계 · 9절 질문 11).
+    거둔 카드(:func:`withdraw` — 사장님이 보지 않은 카드)는 세지 않는다."""
     start = datetime.datetime.combine(kst_day(now), datetime.time()) - _KST
     return int(session.execute(select(func.count(BrainChange.id)).where(
-        BrainChange.proposed_by == PROPOSER, BrainChange.created_at >= start)).scalar() or 0)
+        BrainChange.proposed_by == PROPOSER, BrainChange.created_at >= start,
+        func.coalesce(BrainChange.decided_action, "") != WITHDRAWN)).scalar() or 0)
+
+
+def withdraw(session: Any, *, now: datetime.datetime, apply: bool = False) -> dict[str, Any]:
+    """열린 능력 질문 정리 카드를 모두 '기간 끝남 · withdraw' 로 닫는다(되돌리기 — 다시 보기 카드 거두기와 같은 꼴). 반영 · 거절된
+    카드는 손대지 않는다. 수만 돌려준다."""
+    ids = list(session.execute(select(BrainChange.id).where(
+        BrainChange.proposed_by == PROPOSER, BrainChange.status == CHANGE_OPEN)).scalars())
+    if apply and ids:
+        session.execute(update(BrainChange).where(BrainChange.id.in_(ids)).values(
+            status=CHANGE_EXPIRED, decided_at=now, decided_action=WITHDRAWN).execution_options(synchronize_session="fetch"))
+        session.add(SecurityLog(user_id=None, action="BRAIN_WITHDRAW", target_type="brain_change", target_id=None,
+                                timestamp=now, message=f"BRAIN_WITHDRAW count={len(ids)} proposer={PROPOSER}",
+                                detail={"count": len(ids), "proposer": PROPOSER}))
+        session.commit()
+    return {"applied": bool(apply), "withdrawn": len(ids)}
 
 
 def _card(session: Any, *, action: str, key: str, brand: str, item_type: str, values: dict[str, Any],
