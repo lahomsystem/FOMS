@@ -3,10 +3,10 @@
  *   옛 길은 펜 사건마다 그 선의 SVG polyline 둘(굵은 투명 손잡이 · 보이는 선) points 를 통째로 다시 지었다 — 브라우저가 사건마다
  *   그 손잡이 선을 적중 검사하고(선이 길수록 늘어 사건당 수 ms), 선 상자 아래 큰 도면 그림 칸까지 다시 래스터했다.
  *   닿는 순간에는 되돌리기 사본(JSON 전체) · 모든 선 다시 그리기 · 단추 상태(JSON 전체 비교)라 선이 많으면 첫 점이 늦었다.
- * 새 길: 쓰는 동안은 쓰는 층 위 캔버스 한 장(화면 px — 확대 transform 을 안 따라간다)에 새 조각만 덧그린다(되면 저지연
- *   desynchronized). SVG 는 펜을 뗄 때 한 번, 새로 생긴 것만 붙인다(기록 값 · 저장 PNG · 되돌리기는 pen-ink.js 가 옛 길 그대로).
+ * 새 길: 쓰는 동안은 쓰는 층 위 캔버스 한 장(화면 px — 확대 transform 을 안 따라간다)에 새 조각만 덧그린다. 저지연(desynchronized)
+ *   캔버스는 안 쓴다 — 공장 태블릿에서 펜이 닿는 동안 화면이 검게 나왔다(11-29 사장님 말: 그 캔버스는 투명이 안 되는 기기가 있다). SVG 는 펜을 뗄 때 한 번, 새로 생긴 것만 붙인다(기록 값 · 저장 PNG · 되돌리기는 pen-ink.js 가 옛 길 그대로).
  *   예측 점(getPredictedEvents)은 화면에만 — 다음 사건에 지운다(값에 안 들어간다). 캔버스가 맨 위 적중 대상이라 아래 손잡이 선
- *   적중 검사를 건너뛰고, 저지연 캔버스면 크롬이 펜을 뗄 때까지 프레임 맞춤을 푼다. 지우개 획일 때만 적중에서 빠진다(선을 찾게).
+ *   적중 검사를 건너뛴다. 지우개 획일 때만 적중에서 빠진다(선을 찾게).
  * pen-ink.js create() 가 판마다 create(stage, s, fn) — s = 판 상태(objs · svg · base · active), fn = {draw, paint, changed, head}.
  * window.FomsPenStat.line() = ?pendebug=1 진단 띠 한 줄(띠는 다른 파일 몫 — 서버로 안 보낸다). */
 (function () {
@@ -15,23 +15,10 @@
   var W = window;
   var LONG = 33.4; // 이 ms 보다 긴 프레임 사이 = 한 프레임 이상 놓침
   var proto = W.PointerEvent && W.PointerEvent.prototype;
-  var stat = { cur: null, last: null, desync: null, why: '', gpu: null, pred: proto && 'getPredictedEvents' in proto ? 0 : -1, raw: 'onpointerrawupdate' in W };
+  var stat = { cur: null, last: null, desync: false, why: '검은 화면이라 끔', pred: proto && 'getPredictedEvents' in proto ? 0 : -1, raw: 'onpointerrawupdate' in W };
 
   function now() { return W.performance && W.performance.now ? W.performance.now() : Date.now(); }
   function fix(v) { return (Math.round(v * 10) / 10).toFixed(1); }
-  function gpu() { // 저지연 캔버스는 GPU 로 그릴 때만 — 소프트웨어 GL(SwiftShader 등)에서는 사건마다 수십 ms 라 더 늦다(로컬 실측). 문서에 한 번
-    if (stat.gpu !== null) { return stat.gpu; }
-    try {
-      var gl = document.createElement('canvas').getContext('webgl');
-      var ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
-      var name = gl ? String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '') : 'none';
-      var lose = gl && gl.getExtension('WEBGL_lose_context');
-      if (lose) { lose.loseContext(); }
-      stat.gpu = !!gl && !/swiftshader|llvmpipe|software|basic render/i.test(name);
-    } catch (e) { stat.gpu = false; }
-    if (!stat.gpu) { stat.why = 'GPU 없음'; }
-    return stat.gpu;
-  }
   function line() { // 지금 쓰는 획(없으면 마지막 획) — 사건 수 · 점 · 처리 · 대기 · 긴 프레임 · 길
     var t = stat.cur || stat.last;
     var head = '펜 지연';
@@ -40,7 +27,7 @@
       head += ' · 사건 ' + Math.round(t.n / sec) + '/초 · 점 ' + fix(t.pts / t.n) + '/사건 · 처리 평균 ' + fix(t.sum / t.n) + ' · 최대 ' + fix(t.max) +
         'ms · 대기 평균 ' + fix(t.wait / t.n) + 'ms · 긴 프레임 ' + t.long + ' · 닿는 순간 ' + fix(t.down) + 'ms';
     }
-    return head + ' · 저지연 캔버스 ' + (stat.desync === null ? '?' : stat.desync ? '됨' : '안 됨' + (stat.why ? '(' + stat.why + ')' : '')) + ' · 예측 점 ' +
+    return head + ' · 저지연 캔버스 ' + '안 씀(' + stat.why + ')' + ' · 예측 점 ' +
       (stat.pred > 0 ? '됨' : stat.pred === 0 ? '안 옴' : '없음') + ' · rawupdate ' + (stat.raw ? '있음' : '없음');
   }
 
@@ -56,11 +43,6 @@
     var td = 0;
     var on = {};
 
-    function ctx2d(el, fast) {
-      var x = null;
-      try { x = fast ? el.getContext('2d', { desynchronized: true }) : null; } catch (e) { x = null; }
-      return x || (el.getContext ? el.getContext('2d') : null);
-    }
     function place() { // 쓰는 층(SVG) 바로 위 맨 끝 — paint() 마다 불린다(판을 열 때 첫 획 전에 있게)
       if (c) { if (c.parentNode !== stage || c.nextSibling) { stage.appendChild(c); } return; }
       c = document.createElement('canvas');
@@ -72,9 +54,7 @@
         st.position = 'absolute'; st.left = '0'; st.top = '0'; st.width = '100%'; st.height = '100%'; st.opacity = '0';
         st.touchAction = 'none'; st.webkitTouchCallout = 'none'; st.userSelect = 'none';
       }
-      g = ctx2d(c, !stat.why && gpu());
-      var at = g && typeof g.getContextAttributes === 'function' ? g.getContextAttributes() : null;
-      stat.desync = !!(at && at.desynchronized === true);
+      g = c.getContext ? c.getContext('2d') : null; // 보통 캔버스만(저지연은 기기에 따라 불투명 검정)
       fitSize(); // 판을 열 때 크기까지(닿는 순간 큰 캔버스를 새로 잡지 않게)
     }
     function fitSize() { // 캔버스 px = 보이는 px × 기기 배율(또렷하게) — 크기가 같으면 그대로(바꾸면 지워진다)
@@ -181,7 +161,7 @@
       if (t) { stat.last = t; stat.cur = null; }
       if (raf && typeof W.cancelAnimationFrame === 'function') { W.cancelAnimationFrame(raf); }
       raf = 0;
-      if (cur && c && c.style) { c.style.opacity = '0'; } // 지우기는 다음 닿을 때(저지연 캔버스는 바로 지우면 SVG 가 뜨기 전 한 프레임 빈다)
+      if (cur && c && c.style) { c.style.opacity = '0'; } // 지우기는 다음 닿을 때(바로 지우면 SVG 가 뜨기 전 한 프레임 빌 수 있다)
       cur = null;
       var o = s.objs;
       if (a && a.first && o[a.from] === a.first && s.svg && s.svg.children.length === a.from) {
@@ -189,12 +169,6 @@
         fn.changed();
       } else { fn.paint(); }
       if (stat.pred > 0 && !og && c) { off = document.createElement('canvas'); og = off.getContext ? off.getContext('2d') : null; fitSize(); } // 예측 점이 오는 기기 — 다음 획부터
-      if (stat.desync && t && t.n >= 8 && (t.wait / t.n > 20 || t.long >= 3)) { // 저지연이 오히려 밀리면 다음 획부터 보통 캔버스(기기 확인 전 안전판)
-        stat.why = '느려서 끔';
-        if (c && c.parentNode) { c.parentNode.removeChild(c); }
-        c = null;
-        place();
-      }
     }
     function destroy() {
       Object.keys(on).forEach(function (k) { stage.removeEventListener(k.split(':')[0], on[k], k.indexOf(':c') > 0); });
