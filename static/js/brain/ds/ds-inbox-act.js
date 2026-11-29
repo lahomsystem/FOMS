@@ -5,6 +5,7 @@
  * - 승인: 기준 판 · 화면이 잰 결정 시간(카드를 보인 뒤 누를 때까지) · 등급 B 확인 글을 같이 보낸다(서버가 다시 본다 —
  *   결정한 사람은 서버가 로그인 사용자로만 정한다). 확인 칸을 안 눌렀으면 보내지 않는다.
  * - 고쳐서 승인: 누르면 고칠 칸이 열리고 단추가 '고치기 닫기'로(다시 누르면 닫힘 — F08), '고친 값으로 승인'이 넣는다.
+ * - 합치기 카드 승인 바로 뒤에도 ds-inbox-undo.js 가 같은 줄에 [합치기 되돌리기]를 보인다(설계 글 2026-11-29 6절).
  * - 거절: 까닭 칩 줄을 열고, 칩 하나를 누르면 끝(바로 뒤 ds-inbox-undo.js 가 [되돌리기]를 보인다). 나중에 · PC 에서 볼게요:
  *   이 화면에서만 접는다(서버 쓰기 없음).
  * - 표: 체크한 줄만, 확인 창 한 번 뒤(F24) — 안 고친 줄은 50개씩 한꺼번에, 이름을 고친 줄은 하나씩 '고쳐서 승인'.
@@ -70,7 +71,8 @@
         return;
       }
       var body = review.applyBody(prop, { viewMs: viewMs(box), confirmed: confirmed(box), edits: edits });
-      send(box, deps.urls.proposals + '/' + prop.id + '/apply', body);
+      var head = prop.merge && (box.closest('[data-card-id]') || box).querySelector('.f-strong');  // 합치기 — 바로 뒤 [합치기 되돌리기]
+      send(box, deps.urls.proposals + '/' + prop.id + '/apply', body, prop.merge ? { id: prop.id, title: head ? head.textContent : '', merge: true } : null);
     }
 
     /** '고쳐서 승인' 열고 닫기(F08). */

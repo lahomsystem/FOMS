@@ -61,7 +61,7 @@ def wide_bins(viewer: Viewer) -> frozenset[str]:
 
 
 def approval_problem(viewer: Viewer, *, op: str, layer: Optional[str],
-                     types: Iterable[Optional[str]], label_only: bool = False) -> Optional[str]:
+                     types: Iterable[Optional[str]], label_only: bool = False, merge: bool = False) -> Optional[str]:
     """이 사람이 이 제안을 결정(반영 · 거절)할 수 없는 까닭 — 할 수 있으면 ``None``.
 
     Args:
@@ -70,6 +70,7 @@ def approval_problem(viewer: Viewer, *, op: str, layer: Optional[str],
         layer: 제안의 층(링크면 시작 항목의 층).
         types: 닿는 유형들(링크면 양 끝 유형).
         label_only: 이름표 칸만 바뀌는 고침인가(:func:`.inbox_bins.label_only_change`) — 상담팀장도 결정(D167).
+        merge: 합치기 카드인가(:data:`.constants.MERGE_ACTION`) — 이름표만 바뀌어도 늘 사장님(설계 글 2026-11-29 3절).
 
     Returns:
         정한 글 하나(사람 아님 · 사장님 몫 · 층 승인자 아님) 또는 ``None``.
@@ -79,6 +80,8 @@ def approval_problem(viewer: Viewer, *, op: str, layer: Optional[str],
         return "켜진 내부 사람 계정만 반영한다"
     if viewer.is_admin:
         return None
+    if merge:
+        return "사장님(ADMIN)만 정한다 — 합치기"
     if any(owner_decides(op, t) for t in types):
         return "사장님(ADMIN)만 정한다 — 승인 대기 ③ 엇갈림 · 물어볼 것"
     if label_only and name_approver(viewer):

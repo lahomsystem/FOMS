@@ -28,7 +28,7 @@ from foms.services.brain.answers import drop_answer
 from foms.services.brain.apply import ApplyResult, apply_change, reject_change
 from foms.services.brain.constants import (
     BULK_MAX, CHANGE_APPLIED, CHANGE_EXPIRED, CHANGE_OPEN, CHANGE_REJECTED, GRADE_A, GRADE_B, HUMAN_EDIT_FIELDS, LINK_OPS,
-    OP_CREATE, OP_UPDATE,
+    MERGE_ACTION, OP_CREATE, OP_UPDATE,
 )
 from foms.services.brain.errors import (
     BrainConfirmError, BrainConflictError, BrainError, BrainPermissionError, BrainShapeError, BrainTargetError,
@@ -113,7 +113,8 @@ def _check_reader(session: Any, change: BrainChange, actor: Any) -> None:
     viewer = viewer_of(actor)
     types = [change.item_type] + ([link_target_type(session, change.link_to)] if change.op in LINK_OPS else [])
     problem = approval_problem(viewer, op=change.op, layer=change.layer, types=types,
-                               label_only=label_only_change(change.op, change.fields))
+                               label_only=label_only_change(change.op, change.fields),
+                               merge=change.action == MERGE_ACTION)
     if problem is not None:
         raise BrainPermissionError(problem)
     cur = aliased(BrainObject)
@@ -290,16 +291,19 @@ def bulk_apply(session: Any, change_ids: Iterable[Any], *, actor: Any,
     """한꺼번에 승인 — 등급 A, 또는 관리자의 ① 이름표만 · ④ 사본 링크만 · ⑤ 계산기 제품 · 옵션 · 상담팀장의 ① 제안(등급
     상관없음 — 설계서 7.9 · D151 · D167 · 온톨로지 4.1 D192).
 
-    하나라도 받을 수 없는 제안이 섞이면 아무것도 쓰지 않는다. ① · ④ 는 확인할 핵심 값이 글 · 금액이 아니라서 등급 B 확인 글을
-    서버가 채운다(표에서 보인 값 그대로). 하나씩 저장점에서 넣고 막힌 것은 코드로 알린다."""
+    하나라도 받을 수 없는 제안이 섞이면 아무것도 쓰지 않는다(합치기 카드는 늘 한 장씩 — 설계 글 2026-11-29 3절). ① · ④ 는
+    확인할 핵심 값이 글 · 금액이 아니라서 등급 B 확인 글을 서버가 채운다(표에서 보인 값 그대로). 하나씩 저장점에서 넣고 막힌 것은
+    코드로 알린다."""
     now = now or now_utc_naive()
     ids = list(dict.fromkeys(change_ids))
     if not ids or len(ids) > BULK_MAX or not all(isinstance(i, int) and not isinstance(i, bool) for i in ids):
         raise BrainShapeError([f"ids: 제안 번호 1 ~ {BULK_MAX}개여야 한다"])
     rows = {r.id: r for r in session.execute(select(
         BrainChange.id, BrainChange.grade, BrainChange.op, BrainChange.item_type, BrainChange.fields,
-        BrainChange.link_kind, BrainChange.proposed_by, BrainChange.link_from, BrainChange.link_to)
+        BrainChange.link_kind, BrainChange.proposed_by, BrainChange.link_from, BrainChange.link_to, BrainChange.action)
         .where(BrainChange.id.in_(ids))).all()}
+    if any(r.action == MERGE_ACTION for r in rows.values()):
+        raise BrainShapeError(["ids: 합치기 카드는 한꺼번에 승인하지 않는다 — 한 장씩 본다"])
     bins = wide_bins(viewer_of(actor))
     wide = {i for i, r in rows.items()
             if bulk_ok_any_grade(r.op, r.item_type, r.fields, r.link_kind, bins, **change_ends(r))}

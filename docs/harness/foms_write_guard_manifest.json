@@ -1198,6 +1198,10 @@
       "mode": "guard",
       "rule": "/api/brain/learned/<int:change_id>/undo"
     },
+    "brain_review_api.brain_merge_undo": {
+      "mode": "guard",
+      "rule": "/api/brain/proposals/<int:change_id>/merge-undo"
+    },
     "brain_change_api.brain_change_start": {
       "mode": "guard",
       "rule": "/api/brain/change-requests"

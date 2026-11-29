@@ -95,6 +95,7 @@
 
   /** ② 문장 카드 — AI · 직원이 알게 될 글 · 금액 줄. */
   function sentenceBlock(prop) {
+    if (prop.merge && window.FOMS_DS_INBOX_MERGE) return window.FOMS_DS_INBOX_MERGE.block(prop);  // 합치기 카드 줄
     var box = el('div', { cls: 'f-col f-gap4' });
     if (prop.sentence) {
       box.appendChild(el('span', { cls: 'f-h6', text: 'AI · 직원이 알게 될 내용' }));

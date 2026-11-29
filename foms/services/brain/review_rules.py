@@ -13,7 +13,7 @@ import datetime
 import json
 from typing import Any, Mapping, Optional
 
-from foms.services.brain.constants import AI_EXPIRE_DAYS, KEY_FIELD_ORDER, OP_DELETE, OP_UPDATE
+from foms.services.brain.constants import AI_EXPIRE_DAYS, KEY_FIELD_ORDER, MERGE_ACTION, OP_DELETE, OP_UPDATE
 from foms.services.brain.schemas import PAYLOAD, edit_props
 from foms.services.brain.store import kst_day
 
@@ -63,9 +63,9 @@ def confirm_value(op: str, fields: Optional[Mapping[str, Any]],
     return name, value_text(entry.get("before") if op == OP_DELETE else entry.get("after"))
 
 
-def phone_ok(op: str, fields: Optional[Mapping[str, Any]]) -> bool:
-    """휴대폰에서 넣을 수 있나 — 칸 하나 고침만(D103)."""
-    return op == OP_UPDATE and len(fields or {}) == 1
+def phone_ok(op: str, fields: Optional[Mapping[str, Any]], action: Optional[str] = None) -> bool:
+    """휴대폰에서 넣을 수 있나 — 칸 하나 고침만(D103). 합치기 카드는 늘 'PC 에서 볼 것'(설계 글 2026-11-29 3절)."""
+    return op == OP_UPDATE and len(fields or {}) == 1 and action != MERGE_ACTION
 
 
 def week_start(now: datetime.datetime) -> datetime.datetime:
