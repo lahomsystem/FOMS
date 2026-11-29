@@ -90,8 +90,10 @@ const ctx = {
 };
 ctx.window = ctx;
 vm.createContext(ctx);
-['viewer', 'claim', 'modal', 'cancel', 'crew', 'give', '', 'sync'].forEach((n) => {
+// finish · near(2026-11-29 UI 평가 D14 · D7)는 화면과 같은 차례(give 뒤 · parts 앞) — 옛 코드(파일 없음)로 시험을 돌릴 때는 건너뛴다
+['viewer', 'claim', 'modal', 'cancel', 'crew', 'give', 'finish', 'near', '', 'sync'].forEach((n) => {
   const f = path.join(root, 'static/js/production/foms-production-parts' + (n ? '-' + n : '') + '.js');
+  if ((n === 'finish' || n === 'near') && !fs.existsSync(f)) { return; }
   vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: f });
 });
 const flowFile = path.join(root, 'static/js/production/foms-production-flow.js');

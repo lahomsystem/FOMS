@@ -282,5 +282,5 @@ def test_source_wiring_and_limits():
     for f in ("foms-production-parts.js", "foms-production-parts-give.js"):
         assert len((root / "static/js/production" / f).read_text(encoding="utf-8").splitlines()) < 300, f
     scripts = (root / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    for name in ("parts-give", "parts"):
-        assert f"foms-production-{name}.js') }}}}?v=20261128r\" defer" in scripts, name
+    for name, pin in (("parts-give", "20261128r"), ("parts", "20261129d")):  # parts 11-29 d: UI 평가 D7 · D14
+        assert f"foms-production-{name}.js') }}}}?v={pin}\" defer" in scripts, name

@@ -1,11 +1,12 @@
 // 생산 도면 판 — 여러 명이 같이 작업(M2) JS 를 서버가 그린 진짜 판(argv[2]) 위에서 Node 로 돌린다(설계서 2026-11-25 multi-holder §11 M2).
 // tests/domains/test_production_multi_holder_board.py 가 부른다. want = argv[3] {steps: [...], posts: [서버 답…], gets: [서버 답…]}.
-// 판 JS 일곱(viewer → claim → modal → cancel → crew → give → parts, 받아 오기 sync 는 want.sync 일 때)을 차례로 싣고 steps 를 차례로 한다:
+// 판 JS 아홉(viewer → claim → modal → cancel → crew → give → finish → near → parts, 받아 오기 sync 는 want.sync 일 때)을 차례로 싣고 steps 를 차례로 한다:
 //   {do:'parity'} 모든 카드의 서버 단추 칸 ↔ JS 가 다시 그린 단추 칸 · {do:'click', key, act} 카드 단추 · {do:'modal'} 창 모습 ·
 //   {do:'notice', key} 넘김 말풍선 누름 ·
 //   {do:'run'} 실행 단추 · {do:'choice', text} 관리자 고르기 · {do:'who', index} 사람 고르기 · {do:'card', key} 카드 모습 · {do:'sync'} 받아 오기 한 번 ·
 //   {do:'timers'} 미뤄 둔 일(창 잠금 풀기 등)을 지금 돌림 · {do:'answer'} 붙잡아 둔 미리 보기 답을 지금 보냄 ·
 //   {do:'bulk'} 판 머리 일괄 단추([남은 N장 모두 기본] · 조립 [… 모두 조립 없음]) · {do:'head'} 판 머리 글("안 본 도면 3장" · "미정 도면 없어요").
+//   {do:'status'} 알림 칸 글 · class(2026-11-29 D7 — 누른 카드 가까이 .is-near · 6초 뒤 .is-out).
 // [시작 취소] 창 미리 보기(GET …/part-marks/cancel-preview, 2026-11-27)는 쓰기 · 받아 오기 기록(calls)과 따로 previews 에 주소를 적고
 // want.previews 의 답을 차례로 준다(없으면 run_cancelled:false). 답이 '__hang' 이면 안 옴, {__hold: 답} 이면 {do:'answer'} 때 온다.
 // 카드 단추를 누른 step 은 창 모습을 적은 뒤 한 박자 기다린다(사람 손처럼 — 미리 보기 답이 온 뒤 다음 step).
@@ -94,9 +95,11 @@ const ctx = {
 ctx.window = ctx;
 // 텍스트 노드 — appendChild 가 받는 꼴(fake DOM 의 textNode 와 같은 모양)
 vm.createContext(ctx);
-const files = ['viewer', 'claim', 'modal', 'cancel', 'crew', 'give', ''].concat(want.sync ? ['sync'] : []);
+// finish · near(2026-11-29 UI 평가 D14 · D7)는 화면과 같은 차례(give 뒤 · parts 앞) — 옛 코드(파일 없음)로 시험을 돌릴 때는 건너뛴다
+const files = ['viewer', 'claim', 'modal', 'cancel', 'crew', 'give', 'finish', 'near', ''].concat(want.sync ? ['sync'] : []);
 files.forEach((n) => {
   const f = path.join(root, 'static/js/production/foms-production-parts' + (n ? '-' + n : '') + '.js');
+  if ((n === 'finish' || n === 'near') && !fs.existsSync(f)) { return; }
   vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: f });
 });
 
@@ -129,7 +132,8 @@ function modalState() {
   const run = q('[data-pp-modal-run]');
   const choices = q('[data-pp-modal-choices]');
   const label = modal.querySelector('.foms-prod-change-modal__alert-label');
-  return { hidden: modal.hidden, title: text(q('[data-pp-modal-title]')), note: q('[data-pp-modal-note]').hidden ? '' : text(q('[data-pp-modal-note]')),
+  const fin = q('[data-pp-finish]'); // 검수 마지막 장 [제작 완료도 같이](2026-11-29 D14) — 없는 판(옛 겉틀)은 null
+  return { hidden: modal.hidden, finish: fin ? { hidden: fin.hidden, text: text(fin), disabled: !!fin.disabled } : null, title: text(q('[data-pp-modal-title]')), note: q('[data-pp-modal-note]').hidden ? '' : text(q('[data-pp-modal-note]')),
     line: label ? text(label) : '', body: q('[data-pp-modal-body]').hidden ? '' : text(q('[data-pp-modal-body]')), err: q('[data-pp-modal-err]').hidden ? '' : text(q('[data-pp-modal-err]')),
     run: { text: text(run), hidden: run.hidden, locked: run.getAttribute('aria-disabled') === 'true' },
     close: text(q('[data-pp-modal-close]')), choices_cls: choices.getAttribute('class'), choices_hidden: choices.hidden,
@@ -170,7 +174,7 @@ function counts() {
       const before = calls.length;
       click(modal.querySelector('[data-pp-modal-run]'));
       await tick(); await tick(); await tick();
-      out.push({ do: 'run', sent: calls.length - before, modal: modalState(), status: text(body.querySelector('[data-foms-home-status]')) });
+      out.push({ do: 'run', sent: calls.length - before, modal: modalState(), status: text(body.querySelector('[data-foms-home-status]')), status_cls: body.querySelector('[data-foms-home-status]').getAttribute('class') });
     } else if (s.do === 'choice') {
       const btn = modal.querySelector('[data-pp-modal-choices]').children.find((b) => text(b) === s.text);
       if (!btn) { throw new Error('no choice ' + s.text); }
@@ -187,7 +191,7 @@ function counts() {
       const before = calls.length;
       click(btn);
       await tick(); await tick(); await tick();
-      out.push({ do: 'press', sent: calls.length - before, modal: modalState(), status: text(body.querySelector('[data-foms-home-status]')) });
+      out.push({ do: 'press', sent: calls.length - before, modal: modalState(), status: text(body.querySelector('[data-foms-home-status]')), status_cls: body.querySelector('[data-foms-home-status]').getAttribute('class') });
     } else if (s.do === 'who') {
       click(modal.querySelectorAll('[data-pp-who]')[s.index]);
       out.push({ do: 'who', modal: modalState() });
@@ -220,6 +224,9 @@ function counts() {
       held.splice(0).forEach((f) => f());
       await tick(); await tick();
       out.push({ do: 'answer', modal: modalState() });
+    } else if (s.do === 'status') { // 알림 칸 글 · 꼴(누른 카드 가까이 · 6초 뒤 숨김 — 2026-11-29 D7)
+      const box = body.querySelector('[data-foms-home-status]');
+      out.push({ do: 'status', status: text(box), status_cls: box.getAttribute('class') });
     } else if (s.do === 'close') {
       click(modal.querySelector('[data-pp-modal-close]'));
       out.push({ do: 'close', hidden: modal.hidden });

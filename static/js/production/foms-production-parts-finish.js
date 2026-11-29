@@ -1,0 +1,79 @@
+/* 생산 파트 도면 카드 — 검수 마지막 장 [검수 완료] 창 안 [제작 완료도 같이](UI 평가 D14, 2026-11-29 "마지막 장 완료 창 안에 '제작 완료도 같이'").
+ * 예전: 검수 완료 확인 바로 뒤 같은 창이 "제작 완료할까요?"를 한 번 더 물었다(2장 주문 끝까지 9번). 이제 마지막 장 완료 창에 단추가 둘 —
+ *   [검수 완료](검수만 — 제작 완료를 다시 묻지 않는다, parts.js p.offered) · [제작 완료도 같이](사람이 고른 때만 — 말없이 하지 않는다).
+ * [제작 완료도 같이] = 검수 완료 저장이 성공하고 서버 답이 order_ready(제작 완료할 수 있음)일 때만 이어서 지금 쓰는 제작 완료
+ *   (/api/orders/<id>/production/complete — parts.js send() 하나). 이어 보내기는 "제작 완료할까요?" 창의 실행 단추를 대신 눌러 같은
+ *   실행 길로 한 번(바로 완료 글 단추와 같은 꼴 — 실패하면 그 창에 서버 글, [제작 완료]를 다시 누르거나 [나중에]). 서버가 order_ready 를
+ *   안 주면 제작 완료는 안 보내고 알림 끝에 "제작 완료는 못 했어요"(parts.js).
+ * 보이기(offer — parts.js openModal 이 창을 열 때마다 부른다): 검수 카드의 [검수 완료](done — 이 누름으로 줄이 완료가 될 때, 같이 작업하는
+ *   남이 아직이면 아님) · 반장 [검수 완료](check)이고, 같은 주문 검수 카드가 이 화면에 다 있고(장 수 = data-of, '도면 없음' 카드는 한 장 —
+ *   2공장 · 다른 화면에서 빠진 장이 있으면 안 보임 = 지금처럼 묻는다) 다른 장은 모두 완료, 어느 장에도 막힘(보류 · 도면 고치는 중 · 생산 단계
+ *   아님 data-pp-block)이 없을 때. 그 밖은 지금 창 그대로. 단추 자리 · 꼴은 home_parts_overlays.html(실행 단추 뒤), 숨김 · 저장 중 잠금은 modal.js.
+ * 요청 없음(fetch 0). 창 글 · 창 그리기(modal.js) · 여러 명 칸(crew.js) 뒤, 쓰기(parts.js) 앞에 싣는다. 화면마다 한 번(.finish). */
+(function () {
+  'use strict';
+
+  var root = document.querySelector('[data-foms-prod-home]');
+  var board = window.FomsPartsBoard;
+  var M = window.FomsPartsModal;
+  var modal = root && root.querySelector('[data-pp-modal]');
+  var btn = modal && modal.querySelector('[data-pp-finish]');
+  if (!root || !board || !M || !btn) { return; }
+  var bound = window.__FOMS_PROD_PARTS_BOUND = window.__FOMS_PROD_PARTS_BOUND || {};
+  if (bound.finish === root || board.root !== root) { return; }
+  bound.finish = root;
+
+  var cfg = board.cfg || {};
+  var INSPECT = 'inspect';
+  var LINE = '마지막 도면이에요. 제작 완료하면 시공 대기로 넘어가요.'; // 예전 "제작 완료할까요?" 창 글 그대로
+  var pend = null;
+  function attr(card, name) { return card.getAttribute(name) || ''; }
+  function partOf(card) { return attr(card, 'data-part') || cfg.part || ''; } // '내 공정' · '작업 중' 카드는 제 파트(data-part)
+
+  // 이 누름으로 그 주문 검수가 모두 완료되는지 — 보이기만 정한다(실제 제작 완료는 서버 답 order_ready 가 정한다)
+  function last(action, card) {
+    if (!card || partOf(card) !== INSPECT || (action !== 'done' && action !== 'check')) { return false; }
+    var crew = window.FomsPartsCrew;
+    if (action === 'done' && crew && crew.of(card).others_left) { return false; } // 같이 작업하는 남이 아직 — 검수 1/2 완료로
+    var id = attr(card, 'data-order-id');
+    var key = attr(card, 'data-key');
+    var keys = {};
+    var same = [].slice.call(root.querySelectorAll('[data-pp-card]')).filter(function (c) {
+      return attr(c, 'data-order-id') === id && partOf(c) === INSPECT;
+    });
+    var ready = same.every(function (c) {
+      keys[attr(c, 'data-key')] = true;
+      return !attr(c, 'data-pp-block') && (attr(c, 'data-key') === key || attr(c, 'data-state') === 'done');
+    });
+    return ready && Object.keys(keys).length === (Number(attr(card, 'data-of')) || 1);
+  }
+
+  // 창을 열 때마다(parts.js openModal) — 마지막 장이면 단추와 몸 글 한 줄, 아니면 지금 창 그대로(숨김은 modal.js 가 창 글마다)
+  function offer(pending, action, card) {
+    var on = last(action, card);
+    pend = pending;
+    pending.offered = on;
+    pending.finish = false;
+    btn.hidden = !on;
+    if (on && modal.querySelector('[data-pp-modal-body]').hidden) { M.setText('[data-pp-modal-body]', LINE); }
+  }
+  // 누름 — 이 단추면 이어서 제작 완료, 창의 다른 실행 단추([검수 완료] · 이어 누름)면 아님. 실행은 parts.js 의 같은 길(data-pp-modal-run)
+  modal.addEventListener('click', function (e) {
+    var t = e.target;
+    var run = t && typeof t.closest === 'function' ? t.closest('[data-pp-modal-run]') : null;
+    if (run && pend && !pend.busy && !pend.locked) { pend.finish = run === btn; }
+  });
+  // 검수 완료 저장 성공 + order_ready → parts.js 가 "제작 완료할까요?"로 창을 바꾼다(M.complete). [제작 완료도 같이]를 고른 창이면
+  // 잠금(0.8초)을 풀고 그 창의 [제작 완료]를 대신 눌러 같은 실행 길로 한 번. 섞인 주문(2공장 factory_ready)은 지금처럼 묻는다
+  var ask = M.complete;
+  M.complete = function (card, sheets, pending) {
+    ask(card, sheets, pending);
+    if (!pending || !pending.finish || (sheets && typeof sheets === 'object')) { return; }
+    var run = M.runBtn();
+    pending.locked = false;
+    run.removeAttribute('aria-disabled');
+    run.click();
+  };
+
+  window.FomsPartsFinish = { offer: offer, last: last };
+})();

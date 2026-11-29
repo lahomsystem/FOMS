@@ -329,13 +329,15 @@ def test_js_complete_from_the_last_inspect_card_drops_undo_for_that_order(client
     assert complete.status_code == 200, complete.get_json()
     after_undo = mark(client, order, 0, "inspect", "undo", "done")
     assert after_undo.status_code == 409 and after_undo.get_json()["error"] == NOT_IN_PRODUCTION_MESSAGE  # 지금 서버 글
+    # 2026-11-29 UI 평가 D14 — 마지막 장 [검수 완료] 창 안 [제작 완료도 같이] 한 번으로 검수 완료 → 제작 완료(예전 "제작 완료할까요?" 셋째 창 대신)
     res = _node(page, {"posts": [last, complete.get_json()],
-                       "steps": [{"do": "click", "key": order.keys[1], "act": "done"}, {"do": "run"}, {"do": "timers"}, {"do": "run"},
+                       "steps": [{"do": "click", "key": order.keys[1], "act": "done"}, {"do": "press", "sel": "[data-pp-finish]"},
                                  {"do": "card", "key": order.keys[0]}, {"do": "card", "key": order.keys[1]}]})
-    assert res["out"][1]["modal"]["title"] == "제작 완료할까요?" and res["out"][3]["sent"] == 1
-    assert res["out"][3]["status"] == "제작 완료했어요 — 시공 대기로 넘어갔어요" and res["out"][3]["modal"]["hidden"]
+    assert res["out"][0]["modal"]["finish"] == {"hidden": False, "text": "제작 완료도 같이", "disabled": False}
+    assert res["out"][1]["sent"] == 2 and [c["url"] for c in res["calls"]] == [SYNC, f"/api/orders/{order.id}/production/complete"]
+    assert res["out"][1]["status"] == "제작 완료했어요 — 시공 대기로 넘어갔어요" and res["out"][1]["modal"]["hidden"]
     # 누른 카드 = [되돌리기] 대신 '제작 완료'(받아 오기의 생산 단계 아님 칸과 같은 값). 오늘 끝낸 것은 원래 쓰기 없음(파트 직원 — 완료 취소 없음)
-    assert res["out"][5]["card"]["act"] == [{"tag": "button", "cls": "fph-wi pp-act pp-st-done", "act": None, "text": "제작 완료", "kids": []}]
-    assert all(a["act"] is None for a in res["out"][4]["card"]["act"]) and "undo" not in str(res["out"][4]["card"]["act"])
+    assert res["out"][3]["card"]["act"] == [{"tag": "button", "cls": "fph-wi pp-act pp-st-done", "act": None, "text": "제작 완료", "kids": []}]
+    assert all(a["act"] is None for a in res["out"][2]["card"]["act"]) and "undo" not in str(res["out"][2]["card"]["act"])
     login(client, kang)
     assert _synced(client, order.id)["data"]["blocks"][str(order.id)]["all"]["text"] == "제작 완료"

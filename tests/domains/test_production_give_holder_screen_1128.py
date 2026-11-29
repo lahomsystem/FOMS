@@ -144,6 +144,8 @@ def test_give_script_is_loaded_between_crew_and_parts_with_fresh_pins():
     scripts = _read("templates/production/partials/home_scripts.html")
     order = [scripts.index(f"js/production/foms-production-parts{name}.js') }}}}?v=") for name in ("-modal", "-cancel", "-crew", "-give", "")]
     assert order == sorted(order)  # modal → cancel → crew → give → parts(뒤 파일이 앞 파일의 window.* 를 쓴다)
-    for name in ("-modal", "-crew", "-give", ""):
+    for name in ("-crew", "-give"):
         assert f"js/production/foms-production-parts{name}.js') }}}}?v=20261128" in scripts, name
+    for name in ("-modal", ""):  # 11-29 d: UI 평가 D7 · D14(알림 자리 · [제작 완료도 같이])가 modal · parts 를 한 번 더
+        assert f"js/production/foms-production-parts{name}.js') }}}}?v=20261129" in scripts, name
     assert scripts.count("foms-production-parts-give.js") == 1  # 판이 있는 화면(part_board)에서만 한 번

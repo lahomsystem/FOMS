@@ -271,10 +271,11 @@ button.fph-wi { font-family: inherit; width: 100%; cursor: pointer; text-align: 
 .foms-prod-home .pp-modal .pp-mbtn { min-height: 60px; font-size: calc(19px * var(--foms-fs, 1)); font-weight: 800; }
 .foms-prod-home .pp-modal .pp-mbtn:disabled { opacity: .6; cursor: wait; }
 .foms-prod-home .pp-modal .pp-mgo { flex: 1.4; color: #fff; }
-.foms-prod-home .pp-modal .pp-mgo--need { background: var(--fph-brand-dark); border-color: var(--fph-brand-dark); }
+/* 실행 단추 색은 둘(UI 평가 D6, 2026-11-29 — 시작 · 완료): 완료(.pp-mgo--done — [<파트> 완료] · [제작 완료] · [대신 완료]) = 초록, 그 밖
+   (시작 · 기본 · 기본 취소 · 완료 취소 · 시작 취소 · 담당 바꾸기 · [다음] · 같이 작업)은 모두 시작 색. 반장 고르기 칸의 흰 단추(.pp-mchoices 규칙)는 그대로 */
+.foms-prod-home .pp-modal .pp-mgo--need, .foms-prod-home .pp-modal .pp-mgo--basic, .foms-prod-home .pp-modal .pp-mgo--unbasic,
+.foms-prod-home .pp-modal .pp-mgo--taken, .foms-prod-home .pp-modal .pp-mgo--release, .foms-prod-home .pp-modal .pp-mgo--join { background: var(--fph-brand-dark); border-color: var(--fph-brand-dark); }
 .foms-prod-home .pp-modal .pp-mgo--done { background: var(--fph-done-700); border-color: var(--fph-done-700); }
-.foms-prod-home .pp-modal .pp-mgo--basic { background: var(--fph-basic-700); border-color: var(--fph-basic-700); }
-.foms-prod-home .pp-modal .pp-mgo--unbasic { background: var(--fph-brand); border-color: var(--fph-brand); }
 
 /* ── 확인 창 더함(설계서 2026-11-23 §8-1 · §9 창 글 · §10 F15) — 몸 글 · 담당 바꾸기 · 맡기 취소 톤 · 진 경합 · 관리자 고르기 ──
    묶음 foms-tablet-production-kanban.css 의 창 기본꼴(0,2,1)을 이기게 .foms-prod-home .pp-modal 아래(0,3,0)로 적는다. 토큰은 다시 적지 않는다. */
@@ -287,11 +288,12 @@ button.fph-wi { font-family: inherit; width: 100%; cursor: pointer; text-align: 
 /* 진 경합: 계획 줄을 서버 모습("지금: 담당 박엣지")으로 바꾸고(.pp-al--now) 빨간 글은 창 안 상자로 — 창 이름표 .is-lost */
 .foms-prod-home .pp-modal .pp-al--now { border-left-color: var(--fph-taken-700); color: var(--fph-taken-700); background: var(--fph-taken-10); }
 .foms-prod-home .pp-modal.is-lost .pp-merr { padding: 8px 12px; border: 1px solid var(--fph-revise-50); border-radius: 9px; background: var(--fph-danger-50); color: var(--fph-dw-late); font-weight: 800; }
-.foms-prod-home .pp-modal .pp-mgo--taken { background: var(--fph-taken-700); border-color: var(--fph-taken-700); }
-.foms-prod-home .pp-modal .pp-mgo--release { background: var(--fph-release-700); border-color: var(--fph-release-700); }
 /* 관리자가 남의 작업 칸을 누르면 [담당 바꾸기 ›] [대신 완료] [{이름} 시작 취소…]를 세 칸씩(맨 아래 줄은 [닫기]만) */
 .foms-prod-home .pp-modal .pp-mchoices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 8px 16px 0; }
 .foms-prod-home .pp-modal .pp-mchoices[hidden] { display: none; }
+/* 되돌리는 단추([{이름} 시작 취소])와 끝내는 단추([대신 완료])가 같이 있는 고르기 칸은 줄 사이 16px(UI 평가 D8 — 장갑 손가락 폭).
+   [대신 완료]는 늘 맨 끝이라 윗줄 [… 시작 취소] 바로 아래에 선다(옆 칸은 담당 바꾸기 · 같이 작업). 옆 틈 8px 그대로 */
+.foms-prod-home .pp-modal .pp-mchoices:has(.pp-mgo--release):has(.pp-mgo--done) { row-gap: 16px; }
 /* 바로 완료(2026-11-28 흐름 §3-7, 사장님 답 8 "작게 숨김") — 반장 · 관리자 [<파트> 시작] 창 실행 단추 아래 오른쪽 밑줄 글 하나.
    큰 단추가 아니라 글 꼴(테두리 · 바탕 없음), 누르는 자리만 44px(화면 크기 80% 에서도 보이는 44px — 가로 태블릿 덩이 아래) */
 .foms-prod-home .pp-modal .pp-mdirect { align-self: flex-end; display: inline-flex; align-items: center; min-height: 44px; margin: -10px 16px 8px; padding: 0 6px; border: 0; border-radius: 8px; background: transparent; color: var(--fph-text2); font: inherit; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
@@ -335,7 +337,14 @@ body:has(.pp-modal:not([hidden])) { overflow: hidden; }
 .pp-card .pp-img { position: relative; }
 .pp-notice { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 2; margin: 0; padding: 8px 10px; border: 1px solid var(--fph-old-300); border-radius: 9px; background: var(--fph-note-50); color: var(--fph-note-700); font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; line-height: 1.4; text-align: left; box-shadow: 0 6px 18px rgba(20, 23, 28, .18); word-break: keep-all; overflow-wrap: anywhere; cursor: pointer; }
 .pp-notice[hidden] { display: none; }
-.foms-prod-home .pp-modal .pp-mgo--join { background: var(--fph-brand); border-color: var(--fph-brand); }
+/* 누른 뒤 알림 글은 누른 카드 가까이(UI 평가 D7, 2026-11-29) — 화면 아래 가운데(home.css) 대신 누른 카드 그림 칸 아래쪽 안(넘김 말풍선과 같은
+   자리 · 어느 단추도 안 덮음 · 누름은 그림으로 통과). 자리 --pp-near-x · -y · -w 는 foms-production-parts-near.js 가 잰 값(화면 크기 배율로 나눔),
+   카드 밖 단추(판 머리 [남은 N장 모두 기본])는 그 단추 바로 아래(.is-below). 6초 뒤 .is-out(글은 그대로). 꼴 = 지금 알림 칸 그대로. 터치 화면만 */
+@media (pointer: coarse) {
+  .foms-prod-home > .foms-prod-home__status.is-near:not(:empty) { position: fixed; z-index: 1068; top: var(--pp-near-y); left: var(--pp-near-x); right: auto; bottom: auto; width: max-content; max-width: var(--pp-near-w); margin: 0; padding: 12px 18px; border: 1px solid var(--fph-line); border-radius: 12px; background: var(--fph-surface); box-shadow: 0 8px 24px rgba(20, 23, 28, .28); transform: translate(-50%, -100%); text-align: center; word-break: keep-all; overflow-wrap: anywhere; pointer-events: none; }
+  .foms-prod-home > .foms-prod-home__status.is-near.is-below:not(:empty) { transform: translate(-50%, 0); }
+  .foms-prod-home > .foms-prod-home__status.is-near.is-out { display: none; }
+}
 .foms-prod-home .pp-modal .pp-mchoices.pp-mchoices--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* 고르기 창 무게(C59) — 진한 단추는 끝내는 [대신 완료] 하나. 나머지([시작 취소] · [담당 바꾸기] · [같이 작업])는 흰 바탕 옅은 테두리 —
    글 · 테두리 색은 그 뜻 색 그대로(무채색 없음, [담당 바꾸기] 사람 고르기 칸 .pp-mwho 와 같은 꼴) */
@@ -419,6 +428,8 @@ body:has(.pp-modal:not([hidden])) { overflow: hidden; }
   .pp-mchip, .pp-mpop a { min-height: calc(44px / var(--foms-ui-zoom, 1)); }
   .pp-mpop { gap: max(8px, calc(8px / var(--foms-ui-zoom, 1))); }
   .foms-prod-home .pp-modal .foms-prod-change-modal__foot, .foms-prod-home .pp-modal .pp-mchoices { gap: max(8px, calc(8px / var(--foms-ui-zoom, 1))); }
+  /* 되돌리는 ↔ 끝내는 단추 줄 사이 보이는 16px(UI 평가 D8) — 위 틈 줄보다 센 고르개라 줄 사이만 덮는다 */
+  .foms-prod-home .pp-modal .pp-mchoices:has(.pp-mgo--release):has(.pp-mgo--done) { row-gap: max(16px, calc(16px / var(--foms-ui-zoom, 1))); }
   /* 판 머리 거르개(전체 도면 · 작업 필요 · 완료) — 키를 보이는 44px 로(80% 55 · 100% 44, 지휘 판정 2026-11-23), 고른 칸 숫자는 흐리지
      않는다(흰 글 위 .8 → 1, 대비 3.71 → 4.81 — 비평 ② 막힘 2). 판 머리 거르개에만(.pp-tabs) — 위 화면 탭은 home.css 그대로 */
   .pp-tabs .foms-prod-home__tab { min-height: calc(44px / var(--foms-ui-zoom, 1)); }
