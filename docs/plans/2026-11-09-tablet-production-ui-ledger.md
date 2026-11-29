@@ -3060,6 +3060,17 @@
 - 51 G7 · G8 날짜 줄: **"네모 아래에 사람 이름 (Recommended)"** — 네모 아래 12px 공정 이름 자리에 사람 이름, 따로 있던 이름 줄 없앰.
 - 고침 안은 평가자 글(`scratchpad/ui_review/findings.json` 의 fix) 그대로. 두 갈래였던 G4 · G5 · D3 · G7/G8 은 위 답대로.
 
+### 지금 상태 — 일꾼 다섯 도는 중 (11-29 아침, 압축 뒤 이 절부터)
+
+- **운영** = #936 `05b86b491`. **스테이징** = `1e497165`(그 뒤 다른 창 `62e8f0cc` — 그 창의 500줄 래칫으로 Harness CI 빨강, 내 것 아님). **세션 머리** = 이 기록 커밋(바로 앞 `8b76140d0`).
+- 공통 규칙 `scratchpad/briefs/common_1129.md`(평가자 fix 글자 그대로 · 옛 코드에서 실패하는 시험 · 전체 시험 금지 · push 금지 · 준비물 `sim/q` 복사본).
+- `push-speed-1129`(b4 `work/push-speed`, 바탕 origin/deploy `995cbbb5d`, opus medium): smoke 고침(`scratchpad/pushspeed/smoke.patch` — 일꾼 8 · 하네스 기본) · 설계서(`scratchpad/pushspeed/spec.md`) · 조각 시간표(`scratchpad/pushspeed/durations.txt`) 커밋 + 운영 승격 가지 `promote/push-speed-1129`(`c:/tmp/foms-promo-1129b`, CI-SHARD-01 파일 실음) 준비만.
+- `ui-sheet-view-1129`(b1 `work/ui-sheet-view`, 핀 `20261129a`, 포트 5701): G10 · G11 · D15 · D11 · D1 · D2.
+- `ui-cards-1129`(b2 `work/ui-cards`, 핀 `20261129b`, 포트 5702): G2 · D10 · G4(품목 이름만) · G5(크게 보기 아래 줄) · G9 · D5 · D9 · G12.
+- `ui-dayrow-type-1129`(b3 `work/ui-dayrow-type`, 핀 `20261129c`, 포트 5703): G7+G8(네모 아래 사람 이름) · D4 · G6 · D12 · D3(레일 꼴 다르게).
+- `ui-modals-1129`(b5 `work/ui-modals`, 핀 `20261129d`, 포트 5704): D6 · D8 · D14 · D7.
+- 받으면: diff · 시험 · 사진 직접 확인 → 세션 가지에 cherry-pick(`parts.css` · 크게 보기 아래 줄 · 핀 줄은 손으로) → 닿는 시험 + 하네스만(전체는 smoke 한 번) → 로컬 걷기 → 스테이징. 푸시 고침은 같은 올림에 실어 새 smoke(일꾼 8 · 하네스)로 잰다 → 운영 승격 가지 PR(운영 PR 조각 셋).
+
 ### 지금 상태(옛 기록 — 11-27 낮, CTX-GATE 55%. 최신은 바로 위 절들)
 
 - 운영 = #923(`5a541eadc`). 그 뒤 것은 모두 스테이징에만 — 다음 운영 올림은 `99700357a` 뒤 이 세션 커밋 전부(사장님이 말씀하실 때만).
