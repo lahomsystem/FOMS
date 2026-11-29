@@ -25,6 +25,7 @@ from foms.services.production_change_alerts import collect_production_change_ale
 from models import Order, OrderEvent, ProductionPartMark
 from tests.support.production_factory_seed import (
     HOME_NONE,
+    PART_NONE,
     PC,
     TABLET,
     factory_user,
@@ -132,7 +133,7 @@ def test_board_puts_own_factory_first_and_other_factory_behind(client, cohort):
     edge1 = factory_user("박엣지", part="edge")
     login(client, edge1)
     set_cookies(client, TABLET)
-    html = _html(client)
+    html = _html(client, PART_NONE)
     own = re.findall(r'data-pp-card data-order-id="%d" data-key="([^"]+)"' % seed.id, html)
     other = re.findall(r'data-pp-elsewhere data-order-id="%d" data-key="([^"]+)"' % seed.id, html)
     assert own == list(seed.keys[:3]) and other == list(seed.keys[3:])
@@ -151,7 +152,7 @@ def test_second_factory_account_sees_the_reverse(client, cohort):
     edge2 = factory_user("최가은", factory=2, part="edge")
     login(client, edge2)
     set_cookies(client, TABLET)
-    html = _html(client)
+    html = _html(client, PART_NONE)
     own = re.findall(r'data-pp-card data-order-id="%d" data-key="([^"]+)"' % seed.id, html)
     assert own == list(seed.keys[3:]) and f'<h3 class="pp-otherg">{F1} 작업 3장 <span class="pp-fold__go" aria-hidden="true">›</span></h3></summary>' in html
     assert f'<span class="foms-prod-home__date"><b class="fph-fac-now">{F2}</b></span>' in html  # 위 줄 공장 표만(이름 붙는 제목 — 날짜 · 건수 글 뺌, 2026-11-26)
@@ -270,6 +271,6 @@ def test_other_factory_only_order_cards_read_their_marks(client, cohort):
     put_mark(only1, 0, "edge", "DONE", edge1)
     login(client, factory_user("최가은", factory=2, part="edge"))
     set_cookies(client, TABLET)
-    html = _html(client)
+    html = _html(client, PART_NONE)
     card = html[html.index(f'data-pp-elsewhere data-order-id="{only1.id}" data-key="{only1.keys[0]}"'):]
     assert "<span data-pp-elsewhere-text>엣지 완료 · 박엣지</span>" in card[:3000]

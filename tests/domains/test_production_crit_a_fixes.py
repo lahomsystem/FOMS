@@ -27,7 +27,7 @@ from foms.services.production.part_mark_gates import HOLD_MESSAGE, REVISING_MESS
 from foms.services.production.part_mark_write import NOT_IN_PRODUCTION_MESSAGE
 from foms.services.production.sync_blocks import DONE_WHY
 from models import ProductionPartMark
-from tests.support.production_factory_seed import HOME_NONE, PC, TABLET, factory_user, mixed_order, put_mark, set_cookies
+from tests.support.production_factory_seed import PART_NONE, PC, TABLET, factory_user, mixed_order, put_mark, set_cookies
 from tests.support.production_part_claim_seed import (
     HOME_MINE,
     check_step,
@@ -236,7 +236,7 @@ def _hold_flow(client, tmp_path):
     kim = make_user("김재단", part="cut")
     login(client, kim)
     page = tmp_path / "kim.html"
-    page.write_text(_page(client, HOME_NONE), encoding="utf-8")
+    page.write_text(_page(client, PART_NONE), encoding="utf-8")
     boss = make_user("박반장", lead=True)  # 보류 API 는 반장 · 관리자만(2026-11-29 답 54)
     login(client, boss)
     held = client.post(f"/api/orders/{order.id}/production/hold", json={"active": True, "reason": "자재 기다림"})
@@ -272,7 +272,7 @@ def test_js_sync_skips_a_card_in_the_confirm_window_and_draws_it_on_the_next_syn
     kim = make_user("김재단", part="cut")
     login(client, kim)
     page = tmp_path / "kim.html"
-    page.write_text(_page(client, HOME_NONE), encoding="utf-8")
+    page.write_text(_page(client, PART_NONE), encoding="utf-8")
     took = mark(client, order, 0, "cut", "take", "none")  # 확인 창에서 누를 [작업 시작]의 진짜 답(보류 전에 저장됨)
     assert took.status_code == 200
     patch_sd(order.id, hold={"active": True, "reason": "자재 기다림"})  # 그사이 사무실이 보류

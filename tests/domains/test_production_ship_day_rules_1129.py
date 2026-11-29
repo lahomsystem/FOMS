@@ -192,7 +192,7 @@ def test_61_도면_카드_판에도_카드가_안_생긴다(client, monkeypatch)
     client.set_cookie("foms_ptr", "coarse", domain="localhost")
     _order("카드생산가짜", _iso(1), files=2)
     pre_id = _order("카드실측가짜", _iso(1), stage="MEASURE").id
-    html = client.get(HOME).get_data(as_text=True)  # 처음 여는 장 = 내일
+    html = client.get(HOME + "?tab=parts").get_data(as_text=True)  # 처음 여는 장 = 내일(파트 계정 판 = 도면 카드 화면, 11-29)
     assert html.count("data-pp-card ") == 2  # 생산 주문 도면 2장만
     assert f'data-foms-home-pre="{pre_id}"' in html and f"/sheet/{pre_id}" not in html
     assert f'data-order-id="{pre_id}"' not in html

@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from tests.domains.test_production_factory_screens import F2, _html, cohort  # noqa: F401 (fixture)
-from tests.support.production_factory_seed import HOME_NONE, TABLET, factory_user, mixed_order, put_mark, set_cookies
+from tests.support.production_factory_seed import PART_NONE, TABLET, factory_user, mixed_order, put_mark, set_cookies
 from tests.support.production_part_claim_seed import login
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -46,7 +46,7 @@ def test_elsewhere_note_renders_as_disabled_text_with_why(client, cohort):
     seed = mixed_order(5, f2=(3, 4))
     login(client, factory_user("박엣지", part="edge"))
     set_cookies(client, TABLET)
-    block = _elsewhere(_html(client))
+    block = _elsewhere(_html(client, PART_NONE))
     assert block.count('class="fph-wi pp-act pp-elsewhere-note" aria-disabled="true"') == 2  # 까닭 말풍선 칸 그대로
     assert block.count('data-pp-why="2공장에서 작업하는 도면이에요."') == 2
     assert f'data-order-id="{seed.id}"' in block
@@ -71,7 +71,7 @@ def test_elsewhere_cards_fold_into_one_closed_summary_line(client, cohort):
     seed = mixed_order(5, f2=(3, 4))
     login(client, factory_user("박엣지", part="edge"))
     set_cookies(client, TABLET)
-    html = _html(client)
+    html = _html(client, PART_NONE)
     block = _elsewhere(html)
     assert '<details class="pp-fold" data-pp-fold>' in block and "<details class=\"pp-fold\" data-pp-fold open" not in block  # 처음 접힘
     summary = f'<summary class="pp-fold__sum"><h3 class="pp-otherg">{F2} 작업 2장 <span class="pp-fold__go" aria-hidden="true">›</span></h3></summary>'
@@ -106,7 +106,7 @@ def test_undo_row_is_rendered_for_my_done_card(client, cohort):
     put_mark(seed, 0, "edge", "DONE", me)
     login(client, me)
     set_cookies(client, TABLET)
-    html = _html(client)
+    html = _html(client, PART_NONE)
     assert '<span class="fph-wi pp-act pp-st-done pp-not-done">엣지 완료 · 박엣지</span>' in html
     assert ('<div class="fph-wi pp-act pp-undo-row pp-st-done pp-only-done"><span>엣지 완료<span class="pp-who"><span class="pp-sep"> · </span>'
             '박엣지</span></span><button type="button" '  # 이름은 다음 줄(D6 ⑥ 2026-11-29)
@@ -134,9 +134,9 @@ def test_order_arg_marks_only_that_orders_cards(client, cohort, arg):
     seed = mixed_order(3, f2=())
     login(client, factory_user("박엣지", part="edge"))
     set_cookies(client, TABLET)
-    plain = _html(client)
+    plain = _html(client, PART_NONE)
     assert not re.search(r'<article class="pp-card[^"]* is-focus"', plain)  # 대조군: order= 없으면 테두리 0
-    html = _html(client, f"/erp/production/home?{arg}={seed.id}")
+    html = _html(client, f"/erp/production/home?tab=parts&{arg}={seed.id}")
     focused = re.findall(r'<article class="pp-card[^"]* is-focus"\s+data-pp-card data-order-id="(\d+)"', html)
     assert focused == [str(seed.id)] * 3
     assert not re.search(r'<article class="pp-card[^"]* is-focus"\s+data-pp-card data-order-id="%d"' % other.id, html)
@@ -146,7 +146,7 @@ def test_order_arg_marks_elsewhere_cards_too(client, cohort):
     seed = mixed_order(5, f2=(3, 4))
     login(client, factory_user("박엣지", part="edge"))
     set_cookies(client, TABLET)
-    block = _elsewhere(_html(client, f"/erp/production/home?order={seed.id}"))
+    block = _elsewhere(_html(client, f"/erp/production/home?tab=parts&order={seed.id}"))
     assert block.count('class="pp-card is-elsewhere is-focus"') == 2
 
 
@@ -177,4 +177,4 @@ def test_home_none_still_renders(client, cohort):
     mixed_order(2, f2=())
     login(client, factory_user("박엣지", part="edge"))
     set_cookies(client, TABLET)
-    assert "data-pp-card" in _html(client, HOME_NONE)
+    assert "data-pp-card" in _html(client, PART_NONE)

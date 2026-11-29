@@ -23,7 +23,7 @@ from sqlalchemy import event
 
 from db import engine
 from tests.domains.test_production_multi_holder_board import _act, _card, _node, _page, cohort  # noqa: F401
-from tests.support.production_factory_seed import HOME_NONE, factory_user, mixed_order, put_mark
+from tests.support.production_factory_seed import PART_NONE, factory_user, mixed_order, put_mark
 from tests.support.production_part_claim_seed import login, make_order, mark
 
 SYNC = "/api/production/part-marks"
@@ -173,7 +173,7 @@ def test_JS_받아_오기가_받은_값으로_단추를_넣고_뺀다_카드_키
     login(client, kang)
     assert mark(client, seed, 1, "inspect", "take", "none").status_code == 200
     page = tmp_path / "han.html"
-    page.write_text(_page(client, han, HOME_NONE), encoding="utf-8")  # 강검수가 아직 작업 중일 때 연 한검수 화면
+    page.write_text(_page(client, han, PART_NONE), encoding="utf-8")  # 강검수가 아직 작업 중일 때 연 한검수 화면
     login(client, kang)
     assert mark(client, seed, 1, "inspect", "done", "need").status_code == 200  # 강검수가 마지막 장 [검수 완료]만
     login(client, han)
@@ -200,6 +200,6 @@ def test_JS_받아_오기가_받은_값으로_단추를_넣고_뺀다_카드_키
     login(client, kang)
     assert mark(client, seed, 1, "inspect", "take", "none").status_code == 200
     assert mark(client, seed, 1, "inspect", "done", "need").status_code == 200
-    board = _page(client, han, HOME_NONE)
+    board = _page(client, han, PART_NONE)
     for j, card in enumerate(mid):
         assert _has_finish(card["act"]) == ["제작 완료"] and 'data-pp-act="finish">제작 완료</button>' in _act(_card(board, seed.keys[j]))

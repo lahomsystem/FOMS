@@ -20,6 +20,8 @@ from foms.services.datetime_kst import get_today_kst
 from models import Order, ProductionRun, User
 
 HOME_URL = "/erp/production/home"
+#: 파트 계정 태블릿의 도면 카드 판(2026-11-29 — 날짜 탭은 반장과 같은 줄 목록, 판은 [도면으로 보기] = ?tab=parts)
+PART_URL = HOME_URL + "?tab=parts"
 
 # 실측(2026-11-13, SQLite 레인, 파트 없는 생산팀 계정): small(4건) = 9, big(12건) = 9 → 차이 0.
 # 아홉 = 로그인 사용자 · 바탕 주문 · 지난 주문 수 · 제작 회차 id · 설정 2(출고 설정 · 물어보기 설정) · 변경 알림
@@ -167,15 +169,15 @@ def test_production_home_part_screen_adds_one_query_only(client, monkeypatch):
     for i in range(4):
         _seed_order(i)
     _seed_waits(520, 1)
-    assert client.get(HOME_URL).status_code == 200
-    resp_small, q_small = _count_queries(lambda: client.get(HOME_URL))
+    assert client.get(PART_URL).status_code == 200
+    resp_small, q_small = _count_queries(lambda: client.get(PART_URL))
     # 카드가 실제로 섰다(빈 판 재기 방지). 첫 응답은 고른 날(내일) 장만 그린다(11-14) — 내일 주문 1건 = 2장
     assert resp_small.get_data(as_text=True).count("data-pp-card ") == 2
 
     for i in range(200, 208):
         _seed_order(i)
     _seed_waits(530, 3)
-    resp_big, q_big = _count_queries(lambda: client.get(HOME_URL))
+    resp_big, q_big = _count_queries(lambda: client.get(PART_URL))
     assert resp_big.get_data(as_text=True).count("data-pp-card ") == 6  # 내일 3건 = 6장
 
     assert q_big - q_small <= ALLOWED_DELTA, f"N+1 회귀 의심: small={q_small}, big={q_big}"
@@ -205,9 +207,9 @@ def test_production_home_day_pane_fragment_query_count(client, monkeypatch):
         _seed_order(i)
     _seed_waits(540, 1)
     day = (get_today_kst() + datetime.timedelta(days=1)).isoformat()
-    url = f"{HOME_URL}?day={day}&view=day"
+    url = f"{PART_URL}&day={day}&view=day"
     assert client.get(url).status_code == 200
-    _, q_page = _count_queries(lambda: client.get(f"{HOME_URL}?day={day}"))
+    _, q_page = _count_queries(lambda: client.get(f"{PART_URL}&day={day}"))
     resp_small, q_small = _count_queries(lambda: client.get(url))
     assert resp_small.headers["X-FOMS-HOME-DAY"] == day
     assert resp_small.get_data(as_text=True).count("data-pp-card ") == 2  # 내일 주문 1건 = 2장
@@ -340,14 +342,14 @@ def test_production_home_pen_record_off_adds_nothing_on_adds_one(client, monkeyp
         sess["user_id"], sess["username"], sess["role"] = user.id, user.username, user.role
     client.set_cookie("foms_ptr", "coarse", domain="localhost")
     ids = [_seed_order(i) for i in range(4)]
-    assert client.get(HOME_URL).status_code == 200
-    resp_off, q_off, notes_off = _count_queries_and_notes(lambda: client.get(HOME_URL))
+    assert client.get(PART_URL).status_code == 200
+    resp_off, q_off, notes_off = _count_queries_and_notes(lambda: client.get(PART_URL))
     html_off = resp_off.get_data(as_text=True)
     assert html_off.count("data-pp-card ") == 2 and "data-foms-parts-config" in html_off
     assert notes_off == 0 and "&#34;pen&#34;" not in html_off  # 꺼짐 = 기록 표 0 · 판 설정 그대로
 
     monkeypatch.setenv(PEN_SWITCH, "on")
-    resp_on, q_on, notes_on = _count_queries_and_notes(lambda: client.get(HOME_URL))
+    resp_on, q_on, notes_on = _count_queries_and_notes(lambda: client.get(PART_URL))
     assert resp_on.status_code == 200 and "&#34;pen&#34;" in resp_on.get_data(as_text=True)
     assert (q_on, notes_on) == (q_off + PEN_EXTRA_QUERIES, 1), f"off={q_off}, on={q_on}"
 
@@ -356,6 +358,6 @@ def test_production_home_pen_record_off_adds_nothing_on_adds_one(client, monkeyp
             db_session.add(ProductionDrawingNote(order_id=order_id, drawing_key=f"orders/{order_id - ids[0]}/drawing/a{j}.png",
                                                  objects=[], base_w=1478, base_h=1040, updated_by_name="김재단"))
     db_session.commit()
-    resp_many, q_many, notes_many = _count_queries_and_notes(lambda: client.get(HOME_URL))
+    resp_many, q_many, notes_many = _count_queries_and_notes(lambda: client.get(PART_URL))
     assert resp_many.status_code == 200 and (q_many, notes_many) == (q_on, 1), f"on={q_on}, many={q_many}"
     assert q_many <= ABS_QUERY_CAP + PART_SCREEN_EXTRA_QUERIES + PEN_EXTRA_QUERIES

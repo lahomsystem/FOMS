@@ -27,7 +27,7 @@ from db import db_session
 from models import Order, User
 from tests.domains.test_production_multi_holder_api import _audits, _names
 from tests.domains.test_production_multi_holder_board import CUT_ADMIN, _act, _card, _node, _page, _post, cohort  # noqa: F401
-from tests.support.production_factory_seed import HOME_NONE
+from tests.support.production_factory_seed import HOME_NONE, PART_NONE
 from tests.support.production_part_claim_seed import (
     HISTORY,
     code,
@@ -267,8 +267,8 @@ def test_js_redraws_unseen_cards_like_the_server(client, cohort, tmp_path):
     login(client, make_user("이시영", part="cut"))
     mark(client, order, 1, "cut", "take", "none")
     lead, admin = _lead(), _admin()
-    for who, url in ((lead, CUT_ADMIN), (admin, EDGE_ADMIN), (lead, INSPECT_ADMIN), (make_user("김재단", part="cut"), HOME_NONE),
-                     (make_user("박엣지", part="edge"), HOME_NONE), (make_user("상담", team="CS"), CUT_ADMIN)):
+    for who, url in ((lead, CUT_ADMIN), (admin, EDGE_ADMIN), (lead, INSPECT_ADMIN), (make_user("김재단", part="cut"), PART_NONE),
+                     (make_user("박엣지", part="edge"), PART_NONE), (make_user("상담", team="CS"), CUT_ADMIN)):
         page = tmp_path / f"b_{who.id}_{url[-4:]}.html"
         page.write_text(_page(client, who, url), encoding="utf-8")
         out = _node(page, {"steps": [{"do": "parity"}]})["out"][0]

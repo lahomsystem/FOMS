@@ -1,6 +1,6 @@
 /* 생산 도면 펜 기록 — 펜 입력 → 기록 · SVG 그리기 · 되돌리기 · 다시 하기 · 지우개 · 텍스트 · 화살표 · 투명 PNG 뽑기.
  * 설계서 docs/specs/2026-11-28-production-pen-record_SPEC.md §3-2 · §3-3(1번) · §6-3 · §7(Konva 안 씀 — 가벼운 SVG, 사장님 승인 시안과 같은 꼴).
- * 보기 JS(foms-production-parts-viewer.js)가 [기록 쓰기]를 처음 누를 때 받고, 쓰는 상태 JS(foms-production-pen.js)가 create() 로 한 판씩 만든다.
+ * 보기 JS(foms-production-parts-viewer.js)가 [기록 쓰기]를 처음 누를 때 받고(쓰는 동안 그리기 = 그 앞에 받는 foms-production-pen-live.js), 쓰는 상태 JS(foms-production-pen.js)가 create() 로 한 판씩 만든다.
  * 펜 · 마우스 = 쓰기, 손가락(pointerType touch) = 움직이기 · 키우기(foms-production-parts-zoom.js 몫 — 14번 답 "펜으로만").
  * 좌표 = 가로 1478 기준(세로는 그림 비율). rect · clientX 는 보이는 px 라 쓰는 층 rect 와의 비로 바꾼다(화면 크기 배율 · 확대와 상관없다).
  * 층 자리 = 그림의 배치 크기(offset* — 배율 전 CSS px), 확대 transform 은 zoom 파일이 그림과 같이 붙인다. 지우개 = 댄 것 하나 통째로(굵은 투명 선).
@@ -100,6 +100,7 @@
       s.svg.textContent = '';
       s.lastG = null;
       s.objs.forEach(function (o, i) { s.lastG = s.svg.appendChild(draw(o, i)); });
+      live.place(); // 쓰는 동안 그리는 캔버스는 늘 맨 위(pen-live.js)
       changed();
     }
     function fit() { // 쓰는 층 = 그림과 같은 배치 자리 · 같은 확대
@@ -117,7 +118,7 @@
       var y = (e.clientY - r.top) / (r.height || 1) * s.base.h;
       return [r1(Math.max(0, Math.min(s.base.w, x))), r1(Math.max(0, Math.min(s.base.h, y)))];
     }
-    function push() { s.hist.push(JSON.stringify(s.objs)); if (s.hist.length > HIST) { s.hist.shift(); } s.redo = []; }
+    function push() { s.hist.push(s.objs.slice()); if (s.hist.length > HIST) { s.hist.shift(); } s.redo = []; } // 얕은 사본 — 넣은 기록은 고치지 않는다(새 획만 자람)
     function full() { if (s.objs.length < MAX_OBJS) { return false; } if (opts.onLimit) { opts.onLimit(); } return true; }
 
     // ── 텍스트 — 누른 자리에 글 칸(보기 창 안 자리 = 보이는 px ÷ 화면 크기 배율), Enter 로 놓는다(40자) ──
@@ -171,8 +172,7 @@
       push();
       s.active.obj = startObj(p);
       s.objs.push(s.active.obj);
-      paint();
-      s.active.g = s.lastG;
+      live.begin(s.active); // 쓰는 동안은 캔버스에만(pen-live.js) — SVG 는 뗄 때
     }
     function addPoint(a, p) {
       var pts = a.obj.points;
@@ -183,8 +183,6 @@
         a.obj = clone(a.obj);
         a.obj.points = [pts[n - 2], pts[n - 1]];
         s.objs.push(a.obj);
-        paint();
-        a.g = s.lastG;
       }
       a.obj.points.push(p[0], p[1]);
       return true;
@@ -201,15 +199,13 @@
         var q = pt(e);
         a.obj.points[2] = q[0];
         a.obj.points[3] = q[1];
-        paint();
+        live.move(a, e);
         return;
       }
       var list = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
       var grew = false;
       (list.length ? list : [e]).forEach(function (ev) { grew = addPoint(a, pt(ev)) || grew; });
-      if (!grew || !a.g) { return; }
-      var str = pairs(a.obj.points);
-      [].slice.call(a.g.querySelectorAll('polyline')).forEach(function (l) { l.setAttribute('points', str); });
+      if (grew) { live.move(a, e); }
     }
     function up(e) {
       var a = s.active;
@@ -219,12 +215,13 @@
       var o = a.obj;
       if (o && o.type === 'pen' && o.points.length === 2) { o.points.push(r1(o.points[0] + 0.5), r1(o.points[1] + 0.5)); } // 콕 찍은 점
       if (o && o.type === 'arrow' && Math.abs(o.points[2] - o.points[0]) + Math.abs(o.points[3] - o.points[1]) < 16) {
-        s.objs = JSON.parse(s.hist.pop() || '[]'); // 너무 짧은 화살표는 버린다
+        s.objs = clone(s.hist.pop() || []); // 너무 짧은 화살표는 버린다
       }
-      paint();
+      live.end(a);
     }
     var handlers = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up, lostpointercapture: up }; // 잡기 풀림도 선 끝
     Object.keys(handlers).forEach(function (k) { stage.addEventListener(k, handlers[k]); });
+    var live = window.FomsPenLive.create(stage, s, { draw: draw, paint: paint, changed: changed, head: headPts }); // 쓰는 동안 그리기 · 재기(pen-live.js)
 
     // ── 밖으로 ──
     function whenLoaded(cb) {
@@ -267,13 +264,14 @@
         try { c.toBlob(function (blob) { resolve(blob || null); }, 'image/png'); } catch (err) { resolve(null); }
       });
     }
-    function undo() { if (!s.hist.length || s.active) { return; } s.redo.push(JSON.stringify(s.objs)); s.objs = JSON.parse(s.hist.pop()); paint(); }
-    function redo() { if (!s.redo.length || s.active) { return; } s.hist.push(JSON.stringify(s.objs)); s.objs = JSON.parse(s.redo.pop()); paint(); }
+    function undo() { if (!s.hist.length || s.active) { return; } s.redo.push(s.objs.slice()); s.objs = clone(s.hist.pop()); paint(); }
+    function redo() { if (!s.redo.length || s.active) { return; } s.hist.push(s.objs.slice()); s.objs = clone(s.redo.pop()); paint(); }
     function destroy() {
       s.dead = true;
       s.active = null;
       if (text) { text.hidden = true; text.value = ''; }
       Object.keys(handlers).forEach(function (k) { stage.removeEventListener(k, handlers[k]); });
+      live.destroy();
       if (s.svg && s.svg.parentNode) { s.svg.parentNode.removeChild(s.svg); }
       s.svg = null;
     }

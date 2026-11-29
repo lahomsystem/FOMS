@@ -256,7 +256,7 @@ def test_home_loads_sync_js_with_server_since(client, cohort, who):
     account = _user("김재단", part="cut") if who == "part" else _user("상담", team="CS")
     _login(client, account, ptr="coarse")
     before = now_utc_naive()
-    resp = client.get(HOME if who == "part" else HOME + "?tab=parts&part=cut")
+    resp = client.get(HOME + "?tab=parts" if who == "part" else HOME + "?tab=parts&part=cut")  # 파트 계정 판 = 도면 카드 화면(11-29)
     after = now_utc_naive()
     html = resp.get_data(as_text=True)
     assert resp.status_code == 200 and "data-pp-card" in html

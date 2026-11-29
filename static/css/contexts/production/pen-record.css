@@ -104,3 +104,7 @@
 /* 기기 진단 띠(주소에 ?pendebug=1 일 때만 — foms-production-pen-touch.js) — 사진 한 장으로 읽게 크고 또렷하게, 손 · 펜 사건을 가로채지 않는다 */
 .pp-pendbg { position: fixed; z-index: 1100; left: 8px; bottom: 8px; max-width: calc(100vw - 16px); margin: 0; padding: 10px 14px; border-radius: 10px; background: rgba(10, 12, 16, .9); color: #fff; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: calc(17px * var(--foms-fs, 1)); font-weight: 700; line-height: 1.4; white-space: pre; overflow: hidden; pointer-events: none; }
 .pp-pendbg[hidden] { display: none; }
+
+/* 펜으로 찍는 동안(2026-11-29 "펜으로 찍었을 때 선택이 잘 안되고 늦어") — 펜이 닿은 순간 머리 줄 단추에 누른 꼴(펜만 — foms-production-stylus-tap.js 가 .is-pen-down 을 붙이고 뗄 때 뗀다) */
+.pp-pbar .is-pen-down { border-radius: 9px; background: var(--pp-pen-50); }
+.pp-pbar .is-pen-down::before { filter: brightness(.92); }

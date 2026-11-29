@@ -23,7 +23,7 @@ from tests.domains.test_production_multi_parts import _get, _tablet, _user
 from tests.domains.test_production_part_board import _files, _order
 from foms.services.common.html_whitespace import trim_html_indentation
 from tests.support.color_contrast import hex_rgb, pair_distances
-from tests.support.production_factory_seed import HOME_NONE
+from tests.support.production_factory_seed import HOME_NONE, PART_NONE
 from tests.support.production_part_claim_seed import Seed, finish, login, make_order, make_user, mark
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -312,7 +312,7 @@ def order_card(monkeypatch):
 def test_order_card_shows_no_drawing_and_keeps_buttons(client, cohort, order_card):
     order = make_order(2)
     order_card["oid"] = make_order(0).id
-    for who, url in ((make_user("박반장", lead=True), _board("assemble")), (make_user("최조립", part="assemble"), HOME_NONE)):
+    for who, url in ((make_user("박반장", lead=True), _board("assemble")), (make_user("최조립", part="assemble"), PART_NONE)):
         page = _page(client, who, url)
         card, normal = _card(page, "@order"), _card(page, order.keys[0])
         assert 'data-order-card="1"' in card and 'data-order-card' not in normal

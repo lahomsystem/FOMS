@@ -8,7 +8,7 @@
 응답                                    실측     상한        더한 것
 =====================================  ======  =========  ======================================================
 날짜 탭 · 파트 없는 생산팀(태블릿)          10      11          칸 아래 이름 표시 줄 1
-날짜 탭 · 파트 계정(태블릿)               11      12          아침 칩 1(표시 줄은 판과 같은 줄을 다시 씀)
+도면 카드 화면 · 파트 계정(태블릿)        11      12          아침 칩 1(표시 줄은 판과 같은 줄을 다시 씀)
 날 조각 · 파트 계정                       7       9           0(판과 같은 줄)
 날 조각 · 파트 없는 생산팀(처음 잼)        7       9           칸 아래 이름 표시 줄 1
 PC 날짜 · 찾기                            9       11          표시 줄 1
@@ -128,7 +128,7 @@ def test_날짜_탭_파트_없는_생산팀은_칸_아래_이름_읽기_하나(c
 
 def test_날짜_탭_파트_계정은_아침_칩_하나만_더한다(client, cohort):
     me = _login(client, "김재단", part="cut")
-    small, big, html = _measure(client, HOME_URL, me, (1200, 1300))
+    small, big, html = _measure(client, HOME_URL + "?tab=parts", me, (1200, 1300))  # 파트 계정 판 = 도면 카드 화면(2026-11-29)
     assert "data-pp-card " in html and "data-pp-mchip" in html and "어제부터 내 작업" in html  # 판 · 아침 칩이 섰다
     assert big <= ABS_QUERY_CAP + PART_SCREEN_EXTRA_QUERIES and big == MEASURED["date_part"], (small, big)
 

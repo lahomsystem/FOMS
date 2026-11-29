@@ -33,6 +33,8 @@ from tests.support.production_factory_seed import PC, TABLET, mixed_order, set_c
 from tests.support.production_part_claim_seed import Person, login, make_user, mark
 
 HOME = "/erp/production/home"
+#: 파트 계정 태블릿의 도면 카드 판(2026-11-29 — 날짜 탭은 반장과 같은 줄 목록)
+PARTS = HOME + "?tab=parts"
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "844"}
 _seq = count(1)
 
@@ -178,7 +180,7 @@ def test_tab_doors_mine_for_part_crew_for_lead_admin_readonly_pc_and_phone_get_d
 def test_flow_config_only_inside_the_door_and_counts_keys(client, cohort):
     kim, lead = make_user("김재단", part="cut"), make_user("박반장", lead=True)
     _order("정하늘", 2)
-    page = _ctx(client, kim)
+    page = _ctx(client, kim, PARTS)
     assert page["flow"] == {"tab": "mine", "mine_href": "/erp/production/home?tab=mine"}
     assert page["part_config"]["flow"] == page["flow"] and {"mine", "crew"} <= set(page["counts"])
     parts = _ctx(client, lead, HOME + "?tab=parts&part=cut")
@@ -209,7 +211,7 @@ def _five(client):
 def test_part_board_drops_my_and_co_working_cards_keeps_others_and_my_done(client, cohort):
     kim, oh, order = _five(client)
     k = order.keys
-    page = _ctx(client, kim)
+    page = _ctx(client, kim, PARTS)
     pane = page["part_board"]["panes"][_tomorrow()]
     assert [c["key"] for c in pane["cards"]] == [k[4], k[2], k[3]]  # 미정 → 남이 담은 → 내가 끝낸(완료 칩에 남음)
     assert pane["mine_out"] == 2  # 내가 담은 0 · 같이 작업하는 1
@@ -219,7 +221,7 @@ def test_part_board_drops_my_and_co_working_cards_keeps_others_and_my_done(clien
     assert taken["badge"] == "taken" and taken["taken_by_other"]  # 남이 담은 카드는 그대로 [같이 작업](답 5)
     assert (page["counts"]["mine"], page["counts"]["crew"]) == (2, 3)
 
-    oh_pane = _ctx(client, oh)["part_board"]["panes"][_tomorrow()]
+    oh_pane = _ctx(client, oh, PARTS)["part_board"]["panes"][_tomorrow()]
     assert [c["key"] for c in oh_pane["cards"]] == [k[4], k[0], k[3]] and oh_pane["mine_out"] == 2
 
     lead = _ctx(client, make_user("박반장", lead=True), HOME + "?tab=parts&part=cut")
@@ -233,7 +235,7 @@ def test_part_board_cap_counts_after_dropping(client, cohort, monkeypatch):
     order = _order("정하늘", 4)
     _take(client, kim, order, 0)
     monkeypatch.setattr("foms.services.production.part_board.PART_BOARD_CARD_CAP", 2)
-    pane = _ctx(client, kim)["part_board"]["panes"][_tomorrow()]
+    pane = _ctx(client, kim, PARTS)["part_board"]["panes"][_tomorrow()]
     assert len(pane["cards"]) == 2 and pane["hidden"] == 1 and pane["counts"]["all"] == 3  # 200장 캡은 뺀 뒤 기준
 
 
@@ -383,7 +385,7 @@ def test_morning_chip_still_counts_my_old_cards_after_they_leave_the_board(clien
     row.holders, row.picked_at = holders, yesterday
     flag_modified(row, "holders")
     db_session.commit()
-    page = _ctx(client, kim)
+    page = _ctx(client, kim, PARTS)
     assert page["part_morning"]["count"] == 1 and page["part_board"]["panes"][_tomorrow()]["mine_out"] == 1
     assert page["counts"]["mine"] == 1
 
@@ -394,7 +396,7 @@ def test_other_factory_card_i_hold_stays_in_the_other_factory_group(client, coho
     db_session.add(ProductionPartMark(order_id=seed.id, drawing_key=seed.keys[2], part="cut", state="NEED",
                                       picked_by_user_id=kim.id, picked_by_name=kim.name, updated_by_user_id=kim.id))
     db_session.commit()
-    page = _ctx(client, kim, HOME + "?day=none")
+    page = _ctx(client, kim, PARTS + "&day=none")
     pane = page["part_board"]["panes"]["none"]
     assert [c["key"] for c in pane["elsewhere"]] == [seed.keys[2]] and pane["mine_out"] == 0  # 빼지 않는다(누름 없는 묶음 그대로)
     assert page["counts"]["mine"] == 0 and _cards(_ctx(client, kim, HOME + "?tab=mine")["my_steps"]) == []
@@ -440,11 +442,14 @@ def test_query_counts_mine_date_crew_parts_and_counts_view(client, cohort):
     kim, oh, order = _five(client)
     _order("윤봄", 3, day=3)  # 다른 날 생산 주문 — 날짜 탭은 같은 한 번을 넓혀 읽는다
     date_tablet, marks_tablet = _q(client, kim, HOME, TABLET)
+    board_tablet, marks_board = _q(client, kim, PARTS, TABLET)
     date_phone, marks_phone = _q(client, kim, HOME, PHONE)
-    # 날짜 탭 +0(문 안 = 같은 한 번을 넓힘) — 표시 줄 표 읽기 둘 = 칸 아래 이름 · 판(넓힌 한 번) + 아침 칩
-    assert date_tablet == date_phone and marks_tablet == marks_phone == 2
+    # 도면 카드 판 +0(문 안 = 같은 한 번을 넓힘) — 표시 줄 표 읽기 둘 = 판(넓힌 한 번) + 아침 칩 = 폰 날짜 탭 판과 같다
+    assert board_tablet == date_phone and marks_board == marks_phone == 2
+    # 태블릿 날짜 탭 = 반장과 같은 줄 목록(2026-11-29) — 판 · 아침 칩이 없어 하나 적고, 표시 줄은 칸 아래 이름(넓힌 한 번) 하나
+    assert date_tablet == board_tablet - 1 and marks_tablet == 1
     mine, marks_mine = _q(client, kim, HOME + "?tab=mine", TABLET)
-    assert mine == date_tablet - 1 and marks_mine == 1  # = 날짜 탭 − 아침 칩(내 공정 탭에는 칩이 없다), 표시 줄 한 번
+    assert mine == board_tablet - 1 and marks_mine == 1  # = 판 − 아침 칩(내 공정 탭에는 칩이 없다), 표시 줄 한 번
     admin = make_user("관리자", team="CS", role="ADMIN")
     parts, marks_parts = _q(client, admin, HOME + "?tab=parts&part=cut", TABLET)
     crew, marks_crew = _q(client, admin, HOME + "?tab=crew", TABLET)
@@ -462,7 +467,7 @@ def test_counts_view_keys_match_the_screen(client, cohort):
     login(client, kim)
     set_cookies(client, TABLET)
     body = client.get(HOME + "?view=counts").get_json()
-    screen = _ctx(client, kim)["counts"]
+    screen = _ctx(client, kim, PARTS)["counts"]
     assert set(body["data"]["counts"]) == {"making", "changed", "mine", "crew"}
     assert (body["data"]["counts"]["mine"], body["data"]["counts"]["crew"]) == (screen["mine"], screen["crew"]) == (2, 3)
     set_cookies(client, PC)

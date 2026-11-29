@@ -23,7 +23,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from models import Order
-from tests.support.production_factory_seed import HOME_NONE, TABLET, set_cookies
+from tests.support.production_factory_seed import PART_NONE, TABLET, set_cookies
 from tests.support.production_part_claim_seed import login, make_order, make_user
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -55,7 +55,7 @@ def _page(client, tmp_path: Path) -> Path:
     who = make_user("박재단", part="cut")
     login(client, who)
     set_cookies(client, TABLET)
-    resp = client.get(HOME_NONE)
+    resp = client.get(PART_NONE)
     assert resp.status_code == 200, resp.status_code
     html = resp.get_data(as_text=True)
     assert html.count("data-pp-viewer") == 1 and "data-pp-v-zoom" in html
@@ -219,7 +219,7 @@ def test_그림_칸_touch_action_과_칸_안_확대() -> None:
 
 def test_핀() -> None:
     scripts = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    viewer_tag = f"js/production/foms-production-parts-viewer.js') }}}}?v={PIN}\" defer></script>"  # 11-27 완료 도면 창 글 · 11-29 아래 줄(test_production_viewer_bottom_1129)
+    viewer_tag = f"js/production/foms-production-parts-viewer.js') }}}}?v=20261129w\" defer></script>"  # 11-29 w: 쓰기 JS 셋을 차례로(펜 쓸 때 지연) · 11-27 완료 도면 창 글 · 11-29 아래 줄(test_production_viewer_bottom_1129)
     zoom_tag = f"js/production/foms-production-parts-zoom.js') }}}}?v={PIN}\" defer></script>"
     assert viewer_tag in scripts and zoom_tag in scripts
     assert scripts.index(viewer_tag) < scripts.index(zoom_tag) < scripts.index("foms-production-parts-claim.js")

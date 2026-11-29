@@ -60,7 +60,7 @@ def test_part_account_first_response_has_only_chosen_day_and_day_fragment_brings
     me, park = _user("김재단", part="cut"), _user("박재단", part="cut")
     _seed_two_days(me, park)
     _login(client, me)
-    html = _get(client, HOME)
+    html = _get(client, HOME + "?tab=parts")  # 파트 계정 판 = 도면 카드 화면(2026-11-29)
     assert _pane_keys(html) == [_day(1)]
     assert html.count('data-pp-pane="') == 1 and html.count("data-pp-card ") == 4  # 5장 중 내가 담은 1장은 '내 공정' 탭(2026-11-28 흐름)
     assert 'data-key="om/' not in html  # 다른 날 카드 0(미리 보기 줄은 카드가 아니다)
@@ -70,13 +70,13 @@ def test_part_account_first_response_has_only_chosen_day_and_day_fragment_brings
     # 겉틀(확인 창 · 크게 보기 · 설정)은 화면에 한 번 — 조각에는 없다
     assert html.count('id="foms-part-confirm-modal"') == 1 and html.count("data-pp-viewer") == 1
 
-    resp = client.get(HOME + f"?day={_day(2)}&view=day")
+    resp = client.get(HOME + f"?tab=parts&day={_day(2)}&view=day")
     frag = resp.get_data(as_text=True)
     assert resp.status_code == 200 and resp.headers["X-FOMS-HOME-DAY"] == _day(2)
     assert _pane_keys(frag) == [_day(2)] and frag.count("data-pp-card ") == 4 and "모레집" in frag
     assert "한빛" not in frag and "data-pp-viewer" not in frag and "foms-part-confirm-modal" not in frag
     assert 'data-pp-act="take"' in frag  # 쓸 수 있는 사람의 단추가 조각에도 그대로(확인 창은 페이지의 것을 쓴다)
-    assert 'class="fph-pane__now"' in frag  # 파트 계정 날짜 탭 = 판 + 지금 장
+    assert 'class="fph-pane__now"' not in frag  # 도면 카드 화면 = 판만(파트 계정 날짜 탭은 2026-11-29부터 반장과 같은 줄 목록)
 
 
 def test_admin_parts_tab_and_readonly_day_fragment(client, cohort):
@@ -116,7 +116,7 @@ def test_home_serves_shell_fragment_with_its_css_and_scripts(client, cohort):
     me, park = _user("김재단", part="cut"), _user("박재단", part="cut")
     _seed_two_days(me, park)
     _login(client, me)
-    resp = client.get(HOME + "?view=fragment", headers={enc.ERP_SHELL_REQUEST_HEADER: "1"})
+    resp = client.get(HOME + "?tab=parts&view=fragment", headers={enc.ERP_SHELL_REQUEST_HEADER: "1"})
     body = resp.get_data(as_text=True)
     assert resp.status_code == 200 and resp.headers.get(enc.ERP_FRAGMENT_RESPONSE_HEADER) == "1"
     assert "<!DOCTYPE" not in body and "<body" not in body and "data-foms-prod-home" in body

@@ -25,7 +25,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from models import Order
-from tests.support.production_factory_seed import HOME_NONE, TABLET, factory_user, mixed_order, set_cookies
+from tests.support.production_factory_seed import PART_NONE, TABLET, factory_user, mixed_order, set_cookies
 from tests.support.production_part_claim_seed import login, make_user
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -66,7 +66,7 @@ def _page(client, tmp_path: Path) -> tuple[Path, int]:
     db_session.commit()
     login(client, factory_user("최엣지", part="edge"))
     set_cookies(client, TABLET)
-    html = client.get(HOME_NONE).get_data(as_text=True)
+    html = client.get(PART_NONE).get_data(as_text=True)
     page = tmp_path / "board.html"
     page.write_text(html, encoding="utf-8")
     return page, seed.id
@@ -202,7 +202,7 @@ def test_원문_계약과_핀() -> None:
         assert len(src.splitlines()) < 300, name
         assert "innerHTML" not in src and "const " not in src and "let " not in src and "=>" not in src, name  # ES5 꼴
     scripts = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    for name, pin in (("parts-viewer", PIN), ("parts-zoom", PIN), ("drawing-request", "20261129q")):  # request 11-29 q: 한 장 주문 안 풀림(시뮬 ⑤)
+    for name, pin in (("parts-viewer", "20261129w"), ("parts-zoom", PIN), ("drawing-request", "20261129q")):  # request 11-29 q: 한 장 주문 안 풀림(시뮬 ⑤)
         assert f"js/production/foms-production-{name}.js') }}}}?v={pin}\" defer></script>" in scripts, name
     assert scripts.count("foms-production-parts-viewer.js") == 1  # 펜 켬 · 꺼짐 같은 파일 · 같은 핀
     styles = (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")

@@ -23,6 +23,7 @@ from foms.services.production.part_marks_query import order_marks
 from models import Order, ProductionPartMark
 from tests.domains.test_production_flow_read import (  # noqa: F401 — cohort = 픽스처
     HOME,
+    PARTS,
     _cards,
     _ctx,
     _order,
@@ -80,7 +81,7 @@ def test_morning_chip_counts_an_overnight_order_card(client, cohort):
     mark.holders, mark.picked_at = holders, yesterday
     flag_modified(mark, "holders")
     db_session.commit()
-    page = _ctx(client, kim)
+    page = _ctx(client, kim, PARTS)
     assert page["part_morning"]["count"] == 1  # 지금 장 = @order(조사 2)
 
 
@@ -90,7 +91,7 @@ def test_morning_chip_counts_an_overnight_order_card(client, cohort):
 def test_order_card_is_one_card_on_the_board_and_moves_to_my_steps(client, cohort):
     kim, lead = make_user("김재단", part="cut"), make_user("박반장", lead=True)
     bare, drawn = _order("정하늘", 0), _order("윤봄", 2)
-    pane = _ctx(client, kim)["part_board"]["panes"][_tomorrow()]
+    pane = _ctx(client, kim, PARTS)["part_board"]["panes"][_tomorrow()]
     card = _order_cards(pane)[0]
     assert {k: card[k] for k in ("order_id", "key", "no", "of", "is_image", "order_card", "state")} == {
         "order_id": bare.id, "key": KEY, "no": 0, "of": 0, "is_image": False, "order_card": True, "state": "none"}
@@ -98,7 +99,7 @@ def test_order_card_is_one_card_on_the_board_and_moves_to_my_steps(client, cohor
     assert all(c["order_card"] is False for c in pane["cards"] if c["order_id"] == drawn.id)
     assert pane["no_drawing_rows"] == [] and pane["bulk"] == 2 and pane["counts"]["unseen"] == 2  # 일괄 기본 숫자에 안 든다
     _press(client, kim, bare.id, "cut", "take", "none")
-    page = _ctx(client, kim)
+    page = _ctx(client, kim, PARTS)
     pane = page["part_board"]["panes"][_tomorrow()]
     assert _order_cards(pane) == [] and pane["mine_out"] == 1  # 담으면 판에서 빠진다
     mine = _cards(_ctx(client, kim, HOME + "?tab=mine")["my_steps"])
@@ -116,14 +117,14 @@ def test_order_card_is_one_card_on_the_board_and_moves_to_my_steps(client, cohor
 def test_not_production_orders_without_drawings_stay_in_the_wait_group(client, cohort):
     kim = make_user("김재단", part="cut")
     _order("정하늘", 0, stage="DRAWING")  # 도면 기다림 — 주문 카드 아님(대조군)
-    pane = _ctx(client, kim)["part_board"]["panes"][_tomorrow()]
+    pane = _ctx(client, kim, PARTS)["part_board"]["panes"][_tomorrow()]
     assert _order_cards(pane) == [] and len(pane["wait_rows"]) == 1
 
 
 def test_second_factory_account_sees_the_order_card_only_in_the_other_factory_group(client, cohort):
     f2 = factory_user("김재단", factory=2, part="cut")
     bare = _order("정하늘", 0)
-    page = _ctx(client, f2)
+    page = _ctx(client, f2, PARTS)
     pane = page["part_board"]["panes"][_tomorrow()]
     assert _order_cards(pane) == [] and [c["key"] for c in pane["elsewhere"] if c["order_id"] == bare.id] == [KEY]
     assert page["counts"]["mine"] == 0

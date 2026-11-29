@@ -43,7 +43,8 @@ FLOW_CREW = 'crew'
 FLOW_TABS = (FLOW_MINE, FLOW_CREW)
 HOME_TABS = ('date', 'steps', 'changes', 'all', 'parts', FLOW_MINE, FLOW_CREW)
 #: '도면 카드' 화면(?tab=parts) · '작업 중' 탭을 여는 보기 모드 — 관리자 · 대신(반장, 2026-11-23 §4-12 · 승인 때 고친 것 5) ·
-#: 읽기 전용(D55). 파트 계정은 날짜 탭에서 바로 카드를 본다(D50).
+#: 읽기 전용(D55). 파트 계정도 태블릿(새 흐름 문 안)이면 '도면 카드' 화면을 연다 — 첫 화면은 반장과 같은 줄 목록, 판은 [도면으로 보기]
+#: (사장님 2026-11-29 "나머지 파트도 메인 생산 화면은 반장과 같이 주문 건 리스트", 옛 D50 '날짜 탭 = 카드 판'을 바꿈). 폰은 그대로 날짜 탭 판.
 PARTS_TAB_MODES = (VIEW_ADMIN, VIEW_SUB, VIEW_READONLY)
 #: 위 탭 숫자를 같은 표시 줄 한 번으로 세는 탭(문 안 전체 페이지만).
 COUNTED_TABS = ('date', 'parts', FLOW_MINE, FLOW_CREW)
@@ -70,11 +71,18 @@ def flow_door(mode: str, surface: bool) -> Optional[str]:
 
 
 def resolve_home_tab(raw: Any, mode: str, surface: bool, door: Optional[str]) -> str:
-    """주소의 탭 → 그릴 탭. 파트 계정의 '남은 공정'(D50) · 문 밖의 '도면 카드'(D55) · 문 밖 · 남의 새 탭은 날짜로 돌린다."""
+    """주소의 탭 → 그릴 탭. 파트 계정의 '남은 공정'(D50) · 문 밖의 '도면 카드'(D55) · 문 밖 · 남의 새 탭은 날짜로 돌린다.
+
+    파트 계정 태블릿(문 ``mine``)은 '도면 카드' 화면을 연다(2026-11-29) — 볼 파트는 판이 정한다(내 파트 밖 ``part=`` 는 내 첫 파트,
+    ``resolve_board_part``). 옛 판 주소(탭 없이 ``?part=&order=`` — 작업 시트 공정 줄 · 저장된 링크)도 그 화면으로 그린다.
+    """
     tab = raw if raw in HOME_TABS else 'date'
     if tab == 'steps' and mode == VIEW_PART:
         return 'date'
-    if tab == 'parts' and not (surface and mode in PARTS_TAB_MODES):
+    part_door = mode == VIEW_PART and door == FLOW_MINE
+    if raw is None and part_door and request.args.get('part') and request.args.get('order'):
+        return 'parts'
+    if tab == 'parts' and not ((surface and mode in PARTS_TAB_MODES) or part_door):
         return 'date'
     if tab in FLOW_TABS and tab != door:
         return 'date'
