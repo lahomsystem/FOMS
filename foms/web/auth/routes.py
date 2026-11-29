@@ -236,6 +236,7 @@ def _user_audit_snapshot(user):
     :return: ``{필드명: 값}`` dict(변경 전/후 비교용).
     """
     snapshot = {field: getattr(user, field, None) for field in _AUDITED_USER_FIELDS}
+    snapshot['team'] = user.team or None  # 옛 '' = NULL('팀 없음' 하나 — ''→NULL 맞춤을 바뀜으로 적지 않게)
     snapshot['production_parts'] = list(stored_production_parts(user)) or None
     snapshot['production_lead'] = stored_production_lead(user)
     snapshot['production_factory'] = stored_production_factory(user)  # NULL = 1공장(헛바뀜 없게 1 · 2 로)
@@ -989,8 +990,8 @@ def add_user():
         password = request.form.get('password')
         name = (request.form.get('name') or '').strip() or '사용자'
         role = request.form.get('role')
-        team = request.form.get('team')
-        
+        team = request.form.get('team') or None  # '팀 없음'(폼 value="") = NULL — 가입 · 승인과 같은 값
+
         # Validate required fields
         if not all([username, password, role]):
             flash('모든 필수 입력 필드를 입력해주세요.', 'error')
@@ -1088,7 +1089,7 @@ def edit_user(user_id):
         audit_before = _user_audit_snapshot(user)
         name = (request.form.get('name') or '').strip() or '사용자'
         role = request.form.get('role')
-        team = request.form.get('team')
+        team = request.form.get('team') or None  # '팀 없음'(폼 value="") = NULL — 가입 · 승인과 같은 값
         is_active = request.form.get('is_active') == 'on'
         new_username = (request.form.get('username') or '').strip()
 
@@ -1147,8 +1148,9 @@ def edit_user(user_id):
                 return _render_edit_user_form(db, user)
 
             # Update user
-            if (user.role, user.team) != (role, team):
+            if (user.role, user.team or None) != (role, team):
                 # SESSION-REVOKE-01: 역할·팀이 바뀌면 옛 권한으로 열린 세션을 끊는다.
+                # 예전에 '' 로 저장된 '팀 없음'은 NULL 과 같게 본다(''→NULL 맞춤은 바뀜이 아니다 — 2026-11-29).
                 bump_session_version(user)
             user.name = name
             user.role = role
