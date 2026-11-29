@@ -119,7 +119,10 @@ function run(c) {
   const tgt = W.doc.elementFromPoint(p0[0], p0[1]); // 펜 · 손가락은 터치 길 — 뒤 사건도 처음 대상(implicit capture)
   const way = c.way || 'pen';
   const base = { pointerId: 7, pointerType: way, isPrimary: true, button: 0, buttons: 1, pressure: 0.5 };
-  W.dispatch(tgt, 'pointerdown', Object.assign({ clientX: p0[0], clientY: p0[1] }, base));
+  // 공장 태블릿 펜 꼴(11-29 진단 사진): c.down = 누름 필압 · c.float = 누르기 전 뜬 채(약한 필압) 온 누름 자리 [dx, dy] · c.drift = 뗀 뒤 약한 필압(0.01)으로 멀어지는 거리
+  const d0 = c.float ? [p0[0] + c.float[0], p0[1] + c.float[1]] : p0;
+  W.dispatch(c.float ? W.doc.elementFromPoint(d0[0], d0[1]) || tgt : tgt, 'pointerdown', Object.assign({ clientX: d0[0], clientY: d0[1] }, base, c.float ? { pressure: 0.02 } : c.down ? { pressure: c.down } : {}));
+  if (c.down) { base.pressure = c.down; }
   const dur = c.dur || 80;
   if (c.palm) { const pl = S.els.img || W.body; W.dispatch(pl, 'pointerdown', { clientX: 600, clientY: 500, pointerId: 9, pointerType: 'touch', isPrimary: false, button: 0, buttons: 1 }); } // 손날
   pts.forEach((p, i) => {
@@ -128,6 +131,7 @@ function run(c) {
     W.dispatch(way === 'mouse' ? W.doc.elementFromPoint(p[0], p[1]) : tgt, 'pointermove', Object.assign({ clientX: p[0], clientY: p[1] }, base, zero ? { pressure: 0 } : {}));
   });
   W.tick(dur / (pts.length + 1));
+  if (c.drift) { for (let i = 1; i <= 6; i += 1) { W.tick(8); const q = [p0[0] + c.drift * i / 6, p0[1] + c.drift * i / 12]; pts.push(q); W.dispatch(tgt, 'pointermove', Object.assign({ clientX: q[0], clientY: q[1] }, base, { pressure: 0.01 })); } }
   const last = pts[pts.length - 1];
   const fired1 = Object.assign({}, S.fired);
   if (c.cancel) {

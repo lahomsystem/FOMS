@@ -256,7 +256,7 @@
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/production/foms-production-sheet-parts.js') }}?v=20261128e" defer></script>
 <script src="{{ url_for('static', filename='js/production/foms-production-sheet-page.js') }}?v=20261127z" defer></script>
-<script src="{{ url_for('static', filename='js/production/foms-production-stylus-tap.js') }}?v=20261129x" defer></script>{# 펜으로 찍기 — 첫 화면과 같은 파일(펜만) #}
+<script src="{{ url_for('static', filename='js/production/foms-production-stylus-tap.js') }}?v=20261129y" defer></script>{# 펜으로 찍기 — 첫 화면과 같은 파일(펜만) #}
 <script src="{{ url_for('static', filename='js/production/foms-production-sheet-swipe.js') }}?v=20261127m" defer></script>{% if can_act and order.can_revert %}
 <script src="{{ url_for('static', filename='js/production/foms-production-sheet-rework.js') }}?v=20261129q" defer></script>{% endif %}{% if can_act and order.factory_sheet %}
 <script src="{{ url_for('static', filename='js/production/foms-production-sheet-factory.js') }}?v=20261127a" defer></script>{% endif %}{% if pc_view and order.final_sheet_count %}
