@@ -32,7 +32,7 @@
 {% endif %}
 {% if part_board.can_request %}
 {#- [도면 수정 요청] 창(설계서 2026-11-25 §2-4 · §10 · N3) — 위 확인 창과 같은 겉틀. 관리자 · 반장 · 파트 계정에게만(읽기 전용은 창 0).
-    고르기 · 사진 칸 · 보내기는 foms-production-drawing-request.js 가 그린다(누른 카드의 data-pp-req-opts). 사진 칸은 앨범에서도 고르게
+    고르기 · 사진 칸 · 보내기는 foms-production-drawing-request.js 가 그린다(크게 보기 아래 줄 단추 — 지금 장 카드의 data-pp-req-opts). 사진 칸은 앨범에서도 고르게
     data-foms-no-capture(공용 photo-capture.js 가 카메라만 강제하는 함정). -#}
 <div id="foms-part-request-modal" class="foms-prod-change-modal pp-modal pp-rq" data-pp-rq role="dialog" aria-modal="true" aria-labelledby="foms-part-request-title" hidden>
   <div class="foms-prod-change-modal__dialog">
@@ -113,7 +113,12 @@
     <b class="pp-page" data-pp-v-page>1 / 1</b>
     <button type="button" class="foms-prod-home__btn pp-nav" data-pp-v-step="1" aria-label="다음 장">▶</button>
     <span class="fph-dr__by pp-by" data-pp-v-by></span>
-    <span class="pp-vsp"></span>
+    {#- 아래 줄 빈 칸(담당 글 뒤, 2026-11-29 UI 평가 G9 · G5): [크게] = 장갑 손 확대(누르면 2.5배, 한 번 더 누르면 원래대로 — 손가락 확대와 같은 상태,
+        foms-production-parts-zoom.js · 그림이 아닌 장엔 없음 parts.css) · [도면 수정 요청] = 카드에서 옮김(사장님 "크게 보기 아래 줄" — 창이 있는
+        사람만, 지금 장 카드의 표 data-pp-req 가 있고 숨지 않았을 때만 보임 parts-viewer.js · 여는 창은 그대로 drawing-request.js) #}
+    <button type="button" class="foms-prod-home__btn pp-vbig" data-pp-v-big aria-pressed="false">크게</button>
+    {% if part_board.can_request %}<button type="button" class="foms-prod-home__btn pp-vreq" data-pp-v-req hidden>도면 수정 요청</button>
+    {% endif %}<span class="pp-vsp"></span>
     <button type="button" class="foms-prod-home__btn pp-close" data-pp-v-close>닫기</button>
     <span class="pp-vact" data-pp-v-act></span>
   </div>

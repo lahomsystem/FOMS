@@ -4,6 +4,9 @@
 //   {do:'open', no} 카드 그림 누름 · {do:'touch', type, touches:[[x,y]…], changed:[[x,y]…]} · {do:'clock', ms} 시계 앞으로 ·
 //   {do:'tap', x, y} 짧게 한 번(touchstart → touchend → click) · {do:'click'} 그림 칸 click · {do:'wheel', dy, x, y} · {do:'step', by} ◀ ▶ ·
 //   {do:'close'} [닫기] · {do:'stage', rect} 그림 칸 크기 바꿈 · {do:'resize'} 창 resize · {do:'updated'} 30초 받아 오기 뒤 다시 그림.
+// 아래 줄(2026-11-29 UI 평가 G9 · G5 — tests/domains/test_production_viewer_bottom_1129.py): {do:'big'} [크게] · {do:'req'} [도면 수정 요청]
+//   (want.request = 창 JS foms-production-drawing-request.js 도 싣는다) · {do:'esc'} 창 안 Esc · {do:'mark_hidden'} 지금 장 카드 표를 숨김(30초 받아 오기
+//   setBlock 흉내 — 크게 보기는 다시 안 그림). 모습에 big(숨김 · aria-pressed) · vreq(숨김) · rq(창 열림 · 고르기) · focus(마지막 초점) 를 더한다.
 // 그림 rect 는 style.transform(translate ÷ 화면 크기 배율 · scale)을 거꾸로 읽어 보이는 px 로 낸다(브라우저와 같은 꼴).
 // 결과는 stdout JSON {out: [step 마다 모습]}.
 'use strict';
@@ -54,9 +57,10 @@ const document = {
   body, querySelector: (s) => body.querySelector(s), querySelectorAll: (s) => body.querySelectorAll(s),
   createElement: (t) => deep(D.makeEl(t.toLowerCase())),
   addEventListener(t, f) { (D.docListeners[t] = D.docListeners[t] || []).push(f); }, dispatchEvent() { return true; },
+  contains: (n) => body.contains(n),
 };
 const ctx = {
-  console, JSON, Math, Object, Array, String, Number, Boolean, Error, isNaN, document,
+  console, JSON, Math, Object, Array, String, Number, Boolean, Error, isNaN, Promise, document,
   Date: { now: () => clock },
   setTimeout: () => 0, clearTimeout: () => {},
   fomsUiZoom: () => uiZoom,
@@ -90,10 +94,11 @@ img.getBoundingClientRect = () => {
 };
 
 vm.createContext(ctx);
-['viewer', 'zoom'].forEach((n) => {
-  const f = path.join(root, 'static/js/production/foms-production-parts-' + n + '.js');
+['parts-viewer', 'parts-zoom'].concat(want.request ? ['drawing-request'] : []).forEach((n) => {
+  const f = path.join(root, 'static/js/production/foms-production-' + n + '.js');
   vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: f });
 });
+const rq = body.querySelector('[data-pp-rq]');
 
 const pt = (xy) => ({ clientX: xy[0], clientY: xy[1] });
 function snap(extra) {
@@ -103,7 +108,21 @@ function snap(extra) {
   return Object.assign({ scale: Math.round(z.scale * 1000) / 1000, tx: Math.round(z.tx * 10) / 10, ty: Math.round(z.ty * 10) / 10,
     transform: img.style.transform, zoomed: cls.includes('is-zoomed'), anim: cls.includes('is-anim'), hidden: viewer.hidden,
     src: img.getAttribute('src'), img_hidden: img.hidden, page: card ? card.textContent.trim() : '',
-    gv: calls.gv.length, open: calls.open.map((c) => c.url), acts: acts() }, extra || {});
+    gv: calls.gv.length, open: calls.open.map((c) => c.url), acts: acts(), big: bottom('[data-pp-v-big]'), vreq: bottom('[data-pp-v-req]'),
+    rq: rq ? { open: !rq.hidden, who: rq.querySelector('[data-pp-rq-who]').textContent,
+      picks: rq.querySelector('[data-pp-rq-picks]').children.map((b) => [b.textContent, b.getAttribute('aria-pressed')]) } : null,
+    focus: focusOf() }, extra || {});
+}
+// 아래 줄 새 단추(없으면 null) · 마지막 초점
+function bottom(sel) {
+  const b = viewer.querySelector(sel);
+  return b ? { hidden: b.hidden, pressed: b.getAttribute('aria-pressed') } : null;
+}
+function focusOf() {
+  const f = D.focused[D.focused.length - 1];
+  if (!f) { return ''; }
+  const name = Object.keys(f.attrs).find((k) => /^data-pp-/.test(k));
+  return name || f.tag;
 }
 // 크게 보기 아래 줄 단추 · 글(카드 단추 칸 복사본 — test_production_start_strong_viewer_1127)
 function acts() {
@@ -161,6 +180,18 @@ for (const s of want.steps) {
   } else if (s.do === 'view') { // 칸 단추(전체 도면 · 작업 중 · 완료)
     D.dispatch(body.querySelector('[data-pp-view="' + s.v + '"]'), 'click');
     out.push(snap({ do: 'view' }));
+  } else if (s.do === 'big' || s.do === 'req') {
+    const b = viewer.querySelector(s.do === 'big' ? '[data-pp-v-big]' : '[data-pp-v-req]');
+    if (b) { D.dispatch(b, 'click'); }
+    out.push(snap({ do: s.do, missing: !b }));
+  } else if (s.do === 'esc') {
+    const ev = D.dispatch(rq.querySelector('[data-pp-rq-note]'), 'keydown', { key: 'Escape' }); // 창 → 문서(크게 보기 Esc) 차례로 올라감
+    out.push(snap({ do: 'esc', stopped: ev.stopped }));
+  } else if (s.do === 'mark_hidden') {
+    const card = ctx.FomsPartsBoard.current();
+    const mark = card && card.querySelector('[data-pp-req]');
+    if (mark) { mark.hidden = true; }
+    out.push(snap({ do: 'mark_hidden', had_mark: !!mark }));
   } else if (s.do === 'ui_zoom') {
     uiZoom = s.value;
     out.push(snap({ do: 'ui_zoom' }));

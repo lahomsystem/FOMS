@@ -93,10 +93,11 @@ def test_어두운_설정에서도_제목_글_색() -> None:
 
 def test_도면_수정_요청은_보조_단추_꼴_할_일_단추와_틈() -> None:
     parts = _css("parts.css")
-    req = _rule(parts, ".pp-card .pp-req")
+    # 2026-11-29 G5: 단추는 크게 보기 아래 줄(.pp-vreq) — 보조 단추 꼴은 그대로, 할 일 단추와는 [닫기]를 사이에 두고 떨어진다.
+    # 카드엔 보이지 않는 표(.pp-req)만이라 카드 안 틈 규칙이 없다(카드 키 44px 줄음)
+    req = _rule(parts, ".pp-vbot .pp-vreq")
     assert "var(--fph-brand" not in req and "color: var(--fph-text2)" in req and "font-weight: 700" in req
-    tablet = _block(parts, TABLET)
-    assert "margin-bottom: max(5px, calc(12px / var(--foms-ui-zoom, 1) - 7px))" in _rule(tablet, ".pp-card .pp-req")
+    assert ".pp-req" not in _block(parts, TABLET) and "display: none" in _rule(parts, ".pp-card .pp-req")
 
 
 # ── C16 같은 상태 한 색 ───────────────────────────────────────────────────────

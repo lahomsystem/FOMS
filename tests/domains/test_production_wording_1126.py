@@ -309,7 +309,7 @@ def test_factory_request_notice_uses_the_reject_notice_voice_and_numbers():
     assert request_message(5801, "", [2, 3], "높이") == "주문 #5801 공장 도면 수정 요청이 접수됐어요. 대상: 도면 2 · 3. 사유: 높이"
     req = _read(JS / "foms-production-drawing-request.js")
     assert "tooBig: '사진이 너무 커요. 크기를 줄여 올려 주세요.'" in req and "너무 큽니다" not in req
-    assert "foms-production-drawing-request.js') }}?v=20261128h" in _read(TPL / "partials" / "home_scripts.html")
+    assert "foms-production-drawing-request.js') }}?v=20261129e" in _read(TPL / "partials" / "home_scripts.html")
 
 
 def test_pc_step_cell_not_started_says_mijeong():
