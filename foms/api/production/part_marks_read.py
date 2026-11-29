@@ -11,6 +11,10 @@
   표시 줄 쪽은 유일 제약 ``uq_production_part_marks_order_key_part``(앞머리 ``order_id``)를 탄다. 주문 JSON 은 싣지 않는다.
 * 주문마다 지금 막힘(``blocks`` — 보류 · 도면 고치는 중 · 생산 단계 아님, 비평 C06)은 :func:`~foms.services.production.sync_blocks.cached_blocks`
   캐시에서(열쇠에 ``mutation_version`` — 버전이 오른 주문 · 수명 5분이 지난 주문만 쿼리 2 로 그 주문 JSON 을 읽는다). 평소 = 쿼리 1.
+* 검수 파트 계정만(:func:`~foms.services.production.finish_offer.is_inspect_account`) 완료 카드 [제작 완료] 재료(``finish`` — 판이 그릴 때와
+  같은 :func:`~foms.services.production.finish_offer.card_finish`, 사장님 2026-11-29 답 78 "다른 검수 직원이 마지막 장을 끝내면 내 카드에도
+  바로")를 **이번에 표시 줄이 바뀌었거나 막힘을 새로 계산한 주문만** 싣는다(:func:`fetch_finish` — 그 주문 표시 줄 전부 +1, 주문 JSON 은
+  막힘 읽기와 한 번에 · 못 읽었으면 +1). 바뀐 주문이 없는 평소 받기 · 그 밖 사람 = 쿼리 그대로(빈 사전).
 * 응답 ``server_time`` = 다음 ``since``(:func:`part_sync_cursor` — 커밋 지연만큼 되감은 서버 시각). 기기 시계는 쓰지 않는다.
 * 읽기라 쓰기 정책 가드 · CSRF 대상이 아니다(GET). 한 태블릿 시간당 120번(§15.6).
 """
@@ -18,7 +22,7 @@
 from __future__ import annotations
 
 import datetime
-from typing import Any
+from typing import Any, Optional
 
 from flask import g, jsonify, request
 from sqlalchemy import and_
@@ -29,7 +33,9 @@ from foms.api.production.part_marks import production_part_marks_bp
 from foms.services.orders.order_mutation_policy import user_can_read_order
 from foms.services.production.home_access import can_view_production_home
 from foms.services.production.part_access import own_parts
+from foms.services.production.finish_offer import card_finish, is_inspect_account
 from foms.services.production.part_board import mine_other, other_part_word, part_sync_cursor
+from foms.services.production.part_board_ctx import fetch_part_marks, order_marks_of
 from foms.services.production.part_card_crew import attach_crew
 from foms.services.production.part_mark_rules import mark_payload
 from foms.services.production.sync_blocks import cached_blocks
@@ -91,11 +97,16 @@ def parse_since(raw: Any) -> datetime.datetime:
     return value
 
 
-def fetch_sync(db: Any, order_ids: list[int], since: datetime.datetime) -> tuple[list[ProductionPartMark], dict[str, Any]]:
+def fetch_sync(db: Any, order_ids: list[int], since: datetime.datetime, *,
+               loaded: Optional[dict[int, Any]] = None) -> tuple[list[ProductionPartMark], dict[str, Any]]:
     """그 주문들 표시 줄 중 ``updated_at > since`` 인 줄 + 주문마다 지금 막힘 — 쿼리 한 번(+ 바뀐 주문이 있을 때만 그 주문 JSON 한 번).
 
     살아 있는 ERP 주문 · 생산 첫 화면 단계(``PRODUCTION_HOME_STAGE_CODES``, 첫 화면 행 쿼리와 같은 범위)만 남긴다. 주문 ⟕ 표시 줄이라 바뀐
     표시 줄이 없는 주문도 한 줄로 와서 막힘을 싣는다(보류는 표시 줄을 안 바꾼다).
+
+    Args:
+        loaded: 주면 막힘을 새로 계산하느라 읽은 주문 JSON 을 여기에 담고, 그 한 번에 표시 줄이 바뀐 주문 JSON 도 같이 읽는다
+            (:func:`fetch_finish` 가 다시 읽지 않게 — 검수 파트 계정만 넘긴다).
 
     Returns:
         (바뀐 표시 줄 — ``updated_at`` · ``id`` 순, ``{주문 id 글: {all, keys}}``).
@@ -117,11 +128,43 @@ def fetch_sync(db: Any, order_ids: list[int], since: datetime.datetime) -> tuple
     )
     marks = [mark for *_head, mark in rows if mark is not None]
     heads = {int(oid): (version, status, flat_stage) for oid, version, status, flat_stage, _mark in rows}
+    extra = {int(m.order_id) for m in marks} if loaded is not None else set()
 
     def _load(ids: list[int]) -> dict[int, Any]:  # 캐시에 없는 주문만 — 쿼리 2
-        return {int(oid): sd for oid, sd in db.query(Order.id, Order.structured_data).filter(Order.id.in_(sorted(ids))).all()}
+        sds = {int(oid): sd for oid, sd in db.query(Order.id, Order.structured_data).filter(Order.id.in_(sorted(set(ids) | extra))).all()}
+        if loaded is not None:
+            loaded.update(sds)
+        return sds
 
     return marks, cached_blocks(heads, _load)
+
+
+def fetch_finish(db: Any, user: Any, touched: set[int], blocks: dict[str, Any], loaded: dict[int, Any]) -> dict[str, Any]:
+    """검수 파트 계정의 완료 카드 [제작 완료] 재료 — ``touched``(이번 받기에 표시 줄이 바뀌었거나 막힘을 새로 계산한 주문)만.
+
+    판 맥락(:func:`~foms.services.production.part_board_ctx._finish_offers`)과 같은 규칙: 주문 통째 막힘(보류 · 도면 고치는 중 · 생산 단계
+    아님 — ``blocks[id].all``)이 있으면 None, 아니면 :func:`~foms.services.production.finish_offer.card_finish` 그대로(공정 넷이 실제로
+    다 끝났는지 · 섞인 주문은 내 공장). 화면은 받은 값으로 그 주문 검수 카드의 단추를 넣고 뺀다(짐작하지 않는다).
+
+    Args:
+        loaded: :func:`fetch_sync` 가 이미 읽은 주문 JSON(없는 주문만 한 번 더 읽는다).
+
+    Returns:
+        ``{주문 id 글: 재료 또는 None}``. 검수 파트 계정이 아니거나 ``touched`` 가 비면 빈 사전(쿼리 0).
+    """
+    if not touched or not is_inspect_account(user):
+        return {}
+    out: dict[str, Any] = {str(oid): None for oid in sorted(touched) if str(oid) in blocks}
+    open_ids = [oid for oid in sorted(touched) if str(oid) in blocks and (blocks[str(oid)] or {}).get("all") is None]
+    if not open_ids:
+        return out
+    need = [oid for oid in open_ids if oid not in loaded]
+    if need:  # 막힘이 캐시에서 나와 주문 JSON 을 안 읽은 주문 — 쿼리 +1
+        loaded.update({int(oid): sd for oid, sd in db.query(Order.id, Order.structured_data).filter(Order.id.in_(need)).all()})
+    marks = order_marks_of(fetch_part_marks(db, open_ids))  # 그 주문 표시 줄 전부 — 쿼리 +1
+    for oid in open_ids:
+        out[str(oid)] = card_finish(loaded.get(oid) or {}, marks.get(oid, []), user, order_id=oid)
+    return out
 
 
 def sync_mark_body(row: ProductionPartMark, viewer_id: Any = None, viewer_parts: tuple[str, ...] = ()) -> dict[str, Any]:
@@ -157,13 +200,16 @@ def api_part_marks_since():
     server_time = part_sync_cursor()  # 읽기 **전** 시각 — 읽는 사이 쓴 줄은 다음 번에 겹쳐 받는다
     db = get_db()
     try:
-        rows, blocks = fetch_sync(db, order_ids, since)
+        loaded: Optional[dict[int, Any]] = {} if is_inspect_account(user) else None
+        rows, blocks = fetch_sync(db, order_ids, since, loaded=loaded)
+        finish = fetch_finish(db, user, {int(r.order_id) for r in rows} | set(loaded or {}), blocks, loaded or {})
     except SQLAlchemyError:
         db.rollback()
         return _fail(500, "READ_FAILED", "표시를 받아 오지 못했어요. 잠시 뒤 [다시 받기]를 눌러 주세요.")
     mine = own_parts(user)  # 여러 파트 계정의 "내 작업" 낱말(쿼리 0)
     # 받는 사람 몫 칸(crew — 이름 줄 · 내 몫, multi-holder M2)은 같은 줄에서(쿼리 0)
     response = jsonify({"success": True, "data": {"marks": [attach_crew(sync_mark_body(r, user.id, mine), user) for r in rows],
-                                                  "blocks": blocks, "server_time": server_time}, "error": None})
+                                                  "blocks": blocks, "finish": finish, "server_time": server_time},
+                        "error": None})
     response.headers["Cache-Control"] = "private, no-store"
     return response, 200
