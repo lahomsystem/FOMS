@@ -78,10 +78,20 @@ import foms.persistence.designer.models  # noqa: F401
 _SHARD_DURATIONS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ci_shard_durations.json")
 #: 1번 조각은 lint·Redis·UI 구조 스텝(CI 약 25초)을 더 맡는다 — 그만큼 먼저 찬 것으로 친다.
 _SHARD_ONE_HEAD_START_SECONDS = 15.0
+#: 시험 하나마다 드는 고정 시간(시간표 초 단위). `--durations` 는 시험 몸통·준비·정리만 재고, CI 러너가
+#: 시험 하나를 모으고 보고하는 값은 빠진다. 11-29 새 시간표로 기록 초를 357 · 372 · 372 로 고르게 나눴더니
+#: CI pytest 가 161.81 · 208.40 · 263.60초였다(시험 6,531 · 6,837 · 10,340개). 기록 초가 같은 2 · 3번
+#: 조각의 차이로 개당 CI 0.0158초, 2번 조각에서 기록 1초 = CI 0.27초(일꾼 4)가 나온다 → 개당 기록 초로
+#: 0.0158 / 0.27 ≈ 0.06. 설계서 docs/specs/2026-11-29-push-speed_SPEC.md §3.
+_SHARD_SECONDS_PER_TEST = 0.06
 
 
-def ci_shard_plan(test_paths, total: int) -> dict[str, int]:
-    """테스트 파일 경로 → 조각 번호(1..total). 같은 입력이면 어느 프로세스에서도 같은 답이다."""
+def ci_shard_plan(test_paths, total: int, test_counts=None) -> dict[str, int]:
+    """테스트 파일 경로 → 조각 번호(1..total). 같은 입력이면 어느 프로세스에서도 같은 답이다.
+
+    파일 무게 = 기록 초 + 그 파일 시험 개수 × `_SHARD_SECONDS_PER_TEST`. `test_counts` 는
+    {파일 경로: 시험 개수}(없으면 개수 무게 0 — 기록 초만으로 나눈다).
+    """
     import json
     import statistics
 
@@ -90,16 +100,21 @@ def ci_shard_plan(test_paths, total: int) -> dict[str, int]:
             seconds = json.load(handle)["seconds"]
     except (OSError, ValueError, KeyError):
         seconds = {}
+    counts: dict[str, int] = {}
+    for raw, n in (test_counts or {}).items():
+        key = raw.replace("\\", "/")
+        counts[key] = counts.get(key, 0) + int(n)
     paths = sorted({p.replace("\\", "/") for p in test_paths})
     known = [seconds[p] for p in paths if p in seconds]
     fallback = statistics.median(known) if known else 1.0
+    weight = {p: seconds.get(p, fallback) + counts.get(p, 0) * _SHARD_SECONDS_PER_TEST for p in paths}
     loads = [0.0] * total
     loads[0] = _SHARD_ONE_HEAD_START_SECONDS if total > 1 else 0.0
     plan: dict[str, int] = {}
-    for path in sorted(paths, key=lambda p: (-seconds.get(p, fallback), p)):
+    for path in sorted(paths, key=lambda p: (-weight[p], p)):
         target = min(range(total), key=lambda k: (loads[k], k))
         plan[path] = target + 1
-        loads[target] += seconds.get(path, fallback)
+        loads[target] += weight[path]
     return plan
 
 
@@ -125,7 +140,11 @@ def pytest_collection_modifyitems(config, items):
     index, total = (int(part) for part in spec.split("/", 1))
     if not 1 <= index <= total:
         raise pytest.UsageError(f"FOMS_TEST_SHARD={spec!r}: 1..N 범위가 아니다")
-    plan = ci_shard_plan({item.nodeid.split("::", 1)[0] for item in items}, total)
+    counts: dict[str, int] = {}
+    for item in items:
+        file_path = item.nodeid.split("::", 1)[0]
+        counts[file_path] = counts.get(file_path, 0) + 1
+    plan = ci_shard_plan(counts, total, test_counts=counts)
     keep, drop = [], []
     for item in items:
         (keep if plan[item.nodeid.split("::", 1)[0].replace("\\", "/")] == index else drop).append(item)
