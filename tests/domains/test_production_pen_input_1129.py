@@ -183,3 +183,25 @@ def test_원문_계약_새_파일() -> None:
     assert "lostpointercapture: up" in ink and "gate('down', e) !== 'ok'" in ink and "gate('move', e, a)" in ink
     zoom = (JS / "foms-production-parts-zoom.js").read_text(encoding="utf-8")
     assert "t.refuse(e)" in zoom and "!held" in zoom
+
+
+def test_살짝_뜬_펜의_약한_필압은_선이_안_되고_눌러_쓰면_된다(client, cohort, monkeypatch, tmp_path) -> None:
+    """11-29 공장 태블릿 진단 사진: 펜이 떠 있어도 buttons 1 · 필압 0.02 ~ 0.03 이 온다("펜 떨어진 상태에서도 그려져")."""
+    page = _page(client, monkeypatch, tmp_path)
+    out = _run(page, OPEN + [
+        ev(_p("down", 100, 100, p=0.5), _p("move", 200, 100, p=0.5), _p("up", 200, 100, b=0, p=0)),  # 눌러 쓴 선 하나(필압을 주는 펜)
+        ev(_p("down", 300, 300, p=0.03, pid=8), _p("move", 350, 300, p=0.02, pid=8), _p("move", 400, 300, p=0.03, pid=8),
+           _p("up", 400, 300, b=0, p=0, pid=8)),  # 뜬 채 온 약한 필압 — 선 없음
+        ev(_p("down", 300, 400, p=0.03, pid=9), _p("move", 320, 400, p=0.2, pid=9), _p("move", 360, 400, p=0.3, pid=9),
+           _p("move", 400, 400, p=0.05, pid=9),  # 쓰는 중 살짝 약해짐 — 이어 간다
+           _p("move", 440, 400, p=0.02, pid=9), _p("move", 480, 400, p=0.02, pid=9), _p("up", 480, 400, b=0, p=0, pid=9)),  # 떠오름 — 선 끝
+    ])
+    _one, hover, pressed = out[2:]
+    assert _pts(hover) == ["100,100 200,100"]  # 뜬 펜은 선을 안 만든다
+    assert _pts(pressed) == ["100,100 200,100", "320,400 360,400 400,400"] and pressed["inking"] is False  # 눌린 세 점만 — 떠오른 0.02 둘은 안 들어간다
+
+
+def test_필압_폭이_좁은_펜도_써진다(client, cohort, monkeypatch, tmp_path) -> None:
+    page = _page(client, monkeypatch, tmp_path)
+    out = _run(page, OPEN + [ev(_p("down", 100, 100, p=0.05), _p("move", 150, 100, p=0.05), _p("move", 200, 100, p=0.04), _p("up", 200, 100, b=0, p=0))])
+    assert _pts(out[2]) == ["100,100 150,100 200,100"]  # 최대 필압이 0.05 뿐인 펜 — 문턱이 그 몫(30%)으로 내려가 써진다

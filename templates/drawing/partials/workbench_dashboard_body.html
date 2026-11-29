@@ -279,7 +279,7 @@
                 {%- if r.in_production_tab %}
                 <span class="dw-stage-word">{{ r.prod_stage_word }}</span>
                 {%- endif %}
-                <span class="badge {{ badge_cls }}">{{ r.drawing_status_label }}</span>
+                <span class="badge {{ badge_cls }}">{{ r.drawing_status_label }}</span>{% if r.is_on_hold %}<span class="foms-hold-tag">보류</span>{% endif %}
                 <div class="small text-muted mt-1">파일 {{ r.file_count }}건</div>
                 {% if r.pending_count and r.pending_count > 0 %}
                 <div class="mt-1">

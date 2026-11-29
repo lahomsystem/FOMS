@@ -2,7 +2,9 @@
  * 펜 필기가 가능해야돼"). 보기 JS 가 [기록 쓰기]를 처음 누를 때 pen-ink → 이 파일 → pen 차례로 받는다(첫 화면 값 0). 약속: 펜으로만 쓴다 ·
  * 손가락은 도면을 움직이고 키운다(14번 답 "펜으로만").
  * ① 닿음 문(pen-ink.js down · move 맨 앞이 부른다): 펜 끝이 닿아 있을 때만 선이 는다. 닿음 = buttons & 1(펜 끝 · 마우스 왼쪽) 그리고 펜이면
- *   필압 > 0 — 필압을 한 번이라도 준 펜만 본다(필압 없는 기기는 늘 0 을 줄 수 있어 단추만 본다). 쓰는 중 닿음이 끊긴 사건(떠서 온 pointermove)이
+ *   필압이 문턱 이상 — 필압을 한 번이라도 준 펜만 본다(필압 없는 기기는 늘 0 을 줄 수 있어 단추만 본다). 문턱(11-29 공장 태블릿 진단 사진:
+ *   펜이 화면에서 살짝 떠 있어도 buttons 1 · 필압 0.02 ~ 0.03 을 준다 — "펜 떨어진 상태에서도 그려져"): 새로 닿을 때 P_ON, 쓰는 중에는
+ *   P_KEEP(살짝 약해져도 선이 안 끊기게). 필압 폭이 좁은 펜은 본 최대 필압의 P_PART 까지 문턱을 낮춘다(아예 안 써지는 일 없게). 쓰는 중 닿음이 끊긴 사건(떠서 온 pointermove)이
  *   오면 그 자리에서 선을 끝낸다(pointerup 을 놓쳐도 — 크롬은 뜬 펜에도 같은 pointerId 로 pointermove 를 준다). 끝난 뒤 pointerdown 없이 다시 닿으면
  *   새 선(늦은 닿음 · 첫 표본 필압 0 도 같은 길). 옆 단추(buttons 2)는 지금처럼(닿은 채 누르면 계속 쓴다, 뜬 채 누르면 아무 일 없음) ·
  *   뒤집은 지우개 끝(button 5 · buttons 32)은 지금처럼 쓰지 않는다.
@@ -17,11 +19,16 @@
 
   var NEAR_MS = 600; // 펜 사건(뜸 포함)이 마지막으로 온 뒤 이 시간 안에 닿은 손은 손짓이 아니다(손날 · 새끼손가락)
   var PALM_R = 40; // 닿은 반지름(보이는 px, Touch.radiusX/Y) — 넘으면 손바닥 · 손날(손끝은 10 ~ 25px)
+  var P_ON = 0.05; // 새 선을 시작하는 필압(뜬 펜 0.02 ~ 0.03 위) — 기기 사진으로 맞춘 값
+  var P_KEEP = 0.035; // 쓰는 중 이어 가는 필압(이보다 약해지면 선 끝)
+  var P_PART = 0.3; // 필압 폭이 좁은 펜 — 문턱은 본 최대 필압의 이 몫을 넘지 않는다
   var ROWS = 8;
   var DEBUG = /[?&]pendebug=1(?:&|$)/.test(String((window.location && window.location.search) || ''));
-  var s = { penAt: 0, sawPressure: false, pending: null, bad: false, why: '', verdict: null };
+  var s = { penAt: 0, sawPressure: false, maxP: 0, kept: 0, run: null, lastRun: null, pending: null, bad: false, why: '', verdict: null };
   var n = { penOn: 0, penHover: 0, touchOk: 0, touchDrop: 0, cancel: 0, lost: 0 };
   var rows = [];
+  var KEY = 'foms_pen_maxp';
+  try { var kept = parseFloat(window.localStorage.getItem(KEY)); if (kept > 0 && kept <= 1) { s.maxP = kept; s.kept = kept; s.sawPressure = true; } } catch (err) { /* 없으면 0 부터 */ }
   var strip = null;
 
   function now() { return Date.now(); }
@@ -29,12 +36,18 @@
   function editing() { var p = pen(); return !!(p && p.editing && p.editing()); }
   function inking() { var p = pen(); return !!(p && p.inking && p.inking()); }
   function num(v) { return typeof v === 'number' && !isNaN(v); }
-  function contact(e) {
+  function keep() { // 본 최대 필압을 이 기기에 적어 둔다(다음에 열 때 첫 선부터 문턱이 맞게) — 0.05 넘게 늘 때만
+    if (s.maxP - s.kept < 0.05) { return; }
+    s.kept = s.maxP;
+    try { window.localStorage.setItem(KEY, String(Math.min(1, s.maxP))); } catch (err) { /* 못 적어도 그대로 */ }
+  }
+  function gate(held) { return Math.min(held ? P_KEEP : P_ON, s.maxP * P_PART); } // 필압 문턱(held = 쓰는 중인 선이 있다)
+  function contact(e, held) {
     if (!e || e.pointerType === 'touch') { return false; }
     if (num(e.buttons) && !(e.buttons & 1)) { return false; }
     if (e.pointerType !== 'pen' || !num(e.pressure)) { return true; }
-    if (e.pressure > 0 && num(e.buttons)) { s.sawPressure = true; }
-    return e.pressure > 0 || !s.sawPressure;
+    if (e.pressure > 0 && num(e.buttons)) { s.sawPressure = true; if (e.pressure > s.maxP) { s.maxP = e.pressure; keep(); } }
+    return s.sawPressure ? e.pressure > 0 && e.pressure >= gate(held) : true;
   }
   function verdict(e, why) { // 이 사건의 판정(버린 까닭) — 띠가 이미 줄을 만들었으면 그 줄에 적는다
     s.verdict = { ev: e, why: why };
@@ -52,7 +65,7 @@
   // a = 쓰는 중인 선(없으면 null). 'end' = 닿음이 끊겼다 — 선을 끝낸다 · 'start' = pointerdown 없이 다시 닿았다 — 새 선
   function move(e, a) {
     if (!e || e.pointerType === 'touch') { return 'ok'; }
-    var on = contact(e);
+    var on = contact(e, !!(a && a.id === e.pointerId));
     if (a && a.id === e.pointerId) {
       if (on) { return 'ok'; }
       s.pending = e.pointerId;
@@ -90,12 +103,12 @@
   // ── 문서 리스너 — 펜이 가까움(뜸 포함) · 늦은 닿음 풀기 · 세는 수 · 진단 줄 ──
   function onPointer(e) {
     if (!e || !e.pointerType) { return; }
-    if (e.pointerType === 'pen') { s.penAt = now(); }
+    if (e.pointerType === 'pen') { s.penAt = now(); span(e); }
     if ((e.type === 'pointerup' || e.type === 'pointercancel') && s.pending === e.pointerId) { s.pending = null; }
     if (!editing()) { return; }
     if (e.type === 'pointercancel' && e.pointerType !== 'touch') { n.cancel += 1; } // 펜 · 마우스 줄이 끊김(손 pointer 는 touch 줄로 본다)
     if (e.type === 'lostpointercapture' && e.pointerType !== 'touch' && inking()) { n.lost += 1; } // 쓰는 중 잡기 풀림만(뗀 뒤 풀림은 늘 온다)
-    if (e.pointerType === 'pen' && (e.type === 'pointerdown' || e.type === 'pointermove')) { n[contact(e) ? 'penOn' : 'penHover'] += 1; }
+    if (e.pointerType === 'pen' && (e.type === 'pointerdown' || e.type === 'pointermove')) { n[contact(e, inking()) ? 'penOn' : 'penHover'] += 1; }
     if (e.pointerType !== 'touch' || e.type !== 'pointermove') { note(e); }
   }
   function onTouch(e) { if (editing()) { note(e); } }
@@ -105,6 +118,20 @@
   }
 
   // ── ③ 진단 띠 ──
+  function span(e) { // 단추가 눌린 채 온 펜 사건 한 묶음(닿음 ~ 뗌)의 필압 폭 — 뜬 채 그려진 묶음과 눌러 쓴 묶음을 사진으로 가른다
+    if (!DEBUG || !num(e.pressure)) { return; }
+    if (num(e.buttons) && (e.buttons & 1) && e.type !== 'pointerup') {
+      if (!s.run) { s.run = { lo: e.pressure, hi: e.pressure, n: 0 }; }
+      s.run.lo = Math.min(s.run.lo, e.pressure); s.run.hi = Math.max(s.run.hi, e.pressure); s.run.n += 1;
+    } else if (s.run) { s.lastRun = s.run; s.run = null; }
+  }
+  function extra() { // 다른 파일 진단 줄(쓸 때 지연 · 펜 찍기) — 있으면 같이
+    var out = [];
+    var r = s.run || s.lastRun;
+    out.push('필압 최대 ' + f2(s.maxP) + ' · 문턱 ' + f2(gate(false)) + '/' + f2(gate(true)) + (r ? ' · 지난 묶음 ' + f2(r.lo) + '~' + f2(r.hi) + ' (' + r.n + ')' : ''));
+    [window.FomsPenStat, window.FomsPenTapStat].forEach(function (x) { try { if (x && x.line) { out.push(x.line()); } } catch (err) { /* 진단 줄일 뿐 */ } });
+    return out;
+  }
   function f2(v) { return num(v) ? v.toFixed(2) : '-'; }
   function size(a, b) { return (num(a) ? Math.round(a) : '-') + '×' + (num(b) ? Math.round(b) : '-'); }
   function line(e) {
@@ -113,7 +140,7 @@
       return e.type + ' 손 ' + (e.touches ? e.touches.length : 0) + ' r' + size(t.radiusX, t.radiusY) + ' id' + (num(t.identifier) ? t.identifier : '-');
     }
     return e.type + ' ' + e.pointerType + ' b' + (num(e.buttons) ? e.buttons : '-') + ' p' + f2(e.pressure) + ' ' + size(e.width, e.height) +
-      ' id' + e.pointerId + ' ' + (contact(e) ? '닿음' : '안 닿음');
+      ' id' + e.pointerId + ' ' + (contact(e, inking()) ? '닿음' : '안 닿음');
   }
   function note(e) { // 같은 꼴(종류 · 닿음 · 까닭)이 잇따르면 한 줄 ×N(뜬 펜 사건이 줄을 밀어내지 않게)
     if (!DEBUG) { return; }
@@ -138,7 +165,7 @@
   function render() {
     if (!DEBUG || !strip) { return; }
     var count = '펜 닿음 ' + n.penOn + ' · 펜 뜸 ' + n.penHover + ' · 손 받음 ' + n.touchOk + ' · 버림 ' + n.touchDrop + ' · 끊김 ' + n.cancel + ' · 잡기 풀림 ' + n.lost;
-    strip.textContent = [head(), count].concat(rows.map(function (r) { return r.text + (r.times > 1 ? ' ×' + r.times : '') + (r.why ? ' — ' + r.why : ''); })).join('\n');
+    strip.textContent = [head(), count].concat(extra(), rows.map(function (r) { return r.text + (r.times > 1 ? ' ×' + r.times : '') + (r.why ? ' — ' + r.why : ''); })).join('\n');
   }
   function sync() { // 쓰기 화면일 때만 보인다
     if (!DEBUG) { return; }
@@ -161,5 +188,5 @@
   }
   if (DEBUG && typeof window.setInterval === 'function') { window.setInterval(sync, 400); sync(); }
 
-  window.FomsPenTouch = { down: down, move: move, refuse: refuse, contact: contact, NEAR_MS: NEAR_MS, PALM_R: PALM_R };
+  window.FomsPenTouch = { down: down, move: move, refuse: refuse, contact: contact, NEAR_MS: NEAR_MS, PALM_R: PALM_R, P_ON: P_ON, P_KEEP: P_KEEP };
 })();

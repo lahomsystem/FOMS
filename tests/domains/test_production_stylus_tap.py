@@ -22,7 +22,7 @@ from tests.support.production_part_claim_seed import login, make_order, make_use
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production/foms-production-stylus-tap.js"
 CHECK = ROOT / "tests/support/production_stylus_tap_checks.js"
-PIN = "20261129x"
+PIN = "20261129y"
 TAG = f'<script src="/static/js/production/foms-production-stylus-tap.js?v={PIN}" defer></script>'
 
 
@@ -124,7 +124,7 @@ def test_진단_숫자는_pendebug_일_때만():
     case = [{"name": "a", "scene": "edit", "target": "marker", "jitter": 5, "click": True}]
     assert _run(case)["a"]["line"] == ""
     on = _run(case, search="?foo=1&pendebug=1")["a"]
-    assert on["line"].startswith("펜 찍기 1 · 됨 1(브라우저 click 도 옴 1 · 필압 0 에서 뗌 0) · 안 됨 0(")
+    assert on["line"].startswith("펜 찍기 1 · 됨 1(브라우저 click 도 옴 1 · 필압 약해져 뗌 0) · 안 됨 0(")
     assert re.search(r"반응 평균 \d+ms 최대 \d+ms$", on["line"])
 
 
@@ -164,3 +164,18 @@ def test_작업_시트도_같은_줄(client, cohort, monkeypatch, app) -> None:
     with app.test_request_context():
         url = url_for("erp_production_page.erp_production_sheet_page", order_id=seed.id)
     assert client.get(url).get_data(as_text=True).count(TAG) == 1
+
+
+def test_공장_태블릿_펜_꼴_뗀_뒤_약한_필압으로_멀어져도_찍힌다():
+    """11-29 진단 사진: 찍는 순간 필압 0.07, 그 뒤 pointerup 까지 0.01 이 17번(펜이 떠서 멀어지는 동안도 '닿음'으로 온다)."""
+    cases = [
+        {"name": "drift", "scene": "edit", "target": "marker", "down": 0.07, "drift": 90},  # 뗀 뒤 90px 멀어짐 — 끌기로 세지 않는다
+        {"name": "drift_click", "scene": "edit", "target": "blue", "down": 0.07, "drift": 60, "click": True},
+        {"name": "float_then_press", "scene": "edit", "target": "marker", "float": [40, 6], "down": 0.07, "drift": 50},  # 뜬 채 옆에서 누름이 먼저 옴
+    ]
+    out = _run(cases, search="?pendebug=1")
+    for c in cases:
+        assert out[c["name"]]["fired"] == {c["target"]: 1}, (c["name"], out[c["name"]]["fired"], out[c["name"]]["counts"])
+        assert out[c["name"]]["before_up"] == {c["target"]: 1}  # 필압이 약해진 때 바로(up 을 기다리지 않는다)
+        assert out[c["name"]]["counts"]["move"] == 0 and out[c["name"]]["counts"]["early"] == 1
+    assert _run(cases, load=False)["drift"]["fired"] == {}  # 옛 코드(브라우저 click 없음)는 안 찍힌다

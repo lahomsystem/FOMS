@@ -44,6 +44,8 @@
   <article class="queue-card foms-queue-card-v2" data-order-id="{{ order.id }}" data-workflow-stage="{{ workflow_stage }}"{% if show_last_call %} data-foms-last-call="{{ _last_call_result }}"{% endif %}{% if order.remaining_construction_note %} data-remaining-construction="{{ order.remaining_construction_note }}"{% endif %}{% if order.production_split_note %} data-production-split-note="{{ order.production_split_note }}"{% endif %}{% if order.item_done_visit_date %} data-visit-date="{{ order.item_done_visit_date }}"{% endif %}>
     <header class="queue-card__head foms-queue-card-v2__head">
       <span class="foms-stage-badge foms-stage-badge{{ badge_mod }}">{{ badge_label }}</span>
+      {#- '보류' 표(사장님 답 2026-11-29) — 주문 목록 행 DTO(build_orders_row_dtos)만 is_on_hold 를 채운다. 다른 도메인 행엔 키가 없어 무변경. #}
+      {%- if order.is_on_hold %}<span class="foms-hold-tag">보류</span>{% endif %}
       {#- AI 제안 칩 묶음(접목판 점검 3차): 칩 자리와 함께만 — 단계 배지 뒤 배지들과 칩을 한 상자에(꾸밈 foms-graft-cells.css,
           칩이 숨으면 상자 없음). 단계 배지는 밖에 둔다(실측 압축 시트가 '머리 > 단계 배지'로 고른다). #}
       {%- if graft_cell_slot('mobile') %}

@@ -6254,7 +6254,7 @@
     },
     {
       "path": "foms/web/drawing/workbench.py",
-      "lineno": 1385,
+      "lineno": 1386,
       "handler_type": "broad_exception",
       "disposition": "INTENTIONAL",
       "owner": "web",

@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 from foms.services.erp_display import _erp_get_stage, _erp_alerts, _erp_has_media
+from foms.services.orders.state_axes import erp_row_is_on_hold
 from foms.services.erp_policy import (
     STAGE_NAME_TO_CODE,
     DEFAULT_OWNER_TEAM_BY_STAGE,
@@ -126,6 +127,8 @@ def build_orders_row_dtos(page_orders, page_sds, att_counts, user_map, current_u
             ),
             'stage_badge_modifier': stage_badge_modifier(stage),
             'stage_badge_label': stage_badge_label(stage),
+            # 단계 배지 옆 '보류' 표(PC 표 · 태블릿 표 · 폰 목록 카드 — 사장님 답 2026-11-29). 이미 읽은 칸만(쿼리 0).
+            'is_on_hold': erp_row_is_on_hold(o, stage_code),
             'product_subtitle': product_subtitle_from_sd(sd),
             'role_assignees': resolve_order_role_assignees(sd, order=o, user_map=user_map),
         })

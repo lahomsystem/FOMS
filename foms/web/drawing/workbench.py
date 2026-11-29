@@ -49,7 +49,7 @@ from foms.services.orders.drawing_fix_transfer import can_fix_production_drawing
 from foms.services.orders.drawing_transfer import is_drawing_hotfix_stage, sends_only_other_sheets
 from foms.services.orders.drawing_factory_view import pending_split_text, workbench_factory_view
 from foms.services.orders.erp_policy_permissions import can_set_sheet_factory
-from foms.services.orders.state_axes import read_main_stage
+from foms.services.orders.state_axes import erp_row_is_on_hold, read_main_stage
 from foms.services.partners.schedule_request import pending_request, request_text
 from foms.services.orders.drawing_revision_files import revision_reference_display_rows
 from foms.services.files.list_thumb import list_thumb_url
@@ -1011,6 +1011,7 @@ def erp_drawing_workbench_dashboard():
             'has_saved_work': has_saved_work,
             'bucket': bucket,
             'drawing_status_label': _drawing_row_status_label(bucket, drawing_status),
+            'is_on_hold': erp_row_is_on_hold(o, stage_code),  # 상태 배지 옆 '보류' 표(사장님 답 2026-11-29, 쿼리 0)
             'file_count': len(drawing_files),
             'transfer_round': transfer_round,
             'round_text': round_text(transfer_round),

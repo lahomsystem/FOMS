@@ -99,14 +99,15 @@ def test_진단_띠_한_줄_지연_숫자() -> None:
     out = _run(FILES, [{"do": "stroke", "tool": "pen", "co": 3, "path": [[100 + i * 4, 200] for i in range(40)]}])
     line = out[0]["stat"]
     assert line.startswith("펜 지연 · 사건 ") and "/초 · 점 3.0/사건 · 처리 평균 " in line and "ms · 긴 프레임 0 · 닿는 순간 " in line
-    assert line.endswith(" · 저지연 캔버스 안 됨 · 예측 점 없음 · rawupdate 없음")  # 가짜 DOM = 없는 기기(있으면 '됨')
+    assert line.endswith(" · 저지연 캔버스 안 씀(검은 화면이라 끔) · 예측 점 없음 · rawupdate 없음")
 
 
 def test_원문_계약() -> None:
     live = (JS / "foms-production-pen-live.js").read_text(encoding="utf-8")
     ink = (JS / "foms-production-pen-ink.js").read_text(encoding="utf-8")
     assert len(live.splitlines()) < 300 and "innerHTML" not in live and "=>" not in live and not re.search(r"(?<![\w.])(const|let)\s", live)
-    assert "getContext('2d', { desynchronized: true })" in live and "getPredictedEvents" in live and "window.FomsPenStat = { line: line }" in live
+    assert "desynchronized: true" not in live and "getContext('2d')" in live  # 저지연 캔버스 = 공장 태블릿에서 닿는 동안 검은 화면(11-29) — 다시 넣으면 실패
+    assert "getPredictedEvents" in live and "window.FomsPenStat = { line: line }" in live
     assert ".points.push" not in live and "s.objs.push" not in live  # 값은 pen-ink 만 고친다 — 그리기 몫은 읽기만
     assert "getPredictedEvents" not in ink and "pairs(a.obj.points)" not in ink  # 사건마다 선 전체를 글로 다시 짓지 않는다
     assert "s.hist.push(s.objs.slice())" in ink and "JSON.stringify(s.objs)); if (s.hist" not in ink
