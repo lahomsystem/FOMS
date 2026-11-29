@@ -3118,6 +3118,7 @@
 - **운영 PR #938**(가지 `promote/push-speed-1129` `ebc89e58d`, 바탕 운영 `a63ab4fd0` #937): CI 조각 · 무게 · smoke 하네스 · 일꾼 8 · 설계서 — 파일 8개(앱 코드 0). 검사 기다리는 중(백그라운드) → 초록이면 머지 → 운영 PR test 조각 셋 실측.
 - **도는 일꾼 셋**(모두 바탕 `24b7fee07`, push 금지): `ui-color-1129`(b7 `work/ui-color-2` — 52번대로 다시, 새 핀 `20261129h`) · `ui-cards-1129`(b2 `work/ui-cards-2` — 53번) · `ui-sheet-view-1129`(b1 `work/ui-sheet-gate` — 54번 API 막기).
 - 받으면: diff · 시험 · 사진 확인 → 세션 가지 cherry-pick → 닿는 시험 + 하네스 → 걷기 → 스테이징. UI 평가 남은 것 = G6 · D12(색 일꾼) 뿐. 운영 올림(UI)은 사장님 말씀 때만.
+- **PR #938 초록 · 머지**(머지 커밋 `06cdc2734`): 운영 PR test 가 조각 셋으로 돌았다 — 4분 54초 · 4분 12초 · 4분 46초(앞: 한 조각 6분 40초). pg-lane 3분 47초 · harness 1분 27초 · perf-gate 1분 31초. 운영 배포 `06cdc273` status=SUCCESS 일치.
 
 ### 지금 상태(옛 기록 — 11-27 낮, CTX-GATE 55%. 최신은 바로 위 절들)
 
