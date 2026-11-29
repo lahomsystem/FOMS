@@ -3239,6 +3239,15 @@
   - 답 74 보류 풀며 완료 뒤 남는 보류 표시 = **"먼저 조사만"** — 읽기만(코드 · 운영 집계), 고치기 전에 보고.
   - 답 75 '오늘 나갈 주문' 띠 = **"운영에서 켜기"**. **내 물음 글이 틀렸음**: "아침 8시 · 저녁 6시 · 생산팀 태블릿"이라 적었으나 코드는 **한국 시각 9시 · 13시 칸마다 한 번 · 공장 반장에게 띠 · 폰 알림 없음**(`run_notification_escalation._floor_alarm_due_once` · `floor_alarm_timed`). 8시 · 18시는 다른 기능(도면 마감 알림)과 헷갈린 것 → 켜고 나서 사장님께 바로잡아 알림.
   - 일꾼 둘(바탕 `310f73601`): `fix-hold-prompt`(b1 `work/fix-hold-prompt`, 답 73) · `probe-hold-left`(b2 `work/probe-hold-left`, 답 74 — 코드 안 바꿈).
+- **운영 WORKER 띠 스위치 켬**(답 75, 17:29): 운영 `WORKER` 서비스에 `FOMS_PRODUCTION_FLOOR_ALARM=on` 하나(앞: 없음 · 가드 = 프로젝트 이름 FOMS-PRODUCTION · 서비스 이름 WORKER · `FOMS_ESCALATION_LOOP_ENABLED=1` 확인). 재배포 `129fd403` BUILDING → SUCCESS. SIDEFX · cron 은 안 건드림. 띠 규칙(코드 `floor_alarm_timed.py`): 한국 시각 9시 · 13시 칸마다 그 뒤 첫 바퀴에 한 번 · 공장마다 반장에게 띠 하나 · 생산 단계이고 출고일이 오늘인데 그 공장 제작이 안 끝난 주문이 있을 때만 · 폰 알림 없음. 13시 칸은 그날 끝까지라 **켠 날 저녁에도 한 번 나갈 수 있음**.
+- **운영 PR #946**(답 72): 서버 고침 둘(`7f24b1756` · `34eb705ea`)만 cherry-pick, 부딪힘 0 · APP_OK · 스캔 다섯 0 · 새 시험 종료 0.
+- **운영 PR #946 머지 `4d9fcde5`**(17:36 쯤): 검사 6 통과 · Railway `4d9fcde5 배포됨 status=SUCCESS`. 운영 현장 알람 줄(읽기 집계): 스위치 켠 뒤 `PRODUCTION_FLOOR_*` 알림 0건(17:35 기준 — 띠도 아직 0).
+- **probe-hold-left 끝(코드 안 바꿈 · 커밋 없음)** — 근거 `scratchpad/hold_left/`(쿼리 · 결과 JSON · 임시 시험 사본 · 주문 번호는 `ids.json` 에만).
+  - 운영: 이번 결함 꼴(`workflow.hold` 켬 + 생산 보류 꺼짐) **0건** · `via = release_on_*` 사건 0건(보류 풀며 진행하는 길은 운영에서 한 번도 안 쓰임). 생산 보류 꺼졌는데 상태 `ON_HOLD` 4건은 `workflow.hold` 가 없는 옛 상태 쓰기 보류(다른 것).
+  - 어긋남을 남기는 길 넷(로컬 임시 시험 전 → 후): 제작 시작 + 보류 풀기(`orders.py:417-423` → `order_write_helpers.py:205`) · 제작 완료 + 보류 풀기(`complete_order.py:113`) · 수정 제작 + 보류 풀기(`orders.py:228-231` 따로 베낀 코드) · 제작 시작 취소(`orders.py:452-459` 따로 베낀 코드 — 보류 풀림 사건도 안 남음). 넷 다 `production.hold` 만 지우고 `workflow.hold` · 상태 `ON_HOLD` 를 남김. 정식 [보류 해제] API 는 셋 다 정상. 전이 엔진이 매번 상태를 축에서 다시 계산해(`order_transition_service.py:420-423`) 다음 전이에서 `ON_HOLD` 가 되살아남.
+  - 생기면 보이는 일: 생산 탭 · 태블릿 · PC 는 '보류 아님'(생산 보류만 읽음) · 주문 대시보드 보류 칩 · 옛 전체 목록 '보류' 배지 · 수도권 대시보드 '보류' 칸 · 메뉴 숫자(시공 −1 · 주문접수 +1) · **CS 완료 409 "보류 중인 주문은 완료할 수 없습니다."**(`cs_complete_service.py:129`) · 다시 [보류] 누르면 영어 409 글이 알림 창에(`tablet-domain-sheets.js:327`) · 화면 어디에도 [보류 해제] 단추 없음.
+  - 고침 갈래(일꾼 권함 = 1): ① 도우미 `_release_hold_in_sd` 가 `workflow.hold` 도 끄고 따로 베낀 두 곳도 도우미로, 뒤에 상태 다시 계산 — `workflow["hold"]` 를 엔진 밖에서 쓰니 `state_writer` 래칫 등재 필요 ② 엔진의 [보류 해제] 전이를 먼저 부름(버전 +2 · 영수증 둘 — 다시 보내기 꼬일 위험) ③ 읽는 쪽만 맞춤(권하지 않음). 운영 바로잡을 주문 0건.
+  - 확인 못 한 것: PG 로는 안 돌림(로컬 SQLite) · 고객컨펌에서 바로 제작 시작 · 강제 단계 변경 · 달력 · 지도 · 일괄 완료 도구는 코드만.
 - 13:33 claude_master 잠금 = 다른 창(foms-ed, 온톨로지 — 운영 계산기 옵션 넣기 스크립트 끝 잠금). 그 창은 내 "끝" 한 줄을 기다렸다가 풀기 → 넣기 → 잠금 하기로. 사진 `scratchpad/pen_staging/shots/`(스테이징 — 진짜 같은 손님 이름, 밖에 안 냄) · `scratchpad/sim/w1129b_pen/shots/`(로컬).
 
 ### 지금 상태(옛 기록 — 11-27 낮, CTX-GATE 55%. 최신은 바로 위 절들)
