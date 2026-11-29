@@ -192,15 +192,15 @@
     return src ? (src.getAttribute("data-production-split-note") || "") : "";
   }
 
-  // 생산 완료 — 제작중 → 제작완료/시공대기 전이(기존 워크플로 엔드포인트 재사용).
+  // 생산 완료 — 제작중 → 제작완료/시공대기 전이(기존 워크플로 엔드포인트 재사용). 공정 칸이 하나도 안 켜진(0/4) 시트면 물음 글을
+  // "공정이 하나도 완료되지 않았어요. 그래도 제작 완료할까요?"(사장님 2026-11-29 답 64 — 서버는 11-21 결정대로 막지 않는다). 태블릿 · PC 작업 시트 같은 창.
   function productionComplete(orderId, btn) {
     var note = productionSplitNote(orderId);
-    productionTransition(
-      orderId,
-      "/production/complete",
-      { title: "제작을 완료할까요?", note: note, yes: "제작 완료", plain: "제작을 완료할까요?" + (note ? "\n\n" + note : "") },
-      btn
-    );
+    var page = btn && btn.closest && btn.closest("[data-foms-prod-sheet-page]"); // 공정 "0/4"(서버 steps_done — 공정 칸을 누르면 sheet-page.js 가 고친다)
+    var count = page && page.querySelector("[data-foms-sheet-steps-count]");
+    var none = !!count && /^0\//.test(String(count.textContent || "").trim());
+    var title = none ? "공정이 하나도 완료되지 않았어요. 그래도 제작 완료할까요?" : "제작을 완료할까요?";
+    productionTransition(orderId, "/production/complete", { title: title, note: note, yes: "제작 완료", plain: title + (note ? "\n\n" + note : "") }, btn);
   }
 
   // 사유 입력 공용 바텀시트(static/js/foms/foms-reason-sheet.js)로 사유를 받아 전이한다.

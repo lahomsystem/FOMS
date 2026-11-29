@@ -208,7 +208,10 @@ def test_작업_시트는_반장_아닌_생산팀에게_두_단추를_안_그린
         assert "data-foms-sheet-defect-toggle" in page and 'data-tablet-sheet-action="production-hold"' not in page, (name, label)
         # 제작 중 주문도 [제작 완료] · [보류] 없이 [불량 알리기]만(API 는 그대로 — test_파트_계정의_제작_완료와_보류는_그대로다)
         page = _sheet(client, making, device, edit=edit)
-        assert 'data-tablet-sheet-action="production-complete"' not in page and "<b>제작 완료</b>" not in page, (name, label)
+        if part == "inspect":  # 공정 넷이 다 끝난 주문 = 검수 파트 계정에만 [제작 완료](사장님 2026-11-29 답 63 — test_production_finish_path_1129)
+            assert page.count('data-tablet-sheet-action="production-complete"') == 1, (name, label)
+        else:
+            assert 'data-tablet-sheet-action="production-complete"' not in page and "<b>제작 완료</b>" not in page, (name, label)
         assert 'data-tablet-sheet-action="production-hold"' not in page and "data-foms-sheet-defect-toggle" in page, (name, label)
 
 

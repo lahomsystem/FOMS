@@ -56,7 +56,50 @@
     pending.finish = false;
     btn.hidden = !on;
     if (on && modal.querySelector('[data-pp-modal-body]').hidden) { M.setText('[data-pp-modal-body]', LINE); }
+    if (action === 'finish') { askFinish(card, pending); }
   }
+
+  // ── 완료 검수 카드 [제작 완료] · [N공장 제작 완료](검수 파트 계정, 사장님 2026-11-29 답 63 "두 곳 다") ──
+  // 카드 data-pp-finish = 서버 재료(finish_offer.card_finish — 공정 넷이 다 끝난 생산 주문만). 누르면 마지막 장 뒤 물음과 같은 창 · 같은 실행 길
+  // (parts.js send — 제작 완료 API · 공장 완료 API). [검수 완료]만 · [나중에]를 고른 뒤에도 그 자리에서 단추가 생긴다(쓰기 응답 order_ready ·
+  // factory_ready), 제작 완료 · 공장 완료가 되면 지운다. 막힌 뒤(다른 장 완료 취소 등)는 서버 글이 창에 뜬다.
+  function finOf(card) { try { return JSON.parse(attr(card, 'data-pp-finish') || 'null'); } catch (e) { return null; } }
+  function askFinish(card, pending) {
+    var fin = finOf(card) || {};
+    pending.action = fin.factory ? 'factory' : 'complete';
+    pending.factory = fin.factory || null;
+    pending.run = fin.run || '제작 완료';
+    M.complete(card, fin.factory ? fin : (Number(fin.sheets) || Number(attr(card, 'data-of')) || 1), pending);
+  }
+  function setFinish(id, fin) {
+    var cards = window.FomsPartsCards;
+    [].slice.call(root.querySelectorAll('[data-pp-card][data-order-id="' + id + '"]')).forEach(function (c) {
+      if (partOf(c) !== INSPECT) { return; }
+      if (fin) { c.setAttribute('data-pp-finish', JSON.stringify(fin)); } else { c.removeAttribute('data-pp-finish'); }
+      if (cards && cards.render) { cards.render(c); }
+    });
+  }
+  // 카드 칸(crew.js render 가 완료 칸에서 부른다 — 템플릿 home_parts.html pp_act 와 같은 꼴): [검수 완료 취소][제작 완료] 한 층(내 작업
+  // [시작 취소][완료]와 같은 꼴 · 같은 키), 되돌릴 수 없는 카드('오늘 끝낸 것' · 남이 끝낸 장)는 [완료 글][제작 완료]
+  function row(card, box, canUndo, word, label, el) {
+    if (canUndo) { box.appendChild(el('span', 'fph-wi pp-act pp-st-done pp-not-done', word)); }
+    var two = el('div', 'pp-two is-mine pp-mkdone' + (canUndo ? ' pp-only-done' : ''));
+    two.appendChild(canUndo ? el('button', 'foms-prod-home__btn pp-release', label + ' 완료\u00a0취소', 'undo') : el('span', 'fph-wi pp-act pp-st-done', word));
+    two.appendChild(el('button', 'fph-qr__done pp-act pp-fin is-pair', (finOf(card) || {}).run || '제작 완료', 'finish'));
+    box.appendChild(two);
+    return true;
+  }
+  document.addEventListener('foms:prod-parts-written', function (e) {
+    var d = (e && e.detail) || {};
+    var data = d.data || {};
+    var id = pend && pend.cards && pend.cards[0] ? attr(pend.cards[0], 'data-order-id') : '';
+    if (!id || !document.contains(root)) { return; }
+    if (d.action === 'complete' || d.action === 'factory' || d.action === 'undo') { setFinish(id, null); return; } // 검수 완료 취소 = 이제 못 끝냄
+    var fac = data.factory_ready;
+    if (cfg.mode !== 'part' || (!data.order_ready && !fac)) { return; }
+    setFinish(id, fac ? Object.assign({}, fac, { run: fac.label + ' 제작 완료' })
+      : { factory: null, run: '제작 완료', sheets: Number(attr(pend.cards[0], 'data-of')) || 1 });
+  });
   // 누름 — 이 단추면 이어서 제작 완료, 창의 다른 실행 단추([검수 완료] · 이어 누름)면 아님. 실행은 parts.js 의 같은 길(data-pp-modal-run)
   modal.addEventListener('click', function (e) {
     var t = e.target;
@@ -75,5 +118,5 @@
     run.click();
   };
 
-  window.FomsPartsFinish = { offer: offer, last: last };
+  window.FomsPartsFinish = { offer: offer, last: last, row: row };
 })();
