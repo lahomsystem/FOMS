@@ -15,7 +15,10 @@
  * (syncTick(true) — 그때는 확인 창에 걸린 카드도 막힘으로, 30초 받아 오기는 표시 줄처럼 건너뛴다).
  * 2026-11-28 흐름(설계서 production-my-steps-flow §3-2 · §3-4): 카드 파트는 카드 data-part(파트가 섞인 '내 공정' · '작업 중' — 없으면 판 파트) —
  * 다른 파트 줄의 변화가 이 카드를 덮지 않게 장(key) + 파트로 맞춘다. data-pp-orders(내 카드가 빠진 날짜 판 · '내 공정')의 주문도 같이 묻고,
- * 고친 카드 · 화면에 카드가 없는 줄은 flow.js(bound.flowSynced · flowOrphan)에 알린다 — "내 것이 됐다 / 아니게 됐다"면 그 화면을 다시 받는다. */
+ * 고친 카드 · 화면에 카드가 없는 줄은 flow.js(bound.flowSynced · flowOrphan)에 알린다 — "내 것이 됐다 / 아니게 됐다"면 그 화면을 다시 받는다.
+ * 2026-11-29(사장님 답 78): 검수 파트 계정이면 응답 data.finish(바뀐 주문만 — 서버 finish_offer.card_finish 판정 그대로, 재료 또는 null)로
+ * 그 주문 검수 카드의 [제작 완료] · [N공장 제작 완료]를 넣고 뺀다(parts-finish.js set — 공정 수를 화면이 세지 않는다). 다른 검수 직원이
+ * 마지막 장을 끝내면 생기고, 다른 장 완료 취소 · 보류 · 제작 완료면 사라진다. 확인 창 · 저장 중 카드 주문은 다음 번에(since 를 안 옮김). */
 (function () {
   'use strict';
 
@@ -154,6 +157,19 @@
     return complete;
   }
 
+  // 검수 카드 [제작 완료](답 78) — 서버가 준 주문만. 확인 창 · 저장 중 카드가 있는 주문은 건너뛰고 false(다음 번에 다시 받는다)
+  function applyFinish(finish) {
+    var cards = window.FomsPartsCards;
+    var fin = window.FomsPartsFinish;
+    if (!cards || !fin || !fin.set) { return true; }
+    var complete = true;
+    Object.keys(finish).forEach(function (id) {
+      if (cards.find(id).some(cards.held)) { complete = false; return; }
+      fin.set(id, finish[id] || null);
+    });
+    return complete;
+  }
+
   function tick(force) {
     if (running || !canSync()) { return; }
     var ids = orderIds();
@@ -164,14 +180,17 @@
       if (results.some(function (r) { return !r; })) { return; } // 하나라도 못 받으면 다음 번에 같은 since 로
       var marks = [];
       var blocks = {};
+      var finish = {};
       var next = results[0].server_time;
       results.forEach(function (r) {
         marks = marks.concat(r.marks);
         Object.keys(r.blocks || {}).forEach(function (id) { blocks[id] = r.blocks[id]; });
+        Object.keys(r.finish || {}).forEach(function (id) { finish[id] = r.finish[id]; });
         if (r.server_time < next) { next = r.server_time; } // 나눠 받으면 가장 이른 서버 시각부터 다음에
       });
       var settled = applyBlocks(blocks, force === true); // 막힘 먼저 — 받은 표시를 그릴 때 새 막힘을 읽는다
-      if (applyMarks(marks) && settled) { since = next; }
+      var drawn = applyMarks(marks); // 표시 먼저 — 마지막 장이 완료 칸이 된 뒤 [제작 완료]를 넣는다
+      if (applyFinish(finish) && drawn && settled) { since = next; }
       document.dispatchEvent(new CustomEvent('foms:prod-parts-synced'));
     }).then(function () { running = false; }, function () { running = false; });
   }

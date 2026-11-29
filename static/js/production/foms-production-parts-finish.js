@@ -118,5 +118,5 @@
     run.click();
   };
 
-  window.FomsPartsFinish = { offer: offer, last: last, row: row };
+  window.FomsPartsFinish = { offer: offer, last: last, row: row, set: setFinish }; // set = 30초 받아 오기(sync.js)가 받은 서버 재료로(답 78)
 })();
