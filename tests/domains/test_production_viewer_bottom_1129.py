@@ -31,7 +31,7 @@ from tests.support.production_part_claim_seed import login, make_user
 ROOT = Path(__file__).resolve().parents[2]
 CHECK = ROOT / "tests/support/production_viewer_zoom_node_checks.js"
 PARTS_CSS = ROOT / "static/css/contexts/production/parts.css"
-PIN = "20261129e"
+PIN = "20261129p"
 CARRIER = '<span class="pp-req" data-pp-req data-pp-req-opts="'
 BOTTOM = re.compile(r'data-pp-v-by></span>\s*'
                     r'<button type="button" class="foms-prod-home__btn pp-vbig" data-pp-v-big aria-pressed="false">크게</button>\s*'
@@ -130,10 +130,12 @@ def test_크게는_2_5배_한_번_더는_원래대로_손가락_확대와_어긋
     out = _run(page, [{"do": "open", "no": 1}, {"do": "big"}, {"do": "big"}] + pinch + [{"do": "big"}]
                + double + [{"do": "big"}, {"do": "big"}, {"do": "step", "by": 1}])
     opened, on, off = out[0], out[1], out[2]
-    assert opened["big"] == {"hidden": False, "pressed": "false"}
-    assert on.get("missing") is False and (on["scale"], on["tx"], on["ty"], on["anim"]) == (2.5, 0, 0, True)  # 칸 가운데 기준 · 움직임
-    assert on["transform"] == "translate(0px, 0px) scale(2.5)" and on["big"]["pressed"] == "true" and on["zoomed"] is True
-    assert (off["scale"], off["transform"], off["big"]["pressed"]) == (1, "", "false")
+    assert opened["big"] == {"hidden": False, "pressed": "false"} and opened["bigText"] == "크게"
+    # 그림 왼쪽 위 기준(UI 평가 D2 — 도면 제목 · 깊이 글 쪽): 칸 800×600 · 그림 800×400(위 100) → 2.5배 그림의 왼쪽 위가 칸 왼쪽 위(경계까지 = tx 600 · ty 200)
+    assert on.get("missing") is False and (on["scale"], on["tx"], on["ty"], on["anim"]) == (2.5, 600, 200, True)
+    assert on["transform"] == "translate(600px, 200px) scale(2.5)" and on["big"]["pressed"] == "true" and on["zoomed"] is True
+    assert on["bigText"] == "원래대로"  # 눌린 동안 단추 글(D2)
+    assert (off["scale"], off["transform"], off["big"]["pressed"], off["bigText"]) == (1, "", "false", "크게")
     assert (out[4]["scale"], out[4]["big"]["pressed"]) == (3, "true")  # 손가락으로 3배 — 단추 상태도 따라감
     assert (out[6]["scale"], out[6]["big"]["pressed"]) == (1, "false")  # 손가락으로 키운 뒤 [크게] = 원래대로(2.5배로 안 뜀)
     assert (out[9]["scale"], out[9]["big"]["pressed"]) == (2.5, "true")  # 두 번 두드리기 = 같은 상태
@@ -191,7 +193,8 @@ def test_원문_계약과_핀() -> None:
     zoom = (ROOT / "static/js/production/foms-production-parts-zoom.js").read_text(encoding="utf-8")
     request = (ROOT / "static/js/production/foms-production-drawing-request.js").read_text(encoding="utf-8")
     assert "req.hidden = !mark || mark.hidden;" in viewer and "current: function ()" in viewer
-    assert "zoomTo(s.scale > 1.05 ? 1 : TAP_ZOOM, r.left + r.width / 2, r.top + r.height / 2, true);" in zoom  # 두 번 두드리기와 같은 규칙
+    assert "var r = img.getBoundingClientRect();\n    zoomTo(s.scale > 1.05 ? 1 : TAP_ZOOM, r.left, r.top, true);" in zoom  # 그림 왼쪽 위 기준(D2)
+    assert "big.textContent = s.scale > 1 ? '원래대로' : '크게';" in zoom
     assert "big.setAttribute('aria-pressed'" in zoom and "big.addEventListener('click', toggle)" in zoom
     assert "t.closest('[data-pp-v-req]')" in request and "e.stopPropagation(); close();" in request
     assert "board.onCardUpdated()" in request  # 보낸 뒤 열린 크게 보기 다시 그림

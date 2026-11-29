@@ -183,11 +183,11 @@ def test_part_account_steps_tab_hidden_and_redirected_on_any_device(client, coho
     for ptr in ("coarse", "fine"):
         _login(client, me, ptr=ptr)
         html = _get(client, HOME + "?tab=steps")
-        assert 'data-foms-home-tab="date"' in html and ">남은 공정 <small>" not in html
+        assert 'data-foms-home-tab="date"' in html and ">남은 공정 <small" not in html
     # 대조군: 파트 없는 생산 계정은 '내 공정' 탭 그대로
     _login(client, _user("생산사람"))
     html = _get(client, HOME + "?tab=steps")
-    assert 'data-foms-home-tab="steps"' in html and ">남은 공정 <small>" in html
+    assert 'data-foms-home-tab="steps"' in html and ">남은 공정 <small" in html
 
 
 def test_part_account_on_mouse_device_gets_no_cards(client, cohort):
@@ -276,10 +276,10 @@ def test_date_tab_html_equals_before_except_parts_link(client, cohort, monkeypat
     # 파트 규칙을 끈 화면 = P15-5 전 화면(판 · 탭 · '내 공정' 숨김 모두 없음)
     monkeypatch.setattr("foms.web.production.home.part_view_mode", lambda user: "none")
     before = _normalize(_get(client, HOME))
-    flow = re.findall(r'<a class="foms-prod-home__navtab" href="/erp/production/home\?tab=crew" data-flow-tab="crew">작업 중 <small data-flow-count="crew">\d+</small></a>\n|'
+    flow = re.findall(r'<a class="foms-prod-home__navtab" href="/erp/production/home\?tab=crew" data-flow-tab="crew">작업 중 <small data-flow-count="crew" data-unit="장">\d+</small></a>\n|'
                       r'<script src="/static/js/production/foms-production-flow\.js\?v=[^"]+" defer></script>\n', now)  # 2026-11-28 흐름 탭 · 스크립트도 뺀다
-    assert len(flow) == 2 and re.sub("|".join(map(re.escape, [tab_line.group(0), *flow])), "", now) == before
-    assert ">남은 공정 <small>" in now and "fph-pane__now" not in now and "parts.css" not in now
+    assert len(flow) == 2 and re.sub("|".join(map(re.escape, [tab_line.group(0), *flow])), "", now).replace(' data-unit="건"', "", 2) == before  # 단위(D4)도 문 안만
+    assert '>남은 공정 <small data-unit="건">' in now and "fph-pane__now" not in now and "parts.css" not in now
 
 
 # --------------------------------------------------------------------------- #

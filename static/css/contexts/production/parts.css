@@ -236,6 +236,8 @@ button.fph-wi { font-family: inherit; width: 100%; cursor: pointer; text-align: 
 .pp-vbot { --pp-vk: max(0, calc(var(--foms-fs, 1) - 1)); gap: 10px max(6px, calc(14px - 16px * var(--pp-vk))); padding: 10px max(8px, calc(16px - 16px * var(--pp-vk))); }
 .pp-vbot .pp-by { margin: 0 0 0 max(2px, calc(8px - 12px * var(--pp-vk))); flex-basis: 0; min-width: calc(72px * var(--foms-fs, 1)); max-height: calc(45px * var(--foms-fs, 1) + 2px); overflow: hidden; column-gap: max(8px, calc(14px - 12px * var(--pp-vk))); }
 .pp-vbot .pp-nav, .pp-vbot .pp-vbig { padding: 0 max(10px, calc(18px - 16px * var(--pp-vk))); }
+/* 아래 줄 담당 글의 '내 작업' 꼬리는 맨 앞(UI 평가 D3 — 글자 100% 에서 242px 칸 끝 '내 …'로 잘려 내 장인지 못 봤다). 모자라면 뒤 공정 글이 꺾이거나 숨는다 */
+.pp-vbot .pp-by .pp-tag { order: -1; flex: 0 1 auto; max-width: 100%; margin-left: 0; text-align: left; }
 /* 아래 줄 빈 칸(담당 글 뒤, 2026-11-29 UI 평가 G9 · G5): [크게](◀ ▶ 와 같은 폭 · 공용 단추 꼴, 그림이 아닌 장 · 못 받은 그림 = 그림이 숨으면 없음) ·
    [도면 수정 요청](카드에 있던 꼴 그대로 — 할 일 단추보다 앞서 눈에 띄지 않게 회색 글 · 보통 굵기(비평 C15), 키만 이 줄 단추와 같은 56px).
    자리 나누기: 담당 글은 제 폭(max-content)까지만 늘고 남는 빈 칸은 .pp-vsp 의 auto 여백이 [닫기] · 파트 단추를 오른쪽으로 민다(그때 모습 그대로).

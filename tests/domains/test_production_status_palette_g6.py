@@ -217,7 +217,7 @@ def test_상태_글_대비_4_5_이상_무채색_바탕_없음() -> None:
 
 def test_d12_pc_날짜_탭_띠_12px_글은_13_14px() -> None:
     pc, home = _css("pc.css"), _css("home.css")
-    want = {".fph-strip__h small": 14, ".fph-sd__n small": 14, ".fph-sf small": 14, ".fph-sd__d small": 13}
+    want = {".fph-strip__h small": 14, ".fph-sd__n small": 14, ".fph-sf small": 14, ".fph-sd__d small": 14}  # 날 줄 요일 · D-n 13 → 14(UI 평가 D5, 날짜 칸 94px)
     for sel, px in want.items():
         # PC 응답에서만 싣는 pc.css 의 .is-pc 덩이 — 같은 글이 태블릿(home.css)에서는 12px 그대로
         m = re.search(r"((?:\.foms-prod-home\.is-pc [^{,]+,\s*)*\.foms-prod-home\.is-pc [^{,]+)\{([^}]*)\}",
@@ -229,6 +229,6 @@ def test_d12_pc_날짜_탭_띠_12px_글은_13_14px() -> None:
     assert "min-height: 48px;" in re.search(r"\n\.fph-sd \{([^}]*)\}", home).group(1)
     styles = (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
     sheet = (ROOT / "templates/production/sheet.html").read_text(encoding="utf-8")
-    for name, pin in (("home.css", "20261129q"), ("parts.css", "20261129q"), ("pc.css", "20261129k")):  # home · parts 11-29 q: D6 ⑥ 꺾임
+    for name, pin in (("home.css", "20261129q"), ("parts.css", "20261129q"), ("pc.css", "20261129p")):  # home · parts 11-29 q: D6 ⑥ 꺾임
         assert f"css/contexts/production/{name}') }}}}?v={pin}" in styles, name
-    assert "css/contexts/production/sheet.css') }}?v=20261129h" in sheet and "css/contexts/production/pc.css') }}?v=20261129k" in sheet
+    assert "css/contexts/production/sheet.css') }}?v=20261129h" in sheet and "css/contexts/production/pc.css') }}?v=20261129p" in sheet
