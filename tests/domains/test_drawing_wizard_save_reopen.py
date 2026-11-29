@@ -260,3 +260,43 @@ def test_load_takes_baseline_before_auto_fills_and_chip_gets_box_state():
     assert "seedQueuedSigs(queuedSigBySheet, loadedSigBySheet, pendingSheetIds)" in pend
     assert pend.index("loadedSigBySheet = null;") < pend.index("syncSheetSaveUi();")
     assert "var loadedSigBySheet = null;" in JS and "var pendingKnown = false;" in JS
+
+
+LIST_DELETE_RUNNER = r"""
+const fs = require('fs');
+const src = JSON.parse(fs.readFileSync(0, 'utf8'));
+var API_BASE = '/api', canSave = true;
+var pendingSheetIds = new Set(['s1', 's2', 'gone']), pendingAtBySheet = {}, queuedSigBySheet = {};
+var state = { sheets: [{ id: 's1', name: 'A' }, { id: 's2', name: 'B' }] };
+const toasts = [], removed = [], calls = [];
+function jsonFetch(url, o) { calls.push(o.method + ' ' + url); return Promise.resolve({ status: 200, data: { success: true } }); }
+function syncSheetSaveUi() {} function refreshPending() {} function serverErrorText(r, d) { return d; }
+function toast(m) { toasts.push(m); }
+function removeSheetAt(i) { removed.push(state.sheets[i].id); state.sheets.splice(i, 1); }
+eval(src.join('\n'));
+const tick = () => new Promise((r) => setTimeout(r, 0));
+(async () => {
+  deletePending('s1', { withSheet: true }); await tick();     // 시트 둘 → 시트도 같이
+  deletePending('s2', { withSheet: true }); await tick();     // 하나 남음 → 시트는 남긴다
+  deletePending('gone', { withSheet: true }); await tick();   // 이미 지운 시트의 전달본
+  process.stdout.write(JSON.stringify({ removed, toasts, calls, left: state.sheets.map((s) => s.id) }));
+})().catch((e) => { console.error(e && e.stack || e); process.exit(1); });
+"""
+
+
+def test_left_list_delete_removes_the_sheet_too():
+    """왼쪽 '저장된 도면' 목록 × = 전달본 + 시트(2026-11-29 주문 6030 — 시트가 남아 다음 전달 때 옛 도면이 안 빠졌다)."""
+    proc = subprocess.run([_node(), "-e", LIST_DELETE_RUNNER], input=json.dumps([_fn("sheetIndexById"), _fn("deletePending")]),
+                          capture_output=True, text=True, encoding="utf-8")
+    assert proc.returncode == 0, proc.stderr
+    out = json.loads(proc.stdout)
+    assert out["removed"] == ["s1"] and out["left"] == ["s2"]
+    assert out["toasts"] == ["전달본을 지웠어요. 시트가 하나뿐이라 시트는 남겼어요.", "도면을 지웠어요."]
+    assert out["calls"] == ["DELETE /api/drawing-wizard/pending/" + s for s in ("s1", "s2", "gone")]
+    pend = _fn("renderPending")
+    assert "confirmDeleteSavedDrawing(name)" in pend and "deletePending(it.sheet_id, { withSheet: true })" in pend
+    assert "시트가 함께 지워져요" in _fn("confirmDeleteSavedDrawing")
+    assert "deletePending(cs.id);" in JS                       # 캔버스 × 는 전달본만(시트 그림 남음) 그대로
+    tab = _fn("deleteSheet")
+    assert "confirm(" in tab and "removeSheetAt(i);" in tab     # 시트 탭 × 는 묻고, 왼쪽 목록은 이미 물었다
+    assert "confirm(" not in _fn("removeSheetAt")

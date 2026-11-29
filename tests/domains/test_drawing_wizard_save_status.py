@@ -214,7 +214,7 @@ def test_every_sheet_change_path_goes_through_render_tabs():
     assert "syncSheetSaveUi();" in tabs
     sync = _fn("syncSheetSaveUi")
     assert "updateDeleteSavedBtn();" in sync and "renderSaveStatus();" in sync
-    for name in ("addSheet", "switchSheet", "duplicateSheet", "deleteSheet", "restoreDeletedSheet", "load"):
+    for name in ("addSheet", "switchSheet", "duplicateSheet", "removeSheetAt", "restoreDeletedSheet", "load"):
         assert "renderTabs();" in _fn(name), name
     assert "syncSheetSaveUi();" in _fn("renderPending")
     assert "pendingAtBySheet[it.sheet_id] = String(it.at || '')" in _fn("renderPending")
@@ -424,7 +424,7 @@ process.stdout.write(JSON.stringify(out));
 
 
 def test_new_sheet_names_skip_taken_ones():
-    names = ["uniqueSheetName", "addSheet", "duplicateSheet", "deleteSheet", "hideSheetUndoBar",
+    names = ["uniqueSheetName", "addSheet", "duplicateSheet", "deleteSheet", "removeSheetAt", "hideSheetUndoBar",
              "showSheetUndoBar", "restoreDeletedSheet", "cloneSheet"]
     proc = subprocess.run([_node(), "-e", NAME_RUNNER], input=json.dumps([_fn(n) for n in names]),
                           capture_output=True, text=True, encoding="utf-8")

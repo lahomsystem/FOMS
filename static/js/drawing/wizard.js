@@ -4364,8 +4364,8 @@
       del.title = '삭제';
       del.addEventListener('click', function (e) {
         e.stopPropagation();
-        if (!confirmDeleteQueued(name)) { return; }
-        deletePending(it.sheet_id);
+        if (!confirmDeleteSavedDrawing(name)) { return; }
+        deletePending(it.sheet_id, { withSheet: true });
       });
       cell.appendChild(img);
       cell.appendChild(nameEl);
@@ -4384,8 +4384,10 @@
     syncSheetSaveUi();   // 캔버스 × · 저장 상태 칩(지금 시트 전달본 있음/없음)
   }
 
-  /** 전달 대기 도면 1건을 서버에서 삭제한다(DELETE). 성공 시 목록 재조회로 UI 동기화. */
-  function deletePending(sheetId) {
+  /** 전달 대기 도면 1건을 서버에서 삭제한다(DELETE). 성공 시 목록 재조회로 UI 동기화.
+      opts.withSheet(왼쪽 '저장된 도면' 목록의 ×) 이면 그 시트도 같이 지운다 — 전달본만 지우면 시트가 남아
+      다음 전달 때 옛 도면이 빠지지 않았다(2026-11-29 주문 6030). 시트가 하나뿐이면 시트는 남긴다. */
+  function deletePending(sheetId, opts) {
     if (!sheetId) { return; }
     jsonFetch(API_BASE + '/drawing-wizard/pending/' + encodeURIComponent(sheetId), { method: 'DELETE' }).then(function (r) {
       if (r.status === 200 && r.data && r.data.success) {
@@ -4393,7 +4395,11 @@
         pendingSheetIds.delete(sheetId);   // 목록을 다시 읽기 전에도(못 읽어도) ×·칩이 바로 '없음'을 따르게
         delete pendingAtBySheet[sheetId];
         syncSheetSaveUi();
-        toast('전달본을 지웠어요. 시트 그림은 그대로예요.');
+        var at = (opts && opts.withSheet) ? sheetIndexById(sheetId) : -1;
+        if (at >= 0 && state.sheets.length > 1) { removeSheetAt(at); }   // 되돌리기 바가 '시트를 삭제했습니다'를 말한다
+        else if (at >= 0) { toast('전달본을 지웠어요. 시트가 하나뿐이라 시트는 남겼어요.'); }
+        else if (opts && opts.withSheet) { toast('도면을 지웠어요.'); }
+        else { toast('전달본을 지웠어요. 시트 그림은 그대로예요.'); }
         refreshPending();          // renderPending 재실행 → pendingSheetIds/버튼 가시성 갱신
       } else {
         toast(serverErrorText(r, '삭제하지 못했습니다.'));
@@ -4446,6 +4452,17 @@
   /** 전달본 지우기 확인 — 시트 그림은 남고 전달 대기함의 그림만 빠진다는 것을 말한다. */
   function confirmDeleteQueued(name) {
     return confirm("'" + String(name || '도면') + "' 전달본을 전달 대기함에서 지울까요?\n시트 그림은 그대로 남아요. 지운 전달본은 되돌릴 수 없어요.");
+  }
+
+  /** 왼쪽 '저장된 도면' 목록의 × 확인 — 전달본과 시트가 함께 지워진다는 것을 말한다. */
+  function confirmDeleteSavedDrawing(name) {
+    return confirm("'" + String(name || '도면') + "' 도면을 지울까요?\n전달본과 시트가 함께 지워져요.");
+  }
+
+  /** 시트 id → 지금 시트 목록의 자리(없으면 -1). */
+  function sheetIndexById(sheetId) {
+    for (var i = 0; i < state.sheets.length; i += 1) { if (state.sheets[i] && state.sheets[i].id === sheetId) { return i; } }
+    return -1;
   }
 
   /** 저장된 도면 섹션 접기/펼치기 토글. */
@@ -4672,6 +4689,12 @@
     if (!canSave) { return; }
     if (state.sheets.length <= 1) { toast('최소 1개의 시트가 필요합니다.'); return; }
     if (!confirm('시트 "' + state.sheets[i].name + '"를 삭제할까요?')) { return; }
+    removeSheetAt(i);
+  }
+
+  /** 시트 한 장을 묻지 않고 지운다(되돌리기 바 10초) — 시트 탭 ×(deleteSheet)와 왼쪽 목록 ×(deletePending)가 같이 쓴다. */
+  function removeSheetAt(i) {
+    if (!canSave || state.sheets.length <= 1 || !state.sheets[i]) { return; }
     var removed = state.sheets[i];
     var removedHist = sheetHistories[removed.id] || { undo: [], redo: [] };
     var wasCurrent = (i === current);
