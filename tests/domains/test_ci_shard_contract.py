@@ -93,7 +93,26 @@ def test_recorded_durations_balance_shards() -> None:
     assert max(loads) <= sum(loads) / total * 1.15, loads
 
 
+def test_test_count_adds_weight(tmp_path, monkeypatch) -> None:
+    """2026-11-29: 기록 초로만 고르게 나눴더니 시험이 1.5배 많은 조각이 CI 에서 55초 더 걸렸다
+    (161 · 208 · 264초). 파일 무게에 시험 개수 × 개당 고정 시간을 더한다."""
+    import tests.conftest as shard_conftest
+
+    table = tmp_path / "durations.json"
+    table.write_text(json.dumps({"seconds": {f"tests/{n}.py": 100.0 for n in "abcd"}}), encoding="utf-8")
+    monkeypatch.setattr(shard_conftest, "_SHARD_DURATIONS_PATH", str(table))
+    files = [f"tests/{n}.py" for n in "abcd"]
+    # 개수 무게가 없으면 기록 초만으로 번갈아 나눈다(1번 조각은 15초 먼저 찬 것으로 친다).
+    assert ci_shard_plan(files, 2) == {"tests/a.py": 2, "tests/b.py": 1, "tests/c.py": 2, "tests/d.py": 1}
+    # a 에 시험이 2,000개면(2,000 × 0.06 = 120초) a 혼자 한 조각을 채운다.
+    counts = {"tests\\a.py": 2000, "tests/b.py": 1, "tests/c.py": 1, "tests/d.py": 1}
+    plan = ci_shard_plan(files, 2, test_counts=counts)
+    assert plan == {"tests/a.py": 2, "tests/b.py": 1, "tests/c.py": 1, "tests/d.py": 1}
+    assert ci_shard_plan(list(reversed(files)), 2, test_counts=dict(reversed(list(counts.items())))) == plan
+
+
 def test_conftest_hook_reads_shard_env() -> None:
     conftest = (REPO_ROOT / "tests" / "conftest.py").read_text(encoding="utf-8")
     assert re.search(r'os\.environ\.get\("FOMS_TEST_SHARD"', conftest)
     assert "config.hook.pytest_deselected(items=drop)" in conftest
+    assert "test_counts=counts" in conftest  # 훅이 파일별 시험 개수를 넘긴다
