@@ -15,7 +15,7 @@ CSS = (ROOT / "static/css/contexts/production/parts.css").read_text(encoding="ut
 TPL = (ROOT / "templates/production/partials/home_parts.html").read_text(encoding="utf-8")
 STYLES = (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
 TABLET = "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {"
-PIN = "20261128x"  # 11-27 [<파트> 같이 작업] 짝 폭으로 한 번 더 · 11-28 g: "누구에게 줄까요?" 사람 칸 굴림 · x: 반장 카드 키 = 파트 카드 키
+PIN = "20261129b"  # 11-27 [<파트> 같이 작업] 짝 폭으로 한 번 더 · 11-28 g: "누구에게 줄까요?" 사람 칸 굴림 · x: 반장 카드 키 = 파트 카드 키 · 11-29 b: 완료 글 칸 글만(D5)
 
 
 def _block() -> str:

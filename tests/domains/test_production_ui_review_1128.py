@@ -236,7 +236,8 @@ def test_g3_card_item_parts_color_from_linked_item_else_row() -> None:
                     {"uid": uid, "product_name": "신발장", "spec_width": "900", "spec_height": "1200", "color": "화이트 무광"}]}
     assert card_item_parts(sd, {"item_uids": [uid]}, {}) == ("신발장", "W900 × H1200", "화이트 무광")  # 이은 품목의 색
     row = {"v3_product_label": "붙박이장", "v3_spec_display": "W2400", "v3_material": "포그그레이"}
-    assert card_item_parts({}, {}, row) == ("붙박이장", "W2400", "포그그레이")
+    assert card_item_parts({}, {}, row) == ("붙박이장", "", "")  # 못 이은 장 = 품목 이름만(UI 평가 G4, 2026-11-29)
+    assert card_item_parts({}, {"key": "@order"}, row) == ("붙박이장", "W2400", "포그그레이")  # '도면 없음' 주문 카드는 그대로
     assert card_item_text({}, {}, row) == ("붙박이장", "W2400")  # PC 도면 목록 창 글은 그대로(색 없음)
 
 
@@ -245,10 +246,16 @@ def test_g3_card_item_line_is_spec_color_then_name(client, cohort) -> None:
     order = _order("윤봄", 1)
     sd = copy.deepcopy(order.structured_data)
     sd["items"][0]["color"] = "화이트 무광"
+    sd["drawing_current_files"][0]["item_uids"] = ["idx:0"]  # 이은 장(못 이은 장은 품목 이름만 — G4, 2026-11-29)
     order.structured_data = sd
     flag_modified(order, "structured_data")
     db_session.commit()
     plain = _order("서가을", 1)  # 대조 — 색 없는 주문은 "치수 · 품목 이름"
+    psd = copy.deepcopy(plain.structured_data)
+    psd["drawing_current_files"][0]["item_uids"] = ["idx:0"]
+    plain.structured_data = psd
+    flag_modified(plain, "structured_data")
+    db_session.commit()
     oid, plain_id, day = order.id, plain.id, order.erp_construction_date
     _login(client, viewer, TABLET)
     html = client.get(f"{HOME}?tab=parts&part=cut&day={day}").get_data(as_text=True)

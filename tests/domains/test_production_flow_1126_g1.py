@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CSS = (ROOT / "static/css/contexts/production/parts.css").read_text(encoding="utf-8")
 TPL = (ROOT / "templates/production/partials/home_parts.html").read_text(encoding="utf-8")
 CLAIM_JS = ROOT / "static/js/production/foms-production-parts-claim.js"
-PIN = "20261128x"  # parts.css 핀(11-27 비평 시안 · 카드 키 일괄 · [<파트> 같이 작업] 짝 폭 · 11-28 "누구에게 줄까요?" 사람 칸 굴림으로 올림)
+PIN = "20261129b"  # parts.css 핀(11-27 비평 시안 · 카드 키 일괄 · [<파트> 같이 작업] 짝 폭 · 11-28 "누구에게 줄까요?" 사람 칸 굴림 · 11-29 완료 글 칸 글만으로 올림)
 
 
 def _rule(selector: str) -> str:
@@ -59,7 +59,9 @@ def test_elsewhere_note_css_has_no_border_background_shadow_but_keeps_color_and_
     assert "border-color: transparent" in _rule(".fph-wi.pp-elsewhere-note:hover")
     assert ".fph-wi.pp-act:focus-visible" in CSS  # 키보드 초점 테두리 유지
     # 다른 못 누르는 칸(보류 · 도면 수정 중 · 작업 시트에서 완료)은 건드리지 않았다
-    assert "border-color: transparent" not in CSS.split(".fph-wi.pp-elsewhere-note {")[0]
+    # (2026-11-29 UI 평가 D5 — 누를 것 없는 완료 글 칸(span)만 글만으로 바꿨다. 그 한 규칙을 빼고 본다)
+    d5 = ".pp-actbox > span.fph-wi.pp-st-done, .pp-actbox > span.fph-wi.pp-st-done:hover { background: transparent; border-color: transparent; }"
+    assert "border-color: transparent" not in CSS.split(".fph-wi.pp-elsewhere-note {")[0].replace(d5, "")
 
 
 # --------------------------------------------------------------------------- #
