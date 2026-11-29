@@ -32,7 +32,6 @@ from foms.services.erp_display import (
     _ensure_dict,
     _erp_get_stage,
     _erp_alerts,
-    erp_row_is_on_hold,
     _can_modify_sales_domain,
     _drawing_status_label,
     _drawing_next_action_text,
@@ -50,7 +49,7 @@ from foms.services.orders.drawing_fix_transfer import can_fix_production_drawing
 from foms.services.orders.drawing_transfer import is_drawing_hotfix_stage, sends_only_other_sheets
 from foms.services.orders.drawing_factory_view import pending_split_text, workbench_factory_view
 from foms.services.orders.erp_policy_permissions import can_set_sheet_factory
-from foms.services.orders.state_axes import read_main_stage
+from foms.services.orders.state_axes import erp_row_is_on_hold, read_main_stage
 from foms.services.partners.schedule_request import pending_request, request_text
 from foms.services.orders.drawing_revision_files import revision_reference_display_rows
 from foms.services.files.list_thumb import list_thumb_url

@@ -168,6 +168,19 @@ def read_hold(order: Any) -> str:
     return "HELD" if _status_text(order) == "ON_HOLD" else "NONE"
 
 
+def erp_row_is_on_hold(order: Any, stage_code: Any) -> bool:
+    """주문 줄 '보류' 표 판정(사장님 답 2026-11-29 — 주문 목록 줄 · 도면 작업실 줄의 단계 옆).
+
+    두 길 모두 참: 옛 상태 쓰기(상태 칸만 ``ON_HOLD`` · 단계는 그대로) · 생산 화면 정식 보류(hold 축 ``HELD`` —
+    :func:`read_hold`). 이미 읽은 칸(``status`` · ``structured_data``)만 본다(쿼리 0).
+    단계 칸 자체가 ``ON_HOLD`` 인 옛 꼴은 단계 배지가 그 값을 보이므로 표를 붙이지 않는다(지금 동작 그대로).
+    표시 모듈(erp_display)이 아니라 여기 둔다 — 이 모듈이 erp_display 를 거꾸로 싣기 때문(순환).
+    """
+    if stage_code == "ON_HOLD":
+        return False
+    return _status_text(order) == "ON_HOLD" or read_hold(order) == "HELD"
+
+
 def derive_as_axis_status(order: Any, structured_data: Optional[Dict[str, Any]] = None) -> Optional[str]:
     """``orders.as_axis_status`` 플랫 투영값을 유도한다(AS-AXIS-01 SSOT).
 

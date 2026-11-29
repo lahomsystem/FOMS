@@ -138,7 +138,7 @@ def test_hold_tag_on_both_hold_ways_only(world, monkeypatch):
 
 def test_hold_judgment_two_ways_and_old_shape_unchanged(client):
     """판정 한 곳(erp_row_is_on_hold) — 상태 ON_HOLD 또는 hold 축 HELD. 단계 칸이 ON_HOLD 인 옛 꼴은 표 없음."""
-    from foms.services.erp_display import erp_row_is_on_hold
+    from foms.services.orders.state_axes import erp_row_is_on_hold
 
     class _O:  # 이미 읽은 칸만 보는지 — ORM 없이 값 둘로
         def __init__(self, status, sd):
