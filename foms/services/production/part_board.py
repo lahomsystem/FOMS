@@ -48,6 +48,7 @@ from foms.services.production.drawing_notes_read import card_note
 from foms.services.production.part_card_state import claim_notes, inspect_block, order_block, sort_rank
 from foms.services.production.part_mark_rules import MarkSnapshot, mark_payload
 from foms.services.production.change_tag import card_alerts, change_tag
+from foms.services.production.steps import REWORK_KEYS, REWORK_STEPS, rework_pick
 from foms.services.production_dashboard_display import _production_material, _production_spec_display
 
 #: 한 장(날짜 하나)에 그리는 카드 상한 — 넘친 수는 ``hidden`` 으로 알린다(§15.6 안전 캡).
@@ -229,7 +230,9 @@ def replaced_info(order_id: int, entry: dict[str, Any], current_keys: set[str], 
     snaps = {key: MarkSnapshot.from_row(r) for key, r in latest.items()}
     prev = {key: {"state": s.seen_key, "name": _prev_name(s) or None} for key, s in snaps.items()}
     mine = latest.get(part)
-    label = f"바뀐 도면 · 전 도면 {_prev_word(mine)}" if mine is not None else "바뀐 도면"
+    # "옛 도면으로 재단 완료(김재단)" · 기본은 "옛 도면은 기본(박재단)"(D6 ③ — '전 도면'이 '모든 도면'으로 읽혔다)
+    josa = "은" if mine is not None and snaps[part].seen_key == "basic" else "으로"
+    label = f"옛 도면{josa} {_prev_word(mine)}" if mine is not None else "바뀐 도면"
     return {"label": label, "prev": prev}
 
 
@@ -296,7 +299,8 @@ def build_card(row: dict[str, Any], entry: dict[str, Any], position: tuple[int, 
     order_id, key, part = int(row["id"]), entry["key"], ctx["part"]
     snap = MarkSnapshot.from_row(marks.get((order_id, key, part)))
     extra = _card_state(row, entry, snap, ctx)
-    item_label, item_spec, item_color = card_item_parts(row.get("structured_data") or {}, entry, row)
+    sd = row.get("structured_data") or {}
+    item_label, item_spec, item_color = card_item_parts(sd, entry, row)
     alerts = card_alerts(row.get("home_alerts"), entry, ctx["files"][order_id])  # 바뀐 장에만(답 66 — 요청 · 공장 옮김)
     return {
         "order_id": order_id, "customer_name": row.get("customer_name") or "-", "has_changes": bool(alerts), "chg_text": change_tag(alerts),
@@ -308,6 +312,8 @@ def build_card(row: dict[str, Any], entry: dict[str, Any], position: tuple[int, 
         "sheet_id": entry.get("sheet_id"), "order_pos": position[0], "no": position[1], "of": position[2],
         "item_label": item_label, "item_spec": item_spec, "item_color": item_color,
         "picked_by_name": snap.picked_by_name, "done_by_name": snap.done_by_name, "picked_by_user_id": snap.picked_by_user_id,
+        # 수정 제작으로 다시 만드는 장(고른 도면 · 도면 없는 주문은 고른 공정 — 시뮬 ⑦, 쿼리 0) — 카드 바뀜 표 자리에 "수정 제작"
+        "rework": key in rework_pick(sd, REWORK_KEYS) or (is_order_entry(entry) and bool(rework_pick(sd, REWORK_STEPS))),
         "others": _other_words(order_id, key, part, marks, ctx["hands"][order_id], ctx),
         "replaced": replaced_info(order_id, entry, ctx["current_keys"][order_id], ctx["by_sheet"], part,
                                   file_successor(row.get("structured_data")).get(key, "")),

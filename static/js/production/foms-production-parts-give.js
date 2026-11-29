@@ -9,7 +9,7 @@
  *     창 글이 바뀌거나 닫히면(M.turn) 늦은 답은 버린다. 받을 사람이 '나'뿐이면 "이 도면을 받을 수 있는 다른 사람이 없어요."
  *   load(pending, card, true) — 반장 · 관리자 미정 카드 [<파트> 시작] 창(사장님 2026-11-28 "시작 창에 사람 고르기 붙임")에도 같은 읽기 ·
  *     같은 단추를 붙인다. 고르면 줄은 시작 창 꼴 "미정 → 작업 중 · 김재단"(창이 원래 쓰던 글에 이름만), 실행 단추는 처음부터 열려 있다
- *     (아무도 안 고르면 지금처럼 반장이 담당). 몸 글(첫 도면 한 줄)은 건드리지 않고, 받을 다른 사람이 없거나 목록을 못 받으면 단추 없이
+ *     (아무도 안 고르면 지금처럼 반장이 담당 — '나' 단추가 처음부터 눌린 모습, D7). 몸 글(첫 도면 한 줄)은 건드리지 않고, 받을 다른 사람이 없거나 목록을 못 받으면 단추 없이
  *     지금 창 그대로다. 남을 고른 실행은 parts.js 가 takeover + to_user_id 로 보낸다('나'를 고르면 지금 take 그대로).
  * 요청은 읽기(GET) 하나뿐이다. 쓰기는 foms-production-parts.js 의 send() 하나 — 고른 사람은 몸의 to_user_id 로 나간다(사람 단추 data-pp-give).
  * 창 글 · 창 그리기(foms-production-parts-modal.js) · 여러 명 칸(-crew.js) 뒤, 쓰기(-parts.js) 앞에 싣는다. 셸 조각 교체로 다시 실행된다 —
@@ -40,7 +40,8 @@
   // ── 창 글 ──
   function plan(card, seat) {
     var cr = crewOf(card);
-    var left = (cr.people || []).filter(function (p) { return !p.done && String(p.uid) !== ME; });
+    var own = seat != null && String(seat) === ME; // 반장 · 관리자 자기 카드(시뮬 ③ — 사람을 안 고르고 시작해 자기 이름이 된 장을 넘김)
+    var left = (cr.people || []).filter(function (p) { return !p.done && (own || String(p.uid) !== ME); });
     var from = left.filter(function (p) { return seat != null && String(p.uid) === String(seat); })[0] || (left.length === 1 ? left[0] : null);
     return { title: '누구에게 줄까요?', line: '담당 ' + (cr.who || attr(card, 'data-picked-name') || '미정'), run: '담당 바꾸기', tone: 'taken',
       locked: true, target: from ? from.uid : null, note: from ? M.heldSince(null, from.subj, from.at) : M.heldSince(card) };
@@ -62,7 +63,9 @@
       b.setAttribute('data-pp-who', String(p.user_id));
       b.setAttribute('data-pp-give', '');
       b.setAttribute('data-pp-line', start ? START_LINE + p.name : p.line || '');
-      b.setAttribute('aria-pressed', 'false');
+      var on = start && p.me; // 시작 창은 '나'가 처음부터 눌린 모습(줄 "미정 → 작업 중 · 박반장"과 같게 — D7). 고르지 않고 실행 = 지금 take 그대로
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (on) { b.classList.add('is-on'); }
       b.textContent = p.me ? '나 (' + p.name + ')' : p.name;
       box.appendChild(b);
     });

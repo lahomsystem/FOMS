@@ -62,7 +62,8 @@
   // ── 카드 칸 — parts.js renderAct 가 claim.special 뒤에 부른다(손 체크 · 막힘 · 내 작업 한 층은 claim). 그렸으면 true ──
   function undoRow(st, text) {
     var row = el('div', 'fph-wi pp-act pp-undo-row pp-st-' + st + ' pp-only-done');
-    row.appendChild(el('span', '', text));
+    var cut = text.indexOf(' · '), span = row.appendChild(el('span', '', cut > 0 ? text.slice(0, cut) : text)); // 이름은 다음 줄(D6 ⑥ — 템플릿 pp_act 와 같은 꼴)
+    if (cut > 0) { var who = span.appendChild(el('span', 'pp-who')); who.appendChild(el('span', 'pp-sep', ' · ')); who.appendChild(document.createTextNode(text.slice(cut + 3))); }
     row.appendChild(el('button', 'foms-prod-home__btn pp-undo', st === 'basic' ? BASIC.undo : LABEL + ' 완료 취소', 'undo')); // 완료 단추와 짝(사장님 2026-11-26)
     return row;
   }
@@ -138,11 +139,13 @@
     }
     if (action === 'held') { // 창 2 — 반장 · 관리자 고르기([담당 바꾸기 ›]는 늘 다음 창 — 바꿀 사람이 하나면 "누구에게 줄까요?", 둘 이상이면 자리 고르기 먼저)
       var M = window.FomsPartsModal || {};
-      var swap = left.length === 1 ? [['give', '담당 바꾸기 ›', 'taken', left[0].uid, true]] : left.length ? [['takeover', '담당 바꾸기 ›', 'taken', null, true]] : [];
+      var me = cr.me === 'held' ? (cr.people || []).filter(function (p) { return String(p.uid) === ME; }) : []; // 내 카드(반장 · 관리자 — 시뮬 ③)도 같은 길
+      var seats = me.concat(left);
+      var swap = seats.length === 1 ? [['give', '담당 바꾸기 ›', 'taken', seats[0].uid, true]] : left.length ? [['takeover', '담당 바꾸기 ›', 'taken', null, true]] : [];
       var join = cr.me === 'none' ? [['join', '같이 작업', 'join', null, true]] : []; // Q22 — 아직 작업자가 아니면 [같이 작업] 창으로
       // 차례 = 카드 [시작 취소][<파트> 완료]와 같이 되돌리는 쪽 먼저 · 끝내는 [대신 완료] 맨 끝(C59). [대신 완료] = check(자기 몫 포함 남은 사람 모두)
-      var choices = left.map(function (p) { return ['remove', p.name + ' 시작 취소', 'release', p.uid]; })
-        .concat(swap, join, [['check', '대신 완료', 'done']]);
+      var choices = (me.length ? [['release', '시작 취소', 'release']] : []).concat(left.map(function (p) { return ['remove', p.name + ' 시작 취소', 'release', p.uid]; }))
+        .concat(swap, join, [['check', left.length ? '대신 완료' : LABEL + ' 완료', 'done']]);
       return { title: cr.d || !M.heldTitle ? cr.who + ' 작업 중' : M.heldTitle(card, cr.who), line: '', run: '', tone: 'taken', choices: choices,
         note: cr.d ? half(cr) + ' — ' + cr.done + ' 완료 · ' + cr.left + ' 작업 중' : '' }; // 한 명만 완료한 도면은 그 줄만 남긴다(다른 정보)
     }

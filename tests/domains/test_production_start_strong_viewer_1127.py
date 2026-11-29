@@ -182,4 +182,4 @@ def test_source_contract_viewer_copies_card_text_only():
     assert len(viewer.splitlines()) <= 300
     scripts = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
     assert "foms-production-parts-viewer.js') }}?v=20261129e" in scripts  # 11-29 e: 아래 줄 [도면 수정 요청](G5)
-    assert "foms-production-parts-crew.js') }}?v=20261128x" in scripts
+    assert "foms-production-parts-crew.js') }}?v=20261129q" in scripts

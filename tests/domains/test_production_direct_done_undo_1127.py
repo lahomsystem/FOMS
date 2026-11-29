@@ -256,7 +256,7 @@ def test_board_after_undo_shows_unseen_cell_counts_and_once_flag(client, cohort)
     _undo(client, order, 0)
     page = _page(client, lead, CUT_ADMIN)
     assert _box(page, order.keys[0]) == CUT_LEAD_NONE and "data-pp-crew" not in _card(page, order.keys[0])
-    assert "안 본 도면 <b>2</b>장" in page and '남은 <span data-pp-count="unseen">2</span>장 모두 기본' in page
+    assert "안 본 도면 <b>2</b>장" in page and '남은 <span data-pp-count="unseen">2</span>장<span data-pp-all> 모두</span> 기본' in page
     admin = _admin()
     login(client, admin)
     _check(client, order, 1, "edge")

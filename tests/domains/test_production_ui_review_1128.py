@@ -112,7 +112,7 @@ def test_b1_late_line_css_is_red_and_tight_red_like_pc() -> None:
     assert ".is-tight > .fpc-st small { color: var(--fpc-danger-ink); }" in pc
     # 바뀐 줄 빨간 작은 글 규칙보다 뒤(같은 특이도에서 이긴다)
     assert css.index(".fph-dr.is-chg .fph-dr__sg small") < css.index("small.is-late, .fph-dr .fph-dr__sg small.is-tight")
-    assert "home.css') }}?v=20261129n" in (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
+    assert "home.css') }}?v=20261129q" in (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
 
 
 # --------------------------------------------------------------------------- #
@@ -138,7 +138,7 @@ def test_b2_tablet_phone_and_pc_say_assemble_undecided_only_when_nobody_holds(cl
         _login(client, viewer, cookies)
         html = client.get(f"{HOME}?day={day}").get_data(as_text=True)
         assert _sg(_tab_row(html, free_id)).startswith("조립 미정"), cookies
-        assert _sg(_tab_row(html, held_id)).startswith("조립 작업 중"), cookies
+        assert _sg(_tab_row(html, held_id)).startswith('<span class="fph-dr__ing">조립 작업&nbsp;중</span>'), cookies  # '작업 중' 붙임(D6 ⑥)
         # 칸 아래 이름과 같은 판정(11-29 G7 · G8 — 옛 이름 한 줄 대신 조립 네모 아래 '미정')
         assert '<span class="visually-hidden">조립 · 담당 미정</span><small class="fph-dr__hd is-none" aria-hidden="true"><b>미정</b></small>'             in _tab_row(html, free_id), cookies
     _login(client, viewer, PC)

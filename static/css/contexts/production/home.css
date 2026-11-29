@@ -540,6 +540,7 @@
 .fph-dr.is-w .fph-dr__sg { color: var(--fph-holder-none); } /* 제작 대기 = 미정(G6) */
 .fph-dr.is-f .fph-dr__sg { color: var(--fph-dw-ok); }
 .fph-dr.is-chg .fph-dr__sg small { color: var(--fph-danger); }
+.fph-dr__ing { word-break: keep-all; } /* "재단 작업 중" — 꺾이면 "재단" / "작업 중"(D6 ⑥ — 150% 에서 "재단 작업" / "중", 템플릿이 '작업 중' 사이를 붙인다) */
 .fph-dr__who { min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px 0; }
 /* 이름 줄 = 이름 칸 + 발주사·담당(사용자 11-11). 자리가 모자라면 발주사·담당 글만 다음 줄로, 혼자 남은 이름은 M6 말줄임 */
 .fph-dr__ln { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; min-width: 0; }

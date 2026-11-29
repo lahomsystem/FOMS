@@ -5,7 +5,9 @@
  *      남의 공장 도면(aria-disabled)은 안 골라지고 누르면 서버가 실어 준 글만. [다음] → go(몸, 사유 창 한 줄) — 몸 = {keys:[…]} 또는 {steps:[…]}.
  *      창 조각이 없는 화면이면 false(부른 쪽이 지금 길로 — 서버가 "다시 만들 도면을 골라 주세요. …"로 답한다).
  *  · note(text): 공용 사유 창([data-foms-reason-sheet] — 다른 화면도 쓴다, 안 바꾼다)에 한 줄을 끼운다. 그 창이 닫히면 저절로 뺀다.
- *  · done(orderId, text): 저장 응답 글("수정 제작을 시작했어요. 도면 2장을 다시 만들어요.")을 다시 받은 화면의 상태 줄에 한 번 보인다.
+ *  · done(orderId, text, path): 저장 응답 글("수정 제작을 시작했어요. 도면 2장을 다시 만들어요.")을 다시 받은 화면의 상태 줄에 한 번 보인다.
+ *      [제작 시작] · [제작 완료] · [완료 취소] · [제작 시작 취소] · [보류] · [보류 해제]도 같은 줄에(시뮬 ⑥ — 단추만 바뀌어 된 줄 몰랐다):
+ *      path 로 정한 글(도면 카드 알림과 같은 꼴 "제작 시작했어요"), 6초 뒤 지운다(도면 카드 알림과 같은 시간 — 그사이 다른 글이 오면 그대로).
  * 연 뒤 GUARD_MS 안 누름은 버린다(두 번 누름이 줄을 고르거나 다음 창의 [수정 제작]까지 누르지 않게). Esc · 바깥 · [닫기] = 아무 것도 안 함. */
 (function () {
   'use strict';
@@ -13,6 +15,9 @@
   var GUARD_MS = 400;
   var NOTICE_KEY = 'foms_sheet_rework_notice';
   var PART_ALL = '재단 · 엣지 · 조립 · 검수';
+  var NOTICE_MS = 6000;
+  var DONE_TEXT = { '/production/start': '제작 시작했어요', '/production/complete': '제작 완료했어요', '/production/uncomplete': '제작 완료 취소했어요',
+    '/production/cancel': '제작 시작 취소했어요', hold: '보류했어요', unhold: '보류 해제했어요' }; // 수정 제작은 서버 글 그대로
   var S = window.__FOMS_SHEET_REWORK = window.__FOMS_SHEET_REWORK || { box: null, go: null, opener: null, at: 0, handoff: 0 };
 
   function toArr(list) { return [].slice.call(list || []); }
@@ -91,7 +96,8 @@
     });
     sheet.__fomsReworkWatch.observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
   }
-  function done(orderId, text) {
+  function done(orderId, text, path) {
+    text = DONE_TEXT[path] || text;
     if (!text) { return; }
     try { window.sessionStorage.setItem(NOTICE_KEY, JSON.stringify({ id: String(orderId), text: String(text) })); } catch (e) { /* 저장 못 하면 알림 없이 다시 받는다 */ }
   }
@@ -106,6 +112,7 @@
     line.textContent = saved.text;
     line.classList.remove('is-bad');
     line.classList.add('is-ok');
+    window.setTimeout(function () { if (line.textContent === saved.text) { line.textContent = ''; line.classList.remove('is-ok'); } }, NOTICE_MS);
   }
 
   S.api = { close: close, result: result, sync: sync, say: say };

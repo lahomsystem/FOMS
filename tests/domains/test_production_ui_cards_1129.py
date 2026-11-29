@@ -161,9 +161,9 @@ def test_g12_revision_request_only_reads_drawing_revising() -> None:
     request = {"action": "REQUEST_REVISION", "at": at, "by_user_name": "이시영", "note": "상판 깊이 고쳐 주세요"}
     resend = {"action": "TRANSFER", "transferred_at": at, "by_user_name": "김도면"}
     only = _dth_alerts(request)
-    assert [a["label"] for a in only] == [REVISION_REQUEST_LABEL] == ["도면 수정요청"]  # '바뀐 것' 줄 글은 그대로
+    assert [a["label"] for a in only] == [REVISION_REQUEST_LABEL] == ["도면 수정 요청"]  # '바뀐 것' 줄 글 = 단추 글(D6 ④)
     assert change_tag(only) == REVISION_TAG == "도면 수정 중"
     assert change_tag(_dth_alerts(request, request)) == "도면 수정 중"
     assert change_tag(_dth_alerts(resend)) == "도면 바뀜"  # 대조: 새 도면이 온 줄
-    assert change_tag(_dth_alerts(request, resend)) == "도면 외 1건 바뀜"  # 대조: 섞이면 지금 글
+    assert change_tag(_dth_alerts(request, resend)) == "도면 바뀜"  # 대조: 섞이면 바뀐 것 이름(같은 이름은 한 번 — D6 ②)
     assert change_tag([{"kind": "drawing"}]) == "도면 바뀜" and change_tag([]) == ""

@@ -137,7 +137,7 @@
           return;
         }
         if (data.success) {
-          if (path === "/production/rework" && window.FomsSheetRework) window.FomsSheetRework.done(orderId, data.message); // 다시 받은 화면 상태 줄에 알림
+          if (window.FomsSheetRework) window.FomsSheetRework.done(orderId, data.message, path); // 다시 받은 화면 상태 줄에 알림(수정 제작 = 서버 글, 그 밖 = 단추마다 한 줄)
           closeSheet();
           window.location.reload();
           return;
@@ -160,7 +160,7 @@
           })
           .then(function (again) {
             if (again && again.ok) {
-              if (path === "/production/rework" && window.FomsSheetRework) window.FomsSheetRework.done(orderId, (again.data || {}).message);
+              if (window.FomsSheetRework) window.FomsSheetRework.done(orderId, (again.data || {}).message, path);
               closeSheet();
               window.location.reload();
               return;
@@ -306,8 +306,7 @@
     });
   }
 
-  // 보류 토글 요청 본체. 성공 시 시트를 닫고 새로고침해 카드/시트 배지를 재조회한다.
-  // 에러 키 = error/message(전이 409 는 message).
+  // 보류 토글 요청 본체. 성공 시 시트를 닫고 새로고침해 카드/시트 배지를 재조회한다(작업 시트는 상태 줄에 알림). 에러 키 = error/message.
   function submitProductionHold(orderId, active, reason) {
     return fetch("/api/orders/" + encodeURIComponent(orderId) + "/production/hold", {
       method: "POST",
@@ -323,6 +322,7 @@
       .then(function (data) {
         if (data && data.success) {
           closeSheet();
+          if (window.FomsSheetRework) window.FomsSheetRework.done(orderId, "", active ? "hold" : "unhold");
           window.location.reload();
         } else {
           window.alert((data && (data.error || data.message)) || "처리하지 못했어요");

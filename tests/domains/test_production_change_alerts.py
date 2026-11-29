@@ -217,7 +217,7 @@ def test_drawing_transfer_and_revision_detected(app):
     order = _make_order(sd=sd, stage_updated_at=_T0)
     alerts = _cc(order, _UID)["alerts"]
     labels = {a["label"] for a in alerts}
-    assert labels == {"도면 재전달", "도면 수정요청"}
+    assert labels == {"도면 재전달", "도면 수정 요청"}  # 단추 글과 같은 띄어쓰기(D6 ④ 2026-11-29)
     assert all(a["kind"] == "drawing" for a in alerts)
 
 

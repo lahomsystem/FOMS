@@ -32,7 +32,7 @@ REWORK_JS = "static/js/production/foms-production-sheet-rework.js"
 SHEETS_JS = "static/js/foms/tablet-domain-sheets.js"
 REASON_JS = "static/js/foms/foms-reason-sheet.js"
 PICK_HTML = "templates/production/partials/sheet_rework_pick.html"
-REWORK_PIN = "20261128a"
+REWORK_PIN = "20261129q"  # 11-29 q: 작업 시트 단추 뒤 결과 글(시뮬 ⑥ — done 이 path 를 받음)
 
 
 # --------------------------------------------------------------------------- #
@@ -218,7 +218,7 @@ def test_files_contract() -> None:
     sheets = read(SHEETS_JS)
     assert "if (!pick || !pick.ask(btn, reason)) reason();" in sheets and "if (pick) pick.note(note);" in sheets
     assert 'title: "수정 제작으로 되돌릴까요?",' in sheets and 'detailLabel: "수정 제작 사유(안 적어도 돼요)",' in sheets  # 11-28 고친 글 그대로
-    assert 'window.FomsSheetRework.done(orderId, data.message);' in sheets
+    assert 'window.FomsSheetRework.done(orderId, data.message, path);' in sheets  # 11-29: 다른 단추도 결과 글(시뮬 ⑥) — 수정 제작은 서버 글 그대로
     for rel in (REASON_JS, "templates/partials/shared/foms_reason_sheet.html"):  # 공용 사유 창은 다른 화면도 쓴다 — 안 바꾼다
         assert "rework" not in read(rel), rel
     for rel in (REWORK_JS, PICK_HTML):

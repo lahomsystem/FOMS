@@ -1,7 +1,7 @@
 /* 생산 도면 판 [도면 수정 요청] 창 — 설계서 2026-11-25 §2-4 · §10 · N3(D4), 시안 04 ① ②.
  * 크게 보기 아래 줄 [도면 수정 요청](data-pp-v-req — 2026-11-29 UI 평가 G5 사장님 "크게 보기 아래 줄", 카드에서 옮김)을 누르면 지금 장 카드의
  * 표(data-pp-req — 숨김 = 막힘)로 창(#foms-part-request-modal, home_parts_overlays.html): "어느 도면인가요?"(그 사람이 요청할 수
- * 있는 그 주문 장 — 카드 표의 data-pp-req-opts, 보던 장이 미리 골라짐, 여러 장) · "사유"(꼭 적기) · "사진 (있으면 올려 주세요 · 3장까지)".
+ * 있는 그 주문 장 — 카드 표의 data-pp-req-opts, 보던 장이 미리 골라짐, 여러 장 · 고를 장이 하나면 늘 골라짐) · "사유"(꼭 적기) · "사진 (있으면 올려 주세요 · 3장까지)".
  * 사진은 고르는 즉시 한 장씩 POST …/production/drawing-request/photo(다시 고르면 바꿔 넣음 — 빼기 단추 없음). [요청 보내기] = POST
  * …/production/drawing-request {targets, note, photos} + 머리글 Idempotency-Key(같은 몸으로 다시 누르면 같은 열쇠 — 두 번 눌러도 한 건).
  * 되면 창을 닫고 "도면팀에 수정 요청을 보냈어요." · 보낸 도면 카드는 바로 '도면 고치는 중'(서버가 준 막힌 칸 — 도면 판과 같은 함수) ·
@@ -101,7 +101,7 @@
     var no = Number(card.getAttribute('data-no'));
     state = { orderId: card.getAttribute('data-order-id'), opts: opts, picked: {}, photos: [], uploading: 0, busy: false,
       key: '', sentBody: '', opener: from || mark };
-    if (opts.some(function (o) { return o.no === no; })) { state.picked[no] = true; }
+    if (opts.length === 1) { state.picked[opts[0].no] = true; } else if (opts.some(function (o) { return o.no === no; })) { state.picked[no] = true; } // 고를 장이 하나면 늘 골라짐(시뮬 ⑤)
     var who = card.querySelector('.fph-dr__nm b');
     q('[data-pp-rq-who]').textContent = (who ? who.textContent + ' ' : '') + '#' + state.orderId;
     q('[data-pp-rq-note]').value = '';
@@ -203,6 +203,8 @@
         n.textContent = String(left);
         var btn = n.closest('[data-pp-act="bulk"]');
         if (btn && !left) { btn.hidden = true; }
+        var all = btn && btn.querySelector('[data-pp-all]'); // 한 장이면 "남은 1장 기본"('모두' 뺌 — D6 ①, parts.js 와 같은 규칙)
+        if (all) { all.hidden = left === 1; }
       });
       var text = pane.querySelector('[data-pp-unseen-text]'); // '안 본 도면 N장'도 같은 기준(사장님 2026-11-26)
       if (text) {
@@ -273,7 +275,7 @@
     var pick = t.closest('[data-pp-rq-no]');
     if (pick) {
       var no = Number(pick.getAttribute('data-pp-rq-no'));
-      state.picked[no] = !state.picked[no];
+      state.picked[no] = state.opts.length === 1 || !state.picked[no]; // 한 장뿐이면 눌러도 안 풀린다(풀면 "수정할 도면을 골라 주세요."만 떴다)
       renderPicks();
       showError('');
       return;

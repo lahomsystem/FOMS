@@ -121,10 +121,10 @@ def test_give_modal_words_and_wiring():
                   "'이 도면을 받을 수 있는 다른 사람이 없어요.'", "'나 (' + p.name + ')'", "run: '담당 바꾸기'", "locked: true",
                   "/api/production/part-marks/receivers", "ASK_MS = 3000", "data-pp-give"):
         assert words in give, words
-    assert "is-on" not in give and "aria-pressed', 'true'" not in give  # '나'를 미리 골라 두지 않는다
+    assert "aria-pressed', 'true'" not in give and give.count("is-on") == 1 and "var on = start && p.me;" in give  # 담당 바꾸기 창은 '나'를 미리 골라 두지 않는다 — 반장 시작 창만 '나' 눌린 모습(D7 2026-11-29)
     assert "method: 'POST'" not in give  # 쓰기는 parts.js 의 send() 하나
     crew = _read("static/js/production/foms-production-parts-crew.js")
-    assert "[['give', '담당 바꾸기 ›', 'taken', left[0].uid, true]]" in crew  # 한 명이어도 바로 실행하지 않는다
+    assert "[['give', '담당 바꾸기 ›', 'taken', seats[0].uid, true]]" in crew  # 한 명이어도 바로 실행하지 않는다(seats = 내 자리 + 남 — 반장 자기 카드도, 시뮬 ③)
     assert "[['takeover', '담당 바꾸기', 'taken', left[0].uid]]" not in crew
     assert "run: MINE ? '담당 바꾸기' : '다음'" in crew and "next: MINE ? null : 'give'" in crew
     modal = _read("static/js/production/foms-production-parts-modal.js")
@@ -144,8 +144,8 @@ def test_give_script_is_loaded_between_crew_and_parts_with_fresh_pins():
     scripts = _read("templates/production/partials/home_scripts.html")
     order = [scripts.index(f"js/production/foms-production-parts{name}.js') }}}}?v=") for name in ("-modal", "-cancel", "-crew", "-give", "")]
     assert order == sorted(order)  # modal → cancel → crew → give → parts(뒤 파일이 앞 파일의 window.* 를 쓴다)
-    for name in ("-crew", "-give"):
-        assert f"js/production/foms-production-parts{name}.js') }}}}?v=20261128" in scripts, name
+    for name in ("-crew", "-give"):  # 11-29 q: 반장 자기 카드 담당 바꾸기(시뮬 ③) · 시작 창 '나' 눌린 모습(D7)
+        assert f"js/production/foms-production-parts{name}.js') }}}}?v=20261129q" in scripts, name
     for name in ("-modal", ""):  # 11-29 d: UI 평가 D7 · D14(알림 자리 · [제작 완료도 같이])가 modal · parts 를 한 번 더
         assert f"js/production/foms-production-parts{name}.js') }}}}?v=20261129" in scripts, name
     assert scripts.count("foms-production-parts-give.js") == 1  # 판이 있는 화면(part_board)에서만 한 번
