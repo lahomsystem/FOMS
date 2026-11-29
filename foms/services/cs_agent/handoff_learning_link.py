@@ -12,7 +12,7 @@
    :data:`MAX_ITEMS` 개.
 2. **후보 둘을 겹친다**: (가) **글자 맞춤**(:func:`glyph_matches` — 재는 자 :func:`foms.services.brain.quality.mention_pairs` 와
    같은 이름 기준: 이름 · 한글 이름 · 다른 이름, 띄어쓰기 뺀 꼴 3자 이상) — 그 이름이 가리키는 살아 있는 지식이 하나뿐인지도 센다.
-   (나) **AI**(:mod:`.handoff_learning_link_prompt` — 밤 배우기의 싼 쪽 모델 · 같은 캐시 앞부분) — 잇기 종류 · 대상 키 · 근거 한 줄 +
+   (나) **AI**(:mod:`.handoff_learning_link_prompt` — 밤 배우기의 싼 쪽 모델 · 캐시 표시 없음) — 잇기 종류 · 대상 키 · 근거 한 줄 +
    같은 내용 후보 · 어긋나는 후보.
 3. **코드가 거른다**(까닭별로 센다): 모르는 키 · 은퇴(기간 끝남 포함) · 자기 자신 · 이미 있는 잇기 · 허용 짝 밖 · 링크 제약 ·
    열린 같은 안 · 사장님이 거절했거나 'AI 가 배운 것'에서 지운 같은 잇기.
@@ -400,7 +400,7 @@ def _attach(session: Any, picked: Sequence[Any], *, cfg: Any, day: str, now: dat
     today = kst_day(naive_utc(now))
     rows, onto_rows = hp.knowledge_rows(session), onto_prompt.knowledge_rows(session)
     knowledge, ontology = hp.knowledge_lines(rows), onto_prompt.knowledge_lines(onto_rows)
-    frozen = night_lists(session, cfg, day, rows, onto_rows)  # 아껴 보내기 켬이면 밤 배우기와 같은 굳힌 목록(같은 캐시 앞부분)
+    frozen = night_lists(session, cfg, day, rows, onto_rows)  # 아껴 보내기 켬이면 밤 배우기와 같은 굳힌 목록(캐시 표시 없이)
     sources, held = lp.source_lines(picked)
     by_key = {row.item_key: row for row in picked if row.item_key not in held}
     for _key in held:
@@ -412,7 +412,7 @@ def _attach(session: Any, picked: Sequence[Any], *, cfg: Any, day: str, now: dat
     matches = {key: glyph_matches(row.text, key, owners) for key, row in by_key.items()}
     counts["matched"] = sum(len(found) for found in matches.values())
     evidence = source_evidence(session, list(by_key.values()))
-    model, effort = model_for(EASY)  # 밤 배우기 쉬운 묶음과 같은 모델 · 세기 — 캐시는 모델마다 따로다
+    model, effort = model_for(EASY)  # 밤 배우기 쉬운 묶음과 같은 모델 · 세기
     params = lp.build_params(sources, lp.target_lines(lp.target_rows(session, today)), model=model, effort=effort,
                              cfg=cfg, frozen=frozen, knowledge=knowledge, ontology=ontology)
     session.commit()

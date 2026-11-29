@@ -304,7 +304,7 @@ def test_request_shape_with_the_cache_off(world):
     assert bp.worst_case_cost(params) > 0
 
 
-def test_request_shape_with_the_cache_on_shares_the_nights_frozen_prefix(world):
+def test_request_shape_with_the_cache_on_sends_the_nights_frozen_lists_unmarked(world):
     on(**{LINK_FIELD: True, CACHE_FIELD: True})
     cfg = read_settings(db_session, log=False)
     frozen = cache.night_lists(db_session, cfg, DAY, hp.knowledge_rows(db_session),
@@ -314,10 +314,10 @@ def test_request_shape_with_the_cache_on_shares_the_nights_frozen_prefix(world):
     night(client)
     (params,) = client.params
     night_call = hp.build_params([["사례 1 합성:", "| 합성 사례 글"]], [], [], model=params["model"], cfg=cfg,
-                                 frozen=frozen)
-    assert as_json(params["system"]) == as_json(night_call["system"])  # 글자까지 같은 캐시 앞부분
-    assert params["system"][1]["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
-    assert "cache_control" not in as_json(params["messages"])
+                                 frozen=frozen, mark=False)
+    assert as_json(params["system"]) == as_json(night_call["system"])  # 밤 배우기와 같은 굳힌 목록 두 블록
+    # 캐시 표시는 없다 — 구조화 출력 틀이 달라 밤 배우기 캐시를 못 타고, 한 밤 한 번이면 1시간 쓰기 값만 더 낸다(11-29)
+    assert "cache_control" not in as_json(params)
     text = user_text(params)
     assert text.startswith(lp.OVERRIDE + "\n" + lp.INSTRUCTIONS.rstrip())
     tail = text.split(hp.TAIL_HEADS[0] + "\n", 1)[1].split("\n" + hp.TAIL_HEADS[1], 1)[0].split("\n")
