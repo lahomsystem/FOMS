@@ -97,7 +97,7 @@ from foms.services.production.order_write_helpers import (  # noqa: F401  # 옮�
     _current_production_run,
     _hold_active,
     _hold_block_response,
-    _idempotency_receipt_exists,
+    _idempotency_receipt_exists, _replay_from,
     _merge_event_payload,
     _punch_or_return,
     _release_hold_in_sd,
@@ -997,7 +997,7 @@ def api_production_uncomplete(order_id: int):
         from_stage = read_main_stage(order)
 
         # 전이 전제조건: 제작완료(시공/CONSTRUCTION) 에서만 완료 취소 허용. 레거시 한글 값 포함.
-        if not _idempotency_receipt_exists(db, user_id, _POLICY_PRODUCTION_UNCOMPLETE, idem_key):
+        if not (replay := _idempotency_receipt_exists(db, user_id, _POLICY_PRODUCTION_UNCOMPLETE, idem_key)):
             if order.erp_stage_code not in ("시공", "CONSTRUCTION"):
                 if override is None:
                     return jsonify({"success": False, "code": "INVALID_STAGE",
@@ -1007,9 +1007,9 @@ def api_production_uncomplete(order_id: int):
         try:
             result = transition_order(
                 db, command_id="PRODUCTION_UNCOMPLETE", order_id=order_id,
-                # 하드코딩 문자열 대신 **요청 직전에 읽은 실제 축 값**을 넘긴다(계약 C5) —
+                # 하드코딩 문자열 대신 **요청 직전에 읽은 실제 축 값**을 넘긴다(계약 C5) — 같은 키 다시 보내기만 출발 단계(답 78 replay).
                 # 잠금 아래 expected_from 재확인은 그대로 돌아야 동시 편집을 덮지 않는다.
-                actor_user_id=user_id, expected_from=from_stage, target_value="PRODUCTION",
+                actor_user_id=user_id, expected_from=_replay_from("PRODUCTION_UNCOMPLETE", from_stage, replay), target_value="PRODUCTION",
                 scope_hash=_scope_hash("PRODUCTION_UNCOMPLETE", order_id),
                 request_hash=_request_hash(body), idempotency_key=idem_key,
                 emergency_override=bool(override),

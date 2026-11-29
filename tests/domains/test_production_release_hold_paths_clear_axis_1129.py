@@ -229,8 +229,7 @@ def test_같은_키_다시_보내기는_replay(client, people, path) -> None:
     assert first.status_code == 200, first.get_json()
     once = _snap(seed.id)
     second = _run_path(path, client, people["park"], seed, key=key)
-    if path != "complete":  # [제작 완료] 다시 보내기는 지금도 엔진 앞 단계 검사에서 409(범위 밖 — 이 고침 전과 같음). 값은 아래처럼 그대로.
-        assert second.status_code == 200, second.get_json()
+    assert second.status_code == 200, second.get_json()  # [제작 완료]도 replay(답 78 — 전엔 엔진 앞 단계 검사에서 영어 409)
     assert _snap(seed.id) == once
     assert once["status"] == AFTER_STAGE[path] and once["workflow_hold"]["active"] is False
 
