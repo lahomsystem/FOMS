@@ -414,7 +414,7 @@ def test_공정_칸_누가_언제는_PC_에만(client, cohort) -> None:
     assert '<span class="fph-dr__steps has-hd" aria-label="공정">' in trow
     assert '<small class="fph-dr__hd is-done" aria-hidden="true"><b>김재단</b></small>' in trow
     assert trow.count('<small class="fph-dr__hd is-none" aria-hidden="true"><b>미정</b></small>') == 3
-    assert 'title="재단 완료 · 김재단"' in trow and '<span class="visually-hidden">, 엣지 · 담당 미정</span>' in trow
+    assert 'title="재단 완료 · 김재단"' in trow and '<span class="visually-hidden">엣지 · 담당 미정</span>' in trow  # 네모 아래 공정 이름 없음(G7 · G8 11-29)
 
 
 def test_늦은_줄은_띠와_까닭_한_줄(client, cohort) -> None:

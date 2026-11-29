@@ -29,11 +29,13 @@
 {% macro fph_ship(r, sub=True) -%}
 {%- if r.ship_mark %}{% set _w = r.ship_mark.sub or '' %}<span class="fph-due{% if r.ship_mark.state %} is-{{ r.ship_mark.state }}{% endif %}" data-foms-home-ship><i>{{ r.ship_mark.k }}</i><b>{{ r.ship_mark.md }}</b>{% if _w and (sub or _w in ('오늘', '내일')) %}<small>{{ _w }}</small>{% endif %}</span>{% endif -%}
 {%- endmacro %}
-{# 공정 칸 아래 이름 한 줄(설계서 2026-11-23 §4-10 B8 · B12) — h = foms/services/production/part_holders.part_holder.
-   완료 = 완료한 사람(파랑) · 하는 중 = 담당(밤 넘김 호박) · 없음 = '미정'(회색 글). 이름 b 만 말줄임, 꼬리 span(외 n · 바뀜)은 안 줄임.
-   다 푼 글은 칸 title 과 숨은 글(읽기 프로그램) — 태블릿 글에는 시각이 없다(시각 · 마우스 글은 PC). 좁은 폭에서는 CSS 가 숨긴다. #}
+{# 공정 칸 아래 이름(설계서 2026-11-23 §4-10 B8 · B12) — h = foms/services/production/part_holders.part_holder.
+   완료 = 완료한 사람(초록) · 하는 중 = 담당(밤 넘김 호박) · 없음 = '미정'(흐린 글). 이름 b 만 말줄임, 꼬리 span(외 n · 바뀜)은 안 줄임.
+   UI 평가 G7 · G8(사장님 2026-11-29 "네모 아래에 사람 이름"): 칸 아래 12px 공정 이름('재단 엣지 조립 검수') 자리에 이 이름이 서고,
+   따로 있던 이름 줄(.fph-dr__hl)은 없앴다 — 어느 폭(가로 · 세로 태블릿 · 폰)에서나 늘 보인다. 공정 이름 · 장 수("재단 1/2")는
+   칸 title 과 숨은 글(읽기 프로그램)에 그대로 — 태블릿 글에는 시각이 없다(시각 · 마우스 글은 PC). #}
 {% macro fph_hd(h) -%}
-<span class="visually-hidden">, {{ h.aria }}</span>{% if h.name %}<small class="fph-dr__hd{% if h.kind == 'done' %} is-done{% elif h.kind == 'none' %} is-none{% elif h.old %} is-old{% endif %}" aria-hidden="true"><b>{{ h.name }}</b>{% if h.tail %}<span>{{ h.tail }}</span>{% endif %}</small>{% endif %}
+<span class="visually-hidden">{{ h.aria }}</span>{% if h.name %}<small class="fph-dr__hd{% if h.kind == 'done' %} is-done{% elif h.kind == 'none' %} is-none{% elif h.old %} is-old{% endif %}" aria-hidden="true"><b>{{ h.name }}</b>{% if h.tail %}<span>{{ h.tail }}</span>{% endif %}</small>{% endif %}
 {%- endmacro %}
 {# 2공장(설계서 2026-11-23 §4-13 · §4-14 · §8-2, 행 칸 = foms/services/production/factory_home.py — 2공장 그림이 꺼지면 칸이 없어 지금 그대로):
    남의 공장 장만 있는 줄 is-elsewhere(점선 테두리), 단계 글 fac_stage("2공장 제작 완료만 남음"), 섞인 주문 도면 칸 두 줄
@@ -49,11 +51,10 @@
     <span class="fph-dr__ln"><span class="fph-dr__nm"><b>{{ r.customer_name }}</b> <small>#{{ r.id }}</small>{{ fph_due(r, ship=False) }}</span>{{ fph_ship(r) }}{% if r.by_parts %}<span class="fph-dr__by">{% for p in r.by_parts %}<span class="fph-by is-{{ p.k }}"><i>{{ p.label }}</i> {{ p.name }}</span>{% if not loop.last %} {% endif %}{% endfor %}</span>{% endif %}</span>
     <span class="fph-dr__pr">{% if r.has_changes %}<em>{{ r.change_line }}</em> · {% endif %}{{ r.v3_product_label or '품목 없음' }}{% if r.v3_spec_display %} · {{ r.v3_spec_display }}{% endif %}{% if r.v3_material %} · {{ r.v3_material }}{% endif %}</span>
   </span>
+  {#- 칸 = 네모 + 아래 사람 이름(G7 · G8 — 이름이 없는 줄만 지금처럼 공정 이름). 완료 네모 안 체크는 찾기 탭 칸(home_all.html)과 같은 그림(UI 평가 D4) #}
   <span class="fph-dr__steps{% if r.part_holders %} has-hd{% endif %}" aria-label="공정">
-    {% for s in r.home_steps %}{% set h = r.part_holders[loop.index0] if r.part_holders else none %}<span class="fph-dr__st{% if s.done %} is-done{% elif s.now %} is-now{% endif %}"{% if h %} title="{{ h.aria }}"{% endif %}><i></i>{{ h.label if h else s.label }}{% if h %}{{ fph_hd(h) }}{% endif %}</span>{% endfor %}
+    {% for s in r.home_steps %}{% set h = r.part_holders[loop.index0] if r.part_holders else none %}<span class="fph-dr__st{% if s.done %} is-done{% elif s.now %} is-now{% endif %}"{% if h %} title="{{ h.aria }}"{% endif %}><i>{% if s.done %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>{% endif %}</i>{% if h %}{{ fph_hd(h) }}{% else %}{{ s.label }}{% endif %}</span>{% endfor %}
   </span>
-  {% if r.part_holders %}{# 가로 태블릿(공정 칸 아래 이름이 숨는 폭)에서만 CSS 가 보인다 — 칸 아래 이름과 같은 글(h.name · h.tail)을 한 줄로 잇는다(사장님 2026-11-27 "줄 끝에 한 줄로 보이기") #}
-  <span class="fph-dr__hl" aria-hidden="true">{% for s in r.home_steps %}{% set h = r.part_holders[loop.index0] %}{% if not loop.first %} · {% endif %}<span class="fph-hl{% if h.kind == 'done' %} is-done{% elif h.kind == 'none' %} is-none{% elif h.old %} is-old{% endif %}">{{ s.label }} <b>{{ h.name }}</b>{% if h.tail %} {{ h.tail }}{% endif %}</span>{% endfor %}</span>{% endif %}
   <span class="fph-dr__dw{% if r.fac_dw %} is-split{% endif %}">{% if r.fac_dw %}{% for l in r.fac_dw.lines %}<span class="fph-fac{% if l.me %} is-me{% endif %}">{{ l.label | factory_chips }} {{ l.n }}장{% if l.done %} <b class="is-ok">완료</b>{% endif %}</span>{% endfor %}{% else %}{{ r.drawing_label }}{% endif %}</span>
 </a>
 {% endmacro %}

@@ -24,7 +24,8 @@ CSS_DIR = ROOT / "static/css/contexts/production"
 #: 같은 날 '내 공정' [끝] 자리 막힘 둘(도면 칸 · 남의 공장)의 꼴이 home.css · parts.css(토큰 옮김) · pc.css 를 또 올렸다.
 #: 2026-11-27 지방 상차 표가 '남은 공정' 줄 시공 칸 · 곧 올 것 날 칸 안에 서는 꼴(사장님 "지방은 무조건 상차일 기준")이 home.css 만 올렸다.
 #: 2026-11-28 UI 평가 B1(태블릿 · 폰 날짜 줄 늦음 · 빠듯 글 색)이 home.css 만 한 번 더 올렸다.
-PIN = "20261128y"
+#: 2026-11-29 UI 평가 G7 · G8(네모 아래 사람 이름) · D4(날짜 칸 체크) · D3(레일 화면 크기 꼴)가 home.css 만 한 번 더 올렸다.
+PIN = "20261129c"
 #: P2(2026-11-23 §4-12 여러 파트 고르기 · 다른 파트 줄 '내 담당')가 parts.css 만 다시 올렸다 — 2026-11-25 D4 [도면 수정 요청] 단추 · 창이
 #: 한 번 더, 여러 명 같이 작업 M2(2026-11-25 multi-holder — [같이 작업] 짝 1.4 : 1 · 이름 두 줄 · 사람 고르기)가 또 한 번 올렸다.
 PARTS_PIN = "20261129e"  # 11-29 e: 크게 보기 아래 줄 [크게] · [도면 수정 요청](G9 · G5) · 11-29 b: 완료 글 칸 글만(D5)
@@ -160,39 +161,31 @@ def test_새_글_대비는_4_5_이상() -> None:
         assert contrast_ratio(hex_rgb(tok["--fph-old-line"]), hex_rgb(tok[bg])) >= 3, bg
 
 
-def test_날짜_줄_칸_아래_이름과_숨김_셋() -> None:
+def test_날짜_줄_칸_아래_이름_늘_보임() -> None:
+    """UI 평가 G7 · G8(사장님 2026-11-29 "네모 아래에 사람 이름") — 칸 아래 이름이 12px 공정 이름 자리에 서고 어느 폭에서나 보인다.
+    옛 숨김 셋(폰 · 세로 / 한 줄 꼴 문턱 아래 / 그 대신 줄 끝 이름 한 줄 .fph-dr__hl)은 없다."""
     home = _css("home.css")
-    assert ".fph-dr__steps.has-hd .fph-dr__st { width: var(--fph-step-w); }" in home
+    # 칸 폭 = 네모와 이름 중 넓은 쪽(칸 넓힘), 76px × 배율까지 — 칸은 줄지 않고 모자라면 다음 줄로(폰 글자 150% '김… 미..' 막기)
+    assert ".fph-dr__steps.has-hd .fph-dr__st { flex-shrink: 0; min-width: 34px; max-width: var(--fph-step-w); }" in home
+    assert ".fph-dr__steps.has-hd { flex-wrap: wrap; }" in home
     hd = _rule(home, ".fph-dr__hd")
-    assert "font-size: calc(15px * var(--foms-fs, 1))" in hd and "white-space: nowrap" in hd
-    assert "overflow: hidden; text-overflow: ellipsis" in _rule(home, ".fph-dr__hd b")  # 이름만 말줄임
+    assert "font-size: calc(15px * var(--foms-fs, 1))" in hd and "white-space: nowrap" in hd and "max-width: 100%" in hd
+    assert "overflow: hidden; text-overflow: ellipsis" in _rule(home, ".fph-dr__hd b")  # 이름만 말줄임(76px × 배율 넘는 이름)
     assert "flex-shrink: 0" in _rule(home, ".fph-dr__hd span")  # 꼬리(' 외 n' · ' 바뀜')는 안 줄임
     assert "color: var(--fph-holder-done)" in _rule(home, ".fph-dr__hd.is-done")
     assert "color: var(--fph-holder-none)" in _rule(home, ".fph-dr__hd.is-none")
     assert "color: var(--fph-old-700)" in _rule(home, ".fph-dr__hd.is-old")
     assert "font-size: calc(15px * var(--foms-fs, 1))" in _rule(home, ".fph-dr .fph-dr__sg small.is-miss")
-    hide = (".fph-dr__hd { display: none; }", ".fph-dr__steps.has-hd { gap: 6px; }", ".fph-dr__steps.has-hd .fph-dr__st { width: auto; }")
+    # 어디서도 숨기지 않는다 — 폰 · 세로 덩이 · 한 줄 꼴 문턱 덩이 · 따로 있던 이름 줄 모두 없음
+    assert ".fph-dr__hd { display: none; }" not in home
+    assert "calc(190px + 4 * 4.75rem + 26.75rem" not in home
+    plain = re.sub(r"/\*.*?\*/", "", home, flags=re.S)  # 주석의 옛 이름은 빼고 본다
+    assert "fph-dr__hl" not in plain and ".fph-hl" not in plain
     wide = _block(home, "@media (min-width: 992px)")
-    one = _block(wide, "@container fph-pane (max-width: calc(190px + 4 * 4.75rem + 26.75rem - 0.02px))")  # 이름 16자(지휘 판정 11-23) · 도면 칸 108px(11-24)
     two = _block(wide, "@container fph-pane (max-width: calc(196px + 4 * max(34px, 1.5rem) + 21.75rem - 0.02px))")  # 두 줄 꼴 문턱(도면 칸 108px)
     phone = _block(home, "@media (max-width: 991.98px)")
-    for body in (one, phone):
-        for line in hide:
-            assert line in body, line
-    # 두 줄 꼴 덩이는 자리만 바꾼다(11-14 규칙) — 이름 줄 숨김은 한 줄 꼴 문턱 덩이가 하고, 그 문턱이 어느 글자 배율에서나 더 넓다
-    assert "display: none" not in two
-
-    def _px(expr: str, fs: float) -> float:
-        py = re.sub(r"(\d+(?:\.\d+)?)rem", lambda m: f"({m.group(1)}*{16 * fs})", expr)
-        return eval(py.replace("px", ""), {"max": max})  # noqa: S307 — 이 시험의 고정 식
-
-    for fs in (1, 1.2, 1.3, 1.4, 1.5):
-        assert _px("190px + 4 * 4.75rem + 26.75rem", fs) > _px("196px + 4 * max(34px, 1.5rem) + 21.75rem", fs), fs
-    assert abs(_px("190px + 4 * 4.75rem + 26.75rem", 1) - (128 + 36 + 12 + 2 + 12 + 4 * 76 + 108 + 16 * 20)) < 0.01  # 이름 16자 · 도면 108
-    # 숨김 덩이는 기본 규칙보다 뒤(같은 특이도 — 뒤가 이긴다)
-    assert home.index(".fph-dr__steps.has-hd .fph-dr__st { width: var(--fph-step-w); }") < home.index("@container fph-pane (max-width: calc(190px")
-    # 12자 문턱(21.75rem 짜리 190px 식)은 쓰지 않는다
-    assert "calc(190px + 4 * 4.75rem + 21.75rem" not in home
+    assert "display: none" not in two  # 두 줄 꼴 덩이는 자리만 바꾼다(11-14 규칙)
+    assert "fph-dr__hd" not in phone and "has-hd" not in phone
     # 자리표시 키(F2): 한 줄 꼴 84 · 두 줄 꼴 · 폰 140(× 배율)
     assert "contain-intrinsic-size: auto calc(84px * var(--foms-fs, 1));" in _rule(home, ".fph-dr")
     assert "contain-intrinsic-size: auto calc(140px * var(--foms-fs, 1))" in two and "contain-intrinsic-size: auto calc(140px * var(--foms-fs, 1))" in phone
