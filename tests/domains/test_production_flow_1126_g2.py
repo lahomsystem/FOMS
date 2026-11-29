@@ -75,10 +75,9 @@ def test_4_part_account_date_tab_shows_rotate_line_like_cards_tab_but_not_other_
     _order("한빛", _files("n4", 1))
     _tablet(client, _user("박재단", parts=["cut"]))
     line = '<p class="pp-rotate">도면은 태블릿을 가로로 두면 보여요.</p>'
-    for tab in ("", "?tab=parts"):
-        assert _get(client, HOME + tab).count(line) >= 1, tab
-    # 도면 칸 판이 없는 화면에는 안 넣는다: 관리자 · 반장 날짜 탭(줄 목록) · 파트 계정의 다른 탭
-    assert "pp-rotate" not in _get(client, HOME + "?tab=all")
+    assert _get(client, HOME + "?tab=parts").count(line) >= 1
+    # 도면 칸 판이 없는 화면에는 안 넣는다: 관리자 · 반장 · 파트 계정 날짜 탭(줄 목록, 파트 계정은 2026-11-29부터) · 파트 계정의 다른 탭
+    assert "pp-rotate" not in _get(client, HOME) and "pp-rotate" not in _get(client, HOME + "?tab=all")
     for who in (_user("박반장", lead=True), _user("박관리", role="ADMIN", team=None), _user("최보기")):
         _tablet(client, who)
         assert "pp-rotate" not in _get(client, HOME), who

@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.support.production_factory_seed import HOME_NONE, TABLET, set_cookies
+from tests.support.production_factory_seed import HOME_NONE, PART_NONE, TABLET, set_cookies
 from tests.support.production_part_claim_seed import BULK, HOME_MINE, ONE, login, make_order, make_user, mark, patch_sd
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -160,7 +160,7 @@ def test_D8_반장_고르기_창_되돌리는_단추와_끝내는_단추_사이_
 def test_D7_누른_뒤_알림_글은_누른_카드_가까이_6초_뒤_숨김(client, cohort, tmp_path):
     kim = make_user("김재단", part="cut")
     order = make_order(3)
-    page = _page(client, kim, HOME_NONE, tmp_path, "kim")
+    page = _page(client, kim, PART_NONE, tmp_path, "kim")
     take = _ok(mark(client, order, 0, "cut", "take", "none"))
     bulk = _ok(client.post(BULK, json={"part": "cut", "seen": "none", "items": [
         {"order_id": order.id, "drawing_key": k} for k in order.keys[1:]]}))

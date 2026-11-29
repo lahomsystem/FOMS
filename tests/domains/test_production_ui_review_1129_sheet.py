@@ -175,7 +175,7 @@ def test_D11_폰은_태블릿에서_보여요_세로_태블릿과_모르는_기�
     assert ROTATE_PHONE in phone and ROTATE_TABLET not in phone
     for label, cookies in (("세로 태블릿", PORTRAIT), ("가로 태블릿", TABLET), ("화면 쿠키 없음", {"foms_ptr": "coarse", "foms_vw": "narrow"})):
         set_cookies(client, cookies)
-        page = get_html(client, HOME)
+        page = get_html(client, HOME + "?tab=parts")  # 파트 계정 태블릿 판 = 도면 카드 화면(2026-11-29)
         assert ROTATE_TABLET in page and ROTATE_PHONE not in page, label
 
 

@@ -25,7 +25,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from models import Order
-from tests.support.production_factory_seed import HOME_NONE, TABLET, factory_user, mixed_order, set_cookies
+from tests.support.production_factory_seed import PART_NONE, TABLET, factory_user, mixed_order, set_cookies
 from tests.support.production_part_claim_seed import login, make_user
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -66,7 +66,7 @@ def _page(client, tmp_path: Path) -> tuple[Path, int]:
     db_session.commit()
     login(client, factory_user("최엣지", part="edge"))
     set_cookies(client, TABLET)
-    html = client.get(HOME_NONE).get_data(as_text=True)
+    html = client.get(PART_NONE).get_data(as_text=True)
     page = tmp_path / "board.html"
     page.write_text(html, encoding="utf-8")
     return page, seed.id

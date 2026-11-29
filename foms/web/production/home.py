@@ -34,7 +34,7 @@ from foms.services.production.home_step_panel import (
     step_panel_for,
 )
 from foms.services.production.part_access import VIEW_PART, VIEW_SUB, part_account_parts, part_view_mode, user_factory
-from foms.services.production.part_board import build_part_board, part_sync_cursor
+from foms.services.production.part_board import build_part_board, part_sync_cursor, resolve_board_part
 from foms.services.production.drawing_notes_read import pen_config
 from foms.services.production.part_constants import PART_CUT, production_parts_label
 from foms.services.production.part_marks_query import marks_by_order
@@ -89,10 +89,11 @@ def _part_screen(db, user, tab: str, mode: str, surface: bool, days, *, marks=No
                  door=None) -> dict:
     """파트 화면 템플릿 값 — 판(없으면 None) · [도면 카드로 보기] · '내 공정' 숨김 · 위 줄 제목 · JS 설정 · 아침 칩.
 
-    판은 파트 계정의 날짜 탭(태블릿) 또는 관리자 · 대신 · 읽기 전용의 '도면 카드' 화면(?tab=parts)에서만 만든다(표시 줄 읽기 쿼리 +1 —
-    날짜 탭은 칸 아래 이름이 읽은 줄 ``marks`` 를 다시 써 0).
+    판은 '도면 카드' 화면(?tab=parts — 관리자 · 대신 · 읽기 전용 · 파트 계정 태블릿)과 파트 계정 폰의 날짜 탭에서만 만든다(표시 줄 읽기
+    쿼리 +1 — 날짜 탭은 칸 아래 이름이 읽은 줄 ``marks`` 를 다시 써 0). 파트 계정 태블릿(문 ``door`` 안)의 날짜 탭은 반장과 같은 줄
+    목록이다(사장님 2026-11-29 "나머지 파트도 메인 생산 화면은 반장과 같이 주문 건 리스트") — 판은 장 머리 [도면으로 보기]로.
     ``days`` 는 그릴 장만 담은 묶음(``{'panes': [고른 장], 'all_rows': 행}``) — 다른 날 판은 그 날을 누를 때 조각으로 만든다(11-14).
-    아침 칩(설계서 2026-11-23 §4-9)은 파트 계정의 전체 페이지(``full``)에서만 — 쿼리 1, 날 조각에는 없다. 여러 파트 계정은
+    아침 칩(설계서 2026-11-23 §4-9)은 파트 계정 판의 전체 페이지(``full``)에서만 — 쿼리 1, 날 조각에는 없다. 여러 파트 계정은
     내 파트 전부를 센다(같은 쿼리 한 번, §4-12). '내 공정' · '작업 중' 탭(문 안만, 2026-11-28 흐름)은 판 머리 + 재료(home_flow).
     """
     board, extra = None, {'my_steps': None, 'crew': None}
@@ -100,7 +101,7 @@ def _part_screen(db, user, tab: str, mode: str, surface: bool, days, *, marks=No
     since = part_sync_cursor()
     if tab in FLOW_TABS:
         board, extra = flow_tab(db, user, tab, days['all_rows'], marks, today or get_today_kst())
-    elif days['panes'] and surface and ((tab == 'date' and mode == VIEW_PART) or tab == 'parts'):
+    elif days['panes'] and surface and ((tab == 'date' and mode == VIEW_PART and door is None) or tab == 'parts'):
         board = build_part_board(db, user, days, part=request.args.get('part'), marks=marks, today=today,
                                  factory=request.args.get('factory'))
     name = getattr(user, 'name', None) or getattr(user, 'username', '') or ''
@@ -119,7 +120,7 @@ def _part_screen(db, user, tab: str, mode: str, surface: bool, days, *, marks=No
             **pen_config(user),  # 펜 기록 {on, can_write, first} — 스위치 꺼짐이면 키 없음(설정 그대로, 2026-11-28 약속 2)
             **({'flow': flow_view(door)} if door else {}),  # 새 흐름 {tab, mine_href} — 문 밖(PC · 폰)은 키 없음(2026-11-28 약속 1)
         }
-        if full and mode == VIEW_PART and tab == 'date':
+        if full and mode == VIEW_PART and tab in ('date', 'parts'):
             chip = morning_chip(db, user, tuple(p['key'] for p in board['parts']), full_rows_of(days),
                                 today or get_today_kst())
     return {
@@ -127,14 +128,22 @@ def _part_screen(db, user, tab: str, mode: str, surface: bool, days, *, marks=No
         'part_config': config,
         'part_since': since if board is not None else None,
         'part_morning': chip,
-        # 날짜 장 제목 옆 [도면 카드로 보기](11-21 사용자 ② — '도면 카드' 탭을 뺀 자리). 문은 예전 탭과 같고(관리자 · 대신 · 읽기 전용 +
-        # 터치 기기), 화면 긴 변이 992 미만인 폰(``foms_scr``)은 가로로 돌려도 카드를 못 보니 뺀다. 주소(?tab=parts)는 그대로 열린다.
-        'parts_link': surface and mode in PARTS_TAB_MODES and wants_wide_only_surfaces(),
+        # 날짜 장 제목 옆 [도면으로 보기](11-21 사용자 ② — '도면 카드' 탭을 뺀 자리) = 열 판의 파트 key(없으면 False). 문은 예전 탭과
+        # 같고(관리자 · 대신 · 읽기 전용 + 터치 기기 = 재단), 파트 계정은 태블릿(문 안)만 = 내 파트(여러 파트는 고른 파트, 2026-11-29).
+        # 화면 긴 변이 992 미만인 폰(``foms_scr``)은 가로로 돌려도 카드를 못 보니 뺀다. 주소(?tab=parts)는 그대로 열린다.
+        'parts_link': _parts_link(mode, user, surface, door),
         'hide_steps_tab': mode == VIEW_PART,
         'part_title': _home_title(mode, user, board, name) if surface else None,
         'nav_part': _nav_part(mode, user, board),
         'flow': flow_view(door), **extra,  # 탭 줄 · '내 공정' my_steps · '작업 중' crew(다른 탭은 None)
     }
+
+
+def _parts_link(mode: str, user, surface: bool, door) -> str | bool:
+    """[도면으로 보기]가 열 판의 파트 — 관리자 · 대신 · 읽기 전용 = 재단(지금 그대로), 파트 계정 태블릿 = 판이 고를 내 파트, 그 밖 False."""
+    if mode == VIEW_PART:
+        return (resolve_board_part(user, request.args.get('part'))[1] or False) if door else False
+    return PART_CUT if surface and mode in PARTS_TAB_MODES and wants_wide_only_surfaces() else False
 
 
 def _nav_part(mode: str, user, board) -> str | None:
@@ -269,15 +278,15 @@ def _counts_response(db, user, rows: list, partner_org: str, door=None):
 
 def _sheet_drawing_link(user) -> dict | None:
     """작업 시트 공정 보기 줄을 누르면 갈 도면 화면(사장님 2026-11-27 "도면이 주, 작업 시트는 보기") — 도면 판이 있는 기기(태블릿 v2 터치 +
-    긴 변 992 이상, 날짜 장 [도면 카드로 보기]와 같은 문)만. 관리자 · 반장 · 읽기 전용 = '도면 카드' 화면(``?tab=parts&part=&order=`` — '남은
-    공정' 판 막힘 칸과 같은 주소), 파트 계정 = 날짜 탭 판(``?part=&order=``, 내 파트 줄만). 그 밖(PC · 폰 · 파트도 반장도 아닌 생산팀)은 None
-    — 줄은 글만(PC 는 줄을 누르면 지금 도면 목록 창)."""
+    긴 변 992 이상, 날짜 장 [도면 카드로 보기]와 같은 문)만. 누구든 '도면 카드' 화면(``?tab=parts&part=&order=`` — '남은 공정' 판 막힘 칸과
+    같은 주소) — 관리자 · 반장 · 읽기 전용은 모든 파트 줄, 파트 계정은 내 파트 줄만(2026-11-29 — 옛 날짜 탭 판 ``?part=&order=`` 자리).
+    그 밖(PC · 폰 · 파트도 반장도 아닌 생산팀)은 None — 줄은 글만(PC 는 줄을 누르면 지금 도면 목록 창)."""
     if not (tablet_part_surface(user) and wants_wide_only_surfaces()):
         return None
     mode = part_view_mode(user)
     if mode in PARTS_TAB_MODES:
         return {'tab': 'parts', 'parts': None}
-    return {'tab': None, 'parts': list(part_account_parts(user))} if mode == VIEW_PART else None
+    return {'tab': 'parts', 'parts': list(part_account_parts(user))} if mode == VIEW_PART else None
 
 
 def selected_day_pane(days: dict) -> dict:
@@ -319,8 +328,8 @@ def erp_production_home():
     더 좁다(관리자 · 생산팀, ``write_access.can_write_production``). 협력사 계정은 없다. 금액은 뷰 모델에 싣지 않는다(D7).
     켜진 프리랜서는 자기 주문만 본다 — 행(``build_production_home``)과 묘비 두 들머리가 ``production_home_mine_only`` 를 같이 쓴다.
 
-    생산 파트(설계서 §15.6, P15-5): 파트 계정 + 태블릿이면 날짜 탭의 장에 도면 카드 판을 더 그리고(지금 장은
-    태블릿 가로에서만 숨김), 관리자 · 대신 · 읽기 전용 직원은 태블릿에서 날짜 장 제목 옆 [도면 카드로 보기](``?tab=parts&part=&day=``, 11-21 위 탭에서 뺐다)로 본다.
+    생산 파트(설계서 §15.6, P15-5): 누구든 태블릿에서 날짜 장 제목 옆 [도면으로 보기](``?tab=parts&part=&day=``, 11-21 위 탭에서
+    뺐다)로 도면 카드 판을 본다 — 파트 계정도 첫 화면은 반장과 같은 줄 목록(2026-11-29). 파트 계정 폰만 날짜 탭 장에 판을 더 그린다(지금 그대로).
     파트 계정은 '내 공정' 탭이 없다(D50, 기기 무관).
 
     날짜 · 도면 카드 탭은 고른 날 장 하나만 그린다(11-14, 예전 D5 는 15장을 다 보냈다). 띠 숫자는 모든 날을 센다.
@@ -333,7 +342,7 @@ def erp_production_home():
     mode = part_view_mode(user)
     surface = tablet_part_surface(user)
     door = flow_door(mode, surface)  # '내 공정' · '작업 중' 탭 문(태블릿, 2026-11-28 흐름) — PC · 폰은 None
-    tab = resolve_home_tab(request.args.get('tab') or 'date', mode, surface, door)
+    tab = resolve_home_tab(request.args.get('tab'), mode, surface, door)  # 탭 없음 = 날짜(파트 계정 옛 판 주소는 '도면 카드')
     day_view = request.args.get('view') == DAY_VIEW and tab in ('date', 'parts')
     # 기기 · 권한 판정 한 곳(PC 보기 전용 · [고치기] · 쓰기 단추, 설계서 2026-11-21-production-pc-viewer §4 · §5 · §7)
     flags = production_screen_flags(user, request)

@@ -245,7 +245,7 @@ def test_part_account_and_readonly_get_the_same_lines_with_their_own_links(clien
     lines = _lines(page)
     assert "data-foms-sheet-step=" not in _box(page)  # 파트 계정 = 손 체크 칸도 보기 줄(끄기 길 없음)
     assert lines["cut"]["text"] == "재단 완료 · 박반장 · 작업 시트에서 완료" and lines["cut"]["tag"] == "div"
-    assert lines["edge"]["href"] == f"/erp/production/home?part=edge&order={seed.id}"  # 내 파트 = 날짜 탭 판
+    assert lines["edge"]["href"] == f"/erp/production/home?tab=parts&part=edge&order={seed.id}"  # 내 파트 = 도면 카드 화면(2026-11-29 — 옛 날짜 탭 판 자리)
     assert {k: lines[k]["href"] for k in ("cut", "assemble", "inspect")} == {"cut": None, "assemble": None, "inspect": None}
     login(client, make_user("가짜상담", team="CS"))
     page = get_html(client, SHEET.format(seed.id))

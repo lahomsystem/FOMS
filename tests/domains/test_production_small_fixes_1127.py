@@ -25,7 +25,7 @@ def test_파트_계정_판은_내_작업을_빼고_반장_판은_그대로(clien
     _mark(order, 4, "cut", "DONE", me)  # 완료
     _login(client, me)
     # 내 작업(2)은 판 밖 '내 공정' 탭(2026-11-28 흐름 — 11-27 '맨 앞'을 대신함) → 미정 → 남의 작업 → 완료
-    assert _keys(_get(client, HOME), "새집") == ["0", "1", "3", "4"]
+    assert _keys(_get(client, f"{HOME}?tab=parts"), "새집") == ["0", "1", "3", "4"]
     boss = _user("박반장")
     boss.production_lead = True
     db_session.commit()

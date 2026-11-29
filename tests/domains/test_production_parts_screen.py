@@ -1,7 +1,7 @@
 """생산 파트 도면 카드 화면 — 설계서 §15.6 · §15.7 '템플릿 렌더' · 'JS' · '작은 그림 길'(P15-5).
 
-같은 주소(``/erp/production/home``)에서 파트 계정 + 태블릿(모바일 v2 셸 + ``foms_ptr`` 터치)이면 날짜 탭의 장마다 카드 판이
-더 그려지고, 관리자 · 읽기 전용 직원은 '도면 카드' 탭(``?tab=parts&part=``)으로 본다. 규칙을 되돌리면 실패하게 짠다.
+누구든 태블릿(모바일 v2 셸 + ``foms_ptr`` 터치)에서 '도면 카드' 화면(``?tab=parts&part=``)으로 본다 — 파트 계정도 날짜 탭은
+반장과 같은 줄 목록이다(2026-11-29, 옛 '날짜 탭 장마다 카드 판'을 바꿈 — 폰만 날짜 탭에 판). 규칙을 되돌리면 실패하게 짠다.
 대조군: 관리자 · 파트 없는 생산 계정의 날짜 탭은 '도면 카드' 탭 단추 하나만 빼고 지금과 같다 · 마우스 기기(``fine``)는 카드 0 ·
 세로는 CSS 로 지금 장(카드 판 숨김) · 남의 주문 · 옛 key · 그림 아닌 파일은 작은 그림 403/404.
 """
@@ -125,7 +125,7 @@ def test_cut_account_sees_cards_view_buttons_bulk_and_one_modal(client, cohort):
     me, park = _user("김재단", part="cut"), _user("박재단", part="cut")
     ids = _seed_day(me, park)
     _login(client, me)
-    html = _get(client, HOME)
+    html = _get(client, HOME + "?tab=parts")
     pane = _first_pane(html)
     block = _parts_block(pane)
 
@@ -136,8 +136,8 @@ def test_cut_account_sees_cards_view_buttons_bulk_and_one_modal(client, cohort):
     assert block.count('data-pp-act="basic"') == 1 and block.count('data-pp-act="take"') == 1  # 안 본 장 하나
     assert "<b>박재단 작업\u00a0중</b>" in block and "pp-st-taken" in block and 'data-pp-act="join">재단 같이&nbsp;작업</button>' in block
     assert "기본 · 박재단" in block and "재단 완료 · 김재단" in block
-    # 지금 장은 그대로 그려 두고(세로 = 지금 화면) 감싼다
-    assert 'class="fph-pane__now"' in pane and "fph-dr" in pane.split('class="fph-pane__now"')[1]
+    # 도면 카드 화면은 판만 — 지금 장(줄 목록)은 날짜 탭에(2026-11-29 사장님 "나머지 파트도 반장과 같이 주문 건 리스트")
+    assert 'class="fph-pane__now"' not in pane and "data-foms-home-dayrow=" in (date := _first_pane(_get(client, HOME))) and "data-pp-card " not in date
     assert 'class="fph-date has-parts"' in html
     # '도면·컨펌 기다림' 연두 칩 — 카드 위 · 마감 · 까닭(2026-11-22 §5-3)은 test_production_v7_screens 가 본다
     assert "pp-wait" in block and "오하람" in block and f"#{ids['wait']}" in block
@@ -161,7 +161,7 @@ def test_other_part_has_no_basic_and_no_other_part_buttons(client, cohort):
     asm = _user("이엣지", part="edge")  # 기본이 없는 파트(조립은 11-28 부터 [조립 없음])
     _seed_day(me, park)
     _login(client, asm)
-    html = _get(client, HOME)
+    html = _get(client, HOME + "?tab=parts")
     block = _parts_block(_first_pane(html))
     assert block.count("data-pp-card ") == 5
     assert 'data-pp-act="basic"' not in block and 'data-pp-act="bulk"' not in block  # '기본'은 재단 · 조립('조립 없음')에만 — 엣지 · 검수 판에는 없다
@@ -249,9 +249,9 @@ def test_parts_tab_needs_tablet_and_staff(client, cohort):
     _login(client, admin, ptr="fine")  # 마우스 PC — 단추 없음, 주소로 와도 날짜
     html = _get(client, HOME + "?tab=parts")
     assert "data-foms-home-partslink" not in html and 'data-foms-home-tab="date"' in html and "data-pp-card" not in html
-    _login(client, _user("김재단", part="cut"))  # 파트 계정은 '도면 카드' 화면이 아니라 날짜 탭에서 본다
+    _login(client, _user("김재단", part="cut"))  # 파트 계정 태블릿도 '도면 카드' 화면을 연다(2026-11-29 — 날짜 탭은 줄 목록)
     html = _get(client, HOME + "?tab=parts")
-    assert "data-foms-home-partslink" not in html and 'data-foms-home-tab="date"' in html and "data-pp-card" in html
+    assert "data-foms-home-partslink" not in html and 'data-foms-home-tab="parts"' in html and "data-pp-card" in html
 
 
 # --------------------------------------------------------------------------- #
@@ -477,7 +477,7 @@ def test_cards_point_images_at_thumb_route_lazily(client, cohort):
     ids = _seed_day(me, park)
     _order("서류", _files("oc", 1, ext="pdf"))
     _login(client, me)
-    block = _parts_block(_first_pane(_get(client, HOME)))
+    block = _parts_block(_first_pane(_get(client, HOME + "?tab=parts")))
     imgs = re.findall(r'<img class="pp-thumb" src="([^"]+)" loading="lazy"', block)
     assert len(imgs) == 4 and f"/erp/production/parts/thumb/{ids['a']}?key=oa/d1.png" in [i.replace("%2F", "/") for i in imgs]  # d0 = 내 공정
     assert 'class="pp-img pp-file" href="/api/files/view/oc/d0.pdf"' in block and "<b>PDF</b>" in block
@@ -490,10 +490,10 @@ def test_replaced_drawing_line_and_cap_notice(client, cohort, monkeypatch):
     # 옛 판(교체돼 지금 확정 도면에 없는 key)에 같은 시트 신원으로 재단 완료 — 새 판 카드에 전 판 진행 한 줄
     _mark(order, "oa/old0.png", "cut", "DONE", picked=me, done=me, names=("김재단", "김재단"), sheet_id="oa-s0")
     _login(client, me)
-    block = _parts_block(_first_pane(_get(client, HOME)))
+    block = _parts_block(_first_pane(_get(client, HOME + "?tab=parts")))
     assert block.count('class="pp-replaced"') == 1 and "옛 도면으로 재단 완료(김재단)" in block
     assert 'data-pp-count="unseen">3<' in block  # 새 판은 안 봄부터
     monkeypatch.setattr("foms.services.production.part_board.PART_BOARD_CARD_CAP", 2)
-    block = _parts_block(_first_pane(_get(client, HOME)))
+    block = _parts_block(_first_pane(_get(client, HOME + "?tab=parts")))
     assert block.count("data-pp-card ") == 2 and "1장이 더 있어요. [찾기]에서 손님 이름으로 찾아 주세요." in block
     assert 'data-pp-count="all">3<' in block  # 숫자는 캡과 무관하게 모두 센다

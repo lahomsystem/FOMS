@@ -52,7 +52,7 @@ def test_board_request_dialog_end_to_end(client, cohort, tmp_path):
     login(client, part)
     set_cookies(client, TABLET)
     page = tmp_path / "board.html"
-    page.write_text(client.get("/erp/production/home?day=none").get_data(as_text=True), encoding="utf-8")
+    page.write_text(client.get("/erp/production/home?tab=parts&day=none").get_data(as_text=True), encoding="utf-8")
     sids = [f["sheet_id"] for f in db_session.get(Order, seed.id).structured_data["drawing_current_files"]]
     block = {"kind": "revise", "text": "도면 고치는 중", "why": REVISING}
     ok = {"success": True, "data": {"keys": [seed.keys[0], seed.keys[1]], "block": block, "request": {"id": "fr_x", "numbers": [1, 2]}}}
