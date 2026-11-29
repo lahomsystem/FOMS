@@ -3374,6 +3374,12 @@
   - 합친 뒤 펜 시험 일곱 파일 `66 passed` · 합친 걸음(로컬 5763 · 펜 켬): 재단 첫 화면 줄 4 · 카드 0 · [도면으로 보기] 주소 `?tab=parts&part=cut&day=` → 판 카드 7 · 뷰어 [기록 쓰기] → live · ink · touch · pen 넷 받음 · 안 누른 채 움직임 선 0 → 그으면 생김 → 뗀 뒤 안 늚 · 알림 줄 글 '상차 11/26 지남' · 5xx 0 · 4xx 0 · 앱 JS 오류 0.
 - **운영 반영(11-29 20:41) = PR #948 머지 `f5b51099`** — CI 여섯 갈래(harness · perf-gate · pg-lane · test 1 ~ 3) 모두 통과 뒤 머지 · `[일치] production: f5b51099 배포됨 status=SUCCESS`. 로그인 없는 확인: 운영 정적 파일 넷(pen-touch.js `FomsPenTouch` · home.css `is-notice` · parts-sync.js `applyFinish` · parts.css `line-clamp: 3`) 200 · 새 내용. 운영 화면 읽기 확인은 안 함(시험 계정은 사장님 요청 때만). 작업 폴더 `c:/tmp/foms-promo-1129h` 지우기 실패(권한 거부 — 그대로 둠, 남은 폴더 여섯은 사장님께 알림).
 - **스테이징 올림 둘째 묶음(11-29 20:48 push · 20:54 CI) = `22ae4d638`** — 상차 글 '지남' / '함' · 파트 계정 첫 화면 줄 목록 · 펜 딜레이 · 펜 찍기 + 지방 카드 시험 고침 + 문서. smoke `23283 passed, 846 skipped` · `171 passed` · harness `688 passed`(`smoke_push144.log`) · CI 넷 성공 · `[일치] staging: 22ae4d63 배포됨 status=SUCCESS`. (rebase 때 남의 커밋 `c064cf5c` 위로 얹힘 — 겹침 없음.)
+- **사장님 답 88 · 89(11-29 21:00, 글자 그대로)**: 88 둘째 묶음 넷(파트 계정 첫 화면 · 상차 글 · 펜 딜레이 · 펜 찍기) 운영 = "지금 운영에 올림 (Recommended)" / 89 아침 알림("어제부터 내 작업 N장") = "카드 판에만 두기 (Recommended)".
+  - 88 → `promote/tablet-prod-ui-1129i`(`c:/tmp/foms-promo-1129i`): 스테이징 `339e4516e..22ae4d638` 가운데 이 세션 커밋 여덟(남의 `c064cf5c6` 뺌) → 코드 다섯 옮겨짐(겹침은 문서뿐). `APP_OK` · 인벤토리 최신 · 스캔 다섯 0 · 닿는 시험 `3710 passed, 1 skipped`. **PR #949** 열림(CI 기다림).
+- **hold-badge 끝(11-29 21:05) — 가지 `fc82b5709` → 세션 `736d6386f`(겹침 없음).** 답 87: 보류 주문(상태 `ON_HOLD` 이거나 hold 축 `HELD` — `erp_display.erp_row_is_on_hold`, 쿼리 0) 줄의 단계 배지 옆에 주황 '보류' 표(`.foms-hold-tag` — 생산 화면 보류 표와 같은 색 토큰 · 글 대비 6.92:1). 붙는 곳 다섯: ERP 주문 대시보드 PC 표 · 태블릿 표 · 폰 목록 카드 / 도면 작업실 PC 줄 · 폰 카드. erp-pro.css 핀 `20261129h`. 줄 키 전 · 후 같음 · 쿼리 대시보드 9 → 9 · 작업실 5 → 5. 내가 본 것: diff · PC 대시보드 사진. 일꾼 시험 닿는 197파일 `3615 passed, 7 skipped` · harness `688 passed`.
+  - 합친 뒤 닿는 시험 `1 failed, 1780 passed`: 실패 = `tests/contracts/runtime/foms_namespace_surface_tests.py` 의 표시 모듈 공개 이름 고정 목록(새 함수 미등재) → 등재해 `177 passed`.
+  - **일꾼이 정한 것**: 작업실 줄은 '상태' 칸 배지 뒤 · PC 대시보드는 보류 줄이 있으면 단계 칸 80 → 118px(같은 줄에 두느라). 붙이지 않은 곳: 태블릿 상세 시트 머리 · 작업실 태블릿 갤러리 · 폰 홈 타워.
+  - **사장님께 여쭐 것(옛날부터 있던 것 — 안 고침)**: PC 주문 대시보드 단계 배지가 회색(무채색 배지 금지 규칙) · 폰 · 태블릿 '도면' 배지 대비 4.23:1(4.5 미만).
 - 13:33 claude_master 잠금 = 다른 창(foms-ed, 온톨로지 — 운영 계산기 옵션 넣기 스크립트 끝 잠금). 그 창은 내 "끝" 한 줄을 기다렸다가 풀기 → 넣기 → 잠금 하기로. 사진 `scratchpad/pen_staging/shots/`(스테이징 — 진짜 같은 손님 이름, 밖에 안 냄) · `scratchpad/sim/w1129b_pen/shots/`(로컬).
 
 ### 지금 상태(옛 기록 — 11-27 낮, CTX-GATE 55%. 최신은 바로 위 절들)
