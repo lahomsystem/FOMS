@@ -121,6 +121,19 @@ def test_g4_board_card_item_text_unlinked_vs_linked(app) -> None:
     assert (cards["g4/d1.png"]["item_label"], cards["g4/d1.png"]["item_spec"]) == ("현관 신발장", "W1200")
 
 
+def test_g4_single_item_order_keeps_spec_and_color_on_unlinked_sheet(app) -> None:
+    """사장님 답 53 "품목 하나면 치수 그대로" — 품목이 하나뿐인 주문은 못 이은 장도 G4 전 꼴(치수 · 색 · 이름). 대조: 품목 둘 = 이름만."""
+    row = {"v3_product_label": "안방 붙박이장", "v3_spec_display": "W3000 × D620", "v3_material": "포그그레이"}
+    one = {"items": [{"product_name": "안방 붙박이장", "spec_width": "3000", "spec_depth": "620", "color": "포그그레이"}]}
+    assert card_item_parts(one, {"key": "a.png"}, row) == ("안방 붙박이장", "W3000 × D620", "포그그레이")
+    two = {"items": [*one["items"], {"product_name": "현관 신발장", "spec_width": "1200"}]}
+    assert card_item_parts(two, {"key": "a.png"}, row) == ("안방 붙박이장", "", "")
+    admin = _user("정관리", role="ADMIN", team="CS")
+    _order("바다", _files("g4one", 2), items=[{"product_name": "안방 붙박이장", "spec_width": "3000", "color": "포그그레이"}])
+    for card in _today(_board(admin, "cut"))["cards"]:  # 두 장 모두 못 이었지만 품목이 하나 → 치수 · 색 그대로
+        assert (card["item_label"], card["item_spec"], card["item_color"]) == ("안방 붙박이장", "W3000", "포그그레이")
+
+
 # --------------------------------------------------------------------------- #
 # D5 — 완료 글 칸은 글만
 # --------------------------------------------------------------------------- #
