@@ -3257,6 +3257,16 @@
 - **18:11 smoke 2 실패 → 안 올림**(`safe_push` 가 막음, `smoke_push140.log` `2 failed, 23203 passed`): ① `test_confirm_drawing_gate::test_main_axis_raw_stage_writer_files_are_pinned` — 새 모듈 `hold_axis_release.py` 가 MAIN 축 쓰기 파일 고정 목록에 없음(일꾼의 `-k` 거르기에 안 잡힌 시험). 도면 게이트 검토: 이 모듈은 단계를 옮기지 않고 이미 정해진 축에서 옛 status 칸만 다시 계산 → 목록에 까닭과 함께 등재(`68a22adde`). ② `test_cs_realtime_metrics::test_the_board_and_morning_report_show_numbers_but_no_staff`(다른 창 시험) — 화면에 직원 번호 표지 `4242` 가 없어야 한다는 시험인데, 내 작업 폴더 템플릿 묶음 지문(`foms_release_id` — 파일 mtime · 크기)이 우연히 `…534242d…` 라 걸림. 코드 탓 아님 → 템플릿 한 파일 mtime 만 바꿔(`touch`, git 변화 0) 지문을 바꿈. **그 시험은 지문에 따라 우연히 깨질 수 있음(다른 창 몫 — 알림만).**
 - **보류 고침 둘 스테이징 `6b96b665c`**(18:20, 다시 올림): smoke `23205 passed, 846 skipped` · `171 passed` · harness `688 passed`(종료 0) · CI 넷 초록(PostgreSQL Lane 포함) · 배포 확인. 스테이징 읽기 확인: 생산 화면 다섯 200 · 5xx 0 · 4xx 0 · JS 오류 0 · 새 `tablet-domain-sheets.js?v=20261129r` 200(안내 글 표시 있음). 스테이징은 생산 단계 주문이 없어 보류 길을 직접 눌러 보지는 못함(로컬 준비물 · 시험으로 확인). 운영은 아직(사장님께 여쭘).
 - **사장님 답 77**(18:30 쯤, 물음 창): 보류 고침 둘 운영 = **"지금 운영에 올림"**. **운영 PR #947 머지 `51937e40`**: 커밋 셋(`d0613db68` 안내 글 · `b0d94686b` 보류 축 풀기 · `68a22adde` 고정 목록 등재)만 cherry-pick, 부딪힘 0 · 검사 6 통과 · Railway `51937e40 배포됨 status=SUCCESS` · 운영 `tablet-domain-sheets.js?v=20261129r` 200(로그인 없이, 새 표시 있음). 운영 계정은 쓰지 않음. 현장 알람 줄 운영 집계: 아직 0건. `c:/tmp/foms-promo-1129g` 는 등록만 지워지고 폴더가 남음(Permission denied — 사장님이 지우셔야 함).
+- 문서 올림: 스테이징 `2d6e67df0`(CI 초록 · 배포 확인).
+- **사장님 "계속진행" → 답 78 ~ 81**(11-29 18:50 쯤, 물음 창 — 글자 그대로):
+  - 답 78 다음 일(여럿 고름) = **"운영 화면 읽기 확인, 남은 작은 것 고치기, 바뀐 화면 다시 평가, 옛 '보류' 주문 4건 조사"** — 넷 다.
+    - 운영 화면 읽기 확인: 운영 측정 계정 한 번 풀어 읽기만 · 끝나면 잠금(물음 글 그대로 — 이번 한 번).
+    - 남은 작은 것 셋: 다른 검수 직원이 마지막 장을 끝내면 내 카드에도 [제작 완료] 바로 · 150% 카드 품목 줄 잘림 · 같은 요청 두 번 보냈을 때 영어 오류 글.
+    - 다시 평가: 코드 안 바꿈, 찾은 것만. 옛 보류 4건: 읽기만, 고치지 않음.
+  - 답 79 '작업 중' 탭 카드 = **"그림 되살리기"** — 전처럼 카드마다 그림 · 눌러 크게 보기(화면 다시 길어짐).
+  - 답 80 공정 칸 이름 = **"이름 다 보이게"** — 칸을 넓혀 '김재단 외 1' 다 보이게, 날짜 탭 줄 +21.
+  - 답 81 0/4 물음 = **"지금처럼 창 하나"** — 안 바꿈.
+  - 일꾼 넷(바탕 `2d6e67df0`, 공통 `scratchpad/briefs/common_1129e.md`): `fix-thumb-names`(b1 `work/fix-thumb-names`, 핀 `s` — 답 79 · 80 · 150% 품목 줄) · `fix-finish-live`(b2 `work/fix-finish-live`, 핀 `t` — 다른 검수 직원 뒤 단추 · 다시 보내기 영어 글) · `rereview-1129b`(b4 `work/rereview-1129b` — 코드 안 바꿈) · `probe-old-hold`(b5 `work/probe-old-hold` — 읽기만). 운영 읽기 확인은 내가.
 - 13:33 claude_master 잠금 = 다른 창(foms-ed, 온톨로지 — 운영 계산기 옵션 넣기 스크립트 끝 잠금). 그 창은 내 "끝" 한 줄을 기다렸다가 풀기 → 넣기 → 잠금 하기로. 사진 `scratchpad/pen_staging/shots/`(스테이징 — 진짜 같은 손님 이름, 밖에 안 냄) · `scratchpad/sim/w1129b_pen/shots/`(로컬).
 
 ### 지금 상태(옛 기록 — 11-27 낮, CTX-GATE 55%. 최신은 바로 위 절들)
