@@ -18,6 +18,7 @@
   var NEAR = 8; // 뗀 자리가 단추 밖이어도 이만큼은 같은 단추
   var MOVE = 24; // 닿은 동안 이보다 많이 움직이면 끌기(찍기 아님)
   var HOLD = 1200; // 이보다 오래 대고 있으면 찍기 아님
+  var FIRM = 0.04; // 눌렀다고 보는 필압(11-29 공장 태블릿 사진: 찍는 순간 0.07, 펜을 드는 동안 0.01 이 17번 — 떠서 멀어지는 움직임까지 '끌기'로 세어 찍기가 버려졌다)
   var GUARD = 800; // 내가 누른 뒤 이 안에 오는 브라우저 click 하나는 막는다
   var ACT = 'button, a[href], [role="button"], [role="tab"], summary, label, input[type="checkbox"], input[type="radio"]';
   var SKIP = '[data-pp-v-zoom], [contenteditable="true"], [data-foms-pen-tap-off]';
@@ -79,13 +80,25 @@
       if (!el) { if (DEBUG && nearest(e.clientX, e.clientY, SNAP * 2)) { count('tries'); count('gap'); } return; }
     }
     count('tries');
-    cand = { id: e.pointerId, el: el, x: e.clientX, y: e.clientY, t: now(), maxd: 0, snapped: snapped, cancelled: false, felt: e.pressure > 0 };
+    cand = { id: e.pointerId, el: el, x: e.clientX, y: e.clientY, t: now(), maxd: 0, snapped: snapped, cancelled: false, felt: e.pressure > 0,
+      firm: e.pressure >= FIRM, lx: e.clientX, ly: e.clientY };
     press(el, true);
+  }
+  function retarget(e) { // 뜬 채(약한 필압) 온 누름 뒤 진짜로 눌린 자리 — 거기 단추로 다시 잡는다(없으면 처음 단추 그대로)
+    var el = actOf(typeof document.elementFromPoint === 'function' ? document.elementFromPoint(e.clientX, e.clientY) : null);
+    var snapped = false;
+    if (!el) { el = nearest(e.clientX, e.clientY, SNAP); snapped = !!el; }
+    if (el && el !== cand.el) { press(cand.el, false); cand.el = el; cand.snapped = snapped; press(el, true); }
+    cand.x = e.clientX; cand.y = e.clientY; cand.maxd = 0;
   }
   function onMove(e) {
     if (!cand || e.pointerId !== cand.id) { return; }
+    var p = typeof e.pressure === 'number' ? e.pressure : null;
+    if (p !== null && p >= FIRM && !cand.firm && !cand.cancelled) { cand.firm = true; retarget(e); } // 늦게 눌림 — 그 자리부터 다시 센다
+    if (p !== null && p > 0 && p < FIRM && cand.firm && !cand.cancelled) { count('early'); finish(cand.lx, cand.ly); return; } // 눌렀다 약해짐 = 뗌(떠서 멀어지는 움직임은 안 센다)
     var d = Math.sqrt(Math.pow(e.clientX - cand.x, 2) + Math.pow(e.clientY - cand.y, 2));
     if (d > cand.maxd) { cand.maxd = d; }
+    if (p === null || p >= FIRM || !cand.firm) { cand.lx = e.clientX; cand.ly = e.clientY; }
     // 펜을 들었는데 기기가 up 을 늦게 주는 꼴 — 필압이 있던 누름에서 필압 0 이 오면 그때를 뗀 때로 본다(pen-input 의 닿음 판정
     // foms-production-pen-touch.js 와 같은 식: 필압을 한 번이라도 본 뒤에만, 필압을 늘 0 으로 주는 기기는 up 만 본다)
     if (typeof e.pressure === 'number') {
@@ -150,7 +163,7 @@
       var avg = ms.length ? Math.round(ms.reduce(function (a, b) { return a + b; }, 0) / ms.length) : 0;
       var max = ms.length ? Math.max.apply(null, ms) : 0;
       var miss = n.move + n.out + n.long + n.gap + n.stage;
-      return '펜 찍기 ' + n.tries + ' · 됨 ' + n.hits + '(브라우저 click 도 옴 ' + n.native + ' · 필압 0 에서 뗌 ' + n.early + ') · 안 됨 ' + miss + '(움직임 ' + n.move + ' · 밖에서 뗌 ' + n.out +
+      return '펜 찍기 ' + n.tries + ' · 됨 ' + n.hits + '(브라우저 click 도 옴 ' + n.native + ' · 필압 약해져 뗌 ' + n.early + ') · 안 됨 ' + miss + '(움직임 ' + n.move + ' · 밖에서 뗌 ' + n.out +
         ' · 오래 댐 ' + n.long + ' · 틈 ' + n.gap + ' · 그림 칸이 먹음 ' + n.stage + ') · 반응 평균 ' + avg + 'ms 최대 ' + max + 'ms';
     },
     counts: function () { return DEBUG ? JSON.parse(JSON.stringify(n)) : null; }
