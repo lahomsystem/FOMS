@@ -23,7 +23,7 @@ from foms.services.production.part_mark_decide import decide_mark
 from foms.services.production.part_mark_rules import NEW_STALE_MESSAGE, MarkSnapshot, action_target
 from models import SecurityLog, User
 from tests.domains.test_production_multi_holder_board import CUT_ADMIN, _node, _page, _post, cohort  # noqa: F401
-from tests.support.production_factory_seed import HOME_NONE
+from tests.support.production_factory_seed import PART_NONE
 from tests.support.production_part_claim_seed import (HISTORY, HOME_MINE, Seed, code, events, login, make_order, make_user,
                                                        mark, patch_sd, row)
 
@@ -228,7 +228,7 @@ def test_js_part_account_window_has_no_people_and_failed_list_keeps_todays_windo
     kim, lead = make_user("김재단", part="cut"), make_user("박반장", lead=True)
     make_user("오재단", part="cut")
     page = tmp_path / "kim.html"
-    page.write_text(_page(client, kim, HOME_NONE), encoding="utf-8")
+    page.write_text(_page(client, kim, PART_NONE), encoding="utf-8")
     res = _node(page, {"steps": [{"do": "click", "key": order.keys[0], "act": "take"}, {"do": "wait"}, {"do": "direct"}]})
     mine = res["out"][1]["modal"]
     assert res["calls"] == [] and mine["choices"] == [] and mine["line"] == "미정 → 작업 중 · 김재단"  # 사람 단추 0 · 읽기 0

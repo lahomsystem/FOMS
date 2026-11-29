@@ -23,7 +23,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from models import Order
-from tests.support.production_factory_seed import HOME_NONE, TABLET, set_cookies
+from tests.support.production_factory_seed import PART_NONE, TABLET, set_cookies
 from tests.support.production_part_claim_seed import login, make_order, make_user
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -55,7 +55,7 @@ def _page(client, tmp_path: Path) -> Path:
     who = make_user("박재단", part="cut")
     login(client, who)
     set_cookies(client, TABLET)
-    resp = client.get(HOME_NONE)
+    resp = client.get(PART_NONE)
     assert resp.status_code == 200, resp.status_code
     html = resp.get_data(as_text=True)
     assert html.count("data-pp-viewer") == 1 and "data-pp-v-zoom" in html

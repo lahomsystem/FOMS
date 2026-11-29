@@ -130,7 +130,7 @@ def test_chips_two_for_part_three_for_lead_and_board_lists_dropped_orders(client
     kim, _oh, _edge, lead = _people()
     order = _order("정하늘", 3, day=None)
     _take(client, kim, order, 0)
-    part = _page(client, kim, HOME + "?day=none")
+    part = _page(client, kim, HOME + "?tab=parts&day=none")
     chips = re.findall(r'data-pp-view="(\w+)"[^>]*>([^<]+)<small', part)
     assert [(v, t.strip()) for v, t in chips] == [("all", "남은 도면"), ("done", "완료")]  # '내 작업'만 없앰(답 10) · 내 공정 뺀 수 = '남은 도면'(UI 평가 D4)
     assert 'data-pp-count="all">2<' in part and f'data-pp-orders="{order.id}"' in part  # 내 카드 한 장이 빠진 판 = 그 날 주문을 같이 받는다
@@ -151,7 +151,7 @@ def test_morning_chip_view_goes_to_my_steps_tab(client, cohort):
     db_session.add(ProductionPartMark(order_id=order.id, drawing_key=order.keys[0], part="cut", state="NEED", picked_by_user_id=kim.id,
                                       picked_by_name=kim.name, picked_at=old, updated_by_user_id=kim.id, updated_at=old))
     db_session.commit()
-    html = _page(client, kim)
+    html = _page(client, kim, HOME + "?tab=parts")
     assert 'aria-controls="pp-mpop">어제부터 내 작업 1장' in html
     assert re.findall(r'<a href="([^"]*)" aria-label="[^"]*보기">보기</a>', html) == [HOME_MINE]  # 빈 #pp-mine 대신 '내 공정' 탭
 
@@ -169,7 +169,7 @@ def test_my_steps_strip_groups_done_words_and_no_undo_for_part_staff(client, coh
     _take(client, kim, c, 0)
     _done(client, kim, c, 0)
     html = _page(client, kim, HOME_MINE)
-    date = _page(client, kim, HOME + "?day=none")
+    date = _page(client, kim, HOME + "?tab=parts&day=none")
     scr = _screen(html)
     rows = re.findall(r'<button type="button" class="fph-sd([^"]*)" data-flow-day="([^"]+)" aria-pressed="(\w+)">\s*'
                       r'<span class="fph-sd__d"><b>([^<]+)</b><small>([^<]*)</small></span>\s*<span class="fph-sd__mid"></span>\s*'
@@ -307,7 +307,7 @@ def test_js_take_and_join_leave_the_board_with_count_and_words(client, cohort, t
     kim, oh, _edge, _lead = _people()
     order = _order("정하늘", 2, day=None)
     _take(client, oh, order, 1)
-    html = _page(client, kim, HOME + "?day=none")
+    html = _page(client, kim, HOME + "?tab=parts&day=none")
     took = _post(client, kim, _body(order, 0, "take", "none"))
     joined = _post(client, kim, _body(order, 1, "join", "need", seen_by=oh.id))
     res = _node(html, tmp_path, {"href": HOME + "?day=none", "posts": [took, joined], "steps": [
@@ -363,7 +363,7 @@ def test_js_sync_mine_now_and_not_mine_reload_the_day_pane(client, cohort, tmp_p
     order = _order("정하늘", 3, day=None)
     _take(client, oh, order, 1)
     _take(client, kim, order, 2)
-    url = HOME + "?day=none"
+    url = HOME + "?tab=parts&day=none"
     html = _page(client, kim, url)
     since = re.search(r'data-pp-since="([^"]+)"', html).group(1)
     assert f'data-pp-orders="{order.id}"' in html and f'data-key="{order.keys[2]}"' not in html

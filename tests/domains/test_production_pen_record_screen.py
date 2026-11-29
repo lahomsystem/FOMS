@@ -28,7 +28,7 @@ import foms.web.production.home as home_view
 from db import db_session
 from foms.services.production import pen_record
 from models import Order
-from tests.support.production_factory_seed import HOME_NONE, TABLET, set_cookies
+from tests.support.production_factory_seed import PART_NONE, TABLET, set_cookies
 from tests.support.production_part_claim_seed import login, make_order, make_user
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -112,7 +112,7 @@ def _seed(client):
 
 
 def _home(client) -> str:
-    resp = client.get(HOME_NONE)
+    resp = client.get(PART_NONE)
     assert resp.status_code == 200, resp.status_code
     return resp.get_data(as_text=True)
 

@@ -167,7 +167,7 @@ def test_query_counts_stay_with_finished_orders_on_screen(client, cohort, crew):
     admin = make_user("관리자", team="CS", role="ADMIN")
     working = _order("정하늘", 2)
     _take(client, kim, working, 0)
-    screens = {"date": (kim, HOME, TABLET), "mine": (kim, MINE, TABLET), "changes": (kim, HOME + "?tab=changes", TABLET),
+    screens = {"date": (kim, HOME, TABLET), "board": (kim, HOME + "?tab=parts", TABLET), "mine": (kim, MINE, TABLET), "changes": (kim, HOME + "?tab=changes", TABLET),
                "find": (kim, HOME + "?tab=all", TABLET), "crew": (admin, HOME + "?tab=crew", TABLET),
                "parts": (admin, HOME + "?tab=parts&part=cut", TABLET), "steps": (lead, HOME + "?tab=steps", TABLET),
                "pc_find": (lead, HOME + "?tab=all", PC), "counts": (kim, HOME + "?view=counts", TABLET)}
@@ -180,5 +180,5 @@ def test_query_counts_stay_with_finished_orders_on_screen(client, cohort, crew):
         _to_construction(order.id)
     after = {name: _q(client, who, url, cookies) for name, (who, url, cookies) in screens.items()}
     assert after == before  # (전체 SQL 수, 표시 줄 표 SQL 수) 탭마다 그대로
-    assert after["mine"][1] == 1 and after["mine"][0] == after["date"][0] - 1  # 표시 줄 한 번 · 날짜 탭 − 아침 칩
+    assert after["mine"][1] == 1 and after["mine"][0] == after["board"][0] - 1  # 표시 줄 한 번 · 판(도면 카드 화면) − 아침 칩
     assert len(_ctx(client, kim, MINE)["my_steps"]["done"]) == 2  # 그 한 번에 제작 완료 주문 둘이 실려 왔다

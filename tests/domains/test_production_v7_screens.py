@@ -31,7 +31,7 @@ def test_파트_계정_기다림_묶음은_카드_위_머리에_마감_칩에_�
     me, park = _user("김재단", part="cut"), _user("박재단", part="cut")
     ids = _seed_day(me, park)
     _part_login(client, me)
-    block = _parts_block(_first_pane(_get(client, HOME)))
+    block = _parts_block(_first_pane(_get(client, HOME + "?tab=parts")))
     assert block.index('class="fph-pane__g pp-wait-g"') < block.index("data-pp-grid")
     head = block.split('class="fph-pane__g pp-wait-g"')[1].split("</h3>")[0]
     assert '<small><span class="is-late">마감 ' in head and "지났어요</span> · 도면이 오면 여기 나와요</small>" in head

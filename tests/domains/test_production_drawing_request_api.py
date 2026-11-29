@@ -357,7 +357,7 @@ def cohort(monkeypatch):
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", "all")
 
 
-def _board(client, user, url: str = "/erp/production/home?day=none") -> str:
+def _board(client, user, url: str = "/erp/production/home?tab=parts&day=none") -> str:  # 파트 계정 판 = 도면 카드 화면(11-29)
     login(client, user)
     set_cookies(client, TABLET)
     return client.get(url).get_data(as_text=True)

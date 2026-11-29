@@ -82,7 +82,7 @@ def test_날짜_탭_파트_계정_두_공장_모두_같은_수(client, cohort, f
     me = sq._login(client, f"재단{factory}", part="cut")
     if factory == 2:
         _second_factory(me)
-    _small, big, html = _measure(client, HOME_URL, me, (3200 + factory * 200, 3300 + factory * 200))
+    _small, big, html = _measure(client, HOME_URL + "?tab=parts", me, (3200 + factory * 200, 3300 + factory * 200))  # 판 = 도면 카드 화면(11-29)
     assert "data-pp-elsewhere " in html and "pp-otherg" in html  # 남의 공장 카드 묶음이 섰다
     assert big <= ABS_QUERY_CAP + PART_SCREEN_EXTRA_QUERIES and big == MEASURED["date_part"], (factory, big)
 
@@ -90,7 +90,7 @@ def test_날짜_탭_파트_계정_두_공장_모두_같은_수(client, cohort, f
 def test_날_조각_파트_계정(client, cohort):
     me = sq._login(client, "조각재단", part="cut")
     day = (get_today_kst() + datetime.timedelta(days=1)).isoformat()
-    _small, big, html = _measure(client, f"{HOME_URL}?day={day}&view=day", me, (3800, 3900))
+    _small, big, html = _measure(client, f"{HOME_URL}?tab=parts&day={day}&view=day", me, (3800, 3900))
     assert "data-pp-elsewhere " in html
     assert big <= DAY_PANE_QUERY_CAP and big == MEASURED["day_part"], big
 

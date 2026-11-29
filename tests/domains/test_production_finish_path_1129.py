@@ -22,7 +22,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from db import db_session
 from models import Order
 from tests.domains.test_production_multi_holder_board import _act, _card, _node, _page, cohort  # noqa: F401
-from tests.support.production_factory_seed import HOME_NONE, TABLET, factory_user, mixed_order, put_mark, set_cookies, set_factory_done
+from tests.support.production_factory_seed import HOME_NONE, PART_NONE, TABLET, factory_user, mixed_order, put_mark, set_cookies, set_factory_done
 from tests.support.production_home_step_panel_seed import add_order, get_html
 from tests.support.production_part_claim_seed import HOME_MINE, login, mark
 
@@ -86,8 +86,8 @@ def test_검수_카드에_제작_완료가_보이고_다른_사람에게는_없�
         out = _node(page, {"steps": [{"do": "parity"}]})["out"][0]
         assert out["diffs"] == [] and out["cards"] > 0, (name, out["diffs"])
     # 대조군 — 재단 · 엣지 · 조립 계정, 반장 · 관리자의 검수 판
-    for who, url in ((factory_user("김재단", part="cut"), HOME_NONE), (factory_user("박엣지", part="edge"), HOME_NONE),
-                     (factory_user("최조립", part="assemble"), HOME_NONE),
+    for who, url in ((factory_user("김재단", part="cut"), PART_NONE), (factory_user("박엣지", part="edge"), PART_NONE),
+                     (factory_user("최조립", part="assemble"), PART_NONE),
                      (factory_user("박반장", lead=True), HOME_NONE + "&tab=parts&part=inspect"),
                      (factory_user("정관리", role="ADMIN", team=None), HOME_NONE + "&tab=parts&part=inspect")):
         assert FINISH not in _page(client, who, url), who.name

@@ -17,6 +17,8 @@ from tests.support.production_part_claim_seed import Person, Seed, make_order, m
 TABLET = {"foms_ptr": "coarse", "foms_vw": "wide", "foms_scr": "1280"}
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
 HOME_NONE = "/erp/production/home?day=none"
+#: 파트 계정 태블릿의 그 날 도면 카드 판(2026-11-29 — 날짜 탭은 반장과 같은 줄 목록, 판은 [도면으로 보기] = ?tab=parts).
+PART_NONE = "/erp/production/home?tab=parts&day=none"
 
 
 def factory_user(name: str, *, factory: int = 1, part: Optional[str] = None, lead: Optional[bool] = None,

@@ -142,7 +142,7 @@ def test_도면_카드와_카드_판_작은_칸에_시공일(client, cohort) -> 
     wait = _order("카드도면집", [], stage="DRAWING")
     nodraw = _order("카드빈집", [])
     _login(client, me)
-    pane = _first_pane(get_html(client, HOME))
+    pane = _first_pane(get_html(client, HOME + "?tab=parts"))  # 파트 계정 판 = 도면 카드 화면(2026-11-29)
     block = pane.split('class="fph-parts"')[1].split('class="fph-pane__now"')[0]
     cards = re.findall(rf'data-pp-card data-order-id="{a.id}".*?</article>', block, re.S)
     assert len(cards) == 2

@@ -24,7 +24,7 @@ from foms.services.production.part_mark_gates import HOLD_MESSAGE
 from models import Order
 from tests.domains.test_drawing_request_js import BOARD_CHECK, _node as _rq_node
 from tests.domains.test_production_multi_holder_board import CUT_ADMIN, _act, _card, _node, _page, _post, cohort  # noqa: F401
-from tests.support.production_factory_seed import HOME_NONE, TABLET, factory_user, mixed_order, set_cookies
+from tests.support.production_factory_seed import HOME_NONE, PART_NONE, TABLET, factory_user, mixed_order, set_cookies
 from tests.support.production_part_claim_seed import login, make_order, make_user, mark, patch_sd, row
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -42,7 +42,7 @@ def _body(order, j: int, action: str, **extra) -> dict:
 def test_bulk_button_drops_all_word_for_one_sheet(client, cohort, tmp_path):  # noqa: F811
     order = make_order(2)
     kim = make_user("김재단", part="cut")
-    html = _page(client, kim, HOME_NONE)
+    html = _page(client, kim, PART_NONE)
     assert '장<span data-pp-all> 모두</span> 기본</span>' in html  # 두 장 = "남은 2장 모두 기본"
     page = tmp_path / "kim.html"
     page.write_text(html, encoding="utf-8")
@@ -53,7 +53,7 @@ def test_bulk_button_drops_all_word_for_one_sheet(client, cohort, tmp_path):  # 
     first, after = res["out"][0], res["out"][3]
     assert (first["count"], first["all_hidden"]) == ("2", False)
     assert (after["count"], after["all_hidden"], after["hidden"]) == ("1", True, False)  # "남은 1장 기본"
-    again = _page(client, kim, HOME_NONE)
+    again = _page(client, kim, PART_NONE)
     assert '장<span data-pp-all hidden> 모두</span> 기본</span>' in again  # 서버가 다시 그려도 같은 글
 
 
@@ -66,7 +66,7 @@ def test_undo_row_puts_name_on_its_own_line_server_and_js(client, cohort, tmp_pa
     login(client, kim)
     assert mark(client, order, 0, "cut", "take", "none").status_code == 200
     assert mark(client, order, 0, "cut", "done", "need").status_code == 200
-    html = _page(client, kim, HOME_NONE)
+    html = _page(client, kim, PART_NONE)
     card = _card(html, order.keys[0])
     assert '<span>재단 완료<span class="pp-who"><span class="pp-sep"> · </span>김재단</span></span>' in card
     assert '>재단 완료 · 김재단</span>' in card  # 완료 칸 글(넓은 칸 · 다른 칸 보기)은 지금 글 그대로
@@ -141,7 +141,7 @@ def test_request_window_keeps_the_only_sheet_picked(client, cohort, tmp_path):  
     login(client, part)
     set_cookies(client, TABLET)
     page = tmp_path / "one.html"
-    page.write_text(client.get("/erp/production/home?day=none").get_data(as_text=True), encoding="utf-8")
+    page.write_text(client.get(PART_NONE).get_data(as_text=True), encoding="utf-8")
     sid = db_session.get(Order, seed.id).structured_data["drawing_current_files"][0]["sheet_id"]
     ok = {"success": True, "data": {"keys": [seed.keys[0]], "block": {"kind": "revise", "text": "도면 고치는 중", "why": "-"},
                                     "request": {"id": "fr_1", "numbers": [1]}}}
@@ -179,11 +179,11 @@ def test_rework_sheet_card_says_rework(client, cohort):  # noqa: F811
     order = make_order(2)
     kim = make_user("김재단", part="cut")
     patch_sd(order.id, rework={"active": True, "count": 1, "reason": "치수", "keys": [order.keys[0]]})
-    html = _page(client, kim, HOME_NONE)
+    html = _page(client, kim, PART_NONE)
     picked, other = _card(html, order.keys[0]), _card(html, order.keys[1])
     assert '<em class="pp-chg">수정 제작</em>' in picked and "수정 제작" not in other  # 고른 도면만
     patch_sd(order.id, rework={"active": False, "count": 1, "reason": "치수", "keys": [order.keys[0]]})
-    assert "수정 제작" not in _card(_page(client, kim, HOME_NONE), order.keys[0])  # 제작 완료로 끝난 회차는 표 없음
+    assert "수정 제작" not in _card(_page(client, kim, PART_NONE), order.keys[0])  # 제작 완료로 끝난 회차는 표 없음
 
 
 def test_hold_why_says_who_to_ask():

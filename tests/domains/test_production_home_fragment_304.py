@@ -41,7 +41,7 @@ def test_home_fragment_answers_304_until_something_changes(client, cohort, who):
     ids = _seed_day(me, park)
     if who == "part":
         _login(client, me)
-        url = HOME
+        url = HOME + "?tab=parts"  # 파트 계정 판 = 도면 카드 화면(2026-11-29)
     elif who == "readonly":
         _login(client, _user("상담", team="CS"))
         url = HOME + "?tab=parts&part=cut"
@@ -94,12 +94,12 @@ def test_negative_control_since_in_etag_breaks_304(client, cohort, monkeypatch):
     _seed_day(me, park)
     _login(client, me)
     monkeypatch.setattr("foms.web.production.home._ETAG_VOLATILE", re.compile(rb"(?!)"))
-    first = _frag(client, HOME)
+    first = _frag(client, HOME + "?tab=parts")
     first_since = re.search(r'data-pp-since="([^"]*)"', first.get_data(as_text=True)).group(1)
     clock["now"] += datetime.timedelta(seconds=30)  # 다음 받아 오기 — 바뀐 것은 기준 시각뿐
-    second = _frag(client, HOME, first.headers["ETag"])
+    second = _frag(client, HOME + "?tab=parts", first.headers["ETag"])
     assert second.status_code == 200 and second.headers["ETag"] != first.headers["ETag"]
     second_body = second.get_data(as_text=True)
     assert f'data-pp-since="{first_since}"' not in second_body and "data-pp-since=" in second_body
     # 같은 대조 화면도 기준 시각만 같으면 304 — 위의 200 은 기준 시각이 ETag 에 섞인 탓이다(다른 까닭이 아님)
-    assert _frag(client, HOME, second.headers["ETag"]).status_code == 304
+    assert _frag(client, HOME + "?tab=parts", second.headers["ETag"]).status_code == 304

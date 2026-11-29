@@ -111,7 +111,7 @@ def test_내_담당은_한_층_맡기_취소_남의_담당은_누름_칸_막힘�
     _mark(order, 2, "edge", "DONE", me)
     me_id, held_id, order_id = me.id, held.id, order.id
     _login(client, me)
-    html = _get(client, HOME)
+    html = _get(client, HOME + "?tab=parts")
     assert 'data-key="한빛/d0.png"' not in html  # 내 작업 카드는 날짜 판에서 빠지고 '내 공정' 탭에 같은 조각(2026-11-28 흐름)
     mine = _card(_get(client, HOME_MINE), "한빛", 0)
     assert '<div class="pp-two is-mine"><button type="button" class="foms-prod-home__btn pp-release" data-pp-act="release">엣지 시작&nbsp;취소</button>' in mine
@@ -145,7 +145,7 @@ def test_손_체크한_파트_카드는_완료_칸이고_단추가_없다(client
     me = _user("김재단", "cut")
     _order("손집", 2, steps=[{"key": "cut", "label": "재단", "done": True, "by_name": "박반장"}])
     _login(client, me)
-    html = _get(client, HOME)
+    html = _get(client, HOME + "?tab=parts")
     card = _card(html, "손집", 0)
     assert 'data-state="hand"' in card and 'class="pp-card is-done"' in card
     assert ('<button type="button" class="fph-wi pp-act pp-st-done pp-hand" aria-disabled="true"' in card
@@ -162,7 +162,7 @@ def test_보류_주문은_완료_기본_카드에도_막힘을_싣고_되돌린_
     _mark(held, 1, "cut", "BASIC", me)
     _mark(held, 2, "cut", "NEED", me)  # = 완료 카드를 되돌린 뒤 상태(내 작업)
     _login(client, me)
-    html = _get(client, HOME) + _get(client, HOME_MINE)  # 담당(d2) = 내 작업 → '내 공정' 탭(2026-11-28 흐름, 같은 조각)
+    html = _get(client, HOME + "?tab=parts") + _get(client, HOME_MINE)  # 담당(d2) = 내 작업 → '내 공정' 탭(2026-11-28 흐름, 같은 조각)
     for j in range(4):  # 완료 · 기본 · 담당 · 안 본 장 모두 같은 막힘 값
         card = _card(html, "보류집", j)
         assert 'data-pp-block="hold" data-pp-block-text="보류 · 자재 기다림"' in card, j
@@ -187,7 +187,7 @@ def test_남은_N장_모두_기본은_막힌_안_본_장을_빼고_창_목록과
     _order("보통집", 2)
     _order("보류한집", 3, hold=True)
     _login(client, me)
-    html = _get(client, HOME)
+    html = _get(client, HOME + "?tab=parts")
     assert '<span class="pp-unseen" data-pp-unseen-text="2">안 본 도면 <b>2</b>장</span>' in html  # 글도 막힌 장 뺌(사장님 2026-11-26 — 두 숫자 같게)
     assert '<span>남은 <span data-pp-count="unseen">2</span>장<span data-pp-all> 모두</span> 기본</span>' in html  # 단추 = 막히지 않은 2장
     bulk = re.search(r'<button type="button" class="foms-prod-home__btn" data-pp-act="bulk"[^>]*>', html).group(0)
@@ -202,7 +202,7 @@ def test_모두_막힌_날은_모두_기본_단추가_숨는다(client, cohort) 
     me = _user("김재단", "cut")
     _order("보류만집", 2, hold=True)
     _login(client, me)
-    html = _get(client, HOME)
+    html = _get(client, HOME + "?tab=parts")
     bulk = re.search(r'<button type="button" class="foms-prod-home__btn" data-pp-act="bulk"[^>]*>', html).group(0)
     assert bulk.endswith(" hidden>") and '<span data-pp-count="unseen">0</span>' in html
     assert '<span class="pp-unseen" data-pp-unseen-text="0">안 본 도면 없어요</span>' in html  # 모두 막힘 = 0장

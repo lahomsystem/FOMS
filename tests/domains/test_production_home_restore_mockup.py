@@ -100,9 +100,9 @@ def test_도면_카드로_보기는_관리자_읽기_전용_태블릿에_고른_
 
 def test_도면_카드로_보기는_파트_계정_PC_폰에는_없다(client, cohort):
     _order("한빛", _files("oa", 2))
-    _login(client, _user("김재단", part="cut"))  # 파트 계정 — 카드가 날짜 탭에 바로 나온다
+    _login(client, _user("김재단", part="cut"))  # 파트 계정 태블릿 — 날짜 탭은 반장과 같은 줄 목록 + 내 파트 판 링크(2026-11-29)
     html = _get(client, HOME)
-    assert _parts_links(html) == [] and "data-pp-card " in html
+    assert _parts_links(html) == [f"{HOME}?tab=parts&amp;part=cut&amp;day={_day(1)}"] and "data-pp-card " not in html
     admin = _user("관리자", team="CS", role="ADMIN")
     _login(client, admin, ptr="fine")  # 마우스 PC
     assert _parts_links(_get(client, HOME)) == []

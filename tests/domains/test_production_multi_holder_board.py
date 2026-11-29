@@ -26,7 +26,7 @@ import pytest
 
 from foms.services.production import mark_crew as mc, part_card_crew
 from foms.services.production.part_card_crew import NBSP, crew_view, with_particle
-from tests.support.production_factory_seed import HOME_NONE, TABLET, factory_user, mixed_order, set_cookies
+from tests.support.production_factory_seed import HOME_NONE, PART_NONE, TABLET, factory_user, mixed_order, set_cookies
 from tests.support.production_part_claim_seed import HOME_MINE, ONE, login, make_order, make_user, mark
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -72,7 +72,7 @@ def _seed(client) -> SimpleNamespace:
     return p
 
 
-def _page(client, who, url: str = HOME_NONE) -> str:
+def _page(client, who, url: str = PART_NONE) -> str:
     login(client, who)
     set_cookies(client, TABLET)
     resp = client.get(url)
@@ -243,7 +243,7 @@ def test_js_redraws_every_card_like_the_server(client, cohort, tmp_path) -> None
     # 파트 계정 = 날짜 판 + '내 공정' 탭(내 작업 카드 · 오늘 끝낸 것 — 2026-11-28 흐름). 끝낸 것은 쓰기 없이 그린다(서버 · JS 같게)
     for who in (p.kim, p.lee, p.park, p.insp):
         shown = 0
-        for url in (HOME_NONE, HOME_MINE):
+        for url in (PART_NONE, HOME_MINE):
             html = _page(client, who, url)
             page = tmp_path / f"board_{who.id}.html"
             page.write_text(html, encoding="utf-8")
