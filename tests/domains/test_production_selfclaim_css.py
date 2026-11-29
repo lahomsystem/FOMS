@@ -28,7 +28,7 @@ CSS_DIR = ROOT / "static/css/contexts/production"
 PIN = "20261129c"
 #: P2(2026-11-23 §4-12 여러 파트 고르기 · 다른 파트 줄 '내 담당')가 parts.css 만 다시 올렸다 — 2026-11-25 D4 [도면 수정 요청] 단추 · 창이
 #: 한 번 더, 여러 명 같이 작업 M2(2026-11-25 multi-holder — [같이 작업] 짝 1.4 : 1 · 이름 두 줄 · 사람 고르기)가 또 한 번 올렸다.
-PARTS_PIN = "20261129e"  # 11-29 e: 크게 보기 아래 줄 [크게] · [도면 수정 요청](G9 · G5) · 11-29 b: 완료 글 칸 글만(D5)
+PARTS_PIN = "20261129g"  # 11-29 e: 크게 보기 아래 줄 [크게] · [도면 수정 요청](G9 · G5) · 11-29 b: 완료 글 칸 글만(D5) · 11-29 g: 카드 b(D5) · 아래 줄 e(G9 · G5) · 창 d(D6 · D7 · D8)를 합친 parts.css
 #: PC 도면 목록 창(2026-11-24 "PC 에서도 도면별로 체크" · 둘째 · 셋째 판)이 pc.css 만 다시 올렸다(home_styles.html · sheet.html 같은 핀).
 #: 2026-11-27 옛 보드 없애기가 [보드 →] 규칙을 지우며 한 번 더 올렸다.
 PC_PIN = "20261127h"
@@ -212,7 +212,9 @@ def test_카드_새_칸() -> None:
                 ".foms-prod-home .pp-modal .pp-mgo--taken", ".foms-prod-home .pp-modal .pp-mgo--release", ".foms-prod-home .pp-modal .pp-mchoices"):
         _rule(parts, sel)
     assert "word-break: keep-all" in _rule(parts, ".pp-merr")
-    assert "background: var(--fph-release-700)" in _rule(parts, ".foms-prod-home .pp-modal .pp-mgo--release")
+    # 실행 단추 색은 둘(2026-11-29 UI 평가 D6) — [시작 취소] 실행 단추도 시작 색(옛 release-700 밤 · 청록 계열은 고르기 칸 흰 단추 글 · 테두리에만)
+    assert "background: var(--fph-brand-dark)" in _rule(parts, ".foms-prod-home .pp-modal .pp-mgo--release")
+    assert "color: var(--fph-release-700)" in _rule(parts, ".foms-prod-home .pp-modal .pp-mchoices .pp-mgo--release")
     # 아침 칩 · 작은 창
     assert "background: var(--fph-old-50)" in _rule(parts, ".pp-mchip") and "position: absolute" in _rule(parts, ".pp-mpop")
     assert "text-decoration: none" in _rule(parts, ".pp-mpop a")  # Bootstrap 밑줄(F7)

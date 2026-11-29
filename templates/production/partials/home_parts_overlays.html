@@ -22,6 +22,9 @@
     <div class="foms-prod-change-modal__foot">
       <button type="button" class="foms-prod-change-modal__btn foms-prod-change-modal__btn--close pp-mbtn" data-pp-modal-close>닫기</button>
       <button type="button" class="foms-prod-change-modal__btn pp-mbtn pp-mgo" data-pp-modal-run>확인</button>
+      {#- 검수 마지막 장 [검수 완료] 창에서만 보이는 둘째 실행 단추(UI 평가 D14, 2026-11-29 "마지막 장 완료 창 안에 '제작 완료도 같이'") —
+          누르면 검수 완료 저장 뒤 지금 제작 완료 API 를 이어서(foms-production-parts-finish.js). 실행 단추 뒤에 둔다(창 실행 단추 = 아래 줄 첫 run) -#}
+      <button type="button" class="foms-prod-change-modal__btn pp-mbtn pp-mgo pp-mgo--done" data-pp-modal-run data-pp-finish hidden>제작 완료도 같이</button>
     </div>
     {% if part_board.mode in ('admin', 'sub') %}{#- 바로 완료(설계서 2026-11-28-production-my-steps-flow §3-7 · 사장님 답 8 "작게 숨김" · 14 "시작 확인 창 안에") —
         반장 · 관리자의 미정 칸 [<파트> 시작] 창에서만 보인다(parts-modal.js). 파트 계정 창에는 이 글이 없다(서버도 check 는 반장 · 관리자만) -#}

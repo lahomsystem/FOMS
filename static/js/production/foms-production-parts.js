@@ -3,7 +3,7 @@
  * 쓰기(작업 시작 · 같이 작업 · 기본 · 모두 기본 · 완료 · 되돌리기 · 시작 취소 · 남의 시작 취소 · 담당 바꾸기 · 제작 완료 — 2026-11-25
  * multi-holder §7-1: 몸에 본 내 몫 seen_me · 고른 사람 target_user_id)는 확인 창(#foms-part-confirm-modal)이 있는 사람(D55)
  * 에게만 묶이고, 요청은 창의 실행 단추(관리자 고르기 셋 포함)에서만 나간다. 성공이면 그 카드와 칸 숫자만 그 자리에서 고친다(다시 읽기
- * 없음). 경합 · 거절(409 · 403)은 창 안에 서버 글 + 서버 모습(.is-lost, [닫기] 하나). 검수 마지막 장이면 같은 창이 "제작 완료할까요?".
+ * 없음). 경합 · 거절(409 · 403)은 창 안에 서버 글 + 서버 모습(.is-lost, [닫기] 하나). 검수 마지막 장이면 같은 창이 "제작 완료할까요?"(그 장 창에 [제작 완료도 같이]가 보였으면 안 묻는다 — -finish.js).
  * 창 글 · 창 그리기 · 창 목록 줄(listItem)은 foms-production-parts-modal.js(FomsPartsModal), 새 카드 칸(손 체크 · 막힘 · 내 작업 한 층 · 꼬리)은
  * foms-production-parts-claim.js(FomsPartsClaim), 여러 명 칸(작업 필요 · 완료 · [같이 작업] · 이름 줄 · 넘김 말풍선)은
  * foms-production-parts-crew.js(FomsPartsCrew), 반장 · 관리자의 "누구에게 줄까요?" 창 · 미정 카드 시작 창 사람 고르기(받는 사람 to_user_id — 11-28)는
@@ -34,7 +34,7 @@
   function attr(card, name) { return card.getAttribute(name) || ''; }
   function setStatus(text, bad) {
     var box = root.querySelector('[data-foms-home-status]');
-    if (box) { box.textContent = text || ''; box.classList.toggle('is-bad', !!bad); }
+    if (box) { box.textContent = text || ''; box.classList.toggle('is-bad', !!bad); if (window.FomsPartsNear) { window.FomsPartsNear(box); } } // 누른 카드 가까이(D7 — parts-near.js)
   }
   function el(tag, cls, text, act) {
     var node = document.createElement(tag);
@@ -62,6 +62,7 @@
     M.open(p, cards.map(function (card) { return M.listItem(card, p.line, p.tone); }), opener, cards[0]);
     if (give.load && (action === 'give' || p.direct)) { asPart(cards[0], function () { give.load(pending, cards[0], !!p.direct); }); } // 받을 사람 목록(읽기 한 번) — give 는 고르기 전 실행 잠김, 반장 시작 창(direct)은 안 골라도 실행(11-28)
     M.cancelLine(pending, p, function (act, target) { return requestFor({ action: act, cards: cards, target: target }).body; }); // 시작 취소 창 한 줄(11-27)
+    if (window.FomsPartsFinish) { window.FomsPartsFinish.offer(pending, action, cards[0]); } // 검수 마지막 장 [제작 완료도 같이](D14 — parts-finish.js)
   }
   function closeModal() {
     if (!pending || pending.busy) { return; }
@@ -229,7 +230,7 @@
       var fac = data.factory_ready;
       // 검수 마지막 장 → 같은 창에서 "제작 완료할까요?"(섞인 주문은 공장마다). 시작 취소로 남은 사람이 모두 완료돼 저절로 완료된
       // 누름도 그 누른 사람에게 묻는다(multi-holder §5 풀이 Q6 — 서버가 줄이 DONE 이 된 누름에만 준다)
-      if ((data.order_ready || fac) && p.action !== 'bulk') {
+      if ((data.order_ready || fac) && p.action !== 'bulk' && !(p.offered && !p.finish)) { // 마지막 장 창에서 [검수 완료]만 고름 = 다시 안 묻는다(D14)
         p.action = fac ? 'factory' : 'complete';
         p.factory = fac ? fac.factory : null;
         p.run = fac ? fac.label + ' 제작 완료' : '제작 완료';
@@ -238,7 +239,7 @@
         return;
       }
       closeModal();
-      setStatus(done.text, done.bad);
+      setStatus(done.text + (p.finish && !asks ? ' · 제작 완료는 못 했어요' : ''), done.bad); // [제작 완료도 같이]인데 서버가 제작 완료할 수 없다고 함(D14)
       if (data.notice && crew.notice) { crew.notice(p.cards[0], data.notice); } // 거의 같이 [작업 시작] — 서버 글 그대로(Q16)
       return;
     }

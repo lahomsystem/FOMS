@@ -134,7 +134,8 @@
   function runBtn() { return q('.foms-prod-change-modal__foot [data-pp-modal-run]'); }
   // 바로 완료(2026-11-28 흐름 §3-7, 답 8 · 14) — 반장 · 관리자 [<파트> 시작] 창 실행 단추 아래 작은 글(home_parts_overlays.html, 파트 계정 창엔 없음).
   var direct = q('[data-pp-direct]');
-  function setDirect(on) { if (direct) { direct.hidden = !on; } }
+  var finish = q('[data-pp-finish]'); // 검수 마지막 장 [제작 완료도 같이](UI 평가 D14) — 창 글이 바뀌면 닫고, 그 창에서만 parts-finish.js 가 연다
+  function setDirect(on) { if (direct) { direct.hidden = !on; } if (finish) { finish.hidden = true; } }
   if (direct) { direct.addEventListener('click', function () { // 숨은 [<파트> 완료] 고르기(check)를 대신 눌러 parts.js 같은 실행 길로 한 번 — 둘째 창 없음 · 알림 "재단 완료했어요" · 검수 마지막 장은 complete 그대로
     var go = Object.assign(el('button', 'pp-mproxy', LABEL + ' 완료'), { type: 'button', hidden: true });
     if (!direct.disabled) { go.setAttribute('data-pp-choice', 'check'); go.setAttribute('data-pp-modal-run', ''); direct.parentNode.appendChild(go); go.click(); direct.parentNode.removeChild(go); }
@@ -233,7 +234,7 @@
     var run = runBtn();
     run.disabled = on;
     q('[data-pp-modal-close]').disabled = on;
-    [].slice.call(modal.querySelectorAll('[data-pp-choice], [data-pp-direct]')).forEach(function (b) { b.disabled = on; });
+    [].slice.call(modal.querySelectorAll('[data-pp-choice], [data-pp-direct], [data-pp-finish]')).forEach(function (b) { b.disabled = on; });
     run.textContent = on ? '저장하는 중…' : runText;
   }
   function error(text) { var err = q('[data-pp-modal-err]'); err.textContent = text; err.hidden = false; }
