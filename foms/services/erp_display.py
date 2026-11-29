@@ -33,7 +33,6 @@ __all__ = [
     "erp_shipping_price_from_structured",
     "_erp_get_urgent_flag",
     "_erp_get_stage",
-    "erp_row_is_on_hold",
     "_erp_has_media",
     "_erp_alerts",
     "_sales_domain_fallback_match",
@@ -465,20 +464,6 @@ def _erp_get_stage(order, structured_data):
     except Exception:
         pass  # failopen: intentional: 표시 라벨 매칭 실패 시 원본 문자열 폴백
     return '주문접수'
-
-
-def erp_row_is_on_hold(order, stage_code) -> bool:
-    """주문 줄 '보류' 표 판정(사장님 답 2026-11-29 — 주문 목록 줄 · 도면 작업실 줄의 단계 옆).
-
-    두 길 모두 참: 옛 상태 쓰기(상태 칸만 ``ON_HOLD`` · 단계는 그대로) · 생산 화면 정식 보류(hold 축 ``HELD`` —
-    :func:`~foms.services.orders.state_axes.read_hold`). 이미 읽은 칸(``status`` · ``structured_data``)만 본다(쿼리 0).
-    단계 칸 자체가 ``ON_HOLD`` 인 옛 꼴은 단계 배지가 그 값을 보이므로 표를 붙이지 않는다(지금 동작 그대로).
-    """
-    if stage_code == 'ON_HOLD':
-        return False
-    from foms.services.orders.state_axes import read_hold  # state_axes 가 이 모듈을 거꾸로 싣는다(순환 피함)
-
-    return str(getattr(order, 'status', '') or '').strip() == 'ON_HOLD' or read_hold(order) == 'HELD'
 
 
 def _erp_has_media(order, attachments_count: int):

@@ -6,7 +6,8 @@
 """
 from __future__ import annotations
 
-from foms.services.erp_display import _erp_get_stage, _erp_alerts, _erp_has_media, erp_row_is_on_hold
+from foms.services.erp_display import _erp_get_stage, _erp_alerts, _erp_has_media
+from foms.services.orders.state_axes import erp_row_is_on_hold
 from foms.services.erp_policy import (
     STAGE_NAME_TO_CODE,
     DEFAULT_OWNER_TEAM_BY_STAGE,
