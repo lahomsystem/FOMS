@@ -6,6 +6,10 @@
 협력사는 주문 · 실측까지만 하고 도면 · 제작 · 시공 · AS 는 우리가 한다 — 확정 전 희망 시공일도 그날 우리 시공
 건수에 넣는다(사용자 결정 2026-10-28, :func:`partner_request_on` · :func:`pending_request_counts`). 출고가도 그날
 금액에 싣는다(2026-10-29, :func:`pending_request_rows`).
+
+두 규칙을 가른다(사장님 2026-11-29 답 62): **닫힘**(:func:`request_open` · :func:`pending_request` — 협력사 고치기 · 출고 판
+[확정] · 협력사 목록 글, 시공 단계부터 닫힘)과 **날로 세기**(:func:`wish_day_request` · :func:`partner_request_on` — 출고 화면 ·
+생산 날짜 · 대시보드 · 달력, 시공 단계까지 센다).
 """
 from __future__ import annotations
 
@@ -25,8 +29,11 @@ _SHIPMENT_SCAN_LIMIT = 200
 _REQUEST_DATE_EXPR = Order.structured_data["partner_intake"]["requested_construction"]["date"].as_string()
 _REQUEST_DATE = _REQUEST_DATE_EXPR.label("date")
 _REQUEST_TIME = Order.structured_data["partner_intake"]["requested_construction"]["time"].as_string().label("time")
-# 시공이 시작됐거나 끝난 단계 — 희망 시공일을 더 받지 않는다.
+# 시공이 시작됐거나 끝난 단계 — 희망 시공일을 더 받지 않는다(협력사 고치기 · 출고 판 [확정] 닫힘).
 REQUEST_CLOSED_STAGES = frozenset({"CONSTRUCTION", "CS", "COMPLETED", "AS", "AS_RECEIVED", "AS_COMPLETED"})
+# 시공을 마친 뒤 단계 — 희망일을 그 날 시공 · 출고로 더 세지 않는다. 시공 단계(= 제작 완료, 아직 안 나감)는 고치기는
+# 닫혀도 그 날에 센다(사장님 2026-11-29 답 62 "협력사 주문 사라짐" — 출고 날에 [제작 완료]를 누르면 그 날에서 빠졌다).
+WISH_DAY_DROPPED_STAGES = REQUEST_CLOSED_STAGES - {"CONSTRUCTION"}
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -99,12 +106,40 @@ def pending_request(sd: Any, stage: str) -> dict[str, Any] | None:
     return request if request_text(request) else None
 
 
-def _unconfirmed_conds() -> tuple:
-    """협력사 주문 중 우리 시공일이 없고 시공 전 단계인 것 — 평면 칸으로 먼저 줄인다(JSONB 는 남은 건만 읽는다)."""
+def wish_day_request(sd: Any, stage: str) -> dict[str, Any] | None:
+    """그 날 시공 · 출고로 셀 희망 시공일 묶음(없으면 None) — 출고 화면 · 생산 날짜 · 대시보드 · 달력이 같은 날로 놓는다.
+
+    :func:`pending_request` 와 달리 시공 단계(제작 완료 뒤 시공 전)도 센다(:data:`WISH_DAY_DROPPED_STAGES`, 답 62). 우리
+    시공일이 잡히면 시공일이 이긴다(None).
+    """
+    if not isinstance(sd, dict) or construction_confirmed(sd) or (stage or "").upper() in WISH_DAY_DROPPED_STAGES:
+        return None
+    intake = sd.get("partner_intake") if isinstance(sd.get("partner_intake"), dict) else {}
+    request = intake.get("requested_construction")
+    return request if request_text(request) else None
+
+
+def _no_build_conds() -> tuple:
+    """협력사 주문 중 우리 시공일(평면 칸)이 없는 것 — 평면 칸으로 먼저 줄인다(JSONB 는 남은 건만 읽는다)."""
     return (
         Order.partner_org_id.isnot(None),
         or_(Order.erp_construction_date.is_(None), Order.erp_construction_date == ""),
+    )
+
+
+def _unconfirmed_conds() -> tuple:
+    """확정 대기 — 우리 시공일이 없고 시공 전 단계(희망일을 고칠 수 있는 주문, 판 · 협력사 목록 글)."""
+    return (
+        *_no_build_conds(),
         or_(Order.erp_stage_code.is_(None), Order.erp_stage_code.notin_(REQUEST_CLOSED_STAGES)),
+    )
+
+
+def _wish_day_conds() -> tuple:
+    """희망일로 날에 세는 주문 — 우리 시공일이 없고 시공을 마치기 전(시공 단계 포함, :func:`wish_day_request` 의 SQL)."""
+    return (
+        *_no_build_conds(),
+        or_(Order.erp_stage_code.is_(None), Order.erp_stage_code.notin_(WISH_DAY_DROPPED_STAGES)),
     )
 
 
@@ -114,19 +149,20 @@ def _unconfirmed_partner_orders(query):
 
 
 def partner_request_on(dates: list[str]):
-    """희망 시공일이 dates 중 하나인 확정 대기 협력사 주문 술어 — 날짜별 시공 술어에 OR 로 붙인다.
+    """희망 시공일이 dates 중 하나인 시공일 없는 협력사 주문 술어 — 날짜별 시공 술어에 OR 로 붙인다.
 
     우리 시공 일정 행이 하나라도 있으면(품목별 시공일만 있는 경우 포함) 그 행으로 세므로 여기서 뺀다(두 번 세지 않게).
+    시공 단계(제작 완료 뒤)도 센다 — 희망일 고치기는 닫혀도 그 날 나가는 주문이다(:func:`wish_day_request`, 답 62).
     """
     return and_(
-        *_unconfirmed_conds(),
+        *_wish_day_conds(),
         ~Order.schedule_dates.any(OrderScheduleDate.kind == "construction"),
         _REQUEST_DATE_EXPR.in_(list(dates)),
     )
 
 
 def pending_request_ids_by_date(query, dates: list[str]) -> dict[int, str]:
-    """확정 대기 희망 시공 주문 번호 → 희망일(query 범위 안). 화면이 담당 거르기를 따로 할 때 쓴다."""
+    """희망일로 날에 세는 주문 번호 → 희망일(query 범위 안, :func:`partner_request_on`). 화면이 담당 거르기를 따로 할 때 쓴다."""
     if not dates:
         return {}
     rows = query.filter(partner_request_on(dates)).with_entities(Order.id, _REQUEST_DATE_EXPR).all()

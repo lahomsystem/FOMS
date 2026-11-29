@@ -56,3 +56,11 @@ def test_partner_request_counts_on_pg(pg_session: Session) -> None:
     row = next(r for r in day["rows"] if r["id"] == order.id)
     assert row["readiness_label"] == "협력사 희망 · 확정 대기" and row["time"] == "오후"
     assert _cell(partner_construction_calendar(pg_session, org.id, "2031-03", today=_TODAY), _DAY)["count"] >= 1
+
+    # 제작 완료(시공 단계)도 그 날에 센다 · 시공을 마친 뒤(CS)는 뺀다(사장님 2026-11-29 답 62) — 단계 칸 술어가 PG 에서도 같은 뜻
+    order.erp_stage_code = "CONSTRUCTION"
+    pg_session.flush()
+    assert pending_request_counts(only_this, [_DAY]) == {_DAY: 1}
+    order.erp_stage_code = "CS"
+    pg_session.flush()
+    assert pending_request_counts(only_this, [_DAY]) == {}
