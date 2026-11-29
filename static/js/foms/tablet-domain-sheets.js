@@ -82,22 +82,25 @@
     });
   }
 
-  // HOLD_ACTIVE 재시도 confirm 문구(사유 있으면 병기).
-  function holdConfirmText(hold) {
-    var msg = "보류 중인 주문이에요";
-    if (hold && hold.reason) msg += " (사유: " + hold.reason + ")";
-    return msg + "\n보류를 해제하고 진행할까요?";
-  }
-
-  // 같은 글의 앱 창 꼴 — 제목 = 묻는 글, 본문 = "보류 중인 주문이에요 (사유: …)".
+  // HOLD_ACTIVE 재시도 묻기 — 앱 창은 제목 = 묻는 글 · 본문 = "보류 중인 주문이에요 (사유: …)", 기본 창은 본문 줄 뒤에 묻는 글.
   function holdAsk(hold) {
     var note = "보류 중인 주문이에요";
     if (hold && hold.reason) note += " (사유: " + hold.reason + ")";
-    return { title: "보류를 해제하고 진행할까요?", note: note, yes: "보류 해제하고 진행", plain: holdConfirmText(hold), again: true };
+    var title = "보류를 해제하고 진행할까요?";
+    return { title: title, note: note, yes: "보류 해제하고 진행", plain: note + "\n" + title, again: true };
   }
 
-  // 생산 전이(시작/완료) 공용 — 묻고(ask) 나서 POST. 서버가 stage 전제조건을 강제
-  // (409 INVALID_STAGE). 에러는 message 키(error 아님). 성공 시 시트 닫고 새로고침.
+  // 보류를 못 푸는 사람([제작 완료]의 data-foms-sheet-no-release = 서버 can_revert_completed 아님)은 묻지 않고 상태 줄에 한 줄(사장님 2026-11-29 "창 대신 안내 글만").
+  function holdLeadOnly(btn) {
+    var text = "보류 중인 주문이에요. 반장에게 보류를 풀어 달라고 해 주세요.";
+    var line = (btn.closest("[data-foms-prod-sheet-page]") || btn).querySelector("[data-foms-sheet-status]");
+    if (!line) return window.alert(text);
+    line.textContent = text;
+    line.classList.remove("is-ok");
+    line.classList.add("is-bad");
+  }
+
+  // 생산 전이(시작/완료) 공용 — 묻고(ask) 나서 POST. 서버가 stage 전제조건을 강제(409 INVALID_STAGE). 에러 키 message. 성공 = 닫고 새로고침.
   function productionTransition(orderId, path, q, btn) {
     if (!orderId) return;
     ask(btn, q, function () {
@@ -105,7 +108,7 @@
     });
   }
 
-  // 전이 POST. 409 HOLD_ACTIVE(보류 중) 면 해제를 묻고(ask) {release_hold:true} 로 1회 재시도.
+  // 전이 POST. 409 HOLD_ACTIVE(보류 중) 면 해제를 묻고(ask) {release_hold:true} 로 1회 재시도 — 못 푸는 사람은 묻지 않고 안내 글만.
   function submitTransition(orderId, path, body, btn) {
     return fetch("/api/orders/" + encodeURIComponent(orderId) + path, {
       method: "POST",
@@ -127,6 +130,7 @@
       .then(function (result) {
         var data = result.data;
         if (result.status === 409 && data.code === "HOLD_ACTIVE" && !body.release_hold) {
+          if (btn && btn.hasAttribute("data-foms-sheet-no-release")) return holdLeadOnly(btn);
           ask(btn, holdAsk(data.hold), function () {
             // 재시도 시 기존 body(예: rework reason) 유지 + release_hold 부가.
             var retry = {};
@@ -142,8 +146,7 @@
           window.location.reload();
           return;
         }
-        // 관리자가 업무 게이트(단계 전제·승인)에 막혔으면 사유를 받아 한 번만 다시 보낸다.
-        // 보류는 위에서 자기해제 경로로 빠지므로 여기 오지 않는다.
+        // 관리자가 업무 게이트(단계 전제·승인)에 막혔으면 사유를 받아 한 번만 다시 보낸다(보류는 위에서 빠져 여기 오지 않는다).
         var ctl = window.FomsAdminOverride;
         if (!ctl || typeof ctl.retry !== "function") {
           window.alert(data.message || "처리하지 못했어요");
@@ -203,8 +206,7 @@
     productionTransition(orderId, "/production/complete", { title: title, note: note, yes: "제작 완료", plain: title + (note ? "\n\n" + note : "") }, btn);
   }
 
-  // 사유 입력 공용 바텀시트(static/js/foms/foms-reason-sheet.js)로 사유를 받아 전이한다.
-  // window.prompt 는 쓰지 않는다 — 모바일·태블릿·v3 세 화면이 같은 시트를 쓴다.
+  // 사유 입력 공용 바텀시트(static/js/foms/foms-reason-sheet.js)로 사유를 받아 전이한다(window.prompt 금지 — 세 화면이 같은 시트).
   function openReasonSheetAndSubmit(orderId, path, opts, btn, extra) {
     if (!orderId) return;
     if (!window.FomsReasonSheet) {
@@ -247,8 +249,7 @@
     if (!pick || !pick.ask(btn, reason)) reason(); // 고르기 창이 없는 화면 = 지금 길(서버가 고르라고 답한다)
   }
 
-  // 제작 취소 — 제작중 → 제작대기 되돌림(시트 전용, 의도적 마찰). 사유는 공용 시트에서 받는다.
-  // 후진 전이라 서버 보류 게이트 없음(HOLD_ACTIVE 분기 무발동, 무해).
+  // 제작 취소 — 제작중 → 제작대기 되돌림(시트 전용, 의도적 마찰). 사유는 공용 시트에서. 후진 전이라 보류 게이트 없음(HOLD_ACTIVE 분기 무발동).
   function productionCancel(orderId, btn) {
     openReasonSheetAndSubmit(orderId, "/production/cancel", {
       title: "제작을 취소하고 제작 대기로 되돌릴까요?",
@@ -258,8 +259,7 @@
     }, btn);
   }
 
-  // 완료 취소 — 제작완료 → 제작중 되돌림(시트 전용, 의도적 마찰). 묻기만(사유 없음).
-  // 재제작 완료였으면 서버가 rework 를 다시 활성으로 복원한다. 후진 전이라 보류 게이트 없음.
+  // 완료 취소 — 제작완료 → 제작중 되돌림(시트 전용, 묻기만). 재제작 완료였으면 서버가 rework 를 다시 활성으로. 후진 전이라 보류 게이트 없음.
   function productionUncomplete(orderId, btn) {
     if (!orderId) return;
     var text = "완료를 취소하고 제작 중으로 되돌릴까요?";

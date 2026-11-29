@@ -3,6 +3,7 @@
 // · app(앱 창 길 — 단추 하나마다): 누르면 기본 창 0 · 앱 창(제목 · 본문 · [닫기] · [한 일 이름]) → 연 바로 뒤 창 단추 · 같은 단추 다시 = 버림 →
 //   [닫기] · Esc · 바깥 = POST 0 → [한 일 이름] = 같은 주소 · 같은 몸통 POST 한 번(두 번 눌러도 · 저장 중 단추를 또 눌러도 한 번) → 다시 읽기.
 //   hold 가 있으면 첫 응답이 409 HOLD_ACTIVE — 같은 창에 "보류를 해제하고 진행할까요?" → [보류 해제하고 진행] = 같은 몸통 + release_hold.
+//   tell 이 있으면(보류를 못 푸는 사람) 409 HOLD_ACTIVE(reply) 뒤 창 0 · 상태 줄에 tell 한 줄 · 다시 보냄 0.
 // · plain(기본 창 길): 누르면 window.confirm 한 번(지금 글 그대로) · 앱 창은 그대로 숨김 · POST 한 번.
 // 가짜 DOM = production_fake_dom.js.
 'use strict';
@@ -101,6 +102,18 @@ async function appFlow(f) {
   click(btn);
   assert.ok(box.hidden, '저장 중 누름은 창을 다시 열지 않는다');
   assert.deepStrictEqual(posts().slice(before), [{ url: f.url, method: 'POST', body: f.post }]);
+  if (f.tell) { // 보류를 못 푸는 사람(사장님 2026-11-29 "창 대신 안내 글만") — 409 HOLD_ACTIVE(f.reply = 서버가 준 몸통) 뒤 창 0 · 상태 줄 한 줄 · 다시 보냄 0
+    await answer(409, f.reply);
+    assert.ok(box.hidden && box.getAttribute('aria-hidden') === 'true', '보류 물음 창 0');
+    const line = $('[data-foms-sheet-status]');
+    assert.strictEqual(line.textContent, f.tell);
+    assert.ok(line.classList.contains('is-bad'), '거절 글 꼴');
+    await sleep(450); click(yes); await flush();
+    assert.strictEqual(posts().length, before + 1, '쓰기 요청은 409 한 번뿐(release_hold 다시 보냄 0)');
+    assert.strictEqual(btn.disabled, false, '응답 뒤 잠금을 푼다');
+    assert.deepStrictEqual([calls.confirm.length, calls.alert.length, calls.reload], [0, 0, reload], '기본 창 · 알림 · 다시 읽기 0');
+    return;
+  }
   if (f.hold) {
     await answer(409, { success: false, code: 'HOLD_ACTIVE', message: '보류 중', hold: { reason: f.hold } });
     shows('보류를 해제하고 진행할까요?', '보류 중인 주문이에요 (사유: ' + f.hold + ')', '보류 해제하고 진행');

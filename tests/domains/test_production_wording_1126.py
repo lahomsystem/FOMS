@@ -249,12 +249,12 @@ def test_big_button_default_dialog_texts_match_production_buttons():
     assert 'window.alert(data.message || "처리하지 못했어요");' in js
     assert '"제작을 시작할까요?"' in js and r'"제작을 완료할까요?";' in js and r'plain: title + (note ? "\n\n" + note : "")' in js  # 기본 창 글 그대로(11-27 앱 창은 본문 줄)
     assert "var note = productionSplitNote(orderId);" in js
-    assert 'var msg = "보류 중인 주문이에요";' in js
+    assert 'var note = "보류 중인 주문이에요";' in js  # 11-29 r: 기본 창 글을 앱 창 꼴(holdAsk)과 한 함수로 — 글은 그대로
     assert js.count("사유 입력 창을 불러오지 못했어요. 새로고침한 뒤 다시 시도해 주세요.") == 2
     assert "시작하시겠습니까" not in js and "완료하시겠습니까" not in js and "불러오지 못했습니다" not in js
     assert 'window.alert("오류: " + (data.message || "저장 실패"));' in js  # 출고 저장 글은 그대로
     entry = _read(ROOT / "static/js/shipment/shipment-entry.js")
-    assert "tablet-domain-sheets.js?v=20261129q" in entry
+    assert "tablet-domain-sheets.js?v=20261129r" in entry
 
 
 def _py_strings(path: Path) -> str:

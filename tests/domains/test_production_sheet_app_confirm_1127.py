@@ -33,7 +33,7 @@ ROOT = Path(__file__).resolve().parents[2]
 NODE_CHECK = ROOT / "tests/support/production_sheet_confirm_node_checks.js"
 PIN = "20261127a"
 #: tablet-domain-sheets.js · shipment-entry.js 핀 — 2026-11-27 옛 생산 칸반 몫을 지우며 한 번 더 올렸다(싣는 곳 셋이 같은 값).
-SHEETS_PIN = "20261129q"  # 11-29 q: 작업 시트 단추 뒤 결과 글(시뮬 ⑥) · 11-28 c: 수정 제작 고르기 창(test_production_rework_pick_1128) · 11-28 b: 보류 · 수정 제작 창 글 · 11-28 a: 확인 창 띄어쓰기 '제작 대기' · '제작 중'(test_production_wording_1127_z1)
+SHEETS_PIN = "20261129r"  # 11-29 r: 보류 중 완료 — 못 푸는 사람은 창 대신 안내 글 · 11-29 q: 작업 시트 단추 뒤 결과 글(시뮬 ⑥) · 11-28 c: 수정 제작 고르기 창(test_production_rework_pick_1128) · 11-28 b: 보류 · 수정 제작 창 글 · 11-28 a: 확인 창 띄어쓰기 '제작 대기' · '제작 중'(test_production_wording_1127_z1)
 SHEET_PARTS_PIN = "20261128e"  # 11-28 e: '도면 없음' 카드 주문 [제작 완료] 누름 글 = 서버 글 · 11-28 d: 바뀐 기록 머리 '도면 없음'(test_production_order_card_arrival) · 11-28 c: 담당 고르기 · 조립 없음 낱말 · 11-28 b: 바뀐 기록 겹친 완료 빼기 · 11-28 a: 도면 없는 주문 안내 글 '완료로 처리' · 11-27 z: 바뀐 기록 낱말(test_production_record_words_tone_1127) · 11-27 d: 도면 여러 장 주문 공정 칸 막힘 → u: 도면 있는 주문 보기 줄(밀어 넘기기 m 과 합침)(test_production_steps_view_only_1127)
 SHEET_CSS_PIN = "20261129h"  # sheet.css — 11-28 a: 수정 제작 고르기 창 줄 · 도면 있는 주문 공정 보기 줄(사장님 2026-11-27 "도면이 주", test_production_steps_view_only_1127)
 PARTS_JS = "static/js/production/foms-production-sheet-parts.js"
@@ -180,7 +180,7 @@ def test_앱_창_범위는_작업_시트와_생산_첫_화면뿐이고_기본_�
     js = (ROOT / SHEETS_JS).read_text(encoding="utf-8")
     assert 'var APP_CONFIRM_SCOPE = "section.foms-prod-page, [data-foms-prod-home]";' in js
     assert js.count("window.confirm(") == 1 and "if (window.confirm(q.plain)) go();" in js  # 기본 창은 한 곳(창 조각 · 범위 밖)
-    assert 'plain: holdConfirmText(hold), again: true' in js and 'yes: "보류 해제하고 진행"' in js
+    assert r'plain: note + "\n" + title, again: true' in js and 'yes: "보류 해제하고 진행"' in js
     assert "if ((btn.disabled && !q.again) || !box.hidden) return;" in js and "Promise.resolve(go()).then(unlock, unlock);" in js
     assert '{ title: "제작을 시작할까요?", yes: "제작 시작", plain: "제작을 시작할까요?" }' in js
     assert 'ask(btn, { title: text, yes: "완료 취소", plain: text }' in js
