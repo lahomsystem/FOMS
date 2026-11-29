@@ -2,6 +2,7 @@
  * 손맛은 공용 GlobalImageViewer(static/js/runtime/layout-scripts-core.js — 건드리지 않는다)를 따른다: 두 손가락 = 1~5배(손가락 가운데 기준) ·
  * 확대 뒤 한 손가락 = 이동(그림 가장자리까지만) · 두 번 두드리기 = 2.5배 ↔ 1배(두드린 곳 기준) · 휠 = 0.9 / 1.1배(마우스 자리 기준) · 끌기 = 이동.
  * 1배에서 한 손가락 밀기는 아무 일 없다(크게 보기는 넘김 손짓이 없고 ◀ ▶ 단추로 넘긴다). 한 번 두드리기도 아무 것도 열지 않는다.
+ * 아래 줄 [크게](2026-11-29 UI 평가 G9 — 장갑 손은 두 손가락 벌리기가 안 된다) = 2.5배 ↔ 1배(칸 가운데 기준) — 같은 상태라 손가락으로 키운 뒤 누르면 1배.
  * 좌표: rect · clientX 는 보이는 px — style 에 넣을 때만 화면 크기 배율(window.fomsUiZoom)로 나눈다(전역 뷰어와 같은 식).
  * 경계는 1배 그림 크기(보이는 px)를 재 두고 계산한다 — 두 번 두드리기처럼 크게 뛰어도 그 배율 기준으로 바로 막힌다.
  * 그림 주소는 그대로(카드 data-view-url = /api/files/view 원본, 전역 뷰어가 받던 것과 같은 그림)라 확대해도 원본 화소다.
@@ -17,6 +18,7 @@
   var stage = viewer && viewer.querySelector('[data-pp-v-zoom]');
   var img = stage && stage.querySelector('[data-pp-v-img]');
   if (!img) { return; }
+  var big = viewer.querySelector('[data-pp-v-big]'); // 아래 줄 [크게](UI 평가 G9 — 장갑 손) · 손가락 확대와 같은 상태(s)를 쓴다
   var bound = window.__FOMS_PROD_PARTS_BOUND = window.__FOMS_PROD_PARTS_BOUND || {};
   if (bound.zoom === root) { return; }
   bound.zoom = root;
@@ -42,6 +44,7 @@
     img.style.transform = s.scale > 1 ? 'translate(' + (s.tx / z) + 'px, ' + (s.ty / z) + 'px) scale(' + s.scale + ')' : '';
     var ink = stage.querySelector('[data-pp-ink]');
     if (ink && ink.style) { ink.style.transform = img.style.transform; }
+    if (big) { big.setAttribute('aria-pressed', s.scale > 1 ? 'true' : 'false'); }
   }
   // 1배 그림 크기(보이는 px). 움직이는 중(is-anim)이면 끝 값으로 멈춘 뒤 잰다 — rect 는 transform 이 붙은 크기라 배율로 나눈다.
   function measure() {
@@ -75,6 +78,12 @@
   function reset() {
     s.scale = 1; s.tx = 0; s.ty = 0; s.base = null; s.mode = ''; s.tapAt = 0; s.downAt = 0;
     apply(false);
+  }
+  // [크게] — 1배면 칸 가운데 기준 2.5배(두 번 두드리기와 같은 배율 · 움직임), 확대돼 있으면(손가락으로 키운 것도) 1배로
+  function toggle() {
+    if (!usable()) { return; }
+    var r = stage.getBoundingClientRect();
+    zoomTo(s.scale > 1.05 ? 1 : TAP_ZOOM, r.left + r.width / 2, r.top + r.height / 2, true);
   }
   // 창 크기 · 화면 돌림 · 단추 줄이 바뀐 뒤 — 1배 크기를 다시 재고 경계 안으로
   function refit() {
@@ -189,6 +198,7 @@
   stage.addEventListener('touchcancel', onTouchCancel, { passive: true });
   stage.addEventListener('wheel', onWheel, { passive: false });
   stage.addEventListener('mousedown', onMouseDown);
+  if (big) { big.addEventListener('click', toggle); }
 
   window.FomsPartsZoom = { reset: reset, refit: refit, onMouseMove: onMouseMove, onMouseUp: onMouseUp,
     state: function () { return { scale: s.scale, tx: s.tx, ty: s.ty }; } };

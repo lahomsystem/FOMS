@@ -15,7 +15,7 @@ CSS = (ROOT / "static/css/contexts/production/parts.css").read_text(encoding="ut
 TPL = (ROOT / "templates/production/partials/home_parts.html").read_text(encoding="utf-8")
 STYLES = (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
 TABLET = "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {"
-PIN = "20261129b"  # 11-27 [<파트> 같이 작업] 짝 폭으로 한 번 더 · 11-28 g: "누구에게 줄까요?" 사람 칸 굴림 · x: 반장 카드 키 = 파트 카드 키 · 11-29 b: 완료 글 칸 글만(D5)
+PIN = "20261129e"  # 11-29 e: [도면 수정 요청] 크게 보기 아래 줄로(G5 — 카드 키 44px 줄음) · 11-27 [<파트> 같이 작업] 짝 폭으로 한 번 더 · 11-28 g: "누구에게 줄까요?" 사람 칸 굴림 · x: 반장 카드 키 = 파트 카드 키 · 11-29 b: 완료 글 칸 글만(D5)
 
 
 def _block() -> str:
@@ -50,13 +50,12 @@ def test_가장_큰_꼴_빈_몫() -> None:
     assert ".pp-grid[data-pp-grid]:not(.is-need) .pp-actbox { min-height: var(--pp-act-min); justify-content: flex-end; }" in body
 
 
-def test_수정_요청은_단추_칸_바로_위_말풍선은_막힌_칸_바로_위() -> None:
+def test_수정_요청은_카드에_없고_말풍선은_막힌_칸_바로_위() -> None:
     body = _block()
-    assert ".pp-grid[data-pp-grid]:not(.is-need) .pp-card > .pp-req { margin-top: auto; }" in body
-    assert ".pp-grid[data-pp-grid]:not(.is-need) .pp-card > .pp-req:not([hidden]) + .pp-actbox { margin-top: 0; }" in body
+    # [도면 수정 요청]은 크게 보기 아래 줄(2026-11-29 G5) — 카드엔 보이지 않는 표만이라 단추 칸 위 자리 규칙이 없다(카드 키 44px 줄음)
+    assert ".pp-req" not in body and ".pp-card .pp-req { display: none; }" in CSS
     assert ".pp-grid[data-pp-grid]:not(.is-need) .pp-why { bottom: 62px; }" in body
-    # [도면 수정 요청] 바로 뒤가 단추 칸(형제 선택자가 기댄다)
-    assert re.search(r"data-pp-req-opts=[^\n]*\s*\{%- endif %\}\s*<div class=\"pp-actbox\" data-pp-actbox>", TPL)
+    assert re.search(r'<span class="pp-req" data-pp-req data-pp-req-opts="[^"]*"></span>\s*\{%- endif %\}\s*<div class="pp-actbox" data-pp-actbox>', TPL)
 
 
 def test_반장_재단_판_표시와_새_글_없음() -> None:
