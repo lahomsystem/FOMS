@@ -3372,6 +3372,8 @@
     - **일꾼이 정한 것**: 숫자(옮기는 거리 8px · 끌기 24px · 댐 1.2초 · click 막기 0.8초) · 펜 기록 스위치와 무관하게 늘 실음. 못 한 것: 실기기 · 진단 띠에 `FomsPenTapStat` 줄 연결(안 함) · 머리 줄 바로 아래 그림 칸에 펜 끝이 떨어지면 점이 그려짐(세기만).
     - 일꾼 조사: 안드로이드 크롬에서 닿은 펜은 touch 사건도 같이 냄 → 보는 상태에서 펜으로 두 번 찍으면 2.5배 확대(지금 동작 — 안 고침).
   - 합친 뒤 펜 시험 일곱 파일 `66 passed` · 합친 걸음(로컬 5763 · 펜 켬): 재단 첫 화면 줄 4 · 카드 0 · [도면으로 보기] 주소 `?tab=parts&part=cut&day=` → 판 카드 7 · 뷰어 [기록 쓰기] → live · ink · touch · pen 넷 받음 · 안 누른 채 움직임 선 0 → 그으면 생김 → 뗀 뒤 안 늚 · 알림 줄 글 '상차 11/26 지남' · 5xx 0 · 4xx 0 · 앱 JS 오류 0.
+- **운영 반영(11-29 20:41) = PR #948 머지 `f5b51099`** — CI 여섯 갈래(harness · perf-gate · pg-lane · test 1 ~ 3) 모두 통과 뒤 머지 · `[일치] production: f5b51099 배포됨 status=SUCCESS`. 로그인 없는 확인: 운영 정적 파일 넷(pen-touch.js `FomsPenTouch` · home.css `is-notice` · parts-sync.js `applyFinish` · parts.css `line-clamp: 3`) 200 · 새 내용. 운영 화면 읽기 확인은 안 함(시험 계정은 사장님 요청 때만). 작업 폴더 `c:/tmp/foms-promo-1129h` 지우기 실패(권한 거부 — 그대로 둠, 남은 폴더 여섯은 사장님께 알림).
+- **스테이징 올림 둘째 묶음(11-29 20:48 push · 20:54 CI) = `22ae4d638`** — 상차 글 '지남' / '함' · 파트 계정 첫 화면 줄 목록 · 펜 딜레이 · 펜 찍기 + 지방 카드 시험 고침 + 문서. smoke `23283 passed, 846 skipped` · `171 passed` · harness `688 passed`(`smoke_push144.log`) · CI 넷 성공 · `[일치] staging: 22ae4d63 배포됨 status=SUCCESS`. (rebase 때 남의 커밋 `c064cf5c` 위로 얹힘 — 겹침 없음.)
 - 13:33 claude_master 잠금 = 다른 창(foms-ed, 온톨로지 — 운영 계산기 옵션 넣기 스크립트 끝 잠금). 그 창은 내 "끝" 한 줄을 기다렸다가 풀기 → 넣기 → 잠금 하기로. 사진 `scratchpad/pen_staging/shots/`(스테이징 — 진짜 같은 손님 이름, 밖에 안 냄) · `scratchpad/sim/w1129b_pen/shots/`(로컬).
 
 ### 지금 상태(옛 기록 — 11-27 낮, CTX-GATE 55%. 최신은 바로 위 절들)
