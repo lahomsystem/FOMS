@@ -20,7 +20,7 @@
   var line = c.root.querySelector('[data-ds-learned-line]');
   var status = c.root.querySelector('[data-ds-learned-status]');
   var items = {};
-  var STATE_NOTES = { changed: '그 뒤에 사람이 고친 지식이에요. 지금 글: ', gone: '지금은 없는 지식이에요.' };
+  var STATE_NOTES = { changed: '그 뒤에 다른 사람이 수정한 지식입니다. 현재 내용: ', gone: '지금은 없는 지식입니다.' };
 
   function act(text, name, cls, iconName) {
     var button = kit.button(text, null, cls, iconName);
@@ -35,18 +35,18 @@
     var head = dom.el('div', { cls: 'f-row f-gap4', children: [
       dom.el('span', { cls: 'f-tag f-tag-primary', text: item.kind }), kit.typeTag(c, item, null),
       dom.el(href ? 'a' : 'span', { cls: 'f-strong', text: item.title, attrs: { href: href } })] });
-    if (item.seen) head.appendChild(dom.el('span', { cls: 'f-tag f-tag-success', text: '봤어요' }));
+    if (item.seen) head.appendChild(dom.el('span', { cls: 'f-tag f-tag-success', text: '확인 완료' }));
     li.appendChild(head);
     li.appendChild(dom.el('p', { text: item.text, attrs: { 'data-learned-text': '1' } }));
-    if (item.before) li.appendChild(dom.el('p', { cls: 'f-small f-muted', text: '고치기 앞 글: ' + item.before }));
+    if (item.before) li.appendChild(dom.el('p', { cls: 'f-small f-muted', text: '수정 전 내용: ' + item.before }));
     if (STATE_NOTES[item.state]) {
       li.appendChild(dom.el('p', { cls: 'f-small fb-late', text: STATE_NOTES[item.state] + (item.now || '') }));
     }
     li.appendChild(dom.el('p', { cls: 'f-small f-muted', text: item.at + ' · ' + item.why }));
     var bar = dom.el('div', { cls: 'f-actions', attrs: { 'data-learned-bar': '1' } });
-    if (!item.seen) bar.appendChild(act('맞아요', 'seen', 'f-btn-primary', 'tick'));
-    if (item.can_fix) bar.appendChild(act('고치기', 'edit', '', 'edit'));
-    if (item.can_undo) bar.appendChild(act('지우기', 'undo', 'f-btn-minimal', 'cross'));
+    if (!item.seen) bar.appendChild(act('확인', 'seen', 'f-btn-primary', 'tick'));
+    if (item.can_fix) bar.appendChild(act('수정', 'edit', '', 'edit'));
+    if (item.can_undo) bar.appendChild(act('삭제', 'undo', 'f-btn-minimal', 'cross'));
     else if (href) bar.appendChild(dom.el('a', { cls: 'f-btn f-btn-minimal', text: '회사 지식에서 보기', attrs: { href: href } }));
     li.appendChild(bar);
     li.appendChild(kit.statusLine('data-learned-status'));
@@ -80,10 +80,10 @@
   /** [고치기] — 줄 안에 글 칸을 연다(지금 글을 채워서). */
   function openEditor(row, item) {
     if (row.querySelector('[data-learned-editor]')) return;
-    var area = dom.el('textarea', { cls: 'f-input', attrs: { rows: '4', maxlength: '2000', 'aria-label': '고친 글' } });
+    var area = dom.el('textarea', { cls: 'f-input', attrs: { rows: '4', maxlength: '2000', 'aria-label': '수정할 내용' } });
     area.value = item.now || item.text;
     var box = dom.el('div', { cls: 'f-col f-gap4', attrs: { 'data-learned-editor': '1' }, children: [area,
-      dom.el('div', { cls: 'f-actions', children: [act('고쳐 넣기', 'fix', 'f-btn-primary', 'tick'), act('그만', 'cancel', 'f-btn-minimal')] })] });
+      dom.el('div', { cls: 'f-actions', children: [act('수정 반영', 'fix', 'f-btn-primary', 'tick'), act('취소', 'cancel', 'f-btn-minimal')] })] });
     row.insertBefore(box, row.querySelector('[data-learned-status]'));
     area.focus();
   }
@@ -115,12 +115,12 @@
     if (name === 'cancel') return void (editor && editor.remove());
     if (name === 'fix') {
       var text = editor ? editor.querySelector('textarea').value.trim() : '';
-      if (!text) return void dom.setStatus(row.querySelector('[data-learned-status]'), '고친 글을 적어 주세요.', 'error');
+      if (!text) return void dom.setStatus(row.querySelector('[data-learned-status]'), '수정할 내용을 적어 주세요.', 'error');
       return void send(row, item, 'fix', { after: { text: text } }, button);
     }
     if (name === 'undo') {  // 한 번 더 눌러야 지운다
       button.setAttribute('data-learned-act', 'undo-sure');
-      button.lastChild.textContent = '정말 지울까요? 한 번 더 누르면 지워요';
+      button.lastChild.textContent = '정말 삭제할까요? 한 번 더 누르면 삭제됩니다.';
       button.disabled = true;  // 빠르게 두 번 눌러 확인 없이 지워지지 않게
       window.setTimeout(function () { button.disabled = false; }, 700);
       return;

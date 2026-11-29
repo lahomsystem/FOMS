@@ -6,7 +6,7 @@
   <div class="f-col f-gap12" data-brain-propose-fields>
     <label class="f-field"><span class="f-label">이름</span>
       <input class="f-input" name="name" maxlength="200" autocomplete="off" data-brain-field="name" data-datatype="text"></label>
-    <label class="f-field"><span class="f-label">글</span>
+    <label class="f-field"><span class="f-label">내용</span>
       <textarea class="f-input" name="text" rows="4" maxlength="2000" data-brain-field="text" data-datatype="text"></textarea></label>
     <div class="fb-form__pair">
       <label class="f-field"><span class="f-label">유효 시작</span>
@@ -28,15 +28,15 @@
              {%- if prop.datatype == 'number' %} step="any"{% endif %}>
       {%- else %}
       <input class="f-input" name="{{ prop.path }}" data-brain-field="{{ prop.path }}" data-datatype="{{ prop.datatype }}" autocomplete="off"
-             {%- if prop.datatype == 'list' %} placeholder="쉼표로 나눠 적기{% if prop.choices %} — {% for c in prop.choices %}{{ c }}({{ names.get(c, c) }}){{ ', ' if not loop.last }}{% endfor %}{% endif %}"{% endif %}>
+             {%- if prop.datatype == 'list' %} placeholder="쉼표로 구분해 적어 주세요{% if prop.choices %}. 고를 수 있는 값: {% for c in prop.choices %}{{ c }}({{ names.get(c, c) }}){{ ', ' if not loop.last }}{% endfor %}{% endif %}"{% endif %}>
       {%- endif %}
     </label>
     {%- endfor %}
   </div>
-  <label class="f-field"><span class="f-label">까닭(꼭) — 사람 이름 · 전화 · 주소는 빼 주세요</span>
+  <label class="f-field"><span class="f-label">사유(필수). 이름, 전화번호, 주소는 적지 말아 주세요</span>
     <textarea class="f-input" name="reason" rows="2" maxlength="500" required></textarea></label>
   <div class="f-row">
-    <button type="submit" class="f-btn f-btn-primary" data-brain-propose-submit>보내기</button>
+    <button type="submit" class="f-btn f-btn-primary" data-brain-propose-submit>승인 요청</button>
     <button type="button" class="f-btn" data-brain-propose-cancel>취소</button>
   </div>
 </form>

@@ -12,8 +12,8 @@
 {% set usage_on = graft_enabled('erp_read') %}
 {% set type_counts = {} %}
 {% for group in tmap.groups %}{% for t in group.types if not t.external %}{% set _ = type_counts.update({t.type: t.count}) %}{% endfor %}{% endfor %}
-{% block title %}{{ '지식 표' if page == 'table' else '찾기' }}{% endblock %}
-{% block page_title %}{{ '지식 표' if page == 'table' else '찾기' }}{% endblock %}
+{% block title %}{{ '지식 목록' if page == 'table' else '검색' }}{% endblock %}
+{% block page_title %}{{ '지식 목록' if page == 'table' else '검색' }}{% endblock %}
 {% block page_styles %}<link rel="stylesheet" href="{{ asset_url('css/contexts/brain/ds/brain-ds-search.css') }}">{% endblock %}
 {% block side %}{% include "brain/ds/partials/search_side.html" %}{% endblock %}
 {% block main %}{% include "brain/ds/partials/search_main.html" %}{% endblock %}

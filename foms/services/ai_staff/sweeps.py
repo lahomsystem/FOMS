@@ -268,15 +268,15 @@ def _judge_construction_alimtalk(order: Any, ctx: SweepContext) -> Optional[Cand
 
 #: 규칙 이름 → 규칙(차례대로 돈다). 뒤 일감은 여기 줄을 더한다.
 RULES: dict[str, Rule] = {rule.key: rule for rule in (
-    Rule("S1", "schedule", "schedule_construction", "협력사 희망 시공일 있음 · 우리 시공일 빔", "erp.visit.list",
+    Rule("S1", "schedule", "schedule_construction", "협력사 시공 희망일은 있는데 우리 시공일이 비어 있음", "erp.visit.list",
          _pick_partner_requests, _judge_partner_request),
-    Rule("O1", "ops", "send_measure_alimtalk", "내일 실측 · 알림톡 기록 없음", "erp.order.list",
+    Rule("O1", "ops", "send_measure_alimtalk", "내일 실측인데 실측 예약 알림톡 기록이 없음", "erp.order.list",
          _pick_measure_alimtalk, _judge_measure_alimtalk, due=True),
-    Rule("O2", "ops", "advance_stage", "현재 작업 모두 승인 · 단계 2일 그대로", "erp.order.list",
+    Rule("O2", "ops", "advance_stage", "현재 작업이 모두 승인됐는데 단계가 2일 넘게 그대로임", "erp.order.list",
          _pick_stuck_stage, _judge_stuck_stage),
-    Rule("O3", "ops", "assign_draftsman", "도면 단계 · 담당 2일 비어 있음", "erp.order.list",
+    Rule("O3", "ops", "assign_draftsman", "도면 단계인데 도면 담당자가 2일 넘게 비어 있음", "erp.order.list",
          _pick_no_draftsman, _judge_no_draftsman),
-    Rule("O4", "ops", "send_construction_alimtalk", "내일 시공 · 시공일 안내 기록 없음", "erp.order.list",
+    Rule("O4", "ops", "send_construction_alimtalk", "내일 시공인데 시공일 안내 알림톡 기록이 없음", "erp.order.list",
          _pick_construction_alimtalk, _judge_construction_alimtalk, due=True),
 )}
 

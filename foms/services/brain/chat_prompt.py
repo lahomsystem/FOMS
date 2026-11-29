@@ -27,9 +27,9 @@ KINDS: tuple[str, ...] = ("knowledge", "erp", "other")
 CERTAINTIES: tuple[str, ...] = ("high", "medium", "low")
 CERTAINTY_LABELS = {"high": "높음", "medium": "보통", "low": "낮음"}
 MAX_ANSWER = 1200
-ERP_ANSWER = "주문 · 손님 · 일정 같은 주문 자료는 아직 여기서 답하지 않아요 — 주문 화면에서 확인해 주세요."
+ERP_ANSWER = "주문, 고객, 일정 같은 주문 정보는 아직 여기서 답할 수 없습니다. 주문 화면에서 확인해 주세요."
 #: 주문을 읽었는데 코드 확인(주문 키 근거 · 날짜 · 숫자)을 못 지난 답 대신 보이는 글.
-ERP_CHECK_ANSWER = "이 주문에서 읽은 칸으로는 답을 확인하지 못했어요 — 주문 화면에서 확인해 주세요."
+ERP_CHECK_ANSWER = "이 주문에서 읽은 정보로는 답을 확인하지 못했습니다. 주문 화면에서 확인해 주세요."
 FIELDS = ("answer", "evidence_ids", "check_ids", "unknown", "kind", "ask_team", "layer", "confidence")
 
 SYSTEM = """너는 HAUD(라홈 · 하우드) 회사 직원이 묻는 회사 지식에 답하는 'FOMS 회사 지식 물어보기'다.
@@ -143,4 +143,4 @@ def unknown_text(ask_team: Optional[str]) -> str:
     """'모름 + 누구에게' 글(10.2 의 4 꼴)."""
     if ask_team == ASK_ERP:
         return ERP_ANSWER
-    return "이 내용은 회사 지식에 아직 없어요 — " + ask_text(ask_team)
+    return "이 내용은 회사 지식에 아직 없습니다. " + ask_text(ask_team)

@@ -31,7 +31,7 @@ from models import SecurityLog
 from tests.domains.test_brain_link_life import DOOR, LATER, RULE, SLIDE, auto_link, world  # noqa: F401 — world 픽스처
 from tests.support.brain_support import NOW, REASON, agent_judge, create, link
 
-LINE = "승인하면 이 지식에 닿은 연결 2개도 닫혀요 — 사람이 이은 것 1개."
+LINE = "승인하면 이 지식에 걸린 연결 2건도 함께 해제됩니다. 그중 사람이 승인한 연결은 1건입니다."
 
 
 def _delete(admin, key, when=LATER):
@@ -67,7 +67,7 @@ def test_delete_card_line_counts_links(two_links):
     lone = _delete(admin, "common/test-lone")
     views = {card["main"]["id"]: card["main"] for card in inbox(db_session, viewer_of(admin), now=LATER)["cards"]}
     assert LINE in views[made.id]["meaning"]
-    assert "닿은 연결" not in views[lone.id]["meaning"]  # 대조군: 닿은 연결이 없으면 줄이 없다
+    assert "걸린 연결" not in views[lone.id]["meaning"]  # 대조군: 닿은 연결이 없으면 줄이 없다
 
 
 def test_delete_audit_counts(two_links):
@@ -94,8 +94,8 @@ def test_learned_undo_blocked_by_human_link(world):
     assert current_object(db_session, "lahom/test-learned") is not None
     _action, out = perform(db_session, "learned_undo", actor=admin, body={"change_id": other.id}, now=LATER)
     db_session.commit()
-    assert current_object(db_session, "lahom/test-learned-b") is None and "지웠어요" in out["message"]
-    assert FAILURES[BrainHumanLinkError.code] == "사람이 이은 연결이 있어요 — 회사 지식 카드에서 은퇴로 해 주세요."
+    assert current_object(db_session, "lahom/test-learned-b") is None and "삭제했습니다" in out["message"]
+    assert FAILURES[BrainHumanLinkError.code] == "사람이 승인한 연결이 걸려 있어 삭제할 수 없습니다. 이 지식의 상세 화면에서 사용 중지를 제안해 주세요."
 
 
 def test_change_request_undo_blocked_by_human_link(world):
@@ -116,7 +116,7 @@ def test_change_request_undo_blocked_by_human_link(world):
     _revert_item(db_session, admin, plain, ctx)
     db_session.commit()
     assert (blocked["state"], blocked["check"]) == (STATE_REVERT_BLOCKED, {
-        "code": "BRAIN_HUMAN_LINK", "text": "사람이 이은 연결이 있어요 — 회사 지식 카드에서 은퇴로 해 주세요."})
+        "code": "BRAIN_HUMAN_LINK", "text": "사람이 승인한 연결이 걸려 있어 삭제할 수 없습니다. 이 지식의 상세 화면에서 사용 중지를 제안해 주세요."})
     assert current_object(db_session, "common/test-made") is not None
     assert plain["state"] == STATE_REVERTED and current_object(db_session, "common/test-made-b") is None  # 대조군
 

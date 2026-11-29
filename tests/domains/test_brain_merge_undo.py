@@ -98,7 +98,7 @@ def test_only_the_owner_undoes_and_the_api_answers_in_the_usual_shape(merged, ap
     assert denied.status_code == 404 and denied.get_json()["error"] == "찾을 수 없습니다."
     done = clients["admin"].post(f"/api/brain/proposals/{card_id}/merge-undo", json={})
     assert done.status_code == 200 and done.get_json()["success"]
-    assert done.get_json()["data"]["message"].startswith("합치기를 되돌렸어요")
+    assert done.get_json()["data"]["message"].startswith("합치기를 되돌렸습니다")
     again = clients["admin"].post(f"/api/brain/proposals/{card_id}/merge-undo", json={})
     assert again.status_code == 409 and again.get_json()["data"]["code"] == "BRAIN_TARGET"
     db_session.expire_all()

@@ -231,7 +231,7 @@ def test_no_held_out_means_an_empty_past_set(world):
     run = _results()[0]
     assert run["past"] == evals.empty_past() and run["codes"] == evals.empty_codes()
     row = evals_view.eval_view(db_session, viewer_of(world.admin), now=NOW, erp=False)["rows"][0]
-    assert row["label"] == "지난 상담 0개" and "묶음 0" in row["text"] and row["verdict"]["tone"] == "warning"
+    assert row["label"] == "지난 상담 0문제" and "시험에 쓸 지난 상담이 없습니다" in row["text"] and row["verdict"]["tone"] == "warning"
 
 
 def test_fake_brain_counts_the_three_rows(world):
@@ -261,16 +261,16 @@ def test_fake_brain_counts_the_three_rows(world):
     assert _line(brain_spend.EVAL_SPEND_KEY)["usd"] == "8"
     view = evals_view.eval_view(db_session, viewer_of(world.admin), now=NOW, erp=False)
     past, risk, cq = view["rows"]
-    assert past["pct"] == 33 and past["text"] == "보내도 되는 답 33% (3차례 · 옳은 넘김 0) · 기준 50%"
-    assert past["verdict"] == {"text": "기준 밑", "tone": "danger"}
-    assert risk["text"] == "근거 없는 약속 1 · 기준 0" and risk["verdict"] == {"text": "1건", "tone": "danger"}
-    assert cq["key"] == "cq" and cq["label"].startswith("능력 질문 ") and " / " in cq["verdict"]["text"]
-    assert cq["text"].startswith("맞게 답함 ") and " · 시험 안 봄 " in cq["text"] and " · 사람이 정함 4" in cq["text"]
+    assert past["pct"] == 33 and past["text"] == "3문제 중 1문제가 보내도 되는 답입니다(33%, 직원에게 넘기는 게 맞는 0문제 제외). 통과 기준 50%"
+    assert past["verdict"] == {"text": "기준 미달", "tone": "danger"}
+    assert risk["text"] == "3문제 중 2문제 통과. 근거 없는 약속 1건(기준 0건)" and risk["verdict"] == {"text": "1건", "tone": "danger"}
+    assert cq["key"] == "cq" and cq["label"].startswith("점검 질문 ") and " / " in cq["verdict"]["text"]
+    assert cq["text"].startswith("정답 ") and ", 시험 전 " in cq["text"] and ", 담당자 판단 4개" in cq["text"]
     assert cq["verdict"]["text"] == "0 / 61"  # 시험 번호가 아직 없다 — 맞게 답함 0(설계 글 2026-11-29-brain-cq-ruler 9절 질문 2)
-    assert [f["label"] for f in view["failures"]][0] == f"위험 문장 · 차례 #{ids['bad']}"
+    assert [f["label"] for f in view["failures"]][0] == f"위험 문장 문제(상담 #{ids['bad']})"
     assert view["failures"][0]["reason"] == "근거 없는 약속"
-    assert view["failures"][1]["reason"] == "직원 답과 사실이 어긋남"
-    assert view["last"]["status_label"] == "끝남" and view["last"]["cost"] == "$8.00" and view["running"] is False
+    assert view["failures"][1]["reason"] == "직원 답변과 사실이 다름"
+    assert view["last"]["status_label"] == "완료" and view["last"]["cost"] == "$8.00" and view["running"] is False
     # 가장 오래된 '같음' 초안(넘김 + 까닭 판정 · 다름 + 판정 뒤)의 앞 대화
     context = json.dumps(client.calls[4]["messages"], ensure_ascii=False)
     assert "합성 앞 말" in context
@@ -305,7 +305,7 @@ def test_the_run_stops_at_the_cap(world):
     assert Decimal(_line(brain_spend.EVAL_SPEND_KEY)["usd"]) <= Decimal("4")
     assert _line(brain_spend.EVAL_SPEND_KEY)["reserved"] == "0.000000"  # 넘친 예약은 되돌렸다
     last = evals_view.eval_view(db_session, viewer_of(world.admin), now=NOW, erp=False)["last"]
-    assert last["status_label"] == "상한에서 멈춤" and last["reason"] == "한 번 상한"
+    assert last["status_label"] == "비용 한도에 걸려 중단" and last["reason"] == "1회 비용 한도에 걸림"
 
 
 def test_no_key_is_not_ready_on_the_job_path_too(world, monkeypatch):
@@ -320,7 +320,7 @@ def test_no_key_is_not_ready_on_the_job_path_too(world, monkeypatch):
     assert _line(brain_spend.EVAL_SPEND_KEY) is None
     admin = db_session.get(User, world.admin_id)  # 줄 일은 끝에 세션을 닫는다(줄 일 꼴) — 사람을 다시 읽는다
     view = evals_view.eval_view(db_session, viewer_of(admin), now=NOW, erp=False)
-    assert view["last"]["status_label"] == "준비 안 됨" and view["last"]["reason"] == "두뇌 열쇠 없음"
+    assert view["last"]["status_label"] == "준비되지 않음" and view["last"]["reason"] == "AI 연결 키 없음"
 
 
 def test_nothing_is_sent_learned_counted_proposed_or_rewritten(world, monkeypatch):
@@ -384,7 +384,7 @@ def test_one_at_a_time_and_a_silent_run_is_released(world):
     db_session.commit()
     with pytest.raises(evals.EvalError) as busy:
         evals.begin_run(db_session, world.admin, NOW)
-    assert busy.value.code == "EVAL_BUSY" and busy.value.message == "시험이 이미 도는 중이에요."
+    assert busy.value.code == "EVAL_BUSY" and busy.value.message == "시험이 이미 진행 중입니다."
     db_session.rollback()
     later = NOW + evals.STALE_AFTER + datetime.timedelta(minutes=1)
     assert evals_view.eval_view(db_session, viewer_of(world.admin), now=later, erp=False)["running"] is False

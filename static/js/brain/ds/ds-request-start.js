@@ -16,7 +16,7 @@
   if (!dom || window.__FOMS_DS_REQ_START_BOUND) return;
   window.__FOMS_DS_REQ_START_BOUND = true;
 
-  var WAIT = '분석을 맡기는 중이에요 — 잠깐만 기다려 주세요.';
+  var WAIT = '분석을 요청하는 중입니다. 잠시만 기다려 주세요.';
   var EMPTY = '바뀐 내용을 적어 주세요.';
 
   /** 보내기 — parts: {url, base, text, lock(on), status}. 끝나면 묶음 화면으로 간다. 이미 보내는 중이면 아무것도 안 한다. */
@@ -32,10 +32,10 @@
     var res = await dom.postJson(parts.url, { text: text });
     if (!res.ok || !res.data || !res.data.id) {
       parts.lock(false);
-      dom.setStatus(parts.status, res.error || '처리하지 못했어요.', 'error');
+      dom.setStatus(parts.status, res.error || '처리하지 못했습니다.', 'error');
       return;
     }
-    dom.setStatus(parts.status, '분석을 맡겼어요 — 묶음 화면에서 결과가 나와요.');
+    dom.setStatus(parts.status, '분석을 요청했습니다. 결과는 수정 요청 화면에서 볼 수 있습니다.');
     window.location.assign(parts.base + encodeURIComponent(res.data.id));
   }
 

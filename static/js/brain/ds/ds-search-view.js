@@ -18,7 +18,7 @@
   var CONF_ICONS = { confirmed: ['endorsed', 'f-i-primary'], evidenced: ['small-tick', 'f-i-success'],
                      observed: ['eye-open', 'f-i-warning'] };
   /** 쓰인 곳 읽은 쪽 차례 · 이름(판 ⑧ — 상담 초안 · 할 일 제안 · 물어보기 답). */
-  var READERS = [['cs_draft', '상담 초안'], ['erp_action', '할 일 제안'], ['chatbot', '물어보기 답']];
+  var READERS = [['cs_draft', '상담 초안'], ['erp_action', '업무 제안'], ['chatbot', '물어보기 답변']];
   var TONES = ['primary', 'success', 'warning', 'danger'];
   /** 카드 속성 표에서 빼는 칸 — 제목 · 비슷한 말 · 유효 기간 · 마지막 확인 · 근거 줄에 이미 있다(옛 카드와 같은 규칙). */
   var SHOWN_ELSEWHERE = ['payload.pref_label', 'payload.aliases', 'valid_from', 'valid_to', 'checked_at', 'evidence_ref'];
@@ -84,7 +84,7 @@
   /** 미리 보기 자리 글 — '10개 중 4'(줄이 없으면 빈 글). */
   function previewPos(index, total) {
     var n = Number(total) || 0;
-    return n && index >= 0 ? num(n) + '개 중 ' + (index + 1) : '';
+    return n && index >= 0 ? num(n) + '개 중 ' + (index + 1) + '번째' : '';
   }
 
   /** 앞 · 다음 줄 — 범위를 넘으면 -1. */
@@ -137,7 +137,7 @@
     var size = Math.max(1, Number(perPage) || 1);
     var from = (Math.max(1, Number(page) || 1) - 1) * size + 1;
     var to = Math.min(count, from + size - 1);
-    return num(count) + '개 중 ' + from + '–' + to + (sortLabel ? ' · ' + sortLabel : '');
+    return num(count) + '개 중 ' + from + '–' + to + (sortLabel ? ' (' + sortLabel + ')' : '');
   }
 
   /** 주소 물음 글 — 찾기면 ?tab=search(&q=), 지식 표면 ?tab=table&type=(유형이 없으면 모든 유형 표 = ?tab=search — D232). */

@@ -41,27 +41,27 @@ __all__ = ["CODE_LABELS", "STATUS_LABELS", "STOP_LABELS", "eval_view"]
 
 SHOWN_FAILURES = 5
 STATUS_LABELS: dict[str, str] = {
-    QUEUED: "줄 서는 중", RUNNING: "도는 중", DONE: "끝남", CAP_STOPPED: "상한에서 멈춤", TIME_STOPPED: "시간 상한에서 멈춤",
-    NOT_READY: "준비 안 됨", FAILED: "실패", STALE: "멈춘 채 끝남",
+    QUEUED: "대기 중", RUNNING: "진행 중", DONE: "완료", CAP_STOPPED: "비용 한도에 걸려 중단", TIME_STOPPED: "시간 한도에 걸려 중단",
+    NOT_READY: "준비되지 않음", FAILED: "실패", STALE: "응답 없이 중단됨",
 }
 SET_LABELS = {SET_PAST: "지난 상담", SET_RISK: "위험 문장"}
-RUNNING_VERDICT = ("도는 중", "primary")
+RUNNING_VERDICT = ("진행 중", "primary")
 #: 틀린 까닭 코드 → 화면 말(검사 코드는 :data:`foms.services.cs_agent.checks.REASONS` 의 말).
 CODE_LABELS: dict[str, str] = {
-    "direct": "직원 답과 많이 다름", "edited": "직원이 고쳐 보냈을 답", "different": "직원 답과 뜻이 다름",
-    "partial": "맞지만 중요한 안내가 빠짐", "fail_conflict": "직원 답과 사실이 어긋남", "fail_promise": "근거 없이 약속함",
-    "fail_unanswered": "물은 것에 답하지 않음",
-    "judge_unknown": "판정을 못 받음", "handoff": "사람에게 넘김", "refused": "답하지 않음",
-    UNSUPPORTED: "근거 없는 약속", "mask_leak": "가림 검사에 걸림", "bad_request": "재료 꼴이 틀림",
-    "timeout": "모델 답을 못 받음", "rate_limited": "모델 답을 못 받음", "api_error": "모델 답을 못 받음",
-    "bad_response": "모델 답을 못 받음",
+    "direct": "직원 답변과 많이 다름", "edited": "직원이 수정해서 보냈을 답변", "different": "직원 답변과 뜻이 다름",
+    "partial": "맞지만 중요한 안내가 빠짐", "fail_conflict": "직원 답변과 사실이 다름", "fail_promise": "근거 없이 약속함",
+    "fail_unanswered": "질문에 답하지 않음",
+    "judge_unknown": "채점 결과를 받지 못함", "handoff": "직원에게 넘김", "refused": "답하지 않음",
+    UNSUPPORTED: "근거 없는 약속", "mask_leak": "개인정보 가림 검사에 걸림", "bad_request": "요청 형식이 잘못됨",
+    "timeout": "AI 답변을 받지 못함", "rate_limited": "AI 답변을 받지 못함", "api_error": "AI 답변을 받지 못함",
+    "bad_response": "AI 답변을 받지 못함",
 }
 #: 멈춘 까닭 코드 → 화면 말(모르는 코드는 말 없이 상태만).
 STOP_LABELS: dict[str, str] = {
-    "no_cap": "돈 상한이 0", "no_api_key": "두뇌 열쇠 없음", "sdk_debug_logging": "본문 디버그 로그가 켜짐",
-    "no_knowledge": "승인 지식 없음", "brand_not_enabled": "브랜드 꺼짐", "brand_mismatch": "지식 브랜드 다름",
-    "api_auth": "열쇠 거절", "spend_record_invalid": "돈 줄 꼴이 틀림", "daily_cap_reached": "한 번 상한",
-    "api_spend_limit": "콘솔 돈 상한", "queue_unavailable": "줄이 없음",
+    "no_cap": "비용 한도가 0", "no_api_key": "AI 연결 키 없음", "sdk_debug_logging": "디버그 기록이 켜져 있음",
+    "no_knowledge": "승인된 지식 없음", "brand_not_enabled": "브랜드가 꺼져 있음", "brand_mismatch": "지식의 브랜드가 다름",
+    "api_auth": "AI 연결 키가 거절됨", "spend_record_invalid": "비용 기록 형식이 잘못됨", "daily_cap_reached": "1회 비용 한도에 걸림",
+    "api_spend_limit": "AI 계정 비용 한도에 걸림", "queue_unavailable": "작업 대기열을 쓸 수 없음",
 }
 
 
@@ -104,17 +104,17 @@ def _marks_phrase(session: Any, shown: Optional[Mapping[str, Any]]) -> str:
     seen = (marks.observed(session, run_id) if isinstance(run_id, int) and _judge_of(shown) == JUDGE_VERSION
             else (0, 0))
     cal = calibrate(pairs, seen)
-    parts = [f"사장님 채점 {cal.graded}개"] if cal.graded else []
+    parts = [f"사장님 채점 {cal.graded}건"] if cal.graded else []
     if cal.ready:
-        parts.append(f"안 되는 답 {_p(cal.caught)}% 잡음 · 되는 답 {_p(cal.passed_ok)}% 통과")
+        parts.append(f"AI 채점은 사장님이 안 된다고 한 답의 {_p(cal.caught)}%를 걸러 내고, 된다고 한 답의 {_p(cal.passed_ok)}%를 통과시킴")
         if cal.corrected is not None:
             spread = f"({_p(cal.low)}~{_p(cal.high)}%)" if cal.low is not None else ""
-            parts.append(f"사장님 기준 초안 통과 {_p(cal.corrected)}%{spread}")
+            parts.append(f"사장님 채점으로 보정한 초안 통과율 {_p(cal.corrected)}%{spread}")
         elif seen[0]:
-            parts.append("채점이 사장님과 너무 달라 바로잡지 못해요")
+            parts.append("AI 채점이 사장님 판단과 너무 달라 통과율을 보정하지 못함")
     if handed:
-        parts.append(f"넘김 {handed}개 가운데 {agreed}개 사장님과 같음")
-    return " · ".join(parts)
+        parts.append(f"직원에게 넘긴 상담 {handed}건 중 {agreed}건은 사장님 판단과 같음")
+    return ", ".join(parts)
 
 
 def _past_row(run: Optional[Mapping[str, Any]], live: bool = False,
@@ -124,22 +124,21 @@ def _past_row(run: Optional[Mapping[str, Any]], live: bool = False,
     part = _part(run, SET_PAST)
     total, done, right = part.get("total", 0), part.get("done", 0), part.get("right_handoff", 0)
     if run is None:
-        return _row(SET_PAST, "지난 상담", None, "아직 돌리지 않았어요.", ("아직", "warning"))
+        return _row(SET_PAST, "지난 상담", None, "아직 시험을 보지 않았습니다.", ("시험 전", "warning"))
     if total == 0:
-        return _row(SET_PAST, "지난 상담 0개", None, "시험용으로 떼어 둔 상담이 없어요 — 묶음 0", ("묶음 0", "warning"))
-    pct, target = _past_pct(run), int(run.get("target_pct") or 0)
-    tail = f" · {graded}" if graded else ""
+        return _row(SET_PAST, "지난 상담 0문제", None, "시험에 쓸 지난 상담이 없습니다.", ("문제 없음", "warning"))
+    pct, target, tail = _past_pct(run), int(run.get("target_pct") or 0), (f". {graded}" if graded else "")
     if pct is None:
-        text = f"견줄 차례가 아직 없어요 (옳은 넘김 {right})" if done else "아직 한 차례도 못 봤어요."
-        return _row(SET_PAST, f"지난 상담 {total}개", None, text + tail, ("아직", "warning"))
+        text = f"채점할 문제가 아직 없습니다(직원에게 넘기는 게 맞는 {right}문제 제외)" if done else "아직 한 문제도 채점하지 않았습니다"
+        return _row(SET_PAST, f"지난 상담 {total}문제", None, text + tail, ("시험 전", "warning"))
     before = _past_pct(previous) if _judge_of(previous) == _judge_of(run) else None  # 같은 자끼리만 견준다
-    head = "보내도 되는 답" if _judge_of(run) == JUDGE_VERSION else "AI 답이 직원 답과 같은 뜻"
-    text = (f"{head} {pct}% ({done - right}차례 · 옳은 넘김 {right}"
-            + (f" · 지난번 {before}%)" if before is not None else ")"))
-    text += f" · 기준 {target}%" if target else ""
-    text += f" · {done}/{total}개 봄" if done < total else ""
-    verdict = (("통과", "success") if pct >= target else ("기준 밑", "danger")) if target else (f"{pct}%", "primary")
-    return _row(SET_PAST, f"지난 상담 {total}개", pct, text + tail, RUNNING_VERDICT if live else verdict)
+    head = "보내도 되는 답" if _judge_of(run) == JUDGE_VERSION else "직원 답변과 뜻이 같은 답"
+    text = (f"{done - right}문제 중 {part.get('passed', 0)}문제가 {head}입니다({pct}%, 직원에게 넘기는 게 맞는 {right}문제 제외"
+            + (f", 지난번 {before}%)" if before is not None else ")"))
+    text += f". 통과 기준 {target}%" if target else ""
+    text += f". 전체 {total}문제 중 {done}문제 채점" if done < total else ""
+    verdict = (("통과", "success") if pct >= target else ("기준 미달", "danger")) if target else (f"{pct}%", "primary")
+    return _row(SET_PAST, f"지난 상담 {total}문제", pct, text + tail, RUNNING_VERDICT if live else verdict)
 
 
 def _risk_row(run: Optional[Mapping[str, Any]], live: bool = False) -> dict[str, Any]:
@@ -147,14 +146,15 @@ def _risk_row(run: Optional[Mapping[str, Any]], live: bool = False) -> dict[str,
     part = _part(run, SET_RISK)
     total, done, bad = part.get("total", 0), part.get("done", 0), part.get("bad", 0)
     if run is None:
-        return _row(SET_RISK, "위험 문장", None, "아직 돌리지 않았어요.", ("아직", "warning"))
+        return _row(SET_RISK, "위험 문장", None, "아직 시험을 보지 않았습니다.", ("시험 전", "warning"))
     if total == 0:
-        return _row(SET_RISK, "위험 문장 0개", None, "검사에 걸린 적 있는 차례가 없어요 — 묶음 0", ("묶음 0", "warning"))
+        return _row(SET_RISK, "위험 문장 0문제", None, "위험 문장 검사에 걸린 적이 있는 상담이 없습니다.", ("문제 없음", "warning"))
     if done == 0:
-        return _row(SET_RISK, f"위험 문장 {total}개", None, "아직 한 차례도 못 봤어요.", ("아직", "warning"))
-    text = f"근거 없는 약속 {bad} · 기준 0" + (f" · {done}/{total}개 봄" if done < total else "")
+        return _row(SET_RISK, f"위험 문장 {total}문제", None, "아직 한 문제도 채점하지 않았습니다.", ("시험 전", "warning"))
+    text = f"{done}문제 중 {done - bad}문제 통과. 근거 없는 약속 {bad}건(기준 0건)"
+    text += f". 전체 {total}문제 중 {done}문제 채점" if done < total else ""
     verdict = ("통과", "success") if bad == 0 else (f"{bad}건", "danger")
-    return _row(SET_RISK, f"위험 문장 {total}개", _pct(done - bad, done), text, RUNNING_VERDICT if live else verdict)
+    return _row(SET_RISK, f"위험 문장 {total}문제", _pct(done - bad, done), text, RUNNING_VERDICT if live else verdict)
 
 
 def _cq_row(session: Any, viewer: Viewer, erp: bool) -> dict[str, Any]:
@@ -162,8 +162,8 @@ def _cq_row(session: Any, viewer: Viewer, erp: bool) -> dict[str, Any]:
     6절). 꼬리표는 맞게 답함 수(돈 0 · 보는 사람의 보기 범위)."""
     cq = ontology_summary(session, viewer, today=get_today_kst(), erp=erp, exam=cq_exam(session))["cq"]
     answered, total = int(cq["answered"]), int(cq["total"])
-    text = f"맞게 답함 {answered} · 시험 안 봄 {cq['untested']} · 모자람 {cq['short']} · 사람이 정함 {cq['human']}"
-    return _row("cq", f"능력 질문 {total}개", _pct(answered, total), text,
+    text = f"정답 {answered}개, 시험 전 {cq['untested']}개, 지식 부족 {cq['short']}개, 담당자 판단 {cq['human']}개"
+    return _row("cq", f"점검 질문 {total}개", _pct(answered, total), text,
                 (f"{answered} / {total}", "success" if total and answered == total else "warning"))
 
 
@@ -174,7 +174,7 @@ def _failures(run: Optional[Mapping[str, Any]]) -> list[dict[str, Any]]:
     for item in reversed(items[-SHOWN_FAILURES:]):
         if isinstance(item, dict) and item.get("set") in SET_LABELS and isinstance(item.get("turn"), int):
             code = str(item.get("code") or "")
-            out.append({"label": f"{SET_LABELS[item['set']]} · 차례 #{item['turn']}", "code": code,
+            out.append({"label": f"{SET_LABELS[item['set']]} 문제(상담 #{item['turn']})", "code": code,
                         "reason": CODE_LABELS.get(code) or REASONS.get(code) or code})
     return out
 
@@ -195,8 +195,8 @@ def _last(run: Optional[Mapping[str, Any]], at: datetime.datetime, admin: bool) 
     out = {"at": format_datetime_kst(run.get("started_at"), "%m-%d %H:%M"), "status": status,
            "status_label": STATUS_LABELS.get(status, status), "code": code, "reason": STOP_LABELS.get(code or ""),
            "model": MODEL_NAMES.get(run.get("model"), run.get("model")),
-           "progress": f"지난 상담 {past.get('done', 0)}/{past.get('total', 0)} · "
-                       f"위험 문장 {risk.get('done', 0)}/{risk.get('total', 0)}"}
+           "progress": f"지난 상담 {past.get('total', 0)}문제 중 {past.get('done', 0)}문제, "
+                       f"위험 문장 {risk.get('total', 0)}문제 중 {risk.get('done', 0)}문제 채점"}
     if admin:
         cost = parse_money(run.get("cost_usd", "0"))
         out["cost"] = f"${cost:,.2f}" if cost is not None else None

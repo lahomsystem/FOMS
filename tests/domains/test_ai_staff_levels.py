@@ -38,7 +38,7 @@ def test_first_values_without_a_table(app):
     draft = _row(view, "cs", "cs_draft")
     assert draft["editable"] is False and draft["choices"] == []  # 직원만의 일은 표로 바꾸지 않는다
     never = _row(view, "cs", "send_measure_alimtalk")
-    assert never["level"] is None and never["level_label"] == "못 함" and never["editable"] is False
+    assert never["level"] is None and never["level_label"] == "하지 않음" and never["editable"] is False
     assert registry.level_of(db_session, "ops", "advance_stage") == 0
 
 

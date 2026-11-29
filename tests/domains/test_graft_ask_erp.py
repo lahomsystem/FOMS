@@ -139,7 +139,7 @@ def test_switch_off_prompt_schema_answer_and_records_are_unchanged(world, monkey
     assert _count(BrainUsageEvent) == 0 and _count(AiAgentRun) == 0  # 새 표에 한 줄도 없다
     cited = _ask(world["admin"], Q_WHEN, _erp_reply("시공은 2026-12-03(목) 오후예요."))
     assert set(cited) == OLD_VIEW_KEYS and cited["unknown"] is True  # 끄면 주문 키는 후보 밖 근거 — 지금처럼 버린다
-    assert cited["answer"] == "이 내용은 회사 지식에 아직 없어요 — 사장님께 물어보세요."
+    assert cited["answer"] == "이 내용은 회사 지식에 아직 없습니다. 사장님께 물어보세요."
     assert db_session.execute(select(BrainQuestion.evidence_keys)).scalars().all() == [[], []]
 
 
@@ -156,7 +156,7 @@ def test_erp_answer_reads_the_order_and_records_it(world, monkeypatch):
     assert out["unknown"] is False and out["kind"] == "erp" and out["answer"].startswith("시공은 2026-12-03")
     erp = out["erp"]
     assert erp["order"] == {"id": ORDER, "stage": "PRODUCTION", "stage_label": "생산", "stage_tone": "primary",
-                            "products": ["합성 붙박이장"], "manager_label": MANAGER, "masked": ["손님", "현장"]}
+                            "products": ["합성 붙박이장"], "manager_label": MANAGER, "masked": ["고객", "현장"]}
     assert [(v["kind"], v["day"], v["time_label"], v["state"]) for v in erp["visits"]] == [
         ("measurement", "2026-11-20", "오전 예정", "done"), ("construction", "2026-12-03", "오후", "planned")]
     assert [t["name"] for t in erp["tools"]] == ["mask.apply", "erp.order.get", "erp.visit.list", "knowledge.search"]

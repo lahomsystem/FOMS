@@ -59,7 +59,7 @@ brain_api_bp = Blueprint("brain_api", __name__, url_prefix="/api/brain")
 EXPORT_AUDIT_ACTION = "BRAIN_TABLE_EXPORT_CSV"
 
 NOT_FOUND = "찾을 수 없습니다."
-BAD_QUERY = "고르기 값이 맞지 않습니다."
+BAD_QUERY = "선택한 값이 올바르지 않습니다."
 
 
 def _ok(data: Any) -> tuple[Any, int]:
@@ -127,7 +127,7 @@ def brain_table_export() -> Any:
     if denied:
         return denied
     if not viewer.is_admin:
-        return _fail(403, "내보내기는 관리자만 할 수 있어요.")
+        return _fail(403, "내보내기는 관리자만 할 수 있습니다.")
     try:
         query = parse_table_query(request.args)
     except TableQueryError:
@@ -137,7 +137,7 @@ def brain_table_export() -> Any:
     total, rows = table_rows(db, viewer, query, today=today, limit=MAX_EXPORT_ROWS)
     if total > MAX_EXPORT_ROWS:
         db.rollback()
-        return _fail(400, f"한 번에 {MAX_EXPORT_ROWS:,}개까지 내려받을 수 있어요. 거르기로 줄여 주세요.")
+        return _fail(400, f"한 번에 {MAX_EXPORT_ROWS:,}건까지 내려받을 수 있습니다. 검색 조건을 좁혀 주세요.")
     filename = export_filename(query.item_type, today)
     picked = {name: value for name, value in (("type", query.item_type), ("layer", query.layer), ("brand", query.brand),
                                                ("status", query.status), ("grade", query.grade),
@@ -151,7 +151,7 @@ def brain_table_export() -> Any:
     except SQLAlchemyError:
         db.rollback()
         logger.exception("[BRAIN] 지식 표 내려받기 감사 기록 실패")
-        return _fail(500, "내려받지 못했어요. 잠시 뒤 다시 해 주세요.")
+        return _fail(500, "내려받지 못했습니다. 잠시 후 다시 시도해 주세요.")
     return Response(build_csv(rows), mimetype="text/csv", headers={
         "Content-Disposition": f'attachment; filename="{filename}"', "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, no-store"})

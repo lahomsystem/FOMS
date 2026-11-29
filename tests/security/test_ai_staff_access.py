@@ -127,4 +127,4 @@ def test_instructions_are_admin_only(app, who, name):
         assert resp.status_code == want, (name, key, resp.status_code)
         if want != 200:
             text = resp.get_data(as_text=True)
-            assert "꼭 지킬 것" not in text and "훑기 규칙" not in text and "회사 지식 물어보기'다" not in text
+            assert "꼭 지킬 것" not in text and "주문 확인 규칙" not in text and "회사 지식 물어보기'다" not in text

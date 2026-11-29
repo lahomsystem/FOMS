@@ -136,9 +136,9 @@ def test_detail_has_reason_changes_steps_rate_params(world):
     row = world["rows"][0]
     data = _data(world["client"].get(f"{BASE}/proposals/{row['id']}"))["data"]
     assert data["reason"] == "합성 이유" and data["changes"] == row["preview"]
-    assert data["base_version"] == row["base_version"] and data["source_label"] == "훑기 규칙에서 나옴"
+    assert data["base_version"] == row["base_version"] and data["source_label"] == "주문 확인 규칙에서 나온 제안"
     assert data["rate"] == {"days": 14, "decided": 0, "approved": 0, "pct": None}
-    assert data["steps"][0].startswith("FOMS 시공일")
+    assert data["steps"][0].startswith("시공일과 시간대 저장")
     time_param = next(p for p in data["params"] if p["name"] == "time")
     assert time_param["value"] == "오전" and [c["value"] for c in time_param["choices"]] == ["", "오전", "오후", "종일"]
     assert data["change_reason"]["required"] is False and data["result"] is None

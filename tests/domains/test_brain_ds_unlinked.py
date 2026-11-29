@@ -30,7 +30,7 @@ from tests.support.brain_support import create, link
 ROOT = Path(__file__).resolve().parents[2]
 TURN = ROOT / "static/js/brain/ds/ds-ask-turn.js"
 LONE = "common/synth-lone"
-UNLINKED = "아직 아무 지식에도 안 이어졌어요"
+UNLINKED = "아직 연결된 지식이 없습니다"
 
 
 @pytest.fixture
@@ -49,11 +49,11 @@ def test_unlinked_card_line_links_to_the_input_prefilled_with_its_name(app, lone
     admin = _client(app, lone["admin"])
     part = _glance(_body(admin.get(f"/brain/items/{LONE}")))
     found = re.search(r'<a href="([^"]+)">([^<]+)</a>', part)
-    assert found and html.unescape(found.group(2)) == f"{UNLINKED} — 문장으로 잇기" and "연결 없음" not in part
+    assert found and html.unescape(found.group(2)) == f"{UNLINKED}. 문장으로 연결하기" and "연결 없음" not in part
     href = html.unescape(found.group(1))
     assert href == "/brain?tab=inbox&fill=item:common/synth-lone" or href == "/brain?tab=inbox&fill=item%3Acommon%2Fsynth-lone"
     box = re.search(r"<input [^>]*data-ds-req-text[^>]*>", _body(admin.get(href))).group(0)
-    assert html.unescape(re.search(r'value="([^"]*)"', box).group(1)) == "'합성 외톨이 문짝'을 …에 이어 줘"
+    assert html.unescape(re.search(r'value="([^"]*)"', box).group(1)) == "'합성 외톨이 문짝'을 …에 연결해 줘"
     link(db_session, db_session.get(User, lone["admin"]), "excludes", "common/door", "common/slide")
     db_session.commit()
     linked = _glance(_body(admin.get("/brain/items/common/door")))  # 대조군 — 이어진 지식에는 그 줄이 없다
@@ -63,18 +63,18 @@ def test_unlinked_card_line_links_to_the_input_prefilled_with_its_name(app, lone
 def test_unlinked_line_is_plain_text_for_people_who_cannot_use_sentences(app, lone, monkeypatch):
     _flags(monkeypatch, change=False)
     part = _glance(_body(_client(app, lone["admin"]).get(f"/brain/items/{LONE}")))
-    assert UNLINKED in part and "문장으로 잇기" not in part and "fill=item" not in part and "<a " not in part
+    assert UNLINKED in part and "문장으로 연결하기" not in part and "fill=item" not in part and "<a " not in part
 
 
 def test_fill_item_only_for_visible_items_and_its_own_prefix(app, lone):
     admin = viewer_of(db_session.get(User, lone["admin"]))
     today = NOW_KST.date()
-    assert fill_item(db_session, admin, f"item:{LONE}", today=today) == "'합성 외톨이 문짝'을 …에 이어 줘"
+    assert fill_item(db_session, admin, f"item:{LONE}", today=today) == "'합성 외톨이 문짝'을 …에 연결해 줘"
     hidden = viewer_of(db_session.get(User, lone["sales_mgr"]))
     assert fill_item(db_session, hidden, "item:cs/lesson/hidden", today=today) is None  # 도면팀만 보는 지식
     for raw in ("", None, LONE, "item:", "item:no/such", "item:" + "x" * 121, "E02"):
         assert fill_item(db_session, admin, raw, today=today) is None, raw
-    assert link_prefill("합성 표") == "'합성 표'를 …에 이어 줘" and link_prefill("AB") == "'AB'을(를) …에 이어 줘"
+    assert link_prefill("합성 표") == "'합성 표'를 …에 연결해 줘" and link_prefill("AB") == "'AB'을(를) …에 연결해 줘"
     box = re.search(r"<input [^>]*data-ds-req-text[^>]*>", _body(_client(app, lone["admin"]).get("/brain?tab=inbox&fill=E02")))
     assert "value=" not in box.group(0)  # 시험지 길은 예전처럼 비운다
 
@@ -97,4 +97,4 @@ def test_chat_evidence_says_when_it_was_found_by_following_a_link():
 def test_ask_turn_script_marks_followed_chips():
     subprocess.run(["node", "--check", str(TURN)], check=True, timeout=60)
     source = TURN.read_text(encoding="utf-8")
-    assert "' (이어서 찾음)'" in source and ".followed" in source
+    assert "' (연결로 찾음)'" in source and ".followed" in source

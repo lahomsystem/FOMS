@@ -50,8 +50,8 @@ __all__ = [
 QUEST_APPROVE_ENDPOINT = "quest.api_order_quest_approve"
 ASSIGN_DRAFTSMAN_ENDPOINT = "erp_orders_draftsman.api_order_assign_draftsman"
 UPDATE_FIELD_ENDPOINT = "orders.update_order_field"
-_ROLE_DENIED = "현재 작업 승인은 관리자 · 매니저 · 직원만 할 수 있어요."
-_NOT_MOVED = "단계를 넘기지 못했어요 — 주문 화면에서 확인해 주세요."
+_ROLE_DENIED = "현재 작업 승인은 관리자, 매니저, 직원만 할 수 있습니다."
+_NOT_MOVED = "단계를 넘기지 못했습니다. 주문 화면에서 확인해 주세요."
 
 
 def _response_parts(response: Any) -> tuple[dict[str, Any], int]:
@@ -97,7 +97,7 @@ def run_register_as(session: Any, req: RunRequest) -> RunOutcome:
             "idempotency_key": req.idempotency_key(),
             "billing_type": as_warranty.billing_for_register(order, get_today_kst())}
     return outcome_from_response(register_as_from_payload(int(order.id), data, req.actor_id),
-                                 done_message="AS 접수를 했어요.")
+                                 done_message="AS를 접수했습니다.")
 
 
 # ── D206 — 요청에서 떼어 낸 지금 처리기 본체 셋 ─────────────────────────────
@@ -149,7 +149,7 @@ def run_advance_stage(session: Any, req: RunRequest) -> RunOutcome:
     response = approve_quest_from_payload(int(order.id), {"idempotency_key": req.idempotency_key()}, req.actor_id,
                                           getattr(req.actor, "username", None))
     payload, _status = _response_parts(response)
-    outcome = outcome_from_response(response, done_message="단계를 넘겼어요.")
+    outcome = outcome_from_response(response, done_message="단계를 넘겼습니다.")
     if outcome.status == OUTCOME_EXECUTED and not payload.get("auto_transitioned"):
         blocked = payload.get("completion_blocked")
         words = blocked.get("message") if isinstance(blocked, dict) else None
@@ -168,7 +168,7 @@ def run_assign_draftsman(session: Any, req: RunRequest) -> RunOutcome:
         return stop
     user_ids = [int(uid) for uid in req.params.get("user_ids") or []]
     response = assign_draftsman_from_payload(int(order.id), {"user_ids": user_ids}, req.actor_id)
-    return _settled(session, outcome_from_response(response, done_message="도면 담당을 정했어요."), count=len(user_ids))
+    return _settled(session, outcome_from_response(response, done_message="도면 담당자를 지정했습니다."), count=len(user_ids))
 
 
 def run_move_measurement(session: Any, req: RunRequest) -> RunOutcome:
@@ -180,7 +180,7 @@ def run_move_measurement(session: Any, req: RunRequest) -> RunOutcome:
     data = {"order_id": int(order.id), "field": "measurement_date", "value": day}
     response = update_order_field_from_payload(data, req.actor_id, getattr(req.actor, "username", None),
                                                clean_dict_like_name=clean_dict_like_name)
-    return _settled(session, outcome_from_response(response, done_message="실측일을 옮겼어요."), date=day)
+    return _settled(session, outcome_from_response(response, done_message="실측일을 옮겼습니다."), date=day)
 
 
 #: 실행기 표 — services 표 + api 층 실행기(화면 승인 API 가 쓴다).

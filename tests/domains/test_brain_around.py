@@ -110,7 +110,7 @@ def test_api_answers_in_the_shared_shape_and_hides_out_of_scope(app, people):
     assert "common/discount" not in str(seen) and "drawing/rule" not in str(seen)
     assert cs.get("/api/brain/around?key=drawing/rule").status_code == 404
     assert admin.get("/api/brain/around?key=common/door&depth=3").get_json() == {
-        "success": False, "data": None, "error": "고르기 값이 맞지 않습니다."}
+        "success": False, "data": None, "error": "선택한 값이 올바르지 않습니다."}
     assert _client(app, people["cs_staff"]).get("/api/brain/around?key=common/door&depth=3").status_code == 404
     points = cs.get("/api/brain/points").get_json()["data"]
     assert points["total"] == 6 and "문짝" not in str(points)  # 이름 없음

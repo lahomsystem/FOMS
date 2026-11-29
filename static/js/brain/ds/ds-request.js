@@ -35,8 +35,8 @@
   var answerForm = box.querySelector('[data-ds-req-answer-form]');
   var answerInput = box.querySelector('[data-ds-req-answer]');
   var busy = false;
-  var WAITS = { apply: '고치는 중이에요…', discard: '버리는 중이에요…', revert: '되돌리는 중이에요…',
-                answer: '다시 분석을 맡기는 중이에요 — 잠깐만 기다려 주세요.' };
+  var WAITS = { apply: '반영하는 중…', discard: '폐기하는 중…', revert: '되돌리는 중…',
+                answer: '다시 분석을 요청하는 중입니다. 잠시만 기다려 주세요.' };
 
   function allControls() {
     return Array.prototype.slice.call(box.querySelectorAll('button, [data-ds-req-answer]'));
@@ -69,7 +69,7 @@
       dom.setStatus(status, res.error, 'error');
       return;
     }
-    dom.setStatus(status, '마쳤어요 — 화면을 새로 읽어요.');
+    dom.setStatus(status, '완료했습니다. 화면을 다시 불러옵니다.');
     root.location.reload();
   }
 
@@ -78,7 +78,7 @@
     if (!applyButton || busy) return;
     var none = skips.length > 0 && skipList(skips).length === skips.length;
     applyButton.disabled = none;
-    if (none) dom.setStatus(status, '모든 줄을 뺐어요 — 고칠 줄을 하나 이상 남겨 주세요.');
+    if (none) dom.setStatus(status, '모든 항목을 제외했습니다. 반영할 항목을 하나 이상 남겨 주세요.');
     else if (status && !status.classList.contains('is-error')) dom.setStatus(status, '');
   }
 
@@ -87,8 +87,8 @@
     var line = button.closest('[data-ds-req-line]');
     button.setAttribute('aria-pressed', on ? 'true' : 'false');
     var text = button.querySelector('[data-ds-req-skip-text]');
-    if (text) text.textContent = on ? '되살리기' : '빼기';
-    button.setAttribute('aria-label', line.getAttribute('data-ds-req-line') + '번 줄 ' + (on ? '되살리기' : '빼기'));
+    if (text) text.textContent = on ? '다시 포함' : '제외';
+    button.setAttribute('aria-label', line.getAttribute('data-ds-req-line') + '번 항목 ' + (on ? '다시 포함' : '제외'));
     line.classList.toggle('is-skipped', on);
     var note = line.querySelector('[data-ds-req-skipped]');
     if (note) note.hidden = !on;

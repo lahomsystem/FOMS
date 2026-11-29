@@ -89,7 +89,7 @@ def test_a_person_approves_the_resend_and_it_goes_once(refused, monkeypatch, qui
     (retry,) = _retries()
     monkeypatch.setattr(kakao, "_solapi_send", lambda **kw: (quiet.append(kw), "MSG-R")[1])
     again = _approve(retry, admin)  # 운영 AI 의 시공일 안내 처음 수준은 0 — 그래도 사람이 남긴 뒷일이라 승인된다
-    assert again["status"] == "executed" and again["message"] == "시공일 안내 알림톡을 보냈어요."
+    assert again["status"] == "executed" and again["message"] == "시공일 안내 알림톡을 보냈습니다."
     assert len(quiet) == 1 and len(refused) == 1
 
 
@@ -112,6 +112,6 @@ def test_nothing_happens_when_the_notice_is_off(refused, monkeypatch, case):
     admin, order = _admin(), _order(construction=None)
     row = _schedule(order, notify_customer=case != "notice_off")
     done = _approve(row, admin)
-    assert done["status"] == "executed" and done["message"] == "시공일을 정했어요."
+    assert done["status"] == "executed" and done["message"] == "시공일을 정했습니다."
     assert "notice_retry" not in done["result"] and "customer_notice" not in done["result"]
     assert _retries() == [] and refused == []  # 보내 보지도 않는다

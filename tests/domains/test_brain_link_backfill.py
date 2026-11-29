@@ -130,7 +130,7 @@ def test_an_obvious_link_shows_in_learned_and_undo_keeps_it_out(world):
     backfill(ln(FACT, "applies_to", DOOR))
     (change,) = filed()
     rows = learned.learned_list(db_session, viewer_of(world))["items"]
-    assert [(r["kind"], r["state"]) for r in rows if r["id"] == change.id] == [("잇기", "live")]
+    assert [(r["kind"], r["state"]) for r in rows if r["id"] == change.id] == [("연결", "live")]
     learned.undo(db_session, change.id, actor=world, now=NOW)
     db_session.commit()
     assert current_link(db_session, "applies_to", FACT, DOOR) is None

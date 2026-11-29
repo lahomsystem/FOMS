@@ -86,7 +86,7 @@ _EXAMPLES = 8
 _SCAN_CAP = 5000  # 채움을 셀 때 읽는 항목 상한(회사 지식은 수천 개 아래 — 넘으면 표본)
 #: ERP 물건 사이 연결(시작 · 연결 말 · 끝) — 지금 표 · 칸이 잇는 것만(설계서 3.2 표). 새 표 · 새 칸 없음.
 ERP_LINKS: tuple[tuple[str, str, str], ...] = (
-    ("erp:order", "품목", "erp:order_item"), ("erp:order", "손님", "erp:customer"), ("erp:order", "현장", "erp:site"),
+    ("erp:order", "품목", "erp:order_item"), ("erp:order", "고객", "erp:customer"), ("erp:order", "현장", "erp:site"),
     ("erp:order", "방문", "erp:visit"), ("erp:order", "도면", "erp:drawing"), ("erp:order", "생산", "erp:production_run"),
     ("erp:order", "출고", "erp:shipment"), ("erp:order", "협력사 발주", "erp:partner_order"),
     ("erp:order", "AS", "erp:as_case"), ("erp:as_case", "AS 방문", "erp:visit"),
@@ -101,17 +101,17 @@ ERP_KNOWLEDGE: dict[str, tuple[str, ...]] = {
 #: 할 일 목록(:data:`foms.services.erp_actions.registry.ACTIONS`)의 ``wraps`` 는 개발자 글이라 화면에 그대로 내지 않는다.
 #: 할 일이 늘면 여기에도 한 줄 — 빠지면 시험(tests/domains/test_graft_onto_erp.py)이 잡는다. 코드 길이 없으면 빈 글.
 WRAP_LABELS: dict[str, tuple[str, str]] = {
-    "schedule_construction": ("지금 시공 일정 잡기", "write_construction_schedule"),
-    "move_construction": ("지금 시공 일정 바꾸기", "write_construction_schedule"),
-    "schedule_as_visit": ("지금 AS 방문 날 정하기", "schedule_as_cycle"),
-    "register_as": ("지금 AS 접수", "register_as_from_payload"),
-    "send_measure_alimtalk": ("지금 알림톡 보내기(실측 예약)", "send_alimtalk"),
-    "add_construction_note": ("시공 메모 칸에 한 줄 더하기", "construction_note"),
-    "advance_stage": ("지금 작업 승인(단계 넘기기)", "approve_quest_from_payload"),
-    "assign_draftsman": ("지금 도면 담당 정하기", "assign_draftsman_from_payload"),
-    "move_measurement": ("지금 주문 칸 고치기(실측 날짜)", "update_order_field_from_payload"),
-    "send_construction_alimtalk": ("시공일 안내 알림톡 보내기", "send_construction_alimtalk"),
-    "cancel_order": ("사람이 주문 화면에서 취소", ""),
+    "schedule_construction": ("시공 일정 등록", "write_construction_schedule"),
+    "move_construction": ("시공 일정 변경", "write_construction_schedule"),
+    "schedule_as_visit": ("AS 방문일 지정", "schedule_as_cycle"),
+    "register_as": ("AS 접수", "register_as_from_payload"),
+    "send_measure_alimtalk": ("알림톡 발송(실측 예약)", "send_alimtalk"),
+    "add_construction_note": ("시공 메모에 한 줄 추가", "construction_note"),
+    "advance_stage": ("작업 승인(다음 단계로 넘기기)", "approve_quest_from_payload"),
+    "assign_draftsman": ("도면 담당자 지정", "assign_draftsman_from_payload"),
+    "move_measurement": ("주문 정보 수정(실측 날짜)", "update_order_field_from_payload"),
+    "send_construction_alimtalk": ("시공일 안내 알림톡 발송", "send_construction_alimtalk"),
+    "cancel_order": ("주문 화면에서 담당자가 직접 취소", ""),
 }
 
 
@@ -224,11 +224,11 @@ def _coverage(counts: dict[str, int], own: dict[tuple[str, str, str], int],
 def _erp_action_row(spec: ActionSpec) -> dict[str, Any]:
     """할 일 종류 한 줄 — 이름 · 감싼 기능 · 대상 · 수준 상한 · 갈래 · 어디서 결정하나."""
     if spec.mode == MODE_HUMAN:
-        where = "PC · 사장님"
+        where = "사장님이 PC에서 처리"
     elif spec.mode == MODE_LINK:
-        where = "주문 화면에서"
+        where = "주문 화면에서 처리"
     else:
-        where = "폰 승인" if spec.phone_ok else "PC 승인"
+        where = "휴대폰 승인" if spec.phone_ok else "PC 승인"
     target = get_type(spec.target)
     plain, code = WRAP_LABELS.get(spec.name, (spec.label, ""))
     return {"name": spec.name, "label": spec.label, "wraps": spec.wraps, "wraps_label": plain, "wraps_code": code,

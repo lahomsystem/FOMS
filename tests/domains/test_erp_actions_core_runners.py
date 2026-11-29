@@ -177,7 +177,7 @@ def test_단계_넘기기_실행기는_지금_길과_같은_자국을_남긴다(
     runner = _run(b, lambda: _approve(client, pid, base), QUEST_KW)
     assert route[0].status_code == 200 and route[1]["sd"]["workflow.stage"] == moved
     data = _executed(runner[0])
-    assert (data["result"]["from_stage"], data["result"]["to_stage"]) == moved and data["message"] == "단계를 넘겼어요."
+    assert (data["result"]["from_stage"], data["result"]["to_stage"]) == moved and data["message"] == "단계를 넘겼습니다."
     _same(route, runner, a, b)
     (sent,) = bodies["approve_quest_from_payload"]
     assert list(sent) == ["idempotency_key"] and sent["idempotency_key"].startswith(f"erp-action-{pid}-")
@@ -297,7 +297,7 @@ def test_승격_전_초안이_되면_막는_조건이_409로_막는다(client, o
     order.status = "DRAFT"
     db_session.commit()
     resp, d, _ = _run(oid, lambda: _approve(client, pid, base), kw)
-    _blocked(resp, "아직 등록 전인 초안 주문이에요.")
+    _blocked(resp, "아직 등록 전인 초안 주문입니다.")
     assert d == {} and _status(pid) == "open"
 
 
@@ -365,14 +365,14 @@ def test_스위치가_꺼지면_승인_대기는_없는_것과_같고_본체를_
 
 
 # ── 막는 조건 · 바뀌는 칸 · 끝난 조건 · 차례 · 고를 사람 ───────────────────────
-NOT_YET = "아직 승인하지 않은 현재 작업이 있어요 — 주문 화면에서 승인해 주세요."
+NOT_YET = "아직 승인하지 않은 현재 작업이 있습니다. 주문 화면에서 승인해 주세요."
 
 
 @pytest.mark.parametrize("stage, quests, extra, reason, stuck", [
-    ("DRAWING", "done", None, "도면 단계는 도면 전달 · 수령 확정으로 넘어가요.", False),
-    ("PRODUCTION", "done", None, "생산 단계는 생산 완료로 넘어가요.", False),
-    ("CONSTRUCTION", "done", None, "시공 단계는 시공 완료로 넘어가요.", False),
-    ("COMPLETED", None, None, "더 넘길 단계가 없어요.", False),
+    ("DRAWING", "done", None, "도면 단계는 도면 전달과 수령 확정으로 넘어갑니다.", False),
+    ("PRODUCTION", "done", None, "생산 단계는 생산 완료로 넘어갑니다.", False),
+    ("CONSTRUCTION", "done", None, "시공 단계는 시공 완료로 넘어갑니다.", False),
+    ("COMPLETED", None, None, "더 넘길 단계가 없습니다.", False),
     ("RECEIVED", "open", None, NOT_YET, False), ("MEASURE", None, None, NOT_YET, False),
     ("CONFIRM", "done", None, "도면 수령 확정 기록이 없습니다. 도면 전달과 수령 확정을 먼저 해 주세요.", True),
     ("CONFIRM", "done", confirmed_drawing_sd(), None, True), ("RECEIVED", "done", None, None, True),
@@ -388,11 +388,11 @@ def test_단계_넘기기는_재전이_길만_지나고_끝난_조건은_막다�
 def test_단계_넘기기_바뀌는_칸과_차례는_본체가_하는_일만(app):
     received, measure, cs = (db_session.get(Order, _stuck(s)) for s in ("RECEIVED", "MEASURE", "CS"))
     assert preview.preview("advance_stage", measure, {}) == [{"field": "주문 단계", "before": "실측", "after": "도면"}]
-    again = "FOMS 현재 작업 승인 다시 걸기 — 주문 화면 [승인]과 같은 기능(승인 기록은 그대로)"
-    assert preview.steps("advance_stage", received, {}) == [again, "단계 넘김 — 주문접수 → 실측", "실측 현재 작업 새로 만들기"]
-    assert preview.steps("advance_stage", measure, {}) == [again, "단계 넘김 — 실측 → 도면"]
+    again = "현재 작업 승인 다시 적용(주문 화면의 [승인]과 같은 기능, 승인 기록은 그대로 유지)"
+    assert preview.steps("advance_stage", received, {}) == [again, "주문접수 단계에서 실측 단계로 넘김", "실측 단계의 현재 작업 새로 등록"]
+    assert preview.steps("advance_stage", measure, {}) == [again, "실측 단계에서 도면 단계로 넘김"]
     assert preview.steps("advance_stage", cs, {}) == [
-        "FOMS 최종 완료 — CS 완료와 같은 기능(보류 · 진행 중 AS 가 있으면 막혀요)", "단계 넘김 — CS → 완료"]
+        "최종 완료 처리(CS 완료와 같은 기능, 보류나 진행 중인 AS가 있으면 처리되지 않음)", "CS 단계에서 완료 단계로 넘김"]
 
 
 def test_실행_중에_멈춘_단계_넘기기는_주문이_넘어갔으면_실행됨으로_맞춘다(client, out, switches):
@@ -424,7 +424,7 @@ def test_도면_담당_고를_사람은_승인_창을_열_때_켜진_도면팀�
         "run", False, [{"field": "도면 담당", "before": "없음", "after": "승인하는 사람이 고름"}])
     assert data["params"] == [{"name": "user_ids", "label": "도면 담당", "kind": "users", "value": [], "required": True, "choices": [
         {"value": first.id, "label": "cr-a 직원"}, {"value": later.id, "label": "cr-b 직원"}]}]
-    assert data["steps"] == ["FOMS 도면 담당 지정 — 주문 화면 도면 담당 칸과 같은 기능", "단계 이력에 '도면 담당자 지정' 한 줄"]
+    assert data["steps"] == ["도면 담당자 지정(주문 화면의 도면 담당 지정과 같은 기능)", "단계 이력에 '도면 담당자 지정' 남김"]
     order = db_session.get(Order, oid)
     assert preview.preview("assign_draftsman", order, {"user_ids": [first.id]})[0]["after"] == "1명"
     assert not preview.verify("assign_draftsman", order, {"user_ids": [first.id]})
@@ -432,12 +432,12 @@ def test_도면_담당_고를_사람은_승인_창을_열_때_켜진_도면팀�
 
 def test_방문_옮기기_실측_차례는_본체가_하는_일만(app, monkeypatch):
     order = db_session.get(Order, _measure(D1))
-    write = "FOMS 실측일 쓰기 — 주문 화면 실측일 칸과 같은 기능"
+    write = "실측일 저장(주문 화면의 실측일 입력과 같은 기능)"
     assert preview.steps("move_measurement", order, {"date": D2}) == [write]  # 자동 알림톡 꺼짐 · 오늘 아님
     monkeypatch.setattr(preview, "get_today_kst", lambda: datetime.date.fromisoformat(D2))
     monkeypatch.setattr(preview, "_env_flag", lambda name: name == "FOMS_ALIMTALK_AUTO_ENABLED")
     monkeypatch.setattr(preview, "_ineligible_reason",
                         lambda o, sd: None if sd["schedule"]["measurement"] == {"date": D2, "time": "10시"} else "x")
     assert preview.steps("move_measurement", order, {"date": D2}) == [
-        write, "영업팀 모두에게 알림 — 오늘 실측이 새로 생김",
-        "손님 알림톡 1건 — 실측 예약 안내(자동 보내기 · 같은 일정 안내를 이미 보냈으면 안 나가요)"]
+        write, "영업팀 전체에 알림(오늘 실측이 새로 생김)",
+        "손님 알림톡 1건 — 실측 예약 안내(자동 발송, 같은 일정 안내를 이미 보냈으면 보내지 않음)"]

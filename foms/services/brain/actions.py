@@ -67,22 +67,22 @@ class ActionType:
 #: 실패 코드 → 화면 말(서비스 오류 ``code`` 와 같은 이름 — 오류 글은 이 말만 나간다).
 FAILURES: dict[str, str] = {
     "BRAIN_FORBIDDEN": "찾을 수 없습니다.",
-    "BRAIN_BASE_CHANGED": "제안을 만든 뒤 지식이 바뀌었어요 — 새로 불러온 뒤 다시 봐 주세요.",
-    "BRAIN_CONFIRM": "등급 B 는 핵심 값 확인 칸을 눌러야 승인돼요.",
-    "BRAIN_REJECTED_BEFORE": "같은 제안이 이미 거절됐어요 — 다시 올리지 않아요.",
-    "BRAIN_OPEN_PROPOSAL": "이 지식에 승인을 기다리는 제안이 있어요 — '승인 대기'에서 먼저 정해 주세요.",
-    "BRAIN_ROLLBACK_BLOCKED": "뒤 판이 같은 지식을 또 고쳐 판째 되돌릴 수 없어요 — 지식마다 되돌려 주세요.",
-    "BRAIN_SHAPE": "값이 맞지 않아요 — 칸을 확인해 주세요.",
-    "BRAIN_TARGET": "지금 상태와 맞지 않아요 — 이미 결정됐거나 바뀐 것이 없어요. 새로 불러와 주세요.",
-    "BRAIN_GATE": "글 관문을 넘지 못했어요(개인정보 · 한자 · 숫자 출처).",
-    "BRAIN_LINK_LIMIT": "이 종류 링크는 더 이을 수 없어요(연결 개수 상한) — 앞 링크를 먼저 빼 주세요.",
-    "BRAIN_EXTERNAL_MISSING": "가리킨 계산기 · 설정 자리가 없거나 지금 확인할 수 없어요 — 키를 확인해 주세요.",
-    "BRAIN_LINK_RULE": "이 링크는 이을 수 없어요(근거 종류와 맞지 않는 자리 · 필요와 제외를 함께 · 고리) — 앞 링크를 확인해 주세요.",
-    "BRAIN_DOC_SYNC": "AI 상담이 읽는 지식 문서가 회사 지식과 달라서 넣지 않았어요 — 관리자에게 둘을 맞춰 달라고 알려 주세요.",
+    "BRAIN_BASE_CHANGED": "제안이 만들어진 뒤 지식 내용이 바뀌었습니다. 화면을 새로고침한 뒤 다시 확인해 주세요.",
+    "BRAIN_CONFIRM": "승인하려면 바뀌는 값을 확인하고 확인란에 체크해 주세요.",
+    "BRAIN_REJECTED_BEFORE": "같은 내용의 제안이 이미 거절되었습니다. 다시 등록할 수 없습니다.",
+    "BRAIN_OPEN_PROPOSAL": "이 지식에 승인 대기 중인 제안이 있습니다. 승인 대기에서 그 제안을 먼저 처리해 주세요.",
+    "BRAIN_ROLLBACK_BLOCKED": "이후 반영에서 같은 지식이 다시 수정되어 이 반영 전체를 되돌릴 수 없습니다. 지식마다 하나씩 되돌려 주세요.",
+    "BRAIN_SHAPE": "입력한 값이 올바르지 않습니다. 입력란을 확인해 주세요.",
+    "BRAIN_TARGET": "지금 상태에서는 처리할 수 없습니다. 이미 처리되었거나 바뀐 내용이 없습니다. 화면을 새로고침해 주세요.",
+    "BRAIN_GATE": "내용 검사를 통과하지 못했습니다. 개인정보, 한자, 출처 없는 숫자가 들어 있는지 확인해 주세요.",
+    "BRAIN_LINK_LIMIT": "이 종류의 연결은 더 추가할 수 없습니다(연결 개수 한도 초과). 기존 연결을 먼저 해제해 주세요.",
+    "BRAIN_EXTERNAL_MISSING": "연결할 견적 계산기 자료나 설정이 없거나 지금 확인할 수 없습니다. 연결 대상을 확인해 주세요.",
+    "BRAIN_LINK_RULE": "연결 규칙에 맞지 않아 연결할 수 없습니다. 근거 종류와 맞지 않는 대상인지, '필요'와 '제외'가 함께 걸려 있는지, 연결이 서로 꼬리를 무는지 확인해 주세요.",
+    "BRAIN_DOC_SYNC": "AI 상담이 참고하는 지식 문서가 회사 지식과 달라서 반영하지 않았습니다. 관리자에게 두 내용을 맞춰 달라고 요청해 주세요.",
     # 연결 수명(설계 글 2026-11-29 3.4 · 단계 5) — 그대로 둘 수 없는 연결 · 사람이 이은 연결이 닿은 지식 지우기
-    "BRAIN_LINK_KEEP": "이 연결은 지금 규칙으로 둘 수 없어요 — 닫아 주세요.",
-    "BRAIN_HUMAN_LINK": "사람이 이은 연결이 있어요 — 회사 지식 카드에서 은퇴로 해 주세요.",
-    "BRAIN_ERROR": "처리하지 못했어요 — 새로 불러온 뒤 다시 해 주세요.",
+    "BRAIN_LINK_KEEP": "지금 연결 규칙에 맞지 않아 이 연결은 유지할 수 없습니다. 연결을 해제해 주세요.",
+    "BRAIN_HUMAN_LINK": "사람이 승인한 연결이 걸려 있어 삭제할 수 없습니다. 이 지식의 상세 화면에서 사용 중지를 제안해 주세요.",
+    "BRAIN_ERROR": "처리하지 못했습니다. 화면을 새로고침한 뒤 다시 시도해 주세요.",
 }
 #: 사람이 누르는 단추가 아닌 이름 — 옮기기 · 기간 끝남(밤 단계) · 주간 고침 안 승인(그 화면 단추 — :mod:`.template_fix`) ·
 #: 배운 것 바로 반영(:data:`.apply.AUTO_ACTION`)과 그것을 사장님이 살펴본 결과(봤음 · 지움 — :mod:`.learned`) · 합치기 카드의
@@ -99,12 +99,12 @@ AGENT_ACTIONS: tuple[str, ...] = ("propose_create", "propose_link", "report_conf
 #: 에이전트(모델)에게 도구로 내놓은 쓰기 액션 — 지금은 없다(읽기만 — 설계서 5절 · 10.1 '챗봇은 쓰지 않는다').
 AGENT_EXPOSED_WRITES: tuple[str, ...] = ()
 
-_KEY = Param("key", "key", "항목 키")
-_BASE = Param("base_version", "int", "기준 판")
-_REASON = Param("reason", "text", "까닭")
+_KEY = Param("key", "key", "지식 코드")
+_BASE = Param("base_version", "int", "기준 버전")
+_REASON = Param("reason", "text", "사유")
 _CHANGE = Param("change_id", "int", "제안 번호")
 _MS = Param("view_ms", "ms", "결정까지 걸린 밀리초", required=False)
-_CONFIRM = Param("confirm", "confirm", "등급 B 핵심 값 확인", required=False)
+_CONFIRM = Param("confirm", "confirm", "중요한 값 확인", required=False)
 _SEE = "볼 수 있는 항목(보기 범위)"
 _DECIDE = ("결정 권한(층 승인자 · 사장님 몫 — D101)", _SEE, "열린 제안")
 _PROPOSE_FAIL = ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_BASE_CHANGED", "BRAIN_REJECTED_BEFORE", "BRAIN_TARGET")
@@ -114,126 +114,126 @@ _DECIDE_FAIL = ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET", "BRAIN_BASE_CH
 _PROPOSALS = "brain_review_api.brain_propose"
 
 ACTIONS: dict[str, ActionType] = {a.name: a for a in (
-    ActionType("propose_edit", "고칠 말 제안", "고칠 내용을 '승인 대기'에 올려요. 승인되면 바뀌어요.", "propose",
-               _PROPOSALS, (_KEY, _BASE, Param("after", "fields", "고칠 칸"), _REASON),
+    ActionType("propose_edit", "수정 제안", "수정할 내용을 승인 대기에 등록합니다. 승인되면 반영됩니다.", "propose",
+               _PROPOSALS, (_KEY, _BASE, Param("after", "fields", "수정 내용"), _REASON),
                (_SEE, "기준 판 = 지금 판", "같은 제안이 거절된 적 없음", "속성 틀(7.7)"), _PROPOSE_FAIL,
-               "'승인 대기'에 올렸어요."),
-    ActionType("propose_retire", "은퇴 제안", "승인되면 AI 가 이 지식을 더는 쓰지 않아요.", "propose",
+               "승인 대기에 등록했습니다."),
+    ActionType("propose_retire", "사용 중지 제안", "승인되면 AI가 이 지식을 더 이상 쓰지 않습니다.", "propose",
                _PROPOSALS, (_KEY, _BASE, _REASON), (_SEE, "기준 판 = 지금 판", "아직 은퇴 안 함"), _PROPOSE_FAIL,
-               "'승인 대기'에 올렸어요."),
-    ActionType("propose_delete", "지우기 제안", "승인되면 이 지식을 지워요(수정 기록은 남아요).", "propose",
-               _PROPOSALS, (_KEY, _BASE, _REASON), (_SEE, "기준 판 = 지금 판"), _PROPOSE_FAIL, "'승인 대기'에 올렸어요."),
-    ActionType("item_rollback", "이 버전으로 되돌리기 제안", "옛 판의 값을 새 제안으로 제안함에 넣는다(바로 바뀌지 않음).", "propose",
-               _PROPOSALS, (_KEY, Param("to_version", "int", "되돌릴 판"), _REASON), (_SEE, "그 판을 볼 수 있음"),
-               _PROPOSE_FAIL, "'승인 대기'에 올렸어요."),
-    ActionType("apply", "승인", "제안을 그대로 넣는다(새 판).", "decide", "brain_review_api.brain_apply",
-               (_CHANGE, Param("base_version", "int_or_null", "기준 판"), _CONFIRM, _MS),
-               (*_DECIDE, "기준 판 = 지금 판", "등급 B 는 핵심 값 확인"), _DECIDE_FAIL, "승인했어요 — 이제 이 내용으로 써요.",
+               "승인 대기에 등록했습니다."),
+    ActionType("propose_delete", "삭제 제안", "승인되면 이 지식을 삭제합니다. 변경 이력은 남습니다.", "propose",
+               _PROPOSALS, (_KEY, _BASE, _REASON), (_SEE, "기준 판 = 지금 판"), _PROPOSE_FAIL, "승인 대기에 등록했습니다."),
+    ActionType("item_rollback", "이 버전으로 되돌리기 제안", "예전 버전의 내용으로 되돌리자는 제안을 승인 대기에 등록합니다. 바로 바뀌지 않습니다.",
+               "propose", _PROPOSALS, (_KEY, Param("to_version", "int", "되돌릴 버전"), _REASON), (_SEE, "그 판을 볼 수 있음"),
+               _PROPOSE_FAIL, "승인 대기에 등록했습니다."),
+    ActionType("apply", "승인", "제안 내용을 그대로 반영합니다. 새 버전이 만들어집니다.", "decide", "brain_review_api.brain_apply",
+               (_CHANGE, Param("base_version", "int_or_null", "기준 버전"), _CONFIRM, _MS),
+               (*_DECIDE, "기준 판 = 지금 판", "등급 B 는 핵심 값 확인"), _DECIDE_FAIL, "승인했습니다. 지금부터 이 내용이 적용됩니다.",
                phone=True),
-    ActionType("edit_apply", "고쳐서 승인", "승인자가 '후' 값을 고친 뒤 넣는다(처음 값은 남는다).", "decide",
+    ActionType("edit_apply", "수정 후 승인", "승인하는 사람이 바뀔 값을 수정한 뒤 반영합니다. 처음 제안된 값도 기록에 남습니다.", "decide",
                "brain_review_api.brain_apply",
-               (_CHANGE, Param("base_version", "int_or_null", "기준 판"), Param("edits", "fields", "고친 값"), _CONFIRM,
+               (_CHANGE, Param("base_version", "int_or_null", "기준 버전"), Param("edits", "fields", "수정한 값"), _CONFIRM,
                 _MS), (*_DECIDE, "기준 판 = 지금 판", "고친 값이 속성 틀에 맞음"), _DECIDE_FAIL,
-               "고친 값으로 승인했어요."),
-    ActionType("reject", "거절", "까닭 칩 하나 + 까닭 한 줄로 거절한다(같은 제안이 다시 오지 않게 남김 — 한 줄은 비워도 받는다).",
+               "수정한 내용으로 승인했습니다."),
+    ActionType("reject", "거절", "거절 사유를 고르고, 필요하면 한 줄을 더 적어 거절합니다. 같은 제안이 다시 올라오지 않도록 기록에 남깁니다.",
                "decide", "brain_review_api.brain_reject",
-               (_CHANGE, Param("code", "choice", "거절 까닭", choices=REJECT_CODES),
-                Param("note", "line", "거절 까닭 한 줄", required=False), _MS), _DECIDE,
-               ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET", "BRAIN_GATE"), "거절했어요 — 같은 제안은 다시 오지 않아요."),
-    ActionType("reopen", "방금 정한 것 되돌리기",
-               "방금 내가 거절한 제안(③ 질문 답 · ⑥ 다른 곳 고르기 포함)을 다시 연다 — 그 답으로 넣은 지식 고침은 앞 글로, 고르며 넣은 "
-               "연결은 뺀다.", "decide", "brain_review_api.brain_reopen",
-               (_CHANGE, Param("undo_edit", "int", "같이 넣은 지식 고침 번호", required=False),
-                Param("undo_link", "int", "고르며 같이 넣은 연결 제안 번호", required=False)),
+               (_CHANGE, Param("code", "choice", "거절 사유", choices=REJECT_CODES),
+                Param("note", "line", "거절 사유 한 줄", required=False), _MS), _DECIDE,
+               ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET", "BRAIN_GATE"), "거절했습니다. 같은 제안은 다시 올라오지 않습니다."),
+    ActionType("reopen", "방금 처리한 항목 되돌리기",
+               "방금 내가 거절한 제안을 다시 엽니다. 질문 답으로 반영한 지식 수정은 이전 내용으로 되돌리고, 연결 대상을 고르며 추가한 "
+               "연결은 해제합니다.", "decide", "brain_review_api.brain_reopen",
+               (_CHANGE, Param("undo_edit", "int", "함께 반영한 지식 수정 번호", required=False),
+                Param("undo_link", "int", "선택하며 함께 추가한 연결 제안 번호", required=False)),
                ("결정 권한(층 승인자 · 사장님 몫 — D101)", _SEE, "내가 하루 안에 거절한 제안", "같이 넣은 고침 뒤에 또 바뀌지 않음"),
                ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET", "BRAIN_DOC_SYNC"),
-               "되돌렸어요 — 다시 정해 주세요.", ui=False),
+               "되돌렸습니다. 다시 처리해 주세요.", ui=False),
     # ③ 질문 카드 답 한 번에 저장(설계서 2026-11-26 온톨로지 잇기 3.2 — :mod:`.question_answer`). 그 카드 단추만 쓴다(ui=False).
-    ActionType("answer_question", "③ 답 저장",
-               "③ 질문 카드의 답 하나를 한 번에 저장한다 — 고칠 글이 있으면 지식 고침 제안 · 반영, 카드 닫기, 사장님이 적은 글 남기기"
-               "(하나라도 막히면 모두 되돌린다).", "decide", "brain_review_api.brain_answer",
+    ActionType("answer_question", "질문 답 저장",
+               "질문 카드의 답을 한 번에 저장합니다. 수정할 내용이 있으면 지식 수정 제안과 반영, 카드 닫기, 사장님이 적은 내용 기록을 "
+               "함께 하고, 하나라도 막히면 모두 취소합니다.", "decide", "brain_review_api.brain_answer",
                (_CHANGE, Param("code", "choice", "답", choices=ANSWER_CODES),
-                Param("text", "body", "사장님이 적은 글", required=False),
-                Param("base_version", "int_or_null", "다루는 지식의 기준 판"),
+                Param("text", "body", "사장님이 적은 내용", required=False),
+                Param("base_version", "int_or_null", "해당 지식의 기준 버전"),
                 Param("money_ok", "flag", "금액 알림을 보고 그대로 저장", required=False), _MS),
                ("사장님(ADMIN)만 — ③ 질문 카드", _SEE, "열린 질문 카드", "고칠 글이 있으면 기준 판 = 지금 판"),
                ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET", "BRAIN_BASE_CHANGED", "BRAIN_CONFIRM",
                 "BRAIN_REJECTED_BEFORE", "BRAIN_DOC_SYNC"),
-               "정했어요.", ui=False, admin_only=True),
-    ActionType("bulk_apply", "한꺼번에 승인", "등급 A 제안, 또는 관리자의 이름표만 · 사본 링크만 제안을 한꺼번에 승인한다(D151).",
+               "처리했습니다.", ui=False, admin_only=True),
+    ActionType("bulk_apply", "한꺼번에 승인", "확인할 값이 없는 제안을 한꺼번에 승인합니다. 관리자는 다른 이름 등록과 같은 값이 적힌 문서 표시 제안도 함께 승인할 수 있습니다.",
                "decide", "brain_review_api.brain_bulk_apply", (Param("ids", "ids", "제안 번호들"), _MS),
-               (*_DECIDE, "모두 등급 A 또는 (관리자 · 이름표만 · 사본 링크만)"), ("BRAIN_SHAPE",), "승인했어요."),
-    ActionType("recheck", "아직 맞음", "확인 날 · 낡음 날만 오늘로 미는 제안을 만들어 곧바로 넣는다.", "decide",
-               "brain_review_api.brain_recheck_confirm", (_KEY, Param("version", "int", "지금 판"), _MS),
+               (*_DECIDE, "모두 등급 A 또는 (관리자 · 이름표만 · 사본 링크만)"), ("BRAIN_SHAPE",), "승인했습니다."),
+    ActionType("recheck", "이상 없음", "내용은 그대로 두고 마지막 확인일만 오늘로 바꿔 바로 반영합니다. 다음 확인일도 그만큼 뒤로 미뤄집니다.",
+               "decide", "brain_review_api.brain_recheck_confirm", (_KEY, Param("version", "int", "현재 버전"), _MS),
                ("결정 권한", _SEE, "지금 판 = 화면 판", "열린 제안 없음"),
                ("BRAIN_FORBIDDEN", "BRAIN_BASE_CHANGED", "BRAIN_OPEN_PROPOSAL", "BRAIN_DOC_SYNC"),
-               "확인했어요 — 다음 확인 날이 뒤로 밀렸어요.", phone=True),
+               "확인했습니다. 다음 확인일이 뒤로 미뤄졌습니다.", phone=True),
     # 연결 다시 보기(설계 글 2026-11-29 연결 수명 3.4 · 3.5 — :mod:`.link_life_act`). 다시 확인 칸의 연결 줄 단추 둘만 쓴다(ui=False
     # — 줄마다 한 번).
-    ActionType("recheck_link", "연결 다시 보기",
-               "이은 뒤 글이 바뀌었거나 은퇴한 지식의 연결을 그대로 두거나(새 연결 판) 닫는다(줄마다 한 번 — 한꺼번에 없음).",
+    ActionType("recheck_link", "연결 다시 확인", "연결한 뒤 내용이 바뀌었거나 사용이 끝난 지식의 연결을 유지하거나 해제합니다.",
                "decide", "brain_review_api.brain_recheck_link",
-               (Param("kind", "choice", "연결 종류", choices=LINK_KINDS), Param("from", "key", "시작 키"),
-                Param("to", "text", "끝 키"), Param("version", "int", "지금 연결 판"),
-                Param("answer", "choice", "그대로 두기 · 닫기", choices=LINK_RECHECK_ANSWERS), _MS),
+               (Param("kind", "choice", "연결 종류", choices=LINK_KINDS), Param("from", "key", "시작 지식 코드"),
+                Param("to", "text", "연결 대상 코드"), Param("version", "int", "현재 연결 버전"),
+                Param("answer", "choice", "연결 유지 또는 해제", choices=LINK_RECHECK_ANSWERS), _MS),
                ("사장님(ADMIN)만", _SEE, "다시 볼 연결(까닭 있음)", "지금 연결 판 = 화면 판", "그 연결에 열린 제안 없음",
                 "그대로 두기는 지금 규칙(허용 짝 · 링크 제약 · 바깥 자리)을 지남 · 은퇴 줄은 닫기만"),
                ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET", "BRAIN_BASE_CHANGED", "BRAIN_OPEN_PROPOSAL",
-                "BRAIN_LINK_KEEP"), "정했어요.", ui=False, phone=True, admin_only=True),
-    ActionType("release_rollback", "판 되돌리기", "한 판의 한 층을 그 판 앞으로 되돌린다(되돌린 판도 이력에 남음).", "decide",
+                "BRAIN_LINK_KEEP"), "처리했습니다.", ui=False, phone=True, admin_only=True),
+    ActionType("release_rollback", "이 반영 이전으로 되돌리기",
+               "고른 반영에서 한 분야(공통 바탕, 상담, 도면, 생산)의 변경을 그 반영 이전 상태로 되돌립니다. 되돌린 기록도 변경 이력에 남습니다.", "decide",
                "brain_review_api.brain_release_rollback",
-               (Param("number", "int", "판 번호"), Param("layer", "choice", "층", choices=LAYERS),
-                Param("confirm_number", "int", "판 번호 확인")),
+               (Param("number", "int", "반영 차수"), Param("layer", "choice", "분야", choices=LAYERS),
+                Param("confirm_number", "int", "반영 차수 확인")),
                ("사장님(ADMIN)만", "판 0 아님", "뒤 판이 같은 항목을 안 고침"),
                ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET", "BRAIN_ROLLBACK_BLOCKED", "BRAIN_LINK_LIMIT",
                 "BRAIN_EXTERNAL_MISSING", "BRAIN_DOC_SYNC"),  # 뺀 링크를 다시 더할 때 — 연결 개수 상한 · 바깥 정본 실재(D105)
-               "판을 되돌렸어요 — 되돌린 판도 이력에 남아요.", admin_only=True),
+               "반영 이전 상태로 되돌렸습니다. 되돌린 기록도 변경 이력에 남습니다.", admin_only=True),
     # AI 가 배운 것(사장님 11-19 — 승인 없이 바로 반영된 학습을 나중에 살펴본다, :mod:`.learned`). 그 화면만 쓴다(ui=False).
-    ActionType("learned_seen", "맞아요", "AI 가 배워 바로 넣은 지식을 살펴봤다고 남긴다(지식은 그대로).", "decide",
+    ActionType("learned_seen", "이상 없음", "AI가 학습해 바로 반영한 지식을 확인했다고 기록합니다. 지식 내용은 바뀌지 않습니다.", "decide",
                "brain_review_api.brain_learned_seen", (_CHANGE,), ("사장님(ADMIN)만", "AI 가 바로 넣은 지식 · 아직 안 봄"),
-               ("BRAIN_FORBIDDEN", "BRAIN_TARGET"), "확인했어요.", ui=False, admin_only=True),
-    ActionType("learned_fix", "고치기", "AI 가 배워 바로 넣은 지식의 이름 · 글을 고쳐 곧바로 넣는다.", "decide",
-               "brain_review_api.brain_learned_fix", (_CHANGE, Param("after", "fields", "고친 값")),
+               ("BRAIN_FORBIDDEN", "BRAIN_TARGET"), "확인했습니다.", ui=False, admin_only=True),
+    ActionType("learned_fix", "수정", "AI가 학습해 바로 반영한 지식의 이름과 내용을 수정해 바로 반영합니다.", "decide",
+               "brain_review_api.brain_learned_fix", (_CHANGE, Param("after", "fields", "수정한 값")),
                ("사장님(ADMIN)만", "AI 가 바로 넣은 지식", "그 지식이 지금 있음"),
                ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET", "BRAIN_OPEN_PROPOSAL", "BRAIN_DOC_SYNC"),
-               "고쳤어요 — 이제 이 글로 써요.", ui=False, admin_only=True),
-    ActionType("learned_undo", "지우기", "AI 가 배워 바로 넣은 지식을 지운다(고친 것은 앞 글로 · 이은 것은 뺀다).", "decide",
+               "수정했습니다. 지금부터 이 내용이 적용됩니다.", ui=False, admin_only=True),
+    ActionType("learned_undo", "삭제", "AI가 학습해 바로 반영한 지식을 삭제합니다. 수정한 것은 이전 내용으로, 연결한 것은 해제합니다.", "decide",
                "brain_review_api.brain_learned_undo", (_CHANGE,),
                ("사장님(ADMIN)만", "AI 가 바로 넣은 지식", "그 뒤에 또 바뀌지 않음", "사람이 이은 연결이 닿지 않음"),
                ("BRAIN_FORBIDDEN", "BRAIN_TARGET", "BRAIN_OPEN_PROPOSAL", "BRAIN_DOC_SYNC", "BRAIN_HUMAN_LINK"),
-               "지웠어요 — AI 가 더는 이 지식을 쓰지 않아요.", ui=False, admin_only=True),
+               "삭제했습니다. AI가 더 이상 이 지식을 쓰지 않습니다.", ui=False, admin_only=True),
     # ⑥ 규칙 잇기 · 다시 보기 카드 고르기(설계 글 2026-11-29 카드 다듬기 2단계 4 · 3단계 4 — :mod:`.link_pick`). 그 카드 단추만.
-    ActionType("link_pick", "고르기", "⑥ 연결 카드에서 이을 곳(이것 · 다른 곳 · 둘 다)이나 다시 보기 카드의 맞아요 · 옮기기 · 빼기를 "
-               "한 번에 저장한다(하나라도 막히면 모두 되돌린다).", "decide", "brain_review_api.brain_pick",
-               (_CHANGE, Param("pick", "choice", "고른 것", choices=("this", "other", "both", "keep", "drop")),
-                Param("to", "key", "고른 끝 지식", required=False), Param("when", "line", "언제 어느 쪽인지 한 줄", required=False),
-                Param("note", "line", "까닭 한 줄", required=False), Param("base_version", "int_or_null", "기준 판"), _MS),
+    ActionType("link_pick", "선택", "연결 카드에서 연결할 대상(이 지식, 다른 지식, 둘 다)을, 다시 확인 카드에서 연결 유지, 연결 대상 변경, "
+               "연결 해제 가운데 하나를 골라 한 번에 저장합니다. 하나라도 막히면 모두 취소합니다.", "decide", "brain_review_api.brain_pick",
+               (_CHANGE, Param("pick", "choice", "선택한 항목", choices=("this", "other", "both", "keep", "drop")),
+                Param("to", "key", "선택한 연결 대상", required=False), Param("when", "line", "언제 어느 쪽인지 한 줄", required=False),
+                Param("note", "line", "사유 한 줄", required=False), Param("base_version", "int_or_null", "기준 버전"), _MS),
                ("사장님(ADMIN)만 — ⑥ 규칙 잇기 · 다시 보기 카드", _SEE, "열린 카드", "고른 끝은 카드에 보인 고를 곳 안",
                 "빼기는 까닭 한 줄"),
                ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET", "BRAIN_BASE_CHANGED", "BRAIN_GATE", "BRAIN_LINK_LIMIT",
-                "BRAIN_LINK_RULE", "BRAIN_EXTERNAL_MISSING", "BRAIN_DOC_SYNC"), "정했어요.", ui=False, admin_only=True),
+                "BRAIN_LINK_RULE", "BRAIN_EXTERNAL_MISSING", "BRAIN_DOC_SYNC"), "처리했습니다.", ui=False, admin_only=True),
     # 합치기 카드 되돌리기(설계 글 2026-11-29 6절 — :mod:`.merge_apply`). '방금 정한 것' 줄 단추만 쓴다(ui=False).
-    ActionType("merge_undo", "합치기 되돌리기", "승인한 합치기 카드를 한 묶음으로 앞 모습으로 되돌린다(은퇴한 지식 · 연결 · 다른 이름).",
+    ActionType("merge_undo", "합치기 되돌리기", "승인한 합치기를 한 번에 원래대로 되돌립니다. 사용 중지한 지식, 옮긴 연결, 다른 이름이 모두 돌아옵니다.",
                "decide", "brain_review_api.brain_merge_undo", (_CHANGE,),
                ("사장님(ADMIN)만", "승인한 합치기 카드", "그 뒤에 또 바뀌지 않음"),
                ("BRAIN_FORBIDDEN", "BRAIN_TARGET", "BRAIN_LINK_LIMIT", "BRAIN_LINK_RULE", "BRAIN_EXTERNAL_MISSING",
-                "BRAIN_DOC_SYNC"), "합치기를 되돌렸어요 — 은퇴한 지식과 연결이 앞 모습으로 돌아왔어요.", ui=False, admin_only=True),
+                "BRAIN_DOC_SYNC"), "합치기를 되돌렸습니다. 사용 중지했던 지식과 연결이 원래대로 돌아왔습니다.", ui=False, admin_only=True),
     # 묶음 · 결정 기록 카드 되돌리기(설계 글 2026-11-29-brain-cq-ruler 3단계 5 — :mod:`.bundle_apply`). '방금 정한 것' 줄 단추만.
-    ActionType("bundle_undo", "되돌리기", "승인한 묶음 · 결정 기록 카드가 만든 항목을 지운다(그 항목에 이은 연결도 함께 닫힌다).",
+    ActionType("bundle_undo", "되돌리기", "승인한 옵션 분류 카드나 결정 기록 카드가 만든 항목을 삭제합니다. 그 항목에 연결된 것도 함께 해제됩니다.",
                "decide", "brain_review_api.brain_bundle_undo", (_CHANGE,),
                ("사장님(ADMIN)만", "승인한 묶음 · 결정 기록 카드", "그 뒤에 또 바뀌지 않음 · 다른 연결이 닿지 않음"),
-               ("BRAIN_FORBIDDEN", "BRAIN_TARGET", "BRAIN_DOC_SYNC"), "되돌렸어요 — 만든 항목과 그 연결이 빠졌어요.",
+               ("BRAIN_FORBIDDEN", "BRAIN_TARGET", "BRAIN_DOC_SYNC"), "되돌렸습니다. 새로 만든 항목과 그 연결을 삭제했습니다.",
                ui=False, admin_only=True),
 )}
 
 
 #: 코드(에이전트) 길 액션 — 같은 꼴(이름 · 매개변수 · 조건 · 실패 말)로 선언한다. 사람 단추 목록(:data:`ACTIONS`)과 따로다.
 AGENT_ACTION_TYPES: dict[str, ActionType] = {a.name: a for a in (
-    ActionType("report_conflict", "틀림 신고 묶음",
-               "챗봇 '틀림'이 같은 항목에 서로 다른 사람 둘 이상이면 승인자에게 엇갈림 항목 제안을 올린다(10.3).", "propose",
+    ActionType("report_conflict", "틀린 답 신고 취합",
+               "물어보기에서 서로 다른 두 사람 이상이 같은 지식에 '틀린 답'을 누르면 승인 담당자에게 내용 확인 제안을 등록합니다.", "propose",
                "", (_KEY,),
                ("서로 다른 사람 2명 이상(지금 판에 대한 신고)", "그 신고로 연 엇갈림 제안이 없음", "관문 셋(7.7 · D105)"),
-               ("BRAIN_TARGET", "BRAIN_GATE", "BRAIN_SHAPE"), "승인자 제안함에 올렸어요.", ui=False),
+               ("BRAIN_TARGET", "BRAIN_GATE", "BRAIN_SHAPE"), "승인 대기에 등록했습니다.", ui=False),
 )}
 
 

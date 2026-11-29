@@ -105,7 +105,7 @@ def test_tool_specs_are_json_schema_for_chatbot_and_agents():
     assert reject["properties"]["code"]["enum"] == list(actions.ACTIONS["reject"].params[1].choices)
     assert "볼 수 있는 항목" in tools["brain_apply"]["description"]
     ui = {a["name"]: a for a in actions.specs()}
-    assert [c["label"] for c in ui["reject"]["params"][1]["choices"]][:4] == ["숫자 틀림", "한 손님 일", "정책 아님", "사진 필요"]
+    assert [c["label"] for c in ui["reject"]["params"][1]["choices"]][:4] == ["숫자가 틀림", "한 고객에게만 해당", "정책이 아님", "사진 필요"]
 
 
 def test_action_names_are_recorded_on_proposals_and_decisions(world):

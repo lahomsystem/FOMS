@@ -91,14 +91,14 @@ def _evals(client):
 
 def test_run_is_refused_until_an_admin_sets_the_cap(client, queue):
     body = _body(client.post(f"{BASE}/evals/run", json={}), 409)
-    assert body["success"] is False and body["error"] == "돈 상한을 먼저 넣어 주세요."
+    assert body["success"] is False and body["error"] == "시험 1회 비용 한도를 먼저 입력해 주세요."
     assert body["data"]["code"] == "EVAL_NO_CAP" and queue.calls == []
     view = _evals(client)
-    assert view["blocked"] == {"code": "EVAL_NO_CAP", "message": "돈 상한을 먼저 넣어 주세요."}
+    assert view["blocked"] == {"code": "EVAL_NO_CAP", "message": "시험 1회 비용 한도를 먼저 입력해 주세요."}
     assert view["settings"] == {"cap_usd": "0", "past_size": 0, "risk_size": 0, "past_target_pct": 0}
     _body(client.post(f"{BASE}/evals/settings", json={"cap_usd": "4"}), 200)
     sizes = _body(client.post(f"{BASE}/evals/run", json={}), 409)
-    assert sizes["data"]["code"] == "EVAL_NO_SIZE" and sizes["error"] == "묶음 크기를 먼저 넣어 주세요."
+    assert sizes["data"]["code"] == "EVAL_NO_SIZE" and sizes["error"] == "시험 문제 수를 먼저 입력해 주세요."
     assert db_session.get(SystemSetting, evals.RESULTS_KEY) is None
 
 
@@ -109,12 +109,12 @@ def test_settings_then_run_queues_one_job_and_a_second_press_is_busy(client, que
     assert first["data"] == {"run": 1}
     assert queue.calls == [((evals.JOB_PATH, 1), {"job_id": "ai_staff_eval_1", "job_timeout": evals.JOB_TIMEOUT})]
     again = _body(client.post(f"{BASE}/evals/run", json={}), 409)
-    assert again["data"]["code"] == "EVAL_BUSY" and again["error"] == "시험이 이미 도는 중이에요."
+    assert again["data"]["code"] == "EVAL_BUSY" and again["error"] == "시험이 이미 진행 중입니다."
     assert len(queue.calls) == 1
     view = _evals(client)
-    assert view["running"] is True and view["last"]["status_label"] == "줄 서는 중" and view["settings"] == GOOD
+    assert view["running"] is True and view["last"]["status_label"] == "대기 중" and view["settings"] == GOOD
     assert [row["key"] for row in view["rows"]] == ["past", "risk", "cq"]
-    assert view["rows"][0]["verdict"] == {"text": "아직", "tone": "warning"}  # 아직 숫자를 낸 시험이 없다
+    assert view["rows"][0]["verdict"] == {"text": "시험 전", "tone": "warning"}  # 아직 숫자를 낸 시험이 없다
 
 
 @pytest.mark.parametrize("payload", [
@@ -124,7 +124,7 @@ def test_settings_then_run_queues_one_job_and_a_second_press_is_busy(client, que
 ])
 def test_bad_settings_are_rejected_and_nothing_changes(client, payload):
     body = _body(client.post(f"{BASE}/evals/settings", json=payload), 400)
-    assert body["data"]["code"] == "EVAL_SHAPE" and body["error"] == "값이 맞지 않아요 — 다시 넣어 주세요."
+    assert body["data"]["code"] == "EVAL_SHAPE" and body["error"] == "입력값이 올바르지 않습니다. 다시 입력해 주세요."
     assert db_session.get(SystemSetting, evals.SETTINGS_KEY) is None
 
 
@@ -132,9 +132,9 @@ def test_queue_down_is_503_and_does_not_block_the_next_press(client, queue, monk
     _body(client.post(f"{BASE}/evals/settings", json=GOOD), 200)
     monkeypatch.setattr(evals, "get_rq_queue", lambda: None)
     down = _body(client.post(f"{BASE}/evals/run", json={}), 503)
-    assert down["data"] == {"code": "EVAL_QUEUE"} and down["error"] == "지금은 시험을 돌릴 수 없어요. 잠시 뒤 다시 해 주세요."
+    assert down["data"] == {"code": "EVAL_QUEUE"} and down["error"] == "지금은 시험을 시작할 수 없습니다. 잠시 뒤에 다시 시도해 주세요."
     last = _evals(client)["last"]
-    assert last["status"] == evals.FAILED and last["reason"] == "줄이 없음"
+    assert last["status"] == evals.FAILED and last["reason"] == "작업 대기열을 쓸 수 없음"
     monkeypatch.setattr(evals, "get_rq_queue", lambda: queue)
     assert _body(client.post(f"{BASE}/evals/run", json={}), 202)["data"] == {"run": 2}
 

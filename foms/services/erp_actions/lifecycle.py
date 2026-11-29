@@ -67,7 +67,7 @@ _TAKEN = (STATUS_OPEN, STATUS_EXECUTING, STATUS_FAILED, STATUS_REJECTED)
 _KST = datetime.timedelta(hours=9)
 _REF_LIMIT, _LABEL_LIMIT = 120, 60
 #: 제안한 AI 직원의 지금 수준이 0 이면 승인을 막는 말(수준을 내린 뒤 남은 열린 제안 — 검수 R-10).
-LEVEL_ZERO_REASON = "AI 직원 수준이 0(읽기만)으로 바뀌어 승인할 수 없어요."
+LEVEL_ZERO_REASON = "AI 직원의 수준이 0(읽기만)으로 바뀌어 승인할 수 없습니다."
 
 
 class ActionError(Exception):
@@ -360,7 +360,7 @@ def _execute(session: Any, runner: Runner, request: RunRequest) -> RunOutcome:
                        request.proposal_id, request.action, type(exc).__name__)
     order = session.query(Order).filter(Order.id == request.order_id).populate_existing().first()
     if order is not None and fns.ran(request.action, order, request.params, request.proposal_id):
-        return RunOutcome.executed("실행됐어요 — 주문에서 확인했어요.", verified=True)
+        return RunOutcome.executed("처리되었습니다. 주문에 반영된 것을 확인했습니다.", verified=True)
     return RunOutcome.failed()
 
 

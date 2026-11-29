@@ -64,12 +64,12 @@ TYPE_DISPLAY: dict[str, tuple[str, str, str]] = {
 #: 유형 묶음(유형 지도의 층층 · 목록 차례). (키, 이름, 유형들)
 TYPE_GROUPS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("common", "공통 바탕", COMMON_TYPES),
-    ("cs", "상담 층", CS_TYPES),
-    ("drawing", "도면 층", DRAWING_TYPES),
-    ("observation", "관찰", OBSERVATION_TYPES),
-    ("agent_work", "에이전트 일", AGENT_WORK_TYPES),
-    ("external", "바깥 정본(가리키기만)", CANON_EXTERNAL_TYPES),
-    ("external_copy", "바깥 사본(점검만)", COPY_EXTERNAL_TYPES),
+    ("cs", "상담 지식", CS_TYPES),
+    ("drawing", "도면 지식", DRAWING_TYPES),
+    ("observation", "관찰 기록", OBSERVATION_TYPES),
+    ("agent_work", "AI 업무", AGENT_WORK_TYPES),
+    ("external", "외부 원본(참조만)", CANON_EXTERNAL_TYPES),
+    ("external_copy", "외부 사본(점검만)", COPY_EXTERNAL_TYPES),
 )
 
 #: 링크 종류 → (짧은 이름, 색, 나가는 쪽 이름, 들어오는 쪽 이름). 카드는 방향마다 따로 묶는다.
@@ -77,21 +77,21 @@ LINK_DISPLAY: dict[str, tuple[str, str, str, str]] = {
     "applies_to": ("적용", "#2563eb", "적용 대상", "적용되는 규칙"),
     "requires": ("필요", "#0d9488", "필요한 것", "이것을 필요로 함"),
     "excludes": ("제외", "#dc2626", "함께 못 하는 것", "이것과 함께 못 함"),
-    "value_from": ("값 정본", "#1f2937", "값 정본 자리", "값을 가져가는 항목"),
+    "value_from": ("값 출처", "#1f2937", "값 정본 자리", "값을 가져가는 항목"),
     "copy_in": ("사본", "#7c3aed", "사본", "정본"),
     "supersedes": ("대체", "#9f1239", "대체한 앞 항목", "대체한 결정"),
     "evidence_of": ("근거", "#be185d", "근거로 받친 항목", "근거 관찰"),
     "caused_by": ("원인", "#92400e", "원인", "결과"),
-    "fixed_by": ("고침", "#166534", "고친 방법", "고친 대상"),
-    "about": ("대한 것", "#b45309", "무엇에 대한 것", "이 항목에 대한 엇갈림 · 물어볼 것"),
-    "decided_by": ("정한 결정", "#e11d48", "정한 사장님 결정", "이 결정이 정한 항목"),
+    "fixed_by": ("해결", "#166534", "고친 방법", "고친 대상"),
+    "about": ("관련", "#b45309", "무엇에 대한 것", "이 항목에 대한 엇갈림 · 물어볼 것"),
+    "decided_by": ("근거 결정", "#e11d48", "정한 사장님 결정", "이 결정이 정한 항목"),
     "at_step": ("공정 단계", "#0891b2", "걸린 공정 단계", "이 단계에 걸린 항목"),
-    "uses": ("씀", "#0284c7", "쓰는 공통 바탕", "이것을 쓰는 항목"),
-    "answers": ("답함", "#16a34a", "답하는 상황", "이 상황의 기준 답"),
-    "refines": ("다듬음", "#65a30d", "다듬은 것", "다듬은 배운 점"),
-    "broader": ("위 항목", "#6366f1", "위(넓은) 항목", "아래(좁은) 항목"),
-    "part_of": ("들어감", "#9333ea", "들어가는 제품 라인", "이 제품의 그림 조각 종류"),
-    "quantity_from": ("수량 표", "#c026d3", "수량을 따르는 표", "이 표로 수량을 세는 가격 규칙"),
+    "uses": ("사용", "#0284c7", "쓰는 공통 바탕", "이것을 쓰는 항목"),
+    "answers": ("답변", "#16a34a", "답하는 상황", "이 상황의 기준 답"),
+    "refines": ("보완", "#65a30d", "다듬은 것", "다듬은 배운 점"),
+    "broader": ("상위 항목", "#6366f1", "위(넓은) 항목", "아래(좁은) 항목"),
+    "part_of": ("구성", "#9333ea", "들어가는 제품 라인", "이 제품의 그림 조각 종류"),
+    "quantity_from": ("수량 기준", "#c026d3", "수량을 따르는 표", "이 표로 수량을 세는 가격 규칙"),
 }
 #: (링크 종류, 카드 주인 유형) → (나가는 쪽 이름, 들어오는 쪽 이름) — 한 종류가 시작 유형마다 뜻이 갈릴 때만(:data:`.constants.NARROW_ENDS`).
 #: ``refines`` 는 배운 점 → 상황 · 상용구 · 말투(다듬음, :data:`LINK_DISPLAY`)와 사실 · 정책 → 규칙(자세히 풂 — 2026-11-26 5절)이
@@ -102,62 +102,62 @@ LINK_SIDE_BY_TYPE: dict[tuple[str, str], tuple[str, str]] = {
 
 LAYER_LABELS: dict[str, str] = {"common": "공통 바탕", "cs": "상담", "drawing": "도면", "production": "생산"}
 BRAND_LABELS: dict[str, str] = {"LAHOM": "라홈", "HAUD": "하우드", BRAND_COMMON: "공통"}
-STATUS_LABELS: dict[str, str] = {"draft": "초안", "active": "사용 중", "retired": "은퇴"}
+STATUS_LABELS: dict[str, str] = {"draft": "초안", "active": "사용 중", "retired": "사용 중지"}
 CONFIDENCE_LABELS: dict[str, str] = {"confirmed": "확정", "evidenced": "근거 있음", "observed": "관찰"}
-GRADE_LABELS: dict[str, str] = {"A": "A", "B_LIGHT": "B(가벼움)", "B": "B"}
+GRADE_LABELS: dict[str, str] = {"A": "낮음", "B_LIGHT": "보통", "B": "높음"}
 EVIDENCE_LABELS: dict[str, str] = {"import": "지식 문서에서 옮김", "decision": "사장님 결정", "document": "문서",
-                                   "case": "사례", "observation": "관찰", "person": "사람 확인"}
-OP_LABELS: dict[str, str] = {"create": "새로 만듦", "update": "고침", "retire": "은퇴", "delete": "지움",
-                             "link_add": "연결 더함", "link_remove": "연결 뺌"}
+                                   "case": "사례", "observation": "관찰", "person": "담당자 확인"}
+OP_LABELS: dict[str, str] = {"create": "새로 등록", "update": "수정", "retire": "사용 중지", "delete": "삭제",
+                             "link_add": "연결 추가", "link_remove": "연결 해제"}
 #: 에이전트 이름(``agent:<이름>`` — 만든 이 · 제안한 이) → 화면 이름(점검 F13 — 코드 이름을 보이지 않는다). 모르는 이름은
 #: :data:`AGENT_FALLBACK`. 이름 정본은 :data:`foms.services.brain.photo_cards.AGENT` · ``chat_reports.CHAT_AGENT`` ·
 #: ``foms.services.cs_agent.handoff_learning_gates.AGENT``(시험이 맞춘다).
-AGENT_LABELS: dict[str, str] = {"cs_photo": "AI(사진 다시 배우기)", "brain_chat": "AI(물어보기 틀림 신고)",
-                                "cs_handoff_learning": "AI(넘긴 상담 배우기)", "brain_merge": "AI(합치기 정리)",
-                                "brain_recheck": "다시 보기(표본)", "brain_cq": "AI(능력 질문 정리)"}
+AGENT_LABELS: dict[str, str] = {"cs_photo": "AI(사진 재학습)", "brain_chat": "AI(물어보기 틀린 답 신고)",
+                                "cs_handoff_learning": "AI(넘긴 상담 학습)", "brain_merge": "AI(중복 지식 정리)",
+                                "brain_recheck": "다시 확인(표본)", "brain_cq": "AI(점검 질문 정리)"}
 AGENT_FALLBACK = "AI"
 #: 값 칸 이름(이력 탭의 '바뀐 칸').
 FIELD_LABELS: dict[str, str] = {
-    "name": "이름", "text": "글", "status": "상태", "confidence": "확실한 정도", "risk_grade": "위험 등급", "valid_from": "유효 시작",
+    "name": "이름", "text": "내용", "status": "상태", "confidence": "신뢰도", "risk_grade": "위험 등급", "valid_from": "유효 시작",
     "valid_to": "유효 끝", "checked_at": "마지막 확인", "evidence_kind": "근거 종류", "evidence_ref": "근거 위치",
-    "visibility": "보기 범위", "copies": "사본 목록", "payload": "세부 칸",
+    "visibility": "공개 범위", "copies": "사본 목록", "payload": "세부 항목",
 }
 #: 관문 이름 · 결과 이름(제안 카드 — 6절 다섯 관문 중 지금 도는 것과 아직 안 도는 것).
-GATE_LABELS: dict[str, str] = {"form": "꼴", "mask": "가림(개인정보 0)", "hanja": "한자 0", "numbers": "숫자 출처",
-                               "conflict": "승인 지식과 부딪침", "evidence": "근거 수", "eval": "평가 묶음 재시험"}
-GATE_VALUE_LABELS: dict[str, str] = {"pass": "통과", "fail": "안 됨", "not_run": "아직 안 돌림", "unavailable": "준비 안 됨",
+GATE_LABELS: dict[str, str] = {"form": "형식", "mask": "개인정보 가림", "hanja": "한자 없음", "numbers": "숫자 출처",
+                               "conflict": "승인된 지식과 충돌", "evidence": "근거 수", "eval": "평가 문제 재시험"}
+GATE_VALUE_LABELS: dict[str, str] = {"pass": "통과", "fail": "실패", "not_run": "아직 실행 안 함", "unavailable": "준비 안 됨",
                                      "skipped": "해당 없음"}
 #: 거절 까닭 칩(7.5 — 남겨서 같은 제안이 다시 오지 않게). 차례 = 화면 차례.
-REJECT_LABELS: dict[str, str] = {"knowledge_right": "회사 지식이 맞음 — 바깥 글 고칠 일",
-                                 "outside_right": "바깥 글이 맞음 — 회사 지식 고침",
-                                 "both_right": "둘 다 맞음 — 경우를 적음",
-                                 "wrong_number": "숫자 틀림", "one_customer": "한 손님 일", "not_policy": "정책 아님",
-                                 "needs_photo": "사진 필요", "other": "그 밖"}
+REJECT_LABELS: dict[str, str] = {"knowledge_right": "회사 지식이 맞음(외부 문구를 수정)",
+                                 "outside_right": "외부 문구가 맞음(회사 지식을 수정)",
+                                 "both_right": "둘 다 맞음(경우를 나눠 적음)",
+                                 "wrong_number": "숫자가 틀림", "one_customer": "한 고객에게만 해당", "not_policy": "정책이 아님",
+                                 "needs_photo": "사진 필요", "other": "기타"}
 #: 유형별 '승인의 뜻' 한 줄(7.5 — 승인 = 명백한 문제 없음 확인, 위키백과 pending changes 꼴). 동작 줄 뒤에 붙는다.
 OP_MEANING: dict[str, str] = {
-    "create": "승인하면 새 지식이 생기고 AI · 직원이 이 내용을 쓰기 시작해요.",
-    "update": "승인하면 이 지식이 바뀌고, 바뀌기 전 내용은 수정 기록에 남아요.",
-    "retire": "승인하면 AI 가 이 지식을 더는 쓰지 않아요(수정 기록은 남아요).",
-    "delete": "승인하면 이 지식과 이어진 연결이 닫혀요(수정 기록은 남아요).",
-    "link_add": "승인하면 두 지식이 이어져요.",
-    "link_remove": "승인하면 두 지식의 연결이 끊겨요(수정 기록은 남아요).",
+    "create": "승인하면 새 지식이 등록되고, AI와 직원이 이 내용을 쓰기 시작합니다.",
+    "update": "승인하면 바로 반영됩니다. 이전 내용은 변경 이력에서 다시 볼 수 있습니다.",
+    "retire": "승인하면 AI가 이 지식을 더 이상 쓰지 않습니다. 변경 이력은 남습니다.",
+    "delete": "승인하면 이 지식의 연결이 모두 해제됩니다. 변경 이력은 남습니다.",
+    "link_add": "승인하면 두 지식이 연결됩니다.",
+    "link_remove": "승인하면 두 지식의 연결이 해제됩니다. 변경 이력은 남습니다.",
 }
 #: 묶음 ① · ④ 는 글 · 금액이 안 바뀐다(설계서 7.9) — 유형 경고(가격 '금액이 바뀔 수 있어요' 등) 대신 이 한 줄.
 BIN_MEANING: dict[str, str] = {
-    "names": "이름 · 비슷한 말만 바뀌어요. 글 · 금액은 그대로예요.",
-    "mark": "표시만 해요. 글 · 금액은 그대로예요.",
-    "calc": "견적 계산기 제품 · 옵션이에요. 금액은 계산기를 가리키기만 해요.",
-    "rules": "규칙과 제품 · 옵션을 잇기만 해요. 글 · 금액은 그대로예요.",
+    "names": "이름만 바뀝니다(다른 이름 포함). 안내 내용과 금액은 바뀌지 않습니다.",
+    "mark": "표시만 바뀝니다. 안내 내용과 금액은 바뀌지 않습니다.",
+    "calc": "견적 계산기의 제품과 옵션입니다. 금액은 견적 계산기의 값을 참조만 합니다.",
+    "rules": "지식과 제품, 옵션을 서로 연결만 합니다. 안내 내용과 금액은 바뀌지 않습니다.",
 }
 TYPE_MEANING: dict[str, str] = {
-    "price_rule": "손님에게 가는 금액이 바뀔 수 있어요. 숫자를 확인해 주세요.",
-    "policy": "상담 · 도면 · 생산이 모두 따르는 정책이에요.",
-    "template": "손님에게 그대로 나가는 글이에요.",
-    "drawing_rule": "도면팀 · AI 도면팀원이 따라요.",
+    "price_rule": "고객에게 안내하는 금액이 바뀔 수 있습니다. 숫자를 확인해 주세요.",
+    "policy": "상담, 도면, 생산 모두가 따르는 정책입니다.",
+    "template": "고객에게 그대로 나가는 문구입니다.",
+    "drawing_rule": "도면팀과 AI 도면팀원이 따르는 규칙입니다.",
 }
-APPROVAL_NOTE = "승인은 '명백한 문제가 없다'는 확인이에요."
+APPROVAL_NOTE = "승인은 '명백한 문제가 없다'는 확인입니다."
 #: '승인 대기' 위에 한 번만 — 카드마다 되풀이하지 않는다(사장님 11-04 "반복되는 말이 너무 많아").
-INBOX_NOTE = "승인하면 바로 반영되고, 바뀌기 전 내용은 수정 기록에 남아요. 승인 전에는 아무것도 바뀌지 않아요."
+INBOX_NOTE = "승인하면 바로 반영됩니다. 이전 내용은 변경 이력에서 다시 볼 수 있습니다. 승인하기 전에는 아무것도 바뀌지 않습니다."
 
 
 def approval_meaning(op: str, item_type: str | None, bin_name: str | None = None) -> str:
@@ -171,16 +171,16 @@ def approval_meaning(op: str, item_type: str | None, bin_name: str | None = None
 
 
 #: 지식 표 정렬 · 확인 거르기 이름.
-SORT_LABELS: dict[str, str] = {"usage": "쓰인 횟수 많은 순", "checked": "오래 확인 안 한 순", "name": "이름 순"}
-CHECK_LABELS: dict[str, str] = {"needs_check": "승인 대기", "stale": "확인 날 지남"}
+SORT_LABELS: dict[str, str] = {"usage": "사용 횟수 많은 순", "checked": "확인한 지 오래된 순", "name": "이름순"}
+CHECK_LABELS: dict[str, str] = {"needs_check": "승인 대기", "stale": "확인일 지남"}
 
 
 def visibility_label(value: str) -> str:
     """보기 범위 값 → 화면 이름."""
     if value == SCOPE_ALL:
-        return "내부 모두"
+        return "내부 직원 모두"
     if value == SCOPE_PRICE:
-        return "사장님 · 관리자"
+        return "사장님과 관리자"
     if value == SCOPE_ADMIN:
         return "관리자만"
     if value.startswith(SCOPE_TEAM_PREFIX):
@@ -219,11 +219,11 @@ def link_pair_text(source_type: Optional[str], kind: Optional[str]) -> Optional[
     who, kind_name = _topic(type_label(source_type)), LINK_DISPLAY.get(kind, (kind,))[0]
     ends = [t for t in order if link_allowed(source_type, kind, t)]
     if ends:
-        return f"{who} '{kind_name}' 연결로 {' · '.join(type_label(t) for t in ends)}에 이을 수 있어요. 이 짝은 아직 못 이어요."
+        return f"{who} '{kind_name}' 연결로 {', '.join(type_label(t) for t in ends)}에 연결할 수 있습니다. 이 조합은 아직 연결할 수 없습니다."
     usable = [LINK_DISPLAY.get(k, (k,))[0] for k in LINK_KINDS if any(link_allowed(source_type, k, t) for t in order)]
     if not usable:
-        return f"{who} 아직 어디에도 잇지 않아요."
-    return f"{who} '{kind_name}' 연결을 쓰지 않아요 — {' · '.join(usable)} 연결로 이어 주세요."
+        return f"{who} 아직 다른 지식과 연결할 수 없습니다."
+    return f"{who} '{kind_name}' 연결을 쓰지 않습니다. {', '.join(usable)} 연결 중에서 골라 주세요."
 
 
 def display_table() -> dict[str, Any]:

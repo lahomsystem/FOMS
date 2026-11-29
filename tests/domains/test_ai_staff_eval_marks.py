@@ -189,12 +189,12 @@ def test_the_queue_is_newest_run_first_mixed_and_blind(app, who):
     assert first == {"id": new_pass[0], "kind": "draft", "question": "합성 손님 글 11", "staff_reply": "합성 직원 답 11",
                      "draft": "합성 초안 11"}
     assert hand == {"id": new_hand[0], "kind": "handoff", "question": "합성 손님 글 31", "staff_reply": "합성 직원 답 31",
-                    "handoff": "AI 가 사람에게 넘겼어요 — 날짜나 연락 약속이 필요하다고 봤어요"}
+                    "handoff": "AI가 답하지 않고 직원에게 넘겼습니다. 날짜나 연락 약속이 필요하다고 판단했습니다."}
     sent = json.dumps(data, ensure_ascii=False)
     for code in CODES:
         assert f'"{code}"' not in sent, code  # 채점 코드는 화면에 가지 않는다
-    assert data["fail_kinds"] == [{"code": "wrong_fact", "label": "사실이 틀림"}, {"code": "no_basis", "label": "없는 약속"},
-                                  {"code": "tone", "label": "말투"}]
+    assert data["fail_kinds"] == [{"code": "wrong_fact", "label": "사실과 다름"}, {"code": "no_basis", "label": "근거 없는 약속"},
+                                  {"code": "tone", "label": "말투가 맞지 않음"}]
 
 
 def test_every_handoff_reason_has_plain_words():
@@ -213,14 +213,14 @@ def test_saving_checks_everything_and_stops_at_ten_a_day(app, who):
                     {"mark": drafts[0], "answer": "bad", "fail_kind": "nope"}, {"mark": True, "answer": "ok"},
                     {"mark": "1", "answer": "ok"}, {"mark": drafts[0], "answer": "ok", "judge": "pass"}, [], {}):
         body = _body(client.post(BASE, json=payload), 400)
-        assert body["data"]["code"] == "EVAL_MARK_SHAPE" and body["error"] == "고른 답이 맞지 않아요 — 다시 골라 주세요."
+        assert body["data"]["code"] == "EVAL_MARK_SHAPE" and body["error"] == "고른 답이 올바르지 않습니다. 다시 골라 주세요."
     assert db_session.query(SecurityLog).filter(SecurityLog.action == evals_marks.AUDIT_MARK).count() == 0
     saved = _body(client.post(BASE, json={"mark": drafts[0], "answer": "bad", "fail_kind": "no_basis"}), 200)["data"]
     assert saved == {"graded_today": 1, "left": 9}
     row = db_session.get(AiStaffEvalMark, drafts[0], populate_existing=True)
     assert (row.owner_answer, row.fail_kind, row.graded_by) == ("bad", "no_basis", who["admin"]) and row.graded_at
     again = _body(client.post(BASE, json={"mark": drafts[0], "answer": "ok"}), 409)
-    assert again["data"]["code"] == "EVAL_MARK_GONE" and again["error"] == "이미 채점했거나 없는 차례예요."
+    assert again["data"]["code"] == "EVAL_MARK_GONE" and again["error"] == "이미 채점했거나 없는 상담입니다."
     assert _body(client.post(BASE, json={"mark": 999_999, "answer": "ok"}), 409)["data"]["code"] == "EVAL_MARK_GONE"
     assert _body(client.post(BASE, json={"mark": hand, "answer": "should_answer"}), 200)["data"]["left"] == 8
     log = db_session.query(SecurityLog).filter(SecurityLog.action == evals_marks.AUDIT_MARK).order_by(SecurityLog.id)
@@ -230,7 +230,7 @@ def test_saving_checks_everything_and_stops_at_ten_a_day(app, who):
     for mark in drafts[1:9]:
         _body(client.post(BASE, json={"mark": mark, "answer": "ok"}), 200)
     full = _body(client.post(BASE, json={"mark": drafts[9], "answer": "ok"}), 409)
-    assert full["data"]["code"] == "EVAL_MARK_LIMIT" and full["error"] == "오늘 채점은 다 했어요."
+    assert full["data"]["code"] == "EVAL_MARK_LIMIT" and full["error"] == "오늘 채점을 모두 마쳤습니다."
     data = _body(client.get(BASE), 200)["data"]
     assert (data["items"], data["graded_today"], data["left"]) == ([], 10, 0)
 

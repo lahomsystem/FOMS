@@ -39,7 +39,7 @@
   function secsLabel(ms) {
     var n = Number(ms);
     if (ms === null || ms === undefined || ms === '' || !isFinite(n) || n < 0) return '';
-    if (n < 100) return '0.1초 아래';
+    if (n < 100) return '0.1초 미만';
     return (Math.round(n / 100) / 10).toFixed(1) + '초';
   }
 
@@ -59,7 +59,7 @@
       sub = ['모름', text(r.ask_label)];
       icon = 'help';
     } else if (r.erp) {
-      sub = ['ERP 읽음', text(r.certainty_label)];
+      sub = ['주문 조회', text(r.certainty_label)];
       icon = 'data-lineage';
     } else {
       sub = ['회사 지식', text(r.certainty_label)];
@@ -81,7 +81,7 @@
   function kindTag(data) {
     var d = data || {};
     if (d.unknown) return { text: '모름', tone: 'warning', minimal: false, icon: 'help' };
-    if (d.kind === 'erp') return { text: 'ERP 읽기', tone: 'primary', minimal: true, icon: 'data-lineage' };
+    if (d.kind === 'erp') return { text: '주문 조회', tone: 'primary', minimal: true, icon: 'data-lineage' };
     return null;
   }
 
@@ -110,7 +110,7 @@
   function askedLine(me, clock, masked) {
     var parts = [text(me), text(clock)].filter(Boolean);
     var n = Number(masked) || 0;
-    if (n > 0) parts.push(n + '곳을 가려서 보냄');
+    if (n > 0) parts.push('개인정보 ' + n + '곳 가림');
     return parts.join(' · ');
   }
 

@@ -183,7 +183,7 @@ def test_api_reopens_for_the_decider_and_hides_from_everyone_else(app, world):
     assert bad.status_code == 400 and bad.get_json()["data"]["code"] == "BRAIN_SHAPE"
     done = cs.post(f"/api/brain/proposals/{ch['cs']}/reopen", json={})
     assert done.status_code == 200
-    assert done.get_json()["data"] == {"message": "되돌렸어요 — 다시 정해 주세요.", "change_id": ch["cs"]}
+    assert done.get_json()["data"] == {"message": "되돌렸습니다. 다시 처리해 주세요.", "change_id": ch["cs"]}
     twice = cs.post(f"/api/brain/proposals/{ch['cs']}/reopen", json={})
     assert twice.status_code == 409 and twice.get_json()["data"]["code"] == "BRAIN_TARGET"
     db_session.expire_all()
@@ -234,7 +234,7 @@ def test_reject_chip_offers_one_undo_line_and_the_button_reopens(page, tmp_path)
     got = _run(page("/brain?tab=inbox&bin=content"), body, cards=[_card(1, "content")], search="?tab=inbox&bin=content",
                tmp=tmp_path)
     assert got["before"]["shown"] is False
-    assert got["offered"]["shown"] is True and got["offered"]["text"] == "방금 정한 것 「지식 1」"
+    assert got["offered"]["shown"] is True and got["offered"]["text"] == "방금 처리한 항목 '지식 1'"
     assert got["posts"] == [{"url": "/api/brain/proposals/10/reopen", "body": {}}]
     assert got["after"]["shown"] is False and got["after"]["status"] == "했어요."  # 가짜 서버의 끝난 말
 
@@ -257,8 +257,8 @@ def test_question_answers_offer_undo_with_the_edit_they_made(page, tmp_path):
       return { offered: offered, edited: edited, plain: plain, last: api.posts.slice(from), end: look() };"""
     got = _run(page("/brain?tab=inbox&bin=decide"), body, cards=[_question_card(1)], search="?tab=inbox&bin=decide",
                before=WITH_IDS, tmp=tmp_path)
-    assert got["offered"] == {"shown": True, "text": "방금 정한 것 「지식 1」", "status": "정했어요 — 바깥 글이 맞아요."}
+    assert got["offered"] == {"shown": True, "text": "방금 처리한 항목 '지식 1'", "status": "다른 곳의 내용이 맞는 것으로 결정했습니다."}
     assert got["edited"] == [{"url": "/api/brain/proposals/10/reopen", "body": {"undo_edit": 777}}]
-    assert got["plain"]["status"] == "정했어요 — 회사 지식이 맞아요." and got["plain"]["shown"] is True
+    assert got["plain"]["status"] == "회사 지식이 맞는 것으로 결정했습니다." and got["plain"]["shown"] is True
     assert got["last"] == [{"url": "/api/brain/proposals/10/reopen", "body": {}}]  # 지식을 안 고친 답은 고침 번호 없이
     assert got["end"]["shown"] is False

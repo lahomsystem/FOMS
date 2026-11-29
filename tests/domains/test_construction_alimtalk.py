@@ -275,7 +275,7 @@ def test_schedule_with_notify_sends_once_after_the_date_is_committed(quiet, monk
     out = SERVICE_RUNNERS["schedule_construction"](db_session, _req(order, "schedule_construction", params, admin))
     assert out.status == "executed" and out.result["customer_notice"] == {"sent": True, "error": None}
     assert seen_dates == [_day(6)] and len(quiet) == 1  # 시공일 커밋 뒤 한 통
-    assert out.message == "시공일을 정했어요. 손님 알림톡도 보냈어요."
+    assert out.message == "시공일을 정했습니다. 고객에게 알림톡도 보냈습니다."
     record = _fresh(order.id).structured_data[kc.HISTORY_KEY]
     assert record["dedupe_key"] == f"alimtalk:construction:{order.id}:{_day(6)}:action:41"
     assert record["sent_by"] == admin.id and _audits()[0].detail["source"] == "erp_action:41"
@@ -288,7 +288,7 @@ def test_notify_off_or_switch_off_is_the_same_as_now(quiet, monkeypatch, switch_
     admin, order = _admin(), _order(construction=_day(3))
     params = parse_params("move_construction", {"date": _day(8), "notify_customer": not switch_on})
     out = SERVICE_RUNNERS["move_construction"](db_session, _req(order, "move_construction", params, admin))
-    assert out.status == "executed" and "customer_notice" not in out.result and out.message == "시공일을 옮겼어요."
+    assert out.status == "executed" and "customer_notice" not in out.result and out.message == "시공일을 옮겼습니다."
     assert quiet == [] and _audits() == [] and kc.HISTORY_KEY not in _fresh(order.id).structured_data
     assert set(out.result) == {"change_set", "change_count", "before_date", "date", "time", "reason_required",
                                "reason_attached"}  # 지금 결과 칸 그대로
@@ -306,7 +306,7 @@ def test_send_failure_keeps_the_new_date(quiet, monkeypatch):
     params = parse_params("move_construction", {"date": _day(9)})
     out = SERVICE_RUNNERS["move_construction"](db_session, _req(order, "move_construction", params, admin))
     assert out.status == "executed" and out.result["customer_notice"] == {"sent": False, "error": "template_mismatch"}
-    assert out.message == "시공일을 옮겼어요. 손님 알림톡은 못 보냈어요."
+    assert out.message == "시공일을 옮겼습니다. 고객 알림톡은 보내지 못했습니다."
     assert _fresh(order.id).structured_data["schedule"]["construction"]["date"] == _day(9)
 
 

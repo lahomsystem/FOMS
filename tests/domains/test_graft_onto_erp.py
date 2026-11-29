@@ -52,9 +52,9 @@ def test_switch_on_adds_erp_types_actions_and_counts_erp_material(admin):
                                                                     "erp:visit", "erp:as_case"}
     assert [a["name"] for a in erp["actions"]] == list(ACTIONS)
     where = {a["name"]: a["where"] for a in erp["actions"]}
-    assert where["cancel_order"] == "PC · 사장님" and where["advance_stage"] == "폰 승인"  # D206 — 바로가기 아님(T14)
-    assert where["schedule_construction"] == "폰 승인" and where["assign_draftsman"] == "PC 승인"
-    assert {a["name"]: a["level_label"] for a in erp["actions"]}["cancel_order"] == "사람만"
+    assert where["cancel_order"] == "사장님이 PC에서 처리" and where["advance_stage"] == "휴대폰 승인"  # D206 — 바로가기 아님(T14)
+    assert where["schedule_construction"] == "휴대폰 승인" and where["assign_draftsman"] == "PC 승인"
+    assert {a["name"]: a["level_label"] for a in erp["actions"]}["cancel_order"] == "직원만"
     assert erp["cq_erp"] == len(ERP_CQS) > 0
     assert erp_ready_needs() == frozenset(ERP_NEEDS)  # 주문 · 일정(방문) 모두 읽기 도구가 있다
     assert all(n["have"] for row in on["cq"]["rows"] for n in row["needs"] if n["erp"])
@@ -74,12 +74,12 @@ def test_order_detail_points_at_the_real_columns_not_old_ones():
     assert props["customer_name"]["column"] == "structured_data.parties.customer.name"
     assert props["stage"]["column"].startswith("orders.erp_stage_code") and props["stage"]["via"] == "단계 넘기기"
     assert props["construction_date"]["via"] == "시공 잡기 · 방문 옮기기(시공)"
-    assert props["payment_amount"]["access_label"] == "사람만 · 돈"
+    assert props["payment_amount"]["access_label"] == "직원만(금액)"
     columns = " ".join(p["column"] for p in order["props"])
     for old in ("orders.status ", "orders.customer_name", "orders.phone ", "orders.address"):
         assert old not in columns + " ", old
     assert order["masked"] == 4  # 손님 이름 · 전화 · 주소 · 결제 금액
-    assert {(l["rel"], l["type"]) for l in order["links"]} >= {("손님", "erp:customer"), ("방문", "erp:visit")}
+    assert {(l["rel"], l["type"]) for l in order["links"]} >= {("고객", "erp:customer"), ("방문", "erp:visit")}
     assert {a["name"] for a in order["actions"]} == {n for n, s in ACTIONS.items() if s.target == "erp:order"}
     assert "P09" in order["cq"] and "S01" in order["cq"]
 
@@ -114,7 +114,7 @@ def test_order_head_has_knowledge_chips_and_source_read_path_history():
     order, visit, drawing = ontology_erp_type("order"), ontology_erp_type("visit"), ontology_erp_type("drawing")
     assert order["knowledge"] == [{"type": "product_line", "label": "제품 라인"}, {"type": "process_step", "label": "공정 단계"}]
     assert visit["knowledge"] == [] and drawing["knowledge"] == []
-    assert order["source"]["read_path"] == "erp.order.get · 가림 뒤"
+    assert order["source"]["read_path"] == "erp.order.get · 개인정보를 가린 뒤 읽음"
     assert order["source"]["history"] == "order_events · order_field_changes"
     assert visit["source"]["read_path"] == "erp.visit.list" and drawing["source"]["read_path"] == ""
     assert all(obj.read_path or not obj.readable for obj in OBJECT_TYPES)  # 읽히는 물건은 읽는 길이 있다

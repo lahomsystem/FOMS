@@ -149,7 +149,7 @@ def test_blocked_under_lock_when_the_order_moved(app):
     admin, order = _admin(), _order("MEASURE", construction=(_day(3), "오전"))
     out = SERVICE_RUNNERS["schedule_construction"](db_session, _req(order, "schedule_construction",
                                                                    {"date": _day(9), "time": ""}, admin))
-    assert out.status == "blocked" and "이미 시공일이 있어요" in out.message
+    assert out.status == "blocked" and "이미 시공일이 있습니다" in out.message
 
 
 def test_move_with_reason_goes_to_the_reason_ledger(app):
@@ -192,7 +192,7 @@ def test_as_visit_runs_the_as_schedule_path(app, monkeypatch, no_outbound):
 def test_as_visit_without_open_as_is_blocked(app):
     admin, order = _admin(), _order("COMPLETED")
     out = SERVICE_RUNNERS["schedule_as_visit"](db_session, _req(order, "schedule_as_visit", {"date": _day(4)}, admin))
-    assert out.status == "blocked" and "열린 AS 가 없어요" in out.message
+    assert out.status == "blocked" and "진행 중인 AS가 없습니다" in out.message
 
 
 @pytest.mark.parametrize("sent", [True, False])
@@ -252,7 +252,7 @@ def test_register_as_blocked_when_as_is_open(app, monkeypatch):
     order = _as_order(admin)
     monkeypatch.setattr(api_runners, "register_as_from_payload", lambda *a, **k: pytest.fail("부르면 안 된다"))
     out = api_runners.run_register_as(db_session, _req(order, "register_as", {"as_content": "합성"}, admin))
-    assert out.status == "blocked" and "이미 열린 AS" in out.message
+    assert out.status == "blocked" and "이미 진행 중인 AS" in out.message
 
 
 @pytest.mark.parametrize("payload, status, want", [

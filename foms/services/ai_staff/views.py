@@ -33,31 +33,31 @@ from foms.services.graft_flags import enabled
 
 __all__ = ["LEVEL_TONES", "TRIAL_LABEL", "staff_detail", "staff_list", "staff_viewer"]
 
-TRIAL_LABEL = "시험 중 · 규칙"
+TRIAL_LABEL = "시험 운영 중(규칙 기반)"
 #: 수준 → 꼬리표 색 갈래(화면 CSS ``.fb-tone-read`` · ``-draft`` · ``-propose``). 못 함은 ``danger``.
 LEVEL_TONES: dict[int, str] = {0: "read", 1: "draft", 2: "propose"}
 _ABOUT: dict[str, str] = {
-    "cs": "채널톡 작은 창에서 손님 메시지를 읽고 근거 있는 답 초안을 써요. 직원이 보내기 · 고치기 · 버리기 가운데 골라요.",
-    "drawing": "주 1회 도면 학습 요약을 읽고 주간 노트와 물어볼 것을 남겨요. 손님 정보는 읽지 않아요.",
-    "ask": "직원 질문에 회사 지식과 주문 · 방문 읽기로 답해요. 읽기만 하고 바꾸지 않아요.",
-    "ops": "하루 한 번 정해진 규칙으로 주문을 훑고 할 일 제안만 만들어요. 모델을 부르지 않아요.",
-    "schedule": "협력사가 바란 시공일을 정해진 규칙으로 훑고 시공 잡기 제안만 만들어요. 모델을 부르지 않아요.",
+    "cs": "채널톡 상담 창에서 고객 메시지를 읽고 근거가 있는 답변 초안을 씁니다. 초안을 보낼지, 수정할지, 버릴지는 직원이 정합니다.",
+    "drawing": "일주일에 한 번 도면 학습 요약을 읽고 주간 메모와 확인할 질문을 남깁니다. 고객 정보는 읽지 않습니다.",
+    "ask": "직원의 질문에 회사 지식과 주문, 방문 일정을 찾아보고 답합니다. 읽기만 하고 아무것도 바꾸지 않습니다.",
+    "ops": "하루에 한 번 정해진 규칙에 따라 주문을 확인하고 업무 제안만 만듭니다. AI 모델은 쓰지 않습니다.",
+    "schedule": "협력사의 시공 희망일을 정해진 규칙에 따라 확인하고 시공 잡기 제안만 만듭니다. AI 모델은 쓰지 않습니다.",
 }
 _READS: dict[str, tuple[tuple[str, str, str], ...]] = {
-    "cs": (("lightbulb", "회사 지식", "상용구 · 정책 · 말투 규칙 · 배운 점"), ("chat", "상담 메시지", "가린 뒤 · 사진 포함"),
-           ("cube", "주문 · 방문 읽기", "손님 이름 · 전화 · 주소는 가림 · 바꾸기는 못 해요")),
-    "drawing": (("document", "도면 학습 요약", "손님 정보 없음"),),
-    "ask": (("lightbulb", "회사 지식", "보는 사람의 보기 범위 안 항목만"),
-            ("cube", "주문 · 방문 읽기", "손님 이름 · 전화 · 주소는 가림 · 바꾸기는 못 해요")),
-    "ops": (("cube", "주문 칸", "단계 · 날짜 · 담당 · 알림톡 기록만 — 손님 글은 읽지 않아요"),),
-    "schedule": (("calendar", "방문 일정", "협력사 희망 시공일 · 우리 시공일"),),
+    "cs": (("lightbulb", "회사 지식", "상용구, 정책, 말투 규칙, AI 학습 내용"), ("chat", "상담 메시지", "개인정보를 가린 내용, 사진 포함"),
+           ("cube", "주문과 방문 일정", "고객 이름, 전화번호, 주소는 가린 채 읽기만 합니다")),
+    "drawing": (("document", "도면 학습 요약", "고객 정보 없음"),),
+    "ask": (("lightbulb", "회사 지식", "질문한 직원이 볼 수 있는 항목만"),
+            ("cube", "주문과 방문 일정", "고객 이름, 전화번호, 주소는 가린 채 읽기만 합니다")),
+    "ops": (("cube", "주문 정보", "단계, 날짜, 담당자, 알림톡 기록만 읽습니다. 고객이 쓴 글은 읽지 않습니다"),),
+    "schedule": (("calendar", "방문 일정", "협력사 시공 희망일과 우리 시공일"),),
 }
-_READS_NOTE = {True: "모델을 부르지 않아요 — 정해진 규칙으로만 읽어요", False: "DB 를 직접 못 봐요 — 도구로만 읽어요"}
-_FOOT = {True: "규칙이 만든 것은 제안뿐이에요. 사람이 승인해야 바뀌어요.",
-         False: "손님 이름 · 전화 · 주소는 가린 채로 AI 에 가요. 바꾸기는 할 일 제안으로만 해요."}
+_READS_NOTE = {True: "AI 모델을 쓰지 않고 정해진 규칙으로만 읽습니다", False: "데이터베이스를 직접 보지 않고 정해진 도구로만 읽습니다"}
+_FOOT = {True: "규칙으로는 제안만 만듭니다. 담당자가 승인해야 실제로 바뀝니다.",
+         False: "고객 이름, 전화번호, 주소는 가린 채로 AI에 보냅니다. 내용을 바꿀 때는 업무 제안으로만 합니다."}
 _NOTES: dict[tuple[str, str], str] = {
-    ("cs", "cs_draft"): "'그대로 보냄' 비율", ("cs", "erp_read"): "가린 채 읽기만", ("ask", "erp_read"): "가린 채 읽기만",
-    ("cs", "send_measure_alimtalk"): "손님에게 나가는 글은 사람이 보내요 · 운영 AI 몫",
+    ("cs", "cs_draft"): "고치지 않고 그대로 보낸 비율", ("cs", "erp_read"): "개인정보를 가리고 읽기만 함", ("ask", "erp_read"): "개인정보를 가리고 읽기만 함",
+    ("cs", "send_measure_alimtalk"): "고객에게 나가는 글은 직원이 보냅니다. 운영 AI가 맡는 업무입니다.",
 }
 
 
@@ -78,7 +78,7 @@ def _main_level(agent: Agent, levels: dict[str, Optional[int]]) -> int:
 
 def _tag(agent: Agent, levels: dict[str, Optional[int]]) -> dict[str, str]:
     if agent.trial:
-        return {"text": "시험 중", "tone": "warning"}
+        return {"text": "시험 운영", "tone": "warning"}
     level = _main_level(agent, levels)
     return {"text": f"수준 {level}", "tone": LEVEL_TONES[level]}
 
@@ -87,7 +87,7 @@ def staff_list(session: Any, viewer: Viewer) -> dict[str, Any]:
     """왼쪽 목록 — 직원 다섯 ``[{"key", "label", "icon", "trial", "tag", "sub"}]`` + 수준 고치기 칸."""
     table = level_table(session)
     agents = [{"key": key, "label": agent.label, "icon": agent.icon, "trial": agent.trial, "tag": _tag(agent, table[key]),
-               "sub": f"{'새로' if agent.trial else '있음'} · {agent.summary}"} for key, agent in AGENTS.items()]
+               "sub": f"{'신규' if agent.trial else '사용 중'} · {agent.summary}"} for key, agent in AGENTS.items()]
     return {"agents": agents, "can_edit": viewer.is_admin}
 
 
@@ -104,7 +104,7 @@ def _model_label(session: Any, key: str) -> Optional[str]:
 
 def _rule_note(key: str, action: str) -> str:
     rule = next((r for r in RULES.values() if r.agent == key and r.action == action), None)
-    return f"규칙 {rule.key} — {rule.label}" if rule else ""
+    return f"규칙: {rule.label}" if rule else ""
 
 
 def _usage(session: Any, viewer: Viewer, key: str, now: datetime.datetime,
@@ -140,7 +140,7 @@ def _duties(session: Any, viewer: Viewer, key: str, agent: Agent, now: datetime.
             count = cs_stats["turns"]
         rows.append({
             "key": duty.key, "label": duty.label, "level": level,
-            "level_label": "못 함" if level is None else LEVEL_LABELS[level],
+            "level_label": "하지 않음" if level is None else LEVEL_LABELS[level],
             "tone": "danger" if level is None else LEVEL_TONES[level], "new": duty.new,
             "editable": viewer.is_admin and editable(duty),
             "choices": [{"value": n, "label": LEVEL_LABELS[n]} for n in choices_of(duty)] if viewer.is_admin else [],
@@ -163,7 +163,7 @@ def staff_detail(session: Any, viewer: Viewer, key: Any, now: datetime.datetime)
     cs_stats = cs_draft_stats(session, now) if agent.key == "cs" else None
     main = _main_level(agent, levels)
     status = ({"text": TRIAL_LABEL, "tone": "warning"} if agent.trial
-              else {"text": f"있음 · 수준 {LEVEL_LABELS[main]}", "tone": "success"})
+              else {"text": f"사용 중 · 수준 {LEVEL_LABELS[main]}", "tone": "success"})
     return {
         "key": agent.key, "label": agent.label, "icon": agent.icon, "trial": agent.trial,
         "model": _model_label(session, agent.key), "status": status, "about": _ABOUT[agent.key],

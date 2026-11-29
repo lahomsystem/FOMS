@@ -43,7 +43,7 @@
 <div class="f-app f-shell fb-shell" data-ds-shell data-ds-page="{{ page }}" data-ds-section="{{ nav.section }}"
      data-ds-uid="{{ me.id if me else '' }}"
      {%- if graft_enabled('actions') %} data-badge-url="/api/erp-actions/badge"{% endif %}>
-  <nav class="f-navbar fb-navbar" aria-label="위 줄">
+  <nav class="f-navbar fb-navbar" aria-label="상단 메뉴">
     <a class="f-btn f-btn-minimal fb-nav-back" href="{{ url_for('erp_dashboard.erp_dashboard') }}">{{ ds.icon('arrow-left') }}FOMS</a>
     <span class="f-navbar-divider fb-nav-wide" aria-hidden="true"></span>
     {{ ds.icon('lightbulb', 'f-i-primary') }}
@@ -61,8 +61,8 @@
     {% if nav.screen %}
     <form class="f-input-group f-push fb-nav-search" method="get" action="{{ url_for('brain_web.index') }}" role="search" data-ds-search>
       <input type="hidden" name="tab" value="search">
-      {{ ds.icon('search') }}<input class="f-input" type="search" name="q" maxlength="100" aria-label="회사 지식 찾기"
-             placeholder="지식 · 유형" value="{{ start_query if start_query is defined else '' }}">
+      {{ ds.icon('search') }}<input class="f-input" type="search" name="q" maxlength="100" aria-label="회사 지식 검색"
+             placeholder="지식 이름이나 유형" value="{{ start_query if start_query is defined else '' }}">
     </form>
     {% endif %}
     <span class="f-btn f-btn-minimal fb-nav-user{{ '' if nav.screen else ' f-push' }}">{{ ds.icon('user') }}{{ me.name if me else '' }}</span>
@@ -77,7 +77,7 @@
   </div>
 
   {#- 폰(640px 아래) 아래 탭 넷 — 승인 · 찾기 · 물어보기 · 나(⑫). 탭은 위 줄과 같은 권한으로 가린다. -#}
-  <nav class="fb-tabbar" aria-label="아래 탭" data-ds-tabbar>
+  <nav class="fb-tabbar" aria-label="하단 메뉴" data-ds-tabbar>
     {%- for key, label, icon_name, href in nav.phone_tabs %}
     <a class="f-btn f-btn-minimal fb-tabbar__item{{ ' is-active' if key == nav.section else '' }}" href="{{ href }}" data-ds-tab="{{ key }}"
        {%- if key == nav.section %} aria-current="page"{% endif %}>{{ ds.icon(icon_name) }}<span class="f-small">{{ label }}</span></a>
@@ -90,12 +90,12 @@
     {%- if nav.screen %}
     {#- 폰에는 왼쪽 길잡이가 없다 — 옛 화면처럼 폰에서도 다시 확인 · 판으로 갈 길(W3 보고). -#}
     <a class="f-btn f-btn-minimal f-btn-fill" href="{{ url_for('brain_web.index', tab='recheck') }}" data-ds-me-link="recheck">{{ ds.icon('refresh') }}다시 확인</a>
-    <a class="f-btn f-btn-minimal f-btn-fill" href="{{ url_for('brain_web.index', tab='releases') }}" data-ds-me-link="releases">{{ ds.icon('history') }}판 · 기록</a>
+    <a class="f-btn f-btn-minimal f-btn-fill" href="{{ url_for('brain_web.index', tab='releases') }}" data-ds-me-link="releases">{{ ds.icon('history') }}변경 이력</a>
     {%- if is_admin is defined and is_admin %}
-    <a class="f-btn f-btn-minimal f-btn-fill" href="{{ url_for('brain_web.index', tab='learned') }}" data-ds-me-link="learned">{{ ds.icon('lightbulb') }}AI 가 배운 것{% if counts is defined and counts and counts.learned %} {{ counts.learned }}개{% endif %}</a>
+    <a class="f-btn f-btn-minimal f-btn-fill" href="{{ url_for('brain_web.index', tab='learned') }}" data-ds-me-link="learned">{{ ds.icon('lightbulb') }}AI 학습 내용{% if counts is defined and counts and counts.learned %} {{ counts.learned }}건{% endif %}</a>
     {%- endif %}
     {%- endif %}
-    <a class="f-btn f-btn-fill" href="{{ url_for('erp_dashboard.erp_dashboard') }}">{{ ds.icon('arrow-left') }}FOMS 로 돌아가기</a>
+    <a class="f-btn f-btn-fill" href="{{ url_for('erp_dashboard.erp_dashboard') }}">{{ ds.icon('arrow-left') }}FOMS로 돌아가기</a>
   </div>
 </div>
 {#- 공지 확인 창(사용자 결정 #7 — layout_scripts.html 과 같은 조각 · 같은 핀). 로그인 · 본사 계정만 싣는 판정은 조각 안에 있다. -#}

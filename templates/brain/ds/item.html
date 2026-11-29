@@ -17,7 +17,7 @@
 {% set title_name = card.labels.pref or it.name %}
 {% set usage_on = graft_enabled('erp_read') %}
 {% block title %}{{ title_name }}{% endblock %}
-{% block page_title %}지식 카드{% endblock %}
+{% block page_title %}지식 상세{% endblock %}
 {% block page_styles %}
 <link rel="stylesheet" href="{{ asset_url('css/contexts/brain/brain.css') }}">
 <link rel="stylesheet" href="{{ asset_url('css/contexts/brain/ds/brain-ds-item.css') }}">
@@ -27,11 +27,11 @@
      data-onto-url="{{ url_for('brain_web.index', tab='onto') }}"{% endif %}>
   {% include "brain/ds/partials/item_head.html" %}
 
-  <div class="f-tabs" role="tablist" aria-label="지식 카드 탭" data-ds-item-tabs>
+  <div class="f-tabs" role="tablist" aria-label="지식 상세 탭" data-ds-item-tabs>
     <button class="f-tab" id="brain-card-main-btn" type="button" role="tab" aria-selected="true" aria-controls="brain-card-main"
-            data-ds-item-tab="main">한눈에</button>
+            data-ds-item-tab="main">기본 정보</button>
     <button class="f-tab" id="brain-card-history-btn" type="button" role="tab" aria-selected="false" aria-controls="brain-card-history"
-            data-ds-item-tab="history" tabindex="-1">수정 기록{{ ds.count(card.history|length) }}</button>
+            data-ds-item-tab="history" tabindex="-1">변경 이력{{ ds.count(card.history|length) }}</button>
     <button class="f-tab" id="brain-card-neighbours-btn" type="button" role="tab" aria-selected="false"
             aria-controls="brain-card-neighbours" data-ds-item-tab="neighbours" data-brain-tab-name="neighbours"
             tabindex="-1">연결된 지식{{ ds.count(around.total) }}</button>

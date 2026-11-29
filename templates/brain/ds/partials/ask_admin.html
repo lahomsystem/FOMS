@@ -2,13 +2,13 @@
     오른쪽 창 안(목업 BAsk '빈 지식 · 이번 주' — 점검 w2-20). 빈 지식은 주 1회 묶음 — 묶음마다 틀림 신고 수가 붙는다(왼쪽 '틀림
     신고' 수). 설정 칸은 서버 설정 표대로 ds-ask-admin.js 가 그리고 바뀐 칸만 POST /api/brain/chat/settings. -#}
 <section class="f-col" id="ds-ask-gaps" aria-labelledby="ds-ask-gaps-title" data-ds-ask-gaps-box>
-  <div class="f-row"><h3 class="f-h6" id="ds-ask-gaps-title">빈 지식 · 이번 주</h3><span class="f-small f-muted f-push">관리자만 봐요</span></div>
+  <div class="f-row"><h3 class="f-h6" id="ds-ask-gaps-title">이번 주 부족한 지식</h3><span class="f-small f-muted f-push">관리자 전용</span></div>
   <p class="f-small f-muted" data-ds-ask-gaps-status role="status"></p>
   <ul class="f-col f-gap4" data-ds-ask-gaps></ul>
 </section>
 <details class="f-col fb-ask-admin" id="ds-ask-settings" data-ds-ask-admin>
   <summary class="f-row">{{ ds.icon('cog', 'f-i-muted') }}<h3 class="f-h6">물어보기 설정</h3>
-    <span class="f-small f-muted f-push">관리자만 봐요</span></summary>
+    <span class="f-small f-muted f-push">관리자 전용</span></summary>
   <form class="f-col f-gap12 fb-ask-settings" data-ds-ask-settings>
     <div class="fb-ask-fields" data-ds-ask-fields></div>
     <p class="fb-status" data-ds-ask-settings-status role="status" aria-live="polite"></p>

@@ -116,7 +116,7 @@ def test_name_or_text_change_raises_row(world):
     edit(admin, RULE, text="합성 여닫이문은 경첩 셋으로 단다")
     (row,) = recheck_rows(db_session, viewer_of(admin), today=TODAY)
     assert (row["reason"], row["line"], row["kind_label"], row["close_only"]) == (
-        "from_text", "이은 뒤 '합성 문 규칙' 글이 바뀌었어요.", "적용", False)
+        "from_text", "연결한 뒤 '합성 문 규칙'의 내용이 바뀌었습니다.", "적용", False)
     assert (row["then"], row["now"], row["from_name"], row["to_name"]) == (
         "합성 여닫이문은 경첩으로 단다", "합성 여닫이문은 경첩 셋으로 단다", "합성 문 규칙", "합성 여닫이문")
     create(db_session, admin, "common/test-rule-n", item_type="build_rule", name="합성 이름 규칙", text="합성 같은 글")
@@ -186,9 +186,9 @@ def test_retired_source_and_target_rows_close_only(world):
     retire(admin, SLIDE)
     got = {r["from"]: r for r in recheck_rows(db_session, viewer_of(admin), today=TODAY)}
     assert (got[RULE]["reason"], got[RULE]["line"], got[RULE]["close_only"]) == (
-        "from_retired", "'합성 문 규칙' 지식이 은퇴했어요. 이 연결도 닫을까요?", True)
+        "from_retired", "'합성 문 규칙' 지식은 사용이 끝났습니다. 이 연결도 해제할까요?", True)
     assert (got["common/test-rule-c"]["reason"], got["common/test-rule-c"]["line"]) == (
-        "to_retired", "가리키는 '합성 미닫이문' 지식이 은퇴했어요.")
+        "to_retired", "연결된 '합성 미닫이문' 지식은 사용이 끝났습니다.")
     with pytest.raises(BrainTargetError):  # 은퇴 줄은 그대로 둘 수 없다
         decide(admin, "keep")
     db_session.rollback()
@@ -339,7 +339,7 @@ def test_admin_only_rows_counts_and_action(world, app):
     assert current_link(db_session, "applies_to", RULE, DOOR).version == 1
     data = _client(app, ids["admin"]).get("/api/brain/recheck").get_json()["data"]
     assert [r["from"] for r in data["links"]] == [RULE] and data["counts"]["links"]["total"] == 1
-    assert data["counts"]["line"].endswith("다시 볼 연결 1개(오늘 1개)")
+    assert data["counts"]["line"].endswith("다시 확인할 연결 1건(오늘 확인할 연결 1건)")
     done = _client(app, ids["admin"]).post("/api/brain/recheck/link", json=body).get_json()
     assert done["success"] and done["data"]["message"] == link_life.DONE_KEEP and done["data"]["version"] == 2
 

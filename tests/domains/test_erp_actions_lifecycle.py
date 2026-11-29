@@ -150,7 +150,7 @@ def test_check_blocks_creation(app):
 
 
 @pytest.mark.parametrize("change, message", [
-    ({"deleted_at": NOW}, "삭제된 주문이에요."), ({"status": "DRAFT"}, "아직 등록 전인 초안 주문이에요."),
+    ({"deleted_at": NOW}, "삭제된 주문입니다."), ({"status": "DRAFT"}, "아직 등록 전인 초안 주문입니다."),
 ])
 def test_order_deleted_or_draft_after_proposal_is_409(app, change, message):
     admin, order = _user(), _order("RECEIVED")

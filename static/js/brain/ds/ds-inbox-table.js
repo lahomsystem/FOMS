@@ -25,11 +25,11 @@
     return null;
   }
 
-  /** 비슷한 말 — 앞 세 개만 「」로, 나머지는 +수. */
+  /** 다른 이름 — 앞 세 개만 작은따옴표로, 나머지는 '외 n개'. */
   function words(list) {
     var all = Array.isArray(list) ? list : [];
-    var out = all.slice(0, SHOWN_WORDS).map(function (w) { return '「' + w + '」'; }).join(' ');
-    return all.length > SHOWN_WORDS ? out + ' 「+' + (all.length - SHOWN_WORDS) + '」' : (out || '(없음)');
+    var out = all.slice(0, SHOWN_WORDS).map(function (w) { return "'" + w + "'"; }).join(', ');
+    return all.length > SHOWN_WORDS ? out + ' 외 ' + (all.length - SHOWN_WORDS) + '개' : (out || '(없음)');
   }
 
   function usable(view) {
@@ -37,14 +37,14 @@
   }
 
   function check(view, label) {
-    var box = el('input', { attrs: { type: 'checkbox', 'data-ds-row-check': view.id, 'aria-label': label + ' 승인' } });
+    var box = el('input', { attrs: { type: 'checkbox', 'data-ds-row-check': view.id, 'aria-label': label + ' 승인 선택' } });
     box.checked = false;  // 고른 줄만 승인(F24) — 쓸 수 있는지는 disabled 로만
     box.disabled = !usable(view);
     return el('td', { children: [el('span', { cls: 'f-check', children: [box] })] });
   }
 
   function head(titles, ready) {
-    var all = el('input', { attrs: { type: 'checkbox', 'data-ds-check-all': '1', 'aria-label': '모두 고르기' } });
+    var all = el('input', { attrs: { type: 'checkbox', 'data-ds-check-all': '1', 'aria-label': '전체 선택' } });
     all.checked = false;
     all.disabled = !ready;
     var tr = el('tr', { children: [el('th', { attrs: { scope: 'col' }, children: [el('span', { cls: 'f-check', children: [all] })] })] });
@@ -81,7 +81,7 @@
     var aliases = rowOf(view, ALIASES);
     var after = pref && pref.after !== null && pref.after !== undefined ? String(pref.after) : (card.title || '');
     var input = el('input', { cls: 'f-input', attrs: { type: 'text', maxlength: 60, 'data-ds-row-name': view.id,
-                                                        'data-ds-row-was': after, 'aria-label': card.name + ' 새 한글 이름' } });
+                                                        'data-ds-row-was': after, 'aria-label': card.name + '의 새 한글 이름' } });
     input.value = after;
     input.disabled = !usable(view);
     return tr(view, [check(view, card.name), el('td', { cls: 'f-muted', text: card.name }), el('td', { children: [input] }),
@@ -90,7 +90,7 @@
 
   function calcRow(card) {
     var view = card.main;
-    var kind = view.link ? '계산기 값 잇기' : (KINDS[card.type] || card.type || '');
+    var kind = view.link ? '견적 계산기 금액 연결' : (KINDS[card.type] || card.type || '');
     return tr(view, [check(view, card.title || card.name), el('td', { text: card.title || card.name }), el('td', { text: kind }),
                      el('td', { text: BRANDS[card.brand] || card.brand || '' })]);
   }
@@ -108,14 +108,14 @@
   }
 
   var SHAPES = {
-    names: { caption: '한글 이름 붙이기', titles: ['지금 이름', '새 한글 이름', '비슷한 말'], row: nameRow,
-             help: '이름 칸을 눌러 고칠 수 있어요. 비슷한 말로 물어도 이 지식을 찾아요. 체크한 줄만 승인해요.' },
-    calc: { caption: '계산기 제품 · 옵션', titles: ['지식', '종류', '브랜드'], row: calcRow,
-            help: '목록을 훑어보고 맞으면 모두 고르기 → 체크한 줄 승인. 금액은 계산기에 그대로 있어요.' },
-    rules: { caption: '규칙 잇기', titles: ['규칙', '관련 제품 · 옵션 · 공정 단계'], row: rulesRow,
-             help: '규칙마다 관련 제품 · 옵션이 맞는지 보고 맞는 줄만 체크해 승인해요. 글 · 금액은 그대로예요.' },
-    mark: { caption: '같은 값이 적힌 곳 표시', titles: ['지식', '같은 값이 적힌 곳'], row: markRow,
-            help: '값을 바꿀 때 같이 고칠 곳을 알려 줘요. 체크한 줄만 승인해요.' }
+    names: { caption: '다른 이름 등록', titles: ['현재 이름', '새 한글 이름', '다른 이름'], row: nameRow,
+             help: '새 한글 이름은 눌러서 수정할 수 있습니다. 다른 이름으로 물어도 이 지식을 찾습니다. 체크한 항목만 승인합니다.' },
+    calc: { caption: '견적 계산기 제품과 옵션', titles: ['지식', '종류', '브랜드'], row: calcRow,
+            help: '목록을 확인하고 맞으면 전체 선택을 누른 뒤 체크한 항목 승인을 눌러 주세요. 금액은 견적 계산기의 금액이 그대로 쓰입니다.' },
+    rules: { caption: '지식 연결', titles: ['규칙', '관련 제품, 옵션, 공정 단계'], row: rulesRow,
+             help: '규칙마다 관련 제품과 옵션이 맞는지 확인하고, 맞는 항목만 체크해 승인해 주세요. 안내 내용과 금액은 바뀌지 않습니다.' },
+    mark: { caption: '같은 내용이 적힌 곳 연결', titles: ['지식', '같은 내용이 적힌 곳'], row: markRow,
+            help: '지식을 수정할 때 함께 수정해야 할 곳을 알려 줍니다. 체크한 항목만 승인합니다.' }
   };
 
   /** 표 한 장 + 안내 + '체크한 줄 승인' — 카드가 없으면 아무것도 안 그린다(F27). */
@@ -136,7 +136,7 @@
     if (clock && clock.watch) clock.watch(li, 'table:' + bin);  // 표가 보인 시간 — 한꺼번에 승인 몫(카드 다듬기 1단계 3)
     li.appendChild(el('div', { cls: 'f-scroll-x', children: [table] }));
     li.appendChild(el('p', { cls: 'f-help', text: shape.help }));
-    var apply = kit.button('체크한 줄 승인', null, 'f-btn-primary', 'tick');
+    var apply = kit.button('체크한 항목 승인', null, 'f-btn-primary', 'tick');
     apply.setAttribute('data-ds-table-apply', bin);
     apply.disabled = !ready;
     li.appendChild(el('div', { cls: 'f-actions', children: [apply] }));

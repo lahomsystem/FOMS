@@ -149,7 +149,7 @@ def test_children_recounted_at_approval(world):
     prop = next(c["main"] for c in view["cards"] if c["id"] == decision.id)
     assert prop["bundle"]["said"] == "합성 사장님 말씀 그대로" and len(prop["bundle"]["links"]) == 1
     assert len(prop["bundle"]["held"]) == 2 and not any(e.startswith("link:") for e in prop["evidence"])
-    assert prop["meaning"].startswith("승인하면 사장님 결정 기록이 생기고")
+    assert prop["meaning"].startswith("사장님이 결정하신 내용입니다.")
     apply_change(db_session, decision.id, actor=admin, now=NOW)
     assert current_link(db_session, "decided_by", "common/bc-busy", "lahom/owner-d901") is None  # 못 잇는 것은 손대지 않음
     apply_change(db_session, card.id, actor=admin, now=NOW)
@@ -170,7 +170,7 @@ def test_bundle_cards_in_content_bin_owner_only_no_bulk_no_phone(world):
         bulk_apply(db_session, [card.id], actor=admin, now=NOW)
     view = next(c["main"] for c in inbox(db_session, viewer_of(admin), now=NOW)["cards"] if c["id"] == card.id)
     assert view["bulk_ok"] is False and view["phone_ok"] is False and view["bundle"]["links"]
-    assert view["meaning"] == "승인하면 「합성 묶음」 묶음이 생기고 아래 옵션이 이 묶음 아래로 들어가요. 값 · 계산기는 그대로예요."
+    assert view["meaning"] == "승인하면 견적 계산기에서 같은 종류인 아래 옵션들을 '합성 묶음' 옵션 분류로 모읍니다. 옵션 금액과 계산기는 바뀌지 않습니다."
     field, value = confirm_value(card.op, card.fields, card.item_type)
     apply_decision(db_session, card.id, actor=admin, base_version=None, confirm={"field": field, "value": value}, now=NOW)
     assert current_object(db_session, GROUP) is not None

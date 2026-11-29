@@ -69,7 +69,7 @@
       return;
     }
     state.fails += 1;
-    note(res.error || '읽지 못했어요.', true);
+    note(res.error || '불러오지 못했습니다.', true);
     schedulePoll();
   }
 
@@ -94,12 +94,12 @@
       box.hidden = true;
       return;
     }
-    var parts = running ? ['도는 중이에요', last.progress]
+    var parts = running ? ['시험 진행 중', last.progress]
       : ['마지막 시험 ' + (last.at || ''), last.status_label + (last.reason ? '(' + last.reason + ')' : '')];
     if (last.model) parts.push(last.model);
-    if (last.cost) parts.push('쓴 돈 ' + last.cost);
+    if (last.cost) parts.push('비용 ' + last.cost);
     box.appendChild(icon(running ? 'i-refresh' : 'i-time'));
-    box.appendChild(dom().el('span', { text: parts.join(' · ') }));
+    box.appendChild(dom().el('span', { text: parts.join(', ') }));
     box.hidden = false;
   }
 
@@ -112,7 +112,7 @@
     });
     if (items.length && !list.querySelector('.i-cross')) dom().clear(list);  // '실패가 없어요' 한 줄을 걷는다
     if (!items.length && !list.firstChild) {
-      list.appendChild(dom().el('li', { cls: 'f-small f-muted', text: '지난 2주 실패가 없어요.' }));
+      list.appendChild(dom().el('li', { cls: 'f-small f-muted', text: '지난 2주 동안 실패한 건이 없습니다.' }));
     }
     items.forEach(function (item) {
       var li = dom().el('li', { cls: 'f-row-nw', attrs: { 'data-ds-evals-failure': item.code } });
@@ -150,7 +150,7 @@
     var running = Boolean(evals && evals.running);
     button.hidden = state.key !== 'cs' || !evals || !evals.can_run;
     button.disabled = running || state.busy || Boolean(evals && evals.blocked);
-    button.querySelector('[data-ds-evals-run-label]').textContent = running ? '도는 중이에요…' : '시험 다시 돌리기';
+    button.querySelector('[data-ds-evals-run-label]').textContent = running ? '시험 진행 중…' : '시험 다시 실행';
   }
 
   /** 상담 AI 의 evals 로 칸 전체를 그린다. */
@@ -177,7 +177,7 @@
     rows.hidden = true;
     part('last').hidden = true;
     fillForm(null);
-    note('이 직원은 아직 시험 묶음이 없어요.');
+    note('이 AI 직원은 아직 시험이 없습니다.');
     paint();
   }
 
@@ -189,7 +189,7 @@
     var res = await dom().postJson(box.getAttribute('data-run-url'), {});
     state.busy = false;
     if (!res.ok) {
-      note(res.error || '돌리지 못했어요.', true);
+      note(res.error || '시험을 시작하지 못했습니다.', true);
       paint();
       return;
     }
@@ -208,12 +208,12 @@
     var res = await dom().postJson(box.getAttribute('data-settings-url'), body);
     state.busy = false;
     if (!res.ok) {
-      note(res.error || '저장하지 못했어요.', true);
+      note(res.error || '저장하지 못했습니다.', true);
       return;
     }
     if (document.activeElement && form.contains(document.activeElement)) document.activeElement.blur();
     await refresh();
-    if (!(state.evals && state.evals.blocked)) note('시험 설정을 저장했어요.');
+    if (!(state.evals && state.evals.blocked)) note('시험 설정을 저장했습니다.');
   }
 
   var form = part('form');

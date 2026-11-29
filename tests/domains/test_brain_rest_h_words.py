@@ -119,9 +119,9 @@ def test_card_propose_failure_line_uses_field_names_and_polite_endings(app):
     # 서버 글 꼴은 그대로(칸 자리: 까닭 — 시험 · 도구가 칸 자리로 읽는다)
     assert door[0][1]["json"]["data"]["problems"] == ["payload.lead_days: 제작 기간 — 1 ~ 180일 안이어야 한다"]
     assert door[1][1]["json"]["data"]["problems"] == ["valid_from: valid_to 보다 늦다"]
-    assert got["out"][0] == {"text": f"{SHAPE} (제작 기간 — 1 ~ 180일 안이어야 해요)", "error": True}
-    assert got["out"][1] == {"text": f"{SHAPE} (유효 시작 — 유효 끝보다 늦어요)", "error": True}
-    assert door[2][1]["status"] == 200 and got["out"][2] == {"text": "'승인 대기'에 올렸어요. 승인 대기에서 보기",
+    assert got["out"][0] == {"text": f"{SHAPE} (제작 기간: 1 ~ 180일 안이어야 합니다)", "error": True}
+    assert got["out"][1] == {"text": f"{SHAPE} (유효 시작: 유효 끝보다 늦습니다)", "error": True}
+    assert door[2][1]["status"] == 200 and got["out"][2] == {"text": "승인 대기에 등록했습니다. 승인 대기에서 보기",
                                                              "error": False}
 
     sale_attrs, sale_html = _card_page(client, "common/policy/sale")
@@ -129,7 +129,7 @@ def test_card_propose_failure_line_uses_field_names_and_polite_endings(app):
     got = _drive_card(sale_attrs, sale_html, [{"payload.policy_kind": "promotion"}], [sale[1]])
     assert got["posts"] == [sale[0]]
     assert sale[1]["json"]["data"]["problems"] == ["valid_to: 판촉 정책은 유효 끝이 꼭 있어야 한다(D124)"]
-    assert got["out"] == [{"text": f"{SHAPE} (판촉 정책은 유효 끝이 꼭 있어야 해요)", "error": True}]  # 결정 번호 뺌
+    assert got["out"] == [{"text": f"{SHAPE} (판촉 정책은 유효 끝이 꼭 있어야 합니다)", "error": True}]  # 결정 번호 뺌
 
 
 # ── H1 서버가 만드는 문제 글 모두(카드 칸으로 닿는 것) ─────────────────────
@@ -185,24 +185,24 @@ def test_every_server_problem_reads_as_people_words_on_the_card():
     raw = [p for p in problems if CODE.search(p)]
     assert len(raw) == len(problems)  # 음성 대조군 — 서버 글에는 칸 코드가 다 있다(화면이 바꿔야 할 것)
     shown = _node_view("data.p.map(p => v.problemText(p, data.d))", {"p": problems, "d": display_table()})
-    bad = [(p, s) for p, s in zip(problems, shown) if CODE.search(s) or not s.endswith("요") or "1e+" in s or "ISO" in s]
+    bad = [(p, s) for p, s in zip(problems, shown) if CODE.search(s) or not s.endswith("다") or "1e+" in s or "ISO" in s]
     assert bad == []
     picked = dict(zip(problems, shown))
-    assert picked["valid_from: valid_to 보다 늦다"] == "유효 시작 — 유효 끝보다 늦어요"
-    assert picked["key: 항목 키 꼴이 맞지 않는다"] == "지식 키 꼴이 맞지 않아요"
-    assert picked["reason: 꼭 있어야 한다"] == "까닭 — 꼭 있어야 해요"
-    assert picked["text: 2000자 이하 글이어야 한다"] == "글 — 2000자 이하 글이어야 해요"  # 한 글자 이름표도 붙는다
-    assert picked["text: 설명 칸이 꼭 있어야 한다"] == "설명 칸이 꼭 있어야 해요"  # 틀 글은 이름표가 이미 있다
+    assert picked["valid_from: valid_to 보다 늦다"] == "유효 시작: 유효 끝보다 늦습니다"
+    assert picked["key: 지식 코드 꼴이 맞지 않는다"] == "지식 코드 형식이 맞지 않습니다"
+    assert picked["reason: 꼭 있어야 한다"] == "사유: 꼭 있어야 합니다"
+    assert picked["text: 2000자 이하 글이어야 한다"] == "내용: 2000자 이하 글이어야 합니다"  # 한 글자 이름표도 붙는다
+    assert picked["text: 설명 칸이 꼭 있어야 한다"] == "설명 입력란은 꼭 채워야 합니다"  # 틀 글은 이름표가 이미 있다
     assert picked["payload.quote_kind: 견적 규칙 종류 — hinge / slide / linear / none 가운데 하나여야 한다"] == (
-        "견적 규칙 종류 — 여닫이 / 슬라이딩 / cm 비례 / 최소 없음 가운데 하나여야 해요")  # 고르기 값도 이름표로
-    assert picked["payload.decision_no: 결정 번호 — 꼴(D\\d{1,5})이 맞지 않는다"] == "결정 번호 — 꼴이 맞지 않아요"
-    assert picked["payload.low: 아래 끝이 위 끝보다 크다"] == "아래 끝이 위 끝보다 커요"
+        "견적 규칙 종류: 여닫이 / 슬라이딩 / cm 비례 / 최소 없음 가운데 하나여야 합니다")  # 고르기 값도 이름표로
+    assert picked["payload.decision_no: 결정 번호 — 꼴(D\\d{1,5})이 맞지 않는다"] == "결정 번호: 형식이 맞지 않습니다"
+    assert picked["payload.low: 아래 끝이 위 끝보다 크다"] == "아래 끝이 위 끝보다 큽니다"
     assert picked["payload.band_high: 값 위 끝 — 0 ~ 100,000,000원 안이어야 한다"] == (
-        "값 위 끝 — 0 ~ 100,000,000원 안이어야 해요")  # 범위 끝은 쉼표 꼴(옛 1e+08 아님)
+        "값 위 끝: 0 ~ 100,000,000원 안이어야 합니다")  # 범위 끝은 쉼표 꼴(옛 1e+08 아님)
     assert picked["payload.occurred_at: 일어난 때 — 시각(YYYY-MM-DD HH:MM)이어야 한다"] == (
-        "일어난 때 — 시각(YYYY-MM-DD HH:MM)이어야 해요")  # 옛 '— ISO' 꼴 아님
+        "일어난 때: 시각(YYYY-MM-DD HH:MM)이어야 합니다")  # 옛 '— ISO' 꼴 아님
     assert schema_problems({"payload": {"occurred_at": "2026-11-08 14:30"}}, "case") == []  # 글이 알려 준 꼴은 받는다
-    assert picked["payload.value: 값이 아래 끝 ~ 위 끝 밖이다"] == "값이 아래 끝 ~ 위 끝 밖이에요"
+    assert picked["payload.value: 값이 아래 끝 ~ 위 끝 밖이다"] == "값이 아래 끝 ~ 위 끝 밖입니다"
 
 
 @NODE
@@ -214,9 +214,9 @@ def test_failure_line_keeps_the_fixed_message_and_param_names_follow_the_action_
                      " v.problemLine('막혔어요.', [], data.d), v.problemLine('막혔어요.', data.p.slice(0, 2), data.d)]",
                      {"p": problems, "d": display_table()})
     assert names == ["after", "base_version", "key", "reason", "to_version"]
-    assert got[0] == [f"{params[n]} — 꼭 있어야 해요".replace("항목", "지식") for n in names]  # 액션 목록 이름표와 같다
+    assert got[0] == [f"{params[n]}: 꼭 있어야 합니다".replace("항목", "지식") for n in names]  # 액션 목록 이름표와 같다
     assert got[1] == got[2] == "막혔어요."  # 문제 글이 없으면 정한 말만
-    assert got[3] == "막혔어요. (고칠 칸 — 꼭 있어야 해요 · 기준 판 — 꼭 있어야 해요)"
+    assert got[3] == "막혔어요. (수정 내용: 꼭 있어야 합니다, 기준 버전: 꼭 있어야 합니다)"
 
 
 # ── H2 어려운 낱말 ───────────────────────────────────────────────────────
@@ -244,5 +244,5 @@ def test_card_certainty_badge_shows_only_the_value_and_history_field_name(app):
     more = page[page.index("data-brain-card-more"):]
     assert '<span class="brain-badge brain-badge--confirmed">확정</span>' in more
     assert "확신 확정" not in page and ">확신 " not in page
-    assert FIELD_LABELS["confidence"] == "확실한 정도"  # 수정 기록 '바뀐 칸' · 승인 대기 칸 이름
-    assert display_table()["fields"]["confidence"] == "확실한 정도"
+    assert FIELD_LABELS["confidence"] == "신뢰도"  # 수정 기록 '바뀐 칸' · 승인 대기 칸 이름
+    assert display_table()["fields"]["confidence"] == "신뢰도"

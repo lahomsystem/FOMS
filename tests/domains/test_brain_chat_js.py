@@ -49,7 +49,7 @@ def test_answer_view_chips_links_and_confidence():
     assert shown["confidence"] == "근거: 확정 · 답이 맞을 가능성: 높음"
     assert shown["chips"] == [{"key": "common/sliding", "name": "슬라이딩 깊이", "type": "spec",
                                "href": "/brain/items/common/sliding", "meta": "확정 · 마지막 확인 2026-10-30"}]
-    assert shown["checks"] == "확인 중이라 안 쓴 지식: 옛 몰딩 조건(확인 날이 지남)"
+    assert shown["checks"] == "확인 중이라 답에 쓰지 않은 지식: 옛 몰딩 조건(확인 날이 지남)"
     assert shown["fixLink"] == "/brain/items/common/sliding#brain-card-propose"
     assert [f["value"] for f in shown["feedback"]] == ["helpful", "not_helpful", "wrong"]
     assert staff["chips"][0]["href"] is None and staff["fixLink"] is None  # 카드를 못 여는 직원은 링크 없음
@@ -66,7 +66,7 @@ def test_feedback_body_url_and_lines():
     assert got[1] == {"feedback": "helpful"} and got[2] is None
     assert got[3] == "/api/brain/chat/questions/42/feedback"
     assert got[4] == "오늘 남은 질문 3번" and got[5] == "오늘 남은 질문 0번"
-    assert "꺼져 있어요" in got[6] and "하루 돈 상한" in got[7] and got[8] == ""
+    assert "꺼져 있습니다" in got[6] and "하루 비용 한도" in got[7] and got[8] == ""
 
 
 @NODE
@@ -84,4 +84,4 @@ def test_gap_rows_text():
     gaps = {"week": "2026-11-02", "questions": 3, "layers": {"common": [
         {"label": "사무 생활 질문", "count": 2, "wrong": 1, "last": "2026-11-02", "question_ids": [1, 2]}], "cs": []}}
     got = _node("v.gapRows(data.g, data.d)", {"g": gaps, "d": display_table()})
-    assert got == [{"layer": "common", "text": "공통 바탕 · 사무 생활 질문 — 2건(틀림 1) · 마지막 2026-11-02"}]
+    assert got == [{"layer": "common", "text": "공통 바탕 · 사무 생활 질문: 2건(틀린 답 1건), 마지막 2026-11-02"}]

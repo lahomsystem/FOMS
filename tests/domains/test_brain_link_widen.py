@@ -80,17 +80,17 @@ def test_refines_reads_by_the_card_owner_type_and_lessons_keep_their_words():
 
 def test_blocked_pair_text_lists_the_ends_that_work_now():
     text = link_pair_text("fact", "refines")
-    assert text == "'사실'은 '다듬음' 연결로 규격 · 제작 조건 · 정책 · 가격 규칙에 이을 수 있어요. 이 짝은 아직 못 이어요."
-    assert link_pair_text("lesson", "refines").startswith("'배운 점'은 '다듬음' 연결로 상황 · 상용구 · 말투 규칙에")
-    assert link_pair_text("term", "refines").startswith("'용어'는 '다듬음' 연결을 쓰지 않아요 — ")  # 받침 없는 이름은 '는'
-    assert link_pair_text("price_rule", "uses") == "'가격 규칙'은 '씀' 연결로 용어에 이을 수 있어요. 이 짝은 아직 못 이어요."
+    assert text == "'사실'은 '보완' 연결로 규격, 제작 조건, 정책, 가격 규칙에 연결할 수 있습니다. 이 조합은 아직 연결할 수 없습니다."
+    assert link_pair_text("lesson", "refines").startswith("'배운 점'은 '보완' 연결로 상황, 상용구, 말투 규칙에")
+    assert link_pair_text("term", "refines").startswith("'용어'는 '보완' 연결을 쓰지 않습니다. ")  # 받침 없는 이름은 '는'
+    assert link_pair_text("price_rule", "uses") == "'가격 규칙'은 '사용' 연결로 용어에 연결할 수 있습니다. 이 조합은 아직 연결할 수 없습니다."
     assert link_pair_text(None, "refines") is None and link_pair_text("fact", "made_up") is None  # 부르는 쪽 기본 글
 
 
 def test_blocked_pair_text_follows_the_table(monkeypatch):
     """글을 손으로 못 박지 않았다 — 좁힘이 바뀌면 안내도 따라간다."""
     monkeypatch.setitem(c.NARROW_ENDS, ("policy", "refines"), frozenset({"spec"}))
-    assert link_pair_text("policy", "refines") == "'정책'은 '다듬음' 연결로 규격에 이을 수 있어요. 이 짝은 아직 못 이어요."
+    assert link_pair_text("policy", "refines") == "'정책'은 '보완' 연결로 규격에 연결할 수 있습니다. 이 조합은 아직 연결할 수 없습니다."
 
 
 # ── 사람 길 · 바로 반영 길 · 링크 제약 ─────────────────────────────────────
@@ -204,5 +204,5 @@ def test_a_blocked_sentence_change_line_says_why_and_what_works(app, monkeypatch
     pair, unknown = (line["check"] for line in view["lines"])
     assert pair["code"] == unknown["code"] == "link_kind"
     assert pair["text"] == link_pair_text("product_line", "applies_to")
-    assert pair["text"].startswith("'제품 라인'은 '적용' 연결을 쓰지 않아요 — ") and pair["text"].endswith(" 연결로 이어 주세요.")
-    assert unknown["text"] == "이을 수 없는 연결 짝이에요."  # 대조군: 모르는 종류는 예전 글
+    assert pair["text"].startswith("'제품 라인'은 '적용' 연결을 쓰지 않습니다. ") and pair["text"].endswith(" 연결 중에서 골라 주세요.")
+    assert unknown["text"] == "연결할 수 없는 조합입니다."  # 대조군: 모르는 종류는 예전 글

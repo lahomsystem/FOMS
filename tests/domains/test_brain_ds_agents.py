@@ -63,7 +63,7 @@ def test_admin_screen_has_its_places(app, ids, monkeypatch):
                   'id="dsAgentsRun"', 'id="dsAgentsEvals"', 'id="dsAgentsUsage"'):
         assert place in body, place
     assert 'data-list-url="/api/ai-staff"' in body and 'data-levels-url="/api/ai-staff/levels"' in body
-    for title in ("읽는 것 · 쓰는 도구", "쓸 수 있는 할 일 · 자율 수준", "AI 시험", "최근 실패", "실행 기록", "시험 세트",
+    for title in ("읽는 정보와 쓰는 도구", "맡은 업무와 자율 수준", "AI 시험", "최근 실패", "실행 기록",
                   "비용 · 시간"):
         assert title in body, title
     scripts = re.findall(r'<script src="([^"]*ds-agents[^"]*)" defer></script>', body)
@@ -141,7 +141,7 @@ def test_recent_failure_codes_are_plain_words():
     codes = ["ACTION_FAILED", "ACTION_PRECONDITION", "claim_expired", "read_failed", "send_provider_error",
              "SOMETHING_NEW", "", None]
     got = _kit("data.map(kit.failureText)", codes)
-    assert got[:5] == ["실행하지 못했어요", "주문 상태가 맞지 않았어요", "너무 오래 걸려 멈췄어요", "상담 글을 못 읽었어요",
-                       "메모를 올리지 못했어요"]
+    assert got[:5] == ["실행하지 못했습니다", "주문 상태가 맞지 않았습니다", "너무 오래 걸려 중단됐습니다", "상담 내용을 읽지 못했습니다",
+                       "메모를 등록하지 못했습니다"]
     assert got[5:] == ["알 수 없는 오류", "", ""]
     assert not any(re.search(r"[A-Za-z_]{3,}", text) for text in got)

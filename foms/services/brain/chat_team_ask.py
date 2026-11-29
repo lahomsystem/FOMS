@@ -124,7 +124,7 @@ def ask_team(session: Any, *, user: Any, question_id: Any) -> dict[str, Any]:
         raise TeamAskError("nobody")
     text = " ".join((row.masked_question or "").split())
     short = text[:QUESTION_CHARS] + ("…" if len(text) > QUESTION_CHARS else "")
-    message = "\n".join((_first_line(row.id), f"[질문] {short}", "[할 일] 아는 것을 물은 사람에게 알려 주세요"))
+    message = "\n".join((_first_line(row.id), f"[질문] {short}", "[할 일] 아는 내용을 질문한 직원에게 알려 주세요"))
     ids = []
     for uid in people:
         note = Notification(notification_type=BRAIN_ASK_TEAM_TYPE, target_type="USER", target_user_id=uid, order_id=None,

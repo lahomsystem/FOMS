@@ -86,7 +86,7 @@ def test_card_key_fields_show_labels_but_keep_values_for_the_chatbot():
 # ── F13 에이전트 이름표 · F12 근거 위치 ──────────────────────────────────
 def test_agent_actor_shows_a_korean_label_not_the_code_name():
     assert {PHOTO_AGENT, LEARN_AGENT, CHAT_AGENT} <= set(AGENT_LABELS)  # 이름 정본과 맞춘다
-    assert actor_label("agent:cs_photo", {}) == "AI(사진 다시 배우기)"
+    assert actor_label("agent:cs_photo", {}) == "AI(사진 재학습)"
     assert actor_label(f"agent:{CHAT_AGENT}", {}) == AGENT_LABELS[CHAT_AGENT]
     assert actor_label("agent:new_bot", {}) == "AI"  # 모르는 에이전트
     assert actor_label("import", {}) == "지식 문서에서 옮김" and actor_label("user:3", {3: "합성"}) == "합성"  # 대조군
@@ -191,7 +191,7 @@ def test_card_details_hide_machine_words_and_show_each_field_once(app, card_worl
     assert 'data-brain-key-field="payload.basis">내경(안쪽 치수)<' in html
     assert '<option value="inner">내경(안쪽 치수)</option>' in html and ">inner<" not in html  # 값은 그대로 · 글만 이름표
     assert "plan:synth" not in html  # 기계 꼴 근거 위치
-    assert "AI(사진 다시 배우기)" in html and "cs_photo" not in html  # 만든 이 · 수정 기록
+    assert "AI(사진 재학습)" in html and "cs_photo" not in html  # 만든 이 · 수정 기록
     policy = _client(app, card_world).get("/brain/items/common/policy-x").get_data(as_text=True)
     assert "근거 위치 합성 원장 줄" in policy  # 대조군: 사람이 쓴 근거 위치는 보인다
     assert policy.count("<dt>마지막 확인</dt>") == 1 and "<dt>유효 시작</dt>" not in policy  # 같은 칸 한 번

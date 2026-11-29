@@ -296,7 +296,7 @@ def test_passing_ideas_land_in_the_inbox_as_open_agent_proposals_and_drafts_lear
     assert change.item_key == "lahom/handoff-20261111-h02m00-1" and change.evidence == [*(f"case:{i}" for i in two), "staff:mgr-1"]
     assert change.fields["payload"]["after"]["pref_label"] == "합성 상판 두께"
     assert "넘긴 상담 배우기 · 근거 상담 2곳 · 넘긴 까닭 모름" in change.reason
-    assert actor_label(change.proposed_by, {}) == AGENT_LABELS[AGENT] == "AI(넘긴 상담 배우기)"
+    assert actor_label(change.proposed_by, {}) == AGENT_LABELS[AGENT] == "AI(넘긴 상담 학습)"
     assert change.id in [c.id for c, _row, _end in open_rows(db_session, viewer_of(admin), naive(NOW))]
     assert current_object(db_session, change.item_key) is None  # 승인 전엔 아무것도 바뀌지 않는다
     assert FACT not in [item.text for item in load_approved(db_session, "LAHOM").items]

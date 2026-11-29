@@ -124,8 +124,8 @@ def test_recent_rows_are_newest_first_masked_and_skip_hidden_proposals(who):
     rows = _usage(who["admin"])["recent"]  # actions 스위치 끔 — 제안 줄은 볼 수 없다
     assert [(r["reader"], r["agent_label"], r["text"], r["state"], r["tone"]) for r in rows] == [
         ("cs_draft", "상담 AI", "슬라이딩 문 깊이 55cm 도 되나요", "보냄", "success"),
-        ("chatbot", "지식 물어보기", "문짝 맞춤 규칙이 뭐예요?", "답함", "success"),
-        ("cs_draft", "상담 AI", "드레스룸도 미닫이 돼요?", "고쳐 보냄", "primary"),
+        ("chatbot", "지식 물어보기", "문짝 맞춤 규칙이 뭐예요?", "답변함", "success"),
+        ("cs_draft", "상담 AI", "드레스룸도 미닫이 돼요?", "수정 후 보냄", "primary"),
         ("cs_draft", "상담 AI", "", "초안", "primary"),  # 가림 검사에 걸린 글은 빈 글
     ]
     assert all(r["day"] == "2026-11-02" for r in rows)
@@ -184,13 +184,13 @@ def test_a_proposal_without_an_order_is_not_shown(who, monkeypatch):
 def test_erp_links_pair_product_lines_and_process_steps(who):
     fit = _usage(who["admin"])["erp_links"]
     assert fit == [{"rel": "applies_to", "type": "erp:order_item", "type_label": "주문 품목", "label": "여닫이 문짝",
-                    "note": "주문 품목 이름과 이어져요"}]
+                    "note": "주문 품목 이름으로 연결됩니다"}]
     fresh = _usage(who["admin"], "common/fresh")["erp_links"]
     assert {(r["rel"], r["label"], r["note"]) for r in fresh} == {
-        ("applies_to", "여닫이 문짝", "주문 품목 이름과 이어져요"), ("at_step", "도어 재단", "ERP 단계 · 생산")}
+        ("applies_to", "여닫이 문짝", "주문 품목 이름으로 연결됩니다"), ("at_step", "도어 재단", "ERP 단계: 생산")}
     own = _usage(who["admin"], "common/cut")["erp_links"]
     assert own == [{"rel": "at_step", "type": "erp:order", "type_label": "주문", "label": "도어 재단",
-                    "note": "ERP 단계 · 생산", "stage": "PRODUCTION"}]
+                    "note": "ERP 단계: 생산", "stage": "PRODUCTION"}]
     assert _usage(who["admin"], "common/door")["erp_links"][0]["type"] == "erp:order_item"  # 제품 라인 자신
     assert all("count" not in r for r in fit + fresh)  # 진행 중 주문 수는 세지 않는다
 

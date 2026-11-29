@@ -73,19 +73,19 @@ def test_actions_on_draws_the_section_nav_and_pinned_scripts(app, people, monkey
     _on(monkeypatch, "brain_ui", "actions")
     body = _get(app, people["admin"], "/brain?tab=inbox").get_data(as_text=True)
     strip, erp, know = (body.index("data-ds-inbox-strip"), body.index("data-erp-section"),
-                        body.index('aria-label="지식 고침" data-ds-inbox-know'))
+                        body.index('aria-label="지식 수정" data-ds-inbox-know'))
     assert strip < erp < know
     section = body[erp:body.index("</section>", erp)]
-    assert "AI 할 일 제안" in section and "새로 붙음" in section
-    assert "AI 직원이 FOMS 할 일을 제안해요 · 승인 전에는 아무것도 안 바뀌어요" in section
+    assert "AI 업무 제안" in section and "신규" in section
+    assert "AI 직원이 제안한 업무입니다. 승인하면 FOMS에서 처리되고, 승인하기 전에는 아무것도 바뀌지 않습니다." in section
     assert re.search(r'css/contexts/brain/ds/brain-ds-inbox-erp\.css\?v=[0-9a-f]{12}', body)
     order = [re.search(rf'js/brain/ds/{name}\.js\?v=[0-9a-f]{{12}}" defer', body).start()
              for name in ("ds-inbox-erp-card", "ds-inbox-erp-aside", "ds-inbox-erp")]
     assert order == sorted(order) and order[-1] < body.index("js/brain/ds/ds-inbox.js")
-    side = body[body.index('aria-label="승인 대기 길잡이"'):body.index("</nav>", body.index('aria-label="승인 대기 길잡이"'))]
+    side = body[body.index('aria-label="승인 대기 메뉴"'):body.index("</nav>", body.index('aria-label="승인 대기 메뉴"'))]
     agents = re.findall(r'data-erp-agent-nav="(\w+)"><span class="f-i i-([\w-]+)" aria-hidden="true"></span>([^<]+)<', side)
     assert agents == [(key, AGENTS[key].icon[2:], AGENTS[key].label) for key in AGENT_KEYS]
-    assert side.index("모두") < side.index("data-erp-nav") < side.index("지식 고침")
+    assert side.index("전체") < side.index("data-erp-nav") < side.index("지식 수정")
     assert not any(word in body for word in CREW_WORDS)
 
 
@@ -205,7 +205,7 @@ def test_pc_cards_three_then_more_counts_filter_and_link_card(page):
       return { first: first, all: all.pc, cs: cs, c11: c11, link: [api.text(link), link.getAttribute('href'),
                !!card13.querySelector('[data-erp-act="approve"]')], calls: api.posts };"""
     got = run_node(page(), body, scripts=_scripts(), routes=_routes())
-    assert got["first"] == {"pc": ["11", "12", "13"], "rest": "4개 중 3개 · 남은 것 상담 AI 1", "more": "1개 더 보기",
+    assert got["first"] == {"pc": ["11", "12", "13"], "rest": "4건 중 3건을 보고 있습니다. 남은 제안: 상담 AI 1건", "more": "1건 더 보기",
                             "count": "4", "nav": ["2", "1", "1"], "strip": [True, "4", "4"], "aside": False}
     assert got["all"] == ["11", "12", "13", "14"]  # 나중에(snoozed)로 접은 15 는 없다
     assert got["cs"] == [["12", "14"], True]
@@ -238,15 +238,15 @@ def test_detail_aside_approve_base_changed_then_executed(page):
                posts: api.posts.filter(p => p.method === 'POST'), calls: api.posts };"""
     got = run_node(page(), body, scripts=_scripts(), routes=routes)
     look = got["look"]
-    assert look["text"].startswith("일정 AI제안 자세히ERP 할 일 · 할 일 11새로 붙음할 일 11 — #11 없음 → 11-21(토) 오전"
-                                   "2030-01-01 09:14 · 손님 상담에서 나옴이유손님이 토요일 오전이 좋다고 했어요.근거")
-    assert "일정 AI · 할 일 11 2주 승인율88%" in look["text"]
+    assert look["text"].startswith("일정 AI제안 내용AI 업무 제안: 할 일 11신규할 일 11 — #11 없음 → 11-21(토) 오전"
+                                   "2030-01-01 09:14, 손님 상담에서 나옴이유손님이 토요일 오전이 좋다고 했어요.근거")
+    assert "일정 AI의 할 일 11 2주 승인율88%" in look["text"]
     assert look["rows"] == ["시공 날없음11-21(토) 오전"]
     assert look["steps"] == ["1FOMS 시공일 · 시간대 쓰기 — 주문 화면 시공일 칸과 같은 기능", "2손님 알림톡 1건 — 시공일 안내"]
     assert look["bar"] == "88%" and look["form"] is False and look["selected"] is True
-    assert look["buttons"] == ["", "승인", "고쳐서 승인", "나중에", "날짜가 틀림", "손님 말을 잘못 읽음", "팀 자리 없음", "이미 처리함", "그 밖"]
+    assert look["buttons"] == ["", "승인", "수정 후 승인", "보류", "날짜가 틀림", "손님 말을 잘못 읽음", "팀 자리 없음", "이미 처리함", "그 밖"]
     assert not any(word in look["text"] for word in CREW_WORDS)
-    assert got["conflict"] == {"status": "제안 뒤 주문이 바뀌었어요 — 다시 봐 주세요",
+    assert got["conflict"] == {"status": "제안 후에 주문 내용이 바뀌었습니다. 다시 확인해 주세요.",
                                "title": "할 일 11 — #11 11-20(금) 오후 → 11-21(토) 오전"}
     assert [p["body"]["base_version"] for p in got["posts"]] == [3, 4]  # 새 카드의 판으로 다시
     assert "edits" not in got["posts"][0]["body"]
@@ -273,7 +273,7 @@ def test_people_must_be_picked_before_approve(page):
       await api.click(api.q('[data-erp-act="approve-edit"]'));
       return { before: before, after: after, posts: api.posts.filter(p => p.method === 'POST') };"""
     got = run_node(page(), body, scripts=_scripts(), routes=routes)
-    assert got["before"] == {"form": True, "gate": [[True, True], "넣어야 승인할 수 있어요: 도면 담당"]}
+    assert got["before"] == {"form": True, "gate": [[True, True], "다음 값을 입력해야 승인할 수 있습니다: 도면 담당"]}
     assert got["after"] == [[False, False], ""]
     assert got["posts"][0]["body"] == {"base_version": 7, "view_ms": 0, "edits": {"user_ids": [5]}}
 
@@ -298,7 +298,7 @@ def test_card_reject_chip_and_card_approve_read_the_detail_first(page):
                calls: api.posts.map(p => p.method + ' ' + p.url), posts: api.posts.filter(p => p.method === 'POST') };"""
     got = run_node(page(), body, scripts=_scripts(), routes=routes)
     assert got["closed"] is False and got["opened"] is True
-    assert got["said"] == "거절했어요 — 같은 제안은 다시 오지 않아요."
+    assert got["said"] == "거절했습니다. 같은 제안은 다시 올라오지 않습니다."
     assert got["posts"][0]["body"] == {"code": "misread", "view_ms": None}
     assert got["calls"][-3:] == ["GET /api/erp-actions/proposals/12", "POST /api/erp-actions/proposals/12/approve",
                                  "GET /api/erp-actions/inbox"]
@@ -320,14 +320,14 @@ def test_phone_cards_go_first_in_the_phone_list_and_only_phone_ok_can_approve(pa
                help: api.qa('[data-erp-aside] .f-help').map(api.text) };"""
     got = run_node(page(), body, scripts=_scripts(), routes=routes, phone=True)
     assert got["cards"] == [["11", True], ["12", True], ["14", True]]
-    assert got["first"] == "ERP 할 일일정 AI01-01할 일 11 — #11 없음 → 11-21(토) 오전없음에서11-21(토) 오전상담 · 토요일 원함승인"
-    assert got["pc"].endswith("PC 에서 볼 것")
-    assert got["aside"] is True and "승인" not in got["asideButtons"] and "나중에" in got["asideButtons"]
-    assert "이 제안은 PC 에서 승인해요." in got["help"]
+    assert got["first"] == "AI 업무 제안일정 AI01-01할 일 11 — #11 없음 → 11-21(토) 오전없음에서11-21(토) 오전상담 · 토요일 원함승인"
+    assert got["pc"].endswith("PC에서 승인")
+    assert got["aside"] is True and "승인" not in got["asideButtons"] and "보류" in got["asideButtons"]
+    assert "이 제안은 PC에서 승인해 주세요." in got["help"]
 
 
 # ── 검수 R1 고침(R-02 · R-08 · R-22) ─────────────────────────────────────
-NOTICE_FIRST = "손님에게 알림톡이 나가요 — 확인한 뒤 승인해 주세요."
+NOTICE_FIRST = "승인하면 고객에게 알림톡이 나갑니다. 내용을 확인한 뒤 승인해 주세요."
 NO_NOTICE_STEPS = ["FOMS 시공일 · 시간대 쓰기 — 주문 화면 시공일 칸과 같은 기능"]  # 알림톡을 쓸 수 없는 상태(스위치 끔)의 차례
 
 

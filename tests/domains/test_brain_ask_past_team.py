@@ -70,7 +70,7 @@ def test_new_screen_answer_has_masked_question_kinds_count_and_team(ids, monkeyp
     _brain_ui(monkeypatch)
     data = _ask(ids["staff"], _unknown())
     assert data["unknown"] is True and PHONE not in json.dumps(data, ensure_ascii=False)  # 원문은 답 값 어디에도 없다
-    assert "[전화]" in data["question"] and data["masked"] == [{"label": "전화", "n": 1}] and data["masked_count"] == 1
+    assert "[전화]" in data["question"] and data["masked"] == [{"label": "전화번호", "n": 1}] and data["masked_count"] == 1
     assert data["found"] >= 1 and data["team"] == "DRAWING" and data["team_label"] == "도면팀" and data["team_sent"] is False
     assert data["gap"] is False  # 빈 지식 묶기가 꺼져 있으면 '빈 지식에 올렸어요'를 말하지 않는다
     row = db_session.get(BrainQuestion, data["id"])

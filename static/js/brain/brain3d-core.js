@@ -41,12 +41,12 @@
 
   /** 뇌 부위 — 이름 · 층 · 까닭(7.6 표). 차례 = 범례 차례. */
   var REGIONS = [
-    { code: 'base', name: '가운데 깊은 곳', layer: '공통 바탕(제품 · 규격 · 제작 조건 · 용어)', why: '모든 팀이 기대는 바탕' },
-    { code: 'frontal', name: '앞쪽(이마엽)', layer: '사장님 결정 · 정책 · 가격 규칙 · 에이전트 일', why: '판단 · 규칙' },
-    { code: 'temporal', name: '옆쪽(관자엽)', layer: '상담 층', why: '말 · 언어' },
-    { code: 'occipital', name: '뒤쪽(뒤통수엽)', layer: '도면 층', why: '보기 · 그림' },
-    { code: 'motor', name: '정수리 띠(운동 피질)', layer: '생산 층(아직 없음)', why: '손 · 만들기' },
-    { code: 'hippo', name: '안쪽 해마 자리', layer: '관찰 · 사례', why: '기억' }
+    { code: 'base', name: '가운데 깊은 곳', layer: '공통 바탕(제품, 규격, 제작 조건, 용어)', why: '모든 팀이 기대는 바탕' },
+    { code: 'frontal', name: '앞쪽(이마엽)', layer: '사장님 결정, 정책, 가격 규칙, AI 업무', why: '판단 · 규칙' },
+    { code: 'temporal', name: '옆쪽(관자엽)', layer: '상담 지식', why: '말 · 언어' },
+    { code: 'occipital', name: '뒤쪽(뒤통수엽)', layer: '도면 지식', why: '보기 · 그림' },
+    { code: 'motor', name: '정수리 띠(운동 피질)', layer: '생산 지식(아직 없음)', why: '손 · 만들기' },
+    { code: 'hippo', name: '안쪽 해마 자리', layer: '관찰 기록, 사례', why: '기억' }
   ];
 
   var TYPE_REGION = {

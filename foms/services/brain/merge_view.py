@@ -5,7 +5,7 @@
   사장님만 본다 — :func:`.access.approval_problem`).
 - :func:`merge_bits` — 제안 화면 재료(:func:`.inbox.change_view`)에 얹는 칸: ``merge`` 줄 재료 · 승인의 뜻 한 줄 · 근거 서랍
   (``merge:`` 줄을 뺀다 — 키를 보이지 않는다). 합치기 카드가 아니면 빈 dict.
-연결 줄 글은 "○○ → ○○ (적용)" 꼴(이름은 항목의 한글 이름 · 바깥 자리 이름표, 종류는 연결 화면 이름).
+연결 줄 글은 "○○ (적용: ○○)" 꼴 — 묶음 카드와 같은 꼴(이름은 항목의 한글 이름 · 바깥 자리 이름표, 종류는 연결 화면 이름).
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from foms.services.brain.scope import Viewer
 from foms.services.brain.store import current_object, is_current, kst_day
 
 #: 합치기 카드의 '승인의 뜻' 한 줄(3절).
-MEANING = "승인하면 아래 지식은 은퇴하고, 연결 · 다른 이름은 남길 지식으로 옮겨요. 나중에 되돌릴 수 있어요."
+MEANING = "승인하면 아래 지식은 사용을 중지하고, 그 지식의 연결과 다른 이름은 남길 지식으로 옮깁니다. 나중에 되돌릴 수 있습니다."
 _EMPTY: dict[str, Any] = {"retire": [], "moves": [], "drops": [], "stays": [], "overflow": 0}
 _HIDDEN_REFS: tuple[str, ...] = ("photo:", MERGE_REF)
 
@@ -42,10 +42,10 @@ def _names(session: Any, keys: Iterable[str]) -> dict[str, str]:
 
 
 def _line(ident: tuple[str, str, str], names: Mapping[str, str]) -> str:
-    """연결 한 줄 — "○○ → ○○ (적용)"."""
+    """연결 한 줄 — "○○ (적용: ○○)"(시작 지식 뒤 괄호에 연결 이름과 끝 지식)."""
     kind, start, end = ident
     label = LINK_DISPLAY.get(kind, (kind,))[0]
-    return f"{names.get(start, '')} → {names.get(end, '')} ({label})"
+    return f"{names.get(start, '')} ({label}: {names.get(end, '')})"
 
 
 def _card(session: Any, change: Any, today: datetime.date) -> dict[str, Any]:

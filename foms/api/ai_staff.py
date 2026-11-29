@@ -50,8 +50,8 @@ ai_staff_api_bp = Blueprint("ai_staff_api", __name__, url_prefix="/api/ai-staff"
 __all__ = ["ai_staff_api_bp"]
 
 _NOT_FOUND = "찾을 수 없습니다."
-_SAVE_FAILED = "저장하지 못했어요. 잠시 뒤 다시 해 주세요."
-_QUEUE_DOWN = "지금은 시험을 돌릴 수 없어요. 잠시 뒤 다시 해 주세요."
+_SAVE_FAILED = "저장하지 못했습니다. 잠시 뒤에 다시 시도해 주세요."
+_QUEUE_DOWN = "지금은 시험을 시작할 수 없습니다. 잠시 뒤에 다시 시도해 주세요."
 #: 평가 거절 코드 → 답 상태(꼴 틀림 400 · 설정 0 · 도는 중 · 채점 없음 · 오늘 다 함 409). ADMIN 아님은 404 로 따로 간다.
 _EVAL_STATUS = {"EVAL_SHAPE": 400, "EVAL_NO_CAP": 409, "EVAL_NO_SIZE": 409, "EVAL_BUSY": 409, "EVAL_MARK_SHAPE": 400,
                 "EVAL_MARK_GONE": 409, "EVAL_MARK_LIMIT": 409}

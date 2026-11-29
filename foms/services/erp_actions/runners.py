@@ -209,10 +209,10 @@ def _notify_customer(session: Any, req: RunRequest) -> Optional[dict[str, Any]]:
 
 def _schedule_done(first: bool, notice: Optional[dict[str, Any]]) -> str:
     """시공일 실행 화면 말 — 손님 알림톡을 보내 봤으면 그 결과 한 마디를 붙인다."""
-    head = "시공일을 정했어요." if first else "시공일을 옮겼어요."
+    head = "시공일을 정했습니다." if first else "시공일을 옮겼습니다."
     if notice is None:
         return head
-    return f"{head} 손님 알림톡도 보냈어요." if notice["sent"] else f"{head} 손님 알림톡은 못 보냈어요."
+    return f"{head} 고객에게 알림톡도 보냈습니다." if notice["sent"] else f"{head} 고객 알림톡은 보내지 못했습니다."
 
 
 def _run_schedule(session: Any, req: RunRequest, *, first: bool) -> RunOutcome:
@@ -291,7 +291,7 @@ def run_schedule_as_visit(session: Any, req: RunRequest) -> RunOutcome:
                message=describe_order_action(order_id=order.id, action="AS_SCHEDULED", note=day, **context))
     session.commit()
     _invalidate_as_caches()
-    return RunOutcome.executed("AS 방문일을 정했어요.", visit_date=day)
+    return RunOutcome.executed("AS 방문일을 정했습니다.", visit_date=day)
 
 
 # ── 알림톡 보내기(실측 예약) ─────────────────────────────────────────────
@@ -302,7 +302,7 @@ def run_send_measure_alimtalk(session: Any, req: RunRequest) -> RunOutcome:
     않는다(``send_alimtalk`` 의 이력 판정). 보내기는 알림톡 모듈이 제 세션에서 커밋한다.
     """
     if not kakao_alimtalk.is_configured():
-        return RunOutcome.blocked("알림톡 설정이 없어 보낼 수 없어요.")
+        return RunOutcome.blocked("알림톡 설정이 없어 보낼 수 없습니다.")
     order = session.query(Order).filter(Order.id == req.order_id, Order.active_filter()).first()
     problem = preview.check(req.action, order, req.params)
     if problem:
@@ -319,7 +319,7 @@ def run_send_measure_alimtalk(session: Any, req: RunRequest) -> RunOutcome:
                                              note=None if sent else f"실패: {error}", **context))
     session.commit()
     if sent:
-        return RunOutcome.executed("실측 예약 알림톡을 보냈어요.", sent=True)
+        return RunOutcome.executed("실측 예약 알림톡을 보냈습니다.", sent=True)
     return RunOutcome.failed(sent=False, error=error)
 
 
@@ -342,7 +342,7 @@ def run_send_construction_alimtalk(session: Any, req: RunRequest) -> RunOutcome:
     session.expire(order)  # 보내기는 다른 세션에서 이력을 커밋했다 — 이 세션의 사본은 낡았다
     error = sent_result.get("error")
     if sent_result.get("sent"):
-        return RunOutcome.executed("시공일 안내 알림톡을 보냈어요.", sent=True)
+        return RunOutcome.executed("시공일 안내 알림톡을 보냈습니다.", sent=True)
     if error in kakao_alimtalk_construction.GATE_CODES:
         session.rollback()
         return RunOutcome.blocked(construction_notice.REASONS.get(error, failure_message("ACTION_PRECONDITION")))
@@ -374,7 +374,7 @@ def run_add_construction_note(session: Any, req: RunRequest) -> RunOutcome:
         session.rollback()
         return RunOutcome.blocked(str(exc))
     finalize_note_notifications(session, result)
-    return RunOutcome.executed("시공 메모를 더했어요.", change_set=result.change_set_id,
+    return RunOutcome.executed("시공 메모를 추가했습니다.", change_set=result.change_set_id,
                                change_count=result.change_count)
 
 

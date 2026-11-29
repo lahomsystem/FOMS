@@ -48,7 +48,7 @@
   function knowledgeChip(c, followed) {
     var node = el(c.href ? 'a' : 'span', { cls: 'f-chip', attrs: { href: c.href, title: c.meta || null } });
     node.appendChild(icon('properties'));
-    node.appendChild(document.createTextNode(c.name + (followed ? ' (이어서 찾음)' : '')));
+    node.appendChild(document.createTextNode(c.name + (followed ? ' (연결로 찾음)' : '')));
     if (c.meta) node.appendChild(el('span', { cls: 'fb-chip-meta', text: ' · ' + c.meta }));
     return node;
   }
@@ -70,8 +70,8 @@
       el('label', { cls: 'f-label', text: '무엇이 틀렸나요?', attrs: { for: label } }),
       el('textarea', { cls: 'f-input', attrs: { id: label, maxlength: '500', rows: '2', 'data-fix-note': '1' } }),
       el('div', { cls: 'f-row', children: [
-        el('button', { cls: 'f-btn f-btn-primary f-btn-small', text: '틀림 보내기', attrs: { type: 'button', 'data-fix-send': '1' } }),
-        v.fixLink ? el('a', { cls: 'f-btn f-btn-small', text: '지식 고치기', attrs: { href: v.fixLink } }) : null] })] });
+        el('button', { cls: 'f-btn f-btn-primary f-btn-small', text: '틀린 답 신고', attrs: { type: 'button', 'data-fix-send': '1' } }),
+        v.fixLink ? el('a', { cls: 'f-btn f-btn-small', text: '지식 수정', attrs: { href: v.fixLink } }) : null] })] });
   }
 
   function feedbackButtons(v, picked) {
@@ -95,7 +95,7 @@
     if (!data.unknown && data.confidence) {
       basis.push('근거: ' + (((display || {}).confidences || {})[data.confidence] || data.confidence));
     }
-    if (dv.erpChips(data).length) basis.push('주문 · 방문은 읽기만 했어요');
+    if (dv.erpChips(data).length) basis.push('주문과 방문 일정은 조회만 했습니다');
     if (basis.length) row.appendChild(small(basis.join(' · ')));
     if (mine) row.appendChild(feedbackButtons(v, data.feedback));
     return row;
@@ -108,10 +108,10 @@
     var sent = !!data.team_sent;
     var button = mine ? el('button', { cls: 'f-btn f-btn-small', attrs: { type: 'button', 'data-ds-ask-team-send': '1',
                                                                           disabled: sent ? 'disabled' : null },
-      children: [icon(sent ? 'tick' : 'send-message'), document.createTextNode(sent ? '보냈어요' : label + '에 묻기')] }) : null;
+      children: [icon(sent ? 'tick' : 'send-message'), document.createTextNode(sent ? '전송 완료' : label + '에 묻기')] }) : null;
     return el('div', { cls: 'f-callout', attrs: { 'data-ds-ask-team': '1' }, children: [
       icon('people'), el('div', { cls: 'f-grow', children: [el('div', { cls: 'f-callout-title', text: label + '에 물어보세요' }),
-        el('span', { cls: 'f-small', text: '누르면 이 질문(가린 글)이 ' + label + ' 직원에게 FOMS 알림으로 가요.' })] }), button] });
+        el('span', { cls: 'f-small', text: '누르면 이 질문이 개인정보를 가린 상태로 ' + label + ' 직원에게 FOMS 알림으로 전달됩니다.' })] }), button] });
   }
 
   /** 답 카드 — data = POST /api/brain/chat/ask(또는 GET …/questions/<번호>)의 data.
@@ -120,7 +120,7 @@
     var v = view.answerView(data, opts.display, opts.items);
     var erpAnswer = !data.unknown && data.kind === 'erp';
     var card = el('article', { cls: 'f-ai-card fb-ask-a' + (erpAnswer ? ' is-proposal' : '') + (data.unknown ? ' is-unknown' : ''),
-                               attrs: { 'aria-label': data.unknown ? '답 — 모름' : '답', 'data-question': data.id,
+                               attrs: { 'aria-label': data.unknown ? '답: 모름' : '답', 'data-question': data.id,
                                         'data-question-id': data.id } });
     var head = el('div', { cls: 'f-row', children: [
       el('span', { cls: 'f-ai-mark', children: [icon('predictive-analysis'), document.createTextNode('물어보기 AI')] }),
@@ -130,7 +130,7 @@
     card.appendChild(el('div', { cls: 'f-quote', text: v.text }));
     if (data.erp && data.erp.change_asked) {
       card.appendChild(el('div', { cls: 'f-row-nw f-small f-muted', attrs: { 'data-ds-ask-change': '1' },
-                                   children: [icon('lock'), document.createTextNode('방문 옮기기는 승인 대기로 가요')] }));
+                                   children: [icon('lock'), document.createTextNode('방문 일정 변경은 승인 대기에서 처리됩니다')] }));
     }
     var mine = opts.mine !== false;
     var team = teamBox(data, mine);
@@ -139,7 +139,7 @@
     if (evidence) card.appendChild(evidence);
     if (data.unknown && data.gap) {
       card.appendChild(el('div', { cls: 'f-row-nw f-small f-muted', attrs: { 'data-ds-ask-gap': '1' }, children: [
-        icon('issue'), document.createTextNode('빈 지식에 올렸어요 — 주 1회 묶어서 관리자가 봐요')] }));
+        icon('issue'), document.createTextNode('부족한 지식 목록에 올렸습니다. 관리자가 한 주에 한 번 모아서 확인합니다.')] }));
     }
     if (v.checks) card.appendChild(el('div', { cls: 'f-row-nw f-small f-muted', children: [icon('time'), document.createTextNode(v.checks)] }));
     card.appendChild(certaintyRow(data, v, opts.display, mine));
@@ -174,23 +174,23 @@
     if (rv.masked) {
       kv.appendChild(el('dt', { text: rv.masked }));
       kv.appendChild(el('dd', { children: [el('span', { cls: 'f-lock f-small', children: [
-        icon('lock'), document.createTextNode(' 가려서 안 받음')] })] }));
+        icon('lock'), document.createTextNode(' 가려서 받지 않음')] })] }));
     }
     body.appendChild(el('div', { cls: 'f-col f-gap4', children: [
       el('div', { cls: 'f-row f-gap4', children: [
-        el('span', { cls: 'f-type', children: [icon('cube'), document.createTextNode('ERP 물건 · 주문')] }),
-        tag({ text: '새로 붙음', tone: 'primary', minimal: true })] }),
+        el('span', { cls: 'f-type', children: [icon('cube'), document.createTextNode('ERP 주문')] }),
+        tag({ text: '신규', tone: 'primary', minimal: true })] }),
       el('h2', { cls: 'f-h5', text: rv.title })] }));
     body.appendChild(kv);
     body.appendChild(el('section', { cls: 'f-col', attrs: { 'aria-label': '방문' }, children: [
       el('h3', { cls: 'f-h6', text: '방문 ' + rv.visits.length })].concat(
-      rv.visits.length ? rv.visits.map(visitNode) : [small('잡힌 방문이 없어요.')]) }));
+      rv.visits.length ? rv.visits.map(visitNode) : [small('잡힌 방문 일정이 없습니다.')]) }));
     if (rv.tools.length) {
-      body.appendChild(el('section', { cls: 'f-col', attrs: { 'aria-label': '쓴 도구' }, children: [
-        el('h3', { cls: 'f-h6', text: '쓴 도구' }), el('ol', { cls: 'f-col f-gap4', children: rv.tools.map(toolNode) })] }));
+      body.appendChild(el('section', { cls: 'f-col', attrs: { 'aria-label': '사용한 도구' }, children: [
+        el('h3', { cls: 'f-h6', text: '사용한 도구' }), el('ol', { cls: 'f-col f-gap4', children: rv.tools.map(toolNode) })] }));
     }
     body.appendChild(el('div', { cls: 'f-callout f-callout-primary', children: [icon('lock'), el('div', {
-      cls: 'f-small', text: "주문 · 방문은 읽기만 해요. 일정을 바꾸려면 '방문 옮기기' 할 일 제안이 승인 대기로 가요." })] }));
+      cls: 'f-small', text: "주문과 방문 일정은 조회만 합니다. 일정을 바꾸려면 '방문 옮기기' 업무 제안이 승인 대기로 올라갑니다." })] }));
   }
 
   window.FOMS_DS_ASK_TURN = { icon: icon, questionNode: questionNode, answerNode: answerNode, fillRead: fillRead };

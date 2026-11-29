@@ -27,16 +27,16 @@ SETTINGS_KEY = "ai_staff_levels"
 PROPOSER_PREFIX = "agent:"
 #: 도구 이름 → 화면 말(실행 기록 ``ai_agent_runs.steps[].tool`` 도 이 이름을 쓴다).
 TOOLS: dict[str, str] = {
-    "knowledge.search": "회사 지식 찾기",
-    "cs.thread.read": "상담 읽기(가린 뒤)",
-    "erp.order.find": "주문 · 방문 읽기",
+    "knowledge.search": "회사 지식 검색",
+    "cs.thread.read": "상담 내용 읽기(개인정보 가림)",
+    "erp.order.find": "주문과 방문 일정 조회",
     "risk.check": "위험 문장 검사",
-    "actions.propose": "할 일 제안 → 승인 대기",
-    "mask.apply": "가림",
+    "actions.propose": "업무 제안을 승인 대기에 등록",
+    "mask.apply": "개인정보 가리기",
     "erp.order.get": "주문 읽기",
-    "erp.visit.list": "방문 읽기",
-    "erp.order.list": "주문 훑기",
-    "drawing.digest": "학습 요약 읽기(손님 정보 없음)",
+    "erp.visit.list": "방문 일정 읽기",
+    "erp.order.list": "주문 목록 확인",
+    "drawing.digest": "도면 학습 요약 읽기(고객 정보 없음)",
 }
 
 
@@ -87,7 +87,7 @@ class Agent:
     @property
     def status_label(self) -> str:
         """지금 있는지 · 시험 중인지 화면 말."""
-        return "새로 · 시험 중" if self.trial else "있음"
+        return "신규 · 시험 운영" if self.trial else "사용 중"
 
     def duty(self, key: str) -> Optional[Duty]:
         """열쇠 → 할 일(없으면 ``None``)."""
@@ -99,28 +99,28 @@ class Agent:
 
 
 AGENTS: dict[str, Agent] = {agent.key: agent for agent in (
-    Agent("cs", "상담 AI", "i-chat", False, "채널톡 작은 창 초안",
+    Agent("cs", "상담 AI", "i-chat", False, "채널톡 상담 답변 초안 작성",
           (Tool("knowledge.search"), Tool("cs.thread.read"), Tool("erp.order.find"), Tool("risk.check"),
            Tool("actions.propose", new=True)),
-          (Duty("cs_draft", "상담 답 초안", 1), Duty("erp_read", "주문 · 방문 읽기", 0),
+          (Duty("cs_draft", "상담 답변 초안", 1), Duty("erp_read", "주문과 방문 일정 읽기", 0),
            Duty("move_construction", "방문 옮기기(시공) 제안", 2, new=True),
            Duty("move_measurement", "방문 옮기기(실측) 제안", 2, new=True),
            Duty("schedule_as_visit", "방문 옮기기(AS) 제안", 2, new=True),
            Duty("register_as", "AS 접수 제안", 2, new=True),
            Duty("add_construction_note", "시공 메모 더하기 제안", 2, new=True),
            Duty("send_measure_alimtalk", "알림톡 보내기", None))),
-    Agent("drawing", "도면 AI 팀원", "i-document", False, "주 1회 루틴",
+    Agent("drawing", "도면 AI 팀원", "i-document", False, "일주일에 한 번 실행",
           (Tool("drawing.digest"),),
-          (Duty("weekly_note", "주간 노트 · 물어볼 것", 1),)),
-    Agent("ask", "지식 물어보기", "i-lightbulb", False, "읽기만",
+          (Duty("weekly_note", "주간 메모와 확인할 질문", 1),)),
+    Agent("ask", "지식 물어보기", "i-lightbulb", False, "읽기만 함",
           (Tool("mask.apply"), Tool("knowledge.search"), Tool("erp.order.get", new=True),
            Tool("erp.visit.list", new=True)),
-          (Duty("ask_answer", "물어보기 답", 0), Duty("erp_read", "주문 · 방문 읽기", 0, new=True))),
-    Agent("ops", "운영 AI", "i-predictive-analysis", True, "아침 훑기 · 제안만",
+          (Duty("ask_answer", "물어보기 답변", 0), Duty("erp_read", "주문과 방문 일정 읽기", 0, new=True))),
+    Agent("ops", "운영 AI", "i-predictive-analysis", True, "매일 아침 주문을 확인하고 제안만 함",
           (Tool("erp.order.list", new=True), Tool("actions.propose", new=True)),
           (Duty("send_measure_alimtalk", "알림톡 보내기(실측 예약)", 1), Duty("assign_draftsman", "도면 담당 맡기기", 2),
            Duty("advance_stage", "단계 넘기기(규칙)", 0), Duty("send_construction_alimtalk", "알림톡 보내기(시공일 안내)", 0))),
-    Agent("schedule", "일정 AI", "i-calendar", True, "협력사 희망 시공일 · 제안만",
+    Agent("schedule", "일정 AI", "i-calendar", True, "협력사 시공 희망일을 확인하고 제안만 함",
           (Tool("erp.visit.list", new=True), Tool("actions.propose", new=True)),
           (Duty("schedule_construction", "시공 잡기", 2),)),
 )}

@@ -28,7 +28,7 @@ AUDIT_LEVELS_SAVED = "AI_STAFF_LEVELS_SAVED"
 #: 실패 코드 → 화면 말(받은 값은 싣지 않는다).
 MESSAGES: dict[str, str] = {
     "LEVEL_FORBIDDEN": "찾을 수 없습니다.",
-    "LEVEL_SHAPE": "수준 값이 맞지 않아요 — 다시 골라 주세요.",
+    "LEVEL_SHAPE": "수준 값이 올바르지 않습니다. 다시 골라 주세요.",
 }
 
 
@@ -82,7 +82,7 @@ def levels_view(session: Any) -> dict[str, Any]:
     agents: dict[str, list[dict[str, Any]]] = {}
     for key, agent in AGENTS.items():
         agents[key] = [{"action": duty.key, "label": duty.label, "level": table[key][duty.key],
-                        "level_label": "못 함" if table[key][duty.key] is None else LEVEL_LABELS[table[key][duty.key]],
+                        "level_label": "하지 않음" if table[key][duty.key] is None else LEVEL_LABELS[table[key][duty.key]],
                         "editable": editable(duty),
                         "choices": [{"value": n, "label": LEVEL_LABELS[n]} for n in choices_of(duty)]}
                        for duty in agent.duties]

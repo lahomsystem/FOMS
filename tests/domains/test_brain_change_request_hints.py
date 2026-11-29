@@ -77,20 +77,20 @@ def test_fillable_follows_what_the_analyser_can_make():
     for name in ("price_rule", "owner_decision", "template"):  # 설계서 12절 — 이 길로 만들지 않는 것
         got = hint_for(item_type=name)
         assert got["fillable"] is False and got["example"] is None
-        assert "이 칸으로 못 채워요 — " in got["gap"], name
+        assert "이 입력란으로 채울 수 없습니다. " in got["gap"], name
     assert kinds["links"] == sorted(LINK_HINTS) and all(hint_for(kind=k)["fillable"] for k in LINK_HINTS)
     unknown = hint_for(kind="uses")  # 표 밖 — 화면 이름으로 짧게, 채우기 아님
-    assert unknown == {"gap": "씀 — 모자라요", "example": None, "fillable": False}
+    assert unknown == {"gap": "사용: 지식 부족", "example": None, "fillable": False}
 
 
 def test_words_are_plain_korean_without_amounts():
     for name, hint in [*TYPE_HINTS.items(), *LINK_HINTS.items()]:
         for text in filter(None, (hint.gap, hint.example)):
             assert not HANJA.search(text) and not DEV_WORDS.search(text) and not MONEY.search(text), (name, text)
-            assert "요" in text, (name, text)  # '-어요' 말투
+            assert text.rstrip(".").endswith(("니다", "주세요")), (name, text)  # '-습니다' 말투
         if hint.example is not None:
             assert len(hint.example) <= 40 and "—" not in hint.example, name  # 한 줄짜리 짧은 예
-            assert "없어요 — " in hint.gap and hint.gap.endswith(("주세요", "이어요)")), name
+            assert "없습니다. " in hint.gap and hint.gap.endswith(("주세요.", "있습니다.")), name
 
 
 # ── 질문 하나의 안내 ────────────────────────────────────────────────────
@@ -104,7 +104,7 @@ def test_fill_hint_reads_the_table_question_and_skips_erp(people):
     assert erp["gaps"] == [] and erp["example"] is None
     only_owner = fill_hint(db_session, admin, "S14", today=TODAY)  # 못 채우는 것만 — 정직하게, 예시 없음
     assert [g["fillable"] for g in only_owner["gaps"]] == [False] and only_owner["example"] is None
-    assert only_owner["gaps"][0]["gap"].startswith("사장님 결정은 이 칸으로 못 채워요 — ")
+    assert only_owner["gaps"][0]["gap"].startswith("사장님 결정은 이 입력란으로 채울 수 없습니다. ")
     mixed = fill_hint(db_session, admin, "E09", today=TODAY)  # 못 채움(사장님 결정) + 채움(정한 결정 잇기)
     assert [g["fillable"] for g in mixed["gaps"]] == [False, True] and mixed["example"] == LINK_HINTS["decided_by"].example
 
