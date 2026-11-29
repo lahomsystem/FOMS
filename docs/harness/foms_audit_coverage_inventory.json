@@ -8,11 +8,11 @@
     "log_access"
   ],
   "baselines": {
-    "total": 331,
+    "total": 334,
     "unaudited": 3
   },
   "classification_counts": {
-    "AUDITED": 291,
+    "AUDITED": 294,
     "EXEMPT": 37,
     "UNAUDITED": 3
   },
@@ -218,7 +218,7 @@
     {
       "path": "foms/api/brain_review.py",
       "endpoint": "brain_answer",
-      "lineno": 250,
+      "lineno": 261,
       "methods": [
         "POST"
       ],
@@ -227,7 +227,7 @@
     {
       "path": "foms/api/brain_review.py",
       "endpoint": "brain_apply",
-      "lineno": 193,
+      "lineno": 198,
       "methods": [
         "POST"
       ],
@@ -236,7 +236,16 @@
     {
       "path": "foms/api/brain_review.py",
       "endpoint": "brain_bulk_apply",
-      "lineno": 212,
+      "lineno": 217,
+      "methods": [
+        "POST"
+      ],
+      "classification": "AUDITED"
+    },
+    {
+      "path": "foms/api/brain_review.py",
+      "endpoint": "brain_bundle_undo",
+      "lineno": 280,
       "methods": [
         "POST"
       ],
@@ -245,7 +254,7 @@
     {
       "path": "foms/api/brain_review.py",
       "endpoint": "brain_learned_fix",
-      "lineno": 237,
+      "lineno": 248,
       "methods": [
         "POST"
       ],
@@ -254,7 +263,7 @@
     {
       "path": "foms/api/brain_review.py",
       "endpoint": "brain_learned_seen",
-      "lineno": 231,
+      "lineno": 242,
       "methods": [
         "POST"
       ],
@@ -263,7 +272,7 @@
     {
       "path": "foms/api/brain_review.py",
       "endpoint": "brain_learned_undo",
-      "lineno": 244,
+      "lineno": 255,
       "methods": [
         "POST"
       ],
@@ -272,7 +281,16 @@
     {
       "path": "foms/api/brain_review.py",
       "endpoint": "brain_merge_undo",
-      "lineno": 257,
+      "lineno": 274,
+      "methods": [
+        "POST"
+      ],
+      "classification": "AUDITED"
+    },
+    {
+      "path": "foms/api/brain_review.py",
+      "endpoint": "brain_pick",
+      "lineno": 268,
       "methods": [
         "POST"
       ],
@@ -281,7 +299,7 @@
     {
       "path": "foms/api/brain_review.py",
       "endpoint": "brain_propose",
-      "lineno": 186,
+      "lineno": 191,
       "methods": [
         "POST"
       ],
@@ -290,7 +308,16 @@
     {
       "path": "foms/api/brain_review.py",
       "endpoint": "brain_recheck_confirm",
-      "lineno": 218,
+      "lineno": 223,
+      "methods": [
+        "POST"
+      ],
+      "classification": "AUDITED"
+    },
+    {
+      "path": "foms/api/brain_review.py",
+      "endpoint": "brain_recheck_link",
+      "lineno": 229,
       "methods": [
         "POST"
       ],
@@ -299,7 +326,7 @@
     {
       "path": "foms/api/brain_review.py",
       "endpoint": "brain_reject",
-      "lineno": 200,
+      "lineno": 205,
       "methods": [
         "POST"
       ],
@@ -308,7 +335,7 @@
     {
       "path": "foms/api/brain_review.py",
       "endpoint": "brain_release_rollback",
-      "lineno": 224,
+      "lineno": 235,
       "methods": [
         "POST"
       ],
@@ -317,7 +344,7 @@
     {
       "path": "foms/api/brain_review.py",
       "endpoint": "brain_reopen",
-      "lineno": 206,
+      "lineno": 211,
       "methods": [
         "POST"
       ],

@@ -27,20 +27,24 @@ from foms.services.brain.about_fresh import RECORDED, about_view
 from foms.services.brain.access import approval_problem, approver_layers, name_approver, wide_bins
 from foms.services.brain.browse import name_order, pref_name
 from foms.services.brain.card import actor_label, people_names
+from foms.services.brain.card_evidence import card_bits
+from foms.services.brain.card_rank import order_key, rank_sql
 from foms.services.brain.constants import (
     AGENT_WORK_TYPES, AI_WEEKLY_CAP, UNCAPPED_AI_ACTIONS, UNCAPPED_AI_PROPOSERS, CHANGE_APPLIED, CHANGE_OPEN, CHANGE_REJECTED, EXTERNAL_PREFIXES,
-    GRADE_A, GRADE_B, HUMAN_EDIT_FIELDS, LAYERS, LINK_OPS, MERGE_ACTION, OBJECT_OPS, OP_CREATE, OP_UPDATE, OWNER_ONLY_TYPES,
-    external_type,
+    GRADE_A, GRADE_B, HUMAN_EDIT_FIELDS, LAYERS, LINK_OPS, MERGE_ACTION, OBJECT_OPS, OP_CREATE, OP_UPDATE, OWNER_CARD_ACTIONS,
+    OWNER_ONLY_TYPES, external_type,
 )
 from foms.services.brain.display import GATE_LABELS, approval_meaning, visibility_label
 from foms.services.brain.external import ref_cards
-from foms.services.brain.inbox_bins import bulk_ok_any_grade, card_bin, change_ends, label_only_change, ref_label
+from foms.services.brain.inbox_bins import BIN_RULES, card_bin, change_ends, label_only_change, ref_label
+from foms.services.brain.link_life import delete_lines
 from foms.services.brain.merge_view import merge_bits, merge_items
+from foms.services.brain.metrics import bin_estimates
 from foms.services.brain.review_rules import AGENT_PREFIX, ai_cutoff, confirm_value, is_agent, phone_ok, week_start
 from foms.services.brain.schemas import diff_rows, edit_prop, edit_props
 from foms.services.brain.scope import Viewer, allowed_scopes
 from foms.services.brain.store import LINK_FIELDS, OBJECT_FIELDS, current_object, is_current
-from foms.services.brain.usage import usage_of, usage_total
+from foms.services.brain.usage import usage_of
 from foms.services.datetime_kst import format_datetime_kst
 
 MAX_CHANGES = 200
@@ -72,7 +76,7 @@ def decidable_clause(viewer: Viewer) -> Any:
     layers = approver_layers(viewer)
     if layers is None:
         return true()
-    not_merge = func.coalesce(BrainChange.action, "") != MERGE_ACTION
+    not_merge = func.coalesce(BrainChange.action, "").notin_(OWNER_CARD_ACTIONS)  # 합치기 · 다시 보기 카드는 사장님만
     names = and_(BrainChange.op == OP_UPDATE, not_merge) if name_approver(viewer) else false()
     if not layers:
         return names
@@ -87,7 +91,7 @@ def decidable(viewer: Viewer, change: Any) -> bool:
     """질의로 거른 제안 하나를 파이썬으로 다시 — :func:`.access.approval_problem` 그대로(이름표만 고침 포함)."""
     return approval_problem(viewer, op=change.op, layer=change.layer, types=[change.item_type],
                             label_only=label_only_change(change.op, change.fields),
-                            merge=getattr(change, "action", None) == MERGE_ACTION) is None
+                            merge=getattr(change, "action", None) in OWNER_CARD_ACTIONS) is None
 
 
 def visible_clause(viewer: Viewer, cur: Any) -> Any:
@@ -135,17 +139,19 @@ def ai_week(session: Any, now: datetime.datetime, viewer: Optional[Viewer] = Non
 
 
 def shown_ai_ids(session: Any, now: datetime.datetime) -> list[int]:
-    """제안함에 보일 AI 제안 id — 층마다 남은 자리만큼, 쓰인 횟수 많은 순(그다음 오래된 순). 4주 지난 것은 빼고."""
+    """제안함에 보일 AI 제안 id — 층마다 남은 자리만큼, 차례 값(쓰임 × 위험 — :mod:`.card_rank`) 큰 순(그다음 오래된 순). 4주
+    지난 것은 빼고."""
     week = ai_week(session, now)
     shown: list[int] = []
-    cur = aliased(BrainObject)
+    cur, far = aliased(BrainObject), aliased(BrainObject)
     for layer, slot in week["layers"].items():
         if not slot["left"]:
             continue
         query = (select(BrainChange.id).outerjoin(cur, current_join(cur))
+                 .outerjoin(far, and_(far.item_key == BrainChange.link_to, is_current(far)))
                  .where(BrainChange.status == CHANGE_OPEN, capped_clause(), BrainChange.layer == layer,
                         BrainChange.created_at >= ai_cutoff(now))
-                 .order_by(usage_total(cur).desc(), BrainChange.created_at, BrainChange.id).limit(slot["left"]))
+                 .order_by(rank_sql(cur, far).desc(), BrainChange.created_at, BrainChange.id).limit(slot["left"]))
         shown.extend(int(i) for i in session.execute(query).scalars())
     return shown
 
@@ -374,13 +380,15 @@ def change_view(change: BrainChange, cur: Optional[BrainObject], names: dict[int
                 links: dict[tuple[str, str, str], int], wide: frozenset[str] = frozenset(),
                 prices: Optional[dict[str, dict[str, Any]]] = None,
                 about: Optional[dict[str, dict[str, Any]]] = None, end_name: Optional[str] = None,
-                merges: Optional[dict[int, dict[str, Any]]] = None) -> dict[str, Any]:
+                merges: Optional[dict[int, dict[str, Any]]] = None, bits: Optional[dict[int, dict]] = None) -> dict[str, Any]:
     """제안 하나의 화면 재료(글은 제안 · 항목에 있는 것만 — 가린 글 · 근거 id).
 
     링크 두 끝 이름(``from_label`` · ``to_label``)은 카드 제목과 같은 규칙 — 시작은 지금 항목의 한글 이름(:func:`card_title_of`),
-    끝은 ``end_name``(:func:`open_rows` 의 칸), 바깥 자리 끝은 사본 자리 이름표(:func:`.inbox_bins.ref_label`) · 점검 G2."""
+    끝은 ``end_name``(:func:`open_rows` 의 칸), 바깥 자리 끝은 사본 자리 이름표(:func:`.inbox_bins.ref_label`) · 점검 G2.
+    ⑥ 은 한꺼번에 안 되고 등급 B 확인 칸이 없다(끝 이름이 적힌 단추가 확인 — 카드 다듬기 2단계 4). 근거 한 줄 · 고를 곳 · 다시 보기
+    재료는 ``bits``(:func:`.card_evidence.card_bits`)."""
     field, value = confirm_value(change.op, change.fields, change.item_type)
-    ends = change_ends(change)  # ⑤ 계산기 제품 · 옵션 판정(만든 쪽 · 링크 끝 — 온톨로지 4.1)
+    bin_ = card_bin(change.op, change.item_type, change.fields, change.link_kind, **change_ends(change))
     evidence = [str(e) for e in (change.evidence or [])]
     gates = change.gates or {}
     return {
@@ -392,13 +400,10 @@ def change_view(change: BrainChange, cur: Optional[BrainObject], names: dict[int
         "fields": _diff(change), "edit_extra": _edit_extra(change, cur), "base_version": change.base_version,
         "base": _base_changed(change, cur, links),
         "gates": [{"name": n, "value": gates[n]} for n in GATE_LABELS if n in gates],
-        "meaning": approval_meaning(change.op, change.item_type,
-                                    card_bin(change.op, change.item_type, change.fields, change.link_kind, **ends)),
-        "confirm": ({"field": field, "value": value} if change.grade == GRADE_B and not bulk_ok_any_grade(
-            change.op, change.item_type, change.fields, change.link_kind, wide, **ends) else None),
+        "meaning": approval_meaning(change.op, change.item_type, bin_),
+        "confirm": ({"field": field, "value": value} if change.grade == GRADE_B and bin_ not in {*wide, BIN_RULES} else None),
         "phone_ok": phone_ok(change.op, change.fields, change.action),
-        "bulk_ok": change.grade == GRADE_A or bulk_ok_any_grade(change.op, change.item_type, change.fields,
-                                                                 change.link_kind, wide, **ends),
+        "bulk_ok": bin_ != BIN_RULES and (change.grade == GRADE_A or bin_ in wide),
         "rollback_of": change.rollback_of_version, "link": ({
             "kind": change.link_kind, "from": change.link_from, "to": change.link_to,
             "from_label": card_title_of(cur) if cur is not None else ref_label(change.link_from),
@@ -410,6 +415,7 @@ def change_view(change: BrainChange, cur: Optional[BrainObject], names: dict[int
         "about": [about_view(change, a) for a in ((about or {}).get(e[len(ABOUT_REF):]) for e in evidence
                                                   if e.startswith(ABOUT_REF)) if a is not None],
         **merge_bits(change, merges),  # 합치기 카드 — 줄 재료 · 승인의 뜻 · 근거 서랍(설계 글 2026-11-29 3절)
+        **((bits or {}).get(change.id) or {}),  # 근거 한 줄 · 고를 곳 · 다시 보기(카드 다듬기 2단계 2 · 3 · 3단계 3)
     }
 
 
@@ -442,7 +448,7 @@ def _card(group: list[tuple[BrainChange, Optional[BrainObject]]], extra: dict[st
                       next((i for i, (c, _r) in enumerate(group) if not is_agent(c.proposed_by)), 0))
     change, cur = group[main_index]
     views = [change_view(c, r, extra["names"], extra["links"], extra["wide"], extra["prices"], extra["about"],
-                         extra["ends"].get(c.id), extra["merges"]) for c, r in group]
+                         extra["ends"].get(c.id), extra["merges"], extra["bits"].view) for c, r in group]
     after_name = ((change.fields or {}).get("name") or {}).get("after")
     key = change.item_key or ""
     name = cur.name if cur is not None else (after_name or key)
@@ -459,14 +465,9 @@ def _card(group: list[tuple[BrainChange, Optional[BrainObject]]], extra: dict[st
     }
 
 
-def _card_order(card: dict[str, Any]) -> tuple:
-    """사람 제안 카드 먼저(오래된 순), 그다음 AI 카드(쓰인 횟수 순)."""
-    ai = card["main"]["ai"]
-    return (ai, -card["usage_count"] if ai else 0, card["main"]["created_at"] or "", card["id"])
-
-
 def inbox(session: Any, viewer: Viewer, *, now: datetime.datetime) -> dict[str, Any]:
-    """제안함 — ``{"cards", "counts", "ai"}``. 카드는 항목(링크)마다 하나."""
+    """제안함 — ``{"cards", "counts", "ai", "est_secs"}``. 카드는 항목(링크)마다 하나 — 사람 카드 먼저(오래된 순), 그다음 차례 값
+    (쓰임 × 위험 — :func:`.card_rank.order_key`) 큰 순. ``est_secs`` 는 묶음 한 장 어림 초(잰 값이 쌓인 묶음만 — :mod:`.metrics`)."""
     picked = open_rows(session, viewer, now)
     rows = [(change, cur) for change, cur, _end in picked]
     groups: dict[tuple, list[tuple[BrainChange, Optional[BrainObject]]]] = {}
@@ -481,6 +482,8 @@ def inbox(session: Any, viewer: Viewer, *, now: datetime.datetime) -> dict[str, 
              "prices": price_cards(session, viewer, [c for c, _r in rows]),
              "about": about_items(session, viewer, [c for c, _r in rows]),
              "ends": {change.id: end for change, _cur, end in picked if end},
-             "merges": merge_items(session, viewer, [c for c, _r in rows], now)}
-    cards = sorted((_card(group, extra) for group in groups.values()), key=_card_order)
-    return {"cards": cards, "counts": inbox_counts(session, viewer, now), "ai": ai_week(session, now, viewer)}
+             "merges": merge_items(session, viewer, [c for c, _r in rows], now), "bits": card_bits(session, viewer, rows, now)}
+    cards = sorted((_card(group, extra) for group in groups.values()), key=lambda c: order_key(c, extra["bits"].end_types))
+    delete_lines(session, viewer, cards)  # 지우기 카드 — 함께 닫힐 연결 수 한 줄(연결 수명 설계 글 단계 5)
+    return {"cards": cards, "counts": inbox_counts(session, viewer, now), "ai": ai_week(session, now, viewer),
+            "est_secs": bin_estimates(session, now)}

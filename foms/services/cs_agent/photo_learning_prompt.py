@@ -19,7 +19,7 @@ from sqlalchemy import select
 
 from foms.persistence.brain.models import BrainObject
 from foms.services.brain.constants import BRAND_COMMON, SCOPE_ALL, STATUS_ACTIVE
-from foms.services.brain.store import is_current
+from foms.services.brain.store import is_current, not_group
 from foms.services.cs_agent import brain
 from foms.services.cs_agent import brain_prompt as prompt
 from foms.services.cs_agent.brain_photos import KIND_LABELS
@@ -59,7 +59,7 @@ def knowledge_rows(session: Any) -> list[Any]:
     """회사 지식 목록에 실을 지금 항목(모듈 설명 — 유형 · 브랜드 · 보기 범위 · 반영)."""
     stmt = (select(BrainObject).where(is_current(BrainObject), BrainObject.status == STATUS_ACTIVE,
                                       BrainObject.item_type.in_(LIST_TYPES), BrainObject.visibility == SCOPE_ALL,
-                                      BrainObject.brand.in_(("LAHOM", BRAND_COMMON)))
+                                      BrainObject.brand.in_(("LAHOM", BRAND_COMMON)), not_group(BrainObject))
             .order_by(BrainObject.item_key).limit(MAX_KNOWLEDGE))
     return list(session.scalars(stmt))
 

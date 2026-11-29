@@ -17,6 +17,7 @@
 닫은 액션 이름(``decided_action`` — :mod:`.actions`)을 제안 줄에 남긴다.
 은퇴(새 판 · 상태 ``retired``) · 지우기(지금 판 닫기 + 닿은 링크 닫기)도 이 길이다. 거절은 :func:`reject_change`.
 합치기 카드(:data:`.constants.MERGE_ACTION`)는 :func:`.merge_apply.run_merge` 가 같은 저장점에서 은퇴 · 연결 옮기기 · 고침을 한다.
+묶음 · 결정 기록 카드(:data:`.constants.BUNDLE_ACTIONS`)는 :func:`.bundle_apply.run_bundle` 이 만들기 + 연결 여럿을 한다.
 **지식 문서 유형 항목을 바꾸면 상담 두뇌가 읽는 지식 문서도 같은 저장점에서 표로 다시 쓴다**(:mod:`.doc_sync` — 7.5 '반영
 때마다 표에서 다시 만든다'). 옮기기(``as_import`` — 문서 → 표)는 문서를 쓰지 않는다.
 커밋은 호출자 몫이다(``flush`` 만). 다시 확인 · 지식 문서 다시 쓰기에서 멈추면 그 반영의 쓰기는 저장점으로 되돌리고 제안은
@@ -35,14 +36,13 @@ from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 
 from foms.persistence.brain.models import BrainChange, BrainLink, BrainObject
-from foms.services.brain import merge_apply, releases
+from foms.services.brain import bundle_apply, merge_apply, releases
 from foms.services.brain.access import approval_problem
 from foms.services.brain.ai_gates import sources
 from foms.services.brain.constants import (
-    BRAND_COMMON, BRANDS, CHANGE_APPLIED, CHANGE_OPEN, CHANGE_REJECTED, CONFIRMED, DOC_TYPES, EVIDENCED, LINK_OPS,
-    MERGE_ACTION, OBJECT_OPS, OBSERVATION_TYPES, OBSERVED, OP_CREATE, OP_DELETE, OP_LINK_ADD, OP_UPDATE, REJECT_CODES,
-    SCOPE_ALL, STALE_DAYS, cardinality,
-    external_type, is_doc_item, link_allowed,
+    BRAND_COMMON, BRANDS, BUNDLE_ACTIONS, CHANGE_APPLIED, CHANGE_OPEN, CHANGE_REJECTED, CONFIRMED, DOC_TYPES, EVIDENCED,
+    LINK_OPS, MERGE_ACTION, OWNER_CARD_ACTIONS, OBJECT_OPS, OBSERVATION_TYPES, OBSERVED, OP_CREATE, OP_DELETE,
+    OP_LINK_ADD, OP_UPDATE, REJECT_CODES, SCOPE_ALL, STALE_DAYS, cardinality, external_type, is_doc_item, link_allowed,
 )
 from foms.services.brain.doc_sync import sync_documents
 from foms.services.brain.errors import (
@@ -51,6 +51,7 @@ from foms.services.brain.errors import (
 from foms.services.brain.external import require_refs
 from foms.services.brain.gates import link_problems, object_problems
 from foms.services.brain.inbox_bins import label_only_change
+from foms.services.brain.link_life import touching
 from foms.services.brain.link_rules import check_link_rules, superseded_end
 from foms.services.brain.proposals import IMPORT_PROPOSER, link_target_type
 from foms.services.brain.quality import check_link_limit
@@ -266,7 +267,7 @@ def _apply_object(session: Any, change: BrainChange, actor: Any, *, now: datetim
         raise BrainPermissionError("바로 반영은 모두가 보는 지식만 · 값 규칙 · 사장님 결정 · 기준 답은 사람이 넣는다")
     actor_id = auto.on_behalf if auto is not None else check_permission(
         actor, op=change.op, layer=change.layer, types=[change.item_type], visibilities=seen,
-        label_only=label_only_change(change.op, change.fields), merge=change.action == MERGE_ACTION)
+        label_only=label_only_change(change.op, change.fields), merge=change.action in OWNER_CARD_ACTIONS)
     _check_object_target(change, current)
     if values is not None:
         problems = object_problems(values, brand=change.brand, layer=change.layer, item_type=change.item_type)
@@ -304,7 +305,9 @@ def _apply_link(session: Any, change: BrainChange, actor: Any, *, now: datetime.
         actor, op=change.op, layer=source.layer, types=[source.item_type, to_type], visibilities=ends)
     if adding:  # 바깥 정본 자리가 지금도 있나 · 연결 개수 최대(7.7 · D105) · 링크 제약(7.8) — 빼기는 보지 않는다
         require_refs(session, [change.link_to])
-        check_link_limit(session, source, change.link_kind, kst_day(now))
+        # 같은 연결의 새 판(연결 다시 보기 '그대로 두기')은 자기 자신을 세지 않는다 — '최대 1' 종류가 막히지 않게
+        if current_link(session, change.link_kind, change.link_from, change.link_to) is None:
+            check_link_limit(session, source, change.link_kind, kst_day(now))
         check_link_rules(session, source, change.link_kind, change.link_to, to_type, kst_day(now))
     identity = (change.link_kind, change.link_from, change.link_to)
     link = current_link(session, *identity, lock=True)
@@ -424,6 +427,9 @@ def apply_change(session: Any, change_id: int, *, actor: Any, now: Optional[date
     run = _apply_object if change.op in OBJECT_OPS else _apply_link
     if change.action == MERGE_ACTION:  # 합치기 카드 — 은퇴 · 연결 옮기기 · 남길 지식 고침을 아래 저장점 하나에서
         run = functools.partial(merge_apply.run_merge, host=_SELF)
+    elif change.action in BUNDLE_ACTIONS:  # 묶음 · 결정 기록 카드 — 새 항목 + 연결 여럿을 아래 저장점 하나에서
+        run = functools.partial(bundle_apply.run_bundle, host=_SELF)
+    closed = touching(session, change.item_key) if change.op == OP_DELETE else {}  # 지우기가 함께 닫을 연결 수(감사 줄 — 수만)
     # 다시 확인 · 지식 문서 다시 쓰기에서 멈추면 판 줄 · 앞 줄 닫기 · 문서 새 판이 반쯤 남지 않게 — 한 저장점
     with session.begin_nested():
         actor_id, version, release_no = run(session, change, actor, now=now, as_import=as_import, auto=auto)
@@ -434,7 +440,7 @@ def apply_change(session: Any, change_id: int, *, actor: Any, now: Optional[date
     _flag_siblings(session, change, now)
     _audit(session, actor_id, change, "APPLY", {"version": version, "release": release_no,
                                                 "action": change.decided_action, **({"docs": docs} if docs else {}),
-                                                **dict(detail or {})}, now)
+                                                **closed, **dict(detail or {})}, now)
     session.flush()
     return ApplyResult(change.id, change.op, change.item_key, version, release_no)
 
@@ -461,7 +467,7 @@ def reject_change(session: Any, change_id: int, *, actor: Any, code: str, now: O
     actor_id = check_permission(actor, op=change.op, layer=change.layer, types=types,
                                 visibilities=_reject_visibilities(session, change),
                                 label_only=label_only_change(change.op, change.fields),
-                                merge=change.action == MERGE_ACTION)
+                                merge=change.action in OWNER_CARD_ACTIONS)
     change.status, change.reject_code, change.decided_by, change.decided_at = CHANGE_REJECTED, code, actor_id, now
     change.decided_action = "reject"
     _audit(session, actor_id, change, "REJECT", {"code": code, "action": "reject", **dict(detail or {})}, now)

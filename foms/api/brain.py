@@ -35,6 +35,7 @@ from flask import Blueprint, Response, abort, g, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
 
 from db import get_db
+from foms.services.ai_staff.evals_cq import cq_exam
 from foms.services.brain.access import screen_viewer
 from foms.services.brain.around import AroundQueryError, brain_points, parse_around, search_around
 from foms.services.brain.browse import (
@@ -230,7 +231,7 @@ def brain_quality() -> tuple[Any, int]:
 def brain_ontology() -> tuple[Any, int]:
     """온톨로지 탭 왼쪽 목록 — 수는 볼 수 있는 것만. ERP 읽기가 켜진 사람에게만 ``erp`` 칸."""
     erp = _erp_on()
-    return _read(lambda db, viewer: ontology_summary(db, viewer, today=get_today_kst(), erp=erp))
+    return _read(lambda db, viewer: ontology_summary(db, viewer, today=get_today_kst(), erp=erp, exam=cq_exam(db)))
 
 
 @brain_api_bp.route("/ontology/erp/<kind>", methods=["GET"])

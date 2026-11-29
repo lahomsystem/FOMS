@@ -221,7 +221,11 @@ def test_reject_chip_offers_one_undo_line_and_the_button_reopens(page, tmp_path)
       const before = look();
       const one = api.q('[data-ds-inbox-cards] [data-card-id="c1"]');
       await api.click(one.querySelector('[data-ds-act="reject"]'));
-      await api.click(one.querySelector('[data-reject-code]'));
+      await api.click(one.querySelector('[data-reject-code]'));  // 칩은 고르기만(카드 다듬기 1단계 5)
+      const note = one.querySelector('[data-ds-reject-note]');
+      note.value = '합성 까닭 한 줄';
+      note.dispatchEvent(new CustomEvent('input'));
+      await api.click(one.querySelector('[data-ds-act="reject-send"]'));
       const offered = look();
       const sent = api.posts.length;
       await api.click(line.querySelector('[data-ds-inbox-undo-do]'));

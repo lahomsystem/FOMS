@@ -9,7 +9,7 @@
 
 1. **이을 지식**: 그 KST 날 0시 뒤 지금 판이 생긴 살아 있는 지식 가운데 만든 이가 학습 에이전트(넘긴 상담 배우기 · 사진 학습)인
    사실 · 정책 · 상황 · 제작 조건(:data:`SOURCE_TYPES`) — 그 밤 이미 보낸 판은 빼고, 나가는 잇기가 없는 것부터 새 것부터
-   :data:`MAX_ITEMS` 개.
+   :data:`MAX_ITEMS` 개. 밤 뒷길이 켜져 있으면 남는 자리에 그 밤 생긴 지식의 이름을 말하는 옛 지식도(:mod:`.handoff_learning_back`).
 2. **후보 둘을 겹친다**: (가) **글자 맞춤**(:func:`glyph_matches` — 재는 자 :func:`foms.services.brain.quality.mention_pairs` 와
    같은 이름 기준: 이름 · 한글 이름 · 다른 이름, 띄어쓰기 뺀 꼴 3자 이상) — 그 이름이 가리키는 살아 있는 지식이 하나뿐인지도 센다.
    (나) **AI**(:mod:`.handoff_learning_link_prompt` — 밤 배우기의 싼 쪽 모델 · 캐시 표시 없음) — 잇기 종류 · 대상 키 · 근거 한 줄 +
@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import datetime
 import logging
+import sys
 from typing import Any, Optional, Sequence
 
 from sqlalchemy import and_, or_, select
@@ -42,16 +43,19 @@ from foms.persistence.brain.models import BrainChange, BrainLink, BrainObject
 from foms.services.brain import quality
 from foms.services.brain.apply import AUTO_LINK_KINDS
 from foms.services.brain.constants import (
-    BRAND_COMMON, CHANGE_APPLIED, CHANGE_OPEN, CHANGE_REJECTED, IDENTITY_TYPES, MAX_EVIDENCE, OP_LINK_ADD, SCOPE_ALL,
-    STATUS_ACTIVE, external_type, link_allowed,
+    BRAND_COMMON, CHANGE_APPLIED, CHANGE_OPEN, CHANGE_REJECTED, IDENTITY_TYPES, MAX_EVIDENCE, OP_LINK_ADD, RECHECK_ACTION,
+    SCOPE_ALL, STATUS_ACTIVE, external_type, link_allowed,
 )
+from foms.services.brain.constants import LINK_CLOSE_ACTION, OP_LINK_REMOVE
 from foms.services.brain.errors import BrainError as BrainStoreError
 from foms.services.brain.errors import BrainLinkRuleError
 from foms.services.brain.gates import FAIL, text_gates
 from foms.services.brain.labels import norm
 from foms.services.brain.link_rules import check_link_rules
 from foms.services.brain.proposals import Proposer, propose_link
-from foms.services.brain.store import current_link, current_object, in_force, is_current, kst_day
+from foms.services.brain.reject_notes import note_lines, notes_about
+from foms.services.brain.store import current_link, current_object, in_force, is_current, kst_day, not_group
+from foms.services.cs_agent import handoff_learning_back as back
 from foms.services.cs_agent import handoff_learning_link_prompt as lp
 from foms.services.cs_agent import handoff_learning_prompt as hp
 from foms.services.cs_agent import photo_learning
@@ -86,6 +90,8 @@ SOURCE_TYPES: tuple[str, ...] = ("fact", "policy", "situation", "build_rule")
 OWNER_ENDS: frozenset[str] = frozenset({"owner_decision", "template"})
 REASON_HEAD = "밤 배우기 이어 붙이기"
 GLYPH_REASON = f"{REASON_HEAD} — 글에 그 지식 이름이 그대로 있어요(AI 는 잇지 않았어요)"
+#: 밤 뒷길(:mod:`.handoff_learning_back` — 옛 지식도 잇기)에 넘기는 이 모듈(그쪽이 여기를 불러오지 않게).
+_SELF = sys.modules[__name__]
 
 
 # ── 그 밤 표(SystemSetting 한 줄) ────────────────────────────────────────
@@ -192,7 +198,7 @@ def label_owners(session: Any, today: datetime.date) -> dict[str, set[str]]:
     owners: dict[str, set[str]] = {}
     rows = session.execute(select(BrainObject.item_key, BrainObject.name, BrainObject.payload).where(
         is_current(BrainObject), BrainObject.status == STATUS_ACTIVE, BrainObject.item_type.in_(IDENTITY_TYPES),
-        in_force(BrainObject, today))).all()
+        in_force(BrainObject, today), not_group(BrainObject))).all()  # 묶음 옵션은 이름 맞춤 밖(cq-ruler 3단계)
     for row in rows:
         for label in quality._labels(row):  # noqa: SLF001 — 재는 자(글이 다른 지식 이름을 말함)와 같은 기준
             owners.setdefault(label, set()).add(row.item_key)
@@ -229,12 +235,15 @@ def auto_block(kind: str, source: Any, target: Any, *, matched: bool, unique: bo
 
 # ── 거르기 · 넣기 ────────────────────────────────────────────────────────
 def asked_before(session: Any, kind: str, from_key: str, to_key: str) -> Optional[str]:
-    """같은 잇기 안이 열려 있으면 ``open``, 사장님이 거절했거나 'AI 가 배운 것'에서 지웠으면 ``refused_before``."""
-    same = and_(BrainChange.op == OP_LINK_ADD, BrainChange.link_kind == kind, BrainChange.link_from == from_key,
-                BrainChange.link_to == to_key)
+    """같은 잇기 안이 열려 있으면 ``open``, 사장님이 거절했거나 'AI 가 배운 것'에서 지웠거나 다시 보기 카드로 뺐거나(카드 다듬기
+    3단계 4) 연결 다시 보기에서 닫았으면(연결 수명 3.5) ``refused_before``(밤 붙이기 · 되채우기가 같이 쓴다)."""
+    same = and_(BrainChange.link_kind == kind, BrainChange.link_from == from_key, BrainChange.link_to == to_key)
     rows = session.execute(select(BrainChange.status).where(same, or_(
-        BrainChange.status.in_((CHANGE_OPEN, CHANGE_REJECTED)),
-        and_(BrainChange.status == CHANGE_APPLIED, BrainChange.decided_action == UNDONE_ACTION)))).scalars().all()
+        and_(BrainChange.op == OP_LINK_ADD, BrainChange.status.in_((CHANGE_OPEN, CHANGE_REJECTED))),
+        and_(BrainChange.op == OP_LINK_ADD, BrainChange.status == CHANGE_APPLIED, BrainChange.decided_action == UNDONE_ACTION),
+        and_(BrainChange.action == RECHECK_ACTION, BrainChange.status == CHANGE_APPLIED),
+        and_(BrainChange.op == OP_LINK_REMOVE, BrainChange.status == CHANGE_APPLIED,
+             BrainChange.decided_action == LINK_CLOSE_ACTION)))).scalars().all()
     return "open" if CHANGE_OPEN in rows else "refused_before" if rows else None
 
 
@@ -413,8 +422,10 @@ def _attach(session: Any, picked: Sequence[Any], *, cfg: Any, day: str, now: dat
     counts["matched"] = sum(len(found) for found in matches.values())
     evidence = source_evidence(session, list(by_key.values()))
     model, effort = model_for(EASY)  # 밤 배우기 쉬운 묶음과 같은 모델 · 세기
+    refused = note_lines(notes_about(session, list(by_key), links=True))  # 사장님이 거절한 잇기 까닭(캐시 앞부분 밖 꼬리)
+    counts["refused_lines"] = len(refused)
     params = lp.build_params(sources, lp.target_lines(lp.target_rows(session, today)), model=model, effort=effort,
-                             cfg=cfg, frozen=frozen, knowledge=knowledge, ontology=ontology)
+                             cfg=cfg, frozen=frozen, knowledge=knowledge, ontology=ontology, refused=refused)
     session.commit()
     called = call_learning(session, params, cfg=cfg, now=now, timeout_s=hl.TIMEOUT_S, client=client)
     counts.update(cache_read=called.tokens.cache_read, cache_write=called.tokens.cache_write)
@@ -442,6 +453,7 @@ def run_link(session: Any, day: str, *, now: datetime.datetime, cfg: Any, host: 
         session.rollback()
         return {"off": "night_done" if not _leased(doc, now) else "busy"}
     picked = night_sources(session, day, frozenset(doc["sent"]))
+    picked, back_counts = back.extend(session, day, picked, cfg=cfg, sent=frozenset(doc["sent"]), host=_SELF)  # 밤 뒷길
     if not picked:
         session.rollback()
         return {"off": "no_items"}
@@ -450,7 +462,8 @@ def run_link(session: Any, day: str, *, now: datetime.datetime, cfg: Any, host: 
     if calls is None:
         return {"off": "busy"}
     counts: dict[str, Any] = {"day": day, "items": 0, "calls": calls, "ai": 0, "matched": 0, "auto": 0, "proposed": 0,
-                              "dropped": {}, "same": 0, "clash": 0, "halted": None, "cache_read": 0, "cache_write": 0}
+                              "dropped": {}, "same": 0, "clash": 0, "halted": None, "cache_read": 0, "cache_write": 0,
+                              "refused_lines": 0, **back_counts}
     try:
         _attach(session, picked, cfg=cfg, day=day, now=now, client=client, counts=counts, hl=host)
     except BrainError as exc:  # 돈 상한 · 부르기 실패 — 넣지 않고 그 밤 붙이기를 닫는다(까닭은 로그에)
@@ -459,9 +472,10 @@ def run_link(session: Any, day: str, *, now: datetime.datetime, cfg: Any, host: 
     _finish(session, day, marks if counts["halted"] is None else [], done=counts["halted"] is not None)
     counts["dropped"] = dict(sorted(counts["dropped"].items()))
     logger.info("[CS 붙이기] day=%s items=%d calls=%d ai=%d matched=%d auto=%d proposed=%d dropped=%s same=%d clash=%d "
-                "halted=%s cache_read=%d cache_write=%d", day, counts["items"], counts["calls"], counts["ai"],
-                counts["matched"], counts["auto"], counts["proposed"], counts["dropped"], counts["same"], counts["clash"],
-                counts["halted"], counts["cache_read"], counts["cache_write"])
+                "halted=%s cache_read=%d cache_write=%d refused_lines=%d back=%d back_held=%d", day, counts["items"],
+                counts["calls"], counts["ai"], counts["matched"], counts["auto"], counts["proposed"], counts["dropped"],
+                counts["same"], counts["clash"], counts["halted"], counts["cache_read"], counts["cache_write"],
+                counts["refused_lines"], counts["back"], counts["back_held"])
     return counts
 
 

@@ -35,6 +35,7 @@
      data-bulk-url="{{ url_for('brain_review_api.brain_bulk_apply') }}"
      data-recheck-url="{{ url_for('brain_review_api.brain_recheck') }}"
      data-recheck-confirm-url="{{ url_for('brain_review_api.brain_recheck_confirm') }}"
+     data-recheck-link-url="{{ url_for('brain_review_api.brain_recheck_link') }}"
      data-releases-url="{{ url_for('brain_api.brain_releases') }}"
      {%- if is_admin %}
      data-learned-url="{{ url_for('brain_review_api.brain_learned') }}"
@@ -72,7 +73,10 @@
 {%- elif view == 'learned' and knows %}
 <script src="{{ asset_url('js/brain/ds/ds-inbox-learned.js') }}" defer></script>
 {%- else %}
+<script src="{{ asset_url('js/brain/ds/ds-inbox-clock.js') }}" defer></script>
 <script src="{{ asset_url('js/brain/ds/ds-inbox-merge.js') }}" defer></script>
+<script src="{{ asset_url('js/brain/ds/ds-inbox-bundle.js') }}" defer></script>
+<script src="{{ asset_url('js/brain/ds/ds-inbox-linkpick.js') }}" defer></script>
 <script src="{{ asset_url('js/brain/ds/ds-inbox-card.js') }}" defer></script>
 <script src="{{ asset_url('js/brain/ds/ds-inbox-table.js') }}" defer></script>
 <script src="{{ asset_url('js/brain/ds/ds-inbox-question.js') }}" defer></script>

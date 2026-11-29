@@ -1,0 +1,110 @@
+/**
+ * 새 승인 대기 화면 — ⑥ 규칙 잇기 · 다시 보기 카드의 물음 · 고르기 단추(설계 글 docs/specs/2026-11-29-brain-card-polish_SPEC.md
+ * 2단계 1 · 3 · 4 · 3단계 4 · 6절). 있는 카드 상자(ds-inbox-card.js) 안 줄만 만든다.
+ *
+ * - 연결 카드: 물음 "「시작」을 어디에 이을까요?" · [「끝」에 잇기](승인) · [「고를 곳」에 잇기](서버가 준 choices — 둘까지) ·
+ *   [둘 다 잇기](고를 곳이 하나일 때만 — 누르면 '언제 어느 쪽인지' 한 줄 칸, 비워도 된다) · [거절](한 줄 칸) · [나중에].
+ * - 다시 보기 카드: 물음 "「시작」이 「끝」에 걸리는 게 맞아요?" · [맞아요 — 그대로 둬요] · [「고를 곳」로 옮기기] ·
+ *   [틀려요 — 빼기](까닭 한 줄을 꼭) · [나중에].
+ * - 끝 이름이 적힌 단추를 누르는 것이 확인이다(등급 B 확인 칸 없음). 보내기는 ds-inbox-act.js 가 POST …/<번호>/pick 으로 한다
+ *   (body 는 여기 bodyOf).
+ * 글은 textContent 만 · 인라인 스타일 없음. FOMS_DS_INBOX_LINKPICK = { question, actions, bodyOf, josa }.
+ */
+(function () {
+  'use strict';
+
+  var dom = window.FOMS_BRAIN_DOM;
+  var review = window.FOMS_BRAIN_REVIEW;
+  var kit = window.FOMS_DS_INBOX_KIT;
+  if (!dom || !review || !kit) return;
+  var el = dom.el;
+  var WHEN_HEAD = '언제 어느 쪽인지 한 줄 — 비워도 돼요';
+
+  /** 끝 글자 받침 — 없으면 0, ㄹ 은 8, 한글이 아니면 -1. */
+  function final(word) {
+    var text = String(word || '');
+    var code = text.charCodeAt(text.length - 1);
+    return code >= 0xAC00 && code <= 0xD7A3 ? (code - 0xAC00) % 28 : -1;
+  }
+
+  /** 조사 — kind 'eul'(을/를) · 'i'(이/가) · 'ro'(으로/로). */
+  function josa(word, kind) {
+    var f = final(word);
+    if (kind === 'ro') return f > 0 && f !== 8 ? '으로' : '로';
+    var pair = kind === 'i' ? ['이', '가'] : ['을', '를'];
+    return f > 0 ? pair[0] : pair[1];
+  }
+
+  function ends(prop) {
+    var link = prop.link || {};
+    return { from: String(link.from_label || link.from || ''), to: String(link.to_label || link.to || '') };
+  }
+
+  /** 물음 한 줄(③ 카드 "어느 쪽이 맞아요?" 와 같은 꼴). */
+  function question(prop) {
+    var e = ends(prop);
+    var text = prop.action === kit.RECHECK
+      ? '「' + e.from + '」' + josa(e.from, 'i') + ' 「' + e.to + '」에 걸리는 게 맞아요?'
+      : '「' + e.from + '」' + josa(e.from, 'eul') + ' 어디에 이을까요?';
+    return el('p', { cls: 'f-h6', text: text });
+  }
+
+  function pickButton(text, pick, to, cls, icon) {
+    var b = kit.button(text, 'pick', cls, icon);
+    b.setAttribute('data-pick', pick);
+    if (to) b.setAttribute('data-pick-to', to);
+    return b;
+  }
+
+  /** '둘 다 잇기' 한 줄 칸(처음엔 숨김). */
+  function bothBox(prop, choice) {
+    var id = 'fb-when-' + prop.id;
+    var box = el('div', { cls: 'f-col f-gap4', attrs: { 'data-ds-pick-both-box': '1' } });
+    box.hidden = true;
+    box.appendChild(el('label', { cls: 'f-h6', text: WHEN_HEAD, attrs: { 'for': id } }));
+    var input = el('input', { cls: 'f-input', attrs: { id: id, type: 'text', maxlength: 80, 'data-ds-pick-when': '1' } });
+    box.appendChild(el('div', { cls: 'fb-reject-line', children: [input, pickButton('둘 다 잇기', 'both', choice.key, 'f-btn-primary')] }));
+    return box;
+  }
+
+  /** 단추 줄 + (둘 다 한 줄 칸) + 거절 · 빼기 한 줄 칸. */
+  function actions(prop, c) {
+    var e = ends(prop);
+    var choices = (prop.choices || []).slice(0, 2);
+    var recheck = prop.action === kit.RECHECK;
+    var ok = review.actionsFor(prop, false).apply;
+    var bar = el('div', { cls: 'f-actions fb-pick' });
+    if (recheck) {
+      bar.appendChild(pickButton('맞아요 — 그대로 둬요', 'keep', null, 'f-btn-primary', 'tick'));
+      choices.forEach(function (ch) {
+        bar.appendChild(pickButton('「' + ch.label + '」' + josa(ch.label, 'ro') + ' 옮기기', 'other', ch.key, ''));
+      });
+      bar.appendChild(kit.button('틀려요 — 빼기', 'reject', 'f-btn-minimal', 'cross'));
+    } else {
+      if (ok) bar.appendChild(pickButton('「' + e.to + '」에 잇기', 'this', null, 'f-btn-primary', 'tick'));
+      choices.forEach(function (ch) { bar.appendChild(pickButton('「' + ch.label + '」에 잇기', 'other', ch.key, '')); });
+      if (ok && choices.length === 1) bar.appendChild(kit.button('둘 다 잇기', 'pick-both', ''));
+      bar.appendChild(kit.button(review.actionLabel(c.actions, 'reject'), 'reject', 'f-btn-minimal', 'cross'));
+    }
+    bar.appendChild(kit.button('나중에', 'later', 'f-btn-minimal', 'time'));
+    var wrap = el('div', { cls: 'f-col', children: [bar] });
+    if (!recheck && ok && choices.length === 1) wrap.appendChild(bothBox(prop, choices[0]));
+    var cardKit = window.FOMS_DS_INBOX_CARD;
+    if (cardKit) wrap.appendChild(cardKit.rejectBox(c, prop));
+    return wrap;
+  }
+
+  /** 보낼 본문 — pick · 고른 끝 · (둘 다 한 줄) · (까닭 한 줄) · 기준 판 · (잰 시간 — 1ms 이상일 때만). */
+  function bodyOf(prop, pick, opts) {
+    var o = opts || {};
+    var body = { pick: pick, base_version: prop.base_version === undefined ? null : prop.base_version };
+    if (o.to) body.to = o.to;
+    if (o.when) body.when = o.when;
+    if (o.note) body.note = o.note;
+    var ms = Math.round(Number(o.viewMs) || 0);
+    if (ms >= 1) body.view_ms = ms;
+    return body;
+  }
+
+  window.FOMS_DS_INBOX_LINKPICK = { question: question, actions: actions, bodyOf: bodyOf, josa: josa };
+})();

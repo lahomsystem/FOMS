@@ -38,6 +38,17 @@
     return need.erp ? kit.tag(need.label + ' · ERP 붙으면 풀림', 'primary') : kit.tag(need.label + ' 없음', 'danger');
   }
 
+  /** 연결 칩 — '「필요」 연결 2줄' · '「필요」 연결 아직 없음'(그 질문 재료끼리 센 수 — 설계 글 2026-11-29-brain-cq-ruler 6절). */
+  function linkChip(link) {
+    return kit.tag(ov.linkChip(link), link.have ? 'success' : 'danger');
+  }
+
+  /** 지금 상태 칸 — 상태 꼬리표(넷 다 다른 색) + 그 아래 작은 글 한 줄(시험 몇 문제 중 몇 맞음 · 사람이 정함 안내). */
+  function stateCell(row) {
+    var st = ov.stateOf(row);
+    return el('td', { cls: 'f-td-nw', children: [kit.tag(st.text, st.tone), kit.small(ov.examLine(row), 'fb-block')] });
+  }
+
   /** 질문 칸 — 질문 글, 채울 수 있는 모자란 줄이면 그 아래 [문장으로 채우기](fill = ctx.fill — 쓸 수 있는 사람만, 설계서
    *  2026-11-18-brain-sentence-change 5절 3판). 폭이 남는 질문 칸의 글 뒤에 이어 두어(자리가 모자랄 때만 다음 줄) 표 폭 · 줄
    *  높이를 거의 바꾸지 않는다(좁은 답 재료 칸에 두면 그 칸이 넓어져 화면 크기 110% 에서 표가 카드로 바뀌었다). fill 이 없으면
@@ -53,11 +64,11 @@
   function cqTable(cq, ids, fill) {
     var rows = (cq.rows || []).filter(function (row) { return !ids || ids.indexOf(row.id) >= 0; });
     if (!rows.length) return kit.emptyLine('이 종류가 필요한 능력 질문이 없어요.');
-    return kit.table(['번호', '영역', '질문', '근거', '필요한 것', '답 재료'], rows.map(function (row) {
+    return kit.table(['번호', '영역', '질문', '근거', '필요한 것', '지금 상태'], rows.map(function (row) {
+      var chips = row.needs.map(needChip).concat(row.human ? [] : (row.links || []).map(linkChip));  // 사람이 정함 — 연결 칩 없음
       return tr([cell(row.id, 'f-mono f-td-nw'), cell(row.domain, 'f-td-nw'), questionCell(row, fill),
                  cell(ov.BASIS[row.basis] || row.basis, 'f-td-nw'),
-                 el('td', { children: [el('span', { cls: 'f-row f-gap4', children: row.needs.concat(row.links).map(needChip) })] }),
-                 cell(kit.tag(row.covered ? '있음' : '모자람', row.covered ? 'success' : 'danger'))]);
+                 el('td', { children: [el('span', { cls: 'f-row f-gap4', children: chips })] }), stateCell(row)]);
     }));
   }
 
@@ -219,8 +230,7 @@
               })))];
     }
     return [kit.crumbs([{ text: '온톨로지', kind: 'home' }, { text: '능력 질문' }]),
-            plainHead('능력 질문(시험지)', s.cq.covered + ' / ' + s.cq.total + ' 질문에 필요한 종류 · 연결이 있어요' +
-                      ov.linkedText(s.cq) + '. 내용이 맞는지는 평가 단계에서 재요.'),
+            plainHead('능력 질문(시험지)', ov.stateSummary(s.cq)),
             boxed(cqTable(s.cq, null, ctx.fill))];
   }
 

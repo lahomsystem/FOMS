@@ -69,6 +69,17 @@ def labels_of(name: str, payload: Any) -> dict[str, Any]:
             "broader": broader_of(payload)}
 
 
+#: 글 속 이름 찾기에서 뺄 아주 짧은 이름(띄어쓰기 뺀 글자 수 미만) — 재는 자 · 밤 이어 붙이기 · 연결 수명이 같이 쓴다.
+MIN_MENTION = 3
+
+
+def mention_labels(row: Any) -> set[str]:
+    """그 항목을 부르는 이름(이름 · 한글 이름 · 다른 이름 — 숨은 이름은 뺌), 띄어쓰기 뺀 꼴 · :data:`MIN_MENTION` 자 이상.
+    ``row`` 는 ``name`` · ``payload`` 를 가진 줄(재는 자 :func:`.quality._labels` · :mod:`.link_life` 의 정본)."""
+    names = (row.name, pref_of(row.name or "", row.payload), *aliases_of(row.payload, hidden=False))
+    return {label for label in (norm(n) for n in names) if len(label) >= MIN_MENTION}
+
+
 def _label_rows(session: Any, keys: Optional[Iterable[str]] = None) -> list[tuple[str, str, Any]]:
     """지금 판 이름표 유형 줄 — (키, 이름, 실음 칸). 범위 · 기간은 부르는 쪽 몫."""
     query = select(BrainObject.item_key, BrainObject.name, BrainObject.payload).where(

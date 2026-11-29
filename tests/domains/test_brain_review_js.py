@@ -90,7 +90,7 @@ def test_apply_body_echoes_the_confirm_value_and_sends_only_changed_edits():
     assert got[2] == {"text": "고친 글", "valid_to": None}
     assert got[3] is None  # 처음 값과 같으면 고친 것이 없다
     assert got[4]["confirm"] == {"field": "text", "value": "고친 글"} and got[4]["edits"] == {"text": "고친 글"}
-    assert got[5] == {"base_version": None, "view_ms": 0}
+    assert got[5] == {"base_version": None}  # 못 잰 시간은 0 이 아니라 싣지 않는다(카드 다듬기 1단계 2)
 
 
 @NODE

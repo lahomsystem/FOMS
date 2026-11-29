@@ -20,11 +20,19 @@ DATE_FIELDS: tuple[str, ...] = ("valid_from", "valid_to", "checked_at")
 #: 링크 값 칸.
 LINK_FIELDS: tuple[str, ...] = ("confidence", "valid_from", "valid_to", "evidence_kind", "evidence_ref", "payload")
 _KST = datetime.timedelta(hours=9)  # 한국은 일광 절약 시간이 없다
+#: 묶음 옵션 키 꼴(:data:`.constants.GROUP_KEY_HEAD` + ``%`` — 시험이 맞춘다. 이 모듈은 상수 모듈을 불러오지 않는다).
+GROUP_KEY_LIKE = "option/group-%"
 
 
 def is_current(model: Any) -> ColumnElement[bool]:
     """지금 줄(대체되지 않은 판) 조건 — 부분 색인과 같은 글자."""
     return model.superseded_at.is_(None)
+
+
+def not_group(model: Any) -> ColumnElement[bool]:
+    """묶음 옵션(위 항목 — 키 머리 ``option/group-``)이 아닌 줄 조건 — 상담 AI 길 · 이름 찾기 · 고를 곳에서 묶음을 뺀다(설계 글
+    2026-11-29-brain-cq-ruler 3단계 — 묶음을 AI 가 쓰게 할지는 나중에 따로 정한다)."""
+    return model.item_key.notlike(GROUP_KEY_LIKE)
 
 
 def in_force(model: Any, today: datetime.date) -> ColumnElement[bool]:

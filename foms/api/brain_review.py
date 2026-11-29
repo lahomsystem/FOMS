@@ -10,10 +10,13 @@
   ``POST /proposals/<id>/reopen`` 방금 정한 것 되돌리기(내가 하루 안에 거절한 제안을 다시 연다 — 본문 ``undo_edit`` 는 그 답으로
   넣은 지식 고침 번호, 사장님 2026-11-20).
 - ``POST /recheck/confirm`` 아직 맞음 · ``POST /releases/<번호>/rollback`` 판 되돌리기(ADMIN 만).
+- ``POST /recheck/link`` 연결 다시 보기 한 줄 — 그대로 두기 · 닫기(``recheck_link`` — 사장님만, 연결 수명 설계 글 2026-11-29).
 - ``POST /learned/<id>/seen`` · ``/fix`` · ``/undo`` AI 가 배워 바로 넣은 지식을 살펴본다(맞아요 · 고치기 · 지우기 — ADMIN 만,
   사장님 2026-11-19). 읽기는 ``GET /learned``(ADMIN 만 — 그 밖 404).
 - ``POST /proposals/<id>/answer`` ③ 질문 카드 답 한 번에 저장(``answer_question`` — 설계서 2026-11-26 온톨로지 잇기 3.2).
 - ``POST /proposals/<id>/merge-undo`` 합치기 되돌리기(``merge_undo`` — ADMIN 만, 설계 글 2026-11-29 6절).
+- ``POST /proposals/<id>/bundle-undo`` 묶음 · 결정 기록 카드 되돌리기(``bundle_undo`` — ADMIN 만, 설계 글 2026-11-29-brain-cq-ruler 3단계 5).
+- ``POST /proposals/<id>/pick`` ⑥ 카드 고르기(``link_pick`` — ADMIN 만, 설계 글 2026-11-29 카드 다듬기 2단계 4 · 3단계 4).
 
 읽기: ``GET /inbox`` 제안함 · ``GET /inbox/count`` 알림 수(폰 알림은 아직 없고 나중에 이 수를 쓴다) · ``GET /recheck`` 다시
 확인 · ``GET /actions`` 액션 · 도구 · 속성 틀 표(⑤-5 가 같은 목록을 쓴다) · ``GET /metrics`` 결정 숫자(ADMIN 만).
@@ -42,6 +45,7 @@ from foms.services.brain.errors import (
 )
 from foms.services.brain.inbox import inbox, inbox_counts
 from foms.services.brain.learned import learned_list
+from foms.services.brain.link_life import with_links
 from foms.services.brain.metrics import decision_metrics
 from foms.services.brain.recheck import recheck_counts, recheck_list
 from foms.services.brain.schemas import spec_table
@@ -156,8 +160,9 @@ def brain_inbox_count() -> tuple[Any, int]:
 
 @brain_review_api_bp.route("/recheck", methods=["GET"])
 def brain_recheck() -> tuple[Any, int]:
-    """다시 확인 목록(화면 5)."""
-    return _read(lambda db, viewer: recheck_list(db, viewer, today=get_today_kst()))
+    """다시 확인 목록(화면 5) — 사장님에게는 다시 볼 연결 줄 · 수(``links`` · ``counts.links`` — 연결 수명 설계 글 단계 2)도."""
+    return _read(lambda db, viewer: with_links(db, viewer, recheck_list(db, viewer, today=get_today_kst()),
+                                               today=get_today_kst()))
 
 
 @brain_review_api_bp.route("/actions", methods=["GET"])
@@ -220,6 +225,12 @@ def brain_recheck_confirm() -> tuple[Any, int]:
     return _act(lambda: "recheck", _body(), routed("brain_review_api.brain_recheck_confirm"))
 
 
+@brain_review_api_bp.route("/recheck/link", methods=["POST"])
+def brain_recheck_link() -> tuple[Any, int]:
+    """연결 다시 보기 한 줄 — 그대로 두기(새 연결 판) · 닫기. 사장님만(서비스가 본다 — 그 밖 404)."""
+    return _act(lambda: "recheck_link", _body(), routed("brain_review_api.brain_recheck_link"))
+
+
 @brain_review_api_bp.route("/releases/<int:number>/rollback", methods=["POST"])
 def brain_release_rollback(number: int) -> tuple[Any, int]:
     """판 · 층 되돌리기(ADMIN 만 — 같은 판 번호를 한 번 더 받아 확인)."""
@@ -253,7 +264,19 @@ def brain_answer(change_id: int) -> tuple[Any, int]:
     return _act(lambda: "answer_question", {**_body(), "change_id": change_id}, routed("brain_review_api.brain_answer"))
 
 
+@brain_review_api_bp.route("/proposals/<int:change_id>/pick", methods=["POST"])
+def brain_pick(change_id: int) -> tuple[Any, int]:
+    """⑥ 규칙 잇기 · 다시 보기 카드 고르기(사장님만 — 이것 · 다른 곳 · 둘 다 · 맞아요 · 빼기를 한 저장점에서, 막히면 모두 되돌린다)."""
+    return _act(lambda: "link_pick", {**_body(), "change_id": change_id}, routed("brain_review_api.brain_pick"))
+
+
 @brain_review_api_bp.route("/proposals/<int:change_id>/merge-undo", methods=["POST"])
 def brain_merge_undo(change_id: int) -> tuple[Any, int]:
     """합치기 되돌리기(사장님만 — 은퇴한 지식 · 연결 · 남길 지식을 한 묶음으로 앞 모습으로)."""
     return _act(lambda: "merge_undo", {"change_id": change_id}, routed("brain_review_api.brain_merge_undo"))
+
+
+@brain_review_api_bp.route("/proposals/<int:change_id>/bundle-undo", methods=["POST"])
+def brain_bundle_undo(change_id: int) -> tuple[Any, int]:
+    """묶음 · 결정 기록 카드 되돌리기(사장님만 — 만든 항목 지우기 한 번, 그 연결도 함께 닫힌다)."""
+    return _act(lambda: "bundle_undo", {"change_id": change_id}, routed("brain_review_api.brain_bundle_undo"))

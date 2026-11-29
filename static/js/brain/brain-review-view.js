@@ -108,11 +108,12 @@
     return count ? out : null;
   }
 
-  /** 넣기 본문 — 기준 판 · 결정 시간 · (고친 값) · (등급 B 확인). */
+  /** 넣기 본문 — 기준 판 · (잰 결정 시간 — 1ms 이상일 때만, 못 쟀으면 싣지 않는다) · (고친 값) · (등급 B 확인). */
   function applyBody(view, opts) {
     var o = opts || {};
-    var body = { base_version: view.base_version === undefined ? null : view.base_version,
-                 view_ms: Math.max(0, Math.round(Number(o.viewMs) || 0)) };
+    var body = { base_version: view.base_version === undefined ? null : view.base_version };
+    var ms = Math.round(Number(o.viewMs) || 0);
+    if (ms >= 1) body.view_ms = ms;
     if (o.edits) body.edits = o.edits;
     if (view.confirm && o.confirmed) {
       var field = view.confirm.field;

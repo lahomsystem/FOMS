@@ -132,7 +132,7 @@ def test_an_obvious_link_goes_in_at_once_shows_in_learned_and_undo_takes_it_out(
     assert tied is not None and tied.created_by == f"agent:{AGENT}" and tied.human_approver_id is None
     line = next(r.getMessage() for r in caplog.records if r.getMessage().startswith("[CS 붙이기]"))
     assert line == ("[CS 붙이기] day=2026-11-11 items=1 calls=1 ai=1 matched=1 auto=1 proposed=0 dropped={} same=0 "
-                    "clash=0 halted=None cache_read=0 cache_write=0")  # 숫자 · 코드만(키 · 글 없음)
+                    "clash=0 halted=None cache_read=0 cache_write=0 refused_lines=0 back=0 back_held=0")  # 숫자 · 코드만(키 · 글 없음)
     rows = learned.learned_list(db_session, viewer_of(world))["items"]
     assert [(r["id"], r["kind"], r["state"]) for r in rows if r["id"] == change.id] == [(change.id, "잇기", "live")]
     learned.undo(db_session, change.id, actor=world, now=naive(NIGHT))

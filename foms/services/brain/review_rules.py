@@ -13,7 +13,7 @@ import datetime
 import json
 from typing import Any, Mapping, Optional
 
-from foms.services.brain.constants import AI_EXPIRE_DAYS, KEY_FIELD_ORDER, MERGE_ACTION, OP_DELETE, OP_UPDATE
+from foms.services.brain.constants import AI_EXPIRE_DAYS, KEY_FIELD_ORDER, OP_DELETE, OP_UPDATE, OWNER_CARD_ACTIONS
 from foms.services.brain.schemas import PAYLOAD, edit_props
 from foms.services.brain.store import kst_day
 
@@ -64,8 +64,9 @@ def confirm_value(op: str, fields: Optional[Mapping[str, Any]],
 
 
 def phone_ok(op: str, fields: Optional[Mapping[str, Any]], action: Optional[str] = None) -> bool:
-    """휴대폰에서 넣을 수 있나 — 칸 하나 고침만(D103). 합치기 카드는 늘 'PC 에서 볼 것'(설계 글 2026-11-29 3절)."""
-    return op == OP_UPDATE and len(fields or {}) == 1 and action != MERGE_ACTION
+    """휴대폰에서 넣을 수 있나 — 칸 하나 고침만(D103). 사장님만 정하는 카드(합치기 · 다시 보기 · 묶음 · 결정 기록)는 늘 'PC 에서
+    볼 것'(설계 글 2026-11-29 3절 · cq-ruler 3단계 4)."""
+    return op == OP_UPDATE and len(fields or {}) == 1 and action not in OWNER_CARD_ACTIONS
 
 
 def week_start(now: datetime.datetime) -> datetime.datetime:
@@ -81,8 +82,9 @@ def ai_cutoff(now: datetime.datetime) -> datetime.datetime:
 
 
 def clamp_ms(value: Any) -> Optional[int]:
-    """화면이 잰 결정 시간(밀리초) — 정수 0 ~ 하루만, 그 밖은 ``None``(측정 없음)."""
+    """화면이 잰 결정 시간(밀리초) — 정수 1 ~ 하루만, 그 밖은 ``None``(측정 없음). 0 은 '잼 없음'이다(카드 다듬기 1단계 2 —
+    옛 화면 · 표가 못 잰 값을 0 으로 보내 '5초 안 누름'으로 셌다)."""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
     number = int(value)
-    return number if 0 <= number <= 86_400_000 else None
+    return number if 1 <= number <= 86_400_000 else None

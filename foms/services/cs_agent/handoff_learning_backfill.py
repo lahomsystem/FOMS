@@ -42,7 +42,13 @@ from __future__ import annotations
 import datetime
 from typing import Any, Collection, Mapping, Optional, Sequence
 
+from sqlalchemy import func, select
+
+from foms.persistence.brain.models import BrainChange
 from foms.services.brain.ai_gates import evidence_gate
+from foms.services.brain.bundle_plan import cards_today
+from foms.services.brain.apply import AUTO_ACTION
+from foms.services.brain.card_rank import order_plan
 from foms.services.brain.constants import OP_LINK_ADD, STATUS_ACTIVE
 from foms.services.brain.errors import BrainError as BrainStoreError
 from foms.services.brain.errors import BrainShapeError
@@ -270,9 +276,18 @@ def _run(session: Any, picked: Sequence[Any], *, now: datetime.datetime, only: O
         tally.filed(done, number, triple, source, held)
 
 
+def asked_today(session: Any, now: datetime.datetime) -> int:
+    """그날(한국 날) 되채우기가 사장님께 올린 카드 수(바로 넣은 것은 뺀다 — 까닭 글 머리로 가른다)."""
+    start = datetime.datetime.combine(kst_day(naive_utc(now)), datetime.time()) - datetime.timedelta(hours=9)
+    return int(session.execute(select(func.count(BrainChange.id)).where(
+        BrainChange.reason.like(REASON_HEAD + "%"), BrainChange.created_at >= start,
+        func.coalesce(BrainChange.decided_action, "") != AUTO_ACTION)).scalar() or 0)
+
+
 def run_backfill(session: Any, plans: Sequence[Any], *, now: datetime.datetime, apply: bool = False,
                  only: Optional[str] = None, limit: Optional[int] = None, kinds: Optional[Collection[str]] = None,
-                 max_ask: int = MAX_ASK, show_dropped: bool = False) -> dict[str, Any]:
+                 max_ask: int = MAX_ASK, show_dropped: bool = False,
+                 max_per_day: Optional[int] = None) -> dict[str, Any]:
     """잇기 계획을 넣는다(모듈 설명). ``apply`` 가 아니면 저장점 안에서 같은 일을 하고 되돌린다(쓰기 0).
 
     Args:
@@ -283,6 +298,9 @@ def run_backfill(session: Any, plans: Sequence[Any], *, now: datetime.datetime, 
         kinds: 이 종류만(나머지는 ``kinds_skipped`` 로 센다).
         max_ask: 한 번에 올리는 수 상한 — 넘는 것은 ``ask_left``.
         show_dropped: 버린 줄의 차례 · 키 · 까닭을 싣는다(글 없음).
+        max_per_day: 그날(한국 날) 사장님께 올리는 카드 상한(설계 글 2026-11-29 카드 다듬기 2단계 6 — 하루 20장 가운데 되채우기
+            몫). 주면 그날 이미 올린 수(:func:`asked_today`)를 빼고 ``max_ask`` 와 작은 쪽을 쓰고, 줄은 차례 값(쓰임 × 위험 —
+            :func:`foms.services.brain.card_rank.order_plan`) 큰 것부터 본다.
 
     Returns:
         수 · 코드만(모듈 설명).
@@ -292,12 +310,17 @@ def run_backfill(session: Any, plans: Sequence[Any], *, now: datetime.datetime, 
     """
     problems = [*(["only: auto 또는 ask"] if only not in (None, *LANES) else []),
                 *(["limit: 1 이상"] if limit is not None and limit < 1 else []),
-                *(["max_ask: 0 이상"] if max_ask < 0 else [])]
+                *(["max_ask: 0 이상"] if max_ask < 0 else []),
+                *(["max_per_day: 0 이상"] if max_per_day is not None and max_per_day < 0 else [])]
     if problems:
         raise BrainShapeError(problems)
     lines, plan = plan_lines(plans)
     wanted = [line for line in lines if not kinds or (isinstance(line, Mapping) and line.get("kind") in kinds)]
     picked = wanted[:limit] if limit is not None else wanted
+    if max_per_day is not None:  # 하루 상한 — 차례 값 큰 줄부터 남은 자리만큼
+        used = asked_today(session, now) + cards_today(session, naive_utc(now))  # 능력 질문 정리 카드와 하루 몫을 나눔
+        max_ask = min(max_ask, max(0, max_per_day - used))
+        picked = order_plan(session, picked)
     tally = _Tally(show_dropped)
     work = session if apply else _Trial(session)
     try:

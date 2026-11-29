@@ -5,7 +5,8 @@
 그래서 되돌림도 새 판 줄 · 하루 판 · 감사 줄을 그대로 남기고, 되돌린 판 줄은 지우지 않고 ``diff.rollback`` 표시만 붙는다.
 
 - 차례: ① 그 판에서 **더한 링크 빼기** ② 항목(만든 것은 지우기 · 고친 · 은퇴한 · 지운 것은 그 판 앞 판으로) ③ 그 판에서
-  **뺀 링크 · 지우기가 함께 닫은 링크 다시 더하기**(끝 항목이 먼저 돌아와 있어야 해서 마지막).
+  **뺀 링크 · 지우기가 함께 닫은 링크 다시 더하기**(끝 항목이 먼저 돌아와 있어야 해서 마지막). 기준 판이 있는 링크 더하기(연결
+  다시 보기 '그대로 두기' — 같은 연결의 새 판)는 ① 에서 빼고 ③ 에서 그 앞 판을 다시 더한다(빼 버리지 않게 — 연결 수명 단계 2).
 - **뒤 판이 같은 항목 · 링크를 또 고쳤으면 통째로 막는다**(:class:`BrainRollbackBlockedError`) — 뒤 고침을 덮지 않게, 그때는
   항목마다 '옛 값을 새 제안으로'(:func:`.proposals.propose_rollback`).
 - 되돌림은 **새 판 번호**에 붙는다(되돌린 판과 섞이지 않게 — 그날 그 뒤 반영도 그 새 번호에 붙는다).
@@ -193,7 +194,8 @@ def rollback_release(session: Any, number: Any, layer: Any, *, actor: Any, confi
     steps = sum(_remove_added_link(session, ident, ctx) for ident, cs in groups.items()
                 if ident[0] == "link" and cs[0].op == OP_LINK_ADD)
     steps += sum(_undo_item(session, cs, ctx) for ident, cs in groups.items() if ident[0] == "item")
-    readd = [r for ident, cs in groups.items() if ident[0] == "link" and cs[0].op == OP_LINK_REMOVE
+    # 뺀 링크 · 기준 판 있는 링크 더하기(연결 다시 보기 '그대로 두기' — ① 에서 뺐다)는 그 판 앞 연결 판을 다시 더한다
+    readd = [r for ident, cs in groups.items() if ident[0] == "link" and cs[0].base_version is not None
              for r in [_link_row(session, ident, int(cs[0].base_version))] if r is not None]
     readd += [r for ident, cs in groups.items() if ident[0] == "item" for r in _closed_by_deletes(session, cs)]
     steps += sum(_readd_link(session, r, ctx) for r in readd)

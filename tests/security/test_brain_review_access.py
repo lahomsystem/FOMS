@@ -31,11 +31,14 @@ WRITES = {
     "brain_review_api.brain_answer": "MANAGER_MUTATION",  # ③ 답 한 번에 저장 — 사장님만은 서비스가 본다(2026-11-26)
     "brain_review_api.brain_bulk_apply": "MANAGER_MUTATION",
     "brain_review_api.brain_recheck_confirm": "MANAGER_MUTATION",
+    "brain_review_api.brain_recheck_link": "MANAGER_MUTATION",  # 연결 다시 보기 — 사장님만은 서비스가 본다(연결 수명 11-29)
     "brain_review_api.brain_release_rollback": "ADMIN_OPS",
     "brain_review_api.brain_learned_seen": "ADMIN_OPS",  # AI 가 배운 것 살펴보기(사장님 2026-11-19 — ADMIN 만)
     "brain_review_api.brain_learned_fix": "ADMIN_OPS",
     "brain_review_api.brain_learned_undo": "ADMIN_OPS",
     "brain_review_api.brain_merge_undo": "ADMIN_OPS",  # 합치기 되돌리기(설계 글 2026-11-29 6절 — ADMIN 만)
+    "brain_review_api.brain_bundle_undo": "ADMIN_OPS",  # 묶음 · 결정 기록 되돌리기(cq-ruler 3단계 5 — ADMIN 만)
+    "brain_review_api.brain_pick": "ADMIN_OPS",  # ⑥ 카드 고르기(설계 글 2026-11-29 카드 다듬기 2단계 4 — ADMIN 만)
 }
 
 

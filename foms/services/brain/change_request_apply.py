@@ -43,7 +43,8 @@ from foms.services.brain.change_request_store import (
 )
 from foms.services.brain.constants import CHANGE_APPLIED, CHANGE_EXPIRED, CHANGE_OPEN, CHANGE_REJECTED, LINK_OPS
 from foms.services.brain.decide import record_proposal
-from foms.services.brain.errors import BrainError, BrainPermissionError, BrainTargetError
+from foms.services.brain.errors import BrainError, BrainHumanLinkError, BrainPermissionError, BrainTargetError
+from foms.services.brain.link_life import touching
 from foms.services.brain.proposals import Proposer, known_text, propose_delete, propose_link, propose_rollback
 from foms.services.brain.store import LINK_FIELDS, current_link, current_object, kst_day, values_of
 from foms.services.datetime_kst import now_utc_naive
@@ -236,6 +237,8 @@ def _undo_change(session: Any, change: BrainChange, ctx: dict[str, Any]) -> Opti
         current = current_object(session, change.item_key)
         if current is None or current.version != change.result_version:
             raise _Later()
+        if touching(session, change.item_key)["human_links_closed"]:  # 지우면 사람이 이은 연결도 닫힌다(연결 수명 단계 5)
+            raise BrainHumanLinkError("사람이 이은 연결이 있다 — 회사 지식 카드에서 은퇴로 한다")
         return propose_delete(session, key=change.item_key, base_version=current.version, rollback_of=0,
                               action=REVERT_ACTION, **kw)
     link = current_link(session, change.link_kind, change.link_from, change.link_to)

@@ -260,7 +260,7 @@ def test_a_source_without_people_evidence_goes_to_the_owner_and_never_in_at_once
     assert all(r.reason == f"{REASON_HEAD} — {WHY}" for r in rows) and filed() == []  # 에이전트 제안이 아니다
     assert current_link(db_session, "applies_to", BARE, DOOR) is None  # 조건 다섯이 맞아도 바로 들어가지 않는다
     cards = {card["main"]["id"]: card for card in inbox(db_session, viewer_of(world), now=LATER)["cards"]}
-    assert [(cards[r.id]["bin"], cards[r.id]["main"]["bulk_ok"]) for r in rows] == [("rules", True), ("rules", True)]
+    assert [(cards[r.id]["bin"], cards[r.id]["main"]["bulk_ok"]) for r in rows] == [("rules", False), ("rules", False)]  # ⑥ 은 한 장씩
     again = backfill(*plan)
     assert (again["ask_total"], again["dropped"], len(imported())) == (0, {"open": 2}, 2)  # 멱등
 
@@ -272,6 +272,24 @@ def test_owner_proposals_follow_only_and_max_ask(world):
     assert (held["auto_total"], held["only_held"], imported()) == (1, {"auto": 0, "ask": 2}, [])
     capped = backfill(*plan, max_ask=1)
     assert (capped["ask_total"], capped["ask_left"], capped["ask_why"], len(imported())) == (1, 1, {"no_evidence": 1}, 1)
+
+
+def test_daily_cap_counts_what_went_up_today_and_takes_the_highest_rank_first(world):
+    """카드 다듬기 2단계 6 · 9절 질문 2 — 하루 상한(되채우기 몫)은 그날 이미 올린 수를 빼고, 차례 값(쓰임 × 위험) 큰 줄부터."""
+    from sqlalchemy import update
+
+    from foms.persistence.brain.models import BrainObject
+    from foms.services.brain.store import is_current
+
+    lines = _three_facts(world)
+    db_session.execute(update(BrainObject).where(BrainObject.item_key == "lahom/bf-step-2", is_current(BrainObject))
+                       .values(usage_count=4))
+    db_session.commit()
+    first = backfill(*lines, max_per_day=2)
+    assert (first["ask_total"], first["ask_left"]) == (2, 1)
+    assert "lahom/bf-step-2" in {r.link_from for r in filed()}  # 쓰임이 많은 줄이 계획 차례보다 먼저
+    again = backfill(*lines, max_per_day=2)
+    assert (again["ask_total"], again["ask_left"]) == (0, 1)  # 오늘 몫을 다 썼다 — 남은 줄은 다음 날
 
 
 # ── 멱등 · 올림 상한 · 한쪽만 · 앞 N 줄 · 종류 ──────────────────────────────

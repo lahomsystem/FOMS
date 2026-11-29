@@ -39,6 +39,9 @@
 
   function titleText(card, c) {
     var prop = card.main;
+    if (prop.link && prop.action === kit.RECHECK) {  // 다시 보기 카드 — '연결 뺌' 대신 '다시 보기'(카드 다듬기 6절 그림)
+      return '다시 보기 · ' + review.summary(card, c.display).split(' · ').slice(1).join(' · ');
+    }
     if (prop.link) return review.summary(card, c.display);
     var rows = review.diffRows(prop.fields, c.display);
     return [iv.typeLabel(c.display, card.type), card.title || card.name, rows.length === 1 ? rows[0].label : '']
@@ -60,7 +63,8 @@
     return null;
   }
 
-  /** 펼침 칸 — 이유 · 근거 · (PC 에서 볼 것이면 안내) · 거절 까닭 칩 · PC 에서 볼게요. */
+  /** 펼침 칸 — 이유 · 근거 한 줄 · 근거 · (PC 에서 볼 것이면 안내) · 거절 칸(칩 고르기 + 한 줄 — 연결은 한 줄만, 다시 보기
+   *  카드는 PC 에서만 정한다 — 카드 다듬기 6절) · PC 에서 볼게요. */
   function moreBox(card, c, canApply) {
     var prop = card.main;
     var box = el('div', { cls: 'f-col fb-phone-more', attrs: { 'data-ds-phone-more-box': '1' } });
@@ -69,11 +73,13 @@
     if (warn) box.appendChild(el('div', { cls: 'f-callout f-callout-warning', children: [kit.icon('warning-sign'), el('span', { text: warn })] }));
     if (!canApply && !warn) box.appendChild(el('p', { cls: 'f-help', text: PC_HINT }));
     box.appendChild(kit.reasonLine(prop));
+    var proof = kit.proofLine(prop);
+    if (proof) box.appendChild(proof);
     box.appendChild(kit.detailBits(prop, card, c, true));
     var failed = kit.gates(prop, c);
     if (failed) box.appendChild(failed);
-    if (review.actionsFor(prop, false).reject) {
-      var reject = cardKit.rejectChips(c);
+    if (review.actionsFor(prop, false).reject && prop.action !== kit.RECHECK) {
+      var reject = cardKit.rejectBox(c, prop);
       reject.hidden = false;
       box.appendChild(reject);
     }
@@ -85,7 +91,9 @@
   function build(card, c, canApply) {
     var prop = card.main;
     var li = el('li', { cls: 'f-card f-card-e1 f-col fb-phone-card', attrs: { 'data-card-id': card.id, 'data-ds-inbox-own': '1' } });
-    var box = el('div', { cls: 'f-col fb-prop', attrs: { 'data-change-id': prop.id, 'data-shown-at': Math.round(window.performance.now()) } });
+    var box = el('div', { cls: 'f-col fb-prop', attrs: { 'data-change-id': prop.id } });
+    var clock = window.FOMS_DS_INBOX_CLOCK;
+    if (clock && clock.watch) clock.watch(box, prop.id);  // 본 시간(카드 다듬기 1단계 1)
     var tag = el('span', { cls: 'f-tag f-tag-minimal', children: [kit.icon(canApply ? 'edit' : 'applications'),
       el('span', { text: canApply ? '한 칸 고침' : iv.typeLabel(c.display, card.type) })] });
     box.appendChild(el('div', { cls: 'f-row f-between', children: [el('div', { cls: 'f-row f-gap4', children: [tag, who(prop)] }),

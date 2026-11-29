@@ -16,8 +16,9 @@ from foms.services.brain.decide import (
     apply_decision, bulk_apply, record_proposal, reject_decision, reopen_decision,
 )
 from foms.services.brain.errors import BrainPermissionError, BrainShapeError
-from foms.services.brain import apply as engine, learned, merge_apply
+from foms.services.brain import apply as engine, bundle_apply, learned, link_pick, merge_apply
 from foms.services.brain.chat_reports import build_conflict_proposal
+from foms.services.brain.link_life_act import decide_link
 from foms.services.brain.question_answer import answer_question
 from foms.services.brain.proposals import (
     Proposer, propose_create, propose_delete, propose_retire, propose_rollback, propose_update,
@@ -99,13 +100,20 @@ def _apply(session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) 
 
 
 def _reject(session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
-    change = reject_decision(session, p["change_id"], actor=actor, code=p["code"], view_ms=p["view_ms"], now=now)
+    change = reject_decision(session, p["change_id"], actor=actor, code=p["code"], view_ms=p["view_ms"], now=now,
+                             note=p.get("note"))
     return {"change_id": change.id, "code": change.reject_code}
 
 
 def _reopen(session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
-    change = reopen_decision(session, p["change_id"], actor=actor, undo_edit=p.get("undo_edit"), now=now)
+    change = reopen_decision(session, p["change_id"], actor=actor, undo_edit=p.get("undo_edit"), now=now,
+                             undo_link=p.get("undo_link"))
     return {"change_id": change.id}
+
+
+def _pick(session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
+    return link_pick.pick(session, p["change_id"], actor=actor, pick=p["pick"], to=p.get("to"), when=p.get("when"),
+                          note=p.get("note"), base_version=p.get("base_version"), view_ms=p.get("view_ms"), now=now)
 
 
 def _answer(session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
@@ -115,7 +123,7 @@ def _answer(session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime)
 
 
 def _bulk(session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
-    return bulk_apply(session, p["ids"], actor=actor, now=now)
+    return bulk_apply(session, p["ids"], actor=actor, now=now, view_ms=p.get("view_ms"))
 
 
 def _recheck(session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
@@ -134,7 +142,8 @@ _propose_delete = _propose_end(propose_delete, "propose_delete")
 #: 실행 길이 있는 액션 이름(:func:`_dispatch` 갈래와 같다 — 시험이 액션 목록과 견준다).
 HANDLED: frozenset[str] = frozenset({"propose_edit", "propose_retire", "propose_delete", "item_rollback", "apply",
                                      "edit_apply", "reject", "reopen", "answer_question", "bulk_apply", "recheck",
-                                     "release_rollback", "learned_seen", "learned_fix", "learned_undo", "merge_undo"})
+                                     "release_rollback", "learned_seen", "learned_fix", "learned_undo", "merge_undo",
+                                     "recheck_link", "link_pick", "bundle_undo"})
 
 
 def _dispatch(name: str, session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
@@ -161,6 +170,9 @@ def _dispatch(name: str, session: Any, actor: Any, p: dict[str, Any], now: datet
         return _recheck(session, actor, p, now)
     if name == "release_rollback":
         return _release_rollback(session, actor, p, now)
+    if name == "recheck_link":  # 연결 다시 보기 — 그대로 두기 · 닫기(사장님만, 연결 수명 3.4 · 3.5)
+        return decide_link(session, actor=actor, kind=p["kind"], from_key=p["from"], to_key=p["to"], version=p["version"],
+                           answer=p["answer"], view_ms=p["view_ms"], now=now)
     if name == "learned_seen":
         return learned.mark_seen(session, p["change_id"], actor=actor, now=now)
     if name == "learned_fix":
@@ -169,6 +181,10 @@ def _dispatch(name: str, session: Any, actor: Any, p: dict[str, Any], now: datet
         return learned.undo(session, p["change_id"], actor=actor, now=now)
     if name == "merge_undo":  # 합치기 되돌리기 — 반영 동작 모듈을 넘긴다(merge_apply 가 그것을 불러오지 않게)
         return merge_apply.undo_merge(session, p["change_id"], actor=actor, now=now, host=engine)
+    if name == "bundle_undo":  # 묶음 · 결정 기록 카드 되돌리기 — 같은 꼴(bundle_apply 가 반영 동작 모듈을 불러오지 않게)
+        return bundle_apply.undo_bundle(session, p["change_id"], actor=actor, now=now, host=engine)
+    if name == "link_pick":  # ⑥ 카드 고르기(이것 · 다른 곳 · 둘 다 · 맞아요 · 빼기)
+        return _pick(session, actor, p, now)
     raise BrainShapeError([f"action: 실행 길이 없는 액션 {name}"])
 
 

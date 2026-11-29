@@ -16,6 +16,8 @@
   if (!dom || !review || !iv) return;
   var el = dom.el;
   var memo = null;
+  /** 11-13 연결 다시 보기 카드의 액션 이름(서버 constants.RECHECK_ACTION). */
+  var RECHECK = 'link_recheck';
 
   /** 화면 값(한 번만 읽는다) — 뿌리 [data-ds-inbox] 의 data-*. */
   function ctx() {
@@ -63,7 +65,8 @@
     var href = card.exists ? view.itemHref(c.urls.itemBase, card.key) : null;
     head.appendChild(typeTag(c, card, href));
     head.appendChild(el(href ? 'a' : 'span', { cls: 'f-strong', text: card.title || card.name, attrs: { href: href } }));
-    if (card.main.ai) head.appendChild(el('span', { cls: 'f-ai-mark', text: 'AI 제안' }));
+    var recheck = card.main.action === RECHECK;  // 다시 보기 카드는 뜻 줄이 누가 승인했는지 말한다
+    if (card.main.ai && !recheck) head.appendChild(el('span', { cls: 'f-ai-mark', text: 'AI 제안' }));
     if (card.main.rollback_of !== null && card.main.rollback_of !== undefined) {
       head.appendChild(el('span', { cls: 'f-tag f-tag-minimal', text: '되돌리기' }));
     }
@@ -109,15 +112,27 @@
     return el('div', { cls: 'f-section fb-diff-wrap', children: [table] });
   }
 
-  /** 이유 글 — 끝의 기록용 꼬리('(… 결정 D…)')는 화면에서 뺀다(데이터에는 남음). */
+  /** 이유 글 — 앞의 기계 머리('자료 계획 —' · '밤 배우기 이어 붙이기 —' · '쌓인 지식 잇기(되채우기) —')와 끝의 기록용 꼬리
+   *  ('(… 결정 D…)')는 화면에서 뺀다(데이터에는 남음 — 카드 다듬기 6절). */
   function reasonText(prop) {
-    return String(prop.reason || '').replace(/^자료 계획 — /, '')
+    return String(prop.reason || '').replace(/^(?:자료 계획|밤 배우기 이어 붙이기|쌓인 지식 잇기\(되채우기\)) — /, '')
       .replace(/\s*\((?:[^()]*결정[^()]*|D\d+(?:\s*·\s*D\d+)*)\)\s*$/, '');
   }
 
   function reasonLine(prop) {
     return el('p', { children: [el('span', { cls: 'f-strong', text: prop.ai ? 'AI 가 낸 이유 · ' : '이유 · ' }),
                                  el('span', { text: reasonText(prop) })] });
+  }
+
+  /** 근거 한 줄(카드 다듬기 2단계 2) — 상담 글 · 지식 글은 굵은 머리 + 「글」, 이름 없음은 서버 글 그대로. 없으면 null. */
+  var PROOF_HEADS = { 'case': '상담 글 · ', item: '지식 글 · ' };
+
+  function proofLine(prop) {
+    var proof = prop.proof;
+    if (!proof || !proof.text) return null;
+    if (!PROOF_HEADS[proof.from]) return el('p', { text: proof.text });
+    return el('p', { children: [el('span', { cls: 'f-strong', text: PROOF_HEADS[proof.from] }),
+                                 el('span', { text: '「' + proof.text + '」' })] });
   }
 
   /** 사람이 읽을 근거만 — 'xxx:' 머리 근거 자리와 '…@v3' 판은 기계 근거라 안 보인다(바깥 https:// 는 보인다). */
@@ -179,5 +194,6 @@
 
   window.FOMS_DS_INBOX_KIT = { ctx: ctx, icon: icon, button: button, statusLine: statusLine, typeTag: typeTag,
                                headOf: headOf, diffTable: diffTable, reasonLine: reasonLine, reasonText: reasonText,
+                               proofLine: proofLine, RECHECK: RECHECK,
                                detailBits: detailBits, gates: gates, confirmBox: confirmBox, MACHINE_REF: MACHINE_REF };
 })();
