@@ -25,13 +25,13 @@ CSS_DIR = ROOT / "static/css/contexts/production"
 #: 2026-11-27 지방 상차 표가 '남은 공정' 줄 시공 칸 · 곧 올 것 날 칸 안에 서는 꼴(사장님 "지방은 무조건 상차일 기준")이 home.css 만 올렸다.
 #: 2026-11-28 UI 평가 B1(태블릿 · 폰 날짜 줄 늦음 · 빠듯 글 색)이 home.css 만 한 번 더 올렸다.
 #: 2026-11-29 UI 평가 G7 · G8(네모 아래 사람 이름) · D4(날짜 칸 체크) · D3(레일 화면 크기 꼴)가 home.css 만 한 번 더 올렸다.
-PIN = "20261129h"
+PIN = "20261129k"
 #: P2(2026-11-23 §4-12 여러 파트 고르기 · 다른 파트 줄 '내 담당')가 parts.css 만 다시 올렸다 — 2026-11-25 D4 [도면 수정 요청] 단추 · 창이
 #: 한 번 더, 여러 명 같이 작업 M2(2026-11-25 multi-holder — [같이 작업] 짝 1.4 : 1 · 이름 두 줄 · 사람 고르기)가 또 한 번 올렸다.
-PARTS_PIN = "20261129h"  # 11-29 e: 크게 보기 아래 줄 [크게] · [도면 수정 요청](G9 · G5) · 11-29 b: 완료 글 칸 글만(D5) · 11-29 g: 카드 b(D5) · 아래 줄 e(G9 · G5) · 창 d(D6 · D7 · D8)를 합친 parts.css
+PARTS_PIN = "20261129k"  # 11-29 e: 크게 보기 아래 줄 [크게] · [도면 수정 요청](G9 · G5) · 11-29 b: 완료 글 칸 글만(D5) · 11-29 g: 카드 b(D5) · 아래 줄 e(G9 · G5) · 창 d(D6 · D7 · D8)를 합친 parts.css
 #: PC 도면 목록 창(2026-11-24 "PC 에서도 도면별로 체크" · 둘째 · 셋째 판)이 pc.css 만 다시 올렸다(home_styles.html · sheet.html 같은 핀).
 #: 2026-11-27 옛 보드 없애기가 [보드 →] 규칙을 지우며 한 번 더 올렸다.
-PC_PIN = "20261129h"
+PC_PIN = "20261129k"
 #: 작업 시트 sheet.css(sheet.html — 칸반 본문은 2026-11-27 지움) — 2026-11-24 아래 단추 줄 정렬이 한 번 더 올렸다.
 #: 2026-11-27 m: 도면 밀어 넘기기(touch-action) · u: 도면 있는 주문 공정 보기 줄(사장님 "도면이 주, 작업 시트는 보기" — test_production_steps_view_only_1127).
 SHEET_PIN = "20261129h"
@@ -80,7 +80,7 @@ NEW_TOKENS = {
     # 남은 장 = 노랑 그대로, 남의 담당 = 작업 중 남색, 어제부터 = 경고 빨강, 미정 = 호박 글, 맡기 취소 = 미정으로 돌아감(var() 한 번 풀어 hex).
     "--fph-hold-50": "#fed7aa", "--fph-hold-300": "#fb923c", "--fph-hold-700": "#7c2d12",
     "--fph-revise-50": "#fed7aa", "--fph-revise-300": "#fb923c", "--fph-revise-700": "#7c2d12",
-    "--fph-pre-50": "#fef08a", "--fph-pre-300": "#eab308", "--fph-pre-700": "#713f12",
+    "--fph-pre-50": "#fef08a", "--fph-pre-300": "#eab308", "--fph-pre-700": "#805a36",  # 글만 11-29(막힘 글과 색약 거리)
     "--fph-taken-10": "#f3f4ff", "--fph-taken-100": "#e8ebff", "--fph-note-50": "#fff7ed", "--fph-note-700": "#7c2d12",
     "--fph-old-line": "#ef4444", "--fph-release-700": "#68550d",
     # home.css — 어제부터 · 칸 아래 이름
@@ -185,6 +185,10 @@ def test_날짜_줄_칸_아래_이름_늘_보임() -> None:
     two = _block(wide, "@container fph-pane (max-width: calc(196px + 4 * max(34px, 1.5rem) + 21.75rem - 0.02px))")  # 두 줄 꼴 문턱(도면 칸 108px)
     phone = _block(home, "@media (max-width: 991.98px)")
     assert "display: none" not in two  # 두 줄 꼴 덩이는 자리만 바꾼다(11-14 규칙)
+    # 폰 덩이는 이름을 숨기지 않는다 — 글자를 키운 폰에서 공정 칸을 줄 폭 전체로 펴는 덩이(11-29 크게 본 화면, 자리만 바꿈)는 빼고 본다
+    wide_steps = _block(phone, "@container fph-pane (max-width: calc(138px + 9.4rem))")
+    assert "display" not in wide_steps and "font-size" not in wide_steps
+    phone = phone.replace(wide_steps, "")
     assert "fph-dr__hd" not in phone and "has-hd" not in phone
     # 자리표시 키(F2): 한 줄 꼴 84 · 두 줄 꼴 · 폰 140(× 배율)
     assert "contain-intrinsic-size: auto calc(84px * var(--foms-fs, 1));" in _rule(home, ".fph-dr")

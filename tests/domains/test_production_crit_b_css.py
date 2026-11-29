@@ -130,7 +130,7 @@ def test_끝_자리_막힘_둘은_보류_색을_안_쓴다() -> None:
     G6(2026-11-29) 뒤에도 남은 장 노랑은 그대로(사장님 답 52 "옛 결정은 지키고 줄임")."""
     home, pc = _css("home.css"), _css("pc.css")
     tok = _tokens("home.css", "pc.css")
-    for k, v in (("--fph-pre-50", "#fef08a"), ("--fph-pre-300", "#eab308"), ("--fph-pre-700", "#713f12")):
+    for k, v in (("--fph-pre-50", "#fef08a"), ("--fph-pre-300", "#eab308"), ("--fph-pre-700", "#805a36")):
         assert f"{k}: {v};" in home and f"{k}:" not in _code(_css("parts.css")), k  # 판 없는 '내 공정' 도 싣는 첫 화면 파일로
         assert tok[k.replace("fph", "fpc")] == v, k  # PC 는 자기 접두사 같은 값
     blocks = {sel: _rule(home, sel) for sel in (".fph-qr__hold.is-cards", ".fph-qr__holdtag.is-cards", ".fph-qr__hold.is-elsewhere",

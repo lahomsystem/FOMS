@@ -97,6 +97,9 @@ def test_g7_g8_css_name_is_15px_always_shown_and_box_widens_instead_of_cutting()
     assert "--fph-step-w: calc(76px * var(--foms-fs, 1));" in CSS
     # 12px 공정 이름 글은 이름이 없는 줄(공정 칸만 있는 줄)에만 남는다 — 이름이 있는 줄은 네모 아래가 이름뿐
     phone = _blocks(CSS, "@media (max-width: 991.98px)")
+    wide_steps = _blocks(phone, "@container fph-pane (max-width: calc(138px + 9.4rem))")  # 11-29 글자 큰 폰 — 칸 자리만 바꿈
+    assert "display" not in wide_steps and "font-size" not in wide_steps
+    phone = phone.replace(wide_steps, "")
     assert "fph-dr__hd" not in phone and "has-hd" not in phone
 
 

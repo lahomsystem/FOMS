@@ -27,7 +27,7 @@ FAMILY = {
     "완료": {"#a7f3d0", "#6ee7b7", "#047857", "#065f46", "#059669", "#ecfdf5"},
     "막힘": {"#fed7aa", "#fb923c", "#fff7ed", "#7c2d12"},
     "기본": {"#ccedff", "#7dd3fc", "#075985"},  # 옛 결정 그대로(사장님 답 52)
-    "남은 장": {"#fef08a", "#eab308", "#713f12"},  # 옛 결정 그대로(사장님 답 52)
+    "남은 장": {"#fef08a", "#eab308", "#805a36"},  # 옛 결정 그대로(사장님 답 52) — 글만 11-29 #713f12 → #805a36(막힘 글과 색약 거리)
     "경고": {"#b91c1c", "#fef2f2", "#fca5a5", "#ef4444", "#dc2626", "#fecaca", "#f87171"},
 }
 #: 상태 색이 아닌 값 — 흰 칸 · 글 회색 · 선
@@ -230,5 +230,5 @@ def test_d12_pc_날짜_탭_띠_12px_글은_13_14px() -> None:
     styles = (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
     sheet = (ROOT / "templates/production/sheet.html").read_text(encoding="utf-8")
     for name in ("home.css", "parts.css", "pc.css"):
-        assert f"css/contexts/production/{name}') }}}}?v=20261129h" in styles, name
-    assert "css/contexts/production/sheet.css') }}?v=20261129h" in sheet and "css/contexts/production/pc.css') }}?v=20261129h" in sheet
+        assert f"css/contexts/production/{name}') }}}}?v=20261129k" in styles, name
+    assert "css/contexts/production/sheet.css') }}?v=20261129h" in sheet and "css/contexts/production/pc.css') }}?v=20261129k" in sheet
