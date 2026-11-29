@@ -10,7 +10,9 @@
  * 뷰어(foms-production-parts-viewer.js)가 장을 열 · 넘길 · 닫을 때 reset(), 30초 받아 오기로 다시 그린 뒤 refit() 을 부른다.
  * 셸 조각 교체로 다시 실행된다: 그림 칸 리스너는 화면마다 한 번(__FOMS_PROD_PARTS_BOUND.zoom), 문서 · 창 리스너는 한 번(.zoomDoc).
  * 펜 기록 쓰는 상태(설계서 2026-11-28-production-pen-record §6-3): 손가락은 그대로 움직이기 · 키우기, 펜 · 마우스가 닿아 있는 동안(FomsPen.inking —
- * 손바닥 touch 가 같이 들어와도)은 손짓을 받지 않는다. 쓰는 층(SVG [data-pp-ink])은 그림과 같은 transform 을 따라간다. */
+ * 손바닥 touch 가 같이 들어와도)은 손짓을 받지 않는다. 쓰는 층(SVG [data-pp-ink])은 그림과 같은 transform 을 따라간다.
+ * 손날 문(2026-11-29 사장님 "손 날이 화면에 닿고도 펜 필기가 가능해야돼"): 쓰는 화면이면 touch 사건마다 FomsPenTouch.refuse(e) 에 묻는다 — 펜이
+ * 가까움 · 손바닥 넓이 · 쓰는 중이면 그 손 묶음(다 뗄 때까지)을 받지 않는다(foms-production-pen-touch.js — 쓰기 JS 와 같이 받는다, 보기 화면은 그대로). */
 (function () {
   'use strict';
 
@@ -34,9 +36,10 @@
     return z > 0 ? z : 1;
   }
   // 원본 그림이 떠 있을 때만(파일 장 · 못 받은 그림 · 닫힌 창은 손짓을 받지 않는다) · 펜이 쓰는 중이면 받지 않는다
-  function inking() { var p = window.FomsPen; return !!(p && p.inking && p.inking()); }
-  function usable() {
-    return !viewer.hidden && !img.hidden && !!img.getAttribute('src') && !stage.classList.contains('is-broken') && !inking();
+  function inking(e) { var p = window.FomsPen; var t = window.FomsPenTouch; var no = !!(t && t.refuse(e)); return no || !!(p && p.inking && p.inking()); }
+  function usable(e) {
+    var held = inking(e); // 손날 문은 사건마다 꼭 묻는다(손 묶음의 시작 · 끝을 센다)
+    return !held && !viewer.hidden && !img.hidden && !!img.getAttribute('src') && !stage.classList.contains('is-broken');
   }
   function apply(anim) {
     stage.classList.toggle('is-anim', !!anim);
@@ -114,7 +117,7 @@
   }
 
   function onTouchStart(e) {
-    if (!usable() || !e.touches || !e.touches.length) { return; }
+    if (!usable(e) || !e.touches || !e.touches.length) { return; }
     measure();
     if (e.touches.length >= 2) {
       s.mode = 'pinch'; s.downAt = 0;
@@ -127,7 +130,7 @@
     if (s.scale > 1.05) { startPan(t.clientX, t.clientY, 'pan'); } else { s.mode = ''; }
   }
   function onTouchMove(e) {
-    if (!usable() || !e.touches) { return; }
+    if (!usable(e) || !e.touches) { return; }
     if (e.cancelable) { e.preventDefault(); } // 그림 칸 손짓은 이 칸 몫 — 화면 전체 확대 · 당겨 새로 고침과 싸우지 않는다
     if (s.mode === 'pinch' && e.touches.length >= 2) {
       var a = e.touches[0];
@@ -148,7 +151,7 @@
       Math.abs(ct.clientX - s.downX) < 20 && Math.abs(ct.clientY - s.downY) < 20);
   }
   function onTouchEnd(e) {
-    if (!usable()) { return; }
+    if (!usable(e)) { return; }
     var left = e.touches ? e.touches.length : 0;
     if (isTap(e, left)) {
       var ct = e.changedTouches[0];
@@ -170,7 +173,8 @@
     if (left === 0) { s.mode = ''; }
   }
   // 시스템이 손짓을 가져감(전화 · 가장자리 뒤로 가기) — 상태만 되돌리고 확대는 그대로(전역 뷰어와 같음)
-  function onTouchCancel() {
+  function onTouchCancel(e) {
+    inking(e); // 손날 문이 묶음 끝을 알게
     s.mode = ''; s.downAt = 0;
     if (s.scale <= 1.05) { s.scale = 1; s.tx = 0; s.ty = 0; apply(false); }
   }

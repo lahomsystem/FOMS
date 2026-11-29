@@ -18,7 +18,7 @@
    펜 기록(설계서 2026-11-28-production-pen-record §6-4 · 18번 답 — 스위치 flag_pen_record 켬일 때만): 기록 있는 장(서버 판 카드 c.note) =
    카드 data-note-v · -by · -at · -url + 그림 칸 왼쪽 아래 딱지 "생산 기록"(그림 칸 위에 얹어 카드 높이 그대로, 작은 그림은 원본).
    바뀌기 전 기록만 있는 장(c.note_old) = data-note-old. 꺼짐이면 속성 · 딱지 0. #}
-{% from 'production/partials/home_date_macros.html' import home_href, fph_due, fph_chip, fph_wait, fph_wait_head %}
+{% from 'production/partials/home_date_macros.html' import home_href, fph_due, fph_chip, fph_wait, fph_wait_head, fph_notice_group %}
 {% set pb = part_board %}
 {#- '내 공정' · '작업 중' 탭(2026-11-28 흐름)은 이 파일의 카드 조각(pp_card · pp_act)을 빌려 home_mine.html · home_crew.html 을 그린다 — 날짜 장 판 없음 -#}
 {% set flow_screen = tab is defined and tab in ('mine', 'crew') %}
@@ -211,7 +211,7 @@
     {% if pp.done_count %}
     <h3 class="fph-pane__g">제작 완료 {{ pp.done_count }} <small>파트 일이 끝난 주문</small></h3>
     <div class="fph-wg">{% for r in d.done_rows %}{{ fph_chip(r, true, 'pp-donechip', (r.fac_done | factory_chips) if r.fac_done else none) }}{% endfor %}</div>
-    {% endif %}
+    {% endif %}{{ fph_notice_group(d) }}
   </div>
 </div>
 {% if part_board %}{# 폰(화면 긴 변 992 미만 — foms_scr, 템플릿 값 wide_only_surfaces 가 false)은 가로로 돌려도 판을 못 본다(UI 평가 D11).

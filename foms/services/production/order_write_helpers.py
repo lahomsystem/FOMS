@@ -18,7 +18,7 @@ from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.drawing_fix import blocked, complete_blocked, per_drawing_numbers
 from foms.services.orders.erp_policy_quests import check_quest_approvals_complete
 from foms.services.orders.hold_axis_release import release_hold_axis_in_sd
-from foms.services.orders.order_transition_service import StageConflictError
+from foms.services.orders.order_transition_service import StageConflictError, get_command
 from foms.services.production.part_mark_gates import DRAWING_REVISING, REVISING_MESSAGE
 from foms.services.production.part_progress import complete_block_body
 from models import OrderEvent, OrderMutationReceipt, ProductionRun
@@ -87,6 +87,18 @@ def _idempotency_receipt_exists(db: Any, actor_user_id: Any, policy_id: str, ide
         .first()
         is not None
     )
+
+
+def _replay_from(command_id: str, from_stage: Any, replay: bool) -> Any:
+    """전이 엔진에 넘길 ``expected_from`` — 같은 키 다시 보내기(영수증 있음)면 그 명령의 출발 단계, 아니면 지금 단계 그대로.
+
+    엔진(:func:`~foms.services.orders.order_transition_service.transition_order`)은 영수증을 보기 **전에** "이 단계에서 나갈 수 있나"를
+    먼저 본다. 첫 요청이 이미 단계를 옮겼으면 지금 단계로는 그 앞 검사에서 영어 409 ``INVALID_TRANSITION`` 이 났다(사장님 2026-11-29
+    답 78 셋째 — [제작 완료] · [완료 취소]). 영수증이 있으면 엔진이 행 잠금 뒤 영수증을 찾아 replay 하고(몸이 다르면 · 만료면 지금처럼
+    409) 전이 본체는 돌지 않는다 — 넘긴 출발 단계는 그 앞 검사만 지난다. 그사이 영수증이 지워졌으면 본체의 잠금 아래 재확인이 막는다
+    (``STAGE_CONFLICT``). 엔진 파일은 그대로 둔다(499줄 · 500줄 래칫).
+    """
+    return get_command(command_id).from_values[0] if replay else from_stage
 
 
 def _hold_active(sd: dict[str, Any]) -> tuple[bool, dict[str, Any] | None]:

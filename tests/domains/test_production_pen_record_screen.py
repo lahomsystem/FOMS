@@ -35,9 +35,9 @@ ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production"
 CHECK = ROOT / "tests/support/production_pen_node_checks.js"
 CSS = ROOT / "static/css/contexts/production/pen-record.css"
-PIN = "20261128q"
-VIEW_PIN = "20261129p"  # 보기 · 확대 JS(켬 · 꺼짐 같은 핀 — 2026-11-29 아래 줄 [크게] · [도면 수정 요청])
-CSS_PIN = "20261129a"  # pen-record.css 만 — 11-29 a: 보는 줄 이름 칸 안 줄임 · '‹ 닫기' 19px(UI 평가 G11 · D15)
+PIN = "20261129v"  # 쓰기 JS 셋(ink · touch · pen) — 11-29 v: 펜 닿음 문 · 손날 문(test_production_pen_input_1129)
+VIEW_PIN = "20261129v"  # 보기 · 확대 JS(켬 · 꺼짐 같은 핀 — 2026-11-29 아래 줄 [크게] · [도면 수정 요청] · v: 손날 문 · 쓰기 JS 셋 사슬)
+CSS_PIN = "20261129v"  # pen-record.css 만 — 11-29 v: 쓰는 화면 touch-action · 진단 띠 · 11-29 a: 보는 줄 이름 칸 안 줄임 · '‹ 닫기' 19px(UI 평가 G11 · D15)
 NOTE = {"version": 3, "by": "김재단", "at": "11/27 16:40", "view_url": "/api/files/view/orders/9/production/note3.png"}
 # 바탕 커밋(881aca26c) home_parts_overlays.html 의 도면 보기 — 스위치 꺼짐이면 한 글자도 같아야 한다(머리 줄 · 아래 줄).
 # 2026-11-29 아래 줄 [크게] · [도면 수정 요청](UI 평가 G9 · G5)은 켬 · 꺼짐 같이 더했다(아래 줄은 켬에서도 이 꼴 그대로)
@@ -61,7 +61,7 @@ BASE_VIEWER = """<div class="pp-view" data-pp-viewer role="dialog" aria-modal="t
 </div>"""
 BASE_VIEWER = "\n".join(line.lstrip() for line in BASE_VIEWER.split("\n"))  # 앱이 HTML 줄 앞 공백을 걷어 낸다 — 화면에 가는 꼴로 견준다
 BASE_VIEWER_BOTTOM = BASE_VIEWER.split('<div class="pp-vbot">', 1)[1].rsplit("</div>", 1)[0]
-NEW_MARKERS = ("data-note-", "pp-ptag", "pen-record.css", "foms-production-pen", "data-pp-pbar", "pp-view--pen", PIN,
+NEW_MARKERS = ("data-note-", "pp-ptag", "pen-record.css", "foms-production-pen", "data-pp-pbar", "pp-view--pen",  # 핀 글자는 보기 · 확대 JS 와 같아 뺀다
                "data-pp-pen", "data-pp-ptext", "data-pp-ptoast", "생산 기록")
 
 
@@ -203,6 +203,7 @@ def test_켬_기록_있는_카드는_속성_넷과_딱지_바뀌기_전은_data_
     assert not re.search(r"<script[^>]+foms-production-pen", html)
     assert f'data-pp-pen-ink="/static/js/production/foms-production-pen-ink.js?v={PIN}"' in html
     assert f'data-pp-pen-js="/static/js/production/foms-production-pen.js?v={PIN}"' in html
+    assert f'data-pp-pen-touch="/static/js/production/foms-production-pen-touch.js?v={PIN}"' in html  # 닿음 문 · 손날 문(ink 다음 · pen 앞)
     assert f"pen-record.css?v={CSS_PIN}" in html
     assert f"foms-production-parts-viewer.js?v={VIEW_PIN}" in html and f"foms-production-parts-zoom.js?v={VIEW_PIN}" in html
     assert "20261127y" not in html and html.count("foms-production-parts-viewer.js") == 1  # 켬 · 꺼짐 같은 핀 하나
@@ -249,7 +250,7 @@ def test_원문_계약() -> None:
     assert "window.fomsMutationFetch" in pen and "var data = body.data || {}; // 앞 층 거절은 data: null" in pen  # parts.js post() · handle() 과 같은 길
     assert "REFUSE[data.code || body.code] || REFUSE.SAVE_FAILED" in pen and "opts.headers['X-CSRFToken'] = window.fomsCsrfToken()" in pen
     assert "'/api/production/drawing-notes'" in pen and "form.append('ink', blob, 'ink.png')" in pen
-    assert "!inking()" in zoom and "ink.style.transform = img.style.transform" in zoom
+    assert "!held" in zoom and "t.refuse(e)" in zoom and "ink.style.transform = img.style.transform" in zoom
     assert "if (!card || !viewer || penEditing()) { return; }" in viewer  # 쓰는 동안 다시 안 그림(§6-3 끝)
     css = CSS.read_text(encoding="utf-8")
     assert ".pp-pbar { flex: 0 0 52px; height: 52px;" in css and "--pp-pen: #5a67d8;" in css
@@ -295,7 +296,8 @@ def test_펜_마우스는_쓰고_손가락은_안_쓴다_되돌리기_저장_잠
                       {"do": "btn", "v": "redo"}, {"do": "btn", "v": "save"}])
     opened, editing, finger, pen, mouse, undo1, undo2, redo, saved = out
     assert (opened["has_pen"], opened["loaded"], opened["write"]) == (False, [], {"hidden": False, "text": "기록 쓰기"})  # 첫 화면 값 0
-    assert editing["loaded"] == [f"/static/js/production/foms-production-pen-ink.js?v={PIN}", f"/static/js/production/foms-production-pen.js?v={PIN}"]
+    assert editing["loaded"] == [f"/static/js/production/foms-production-pen-ink.js?v={PIN}", f"/static/js/production/foms-production-pen-touch.js?v={PIN}",
+                                 f"/static/js/production/foms-production-pen.js?v={PIN}"]
     assert (editing["editing"], editing["edit_cls"], editing["view_hidden"], editing["edit_hidden"], editing["vbot_hidden"]) == (True, True, True, False, True)
     assert editing["title"] == "도면 2/3 · 생산 기록" and editing["ink"] and editing["gets"][0]["url"].startswith("/api/production/drawing-notes?order_id=")
     assert editing["save"] == {"disabled": True, "text": "저장"} and editing["undo"] and editing["redo"]  # 바뀐 것이 없으면 잠김

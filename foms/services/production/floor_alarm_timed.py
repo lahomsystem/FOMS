@@ -59,7 +59,7 @@ def due_by_factory(db: Any, today: datetime.date) -> dict[int, list[str]]:
               .order_by(Order.id.asc()).all())
     out: dict[int, list[str]] = {}
     for order in orders:
-        if today not in [ship_day for ship_day, _kind in order_ship_dates(order, today)]:
+        if today not in [ship_day for ship_day, _kind in order_ship_dates(order)]:
             continue
         sd = order.structured_data if isinstance(order.structured_data, dict) else {}
         for factory in present_factories(sd) or (DEFAULT_FACTORY,):

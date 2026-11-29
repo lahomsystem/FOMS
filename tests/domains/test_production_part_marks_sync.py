@@ -312,7 +312,8 @@ def test_sync_js_reuses_parts_card_fixer_not_a_copy():
         assert f"function {name}(" not in sync, f"{name} 를 받아 오기 JS 에 복사하면 안 된다"
     # 내 확인 창 · 저장 중 카드는 건너뛰고, 그 판은 since 를 옮기지 않는다
     assert "if (cards.held(card)) { complete = false; return; }" in sync
-    assert "if (applyMarks(marks) && settled) { since = next; }" in sync  # 막힘 칸도 걸린 카드를 건너뛰면 since 를 안 옮긴다
+    assert "var drawn = applyMarks(marks);" in sync  # 막힘 칸도 걸린 카드를 건너뛰면 since 를 안 옮긴다
+    assert "if (applyFinish(finish) && drawn && settled) { since = next; }" in sync  # 검수 카드 [제작 완료](답 78)도 같은 규칙
     assert "if (!force && cards.held(card)) { complete = false; return; }" in sync
     assert "pending.cards.indexOf(card) >= 0" in parts
 

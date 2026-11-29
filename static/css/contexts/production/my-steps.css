@@ -50,10 +50,8 @@
   }
 }
 @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
-  /* '작업 중' 탭 카드는 그림 칸을 뺀 글 카드(UI 평가 D1 갈래 2 — 그림 든 카드 364px 라 카드 11장 · 5명이 3.2화면이었다). 이름 · 시공일 · 품목 ·
-     다른 공정 · 단추는 날짜 판 카드와 같은 조각 그대로. 그림은 이름 줄 › 작업 시트에서 본다. 화면 밖 자리표시도 글 카드 키보다 작게 */
-  .fpf-crew .pp-card .pp-img { display: none; }
-  .fpf-crew .pp-grid[data-pp-grid] .pp-card { contain-intrinsic-size: 150px; }
+  /* '작업 중' 탭 카드 = 날짜 판 카드와 같은 그림 카드(사장님 2026-11-29 답 79 "그림 되살리기" — 11-29 D1 글 카드를 되돌림). 그림을 누르면
+     크게 보기, 자리표시 · 카드 키 일괄은 parts.css 그대로 */
   .fpf-none__btn { min-height: max(48px, calc(44px / var(--foms-ui-zoom, 1))); }
   .fpf-none__btns { gap: max(8px, calc(8px / var(--foms-ui-zoom, 1))); }
 }

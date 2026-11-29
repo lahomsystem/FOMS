@@ -78,6 +78,7 @@
     var s = { objs: [], saved: '[]', hist: [], redo: [], tool: 'pen', color: COLORS[0], width: 5, enabled: false, dead: false,
       active: null, svg: null, lastG: null, base: { w: BASE_W, h: Math.round(BASE_W * 0.7) }, natural: { w: BASE_W, h: 0 }, textAt: null };
     function changed() { if (opts.onChange) { opts.onChange(); } }
+    function gate(k, e, a) { var t = window.FomsPenTouch; return t ? t[k](e, a) : 'ok'; } // 닿음 문(foms-production-pen-touch.js — 펜 끝이 닿아 있을 때만)
 
     // ── 그리기 ──
     function draw(o, i) {
@@ -158,7 +159,7 @@
       return { type: 'pen', points: [p[0], p[1]], stroke: s.color, strokeWidth: s.width };
     }
     function down(e) {
-      if (s.dead || !s.enabled || !s.svg || e.pointerType === 'touch' || s.active || e.button > 0) { return; } // 손가락은 zoom 파일 몫
+      if (s.dead || !s.enabled || !s.svg || e.pointerType === 'touch' || s.active || e.button > 0 || gate('down', e) !== 'ok') { return; } // 손가락은 zoom 파일 몫 · 뜬 펜은 닿음 문
       e.preventDefault(); // 호환 mouse 사건(확대 파일의 끌기) · 초점 옮김을 막는다
       commitText();
       try { if (stage.setPointerCapture) { stage.setPointerCapture(e.pointerId); } } catch (err) { /* 잡기를 못 해도 쓰기는 된다 */ }
@@ -190,6 +191,8 @@
     }
     function move(e) {
       var a = s.active;
+      var g = gate('move', e, a); // 닿음이 끊김(pointerup 을 놓쳐도) = 선 끝 · pointerdown 없이 다시 닿음 = 새 선
+      if (g === 'start') { down(e); return; } if (g === 'end') { up({ type: 'pointerup', pointerId: e.pointerId }); return; }
       if (!a || a.id !== e.pointerId) { return; }
       e.preventDefault();
       if (a.tool === 'erase') { erase(e); return; }
@@ -220,7 +223,7 @@
       }
       paint();
     }
-    var handlers = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up };
+    var handlers = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up, lostpointercapture: up }; // 잡기 풀림도 선 끝
     Object.keys(handlers).forEach(function (k) { stage.addEventListener(k, handlers[k]); });
 
     // ── 밖으로 ──

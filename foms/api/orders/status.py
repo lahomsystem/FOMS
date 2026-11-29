@@ -41,7 +41,7 @@ from foms.services.orders.complete_path_policy import (
     rejects_completed_field_write,
     use_cs_complete_response_body,
 )
-from foms.services.orders.status_constants import AS_OVERLAY_PRESERVE_WORKFLOW_STAGE
+from foms.services.orders.status_constants import STATUS_WRITE_PRESERVE_WORKFLOW_STAGE
 from foms.services.orders.stage_override import (
     AS_OVERLAY_BLOCK_MESSAGE,
     AS_OVERLAY_STATUSES,
@@ -290,8 +290,8 @@ def _sync_erp_stage(order: Order, new_status: str, user_id: Any, db: Any, *, bul
     old_stage = (workflow.get("stage") or "").strip()
     # AS overlay 는 본공정 stage 를 덮지 않는다(STATE-AS-01). AS 완료 전이가 stage 를
     # 되돌리지 않아 한 번 덮이면 고착하고, 그 주문이 도면·생산·시공 큐에서 빠진다
-    # (2026-09-04 운영 실측 62건). 이벤트는 그대로 남기되 write 만 건너뛴다.
-    stage_write_skipped = new_status in AS_OVERLAY_PRESERVE_WORKFLOW_STAGE
+    # (2026-09-04 운영 실측 62건). '보류'도 같다(단계 배지에 ON_HOLD · 도면 작업실에서 빠짐, 2026-11-29). 이벤트는 남기고 write 만 건너뛴다.
+    stage_write_skipped = new_status in STATUS_WRITE_PRESERVE_WORKFLOW_STAGE
     if new_status in STATUS and not stage_write_skipped:
         workflow = dict(workflow)
         workflow["stage"] = new_status

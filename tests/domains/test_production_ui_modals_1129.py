@@ -321,8 +321,8 @@ def test_D14_꼴_싣는_차례_저장_중_잠금():
     scripts = (TPL / "home_scripts.html").read_text(encoding="utf-8")
     order = [scripts.index(f"foms-production-parts{n}.js") for n in ("-modal", "-crew", "-give", "-finish", "-near", "")]
     assert order == sorted(order)
-    for name, pin in (("parts-finish", "20261129m"), ("parts-near", "20261129n"), ("parts", "20261129q"), ("parts-modal", "20261129d")):  # parts-near 11-29 n: R2 · parts 11-29 q: 일괄 단추 '모두'(D6 ①)
+    for name, pin in (("parts-finish", "20261129t"), ("parts-near", "20261129n"), ("parts", "20261129q"), ("parts-modal", "20261129d")):  # parts-near 11-29 n: R2 · parts 11-29 q: 일괄 단추 '모두'(D6 ①)
         assert f"foms-production-{name}.js') }}}}?v={pin}\" defer" in scripts, name
-    assert "parts.css') }}?v=20261129q" in (TPL / "home_styles.html").read_text(encoding="utf-8")
+    assert "parts.css') }}?v=20261129s" in (TPL / "home_styles.html").read_text(encoding="utf-8")
     for name in ("parts", "parts-modal", "parts-finish", "parts-near"):
         assert len((JS / f"foms-production-{name}.js").read_text(encoding="utf-8").splitlines()) < 300, name

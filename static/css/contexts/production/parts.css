@@ -497,5 +497,12 @@ body:has(.pp-modal:not([hidden])) { overflow: hidden; }
   .pp-grid[data-pp-grid]:not(.is-need) .pp-actbox { min-height: var(--pp-act-min); justify-content: flex-end; }
   .pp-grid[data-pp-grid]:not(.is-need) .pp-why { bottom: 62px; }
 }
+/* 글자를 키운 가로 태블릿(html[data-foms-fs], 100% 보다 클 때만 — 0.x 는 작게)은 카드 품목 줄 "치수 · 색 · 품목 이름"(G3 순서 그대로)을
+   세 줄까지 꺾는다(사장님 2026-11-29 답 78 '남은 작은 것' — 150% 에서 색 · 품목 이름이 한 줄 말줄임에 잘렸다). 운영 90일 품목 줄 글 폭
+   (14px, 317개 — 가운데 359 · 99번째 597 · 가장 긴 691px): 150% 1280 두 칸 판(품목 칸 308px)에서 한 줄은 94% · 두 줄은 21% · 세 줄은 1% 가 잘린다.
+   줄이 꺾일 때만 키가 는다(그 판 카드 키 일괄 1fr 로 판 전체가 같이). 100%(속성 없음)는 한 줄 그대로 — 100% 카드 키가 안 바뀐다. */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  html[data-foms-fs]:not([data-foms-fs^="0."]) .pp-card .fph-dr__pr { -webkit-line-clamp: 3; line-clamp: 3; }
+}
 /* [도면 수정 요청] 창 폭은 글자 배율을 따른다(C04 — 640px 고정이라 150% 에서 사진 칸이 첫 화면 밖). 화면 폭(배율로 나눈) − 32px 까지 */
 .foms-prod-home .pp-modal.pp-rq .foms-prod-change-modal__dialog { max-width: min(calc(640px * var(--foms-fs, 1)), calc(100vw / var(--foms-ui-zoom, 1) - 32px)); }

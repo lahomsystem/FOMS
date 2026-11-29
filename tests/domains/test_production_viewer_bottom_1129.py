@@ -31,7 +31,7 @@ from tests.support.production_part_claim_seed import login, make_user
 ROOT = Path(__file__).resolve().parents[2]
 CHECK = ROOT / "tests/support/production_viewer_zoom_node_checks.js"
 PARTS_CSS = ROOT / "static/css/contexts/production/parts.css"
-PIN = "20261129p"
+PIN = "20261129v"  # 11-29 v: 펜 입력 손날 문(확대 usable(e)) · 쓰기 JS 셋 사슬
 CARRIER = '<span class="pp-req" data-pp-req data-pp-req-opts="'
 BOTTOM = re.compile(r'data-pp-v-by></span>\s*'
                     r'<button type="button" class="foms-prod-home__btn pp-vbig" data-pp-v-big aria-pressed="false">크게</button>\s*'
@@ -206,4 +206,4 @@ def test_원문_계약과_핀() -> None:
         assert f"js/production/foms-production-{name}.js') }}}}?v={pin}\" defer></script>" in scripts, name
     assert scripts.count("foms-production-parts-viewer.js") == 1  # 펜 켬 · 꺼짐 같은 파일 · 같은 핀
     styles = (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
-    assert f"css/contexts/production/parts.css') }}}}?v=20261129q" in styles  # 11-29 g: 카드 · 아래 줄 · 창 셋 합친 parts.css
+    assert f"css/contexts/production/parts.css') }}}}?v=20261129s" in styles  # 11-29 g: 카드 · 아래 줄 · 창 셋 합친 parts.css
