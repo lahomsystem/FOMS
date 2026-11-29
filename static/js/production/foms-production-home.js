@@ -234,14 +234,14 @@
     var stamped = main && main.contains(root) ? Number(main.getAttribute('data-foms-shell-checked-at')) : 0;
     return Math.max(stamped > 0 ? stamped : openedAt, G.syncedAt || 0);
   }
-  // 끊김이면 '방금 받음' 자리에도 받은 시각("20:23에 받음") — 빨간 띠 '20:23에 받은 것'과 같은 시각(UI 평가 D1)
+  // 끊김이면 '방금 받음' 자리에 받은 시각만("20:23") — 빨간 띠 '20:23에 받은 것'과 같은 시각(UI 평가 D1 · 폰 좁은 칸에서도 안 잘림)
   function tick() {
     if (!sync || !document.contains(root)) { return; }
     var at = loadedAt();
     var minutes = Math.max(0, Math.floor((Date.now() - at) / 60000));
     var d = new Date(at);
     var hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
-    sync.textContent = !navigator.onLine ? hm + '에 받음' : (minutes < 1 ? '방금 받음' : (minutes + '분 전에 받음'));
+    sync.textContent = !navigator.onLine ? hm : (minutes < 1 ? '방금 받음' : (minutes + '분 전에 받음'));
     sync.classList.toggle('is-stale', minutes >= 10);
     if (syncAt) { syncAt.textContent = hm; }
   }

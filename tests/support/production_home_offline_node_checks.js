@@ -1,6 +1,6 @@
 // 생산 첫 화면 끊김 · 오류 글(UI 평가 D1 · D2, 2026-11-29) — 서버가 그린 진짜 첫 화면(argv[2], 파트 계정 태블릿 날짜 탭) 위에서 Node 로.
 // tests/domains/test_production_ui_review_1129_sheet.py 가 부른다. want = argv[3] {offline, server}.
-// D1: 끊기면(navigator.onLine = false + 창 'offline') 머리 줄 '방금 받음' 자리에 받은 시각 "HH:MM에 받음"(빨간 띠 '…에 받은 것'과 같은 시각),
+// D1: 끊기면(navigator.onLine = false + 창 'offline') 머리 줄 '방금 받음' 자리에 받은 시각만 "HH:MM"(빨간 띠 '…에 받은 것'과 같은 시각),
 //     다시 이어지면 '방금 받음'.
 // D2: 날 장 받기 — 서버가 500 으로 답함 = 오류 글 · 받기 전 실패(fetch 거절) = 끊김 글 · 다른 날 머리글(서버는 답함) = 오류 글.
 'use strict';
@@ -67,7 +67,7 @@ const res = (status, day) => ({ ok: status >= 200 && status < 300, status, heade
   out.band = $('[data-foms-home-sync-at]').textContent;
   assert.ok(home.classList.contains('is-offline'), '끊김 띠');
   assert.strictEqual(out.band, HM, '빨간 띠 시각');
-  assert.strictEqual(out.offline, HM + '에 받음', "끊김이면 '방금 받음' 자리에 받은 시각");
+  assert.strictEqual(out.offline, HM, "끊김이면 '방금 받음' 자리에 받은 시각만");
   ctx.navigator.onLine = true;
   fire('online');
   out.back = sync();
