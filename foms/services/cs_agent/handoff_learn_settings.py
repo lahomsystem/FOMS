@@ -12,8 +12,8 @@ from __future__ import annotations
 
 from foms.services.cs_agent.settings_field import KIND_BOOL, KIND_INT, Field
 
-__all__ = ["AUTO_FIELD", "CACHE_FIELD", "CASES_FIELD", "EDIT_LEARN_FIELD", "GROUP_HANDOFF_LEARN", "HANDOFF_LEARN_FIELD",
-           "HANDOFF_LEARN_FIELDS", "LINK_CALLS_FIELD", "LINK_FIELD"]
+__all__ = ["AUTO_FIELD", "BACK_FIELD", "CACHE_FIELD", "CASES_FIELD", "EDIT_LEARN_FIELD", "GROUP_HANDOFF_LEARN",
+           "HANDOFF_LEARN_FIELD", "HANDOFF_LEARN_FIELDS", "LINK_CALLS_FIELD", "LINK_FIELD"]
 
 GROUP_HANDOFF_LEARN = "넘긴 상담 배우기 → 회사 지식 제안"
 HANDOFF_LEARN_FIELD, CASES_FIELD = "handoff_learn_enabled", "handoff_learn_cases"
@@ -24,6 +24,9 @@ CACHE_FIELD = "handoff_learn_cache_enabled"
 #: 밤 배우기 끝에 지식 이어 붙이기(설계 글 2026-11-26 7.1 · 7.2 — :mod:`.handoff_learning_link`). 처음 끔 — 끄면 모델을 부르지
 #: 않는다. 한 밤 부르기 횟수 상한(한 번에 지식 20개까지).
 LINK_FIELD, LINK_CALLS_FIELD = "handoff_learn_link_enabled", "handoff_learn_link_calls"
+#: 밤 뒷길 — 새로 생기거나 이름표가 바뀐(합친) 지식을 그 이름을 말하는 옛 지식에도 잇기(설계 글 2026-11-29 연결 수명 단계 4 —
+#: :mod:`.handoff_learning_back`). 처음 끔 — 끄면 표를 읽지 않고 이어 붙이기가 예전 그대로.
+BACK_FIELD = "handoff_learn_link_back"
 
 HANDOFF_LEARN_FIELDS: tuple[Field, ...] = (
     Field(HANDOFF_LEARN_FIELD, "넘긴 상담 배우기", KIND_BOOL, False, GROUP_HANDOFF_LEARN,
@@ -50,4 +53,8 @@ HANDOFF_LEARN_FIELDS: tuple[Field, ...] = (
                "여쭤요"),
     Field(LINK_CALLS_FIELD, "이어 붙이기 한 밤 횟수", KIND_INT, 3, GROUP_HANDOFF_LEARN, low=1, high=10, unit="번",
           help="한 밤에 이어 붙이기를 부르는 횟수 상한이에요. 한 번에 지식 20개까지 봐요. 학습 돈 상한 안에서만 불러요"),
+    Field(BACK_FIELD, "새로 생기거나 합친 지식을 옛 지식에도 잇기", KIND_BOOL, False, GROUP_HANDOFF_LEARN,
+          help="켜면 이어 붙이기가 그 밤 새로 생기거나 이름이 바뀐(합친) 지식의 이름을 글에 말하는 옛 지식도 같이 봐요. 그 밤 "
+               "새로 배운 지식이 먼저이고 남는 자리에 한 번에 10개까지예요. 넣는 규칙은 이어 붙이기와 같아요. "
+               "'밤 배우기 끝에 지식 이어 붙이기'가 켜져 있어야 돌아요"),
 )

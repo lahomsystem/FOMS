@@ -61,6 +61,18 @@ class BrainRejectedError(BrainTargetError):
         self.reject_code = reject_code
 
 
+class BrainLinkKeepError(BrainTargetError):
+    """그대로 두려는 연결이 지금 규칙(허용 짝 · 좁힘 · 링크 제약 · 연결 개수 · 바깥 자리)을 못 지난다 — 닫아야 한다(연결 수명 3.4)."""
+
+    code = "BRAIN_LINK_KEEP"
+
+
+class BrainHumanLinkError(BrainTargetError):
+    """지우려는 지식에 사람이 이은 연결이 닿아 있다 — 지우면 그 연결도 닫혀서 막는다(은퇴로 대신 — 연결 수명 단계 5)."""
+
+    code = "BRAIN_HUMAN_LINK"
+
+
 class BrainOpenProposalError(BrainTargetError):
     """그 항목에 열린 제안이 있다 — '아직 맞음'은 제안함에서 그 제안을 먼저 결정한 뒤에."""
 

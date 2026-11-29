@@ -50,7 +50,8 @@ UI_BUTTONS = {"propose_edit", "propose_retire", "propose_delete", "item_rollback
               "bulk_apply", "recheck", "release_rollback", "reopen",  # 방금 정한 것 되돌리기(사장님 2026-11-20)
               "answer_question",  # ③ 질문 카드 답 한 번에 저장(설계서 2026-11-26 온톨로지 잇기 3.2)
               "learned_seen", "learned_fix", "learned_undo",  # AI 가 배운 것 살펴보기(사장님 2026-11-19 — ADMIN 만)
-              "merge_undo"}  # 합치기 되돌리기(설계 글 2026-11-29 6절 — ADMIN 만)
+              "merge_undo",  # 합치기 되돌리기(설계 글 2026-11-29 6절 — ADMIN 만)
+              "recheck_link"}  # 연결 다시 보기 — 그대로 두기 · 닫기(연결 수명 설계 글 2026-11-29 — ADMIN 만 · 폰 됨)
 
 
 @pytest.fixture
@@ -74,7 +75,7 @@ def test_every_button_is_a_named_action_with_a_runner_route_and_policy(app):
         assert action.endpoint in rules and "POST" in rules[action.endpoint].methods, action.name
         assert manifest[action.endpoint]["mode"] == "guard", action.name
     assert actions.ACTIONS["release_rollback"].admin_only
-    assert {a.name for a in actions.ACTIONS.values() if a.phone} == {"apply", "recheck"}  # D103 휴대폰
+    assert {a.name for a in actions.ACTIONS.values() if a.phone} == {"apply", "recheck", "recheck_link"}  # D103 휴대폰
     assert actions.known_names() >= UI_BUTTONS | {"import", "expire", "propose_create", "propose_link"}
 
 

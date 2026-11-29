@@ -28,7 +28,8 @@ from sqlalchemy import select
 from foms.persistence.brain.models import BrainChange, BrainObject
 from foms.services.brain.ai_gates import blocking, run_ai_gates
 from foms.services.brain.constants import (
-    AGENT_WORK_TYPES, CHANGE_OPEN, CHANGE_REJECTED, CONFIRMED, OBSERVED, GRADE_A, GRADE_B, GRADES, KEY_RE, MAX_EVIDENCE, MAX_REASON,
+    AGENT_WORK_TYPES, CHANGE_OPEN, CHANGE_REJECTED, CONFIRMED, OBSERVED, GRADE_A, GRADE_B, GRADES, KEY_RE, LINK_KEEP_ACTION,
+    MAX_EVIDENCE, MAX_REASON,
     MAX_REF, OP_CREATE, OP_DELETE, OP_LINK_ADD, OP_LINK_REMOVE, OP_RETIRE, OP_UPDATE, STATUS_ACTIVE, STATUS_RETIRED,
     TYPE_GRADES, external_type, heavier_grade, link_allowed, value_problems,
 )
@@ -320,7 +321,8 @@ def propose_link(session: Any, *, op: str, kind: str, from_key: str, to_key: str
     if source is None or to_type is None or (adding and not link_allowed(source.item_type, kind, to_type)):
         raise BrainTargetError(f"허용하지 않는 링크 짝이다: {kind}")
     link = current_link(session, kind, from_key, to_key)
-    if adding and link is not None:
+    # 연결 다시 보기 '그대로 두기'(:mod:`.link_life_act`)만 지금 연결의 새 판을 더한다 — 기준 판이 지금 연결 판일 때
+    if adding and link is not None and not (action == LINK_KEEP_ACTION and base_version == link.version):
         raise BrainTargetError("이미 있는 링크다")
     if adding:
         check_link_rules(session, source, kind, to_key, to_type, kst_day(now or now_utc_naive()))  # 7.8 다음 1 · 14

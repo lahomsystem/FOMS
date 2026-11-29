@@ -4,7 +4,8 @@
   잇기는 CS 팀장에게 '잇기 없음' — 같은 모집단의 대조군).
 - 글이 다른 지식 이름(이름 · 다른 이름)을 말하는데 안 이어진 짝: 이을 수 있음 / 틀이 막음, 이미 이어진 짝 · 3자 미만 이름은 뺀다.
 - 새 지식이 생긴 날 이어진 비율(최근 30일): 다음 날 이어진 것 · 창 밖 옛 지식은 세지 않는다.
-- 잇기 뒤 글이 바뀐 끝 항목 수: 잇기 뒤 고친 항목만(잇기 없는 항목을 고친 것은 대조군).
+- 다시 볼 연결 수(연결 수명 설계 글 2026-11-29 단계 1): 이을 때 판과 지금 판의 이름 · 글을 견준다 — 끝(제품) 글만 바뀐 '적용'은
+  세지 않고(Q2) 시작 글이 바뀐 사람 연결은 센다, 다시 확인 칸 수와 같다 · 은퇴 지식에서 나가는 연결 수(연결 없는 은퇴는 대조군).
 - 온톨로지 능력 질문 응답의 ``linked_pct`` · 품질 수 API 의 ``linking`` 칸.
 - 쓰인 횟수 정렬: 판 줄 칸(아무도 올리지 않음)이 아니라 따로 센 합으로 — 세기 전 순서가 대조군.
 
@@ -21,12 +22,14 @@ from db import db_session
 from foms.persistence.brain.models import BrainLink
 from foms.services.brain.apply import apply_change
 from foms.services.brain.ontology_view import _coverage, ontology_summary, ontology_type
-from foms.services.brain.proposals import Proposer, propose_update
+from foms.services.brain.link_life import recheck_links_view
+from foms.services.brain.proposals import Proposer, propose_retire, propose_update
 from foms.services.brain.quality import MIN_MENTION, link_measures, linked_share, mention_pairs, quality_counts
 from foms.services.brain.scope import viewer_of
 from foms.services.brain.usage import READER_CS, count_reads
 from foms.services.cs_agent.onto_find import RULE_TYPES, _rules
 from foms.services.cs_agent.onto_follow import _linked
+from models import User
 from tests.support.brain_support import NOW, REASON, create, link, person
 
 TODAY = datetime.date(2026, 11, 3)  # NOW(11-02 한국 10시) 다음 날
@@ -96,8 +99,33 @@ def test_same_day_link_rate_in_the_last_30_days(who):
     assert cs == {"days": 30, "new": 9, "linked": 2, "pct": 22}
 
 
-def test_items_changed_after_their_link_are_counted(who):
-    assert link_measures(db_session, who["admin"], today=TODAY)["changed_after_link"] == 1  # 큰 문짝만(규칙 나는 잇기 없음)
+def _admin_user():
+    return db_session.query(User).filter_by(username="lm_admin").one()
+
+
+def test_recheck_links_matches_queue_total(who):
+    # 끝(제품) 글만 바뀐 '적용'은 다시 볼 줄이 아니다(연결 수명 12절 Q2) — 옛 셈(판만 봄)은 큰 문짝을 1로 셌다
+    measures = link_measures(db_session, who["admin"], today=TODAY)
+    assert "changed_after_link" not in measures and (measures["recheck_links"], measures["retired_out"]) == (0, 0)
+    later = NOW + datetime.timedelta(hours=3)
+    fix = propose_update(db_session, key="common/m-rule-a", base_version=1, after={"text": "합성 큰 문짝은 여닫이 하나만"},
+                         reason=REASON, proposer=Proposer.user(_admin_user().id), now=later, known="")
+    apply_change(db_session, fix.id, actor=_admin_user(), now=later)  # 시작(규칙) 글이 바뀜 — 사람이 이은 연결
+    db_session.commit()
+    for viewer in (who["admin"], who["cs_mgr"]):
+        assert link_measures(db_session, viewer, today=TODAY)["recheck_links"] == 1
+    assert recheck_links_view(db_session, who["admin"], today=TODAY)["total"] == 1  # 다시 확인 칸과 같은 셈
+
+
+def test_retired_out_count(who):
+    later = NEXT_DAY + datetime.timedelta(hours=1)
+    for key in ("common/m-late-rule", "common/m-old"):  # 나가는 연결이 있는 것 · 없는 것(대조군)
+        made = propose_retire(db_session, key=key, base_version=1, reason=REASON, proposer=Proposer.user(_admin_user().id),
+                              now=later)
+        apply_change(db_session, made.id, actor=_admin_user(), now=later)
+    db_session.commit()
+    measures = link_measures(db_session, who["admin"], today=TODAY)
+    assert (measures["retired_out"], measures["recheck_links"]) == (1, 1)
 
 
 def test_quality_api_and_ontology_carry_the_new_fields_without_touching_old_ones(who, app):

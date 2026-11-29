@@ -25,8 +25,9 @@ from sqlalchemy import func, select
 from foms.persistence.brain.models import BrainChange
 from foms.services.brain.apply import AUTO_ACTION, apply_change
 from foms.services.brain.constants import CHANGE_APPLIED, OBJECT_OPS, OP_CREATE, OP_LINK_ADD, OP_LINK_REMOVE, OP_UPDATE
-from foms.services.brain.errors import BrainPermissionError, BrainShapeError, BrainTargetError
+from foms.services.brain.errors import BrainHumanLinkError, BrainPermissionError, BrainShapeError, BrainTargetError
 from foms.services.brain.inbox import card_title, card_title_of
+from foms.services.brain.link_life import touching
 from foms.services.brain.proposals import (
     Proposer, after_values, propose_delete, propose_link, propose_rollback, propose_update,
 )
@@ -103,9 +104,10 @@ def _row(session: Any, change: BrainChange) -> dict[str, Any]:
         link = current_link(session, change.link_kind, change.link_from, change.link_to)
         ends = [current_object(session, key) for key in (change.link_from, change.link_to)]
         names = [card_title_of(row) if row is not None else key for row, key in zip(ends, (change.link_from, change.link_to))]
+        # 그 뒤 사람이 그 연결의 새 판을 썼으면(연결 다시 보기 '그대로 두기') '없음'이 아니라 '그 뒤 사람이 봄'
+        state = "gone" if link is None else "live" if link.change_id == change.id else "changed"
         return {**base, "key": change.link_from, "title": names[0], "text": f"{names[0]} → {names[1]}", "before": "",
-                "now": "", "state": "live" if link is not None and link.change_id == change.id else "gone",
-                "can_fix": False, "can_undo": True}
+                "now": "", "state": state, "can_fix": False, "can_undo": state != "changed"}
     current = current_object(session, change.item_key)
     state = "gone" if current is None else "live" if current.change_id == change.id else "changed"
     old = before.get("text") if isinstance(before.get("text"), str) else ""
@@ -172,6 +174,8 @@ def undo(session: Any, change_id: Any, *, actor: Any, now: datetime.datetime) ->
         current = current_object(session, change.item_key)
         if current is not None and current.change_id != change.id:  # 뒤 고침을 덮거나 지우지 않는다
             raise BrainTargetError("그 뒤에 또 바뀐 지식이다 — 회사 지식에서 직접 고친다")
+        if current is not None and change.op == OP_CREATE and touching(session, current.item_key)["human_links_closed"]:
+            raise BrainHumanLinkError("사람이 이은 연결이 있다 — 회사 지식 카드에서 은퇴로 한다")  # 지우면 그 연결도 닫힌다
         if current is not None and change.op == OP_CREATE:
             made = propose_delete(session, key=current.item_key, base_version=current.version, action="learned_undo",
                                   **common)

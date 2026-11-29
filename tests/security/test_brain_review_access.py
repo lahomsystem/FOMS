@@ -31,6 +31,7 @@ WRITES = {
     "brain_review_api.brain_answer": "MANAGER_MUTATION",  # ③ 답 한 번에 저장 — 사장님만은 서비스가 본다(2026-11-26)
     "brain_review_api.brain_bulk_apply": "MANAGER_MUTATION",
     "brain_review_api.brain_recheck_confirm": "MANAGER_MUTATION",
+    "brain_review_api.brain_recheck_link": "MANAGER_MUTATION",  # 연결 다시 보기 — 사장님만은 서비스가 본다(연결 수명 11-29)
     "brain_review_api.brain_release_rollback": "ADMIN_OPS",
     "brain_review_api.brain_learned_seen": "ADMIN_OPS",  # AI 가 배운 것 살펴보기(사장님 2026-11-19 — ADMIN 만)
     "brain_review_api.brain_learned_fix": "ADMIN_OPS",

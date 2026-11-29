@@ -15,7 +15,8 @@
   종류가 정한 목록(:func:`.constants.value_problems` 와 같은 목록) 안인지 센다(반영 동작 밖에서 쓴 줄을 잡는다).
 - **재는 자**(설계서 2026-11-26 온톨로지 잇기 3.1 · 8절 — :func:`link_measures` · 품질 수 ``linking``): 잇기 없는 살아 있는
   지식 수 · 비율, 글이 다른 지식 이름을 말하는데 안 이어진 짝(지금 허용 짝으로 이을 수 있음 / 틀이 막음), 새 지식이 생긴 날
-  이어진 비율(최근 30일), 잇기 뒤 글이 바뀐 끝 항목 수(9절 끝줄). 조회 넷 + 파이썬 셈 — 지식이 수천 개 아래라 메모리에서 센다.
+  이어진 비율(최근 30일), 다시 볼 연결 수 · 은퇴 지식에서 나가는 연결 수(연결 수명 설계 글 2026-11-29 단계 1 — 이을 때 판과
+  지금 판의 이름 · 글을 견준다, :mod:`.link_life`). 조회 몇 개 + 파이썬 셈 — 지식이 수천 개 아래라 메모리에서 센다.
   온톨로지 화면의 '이어진 지식' 비율은 :func:`linked_share`(조회 둘).
 """
 
@@ -35,7 +36,8 @@ from foms.services.brain.constants import (
     link_allowed,
 )
 from foms.services.brain.errors import BrainLinkLimitError
-from foms.services.brain.labels import aliases_of, norm, pref_of
+from foms.services.brain.labels import MIN_MENTION, mention_labels, norm  # noqa: F401 — MIN_MENTION 은 옛 이름으로도 읽힌다
+from foms.services.brain.link_life import FROM_RETIRED, recheck_rows
 from foms.services.brain.scope import Viewer, scope_clause
 from foms.services.brain.store import in_force, is_current, kst_day
 
@@ -198,8 +200,9 @@ def item_rules(item_type: Optional[str], payload: Any = None) -> list[dict[str, 
 # ── 재는 자(설계서 2026-11-26 온톨로지 잇기 3.1 · 8절) ────────────────────────────────────────────────────────────────
 #: 새 지식이 생긴 날 이어졌나를 보는 창(최근 며칠 — 오늘 포함).
 SAME_DAY_WINDOW = 30
-#: 글 속 이름 찾기에서 뺄 아주 짧은 이름(띄어쓰기 뺀 글자 수 미만).
-MIN_MENTION = 3
+#: 그 항목을 부르는 이름(이름 · 한글 이름 · 다른 이름 — 숨은 이름은 뺌, 띄어쓰기 뺀 꼴 · :data:`MIN_MENTION` 자 이상). 정본은
+#: :func:`.labels.mention_labels`(밤 이어 붙이기 · 연결 수명이 같은 기준을 쓴다).
+_labels = mention_labels
 
 
 def _pct(part: int, whole: int) -> Optional[int]:
@@ -245,12 +248,6 @@ def linked_share(session: Any, viewer: Viewer, *, today: datetime.date) -> dict[
     alive = {row.item_key for row in objects if row.status == STATUS_ACTIVE}
     linked = len(alive & _linked_keys(_current_links(session, today), seen))
     return {"alive": len(alive), "linked": linked, "pct": _pct(linked, len(alive))}
-
-
-def _labels(row: Any) -> set[str]:
-    """그 항목을 부르는 이름(이름 · 한글 이름 · 다른 이름 — 숨은 이름은 뺌), 띄어쓰기 뺀 꼴 · :data:`MIN_MENTION` 자 이상."""
-    names = (row.name, pref_of(row.name or "", row.payload), *aliases_of(row.payload, hidden=False))
-    return {label for label in (norm(n) for n in names) if len(label) >= MIN_MENTION}
 
 
 def _can_link(first: str, second: str) -> bool:
@@ -313,36 +310,27 @@ def _same_day(session: Any, alive: dict[str, Any], seen: set[str], today: dateti
     return {"days": SAME_DAY_WINDOW, "new": len(born), "linked": linked, "pct": _pct(linked, len(born))}
 
 
-def _changed_after_link(links: list[Any], alive: dict[str, Any], seen: set[str]) -> int:
-    """잇기가 생긴 뒤 글이 바뀐 잇기 끝 항목 수 — 잇기 기록 시각 < 그 항목 지금 판 기록 시각(첫 판 · 같은 제안에서 함께
-    쓴 판은 뺌). 잇기는 판이 아니라 키에 붙어 글이 바뀌어도 그대로라 숫자만 띄운다(설계서 9절 끝줄)."""
-    changed: set[str] = set()
-    for row in links:
-        if not _countable(row.from_key, row.to_key, seen):
-            continue
-        for key in (row.from_key, row.to_key):
-            item = alive.get(key)
-            if (item is not None and item.version > 1 and row.recorded_at < item.recorded_at
-                    and not (row.change_id is not None and row.change_id == item.change_id)):
-                changed.add(key)
-    return len(changed)
-
-
 def link_measures(session: Any, viewer: Viewer, *, today: datetime.date) -> dict[str, Any]:
     """재는 자 — 볼 수 있는 · 유효 기간 안 · 반영 상태(살아 있는) 지식만 센다. 읽기만(자료를 쓰지 않는다).
 
+    잇기 뒤 바뀐 것은 판 번호가 아니라 **이을 때 판과 지금 판의 이름 · 글**로 센다(연결 수명 설계 글 단계 1 —
+    :func:`.link_life.recheck_rows` 하나: 다시 볼 연결 줄 전체 · 은퇴 지식에서 나가는 연결). 옛 셈(판만 봄)은 확인 날 · 다른
+    이름만 바뀐 판도 세어 부풀어 있었다 — 숫자가 내려간 것은 셈이 바뀐 것이지 고친 것이 아니다.
+
     Returns:
         ``{"alive", "unlinked", "unlinked_pct", "mention_pairs": {"open", "blocked"},
-        "same_day": {"days", "new", "linked", "pct"}, "changed_after_link"}`` — 비율은 백분율 정수(셀 것이 없으면 ``None``).
+        "same_day": {"days", "new", "linked", "pct"}, "recheck_links", "retired_out"}`` — 비율은 백분율 정수(셀 것이 없으면
+        ``None``).
     """
     objects = _visible_objects(session, viewer, today, BrainObject.item_type, BrainObject.name, BrainObject.text,
-                               BrainObject.payload, BrainObject.version, BrainObject.recorded_at, BrainObject.change_id)
+                               BrainObject.payload)
     seen = {row.item_key for row in objects}
     alive = {row.item_key: row for row in objects if row.status == STATUS_ACTIVE}
-    links = _current_links(session, today, BrainLink.recorded_at, BrainLink.change_id)
+    links = _current_links(session, today)
     unlinked = len(set(alive) - _linked_keys(links, seen))
     tied = {frozenset((row.from_key, row.to_key)) for row in links}
+    recheck = recheck_rows(session, viewer, today=today)
     return {"alive": len(alive), "unlinked": unlinked, "unlinked_pct": _pct(unlinked, len(alive)),
             "mention_pairs": mention_pairs(list(alive.values()), tied),
             "same_day": _same_day(session, alive, seen, today),
-            "changed_after_link": _changed_after_link(links, alive, seen)}
+            "recheck_links": len(recheck), "retired_out": sum(1 for row in recheck if FROM_RETIRED in row["reasons"])}

@@ -35,6 +35,7 @@ from foms.services.brain.constants import (
 from foms.services.brain.display import GATE_LABELS, approval_meaning, visibility_label
 from foms.services.brain.external import ref_cards
 from foms.services.brain.inbox_bins import bulk_ok_any_grade, card_bin, change_ends, label_only_change, ref_label
+from foms.services.brain.link_life import delete_lines
 from foms.services.brain.merge_view import merge_bits, merge_items
 from foms.services.brain.review_rules import AGENT_PREFIX, ai_cutoff, confirm_value, is_agent, phone_ok, week_start
 from foms.services.brain.schemas import diff_rows, edit_prop, edit_props
@@ -483,4 +484,5 @@ def inbox(session: Any, viewer: Viewer, *, now: datetime.datetime) -> dict[str, 
              "ends": {change.id: end for change, _cur, end in picked if end},
              "merges": merge_items(session, viewer, [c for c, _r in rows], now)}
     cards = sorted((_card(group, extra) for group in groups.values()), key=_card_order)
+    delete_lines(session, viewer, cards)  # 지우기 카드 — 함께 닫힐 연결 수 한 줄(연결 수명 설계 글 단계 5)
     return {"cards": cards, "counts": inbox_counts(session, viewer, now), "ai": ai_week(session, now, viewer)}
