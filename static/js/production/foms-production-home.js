@@ -234,21 +234,21 @@
     var stamped = main && main.contains(root) ? Number(main.getAttribute('data-foms-shell-checked-at')) : 0;
     return Math.max(stamped > 0 ? stamped : openedAt, G.syncedAt || 0);
   }
+  // 끊김이면 '방금 받음' 자리에도 받은 시각("20:23에 받음") — 빨간 띠 '20:23에 받은 것'과 같은 시각(UI 평가 D1)
   function tick() {
     if (!sync || !document.contains(root)) { return; }
     var at = loadedAt();
     var minutes = Math.max(0, Math.floor((Date.now() - at) / 60000));
-    sync.textContent = minutes < 1 ? '방금 받음' : (minutes + '분 전에 받음');
+    var d = new Date(at);
+    var hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    sync.textContent = !navigator.onLine ? hm + '에 받음' : (minutes < 1 ? '방금 받음' : (minutes + '분 전에 받음'));
     sync.classList.toggle('is-stale', minutes >= 10);
-    if (syncAt) {
-      var d = new Date(at);
-      syncAt.textContent = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
-    }
+    if (syncAt) { syncAt.textContent = hm; }
   }
   tick();
 
-  // ── 연결 끊김(D5) — 표시만. ──
-  function onlineState() { root.classList.toggle('is-offline', !navigator.onLine); }
+  // ── 연결 끊김(D5) — 표시만(머리 줄 받은 글도 같이 바꾼다). ──
+  function onlineState() { root.classList.toggle('is-offline', !navigator.onLine); tick(); }
   onlineState();
 
   // ── 창 리스너 · 타이머는 문서마다 한 번(셸 교체로 다시 실행돼도 쌓이지 않게) — 지금 화면 함수를 부른다 ──

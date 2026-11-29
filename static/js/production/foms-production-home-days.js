@@ -1,7 +1,7 @@
 /* 생산팀 첫 화면 '날짜' 탭 — 날 고르기. 설계서 §15.6 '날 고르기'(11-14, 예전 D5 '15장 다 보내고 보이기/숨기기'를 바꿨다).
  * 서버는 고른 날 장 하나만 그린다. 왼쪽 띠에서 다른 날을 누르면 그 날 장만 받아(GET 같은 주소 + view=day, 응답 머리글
  * X-FOMS-HOME-DAY = 받은 날) 끼우고, 한 번 받은 날은 화면에 남겨 다시 누르면 바로 보인다. 누르는 즉시 켜짐 표시를 바꾸고,
- * 받는 동안 '받는 중' 한 줄 + 지금 장 흐리게, 못 받으면 연결 안내 글(설계서 §8 한 가지). 받는 중에 또 누르면 앞 요청을 버리고
+ * 받는 동안 '받는 중' 한 줄 + 지금 장 흐리게, 못 받으면 끊김 글 · 서버가 답했는데 못 쓰면 오류 글(설계서 §8 · UI 평가 D2). 받는 중에 또 누르면 앞 요청을 버리고
  * (AbortController + 차례 번호) 마지막 누름만 반영한다. 날 단추는 진짜 링크(data-foms-erp-no-shell)라 이 파일이 묶이기 전에
  * 누르면 그 날 주소로 이동한다. 주소와 [다시 받기]도 그날로(replaceState — '도면 카드' 탭은 링크가 tab · part 를 싣는다).
  * 끼운 장의 도면 카드는 parts*.js 가 화면(root) 위임으로 받으므로 다시 묶을 것이 없다.
@@ -15,6 +15,8 @@
   root.setAttribute('data-foms-home-days-bound', '1');
 
   var OFFLINE_TEXT = '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.';
+  // 서버가 답했는데 그 장을 못 쓴 때(500 같은 오류 · 다른 날 · 빈 조각) — 끊김 글과 가른다(UI 평가 D2, 펜 저장 실패 글과 같은 꼴)
+  var SERVER_TEXT = '그날을 받지 못했어요. 잠시 뒤 다시 눌러 주세요.';
   var DAY_VIEW = 'day';
   var DAY_HEADER = 'X-FOMS-HOME-DAY';
   function toArr(list) { return [].slice.call(list); }
@@ -79,7 +81,9 @@
     } catch (e) {
       req = Promise.reject(e);
     }
+    var answered = false; // 서버 답을 받았는지(받기 전 실패 = 끊김)
     req.then(function (res) {
+      answered = true;
       if (!res.ok || res.headers.get(DAY_HEADER) !== key) { throw new Error('day ' + res.status); }
       return res.text();
     }).then(function (html) {
@@ -97,6 +101,7 @@
       if (seq !== dayReq.seq || (err && err.name === 'AbortError')) { return; }
       dayReq.ctl = null;
       showPane(''); // 옛 날 장을 새 날처럼 보이지 않게 — 안내 글만
+      if (answered && navigator.onLine !== false) { setDayBusy(false, SERVER_TEXT); return; }
       setDayBusy(false, OFFLINE_TEXT);
     });
   }

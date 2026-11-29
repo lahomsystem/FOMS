@@ -2,7 +2,7 @@
    스위치(flag_pen_record)가 켜졌을 때만 싣는다(생산 첫 화면 home_styles.html · 기록 있는 작업 시트 sheet.html).
    도면 보기 = 도면 위자드 꼴 머리 줄 한 줄 52px(키 고정) — 그 아래는 전부 도면. 큰 단추 · 옆 도구 줄 · 작은 그림 줄은 만들지 않는다
    (9번 답 "애들 장난감 같다" 거절). 단추 = 보이는 키 32~34px, 누르는 자리 44px(머리 줄 안에서 위아래로 넓힘 — 모습은 ::before 가 그린다).
-   글 13px · 제목 14px(calc(Npx * var(--foms-fs, 1))), 강조 = 생산 화면 보라 #5a67d8(11번 답). 보는 상태의 아래 줄(.pp-vbot)은 parts.css 그대로(12번 답).
+   글 13px · 제목 14px · 보는 줄 '‹ 닫기' 19px(calc(Npx * var(--foms-fs, 1))), 강조 = 생산 화면 보라 #5a67d8(11번 답). 보는 상태의 아래 줄(.pp-vbot)은 parts.css 그대로(12번 답).
    카드 딱지는 그림 칸 위에 얹는다(position: absolute) — 카드 높이가 1px 도 안 바뀐다. 인라인 style 없음(쓰는 층 자리만 JS 가 잰다). */
 .foms-prod-home, .foms-prod-page {
   --pp-pen: #5a67d8;
@@ -34,6 +34,9 @@
 .pp-psub { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: calc(13px * var(--foms-fs, 1)); color: var(--pp-pen-fg2); }
 .pp-psp { flex: 1 1 8px; min-width: 4px; }
 .pp-pmeta { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: calc(13px * var(--foms-fs, 1)); color: var(--pp-pen-fg2); }
+/* 보는 줄: 이름 칸("한여름 #5") · 쓴 사람 시각은 줄이지 않고 품목 글(.pp-psub)부터 줄인다(UI 평가 G11 — 줄이는 몫은 flex-shrink × 너비라
+   이름 칸에도 1px 안쪽이 돌아가 "한여름 …"으로 잘렸다). 품목 글이 다 줄면 장 묶음이 안에서 굴러간다. 쓰는 줄 제목은 그대로 */
+[data-pp-pview] > .pp-pttl, [data-pp-pview] > .pp-pmeta { flex-shrink: 0; }
 .pp-pmeta[hidden] { display: none; }
 .pp-pmeta.is-old { color: var(--fph-note-700, #7c2d12); font-weight: 700; }
 .pp-pask .pp-pttl { flex: 0 0 auto; }
@@ -43,6 +46,8 @@
 .pp-pb { position: relative; isolation: isolate; flex: 0 0 auto; height: 44px; min-width: 44px; padding: 0 12px; border: 0; background: none; color: var(--pp-pen-fg); font-size: calc(13px * var(--foms-fs, 1)); font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; }
 .pp-pb::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 5px; bottom: 5px; border: 1px solid var(--pp-pen-hair); border-radius: 8px; background: #fff; }
 .pp-pb--plain::before { border-color: transparent; background: transparent; }
+/* 보는 줄 '‹ 닫기' 글 = 아래 줄 '닫기'와 같은 크기(parts.css .pp-close 19px, UI 평가 D15 — 작은 쪽을 누르려다 옆 단추를 눌렀다). 머리 줄 키 52px 그대로 */
+.pp-pbar .pp-pb[data-pp-v-close] { font-size: calc(19px * var(--foms-fs, 1)); }
 .pp-pb--pri { color: #fff; }
 .pp-pb--pri::before { border-color: var(--pp-pen); background: var(--pp-pen); }
 .pp-pb--danger { color: var(--pp-pen-danger); }

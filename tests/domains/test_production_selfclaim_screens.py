@@ -251,7 +251,10 @@ def test_작업_시트_카드_진행_글_막힘_글_바뀐_기록_까닭_손_체
         _mark(order, j, "cut", "DONE", kim)
     _mark(order, 3, "cut", "NEED", kim, handed="박재단")
     plain_id, order_id = _order("빈시트", 2).id, order.id
-    _login(client, _user("반장"))
+    lead = _user("반장")
+    lead.production_lead = True  # [제작 완료](까닭 글이 붙는 단추)는 반장 · 관리자에게만 그린다(UI 평가 G10, 2026-11-29)
+    db_session.commit()
+    _login(client, lead)
     html = _get(client, f"/erp/production/sheet/{order_id}")
     # 2026-11-27 "도면이 주, 작업 시트는 보기": 칸 옆 글 "도면 3/5 · 2장 미완료 · 바뀜 1" 대신 보기 줄(세부 기록 — 사람 · 때 · 같은 꼬리 "바뀜 n")
     assert re.search(r'<span>재단</span> <small class="fpp-note is-run">3/5 완료 · 김재단 \d+/\d+ \d\d:\d\d부터 작업 중 · 바뀜 1</small>', html)
