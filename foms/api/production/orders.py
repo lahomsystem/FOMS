@@ -22,6 +22,7 @@ from db import get_db
 from models import Order, OrderEvent, OrderMutationReceipt, ProductionRun, User
 from foms.services.erp_display import _ensure_dict
 from foms.services.erp_sync_columns import sync_erp_flat_columns
+from foms.services.orders.hold_axis_release import reproject_legacy_status
 from foms.services.orders.order_transition_service import (
     COMMAND_REGISTRY,
     TransitionCommand,
@@ -180,20 +181,20 @@ def _apply_production_hold_gate(
     *,
     release_hold: bool,
     via: str,
-    order_id: int,
+    order: Order,
     user_id: int | None,
     released_by: str | None,
     db: Any,
     actor: Any = None,
-) -> tuple[Any, int] | None:
-    """생산 전이(start/complete/rework) 전 보류 게이트. 세 엔드포인트가 공유한다.
+) -> tuple[tuple[Any, int] | None, bool]:
+    """수정 제작(rework) 전 보류 게이트 — ``(막는 응답 또는 None, 정본 보류 축을 풀었는지)``.
 
     ``sd['production']['hold']['active']`` 가 truthy 면 주문이 보류 중이다:
       - ``release_hold`` 가 True 가 아니면 409 HOLD_ACTIVE 응답 튜플을 반환한다
         (호출부가 즉시 return — 전이 미진행, sd 불변).
-      - ``release_hold`` 가 True 면 같은 sd 안에서 hold 를 해제(active=False, hold API
-        해제 형과 동일)하고 ``PRODUCTION_HOLD_TOGGLED``(via) OrderEvent 를 큐잉한 뒤
-        None 을 반환한다(전이 진행).
+      - ``release_hold`` 가 True 면 같은 sd 안에서 :func:`_release_hold_in_sd`(네 길이 같이 쓰는 도우미 —
+        ``production.hold`` · ``workflow.hold`` 둘 다, ``PRODUCTION_HOLD_TOGGLED``(via))로 풀고 None 을 반환한다(전이 진행).
+        둘째 값이 True 면 호출부가 ``sd`` 를 주문에 넣은 뒤 ``order.status`` 를 축에서 다시 계산한다(사장님 답 76).
     보류가 없으면(또는 active 아님) 아무것도 하지 않고 None 을 반환한다 —
     ``release_hold`` 가 True 여도 무해하며 정상 전이한다.
 
@@ -203,16 +204,16 @@ def _apply_production_hold_gate(
     :param sd: 수정 대상 structured_data(전이 흐름의 작업 dict).
     :param release_hold: body ``release_hold`` 플래그(True 여야 해제).
     :param via: 이벤트 payload ``via`` 값("release_on_start"|"release_on_complete"|"release_on_rework").
-    :param order_id: 대상 주문 id(OrderEvent 기록용).
+    :param order: 대상 주문(OrderEvent 기록 · 보류 축 판정용).
     :param user_id: 해제자 user id(OrderEvent created_by).
     :param released_by: 해제자 이름(hold_history 보존용, ``user.name`` 또는 None).
     :param db: DB 세션(OrderEvent add).
-    :return: 409 응답 튜플(보류·미해제) 또는 None(전이 진행).
+    :return: (409 응답 튜플(보류·미해제) 또는 None(전이 진행), 정본 보류 축을 풀었는지).
     """
     production = sd.get("production")
     hold = production.get("hold") if isinstance(production, dict) else None
     if not (isinstance(hold, dict) and hold.get("active")):
-        return None  # 보류 없음 → 정상 전이.
+        return None, False  # 보류 없음 → 정상 전이.
 
     if not release_hold:
         message = "보류 중인 주문이에요."
@@ -224,27 +225,12 @@ def _apply_production_hold_gate(
                 {"success": False, "code": "HOLD_ACTIVE", "message": message, "hold": hold}
             ),
             409,
-        )
+        ), False
 
-    # 해제 후 전이 — 직전 active hold 를 이력에 보존한 뒤(소실 방지) hold 초기화 + 토글 이벤트 기록.
-    _append_hold_history(production, released_by)
-    production["hold"] = {"active": False, "reason": "", "at": None, "by_name": None}
-    db.add(
-        OrderEvent(
-            order_id=order_id,
-            event_type="PRODUCTION_HOLD_TOGGLED",
-            payload={
-                "active": False,
-                "reason": "",
-                "via": via,
-                "domain": "PRODUCTION_DOMAIN",
-                "action": "PRODUCTION_HOLD_TOGGLED",
-            },
-            created_by_user_id=user_id,
-        )
-    )
-    floor_alarm.note(db, "hold_released", order_id, actor)
-    return None
+    # 해제 후 전이 — 네 길과 같은 도우미 한 곳(이력 보존 · 생산 배지 · 정본 보류 축 · 토글 이벤트).
+    hold_axis_released = _release_hold_in_sd(sd, db, order, user_id, via, released_by)
+    floor_alarm.note(db, "hold_released", order.id, actor)
+    return None, hold_axis_released
 
 
 # --- STATE-PROD-01: 생산 start/complete 전이 배선 ---------------------------------
@@ -417,11 +403,14 @@ def _apply_start_side_effects(db: Any, order: Order, user: Any, user_id: Any,
                               release_hold: bool, hold_was_active: bool) -> None:
     """PRODUCTION_START 전이 후 same-tx side-effect: 보류해제 · history · run 발급(``start_run_in_sd``) · 감사 기록."""
     sd = copy.deepcopy(_ensure_dict(order.structured_data))
+    hold_axis_released = False
     if release_hold and hold_was_active:
-        _release_hold_in_sd(sd, db, order.id, user_id, "release_on_start",
-                            user.name if user else None)
+        hold_axis_released = _release_hold_in_sd(sd, db, order, user_id, "release_on_start",
+                                                 user.name if user else None)
         floor_alarm.note(db, "hold_released", order.id, user)
     start_run_in_sd(db, order, sd, user, note=START_NOTE)
+    if hold_axis_released:
+        reproject_legacy_status(order)  # 보류 축을 풀었으니 ON_HOLD 대신 축에서 다시 계산(사장님 답 76)
     _audit_production(order, "PRODUCTION_STARTED", user_id,
                       extra={"hold_released": bool(release_hold and hold_was_active)})
 
@@ -433,7 +422,7 @@ def _apply_cancel_side_effects(db: Any, order: Order, user: Any, user_id: Any,
     단계 축은 PRODUCTION 그대로다 — 되돌리는 것은 current run 뿐이라 history 도 stage
     "PRODUCTION" 으로 남기고, ``PRODUCTION_CANCELLED`` OrderEvent 를 직접 add 한다(전이 엔진을
     타지 않으므로 STAGE_NOTIFICATION 오발송이 없다). 깨끗한 되돌림(F-1b): ``rework.active``
-    해제(count·reason·at 보존)와 active hold 해제(:func:`_append_hold_history` 로 이력 보존)를
+    해제(count·reason·at 보존)와 active hold 해제(:func:`_release_hold_in_sd` — 이력 보존 · 정본 보류 축 · 상태 다시 계산)를
     수행하고, 정리 여부를 event payload 에 ``rework_cleared``/``hold_released`` 로 남긴다.
 
     :param run_id: 이 취소가 SUPERSEDED 로 종결한 run id(없었으면 None).
@@ -446,22 +435,22 @@ def _apply_cancel_side_effects(db: Any, order: Order, user: Any, user_id: Any,
 
     production = sd.get("production")
     rework_cleared = False
-    hold_released = False
+    hold_released = hold_axis_released = False
     if isinstance(production, dict):
         rework = production.get("rework")
         if isinstance(rework, dict):
             rework_cleared = bool(rework.get("active"))
             rework["active"] = False  # count·reason·at 보존
-        hold = production.get("hold")
-        if isinstance(hold, dict) and hold.get("active"):
-            _append_hold_history(production, user.name if user else None)
-            production["hold"] = {"active": False, "reason": "", "at": None, "by_name": None}
+        if _hold_active(sd)[0]:  # 보류 풀기는 네 길과 같은 도우미 한 곳 — 사건은 아래 PRODUCTION_CANCELLED 의 hold_released 칸에만
+            hold_axis_released = _release_hold_in_sd(sd, db, order, user_id, None, user.name if user else None)
             hold_released = True
             floor_alarm.note(db, "hold_released", order.id, user)
     clear_factory_marks(sd)  # 2공장: 공장 완료 표지도 모두 지움(주문 통째 다시 — 설계서 2026-11-23 §4-14 되돌리기)
 
     order.structured_data = sd
     flag_modified(order, "structured_data")
+    if hold_axis_released:
+        reproject_legacy_status(order)  # 보류 축을 풀었으니 ON_HOLD 대신 축에서 다시 계산(사장님 답 76)
     sync_erp_flat_columns(order, sd)
     db.add(OrderEvent(**cancelled_event_values(  # 이벤트 줄 값은 한 곳 — 도면 시작 취소 되돌리기(start_rollback)와 같이 쓴다
         order.id, user_id, run_id=run_id, reason=reason, rework_cleared=rework_cleared, hold_released=hold_released)))
@@ -764,18 +753,17 @@ def api_production_rework(order_id: int):
         if drawing_gate is not None:
             return drawing_gate
 
-        hold_gate = _punch_or_return(
-            _apply_production_hold_gate(
-                sd,
-                release_hold=release_hold,
-                via="release_on_rework",
-                order_id=order_id,
-                user_id=user_id,
-                released_by=user.name if user else None,
-                db=db,
-                actor=user,
-            ),
-            "HOLD_ACTIVE", override, punched)
+        hold_block, hold_axis_released = _apply_production_hold_gate(
+            sd,
+            release_hold=release_hold,
+            via="release_on_rework",
+            order=order,
+            user_id=user_id,
+            released_by=user.name if user else None,
+            db=db,
+            actor=user,
+        )
+        hold_gate = _punch_or_return(hold_block, "HOLD_ACTIVE", override, punched)
         if hold_gate is not None:
             return hold_gate
 
@@ -830,6 +818,8 @@ def api_production_rework(order_id: int):
         # 열린 AS(접수 · 처리 중)가 걸린 주문은 단계만 생산으로 옮기고 status 의 AS 표시는 둔다(STATE-AS-01).
         if not open_as_outranks_main_status_write(order, "PRODUCTION"):
             order.status = "PRODUCTION"
+        if hold_axis_released:
+            reproject_legacy_status(order)  # 보류 축을 풀었으니 ON_HOLD 대신 축에서 다시 계산(사장님 답 76)
         sync_erp_flat_columns(order, sd)
         # 버킷 = 단계 + run: 새 회차 run 을 열어야 보드가 제작중으로 잡는다(있으면 멱등 skip).
         _mint_current_production_run(db, order_id, sd)
@@ -885,7 +875,7 @@ def api_production_cancel(order_id: int):
 
     **깨끗한 되돌림(F-1)**: 취소는 진행 자체를 되돌리므로 진행 플래그를 정리한다(이력 보존).
     ``sd['production']`` 이 dict 면 (1) ``rework`` dict 의 ``active`` 를 False 로(count·reason·at
-    보존), (2) ``hold`` 가 active 면 ``_append_hold_history`` 로 이력에 보존한 뒤 hold 초기화.
+    보존), (2) ``hold`` 가 active 면 이력에 보존한 뒤 hold 초기화(정본 보류 축 ``workflow.hold`` · 상태도 같이 — 사장님 답 76).
     이렇게 하면 제작대기로 복귀한 카드/시트에 재제작·보류 배지가 잔존하지 않는다.
     (완료 취소 ``uncomplete`` 는 제작중 복귀라 rework 를 **복원**하므로 여기와 반대다.)
 
