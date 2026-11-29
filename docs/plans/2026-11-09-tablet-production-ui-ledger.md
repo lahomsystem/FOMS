@@ -3038,6 +3038,15 @@
 - 44 펜 기록도 같이 운영에(스위치 꺼짐 · 운영 DB 에 빈 표 `production_drawing_notes` 하나 + 계정 칸 둘 `users.production_pen_write` · `production_pen_first`): **"같이 올림 (Recommended)"**. 42번 물음에 펜 기록을 안 적었던 것을 내가 바로잡아 다시 여쭘.
 - 고를 커밋(#934 뒤 이 세션 코드, 문서만 든 것 · 남의 `fix(brain)` 뺌): 펜 기록 넷 + 흐름 · 사람 고르기 · UI 평가 · 글 열여섯 = 스물. 인벤토리 줄 번호 커밋(`d1ba327dd`)은 운영 가지에서 다시 만든다. 흐름 · 펜 기록이 같이 고친 파일 9개.
 - 스테이징 `0e83627a`: CI 넷 중 Harness CI 실패 — `test_ai_status_head_budget` 4006자(한도 4000, 내 AI_STATUS 줄이 길었음). 줄 줄여 고침.
+### 운영 올림 #936 (11-29 아침)
+
+- **운영 = PR #936 머지 `05b86b491`**(배포 SUCCESS — `check_deploy_drift --target production` 일치). 앞 = #935 `35d809bb9`.
+- 올린 것 = 이 세션 코드 커밋 20(펜 기록 넷 + 흐름 · 사람 고르기 · UI 평가 · 글 열여섯) + 승격 가지 인벤토리 줄 번호 한 커밋. 가지 `promote/tablet-prod-ui-1129a`, 작업 폴더 `c:/tmp/foms-promo-1129a`. `promo_pick.sh` 20 모두 붙음(둘은 문서 · 인벤토리만 부딪혀 운영 쪽 둠).
+- 앱 코드는 스테이징과 같음 — 다른 것은 다른 창 파일 둘(`sentry_setup.py` · `ghost_orders.py`)뿐. 승격 점검 도구(`promote_completeness.py`)는 300초 안에 안 끝나 멈춤(이력 2222커밋) — 직접 견줌으로 대신.
+- 운영 가지 사전 시험: 스캔 다섯 0 · alembic 머리 하나 · `APP_OK` · `requirements.txt` 같음 · smoke `22850 passed, 842 skipped` · 하네스 `632 passed`. smoke 가 인벤토리 줄 하나(`part_mark_write.py` 275 → 281 — 문서 충돌 때 운영 쪽 값을 둔 탓)를 고쳐 커밋. PR 검사 넷(test 6분 40초 · pg-lane · harness · perf-gate) 통과.
+- 운영 DB 읽기(숫자만): alembic = `prodpen_01_pen_record` · `production_drawing_notes` 0줄 · 계정 칸 2 · 켜진 계정 0 · 유일 제약 1.
+- 운영에서 안 한 것: 실화면 확인(이번 요청은 "올리기"). 펜 기록 스위치 꺼진 채.
+
 ### 지금 상태(옛 기록 — 11-27 낮, CTX-GATE 55%. 최신은 바로 위 절들)
 
 - 운영 = #923(`5a541eadc`). 그 뒤 것은 모두 스테이징에만 — 다음 운영 올림은 `99700357a` 뒤 이 세션 커밋 전부(사장님이 말씀하실 때만).
