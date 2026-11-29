@@ -57,6 +57,47 @@ def test_clock_one_card_at_a_time():
 
 
 @NODE
+def test_clock_same_height_goes_to_touched_card():
+    """스테이징 실화면(11-29) — 똑같이 다 보이는 카드 둘 가운데 번호가 작은 쪽에만 세어, 거절한 카드는 0 이었다."""
+    got = _clock("""
+      const c = k.make(now);
+      c.see('216', 193); c.see('308', 193); t = 1000;   // 똑같이 보임 — 먼저 세던 216
+      c.point('308'); t = 5000;                          // 손이 간 308 에 4초
+      c.see('308', 0); t = 6000;                         // 308 이 안 보이면 보이는 216 으로
+      return [c.ms('216'), c.ms('308')];""")
+    assert got == [2000, 4000]
+
+
+@NODE
+def test_clock_same_height_keeps_current_card():
+    got = _clock("""
+      const c = k.make(now);
+      c.see('9', 200); t = 1000;
+      c.see('3', 200); t = 3000;                         // 번호가 작아도 같으면 세던 9 를 그대로
+      c.point('3'); c.forget('3'); t = 4000;             // 정한 카드는 손이 간 카드에서도 뺀다
+      return [c.ms('9'), c.ms('3')];""")
+    assert got == [4000, 0]
+
+
+@NODE
+def test_clock_remeasures_when_card_grows():
+    body = f"""
+      let t = 0; let io = null; let ro = null; const log = [];
+      class IO {{ constructor(cb) {{ this.cb = cb; io = this; }} observe(n) {{ log.push('see'); }} unobserve() {{ log.push('drop'); }} }}
+      class RO {{ constructor(cb) {{ this.cb = cb; ro = this; }} observe() {{}} unobserve() {{}} }}
+      const node = () => {{ const a = {{}}; return {{ setAttribute(k, v) {{ a[k] = String(v); }}, getAttribute(k) {{ return a[k]; }} }}; }};
+      global.window = {{ IntersectionObserver: IO, ResizeObserver: RO, innerHeight: 800, performance: {{ now: () => t }} }};
+      global.document = {{ addEventListener() {{}}, visibilityState: 'visible' }};
+      const k = require({json.dumps(str(CLOCK))});
+      const card = node(); k.watch(card, 308); log.length = 0;
+      ro.cb([{{ target: card }}]);                         // 거절 칸을 열어 키가 커짐 — 다시 지켜봐 새로 잰다
+      ro.cb([{{ target: node() }}]);                       // 모르는 노드는 무시
+      process.stdout.write(JSON.stringify(log));"""
+    run = subprocess.run(["node", "-e", body], capture_output=True, text=True, encoding="utf-8", timeout=60, check=True)
+    assert json.loads(run.stdout) == ["drop", "see"]
+
+
+@NODE
 def test_clock_survives_rerender_by_change_id():
     body = f"""
       let t = 0; let observer = null;
@@ -201,4 +242,4 @@ def test_textcontent_only_no_inline_style():
 def test_new_files_under_300_lines():
     sizes = {path.name: len(path.read_text(encoding="utf-8").splitlines()) for path in CHANGED}
     assert all(n < 300 for n in sizes.values()), sizes
-    assert sizes["ds-inbox-clock.js"] <= 120 and sizes["ds-inbox-linkpick.js"] <= 120
+    assert sizes["ds-inbox-clock.js"] <= 135 and sizes["ds-inbox-linkpick.js"] <= 120
