@@ -361,7 +361,8 @@ def test_바뀐_것_탭과_찾기_탭_쿼리는_사람_읽기_한_번만_더한�
     assert resp.get_data(as_text=True).count("data-foms-home-inbox=") == 7  # 12건 중 확인한 5건 빼고
     _, q_all_big = _count(lambda: client.get(HOME + "?tab=all"))
     assert q_big == q_small and q_all_big == q_all_small, (q_small, q_big, q_all_small, q_all_big)
-    assert q_small - q_date == 1 and q_all_small - q_date == 1, (q_date, q_small, q_all_small)
+    # +2 = 사람 읽기 1 + 표시 줄 1(11-29 UI 평가 R4 — 줄 큰 글 '재단 미정' 판정을 날짜 줄과 같게, 주문 수와 무관한 IN 한 번)
+    assert q_small - q_date == 2 and q_all_small - q_date == 2, (q_date, q_small, q_all_small)
     assert q_big <= CHANGES_TAB_QUERY_CAP and q_all_big <= CHANGES_TAB_QUERY_CAP
 
 

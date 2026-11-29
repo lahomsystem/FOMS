@@ -59,7 +59,7 @@
   --fph-holder: var(--fph-brand-dark); /* 하는 중 = 작업 중 남색(G6) */
   --fph-holder-done: var(--fph-dw-ok); /* 완료 = 초록(비평 C77 — 도면 카드 '완료' 칸 · 다른 파트 줄 '완료'와 같은 뜻 색) */
   --fph-holder-none: #68550d; /* 미정 = 호박 글(G6 — 옛 회색 · 작업 시트 밤색을 하나로, 값은 옛 빠듯 글 색. 경고 빨강과 색약 흉내 6.6) */
-  --fph-step-w: calc(76px * var(--foms-fs, 1));
+  --fph-step-w: calc(48px * var(--foms-fs, 1)); /* 공정 칸 한 칸 폭(R6 열 맞춤 — 76 은 1280 태블릿 줄 키를 87 → 108, 52 는 1176 에서 108 → 131 로 늘렸다) */
   /* 공장 색(1공장 자주 · 2공장 청록)은 이 파일에 두지 않는다 — 공장 칩 한 곳(components/foms-factory-chip.css, 2공장 그림이 켜진
      화면에만 실린다)의 --foms-fac1-* · --foms-fac2-* 를 쓴다(사장님 2026-11-24 식별성). */
   background: var(--fph-bg);
@@ -594,9 +594,16 @@
    글 15px × 배율(옛 이름 줄과 같은 꼴), 한 줄 · 줄바꿈 없음. 칸 폭 = 네모(34px)와 이름 중 넓은 쪽(칸 넓힘), 76px × 배율까지
    (--fph-step-w — '김재단 외 1' 한 줄) — 그보다 긴 이름만 이름(b) 말줄임, 꼬리(span — ' 외 n' · ' 바뀜')는 안 줄인다. 칸은 줄지 않고
    줄 칸이 네 칸보다 좁으면(폰 · 세로 · 글자를 키운 두 줄 꼴) 칸이 다음 줄로 넘어간다 — 칸을 줄여 말줄임하면 폰 글자 150% 에서
-   '김… 미.. 미..' 로 이름이 안 읽혔다(2026-11-29 실측). 이름이 있을 때만 공정 묶음이 .has-hd 를 단다(이름 없는 줄은 지금처럼 공정 이름). */
+   '김… 미.. 미..' 로 이름이 안 읽혔다(2026-11-29 실측). 이름이 있을 때만 공정 묶음이 .has-hd 를 단다(이름 없는 줄은 지금처럼 공정 이름).
+   열 맞춤(UI 평가 R6 · 사장님 2026-11-29 답 65 "열 맞추고 머리에 한 번"): 위 글의 '칸 넓힘'을 그만두고 네 칸 폭을 같게(--fph-step-w
+   48px × 배율 — 이름 길이를 안 따라간다) 해 위아래 줄 네모가 같은 열에 선다. 세 글자 이름('김재단')까지 그대로, 더 긴 이름('김재단 외 1')만
+   이름(b) 말줄임(꼬리 '외 1'은 그대로). 폭은 줄 키를 안 늘리는 가장 넓은 값(태블릿 1280 · 1176 글자 100% 실측 — 52 부터 이름 칸이 좁아져 줄이 길어졌다).
+   어느 칸이 무슨 공정인지는 '만들 것 N' 머리 오른쪽에 한 번(.fph-pane__sl — 네모 열 위). */
 .fph-dr__steps.has-hd { flex-wrap: wrap; }
-.fph-dr__steps.has-hd .fph-dr__st { flex-shrink: 0; min-width: 34px; max-width: var(--fph-step-w); }
+.fph-dr__steps.has-hd .fph-dr__st { flex-shrink: 0; width: var(--fph-step-w); }
+.fph-pane__g.has-sl { display: grid; grid-template-columns: 128px minmax(0, 1fr) auto calc(108px * var(--foms-fs, 1)); gap: 0 12px; padding: 0 13px 0 1px; text-indent: 3px; } /* 줄(.fph-dr)과 같은 칸 · 테두리 1px 만큼 */
+.fph-pane__sl { grid-column: 3; grid-row: 1; display: flex; gap: 6px; text-indent: 0; }
+.fph-pane__sl span { width: var(--fph-step-w); text-align: center; font-size: calc(12px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-text3); }
 .fph-dr__hd { display: flex; justify-content: center; max-width: 100%; min-height: calc(18px * var(--foms-fs, 1)); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.2; color: var(--fph-holder); white-space: nowrap; }
 .fph-dr__hd b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: inherit; }
 .fph-dr__hd span { flex-shrink: 0; margin-left: .25em; }
@@ -763,6 +770,11 @@
     .fph-dr__who { grid-column: 2 / 4; padding-bottom: 2px; }
     .fph-dr__steps { grid-column: 2; grid-row: 2; }
     .fph-dr__dw { grid-column: 3; grid-row: 2; }
+    .fph-pane__g.has-sl { grid-template-columns: 128px minmax(0, 1fr) auto; }
+    .fph-pane__sl { grid-column: 2; }
+    /* 두 줄 꼴: 공정 칸이 줄 칸 폭을 받는다 — 네 칸이 다 안 들어가면 넷째 칸이 꺾이지 않고 넷이 같이 준다(열 그대로) */
+    .fph-dr__steps.has-hd, .fph-pane__sl { display: grid; grid-template-columns: repeat(4, minmax(0, var(--fph-step-w))); gap: 6px; }
+    .fph-dr__steps.has-hd .fph-dr__st, .fph-pane__sl span { max-width: 100%; }
   }
   /* 찾기(job): 단계 150 + 공정 290 + 도면 130 + 여백 20 + 테두리 2 + 이름 칸 안 여백 44 + 이름 12 × 1.375rem(22px × 배율) */
   @container fph-list (max-width: calc(636px + 16.5rem - 0.02px)) {
@@ -835,20 +847,27 @@
   .fph-dr__who { padding: 8px 0 2px; }
   .fph-dr__steps { grid-column: 2; }
   .fph-dr__dw { display: none; }
+  /* 공정 네 칸(R6): 줄 칸 폭을 넷으로 똑같이 나눈다 — 위아래 줄 열이 맞고 넘치는 이름만 말줄임(머리 공정 이름도 같은 넷) */
+  .fph-dr__steps.has-hd, .fph-pane__sl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .fph-dr__steps.has-hd .fph-dr__st, .fph-pane__sl span { width: auto; min-width: 0; }
+  .fph-pane__g.has-sl { grid-template-columns: 96px minmax(0, 1fr); padding-right: 11px; }
+  .fph-pane__sl { grid-column: 2; }
   /* 시공일 표(11-21): 좁은 칸에서는 이름을 한 글자로 줄이지 않고 표를 다음 줄로 내린다(폰 390 실측 '바…') */
   .fph-dr__nm, .foms-prod-home__name { flex-wrap: wrap; row-gap: 2px; }
   .fph-wi { flex-wrap: wrap; row-gap: 2px; padding-block: 5px; }
   .fph-wg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fph-q__nextlist { grid-template-columns: minmax(0, 1fr); }
   /* 글자를 키운 폰 날짜 줄(2026-11-29 사장님 "크게 본 화면 다듬기") — 네모 아래 이름(사장님 답 51)이 단계 칸(96px) 옆 칸에 다 안 들어가면
-     넷째(셋째) 칸이 다음 줄로 꺾여 줄 키가 250 → 320px 이었다(폰 390 · 글자 150% 21줄 중 12줄). 그런 폭에서만 이름이 있는 줄의 공정 칸을
-     줄 폭 전체(단계 칸 아래까지)로 펴서 네 칸이 한 줄에 선다 — 이름은 그대로 한 줄 · 말줄임 없음. 이름이 모두 '미정'인 줄 · 넓은 화면은 그대로.
+     넷째(셋째) 칸이 다음 줄로 꺾여 줄 키가 250 → 320px 이었다(폰 390 · 글자 150% 21줄 중 12줄). 그런 폭에서만 공정 칸을
+     줄 폭 전체(단계 칸 아래까지)로 펴서 네 칸이 한 줄에 선다 — 이름은 한 줄(넘치면 말줄임). 넓은 화면은 그대로. 열 맞춤(R6)으로 이름이 모두 '미정'인
+     줄도 같이 편다(옛 규칙은 그 줄을 단계 칸 옆에 두어 열이 어긋났다) — 머리 공정 이름(.fph-pane__sl)도 둘째 줄 전체로.
      문턱: 칸 폭 = 줄 폭 − 120px(단계 칸 96 · 틈 · 여백), 꺾이는 때 = 이름 셋 + '미정' 하나(이름 글 15px × 배율 = 0.9375rem 의 9.9배 ≈ 9.3rem, 글꼴 여유 9.4rem)
      + 칸 사이 18px 가 칸 폭보다 클 때. 쿼리 안 1rem = 16px × 글자 배율이라 폰 390 에서 140 · 150% 만 걸리고 130% 이하는 그대로. */
   .fph-panes { container: fph-pane / inline-size; }
   @container fph-pane (max-width: calc(138px + 9.4rem)) {
-    .fph-dr:has(> .fph-dr__steps .fph-dr__hd:not(.is-none)) .fph-dr__sg { grid-row: 1; }
-    .fph-dr__steps:has(.fph-dr__hd:not(.is-none)) { grid-column: 1 / 3; padding-left: 10px; }
+    .fph-dr:has(> .fph-dr__steps.has-hd) .fph-dr__sg { grid-row: 1; }
+    .fph-dr__steps.has-hd { grid-column: 1 / 3; padding-left: 10px; }
+    .fph-pane__sl { grid-column: 1 / 3; grid-row: 2; padding-left: 10px; }
   }
 }
 

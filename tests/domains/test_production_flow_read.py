@@ -452,9 +452,9 @@ def test_query_counts_mine_date_crew_parts_and_counts_view(client, cohort):
     counts_tablet, _m1 = _q(client, kim, HOME + "?view=counts", TABLET)
     counts_phone, _m0 = _q(client, kim, HOME + "?view=counts", PHONE)
     assert counts_tablet == counts_phone + 1  # 숫자 길만 문 안 +1(표시 줄 한 번)
-    # 숫자를 안 세는 탭('바뀐 것' · '찾기')은 표시 줄을 안 읽는다 — 숫자 None
+    # 숫자를 안 세는 탭('바뀐 것' · '찾기') — 숫자 None. 표시 줄은 줄 큰 글 판정에 한 번 읽는다(11-29 UI 평가 R4 '재단 미정')
     changes, marks_changes = _q(client, kim, HOME + "?tab=changes", TABLET)
-    assert marks_changes == 0 and _ctx(client, kim, HOME + "?tab=changes")["counts"]["mine"] is None and oh.id and changes
+    assert marks_changes == 1 and _ctx(client, kim, HOME + "?tab=changes")["counts"]["mine"] is None and oh.id and changes
 
 
 def test_counts_view_keys_match_the_screen(client, cohort):

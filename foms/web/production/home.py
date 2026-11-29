@@ -50,7 +50,7 @@ from foms.services.production_home_changes import (
     production_home_changes_view,
 )
 from foms.services.production_sheet_view import build_production_sheet_view
-from foms.services.production_home_days import production_home_days
+from foms.services.production_home_days import production_home_days, restripe
 from foms.services.production_home_read_model import (
     build_production_home,
     production_home_counts,
@@ -361,7 +361,10 @@ def erp_production_home():
             if tab in ('date', 'parts') else None)
     pane = selected_day_pane(days) if days is not None else None
     wide = wide_marks(tab, door, day_view)  # 문 안 전체 페이지 = 같은 한 번을 화면 생산 주문 전체로(탭 숫자 · 새 탭 재료)
-    marks = screen_marks(db, tab, pane, rows, flags['pc_view'], today, wide=wide)
+    bar = days is not None and not day_view and (door is not None or (flags['pc_view'] and tab == 'date'))  # 띠 막대를 그리는 전체 페이지
+    marks = screen_marks(db, tab, pane, rows, flags['pc_view'], today, wide=wide or bar)
+    if bar and marks is not None:
+        restripe(days, marks, today)  # 막대를 줄과 같은 판정으로(답 67) — 같은 한 번에 읽은 표시 줄로, 쿼리 0
     if scene['group'] is not None and marks is not None and tab == 'date':  # "2공장 제작 완료만 남음"(§4-4) — 읽은 표시 줄로, 쿼리 0
         attach_factory_stage(pane.get('make_rows') or [], marks, scene['group'])
     screen = _part_screen(db, user, tab, mode, surface, {'panes': [pane] if pane is not None else [], 'all_rows': rows},

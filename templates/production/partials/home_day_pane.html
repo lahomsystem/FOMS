@@ -18,8 +18,8 @@
   <h3 class="fph-pane__g">도면·컨펌 기다림 {{ d.wait_rows | length }} <small>{{ fph_wait_head(d.wait_head) }}도면이 오면 아래로 내려가요</small></h3>
   <div class="fph-wg">{% for r in d.wait_rows %}{{ fph_wait(r, d.show_day) }}{% endfor %}</div>
   {% endif %}
-  {% if d.make_rows %}
-  <h3 class="fph-pane__g">만들 것 {{ d.make }}</h3>
+  {% if d.make_rows %}{% set _sl = d.make_rows | selectattr('part_holders') | first %}{# 네모 열 위 공정 이름 한 번(R6 · 답 65 — 칸 아래는 사람 이름) #}
+  <h3 class="fph-pane__g{% if _sl %} has-sl{% endif %}">{% if _sl %}<span class="fph-pane__sl" aria-hidden="true">{% for s in _sl.home_steps %}<span>{{ s.label }}</span>{% endfor %}</span>{% endif %}만들 것 {{ d.make }}</h3>
   {% for r in d.make_rows %}{{ fph_row(r) }}{% endfor %}
   {% endif %}{% if d.elsewhere_rows %}{# 2공장: 한 공장 계정에게 남의 공장 장만 있는 줄 — 만들 것 묶음 끝 작은 머리 아래(설계서 2026-11-23 §4-13) #}
   {% if not d.make_rows %}<h3 class="fph-pane__g">만들 것 {{ d.make }}</h3>

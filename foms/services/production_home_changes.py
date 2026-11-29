@@ -120,7 +120,7 @@ def _done_items(rows: list[dict[str, Any]], me: str) -> list[dict[str, Any]]:
             continue
         items.append({
             "kind": "done", "id": row["id"], "customer_name": row.get("customer_name") or "-",
-            "product_label": row.get("v3_product_label") or "", "stage": row.get("home_stage") or "",
+            "product_label": row.get("v3_product_label") or "", "stage": row.get("stage_none") or row.get("home_stage") or "",
             "day_label": row.get("day_label") or "", "day_sub": row.get("day_sub") or "",
             "day_is_today": bool(row.get("day_is_today")), "ship_mark": row.get("ship_mark"),
             "alerts": row["home_done"], "acked_at": row["home_acked_at"],

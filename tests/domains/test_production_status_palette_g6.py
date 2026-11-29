@@ -229,6 +229,6 @@ def test_d12_pc_날짜_탭_띠_12px_글은_13_14px() -> None:
     assert "min-height: 48px;" in re.search(r"\n\.fph-sd \{([^}]*)\}", home).group(1)
     styles = (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
     sheet = (ROOT / "templates/production/sheet.html").read_text(encoding="utf-8")
-    for name in ("home.css", "parts.css", "pc.css"):
-        assert f"css/contexts/production/{name}') }}}}?v=20261129k" in styles, name
+    for name, pin in (("home.css", "20261129n"), ("parts.css", "20261129k"), ("pc.css", "20261129k")):  # home 11-29 n: R6 열 맞춤
+        assert f"css/contexts/production/{name}') }}}}?v={pin}" in styles, name
     assert "css/contexts/production/sheet.css') }}?v=20261129h" in sheet and "css/contexts/production/pc.css') }}?v=20261129k" in sheet

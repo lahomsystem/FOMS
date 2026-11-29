@@ -92,15 +92,15 @@ def test_g7_g8_css_name_is_15px_always_shown_and_box_widens_instead_of_cutting()
     assert "fph-dr__hl" not in plain and ".fph-hl" not in plain
     # 칸 = 네모와 이름 중 넓은 쪽(76px × 배율까지), 줄지 않고 모자라면 다음 줄로 — 말줄임은 76px 넘는 이름만
     cell = _rules(CSS, ".fph-dr__steps.has-hd .fph-dr__st")
-    assert "flex-shrink: 0" in cell and "min-width: 34px" in cell and "max-width: var(--fph-step-w)" in cell
+    assert "flex-shrink: 0" in cell and "width: var(--fph-step-w)" in cell  # 11-29 R6: 네 칸 폭 같게(옛 34 ~ 76px 칸 넓힘)
     assert "flex-wrap: wrap" in _rules(CSS, ".fph-dr__steps.has-hd")
-    assert "--fph-step-w: calc(76px * var(--foms-fs, 1));" in CSS
+    assert "--fph-step-w: calc(48px * var(--foms-fs, 1));" in CSS
     # 12px 공정 이름 글은 이름이 없는 줄(공정 칸만 있는 줄)에만 남는다 — 이름이 있는 줄은 네모 아래가 이름뿐
     phone = _blocks(CSS, "@media (max-width: 991.98px)")
     wide_steps = _blocks(phone, "@container fph-pane (max-width: calc(138px + 9.4rem))")  # 11-29 글자 큰 폰 — 칸 자리만 바꿈
     assert "display" not in wide_steps and "font-size" not in wide_steps
     phone = phone.replace(wide_steps, "")
-    assert "fph-dr__hd" not in phone and "has-hd" not in phone
+    assert "fph-dr__hd" not in phone and "display: none" not in phone.split(".fph-dr__steps.has-hd, .fph-pane__sl {")[1].split("}")[0]
 
 
 # --------------------------------------------------------------------------- #

@@ -126,7 +126,7 @@ def test_crew_view_lines_for_each_viewer() -> None:
     assert (kim["left"], kim["others_left"], kim["done"], kim["with"]) == ("김재단 · 최재단", "최재단", "이시영", "이시영 · 최재단")
     assert kim["tag"] == "이시영 완료" and kim["sig"] == "1:1,2:0,3:0"
     park = crew_view(rows, 9, "박재단")
-    assert (park["me"], park["join"], park["tag"], park["with"]) == ("none", "이시영 · 김재단 외 2", "", "")
+    assert (park["me"], park["join"], park["tag"], park["with"]) == ("none", "이시영 · 김재단 외 1 · 박재단", "", "")  # 새로 드는 사람 이름(11-29)
     swap = {p["name"]: (p["swap"], p["drop"]) for p in park["people"]}
     assert swap == {"이시영": ("박재단 · 김재단 외 1", "김재단 · 최재단"), "김재단": ("이시영 · 박재단 외 1", "이시영 · 최재단"),
                     "최재단": ("이시영 · 김재단 외 1", "이시영 · 김재단")}
@@ -163,7 +163,7 @@ def test_board_cards_follow_the_mockup(client, cohort) -> None:
     b = _card(kim, k[1])  # B — 이시영 작업 중 + [같이 작업]
     assert 'class="pp-card is-other"' in b and '<div class="pp-two pp-two--join">' in _act(b)
     assert f"<b>이시영 작업{NBSP}중</b>" in _act(b) and 'data-pp-act="join">재단 같이&nbsp;작업</button></div>' in _act(b)
-    assert 'data-in-need="0" data-in-done="0"' in b and _crew(b)["join"] == "이시영 · 김재단"
+    assert 'data-in-need="0" data-in-done="0"' in b and _crew(b)["join"] == "이시영 · 김재단"  # 이시영 작업 중 + 보는 김재단
     e2 = _card(kim_mine, k[2])  # E2 — 내 작업(이시영은 완료)
     assert 'class="pp-card is-mine"' in e2 and '<span class="pp-tag" data-pp-tag aria-label="내 작업 · 이시영 완료">내 작업 · 이시영 완료</span>' in e2
     assert 'data-pp-act="release">재단 시작&nbsp;취소</button>' in _act(e2) and 'data-pp-act="done">재단 완료</button></div>' in _act(e2)
@@ -224,7 +224,7 @@ def test_write_sync_and_refusal_carry_the_viewers_crew(client, cohort) -> None:
     login(client, p.park)
     got = client.get(f"/api/production/part-marks?order_ids={p.order.id}&since=2000-01-01T00:00:00").get_json()["data"]["marks"]
     cut1 = next(m for m in got if m["drawing_key"] == p.order.keys[1] and m["part"] == "cut")
-    assert (cut1["crew"]["me"], cut1["crew"]["join"]) == ("none", "이시영 · 김재단 외 1")  # 받는 사람(박재단) 몫 · 둘까지 + 외 n
+    assert (cut1["crew"]["me"], cut1["crew"]["join"]) == ("none", "이시영 · 김재단 · 박재단")  # 받는 사람(박재단) 몫 · 새로 드는 사람 이름(11-29)
     lost = client.post(ONE, json=_body(p.order, 3, "join", "need"))  # 모두 완료 도면에 [같이 작업] — 409 에도 서버 모습 + crew
     assert lost.status_code == 409 and lost.get_json()["data"]["mark"]["crew"]["done"] == "이시영 · 김재단"
 
@@ -332,7 +332,7 @@ def test_js_takeover_picks_who_and_lead_choices(client, cohort, tmp_path) -> Non
     assert w2["choices_cls"] == "pp-mchoices pp-mchoices--two" and "pp-mgo--join" in w2["choices"][2]["cls"]  # 넷 = 2 × 2
     w1 = out[1]["modal"]  # 반장 [같이 작업] = 파트 계정과 같은 확인 창(Q22)
     assert out[1]["sent"] == 0 and (w1["title"], w1["line"], w1["run"]["text"]) == (
-        "재단 같이 작업할까요?", "이시영 · 김재단 작업 중 → 이시영 · 김재단 외 1 작업 중", "재단 같이 작업")  # 고르기 창 [같이 작업] → 카드와 같은 창
+        "재단 같이 작업할까요?", "이시영 · 김재단 작업 중 → 이시영 · 김재단 · 박반장 작업 중", "재단 같이 작업")  # 고르기 창 [같이 작업] → 카드와 같은 창 · 새로 드는 사람 이름(11-29)
     assert w1["note"].startswith("이시영 · 김재단이 ") and w1["note"].endswith("같이 작업하면 모두 [재단 완료]를 눌러야 완료돼요.")
     assert [c["body"] for c in calls] == [{**remove, "seen_cancel": False}] and out[4]["sent"] == 1  # 취소 창이 보여 준 것까지(줄 없음 — 11-27 "창에 보인 대로만 된다")
     after = out[5]["card"]  # 남은 사람(이시영)이 모두 완료 = 저절로 완료(Q6) — 상태 줄은 한 명 완료 때와 같은 지금 글

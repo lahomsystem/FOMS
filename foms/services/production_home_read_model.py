@@ -305,7 +305,7 @@ def production_home_inbox(rows: list[dict[str, Any]], tombstones: list[dict[str,
             'id': row['id'],
             'customer_name': row.get('customer_name') or '-',
             'product_label': row.get('v3_product_label') or '',
-            'stage': row.get('home_stage') or '',
+            'stage': row.get('stage_none') or row.get('home_stage') or '',  # 담당 없으면 '재단 미정'(날짜 줄과 같은 판정, R4)
             'day_label': row.get('day_label') or '',
             'day_sub': row.get('day_sub') or '',
             'day_is_today': bool(row.get('day_is_today')),
