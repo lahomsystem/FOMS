@@ -101,7 +101,7 @@
       if (look) { text.appendChild(el('b', '', String(look))); text.appendChild(document.createTextNode('장')); }
     }
     var bulk = pane.querySelector('[data-pp-act="bulk"]');
-    if (bulk) { bulk.hidden = !left; }
+    if (bulk) { bulk.hidden = !left; var all = bulk.querySelector('[data-pp-all]'); if (all) { all.hidden = left === 1; } } // 한 장이면 "남은 1장 기본"(D6 ①)
   }
   // 카드 단추 칸 — 템플릿(home_parts.html pp_act)과 같은 규칙. 새 칸(손 체크 · 막힘 · 내 작업 한 층)은 claim, 안 봄 · 작업 필요 · 완료 칸은
   // crew(여러 명 — 이름 줄은 서버 글, 안 봄 = [기본][작업 시작] + 반장 · 관리자 [<파트> 완료] 11-27)가 그린다.

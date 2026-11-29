@@ -60,7 +60,8 @@ PART_USES_CARDS = "PART_USES_CARDS"
 STEP_SET_BY_CARDS = "STEP_SET_BY_CARDS"
 STEP_PER_SHEET = "STEP_PER_SHEET"
 
-HOLD_MESSAGE = "보류된 주문이라 지금은 못 눌러요. 보류가 풀리면 다시 돼요."
+#: 누구에게 말할지까지(D6 ⑤, 2026-11-29 — "보류가 풀리면 다시 돼요"는 할 일이 없었다). 반장 · 관리자가 보는 말풍선도 같은 글(서버 거절 글 하나).
+HOLD_MESSAGE = "보류된 주문이라 지금은 못 눌러요. 반장에게 보류를 풀어 달라고 해 주세요."
 REVISING_MESSAGE = "도면 수정 중이라 지금은 못 눌러요. 새 도면이 오면 다시 돼요."
 #: 카드를 쓴 파트의 공정 칸 체크(승인 때 고친 것 2 — 글자 그대로, 숫자 = 남은 장).
 PART_USES_CARDS_MESSAGE = "도면 {left}장이 미완료예요. 남은 도면을 완료하면 자동으로 작업 완료 처리돼요."

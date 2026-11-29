@@ -3,7 +3,8 @@
 '바뀐 것' 줄(``production_change_alerts`` 의 ``home_alerts`` — ``kind`` 가 든 dict 목록)을 받아 짧은 글 하나로 줄인다.
 순수 계산 · 쿼리 0. 표 자리는 시공일 줄(``home_parts.html`` ``.pp-duerow``) — 이름 줄에 두면 긴 표가 손님 이름을 밀어낸다.
 영업 수정 요청 줄만 온 주문은 "도면 수정 중"(UI 평가 G12, 2026-11-29 — 도면은 아직 안 바뀌었는데 "도면 바뀜"이면 새 도면이 온 줄 안다.
-카드 막힌 칸 '도면 수정 중'과 같은 말). '바뀐 것' 탭 줄 글('도면 수정요청')은 그대로다.
+카드 막힌 칸 '도면 수정 중'과 같은 말). '바뀐 것' 탭 줄 글은 단추와 같은 '도면 수정 요청'(D6 ④, 2026-11-29).
+여럿이 바뀌면 "도면 외 1건 바뀜" 대신 바뀐 것 이름을 다 적는다 — "도면 · 시공일 바뀜"(D6 ②, 같은 이름은 한 번).
 
 표는 바뀐 장에만(사장님 2026-11-29 답 66): 어느 장인지 아는 줄(영업 수정 요청 · 장 공장 옮김 — 줄의 ``targets`` = 장 열쇠
 :func:`~foms.services.orders.drawing_fix.fix_ident`)은 그 장 카드에만 붙고(:func:`card_alerts`), 어느 장인지 모르는 줄(시공일 · 도면 재전달 ·
@@ -19,13 +20,13 @@ from foms.services.orders.drawing_fix import fix_ident, idents_for_keys
 #: 바뀐 것 줄의 ``kind`` → 표에 붙이는 낱말.
 CHANGE_TAG_NOUNS: dict[str, str] = {"construction_date": "시공일", "drawing": "도면", "factory": "공장"}
 #: 영업 수정 요청 줄(전달 이력 ``REQUEST_REVISION``)의 '바뀐 것' 글 — ``production_change_alerts`` 가 이 값으로 줄을 짓는다.
-REVISION_REQUEST_LABEL = "도면 수정요청"
+REVISION_REQUEST_LABEL = "도면 수정 요청"
 #: 영업 수정 요청 줄만 온 주문의 표(G12).
 REVISION_TAG = "도면 수정 중"
 
 
 def change_tag(alerts: Any) -> str:
-    """ "시공일 바뀜" · "도면 바뀜", 둘 이상이면 "시공일 외 1건 바뀜"(맨 앞 = 가장 새 줄). 영업 수정 요청 줄만이면 "도면 수정 중".
+    """ "시공일 바뀜" · "도면 바뀜", 여럿이면 "도면 · 시공일 바뀜"(가장 새 줄 차례 · 같은 이름은 한 번). 영업 수정 요청 줄만이면 "도면 수정 중".
 
     이름을 모르는 줄만 있으면 지금 글 "바뀜", 줄이 없으면 "".
     """
@@ -34,10 +35,8 @@ def change_tag(alerts: Any) -> str:
         return ""
     if all(a.get("kind") == "drawing" and a.get("label") == REVISION_REQUEST_LABEL for a in items):
         return REVISION_TAG
-    noun = next((CHANGE_TAG_NOUNS[a.get("kind")] for a in items if a.get("kind") in CHANGE_TAG_NOUNS), "")
-    if not noun:
-        return "바뀜"
-    return f"{noun} 외 {len(items) - 1}건 바뀜" if len(items) > 1 else f"{noun} 바뀜"
+    nouns = list(dict.fromkeys(CHANGE_TAG_NOUNS[a.get("kind")] for a in items if a.get("kind") in CHANGE_TAG_NOUNS))
+    return f"{' · '.join(nouns)} 바뀜" if nouns else "바뀜"
 
 
 def revision_targets(entry: dict[str, Any], sd: Any) -> list[str]:

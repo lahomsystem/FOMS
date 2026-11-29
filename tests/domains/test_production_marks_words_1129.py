@@ -48,15 +48,15 @@ def _later(minutes: int = 60 * 12) -> datetime.datetime:
 # --------------------------------------------------------------------------- #
 def test_card_alerts_keeps_targeted_lines_on_their_sheet_only() -> None:
     entries = [{"key": "k0", "sheet_id": "s0"}, {"key": "k1", "sheet_id": "s1"}, {"key": "k2"}]
-    request = {"kind": "drawing", "label": "도면 수정요청", "targets": ["sheet:s1"]}
+    request = {"kind": "drawing", "label": "도면 수정 요청", "targets": ["sheet:s1"]}
     moved = {"kind": "factory", "label": "공장 바뀜", "targets": ["file:k2"]}
     date = {"kind": "construction_date", "label": "시공일 변경"}
     got = {e["key"]: change_tag(ct.card_alerts([request, moved, date], e, entries)) for e in entries}
-    assert got == {"k0": "시공일 바뀜", "k1": "도면 외 1건 바뀜", "k2": "공장 외 1건 바뀜"}
+    assert got == {"k0": "시공일 바뀜", "k1": "도면 · 시공일 바뀜", "k2": "공장 · 시공일 바뀜"}  # 이름을 다 적는다(D6 ②)
     only = {e["key"]: change_tag(ct.card_alerts([request], e, entries)) for e in entries}
     assert only == {"k0": "", "k1": REVISION_TAG, "k2": ""}  # 요청 안 받은 장은 표 없음(R7)
     # 대조: 대상이 지금 장에 없는 옛 열쇠 · 대상 없는 줄 = 주문 전체
-    stale = {"kind": "drawing", "label": "도면 수정요청", "targets": ["sheet:gone"]}
+    stale = {"kind": "drawing", "label": "도면 수정 요청", "targets": ["sheet:gone"]}
     assert all(change_tag(ct.card_alerts([stale], e, entries)) == REVISION_TAG for e in entries)
     assert all(change_tag(ct.card_alerts([date], e, entries)) == "시공일 바뀜" for e in entries)
 

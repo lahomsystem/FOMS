@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CSS = (ROOT / "static/css/contexts/production/parts.css").read_text(encoding="utf-8")
 TPL = (ROOT / "templates/production/partials/home_parts.html").read_text(encoding="utf-8")
 CLAIM_JS = ROOT / "static/js/production/foms-production-parts-claim.js"
-PIN = "20261129k"  # parts.css 핀(11-29 e: 크게 보기 아래 줄 [크게] · [도면 수정 요청] · 11-27 비평 시안 · 카드 키 일괄 · [<파트> 같이 작업] 짝 폭 · 11-28 "누구에게 줄까요?" 사람 칸 굴림으로 올림) · 11-29 b: 완료 글 칸 글만(D5) · 11-29 g: 카드 b(D5) · 아래 줄 e(G9 · G5) · 창 d(D6 · D7 · D8)를 합친 parts.css
+PIN = "20261129q"  # 11-29 q: [완료 취소] 옆 이름 다음 줄(D6 ⑥) · parts.css 핀(11-29 e: 크게 보기 아래 줄 [크게] · [도면 수정 요청] · 11-27 비평 시안 · 카드 키 일괄 · [<파트> 같이 작업] 짝 폭 · 11-28 "누구에게 줄까요?" 사람 칸 굴림으로 올림) · 11-29 b: 완료 글 칸 글만(D5) · 11-29 g: 카드 b(D5) · 아래 줄 e(G9 · G5) · 창 d(D6 · D7 · D8)를 합친 parts.css
 
 
 def _rule(selector: str) -> str:
@@ -108,7 +108,8 @@ def test_undo_row_is_rendered_for_my_done_card(client, cohort):
     set_cookies(client, TABLET)
     html = _html(client)
     assert '<span class="fph-wi pp-act pp-st-done pp-not-done">엣지 완료 · 박엣지</span>' in html
-    assert ('<div class="fph-wi pp-act pp-undo-row pp-st-done pp-only-done"><span>엣지 완료 · 박엣지</span><button type="button" '
+    assert ('<div class="fph-wi pp-act pp-undo-row pp-st-done pp-only-done"><span>엣지 완료<span class="pp-who"><span class="pp-sep"> · </span>'
+            '박엣지</span></span><button type="button" '  # 이름은 다음 줄(D6 ⑥ 2026-11-29)
             'class="foms-prod-home__btn pp-undo" data-pp-act="undo">엣지 완료 취소</button></div>') in html
 
 
@@ -168,7 +169,7 @@ def test_claim_js_scrolls_to_focus_and_morning_view_in_place():
 def test_pins_bumped():
     scripts = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
     styles = (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
-    assert "foms-production-parts-claim.js') }}?v=20261127w" in scripts  # 11-27 반장 미정 바로 완료 · [<파트> 시작 취소]가 claim 을 한 번 더
+    assert "foms-production-parts-claim.js') }}?v=20261129q" in scripts  # 11-27 반장 미정 바로 완료 · [<파트> 시작 취소]가 claim 을 한 번 더
     assert f"parts.css') }}}}?v={PIN}" in styles
 
 

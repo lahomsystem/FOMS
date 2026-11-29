@@ -206,9 +206,9 @@ def test_js_lead_start_window_picks_a_person(client, cohort, tmp_path):  # noqa:
     assert len(gets) == 4 and all(c["url"].startswith(RECEIVERS + "?") and "part=cut" in c["url"] for c in gets)
     assert f"drawing_key={order.keys[0]}".replace("/", "%2F") in gets[0]["url"] and "target_user_id" not in gets[0]["url"]
     assert [(c["text"], c["who"], c["pressed"]) for c in loaded["choices"]] == [
-        ("나 (박반장)", str(lead.id), "false"), ("김재단", str(kim.id), "false"), ("오재단", str(oh.id), "false")]  # 담당 바꾸기와 같은 목록
+        ("나 (박반장)", str(lead.id), "true"), ("김재단", str(kim.id), "false"), ("오재단", str(oh.id), "false")]  # 담당 바꾸기와 같은 목록 · '나'는 처음부터 눌린 모습(D7 2026-11-29 — 줄 "→ 작업 중 · 박반장"과 같게)
     assert loaded["choices_cls"] == "pp-mchoices pp-mchoices--who pp-mchoices--give" and all(
-        c["cls"] == "foms-prod-change-modal__btn pp-mbtn pp-mwho" for c in loaded["choices"])  # 같은 꼴
+        c["cls"] == "foms-prod-change-modal__btn pp-mbtn pp-mwho" + (" is-on" if c["pressed"] == "true" else "") for c in loaded["choices"])  # 같은 꼴(눌린 '나'는 고른 꼴 is-on)
     assert (loaded["line"], loaded["run"]["locked"], loaded["body"], loaded["err"]) == ("미정 → 작업 중 · 박반장", False, "", "")
     assert picked["line"] == "미정 → 작업 중 · 김재단" and picked["run"]["text"] == "재단 시작"  # 실행 단추 글은 그대로
     assert [c["pressed"] for c in picked["choices"]] == ["false", "true", "false"]
@@ -282,5 +282,5 @@ def test_source_wiring_and_limits():
     for f in ("foms-production-parts.js", "foms-production-parts-give.js"):
         assert len((root / "static/js/production" / f).read_text(encoding="utf-8").splitlines()) < 300, f
     scripts = (root / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    for name, pin in (("parts-give", "20261128r"), ("parts", "20261129d")):  # parts 11-29 d: UI 평가 D7 · D14
+    for name, pin in (("parts-give", "20261129q"), ("parts", "20261129q")):  # 11-29 q: D7 시작 창 '나' 눌린 모습 · D6 ① 일괄 단추  # parts 11-29 d: UI 평가 D7 · D14
         assert f"foms-production-{name}.js') }}}}?v={pin}\" defer" in scripts, name
