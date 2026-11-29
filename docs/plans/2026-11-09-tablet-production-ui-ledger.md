@@ -3119,6 +3119,16 @@
 - **도는 일꾼 셋**(모두 바탕 `24b7fee07`, push 금지): `ui-color-1129`(b7 `work/ui-color-2` — 52번대로 다시, 새 핀 `20261129h`) · `ui-cards-1129`(b2 `work/ui-cards-2` — 53번) · `ui-sheet-view-1129`(b1 `work/ui-sheet-gate` — 54번 API 막기).
 - 받으면: diff · 시험 · 사진 확인 → 세션 가지 cherry-pick → 닿는 시험 + 하네스 → 걷기 → 스테이징. UI 평가 남은 것 = G6 · D12(색 일꾼) 뿐. 운영 올림(UI)은 사장님 말씀 때만.
 - **PR #938 초록 · 머지**(머지 커밋 `06cdc2734`): 운영 PR test 가 조각 셋으로 돌았다 — 4분 54초 · 4분 12초 · 4분 46초(앞: 한 조각 6분 40초). pg-lane 3분 47초 · harness 1분 27초 · perf-gate 1분 31초. 운영 배포 `06cdc273` status=SUCCESS 일치.
+- **ui-cards-1129(답 53) 끝**: `work/ui-cards-2` `25ce06582` → 세션 cherry-pick. `part_board.card_item_parts` — 주문 `items` 가 정확히 하나면 못 이은 장도 큰 줄 치수 · 색(G4 전 글과 같음). 준비물 치수 보이는 카드: 내일 0/9 → 4/9 · 모레 0/8 → 2/8 · 사흘 뒤 0/5 → 2/5 · 김재단 내 공정 0/4 → 1/4. 새 시험 1(옛 코드 실패 확인). 일꾼 끝줄: domains+security 3825 passed · harness 688 passed. 내가 사진(`sim/w1129_cards/shots/after2_A53_single_item_card.png`) · diff 확인, 닿는 시험 30 passed.
+- **ui-color-1129(답 52 · G6 · D12) 끝**: `work/ui-color-2` `fea26c4a8` → 세션 `b1801b275`(충돌 0). 상태 다섯 갈래: 미정 호박 · 작업 중 남색 · 완료 초록 · 막힘 주황(보류 · 도면 고치는 중 · 도면 · 컨펌 기다림) · 경고 빨강(늦음 · 빠듯 · 바뀜 · 어제부터) + 지킨 둘(기본 하늘 · 남은 장 노랑). 핀 home/parts/pc/sheet.css `20261129h`. D6 [시작 취소] 테두리 = 미정 글 토큰. D12 PC 12px 글 17화면 442 → 0, 키 그대로.
+  - 일꾼이 정한 것: 맡기 · 시작 취소 = 미정 색 · PC 목록 창 남은 장 안내 = 남은 장 노랑 · **빠듯 = 늦음과 같은 빨강(글로 가름 — 11-22 내가 돌려보내 호박으로 가른 것을 되돌림, 사장님 결정 아님)** · PC 공정 칸 완료 남색 → 초록.
+  - 기준 밑 글 색 짝(칸 바탕은 기준 넘음): 막힘 #7c2d12 ↔ 남은 장 #713f12 글 9.5/1.0/3.8 · 작업 중 ↔ 기본 글 13.2/4.5/6.4(전과 같음) · 막힘 ↔ 경고 글 12.5/11.0/4.4.
+  - 일꾼 끝줄: 새 시험 옛 코드 `4 failed, 1 passed` · domains+security 3829 passed · harness 688 passed. 내가 날짜 탭 전후 사진 · home.css diff 확인, 닿는 시험 57 passed.
+- **ui-sheet-view-1129(답 54) 끝**: `work/ui-sheet-gate` `464a5be13` → 세션 cherry-pick(충돌 0). `revert_gate.lead_or_admin_required(message, allow=)` 를 `production/start` · `cancel` · `hold`(걸기 · 풀기 글 따로)에, `complete` 는 `allow=can_complete_order`(반장 · 관리자 + 검수 파트 계정), `factory-done` done:true 는 서비스 문이 같은 함수. 403 `LEAD_REQUIRED`, 주문 읽기 전에 막음. '남은 공정' 판 [보류]도 `can_check_steps`(= 반장 · 관리자 — 파트 계정은 `steps_lock` 이 잠금)일 때만.
+  - **카드 길 판정**: 검수 마지막 장 → "제작 완료할까요?" · [제작 완료도 같이] · "2공장 제작 완료할까요?" 는 검수 파트 계정이 같은 API 를 부른다 → 사람으로 가름(검수 파트 계정 통과). 남는 점: 검수 파트 계정은 API 직접 부르면 제작 완료 가능(카드 길과 같은 권한 · 공정 넷 끝나야만).
+  - **운영 숫자(읽기만 · 집계, 최근 60일)**: 활성 생산팀 12 · 반장 3. [제작 시작] 직접(카드 길 아님) = 관리자 1 · 반장 5 · **영업 매니저 1명 7건(마지막 11-11)** — 새 문이면 이 사람은 403. 카드 길(part_marks) 시작 = 관리자 6 · 파트 직원 4(안 막힘). [제작 완료] = 관리자 2 · 반장 8 · 검수 파트 계정 2(통과) · 그 밖 0. 보류 0건.
+  - 일꾼 끝줄: 새 시험 옛 코드 9 실패 · 새 13 passed · domains+security 4162 passed · harness 688 passed. PG 시험 2개 고침(로컬 PG 없음 — CI PG 레인 몫).
+- 합친 세션(`2de30bcc8` 카드 · `b1801b275` 색 · 문 막기): APP_OK · 닿는 시험 77 passed · 인벤토리 최신 · 스캔 다섯 0. 준비물 걷기(반장 · 파트 한 바퀴, 5690): JS 오류 0 · 서버 오류 0(실패 셋 = 걷기가 일부러 만든 500 · 끊김). → 스테이징 올림(smoke_push135).
 
 ### 지금 상태(옛 기록 — 11-27 낮, CTX-GATE 55%. 최신은 바로 위 절들)
 
