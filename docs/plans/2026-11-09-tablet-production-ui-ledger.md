@@ -3249,6 +3249,7 @@
   - 고침 갈래(일꾼 권함 = 1): ① 도우미 `_release_hold_in_sd` 가 `workflow.hold` 도 끄고 따로 베낀 두 곳도 도우미로, 뒤에 상태 다시 계산 — `workflow["hold"]` 를 엔진 밖에서 쓰니 `state_writer` 래칫 등재 필요 ② 엔진의 [보류 해제] 전이를 먼저 부름(버전 +2 · 영수증 둘 — 다시 보내기 꼬일 위험) ③ 읽는 쪽만 맞춤(권하지 않음). 운영 바로잡을 주문 0건.
   - 확인 못 한 것: PG 로는 안 돌림(로컬 SQLite) · 고객컨펌에서 바로 제작 시작 · 강제 단계 변경 · 달력 · 지도 · 일괄 완료 도구는 코드만.
 - **사장님 답 76**(11-29 17:45 쯤, 물음 창): 남는 보류 = **"지금 고치기"** — 보류를 풀며 진행하는 네 길이 보류 표시와 주문 상태를 한꺼번에 풀게, 스테이징 먼저 · 운영은 다시 여쭘. 일꾼 `fix-hold-left`(b2 `work/fix-hold-left`, 바탕 `b7f266ead`) — 갈래 ①(도우미 한 곳 · 엔진 함수 재사용 · 래칫 등재는 가장 좁게, 내가 정한 것).
+- **fix-hold-prompt 끝**(`3f4963bcc` → 세션 cherry-pick, 부딪힘 0. 내가 본 것: JS · 템플릿 diff · 사진 `after_2_han_after_click.png`(상태 줄 빨간 안내 글, 물음 창 없음) · 닿는 시험 `4318 passed, 1 skipped`(종료 0) · JS 509줄 그대로). 보류를 못 푸는 사람의 [제작 완료] 단추에 `data-foms-sheet-no-release`(서버 `order.can_revert` = `can_revert_completed`) → 409 `HOLD_ACTIVE` 가 오면 물음 창 없이 상태 줄에 "보류 중인 주문이에요. 반장에게 보류를 풀어 달라고 해 주세요." · 다시 보내지 않음(쓰기 409 한 번). 반장 · 관리자는 그대로 물음 창. 핀 `tablet-domain-sheets.js` · `shipment-entry.js` `20261129r`. 공장 단추 · 도면 카드 · PC 시트는 원래 물음 창 없음(확인만).
 - 13:33 claude_master 잠금 = 다른 창(foms-ed, 온톨로지 — 운영 계산기 옵션 넣기 스크립트 끝 잠금). 그 창은 내 "끝" 한 줄을 기다렸다가 풀기 → 넣기 → 잠금 하기로. 사진 `scratchpad/pen_staging/shots/`(스테이징 — 진짜 같은 손님 이름, 밖에 안 냄) · `scratchpad/sim/w1129b_pen/shots/`(로컬).
 
 ### 지금 상태(옛 기록 — 11-27 낮, CTX-GATE 55%. 최신은 바로 위 절들)
