@@ -28,9 +28,9 @@ ROOT = Path(__file__).resolve().parents[2]
 VIEW = ROOT / "static/js/brain/ds/ds-inbox-view.js"
 REVIEW = ROOT / "static/js/brain/brain-review-view.js"
 SCRIPTS = [str(ROOT / "static/js/brain" / name) for name in (
-    "brain-view.js", "brain-dom.js", "brain-review-view.js", "ds/ds-inbox-view.js", "ds/ds-inbox-kit.js", "ds/ds-inbox-card.js",
-    "ds/ds-inbox-table.js", "ds/ds-inbox-question.js", "ds/ds-inbox-phone.js", "ds/ds-inbox-act.js", "ds/ds-inbox-undo.js",
-    "ds/ds-inbox.js")]
+    "brain-view.js", "brain-dom.js", "brain-review-view.js", "ds/ds-inbox-view.js", "ds/ds-inbox-kit.js", "ds/ds-inbox-clock.js",
+    "ds/ds-inbox-linkpick.js", "ds/ds-inbox-card.js", "ds/ds-inbox-table.js", "ds/ds-inbox-question.js", "ds/ds-inbox-phone.js",
+    "ds/ds-inbox-act.js", "ds/ds-inbox-undo.js", "ds/ds-inbox.js")]
 NODE = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 
 
@@ -147,7 +147,7 @@ def test_bulk_scope_follows_the_open_bin():
     got = _node("[v.bulkScope(data, '', ['names'], {}, r), v.bulkScope(data, '', [], {c2: true}, r),"
                 " v.bulkScope(data, 'content', ['names'], {}, r), v.bulkScope(data, 'names', ['names'], {}, r),"
                 " v.bulkScope(data, 'decide', [], {}, r), v.bulkScope(data, 'later', [], {}, r)]", cards)
-    assert got == [[10, 20, 70], [10, 50, 70], [10, 20], [], [], []]
+    assert got == [[10, 20], [10, 50], [10, 20], [], [], []]  # ⑥(70)은 한 장씩 — 등급 A 모두 승인에서도 뺀다(카드 다듬기 2단계 1)
 
 
 @NODE
@@ -287,7 +287,7 @@ def test_phone_lists_one_field_cards_and_folds_the_rest_into_the_pc_box(page):
     assert got["pc"] == ["c2", "c3"] and got["pcTitle"] == "PC 에서 볼 것 2" and got["pcShown"] == [False, True]
     assert got["approve"] == 0  # PC 에서 볼 것에는 승인 단추가 없다
     assert got["before"] is False and got["opened"] == {"more": True, "chips": True, "reason": True}
-    assert got["posts"] == [{"url": "/api/brain/proposals/10/apply", "body": {"base_version": 1, "view_ms": 0}}]
+    assert got["posts"] == [{"url": "/api/brain/proposals/10/apply", "body": {"base_version": 1}}]  # 못 잰 시간은 싣지 않는다
 
 
 @NODE
@@ -373,7 +373,7 @@ def test_card_edit_reject_later_and_grade_b_confirm(page):
     assert got["chips"] and not {"knowledge_right", "outside_right", "both_right"} & set(got["chips"])
     assert got["blocked"] == {"posts": 0, "status": "등급 B 제안이에요 — 핵심 값을 보고 확인 칸을 눌러 주세요."}
     assert got["applied"] == {"url": "/api/brain/proposals/20/apply",
-                              "body": {"base_version": 1, "view_ms": 0, "confirm": {"field": "name", "value": "새 이름"}}}
+                              "body": {"base_version": 1, "confirm": {"field": "name", "value": "새 이름"}}}
     assert got["later"]["cards"] == ["c2"] and got["later"]["folded"] == ["c1"] and got["later"]["title"] == "나중에 볼 것 1개"
     assert got["later"]["nav"] == "1"
     assert got["later"]["view"] == {"title": "나중에 볼 것", "cards": ["c1"], "url": "/brain?tab=inbox&bin=later"}

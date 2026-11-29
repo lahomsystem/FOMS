@@ -401,7 +401,7 @@ def test_rule_bin_widens_to_the_night_learning_links_of_the_widened_kinds(propos
 
     ends = {"proposed_by": proposer, "link_from": "lahom/handoff-a", "link_to": link_to}
     assert card_bin("link_add", "fact", None, kind, **ends) == want
-    assert bulk_ok_any_grade("link_add", "fact", None, kind, **ends) is (want == "rules")
+    assert bulk_ok_any_grade("link_add", "fact", None, kind, **ends) is False  # ⑥ 은 한 장씩(카드 다듬기 2단계 1)
     assert card_bin("link_remove", "fact", None, kind, **ends) == "content"
     assert LEARN == f"agent:{AGENT}"
 

@@ -13,7 +13,7 @@ from db import db_session
 from foms.persistence.brain.models import BrainChange, BrainLink
 from foms.services.brain.apply import apply_change
 from foms.services.brain.catalog_plan import catalog_plan
-from foms.services.brain.decide import bulk_apply
+from foms.services.brain.decide import apply_decision, bulk_apply
 from foms.services.brain.errors import BrainShapeError
 from foms.services.brain.external import catalog_source
 from foms.services.brain.inbox import inbox
@@ -79,12 +79,14 @@ def test_rule_links_go_to_bin_six_and_only_the_owner_bulk_approves(world):
     assert out["skipped"] == {"not_allowed": 2, "end_missing": 1}
     cards = inbox(db_session, viewer_of(admin), now=NOW)["cards"]
     ids = [c["id"] for c in cards if c["bin"] == BIN_RULES]
-    assert len(ids) == 2 and all(c["main"]["bulk_ok"] for c in cards if c["bin"] == BIN_RULES)
-    with pytest.raises(BrainShapeError):  # 상담팀장은 ⑥ 을 한꺼번에 못 한다(D194)
-        bulk_apply(db_session, ids, actor=lead, now=NOW)
-    db_session.rollback()
+    assert len(ids) == 2 and not any(c["main"]["bulk_ok"] for c in cards if c["bin"] == BIN_RULES)
+    for who in (lead, admin):  # ⑥ 은 한 장씩 — 상담팀장(D194)도 사장님도 한꺼번에 못 한다(카드 다듬기 2단계 1)
+        with pytest.raises(BrainShapeError):
+            bulk_apply(db_session, ids, actor=who, now=NOW)
+        db_session.rollback()
     with catalog_source(synth):
-        assert len(bulk_apply(db_session, ids, actor=admin, now=NOW)["applied"]) == 2
+        for change_id in ids:  # 한 장씩 승인(끝 이름이 적힌 단추 — 등급 B 확인 값 없이)
+            apply_decision(db_session, change_id, actor=admin, base_version=None, now=NOW)
     db_session.commit()
     ends = {(l.from_key, l.to_key) for l in db_session.execute(select(BrainLink).where(BrainLink.kind == "applies_to"))
             .scalars()}

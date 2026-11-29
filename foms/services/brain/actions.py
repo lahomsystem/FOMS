@@ -28,8 +28,11 @@ from foms.services.brain.constants import LINK_CLOSE_ACTION, LINK_KEEP_ACTION, L
 from foms.services.brain.display import LAYER_LABELS, REJECT_LABELS
 from foms.services.brain.errors import BrainShapeError
 
-#: 매개변수 꼴 — ``body`` 는 지식 글 길이까지의 글(③ 답의 사장님 글), ``flag`` 는 참 · 거짓.
-KINDS: tuple[str, ...] = ("key", "int", "int_or_null", "text", "choice", "fields", "confirm", "ids", "ms", "body", "flag")
+#: 매개변수 꼴 — ``body`` 는 지식 글 길이까지의 글(③ 답의 사장님 글), ``flag`` 는 참 · 거짓, ``line`` 은 사람이 적은 한 줄
+#: (거절 까닭 · '둘 다' 조건 — 빈 글도 받고 2 ~ 80자 · 관문은 서비스가 본다, :func:`.reject_notes.clean_line`).
+KINDS: tuple[str, ...] = ("key", "int", "int_or_null", "text", "choice", "fields", "confirm", "ids", "ms", "body", "flag",
+                          "line")
+_LINE_MAX = 200
 
 
 @dataclass(frozen=True)
@@ -86,9 +89,12 @@ FAILURES: dict[str, str] = {
 #: 자식 제안(만든 이름 은퇴 · 연결, 닫은 이름 ``merge``)과 되돌린 카드(:mod:`.merge_apply`).
 SYSTEM_ACTIONS: tuple[str, ...] = ("import", "expire", "weekly_fix", "auto_learn", "auto_learn_seen", "auto_learn_undone",
                                    "merge", "merge_retire", "merge_link", "merge_undone",
-                                   LINK_KEEP_ACTION, LINK_CLOSE_ACTION)  # 연결 다시 보기(:mod:`.link_life_act`)가 만든 · 닫은 이름
-#: 에이전트 · 코드 길의 제안 이름(새 항목 · 링크 · 챗봇 틀림 신고 묶음 · 다시 배운 사진 교훈 카드 · 합치기 카드 — 화면 단추 없음).
-AGENT_ACTIONS: tuple[str, ...] = ("propose_create", "propose_link", "report_conflict", "photo_relearn", "propose_merge")
+                                   LINK_KEEP_ACTION, LINK_CLOSE_ACTION,  # 연결 다시 보기(:mod:`.link_life_act`)가 만든 · 닫은 이름
+                                   "link_pick_other", "recheck_keep")  # ⑥ 카드 고르기 결정 동작(:mod:`.link_pick`)
+#: 에이전트 · 코드 길의 제안 이름(새 항목 · 링크 · 챗봇 틀림 신고 묶음 · 다시 배운 사진 교훈 카드 · 합치기 카드 · 11-13 연결 다시
+#: 보기 카드 — 화면 단추 없음).
+AGENT_ACTIONS: tuple[str, ...] = ("propose_create", "propose_link", "report_conflict", "photo_relearn", "propose_merge",
+                                  "link_recheck")
 #: 에이전트(모델)에게 도구로 내놓은 쓰기 액션 — 지금은 없다(읽기만 — 설계서 5절 · 10.1 '챗봇은 쓰지 않는다').
 AGENT_EXPOSED_WRITES: tuple[str, ...] = ()
 
@@ -128,14 +134,16 @@ ACTIONS: dict[str, ActionType] = {a.name: a for a in (
                (_CHANGE, Param("base_version", "int_or_null", "기준 판"), Param("edits", "fields", "고친 값"), _CONFIRM,
                 _MS), (*_DECIDE, "기준 판 = 지금 판", "고친 값이 속성 틀에 맞음"), _DECIDE_FAIL,
                "고친 값으로 승인했어요."),
-    ActionType("reject", "거절", "까닭 칩 하나로 거절한다(같은 제안이 다시 오지 않게 남김).", "decide",
-               "brain_review_api.brain_reject",
-               (_CHANGE, Param("code", "choice", "거절 까닭", choices=REJECT_CODES), _MS), _DECIDE,
-               ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET"), "거절했어요 — 같은 제안은 다시 오지 않아요."),
+    ActionType("reject", "거절", "까닭 칩 하나 + 까닭 한 줄로 거절한다(같은 제안이 다시 오지 않게 남김 — 한 줄은 비워도 받는다).",
+               "decide", "brain_review_api.brain_reject",
+               (_CHANGE, Param("code", "choice", "거절 까닭", choices=REJECT_CODES),
+                Param("note", "line", "거절 까닭 한 줄", required=False), _MS), _DECIDE,
+               ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET", "BRAIN_GATE"), "거절했어요 — 같은 제안은 다시 오지 않아요."),
     ActionType("reopen", "방금 정한 것 되돌리기",
-               "방금 내가 거절한 제안(③ 질문 답 포함)을 다시 연다 — 그 답으로 넣은 지식 고침은 앞 글로 되돌린다.", "decide",
-               "brain_review_api.brain_reopen",
-               (_CHANGE, Param("undo_edit", "int", "같이 넣은 지식 고침 번호", required=False)),
+               "방금 내가 거절한 제안(③ 질문 답 · ⑥ 다른 곳 고르기 포함)을 다시 연다 — 그 답으로 넣은 지식 고침은 앞 글로, 고르며 넣은 "
+               "연결은 뺀다.", "decide", "brain_review_api.brain_reopen",
+               (_CHANGE, Param("undo_edit", "int", "같이 넣은 지식 고침 번호", required=False),
+                Param("undo_link", "int", "고르며 같이 넣은 연결 제안 번호", required=False)),
                ("결정 권한(층 승인자 · 사장님 몫 — D101)", _SEE, "내가 하루 안에 거절한 제안", "같이 넣은 고침 뒤에 또 바뀌지 않음"),
                ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET", "BRAIN_DOC_SYNC"),
                "되돌렸어요 — 다시 정해 주세요.", ui=False),
@@ -152,7 +160,7 @@ ACTIONS: dict[str, ActionType] = {a.name: a for a in (
                 "BRAIN_REJECTED_BEFORE", "BRAIN_DOC_SYNC"),
                "정했어요.", ui=False, admin_only=True),
     ActionType("bulk_apply", "한꺼번에 승인", "등급 A 제안, 또는 관리자의 이름표만 · 사본 링크만 제안을 한꺼번에 승인한다(D151).",
-               "decide", "brain_review_api.brain_bulk_apply", (Param("ids", "ids", "제안 번호들"),),
+               "decide", "brain_review_api.brain_bulk_apply", (Param("ids", "ids", "제안 번호들"), _MS),
                (*_DECIDE, "모두 등급 A 또는 (관리자 · 이름표만 · 사본 링크만)"), ("BRAIN_SHAPE",), "승인했어요."),
     ActionType("recheck", "아직 맞음", "확인 날 · 낡음 날만 오늘로 미는 제안을 만들어 곧바로 넣는다.", "decide",
                "brain_review_api.brain_recheck_confirm", (_KEY, Param("version", "int", "지금 판"), _MS),
@@ -193,6 +201,16 @@ ACTIONS: dict[str, ActionType] = {a.name: a for a in (
                ("사장님(ADMIN)만", "AI 가 바로 넣은 지식", "그 뒤에 또 바뀌지 않음", "사람이 이은 연결이 닿지 않음"),
                ("BRAIN_FORBIDDEN", "BRAIN_TARGET", "BRAIN_OPEN_PROPOSAL", "BRAIN_DOC_SYNC", "BRAIN_HUMAN_LINK"),
                "지웠어요 — AI 가 더는 이 지식을 쓰지 않아요.", ui=False, admin_only=True),
+    # ⑥ 규칙 잇기 · 다시 보기 카드 고르기(설계 글 2026-11-29 카드 다듬기 2단계 4 · 3단계 4 — :mod:`.link_pick`). 그 카드 단추만.
+    ActionType("link_pick", "고르기", "⑥ 연결 카드에서 이을 곳(이것 · 다른 곳 · 둘 다)이나 다시 보기 카드의 맞아요 · 옮기기 · 빼기를 "
+               "한 번에 저장한다(하나라도 막히면 모두 되돌린다).", "decide", "brain_review_api.brain_pick",
+               (_CHANGE, Param("pick", "choice", "고른 것", choices=("this", "other", "both", "keep", "drop")),
+                Param("to", "key", "고른 끝 지식", required=False), Param("when", "line", "언제 어느 쪽인지 한 줄", required=False),
+                Param("note", "line", "까닭 한 줄", required=False), Param("base_version", "int_or_null", "기준 판"), _MS),
+               ("사장님(ADMIN)만 — ⑥ 규칙 잇기 · 다시 보기 카드", _SEE, "열린 카드", "고른 끝은 카드에 보인 고를 곳 안",
+                "빼기는 까닭 한 줄"),
+               ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET", "BRAIN_BASE_CHANGED", "BRAIN_GATE", "BRAIN_LINK_LIMIT",
+                "BRAIN_LINK_RULE", "BRAIN_EXTERNAL_MISSING", "BRAIN_DOC_SYNC"), "정했어요.", ui=False, admin_only=True),
     # 합치기 카드 되돌리기(설계 글 2026-11-29 6절 — :mod:`.merge_apply`). '방금 정한 것' 줄 단추만 쓴다(ui=False).
     ActionType("merge_undo", "합치기 되돌리기", "승인한 합치기 카드를 한 묶음으로 앞 모습으로 되돌린다(은퇴한 지식 · 연결 · 다른 이름).",
                "decide", "brain_review_api.brain_merge_undo", (_CHANGE,),
@@ -254,6 +272,7 @@ def _ok(param: Param, value: Any) -> bool:
         "ms": lambda v: _int(v) and 0 <= v <= 86_400_000,
         "body": lambda v: isinstance(v, str) and bool(v.strip()) and len(v) <= MAX_TEXT,
         "flag": lambda v: isinstance(v, bool),
+        "line": lambda v: isinstance(v, str) and len(v) <= _LINE_MAX,
     }
     return checks[kind](value)
 
@@ -313,7 +332,7 @@ _JSON_TYPES = {"key": {"type": "string"}, "int": {"type": "integer"}, "int_or_nu
                "confirm": {"type": "object", "properties": {"field": {"type": "string"}, "value": {"type": "string"}}},
                "ids": {"type": "array", "items": {"type": "integer"}, "maxItems": BULK_MAX},
                "ms": {"type": "integer", "minimum": 0}, "body": {"type": "string", "maxLength": MAX_TEXT},
-               "flag": {"type": "boolean"}}
+               "flag": {"type": "boolean"}, "line": {"type": "string", "maxLength": _LINE_MAX}}
 
 
 def tool_specs(names: Optional[tuple[str, ...]] = None) -> list[dict[str, Any]]:

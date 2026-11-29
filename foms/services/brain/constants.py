@@ -229,10 +229,15 @@ AI_WEEKLY_CAP = 20
 AI_EXPIRE_DAYS = 28
 #: 주 상한 · 4주 닫힘에서 빼는 AI 제안 액션 — 다시 배운 사진 교훈 카드(CS 설계서 17.11.3 · 사장님 11-06 D175 '사진 카드만 다
 #: 보이기'). 사람 제안처럼 제안함에 다 보이고 닫히지 않으며, 그 층 주 자리도 쓰지 않는다. 관문 · 승인 방식은 그대로다.
-UNCAPPED_AI_ACTIONS: tuple[str, ...] = ("photo_relearn", "propose_merge")
+UNCAPPED_AI_ACTIONS: tuple[str, ...] = ("photo_relearn", "propose_merge", "link_recheck")
 #: 합치기 카드(설계 글 2026-11-29 1절 — 남길 지식 고침 제안 하나, 동작은 ``update`` 그대로 · 이 액션 이름으로 가른다).
 #: 마이그레이션이 없다(``op`` 검사 제약 그대로). 주 상한 · 4주 닫힘 밖이고(:data:`UNCAPPED_AI_ACTIONS`) 하루 수는 관리자 스크립트가 막는다.
 MERGE_ACTION = "propose_merge"
+#: 11-13 연결 다시 보기 카드(설계 글 2026-11-29 카드 다듬기 3단계 — 연결 빼기 제안 하나 · ⑥ · 주 상한 밖) · 사장님만 정하는 카드.
+RECHECK_ACTION = "link_recheck"
+OWNER_CARD_ACTIONS: tuple[str, ...] = (MERGE_ACTION, RECHECK_ACTION)
+#: 사장님 하루 카드 수(9절 질문 2) — ⑥ 을 올리는 스크립트가 나눠 쓴다(다시 보기 10 + 되채우기 10).
+CARDS_PER_DAY, RECHECK_PER_DAY = 20, 10
 #: 주 상한 · 4주 닫힘에서 빼는 AI 제안자 — 넘긴 상담 배우기(사장님 11-19 '다른 말은 따로 모아 보여 주기' · 11-20). 바로 반영한
 #: 안이 그 층 주 자리를 다 써서, 사장님이 골라야 할 엇갈림 카드가 승인 대기에 하나도 안 보였다(운영 11-20 — 15건이 자리 기다림).
 UNCAPPED_AI_PROPOSERS: tuple[str, ...] = ("agent:cs_handoff_learning",)

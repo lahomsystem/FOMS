@@ -1206,6 +1206,10 @@
       "mode": "guard",
       "rule": "/api/brain/proposals/<int:change_id>/merge-undo"
     },
+    "brain_review_api.brain_pick": {
+      "mode": "guard",
+      "rule": "/api/brain/proposals/<int:change_id>/pick"
+    },
     "brain_change_api.brain_change_start": {
       "mode": "guard",
       "rule": "/api/brain/change-requests"

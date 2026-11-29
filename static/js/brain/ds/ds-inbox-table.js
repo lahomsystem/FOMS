@@ -1,7 +1,7 @@
 /**
- * 새 승인 대기 화면 — ① 이름 · ④ 표시 · ⑤ 계산기 제품 · 옵션 · ⑥ 규칙 잇기 묶음의 표 한 장(설계서 2026-11-14-foms-graft 5.4 ·
- * 옛 brain-inbox-table.js 와 같은 규칙 — D151 · D191 · D194 · F24). 표는 등급과 상관없이 한꺼번에 승인하는 묶음(서버
- * wide_bins)을 PC 로 열 때만 그린다.
+ * 새 승인 대기 화면 — ① 이름 · ④ 표시 · ⑤ 계산기 제품 · 옵션 묶음의 표 한 장(설계서 2026-11-14-foms-graft 5.4 · 옛
+ * brain-inbox-table.js 와 같은 규칙 — D151 · D191 · F24). 표는 등급과 상관없이 한꺼번에 승인하는 묶음(서버 wide_bins)을 PC 로
+ * 열 때만 그린다(⑥ 규칙 잇기는 한 장씩 카드 — 설계 글 2026-11-29 카드 다듬기 2단계 1, 표 꼴은 되돌릴 때를 위해 남겨 둔다).
  * - 줄은 처음에 체크를 끈 채(F24) · 쓸 수 없는 줄(한꺼번에 안 됨 · 기준 판 바뀜)은 disabled · 머리 '모두 고르기'는 줄을 따라간다.
  * - ① 은 새 한글 이름 칸을 고칠 수 있고, 고친 줄은 하나씩 '고쳐서 승인'으로 간다(ds-inbox-act.js).
  * 카드가 없으면 아무것도 안 그린다(F27). 글은 textContent 만 · 인라인 스타일 없음.
@@ -132,6 +132,8 @@
     table.appendChild(body);
     table.addEventListener('change', function (event) { onChange(table, event.target); });
     var li = el('li', { cls: 'f-card f-card-compact f-col fb-icard' });
+    var clock = window.FOMS_DS_INBOX_CLOCK;
+    if (clock && clock.watch) clock.watch(li, 'table:' + bin);  // 표가 보인 시간 — 한꺼번에 승인 몫(카드 다듬기 1단계 3)
     li.appendChild(el('div', { cls: 'f-scroll-x', children: [table] }));
     li.appendChild(el('p', { cls: 'f-help', text: shape.help }));
     var apply = kit.button('체크한 줄 승인', null, 'f-btn-primary', 'tick');

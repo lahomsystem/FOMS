@@ -13,7 +13,9 @@
 - 운영 막기는 기준 답 스크립트(``tools/ops/cs_agent_knowledge.py``)의 환경 판정을 그대로 쓴다 — local · staging 밖은
   ``--i-have-owner-approval`` 없이 넣지 않는다(미리 돌려 보기는 쓰기 0 이라 막지 않는다).
 - 작게 시작: ``--only auto`` · ``--only ask`` 로 한쪽만, ``--limit N`` 으로 앞 N 줄만, ``--kinds a,b`` 로 종류만. 한 번에 올리는 수는
-  ``--max-ask``(기본 60 — 사장님 하루 몫, 넘는 것은 ``ask_left`` 로 세고 다음 실행이 넣는다).
+  ``--max-ask``(기본 60, 넘는 것은 ``ask_left`` 로 세고 다음 실행이 넣는다).
+- **하루 상한** ``--max-per-day``(기본 10 — 사장님 하루 20장 가운데 되채우기 몫, 설계 글 2026-11-29 카드 다듬기 9절 질문 2):
+  그날(한국 날) 이미 올린 수를 빼고 남은 만큼, 차례 값(쓰임 × 위험) 큰 줄부터 올린다.
 
 사용 예 (Git Bash — 표준 입력 ``<`` 은 PowerShell 5.x 에 없다)::
 
@@ -36,12 +38,15 @@ sys.path.insert(0, ROOT)
 from app import app  # noqa: E402
 from db import DB_URL, db_session  # noqa: E402
 from foms.platform.sentry_setup import resolve_environment  # noqa: E402
+from foms.services.brain.constants import CARDS_PER_DAY, RECHECK_PER_DAY  # noqa: E402
 from foms.services.brain.errors import BrainError  # noqa: E402
 from foms.services.cs_agent.handoff_learning_backfill import LANES, MAX_ASK, run_backfill  # noqa: E402
 from foms.services.cs_agent.handoff_learning_link_prompt import KINDS  # noqa: E402
 from foms.services.datetime_kst import now_kst  # noqa: E402
 
 EXIT_OK, EXIT_REFUSED = 0, 1
+#: 하루 사장님 카드 20장 가운데 되채우기 몫(다시 보기 몫을 뺀 나머지 — 설계 글 2026-11-29 카드 다듬기 9절 질문 2).
+BACKFILL_PER_DAY = CARDS_PER_DAY - RECHECK_PER_DAY
 
 
 def _knowledge_tool() -> Any:
@@ -71,6 +76,9 @@ def parse_args(argv: Optional[list] = None) -> argparse.Namespace:
     parser.add_argument("--kinds", help="이 잇기 종류만(쉼표로 — 예: applies_to,uses)")
     parser.add_argument("--max-ask", dest="max_ask", type=int, default=MAX_ASK,
                         help=f"한 번에 사장님께 올리는 수 상한(기본 {MAX_ASK})")
+    parser.add_argument("--max-per-day", dest="max_per_day", type=int, default=BACKFILL_PER_DAY,
+                        help=f"그날(한국 날) 사장님께 올리는 카드 상한(기본 {BACKFILL_PER_DAY} — 하루 {CARDS_PER_DAY}장 가운데 "
+                             "되채우기 몫, 차례 값 큰 줄부터)")
     parser.add_argument("--show-dropped", dest="show_dropped", action="store_true",
                         help="버린 줄의 차례 · 키 · 까닭을 낸다(글 없음)")
     return parser.parse_args(argv)
@@ -123,7 +131,7 @@ def run(argv: Optional[list] = None) -> int:
             try:
                 out.update(run_backfill(db_session, plans, now=now_kst(), apply=args.apply, only=args.only,
                                         limit=args.limit, kinds=kinds, max_ask=args.max_ask,
-                                        show_dropped=args.show_dropped))
+                                        show_dropped=args.show_dropped, max_per_day=args.max_per_day))
             finally:
                 db_session.rollback()  # 미리 돌려 보기 · 멈춤의 트랜잭션을 닫는다(넣은 것은 안마다 이미 커밋)
                 db_session.remove()
