@@ -81,4 +81,4 @@ def test_night_log_counts_refused_lines(world, caplog):  # noqa: F811
     text = user_text(client.params[0])
     assert text.endswith(f"{lp.REFUSED_HEAD}\n- [{FACT}] → [{DOOR}] (applies_to) 까닭: {NOTE}")
     line = next(r.getMessage() for r in caplog.records if r.getMessage().startswith("[CS 붙이기]"))
-    assert line.endswith("refused_lines=1") and NOTE not in line  # 로그에는 수만
+    assert " refused_lines=1 " in line + " " and NOTE not in line  # 로그에는 수만(뒤에 밤 뒷길 수가 붙는다)
