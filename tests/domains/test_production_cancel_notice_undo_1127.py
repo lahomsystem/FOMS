@@ -34,7 +34,16 @@ from tests.domains.test_production_cancel_notice_1127 import (
 )
 from tests.domains.test_production_lead_direct_done_1127 import _admin, _check, _lead
 from tests.domains.test_production_multi_holder_board import CUT_ADMIN, _node, _page, _post, cohort  # noqa: F401
-from tests.support.production_part_claim_seed import BULK, current_runs, finish, login, make_order, mark, patch_sd
+from tests.support.production_part_claim_seed import (
+    HOME_MINE,
+    BULK,
+    current_runs,
+    finish,
+    login,
+    make_order,
+    mark,
+    patch_sd,
+)
 
 UNDO_LINE = "이 주문에서 작업한 도면이 이것뿐이라 제작 시작도 같이 취소돼요."
 
@@ -209,20 +218,23 @@ def test_js_other_dialogs_ask_nothing(client, cohort, tmp_path):
     login(client, oh)
     mark(client, order, 2, "cut", "take", "none")
     k = order.keys
-    page = tmp_path / "kim.html"
-    page.write_text(_page(client, kim), encoding="utf-8")
-    steps = []
-    for key, act in ((k[0], "take"), (k[0], "basic"), (k[1], "done"), (k[2], "join"), (k[2], "held")):
-        steps += [{"do": "click", "key": key, "act": act}, {"do": "close"}]
-    res = _node(page, {"steps": steps})
-    titles = [o["modal"]["title"] for o in res["out"] if o["do"] == "click"]
-    assert titles == ["재단 시작할까요?", "기본으로 처리할까요?", "재단 완료할까요?", "재단 같이 작업할까요?", "담당을 오재단에서 김재단으로 바꿀까요?"]
-    assert res["previews"] == [] and res["calls"] == []
-    assert all(o["modal"]["run"]["locked"] is False for o in res["out"] if o["do"] == "click")
+    titles = []
+    # 도면 2(내 작업)는 '내 공정' 탭, 나머지는 날짜 판(2026-11-28 흐름) — 창 · 규칙은 같은 스크립트
+    for url, pairs in ((None, ((k[0], "take"), (k[0], "basic"), (k[2], "join"), (k[2], "held"))), (HOME_MINE, ((k[1], "done"),))):
+        page = tmp_path / "kim.html"
+        page.write_text(_page(client, kim, url) if url else _page(client, kim), encoding="utf-8")
+        steps = []
+        for key, act in pairs:
+            steps += [{"do": "click", "key": key, "act": act}, {"do": "close"}]
+        res = _node(page, {"steps": steps})
+        titles += [o["modal"]["title"] for o in res["out"] if o["do"] == "click"]
+        assert res["previews"] == [] and res["calls"] == []
+        assert all(o["modal"]["run"]["locked"] is False for o in res["out"] if o["do"] == "click")
+    assert titles == ["재단 시작할까요?", "기본으로 처리할까요?", "재단 같이 작업할까요?", "담당을 오재단에서 김재단으로 바꿀까요?", "재단 완료할까요?"]
     fresh_order = make_order(1, run=False)
     page = tmp_path / "lead.html"
     page.write_text(_page(client, lead, CUT_ADMIN), encoding="utf-8")
-    res = _node(page, {"steps": [{"do": "click", "key": fresh_order.keys[0], "act": "check"}, {"do": "close"},
+    res = _node(page, {"steps": [{"do": "click", "key": fresh_order.keys[0], "act": "take"}, {"do": "close"},  # 11-28 흐름: 미정 칸 = [재단 시작](바로 완료는 창 안)
                                  {"do": "click", "key": k[2], "act": "check"}, {"do": "close"}]})
     assert res["out"][0]["modal"]["body"] == FIRST_LINE and res["previews"] == []
 

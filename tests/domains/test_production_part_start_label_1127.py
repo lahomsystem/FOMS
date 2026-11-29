@@ -50,7 +50,7 @@ def test_lead_and_admin_boards_say_picked_part_start(client, cohort):
     order = make_order(2)
     lead = make_user("박반장", lead=True)
     edge = _act(_card(_page(client, lead, HOME_NONE + "&tab=parts&part=edge"), order.keys[0]))
-    assert 'data-pp-act="take">엣지 시작</button>' in edge and 'data-pp-act="check">엣지 완료</button>' in edge
+    assert 'data-pp-act="take">엣지 시작</button>' in edge and 'data-pp-act="check"' not in edge  # 11-28 흐름: 미정 칸 시작만
     cut = _act(_card(_page(client, make_user("관리", team="CS", role="ADMIN"), HOME_NONE + "&tab=parts&part=cut"), order.keys[0]))
     assert 'data-pp-act="basic">기본</button>' in cut and 'data-pp-act="take">재단 시작</button>' in cut  # [기본]은 그대로
     view = _act(_card(_page(client, make_user("상담", team="CS"), HOME_NONE + "&tab=parts&part=cut"), order.keys[0]))
@@ -82,7 +82,7 @@ def test_source_contract_start_words_and_untouched_words():
     modal = (JS / "foms-production-parts-modal.js").read_text(encoding="utf-8")
     parts = (JS / "foms-production-parts.js").read_text(encoding="utf-8")
     tpl = TPL.read_text(encoding="utf-8")
-    assert tpl.count('data-pp-act="take">{{ pb.part_label }} 시작</button>') == 3 and 'data-pp-act="take">작업 시작<' not in tpl
+    assert tpl.count('data-pp-act="take">{{ pb.part_label }} 시작</button>') == 2 and 'data-pp-act="take">작업 시작<' not in tpl  # 11-28 흐름: 반장 · 파트 엣지 칸이 한 줄로
     assert "LABEL + ' 시작', 'take')" in crew and "'작업 시작', 'take'" not in crew
     assert "title: LABEL + ' 시작할까요?'" in modal and "run: LABEL + ' 시작'" in modal and "작업을 시작할까요" not in modal
     # 알림 = 누른 단추 말 + 했어요("엣지 시작했어요") — 정규식이 '시작'으로 끝나는 단추를 그대로 받는다
@@ -122,6 +122,11 @@ def _counts(client) -> dict:
     return body["data"]["counts"]
 
 
+def _old(counts: dict) -> dict:
+    """옛 두 숫자('남은 공정 N' · '바뀐 것 N') — 태블릿 문 안 숫자 길은 새 탭 숫자 mine · crew 도 싣는다(2026-11-28 흐름)."""
+    return {k: counts[k] for k in ("making", "changed")}
+
+
 def _take(client, who, order, j: int) -> dict:
     return _post(client, who, {"order_id": order.id, "drawing_key": order.keys[j], "part": "cut", "action": "take",
                                "seen": "none", "seen_me": "none"})
@@ -132,16 +137,18 @@ def test_counts_view_matches_the_drawn_tabs_and_moves_with_first_card(client, co
     order = make_order(3, run=False)  # 제작 대기 — 아직 '남은 공정' 줄에 없다
     login(client, admin)
     before = _counts(client)
-    assert before == _nav(_page(client, admin, HOME_NONE + "&tab=parts&part=cut"))  # 화면과 같은 함수 · 같은 묘비
+    assert set(before) == {"making", "changed", "mine", "crew"}  # 태블릿 문 안(쿠키 없음 = 넓은 화면으로 봄) — 새 탭 숫자 키도
+    assert _old(before) == _nav(_page(client, admin, HOME_NONE + "&tab=parts&part=cut"))  # 화면과 같은 함수 · 같은 묘비
     took = _take(client, admin, order, 0)
     assert took["data"]["run_started"] is True  # 첫 카드 = 제작 시작(STARTING_ACTIONS)
     after = _counts(client)
     assert after["making"] == before["making"] + 1 and after["changed"] == before["changed"]
-    assert after == _nav(_page(client, admin, HOME_NONE + "&tab=parts&part=cut"))  # 다시 그린 화면과 같다
-    # 음성 대조 — 둘째 카드 [재단 시작]은 주문 칸을 안 바꾼다(제작 시작 · 공정 칸 없음) → 숫자 그대로
+    assert _old(after) == _nav(_page(client, admin, HOME_NONE + "&tab=parts&part=cut"))  # 다시 그린 화면과 같다
+    # 음성 대조 — 둘째 카드 [재단 시작]은 주문 칸을 안 바꾼다(제작 시작 · 공정 칸 없음) → 옛 숫자 그대로, 작업 중 장만 +1
     again = _take(client, admin, order, 1)
     assert again["data"]["run_started"] is False and again["data"]["order_step"] is None
-    assert _counts(client) == after
+    now = _counts(client)
+    assert _old(now) == _old(after) and (now["crew"], now["mine"]) == (after["crew"] + 1, after["mine"] + 1)
 
 
 def test_start_cancel_rollback_recounts_and_remaining_number_goes_down(client, cohort):
@@ -176,7 +183,14 @@ def test_counts_view_is_lighter_than_a_screen_and_the_write_path_is_unchanged(cl
     _, q_counts = _count_queries(lambda: client.get(COUNTS))
     _, q_steps = _count_queries(lambda: client.get(HOME_NONE + "&tab=steps"))
     _, q_parts = _count_queries(lambda: client.get(HOME_NONE + "&tab=parts&part=cut"))
-    assert q_counts < q_steps and q_counts < q_parts, (q_counts, q_steps, q_parts)
+    # 태블릿 문 안 숫자 길은 '작업 중 N'(2026-11-28 흐름)을 세려고 표시 줄 한 번을 더 읽는다 — 표시 줄을 안 읽는 '남은 공정' 화면과 같고
+    # 도면 카드 화면보다 가볍다. 문 밖(PC)은 지금 그대로 한 번 적다.
+    assert q_counts <= q_steps and q_counts < q_parts, (q_counts, q_steps, q_parts)
+    client.set_cookie("foms_ptr", "fine", domain="localhost")
+    _counts(client)
+    _, q_counts_pc = _count_queries(lambda: client.get(COUNTS))
+    client.delete_cookie("foms_ptr", domain="localhost")
+    assert q_counts == q_counts_pc + 1, (q_counts, q_counts_pc)
     assert q_counts <= 11  # 첫 화면 절대 상한(test_production_home_query_count ABS_QUERY_CAP)과 같은 줄
     body = {"order_id": order.id, "drawing_key": order.keys[0], "part": "cut", "action": "take", "seen": "none", "seen_me": "none"}
     resp, q_write = _count_queries(lambda: client.post("/api/production/part-marks", json=body))
@@ -249,4 +263,4 @@ def test_source_contract_written_event_and_script_order():
     assert "window.FOMS_ERP_SHELL.invalidateFragmentCache = invalidateFragmentCache;" in shell  # 쓰는 셸 문은 이미 있는 것
     tpl = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
     assert tpl.index("foms-production-parts-sync.js") < tpl.index("foms-production-parts-fresh.js') }}?v=20261127t")
-    assert "foms-production-parts.js') }}?v=20261128h" in tpl  # 11-27 [<파트> 같이 작업] 알림 · 11-28 [시작 취소] 창 한 줄 · "창에 보인 대로만 된다"로 한 번씩 더
+    assert "foms-production-parts.js') }}?v=20261128r" in tpl  # 11-28 r: 반장 시작 창 사람 고르기 · 11-27 [<파트> 같이 작업] 알림 · 11-28 [시작 취소] 창 한 줄 · "창에 보인 대로만 된다"로 한 번씩 더

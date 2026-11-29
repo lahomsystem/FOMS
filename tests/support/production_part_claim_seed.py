@@ -20,6 +20,8 @@ from models import Order, OrderEvent, ProductionPartMark, ProductionRun, User
 ONE = "/api/production/part-marks"
 BULK = "/api/production/part-marks/basic"
 HISTORY = "/api/production/part-history"
+#: '내 공정' 탭(2026-11-28 흐름 — 파트 계정 태블릿) — 내가 담은 카드 · 오늘 끝낸 카드가 날짜 판과 같은 조각으로 모인다.
+HOME_MINE = "/erp/production/home?tab=mine"
 _seq = count(1)
 
 
@@ -128,3 +130,4 @@ def code(resp) -> str | None:
 
 def check_step(client, oid: int, key: str, done: bool):
     return client.post(f"/api/orders/{oid}/production/steps", json={"key": key, "done": done})
+

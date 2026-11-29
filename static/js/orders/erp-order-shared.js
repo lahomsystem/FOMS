@@ -4067,12 +4067,13 @@ const ERP_ATTACHMENT_CATEGORY_LABELS = {
     measurement: '실측',
     drawing: '도면',
     construction: '시공',
-    as: 'AS'
+    as: 'AS',
+    production: '생산'  // 생산 도면 펜 기록(설계서 2026-11-28 §5) — 그림이 있을 때만 무리가 생긴다
 };
 
 function erpNormalizeAttachmentCategory(category) {
     const c = String(category || '').trim().toLowerCase();
-    if (c === 'drawing' || c === 'construction' || c === 'as') return c;
+    if (c === 'drawing' || c === 'construction' || c === 'as' || c === 'production') return c;
     return 'measurement';
 }
 
@@ -4193,7 +4194,7 @@ function erpBuildAttachmentTile(a, options = {}) {
 <button type="button" class="erp-attachment-tile${superseded}" data-erp-attachment-id="${escapeHtml(String(a.id))}"
     title="${name}" onclick="erpOpenAttachmentPreview('${a.id}')">
     ${erpBuildAttachmentMediaTile(a)}
-    <span class="erp-attachment-tile__name">${name}</span>
+    <span class="erp-attachment-tile__name">${erpProductionOldName(a, name)}</span>
     ${badge}
     ${erpSupersededBadgeHtml(a)}
     ${erpDrawingFinalBadgeHtml(a)}
@@ -4205,6 +4206,11 @@ function erpSupersededBadgeHtml(a) {
     return a && a.is_superseded
         ? '<span class="erp-attachment-superseded-badge" title="새 도면으로 교체된 옛 도면입니다">교체됨</span>'
         : '';
+}
+
+// 펜 기록 §5-3: 도면이 바뀌어 따로 남은 '생산' 그림은 이름 칸 글 앞에 서버 글(production_label)을 붙인다. 없으면 이름 그대로.
+function erpProductionOldName(a, name) {
+    return a && a.production_old && a.production_label ? `${escapeHtml(String(a.production_label))} · ${name}` : name;
 }
 
 // 도면팀 최종본이 있는 주문의 '도면' 행 표시 — 최종본은 "최종 N", 나머지는 "직접 업로드"(2026-10-04).
@@ -4521,13 +4527,13 @@ function erpRenderAttachments() {
         return;
     }
 
-    const grouped = { measurement: [], drawing: [], construction: [], as: [] };
+    const grouped = { measurement: [], drawing: [], construction: [], as: [], production: [] };
     items.forEach((a) => {
         const key = erpNormalizeAttachmentCategory(a.category);
         grouped[key].push(Object.assign({}, a, { category: key }));
     });
 
-    const order = ['measurement', 'drawing', 'construction', 'as'];
+    const order = ['measurement', 'drawing', 'construction', 'as', 'production'];
 
     if (isMobileLayout) {
         const sections = order
@@ -4589,7 +4595,7 @@ style="height: 220px;">
         </div>
         ` : ''}
         <div class="d-flex justify-content-between align-items-center mt-2">
-            <div class="small text-truncate" title="${name}" style="max-width: 70%;">${name}</div>
+            <div class="small text-truncate" title="${name}" style="max-width: 70%;">${erpProductionOldName(a, name)}</div>
             <div class="btn-group btn-group-sm">
                 <button class="btn btn-outline-secondary" type="button" title="미리보기"
                     onclick="erpOpenAttachmentPreview('${a.id}')">
@@ -4615,6 +4621,7 @@ style="height: 220px;">
     wrap.innerHTML = order.map((key) => {
         const list = grouped[key] || [];
         const label = ERP_ATTACHMENT_CATEGORY_LABELS[key] || key;
+        if (!list.length && key === 'production') return '';  // '생산'은 그림이 있을 때만(빈 무리를 그리지 않는다)
         if (!list.length) {
             return `
 <div class="col-12">
@@ -4757,7 +4764,7 @@ function erpBuildAttachmentFullscreenPayload(attachmentId) {
     const targetId = Number(attachmentId);
     // 갤러리는 measurement→drawing→construction→as 로 묶어 그린다(erpRenderAttachments).
     // 화살표 순서가 화면 순서와 어긋나면 사용자가 본 적 없는 순서로 넘어가므로 같은 순서로 세운다.
-    const order = ['measurement', 'drawing', 'construction', 'as'];
+    const order = ['measurement', 'drawing', 'construction', 'as', 'production'];
     const all = Array.isArray(__erpAttachments) ? __erpAttachments : [];
     // 뷰어에는 '교체됨' 표시가 없다 — 누른 첨부와 같은 무리(현재 / 교체된 옛 도면)만 넘김 목록에
     // 담아 표시 없이 옛 도면으로 넘어가지 않게 한다(R4).

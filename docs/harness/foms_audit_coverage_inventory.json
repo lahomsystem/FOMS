@@ -8,11 +8,11 @@
     "log_access"
   ],
   "baselines": {
-    "total": 328,
+    "total": 330,
     "unaudited": 3
   },
   "classification_counts": {
-    "AUDITED": 288,
+    "AUDITED": 290,
     "EXEMPT": 37,
     "UNAUDITED": 3
   },
@@ -1254,7 +1254,7 @@
     {
       "path": "foms/api/files/order_routes.py",
       "endpoint": "api_order_attachments_delete",
-      "lineno": 690,
+      "lineno": 692,
       "methods": [
         "DELETE"
       ],
@@ -1263,7 +1263,7 @@
     {
       "path": "foms/api/files/order_routes.py",
       "endpoint": "api_order_attachments_patch",
-      "lineno": 516,
+      "lineno": 518,
       "methods": [
         "PATCH"
       ],
@@ -1272,7 +1272,7 @@
     {
       "path": "foms/api/files/order_routes.py",
       "endpoint": "api_order_attachments_reorder",
-      "lineno": 615,
+      "lineno": 617,
       "methods": [
         "POST"
       ],
@@ -1281,7 +1281,7 @@
     {
       "path": "foms/api/files/order_routes.py",
       "endpoint": "api_order_attachments_restore",
-      "lineno": 773,
+      "lineno": 775,
       "methods": [
         "POST"
       ],
@@ -1290,7 +1290,7 @@
     {
       "path": "foms/api/files/order_routes.py",
       "endpoint": "api_order_attachments_upload",
-      "lineno": 378,
+      "lineno": 380,
       "methods": [
         "POST"
       ],
@@ -1973,6 +1973,24 @@
       "classification": "AUDITED"
     },
     {
+      "path": "foms/api/production/drawing_notes.py",
+      "endpoint": "api_drawing_note_delete",
+      "lineno": 188,
+      "methods": [
+        "DELETE"
+      ],
+      "classification": "AUDITED"
+    },
+    {
+      "path": "foms/api/production/drawing_notes.py",
+      "endpoint": "api_drawing_note_put",
+      "lineno": 174,
+      "methods": [
+        "PUT"
+      ],
+      "classification": "AUDITED"
+    },
+    {
       "path": "foms/api/production/drawing_request.py",
       "endpoint": "api_production_drawing_request",
       "lineno": 233,
@@ -2092,7 +2110,7 @@
     {
       "path": "foms/api/production/part_marks.py",
       "endpoint": "api_part_mark",
-      "lineno": 234,
+      "lineno": 236,
       "methods": [
         "POST"
       ],
@@ -2101,7 +2119,7 @@
     {
       "path": "foms/api/production/part_marks.py",
       "endpoint": "api_part_marks_basic",
-      "lineno": 277,
+      "lineno": 279,
       "methods": [
         "POST"
       ],
@@ -2830,7 +2848,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "add_user",
-      "lineno": 960,
+      "lineno": 986,
       "methods": [
         "POST"
       ],
@@ -2839,7 +2857,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "approve_user",
-      "lineno": 1268,
+      "lineno": 1299,
       "methods": [
         "POST"
       ],
@@ -2848,7 +2866,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "delete_user",
-      "lineno": 1192,
+      "lineno": 1223,
       "methods": [
         "POST"
       ],
@@ -2857,7 +2875,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "edit_user",
-      "lineno": 1033,
+      "lineno": 1062,
       "methods": [
         "POST"
       ],
@@ -2866,7 +2884,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "handle_reset_request",
-      "lineno": 1365,
+      "lineno": 1397,
       "methods": [
         "POST"
       ],
@@ -2875,7 +2893,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "login",
-      "lineno": 469,
+      "lineno": 478,
       "methods": [
         "POST"
       ],
@@ -2884,7 +2902,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "logout",
-      "lineno": 561,
+      "lineno": 570,
       "methods": [
         "POST"
       ],
@@ -2893,7 +2911,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "password_reset_request",
-      "lineno": 774,
+      "lineno": 783,
       "methods": [
         "POST"
       ],
@@ -2902,7 +2920,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "profile",
-      "lineno": 1413,
+      "lineno": 1445,
       "methods": [
         "POST"
       ],
@@ -2911,7 +2929,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "register",
-      "lineno": 669,
+      "lineno": 678,
       "methods": [
         "POST"
       ],
@@ -2920,7 +2938,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "reject_user",
-      "lineno": 1329,
+      "lineno": 1361,
       "methods": [
         "POST"
       ],
@@ -2929,7 +2947,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "switch_back",
-      "lineno": 640,
+      "lineno": 649,
       "methods": [
         "POST"
       ],
@@ -2938,7 +2956,7 @@
     {
       "path": "foms/web/auth/routes.py",
       "endpoint": "switch_user",
-      "lineno": 587,
+      "lineno": 596,
       "methods": [
         "POST"
       ],
