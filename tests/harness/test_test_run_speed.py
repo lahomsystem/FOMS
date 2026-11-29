@@ -65,3 +65,14 @@ def test_smoke_keeps_the_full_suite_and_adds_the_fast_path_only_for_docs() -> No
     assert "-not $Full -and -not $Visual" in src
     assert "-m pytest -q --ignore=tests/visual --ignore=tests/harness -p no:playwright -n auto --dist loadfile" in src
     assert "-m pytest -q tests/visual -p no:playwright -n auto --dist loadfile" in src
+
+
+def test_smoke_runs_harness_by_default_with_eight_workers() -> None:
+    """2026-11-29(설계서 docs/specs/2026-11-29-push-speed_SPEC.md): 하네스가 -Full 에만 있어 AI_STATUS 예산 ·
+    500줄 래칫이 CI 에서야 깨졌다 — 이제 기본 길에서 돈다. 일꾼은 8(262 → 203초), FOMS_SMOKE_WORKERS 로 낮춘다."""
+    src = (ROOT / "scripts/ops/pre_push_smoke.ps1").read_text(encoding="utf-8-sig")
+    full_path = src.split('Invoke-SmokeStep -Name "Pytest 전체 스위트', 1)[1].split("if ($Visual) {", 1)[0]
+    assert "-m pytest -q tests/harness -p no:playwright -n auto --dist loadfile" in full_path
+    assert "if ($Full) {" not in full_path  # 예전: 하네스는 -Full 에만
+    assert '$smokeWorkers = if ($env:FOMS_SMOKE_WORKERS) { $env:FOMS_SMOKE_WORKERS } else { "8" }' in src
+    assert src.index("$env:PYTEST_XDIST_AUTO_NUM_WORKERS = $smokeWorkers") < src.index("Pytest 전체 스위트")
