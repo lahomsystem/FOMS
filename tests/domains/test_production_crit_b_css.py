@@ -256,7 +256,7 @@ def test_안_쓰는_규칙_화면_높이_틀_인라인_style() -> None:
     assert "padding-left: 0 !important" in _rule(pro, "body[data-foms-layout-frame] .container-fluid.foms-layout-frame")
     head = _read("templates/partials/shared/layout_head.html")
     pin = head.split("erp-pro.css') }}?v=", 1)[1].split('"', 1)[0]
-    assert pin == "20261121q"  # 틀 규칙을 더하며 올림 — 부르는 곳(공용 머리 · 협력사 틀) 모두 같은 값
+    assert pin == "20261129h"  # 보류 표(2026-11-29)를 더하며 올림 — 부르는 곳(공용 머리 · 협력사 틀) 모두 같은 값
     assert f"erp-pro.css') }}}}?v={pin}" in _read("templates/partner/layout.html")
 
 

@@ -32,6 +32,7 @@ from foms.services.erp_display import (
     _ensure_dict,
     _erp_get_stage,
     _erp_alerts,
+    erp_row_is_on_hold,
     _can_modify_sales_domain,
     _drawing_status_label,
     _drawing_next_action_text,
@@ -1011,6 +1012,7 @@ def erp_drawing_workbench_dashboard():
             'has_saved_work': has_saved_work,
             'bucket': bucket,
             'drawing_status_label': _drawing_row_status_label(bucket, drawing_status),
+            'is_on_hold': erp_row_is_on_hold(o, stage_code),  # 상태 배지 옆 '보류' 표(사장님 답 2026-11-29, 쿼리 0)
             'file_count': len(drawing_files),
             'transfer_round': transfer_round,
             'round_text': round_text(transfer_round),
