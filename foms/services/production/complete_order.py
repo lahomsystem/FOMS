@@ -60,6 +60,7 @@ from foms.services.production.order_write_helpers import (
     _is_rework_completion,
     _punch_or_return,
     _release_hold_in_sd,
+    _replay_from,
     _revising_block_response,
     _request_hash,
     _scope_hash,
@@ -230,13 +231,15 @@ def complete_production(db: Any, order_id: int, user: Any, user_id: Any, body: d
         hold_was_active = _hold_active(sd)[0]
         is_rework = _is_rework_completion(sd)
         from_stage = read_main_stage(order)
-        if not _idempotency_receipt_exists(db, user_id, POLICY_PRODUCTION_COMPLETE, idem_key):
+        replay = _idempotency_receipt_exists(db, user_id, POLICY_PRODUCTION_COMPLETE, idem_key)
+        if not replay:
             blocked = _complete_gates(db, order, sd, release_hold, override, punched,
                                       may_release=can_revert_completed(user))
             if blocked is not None:
                 return blocked
-        try:
-            result = _transition_complete(db, order_id, user_id, from_stage, body, idem_key, override)
+        try:  # 같은 키 다시 보내기 = 엔진 영수증 replay 에 닿게(답 78 — 전엔 앞 단계 검사에서 영어 409)
+            result = _transition_complete(db, order_id, user_id, _replay_from("PRODUCTION_COMPLETE", from_stage, replay), body,
+                                          idem_key, override)
         except (TransitionError, RevisionError) as exc:
             db.rollback()
             return _transition_error_response(exc)
