@@ -23,6 +23,7 @@ from foms.services.orders.drawing_fix_requests import board_request_options
 from foms.services.production import mark_crew as mc
 from foms.services.production.drawing_notes_read import board_notes
 from foms.services.production.factory_scope import board_factory, scene_on
+from foms.services.production.finish_offer import card_finish, is_inspect_account
 from foms.services.production.order_card import is_order_entry, row_files
 from foms.services.production.part_access import VIEW_PART, own_parts, writable_parts
 from foms.services.production.part_card_state import hand_cell, order_block
@@ -126,7 +127,17 @@ def board_ctx(db: Any, user: Any, rows: list[dict[str, Any]], *, mode: str, part
         "hands": {int(row["id"]): {p: hand_cell(row.get("structured_data") or {}, order_marks.get(int(row["id"]), []), p)
                                    for p in PRODUCTION_PART_KEYS} for row in rows},
         "slots": by_slot,
+        "finish": _finish_offers(user, rows, order_marks),
     }
+
+
+def _finish_offers(user: Any, rows: list[dict[str, Any]], order_marks: dict[int, list[Any]]) -> dict[int, Any]:
+    """검수 파트 계정의 완료 카드 [제작 완료] 재료 — 생산 단계 · 막힘(보류 · 도면 고치는 중) 없는 주문만(사장님 2026-11-29 답 63,
+    :func:`~foms.services.production.finish_offer.card_finish`). 그 밖 사람은 빈 사전(카드 그대로). 쿼리 0."""
+    if not is_inspect_account(user):
+        return {}
+    return {int(row["id"]): card_finish(row.get("structured_data") or {}, order_marks.get(int(row["id"]), []), user, order_id=int(row["id"]))
+            for row in rows if row.get("home_view") == "prod" and not order_block(row)}
 
 
 def for_part(ctx: dict[str, Any], user: Any, part: str) -> dict[str, Any]:

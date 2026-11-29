@@ -92,9 +92,10 @@ def test_G10_파트_계정_작업_시트는_불량_알리기만(client, name, ro
         for key, oid in ids.items():
             foot = _foot(_sheet(client, oid, device, edit=edit))
             assert DEFECT in foot, (name, label, key)
+            finish = part == "inspect" and key == "making"  # 공정 넷 끝 = 검수 파트 계정만 [제작 완료](답 63 — test_production_finish_path_1129)
             for btn in WHOLE:
-                assert btn not in foot, (name, label, key, btn)
-            assert ">보류<" not in foot and ">보류 해제<" not in foot and "제작 완료" not in foot, (name, label, key)
+                assert (btn in foot) == (finish and btn == WHOLE[3]), (name, label, key, btn)
+            assert ">보류<" not in foot and ">보류 해제<" not in foot and ("제작 완료" in foot) == finish, (name, label, key)
 
 
 @pytest.mark.parametrize("name,role,team,part,lead", ALLOWED)

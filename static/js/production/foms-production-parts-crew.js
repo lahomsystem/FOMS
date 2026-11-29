@@ -23,8 +23,7 @@
   bound.crew = root;
 
   var cfg = board.cfg || {};
-  var LABEL = cfg.label || '';
-  var NAME = cfg.me || '';
+  var LABEL = cfg.label || '', NAME = cfg.me || '';
   var ME = String(cfg.me_id);
   var MINE = cfg.mode === 'part';
   var BASIC = cfg.basic || {}; // 재단 '기본' · 조립 '조립 없음' 글(서버 설정 part_constants.basic_view — 여기서 짓지 않는다)
@@ -104,6 +103,8 @@
     if (st !== 'done' && st !== 'basic') { return false; }
     var by = (st === 'done' && cr.done) || attr(card, 'data-done-name');
     var word = (st === 'done' ? LABEL + ' 완료' : BASIC.word) + (by ? ' · ' + by : '');
+    var fin = window.FomsPartsFinish && st === 'done' && card.getAttribute('data-pp-finish'); // 검수 파트 계정 [제작 완료](답 63 — parts-finish.js row)
+    if (fin) { return window.FomsPartsFinish.row(card, box, canUndo, word, LABEL, el); }
     box.appendChild(el('span', 'fph-wi pp-act pp-st-' + st + (canUndo ? ' pp-not-done' : ''), word));
     if (canUndo) { box.appendChild(undoRow(st, word)); }
     return true;

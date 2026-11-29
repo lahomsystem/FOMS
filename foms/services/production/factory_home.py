@@ -141,11 +141,23 @@ def factory_ready(sd: Any, entry: dict[str, Any], marks: Iterable[Any], user: An
     marks = list(marks)
     if not factory_finished(sd, marks, factory):
         return None
+    return factory_offer(sd, marks, factory, order_id=order_id)
+
+
+def factory_offer(sd: Any, marks: Iterable[Any], factory: int, *, order_id: int) -> dict[str, Any]:
+    """"2공장 제작 완료할까요?" 창 재료 — :func:`factory_ready` · 검수 카드 [2공장 제작 완료](``finish_offer``)가 같이 쓴다. 쿼리 0.
+
+    다른 공장이 공정을 다 끝냈는데 공장 완료만 안 누른 상태면 "아직 제작 완료 전이에요"(운영 시뮬 2026-11-29 ③ — 전엔 "아직 제작
+    중이에요"라 사실과 달랐다), 공정이 남았으면 "아직 제작 중이에요".
+    """
+    marks = list(marks)
     others = [f for f in present_factories(sd) if f != factory]
     final = all(factory_done_entry(sd, f) is not None for f in others)
     names = " · ".join(factory_label(f) for f in others)
+    waiting = [f for f in others if factory_done_entry(sd, f) is None]
+    word = "제작 완료 전" if all(factory_finished(sd, marks, f) for f in waiting) else "제작 중"
     tail = (f"{names}은 이미 완료했어요. 제작 완료하면 시공 대기로 넘어가요." if final
-            else f"{names}은 아직 제작 중이에요.") if others else "제작 완료하면 시공 대기로 넘어가요."
+            else f"{names}은 아직 {word}이에요.") if others else "제작 완료하면 시공 대기로 넘어가요."
     sheets = factory_counts(sd)[factory]
     return {"order_id": order_id, "factory": factory, "label": factory_label(factory), "sheets": sheets, "final": final,
             "others": [factory_label(f) for f in others],
@@ -218,11 +230,12 @@ def factory_sheet_view(sd: Any, marks: Iterable[Any], user: Any, *, stage_label:
                                         "ready": True, "why": ""})
         elif not view["show_complete"]:
             state = complete_state(sd, marks, factory=factory)
+            # finished = 그 공장 장이 공정 넷 모두 완료(0/4 아님) — 검수 파트 계정은 이 단추만 본다(사장님 2026-11-29 답 63 "두 곳 다")
             view["buttons"].append({"factory": factory, "done": True, "label": f"{factory_label(factory)} 제작 완료",
-                                    "ready": bool(state["ready"]),
+                                    "ready": bool(state["ready"]), "finished": factory_finished(sd, marks, factory),
                                     "why": "" if state["ready"] else factory_left_message(factory, state)})
     return view
 
 
 __all__ = ["attach_factory_rows", "attach_factory_stage", "drawing_cell", "factory_counts", "factory_finished", "factory_left_message",
-           "factory_ready", "factory_sheet_view", "factory_step_fields"]
+           "factory_offer", "factory_ready", "factory_sheet_view", "factory_step_fields"]

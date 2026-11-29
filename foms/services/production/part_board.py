@@ -274,7 +274,9 @@ def _card_state(row: dict[str, Any], entry: dict[str, Any], snap: MarkSnapshot, 
     mark = mark_payload(snap) if snap.seen_key != "none" else {}
     notes.update(picked_day=mark.get("picked_day"), picked_at=mark.get("picked_at"), handed_from_name=snap.handed_from_name,
                  handed_at=mark.get("handed_at"))
-    return {"state": state, "hand": hand, "block": block, "order_block": card_block, **crew,
+    # 검수 파트 계정의 완료 검수 카드 [제작 완료](답 63 — 공정 넷 다 끝난 생산 주문만, part_board_ctx._finish_offers)
+    finish = ctx.get("finish", {}).get(order_id) if part == PART_INSPECT and state == "done" else None
+    return {"state": state, "hand": hand, "block": block, "order_block": card_block, "finish": finish, **crew,
             "mine_row": state == "need" and picked_by_me and ctx["writable"],
             "first_card": not row.get("home_has_run"), "hand_parts": sorted(p for p, h in hands.items() if h), **notes}
 

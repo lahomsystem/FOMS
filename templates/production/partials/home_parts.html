@@ -46,7 +46,8 @@
                {%- if c.hand %} data-pp-hand="{{ c.hand.text }}" data-pp-hand-why="{{ c.hand.why }}"{% endif %}
                {%- if flag_pen_record and c.note %} data-note-v="{{ c.note.version }}" data-note-by="{{ c.note.by }}" data-note-at="{{ c.note.at }}" data-note-url="{{ c.note.view_url }}"{% endif %}
                {%- if flag_pen_record and c.note_old %} data-note-old="1"{% endif %}
-               {%- if c.part is defined %} data-part="{{ c.part }}" data-part-label="{{ c.part_label }}" data-day="{{ c.day_key }}"{% endif %}{% if c.order_card %} data-order-card="1"{% endif %}>
+               {%- if c.part is defined %} data-part="{{ c.part }}" data-part-label="{{ c.part_label }}" data-day="{{ c.day_key }}"{% endif %}{% if c.order_card %} data-order-card="1"{% endif %}
+               {%- if c.finish %} data-pp-finish="{{ c.finish | tojson | forceescape }}"{% endif %}>
         {#- '도면 없음' 카드(도면이 0장인 주문 한 장, key @order — 설계서 2026-11-28 흐름 §3-5): 그림 칸 · 번호 칸 = "도면 없음"(누를 것 없음),
             크게 보기 · 펜 기록 · [도면 수정 요청] 없음, 나머지 줄 · 단추 · 카드 키는 보통 카드와 같다 #}
         {% if c.order_card %}<span class="pp-img pp-none">도면 없음</span>
@@ -129,9 +130,15 @@
   {%- set by = (cr.done or c.done_by_name) if c.state == 'done' else c.done_by_name -%}
   {%- set wd = (pb.part_label ~ ' 완료') if c.state == 'done' else pb.basic.word if pb.basic else '기본' -%}
   {%- set word = wd ~ (' · ' ~ by if by else '') -%}
+  {%- if c.finish -%}{#- 검수 파트 계정 · 공정 넷 다 끝난 생산 주문의 완료 검수 카드(사장님 2026-11-29 답 63 "두 곳 다") — 완료 줄 한 층을
+     [검수 완료 취소][제작 완료](내 작업 [시작 취소][완료]와 같은 꼴 · 같은 키), 되돌릴 수 없는 카드('오늘 끝낸 것' · 남이 끝낸 장)는 [완료 글][제작 완료].
+     누르면 "제작 완료할까요?" 창(parts-finish.js — 섞인 주문은 [N공장 제작 완료]) -#}
+{% if can_undo %}<span class="fph-wi pp-act pp-st-done pp-not-done">{{ word }}</span>{% endif %}<div class="pp-two is-mine pp-mkdone{% if can_undo %} pp-only-done{% endif %}">{% if can_undo %}<button type="button" class="foms-prod-home__btn pp-release" data-pp-act="undo">{{ pb.part_label }} 완료&nbsp;취소</button>{% else %}<span class="fph-wi pp-act pp-st-done">{{ word }}</span>{% endif %}<button type="button" class="fph-qr__done pp-act pp-fin is-pair" data-pp-act="finish">{{ c.finish.run }}</button></div>
+  {%- else -%}
 <span class="fph-wi pp-act pp-st-{{ c.state }}{% if can_undo %} pp-not-done{% endif %}">{{ word }}</span>
   {#- [완료 취소] 옆 좁은 칸은 이름을 다음 줄로("재단 완료" / "김재단" — D6 ⑥, 점 · 은 화면에서만 숨김) -#}
   {%- if can_undo -%}<div class="fph-wi pp-act pp-undo-row pp-st-{{ c.state }} pp-only-done"><span>{{ wd }}{% if by %}<span class="pp-who"><span class="pp-sep"> · </span>{{ by }}</span>{% endif %}</span><button type="button" class="foms-prod-home__btn pp-undo" data-pp-act="undo">{{ (pb.part_label ~ ' 완료 취소') if c.state == 'done' else pb.basic.undo if pb.basic else '기본 취소' }}</button></div>{%- endif -%}
+  {%- endif -%}
 {%- endif -%}
 {% endmacro %}
 {% macro pp_tag(c) -%}
