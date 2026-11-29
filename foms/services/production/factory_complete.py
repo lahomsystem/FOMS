@@ -3,7 +3,9 @@
 판정 · 쓰기 순서(주문 행 잠금 아래 — 두 공장 마지막 검수가 동시에 와도 한쪽만 '마지막'):
 공장 문(:func:`~foms.services.production.part_access.can_finish_factory` — 403 ``FACTORY_FORBIDDEN``) → 완료 취소면 반장 · 관리자
 문(:func:`~foms.services.production.part_access.can_revert_completed` — 403 ``LEAD_REQUIRED`` "[2공장 완료 취소]는 반장이나 관리자만 할
-수 있어요.", 사장님 2026-11-28 · 공장 범위는 앞 문 그대로) → 그 공장 장이 있음
+수 있어요.", 사장님 2026-11-28 · 공장 범위는 앞 문 그대로) · 공장 완료면 반장 · 관리자 · 검수 파트 계정 문
+(:func:`~foms.services.production.part_access.can_complete_order` — 403 ``LEAD_REQUIRED`` "[2공장 제작 완료]는 반장이나 관리자, 검수 담당만
+할 수 있어요.", 2026-11-29 답 54 — 도면 카드 "2공장 제작 완료할까요?" 길은 검수 파트 계정이 부른다) → 그 공장 장이 있음
 (409 ``NO_FACTORY_SHEETS``) → 생산 단계(409 ``INVALID_STAGE`` — 이미 시공 대기면 "그사이 윤검수가 제작 완료했어요. …") →
 완료 취소면 그 공장 표지만 지움 → 이미 살아 있으면 같은 사람 200(바뀜 없음) · 다른 사람 409 ``FACTORY_DONE_ALREADY`` → 보류(409
 ``HOLD_ACTIVE``) → 도면 고치는 중(409 ``DRAWING_REVISING`` — 사장님 2026-11-25 "제작 완료도 막기", 보류와 같은 자리 · 같은 꼴 · 글은
@@ -54,8 +56,10 @@ from foms.services.production.order_write_helpers import (
 )
 from foms.services.production.part_access import (
     LEAD_ONLY_STEPS_CODE,
+    can_complete_order,
     can_finish_factory,
     can_revert_completed,
+    factory_complete_lead_only_message,
     factory_uncomplete_lead_only_message,
 )
 from foms.services.production.part_mark_gates import DRAWING_REVISING, HOLD_MESSAGE, REVISING_MESSAGE
@@ -110,6 +114,8 @@ def _factory_gate(db: Any, order: Optional[Order], user: Any, factory: int, done
                      factory=factory)
     if not done and not can_revert_completed(user):  # 공장 완료 취소 = 반장 · 관리자만(사장님 2026-11-28, [완료 취소]와 같은 함수)
         return _fail(403, LEAD_ONLY_STEPS_CODE, factory_uncomplete_lead_only_message(factory), factory=factory)
+    if done and not can_complete_order(user):  # 공장 완료 = 반장 · 관리자 · 검수 파트 계정(2026-11-29 답 54, [제작 완료]와 같은 함수)
+        return _fail(403, LEAD_ONLY_STEPS_CODE, factory_complete_lead_only_message(factory), factory=factory)
     sd = _ensure_dict(order.structured_data)
     if factory not in present_factories(sd):
         return _fail(409, "NO_FACTORY_SHEETS", f"이 주문에는 {factory_label(factory)} 도면이 없어요.", factory=factory)

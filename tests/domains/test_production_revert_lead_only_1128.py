@@ -175,12 +175,12 @@ def test_반장과_관리자는_지금처럼_완료_취소와_수정_제작을_�
 
 
 def test_파트_계정의_제작_완료와_보류는_그대로다(client) -> None:
+    """2026-11-29 답 54: 보류는 반장 · 관리자만(403), 제작 완료는 검수 파트 계정이 그대로(도면 카드 "제작 완료할까요?" 길 —
+    test_production_lead_gate_1129)."""
     login(client, make_user("강검수", part="inspect"))
     order = _making_order("가람검수집", pngs=0)
     resp = client.post(f"/api/orders/{order}/production/hold", json={"active": True, "reason": "자재 기다림"})
-    assert resp.status_code == 200, resp.get_json()
-    resp = client.post(f"/api/orders/{order}/production/hold", json={"active": False, "reason": ""})
-    assert resp.status_code == 200, resp.get_json()
+    assert resp.status_code == 403 and resp.get_json()["code"] == "LEAD_REQUIRED", resp.get_json()
     resp = client.post(f"/api/orders/{order}/production/complete", json={})
     assert resp.status_code == 200, resp.get_json()
     assert _snapshot(order)["stage"][0] == "CONSTRUCTION"

@@ -212,7 +212,7 @@ def test_every_caller_gives_the_same_completion_answer(client, name):
 
 def test_zero_drawings_old_rows_only_order_message_is_the_step_rule(client):
     """옛 판 줄만 남은 0장 주문 = 카드를 안 쓴 주문 글(지금 글 그대로 — 옛 글 "도면이 없어요 — …" 대신, ⓑ 검토 3)."""
-    login(client, make_user("가짜생산"))
+    login(client, make_user("가짜생산", lead=True))  # [제작 완료] API = 반장 · 관리자 · 검수 담당(2026-11-29 답 54)
     resp = client.post(f"/api/orders/{_row_order('old_rows_zero_drawings_some_steps')}/production/complete", json={})
     assert resp.get_json()["message"] == "검수까지 끝나야 제작 완료할 수 있어요. (남은 공정: 엣지 · 조립 · 검수)"
 

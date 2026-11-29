@@ -60,7 +60,8 @@ def _seed(pg_engine, *, role: str = "STAFF", team: str | None = "PRODUCTION",
     s = _session(pg_engine)
     try:
         actor = User(username=f"ig_{tag}", password=generate_password_hash("pw"), role=role, team=team,
-                     name="가짜작업자", is_active=True)
+                     name="가짜작업자", is_active=True,
+                     production_lead=True if team == "PRODUCTION" and role != "ADMIN" else None)  # 생산팀 실행자 = 반장(제작 시작 · 완료 API 는 반장 · 관리자만 — 2026-11-29 답 54)
         s.add(actor)
         s.flush()
         sd = {"workflow": {"stage": "PRODUCTION"}, "parties": {"customer": {"name": "가짜고객"}}}

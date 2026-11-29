@@ -219,7 +219,7 @@ def test_sub_mode_writes_any_part_finishes_and_releases_others_and_hand_checks(c
 
 
 def test_production_account_without_parts_or_lead_only_views_cards_and_steps(client):
-    """파트도 반장도 아닌 생산팀 = 도면 카드 · 공정 칸은 보기만(403 — 공정 칸 글은 새 글 하나). [제작 시작]은 지금 그대로 지난다."""
+    """파트도 반장도 아닌 생산팀 = 도면 카드 · 공정 칸은 보기만(403 — 공정 칸 글은 새 글 하나). [제작 시작]도 반장 · 관리자만(2026-11-29 답 54)."""
     order = make_order(1, run=False)
     login(client, _user("최보기"))
     card = mark(client, order, 0, "cut", "take", "none")
@@ -228,7 +228,7 @@ def test_production_account_without_parts_or_lead_only_views_cards_and_steps(cli
     assert step.status_code == 403 and code(step) == "LEAD_REQUIRED"
     assert step.get_json()["error"] == "반장으로 지정된 계정만 작업할 수 있어요."
     started = client.post(f"/api/orders/{order.id}/production/start", json={})
-    assert started.status_code != 403, started.get_json()  # 제작 시작 · 완료 · 보류 · 불량 권한은 바꾸지 않는다
+    assert started.status_code == 403 and started.get_json()["message"] == "[제작 시작]은 반장이나 관리자만 할 수 있어요."
 
 
 def test_readonly_staff_still_cannot_write(client):

@@ -151,7 +151,7 @@ def _start(client, order_id: int, body: dict | None = None):
 
 def test_production_start_compat_blocked_unless_confirmed(client):
     sales, drafter = _pair("pb")
-    prod = seed_user("g_prod_pb", team="PRODUCTION")
+    prod = seed_user("g_prod_pb", team="PRODUCTION", lead=True)
     oid = seed_erp_order("CONFIRM", sales=sales, drafter=drafter, drawing_status="PENDING",
                          quests=[confirm_quest_completed()])
     login_as(client, prod)
@@ -167,7 +167,7 @@ def test_production_start_compat_blocked_unless_confirmed(client):
 
 def test_production_run_start_blocked_while_revision_in_flight(client):
     sales, drafter = _pair("pa")
-    prod = seed_user("g_prod_pa", team="PRODUCTION")
+    prod = seed_user("g_prod_pa", team="PRODUCTION", lead=True)
     oid = seed_erp_order("PRODUCTION", sales=sales, drafter=drafter, drawing_status="RETURNED")
     login_as(client, prod)
 
@@ -182,7 +182,7 @@ def test_production_run_start_blocked_while_revision_in_flight(client):
 
 def test_production_run_start_passes_when_confirmed_and_admin_can_punch(client):
     sales, drafter = _pair("pa2")
-    prod = seed_user("g_prod_pa2", team="PRODUCTION")
+    prod = seed_user("g_prod_pa2", team="PRODUCTION", lead=True)
     admin = seed_user("g_admin_pa2", role="ADMIN", team="PRODUCTION")
     ok_id = seed_erp_order("PRODUCTION", sales=sales, drafter=drafter, **confirmed_drawing_sd())
     returned_id = seed_erp_order("PRODUCTION", sales=sales, drafter=drafter, drawing_status="TRANSFERRED")
@@ -204,7 +204,7 @@ def test_production_complete_is_blocked_by_revision(client):
     보류와 같은 자리 · 409 ``DRAWING_REVISING`` · 아무것도 안 씀. 자리마다 시험은 ``test_production_revising_blocks_complete.py``.
     """
     sales, drafter = _pair("pc")
-    prod = seed_user("g_prod_pc", team="PRODUCTION")
+    prod = seed_user("g_prod_pc", team="PRODUCTION", lead=True)
     oid = seed_erp_order("PRODUCTION", sales=sales, drafter=drafter, **confirmed_drawing_sd())
     login_as(client, prod)
     assert _start(client, oid).status_code == 200

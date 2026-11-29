@@ -58,7 +58,9 @@ from foms.services.orders.order_mutation_policy import (
     POLICY_REGISTRY,
     evaluate_policy,
 )
-from foms.services.production.part_access import REWORK_LEAD_ONLY_MESSAGE, UNCOMPLETE_LEAD_ONLY_MESSAGE, steps_lock
+from foms.services.production.part_access import (CANCEL_LEAD_ONLY_MESSAGE, COMPLETE_LEAD_ONLY_MESSAGE, HOLD_LEAD_ONLY_MESSAGE,
+                                                  RELEASE_LEAD_ONLY_MESSAGE, REWORK_LEAD_ONLY_MESSAGE, START_LEAD_ONLY_MESSAGE,
+                                                  UNCOMPLETE_LEAD_ONLY_MESSAGE, can_complete_order, steps_lock)
 from foms.api.production.revert_gate import lead_or_admin_required
 from foms.services.production.write_access import (
     PRODUCTION_ACK_DENIED_MESSAGE,
@@ -507,6 +509,7 @@ def _apply_uncomplete_side_effects(db: Any, order: Order, user: Any, user_id: An
 @erp_orders_production_bp.route("/<int:order_id>/production/start", methods=["POST"])
 @login_required
 @_production_steps_edit_required
+@lead_or_admin_required(START_LEAD_ONLY_MESSAGE)  # 주문 전체 단추 = 반장 · 관리자(2026-11-29 답 54, 첫 카드 시작은 카드 쓰기 길)
 def api_production_start(order_id):
     """제작 시작 — 제작대기(단계 + run 없음) 주문에 current IN_PROGRESS run 을 연다.
 
@@ -664,6 +667,7 @@ def api_production_start(order_id):
 @erp_orders_production_bp.route("/<int:order_id>/production/complete", methods=["POST"])
 @login_required
 @_production_steps_edit_required
+@lead_or_admin_required(COMPLETE_LEAD_ONLY_MESSAGE, allow=can_complete_order)  # + 검수 파트 계정(도면 카드 "제작 완료할까요?" 길)
 def api_production_complete(order_id):
     """제작 완료 (제작중/PRODUCTION → CONSTRUCTION), transition_order(PRODUCTION_COMPLETE) 경유.
 
@@ -865,6 +869,7 @@ def api_production_rework(order_id: int):
 @erp_orders_production_bp.route("/<int:order_id>/production/cancel", methods=["POST"])
 @login_required
 @_production_steps_edit_required
+@lead_or_admin_required(CANCEL_LEAD_ONLY_MESSAGE)
 def api_production_cancel(order_id: int):
     """제작 취소 (제작중 → 제작대기 복귀) — 단계는 PRODUCTION 그대로, current run 만 닫는다.
 
@@ -1335,6 +1340,7 @@ def _mirror_workflow_hold_to_production(order: Order, active: bool, reason: str,
 @erp_orders_production_bp.route("/<int:order_id>/production/hold", methods=["POST"])
 @login_required
 @_production_steps_edit_required
+@lead_or_admin_required(lambda body: HOLD_LEAD_ONLY_MESSAGE if body.get("active") else RELEASE_LEAD_ONLY_MESSAGE)
 def api_production_hold(order_id: int):
     """생산 보류 토글 — canonical HOLD_ORDER/RELEASE_HOLD 전이(STATE-OVERLAY-01).
 
