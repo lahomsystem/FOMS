@@ -13,7 +13,7 @@
 - 띠의 날 줄은 **내일부터**("당일은 이미 시공 중 … 내일 부터 날짜 보이면 됨") — 오늘 나가는 주문은 지난 묶음에 선다.
 
 순수 함수만 둔다(쿼리 0 · 요청 문맥 없음). 첫 화면은 주문을 통째로 읽으므로 칸을 그대로 쓴다. 시공일 전부는 일정 표와 같은
-출처 :func:`all_construction_dates`, 희망일은 출고 화면이 쓰는 :func:`pending_request` · :func:`clean_date` 그대로 —
+출처 :func:`all_construction_dates`, 희망일은 출고 화면이 쓰는 :func:`wish_day_request` · :func:`clean_date` 그대로 —
 두 화면이 같은 주문을 다른 날로 읽지 않게 한다. :func:`live_condition` 은 쿼리가 아니라 첫 화면 쿼리에 붙일 조건 식이다.
 """
 
@@ -26,7 +26,7 @@ from typing import Any, Iterable, Optional
 from sqlalchemy import and_, func, not_, or_, select
 
 from foms.services.orders.construction_dates import all_construction_dates
-from foms.services.partners.schedule_request import clean_date, pending_request
+from foms.services.partners.schedule_request import clean_date, wish_day_request
 from models import Order, OrderScheduleDate
 
 #: 출고일 종류 — 시공일 · 지방 상차 예정일 · 협력사 희망일(화면 글 머리말과 같다).
@@ -104,7 +104,8 @@ def ship_dates(sd: Any, *, regional: bool, loading_date: Any, partner_org_id: An
     Returns:
         ① 지방 주문 + 상차 예정일(시공일이 없거나 가장 이른 시공일과 같거나 앞 · 시공일이 있으면 상차일이 지났는데 제작 완료 전이
         아닐 때) → ``[(그 날, '상차')]`` ② 시공일 전부(주문 칸
-        쉼표 날 + 취소 안 된 제품 날) → ``[(날, '시공'), …]`` ③ 시공일이 없는 협력사 주문의 확정 대기 희망일 → ``[(그 날, '희망일')]``
+        쉼표 날 + 취소 안 된 제품 날) → ``[(날, '시공'), …]`` ③ 시공일이 없는 협력사 주문의 희망일(시공 단계까지 — 답 62)
+        → ``[(그 날, '희망일')]``
         ④ 그 밖 ``[]``(출고일 없음).
     """
     builds = [datetime.date.fromisoformat(day) for day in all_construction_dates(sd)]
@@ -114,7 +115,7 @@ def ship_dates(sd: Any, *, regional: bool, loading_date: Any, partner_org_id: An
     if builds:
         return [(day, SHIP_BUILD) for day in builds]
     if partner_org_id is not None:
-        request = pending_request(sd, str(stage_code or '')) or {}
+        request = wish_day_request(sd, str(stage_code or '')) or {}  # 제작 완료(시공 단계)도 희망일 그 날(답 62)
         wish = clean_date(request.get('date'))
         if wish:
             return [(datetime.date.fromisoformat(wish), SHIP_WISH)]

@@ -89,8 +89,10 @@ def test_A_협력사_희망일은_시공일이_하나도_없을_때만_출고_�
     assert _ship(_sd("2026-12-08", wish="2026-12-03"), partner=7) == [(D(2026, 12, 8), SHIP_BUILD)]
     assert _ship(_sd(items=[{"construction_date": "2026-12-09"}], wish="2026-12-03"), partner=7) == \
         [(D(2026, 12, 9), SHIP_BUILD)]
-    # 출고 화면이 희망일을 더 받지 않는 단계(시공 이후) · 협력사 주문이 아님 · 못 읽는 날 = 없음
-    assert _ship(_sd(wish="2026-12-03"), partner=7, stage="CONSTRUCTION") == []
+    # 제작 완료(시공 단계)도 희망일 그 날(답 62) — 시공을 마친 뒤(CS · 완료) · 협력사 주문이 아님 · 못 읽는 날 = 없음
+    assert _ship(_sd(wish="2026-12-03"), partner=7, stage="CONSTRUCTION") == [(D(2026, 12, 3), SHIP_WISH)]
+    assert _ship(_sd(wish="2026-12-03"), partner=7, stage="CS") == []
+    assert _ship(_sd(wish="2026-12-03"), partner=7, stage="COMPLETED") == []
     assert _ship(_sd(wish="2026-12-03"), partner=None) == []
     assert _ship(_sd(wish="12/3"), partner=7) == []
     # 지방 + 상차 예정일이 희망일보다 먼저

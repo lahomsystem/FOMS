@@ -39,9 +39,9 @@ from foms.services.orders.calendar_amount_colors import DEFAULT_COLORS, load_col
 from foms.services.orders.calendar_month_photos import month_photo
 from foms.services.partners.schedule_request import (
     partner_request_on,
-    pending_request,
     pending_request_counts,
     pending_request_rows,
+    wish_day_request,
 )
 from foms.services.integrations.kma.seoul_daily_weather import load_days as load_weather_days
 from foms.services.shipment_dashboard_helpers import AS_SHIPMENT_STATUSES
@@ -672,7 +672,7 @@ def _field_ops_for_date(
         schedule_key = "as_visit" if is_as_only_visit else ("construction" if is_cons else "measurement")
         sched = (sd.get("schedule") or {}).get(schedule_key) or {}
         # 확정 대기 협력사 희망 시공일 — 시간은 희망 시간, 칩은 '확정 대기'(출고가는 달력 칸과 같이 싣는다)
-        request = (pending_request(sd, _stage_code_of(order, sd))
+        request = (wish_day_request(sd, _stage_code_of(order, sd))
                    if is_cons and not is_as_only_visit and getattr(order, "partner_org_id", None) else None)
         if request:
             sched = request
