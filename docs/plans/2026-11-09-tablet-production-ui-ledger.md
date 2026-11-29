@@ -3267,6 +3267,11 @@
   - 답 80 공정 칸 이름 = **"이름 다 보이게"** — 칸을 넓혀 '김재단 외 1' 다 보이게, 날짜 탭 줄 +21.
   - 답 81 0/4 물음 = **"지금처럼 창 하나"** — 안 바꿈.
   - 일꾼 넷(바탕 `2d6e67df0`, 공통 `scratchpad/briefs/common_1129e.md`): `fix-thumb-names`(b1 `work/fix-thumb-names`, 핀 `s` — 답 79 · 80 · 150% 품목 줄) · `fix-finish-live`(b2 `work/fix-finish-live`, 핀 `t` — 다른 검수 직원 뒤 단추 · 다시 보내기 영어 글) · `rereview-1129b`(b4 `work/rereview-1129b` — 코드 안 바꿈) · `probe-old-hold`(b5 `work/probe-old-hold` — 읽기만). 운영 읽기 확인은 내가.
+- **운영 화면 읽기 확인**(답 78, 19:00 쯤 — `scratchpad/prodcheck1129h/run.py`, 스테이징에서 먼저 돌려 봄. 운영 claude_master 풀기 → GET 만(그 밖 요청은 끊음 — 끊긴 것 0) → 잠금, `show` = `(57, 'ADMIN', False)`). 숫자 · 참거짓만:
+  - 태블릿 1280×720: 날짜 탭 200 · 줄 8(미정 꼴 5 · 작업 중 꼴 3) · 띠 13칸 · 탭 단위 3 · 머리 공정 이름 있음 · 가로 넘침 없음 / 재단 판 · 검수 판 200 · 카드 12씩 · 새 핀(home · parts `q`) / 남은 공정 200 · 줄 3 / 작업 시트 200 · `tablet-domain-sheets.js?v=20261129r` 실림 · 상태 줄 1 · [제작 완료] 1 · 못 푸는 사람 표시 0(관리자라 맞음) / 작업 중 탭 200 · 카드 4 / 바뀐 것 200.
+  - PC 1440×900: 날짜 200 · 줄 10 · pc.css `p` · 12px 이하 글 0 · 가로 넘침 없음.
+  - 스위치: 현장 알람 소리 단추 1 + `floor-alarm.css` 실림(켜짐) · 도면 판에 `pen-record.css` + 펜 머리 줄 1(켜짐) · [기록 쓰기] 단추 0(측정 계정 펜 칸이 꺼져 있어 맞음).
+  - 5xx 0 · 4xx 0 · JS 오류 0.
 - 13:33 claude_master 잠금 = 다른 창(foms-ed, 온톨로지 — 운영 계산기 옵션 넣기 스크립트 끝 잠금). 그 창은 내 "끝" 한 줄을 기다렸다가 풀기 → 넣기 → 잠금 하기로. 사진 `scratchpad/pen_staging/shots/`(스테이징 — 진짜 같은 손님 이름, 밖에 안 냄) · `scratchpad/sim/w1129b_pen/shots/`(로컬).
 
 ### 지금 상태(옛 기록 — 11-27 낮, CTX-GATE 55%. 최신은 바로 위 절들)
