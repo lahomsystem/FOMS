@@ -96,7 +96,7 @@ def screen_marks(db: Any, tab: str, pane: Optional[dict[str, Any]], rows: list[d
     flow = card_rows(rows) if wide else []
     if tab == 'date' and pane is not None:  # 남의 공장 줄(2공장 묶음)도 같은 한 번에 — 판이 그 카드 글을 같은 줄로 그린다
         return read_screen_marks(db, [*(pane.get('make_rows') or []), *(pane.get('elsewhere_rows') or [])], today, more=flow)
-    if tab == 'all' and pc_view:
+    if tab in ('all', 'changes'):  # 찾기 · 바뀐 것 줄 큰 글도 날짜 줄과 같은 판정 — 담당 없으면 '재단 미정'(stage_none, UI 평가 R4 · 쿼리 +1)
         read_screen_marks(db, rows, today)
     if wide and tab == FLOW_MINE:  # '오늘 끝낸 것' — 제작 완료 줄 중 오늘 손댄 줄이 있는 주문도 같은 한 번에(하위 질의, 쿼리 +0)
         return fetch_part_marks(db, drawn_order_ids(flow), touched=(r['id'] for r in finished_rows(rows)),

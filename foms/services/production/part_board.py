@@ -47,7 +47,7 @@ from foms.services.production.part_card_crew import card_crew
 from foms.services.production.drawing_notes_read import card_note
 from foms.services.production.part_card_state import claim_notes, inspect_block, order_block, sort_rank
 from foms.services.production.part_mark_rules import MarkSnapshot, mark_payload
-from foms.services.production.change_tag import change_tag
+from foms.services.production.change_tag import card_alerts, change_tag
 from foms.services.production_dashboard_display import _production_material, _production_spec_display
 
 #: 한 장(날짜 하나)에 그리는 카드 상한 — 넘친 수는 ``hidden`` 으로 알린다(§15.6 안전 캡).
@@ -297,8 +297,9 @@ def build_card(row: dict[str, Any], entry: dict[str, Any], position: tuple[int, 
     snap = MarkSnapshot.from_row(marks.get((order_id, key, part)))
     extra = _card_state(row, entry, snap, ctx)
     item_label, item_spec, item_color = card_item_parts(row.get("structured_data") or {}, entry, row)
+    alerts = card_alerts(row.get("home_alerts"), entry, ctx["files"][order_id])  # 바뀐 장에만(답 66 — 요청 · 공장 옮김)
     return {
-        "order_id": order_id, "customer_name": row.get("customer_name") or "-", "has_changes": bool(row.get("has_changes")), "chg_text": change_tag(row.get("home_alerts")),
+        "order_id": order_id, "customer_name": row.get("customer_name") or "-", "has_changes": bool(alerts), "chg_text": change_tag(alerts),
         # 시공일 표(home_date_macros.fph_due) — 행이 이미 가진 값 그대로(새 읽기 없음, 사용자 11-21 "아주 중요한 정보")
         "day_label": row.get("day_label") or "", "day_sub": row.get("day_sub") or "", "day_is_today": bool(row.get("day_is_today")),
         "ship_mark": row.get("ship_mark"),  # 상차 · 희망일 표(사장님 2026-11-25) — 시공일 표 옆

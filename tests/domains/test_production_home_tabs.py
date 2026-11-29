@@ -116,7 +116,8 @@ def test_날짜_탭은_2주_띠와_고른_날_한_장을_그린다(client) -> No
     assert "<rect" not in first_btn and "fph-sd__bar" not in first_btn  # 태블릿 띠는 막대를 뺐다(사장님 2026-11-26) — 글 · 숫자만
     client.set_cookie("foms_ptr", "fine", domain="localhost")
     pc_btn = client.get(HOME).get_data(as_text=True).split(f'data-foms-home-daybtn="{first_key}"')[1].split("</a>")[0]
-    assert '<rect class="is-p"' in pc_btn and '<rect class="is-x"' in pc_btn  # PC 는 막대 그대로: 만드는 중 + 도면 기다림
+    # PC 도 막대: 만드는 중(담당 없음 = 미정, 11-29 답 67 줄과 같은 셈) + 도면 기다림
+    assert '<rect class="is-w"' in pc_btn and '<rect class="is-x"' in pc_btn and '<rect class="is-p"' not in pc_btn
     client.delete_cookie("foms_ptr", domain="localhost")
     # 날 단추 = 진짜 링크(스크립트 전에 눌러도 그 날로 간다) · 셸 조각 교체 제외(날 고르기 JS 가 받는다)
     next_key = (today + datetime.timedelta(days=2)).isoformat()

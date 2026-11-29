@@ -274,7 +274,7 @@ def test_finished_rows_say_inspect_done_and_my_steps_button_says_done(client, co
     row = pc.split(f'data-foms-home-dayrow="{fid}"', 1)[1].split('<div class="fpc-r', 1)[0]
     assert re.search(r'<span class="fpc-st is-f"[^>]*><b>검수 완료</b>', row)  # 완료 색 + 새 글
     other = pc.split(f'data-foms-home-dayrow="{cid}"', 1)[1].split('<div class="fpc-r', 1)[0]
-    assert re.search(r'<span class="fpc-st is-p"[^>]*><b>재단 미정</b>', other)  # 대조(재단 담당이 아무도 없어 "재단 미정" — UI 평가 B2)
+    assert re.search(r'<span class="fpc-st is-w"[^>]*><b>재단 미정</b>', other)  # 대조(재단 담당이 아무도 없어 "재단 미정" — UI 평가 B2 · 미정 색 D7)
     _login(client, boss, TABLET)
     tab = client.get(f"{HOME}?day={day}").get_data(as_text=True)
     trow = tab.split(f'data-foms-home-dayrow="{fid}"', 1)[0].rsplit("<a ", 1)[1]
