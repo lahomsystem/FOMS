@@ -16,6 +16,7 @@
   var DATATYPES = { text: '글', int: '정수', number: '수', date: '날짜', datetime: '때', enum: '하나 고름', list: '목록' };
   var BASIS = { rule: '규칙', calculator: '계산기', order_data: '주문 자료', photo: '사진', human_judgment: '사람 판단' };
   var STAGES = { propose: '제안', decide: '결정' };
+  var STATES = { answered: '맞게 답함', untested: '시험 안 봄', short: '모자람', human: '사람이 정함' };
 
   /** 종류 이름(묶음 줄임 포함) — {type} · {group}. */
   function endText(ctx, groupLabels, end) {
@@ -63,8 +64,8 @@
                                                                                  attrs: { 'aria-hidden': 'true' } }));
     })));
     nodes.push(navSection('동작', [navButton('actions', 'all', '동작 종류', data.actions.length, dom.icon('fa-bolt'))]));
-    nodes.push(navSection('능력 질문(시험지)', [navButton('cq', 'all', '답 재료 있음',
-                                                       data.cq.covered + ' / ' + data.cq.total, dom.icon('fa-clipboard-check'))]));
+    nodes.push(navSection('능력 질문(시험지)', [navButton('cq', 'all', '맞게 답함',
+                                                       (data.cq.answered || 0) + ' / ' + data.cq.total, dom.icon('fa-clipboard-check'))]));
     return nodes;
   }
 
@@ -134,16 +135,37 @@
     return el('span', { cls: cls, text: need.label + ' ' + mark });
   }
 
+  /** 연결 칩 — '「필요」 연결 2줄' · '「필요」 연결 아직 없음'(새 화면과 같은 말 — 설계 글 2026-11-29-brain-cq-ruler 6절). */
+  function linkChip(link) {
+    var head = '「' + link.label + '」 연결 ';
+    return el('span', { cls: 'brain-badge ' + (link.have ? 'brain-onto__have' : 'brain-badge--missing'),
+                        text: link.have ? head + (Number(link.count) || 0) + '줄' : head + '아직 없음' });
+  }
+
+  /** 지금 상태 글 — 맞게 답함 · 시험 안 봄 · 모자람 · 사람이 정함 + 시험 한 줄. */
+  function stateText(row) {
+    var label = STATES[row.state] || STATES.short;
+    var exam = row.human ? 'AI 는 넘기면 맞아요' : row.exam && row.exam.judged
+      ? '시험 ' + row.exam.judged + '문제 중 ' + row.exam.right + ' 맞음' : '시험 문제 없음';
+    return label + ' · ' + exam;
+  }
+
   /** 능력 질문 표 — ids 를 주면 그 질문만. */
   function cqTable(cq, ids) {
     var rows = cq.rows.filter(function (row) { return !ids || ids.indexOf(row.id) >= 0; });
     if (!rows.length) return el('p', { cls: 'brain-empty', text: '이 종류가 필요한 능력 질문이 없어요.' });
-    return table(['번호', '영역', '질문', '근거', '필요한 것', '답 재료'], rows.map(function (row) {
+    return table(['번호', '영역', '질문', '근거', '필요한 것', '지금 상태'], rows.map(function (row) {
       return el('tr', { children: [
         cell(row.id), cell(row.domain), cell(row.question), cell(BASIS[row.basis] || row.basis),
-        el('td', { cls: 'brain-onto__needs', children: row.needs.concat(row.links).map(needChip) }),
-        cell(row.covered ? '있음' : '모자람')] });
+        el('td', { cls: 'brain-onto__needs', children: row.needs.map(needChip).concat(row.human ? [] : row.links.map(linkChip)) }),
+        cell(stateText(row))] });
     }));
+  }
+
+  /** 능력 질문 전체 머리 글 — 상태별 수 · 번호가 안 붙은 시험 문제 수. */
+  function cqSummary(cq) {
+    return '맞게 답함 ' + (cq.answered || 0) + ' · 시험 안 봄 ' + (cq.untested || 0) + ' · 모자람 ' + (cq.short || 0) +
+      ' · 사람이 정함 ' + (cq.human || 0) + '. 번호가 안 붙은 시험 문제 ' + ((cq.exam_info || {}).untagged || 0) + '개.';
   }
 
   function actionsTable(actions) {
@@ -154,6 +176,6 @@
   }
 
   window.FOMS_BRAIN_ONTO_VIEW = { renderNav: renderNav, propsTable: propsTable, linksTable: linksTable,
-                                  examplesList: examplesList, cqTable: cqTable, actionsTable: actionsTable,
-                                  endsText: endsText, table: table, cell: cell };
+                                  examplesList: examplesList, cqTable: cqTable, cqSummary: cqSummary,
+                                  actionsTable: actionsTable, endsText: endsText, table: table, cell: cell };
 })();

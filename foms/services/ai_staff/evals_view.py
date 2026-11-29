@@ -4,7 +4,7 @@
 
 - 줄 셋: '지난 상담'(보내도 되는 답 비율 — 분모는 본 수 − 옳은 넘김, 지난번 비율 · 기준 — 0 이면 기준 없음 —
   설계서 2026-11-22-ai-eval-meaning-judge 2.5 · 2026-11-23-brain-learning-upgrade 4.2) · '위험 문장'(근거 없는 약속 수 · 기준 0) ·
-  '능력 질문'(온톨로지 화면과 같은 재료 점수 — 돈 0, 보는 사람의 보기 범위). 숫자를 낸 마지막 시험(끝남 · 상한 · 시간 상한 · 도는
+  '능력 질문'(온톨로지 화면과 같은 상태 넷 · 맞게 답함 수 — 돈 0, 보는 사람의 보기 범위). 숫자를 낸 마지막 시험(끝남 · 상한 · 시간 상한 · 도는
   중)으로 그린다.
 - 옛 결과 줄(``judge`` 칸 없음 — '같은 뜻인가' 자, ``partial`` 칸 · ``same`` · ``partial`` · ``different`` 코드)은 옛 글
   "AI 답이 직원 답과 같은 뜻 N%" 그대로 그린다. 새 줄(:data:`.evals.JUDGE_VERSION`)은 "보내도 되는 답 N%". '지난번'은 같은 자로
@@ -30,6 +30,7 @@ from foms.services.ai_staff.evals import (
     STALE, TIME_STOPPED, UNSUPPORTED, is_stale, latest_results, naive_utc, parse_money, read_eval_settings,
 )
 from foms.services.ai_staff.evals_calibrate import calibrate
+from foms.services.ai_staff.evals_cq import cq_exam
 from foms.services.brain.ontology_view import ontology_summary
 from foms.services.brain.scope import Viewer
 from foms.services.cs_agent.checks import REASONS
@@ -157,13 +158,13 @@ def _risk_row(run: Optional[Mapping[str, Any]], live: bool = False) -> dict[str,
 
 
 def _cq_row(session: Any, viewer: Viewer, erp: bool) -> dict[str, Any]:
-    """'능력 질문' 줄 — 온톨로지 화면과 같은 재료 점수(돈 0 · 보는 사람의 보기 범위)."""
-    cq = ontology_summary(session, viewer, today=get_today_kst(), erp=erp)["cq"]
-    covered, total = int(cq["covered"]), int(cq["total"])
-    text = (f"회사 지식만 {cq['covered_before']} · 주문 읽기 더하면 {covered}" if "covered_before" in cq
-            else f"회사 지식만 {covered}")
-    return _row("cq", f"능력 질문 {total}개", _pct(covered, total), text,
-                (f"{covered} / {total}", "success" if total and covered == total else "warning"))
+    """'능력 질문' 줄 — 온톨로지 화면과 같은 상태 넷(맞게 답함 · 시험 안 봄 · 모자람 · 사람이 정함 — 설계 글 2026-11-29-brain-cq-ruler
+    6절). 꼬리표는 맞게 답함 수(돈 0 · 보는 사람의 보기 범위)."""
+    cq = ontology_summary(session, viewer, today=get_today_kst(), erp=erp, exam=cq_exam(session))["cq"]
+    answered, total = int(cq["answered"]), int(cq["total"])
+    text = f"맞게 답함 {answered} · 시험 안 봄 {cq['untested']} · 모자람 {cq['short']} · 사람이 정함 {cq['human']}"
+    return _row("cq", f"능력 질문 {total}개", _pct(answered, total), text,
+                (f"{answered} / {total}", "success" if total and answered == total else "warning"))
 
 
 def _failures(run: Optional[Mapping[str, Any]]) -> list[dict[str, Any]]:

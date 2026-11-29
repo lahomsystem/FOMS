@@ -5,7 +5,8 @@
  * - 왼쪽 목록 값(지식 유형 묶음 · ERP 물건 종류 · 정의 수) · 찾기 칸 거르기.
  * - 지식 종류 상세 글(수 · 표준 · 층 · 필요한 능력 질문 · 단위 · 범위 · 개수 규칙 · 상대 종류) — 옛 brain-onto-view.js 와 같은 글.
  * - ERP 물건 상세 글(정본 자리 한 줄 · 가림 칸 수) · 읽기 · 쓰기 갈래 색 · 할 일 수준 색 · 승인 자리 아이콘. '지금 칸'은 API 값 그대로.
- * - 능력 질문 점수 · 켜기 전 → 지금 · 아직 못 푸는 질문(모자란 재료 · ERP 재료인가) · 문장으로 채우기 길을 달 줄인가 · 그 주소.
+ * - 능력 질문 상태 넷(맞게 답함 · 시험 안 봄 · 모자람 · 사람이 정함 — 설계 글 2026-11-29-brain-cq-ruler 6절) · 점수(맞게 답함 수) ·
+ *   켜기 전 → 지금 · 연결 칩 글(「필요」 연결 2줄) · 아직 못 푸는 질문(모자람 — 재료 · 연결 · 시험 한 줄) · 문장으로 채우기 길 · 그 주소.
  * window.FOMS_DS_ONTO_VIEW · node 에서는 module.exports — tests/domains/test_brain_ds_onto.py.
  */
 (function (root) {
@@ -62,7 +63,7 @@
     var defs = [{ kind: 'links', label: '연결 종류', icon: 'link', count: String((s.links || []).length) }];
     if (s.erp) defs.push({ kind: 'erp_actions', label: '할 일 종류', icon: 'flash', count: String((s.erp.actions || []).length) });
     defs.push({ kind: 'actions', label: '동작 종류', icon: 'properties', count: String((s.actions || []).length) });
-    defs.push({ kind: 'cq', label: '능력 질문', icon: 'lab-test', count: cq.covered + ' / ' + cq.total });
+    defs.push({ kind: 'cq', label: '능력 질문', icon: 'lab-test', count: (Number(cq.answered) || 0) + ' / ' + cq.total });
     return { kinds: kinds, groups: groups, erp: erp, defs: defs };
   }
 
@@ -131,12 +132,51 @@
     return WHERE_ICONS[where] || 'info-sign';
   }
 
-  /** 점수 — {text, covered, total, before, change}. before 는 ERP 재료를 세기 전 수(erp 칸이 있을 때만). */
+  /** 질문 상태 넷 → [화면 말, 색 갈래](넷 다 다름 · 무채색 없음 — 설계 글 2026-11-29-brain-cq-ruler 3.1 · 6절). */
+  var STATES = { answered: ['맞게 답함', 'success'], untested: ['시험 안 봄', 'warning'], short: ['모자람', 'danger'],
+                 human: ['사람이 정함', 'primary'] };
+
+  /** 질문 줄의 상태 — {key, text, tone}(모르는 값은 모자람). */
+  function stateOf(row) {
+    var key = row && STATES[row.state] ? row.state : 'short';
+    return { key: key, text: STATES[key][0], tone: STATES[key][1] };
+  }
+
+  /** 상태 칸 아래 작은 글 한 줄 — '시험 2문제 중 1 맞음' · '시험 문제 없음' · 사람이 정함이면 'AI 는 넘기면 맞아요'. */
+  function examLine(row) {
+    if (row && row.human) return 'AI 는 넘기면 맞아요';
+    var exam = row && row.exam;
+    return exam && exam.judged ? '시험 ' + exam.judged + '문제 중 ' + (Number(exam.right) || 0) + ' 맞음' : '시험 문제 없음';
+  }
+
+  /** 연결 칩 글 — '「필요」 연결 2줄' · '「필요」 연결 아직 없음'(이름을 꺾쇠로 묶어 '필요 없다'로 읽히지 않게). */
+  function linkChip(link) {
+    var head = '「' + text(link && link.label) + '」 연결 ';
+    return link && link.have ? head + (Number(link.count) || 0) + '줄' : head + '아직 없음';
+  }
+
+  /** 재료가 이어진 질문 수(사람이 정함 빼고). */
+  function materialsLinked(cq) {
+    return ((cq && cq.rows) || []).filter(function (row) { return !row.human && row.covered; }).length;
+  }
+
+  /** 상태별 수 한 줄 — '맞게 답함 n · 시험 안 봄 n · 모자람 n · 사람이 정함 n. 번호가 안 붙은 시험 문제 n개.' */
+  function stateSummary(cq) {
+    var c = cq || {};
+    var parts = ['answered', 'untested', 'short', 'human'].map(function (key) { return STATES[key][0] + ' ' + (Number(c[key]) || 0); });
+    return parts.join(' · ') + '. 번호가 안 붙은 시험 문제 ' + (Number((c.exam_info || {}).untagged) || 0) + '개.';
+  }
+
+  /** 점수 — {text, answered, total, before, change, help}. 맨 위 숫자는 맞게 답함 수. before 는 ERP 재료를 세기 전 (가) 수(erp
+   *  칸이 있을 때만 — 재료가 이어진 질문 수가 ERP 로 바뀐 것). */
   function score(cq) {
     var c = cq || { covered: 0, total: 0 };
     var before = c.covered_before === undefined || c.covered_before === null ? null : Number(c.covered_before);
-    return { text: c.covered + ' / ' + c.total, covered: Number(c.covered) || 0, total: Number(c.total) || 0, before: before,
-             change: before === null ? '' : 'ERP 재료를 세기 전 ' + before + ' → 지금 ' + c.covered };
+    var answered = Number(c.answered) || 0;
+    return { text: answered + ' / ' + c.total, answered: answered, total: Number(c.total) || 0, before: before,
+             change: before === null ? '' : 'ERP 재료를 세기 전 ' + before + ' → 지금 ' + c.covered,
+             help: '주간 AI 시험에서 그 질문 문제를 모두 맞힌 수예요 · 재료가 이어진 질문 ' + materialsLinked(c) + ' · 사람이 정함 ' +
+                   (Number(c.human) || 0) + linkedText(c) };
   }
 
   /** 점수 줄에 붙일 한 마디 — ' · 이어진 지식 38%'(살아 있는 지식 가운데 잇기가 있는 비율). 값이 없으면 빈 글. */
@@ -145,12 +185,16 @@
     return pct === undefined || pct === null || isNaN(Number(pct)) ? '' : ' · 이어진 지식 ' + Number(pct) + '%';
   }
 
-  /** 아직 못 푸는 질문 — 앞 n 개 {id, question, missing: [{label, erp}], erpFix} + 모두 수. */
+  /** 아직 못 푸는 질문(상태 '모자람'만) — 앞 n 개 {id, question, missing: [{label, erp}], erpFix} + 모두 수. 모자란 것은 재료 ·
+   *  연결('「필요」 연결'), 재료가 다 있으면 시험 한 줄('시험 3문제 중 1 맞음'). */
   function fails(cq, n) {
-    var rows = ((cq && cq.rows) || []).filter(function (row) { return !row.covered; });
+    var rows = ((cq && cq.rows) || []).filter(function (row) { return stateOf(row).key === 'short'; });
     return { total: rows.length, rows: rows.slice(0, n).map(function (row) {
-      var missing = (row.needs || []).concat(row.links || []).filter(function (x) { return !x.have; })
-        .map(function (x) { return { label: text(x.label), erp: !!x.erp }; });
+      var missing = (row.needs || []).filter(function (x) { return !x.have; })
+        .map(function (x) { return { label: text(x.label), erp: !!x.erp }; })
+        .concat((row.links || []).filter(function (x) { return !x.have; })
+          .map(function (x) { return { label: '「' + text(x.label) + '」 연결', erp: false }; }));
+      if (!missing.length) missing = [{ label: examLine(row), erp: false }];
       return { id: text(row.id), question: text(row.question), missing: missing,
                erpFix: missing.length > 0 && missing.every(function (x) { return x.erp; }) };
     }) };
@@ -176,7 +220,8 @@
               matches: matches, typeSub: typeSub, rangeText: rangeText, requiredText: requiredText,
               cardinalityText: cardinalityText, endsText: endsText, erpMeta: erpMeta, accessTone: accessTone,
               levelTone: levelTone, whereIcon: whereIcon, score: score, linkedText: linkedText, fails: fails,
-              fillable: fillable, fillHref: fillHref, DATATYPES: DATATYPES, BASIS: BASIS, STAGES: STAGES };
+              fillable: fillable, fillHref: fillHref, stateOf: stateOf, examLine: examLine, linkChip: linkChip,
+              stateSummary: stateSummary, DATATYPES: DATATYPES, BASIS: BASIS, STAGES: STAGES, STATES: STATES };
   root.FOMS_DS_ONTO_VIEW = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
