@@ -17,6 +17,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.drawing_fix import blocked, complete_blocked, per_drawing_numbers
 from foms.services.orders.erp_policy_quests import check_quest_approvals_complete
+from foms.services.orders.hold_axis_release import release_hold_axis_in_sd
 from foms.services.orders.order_transition_service import StageConflictError
 from foms.services.production.part_mark_gates import DRAWING_REVISING, REVISING_MESSAGE
 from foms.services.production.part_progress import complete_block_body
@@ -202,12 +203,21 @@ def _is_rework_completion(sd: dict[str, Any]) -> bool:
     return bool(isinstance(rework, dict) and rework.get("active"))
 
 
-def _release_hold_in_sd(sd: dict[str, Any], db: Any, order_id: int, user_id: Any, via: str,
-                        released_by: str | None = None) -> None:
-    """same-tx 보류 해제 + PRODUCTION_HOLD_TOGGLED 이벤트(전이 후 side-effect).
+def _release_hold_in_sd(sd: dict[str, Any], db: Any, order: Any, user_id: Any, via: str | None,
+                        released_by: str | None = None) -> bool:
+    """same-tx 보류 해제 — 보류를 풀며 진행하는 생산 길 넷(제작 시작 · 제작 완료 · 수정 제작 · 제작 시작 취소)이 모두 여기를 거친다.
 
-    초기화 직전 active hold 를 :func:`_append_hold_history` 로 보존한다 — 완료 후에도 해제
-    사유가 남아야 한다(전이 게이트 release 경로와 hold API 직접 해제가 공유하는 계약).
+    세 군데를 한꺼번에 푼다(2026-11-29 사장님 답 76): ``production.hold`` 초기화(직전 active hold 는
+    :func:`_append_hold_history` 로 보존 — 완료 후에도 해제 사유가 남는다) + 정본 보류 축 ``workflow.hold``
+    (:func:`~foms.services.orders.hold_axis_release.release_hold_axis_in_sd` — 엔진 쓰개, 정식 [보류 해제]와 같은 모양).
+    ``order.status`` 는 ``sd`` 를 주문에 다시 넣은 뒤 부르는 쪽이
+    :func:`~foms.services.orders.hold_axis_release.reproject_legacy_status` 로 다시 계산한다(이 함수가 True 를 돌려줄 때만).
+
+    ``via`` 가 있으면 ``PRODUCTION_HOLD_TOGGLED`` 이벤트(via)를 남긴다. 제작 시작 취소는 ``None`` — 그 길은 자기 사건
+    ``PRODUCTION_CANCELLED`` 의 ``hold_released`` 칸과 감사에 이미 적는다(사건 수 그대로). 현장 알람은 부르는 쪽 몫이다.
+
+    Returns:
+        정본 보류 축을 이번에 풀었으면 True.
     """
     production = sd.get("production")
     if not isinstance(production, dict):
@@ -215,12 +225,14 @@ def _release_hold_in_sd(sd: dict[str, Any], db: Any, order_id: int, user_id: Any
         sd["production"] = production
     _append_hold_history(production, released_by)
     production["hold"] = {"active": False, "reason": "", "at": None, "by_name": None}
-    db.add(OrderEvent(
-        order_id=order_id, event_type="PRODUCTION_HOLD_TOGGLED",
-        payload={"active": False, "reason": "", "via": via,
-                 "domain": "PRODUCTION_DOMAIN", "action": "PRODUCTION_HOLD_TOGGLED"},
-        created_by_user_id=user_id,
-    ))
+    if via is not None:
+        db.add(OrderEvent(
+            order_id=order.id, event_type="PRODUCTION_HOLD_TOGGLED",
+            payload={"active": False, "reason": "", "via": via,
+                     "domain": "PRODUCTION_DOMAIN", "action": "PRODUCTION_HOLD_TOGGLED"},
+            created_by_user_id=user_id,
+        ))
+    return release_hold_axis_in_sd(sd, order, actor_user_id=user_id)
 
 
 def _current_production_run(db: Any, order_id: int) -> ProductionRun | None:

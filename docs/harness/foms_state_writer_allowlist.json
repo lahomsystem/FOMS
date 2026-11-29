@@ -21,6 +21,12 @@
       "reason": "AS lifecycle overlay 반영 후 legacy order.status projection + flat 컬럼을 재계산하는 AS 축 정본 mutator."
     },
     {
+      "path": "foms/services/orders/hold_axis_release.py",
+      "classification": "CANONICAL",
+      "owner": "STATE-OVERLAY",
+      "reason": "보류를 풀며 진행하는 생산 길 넷(제작 시작·제작 완료·수정 제작·제작 시작 취소)이 production.hold 와 함께 정본 보류 축을 푸는 한 곳(2026-11-29 사장님 답 76). workflow.hold 는 엔진 _apply_hold(NONE)를 그대로 불러 엔진 파일 안에서 쓰고, 이 파일의 쓰기는 엔진 transition_order 와 같은 식 legacy_status_projection(read_state_axes(order)) 으로 order.status 를 다시 계산하는 한 줄뿐이다. 전이·버전·영수증은 부르는 길의 쓰기(엔진 전이 뒤 같은 tx 또는 execute_order_mutation) 안에 실린다."
+    },
+    {
       "path": "foms/services/erp_sync_columns.py",
       "classification": "CANONICAL",
       "owner": "STATE-CORE",

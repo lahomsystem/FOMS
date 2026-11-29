@@ -2213,7 +2213,7 @@
     },
     {
       "path": "foms/api/production/orders.py",
-      "lineno": 662,
+      "lineno": 651,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "api",
@@ -2222,7 +2222,7 @@
     },
     {
       "path": "foms/api/production/orders.py",
-      "lineno": 864,
+      "lineno": 854,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "api",
@@ -2231,7 +2231,7 @@
     },
     {
       "path": "foms/api/production/orders.py",
-      "lineno": 962,
+      "lineno": 952,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "api",
@@ -2240,7 +2240,7 @@
     },
     {
       "path": "foms/api/production/orders.py",
-      "lineno": 1045,
+      "lineno": 1035,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "api",
@@ -2249,7 +2249,7 @@
     },
     {
       "path": "foms/api/production/orders.py",
-      "lineno": 1112,
+      "lineno": 1102,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "api",
@@ -2258,7 +2258,7 @@
     },
     {
       "path": "foms/api/production/orders.py",
-      "lineno": 1200,
+      "lineno": 1190,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "api",
@@ -2267,7 +2267,7 @@
     },
     {
       "path": "foms/api/production/orders.py",
-      "lineno": 1294,
+      "lineno": 1284,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "api",
@@ -2276,7 +2276,7 @@
     },
     {
       "path": "foms/api/production/orders.py",
-      "lineno": 1412,
+      "lineno": 1402,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "api",
@@ -2285,7 +2285,7 @@
     },
     {
       "path": "foms/api/production/orders.py",
-      "lineno": 1471,
+      "lineno": 1461,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "api",
@@ -5480,7 +5480,7 @@
     },
     {
       "path": "foms/services/production/complete_order.py",
-      "lineno": 248,
+      "lineno": 252,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "services",
