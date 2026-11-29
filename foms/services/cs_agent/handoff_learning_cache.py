@@ -18,12 +18,19 @@
   모델 부르기 사이가 1시간을 넘으면 그 모델은 다시 쓴다(값은 보통 입력의 2배 — 상한 예약 셈
   :func:`.brain_prompt.worst_case_cost` 는 캐시를 믿지 않고 늘 이 값으로 잡는다).
 
+- **또 부를 모델에만 캐시 표시**(11-29 — 운영 11-28 · 29 밤 실측): 1시간 캐시 쓰기는 입력 값의 2배, 읽기는 0.05배라 그 모델을
+  그 밤 한 번만 부르면 값이 오히려 오른다(조용한 밤 — 쉬운 묶음 한 번 · 어려운 묶음 두 번이면 아끼는 것보다 0.2달러쯤 더 냄).
+  그래서 :func:`cache_wanted` — 이번 묶음 뒤에도 같은 갈래 사례가 남았거나(같은 모델을 또 부름 —
+  :func:`.handoff_learning_pick.more_in_tier`), 그 밤 같은 모델 캐시가 아직 살아 있을 때(:func:`note_warm` 이 같은 줄의
+  ``warm`` 칸에 적은 시각이 :data:`WARM_FOR` 안)만 표시를 단다. 표시가 없어도 보내는 글은 같다(굳힌 목록 + 꼬리 줄).
+
 글(회사 지식 줄)은 로그에 싣지 않는다. 줄은 개인정보 꼴을 뺀 목록 줄(:func:`.handoff_learning_prompt.knowledge_lines` ·
 :func:`.photo_learning_prompt.knowledge_lines`) 그대로다.
 """
 
 from __future__ import annotations
 
+import datetime
 from dataclasses import dataclass
 from typing import Any, Optional, Sequence
 
@@ -31,14 +38,17 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.services.cs_agent import photo_learning_prompt as onto_prompt
+from foms.services.cs_agent.channel_read import naive_utc
 from foms.services.cs_agent.handoff_learn_settings import CACHE_FIELD
 from foms.services.cs_agent.handoff_learning_prompt import ITEM_TYPES, knowledge_lines
 from foms.services.cs_agent.send import SEND_BRAND
 from models import SystemSetting
 
-__all__ = ["STORE_KEY", "NightLists", "night_lists", "ordered"]
+__all__ = ["STORE_KEY", "WARM_FOR", "NightLists", "cache_wanted", "night_lists", "note_warm", "ordered"]
 
 STORE_KEY = "cs_agent_handoff_learn_lists"
+#: 같은 모델 앞 부르기가 캐시를 쓰거나 읽은 뒤 이 시간 안이면 아직 살아 있다고 본다(1시간 캐시 — 바퀴 사이 15분 + 바퀴 시간 여유).
+WARM_FOR = datetime.timedelta(minutes=50)
 
 
 @dataclass(frozen=True)
@@ -104,3 +114,32 @@ def night_lists(session: Any, cfg: Any, day: str, rows: Sequence[Any], onto_rows
         flag_modified(row, "setting_value")
     session.commit()
     return fresh if kept is None else kept
+
+
+def cache_wanted(session: Any, day: str, model: str, now: datetime.datetime, *, more: bool) -> bool:
+    """이 부르기에 캐시 표시를 달까(모듈 설명 '또 부를 모델에만') — ``more`` (이번 묶음 뒤에도 같은 갈래 사례가 남음)이거나, 그 밤
+    같은 모델 캐시가 아직 살아 있음. 읽기만 한다."""
+    if more:
+        return True
+    row = session.get(SystemSetting, STORE_KEY, populate_existing=True)
+    value = row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
+    warm = value.get("warm") if value.get("day") == day and isinstance(value.get("warm"), dict) else {}
+    try:
+        stamp = datetime.datetime.fromisoformat(warm[model]) if isinstance(warm.get(model), str) else None
+    except ValueError:
+        stamp = None
+    return stamp is not None and datetime.timedelta(0) <= naive_utc(now) - stamp < WARM_FOR
+
+
+def note_warm(session: Any, day: str, model: str, now: datetime.datetime, tokens: Any, *, marked: bool) -> None:
+    """표시를 단(``marked``) 부르기가 캐시를 쓰거나 읽었으면 그 모델 시각을 같은 줄 ``warm`` 칸에 적는다(커밋 — 다른 날 줄이면
+    두기만). 표시가 없었으면 아무것도 안 한다."""
+    if not marked or not (getattr(tokens, "cache_read", 0) or getattr(tokens, "cache_write", 0)):
+        return
+    row = _locked(session)
+    value = dict(row.setting_value) if isinstance(row.setting_value, dict) else {}
+    if value.get("day") == day:
+        warm = value.get("warm") if isinstance(value.get("warm"), dict) else {}
+        row.setting_value = {**value, "warm": {**warm, model: naive_utc(now).isoformat()}}
+        flag_modified(row, "setting_value")
+    session.commit()

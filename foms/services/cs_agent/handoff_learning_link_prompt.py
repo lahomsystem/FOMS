@@ -4,8 +4,10 @@
 :mod:`.handoff_learning_link` 가 부른다(500줄 상한으로 나눴다 — :mod:`.handoff_learning_prompt` 와 같은 꼴). 모델은 잇기 **안**만
 낸다 — 넣는 일은 master brain 제안 길(:func:`foms.services.brain.proposals.propose_link`)이 하고, 코드가 거른 것만 들어간다.
 
-- **요청 꼴(아껴 보내기 켬)**: ``system`` 은 밤 배우기와 글자까지 같은 두 블록(지시문 + 그 밤 굳힌 목록, 뒤 블록에 1시간 캐시 표시 —
-  :func:`.handoff_learning_prompt.frozen_system`)이라 같은 모델 · 같은 생각 세기로 부르면 앞부분을 캐시 읽기 값으로 탄다. 사용자
+- **요청 꼴(아껴 보내기 켬)**: ``system`` 은 밤 배우기와 같은 두 블록(지시문 + 그 밤 굳힌 목록 —
+  :func:`.handoff_learning_prompt.frozen_system`)을 **캐시 표시 없이** 보낸다. 구조화 출력 틀이 밤 배우기와 달라 앞부분이 갈려
+  밤 배우기 캐시를 못 탄다(운영 11-28 밤 실측 — 같은 모델 31분 뒤 읽기 0 · 새로 씀). 한 밤 보통 한 번 부르니 표시를 달면 1시간 쓰기
+  값(입력의 2배)만 더 낸다(11-29). 사용자
   글에 이번 부르기가 사례 배우기가 아니라는 줄 + 이어 붙이기 지시문 + 그 밤 새로 들어가거나 바뀐 목록 줄(꼬리) + 잇기 대상 목록 +
   이을 지식 순으로 싣는다.
 - **요청 꼴(끔)**: ``system`` 은 이어 붙이기 지시문 하나, 사용자 글에 회사 지식 · 온톨로지 목록 전체 + 잇기 대상 목록 + 이을 지식.
@@ -142,7 +144,7 @@ def build_params(sources: Sequence[str], targets: Sequence[str], *, model: str, 
         body = [OVERRIDE, INSTRUCTIONS.rstrip(),
                 hp.TAIL_HEADS[0], *([line for line in knowledge if line not in seen_knowledge] or ["(없음)"]),
                 hp.TAIL_HEADS[1], *([line for line in ontology if line not in seen_ontology] or ["(없음)"]), *rest]
-        system = hp.frozen_system(frozen)
+        system = hp.frozen_system(frozen, mark=False)  # 캐시 표시 없이(모듈 설명 — 11-29)
     else:
         body = [LIST_HEADS[0], *(knowledge or ["(없음)"]), LIST_HEADS[1], *(ontology or ["(없음)"]), *rest]
         system = [{"type": "text", "text": INSTRUCTIONS}]
