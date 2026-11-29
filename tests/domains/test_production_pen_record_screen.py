@@ -36,7 +36,7 @@ JS = ROOT / "static/js/production"
 CHECK = ROOT / "tests/support/production_pen_node_checks.js"
 CSS = ROOT / "static/css/contexts/production/pen-record.css"
 PIN = "20261128q"
-VIEW_PIN = "20261129e"  # 보기 · 확대 JS(켬 · 꺼짐 같은 핀 — 2026-11-29 아래 줄 [크게] · [도면 수정 요청])
+VIEW_PIN = "20261129p"  # 보기 · 확대 JS(켬 · 꺼짐 같은 핀 — 2026-11-29 아래 줄 [크게] · [도면 수정 요청])
 CSS_PIN = "20261129a"  # pen-record.css 만 — 11-29 a: 보는 줄 이름 칸 안 줄임 · '‹ 닫기' 19px(UI 평가 G11 · D15)
 NOTE = {"version": 3, "by": "김재단", "at": "11/27 16:40", "view_url": "/api/files/view/orders/9/production/note3.png"}
 # 바탕 커밋(881aca26c) home_parts_overlays.html 의 도면 보기 — 스위치 꺼짐이면 한 글자도 같아야 한다(머리 줄 · 아래 줄).

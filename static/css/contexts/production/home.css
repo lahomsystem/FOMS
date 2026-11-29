@@ -393,6 +393,8 @@
 /* ── 제목 줄: 탭 숫자 · 글자 손잡이 ── */
 .foms-prod-home__navtab small { margin-left: 6px; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 800; color: var(--fph-text3); }
 .foms-prod-home__navtab small.is-hot { color: var(--fph-danger); }
+/* 탭 숫자 단위(UI 평가 D4 — 작업 중 · 내 공정 = 장, 남은 공정 · 바뀐 것 = 건). 숫자 글은 JS 가 textContent 로 고치므로 단위는 data-unit 글로 뒤에 붙인다 */
+.foms-prod-home__navtab small[data-unit]::after { content: attr(data-unit); }
 .foms-prod-home__bar .foms-fs { margin-right: 0; }
 /* 바뀐 것 탭(사용자 11-22 "빈 공간이 너무 많아. CSS 정렬 시켜" → 시안 견주고 "빈틈 없이 채우기"): 옛 두 칸 격자는 장마다 제 키라
    키 큰 장(변경 3줄) 옆 짧은 장 아래가 비었고(1176×626 에서 줄마다 최대 96px), 80% 화면은 장마다 글 끝 ~ 단추 사이가 평균 270 · 최대 336px 비었다.
@@ -996,6 +998,10 @@
    ② 글자 손잡이: 30px 단추 → 44px 칸 셋('글자' · − · 100% · +)이 한 테두리 상자(장갑 D5). 글자 크기는 공용 조각 그대로(손잡이는 배율을 안 따른다).
    ③ [다시 받기] 앞 돌림 그림. 세로 · 폰 · PC(마우스)는 이 규칙 밖이라 지금 그대로다. ── */
 @media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  /* 글자를 키운 화면(100% 가 아님 = html[data-foms-fs], 첫 그림 전에 붙는다)에서 탭이 한 줄에 다 안 들어가면 오른쪽 묶음(방금 받음 · 종 · 글자 ·
+     다시 받기)이 통째로 다음 줄 오른쪽으로 — 탭이 잘리지 않는다(UI 평가 R3, 사장님 답 62 갈래 1: 반장 탭 다섯이 130% 에서 '찾기',
+     150% 에서 '바뀐 것' · '찾기'가 잘렸다). 들어가면 지금처럼 한 줄. 100% 는 위 '늘 한 줄'(11-14) 그대로. 크게 보기 머리(.pp-vtop)는 빼고. */
+  html[data-foms-fs] .foms-prod-home__bar:not(.pp-vtop) { flex-wrap: wrap; }
   .foms-prod-home__nav { gap: 0; padding: 0; border: 1px solid var(--fph-line2); border-radius: 10px; background: var(--fph-surface); }
   .foms-prod-home__navtab { justify-content: center; padding: 0 14px; border-radius: 0; border-right: 1px solid var(--fph-line2); }
   .foms-prod-home__navtab:last-child { border-right: 0; }

@@ -97,12 +97,12 @@ def test_tab_rows_part_four_lead_admin_readonly_five_with_counts(client, cohort)
         tabs = _tabs(_page(client, who))
         assert tabs[:2] == ["날짜", "작업 중 3"] and tabs[2].startswith("남은 공정 ") and tabs[3:] == ["바뀐 것 0", "찾기"], who.name
     html = _page(client, lead, HOME_CREW)
-    assert '<a class="foms-prod-home__navtab is-on" href="/erp/production/home?tab=crew" data-flow-tab="crew" aria-current="page">작업 중 <small data-flow-count="crew">3</small></a>' in html
+    assert '<a class="foms-prod-home__navtab is-on" href="/erp/production/home?tab=crew" data-flow-tab="crew" aria-current="page">작업 중 <small data-flow-count="crew" data-unit="장">3</small></a>' in html  # 단위 장(UI 평가 D4)
     # 숫자가 None 인 탭(남은 공정 · 바뀐 것 · 찾기) — 숫자 칸을 숨겨 두고 흐름 JS 가 ?view=counts 로 채운다
     for url in (HOME + "?tab=changes", HOME + "?tab=all"):
         page = _page(client, kim, url)
-        assert '<small data-flow-count="mine" hidden></small></a>' in page and "foms-production-flow.js?v=" in page, url
-    assert '<small data-flow-count="crew" hidden></small>' in _page(client, lead, HOME + "?tab=steps")
+        assert '<small data-flow-count="mine" data-unit="장" hidden></small></a>' in page and "foms-production-flow.js?v=" in page, url
+    assert '<small data-flow-count="crew" data-unit="장" hidden></small>' in _page(client, lead, HOME + "?tab=steps")
 
 
 def test_pc_and_phone_tab_row_is_byte_for_byte_the_old_one(client, cohort):
@@ -132,7 +132,7 @@ def test_chips_two_for_part_three_for_lead_and_board_lists_dropped_orders(client
     _take(client, kim, order, 0)
     part = _page(client, kim, HOME + "?day=none")
     chips = re.findall(r'data-pp-view="(\w+)"[^>]*>([^<]+)<small', part)
-    assert [(v, t.strip()) for v, t in chips] == [("all", "전체 도면"), ("done", "완료")]  # '내 작업'만 없앰(답 10)
+    assert [(v, t.strip()) for v, t in chips] == [("all", "남은 도면"), ("done", "완료")]  # '내 작업'만 없앰(답 10) · 내 공정 뺀 수 = '남은 도면'(UI 평가 D4)
     assert 'data-pp-count="all">2<' in part and f'data-pp-orders="{order.id}"' in part  # 내 카드 한 장이 빠진 판 = 그 날 주문을 같이 받는다
     lead_html = _page(client, lead, HOME + "?day=none&tab=parts&part=cut")
     assert [t.strip() for _v, t in re.findall(r'data-pp-view="(\w+)"[^>]*>([^<]+)<small', lead_html)] == ["전체 도면", "작업 중", "완료"]
@@ -224,7 +224,7 @@ def test_my_steps_order_groups_sit_in_three_columns_like_crew(client, cohort):
                   ".fpf-day__orders > .fpf-order { display: grid; grid-template-rows: auto 1fr; }",  # 같은 줄 묶음 = 같은 키
                   ".fpf-crew__groups, .fpf-day__orders { grid-template-columns: repeat(2, minmax(0, 1fr)); }"):  # 글자 키운 판 = 두 칸
         assert piece in css, piece
-    assert "my-steps.css') }}?v=20261128o" in (TPL / "home_styles.html").read_text(encoding="utf-8")
+    assert "my-steps.css') }}?v=20261129p" in (TPL / "home_styles.html").read_text(encoding="utf-8")
 
 
 # --------------------------------------------------------------------------- #

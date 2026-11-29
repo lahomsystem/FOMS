@@ -160,7 +160,8 @@
     </div>
     {% endif %}
     <div class="foms-prod-home__tabs pp-tabs" role="group" aria-label="칸">
-      <button type="button" class="foms-prod-home__tab is-on" data-pp-view="all" aria-pressed="true">전체 도면 <small data-pp-count="all">{{ pp.counts.all }}</small></button>
+      <button type="button" class="foms-prod-home__tab is-on" data-pp-view="all" aria-pressed="true">{#- 파트 계정 태블릿 판은 '내 공정'에 담은 장을 빼고 센다 → '남은 도면'(UI 평가 D4 — 같은 날 반장 '전체 도면 9' · 직원 7) -#}
+        {{ '남은 도면' if flow and pb.mine else '전체 도면' }} <small data-pp-count="all">{{ pp.counts.all }}</small></button>
       {% if not (flow and pb.mine) %}{#- 파트 계정 태블릿은 '내 작업' 칸이 없다 — 내 카드는 '내 공정' 탭에(2026-11-28 흐름 답 10) -#}
       <button type="button" class="foms-prod-home__tab" data-pp-view="need" aria-pressed="false">{{ '내 작업' if pb.mine else '작업 중' }} <small data-pp-count="need">{{ pp.counts.need }}</small></button>
       {% endif %}

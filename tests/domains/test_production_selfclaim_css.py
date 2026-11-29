@@ -32,7 +32,7 @@ PIN = "20261129q"  # 11-29 q: 날짜 줄 큰 글 "작업 중" 붙임(D6 ⑥)
 PARTS_PIN = "20261129q"  # 11-29 q: [완료 취소] 옆 이름 다음 줄(D6 ⑥) · 11-29 e: 크게 보기 아래 줄 [크게] · [도면 수정 요청](G9 · G5) · 11-29 b: 완료 글 칸 글만(D5) · 11-29 g: 카드 b(D5) · 아래 줄 e(G9 · G5) · 창 d(D6 · D7 · D8)를 합친 parts.css
 #: PC 도면 목록 창(2026-11-24 "PC 에서도 도면별로 체크" · 둘째 · 셋째 판)이 pc.css 만 다시 올렸다(home_styles.html · sheet.html 같은 핀).
 #: 2026-11-27 옛 보드 없애기가 [보드 →] 규칙을 지우며 한 번 더 올렸다.
-PC_PIN = "20261129k"
+PC_PIN = "20261129p"
 #: 작업 시트 sheet.css(sheet.html — 칸반 본문은 2026-11-27 지움) — 2026-11-24 아래 단추 줄 정렬이 한 번 더 올렸다.
 #: 2026-11-27 m: 도면 밀어 넘기기(touch-action) · u: 도면 있는 주문 공정 보기 줄(사장님 "도면이 주, 작업 시트는 보기" — test_production_steps_view_only_1127).
 SHEET_PIN = "20261129h"
@@ -230,7 +230,7 @@ def test_카드_새_칸() -> None:
 def test_PC_칸_둘째_줄은_has_hd_일_때만_늘_보이고_꼬리는_안_줄인다() -> None:
     pc = _css("pc.css")
     m = _rule(pc, ".fpc-steps.has-hd .fpc-s__m")
-    assert "display: flex" in m and "font-size: calc(13px * var(--foms-fs, 1))" in m and "white-space: nowrap" in m
+    assert "display: flex" in m and "font-size: calc(14px * var(--foms-fs, 1))" in m and "white-space: nowrap" in m  # 13 → 14px(UI 평가 D5)
     assert "text-overflow: ellipsis" in _rule(pc, ".fpc-s__m > b") and "flex-shrink: 0" in _rule(pc, ".fpc-s__m > span")
     assert "color: var(--fpc-warn-ink)" in _rule(pc, ".fpc-s .fpc-s__m.is-none")  # F9 → G6: '미정' = 호박 글(지금 칸 연보라 위 7.93)
     # 지금 칸 글은 그대로 — 평소 숨김, 아주 넓을 때만(1,500px)

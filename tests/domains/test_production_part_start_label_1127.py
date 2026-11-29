@@ -109,8 +109,8 @@ HERE = "/erp/production/home?tab=parts&part=cut&day=none"
 
 def _nav(html: str) -> dict:
     """위 탭 숫자 — '남은 공정 N' · '바뀐 것 N'(서버가 그린 화면)."""
-    steps = re.search(r"남은 공정 <small>(\d+)</small>", html)
-    changed = re.search(r'바뀐 것 <small(?: class="is-hot")?>(\d+)</small>', html)
+    steps = re.search(r'남은 공정 <small(?: data-unit="건")?>(\d+)</small>', html)  # 단위 '건'(UI 평가 D4 — 문 안만)
+    changed = re.search(r'바뀐 것 <small(?: data-unit="건")?(?: class="is-hot")?>(\d+)</small>', html)
     return {"making": int(steps.group(1)) if steps else None, "changed": int(changed.group(1))}
 
 
