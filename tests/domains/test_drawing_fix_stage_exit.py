@@ -124,13 +124,20 @@ def test_general_status_change_releases(client, who):
 
 
 def test_legacy_board_status_write_releases(client, who):
-    """물류 보드 옛 길(``_sync_erp_stage``)이 단계를 '보류'로 옮기면 그것도 나감이다."""
+    """물류 보드 옛 길(``_sync_erp_stage``)이 단계를 옮기면(설치예정) 그것도 나감이다.
+
+    '보류'는 2026-11-29 사장님 답('단계 칸만 지키기')부터 단계를 안 옮긴다 — 칸 고치기 길과 같이 표시를 안 지운다.
+    """
     oid = _fixing_order()
     login(client, who.admin)
-    res = client.post("/api/update_order_status", json={"order_id": oid, "status": "ON_HOLD"})
+    res = client.post("/api/update_order_status", json={"order_id": oid, "status": "SCHEDULED"})
     assert res.status_code == 200, res.get_json()
-    assert sd_of(oid)["workflow"]["stage"] == "ON_HOLD"
+    assert sd_of(oid)["workflow"]["stage"] == "SCHEDULED"
     _assert_released(oid, by_id=who.admin.id, by_name=who.admin.name)
+    kept = _fixing_order()
+    assert client.post("/api/update_order_status", json={"order_id": kept, "status": "ON_HOLD"}).status_code == 200
+    assert sd_of(kept)["workflow"]["stage"] == "PRODUCTION" and fx.fixing_idents(sd_of(kept)) == frozenset({"sheet:s1"})
+    assert _stops(kept) == []
 
 
 def test_field_status_write_releases_once(client, who):
