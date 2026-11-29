@@ -2,8 +2,9 @@
 
 물음: "11월 30일 출고는 10 건인데, 생산은 9건인 이유?" — 차이 두 갈래(``scratchpad/shipcmp_1129/cmp.py`` 실측):
 
-- 60 "시공일 장에 놓기": 지방 주문의 상차 예정일이 **이미 지났는데 아직 제작 완료 전**(접수 ~ 생산 단계)이면 시공일 장에 놓는다.
-  줄의 상차 표는 '상차 11/26 지남'. 상차일이 오늘 · 앞날이거나 제작 완료(시공 단계) 뒤면 지금처럼 상차일(음성 대조군).
+- 60 "시공일 장에 놓기"는 같은 날 밤 사장님 말로 **뒤집혔다**("지방상차의 경우 상차 26일, 시공 30일 경우, 생산 26일에 띄우고,
+  생산 30일엔 클릭 안되게") — 지방 주문은 상차일이 지났어도 상차일 장, 시공일 장에는 '시공만' 알림 줄(자세한 시험
+  ``test_production_regional_day_1129.py``). 아래 60 시험은 뒤집힌 규칙으로 고쳤다.
 - 61 "도면 기다림 칸에 "실측 전"": 시공일이 잡힌 실측 단계 주문을 그날 장 '도면 · 컨펌 기다림' 칸에 "실측 전" 줄로(이름 · 번호).
   장 · 띠 출고 건수에 같이 센다(출고 화면과 같은 숫자), 만들 것 · 카드 · 작업 시트 링크 · 행 목록에는 없다. 쿼리 수 그대로.
 """
@@ -32,38 +33,38 @@ _seq = count(1)
 
 
 # --------------------------------------------------------------------------- #
-# 60 — 날 고르기 한 곳(ship_dates)
+# 60(뒤집힘) — 날 고르기 한 곳(ship_dates)
 # --------------------------------------------------------------------------- #
 def _sd(build: str | None) -> dict:
     return {"schedule": {"construction": {"date": build}} if build else {}, "items": []}
 
 
-def _ship(build: str | None, loading: str | None, stage: str = "PRODUCTION", today: D | None = TODAY):
-    return ship_dates(_sd(build), regional=True, loading_date=loading, partner_org_id=None, stage_code=stage, today=today)
+def _ship(build: str | None, loading: str | None, stage: str = "PRODUCTION"):
+    return ship_dates(_sd(build), regional=True, loading_date=loading, partner_org_id=None, stage_code=stage)
 
 
-def test_60_지난_상차일인데_제작_완료_전이면_시공일() -> None:
-    for stage in ("PRODUCTION", "생산", "DRAWING", "CONFIRM", "MEASURE"):
-        assert _ship("2026-11-30", "2026-11-26", stage) == [(D(2026, 11, 30), SHIP_BUILD)], stage
-    assert _ship("2026-12-01, 2026-12-03", "2026-11-26") == [(D(2026, 12, 1), SHIP_BUILD), (D(2026, 12, 3), SHIP_BUILD)]
+def test_60_뒤집힘_지난_상차일도_단계와_관계없이_상차일() -> None:
+    for stage in ("PRODUCTION", "생산", "DRAWING", "CONFIRM", "MEASURE", "CONSTRUCTION"):
+        assert _ship("2026-11-30", "2026-11-26", stage) == [(D(2026, 11, 26), SHIP_LOAD)], stage
+    assert _ship("2026-12-01, 2026-12-03", "2026-11-26") == [(D(2026, 11, 26), SHIP_LOAD)]
 
 
-def test_60_음성_대조군_상차일이_오늘_앞날_제작_완료_뒤_시공일_없음은_상차일() -> None:
-    assert _ship("2026-11-30", "2026-11-29") == [(D(2026, 11, 29), SHIP_LOAD)]  # 오늘 상차 = 지난 것이 아니다
-    assert _ship("2026-12-03", "2026-12-01") == [(D(2026, 12, 1), SHIP_LOAD)]  # 앞날 상차(11-25 · 11-27 결정 그대로)
-    assert _ship("2026-11-30", "2026-11-26", "CONSTRUCTION") == [(D(2026, 11, 26), SHIP_LOAD)]  # 제작 완료 = 실렸다
-    assert _ship(None, "2026-11-26") == [(D(2026, 11, 26), SHIP_LOAD)]  # 놓을 시공일이 없다
-    assert _ship("2026-11-30", "2026-11-26", today=None) == [(D(2026, 11, 26), SHIP_LOAD)]  # 오늘을 안 넘긴 옛 부름
+def test_60_음성_대조군_오늘_앞날_시공일_없음은_상차일_상차가_시공보다_뒤면_시공일() -> None:
+    assert _ship("2026-11-30", "2026-11-29") == [(D(2026, 11, 29), SHIP_LOAD)]
+    assert _ship("2026-12-03", "2026-12-01") == [(D(2026, 12, 1), SHIP_LOAD)]
+    assert _ship(None, "2026-11-26") == [(D(2026, 11, 26), SHIP_LOAD)]
+    assert _ship("2026-11-30", "2026-12-02") == [(D(2026, 11, 30), SHIP_BUILD)]  # 잘못 적힌 상차일(11-25 결정 그대로)
 
 
-def test_60_줄_표는_상차_지남_표시() -> None:
+def test_60_줄_표는_상차_날과_남은_날_시공만_하는_날() -> None:
     order = SimpleNamespace(structured_data=_sd("2026-11-30"), is_regional=True, shipping_scheduled_date="2026-11-26",
                             partner_org_id=None, erp_stage_code="PRODUCTION")
-    got = ship_fields(order, TODAY)
-    assert got["ship_days"] == [D(2026, 11, 30)] and got["ship_kind"] == SHIP_BUILD and got["ship_due"] == D(2026, 11, 30)
-    assert got["ship_mark"] == {"k": "상차", "md": "11/26", "over": True}
-    order.erp_stage_code = "CONSTRUCTION"  # 대조군: 제작 완료 뒤는 상차일 그대로, 표에 over 없음
-    assert ship_fields(order, TODAY)["ship_mark"] == {"k": "상차", "md": "11/26"}
+    for stage in ("PRODUCTION", "CONSTRUCTION"):
+        order.erp_stage_code = stage
+        got = ship_fields(order, TODAY)
+        assert got["ship_days"] == [D(2026, 11, 26)] and got["ship_kind"] == SHIP_LOAD and got["ship_due"] == D(2026, 11, 26)
+        assert got["ship_mark"] == {"k": "상차", "md": "11/26"}  # 답 60 의 'over'(상차 11/26 지남) 표는 없다
+        assert got["build_only_days"] == [D(2026, 11, 30)]
 
 
 # --------------------------------------------------------------------------- #
@@ -115,36 +116,35 @@ def _strip_n(html: str, key: str) -> str:
     return re.search(r'<span class="fph-sd__n">(.*?)</span>', cell, re.S).group(1)
 
 
-def test_60_지난_상차일_생산_주문은_시공일_장에_상차_지남_표_제작_완료는_그대로(client) -> None:
+def test_60_뒤집힘_지난_상차일_주문은_지난_7일_장에_시공일_장엔_알림_줄(client) -> None:
     _login(client)
     making = _order("상차지남가짜", _iso(1), regional=True, loading=_iso(-3))
     made = _order("상차지남완료가짜", _iso(1), stage="CONSTRUCTION", regional=True, loading=_iso(-3))
     ahead = _order("상차앞날가짜", _iso(5), regional=True, loading=_iso(2))  # 대조군: 상차일 장 그대로
+    ids = (making.id, made.id, ahead.id)
     pane = _pane(client, _iso(1))
-    row = pane.split(f'data-foms-home-dayrow="{making.id}"', 1)[1].split("</a>", 1)[0]
-    assert (f'<span class="fph-due is-past" data-foms-home-ship><i>상차</i><b>{_md(-3)}</b><small>지남</small></span>') in row
-    assert f'/{made.id}"' not in pane and f'/{ahead.id}"' not in pane
+    assert f'data-foms-home-dayrow="{ids[0]}"' not in pane and f'/{ids[1]}"' not in pane  # 일거리 줄은 없다
+    assert f'data-foms-home-notice="{ids[0]}"' in pane and f'data-foms-home-notice="{ids[1]}"' in pane
     recent = _pane(client, "recent")
-    assert f'/{made.id}"' in recent and f'/{making.id}"' not in recent  # 제작 완료 = 상차일(지난 7일) 그대로
+    row = recent.split(f'data-foms-home-dayrow="{ids[0]}"', 1)[1].split("</a>", 1)[0]
+    assert (f'<span class="fph-due is-past" data-foms-home-ship><i>상차</i><b>{_md(-3)}</b><small>3일 지남</small></span>') in row
+    assert f'/{ids[1]}"' in recent  # 제작 완료도 같은 자리(상차일 장 = 지난 7일)
     load = _pane(client, _iso(2))
-    assert f'<i>상차</i><b>{_md(2)}</b><small>D-2</small>' in load and f'/{ahead.id}"' in load
-    # PC 도 같은 장, ① 칸에 상차 표
-    for k, v in PC.items():
-        client.set_cookie(k, v, domain="localhost")
-    pc = _pane(client, _iso(1))
-    assert f'data-foms-home-dayrow="{making.id}"' in pc and f"<span>상차 {_md(-3)} 지남</span>" in pc
+    assert f'<i>상차</i><b>{_md(2)}</b><small>D-2</small>' in load and f'data-foms-home-dayrow="{ids[2]}"' in load
+    assert f'data-foms-home-notice="{ids[2]}"' in _pane(client, _iso(5))
 
 
-def test_60_경계_SQL_도_같은_갈래와_현장_알람_오늘_나갈_주문(client) -> None:
-    """상차 -12(7일 넘게 지남) · 시공 +2 · 생산 = 시공일로 놓이니 다 읽는 주문(캡에 안 밀린다). 오늘 시공이면 '오늘 나갈 주문'."""
+def test_60_뒤집힘_경계_SQL_과_현장_알람_오늘_나갈_주문은_상차일(client) -> None:
+    """상차 -12(7일 넘게 지남) · 시공 +2 = 상차일로 놓여 지난 출고일 묶음(캡 대상) — 단계와 관계없이. 현장 알람은 상차일에 운다."""
     old_load = _order("옛상차가짜", _iso(2), regional=True, loading=_iso(-12))
-    made = _order("옛상차완료가짜", _iso(2), stage="CONSTRUCTION", regional=True, loading=_iso(-12))  # 대조군
+    made = _order("옛상차완료가짜", _iso(2), stage="CONSTRUCTION", regional=True, loading=_iso(-12))
     cutoff = (get_today_kst() - datetime.timedelta(days=7)).isoformat()
-    live = {oid for (oid,) in db_session.query(Order.id).filter(live_condition(cutoff, _iso(0))).all()}
-    assert old_load.id in live and made.id not in live
-    today_out = _order("오늘시공상차지남가짜", _iso(0), regional=True, loading=_iso(-2))
+    live = {oid for (oid,) in db_session.query(Order.id).filter(live_condition(cutoff)).all()}
+    assert old_load.id not in live and made.id not in live
+    build_today = _order("오늘시공상차지남가짜", _iso(0), regional=True, loading=_iso(-2))  # 오늘은 시공만 — 안 운다
+    load_today = _order("오늘상차가짜", _iso(2), regional=True, loading=_iso(0))         # 오늘 상차 — 운다
     names = [n for names in due_by_factory(db_session, get_today_kst()).values() for n in names]
-    assert today_out.customer_name in names
+    assert load_today.customer_name in names and build_today.customer_name not in names
 
 
 # --------------------------------------------------------------------------- #
