@@ -161,7 +161,7 @@ def test_D15_위_닫기_글은_아래_닫기와_같은_크기() -> None:
         "templates/production/partials/home_parts_overlays.html")
     assert "56px" not in pen  # 머리 줄 큰 단추는 그대로 없다(9번 답) — 키 52px 그대로
     for rel in ("templates/production/partials/home_styles.html", "templates/production/sheet.html"):
-        assert "css/contexts/production/pen-record.css') }}?v=20261129v" in _read(rel), rel  # 11-29 v: 쓰는 화면 touch-action · 진단 띠(펜 입력)
+        assert f"css/contexts/production/pen-record.css') }}}}?v=20261129x" in _read(rel), rel  # 11-29 x: 펜으로 찍는 동안 누른 꼴(pen-tap)
 
 
 # --------------------------------------------------------------------------- #
