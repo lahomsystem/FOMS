@@ -37,6 +37,7 @@ CHECK = ROOT / "tests/support/production_pen_node_checks.js"
 CSS = ROOT / "static/css/contexts/production/pen-record.css"
 PIN = "20261128q"
 VIEW_PIN = "20261129e"  # 보기 · 확대 JS(켬 · 꺼짐 같은 핀 — 2026-11-29 아래 줄 [크게] · [도면 수정 요청])
+CSS_PIN = "20261129a"  # pen-record.css 만 — 11-29 a: 보는 줄 이름 칸 안 줄임 · '‹ 닫기' 19px(UI 평가 G11 · D15)
 NOTE = {"version": 3, "by": "김재단", "at": "11/27 16:40", "view_url": "/api/files/view/orders/9/production/note3.png"}
 # 바탕 커밋(881aca26c) home_parts_overlays.html 의 도면 보기 — 스위치 꺼짐이면 한 글자도 같아야 한다(머리 줄 · 아래 줄).
 # 2026-11-29 아래 줄 [크게] · [도면 수정 요청](UI 평가 G9 · G5)은 켬 · 꺼짐 같이 더했다(아래 줄은 켬에서도 이 꼴 그대로)
@@ -202,7 +203,7 @@ def test_켬_기록_있는_카드는_속성_넷과_딱지_바뀌기_전은_data_
     assert not re.search(r"<script[^>]+foms-production-pen", html)
     assert f'data-pp-pen-ink="/static/js/production/foms-production-pen-ink.js?v={PIN}"' in html
     assert f'data-pp-pen-js="/static/js/production/foms-production-pen.js?v={PIN}"' in html
-    assert f"pen-record.css?v={PIN}" in html
+    assert f"pen-record.css?v={CSS_PIN}" in html
     assert f"foms-production-parts-viewer.js?v={VIEW_PIN}" in html and f"foms-production-parts-zoom.js?v={VIEW_PIN}" in html
     assert "20261127y" not in html and html.count("foms-production-parts-viewer.js") == 1  # 켬 · 꺼짐 같은 핀 하나
     cfg = json.loads(re.search(r'data-foms-parts-config="([^"]*)"', html).group(1).replace("&#34;", '"').replace("&quot;", '"'))
@@ -228,7 +229,7 @@ def test_켬_작업_시트_작은_그림_딱지(client, cohort, monkeypatch, app
     html = client.get(url).get_data(as_text=True)
     th = re.search(r'<button type="button" class="foms-prod-page__th[^"]*"\s+data-foms-sheet-dwg-th="0".*?</button>', html, flags=re.S).group(0)
     assert '<b class="pp-ptag pp-ptag--th">생산 기록</b>' in th and "· 생산 기록\"" in th
-    assert html.count("pp-ptag--th") == 1 and f"pen-record.css?v={PIN}" in html
+    assert html.count("pp-ptag--th") == 1 and f"pen-record.css?v={CSS_PIN}" in html
 
 
 # --------------------------------------------------------------------------- #

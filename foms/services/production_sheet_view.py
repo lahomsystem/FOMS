@@ -375,7 +375,8 @@ def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool 
         # · 반장에게 장이 모두 남의 공장인 주문(비평 C02 — 공정 API 403 OTHER_FACTORY 와 같은 판정, 글 = 남의 공장 카드 글)
         lock = steps_lock(user)
         note = lock.message if lock else steps_factory_note(user, sd)
-        # [완료 취소] · [수정 제작] 단추 = 반장 · 관리자만(사장님 2026-11-28 — 두 API 403 LEAD_REQUIRED 와 같은 함수). 파트 계정에게는 안 그린다
+        # [완료 취소] · [수정 제작] 단추 = 반장 · 관리자만(사장님 2026-11-28 — 두 API 403 LEAD_REQUIRED 와 같은 함수). 파트 계정에게는 안 그린다.
+        # 주문 전체 단추([보류] · [제작 시작] · [제작 시작 취소] · [제작 완료] · 공장 단추)도 같은 값으로 그린다(UI 평가 G10, 2026-11-29)
         sheet.update(steps_locked=bool(note), steps_locked_note=note or '', can_revert=can_revert_completed(user))
         # 다시 만들 도면을 골라 수정 제작 중인 주문은 고른 도면 표시가 전부 미정이어도 도면으로 본다(parts_in_use) — 바뀐 기록 · [제작 완료] 까닭
         if not sheet['uses_cards'] and parts_in_use(sd, marks):

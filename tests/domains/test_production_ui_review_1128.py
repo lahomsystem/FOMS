@@ -197,7 +197,7 @@ def test_b3_home_js_reveals_after_showing_the_step_tab_and_pins_moved() -> None:
     assert "if (!q.hidden && panes && typeof panes.reveal === 'function')" in body  # 처음 그릴 때 · 탭 바꿀 때 같은 함수
     scripts = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
     early = (ROOT / "templates/production/partials/home_early.html").read_text(encoding="utf-8")
-    assert "foms-production-home.js') }}?v=20261128y" in scripts
+    assert "foms-production-home.js') }}?v=20261129a" in scripts  # 11-29 a: 끊김이면 받은 시각(UI 평가 D1)
     assert "foms-production-home-steppane.js') }}?v=20261128y" in early
 
 

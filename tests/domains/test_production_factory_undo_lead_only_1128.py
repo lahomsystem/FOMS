@@ -146,9 +146,12 @@ def test_작업_시트는_파트_계정에게_공장_완료_취소_단추를_안
         page = _sheet(client, done.id, device, edit=edit)
         assert UNDO_BTN not in page and f"<b>{F2} 완료 취소</b>" not in page, (name, label)
         assert f"{F2} 완료(강검수 11/24 16:10)" in page, (name, label)  # 끝난 공장은 공장 줄로만(누를 수 없는 글)
-        assert 'data-tablet-sheet-action="production-hold"' in page, (name, label)  # 쓰기 단추 줄은 그대로
+        assert "data-foms-sheet-defect-toggle" in page, (name, label)  # 쓰기 단추 줄은 [불량 알리기]만(UI 평가 G10 — [보류]도 반장 · 관리자만)
+        assert 'data-tablet-sheet-action="production-hold"' not in page, (name, label)
         page = _sheet(client, making.id, device, edit=edit)
-        assert DONE_BTN in page and f"<b>{F2} 제작 완료</b>" in page, (name, label)  # [2공장 제작 완료]는 그대로
+        # [2공장 제작 완료] 시트 단추도 반장 · 관리자만(UI 평가 G10, 2026-11-29) — API 는 그대로(test_파트_계정은_공장_제작_완료는_그대로_하고_취소만_못_한다)
+        assert DONE_BTN not in page and f"<b>{F2} 제작 완료</b>" not in page, (name, label)
+        assert f"{F2} 제작 중" in page, (name, label)  # 공장 줄 글은 그대로
 
 
 @pytest.mark.parametrize("name,role,team,factory,part,lead", ALLOWED)
@@ -158,3 +161,5 @@ def test_작업_시트는_반장과_관리자에게_공장_완료_취소_단추�
     for label, device, edit in DEVICES:
         page = _sheet(client, done.id, device, edit=edit)
         assert page.count(UNDO_BTN) == 1 and f"<b>{F2} 완료 취소</b>" in page, (name, label)
+        page = _sheet(client, mixed_order(3, f2=(2,)).id, device, edit=edit)  # 대조: 반장 · 관리자에게는 [2공장 제작 완료]가 그대로
+        assert DONE_BTN in page and f"<b>{F2} 제작 완료</b>" in page, (name, label)

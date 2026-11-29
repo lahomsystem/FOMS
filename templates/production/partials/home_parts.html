@@ -201,4 +201,5 @@
     {% endif %}
   </div>
 </div>
-{% if part_board %}<p class="pp-rotate">도면은 태블릿을 가로로 두면 보여요.</p>{% endif %}{% endif %}
+{% if part_board %}{# 폰(화면 긴 변 992 미만 — foms_scr, 템플릿 값 wide_only_surfaces 가 false)은 가로로 돌려도 판을 못 본다(UI 평가 D11).
+   세로로 든 태블릿 · 기기를 모르는 첫 요청은 지금 글 #}{% if wide_only_surfaces is sameas false %}<p class="pp-rotate">도면은 태블릿에서 보여요.</p>{% else %}<p class="pp-rotate">도면은 태블릿을 가로로 두면 보여요.</p>{% endif %}{% endif %}{% endif %}
