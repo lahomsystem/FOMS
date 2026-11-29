@@ -3229,6 +3229,9 @@
 - **fix-hold-gate 끝**(`60a3c42bd` → 세션 `52f09d65b`, 부딪힘 0. 내가 본 것: `complete_order.py` diff 22줄 · 새 시험 + 끝내기 시험 종료 0). 검수 직원 + 보류 주문 + `release_hold:true` = 전 200(보류 풀리고 시공 대기) → 후 403 `LEAD_REQUIRED` "[보류 해제]는 반장이나 관리자만 할 수 있어요."(아무것도 안 씀). 판정 = [보류 해제] 문과 같은 `can_revert_completed`. 반장 · 관리자 · 보류 아닌 주문은 그대로. 공장 완료 길은 구멍 없음(보류면 누구든 409). 일꾼 보고: 넓은 시험 `3904 passed, 1 skipped` · harness `688 passed`.
   - 일꾼이 정한 것: 거절 꼴 403 `LEAD_REQUIRED`(409 `HOLD_ACTIVE` 아님 — 까닭이 보이게).
   - 찾은 것(안 고침 · 사장님께 알릴 것): ① 검수 직원이 작업 시트를 연 뒤 반장이 보류를 걸면, 검수 직원 [제작 완료]에 "보류를 해제하고 진행할까요?" 창이 뜨고(`tablet-domain-sheets.js:129`) 눌러도 이제 403 글이 뜸 — 그 창을 검수 직원에게 안 띄울지는 화면 일 ② 반장이 `release_hold` 로 완료하면 `production.hold` 만 풀리고 `workflow.hold.active` · `order.status = ON_HOLD` 가 남음(`order_write_helpers.py:205` — 원래부터).
+- **fix-user-save 끝**(`33d7aa434` → 세션 `1fe825552`, 부딪힘 0. 내가 본 것: `foms/web/auth/routes.py` diff 넉 줄 · 새 시험 종료 0 · 인벤토리 최신). 수정 · 추가의 '팀 없음' = NULL(`or None`, 가입 · 승인과 같게) · 세션 끊는 견줌 `user.team or None` · 감사 스냅샷도 '' = NULL. 팀 NULL 계정 그대로 저장: 전 팀 '' · session_version +1 · 감사 "미지정→미지정" → 후 NULL 그대로 · 버전 그대로. 역할 · 팀을 실제로 바꾸면 지금처럼 끊음(대조군 셋). 일꾼 보고: 새 시험 7(옛 코드 5 실패) · `tests/security` `1159 passed` · harness `688 passed`.
+  - 운영 숫자(집계만): 켜진 사내 계정 중 팀 '' 1 · NULL 0 · 팀 있음 41. '' 와 NULL 을 달리 다뤄 깨지는 코드는 못 찾음(JSON 으로 내보낼 때 `null` / `""` 차이만).
+  - 안 고친 것(범위 밖): 수정 · 추가는 팀 값이 정해진 팀 목록 안인지 검사하지 않음(가입 · 승인은 검사).
 - 13:33 claude_master 잠금 = 다른 창(foms-ed, 온톨로지 — 운영 계산기 옵션 넣기 스크립트 끝 잠금). 그 창은 내 "끝" 한 줄을 기다렸다가 풀기 → 넣기 → 잠금 하기로. 사진 `scratchpad/pen_staging/shots/`(스테이징 — 진짜 같은 손님 이름, 밖에 안 냄) · `scratchpad/sim/w1129b_pen/shots/`(로컬).
 
 ### 지금 상태(옛 기록 — 11-27 낮, CTX-GATE 55%. 최신은 바로 위 절들)
