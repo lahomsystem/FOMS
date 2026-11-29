@@ -300,17 +300,19 @@ def frozen_text(knowledge: Sequence[str], ontology: Sequence[str]) -> str:
     return "\n".join([FROZEN_HEADS[0], *(knowledge or ["(없음)"]), FROZEN_HEADS[1], *(ontology or ["(없음)"])])
 
 
-def frozen_system(frozen: Any) -> list[dict[str, Any]]:
-    """아껴 보내기 캐시 앞부분 — ``system`` [지시문, 굳힌 목록(1시간 캐시 표시)]. 밤 배우기 끝 이어 붙이기
-    (:mod:`.handoff_learning_link`)도 이 글을 그대로 보내 같은 앞부분을 캐시 읽기 값으로 탄다(글자 하나 달라지면 못 탄다)."""
+def frozen_system(frozen: Any, *, mark: bool = True) -> list[dict[str, Any]]:
+    """아껴 보내기 앞부분 — ``system`` [지시문, 굳힌 목록]. ``mark`` 면 굳힌 목록 끝에 1시간 캐시 표시(그 밤 같은 모델을 또 부를
+    때만 — :func:`.handoff_learning_cache.cache_wanted`). 밤 배우기 끝 이어 붙이기(:mod:`.handoff_learning_link`)도 이 글을 보내지만
+    구조화 출력 틀이 달라 앞부분이 갈려 표시 없이 보낸다."""
     return prompt.cache_marked([{"type": "text", "text": INSTRUCTIONS},
                                 {"type": "text", "text": frozen_text(frozen.knowledge, frozen.ontology)}],
-                               prompt.CACHE_TTL_1H)
+                               prompt.CACHE_TTL_1H if mark else None)
 
 
 def build_params(blocks: Sequence[Sequence[str]], knowledge: Sequence[str], pending: Sequence[str], *, model: str,
                  cfg: PanelSettings, ontology: Sequence[str] = (), differs: Sequence[str] = (),
-                 effort: str = "medium", images: Sequence[Mapping[str, Any]] = (), frozen: Any = None) -> dict[str, Any]:
+                 effort: str = "medium", images: Sequence[Mapping[str, Any]] = (), frozen: Any = None,
+                 mark: bool = True) -> dict[str, Any]:
     """``beta.messages.create`` 인자 — 학습 모델, 구조화 출력, 도구 없음. ``blocks`` 는 가림 검사를 지난 사례 줄,
     ``ontology`` 는 온톨로지 목록 줄(상황 · 제작 조건 · 제품 · 옵션 — :func:`.photo_learning_prompt.knowledge_lines`),
     ``differs`` 는 이미 모아 둔 다른 말 줄(:func:`differs_lines`), ``effort`` 는 생각 세기(:func:`.handoff_learning_pick.model_for`),
@@ -319,10 +321,11 @@ def build_params(blocks: Sequence[Sequence[str]], knowledge: Sequence[str], pend
 
     ``frozen`` (:class:`.handoff_learning_cache.NightLists` — 그 밤 처음 굳힌 목록 줄)이 있으면 ``system`` 을 [지시문, 굳힌 목록
     (1시간 캐시 표시 — :func:`.brain_prompt.cache_marked`)] 둘로 하고, 사용자 글에는 지금 목록 가운데 굳힌 목록에 없는 줄(그 밤
-    새로 들어가거나 바뀐 항목)만 싣는다. ``None`` 이면(처음 값) 캐시 표시가 없고 예전과 글자까지 같다."""
+    새로 들어가거나 바뀐 항목)만 싣는다. ``mark`` 가 거짓이면 같은 글을 캐시 표시 없이(:func:`frozen_system`). ``None`` 이면(처음
+    값) 캐시 표시가 없고 예전과 글자까지 같다."""
     if frozen is not None:
         return _cached_params(blocks, knowledge, pending, model=model, cfg=cfg, ontology=ontology, differs=differs,
-                              effort=effort, images=images, frozen=frozen)
+                              effort=effort, images=images, frozen=frozen, mark=mark)
     body = ["회사 지식(지금 반영된 것 — 키는 대괄호 안):", *(knowledge or ["(없음)"]),
             "온톨로지 목록(상황 · 제작 조건 · 제품 · 옵션 — 키는 대괄호 안):", *(ontology or ["(없음)"]),
             *_rest(blocks, pending, differs)]
@@ -332,13 +335,13 @@ def build_params(blocks: Sequence[Sequence[str]], knowledge: Sequence[str], pend
 
 def _cached_params(blocks: Sequence[Sequence[str]], knowledge: Sequence[str], pending: Sequence[str], *, model: str,
                    cfg: PanelSettings, ontology: Sequence[str], differs: Sequence[str], effort: str,
-                   images: Sequence[Mapping[str, Any]], frozen: Any) -> dict[str, Any]:
+                   images: Sequence[Mapping[str, Any]], frozen: Any, mark: bool = True) -> dict[str, Any]:
     """:func:`build_params` 의 아껴 보내기 꼴 — 지시문 + 굳힌 목록이 캐시 앞부분, 사진 · 꼬리 줄 · 사례는 그 뒤."""
     seen_knowledge, seen_ontology = set(frozen.knowledge), set(frozen.ontology)
     body = [TAIL_HEADS[0], *([line for line in knowledge if line not in seen_knowledge] or ["(없음)"]),
             TAIL_HEADS[1], *([line for line in ontology if line not in seen_ontology] or ["(없음)"]),
             *_rest(blocks, pending, differs)]
-    return _params(body, model=model, cfg=cfg, effort=effort, images=images, system=frozen_system(frozen))
+    return _params(body, model=model, cfg=cfg, effort=effort, images=images, system=frozen_system(frozen, mark=mark))
 
 
 def _rest(blocks: Sequence[Sequence[str]], pending: Sequence[str], differs: Sequence[str]) -> list[str]:

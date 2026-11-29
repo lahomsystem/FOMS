@@ -1,7 +1,8 @@
 """밤 배우기 지식 목록 아껴 보내기(설계 글 2026-11-26 6절) — 처음 끔이면 요청이 예전과 글자까지 같다 · 켜면 지시문 + 그 밤 굳힌
 목록이 ``system`` 두 블록(뒤 블록에만 1시간 캐시 표시)이고 부르기 사이에 글자 하나 안 바뀐다 · 밤 중에 넣은 지식은 다음 부르기
 사용자 글 꼬리 줄로 보인다(그 밤 두 벌 막기) · 다음 날은 새로 굳힌다 · 굳힐 차례는 파이썬 글자 차례 · 캐시 읽은 · 쓴 토큰은 로그
-줄에 · 값은 캐시 읽기 · 1시간 쓰기 단가로 · 상한 예약은 캐시를 믿지 않는다 · 상담 초안 쪽 캐시 표시는 그대로.
+줄에 · 값은 캐시 읽기 · 1시간 쓰기 단가로 · 상한 예약은 캐시를 믿지 않는다 · 상담 초안 쪽 캐시 표시는 그대로 · 캐시 표시는 그 밤
+같은 모델을 또 부를 때만(같은 갈래 사례가 남음 · 앞 부르기 캐시가 살아 있음 — 11-29).
 
 합성 차례 · 합성 지식 · 가짜 학습 모델만(네트워크 0 — 모델 API 는 부르지 않는다). 손님 글 · 직원 이름 · 실제 금액 없음.
 """
@@ -21,6 +22,7 @@ from foms.services.cs_agent import brain_prompt as bp
 from foms.services.cs_agent import brain_spend
 from foms.services.cs_agent import handoff_learning as hl
 from foms.services.cs_agent import handoff_learning_cache as cache
+from foms.services.cs_agent import handoff_learning_pick as pick
 from foms.services.cs_agent import handoff_learning_prompt as hp
 from foms.services.cs_agent.brain_media import media_tokens
 from foms.services.cs_agent.handoff_learn_settings import CACHE_FIELD, CASES_FIELD
@@ -120,9 +122,9 @@ def test_on_the_list_is_frozen_for_the_night_and_new_knowledge_rides_the_tail(tw
     assert as_json(first["system"]) == as_json(second["system"])  # 부르기 사이에 앞부분 글자 하나 안 바뀐다
     instructions, frozen = first["system"]
     assert instructions == {"type": "text", "text": hp.INSTRUCTIONS}  # 지시문 글 그대로 · 표시 없음
-    assert frozen["cache_control"] == HOUR_MARK and frozen["text"].startswith(hp.FROZEN_HEADS[0])
+    assert frozen["text"].startswith(hp.FROZEN_HEADS[0])
     assert "[lahom/shelf-depth]" in frozen["text"] and "[lahom/night-fact]" not in frozen["text"]
-    assert "cache_control" not in as_json(first["messages"])  # 표시는 굳힌 목록 끝 하나뿐
+    assert "cache_control" not in as_json(first)  # 그 밤 같은 모델을 또 부를 일이 없는 묶음 — 표시 없음(아래 시험)
     for params in (first, second):  # 목록은 사용자 글에 다시 가지 않는다
         assert OLD_KNOWLEDGE_HEAD not in text_of(params) and "[lahom/shelf-depth]" not in text_of(params)
     assert between(text_of(first), hp.TAIL_HEADS[0], hp.TAIL_HEADS[1]) == ["(없음)"]
@@ -222,3 +224,57 @@ def test_the_draft_side_cache_marker_is_unchanged(channel):  # noqa: F811
     with pytest.raises(ValueError):
         bp.system_blocks("LAHOM", knowledge, cache_ttl="2h")
     assert bp.CACHE_CONTROL_DAY == HOUR_MARK
+
+
+# ── 또 부를 모델에만 캐시 표시(11-29 — 조용한 밤엔 1시간 쓰기 값이 아끼는 것보다 컸다) ─────────────
+def marks(client) -> list[bool]:
+    return ["cache_control" in as_json(params["system"]) for params in client.params]
+
+
+def test_marked_only_when_the_same_model_is_called_again_tonight(admin):  # noqa: F811
+    on(**{CACHE_FIELD: True, CASES_FIELD: 2})
+    for chat in ("uc-1", "uc-2", "uc-3", "uc-4"):
+        handed(chat)
+    client = CachedAnthropic(ANSWER)
+    run(client)  # 넷 가운데 둘 — 같은 갈래가 둘 남음 → 표시(쓰기)
+    run(client, now=at(11, 2, 15))  # 남은 둘 — 더 남은 것은 없지만 앞 캐시가 살아 있음 → 표시(읽기)
+    assert marks(client) == [True, True]
+    warm = db_session.get(SystemSetting, cache.STORE_KEY, populate_existing=True).setting_value["warm"]
+    assert set(warm) == {"claude-sonnet-5-5"}
+    handed("uc-5"), handed("uc-6")
+    run(client, now=at(12, 1))  # 다음 밤 둘뿐 — 또 부를 일 없음 · 어젯밤 캐시는 안 침 → 표시 없음
+    assert marks(client) == [True, True, False]
+
+
+def test_one_call_night_is_unmarked_and_records_nothing(two):  # noqa: F811
+    on(**{CACHE_FIELD: True})
+    client = CachedAnthropic(ANSWER)
+    run(client)
+    assert marks(client) == [False]
+    assert "warm" not in db_session.get(SystemSetting, cache.STORE_KEY, populate_existing=True).setting_value
+
+
+def test_warm_expires_and_only_counts_the_same_day_and_model(admin):  # noqa: F811
+    on(**{CACHE_FIELD: True})
+    row = SystemSetting(setting_key=cache.STORE_KEY, setting_value={
+        "day": "2026-11-11", "knowledge": [], "ontology": [], "warm": {"claude-opus-5-5": "2026-11-10T17:00:00"}})
+    db_session.add(row)
+    db_session.commit()  # 11-11 KST 02:00 = 11-10 17:00 UTC 에 Opus 캐시를 썼다
+
+    def want(model, when, day="2026-11-11"):
+        return cache.cache_wanted(db_session, day, model, when, more=False)
+
+    assert want("claude-opus-5-5", at(11, 2, 45)) is True
+    assert want("claude-opus-5-5", at(11, 2, 55)) is False  # 50분 넘음
+    assert want("claude-sonnet-5-5", at(11, 2, 15)) is False  # 모델마다 따로
+    assert want("claude-opus-5-5", at(11, 2, 15), day="2026-11-12") is False  # 다른 날
+    assert cache.cache_wanted(db_session, "2026-11-11", "claude-sonnet-5-5", at(11, 2), more=True) is True
+
+
+def test_more_in_tier_counts_only_the_same_tier():
+    easy = [{"chat_id": f"e{n}", "reason": "unsure"} for n in range(3)]
+    hard = [{"chat_id": f"h{n}", "reason": "edited"} for n in range(2)]
+    assert pick.more_in_tier([*hard, *easy], (), pick.HARD, 2) is False  # 어려운 둘을 다 담음 — 쉬운 셋은 다른 모델
+    assert pick.more_in_tier([*hard, *easy], (), pick.HARD, 1) is True
+    assert pick.more_in_tier([*hard, *easy], (), pick.EASY, 3) is False
+    assert pick.more_in_tier([], (), pick.EASY, 0) is False

@@ -15,22 +15,18 @@ WORKER 15분 바퀴 학습 몫(:mod:`.learning_pass`)이 부르고, **밤(KST :d
    (복사 · 버림 · 초안 그대로 보냄 제외) 떼어 둔 줄이 아닌 것 — 건너뛴 차례는 넘긴 까닭을 가리지 않고 모두(불만 · 주문 조회 ·
    할인 환불 · 사람이 정하는 금액 · 견적 계산 · 배우기만 포함. 그 손님 사정을 빼는 일은 지시문이 맡는다), 'AI 냐 사람이냐' 차례만
    뺀다(:data:`.send_record.NOT_TAUGHT_REASONS`). 패널 '초안이 나간 상담도 배우기'가 켜져 있으면 AI 초안이 나간 차례도 읽는다.
-   **이미 읽은 차례는 다시 읽지 않는다**(:func:`used_ids`) — 읽는 규칙이 바뀌면(:data:`POLICY`) 읽은 표를 한 번 비워 지난 사례를
-   새 규칙으로 다시 읽는다(:func:`fresh_policy`). **새 것부터** 읽는다.
-2. **묶음 · 모델(:mod:`.handoff_learning_pick`)**: 새 것부터 :data:`POOL` 개를 보고 상담마다 어려움을 가른 뒤, 가장 새 사례의 갈래
-   하나만 이번 묶음으로 담는다. 어려운 묶음(고쳐 보냄 · 불만 · 금액 · 사진 · 긴 상담)은 작게 · 가장 센 모델로, 쉬운 묶음은 패널
-   '한 번에 읽는 사례 수'만큼 · 한 단계 아래 모델로.
-3. **재료 — 상담 전체 대화 · 사진(사장님 11-19)**: 상담마다 전체 대화(:func:`.full_conversation.read_talk` — 가린 글)를 한 번
-   읽고, 그 상담의 차례들이 읽은 손님 사진 설명(:func:`.image_summaries.summaries_by_turn`)을 그 사진이 온 글 자리에 ``▶`` 줄로
-   끼운다. 자 수 상한 안이면 전체를 한 번만 싣고 같은 상담의 다른 사례는 그 대화를 가리킨다. 넘으면 사례마다 그 손님 글을 가운데
-   둔 앞뒤 대화 창. 대화를 못 읽으면 질문 앞 6줄. 조각마다 가림 검사 — 하나라도 걸리면 그 사례만 뺀다(``mask_dropped``).
-   이번 묶음 상담의 손님 사진 · 직원 그림은 사진 그 자체도 같이 보낸다(:mod:`.handoff_learning_photos` — 사장님 11-24).
+   **이미 읽은 차례는 다시 읽지 않는다**(:func:`used_ids` — 읽는 규칙 :data:`POLICY` 가 바뀌면 한 번 비워 다시 :func:`fresh_policy`) · 새 것부터.
+2. **묶음 · 모델(:mod:`.handoff_learning_pick`)**: 새 것부터 :data:`POOL` 개를 갈라 가장 새 사례의 갈래 하나만 담는다 — 어려운
+   묶음(고쳐 보냄 · 불만 · 금액 · 사진 · 긴 상담)은 작게 · 가장 센 모델로, 쉬운 묶음은 '한 번에 읽는 사례 수'만큼 · 아래 모델로.
+3. **재료 — 상담 전체 대화 · 사진(사장님 11-19 · 11-24)**: 상담마다 가린 전체 대화(:func:`.full_conversation.read_talk`)에 그 상담
+   차례들이 읽은 손님 사진 설명(:func:`.image_summaries.summaries_by_turn`)을 온 자리에 ``▶`` 줄로 끼운다. 자 수 상한 안이면 한 번만
+   싣고(같은 상담 다른 사례는 그것을 가리킴), 넘으면 사례마다 그 손님 글 앞뒤 대화 창, 못 읽으면 질문 앞 6줄. 조각마다 가림 검사
+   (걸리면 그 사례만 뺀다 — ``mask_dropped``). 묶음 상담의 사진 · 직원 그림 자체도 같이 보낸다(:mod:`.handoff_learning_photos`).
 4. **두뇌**: 회사 지식 · 온톨로지 목록 · 이미 모아 둔 다른 말과 견줘 안을 구조화 출력으로. 부르기가 끝나면 보낸 차례를 '읽음'으로
    적는다(부르기가 실패하면 적지 않아 다음 바퀴 · 다음 밤에 다시 본다).
 5. **관문 · 넣기**(:mod:`.handoff_learning_route` · :mod:`.handoff_learning_onto`): 꼴 · 가림 · 근거 · 숫자 · 대상 · 같음 · 겹침 ·
    놓을 자리(같음 · 더함 · 새 지식 · 부딪침 · 이미 정함 · 규칙 아님 — 11-22) → 되풀이 문턱(한 상담뿐인 말은 '기다리는 말' — 11-23)
-   → 제안 길. 패널 '배운 것 바로 반영'이 켜져 있으면 관문을 지난 안을 그 자리에서 반영한다(:func:`auto_learn`). 지금 지식과 다른
-   말은 서로 다른 손님 둘 이상이면 그 항목을 바로 고친다.
+   → 제안 길. 패널 '배운 것 바로 반영'이 켜져 있으면 관문을 지난 안을 바로 반영한다(:func:`auto_learn` — 다른 말은 손님 둘 이상).
 6. **이어 붙이기**(:mod:`.handoff_learning_link` — 패널 칸, 처음 끔): 읽기가 끝난 밤의 바퀴 끝에서 그 밤 배운 지식을 잇는다.
 
 로그 · 결과에는 숫자 · 코드만 싣는다(글 · 상담 id 없음).
@@ -57,12 +53,12 @@ from foms.services.cs_agent.channel_read import naive_utc
 from foms.services.cs_agent.drafting import SKIP_CHECK, SKIP_HANDOFF
 from foms.services.cs_agent.full_conversation import MIN_CASE_CHARS, case_limit, read_talk, talk_on, talk_text
 from foms.services.cs_agent.handoff_learn_settings import AUTO_FIELD, CASES_FIELD, EDIT_LEARN_FIELD, HANDOFF_LEARN_FIELD
-from foms.services.cs_agent.handoff_learning_cache import night_lists
+from foms.services.cs_agent.handoff_learning_cache import cache_wanted, night_lists, note_warm
 from foms.services.cs_agent.handoff_learning_gates import EVIDENCE_MIN_CHATS, open_cards, seen_proposals
 from foms.services.cs_agent.handoff_learning_link import attach_night
 from foms.services.cs_agent.handoff_learning_onto import file_ontology
 from foms.services.cs_agent.handoff_learning_photos import BatchPhotos, batch_photos
-from foms.services.cs_agent.handoff_learning_pick import model_for, pick_batch
+from foms.services.cs_agent.handoff_learning_pick import model_for, more_in_tier, pick_batch
 from foms.services.cs_agent.handoff_learning_route import file_proposals
 from foms.services.cs_agent.handoff_learning_prompt import (
     anchor_mark, build_params, case_lines, complete, differs_lines, knowledge_lines, knowledge_rows, pending_lines,
@@ -387,8 +383,9 @@ def _known(session: Any) -> str:
 
 
 def _propose(session: Any, sent: list[dict[str, Any]], blocks: list[list[str]], used: list[int], *, cfg: Any,
-             now: datetime.datetime, client: Any, counts: dict[str, Any], tier: str, images: Sequence[Any] = ()) -> None:
-    """두뇌 → 읽음 표 → 관문 → 제안 길 · 바로 반영(모듈 설명 3 · 4)."""
+             now: datetime.datetime, client: Any, counts: dict[str, Any], tier: str, images: Sequence[Any] = (),
+             more: bool = False) -> None:
+    """두뇌 → 읽음 표 → 관문 → 제안 길 · 바로 반영(모듈 설명 3 · 4). ``more`` = 그 밤 같은 갈래(모델)를 또 부름."""
     rows, onto_rows = knowledge_rows(session), onto_prompt.knowledge_rows(session)
     knowledge, approved = knowledge_lines(rows), [row.text for row in rows if row.text]
     ontology = onto_prompt.knowledge_lines(onto_rows)
@@ -397,11 +394,13 @@ def _propose(session: Any, sent: list[dict[str, Any]], blocks: list[list[str]], 
     model, effort = model_for(tier)
     differs = differs_lines(open_cards(session))
     frozen = night_lists(session, cfg, day_id(now), rows, onto_rows)  # 아껴 보내기 — 끄면 None(요청 꼴 예전 그대로)
+    mark = frozen is not None and cache_wanted(session, day_id(now), model, now, more=more)  # 또 부를 모델만(11-29)
     params = build_params(blocks, knowledge, pending, model=model, cfg=cfg, ontology=ontology,
-                          differs=differs, effort=effort, images=images, frozen=frozen)
+                          differs=differs, effort=effort, images=images, frozen=frozen, mark=mark)
     session.commit()
     called = call_learning(session, params, cfg=cfg, now=now, timeout_s=TIMEOUT_S, client=client)
     counts.update(cache_read=called.tokens.cache_read, cache_write=called.tokens.cache_write)
+    note_warm(session, day_id(now), model, now, called.tokens, marked=mark)
     if not complete(called.response):  # 출력 상한에 끊김 · 거절 — 읽음으로 적지 않는다(안이 통째로 사라지지 않게)
         counts["halted"] = "incomplete"
         return
@@ -442,6 +441,7 @@ def run_handoff_learning(session: Any, *, now: datetime.datetime, client: Any = 
     shrink = _doc(session.get(SystemSetting, STORE_KEY, populate_existing=True))["shrink"]
     tier, cases = pick_batch(pool, photos, _cap(cfg))
     cases = cases[:max(1, len(cases) >> shrink)]  # 앞 바퀴 답이 끊겼으면 반씩 줄여 다시
+    more = more_in_tier(pool, photos, tier, len(cases))  # 그 밤 같은 모델을 또 부르나(아껴 보내기 캐시 표시)
     session.commit()  # 채널톡 읽기 동안 읽기 트랜잭션을 열어 두지 않는다
     pics = batch_photos(session, reader, cfg, cases, photos, brand=SEND_BRAND)  # 이 묶음 상담의 사진 그 자체
     talks = _talks(pics.reader, cfg, cases, pics.marks)
@@ -451,7 +451,7 @@ def run_handoff_learning(session: Any, *, now: datetime.datetime, client: Any = 
                               "held": 0, "promoted": 0, "blocked": {}, "halted": None, "photos": 0, "photo_skipped": {},
                               "cache_read": 0, "cache_write": 0}  # 캐시 읽은 · 쓴 토큰(아껴 보내기 — 끄면 0)
     try:
-        _run(session, cases, talks, cfg=cfg, now=now, client=client, counts=counts, tier=tier, pics=pics)
+        _run(session, cases, talks, cfg=cfg, now=now, client=client, counts=counts, tier=tier, pics=pics, more=more)
     except Exception:  # 뜻밖의 오류 — 그 밤을 닫고 잠금을 푼 뒤 그대로 올린다(학습 몫이 길 이름 · 예외 종류만 적는다)
         session.rollback()
         close_day(session, day)
@@ -478,7 +478,8 @@ def run_handoff_learning(session: Any, *, now: datetime.datetime, client: Any = 
 
 
 def _run(session: Any, cases: list[dict[str, Any]], talks: dict[int, dict[str, Any]], *, cfg: Any,
-         now: datetime.datetime, client: Any, counts: dict[str, Any], tier: str, pics: Optional[BatchPhotos] = None) -> None:
+         now: datetime.datetime, client: Any, counts: dict[str, Any], tier: str, pics: Optional[BatchPhotos] = None,
+         more: bool = False) -> None:
     """사례 줄 → 두뇌 → 넣기(:func:`run_handoff_learning` 의 가운데 — 수는 ``counts`` 에 채운다). 사진은 보낼 사례 줄에 든
     번호만 같이 보낸다(:meth:`.handoff_learning_photos.BatchPhotos.pick`)."""
     sent, blocks, dropped = _blocks(cases, talks)
@@ -490,7 +491,7 @@ def _run(session: Any, cases: list[dict[str, Any]], talks: dict[int, dict[str, A
         images, counts["photos"], counts["photo_skipped"] = pics.pick(blocks) if pics is not None else ([], 0, {})
         try:
             _propose(session, sent, blocks, [*(case["turn_id"] for case in sent), *dropped], cfg=cfg, now=now,
-                     client=client, counts=counts, tier=tier, images=images)
+                     client=client, counts=counts, tier=tier, images=images, more=more)
         except MaskLeak:
             session.rollback()
             counts["halted"] = "mask_leak"

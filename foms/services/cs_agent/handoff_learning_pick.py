@@ -22,7 +22,7 @@ from typing import Any, Iterable, Sequence
 from foms.services.cs_agent import brain_prompt as prompt
 
 __all__ = ["BUSY_CHAT", "EASY", "HARD", "HARD_REASONS", "HARD_SHARE", "LONG_CHARS", "hard_case", "hard_chats",
-           "model_for", "pick_batch"]
+           "model_for", "more_in_tier", "pick_batch"]
 
 HARD, EASY = "hard", "easy"
 #: 어려운 넘긴 까닭 — 고쳐 보냄 · 불만 · 할인 환불 · 사람이 정하는 금액 · 보내기 전 검사 걸림 · 사진 · 제작 조건.
@@ -62,6 +62,13 @@ def pick_batch(cases: Sequence[dict[str, Any]], photo_chats: Iterable[str], cap:
     size = max(HARD_MIN, cap // HARD_SHARE) if tier == HARD else cap
     mine = [case for case in cases if (str(case.get("chat_id") or "") in hard) == (tier == HARD)]
     return tier, mine[:size]
+
+
+def more_in_tier(cases: Sequence[dict[str, Any]], photo_chats: Iterable[str], tier: str, taken: int) -> bool:
+    """이번 묶음(``taken`` 개) 뒤에도 같은 갈래 사례가 남나 — 그 밤 같은 모델을 또 부를지(:func:`pick_batch` 와 같은 갈래 셈).
+    밤 배우기 아껴 보내기가 캐시 표시를 달지 정할 때 쓴다(:func:`.handoff_learning_cache.cache_wanted`)."""
+    hard = hard_chats(cases, photo_chats)
+    return sum(1 for case in cases if (str(case.get("chat_id") or "") in hard) == (tier == HARD)) > taken
 
 
 def model_for(tier: str) -> tuple[str, str]:
