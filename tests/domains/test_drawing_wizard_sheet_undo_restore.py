@@ -24,7 +24,7 @@ def test_시트_전환_추가_복제_삭제가_이력을_지우지_않는다():
     assert "redoStack.length = 0" in _fn("pushUndoSnapshot")
     assert "redoStack.length = 0" in _fn("partSplitUndone")
     assert "var sheetHistories = {};" in JS
-    for name in ("switchSheet", "addSheet", "duplicateSheet", "deleteSheet"):
+    for name in ("switchSheet", "addSheet", "duplicateSheet", "removeSheetAt"):
         assert "bindSheetHistory();" in _fn(name), name
 
 
@@ -36,7 +36,7 @@ def test_이력은_시트_id_로_묶이고_상한을_유지한다():
 
 
 def test_삭제된_시트의_이력은_지우고_되돌리기에서_복원한다():
-    delete = _fn("deleteSheet")
+    delete = _fn("removeSheetAt")
     assert "delete sheetHistories[removed.id];" in delete
     assert "showSheetUndoBar(" in delete
     restore = _fn("restoreDeletedSheet")
