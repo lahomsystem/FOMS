@@ -1625,6 +1625,7 @@ def test_namespaced_erp_display_shim_preserves_canonical_contract() -> None:
         "erp_shipping_price_from_structured",
         "_erp_get_urgent_flag",
         "_erp_get_stage",
+        "erp_row_is_on_hold",  # 주문 줄 '보류' 표 판정(2026-11-29)
         "_erp_has_media",
         "_erp_alerts",
         "_sales_domain_fallback_match",
