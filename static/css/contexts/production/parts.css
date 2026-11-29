@@ -152,6 +152,9 @@
 .fph-wi.pp-st-taken:hover { color: var(--fph-taken-700); border-color: var(--fph-taken-300); }
 .fph-wi.pp-st-done:hover { color: var(--fph-done-800); border-color: var(--fph-done-300); }
 .fph-wi.pp-st-basic:hover { color: var(--fph-basic-700); border-color: var(--fph-basic-300); }
+/* 카드 완료 글 칸(UI 평가 D5, 2026-11-29) — 누를 것 없는 '재단 완료 · 김재단'은 테두리 · 바탕 없이 초록 글만(단추로 알고 누르지 않게).
+   키 · 자리는 그대로(카드 키 그대로). [완료 취소] 줄(div.pp-undo-row) · 손 체크 칸(button.pp-hand — 누르면 까닭) · 크게 보기 사본은 그대로 */
+.pp-actbox > span.fph-wi.pp-st-done, .pp-actbox > span.fph-wi.pp-st-done:hover { background: transparent; border-color: transparent; }
 /* 단추가 된 칸(남의 담당 · 막힌 칸 · 손 체크) — 브라우저 단추 글꼴 · 폭을 칸 꼴로. 특이도를 낮게(0,1,1) 둬 아래 상태 칸 가운데 맞춤이 이긴다 */
 button.fph-wi { font-family: inherit; width: 100%; cursor: pointer; text-align: left; }
 /* 막힌 칸 셋(설계서 2026-11-23 §4-6) — 누르면 까닭 말풍선(.pp-why)이라 button[aria-disabled="true"]. 터치 뒤 남는 :hover 색 되돌림(F5) */

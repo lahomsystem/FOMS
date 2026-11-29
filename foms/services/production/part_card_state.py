@@ -116,18 +116,20 @@ def claim_notes(snap: MarkSnapshot, today: datetime.date, *, mine: bool, crew_ta
     return {"old": old, "handed": handed, "held_note": (handed or old) if need else "", "tag": tag}
 
 
-def sort_rank(card: dict[str, Any], part: str) -> int:
-    """판 순서(§8-1 '판 순서') — 모든 파트 남은 일 앞 · 완료 뒤.
+def sort_rank(card: dict[str, Any], part: str) -> int:  # noqa: ARG001 — part: 부르는 쪽 자리(파트마다 같은 규칙이 됐다)
+    """판 순서(§8-1 '판 순서' + UI 평가 G2 · D10, 2026-11-29) — 남은 일 앞 · 완료 뒤 · 막힌 카드 맨 뒤 한 묶음.
 
-    재단 · 엣지 · 조립: 미정 → 담당 → 완료. 검수: 검수 할 수 있음(미정) → 담당 → 검수 전(앞 파트 미완료) → 완료.
+    모든 파트 미정(검수 = 검수 할 수 있음) → 담당 → 완료 → 막힘. 막힘 = 지금 못 누르는 장(``card['block']`` — 보류 · 도면 수정 중 ·
+    검수 전 '… 미완료', 미정 · 담당 칸에만 실린다). 전에는 막힌 미정 장이 '미정'으로 셈돼 맨 앞에 섰고(G2) 검수 전은 완료 앞이었다(D10).
+    한 묶음 안은 주문 · 장 번호 순(:func:`~foms.services.production.part_board.sort_cards`) — 같은 주문 장끼리 붙는다.
     """
+    if card.get("block"):
+        return 4
     state = card["state"]
     if state in ("done", "basic", "hand"):
         return 3
     if state == "need":
         return 1
-    if part == PART_INSPECT and card.get("block") and card["block"]["kind"] == BLOCK_PRE:
-        return 2
     return 0
 
 
