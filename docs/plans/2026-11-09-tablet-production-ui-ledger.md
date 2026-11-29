@@ -3224,6 +3224,8 @@
   - 답 70 계정 저장 때 팀 칸 빈 글자 · 로그인 풀림 = **"고치기"** — 팀 없는 계정은 그대로 비어 있게, 바뀐 것이 없으면 로그인 안 풀기, 스테이징 먼저.
   - 답 71 운영 스위치 = **"둘 다 켜기"**(펜 기록 + 현장 알람 — 물음 글: 생산팀 직원 12명에게 실제로 알림이 감). 운영 web 서비스 변수 둘만. WORKER 의 '오늘 나갈 주문' 띠는 묻지 않았으니 꺼 둠(내가 정한 것).
   - 일꾼 둘(바탕 `016d67fb4`): `fix-hold-gate`(b1 `work/fix-hold-gate`) · `fix-user-save`(b2 `work/fix-user-save`).
+- **운영 스위치 둘 켬**(답 71, 16:52): `scratchpad/rw_switch_prod.py`(GraphQL, 가드 = 프로젝트 이름 FOMS-PRODUCTION · 도메인에 lahom-production 이 든 서비스 하나 = `web` · 스위치 둘만) → `FOMS_PRODUCTION_PEN_RECORD=on` · `FOMS_PRODUCTION_FLOOR_ALARM=on`(앞: 둘 다 없음, 한 번에 넣어 재배포 한 번). web 재배포 `b44388a6`(운영 머리 = 다른 창 #944, 내 #943 포함) BUILDING → SUCCESS(16:54). WORKER · SIDEFX · cron 은 안 건드림(WORKER 의 '오늘 나갈 주문' 띠는 꺼진 그대로). 운영 계정으로 들어가 보지는 않음(잠금 그대로) — 화면 확인은 사장님 몫. 되돌리기 = 같은 스크립트로 값 지우거나 off + 재배포.
+  - 펜 단추는 계정마다 펜 칸(`production_pen_write` · `production_pen_first`)을 켜야 보인다 — 운영은 아직 아무도 안 켬. **계정 저장 오류(답 70)가 고쳐지기 전에 직원 계정을 저장하면 그 직원 로그인이 풀린다** → 사장님께 알림.
 - 13:33 claude_master 잠금 = 다른 창(foms-ed, 온톨로지 — 운영 계산기 옵션 넣기 스크립트 끝 잠금). 그 창은 내 "끝" 한 줄을 기다렸다가 풀기 → 넣기 → 잠금 하기로. 사진 `scratchpad/pen_staging/shots/`(스테이징 — 진짜 같은 손님 이름, 밖에 안 냄) · `scratchpad/sim/w1129b_pen/shots/`(로컬).
 
 ### 지금 상태(옛 기록 — 11-27 낮, CTX-GATE 55%. 최신은 바로 위 절들)
