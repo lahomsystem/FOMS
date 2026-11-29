@@ -204,7 +204,10 @@ def test_레일_셋은_생산_화면_몸통이_있을_때만_숨긴다() -> None
         assert len(rail) - len(zoom) == 4, path.name
         assert len(zoom) == (3 if path == HOME_CSS else 0), path.name
         assert all(ln.strip().startswith(f"body:has({marker}) .foms-tablet-rail .foms-ui-zoom--rail") for ln in zoom)
-        assert not any(re.search(r"(?<![-\w])(min-)?(height|width):", ln) for ln in zoom)  # 누름 칸 크기는 foms-tablet-rail.css 그대로
+        assert not any(re.search(r"(?<![-\w])(min-)?height:", ln) for ln in zoom)  # 누름 칸 키는 foms-tablet-rail.css 그대로
+        # 폭은 판 하나만 — 공용 폭(44px ÷ 배율 + 4)보다 좁아지지 않게 max(64px, 공용 식)(11-29 '화면 크기' 한 줄, 130% 메뉴 굴림 없앰)
+        widths = [w for ln in zoom for w in re.findall(r"(?<![-\w])(?:min-)?width: ([^;]+);", ln)]
+        assert widths == ([] if path != HOME_CSS else ["max(64px, calc(max(44px, calc(44px / var(--foms-ui-zoom, 1))) + 4px))"]), path.name
     # 몸통 표식은 그 화면에만 있다
     body = (ROOT / "templates/production/partials/home_body.html").read_text(encoding="utf-8")
     assert "foms-prod-home-page" in body
