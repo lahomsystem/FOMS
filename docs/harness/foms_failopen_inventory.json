@@ -5480,7 +5480,7 @@
     },
     {
       "path": "foms/services/production/complete_order.py",
-      "lineno": 241,
+      "lineno": 248,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "services",
@@ -6137,7 +6137,7 @@
     },
     {
       "path": "foms/web/auth/routes.py",
-      "lineno": 360,
+      "lineno": 361,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "auth",
@@ -6146,7 +6146,7 @@
     },
     {
       "path": "foms/web/auth/routes.py",
-      "lineno": 368,
+      "lineno": 369,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "auth",
@@ -6155,7 +6155,7 @@
     },
     {
       "path": "foms/web/auth/routes.py",
-      "lineno": 483,
+      "lineno": 484,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "auth",
@@ -6164,7 +6164,7 @@
     },
     {
       "path": "foms/web/auth/routes.py",
-      "lineno": 773,
+      "lineno": 774,
       "handler_type": "broad_exception",
       "disposition": "LOG_AND_CONTINUE",
       "owner": "auth",
@@ -6173,7 +6173,7 @@
     },
     {
       "path": "foms/web/auth/routes.py",
-      "lineno": 807,
+      "lineno": 808,
       "handler_type": "broad_exception",
       "disposition": "LOG_AND_CONTINUE",
       "owner": "auth",
@@ -6182,7 +6182,7 @@
     },
     {
       "path": "foms/web/auth/routes.py",
-      "lineno": 1052,
+      "lineno": 1053,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "auth",
@@ -6191,7 +6191,7 @@
     },
     {
       "path": "foms/web/auth/routes.py",
-      "lineno": 1213,
+      "lineno": 1215,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "auth",
@@ -6200,7 +6200,7 @@
     },
     {
       "path": "foms/web/auth/routes.py",
-      "lineno": 1288,
+      "lineno": 1290,
       "handler_type": "broad_exception",
       "disposition": "LOG_AND_CONTINUE",
       "owner": "auth",
@@ -6209,7 +6209,7 @@
     },
     {
       "path": "foms/web/auth/routes.py",
-      "lineno": 1351,
+      "lineno": 1353,
       "handler_type": "broad_exception",
       "disposition": "LOG_AND_CONTINUE",
       "owner": "auth",
@@ -6218,7 +6218,7 @@
     },
     {
       "path": "foms/web/auth/routes.py",
-      "lineno": 1387,
+      "lineno": 1389,
       "handler_type": "broad_exception",
       "disposition": "LOG_AND_CONTINUE",
       "owner": "auth",
@@ -6227,7 +6227,7 @@
     },
     {
       "path": "foms/web/auth/routes.py",
-      "lineno": 1436,
+      "lineno": 1438,
       "handler_type": "broad_exception",
       "disposition": "LOG_AND_CONTINUE",
       "owner": "auth",
@@ -6236,7 +6236,7 @@
     },
     {
       "path": "foms/web/auth/routes.py",
-      "lineno": 1496,
+      "lineno": 1498,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "auth",

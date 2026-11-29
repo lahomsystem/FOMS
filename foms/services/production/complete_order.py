@@ -67,7 +67,13 @@ from foms.services.production.order_write_helpers import (
     _transition_error_response,
 )
 from foms.services.production import floor_alarm
-from foms.services.production.part_access import account_production_factory, is_part_admin
+from foms.services.production.part_access import (
+    LEAD_ONLY_STEPS_CODE,
+    RELEASE_LEAD_ONLY_MESSAGE,
+    account_production_factory,
+    can_revert_completed,
+    is_part_admin,
+)
 from foms.services.production.part_mark_gates import DRAWING_REVISING
 from foms.services.production.part_marks_query import order_marks
 from foms.services.production.start_run import append_stage_history
@@ -221,7 +227,8 @@ def complete_production(db: Any, order_id: int, user: Any, user_id: Any, body: d
         is_rework = _is_rework_completion(sd)
         from_stage = read_main_stage(order)
         if not _idempotency_receipt_exists(db, user_id, POLICY_PRODUCTION_COMPLETE, idem_key):
-            blocked = _complete_gates(db, order, sd, release_hold, override, punched)
+            blocked = _complete_gates(db, order, sd, release_hold, override, punched,
+                                      may_release=can_revert_completed(user))
             if blocked is not None:
                 return blocked
         try:
@@ -243,15 +250,22 @@ def complete_production(db: Any, order_id: int, user: Any, user_id: Any, body: d
         return jsonify({"success": False, "message": str(exc)}), 500
 
 
-def _complete_gates(db: Any, order: Order, sd: dict[str, Any], release_hold: bool, override: Any, punched: list) -> Any:
+def _complete_gates(db: Any, order: Order, sd: dict[str, Any], release_hold: bool, override: Any, punched: list, *,
+                    may_release: bool) -> Any:
     """[제작 완료] 업무 게이트 다섯(단계 · 보류 · 도면 고치는 중 · 승인 · 검수까지) — 막히면 응답 튜플, 지나면 None(관리자 뚫기는
     ``punched`` 에). 도면 고치는 중은 보류 바로 뒤(도면 한 장 누름 ``order_gate`` 와 같은 차례) — ``release_hold`` 여도 막히면 보류를
-    풀지 않는다(아무것도 안 씀)."""
+    풀지 않는다(아무것도 안 씀).
+
+    ``may_release`` = 보류를 풀 수 있는 사람(:func:`can_revert_completed` — [보류 해제] API 문과 같은 함수, 반장 · 관리자). 아닌 사람
+    (검수 파트 계정 — [제작 완료]만 지난다)이 보류 중 주문에 ``release_hold`` 를 실으면 [보류 해제] 문과 같은 403 ``LEAD_REQUIRED``
+    (사장님 2026-11-29 "서버에서 막기"). 보류 아닌 주문의 ``release_hold`` 는 지금처럼 무해하다."""
     if order.erp_stage_code not in ("생산", "PRODUCTION"):
         if override is None:
             return jsonify({"success": False, "code": "INVALID_STAGE",
                             "message": "제작 중일 때만 제작을 완료할 수 있어요."}), 409
         punched.append("INVALID_STAGE")
+    if release_hold and not may_release and _hold_active(sd)[0]:
+        return jsonify({"success": False, "code": LEAD_ONLY_STEPS_CODE, "message": RELEASE_LEAD_ONLY_MESSAGE}), 403
     blocked = _punch_or_return(_hold_block_response(sd, release_hold), "HOLD_ACTIVE", override, punched)
     if blocked is not None:
         return blocked
