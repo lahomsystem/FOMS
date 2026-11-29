@@ -45,6 +45,7 @@ from foms.services.orders.drawing_factory import (
     has_second_factory,
     present_factories,
 )
+from foms.services.orders.hold_axis_release import reproject_legacy_status
 from foms.services.orders.order_transition_service import TransitionError, transition_order
 from foms.services.orders.revision import RevisionError, lock_order_row
 from foms.services.orders.state_axes import read_main_stage
@@ -109,12 +110,15 @@ def _apply_complete_side_effects(db: Any, order: Order, user: Any, user_id: Any,
             # completed_at 은 uncomplete(완료 취소)가 "이 완료가 재제작 완료였는지" 판정하는
             # 근거 — 존재하면 uncomplete 가 rework 를 active=True 로 복원한다.
             rework["completed_at"] = now_utc_naive().isoformat()
+    hold_axis_released = False
     if release_hold and hold_was_active:
-        _release_hold_in_sd(sd, db, order.id, user_id, "release_on_complete",
-                            user.name if user else None)
+        hold_axis_released = _release_hold_in_sd(sd, db, order, user_id, "release_on_complete",
+                                                 user.name if user else None)
         floor_alarm.note(db, "hold_released", order.id, user)  # 알람(설계서 2026-11-28 §2-11) — 커밋 전 적기만
     order.structured_data = sd
     flag_modified(order, "structured_data")
+    if hold_axis_released:
+        reproject_legacy_status(order)  # 보류 축을 풀었으니 ON_HOLD 대신 축에서 다시 계산(사장님 답 76)
     sync_erp_flat_columns(order, sd)
     _enrich_production_completed_event(db, event_id, is_rework)
     _close_current_production_run(db, order.id)

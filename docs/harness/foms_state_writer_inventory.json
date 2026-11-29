@@ -3,19 +3,19 @@
   "summary": "Order main-stage / overlay direct-writer inventory for foms/. Every direct assignment to order.status / workflow.stage(+erp_stage_code mirror) / shipment.logistics_status / workflow.hold is classified CANONICAL / CONSTRUCTOR / AUDITED_BACKFILL / EXTERNAL. Release target: EXTERNAL == 0 (every write routes through the canonical engine). EXTERNAL sites below are pinned residual writers reported to their owner STATE packet — the drift gate keeps the set from growing.",
   "scope": "foms/**.py",
   "baselines": {
-    "total": 38,
+    "total": 39,
     "external": 19
   },
   "classification_counts": {
     "AUDITED_BACKFILL": 1,
-    "CANONICAL": 17,
+    "CANONICAL": 18,
     "CONSTRUCTOR": 1,
     "EXTERNAL": 19
   },
   "axis_counts": {
     "HOLD": 2,
     "LOGISTICS": 1,
-    "MAIN": 35
+    "MAIN": 36
   },
   "external_sites": [
     {
@@ -90,21 +90,21 @@
     },
     {
       "path": "foms/api/production/orders.py",
-      "lineno": 791,
+      "lineno": 779,
       "axis": "MAIN",
       "kind": "subscript_stage",
       "owner": "STATE-PROD"
     },
     {
       "path": "foms/api/production/orders.py",
-      "lineno": 792,
+      "lineno": 780,
       "axis": "MAIN",
       "kind": "subscript_stage",
       "owner": "STATE-PROD"
     },
     {
       "path": "foms/api/production/orders.py",
-      "lineno": 832,
+      "lineno": 820,
       "axis": "MAIN",
       "kind": "attr_status",
       "owner": "STATE-PROD"
@@ -235,7 +235,7 @@
     },
     {
       "path": "foms/api/production/orders.py",
-      "lineno": 791,
+      "lineno": 779,
       "kind": "subscript_stage",
       "axis": "MAIN",
       "classification": "EXTERNAL",
@@ -243,7 +243,7 @@
     },
     {
       "path": "foms/api/production/orders.py",
-      "lineno": 792,
+      "lineno": 780,
       "kind": "subscript_stage",
       "axis": "MAIN",
       "classification": "EXTERNAL",
@@ -251,7 +251,7 @@
     },
     {
       "path": "foms/api/production/orders.py",
-      "lineno": 832,
+      "lineno": 820,
       "kind": "attr_status",
       "axis": "MAIN",
       "classification": "EXTERNAL",
@@ -304,6 +304,14 @@
       "axis": "MAIN",
       "classification": "CANONICAL",
       "owner": "STATE-AS"
+    },
+    {
+      "path": "foms/services/orders/hold_axis_release.py",
+      "lineno": 51,
+      "kind": "attr_status",
+      "axis": "MAIN",
+      "classification": "CANONICAL",
+      "owner": "STATE-OVERLAY"
     },
     {
       "path": "foms/services/orders/order_create.py",
