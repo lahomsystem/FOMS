@@ -69,15 +69,15 @@ class SeedActor:
         self.name = user.name
 
 
-def seed_user(username: str, *, role: str = "STAFF", team: str | None = "SALES") -> SeedActor:
-    """활성 사용자 1명을 커밋하고 :class:`SeedActor` 로 돌려준다."""
+def seed_user(username: str, *, role: str = "STAFF", team: str | None = "SALES", lead: bool | None = None) -> SeedActor:
+    """활성 사용자 1명을 커밋하고 :class:`SeedActor` 로 돌려준다(``lead=True`` = 반장 — 제작 시작 · 완료 · 취소 · 보류 API, 2026-11-29 답 54)."""
     from werkzeug.security import generate_password_hash
 
     from db import db_session
     from models import User
 
     user = User(username=username, password=generate_password_hash("pw"), role=role,
-                team=team, name=f"{username} 이름", is_active=True)
+                team=team, name=f"{username} 이름", is_active=True, production_lead=lead)
     db_session.add(user)
     db_session.commit()
     return SeedActor(user)

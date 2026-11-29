@@ -73,7 +73,8 @@ def _seed(pg_engine, *, stage, user_team, extra_sd):
         sales = User(username=f"cg_s_{tag}", password=generate_password_hash("pw"),
                      role="STAFF", team="SALES", name="영업", is_active=True)
         actor = User(username=f"cg_a_{tag}", password=generate_password_hash("pw"),
-                     role="STAFF", team=user_team, name="실행자", is_active=True)
+                     role="STAFF", team=user_team, name="실행자", is_active=True,
+                     production_lead=True if user_team == "PRODUCTION" else None)  # 생산팀 실행자 = 반장(제작 시작 · 완료 API 는 반장 · 관리자만 — 2026-11-29 답 54)
         s.add_all([sales, actor])
         s.flush()
         sd = {

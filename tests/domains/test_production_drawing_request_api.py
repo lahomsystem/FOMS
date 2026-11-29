@@ -364,11 +364,12 @@ def _board(client, user, url: str = "/erp/production/home?day=none") -> str:
 
 
 def _card_opts(html: str, oid: int) -> dict[int, list[dict] | None]:
-    """판의 그 주문 카드마다 [도면 수정 요청] 창 고르기(단추가 없으면 None) — 카드 칸만 읽는다(페이지 통째 낱말 아님)."""
+    """판의 그 주문 카드마다 [도면 수정 요청] 창 고르기(표가 없으면 None) — 카드 칸만 읽는다(페이지 통째 낱말 아님).
+    2026-11-29 G5: 단추는 크게 보기 아래 줄, 카드엔 보이지 않는 표(span.pp-req)가 고르기를 싣는다(아래 줄 단추는 이 표를 따른다)."""
     out = {}
     for m in re.finditer(r'<article class="pp-card[^"]*"\s+data-pp-card data-order-id="%d"[^>]*data-no="(\d+)"(.*?)</article>' % oid,
                          html, re.S):
-        btn = re.search(r'<button type="button" class="foms-prod-home__btn pp-req" data-pp-req data-pp-req-opts="([^"]*)">', m.group(2))
+        btn = re.search(r'<span class="pp-req" data-pp-req data-pp-req-opts="([^"]*)"></span>', m.group(2))
         out[int(m.group(1))] = json.loads(htmllib.unescape(btn.group(1))) if btn else None
     return out
 

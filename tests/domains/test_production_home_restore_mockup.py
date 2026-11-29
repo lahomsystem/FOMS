@@ -196,9 +196,15 @@ def test_레일_셋은_생산_화면_몸통이_있을_때만_숨긴다() -> None
                 f"  body:has({marker}) .foms-tablet-rail > .foms-graft-rail,\n"
                 f"  body:has({marker}) .foms-tablet-rail > .foms-tablet-rail__notify {{ display: none; }}")
         assert css.count(hide) == 1 and hide in _tablet_rules(css), path.name
-        # 레일을 건드리는 규칙은 숨김 셋 + 종 보이기 하나뿐(다른 칸 · 레일 크기 규칙을 바꾸지 않는다)
+        # 레일을 건드리는 규칙은 숨김 셋 + 종 보이기 하나뿐(다른 칸 · 레일 크기 규칙을 바꾸지 않는다) — 첫 화면만 화면 크기 손잡이 꼴
+        # 셋(UI 평가 D3 2026-11-29 "레일 쪽 꼴을 다르게": 판 바탕 · '화면 크기' 이름 · 칸 사이 줄, 누름 칸 크기는 안 건드림)
         code = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
-        assert len([ln for ln in code.splitlines() if "foms-tablet-rail" in ln]) == 4, path.name
+        rail = [ln for ln in code.splitlines() if "foms-tablet-rail" in ln]
+        zoom = [ln for ln in rail if ".foms-ui-zoom--rail" in ln]
+        assert len(rail) - len(zoom) == 4, path.name
+        assert len(zoom) == (3 if path == HOME_CSS else 0), path.name
+        assert all(ln.strip().startswith(f"body:has({marker}) .foms-tablet-rail .foms-ui-zoom--rail") for ln in zoom)
+        assert not any(re.search(r"(?<![-\w])(min-)?(height|width):", ln) for ln in zoom)  # 누름 칸 크기는 foms-tablet-rail.css 그대로
     # 몸통 표식은 그 화면에만 있다
     body = (ROOT / "templates/production/partials/home_body.html").read_text(encoding="utf-8")
     assert "foms-prod-home-page" in body

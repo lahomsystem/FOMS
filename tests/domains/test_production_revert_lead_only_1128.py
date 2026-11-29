@@ -4,7 +4,8 @@
 이제 두 API(``POST /api/orders/<id>/production/uncomplete`` · ``…/rework``)는 반장 · 관리자만 지나고, 그 밖 생산팀(파트 계정 ·
 파트도 반장도 아닌 계정 · 반장이 아닌 매니저)은 403 ``LEAD_REQUIRED`` + 해요체 한 문장이다 — 주문을 읽기 전에 막아 단계 · 회차 ·
 이벤트가 그대로다. 작업 시트(태블릿 · 휴대폰 · PC [고치기] 켬 — 같은 템플릿)는 그 사람에게 두 단추를 안 그린다.
-판정은 한 곳(``part_access.can_revert_completed`` = PC [완료 처리]를 막는 ``can_override_marks``). [제작 완료] · [보류]는 그대로.
+판정은 한 곳(``part_access.can_revert_completed`` = PC [완료 처리]를 막는 ``can_override_marks``). [제작 완료] · [보류] API 는 그대로
+(시트 단추는 2026-11-29 UI 평가 G10 으로 반장 · 관리자만 — test_production_ui_review_1129_sheet).
 
 되돌리면 실패: 파트 계정이 두 길을 지남 · 거절인데 무엇인가 바뀜 · 반장이나 관리자가 막힘 · 파트 계정 시트에 두 단추가 남음 ·
 반장 시트에서 두 단추가 사라짐 · 파트 계정의 [제작 완료] · [보류]가 같이 막힘. 모든 이름 · 번호는 가짜 값이다.
@@ -174,12 +175,12 @@ def test_반장과_관리자는_지금처럼_완료_취소와_수정_제작을_�
 
 
 def test_파트_계정의_제작_완료와_보류는_그대로다(client) -> None:
+    """2026-11-29 답 54: 보류는 반장 · 관리자만(403), 제작 완료는 검수 파트 계정이 그대로(도면 카드 "제작 완료할까요?" 길 —
+    test_production_lead_gate_1129)."""
     login(client, make_user("강검수", part="inspect"))
     order = _making_order("가람검수집", pngs=0)
     resp = client.post(f"/api/orders/{order}/production/hold", json={"active": True, "reason": "자재 기다림"})
-    assert resp.status_code == 200, resp.get_json()
-    resp = client.post(f"/api/orders/{order}/production/hold", json={"active": False, "reason": ""})
-    assert resp.status_code == 200, resp.get_json()
+    assert resp.status_code == 403 and resp.get_json()["code"] == "LEAD_REQUIRED", resp.get_json()
     resp = client.post(f"/api/orders/{order}/production/complete", json={})
     assert resp.status_code == 200, resp.get_json()
     assert _snapshot(order)["stage"][0] == "CONSTRUCTION"
@@ -203,12 +204,12 @@ def test_작업_시트는_반장_아닌_생산팀에게_두_단추를_안_그린
         page = _sheet(client, done, device, edit=edit)
         assert UNCOMPLETE_BTN not in page and REWORK_BTN not in page, (name, label)
         assert ">완료 취소</button>" not in page and ">수정 제작</button>" not in page, (name, label)
-        # 쓰기 단추 줄은 그대로 있다 — [보류] · [불량 알리기]
-        assert 'data-tablet-sheet-action="production-hold"' in page and "data-foms-sheet-defect-toggle" in page, (name, label)
-        # 음성 대조 — 같은 사람 · 같은 기기의 제작 중 주문에는 [제작 완료] · [보류]가 그대로
+        # 쓰기 단추 줄은 [불량 알리기]만 — [보류]도 반장 · 관리자만(UI 평가 G10, 사장님 2026-11-29 답 46. 전 판 "[제작 완료] · [보류]까지"를 바꿈)
+        assert "data-foms-sheet-defect-toggle" in page and 'data-tablet-sheet-action="production-hold"' not in page, (name, label)
+        # 제작 중 주문도 [제작 완료] · [보류] 없이 [불량 알리기]만(API 는 그대로 — test_파트_계정의_제작_완료와_보류는_그대로다)
         page = _sheet(client, making, device, edit=edit)
-        assert 'data-tablet-sheet-action="production-complete"' in page and "<b>제작 완료</b>" in page, (name, label)
-        assert 'data-tablet-sheet-action="production-hold"' in page, (name, label)
+        assert 'data-tablet-sheet-action="production-complete"' not in page and "<b>제작 완료</b>" not in page, (name, label)
+        assert 'data-tablet-sheet-action="production-hold"' not in page and "data-foms-sheet-defect-toggle" in page, (name, label)
 
 
 @pytest.mark.parametrize("name,role,team,part,lead", ALLOWED)

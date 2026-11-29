@@ -237,16 +237,21 @@ def _hold_flow(client, tmp_path):
     login(client, kim)
     page = tmp_path / "kim.html"
     page.write_text(_page(client, HOME_NONE), encoding="utf-8")
+    boss = make_user("박반장", lead=True)  # 보류 API 는 반장 · 관리자만(2026-11-29 답 54)
+    login(client, boss)
     held = client.post(f"/api/orders/{order.id}/production/hold", json={"active": True, "reason": "자재 기다림"})
-    assert held.status_code == 200, held.get_json()  # 사무실이 보류로 돌림(진짜 보류 API — 화면은 모름)
-    return order, kim, page
+    assert held.status_code == 200, held.get_json()  # 반장이 보류로 돌림(진짜 보류 API — 화면은 모름)
+    login(client, kim)
+    return order, kim, page, boss
 
 
 def test_js_sync_redraws_the_orders_cards_as_held_and_back(client, cohort, tmp_path):
-    order, _kim, page = _hold_flow(client, tmp_path)
+    order, kim, page, boss = _hold_flow(client, tmp_path)
     held = _synced(client, order.id)
+    login(client, boss)
     released = client.post(f"/api/orders/{order.id}/production/hold", json={"active": False})  # 보류 풀기 = 버전 +1(막힘 캐시 새로)
     assert released.status_code == 200, released.get_json()
+    login(client, kim)
     free = _synced(client, order.id)
     assert free["data"]["blocks"][str(order.id)]["all"] is None
     res = _node(page, {"sync": True, "gets": [held, free],
@@ -286,7 +291,7 @@ def test_js_sync_skips_a_card_in_the_confirm_window_and_draws_it_on_the_next_syn
 
 
 def test_js_refusal_redraws_every_card_of_that_order_at_once(client, cohort, tmp_path):
-    order, kim, page = _hold_flow(client, tmp_path)
+    order, kim, page, _boss = _hold_flow(client, tmp_path)
     refused = mark(client, order, 0, "cut", "take", "none")
     assert refused.status_code == 409 and code(refused) == "HOLD_ACTIVE"
     res = _node(page, {"sync": True, "posts": [{"__status": 409, "body": refused.get_json()}], "gets": [_synced(client, order.id)],
@@ -329,13 +334,15 @@ def test_js_complete_from_the_last_inspect_card_drops_undo_for_that_order(client
     assert complete.status_code == 200, complete.get_json()
     after_undo = mark(client, order, 0, "inspect", "undo", "done")
     assert after_undo.status_code == 409 and after_undo.get_json()["error"] == NOT_IN_PRODUCTION_MESSAGE  # 지금 서버 글
+    # 2026-11-29 UI 평가 D14 — 마지막 장 [검수 완료] 창 안 [제작 완료도 같이] 한 번으로 검수 완료 → 제작 완료(예전 "제작 완료할까요?" 셋째 창 대신)
     res = _node(page, {"posts": [last, complete.get_json()],
-                       "steps": [{"do": "click", "key": order.keys[1], "act": "done"}, {"do": "run"}, {"do": "timers"}, {"do": "run"},
+                       "steps": [{"do": "click", "key": order.keys[1], "act": "done"}, {"do": "press", "sel": "[data-pp-finish]"},
                                  {"do": "card", "key": order.keys[0]}, {"do": "card", "key": order.keys[1]}]})
-    assert res["out"][1]["modal"]["title"] == "제작 완료할까요?" and res["out"][3]["sent"] == 1
-    assert res["out"][3]["status"] == "제작 완료했어요 — 시공 대기로 넘어갔어요" and res["out"][3]["modal"]["hidden"]
+    assert res["out"][0]["modal"]["finish"] == {"hidden": False, "text": "제작 완료도 같이", "disabled": False}
+    assert res["out"][1]["sent"] == 2 and [c["url"] for c in res["calls"]] == [SYNC, f"/api/orders/{order.id}/production/complete"]
+    assert res["out"][1]["status"] == "제작 완료했어요 — 시공 대기로 넘어갔어요" and res["out"][1]["modal"]["hidden"]
     # 누른 카드 = [되돌리기] 대신 '제작 완료'(받아 오기의 생산 단계 아님 칸과 같은 값). 오늘 끝낸 것은 원래 쓰기 없음(파트 직원 — 완료 취소 없음)
-    assert res["out"][5]["card"]["act"] == [{"tag": "button", "cls": "fph-wi pp-act pp-st-done", "act": None, "text": "제작 완료", "kids": []}]
-    assert all(a["act"] is None for a in res["out"][4]["card"]["act"]) and "undo" not in str(res["out"][4]["card"]["act"])
+    assert res["out"][3]["card"]["act"] == [{"tag": "button", "cls": "fph-wi pp-act pp-st-done", "act": None, "text": "제작 완료", "kids": []}]
+    assert all(a["act"] is None for a in res["out"][2]["card"]["act"]) and "undo" not in str(res["out"][2]["card"]["act"])
     login(client, kang)
     assert _synced(client, order.id)["data"]["blocks"][str(order.id)]["all"]["text"] == "제작 완료"

@@ -238,7 +238,8 @@ def test_날짜_줄_칸_아래_이름과_단계_칸_미완료(client, cohort) ->
     assert ('<span class="fph-dr__sg">재단 작업 중<small class="is-miss">2장 미완료</small>'
             '<small class="is-late">늦음 — 오늘 시공, 아직 재단</small></span>') in row  # 맨 뒤 = PC 와 같은 늦음 글(UI 평가 B1)
     assert '<span class="fph-dr__steps has-hd" aria-label="공정">' in row
-    assert '<i></i>재단 3/5<span class="visually-hidden">, 재단 3/5 · 2장 미완료 · 박재단 작업 중</span>' in row
+    # 네모 아래 = 사람 이름만(UI 평가 G7 · G8, 2026-11-29) — 공정 이름 · 장 수는 숨은 글 · title 에
+    assert '<i></i><span class="visually-hidden">재단 3/5 · 2장 미완료 · 박재단 작업 중</span>' in row
     assert '<small class="fph-dr__hd" aria-hidden="true"><b>박재단</b></small>' in row
     assert row.count('<small class="fph-dr__hd is-none" aria-hidden="true"><b>미정</b></small>') == 3
 
@@ -250,7 +251,10 @@ def test_작업_시트_카드_진행_글_막힘_글_바뀐_기록_까닭_손_체
         _mark(order, j, "cut", "DONE", kim)
     _mark(order, 3, "cut", "NEED", kim, handed="박재단")
     plain_id, order_id = _order("빈시트", 2).id, order.id
-    _login(client, _user("반장"))
+    lead = _user("반장")
+    lead.production_lead = True  # [제작 완료](까닭 글이 붙는 단추)는 반장 · 관리자에게만 그린다(UI 평가 G10, 2026-11-29)
+    db_session.commit()
+    _login(client, lead)
     html = _get(client, f"/erp/production/sheet/{order_id}")
     # 2026-11-27 "도면이 주, 작업 시트는 보기": 칸 옆 글 "도면 3/5 · 2장 미완료 · 바뀜 1" 대신 보기 줄(세부 기록 — 사람 · 때 · 같은 꼬리 "바뀜 n")
     assert re.search(r'<span>재단</span> <small class="fpp-note is-run">3/5 완료 · 김재단 \d+/\d+ \d\d:\d\d부터 작업 중 · 바뀜 1</small>', html)
@@ -306,7 +310,7 @@ def test_새_JS_는_화면마다_한_번_싣는_차례() -> None:
     assert order == sorted(order)
     # 여러 명 같이 작업 M2(2026-11-25 multi-holder)가 claim · modal · crew(새) · parts · sync 를 함께 올렸다 — 검토 고침(11-25 [대신 완료] =
     # check · 반장 자기 몫 되돌리기 줄)이 modal · crew · parts 를 한 번 더 · 비평 C06 · C09(11-26 주문 막힘 칸)가 claim · parts · sync 를, 검토 고침(걸린 카드 건너뛰기)이 parts · sync 를 한 번 더
-    for name, pin in (("parts", "20261128r"), ("parts-claim", "20261127w"), ("parts-modal", "20261128y"),
+    for name, pin in (("parts", "20261129d"), ("parts-claim", "20261127w"), ("parts-modal", "20261129d"),
                       ("parts-crew", "20261128x"), ("parts-sync", "20261128n")):  # 11-28 흐름: 카드 파트 · 담으면 빼기(parts · sync n) · 반장 미정 칸 시작만(modal · crew x)
         assert len(re.findall(rf"foms-production-{name}\.js'\) \}}\}}\?v={pin}\" defer", tpl)) == 1, name
 

@@ -42,7 +42,7 @@ def test_tablet_last_column_follows_font_scale_and_thresholds_match():
     px = int(col.group(1))
     assert px / 16 >= NEED_REM
     two_line = 15 + px / 16  # 이름 12 × 1.25rem + 도면 칸
-    hide_name = 20 + px / 16  # 이름 16 × 1.25rem + 도면 칸
     assert f"@container fph-pane (max-width: calc(196px + 4 * max(34px, 1.5rem) + {two_line:g}rem - 0.02px))" in HOME
-    assert f"@container fph-pane (max-width: calc(190px + 4 * 4.75rem + {hide_name:g}rem - 0.02px))" in HOME
+    # 칸 아래 이름 숨김 문턱(옛 '190px + 4 × 4.75rem + 이름 16자 + 도면 칸')은 없다 — 이름은 어느 폭에서나 보인다(UI 평가 G7 · G8 11-29)
+    assert "@container fph-pane (max-width: calc(190px + 4 * 4.75rem" not in HOME
     assert "white-space: nowrap" in re.search(r"\.fph-dr__dw\.is-split \.fph-fac \{([^}]*)\}", HOME).group(1)

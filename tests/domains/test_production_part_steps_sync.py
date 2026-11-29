@@ -399,7 +399,7 @@ def test_sheet_step_buttons_read_only_for_part_account(client, url, n):
                                      for b in buttons)
     note = soup.select("[data-foms-sheet-steps-locked]")
     assert len(note) == 1 and note[0].get_text(strip=True) == "공정은 도면에서 작업해요"
-    assert soup.select('[data-tablet-sheet-action="production-hold"]')  # 보류 단추는 그대로
+    assert soup.select("[data-foms-sheet-defect-toggle]") and not soup.select('[data-tablet-sheet-action="production-hold"]')  # [보류]는 반장 · 관리자만(G10)
 
 
 @pytest.mark.parametrize("url,n", [("/erp/production/sheet/{oid}", 0)])  # 옆 시트(tablet-sheet)는 2026-11-27 옛 보드와 함께 지움
@@ -411,7 +411,7 @@ def test_sheet_step_buttons_read_only_for_production_account_without_lead(client
     assert len(buttons) == 4 and all(b.get("aria-disabled") == "true" and "is-locked" in b["class"] for b in buttons)
     note = soup.select("[data-foms-sheet-steps-locked]")
     assert len(note) == 1 and note[0].get_text(strip=True) == "반장으로 지정된 계정만 작업할 수 있어요."
-    assert soup.select('[data-tablet-sheet-action="production-hold"]')  # 보류 단추는 지금 그대로
+    assert soup.select("[data-foms-sheet-defect-toggle]") and not soup.select('[data-tablet-sheet-action="production-hold"]')  # [보류]는 반장 · 관리자만(G10)
 
 
 @pytest.mark.parametrize("url,n", [("/erp/production/sheet/{oid}", 0)])  # 옆 시트(tablet-sheet)는 2026-11-27 옛 보드와 함께 지움

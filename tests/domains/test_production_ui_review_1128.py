@@ -100,17 +100,19 @@ def test_b1_tablet_and_phone_rows_show_the_pc_late_line(client, cohort) -> None:
         assert "is-late" not in far_sg and "is-tight" not in far_sg and "늦음" not in far_sg, cookies
 
 
-def test_b1_late_line_css_is_red_and_tight_brown_like_pc() -> None:
+def test_b1_late_line_css_is_red_and_tight_red_like_pc() -> None:
     css = (ROOT / "static/css/contexts/production/home.css").read_text(encoding="utf-8")
     pc = (ROOT / "static/css/contexts/production/pc.css").read_text(encoding="utf-8")
     assert ".is-late > .fpc-st small { color: var(--fpc-danger-ink); }" in pc  # PC 늦음 = #b91c1c
     rule = re.search(r"\.fph-dr \.fph-dr__sg small\.is-late, \.fph-dr \.fph-dr__sg small\.is-tight \{([^}]*)\}", css).group(1)
     assert "color: var(--fph-danger);" in rule and "calc(14px * var(--foms-fs, 1))" in rule
-    assert ".fph-dr .fph-dr__sg small.is-tight { color: var(--fph-why); }" in css
-    assert "--fph-danger: #b91c1c;" in css and "--fph-why: #92400e;" in css and "--fpc-warn-ink: #92400e;" in pc  # PC 와 같은 색 값
+    # G6(2026-11-29 '상태 넷 + 경고 하나'): 빠듯도 경고 빨강 — 태블릿 · PC 같은 값(옛 갈색 #92400e)
+    assert ".fph-dr .fph-dr__sg small.is-tight { color: var(--fph-dw-soon); }" in css and "--fph-dw-soon: var(--fph-dw-late);" in css
+    assert "--fph-danger: #b91c1c;" in css and "--fph-dw-late: #b91c1c;" in css and "--fpc-danger-ink: #b91c1c;" in pc  # PC 와 같은 색 값
+    assert ".is-tight > .fpc-st small { color: var(--fpc-danger-ink); }" in pc
     # 바뀐 줄 빨간 작은 글 규칙보다 뒤(같은 특이도에서 이긴다)
     assert css.index(".fph-dr.is-chg .fph-dr__sg small") < css.index("small.is-late, .fph-dr .fph-dr__sg small.is-tight")
-    assert "home.css') }}?v=20261128y" in (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
+    assert "home.css') }}?v=20261129h" in (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
 
 
 # --------------------------------------------------------------------------- #
@@ -137,7 +139,8 @@ def test_b2_tablet_phone_and_pc_say_assemble_undecided_only_when_nobody_holds(cl
         html = client.get(f"{HOME}?day={day}").get_data(as_text=True)
         assert _sg(_tab_row(html, free_id)).startswith("조립 미정"), cookies
         assert _sg(_tab_row(html, held_id)).startswith("조립 작업 중"), cookies
-        assert "조립 <b>미정</b>" in _tab_row(html, free_id)  # 칸 아래 이름 한 줄과 같은 판정
+        # 칸 아래 이름과 같은 판정(11-29 G7 · G8 — 옛 이름 한 줄 대신 조립 네모 아래 '미정')
+        assert '<span class="visually-hidden">조립 · 담당 미정</span><small class="fph-dr__hd is-none" aria-hidden="true"><b>미정</b></small>'             in _tab_row(html, free_id), cookies
     _login(client, viewer, PC)
     html = client.get(f"{HOME}?day={day}").get_data(as_text=True)
     assert "<b>조립 미정</b>" in _pc_row(html, free_id) and "<b>조립 작업 중</b>" in _pc_row(html, held_id)
@@ -196,7 +199,7 @@ def test_b3_home_js_reveals_after_showing_the_step_tab_and_pins_moved() -> None:
     assert "if (!q.hidden && panes && typeof panes.reveal === 'function')" in body  # 처음 그릴 때 · 탭 바꿀 때 같은 함수
     scripts = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
     early = (ROOT / "templates/production/partials/home_early.html").read_text(encoding="utf-8")
-    assert "foms-production-home.js') }}?v=20261128y" in scripts
+    assert "foms-production-home.js') }}?v=20261129a" in scripts  # 11-29 a: 끊김이면 받은 시각(UI 평가 D1)
     assert "foms-production-home-steppane.js') }}?v=20261128y" in early
 
 
@@ -236,7 +239,8 @@ def test_g3_card_item_parts_color_from_linked_item_else_row() -> None:
                     {"uid": uid, "product_name": "신발장", "spec_width": "900", "spec_height": "1200", "color": "화이트 무광"}]}
     assert card_item_parts(sd, {"item_uids": [uid]}, {}) == ("신발장", "W900 × H1200", "화이트 무광")  # 이은 품목의 색
     row = {"v3_product_label": "붙박이장", "v3_spec_display": "W2400", "v3_material": "포그그레이"}
-    assert card_item_parts({}, {}, row) == ("붙박이장", "W2400", "포그그레이")
+    assert card_item_parts({}, {}, row) == ("붙박이장", "", "")  # 못 이은 장 = 품목 이름만(UI 평가 G4, 2026-11-29)
+    assert card_item_parts({}, {"key": "@order"}, row) == ("붙박이장", "W2400", "포그그레이")  # '도면 없음' 주문 카드는 그대로
     assert card_item_text({}, {}, row) == ("붙박이장", "W2400")  # PC 도면 목록 창 글은 그대로(색 없음)
 
 
@@ -245,10 +249,16 @@ def test_g3_card_item_line_is_spec_color_then_name(client, cohort) -> None:
     order = _order("윤봄", 1)
     sd = copy.deepcopy(order.structured_data)
     sd["items"][0]["color"] = "화이트 무광"
+    sd["drawing_current_files"][0]["item_uids"] = ["idx:0"]  # 이은 장(못 이은 장은 품목 이름만 — G4, 2026-11-29)
     order.structured_data = sd
     flag_modified(order, "structured_data")
     db_session.commit()
     plain = _order("서가을", 1)  # 대조 — 색 없는 주문은 "치수 · 품목 이름"
+    psd = copy.deepcopy(plain.structured_data)
+    psd["drawing_current_files"][0]["item_uids"] = ["idx:0"]
+    plain.structured_data = psd
+    flag_modified(plain, "structured_data")
+    db_session.commit()
     oid, plain_id, day = order.id, plain.id, order.erp_construction_date
     _login(client, viewer, TABLET)
     html = client.get(f"{HOME}?tab=parts&part=cut&day={day}").get_data(as_text=True)

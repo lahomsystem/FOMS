@@ -19,12 +19,7 @@
   bound.viewer = root;
 
   function safeJsonParse(value, fallback) {
-    try {
-      var text = String(value || '').trim();
-      return text ? JSON.parse(text) : fallback;
-    } catch (e) {
-      return fallback;
-    }
+    try { var text = String(value || '').trim(); return text ? JSON.parse(text) : fallback; } catch (e) { return fallback; }
   }
   function toArr(list) { return [].slice.call(list || []); }
 
@@ -185,6 +180,8 @@
       btn.disabled = next < 0 || next >= state.list.length;
     });
     fillActions(card);
+    var req = viewer.querySelector('[data-pp-v-req]'); // 아래 줄 [도면 수정 요청](UI 평가 G5) — 카드에 표(data-pp-req)가 있고 숨지 않은 장만(카드가 그리던 조건 그대로)
+    if (req) { var mark = card.querySelector('[data-pp-req]'); req.hidden = !mark || mark.hidden; }
     if (pbar) { renderPen(card, isImage); }
   }
   // 그림 칸 확대(zoom 파일) — 장을 열 · 넘길 · 닫을 때 1배(reset), 같은 장을 다시 그린 뒤 경계만 다시(refit)
@@ -281,7 +278,7 @@
   function onCardUpdated() { if (viewer && !viewer.hidden) { render(); zoomCall('refit'); } } // 확대는 그대로(30초마다 1배로 안 돌아감)
 
   window.FomsPartsBoard = { cfg: cfg, root: root, applyView: applyView, paneOf: paneOf, cardsOf: cardsOf, closeViewer: closeViewer,
-    onEscape: onEscape, onCardUpdated: onCardUpdated };
+    onEscape: onEscape, onCardUpdated: onCardUpdated, current: function () { return viewer && !viewer.hidden ? state.list[state.index] || null : null; } };
   if (!bound.viewerDoc) {
     bound.viewerDoc = true;
     document.addEventListener('keydown', function (e) {

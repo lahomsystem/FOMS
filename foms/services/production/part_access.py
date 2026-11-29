@@ -12,8 +12,9 @@
 * 공장(설계서 2026-11-23 §4-13 · §5 · C9, 3단계) = 파트 계정 · 반장은 자기 계정 공장 장만, 관리자는 두 공장
   (:func:`writable_factories` · :func:`can_write_sheet`). 읽기 전용은 두 공장을 보기만 한다.
 * 읽기 전용 = 생산 첫 화면을 볼 수 있지만 위 셋이 아닌 사람(CS · 영업 · 도면 · 다른 팀 매니저 · **파트도 반장도 아닌 생산팀** 등) —
-  카드는 보고 쓰지 않는다. 파트도 반장도 아닌 생산팀은 공정 칸도 잠긴다(:func:`steps_lock`). [제작 시작] · [제작 완료] · 보류 · 불량 같은
-  그 밖 생산 쓰기는 지금 그대로(:func:`~foms.services.production.write_access.can_write_production`).
+  카드는 보고 쓰지 않는다. 파트도 반장도 아닌 생산팀은 공정 칸도 잠긴다(:func:`steps_lock`). 불량 같은 그 밖 생산 쓰기는 지금 그대로
+  (:func:`~foms.services.production.write_access.can_write_production`). 주문 전체를 옮기는 [제작 시작] · [제작 시작 취소] · 보류 ·
+  [제작 완료] · 공장 완료는 반장 · 관리자만(2026-11-29 답 54 — [제작 완료] · 공장 완료는 검수 파트 계정도, :func:`can_complete_order`).
 """
 
 from __future__ import annotations
@@ -32,7 +33,12 @@ from foms.services.production.factory_constants import (
     stored_production_factory,
 )
 from foms.services.production.home_access import can_view_production_home
-from foms.services.production.part_constants import PRODUCTION_PART_KEYS, account_production_lead, account_production_parts
+from foms.services.production.part_constants import (
+    PART_INSPECT,
+    PRODUCTION_PART_KEYS,
+    account_production_lead,
+    account_production_parts,
+)
 from foms.services.production.write_access import can_write_production
 
 #: 보기 모드 — 파트 계정 · 대신(반장) · 관리자 · 읽기 전용 · 못 봄.
@@ -51,6 +57,13 @@ LEAD_ONLY_STEPS_CODE = "LEAD_REQUIRED"
 #: 반장도 관리자도 아닌 생산팀이 [완료 취소] · [수정 제작]을 누를 때의 글(403 ``LEAD_REQUIRED`` — :func:`can_revert_completed`).
 UNCOMPLETE_LEAD_ONLY_MESSAGE = "[완료 취소]는 반장이나 관리자만 할 수 있어요."
 REWORK_LEAD_ONLY_MESSAGE = "[수정 제작]은 반장이나 관리자만 할 수 있어요."
+#: 작업 시트 주문 전체 단추 API 도 반장 · 관리자만(사장님 2026-11-29 답 54 "서버도 막기" — 같은 403 ``LEAD_REQUIRED`` · 같은 꼴 글).
+START_LEAD_ONLY_MESSAGE = "[제작 시작]은 반장이나 관리자만 할 수 있어요."
+CANCEL_LEAD_ONLY_MESSAGE = "[제작 시작 취소]는 반장이나 관리자만 할 수 있어요."
+HOLD_LEAD_ONLY_MESSAGE = "[보류]는 반장이나 관리자만 할 수 있어요."
+RELEASE_LEAD_ONLY_MESSAGE = "[보류 해제]는 반장이나 관리자만 할 수 있어요."
+#: [제작 완료]는 검수 담당(검수 파트 계정)도 — 도면 카드 마지막 검수 뒤 "제작 완료할까요?" · [제작 완료도 같이] 길(:func:`can_complete_order`).
+COMPLETE_LEAD_ONLY_MESSAGE = "[제작 완료]는 반장이나 관리자, 검수 담당만 할 수 있어요."
 
 
 @dataclass(frozen=True)
@@ -181,6 +194,9 @@ def can_revert_completed(user: Any) -> bool:
     """제작 완료한 주문을 되돌릴 수 있는지 — [완료 취소] · [수정 제작]은 반장 · 관리자만(사장님 2026-11-28 "파트 계정은 제작 완료 ·
     보류까지"). PC [완료 처리]를 막는 것과 같은 판정(:func:`can_override_marks`)이고, 두 API 403 과 작업 시트 단추가 이 함수 하나를 본다.
     섞인 주문 제작 중의 [N공장 완료 취소](``…/production/factory-done`` ``done: false``)도 같은 함수다(사장님 2026-11-28 "반장 · 관리자만").
+    작업 시트의 주문 전체 단추([보류] · [제작 시작] · [제작 시작 취소] · [제작 완료] · 공장 단추)도 이 함수로 그린다(UI 평가 G10, 사장님
+    2026-11-29 답 46 — 파트 계정에는 [불량 알리기]만). 그 단추들의 API 도 같은 함수로 막는다(답 54 — [제작 완료] · [N공장 제작 완료]만
+    검수 파트 계정도 지난다, :func:`can_complete_order`).
 
     Args:
         user: 사용자 객체(None 허용).
@@ -189,6 +205,28 @@ def can_revert_completed(user: Any) -> bool:
         관리자 · 반장이면 True. 파트 계정 · 파트도 반장도 아닌 생산팀(매니저 등급 포함)은 False.
     """
     return can_override_marks(user)
+
+
+def can_complete_order(user: Any) -> bool:
+    """[제작 완료] · [N공장 제작 완료] API 를 부를 수 있는지 — 반장 · 관리자(:func:`can_revert_completed`) + 검수 파트 계정.
+
+    작업 시트 단추는 반장 · 관리자에게만 그린다(UI 평가 G10). 검수 파트 계정은 도면 카드 길만 쓴다 — 마지막 검수 장을 완료하면 서버가
+    ``order_ready`` · ``factory_ready`` 를 주고(검수 완료 쓰기에서만 나온다 — 검수 장을 쓸 수 있는 사람 = 검수 파트 계정 · 반장 · 관리자)
+    창이 "제작 완료할까요?" · [제작 완료도 같이]로 같은 API 를 부른다(사장님 2026-11-29 답 54 — 카드 길은 그대로). 두 길은 요청이 같아
+    요청으로는 못 가르고, 카드 길을 쓰는 사람으로 가른다. 재단 · 엣지 · 조립 파트 계정 · 파트도 반장도 아닌 생산팀은 False.
+
+    Args:
+        user: 사용자 객체(None 허용). 이미 읽은 행의 칸만 본다 — 쿼리 0.
+
+    Returns:
+        반장 · 관리자 · 검수 파트 계정이면 True.
+    """
+    return can_revert_completed(user) or (part_view_mode(user) == VIEW_PART and PART_INSPECT in part_account_parts(user))
+
+
+def factory_complete_lead_only_message(factory: Any) -> str:
+    """[N공장 제작 완료] 거절 글(403 ``LEAD_REQUIRED`` — :func:`can_complete_order`) — "[2공장 제작 완료]는 반장이나 관리자, 검수 담당만 할 수 있어요."."""
+    return f"[{factory_label(factory)} 제작 완료]는 반장이나 관리자, 검수 담당만 할 수 있어요."
 
 
 def factory_uncomplete_lead_only_message(factory: Any) -> str:

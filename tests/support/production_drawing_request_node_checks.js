@@ -2,6 +2,8 @@
 // tests/domains/test_drawing_request_js.py 가 부른다. want = argv[3] {oid, card_no, posts: [서버 답…], uploads: [서버 답…]}.
 // 고르기 · 사유 · 사진 · 보내기 · 같은 몸 = 같은 열쇠 · 보낸 뒤 카드 '도면 고치는 중' · 실패 글을 차례로 본다. 결과는 stdout JSON.
 // 가짜 DOM = production_fake_dom.js. 카드 다시 그리기(FomsPartsCards.render)는 부른 카드만 적는 가짜.
+// 창은 크게 보기 아래 줄 [도면 수정 요청](data-pp-v-req — 2026-11-29 UI 평가 G5)으로 연다: 크게 보기(FomsPartsBoard)는 지금 장 = 그 카드 ·
+// 다시 그림(onCardUpdated) 횟수만 적는 가짜.
 'use strict';
 const assert = require('assert');
 const fs = require('fs');
@@ -19,6 +21,7 @@ const rendered = [];
 const posts = (want.posts || []).slice();
 const uploads = (want.uploads || []).slice();
 let uuid = 0;
+let refreshed = 0;
 const document = {
   body,
   querySelector: (s) => body.querySelector(s), querySelectorAll: (s) => body.querySelectorAll(s),
@@ -40,6 +43,7 @@ const ctx = {
     return Promise.resolve({ status: 200, json: () => Promise.resolve(next || { success: true, data: {} }) });
   },
   FomsPartsCards: { render: (card) => rendered.push(card.getAttribute('data-key')) },
+  FomsPartsBoard: { current: () => card, onCardUpdated: () => { refreshed += 1; } },
 };
 ctx.window = ctx;
 vm.createContext(ctx);
@@ -59,7 +63,7 @@ const out = {};
 
 (async () => {
   assert.ok(modal.hidden, '창은 처음에 닫혀 있다');
-  click(card.querySelector('[data-pp-req]'));
+  click(body.querySelector('[data-pp-v-req]'));
   out.opened = !modal.hidden;
   out.who = q('[data-pp-rq-who]').textContent;
   out.picks = picks();
@@ -103,6 +107,7 @@ const out = {};
   out.blockWhy = cards().map((c) => c.getAttribute('data-pp-block-why')).filter(Boolean);
   out.hiddenReq = cards().filter((c) => c.querySelector('[data-pp-req]') && c.querySelector('[data-pp-req]').hidden).map((c) => c.getAttribute('data-no'));
   out.rendered = rendered;
+  out.refreshed = refreshed;                // 열린 크게 보기도 다시 그림(아래 줄 단추 · 파트 단추)
   out.optsLeft = cards().map((c) => { const b = c.querySelector('[data-pp-req]'); return b ? [c.getAttribute('data-no'), JSON.parse(b.getAttribute('data-pp-req-opts')).map((o) => o.no)] : null; }).filter(Boolean);
   process.stdout.write(JSON.stringify(out));
 })().catch((e) => { console.error(e); process.exit(1); });

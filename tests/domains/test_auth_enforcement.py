@@ -60,6 +60,7 @@ def _make_user(username, *, role="STAFF", team=None):
         team=team,
         name=f"{username}-name",
         is_active=True,
+        production_lead=True if team == "PRODUCTION" and role != "ADMIN" else None,  # 생산팀 = 반장(제작 시작 · 완료 · 취소 · 보류 API 는 반장 · 관리자만 — 2026-11-29 답 54)
     )
     db_session.add(user)
     db_session.commit()

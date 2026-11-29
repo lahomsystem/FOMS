@@ -341,14 +341,17 @@ def test_construction_first_screen_wraps_split_packing_text(app):
     ({"team": "PRODUCTION"}, True, None),  # 파트도 반장도 아닌 생산팀 — 쓰기 단추 줄은 있어도 [패킹]은 없음
 ])
 def test_tablet_work_sheet_third_button(client, monkeypatch, who, mixed, expect):
-    """실제 작업 시트(태블릿 쿠키) — [불량 알리기] [보류] 뒤 세 번째 칸이 조각의 판정대로만 나온다."""
+    """실제 작업 시트(태블릿 쿠키) — [불량 알리기] [보류] 뒤 세 번째 칸이 조각의 판정대로만 나온다.
+    [보류]는 반장 · 관리자만(UI 평가 G10, 2026-11-29) — 파트 계정 줄은 [불량 알리기] [패킹]."""
     _login(client, monkeypatch, role="STAFF", **who)
     for k, v in {"foms_ptr": "coarse", "foms_vw": "wide", "foms_scr": "1176"}.items():
         client.set_cookie(k, v, domain="localhost")
     oid = _order(f"pw{next(_seq)}", f2=mixed)
     html = client.get(f"/erp/production/sheet/{oid}").get_data(as_text=True)
     pair = html.split('<div class="foms-prod-page__pair">', 1)[1].split('<div class="foms-prod-page__chips"', 1)[0]
-    assert pair.count('<button type="button" class="foms-prod-page__btn') == (2 if expect is None else 3)
+    hold = 1 if who.get("production_lead") else 0
+    assert pair.count('data-tablet-sheet-action="production-hold"') == hold
+    assert pair.count('<button type="button" class="foms-prod-page__btn') == 1 + hold + (0 if expect is None else 1)
     assert ("data-foms-pf-trigger" in pair) is (expect == "pf") and ("data-foms-packing-trigger" in pair) is (expect == "old")
     if expect is None:
         assert "foms-packing-sheet" not in html and "foms-packing-factory" not in html

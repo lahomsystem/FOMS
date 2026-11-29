@@ -140,7 +140,7 @@ def test_item_label_follows_item_uids_else_big_line(app):
     pane = _today(_board(me))
     linked, plain = _card(pane, "o2/a.png"), _card(pane, "o2/b.png")
     assert (linked["item_label"], linked["item_spec"]) == ("신발장", "W900 × H1200")
-    assert (plain["item_label"], plain["item_spec"]) == ("붙박이장, 신발장", "W2400")  # 지금 큰 줄 글
+    assert (plain["item_label"], plain["item_spec"]) == ("붙박이장, 신발장", "")  # 지금 큰 줄 글 — 품목 이름만(UI 평가 G4, 2026-11-29)
 
 
 # --------------------------------------------------------------------------- #
@@ -239,13 +239,13 @@ def test_cut_puts_unseen_first_then_order_and_sheet_others_keep_order(app):
     edge_cards = _today(_board(edge))["cards"]  # 엣지는 모두 미정 — 주문 · 장 번호 순 그대로
     assert [(c["order_id"], c["no"]) for c in edge_cards] == \
         [(c["order_id"], c["no"]) for c in sorted(edge_cards, key=lambda c: (c["order_pos"], c["no"]))]
-    # 순수 함수: 어느 파트든 미정 → 담당 → 완료(손 체크 포함), 검수는 검수 전(앞 파트 미완료)이 담당 뒤
+    # 순수 함수: 어느 파트든 미정 → 담당 → 완료(손 체크 포함) → 막힘. 검수 전(앞 파트 미완료)도 맨 뒤 한 묶음(UI 평가 D10, 2026-11-29)
     cards = [{"state": "done", "order_pos": 0, "no": 1}, {"state": "none", "order_pos": 0, "no": 2},
              {"state": "need", "order_pos": 0, "no": 3}, {"state": "hand", "order_pos": 0, "no": 4}]
     assert [c["no"] for c in sort_cards(cards, "cut")] == [2, 3, 1, 4]
     assert [c["no"] for c in sort_cards(cards, "edge")] == [2, 3, 1, 4]
     pre = {"state": "none", "order_pos": 0, "no": 5, "block": {"kind": "pre"}}
-    assert [c["no"] for c in sort_cards(cards + [pre], "inspect")] == [2, 3, 5, 1, 4]
+    assert [c["no"] for c in sort_cards(cards + [pre], "inspect")] == [2, 3, 1, 4, 5]
 
 
 def test_card_cap_200_reports_hidden_and_counts_everything(app):

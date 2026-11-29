@@ -36,8 +36,11 @@ JS = ROOT / "static/js/production"
 CHECK = ROOT / "tests/support/production_pen_node_checks.js"
 CSS = ROOT / "static/css/contexts/production/pen-record.css"
 PIN = "20261128q"
+VIEW_PIN = "20261129e"  # 보기 · 확대 JS(켬 · 꺼짐 같은 핀 — 2026-11-29 아래 줄 [크게] · [도면 수정 요청])
+CSS_PIN = "20261129a"  # pen-record.css 만 — 11-29 a: 보는 줄 이름 칸 안 줄임 · '‹ 닫기' 19px(UI 평가 G11 · D15)
 NOTE = {"version": 3, "by": "김재단", "at": "11/27 16:40", "view_url": "/api/files/view/orders/9/production/note3.png"}
-# 바탕 커밋(881aca26c) home_parts_overlays.html 의 도면 보기 — 스위치 꺼짐이면 한 글자도 같아야 한다(머리 줄 · 아래 줄)
+# 바탕 커밋(881aca26c) home_parts_overlays.html 의 도면 보기 — 스위치 꺼짐이면 한 글자도 같아야 한다(머리 줄 · 아래 줄).
+# 2026-11-29 아래 줄 [크게] · [도면 수정 요청](UI 평가 G9 · G5)은 켬 · 꺼짐 같이 더했다(아래 줄은 켬에서도 이 꼴 그대로)
 BASE_VIEWER = """<div class="pp-view" data-pp-viewer role="dialog" aria-modal="true" aria-labelledby="foms-part-view-title" hidden>
   <header class="foms-prod-home__bar pp-vtop">
     <h2 class="foms-prod-home__title" id="foms-part-view-title" data-pp-v-title>도면</h2>
@@ -49,6 +52,8 @@ BASE_VIEWER = """<div class="pp-view" data-pp-viewer role="dialog" aria-modal="t
     <b class="pp-page" data-pp-v-page>1 / 1</b>
     <button type="button" class="foms-prod-home__btn pp-nav" data-pp-v-step="1" aria-label="다음 장">▶</button>
     <span class="fph-dr__by pp-by" data-pp-v-by></span>
+    <button type="button" class="foms-prod-home__btn pp-vbig" data-pp-v-big aria-pressed="false">크게</button>
+    <button type="button" class="foms-prod-home__btn pp-vreq" data-pp-v-req hidden>도면 수정 요청</button>
     <span class="pp-vsp"></span>
     <button type="button" class="foms-prod-home__btn pp-close" data-pp-v-close>닫기</button>
     <span class="pp-vact" data-pp-v-act></span>
@@ -139,7 +144,8 @@ def test_꺼짐_화면은_새_마크업_0_이고_도면_보기가_바탕과_같�
     for marker in NEW_MARKERS:
         assert marker not in plain and marker not in noted, marker
     assert _stable(plain) == _stable(noted)
-    assert "foms-production-parts-viewer.js?v=20261127y" in plain and "foms-production-parts-zoom.js?v=20261127f" in plain  # 옛 핀 그대로
+    # 보기 · 확대 JS 는 켬 · 꺼짐 같은 파일 · 같은 핀(2026-11-29 아래 줄 [크게] · [도면 수정 요청] — test_production_viewer_bottom_1129)
+    assert f"foms-production-parts-viewer.js?v={VIEW_PIN}" in plain and f"foms-production-parts-zoom.js?v={VIEW_PIN}" in plain
 
 
 def test_꺼짐_작업_시트도_딱지_0(client, cohort, monkeypatch, app) -> None:
@@ -197,9 +203,9 @@ def test_켬_기록_있는_카드는_속성_넷과_딱지_바뀌기_전은_data_
     assert not re.search(r"<script[^>]+foms-production-pen", html)
     assert f'data-pp-pen-ink="/static/js/production/foms-production-pen-ink.js?v={PIN}"' in html
     assert f'data-pp-pen-js="/static/js/production/foms-production-pen.js?v={PIN}"' in html
-    assert f"pen-record.css?v={PIN}" in html
-    assert f"foms-production-parts-viewer.js?v={PIN}" in html and f"foms-production-parts-zoom.js?v={PIN}" in html
-    assert "20261127y" not in html  # 켬이면 새 핀만
+    assert f"pen-record.css?v={CSS_PIN}" in html
+    assert f"foms-production-parts-viewer.js?v={VIEW_PIN}" in html and f"foms-production-parts-zoom.js?v={VIEW_PIN}" in html
+    assert "20261127y" not in html and html.count("foms-production-parts-viewer.js") == 1  # 켬 · 꺼짐 같은 핀 하나
     cfg = json.loads(re.search(r'data-foms-parts-config="([^"]*)"', html).group(1).replace("&#34;", '"').replace("&quot;", '"'))
     assert cfg["pen"] == {"on": True, "can_write": True, "first": False}
 
@@ -223,7 +229,7 @@ def test_켬_작업_시트_작은_그림_딱지(client, cohort, monkeypatch, app
     html = client.get(url).get_data(as_text=True)
     th = re.search(r'<button type="button" class="foms-prod-page__th[^"]*"\s+data-foms-sheet-dwg-th="0".*?</button>', html, flags=re.S).group(0)
     assert '<b class="pp-ptag pp-ptag--th">생산 기록</b>' in th and "· 생산 기록\"" in th
-    assert html.count("pp-ptag--th") == 1 and f"pen-record.css?v={PIN}" in html
+    assert html.count("pp-ptag--th") == 1 and f"pen-record.css?v={CSS_PIN}" in html
 
 
 # --------------------------------------------------------------------------- #

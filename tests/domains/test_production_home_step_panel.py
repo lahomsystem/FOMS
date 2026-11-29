@@ -223,7 +223,8 @@ def test_보기만_계정은_공정_끝_단추_없이_보류_불량은_그대로
     pane = pane_html(html, a.id)
     assert "data-foms-step-finish" not in html and "data-foms-home-step-done" not in html
     assert "반장으로 지정된 계정만 작업할 수 있어요.</p>" in pane
-    assert "data-foms-sheet-defect-toggle" in pane and 'data-tablet-sheet-action="production-hold"' in pane
+    # [불량]은 그대로, [보류]는 반장 · 관리자만(보류 API 문과 같은 사람 — 2026-11-29 답 54)
+    assert "data-foms-sheet-defect-toggle" in pane and 'data-tablet-sheet-action="production-hold"' not in pane
     for cookies in ({"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "915"},
                     {"foms_ptr": "fine", "foms_vw": "wide", "foms_prod_edit": str(int(time.time()))}):
         set_cookies(client, cookies)

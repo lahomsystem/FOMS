@@ -247,7 +247,7 @@ def test_pc_and_door_outside_strips_are_byte_identical_to_before(app, client, co
 
 
 def test_strip_css_red_only_with_legend_and_fits_the_container_rule():
-    assert ".fph-sd__bar rect.is-x { fill: var(--fph-wait-300); }" in HOME_CSS  # PC 띠의 기다림 연두 그대로
+    assert ".fph-sd__bar rect.is-x { fill: var(--fph-hold-700); }" in HOME_CSS  # PC 띠의 기다림 = 막힘 짙은 주황(G6 2026-11-29 — 옛 연두)
     assert ".fph-strip:has(> .fph-lg) .fph-sd__bar rect.is-x { fill: var(--fph-dw-late); }" in HOME_CSS  # 설명이 있는 띠(태블릿)만 빨강
     lg = re.search(r"\n\.fph-lg \{([^}]*)\}", HOME_CSS).group(1)
     for piece in ("position: sticky;", "bottom: 0;", "flex-shrink: 0;", "padding: 6px 14px;", "border-top: 1px solid var(--fph-line);",

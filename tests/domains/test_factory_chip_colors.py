@@ -89,12 +89,14 @@ def _status() -> tuple[dict[str, str], dict[str, str]]:
     """같은 화면 상태 색 — 생산 · 출고 패킹 CSS 토큰에서 읽는다(바탕 · 글)."""
     tok = _tokens("static/css/contexts/production/home.css", "static/css/contexts/production/parts.css",
                   "static/css/contexts/production/pc.css", "static/css/components/foms-packing-factory.css")
+    # 상태 색 다섯 갈래(G6 2026-11-29): 도면 고치는 중 = 보류 주황(옛 --fph-revise-50 빨강), 어제부터 = 경고 빨강(옛 --fph-old-50 주황) —
+    # 둘은 이제 다른 토큰을 가리키는 이름이라 값이 있는 토큰으로 잰다. 미정 = 호박(--fph-warn-50 바탕 · --fph-holder-none 글)을 더했다.
     fills = {"완료": ("--fph-done-50", "--fph-done-300", "--foms-pf-done-50"), "작업 필요": ("--fph-need-50",),
-             "늦음": ("--fph-danger-50", "--fph-revise-50"), "보류 · 바뀜": ("--fph-hold-50", "--fph-old-50", "--fpc-hold-50"),
+             "늦음": ("--fph-danger-50", "--fph-old-300"), "보류 · 바뀜": ("--fph-hold-50", "--fpc-hold-50"), "미정": ("--fph-warn-50",),
              "기본 단추": ("--fph-brand", "--fph-brand-dark", "--fph-brand-50")}
     inks = {"완료": ("--fph-done-700", "--fph-done-800", "--fph-ok"), "작업 필요": ("--fph-need-700",),
             "늦음": ("--fph-dw-late", "--fph-danger"), "보류 · 바뀜": ("--fph-hold-700", "--fph-warn", "--fpc-hold"),
-            "기본 단추": ("--fph-brand", "--fph-brand-dark")}
+            "미정": ("--fph-holder-none",), "기본 단추": ("--fph-brand", "--fph-brand-dark")}
     return ({f"{k} {t}": tok[t] for k, ts in fills.items() for t in ts},
             {f"{k} {t}": tok[t] for k, ts in inks.items() for t in ts})
 

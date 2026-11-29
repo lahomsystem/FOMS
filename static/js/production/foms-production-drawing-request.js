@@ -1,10 +1,12 @@
 /* 생산 도면 판 [도면 수정 요청] 창 — 설계서 2026-11-25 §2-4 · §10 · N3(D4), 시안 04 ① ②.
- * 카드의 [도면 수정 요청](data-pp-req)을 누르면 창(#foms-part-request-modal, home_parts_overlays.html): "어느 도면인가요?"(그 사람이 요청할 수
- * 있는 그 주문 장 — 카드의 data-pp-req-opts, 누른 장이 미리 골라짐, 여러 장) · "사유"(꼭 적기) · "사진 (있으면 올려 주세요 · 3장까지)".
+ * 크게 보기 아래 줄 [도면 수정 요청](data-pp-v-req — 2026-11-29 UI 평가 G5 사장님 "크게 보기 아래 줄", 카드에서 옮김)을 누르면 지금 장 카드의
+ * 표(data-pp-req — 숨김 = 막힘)로 창(#foms-part-request-modal, home_parts_overlays.html): "어느 도면인가요?"(그 사람이 요청할 수
+ * 있는 그 주문 장 — 카드 표의 data-pp-req-opts, 보던 장이 미리 골라짐, 여러 장) · "사유"(꼭 적기) · "사진 (있으면 올려 주세요 · 3장까지)".
  * 사진은 고르는 즉시 한 장씩 POST …/production/drawing-request/photo(다시 고르면 바꿔 넣음 — 빼기 단추 없음). [요청 보내기] = POST
  * …/production/drawing-request {targets, note, photos} + 머리글 Idempotency-Key(같은 몸으로 다시 누르면 같은 열쇠 — 두 번 눌러도 한 건).
  * 되면 창을 닫고 "도면팀에 수정 요청을 보냈어요." · 보낸 도면 카드는 바로 '도면 고치는 중'(서버가 준 막힌 칸 — 도면 판과 같은 함수) ·
- * 그 카드의 [도면 수정 요청]은 숨긴다. 안 되면 서버 글을 창 안에(창은 그대로). fetch 는 try/catch + data.success 로 판정.
+ * 그 카드의 표는 숨기고 크게 보기를 다시 그린다(아래 줄 단추 · 파트 단추). 안 되면 서버 글을 창 안에(창은 그대로). fetch 는 try/catch + data.success 로 판정.
+ * 창의 Esc 는 창만 닫는다(뒤의 크게 보기는 그대로).
  * 셸 조각 교체로 다시 실행된다: 화면(root)마다 한 번(window.__FOMS_PROD_PARTS_BOUND.request). */
 (function () {
   'use strict';
@@ -91,13 +93,14 @@
       state.inert.forEach(function (n) { n.inert = false; });
     }
   }
-  function open(btn) {
-    var card = btn.closest('[data-pp-card]');
+  // mark = 카드 표(data-pp-req — 고르기 · 그 카드) · from = 누른 단추(닫으면 초점이 돌아갈 곳 — 크게 보기 아래 줄)
+  function open(mark, from) {
+    var card = mark.closest('[data-pp-card]');
     if (!card) { return; }
-    var opts = safeJsonParse(btn.getAttribute('data-pp-req-opts'), []) || [];
+    var opts = safeJsonParse(mark.getAttribute('data-pp-req-opts'), []) || [];
     var no = Number(card.getAttribute('data-no'));
     state = { orderId: card.getAttribute('data-order-id'), opts: opts, picked: {}, photos: [], uploading: 0, busy: false,
-      key: '', sentBody: '', opener: btn };
+      key: '', sentBody: '', opener: from || mark };
     if (opts.some(function (o) { return o.no === no; })) { state.picked[no] = true; }
     var who = card.querySelector('.fph-dr__nm b');
     q('[data-pp-rq-who]').textContent = (who ? who.textContent + ' ' : '') + '#' + state.orderId;
@@ -120,6 +123,13 @@
     modal.classList.remove('is-open');
     modal.hidden = true;
     if (opener && document.contains(opener) && !opener.hidden) { opener.focus(); }
+  }
+  // 크게 보기 아래 줄 단추 → 지금 장 카드의 표. 그 사이 막혔으면(30초 받아 오기 setBlock) 열지 않고 단추를 숨긴다(서버도 409 로 막는다)
+  function openFromViewer(btn) {
+    var board = window.FomsPartsBoard;
+    var card = board && typeof board.current === 'function' ? board.current() : null;
+    var mark = card && card.querySelector('[data-pp-req]');
+    if (mark && !mark.hidden) { open(mark, btn); } else { btn.hidden = true; }
   }
 
   // ── 사진(고르는 즉시 올림, 다시 고르면 바꿔 넣음) ──
@@ -204,7 +214,7 @@
       }
     });
   }
-  // 보낸 도면은 이제 막혔다 — 같은 주문 다른 카드 창 고르기에서도 빼고(서버 409 REQUEST_BLOCKED 와 같은 판정), 제 장이 빠진 카드 단추는 숨긴다
+  // 보낸 도면은 이제 막혔다 — 같은 주문 다른 카드 창 고르기에서도 빼고(서버 409 REQUEST_BLOCKED 와 같은 판정), 제 장이 빠진 카드 표는 숨긴다(아래 줄 단추가 따른다)
   function pruneOpts(orderId, numbers) {
     toArr(root.querySelectorAll('[data-pp-card]')).forEach(function (card) {
       var req = card.getAttribute('data-order-id') === String(orderId) && card.querySelector('[data-pp-req]');
@@ -239,6 +249,8 @@
         close();
         blockCards(mine.orderId, got.keys, got.block);
         pruneOpts(mine.orderId, (got.request && got.request.numbers) || []);
+        var board = window.FomsPartsBoard; // 열린 크게 보기도 같은 모습으로(아래 줄 단추 숨김 · 파트 단추 '도면 고치는 중')
+        if (board && typeof board.onCardUpdated === 'function') { board.onCardUpdated(); }
         setStatus(TEXT.sent);
         return;
       }
@@ -254,8 +266,8 @@
   root.addEventListener('click', function (e) {
     var t = e.target;
     if (!t || typeof t.closest !== 'function') { return; }
-    var opener = t.closest('[data-pp-req]');
-    if (opener && !modal.contains(opener)) { open(opener); return; }
+    var opener = t.closest('[data-pp-v-req]');
+    if (opener) { openFromViewer(opener); return; }
     if (!state) { return; }
     if (t === modal || t.closest('[data-pp-rq-close]')) { close(); return; }
     var pick = t.closest('[data-pp-rq-no]');
@@ -273,7 +285,7 @@
     onFiles(e.target.files);
     e.target.value = '';
   });
-  modal.addEventListener('keydown', function (e) { if (e.key === 'Escape') { close(); } });
+  modal.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }); // 뒤 크게 보기의 Esc(문서) 까지 안 간다
 
   window.FomsPartRequest = { open: open, close: close, send: send, onFiles: onFiles, state: function () { return state; } };
 })();

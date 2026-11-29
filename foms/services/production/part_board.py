@@ -137,9 +137,22 @@ def is_part_thumb_image(entry: dict[str, Any]) -> bool:
     return False
 
 
-def card_item_parts(sd: dict[str, Any], entry: dict[str, Any], row: dict[str, Any]) -> tuple[str, str, str]:
-    """카드 품목 글 조각 — ``item_uids``(없으면 마법사 시트)로 이은 품목 이름 + 첫 품목 치수 · 색, 못 이으면 지금 큰 줄 글(날짜 줄과 같은 값).
+def _linked_items(sd: dict[str, Any], entry: dict[str, Any]) -> tuple[list[dict[str, Any]], list[str]]:
+    """``item_uids``(없으면 마법사 시트)로 이은 품목들과 그 이름들(빈 이름 뺌) — 못 이으면 이름이 빈 목록."""
+    items = sd.get("items") if isinstance(sd.get("items"), list) else []
+    refs = {item_ref(items, i): it for i, it in enumerate(items) if isinstance(it, dict)}
+    linked = [refs[uid] for uid in file_item_uids(sd, entry) if uid in refs]
+    names = [str(it.get("product_name") or it.get("name") or "").strip() for it in linked]
+    return linked, [name for name in names if name]
 
+
+def card_item_parts(sd: dict[str, Any], entry: dict[str, Any], row: dict[str, Any]) -> tuple[str, str, str]:
+    """카드 품목 글 조각 — ``item_uids``(없으면 마법사 시트)로 이은 품목 이름 + 첫 품목 치수 · 색.
+
+    못 이은 장은 품목 이름만(지금 큰 줄 글 — 날짜 줄과 같은 값) · 치수 · 색 없음(UI 평가 G4, 사장님 2026-11-29 "품목 이름만" — 첫 품목
+    치수 · 색이 다른 품목 도면에 붙어 잘못 믿을 수 있다). 단 주문 품목이 하나뿐이면 못 이은 장도 그 품목 치수 · 색 그대로(사장님 답 53
+    "품목 하나면 치수 그대로" — 다른 품목이 없어 틀릴 일이 없다, 운영 90일 못 이은 장 150 중 87). '도면 없음' 주문 카드(key @order)는
+    장이 아니라 주문 전체라 큰 줄 글 · 첫 품목 치수 · 색 그대로. 확인 창 알림 줄 · 크게 보기 아래 글은 카드 글(.pp-item)을 베껴 같이 따라간다.
     색 = 날짜 줄 · 작업 시트의 판 색과 같은 규칙(``_production_material`` — 색 · 자재 · 마감 칸 중 처음 찬 것). 카드 줄은 "치수 · 색 · 품목 이름"
     순서로 그린다(UI 평가 G3, 2026-11-28 — 한 줄 말줄임이 품목 이름 쪽을 자른다).
 
@@ -149,22 +162,25 @@ def card_item_parts(sd: dict[str, Any], entry: dict[str, Any], row: dict[str, An
         row: 첫 화면 행(``v3_product_label`` · ``v3_spec_display`` · ``v3_material``).
 
     Returns:
-        ``(품목 이름, 치수, 색)``.
+        ``(품목 이름, 치수, 색)`` — 품목이 둘 이상인 주문의 못 이은 장은 ``(품목 이름, "", "")``.
     """
-    items = sd.get("items") if isinstance(sd.get("items"), list) else []
-    refs = {item_ref(items, i): it for i, it in enumerate(items) if isinstance(it, dict)}
-    linked = [refs[uid] for uid in file_item_uids(sd, entry) if uid in refs]
-    names = [str(it.get("product_name") or it.get("name") or "").strip() for it in linked]
-    names = [name for name in names if name]
+    linked, names = _linked_items(sd, entry)
     if names:
         return ", ".join(names), _production_spec_display(linked[0]), _production_material(linked[0])
-    return str(row.get("v3_product_label") or ""), str(row.get("v3_spec_display") or ""), str(row.get("v3_material") or "")
+    label = str(row.get("v3_product_label") or "")
+    items = sd.get("items") if isinstance(sd.get("items"), list) else []
+    if is_order_entry(entry) or sum(1 for it in items if isinstance(it, dict)) == 1:
+        return label, str(row.get("v3_spec_display") or ""), str(row.get("v3_material") or "")
+    return label, "", ""
 
 
 def card_item_text(sd: dict[str, Any], entry: dict[str, Any], row: dict[str, Any]) -> tuple[str, str]:
-    """카드 품목 글 ``(품목 이름, 치수)`` — :func:`card_item_parts` 의 앞 둘(PC 도면 목록 창이 쓴다)."""
-    name, spec, _color = card_item_parts(sd, entry, row)
-    return name, spec
+    """PC 도면 목록 창 품목 글 ``(품목 이름, 치수)`` — 이은 품목은 카드와 같고, 못 이으면 지금 큰 줄 글 · 첫 품목 치수 그대로
+    (태블릿 카드만 고친 G4 밖 — PC 창은 바꾸지 않았다)."""
+    linked, names = _linked_items(sd, entry)
+    if names:
+        return ", ".join(names), _production_spec_display(linked[0])
+    return str(row.get("v3_product_label") or ""), str(row.get("v3_spec_display") or "")
 
 
 def _prev_name(snap: MarkSnapshot) -> str:
@@ -302,9 +318,10 @@ def build_card(row: dict[str, Any], entry: dict[str, Any], position: tuple[int, 
 
 
 def sort_cards(cards: list[dict[str, Any]], part: str, mine: bool = False) -> list[dict[str, Any]]:
-    """카드 순서 — 모든 파트 남은 일 앞 · 완료 뒤(설계서 2026-11-23 §8-1 '판 순서', :func:`sort_rank`), 묶음 안은 주문 · 장 번호 순.
+    """카드 순서 — 모든 파트 남은 일 앞 · 완료 뒤 · 막힌 카드 맨 뒤(설계서 2026-11-23 §8-1 '판 순서' + UI 평가 G2 · D10, :func:`sort_rank`),
+    묶음 안은 주문 · 장 번호 순(같은 주문 장끼리 붙는다).
 
-    재단 · 엣지 · 조립 = 미정 → 담당 → 완료, 검수 = 검수 할 수 있음 → 담당 → 검수 전 → 완료. 주문 순서는 만들 것 줄 순서
+    미정(검수 = 검수 할 수 있음) → 담당 → 완료 → 막힘(보류 · 도면 수정 중 · 검수 전 '… 미완료'). 주문 순서는 만들 것 줄 순서
     (``order_pos``) 그대로다. ``mine``(파트 계정 보기)이면 내 몫이 작업 중인 장([내 작업] 칸이 세는 ``in_need``)이 맨 앞(2026-11-27).
     """
     first = (lambda c: 0 if c.get("in_need") else 1) if mine else (lambda c: 0)

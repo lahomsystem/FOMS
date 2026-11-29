@@ -74,7 +74,8 @@ def test_board_request_dialog_end_to_end(client, cohort, tmp_path):
                                           {"key": f"orders/{seed.id}/drawing_gateway/revisions/b.jpg", "filename": "b.jpg"}]}
     assert out["closed"] is True and out["status"] == "도면팀에 수정 요청을 보냈어요."
     assert out["blocked"] == ["1", "2"] and set(out["blockWhy"]) == {REVISING} and out["rendered"] == [seed.keys[0], seed.keys[1]]
-    assert out["hiddenReq"] == ["1", "2"]                                                  # 남은 장(도면 3)은 단추 그대로
+    assert out["hiddenReq"] == ["1", "2"]                                                  # 남은 장(도면 3)은 표 그대로
+    assert out["refreshed"] == 1   # 창은 크게 보기 아래 줄에서 연다(2026-11-29 G5) — 보낸 뒤 열린 크게 보기도 다시 그림(아래 줄 단추 · 파트 단추)
     assert out["optsLeft"] == [["1", [3]], ["2", [3]], ["3", [3]]]                         # 보낸 장은 다른 카드 창 고르기에서도 빠짐
 
 

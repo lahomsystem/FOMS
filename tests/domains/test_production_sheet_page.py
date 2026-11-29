@@ -22,8 +22,10 @@ ROOT = Path(__file__).resolve().parents[2]
 SHEET_URL = "/erp/production/sheet/{id}"
 
 
-def _make_user(client, username: str, team: str | None, role: str = "STAFF") -> User:
-    user = User(username=username, password=generate_password_hash("pw"), role=role, team=team, name=username, is_active=True)
+def _make_user(client, username: str, team: str | None, role: str = "STAFF", *, lead: bool | None = None) -> User:
+    """``lead=True`` = 반장 — 주문 전체 단추([보류] · [제작 시작] · [제작 시작 취소] · [제작 완료])는 반장 · 관리자에게만 그린다(UI 평가 G10, 2026-11-29)."""
+    user = User(username=username, password=generate_password_hash("pw"), role=role, team=team, name=username, is_active=True,
+                production_lead=lead)
     db_session.add(user)
     db_session.commit()
     with client.session_transaction() as sess:
@@ -118,10 +120,8 @@ def test_생산팀은_전체_화면_시트에서_도면_연락처_공정_단추�
     # 불량: 최근 1줄 + 칩 4
     assert "최근 불량 · 파손" in html
     assert html.count("data-foms-sheet-defect-reason=") == 4
-    # 단추: 제작중 → 보류 · 제작 취소 · 제작 완료(옆 시트와 같은 계약, 글만 제작 완료)
-    assert 'data-tablet-sheet-action="production-hold"' in html
-    assert 'data-tablet-sheet-action="production-cancel"' in html
-    assert 'data-tablet-sheet-action="production-complete"' in html and ">제작 완료<" in html
+    # 단추: 반장 아닌 생산팀은 [불량 알리기]만(UI 평가 G10, 2026-11-29) — 주문 전체 단추는 반장 · 관리자만
+    assert "data-foms-sheet-defect-toggle" in html and "data-tablet-sheet-action=\"production-" not in html
     assert "생산 완료" not in html
     # 특이사항, 금액 없음(D7)
     assert "모서리 라운드 처리" in html
@@ -131,10 +131,17 @@ def test_생산팀은_전체_화면_시트에서_도면_연락처_공정_단추�
     assert "js/production/foms-production-sheet-page.js" in html and "css/contexts/production/sheet.css" in html
     # 쿼리 수: 사용자·주문·run·게이트·변경 이벤트 정도 — N+1 없음
     assert n_queries <= 14, n_queries
+    # 반장: 제작중 → 보류 · 제작 취소 · 제작 완료(옆 시트와 같은 계약, 글만 제작 완료)
+    _make_user(client, "sheet_prod_lead", "PRODUCTION", lead=True)
+    html = client.get(SHEET_URL.format(id=order.id)).get_data(as_text=True)
+    assert 'data-tablet-sheet-action="production-hold"' in html
+    assert 'data-tablet-sheet-action="production-cancel"' in html
+    assert 'data-tablet-sheet-action="production-complete"' in html and ">제작 완료<" in html
+    assert "생산 완료" not in html
 
 
 def test_제작대기_주문은_제작_시작_단추를_보인다(client) -> None:
-    _make_user(client, "sheet_prod_staff2", "PRODUCTION")
+    _make_user(client, "sheet_prod_staff2", "PRODUCTION", lead=True)
     order = _seed_order(with_run=False)
     html = client.get(SHEET_URL.format(id=order.id)).get_data(as_text=True)
     assert 'data-tablet-sheet-action="production-start"' in html and ">제작 시작<" in html
@@ -197,7 +204,7 @@ def _complete_button(html: str) -> str:
 def test_검수_전_제작_완료는_회색이고_누를_수_없다(client) -> None:
     """회색 · 막힘은 그대로 — 2026-11-22 부터 진짜 disabled 없이 aria-disabled 만(누르면 남은 공정을 알린다,
     test_production_sheet_tap_explains)."""
-    _make_user(client, "sheet_prod_gate1", "PRODUCTION")
+    _make_user(client, "sheet_prod_gate1", "PRODUCTION", lead=True)
     order = _seed_order()  # 공정 1/4
     html = client.get(SHEET_URL.format(id=order.id)).get_data(as_text=True)
     btn = _complete_button(html)
@@ -207,7 +214,7 @@ def test_검수_전_제작_완료는_회색이고_누를_수_없다(client) -> N
 
 
 def test_검수까지_끝나면_제작_완료가_파랗다(client) -> None:
-    _make_user(client, "sheet_prod_gate2", "PRODUCTION")
+    _make_user(client, "sheet_prod_gate2", "PRODUCTION", lead=True)
     order = _seed_order()
     _all_steps_done(order)
     html = client.get(SHEET_URL.format(id=order.id)).get_data(as_text=True)
@@ -220,7 +227,7 @@ def test_검수까지_끝나면_제작_완료가_파랗다(client) -> None:
 
 def test_공정_칸을_한_칸도_안_켠_주문은_제작_완료가_파랗다(client) -> None:
     """11-21 사용자 "공정 칸을 쓴 주문만 막기": 한 칸도 안 켠 주문은 규칙 밖 — 서버가 그대로 완료시키니 단추도 파랑."""
-    _make_user(client, "sheet_prod_gate3", "PRODUCTION")
+    _make_user(client, "sheet_prod_gate3", "PRODUCTION", lead=True)
     order = _seed_order()
     sd = dict(order.structured_data)
     sd["production"] = dict(sd["production"], steps=[dict(s, done=False, at=None, by_name=None)
@@ -234,7 +241,7 @@ def test_공정_칸을_한_칸도_안_켠_주문은_제작_완료가_파랗다(c
 
 
 def test_아래_단추_줄_지금_여기_치수_연결_한_줄(client) -> None:
-    _make_user(client, "sheet_prod_foot", "PRODUCTION")
+    _make_user(client, "sheet_prod_foot", "PRODUCTION", lead=True)
     order = _seed_order()
     html = client.get(SHEET_URL.format(id=order.id)).get_data(as_text=True)
     side = html.split('class="foms-prod-page__side"', 1)[1]

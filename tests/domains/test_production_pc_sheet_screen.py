@@ -146,10 +146,11 @@ def test_pc_css_창_덩이는_본문_15px_이상_단추_46px_토큰은_도면_�
     assert sizes and min(sizes) >= 15 and "font-size: " not in re.sub(r"font-size: calc\(\d+px \* var\(--foms-fs, 1\)\)", "", block)
     assert block.count("min-height: 46px") == 2 and "!important" not in block  # 단추 46px = 80% 배율에서 보이는 36.8px
     parts = (ROOT / "static/css/contexts/production/parts.css").read_text(encoding="utf-8")
-    tok = dict(re.findall(r"(--f(?:ph|pc)-[a-z0-9-]+):\s*(#[0-9a-f]{6});", css + parts))
+    raw = dict(re.findall(r"(--f(?:ph|pc)-[a-z0-9-]+):\s*([^;]+);", css + parts))
+    tok = {k: raw.get(v.strip()[4:-1], v).strip() if v.strip().startswith("var(") else v.strip() for k, v in raw.items()}  # var() 한 번 풀기
     for name in ("need-50", "need-700", "done-50", "done-800", "basic-50", "basic-700"):
         assert tok[f"--fpc-{name}"] == tok[f"--fph-{name}"], name
-    bgs = [hex_rgb(tok[f"--fpc-{k}"]) for k in ("need-50", "done-50", "basic-50")]
+    bgs = [hex_rgb(tok[f"--fpc-{k}"]) for k in ("need-50", "done-50", "basic-50")]  # 기본 하늘 그대로(G6 뒤 사장님 답 52)
     for i in range(3):
         for j in range(i + 1, 3):
             normal, deu, pro = pair_distances(bgs[i], bgs[j])

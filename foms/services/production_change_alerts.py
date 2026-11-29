@@ -41,6 +41,7 @@ from foms.services.production_dashboard_display import (
 )
 from foms.services.production_read_model import fetch_production_current_run_ids
 from foms.services.orders.drawing_transfer_plan import changed_detail
+from foms.services.production.change_tag import REVISION_REQUEST_LABEL
 from foms.services.production.factory_constants import factory_label
 from foms.services.orders.drawing_fix import numbers_text
 from foms.services.orders.drawing_fix_marks import FIX_STARTED_EVENT, FIX_STOPPED_EVENT, written_by_current_stage_move
@@ -277,7 +278,7 @@ def _build_change_lists(
             # 생산·시공 단계 도면팀 바로 반영은 영업 확인 없이 최종이 된다 — 생산이 따로 알아보게.
             label = "도면 바뀜(바로 반영)" if entry.get("hotfix") else "도면 재전달"
         elif action == "REQUEST_REVISION":
-            label = "도면 수정요청"
+            label = REVISION_REQUEST_LABEL  # 카드 표는 이 줄만 오면 "도면 수정 중"(change_tag, UI 평가 G12)
         else:
             continue
         note = entry.get("note")

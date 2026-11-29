@@ -62,9 +62,12 @@
         {% if c.replaced %}<span class="pp-replaced">{{ c.replaced.label }}</span>{% endif %}
         <span class="fph-dr__by pp-by{% if c.tag %} has-tag{% endif %}">{% for o in c.others %}<span class="fph-by pp-w-{{ o.tone }}" data-pp-other="{{ o.part }}"><i>{{ o.label }}</i> {{ o.word }}</span>{% endfor %}{{ pp_tag(c) }}</span>
         {%- set req_opts = (pb.req_opts or {}).get(c.order_id) %}{% if req_opts and not c.order_card and not (c.order_block and c.order_block.kind == 'revise') and req_opts | selectattr('no', 'equalto', c.no) | list %}
-        {#- [도면 수정 요청](설계서 2026-11-25 §2-4 · N3) — 그 공장 도면 위, 막히지 않은 장에만(막히면 '도면 고치는 중' 칸이 대신). 창 고르기 = 이 사람이
-           요청할 수 있는 그 주문 장(관리자 · 반장 모든 장, 파트 계정 자기 공장 장). 카드 단추 칸(data-pp-actbox) 밖이라 카드 고치기가 안 지운다. #}
-        <button type="button" class="foms-prod-home__btn pp-req" data-pp-req data-pp-req-opts="{{ req_opts | tojson | forceescape }}">도면 수정 요청</button>
+        {#- [도면 수정 요청](설계서 2026-11-25 §2-4 · N3) 표 — 단추는 카드가 아니라 크게 보기 아래 줄에 있다(UI 평가 G5, 사장님 2026-11-29 "크게 보기
+           아래 줄" — 카드 키 44px 줄임). 카드엔 보이지 않는 표(.pp-req)만: 이 표가 있고 숨지 않은 장에서만 아래 줄 단추(home_parts_overlays.html
+           data-pp-v-req)가 보이고, 창은 이 표의 고르기로 연다. 그 공장 도면 위, 막히지 않은 장에만(막히면 '도면 고치는 중' 칸이 대신) · 숨김(hidden) =
+           그 뒤 막힘(parts.js setBlock · drawing-request.js pruneOpts). 창 고르기 = 이 사람이 요청할 수 있는 그 주문 장(관리자 · 반장 모든 장,
+           파트 계정 자기 공장 장). 카드 단추 칸(data-pp-actbox) 밖이라 카드 고치기가 안 지운다. #}
+        <span class="pp-req" data-pp-req data-pp-req-opts="{{ req_opts | tojson | forceescape }}"></span>
         {%- endif %}
         <div class="pp-actbox" data-pp-actbox><p class="pp-why" id="pp-why-{{ c.order_id }}-{{ c.no }}{{ sfx }}" role="status" hidden></p>{% if sfx %}{{ pp_act(c, pb, is_cut) | replace('pp-why-' ~ c.order_id ~ '-' ~ c.no, 'pp-why-' ~ c.order_id ~ '-' ~ c.no ~ sfx) }}{% else %}{{ pp_act(c, pb, is_cut) }}{% endif %}</div>
       </article>
@@ -198,4 +201,5 @@
     {% endif %}
   </div>
 </div>
-{% if part_board %}<p class="pp-rotate">도면은 태블릿을 가로로 두면 보여요.</p>{% endif %}{% endif %}
+{% if part_board %}{# 폰(화면 긴 변 992 미만 — foms_scr, 템플릿 값 wide_only_surfaces 가 false)은 가로로 돌려도 판을 못 본다(UI 평가 D11).
+   세로로 든 태블릿 · 기기를 모르는 첫 요청은 지금 글 #}{% if wide_only_surfaces is sameas false %}<p class="pp-rotate">도면은 태블릿에서 보여요.</p>{% else %}<p class="pp-rotate">도면은 태블릿을 가로로 두면 보여요.</p>{% endif %}{% endif %}{% endif %}
