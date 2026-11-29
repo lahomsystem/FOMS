@@ -237,16 +237,21 @@ def _hold_flow(client, tmp_path):
     login(client, kim)
     page = tmp_path / "kim.html"
     page.write_text(_page(client, HOME_NONE), encoding="utf-8")
+    boss = make_user("박반장", lead=True)  # 보류 API 는 반장 · 관리자만(2026-11-29 답 54)
+    login(client, boss)
     held = client.post(f"/api/orders/{order.id}/production/hold", json={"active": True, "reason": "자재 기다림"})
-    assert held.status_code == 200, held.get_json()  # 사무실이 보류로 돌림(진짜 보류 API — 화면은 모름)
-    return order, kim, page
+    assert held.status_code == 200, held.get_json()  # 반장이 보류로 돌림(진짜 보류 API — 화면은 모름)
+    login(client, kim)
+    return order, kim, page, boss
 
 
 def test_js_sync_redraws_the_orders_cards_as_held_and_back(client, cohort, tmp_path):
-    order, _kim, page = _hold_flow(client, tmp_path)
+    order, kim, page, boss = _hold_flow(client, tmp_path)
     held = _synced(client, order.id)
+    login(client, boss)
     released = client.post(f"/api/orders/{order.id}/production/hold", json={"active": False})  # 보류 풀기 = 버전 +1(막힘 캐시 새로)
     assert released.status_code == 200, released.get_json()
+    login(client, kim)
     free = _synced(client, order.id)
     assert free["data"]["blocks"][str(order.id)]["all"] is None
     res = _node(page, {"sync": True, "gets": [held, free],
@@ -286,7 +291,7 @@ def test_js_sync_skips_a_card_in_the_confirm_window_and_draws_it_on_the_next_syn
 
 
 def test_js_refusal_redraws_every_card_of_that_order_at_once(client, cohort, tmp_path):
-    order, kim, page = _hold_flow(client, tmp_path)
+    order, kim, page, _boss = _hold_flow(client, tmp_path)
     refused = mark(client, order, 0, "cut", "take", "none")
     assert refused.status_code == 409 and code(refused) == "HOLD_ACTIVE"
     res = _node(page, {"sync": True, "posts": [{"__status": 409, "body": refused.get_json()}], "gets": [_synced(client, order.id)],

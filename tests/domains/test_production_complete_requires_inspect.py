@@ -53,8 +53,8 @@ def _read(rel: str) -> str:
 
 def _user(*, role: str = "STAFF", team: str | None = "PRODUCTION", part: str | None = None, lead: bool | None = None) -> User:
     n = next(_seq)
-    user = User(username=f"inspect_gate_{n}", password=generate_password_hash("pw"), role=role, team=team,
-                name=f"가짜작업자{n}", is_active=True, production_part=part, production_lead=lead)
+    user = User(username=f"inspect_gate_{n}", password=generate_password_hash("pw"), role=role, team=team, production_part=part,  # 파트 없는 생산팀 = 반장(답 54)
+                name=f"가짜작업자{n}", is_active=True, production_lead=lead if lead is not None else (team == "PRODUCTION" and role != "ADMIN" and part is None) or None)
     db_session.add(user)
     db_session.commit()
     return user

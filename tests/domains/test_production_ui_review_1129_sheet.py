@@ -121,12 +121,12 @@ def test_G10_패킹은_제_판정_그대로_파트_계정과_반장이_같다(cl
     assert seen[0] == seen[1], seen
 
 
-def test_G10_단추가_부르는_API_는_그대로다() -> None:
-    """보고용 — 시트에서 뺀 단추 넷의 API 는 생산 쓰기 문(_production_steps_edit_required)만 건다(반장 문 없음)."""
+def test_G10_단추가_부르는_API_도_반장_관리자_문을_지난다() -> None:
+    """2026-11-29 답 54 "서버도 막기" — 시트에서 뺀 단추 넷의 API 는 생산 쓰기 문 뒤에 반장 · 관리자 문(test_production_lead_gate_1129)."""
     src = _read("foms/api/production/orders.py")
     for path in ("start", "complete", "cancel", "hold"):
         head = src.split(f'route("/<int:order_id>/production/{path}", methods=["POST"])', 1)[1].split("def ", 1)[0]
-        assert "@_production_steps_edit_required" in head and "lead_or_admin_required" not in head, path
+        assert "@_production_steps_edit_required" in head and "@lead_or_admin_required(" in head, path
 
 
 # --------------------------------------------------------------------------- #

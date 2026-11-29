@@ -67,7 +67,7 @@ def _request_revision(client, oid: int, sales) -> None:
 # --------------------------------------------------------------------------- #
 def test_badge_and_start_block_follow_revision_then_vanish_on_receipt(client):
     oid, sales, drafter = _walk_to_production_waiting(client, "flow")
-    prod = seed_user("pb_p_flow", team="PRODUCTION")
+    prod = seed_user("pb_p_flow", team="PRODUCTION", lead=True)
 
     # 음성 대조(모집단 안): 수령 확정된 생산 대기 주문 — 막힌 이유 없음.
     login_as(client, prod)
@@ -118,7 +118,7 @@ def test_admin_sees_warning_start_button_and_reason_then_punches(client):
 
 def test_badge_shows_while_in_progress_but_does_not_block(client):
     """이미 만드는 중(run 있음)이면 막지 않는다."""
-    prod = seed_user("pb_p_run", team="PRODUCTION")
+    prod = seed_user("pb_p_run", team="PRODUCTION", lead=True)
     running = seed_erp_order("PRODUCTION", **confirmed_drawing_sd(drawing_status="RETURNED"))
     db_session.add(ProductionRun(order_id=running, status="IN_PROGRESS", steps=[], defects=[], is_current=True))
     db_session.commit()
@@ -130,7 +130,7 @@ def test_confirm_compat_waiting_row_blocks_on_allowlist_like_server(client):
     """CONFIRM 호환 제작 대기(퀘스트 완료)는 허용 목록 — 기록 없음(NONE)도 막힌다."""
     from tests.support.quest_seed import confirm_quest_completed
 
-    prod = seed_user("pb_p_cc", team="PRODUCTION")
+    prod = seed_user("pb_p_cc", team="PRODUCTION", lead=True)
     sales = seed_user("pb_s_cc", team="SALES")
     oid = seed_erp_order("CONFIRM", sales=sales, quests=[confirm_quest_completed()])
     login_as(client, prod)

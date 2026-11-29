@@ -38,7 +38,7 @@ def _make_user(*, role: str = "ADMIN", team: str | None = None) -> int:
     """행위자 1명을 만들고 id 만 돌려준다(요청 teardown 후 detach 회피)."""
     n = next(_counter)
     user = User(username=f"p4-c1-{n}", password=generate_password_hash("pw"), role=role,
-                team=team, name=f"작업자{n}", is_active=True)
+                team=team, name=f"작업자{n}", is_active=True, production_lead=True if team == "PRODUCTION" and role != "ADMIN" else None)  # 생산팀 = 반장(제작 시작 · 완료 · 취소 · 보류 API 는 반장 · 관리자만 — 2026-11-29 답 54)
     db_session.add(user)
     db_session.commit()
     return user.id
