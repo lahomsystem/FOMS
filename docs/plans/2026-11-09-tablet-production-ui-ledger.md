@@ -3226,6 +3226,9 @@
   - 일꾼 둘(바탕 `016d67fb4`): `fix-hold-gate`(b1 `work/fix-hold-gate`) · `fix-user-save`(b2 `work/fix-user-save`).
 - **운영 스위치 둘 켬**(답 71, 16:52): `scratchpad/rw_switch_prod.py`(GraphQL, 가드 = 프로젝트 이름 FOMS-PRODUCTION · 도메인에 lahom-production 이 든 서비스 하나 = `web` · 스위치 둘만) → `FOMS_PRODUCTION_PEN_RECORD=on` · `FOMS_PRODUCTION_FLOOR_ALARM=on`(앞: 둘 다 없음, 한 번에 넣어 재배포 한 번). web 재배포 `b44388a6`(운영 머리 = 다른 창 #944, 내 #943 포함) BUILDING → SUCCESS(16:54). WORKER · SIDEFX · cron 은 안 건드림(WORKER 의 '오늘 나갈 주문' 띠는 꺼진 그대로). 운영 계정으로 들어가 보지는 않음(잠금 그대로) — 화면 확인은 사장님 몫. 되돌리기 = 같은 스크립트로 값 지우거나 off + 재배포.
   - 펜 단추는 계정마다 펜 칸(`production_pen_write` · `production_pen_first`)을 켜야 보인다 — 운영은 아직 아무도 안 켬. **계정 저장 오류(답 70)가 고쳐지기 전에 직원 계정을 저장하면 그 직원 로그인이 풀린다** → 사장님께 알림.
+- **fix-hold-gate 끝**(`60a3c42bd` → 세션 `52f09d65b`, 부딪힘 0. 내가 본 것: `complete_order.py` diff 22줄 · 새 시험 + 끝내기 시험 종료 0). 검수 직원 + 보류 주문 + `release_hold:true` = 전 200(보류 풀리고 시공 대기) → 후 403 `LEAD_REQUIRED` "[보류 해제]는 반장이나 관리자만 할 수 있어요."(아무것도 안 씀). 판정 = [보류 해제] 문과 같은 `can_revert_completed`. 반장 · 관리자 · 보류 아닌 주문은 그대로. 공장 완료 길은 구멍 없음(보류면 누구든 409). 일꾼 보고: 넓은 시험 `3904 passed, 1 skipped` · harness `688 passed`.
+  - 일꾼이 정한 것: 거절 꼴 403 `LEAD_REQUIRED`(409 `HOLD_ACTIVE` 아님 — 까닭이 보이게).
+  - 찾은 것(안 고침 · 사장님께 알릴 것): ① 검수 직원이 작업 시트를 연 뒤 반장이 보류를 걸면, 검수 직원 [제작 완료]에 "보류를 해제하고 진행할까요?" 창이 뜨고(`tablet-domain-sheets.js:129`) 눌러도 이제 403 글이 뜸 — 그 창을 검수 직원에게 안 띄울지는 화면 일 ② 반장이 `release_hold` 로 완료하면 `production.hold` 만 풀리고 `workflow.hold.active` · `order.status = ON_HOLD` 가 남음(`order_write_helpers.py:205` — 원래부터).
 - 13:33 claude_master 잠금 = 다른 창(foms-ed, 온톨로지 — 운영 계산기 옵션 넣기 스크립트 끝 잠금). 그 창은 내 "끝" 한 줄을 기다렸다가 풀기 → 넣기 → 잠금 하기로. 사진 `scratchpad/pen_staging/shots/`(스테이징 — 진짜 같은 손님 이름, 밖에 안 냄) · `scratchpad/sim/w1129b_pen/shots/`(로컬).
 
 ### 지금 상태(옛 기록 — 11-27 낮, CTX-GATE 55%. 최신은 바로 위 절들)
