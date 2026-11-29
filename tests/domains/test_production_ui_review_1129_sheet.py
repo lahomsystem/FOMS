@@ -7,7 +7,7 @@
 * D15 펜 켬 크게 보기: 위 '‹ 닫기' 글 = 아래 '닫기'(parts.css .pp-close)와 같은 크기.
 * D11 폰 첫 화면: 폰(화면 긴 변 992 미만 — ``foms_scr``, 템플릿 ``wide_only_surfaces``)은 "도면은 태블릿에서 보여요.", 세로로 든 태블릿 ·
   기기를 모르는 첫 요청은 지금 글.
-* D1 끊김: 머리 줄 '방금 받음' 자리에 받은 시각(빨간 띠와 같은 시각). D2 날 장 받기: 서버 오류(500) 글과 끊김 글을 가른다.
+* D1 끊김: 머리 줄 '방금 받음' 자리에 받은 시각만("20:23" — 빨간 띠와 같은 시각, 태블릿 · 폰 같은 글). D2 날 장 받기: 서버 오류(500) 글과 끊김 글을 가른다.
 
 되돌리면 실패: 파트 계정 시트에 주문 전체 단추가 다시 보임 · 반장 · 관리자 시트에서 단추가 사라짐 · 이름 칸이 다시 줄어듦 · 위 닫기 글이
 아래와 다름 · 폰에 '가로로 두면' · 세로 태블릿 글이 바뀜 · 끊김에 '방금 받음' · 500 에 '연결이 끊겼어요'. 이름 · 번호는 모두 지어낸 값이다.
@@ -201,7 +201,7 @@ def test_D1_D2_원문_계약과_핀() -> None:
     assert f"var SERVER_TEXT = '{SERVER}';" in days and f"var OFFLINE_TEXT = '{OFFLINE}';" in days
     assert "if (answered && navigator.onLine !== false) { setDayBusy(false, SERVER_TEXT); return; }" in days
     home = _read("static/js/production/foms-production-home.js")
-    assert "sync.textContent = !navigator.onLine ? hm + '에 받음'" in home
+    assert "sync.textContent = !navigator.onLine ? hm : (minutes < 1 ? '방금 받음'" in home and "'에 받음'" not in home
     assert "function onlineState() { root.classList.toggle('is-offline', !navigator.onLine); tick(); }" in home
     for rel, src in (("foms-production-home.js", home), ("foms-production-home-days.js", days)):
         assert len(src.splitlines()) < 300, rel
