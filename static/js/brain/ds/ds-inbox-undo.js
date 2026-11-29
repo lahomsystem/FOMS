@@ -5,9 +5,10 @@
  * [data-ds-inbox-undo] 에 '방금 정한 것 「제목」 [되돌리기]' 를 보인다. 누르면 POST /api/brain/proposals/<번호>/reopen
  * {undo_edit} — 서버가 내가 하루 안에 거절한 제안만 다시 열고, 그 답으로 넣은 지식 고침(undo_edit)은 앞 글로 되돌린다.
  * 합치기 카드 승인 바로 뒤에는 같은 줄의 단추가 [합치기 되돌리기]가 되고 POST …/<번호>/merge-undo 를 부른다(설계 글 2026-11-29 6절).
+ * 묶음 · 결정 기록 카드 승인 바로 뒤에는 [되돌리기]가 POST …/<번호>/bundle-undo 를 부른다(cq-ruler 3단계 5).
  * 새로 고쳐도 남게 이 탭에만 기억한다(sessionStorage · 30분 — 저장이 막히면 이 화면에서만). 다음 결정이 오면 그 결정으로
  * 바뀐다(되돌릴 수 있는 것은 마지막 하나).
- * FOMS_DS_INBOX_UNDO = { offer({id, edit, title, merge}), clear() }. 글은 textContent 만 · 요청은 brain-dom.js 한 곳 · 듣개는 한 번만.
+ * FOMS_DS_INBOX_UNDO = { offer({id, edit, title, merge, bundle}), clear() }. 글은 textContent 만 · 요청은 brain-dom.js 한 곳 · 듣개는 한 번만.
  */
 (function () {
   'use strict';
@@ -59,7 +60,7 @@
     if (!info || !(Number(info.id) > 0)) return;
     last = { id: Number(info.id), edit: Number(info.edit) > 0 ? Number(info.edit) : null,
              link: Number(info.link) > 0 ? Number(info.link) : null,
-             title: String(info.title || '').slice(0, 60), merge: !!info.merge, at: Date.now() };
+             title: String(info.title || '').slice(0, 60), merge: !!info.merge, bundle: !!info.bundle, at: Date.now() };
     store(last);
     show();
   }
@@ -75,7 +76,8 @@
     var status = c.root.querySelector('[data-ds-inbox-status]');
     button.disabled = true;
     dom.setStatus(status, '되돌리는 중…');
-    var res = await dom.postJson(c.urls.proposals + '/' + last.id + (last.merge ? '/merge-undo' : '/reopen'),
+    var path = last.merge ? '/merge-undo' : last.bundle ? '/bundle-undo' : '/reopen';  // 묶음 · 결정 기록 — 만든 항목 지우기
+    var res = await dom.postJson(c.urls.proposals + '/' + last.id + path,
                                  last.edit ? { undo_edit: last.edit } : last.link ? { undo_link: last.link } : {});
     if (!res.ok) {
       var gone = res.status === 404 || (res.data && res.data.code === 'BRAIN_TARGET');  // 이미 되돌렸거나 되돌릴 수 없는 것

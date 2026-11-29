@@ -114,8 +114,9 @@
         return;
       }
       var body = review.applyBody(prop, { viewMs: viewMs(box), confirmed: confirmed(box), edits: edits });
-      var head = prop.merge && (box.closest('[data-card-id]') || box).querySelector('.f-strong');  // 합치기 — 바로 뒤 [합치기 되돌리기]
-      send(box, deps.urls.proposals + '/' + prop.id + '/apply', body, prop.merge ? { id: prop.id, title: head ? head.textContent : '', merge: true } : null);
+      var owner = prop.merge || prop.bundle;  // 합치기 · 묶음 · 결정 기록 — 바로 뒤 [되돌리기](그 카드 되돌리기 주소)
+      var head = owner && (box.closest('[data-card-id]') || box).querySelector('.f-strong');
+      send(box, deps.urls.proposals + '/' + prop.id + '/apply', body, owner ? { id: prop.id, title: head ? head.textContent : '', merge: !!prop.merge, bundle: !!prop.bundle } : null);
     }
 
     /** '고쳐서 승인' 열고 닫기(F08). */

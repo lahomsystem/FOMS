@@ -37,6 +37,7 @@ WRITES = {
     "brain_review_api.brain_learned_fix": "ADMIN_OPS",
     "brain_review_api.brain_learned_undo": "ADMIN_OPS",
     "brain_review_api.brain_merge_undo": "ADMIN_OPS",  # 합치기 되돌리기(설계 글 2026-11-29 6절 — ADMIN 만)
+    "brain_review_api.brain_bundle_undo": "ADMIN_OPS",  # 묶음 · 결정 기록 되돌리기(cq-ruler 3단계 5 — ADMIN 만)
     "brain_review_api.brain_pick": "ADMIN_OPS",  # ⑥ 카드 고르기(설계 글 2026-11-29 카드 다듬기 2단계 4 — ADMIN 만)
 }
 

@@ -38,7 +38,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from foms.persistence.brain.models import BrainChange
-from foms.services.brain.constants import CHANGE_OPEN, OP_CREATE, OP_LINK_ADD, OP_UPDATE
+from foms.services.brain.constants import CHANGE_OPEN, OP_CREATE, OP_LINK_ADD, OP_UPDATE, is_group_option
 from foms.services.brain.errors import BrainError as BrainStoreError
 from foms.services.brain.proposals import Proposer, after_values, known_text, propose_create, propose_link, propose_update
 from foms.services.brain.store import current_object
@@ -72,6 +72,11 @@ MAX_NAME, MAX_TEXT, MAX_WHY, MAX_ALIASES, MAX_ALIAS = 60, 2000, 300, 20, 60
 SITUATION_TYPES = frozenset({"situation", "build_rule"})
 PRODUCT_TYPES = frozenset({"product_line", "option"})
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+
+
+def _group(row: Any) -> bool:
+    """묶음 옵션(위 항목)인가 — 사진 배우기는 묶음에 이름을 더하거나 잇지 않는다(설계 글 2026-11-29-brain-cq-ruler 3단계)."""
+    return is_group_option(row.item_type, row.item_key, row.payload)
 
 
 @dataclass(frozen=True)
@@ -213,7 +218,7 @@ def _filer(session: Any, raw: dict[str, Any], *, key: str, reason: str, evidence
                                             **common)
     if kind == "alias":
         words = [w for w in (_line(a, MAX_ALIAS) for a in raw.get("aliases") or [] if isinstance(a, str)) if w]
-        if target is None or target.item_type not in PRODUCT_TYPES or not words:
+        if target is None or target.item_type not in PRODUCT_TYPES or not words or _group(target):
             return "target", None
         payload = dict(target.payload or {})
         merged = list(dict.fromkeys([*(payload.get("aliases") or []), *words]))[:MAX_ALIASES]
@@ -226,7 +231,8 @@ def _filer(session: Any, raw: dict[str, Any], *, key: str, reason: str, evidence
                                             **common)
     if kind == "link":
         end = current_object(session, str(raw.get("target_key") or "")) if raw.get("target_key") else None
-        if target is None or target.item_type != "situation" or end is None or end.item_type not in PRODUCT_TYPES:
+        if (target is None or target.item_type != "situation" or end is None or end.item_type not in PRODUCT_TYPES
+                or _group(end)):
             return "target", None
         if _open(session, OP_LINK_ADD, target.item_key, {"link_to": end.item_key}):
             return "open_proposal", None
