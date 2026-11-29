@@ -3286,6 +3286,14 @@
 - **새 요청(11-29 19:35 쯤, 사장님 글자 그대로 — 운영 태블릿에서 펜을 써 보신 뒤)**: "펜으로 쓸때 딜레이가 있다. / 화면에 닿지않아도 그려짐 / 손 날이 화면에 닿고도 펜 필기가 가능해야돼 / 병렬로 알아봐"
   - 내가 코드에서 먼저 본 것(`static/js/production/foms-production-pen-ink.js` 293줄 · `foms-production-pen.js` 265줄 · `parts-zoom.js`): ① `move()` 가 `e.buttons` · `pressure` 를 안 봄 — 펜 뗌(pointerup)을 놓치면 떠 있는 펜의 pointermove 로 계속 그려질 수 있음(가설) ② 손가락 touch 는 확대 파일이 받아 그림을 옮김 — 쓰기 전에 닿은 손날이 그림을 끌 수 있음(쓰는 동안만 막음) ③ 점이 늘 때마다 polyline 둘의 `points` 글 전체를 다시 지음(선이 길수록 느림) · 변환(transform) 걸린 SVG 층. 기기 = 올도큐브 iPlay 60 Pro(펜 종류 · 떠 있는 펜 사건 꼴은 기기에서 받아 봐야 앎).
   - 일꾼 둘(바탕 `2d6e67df0`, 조사 + 가지에 고침까지 · 올림 없음): `pen-input`(b6 `work/pen-input`, 핀 `v`, 포트 5745 — 안 닿아도 그려짐 · 손날) · `pen-latency`(b7 `work/pen-latency`, 핀 `w`, 포트 5746 — 딜레이). 둘 다 pen-ink.js(300줄 래칫에 7줄 남음)를 만지니 새 로직은 각자 새 파일로, pen-ink.js 에는 이음 줄만.
+- **새 요청(11-29 19:45 쯤, 사장님 글자 그대로)**: "추가로 펜으로 찍었을 때 선택이 잘 안되고 늦어 / 병렬처리" → 일꾼 `pen-tap`(새 작업 폴더 b8 `c:/tmp/foms-w-b8` · `work/pen-tap`, 핀 `x`, 포트 5747). 내가 먼저 본 것: 눌러 고르기가 거의 다 `click` 하나(`pen.js:190` · `parts-viewer.js:243` · `parts.js:272`) — 펜 끝이 떨려 움직이면 `click` 이 안 날 수 있음(가설) · 쓰기 화면 무대가 펜 `pointerdown` 을 잡음.
+- **지금 상태(11-29 19:50, CTX-GATE 56% — 이어받는 사람은 여기부터)**
+  - 운영 = PR #947 `51937e40`(#943 시뮬 고침 여섯 · #946 서버 고침 둘 · #947 보류 고침 둘). 스테이징 = `2d6e67df0`(운영과 같은 코드). 운영 스위치: web 펜 기록 · 현장 알람 on, WORKER 현장 알람 on(9시 · 13시 띠). 운영 claude_master 잠김 `(57, 'ADMIN', False)`.
+  - 세션 가지 머리 = 문서 커밋만 앞섬(코드는 스테이징과 같음). `safe_push.sh` 다음 로그 번호 143 / 98 / 98.
+  - **도는 일꾼 여덟**(모두 바탕 `2d6e67df0`, 커밋까지 · push 없음, 공통 `scratchpad/briefs/common_1129e.md`): b1 `fix-thumb-names`(핀 s — 답 79 그림 되살리기 · 답 80 이름 다 보이게 · 150% 품목 줄) · b2 `fix-finish-live`(핀 t — 다른 검수 직원 뒤 단추 · 같은 키 다시 보내기 replay, 커밋 둘) · b3 `fix-regional-day`(핀 u — 지방 주문 상차일 장 + 시공일 알림 줄, 답 60 뒤집음) · b4 `rereview-1129b`(코드 안 바꿈 → `scratchpad/ui_review3/`) · b5 `probe-old-hold`(읽기만 → `scratchpad/old_hold/`) · b6 `pen-input`(핀 v — 안 닿아도 그려짐 · 손날 · `?pendebug=1` 띠) · b7 `pen-latency`(핀 w — 딜레이) · b8 `pen-tap`(핀 x — 찍기).
+  - 결과가 오면: diff · 시험 · 사진을 내가 직접 확인 → 세션에 cherry-pick(겹침은 손으로 — `scratchpad/merge/reslib.py` 의 `show` · `resolve`, 핀은 같은 자산이면 뒤 글자) → 닿는 시험(종료 코드 직접) + **`tests/domains tests/security` 전체 한 번** → 합친 걸음 → `safe_push.sh` 스테이징 → 운영은 사장님께 물음 창으로 여쭘(펜 고침은 스테이징에 생산 주문이 없어 운영에서만 써 볼 수 있음 — 그 점을 물음에 적는다).
+  - 사장님께 여쭐 것(모아 둠): 지방 알림 줄 글 갈래 · 상차일 장 +1 을 "출고 · 상차"로 나눠 쓸지 · '그 뒤' 칸에도 '실측 전' · PC 에서도 펜 기록이 필요한지 · 옛 보류 4건 처리(조사 결과 뒤) · 다시 평가에서 나올 것.
+  - 남은 폴더(사장님이 지워야 함): `c:/tmp/foms-promo-1127f` · `foms-promo-1129c` · `foms-promo-1129g`.
 - 13:33 claude_master 잠금 = 다른 창(foms-ed, 온톨로지 — 운영 계산기 옵션 넣기 스크립트 끝 잠금). 그 창은 내 "끝" 한 줄을 기다렸다가 풀기 → 넣기 → 잠금 하기로. 사진 `scratchpad/pen_staging/shots/`(스테이징 — 진짜 같은 손님 이름, 밖에 안 냄) · `scratchpad/sim/w1129b_pen/shots/`(로컬).
 
 ### 지금 상태(옛 기록 — 11-27 낮, CTX-GATE 55%. 최신은 바로 위 절들)
