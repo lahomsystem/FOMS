@@ -92,6 +92,10 @@ LOGISTICS_STATUS_PRESERVE_WORKFLOW_STAGE = frozenset(
 # 값을 늘리면 불일치 집계가 함께 움직인다(두 관심사를 한 집합에 얹지 않는다).
 AS_OVERLAY_PRESERVE_WORKFLOW_STAGE = frozenset({'AS_RECEIVED', 'AS_COMPLETED', 'AS'})
 
+# 주문 목록 상태 쓰기 길(단건 update_order_status · 일괄 bulk_update_order_status)이 단계 칸을 지키는 값.
+# AS 세 값에 '보류'(ON_HOLD)만 더한다(사장님 답 2026-11-29 '단계 칸만 지키기') — 물류 값은 이 길에 넓히지 않는다.
+STATUS_WRITE_PRESERVE_WORKFLOW_STAGE = AS_OVERLAY_PRESERVE_WORKFLOW_STAGE | frozenset({'ON_HOLD'})
+
 
 def is_logistics_board_status(code: object) -> bool:
     """물류 보드 상태 코드 여부."""
