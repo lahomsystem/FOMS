@@ -288,8 +288,9 @@ def _css_token(css: str, name: str) -> str:
 
 
 #: 도면 마감 상태 색 — 2026-11-22 실화면 검토 뒤 값. 바꾸려면 아래 거리 · 대비 규칙을 다시 재고 이 표와 같이 고친다.
-DEADLINE_TOKENS = {"--fph-dw-late": "#b91c1c", "--fph-dw-soon": "#68550d", "--fph-dw-ok": "#047857", "--fph-brand-dark": "#4a55b8"}
-DARK_TOKENS = {"--fpp-dw-late-on-dark": "#fca5a5", "--fpp-dw-soon-on-dark": "#fcd34d"}
+#: G6(2026-11-29 '상태 넷 + 경고 하나'): 빠듯은 늦음과 같은 경고 빨강 — 토큰 이름만 남아 늦음 값을 가리킨다(옛 호박 #68550d · 어두운 칸 #fcd34d).
+DEADLINE_TOKENS = {"--fph-dw-late": "#b91c1c", "--fph-dw-ok": "#047857", "--fph-brand-dark": "#4a55b8"}
+DARK_TOKENS = {"--fpp-dw-late-on-dark": "#fca5a5"}
 
 
 def test_도면_마감_색_넷은_짝마다_정상_10_색약_6_이상이고_글_대비_4_5_이상() -> None:
@@ -303,6 +304,7 @@ def test_도면_마감_색_넷은_짝마다_정상_10_색약_6_이상이고_글_
     sheet = (ROOT / "static/css/contexts/production/sheet.css").read_text(encoding="utf-8")
     assert {k: _css_token(home, k) for k in DEADLINE_TOKENS} == DEADLINE_TOKENS
     assert {k: _css_token(sheet, k) for k in DARK_TOKENS} == DARK_TOKENS
+    assert "--fph-dw-soon: var(--fph-dw-late);" in home and "--fpp-dw-soon-on-dark: var(--fpp-dw-late-on-dark);" in sheet  # 빠듯 = 경고(G6)
     colors = {k: hex_rgb(v) for k, v in DEADLINE_TOKENS.items()}
     for a, b in combinations(colors, 2):
         normal, deu, pro = pair_distances(colors[a], colors[b])
@@ -310,7 +312,7 @@ def test_도면_마감_색_넷은_짝마다_정상_10_색약_6_이상이고_글_
     # 글이 놓이는 바탕: 띠 흰 · 고른 띠 줄 · 장 · 찾기 바탕(넷 다). 칩(여러 날 장의 '마감 M/D' — 기다림 칸 · 파트 기다림 칩)은
     # 주문 하나의 상태(늦음 · 빠듯 · 여유)만 놓인다 — '다 옴' 은 줄 · 묶음 글에만 있다.
     wide = [_css_token(home, k) for k in ("--fph-surface", "--fph-brand-50", "--fph-bg")]
-    chips = [_css_token(home, "--fph-raised"), _css_token(home, "--fph-wait-50")]  # 기다림 토큰은 home.css(생산 비평 C16 — 날짜 장 기다림 칸도 연두)
+    chips = [_css_token(home, "--fph-raised"), _css_token(home, "--fph-hold-50")]  # 기다림 칸 = 막힘 주황(G6 — --fph-wait-50 은 --fph-hold-50 을 가리킨다)
     for name, rgb in colors.items():
         for back in wide + (chips if name != "--fph-dw-ok" else []):
             assert contrast_ratio(rgb, hex_rgb(back)) >= 4.5, (name, back)

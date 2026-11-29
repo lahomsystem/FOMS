@@ -5,11 +5,12 @@
    배지 · 칩은 유채색 파스텔만(D52 — 무채색 배지 금지). 확인 창 모양은 foms-tablet-production-kanban.css 의
    .foms-prod-change-modal 이 그대로 먹고, 여기에는 줄 그림 · 바뀔 상태 한 줄 · 실행 단추 색 · 60px 단추만 더한다. */
 .foms-prod-home {
+  /* 상태 색 표(G6, 2026-11-29 — home.css 머리 글): 남의 담당도 작업 중 남색(옛 이름은 두고 값만 가리킴). 기본 = 하늘 그대로(사장님 답 52 — 11-13 결정) */
   --fph-need-50: #c5c9ff;
   --fph-need-700: #3a4490;
-  --fph-taken-50: #eecbda;
-  --fph-taken-300: #dca3bb;
-  --fph-taken-700: #7a3f5c;
+  --fph-taken-50: var(--fph-need-50);
+  --fph-taken-300: var(--fph-brand);
+  --fph-taken-700: var(--fph-need-700);
   --fph-done-50: #a7f3d0;
   --fph-done-300: #6ee7b7;
   --fph-done-700: #047857;
@@ -21,17 +22,16 @@
      '내 공정' 도면 칸 막힘도 같은 색(비평 C16 · 2026-11-26 [끝] 자리 막힘) */
   --fph-mid-700: #7c3aed;
   /* 파트 맡기 고침(설계서 2026-11-23-production-self-claim-and-factory2 §8-9 · §10) — 막힌 칸 셋(보류 · 도면 고치는 중 · 검수 미완료),
-     맡기 취소(무채색 금지 → 파랑, 기본 단추와 같은 값), 남의 담당 칸 누른 색 · 창 '지금' 줄 바탕, 까닭 말풍선, 아침 칩 테두리.
-     어제부터 · 칸 아래 이름 토큰(--fph-old-* · --fph-holder*)은 home.css. 값 · 짝 거리는 test_production_selfclaim_css.py 가 못 박는다. */
-  --fph-revise-50: #fca5a5;
-  --fph-revise-300: #ef4444;
-  --fph-revise-700: #7f1d1d;
-  --fph-taken-10: #fdf2f8;
-  --fph-taken-100: #e6bccd;
-  --fph-note-50: #fff7ed;
-  --fph-note-700: #7c2d12;
-  --fph-old-line: #c2410c;
-  --fph-release-700: var(--fph-basic-700);
+     맡기 취소, 남의 담당 칸 누른 색 · 창 '지금' 줄 바탕, 아침 칩 테두리. 막힌 칸 셋 = 막힘 주황 하나(G6).
+     어제부터 · 칸 아래 이름 · 까닭 말풍선 토큰(--fph-old-* · --fph-holder* · --fph-note-*)은 home.css. 다섯 갈래 짝 거리는 test_production_status_palette_g6.py. */
+  --fph-revise-50: var(--fph-hold-50); /* 도면 고치는 중 = 막힘 주황(G6 — 옛 빨강) */
+  --fph-revise-300: var(--fph-hold-300);
+  --fph-revise-700: var(--fph-hold-700);
+  --fph-taken-10: var(--fph-brand-50);
+  --fph-taken-100: #e8ebff; /* 남의 담당 칸 누른 색 = 시공일 표 바탕 값(남색 옅음) */
+  /* 까닭 말풍선 토큰(--fph-note-*)은 home.css 로 옮겼다(G6 — '내 공정' 보류 줄도 막힘 옅은 주황) */
+  --fph-old-line: #ef4444; /* 아침 칩 테두리 = 경고 빨강 선(G6 — 옛 짙은 주황 #c2410c) */
+  --fph-release-700: var(--fph-holder-none); /* 맡기 취소 = 미정으로 돌아감(G6 — 옛 기본 파랑) */
 }
 
 /* ── 문: 카드 판은 태블릿 가로에서만, 지금 장은 그때만 숨김(파트 계정) ── */
@@ -104,7 +104,7 @@
 .pp-no { flex-shrink: 0; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; color: var(--fph-text2); white-space: nowrap; }
 .pp-chg { flex-shrink: 0; font-style: normal; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 800; color: var(--fph-danger); }
 .pp-card .fph-dr__pr { -webkit-line-clamp: 1; line-clamp: 1; }
-.pp-replaced { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: #92400e; }
+.pp-replaced { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-danger); } /* 바뀐 도면 = 바뀜 경고(G6) */
 .pp-by { margin: 1px 0 2px; }
 .fph-parts .fph-by i, .pp-view .fph-by i { font-size: calc(13px * var(--foms-fs, 1)); }
 .fph-parts .fph-wi small { font-size: calc(13px * var(--foms-fs, 1)); }
@@ -115,7 +115,7 @@
 .fph-by.pp-w-need { color: var(--fph-need-700); font-weight: 800; } /* 작업 중 = 남색(비평 C77 — 카드 '작업 중' 칸 글과 같은 색, 전에는 보라 #7c3aed) */
 /* 여러 파트 계정의 다른 파트 줄 "엣지 내 담당"(§4-12) — 꼬리 "내 담당"(.pp-tag)과 같은 색 */
 .fph-by.pp-w-mine { color: var(--fph-need-700); font-weight: 800; }
-.fph-by.pp-w-none { color: var(--fph-text3); font-weight: 600; }
+.fph-by.pp-w-none { color: var(--fph-holder-none); font-weight: 600; } /* 미정 = 호박 글(G6) */
 /* ── 파트 맡기 고침(설계서 2026-11-23 §8-1 · §10) — 이름 줄 링크 · 시공 줄 · 다른 파트 줄 끝 꼬리 ── */
 /* 이름 줄 = 작업 시트 링크(a.pp-ln.pp-sheetlink). 키는 그대로 두고 누름 칸만 ::after 로 아래로 넓힌다(태블릿 덩이, F3). 꺾쇠 › 하나(F11) */
 .pp-sheetlink { position: relative; color: inherit; text-decoration: none; border-radius: 8px; }
@@ -132,7 +132,7 @@
 .pp-card .pp-duerow > .fph-due { margin: 0; }
 .pp-tag { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.3; color: var(--fph-need-700); }
 .pp-tag .is-old { color: var(--fph-old-700); }
-.pp-tag .is-chg { color: var(--fph-taken-700); }
+.pp-tag .is-chg { color: var(--fph-danger); } /* '…에서 바뀜' = 바뀜 경고(G6) */
 .pp-by .pp-tag { flex: 1 1 0; text-align: right; }
 .pp-card .pp-by.has-tag { column-gap: 10px; }
 
@@ -179,7 +179,7 @@ button.fph-wi { font-family: inherit; width: 100%; cursor: pointer; text-align: 
 .fph-wi.pp-act:focus-visible, .pp-actbox .fph-qr__done:focus-visible { outline: 3px solid var(--fph-text); outline-offset: 2px; }
 /* 까닭 말풍선(막힌 칸을 누르면) — 단추 위에 떠서 카드 키를 안 바꾼다(F16). 16px(80% 에서 보이는 12.8) */
 .pp-actbox { position: relative; }
-.pp-why { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 2; margin: 0; padding: 8px 10px; border: 1px solid var(--fph-old-300); border-radius: 9px; background: var(--fph-note-50); color: var(--fph-note-700); font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; line-height: 1.4; box-shadow: 0 6px 18px rgba(20, 23, 28, .18); word-break: keep-all; overflow-wrap: anywhere; }
+.pp-why { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 2; margin: 0; padding: 8px 10px; border: 1px solid var(--fph-hold-300); border-radius: 9px; background: var(--fph-note-50); color: var(--fph-note-700); font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; line-height: 1.4; box-shadow: 0 6px 18px rgba(20, 23, 28, .18); word-break: keep-all; overflow-wrap: anywhere; }
 .pp-why[hidden] { display: none; }
 .foms-prod-home .pp-fin.fph-qr__done { min-height: 72px; background: var(--fph-done-700); border-color: var(--fph-done-700); }
 /* 내 작업 = 한 층 [시작 취소][엣지 완료](.pp-two.is-mine, 둘 다 56px — 80% 에서 보이는 44.8). 끝 단추는 짝일 때 72 → 56 */
@@ -204,7 +204,7 @@ button.fph-wi { font-family: inherit; width: 100%; cursor: pointer; text-align: 
 
 /* ── 장 아래: 빈 칸 · 캡 · 도면·컨펌 기다림(연두 칩, 시안 f68) ── */
 .pp-empty { margin: 0; padding: 28px 8px; text-align: center; font-size: calc(17px * var(--foms-fs, 1)); color: var(--fph-text3); }
-.pp-cap { margin: 0; padding: 8px 4px; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; color: #92400e; }
+.pp-cap { margin: 0; padding: 8px 4px; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-text2); } /* 'N장이 더 있어요' = 상태가 아닌 안내 글(G6 — 옛 갈색) */
 .pp-wait-g { margin-top: 10px; }
 .fph-wi.pp-wait { background: var(--fph-wait-50); border-color: var(--fph-wait-300); color: var(--fph-wait-700); }
 .fph-wi.pp-wait small { color: var(--fph-wait-700); }
@@ -287,7 +287,7 @@ button.fph-wi { font-family: inherit; width: 100%; cursor: pointer; text-align: 
 .foms-prod-home .pp-modal .pp-al--release { border-left-color: var(--fph-release-700); color: var(--fph-release-700); }
 /* 진 경합: 계획 줄을 서버 모습("지금: 담당 박엣지")으로 바꾸고(.pp-al--now) 빨간 글은 창 안 상자로 — 창 이름표 .is-lost */
 .foms-prod-home .pp-modal .pp-al--now { border-left-color: var(--fph-taken-700); color: var(--fph-taken-700); background: var(--fph-taken-10); }
-.foms-prod-home .pp-modal.is-lost .pp-merr { padding: 8px 12px; border: 1px solid var(--fph-revise-50); border-radius: 9px; background: var(--fph-danger-50); color: var(--fph-dw-late); font-weight: 800; }
+.foms-prod-home .pp-modal.is-lost .pp-merr { padding: 8px 12px; border: 1px solid var(--fph-old-300); border-radius: 9px; background: var(--fph-danger-50); color: var(--fph-dw-late); font-weight: 800; }
 /* 관리자가 남의 작업 칸을 누르면 [담당 바꾸기 ›] [대신 완료] [{이름} 시작 취소…]를 세 칸씩(맨 아래 줄은 [닫기]만) */
 .foms-prod-home .pp-modal .pp-mchoices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 8px 16px 0; }
 .foms-prod-home .pp-modal .pp-mchoices[hidden] { display: none; }
@@ -335,7 +335,7 @@ body:has(.pp-modal:not([hidden])) { overflow: hidden; }
 .pp-card .pp-by.has-tag { display: flex; width: 100%; }
 .pp-card .pp-by .pp-tag { flex: 1 0 100%; margin-left: 0; overflow: visible; text-overflow: clip; white-space: normal; word-break: keep-all; text-align: left; }
 .pp-card .pp-img { position: relative; }
-.pp-notice { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 2; margin: 0; padding: 8px 10px; border: 1px solid var(--fph-old-300); border-radius: 9px; background: var(--fph-note-50); color: var(--fph-note-700); font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; line-height: 1.4; text-align: left; box-shadow: 0 6px 18px rgba(20, 23, 28, .18); word-break: keep-all; overflow-wrap: anywhere; cursor: pointer; }
+.pp-notice { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 2; margin: 0; padding: 8px 10px; border: 1px solid var(--fph-hold-300); border-radius: 9px; background: var(--fph-note-50); color: var(--fph-note-700); font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; line-height: 1.4; text-align: left; box-shadow: 0 6px 18px rgba(20, 23, 28, .18); word-break: keep-all; overflow-wrap: anywhere; cursor: pointer; }
 .pp-notice[hidden] { display: none; }
 /* 누른 뒤 알림 글은 누른 카드 가까이(UI 평가 D7, 2026-11-29) — 화면 아래 가운데(home.css) 대신 누른 카드 그림 칸 아래쪽 안(넘김 말풍선과 같은
    자리 · 어느 단추도 안 덮음 · 누름은 그림으로 통과). 자리 --pp-near-x · -y · -w 는 foms-production-parts-near.js 가 잰 값(화면 크기 배율로 나눔),
@@ -349,14 +349,14 @@ body:has(.pp-modal:not([hidden])) { overflow: hidden; }
 /* 고르기 창 무게(C59) — 진한 단추는 끝내는 [대신 완료] 하나. 나머지([시작 취소] · [담당 바꾸기] · [같이 작업])는 흰 바탕 옅은 테두리 —
    글 · 테두리 색은 그 뜻 색 그대로(무채색 없음, [담당 바꾸기] 사람 고르기 칸 .pp-mwho 와 같은 꼴) */
 .foms-prod-home .pp-modal .pp-mchoices .pp-mgo--taken { background: var(--fph-surface); border: 2px solid var(--fph-taken-300); color: var(--fph-taken-700); }
-.foms-prod-home .pp-modal .pp-mchoices .pp-mgo--release { background: var(--fph-surface); border: 2px solid var(--fph-basic-300); color: var(--fph-release-700); }
+.foms-prod-home .pp-modal .pp-mchoices .pp-mgo--release { background: var(--fph-surface); border: 2px solid var(--fph-release-700); color: var(--fph-release-700); } /* 시작 취소 = 미정으로 돌아감 — 테두리도 글과 같은 미정 색(G6, 옛 기본 하늘 테두리) */
 .foms-prod-home .pp-modal .pp-mchoices .pp-mgo--join { background: var(--fph-surface); border: 2px solid var(--fph-brand); color: var(--fph-brand-dark); }
 
 /* ── 아침 칩(설계서 2026-11-23 §4-9) — 판 머리 줄(.pp-head) 안 "어제부터 내 담당 2장 ›". 누르면 작은 창에 시공일마다 [보기].
    머리 줄 키를 안 키운다(띠 · 카드 첫 화면이 안 밀림, M3). 누름 칸 44px 는 아래 태블릿 덩이 ── */
 .pp-head .pp-mwrap { position: relative; }
 .pp-mchip { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1.5px solid var(--fph-old-line); border-radius: 10px; background: var(--fph-old-50); color: var(--fph-old-700); font: inherit; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; white-space: nowrap; cursor: pointer; }
-.pp-mchip:active { background: var(--fph-hold-50); }
+.pp-mchip:active { background: var(--fph-brand-50); } /* 누른 느낌 = 다른 칸과 같은 연남색(G6 — 빨강 글 6.0) */
 .pp-mchip:focus-visible { outline: 3px solid var(--fph-brand); outline-offset: 2px; }
 .pp-mpop { position: absolute; z-index: 6; top: calc(100% + 8px); left: 0; min-width: 300px; display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--fph-old-300); border-radius: 12px; background: var(--fph-surface); box-shadow: 0 10px 28px rgba(20, 23, 28, .22); color: var(--fph-text); font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; }
 .pp-mpop[hidden] { display: none; }

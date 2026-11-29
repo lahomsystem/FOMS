@@ -100,17 +100,19 @@ def test_b1_tablet_and_phone_rows_show_the_pc_late_line(client, cohort) -> None:
         assert "is-late" not in far_sg and "is-tight" not in far_sg and "늦음" not in far_sg, cookies
 
 
-def test_b1_late_line_css_is_red_and_tight_brown_like_pc() -> None:
+def test_b1_late_line_css_is_red_and_tight_red_like_pc() -> None:
     css = (ROOT / "static/css/contexts/production/home.css").read_text(encoding="utf-8")
     pc = (ROOT / "static/css/contexts/production/pc.css").read_text(encoding="utf-8")
     assert ".is-late > .fpc-st small { color: var(--fpc-danger-ink); }" in pc  # PC 늦음 = #b91c1c
     rule = re.search(r"\.fph-dr \.fph-dr__sg small\.is-late, \.fph-dr \.fph-dr__sg small\.is-tight \{([^}]*)\}", css).group(1)
     assert "color: var(--fph-danger);" in rule and "calc(14px * var(--foms-fs, 1))" in rule
-    assert ".fph-dr .fph-dr__sg small.is-tight { color: var(--fph-why); }" in css
-    assert "--fph-danger: #b91c1c;" in css and "--fph-why: #92400e;" in css and "--fpc-warn-ink: #92400e;" in pc  # PC 와 같은 색 값
+    # G6(2026-11-29 '상태 넷 + 경고 하나'): 빠듯도 경고 빨강 — 태블릿 · PC 같은 값(옛 갈색 #92400e)
+    assert ".fph-dr .fph-dr__sg small.is-tight { color: var(--fph-dw-soon); }" in css and "--fph-dw-soon: var(--fph-dw-late);" in css
+    assert "--fph-danger: #b91c1c;" in css and "--fph-dw-late: #b91c1c;" in css and "--fpc-danger-ink: #b91c1c;" in pc  # PC 와 같은 색 값
+    assert ".is-tight > .fpc-st small { color: var(--fpc-danger-ink); }" in pc
     # 바뀐 줄 빨간 작은 글 규칙보다 뒤(같은 특이도에서 이긴다)
     assert css.index(".fph-dr.is-chg .fph-dr__sg small") < css.index("small.is-late, .fph-dr .fph-dr__sg small.is-tight")
-    assert "home.css') }}?v=20261129c" in (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
+    assert "home.css') }}?v=20261129h" in (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
 
 
 # --------------------------------------------------------------------------- #

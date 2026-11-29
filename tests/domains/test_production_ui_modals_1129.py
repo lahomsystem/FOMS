@@ -122,8 +122,8 @@ def test_D6_창_실행_단추_색은_시작과_완료_둘뿐():
     assert run["done"] == "var(--fph-done-700)"  # 완료 = 초록
     assert {run[t] for t in tones if t != "done"} == {"var(--fph-brand-dark)"}  # 시작 · 기본 · 시작 취소 · 담당 바꾸기 · [다음] = 시작 색
     assert len(set(run.values())) == 2
-    # 고르기 칸 흰 단추(C59)는 그대로 — 진한 단추는 끝내는 [대신 완료] 하나
-    for tone, line in (("taken", "var(--fph-taken-300)"), ("release", "var(--fph-basic-300)"), ("join", "var(--fph-brand)")):
+    # 고르기 칸 흰 단추(C59)는 그대로 — 진한 단추는 끝내는 [대신 완료] 하나. [시작 취소] 테두리 = 글과 같은 미정 색(G6 — 옛 기본 하늘 테두리)
+    for tone, line in (("taken", "var(--fph-taken-300)"), ("release", "border: 2px solid var(--fph-release-700)"), ("join", "var(--fph-brand)")):
         body = _rules(css, f".foms-prod-home .pp-modal .pp-mchoices .pp-mgo--{tone}")[-1]
         assert "background: var(--fph-surface)" in body and line in body, tone
 
@@ -323,6 +323,6 @@ def test_D14_꼴_싣는_차례_저장_중_잠금():
     assert order == sorted(order)
     for name in ("parts-finish", "parts-near", "parts", "parts-modal"):
         assert f"foms-production-{name}.js') }}}}?v=20261129d\" defer" in scripts, name
-    assert "parts.css') }}?v=20261129g" in (TPL / "home_styles.html").read_text(encoding="utf-8")
+    assert "parts.css') }}?v=20261129h" in (TPL / "home_styles.html").read_text(encoding="utf-8")
     for name in ("parts", "parts-modal", "parts-finish", "parts-near"):
         assert len((JS / f"foms-production-{name}.js").read_text(encoding="utf-8").splitlines()) < 300, name
