@@ -91,9 +91,16 @@
 .pp-view--pen .pp-vimg { position: relative; }
 .pp-view.is-pen-edit .pp-vimg { margin: 0; border: 0; border-radius: 0; background: var(--pp-pen-canvas); cursor: crosshair; }
 .pp-view.is-pen-edit .pp-vbot[hidden] { display: none; }
+/* 손날 · 손바닥(2026-11-29 사장님 "손 날이 화면에 닿고도 펜 필기가 가능해야돼") — 쓰는 화면 어디에 손이 닿아도 브라우저 끌기 · 키우기 · 길게 누르기가
+   펜 줄을 끊지 않게(그림 칸 밖 머리 줄 · 가장자리도). 손짓은 그림 칸 JS 만 받는다(foms-production-pen-touch.js 손날 문) */
+.pp-view.is-pen-edit { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.pp-view.is-pen-edit .pp-ptext { -webkit-user-select: text; user-select: text; }
 .pp-ink { position: absolute; left: 0; top: 0; overflow: visible; transform-origin: center center; pointer-events: none; }
 .foms-prod-home .pp-ink { stroke: none; stroke-width: 0; } /* home.css '.foms-prod-home svg'(아이콘 선)가 글 · 화살촉에 테두리를 물려주지 않게 — 선마다 제 stroke 가 있다 */
 .pp-ptext { position: absolute; z-index: 3; width: 240px; height: 40px; box-sizing: border-box; padding: 4px 8px; border: 2px solid var(--pp-pen); border-radius: 7px; background: #fff; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; }
 .pp-ptext[hidden] { display: none; }
 .pp-ptoast { position: absolute; z-index: 3; left: 50%; top: 62px; transform: translateX(-50%); max-width: calc(100% - 32px); margin: 0; padding: 10px 16px; border-radius: 10px; background: rgba(29, 29, 31, .92); color: #fff; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 600; line-height: 1.4; text-align: center; white-space: normal; word-break: keep-all; pointer-events: none; }
 .pp-ptoast[hidden] { display: none; }
+/* 기기 진단 띠(주소에 ?pendebug=1 일 때만 — foms-production-pen-touch.js) — 사진 한 장으로 읽게 크고 또렷하게, 손 · 펜 사건을 가로채지 않는다 */
+.pp-pendbg { position: fixed; z-index: 1100; left: 8px; bottom: 8px; max-width: calc(100vw - 16px); margin: 0; padding: 10px 14px; border-radius: 10px; background: rgba(10, 12, 16, .9); color: #fff; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: calc(17px * var(--foms-fs, 1)); font-weight: 700; line-height: 1.4; white-space: pre; overflow: hidden; pointer-events: none; }
+.pp-pendbg[hidden] { display: none; }
