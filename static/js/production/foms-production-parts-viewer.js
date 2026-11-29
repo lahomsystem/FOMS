@@ -215,7 +215,7 @@
     if (!card || card.querySelector('[data-pp-open]')) { return; }
     window.open(card.getAttribute('data-view-url') || '', '_blank', 'noopener');
   }
-  function addScript(src) { // [기록 쓰기]를 처음 누를 때 쓰기 JS 셋(ink → touch → pen)을 받는다 — 못 받으면 단추를 풀어 다시 누르게, 받은 뒤는 문서에 남는다
+  function addScript(src) { // [기록 쓰기]를 처음 누를 때 쓰기 JS 넷(live → ink → touch → pen)을 차례로 받는다 — 못 받으면 단추를 풀어 다시 누르게, 받은 뒤는 문서에 남는다
     return new Promise(function (ok, bad) {
       var tag = make('script', { src: src });
       tag.addEventListener('load', ok);
@@ -227,7 +227,7 @@
     var card = state.list[state.index];
     if (!card || btn.disabled) { return; }
     btn.disabled = true;
-    bound.penLoad = window.FomsPen ? Promise.resolve() : bound.penLoad || addScript(btn.getAttribute('data-pp-pen-ink')).then(function () { return addScript(btn.getAttribute('data-pp-pen-touch')); }).then(function () { return addScript(btn.getAttribute('data-pp-pen-js')); });
+    bound.penLoad = window.FomsPen ? Promise.resolve() : bound.penLoad || ['data-pp-pen-live', 'data-pp-pen-ink', 'data-pp-pen-touch', 'data-pp-pen-js'].reduce(function (p, k) { return p.then(function () { return addScript(btn.getAttribute(k)); }); }, Promise.resolve());
     bound.penLoad.then(function () {
       btn.disabled = false;
       if (!window.FomsPen || viewer.hidden || state.list[state.index] !== card) { return; } // 받는 사이 닫거나 장을 넘김

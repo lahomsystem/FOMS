@@ -35,8 +35,10 @@ ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production"
 CHECK = ROOT / "tests/support/production_pen_node_checks.js"
 CSS = ROOT / "static/css/contexts/production/pen-record.css"
-PIN = "20261129v"  # 쓰기 JS 셋(ink · touch · pen) — 11-29 v: 펜 닿음 문 · 손날 문(test_production_pen_input_1129)
-VIEW_PIN = "20261129v"  # 보기 · 확대 JS(켬 · 꺼짐 같은 핀 — 2026-11-29 아래 줄 [크게] · [도면 수정 요청] · v: 손날 문 · 쓰기 JS 셋 사슬)
+PIN = "20261129v"  # 닿음 문 · 쓰는 상태 JS(pen-touch.js · pen.js) — 11-29 v: 펜 닿음 문 · 손날 문(test_production_pen_input_1129)
+INK_PIN = "20261129w"  # 그리기 JS 둘(pen-live.js · pen-ink.js — 2026-11-29 쓸 때 지연 줄이기)
+VIEW_PIN = "20261129w"  # 보기 JS(켬 · 꺼짐 같은 핀 — w: 쓰기 JS 넷을 차례로 받는다)
+ZOOM_PIN = "20261129v"  # 확대 JS(켬 · 꺼짐 같은 핀 — v: 손날 문)
 CSS_PIN = "20261129v"  # pen-record.css 만 — 11-29 v: 쓰는 화면 touch-action · 진단 띠 · 11-29 a: 보는 줄 이름 칸 안 줄임 · '‹ 닫기' 19px(UI 평가 G11 · D15)
 NOTE = {"version": 3, "by": "김재단", "at": "11/27 16:40", "view_url": "/api/files/view/orders/9/production/note3.png"}
 # 바탕 커밋(881aca26c) home_parts_overlays.html 의 도면 보기 — 스위치 꺼짐이면 한 글자도 같아야 한다(머리 줄 · 아래 줄).
@@ -145,7 +147,7 @@ def test_꺼짐_화면은_새_마크업_0_이고_도면_보기가_바탕과_같�
         assert marker not in plain and marker not in noted, marker
     assert _stable(plain) == _stable(noted)
     # 보기 · 확대 JS 는 켬 · 꺼짐 같은 파일 · 같은 핀(2026-11-29 아래 줄 [크게] · [도면 수정 요청] — test_production_viewer_bottom_1129)
-    assert f"foms-production-parts-viewer.js?v={VIEW_PIN}" in plain and f"foms-production-parts-zoom.js?v={VIEW_PIN}" in plain
+    assert f"foms-production-parts-viewer.js?v={VIEW_PIN}" in plain and f"foms-production-parts-zoom.js?v={ZOOM_PIN}" in plain
 
 
 def test_꺼짐_작업_시트도_딱지_0(client, cohort, monkeypatch, app) -> None:
@@ -201,11 +203,12 @@ def test_켬_기록_있는_카드는_속성_넷과_딱지_바뀌기_전은_data_
         assert f'aria-label="{label}"' in html, label
     # 쓰기 JS 둘은 첫 화면에 script 로 싣지 않는다 — [기록 쓰기]의 data-* 주소로 처음 누를 때 받는다
     assert not re.search(r"<script[^>]+foms-production-pen", html)
-    assert f'data-pp-pen-ink="/static/js/production/foms-production-pen-ink.js?v={PIN}"' in html
+    assert f'data-pp-pen-live="/static/js/production/foms-production-pen-live.js?v={INK_PIN}"' in html
+    assert f'data-pp-pen-ink="/static/js/production/foms-production-pen-ink.js?v={INK_PIN}"' in html
     assert f'data-pp-pen-js="/static/js/production/foms-production-pen.js?v={PIN}"' in html
     assert f'data-pp-pen-touch="/static/js/production/foms-production-pen-touch.js?v={PIN}"' in html  # 닿음 문 · 손날 문(ink 다음 · pen 앞)
     assert f"pen-record.css?v={CSS_PIN}" in html
-    assert f"foms-production-parts-viewer.js?v={VIEW_PIN}" in html and f"foms-production-parts-zoom.js?v={VIEW_PIN}" in html
+    assert f"foms-production-parts-viewer.js?v={VIEW_PIN}" in html and f"foms-production-parts-zoom.js?v={ZOOM_PIN}" in html
     assert "20261127y" not in html and html.count("foms-production-parts-viewer.js") == 1  # 켬 · 꺼짐 같은 핀 하나
     cfg = json.loads(re.search(r'data-foms-parts-config="([^"]*)"', html).group(1).replace("&#34;", '"').replace("&quot;", '"'))
     assert cfg["pen"] == {"on": True, "can_write": True, "first": False}
@@ -239,9 +242,10 @@ def test_켬_작업_시트_작은_그림_딱지(client, cohort, monkeypatch, app
 def test_원문_계약() -> None:
     pen = (JS / "foms-production-pen.js").read_text(encoding="utf-8")
     ink = (JS / "foms-production-pen-ink.js").read_text(encoding="utf-8")
+    live = (JS / "foms-production-pen-live.js").read_text(encoding="utf-8")
     viewer = (JS / "foms-production-parts-viewer.js").read_text(encoding="utf-8")
     zoom = (JS / "foms-production-parts-zoom.js").read_text(encoding="utf-8")
-    for name, src in (("pen", pen), ("ink", ink), ("viewer", viewer), ("zoom", zoom)):
+    for name, src in (("pen", pen), ("ink", ink), ("live", live), ("viewer", viewer), ("zoom", zoom)):
         assert len(src.splitlines()) < 300, name
         assert "innerHTML" not in src and "=>" not in src and not re.search(r"(?<![\w.])(const|let)\s", src), name  # ES5 꼴
         assert "style=\"" not in src and "onerror" not in src, name
@@ -296,7 +300,8 @@ def test_펜_마우스는_쓰고_손가락은_안_쓴다_되돌리기_저장_잠
                       {"do": "btn", "v": "redo"}, {"do": "btn", "v": "save"}])
     opened, editing, finger, pen, mouse, undo1, undo2, redo, saved = out
     assert (opened["has_pen"], opened["loaded"], opened["write"]) == (False, [], {"hidden": False, "text": "기록 쓰기"})  # 첫 화면 값 0
-    assert editing["loaded"] == [f"/static/js/production/foms-production-pen-ink.js?v={PIN}", f"/static/js/production/foms-production-pen-touch.js?v={PIN}",
+    assert editing["loaded"] == [f"/static/js/production/foms-production-pen-live.js?v={INK_PIN}", f"/static/js/production/foms-production-pen-ink.js?v={INK_PIN}",
+                                 f"/static/js/production/foms-production-pen-touch.js?v={PIN}",
                                  f"/static/js/production/foms-production-pen.js?v={PIN}"]
     assert (editing["editing"], editing["edit_cls"], editing["view_hidden"], editing["edit_hidden"], editing["vbot_hidden"]) == (True, True, True, False, True)
     assert editing["title"] == "도면 2/3 · 생산 기록" and editing["ink"] and editing["gets"][0]["url"].startswith("/api/production/drawing-notes?order_id=")
