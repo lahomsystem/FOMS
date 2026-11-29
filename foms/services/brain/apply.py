@@ -16,6 +16,7 @@
 '확정', 관찰 유형은 늘 '관찰'. 같은 항목 · 링크의 다른 열린 제안에는 '기준 판 바뀜' 시각을 적는다(``base_changed_at``).
 닫은 액션 이름(``decided_action`` — :mod:`.actions`)을 제안 줄에 남긴다.
 은퇴(새 판 · 상태 ``retired``) · 지우기(지금 판 닫기 + 닿은 링크 닫기)도 이 길이다. 거절은 :func:`reject_change`.
+합치기 카드(:data:`.constants.MERGE_ACTION`)는 :func:`.merge_apply.run_merge` 가 같은 저장점에서 은퇴 · 연결 옮기기 · 고침을 한다.
 **지식 문서 유형 항목을 바꾸면 상담 두뇌가 읽는 지식 문서도 같은 저장점에서 표로 다시 쓴다**(:mod:`.doc_sync` — 7.5 '반영
 때마다 표에서 다시 만든다'). 옮기기(``as_import`` — 문서 → 표)는 문서를 쓰지 않는다.
 커밋은 호출자 몫이다(``flush`` 만). 다시 확인 · 지식 문서 다시 쓰기에서 멈추면 그 반영의 쓰기는 저장점으로 되돌리고 제안은
@@ -25,6 +26,8 @@
 from __future__ import annotations
 
 import datetime
+import functools
+import sys
 from dataclasses import dataclass
 from typing import Any, Iterable, Mapping, Optional
 
@@ -32,13 +35,13 @@ from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 
 from foms.persistence.brain.models import BrainChange, BrainLink, BrainObject
-from foms.services.brain import releases
+from foms.services.brain import merge_apply, releases
 from foms.services.brain.access import approval_problem
 from foms.services.brain.ai_gates import sources
 from foms.services.brain.constants import (
     BRAND_COMMON, BRANDS, CHANGE_APPLIED, CHANGE_OPEN, CHANGE_REJECTED, CONFIRMED, DOC_TYPES, EVIDENCED, LINK_OPS,
-    OBJECT_OPS, OBSERVATION_TYPES, OBSERVED, OP_CREATE, OP_DELETE, OP_LINK_ADD, OP_UPDATE, REJECT_CODES, SCOPE_ALL,
-    STALE_DAYS, cardinality,
+    MERGE_ACTION, OBJECT_OPS, OBSERVATION_TYPES, OBSERVED, OP_CREATE, OP_DELETE, OP_LINK_ADD, OP_UPDATE, REJECT_CODES,
+    SCOPE_ALL, STALE_DAYS, cardinality,
     external_type, is_doc_item, link_allowed,
 )
 from foms.services.brain.doc_sync import sync_documents
@@ -76,6 +79,8 @@ AUTO_HELD_TYPES: frozenset[str] = frozenset({"price_rule", "owner_decision", "te
 AUTO_LINK_KINDS: frozenset[str] = frozenset({"applies_to", "uses", "refines"})
 #: 바로 반영으로 잇지 않는 끝 유형(7.2 조건 5 — 사장님 결정 · 기준 답 문구, 에이전트 일). 어느 쪽 끝이든 이 유형이면 사람이 잇는다.
 AUTO_LINK_HELD_ENDS: frozenset[str] = frozenset({"owner_decision", "template", "conflict", "question"})
+#: 합치기 반영(:mod:`.merge_apply`)에 넘기는 이 모듈 — 그쪽이 여기를 불러오지 않게(늦은 import 없이 고리를 끊는다).
+_SELF = sys.modules[__name__]
 
 
 @dataclass(frozen=True)
@@ -105,18 +110,19 @@ class ApplyResult:
 
 
 def check_permission(actor: Any, *, op: str, layer: Optional[str], types: Iterable[Optional[str]],
-                     visibilities: Iterable[Optional[str]] = (), label_only: bool = False) -> int:
+                     visibilities: Iterable[Optional[str]] = (), label_only: bool = False, merge: bool = False) -> int:
     """반영 · 거절 권한을 확인하고 사람 id 를 돌려준다(판정은 :func:`.access.approval_problem` 하나 + 보기 범위).
 
     Args:
         visibilities: 닿는 줄들의 보기 범위(지금 줄 · 새 값 · 링크 양 끝) — 하나라도 볼 수 없으면 권한 없음.
         label_only: 이름표 칸만 바뀌는 고침(고쳐 넣기 뒤 값으로 — 상담팀장도 결정, D167).
+        merge: 합치기 카드(사장님만 — :func:`.access.approval_problem`).
 
     Raises:
         BrainPermissionError: 사람 아님 · 꺼짐 · 바깥 역할 · 사장님 몫 · 층 승인자 아님 · 볼 수 없는 항목.
     """
     viewer = viewer_of(actor)
-    problem = approval_problem(viewer, op=op, layer=layer, types=types, label_only=label_only)
+    problem = approval_problem(viewer, op=op, layer=layer, types=types, label_only=label_only, merge=merge)
     if problem is not None or viewer.user_id is None:
         raise BrainPermissionError(problem or "켜진 내부 사람 계정만 반영한다")
     if not all(can_see(viewer, v) for v in visibilities if v):
@@ -260,7 +266,7 @@ def _apply_object(session: Any, change: BrainChange, actor: Any, *, now: datetim
         raise BrainPermissionError("바로 반영은 모두가 보는 지식만 · 값 규칙 · 사장님 결정 · 기준 답은 사람이 넣는다")
     actor_id = auto.on_behalf if auto is not None else check_permission(
         actor, op=change.op, layer=change.layer, types=[change.item_type], visibilities=seen,
-        label_only=label_only_change(change.op, change.fields))
+        label_only=label_only_change(change.op, change.fields), merge=change.action == MERGE_ACTION)
     _check_object_target(change, current)
     if values is not None:
         problems = object_problems(values, brand=change.brand, layer=change.layer, item_type=change.item_type)
@@ -416,6 +422,8 @@ def apply_change(session: Any, change_id: int, *, actor: Any, now: Optional[date
     if auto is not None and (as_import or change.proposed_by not in AUTO_PROPOSERS or change.op not in AUTO_OPS):
         raise BrainPermissionError("바로 반영은 학습 에이전트의 새로 만들기 · 고치기 · 링크 더하기만 받는다")
     run = _apply_object if change.op in OBJECT_OPS else _apply_link
+    if change.action == MERGE_ACTION:  # 합치기 카드 — 은퇴 · 연결 옮기기 · 남길 지식 고침을 아래 저장점 하나에서
+        run = functools.partial(merge_apply.run_merge, host=_SELF)
     # 다시 확인 · 지식 문서 다시 쓰기에서 멈추면 판 줄 · 앞 줄 닫기 · 문서 새 판이 반쯤 남지 않게 — 한 저장점
     with session.begin_nested():
         actor_id, version, release_no = run(session, change, actor, now=now, as_import=as_import, auto=auto)
@@ -452,7 +460,8 @@ def reject_change(session: Any, change_id: int, *, actor: Any, code: str, now: O
     types = [change.item_type] + ([link_target_type(session, change.link_to)] if change.link_to else [])
     actor_id = check_permission(actor, op=change.op, layer=change.layer, types=types,
                                 visibilities=_reject_visibilities(session, change),
-                                label_only=label_only_change(change.op, change.fields))
+                                label_only=label_only_change(change.op, change.fields),
+                                merge=change.action == MERGE_ACTION)
     change.status, change.reject_code, change.decided_by, change.decided_at = CHANGE_REJECTED, code, actor_id, now
     change.decided_action = "reject"
     _audit(session, actor_id, change, "REJECT", {"code": code, "action": "reject", **dict(detail or {})}, now)

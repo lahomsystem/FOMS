@@ -35,6 +35,7 @@ WRITES = {
     "brain_review_api.brain_learned_seen": "ADMIN_OPS",  # AI 가 배운 것 살펴보기(사장님 2026-11-19 — ADMIN 만)
     "brain_review_api.brain_learned_fix": "ADMIN_OPS",
     "brain_review_api.brain_learned_undo": "ADMIN_OPS",
+    "brain_review_api.brain_merge_undo": "ADMIN_OPS",  # 합치기 되돌리기(설계 글 2026-11-29 6절 — ADMIN 만)
 }
 
 

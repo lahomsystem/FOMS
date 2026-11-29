@@ -151,10 +151,12 @@ def _rejected_before(session: Any, columns: Mapping[str, Any]) -> None:
             raise BrainRejectedError(code)
 
 
-def _insert(session: Any, *, now: Optional[datetime.datetime], **columns: Any) -> BrainChange:
+def _insert(session: Any, *, now: Optional[datetime.datetime], allow_rejected: bool = False,
+            **columns: Any) -> BrainChange:
     """열린 제안 한 줄을 넣는다(flush 만). 같은 제안이 이미 거절됐으면 :class:`BrainRejectedError` — 되돌리기 제안
-    (``rollback_of_version`` 있음 — 옛 값을 다시 넣는 일)은 앞 거절에 막히지 않는다."""
-    if columns.get("rollback_of_version") is None:
+    (``rollback_of_version`` 있음 — 옛 값을 다시 넣는 일)과 합치기 카드의 자식 제안(``allow_rejected`` — 사장님이 그 카드에서
+    방금 정했다, :mod:`.merge_apply`)은 앞 거절에 막히지 않는다."""
+    if columns.get("rollback_of_version") is None and not allow_rejected:
         _rejected_before(session, columns)
     if columns.get("proposed_by") == IMPORT_PROPOSER.name:
         columns["action"] = "import"
@@ -243,7 +245,8 @@ def propose_update(session: Any, *, key: str, base_version: int, after: Mapping[
 
 def _propose_end(session: Any, op: str, *, key: str, base_version: int, reason: str, proposer: Proposer,
                  evidence: Iterable[str], now: Optional[datetime.datetime],
-                 rollback_of: Optional[int] = None, action: Optional[str] = None) -> BrainChange:
+                 rollback_of: Optional[int] = None, action: Optional[str] = None,
+                 allow_rejected: bool = False) -> BrainChange:
     """은퇴 · 지우기 제안(늘 등급 B)."""
     evidence = list(evidence)
     problems = _common_problems(reason, evidence, None)
@@ -261,15 +264,18 @@ def _propose_end(session: Any, op: str, *, key: str, base_version: int, reason: 
                    gates=_ai_gates(session, {"form": "pass", **_NOT_RUN}, proposer, op=op, key=key,
                                    item_type=current.item_type, texts=[], evidence=evidence, before=before),
                    rollback_of_version=rollback_of, action=action or ("propose_retire" if op == OP_RETIRE
-                                                                      else "propose_delete"))
+                                                                      else "propose_delete"),
+                   allow_rejected=allow_rejected)
 
 
 def propose_retire(session: Any, *, key: str, base_version: int, reason: str, proposer: Proposer,
                    evidence: Iterable[str] = (), now: Optional[datetime.datetime] = None,
-                   rollback_of: Optional[int] = None, action: Optional[str] = None) -> BrainChange:
-    """은퇴 제안 — 반영하면 상태 ``retired`` 인 새 판(이력 그대로)."""
+                   rollback_of: Optional[int] = None, action: Optional[str] = None,
+                   allow_rejected: bool = False) -> BrainChange:
+    """은퇴 제안 — 반영하면 상태 ``retired`` 인 새 판(이력 그대로). ``allow_rejected`` 는 :func:`_insert`."""
     return _propose_end(session, OP_RETIRE, key=key, base_version=base_version, reason=reason, proposer=proposer,
-                        evidence=evidence, now=now, rollback_of=rollback_of, action=action)
+                        evidence=evidence, now=now, rollback_of=rollback_of, action=action,
+                        allow_rejected=allow_rejected)
 
 
 def propose_delete(session: Any, *, key: str, base_version: int, reason: str, proposer: Proposer,
@@ -295,9 +301,9 @@ def propose_link(session: Any, *, op: str, kind: str, from_key: str, to_key: str
                  base_version: Optional[int] = None, values: Optional[Mapping[str, Any]] = None,
                  evidence: Iterable[str] = (), grade: Optional[str] = None,
                  now: Optional[datetime.datetime] = None, rollback_of: Optional[int] = None,
-                 action: str = "propose_link") -> BrainChange:
+                 action: str = "propose_link", allow_rejected: bool = False) -> BrainChange:
     """링크 더하기 · 빼기 제안. 허용 짝(:data:`.constants.ALLOWED_LINKS`) 밖이면 대상 오류. ``rollback_of`` 는 판 되돌리기
-    표시(되돌린 링크 판 · 없던 링크는 0)."""
+    표시(되돌린 링크 판 · 없던 링크는 0), ``allow_rejected`` 는 :func:`_insert`."""
     evidence = list(evidence)
     full = {**dict.fromkeys(LINK_FIELDS), **(values or {})}
     if not _trusted(proposer):
@@ -330,7 +336,7 @@ def propose_link(session: Any, *, op: str, kind: str, from_key: str, to_key: str
                    gates=_ai_gates(session, _payload_only(payload_gates(full["payload"]) if adding else {}, proposer),
                                    proposer, op=op, key=from_key, item_type=source.item_type, texts=[],
                                    evidence=evidence),
-                   rollback_of_version=rollback_of, action=action,
+                   rollback_of_version=rollback_of, action=action, allow_rejected=allow_rejected,
                    grade=heavier_grade(grade or GRADE_A, TYPE_GRADES[source.item_type],
                                        GRADE_B if op == OP_LINK_REMOVE else GRADE_A))
 

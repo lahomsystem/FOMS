@@ -78,10 +78,12 @@ FAILURES: dict[str, str] = {
     "BRAIN_ERROR": "처리하지 못했어요 — 새로 불러온 뒤 다시 해 주세요.",
 }
 #: 사람이 누르는 단추가 아닌 이름 — 옮기기 · 기간 끝남(밤 단계) · 주간 고침 안 승인(그 화면 단추 — :mod:`.template_fix`) ·
-#: 배운 것 바로 반영(:data:`.apply.AUTO_ACTION`)과 그것을 사장님이 살펴본 결과(봤음 · 지움 — :mod:`.learned`).
-SYSTEM_ACTIONS: tuple[str, ...] = ("import", "expire", "weekly_fix", "auto_learn", "auto_learn_seen", "auto_learn_undone")
-#: 에이전트 · 코드 길의 제안 이름(새 항목 · 링크 · 챗봇 틀림 신고 묶음 · 다시 배운 사진 교훈 카드 — 화면 단추 없음).
-AGENT_ACTIONS: tuple[str, ...] = ("propose_create", "propose_link", "report_conflict", "photo_relearn")
+#: 배운 것 바로 반영(:data:`.apply.AUTO_ACTION`)과 그것을 사장님이 살펴본 결과(봤음 · 지움 — :mod:`.learned`) · 합치기 카드의
+#: 자식 제안(만든 이름 은퇴 · 연결, 닫은 이름 ``merge``)과 되돌린 카드(:mod:`.merge_apply`).
+SYSTEM_ACTIONS: tuple[str, ...] = ("import", "expire", "weekly_fix", "auto_learn", "auto_learn_seen", "auto_learn_undone",
+                                   "merge", "merge_retire", "merge_link", "merge_undone")
+#: 에이전트 · 코드 길의 제안 이름(새 항목 · 링크 · 챗봇 틀림 신고 묶음 · 다시 배운 사진 교훈 카드 · 합치기 카드 — 화면 단추 없음).
+AGENT_ACTIONS: tuple[str, ...] = ("propose_create", "propose_link", "report_conflict", "photo_relearn", "propose_merge")
 #: 에이전트(모델)에게 도구로 내놓은 쓰기 액션 — 지금은 없다(읽기만 — 설계서 5절 · 10.1 '챗봇은 쓰지 않는다').
 AGENT_EXPOSED_WRITES: tuple[str, ...] = ()
 
@@ -174,6 +176,12 @@ ACTIONS: dict[str, ActionType] = {a.name: a for a in (
                ("사장님(ADMIN)만", "AI 가 바로 넣은 지식", "그 뒤에 또 바뀌지 않음"),
                ("BRAIN_FORBIDDEN", "BRAIN_TARGET", "BRAIN_OPEN_PROPOSAL", "BRAIN_DOC_SYNC"),
                "지웠어요 — AI 가 더는 이 지식을 쓰지 않아요.", ui=False, admin_only=True),
+    # 합치기 카드 되돌리기(설계 글 2026-11-29 6절 — :mod:`.merge_apply`). '방금 정한 것' 줄 단추만 쓴다(ui=False).
+    ActionType("merge_undo", "합치기 되돌리기", "승인한 합치기 카드를 한 묶음으로 앞 모습으로 되돌린다(은퇴한 지식 · 연결 · 다른 이름).",
+               "decide", "brain_review_api.brain_merge_undo", (_CHANGE,),
+               ("사장님(ADMIN)만", "승인한 합치기 카드", "그 뒤에 또 바뀌지 않음"),
+               ("BRAIN_FORBIDDEN", "BRAIN_TARGET", "BRAIN_LINK_LIMIT", "BRAIN_LINK_RULE", "BRAIN_EXTERNAL_MISSING",
+                "BRAIN_DOC_SYNC"), "합치기를 되돌렸어요 — 은퇴한 지식과 연결이 앞 모습으로 돌아왔어요.", ui=False, admin_only=True),
 )}
 
 

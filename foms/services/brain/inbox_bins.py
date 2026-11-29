@@ -29,7 +29,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping, Optional
 
-from foms.services.brain.constants import AGENT_WORK_TYPES, OP_CREATE, OP_LINK_ADD, OP_UPDATE
+from foms.services.brain.constants import AGENT_WORK_TYPES, MERGE_ACTION, OP_CREATE, OP_LINK_ADD, OP_UPDATE
 
 __all__ = ["ADMIN_WIDE_BINS", "BINS", "BIN_CALC", "BIN_CONTENT", "BIN_DECIDE", "BIN_MARK", "BIN_NAMES", "BIN_RULES",
            "LABEL_KEYS", "bulk_ok_any_grade", "calc_change", "card_bin", "change_ends", "label_only_change", "owner_decides",
@@ -103,14 +103,19 @@ def rule_link_change(op: str, link_kind: Optional[str], *, proposed_by: Optional
 
 
 def change_ends(change: Any) -> dict[str, Any]:
-    """제안 줄 → :func:`card_bin` 의 ⑤ 판정 칸(만든 쪽 · 링크 두 끝)."""
+    """제안 줄 → :func:`card_bin` 의 판정 칸(만든 쪽 · 링크 두 끝 — ⑤, 액션 이름 — 합치기 카드)."""
     return {"proposed_by": getattr(change, "proposed_by", None), "link_from": getattr(change, "link_from", None),
-            "link_to": getattr(change, "link_to", None)}
+            "link_to": getattr(change, "link_to", None), "action": getattr(change, "action", None)}
 
 
 def card_bin(op: str, item_type: Optional[str], fields: Optional[Mapping[str, Any]], link_kind: Optional[str],
              **ends: Any) -> str:
-    """제안 하나의 묶음. ``ends`` = :func:`change_ends`(없으면 ⑤ 는 판정하지 않는다 — 예전 네 묶음 그대로)."""
+    """제안 하나의 묶음. ``ends`` = :func:`change_ends`(없으면 ⑤ 는 판정하지 않는다 — 예전 네 묶음 그대로).
+
+    합치기 카드(``action`` = :data:`.constants.MERGE_ACTION`)는 바뀐 칸이 이름표뿐이어도 늘 ② 한 장씩(설계 글 2026-11-29 3절 —
+    ① 이면 관리자 한꺼번에 승인 · 상담팀장 결정으로 샌다)."""
+    if ends.pop("action", None) == MERGE_ACTION:
+        return BIN_CONTENT
     if calc_change(op, item_type, fields, link_kind, **ends):
         return BIN_CALC
     if rule_link_change(op, link_kind, proposed_by=ends.get("proposed_by"), link_to=ends.get("link_to")):

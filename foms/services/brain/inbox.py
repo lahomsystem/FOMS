@@ -29,11 +29,13 @@ from foms.services.brain.browse import name_order, pref_name
 from foms.services.brain.card import actor_label, people_names
 from foms.services.brain.constants import (
     AGENT_WORK_TYPES, AI_WEEKLY_CAP, UNCAPPED_AI_ACTIONS, UNCAPPED_AI_PROPOSERS, CHANGE_APPLIED, CHANGE_OPEN, CHANGE_REJECTED, EXTERNAL_PREFIXES,
-    GRADE_A, GRADE_B, HUMAN_EDIT_FIELDS, LAYERS, LINK_OPS, OBJECT_OPS, OP_CREATE, OP_UPDATE, OWNER_ONLY_TYPES, external_type,
+    GRADE_A, GRADE_B, HUMAN_EDIT_FIELDS, LAYERS, LINK_OPS, MERGE_ACTION, OBJECT_OPS, OP_CREATE, OP_UPDATE, OWNER_ONLY_TYPES,
+    external_type,
 )
 from foms.services.brain.display import GATE_LABELS, approval_meaning, visibility_label
 from foms.services.brain.external import ref_cards
 from foms.services.brain.inbox_bins import bulk_ok_any_grade, card_bin, change_ends, label_only_change, ref_label
+from foms.services.brain.merge_view import merge_bits, merge_items
 from foms.services.brain.review_rules import AGENT_PREFIX, ai_cutoff, confirm_value, is_agent, phone_ok, week_start
 from foms.services.brain.schemas import diff_rows, edit_prop, edit_props
 from foms.services.brain.scope import Viewer, allowed_scopes
@@ -65,24 +67,27 @@ def decidable_clause(viewer: Viewer) -> Any:
     """이 사람이 결정할 수 있는 제안(질의 조건 — :func:`.access.approval_problem` 과 같은 규칙).
 
     상담팀장은 모든 고침을 후보로 넣는다 — 이름표 칸만 바뀌는지는 실음 칸 안을 견줘야 해서 :func:`decidable` 이 거른다(D167).
-    ③ 엇갈림 · 물어볼 것 만들기(:func:`.inbox_bins.owner_decides`)는 ADMIN 만 — 층 승인자 MANAGER 의 목록 · 수에서 빠진다."""
+    ③ 엇갈림 · 물어볼 것 만들기(:func:`.inbox_bins.owner_decides`)와 합치기 카드(:data:`.constants.MERGE_ACTION`)는 ADMIN 만 —
+    층 승인자 MANAGER 의 목록 · 수에서 빠진다."""
     layers = approver_layers(viewer)
     if layers is None:
         return true()
-    names = BrainChange.op == OP_UPDATE if name_approver(viewer) else false()
+    not_merge = func.coalesce(BrainChange.action, "") != MERGE_ACTION
+    names = and_(BrainChange.op == OP_UPDATE, not_merge) if name_approver(viewer) else false()
     if not layers:
         return names
     owner_end = select(BrainObject.id).where(BrainObject.item_key == BrainChange.link_to, is_current(BrainObject),
                                              BrainObject.item_type.in_(sorted(OWNER_ONLY_TYPES))).exists()
     owner_bin = and_(BrainChange.op == OP_CREATE, BrainChange.item_type.in_(AGENT_WORK_TYPES))
     return or_(and_(BrainChange.layer.in_(layers), BrainChange.item_type.notin_(sorted(OWNER_ONLY_TYPES)),
-                    not_(owner_end), not_(owner_bin)), names)
+                    not_(owner_end), not_(owner_bin), not_merge), names)
 
 
 def decidable(viewer: Viewer, change: Any) -> bool:
     """질의로 거른 제안 하나를 파이썬으로 다시 — :func:`.access.approval_problem` 그대로(이름표만 고침 포함)."""
     return approval_problem(viewer, op=change.op, layer=change.layer, types=[change.item_type],
-                            label_only=label_only_change(change.op, change.fields)) is None
+                            label_only=label_only_change(change.op, change.fields),
+                            merge=getattr(change, "action", None) == MERGE_ACTION) is None
 
 
 def visible_clause(viewer: Viewer, cur: Any) -> Any:
@@ -171,7 +176,8 @@ def inbox_counts(session: Any, viewer: Viewer, now: datetime.datetime) -> dict[s
     """제안함 수(보기 범위 · 결정 가능으로 거른 것) — ``{"open", "cards", "ai_waiting"}``. 알림 수 API 가 쓴다."""
     cur = aliased(BrainObject)
     base = (select(BrainChange.id, BrainChange.item_key, BrainChange.link_kind, BrainChange.link_to, BrainChange.op,
-                   BrainChange.layer, BrainChange.item_type, BrainChange.fields, capped_clause().label("ai"))
+                   BrainChange.layer, BrainChange.item_type, BrainChange.fields, BrainChange.action,
+                   capped_clause().label("ai"))
             .outerjoin(cur, current_join(cur))
             .where(BrainChange.status == CHANGE_OPEN, decidable_clause(viewer), visible_clause(viewer, cur)))
     shown = set(shown_ai_ids(session, now))
@@ -367,7 +373,8 @@ def about_items(session: Any, viewer: Viewer, changes: Iterable[BrainChange]) ->
 def change_view(change: BrainChange, cur: Optional[BrainObject], names: dict[int, str],
                 links: dict[tuple[str, str, str], int], wide: frozenset[str] = frozenset(),
                 prices: Optional[dict[str, dict[str, Any]]] = None,
-                about: Optional[dict[str, dict[str, Any]]] = None, end_name: Optional[str] = None) -> dict[str, Any]:
+                about: Optional[dict[str, dict[str, Any]]] = None, end_name: Optional[str] = None,
+                merges: Optional[dict[int, dict[str, Any]]] = None) -> dict[str, Any]:
     """제안 하나의 화면 재료(글은 제안 · 항목에 있는 것만 — 가린 글 · 근거 id).
 
     링크 두 끝 이름(``from_label`` · ``to_label``)은 카드 제목과 같은 규칙 — 시작은 지금 항목의 한글 이름(:func:`card_title_of`),
@@ -389,7 +396,7 @@ def change_view(change: BrainChange, cur: Optional[BrainObject], names: dict[int
                                     card_bin(change.op, change.item_type, change.fields, change.link_kind, **ends)),
         "confirm": ({"field": field, "value": value} if change.grade == GRADE_B and not bulk_ok_any_grade(
             change.op, change.item_type, change.fields, change.link_kind, wide, **ends) else None),
-        "phone_ok": phone_ok(change.op, change.fields),
+        "phone_ok": phone_ok(change.op, change.fields, change.action),
         "bulk_ok": change.grade == GRADE_A or bulk_ok_any_grade(change.op, change.item_type, change.fields,
                                                                  change.link_kind, wide, **ends),
         "rollback_of": change.rollback_of_version, "link": ({
@@ -402,6 +409,7 @@ def change_view(change: BrainChange, cur: Optional[BrainObject], names: dict[int
                    for p in ((prices or {}).get(e) for e in evidence) if p is not None],
         "about": [about_view(change, a) for a in ((about or {}).get(e[len(ABOUT_REF):]) for e in evidence
                                                   if e.startswith(ABOUT_REF)) if a is not None],
+        **merge_bits(change, merges),  # 합치기 카드 — 줄 재료 · 승인의 뜻 · 근거 서랍(설계 글 2026-11-29 3절)
     }
 
 
@@ -430,10 +438,11 @@ def card_title(change: BrainChange, cur: Optional[BrainObject], name: str) -> st
 
 def _card(group: list[tuple[BrainChange, Optional[BrainObject]]], extra: dict[str, Any]) -> dict[str, Any]:
     """묶음 → 카드(처음 사람 제안, 없으면 처음 제안이 카드 · 나머지는 붙음)."""
-    main_index = next((i for i, (c, _r) in enumerate(group) if not is_agent(c.proposed_by)), 0)
+    main_index = next((i for i, (c, _r) in enumerate(group) if c.action == MERGE_ACTION),  # 합치기 카드는 늘 카드 머리
+                      next((i for i, (c, _r) in enumerate(group) if not is_agent(c.proposed_by)), 0))
     change, cur = group[main_index]
     views = [change_view(c, r, extra["names"], extra["links"], extra["wide"], extra["prices"], extra["about"],
-                         extra["ends"].get(c.id)) for c, r in group]
+                         extra["ends"].get(c.id), extra["merges"]) for c, r in group]
     after_name = ((change.fields or {}).get("name") or {}).get("after")
     key = change.item_key or ""
     name = cur.name if cur is not None else (after_name or key)
@@ -471,6 +480,7 @@ def inbox(session: Any, viewer: Viewer, *, now: datetime.datetime) -> dict[str, 
              "usage": usage_of(session, item_keys), "wide": wide_bins(viewer),
              "prices": price_cards(session, viewer, [c for c, _r in rows]),
              "about": about_items(session, viewer, [c for c, _r in rows]),
-             "ends": {change.id: end for change, _cur, end in picked if end}}
+             "ends": {change.id: end for change, _cur, end in picked if end},
+             "merges": merge_items(session, viewer, [c for c, _r in rows], now)}
     cards = sorted((_card(group, extra) for group in groups.values()), key=_card_order)
     return {"cards": cards, "counts": inbox_counts(session, viewer, now), "ai": ai_week(session, now, viewer)}
