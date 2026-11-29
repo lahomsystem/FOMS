@@ -4,13 +4,13 @@
 
 .DESCRIPTION
   Target runtime: ~2-3 minutes. Sets in-memory SQLite test env and runs import,
-  harness verify, design SSOT lint, inventory regeneration, and the FULL pytest
-  suite (tests/harness excluded) in parallel. There is no curated target list —
+  harness verify, design SSOT lint, inventory regeneration, the FULL pytest
+  suite and tests/harness in parallel (8 workers). There is no curated target list —
   curated lists go stale. Does NOT run on git push automatically — run manually.
 
 .PARAMETER Full
-  Adds tests/harness (~2 minutes locally) on top of the default run. The default
-  already covers every other test, so -Full is only about tests/harness.
+  Skips the docs-only fast path. tests/harness now runs in the default run too
+  (2026-11-29 — CI red from AI_STATUS budget and file-size ratchets slipped past).
 
 .PARAMETER Visual
   Local-only Playwright visual regression (tests/visual, win32 baselines).
@@ -250,6 +250,12 @@ if ($docsOnlyTests.Count -gt 0) {
 # 모듈 스코프 fixture 가 워커 경계에서 갈리지 않게 한다.
 # 큰 시험 줄 서기(2026-11-07, §2.1) — pytest 가 컴퓨터 전체에서 큰 실행을 하나씩 돌린다(tests/_big_run_lock.py).
 # 이 스크립트는 pytest 출력을 끝날 때 한꺼번에 보이므로, 기다릴 수 있다는 것을 미리 알린다.
+# 일꾼 수(2026-11-29 계측, 설계서 docs/specs/2026-11-29-push-speed_SPEC.md): 12코어 · 32GB 에서 전체 스위트가
+# -n 4 = 262초, -n 8 = 203초(남은 메모리 12GB 로 문제없음). 겹침은 위 줄 서기가 막으므로 smoke 는 8개로 돈다 —
+# 사용자 환경값 PYTEST_XDIST_AUTO_NUM_WORKERS(4)보다 앞선다. 메모리가 모자란 PC 는 FOMS_SMOKE_WORKERS 로 낮춘다.
+$smokeWorkers = if ($env:FOMS_SMOKE_WORKERS) { $env:FOMS_SMOKE_WORKERS } else { "8" }
+$env:PYTEST_XDIST_AUTO_NUM_WORKERS = $smokeWorkers
+Write-Host "  pytest 일꾼 $smokeWorkers 개(-n auto)" -ForegroundColor DarkGray
 $bigRunInfo = Join-Path $env:TEMP "foms_pytest_big_run.json"
 if (Test-Path $bigRunInfo) {
     try {
@@ -275,12 +281,11 @@ if ($docsOnlyTests.Count -gt 0) {
     Invoke-SmokeStep -Name "Pytest UI 구조 (tests/visual, 브라우저 테스트는 skip)" -Action {
         Invoke-PythonCommand "-m pytest -q tests/visual -p no:playwright -n auto --dist loadfile"
     }
-}
 
-# tests/harness 는 Harness CI 잡이 전담하고 로컬에서 118초로 가장 무겁다(red 8/147 로 드물다).
-# 기본 게이트에서 빼고 -Full 에만 넣는다.
-if ($Full) {
-    Invoke-SmokeStep -Name "Pytest 하네스 (tests/harness) — SLOW" -Action {
+    # tests/harness 도 기본으로 돈다(2026-11-29 — 예전엔 118초라 -Full 에만 있었다. 지금 약 50초).
+    # 빠진 동안 AI_STATUS 4,000자 예산 · 500줄 래칫이 CI 에서야 깨져 올림을 한 번 더 했다(설계서 §2).
+    # 문서만 바뀐 빠른 길은 문서를 읽는 하네스 시험을 이미 고른다(smoke_docs_only.py).
+    Invoke-SmokeStep -Name "Pytest 하네스 (tests/harness)" -Action {
         Invoke-PythonCommand "-m pytest -q tests/harness -p no:playwright -n auto --dist loadfile"
     }
 }

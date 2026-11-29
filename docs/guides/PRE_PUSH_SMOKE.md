@@ -74,7 +74,7 @@ powershell -NoProfile -File scripts/ops/pre_push_smoke.ps1 -Visual
 powershell -NoProfile -File scripts/ops/pre_push_smoke.ps1 -Full
 ```
 
-`-Full`은 CI `test` job과 유사하게 `tests/visual` 제외 전체 pytest를 실행합니다. 수 분 이상 걸릴 수 있습니다.
+기본 실행이 이미 `tests/visual` 제외 전체 pytest 와 `tests/harness` 를 돕니다. `-Full` 은 `docs/**/*.md` 만 바뀐 푸시의 빠른 길을 끄고 전체를 돌게 할 뿐입니다(2026-11-29).
 
 ### 로컬 visual regression (win32 baseline)
 
@@ -115,9 +115,9 @@ OneDrive 잠금이 있으면 `TEMP`를 `C:\tmp`로 두고, 그래도 실패하�
 | Harness | `tools/harness/verify_result.py --json` (있을 때) |
 | Design SSOT | `tools/design/ssot_lint.py docs/design` (있을 때) |
 | 인벤토리 자동 재생성 | `tools/harness/*_scan.py` 5종 실행 후 `docs/harness/*.json` 변경분 안내(실패 아님) |
-| Pytest 전체 스위트 | `tests/harness` 만 빼고 전부, `-n auto --dist loadfile` |
+| Pytest 전체 스위트 | `tests/harness` 만 빼고 전부, `-n auto --dist loadfile`(일꾼 8 — `FOMS_SMOKE_WORKERS` 로 낮춤, 2026-11-29) |
 | Pytest UI 구조 | `tests/visual` 전체. 브라우저 픽스처 테스트는 conftest 가 skip 처리 |
-| Pytest 하네스 (`-Full`) | `tests/harness` (로컬 약 2분) |
+| Pytest 하네스 | `tests/harness` — 2026-11-29 부터 기본으로 돈다(약 50초) |
 | Visual regression (`-Visual`) | `tests/visual` Playwright PNG compare (win32 baseline) |
 
 기본 실행 목표 시간: **약 2–3분**(2026-09-22 계측, 12코어 기준 전체 스위트 104초 + UI 구조 20초).
