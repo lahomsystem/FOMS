@@ -25,16 +25,16 @@ CSS_DIR = ROOT / "static/css/contexts/production"
 #: 2026-11-27 지방 상차 표가 '남은 공정' 줄 시공 칸 · 곧 올 것 날 칸 안에 서는 꼴(사장님 "지방은 무조건 상차일 기준")이 home.css 만 올렸다.
 #: 2026-11-28 UI 평가 B1(태블릿 · 폰 날짜 줄 늦음 · 빠듯 글 색)이 home.css 만 한 번 더 올렸다.
 #: 2026-11-29 UI 평가 G7 · G8(네모 아래 사람 이름) · D4(날짜 칸 체크) · D3(레일 화면 크기 꼴)가 home.css 만 한 번 더 올렸다.
-PIN = "20261129c"
+PIN = "20261129h"
 #: P2(2026-11-23 §4-12 여러 파트 고르기 · 다른 파트 줄 '내 담당')가 parts.css 만 다시 올렸다 — 2026-11-25 D4 [도면 수정 요청] 단추 · 창이
 #: 한 번 더, 여러 명 같이 작업 M2(2026-11-25 multi-holder — [같이 작업] 짝 1.4 : 1 · 이름 두 줄 · 사람 고르기)가 또 한 번 올렸다.
-PARTS_PIN = "20261129g"  # 11-29 e: 크게 보기 아래 줄 [크게] · [도면 수정 요청](G9 · G5) · 11-29 b: 완료 글 칸 글만(D5) · 11-29 g: 카드 b(D5) · 아래 줄 e(G9 · G5) · 창 d(D6 · D7 · D8)를 합친 parts.css
+PARTS_PIN = "20261129h"  # 11-29 e: 크게 보기 아래 줄 [크게] · [도면 수정 요청](G9 · G5) · 11-29 b: 완료 글 칸 글만(D5) · 11-29 g: 카드 b(D5) · 아래 줄 e(G9 · G5) · 창 d(D6 · D7 · D8)를 합친 parts.css
 #: PC 도면 목록 창(2026-11-24 "PC 에서도 도면별로 체크" · 둘째 · 셋째 판)이 pc.css 만 다시 올렸다(home_styles.html · sheet.html 같은 핀).
 #: 2026-11-27 옛 보드 없애기가 [보드 →] 규칙을 지우며 한 번 더 올렸다.
-PC_PIN = "20261127h"
+PC_PIN = "20261129h"
 #: 작업 시트 sheet.css(sheet.html — 칸반 본문은 2026-11-27 지움) — 2026-11-24 아래 단추 줄 정렬이 한 번 더 올렸다.
 #: 2026-11-27 m: 도면 밀어 넘기기(touch-action) · u: 도면 있는 주문 공정 보기 줄(사장님 "도면이 주, 작업 시트는 보기" — test_production_steps_view_only_1127).
-SHEET_PIN = "20261128a"
+SHEET_PIN = "20261129h"
 
 
 def _css(name: str) -> str:
@@ -76,19 +76,20 @@ def _block(css: str, head: str) -> str:
 
 
 NEW_TOKENS = {
-    # parts.css — 막힌 칸 셋 · 남의 담당 누른 색 · 창 '지금' 줄 · 까닭 말풍선 · 아침 칩 테두리 · 맡기 취소(= 기본 파랑)
-    "--fph-hold-50": "#fed7aa", "--fph-hold-300": "#fb923c", "--fph-hold-700": "#9a3412",
-    "--fph-revise-50": "#fca5a5", "--fph-revise-300": "#ef4444", "--fph-revise-700": "#7f1d1d",
+    # 상태 색 줄임(G6 2026-11-29 '상태 넷 + 경고 하나', 사장님 답 52 "옛 결정은 지키고 줄임") — 보류 · 도면 고치는 중 = 막힘 주황 하나,
+    # 남은 장 = 노랑 그대로, 남의 담당 = 작업 중 남색, 어제부터 = 경고 빨강, 미정 = 호박 글, 맡기 취소 = 미정으로 돌아감(var() 한 번 풀어 hex).
+    "--fph-hold-50": "#fed7aa", "--fph-hold-300": "#fb923c", "--fph-hold-700": "#7c2d12",
+    "--fph-revise-50": "#fed7aa", "--fph-revise-300": "#fb923c", "--fph-revise-700": "#7c2d12",
     "--fph-pre-50": "#fef08a", "--fph-pre-300": "#eab308", "--fph-pre-700": "#713f12",
-    "--fph-taken-10": "#fdf2f8", "--fph-taken-100": "#e6bccd", "--fph-note-50": "#fff7ed", "--fph-note-700": "#7c2d12",
-    "--fph-old-line": "#c2410c", "--fph-release-700": "#075985",
+    "--fph-taken-10": "#f3f4ff", "--fph-taken-100": "#e8ebff", "--fph-note-50": "#fff7ed", "--fph-note-700": "#7c2d12",
+    "--fph-old-line": "#ef4444", "--fph-release-700": "#68550d",
     # home.css — 어제부터 · 칸 아래 이름
-    "--fph-old-50": "#ffedd5", "--fph-old-300": "#fdba74", "--fph-old-700": "#9a3412",
-    "--fph-holder": "#4b525d", "--fph-holder-done": "#047857", "--fph-holder-none": "#626a76",  # = --fph-text3(비평 C12 2026-11-26 #6b7380 → #626a76)
+    "--fph-old-50": "#fef2f2", "--fph-old-300": "#fca5a5", "--fph-old-700": "#b91c1c",
+    "--fph-holder": "#4a55b8", "--fph-holder-done": "#047857", "--fph-holder-none": "#68550d",
     # pc.css · sheet.css — 같은 값, 자기 접두사
-    "--fpc-old-700": "#9a3412",
-    "--fpp-ok-dark": "#047857", "--fpp-warn-soft": "#fcd34d", "--fpp-taken-10": "#fdf2f8", "--fpp-taken-50": "#eecbda",
-    "--fpp-taken-700": "#7a3f5c",
+    "--fpc-old-700": "#b91c1c",
+    "--fpp-ok-dark": "#047857", "--fpp-warn-soft": "#fcd34d", "--fpp-taken-10": "#f3f4ff", "--fpp-taken-50": "#c5c9ff",
+    "--fpp-taken-700": "#3a4490",
 }
 
 
@@ -97,8 +98,8 @@ def test_새_토큰_값() -> None:
     assert {k: tok.get(k) for k in NEW_TOKENS} == NEW_TOKENS
     # 있는 색과 같은 값은 토큰을 가리킨다(설계서 §10 '새 토큰')
     parts, home = _css("parts.css"), _css("home.css")
-    assert "--fph-release-700: var(--fph-basic-700);" in parts
-    for line in ("--fph-holder: var(--fph-text2);", "--fph-holder-done: var(--fph-dw-ok);", "--fph-holder-none: var(--fph-text3);",
+    assert "--fph-release-700: var(--fph-holder-none);" in parts
+    for line in ("--fph-holder: var(--fph-brand-dark);", "--fph-holder-done: var(--fph-dw-ok);", "--fph-holder-none: #68550d;",
                  "--fph-step-w: calc(76px * var(--foms-fs, 1));"):
         assert line in home, line
     # 3단계(2공장): 공장 색은 생산 CSS 에 두지 않는다 — 공장 칩 한 곳(components/foms-factory-chip.css)의 --foms-fac1-* · --foms-fac2-* 를
@@ -110,22 +111,21 @@ def test_새_토큰_값() -> None:
 
 
 def test_상태_색_짝은_정상_10_색약_6_이상이고_무채색이_없다() -> None:
-    """같은 단추 자리(카드 actbox)에 서는 상태 바탕 일곱 — 지금 넷(내 담당 · 남의 담당 · 완료 · 기본) + 새 셋(보류 · 도면 고치는 중 · 검수 미완료)
-    + 흰 단추([내가 엣지]). 어제부터 칩(아침 칩)은 설계서 §8-9 짝(남의 담당 · 내 담당)만 — 보류 · 완료와는 같은 자리에 안 선다."""
+    """같은 단추 자리(카드 actbox)에 서는 상태 바탕 — G6(2026-11-29) 뒤 여섯: 작업 중(내 담당 = 남의 담당) · 완료 · 기본(하늘 그대로) ·
+    막힘(보류 = 도면 고치는 중) · 남은 장(노랑 그대로 — 답 52) + 흰 단추([내가 엣지] = 미정). 같은 상태는 같은 값, 다른 상태 짝은 정상 10 · 색약 6 이상.
+    어제부터 칩(아침 칩)은 설계서 §8-9 짝(남의 담당 · 내 담당)만 — 보류 · 완료와는 같은 자리에 안 선다."""
     tok = _tokens("home.css", "parts.css")
-    slot = {k: hex_rgb(tok[k]) for k in ("--fph-need-50", "--fph-taken-50", "--fph-done-50", "--fph-basic-50",
-                                          "--fph-hold-50", "--fph-revise-50", "--fph-pre-50", "--fph-surface")}
-    new = {"--fph-hold-50", "--fph-revise-50", "--fph-pre-50"}
+    for a, b in (("--fph-need-50", "--fph-taken-50"), ("--fph-hold-50", "--fph-revise-50")):
+        assert tok[a] == tok[b], (a, b)
+    slot = {k: hex_rgb(tok[k]) for k in ("--fph-need-50", "--fph-done-50", "--fph-basic-50", "--fph-hold-50", "--fph-pre-50", "--fph-surface")}
     for a, b in combinations(slot, 2):
-        if not ({a, b} & new):
-            continue
         normal, deu, pro = pair_distances(slot[a], slot[b])
         assert normal >= 10 and deu >= 6 and pro >= 6, (a, b, round(normal, 1), round(deu, 1), round(pro, 1))
     for other in ("--fph-taken-50", "--fph-need-50"):
         normal, deu, pro = pair_distances(hex_rgb(tok["--fph-old-50"]), hex_rgb(tok[other]))
         assert normal >= 10 and deu >= 6 and pro >= 6, ("--fph-old-50", other)
-    # 창 실행 단추: 맡기 취소(파랑) ↔ 맡기 · 담당 바꾸기 · 대신 완료(관리자 고르기 한 줄)
-    run = {k: hex_rgb(tok[k]) for k in ("--fph-release-700", "--fph-brand-dark", "--fph-taken-700", "--fph-done-700")}
+    # 창 실행 단추: 맡기 취소(미정 호박) ↔ 맡기 · 대신 완료(관리자 고르기 한 줄). 담당 바꾸기(--fph-taken-700)는 작업 중 남색이라 맡기와 같은 갈래(G6)
+    run = {k: hex_rgb(tok[k]) for k in ("--fph-release-700", "--fph-brand-dark", "--fph-done-700")}
     for a, b in combinations(run, 2):
         normal, deu, pro = pair_distances(run[a], run[b])
         assert normal >= 10 and deu >= 6 and pro >= 6, (a, b, round(normal, 1), round(deu, 1), round(pro, 1))
@@ -226,7 +226,7 @@ def test_PC_칸_둘째_줄은_has_hd_일_때만_늘_보이고_꼬리는_안_줄�
     m = _rule(pc, ".fpc-steps.has-hd .fpc-s__m")
     assert "display: flex" in m and "font-size: calc(13px * var(--foms-fs, 1))" in m and "white-space: nowrap" in m
     assert "text-overflow: ellipsis" in _rule(pc, ".fpc-s__m > b") and "flex-shrink: 0" in _rule(pc, ".fpc-s__m > span")
-    assert "color: var(--fpc-text2)" in _rule(pc, ".fpc-s.is-now .fpc-s__m.is-none")  # F9
+    assert "color: var(--fpc-warn-ink)" in _rule(pc, ".fpc-s .fpc-s__m.is-none")  # F9 → G6: '미정' = 호박 글(지금 칸 연보라 위 7.93)
     # 지금 칸 글은 그대로 — 평소 숨김, 아주 넓을 때만(1,500px)
     assert ".fpc-s__m { display: none;" in pc and ".fpc-s__m { display: block; }" in pc
     assert ".fpc-s { height: 56px;" in pc

@@ -62,12 +62,13 @@ def test_탭_숫자_줄_흐림은_없고_흰_글_대비는_4_5() -> None:
     assert "opacity" not in navnum and "color: inherit" in navnum
     tok = _tokens("home.css")
     assert contrast_ratio((255, 255, 255), hex_rgb(tok["--fph-brand"])) >= 4.5  # 고른 탭(남색 칠) 위 흰 숫자
-    # 보류 · 도면 고치는 중 줄: 통째 흐림(.7 — 글 2.73 ~ 3.67) 대신 바탕색, 줄 안 글은 그 바탕에서 4.5 이상
+    # 보류 · 도면 고치는 중 줄: 통째 흐림(.7 — 글 2.73 ~ 3.67) 대신 바탕색, 줄 안 글은 그 바탕에서 4.5 이상.
+    # 바탕은 막힘 옅은 주황(G6 2026-11-29 — 옛 --fph-warn-50 호박은 이제 미정 색)
     dim = _rule(home, ".fph-qr.is-hold")
-    assert "opacity" not in dim and "background: var(--fph-warn-50)" in dim
+    assert "opacity" not in dim and "background: var(--fph-note-50)" in dim
     assert ".fph-qr.is-hold, .fph-qr.is-revise {" in home
     for fg in ("--fph-text3", "--fph-text2", "--fph-brand-dark", "--fph-text", "--fph-danger"):
-        assert contrast_ratio(hex_rgb(tok[fg]), hex_rgb(tok["--fph-warn-50"])) >= 4.5, fg
+        assert contrast_ratio(hex_rgb(tok[fg]), hex_rgb(tok["--fph-note-50"])) >= 4.5, fg
     # 정의 안 된 색 이름(--fph-warn-50 은 fallback 으로만 쓰였다)이 이제 토큰 — fallback 꼴은 남지 않는다
     assert "var(--fph-warn-50, " not in home
 
@@ -105,9 +106,9 @@ def test_도면_수정_요청은_보조_단추_꼴_할_일_단추와_틈() -> No
 def test_보류는_화면마다_도면_칸_보류_색() -> None:
     home, parts, sheet = _css("home.css"), _css("parts.css"), _css("sheet.css")
     # 토큰은 첫 화면 파일 하나(도면 판 파일은 판이 있을 때만 실린다 — '내 공정' 은 판이 없다)
-    for k, v in (("--fph-hold-50", "#fed7aa"), ("--fph-hold-300", "#fb923c"), ("--fph-hold-700", "#9a3412")):
+    for k, v in (("--fph-hold-50", "#fed7aa"), ("--fph-hold-300", "#fb923c"), ("--fph-hold-700", "#7c2d12")):  # 글 = G6 막힘 글(옛 #9a3412)
         assert f"{k}: {v};" in home and f"{k}:" not in _code(parts), k
-    for k, v in (("--fpp-hold-50", "#fed7aa"), ("--fpp-hold-300", "#fb923c"), ("--fpp-hold-700", "#9a3412")):
+    for k, v in (("--fpp-hold-50", "#fed7aa"), ("--fpp-hold-300", "#fb923c"), ("--fpp-hold-700", "#7c2d12")):
         assert f"{k}: {v};" in sheet, k
     for sel in (".fph-qr__hold", ".fph-qr__holdtag"):
         body = _rule(home, sel)
@@ -125,7 +126,8 @@ def test_보류는_화면마다_도면_칸_보류_색() -> None:
 
 def test_끝_자리_막힘_둘은_보류_색을_안_쓴다() -> None:
     """'내 공정' [끝] 자리 막힘(비평 갈래 가 C02 · C03) — 도면 칸을 쓴 주문(is-cards)은 도면 판 '엣지 · 조립 미완료' 노랑,
-    장이 모두 남의 공장(is-elsewhere)은 도면 판 남의 공장 칸(흰 바탕 · 회색 테두리) · 줄은 공장 색 점선. 보류 색은 보류 · 도면 고치는 중에만."""
+    장이 모두 남의 공장(is-elsewhere)은 도면 판 남의 공장 칸(흰 바탕 · 회색 테두리) · 줄은 공장 색 점선. 보류 색은 보류 · 도면 고치는 중에만.
+    G6(2026-11-29) 뒤에도 남은 장 노랑은 그대로(사장님 답 52 "옛 결정은 지키고 줄임")."""
     home, pc = _css("home.css"), _css("pc.css")
     tok = _tokens("home.css", "pc.css")
     for k, v in (("--fph-pre-50", "#fef08a"), ("--fph-pre-300", "#eab308"), ("--fph-pre-700", "#713f12")):
@@ -159,16 +161,19 @@ def test_끝_자리_막힘_둘은_보류_색을_안_쓴다() -> None:
     assert '<a class="fpc-hold is-cards"' in macros and '<span class="fpc-hold is-{{ r.step_block.kind }}"' in macros
 
 
-def test_기다림은_연두_주말은_빨강_아님_받은함_파랑_하나() -> None:
+def test_기다림은_막힘_주황_주말은_빨강_아님_받은함_바뀜은_빨강() -> None:
+    """G6(2026-11-29): 도면 · 컨펌 기다림 = 막힘 주황(옛 연두 --fph-wait-* 는 이름만 남아 보류 값), 띠 막대 기다림 조각은 짙은 주황
+    (옅은 주황은 미정 #f59e0b 와 ΔE 9.4 · 색약 3.2 라 --fph-hold-700). 받은함 바뀐 글은 시공일 · 도면 · 취소 모두 경고 빨강 하나."""
     home = _css("home.css")
     wait = _rule(home, ".fph-wi.has-why")
     for prop in ("background: var(--fph-wait-50)", "border-color: var(--fph-wait-300)", "color: var(--fph-wait-700)"):
         assert prop in wait, prop
     assert "color: var(--fph-wait-700)" in _rule(home, ".fph-wi.has-why > small")
-    assert "fill: var(--fph-wait-300)" in _rule(home, ".fph-sd__bar rect.is-x")
+    assert "fill: var(--fph-hold-700)" in _rule(home, ".fph-sd__bar rect.is-x")
     # 띠 막대 조각 넷(완료 · 만드는 중 · 제작 대기 · 기다림)은 짝마다 정상 10 · 색약 6 이상, 기다림도 무채색이 아니다
     tok = _tokens("home.css")
-    seg = {"f": tok["--fph-ok"], "p": tok["--fph-brand"], "w": "#f59e0b", "x": tok["--fph-wait-300"]}
+    assert tok["--fph-wait-50"] == tok["--fph-hold-50"] and tok["--fph-wait-700"] == tok["--fph-hold-700"]
+    seg = {"f": tok["--fph-ok"], "p": tok["--fph-brand"], "w": "#f59e0b", "x": tok["--fph-hold-700"]}
     assert "fill: #f59e0b" in _rule(home, ".fph-sd__bar rect.is-w")
     for a, b in combinations(seg, 2):
         normal, deu, pro = pair_distances(hex_rgb(seg[a]), hex_rgb(seg[b]))
@@ -177,7 +182,8 @@ def test_기다림은_연두_주말은_빨강_아님_받은함_파랑_하나() -
     code = _code(home)
     assert ".fph-sd.is-wk .fph-sd__d b" not in code
     assert "font-weight: 800" in _rule(home, ".fph-sd.is-wk .fph-sd__d small")
-    assert "#2563eb" not in code and "color: var(--fph-brand-dark)" in _rule(home, ".fph-al__list li.is-drawing")
+    assert "#2563eb" not in code and "color: var(--fph-danger)" in _rule(home, ".fph-al__list li.is-drawing")
+    assert "color: var(--fph-danger)" in _rule(home, ".fph-al__list li.is-cancelled")
 
 
 # ── C04 · C34 · C33 글자 배율 · 이름 줄 ─────────────────────────────────────────
