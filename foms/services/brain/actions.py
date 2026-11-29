@@ -24,6 +24,7 @@ from typing import Any, Mapping, Optional
 from foms.services.brain.constants import (
     ANSWER_CODES, BULK_MAX, HUMAN_EDIT_FIELDS, KEY_RE, LAYERS, MAX_REASON, MAX_TEXT, REJECT_CODES,
 )
+from foms.services.brain.constants import LINK_CLOSE_ACTION, LINK_KEEP_ACTION, LINK_KINDS, LINK_RECHECK_ANSWERS
 from foms.services.brain.display import LAYER_LABELS, REJECT_LABELS
 from foms.services.brain.errors import BrainShapeError
 
@@ -75,13 +76,17 @@ FAILURES: dict[str, str] = {
     "BRAIN_EXTERNAL_MISSING": "가리킨 계산기 · 설정 자리가 없거나 지금 확인할 수 없어요 — 키를 확인해 주세요.",
     "BRAIN_LINK_RULE": "이 링크는 이을 수 없어요(근거 종류와 맞지 않는 자리 · 필요와 제외를 함께 · 고리) — 앞 링크를 확인해 주세요.",
     "BRAIN_DOC_SYNC": "AI 상담이 읽는 지식 문서가 회사 지식과 달라서 넣지 않았어요 — 관리자에게 둘을 맞춰 달라고 알려 주세요.",
+    # 연결 수명(설계 글 2026-11-29 3.4 · 단계 5) — 그대로 둘 수 없는 연결 · 사람이 이은 연결이 닿은 지식 지우기
+    "BRAIN_LINK_KEEP": "이 연결은 지금 규칙으로 둘 수 없어요 — 닫아 주세요.",
+    "BRAIN_HUMAN_LINK": "사람이 이은 연결이 있어요 — 회사 지식 카드에서 은퇴로 해 주세요.",
     "BRAIN_ERROR": "처리하지 못했어요 — 새로 불러온 뒤 다시 해 주세요.",
 }
 #: 사람이 누르는 단추가 아닌 이름 — 옮기기 · 기간 끝남(밤 단계) · 주간 고침 안 승인(그 화면 단추 — :mod:`.template_fix`) ·
 #: 배운 것 바로 반영(:data:`.apply.AUTO_ACTION`)과 그것을 사장님이 살펴본 결과(봤음 · 지움 — :mod:`.learned`) · 합치기 카드의
 #: 자식 제안(만든 이름 은퇴 · 연결, 닫은 이름 ``merge``)과 되돌린 카드(:mod:`.merge_apply`).
 SYSTEM_ACTIONS: tuple[str, ...] = ("import", "expire", "weekly_fix", "auto_learn", "auto_learn_seen", "auto_learn_undone",
-                                   "merge", "merge_retire", "merge_link", "merge_undone")
+                                   "merge", "merge_retire", "merge_link", "merge_undone",
+                                   LINK_KEEP_ACTION, LINK_CLOSE_ACTION)  # 연결 다시 보기(:mod:`.link_life_act`)가 만든 · 닫은 이름
 #: 에이전트 · 코드 길의 제안 이름(새 항목 · 링크 · 챗봇 틀림 신고 묶음 · 다시 배운 사진 교훈 카드 · 합치기 카드 — 화면 단추 없음).
 AGENT_ACTIONS: tuple[str, ...] = ("propose_create", "propose_link", "report_conflict", "photo_relearn", "propose_merge")
 #: 에이전트(모델)에게 도구로 내놓은 쓰기 액션 — 지금은 없다(읽기만 — 설계서 5절 · 10.1 '챗봇은 쓰지 않는다').
@@ -154,6 +159,18 @@ ACTIONS: dict[str, ActionType] = {a.name: a for a in (
                ("결정 권한", _SEE, "지금 판 = 화면 판", "열린 제안 없음"),
                ("BRAIN_FORBIDDEN", "BRAIN_BASE_CHANGED", "BRAIN_OPEN_PROPOSAL", "BRAIN_DOC_SYNC"),
                "확인했어요 — 다음 확인 날이 뒤로 밀렸어요.", phone=True),
+    # 연결 다시 보기(설계 글 2026-11-29 연결 수명 3.4 · 3.5 — :mod:`.link_life_act`). 다시 확인 칸의 연결 줄 단추 둘만 쓴다(ui=False
+    # — 줄마다 한 번).
+    ActionType("recheck_link", "연결 다시 보기",
+               "이은 뒤 글이 바뀌었거나 은퇴한 지식의 연결을 그대로 두거나(새 연결 판) 닫는다(줄마다 한 번 — 한꺼번에 없음).",
+               "decide", "brain_review_api.brain_recheck_link",
+               (Param("kind", "choice", "연결 종류", choices=LINK_KINDS), Param("from", "key", "시작 키"),
+                Param("to", "text", "끝 키"), Param("version", "int", "지금 연결 판"),
+                Param("answer", "choice", "그대로 두기 · 닫기", choices=LINK_RECHECK_ANSWERS), _MS),
+               ("사장님(ADMIN)만", _SEE, "다시 볼 연결(까닭 있음)", "지금 연결 판 = 화면 판", "그 연결에 열린 제안 없음",
+                "그대로 두기는 지금 규칙(허용 짝 · 링크 제약 · 바깥 자리)을 지남 · 은퇴 줄은 닫기만"),
+               ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET", "BRAIN_BASE_CHANGED", "BRAIN_OPEN_PROPOSAL",
+                "BRAIN_LINK_KEEP"), "정했어요.", ui=False, phone=True, admin_only=True),
     ActionType("release_rollback", "판 되돌리기", "한 판의 한 층을 그 판 앞으로 되돌린다(되돌린 판도 이력에 남음).", "decide",
                "brain_review_api.brain_release_rollback",
                (Param("number", "int", "판 번호"), Param("layer", "choice", "층", choices=LAYERS),
@@ -173,8 +190,8 @@ ACTIONS: dict[str, ActionType] = {a.name: a for a in (
                "고쳤어요 — 이제 이 글로 써요.", ui=False, admin_only=True),
     ActionType("learned_undo", "지우기", "AI 가 배워 바로 넣은 지식을 지운다(고친 것은 앞 글로 · 이은 것은 뺀다).", "decide",
                "brain_review_api.brain_learned_undo", (_CHANGE,),
-               ("사장님(ADMIN)만", "AI 가 바로 넣은 지식", "그 뒤에 또 바뀌지 않음"),
-               ("BRAIN_FORBIDDEN", "BRAIN_TARGET", "BRAIN_OPEN_PROPOSAL", "BRAIN_DOC_SYNC"),
+               ("사장님(ADMIN)만", "AI 가 바로 넣은 지식", "그 뒤에 또 바뀌지 않음", "사람이 이은 연결이 닿지 않음"),
+               ("BRAIN_FORBIDDEN", "BRAIN_TARGET", "BRAIN_OPEN_PROPOSAL", "BRAIN_DOC_SYNC", "BRAIN_HUMAN_LINK"),
                "지웠어요 — AI 가 더는 이 지식을 쓰지 않아요.", ui=False, admin_only=True),
     # 합치기 카드 되돌리기(설계 글 2026-11-29 6절 — :mod:`.merge_apply`). '방금 정한 것' 줄 단추만 쓴다(ui=False).
     ActionType("merge_undo", "합치기 되돌리기", "승인한 합치기 카드를 한 묶음으로 앞 모습으로 되돌린다(은퇴한 지식 · 연결 · 다른 이름).",

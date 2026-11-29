@@ -18,6 +18,7 @@ from foms.services.brain.decide import (
 from foms.services.brain.errors import BrainPermissionError, BrainShapeError
 from foms.services.brain import apply as engine, learned, merge_apply
 from foms.services.brain.chat_reports import build_conflict_proposal
+from foms.services.brain.link_life_act import decide_link
 from foms.services.brain.question_answer import answer_question
 from foms.services.brain.proposals import (
     Proposer, propose_create, propose_delete, propose_retire, propose_rollback, propose_update,
@@ -134,7 +135,8 @@ _propose_delete = _propose_end(propose_delete, "propose_delete")
 #: 실행 길이 있는 액션 이름(:func:`_dispatch` 갈래와 같다 — 시험이 액션 목록과 견준다).
 HANDLED: frozenset[str] = frozenset({"propose_edit", "propose_retire", "propose_delete", "item_rollback", "apply",
                                      "edit_apply", "reject", "reopen", "answer_question", "bulk_apply", "recheck",
-                                     "release_rollback", "learned_seen", "learned_fix", "learned_undo", "merge_undo"})
+                                     "release_rollback", "learned_seen", "learned_fix", "learned_undo", "merge_undo",
+                                     "recheck_link"})
 
 
 def _dispatch(name: str, session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
@@ -161,6 +163,9 @@ def _dispatch(name: str, session: Any, actor: Any, p: dict[str, Any], now: datet
         return _recheck(session, actor, p, now)
     if name == "release_rollback":
         return _release_rollback(session, actor, p, now)
+    if name == "recheck_link":  # 연결 다시 보기 — 그대로 두기 · 닫기(사장님만, 연결 수명 3.4 · 3.5)
+        return decide_link(session, actor=actor, kind=p["kind"], from_key=p["from"], to_key=p["to"], version=p["version"],
+                           answer=p["answer"], view_ms=p["view_ms"], now=now)
     if name == "learned_seen":
         return learned.mark_seen(session, p["change_id"], actor=actor, now=now)
     if name == "learned_fix":

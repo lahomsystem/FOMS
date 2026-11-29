@@ -211,6 +211,15 @@ NAME_APPROVER_TEAM = "CS"
 STALE_DAYS: dict[str, int] = {"price_rule": 14, "build_rule": 90, "policy": 90, "drawing_rule": 180, "term": 365}
 #: '다시 확인' 화면에 '다가오는' 항목으로 넣는 날 수(낡음 날이 오늘부터 이 안).
 RECHECK_SOON_DAYS = 7
+#: 연결 다시 보기(설계 글 2026-11-29-brain-link-lifespan 3.4 · 3.5 · 3.7 — :mod:`.link_life`) — 그대로 두기 · 닫기의 액션 이름 ·
+#: 사장님이 하루(한국 날)에 보는 연결 줄 수(코드 + 설계 글로만 바꾼다) · 답. 마이그레이션 없음(동작은 ``link_add`` · ``link_remove``).
+LINK_KEEP_ACTION, LINK_CLOSE_ACTION = "link_keep", "link_close"
+LINK_RECHECK_PER_DAY = 10
+LINK_RECHECK_ANSWERS: tuple[str, ...] = ("keep", "close")
+#: 가리키는 쪽 글만 바뀌어도 띄우지 않는 (종류, 끝 유형)(12절 Q2) — 제품 · 옵션을 가리키는 '적용' · 공정 단계를 가리키는 '공정 단계'는
+#: 끝 설명이 바뀌어도 연결 뜻이 같다.
+TO_TEXT_SKIP: frozenset[tuple[str, str]] = frozenset({("applies_to", "product_line"), ("applies_to", "option"),
+                                                       ("at_step", "process_step")})
 
 # ── 제안함 · 결정(7.5 승인 흐름 · 사장님 D103 — 13절 13 · 14) ───────────────
 #: AI(에이전트) 제안은 한 주(한국 월요일 시작)에 **층마다** 이만큼만 제안함에 보인다(사장님 D106 — 회사 한 묶음이 아니라 공통 ·

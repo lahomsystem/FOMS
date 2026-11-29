@@ -3,6 +3,8 @@
  * GET /api/brain/recheck(확인 날이 지났거나 다가오는 지식 · 쓰인 횟수 순 · 내가 결정할 수 있고 볼 수 있는 것만),
  * '아직 맞음' 한 번 = POST /api/brain/recheck/confirm(서버가 확인 날만 바꾸는 제안을 만들어 반영 동작으로 넣는다).
  * 열린 제안이 있는 지식은 승인 대기로 보낸다. 값이 틀리면 지식 카드의 '고칠 말 제안'으로. 폰 폭에서 그대로 쓴다.
+ * 사장님에게는 지식 줄 아래 다시 볼 연결 줄(data.links — 연결 수명 설계 글 5절)이 같은 카드 꼴로 붙는다: [그대로 두기] · [닫기]
+ * (은퇴 줄은 [닫기] 하나) = POST /api/brain/recheck/link(줄마다 한 번 — 한꺼번에 없음).
  * 글은 textContent 만 · 인라인 스타일 없음 · 전역 듣개는 한 번만(window.__FOMS_DS_RECHECK_BOUND).
  */
 (function () {
@@ -21,7 +23,10 @@
 
   var line = c.root.querySelector('[data-ds-recheck-line]');
   var status = c.root.querySelector('[data-ds-recheck-status]');
+  var linkUrl = c.root.getAttribute('data-recheck-link-url') || '';
   var items = {};
+  var links = {};
+  var LINK_DONE = { keep: '그대로 둘게요. 글이 또 바뀌면 다시 보여 드려요.', close: '닫았어요. AI 가 이 연결을 다시 잇지 않아요.' };
 
   function renderRow(item) {
     var li = dom.el('li', { cls: 'f-card f-card-compact f-col fb-recheck' + (item.overdue ? ' is-late' : ''),
@@ -46,6 +51,35 @@
     return li;
   }
 
+  function linkId(row) {
+    return [row.kind, row.from, row.to].join('|');
+  }
+
+  /** 연결 줄 — 첫 줄(시작 → 끝 · 연결 이름) · 까닭 줄 · 이을 때 / 지금 글(글이 바뀐 줄만) · 단추. */
+  function renderLink(row) {
+    var li = dom.el('li', { cls: 'f-card f-card-compact f-col fb-recheck',
+                            attrs: { 'data-recheck-link': linkId(row), 'data-shown-at': Math.round(window.performance.now()) } });
+    li.appendChild(dom.el('div', { cls: 'f-row f-gap4', children: [
+      dom.el('a', { cls: 'f-strong', text: row.from_name, attrs: { href: view.itemHref(c.urls.itemBase, row.from) } }),
+      dom.el('span', { text: '→ ' + row.to_name + ' · ' + row.kind_label })] }));
+    li.appendChild(dom.el('p', { cls: 'f-small' + (row.close_only ? ' fb-late' : ''), text: row.line }));
+    if (row.then || row.now) {
+      li.appendChild(dom.el('p', { cls: 'f-small f-muted', text: '이을 때: ' + row.then }));
+      li.appendChild(dom.el('p', { cls: 'f-small', text: '지금: ' + row.now }));
+    }
+    var bar = dom.el('div', { cls: 'f-actions' });
+    if (row.open) {
+      bar.appendChild(dom.el('a', { cls: 'f-btn', text: '기다리는 수정 먼저 보기', attrs: { href: iv.addressFor(c.urls.page, '') } }));
+    } else {
+      if (!row.close_only) bar.appendChild(dom.el('button', { cls: 'f-btn f-btn-primary', text: '그대로 두기',
+                                                              attrs: { type: 'button', 'data-link-answer': 'keep' } }));
+      bar.appendChild(dom.el('button', { cls: 'f-btn', text: '닫기', attrs: { type: 'button', 'data-link-answer': 'close' } }));
+    }
+    li.appendChild(bar);
+    li.appendChild(kit.statusLine('data-recheck-status'));
+    return li;
+  }
+
   function setCount(n) {
     Array.prototype.slice.call(document.querySelectorAll('[data-ds-count="recheck"]')).forEach(function (node) {
       node.textContent = String(n);
@@ -60,14 +94,24 @@
       return;
     }
     items = {};
+    links = {};
     dom.clear(list);
     res.data.items.forEach(function (item) {
       items[item.key] = item;
       list.appendChild(renderRow(item));
     });
+    var rows = res.data.links || [];
+    rows.forEach(function (row) {
+      links[linkId(row)] = row;
+      list.appendChild(renderLink(row));
+    });
+    if (res.data.counts.links && res.data.counts.links.total && !rows.length) {
+      list.appendChild(dom.el('li', { cls: 'f-small f-muted', attrs: { 'data-recheck-links-done': '1' },
+                                      text: '오늘 볼 연결은 다 봤어요. 내일 또 보여 드려요.' }));
+    }
     if (line) line.textContent = res.data.counts.line;
     dom.setStatus(status, '');  // 빈 목록 글은 위 묶음 줄(counts.line)이 이미 말한다
-    setCount(res.data.counts.total);
+    setCount(res.data.counts.total + rows.length);
   }
 
   async function confirmRow(row) {
@@ -89,7 +133,34 @@
     window.setTimeout(load, 600);
   }
 
+  /** 연결 줄 하나 정하기 — 화면 판이 지금 판과 다르면(다른 사람이 먼저 정함) 알리고 목록을 다시 불러온다. */
+  async function answerLink(row, answer) {
+    var link = links[row.getAttribute('data-recheck-link')];
+    var buttons = Array.prototype.slice.call(row.querySelectorAll('[data-link-answer]'));
+    var rowStatus = row.querySelector('[data-recheck-status]');
+    if (!link || !linkUrl) return;
+    buttons.forEach(function (b) { b.disabled = true; });
+    dom.setStatus(rowStatus, '보내는 중…');
+    var res = await dom.postJson(linkUrl, { kind: link.kind, from: link.from, to: link.to, version: link.version,
+      answer: answer, view_ms: review.elapsed(row.getAttribute('data-shown-at'), window.performance.now()) });
+    if (!res.ok) {
+      var stale = res.data && res.data.code === 'BRAIN_BASE_CHANGED';
+      buttons.forEach(function (b) { b.disabled = stale; });
+      dom.setStatus(rowStatus, stale ? '그 사이 연결이 바뀌었어요. 목록을 다시 불러올게요.' : res.error, 'error');
+      if (stale) window.setTimeout(load, 1200);
+      return;
+    }
+    dom.setStatus(rowStatus, LINK_DONE[answer]);
+    row.classList.add('is-done');
+    window.setTimeout(load, 900);
+  }
+
   list.addEventListener('click', function (event) {
+    var answer = event.target.closest('[data-link-answer]');
+    if (answer && list.contains(answer)) {
+      answerLink(answer.closest('[data-recheck-link]'), answer.getAttribute('data-link-answer'));
+      return;
+    }
     var button = event.target.closest('[data-recheck-ok]');
     if (!button || !list.contains(button)) return;
     confirmRow(button.closest('[data-recheck-key]'));

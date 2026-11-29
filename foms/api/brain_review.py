@@ -10,6 +10,7 @@
   ``POST /proposals/<id>/reopen`` 방금 정한 것 되돌리기(내가 하루 안에 거절한 제안을 다시 연다 — 본문 ``undo_edit`` 는 그 답으로
   넣은 지식 고침 번호, 사장님 2026-11-20).
 - ``POST /recheck/confirm`` 아직 맞음 · ``POST /releases/<번호>/rollback`` 판 되돌리기(ADMIN 만).
+- ``POST /recheck/link`` 연결 다시 보기 한 줄 — 그대로 두기 · 닫기(``recheck_link`` — 사장님만, 연결 수명 설계 글 2026-11-29).
 - ``POST /learned/<id>/seen`` · ``/fix`` · ``/undo`` AI 가 배워 바로 넣은 지식을 살펴본다(맞아요 · 고치기 · 지우기 — ADMIN 만,
   사장님 2026-11-19). 읽기는 ``GET /learned``(ADMIN 만 — 그 밖 404).
 - ``POST /proposals/<id>/answer`` ③ 질문 카드 답 한 번에 저장(``answer_question`` — 설계서 2026-11-26 온톨로지 잇기 3.2).
@@ -42,6 +43,7 @@ from foms.services.brain.errors import (
 )
 from foms.services.brain.inbox import inbox, inbox_counts
 from foms.services.brain.learned import learned_list
+from foms.services.brain.link_life import with_links
 from foms.services.brain.metrics import decision_metrics
 from foms.services.brain.recheck import recheck_counts, recheck_list
 from foms.services.brain.schemas import spec_table
@@ -156,8 +158,9 @@ def brain_inbox_count() -> tuple[Any, int]:
 
 @brain_review_api_bp.route("/recheck", methods=["GET"])
 def brain_recheck() -> tuple[Any, int]:
-    """다시 확인 목록(화면 5)."""
-    return _read(lambda db, viewer: recheck_list(db, viewer, today=get_today_kst()))
+    """다시 확인 목록(화면 5) — 사장님에게는 다시 볼 연결 줄 · 수(``links`` · ``counts.links`` — 연결 수명 설계 글 단계 2)도."""
+    return _read(lambda db, viewer: with_links(db, viewer, recheck_list(db, viewer, today=get_today_kst()),
+                                               today=get_today_kst()))
 
 
 @brain_review_api_bp.route("/actions", methods=["GET"])
@@ -218,6 +221,12 @@ def brain_bulk_apply() -> tuple[Any, int]:
 def brain_recheck_confirm() -> tuple[Any, int]:
     """'아직 맞음' 한 번 — 확인 날만 바꾸는 제안 → 반영 동작."""
     return _act(lambda: "recheck", _body(), routed("brain_review_api.brain_recheck_confirm"))
+
+
+@brain_review_api_bp.route("/recheck/link", methods=["POST"])
+def brain_recheck_link() -> tuple[Any, int]:
+    """연결 다시 보기 한 줄 — 그대로 두기(새 연결 판) · 닫기. 사장님만(서비스가 본다 — 그 밖 404)."""
+    return _act(lambda: "recheck_link", _body(), routed("brain_review_api.brain_recheck_link"))
 
 
 @brain_review_api_bp.route("/releases/<int:number>/rollback", methods=["POST"])

@@ -51,6 +51,7 @@ from foms.services.brain.errors import (
 from foms.services.brain.external import require_refs
 from foms.services.brain.gates import link_problems, object_problems
 from foms.services.brain.inbox_bins import label_only_change
+from foms.services.brain.link_life import touching
 from foms.services.brain.link_rules import check_link_rules, superseded_end
 from foms.services.brain.proposals import IMPORT_PROPOSER, link_target_type
 from foms.services.brain.quality import check_link_limit
@@ -304,7 +305,9 @@ def _apply_link(session: Any, change: BrainChange, actor: Any, *, now: datetime.
         actor, op=change.op, layer=source.layer, types=[source.item_type, to_type], visibilities=ends)
     if adding:  # 바깥 정본 자리가 지금도 있나 · 연결 개수 최대(7.7 · D105) · 링크 제약(7.8) — 빼기는 보지 않는다
         require_refs(session, [change.link_to])
-        check_link_limit(session, source, change.link_kind, kst_day(now))
+        # 같은 연결의 새 판(연결 다시 보기 '그대로 두기')은 자기 자신을 세지 않는다 — '최대 1' 종류가 막히지 않게
+        if current_link(session, change.link_kind, change.link_from, change.link_to) is None:
+            check_link_limit(session, source, change.link_kind, kst_day(now))
         check_link_rules(session, source, change.link_kind, change.link_to, to_type, kst_day(now))
     identity = (change.link_kind, change.link_from, change.link_to)
     link = current_link(session, *identity, lock=True)
@@ -424,6 +427,7 @@ def apply_change(session: Any, change_id: int, *, actor: Any, now: Optional[date
     run = _apply_object if change.op in OBJECT_OPS else _apply_link
     if change.action == MERGE_ACTION:  # 합치기 카드 — 은퇴 · 연결 옮기기 · 남길 지식 고침을 아래 저장점 하나에서
         run = functools.partial(merge_apply.run_merge, host=_SELF)
+    closed = touching(session, change.item_key) if change.op == OP_DELETE else {}  # 지우기가 함께 닫을 연결 수(감사 줄 — 수만)
     # 다시 확인 · 지식 문서 다시 쓰기에서 멈추면 판 줄 · 앞 줄 닫기 · 문서 새 판이 반쯤 남지 않게 — 한 저장점
     with session.begin_nested():
         actor_id, version, release_no = run(session, change, actor, now=now, as_import=as_import, auto=auto)
@@ -434,7 +438,7 @@ def apply_change(session: Any, change_id: int, *, actor: Any, now: Optional[date
     _flag_siblings(session, change, now)
     _audit(session, actor_id, change, "APPLY", {"version": version, "release": release_no,
                                                 "action": change.decided_action, **({"docs": docs} if docs else {}),
-                                                **dict(detail or {})}, now)
+                                                **closed, **dict(detail or {})}, now)
     session.flush()
     return ApplyResult(change.id, change.op, change.item_key, version, release_no)
 

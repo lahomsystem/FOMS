@@ -1182,6 +1182,10 @@
       "mode": "guard",
       "rule": "/api/brain/recheck/confirm"
     },
+    "brain_review_api.brain_recheck_link": {
+      "mode": "guard",
+      "rule": "/api/brain/recheck/link"
+    },
     "brain_review_api.brain_release_rollback": {
       "mode": "guard",
       "rule": "/api/brain/releases/<int:number>/rollback"
