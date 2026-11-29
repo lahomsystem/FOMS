@@ -67,6 +67,15 @@ class BrainOpenProposalError(BrainTargetError):
     code = "BRAIN_OPEN_PROPOSAL"
 
 
+class BrainMergeBlockedError(BrainTargetError):
+    """합치기를 막는다(설계 글 2026-11-29 4절 — 유형 · 브랜드 · 층 · 보기 범위 · 상태 · 수). ``reasons`` 는 까닭 코드만."""
+
+    def __init__(self, reasons: Sequence[str]) -> None:
+        """막은 까닭 코드를 싣는다(키 · 글 없음)."""
+        super().__init__("합치기 막힘: " + ", ".join(reasons))
+        self.reasons: tuple[str, ...] = tuple(reasons)
+
+
 class BrainConfirmError(BrainError):
     """등급 B 제안은 핵심 값 하나를 직접 확인해야 넣는다(7.5 '등급 B 는 핵심 값 하나를 직접 확인'). ``field`` 는 칸 이름만."""
 

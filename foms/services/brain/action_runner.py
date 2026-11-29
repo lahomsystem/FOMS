@@ -16,7 +16,7 @@ from foms.services.brain.decide import (
     apply_decision, bulk_apply, record_proposal, reject_decision, reopen_decision,
 )
 from foms.services.brain.errors import BrainPermissionError, BrainShapeError
-from foms.services.brain import learned
+from foms.services.brain import apply as engine, learned, merge_apply
 from foms.services.brain.chat_reports import build_conflict_proposal
 from foms.services.brain.question_answer import answer_question
 from foms.services.brain.proposals import (
@@ -134,7 +134,7 @@ _propose_delete = _propose_end(propose_delete, "propose_delete")
 #: 실행 길이 있는 액션 이름(:func:`_dispatch` 갈래와 같다 — 시험이 액션 목록과 견준다).
 HANDLED: frozenset[str] = frozenset({"propose_edit", "propose_retire", "propose_delete", "item_rollback", "apply",
                                      "edit_apply", "reject", "reopen", "answer_question", "bulk_apply", "recheck",
-                                     "release_rollback", "learned_seen", "learned_fix", "learned_undo"})
+                                     "release_rollback", "learned_seen", "learned_fix", "learned_undo", "merge_undo"})
 
 
 def _dispatch(name: str, session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
@@ -167,6 +167,8 @@ def _dispatch(name: str, session: Any, actor: Any, p: dict[str, Any], now: datet
         return learned.fix(session, p["change_id"], actor=actor, after=p["after"], now=now)
     if name == "learned_undo":
         return learned.undo(session, p["change_id"], actor=actor, now=now)
+    if name == "merge_undo":  # 합치기 되돌리기 — 반영 동작 모듈을 넘긴다(merge_apply 가 그것을 불러오지 않게)
+        return merge_apply.undo_merge(session, p["change_id"], actor=actor, now=now, host=engine)
     raise BrainShapeError([f"action: 실행 길이 없는 액션 {name}"])
 
 
