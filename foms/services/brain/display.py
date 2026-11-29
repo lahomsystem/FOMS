@@ -114,7 +114,7 @@ OP_LABELS: dict[str, str] = {"create": "새로 만듦", "update": "고침", "ret
 #: ``foms.services.cs_agent.handoff_learning_gates.AGENT``(시험이 맞춘다).
 AGENT_LABELS: dict[str, str] = {"cs_photo": "AI(사진 다시 배우기)", "brain_chat": "AI(물어보기 틀림 신고)",
                                 "cs_handoff_learning": "AI(넘긴 상담 배우기)", "brain_merge": "AI(합치기 정리)",
-                                "brain_recheck": "다시 보기(표본)"}
+                                "brain_recheck": "다시 보기(표본)", "brain_cq": "AI(능력 질문 정리)"}
 AGENT_FALLBACK = "AI"
 #: 값 칸 이름(이력 탭의 '바뀐 칸').
 FIELD_LABELS: dict[str, str] = {

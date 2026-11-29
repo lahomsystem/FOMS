@@ -229,18 +229,28 @@ AI_WEEKLY_CAP = 20
 AI_EXPIRE_DAYS = 28
 #: 주 상한 · 4주 닫힘에서 빼는 AI 제안 액션 — 다시 배운 사진 교훈 카드(CS 설계서 17.11.3 · 사장님 11-06 D175 '사진 카드만 다
 #: 보이기'). 사람 제안처럼 제안함에 다 보이고 닫히지 않으며, 그 층 주 자리도 쓰지 않는다. 관문 · 승인 방식은 그대로다.
-UNCAPPED_AI_ACTIONS: tuple[str, ...] = ("photo_relearn", "propose_merge", "link_recheck")
+#: 묶음 · 결정 기록 카드(설계 글 2026-11-29-brain-cq-ruler 3단계)도 — 하루 수는 관리자 스크립트가 막는다.
+UNCAPPED_AI_ACTIONS: tuple[str, ...] = ("photo_relearn", "propose_merge", "link_recheck", "propose_group",
+                                        "propose_decision")
 #: 합치기 카드(설계 글 2026-11-29 1절 — 남길 지식 고침 제안 하나, 동작은 ``update`` 그대로 · 이 액션 이름으로 가른다).
 #: 마이그레이션이 없다(``op`` 검사 제약 그대로). 주 상한 · 4주 닫힘 밖이고(:data:`UNCAPPED_AI_ACTIONS`) 하루 수는 관리자 스크립트가 막는다.
 MERGE_ACTION = "propose_merge"
 #: 11-13 연결 다시 보기 카드(설계 글 2026-11-29 카드 다듬기 3단계 — 연결 빼기 제안 하나 · ⑥ · 주 상한 밖) · 사장님만 정하는 카드.
 RECHECK_ACTION = "link_recheck"
-OWNER_CARD_ACTIONS: tuple[str, ...] = (MERGE_ACTION, RECHECK_ACTION)
+#: 묶음 카드(설계 글 2026-11-29-brain-cq-ruler 3단계 — 새 항목 하나 + 그 항목에 닿는 연결 여럿, 한 저장점). 묶음(위 항목 — 옵션 갈래
+#: ``group``) · 정한 결정 기록(사장님 결정). 동작은 ``create`` 그대로 · 이 액션 이름으로 가른다(마이그레이션 없음).
+GROUP_ACTION, DECISION_ACTION = "propose_group", "propose_decision"
+BUNDLE_ACTIONS: tuple[str, ...] = (GROUP_ACTION, DECISION_ACTION)
+OWNER_CARD_ACTIONS: tuple[str, ...] = (MERGE_ACTION, RECHECK_ACTION, *BUNDLE_ACTIONS)
+#: 묶음 옵션 키 머리(``option/group-<계산기 묶음 id>`` — 계산기 옵션 키 ``option/<묶음 id>-<옵션 id>`` 와 겹칠 수 없다).
+GROUP_KEY_HEAD = "option/group-"
 #: 사장님 하루 카드 수(9절 질문 2) — ⑥ 을 올리는 스크립트가 나눠 쓴다(다시 보기 10 + 되채우기 10).
 CARDS_PER_DAY, RECHECK_PER_DAY = 20, 10
 #: 주 상한 · 4주 닫힘에서 빼는 AI 제안자 — 넘긴 상담 배우기(사장님 11-19 '다른 말은 따로 모아 보여 주기' · 11-20). 바로 반영한
 #: 안이 그 층 주 자리를 다 써서, 사장님이 골라야 할 엇갈림 카드가 승인 대기에 하나도 안 보였다(운영 11-20 — 15건이 자리 기다림).
-UNCAPPED_AI_PROPOSERS: tuple[str, ...] = ("agent:cs_handoff_learning",)
+#: 능력 질문 정리 카드(묶음 · 결정 기록 · 필요 · 옛 결정 잇기 — 설계 글 2026-11-29-brain-cq-ruler 3단계 4)도 — 하루 수는 스크립트가.
+CQ_PROPOSER = "agent:brain_cq"
+UNCAPPED_AI_PROPOSERS: tuple[str, ...] = ("agent:cs_handoff_learning", CQ_PROPOSER)
 #: 사람이 화면에서 고칠 말을 제안할 수 있는 칸(정체 · 보기 범위 · 실음 칸은 설계서 · 코드 길로만).
 HUMAN_EDIT_FIELDS: tuple[str, ...] = ("name", "text", "valid_from", "valid_to")
 #: 한꺼번에 넣기 상한(등급 A 만).
@@ -267,7 +277,9 @@ TYPE_KINDS: dict[str, str] = {item_type: kind for kind, (item_type, _layer) in K
 DOC_TYPES: tuple[str, ...] = tuple(TYPE_KINDS)
 #: 지식 문서 항목일 수도, brain 만의 항목일 수도 있는 유형 — 실음 칸에 ``doc_id`` 가 있을 때만 지식 문서 항목(다시 만들기 ·
 #: 옮기기 · 문서 꼴 검사 대상). 제작 조건은 링크로 제품을 묶는 brain 항목이 먼저 있었다(7.8 다음 9).
-OPTIONAL_DOC_TYPES: frozenset[str] = frozenset({"build_rule"})
+#: 사장님 결정도(설계 글 2026-11-29-brain-cq-ruler 3단계 — 문서 id 가 있는 옛 결정만 문서에 남고, 새 결정 기록은 AI 가 읽는
+#: 지식 문서 밖이다 · 9절 질문 10).
+OPTIONAL_DOC_TYPES: frozenset[str] = frozenset({"build_rule", "owner_decision"})
 
 # ── 꼴 상한 ──────────────────────────────────────────────────────────────
 KEY_RE = re.compile(r"[a-z0-9][a-z0-9_.:/-]{0,119}")
@@ -323,6 +335,12 @@ def link_allowed(from_type: str, kind: str, to_type: str) -> bool:
     if narrow is not None and to_type not in narrow:
         return False
     return kind not in SAME_TYPE_KINDS or from_type == to_type
+
+
+def is_group_option(item_type: Optional[str], key: Optional[str], payload: Any = None) -> bool:
+    """묶음 옵션(위 항목)인가 — 키 머리 :data:`GROUP_KEY_HEAD` 또는 옵션 갈래 ``group``(상담 AI 길 · 고를 곳 밖)."""
+    kind = payload.get("option_kind") if isinstance(payload, Mapping) else None
+    return item_type == "option" and (str(key or "").startswith(GROUP_KEY_HEAD) or kind == "group")
 
 
 def is_doc_item(item_type: Optional[str], payload: Any) -> bool:

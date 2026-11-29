@@ -16,7 +16,8 @@ from typing import Any, Iterable, Mapping, Optional
 from sqlalchemy import select
 
 from foms.persistence.brain.models import BrainObject
-from foms.services.brain.constants import MERGE_ACTION, OP_UPDATE, external_type
+from foms.services.brain.bundle_view import bundle_bits, bundle_items
+from foms.services.brain.constants import BUNDLE_ACTIONS, MERGE_ACTION, OP_UPDATE, external_type
 from foms.services.brain.display import LINK_DISPLAY
 from foms.services.brain.inbox_bins import ref_label
 from foms.services.brain.labels import pref_of
@@ -67,16 +68,20 @@ def _card(session: Any, change: Any, today: datetime.date) -> dict[str, Any]:
 
 def merge_items(session: Any, viewer: Viewer, changes: Iterable[Any],
                 now: datetime.datetime) -> dict[int, dict[str, Any]]:
-    """제안 번호 → 합치기 카드 줄 재료(사장님만 — 그 밖은 빈 dict)."""
+    """제안 번호 → 합치기 카드 줄 재료(사장님만 — 그 밖은 빈 dict) + 묶음 · 결정 기록 카드 줄 재료(:mod:`.bundle_view`)."""
+    changes = list(changes)
     picked = [c for c in changes if getattr(c, "action", None) == MERGE_ACTION and c.op == OP_UPDATE]
+    bundles = bundle_items(session, viewer, changes, now)
     if not picked or not viewer.is_admin:
-        return {}
+        return bundles
     today = kst_day(now)
-    return {change.id: _card(session, change, today) for change in picked}
+    return {**bundles, **{change.id: _card(session, change, today) for change in picked}}
 
 
 def merge_bits(change: Any, merges: Optional[Mapping[int, dict[str, Any]]]) -> dict[str, Any]:
-    """제안 화면 재료에 얹는 칸(모듈 설명) — 합치기 카드가 아니면 빈 dict."""
+    """제안 화면 재료에 얹는 칸(모듈 설명) — 합치기 카드가 아니면 빈 dict(묶음 · 결정 기록 카드는 :func:`.bundle_view.bundle_bits`)."""
+    if getattr(change, "action", None) in BUNDLE_ACTIONS:
+        return bundle_bits(change, merges)
     if getattr(change, "action", None) != MERGE_ACTION:
         return {}
     evidence = [str(e) for e in (change.evidence or []) if not str(e).startswith(_HIDDEN_REFS)]

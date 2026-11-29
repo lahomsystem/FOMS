@@ -38,7 +38,7 @@ from foms.services.brain.display import LINK_DISPLAY
 from foms.services.brain.inbox_bins import ref_label
 from foms.services.brain.labels import mention_labels, norm, pref_of
 from foms.services.brain.scope import Viewer, can_see
-from foms.services.brain.store import in_force, is_current
+from foms.services.brain.store import in_force, is_current, not_group
 
 FROM_RETIRED, TO_RETIRED, FROM_TEXT, TO_TEXT = "from_retired", "to_retired", "from_text", "to_text"
 RETIRED_REASONS: frozenset[str] = frozenset({FROM_RETIRED, TO_RETIRED})
@@ -123,7 +123,7 @@ def label_owners(session: Any, today: datetime.date) -> dict[str, set[str]]:
     owners: dict[str, set[str]] = {}
     for row in session.execute(select(BrainObject.item_key, BrainObject.name, BrainObject.payload).where(
             is_current(BrainObject), BrainObject.status == STATUS_ACTIVE, BrainObject.item_type.in_(IDENTITY_TYPES),
-            in_force(BrainObject, today))).all():
+            in_force(BrainObject, today), not_group(BrainObject))).all():
         for label in mention_labels(row):
             owners.setdefault(label, set()).add(row.item_key)
     return owners

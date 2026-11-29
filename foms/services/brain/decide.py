@@ -28,7 +28,7 @@ from foms.services.brain.answers import drop_answer
 from foms.services.brain.apply import ApplyResult, apply_change, reject_change
 from foms.services.brain.constants import (
     BULK_MAX, CHANGE_APPLIED, CHANGE_EXPIRED, CHANGE_OPEN, CHANGE_REJECTED, GRADE_A, GRADE_B, HUMAN_EDIT_FIELDS, LINK_OPS,
-    MERGE_ACTION, OP_CREATE, OP_LINK_ADD, OP_LINK_REMOVE, OP_UPDATE, OWNER_CARD_ACTIONS, RECHECK_ACTION,
+    BUNDLE_ACTIONS, MERGE_ACTION, OP_CREATE, OP_LINK_ADD, OP_LINK_REMOVE, OP_UPDATE, OWNER_CARD_ACTIONS, RECHECK_ACTION,
 )
 from foms.services.brain.errors import (
     BrainConfirmError, BrainConflictError, BrainError, BrainPermissionError, BrainShapeError, BrainTargetError,
@@ -243,8 +243,8 @@ def apply_decision(session: Any, change_id: Any, *, actor: Any, base_version: An
     ends = change_ends(change)
     if not (bulk_ok_any_grade(change.op, change.item_type, change.fields, change.link_kind, wide_bins(viewer_of(actor)),
                               **ends) or card_bin(change.op, change.item_type, change.fields, change.link_kind,
-                                                  **ends) == BIN_RULES):
-        # ① 이름표만 · ④ 사본 링크만 · ⑤ 계산기 항목 · ⑥ 연결(끝 이름이 적힌 단추가 확인)은 확인할 핵심 값(글 · 금액)이 없다
+                                                  **ends) == BIN_RULES or pick is not None):
+        # ① 이름표만 · ④ 사본 링크만 · ⑤ 계산기 항목 · ⑥ · 고르기 연결(끝 이름이 적힌 단추가 확인)은 확인할 핵심 값(글 · 금액)이 없다
         _check_confirm(change, confirm, edits)
     detail = _timing(change, view_ms, now, pick, edited=bool(edits), bulk=bulk, ms_share=ms_share or 0, noted=noted)
     action = "bulk_apply" if bulk else ("edit_apply" if edits else "apply")
@@ -363,8 +363,8 @@ def bulk_apply(session: Any, change_ids: Iterable[Any], *, actor: Any,
         BrainChange.id, BrainChange.grade, BrainChange.op, BrainChange.item_type, BrainChange.fields,
         BrainChange.link_kind, BrainChange.proposed_by, BrainChange.link_from, BrainChange.link_to, BrainChange.action)
         .where(BrainChange.id.in_(ids))).all()}
-    if any(r.action == MERGE_ACTION for r in rows.values()):
-        raise BrainShapeError(["ids: 합치기 카드는 한꺼번에 승인하지 않는다 — 한 장씩 본다"])
+    if any(r.action == MERGE_ACTION or r.action in BUNDLE_ACTIONS for r in rows.values()):
+        raise BrainShapeError(["ids: 합치기 · 묶음 · 결정 기록 카드는 한꺼번에 승인하지 않는다 — 한 장씩 본다"])
     if any(card_bin(r.op, r.item_type, r.fields, r.link_kind, **change_ends(r)) == BIN_RULES for r in rows.values()):
         raise BrainShapeError(["ids: 규칙 잇기 · 다시 보기 카드는 한꺼번에 승인하지 않는다 — 한 장씩 본다"])
     total = clamp_ms(view_ms)

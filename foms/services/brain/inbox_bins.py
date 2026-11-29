@@ -32,7 +32,7 @@ from __future__ import annotations
 from typing import Any, Mapping, Optional
 
 from foms.services.brain.constants import (
-    AGENT_WORK_TYPES, MERGE_ACTION, OP_CREATE, OP_LINK_ADD, OP_UPDATE, RECHECK_ACTION,
+    AGENT_WORK_TYPES, BUNDLE_ACTIONS, MERGE_ACTION, OP_CREATE, OP_LINK_ADD, OP_UPDATE, RECHECK_ACTION,
 )
 
 __all__ = ["ADMIN_WIDE_BINS", "BINS", "BIN_CALC", "BIN_CONTENT", "BIN_DECIDE", "BIN_MARK", "BIN_NAMES", "BIN_RULES",
@@ -117,9 +117,10 @@ def card_bin(op: str, item_type: Optional[str], fields: Optional[Mapping[str, An
     """제안 하나의 묶음. ``ends`` = :func:`change_ends`(없으면 ⑤ 는 판정하지 않는다 — 예전 네 묶음 그대로).
 
     합치기 카드(``action`` = :data:`.constants.MERGE_ACTION`)는 바뀐 칸이 이름표뿐이어도 늘 ② 한 장씩(설계 글 2026-11-29 3절 —
-    ① 이면 관리자 한꺼번에 승인 · 상담팀장 결정으로 샌다). 다시 보기 카드(``action`` = :data:`.constants.RECHECK_ACTION`)는 ⑥."""
+    ① 이면 관리자 한꺼번에 승인 · 상담팀장 결정으로 샌다). 묶음 · 결정 기록 카드(:data:`.constants.BUNDLE_ACTIONS`)도 늘 ②(⑤ 계산기
+    묶음 · ③ 으로 새지 않게 — 설계 글 2026-11-29-brain-cq-ruler 3단계 4). 다시 보기 카드(``action`` = :data:`.constants.RECHECK_ACTION`)는 ⑥."""
     action = ends.pop("action", None)
-    if action == MERGE_ACTION:
+    if action == MERGE_ACTION or action in BUNDLE_ACTIONS:
         return BIN_CONTENT
     if action == RECHECK_ACTION:
         return BIN_RULES

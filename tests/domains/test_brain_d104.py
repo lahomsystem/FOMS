@@ -51,6 +51,7 @@ UI_BUTTONS = {"propose_edit", "propose_retire", "propose_delete", "item_rollback
               "answer_question",  # ③ 질문 카드 답 한 번에 저장(설계서 2026-11-26 온톨로지 잇기 3.2)
               "learned_seen", "learned_fix", "learned_undo",  # AI 가 배운 것 살펴보기(사장님 2026-11-19 — ADMIN 만)
               "merge_undo",  # 합치기 되돌리기(설계 글 2026-11-29 6절 — ADMIN 만)
+              "bundle_undo",  # 묶음 · 결정 기록 카드 되돌리기(설계 글 2026-11-29-brain-cq-ruler 3단계 5 — ADMIN 만)
               "recheck_link",  # 연결 다시 보기 — 그대로 두기 · 닫기(연결 수명 설계 글 2026-11-29 — ADMIN 만 · 폰 됨)
               "link_pick"}  # ⑥ 카드 고르기(설계 글 2026-11-29 카드 다듬기 2단계 4 — ADMIN 만)
 

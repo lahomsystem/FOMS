@@ -139,6 +139,7 @@
   /** ② 문장 카드 — AI · 직원이 알게 될 글 · 금액 줄. */
   function sentenceBlock(prop) {
     if (prop.merge && window.FOMS_DS_INBOX_MERGE) return window.FOMS_DS_INBOX_MERGE.block(prop);  // 합치기 카드 줄
+    if (prop.bundle && window.FOMS_DS_INBOX_BUNDLE) return window.FOMS_DS_INBOX_BUNDLE.block(prop);  // 묶음 · 결정 기록 카드 줄
     var box = el('div', { cls: 'f-col f-gap4' });
     if (prop.sentence) {
       box.appendChild(el('span', { cls: 'f-h6', text: 'AI · 직원이 알게 될 내용' }));
@@ -156,7 +157,7 @@
     var clock = window.FOMS_DS_INBOX_CLOCK;
     if (clock && clock.watch) clock.watch(box, prop.id);  // 본 시간 — 제안 번호로(다시 그려도 이어 간다)
     var pick = window.FOMS_DS_INBOX_LINKPICK;
-    pick = primary && card.bin === 'rules' && prop.link && pick ? pick : null;  // ⑥ 연결 · 다시 보기 카드
+    pick = primary && (card.bin === 'rules' || (prop.choices || []).length) && prop.link && pick ? pick : null;  // ⑥ · 고를 곳이 있는 ② 연결
     if (!primary) box.appendChild(el('p', { cls: 'f-strong', text: review.summary({ main: prop, type: card.type, name: card.name }, c.display) }));
     if (primary && prop.meaning) box.appendChild(el('p', { cls: 'f-small f-muted', text: prop.meaning }));
     if (pick) box.appendChild(pick.question(prop));

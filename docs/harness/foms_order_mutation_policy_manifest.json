@@ -1490,6 +1490,11 @@
       "policy_id": "ADMIN_OPS",
       "rule": "/api/brain/learned/<int:change_id>/undo"
     },
+    "brain_review_api.brain_bundle_undo": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/brain/proposals/<int:change_id>/bundle-undo"
+    },
     "brain_review_api.brain_merge_undo": {
       "mode": "guard",
       "policy_id": "ADMIN_OPS",

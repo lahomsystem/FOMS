@@ -87,7 +87,8 @@ PRICE_STAGES: tuple[str, ...] = ("base", "extra", "discount")
 #: 결제 · 취소 환불 · AS 보증은 능력 질문(설계서 2026-11-12 온톨로지 부록 A — P04 · P05 · P08 · A03)이 더했다.
 POLICY_KINDS: tuple[str, ...] = ("general", "promotion", "install", "shipping", "payment", "refund", "as_warranty")
 #: 옵션 갈래 — 구성 · 부품 / 서비스(철거 · 폐기 · 전기 이설 · 운반 · 이전 설치 — schema.org ``Service``, 부록 A S10 · S11 · O12 · D02).
-OPTION_KINDS: tuple[str, ...] = ("part", "service")
+#: ``group`` = 묶음(위 항목 — 계산기 옵션 묶음 하나 · 값 없음 · 설계 글 2026-11-29-brain-cq-ruler 3단계).
+OPTION_KINDS: tuple[str, ...] = ("part", "service", "group")
 #: 되는 요일(공정 단계 — 부록 A S06).
 WEEKDAYS: tuple[str, ...] = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 PRICE_KINDS: tuple[str, ...] = ("included", "extra", "quote")
@@ -109,7 +110,7 @@ CHOICE_LABELS: dict[str, dict[str, str]] = {
     "payload.rule_kind": {"requires": "필요", "excludes": "함께 못 함", "limit": "한도"},
     "payload.policy_kind": {"general": "일반", "promotion": "판촉", "install": "시공", "shipping": "배송",
                             "payment": "결제", "refund": "취소 · 환불", "as_warranty": "AS 보증"},
-    "payload.option_kind": {"part": "구성 · 부품", "service": "서비스"},
+    "payload.option_kind": {"part": "구성 · 부품", "service": "서비스", "group": "묶음"},
     "payload.weekdays": {"mon": "월", "tue": "화", "wed": "수", "thu": "목", "fri": "금", "sat": "토", "sun": "일"},
     "payload.stage": {"base": "기본 금액", "extra": "추가 금액", "discount": "할인"},
     "payload.basis": {"inner": "내경(안쪽 치수)", "wall_incl": "벽 포함 치수", "outer": "외경(바깥 치수)",

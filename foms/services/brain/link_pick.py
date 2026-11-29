@@ -30,13 +30,12 @@ from typing import Any, Optional
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.services.brain.apply import apply_change
-from foms.services.brain.card_evidence import link_choices
+from foms.services.brain.card_evidence import link_choices, pickable
 from foms.services.brain.constants import CHANGE_EXPIRED, OP_LINK_ADD, OP_LINK_REMOVE, RECHECK_ACTION
 from foms.services.brain.decide import (
     PICK_OTHER_ACTION, _locked_open, _timing, apply_decision, expire_ai_proposals, reject_decision,
 )
 from foms.services.brain.errors import BrainPermissionError, BrainShapeError
-from foms.services.brain.inbox_bins import BIN_RULES, card_bin, change_ends
 from foms.services.brain.proposals import Proposer, propose_link
 from foms.services.brain.reject_notes import clean_line, keep_decision
 from foms.services.brain.scope import viewer_of
@@ -55,11 +54,11 @@ REASON_PICK = "사장님이 카드에서 고른 곳"
 
 
 def _card(session: Any, change_id: Any, actor: Any, pick: str) -> Any:
-    """잠근 열린 카드 — ⑥ 연결 더하기 · 다시 보기 카드만, 고른 것이 그 카드에 맞아야."""
+    """잠근 열린 카드 — ⑥ 연결 더하기 · 다시 보기 카드 · 능력 질문 정리 ② 연결 카드(:func:`.card_evidence.pickable`)만, 고른 것이
+    그 카드에 맞아야."""
     change = _locked_open(session, change_id, actor)
     recheck = change.action == RECHECK_ACTION
-    rules = card_bin(change.op, change.item_type, change.fields, change.link_kind, **change_ends(change)) == BIN_RULES
-    if not rules or change.op != (OP_LINK_REMOVE if recheck else OP_LINK_ADD):
+    if not pickable(change) or change.op != (OP_LINK_REMOVE if recheck else OP_LINK_ADD):
         raise BrainShapeError(["pick: 규칙 잇기 · 다시 보기 카드만 고른다"])
     if pick not in (RECHECK_PICKS if recheck else LINK_PICKS):
         raise BrainShapeError([f"pick: {' / '.join(RECHECK_PICKS if recheck else LINK_PICKS)} 가운데 하나여야 한다"])

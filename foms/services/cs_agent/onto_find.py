@@ -25,7 +25,7 @@ from sqlalchemy import select
 from foms.persistence.brain.models import BrainLink, BrainObject
 from foms.services.brain.constants import BRAND_COMMON, SCOPE_ALL, STATUS_ACTIVE
 from foms.services.brain.labels import MIN_LABEL, aliases_of, norm, pref_of
-from foms.services.brain.store import in_force, is_current
+from foms.services.brain.store import in_force, is_current, not_group
 from foms.services.brain.usage import usage_total
 
 __all__ = ["ITEM_TYPES", "MAX_ITEMS", "MAX_RULES", "OntoHit", "OntoRule", "RULE_TYPES", "find_items", "hits_for",
@@ -66,9 +66,10 @@ class OntoHit:
 
 
 def visible(model: Any, brand: str, day: datetime.date) -> tuple[Any, ...]:
-    """상담 에이전트가 보는 줄 — 지금 판 · 반영 · 보기 범위 모두 · 그 브랜드와 공통 · 유효 기간 안."""
+    """상담 에이전트가 보는 줄 — 지금 판 · 반영 · 보기 범위 모두 · 그 브랜드와 공통 · 유효 기간 안 · 묶음 옵션 아님(묶음을 AI 가
+    쓰게 할지는 나중에 따로 정한다 — 설계 글 2026-11-29-brain-cq-ruler 3단계)."""
     return (is_current(model), model.status == STATUS_ACTIVE, model.visibility == SCOPE_ALL,
-            model.brand.in_((brand, BRAND_COMMON)), in_force(model, day))
+            model.brand.in_((brand, BRAND_COMMON)), in_force(model, day), not_group(model))
 
 
 def _labels(name: str, payload: Any) -> list[str]:

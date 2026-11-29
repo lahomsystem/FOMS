@@ -89,12 +89,13 @@ FAILURES: dict[str, str] = {
 #: 자식 제안(만든 이름 은퇴 · 연결, 닫은 이름 ``merge``)과 되돌린 카드(:mod:`.merge_apply`).
 SYSTEM_ACTIONS: tuple[str, ...] = ("import", "expire", "weekly_fix", "auto_learn", "auto_learn_seen", "auto_learn_undone",
                                    "merge", "merge_retire", "merge_link", "merge_undone",
+                                   "bundle", "bundle_link", "bundle_undone",  # 묶음 · 결정 기록 카드 자식(:mod:`.bundle_apply`)
                                    LINK_KEEP_ACTION, LINK_CLOSE_ACTION,  # 연결 다시 보기(:mod:`.link_life_act`)가 만든 · 닫은 이름
                                    "link_pick_other", "recheck_keep")  # ⑥ 카드 고르기 결정 동작(:mod:`.link_pick`)
 #: 에이전트 · 코드 길의 제안 이름(새 항목 · 링크 · 챗봇 틀림 신고 묶음 · 다시 배운 사진 교훈 카드 · 합치기 카드 · 11-13 연결 다시
 #: 보기 카드 — 화면 단추 없음).
 AGENT_ACTIONS: tuple[str, ...] = ("propose_create", "propose_link", "report_conflict", "photo_relearn", "propose_merge",
-                                  "link_recheck")
+                                  "link_recheck", "propose_group", "propose_decision")  # 묶음 · 결정 기록 카드(cq-ruler 3단계)
 #: 에이전트(모델)에게 도구로 내놓은 쓰기 액션 — 지금은 없다(읽기만 — 설계서 5절 · 10.1 '챗봇은 쓰지 않는다').
 AGENT_EXPOSED_WRITES: tuple[str, ...] = ()
 
@@ -217,6 +218,12 @@ ACTIONS: dict[str, ActionType] = {a.name: a for a in (
                ("사장님(ADMIN)만", "승인한 합치기 카드", "그 뒤에 또 바뀌지 않음"),
                ("BRAIN_FORBIDDEN", "BRAIN_TARGET", "BRAIN_LINK_LIMIT", "BRAIN_LINK_RULE", "BRAIN_EXTERNAL_MISSING",
                 "BRAIN_DOC_SYNC"), "합치기를 되돌렸어요 — 은퇴한 지식과 연결이 앞 모습으로 돌아왔어요.", ui=False, admin_only=True),
+    # 묶음 · 결정 기록 카드 되돌리기(설계 글 2026-11-29-brain-cq-ruler 3단계 5 — :mod:`.bundle_apply`). '방금 정한 것' 줄 단추만.
+    ActionType("bundle_undo", "되돌리기", "승인한 묶음 · 결정 기록 카드가 만든 항목을 지운다(그 항목에 이은 연결도 함께 닫힌다).",
+               "decide", "brain_review_api.brain_bundle_undo", (_CHANGE,),
+               ("사장님(ADMIN)만", "승인한 묶음 · 결정 기록 카드", "그 뒤에 또 바뀌지 않음 · 다른 연결이 닿지 않음"),
+               ("BRAIN_FORBIDDEN", "BRAIN_TARGET", "BRAIN_DOC_SYNC"), "되돌렸어요 — 만든 항목과 그 연결이 빠졌어요.",
+               ui=False, admin_only=True),
 )}
 
 

@@ -54,7 +54,7 @@ from foms.services.brain.labels import norm
 from foms.services.brain.link_rules import check_link_rules
 from foms.services.brain.proposals import Proposer, propose_link
 from foms.services.brain.reject_notes import note_lines, notes_about
-from foms.services.brain.store import current_link, current_object, in_force, is_current, kst_day
+from foms.services.brain.store import current_link, current_object, in_force, is_current, kst_day, not_group
 from foms.services.cs_agent import handoff_learning_back as back
 from foms.services.cs_agent import handoff_learning_link_prompt as lp
 from foms.services.cs_agent import handoff_learning_prompt as hp
@@ -198,7 +198,7 @@ def label_owners(session: Any, today: datetime.date) -> dict[str, set[str]]:
     owners: dict[str, set[str]] = {}
     rows = session.execute(select(BrainObject.item_key, BrainObject.name, BrainObject.payload).where(
         is_current(BrainObject), BrainObject.status == STATUS_ACTIVE, BrainObject.item_type.in_(IDENTITY_TYPES),
-        in_force(BrainObject, today))).all()
+        in_force(BrainObject, today), not_group(BrainObject))).all()  # 묶음 옵션은 이름 맞춤 밖(cq-ruler 3단계)
     for row in rows:
         for label in quality._labels(row):  # noqa: SLF001 — 재는 자(글이 다른 지식 이름을 말함)와 같은 기준
             owners.setdefault(label, set()).add(row.item_key)

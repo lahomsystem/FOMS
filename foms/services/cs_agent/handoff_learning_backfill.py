@@ -46,6 +46,7 @@ from sqlalchemy import func, select
 
 from foms.persistence.brain.models import BrainChange
 from foms.services.brain.ai_gates import evidence_gate
+from foms.services.brain.bundle_plan import cards_today
 from foms.services.brain.apply import AUTO_ACTION
 from foms.services.brain.card_rank import order_plan
 from foms.services.brain.constants import OP_LINK_ADD, STATUS_ACTIVE
@@ -317,7 +318,8 @@ def run_backfill(session: Any, plans: Sequence[Any], *, now: datetime.datetime, 
     wanted = [line for line in lines if not kinds or (isinstance(line, Mapping) and line.get("kind") in kinds)]
     picked = wanted[:limit] if limit is not None else wanted
     if max_per_day is not None:  # 하루 상한 — 차례 값 큰 줄부터 남은 자리만큼
-        max_ask = min(max_ask, max(0, max_per_day - asked_today(session, now)))
+        used = asked_today(session, now) + cards_today(session, naive_utc(now))  # 능력 질문 정리 카드와 하루 몫을 나눔
+        max_ask = min(max_ask, max(0, max_per_day - used))
         picked = order_plan(session, picked)
     tally = _Tally(show_dropped)
     work = session if apply else _Trial(session)
