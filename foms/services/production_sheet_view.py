@@ -307,7 +307,7 @@ def _drawing_wait(db: Any, order: Order, sd: dict[str, Any], today: datetime.dat
     manager = manager_label_from_parties(sd.get('parties')) or '-'
     day = today or get_today_kst()
     # 마감 기준 = 첫 화면 띠 · 장과 같은 기준 출고일(사장님 2026-11-25 "출고 일정 = 제작 일정") — 이미 읽은 주문 칸, 쿼리 0
-    view = sheet_wait_view(sd, due_day((d for d, _k in order_ship_dates(order)), day), manager, day)
+    view = sheet_wait_view(sd, due_day((d for d, _k in order_ship_dates(order, day)), day), manager, day)
     view['alert_line'] = sheet_alert_line(db, order.id)
     return view
 

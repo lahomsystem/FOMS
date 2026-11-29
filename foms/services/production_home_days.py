@@ -113,7 +113,7 @@ def _pane_row(row: dict[str, Any], day: datetime.date | None, today: datetime.da
 
 def production_home_days(
     rows: list[dict[str, Any]], today: datetime.date | None = None, selected: Any = None, *, past_hidden: int = 0,
-    focus_order: int | None = None,
+    focus_order: int | None = None, pre_rows: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """탭 "날짜"(안 3, 사용자 11-10 "3안으로"): 왼쪽 2주 띠(출고일마다 막대 + 도면 글 + 만들 것/전체) + 오른쪽 고른 날.
 
@@ -128,6 +128,9 @@ def production_home_days(
     ``focus_order``(주소 ``order=`` · 옛 ``focus_order=`` — 알림 · 검색 · 주문 목록 바로가기, 설계서 2026-11-21-production-pc-viewer
     §9-10): ``selected`` 가 없거나 모르는 값이면 그 주문이 선 첫 장을 고르고, 그 행에 ``home_focus`` 를 켠다(줄 테두리). 장 고르기는
     사용자가 고른 것과 같이 친다(``auto`` False — [다시 받기]가 그 날을 지킨다). 그 주문이 행에 없으면 지금처럼 고른다.
+
+    ``pre_rows`` = 실측 단계 "실측 전" 줄(:mod:`foms.services.production.pre_measure`, 사장님 2026-11-29 답 61) — 그날 장에만,
+    기다림 칸 맨 뒤에 선다. 장 · 띠의 출고 건수 · 막대 · 도면 x/n 에 같이 센다(출고 화면과 같은 숫자), 만들 것에는 안 센다.
     """
     today = today or get_today_kst()
     recent_from = today - datetime.timedelta(days=PRODUCTION_HOME_PAST_DAYS)
@@ -139,6 +142,10 @@ def production_home_days(
     for row in rows:
         for key, day in pane_slots(row, today):
             placed.setdefault(key, []).append((day or datetime.date.min, _pane_row(row, day, today)))
+    for row in pre_rows or []:
+        for key, day in pane_slots(row, today):
+            if day is not None and key == day.isoformat():  # 그날 장만(여러 날 장 · 출고일 없음 장에는 안 선다)
+                placed.setdefault(key, []).append((day, _pane_row(row, day, today)))
     # 여러 날 장(지난 7일 · 그 뒤 · 지난 출고일)은 놓은 날 순 — 지난 출고일은 최근 것부터(같은 날은 지금 행 순서)
     by_key = {key: [row for _day, row in sorted(items, key=lambda item: item[0], reverse=key == PANE_PAST)]
               for key, items in placed.items()}

@@ -6,10 +6,11 @@
 {% from 'production/partials/home_date_macros.html' import fph_why, home_href %}
 
 {# ① 시공일 칸 — 'M/D (요일)' 큰 글 + D-n · 오늘 · 내일 · n일 지남 · 외 n · 바뀐 날(← 옛 날). 마우스 글 = 일하는 날(색 기준, §8).
-   상차 예정일 · 협력사 희망일로 놓인 주문(d.mark, 사장님 2026-11-25)은 D-n 과 같은 꼴로 '상차 12/1' · '희망일 12/3' 을 더한다. #}
+   상차 예정일 · 협력사 희망일로 놓인 주문(d.mark, 사장님 2026-11-25)은 D-n 과 같은 꼴로 '상차 12/1' · '희망일 12/3' 을 더한다.
+   상차 예정일이 지났는데 제작 완료 전이라 시공일에 놓인 주문(d.mark.over, 답 60)은 '상차 11/26 지남'. #}
 {% macro pc_due_cell(r) -%}
 {%- set d = r.pc_due -%}
-<span class="fpc-due is-{{ d.state }}" data-foms-pc-due{% if r.pc_late and r.pc_late.tip %} data-tip="{{ r.pc_late.tip }}" tabindex="0" aria-label="시공 {{ d.md }}{% if d.rel %} {{ d.rel }}{% endif %}{% if d.mark %} · {{ d.mark.k }} {{ d.mark.md }}{% endif %} · {{ r.pc_late.tip }}"{% endif %}><b>{{ d.md }}</b>{% if d.rel %}<span>{{ d.rel }}</span>{% endif %}{% if d.mark %}<span>{{ d.mark.k }} {{ d.mark.md }}</span>{% endif %}{% if d.more %}<small>외 {{ d.more }}</small>{% endif %}{% if d.prev %}<em>← {{ d.prev }}</em>{% endif %}</span>
+<span class="fpc-due is-{{ d.state }}" data-foms-pc-due{% if r.pc_late and r.pc_late.tip %} data-tip="{{ r.pc_late.tip }}" tabindex="0" aria-label="시공 {{ d.md }}{% if d.rel %} {{ d.rel }}{% endif %}{% if d.mark %} · {{ d.mark.k }} {{ d.mark.md }}{% if d.mark.over %} 지남{% endif %}{% endif %} · {{ r.pc_late.tip }}"{% endif %}><b>{{ d.md }}</b>{% if d.rel %}<span>{{ d.rel }}</span>{% endif %}{% if d.mark %}<span>{{ d.mark.k }} {{ d.mark.md }}{% if d.mark.over %} 지남{% endif %}</span>{% endif %}{% if d.more %}<small>외 {{ d.more }}</small>{% endif %}{% if d.prev %}<em>← {{ d.prev }}</em>{% endif %}</span>
 {%- endmacro %}
 
 {# 찾기 탭 거르기 열쇠(foms-production-home.js 의 [data-foms-home-job]) — job=True 일 때만 #}
@@ -25,9 +26,10 @@ data-foms-home-job data-day="{{ r.day_key }}" data-view="{{ r.home_view }}" data
 {%- endmacro %}
 
 {# ③ 손님 · 품목 칸. 안 내려온 주문(기다림)은 칸 안에 막힌 까닭 · 도면 담당 · 영업 담당 한 줄(fph_why, 칸 · 폭 그대로 — 설계서
-   2026-11-22-production-drawing-arrival-upgrade §6). deadline=True(여러 날 장 · 찾기)면 그 줄 앞에 마감. #}
+   2026-11-22-production-drawing-arrival-upgrade §6). deadline=True(여러 날 장 · 찾기)면 그 줄 앞에 마감.
+   실측 단계 "실측 전" 줄(r.home_pre, 답 61)은 이름이 링크가 아니고, ② 상태 칸이 이미 '실측 전'이라 아래 줄은 담당만(같은 말 한 번). #}
 {% macro _who(r, spec=True, deadline=False) -%}
-<span class="fpc-who"><a class="fpc-nm" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}"><b>{{ r.customer_name }}</b><small>#{{ r.id }}</small></a><span class="fpc-pr">{{ r.v3_product_label or '품목 없음' }}{% if spec and r.v3_spec_display %} · {{ r.v3_spec_display }}{% endif %}{% if spec and r.v3_material %} · {{ r.v3_material }}{% endif %}</span>{% if r.has_changes %}<span class="fpc-cl">{{ r.change_line }}</span>{% endif %}{% if r.home_view == 'wait' and r.dw_blocker %}<span class="fpc-why">{{ fph_why(r, deadline) }}</span>{% endif %}</span>
+<span class="fpc-who">{% if r.home_pre %}<span class="fpc-nm"><b>{{ r.customer_name }}</b><small>#{{ r.id }}</small></span>{% else %}<a class="fpc-nm" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}"><b>{{ r.customer_name }}</b><small>#{{ r.id }}</small></a>{% endif %}<span class="fpc-pr">{{ r.v3_product_label or '품목 없음' }}{% if spec and r.v3_spec_display %} · {{ r.v3_spec_display }}{% endif %}{% if spec and r.v3_material %} · {{ r.v3_material }}{% endif %}</span>{% if r.has_changes %}<span class="fpc-cl">{{ r.change_line }}</span>{% endif %}{% if r.home_pre %}{% if r.dw_people.parts %}<span class="fpc-why">{% for p in r.dw_people.parts %}{% if not loop.first %} · {% endif %}<span>{{ p }}</span>{% endfor %}</span>{% endif %}{% elif r.home_view == 'wait' and r.dw_blocker %}<span class="fpc-why">{{ fph_why(r, deadline) }}</span>{% endif %}</span>
 {%- endmacro %}
 
 {% macro _by(r) -%}

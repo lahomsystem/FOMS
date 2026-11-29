@@ -40,6 +40,7 @@ from foms.services.production.part_constants import PART_CUT, production_parts_l
 from foms.services.production.part_marks_query import marks_by_order
 from foms.services.production.part_screen import morning_chip
 from foms.services.production.pc_view import attach_late_rows, attach_pc_inbox, attach_pc_rows, pc_due, production_screen_flags
+from foms.services.production.pre_measure import pre_measure_rows
 from foms.services.production.ship_dates import ship_fields
 from foms.services.production.sync_blocks import DONE_BLOCK
 from foms.services.production_change_alerts import collect_production_tombstones
@@ -338,21 +339,24 @@ def erp_production_home():
     flags = production_screen_flags(user, request)
     # 협력사 거르기(헤더 메뉴 · 쿠키)를 보드와 같이 먹는다(설계서 2026-11-21-production-pc-viewer §9-11).
     partner_org = partner_filter_value(request)
-    rows, stats = build_production_home(db, user, partner_org=partner_org)
+    pre_orders: list = []  # 같은 쿼리에 실린 실측 단계 주문(답 61) — 행 밖
+    rows, stats = build_production_home(db, user, partner_org=partner_org, pre_orders=pre_orders)
     if request.args.get('view') == COUNTS_VIEW:
         return _counts_response(db, user, rows, partner_org, door)  # 위 탭 숫자만(도면 카드 쓰기 뒤 parts-fresh.js) — 그리기 없음
     today = get_today_kst()
+    # 실측 단계 "실측 전" 줄(답 61) — 날짜 · 도면 카드 탭 그날 장의 기다림 칸만, 같은 쿼리에서 읽은 주문(쿼리 0)
+    pre = pre_measure_rows(pre_orders, today) if tab in ('date', 'parts') else []
     if flags['pc_view']:
-        attach_pc_rows(rows, today)  # PC 줄 값(시공일 칸 · 누가 · 언제 · 늦음) — 이미 읽은 행에서, 쿼리 0
+        attach_pc_rows(rows + pre, today)  # PC 줄 값(시공일 칸 · 누가 · 언제 · 늦음) — 이미 읽은 행에서, 쿼리 0
     else:
-        attach_late_rows(rows, today)  # 태블릿 · 폰 날짜 줄 늦음 글(PC 와 같은 값 · 같은 글, UI 평가 B1) — 쿼리 0
+        attach_late_rows(rows + pre, today)  # 태블릿 · 폰 날짜 줄 늦음 글(PC 와 같은 값 · 같은 글, UI 평가 B1) — 쿼리 0
     if request.args.get('view') == PANEL_VIEW:
         return _step_panel_response(db, tab, surface, rows, flags, user)  # '내 공정' 판 하나(누른 줄) — 행 읽기 뒤 [끝] 확인 창 자료만 +1
     scene = _factory_scene(user, rows, flags['pc_view'])  # 2공장 칸(켜졌을 때만) — 날짜 묶기 전에 단다
     past_hidden = stats['past_hidden']
     # 띠 숫자는 모든 날을 같은 행에서 센다(쿼리 없음). 그리는 장은 고른 날 하나뿐 — 나머지 날은 누를 때 조각으로(11-14).
     # 주소 order= (옛 focus_order=)는 그 주문의 날 장을 고르고 줄에 테두리를 친다(바로가기 · 알림 · 검색, §9-10).
-    days = (production_home_days(rows, today, request.args.get('day'), past_hidden=past_hidden,
+    days = (production_home_days(rows, today, request.args.get('day'), past_hidden=past_hidden, pre_rows=pre,
                                  focus_order=parse_step_order(request.args.get('order') or request.args.get('focus_order')))
             if tab in ('date', 'parts') else None)
     pane = selected_day_pane(days) if days is not None else None

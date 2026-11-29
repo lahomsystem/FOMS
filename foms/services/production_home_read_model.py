@@ -16,7 +16,7 @@ from __future__ import annotations
 import datetime
 from typing import Any
 
-from sqlalchemy import not_
+from sqlalchemy import and_, not_, or_
 
 from models import Order
 from foms.services.datetime_kst import get_today_kst
@@ -25,7 +25,9 @@ from foms.services.production.drawing_arrival import LATE as DEADLINE_LATE
 from foms.services.production.drawing_arrival import arrival_line, attach_drawing_arrival
 from foms.services.production.home_scope import production_home_mine_only
 from foms.services.production.part_card_state import order_block
-from foms.services.production.ship_dates import PAST_DAYS, SHIP_LOAD, live_condition, loading_day, row_due, ship_fields
+from foms.services.production.ship_dates import (
+    PAST_DAYS, PRE_MEASURE_STAGES, SHIP_LOAD, live_condition, loading_day, pre_measure_condition, row_due, ship_fields,
+)
 from foms.services.production.steps import PRODUCTION_FINISHED_STAGE
 from foms.services.production_change_alerts import collect_production_change_alerts
 from foms.services.production_dashboard_display import build_production_home_enriched_rows
@@ -174,7 +176,7 @@ def _load_mark(mark: dict[str, Any], load: datetime.date, build: Any, today: dat
     "지방은 무조건 상차일 기준": 상차일이 시공일보다 늦어 시공일 장에 선 주문도). ``sub`` = 남은 날 글, ``state`` = 표 색
     ('today' · 'past' · ''), ``build_md`` = 남은 날을 뺀 시공일 표 글(시공일이 없으면 ''). 행의 ``day_label`` · ``day_sub`` ·
     장 · 정렬 · 늦음 판정은 그대로(PC 는 이 값을 안 읽는다)."""
-    word = _day_count(load, today)
+    word = '지남' if mark.get('over') else _day_count(load, today)  # 지나 시공일에 놓인 주문 = '상차 11/26 지남'(답 60)
     state = 'today' if word == '오늘' else ('past' if word.endswith('지남') else '')
     return {**mark, 'sub': word, 'state': state, 'build_md': production_home_day_plain(build, today)}
 
@@ -402,7 +404,7 @@ def build_production_home_rows(
 
 
 def build_production_home(
-    db: Any, user: Any, *, partner_org: str = '', today: datetime.date | None = None
+    db: Any, user: Any, *, partner_org: str = '', today: datetime.date | None = None, pre_orders: list[Any] | None = None
 ) -> tuple[list[dict[str, Any]], dict[str, int]]:
     """첫 화면 행 + 통계 ``{'past_hidden', 'total'}``(total = 캡과 무관한 실제 총계). 쿼리 4회 + run(id · 시작 시각) 1회.
 
@@ -415,11 +417,13 @@ def build_production_home(
     today = today or get_today_kst()
     cutoff = (today - datetime.timedelta(days=PRODUCTION_HOME_PAST_DAYS)).isoformat()
     base = build_production_orders_query(  # 켜진 프리랜서는 '내 주문만'(연결 표) — 행 · total · past_hidden 이 같이 좁아진다
-        db, user, '', '', production_home_mine_only(user), partner_org, stage_codes=PRODUCTION_HOME_STAGE_CODES
+        db, user, '', '', production_home_mine_only(user), partner_org,
+        stage_codes=PRODUCTION_HOME_STAGE_CODES + PRE_MEASURE_STAGES,  # 실측 단계는 그날 장 "실측 전" 줄만(답 61) — 같은 쿼리
     )
-    live = live_condition(cutoff)
-    orders = apply_production_dashboard_sort(base.filter(live), '', '').all()
-    past_q = base.filter(not_(live))
+    pre, live = Order.erp_stage_code.in_(PRE_MEASURE_STAGES), live_condition(cutoff, today.isoformat())
+    picked = apply_production_dashboard_sort(base.filter(or_(and_(not_(pre), live), pre_measure_condition(today))), '', '').all()
+    orders = [o for o in picked if o.erp_stage_code not in PRE_MEASURE_STAGES]
+    past_q = base.filter(not_(pre), not_(live))
     past_total = past_q.order_by(None).count()
     live_count = len(orders)
     room = max(0, PRODUCTION_KANBAN_MAX_ROWS - len(orders))
@@ -431,6 +435,8 @@ def build_production_home(
             .all()
         )
     stats = {'past_hidden': max(0, past_total - min(room, past_total)), 'total': live_count + past_total}
+    if pre_orders is not None:  # 실측 단계 주문은 행 · 탭 숫자 밖 — 부른 쪽 목록에만(pre_measure, 답 61)
+        pre_orders.extend(o for o in picked if o.erp_stage_code in PRE_MEASURE_STAGES)
     run_starts = fetch_production_current_run_starts(db, orders)
     run_ids = set(run_starts)
     rows = build_production_home_enriched_rows(orders, run_ids)
