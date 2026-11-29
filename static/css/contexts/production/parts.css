@@ -228,18 +228,26 @@ button.fph-wi { font-family: inherit; width: 100%; cursor: pointer; text-align: 
 .pp-vbot .pp-by { margin-left: 8px; flex: 1 1 calc(124px * var(--foms-fs, 1)); max-width: max-content; }
 .pp-vbot .fph-by { font-size: calc(15px * var(--foms-fs, 1)); }
 .pp-vsp { margin-left: auto; }
+/* 글자를 키운 아래 줄(2026-11-29 사장님 "크게 본 화면 다듬기") — 글자 150% 에서 22번 중 18번 줄이 꺾여 그림 칸이 540 → 485 ~ 489px 로 줄었다.
+   단추 글 · 단추는 그대로 두고 배치만: ① 틈 · 양옆 여백 · 단추 안쪽 여백이 글자 배율만큼 준다(--pp-vk = 배율 − 1, 100% 이하는 0 이라 그대로 —
+   150% 에서 줄 틈 14 → 6 · 양옆 16 → 8 · ◀ ▶ [크게] 안쪽 18 → 10 · [도면 수정 요청] 14 → 8 · 파트 단추 사이 10 → 6).
+   ② 담당 글은 남는 칸만 차지한다(flex 바탕 0 — 줄을 나누는 셈에서 124px × 배율을 먼저 잡지 않는다, 72px × 배율 아래로는 안 줄고 그때는 옛처럼 꺾임),
+   두 줄까지만 보이고 넘는 조각은 숨는다(줄 키 92px 안 — 위아래 1 · 2px 여백도 0). */
+.pp-vbot { --pp-vk: max(0, calc(var(--foms-fs, 1) - 1)); gap: 10px max(6px, calc(14px - 16px * var(--pp-vk))); padding: 10px max(8px, calc(16px - 16px * var(--pp-vk))); }
+.pp-vbot .pp-by { margin: 0 0 0 max(2px, calc(8px - 12px * var(--pp-vk))); flex-basis: 0; min-width: calc(72px * var(--foms-fs, 1)); max-height: calc(45px * var(--foms-fs, 1) + 2px); overflow: hidden; column-gap: max(8px, calc(14px - 12px * var(--pp-vk))); }
+.pp-vbot .pp-nav, .pp-vbot .pp-vbig { padding: 0 max(10px, calc(18px - 16px * var(--pp-vk))); }
 /* 아래 줄 빈 칸(담당 글 뒤, 2026-11-29 UI 평가 G9 · G5): [크게](◀ ▶ 와 같은 폭 · 공용 단추 꼴, 그림이 아닌 장 · 못 받은 그림 = 그림이 숨으면 없음) ·
    [도면 수정 요청](카드에 있던 꼴 그대로 — 할 일 단추보다 앞서 눈에 띄지 않게 회색 글 · 보통 굵기(비평 C15), 키만 이 줄 단추와 같은 56px).
    자리 나누기: 담당 글은 제 폭(max-content)까지만 늘고 남는 빈 칸은 .pp-vsp 의 auto 여백이 [닫기] · 파트 단추를 오른쪽으로 민다(그때 모습 그대로).
-   자리가 모자라면 담당 글이 먼저 조각 단위로 두 줄(.fph-dr__by — 잘리지 않음, 124px × 글자 배율까지), 그래도 모자라면(글자 150% · 넓은 보류 칸)
+   자리가 모자라면 담당 글이 먼저 조각 단위로 두 줄(.fph-dr__by, 넘는 조각은 숨음 — 위 '글자를 키운 아래 줄'), 그래도 모자라면(담당 글 72px × 배율 아래)
    줄이 꺾여 뒤 단추가 오른쪽 붙은 둘째 줄로 — 겹치거나 화면 밖으로 안 나간다. 한 줄일 때 키 · 모습은 그대로(위아래 여백 10 은 92px 안). */
 .pp-vbig { min-width: 64px; }
 .pp-view:has([data-pp-v-img][hidden]) .pp-vbig { display: none; }
-.pp-vbot .pp-vreq { padding: 0 14px; color: var(--fph-text2); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; }
+.pp-vbot .pp-vreq { padding: 0 max(8px, calc(14px - 12px * var(--pp-vk))); color: var(--fph-text2); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; }
 .pp-vbot .pp-vreq:hover, .pp-vbot .pp-vreq:focus { color: var(--fph-brand-dark); }
 .pp-vbot .pp-vreq:active { background: var(--fph-brand-50); }
 .pp-close { min-width: 130px; font-size: calc(19px * var(--foms-fs, 1)); font-weight: 800; }
-.pp-vact { display: flex; align-items: center; gap: 10px; }
+.pp-vact { display: flex; align-items: center; gap: max(6px, calc(10px - 8px * var(--pp-vk, 0))); }
 .pp-vact .pp-two { display: flex; }
 .pp-vact .foms-prod-home__btn, .pp-vact .fph-qr__done { width: auto; min-width: 170px; min-height: 56px; padding: 0 22px; font-size: calc(22px * var(--foms-fs, 1)); font-weight: 800; }
 .pp-vact .foms-prod-home__btn--pri { min-width: 250px; }

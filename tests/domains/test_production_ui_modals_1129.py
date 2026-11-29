@@ -323,6 +323,6 @@ def test_D14_꼴_싣는_차례_저장_중_잠금():
     assert order == sorted(order)
     for name in ("parts-finish", "parts-near", "parts", "parts-modal"):
         assert f"foms-production-{name}.js') }}}}?v=20261129d\" defer" in scripts, name
-    assert "parts.css') }}?v=20261129h" in (TPL / "home_styles.html").read_text(encoding="utf-8")
+    assert "parts.css') }}?v=20261129k" in (TPL / "home_styles.html").read_text(encoding="utf-8")
     for name in ("parts", "parts-modal", "parts-finish", "parts-near"):
         assert len((JS / f"foms-production-{name}.js").read_text(encoding="utf-8").splitlines()) < 300, name
