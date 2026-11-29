@@ -81,8 +81,9 @@ def ai_cutoff(now: datetime.datetime) -> datetime.datetime:
 
 
 def clamp_ms(value: Any) -> Optional[int]:
-    """화면이 잰 결정 시간(밀리초) — 정수 0 ~ 하루만, 그 밖은 ``None``(측정 없음)."""
+    """화면이 잰 결정 시간(밀리초) — 정수 1 ~ 하루만, 그 밖은 ``None``(측정 없음). 0 은 '잼 없음'이다(카드 다듬기 1단계 2 —
+    옛 화면 · 표가 못 잰 값을 0 으로 보내 '5초 안 누름'으로 셌다)."""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
     number = int(value)
-    return number if 0 <= number <= 86_400_000 else None
+    return number if 1 <= number <= 86_400_000 else None

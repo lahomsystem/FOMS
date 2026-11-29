@@ -79,6 +79,8 @@ LIST_HEADS = ("회사 지식(지금 반영된 것 — 키는 대괄호 안):",
               "온톨로지 목록(상황 · 제작 조건 · 제품 · 옵션 — 키는 대괄호 안):")
 TARGET_HEAD = "잇기 대상 목록(위 목록에 없는 용어 · 규격 · 가격 규칙 · 공정 단계 — 키는 대괄호 안):"
 SOURCE_HEAD = "이을 지식(오늘 밤 새로 들어가거나 바뀐 것 — 키는 대괄호 안 · 글 전체):"
+#: 사장님이 거절한 잇기와 적은 까닭(설계 글 2026-11-29 카드 다듬기 4단계 2) — 사용자 글 맨 끝(캐시 앞부분 밖)에, 있을 때만.
+REFUSED_HEAD = "[사장님이 거절한 잇기와 까닭](같은 짝은 내지 않는다 · 비슷한 짝은 까닭을 보고 고른다):"
 
 
 def schema() -> dict[str, Any]:
@@ -134,11 +136,14 @@ def source_lines(rows: Sequence[Any]) -> tuple[list[str], set[str]]:
 
 
 def build_params(sources: Sequence[str], targets: Sequence[str], *, model: str, effort: str, cfg: PanelSettings,
-                 frozen: Any = None, knowledge: Sequence[str] = (), ontology: Sequence[str] = ()) -> dict[str, Any]:
+                 frozen: Any = None, knowledge: Sequence[str] = (), ontology: Sequence[str] = (),
+                 refused: Sequence[str] = ()) -> dict[str, Any]:
     """``beta.messages.create`` 인자 — 학습 모델 · 생각 adaptive · 구조화 출력 · 도구 없음 · 대체는 그 모델이 받을 때만
     (:func:`.handoff_learning_prompt.build_params` 와 같은 꼴). ``frozen`` (그 밤 굳힌 목록)이 있으면 밤 배우기와 같은 캐시 앞부분,
-    ``knowledge`` · ``ontology`` 는 지금 목록 줄(켜면 굳힌 목록에 없는 줄만 꼬리로, 끄면 전체)."""
-    rest = [TARGET_HEAD, *(targets or ["(없음)"]), SOURCE_HEAD, *(sources or ["(없음)"])]
+    ``knowledge`` · ``ontology`` 는 지금 목록 줄(켜면 굳힌 목록에 없는 줄만 꼬리로, 끄면 전체). ``refused`` 는 그 밤 이을 지식에
+    닿는 사장님 거절 까닭 줄(:data:`REFUSED_HEAD` — 사용자 글 맨 끝, ``system`` 앞부분은 그대로)."""
+    rest = [TARGET_HEAD, *(targets or ["(없음)"]), SOURCE_HEAD, *(sources or ["(없음)"]),
+            *([REFUSED_HEAD, *refused] if refused else [])]
     if frozen is not None:
         seen_knowledge, seen_ontology = set(frozen.knowledge), set(frozen.ontology)
         body = [OVERRIDE, INSTRUCTIONS.rstrip(),

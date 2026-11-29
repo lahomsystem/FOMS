@@ -53,10 +53,12 @@
     button.disabled = false;
   }
 
-  /** 방금 한 결정 하나를 되돌릴 수 있게 보인다 — id 는 닫힌 제안, edit 는 그 답으로 넣은 지식 고침(없으면 비움). */
+  /** 방금 한 결정 하나를 되돌릴 수 있게 보인다 — id 는 닫힌 제안, edit 는 그 답으로 넣은 지식 고침, link 는 ⑥ 에서 다른 곳을
+   *  고르며 같이 넣은 연결 제안(없으면 비움 — 카드 다듬기 2단계 4). */
   function offer(info) {
     if (!info || !(Number(info.id) > 0)) return;
     last = { id: Number(info.id), edit: Number(info.edit) > 0 ? Number(info.edit) : null,
+             link: Number(info.link) > 0 ? Number(info.link) : null,
              title: String(info.title || '').slice(0, 60), merge: !!info.merge, at: Date.now() };
     store(last);
     show();
@@ -74,7 +76,7 @@
     button.disabled = true;
     dom.setStatus(status, '되돌리는 중…');
     var res = await dom.postJson(c.urls.proposals + '/' + last.id + (last.merge ? '/merge-undo' : '/reopen'),
-                                 last.edit ? { undo_edit: last.edit } : {});
+                                 last.edit ? { undo_edit: last.edit } : last.link ? { undo_link: last.link } : {});
     if (!res.ok) {
       var gone = res.status === 404 || (res.data && res.data.code === 'BRAIN_TARGET');  // 이미 되돌렸거나 되돌릴 수 없는 것
       if (gone) clear(); else button.disabled = false;

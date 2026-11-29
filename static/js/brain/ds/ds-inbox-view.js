@@ -23,9 +23,20 @@
     { key: 'calc', title: '⑤ 계산기 제품 · 옵션', short: '⑤ 계산기 제품 · 옵션',
       line: '견적 계산기 제품 · 옵션을 지식에 넣어요. 금액은 계산기를 가리키기만 해요.', secs: 5 },
     { key: 'rules', title: '⑥ 규칙 잇기', short: '⑥ 규칙 잇기',
-      line: '정책 · 가격 규칙이 어느 제품 · 옵션, 어느 공정 단계에 걸리는지 이어요. 글 · 금액은 그대로예요.', secs: 5 }
+      line: '정책 · 가격 규칙이 어느 제품 · 옵션, 어느 공정 단계에 걸리는지 이어요. 글 · 금액은 그대로예요.', secs: 25 }
   ];
   var KEYS = BINS.map(function (bin) { return bin.key; });
+  /** 서버가 잰 한 장 어림 초(30일 잰 값이 쌓인 묶음만 — GET /api/brain/inbox 의 est_secs). 없으면 위 고정 초. */
+  var est = {};
+
+  function setEst(value) {
+    est = value && typeof value === 'object' ? value : {};
+  }
+
+  function secsOf(bin) {
+    var got = Number(est[bin.key]);
+    return got > 0 ? got : bin.secs;
+  }
   /** '나중에 볼 것' 보기 — 묶음이 아니라 이 화면에서 접어 둔 카드(서버 쓰기 없음). */
   var LATER = 'later';
   /** AI 할 일 제안 한 장 어림 초(T8 이 수만 알려 준다 — setCount('actions', n)). */
@@ -66,15 +77,9 @@
     return i < 0 ? BRAND_ORDER.length : i;
   }
 
-  /** 묶음 안 카드(⑤ 브랜드 → 이름 · ⑥ 규칙 → 걸리는 것 차례, 나머지는 서버 차례 그대로). */
+  /** 묶음 안 카드(⑤ 브랜드 → 이름, 나머지는 서버 차례 그대로 — ⑥ 은 서버의 쓰임 × 위험 차례, 카드 다듬기 2단계 5). */
   function inBin(cards, key) {
     var out = (cards || []).filter(function (card) { return binOf(card) === key; });
-    if (key === 'rules') {
-      return out.slice().sort(function (a, b) {
-        return linkText(a, 'from').localeCompare(linkText(b, 'from'), 'ko') ||
-          linkText(a, 'to').localeCompare(linkText(b, 'to'), 'ko');
-      });
-    }
     if (key !== 'calc') return out;
     return out.slice().sort(function (a, b) {
       return (brandRank(a) - brandRank(b)) || String(a.title || a.name).localeCompare(String(b.title || b.name), 'ko');
@@ -98,7 +103,7 @@
   function binRows(cards, display) {
     var n = counts(cards);
     return BINS.filter(function (bin) { return n[bin.key] > 0; }).map(function (bin) {
-      return { key: bin.key, title: bin.title, n: n[bin.key], line: bin.line, mins: minutes(n[bin.key], bin.secs),
+      return { key: bin.key, title: bin.title, n: n[bin.key], line: bin.line, mins: minutes(n[bin.key], secsOf(bin)),
                peek: peekText(inBin(cards, bin.key)[0], display) };
     });
   }
@@ -161,13 +166,12 @@
     return match[1] === today ? match[3] : match[2];
   }
 
-  /** 등급 A 한꺼번에 대상 — 연 묶음이면 그 묶음(표 묶음 · ③ · 나중에 보기는 없음), 목록이면 표 묶음과 ③ 을 뺀 카드. */
+  /** 등급 A 한꺼번에 대상 — 연 묶음이면 그 묶음(표 묶음 · ③ · ⑥ · 나중에 보기는 없음), 목록이면 표 묶음 · ③ · ⑥ 을 뺀 카드
+   *  (⑥ 은 한 장씩 — 카드 다듬기 2단계 1). */
   function bulkScope(cards, bin, wide, deferred, review) {
-    var tables = wide || [];
-    if (bin && (tables.indexOf(bin) >= 0 || bin === 'decide' || bin === LATER)) return [];
-    var pool = bin ? inBin(cards, bin) : (cards || []).filter(function (card) {
-      return tables.indexOf(binOf(card)) < 0 && binOf(card) !== 'decide';
-    });
+    var tables = (wide || []).concat(['decide', 'rules']);
+    if (bin && (tables.indexOf(bin) >= 0 || bin === LATER)) return [];
+    var pool = bin ? inBin(cards, bin) : (cards || []).filter(function (card) { return tables.indexOf(binOf(card)) < 0; });
     return review.bulkIds(pool.filter(function (card) { return !(deferred || {})[card.id]; }));
   }
 
@@ -271,6 +275,7 @@
 
   var api = { BINS: BINS, KEYS: KEYS, LATER: LATER, ACTION_SECS: ACTION_SECS, find: find, binOf: binOf, minutes: minutes,
               counts: counts, inBin: inBin, typeLabel: typeLabel, peekText: peekText, binRows: binRows, emptyLine: emptyLine,
+              setEst: setEst, secsOf: secsOf,
               stripTotals: stripTotals, fromQuery: fromQuery, addressFor: addressFor, phoneSplit: phoneSplit,
               pcSummary: pcSummary, whenText: whenText, bulkScope: bulkScope, confirmTableText: confirmTableText,
               doneText: doneText, outsideDraft: outsideDraft, DIFF_MAX: DIFF_MAX, textDiff: textDiff };

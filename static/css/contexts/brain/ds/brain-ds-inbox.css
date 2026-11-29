@@ -53,6 +53,16 @@
 .f-dark .fb-change__del { color: var(--red5); }
 .f-dark .fb-change__add { color: var(--green5); }
 .fb-rows .f-input { min-width: 160px; }
+/* 카드 다듬기(설계 글 2026-11-29 6절) — 셋. 색 · 크기는 토큰만, 글자 크기 · 단추 높이는 건드리지 않는다(PC 80% 배율).
+   거절 · '둘 다' 한 줄 — 글 칸은 남는 폭을 다 쓰고, 좁으면 [보내기]가 다음 줄로. */
+.fb-reject-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.fb-reject-line .f-input { flex: 1 1 240px; width: auto; min-width: 0; }
+/* 고른 까닭 칩 — 눌림 표시(바탕 색 + 안쪽 테두리 — 색을 못 가려도 테두리로 보인다). */
+.fb-reject-chips .f-btn[aria-pressed="true"] {
+  background: rgba(45,114,210,.15); color: var(--blue2); box-shadow: inset 0 0 0 2px var(--blue3);
+}
+/* 고를 곳 단추 — 끝 이름이 길면 단추 안에서 줄을 바꾼다(폰 390 에서 넘치지 않게). */
+.fb-pick > .f-btn { white-space: normal; max-width: 100%; }
 
 /* 다시 확인 · 판 */
 .fb-late { color: var(--orange2); }

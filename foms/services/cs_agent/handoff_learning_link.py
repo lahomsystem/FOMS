@@ -43,8 +43,8 @@ from foms.persistence.brain.models import BrainChange, BrainLink, BrainObject
 from foms.services.brain import quality
 from foms.services.brain.apply import AUTO_LINK_KINDS
 from foms.services.brain.constants import (
-    BRAND_COMMON, CHANGE_APPLIED, CHANGE_OPEN, CHANGE_REJECTED, IDENTITY_TYPES, MAX_EVIDENCE, OP_LINK_ADD, SCOPE_ALL,
-    STATUS_ACTIVE, external_type, link_allowed,
+    BRAND_COMMON, CHANGE_APPLIED, CHANGE_OPEN, CHANGE_REJECTED, IDENTITY_TYPES, MAX_EVIDENCE, OP_LINK_ADD, RECHECK_ACTION,
+    SCOPE_ALL, STATUS_ACTIVE, external_type, link_allowed,
 )
 from foms.services.brain.constants import LINK_CLOSE_ACTION, OP_LINK_REMOVE
 from foms.services.brain.errors import BrainError as BrainStoreError
@@ -53,6 +53,7 @@ from foms.services.brain.gates import FAIL, text_gates
 from foms.services.brain.labels import norm
 from foms.services.brain.link_rules import check_link_rules
 from foms.services.brain.proposals import Proposer, propose_link
+from foms.services.brain.reject_notes import note_lines, notes_about
 from foms.services.brain.store import current_link, current_object, in_force, is_current, kst_day
 from foms.services.cs_agent import handoff_learning_back as back
 from foms.services.cs_agent import handoff_learning_link_prompt as lp
@@ -234,17 +235,15 @@ def auto_block(kind: str, source: Any, target: Any, *, matched: bool, unique: bo
 
 # ── 거르기 · 넣기 ────────────────────────────────────────────────────────
 def asked_before(session: Any, kind: str, from_key: str, to_key: str) -> Optional[str]:
-    """같은 잇기 안이 열려 있으면 ``open``, 사장님이 거절했거나 'AI 가 배운 것'에서 지웠거나 연결 다시 보기에서 닫았으면
-    ``refused_before``(밤 붙이기 · 되채우기가 같이 쓴다)."""
-    same = and_(BrainChange.op == OP_LINK_ADD, BrainChange.link_kind == kind, BrainChange.link_from == from_key,
-                BrainChange.link_to == to_key)
+    """같은 잇기 안이 열려 있으면 ``open``, 사장님이 거절했거나 'AI 가 배운 것'에서 지웠거나 다시 보기 카드로 뺐거나(카드 다듬기
+    3단계 4) 연결 다시 보기에서 닫았으면(연결 수명 3.5) ``refused_before``(밤 붙이기 · 되채우기가 같이 쓴다)."""
+    same = and_(BrainChange.link_kind == kind, BrainChange.link_from == from_key, BrainChange.link_to == to_key)
     rows = session.execute(select(BrainChange.status).where(same, or_(
-        BrainChange.status.in_((CHANGE_OPEN, CHANGE_REJECTED)),
-        and_(BrainChange.status == CHANGE_APPLIED, BrainChange.decided_action == UNDONE_ACTION)))).scalars().all()
-    if not rows and session.execute(select(BrainChange.id).where(  # 연결 다시 보기에서 사장님이 닫은 같은 연결(연결 수명 3.5)
-            BrainChange.op == OP_LINK_REMOVE, BrainChange.status == CHANGE_APPLIED, BrainChange.decided_action == LINK_CLOSE_ACTION,
-            BrainChange.link_kind == kind, BrainChange.link_from == from_key, BrainChange.link_to == to_key).limit(1)).first():
-        return "refused_before"
+        and_(BrainChange.op == OP_LINK_ADD, BrainChange.status.in_((CHANGE_OPEN, CHANGE_REJECTED))),
+        and_(BrainChange.op == OP_LINK_ADD, BrainChange.status == CHANGE_APPLIED, BrainChange.decided_action == UNDONE_ACTION),
+        and_(BrainChange.action == RECHECK_ACTION, BrainChange.status == CHANGE_APPLIED),
+        and_(BrainChange.op == OP_LINK_REMOVE, BrainChange.status == CHANGE_APPLIED,
+             BrainChange.decided_action == LINK_CLOSE_ACTION)))).scalars().all()
     return "open" if CHANGE_OPEN in rows else "refused_before" if rows else None
 
 
@@ -423,8 +422,10 @@ def _attach(session: Any, picked: Sequence[Any], *, cfg: Any, day: str, now: dat
     counts["matched"] = sum(len(found) for found in matches.values())
     evidence = source_evidence(session, list(by_key.values()))
     model, effort = model_for(EASY)  # 밤 배우기 쉬운 묶음과 같은 모델 · 세기
+    refused = note_lines(notes_about(session, list(by_key), links=True))  # 사장님이 거절한 잇기 까닭(캐시 앞부분 밖 꼬리)
+    counts["refused_lines"] = len(refused)
     params = lp.build_params(sources, lp.target_lines(lp.target_rows(session, today)), model=model, effort=effort,
-                             cfg=cfg, frozen=frozen, knowledge=knowledge, ontology=ontology)
+                             cfg=cfg, frozen=frozen, knowledge=knowledge, ontology=ontology, refused=refused)
     session.commit()
     called = call_learning(session, params, cfg=cfg, now=now, timeout_s=hl.TIMEOUT_S, client=client)
     counts.update(cache_read=called.tokens.cache_read, cache_write=called.tokens.cache_write)
@@ -462,7 +463,7 @@ def run_link(session: Any, day: str, *, now: datetime.datetime, cfg: Any, host: 
         return {"off": "busy"}
     counts: dict[str, Any] = {"day": day, "items": 0, "calls": calls, "ai": 0, "matched": 0, "auto": 0, "proposed": 0,
                               "dropped": {}, "same": 0, "clash": 0, "halted": None, "cache_read": 0, "cache_write": 0,
-                              **back_counts}
+                              "refused_lines": 0, **back_counts}
     try:
         _attach(session, picked, cfg=cfg, day=day, now=now, client=client, counts=counts, hl=host)
     except BrainError as exc:  # 돈 상한 · 부르기 실패 — 넣지 않고 그 밤 붙이기를 닫는다(까닭은 로그에)
@@ -471,10 +472,10 @@ def run_link(session: Any, day: str, *, now: datetime.datetime, cfg: Any, host: 
     _finish(session, day, marks if counts["halted"] is None else [], done=counts["halted"] is not None)
     counts["dropped"] = dict(sorted(counts["dropped"].items()))
     logger.info("[CS 붙이기] day=%s items=%d calls=%d ai=%d matched=%d auto=%d proposed=%d dropped=%s same=%d clash=%d "
-                "halted=%s cache_read=%d cache_write=%d back=%d back_held=%d", day, counts["items"], counts["calls"],
-                counts["ai"], counts["matched"], counts["auto"], counts["proposed"], counts["dropped"], counts["same"],
-                counts["clash"], counts["halted"], counts["cache_read"], counts["cache_write"], counts["back"],
-                counts["back_held"])
+                "halted=%s cache_read=%d cache_write=%d refused_lines=%d back=%d back_held=%d", day, counts["items"],
+                counts["calls"], counts["ai"], counts["matched"], counts["auto"], counts["proposed"], counts["dropped"],
+                counts["same"], counts["clash"], counts["halted"], counts["cache_read"], counts["cache_write"],
+                counts["refused_lines"], counts["back"], counts["back_held"])
     return counts
 
 

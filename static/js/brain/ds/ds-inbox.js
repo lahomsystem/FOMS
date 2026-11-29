@@ -222,7 +222,7 @@
       status(res.error, 'error');
       return;
     }
-    data = res.data;
+    data = res.data; iv.setEst(data && data.est_secs);  // 묶음 어림 초 — 잰 값이 쌓인 묶음만(카드 다듬기 4단계 4)
     status('');
     render();
   }

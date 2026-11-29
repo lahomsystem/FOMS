@@ -21,15 +21,19 @@
   옮기기 묶음으로 올리며 계산기 끝만이던 옮기기 묶음도 넓힘). ``value_from`` · ``requires`` · ``excludes`` 는 누가 냈든 ⑥ 에 넣지
   않는다(금액 · '같이 안 돼요'는 한 장씩).
 
-①과 ④ · ⑤ · ⑥ 은 글 · 금액 · 규칙이 바뀌지 않아 관리자가 한꺼번에 승인할 수 있다(:func:`bulk_ok_any_grade` — D151 · D192).
-① 은 상담팀장도(D167 — 묶음은 :func:`.access.wide_bins`). ⑤ · ⑥ 은 사장님(관리자)만(D192 · D194).
+①과 ④ · ⑤ 는 글 · 금액 · 규칙이 바뀌지 않아 관리자가 한꺼번에 승인할 수 있다(:func:`bulk_ok_any_grade` — D151 · D192).
+① 은 상담팀장도(D167 — 묶음은 :func:`.access.wide_bins`). ⑤ 는 사장님(관리자)만(D192). ⑥ 은 한 장씩(설계 글 2026-11-29 카드
+다듬기 2단계 1 — 사장님 11-29 "추천대로": 표에는 근거 · 거절 길 · 시간이 없었다). 11-13 연결 다시 보기 카드(:data:`.constants.
+RECHECK_ACTION`)도 ⑥ 이다.
 """
 
 from __future__ import annotations
 
 from typing import Any, Mapping, Optional
 
-from foms.services.brain.constants import AGENT_WORK_TYPES, MERGE_ACTION, OP_CREATE, OP_LINK_ADD, OP_UPDATE
+from foms.services.brain.constants import (
+    AGENT_WORK_TYPES, MERGE_ACTION, OP_CREATE, OP_LINK_ADD, OP_UPDATE, RECHECK_ACTION,
+)
 
 __all__ = ["ADMIN_WIDE_BINS", "BINS", "BIN_CALC", "BIN_CONTENT", "BIN_DECIDE", "BIN_MARK", "BIN_NAMES", "BIN_RULES",
            "LABEL_KEYS", "bulk_ok_any_grade", "calc_change", "card_bin", "change_ends", "label_only_change", "owner_decides",
@@ -39,8 +43,8 @@ BIN_NAMES, BIN_CONTENT, BIN_DECIDE, BIN_MARK = "names", "content", "decide", "ma
 BIN_CALC, BIN_RULES = "calc", "rules"
 #: 화면 차례.
 BINS: tuple[str, ...] = (BIN_NAMES, BIN_CONTENT, BIN_DECIDE, BIN_MARK, BIN_CALC, BIN_RULES)
-#: 관리자가 등급과 상관없이 한꺼번에 승인하는 묶음(D151 · ⑤ 는 D192 · ⑥ 은 D194).
-ADMIN_WIDE_BINS: frozenset[str] = frozenset({BIN_NAMES, BIN_MARK, BIN_CALC, BIN_RULES})
+#: 관리자가 등급과 상관없이 한꺼번에 승인하는 묶음(D151 · ⑤ 는 D192). ⑥ 은 뺐다(카드 다듬기 2단계 1 — 한 장씩).
+ADMIN_WIDE_BINS: frozenset[str] = frozenset({BIN_NAMES, BIN_MARK, BIN_CALC})
 #: ⑤ — 계산기에서 만든 항목 유형 · 키 머리(:mod:`.catalog_plan`) · 만든 쪽(:data:`.proposals.IMPORT_PROPOSER` 이름) · 값 링크.
 CALC_TYPES: frozenset[str] = frozenset({"product_line", "option"})
 CALC_KEY_HEADS: tuple[str, ...] = ("product_line/", "option/")
@@ -113,9 +117,12 @@ def card_bin(op: str, item_type: Optional[str], fields: Optional[Mapping[str, An
     """제안 하나의 묶음. ``ends`` = :func:`change_ends`(없으면 ⑤ 는 판정하지 않는다 — 예전 네 묶음 그대로).
 
     합치기 카드(``action`` = :data:`.constants.MERGE_ACTION`)는 바뀐 칸이 이름표뿐이어도 늘 ② 한 장씩(설계 글 2026-11-29 3절 —
-    ① 이면 관리자 한꺼번에 승인 · 상담팀장 결정으로 샌다)."""
-    if ends.pop("action", None) == MERGE_ACTION:
+    ① 이면 관리자 한꺼번에 승인 · 상담팀장 결정으로 샌다). 다시 보기 카드(``action`` = :data:`.constants.RECHECK_ACTION`)는 ⑥."""
+    action = ends.pop("action", None)
+    if action == MERGE_ACTION:
         return BIN_CONTENT
+    if action == RECHECK_ACTION:
+        return BIN_RULES
     if calc_change(op, item_type, fields, link_kind, **ends):
         return BIN_CALC
     if rule_link_change(op, link_kind, proposed_by=ends.get("proposed_by"), link_to=ends.get("link_to")):

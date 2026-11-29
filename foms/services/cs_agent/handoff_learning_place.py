@@ -51,6 +51,7 @@ from foms.services.brain.judge_neighbours import neighbour_lines
 from foms.services.brain.embeddings import account_like, query_vector
 from foms.services.brain.photo_cards import DIFFERS_LINE
 from foms.services.brain.proposals import after_values
+from foms.services.brain.reject_notes import note_lines, notes_about
 from foms.services.cs_agent import brain_prompt as prompt
 from foms.services.cs_agent.brain_spend import BrainError, BrainNotReady, SpendCapReached
 from foms.services.cs_agent.handoff_learning_judge import ADDS_RULES, CONTRADICTS_RULES, NEIGHBOURS_NOTE, PER_UNIT_AMOUNT
@@ -179,7 +180,9 @@ def decided_lines(session: Any, keys: Sequence[str], now: datetime.datetime) -> 
             out.append(line)
         if len(out) >= MAX_DECIDED:
             break
-    return out
+    # 사장님이 그 후보 지식 고침을 거절하며 적은 까닭(설계 글 2026-11-29 카드 다듬기 4단계 2) — 남은 자리 안에서
+    refused = [line for line in note_lines(notes_about(session, list(keys), links=False)) if not account_like(line)]
+    return out + refused[:MAX_DECIDED - len(out)]
 
 
 def user_text(request: dict[str, Any]) -> str:

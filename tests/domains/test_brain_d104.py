@@ -51,7 +51,8 @@ UI_BUTTONS = {"propose_edit", "propose_retire", "propose_delete", "item_rollback
               "answer_question",  # ③ 질문 카드 답 한 번에 저장(설계서 2026-11-26 온톨로지 잇기 3.2)
               "learned_seen", "learned_fix", "learned_undo",  # AI 가 배운 것 살펴보기(사장님 2026-11-19 — ADMIN 만)
               "merge_undo",  # 합치기 되돌리기(설계 글 2026-11-29 6절 — ADMIN 만)
-              "recheck_link"}  # 연결 다시 보기 — 그대로 두기 · 닫기(연결 수명 설계 글 2026-11-29 — ADMIN 만 · 폰 됨)
+              "recheck_link",  # 연결 다시 보기 — 그대로 두기 · 닫기(연결 수명 설계 글 2026-11-29 — ADMIN 만 · 폰 됨)
+              "link_pick"}  # ⑥ 카드 고르기(설계 글 2026-11-29 카드 다듬기 2단계 4 — ADMIN 만)
 
 
 @pytest.fixture
@@ -81,7 +82,8 @@ def test_every_button_is_a_named_action_with_a_runner_route_and_policy(app):
 
 def test_parse_checks_parameter_shapes_before_any_service():
     action, params = actions.parse("reject", {"change_id": 3, "code": "wrong_number", "approved_by": 9})
-    assert action.name == "reject" and params == {"change_id": 3, "code": "wrong_number", "view_ms": None}  # 남는 칸 무시
+    assert action.name == "reject" and params == {"change_id": 3, "code": "wrong_number", "note": None,
+                                                  "view_ms": None}  # 남는 칸 무시
     for name, body in (("reject", {"change_id": 3, "code": "nope"}), ("reject", {"change_id": "3", "code": "other"}),
                        ("propose_edit", {"key": "Bad Key", "base_version": 1, "after": {"name": "x"}, "reason": "r"}),
                        ("propose_edit", {"key": "common/door", "base_version": 1, "after": {"visibility": "all"},

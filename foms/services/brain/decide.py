@@ -28,19 +28,20 @@ from foms.services.brain.answers import drop_answer
 from foms.services.brain.apply import ApplyResult, apply_change, reject_change
 from foms.services.brain.constants import (
     BULK_MAX, CHANGE_APPLIED, CHANGE_EXPIRED, CHANGE_OPEN, CHANGE_REJECTED, GRADE_A, GRADE_B, HUMAN_EDIT_FIELDS, LINK_OPS,
-    MERGE_ACTION, OP_CREATE, OP_UPDATE,
+    MERGE_ACTION, OP_CREATE, OP_LINK_ADD, OP_LINK_REMOVE, OP_UPDATE, OWNER_CARD_ACTIONS, RECHECK_ACTION,
 )
 from foms.services.brain.errors import (
     BrainConfirmError, BrainConflictError, BrainError, BrainPermissionError, BrainShapeError, BrainTargetError,
 )
 from foms.services.brain.gates import merge_gates, payload_gates, text_gates
 from foms.services.brain.inbox import capped_clause, current_join, link_versions, visible_clause
-from foms.services.brain.inbox_bins import bulk_ok_any_grade, change_ends, label_only_change
-from foms.services.brain.proposals import Proposer, known_text, link_target_type, propose_rollback
+from foms.services.brain.inbox_bins import BIN_RULES, bulk_ok_any_grade, card_bin, change_ends, label_only_change
+from foms.services.brain.proposals import Proposer, known_text, link_target_type, propose_link, propose_rollback
+from foms.services.brain.reject_notes import clean_line, drop_decision, keep_decision
 from foms.services.brain.review_rules import ai_cutoff, clamp_ms, confirm_value
 from foms.services.brain.schemas import PAYLOAD, edit_props
 from foms.services.brain.scope import viewer_of
-from foms.services.brain.store import current_object, values_of
+from foms.services.brain.store import current_link, current_object, values_of
 from foms.services.datetime_kst import now_utc_naive
 from models import SecurityLog
 
@@ -48,6 +49,10 @@ from models import SecurityLog
 #: '방금 정한 것 되돌리기'를 받는 동안(거절한 때부터) · 같이 되돌리는 지식 고침의 까닭 글.
 REOPEN_WINDOW = datetime.timedelta(hours=24)
 REASON_REOPEN = "방금 정한 것 되돌리기 — 그 답으로 넣은 고침을 앞 글로"
+REASON_REOPEN_LINK = "방금 정한 것 되돌리기 — 다른 곳으로 고르며 넣은 연결을 뺌"
+#: ⑥ 카드에서 '다른 곳'을 골라 닫은 처음 제안의 결정 동작(:mod:`.link_pick` — 거절로 닫혀 같은 짝이 다시 오지 않는다).
+PICK_OTHER_ACTION = "link_pick_other"
+_REOPENABLE = ("reject", PICK_OTHER_ACTION)
 
 
 def expire_ai_proposals(session: Any, *, now: datetime.datetime) -> int:
@@ -114,7 +119,7 @@ def _check_reader(session: Any, change: BrainChange, actor: Any) -> None:
     types = [change.item_type] + ([link_target_type(session, change.link_to)] if change.op in LINK_OPS else [])
     problem = approval_problem(viewer, op=change.op, layer=change.layer, types=types,
                                label_only=label_only_change(change.op, change.fields),
-                               merge=change.action == MERGE_ACTION)
+                               merge=change.action in OWNER_CARD_ACTIONS)  # 합치기 · 다시 보기 카드는 사장님만
     if problem is not None:
         raise BrainPermissionError(problem)
     cur = aliased(BrainObject)
@@ -132,14 +137,19 @@ def _current_version(session: Any, change: BrainChange) -> Optional[int]:
     return current.version if current is not None else None
 
 
-def _timing(change: BrainChange, view_ms: Any, now: datetime.datetime, **flags: int) -> dict[str, int]:
-    """감사 줄 숫자 — 화면이 잰 결정 시간(ms) · 제안 나이(초) · 표시."""
-    detail = {key: int(value) for key, value in flags.items() if value}
+def _timing(change: BrainChange, view_ms: Any, now: datetime.datetime, pick: Optional[str] = None,
+            **flags: int) -> dict[str, Any]:
+    """감사 줄 숫자 · 코드 — 화면이 잰 결정 시간(``ms`` — 1 이상 · 잰 때만) · 제안 나이(초) · 표시(``bulk`` · ``ms_share`` ·
+    ``noted`` …) · 묶음 코드(``bin``) · 고른 것(``pick`` — 카드 다듬기 1단계 4). 글은 싣지 않는다."""
+    detail: dict[str, Any] = {key: int(value) for key, value in flags.items() if value}
     ms = clamp_ms(view_ms)
     if ms is not None:
         detail["ms"] = ms
     if change.created_at is not None:
         detail["age_s"] = max(0, int((now - change.created_at).total_seconds()))
+    detail["bin"] = card_bin(change.op, change.item_type, change.fields, change.link_kind, **change_ends(change))
+    if pick:
+        detail["pick"] = pick
     return detail
 
 
@@ -203,11 +213,21 @@ def _check_confirm(change: BrainChange, confirm: Optional[Mapping[str, Any]],
         raise BrainConfirmError(field)
 
 
+def _picked_only(change: BrainChange, via_pick: bool) -> None:
+    """다시 보기 카드는 고르기(:mod:`.link_pick` — 맞아요 · 옮기기 · 빼기)로만 정한다 — 그냥 거절로 닫으면 나중에 사람이 그 연결을
+    빼려 할 때 '같은 제안이 거절됨'에 막히고, 그냥 승인은 까닭 한 줄 없이 연결을 뺀다(설계 글 3단계 4)."""
+    if change.action == RECHECK_ACTION and not via_pick:
+        raise BrainShapeError(["action: 다시 보기 카드는 맞아요 · 옮기기 · 빼기로 정한다"])
+
+
 def apply_decision(session: Any, change_id: Any, *, actor: Any, base_version: Any = None,
                    confirm: Optional[Mapping[str, Any]] = None, edits: Optional[Mapping[str, Any]] = None,
                    view_ms: Any = None, now: Optional[datetime.datetime] = None,
-                   bulk: bool = False) -> ApplyResult:
+                   bulk: bool = False, ms_share: Optional[int] = None, pick: Optional[str] = None,
+                   noted: bool = False, via_pick: bool = False) -> ApplyResult:
     """넣기 · 고쳐 넣기 — 권한 · 보기 범위 · 기준 판 · (고친 값) · 등급 B 확인을 다시 본 뒤 반영 동작 한 곳으로.
+
+    ``ms_share`` 는 한꺼번에 승인의 표 시간 ÷ 줄 수, ``pick`` · ``noted`` · ``via_pick`` 은 ⑥ 카드 고르기(:mod:`.link_pick`).
 
     Raises:
         BrainTargetError · BrainPermissionError · BrainShapeError · BrainConflictError · BrainConfirmError.
@@ -215,25 +235,40 @@ def apply_decision(session: Any, change_id: Any, *, actor: Any, base_version: An
     now = now or now_utc_naive()
     expire_ai_proposals(session, now=now)
     change = _locked_open(session, change_id, actor)
+    _picked_only(change, via_pick)
     if base_version != change.base_version:
         raise BrainConflictError(_current_version(session, change))
     if edits:
         _apply_edits(session, change, edits)
-    if not bulk_ok_any_grade(change.op, change.item_type, change.fields, change.link_kind, wide_bins(viewer_of(actor)),
-                             **change_ends(change)):
-        _check_confirm(change, confirm, edits)  # ① 이름표만 · ④ 사본 링크만 · ⑤ 계산기 항목은 확인할 핵심 값(글 · 금액)이 없다(D151 · D167 · D192)
-    detail = _timing(change, view_ms, now, edited=bool(edits), bulk=bulk)
+    ends = change_ends(change)
+    if not (bulk_ok_any_grade(change.op, change.item_type, change.fields, change.link_kind, wide_bins(viewer_of(actor)),
+                              **ends) or card_bin(change.op, change.item_type, change.fields, change.link_kind,
+                                                  **ends) == BIN_RULES):
+        # ① 이름표만 · ④ 사본 링크만 · ⑤ 계산기 항목 · ⑥ 연결(끝 이름이 적힌 단추가 확인)은 확인할 핵심 값(글 · 금액)이 없다
+        _check_confirm(change, confirm, edits)
+    detail = _timing(change, view_ms, now, pick, edited=bool(edits), bulk=bulk, ms_share=ms_share or 0, noted=noted)
     action = "bulk_apply" if bulk else ("edit_apply" if edits else "apply")
     return apply_change(session, change.id, actor=actor, now=now, detail=detail, action=action)
 
 
 def reject_decision(session: Any, change_id: Any, *, actor: Any, code: str, view_ms: Any = None,
-                    now: Optional[datetime.datetime] = None) -> BrainChange:
-    """거절(까닭 칩) — 권한 · 보기 범위를 다시 본다. 기준 판은 보지 않는다(거절은 정본을 쓰지 않는다)."""
+                    now: Optional[datetime.datetime] = None, note: Any = None, pick: Optional[str] = None,
+                    via_pick: bool = False) -> BrainChange:
+    """거절(까닭 칩 + 한 줄) — 권한 · 보기 범위를 다시 본다. 기준 판은 보지 않는다(거절은 정본을 쓰지 않는다).
+
+    ``note`` 는 사람이 적은 까닭 한 줄(비워도 받는다 — 옛 화면, :func:`.reject_notes.clean_line`). 있으면 ``gates.decision`` 에
+    남기고 감사 줄에 ``noted`` 1(글은 감사 줄에 두지 않는다)."""
     now = now or now_utc_naive()
     expire_ai_proposals(session, now=now)
     change = _locked_open(session, change_id, actor)
-    return reject_change(session, change.id, actor=actor, code=code, now=now, detail=_timing(change, view_ms, now))
+    _picked_only(change, via_pick)
+    line = clean_line(note, "note")
+    out = reject_change(session, change.id, actor=actor, code=code, now=now,
+                        detail=_timing(change, view_ms, now, pick, noted=line is not None))
+    if line is not None or pick:
+        keep_decision(out, pick=pick or "reject", note=line)
+        session.flush()
+    return out
 
 
 def _undo_own_edit(session: Any, edit_id: int, actor: Any, actor_id: int, now: datetime.datetime) -> int:
@@ -254,25 +289,50 @@ def _undo_own_edit(session: Any, edit_id: int, actor: Any, actor_id: int, now: d
     return int(made.id)
 
 
+def _undo_own_link(session: Any, link_id: int, actor: Any, actor_id: int, now: datetime.datetime) -> int:
+    """⑥ 카드에서 '다른 곳'을 고르며 내가 곧바로 넣은 연결 하나를 뺀다(빼기 제안 → 반영 동작). 넣은 빼기 제안 번호.
+
+    내가 올려 내가 넣은 연결만, 그 연결이 뒤에 또 바뀌지 않았을 때만(:func:`_undo_own_edit` 와 같은 꼴)."""
+    added = session.get(BrainChange, link_id, with_for_update=True, populate_existing=True)
+    if (added is None or added.status != CHANGE_APPLIED or added.op != OP_LINK_ADD or added.decided_by != actor_id
+            or added.proposed_by != Proposer.user(actor_id).name or added.decided_at is None
+            or now - added.decided_at > REOPEN_WINDOW):
+        raise BrainTargetError("방금 내가 넣은 연결이 아니다")
+    link = current_link(session, added.link_kind, added.link_from, added.link_to)
+    if link is None or link.change_id != added.id:
+        raise BrainTargetError("그 뒤에 또 바뀐 연결이다 — 회사 지식에서 직접 뺀다")
+    made = propose_link(session, op=OP_LINK_REMOVE, kind=added.link_kind, from_key=added.link_from, to_key=added.link_to,
+                        base_version=link.version, reason=REASON_REOPEN_LINK, proposer=Proposer.user(actor_id), now=now,
+                        action="reopen", allow_rejected=True)
+    apply_change(session, made.id, actor=actor, now=now, action="reopen")
+    return int(made.id)
+
+
 def reopen_decision(session: Any, change_id: Any, *, actor: Any, undo_edit: Optional[int] = None,
-                    now: Optional[datetime.datetime] = None) -> BrainChange:
+                    now: Optional[datetime.datetime] = None, undo_link: Optional[int] = None) -> BrainChange:
     """방금 정한 것 되돌리기(사장님 2026-11-20 '잘못 선택했는데 고치려면?') — **내가** :data:`REOPEN_WINDOW` 안에 거절한
     제안(③ 질문 카드의 답 셋도 거절로 닫힌다)을 다시 연다. 권한 · 보기 범위는 결정과 같다.
 
     ``undo_edit`` 은 그 답을 하며 곧바로 넣은 지식 고침(바깥 글이 맞아요 · 둘 다 맞아요)의 제안 번호 — 그 지식을 앞 판으로
     되돌린 뒤에 연다(:func:`_undo_own_edit` — 못 되돌리면 제안도 열지 않는다, 커밋은 호출자라 반쯤 되지 않는다). 거절해 둔
-    동안 대상 지식이 바뀌었으면 '기준 판 바뀜' 시각을 적는다(:func:`flag_stale_bases` 와 같은 판정)."""
+    동안 대상 지식이 바뀌었으면 '기준 판 바뀜' 시각을 적는다(:func:`flag_stale_bases` 와 같은 판정).
+
+    ⑥ 카드에서 '다른 곳'을 골라 닫은 처음 제안(:data:`PICK_OTHER_ACTION`)도 다시 연다 — ``undo_link`` 는 그때 곧바로 넣은 연결의
+    제안 번호(:func:`_undo_own_link` 로 뺀다). 남긴 거절 · 고르기 까닭(``gates.decision``)도 같이 뺀다."""
     now = now or now_utc_naive()
     change = _locked(session, change_id, actor)
     actor_id = int(viewer_of(actor).user_id or 0)
-    if (change.status != CHANGE_REJECTED or change.decided_action != "reject" or change.decided_by != actor_id
+    if (change.status != CHANGE_REJECTED or change.decided_action not in _REOPENABLE or change.decided_by != actor_id
             or change.decided_at is None or now - change.decided_at > REOPEN_WINDOW):
         raise BrainTargetError("방금 내가 거절한 제안이 아니다")
     undone = _undo_own_edit(session, undo_edit, actor, actor_id, now) if undo_edit is not None else None
+    if undo_link is not None:
+        undone = _undo_own_link(session, undo_link, actor, actor_id, now)
     code = change.reject_code
     change.status, change.reject_code = CHANGE_OPEN, None
     change.decided_by = change.decided_at = change.decided_action = None
     drop_answer(change)  # ③ 질문 카드에 남긴 사장님 답(한 번에 저장 — :mod:`.answers`)도 같이 뺀다
+    drop_decision(change)  # 거절 · 고르기 까닭 한 줄(:mod:`.reject_notes`)도
     if change.op not in LINK_OPS and change.base_changed_at is None:
         current = current_object(session, change.item_key)
         version = current.version if current is not None else None
@@ -287,13 +347,14 @@ def reopen_decision(session: Any, change_id: Any, *, actor: Any, undo_edit: Opti
 
 
 def bulk_apply(session: Any, change_ids: Iterable[Any], *, actor: Any,
-               now: Optional[datetime.datetime] = None) -> dict[str, Any]:
+               now: Optional[datetime.datetime] = None, view_ms: Any = None) -> dict[str, Any]:
     """한꺼번에 승인 — 등급 A, 또는 관리자의 ① 이름표만 · ④ 사본 링크만 · ⑤ 계산기 제품 · 옵션 · 상담팀장의 ① 제안(등급
     상관없음 — 설계서 7.9 · D151 · D167 · 온톨로지 4.1 D192).
 
-    하나라도 받을 수 없는 제안이 섞이면 아무것도 쓰지 않는다(합치기 카드는 늘 한 장씩 — 설계 글 2026-11-29 3절). ① · ④ 는
-    확인할 핵심 값이 글 · 금액이 아니라서 등급 B 확인 글을 서버가 채운다(표에서 보인 값 그대로). 하나씩 저장점에서 넣고 막힌 것은
-    코드로 알린다."""
+    하나라도 받을 수 없는 제안이 섞이면 아무것도 쓰지 않는다(합치기 카드 · ⑥ 규칙 잇기 · 다시 보기 카드는 늘 한 장씩 — 설계 글
+    2026-11-29 3절 · 카드 다듬기 2단계 1). ① · ④ 는 확인할 핵심 값이 글 · 금액이 아니라서 등급 B 확인 글을 서버가 채운다(표에서
+    보인 값 그대로). 하나씩 저장점에서 넣고 막힌 것은 코드로 알린다. ``view_ms`` 는 표가 보인 시간 — 줄마다 감사 줄에 줄 수로 나눈
+    몫(``ms_share``)과 ``bulk`` 1 을 남긴다(한 장 시간과 따로 센다)."""
     now = now or now_utc_naive()
     ids = list(dict.fromkeys(change_ids))
     if not ids or len(ids) > BULK_MAX or not all(isinstance(i, int) and not isinstance(i, bool) for i in ids):
@@ -304,6 +365,10 @@ def bulk_apply(session: Any, change_ids: Iterable[Any], *, actor: Any,
         .where(BrainChange.id.in_(ids))).all()}
     if any(r.action == MERGE_ACTION for r in rows.values()):
         raise BrainShapeError(["ids: 합치기 카드는 한꺼번에 승인하지 않는다 — 한 장씩 본다"])
+    if any(card_bin(r.op, r.item_type, r.fields, r.link_kind, **change_ends(r)) == BIN_RULES for r in rows.values()):
+        raise BrainShapeError(["ids: 규칙 잇기 · 다시 보기 카드는 한꺼번에 승인하지 않는다 — 한 장씩 본다"])
+    total = clamp_ms(view_ms)
+    share = max(1, round(total / len(ids))) if total is not None else None
     bins = wide_bins(viewer_of(actor))
     wide = {i for i, r in rows.items()
             if bulk_ok_any_grade(r.op, r.item_type, r.fields, r.link_kind, bins, **change_ends(r))}
@@ -320,7 +385,7 @@ def bulk_apply(session: Any, change_ids: Iterable[Any], *, actor: Any,
                 confirm = {"field": field, "value": value}
             with session.begin_nested():
                 result = apply_decision(session, change_id, actor=actor, base_version=base, confirm=confirm, now=now,
-                                        bulk=True)
+                                        bulk=True, ms_share=share)
             applied.append({"id": change_id, "version": result.version, "release": result.release_no})
         except BrainError as exc:
             failed.append({"id": change_id, "code": exc.code})
