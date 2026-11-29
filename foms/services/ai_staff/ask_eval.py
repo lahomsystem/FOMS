@@ -22,10 +22,10 @@ from models import SystemSetting
 __all__ = ["ASK_EVAL_KEY", "MODES", "ask_eval_view", "read_ask_eval", "record_ask_eval"]
 
 ASK_EVAL_KEY = "ai_staff_ask_eval_last"
-MODES: dict[str, str] = {"retrieval": "찾기만(돈 0)", "answer": "답까지"}
+MODES: dict[str, str] = {"retrieval": "검색만(비용 없음)", "answer": "답변까지"}
 _COUNTS = ("answerable", "hit", "unanswerable", "unknown_ok", "unsupported")
 _DESCRIPTION = "AI 직원 '지식 물어보기' 마지막 평가 점수(수만 — 질문 · 답 글 없음, brain_chat_eval.py 가 남김)"
-NO_RUN_NOTE = "아직 물어보기 평가를 돌리지 않았어요."
+NO_RUN_NOTE = "아직 물어보기 시험을 보지 않았습니다."
 
 
 def _count(value: Any) -> Optional[int]:
@@ -81,12 +81,12 @@ def ask_eval_view(session: Any) -> dict[str, Any]:
     answerable, hit = value["answerable"], value["hit"]
     unanswerable, unknown_ok, unsupported = value["unanswerable"], value["unknown_ok"], value["unsupported"]
     pct = round(hit * 100 / answerable) if answerable else None
-    text = " · ".join(part for part in (
-        f"맞힘 {pct}% · 기준 {round(PASS_RATE * 100)}%" if pct is not None else "답할 질문 0개",
-        f"근거 없는 답 {unsupported} · 기준 0",
-        f"지식에 없는 질문 '모름' {unknown_ok}/{unanswerable}" if unanswerable else "") if part)
-    verdict = {"text": "통과", "tone": "success"} if value["passed"] else {"text": "기준 밑", "tone": "danger"}
-    row = {"key": "ask", "label": f"물어보기 평가 {answerable + unanswerable}개", "pct": pct, "text": text,
+    text = ". ".join(part for part in (
+        f"{answerable}문제 중 {hit}문제 정답({pct}%, 통과 기준 {round(PASS_RATE * 100)}%)" if pct is not None else "답할 수 있는 문제 없음",
+        f"근거 없는 답 {unsupported}건(기준 0건)",
+        f"지식에 없는 질문 {unanswerable}문제 중 {unknown_ok}문제를 '모름'으로 답함" if unanswerable else "") if part)
+    verdict = {"text": "통과", "tone": "success"} if value["passed"] else {"text": "기준 미달", "tone": "danger"}
+    row = {"key": "ask", "label": f"물어보기 평가 {answerable + unanswerable}문제", "pct": pct, "text": text,
            "verdict": verdict}
     last = {"at": format_datetime_kst(value.get("at"), "%m-%d %H:%M"), "status": value["mode"],
             "status_label": MODES[value["mode"]], "code": None, "reason": None, "model": None,

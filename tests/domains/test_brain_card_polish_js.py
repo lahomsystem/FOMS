@@ -175,11 +175,11 @@ def test_link_card_buttons_name_targets(page, tmp_path):
     got = _run(page("/brain?tab=inbox&bin=rules"), body, cards=cards, search="?tab=inbox&bin=rules", before=ADDED,
                tmp=tmp_path)
     assert got["table"] == 0  # ⑥ 은 표가 아니라 카드
-    assert got["link"] == ["「합성 슬라이딩장」에 잇기", "「합성 여닫이장」에 잇기", "둘 다 잇기", "거절", "나중에"]
-    assert got["recheck"] == ["맞아요 — 그대로 둬요", "「합성 슬라이딩 도어」로 옮기기", "틀려요 — 빼기", "나중에"]
-    assert got["asks"] == ["「합성 높이 추가비」를 어디에 이을까요?", "「합성 높이 추가비」가 「합성 슬라이딩장」에 걸리는 게 맞아요?"]
-    assert "AI 가 낸 이유 · 합성 키 큰 장에 걸려요" in got["proof"]  # 기계 머리 '밤 배우기 이어 붙이기 —' 는 뺀다
-    assert "상담 글 · 「합성 슬라이딩장은 높이 추가가 붙어요」" in got["proof"] and got["ai"] == 0
+    assert got["link"] == ["'합성 슬라이딩장'과 연결", "'합성 여닫이장'과 연결", "둘 다 연결", "거절", "보류"]
+    assert got["recheck"] == ["연결 유지", "'합성 슬라이딩 도어'로 연결 대상 변경", "연결 해제", "보류"]
+    assert got["asks"] == ["'합성 높이 추가비'를 '합성 슬라이딩장'과 연결할까요?", "'합성 높이 추가비'를 '합성 슬라이딩장'과 연결한 것이 맞습니까?"]
+    assert "AI가 제안한 이유: 합성 키 큰 장에 걸려요" in got["proof"]  # 기계 머리 '밤 배우기 이어 붙이기 —' 는 뺀다
+    assert "상담 내용: '합성 슬라이딩장은 높이 추가가 붙어요'" in got["proof"] and got["ai"] == 0
     assert got["posts"] == [{"url": "/api/brain/proposals/10/pick",
                              "body": {"pick": "other", "base_version": None, "to": "lahom/w"}}]
     assert got["undo"] == {"url": "/api/brain/proposals/10/reopen", "body": {"undo_link": 99}}
@@ -216,7 +216,7 @@ def test_reject_send_needs_line(page, tmp_path):
       return { steps: steps, pressed: pressed, chips: linkChips, label: label, posts: api.posts };"""
     got = _run(page("/brain?tab=inbox"), body, cards=cards, search="?tab=inbox&bin=content", tmp=tmp_path)
     assert got["steps"] == [True, True, False, 0, True, False] and got["pressed"] == ["one_customer"]
-    assert got["chips"] == 0 and got["label"] == "왜 아닌지 한 줄로 적어 주세요 — AI 가 다음 밤에 읽어요"
+    assert got["chips"] == 0 and got["label"] == "연결하지 않는 이유를 한 줄로 적어 주세요. AI가 다음 학습 때 참고합니다."
     assert got["posts"][0] == {"url": "/api/brain/proposals/10/reject", "body": {"code": "one_customer",
                                                                                "note": "합성 그 손님만 따로 부탁"}}
     assert got["posts"][-1] == {"url": "/api/brain/proposals/20/reject", "body": {"code": "other", "note": "합성 여닫이장에도 걸려요"}}

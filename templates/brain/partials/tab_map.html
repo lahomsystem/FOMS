@@ -9,11 +9,11 @@
     <div>
       <p class="brain-status-line" data-brain-map-status role="status" aria-live="polite"></p>
       <div class="brain-map__canvas" data-brain-map-canvas role="img"
-           aria-label="유형 지도 그림 — 아래 목록과 같은 내용이에요"></div>
+           aria-label="유형 지도 그림. 아래 목록과 같은 내용입니다"></div>
     </div>
 
     <section aria-labelledby="brain-map-links-title">
-      <h2 class="h6" id="brain-map-links-title">연결 종류(선 색)</h2>
+      <h2 class="h6" id="brain-map-links-title">연결 종류별 선 색</h2>
       <ul class="brain-map__links">
         {% for link in tmap.links %}
         {% set ld = link_display[link.kind] %}
@@ -22,9 +22,9 @@
           <span class="brain-map__kind">{{ ld[0] }}</span>
           {% if link.pairs %}
           <span>
-            {%- for end in link['from'] %}{{ (group_labels[end.group] ~ ' 전체') if end.group else type_display[end.type][0] }}{{ ' · ' if not loop.last }}{% endfor -%}
-            {{ ' → ' }}
-            {%- for end in link['to'] %}{{ (group_labels[end.group] ~ ' 전체') if end.group else type_display[end.type][0] }}{{ ' · ' if not loop.last }}{% endfor -%}
+            {%- for end in link['from'] %}{{ (group_labels[end.group] ~ ' 전체') if end.group else type_display[end.type][0] }}{{ ', ' if not loop.last }}{% endfor -%}
+            {{ '에서 ' }}
+            {%- for end in link['to'] %}{{ (group_labels[end.group] ~ ' 전체') if end.group else type_display[end.type][0] }}{{ ', ' if not loop.last }}{% endfor -%}{{ ' 쪽으로 연결' }}
           </span>
           {% else %}
           <span class="brain-empty">그림에 없음</span>
@@ -35,7 +35,7 @@
     </section>
 
     <section aria-labelledby="brain-map-types-title">
-      <h2 class="h6" id="brain-map-types-title">유형 — 누르면 지식 표가 열려요</h2>
+      <h2 class="h6" id="brain-map-types-title">지식 유형(누르면 지식 목록이 열립니다)</h2>
       <div class="brain-map__list">
         {% for group in tmap.groups %}
         <div class="brain-map__group">

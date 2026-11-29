@@ -13,12 +13,12 @@
   'use strict';
 
   var KINDS = ['type', 'erp', 'links', 'actions', 'erp_actions', 'cq'];
-  var DATATYPES = { text: '글', int: '정수', number: '수', date: '날짜', datetime: '때', enum: '하나 고름', list: '목록' };
-  var BASIS = { rule: '규칙', calculator: '계산기', order_data: '주문 자료', photo: '사진', human_judgment: '사람 판단' };
+  var DATATYPES = { text: '문자', int: '정수', number: '숫자', date: '날짜', datetime: '날짜와 시간', enum: '하나 선택', list: '목록' };
+  var BASIS = { rule: '규칙', calculator: '견적 계산기', order_data: '주문 정보', photo: '사진', human_judgment: '담당자 판단' };
   var STAGES = { propose: '제안', decide: '결정' };
   /** 읽기 · 쓰기 갈래 → 꼬리표 색(읽기만은 옅은 회색 — 상태 배지가 아니라 갈래 표). */
   var ACCESS_TONES = { read: '', action: 'primary', link: 'primary', person: 'warning', masked: 'warning', money: 'danger' };
-  var WHERE_ICONS = { '폰 승인': 'mobile-phone', 'PC 승인': 'panel-stats', 'PC · 사장님': 'shield', '주문 화면에서': 'link' };
+  var WHERE_ICONS = { '휴대폰 승인': 'mobile-phone', 'PC 승인': 'panel-stats', '사장님이 PC에서 처리': 'shield', '주문 화면에서 처리': 'link' };
 
   function text(value) {
     return value === null || value === undefined ? '' : String(value);
@@ -61,9 +61,9 @@
     }) : null;
     var cq = s.cq || { covered: 0, total: 0 };
     var defs = [{ kind: 'links', label: '연결 종류', icon: 'link', count: String((s.links || []).length) }];
-    if (s.erp) defs.push({ kind: 'erp_actions', label: '할 일 종류', icon: 'flash', count: String((s.erp.actions || []).length) });
+    if (s.erp) defs.push({ kind: 'erp_actions', label: '업무 종류', icon: 'flash', count: String((s.erp.actions || []).length) });
     defs.push({ kind: 'actions', label: '동작 종류', icon: 'properties', count: String((s.actions || []).length) });
-    defs.push({ kind: 'cq', label: '능력 질문', icon: 'lab-test', count: (Number(cq.answered) || 0) + ' / ' + cq.total });
+    defs.push({ kind: 'cq', label: '점검 질문', icon: 'lab-test', count: (Number(cq.answered) || 0) + ' / ' + cq.total });
     return { kinds: kinds, groups: groups, erp: erp, defs: defs };
   }
 
@@ -76,9 +76,9 @@
   /** 지식 종류 상세 머리 아래 줄 — '3개 · 표준 schema:Product · 층 공통 · 능력 질문 4개가 필요'. */
   function typeSub(data) {
     var d = data || {};
-    var parts = [(d.count || 0) + '개', '표준 ' + text(d.standard)];
-    if ((d.layers || []).length) parts.push('층 ' + d.layers.join(' · '));
-    parts.push('능력 질문 ' + (d.cq || []).length + '개가 필요');
+    var parts = ['지식 ' + (d.count || 0) + '개', '표준 이름 ' + text(d.standard)];
+    if ((d.layers || []).length) parts.push('쓰는 곳 ' + d.layers.join(', '));
+    parts.push('이 종류가 필요한 점검 질문 ' + (d.cq || []).length + '개');
     return parts.join(' · ');
   }
 
@@ -86,16 +86,16 @@
     var parts = [];
     if (prop.low !== null && prop.low !== undefined) parts.push(prop.low + ' 이상');
     if (prop.high !== null && prop.high !== undefined) parts.push(prop.high + ' 이하');
-    return [text(prop.unit), parts.join(' · ')].filter(Boolean).join(' · ');
+    return [text(prop.unit), parts.join(' ')].filter(Boolean).join(', ');
   }
 
   function requiredText(prop) {
-    return prop.required === 'always' ? '꼭' : prop.required === 'active' ? '반영 때 꼭' : '';
+    return prop.required === 'always' ? '필수' : prop.required === 'active' ? '사용 중일 때 필수' : '';
   }
 
   function cardinalityText(link) {
     if (link.direction === 'in') return '';
-    var max = link.max === null || link.max === undefined ? '여럿' : link.max;
+    var max = link.max === null || link.max === undefined ? '여러 개' : link.max;
     return link.min + ' ~ ' + max;
   }
 
@@ -105,16 +105,16 @@
     return (ends || []).map(function (end) {
       if (end.group) return text((groupLabels || {})[end.group] || end.group) + ' 전체';
       return text((types[end.type] || {}).label || end.type);
-    }).join(' · ') || '없음';
+    }).join(', ') || '없음';
   }
 
   /** ERP 물건 상세 머리 아래 줄 — ['표 orders + JSONB 칸 structured_data', '새 표 없음', '가림 4칸', '능력 질문 9개가 씀']. */
   function erpMeta(detail) {
     var d = detail || {};
     var src = d.source || {};
-    var parts = ['표 ' + text(src.table) + (src.json ? ' + JSONB 칸 ' + src.json : ''), '새 표 없음'];
-    if (d.masked) parts.push('가림 ' + d.masked + '칸');
-    parts.push('능력 질문 ' + (d.cq || []).length + '개가 씀');
+    var parts = ['저장 위치 ' + text(src.table) + ' 표' + (src.json ? '의 ' + src.json + ' 항목' : ''), '새로 만든 표 없음'];
+    if (d.masked) parts.push('AI에게 가리는 항목 ' + d.masked + '개');
+    parts.push('이 정보를 쓰는 점검 질문 ' + (d.cq || []).length + '개');
     return parts;
   }
 
@@ -133,8 +133,8 @@
   }
 
   /** 질문 상태 넷 → [화면 말, 색 갈래](넷 다 다름 · 무채색 없음 — 설계 글 2026-11-29-brain-cq-ruler 3.1 · 6절). */
-  var STATES = { answered: ['맞게 답함', 'success'], untested: ['시험 안 봄', 'warning'], short: ['모자람', 'danger'],
-                 human: ['사람이 정함', 'primary'] };
+  var STATES = { answered: ['정답', 'success'], untested: ['시험 전', 'warning'], short: ['지식 부족', 'danger'],
+                 human: ['담당자 판단', 'primary'] };
 
   /** 질문 줄의 상태 — {key, text, tone}(모르는 값은 모자람). */
   function stateOf(row) {
@@ -144,15 +144,15 @@
 
   /** 상태 칸 아래 작은 글 한 줄 — '시험 2문제 중 1 맞음' · '시험 문제 없음' · 사람이 정함이면 'AI 는 넘기면 맞아요'. */
   function examLine(row) {
-    if (row && row.human) return 'AI 는 넘기면 맞아요';
+    if (row && row.human) return 'AI가 담당자에게 넘기면 정답';
     var exam = row && row.exam;
-    return exam && exam.judged ? '시험 ' + exam.judged + '문제 중 ' + (Number(exam.right) || 0) + ' 맞음' : '시험 문제 없음';
+    return exam && exam.judged ? '시험 ' + exam.judged + '문제 중 ' + (Number(exam.right) || 0) + '문제 정답' : '시험 문제 없음';
   }
 
   /** 연결 칩 글 — '「필요」 연결 2줄' · '「필요」 연결 아직 없음'(이름을 꺾쇠로 묶어 '필요 없다'로 읽히지 않게). */
   function linkChip(link) {
-    var head = '「' + text(link && link.label) + '」 연결 ';
-    return link && link.have ? head + (Number(link.count) || 0) + '줄' : head + '아직 없음';
+    var head = "'" + text(link && link.label) + "' 연결 ";
+    return link && link.have ? head + (Number(link.count) || 0) + '건' : head + '아직 없음';
   }
 
   /** 재료가 이어진 질문 수(사람이 정함 빼고). */
@@ -164,7 +164,7 @@
   function stateSummary(cq) {
     var c = cq || {};
     var parts = ['answered', 'untested', 'short', 'human'].map(function (key) { return STATES[key][0] + ' ' + (Number(c[key]) || 0); });
-    return parts.join(' · ') + '. 번호가 안 붙은 시험 문제 ' + (Number((c.exam_info || {}).untagged) || 0) + '개.';
+    return parts.join(', ') + '. 점검 질문 번호가 정해지지 않은 시험 문제는 ' + (Number((c.exam_info || {}).untagged) || 0) + '개입니다.';
   }
 
   /** 점수 — {text, answered, total, before, change, help}. 맨 위 숫자는 맞게 답함 수. before 는 ERP 재료를 세기 전 (가) 수(erp
@@ -174,15 +174,15 @@
     var before = c.covered_before === undefined || c.covered_before === null ? null : Number(c.covered_before);
     var answered = Number(c.answered) || 0;
     return { text: answered + ' / ' + c.total, answered: answered, total: Number(c.total) || 0, before: before,
-             change: before === null ? '' : 'ERP 재료를 세기 전 ' + before + ' → 지금 ' + c.covered,
-             help: '주간 AI 시험에서 그 질문 문제를 모두 맞힌 수예요 · 재료가 이어진 질문 ' + materialsLinked(c) + ' · 사람이 정함 ' +
-                   (Number(c.human) || 0) + linkedText(c) };
+             change: before === null ? '' : 'ERP 연결 전 ' + before + '개, 연결 후 ' + c.covered + '개',
+             help: 'AI가 답할 수 있어야 하는 질문 가운데 매주 보는 AI 시험에서 문제를 모두 맞힌 질문 수입니다. 지식이 갖춰진 질문 ' +
+                   materialsLinked(c) + '개, 담당자 판단 ' + (Number(c.human) || 0) + '개' + linkedText(c) };
   }
 
   /** 점수 줄에 붙일 한 마디 — ' · 이어진 지식 38%'(살아 있는 지식 가운데 잇기가 있는 비율). 값이 없으면 빈 글. */
   function linkedText(cq) {
     var pct = cq ? cq.linked_pct : null;
-    return pct === undefined || pct === null || isNaN(Number(pct)) ? '' : ' · 이어진 지식 ' + Number(pct) + '%';
+    return pct === undefined || pct === null || isNaN(Number(pct)) ? '' : ', 다른 지식과 연결된 지식 ' + Number(pct) + '%';
   }
 
   /** 아직 못 푸는 질문(상태 '모자람'만) — 앞 n 개 {id, question, missing: [{label, erp}], erpFix} + 모두 수. 모자란 것은 재료 ·
@@ -193,7 +193,7 @@
       var missing = (row.needs || []).filter(function (x) { return !x.have; })
         .map(function (x) { return { label: text(x.label), erp: !!x.erp }; })
         .concat((row.links || []).filter(function (x) { return !x.have; })
-          .map(function (x) { return { label: '「' + text(x.label) + '」 연결', erp: false }; }));
+          .map(function (x) { return { label: "'" + text(x.label) + "' 연결", erp: false }; }));
       if (!missing.length) missing = [{ label: examLine(row), erp: false }];
       return { id: text(row.id), question: text(row.question), missing: missing,
                erpFix: missing.length > 0 && missing.every(function (x) { return x.erp; }) };

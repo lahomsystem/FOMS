@@ -50,8 +50,8 @@ def test_type_colour_state_shapes_and_badges():
     assert got[1] == {"label": "nope", "color": "#475569", "icon": "fa-circle"}
     assert got[2] == ["brain-state--draft", "brain-state--stale"]
     assert got[3] == ["brain-state--retired"] and got[4] == []
-    assert got[5] == [{"text": "은퇴", "cls": "brain-badge--retired"}, {"text": "관찰", "cls": "brain-badge--observed"},
-                      {"text": "낡음", "cls": "brain-badge--stale"}, {"text": "확인 필요", "cls": "brain-badge--check"}]
+    assert got[5] == [{"text": "사용 중지", "cls": "brain-badge--retired"}, {"text": "관찰", "cls": "brain-badge--observed"},
+                      {"text": "확인일 지남", "cls": "brain-badge--stale"}, {"text": "확인 필요", "cls": "brain-badge--check"}]
 
 
 @NODE
@@ -62,10 +62,10 @@ def test_table_params_pager_item_href_and_counts_text():
                 " v.itemHref('/brain/items/', 'calc:a b/문짝'), v.countsText({update:1, create:3}, data)]", display)
     assert got[0] == "type=build_rule&check=stale&sort=checked&page=3"  # 정한 차례 · 빈 값 빠짐
     assert got[1] == "type=spec"
-    assert got[2] == {"hasPrev": True, "hasNext": True, "text": "21–40 / 모두 45개 (2/3쪽)"}
+    assert got[2] == {"hasPrev": True, "hasNext": True, "text": "21–40 / 전체 45개 (2/3페이지)"}
     assert got[3] == {"hasPrev": False, "hasNext": False, "text": "0개"}
     assert got[4] == "/brain/items/calc%3Aa%20b/%EB%AC%B8%EC%A7%9D"
-    assert got[5] == "새로 만듦 3 · 고침 1"
+    assert got[5] == "새로 등록 3 · 수정 1"
 
 
 @NODE

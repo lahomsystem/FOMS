@@ -53,10 +53,10 @@
   async function loadDetail(pick) {
     var box = cache[pick.kind];
     if (box[pick.id]) return box[pick.id];
-    dom.setStatus(status, '불러오는 중이에요…');
+    dom.setStatus(status, '불러오는 중입니다…');
     var res = await dom.getJson(detailUrl(pick));
     if (!res.ok) {
-      dom.setStatus(status, res.error || '읽지 못했어요.', 'error');
+      dom.setStatus(status, res.error || '불러오지 못했습니다.', 'error');
       return null;
     }
     dom.setStatus(status, '');
@@ -118,10 +118,10 @@
   }
 
   async function start() {
-    dom.setStatus(status, '불러오는 중이에요…');
+    dom.setStatus(status, '불러오는 중입니다…');
     var res = await dom.getJson(ontoUrl);
     if (!res.ok) {
-      dom.setStatus(status, res.error || '읽지 못했어요.', 'error');
+      dom.setStatus(status, res.error || '불러오지 못했습니다.', 'error');
       return;
     }
     ctx.summary = res.data;

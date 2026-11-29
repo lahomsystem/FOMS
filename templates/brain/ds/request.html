@@ -55,7 +55,7 @@
       <span data-ds-req-state>{{ state_tag(l.state, l.state_label) }}</span>
       {%- if editable and l.state == 'preview' %}
       <button class="f-btn f-btn-minimal" type="button" data-ds-req-skip="{{ l.no }}" aria-pressed="false"
-              aria-label="{{ l.no }}번 줄 빼기">{{ ds.icon('cross') }}<span data-ds-req-skip-text>빼기</span></button>
+              aria-label="{{ l.no }}번 항목 제외">{{ ds.icon('cross') }}<span data-ds-req-skip-text>제외</span></button>
       {%- endif %}
     </span>
   </div>
@@ -64,20 +64,20 @@
   <div class="fb-req-field{{ ' fb-req-field--new' if fresh }}">
     <span class="f-small f-muted fb-req-field__name">{{ f.label }}</span>
     {%- if not fresh %}
-    <span class="f-muted fb-req-field__before"><span class="f-sr">전: </span>{{ val(f.before, f.name) }}</span>
+    <span class="f-muted fb-req-field__before"><span class="f-sr">변경 전: </span>{{ val(f.before, f.name) }}</span>
     <span class="f-muted fb-req-field__arrow" aria-hidden="true">→</span>
     {%- endif %}
-    <span class="f-strong fb-req-field__after"><span class="f-sr">{{ '내용: ' if fresh else '후: ' }}</span>{{ val(f.after, f.name) }}</span>
+    <span class="f-strong fb-req-field__after"><span class="f-sr">{{ '내용: ' if fresh else '변경 후: ' }}</span>{{ val(f.after, f.name) }}</span>
   </div>
   {%- endfor %}
-  {%- if l.why %}<p class="f-small fb-req-why"><span class="f-muted">까닭 · </span>{{ l.why }}</p>{% endif %}
+  {%- if l.why %}<p class="f-small fb-req-why"><span class="f-muted">이유: </span>{{ l.why }}</p>{% endif %}
   {%- if l.check and l.check.text %}
-  <p class="f-small fb-req-warn" data-ds-req-check>{{ ds.icon('warning-sign') }}<span>{{ '못 고치는 까닭 · ' if l.state == 'blocked' else '' }}{{ l.check.text }}</span></p>
+  <p class="f-small fb-req-warn" data-ds-req-check>{{ ds.icon('warning-sign') }}<span>{{ '반영할 수 없는 이유: ' if l.state == 'blocked' else '' }}{{ l.check.text }}</span></p>
   {%- endif %}
   {%- if l.caution and l.state in ('preview', 'pending', 'applied') %}
-  <p class="f-small fb-req-caution" data-ds-req-caution>{{ ds.icon('warning-sign') }}<span>틀리면 손님에게 '안 돼요'로 나가요 — 꼭 확인해 주세요</span></p>
+  <p class="f-small fb-req-caution" data-ds-req-caution>{{ ds.icon('warning-sign') }}<span>이 연결이 틀리면 고객에게 '안 된다'고 안내하게 됩니다. 꼭 확인해 주세요.</span></p>
   {%- endif %}
-  {%- if editable and l.state == 'preview' %}<p class="f-small f-muted" data-ds-req-skipped hidden>이 줄은 빼고 고쳐요</p>{% endif %}
+  {%- if editable and l.state == 'preview' %}<p class="f-small f-muted" data-ds-req-skipped hidden>이 항목은 빼고 반영합니다</p>{% endif %}
 </li>
 {%- endmacro %}
 
@@ -110,10 +110,10 @@
      data-discard-url="{{ url_for('brain_change_api.brain_change_discard', request_id=req.id) }}"
      data-revert-url="{{ url_for('brain_change_api.brain_change_revert', request_id=req.id) }}"
      data-answer-url="{{ url_for('brain_change_api.brain_change_answer', request_id=req.id) }}">
-  <nav class="f-breadcrumbs" aria-label="길 표시">
+  <nav class="f-breadcrumbs" aria-label="현재 위치">
     <a href="{{ url_for('brain_web.index', tab='inbox') }}">승인 대기</a>{{ ds.icon('chevron-right') }}
     <a href="{{ url_for('brain_web.index', tab='requests') }}">문장으로 고친 것</a>{{ ds.icon('chevron-right') }}
-    <span class="f-current">묶음 {{ req.id }}</span>
+    <span class="f-current">수정 요청 {{ req.id }}번</span>
   </nav>
 
   <header class="f-col fb-req-head">
@@ -124,34 +124,34 @@
       {%- if when %}<span class="f-small f-muted f-num">{{ when }}</span>{% endif %}
     </div>
     <p class="f-quote fb-req-text" data-ds-req-text>{{ req.text }}</p>
-    {%- if req.summary %}<p class="fb-req-summary"><span class="f-muted">한 줄 요약 · </span>{{ req.summary }}</p>{% endif %}
+    {%- if req.summary %}<p class="fb-req-summary"><span class="f-muted">요약: </span>{{ req.summary }}</p>{% endif %}
     {%- if req.error_text %}<p class="fb-req-warn" data-ds-req-error>{{ ds.icon('warning-sign') }}<span>{{ req.error_text }}</span></p>{% endif %}
   </header>
   {%- if busy %}
-  <p class="f-muted" data-ds-req-busy>분석 중이에요 — 끝나면 이 화면이 저절로 바뀌어요.</p>
+  <p class="f-muted" data-ds-req-busy>분석 중입니다. 분석이 끝나면 이 화면이 자동으로 바뀝니다.</p>
   {%- endif %}
 
   {%- if report %}
-  {{ line_list('고친 것', req.lines | selectattr('state', 'in', ['applied', 'reverted']) | list, key='done') }}
-  {{ line_list('승인을 기다리는 것', req.lines | selectattr('state', 'in', ['pending', 'withdrawn', 'rejected']) | list, key='pending') }}
-  {{ line_list('못 고친 것', req.lines | selectattr('state', 'in', ['blocked', 'failed', 'revert_blocked']) | list, key='not_done') }}
+  {{ line_list('반영된 항목', req.lines | selectattr('state', 'in', ['applied', 'reverted']) | list, key='done') }}
+  {{ line_list('승인 대기 중인 항목', req.lines | selectattr('state', 'in', ['pending', 'withdrawn', 'rejected']) | list, key='pending') }}
+  {{ line_list('반영하지 못한 항목', req.lines | selectattr('state', 'in', ['blocked', 'failed', 'revert_blocked']) | list, key='not_done') }}
   {%- else %}
-  {{ line_list('고칠 줄', req.lines, editable=req.can_apply, key='lines') }}
+  {{ line_list('반영할 항목', req.lines, editable=req.can_apply, key='lines') }}
   {%- endif %}
 
   {%- if req.questions %}
-  <section class="f-col fb-req-part" aria-label="더 알아야 해요" data-ds-req-part="questions">
-    <h2 class="f-h5">더 알아야 해요</h2>
+  <section class="f-col fb-req-part" aria-label="답변이 필요한 질문" data-ds-req-part="questions">
+    <h2 class="f-h5">답변이 필요한 질문</h2>
     <ul class="f-col fb-req-notes">
       {%- for qn in req.questions %}<li>{{ ds.icon('help', 'f-i-muted') }}<span>{{ qn }}</span></li>{% endfor %}
     </ul>
     {%- for a in req.answers %}
-    <p class="f-small"><span class="f-muted">적은 답 · </span>{{ a.answer }}</p>
+    <p class="f-small"><span class="f-muted">입력한 답: </span>{{ a.answer }}</p>
     {%- endfor %}
     {%- if req.can_answer %}
     <form class="fb-req-answer" aria-label="답하기" data-ds-req-answer-form>
       <input class="f-input" type="text" maxlength="800" autocomplete="off" data-ds-req-answer
-             aria-label="물음에 답을 적어 주세요" placeholder="물음에 답을 적어 주세요">
+             aria-label="질문에 대한 답을 적어 주세요" placeholder="질문에 대한 답을 적어 주세요">
       <button class="f-btn f-btn-primary" type="submit" data-ds-req-answer-send>{{ ds.icon('send-message') }}답하기</button>
     </form>
     {%- endif %}
@@ -159,9 +159,9 @@
   {%- endif %}
 
   {%- if req.needs_code %}
-  <section class="f-col fb-req-part" aria-label="코드를 고쳐야 하는 것" data-ds-req-part="needs_code">
-    <h2 class="f-h5">코드를 고쳐야 하는 것</h2>
-    <p class="f-small f-muted">이 길로는 못 고쳐요. 개발 쪽에 알려 주세요.</p>
+  <section class="f-col fb-req-part" aria-label="개발 작업이 필요한 항목" data-ds-req-part="needs_code">
+    <h2 class="f-h5">개발 작업이 필요한 항목</h2>
+    <p class="f-small f-muted">이 화면에서는 수정할 수 없습니다. 개발 담당자에게 알려 주세요.</p>
     <ul class="f-col fb-req-notes">
       {%- for n in req.needs_code %}<li>{{ ds.icon('wrench', 'f-i-muted') }}<span>{{ n }}</span></li>{% endfor %}
     </ul>
@@ -169,13 +169,13 @@
   {%- endif %}
 
   {%- if req.also_look %}
-  <section class="f-col fb-req-part" aria-label="같이 볼 것" data-ds-req-part="also_look">
-    <h2 class="f-h5">같이 볼 것</h2>
+  <section class="f-col fb-req-part" aria-label="함께 확인할 항목" data-ds-req-part="also_look">
+    <h2 class="f-h5">함께 확인할 항목</h2>
     <ul class="f-col fb-req-notes">
       {%- for a in req.also_look %}
       <li>{{ ds.icon('link', 'f-i-muted') }}<span>
         {%- if a.key %}<a href="{{ url_for('brain_web.item', key=a.key) }}">{{ a.label }}</a>{% else %}{{ a.label }}{% endif %}
-        {%- if a.why %}<span class="f-muted"> — {{ a.why }}</span>{% endif %}</span></li>
+        {%- if a.why %}<span class="f-muted">: {{ a.why }}</span>{% endif %}</span></li>
       {%- endfor %}
     </ul>
   </section>
@@ -184,13 +184,13 @@
   {%- if req.can_apply or req.can_discard or req.can_revert %}
   <div class="f-row fb-req-actions" data-ds-req-actions>
     {%- if req.can_apply %}
-    <button class="f-btn f-btn-primary" type="button" data-ds-req-apply>{{ ds.icon('tick') }}이대로 고치기</button>
+    <button class="f-btn f-btn-primary" type="button" data-ds-req-apply>{{ ds.icon('tick') }}이대로 반영</button>
     {%- endif %}
     {%- if req.can_discard %}
-    {{ confirm_button('discard', '버리기', 'cross', '버리면 아무것도 고치지 않고 이 묶음을 닫아요. 기록은 남아요.', '네, 버릴게요') }}
+    {{ confirm_button('discard', '폐기', 'cross', '폐기하면 아무것도 반영하지 않고 이 요청을 닫습니다. 기록은 남습니다.', '네, 폐기합니다') }}
     {%- endif %}
     {%- if req.can_revert %}
-    {{ confirm_button('revert', '이 묶음 되돌리기', 'undo', '이 묶음이 고친 것만 전으로 돌아가고, 승인을 기다리는 것은 거둬요. 같은 날 다른 승인은 그대로예요.', '네, 되돌릴게요') }}
+    {{ confirm_button('revert', '이 요청 되돌리기', 'undo', '이 요청으로 반영된 내용만 이전으로 되돌리고, 승인 대기 중인 항목은 철회합니다. 같은 날 승인한 다른 내용은 바뀌지 않습니다.', '네, 되돌립니다') }}
     {%- endif %}
   </div>
   {%- endif %}

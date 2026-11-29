@@ -42,7 +42,7 @@ SEEN, UNDONE = "auto_learn_seen", "auto_learn_undone"
 LIST_LIMIT = 200
 REASON_FIX, REASON_UNDO = "AI 가 배운 것 — 사장님이 고침", "AI 가 배운 것 — 사장님이 지움"
 FIX_FIELDS: frozenset[str] = frozenset({"name", "text"})
-KIND_WORDS: dict[str, str] = {OP_CREATE: "새 지식", OP_UPDATE: "고침", OP_LINK_ADD: "잇기"}
+KIND_WORDS: dict[str, str] = {OP_CREATE: "새 지식", OP_UPDATE: "수정", OP_LINK_ADD: "연결"}
 
 
 def _admin(actor: Any) -> Viewer:
@@ -83,6 +83,12 @@ def learned_counts(session: Any, viewer: Viewer) -> dict[str, int]:
     return {"new": int(rows.get(AUTO_ACTION, 0)), "seen": int(rows.get(SEEN, 0))}
 
 
+def _pair(first: str, second: str) -> str:
+    """연결 한 줄 — ``'A'와 'B' 연결``(앞말 끝 글자에 받침이 있으면 '과')."""
+    last = first[-1:]
+    return f"'{first}'{'과' if '가' <= last <= '힣' and (ord(last) - ord('가')) % 28 else '와'} '{second}' 연결"
+
+
 def _text_of(values: Mapping[str, Any], before: Mapping[str, Any]) -> str:
     """AI 가 넣은 것의 글 — 글 칸, 없으면 더한 다른 이름."""
     if isinstance(values.get("text"), str) and values["text"].strip():
@@ -90,7 +96,7 @@ def _text_of(values: Mapping[str, Any], before: Mapping[str, Any]) -> str:
     new = (values.get("payload") or {}).get("aliases") if isinstance(values.get("payload"), dict) else None
     old = (before.get("payload") or {}).get("aliases") if isinstance(before.get("payload"), dict) else None
     added = [str(a) for a in (new or []) if a not in (old or [])]
-    return f"손님이 쓰는 다른 이름: {', '.join(added)}" if added else ""
+    return f"고객이 쓰는 다른 이름: {', '.join(added)}" if added else ""
 
 
 def _row(session: Any, change: BrainChange) -> dict[str, Any]:
@@ -106,7 +112,7 @@ def _row(session: Any, change: BrainChange) -> dict[str, Any]:
         names = [card_title_of(row) if row is not None else key for row, key in zip(ends, (change.link_from, change.link_to))]
         # 그 뒤 사람이 그 연결의 새 판을 썼으면(연결 다시 보기 '그대로 두기') '없음'이 아니라 '그 뒤 사람이 봄'
         state = "gone" if link is None else "live" if link.change_id == change.id else "changed"
-        return {**base, "key": change.link_from, "title": names[0], "text": f"{names[0]} → {names[1]}", "before": "",
+        return {**base, "key": change.link_from, "title": names[0], "text": _pair(names[0], names[1]), "before": "",
                 "now": "", "state": state, "can_fix": False, "can_undo": state != "changed"}
     current = current_object(session, change.item_key)
     state = "gone" if current is None else "live" if current.change_id == change.id else "changed"
@@ -127,8 +133,8 @@ def learned_list(session: Any, viewer: Viewer, *, limit: int = LIST_LIMIT) -> Op
         BrainChange.status == CHANGE_APPLIED, BrainChange.decided_action.in_((AUTO_ACTION, SEEN))
     ).order_by(BrainChange.decided_action, BrainChange.decided_at.desc(), BrainChange.id.desc()).limit(limit)).scalars()
     counts = learned_counts(session, viewer)
-    line = (f"아직 안 본 것 {counts['new']}개 · 본 것 {counts['seen']}개" if counts["new"] or counts["seen"]
-            else "AI 가 바로 넣은 지식이 아직 없어요.")
+    line = (f"확인 전 {counts['new']}건, 확인 완료 {counts['seen']}건" if counts["new"] or counts["seen"]
+            else "AI가 바로 반영한 지식이 아직 없습니다.")
     return {"items": [_row(session, change) for change in rows], "counts": {**counts, "line": line}}
 
 
@@ -137,7 +143,7 @@ def mark_seen(session: Any, change_id: Any, *, actor: Any, now: datetime.datetim
     viewer = _admin(actor)
     change = _learned(session, change_id, (AUTO_ACTION,))
     _close(session, change, "SEEN", SEEN, int(viewer.user_id or 0), now)
-    return {"change_id": change.id, "message": "확인했어요."}
+    return {"change_id": change.id, "message": "확인했습니다."}
 
 
 def fix(session: Any, change_id: Any, *, actor: Any, after: Mapping[str, Any], now: datetime.datetime) -> dict[str, Any]:
@@ -155,7 +161,7 @@ def fix(session: Any, change_id: Any, *, actor: Any, after: Mapping[str, Any], n
                           proposer=Proposer.user(actor_id), now=now, action="learned_fix")
     result = apply_change(session, made.id, actor=actor, now=now, action="learned_fix")
     _close(session, change, "FIX", SEEN, actor_id, now, fixed_by=made.id)
-    return {"change_id": change.id, "version": result.version, "message": "고쳤어요 — 이제 이 글로 써요."}
+    return {"change_id": change.id, "version": result.version, "message": "수정했습니다. 지금부터 이 내용이 적용됩니다."}
 
 
 def undo(session: Any, change_id: Any, *, actor: Any, now: datetime.datetime) -> dict[str, Any]:
@@ -185,4 +191,4 @@ def undo(session: Any, change_id: Any, *, actor: Any, now: datetime.datetime) ->
     if made is not None:
         apply_change(session, made.id, actor=actor, now=now, action="learned_undo")
     _close(session, change, "UNDO", UNDONE, actor_id, now, undone_by=made.id if made is not None else None)
-    return {"change_id": change.id, "message": "지웠어요 — AI 가 더는 이 지식을 쓰지 않아요."}
+    return {"change_id": change.id, "message": "삭제했습니다. AI가 더 이상 이 지식을 쓰지 않습니다."}

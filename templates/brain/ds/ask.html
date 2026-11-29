@@ -31,7 +31,7 @@
      data-erp="{{ '1' if erp_on else '0' }}">
   <header class="f-row">
     <h1 class="f-h3">물어보기</h1>
-    <span class="f-muted">{{ '회사 지식과 주문 · 방문을 읽고 답해요' if erp_on else '내가 볼 수 있는 지식만 찾아 답해요' }}</span>
+    <span class="f-muted">{{ '회사 지식과 주문, 방문 일정을 확인해 답합니다' if erp_on else '내가 볼 수 있는 지식에서만 찾아 답합니다' }}</span>
     <span class="f-small f-muted f-push" data-ds-ask-left></span>
   </header>
 
@@ -39,27 +39,27 @@
     {{ ds.icon('info-sign') }}
     <div class="f-col f-gap4">
       {%- if erp_on %}
-      <span>회사 지식만 근거로 답해요. 없으면 '모름'과 물어볼 팀을 알려 줘요. 손님 이름 · 전화 · 주소는 적지 마세요(적어도 가려서 보내요).</span>
-      <span class="f-row f-gap4">{{ ds.tag('새로 붙음', 'primary', minimal=True) }}<span>주문 번호(#123)를 적으면 주문 · 방문도 읽어서 답해요. 읽기만 하고, 바꾸지는 않아요.</span></span>
+      <span>회사 지식만 근거로 답합니다. 답을 찾지 못하면 '모름'과 함께 물어볼 팀을 알려 드립니다. 고객 이름, 전화번호, 주소는 적지 마세요. 적더라도 가린 뒤에 보냅니다.</span>
+      <span class="f-row f-gap4">{{ ds.tag('신규', 'primary', minimal=True) }}<span>주문 번호(#123)를 적으면 그 주문과 방문 일정도 확인해 답합니다. 확인만 하고 바꾸지는 않습니다.</span></span>
       {%- else %}
-      <span>회사 지식만 근거로 답해요. 없으면 '모름'과 물어볼 팀을 알려 줘요. 손님 이름 · 전화 · 주소는 적지 마세요(적어도 가려서 보내요). 주문 상태 · 일정은 아직 못 답해요.</span>
+      <span>회사 지식만 근거로 답합니다. 답을 찾지 못하면 '모름'과 함께 물어볼 팀을 알려 드립니다. 고객 이름, 전화번호, 주소는 적지 마세요. 적더라도 가린 뒤에 보냅니다. 주문 상태와 일정은 아직 답할 수 없습니다.</span>
       {%- endif %}
     </div>
   </div>
   <p class="fb-status" data-ds-ask-state role="status"></p>
 
-  <section class="f-col f-gap12 fb-ask-log" aria-label="물음과 답" aria-live="polite" data-ds-ask-log></section>
+  <section class="f-col f-gap12 fb-ask-log" aria-label="질문과 답" aria-live="polite" data-ds-ask-log></section>
 
-  <form class="f-card f-card-compact f-col" aria-label="묻기" data-ds-ask-form id="ds-ask-form">
+  <form class="f-card f-card-compact f-col" aria-label="질문하기" data-ds-ask-form id="ds-ask-form">
     <label class="f-label" for="ds-ask-input">무엇이 궁금한가요?</label>
     <textarea class="f-input" id="ds-ask-input" rows="2" maxlength="500" autocomplete="off" data-ds-ask-input
-              placeholder="{{ '예: #123 시공 언제예요? · 슬라이딩 문은 깊이가 얼마나 필요해요?' if erp_on else '예: 슬라이딩 문은 깊이가 얼마나 필요해요?' }}"></textarea>
+              placeholder="{{ '예: #123 시공일은 언제인가요? 슬라이딩 문은 깊이가 얼마나 필요한가요?' if erp_on else '예: 슬라이딩 문은 깊이가 얼마나 필요한가요?' }}"></textarea>
     <div class="f-row">
-      <span class="f-small f-muted f-row-nw">{{ ds.icon('eye-off') }}보내기 전에 상담과 같은 가림을 거쳐요</span>
+      <span class="f-small f-muted f-row-nw">{{ ds.icon('eye-off') }}보내기 전에 상담 화면과 같은 방식으로 개인정보를 가립니다</span>
       {%- if change_here %}
       <button class="f-btn f-push" type="button" disabled data-ds-ask-change
               data-start-url="{{ url_for('brain_change_api.brain_change_start') }}"
-              data-request-base="{{ url_for('brain_web.index') }}/requests/">{{ ds.icon('edit') }}바뀐 내용으로 넣기</button>
+              data-request-base="{{ url_for('brain_web.index') }}/requests/">{{ ds.icon('edit') }}지식 수정 요청</button>
       {%- endif %}
       <button class="f-btn f-btn-primary{{ '' if change_here else ' f-push' }}" type="submit" data-ds-ask-submit>{{ ds.icon('send-message') }}물어보기</button>
     </div>

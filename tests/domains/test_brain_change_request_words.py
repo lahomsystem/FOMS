@@ -49,10 +49,10 @@ def test_missing_and_unseen_link_ends_show_one_plain_name(who):
     view = _start(who["cs_mgr"], client=fixed(answer_text(links=[
         _link("common/rule/assign", "common/nothing"), _link("common/rule/assign", "cs/lesson/hidden"),
         _link("common/nothing", "common/door"), _link("new:7", "common/door", kind="applies_to")])))
-    assert [l["label"] for l in view["lines"]] == [f"{UNKNOWN_LABEL} → 여닫이 문짝 (필요)",
-                                                   f"{UNKNOWN_LABEL} → 여닫이 문짝 (적용)"]
+    assert [l["label"] for l in view["lines"]] == [f"{UNKNOWN_LABEL} (필요: 여닫이 문짝)",
+                                                   f"{UNKNOWN_LABEL} (적용: 여닫이 문짝)"]
     assert [(l["key"], l["after"]["from"]) for l in view["lines"]] == [("common/nothing",) * 2, ("new:7",) * 2]
-    assert [a["label"] for a in view["also_look"]] == [f"도면 담당 정하기 → {UNKNOWN_LABEL} (필요)"] * 2
+    assert [a["label"] for a in view["also_look"]] == [f"도면 담당 정하기 (필요: {UNKNOWN_LABEL})"] * 2
     assert not any(_has_address(t["label"]) for t in [*view["lines"], *view["also_look"], *view["not_done"]])
 
 
@@ -64,7 +64,7 @@ def test_lines_and_also_look_never_show_an_address_or_code_name(who):
                    "common/never", "도면팀 규칙도 같이 봐요"])))
     labels = [l["label"] for l in view["lines"]]
     assert labels[:2] == [UNKNOWN_LABEL, UNKNOWN_LABEL]
-    assert labels[2].startswith("여닫이 문짝 → 견적 계산기 (") and labels[3] == "여닫이 문짝 → 미닫이 문짝 (모르는 연결)"
+    assert labels[2].startswith("여닫이 문짝 (값 출처: 견적 계산기") and labels[3] == "여닫이 문짝 (알 수 없는 연결: 미닫이 문짝)"
     assert [l["key"] for l in view["lines"][:2]] == ["common/nope", "common/gone"]  # 주소는 key 칸에 남는다
     assert view["lines"][2]["after"]["to"] == "calc:product/1"
     assert view["also_look"] == [
@@ -106,11 +106,11 @@ def test_retire_status_and_setting_levels_are_screen_words(who):
         retires=[{"key": "common/rule/old", "why": "옛 규칙"}],
         settings=[lvl("ops.assign_draftsman", 0), lvl("enabled", 0, area="cs_agent"), lvl("ops.nothing", 0)])))
     retire, setting, cs_cell, unknown = view["lines"]
-    assert retire["fields"] == [{"name": "status", "label": "상태", "before": "사용 중", "after": "은퇴"}]
+    assert retire["fields"] == [{"name": "status", "label": "상태", "before": "사용 중", "after": "사용 중지"}]
     assert retire["before"] == {"status": "active"}  # 값 칸은 저장 값 그대로
     assert setting["fields"] == [{"name": "level", "label": "수준", "before": "2 제안", "after": "0 읽기만"}]
     assert setting["before"] == {"level": 2} and setting["after"] == {"level": 0}
-    assert (setting["label"], cs_cell["label"], unknown["label"]) == (SETTING, "상담 AI 관리 칸", "없는 설정 칸")
+    assert (setting["label"], cs_cell["label"], unknown["label"]) == (SETTING, "상담 AI 관리 설정", "없는 설정 항목")
 
 
 def test_tidy_and_external_labels_alone():

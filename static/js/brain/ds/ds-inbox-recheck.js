@@ -26,7 +26,7 @@
   var linkUrl = c.root.getAttribute('data-recheck-link-url') || '';
   var items = {};
   var links = {};
-  var LINK_DONE = { keep: '그대로 둘게요. 글이 또 바뀌면 다시 보여 드려요.', close: '닫았어요. AI 가 이 연결을 다시 잇지 않아요.' };
+  var LINK_DONE = { keep: '연결을 유지했습니다. 내용이 또 바뀌면 다시 확인 목록에 올립니다.', close: '연결을 해제했습니다. AI가 이 연결을 다시 만들지 않습니다.' };
 
   function renderRow(item) {
     var li = dom.el('li', { cls: 'f-card f-card-compact f-col fb-recheck' + (item.overdue ? ' is-late' : ''),
@@ -34,18 +34,18 @@
     var href = view.itemHref(c.urls.itemBase, item.key);
     li.appendChild(dom.el('div', { cls: 'f-row f-gap4', children: [kit.typeTag(c, item, null),
       dom.el('a', { cls: 'f-strong', text: item.name, attrs: { href: href } })] }));
-    var when = review.recheckWhen(item) + ' · 마지막 확인 ' + (item.checked_at || '없음') + ' · ' + item.usage_count + '번 쓰임';
+    var when = review.recheckWhen(item) + ', 마지막 확인 ' + (item.checked_at || '없음') + ', ' + item.usage_count + '번 사용됨';
     li.appendChild(dom.el('p', { cls: 'f-small' + (item.overdue ? ' fb-late' : ' f-muted'), text: when }));
     if (item.snippet) li.appendChild(dom.el('p', { cls: 'f-small', text: item.snippet }));
     var bar = dom.el('div', { cls: 'f-actions' });
     if (item.open) {
-      bar.appendChild(dom.el('a', { cls: 'f-btn', text: '기다리는 수정 먼저 보기', attrs: { href: iv.addressFor(c.urls.page, '') } }));
+      bar.appendChild(dom.el('a', { cls: 'f-btn', text: '승인 대기 중인 수정 먼저 보기', attrs: { href: iv.addressFor(c.urls.page, '') } }));
     } else {
       var ok = kit.button(review.actionLabel(c.actions, 'recheck'), null, 'f-btn-primary', 'tick');
       ok.setAttribute('data-recheck-ok', '1');
       bar.appendChild(ok);
     }
-    bar.appendChild(dom.el('a', { cls: 'f-btn f-btn-minimal', text: '틀림 — 고치기', attrs: { href: href + '#brain-card-propose' } }));
+    bar.appendChild(dom.el('a', { cls: 'f-btn f-btn-minimal', text: '틀린 내용 수정', attrs: { href: href + '#brain-card-propose' } }));
     li.appendChild(bar);
     li.appendChild(kit.statusLine('data-recheck-status'));
     return li;
@@ -61,19 +61,19 @@
                             attrs: { 'data-recheck-link': linkId(row), 'data-shown-at': Math.round(window.performance.now()) } });
     li.appendChild(dom.el('div', { cls: 'f-row f-gap4', children: [
       dom.el('a', { cls: 'f-strong', text: row.from_name, attrs: { href: view.itemHref(c.urls.itemBase, row.from) } }),
-      dom.el('span', { text: '→ ' + row.to_name + ' · ' + row.kind_label })] }));
+      dom.el('span', { text: view.linkInfo(c.display, row.kind).out + ': ' + row.to_name })] }));
     li.appendChild(dom.el('p', { cls: 'f-small' + (row.close_only ? ' fb-late' : ''), text: row.line }));
     if (row.then || row.now) {
-      li.appendChild(dom.el('p', { cls: 'f-small f-muted', text: '이을 때: ' + row.then }));
-      li.appendChild(dom.el('p', { cls: 'f-small', text: '지금: ' + row.now }));
+      li.appendChild(dom.el('p', { cls: 'f-small f-muted', text: '연결 당시 내용: ' + row.then }));
+      li.appendChild(dom.el('p', { cls: 'f-small', text: '현재 내용: ' + row.now }));
     }
     var bar = dom.el('div', { cls: 'f-actions' });
     if (row.open) {
-      bar.appendChild(dom.el('a', { cls: 'f-btn', text: '기다리는 수정 먼저 보기', attrs: { href: iv.addressFor(c.urls.page, '') } }));
+      bar.appendChild(dom.el('a', { cls: 'f-btn', text: '승인 대기 중인 수정 먼저 보기', attrs: { href: iv.addressFor(c.urls.page, '') } }));
     } else {
-      if (!row.close_only) bar.appendChild(dom.el('button', { cls: 'f-btn f-btn-primary', text: '그대로 두기',
+      if (!row.close_only) bar.appendChild(dom.el('button', { cls: 'f-btn f-btn-primary', text: '연결 유지',
                                                               attrs: { type: 'button', 'data-link-answer': 'keep' } }));
-      bar.appendChild(dom.el('button', { cls: 'f-btn', text: '닫기', attrs: { type: 'button', 'data-link-answer': 'close' } }));
+      bar.appendChild(dom.el('button', { cls: 'f-btn', text: '연결 해제', attrs: { type: 'button', 'data-link-answer': 'close' } }));
     }
     li.appendChild(bar);
     li.appendChild(kit.statusLine('data-recheck-status'));
@@ -107,7 +107,7 @@
     });
     if (res.data.counts.links && res.data.counts.links.total && !rows.length) {
       list.appendChild(dom.el('li', { cls: 'f-small f-muted', attrs: { 'data-recheck-links-done': '1' },
-                                      text: '오늘 볼 연결은 다 봤어요. 내일 또 보여 드려요.' }));
+                                      text: '오늘 확인할 연결은 모두 확인했습니다. 내일 다시 보여 드립니다.' }));
     }
     if (line) line.textContent = res.data.counts.line;
     dom.setStatus(status, '');  // 빈 목록 글은 위 묶음 줄(counts.line)이 이미 말한다
@@ -146,7 +146,7 @@
     if (!res.ok) {
       var stale = res.data && res.data.code === 'BRAIN_BASE_CHANGED';
       buttons.forEach(function (b) { b.disabled = stale; });
-      dom.setStatus(rowStatus, stale ? '그 사이 연결이 바뀌었어요. 목록을 다시 불러올게요.' : res.error, 'error');
+      dom.setStatus(rowStatus, stale ? '그사이 연결이 바뀌었습니다. 목록을 다시 불러옵니다.' : res.error, 'error');
       if (stale) window.setTimeout(load, 1200);
       return;
     }

@@ -30,9 +30,9 @@ def test_decided_proposal_from_an_address_shows_who_when_and_no_buttons(page):
       return { text: api.text(aside), buttons: api.qa('[data-erp-aside] button').filter(api.shown).map(api.text),
                done: !!api.q('[data-erp-done="rejected"]') };"""
     got = run_node(page(), body, scripts=_scripts(), routes=routes)
-    assert got["done"] is True and "이미 처리된 제안이에요거절했어요 — 날짜가 틀림 · 합성 관리자 · 2030-01-02 10:00" in got["text"]
+    assert got["done"] is True and "이미 처리된 제안입니다거절했어요 — 날짜가 틀림, 합성 관리자, 2030-01-02 10:00" in got["text"]
     assert got["buttons"] == [""]  # 닫기만
-    assert "주문이 바뀌었어요" not in got["text"] and "거절 — 까닭" not in got["text"] and "승인하면 차례로" not in got["text"]
+    assert "주문 내용이 바뀌었습니다" not in got["text"] and "거절 사유를 하나" not in got["text"] and "승인하면 처리되는 순서" not in got["text"]
 
 
 @NODE
@@ -43,7 +43,7 @@ def test_open_proposal_buttons_share_one_row_and_the_rate_reads_two_weeks(page):
       const row = api.q('[data-erp-aside] .fb-erp-decide');
       return { row: row ? Array.from(row.childNodes).filter(api.shown).map(api.text) : null, text: api.text(api.q('[data-erp-aside]')) };"""
     got = run_node(page(), body, scripts=_scripts(), routes=routes)
-    assert got["row"] == ["승인", "고쳐서 승인", "나중에"] and "2주 승인율" in got["text"] and "14일" not in got["text"]
+    assert got["row"] == ["승인", "수정 후 승인", "보류"] and "2주 승인율" in got["text"] and "14일" not in got["text"]
 
 
 @NODE
@@ -55,7 +55,7 @@ def test_unreadable_proposal_address_says_it_plainly_not_in_red(page):
       const line = api.q('[data-erp-status]');
       return { text: api.text(line), error: line.classList.contains('is-error'), aside: api.shown(api.q('[data-ds-inbox-aside]')) };"""
     got = run_node(page(), body, scripts=_scripts(), routes=routes, search="?tab=inbox&proposal=99")
-    assert got == {"text": "이 제안은 열 수 없어요 — 이미 없어졌거나 내가 맡은 할 일이 아니에요.", "error": False, "aside": False}
+    assert got == {"text": "이 제안을 열 수 없습니다. 이미 처리됐거나 내가 맡은 업무가 아닙니다.", "error": False, "aside": False}
 
 
 @NODE
@@ -117,5 +117,5 @@ def test_phone_counts_only_what_the_phone_can_approve_and_holds_the_rest_for_pc(
                today: api.text(api.q('[data-ds-inbox-stat="today"]')) };"""
     got = run_node(page(), body, scripts=_scripts(), routes=routes, phone=True)
     assert got["phone"] == ["11", "14"] and got["count"] == "2"
-    assert got["pc"] == ["12", "13"] and got["pcShown"] is True and got["pcTitle"] == "PC 에서 볼 것 2"
-    assert got["pcSub"] == "PC 에서 승인해요 — AI 할 일 2" and got["today"] == "4"  # 전체 수는 그대로(접은 15 뺌)
+    assert got["pc"] == ["12", "13"] and got["pcShown"] is True and got["pcTitle"] == "PC에서 처리할 항목 2"
+    assert got["pcSub"] == "PC에서 승인할 수 있는 제안입니다. AI 업무 제안 2건" and got["today"] == "4"  # 전체 수는 그대로(접은 15 뺌)

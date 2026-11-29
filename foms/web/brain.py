@@ -83,10 +83,10 @@ REQUEST_LINE_TONES: dict[str, tuple[str, bool]] = {
 }
 #: 위 줄 탭(키 · 글 · 아이콘)과 폰 아래 탭 셋('나'는 틀이 따로 그린다).
 _DS_NAV_TABS: tuple[tuple[str, str, str], ...] = (
-    ("inbox", "승인 대기", "inbox"), ("search", "찾기", "search"), ("ask", "물어보기", "chat"),
+    ("inbox", "승인 대기", "inbox"), ("search", "검색", "search"), ("ask", "물어보기", "chat"),
     ("onto", "온톨로지", "layout-hierarchy"), ("agents", "AI 직원", "predictive-analysis"),
 )
-_DS_PHONE_TABS: tuple[tuple[str, str, str], ...] = (("inbox", "승인", "inbox"), ("search", "찾기", "search"),
+_DS_PHONE_TABS: tuple[tuple[str, str, str], ...] = (("inbox", "승인", "inbox"), ("search", "검색", "search"),
                                                     ("ask", "물어보기", "chat"))
 #: 물어보기 화면을 열 수 있나를 요청 하나에 한 번만 판정해 두는 ``flask.g`` 칸 — (사용자 번호, 답).
 _G_CHAT_PAGE = "brain_chat_page_open"

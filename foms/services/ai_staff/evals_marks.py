@@ -47,7 +47,7 @@ ANSWERS, FAIL_KINDS = MARK_ANSWERS, MARK_FAIL_KINDS
 DRAFT_ANSWERS = (ANSWER_OK, ANSWER_BAD)
 HANDOFF_ANSWERS = (ANSWER_HANDOFF_RIGHT, ANSWER_SHOULD_ANSWER)
 #: 틀린 종류 → 화면 말(사장님 11-23 — 사실이 틀림 · 없는 약속 · 말투).
-FAIL_LABELS: dict[str, str] = {"wrong_fact": "사실이 틀림", "no_basis": "없는 약속", "tone": "말투"}
+FAIL_LABELS: dict[str, str] = {"wrong_fact": "사실과 다름", "no_basis": "근거 없는 약속", "tone": "말투가 맞지 않음"}
 DAILY_LIMIT = 10
 KEEP = datetime.timedelta(days=90)
 #: 채점할 차례 후보로 읽는 줄 수(새 시험부터) — 번갈아 고르기 재료.
@@ -59,12 +59,12 @@ PASS_CODES = frozenset({meaning.COPIED, meaning.PASS})
 UNJUDGED = frozenset({meaning.UNKNOWN, meaning.MASK_LEAK})
 #: 넘긴 까닭 코드 → 채점 화면의 쉬운 말(:data:`foms.services.cs_agent.brain_prompt.HANDOFF_REASONS` + 까닭 없음 · 거절).
 HANDOFF_SAID: dict[str, str] = {
-    "none": "까닭 없이 빈 초안을 냈어요", "unsure": "회사 지식에 근거가 없다고 봤어요",
-    "human_only_amount": "사람이 정하는 금액이라고 봤어요", "discount_refund": "할인 · 환불 상담이라고 봤어요",
-    "schedule": "날짜나 연락 약속이 필요하다고 봤어요", "complaint": "불만 · 하자 상담이라고 봤어요",
-    "order_lookup": "주문 · 배송을 찾아봐야 한다고 봤어요", "photo": "사진 · 파일만 왔다고 봤어요",
-    "asked_if_ai": "손님이 사람인지 AI 인지 물었다고 봤어요", "other": "AI 가 답하기 어렵다고 봤어요",
-    meaning.REFUSED: "이 상담에는 답하지 않겠다고 했어요",
+    "none": "이유 없이 빈 초안을 냈습니다.", "unsure": "회사 지식에 근거가 없다고 판단했습니다.",
+    "human_only_amount": "담당자가 정해야 하는 금액이라고 판단했습니다.", "discount_refund": "할인이나 환불 상담이라고 판단했습니다.",
+    "schedule": "날짜나 연락 약속이 필요하다고 판단했습니다.", "complaint": "불만이나 하자 상담이라고 판단했습니다.",
+    "order_lookup": "주문이나 배송 내용을 확인해야 한다고 판단했습니다.", "photo": "사진이나 파일만 왔다고 판단했습니다.",
+    "asked_if_ai": "고객이 사람인지 AI인지 물었다고 판단했습니다.", "other": "AI가 답하기 어렵다고 판단했습니다.",
+    meaning.REFUSED: "이 상담에는 답하지 않겠다고 했습니다.",
 }
 _FIELDS = frozenset({"mark", "answer", "fail_kind"})
 
@@ -142,7 +142,7 @@ def _mixed(rows: Sequence[Any]) -> list[Any]:
 
 def _said(reason: Optional[str]) -> str:
     """넘김 차례의 화면 말 한 문장."""
-    return "AI 가 사람에게 넘겼어요 — " + HANDOFF_SAID.get(reason or "none", HANDOFF_SAID["other"])
+    return "AI가 답하지 않고 직원에게 넘겼습니다. " + HANDOFF_SAID.get(reason or "none", HANDOFF_SAID["other"])
 
 
 def _items(session: Any, picked: Sequence[Any], left: int) -> list[dict[str, Any]]:

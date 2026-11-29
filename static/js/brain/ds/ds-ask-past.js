@@ -54,9 +54,9 @@
     }
     dom.clear(button);
     button.appendChild(turn.icon('tick'));
-    button.appendChild(document.createTextNode('보냈어요'));
-    dom.setStatus(line, res.data.already ? '이미 ' + res.data.team_label + '에 물었어요.'
-                                         : res.data.team_label + ' ' + res.data.sent + '명에게 알림을 보냈어요.');
+    button.appendChild(document.createTextNode('전송 완료'));
+    dom.setStatus(line, res.data.already ? '이미 ' + res.data.team_label + '에 질문했습니다.'
+                                         : res.data.team_label + ' ' + res.data.sent + '명에게 알림을 보냈습니다.');
   }
 
   window.FOMS_DS_ASK_PAST = { urlFor: urlFor, questionFromQuery: questionFromQuery, load: load, nodes: nodes,

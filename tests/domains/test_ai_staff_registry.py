@@ -29,7 +29,7 @@ def test_five_agents_with_known_tools():
     assert [k for k, agent in a.AGENTS.items() if agent.trial] == ["ops", "schedule"]
     assert {t.name for t in a.AGENTS["ask"].tools} == {"mask.apply", "knowledge.search", "erp.order.get",
                                                        "erp.visit.list"}
-    assert a.AGENTS["cs"].status_label == "있음" and a.AGENTS["ops"].status_label == "새로 · 시험 중"
+    assert a.AGENTS["cs"].status_label == "사용 중" and a.AGENTS["ops"].status_label == "신규 · 시험 운영"
 
 
 def test_first_levels_never_exceed_the_action_cap_and_there_is_no_level_three():

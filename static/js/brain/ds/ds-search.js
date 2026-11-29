@@ -134,7 +134,7 @@
     dom.clear(body);
     state.items = {};
     var mine = ++state.seq;
-    dom.setStatus(status, '찾는 중…');
+    dom.setStatus(status, '검색 중…');
     var res = await dom.getJson(ctx.searchUrl + '?q=' + encodeURIComponent(state.query));
     if (mine !== state.seq) return;  // 더 늦은 찾기 · 표가 이미 나갔다
     if (!res.ok) {
@@ -143,7 +143,7 @@
       return;
     }
     var groups = res.data.groups || [];
-    dom.setStatus(status, groups.length ? sv.num(res.data.total) + '개 찾았어요.' : '찾은 지식이 없어요. 다른 말로 찾아 보세요.');
+    dom.setStatus(status, groups.length ? sv.num(res.data.total) + '개를 찾았습니다.' : '검색 결과가 없습니다. 다른 말로 검색해 보세요.');
     groups.forEach(function (group) {
       body.appendChild(rows.groupRow(ctx, group));
       (group.items || []).forEach(addRow);
@@ -171,7 +171,7 @@
       delete wanted.page;
       exportLink.href = ctx.exportUrl + '?' + view.tableParams(wanted);
     }
-    if (!data.rows.length) body.appendChild(rows.noteRow('조건에 맞는 지식이 없어요.'));
+    if (!data.rows.length) body.appendChild(rows.noteRow('조건에 맞는 지식이 없습니다.'));
     var info = view.pager(data.page, data.pages, data.total, data.per_page);
     pageText.textContent = sv.pagerText(data.page, data.per_page, data.total, sv.label(ctx.display, 'sorts', wanted.sort));
     prev.disabled = !info.hasPrev;

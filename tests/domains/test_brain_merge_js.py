@@ -17,8 +17,8 @@ ROOT = Path(__file__).resolve().parents[2]
 MERGE_JS = ROOT / "static/js/brain/ds/ds-inbox-merge.js"
 WITH_MERGE = [*SCRIPTS[:SCRIPTS.index(str(ROOT / "static/js/brain/ds/ds-inbox-card.js"))], str(MERGE_JS),
               *SCRIPTS[SCRIPTS.index(str(ROOT / "static/js/brain/ds/ds-inbox-card.js")):]]
-TITLES = ["남길 글", "은퇴할 지식", "옮겨 갈 연결", "빼는 연결 — 남길 지식에 이미 있어요",
-          "옮기지 못한 연결 — 은퇴한 지식에 그대로 둬요"]
+TITLES = ["남길 내용", "사용 중지할 지식", "남길 지식으로 옮길 연결", "남길 지식에 이미 있어서 해제할 연결",
+          "옮기지 못해 사용이 끝난 지식에 그대로 두는 연결"]
 
 
 def _merge_card(n: int, **merge) -> dict:
@@ -50,9 +50,9 @@ def test_merge_lines_draw_inside_the_card_and_skip_empty_parts(page, monkeypatch
     out = _draw(page(), READ, [full, _merge_card(2), _card(3, "content")], monkeypatch)
     assert [text for tag, text in out["full"] if tag == "SPAN"] == TITLES
     assert [text for tag, text in out["full"] if tag == "P"] == [
-        "합성 남길 글", "합성 옛 높이 — 합성 옛 글", "합성 낱말 — (글 없음)", "합성 남길 → 합성 문짝 (적용)",
-        "합성 옛 → 합성 미닫이 (적용)", "합성 넓은 → 합성 옛 (위 항목)", "다른 이름 2개는 칸이 모자라 넣지 못했어요."]
-    assert out["bare"] == [["SPAN", "남길 글"], ["P", "합성 남길 글"]]  # 빈 목록은 줄이 없다
+        "합성 남길 글", "합성 옛 높이: 합성 옛 글", "합성 낱말: (내용 없음)", "합성 남길 → 합성 문짝 (적용)",
+        "합성 옛 → 합성 미닫이 (적용)", "합성 넓은 → 합성 옛 (위 항목)", "다른 이름 2개는 등록할 수 있는 개수를 넘어 등록하지 못했습니다."]
+    assert out["bare"] == [["SPAN", "남길 내용"], ["P", "합성 남길 글"]]  # 빈 목록은 줄이 없다
     assert out["plain"] is None and out["plainQuote"] == "직원이 알게 될 글"  # 보통 ② 카드는 그대로(대조군)
 
 
@@ -71,7 +71,7 @@ UNDO = """
 def test_after_approving_a_merge_card_the_undo_line_offers_merge_undo(page, monkeypatch):
     html = page()
     out = _draw(html, UNDO.replace("input.id", "10"), [_merge_card(1)], monkeypatch)
-    assert out["before"] == {"shown": True, "label": "합치기 되돌리기", "text": "방금 정한 것 「지식 1」"}
+    assert out["before"] == {"shown": True, "label": "합치기 되돌리기", "text": "방금 처리한 항목 '지식 1'"}
     assert out["posts"] == ["/api/brain/proposals/10/apply", "/api/brain/proposals/10/merge-undo"]
     plain = _draw(html, UNDO.replace("input.id", "10"), [_card(1, "content")], monkeypatch)
     assert plain["before"]["shown"] is False and plain["posts"] == ["/api/brain/proposals/10/apply"]  # 보통 승인 — 줄 없음

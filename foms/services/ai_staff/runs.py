@@ -44,9 +44,9 @@ _ORDER_PREFIX = "erp:order/"
 _TURN_REF = "cs_turn"  # 상담 차례 근거 줄 · 제안의 ``source_kind``(foms.services.cs_agent.graft_step.SOURCE_KIND)
 #: 끝 코드 → 화면 말(모르는 코드는 '끝남').
 OUTCOME_LABELS: dict[str, str] = {
-    "done": "끝남", "answered": "답함", "level_zero": "수준 0 — 제안을 만들지 않음",
-    "posted": "초안을 메모로 올림", "stored": "초안을 저장만 함", "skipped": "건너뜀", "failed": "실패",
-    "superseded": "지난 초안(손님이 더 씀)", "staff_replied": "직원이 먼저 답함", "claimed": "쓰는 중", "posting": "올리는 중",
+    "done": "완료", "answered": "답변함", "level_zero": "수준 0이라 제안을 만들지 않음", "posted": "초안을 메모로 등록함",
+    "stored": "초안을 저장만 함", "skipped": "건너뜀", "failed": "실패", "superseded": "지난 초안(고객이 메시지를 더 보냄)",
+    "staff_replied": "직원이 먼저 답함", "claimed": "초안 쓰는 중", "posting": "메모 등록 중",
 }
 
 
@@ -114,7 +114,7 @@ def _at(value: Optional[datetime.datetime]) -> Optional[str]:
 
 
 def _outcome(code: Any) -> str:
-    return OUTCOME_LABELS.get(str(code or ""), "끝남")
+    return OUTCOME_LABELS.get(str(code or ""), "완료")
 
 
 def _step(tool: str, what: str, detail: str, state: str = STEP_DONE) -> dict[str, Any]:
@@ -128,8 +128,8 @@ def _evidence_steps(session: Any, turn: CsAgentTurn) -> list[dict[str, Any]]:
     knowledge = [key for key in keys if not key.startswith("erp:")]
     out = []
     if orders:
-        out.append(_step("erp.order.find", "손님 · 주문 찾기",
-                         " · ".join(f"주문 #{number}" for number in orders[:3]) + " · 손님 정보 가림"))
+        out.append(_step("erp.order.find", "고객과 주문 조회",
+                         ", ".join(f"주문 #{number}" for number in orders[:3]) + ", 고객 정보 가림"))
     if knowledge:
 
         labels = list(brain_labels(session, knowledge).values())
@@ -137,33 +137,33 @@ def _evidence_steps(session: Any, turn: CsAgentTurn) -> list[dict[str, Any]]:
             detail = labels[0] + (f" 외 {len(knowledge) - 1}개" if len(knowledge) > 1 else "")
         else:  # 이름을 보일 수 없는 항목(지금 판 아님 · 보기 범위 좁음)뿐 — 수만
             detail = f"지식 {len(knowledge)}개"
-        out.append(_step("knowledge.search", "회사 지식 찾기", detail))
+        out.append(_step("knowledge.search", "회사 지식 검색", detail))
     return out
 
 
 def _turn_steps(session: Any, turn: CsAgentTurn) -> list[dict[str, Any]]:
     """상담 차례 줄 → 단계(시간 없음 — 전체 시간만 있다) · 단계마다 상태."""
-    steps = [_step("cs.thread.read", "손님 글 읽기", TOOLS["cs.thread.read"])]
+    steps = [_step("cs.thread.read", "고객 메시지 읽기", TOOLS["cs.thread.read"])]
     steps.extend(_evidence_steps(session, turn))
     failed = turn.state == "failed"
     if turn.model:
         steps.append(_step(MODEL_NAMES.get(turn.model, turn.model), "초안 쓰기",
-                           "사람에게 넘김" if turn.handoff else ("못 씀" if failed else "초안 씀"),
+                           "직원에게 넘김" if turn.handoff else ("쓰지 못함" if failed else "초안 작성함"),
                            STEP_FAILED if failed else (STEP_SKIPPED if turn.handoff else STEP_DONE)))
     elif failed:
-        steps.append(_step("", "초안 쓰기", "못 씀", STEP_FAILED))
+        steps.append(_step("", "초안 쓰기", "쓰지 못함", STEP_FAILED))
     if turn.check_codes is not None:
         codes = [str(code) for code in turn.check_codes] if isinstance(turn.check_codes, list) else []
-        steps.append(_step("risk.check", "위험 검사", f"걸림 {len(codes)}개" if codes else "걸린 것 없음",
+        steps.append(_step("risk.check", "위험 문장 검사", f"{len(codes)}건 걸림" if codes else "걸린 것 없음",
                            STEP_WARN if codes else STEP_DONE))
     made = session.execute(select(ErpActionProposal.action, ErpActionProposal.level, ErpActionProposal.status).where(
         ErpActionProposal.source_kind == _TURN_REF, ErpActionProposal.source_ref == str(turn.id))).all()
     for action, level, _status in made:
         spec = ACTIONS.get(action)
-        steps.append(_step("actions.propose", "할 일 제안", f"{spec.label if spec else action} · 수준 {level}"))
+        steps.append(_step("actions.propose", "업무 제안", f"{spec.label if spec else action}, 수준 {level}"))
     waiting = sum(1 for _action, _level, status in made if status == STATUS_OPEN)
     if waiting:
-        steps.append(_step("inbox", "승인 대기", f"{waiting}개 · 승인 전에는 안 바뀌어요", STEP_WAIT))
+        steps.append(_step("inbox", "승인 대기", f"{waiting}건, 승인 전에는 바뀌지 않습니다", STEP_WAIT))
     return steps
 
 
@@ -215,7 +215,7 @@ def recent_failures(session: Any, agent: str, now: datetime.datetime, days: int 
         for turn in session.execute(select(CsAgentTurn.updated_at, CsAgentTurn.error_code).where(
                 CsAgentTurn.state == "failed", CsAgentTurn.updated_at >= since)
                 .order_by(CsAgentTurn.updated_at.desc()).limit(limit)):
-            found.append((turn.updated_at, {"label": "초안을 못 씀", "code": turn.error_code or "",
+            found.append((turn.updated_at, {"label": "초안을 쓰지 못함", "code": turn.error_code or "",
                                             "at": _at(turn.updated_at), "href": None}))
     if AGENTS[agent].actions():
         for row in session.execute(select(ErpActionProposal).where(
@@ -224,7 +224,7 @@ def recent_failures(session: Any, agent: str, now: datetime.datetime, days: int 
                 ).scalars():
             spec = ACTIONS.get(row.action)
             when = row.decided_at or row.created_at
-            found.append((when, {"label": f"{spec.label if spec else row.action} — #{row.order_id}",
+            found.append((when, {"label": f"{spec.label if spec else row.action}(주문 #{row.order_id})",
                                  "code": row.error_code or "", "at": _at(when),
                                  "href": f"/erp/orders/{row.order_id}" if row.order_id else None}))
     found.sort(key=lambda pair: pair[0], reverse=True)

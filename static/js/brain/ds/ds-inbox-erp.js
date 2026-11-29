@@ -24,8 +24,8 @@
 
   var FIRST = 3;
   var AGENT_ORDER = ['cs', 'schedule', 'ops'];
-  var NOTICE_FIRST = '손님에게 알림톡이 나가요 — 확인한 뒤 승인해 주세요.';
-  var GONE = '이 제안은 열 수 없어요 — 이미 없어졌거나 내가 맡은 할 일이 아니에요.';
+  var NOTICE_FIRST = '승인하면 고객에게 알림톡이 나갑니다. 내용을 확인한 뒤 승인해 주세요.';
+  var GONE = '이 제안을 열 수 없습니다. 이미 처리됐거나 내가 맡은 업무가 아닙니다.';
   var PHONE = (window.FOMS_DS_SHELL && window.FOMS_DS_SHELL.PHONE_QUERY) || '(max-width: 991.98px)';
   var api = section.getAttribute('data-erp-api') || '/api/erp-actions';
   var q = function (sel) { return section.querySelector(sel); };
@@ -68,20 +68,20 @@
     all.slice(shown.length).forEach(function (c) { left[c.agent] = (left[c.agent] || 0) + 1; });
     var names = {};
     all.forEach(function (c) { names[c.agent] = c.agent_label; });
-    var bits = AGENT_ORDER.filter(function (k) { return left[k]; }).map(function (k) { return names[k] + ' ' + left[k]; });
-    return all.length + '개 중 ' + shown.length + '개 · 남은 것 ' + bits.join(' · ');
+    var bits = AGENT_ORDER.filter(function (k) { return left[k]; }).map(function (k) { return names[k] + ' ' + left[k] + '건'; });
+    return all.length + '건 중 ' + shown.length + '건을 보고 있습니다. 남은 제안: ' + bits.join(', ');
   }
 
   function renderPc(all) {
     var list = state.agent ? all.filter(function (c) { return c.agent === state.agent; }) : all;
     var shown = state.expanded ? list : list.slice(0, FIRST);
     dom().clear(parts.cards);
-    var none = later() ? '나중에 볼 AI 할 일 제안이 없어요.' : '결정할 AI 할 일 제안이 없어요.';
+    var none = later() ? '보류한 AI 업무 제안이 없습니다.' : '처리할 AI 업무 제안이 없습니다.';
     if (!list.length) parts.cards.appendChild(dom().el('li', { cls: 'f-small f-muted fb-erp-empty', text: none }));
     shown.forEach(function (c) { parts.cards.appendChild(card.pcCard(c, ctx())); });
     parts.moreRow.hidden = shown.length >= list.length;
     parts.rest.textContent = parts.moreRow.hidden ? '' : restLine(shown, list);
-    parts.moreText.textContent = (list.length - shown.length) + '개 더 보기';
+    parts.moreText.textContent = (list.length - shown.length) + '건 더 보기';
     parts.count.textContent = String(list.length);
   }
 
@@ -166,7 +166,7 @@
     var data = res.data || {};
     if (res.ok) {
       closeAside();
-      say(data.message || '승인했어요 — 실행됐어요.');
+      say(data.message || '승인했습니다. 바로 처리됐습니다.');
     } else if (res.status === 409 && data.code === 'ACTION_BASE_CHANGED' && data.card) {
       showDetail(data.card, card.BASE_CHANGED, 'error');
     } else if (where) {
@@ -196,11 +196,11 @@
     var detail = res.data;
     var needs = aside.missing(detail) || !!(detail.change_reason && detail.change_reason.required);
     if (needs || aside.notice(detail)) {
-      var node = showDetail(detail, needs ? '값을 고른 뒤 승인해 주세요.' : NOTICE_FIRST);
+      var node = showDetail(detail, needs ? '필요한 값을 입력한 뒤 승인해 주세요.' : NOTICE_FIRST);
       if (needs) aside.showForm(node);
       return;
     }
-    dom().setStatus(line, '승인하는 중…');
+    dom().setStatus(line, '승인하는 중입니다…');
     await settle(await approve(detail, null, false), line);
   }
 
@@ -208,7 +208,7 @@
     var res = await dom().postJson(api + '/proposals/' + encodeURIComponent(id) + '/' + verb, body);
     if (!res.ok) { dom().setStatus(line, res.error, 'error'); if (res.status === 409 || res.status === 404) await load(); return; }
     if (state.detail && String(state.detail.id) === String(id)) closeAside();
-    say(verb === 'reject' ? '거절했어요 — 같은 제안은 다시 오지 않아요.' : '나중에 볼 것으로 옮겼어요 — 내일 아침에 다시 올라와요.');
+    say(verb === 'reject' ? '거절했습니다. 같은 제안은 다시 올라오지 않습니다.' : '보류한 항목으로 옮겼습니다. 내일 아침에 다시 올라옵니다.');
     await load();
   }
 
@@ -237,7 +237,7 @@
       if (act === 'reject') await post(who.id, 'reject', { code: button.getAttribute('data-erp-code'), view_ms: viewMs() }, who.line);
       else if (act === 'snooze') await post(who.id, 'snooze', {}, who.line);
       else if ((act === 'approve' || act === 'approve-edit') && who.aside && state.detail) {
-        dom().setStatus(who.line, '승인하는 중…');
+        dom().setStatus(who.line, '승인하는 중입니다…');
         await settle(await approve(state.detail, who.aside, act === 'approve-edit'), who.line);
       } else if (act === 'approve') await approveCard(who.id, who.line);
     } finally {

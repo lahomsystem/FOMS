@@ -60,23 +60,23 @@ STATE_REVERTED, STATE_REVERT_BLOCKED, STATE_WITHDRAWN = "reverted", "revert_bloc
 CAUTION_KINDS = frozenset({"requires", "excludes"})
 #: 검사 까닭 → 쉬운 말(BrainError 코드는 :data:`.actions.FAILURES` 말을 쓴다).
 CHECK_TEXTS: dict[str, str] = {
-    "unknown_key": "없는 지식이거나 볼 수 없는 지식이에요.",
-    "type": "이 길로는 만들 수 없는 종류예요(가격 규칙 · 사장님 결정 · 기준 답 문구는 따로 넣어요).",
-    "orphan_rule": "제작 조건은 걸 제품 · 옵션(적용 연결)이 있어야 만들어요.",
-    "new_blocked": "새 항목을 만들지 못해 이 연결도 잇지 않았어요.",
-    "new_waiting": "새 항목이 승인을 기다려 연결은 아직 잇지 않았어요 — 승인된 뒤 다시 넣어 주세요.",
-    "link_kind": "이을 수 없는 연결 짝이에요.",
-    "same": "이미 같은 값이라 고칠 것이 없어요.",
-    "missing_link": "이미 없는 연결이에요.",
-    "conflict": "같은 묶음의 다른 줄과 맞서요 — 하나만 남겨 다시 넣어 주세요.",
-    "money": "금액 숫자가 든 글은 고치지 않아요 — 가격은 계산기에서 고쳐 주세요.",
-    "gate": "개인정보 · 한자가 든 글이에요.",
-    "setting_area": "이 길로는 아직 못 고치는 설정이에요.",
-    "setting_value": "고칠 수 없는 설정 칸이거나 값이에요.",
-    "setting_admin": "설정은 관리자만 고쳐요.",
-    "later_change": "그 뒤 다른 고침이 같은 곳에 얹혀서 되돌리지 않았어요.",
-    "prop_field": "이 길로는 못 고치는 세부 칸이에요(문 방식 · 견적 규칙 종류 · 가로 범위 · 정책 갈래 · 조건 꼴만 고쳐요).",
-    "prop_value": "세부 칸에 고를 수 없는 값이에요.",
+    "unknown_key": "없는 지식이거나 볼 권한이 없는 지식입니다.",
+    "type": "문장으로 고치기로는 등록할 수 없는 종류입니다. 가격 규칙, 사장님 결정, 기준 답 문구는 따로 등록합니다.",
+    "orphan_rule": "제작 조건은 적용할 제품이나 옵션과 연결해야 등록할 수 있습니다.",
+    "new_blocked": "새 항목을 등록하지 못해 이 연결도 하지 않았습니다.",
+    "new_waiting": "새 항목이 승인 대기 중이라 연결은 아직 하지 않았습니다. 승인된 뒤 다시 요청해 주세요.",
+    "link_kind": "연결할 수 없는 조합입니다.",
+    "same": "이미 같은 내용이라 수정할 것이 없습니다.",
+    "missing_link": "지금 연결되어 있지 않습니다.",
+    "conflict": "같은 요청의 다른 항목과 내용이 서로 맞지 않습니다. 하나만 남기고 다시 요청해 주세요.",
+    "money": "금액이 들어간 내용은 여기서 수정하지 않습니다. 가격은 견적 계산기에서 수정해 주세요.",
+    "gate": "개인정보나 한자가 들어 있는 내용입니다.",
+    "setting_area": "문장으로 고치기로는 아직 바꿀 수 없는 설정입니다.",
+    "setting_value": "바꿀 수 없는 설정 항목이거나 고를 수 없는 값입니다.",
+    "setting_admin": "설정은 관리자만 바꿀 수 있습니다.",
+    "later_change": "그 뒤에 같은 곳이 다시 수정되어 되돌리지 않았습니다.",
+    "prop_field": "문장으로 고치기로는 수정할 수 없는 세부 항목입니다. 문 방식, 견적 규칙 종류, 가로 범위, 정책 종류, 조건 꼴만 수정할 수 있습니다.",
+    "prop_value": "세부 항목에 고를 수 없는 값입니다.",
 }
 RULE_TYPE, APPLIES_TO = "build_rule", "applies_to"
 #: 금액 꼴(숫자 + 원 · 만원 · 억 원, 통화 기호 + 숫자, 숫자 + 달러).
@@ -255,7 +255,7 @@ def _link(session: Any, viewer: Viewer, row_in: Mapping[str, Any],
     start, source_type, source_name, layer, new = _source(session, viewer, row_in["from"], news)
     start = start or row_in["from"]
     to_type, to_name = _end_name(session, viewer, end) if end else (None, None)
-    label = f"{source_name or UNKNOWN_LABEL} → {to_name or UNKNOWN_LABEL} ({link_kind_label(kind)})"
+    label = f"{source_name or UNKNOWN_LABEL} ({link_kind_label(kind)}: {to_name or UNKNOWN_LABEL})"
     ident = {"kind": kind, "from": start, "to": end}
     plan = {"op": kind_op, "kind": kind, "from": start, "to": end, **({"new": new} if new is not None else {})}
     line = _line(kind_op, key=start, label=label, why=row_in["why"], layer=layer,
@@ -412,7 +412,7 @@ def check_bundle(session: Any, bundle: Mapping[str, Any], material: Material, *,
         if scope is not None and line["kind"] != KIND_SETTING and line["layer"] is not None and line["layer"] not in scope:
             label = LAYER_LABELS.get(line["layer"], line["layer"])
             also.append({"key": line["key"] if line["kind"] != KIND_CREATE else None, "label": line["label"],
-                         "why": f"{label} 층이라 그 층 승인자 · 관리자가 볼 것이에요 — {line['why']}".strip(" —")})
+                         "why": f"'{label}' 분야 지식이라 그 분야 승인자나 관리자가 확인할 항목입니다. {line['why']}".strip()})
         else:
             kept.append(line)
     _mark_conflicts(kept)

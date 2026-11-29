@@ -78,13 +78,13 @@ AUDIT_RUN = "AI_STAFF_EVAL_RUN"
 JUDGE_VERSION = 2
 MESSAGES: dict[str, str] = {
     "EVAL_FORBIDDEN": "찾을 수 없습니다.",
-    "EVAL_SHAPE": "값이 맞지 않아요 — 다시 넣어 주세요.",
-    "EVAL_NO_CAP": "돈 상한을 먼저 넣어 주세요.",
-    "EVAL_NO_SIZE": "묶음 크기를 먼저 넣어 주세요.",
-    "EVAL_BUSY": "시험이 이미 도는 중이에요.",
-    "EVAL_MARK_SHAPE": "고른 답이 맞지 않아요 — 다시 골라 주세요.",
-    "EVAL_MARK_GONE": "이미 채점했거나 없는 차례예요.",
-    "EVAL_MARK_LIMIT": "오늘 채점은 다 했어요.",
+    "EVAL_SHAPE": "입력값이 올바르지 않습니다. 다시 입력해 주세요.",
+    "EVAL_NO_CAP": "시험 1회 비용 한도를 먼저 입력해 주세요.",
+    "EVAL_NO_SIZE": "시험 문제 수를 먼저 입력해 주세요.",
+    "EVAL_BUSY": "시험이 이미 진행 중입니다.",
+    "EVAL_MARK_SHAPE": "고른 답이 올바르지 않습니다. 다시 골라 주세요.",
+    "EVAL_MARK_GONE": "이미 채점했거나 없는 상담입니다.",
+    "EVAL_MARK_LIMIT": "오늘 채점을 모두 마쳤습니다.",
 }
 _INT_FIELDS: dict[str, int] = {"past_size": MAX_SET, "risk_size": MAX_SET, "past_target_pct": 100}
 _DESCRIPTIONS = {SETTINGS_KEY: "AI 직원 — 상담 AI 평가 한 번 돈 상한 · 묶음 크기 · 기준(설계서 2026-11-14-foms-graft 3.15)",

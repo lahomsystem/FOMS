@@ -157,8 +157,8 @@ def test_recheck_cards_admin_only_not_bulk_not_phone(world):
     admin_cards = {c["main"]["id"]: c for c in inbox(db_session, viewer_of(world["admin"]), now=LATER)["cards"]}
     view = admin_cards[card.id]
     assert view["bin"] == "rules" and view["main"]["phone_ok"] is False and view["main"]["bulk_ok"] is False
-    assert view["main"]["meaning"] == "11월 13일 Claude 가 대신 승인한 연결이에요. 맞는지 한 번 봐 주세요."
-    assert view["main"]["recheck"] == {"approved_on": "2026-11-13"} and view["main"]["proposer"] == "다시 보기(표본)"
+    assert view["main"]["meaning"] == "11월 13일에 Claude가 대리 승인한 연결입니다. 맞는 연결인지 확인해 주세요."
+    assert view["main"]["recheck"] == {"approved_on": "2026-11-13"} and view["main"]["proposer"] == "다시 확인(표본)"
     assert card.id not in {c["main"]["id"] for c in inbox(db_session, viewer_of(world["cs"]), now=LATER)["cards"]}
     for call in (lambda: pick(db_session, card.id, actor=world["cs"], pick="keep", now=LATER),):
         with pytest.raises(BrainPermissionError):

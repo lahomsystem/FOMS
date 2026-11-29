@@ -72,7 +72,7 @@ def _get(app, client, path):
 
 
 def _side(body: str) -> str:
-    start = body.index('<nav class="f-side fb-pc-only" aria-label="승인 대기 길잡이">')
+    start = body.index('<nav class="f-side fb-pc-only" aria-label="승인 대기 메뉴">')
     return body[start:body.index("</nav>", start)]
 
 
@@ -83,7 +83,7 @@ def _scripts(body: str) -> list[str]:
 def test_switch_on_admin_draws_the_three_views_with_their_nav(app, ids, monkeypatch):
     _switch(monkeypatch, "brain_ui")
     client = _client(app, ids["admin"])
-    current = {"inbox": "모두", "recheck": "다시 확인", "releases": "판 · 기록"}
+    current = {"inbox": "전체", "recheck": "다시 확인", "releases": "변경 이력"}
     for view in VIEWS:
         resp, body, names = _get(app, client, f"/brain?tab={view}")
         assert resp.status_code == 200 and names == ["brain/ds/inbox.html"], view
@@ -91,12 +91,12 @@ def test_switch_on_admin_draws_the_three_views_with_their_nav(app, ids, monkeypa
         assert 'style="' not in body and "onclick" not in body and "<script>" not in body.split("</head>")[1]
         side = _side(body)
         assert re.findall(r'data-ds-inbox-bin-nav="(\w+)"', side) == BIN_NAV
-        assert re.findall(r'class="f-nav-heading">([^<]+)<', side) == ["지식 고침", "점검"]
+        assert re.findall(r'class="f-nav-heading">([^<]+)<', side) == ["지식 수정", "점검"]
         picked = re.findall(r'<a class="f-nav-item[^"]*is-selected[^"]*"[^>]*aria-current="page"[^>]*>(?:<span[^>]*></span>)?([^<]+)', side)
         assert picked == [current[view]], (view, picked)
-        assert re.search(r'data-ds-nav="inbox">.*?모두<span class="f-count" data-ds-count="inbox">1</span>', side)
+        assert re.search(r'data-ds-nav="inbox">.*?전체<span class="f-count" data-ds-count="inbox">1</span>', side)
         assert re.search(r'다시 확인<span class="f-count" data-ds-count="recheck">2</span>', side)
-        assert "휴대폰에서는 칸 하나만 바뀌는 제안만 승인할 수 있어요." in side
+        assert "휴대폰에서는 한 항목만 바뀌는 제안만 승인할 수 있습니다." in side
         assert re.search(r"css/contexts/brain/ds/brain-ds-inbox\.css\?v=[0-9a-f]{12}", body)
 
 
@@ -105,23 +105,23 @@ def test_inbox_view_has_the_number_strip_the_knowledge_section_and_the_t8_places
     _resp, body, _n = _get(app, _client(app, ids["admin"]), "/brain?tab=inbox")
     strip = body[body.index("data-ds-inbox-strip"):body.index("data-ds-inbox-erp")]
     assert re.findall(r'<span class="f-small f-muted">([^<]+)</span><span class="f-h4 f-num"', strip) == [
-        "오늘 결정할 것", "어림", "AI 할 일 제안", "지식 고침"]
+        "오늘 처리할 항목", "예상", "AI 업무 제안", "지식 수정"]
     assert 'data-ds-inbox-stat="today">1<' in strip and 'data-ds-inbox-stat="knowledge">1<' in strip
     assert '<span class="f-row-nw f-gap4" data-ds-inbox-stat-box="actions" hidden>' in strip  # T8 이 알려 주기 전엔 숨김
-    assert "어림 = 한 장에 드는 시간 × 장 수" in strip
+    assert "예상 시간은 한 건을 처리하는 평균 시간에 건수를 곱한 값입니다." in strip
     assert '<div class="fb-inbox-erp" data-ds-inbox-erp></div>' in body  # T8 조각이 없으면 빈 자리
-    assert body.index("data-ds-inbox-erp") < body.index('aria-label="지식 고침" data-ds-inbox-know')
-    assert "묶음마다 한 줄 · 열면 그 묶음 카드만 보여요" in body and "data-ds-inbox-bulk hidden" in body
-    assert '<aside class="f-aside fb-inbox-aside" aria-label="제안 자세히" data-ds-inbox-aside hidden></aside>' in body
+    assert body.index("data-ds-inbox-erp") < body.index('aria-label="지식 수정" data-ds-inbox-know')
+    assert "분류를 열면 그 분류의 제안만 볼 수 있습니다." in body and "data-ds-inbox-bulk hidden" in body
+    assert '<aside class="f-aside fb-inbox-aside" aria-label="제안 내용" data-ds-inbox-aside hidden></aside>' in body
     assert '<ol class="f-col fb-phone-list" data-ds-phone-list></ol>' in body
-    assert "PC 에서 볼 것" in body
+    assert "PC에서 처리할 항목" in body
     # '폰에서는 … 만 승인해요'는 폰 머리 부제(틀 layout.html 의 page_sub — w3-22)로 옮겼다. 틀이 그 자리를 그리면 화면에 있다.
     sub_slot = "block page_sub" in (Path(__file__).resolve().parents[2] / "templates/brain/ds/layout.html").read_text("utf-8")
-    assert not sub_slot or "폰에서는 한 칸 고침만 승인해요" in body
+    assert not sub_slot or "휴대폰에서는 한 항목 수정만 승인할 수 있습니다" in body
     assert '<p class="f-small f-muted">폰에서는' not in body  # 가운데 칸에는 두 번 적지 않는다
     _switch(monkeypatch, "actions")
     _resp, body, _n = _get(app, _client(app, ids["admin"]), "/brain?tab=inbox")
-    assert not sub_slot or "폰에서는 한 칸 고침 · ERP 할 일만 승인해요" in body
+    assert not sub_slot or "휴대폰에서는 한 항목 수정과 AI 업무 제안만 승인할 수 있습니다" in body
 
 
 def test_screen_values_and_scripts_match_each_view(app, ids, monkeypatch):
@@ -192,7 +192,7 @@ def test_t8_partials_land_in_their_places(app, ids, monkeypatch, t8_partials):
     _switch(monkeypatch, "brain_ui")
     _resp, body, _n = _get(app, _client(app, ids["admin"]), "/brain?tab=inbox")
     side = _side(body)
-    assert side.index("모두") < side.index('data-t8-nav="1"') < side.index("지식 고침")
+    assert side.index("전체") < side.index('data-t8-nav="1"') < side.index("지식 수정")
     erp = body[body.index("data-ds-inbox-erp>"):body.index("</div>", body.index("data-ds-inbox-erp>"))]
     assert 'data-t8-section="1"' in erp
     assert body.index('data-t8-section="1"') < body.index("data-ds-inbox-know")

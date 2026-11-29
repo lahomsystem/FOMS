@@ -269,7 +269,7 @@ def test_nothing_to_decide_draws_no_empty_table_or_button():
       bins: api.qa('[data-brain-bin-open]').map(b => b.getAttribute('data-brain-bin-open')) };"""
     for wide in ("", "mark names"):  # 도면팀장 · 관리자 모두 0개
         got = _run(body, cards=[], wide=wide)
-        assert got == {"table": 0, "apply": 0, "list": 0, "status": "승인 대기가 없어요.", "intro": False, "note": False,
+        assert got == {"table": 0, "apply": 0, "list": 0, "status": "승인 대기 중인 항목이 없습니다.", "intro": False, "note": False,
                        "bins": []}, wide
     # 표 묶음이 없는 사람에게 ② 카드가 있으면 묶음 목록만(목록 아래 빈 표 없음)
     got = _run(body, cards=[_card(1, "content")], wide="")
@@ -379,9 +379,9 @@ def test_edit_button_stays_and_toggles_between_open_and_close():
       await api.click(start);
       return { before: before, opened: opened, closed: closed, reopened: look(), posts: api.posts.length };"""
     got = _run(body, cards=[_card(1, "content")], search="?tab=inbox&bin=content")
-    assert got["before"] == {"editor": False, "save": False, "start": True, "label": "고쳐서 승인", "expanded": None}
+    assert got["before"] == {"editor": False, "save": False, "start": True, "label": "수정 후 승인", "expanded": None}
     assert got["opened"] == {"editor": True, "save": True, "start": True, "label": "고치기 닫기", "expanded": "true"}
-    assert got["closed"] == {"editor": False, "save": False, "start": True, "label": "고쳐서 승인", "expanded": "false"}
+    assert got["closed"] == {"editor": False, "save": False, "start": True, "label": "수정 후 승인", "expanded": "false"}
     assert got["reopened"]["label"] == "고치기 닫기" and got["reopened"]["editor"] is True
     assert got["posts"] == 0  # 열고 닫기만으로는 아무것도 안 보낸다
 

@@ -106,12 +106,12 @@ def test_bin_rows_peek_and_empty_line():
     rows, line, none, full = _node("[v.binRows(data.c, data.d), v.emptyLine(data.c), v.emptyLine([]), v.emptyLine(data.f)]",
                                    {"c": cards, "d": display, "f": _cards(names=1, content=1, decide=1, mark=1, calc=1, rules=1)})
     assert [(r["key"], r["title"], r["n"], r["mins"]) for r in rows] == [
-        ("content", "② 새로 들어가거나 바뀌는 지식", 3, 1), ("decide", "③ 사장님이 정해 주실 것", 1, 1), ("rules", "⑥ 규칙 잇기", 1, 1)]
-    assert rows[0]["line"] == "새로 들어가거나 바뀌는 내용이에요. 맞는지만 봐 주세요."
-    assert rows[0]["peek"] == "배운 점 — 지식 1"  # 모르는 묶음(zzz)은 ②
-    assert rows[1]["peek"] == "물어볼 것 — 지식 3 (새로)"
-    assert rows[2]["peek"] == "상판 규격 → 상판 재단"
-    assert line == "① 한글 이름 붙이기 · ④ 같은 값이 적힌 곳 표시 · ⑤ 계산기 제품 · 옵션 은 지금 없어요"
+        ("content", "② 새 지식과 수정된 지식", 3, 1), ("decide", "③ 사장님 결정이 필요한 항목", 1, 1), ("rules", "⑥ 지식 연결", 1, 1)]
+    assert rows[0]["line"] == "새로 등록되거나 수정되는 지식입니다. 내용이 맞는지 확인해 주세요."
+    assert rows[0]["peek"] == "배운 점: 지식 1"  # 모르는 묶음(zzz)은 ②
+    assert rows[1]["peek"] == "물어볼 것: 지식 3 (새 지식)"
+    assert rows[2]["peek"] == "상판 규격의 적용 대상: 상판 재단"
+    assert line == "① 다른 이름 등록, ④ 같은 내용이 적힌 곳 연결, ⑤ 견적 계산기 제품과 옵션에는 지금 처리할 항목이 없습니다."
     assert none == "" and full == ""  # 카드가 0 이면 묶음 글 없이 '승인할 지식 고침이 없어요.'만(F27 · w1-08)
 
 
@@ -137,7 +137,7 @@ def test_phone_split_uses_the_review_judgement_and_summarises_the_pc_box():
     got = _node("(() => { const s = v.phoneSplit(data.c, {c5: true}, r);"
                 " return [s.phone.map(c => c.id), s.pc.map(c => c.id), v.pcSummary(s.pc, data.d)]; })()",
                 {"c": cards, "d": display_table()})
-    assert got == [["c1", "c4"], ["c2", "c3", "c5", "c6"], "배운 점 3 · 연결 1"]
+    assert got == [["c1", "c4"], ["c2", "c3", "c5", "c6"], "배운 점 3건, 연결 1건"]
 
 
 @NODE
@@ -210,13 +210,13 @@ def test_overview_draws_bin_rows_nav_counts_strip_and_bulk(page):
         open: api.shown(api.q('[data-ds-inbox-open]')), url: api.urls[api.urls.length - 1] };"""
     got = _run(page(), body, cards=cards)
     assert got["rows"] == ["names", "content", "decide"]
-    assert got["texts"][1] == ("② 새로 들어가거나 바뀌는 지식2새로 들어가거나 바뀌는 내용이에요. 맞는지만 봐 주세요."
-                               "배운 점 — 지식 1약 1분열기")  # 가짜 DOM 의 글은 칸 사이를 띄우지 않고 잇는다
-    assert got["texts"][-1] == "④ 같은 값이 적힌 곳 표시 · ⑤ 계산기 제품 · 옵션 · ⑥ 규칙 잇기 은 지금 없어요"
+    assert got["texts"][1] == ("② 새 지식과 수정된 지식2새로 등록되거나 수정되는 지식입니다. 내용이 맞는지 확인해 주세요."
+                               "배운 점: 지식 1예상 1분열기")  # 가짜 DOM 의 글은 칸 사이를 띄우지 않고 잇는다
+    assert got["texts"][-1] == "④ 같은 내용이 적힌 곳 연결, ⑤ 견적 계산기 제품과 옵션, ⑥ 지식 연결에는 지금 처리할 항목이 없습니다."
     assert got["nav"] == [["1", False], ["2", False], ["1", False], ["0", True], ["0", True]]  # 0 은 흐리게
     assert got["all"] is False and got["open"] is False
     assert got["strip"] == ["4", "3", "4"] and got["actions"] is False
-    assert got["bulk"] == "등급 A 2개 모두 승인"  # 첫 화면: 표 묶음(①)과 ③ 을 뺀 등급 A
+    assert got["bulk"] == "간단한 제안 2건 모두 승인"  # 첫 화면: 표 묶음(①)과 ③ 을 뺀 등급 A
     assert got["url"] == "/brain?tab=inbox"
 
 
@@ -227,7 +227,7 @@ def test_nothing_to_decide_draws_one_empty_line_and_no_table_or_button(page):
                        bulk: api.shown(api.q('[data-ds-inbox-bulk]')), minutes: api.text(api.q('[data-ds-inbox-stat="minutes"]')),
                        ai: api.shown(api.q('[data-ds-inbox-ai]')) };"""
     got = _run(page(), body, cards=[])
-    assert got == {"bins": ["승인할 지식 고침이 없어요."], "table": 0, "bulk": False, "minutes": "0", "ai": False}
+    assert got == {"bins": ["승인할 지식 수정 제안이 없습니다."], "table": 0, "bulk": False, "minutes": "0", "ai": False}
 
 
 @NODE
@@ -251,10 +251,10 @@ def test_name_table_rows_start_unchecked_and_one_confirm_guards_the_approval(pag
       await api.click(api.q('[data-ds-table-apply]'));
       return { first: first, none: none, cancelled: cancelled, posts: api.posts };"""
     got = _run(page("/brain?tab=inbox&bin=names"), body, cards=cards, search="?tab=inbox&bin=names")
-    assert got["first"] == {"checked": [False, False, False], "disabled": [False, False, True], "label": "체크한 줄 승인",
+    assert got["first"] == {"checked": [False, False, False], "disabled": [False, False, True], "label": "체크한 항목 승인",
                             "bulk": False}
-    assert got["none"] == {"status": "체크한 줄이 없어요.", "confirms": 0, "posts": 0}
-    assert got["cancelled"] == {"confirms": ["체크한 1줄을 승인할까요? 승인하면 바로 바뀌어요(수정 기록은 남아요)."], "posts": 0}
+    assert got["none"] == {"status": "체크한 항목이 없습니다.", "confirms": 0, "posts": 0}
+    assert got["cancelled"] == {"confirms": ["체크한 1건을 승인할까요? 승인하면 바로 반영되고, 이전 내용은 변경 이력에 남습니다."], "posts": 0}
     assert got["posts"][0] == {"url": BULK, "body": {"ids": [10]}}
     assert got["posts"][1]["url"] == "/api/brain/proposals/20/apply"
     assert got["posts"][1]["body"]["edits"] == {"payload.pref_label": "고친 한글 이름"} and len(got["posts"]) == 2
@@ -272,7 +272,7 @@ def test_phone_lists_one_field_cards_and_folds_the_rest_into_the_pc_box(page):
       const before = api.shown(more);
       await api.click(card.querySelector('[data-ds-phone-toggle]'));
       const opened = { more: api.shown(more), chips: card.querySelectorAll('[data-reject-code]').length > 0,
-                       reason: api.text(more).indexOf('이유 · 까닭') >= 0 };
+                       reason: api.text(more).indexOf('이유: 까닭') >= 0 };
       const pcBefore = api.shown(api.q('[data-ds-phone-pc-list]'));
       await api.click(api.q('[data-ds-phone-pc-toggle]'));
       const result = { list: list(), count: api.text(api.q('[data-ds-phone-count]')),
@@ -284,7 +284,7 @@ def test_phone_lists_one_field_cards_and_folds_the_rest_into_the_pc_box(page):
       return result;"""
     got = _run(page(), body, cards=cards, phone=True)
     assert got["list"] == ["c1", "c4"] and got["count"] == "2"
-    assert got["pc"] == ["c2", "c3"] and got["pcTitle"] == "PC 에서 볼 것 2" and got["pcShown"] == [False, True]
+    assert got["pc"] == ["c2", "c3"] and got["pcTitle"] == "PC에서 처리할 항목 2" and got["pcShown"] == [False, True]
     assert got["approve"] == 0  # PC 에서 볼 것에는 승인 단추가 없다
     assert got["before"] is False and got["opened"] == {"more": True, "chips": True, "reason": True}
     assert got["posts"] == [{"url": "/api/brain/proposals/10/apply", "body": {"base_version": 1}}]  # 못 잰 시간은 싣지 않는다
@@ -298,7 +298,7 @@ def test_phone_shows_three_cards_then_more(page):
       await api.click(api.q('[data-ds-phone-more]'));
       return { first: first, after: shown(), more: api.shown(api.q('[data-ds-phone-more]')) };"""
     got = _run(page(), body, cards=_cards(content=5), phone=True)
-    assert got == {"first": {"shown": 3, "more": "2개 더 보기"}, "after": 5, "more": False}
+    assert got == {"first": {"shown": 3, "more": "2건 더 보기"}, "after": 5, "more": False}
 
 
 @NODE
@@ -319,16 +319,16 @@ def test_open_bin_is_kept_in_the_address_and_switched_from_the_nav(page):
       await api.click(api.q('[data-ds-nav="inbox"]'));
       return { start: start, back: back, opened: opened, nav: nav, all: state() };"""
     got = _run(page("/brain?tab=inbox&bin=content"), body, cards=cards, search="?tab=inbox&bin=content")
-    assert got["start"] == {"title": "② 새로 들어가거나 바뀌는 지식", "bins": False, "back": True, "erp": False, "cards": ["c1"],
+    assert got["start"] == {"title": "② 새 지식과 수정된 지식", "bins": False, "back": True, "erp": False, "cards": ["c1"],
                             "url": "/brain?tab=inbox&bin=content"}
-    assert got["back"]["title"] == "지식 고침" and got["back"]["bins"] is True and got["back"]["url"] == "/brain?tab=inbox"
+    assert got["back"]["title"] == "지식 수정" and got["back"]["bins"] is True and got["back"]["url"] == "/brain?tab=inbox"
     assert got["back"]["erp"] is True and got["opened"]["url"] == "/brain?tab=inbox&bin=content"
     assert got["nav"]["url"] == "/brain?tab=inbox&bin=names" and got["nav"]["picked"] == "page"
-    assert got["nav"]["title"] == "① 한글 이름 붙이기" and got["nav"]["cards"] == []  # ① 은 표 한 장(ADMIN)
+    assert got["nav"]["title"] == "① 다른 이름 등록" and got["nav"]["cards"] == []  # ① 은 표 한 장(ADMIN)
     assert got["all"]["url"] == "/brain?tab=inbox" and got["all"]["bins"] is True
     plain = """return { title: api.text(api.q('[data-ds-inbox-title]')), url: api.urls[api.urls.length - 1] };"""
     for search in ("?tab=inbox&bin=zzz", "?tab=inbox&bin=mark", "?tab=inbox&bin=later"):  # 없는 · 빈 묶음 · 접은 것 없음
-        assert _run(page(), plain, cards=cards, search=search) == {"title": "지식 고침", "url": "/brain?tab=inbox"}, search
+        assert _run(page(), plain, cards=cards, search=search) == {"title": "지식 수정", "url": "/brain?tab=inbox"}, search
 
 
 @NODE
@@ -366,17 +366,17 @@ def test_card_edit_reject_later_and_grade_b_confirm(page):
       return { before: before, opened: opened, closed: closed, sent: sent, chips: chips, blocked: blocked, applied: applied,
                later: later };"""
     got = _run(page("/brain?tab=inbox&bin=content"), body, cards=cards, search="?tab=inbox&bin=content")
-    assert got["before"] == {"editor": False, "save": False, "label": "고쳐서 승인", "expanded": None}
-    assert got["opened"] == {"editor": True, "save": True, "label": "고치기 닫기", "expanded": "true"}
-    assert got["closed"] == {"editor": False, "save": False, "label": "고쳐서 승인", "expanded": "false"}
+    assert got["before"] == {"editor": False, "save": False, "label": "수정 후 승인", "expanded": None}
+    assert got["opened"] == {"editor": True, "save": True, "label": "수정 닫기", "expanded": "true"}
+    assert got["closed"] == {"editor": False, "save": False, "label": "수정 후 승인", "expanded": "false"}
     assert got["sent"] == 0
     assert got["chips"] and not {"knowledge_right", "outside_right", "both_right"} & set(got["chips"])
-    assert got["blocked"] == {"posts": 0, "status": "등급 B 제안이에요 — 핵심 값을 보고 확인 칸을 눌러 주세요."}
+    assert got["blocked"] == {"posts": 0, "status": "중요한 값이 바뀌는 제안입니다. 바뀌는 값을 확인하고 확인란에 체크해 주세요."}
     assert got["applied"] == {"url": "/api/brain/proposals/20/apply",
                               "body": {"base_version": 1, "confirm": {"field": "name", "value": "새 이름"}}}
-    assert got["later"]["cards"] == ["c2"] and got["later"]["folded"] == ["c1"] and got["later"]["title"] == "나중에 볼 것 1개"
+    assert got["later"]["cards"] == ["c2"] and got["later"]["folded"] == ["c1"] and got["later"]["title"] == "보류한 항목 1건"
     assert got["later"]["nav"] == "1"
-    assert got["later"]["view"] == {"title": "나중에 볼 것", "cards": ["c1"], "url": "/brain?tab=inbox&bin=later"}
+    assert got["later"]["view"] == {"title": "보류한 항목", "cards": ["c1"], "url": "/brain?tab=inbox&bin=later"}
 
 
 @NODE

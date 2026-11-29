@@ -60,19 +60,19 @@ def test_bins_are_decided_by_what_changes(op, item_type, fields, link_kind, want
 def test_meaning_is_one_warning_line_and_drops_the_price_warning_when_amounts_cannot_change():
     from foms.services.brain.display import INBOX_NOTE
     names = approval_meaning("update", "price_rule", "names")
-    assert names == "이름 · 비슷한 말만 바뀌어요. 글 · 금액은 그대로예요." and "금액이 바뀔 수 있어요" not in names
-    assert approval_meaning("update", "price_rule", "content") == "손님에게 가는 금액이 바뀔 수 있어요. 숫자를 확인해 주세요."
-    assert approval_meaning("link_add", None, "mark") == "표시만 해요. 글 · 금액은 그대로예요."
-    assert approval_meaning("create", "template") == "손님에게 그대로 나가는 글이에요."
+    assert names == "이름만 바뀝니다(다른 이름 포함). 안내 내용과 금액은 바뀌지 않습니다." and "금액이 바뀔 수 있습니다" not in names
+    assert approval_meaning("update", "price_rule", "content") == "고객에게 안내하는 금액이 바뀔 수 있습니다. 숫자를 확인해 주세요."
+    assert approval_meaning("link_add", None, "mark") == "표시만 바뀝니다. 안내 내용과 금액은 바뀌지 않습니다."
+    assert approval_meaning("create", "template") == "고객에게 그대로 나가는 문구입니다."
     assert approval_meaning("update", "lesson") == ""  # 되풀이 안내는 카드에 없다(대조군)
-    assert "승인하면" in INBOX_NOTE and "수정 기록" in INBOX_NOTE  # 위에 한 번만
+    assert "승인하면" in INBOX_NOTE and "변경 이력" in INBOX_NOTE  # 위에 한 번만
 
 
 def test_label_changes_of_a_type_without_schema_are_shown_as_named_rows_not_json():
     rows = diff_rows("template", LABELS_ONLY)
     assert [(r["label"], r["after"]) for r in rows] == [("한글 이름", "첫인사 상용구"), ("비슷한 말", ["인사말"])]
     mixed = diff_rows("template", _payload({"doc_id": "x"}, {"doc_id": "y", "pref_label": "가"}))
-    assert [r["label"] for r in mixed] == ["한글 이름", "그 밖 세부 칸"]  # 이름표 밖 칸은 한 줄로(대조군)
+    assert [r["label"] for r in mixed] == ["한글 이름", "기타 세부 항목"]  # 이름표 밖 칸은 한 줄로(대조군)
 
 
 def test_inbox_cards_carry_bin_and_korean_title(app):
@@ -85,7 +85,7 @@ def test_inbox_cards_carry_bin_and_korean_title(app):
     db_session.commit()
     cards = {c["main"]["id"]: c for c in inbox(db_session, viewer_of(admin), now=LATER)["cards"]}
     assert cards[labels.id]["bin"] == "names" and cards[labels.id]["title"] == "여닫이 문"
-    assert "글 · 금액은 그대로" in cards[labels.id]["main"]["meaning"]
+    assert "안내 내용과 금액은 바뀌지 않습니다" in cards[labels.id]["main"]["meaning"]
     price = cards[world["changes"]["price"]]
     assert price["bin"] == "content" and price["title"] == price["name"]  # 한글 이름이 없으면 이름(대조군)
 
@@ -213,7 +213,7 @@ def test_content_card_carries_sentence_price_line_and_who_can_see(app):
     assert cards[made.id]["bin"] == "content"
     assert main["sentence"] == "손잡이를 바꾸는 옵션이에요. 금액은 견적 계산기 값을 따라요."
     assert len(main["prices"]) == 1 and main["prices"][0]["exists"] is True and "300" in main["prices"][0]["value"]
-    assert main["visible_to"] == "내부 모두"
+    assert main["visible_to"] == "내부 직원 모두"
     shipping = cards[world["changes"]["price"]]["main"]  # 글 고침 제안 — 새 글, 계산기 자리 없음(대조군)
     assert shipping["sentence"] == "지역별 운임 새 기준" and shipping["prices"] == []
 

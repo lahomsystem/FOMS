@@ -105,26 +105,26 @@ def test_cs_run_step_states_follow_the_turn(staff):
     db_session.commit()
     steps = _steps(staff["admin"])
     assert [(s["what"], s["state"]) for s in steps] == [
-        ("손님 글 읽기", "done"), ("초안 쓰기", "skipped"), ("위험 검사", "warn"), ("할 일 제안", "done"),
+        ("고객 메시지 읽기", "done"), ("초안 쓰기", "skipped"), ("위험 문장 검사", "warn"), ("업무 제안", "done"),
         ("승인 대기", "wait")]
-    assert steps[-1]["detail"] == "1개 · 승인 전에는 안 바뀌어요"
+    assert steps[-1]["detail"] == "1건, 승인 전에는 바뀌지 않습니다"
 
 
 def test_failed_turn_ends_on_a_failed_step(staff):
     _turn(state="failed", error_code="error", check_codes=None)
     steps = _steps(staff["admin"])
-    assert [(s["what"], s["state"]) for s in steps] == [("손님 글 읽기", "done"), ("초안 쓰기", "failed")]
+    assert [(s["what"], s["state"]) for s in steps] == [("고객 메시지 읽기", "done"), ("초안 쓰기", "failed")]
 
 
 def test_evidence_steps_appear_only_when_the_turn_left_keys(staff):
     turn = _turn(check_codes=[])
     whats = [s["what"] for s in _steps(staff["admin"])]
-    assert "손님 · 주문 찾기" not in whats and "회사 지식 찾기" not in whats  # 남긴 것이 없으면 지어내지 않는다
+    assert "고객과 주문 조회" not in whats and "회사 지식 검색" not in whats  # 남긴 것이 없으면 지어내지 않는다
     record_uses(db_session, ["common/door", "erp:order/5"], READER_CS_DRAFT, "cs_turn", turn.id, now_utc_naive())
     db_session.commit()
     steps = _steps(staff["admin"])
-    assert [s["what"] for s in steps][:4] == ["손님 글 읽기", "손님 · 주문 찾기", "회사 지식 찾기", "초안 쓰기"]
-    assert steps[1]["tool"] == "erp.order.find" and steps[1]["detail"] == "주문 #5 · 손님 정보 가림"
+    assert [s["what"] for s in steps][:4] == ["고객 메시지 읽기", "고객과 주문 조회", "회사 지식 검색", "초안 쓰기"]
+    assert steps[1]["tool"] == "erp.order.find" and steps[1]["detail"] == "주문 #5, 고객 정보 가림"
     assert steps[2]["tool"] == "knowledge.search" and "여닫이 문짝" in steps[2]["detail"]
     assert all(s["state"] == "done" for s in steps)
 
@@ -176,8 +176,8 @@ def test_running_eval_shows_no_verdict_until_it_ends(staff):
     _eval_run(evals.RUNNING, 17)
     view = evals_view.eval_view(db_session, viewer_of(_user(staff["admin"])), now=now_utc_naive(), erp=False)
     assert view["running"] is True
-    assert view["rows"][0]["verdict"] == {"text": "도는 중", "tone": "primary"}
-    assert view["rows"][0]["text"].endswith("17/40개 봄") and view["rows"][0]["pct"] == 71
+    assert view["rows"][0]["verdict"] == {"text": "진행 중", "tone": "primary"}
+    assert view["rows"][0]["text"].endswith("전체 40문제 중 17문제 채점") and view["rows"][0]["pct"] == 71
     _eval_run(evals.DONE, 40)
     view = evals_view.eval_view(db_session, viewer_of(_user(staff["admin"])), now=now_utc_naive(), erp=False)
     assert view["rows"][0]["verdict"] == {"text": "통과", "tone": "success"}
@@ -197,9 +197,9 @@ def test_ask_eval_keeps_only_numbers_and_shows_on_the_ask_screen(app, staff):
     assert set(stored) == {"at", "mode", "answerable", "hit", "unanswerable", "unknown_ok", "unsupported", "passed"}
     view = client.get(f"{BASE}/ask").get_json()["data"]["evals"]
     row = view["rows"][0]
-    assert row["label"] == "물어보기 평가 40개" and row["pct"] == 90 and row["verdict"] == {"text": "통과", "tone": "success"}
-    assert row["text"] == "맞힘 90% · 기준 80% · 근거 없는 답 0 · 기준 0 · 지식에 없는 질문 '모름' 10/10"
-    assert view["last"]["status_label"] == "답까지" and view["note"] == ""
+    assert row["label"] == "물어보기 평가 40문제" and row["pct"] == 90 and row["verdict"] == {"text": "통과", "tone": "success"}
+    assert row["text"] == "30문제 중 27문제 정답(90%, 통과 기준 80%). 근거 없는 답 0건(기준 0건). 지식에 없는 질문 10문제 중 10문제를 '모름'으로 답함"
+    assert view["last"]["status_label"] == "답변까지" and view["note"] == ""
     with pytest.raises(ValueError):
         ask_eval.record_ask_eval(db_session, {**score, "hit": 31}, mode="answer", now=now_utc_naive())
 
@@ -233,11 +233,11 @@ def test_instructions_come_from_each_agents_own_place_and_hold_no_secrets(app, s
     assert got["cs"]["kind"] == "prompt" and "꼭 지킬 것" in got["cs"]["sections"][0]["text"]
     assert got["ask"]["kind"] == "prompt" and "FOMS 회사 지식 물어보기" in got["ask"]["sections"][0]["text"]
     assert "{key}" not in got["ask"]["sections"][1]["text"]
-    assert got["ops"]["kind"] == "rules" and re.search(r"^O1 · .+ → '.+' 제안 \(지금 수준 1 초안\)$",
+    assert got["ops"]["kind"] == "rules" and re.search(r"^.+: '.+' 제안\(현재 수준 1 초안\)$",
                                                         got["ops"]["sections"][0]["text"], flags=re.M)
-    assert got["schedule"]["sections"][0]["text"].startswith("S1 · ")
+    assert re.match(r"^.+: '.+' 제안\(현재 수준 ", got["schedule"]["sections"][0]["text"])
     assert got["drawing"] == {"key": "drawing", "label": "도면 AI 팀원", "kind": "outside",
-                              "note": "도면 AI 팀원의 지시문은 FOMS 저장소 밖의 주 1회 루틴에 있어서 여기서 볼 수 없어요.",
+                              "note": "도면 AI 팀원의 지시문은 FOMS 밖에서 일주일에 한 번 실행되는 작업에 있어 여기서 볼 수 없습니다.",
                               "sections": []}
     text = json.dumps(got, ensure_ascii=False)
     for shape in _SECRET_SHAPES:

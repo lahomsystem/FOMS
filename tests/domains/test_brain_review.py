@@ -265,7 +265,7 @@ def test_still_true_bumps_checked_and_stale_dates_through_the_apply_action(world
     fit = admin_list["items"][0]
     assert (fit["overdue"], fit["stale_after"], fit["open"]) == (True, "2026-09-29", False)
     assert admin_list["counts"] == {"overdue": 1, "soon": 1, "total": 2,
-                                    "line": "다시 볼 지식 2개 — 확인 날 지남 1개 · 7일 안 1개"}
+                                    "line": "다시 확인할 지식 2건(확인일 지남 1건, 7일 안에 확인할 지식 1건)"}
     assert recheck_list(db_session, viewer_of(who["cs_mgr"]), today=TODAY)["items"] == []  # 공통 바탕은 ADMIN 몫
     result = confirm_still_true(db_session, "common/fit", actor=who["admin"], version=1, view_ms=900, now=LATER)
     row = current_object(db_session, "common/fit")
@@ -397,4 +397,4 @@ def test_card_shows_scoped_similar_cases_touches_meaning_and_phone_rule(world):
     assert admin_card["similar"]["count"] == 2 and admin_card["touches"]["total"] == 2  # 대조군
     price = next(cd for cd in _cards(admin) if cd["main"]["id"] == ch["price"])["main"]
     assert price["phone_ok"] is True and price["confirm"] == {"field": "text", "value": "지역별 운임 새 기준"}
-    assert "금액이 바뀔 수 있어요" in price["meaning"]
+    assert "금액이 바뀔 수 있습니다" in price["meaning"]

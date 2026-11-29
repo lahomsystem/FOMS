@@ -93,7 +93,7 @@
 
   /** 작은 탭 — panes: [{key, label, nodes}], first = 처음 고를 key. [탭 줄, 몸] 을 돌려준다. */
   function tabs(panes, first) {
-    var bar = el('div', { cls: 'f-tabs', attrs: { role: 'tablist', 'aria-label': '상세 나누기' } });
+    var bar = el('div', { cls: 'f-tabs', attrs: { role: 'tablist', 'aria-label': '상세 정보 탭' } });
     var box = el('div', { cls: 'f-col f-gap16' });
     panes.forEach(function (pane) {
       var on = pane.key === first;
@@ -116,7 +116,7 @@
 
   /** 길 표시 — parts: [{text, kind?, id?}](마지막이 지금 · kind 가 있는 앞 줄만 누를 수 있다 — 'home' = 처음 고를 것). */
   function crumbs(parts) {
-    var nav = el('div', { cls: 'f-breadcrumbs', attrs: { 'aria-label': '길' } });
+    var nav = el('div', { cls: 'f-breadcrumbs', attrs: { 'aria-label': '현재 위치' } });
     parts.forEach(function (part, i) {
       if (i) nav.appendChild(icon('chevron-right'));
       if (i === parts.length - 1) nav.appendChild(el('span', { cls: 'f-current', text: part.text }));
@@ -157,7 +157,7 @@
     });
     if (model.erp) {
       box.appendChild(el('div', { cls: 'f-nav-heading f-row-nw', children: [
-        document.createTextNode('ERP 물건 종류 ' + model.erp.length), tag('새로 붙음', 'primary', { extra: 'f-push' })] }));
+        document.createTextNode('ERP 정보 종류 ' + model.erp.length), tag('신규', 'primary', { extra: 'f-push' })] }));
       model.erp.forEach(function (t) {
         box.appendChild(pickButton('erp', t.type, [icon(t.icon), el('span', { cls: 'fb-onto-name', text: t.label }),
                                                    t.sub ? el('span', { cls: 'f-small f-push fb-onto-sub', text: t.sub,
@@ -205,9 +205,9 @@
   }
 
   function failNode(f) {
-    var need = el('span', { cls: 'f-row f-gap4 fb-onto-need', children: [small('모자람')].concat(
+    var need = el('span', { cls: 'f-row f-gap4 fb-onto-need', children: [small('부족한 것')].concat(
       f.missing.map(function (m) { return tag(m.label, 'danger'); }),
-      f.erpFix ? [tag('ERP 붙으면 풀림', 'primary')] : []) });
+      f.erpFix ? [tag('ERP 연결 시 해결', 'primary')] : []) });
     return el('li', { cls: 'f-col f-gap4', children: [
       el('span', { cls: 'f-row-nw f-top', children: [el('span', { cls: 'f-mono f-muted', text: f.id }),
                                                      el('span', { cls: 'f-small', text: f.question })] }), need] });
@@ -219,22 +219,22 @@
     var left = ov.fails(summary.cq, 5);
     dom.clear(box);
     box.appendChild(el('div', { cls: 'f-col', children: [
-      el('div', { cls: 'f-row', children: [el('span', { cls: 'f-h2 f-num', text: sc.text }), el('span', { cls: 'f-muted', text: '맞게 답함' }),
+      el('div', { cls: 'f-row', children: [el('span', { cls: 'f-h2 f-num', text: sc.text }), el('span', { cls: 'f-muted', text: '정답' }),
                                            sc.change ? tag(sc.change, 'success', { extra: 'f-push' }) : null] }),
       el('progress', { cls: 'fb-onto-progress', attrs: { max: Math.max(sc.total, 1), value: sc.answered,
-                                                         'aria-label': sc.total + '개 중 ' + sc.answered + '개 맞게 답함' } }),
+                                                         'aria-label': sc.total + '개 중 ' + sc.answered + '개 정답' } }),
       el('span', { cls: 'f-help', text: sc.help + '.' })] }));
     if (summary.erp) {
       box.appendChild(el('div', { cls: 'f-callout f-callout-primary', attrs: { 'data-onto-erp-note': '1' }, children: [
         icon('data-lineage'), el('div', { cls: 'f-small', children: [
-          el('div', { cls: 'f-callout-title', text: 'ERP 물건이 필요한 질문 ' + summary.erp.cq_erp }),
-          document.createTextNode("주문 · 일정을 읽기만 해도 풀리는 질문이에요. 읽기 도구가 있는 재료는 '있음'으로 세요.")] })] }));
+          el('div', { cls: 'f-callout-title', text: 'ERP 정보가 필요한 질문 ' + summary.erp.cq_erp }),
+          document.createTextNode("주문과 일정 정보를 읽기만 해도 답할 수 있는 질문입니다. AI가 읽을 수 있는 ERP 정보는 '있음'으로 셉니다.")] })] }));
     }
-    var list = el('section', { cls: 'f-col', attrs: { 'aria-label': '아직 못 푸는 질문' }, children: [
-      el('div', { cls: 'f-row', children: [el('h2', { cls: 'f-h6', text: '아직 못 푸는 질문' }),
-                                           small(left.total + '개 중 ' + left.rows.length, 'f-push')] })] });
+    var list = el('section', { cls: 'f-col', attrs: { 'aria-label': '아직 답하지 못하는 질문' }, children: [
+      el('div', { cls: 'f-row', children: [el('h2', { cls: 'f-h6', text: '아직 답하지 못하는 질문' }),
+                                           small(left.total + '개 중 ' + left.rows.length + '개', 'f-push')] })] });
     if (left.rows.length) list.appendChild(el('ul', { cls: 'f-col f-gap12', children: left.rows.map(failNode) }));
-    else list.appendChild(small('모자란 질문이 없어요.'));
+    else list.appendChild(small('지식이 부족한 질문이 없습니다.'));
     list.appendChild(el('button', { cls: 'fb-onto-link f-small', text: sc.total + '개 모두 보기',
                                     attrs: { type: 'button', 'data-onto-kind': 'cq', 'data-onto-id': 'all' } }));
     box.appendChild(list);
@@ -255,13 +255,13 @@
     if (!detail) return;
     var src = detail.source || {};
     var kv = el('dl', { cls: 'f-kv f-small' });
-    [['값', '지금 FOMS 표 그대로 · 새 표 없음'], ['정본', code(src.text)], ['읽는 길', readPath(src.read_path, detail.read_note)],
-     ['쓰는 길', detail.actions.length ? '할 일 ' + detail.actions.length + ' → 지금 기능' : '없음'],
-     ['바뀐 기록', src.history ? code(src.history) : '']].forEach(function (row) {
+    [['값', '지금 FOMS 표를 그대로 씁니다. 새로 만든 표는 없습니다.'], ['원본', code(src.text)], ['읽는 방법', readPath(src.read_path, detail.read_note)],
+     ['쓰는 방법', detail.actions.length ? '업무 ' + detail.actions.length + '개(지금 있는 기능을 그대로 씀)' : '없음'],
+     ['변경 이력', src.history ? code(src.history) : '']].forEach(function (row) {
       kv.appendChild(el('dt', { text: row[0] }));
       kv.appendChild(row[1] && row[1].nodeType ? el('dd', { children: [row[1]] }) : el('dd', { text: row[1] || '—' }));
     });
-    box.appendChild(el('h2', { cls: 'f-h6', text: '정본 자리 — ' + detail.label }));
+    box.appendChild(el('h2', { cls: 'f-h6', text: '원본 위치: ' + detail.label }));
     box.appendChild(kv);
   }
 

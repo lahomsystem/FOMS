@@ -194,6 +194,6 @@ def test_review_lines_use_shown_names_and_the_word_knowledge():
                 " r.summary({type: 'term', name: 'x', main: {op: 'link_add', fields: [], link: data.bare}}, {}),"
                 " r.touchText({total: 1, items: [{name: '가지 낱말'}]}, 0, {}), r.touchText({total: 0, items: []}, 0, {})]",
                 {"named": named, "bare": bare})
-    assert got[0].endswith(": 넷째 낱말 → 윗 낱말") and "common/" not in got[0]
-    assert got[1].endswith(": a → b")  # 대조군: 이름 없으면 지금처럼 키
-    assert got[2] == "이어진 지식 1개: 가지 낱말" and got[3] == "함께 닿는 지식 없음"
+    assert got[0].endswith(" · 넷째 낱말의 broader: 윗 낱말") and "common/" not in got[0]
+    assert got[1].endswith(" · a의 broader: b")  # 대조군: 이름 없으면 지금처럼 키
+    assert got[2] == "연결된 지식 1개: 가지 낱말" and got[3] == "연결된 지식 없음"

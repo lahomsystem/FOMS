@@ -11,19 +11,19 @@
 <link rel="stylesheet" href="{{ asset_url('css/contexts/brain/ds/brain-ds-agents-evals.css') }}">
 <div class="f-col f-gap12 fb-evals" data-ds-evals data-detail-url="{{ url_for('ai_staff_api.ai_staff_detail', key='cs') }}"
      {%- if is_admin %} data-run-url="{{ url_for('ai_staff_api.ai_staff_evals_run') }}" data-settings-url="{{ url_for('ai_staff_api.ai_staff_evals_settings') }}"{% endif %}>
-  <p class="f-small f-muted" data-ds-evals-note role="status" aria-live="polite">불러오는 중이에요…</p>
+  <p class="f-small f-muted" data-ds-evals-note role="status" aria-live="polite">불러오는 중입니다…</p>
   <div class="f-col f-gap12" data-ds-evals-rows hidden></div>
   <p class="f-row-nw f-top f-small f-muted fb-evals-last" data-ds-evals-last hidden></p>
   {%- if is_admin %}
   <div class="f-col fb-evals-marks" data-ds-evals-marks data-marks-url="{{ url_for('ai_staff_api.ai_staff_evals_marks') }}" hidden>
     <p class="f-small fb-evals-marks-count" data-ds-evals-marks-count role="status" aria-live="polite"></p>
-    <ol class="fb-evals-marks-list" data-ds-evals-marks-list aria-label="채점할 차례"></ol>
+    <ol class="fb-evals-marks-list" data-ds-evals-marks-list aria-label="채점할 상담"></ol>
   </div>
   <form class="fb-evals-form" data-ds-evals-form hidden novalidate aria-label="시험 설정">
-    <label class="f-field"><span class="f-label">한 번 돈 상한(달러)</span><input class="f-input" name="cap_usd" inputmode="decimal" autocomplete="off"></label>
-    <label class="f-field"><span class="f-label">지난 상담 수</span><input class="f-input" name="past_size" type="number" min="0" step="1"></label>
-    <label class="f-field"><span class="f-label">위험 문장 수</span><input class="f-input" name="risk_size" type="number" min="0" step="1"></label>
-    <label class="f-field"><span class="f-label">지난 상담 기준(%)</span><input class="f-input" name="past_target_pct" type="number" min="0" max="100" step="1"></label>
+    <label class="f-field"><span class="f-label">시험 1회 비용 한도(달러)</span><input class="f-input" name="cap_usd" inputmode="decimal" autocomplete="off"></label>
+    <label class="f-field"><span class="f-label">지난 상담 문제 수</span><input class="f-input" name="past_size" type="number" min="0" step="1"></label>
+    <label class="f-field"><span class="f-label">위험 문장 문제 수</span><input class="f-input" name="risk_size" type="number" min="0" step="1"></label>
+    <label class="f-field"><span class="f-label">지난 상담 통과 기준(%)</span><input class="f-input" name="past_target_pct" type="number" min="0" max="100" step="1"></label>
     <button class="f-btn" type="submit">{{ ds.icon('tick') }}저장</button>
   </form>
   {%- endif %}

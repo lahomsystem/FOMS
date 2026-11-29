@@ -104,7 +104,7 @@
       li.appendChild(dom.el('span', { cls: 'f-tag ' + sv.toneCls(row.tone), text: row.state }));
       list.appendChild(li);
     });
-    if (!(usage.recent || []).length) list.appendChild(dom.el('li', { cls: 'f-small f-muted', text: '지난 2주 동안 쓰인 기록이 없어요.' }));
+    if (!(usage.recent || []).length) list.appendChild(dom.el('li', { cls: 'f-small f-muted', text: '지난 2주 동안 사용한 기록이 없습니다.' }));
     return list;
   }
 
@@ -133,7 +133,7 @@
       if (c.note) li.appendChild(dom.el('span', { cls: 'f-small f-muted fb-erp-note', text: c.note }));
       list.appendChild(li);
     });
-    if (!(usage.erp_links || []).length) list.appendChild(dom.el('li', { cls: 'f-small f-muted', text: '이어진 ERP 물건이 없어요.' }));
+    if (!(usage.erp_links || []).length) list.appendChild(dom.el('li', { cls: 'f-small f-muted', text: '연결된 ERP 항목이 없습니다.' }));
     return list;
   }
 
@@ -144,14 +144,14 @@
     if (!url || !body) return;
     var res = await dom.getJson(url);
     if (!res.ok || !res.data || !res.data.by_reader) {
-      dom.setStatus(status, res.ok ? '쓰인 곳을 읽지 못했어요.' : res.error, 'error');
+      dom.setStatus(status, res.ok ? '사용처를 불러오지 못했습니다.' : res.error, 'error');
       return;
     }
     dom.clear(body);
     body.appendChild(bars(res.data));
     body.appendChild(recent(res.data));
     body.appendChild(dom.el('hr', { cls: 'f-divider' }));
-    body.appendChild(dom.el('span', { cls: 'f-h6', text: 'ERP 물건과 이어짐' }));
+    body.appendChild(dom.el('span', { cls: 'f-h6', text: '연결된 ERP 항목' }));
     body.appendChild(erpLinks(res.data));
   }
 

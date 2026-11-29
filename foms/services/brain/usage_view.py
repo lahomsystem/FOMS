@@ -44,11 +44,11 @@ USAGE_DAYS, RECENT, _SCAN, _TEXT_CHARS, _MAX_LINKS = 14, 4, 12, 60, 8
 _KST = datetime.timedelta(hours=9)
 _READER_LABELS = {READER_CS_DRAFT: AGENTS["cs"].label, READER_CHATBOT: AGENTS["ask"].label}
 #: 상담 차례 끝난 꼴 → (화면 말, 꼬리표 색 갈래). 아직 끝나지 않은 차례는 '초안'.
-_TURN_STATES = {"as_is": ("보냄", "success"), "edited": ("고쳐 보냄", "primary"), "direct": ("직접 답함", "warning"),
-                "copied": ("복사함", "primary"), "discarded": ("버림", "danger")}
+_TURN_STATES = {"as_is": ("보냄", "success"), "edited": ("수정 후 보냄", "primary"), "direct": ("직원이 직접 답변", "warning"),
+                "copied": ("복사함", "primary"), "discarded": ("사용 안 함", "danger")}
 _PROPOSAL_STATES = {"open": ("승인 대기", "primary"), "executing": ("실행 중", "primary"), "executed": ("승인", "success"),
-                    "failed": ("실패", "danger"), "rejected": ("거절", "danger"), "expired": ("기간 끝남", "warning"),
-                    "superseded": ("새 제안으로 바뀜", "warning")}
+                    "failed": ("실패", "danger"), "rejected": ("거절", "danger"), "expired": ("기한 지남", "warning"),
+                    "superseded": ("새 제안으로 대체됨", "warning")}
 _LINK_KINDS = ("applies_to", "at_step")
 
 
@@ -92,14 +92,14 @@ def _proposal_row(row: ErpActionProposal) -> tuple[str, str, str, str]:
     """할 일 제안 → (제안한 AI 직원 이름, 제목, 상태, 색 갈래)."""
     spec = ACTIONS.get(row.action)
     agent = agent_of(row.proposed_by)
-    title = (spec.label if spec is not None else "할 일") + (f" · 주문 #{row.order_id}" if row.order_id else "")
+    title = (spec.label if spec is not None else "업무") + (f" · 주문 #{row.order_id}" if row.order_id else "")
     state, tone = _PROPOSAL_STATES.get(row.status, ("승인 대기", "primary"))
     return agent.label if agent is not None else "사람", title, state, tone
 
 
 def _question_row(row: BrainQuestion) -> tuple[str, str, str, str]:
     """물어보기 질문 → (읽은 쪽 이름, 가린 질문, 상태, 색 갈래). 묻는 사람은 싣지 않는다."""
-    state, tone = ("모름", "warning") if row.unknown else ("답함", "success")
+    state, tone = ("답변 못 함", "warning") if row.unknown else ("답변함", "success")
     return _READER_LABELS[READER_CHATBOT], _safe(row.masked_question), state, tone
 
 
@@ -150,12 +150,12 @@ def _erp_link(item_type: str, name: str, payload: Any) -> Optional[dict[str, Any
     if item_type == "product_line":
         target = get_type("erp:order_item")
         return {"rel": "applies_to", "type": target.type, "type_label": target.label, "label": name,
-                "note": "주문 품목 이름과 이어져요"}
+                "note": "주문 품목 이름으로 연결됩니다"}
     stage = payload.get("erp_stage") if isinstance(payload, dict) else None
     if item_type == "process_step" and stage in STAGE_LABELS:
         target = get_type("erp:order")
         return {"rel": "at_step", "type": target.type, "type_label": target.label, "label": name,
-                "note": f"ERP 단계 · {STAGE_LABELS[stage]}", "stage": stage}
+                "note": f"ERP 단계: {STAGE_LABELS[stage]}", "stage": stage}
     return None
 
 

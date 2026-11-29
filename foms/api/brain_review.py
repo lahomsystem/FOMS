@@ -122,7 +122,7 @@ def _act(choose: Callable[[], Any], body: Mapping[str, Any], allowed: tuple[str,
     except SQLAlchemyError:
         db.rollback()
         logger.warning("[회사 지식 쓰기] DB 오류 endpoint=%s", request.endpoint)
-        return _reply(500, None, "저장하지 못했어요. 잠시 뒤 다시 해 주세요.")
+        return _reply(500, None, "저장하지 못했습니다. 잠시 후 다시 시도해 주세요.")
     return _reply(200, data, None)
 
 

@@ -43,27 +43,27 @@ SCOPE_EVERY = "all"
 ANALYZING, READY, ASKED, APPLIED, PARTIAL = "analyzing", "ready", "asked", "applied", "partial"
 REVERTED, DISCARDED, FAILED = "reverted", "discarded", "failed"
 STATUS_LABELS: dict[str, str] = {
-    ANALYZING: "분석 중", READY: "미리 보기", ASKED: "되물음", APPLIED: "반영됨", PARTIAL: "일부 반영",
-    REVERTED: "되돌림", DISCARDED: "버림", FAILED: "분석 못 함",
+    ANALYZING: "분석 중", READY: "확인 대기", ASKED: "답변 필요", APPLIED: "반영 완료", PARTIAL: "일부 반영",
+    REVERTED: "되돌림", DISCARDED: "폐기", FAILED: "분석 실패",
 }
-KIND_LABELS: dict[str, str] = {"update": "고침", "create": "새로 만듦", "retire": "은퇴", "link_add": "연결 더하기",
-                               "link_remove": "연결 빼기", "setting": "AI 직원 설정"}
+KIND_LABELS: dict[str, str] = {"update": "수정", "create": "새로 등록", "retire": "사용 종료", "link_add": "연결 추가",
+                               "link_remove": "연결 해제", "setting": "AI 직원 설정"}
 STATE_LABELS: dict[str, str] = {
-    STATE_PREVIEW: "고칠 것", STATE_BLOCKED: "못 고침", "skipped": "뺌", STATE_APPLIED: "고침", STATE_PENDING: "승인 대기",
-    STATE_FAILED: "실패", STATE_REVERTED: "되돌림", STATE_REVERT_BLOCKED: "되돌리지 못함", "withdrawn": "거둠",
+    STATE_PREVIEW: "반영 예정", STATE_BLOCKED: "반영 불가", "skipped": "제외", STATE_APPLIED: "반영 완료", STATE_PENDING: "승인 대기",
+    STATE_FAILED: "실패", STATE_REVERTED: "되돌림", STATE_REVERT_BLOCKED: "되돌리지 못함", "withdrawn": "철회",
     "rejected": "거절됨",
 }
 #: 실패 코드 머리 → 화면 말(분석 실패 — 묶음 ``error_code``).
 ERROR_TEXTS: dict[str, str] = {
-    "money_cap": "오늘 문장으로 고치기 돈 상한에 닿았어요 — 내일 다시 넣어 주세요.",
-    "not_ready": "분석 준비가 안 됐어요(돈 상한 · 열쇠 설정) — 관리자에게 알려 주세요.",
-    "unavailable": "지금 분석 답을 받지 못했어요 — 잠시 뒤 다시 넣어 주세요.",
-    "bad_response": "AI 답이 정한 꼴이 아니라서 아무것도 고치지 않았어요 — 다시 넣어 주세요.",
-    "stuck": "분석이 끝나지 않아 멈췄어요 — 다시 넣어 주세요.",
-    "error": "분석 중 오류가 나서 멈췄어요 — 다시 넣어 주세요.",
-    "off": "문장으로 고치기가 꺼져 있어요 — 관리자에게 알려 주세요.",
-    "forbidden": "분석 중 쓸 수 있는 사람이 아니게 됐어요 — 관리자에게 알려 주세요.",
-    "queue": "지금은 분석을 맡길 수 없어요 — 잠시 뒤 다시 넣어 주세요.",
+    "money_cap": "오늘 문장으로 고치기 비용 한도에 도달했습니다. 내일 다시 요청해 주세요.",
+    "not_ready": "분석할 준비가 되지 않았습니다. 비용 한도와 연결 설정을 확인하도록 관리자에게 알려 주세요.",
+    "unavailable": "지금은 분석 결과를 받지 못했습니다. 잠시 뒤 다시 요청해 주세요.",
+    "bad_response": "AI 답이 정해진 형식에 맞지 않아 아무것도 반영하지 않았습니다. 다시 요청해 주세요.",
+    "stuck": "분석이 끝나지 않아 중단했습니다. 다시 요청해 주세요.",
+    "error": "분석 중 오류가 나서 중단했습니다. 다시 요청해 주세요.",
+    "off": "문장으로 고치기가 꺼져 있습니다. 관리자에게 알려 주세요.",
+    "forbidden": "분석하는 동안 사용 권한이 바뀌었습니다. 관리자에게 알려 주세요.",
+    "queue": "지금은 분석을 요청할 수 없습니다. 잠시 뒤 다시 요청해 주세요.",
 }
 #: 줄 일 들머리(WORKER 가 미리 읽는 ``foms.services.jobs.tasks`` 의 얇은 함수 → :mod:`.change_request_job`) · 시간 상한.
 JOB_PATH = "foms.services.jobs.tasks.run_brain_change_request_task"

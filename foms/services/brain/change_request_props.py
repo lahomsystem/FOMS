@@ -145,9 +145,9 @@ def shown(item_type: Optional[str], name: str, value: Any, payload: Any = None) 
 
 
 def prop_label(item_type: Optional[str], name: str) -> str:
-    """세부 칸 이름 → 화면 이름(틀에 없으면 '세부 칸')."""
+    """세부 칸 이름 → 화면 이름(틀에 없으면 '세부 항목')."""
     prop = _prop(item_type, name)
-    return prop.label if prop is not None else "세부 칸"
+    return prop.label if prop is not None else "세부 항목"
 
 
 def prop_fields(item_type: Optional[str], payload: Any, changed: Mapping[str, Any],

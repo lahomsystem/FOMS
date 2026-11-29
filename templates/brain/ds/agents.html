@@ -28,26 +28,26 @@
     </div>
   </header>
 
-  <section class="f-section" aria-label="읽는 것 · 쓰는 도구">
-    <div class="f-section-head"><span class="f-section-title">읽는 것 · 쓰는 도구</span><span class="f-section-sub" data-ds-agents-reads-note></span></div>
+  <section class="f-section" aria-label="읽는 정보와 쓰는 도구">
+    <div class="f-section-head"><span class="f-section-title">읽는 정보와 쓰는 도구</span><span class="f-section-sub" data-ds-agents-reads-note></span></div>
     <div class="f-section-body fb-agents-reads">
       <ul class="f-col f-gap12" data-ds-agents-reads></ul>
       <table class="f-table f-table-compact fb-agents-tools" aria-label="도구"><tbody data-ds-agents-tools></tbody></table>
     </div>
   </section>
 
-  <section class="f-section" aria-label="쓸 수 있는 할 일 · 자율 수준">
-    <div class="f-section-head"><span class="f-section-title">쓸 수 있는 할 일 · 자율 수준</span><span class="f-section-sub">0 읽기만 · 1 초안 · 2 제안</span></div>
+  <section class="f-section" aria-label="맡은 업무와 자율 수준">
+    <div class="f-section-head"><span class="f-section-title">맡은 업무와 자율 수준</span><span class="f-section-sub">수준 0은 읽기만 하고, 1은 초안을 쓰고, 2는 승인 대기에 제안을 올립니다.</span></div>
     <div class="f-section-body-flush f-scroll-x">
       <table class="f-table f-table-compact fb-agents-duties">
-        <thead><tr><th>할 일</th><th>수준</th><th>2주 승인율</th><th class="f-td-num">건수</th><th>메모</th></tr></thead>
+        <thead><tr><th>업무</th><th>수준</th><th>2주 승인율</th><th class="f-td-num">건수</th><th>메모</th></tr></thead>
         <tbody data-ds-agents-duties></tbody>
       </table>
     </div>
   </section>
 
   <section class="f-section" id="dsAgentsEvals" aria-label="AI 시험">
-    <div class="f-section-head"><span class="f-section-title">AI 시험</span><span class="f-section-sub">모델 · 지시문 · 도구가 바뀌면 다시 돌려요.</span></div>
+    <div class="f-section-head"><span class="f-section-title">AI 시험</span><span class="f-section-sub">AI 모델이나 지시문, 도구가 바뀌면 시험을 다시 실행합니다.</span></div>
     <div class="f-section-body">
       <div class="f-col f-gap12 fb-agents-evals" data-ds-agents-evals>{%- include "brain/ds/partials/agents_evals.html" ignore missing -%}</div>
       <span class="f-h6">최근 실패</span>

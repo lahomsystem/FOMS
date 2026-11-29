@@ -86,7 +86,7 @@ def _scripts(body: str) -> list[str]:
 
 
 def _side(body: str) -> str:
-    start = body.index('<nav class="f-side fb-pc-only fb-ask-side" aria-label="물어본 것" data-ds-ask-side>')
+    start = body.index('<nav class="f-side fb-pc-only fb-ask-side" aria-label="질문 기록" data-ds-ask-side>')
     return body[start:body.index("</nav>", start)]
 
 
@@ -113,13 +113,13 @@ def test_switch_on_admin_draws_the_ask_screen_in_its_places(app, ids, monkeypatc
                         ("data-settings-url", "/api/brain/chat/settings"), ("data-item-base", "/brain/items/")):
         assert f'{attr}="{value}"' in body, attr
     side = _side(body)
-    assert re.findall(r'class="f-nav-heading">([^<]+)<', side) == ["오늘 물은 것 ", "지난 7일", "관리"]
+    assert re.findall(r'class="f-nav-heading">([^<]+)<', side) == ["오늘 한 질문 ", "지난 7일", "관리"]
     assert re.findall(r'data-ds-ask-admin-link="(\w+)"', side) == ["settings", "gaps", "wrong"]
     assert "data-ds-ask-new" in side and "data-ds-ask-today" in side and "data-ds-ask-week" in side
     # 안내 글 · 보기 글은 지금 그대로(ERP 읽기 꺼짐)
-    assert "주문 상태 · 일정은 아직 못 답해요." in body and "새로 붙음" not in body
-    assert 'placeholder="예: 슬라이딩 문은 깊이가 얼마나 필요해요?"' in body
-    assert "보내기 전에 상담과 같은 가림을 거쳐요" in body
+    assert "주문 상태와 일정은 아직 답할 수 없습니다." in body and "신규</span>" not in body
+    assert 'placeholder="예: 슬라이딩 문은 깊이가 얼마나 필요한가요?"' in body
+    assert "보내기 전에 상담 화면과 같은 방식으로 개인정보를 가립니다" in body
     assert _scripts(body) == BASE_SCRIPTS + ["ds-ask-admin.js"]
     assert not [n for n in OLD_DOM_SCRIPTS if f"/{n}?" in body]
     assert re.search(r"css/contexts/brain/ds/brain-ds-ask\.css\?v=[0-9a-f]{12}", body)
@@ -132,13 +132,13 @@ def test_erp_read_on_adds_the_read_aside_place_and_the_new_line(app, ids, monkey
     _switch(monkeypatch, "brain_ui")
     _switch(monkeypatch, "erp_read")
     _resp, body, _n = _get(app, _client(app, ids["admin"]), "/brain?tab=ask")
-    assert 'data-erp="1"' in body and "주문 상태 · 일정은 아직 못 답해요." not in body
-    assert "주문 번호(#123)를 적으면 주문 · 방문도 읽어서 답해요. 읽기만 하고, 바꾸지는 않아요." in body
-    assert 'placeholder="예: #123 시공 언제예요? · 슬라이딩 문은 깊이가 얼마나 필요해요?"' in body
+    assert 'data-erp="1"' in body and "주문 상태와 일정은 아직 답할 수 없습니다." not in body
+    assert "주문 번호(#123)를 적으면 그 주문과 방문 일정도 확인해 답합니다. 확인만 하고 바꾸지는 않습니다." in body
+    assert 'placeholder="예: #123 시공일은 언제인가요? 슬라이딩 문은 깊이가 얼마나 필요한가요?"' in body
     aside = body[body.index('<aside class="f-aside fb-ask-aside"'):body.index("</aside>")]
-    assert 'aria-label="이 답이 읽은 것" data-ds-ask-aside>' in aside  # 늘 그 자리(점검 w2-16 — 가운데 폭이 흔들리지 않게)
-    assert "이 답이 읽은 것" in aside and "읽기만" in aside and "data-ds-ask-read" in aside
-    assert "그 답이 읽은 주문 · 방문이 여기에 보여요." in aside  # 읽은 것이 없을 때의 빈 안내
+    assert 'aria-label="이 답이 참고한 주문" data-ds-ask-aside>' in aside  # 늘 그 자리(점검 w2-16 — 가운데 폭이 흔들리지 않게)
+    assert "이 답이 참고한 주문" in aside and "조회만" in aside and "data-ds-ask-read" in aside
+    assert "답에 참고한 주문과 방문 일정이 여기에 표시됩니다." in aside  # 읽은 것이 없을 때의 빈 안내
     assert aside.index("data-ds-ask-read") < aside.index('id="ds-ask-gaps"')  # 관리 칸은 같은 창 아래
     assert body.index("data-ds-ask-form") < body.index("data-ds-ask-aside")  # 오른쪽 옆 창은 가운데 뒤
     for banned in ("2팀", "3명", "인원", "÷ 300", "L-", "H-"):
@@ -217,16 +217,16 @@ def test_read_view_from_a_real_erp_answer_shows_only_server_values(erp_answer):
     got = _node("[v.readView(data.erp), v.erpChips(data), v.kindTag(data), v.askedLine('합성영업', '10:42', data.masked_count)]", data)
     rv, chips, kind, line = got
     assert rv["title"] == f"#{ORDER}" and rv["stage"] == {"text": data["erp"]["order"]["stage_label"], "tone": "primary"}
-    assert rv["products"] == "합성 붙박이장" and rv["manager"] == "합성영업" and rv["masked"] == "손님 · 현장"
+    assert rv["products"] == "합성 붙박이장" and rv["manager"] == "합성영업" and rv["masked"] == "고객 · 현장"
     assert [(v["label"], v["st"], v["day"]) for v in rv["visits"]] == [("실측", "contract", "11-20 (금)"),
                                                                        ("시공", "site", "12-03 (목)")]
     assert rv["visits"][0]["time"] == "오전 예정" and rv["change"] is True  # 일정 바꾸기 질문 → '승인 대기로 가요' 줄
     assert [t["name"] for t in rv["tools"]][:3] == ["mask.apply", "erp.order.get", "erp.visit.list"]
-    assert all(re.fullmatch(r"\d+\.\d초|0\.1초 아래", t["secs"]) for t in rv["tools"])
+    assert all(re.fullmatch(r"\d+\.\d초|0\.1초 미만", t["secs"]) for t in rv["tools"])
     assert chips[0] == {"text": f"주문 #{ORDER} · " + data["erp"]["order"]["stage_label"], "icon": "cube"}
-    assert kind == {"text": "ERP 읽기", "tone": "primary", "minimal": True, "icon": "data-lineage"}
-    assert line == "합성영업 · 10:42 · 1곳을 가려서 보냄"  # 서버가 센 수만(글 없이)
-    assert data["masked"] == [{"label": "전화", "n": 1}] and PHONE not in data["question"]  # 가린 글 · 갈래(점검 w2-18)
+    assert kind == {"text": "주문 조회", "tone": "primary", "minimal": True, "icon": "data-lineage"}
+    assert line == "합성영업 · 10:42 · 개인정보 1곳 가림"  # 서버가 센 수만(글 없이)
+    assert data["masked"] == [{"label": "전화번호", "n": 1}] and PHONE not in data["question"]  # 가린 글 · 갈래(점검 w2-18)
     shown = json.dumps(got, ensure_ascii=False)
     assert not [s for s in SECRETS if s in shown]  # 화면 값에 손님 이름 · 전화 · 주소 · 금액 · 메모가 없다
     for banned in ("팀 ", "명", "사진", "L-", "÷"):
@@ -239,7 +239,7 @@ def test_history_rows_from_the_real_history_api(erp_answer):
     got = _node("v.historyLists(data)", history)
     assert got["count"] == 1 and got["week"] == [] and got["empty"] is False
     row = got["today"][0]
-    assert row["id"] == data["id"] and row["icon"] == "data-lineage" and row["sub"].startswith("ERP 읽음")
+    assert row["id"] == data["id"] and row["icon"] == "data-lineage" and row["sub"].startswith("주문 조회")
     assert PHONE not in row["text"] and PHONE[-4:] not in row["text"]  # 서버가 준 가린 글만
     assert re.fullmatch(r"\d\d:\d\d", row["when"])
 
@@ -256,7 +256,7 @@ def test_history_item_text_for_each_kind_and_empty_list():
     full, empty, missing = got
     assert [(r["sub"], r["icon"], r["when"]) for r in full["today"]] == [("모름 · 도면팀", "help", "10:42"),
                                                                          ("회사 지식 · 높음", "properties", "09:05")]
-    assert full["week"] == [{"id": 3, "text": "출장비?", "sub": "ERP 읽음 · 보통", "icon": "data-lineage", "when": "11-12"}]
+    assert full["week"] == [{"id": 3, "text": "출장비?", "sub": "주문 조회 · 보통", "icon": "data-lineage", "when": "11-12"}]
     assert full["count"] == 2 and empty["empty"] is True and missing["count"] == 0
 
 
@@ -271,7 +271,7 @@ def test_no_erp_means_no_aside_and_labels():
     assert got[0] is None and got[1] is None and got[2] == []  # erp 칸이 없으면 옆 창 값이 없다
     assert got[3]["text"] == "모름" and got[3]["tone"] == "warning" and got[4] is None
     assert got[5] == {"text": "보통", "tone": "warning"} and got[6] is None
-    assert got[7:11] == ["0.1초 아래", "0.1초 아래", "1.3초", ""]
+    assert got[7:11] == ["0.1초 미만", "0.1초 미만", "1.3초", ""]
     assert got[11] == "11-20 (금)" and got[12] == "모름"
     assert got[13] == {"gaps": 3, "wrong": 2} and got[14] == {"gaps": 0, "wrong": 0}
     assert got[15] == "합성 · 10:00"
@@ -283,7 +283,7 @@ def test_ask_scripts_hide_the_aside_without_erp_and_bind_once():
     admin = (ROOT / "static/js/brain/ds/ds-ask-admin.js").read_text(encoding="utf-8")
     past = (ROOT / "static/js/brain/ds/ds-ask-past.js").read_text(encoding="utf-8")
     assert "aside.hidden" not in main and "reads[data.id] = dv.readView(data.erp);" in main  # 옆 창은 숨기지 않는다(w2-16)
-    assert "'방문 옮기기는 승인 대기로 가요'" in turn
+    assert "'방문 일정 변경은 승인 대기에서 처리됩니다'" in turn
     assert "__FOMS_DS_ASK_BOUND" in main and "__FOMS_DS_ASK_ADMIN_BOUND" in admin
     for js in (turn, main, admin, past, VIEW.read_text(encoding="utf-8")):
         assert "fetch(" not in js and ".innerHTML" not in js and ".style." not in js and len(js.splitlines()) <= 300

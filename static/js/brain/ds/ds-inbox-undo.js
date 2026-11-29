@@ -49,7 +49,7 @@
 
   function show() {
     line.hidden = !last;
-    if (text) text.textContent = last ? '방금 정한 것' + (last.title ? ' 「' + last.title + '」' : '') : '';
+    if (text) text.textContent = last ? '방금 처리한 항목' + (last.title ? " '" + last.title + "'" : '') : '';
     button.textContent = last && last.merge ? '합치기 되돌리기' : label;
     button.disabled = false;
   }
@@ -88,7 +88,7 @@
     clear();
     var inbox = window.FOMS_DS_INBOX;
     if (inbox && inbox.reload) await inbox.reload();
-    dom.setStatus(status, (res.data && res.data.message) || '되돌렸어요 — 다시 정해 주세요.');
+    dom.setStatus(status, (res.data && res.data.message) || '되돌렸습니다. 다시 처리해 주세요.');
   }
 
   button.addEventListener('click', undo);

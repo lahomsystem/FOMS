@@ -16,10 +16,10 @@
      data-page-url="{{ url_for('brain_web.index') }}" data-item-base="{{ url_for('brain_web.index') }}/items/"
      data-item-api="/api/brain/items/"{% if usage_on %} data-usage="1"{% endif %}>
   <header class="f-row">
-    <h1 class="f-h3">찾기 · 지식 표</h1>
+    <h1 class="f-h3">지식 검색</h1>
     {#- 지식 = 볼 수 있는 것 전부(초안 · 은퇴 포함 — 모든 유형 표의 수) · 사용 중 = 기본 읽기로 센 수(왼쪽 나무 · 칩과 같은 수) #}
     {%- if counts.known is defined %}
-    <span class="f-muted">지식 {{ '{:,}'.format(counts.known) }}개 · 사용 중 {{ '{:,}'.format(tmap.total) }}개</span>
+    <span class="f-muted">지식 {{ '{:,}'.format(counts.known) }}개(사용 중 {{ '{:,}'.format(tmap.total) }}개)</span>
     {%- else %}
     <span class="f-muted">지식 {{ '{:,}'.format(tmap.total) }}개</span>
     {%- endif %}
@@ -33,16 +33,16 @@
     <input type="hidden" name="tab" value="search">
     <span class="f-input-group f-grow fb-search-box">
       {{ ds.icon('search') }}
-      <input class="f-input" type="search" name="q" maxlength="100" aria-label="회사 지식 찾기" placeholder="예: 슬라이딩, 깊이, 환불"
+      <input class="f-input" type="search" name="q" maxlength="100" aria-label="회사 지식 검색" placeholder="예: 슬라이딩, 깊이, 환불"
              value="{{ start_query }}" autocomplete="off" data-ds-search-input>
     </span>
-    <button class="f-btn f-btn-primary f-btn-large" type="submit">{{ ds.icon('search') }}찾기</button>
+    <button class="f-btn f-btn-primary f-btn-large" type="submit">{{ ds.icon('search') }}검색</button>
   </form>
 
-  <div class="f-row f-gap4" aria-label="유형별 수" data-ds-search-chips>
+  <div class="f-row f-gap4" aria-label="유형별 건수" data-ds-search-chips>
     {%- set all_on = mode == 'search' or not start_type %}
     <a class="f-chip fb-chip{{ ' is-selected' if all_on else '' }}" href="{{ url_for('brain_web.index', tab='search') }}"
-       data-ds-search-all{% if all_on %} aria-current="page"{% endif %}>{{ ds.icon('small-tick') }}모두<span class="f-strong f-num">{{ '{:,}'.format(tmap.total) }}</span></a>
+       data-ds-search-all{% if all_on %} aria-current="page"{% endif %}>{{ ds.icon('small-tick') }}전체<span class="f-strong f-num">{{ '{:,}'.format(tmap.total) }}</span></a>
     {%- for t, n in chip_rows %}
     {%- set picked = mode == 'table' and t == start_type %}
     <a class="f-chip fb-chip{{ ' is-selected' if picked else '' }}" href="{{ url_for('brain_web.index', tab='table', type=t) }}"
@@ -50,18 +50,18 @@
       {{- ds.icon(type_icons.get(t, 'circle')) }}{{ type_display.get(t, (t,))[0] }}<span class="f-strong f-num">{{ '{:,}'.format(n) }}</span></a>
     {%- endfor %}
     {%- if chip_rows|length > 10 %}
-    <button class="f-btn f-btn-minimal f-btn-small" type="button" aria-expanded="false" data-ds-chip-toggle>그 밖 {{ chip_rows|length - 10 }} 유형{{ ds.icon('chevron-down') }}</button>
+    <button class="f-btn f-btn-minimal f-btn-small" type="button" aria-expanded="false" data-ds-chip-toggle>다른 유형 {{ chip_rows|length - 10 }}개{{ ds.icon('chevron-down') }}</button>
     {%- endif %}
   </div>
 
-  <form class="fb-filters" aria-label="거르기" data-ds-search-filters{% if mode != 'table' %} hidden{% endif %}>
+  <form class="fb-filters" aria-label="검색 조건" data-ds-search-filters{% if mode != 'table' %} hidden{% endif %}>
     {%- for name, label in [('type', '유형'), ('layer', '쓰는 팀'), ('brand', '브랜드'), ('status', '상태'), ('grade', '위험 등급'),
-                            ('confidence', '확실한 정도'), ('check', '확인'), ('sort', '정렬')] %}
+                            ('confidence', '신뢰도'), ('check', '확인 상태'), ('sort', '정렬')] %}
     <div class="f-field">
       <label class="f-label f-small f-muted" for="ds-filter-{{ name }}">{{ label }}</label>
       <select class="f-select" id="ds-filter-{{ name }}" name="{{ name }}" data-ds-filter="{{ name }}">
-        {%- if name == 'type' %}<option value="" data-label="모든 유형">모든 유형</option>
-        {%- elif name != 'sort' %}<option value="">모두</option>{% endif %}
+        {%- if name == 'type' %}<option value="" data-label="전체 유형">전체 유형</option>
+        {%- elif name != 'sort' %}<option value="">전체</option>{% endif %}
         {%- for value, text in options[name] %}
         <option value="{{ value }}" data-label="{{ text }}"{{ ' selected' if name == 'type' and value == start_type else '' }}>{{ text }}</option>
         {%- endfor %}
@@ -75,12 +75,12 @@
   <section class="f-section" aria-label="지식 목록" data-ds-search-list>
     <div class="f-section-body-flush f-scroll-x">
       <table class="f-table f-table-compact f-table-interactive fb-stable">
-        <caption class="f-sr">{{ '지식 표 — 고른 유형' if mode == 'table' else '찾은 지식 — 유형별 묶음' }}</caption>
+        <caption class="f-sr">{{ '지식 목록(선택한 유형)' if mode == 'table' else '검색 결과(유형별)' }}</caption>
         <thead>
           <tr>
             <th scope="col">이름</th><th scope="col">쓰는 팀</th><th scope="col">브랜드</th><th scope="col">상태</th>
-            <th scope="col">확실한 정도</th><th scope="col">등급</th><th scope="col" class="f-td-num">쓰인 횟수</th>
-            <th scope="col">마지막 확인</th><th scope="col">다시 볼 날</th>
+            <th scope="col">신뢰도</th><th scope="col">위험 등급</th><th scope="col" class="f-td-num">사용 횟수</th>
+            <th scope="col">마지막 확인</th><th scope="col">다음 확인일</th>
           </tr>
         </thead>
         <tbody data-ds-search-body></tbody>
@@ -98,7 +98,7 @@
   {%- if usage_on %}
   <div class="f-callout f-callout-primary fb-pc-only">
     {{ ds.icon('info-sign') }}
-    <div class="f-grow">{{ ds.tag('새로 붙음', 'primary', minimal=True) }} 줄을 누르면 오른쪽에서 지난 2주 동안 어디에 쓰였는지 보여요.</div>
+    <div class="f-grow">{{ ds.tag('신규', 'primary', minimal=True) }} 목록에서 지식을 누르면 지난 2주 동안 어디에 사용됐는지 오른쪽에 나옵니다.</div>
   </div>
   {%- endif %}
 </div>

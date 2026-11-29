@@ -64,7 +64,7 @@
     cy.on('tap', 'node.brain-map-type', function (event) {
       var data = event.target.data();
       if (data.external) {
-        dom.setStatus(status, data.label + ' — 값은 그곳에 있어요. 여기서는 가리키기만 해요.');
+        dom.setStatus(status, "값은 '" + data.label + "'에 있습니다. 여기서는 위치만 보여 줍니다.");
         return;
       }
       ctx.fire('brain:open-table', { type: data.type });
@@ -86,20 +86,20 @@
   }
 
   async function draw() {
-    dom.setStatus(status, '그리는 중…');
+    dom.setStatus(status, '그림을 그리는 중입니다…');
     var results;
     try {
       results = await Promise.all([loadLibraries(), dom.getJson(ctx.urls.typeMap)]);
     } catch (error) {
       started = false;  // 다음에 탭을 열 때 다시 해 본다
-      dom.setStatus(status, '그림을 못 그렸어요. 아래 목록으로 봐 주세요.', 'error');
+      dom.setStatus(status, '그림을 그리지 못했습니다. 아래 목록을 봐 주세요.', 'error');
       return;
     }
     var cytoscape = results[0];
     var res = results[1];
     if (!res.ok) {
       started = false;
-      dom.setStatus(status, res.error + ' 아래 목록으로 봐 주세요.', 'error');
+      dom.setStatus(status, res.error + ' 아래 목록을 봐 주세요.', 'error');
       return;
     }
     var display = res.data.display || ctx.display;
@@ -114,7 +114,7 @@
     bindCanvas();
     // 지식 유형만 센다 — 묶음 마디(.brain-map-group)와 바깥 정본 · 사본 마디(.is-external)는 빼서 표 · 칩 수와 같게(점검 F18)
     var kinds = cy.nodes('.brain-map-type').filter(function (node) { return !node.data('external'); }).length;
-    dom.setStatus(status, '유형 ' + kinds + '가지 — 마우스를 올리면 선 이름이 보여요.');
+    dom.setStatus(status, '지식 유형 ' + kinds + '가지입니다. 마우스를 올리면 연결 이름이 보입니다.');
   }
 
   bindList();

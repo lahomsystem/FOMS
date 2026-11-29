@@ -8,8 +8,8 @@
     문장으로 고치기(설계서 2026-11-18-brain-sentence-change 4절): 쓸 수 있는 사람(change_on)에게만 승인 대기 · 목록 보기 맨 위 한 줄 칸
     (partials/request_input.html)과 '문장으로 고친 것' 목록 보기(?tab=requests — partials/request_list.html)가 있다. -#}
 {% import "brain/ds/_macros.html" as ds %}
-{% set view_titles = {'inbox': '승인 대기', 'recheck': '다시 확인', 'releases': '판 · 기록', 'requests': '문장으로 고친 것',
-                      'learned': 'AI 가 배운 것'} %}
+{% set view_titles = {'inbox': '승인 대기', 'recheck': '다시 확인', 'releases': '변경 이력', 'requests': '문장으로 고친 것',
+                      'learned': 'AI 학습 내용'} %}
 {% set view = page if page in view_titles else 'inbox' %}
 {% set knows = ds_nav.screen %}
 {% set change_here = change_on is defined and change_on and knows and view in ('inbox', 'requests') %}
@@ -17,8 +17,8 @@
 {% set n_recheck = counts.recheck if counts is defined and counts else 0 %}
 {% block title %}{{ view_titles[view] }}{% endblock %}
 {% block page_title %}{{ view_titles[view] }}{% endblock %}
-{%- set phone_kinds = (['한 칸 고침'] if knows else []) + (['ERP 할 일'] if graft_enabled('actions') else []) %}
-{% block page_sub %}{% if view == 'inbox' %}폰에서는 {{ phone_kinds|join(' · ') }}만 승인해요{% endif %}{% endblock %}
+{%- set phone_kinds = (['한 항목 수정'] if knows else []) + (['AI 업무 제안'] if graft_enabled('actions') else []) %}
+{% block page_sub %}{% if view == 'inbox' %}휴대폰에서는 {{ phone_kinds|join('과 ') }}만 승인할 수 있습니다{% endif %}{% endblock %}
 {% block page_styles %}<link rel="stylesheet" href="{{ asset_url('css/contexts/brain/ds/brain-ds-inbox.css') }}">
 {%- if change_here %}
 <link rel="stylesheet" href="{{ asset_url('css/contexts/brain/ds/brain-ds-request.css') }}">
@@ -58,7 +58,7 @@
 </div>
 {% endblock %}
 {% block aside %}
-<aside class="f-aside fb-inbox-aside" aria-label="제안 자세히" data-ds-inbox-aside hidden></aside>
+<aside class="f-aside fb-inbox-aside" aria-label="제안 내용" data-ds-inbox-aside hidden></aside>
 {% endblock %}
 {% block scripts %}
 <script src="{{ asset_url('js/brain/brain-review-view.js') }}" defer></script>

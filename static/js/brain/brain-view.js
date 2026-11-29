@@ -42,7 +42,7 @@
     if (item.confidence) {
       out.push({ text: (labels.confidences || {})[item.confidence] || item.confidence, cls: 'brain-badge--' + item.confidence });
     }
-    if (item.stale) out.push({ text: '낡음', cls: 'brain-badge--stale' });
+    if (item.stale) out.push({ text: '확인일 지남', cls: 'brain-badge--stale' });
     if (item.needs_check) out.push({ text: '확인 필요', cls: 'brain-badge--check' });
     return out;
   }
@@ -69,7 +69,7 @@
     var from = count ? (p - 1) * size + 1 : 0;
     var to = Math.min(count, p * size);
     return { hasPrev: p > 1, hasNext: p < last,
-             text: count ? (from + '–' + to + ' / 모두 ' + count + '개 (' + p + '/' + last + '쪽)') : '0개' };
+             text: count ? (from + '–' + to + ' / 전체 ' + count + '개 (' + p + '/' + last + '페이지)') : '0개' };
   }
 
   /** 항목 카드 주소 — 키의 '/' 마디는 그대로, 마디 안 글자는 이스케이프. */
@@ -86,10 +86,10 @@
   }
 
   /** 서버 문제 글 끝(반말) → 해요체 — 차례대로 처음 맞는 것 하나. */
-  var PROBLEM_ENDS = [[/(어|여)야 한다$/, '$1야 해요'], [/않는다$/, '않아요'], [/늦다$/, '늦어요'], [/크다$/, '커요'],
-                      [/아니다$/, '아니에요'], [/이다$/, '이에요'], [/둔다$/, '둬요'], [/한다$/, '해요']];
+  var PROBLEM_ENDS = [[/(어|여)야 한다$/, '$1야 합니다'], [/않는다$/, '않습니다'], [/늦다$/, '늦습니다'], [/크다$/, '큽니다'],
+                      [/아니다$/, '아닙니다'], [/이다$/, '입니다'], [/둔다$/, '둡니다'], [/한다$/, '합니다']];
   /** 액션 매개변수 칸 이름(foms/services/brain/actions.py Param 이름표 — 시험이 맞춘다). 값 칸은 display.fields. */
-  var PARAM_LABELS = { key: '항목 키', base_version: '기준 판', after: '고칠 칸', reason: '까닭', to_version: '되돌릴 판' };
+  var PARAM_LABELS = { key: '지식 코드', base_version: '기준 버전', after: '수정 내용', reason: '사유', to_version: '되돌릴 버전' };
 
   function own(map, name) {
     return map && Object.prototype.hasOwnProperty.call(map, name) ? map[name] : null;
@@ -113,13 +113,13 @@
     // 속성 틀 글('<이름> — …' · '<이름> 칸이 …')과 이름이 든 글에는 이름표를 다시 붙이지 않는다(한 글자 이름은 맨 앞만 본다)
     var label = path.indexOf('payload.') === 0 ? '' : own(d.fields, path) || own(PARAM_LABELS, path) || '';
     var named = / — |칸이 /.test(rest) || (label.length > 1 ? rest.indexOf(label) >= 0 : rest.indexOf(label) === 0);
-    return ((label && !named ? label + ' — ' : '') + rest).replace(/항목/g, '지식');  // 틀 글과 같은 '<이름> — …' 꼴
+    return ((label && !named ? label + ': ' : '') + rest).replace(/항목/g, '지식').replace(/ — /g, ': ').replace(/꼴이 /g, '형식이 ').replace(/ 칸이 꼭 있어야 합니다$/, ' 입력란은 꼭 채워야 합니다');
   }
 
   /** 쓰기 실패 줄 — 정한 실패 말 + (문제 글을 화면 글로 ' · ' 로 이어). */
   function problemLine(error, problems, display) {
     var list = (problems || []).map(function (p) { return problemText(p, display); });
-    return String(error || '') + (list.length ? ' (' + list.join(' · ') + ')' : '');
+    return String(error || '') + (list.length ? ' (' + list.join(', ') + ')' : '');
   }
 
   /** 유형 목록을 줄인다 — 묶음을 통째로 덮으면 묶음 노드 id 하나('g:키'), 나머지는 유형 노드 id('t:유형'). */

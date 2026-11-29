@@ -59,10 +59,10 @@
                                attrs: { 'data-brain-nb-key': it.key } });
       row.appendChild(dom.typeChip(display, it.type));
       row.appendChild(dom.el('button', { cls: 'brain-nb__pick', text: it.name, attrs: {
-        type: 'button', 'data-brain-nb-select': it.key, 'aria-pressed': 'false', title: '그림에서 고르기' } }));
-      row.appendChild(dom.el('span', { cls: 'brain-nb__via', text: it.depth + '걸음 · ' + it.via.map(function (k) {
+        type: 'button', 'data-brain-nb-select': it.key, 'aria-pressed': 'false', title: '그림에서 선택' } }));
+      row.appendChild(dom.el('span', { cls: 'brain-nb__via', text: it.depth + '단계: ' + it.via.map(function (k) {
         return view.linkInfo(display, k).label;
-      }).join(' · ') }));
+      }).join(', ') }));
       row.appendChild(dom.el('a', { cls: 'brain-btn', text: '열기', attrs: { href: view.itemHref(itemBase, it.key) } }));
       list.appendChild(row);
     });
@@ -106,13 +106,13 @@
     }
     var name = key && cy && !cy.getElementById(key).empty() ? cy.getElementById(key).data('label') : '';
     if (key && from !== 'refresh') {
-      dom.setStatus(status, (name || key) + ' — 이어진 ' + (keep.length - 1) + '개를 밝혔어요.');
+      dom.setStatus(status, (name || key) + '에 연결된 지식 ' + (keep.length - 1) + '개를 밝게 표시했습니다.');
     }
   }
 
   function summary(data) {
-    return state.depth + '걸음 안 ' + data.total + '개' + (data.truncated ? '(앞 ' + data.items.length + '개만)' : '') +
-           ' — 이름을 누르면 이어진 것만 밝혀요.';
+    return state.depth + '단계 안에 연결된 지식 ' + data.total + '개' + (data.truncated ? '(앞의 ' + data.items.length + '개만 표시)' : '') +
+           '. 이름을 누르면 연결된 지식만 밝게 표시합니다.';
   }
 
   async function refresh() {
@@ -157,7 +157,7 @@
     } catch (error) {
       cy = null;
       canvas.classList.add('is-failed');
-      dom.setStatus(status, '그림을 못 그렸어요. 목록은 그대로 쓸 수 있어요.', 'error');
+      dom.setStatus(status, '그림을 그리지 못했습니다. 목록은 그대로 쓸 수 있습니다.', 'error');
     }
   }
 

@@ -9,13 +9,13 @@
      data-question-url="{{ url_for('brain_chat_api.brain_chat_question', question_id=0) }}"
      data-settings-url="{{ url_for('brain_chat_api.brain_chat_settings_save') }}"
      data-item-base="{{ url_for('brain_web.index') }}/items/">
-  <p class="brain-ask__note">회사 지식만 근거로 답해요. 없으면 '모름'과 물어볼 팀을 알려 줘요. 손님 이름 · 전화 · 주소는
-    적지 마세요(적어도 가려서 보내요). 주문 상태 · 일정은 아직 못 답해요.</p>
+  <p class="brain-ask__note">회사 지식만 근거로 답합니다. 답을 찾지 못하면 '모름'과 함께 물어볼 팀을 알려 드립니다. 고객 이름, 전화번호,
+    주소는 적지 마세요. 적더라도 가린 뒤에 보냅니다. 주문 상태와 일정은 아직 답할 수 없습니다.</p>
   <p class="brain-status-line" data-brain-ask-state role="status"></p>
   <form class="brain-ask__form" data-brain-ask-form>
     <label class="brain-ask__label" for="brain-ask-input">무엇이 궁금한가요?</label>
     <textarea class="brain-ask__input" id="brain-ask-input" maxlength="500" rows="3" autocomplete="off"
-              placeholder="예: 슬라이딩 문은 깊이가 얼마나 필요해요?" data-brain-ask-input></textarea>
+              placeholder="예: 슬라이딩 문은 깊이가 얼마나 필요한가요?" data-brain-ask-input></textarea>
     <div class="brain-ask__bar">
       <span class="brain-ask__left" data-brain-ask-left></span>
       <button type="submit" class="brain-btn brain-btn--primary" data-brain-ask-submit>
@@ -32,7 +32,7 @@
       <p class="brain-status-line" data-brain-ask-settings-status role="status" aria-live="polite"></p>
       <button type="submit" class="brain-btn brain-btn--primary">설정 저장</button>
     </form>
-    <h2 class="h6 mt-3">빈 지식(주 1회)</h2>
+    <h2 class="h6 mt-3">부족한 지식(일주일에 한 번 모음)</h2>
     <p class="brain-status-line" data-brain-ask-gaps-status role="status"></p>
     <ul class="brain-ask-gaps" data-brain-ask-gaps></ul>
   </section>

@@ -63,7 +63,7 @@ def test_proof_falls_back_to_source_sentence(world):
 def test_proof_says_name_missing(world):
     card = rule_link(db_session, "at_step", POLICY, STEP).id
     db_session.commit()
-    assert _main(world, card)["proof"] == {"from": "none", "text": "지식 글에 「합성 시공」 이름은 없어요."}
+    assert _main(world, card)["proof"] == {"from": "none", "text": "이 지식의 내용에는 '합성 시공'이라는 말이 나오지 않습니다."}
 
 
 def test_proof_hidden_when_gate_fails(world):
@@ -74,7 +74,7 @@ def test_proof_hidden_when_gate_fails(world):
     link = types.SimpleNamespace(op="link_add", fields={})
     hanja = "합성 슬라이딩장은 " + chr(0x5B57) + " 이에요."
     got = proof_of(link, _obj("규칙", hanja), _obj("합성 슬라이딩장"), [])
-    assert got == {"from": "none", "text": "지식 글에 「합성 슬라이딩장」 이름은 없어요."}
+    assert got == {"from": "none", "text": "이 지식의 내용에는 '합성 슬라이딩장'이라는 말이 나오지 않습니다."}
 
 
 def test_proof_cut_to_80_keeps_name():

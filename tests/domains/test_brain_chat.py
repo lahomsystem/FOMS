@@ -69,7 +69,7 @@ def test_answer_cites_only_retrieved_keys_logs_and_counts_usage(people):
 def test_key_outside_the_retrieved_set_discards_the_answer(people):
     client = fixed(reply(answer="재량 할인 폭은 비밀 값입니다.", evidence_ids=["common/discount"], unknown=False))
     out = _ask(people["admin"], client=client)  # ADMIN 이 볼 수 있는 항목이라도 이번 후보에 없는 키를 대면 버린다
-    assert out["unknown"] is True and out["evidence"] == [] and "회사 지식에 아직 없어요" in out["answer"]
+    assert out["unknown"] is True and out["evidence"] == [] and "회사 지식에 아직 없습니다" in out["answer"]
     assert db_session.scalar(select(func.count()).select_from(BrainUsage)) == 0
 
 
@@ -77,7 +77,7 @@ def test_no_evidence_means_unknown_and_who_to_ask(people):
     client = fixed(reply(answer="모르겠어요", ask_team="DRAWING", layer="drawing"))
     out = _ask(people["admin"], client=client)
     assert out["unknown"] is True and out["ask_team"] == "DRAWING"
-    assert out["answer"] == "이 내용은 회사 지식에 아직 없어요 — 도면팀 팀장에게 물어보세요."
+    assert out["answer"] == "이 내용은 회사 지식에 아직 없습니다. 도면팀 팀장에게 물어보세요."
     nothing = fixed(reply())
     none = _ask(people["admin"], "주차 요금은 얼마예요?", client=nothing)  # 후보 0 — 두뇌를 부르지 않는다(돈 0)
     assert none["unknown"] is True and nothing.calls == [] and none["answer"].endswith("사장님께 물어보세요.")

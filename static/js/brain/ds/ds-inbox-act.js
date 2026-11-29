@@ -51,7 +51,7 @@
         return;
       }
       if (clock && clock.done) clock.done(box.getAttribute('data-change-id'));  // 정한 카드는 더 세지 않는다
-      propStatus(box, (res.data && res.data.message) || '했어요.');
+      propStatus(box, (res.data && res.data.message) || '처리했습니다.');
       await deps.reload();
       if (typeof undo === 'function') undo = undo(res.data || {});
       if (undo && window.FOMS_DS_INBOX_UNDO) window.FOMS_DS_INBOX_UNDO.offer(undo);
@@ -70,7 +70,7 @@
     /** [거절 보내기] — 연결 카드는 코드 other, 다시 보기 카드는 빼기(pick drop). */
     function sendReject(box, prop, button) {
       var rbox = button.closest('[data-ds-reject-box]');
-      if (!cardKit || !cardKit.rejectReady(rbox)) { propStatus(box, '까닭을 고르고 한 줄 적어 주세요.', 'error'); return; }
+      if (!cardKit || !cardKit.rejectReady(rbox)) { propStatus(box, '거절 사유를 고르고 한 줄로 적어 주세요.', 'error'); return; }
       var note = rbox.querySelector('[data-ds-reject-note]').value.trim();
       var url = deps.urls.proposals + '/' + prop.id;
       if (prop.action === RECHECK && pickKit) {
@@ -110,7 +110,7 @@
 
     function apply(box, prop, edits) {
       if (prop.confirm && !confirmed(box)) {
-        propStatus(box, '등급 B 제안이에요 — 핵심 값을 보고 확인 칸을 눌러 주세요.', 'error');
+        propStatus(box, '중요한 값이 바뀌는 제안입니다. 바뀌는 값을 확인하고 확인란에 체크해 주세요.', 'error');
         return;
       }
       var body = review.applyBody(prop, { viewMs: viewMs(box), confirmed: confirmed(box), edits: edits });
@@ -128,7 +128,7 @@
       if (editor) editor.hidden = !open;
       if (save) save.hidden = !open;
       start.removeChild(start.childNodes[start.childNodes.length - 1]);  // 아이콘은 두고 글만 바꾼다
-      start.appendChild(document.createTextNode(open ? '고치기 닫기' : start.getAttribute('data-ds-label')));
+      start.appendChild(document.createTextNode(open ? '수정 닫기' : start.getAttribute('data-ds-label')));
       start.setAttribute('aria-expanded', open ? 'true' : 'false');
       if (open) {
         var first = editor.querySelector('[data-ds-edit]');
@@ -145,7 +145,7 @@
       else if (act === 'edit') toggleEdit(box, button);
       else if (act === 'edit-apply') {
         var edits = readEdits(box, prop);
-        if (!edits) { propStatus(box, '고친 값이 처음 제안과 같아요 — 그대로면 승인을 눌러 주세요.', 'error'); return; }
+        if (!edits) { propStatus(box, '수정한 값이 처음 제안과 같습니다. 그대로 승인하려면 승인을 눌러 주세요.', 'error'); return; }
         apply(box, prop, edits);
       } else if (act === 'reject' || act === 'pick-both') {
         var open = box.querySelector(act === 'reject' ? '[data-ds-reject-box]' : '[data-ds-pick-both-box]');
@@ -170,7 +170,7 @@
       var list = button.closest('[data-ds-inbox-cards]') || deps.root;
       var tableStatus = list.querySelector('[data-ds-table-status]');
       var pick = tableKit.collect(list);
-      if (!pick.ids.length && !pick.edits.length) { dom.setStatus(tableStatus, '체크한 줄이 없어요.', 'error'); return; }
+      if (!pick.ids.length && !pick.edits.length) { dom.setStatus(tableStatus, '체크한 항목이 없습니다.', 'error'); return; }
       var total = pick.ids.length + pick.edits.length;
       if (!window.confirm(iv.confirmTableText(total))) return;  // 취소면 안 보낸다(F24)
       var spent = clock && clock.ms ? clock.ms('table:' + button.getAttribute('data-ds-table-apply')) : 0;  // 표가 보인 시간
@@ -200,7 +200,7 @@
 
     /** 등급 A 모두 승인 — 확인 창 한 번 뒤. */
     async function bulk(button, ids) {
-      if (!ids.length || !window.confirm('등급 A 제안 ' + ids.length + '개를 한꺼번에 승인할까요?')) return;
+      if (!ids.length || !window.confirm('간단한 제안 ' + ids.length + '건을 한 번에 승인할까요?')) return;
       button.disabled = true;
       var res = await dom.postJson(deps.urls.bulk, { ids: ids });
       button.disabled = false;

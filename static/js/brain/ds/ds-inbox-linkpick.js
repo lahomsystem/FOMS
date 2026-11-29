@@ -18,7 +18,7 @@
   var kit = window.FOMS_DS_INBOX_KIT;
   if (!dom || !review || !kit) return;
   var el = dom.el;
-  var WHEN_HEAD = '언제 어느 쪽인지 한 줄 — 비워도 돼요';
+  var WHEN_HEAD = '어떤 경우에 어느 쪽이 해당하는지 한 줄로 적어 주세요. 비워 두어도 됩니다.';
 
   /** 끝 글자 받침 — 없으면 0, ㄹ 은 8, 한글이 아니면 -1. */
   function final(word) {
@@ -27,11 +27,11 @@
     return code >= 0xAC00 && code <= 0xD7A3 ? (code - 0xAC00) % 28 : -1;
   }
 
-  /** 조사 — kind 'eul'(을/를) · 'i'(이/가) · 'ro'(으로/로). */
+  /** 조사 — kind 'eul'(을/를) · 'i'(이/가) · 'wa'(과/와) · 'ro'(으로/로). */
   function josa(word, kind) {
     var f = final(word);
     if (kind === 'ro') return f > 0 && f !== 8 ? '으로' : '로';
-    var pair = kind === 'i' ? ['이', '가'] : ['을', '를'];
+    var pair = kind === 'i' ? ['이', '가'] : kind === 'wa' ? ['과', '와'] : ['을', '를'];
     return f > 0 ? pair[0] : pair[1];
   }
 
@@ -43,9 +43,8 @@
   /** 물음 한 줄(③ 카드 "어느 쪽이 맞아요?" 와 같은 꼴). */
   function question(prop) {
     var e = ends(prop);
-    var text = prop.action === kit.RECHECK
-      ? '「' + e.from + '」' + josa(e.from, 'i') + ' 「' + e.to + '」에 걸리는 게 맞아요?'
-      : '「' + e.from + '」' + josa(e.from, 'eul') + ' 어디에 이을까요?';
+    var ask = "'" + e.from + "'" + josa(e.from, 'eul') + " '" + e.to + "'" + josa(e.to, 'wa');
+    var text = ask + (prop.action === kit.RECHECK ? ' 연결한 것이 맞습니까?' : ' 연결할까요?');
     return el('p', { cls: 'f-h6', text: text });
   }
 
@@ -63,7 +62,7 @@
     box.hidden = true;
     box.appendChild(el('label', { cls: 'f-h6', text: WHEN_HEAD, attrs: { 'for': id } }));
     var input = el('input', { cls: 'f-input', attrs: { id: id, type: 'text', maxlength: 80, 'data-ds-pick-when': '1' } });
-    box.appendChild(el('div', { cls: 'fb-reject-line', children: [input, pickButton('둘 다 잇기', 'both', choice.key, 'f-btn-primary')] }));
+    box.appendChild(el('div', { cls: 'fb-reject-line', children: [input, pickButton('둘 다 연결', 'both', choice.key, 'f-btn-primary')] }));
     return box;
   }
 
@@ -75,18 +74,18 @@
     var ok = review.actionsFor(prop, false).apply;
     var bar = el('div', { cls: 'f-actions fb-pick' });
     if (recheck) {
-      bar.appendChild(pickButton('맞아요 — 그대로 둬요', 'keep', null, 'f-btn-primary', 'tick'));
+      bar.appendChild(pickButton('연결 유지', 'keep', null, 'f-btn-primary', 'tick'));
       choices.forEach(function (ch) {
-        bar.appendChild(pickButton('「' + ch.label + '」' + josa(ch.label, 'ro') + ' 옮기기', 'other', ch.key, ''));
+        bar.appendChild(pickButton("'" + ch.label + "'" + josa(ch.label, 'ro') + ' 연결 대상 변경', 'other', ch.key, ''));
       });
-      bar.appendChild(kit.button('틀려요 — 빼기', 'reject', 'f-btn-minimal', 'cross'));
+      bar.appendChild(kit.button('연결 해제', 'reject', 'f-btn-minimal', 'cross'));
     } else {
-      if (ok) bar.appendChild(pickButton('「' + e.to + '」에 잇기', 'this', null, 'f-btn-primary', 'tick'));
-      choices.forEach(function (ch) { bar.appendChild(pickButton('「' + ch.label + '」에 잇기', 'other', ch.key, '')); });
-      if (ok && choices.length === 1) bar.appendChild(kit.button('둘 다 잇기', 'pick-both', ''));
+      if (ok) bar.appendChild(pickButton("'" + e.to + "'" + josa(e.to, 'wa') + ' 연결', 'this', null, 'f-btn-primary', 'tick'));
+      choices.forEach(function (ch) { bar.appendChild(pickButton("'" + ch.label + "'" + josa(ch.label, 'wa') + ' 연결', 'other', ch.key, '')); });
+      if (ok && choices.length === 1) bar.appendChild(kit.button('둘 다 연결', 'pick-both', ''));
       bar.appendChild(kit.button(review.actionLabel(c.actions, 'reject'), 'reject', 'f-btn-minimal', 'cross'));
     }
-    bar.appendChild(kit.button('나중에', 'later', 'f-btn-minimal', 'time'));
+    bar.appendChild(kit.button('보류', 'later', 'f-btn-minimal', 'time'));
     var wrap = el('div', { cls: 'f-col', children: [bar] });
     if (!recheck && ok && choices.length === 1) wrap.appendChild(bothBox(prop, choices[0]));
     var cardKit = window.FOMS_DS_INBOX_CARD;

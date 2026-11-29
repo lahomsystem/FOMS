@@ -58,14 +58,14 @@ _WEEKDAYS = "월화수목금토일"
 _OPEN_AS = ("RECEIVED", "IN_PROGRESS")
 _TIME_LIMIT, _SNIPPET = 20, 30
 _ALIMTALK_REASONS = {
-    "order_not_found": "주문을 찾을 수 없어요.", "partner_order": "협력사 주문은 협력사가 손님에게 알려요.",
-    "not_configured": "알림톡 설정이 없어 보낼 수 없어요.", "not_eligible": "실측 날짜가 없어 보낼 수 없어요.",
-    "no_valid_phone": "손님 휴대폰 번호가 없어 보낼 수 없어요.", "brand_profile_missing": "이 브랜드 알림톡 서식이 아직 없어요.",
+    "order_not_found": "주문을 찾을 수 없습니다.", "partner_order": "협력사 주문은 협력사가 고객에게 안내합니다.",
+    "not_configured": "알림톡 설정이 없어 보낼 수 없습니다.", "not_eligible": "실측 날짜가 없어 보낼 수 없습니다.",
+    "no_valid_phone": "고객 휴대폰 번호가 없어 보낼 수 없습니다.", "brand_profile_missing": "이 브랜드의 알림톡 서식이 아직 없습니다.",
 }
-_DRAWING_ALERT = "도면팀 알림 — 도면 일이 걸린 주문"
+_DRAWING_ALERT = "도면팀에 알림(도면 작업이 걸린 주문)"
 _CODE_TO_NAME = {code: name for name, code in STAGE_NAME_TO_CODE.items()}  # 승인 본체와 같은 역표
-_OTHER_PATH = {"DRAWING": "도면 단계는 도면 전달 · 수령 확정으로 넘어가요.", "COMPLETED": "더 넘길 단계가 없어요.",
-               "PRODUCTION": "생산 단계는 생산 완료로 넘어가요.", "CONSTRUCTION": "시공 단계는 시공 완료로 넘어가요."}
+_OTHER_PATH = {"DRAWING": "도면 단계는 도면 전달과 수령 확정으로 넘어갑니다.", "COMPLETED": "더 넘길 단계가 없습니다.",
+               "PRODUCTION": "생산 단계는 생산 완료로 넘어갑니다.", "CONSTRUCTION": "시공 단계는 시공 완료로 넘어갑니다."}
 
 Params = Mapping[str, Any]
 
@@ -131,10 +131,10 @@ def _row(field: str, before: str, after: str) -> list[dict[str, str]]:
 def _gate(order: Any) -> Optional[str]:
     """모든 할 일의 공통 막는 조건 — 없는 주문 · 삭제된 주문 · 승격 전 초안 주문."""
     if order is None:
-        return "주문을 찾을 수 없어요."
+        return "주문을 찾을 수 없습니다."
     if read_deleted(order) == "DELETED":
-        return "삭제된 주문이에요."
-    return "아직 등록 전인 초안 주문이에요." if is_erp_order_draft(order) else None
+        return "삭제된 주문입니다."
+    return "아직 등록 전인 초안 주문입니다." if is_erp_order_draft(order) else None
 
 
 def _past(value: Any) -> Optional[str]:
@@ -146,7 +146,7 @@ def _past(value: Any) -> Optional[str]:
         day = None
     if day is None:
         return "날짜를 골라 주세요."
-    return "지난 날짜예요." if day < get_today_kst() else None
+    return "지난 날짜입니다." if day < get_today_kst() else None
 
 
 def _drawing_alert(order: Any) -> list[str]:
@@ -171,17 +171,17 @@ def _check_schedule(order: Any, params: Params, *, first: bool) -> Optional[str]
         return gate
     day, time = _construction(order)
     if first and day:
-        return "이미 시공일이 있어요 — 방문 옮기기로 제안해야 해요."
+        return "이미 시공일이 있습니다. '방문 옮기기(시공)'로 제안해야 합니다."
     if not first and not day:
-        return "아직 시공일이 없어요 — 시공 잡기로 제안해야 해요."
+        return "아직 시공일이 없습니다. '시공 잡기'로 제안해야 합니다."
     if first and is_partner_order(order) and not request_open(_sd(order), getattr(order, "erp_stage_code", "") or ""):
-        return "시공이 시작된 협력사 주문이에요."
+        return "시공이 시작된 협력사 주문입니다."
     try:
         validate_schedule_input(params.get("date"), params.get("time"))
     except ScheduleInputError as exc:
         return str(exc)
     if not first and day == _text(params.get("date")) and time == _text(params.get("time")):
-        return "이미 그 날 · 시간대로 잡혀 있어요."
+        return "이미 같은 날짜와 시간대로 잡혀 있습니다."
     return None
 
 
@@ -213,14 +213,14 @@ def _schedule_reason_required(order: Any, params: Params, *, first: bool) -> boo
 
 def _steps_schedule(order: Any, params: Params, *, first: bool) -> list[str]:
     partner = is_partner_order(order)
-    out = ["FOMS 협력사 희망 시공일 확정 — 출고 화면 [확정]과 같은 기능" if first and partner
-           else "FOMS 시공일 · 시간대 쓰기 — 주문 화면 시공일 칸과 같은 기능", *_drawing_alert(order)]
+    out = ["협력사 희망 시공일 확정(출고 화면의 [확정]과 같은 기능)" if first and partner
+           else "시공일과 시간대 저장(주문 화면의 시공일 입력과 같은 기능)", *_drawing_alert(order)]
     if getattr(order, "is_erp_order", False) and (getattr(order, "erp_stage_code", "") or "") in PROD_STAGES:
-        out.append("생산팀 알림 — 시공일이 바뀌면")
+        out.append("생산팀에 시공일 변경 알림")
     if partner:
-        out.append("협력사 직원 폰 알림 — 시공일 안내")
+        out.append("협력사 직원 휴대폰에 시공일 안내 알림")
     if _schedule_reason_required(order, params, first=first):
-        out.append("변경 사유 남기기 — 승인 창에서 고른 사유")
+        out.append("변경 사유 기록(승인 창에서 고른 사유)")
     return out + notice.notice_steps(order, params)
 
 
@@ -235,9 +235,9 @@ def _check_as_visit(order: Any, params: Params) -> Optional[str]:
     if gate:
         return gate
     if read_as_status(order) not in _OPEN_AS:
-        return "열린 AS 가 없어요 — AS 접수가 먼저예요."
+        return "진행 중인 AS가 없습니다. AS 접수를 먼저 해 주세요."
     same = _as_visit(order)[0] == _text(params.get("date"))
-    return _past(params.get("date")) or ("이미 그 날로 잡혀 있어요." if same else None)
+    return _past(params.get("date")) or ("이미 같은 날짜로 잡혀 있습니다." if same else None)
 
 
 def _preview_as_visit(order: Any, params: Params) -> list[dict[str, str]]:
@@ -250,8 +250,8 @@ def _check_register_as(order: Any, params: Params) -> Optional[str]:
     if gate:
         return gate
     if read_as_status(order) in _OPEN_AS:
-        return "이미 열린 AS 가 있어요 — AS 화면에서 확인해 주세요."
-    return None if _text(params.get("as_content")) else "증상이 비었어요."
+        return "이미 진행 중인 AS가 있습니다. AS 화면에서 확인해 주세요."
+    return None if _text(params.get("as_content")) else "증상을 입력해 주세요."
 
 
 def _preview_register_as(order: Any, params: Params) -> list[dict[str, str]]:
@@ -276,7 +276,7 @@ def _check_alimtalk(order: Any, _params: Params) -> Optional[str]:
     gate = _gate(order)
     code = None if gate else _ineligible_reason(order, _sd(order))
     if gate or code:
-        return gate or _ALIMTALK_REASONS.get(code, "알림톡을 보낼 수 없는 주문이에요.")
+        return gate or _ALIMTALK_REASONS.get(code, "알림톡을 보낼 수 없는 주문입니다.")
     return measure.check(order)
 
 
@@ -315,7 +315,7 @@ def _check_advance(order: Any, _params: Params) -> Optional[str]:
     block = confirm_exit_block(_sd(order)) if stage == "CONFIRM" else None
     if block is not None:
         return block.reason
-    return None if _stuck(order) else "아직 승인하지 않은 현재 작업이 있어요 — 주문 화면에서 승인해 주세요."
+    return None if _stuck(order) else "아직 승인하지 않은 현재 작업이 있습니다. 주문 화면에서 승인해 주세요."
 
 
 def _preview_advance(order: Any, _params: Params) -> list[dict[str, str]]:
@@ -326,11 +326,11 @@ def _preview_advance(order: Any, _params: Params) -> list[dict[str, str]]:
 
 def _steps_advance(order: Any, _params: Params) -> list[str]:
     stage, target = _advance(order)
-    move = f"단계 넘김 — {STAGE_LABELS.get(stage, stage)} → {STAGE_LABELS.get(target or '', NONE_LABEL)}"
+    move = f"{STAGE_LABELS.get(stage, stage)} 단계에서 {STAGE_LABELS.get(target or '', NONE_LABEL)} 단계로 넘김"
     if stage == "CS":
-        return ["FOMS 최종 완료 — CS 완료와 같은 기능(보류 · 진행 중 AS 가 있으면 막혀요)", move]
-    return ["FOMS 현재 작업 승인 다시 걸기 — 주문 화면 [승인]과 같은 기능(승인 기록은 그대로)", move,
-            *(["실측 현재 작업 새로 만들기"] if target == "MEASURE" else [])]
+        return ["최종 완료 처리(CS 완료와 같은 기능, 보류나 진행 중인 AS가 있으면 처리되지 않음)", move]
+    return ["현재 작업 승인 다시 적용(주문 화면의 [승인]과 같은 기능, 승인 기록은 그대로 유지)", move,
+            *(["실측 단계의 현재 작업 새로 등록"] if target == "MEASURE" else [])]
 
 
 def _preview_assign(order: Any, params: Params) -> list[dict[str, str]]:
@@ -365,8 +365,8 @@ def _check_move_measurement(order: Any, params: Params) -> Optional[str]:
         return problem
     stage = _stage(order)
     if stage in MAIN_PIPELINE_CODES and MAIN_PIPELINE_CODES.index(stage) > MAIN_PIPELINE_CODES.index("MEASURE"):
-        return "실측이 지난 주문이에요."
-    return "이미 그 날로 잡혀 있어요." if _measurement(order)[0] == [_text(params.get("date"))] else None
+        return "실측 단계가 지난 주문입니다."
+    return "이미 같은 날짜로 잡혀 있습니다." if _measurement(order)[0] == [_text(params.get("date"))] else None
 
 
 def _preview_move_measurement(order: Any, params: Params) -> list[dict[str, str]]:
@@ -378,13 +378,13 @@ def _preview_move_measurement(order: Any, params: Params) -> list[dict[str, str]
 def _steps_move_measurement(order: Any, params: Params) -> list[str]:
     """칸 고치기 본체가 하는 일 — 실측일 쓰기 · 도면팀 알림 · 당일 실측 알림(오늘로 새로) · 커밋 뒤 자동 알림톡."""
     day = _text(params.get("date"))
-    lines = ["FOMS 실측일 쓰기 — 주문 화면 실측일 칸과 같은 기능", *_drawing_alert(order)]
+    lines = ["실측일 저장(주문 화면의 실측일 입력과 같은 기능)", *_drawing_alert(order)]
     if day == get_today_kst().isoformat() and day not in _measurement(order)[0]:
-        lines.append("영업팀 모두에게 알림 — 오늘 실측이 새로 생김")
+        lines.append("영업팀 전체에 알림(오늘 실측이 새로 생김)")
     sd = copy.deepcopy(_sd(order))
     sd["schedule"] = {**_node(sd, "schedule"), "measurement": {**_node(sd, "schedule", "measurement"), "date": day}}
     if _env_flag("FOMS_ALIMTALK_AUTO_ENABLED") and not _ineligible_reason(order, sd):
-        lines.append("손님 알림톡 1건 — 실측 예약 안내(자동 보내기 · 같은 일정 안내를 이미 보냈으면 안 나가요)")
+        lines.append("손님 알림톡 1건 — 실측 예약 안내(자동 발송, 같은 일정 안내를 이미 보냈으면 보내지 않음)")
     return lines
 
 
@@ -402,21 +402,21 @@ FUNCTIONS: dict[str, ActionFns] = {
         lambda o, p: _verify_schedule(o, p, first=False), lambda o, p: _steps_schedule(o, p, first=False)),
     "schedule_as_visit": ActionFns(
         _check_as_visit, _preview_as_visit, lambda o, p: _as_visit(o)[0] == _text(p.get("date")),
-        _fixed(["FOMS AS 방문일 정하기 — AS 화면과 같은 기능", "AS 기록에 '방문일 확정' 한 줄"])),
+        _fixed(["AS 방문일 지정(AS 화면과 같은 기능)", "AS 기록에 '방문일 확정' 남김"])),
     "register_as": ActionFns(
         _check_register_as, _preview_register_as, _verify_register_as,
-        _fixed(["FOMS AS 접수 — AS 접수 창과 같은 기능", "AS 기록에 접수 내용 · '접수됨' 줄"])),
+        _fixed(["AS 접수(AS 접수 창과 같은 기능)", "AS 기록에 접수 내용과 '접수됨' 남김"])),
     "send_measure_alimtalk": ActionFns(_check_alimtalk, measure.preview, measure.verify, measure.steps, measure.ran,
                                        measure.deadline, measure.scope),
     "add_construction_note": ActionFns(
         lambda o, p: _gate(o) or note_problem(_sd(o), p.get("note")), _preview_note,
         lambda o, p: " ".join(_text(p.get("note")).split()) in note_lines(_sd(o)),
-        lambda o, p: ["FOMS 시공 메모 끝에 한 줄 더하기 — 있던 메모는 그대로", *_drawing_alert(o)]),
+        lambda o, p: ["시공 메모 끝에 한 줄 추가(기존 메모는 그대로 유지)", *_drawing_alert(o)]),
     "advance_stage": ActionFns(_check_advance, _preview_advance, lambda o, p: not _stuck(o), _steps_advance),
     "assign_draftsman": ActionFns(
-        lambda o, p: _gate(o) or ("이미 도면 담당이 있어요." if get_assignee_ids(o, "DRAWING_DOMAIN") else None),
+        lambda o, p: _gate(o) or ("이미 도면 담당자가 있습니다." if get_assignee_ids(o, "DRAWING_DOMAIN") else None),
         _preview_assign, _verify_assign,
-        _fixed(["FOMS 도면 담당 지정 — 주문 화면 도면 담당 칸과 같은 기능", "단계 이력에 '도면 담당자 지정' 한 줄"])),
+        _fixed(["도면 담당자 지정(주문 화면의 도면 담당 지정과 같은 기능)", "단계 이력에 '도면 담당자 지정' 남김"])),
     "move_measurement": ActionFns(
         _check_move_measurement, _preview_move_measurement,
         lambda o, p: _text(p.get("date")) in _measurement(o)[0], _steps_move_measurement),

@@ -21,10 +21,10 @@ from foms.services.brain.display import LINK_DISPLAY, STATUS_LABELS, type_label
 from foms.services.orders.erp_policy_constants import STAGE_LABELS
 
 UNKNOWN_LABEL = "없거나 볼 수 없는 지식"
-UNKNOWN_SETTING = "없는 설정 칸"
-CS_SETTING = "상담 AI 관리 칸"
+UNKNOWN_SETTING = "없는 설정 항목"
+CS_SETTING = "상담 AI 관리 설정"
 UNNAMED_NEW = "이름 없는 새 지식"
-UNKNOWN_LINK = "모르는 연결"
+UNKNOWN_LINK = "알 수 없는 연결"
 #: 글 속 주소 꼴(키 꼴 :data:`.constants.KEY_RE` 와 같은 글자 — 앞뒤가 같은 글자가 아닌 곳에서만, 끝은 글자 · 숫자).
 _TOKEN = re.compile(r"(?<![A-Za-z0-9_./:-])[a-z0-9][a-z0-9_.:/-]{0,118}[a-z0-9](?![A-Za-z0-9_/-])")
 _ERP_STAGE = "erp:stage/"

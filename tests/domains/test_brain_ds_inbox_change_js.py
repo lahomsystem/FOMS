@@ -102,7 +102,7 @@ LOOK = """
     input.value = value;
     input.dispatchEvent({ type: 'input' });
   };"""
-LEGEND = "바뀌는 곳 — 빨간 줄 그은 글은 빠지고, 초록 밑줄 글이 들어가요"
+LEGEND = "바뀌는 부분: 빨간 줄이 그어진 글은 빠지고, 초록 밑줄 글이 들어갑니다."
 
 
 def _question(sentence: str) -> dict:
@@ -137,7 +137,7 @@ def test_outside_box_shows_what_changes_and_follows_typing(page, tmp_path):
     assert got["typed"]["parts"] == [
         ["SPAN", "fb-change__same", "합성 선반 깊이는 "], ["DEL", "fb-change__del", "350mm"], ["INS", "fb-change__add", "400mm"],
         ["SPAN", "fb-change__same", " 입니다."], ["INS", "fb-change__add", EXTRA]]
-    assert got["same"] == {"shown": True, "text": "아직 바뀌는 곳이 없어요.", "parts": []}
+    assert got["same"] == {"shown": True, "text": "아직 바뀌는 부분이 없습니다.", "parts": []}
     new = "합성 선반 깊이는 400mm 입니다."
     assert got["posts"] == [  # 한 번에 저장(2026-11-26 3.2) — 적은 글 · 다루는 지식 판 · 답 하나만 보낸다
         {"url": "/api/brain/proposals/10/answer",
@@ -156,8 +156,8 @@ def test_both_box_shows_the_new_line_as_added_at_the_end(page, tmp_path):
       await api.click(card.querySelector('[data-ds-answer="both-save"]'));
       return { label: label, empty: empty, typed: typed, other: other, posts: api.posts };"""
     got = _answer(page, tmp_path, body)
-    assert got["label"] == "손님에게 안내할 문장으로 적어요 — 지식 글 끝에 붙어요"
-    assert got["empty"] == {"shown": True, "text": "아직 바뀌는 곳이 없어요.", "parts": []}
+    assert got["label"] == "고객에게 안내할 문장으로 적어 주세요. 지식 내용 끝에 덧붙여집니다."
+    assert got["empty"] == {"shown": True, "text": "아직 바뀌는 부분이 없습니다.", "parts": []}
     assert got["typed"]["parts"] == [["SPAN", "fb-change__same", NOW], ["INS", "fb-change__add", "\n합성 벽 붙임은 두 줄이에요."]]
     assert got["other"] is False  # 고른 답의 칸만
     assert got["posts"] == [  # 적은 한 줄만 보낸다 — 지식 글 끝에 붙이는 셈은 서버가 한다

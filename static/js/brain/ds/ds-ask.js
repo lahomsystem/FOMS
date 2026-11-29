@@ -79,7 +79,7 @@
       part[1].forEach(function (item) { box.appendChild(historyButton(item, part[2])); });
     });
     q('[data-ds-ask-today-count]', side).textContent = String(lists.count);
-    dom.setStatus(q('[data-ds-ask-history-status]', side), lists.empty ? '아직 물은 것이 없어요.' : '');
+    dom.setStatus(q('[data-ds-ask-history-status]', side), lists.empty ? '아직 질문한 내용이 없습니다.' : '');
     select(log.getAttribute('data-ds-ask-current'));
   }
 
@@ -142,7 +142,7 @@
     if (busy) return;
     busy = true;
     if (submit) submit.disabled = true;
-    dom.setStatus(status, '찾아서 답하는 중…');
+    dom.setStatus(status, '답을 찾는 중…');
     var started = window.performance ? window.performance.now() : Date.now();
     var res = await dom.postJson(urls.ask, { question: question });
     var elapsed = (window.performance ? window.performance.now() : Date.now()) - started;
@@ -184,9 +184,9 @@
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     dom.setStatus(line, choice === 'wrong'
-      ? (res.data.raised && res.data.raised.length ? '고마워요 — 여러 사람이 틀렸다고 해 승인자에게 올렸어요.'
-                                                   : '고마워요 — 틀림 신고를 남겼어요.')
-      : '고마워요 — 기록했어요.');
+      ? (res.data.raised && res.data.raised.length ? '감사합니다. 여러 사람이 틀렸다고 신고해 승인 대기에 등록했습니다.'
+                                                   : '감사합니다. 틀린 답 신고를 접수했습니다.')
+      : '감사합니다. 의견을 기록했습니다.');
   }
 
   function onLogClick(event) {
@@ -242,7 +242,7 @@
       event.preventDefault();
       var text = String(input ? input.value : '').trim();
       if (!text) {
-        dom.setStatus(status, '물을 말을 적어 주세요.', 'error');
+        dom.setStatus(status, '질문을 적어 주세요.', 'error');
         return;
       }
       ask(text);

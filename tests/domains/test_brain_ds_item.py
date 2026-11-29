@@ -84,7 +84,7 @@ def test_switch_on_draws_the_new_card_with_its_places(app, ids, monkeypatch):
     assert _scripts(body) == SCRIPTS
     assert re.search(r"css/contexts/brain/brain\.css\?v=[0-9a-f]{12}", body)
     assert re.search(r"css/contexts/brain/ds/brain-ds-item\.css\?v=[0-9a-f]{12}", body)
-    crumbs = _between(body, '<nav class="f-breadcrumbs" aria-label="길 표시">', "</nav>")
+    crumbs = _between(body, '<nav class="f-breadcrumbs" aria-label="현재 위치">', "</nav>")
     assert re.findall(r'<a href="([^"]+)">([^<]+)</a>', crumbs) == [("/brain?tab=search", "회사 지식"),
                                                                      ("/brain?tab=table&amp;type=product_line", "제품 라인")]
     assert '<span class="f-current">여닫이 문짝</span>' in crumbs
@@ -110,16 +110,16 @@ def test_glance_props_and_links_are_server_drawn(app, ids, monkeypatch):
     props = _between(body, '<section class="f-section" aria-label="속성">', "</section>")
     rows = re.findall(r'<th scope="row" class="f-td-nw f-muted">([^<]+)</th>', props)
     assert rows[0] == "조건 꼴"  # 그 유형 속성 틀의 눈에 띄는 칸이 먼저
-    assert rows[-11:] == ["브랜드", "쓰는 팀", "확실한 정도", "위험 등급", "유효 기간", "마지막 확인", "다시 볼 날", "비슷한 말", "근거",
-                          "볼 수 있는 사람", "쓰인 횟수"]
-    assert "유형 '제작 조건' 의 칸" in props and "data-brain-card-more" in props and "자세히 보기" in props
-    assert "AI 상담 · 챗봇이 4번 썼어요" in props
+    assert rows[-11:] == ["브랜드", "쓰는 팀", "신뢰도", "위험 등급", "유효 기간", "마지막 확인", "다음 확인일", "다른 이름", "근거",
+                          "볼 수 있는 사람", "사용 횟수"]
+    assert "'제작 조건' 유형의 항목" in props and "data-brain-card-more" in props and "자세히 보기" in props
+    assert "AI 상담과 물어보기에서 4번 사용했습니다" in props
     links = _between(body, '<section class="f-section" aria-label="연결된 지식">', "</section>")
     assert re.findall(r'class="f-col f-gap4 brain-link--(\w+)"', links) == ["applies_to", "requires"]
     assert '<a class="f-ellipsis" href="/brain/items/common/door">여닫이 문짝</a>' in links
     assert 'data-ds-item-open="neighbours"' in links
     head = _between(body, "data-ds-item-tags>", "</div>")
-    assert "낡음 — 다시 확인할 때" in head and "승인을 기다리는 수정 1개" in head and 'href="/brain?tab=inbox"' in head
+    assert "확인일이 지나 다시 확인해야 합니다" in head and "승인 대기 중인 수정 1건" in head and 'href="/brain?tab=inbox"' in head
 
 
 def test_aside_is_the_proposal_root_with_server_named_actions(app, ids, monkeypatch):
@@ -137,11 +137,11 @@ def test_aside_is_the_proposal_root_with_server_named_actions(app, ids, monkeypa
     labels = {a["name"]: a["label"] for a in actions.specs()}
     opened = re.findall(r'data-brain-propose-open="(\w+)"[^>]*>(?:<span[^>]*></span>)?([^<]+)</button>', aside)
     # 목업 단추 글 — 은퇴 · 지우기는 짧게(점검 w2-06 — 누르면 '승인되면 …' 칸이 열리고 아래 안내가 승인 대기로 간다고 알린다)
-    assert opened == [("propose_edit", labels["propose_edit"]), ("propose_retire", "은퇴"), ("propose_delete", "지우기")]
-    assert "옛 판으로 되돌리기 제안" in aside and "data-ds-item-rollback hidden" in aside
-    assert re.findall(r'data-brain-rollback-to="(\d+)">([^<]+)<', aside) == [("1", labels["item_rollback"] + " — 버전 1")]
+    assert opened == [("propose_edit", labels["propose_edit"]), ("propose_retire", "사용 중지"), ("propose_delete", "삭제")]
+    assert "이전 버전으로 되돌리기 제안" in aside and "data-ds-item-rollback hidden" in aside
+    assert re.findall(r'data-brain-rollback-to="(\d+)">([^<]+)<', aside) == [("1", labels["item_rollback"] + ": 버전 1")]
     assert re.findall(r'<span class="f-strong">버전 (\d+)</span>', aside) == ["2", "1"]
-    assert "어느 단추도 바로 바꾸지 않아요" in aside
+    assert "어느 버튼을 눌러도 바로 바뀌지 않습니다" in aside
     fields = re.findall(r'data-brain-field="([\w.]+)"', aside)
     assert fields[:4] == ["name", "text", "valid_from", "valid_to"] and len(fields) > 4  # + 그 유형 속성 틀 칸
 
@@ -151,7 +151,7 @@ def test_retired_card_has_no_retire_button_and_one_version_has_no_rollback(app, 
     client = _client(app, ids["admin"])
     old = _get(app, client, "/brain/items/common/old")[1]
     assert re.findall(r'data-brain-propose-open="(\w+)"', old) == ["propose_edit", "propose_delete"]
-    assert '<span class="f-tag f-tag-minimal f-tag-danger">은퇴</span>' in old  # 은퇴는 빨강 옅은 바탕(무채색 아님)
+    assert '<span class="f-tag f-tag-minimal f-tag-danger">사용 중지</span>' in old  # 은퇴는 빨강 옅은 바탕(무채색 아님)
     fresh = _get(app, client, "/brain/items/common/fresh")[1]
     assert "data-ds-item-rollback-toggle" not in fresh and "data-brain-rollback-to" not in fresh
 
@@ -164,7 +164,7 @@ def test_usage_section_follows_the_erp_read_switch(app, ids, monkeypatch):
     _switch(monkeypatch, "erp_read")
     on = _get(app, client, "/brain/items/common/door")[1]
     assert 'data-ds-item data-usage-url="/api/brain/items/common/door/usage"' in on
-    assert 'aria-label="쓰인 곳" data-ds-item-usage' in on and "fb-item-grid fb-item-grid--usage" in on
+    assert 'aria-label="사용처" data-ds-item-usage' in on and "fb-item-grid fb-item-grid--usage" in on
     assert "data-ds-item-usage-status" in on
 
 
@@ -199,9 +199,9 @@ def test_pending_box_says_who_when_what_only_to_people_who_see_it_in_the_inbox(a
     _resp, body, _n = _get(app, _client(app, ids["admin"]), "/brain/items/common/slide")
     box = _between(body, '<div class="f-callout f-callout-warning fb-keep">', "승인 대기에서 보기")
     title = re.search(r"data-ds-item-pending>([^<]+)<", box).group(1)
-    assert re.fullmatch(r"승인 대기 1 — 합성 제안 · \d\d-\d\d", title)
-    assert "이름 미닫이 문짝 → 미닫이 문짝 고침. 까닭: 합성 까닭 — 이름을 고쳐요" in box
+    assert re.fullmatch(r"승인 대기 1건: 합성 제안, \d\d-\d\d", title)
+    assert "이름: 변경 전 미닫이 문짝, 변경 후 미닫이 문짝 고침. 사유: 합성 까닭 — 이름을 고쳐요" in box
     # 그 제안을 결정할 수 없는 사람(도면 층 승인자)은 수만 — 지금 글 그대로
     _resp, other, _n = _get(app, _client(app, ids["dr_mgr"]), "/brain/items/common/slide")
     box = _between(other, '<div class="f-callout f-callout-warning fb-keep">', "승인 대기에서 보기")
-    assert "data-ds-item-pending" not in box and "이 지식을 고치자는 제안이 승인을 기다려요." in box
+    assert "data-ds-item-pending" not in box and "이 지식의 수정 제안이 승인을 기다리고 있습니다." in box

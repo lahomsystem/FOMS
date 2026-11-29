@@ -137,8 +137,8 @@ def test_search_header_shows_active_count_and_the_export_button_only_to_admin(ap
     _switch(monkeypatch, "brain_ui")
     admin = _client(app, people["admin"]).get("/brain?tab=search").get_data(as_text=True)
     manager = _client(app, people["cs_mgr"]).get("/brain?tab=search").get_data(as_text=True)
-    assert "지식 9개 · 사용 중 7개" in admin and "data-ds-export" in admin and f'data-export-url="{EXPORT}"' in admin
-    assert "지식 6개 · 사용 중 4개" in manager and "data-ds-export" not in manager and "data-export-url" not in manager
+    assert "지식 9개(사용 중 7개)" in admin and "data-ds-export" in admin and f'data-export-url="{EXPORT}"' in admin
+    assert "지식 6개(사용 중 4개)" in manager and "data-ds-export" not in manager and "data-export-url" not in manager
 
 
 # ── 내보내기(D233 · w1-10) ───────────────────────────────────────────────────
@@ -152,7 +152,7 @@ def _csv(resp):
 def test_export_is_admin_only_filtered_like_the_table_and_audited(app, people):
     client = _client(app, people["admin"])
     rows = _csv(client.get(f"{EXPORT}?type=build_rule&status=active&sort=name"))
-    assert rows[0][:3] == ["키", "이름", "유형"] and [r[0] for r in rows[1:]] == ["common/fit", "common/fresh"]
+    assert rows[0][:3] == ["지식 코드", "이름", "유형"] and [r[0] for r in rows[1:]] == ["common/fit", "common/fresh"]
     whole = _csv(client.get(EXPORT))
     assert {"common/discount", "common/ask", "drawing/rule"} <= {r[0] for r in whole[1:]}  # ADMIN 은 다 본다
     log = db_session.query(SecurityLog).filter(SecurityLog.action == "BRAIN_TABLE_EXPORT_CSV").all()
@@ -175,7 +175,7 @@ def test_export_refuses_more_than_the_limit_and_guards_spreadsheet_formulas(app,
     client = _client(app, people["admin"])
     monkeypatch.setattr(brain_api, "MAX_EXPORT_ROWS", 3)
     resp = client.get(EXPORT)
-    assert resp.status_code == 400 and "거르기로 줄여" in resp.get_json()["error"]
+    assert resp.status_code == 400 and "검색 조건을 좁혀" in resp.get_json()["error"]
     monkeypatch.setattr(brain_api, "MAX_EXPORT_ROWS", 5000)
     create(db_session, people["admin"], "common/formula", name="=1+1 합성", checked_at="2026-10-28")
     db_session.commit()
@@ -212,5 +212,5 @@ def test_detail_says_who_when_and_what_for_a_decided_proposal(world):  # noqa: F
     reject(db_session, row["id"], actor=db_session.get(User, world["admin_id"]), code="wrong_date", now=NOW)
     db_session.commit()
     done = _data(world["client"].get(f"{BASE}/proposals/{row['id']}"))["data"]["done"]
-    assert done["status"] == "rejected" and done["label"] == "거절했어요 — 날짜가 틀림"
+    assert done["status"] == "rejected" and done["label"] == "거절(사유: 날짜가 틀림)"
     assert done["by"] == "합성 관리자" and done["at"]

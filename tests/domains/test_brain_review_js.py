@@ -51,13 +51,13 @@ def test_diff_rows_summary_and_gates():
                 " r.summary({type:'lesson', name:'x', main:{op:'link_add', fields:[], link:{kind:'applies_to', from:'a', to:'b'}}}, data.d)]",
                 {"f": two, "d": display, "c": card, "g": _prop()["gates"]})
     assert got[0] == [
-        {"field": "text", "label": "글", "before": "(없음)", "after": "글", "proposed": "처음 글"},
-        {"field": "status", "label": "상태", "before": "사용 중", "after": "은퇴", "proposed": None},
+        {"field": "text", "label": "내용", "before": "(없음)", "after": "글", "proposed": "처음 글"},
+        {"field": "status", "label": "상태", "before": "사용 중", "after": "사용 중지", "proposed": None},
         {"field": "copies", "label": "사본 목록", "before": "가 · 나", "after": "(빈 목록)", "proposed": None}]
-    assert got[1] == "고침 · 배운 점 · 사진 먼저 — 글 · 상태 · 사본 목록"
-    assert got[2] == [{"label": "꼴", "text": "통과", "cls": "is-pass"}, {"label": "숫자 출처", "text": "안 됨", "cls": "is-fail"},
-                      {"label": "승인 지식과 부딪침", "text": "아직 안 돌림", "cls": "is-wait"}]
-    assert got[3] == "연결 더함 · 적용: a → b"
+    assert got[1] == "수정 · 배운 점 · 사진 먼저 (바뀌는 항목: 내용, 상태, 사본 목록)"
+    assert got[2] == [{"label": "형식", "text": "통과", "cls": "is-pass"}, {"label": "숫자 출처", "text": "실패", "cls": "is-fail"},
+                      {"label": "승인된 지식과 충돌", "text": "아직 실행 안 함", "cls": "is-wait"}]
+    assert got[3] == "연결 추가 · a의 적용 대상: b"
 
 
 @NODE
@@ -104,12 +104,12 @@ def test_bulk_ids_warnings_links_and_lines():
                 " r.rollbackText({into: 4, at: '2026-11-03'}), r.elapsed(100, 350.6),"
                 " r.touchText({total: 3, items: [{name: '가'}, {name: '나'}]}, 2, {})]", {"cards": cards})
     assert got[0] == [1]
-    assert got[1].startswith("제안을 만든 뒤 이 지식이 바뀌었어요(기준 판 2 → 지금 판 4)") and got[2] == ""
+    assert got[1].startswith("제안이 만들어진 뒤 이 지식이 수정되었습니다(제안 당시 버전 2, 현재 버전 4)") and got[2] == ""
     assert got[3:6] == ["/cs-agent/turns/12/photos/3", None, None]
     assert got[6] == "비슷한 사례 2건 (2026-10-01 ~ 2026-10-20)" and got[7].startswith("비슷한 사례 없음")
-    assert got[8:11] == ["확인 날 3일 지남", "오늘이 확인 날", "5일 뒤 확인"]
-    assert got[11] == "되돌림 — 판 4에서(2026-11-03)" and got[12] == 251
-    assert got[13].startswith("이어진 지식 3개: 가, 나 그 밖 1개 · 사본 2곳")
+    assert got[8:11] == ["확인일이 3일 지남", "오늘이 확인일", "5일 뒤 확인"]
+    assert got[11] == "4차 반영에서 되돌림(2026-11-03)" and got[12] == 251
+    assert got[13].startswith("연결된 지식 3개: 가, 나 외 1개. 함께 수정해야 할 곳 2곳")
 
 
 @NODE
@@ -126,8 +126,8 @@ def test_typed_fields_changed_after_and_registry_labels():
                 {"a": specs()})
     assert got[0:5] == [650, None, ["hinged", "sliding"], "mm", "abc"]
     assert got[5] == {"payload.value": 650} and got[6] is None
-    assert got[7] == "아직 맞음" and got[8] == "nope"
-    assert got[9][:4] == ["숫자 틀림", "한 손님 일", "정책 아님", "사진 필요"]
+    assert got[7] == "이상 없음" and got[8] == "nope"
+    assert got[9][:4] == ["숫자가 틀림", "한 고객에게만 해당", "정책이 아님", "사진 필요"]
     assert got[10] == [{"field": "payload.value", "label": "값", "before": "600mm", "after": "650mm", "proposed": None}]
 
 

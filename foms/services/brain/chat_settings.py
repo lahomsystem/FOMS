@@ -41,8 +41,8 @@ SPEND_KEY = "brain_chat_spend"
 CAP_ENV = "FOMS_BRAIN_CHAT_DAILY_USD"
 STAGE_ADMIN, STAGE_LEADS, STAGE_ALL = "admin", "leads", "all"
 STAGES: tuple[str, ...] = (STAGE_ADMIN, STAGE_LEADS, STAGE_ALL)
-GROUP_OPEN, GROUP_MODEL, GROUP_LIMIT, GROUP_HELP = "켜기 · 여는 단계", "모델", "돈 · 남용 막기", "빈 지식 · 관문"
-GROUP_EMBED = "의미 찾기(Voyage AI — D114)"
+GROUP_OPEN, GROUP_MODEL, GROUP_LIMIT, GROUP_HELP = "사용 여부와 공개 단계", "모델", "비용과 사용량 제한", "부족한 지식과 AI 제안 검사"
+GROUP_EMBED = "의미 검색(Voyage AI)"
 EMBED_FIELD = "brain_embeddings_enabled"
 #: 상담 사례(가린 손님 질문 + 가린 직원 답) 벡터 — 백필 스크립트로 채운다. 상담 초안의 비슷한 사례 고르기는 상담 관리 칸
 #: '뜻으로도 비슷한 상담 찾기'(:mod:`foms.services.cs_agent.case_meaning`)가 켜졌을 때만 이 벡터를 쓴다.
@@ -51,38 +51,38 @@ CASE_FIELD = "cs_case_embeddings_enabled"
 CHANGE_CAP_FIELD = "change_daily_cap_usd"
 
 FIELDS: tuple[Field, ...] = (
-    Field("enabled", "물어보기 스위치", KIND_BOOL, False, GROUP_OPEN,
-          help="끄면 아무도 묻지 못해요. 관리자는 꺼져 있어도 이 설정을 봐요"),
-    Field("stage", "여는 단계", KIND_CHOICE, STAGE_ADMIN, GROUP_OPEN,
+    Field("enabled", "물어보기 사용", KIND_BOOL, False, GROUP_OPEN,
+          help="끄면 아무도 질문할 수 없습니다. 관리자는 꺼져 있어도 이 설정을 볼 수 있습니다."),
+    Field("stage", "공개 단계", KIND_CHOICE, STAGE_ADMIN, GROUP_OPEN,
           ((STAGE_ADMIN, "관리자만"), (STAGE_LEADS, "팀장까지"), (STAGE_ALL, "내부 직원 전부")),
-          help="관리자만 2주 → 팀장까지 → 내부 직원 전부 차례로 열어요. 협력사 같은 바깥 사람은 어느 단계에서도 못 써요"),
-    Field("model", "챗봇 모델", KIND_CHOICE, MODEL_SONNET, GROUP_MODEL, MODEL_CHOICES, help="처음엔 Sonnet 5.5 를 써요"),
+          help="관리자만 2주 동안 쓴 뒤 팀장까지, 그다음 내부 직원 전부에게 차례로 엽니다. 협력사 같은 외부 사람은 어느 단계에서도 쓸 수 없습니다."),
+    Field("model", "챗봇 모델", KIND_CHOICE, MODEL_SONNET, GROUP_MODEL, MODEL_CHOICES, help="처음에는 Sonnet 5.5를 씁니다."),
     Field("effort", "생각 깊이", KIND_CHOICE, "low", GROUP_MODEL, EFFORT_CHOICES),
-    Field("max_tokens", "최대 출력", KIND_INT, 4000, GROUP_MODEL, low=1000, high=16000, unit="토큰"),
-    Field("timeout_s", "시간 상한", KIND_INT, 30, GROUP_LIMIT, low=10, high=60, unit="초",
-          help="이 시간을 넘으면 답 없이 끝내요(다시 묻지 않아요)"),
-    Field("daily_cap_usd", "하루 돈 상한", KIND_MONEY, None, GROUP_LIMIT, high=int(MONEY_MAX), unit="달러",
-          help="비우면 AI 를 부르지 않아요. 상담 초안 하루 상한과 따로 계산해요(빈 지식 묶기 · 부딪침 판정도 여기에 들어가요)"),
-    Field(CHANGE_CAP_FIELD, "문장으로 고치기 하루 돈 상한", KIND_MONEY, "2.00", GROUP_LIMIT, high=int(MONEY_MAX), unit="달러",
-          help="비우면 '바뀐 내용 넣기' 분석을 하지 않아요. 물어보기 하루 상한과 따로 계산해요"),
-    Field("per_person_daily", "사람마다 하루 질문 수", KIND_INT, 20, GROUP_LIMIT, low=1, high=200, unit="번"),
-    Field("gap_enabled", "빈 지식 묶기(주 1회)", KIND_BOOL, False, GROUP_HELP,
-          help="'모름' · '틀림' 질문을 뜻이 비슷한 것끼리 묶어, 비어 있는 지식 목록을 한 주에 한 번 밤에 만들어요(보조 모델)"),
-    Field("judge_enabled", "AI 제안 부딪침 판정", KIND_BOOL, False, GROUP_HELP,
-          help="AI 가 낸 제안이 승인된 지식과 부딪치는지 순서를 바꿔 두 번 봐요. 끄면 AI 제안은 '승인 대기'에 들어가지 않아요"),
+    Field("max_tokens", "최대 답변 길이", KIND_INT, 4000, GROUP_MODEL, low=1000, high=16000, unit="토큰"),
+    Field("timeout_s", "답변 시간 한도", KIND_INT, 30, GROUP_LIMIT, low=10, high=60, unit="초",
+          help="이 시간을 넘으면 답 없이 끝냅니다. 다시 묻지 않습니다."),
+    Field("daily_cap_usd", "하루 비용 한도", KIND_MONEY, None, GROUP_LIMIT, high=int(MONEY_MAX), unit="달러",
+          help="비워 두면 AI를 쓰지 않습니다. 상담 초안의 하루 한도와 따로 계산합니다. 부족한 지식 모으기와 AI 제안 충돌 검사 비용도 여기에 포함됩니다."),
+    Field(CHANGE_CAP_FIELD, "문장으로 고치기 하루 비용 한도", KIND_MONEY, "2.00", GROUP_LIMIT, high=int(MONEY_MAX), unit="달러",
+          help="비워 두면 문장으로 고치기 분석을 하지 않습니다. 물어보기 하루 한도와 따로 계산합니다."),
+    Field("per_person_daily", "1인당 하루 질문 수", KIND_INT, 20, GROUP_LIMIT, low=1, high=200, unit="번"),
+    Field("gap_enabled", "부족한 지식 모으기(주 1회)", KIND_BOOL, False, GROUP_HELP,
+          help="AI가 '모름'으로 답했거나 틀린 답으로 신고된 질문을 비슷한 것끼리 모아, 부족한 지식 목록을 한 주에 한 번 밤에 만듭니다. 보조 모델을 씁니다."),
+    Field("judge_enabled", "AI 제안 충돌 검사", KIND_BOOL, False, GROUP_HELP,
+          help="AI가 낸 제안이 승인된 지식과 맞지 않는지 순서를 바꿔 두 번 확인합니다. 끄면 AI 제안은 승인 대기에 올라가지 않습니다."),
     Field("helper_model", "보조 모델", KIND_CHOICE, MODEL_HAIKU, GROUP_HELP, MODEL_CHOICES,
-          help="빈 지식 묶기 · 부딪침 판정에 써요(처음엔 Haiku 5.5)"),
-    Field(EMBED_FIELD, "의미 찾기", KIND_BOOL, False, GROUP_EMBED,
-          help="켜면 글자 · 비슷한 말로 찾을 때 뜻이 비슷한 지식도 함께 찾아요. 켜기 전에 개인정보 처리방침의 '국외 이전'에 "
-               "Voyage AI 를 올려야 해요(사장님 확인). 연결 열쇠가 없거나 실패하면 글자로만 찾아요"),
-    Field("embed_daily_cap_usd", "의미 찾기 하루 돈 상한", KIND_MONEY, None, GROUP_EMBED, high=int(MONEY_MAX), unit="달러",
-          help="비우면 뜻 찾기 자료를 만들지 않아요(질문 · 지식 모두). 물어보기 하루 상한과 따로 계산해요"),
-    Field("embed_timeout_s", "의미 찾기 시간 상한", KIND_INT, 8, GROUP_EMBED, low=3, high=30, unit="초",
-          help="한 번 부를 때 이 시간을 넘으면 그 질문은 글자로만 찾아요"),
-    Field(CASE_FIELD, "상담 사례 벡터(백필만)", KIND_BOOL, False, GROUP_EMBED,
-          help="개인정보를 가린 손님 질문과 직원 답으로 뜻 찾기 자료를 만들어요(지난 상담을 한꺼번에 채울 때 — 상담 초안은 상담 "
-               "관리의 '뜻으로도 비슷한 상담 찾기'가 켜졌을 때만 이 자료를 써요). 켜기 전에 개인정보 처리방침의 '국외 이전'에 Voyage AI 와 '상담 글'을 "
-               "올려야 해요(사장님 확인)"),
+          help="부족한 지식 모으기와 AI 제안 충돌 검사에 씁니다. 처음에는 Haiku 5.5를 씁니다."),
+    Field(EMBED_FIELD, "의미 검색", KIND_BOOL, False, GROUP_EMBED,
+          help="켜면 같은 낱말이나 비슷한 말로 검색할 때 뜻이 비슷한 지식도 함께 찾습니다. 켜기 전에 개인정보 처리방침의 '국외 이전' "
+               "항목에 Voyage AI를 넣어야 하며, 사장님 확인이 필요합니다. 연결 설정이 없거나 연결에 실패하면 낱말로만 검색합니다."),
+    Field("embed_daily_cap_usd", "의미 검색 하루 비용 한도", KIND_MONEY, None, GROUP_EMBED, high=int(MONEY_MAX), unit="달러",
+          help="비워 두면 질문과 지식 모두 의미 검색 자료를 만들지 않습니다. 물어보기 하루 한도와 따로 계산합니다."),
+    Field("embed_timeout_s", "의미 검색 시간 한도", KIND_INT, 8, GROUP_EMBED, low=3, high=30, unit="초",
+          help="한 번 검색할 때 이 시간을 넘으면 그 질문은 낱말로만 검색합니다."),
+    Field(CASE_FIELD, "상담 사례 의미 검색 자료", KIND_BOOL, False, GROUP_EMBED,
+          help="개인정보를 가린 고객 질문과 직원 답으로 의미 검색 자료를 만듭니다. 지난 상담을 한꺼번에 채울 때 씁니다. 상담 초안은 상담 "
+               "관리의 '뜻으로도 비슷한 상담 찾기'가 켜져 있을 때만 이 자료를 씁니다. 켜기 전에 개인정보 처리방침의 '국외 이전' 항목에 Voyage AI와 "
+               "상담 내용을 넣어야 하며, 사장님 확인이 필요합니다."),
 )
 FIELD_BY_NAME: dict[str, Field] = {f.name: f for f in FIELDS}
 DEFAULTS: dict[str, Any] = {f.name: f.default for f in FIELDS}
