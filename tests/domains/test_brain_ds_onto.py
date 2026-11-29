@@ -155,7 +155,7 @@ def test_nav_model_draws_erp_parts_only_when_the_api_sends_them(summaries):
     assert off["kinds"] == sum(len(g["types"]) for g in summaries["off"]["groups"])
     assert [g["label"] for g in off["groups"]] == [g["label"] for g in summaries["off"]["groups"]]
     cq = summaries["on"]["cq"]
-    assert on["defs"][-1]["count"] == f"{cq['covered']} / {cq['total']}"
+    assert on["defs"][-1]["count"] == f"{cq['answered']} / {cq['total']}"  # 맨 위 숫자 = 맞게 답함(2026-11-29 cq-ruler 9절 질문 2)
     assert off["defs"][0]["count"] == str(len(summaries["off"]["links"]))
     assert _node("v.defaultPick(null)") == {"kind": "type", "id": "product_line"}
     assert (_node("[v.defaultPick(data.off), v.defaultPick(data.on)]", summaries)
@@ -170,14 +170,41 @@ def test_score_change_and_left_questions_from_the_api(summaries):
     assert off["before"] is None and off["change"] == ""
     assert on["before"] == cq["covered_before"] == summaries["off"]["cq"]["covered"]
     assert on["change"] == f"ERP 재료를 세기 전 {cq['covered_before']} → 지금 {cq['covered']}"
-    assert on["text"] == f"{cq['covered']} / {cq['total']}"
-    not_covered = [r for r in cq["rows"] if not r["covered"]]
-    assert left["total"] == len(not_covered) and [r["id"] for r in left["rows"]] == [r["id"] for r in not_covered[:5]]
+    assert on["text"] == f"{cq['answered']} / {cq['total']}" and on["answered"] == cq["answered"]
+    linked = sum(1 for r in cq["rows"] if r["covered"] and not r["human"])
+    assert on["help"].startswith(f"주간 AI 시험에서 그 질문 문제를 모두 맞힌 수예요 · 재료가 이어진 질문 {linked} · 사람이 정함 4")
+    short = [r for r in cq["rows"] if r["state"] == "short"]  # 아직 못 푸는 질문 = 상태 '모자람'만
+    assert left["total"] == len(short) and [r["id"] for r in left["rows"]] == [r["id"] for r in short[:5]]
     assert all(row["missing"] for row in left["rows"])
+    assert not any(r["human"] for r in short)  # 사람이 정함은 '모자람'에 들지 않는다
     pct = summaries["off"]["cq"]["linked_pct"]  # 점수 줄 글에 한 마디(설계서 2026-11-26 온톨로지 잇기 3.1)
     assert _node("[v.linkedText(data), v.linkedText({linked_pct: null}), v.linkedText(null)]", summaries["off"]["cq"]) == [
         f" · 이어진 지식 {pct}%" if pct is not None else "", "", ""]
     assert _node("v.linkedText({linked_pct: 38})") == " · 이어진 지식 38%"
+
+
+@NODE
+def test_state_chips_and_lines_read_the_right_way(summaries):
+    """설계 글 2026-11-29-brain-cq-ruler 6절 — 상태 넷(넷 다 다른 색 · 무채색 없음) · 시험 한 줄 · 연결 칩은 「이름」 연결 n줄 /
+    아직 없음('필요 없음'으로 읽히지 않게) · 전체 머리 글."""
+    got = _node("[['answered','untested','short','human','bogus'].map(s => v.stateOf({state: s})),"
+                " v.examLine({exam: {right: 1, judged: 2}}), v.examLine({exam: null}), v.examLine({human: true}),"
+                " v.linkChip({label: '필요', have: true, count: 2}), v.linkChip({label: '필요', have: false, count: 0}),"
+                " v.stateSummary({answered: 1, untested: 2, short: 3, human: 4, exam_info: {untagged: 5}}),"
+                " v.stateSummary({}), v.fails({rows: [{id: 'Q', state: 'short', needs: [], links: [],"
+                " exam: {right: 1, judged: 3}}]}, 5).rows[0].missing]")
+    states, half, none, human, have, empty, head, blank, missing = got
+    assert [s["text"] for s in states] == ["맞게 답함", "시험 안 봄", "모자람", "사람이 정함", "모자람"]
+    assert [s["tone"] for s in states[:4]] == ["success", "warning", "danger", "primary"]  # 넷 다 다름 · 빈 색 없음
+    assert (half, none, human) == ("시험 2문제 중 1 맞음", "시험 문제 없음", "AI 는 넘기면 맞아요")
+    assert (have, empty) == ("「필요」 연결 2줄", "「필요」 연결 아직 없음")
+    assert head == "맞게 답함 1 · 시험 안 봄 2 · 모자람 3 · 사람이 정함 4. 번호가 안 붙은 시험 문제 5개."
+    assert blank.startswith("맞게 답함 0 · ") and missing == [{"label": "시험 3문제 중 1 맞음", "erp": False}]
+    labels = _node("data.rows.flatMap(r => (r.links || []).map(v.linkChip))", summaries["off"]["cq"])
+    assert labels and not any(label.endswith(" 없음") and "아직" not in label for label in labels)
+    for path in ("static/js/brain/ds/ds-onto-detail.js", "static/js/brain/brain-onto-view.js"):
+        body = (ROOT / path).read_text(encoding="utf-8")
+        assert "'지금 상태'" in body and "'답 재료'" not in body, path
 
 
 @NODE

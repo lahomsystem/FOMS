@@ -265,7 +265,8 @@ def test_fake_brain_counts_the_three_rows(world):
     assert past["verdict"] == {"text": "기준 밑", "tone": "danger"}
     assert risk["text"] == "근거 없는 약속 1 · 기준 0" and risk["verdict"] == {"text": "1건", "tone": "danger"}
     assert cq["key"] == "cq" and cq["label"].startswith("능력 질문 ") and " / " in cq["verdict"]["text"]
-    assert cq["text"].startswith("회사 지식만 ")
+    assert cq["text"].startswith("맞게 답함 ") and " · 시험 안 봄 " in cq["text"] and " · 사람이 정함 4" in cq["text"]
+    assert cq["verdict"]["text"] == "0 / 61"  # 시험 번호가 아직 없다 — 맞게 답함 0(설계 글 2026-11-29-brain-cq-ruler 9절 질문 2)
     assert [f["label"] for f in view["failures"]][0] == f"위험 문장 · 차례 #{ids['bad']}"
     assert view["failures"][0]["reason"] == "근거 없는 약속"
     assert view["failures"][1]["reason"] == "직원 답과 사실이 어긋남"

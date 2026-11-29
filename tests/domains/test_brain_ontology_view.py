@@ -67,32 +67,41 @@ def test_competency_question_score_rises_when_needed_kinds_exist(who):
     assert before["total"] == len(CQS) == 61
     erp = next(r for r in before["rows"] if any(n["erp"] for n in r["needs"]))
     assert not erp["covered"]  # ERP 주문 물건은 아직 없다(설계서 5.5 승인 대기)
-    target = next(cq for cq in CQS if not any(n.startswith("erp:") for n in cq.needs))
+    target = next(cq for cq in CQS if cq.links and not any(n.startswith("erp:") for n in cq.needs))
     counts = {n: 1 for n in target.needs}
-    links = {k: 1 for k in target.links}
-    got = {r["id"]: r for r in _coverage(counts, links)["rows"]}
-    assert got[target.cq_id]["covered"] is True  # 필요한 종류 · 연결이 다 있으면 '있음'
-    missing = {k: 0 for k in target.links}
-    assert got_row(counts, missing, target.cq_id)["covered"] is False  # 연결 하나라도 없으면 '모자람' — 대조군
+    start = next(n for n in target.needs)  # 그 질문 재료끼리 이은 연결(시작 · 끝 모두 재료 — 값 정본은 바깥 자리 끝)
+    own = {(start, k, "ext_calculator" if k == "value_from" else start): 1 for k in target.links}
+    got = {r["id"]: r for r in _coverage(counts, own)["rows"]}
+    assert got[target.cq_id]["covered"] is True  # 필요한 종류 · 그 재료끼리 연결이 다 있으면 (가) 됨
+    assert got_row(counts, {}, target.cq_id)["covered"] is False  # 연결 하나라도 없으면 '모자람' — 대조군
     assert sum(r["covered"] for r in before["rows"]) == before["covered"]
 
 
-def got_row(counts, links, cq_id):
-    return next(r for r in _coverage(counts, links)["rows"] if r["id"] == cq_id)
+def got_row(counts, own, cq_id):
+    return next(r for r in _coverage(counts, own)["rows"] if r["id"] == cq_id)
+
+
+def _before_ruler() -> dict:
+    """잣대 고침(설계 글 2026-11-29-brain-cq-ruler 3.2) 전 표 — 질문 번호 → (재료, 연결). D204 · D250 시험은 이 표와 견준다."""
+    from foms.services.brain.ontology_cqs import LINKS_BEFORE_RULER, NEEDS_BEFORE_RULER
+
+    return {cq.cq_id: (NEEDS_BEFORE_RULER.get(cq.cq_id, cq.needs), LINKS_BEFORE_RULER.get(cq.cq_id, cq.links))
+            for cq in CQS}
 
 
 def test_d204_question_table_drops_only_the_two_unfillable_links_and_keeps_the_old_demands():
-    """D204 — 상담 질문 뜻으로는 채울 길이 없는 ``part_of`` · ``uses`` 만 뺐고, 빈 자리는 ``applies_to`` 로만 채웠다. 옛 요구는 그대로 남는다."""
+    """D204 — 상담 질문 뜻으로는 채울 길이 없는 ``part_of`` · ``uses`` 만 뺐고, 빈 자리는 ``applies_to`` 로만 채웠다. 옛 요구는 그대로 남는다.
+    (잣대 고침 전 표 :func:`_before_ruler` 와 견준다 — 그 뒤 고침은 test_brain_cq_ruler.py 가 본다.)"""
     from foms.services.brain.ontology_cqs import D204_DROPPED, D250_DROPPED, LINKS_BEFORE_D204
 
-    now = {cq.cq_id: set(cq.links) for cq in CQS}
+    now = {cq_id: set(links) for cq_id, (_needs, links) in _before_ruler().items()}
     assert not any(D204_DROPPED & links for links in now.values())  # 지금 표에는 두 연결이 없다
     assert set(LINKS_BEFORE_D204) == {i for i, old in LINKS_BEFORE_D204.items() if D204_DROPPED & set(old)}
     for cq_id, old in LINKS_BEFORE_D204.items():
         assert set(old) - D204_DROPPED - D250_DROPPED.get(cq_id, frozenset()) <= now[cq_id]  # 남은 요구는 그대로(D250 몫 빼고)
         assert now[cq_id] - set(old) <= {"applies_to"}  # 새로 든 것은 '구성 → 적용'뿐
-    untouched = [cq for cq in CQS if cq.cq_id not in LINKS_BEFORE_D204]
-    assert len(untouched) == 61 - len(LINKS_BEFORE_D204) and all(not (D204_DROPPED & set(cq.links)) for cq in untouched)
+    untouched = [cq_id for cq_id in now if cq_id not in LINKS_BEFORE_D204]
+    assert len(untouched) == 61 - len(LINKS_BEFORE_D204) and all(not (D204_DROPPED & now[i]) for i in untouched)
 
 
 def test_d250_question_table_drops_only_links_the_question_materials_cannot_carry():
@@ -101,16 +110,16 @@ def test_d250_question_table_drops_only_links_the_question_materials_cannot_carr
     from foms.services.brain.constants import ALLOWED_LINKS
     from foms.services.brain.ontology_cqs import D250_DROPPED, LINKS_BEFORE_D250
 
-    by_id = {cq.cq_id: cq for cq in CQS}
+    table = _before_ruler()  # 잣대 고침 전 표와 견준다(옛 요구 기록은 그대로)
     assert set(LINKS_BEFORE_D250) == set(D250_DROPPED) and len(D250_DROPPED) == 9
     for cq_id, old in LINKS_BEFORE_D250.items():
-        cq, dropped = by_id[cq_id], D250_DROPPED[cq_id]
-        assert dropped <= set(old) and not dropped & set(cq.links)  # 뺀 것은 옛 요구에 있었고 지금은 없다
-        assert set(old) - dropped <= set(cq.links)  # 나머지 요구는 그대로
-        assert set(cq.links) - set(old) <= {"decided_by"}  # 새로 든 것은 사장님 결정 잇기뿐
-        materials = {need for need in cq.needs if not need.startswith("erp:")}
+        (needs, links), dropped = table[cq_id], D250_DROPPED[cq_id]
+        assert dropped <= set(old) and not dropped & set(links)  # 뺀 것은 옛 요구에 있었고 그 뒤 표에는 없다
+        assert set(old) - dropped <= set(links)  # 나머지 요구는 그대로
+        assert set(links) - set(old) <= {"decided_by"}  # 새로 든 것은 사장님 결정 잇기뿐
+        materials = {need for need in needs if not need.startswith("erp:")}
         for kind in dropped:  # 뺀 연결은 그 질문의 재료에서 시작할 수 없다
             assert not materials & ALLOWED_LINKS[kind][0]
-        for kind in cq.links:  # 남은 · 새 연결은 그 질문의 재료에서 시작할 수 있다
+        for kind in links:  # 남은 · 새 연결은 그 질문의 재료에서 시작할 수 있다
             assert materials & ALLOWED_LINKS[kind][0], (cq_id, kind)
-    assert [cq.cq_id for cq in CQS if "decided_by" in cq.links] == ["E09"]
+    assert [i for i, (_n, links) in table.items() if "decided_by" in links] == ["E09"]

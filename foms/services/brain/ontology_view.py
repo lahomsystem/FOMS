@@ -6,8 +6,12 @@
   표준 이름 · **채움**(지금 볼 수 있는 항목 가운데 값이 있는 수)) · 나가는 · 들어오는 연결(개수 규칙 · 지금 수) · 정본 바깥 자리 ·
   예시 항목.
 - 종류 · 칸 · 연결은 코드 + 설계서가 정본이다(화면에서 고치지 않는다 — master brain 7.7). 수는 모두 보는 사람의 보기 범위 · 유효
-  기간 안(:func:`.read.visible_clauses`)만 센다. '답 재료가 있나'는 필요한 종류 · 연결이 하나라도 있나이고, 내용이 맞는지는 평가
-  단계(설계서 8절)가 잰다.
+  기간 안(:func:`.read.visible_clauses`)만 센다. 종류 수 · 질문 재료는 상태 '사용 중'만(은퇴 · 초안 뺌).
+- **능력 질문 잣대**(설계 글 2026-11-29-brain-cq-ruler 3.1): (가) 재료가 이어졌나 = 재료 종류마다 쓸 수 있는 항목 하나 이상 + 요구
+  연결 종류마다 **그 질문 재료끼리** 살아 있는 연결 하나 이상(:func:`_own_links` — 시작 · 끝 모두 쓸 수 있는 항목, 값 정본은 시작만).
+  (나) 시험에서 맞혔나 = 부르는 쪽이 넘긴 주간 AI 시험 값(``exam`` — 회사 지식 쪽은 AI 직원 쪽을 읽지 않는다). 상태 넷: 맞게 답함 ·
+  시험 안 봄 · 모자람 · 사람이 정함(근거가 사람 판단 — 연결 요구 없음). 맨 위 숫자는 맞게 답함 수다. (가)는 아직 종류 기준이다 —
+  같은 종류면 뜻이 달라도 센다(키 기준은 5단계).
 - **ERP 물건 칸**(접목판 ``erp_read`` 스위치가 켜진 사람만 — 설계서 2026-11-14-foms-graft 3.8): 왼쪽 목록에 ``erp`` 칸(물건 종류 열 ·
   할 일 종류 · ERP 재료가 드는 질문 수)이 붙고, 능력 질문의 ERP 재료는 읽기 도구가 있는 종류면 '있음'으로 센다(켜기 전 점수
   ``covered_before`` 를 같이 싣는다). 오른쪽 상세는 :func:`ontology_erp_type`. 꺼진 사람의 답은 지금과 글자까지 같다.
@@ -20,21 +24,23 @@ from __future__ import annotations
 import datetime
 from typing import Any, Optional
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, case, func, select
+from sqlalchemy.orm import aliased
 
 from foms.persistence.brain.models import BrainLink, BrainObject
 from foms.services.brain.actions import ACTIONS, AGENT_ACTION_TYPES
 from foms.services.brain.browse import compress_types
 from foms.services.brain.constants import (
-    ALLOWED_LINKS, EXTERNAL_TYPES, LINK_KINDS, TYPE_LAYERS, TYPES, cardinality, link_allowed,
+    ALLOWED_LINKS, EXTERNAL_TYPES, LINK_KINDS, STATUS_ACTIVE, TYPE_LAYERS, TYPES, cardinality, external_type,
+    link_allowed,
 )
 from foms.services.brain.display import LAYER_LABELS, LINK_DISPLAY, TYPE_DISPLAY, TYPE_GROUPS, link_side_label
-from foms.services.brain.ontology_cqs import CQS, ERP_NEED_TYPES, ERP_NEEDS
+from foms.services.brain.ontology_cqs import CQS, ERP_NEED_TYPES, ERP_NEEDS, HUMAN_BASIS
 from foms.services.brain.quality import linked_share
 from foms.services.brain.read import visible_clauses
 from foms.services.brain.schemas import CHOICE_LABELS, TYPE_SCHEMAS
-from foms.services.brain.scope import Viewer
-from foms.services.brain.store import is_current
+from foms.services.brain.scope import Viewer, scope_clause
+from foms.services.brain.store import in_force, is_current
 from foms.services.brain.usage import usage_total
 from foms.services.erp_actions.registry import ACTIONS as ERP_ACTIONS
 from foms.services.erp_actions.registry import MODE_HUMAN, MODE_LINK, ActionSpec, level_label
@@ -117,8 +123,31 @@ def _type_row(item_type: str, counts: dict[str, int]) -> dict[str, Any]:
 
 
 def _counts(session: Any, viewer: Viewer, today: datetime.date) -> dict[str, int]:
-    query = select(BrainObject.item_type, func.count()).where(*visible_clauses(viewer, today)).group_by(BrainObject.item_type)
+    """종류 → 쓸 수 있는 항목 수(보기 범위 · 유효 기간 안 · 상태 '사용 중')."""
+    query = (select(BrainObject.item_type, func.count())
+             .where(*visible_clauses(viewer, today), BrainObject.status == STATUS_ACTIVE).group_by(BrainObject.item_type))
     return {item_type: int(n) for item_type, n in session.execute(query)}
+
+
+def _own_links(session: Any, viewer: Viewer, today: datetime.date) -> dict[tuple[str, str, str], int]:
+    """(시작 종류, 연결 종류, 끝 종류) → 살아 있는 연결 수 — 지금 판 · 유효 기간 안, 시작 · 끝 모두 쓸 수 있는 항목(끝이 바깥
+    자리면 그 자리 꼴 — :func:`.constants.external_type`). 끝은 왼쪽 결합이라 쓸 수 없는 brain 끝은 종류가 비어 빠진다."""
+    end = aliased(BrainObject)
+    usable = and_(end.item_key == BrainLink.to_key, is_current(end), scope_clause(viewer, end.visibility),
+                  in_force(end, today), end.status == STATUS_ACTIVE)
+    # 끝 항목이 없을 때만 끝 키(바깥 자리 꼴은 파이썬에서 가른다) — 고를 칸 · 묶는 칸에 값 자리를 두지 않는다(PostgreSQL)
+    loose = case((end.item_type.is_(None), BrainLink.to_key))
+    query = (select(BrainObject.item_type, BrainLink.kind, end.item_type, loose, func.count())
+             .join(BrainObject, BrainObject.item_key == BrainLink.from_key).outerjoin(end, usable)
+             .where(is_current(BrainLink), in_force(BrainLink, today), *visible_clauses(viewer, today),
+                    BrainObject.status == STATUS_ACTIVE)
+             .group_by(BrainObject.item_type, BrainLink.kind, end.item_type, loose))
+    out: dict[tuple[str, str, str], int] = {}
+    for start, kind, to, key, n in session.execute(query):
+        to = to or (external_type(key) if key else None)
+        if to is not None:
+            out[(start, kind, to)] = out.get((start, kind, to), 0) + int(n)
+    return out
 
 
 def _link_counts(session: Any, viewer: Viewer, today: datetime.date) -> dict[tuple[str, str], int]:
@@ -144,21 +173,52 @@ def erp_ready_needs() -> frozenset[str]:
                      if (obj := get_type(code)) is not None and obj.readable)
 
 
-def _coverage(counts: dict[str, int], link_totals: dict[str, int],
-              erp_have: frozenset[str] = frozenset(), linked_pct: Optional[int] = None) -> dict[str, Any]:
-    """능력 질문마다 필요한 종류 · 연결이 하나라도 있나. ERP 재료는 ``erp_have`` 에 든 것만 '있음'(처음 값 — 없음).
+def _own_count(own: dict[tuple[str, str, str], int], kind: str, materials: frozenset[str]) -> int:
+    """그 질문 재료끼리 이어진 그 종류 연결 수 — 값 정본(끝이 지도 밖)은 시작만 본다."""
+    return sum(n for (start, k, end), n in own.items()
+               if k == kind and start in materials and (kind == "value_from" or end in materials))
 
-    ``linked_pct`` = 살아 있는 지식 가운데 실제로 이어진 비율(:func:`.quality.linked_share` — 백분율, 셀 것이 없으면 ``None``).
-    '채움'은 그 종류가 어딘가에 하나라도 있나만 보므로 옆에 같이 싣는다(설계서 2026-11-26 온톨로지 잇기 3.1)."""
+
+def _state(human: bool, covered: bool, exam: Optional[dict[str, int]]) -> str:
+    """질문 상태 넷(모듈 설명) — 사람이 정함 · 모자람((가) 안 됨 또는 틀린 문제) · 시험 안 봄 · 맞게 답함(모두 맞음)."""
+    if human:
+        return "human"
+    if not covered:
+        return "short"
+    if not exam or not exam.get("judged"):
+        return "untested"
+    return "answered" if exam.get("right") == exam.get("judged") else "short"
+
+
+def _coverage(counts: dict[str, int], own: dict[tuple[str, str, str], int],
+              erp_have: frozenset[str] = frozenset(), linked_pct: Optional[int] = None,
+              exam: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+    """능력 질문마다 (가) · 상태 · 칩 수(모듈 설명). ERP 재료는 ``erp_have`` 에 든 것만 '있음'(처음 값 — 없음).
+
+    ``own`` = :func:`_own_links`. ``exam`` = 주간 AI 시험 값(``{"by_cq": {질문: {"right", "judged"}}, "run_at", "tagged",
+    "untagged"}`` — 없으면 모두 판정 없음). ``linked_pct`` = 살아 있는 지식 가운데 실제로 이어진 비율(:func:`.quality.linked_share`)."""
+    marks = (exam or {}).get("by_cq") or {}
     rows = []
     for cq in CQS:
+        materials = frozenset(n for n in cq.needs if n not in ERP_NEEDS)
         needs = [{"type": n, "label": ERP_NEEDS.get(n) or TYPE_DISPLAY.get(n, (n,))[0], "erp": n in ERP_NEEDS,
+                  "count": 0 if n in ERP_NEEDS else int(counts.get(n, 0)),
                   "have": n in erp_have if n in ERP_NEEDS else counts.get(n, 0) > 0} for n in cq.needs]
-        links = [{"kind": k, "label": LINK_DISPLAY.get(k, (k,))[0], "have": link_totals.get(k, 0) > 0} for k in cq.links]
-        rows.append({"id": cq.cq_id, "domain": cq.domain, "question": cq.question, "basis": cq.basis,
-                     "needs": needs, "links": links, "covered": all(x["have"] for x in (*needs, *links))})
-    covered = sum(1 for row in rows if row["covered"])
-    return {"rows": rows, "covered": covered, "total": len(rows), "linked_pct": linked_pct}
+        links = []
+        for kind in cq.links:
+            n = _own_count(own, kind, materials)
+            links.append({"kind": kind, "label": LINK_DISPLAY.get(kind, (kind,))[0], "count": n, "have": n > 0})
+        human, covered = cq.basis == HUMAN_BASIS, all(x["have"] for x in (*needs, *links))
+        mark = marks.get(cq.cq_id)
+        tested = {"right": int(mark["right"]), "judged": int(mark["judged"])} if mark else None
+        rows.append({"id": cq.cq_id, "domain": cq.domain, "question": cq.question, "basis": cq.basis, "needs": needs,
+                     "links": links, "human": human, "covered": covered, "exam": tested,
+                     "state": _state(human, covered, tested)})
+    states = {name: sum(1 for row in rows if row["state"] == name) for name in ("answered", "untested", "short", "human")}
+    info = ({"run_at": exam.get("run_at"), "tagged": int(exam.get("tagged") or 0),
+             "untagged": int(exam.get("untagged") or 0)} if exam else None)
+    return {"rows": rows, "covered": sum(1 for row in rows if row["covered"]), "total": len(rows),
+            "linked_pct": linked_pct, **states, "exam_info": info}
 
 
 def _erp_action_row(spec: ActionSpec) -> dict[str, Any]:
@@ -185,10 +245,13 @@ def _erp_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "cq_erp": sum(1 for row in rows if any(n["erp"] for n in row["needs"]))}
 
 
-def ontology_summary(session: Any, viewer: Viewer, *, today: datetime.date, erp: bool = False) -> dict[str, Any]:
-    """왼쪽 목록 자료 — 종류 묶음 · 연결 종류 · 동작 · 능력 질문 점수. ``erp`` = 접목판 ERP 읽기가 켜진 사람(ERP 칸 · 재료)."""
+def ontology_summary(session: Any, viewer: Viewer, *, today: datetime.date, erp: bool = False,
+                     exam: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+    """왼쪽 목록 자료 — 종류 묶음 · 연결 종류 · 동작 · 능력 질문 점수. ``erp`` = 접목판 ERP 읽기가 켜진 사람(ERP 칸 · 재료).
+    ``exam`` = 주간 AI 시험 값(:func:`foms.services.ai_staff.evals_cq.cq_exam` — 부르는 쪽이 넘긴다, 없으면 판정 없음)."""
     counts = _counts(session, viewer, today)
     per_link = _link_counts(session, viewer, today)
+    own = _own_links(session, viewer, today)
     link_totals: dict[str, int] = {}
     for (_type, kind), n in per_link.items():
         link_totals[kind] = link_totals.get(kind, 0) + n
@@ -204,10 +267,10 @@ def ontology_summary(session: Any, viewer: Viewer, *, today: datetime.date, erp:
                       "count": link_totals.get(kind, 0), "open": bool(starts)})
     linked_pct = linked_share(session, viewer, today=today)["pct"]
     out = {"groups": groups, "links": links, "actions": _actions(),
-           "cq": _coverage(counts, link_totals, linked_pct=linked_pct),
+           "cq": _coverage(counts, own, linked_pct=linked_pct, exam=exam),
            "total": sum(counts.values()), "group_labels": {key: label for key, label, _t in TYPE_GROUPS}}
-    if erp:  # 켜기 전 점수를 같이 적는다(시험지를 쉽게 만든 것이 아니라 재료가 생긴 것 — 설계서 3.8)
-        cq = _coverage(counts, link_totals, erp_ready_needs(), linked_pct)
+    if erp:  # 켜기 전 (가) 수를 같이 적는다(시험지를 쉽게 만든 것이 아니라 재료가 생긴 것 — 설계서 3.8)
+        cq = _coverage(counts, own, erp_ready_needs(), linked_pct, exam)
         cq["covered_before"] = out["cq"]["covered"]
         out.update(cq=cq, erp=_erp_summary(cq["rows"]))
     return out

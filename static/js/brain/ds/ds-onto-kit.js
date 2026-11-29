@@ -219,12 +219,11 @@
     var left = ov.fails(summary.cq, 5);
     dom.clear(box);
     box.appendChild(el('div', { cls: 'f-col', children: [
-      el('div', { cls: 'f-row', children: [el('span', { cls: 'f-h2 f-num', text: sc.text }), el('span', { cls: 'f-muted', text: '통과' }),
+      el('div', { cls: 'f-row', children: [el('span', { cls: 'f-h2 f-num', text: sc.text }), el('span', { cls: 'f-muted', text: '맞게 답함' }),
                                            sc.change ? tag(sc.change, 'success', { extra: 'f-push' }) : null] }),
-      el('progress', { cls: 'fb-onto-progress', attrs: { max: Math.max(sc.total, 1), value: sc.covered,
-                                                         'aria-label': sc.total + '개 중 ' + sc.covered + '개 통과' } }),
-      el('span', { cls: 'f-help', text: '질문에 필요한 종류 · 연결이 있는 수예요' + ov.linkedText(summary.cq) +
-                                        '. 내용이 맞는지는 평가 단계에서 재요.' })] }));
+      el('progress', { cls: 'fb-onto-progress', attrs: { max: Math.max(sc.total, 1), value: sc.answered,
+                                                         'aria-label': sc.total + '개 중 ' + sc.answered + '개 맞게 답함' } }),
+      el('span', { cls: 'f-help', text: sc.help + '.' })] }));
     if (summary.erp) {
       box.appendChild(el('div', { cls: 'f-callout f-callout-primary', attrs: { 'data-onto-erp-note': '1' }, children: [
         icon('data-lineage'), el('div', { cls: 'f-small', children: [
@@ -235,7 +234,7 @@
       el('div', { cls: 'f-row', children: [el('h2', { cls: 'f-h6', text: '아직 못 푸는 질문' }),
                                            small(left.total + '개 중 ' + left.rows.length, 'f-push')] })] });
     if (left.rows.length) list.appendChild(el('ul', { cls: 'f-col f-gap12', children: left.rows.map(failNode) }));
-    else list.appendChild(small('모두 답 재료가 있어요.'));
+    else list.appendChild(small('모자란 질문이 없어요.'));
     list.appendChild(el('button', { cls: 'fb-onto-link f-small', text: sc.total + '개 모두 보기',
                                     attrs: { type: 'button', 'data-onto-kind': 'cq', 'data-onto-id': 'all' } }));
     box.appendChild(list);
