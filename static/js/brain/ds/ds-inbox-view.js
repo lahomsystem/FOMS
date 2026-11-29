@@ -12,18 +12,18 @@
 
   /** 화면 차례 · 글. secs = 한 장에 드는 어림 초(어림 분에만 쓴다). */
   var BINS = [
-    { key: 'names', title: '① 한글 이름 붙이기', short: '① 한글 이름 붙이기',
-      line: '영어 이름을 한글로 바꾸고 비슷한 말을 붙여요. 글 · 금액은 그대로예요.', secs: 10 },
-    { key: 'content', title: '② 새로 들어가거나 바뀌는 지식', short: '② 새로 · 바뀌는 지식',
-      line: '새로 들어가거나 바뀌는 내용이에요. 맞는지만 봐 주세요.', secs: 25 },
-    { key: 'decide', title: '③ 사장님이 정해 주실 것', short: '③ 사장님이 정할 것',
-      line: '두 곳에 다르게 적힌 내용이에요. 맞는 쪽을 골라 주세요.', secs: 40 },
-    { key: 'mark', title: '④ 같은 값이 적힌 곳 표시', short: '④ 같은 값 표시',
-      line: '같은 값이 적힌 곳을 표시만 해요. 글 · 금액은 그대로예요.', secs: 5 },
-    { key: 'calc', title: '⑤ 계산기 제품 · 옵션', short: '⑤ 계산기 제품 · 옵션',
-      line: '견적 계산기 제품 · 옵션을 지식에 넣어요. 금액은 계산기를 가리키기만 해요.', secs: 5 },
-    { key: 'rules', title: '⑥ 규칙 잇기', short: '⑥ 규칙 잇기',
-      line: '정책 · 가격 규칙이 어느 제품 · 옵션, 어느 공정 단계에 걸리는지 이어요. 글 · 금액은 그대로예요.', secs: 25 }
+    { key: 'names', title: '① 다른 이름 등록', short: '① 다른 이름 등록',
+      line: '영어 이름을 한글 이름으로 바꾸고, 같은 것을 부르는 다른 이름을 등록합니다. 안내 내용과 금액은 바뀌지 않습니다.', secs: 10 },
+    { key: 'content', title: '② 새 지식과 수정된 지식', short: '② 새 지식과 수정된 지식',
+      line: '새로 등록되거나 수정되는 지식입니다. 내용이 맞는지 확인해 주세요.', secs: 25 },
+    { key: 'decide', title: '③ 사장님 결정이 필요한 항목', short: '③ 사장님 결정이 필요한 항목',
+      line: '두 곳에 서로 다르게 적힌 내용입니다. 맞는 쪽을 골라 주세요.', secs: 40 },
+    { key: 'mark', title: '④ 같은 내용이 적힌 곳 연결', short: '④ 같은 내용이 적힌 곳',
+      line: '지식과 같은 내용이 적힌 다른 곳(채널톡 매크로, 스토어 상세 페이지 등)을 연결합니다. 안내 내용과 금액은 바뀌지 않습니다.', secs: 5 },
+    { key: 'calc', title: '⑤ 견적 계산기 제품과 옵션', short: '⑤ 견적 계산기 제품과 옵션',
+      line: '견적 계산기의 제품과 옵션을 지식으로 등록합니다. 금액은 견적 계산기의 금액을 그대로 씁니다.', secs: 5 },
+    { key: 'rules', title: '⑥ 지식 연결', short: '⑥ 지식 연결',
+      line: '정책과 가격 규칙이 어느 제품과 옵션, 어느 공정 단계에 해당하는지 연결합니다. 안내 내용과 금액은 바뀌지 않습니다.', secs: 25 }
   ];
   var KEYS = BINS.map(function (bin) { return bin.key; });
   /** 서버가 잰 한 장 어림 초(30일 잰 값이 쌓인 묶음만 — GET /api/brain/inbox 의 est_secs). 없으면 위 고정 초. */
@@ -91,12 +91,12 @@
     return t ? t.label : String(type || '');
   }
 
-  /** 첫 장 미리 보기 — 연결은 '시작 → 끝', 그 밖은 '유형 — 제목'(새로 만들면 '(새로)'). */
+  /** 첫 장 미리 보기 — 연결은 '시작의 연결 이름(display.links out): 끝', 그 밖은 '유형: 제목'(새로 만들면 '(새 지식)'). */
   function peekText(card, display) {
     if (!card) return '';
-    var main = card.main || {};
-    if (main.link) return linkText(card, 'from') + ' → ' + linkText(card, 'to');
-    return typeLabel(display, card.type) + ' — ' + (card.title || card.name || '') + (main.op === 'create' ? ' (새로)' : '');
+    var main = card.main || {}, out = main.link && ((display && display.links) || {})[main.link.kind];
+    if (main.link) return linkText(card, 'from') + '의 ' + ((out && (out.out || out.label)) || '연결 대상') + ': ' + linkText(card, 'to');
+    return typeLabel(display, card.type) + ': ' + (card.title || card.name || '') + (main.op === 'create' ? ' (새 지식)' : '');
   }
 
   /** 묶음 줄 — 카드가 있는 묶음만, 화면 차례로 [{key, title, n, line, mins, peek}]. */
@@ -113,7 +113,7 @@
     var n = counts(cards);
     if (!(cards || []).length) return '';
     var empty = BINS.filter(function (bin) { return !n[bin.key]; }).map(function (bin) { return bin.title; });
-    return empty.length ? empty.join(' · ') + ' 은 지금 없어요' : '';
+    return empty.length ? empty.join(', ') + '에는 지금 처리할 항목이 없습니다.' : '';
   }
 
   /** 숫자 띠 — 어림은 묶음 줄 어림의 합 + AI 할 일 제안 어림(사람이 줄을 더해 보는 값과 같게). */
@@ -156,7 +156,7 @@
       if (!n[label]) { n[label] = 0; order.push(label); }
       n[label] += 1;
     });
-    return order.map(function (label) { return label + ' ' + n[label]; }).join(' · ');
+    return order.map(function (label) { return label + ' ' + n[label] + '건'; }).join(', ');
   }
 
   /** 때 글 — 오늘이면 'HH:MM', 아니면 'MM-DD'(created_at 은 'YYYY-MM-DD HH:MM'). */
@@ -177,12 +177,12 @@
 
   /** '체크한 줄 승인' 확인 창 글 — 한 번 누름에 여러 줄이 바로 바뀐다(F24). */
   function confirmTableText(n) {
-    return '체크한 ' + n + '줄을 승인할까요? 승인하면 바로 바뀌어요(수정 기록은 남아요).';
+    return '체크한 ' + n + '건을 승인할까요? 승인하면 바로 반영되고, 이전 내용은 변경 이력에 남습니다.';
   }
 
   /** 한꺼번에 승인 결과 글. */
   function doneText(done, failed) {
-    return '승인 ' + done + '개' + (failed ? ' · 못 함 ' + failed + '개(카드로 하나씩 봐 주세요)' : '');
+    return done + '건을 승인했습니다.' + (failed ? ' ' + failed + '건은 승인하지 못했습니다. 카드에서 한 건씩 확인해 주세요.' : '');
   }
 
   var CARD_HEAD = /^(승인된 규칙과 다름|어긋남 — .*)$/;

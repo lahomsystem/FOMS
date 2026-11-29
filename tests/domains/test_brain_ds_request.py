@@ -141,7 +141,7 @@ def test_fill_hint_under_the_input_from_the_test_sheet(app, who):
     assert hint["gaps"] and hint["example"]
     block = form[form.index('data-ds-req-fill="E02"'):]
     assert form.index("data-ds-req-status") < form.index("data-ds-req-fill")  # 입력 칸 바로 아래
-    assert f'<span class="f-muted">채울 질문 E02 · </span>{html.escape(hint["question"])}</p>' in block
+    assert f'<span class="f-muted">채울 질문 E02: </span>{html.escape(hint["question"])}</p>' in block
     lines = re.findall(r'data-fillable="([01])">([^<]+)</li>', block)
     assert [(f == "1", html.unescape(t)) for f, t in lines] == [(g["fillable"], g["gap"]) for g in hint["gaps"]]
     assert html.unescape(re.search(r"예: ([^<]+)</p>", block).group(1)) == hint["example"]
@@ -190,16 +190,16 @@ def test_bundle_page_preview_then_report_then_revert(app, who):
     assert resp.status_code == 200 and 'style="' not in body and "<script>" not in body.split("</head>")[1]
     assert _scripts(body)[-1] == "ds-request.js" and "brain-ds-request.css?v=" in body
     assert '<p class="f-quote fb-req-text" data-ds-req-text>도면 담당은 도면팀에서 정해</p>' in body
-    assert 'f-tag f-tag-primary">미리 보기</span>' in body
+    assert 'f-tag f-tag-primary">확인 대기</span>' in body
     states = dict(_lines(body))
     assert set(states.values()) == {"preview", "blocked"}
     skips = re.findall(r'data-ds-req-skip="(\d+)"', body)
     assert sorted(skips) == sorted(n for n, s in states.items() if s == "preview")  # 못 고치는 줄은 뺄 수 없다
-    assert "못 고치는 까닭 · " in body and "틀리면 손님에게 '안 돼요'로 나가요 — 꼭 확인해 주세요" in body
-    assert re.search(r'<span class="f-muted fb-req-field__before"><span class="f-sr">전: </span>도면 담당은 운영 AI', body)
+    assert "반영할 수 없는 이유: " in body and "이 연결이 틀리면 고객에게 '안 된다'고 안내하게 됩니다. 꼭 확인해 주세요." in body
+    assert re.search(r'<span class="f-muted fb-req-field__before"><span class="f-sr">변경 전: </span>도면 담당은 운영 AI', body)
     assert "data-ds-req-apply" in body and 'data-ds-req-confirm="discard"' in body and 'data-ds-req-confirm="revert"' not in body
     assert 'data-apply-url="/api/brain/change-requests/%d/apply"' % view["id"] in body
-    assert "코드를 고쳐야 하는 것" in body and '<a href="/brain/items/common/door">여닫이 문짝</a>' in body
+    assert "개발 작업이 필요한 항목" in body and '<a href="/brain/items/common/door">여닫이 문짝</a>' in body
     assert "data-ds-req-cost" in body  # 관리자 — 돈 줄
     assert 'data-ds-req-part="done"' not in body
 
@@ -211,7 +211,7 @@ def test_bundle_page_preview_then_report_then_revert(app, who):
     parts = re.findall(r'data-ds-req-part="(\w+)"', report)
     assert parts == ["done", "not_done", "needs_code", "also_look"]  # 빈 갈래(승인을 기다리는 것)는 없다
     assert "data-ds-req-skip=" not in report and "data-ds-req-apply" not in report
-    assert 'data-ds-req-confirm="revert"' in report and "네, 되돌릴게요" in report
+    assert 'data-ds-req-confirm="revert"' in report and "네, 되돌립니다" in report
     assert 'data-ds-req-confirm="discard"' not in report
 
     cr.revert(db_session, db_session.get(User, admin), view["id"])
@@ -260,5 +260,5 @@ def test_pure_helpers():
               " l.countText({lines: 4}), l.tagClass({ready: ['primary', false]}, 'ready'), l.tagClass({}, 'zzz')]));"
               % (json.dumps(str(JS[0])), json.dumps(str(JS[2]))))
     out = subprocess.run(["node", "-e", script], capture_output=True, text=True, encoding="utf-8", timeout=60, check=True)
-    assert json.loads(out.stdout) == [[1, 3], "11월 18일 10:05", "", "3곳 고침 · 승인 대기 1", "줄 4개", "f-tag f-tag-primary",
+    assert json.loads(out.stdout) == [[1, 3], "11월 18일 10:05", "", "3건 반영 · 승인 대기 1건", "항목 4건", "f-tag f-tag-primary",
                                       "f-tag f-tag-minimal f-tag-primary"]

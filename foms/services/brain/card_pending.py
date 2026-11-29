@@ -31,7 +31,7 @@ __all__ = ["pending_change"]
 SCAN = 20  # 한 항목의 열린 제안을 읽는 줄 수(한 카드로 묶이는 수 — 넘는 일은 드물다)
 FIELDS_SHOWN = 2
 VALUE_CHARS, REASON_CHARS = 30, 80
-_OP_TEXT = {OP_RETIRE: "은퇴", OP_DELETE: "지우기", OP_CREATE: "새로 만들기"}
+_OP_TEXT = {OP_RETIRE: "사용 중지", OP_DELETE: "삭제", OP_CREATE: "새로 등록"}
 
 
 def _short(text: str, size: int) -> str:
@@ -57,10 +57,10 @@ def _what(change: BrainChange) -> str:
         unit = f" {row['unit']}" if row.get("unit") else ""
         before, after = value_text(row.get("before")), value_text(row.get("after"))
         before_text = _short(before, VALUE_CHARS) + unit if before else "없음"
-        parts.append(f"{label} {before_text} → {_short(after, VALUE_CHARS) + unit if after else '없음'}")
+        parts.append(f"{label}: 변경 전 {before_text}, 변경 후 {_short(after, VALUE_CHARS) + unit if after else '없음'}")
     if len(rows) > FIELDS_SHOWN:
-        parts.append(f"그 밖 {len(rows) - FIELDS_SHOWN}칸")
-    return " · ".join(parts) or _OP_TEXT.get(change.op, "고침")
+        parts.append(f"그 밖에 {len(rows) - FIELDS_SHOWN}개 항목이 바뀝니다")
+    return ". ".join(parts) or _OP_TEXT.get(change.op, "수정")
 
 
 def pending_change(session: Any, viewer: Viewer, key: str, *, now: datetime.datetime) -> Optional[dict[str, Any]]:

@@ -211,7 +211,7 @@ def test_with_action_runs_once_after_the_send_in_the_senders_name(app, ready):
     pid = proposal(turn_id, target)
     sender = FakeSender(ready)
     first = send(app, ready, turn_id, sender, with_action=pid)
-    assert first["code"] == "sent" and first["action"] == {"code": "executed", "ok": True, "message": "시공 메모를 더했어요."}
+    assert first["code"] == "sent" and first["action"] == {"code": "executed", "ok": True, "message": "시공 메모를 추가했습니다."}
     row = fresh(pid)
     assert (row.status, row.decided_by) == ("executed", person_id)
     base = row.base_version

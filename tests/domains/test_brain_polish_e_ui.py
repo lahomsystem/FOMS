@@ -199,9 +199,9 @@ def test_delete_proposal_title_says_ai_and_staff_can_no_longer_use_it():
                  fields: api.shown(api.q('[data-brain-propose-fields]')) }; };
       return { remove: await open('propose_delete'), retire: await open('propose_retire'), posts: api.posts.length };"""
     got = _drive(body, html=html, attrs=attrs, scripts=scripts)
-    assert got["remove"] == {"title": "승인되면 이 지식을 AI · 직원이 더는 못 써요. 연결도 끊기고, 수정 기록은 남아요.",
+    assert got["remove"] == {"title": "승인되면 AI와 직원 모두 이 지식을 더 이상 쓸 수 없습니다. 연결도 해제되고, 변경 이력은 남습니다.",
                              "form": True, "fields": False}
-    assert got["retire"]["title"] == "승인되면 AI 가 더는 쓰지 않아요."  # 대조군: 은퇴 제안 글은 그대로
+    assert got["retire"]["title"] == "승인되면 AI가 이 지식을 더 이상 쓰지 않습니다."  # 대조군: 은퇴 제안 글은 그대로
     assert got["posts"] == 0  # 창을 열기만 했다
 
 
@@ -272,7 +272,7 @@ def test_type_map_head_counts_knowledge_types_like_the_table_and_chips(tmp_path:
     got = json.loads(out.stdout)
     chips = [t for g in data["groups"] for t in g["types"] if not t["external"]]  # 지도 목록에서 표로 가는 칩
     assert got["error"] is False
-    assert got["status"] == f"유형 {len(TYPES)}가지 — 마우스를 올리면 선 이름이 보여요."
+    assert got["status"] == f"지식 유형 {len(TYPES)}가지입니다. 마우스를 올리면 연결 이름이 보입니다."
     assert len(TYPES) == len(chips) == 24  # 지식 표 '유형' 고르기(TYPES) · 지도 칩 수와 같은 셈
     # 대조군: 그림에는 바깥 정본 · 사본 마디와 묶음 마디가 같이 있다 — 그것까지 세면 31 이었다(F18)
     assert got["typeNodes"] == len(TYPES) + len(EXTERNAL_TYPES) == 31

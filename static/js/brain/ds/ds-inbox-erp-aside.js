@@ -40,16 +40,16 @@
 
   function head(d) {
     var close = kit().button('', 'close', 'f-btn-minimal f-btn-small f-push', 'cross');
-    close.setAttribute('aria-label', '옆 창 닫기');
-    return el('div', { cls: 'f-aside-head', children: [kit().mark(d), el('span', { cls: 'f-section-title', text: '제안 자세히' }), close] });
+    close.setAttribute('aria-label', '제안 내용 닫기');
+    return el('div', { cls: 'f-aside-head', children: [kit().mark(d), el('span', { cls: 'f-section-title', text: '제안 내용' }), close] });
   }
 
   function title(d, today) {
-    var type = el('span', { cls: 'f-type', children: [kit().icon('flash'), el('span', { text: 'ERP 할 일 · ' + d.action_label })] });
+    var type = el('span', { cls: 'f-type', children: [kit().icon('flash'), el('span', { text: 'AI 업무 제안: ' + d.action_label })] });
     var at = String(d.created_at || '');
-    var when = [at.slice(0, 10) === today ? '오늘 ' + at.slice(11, 16) : at, d.source_label].filter(Boolean).join(' · ');
+    var when = [at.slice(0, 10) === today ? '오늘 ' + at.slice(11, 16) : at, d.source_label].filter(Boolean).join(', ');
     return el('div', { cls: 'f-col f-gap4', children: [el('span', { cls: 'f-row f-gap4', children: [type,
-      el('span', { cls: 'f-tag f-tag-minimal f-tag-primary', text: '새로 붙음' })] }),
+      el('span', { cls: 'f-tag f-tag-minimal f-tag-primary', text: '신규' })] }),
       el('h2', { cls: 'f-h5', text: d.title }), el('span', { cls: 'f-small f-muted', text: when })] });
   }
 
@@ -59,7 +59,7 @@
       body.appendChild(el('tr', { children: [el('th', { cls: 'f-td-nw f-muted', text: row.field, attrs: { scope: 'row' } }),
         el('td', { cls: 'f-td-nw', text: row.before }), el('td', { cls: 'f-strong', text: row.after })] }));
     });
-    var head = el('thead', { children: [el('tr', { children: ['칸', '지금', '승인하면'].map(function (t) {
+    var head = el('thead', { children: [el('tr', { children: ['항목', '변경 전', '변경 후'].map(function (t) {
       return el('th', { text: t, attrs: { scope: 'col' } });
     }) })] });
     return el('div', { cls: 'f-section fb-erp-diff', children: [el('table', { cls: 'f-table f-table-compact', children: [head, body] })] });
@@ -72,8 +72,8 @@
         el('span', { text: text })] }));
     });
     var why = el('span', { cls: 'f-why fb-erp-why-line', children: [kit().icon('automatic-updates'),
-      el('span', { text: '승인하면 지금 FOMS 의 그 기능이 그대로 돌아요 · 할 일 기록에 남아요' })] });
-    return block('승인하면 차례로', [list, why]);
+      el('span', { text: '승인하면 FOMS의 해당 기능이 그대로 실행되고, 처리 기록이 남습니다.' })] });
+    return block('승인하면 처리되는 순서', [list, why]);
   }
 
   /** 기간 글 — 14일은 '2주'(판 ⑥ · 점검 2차 w1-16), 그 밖은 'N일'. */
@@ -84,10 +84,10 @@
 
   /** 이미 처리된 제안 — 결과 한 줄 · 누가 · 언제(단추 없음). */
   function done(d) {
-    var line = el('span', { cls: 'f-small', text: d.done.label + (d.done.by ? ' · ' + d.done.by : '') + (d.done.at ? ' · ' : '') });
+    var line = el('span', { cls: 'f-small', text: d.done.label + (d.done.by ? ', ' + d.done.by : '') + (d.done.at ? ', ' : '') });
     if (d.done.at) line.appendChild(el('span', { cls: 'f-num fb-erp-when', text: d.done.at }));  // 날짜 · 시간은 한 덩어리
     return el('div', { cls: 'f-callout f-callout-primary fb-erp-done', attrs: { 'data-erp-done': d.done.status }, children: [
-      kit().icon('info-sign'), el('div', { cls: 'f-col f-gap4', children: [el('span', { cls: 'f-strong', text: '이미 처리된 제안이에요' }),
+      kit().icon('info-sign'), el('div', { cls: 'f-col f-gap4', children: [el('span', { cls: 'f-strong', text: '이미 처리된 제안입니다' }),
         line] })] });
   }
 
@@ -100,8 +100,8 @@
     bar.appendChild(fill);
     bar.hidden = pct === null;
     return el('div', { cls: 'f-card f-card-compact f-col', children: [el('div', { cls: 'f-row', children: [
-      el('span', { cls: 'f-small', text: (d.agent_label || 'AI') + ' · ' + d.action_label + ' ' + days(r.days) + ' 승인율' }),
-      el('span', { cls: 'f-strong f-num f-push', text: pct === null ? '아직 결정 없음' : pct + '%' })] }), bar] });
+      el('span', { cls: 'f-small', text: (d.agent_label || 'AI') + '의 ' + d.action_label + ' ' + days(r.days) + ' 승인율' }),
+      el('span', { cls: 'f-strong f-num f-push', text: pct === null ? '아직 처리한 건 없음' : pct + '%' })] }), bar] });
   }
 
   function control(p, today) {
@@ -114,7 +114,7 @@
         box.checked = picked.indexOf(String(c.value)) >= 0;
         group.appendChild(el('label', { cls: 'f-check', children: [box, el('span', { text: c.label })] }));
       });
-      if (!(p.choices || []).length) group.appendChild(el('span', { cls: 'f-help', text: '고를 사람이 없어요.' }));
+      if (!(p.choices || []).length) group.appendChild(el('span', { cls: 'f-help', text: '선택할 수 있는 사람이 없습니다.' }));
       return group;
     }
     if (p.kind === 'flag') {
@@ -152,11 +152,11 @@
   function reasonBox(d) {
     var cr = d.change_reason || {};
     if (!cr.required) return null;
-    var select = el('select', { cls: 'f-select', attrs: { 'data-erp-reason': 'code', 'aria-label': '바꾸는 까닭' } });
-    select.appendChild(el('option', { text: '까닭을 골라 주세요', attrs: { value: '' } }));
+    var select = el('select', { cls: 'f-select', attrs: { 'data-erp-reason': 'code', 'aria-label': '변경 사유' } });
+    select.appendChild(el('option', { text: '사유를 골라 주세요', attrs: { value: '' } }));
     (cr.codes || []).forEach(function (c) { select.appendChild(el('option', { text: c.label, attrs: { value: c.value } })); });
-    var note = el('input', { cls: 'f-input', attrs: { type: 'text', maxlength: 200, 'data-erp-reason': 'note', 'aria-label': '까닭 메모' } });
-    return block('바꾸는 까닭(변경 기록에 남아요)', [select, note]);
+    var note = el('input', { cls: 'f-input', attrs: { type: 'text', maxlength: 200, 'data-erp-reason': 'note', 'aria-label': '사유 메모' } });
+    return block('변경 사유(변경 이력에 남습니다)', [select, note]);
   }
 
   /** 옆 창 내용 — d 는 GET /proposals/<번호> 답, ctx = {rejectCodes, today, phone}. */
@@ -170,7 +170,7 @@
     }
     if (d.done) body.insertBefore(done(d), body.firstChild);
     if (d.base_changed && !d.done) body.appendChild(el('p', { cls: 'f-small fb-erp-warn', text: kit().BASE_CHANGED }));
-    body.appendChild(block('바뀌는 칸', [changes(d)]));
+    body.appendChild(block('바뀌는 항목', [changes(d)]));
     if ((d.steps || []).length && !d.done) body.appendChild(steps(d));
     body.appendChild(rate(d));
     if (!d.done) body.appendChild(decide(d, ctx));
@@ -190,17 +190,17 @@
     col.appendChild(el('p', { cls: 'f-help', attrs: { 'data-erp-missing': '1' } }));
     var row = el('div', { cls: 'f-row fb-erp-decide' });  // 승인 · 고쳐서 승인 · 나중에 한 줄(간격 4px — w1-15)
     if (phoneBlocked) {
-      row.appendChild(el('p', { cls: 'f-help', text: '이 제안은 PC 에서 승인해요.' }));
+      row.appendChild(el('p', { cls: 'f-help', text: '이 제안은 PC에서 승인해 주세요.' }));
     } else {
       var main = kit().decideNode(d, '');
       if (main) row.appendChild(main);
-      if (d.mode === 'run' && (d.params || []).length) row.appendChild(kit().button('고쳐서 승인', 'edit', '', 'edit'));
+      if (d.mode === 'run' && (d.params || []).length) row.appendChild(kit().button('수정 후 승인', 'edit', '', 'edit'));
     }
-    if (!d.snoozed) row.appendChild(kit().button('나중에', 'snooze', 'f-btn-minimal', 'time'));  // 이미 접은 제안에는 할 일이 없다
+    if (!d.snoozed) row.appendChild(kit().button('보류', 'snooze', 'f-btn-minimal', 'time'));  // 이미 접은 제안에는 할 일이 없다
     col.appendChild(row);
-    col.appendChild(el('span', { cls: 'f-h6 fb-erp-reject-title', text: '거절 — 까닭 하나 누르면 끝' }));
+    col.appendChild(el('span', { cls: 'f-h6 fb-erp-reject-title', text: '거절 사유를 하나 누르면 바로 거절됩니다' }));
     col.appendChild(kit().rejectBox(ctx.rejectCodes));
-    col.appendChild(el('span', { cls: 'f-help', text: '거절 까닭은 ' + (d.agent_label || 'AI') + ' 가 다음 제안에 배워요. 같은 제안이 다시 오지 않아요.' }));
+    col.appendChild(el('span', { cls: 'f-help', text: '거절 사유는 ' + (d.agent_label || 'AI') + '가 다음 제안을 만들 때 참고합니다. 같은 제안은 다시 올라오지 않습니다.' }));
     col.appendChild(kit().statusLine());
     return col;
   }
@@ -248,12 +248,12 @@
   function refresh(node, d) {
     var gaps = missingParams(d, node).map(function (p) { return p.label; });
     var r = reason(node);
-    if (r.asked && !r.code) gaps.push('바꾸는 까닭');
+    if (r.asked && !r.code) gaps.push('변경 사유');
     Array.prototype.slice.call(node.querySelectorAll('[data-erp-act="approve"], [data-erp-act="approve-edit"]')).forEach(function (b) {
       b.disabled = gaps.length > 0;
     });
     var line = node.querySelector('[data-erp-missing]');
-    if (line) line.textContent = gaps.length ? '넣어야 승인할 수 있어요: ' + gaps.join(' · ') : '';
+    if (line) line.textContent = gaps.length ? '다음 값을 입력해야 승인할 수 있습니다: ' + gaps.join(', ') : '';
   }
 
   function showForm(node) {

@@ -73,7 +73,7 @@ def test_link_rules_run_as_a_dry_run(who):
     view = _start(who["admin"], client=fixed(answer_text(links=[
         {"op": "add", "kind": "requires", "from": "common/rule/assign", "to": "common/slide", "why": "맞서는 짝"}])))
     assert _lines(view) == [("link_add", "common/rule/assign", "blocked", "BRAIN_LINK_RULE")]
-    assert view["lines"][0]["check"]["text"].startswith("이 링크는 이을 수 없어요")
+    assert view["lines"][0]["check"]["text"].startswith("연결 규칙에 맞지 않아 연결할 수 없습니다")
     assert db_session.scalar(select(func.count()).select_from(BrainChange).where(
         BrainChange.request_id.is_not(None))) == 0
 
@@ -140,7 +140,7 @@ def test_new_fact_policy_and_build_rule_become_document_items_and_revert_deletes
     assert _lines(view) == [("create", "common/cr1-1", "preview", None), ("create", "common/cr1-2", "preview", None),
                             ("create", "common/cr1-3", "preview", None),
                             ("link_add", "common/cr1-3", "preview", None)]
-    assert view["lines"][3]["label"] == "여닫이 문짝 조건 → 여닫이 문짝 (적용)"
+    assert view["lines"][3]["label"] == "여닫이 문짝 조건 (적용: 여닫이 문짝)"
     system = client.calls[0]["system"][0]["text"]
     assert "fact · policy · build_rule 가운데 고른다" in system and "'new:<creates 차례" in system
     schema = client.calls[0]["output_config"]["format"]["schema"]["properties"]

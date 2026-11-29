@@ -103,22 +103,22 @@
                                    attrs: { href: view.itemHref(card.getAttribute('data-item-base'), data.start.key) } }));
     panel.appendChild(head);
     var region = core.REGIONS.find(function (r) { return r.code === core.regionOf(data.start.type, data.start.layer); });
-    if (region) panel.appendChild(dom.el('p', { cls: 'brain3d-panel__region', text: '자리: ' + region.name + ' — ' + region.layer }));
+    if (region) panel.appendChild(dom.el('p', { cls: 'brain3d-panel__region', text: '위치: ' + region.name + ', ' + region.layer }));
     if (data.start.key !== startKey) {
       panel.appendChild(dom.el('button', { cls: 'brain-btn', text: '처음 지식으로 돌아가기',
                                            attrs: { type: 'button', 'data-brain3d-pick': startKey } }));
     }
     var direct = data.items.filter(function (it) { return it.depth === 1; });
-    panel.appendChild(dom.el('h3', { cls: 'brain3d-panel__title', text: '이어진 지식 ' + direct.length + '개' +
-                                     (data.truncated ? ' (앞 ' + data.items.length + '개만)' : '') }));
+    panel.appendChild(dom.el('h3', { cls: 'brain3d-panel__title', text: '연결된 지식 ' + direct.length + '개' +
+                                     (data.truncated ? ' (앞의 ' + data.items.length + '개만 표시)' : '') }));
     var list = dom.el('ul', { cls: 'brain3d-panel__list' });
     direct.forEach(function (it) {
       var row = dom.el('li', { cls: ['brain-item', 'brain-type--' + it.type].concat(view.stateClasses(it)).join(' ') });
       row.appendChild(dom.el('button', { cls: 'brain3d-panel__pick', text: it.name,
-                                         attrs: { type: 'button', 'data-brain3d-pick': it.key, title: '그림에서 고르기' } }));
+                                         attrs: { type: 'button', 'data-brain3d-pick': it.key, title: '그림에서 선택' } }));
       row.appendChild(dom.el('span', { cls: 'brain3d-panel__via', text: it.via.map(function (k) {
         return view.linkInfo(display, k).label;
-      }).join(' · ') }));
+      }).join(', ') }));
       row.appendChild(dom.el('a', { cls: 'brain-btn', text: '열기', attrs: { href: view.itemHref(card.getAttribute('data-item-base'), it.key) } }));
       list.appendChild(row);
     });
@@ -132,7 +132,7 @@
     try {
       data = await loadAround(key);
     } catch (error) {
-      dom.setStatus(status, '연결을 불러오지 못했어요.', 'error');
+      dom.setStatus(status, '연결을 불러오지 못했습니다.', 'error');
       return;
     }
     if (!stage) return;
@@ -149,9 +149,9 @@
     stage.select(at, direct.map(function (it) { return index[it.key]; }), links, named);
     renderPanel(data);
     root.setAttribute('data-brain3d-selected', key);
-    dom.setStatus(status, '“' + data.start.name + '” — 이어진 ' + direct.length + '개를 밝혔어요(전체 ' +
-                  items.length.toLocaleString('ko-KR') + '개). 끌면 돌고, 휠로 키우고, 점을 누르면 골라요.' +
-                  (reduced ? ' 움직임 줄이기가 켜져 있어 빛 흐름 · 자동 돌기는 꺼요.' : ''));
+    dom.setStatus(status, "'" + data.start.name + "'에 연결된 지식 " + direct.length + '개를 밝게 표시했습니다(전체 ' +
+                  items.length.toLocaleString('ko-KR') + '개). 끌면 돌아가고, 휠로 확대하고, 점을 누르면 선택됩니다.' +
+                  (reduced ? ' 움직임 줄이기가 켜져 있어 빛 흐름과 자동 회전을 끕니다.' : ''));
   }
 
   async function open() {
@@ -175,7 +175,7 @@
       around = await loadAround(startKey);
     } catch (error) {
       loading = false;
-      dom.setStatus(status, '뇌 보기를 못 열었어요. 연결된 지식 탭으로 봐 주세요.', 'error');
+      dom.setStatus(status, '뇌 보기를 열지 못했습니다. 연결된 지식 탭에서 확인해 주세요.', 'error');
       return;
     }
     var built = buildItems(points, around);
@@ -189,16 +189,16 @@
       });
     } catch (error) {
       loading = false;
-      hideTab('no_webgl', '이 기기는 3D 를 못 그려요. 연결된 지식 탭으로 봐 주세요.');
+      hideTab('no_webgl', '이 기기에서는 3D 그림을 그릴 수 없습니다. 연결된 지식 탭에서 확인해 주세요.');
       return;
     }
     loading = false;
     if (core.isSoftwareRenderer(stage.rendererName())) {
       close();
-      hideTab('software', '그래픽 장치가 없는 기기라 뇌 보기를 꺼요. 연결된 지식 탭으로 봐 주세요.');
+      hideTab('software', '그래픽 장치가 없는 기기라 뇌 보기를 끕니다. 연결된 지식 탭에서 확인해 주세요.');
       return;
     }
-    if (points.capped) dom.setStatus(status, '많이 쓰인 앞 ' + points.rows.length + '개만 그려요.');
+    if (points.capped) dom.setStatus(status, '많이 사용한 순으로 ' + points.rows.length + '개만 그립니다.');
     select(selected || startKey);
   }
 

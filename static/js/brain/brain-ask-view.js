@@ -11,7 +11,7 @@
 
   var CERTAINTY = { high: '높음', medium: '보통', low: '낮음' };
   var FEEDBACKS = ['helpful', 'not_helpful', 'wrong'];
-  var FEEDBACK_LABELS = { helpful: '도움 됨', not_helpful: '도움 안 됨', wrong: '틀림' };
+  var FEEDBACK_LABELS = { helpful: '도움 됨', not_helpful: '도움 안 됨', wrong: '틀린 답' };
 
   function labels(display, group) {
     return (display && display[group]) || {};
@@ -49,7 +49,7 @@
       text: String(d.answer || ''),
       confidence: confidenceLine(d, display),
       chips: chips,
-      checks: checks.length ? '확인 중이라 안 쓴 지식: ' + checks.map(function (c) {
+      checks: checks.length ? '확인 중이라 답에 쓰지 않은 지식: ' + checks.map(function (c) {
         return c.name + '(' + c.why + ')';
       }).join(', ') : '',
       feedback: FEEDBACKS.map(function (f) { return { value: f, label: FEEDBACK_LABELS[f] }; }),
@@ -80,9 +80,9 @@
   /** 상태 줄 — 꺼짐 · 단계 · 돈 상한 준비. */
   function stateText(state) {
     var s = state || {};
-    if (!s.enabled) return s.is_admin ? '물어보기가 꺼져 있어요 — 아래 설정에서 켤 수 있어요.' : '물어보기가 꺼져 있어요.';
-    if (s.is_admin && s.cap_ready === false) return '하루 돈 상한이 비어 있어 답하지 않아요. 아래 설정에서 정해 주세요.';
-    return s.can_ask ? '' : '지금 단계에서는 물을 수 없어요.';
+    if (!s.enabled) return s.is_admin ? '물어보기가 꺼져 있습니다. 아래 설정에서 켤 수 있습니다.' : '물어보기가 꺼져 있습니다.';
+    if (s.is_admin && s.cap_ready === false) return '하루 비용 한도가 비어 있어 답하지 않습니다. 아래 설정에서 정해 주세요.';
+    return s.can_ask ? '' : '지금 공개 단계에서는 질문할 수 없습니다.';
   }
 
   /** 설정 칸 값 꼴 맞추기 — 칸 종류(bool · int · money · choice)대로. 틀리면 undefined. */
@@ -117,8 +117,8 @@
     var layers = (gaps && gaps.layers) || {};
     Object.keys(layers).forEach(function (layer) {
       (layers[layer] || []).forEach(function (g) {
-        out.push({ layer: layer, text: (labels(display, 'layers')[layer] || layer) + ' · ' + g.label + ' — ' + g.count + '건' +
-                   (g.wrong ? '(틀림 ' + g.wrong + ')' : '') + ' · 마지막 ' + g.last });
+        out.push({ layer: layer, text: (labels(display, 'layers')[layer] || layer) + ' · ' + g.label + ': ' + g.count + '건' +
+                   (g.wrong ? '(틀린 답 ' + g.wrong + '건)' : '') + ', 마지막 ' + g.last });
       });
     });
     return out;

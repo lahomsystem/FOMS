@@ -49,7 +49,7 @@ MODES: tuple[str, ...] = (MODE_RUN, MODE_LINK, MODE_HUMAN)
 LEVELS: tuple[int, ...] = (0, 1, 2)
 MAX_LEVEL = 2
 LEVEL_LABELS: dict[int, str] = {0: "0 읽기만", 1: "1 초안", 2: "2 제안"}
-HUMAN_LABEL = "사람만"
+HUMAN_LABEL = "직원만"
 
 # ── 제안 상태(표 erp_action_proposals 검사 제약과 같은 글자) ──────────────────
 STATUS_OPEN, STATUS_EXECUTING, STATUS_EXECUTED = "open", "executing", "executed"
@@ -69,19 +69,19 @@ SOURCE_KINDS: tuple[str, ...] = ("cs_turn", "sweep", SOURCE_PROPOSAL)
 REJECT_CODES: tuple[str, ...] = ("wrong_date", "misread", "no_slot", "already_done", "other")
 REJECT_LABELS: dict[str, str] = {
     "wrong_date": "날짜가 틀림",
-    "misread": "손님 말을 잘못 읽음",
-    "no_slot": "팀 자리 없음",
+    "misread": "고객 말을 잘못 이해함",
+    "no_slot": "팀 일정이 맞지 않음",
     "already_done": "이미 처리함",
-    "other": "그 밖",
+    "other": "기타",
 }
 #: 실패 코드 → 화면 말(오류 글은 이 말만 나간다 — 받은 값 · 예외 글을 싣지 않는다).
 FAILURES: dict[str, str] = {
-    "ACTION_NOT_OPEN": "이미 처리된 제안이에요 — 새로 불러와 주세요.",
-    "ACTION_BASE_CHANGED": "제안을 만든 뒤 주문이 바뀌었어요 — 바뀐 값으로 다시 봐 주세요.",
-    "ACTION_PRECONDITION": "지금 주문 상태로는 할 수 없어요 — 주문 화면에서 확인해 주세요.",
+    "ACTION_NOT_OPEN": "이미 처리된 제안입니다. 화면을 새로고침해 주세요.",
+    "ACTION_BASE_CHANGED": "제안이 만들어진 뒤 주문 내용이 바뀌었습니다. 바뀐 내용을 다시 확인해 주세요.",
+    "ACTION_PRECONDITION": "지금 주문 상태에서는 처리할 수 없습니다. 주문 화면에서 확인해 주세요.",
     "ACTION_FORBIDDEN": "찾을 수 없습니다.",
-    "ACTION_SHAPE": "값이 맞지 않아요 — 칸을 확인해 주세요.",
-    "ACTION_FAILED": "실행하지 못했어요 — 주문 화면에서 확인해 주세요.",
+    "ACTION_SHAPE": "입력한 값이 올바르지 않습니다. 입력란을 확인해 주세요.",
+    "ACTION_FAILED": "처리하지 못했습니다. 주문 화면에서 확인해 주세요.",
 }
 
 # ── 넣을 값 꼴 ───────────────────────────────────────────────────────────
@@ -144,15 +144,15 @@ _SALES_CS = ("SALES", "CS")
 
 ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
     ActionSpec("schedule_construction", "시공 잡기", "erp:visit",
-               (Param("date", KIND_DATE, "시공 날"), _SLOT, NOTIFY_CUSTOMER), "CONSTRUCTION_SCHEDULE_EDIT", MODE_RUN, 2,
+               (Param("date", KIND_DATE, "시공일"), _SLOT, NOTIFY_CUSTOMER), "CONSTRUCTION_SCHEDULE_EDIT", MODE_RUN, 2,
                "validate_schedule_input → write_construction_schedule → finalize_schedule_notifications(시공일이 빈 "
                "주문) · 협력사 주문은 confirm_partner_request", phone_ok=True, notify_teams=_SALES_SHIPMENT),
     ActionSpec("move_construction", "방문 옮기기(시공)", "erp:visit",
-               (Param("date", KIND_DATE, "시공 날"), _SLOT, NOTIFY_CUSTOMER), "CONSTRUCTION_SCHEDULE_EDIT", MODE_RUN, 2,
+               (Param("date", KIND_DATE, "시공일"), _SLOT, NOTIFY_CUSTOMER), "CONSTRUCTION_SCHEDULE_EDIT", MODE_RUN, 2,
                "시공 잡기와 같은 함수(시공일이 이미 있는 주문) · 사유가 필요한 변경이면 승인 창 사유를 attach_reason 에",
                phone_ok=True, notify_teams=_SALES_SHIPMENT),
     ActionSpec("schedule_as_visit", "방문 옮기기(AS)", "erp:as_case",
-               (Param("date", KIND_DATE, "AS 방문 날"),), "ERP_EDIT", MODE_RUN, 2, "schedule_as_cycle", phone_ok=True,
+               (Param("date", KIND_DATE, "AS 방문일"),), "ERP_EDIT", MODE_RUN, 2, "schedule_as_cycle", phone_ok=True,
                notify_teams=_SALES_CS),
     ActionSpec("register_as", "AS 접수", "erp:as_case",
                (Param("as_content", KIND_MASKED_TEXT, "증상", limit=MAX_REASON),), "CONSTRUCTION_EDIT", MODE_RUN, 2,
@@ -170,7 +170,7 @@ ACTIONS: dict[str, ActionSpec] = {spec.name: spec for spec in (
                (Param("user_ids", KIND_USERS, "도면 담당", limit=MAX_USERS),), "STAFF_MUTATION", MODE_RUN, 2,
                "assign_draftsman_from_payload(도면 담당 지정 본체 — 사람은 승인하는 사람이 고른다)", notify_teams=("DRAWING",)),
     ActionSpec("move_measurement", "방문 옮기기(실측)", "erp:visit",
-               (Param("date", KIND_DATE, "실측 날"),), "ERP_EDIT", MODE_RUN, 2,
+               (Param("date", KIND_DATE, "실측일"),), "ERP_EDIT", MODE_RUN, 2,
                "update_order_field_from_payload(칸 고치기 본체 — 칸 measurement_date 만)", phone_ok=True,
                notify_teams=_SALES_CS),
     ActionSpec("send_construction_alimtalk", "알림톡 보내기(시공일 안내)", "erp:visit", (), "STAFF_MUTATION", MODE_RUN, 1,

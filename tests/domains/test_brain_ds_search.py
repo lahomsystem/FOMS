@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parents[2]
 VIEW = ROOT / "static/js/brain/ds/ds-search-view.js"
 NODE = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 FILTERS = ["type", "layer", "brand", "status", "grade", "confidence", "check", "sort"]
-HEADS = ["이름", "쓰는 팀", "브랜드", "상태", "확실한 정도", "등급", "쓰인 횟수", "마지막 확인", "다시 볼 날"]
+HEADS = ["이름", "쓰는 팀", "브랜드", "상태", "신뢰도", "위험 등급", "사용 횟수", "마지막 확인", "다음 확인일"]
 SCRIPTS = ["brain-view.js", "brain-dom.js", "ds-shell.js", "ds-search-view.js", "ds-search-rows.js", "ds-search-preview.js",
            "ds-search.js"]
 
@@ -119,15 +119,15 @@ def test_switch_on_admin_draws_search_and_table_in_one_template(app, ids, monkey
 def test_left_tree_groups_types_and_visible_counts(app, ids, monkeypatch):
     _switch(monkeypatch, "brain_ui")
     _resp, body, _n = _get(app, _client(app, ids["admin"]), "/brain?tab=table&type=build_rule")
-    tree = _between(body, 'aria-label="유형 묶음" data-ds-search-tree>', "</nav>")
+    tree = _between(body, 'aria-label="유형 분류" data-ds-search-tree>', "</nav>")
     groups = [g["key"] for g in display_table()["groups"]]
     assert re.findall(r'data-ds-tree="(\w+)"', tree) == groups
     assert re.findall(r'<details class="fb-tree" data-ds-tree="(\w+)" open>', tree) == ["common"]  # 고른 유형의 묶음만 펼침
     assert re.findall(r'data-ds-type="(\w+)"', tree) == list(TYPES)  # 바깥 자리는 표가 없어 고르지 못한다
     assert re.search(r'data-ds-type="build_rule" aria-current="page">.*?제작 조건<span class="f-count">2</span>', tree)
-    assert re.search(r'data-ds-search-all>.*?모든 유형<span class="f-count">7</span>', tree)  # 고르지 않음(지식 표)
+    assert re.search(r'data-ds-search-all>.*?전체 유형<span class="f-count">7</span>', tree)  # 고르지 않음(지식 표)
     assert tree.count('aria-current="page"') == 1
-    assert "fb-tree__type--outside" in tree and "유형 · 묶음은 온톨로지에서 정해요" in tree
+    assert "fb-tree__type--outside" in tree and "유형과 분류는 온톨로지에서 정합니다" in tree
 
 
 def test_search_mode_echoes_the_query_and_hides_filters_and_pager(app, ids, monkeypatch):
@@ -163,17 +163,17 @@ def test_type_chips_count_down_and_the_table_type_is_picked(app, ids, monkeypatc
 def test_eight_filters_carry_the_code_choice_lists(app, ids, monkeypatch):
     _switch(monkeypatch, "brain_ui")
     _resp, body, _n = _get(app, _client(app, ids["admin"]), "/brain?tab=table&type=spec")
-    form = _between(body, '<form class="fb-filters" aria-label="거르기" data-ds-search-filters>', "</form>")
+    form = _between(body, '<form class="fb-filters" aria-label="검색 조건" data-ds-search-filters>', "</form>")
     assert re.findall(r'data-ds-filter="(\w+)"', form) == FILTERS
     assert re.findall(r'<label class="f-label f-small f-muted" for="ds-filter-\w+">([^<]+)</label>', form) == [
-        "유형", "쓰는 팀", "브랜드", "상태", "위험 등급", "확실한 정도", "확인", "정렬"]
+        "유형", "쓰는 팀", "브랜드", "상태", "위험 등급", "신뢰도", "확인 상태", "정렬"]
     wanted = {"type": list(TYPES), "layer": list(LAYERS), "brand": list(BRANDS), "status": list(OBJECT_STATUSES),
               "grade": list(GRADES), "confidence": list(CONFIDENCES), "check": list(CHECKS), "sort": list(SORTS)}
     for name in FILTERS:
         select = _between(form, f'data-ds-filter="{name}">', "</select>")
         values = re.findall(r'<option value="(\w*)"', select)
         assert values == ([] if name == "sort" else [""]) + wanted[name], name  # 유형 '' = 모든 유형(D232)
-    assert '<option value="" data-label="모든 유형">모든 유형</option>' in form
+    assert '<option value="" data-label="전체 유형">전체 유형</option>' in form
     assert '<option value="spec" data-label="규격" selected>' in form
     assert form.count(" selected>") == 1
 
@@ -182,10 +182,10 @@ def test_usage_hint_and_preview_reader_follow_the_erp_read_switch(app, ids, monk
     _switch(monkeypatch, "brain_ui")
     client = _client(app, ids["admin"])
     off = _get(app, client, "/brain?tab=search")[1]
-    assert "data-usage=" not in off and "지난 2주 동안 어디에 쓰였는지" not in off
+    assert "data-usage=" not in off and "지난 2주 동안 어디에 사용됐는지" not in off
     _switch(monkeypatch, "erp_read")
     on = _get(app, client, "/brain?tab=search")[1]
-    assert 'data-item-api="/api/brain/items/" data-usage="1"' in on and "지난 2주 동안 어디에 쓰였는지" in on
+    assert 'data-item-api="/api/brain/items/" data-usage="1"' in on and "지난 2주 동안 어디에 사용됐는지" in on
 
 
 def test_manager_sees_only_what_their_scope_counts(app, ids, monkeypatch):
@@ -237,14 +237,14 @@ def test_row_model_labels_tones_and_flags():
     assert (a["name"], a["typeLabel"], a["icon"], a["team"], a["brand"], a["status"]) == (
         "합성 규칙", "제작 조건", "build", "공통 바탕", "공통", "사용 중")
     assert (a["statusCls"], a["conf"], a["confIcon"], a["confCls"], a["grade"], a["gradeCls"], a["used"]) == (
-        "f-tag-success", "확정", "endorsed", "f-i-primary", "A", "f-tag-minimal f-tag-success", "1,204")
+        "f-tag-success", "확정", "endorsed", "f-i-primary", "낮음", "f-tag-minimal f-tag-success", "1,204")
     assert a["due"] == {"text": "2027-01-26", "warn": False} and a["flags"] == []
     assert (b["status"], b["statusCls"], b["confIcon"], b["confCls"], b["grade"], b["gradeCls"]) == (
-        "초안", "f-tag-minimal f-tag-primary", "eye-open", "f-i-warning", "B(가벼움)", "f-tag-minimal f-tag-warning")
+        "초안", "f-tag-minimal f-tag-primary", "eye-open", "f-i-warning", "보통", "f-tag-minimal f-tag-warning")
     assert b["due"] == {"text": "11-12 지남", "warn": True} and b["checked"] == "—" and b["used"] == "0"
     assert b["flags"] == [{"text": "확인 필요", "cls": "f-tag-minimal f-tag-warning"}]
     assert (c["status"], c["statusCls"], c["typeLabel"], c["icon"], c["grade"], c["gradeCls"], c["due"]["text"]) == (
-        "은퇴", "f-tag-minimal f-tag-danger", "nope", "circle", "—", "", "—")
+        "사용 중지", "f-tag-minimal f-tag-danger", "nope", "circle", "—", "", "—")
 
 
 @NODE
@@ -282,7 +282,7 @@ def test_start_type_numbers_positions_and_steps():
                 " v.stepIndex(0, -1, 4), v.stepIndex(-1, 1, 4), v.stepIndex(3, 1, 4), v.stepIndex(1, 1, 4)]",
                 {"c": {"brand": 0, "product_line": 3}, "o": order})
     assert got == ["build_rule", "product_line", "product_line", "brand", "", "0", "999", "1,204", "1,234,567", "0",
-                   "10개 중 4", "", "", -1, 0, -1, 2]
+                   "10개 중 4번째", "", "", -1, 0, -1, 2]
 
 
 @NODE
@@ -292,8 +292,8 @@ def test_usage_bars_tones_and_erp_chips():
                 " v.erpChip({rel: 'applies_to', type_label: '주문 품목', label: '합성 붙박이장', note: '이름으로 이어져요'}),"
                 " v.erpChip({rel: 'at_step', type_label: '주문', label: '합성 재단', note: 'ERP 단계 · 생산'})]")
     assert got[0] == [{"key": "cs_draft", "label": "상담 초안", "n": 37, "pct": 100},
-                      {"key": "erp_action", "label": "할 일 제안", "n": 4, "pct": 11},
-                      {"key": "chatbot", "label": "물어보기 답", "n": 12, "pct": 32}]  # 판 ⑧ 의 막대 100 · 11 · 32
+                      {"key": "erp_action", "label": "업무 제안", "n": 4, "pct": 11},
+                      {"key": "chatbot", "label": "물어보기 답변", "n": 12, "pct": 32}]  # 판 ⑧ 의 막대 100 · 11 · 32
     assert [b["pct"] for b in got[1]] == [0, 0, 0] and [b["n"] for b in got[2]] == [0, 0, 0]
     assert got[3:7] == ["f-tag-minimal f-tag-success", "f-tag-minimal f-tag-primary", "11-13", "어제"]
     assert got[7] == {"icon": "cube", "text": "주문 품목 · 합성 붙박이장", "note": "이름으로 이어져요"}
@@ -309,7 +309,7 @@ def test_link_summary_key_fields_pager_and_page_query():
               {"path": "payload.a", "label": "가"}, {"path": "payload.b", "label": "나"}]
     got = _node("[v.linkSummary(data.g, data.d), v.linkSummary(null, data.d),"
                 " v.keyFields(data.f).map(f => f.label), v.keyFields(data.f, 1).map(f => f.label),"
-                " v.pagerText(1, 25, 1204, '쓰인 횟수 많은 순'), v.pagerText(3, 25, 60, ''), v.pagerText(1, 25, 0, 'x'),"
+                " v.pagerText(1, 25, 1204, '사용 횟수 많은 순'), v.pagerText(3, 25, 60, ''), v.pagerText(1, 25, 0, 'x'),"
                 " v.pageQuery('search', ' 문짝 '), v.pageQuery('search', ''), v.pageQuery('table', 'build_rule'),"
                 " v.pageQuery('table', '')]",
                 {"g": groups, "d": display_table(), "f": fields})
@@ -318,5 +318,5 @@ def test_link_summary_key_fields_pager_and_page_query():
                                {"kind": "nope", "label": "nope", "n": 1}], "total": 6}
     assert got[1] == {"rows": [], "total": 0}
     assert got[2] == ["깊이", "단위", "가"] and got[3] == ["깊이"]
-    assert got[4:7] == ["1,204개 중 1–25 · 쓰인 횟수 많은 순", "60개 중 51–60", "0개"]
+    assert got[4:7] == ["1,204개 중 1–25 (사용 횟수 많은 순)", "60개 중 51–60", "0개"]
     assert got[7:] == ["?tab=search&q=%EB%AC%B8%EC%A7%9D", "?tab=search", "?tab=table&type=build_rule", "?tab=search"]  # 유형 없는 표 = 모든 유형 표 = 찾기 첫 화면(D232)

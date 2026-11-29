@@ -64,31 +64,31 @@ READ = """
 def test_link_rows_draw_lines_and_buttons_then_keep_posts_the_answer(page, monkeypatch, tmp_path):
     out = _draw(page("/brain?tab=recheck"), _answer([TEXT_ROW, RETIRED_ROW], 2), READ, monkeypatch, tmp_path)
     first, second = out["lines"]
-    assert first[:4] == ["합성 문 규칙→ 합성 여닫이문 · 적용", "이은 뒤 '합성 문 규칙' 글이 바뀌었어요.", "이을 때: 합성 옛 글",
-                         "지금: 합성 새 글"]
-    assert second[:2] == ["합성 옛 규칙→ 합성 여닫이문 · 적용", "'합성 옛 규칙' 지식이 은퇴했어요. 이 연결도 닫을까요?"]
-    assert not any(text.startswith("이을 때") for text in second)  # 은퇴 줄은 글 견줌이 없다
-    assert out["buttons"] == [[["그대로 두기", "keep"], ["닫기", "close"]], [["닫기", "close"]]]  # 은퇴 줄은 닫기 하나
+    assert first[:4] == ["합성 문 규칙적용 대상: 합성 여닫이문", "이은 뒤 '합성 문 규칙' 글이 바뀌었어요.", "연결 당시 내용: 합성 옛 글",
+                         "현재 내용: 합성 새 글"]
+    assert second[:2] == ["합성 옛 규칙적용 대상: 합성 여닫이문", "'합성 옛 규칙' 지식이 은퇴했어요. 이 연결도 닫을까요?"]
+    assert not any(text.startswith("연결 당시 내용") for text in second)  # 은퇴 줄은 글 견줌이 없다
+    assert out["buttons"] == [[["연결 유지", "keep"], ["연결 해제", "close"]], [["연결 해제", "close"]]]  # 은퇴 줄은 닫기 하나
     assert out["head"] == "다시 볼 연결 2개(오늘 2개)" and out["done"] is None
     assert out["count"] and set(out["count"]) == {"2"}  # 탭 수 = 지식 줄 0 + 오늘 연결 줄 2
     (sent,) = out["posts"]
     assert sent["url"] == "/api/brain/recheck/link" and sent["body"] == {
         "kind": "applies_to", "from": "common/test-rule", "to": "common/test-door", "version": 1, "answer": "keep",
         "view_ms": 0}
-    assert out["status"] == "그대로 둘게요. 글이 또 바뀌면 다시 보여 드려요."
+    assert out["status"] == "연결을 유지했습니다. 내용이 또 바뀌면 다시 확인 목록에 올립니다."
 
 
 @NODE
 def test_a_stale_screen_says_it_will_reload(page, monkeypatch, tmp_path):
     stale = {"success": False, "data": {"code": "BRAIN_BASE_CHANGED", "current_version": 2}, "error": "바뀜"}
     out = _draw(page("/brain?tab=recheck"), _answer([TEXT_ROW], 1), READ, monkeypatch, tmp_path, post=stale)
-    assert out["status"] == "그 사이 연결이 바뀌었어요. 목록을 다시 불러올게요."
+    assert out["status"] == "그사이 연결이 바뀌었습니다. 목록을 다시 불러옵니다."
 
 
 @NODE
 def test_after_todays_share_one_line_says_come_back_tomorrow(page, monkeypatch, tmp_path):
     out = _draw(page("/brain?tab=recheck"), _answer([], 5), READ, monkeypatch, tmp_path)
-    assert out["lines"] == [] and out["done"] == "오늘 볼 연결은 다 봤어요. 내일 또 보여 드려요."
+    assert out["lines"] == [] and out["done"] == "오늘 확인할 연결은 모두 확인했습니다. 내일 다시 보여 드립니다."
 
 
 def test_the_recheck_script_writes_text_only_and_stays_small():

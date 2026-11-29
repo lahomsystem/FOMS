@@ -3,17 +3,17 @@
       쓴 도구 · 읽기만 안내), 아니면 빈 안내 글. 손님 이름 · 전화 · 주소 · 금액은 서버가 주지 않는다 — 화면도 만들지 않는다. 시공 팀 ·
       인원 · 사진 수는 그리지 않는다(설계서 9절 · D211).
     - 관리(ADMIN 만): 빈 지식 · 이번 주 · 물어보기 설정(brain/ds/partials/ask_admin.html — ds-ask-admin.js). -#}
-<aside class="f-aside fb-ask-aside" aria-label="{{ '이 답이 읽은 것' if erp_on else '물어보기 관리' }}" data-ds-ask-aside>
+<aside class="f-aside fb-ask-aside" aria-label="{{ '이 답이 참고한 주문' if erp_on else '물어보기 관리' }}" data-ds-ask-aside>
   {%- if erp_on %}
-  <div class="f-aside-head">{{ ds.icon('data-lineage', 'f-i-muted') }}<span class="f-section-title">이 답이 읽은 것</span>
-    <span class="f-tag f-tag-minimal f-push">읽기만</span></div>
+  <div class="f-aside-head">{{ ds.icon('data-lineage', 'f-i-muted') }}<span class="f-section-title">이 답이 참고한 주문</span>
+    <span class="f-tag f-tag-minimal f-push">조회만</span></div>
   {%- else %}
   <div class="f-aside-head">{{ ds.icon('cog', 'f-i-muted') }}<span class="f-section-title">물어보기 관리</span>
-    <span class="f-small f-muted f-push">관리자만 봐요</span></div>
+    <span class="f-small f-muted f-push">관리자 전용</span></div>
   {%- endif %}
   <div class="f-aside-body">
     {%- if erp_on %}
-    <div class="f-col f-gap16" data-ds-ask-read>주문 번호(#123)를 적어 물으면 그 답이 읽은 주문 · 방문이 여기에 보여요.</div>
+    <div class="f-col f-gap16" data-ds-ask-read>주문 번호(#123)를 넣어 질문하면 답에 참고한 주문과 방문 일정이 여기에 표시됩니다.</div>
     {%- endif %}
     {%- if is_admin %}{% include "brain/ds/partials/ask_admin.html" %}{% endif %}
   </div>

@@ -22,8 +22,8 @@ from tests.domains.test_brain_fix_inbox_js import _card
 NOW_TEXT = "합성 선반 깊이는 350mm 입니다. 합성 손잡이는 없습니다."
 CLASH = "어긋남 — 회사 지식 「350mm」 ↔ 직원 「400mm」\n합성 선반 깊이는 400mm 입니다."
 LOST = "합성 선반 깊이는 400mm 입니다."  # 머리줄 없음 — 어긋난 구절을 못 찾는다(mixed)
-STALE = "이 카드가 생긴 뒤 지식이 바뀌었어요 — 지금 글을 보고 고칠 곳만 고쳐 주세요."
-MIXED = "지금 글 뒤에 바깥 글을 붙였어요 — 틀린 옛 문장은 지워 주세요."
+STALE = "이 제안이 만들어진 뒤 지식이 수정되었습니다. 현재 내용을 확인하고 바꿀 부분만 수정해 주세요."
+MIXED = "현재 내용 뒤에 다른 곳의 내용을 붙였습니다. 틀린 예전 문장은 지워 주세요."
 LOOK = """
   const card = api.q('[data-ds-inbox-cards] [data-card-id="c1"]');
   const helps = kind => card.querySelector('[data-ds-answer-box="' + kind + '"]').children
@@ -61,7 +61,7 @@ def test_changed_card_fills_only_the_current_text_and_says_so(page, tmp_path, se
     assert got["outside"] == {"value": NOW_TEXT, "helps": [STALE]}  # 바깥 글을 붙이지 않는다 · 섞음 알림 대신 이 한 줄
     assert "400mm" not in got["outside"]["value"]
     assert got["both"]["value"] == "" and STALE not in got["both"]["text"]  # '둘 다 맞아요' 칸은 그대로
-    assert got["posts"] == [] and got["status"] == "바뀐 글이 없어요 — 글을 적어 주세요."  # 고치지 않으면 저장하지 않는다
+    assert got["posts"] == [] and got["status"] == "바뀐 내용이 없습니다. 내용을 적어 주세요."  # 고치지 않으면 저장하지 않는다
 
 
 @NODE

@@ -25,10 +25,10 @@
     var bundle = prop && prop.bundle;
     if (!bundle) return null;
     var box = el('div', { cls: 'f-col f-gap4', attrs: { 'data-ds-bundle': '1' } });
-    section(box, '그날 말씀', [bundle.said || ''], 'f-quote');
-    section(box, '이을 것', bundle.links);
-    section(box, '못 잇는 것 — 까닭', bundle.held);
-    if (!(bundle.links || []).length) box.appendChild(el('p', { cls: 'f-help', text: '지금은 이을 지식이 없어요.' }));
+    section(box, '결정 내용', [bundle.said || ''], 'f-quote');
+    section(box, '연결할 항목', bundle.links);
+    section(box, '연결할 수 없는 항목과 이유', bundle.held);
+    if (!(bundle.links || []).length) box.appendChild(el('p', { cls: 'f-help', text: '지금은 연결할 지식이 없습니다.' }));
     return box;
   }
 

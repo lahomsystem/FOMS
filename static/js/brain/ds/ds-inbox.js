@@ -141,14 +141,14 @@
     open.setAttribute('data-ds-bin-open', row.key);
     return dom.el('li', { cls: 'fb-bin', attrs: { 'data-bin': row.key }, children: [
       dom.el('div', { cls: 'f-col f-gap4 fb-bin__text', children: [head, dom.el('span', { cls: 'f-small f-muted', text: row.line }), peek] }),
-      dom.el('div', { cls: 'f-row', children: [dom.el('span', { cls: 'f-small f-muted f-num', text: '약 ' + row.mins + '분' }), open] })] });
+      dom.el('div', { cls: 'f-row', children: [dom.el('span', { cls: 'f-small f-muted f-num', text: '예상 ' + row.mins + '분' }), open] })] });
   }
 
   /** 첫 화면 — 묶음 줄 + 빈 묶음 한 줄(카드가 0 이면 '승인 대기가 없어요.' 한 줄만 — F27). */
   function renderOverview(all) {
     dom.clear(parts.bins);
     if (!all.length) {
-      parts.bins.appendChild(dom.el('li', { cls: 'f-empty fb-bin-empty', text: '승인할 지식 고침이 없어요.' }));  // 이 칸 것만(w1-08)
+      parts.bins.appendChild(dom.el('li', { cls: 'f-empty fb-bin-empty', text: '승인할 지식 수정 제안이 없습니다.' }));  // 이 칸 것만(w1-08)
       return;
     }
     iv.binRows(all, c.display).forEach(function (row) { parts.bins.appendChild(binRow(row)); });
@@ -176,7 +176,7 @@
       if (!later && deferred[card.id]) { parts.later.appendChild(node); folded += 1; } else { parts.cards.appendChild(node); }
     });
     parts.laterBox.hidden = !folded;
-    parts.laterTitle.textContent = '나중에 볼 것 ' + folded + '개';
+    parts.laterTitle.textContent = '보류한 항목 ' + folded + '건';
   }
 
   function renderPc(all) {
@@ -186,7 +186,7 @@
     var bin = iv.find(openBin);
     if (parts.erp) parts.erp.hidden = !!openBin && openBin !== iv.LATER;  // 묶음을 열면 그 묶음 카드만(나중에 볼 것은 접은 AI 제안도)
     if (root.getAttribute('data-ds-inbox-bin') !== openBin) { root.setAttribute('data-ds-inbox-bin', openBin); root.dispatchEvent(new CustomEvent('ds:inbox-bin', { bubbles: true })); }
-    parts.title.textContent = openBin ? (bin ? bin.title : '나중에 볼 것') : '지식 고침';
+    parts.title.textContent = openBin ? (bin ? bin.title : '보류한 항목') : '지식 수정';
     parts.count.textContent = String(openBin ? (openBin === iv.LATER ? all.filter(function (x) { return deferred[x.id]; }).length
       : iv.inBin(all, openBin).length) : all.length);
     parts.sub.hidden = parts.bins.hidden = !!openBin;
@@ -194,7 +194,7 @@
     if (openBin) renderOpen(all); else renderOverview(all);
     var ids = iv.bulkScope(all, openBin, c.wideBins, deferred, review);
     parts.bulk.hidden = ids.length < 2;
-    parts.bulkText.textContent = '등급 A ' + ids.length + '개 모두 승인';
+    parts.bulkText.textContent = '간단한 제안 ' + ids.length + '건 모두 승인';
     var waiting = (data && data.counts && data.counts.ai_waiting) || 0;
     parts.ai.hidden = !waiting;  // AI 제안 주 상한 — 자리를 기다리는 AI 제안이 있을 때만
     parts.ai.textContent = waiting ? review.aiLine(data) : '';

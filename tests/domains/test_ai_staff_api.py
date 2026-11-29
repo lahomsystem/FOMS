@@ -94,10 +94,10 @@ def test_list_has_five_agents_with_status_tags(client):
     assert body["success"] is True and body["error"] is None
     agents = {item["key"]: item for item in body["data"]["agents"]}
     assert list(agents) == ["cs", "drawing", "ask", "ops", "schedule"]
-    assert agents["ops"]["tag"] == {"text": "시험 중", "tone": "warning"} and agents["schedule"]["trial"] is True
+    assert agents["ops"]["tag"] == {"text": "시험 운영", "tone": "warning"} and agents["schedule"]["trial"] is True
     assert agents["cs"]["tag"] == {"text": "수준 1", "tone": "draft"}
     assert agents["ask"]["tag"] == {"text": "수준 0", "tone": "read"}  # 무채색 · 초록('좋음'으로 읽힘) 꼬리표 없음(w3-14)
-    assert agents["cs"]["sub"].startswith("있음 · ") and agents["ops"]["sub"].startswith("새로 · ")
+    assert agents["cs"]["sub"].startswith("사용 중 · ") and agents["ops"]["sub"].startswith("신규 · ")
     assert body["data"]["can_edit"] is True
 
 
@@ -110,14 +110,14 @@ def test_cs_detail_model_reads_tools_and_draft_rate(client):
     db_session.commit()
     data = _data(client.get(f"{BASE}/cs"))["data"]
     assert data["model"] in MODEL_NAMES.values()  # 설정 값 그대로(처음 값)
-    assert data["status"] == {"text": "있음 · 수준 1 초안", "tone": "success"}
+    assert data["status"] == {"text": "사용 중 · 수준 1 초안", "tone": "success"}
     reads = [item["label"] for item in data["reads"]]
-    assert "주문 · 방문 읽기" in reads
+    assert "주문과 방문 일정" in reads
     assert not any(tool["new"] for tool in data["tools"] if tool["name"] == "erp.order.find")  # 11-12 부터 있음
     draft = _duty(data, "cs_draft")
     assert draft["rate"] == {"days": 14, "decided": 3, "approved": 2, "pct": 67} and draft["count"] == 3
-    assert draft["editable"] is False and draft["note"] == "'그대로 보냄' 비율"
-    assert _duty(data, "send_measure_alimtalk")["level_label"] == "못 함"
+    assert draft["editable"] is False and draft["note"] == "고치지 않고 그대로 보낸 비율"
+    assert _duty(data, "send_measure_alimtalk")["level_label"] == "하지 않음"
     assert data["usage"]["avg_ms"] == 5000 and data["usage"]["count"] == 3 and "cost" in data["usage"]
     run = data["run"]
     assert run["per_step"] is False and run["total_ms"] == 6000
@@ -138,7 +138,7 @@ def test_cs_run_shows_a_proposal_step_from_the_turn(client):
     run = _data(client.get(f"{BASE}/cs"))["data"]["run"]
     assert run["proposals"] == 1 and run["total_ms"] == 7200
     details = [step["detail"] for step in run["steps"]]
-    assert "걸림 1개" in details and "방문 옮기기(시공) · 수준 2" in details
+    assert "1건 걸림" in details and "방문 옮기기(시공), 수준 2" in details
 
 
 def test_rule_agent_detail_rate_counts_and_failures(client):
@@ -148,17 +148,17 @@ def test_rule_agent_detail_rate_counts_and_failures(client):
     _decided("schedule", "schedule_construction", "approve", days_ago=20)  # 2주 밖
     _decided("schedule", "schedule_construction", "approve", status="failed", error_code="ACTION_FAILED", order_id=9)
     data = _data(client.get(f"{BASE}/schedule"))["data"]
-    assert data["status"] == {"text": "시험 중 · 규칙", "tone": "warning"} and data["model"] is None
+    assert data["status"] == {"text": "시험 운영 중(규칙 기반)", "tone": "warning"} and data["model"] is None
     duty = _duty(data, "schedule_construction")
     assert duty["rate"] == {"days": 14, "decided": 4, "approved": 3, "pct": 75}
-    assert duty["count"] == 4 and duty["note"].startswith("규칙 S1 — ")
+    assert duty["count"] == 4 and duty["note"] == f"규칙: {sweeps.RULES['S1'].label}"
     assert [c["value"] for c in duty["choices"]] == [0, 1, 2] and duty["editable"] is True
-    assert data["failures"][0]["label"] == "시공 잡기 — #9" and data["failures"][0]["href"] == "/erp/orders/9"
+    assert data["failures"][0]["label"] == "시공 잡기(주문 #9)" and data["failures"][0]["href"] == "/erp/orders/9"
     assert data["failures"][0]["code"] == "ACTION_FAILED"
     ops = _data(client.get(f"{BASE}/ops"))["data"]
     stage = _duty(ops, "advance_stage")
     assert stage["level"] == 0 and stage["rate"] == {"days": 14, "decided": 0, "approved": 0, "pct": None}
-    assert stage["note"].startswith("규칙 O2 — ") and stage["count"] == 0
+    assert stage["note"] == f"규칙: {sweeps.RULES['O2'].label}" and stage["count"] == 0
     assert ops["run"] is None and ops["failures"] == []
 
 
@@ -168,7 +168,7 @@ def test_sweep_run_shows_per_step_times(client, switches):
     sweeps.run_sweep(db_session)
     db_session.commit()
     run = _data(client.get(f"{BASE}/ops"))["data"]["run"]
-    assert run["per_step"] is True and run["proposals"] == 1 and run["outcome"] == "끝남"
+    assert run["per_step"] is True and run["proposals"] == 1 and run["outcome"] == "완료"
     assert all(isinstance(step["ms"], int) for step in run["steps"])
     assert _data(client.get(f"{BASE}/ops"))["data"]["usage"]["count"] == 1
 
@@ -188,7 +188,7 @@ def test_save_levels_round_trip_and_errors(client):
     assert _duty(_data(client.get(f"{BASE}/ops"))["data"], "advance_stage")["level"] == 1
     bad = _data(client.post(f"{BASE}/levels", json={"levels": {"ops": {"advance_stage": 3}}}), 400)
     assert bad["success"] is False and bad["data"] == {"code": "LEVEL_SHAPE", "fields": ["ops.advance_stage"]}
-    assert bad["error"] == "수준 값이 맞지 않아요 — 다시 골라 주세요."
+    assert bad["error"] == "수준 값이 올바르지 않습니다. 다시 골라 주세요."
     assert _data(client.post(f"{BASE}/levels", data="not json"), 400)["data"]["fields"] == ["levels"]
     assert _data(client.get(f"{BASE}/nope"), 404)["error"] == "찾을 수 없습니다."
 

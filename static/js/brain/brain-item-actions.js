@@ -33,9 +33,9 @@
   var title = root.querySelector('[data-brain-propose-title]');
   var status = root.querySelector('[data-brain-propose-status]');
   var rollbackStatus = root.querySelector('[data-brain-rollback-status]');
-  var TITLES = { propose_edit: '고칠 칸만 바꿔 주세요.',
-                 propose_retire: '승인되면 AI 가 더는 쓰지 않아요.',
-                 propose_delete: '승인되면 이 지식을 AI · 직원이 더는 못 써요. 연결도 끊기고, 수정 기록은 남아요.' };
+  var TITLES = { propose_edit: '바꿀 항목만 수정해 주세요.',
+                 propose_retire: '승인되면 AI가 이 지식을 더 이상 쓰지 않습니다.',
+                 propose_delete: '승인되면 AI와 직원 모두 이 지식을 더 이상 쓸 수 없습니다. 연결도 해제되고, 변경 이력은 남습니다.' };
   var action = 'propose_edit';
   if (!form) return;
 
@@ -90,7 +90,7 @@
     var body = { action: action, key: key, base_version: version,
                  reason: form.querySelector('[name="reason"]').value.trim() };
     if (!body.reason) {
-      dom.setStatus(status, '까닭을 적어 주세요.', 'error');
+      dom.setStatus(status, '사유를 적어 주세요.', 'error');
       return;
     }
     if (action === 'propose_edit') {
@@ -100,7 +100,7 @@
       });
       body.after = review.changedAfter(base, typedValues());
       if (!body.after) {
-        dom.setStatus(status, '바꾼 칸이 없어요.', 'error');
+        dom.setStatus(status, '바뀐 항목이 없습니다.', 'error');
         return;
       }
     }

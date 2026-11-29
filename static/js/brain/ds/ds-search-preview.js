@@ -44,8 +44,8 @@
     box.appendChild(dom.el('h2', { cls: 'f-h5', text: (card.labels && card.labels.pref) || it.name }));
     var tags = dom.el('div', { cls: 'f-row f-gap4' });
     tags.appendChild(rows.tag(sv.label(ctx.display, 'statuses', it.status), sv.STATUS_TONES[it.status] || ''));
-    if (it.open_changes) tags.appendChild(rows.tag('승인을 기다리는 수정 ' + it.open_changes + '개', 'f-tag-minimal f-tag-warning'));
-    if (it.stale) tags.appendChild(rows.tag('낡음', 'f-tag-minimal f-tag-warning'));
+    if (it.open_changes) tags.appendChild(rows.tag('승인 대기 중인 수정 ' + it.open_changes + '건', 'f-tag-minimal f-tag-warning'));
+    if (it.stale) tags.appendChild(rows.tag('확인일 지남', 'f-tag-minimal f-tag-warning'));
     box.appendChild(tags);
     return box;
   }
@@ -60,19 +60,19 @@
     var conf = dom.el('span', { cls: 'f-row-nw f-gap4' });
     conf.appendChild(rows.icon(m.confIcon, m.confCls));
     conf.appendChild(document.createTextNode(m.conf));
-    kv(list, '확실한 정도', conf);
+    kv(list, '신뢰도', conf);
     kv(list, '위험 등급', it.risk_grade ? rows.tag(sv.label(d, 'grades', it.risk_grade), sv.GRADE_TONES[it.risk_grade] || '') : '—');
     var row = state.rows[it.key] || {};  // 확인한 사람은 표 줄(checked_by — 점검 2차 w1-12)에서
     kv(list, '마지막 확인', it.checked_at ? it.checked_at + (row.checked_by ? ' · ' + row.checked_by : '') : '없음');
-    kv(list, '다시 볼 날', it.stale_after || '—');
+    kv(list, '다음 확인일', it.stale_after || '—');
     return list;
   }
 
   function usageBox(usage) {
     var box = dom.el('div', { cls: 'f-card f-card-compact f-col', attrs: { 'data-ds-preview-usage': '' } });
     var top = dom.el('div', { cls: 'f-row' });
-    top.appendChild(dom.el('span', { cls: 'f-h6', text: '쓰인 곳 · 지난 ' + (usage.days === 14 ? '2주' : usage.days + '일') }));
-    top.appendChild(rows.tag('새로 붙음', 'f-tag-minimal f-tag-primary f-push'));
+    top.appendChild(dom.el('span', { cls: 'f-h6', text: '사용처(지난 ' + (usage.days === 14 ? '2주' : usage.days + '일') + ')' }));
+    top.appendChild(rows.tag('신규', 'f-tag-minimal f-tag-primary f-push'));
     box.appendChild(top);
     var nums = dom.el('div', { cls: 'fb-usage-nums' });
     sv.usageBars(usage.by_reader).forEach(function (bar) {
@@ -83,7 +83,7 @@
     });
     box.appendChild(nums);
     if ((usage.erp_links || []).length) {
-      box.appendChild(dom.el('span', { cls: 'f-small f-muted', text: '이어진 ERP 물건' }));
+      box.appendChild(dom.el('span', { cls: 'f-small f-muted', text: '연결된 ERP 항목' }));
       var chips = dom.el('div', { cls: 'f-row f-gap4' });
       usage.erp_links.forEach(function (link) {
         var c = sv.erpChip(link);
@@ -118,10 +118,10 @@
     var row = dom.el('div', { cls: 'f-row' });
     var open = dom.el('a', { cls: 'f-btn f-btn-primary', attrs: { href: href } });
     open.appendChild(rows.icon('share'));
-    open.appendChild(document.createTextNode('카드 열기'));
+    open.appendChild(document.createTextNode('상세 보기'));
     var fix = dom.el('a', { cls: 'f-btn', attrs: { href: href + '#brain-card-propose' } });
     fix.appendChild(rows.icon('edit'));
-    fix.appendChild(document.createTextNode('고칠 말 제안'));
+    fix.appendChild(document.createTextNode('수정 제안'));
     row.appendChild(open);
     row.appendChild(fix);
     return row;
@@ -172,7 +172,7 @@
     state.seq += 1;
     dom.clear(body);
     body.appendChild(dom.el('div', { cls: 'f-empty', children: [rows.icon('eye-open', 'f-i-20'),
-      dom.el('p', { text: state.keys.length ? '줄을 누르면 여기에 보여요.' : '보일 지식이 없어요.' })] }));
+      dom.el('p', { text: state.keys.length ? '목록에서 지식을 누르면 여기에 내용이 나옵니다.' : '표시할 지식이 없습니다.' })] }));
     paintPos();
   }
 

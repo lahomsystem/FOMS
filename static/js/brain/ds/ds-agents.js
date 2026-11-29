@@ -53,14 +53,14 @@
     state.agents.forEach(function (agent) {
       nav.appendChild(kit.navItem(agent, agent.key === state.current, href(agent.key)));
     });
-    if (heading) heading.textContent = 'AI 직원 ' + state.agents.length;
+    if (heading) heading.textContent = 'AI 직원 ' + state.agents.length + '명';
   }
 
   /** 목록 읽기 — 못 읽으면 거짓(알림 줄에 까닭). */
   async function loadList() {
     var res = await dom.getJson(listUrl);
     if (!res.ok) {
-      dom.setStatus(status, res.error || '읽지 못했어요.', 'error');
+      dom.setStatus(status, res.error || '불러오지 못했습니다.', 'error');
       return false;
     }
     state.agents = res.data.agents || [];
@@ -76,7 +76,7 @@
     var cell = row && row.children[0];  // 이름 칸 아래 — 수준 칸 폭을 흔들지 않는다
     if (!cell) return;
     var line = dom.el('div', { cls: 'f-small f-muted fb-agents-saved', attrs: { role: 'status' },
-                               children: [dom.el('span', { text: saved.undone ? '되돌렸어요' : '저장했어요' })] });
+                               children: [dom.el('span', { text: saved.undone ? '되돌렸습니다' : '저장했습니다' })] });
     if (!saved.undone) {
       line.appendChild(dom.el('span', { text: '·', attrs: { 'aria-hidden': 'true' } }));
       line.appendChild(dom.el('button', { cls: 'f-btn f-btn-minimal f-btn-small', text: '되돌리기',
@@ -105,11 +105,11 @@
     drawNav();
     if (window.history && window.history.replaceState) window.history.replaceState(null, '', href(key));
     var mine = ++state.seq;
-    dom.setStatus(status, '불러오는 중이에요…');
+    dom.setStatus(status, '불러오는 중입니다…');
     var res = await dom.getJson(listUrl + '/' + encodeURIComponent(key));
     if (mine !== state.seq) return false;
     if (!res.ok) {
-      dom.setStatus(status, res.error || '읽지 못했어요.', 'error');
+      dom.setStatus(status, res.error || '불러오지 못했습니다.', 'error');
       return false;
     }
     dom.setStatus(status, '');
@@ -127,13 +127,13 @@
     body.levels[agent][duty] = value;
     state.saving = true;
     if (control) control.disabled = true;
-    dom.setStatus(status, '저장하는 중이에요…');
+    dom.setStatus(status, '저장하는 중입니다…');
     var res = await dom.postJson(levelsUrl, body);
     state.saving = false;
     if (control) control.disabled = false;
     if (!res.ok) {
       await open(agent);
-      dom.setStatus(status, res.error || '저장하지 못했어요.', 'error');
+      dom.setStatus(status, res.error || '저장하지 못했습니다.', 'error');
       return;
     }
     state.saved = undo ? { agent: agent, duty: duty, undone: true }
@@ -147,7 +147,7 @@
     if (!promptUrl || !promptBox) return;
     var res = await dom.getJson(promptUrl.replace('__KEY__', encodeURIComponent(state.current)));
     if (!res.ok || !res.data) {
-      dom.setStatus(status, res.error || '지시문을 읽지 못했어요.', 'error');
+      dom.setStatus(status, res.error || '지시문을 불러오지 못했습니다.', 'error');
       return;
     }
     promptBox.querySelector('[data-ds-agents-prompt-title]').textContent = res.data.label + ' 지시문';

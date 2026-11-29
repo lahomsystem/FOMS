@@ -19,9 +19,9 @@
   /** 고친 수 글 — '3곳 고침 · 승인 대기 1' · 아무것도 안 고쳤으면 '줄 4개'. */
   function countText(item) {
     var parts = [];
-    if (item.applied) parts.push(item.applied + '곳 고침');
-    if (item.pending) parts.push('승인 대기 ' + item.pending);
-    if (!parts.length) parts.push('줄 ' + (item.lines || 0) + '개');
+    if (item.applied) parts.push(item.applied + '건 반영');
+    if (item.pending) parts.push('승인 대기 ' + item.pending + '건');
+    if (!parts.length) parts.push('항목 ' + (item.lines || 0) + '건');
     return parts.join(' · ');
   }
 
@@ -73,8 +73,8 @@
     page = data.page;
     dom.clear(list);
     data.items.forEach(function (item) { list.appendChild(row(item)); });
-    dom.setStatus(status, data.total ? ('묶음 ' + data.total + '개') : '아직 문장으로 고친 것이 없어요. 위 칸에 바뀐 내용을 적어 보세요.');
-    if (pageText) pageText.textContent = data.total ? (data.page + '/' + data.pages + '쪽') : '';
+    dom.setStatus(status, data.total ? ('수정 요청 ' + data.total + '건') : '아직 수정 요청이 없습니다. 위 입력란에 바뀐 내용을 적어 보세요.');
+    if (pageText) pageText.textContent = data.total ? (data.page + '/' + data.pages + '페이지') : '';
     if (prev) prev.disabled = data.page <= 1;
     if (next) next.disabled = data.page >= data.pages;
   }

@@ -43,7 +43,7 @@ def test_one_post_per_answer_with_the_real_decision_time(page, tmp_path):
     got = _run(page("/brain?tab=inbox&bin=decide"), body, cards=[_question_card(1)], search="?tab=inbox&bin=decide",
                before=CLOCK, tmp=tmp_path)
     assert got["posts"] == [{"url": "/api/brain/proposals/10/answer", "body": {"code": "knowledge_right", "view_ms": 3200}}]
-    assert got["status"] == "정했어요 — 회사 지식이 맞아요."
+    assert got["status"] == "회사 지식이 맞는 것으로 결정했습니다."
 
 
 @NODE
@@ -68,7 +68,7 @@ def test_money_alert_is_shown_once_and_the_same_text_pressed_again_saves(page, t
     assert got["posts"] == [{"url": url, "body": {**base, "text": "합성 손잡이는 12,345원"}},
                             {"url": url, "body": {**base, "text": "합성 손잡이는 23,456원"}},
                             {"url": url, "body": {**base, "text": "합성 손잡이는 23,456원", "money_ok": True}}]
-    assert got["status"] == "정했어요 — 바깥 글이 맞아요."
+    assert got["status"] == "다른 곳의 내용이 맞는 것으로 결정했습니다."
 
 
 @NODE

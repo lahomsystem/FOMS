@@ -55,7 +55,7 @@ CALC_TYPES: tuple[str, ...] = (PRICE_RULE_TYPE, "option")
 #: 금액 꼴 — 숫자 뒤 (십 · 백 · 천 · 만 · 억) 원. '원본 · 원래 · 원목 · 원형 · 원칙 · 원단 · 원리' 같은 낱말은 뺀다.
 MONEY_RE = re.compile(r"\d[\d,]*(?:\.\d+)?\s*(?:[십백천만억]\s*)*원(?![본래목형칙단리])")
 ASK_MONEY = "calc_money"
-MONEY_ASK = "이 지식의 값은 견적 계산기가 원본이에요. 글에도 금액을 적을까요? 적으려면 한 번 더 눌러 주세요."
+MONEY_ASK = "이 지식의 금액은 견적 계산기에서 관리합니다. 지식 내용에도 금액을 적을까요? 적으려면 한 번 더 눌러 주세요."
 
 logger = logging.getLogger(__name__)
 

@@ -81,7 +81,7 @@
       var tr = el('tr');
       tr.appendChild(el('td', { cls: 'f-td-nw f-mono', text: tool.name }));
       tr.appendChild(el('td', { children: [el('span', { cls: 'f-small', text: tool.what })] }));
-      tr.appendChild(el('td', { cls: 'f-td-nw', children: [tool.new ? tag('새로', 'primary') : null] }));
+      tr.appendChild(el('td', { cls: 'f-td-nw', children: [tool.new ? tag('신규', 'primary') : null] }));
       tbody.appendChild(tr);
     });
   }
@@ -90,7 +90,7 @@
   function levelCell(row) {
     if (!row.editable || !row.choices.length) return tag(row.level_label, row.tone);
     var select = el('select', { cls: 'f-select fb-agents-level',
-                                attrs: { 'aria-label': '수준 — ' + row.label, 'data-ds-agents-level': row.key } });
+                                attrs: { 'aria-label': row.label + ' 수준', 'data-ds-agents-level': row.key } });
     row.choices.forEach(function (choice) {
       var option = el('option', { text: choice.label, attrs: { value: String(choice.value) } });
       option.selected = choice.value === row.level;
@@ -119,7 +119,7 @@
     rows.forEach(function (row) {
       var tr = el('tr', { attrs: { 'data-ds-agents-duty': row.key } });
       var name = el('span', { cls: 'f-row-nw fb-agents-duty-name', children: [el('span', { cls: 'f-strong', text: row.label })] });
-      if (row.new) name.appendChild(tag('새로 붙음', 'primary'));
+      if (row.new) name.appendChild(tag('신규', 'primary'));
       tr.appendChild(el('td', { cls: 'f-td-nw', children: [name] }));
       tr.appendChild(el('td', { cls: 'f-td-nw', children: [levelCell(row)] }));
       var rate = rateCell(row.rate);
@@ -134,27 +134,27 @@
 
   /** 실패 코드 → 쉬운 말(할 일 실행 · 상담 초안 차례). 'send_' 로 시작하면 메모 올리기 실패. */
   var FAILURE_TEXT = {
-    ACTION_FAILED: '실행하지 못했어요', ACTION_PRECONDITION: '주문 상태가 맞지 않았어요',
-    ACTION_BASE_CHANGED: '그 사이 주문이 바뀌었어요', ACTION_NOT_OPEN: '이미 처리된 제안이었어요',
-    ACTION_SHAPE: '넣을 값이 맞지 않았어요', ACTION_FORBIDDEN: '할 수 있는 사람이 아니었어요',
-    claim_expired: '너무 오래 걸려 멈췄어요', stopped: '중간에 멈췄어요', error: '쓰는 중에 문제가 생겼어요',
-    read_failed: '상담 글을 못 읽었어요', rate_limited: '요청이 몰려 잠깐 막혔어요',
-    api_spend_limit: '쓸 수 있는 돈이 다 됐어요', daily_cap_reached: '하루에 쓸 수 있는 만큼 다 썼어요',
-    not_verified: '올린 메모를 확인하지 못했어요'
+    ACTION_FAILED: '실행하지 못했습니다', ACTION_PRECONDITION: '주문 상태가 맞지 않았습니다',
+    ACTION_BASE_CHANGED: '그사이 주문 내용이 바뀌었습니다', ACTION_NOT_OPEN: '이미 처리된 제안이었습니다',
+    ACTION_SHAPE: '입력값이 맞지 않았습니다', ACTION_FORBIDDEN: '처리 권한이 없었습니다',
+    claim_expired: '너무 오래 걸려 중단됐습니다', stopped: '중간에 중단됐습니다', error: '초안을 쓰는 중에 오류가 났습니다',
+    read_failed: '상담 내용을 읽지 못했습니다', rate_limited: '요청이 몰려 잠시 처리되지 않았습니다',
+    api_spend_limit: 'AI 사용 비용 한도를 다 썼습니다', daily_cap_reached: '하루 사용 한도를 다 썼습니다',
+    not_verified: '등록한 메모를 확인하지 못했습니다'
   };
 
   /** 실패 코드 하나 → 화면 말(빈 코드는 빈 글 · 모르는 코드는 '알 수 없는 오류'). */
   function failureText(code) {
     if (!code) return '';
     if (Object.prototype.hasOwnProperty.call(FAILURE_TEXT, code)) return FAILURE_TEXT[code];
-    return String(code).indexOf('send_') === 0 ? '메모를 올리지 못했어요' : '알 수 없는 오류';
+    return String(code).indexOf('send_') === 0 ? '메모를 등록하지 못했습니다' : '알 수 없는 오류';
   }
 
   /** 최근 실패 — 없으면 한 줄 안내. */
   function failures(list, items) {
     dom.clear(list);
     if (!items.length) {
-      list.appendChild(el('li', { cls: 'f-small f-muted', text: '지난 2주 실패가 없어요.' }));
+      list.appendChild(el('li', { cls: 'f-small f-muted', text: '지난 2주 동안 실패한 건이 없습니다.' }));
       return;
     }
     items.forEach(function (item) {
@@ -176,9 +176,9 @@
     }
     if (data.avg_ms !== null && data.avg_ms !== undefined) parts.push(['i-time', '평균 ' + secs(data.avg_ms)]);
     if (data.count !== null && data.count !== undefined) {
-      parts.push(['', '지난 ' + data.days + '일 ' + data.unit + ' ' + data.count + (data.unit === '실행' ? '번' : '개')]);
+      parts.push(['', '지난 ' + data.days + '일 ' + data.unit + ' ' + data.count + (data.unit === '실행' ? '번' : '건')]);
     }
-    if (!parts.length) parts.push(['i-time', '아직 기록이 없어요.']);
+    if (!parts.length) parts.push(['i-time', '아직 기록이 없습니다.']);
     parts.forEach(function (part, index) {
       if (index) box.appendChild(el('span', { text: '·', attrs: { 'aria-hidden': 'true' } }));
       if (part[0]) box.appendChild(icon(part[0]));
@@ -188,8 +188,8 @@
 
   /** 단계 상태 → 아이콘(목업 판 ⑪ — 끝남 초록 체크 · 승인 대기 주황 시계) · 읽어 주는 말. */
   var STEP_ICONS = {
-    done: ['i-small-tick', 'f-i-success', '끝남'], skipped: ['i-disable', 'f-i-primary', '건너뜀'],
-    warn: ['i-warning-sign', 'f-i-warning', '걸림'], wait: ['i-time', 'f-i-warning', '승인 대기'],
+    done: ['i-small-tick', 'f-i-success', '완료'], skipped: ['i-disable', 'f-i-primary', '건너뜀'],
+    warn: ['i-warning-sign', 'f-i-warning', '검사에 걸림'], wait: ['i-time', 'f-i-warning', '승인 대기'],
     failed: ['i-cross', 'f-i-danger', '실패']
   };
 
@@ -197,13 +197,13 @@
   function trace(refs, run, foot) {
     dom.clear(refs.list);
     refs.foot.textContent = foot || '';
-    refs.title.textContent = run && run.at ? '실행 기록 · ' + run.at : '실행 기록';
+    refs.title.textContent = run && run.at ? '실행 기록(' + run.at + ')' : '실행 기록';
     if (refs.who) {
       refs.who.textContent = run && run.who ? '담당 ' + run.who : '';
       refs.who.hidden = !(run && run.who);
     }
     if (!run) {
-      refs.list.appendChild(el('li', { cls: 'f-small f-muted', text: '아직 실행 기록이 없어요.' }));
+      refs.list.appendChild(el('li', { cls: 'f-small f-muted', text: '아직 실행 기록이 없습니다.' }));
       refs.sum.hidden = true;
       return;
     }
@@ -212,16 +212,16 @@
       var look = STEP_ICONS[step.state] || STEP_ICONS.done;
       li.appendChild(icon(look[0], look[1]));
       li.appendChild(el('div', { cls: 'f-col f-gap4', children: [
-        el('span', { cls: 'f-strong', children: [el('span', { cls: 'f-sr', text: look[2] + ' — ' }),
+        el('span', { cls: 'f-strong', children: [el('span', { cls: 'f-sr', text: look[2] + ': ' }),
                                                    el('span', { text: step.what })] }),
         step.tool ? el('span', { cls: 'f-mono f-muted', text: step.tool }) : null,
         step.detail ? el('span', { cls: 'f-small f-muted', text: step.detail }) : null] }));
       li.appendChild(el('span', { cls: 'f-small f-muted f-num', text: run.per_step ? secs(step.ms) : '' }));
       refs.list.appendChild(li);
     });
-    var total = run.total_ms === null || run.total_ms === undefined ? '' : '모두 ' + secs(run.total_ms) + ' · ';
-    refs.text.textContent = total + run.outcome + ' · 할 일 제안 ' + run.proposals + '개' +
-      (run.per_step ? '' : ' · 단계마다 시간은 없어요(전체 시간만)');
+    var total = run.total_ms === null || run.total_ms === undefined ? '' : '전체 ' + secs(run.total_ms) + ' 걸렸습니다. ';
+    refs.text.textContent = total + '결과: ' + run.outcome + '. 만든 업무 제안 ' + run.proposals + '건.' +
+      (run.per_step ? '' : ' 단계별 시간은 기록되지 않고 전체 시간만 있습니다.');
     refs.sum.hidden = false;
   }
 

@@ -149,7 +149,7 @@ def test_the_owner_card_shows_lines_meaning_and_hides_merge_keys(world):
     assert merge["keep_text"] == MERGED_TEXT and [r["title"] for r in merge["retire"]] == [
         "합성 옛 높이", "합성 높이 낱말", "합성 문 높이 셋째"]
     assert merge["retire"][0]["text"] == "합성 옛 높이는 600 이고 시공은 2일"
-    assert merge["moves"] == ["합성 남길 높이 → 합성 여닫이 문짝 (적용)", "합성 남길 높이 → setting:mg_merge_a (값 정본)"]
+    assert merge["moves"] == ["합성 남길 높이 (적용: 합성 여닫이 문짝)", "합성 남길 높이 (값 출처: setting:mg_merge_a)"]
     assert len(merge["drops"]) == 2 and len(merge["stays"]) == 5 and merge["overflow"] == 0
     assert phone_ok("update", {"payload": {}}, MERGE_ACTION) is False and phone_ok("update", {"payload": {}})  # 대조군
 
@@ -220,7 +220,7 @@ def test_preview_lines_match_what_the_approval_did(world):
     assert added == {m.new for m in plan if m.verdict == "move"} == set(MOVED.values())
     assert {_ident(m.link) for m in plan if m.verdict == "stay"} == STAYED
     assert len(merge["moves"]) == len(MOVED) and len(merge["drops"]) == len(DROPPED) and len(merge["stays"]) == len(STAYED)
-    assert any("(필요)" in line for line in merge["stays"]) and any("(씀)" in line for line in merge["stays"])
+    assert any("(필요: " in line for line in merge["stays"]) and any("(사용: " in line for line in merge["stays"])
 
 
 # ── 5. 막기 ──────────────────────────────────────────────────────────────

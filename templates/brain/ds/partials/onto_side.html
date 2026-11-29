@@ -6,8 +6,8 @@
   <button class="f-btn f-btn-fill fb-onto-side-toggle" type="button" data-ds-onto-side-toggle aria-expanded="false"
           aria-controls="dsOntoSideBody">{{ ds.icon('list') }}목록 보기</button>
   <div class="f-col f-gap4 fb-onto-side__body" id="dsOntoSideBody">
-    <span class="f-input-group fb-onto-find">{{ ds.icon('search') }}<input class="f-input" type="search" aria-label="종류 · 연결 찾기"
-          placeholder="종류 · 연결 찾기" data-ds-onto-find></span>
+    <span class="f-input-group fb-onto-find">{{ ds.icon('search') }}<input class="f-input" type="search" aria-label="종류와 연결 검색"
+          placeholder="종류와 연결 검색" data-ds-onto-find></span>
     <div class="f-col f-gap4 fb-onto-nav" data-ds-onto-nav></div>
     {{ ds.nav_heading('보기') }}
     {{ ds.nav_item(url_for('brain_web.index', tab='onto'), '온톨로지', 'layout-hierarchy', key='onto') }}

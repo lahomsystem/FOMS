@@ -178,8 +178,8 @@ def test_tablet_sheet_box_for_the_switched_on_person(world, monkeypatch):
     assert 'data-graft-act="approve">승인</button>' in box and ">고쳐서</a>" in box and 'data-graft-act="reject-open"' in box
     assert f"/brain?tab=inbox&amp;proposal={first}" in box
     assert re.findall(r'data-graft-code="(\w+)">([^<]+)<', box) == [
-        ("wrong_date", "날짜가 틀림"), ("misread", "손님 말을 잘못 읽음"), ("no_slot", "팀 자리 없음"),
-        ("already_done", "이미 처리함"), ("other", "그 밖")]
+        ("wrong_date", "날짜가 틀림"), ("misread", "고객 말을 잘못 이해함"), ("no_slot", "팀 일정이 맞지 않음"),
+        ("already_done", "이미 처리함"), ("other", "기타")]
     assert re.search(r'foms-graft-box__after">\d{2}-\d{2}\(\S\) 오전<', box)  # 날짜 + 시간대만
     assert not any(word in sheet for word in CREW_WORDS)
     link = client.get(f"/erp/dashboard/tablet-sheet/{b}").get_data(as_text=True)

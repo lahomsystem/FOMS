@@ -22,7 +22,7 @@
   if (!dom || !review || !iv || !kit || !cardKit) return;
   var el = dom.el;
   var FIRST = 3;
-  var PC_HINT = '이 제안은 PC 에서 결정해요(칸이 여럿이거나 새 지식 · 은퇴 · 지우기 · 연결).';
+  var PC_HINT = '이 제안은 PC에서 처리해 주세요. 여러 항목이 바뀌는 제안, 새 지식 등록, 사용 중지, 삭제, 연결은 PC에서만 처리할 수 있습니다.';
   var expanded = false;
   var pcKnow = { n: 0, summary: '' };  // 이 파일이 넣은 'PC 에서 볼 것' 지식 카드 수 · 유형 요약
 
@@ -40,7 +40,7 @@
   function titleText(card, c) {
     var prop = card.main;
     if (prop.link && prop.action === kit.RECHECK) {  // 다시 보기 카드 — '연결 뺌' 대신 '다시 보기'(카드 다듬기 6절 그림)
-      return '다시 보기 · ' + review.summary(card, c.display).split(' · ').slice(1).join(' · ');
+      return '다시 확인 · ' + review.summary(card, c.display).split(' · ').slice(1).join(' · ');
     }
     if (prop.link) return review.summary(card, c.display);
     var rows = review.diffRows(prop.fields, c.display);
@@ -83,7 +83,7 @@
       reject.hidden = false;
       box.appendChild(reject);
     }
-    if (canApply) box.appendChild(el('div', { cls: 'f-actions', children: [kit.button('PC 에서 볼게요', 'later', 'f-btn-minimal', 'time')] }));
+    if (canApply) box.appendChild(el('div', { cls: 'f-actions', children: [kit.button('PC에서 처리', 'later', 'f-btn-minimal', 'time')] }));
     return box;
   }
 
@@ -95,7 +95,7 @@
     var clock = window.FOMS_DS_INBOX_CLOCK;
     if (clock && clock.watch) clock.watch(box, prop.id);  // 본 시간(카드 다듬기 1단계 1)
     var tag = el('span', { cls: 'f-tag f-tag-minimal', children: [kit.icon(canApply ? 'edit' : 'applications'),
-      el('span', { text: canApply ? '한 칸 고침' : iv.typeLabel(c.display, card.type) })] });
+      el('span', { text: canApply ? '한 항목 수정' : iv.typeLabel(c.display, card.type) })] });
     box.appendChild(el('div', { cls: 'f-row f-between', children: [el('div', { cls: 'f-row f-gap4', children: [tag, who(prop)] }),
       el('span', { cls: 'f-small f-muted f-num', text: iv.whenText(prop.created_at, today()) })] }));
     box.appendChild(el('button', { cls: 'fb-phone-card__title f-strong', text: titleText(card, c),
@@ -145,7 +145,7 @@
     if (p.more) {
       p.more.hidden = expanded || items.length <= FIRST;
       p.more.textContent = '';
-      p.more.appendChild(document.createTextNode((items.length - FIRST) + '개 더 보기'));
+      p.more.appendChild(document.createTextNode((items.length - FIRST) + '건 더 보기'));
       p.more.appendChild(kit.icon('chevron-down'));
     }
   }
@@ -184,9 +184,9 @@
     var erp = p.pcList.querySelectorAll('[data-ds-inbox-erp-card]').length;
     if (p.pcToggle) p.pcToggle.hidden = !n;
     if (!n) p.pcList.hidden = true;
-    if (p.pcTitle) p.pcTitle.textContent = 'PC 에서 볼 것 ' + n;
-    var bits = [pcKnow.n ? pcKnow.summary : '', erp ? 'AI 할 일 ' + erp : ''].filter(Boolean).join(' · ');
-    if (p.pcSub) p.pcSub.textContent = (pcKnow.n ? '칸이 여럿이거나 새 지식 · 은퇴 · 지우기 · 연결이에요' : 'PC 에서 승인해요') + ' — ' + bits;
+    if (p.pcTitle) p.pcTitle.textContent = 'PC에서 처리할 항목 ' + n;
+    var bits = [pcKnow.n ? pcKnow.summary : '', erp ? 'AI 업무 제안 ' + erp + '건' : ''].filter(Boolean).join(', ');
+    if (p.pcSub) p.pcSub.textContent = (pcKnow.n ? '여러 항목이 바뀌거나 새 지식 등록, 사용 중지, 삭제, 연결 제안입니다' : 'PC에서 승인할 수 있는 제안입니다') + '. ' + bits;
   }
 
   /** 누름 — 더 보기 · PC 에서 볼 것 펼치기 · 카드 펼치기. 받았으면 true. */

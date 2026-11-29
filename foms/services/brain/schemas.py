@@ -343,9 +343,9 @@ def empty_notices(values: Mapping[str, Any], item_type: Optional[str]) -> list[d
     out = []
     for prop in TYPE_SCHEMAS.get(item_type or "", ()):
         if prop.import_ok and values.get("status") == STATUS_ACTIVE and _empty(get(values, prop.path)):
-            out.append({"code": "empty:" + prop.path, "text": f"{prop.label} 비었음"})
+            out.append({"code": "empty:" + prop.path, "text": f"{prop.label} 비어 있음"})
     if item_type == "price_rule" and get(values, "payload.basis") not in PRICE_BASES:
-        out.append({"code": "empty:payload.basis", "text": "근거 종류 비었음 — 연결 개수 최소를 따지지 않아요"})
+        out.append({"code": "empty:payload.basis", "text": "근거 종류가 비어 있어 최소 연결 개수를 확인하지 않습니다"})
     return out
 
 
@@ -411,7 +411,7 @@ def diff_rows(item_type: Optional[str], fields: Mapping[str, Any]) -> list[dict[
         known = {p.path[len(PAYLOAD):] for p in props}
         if any(before.get(k) != after.get(k) for k in set(before) | set(after) if k not in known):
             rows.append({"field": "payload", "before": {k: v for k, v in before.items() if k not in known},
-                         "after": {k: v for k, v in after.items() if k not in known}, "label": "그 밖 세부 칸",
+                         "after": {k: v for k, v in after.items() if k not in known}, "label": "기타 세부 항목",
                          "unit": None})
     return rows
 

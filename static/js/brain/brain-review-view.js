@@ -25,7 +25,7 @@
       return choices && Object.prototype.hasOwnProperty.call(choices, v) ? choices[v] : String(v);
     };
     if (Array.isArray(value)) return value.length ? value.map(named).join(' · ') : '(빈 목록)';
-    if (typeof value === 'object') return '실음 칸 ' + Object.keys(value).length + '개 칸';
+    if (typeof value === 'object') return '세부 항목 ' + Object.keys(value).length + '개';
     if (typeof value === 'number' && unit) return String(value) + unit;
     var group = { status: 'statuses', confidence: 'confidences', risk_grade: 'grades', visibility: 'visibilities' }[field];
     if (group) return labels(display, group)[value] || String(value);
@@ -44,18 +44,18 @@
     });
   }
 
-  /** 카드 한 줄 요약 — '고침 · 유형 · 이름 — 칸들' / '링크 더함 · 적용: 시작 → 끝'. */
+  /** 카드 한 줄 요약 — '고침 · 유형 · 이름 (바뀌는 항목: 칸들)' / '연결 더함 · 시작의 적용 대상: 끝'(연결 이름은 links out). */
   function summary(card, display) {
     var view = card.main;
     var op = labels(display, 'ops')[view.op] || view.op;
     if (view.link) {
-      var kind = (labels(display, 'links')[view.link.kind] || {}).label || view.link.kind;
-      return op + ' · ' + kind + ': ' + (view.link.from_label || view.link.from) + ' → ' +
+      var link = labels(display, 'links')[view.link.kind] || {}, kind = link.out || link.label || view.link.kind;
+      return op + ' · ' + (view.link.from_label || view.link.from) + '의 ' + kind + ': ' +
         (view.link.to_label || view.link.to);
     }
     var type = (labels(display, 'types')[card.type] || {}).label || card.type;
     var names = diffRows(view.fields, display).map(function (r) { return r.label; });
-    var tail = view.op === 'update' && names.length ? ' — ' + names.join(' · ') : '';
+    var tail = view.op === 'update' && names.length ? ' (바뀌는 항목: ' + names.join(', ') + ')' : '';
     return op + ' · ' + type + ' · ' + (card.title || card.name) + tail;
   }
 
@@ -133,9 +133,9 @@
   /** 기준 판 바뀜 경고 글(바뀌지 않았으면 빈 글). */
   function conflictText(view) {
     if (!view.base || !view.base.changed) return '';
-    var was = view.base_version === null || view.base_version === undefined ? '없음' : '판 ' + view.base_version;
-    var now = view.base.current === null || view.base.current === undefined ? '없음' : '판 ' + view.base.current;
-    return '제안을 만든 뒤 이 지식이 바뀌었어요(기준 ' + was + ' → 지금 ' + now + '). 승인할 수 없어요 — 거절하거나 지식 화면에서 새로 제안해 주세요.';
+    var was = view.base_version === null || view.base_version === undefined ? '없음' : '버전 ' + view.base_version;
+    var now = view.base.current === null || view.base.current === undefined ? '없음' : '버전 ' + view.base.current;
+    return '제안이 만들어진 뒤 이 지식이 수정되었습니다(제안 당시 ' + was + ', 현재 ' + now + '). 이 제안은 승인할 수 없습니다. 거절하거나 지식 화면에서 다시 제안해 주세요.';
   }
 
   /** 근거 사진 주소 — 'photo:<상담 차례>/<번호>' 만(그 밖 근거 id 는 글로만 — 가린 글 자리). */
@@ -146,7 +146,7 @@
 
   /** 비슷한 사례 글. */
   function similarText(similar) {
-    if (!similar || !similar.count) return '비슷한 사례 없음(이 항목을 받치는 관찰이 아직 없어요)';
+    if (!similar || !similar.count) return '비슷한 사례 없음(이 제안을 뒷받침하는 사례가 아직 없습니다)';
     var span = similar.first === similar.last ? similar.first : similar.first + ' ~ ' + similar.last;
     return '비슷한 사례 ' + similar.count + '건 (' + span + ')';
   }
@@ -157,37 +157,37 @@
     var items = (touches && touches.items) || [];
     if (items.length) {
       var names = items.map(function (t) { return t.name; }).join(', ');
-      var more = touches.total > items.length ? ' 그 밖 ' + (touches.total - items.length) + '개' : '';
-      parts.push('이어진 지식 ' + touches.total + '개: ' + names + more);
+      var more = touches.total > items.length ? ' 외 ' + (touches.total - items.length) + '개' : '';
+      parts.push('연결된 지식 ' + touches.total + '개: ' + names + more);
     }
-    if (copies) parts.push('사본 ' + copies + '곳(매크로 · 스토어 상세 같은 곳 — 함께 고칠 일)');
-    return parts.length ? parts.join(' · ') : '함께 닿는 지식 없음';
+    if (copies) parts.push('함께 수정해야 할 곳 ' + copies + '곳(채널톡 매크로, 스토어 상세 페이지 등)');
+    return parts.length ? parts.join('. ') : '연결된 지식 없음';
   }
 
   /** 제안함 맨 위 줄 · AI 자리 줄. */
   function inboxStatus(data) {
     var cards = (data && data.cards) || [];
-    return cards.length ? '' : '승인 대기가 없어요.';  // 수는 탭 · 묶음 줄에 이미 있다
+    return cards.length ? '' : '승인 대기 중인 항목이 없습니다.';  // 수는 탭 · 묶음 줄에 이미 있다
   }
 
   function aiLine(data) {
     var ai = (data && data.ai) || { cap: 20, left: 0 };
     var waiting = (data && data.counts && data.counts.ai_waiting) || 0;
-    return 'AI 제안 이번 주 자리 ' + ai.left + '/' + ai.cap + ' 남음' + (waiting ? ' · 자리를 기다리는 AI 제안 ' + waiting + '건' : '') +
-      ' · AI 제안은 4주가 지나면 저절로 닫혀요';
+    return 'AI 제안은 한 주에 ' + ai.cap + '건까지 받을 수 있고, 이번 주에 ' + ai.left + '건 남았습니다.' + (waiting ? ' 순서를 기다리는 AI 제안이 ' + waiting + '건 있습니다.' : '') +
+      ' AI 제안은 4주가 지나면 자동으로 닫힙니다.';
   }
 
   /** 다시 확인 줄 글 — '확인 날 3일 지남' · '오늘이 확인 날' · '5일 뒤 확인'. */
   function recheckWhen(item) {
     var days = Number(item.days) || 0;
-    if (days < 0) return '확인 날 ' + (-days) + '일 지남';
-    if (days === 0) return '오늘이 확인 날';
+    if (days < 0) return '확인일이 ' + (-days) + '일 지남';
+    if (days === 0) return '오늘이 확인일';
     return days + '일 뒤 확인';
   }
 
   /** 판 층 되돌림 표시 글. */
   function rollbackText(mark) {
-    return mark ? '되돌림 — 판 ' + mark.into + '에서(' + mark.at + ')' : '';
+    return mark ? mark.into + '차 반영에서 되돌림(' + mark.at + ')' : '';
   }
 
   /** 입력 칸 글 → 속성 틀 자료형 값(수 · 정수 · 목록 · 글 — 빈 칸은 null). */

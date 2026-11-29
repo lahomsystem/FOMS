@@ -46,7 +46,7 @@
     return el('input', { cls: 'f-input', attrs: {
       id: id, name: field.name, type: field.kind === 'int' ? 'number' : 'text', inputmode: 'decimal',
       min: field.low, max: field.high, value: field.value === null ? '' : String(field.value),
-      placeholder: field.kind === 'money' ? '비우면 부르지 않아요' : null } });
+      placeholder: field.kind === 'money' ? '비워 두면 사용하지 않습니다' : null } });
   }
 
   function fieldNode(field) {
@@ -79,8 +79,8 @@
   function renderGaps(data) {
     if (!gaps) return;
     dom.clear(gaps);
-    dom.setStatus(gapsStatus, data ? data.week + ' 주 · 질문 ' + data.questions + '건'
-                                   : '아직 없어요. "빈 지식 묶기"를 켜면 주 1회 만들어요.');
+    dom.setStatus(gapsStatus, data ? data.week + ' 주간, 질문 ' + data.questions + '건'
+                                   : "아직 목록이 없습니다. '부족한 지식 모으기'를 켜면 한 주에 한 번 만듭니다.");
     view.gapRows(data, display).forEach(function (row) {
       gaps.appendChild(el('li', { cls: 'f-row-nw', children: [
         el('span', { cls: 'f-i i-issue f-i-warning', attrs: { 'aria-hidden': 'true' } }),
@@ -124,11 +124,11 @@
       event.preventDefault();
       var picked = view.settingsChanges(current.fields, formValues());
       if (picked.bad.length) {
-        dom.setStatus(status, '값이 맞지 않는 칸: ' + picked.bad.map(labelOf).join(', '), 'error');
+        dom.setStatus(status, '값이 올바르지 않은 항목: ' + picked.bad.map(labelOf).join(', '), 'error');
         return;
       }
       if (!Object.keys(picked.changes).length) {
-        dom.setStatus(status, '바뀐 칸이 없어요.');
+        dom.setStatus(status, '바뀐 항목이 없습니다.');
         return;
       }
       dom.setStatus(status, '저장하는 중…');
@@ -138,7 +138,7 @@
         return;
       }
       renderFields(res.data.settings);
-      dom.setStatus(status, '저장했어요 — 다음 질문부터 써요.' + (res.data.cap_ready ? '' : ' 하루 돈 상한이 비어 있어 아직 답하지 않아요.'));
+      dom.setStatus(status, '저장했습니다. 다음 질문부터 적용됩니다.' + (res.data.cap_ready ? '' : ' 하루 비용 한도가 비어 있어 아직 답하지 않습니다.'));
     });
   }
 })();

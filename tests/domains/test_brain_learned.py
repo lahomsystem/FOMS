@@ -74,12 +74,12 @@ def test_only_the_owner_sees_what_the_ai_put_in_newest_first_with_what_it_wrote(
     assert _items(world["people"]["cs_mgr"]) is None  # 상담팀장도 못 본다
     page = _items(admin)
     assert [item["id"] for item in page["items"]] == [world["tied"], world["fixed"], world["made"]]
-    assert page["counts"] == {"new": 3, "seen": 0, "line": "아직 안 본 것 3개 · 본 것 0개"}
+    assert page["counts"] == {"new": 3, "seen": 0, "line": "확인 전 3건, 확인 완료 0건"}
     tied, fixed, made = page["items"]
     assert (made["kind"], made["title"], made["text"], made["state"], made["seen"]) == (
         "새 지식", "합성 문 처짐 사진", NEW_TEXT, "live", False)
-    assert (fixed["kind"], fixed["text"], fixed["before"], fixed["can_fix"]) == ("고침", RULE_TEXT, OLD_RULE, True)
-    assert (tied["kind"], tied["text"], tied["can_fix"]) == ("잇기", "합성 문 처짐 사진 → 여닫이 문짝", False)
+    assert (fixed["kind"], fixed["text"], fixed["before"], fixed["can_fix"]) == ("수정", RULE_TEXT, OLD_RULE, True)
+    assert (tied["kind"], tied["text"], tied["can_fix"]) == ("연결", "'합성 문 처짐 사진'과 '여닫이 문짝' 연결", False)
     row = current_object(db_session, "lahom/sit-sag")
     assert (row.human_approver_id, _change(world["made"]).decided_action) == (None, AUTO_ACTION)
 
@@ -123,7 +123,7 @@ def test_undo_deletes_new_knowledge_restores_an_edit_and_removes_a_link(world):
     db_session.commit()
     assert current_object(db_session, "lahom/sit-sag") is None
     assert {_change(world[name]).decided_action for name in ("tied", "fixed", "made")} == {learned.UNDONE}
-    assert _items(admin)["items"] == [] and _items(admin)["counts"]["line"] == "AI 가 바로 넣은 지식이 아직 없어요."
+    assert _items(admin)["items"] == [] and _items(admin)["counts"]["line"] == "AI가 바로 반영한 지식이 아직 없습니다."
 
 
 def test_an_added_name_cannot_be_edited_as_text_and_changed_new_knowledge_is_not_deleted(world):
@@ -137,7 +137,7 @@ def test_an_added_name_cannot_be_edited_as_text_and_changed_new_knowledge_is_not
     learned.fix(db_session, world["made"], actor=admin, after={"text": "사람이 고친 상황 글"}, now=LATER)
     db_session.commit()
     rows = {item["id"]: item for item in _items(admin)["items"]}
-    assert (rows[named.id]["text"], rows[named.id]["can_fix"]) == ("손님이 쓰는 다른 이름: 합성 문짝", False)
+    assert (rows[named.id]["text"], rows[named.id]["can_fix"]) == ("고객이 쓰는 다른 이름: 합성 문짝", False)
     assert current_object(db_session, "common/door").confidence == "confirmed"  # 확정 항목은 확신을 내리지 않는다
     assert (rows[world["made"]]["state"], rows[world["made"]]["can_undo"]) == ("changed", False)
     with pytest.raises(BrainTargetError):  # 사람이 고친 새 지식은 통째로 지우지 않는다
@@ -177,7 +177,7 @@ def test_api_is_owner_only_and_answers_in_the_usual_shape(app, world):
     assert listed["success"] and len(listed["data"]["items"]) == 3
     assert admin.post(f"/api/brain/learned/{world['made']}/fix", json={"after": {"valid_to": "2027-01-01"}}).status_code == 400
     done = admin.post(f"/api/brain/learned/{world['made']}/seen", json={})
-    assert (done.status_code, done.get_json()["data"]["message"]) == (200, "확인했어요.")
+    assert (done.status_code, done.get_json()["data"]["message"]) == (200, "확인했습니다.")
     assert admin.post(f"/api/brain/learned/{world['made']}/seen", json={}).status_code == 409
     gone = admin.post(f"/api/brain/learned/{world['fixed']}/undo", json={})
     assert gone.status_code == 200 and _change(world["fixed"]).decided_action == learned.UNDONE

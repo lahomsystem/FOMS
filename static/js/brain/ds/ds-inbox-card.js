@@ -47,7 +47,7 @@
     review.diffRows(rows, c.display).forEach(function (r) { labels[r.field] = r.label; });
     rows.forEach(function (row) {
       box.appendChild(el('label', { cls: 'f-field', children: [
-        el('span', { cls: 'f-label', text: labels[row.field] + (row.unit ? '(' + row.unit + ')' : '') + ' — 고친 값' }),
+        el('span', { cls: 'f-label', text: '수정할 ' + labels[row.field] + (row.unit ? '(' + row.unit + ')' : '') }),
         editInput(row, c.display)] }));
     });
     return box;
@@ -55,8 +55,8 @@
 
   /** 거절 보내기가 켜지는가 — 칩이 있으면 하나 골랐고, 한 줄을 MIN_NOTE 자 넘게(서버와 같은 2자) 적었을 때. */
   var MIN_NOTE = 2;
-  var LINK_HEAD = '왜 아닌지 한 줄로 적어 주세요 — AI 가 다음 밤에 읽어요';
-  var DROP_HEAD = '왜 틀린지 한 줄로 적어 주세요 — AI 가 다음 밤에 읽어요';
+  var LINK_HEAD = '연결하지 않는 이유를 한 줄로 적어 주세요. AI가 다음 학습 때 참고합니다.';
+  var DROP_HEAD = '연결을 해제하는 이유를 한 줄로 적어 주세요. AI가 다음 학습 때 참고합니다.';
 
   function rejectReady(box) {
     var input = box && box.querySelector('[data-ds-reject-note]');
@@ -89,8 +89,8 @@
     if (link) {
       box.appendChild(el('label', { cls: 'f-h6', text: recheck ? DROP_HEAD : LINK_HEAD, attrs: { 'for': id } }));
     } else {
-      box.appendChild(el('span', { cls: 'f-h6', text: '거절 — 까닭을 고르고 한 줄 적어 주세요' }));
-      var row = el('div', { cls: 'f-row f-gap4 fb-reject-chips', attrs: { role: 'group', 'aria-label': '거절 까닭' } });
+      box.appendChild(el('span', { cls: 'f-h6', text: '거절 사유를 고르고 한 줄로 적어 주세요.' }));
+      var row = el('div', { cls: 'f-row f-gap4 fb-reject-chips', attrs: { role: 'group', 'aria-label': '거절 사유' } });
       review.actionChoices(c.actions, 'reject', 'code').filter(function (choice) {
         return ANSWER_CODES.indexOf(choice.value) < 0;
       }).forEach(function (choice) {
@@ -102,9 +102,9 @@
       box.appendChild(row);
     }
     var input = el('input', { cls: 'f-input', attrs: { id: id, type: 'text', maxlength: 80, 'data-ds-reject-note': '1',
-                                                       'aria-label': link ? null : '거절 까닭 한 줄' } });
+                                                       'aria-label': link ? null : '거절 사유 한 줄' } });
     input.addEventListener('input', function () { syncReject(box); });
-    var send = kit.button(recheck ? '빼기 보내기' : '거절 보내기', 'reject-send', '');
+    var send = kit.button(recheck ? '연결 해제 확정' : '거절 확정', 'reject-send', '');
     send.disabled = true;
     box.appendChild(el('div', { cls: 'fb-reject-line', children: [input, send] }));
     return box;
@@ -118,12 +118,12 @@
     if (allowed.edit) {
       var start = kit.button(review.actionLabel(c.actions, 'edit_apply'), 'edit', '', 'edit');
       bar.appendChild(start);
-      var save = kit.button('고친 값으로 승인', 'edit-apply', 'f-btn-primary', 'tick');
+      var save = kit.button('수정한 값으로 승인', 'edit-apply', 'f-btn-primary', 'tick');
       save.hidden = true;
       bar.appendChild(save);
     }
     if (allowed.reject) bar.appendChild(kit.button(review.actionLabel(c.actions, 'reject'), 'reject', 'f-btn-minimal', 'cross'));
-    if (allowed.later) bar.appendChild(kit.button('나중에', 'later', 'f-btn-minimal', 'time'));
+    if (allowed.later) bar.appendChild(kit.button('보류', 'later', 'f-btn-minimal', 'time'));
     var wrap = el('div', { cls: 'f-col', children: [bar] });
     if (allowed.reject) wrap.appendChild(rejectBox(c, prop));
     return wrap;
@@ -131,9 +131,9 @@
 
   /** 계산기 금액 한 줄(값을 볼 수 없는 사람에게는 이름만). */
   function priceLine(price) {
-    if (price.exists === false) return '금액: 견적 계산기에서 이 옵션을 찾지 못했어요 — 계산기 이름을 확인해 주세요.';
-    var value = price.hidden ? '(금액은 가격 재량이 있는 사람만 보여요)' : '지금 ' + (price.value || '값 없음');
-    return "금액: 견적 계산기 '" + (price.label || '') + "' — " + value;
+    if (price.exists === false) return '금액: 견적 계산기에서 이 옵션을 찾지 못했습니다. 견적 계산기의 옵션 이름을 확인해 주세요.';
+    var value = price.hidden ? '(금액은 가격 재량 권한이 있는 사람에게만 보입니다)' : '현재 ' + (price.value || '금액 없음');
+    return "금액: 견적 계산기 '" + (price.label || '') + "', " + value;
   }
 
   /** ② 문장 카드 — AI · 직원이 알게 될 글 · 금액 줄. */
@@ -142,12 +142,12 @@
     if (prop.bundle && window.FOMS_DS_INBOX_BUNDLE) return window.FOMS_DS_INBOX_BUNDLE.block(prop);  // 묶음 · 결정 기록 카드 줄
     var box = el('div', { cls: 'f-col f-gap4' });
     if (prop.sentence) {
-      box.appendChild(el('span', { cls: 'f-h6', text: 'AI · 직원이 알게 될 내용' }));
+      box.appendChild(el('span', { cls: 'f-h6', text: 'AI와 직원이 참고할 내용' }));
       box.appendChild(el('p', { cls: 'f-quote', text: prop.sentence }));
     }
     var prices = prop.prices || [];
     prices.forEach(function (price) { box.appendChild(el('p', { cls: 'f-small', text: priceLine(price) })); });
-    if (prices.length) box.appendChild(el('p', { cls: 'f-help', text: '계산기 값을 바꾸면 같이 바뀌어요.' }));
+    if (prices.length) box.appendChild(el('p', { cls: 'f-help', text: '견적 계산기의 금액을 바꾸면 이 금액도 함께 바뀝니다.' }));
     return box;
   }
 
@@ -193,7 +193,7 @@
     li.appendChild(proposal(card.main, card, c, true));
     if (card.attached.length) {
       var more = el('details', { cls: 'fb-drawer' });
-      more.appendChild(el('summary', { cls: 'f-small', text: '같은 지식에 붙은 제안 ' + card.attached.length + '개' }));
+      more.appendChild(el('summary', { cls: 'f-small', text: '같은 지식에 대한 다른 제안 ' + card.attached.length + '건' }));
       card.attached.forEach(function (prop) { more.appendChild(proposal(prop, card, c, false)); });
       li.appendChild(more);
     }

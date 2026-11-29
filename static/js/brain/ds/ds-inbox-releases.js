@@ -23,23 +23,23 @@
   var next = c.root.querySelector('[data-ds-releases-next]');
   var pageText = c.root.querySelector('[data-ds-releases-text]');
   var page = 1;
-  var ROLLBACK_NOTE = '이 판에서 새로 만든 지식은 지워지고, 고친 · 은퇴한 · 지운 지식과 연결은 이 판 전으로 돌아가요. 기록은 남아요.';
+  var ROLLBACK_NOTE = '이 반영에서 새로 등록한 지식은 삭제되고, 수정하거나 사용 중지하거나 삭제한 지식과 연결은 이 반영 이전 상태로 돌아갑니다. 변경 이력은 남습니다.';
 
   function layerLabel(layer) {
-    return (c.display.layers || {})[layer] || layer || '층 없음';
+    return (c.display.layers || {})[layer] || layer || '분야 구분 없음';
   }
 
   function releaseTitle(item) {
-    var title = '판 ' + item.number + (item.day ? ' · ' + item.day : '');
-    return item.import ? title + ' · 문서에서 옮겨 옴' : title;
+    var title = item.number + '차 반영' + (item.day ? ' · ' + item.day : '');
+    return item.import ? title + ' · 지식 문서에서 가져온 내용' : title;
   }
 
-  /** 바뀜 한 줄 — '고침 · 이름' 또는 '링크 더함 · 적용: 시작 → 끝'(이름은 한글 이름 먼저). */
+  /** 바뀜 한 줄 — '고침 · 이름' 또는 '연결 더함 · 시작의 적용 대상: 끝'(이름은 한글 이름 먼저 · 연결 이름은 linkInfo out). */
   function changeText(change) {
     var op = (c.display.ops || {})[change.op] || change.op;
     var name = change.title || change.name || change.key;
     if (change.link_kind) {
-      return op + ' · ' + view.linkInfo(c.display, change.link_kind).label + ': ' + name + ' → ' +
+      return op + ' · ' + name + '의 ' + view.linkInfo(c.display, change.link_kind).out + ': ' +
         (change.link_to_title || change.link_to_name || change.link_to);
     }
     return op + ' · ' + name;
@@ -48,10 +48,10 @@
   function renderDiff(box, data) {
     dom.clear(box);
     data.layers.forEach(function (layer) {
-      box.appendChild(dom.el('span', { cls: 'f-h6', text: layerLabel(layer.layer) + ' — ' + layer.total + '건' }));
+      box.appendChild(dom.el('span', { cls: 'f-h6', text: layerLabel(layer.layer) + ' ' + layer.total + '건' }));
       var ul = dom.el('ul', { cls: 'f-col f-gap4 f-small' });
       layer.changes.forEach(function (change) { ul.appendChild(dom.el('li', { text: changeText(change) })); });
-      if (layer.more) ul.appendChild(dom.el('li', { cls: 'f-muted', text: '그 밖 ' + layer.more + '건' }));
+      if (layer.more) ul.appendChild(dom.el('li', { cls: 'f-muted', text: '그 외 ' + layer.more + '건' }));
       box.appendChild(ul);
     });
   }
@@ -73,12 +73,12 @@
   /** 층 되돌리기 — 첫 누름은 확인 줄만 연다. */
   function rollbackControl(number, layer) {
     var box = dom.el('span', { cls: 'f-row f-gap4' });
-    var start = kit.button('이 층 ' + review.actionLabel(c.actions, 'release_rollback'), null, 'f-btn-small', 'undo');
+    var start = kit.button(layerLabel(layer) + ' 지식만 되돌리기', null, 'f-btn-small', 'undo');
     var ask = dom.el('span', { cls: 'f-row f-gap4' });
     ask.hidden = true;
     var noteId = 'ds-release-undo-' + number + '-' + layer;
     var what = dom.el('span', { cls: 'f-help', text: ROLLBACK_NOTE, attrs: { id: noteId, 'data-ds-rollback-note': '1' } });
-    var yes = kit.button('판 ' + number + ' ' + layerLabel(layer) + ' 되돌리기', null, 'f-btn-small f-btn-danger');
+    var yes = kit.button(number + '차 반영의 ' + layerLabel(layer) + ' 지식 되돌리기', null, 'f-btn-small f-btn-danger');
     yes.setAttribute('aria-describedby', noteId);
     var no = kit.button('취소', null, 'f-btn-small f-btn-minimal');
     var note = kit.statusLine('data-ds-rollback-status');
@@ -117,7 +117,7 @@
   function renderRelease(item) {
     var li = dom.el('li', { cls: 'f-card f-card-compact f-col fb-release' });
     var boxId = 'ds-release-diff-' + item.number;
-    var diffButton = kit.button('바뀐 것 보기', null, 'f-btn-small f-push');
+    var diffButton = kit.button('변경 내용 보기', null, 'f-btn-small f-push');
     diffButton.setAttribute('aria-expanded', 'false');
     diffButton.setAttribute('aria-controls', boxId);
     li.appendChild(dom.el('div', { cls: 'f-row', children: [dom.el('h2', { cls: 'f-h5', text: releaseTitle(item) }), diffButton] }));
@@ -142,7 +142,7 @@
     page = data.page;
     dom.clear(list);
     data.items.forEach(function (item) { list.appendChild(renderRelease(item)); });
-    dom.setStatus(status, data.total ? ('판 ' + data.total + '개') : '아직 판이 없어요.');
+    dom.setStatus(status, data.total ? ('반영 기록 ' + data.total + '건') : '아직 반영 기록이 없습니다.');
     var info = view.pager(data.page, data.pages, data.total, data.per_page);
     if (pageText) pageText.textContent = data.total ? (data.page + '/' + data.pages + '쪽') : '';
     if (prev) prev.disabled = !info.hasPrev;

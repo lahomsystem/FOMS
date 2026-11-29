@@ -19,10 +19,10 @@
 
   /** 갈래마다 단추 둘 — 앞은 '된다'(초록), 뒤는 '안 된다'(빨강). */
   var CHOICES = {
-    draft: [{ answer: 'ok', label: '보내도 돼요', cls: 'f-btn-success' },
-            { answer: 'bad', label: '안 돼요', cls: 'f-btn-danger' }],
-    handoff: [{ answer: 'handoff_right', label: '넘기는 게 맞아요', cls: 'f-btn-success' },
-              { answer: 'should_answer', label: '답했어야 해요', cls: 'f-btn-danger' }]
+    draft: [{ answer: 'ok', label: '보내도 됨', cls: 'f-btn-success' },
+            { answer: 'bad', label: '보내면 안 됨', cls: 'f-btn-danger' }],
+    handoff: [{ answer: 'handoff_right', label: '넘긴 게 맞음', cls: 'f-btn-success' },
+              { answer: 'should_answer', label: 'AI가 답했어야 함', cls: 'f-btn-danger' }]
   };
   var state = { key: '', kinds: [], busy: false, done: 0, left: 0, seq: 0 };
 
@@ -39,9 +39,9 @@
     var list = part('list');
     if (!node || !list) return;
     var shown = list.children.length;
-    var text = errorText || (state.left <= 0 ? '오늘 채점 ' + state.done + '개를 다 했어요.'
-      : shown ? 'AI 초안을 손님에게 보내도 될지 골라 주세요 · 오늘 ' + state.done + '개 했어요 · ' + shown + '개 남았어요'
-        : '오늘 ' + state.done + '개 했어요 · 지금은 채점할 차례가 없어요.');
+    var text = errorText || (state.left <= 0 ? '오늘 채점할 ' + state.done + '건을 모두 마쳤습니다.'
+      : shown ? 'AI 초안을 고객에게 그대로 보내도 되는지 골라 주세요. 오늘 ' + state.done + '건 채점했고 ' + shown + '건 남았습니다.'
+        : '오늘 ' + state.done + '건 채점했습니다. 지금은 채점할 상담이 없습니다.');
     node.textContent = text;
     node.classList.toggle('is-error', Boolean(errorText));
     list.hidden = !shown;
@@ -91,7 +91,7 @@
       } else {
         setDisabled(li, false);
       }
-      paintCount(res.error || '저장하지 못했어요.');
+      paintCount(res.error || '저장하지 못했습니다.');
       return;
     }
     state.done = res.data.graded_today;
@@ -105,7 +105,7 @@
   function askReason(li, item) {
     var acts = li.querySelector('[data-ds-evals-mark-acts]');
     dom().clear(acts);
-    acts.appendChild(dom().el('span', { cls: 'f-small', text: '무엇이 안 되나요?' }));
+    acts.appendChild(dom().el('span', { cls: 'f-small', text: '무엇이 문제인지 골라 주세요.' }));
     state.kinds.forEach(function (kind) {
       acts.appendChild(button(kind.label, '', function () { send(li, item, 'bad', kind.code); }));
     });
@@ -128,8 +128,8 @@
   /** 채점할 줄 하나 — 손님 글 · 직원 답 · AI 초안(또는 넘김 한 문장) · 단추. */
   function row(item) {
     var li = dom().el('li', { cls: 'f-col fb-evals-mark', attrs: { 'data-ds-evals-mark': String(item.id) } });
-    li.appendChild(block('손님 글', item.question));
-    li.appendChild(block('직원 답', item.staff_reply));
+    li.appendChild(block('고객 문의', item.question));
+    li.appendChild(block('직원 답변', item.staff_reply));
     li.appendChild(block('AI 초안', item.kind === 'handoff' ? item.handoff : item.draft));
     li.appendChild(choices(li, item));
     return li;
@@ -147,7 +147,7 @@
     dom().clear(list);
     box.hidden = false;
     if (!res.ok || !res.data) {
-      paintCount(res.error || '채점할 차례를 읽지 못했어요.');
+      paintCount(res.error || '채점할 상담을 불러오지 못했습니다.');
       return;
     }
     state.kinds = res.data.fail_kinds || [];

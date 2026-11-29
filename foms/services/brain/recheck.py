@@ -69,9 +69,9 @@ def recheck_counts(session: Any, viewer: Viewer, *, today: datetime.date) -> dic
 def summary_line(counts: dict[str, int]) -> str:
     """묶음 알림 한 줄(폰 알림이 붙으면 이 글 하나만 보낸다)."""
     if not counts.get("total"):
-        return "다시 볼 지식이 없어요."
-    return (f"다시 볼 지식 {counts['total']}개 — 확인 날 지남 {counts['overdue']}개 · "
-            f"{RECHECK_SOON_DAYS}일 안 {counts['soon']}개")
+        return "다시 확인할 지식이 없습니다."
+    return (f"다시 확인할 지식 {counts['total']}건(확인일 지남 {counts['overdue']}건, "
+            f"{RECHECK_SOON_DAYS}일 안에 확인할 지식 {counts['soon']}건)")
 
 
 def recheck_list(session: Any, viewer: Viewer, *, today: datetime.date, limit: int = MAX_ROWS) -> dict[str, Any]:

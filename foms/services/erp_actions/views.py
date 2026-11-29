@@ -53,11 +53,11 @@ EST_CARD_SECONDS = 30
 AGENT_KEYS: tuple[str, ...] = ("cs", "schedule", "ops")
 _ACTIONABLE = (STATUS_OPEN, STATUS_FAILED)
 _TITLE_LIMIT = 80
-_SOURCE_LABELS = {"cs_turn": "손님 상담에서 나옴", "sweep": "훑기 규칙에서 나옴"}
+_SOURCE_LABELS = {"cs_turn": "고객 상담에서 나온 제안", "sweep": "주문 확인 규칙에서 나온 제안"}
 #: 이미 처리된 제안의 결과 글(점검 2차 w1-03 — 옆 창이 단추 대신 보인다). 열림 · 실패는 결정할 수 있어 없다.
-_DONE_LABELS = {STATUS_EXECUTED: "승인해서 실행됐어요", STATUS_EXECUTING: "승인해서 실행하는 중이에요",
-                STATUS_REJECTED: "거절했어요", STATUS_EXPIRED: "기한이 지나 닫혔어요",
-                STATUS_SUPERSEDED: "같은 주문의 새 제안으로 바뀌었어요"}
+_DONE_LABELS = {STATUS_EXECUTED: "승인되어 처리 완료", STATUS_EXECUTING: "승인되어 처리 중",
+                STATUS_REJECTED: "거절", STATUS_EXPIRED: "기한이 지나 닫힘",
+                STATUS_SUPERSEDED: "같은 주문의 새 제안으로 대체됨"}
 #: 손님에게 나가는 알림톡 줄의 머리 — '승인하면 차례로'(:func:`.preview.steps`)의 손님 알림톡 줄은 모두 이 말로 시작한다.
 #: 승인 대기 카드 스크립트(``ds-inbox-erp-aside.js`` 의 ``notice``)도 같은 머리로 가른다.
 NOTICE_HEAD = "손님 알림톡"
@@ -352,11 +352,11 @@ def _done(session: Any, row: ErpActionProposal) -> Optional[dict[str, Any]]:
     누구는 결정한 사람의 FOMS 계정 이름(사람 결정이 없으면 — 기한 지남 · 새 제안으로 바뀜 · 주문 화면에서 처리 — 빈 글)."""
     if row.status in _ACTIONABLE:
         return None
-    label = _DONE_LABELS.get(row.status, "이미 처리됐어요")
+    label = _DONE_LABELS.get(row.status, "이미 처리됨")
     if row.decided_action == DECIDED_LINK:
-        label = "주문 화면에서 이미 처리됐어요"
+        label = "주문 화면에서 처리됨"
     elif row.status == STATUS_REJECTED and row.reject_code in REJECT_LABELS:
-        label = f"거절했어요 — {REJECT_LABELS[row.reject_code]}"
+        label = f"거절(사유: {REJECT_LABELS[row.reject_code]})"
     who = session.get(User, row.decided_by) if row.decided_by is not None else None
     when = format_datetime_kst(row.decided_at, "%Y-%m-%d %H:%M") if row.decided_at else None
     return {"status": row.status, "label": label, "by": who.name if who is not None else "", "at": when}

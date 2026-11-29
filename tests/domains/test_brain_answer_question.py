@@ -235,7 +235,7 @@ def test_api_saves_in_one_call_and_hides_the_card_from_everyone_else(app, world)
     done = admin.post(f"/api/brain/proposals/{card_id}/answer", json=body)
     assert done.status_code == 200 and done.get_json()["success"] is True
     data = done.get_json()["data"]
-    assert data["saved"] is True and data["code"] == "outside_right" and data["message"] == "정했어요."
+    assert data["saved"] is True and data["code"] == "outside_right" and data["message"] == "처리했습니다."
     twice = admin.post(f"/api/brain/proposals/{card_id}/answer", json={"code": "knowledge_right"})
     assert twice.status_code == 409 and twice.get_json()["data"]["code"] == "BRAIN_TARGET"  # 이미 정함
 

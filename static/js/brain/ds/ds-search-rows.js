@@ -79,7 +79,7 @@
     head.appendChild(title);
     head.appendChild(dom.el('span', { cls: 'f-count', text: sv.num(group.count) }));
     if (group.count > (group.items || []).length) {
-      head.appendChild(dom.el('a', { cls: 'f-btn f-btn-minimal f-btn-small f-push', text: '표에서 모두 보기',
+      head.appendChild(dom.el('a', { cls: 'f-btn f-btn-minimal f-btn-small f-push', text: '목록에서 모두 보기',
                                      attrs: { href: ctx.pageUrl + sv.pageQuery('table', group.type),
                                               'data-ds-type': group.type } }));
     }

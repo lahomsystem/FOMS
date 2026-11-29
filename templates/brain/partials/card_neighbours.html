@@ -6,10 +6,10 @@
      data-cytoscape-url="{{ asset_url('vendor/cytoscape-3.34.4.esm.min.js') }}"
      data-link-order="{{ link_order|list|tojson|forceescape }}">
   <div class="brain-nb__controls">
-    <div class="brain-nb__depth" role="group" aria-label="걸음 수">
+    <div class="brain-nb__depth" role="group" aria-label="연결 단계">
       {% for step in range(1, max_depth + 1) %}
       <button class="brain-nb__chip" type="button" data-brain-nb-depth="{{ step }}"
-              aria-pressed="{{ 'true' if step == 1 else 'false' }}">{{ step }}걸음</button>
+              aria-pressed="{{ 'true' if step == 1 else 'false' }}">{{ step }}단계</button>
       {% endfor %}
     </div>
     <div class="brain-nb__chips" role="group" aria-label="연결 종류" data-brain-nb-chips>
@@ -19,12 +19,12 @@
       {% endfor %}
     </div>
   </div>
-  <p class="brain-status-line" data-brain-nb-status role="status" aria-live="polite">볼 수 있고 기간 안인 것만 보여요.</p>
+  <p class="brain-status-line" data-brain-nb-status role="status" aria-live="polite">볼 수 있고 유효 기간 안에 있는 지식만 표시합니다.</p>
   <div class="brain-nb__body">
     <div class="brain-nb__canvas" data-brain-nb-canvas role="img"
-         aria-label="연결 그림 — 옆 목록과 같은 내용이에요"></div>
+         aria-label="연결 그림. 옆 목록과 같은 내용입니다"></div>
     <section aria-labelledby="brain-nb-list-title">
-      <h2 class="h6" id="brain-nb-list-title">이어진 지식</h2>
+      <h2 class="h6" id="brain-nb-list-title">연결된 지식</h2>
       <ol class="brain-nb__list" data-brain-nb-list>
         {% for other in around['items'] %}
         <li class="brain-item brain-type--{{ other.type }}{{ ' brain-state--' ~ other.status if other.status in ('draft', 'retired') else '' }}{{ ' brain-state--stale' if other.stale else '' }}"
@@ -32,15 +32,15 @@
           {% set od = type_display.get(other.type, (other.type, '', 'fa-circle')) %}
           <span class="brain-chip"><i class="fas {{ od[2] }} brain-chip__icon" aria-hidden="true"></i>{{ od[0] }}</span>
           <button class="brain-nb__pick" type="button" data-brain-nb-select="{{ other.key }}" aria-pressed="false"
-                  title="그림에서 고르기">{{ other.name }}</button>
-          <span class="brain-nb__via">{{ other.depth }}걸음 · {% for k in other.via %}{{ link_display.get(k, (k,))[0] }}{{ ' · ' if not loop.last }}{% endfor %}</span>
+                  title="그림에서 선택">{{ other.name }}</button>
+          <span class="brain-nb__via">{{ other.depth }}단계: {% for k in other.via %}{{ link_display.get(k, (k,))[0] }}{{ ', ' if not loop.last }}{% endfor %}</span>
           <a class="brain-btn" href="{{ url_for('brain_web.item', key=other.key) }}">열기</a>
         </li>
         {% else %}
         <li class="brain-empty">연결 없음</li>
         {% endfor %}
       </ol>
-      {% if around.truncated %}<p class="brain-empty">앞 {{ around['items']|length }}개만 보여요. 종류를 골라 좁혀 보세요.</p>{% endif %}
+      {% if around.truncated %}<p class="brain-empty">앞의 {{ around['items']|length }}개만 표시합니다. 연결 종류를 골라 범위를 좁혀 보세요.</p>{% endif %}
     </section>
   </div>
 </div>

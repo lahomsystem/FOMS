@@ -72,7 +72,7 @@ def test_human_actions_take_no_values_and_have_no_policy():
     assert all(spec.params == () and spec.policy_id is None and spec.level_cap == 0 for spec in humans)
     assert all(not spec.phone_ok and not spec.wam_inline for spec in humans)
     assert shape_fields("cancel_order", {}) == ("action",)  # 제안 · 실행 길 없음
-    assert r.level_label(r.ACTIONS["cancel_order"]) == "사람만"
+    assert r.level_label(r.ACTIONS["cancel_order"]) == "직원만"
 
 
 def test_levels_stop_at_two_and_modes_are_known():
@@ -117,7 +117,7 @@ def test_specs_carry_what_the_screens_need():
     assert [c["value"] for c in row["params"][1]["choices"]] == list(r.TIME_SLOTS)
     assert row["params"][2] == {"name": "notify_customer", "kind": "flag", "label": "손님 알림톡(시공일 안내)",
                                 "required": False, "default": True}  # D213 — 처음 값 켬
-    assert rows["cancel_order"]["params"] == [] and rows["cancel_order"]["level_label"] == "사람만"
+    assert rows["cancel_order"]["params"] == [] and rows["cancel_order"]["level_label"] == "직원만"
     assert rows["assign_draftsman"]["params"] == [{"name": "user_ids", "kind": "users", "label": "도면 담당",
                                                    "required": True, "limit": r.MAX_USERS}]  # 고를 사람은 승인 창이 연다
 

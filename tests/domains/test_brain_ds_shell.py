@@ -111,14 +111,14 @@ def test_new_frame_has_its_places_and_no_global_bundle(app, ids, monkeypatch):
     assert resp.status_code == 200 and names == ["brain/ds/inbox.html"]
     assert body.lstrip().startswith("<!DOCTYPE html>")
     assert '<div class="f-app f-shell fb-shell" data-ds-shell' in body
-    assert '<nav class="f-navbar fb-navbar" aria-label="위 줄">' in body
-    assert '<nav class="f-side fb-pc-only" aria-label="승인 대기 길잡이">' in body  # 왼쪽 길잡이(inbox 보기 셋)
-    assert 'data-ds-main' in body and '<nav class="fb-tabbar" aria-label="아래 탭" data-ds-tabbar>' in body
+    assert '<nav class="f-navbar fb-navbar" aria-label="상단 메뉴">' in body
+    assert '<nav class="f-side fb-pc-only" aria-label="승인 대기 메뉴">' in body  # 왼쪽 길잡이(inbox 보기 셋)
+    assert 'data-ds-main' in body and '<nav class="fb-tabbar" aria-label="하단 메뉴" data-ds-tabbar>' in body
     tabbar = body[body.index("data-ds-tabbar"):body.index("data-ds-me-panel")]
     assert re.findall(r'data-ds-tab="([a-z]+)"', tabbar) == ["inbox", "search", "ask"] and "data-ds-me-toggle" in tabbar
     # 폰에서도 다시 확인 · 판으로, ADMIN 은 AI 가 배운 것으로(사장님 2026-11-19)
     assert re.findall(r'data-ds-me-link="([a-z]+)"', body) == ["recheck", "releases", "learned"]
-    top = body[body.index('aria-label="위 줄"'):body.index("data-ds-main")]
+    top = body[body.index('aria-label="상단 메뉴"'):body.index("data-ds-main")]
     assert re.findall(r'data-ds-tab="([a-z]+)"', top) == ["inbox", "search", "ask", "onto", "agents"]
     assert 'action="/brain"' in top and 'name="q"' in top and 'value="search"' in top
     assert 'style="' not in body and "onclick" not in body
@@ -189,7 +189,7 @@ def test_urgent_alert_css_pin_is_bound_to_the_global_head():
 def test_search_box_hint_names_only_what_it_finds():
     """w1-14 — 위 줄 찾기 칸은 지식 · 유형만 찾는다('할 일 이름'은 찾지 않는다)."""
     text = LAYOUT.read_text(encoding="utf-8")
-    assert 'placeholder="지식 · 유형"' in text and "할 일 이름" not in text
+    assert 'placeholder="지식 이름이나 유형"' in text and "할 일 이름" not in text
 
 
 def test_phone_breakpoint_is_one_rule_for_css_and_scripts():
@@ -235,7 +235,7 @@ def test_phone_header_subtitle_block_renders_inside_the_white_header(app, ids, m
         monkeypatch.setattr(app, "jinja_loader", loader)
         app.jinja_env.loader = env_loader
         app.jinja_env.cache.clear()
-    navbar = body[body.index('aria-label="위 줄"'):body.index("</nav>")]
+    navbar = body[body.index('aria-label="상단 메뉴"'):body.index("</nav>")]
     assert '<span class="fb-nav-sub" data-ds-nav-sub>합성 부제</span>' in navbar
     css = SHELL_CSS.read_text(encoding="utf-8")
     assert re.search(r"\.fb-nav-sub \{ display: none; \}", css)  # PC 에서는 숨는다

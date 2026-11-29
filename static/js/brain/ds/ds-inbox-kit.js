@@ -94,8 +94,8 @@
     var rows = review.diffRows(fields, c.display);
     var withBefore = fields.some(function (row) { return !isEmpty(row.before); });
     var table = el('table', { cls: 'f-table f-table-compact fb-diff' });
-    table.appendChild(el('caption', { cls: 'f-sr', text: '바뀌는 칸' }));
-    var titles = withBefore ? ['칸', '지금', '승인하면'] : ['칸', '내용'];
+    table.appendChild(el('caption', { cls: 'f-sr', text: '바뀌는 항목' }));
+    var titles = withBefore ? ['항목', '현재', '승인 후'] : ['항목', '내용'];
     table.appendChild(el('thead', { children: [el('tr', { children: titles.map(function (t) {
       return el('th', { text: t, attrs: { scope: 'col' } });
     }) })] }));
@@ -120,19 +120,19 @@
   }
 
   function reasonLine(prop) {
-    return el('p', { children: [el('span', { cls: 'f-strong', text: prop.ai ? 'AI 가 낸 이유 · ' : '이유 · ' }),
+    return el('p', { children: [el('span', { cls: 'f-strong', text: prop.ai ? 'AI가 제안한 이유: ' : '이유: ' }),
                                  el('span', { text: reasonText(prop) })] });
   }
 
   /** 근거 한 줄(카드 다듬기 2단계 2) — 상담 글 · 지식 글은 굵은 머리 + 「글」, 이름 없음은 서버 글 그대로. 없으면 null. */
-  var PROOF_HEADS = { 'case': '상담 글 · ', item: '지식 글 · ' };
+  var PROOF_HEADS = { 'case': '상담 내용: ', item: '지식 내용: ' };
 
   function proofLine(prop) {
     var proof = prop.proof;
     if (!proof || !proof.text) return null;
     if (!PROOF_HEADS[proof.from]) return el('p', { text: proof.text });
     return el('p', { children: [el('span', { cls: 'f-strong', text: PROOF_HEADS[proof.from] }),
-                                 el('span', { text: '「' + proof.text + '」' })] });
+                                 el('span', { text: "'" + proof.text + "'" })] });
   }
 
   /** 사람이 읽을 근거만 — 'xxx:' 머리 근거 자리와 '…@v3' 판은 기계 근거라 안 보인다(바깥 https:// 는 보인다). */
@@ -174,7 +174,7 @@
   function gates(prop, c) {
     var failed = review.gateRows(prop.gates, c.display).filter(function (gate) { return gate.cls === 'is-fail'; });
     if (!failed.length) return null;
-    var row = el('div', { cls: 'f-row f-gap4', attrs: { role: 'list', 'aria-label': '자동 검사에서 걸린 것' } });
+    var row = el('div', { cls: 'f-row f-gap4', attrs: { role: 'list', 'aria-label': '자동 검사에서 문제가 나온 항목' } });
     failed.forEach(function (gate) {
       row.appendChild(el('span', { cls: 'f-tag f-tag-minimal f-tag-danger', text: gate.label + ' ' + gate.text,
                                    attrs: { role: 'listitem' } }));
@@ -187,9 +187,9 @@
     var row = (prop.fields || []).filter(function (r) { return r.field === prop.confirm.field; })[0];
     var label = (row && row.label) || (c.display.fields || {})[prop.confirm.field] || '바뀌는 값';
     var shown = review.valueText(prop.confirm.field, prop.confirm.value, c.display);
-    var isLong = prop.confirm.field === 'text' || String(shown).length > 40;
+    var isLong = prop.confirm.field === 'text' || String(shown).length > 40, pick = window.FOMS_DS_INBOX_LINKPICK;  // 조사 고르기
     return el('label', { cls: 'f-check fb-confirm', children: [el('input', { attrs: { type: 'checkbox', 'data-ds-confirm': '1' } }),
-      el('span', { text: label + ' 확인했어요' + (isLong ? '' : ': ' + shown) })] });
+      el('span', { text: label + (pick ? pick.josa(label, 'eul') : '을(를)') + ' 확인했습니다' + (isLong ? '' : ': ' + shown) })] });
   }
 
   window.FOMS_DS_INBOX_KIT = { ctx: ctx, icon: icon, button: button, statusLine: statusLine, typeTag: typeTag,

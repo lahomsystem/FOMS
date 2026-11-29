@@ -29,9 +29,9 @@ PROPOSAL_DAYS = 7
 _KST = datetime.timedelta(hours=9)
 _DECIDABLE = (STATUS_OPEN, STATUS_FAILED)
 #: 기간이 지난 제안을 승인할 때의 말(F-13 — 밤 정리 전이라도 실행하지 않는다).
-EXPIRED_REASON = "기간이 지난 제안이에요 — 새로 불러와 주세요."
-_STALE_REASONS = {"send_measure_alimtalk": "제안을 만든 뒤 실측 일정이 바뀌었어요 — 이 제안은 닫았어요.",
-                  "send_construction_alimtalk": "제안을 만든 뒤 시공일이 바뀌었어요 — 이 제안은 닫았어요."}
+EXPIRED_REASON = "기한이 지난 제안입니다. 화면을 새로고침해 주세요."
+_STALE_REASONS = {"send_measure_alimtalk": "제안이 만들어진 뒤 실측 일정이 바뀌어 이 제안을 닫았습니다.",
+                  "send_construction_alimtalk": "제안이 만들어진 뒤 시공일이 바뀌어 이 제안을 닫았습니다."}
 
 
 def expiry(now: datetime.datetime, params: Mapping[str, Any], *ends: Any) -> datetime.datetime:
@@ -60,7 +60,7 @@ def is_stale(row: Any, order: Any) -> bool:
 
 def stale_reason(action: str) -> str:
     """낡은 제안을 승인할 때의 말."""
-    return _STALE_REASONS.get(action, "제안을 만든 뒤 주문이 바뀌었어요 — 이 제안은 닫았어요.")
+    return _STALE_REASONS.get(action, "제안이 만들어진 뒤 주문 내용이 바뀌어 이 제안을 닫았습니다.")
 
 
 def close(session: Any, now: datetime.datetime) -> int:

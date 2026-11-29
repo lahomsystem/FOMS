@@ -72,7 +72,7 @@ def test_allowed_detail_cells_apply_keep_other_cells_and_revert(who):
         {"name": "payload.min_width_mm", "label": "최소 가로", "before": None, "after": "1200mm"}]
     assert line["before"] == {"payload.door_kinds": ["hinged"], "payload.min_width_mm": None}
     assert line["after"] == {"payload.door_kinds": ["hinged", "sliding"], "payload.min_width_mm": 1200}
-    assert rule["fields"] == [{"name": "text", "label": "글", "before": OLD_TEXT, "after": NEW_TEXT},
+    assert rule["fields"] == [{"name": "text", "label": "내용", "before": OLD_TEXT, "after": NEW_TEXT},
                               {"name": "payload.rule_kind", "label": "조건 꼴", "before": None, "after": "필요"}]
     assert policy["fields"] == [{"name": "payload.policy_kind", "label": "정책 종류", "before": "일반", "after": "배송"}]
 
@@ -117,7 +117,7 @@ def test_cells_outside_the_list_values_outside_the_choices_and_same_values_are_b
                             ("update", "common/rule/old", "blocked", "prop_field")]
     assert view["lines"][1]["fields"] == [{"name": "payload.lead_days", "label": "제작 기간", "before": None,
                                            "after": "9"}]
-    assert view["lines"][0]["check"]["text"] == "세부 칸에 고를 수 없는 값이에요."
+    assert view["lines"][0]["check"]["text"] == "세부 항목에 고를 수 없는 값입니다."
     assert view["can_apply"] is False and len(view["not_done"]) == 5
     assert current_object(db_session, "common/line").payload == LINE_PAYLOAD
 

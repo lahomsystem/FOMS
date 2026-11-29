@@ -113,7 +113,7 @@ def test_approving_an_expired_proposal_names_the_real_reason(world):
     with pytest.raises(ActionError) as late:
         approve(db_session, row.id, actor=world["admin"], runners=SERVICE_RUNNERS, base_version=row.base_version,
                 now=now_utc_naive())
-    assert late.value.code == "ACTION_NOT_OPEN" and late.value.message == "기간이 지난 제안이에요 — 새로 불러와 주세요."
+    assert late.value.code == "ACTION_NOT_OPEN" and late.value.message == "기한이 지난 제안입니다. 화면을 새로고침해 주세요."
 
 
 def _night(day: datetime.date, minute: int) -> datetime.datetime:

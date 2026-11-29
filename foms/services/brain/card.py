@@ -131,8 +131,8 @@ def actor_label(created_by: Optional[str], names: dict[int, str]) -> str:
         return agent_label(value[6:])
     ids = _user_ids(value)
     if ids:
-        return names.get(next(iter(ids)), "지운 계정")
-    return value or "모름"
+        return names.get(next(iter(ids)), "삭제된 계정")
+    return value or "알 수 없음"
 
 
 def evidence_place(ref: Any) -> Optional[str]:
@@ -145,10 +145,10 @@ def approver_label(item: dict[str, Any], names: dict[int, str]) -> str:
     """사람 승인자 — 웹 승인 동작만 채운다(R10-18). 옮긴 확정 항목은 '옮김'(D102), 없으면 '승인 전'."""
     approver = item.get("human_approver_id")
     if approver is not None:
-        return names.get(int(approver), "지운 계정")
+        return names.get(int(approver), "삭제된 계정")
     if item.get("created_by") == IMPORT_ACTOR:
-        return "옮김(사장님이 이미 승인한 기준)"
-    return "사람 승인 없음"
+        return "지식 문서에서 옮김(사장님이 이미 승인한 내용)"
+    return "승인한 사람 없음"
 
 
 def _changed_fields(newer: dict[str, Any], older: Optional[dict[str, Any]]) -> list[str]:
@@ -199,7 +199,7 @@ def item_card(session: Any, viewer: Viewer, key: str, *, today: datetime.date) -
     gaps = missing_links(session, viewer, item, today=today)  # 가격 규칙은 근거 종류로 갈린다(실음 칸을 빼기 전에)
     rules = item_rules(item["type"], item.get("payload"))
     warnings = empty_notices(item, item["type"]) + [
-        {"code": "retired_target:" + t["key"], "text": f"은퇴 항목을 가리킴 — {t['name']}", "key": t["key"]}
+        {"code": "retired_target:" + t["key"], "text": f"사용이 끝난 지식과 연결되어 있습니다: {t['name']}", "key": t["key"]}
         for t in retired_targets(session, viewer, key, today=today)]
     raw = item.get("payload") if isinstance(item.get("payload"), dict) else {}
     labels = {"pref": raw["pref_label"].strip() if isinstance(raw.get("pref_label"), str) and raw["pref_label"].strip()

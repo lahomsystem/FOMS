@@ -119,8 +119,8 @@ PAST = {"total": 12, "done": 12, "passed": 5, "right_handoff": 2}
 def test_the_row_shows_the_count_then_the_calibrated_numbers(world):
     _store((1, evals.JUDGE_VERSION, PAST), (2, evals.JUDGE_VERSION, PAST))
     _marks(1, [("pass", "ok"), ("copied", "ok"), ("judge_unknown", "bad"), ("pass", "ok")])  # = PAIRS[:3] + 판정 못 받음
-    head = "보내도 되는 답 50% (10차례 · 옳은 넘김 2 · 지난번 50%)"
-    assert _past_text(world) == head + " · 사장님 채점 3개"  # 판정 못 받은 초안은 견주지 않는다
+    head = "10문제 중 5문제가 보내도 되는 답입니다(50%, 직원에게 넘기는 게 맞는 2문제 제외, 지난번 50%)"
+    assert _past_text(world) == head + ". 사장님 채점 3건"  # 판정 못 받은 초안은 견주지 않는다
     codes = {(True, True): "pass", (True, False): "fail_conflict", (False, False): "fail_unanswered",
              (False, True): "copied"}
     _marks(1, [(codes[pair], "ok" if pair[0] else "bad") for pair in PAIRS[3:]])
@@ -129,32 +129,32 @@ def test_the_row_shows_the_count_then_the_calibrated_numbers(world):
     cal = calibrate(PAIRS, (10, 5))
     assert cal.corrected == pytest.approx(0.4)
     spread = f"({round(cal.low * 100)}~{round(cal.high * 100)}%)"
-    assert _past_text(world) == (head + " · 사장님 채점 30개 · 안 되는 답 70% 잡음 · 되는 답 80% 통과 · "
-                                 f"사장님 기준 초안 통과 40%{spread}")
+    assert _past_text(world) == (head + ". 사장님 채점 30건, AI 채점은 사장님이 안 된다고 한 답의 70%를 걸러 내고, 된다고 한 답의 80%를 통과시킴, "
+                                 f"사장님 채점으로 보정한 초안 통과율 40%{spread}")
 
 
 def test_handoff_grades_count_agreement_with_the_always_human_rule(world):
     _store((1, evals.JUDGE_VERSION, PAST))
     _marks(1, [("right_handoff", "handoff_right"), ("handoff", "should_answer"), ("right_handoff", "should_answer"),
                ("refused", "handoff_right"), ("handoff", None)])
-    assert _past_text(world).endswith(" · 넘김 4개 가운데 2개 사장님과 같음")  # 채점 전 줄은 세지 않는다
+    assert _past_text(world).endswith(". 직원에게 넘긴 상담 4건 중 2건은 사장님 판단과 같음")  # 채점 전 줄은 세지 않는다
 
 
 def test_a_judge_that_disagrees_too_much_is_not_corrected(world):
     _store((1, evals.JUDGE_VERSION, PAST))
     flipped = [("fail_conflict", "ok")] * 20 + [("pass", "bad")] * 10  # 민감도 0 · 특이도 0
     _marks(1, flipped)
-    assert _past_text(world).endswith(" · 사장님 채점 30개 · 안 되는 답 0% 잡음 · 되는 답 0% 통과 · "
-                                      "채점이 사장님과 너무 달라 바로잡지 못해요")
+    assert _past_text(world).endswith(". 사장님 채점 30건, AI 채점은 사장님이 안 된다고 한 답의 0%를 걸러 내고, 된다고 한 답의 0%를 통과시킴, "
+                                      "AI 채점이 사장님 판단과 너무 달라 통과율을 보정하지 못함")
 
 
 def test_old_rows_keep_their_words_and_are_not_compared_across_judges(world):
     old = {"total": 4, "done": 4, "passed": 1, "partial": 1}  # 옛 줄 — '같은 뜻' 자 · 덜 말함 칸
     _store((1, None, old))
-    assert _past_text(world) == "AI 답이 직원 답과 같은 뜻 25% (4차례 · 옳은 넘김 0)"
+    assert _past_text(world) == "4문제 중 1문제가 직원 답변과 뜻이 같은 답입니다(25%, 직원에게 넘기는 게 맞는 0문제 제외)"
     _store((1, None, old), (2, evals.JUDGE_VERSION, PAST))
-    assert _past_text(world) == "보내도 되는 답 50% (10차례 · 옳은 넘김 2)"  # 옛 자 25% 와 견주지 않는다
+    assert _past_text(world) == "10문제 중 5문제가 보내도 되는 답입니다(50%, 직원에게 넘기는 게 맞는 2문제 제외)"  # 옛 자 25% 와 견주지 않는다
     _store((1, None, old), (2, None, {"total": 4, "done": 4, "passed": 2}))
-    assert _past_text(world) == "AI 답이 직원 답과 같은 뜻 50% (4차례 · 옳은 넘김 0 · 지난번 25%)"  # 옛 자끼리는 그대로
+    assert _past_text(world) == "4문제 중 2문제가 직원 답변과 뜻이 같은 답입니다(50%, 직원에게 넘기는 게 맞는 0문제 제외, 지난번 25%)"  # 옛 자끼리는 그대로
     _marks(2, [("pass", "ok")] * 25 + [("fail_conflict", "bad")] * 5)
-    assert _past_text(world).endswith(" · 사장님 채점 30개 · 안 되는 답 100% 잡음 · 되는 답 100% 통과")  # 옛 시험은 안 바로잡음
+    assert _past_text(world).endswith(". 사장님 채점 30건, AI 채점은 사장님이 안 된다고 한 답의 100%를 걸러 내고, 된다고 한 답의 100%를 통과시킴")  # 옛 시험은 안 바로잡음

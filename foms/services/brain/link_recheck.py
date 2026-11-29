@@ -46,7 +46,7 @@ BRANDS: tuple[str, ...] = ("LAHOM", BRAND_COMMON)
 SAMPLE_SIZE, NAMED, SEED, WIDEN_AFTER = 30, 10, 1113, 2
 PROPOSER = "agent:brain_recheck"
 REF = "recheck_of:"
-REASON = "11월 13일 Claude 가 대신 승인한 연결 — 맞는지 다시 봐요"
+REASON = "11월 13일에 Claude가 대리 승인한 연결입니다. 맞는 연결인지 다시 확인해 주세요."
 _KST = datetime.timedelta(hours=9)
 
 

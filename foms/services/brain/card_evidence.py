@@ -133,13 +133,15 @@ def proof_of(change: Any, start: Any, target: Any, cases: Sequence[str],
     found = _naming(_sentences([start.text if start is not None else "", *items]), names)
     if found:
         return {"from": "item", "text": found}
-    line = _clean(f"지식 글에 「{pref_of(target.name or '', target.payload)}」 이름은 없어요.")
+    name = pref_of(target.name or '', target.payload)
+    tail = "이라는" if "가" <= name[-1:] <= "힣" and (ord(name[-1]) - ord("가")) % 28 else "라는"  # 받침 있으면 '이라는'
+    line = _clean(f"이 지식의 내용에는 '{name}'{tail} 말이 나오지 않습니다.")
     return {"from": "none", "text": line} if line else None
 
 
 def recheck_meaning(day: datetime.date) -> str:
     """다시 보기 카드의 '승인의 뜻' 자리 한 줄."""
-    return f"{day.month}월 {day.day}일 Claude 가 대신 승인한 연결이에요. 맞는지 한 번 봐 주세요."
+    return f"{day.month}월 {day.day}일에 Claude가 대리 승인한 연결입니다. 맞는 연결인지 확인해 주세요."
 
 
 # ── 고를 곳 ──────────────────────────────────────────────────────────────

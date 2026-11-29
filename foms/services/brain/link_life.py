@@ -52,9 +52,9 @@ AUTO_DECIDED: frozenset[str] = frozenset({"auto_learn", "auto_learn_seen"})
 HAUD_BRAND = "HAUD"
 SNIPPET = 120
 _KST = datetime.timedelta(hours=9)
-DONE_KEEP = "그대로 둘게요. 글이 또 바뀌면 다시 보여 드려요."
-DONE_CLOSE = "닫았어요. AI 가 이 연결을 다시 잇지 않아요."
-DELETE_LINE = "승인하면 이 지식에 닿은 연결 {links}개도 닫혀요 — 사람이 이은 것 {human}개."
+DONE_KEEP = "연결을 유지했습니다. 내용이 또 바뀌면 다시 확인 목록에 올립니다."
+DONE_CLOSE = "연결을 해제했습니다. AI가 이 연결을 다시 만들지 않습니다."
+DELETE_LINE = "승인하면 이 지식에 걸린 연결 {links}건도 함께 해제됩니다. 그중 사람이 승인한 연결은 {human}건입니다."
 
 
 # ── 이을 때 판 ───────────────────────────────────────────────────────────
@@ -161,9 +161,9 @@ def _row(link: Any, src: Any, dst: Optional[Any], reasons: list[str], history: d
     if side is not None and not retired:
         key, row = (link.from_key, src) if side == FROM_TEXT else (link.to_key, dst)
         then, now, change = _snips(end_then(history[key], link.recorded_at), row)
-    lines = {FROM_RETIRED: f"'{from_name}' 지식이 은퇴했어요. 이 연결도 닫을까요?",
-             TO_RETIRED: f"가리키는 '{to_name}' 지식이 은퇴했어요.",
-             FROM_TEXT: f"이은 뒤 '{from_name}' 글이 바뀌었어요.", TO_TEXT: f"이은 뒤 '{to_name}' 글이 바뀌었어요."}
+    lines = {FROM_RETIRED: f"'{from_name}' 지식은 사용이 끝났습니다. 이 연결도 해제할까요?",
+             TO_RETIRED: f"연결된 '{to_name}' 지식은 사용이 끝났습니다.",
+             FROM_TEXT: f"연결한 뒤 '{from_name}'의 내용이 바뀌었습니다.", TO_TEXT: f"연결한 뒤 '{to_name}'의 내용이 바뀌었습니다."}
     return {"kind": link.kind, "from": link.from_key, "to": link.to_key, "version": link.version, "reason": reasons[0],
             "reasons": reasons, "from_name": from_name, "to_name": to_name,
             "kind_label": LINK_DISPLAY.get(link.kind, (link.kind,))[0], "line": lines[reasons[0]], "then": then,
@@ -247,8 +247,8 @@ def with_links(session: Any, viewer: Viewer, data: dict[str, Any], *, today: dat
     rows = view.pop("rows")
     counts = {**data["counts"], "links": view}
     if view["total"]:
-        tail = f"다시 볼 연결 {view['total']}개(오늘 {view['today']}개)"
-        counts["line"] = f"{counts['line']} · {tail}" if counts.get("total") else tail
+        tail = f"다시 확인할 연결 {view['total']}건(오늘 확인할 연결 {view['today']}건)"
+        counts["line"] = f"{counts['line']}, {tail}" if counts.get("total") else tail
     return {**data, "links": rows, "counts": counts}
 
 

@@ -199,7 +199,7 @@ def test_a_time_change_also_makes_it_stale_and_approve_closes_it(world):
     _set(order, schedule={"measurement": {"date": _day(1), "time": "오후"}})
     with pytest.raises(ActionError) as stale:
         _approve(row, admin)
-    assert stale.value.code == "ACTION_NOT_OPEN" and "실측 일정이 바뀌었어요" in stale.value.message
+    assert stale.value.code == "ACTION_NOT_OPEN" and "실측 일정이 바뀌어" in stale.value.message
     assert world == []
     db_session.expire_all()
     assert db_session.get(ErpActionProposal, row.id).status == "superseded"

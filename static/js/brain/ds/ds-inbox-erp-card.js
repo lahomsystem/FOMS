@@ -14,8 +14,8 @@
 
   var EVIDENCE_ICONS = { brain: 'lightbulb', order: 'cube', cs_turn: 'chat', visit: 'calendar' };
   var AGENT_ICONS = { cs: 'chat', schedule: 'calendar', ops: 'predictive-analysis' };
-  var BASE_CHANGED = '제안 뒤 주문이 바뀌었어요 — 다시 봐 주세요';
-  var FAILED_LINE = '지난번에 실행하지 못했어요 — 다시 승인할 수 있어요';
+  var BASE_CHANGED = '제안 후에 주문 내용이 바뀌었습니다. 다시 확인해 주세요.';
+  var FAILED_LINE = '지난번에 처리하지 못했습니다. 다시 승인할 수 있습니다.';
 
   function el(tag, opts) {
     return window.FOMS_BRAIN_DOM.el(tag, opts);
@@ -75,7 +75,7 @@
 
   /** 거절 까닭 칩 한 줄 — codes 는 [{value, label}]. */
   function rejectBox(codes) {
-    var box = el('div', { cls: 'f-row f-gap4', attrs: { role: 'group', 'aria-label': '거절 까닭' } });
+    var box = el('div', { cls: 'f-row f-gap4', attrs: { role: 'group', 'aria-label': '거절 사유' } });
     (codes || []).forEach(function (code) {
       var b = button(code.label, 'reject', 'f-btn-small f-btn-outlined');
       b.setAttribute('data-erp-code', code.value);
@@ -98,7 +98,7 @@
       return go;
     }
     if (card.mode !== 'run') return null;
-    return button(card.status === 'failed' ? '다시' : '승인', 'approve', 'f-btn-primary' + (cls ? ' ' + cls : ''), 'tick');
+    return button(card.status === 'failed' ? '다시 승인' : '승인', 'approve', 'f-btn-primary' + (cls ? ' ' + cls : ''), 'tick');
   }
 
   function notes(card) {
@@ -137,7 +137,7 @@
   function phoneCard(card, ctx) {
     var li = el('li', { cls: 'f-card f-card-e1 f-col fb-phone-card fb-erp-phone',
                         attrs: { 'data-erp-card': card.id, 'data-ds-inbox-erp-card': '1' } });
-    var tag = el('span', { cls: 'f-tag f-tag-minimal f-tag-primary', children: [icon('flash'), el('span', { text: 'ERP 할 일' })] });
+    var tag = el('span', { cls: 'f-tag f-tag-minimal f-tag-primary', children: [icon('flash'), el('span', { text: 'AI 업무 제안' })] });
     li.appendChild(el('div', { cls: 'f-row f-between', children: [el('div', { cls: 'f-row f-gap4', children: [tag, mark(card)] }),
       el('span', { cls: 'f-small f-muted f-num', text: whenText(card.created_at, ctx.today) })] }));
     li.appendChild(el('button', { cls: 'fb-phone-card__title f-strong', text: card.title,
@@ -149,7 +149,7 @@
     var foot = el('div', { cls: 'f-row-nw' });
     if ((card.evidence || []).length) foot.appendChild(chip(card.evidence[0], 'f-ellipsis'));
     var decide = phoneOk(card) ? decideNode(card, 'f-push fb-phone-approve') : null;
-    foot.appendChild(decide || el('span', { cls: 'f-small f-muted f-push', text: 'PC 에서 볼 것' }));
+    foot.appendChild(decide || el('span', { cls: 'f-small f-muted f-push', text: 'PC에서 승인' }));
     li.appendChild(foot);
     li.appendChild(statusLine());
     return li;
