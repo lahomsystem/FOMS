@@ -218,9 +218,9 @@ def test_도면_카드는_상차일_판에만(client, monkeypatch) -> None:
     _login(client, part="cut")
     client.set_cookie("foms_ptr", "coarse", domain="localhost")
     reg = _order("카드지방가짜", _iso(3), regional=True, loading=_iso(1), files=2)
-    load = client.get(HOME + f"?day={_iso(1)}").get_data(as_text=True)
+    load = client.get(HOME + f"?tab=parts&part=cut&day={_iso(1)}").get_data(as_text=True)  # 파트 계정 판 = [도면으로 보기](11-29 — 첫 화면은 줄 목록)
     assert load.count("data-pp-card ") == 2
-    build = client.get(HOME + f"?day={_iso(3)}").get_data(as_text=True)
+    build = client.get(HOME + f"?tab=parts&part=cut&day={_iso(3)}").get_data(as_text=True)
     assert build.count("data-pp-card ") == 0 and f'data-order-id="{reg}"' not in build
     assert f'data-foms-home-notice="{reg}"' in build
 
