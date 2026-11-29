@@ -3968,7 +3968,7 @@
     },
     {
       "path": "foms/services/erp_display.py",
-      "lineno": 88,
+      "lineno": 89,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "services",
@@ -3977,7 +3977,7 @@
     },
     {
       "path": "foms/services/erp_display.py",
-      "lineno": 120,
+      "lineno": 121,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "services",
@@ -3986,7 +3986,7 @@
     },
     {
       "path": "foms/services/erp_display.py",
-      "lineno": 179,
+      "lineno": 180,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "services",
@@ -3995,7 +3995,7 @@
     },
     {
       "path": "foms/services/erp_display.py",
-      "lineno": 447,
+      "lineno": 448,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "services",
@@ -4004,7 +4004,7 @@
     },
     {
       "path": "foms/services/erp_display.py",
-      "lineno": 464,
+      "lineno": 465,
       "handler_type": "broad_exception",
       "disposition": "INTENTIONAL",
       "owner": "services",
@@ -4013,7 +4013,7 @@
     },
     {
       "path": "foms/services/erp_display.py",
-      "lineno": 488,
+      "lineno": 503,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "services",
@@ -4022,7 +4022,7 @@
     },
     {
       "path": "foms/services/erp_display.py",
-      "lineno": 501,
+      "lineno": 516,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "services",
@@ -4031,7 +4031,7 @@
     },
     {
       "path": "foms/services/erp_display.py",
-      "lineno": 520,
+      "lineno": 535,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "services",
@@ -6245,7 +6245,7 @@
     },
     {
       "path": "foms/web/drawing/workbench.py",
-      "lineno": 932,
+      "lineno": 933,
       "handler_type": "broad_exception",
       "disposition": "INTENTIONAL",
       "owner": "web",
@@ -6254,7 +6254,7 @@
     },
     {
       "path": "foms/web/drawing/workbench.py",
-      "lineno": 1385,
+      "lineno": 1387,
       "handler_type": "broad_exception",
       "disposition": "INTENTIONAL",
       "owner": "web",

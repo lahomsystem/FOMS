@@ -100,7 +100,7 @@
                     </div>
                   </td>
                   <td data-col-key="stage" data-label="단계"><span class="badge bg-secondary"
-                      style="font-size: 1.1rem; padding: 0.5em 0.7em;">{{ o.stage }}</span></td>
+                      style="font-size: 1.1rem; padding: 0.5em 0.7em;">{{ o.stage }}</span>{% if o.is_on_hold %}<span class="foms-hold-tag">보류</span>{% endif %}</td>
                   <td data-col-key="quest" data-label="현재 작업" class="erp-quest-cell erp-wrap">
                     {% if o.board_state %}{% set bs = o.board_state %}
                     <div class="erp-board-state">
