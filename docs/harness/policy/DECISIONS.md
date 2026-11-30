@@ -10,6 +10,12 @@
 
 ---
 
+### [2026-11-30] 하네스 걷어내기 3차 — 부르는 곳 없는 도구 · 쓰기 전용 기록 · Cursor 용 훅 삭제
+- **키워드**: 하네스, ablation, 걷어내기, Cursor, SESSION_LOG, EDIT_LOG, COMPACT_CHECKPOINT, ctx_gate, 인벤토리, perf 스킬
+- **결정**: ① 부르는 곳이 없는 도구 · 문서(문서 꾸러미 도구와 프로필, `.agents/workflows`, `audit_skills.py`, `ptc_workspace_*.ps1`, 운영 안내서, `/status` 명령)를 지웠다. ② Claude 훅에서 `SESSION_LOG` · `EDIT_LOG` · 압축 전 체크포인트 · Stop 훅의 인벤토리 다시 만들기를 뺐다. ③ Cursor 용 훅 11개 · 규칙 5개를 지우고 성능 점검 스킬은 `.claude/skills/` 로 옮겼다. `ctx_gate` 는 그대로 둔다.
+- **이유**: 9월 11일 이후 커밋 2,708건 중 Claude 2,683건 · Cursor 6건(10월 30일 하루) · Codex 0건이다. `SESSION_LOG` 는 읽는 곳이 없었고, 체크포인트 내용은 git 과 Claude Code 압축 요약이 대신한다. Stop 훅의 인벤토리 다시 만들기는 줄 번호만 바뀐 것을 되돌리는 `refresh_inventories.py` 와 반대로 움직였다(줄 번호만 맞추는 커밋 9월 8 → 10월 12 → 11월 42건). 사용자 결정(11-30, 고른 답 그대로): Cursor "이제 안 써요", `ctx_gate` "그대로 둬요".
+- **영향**: `.claude/hooks/*`, `.claude/settings.json`, `.claude/skills/perf-*`, `.cursor/`(삭제), `tools/harness/hook_log_utils.py`, `tests/harness/*`, `AGENTS.md`, `CLAUDE.md`. 이번에 하지 않은 것(gstack 저장소 복사본 · AI_STATUS/AI_CHANGELOG 기록 방식 · 가드 규칙 줄이기 · 세션 격리 도구 · 인벤토리 방식)과 까닭은 설계서 `docs/specs/2026-11-30-harness-cleanup-v3_SPEC.md` §1.3. 되돌리기는 커밋 넷을 따로 `git revert`(Cursor 를 되살리려면 마지막 두 커밋을 함께).
+
 ### [2026-11-29] 한글 글은 한국 원어민(한글 마스터)의 말로 — CLAUDE.md 한 줄
 - **키워드**: 한글, 원어민, 화면 글, 말투, caveman, CLAUDE.md
 - **결정**: 한글로 내보내는 글 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서)를 한국 원어민이 평소에 하는 말로 쓴다는 줄을 저장소 `CLAUDE.md` 응답 절과 전역 `~/.claude/CLAUDE.md` 에 넣었다. 압축 스킬의 축약 지시보다 앞선다.

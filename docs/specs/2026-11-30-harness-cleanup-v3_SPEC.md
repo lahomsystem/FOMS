@@ -1,5 +1,5 @@
 # 하네스 걷어내기 3차 — 확실한 것부터 Spec
-> 작성일: 2026-11-30 | 상태: 🟡 승인대기
+> 작성일: 2026-11-30 | 상태: ✅ 완료 (2026-11-30 사용자 승인 · 같은 날 구현) — 결정 ① Cursor "이제 안 써요" · 결정 ② ctx_gate "그대로 둬요"
 
 ## 1. What — 무엇을 하는가
 
@@ -29,9 +29,9 @@
 3. `track_edits.py` 는 `EDIT_LOG` 기록을 빼고 Stop 문지기용 기록(`.py` 편집 목록)만 남긴다.
 4. `quality_check.py` 에서 인벤토리 다시 만들기를 뺀다. `import app` 문지기는 남긴다.
 5. 위에 딸린 것: `.claude/settings.json` 훅 배선, `hook_log_utils.py` 에서 안 쓰게 된 함수, 시험 `test_edit_log_session_column.py`(삭제) · `test_hook_log_hygiene.py`(로그 시험만 삭제, AI_STATUS 예산 시험은 유지) · `test_hooks_smoke.py` · 경로 기준선.
-6. **결정 ②가 "지운다"일 때만**: `ctx_gate.py` · `test_ctx_gate.py` 삭제와 배선 해제.
+6. ~~`ctx_gate.py` · `test_ctx_gate.py` 삭제와 배선 해제~~ — 결정 ②가 "그대로 둬요"라 하지 않았다.
 
-**묶음 3 — Cursor 용 (결정 ①이 "안 쓴다"일 때만)**
+**묶음 3 — Cursor 용 (결정 ① "이제 안 써요" → 실행)**
 1. `.cursor/hooks/`(11개) · `.cursor/hooks.json` · `.cursor/rules/`(5개) · 시험 `test_post_task_ci_gate.py` 삭제.
 2. `.cursor/skills/perf-guard` · `perf-audit` 는 Claude 명령이 읽는 본체라 `.claude/skills/` 로 옮기고, 포인터뿐인 `.claude/commands/perf-guard.md` · `perf-audit.md` 는 지운다.
 3. 딸린 것: `harness-ci.yml` 의 Cursor 훅 컴파일 단계, 시험 속 Cursor 부분(`test_hooks_smoke.py` · `test_guard_policy.py` 등), `AGENTS.md` · `tools/perf/README.md` 의 경로.
@@ -57,20 +57,29 @@
 - 되돌리기: 묶음마다 `git revert <커밋>`. Cursor 를 다시 쓰게 되면 묶음 3 만 되돌린다.
 
 ## 3. Steps
-- [ ] 0. 손대기 전 `origin/deploy` 그대로 `pytest tests/harness` 를 돌려, 이 리눅스 환경에서 원래 빨간 시험을 적어 둔다.
-- [ ] 1. 묶음 1 → 검증 → 커밋
-- [ ] 2. 묶음 2 → 검증 → 커밋
-- [ ] 3. 묶음 3(결정 ①) → 검증 → 커밋
-- [ ] 4. 전체 시험 → 작업 가지에 푸시 → `deploy` 로 PR 을 열지 여쭘
+- [x] 0. 기준선: `origin/deploy` `f32a638da` 그대로 `pytest tests/harness` 687 통과 · 1 건너뜀, `APP_OK`.
+- [x] 1. 묶음 1 → 666 통과 → 커밋 `e288a3246`
+- [x] 2. 묶음 2 → 664 통과 → 커밋 `73f2ecee6`
+- [x] 3. 묶음 3 → 546 통과 → 커밋 `8a8319208`
+- [x] 3-1. 공용 함수 정리(아래 §6 ①) → 534 통과 → 커밋 `75cddd1d9`
+- [x] 4. 전체 시험 → 작업 가지 `harness-cleanup-1130` 에 푸시 → `deploy` 로 PR 을 열지 여쭘
 
 ## 4. 검증 기준
-- [ ] `python -c "import app; print('APP_OK')"` 통과
-- [ ] `python -m pytest tests/harness -q` — 0단계 기준선보다 빨간 시험이 늘지 않는다(harness-ci 와 같은 명령)
-- [ ] 전체 시험 `python -m pytest -q --ignore=tests/visual -p no:playwright -n auto --dist loadfile` — `pre_push_smoke.ps1` 본체와 같은 명령
-- [ ] 지운 이름(`build_context_bundle` · `SESSION_LOG` · `COMPACT_CHECKPOINT` 등)이 코드 · 시험 · CI · 지침에 남아 있지 않다(옛 계획 문서는 제외)
-- [ ] 남긴 훅 5종(`session_start` · `guard_shell` · `track_edits` · `post_bash` · `quality_check`)에 표본 입력을 넣어 직접 돌렸을 때 오류 없이 끝난다
-- [ ] **여기서 확인 못 하는 것**: `pre_push_smoke.ps1` 자체 실행, Windows 에서 훅이 실제로 도는지 — PC 에서 한 번 확인이 필요하다
+- [x] `python -c "import app; print('APP_OK')"` 통과
+- [x] `python -m pytest tests/harness -q` — 534 통과 · 1 건너뜀 · 실패 0. 통과 수가 준 것은 지운 대상의 시험을 함께 뺐기 때문이다.
+- [x] 전체 시험 `python -m pytest -q --ignore=tests/visual -p no:playwright -n auto --dist loadfile` — 결과는 §6 ④
+- [x] 지운 이름이 코드 · 시험 · CI · 지침에 남아 있지 않다. 남은 것은 `.gitignore` 의 무시 줄(PC 에 남은 옛 기록 파일이 변경으로 뜨지 않게 일부러 둠)과 "2026-11-30 에 없앴다"는 설명 · "쓰지 않는다"를 확인하는 시험뿐이다.
+- [x] 남긴 훅 6종(`session_start` · `guard_shell` · `track_edits` · `post_bash` · `quality_check` · `ctx_gate`)에 표본 입력을 넣어 직접 돌렸을 때 모두 exit 0
+- [ ] **여기서 확인 못 한 것**: `pre_push_smoke.ps1` 자체 실행, Windows 에서 훅이 실제로 도는지 — PC 에서 한 번 확인이 필요하다
 
 ## 5. 참고 자료
 - 2차 걷어내기: `docs/plans/2026-09-09-harness-ablation-v2-report.md` · `-drafts/DELETE_LIST.md` — `ctx_gate` 는 그때 "삭제"로 판정했다가 "2주 지켜본 뒤 결정"으로 미뤘고, 지켜본 기록은 찾지 못했다.
 - `docs/harness/policy/DECISIONS.md` [2026-09-10] 하네스 ablation v2 · [2026-07-08] 분류기 · Codex 래퍼 퇴역
+
+## 6. 결과 · 계획과 달라진 곳
+- 합계: 파일 81개, +194줄 / −4,938줄. 커밋 넷(`e288a3246` · `73f2ecee6` · `8a8319208` · `75cddd1d9`)과 기록 커밋 하나.
+- ① **커밋을 하나 더 나눴다.** `hook_log_utils.py` 의 세션 · 편집 로그 함수는 Claude 훅과 Cursor 훅이 같이 써서, 둘 다 지운 뒤 따로 정리했다(561 → 220줄). 그래서 Cursor 를 되살리려면 `75cddd1d9` 와 `8a8319208` 을 함께 되돌린다.
+- ② **시험 둘은 지우지 않고 대상을 바꿨다.** `test_hooks_smoke.py` 는 Cursor `hooks.json` 대신 `.claude/settings.json` 의 훅 배선이 실제 파일을 가리키는지 본다. 동시 쓰기 유실 시험은 남은 사용자인 `append_with_rotation` 으로 옮겼다(파일락은 계속 쓰인다).
+- ③ **계획에 없던 수정 하나.** `tests/contracts/runtime/test_ptc_physical_exactness.py` 가 저장소 최상위 목록을 글자 그대로 맞춰 보는데 `.cursor` 가 들어 있었다. 전체 시험에서 드러나 목록에서 뺐다.
+- ④ **전체 시험**: 23,804 통과 · 863 건너뜀 · 실패 4 → ③을 고친 뒤 실패 3. 남은 3개(`tests/domains/test_brain_ds_inbox.py`)는 손대지 않은 `origin/deploy` 에서도 이 환경에서 똑같이 실패하고, `deploy` `f32a638da` 의 실제 CI 는 전부 초록이다. 이 변경과 무관하다. 까닭은 확인하지 않았다(이 컨테이너 시계는 UTC 라 실행 시각의 날짜가 한국과 달랐다).
+- ⑤ 이 세션의 가드 훅이 스크래치 폴더의 임시 폴더 지우기(`rm -rf <절대 경로>`)를 막았다. 가드의 임시 경로 면제가 Windows `c:/tmp` 기준이라 리눅스 클라우드 세션의 임시 경로는 모른다 — 가드 규칙을 손볼 때 참고.
