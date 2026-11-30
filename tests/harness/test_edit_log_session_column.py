@@ -3,9 +3,7 @@
 커버:
   - append_edit_row 4컬럼 기록 / 구세대 3컬럼 행 혼재 시 기존 소비자 파싱 무손상
   - dedup: 같은 파일·같은 세션은 skip 유지, 같은 파일·다른 세션은 기록
-  - track_edits 세션 태그: 미상 id 는 "-"
-  - track_edits main 은 EDIT_LOG 만 쓰고 additionalContext 를 주입하지 않는다
-    (동시편집 경고는 2026-09-10 ablation v2 로 제거 — 원장 H-28·H-29)
+  (Claude `track_edits` 는 2026-11-30 부터 EDIT_LOG 를 쓰지 않는다 — 그 시험은 뺐다)
 
 모든 파일 I/O는 tmp_path 안에서만 일어난다(실 EDIT_LOG 불가침).
 """
@@ -28,25 +26,6 @@ _spec = importlib.util.spec_from_file_location("hook_log_utils_editlog_test", _H
 assert _spec is not None and _spec.loader is not None
 hlu = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(hlu)
-
-
-def _load_hook(module_name: str, relative_path: str = ".claude/hooks/track_edits.py"):
-    """`.claude/hooks/*` 모듈을 fresh 로드하고 sys.path/shared_utils를 복원한다."""
-    module_path = REPO_ROOT / relative_path
-    spec = importlib.util.spec_from_file_location(module_name, module_path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    saved_path = list(sys.path)
-    saved_shared = sys.modules.get("shared_utils")
-    try:
-        spec.loader.exec_module(module)
-    finally:
-        sys.path[:] = saved_path
-        if saved_shared is not None:
-            sys.modules["shared_utils"] = saved_shared
-        else:
-            sys.modules.pop("shared_utils", None)
-    return module
 
 
 def _row(minutes_ago: int, rel_path: str, session: str | None = None, tool: str = "Edit") -> str:
@@ -104,53 +83,3 @@ def test_dedup_treats_legacy_row_as_dash_session(tmp_path: Path) -> None:
     )
 
     assert hlu.append_edit_row(str(log), "app.py", "Edit") is False
-
-
-def test_session_tag_maps_missing_id_to_dash() -> None:
-    """session_id 부재/unknown은 "-"(미상)으로 기록해 타 세션 오탐을 막는다."""
-    module = _load_hook("track_edits_tag")
-
-    assert module._session_tag({}) == "-"
-    assert module._session_tag({"session_id": "unknown"}) == "-"
-    assert module._session_tag({"session_id": "abcdef0123456789"}) == "abcdef01"
-
-
-
-# --- PostToolUse: EDIT_LOG 기록만, 주입 없음 ------------------------------
-def test_hook_main_records_edit_log_without_injection(tmp_path: Path, monkeypatch, capsys) -> None:
-    """타 세션 편집이 EDIT_LOG 에 있어도 훅 main 은 행만 추가하고 stdout 에 아무것도 내지 않는다."""
-    module = _load_hook("track_edits_stdout")
-    proj = tmp_path / "proj"
-    runtime = proj / "docs" / "harness" / "runtime"
-    runtime.mkdir(parents=True, exist_ok=True)
-    target = proj / "apps" / "api" / "orders.py"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text("x = 1", encoding="utf-8")
-    stamp = hlu._now()
-    (runtime / "EDIT_LOG.md").write_text(
-        "\n".join(hlu.EDIT_LOG_HEADER_LINES)
-        + "\n"
-        + f"| {stamp} | `apps/api/orders.py` | Edit | s2bbbbbb |\n",
-        encoding="utf-8",
-    )
-
-    monkeypatch.setattr(module, "get_project_root", lambda: str(proj))
-    monkeypatch.setattr(module, "harness_runtime_path", lambda *p: str(runtime.joinpath(*p)))
-    monkeypatch.setattr(
-        module,
-        "read_stdin_json",
-        lambda: {
-            "tool_name": "Edit",
-            "session_id": "s1aaaaaa-full-id",
-            "tool_input": {"file_path": str(target)},
-        },
-    )
-
-    module.main()
-
-    assert capsys.readouterr().out == "", "동시편집 경고 주입은 제거됐다"
-    content = (runtime / "EDIT_LOG.md").read_text(encoding="utf-8")
-    assert "| s1aaaaaa |" in content, "자기 세션 편집 행이 기록돼야 한다"
-    assert not (runtime / "concurrent_notice_state.json").exists()
-    pending = runtime / ".claude_pending_verify.json"
-    assert pending.exists() and "apps/api/orders.py" in pending.read_text(encoding="utf-8")

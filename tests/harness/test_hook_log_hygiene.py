@@ -4,7 +4,7 @@
   - SESSION_LOG 로테이션: 25세션 → 최신 20블록만, 최신이 맨 위 (역전 버그 회귀 방지)
   - session_stop: 자기 블록 필드 갱신 (새 블록/행 append 아님)
   - track_edits: 트리밖 편집은 EDIT_LOG·pending_verify 모두 미기록 (commonpath 판정)
-  - track_edits: 트리 안 .py는 EDIT_LOG·pending_verify 모두 기록
+  - track_edits: 트리 안 .py는 pending_verify 에만 기록 (EDIT_LOG 는 2026-11-30 부터 안 쓴다)
   - EDIT_LOG 50행 캡
   - SESSION_LOG 동일 id 중복 흡수 / id 미매치 no-op / 동시 writer 유실 0 (v2 T1)
   - AI_STATUS 상단 소비 예산 · "진행 중" 섹션 사망 항목 금지 (v2 T4)
@@ -272,7 +272,7 @@ def test_track_edits_skips_out_of_tree(tmp_path: Path, monkeypatch) -> None:
 
 
 def test_track_edits_records_in_tree_py(tmp_path: Path, monkeypatch) -> None:
-    """트리 안 .py 편집은 EDIT_LOG와 pending_verify 모두에 기록된다."""
+    """트리 안 .py 편집은 pending_verify 에 기록되고 EDIT_LOG 는 만들지 않는다."""
     module = _load_hook("track_edits_in_tree", ".claude/hooks/track_edits.py")
     proj, runtime = _setup_proj(tmp_path)
     infile = proj / "foms" / "api" / "thing.py"
@@ -293,10 +293,8 @@ def test_track_edits_records_in_tree_py(tmp_path: Path, monkeypatch) -> None:
 
     module.main()
 
-    edit_log = runtime / "EDIT_LOG.md"
     pending = runtime / ".claude_pending_verify.json"
-    assert edit_log.exists()
-    assert "foms/api/thing.py" in edit_log.read_text(encoding="utf-8")
+    assert not (runtime / "EDIT_LOG.md").exists(), "Claude track_edits 는 EDIT_LOG 를 쓰지 않는다"
     assert pending.exists()
     state = json.loads(pending.read_text(encoding="utf-8"))
     assert "foms/api/thing.py" in state["files"]

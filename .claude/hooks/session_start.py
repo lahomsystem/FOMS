@@ -1,40 +1,29 @@
-"""Claude Code SessionStart hook: SESSION_LOG 기록 + compact 재개 포인터 주입.
+"""Claude Code SessionStart hook: 배포 누락 · 메인 폴더 뒤처짐 알림.
 
 stdin으로 {"session_id": ..., "source": "startup"|"resume"|"clear"|"compact"|"fork", ...}
-형태의 페이로드를 받아 SESSION_LOG.md에 세션 시작을 기록하고, compact 재개일 때만
-additionalContext로 체크포인트 포인터를 주입한다. 실패해도 fail-open(exit 0).
+형태의 페이로드를 받아, 세션을 열거나 이어 갈 때(startup · resume) 두 가지를 본다 —
+머지됐는데 Railway 가 배포하지 않은 커밋, 그리고 origin/deploy 보다 뒤처진 메인 폴더의
+하네스 파일. 있으면 additionalContext 로 알린다. 실패해도 fail-open(exit 0).
 
 2026-09-10 ablation v2: MEMORY-GATE(160줄 권고)·CONCURRENT-EDIT(타 창 편집 감지)·
 ctx_gate baseline 기록을 제거했다 — 각각 드리프트 가드 테스트(MEMORY.md 상한)로 이관,
 워크트리 격리 뒤 발화 0, 발화 뒤 원장 갱신 0 이 근거다(원장 H-03·H-04·H-05~H-08).
+
+2026-11-30 걷어내기 3차: SESSION_LOG 기록과 compact 재개 안내를 제거했다 — SESSION_LOG 는
+읽는 곳이 없었고, 압축 뒤 복원은 Claude Code 요약과 CLAUDE.md `# Compact instructions` 가
+한다(설계서 docs/specs/2026-11-30-harness-cleanup-v3_SPEC.md).
 """
 import os
 import subprocess
 import sys
-from datetime import datetime
 
 _dir = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _dir)
 from shared_utils import (  # type: ignore[import-not-found]  # noqa: E402
-    harness_runtime_path,
     hook_log,
-    prepend_session_block,
     read_stdin_json,
     write_stdout_json,
 )
-
-
-def _record_session(session_id: str) -> None:
-    """SESSION_LOG.md 맨 위에 새 세션 블록을 삽입하고 최신 20블록만 유지한다.
-
-    포맷·로테이션은 공용 유틸(`hook_log_utils.prepend_session_block`)에 위임한다.
-
-    파라미터:
-        session_id: 세션 식별자 앞 8자.
-    반환: 없음.
-    """
-    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    prepend_session_block(harness_runtime_path("SESSION_LOG.md"), session_id, timestamp)
 
 
 # 2026-11-03 부터 drift 도구가 판정 전에 `git fetch origin deploy production` 을 한다 — 여유를 둔다.
@@ -140,18 +129,12 @@ def _build_context(source: str) -> tuple[str, str]:
     """SessionStart additionalContext 텍스트와 사용자에게 바로 보일 경고를 조립한다.
 
     정적 RPI/AI_STATUS 안내는 CLAUDE.md와 중복이라 제거했다(2026-08-03 하네스
-    ablation). compact 재개 시점의 체크포인트 포인터만 조건부로 주입한다.
+    ablation). 세션을 열거나 이어 갈 때만 본다 — 압축 재개(compact) · clear 는 알릴 것이 없다.
 
     파라미터:
         source: "startup"|"resume"|"clear"|"compact" 중 하나.
     반환: (주입할 안내, 사용자 경고) — 없으면 빈 문자열.
     """
-    if source == "compact":
-        return (
-            "[SYSTEM] 컨텍스트 압축 후 재개입니다 — 먼저 "
-            "docs/harness/runtime/COMPACT_CHECKPOINT.md를 읽어 직전 작업을 복원하세요.",
-            "",
-        )
     if source in ("startup", "resume"):
         drift = _deploy_drift_note()  # origin/deploy 를 받아 온다 — 낡음 판정보다 먼저
         stale_model, stale_user = _main_checkout_stale_note(os.path.dirname(os.path.dirname(_dir)))
@@ -163,9 +146,7 @@ def main() -> None:
     """SessionStart 페이로드를 처리하고 additionalContext를 주입한다."""
     payload = read_stdin_json()
     try:
-        session_id = str(payload.get("session_id") or "unknown")[:8]
         source = str(payload.get("source") or "startup")
-        _record_session(session_id)
         context, user_warning = _build_context(source)
         if context or user_warning:
             output: dict = {

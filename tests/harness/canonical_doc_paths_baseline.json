@@ -24,10 +24,6 @@
     {
       "document": "AGENTS.md",
       "path": "perf-audit/"
-    },
-    {
-      "document": "CLAUDE.md",
-      "path": "docs/harness/runtime/COMPACT_CHECKPOINT.md"
     }
   ]
 }
