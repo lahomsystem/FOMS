@@ -1,11 +1,11 @@
 """셸 가드 정책 케이스 테이블 테스트 (TDD).
 
-세 계층을 검증한다:
+두 계층을 검증한다:
   1. tools/harness/guard_policy.classify_command 직접 판정 (빠른 단위)
   2. .claude/hooks/guard_shell.py  (stdin JSON → stdout JSON, 신 PreToolUse 스키마)
-  3. .cursor/hooks/guard_shell.py  (CURSOR_PAYLOAD env → stdout JSON, Cursor 계약)
 
-케이스 테이블(CASES)은 세 계층 모두에서 파라미터라이즈로 재사용된다.
+케이스 테이블(CASES)은 두 계층 모두에서 파라미터라이즈로 재사용된다.
+(Cursor 훅 계층은 2026-11-30 걷어내기 3차로 훅과 함께 없앴다.)
 """
 
 from __future__ import annotations
@@ -20,7 +20,6 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CLAUDE_HOOK = ".claude/hooks/guard_shell.py"
-CURSOR_HOOK = ".cursor/hooks/guard_shell.py"
 
 # (expected_decision, command) — 승인 스펙 §9.3 케이스 테이블.
 # deploy plain push 는 컨텍스트(project_root) 유무에 따라 달라지므로
@@ -190,37 +189,6 @@ def _run_claude_hook(command: str) -> str:
     return data["hookSpecificOutput"]["permissionDecision"]
 
 
-def _run_cursor_hook(command: str) -> str:
-    """Cursor 훅을 subprocess 로 실행하고 permission 값을 반환.
-
-    workspace_root 를 실제 저장소로 지정해 공유 정책(tools/harness/guard_policy)이
-    확정적으로 로드되도록 한다(임시 루트는 fail-open 경로로 빠질 수 있음).
-    """
-    import os
-
-    env = os.environ.copy()
-    env.pop("PYTHONPATH", None)
-    env["CURSOR_PAYLOAD"] = json.dumps(
-        {"command": command, "workspace_roots": [str(REPO_ROOT)]}
-    )
-    proc = subprocess.run(
-        [sys.executable, CURSOR_HOOK],
-        cwd=REPO_ROOT,
-        env=env,
-        stdin=subprocess.DEVNULL,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=30,
-    )
-    assert proc.returncode == 0, f"hook crashed: {proc.stderr}"
-    out = (proc.stdout or "").strip()
-    assert out, f"empty stdout stderr={proc.stderr!r}"
-    data = json.loads(out)
-    return data["permission"]
-
-
 # ---------------------------------------------------------------------------
 # 1. 정책 모듈 직접 판정
 # ---------------------------------------------------------------------------
@@ -271,14 +239,6 @@ def test_claude_hook_decision(expected: str, command: str) -> None:
     assert _run_claude_hook(command) == expected
 
 
-# ---------------------------------------------------------------------------
-# 3. Cursor 훅 (subprocess)
-# ---------------------------------------------------------------------------
-
-@pytest.mark.parametrize("expected,command", CASES, ids=_IDS)
-def test_cursor_hook_decision(expected: str, command: str) -> None:
-    """Cursor beforeShellExecution 훅이 케이스 테이블대로 판정을 출력한다."""
-    assert _run_cursor_hook(command) == expected
 
 
 # ---------------------------------------------------------------------------
@@ -316,30 +276,6 @@ def test_claude_allow_emits_nothing() -> None:
         timeout=30,
     )
     assert proc.stdout.strip() == ""
-
-
-def test_cursor_deny_stops_continue() -> None:
-    """Cursor deny 는 continue=False 로 실행을 중단한다."""
-    import os
-
-    env = os.environ.copy()
-    env.pop("PYTHONPATH", None)
-    env["CURSOR_PAYLOAD"] = json.dumps(
-        {"command": "git clean -fdx", "workspace_roots": [str(REPO_ROOT)]}
-    )
-    proc = subprocess.run(
-        [sys.executable, CURSOR_HOOK],
-        cwd=REPO_ROOT,
-        env=env,
-        stdin=subprocess.DEVNULL,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        timeout=30,
-    )
-    data = json.loads(proc.stdout.strip())
-    assert data["permission"] == "deny"
-    assert data["continue"] is False
 
 
 def test_composite_command_takes_max_risk() -> None:

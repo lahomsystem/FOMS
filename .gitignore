@@ -56,17 +56,7 @@ static/uploads/*
 !.vscode/settings.json
 !.vscode/extensions.json
 !.vscode/launch.json
-!.cursor/
-.cursor/*
-!.cursor/hooks.json
-!.cursor/agents/
-!.cursor/agents/**
-!.cursor/hooks/
-!.cursor/hooks/**
-!.cursor/rules/
-!.cursor/rules/**
-!.cursor/skills/
-!.cursor/skills/**
+.cursor/
 *.swp
 *.swo
 
@@ -157,7 +147,6 @@ tools/research_center/.tmp_*
 .agents/skills/caveman/
 .agents/skills/caveman-*/
 .agents/skills/cavecrew/
-.cursor/hooks/__pycache__/
 .gstack/
 
 Add In Program/FOMSBrainDesigner/node_modules/

@@ -74,8 +74,7 @@ python tools/perf/perf_scan.py --radar [--json]
 
 | 도구 | 진입 | SSOT |
 |------|------|------|
-| **Cursor** | Agent skill `/perf-guard` · `/perf-audit` | `.cursor/skills/perf-*/SKILL.md` |
-| **Claude Code** | slash `/perf-guard` · `/perf-audit` | 위 SKILL + `references/` JiT (commands는 포인터만) |
-| **Codex** | FOMS repo cwd + `AGENTS.md` 또는 SKILL 경로 읽기 | **동일** `.cursor/skills/` (global `~/.codex/skills/perf-*` 복제본 사용 금지) |
+| **Claude Code** | slash `/perf-guard` · `/perf-audit` | `.claude/skills/perf-*/SKILL.md` + `references/` JiT |
+| **그 밖의 도구** | FOMS repo cwd + `AGENTS.md` 또는 SKILL 경로 읽기 | **동일** `.claude/skills/` (global 복제본 사용 금지) |
 
-`~/.codex/skills/perf-guard` 등 **global 복제본을 두면 Cursor+Codex 메뉴에 2번 노출**된다. repo SSOT만 유지한다. 상세: [`PERF_SKILLS_ROUTING.md`](PERF_SKILLS_ROUTING.md)
+`~/.codex/skills/perf-guard` 등 **global 복제본을 두면 메뉴에 2번 노출**된다. repo SSOT만 유지한다. 상세: [`PERF_SKILLS_ROUTING.md`](PERF_SKILLS_ROUTING.md)
