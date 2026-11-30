@@ -183,7 +183,6 @@
     "tests/visual/test_p1_mockup_structure.py",
     "tools/harness/ci_watch.py",
     "tools/harness/guard_policy.py",
-    "tools/harness/hook_log_utils.py",
     "tools/harness/session_worktree.py",
     "tools/ops/data_doctor.py",
     "tools/perf/perf_scan.py",
