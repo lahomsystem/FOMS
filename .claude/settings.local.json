@@ -8,9 +8,7 @@
       "Bash(python -c \"import app; print\\(''APP_OK''\\)\")",
       "Bash(python -c \"import app; print\\('APP_OK'\\)\")",
       "Bash(rm -f data/ops_browser_qa.db)",
-      "Bash(ls data/*.db)",
-      "Bash(powershell -NoProfile -File tools/harness/ptc_workspace_cleanup.ps1 -RecursePyCache)",
-      "Bash(powershell -NoProfile -File tools/harness/ptc_workspace_hygiene_probe.ps1 -RecursePyCache)"
+      "Bash(ls data/*.db)"
     ]
   },
   "enabledMcpjsonServers": [

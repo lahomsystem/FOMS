@@ -15,7 +15,7 @@
 
 - **Research**: `docs/harness/policy/DECISIONS.md` + `docs/ARCHIVE_INDEX.md` 를 먼저 조사한다.
 - **Plan**: `docs/guides/SPEC_TEMPLATE.md` 기준으로 Spec 또는 실행 계획을 먼저 확정하고 사용자 승인을 받는다.
-- **Implement**: 승인 후 구현하고, 완료 전 `.agents/workflows/verify-result.md` 기준으로 검증한다.
+- **Implement**: 승인 후 구현하고, 완료 전 바뀐 파일에 닿는 시험과 `APP_OK` 로 검증한다.
 
 ## 절대 규칙: 성능 회귀 원천 차단
 
@@ -38,7 +38,7 @@
 ## 프로젝트 기본 정보
 
 - **이름**: FOMS (Furniture Order Management System) — 가구 주문 관리 ERP. 워크플로우 RECEIVED → HAPPYCALL → MEASURE → DRAWING → CONFIRM → PRODUCTION → CONSTRUCTION → CS → COMPLETED.
-- **스택**: Flask 2.3 + SQLAlchemy 2.0 + PostgreSQL + Jinja2 + Bootstrap 5 + Vanilla JS. 코드 `foms/`(api·services·web·persistence·platform), 모델 `models.py`, 템플릿 `templates/`, 정적 `static/`. `app.py` 는 앱 초기화만(라우트 추가 금지, 새 API 는 `foms/api/` Blueprint).
+- **스택**: Flask 3.1 + SQLAlchemy 2.0 + PostgreSQL + Jinja2 + Bootstrap 5 + Vanilla JS. 코드 `foms/`(api·services·web·persistence·platform), 모델 `models.py`, 템플릿 `templates/`, 정적 `static/`. `app.py` 는 앱 초기화만(라우트 추가 금지, 새 API 는 `foms/api/` Blueprint).
 - **배포**: Railway(PostgreSQL + Cloudflare R2). 서비스 web·WORKER·FOMS-cron·SIDEFX 4종, 환경변수가 서비스마다 다르다. 브랜치 `deploy`(스테이징) → `production`(운영).
 - **Railway 바깥 문(공개 TCP 프록시) 접근 규칙 (2026-10-22)**: 운영 Redis 바깥 문은 닫혀 있다(DB 바깥 문은 오프사이트 백업 때문에 아직 열림). 운영 DB·Redis 점검·수정은 ① `railway ssh -s <서비스>` 로 컨테이너 안에서 내부망(`*.railway.internal`)으로 한다(가드 ask). ② 바깥 문이 꼭 필요하면 **사용자가** 대시보드 Settings › Networking 에서 TCP 프록시를 만든다(공개 API 에 생성 mutation 없음) → 작업 → `tcpProxyDelete` 로 지운다. Railway CLI 변경·`.proxy.rlwy.net` 접속·backboard GraphQL mutation 은 가드가 ask 한다(`docs/specs/2026-10-22-railway-api-mutation-guard_SPEC.md`). **운영 변경 승인은 대화에서 받는다 — 가드는 안전띠다.**
 - **운영 환경**: Windows 11 — **저장소 문서·예시 명령의 기본 셸은 PowerShell 5.x**(`.cursor/rules/50-win11-shell.mdc` 참고). bash/`&&` 등은 **Claude Code 전용**으로 문서에 명시된 때만 적용한다.
