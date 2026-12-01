@@ -116,6 +116,10 @@ def claim_notes(snap: MarkSnapshot, today: datetime.date, *, mine: bool, crew_ta
     return {"old": old, "handed": handed, "held_note": (handed or old) if need else "", "tag": tag}
 
 
+#: 그 파트 일이 끝난 카드 상태(완료 · 기본 · 손 체크 — 누가 했든). 판 순서 '완료' 묶음 · 파트 계정 '남은 도면' 셈(답 100)이 같이 쓴다.
+FINISHED_STATES = ("done", "basic", "hand")
+
+
 def sort_rank(card: dict[str, Any], part: str) -> int:  # noqa: ARG001 — part: 부르는 쪽 자리(파트마다 같은 규칙이 됐다)
     """판 순서(§8-1 '판 순서' + UI 평가 G2 · D10, 2026-11-29) — 남은 일 앞 · 완료 뒤 · 막힌 카드 맨 뒤 한 묶음.
 
@@ -126,12 +130,12 @@ def sort_rank(card: dict[str, Any], part: str) -> int:  # noqa: ARG001 — part:
     if card.get("block"):
         return 4
     state = card["state"]
-    if state in ("done", "basic", "hand"):
+    if state in FINISHED_STATES:
         return 3
     if state == "need":
         return 1
     return 0
 
 
-__all__ = ["BLOCK_HOLD", "BLOCK_PRE", "BLOCK_REVISE", "claim_notes", "hand_cell", "inspect_block", "order_block",
+__all__ = ["BLOCK_HOLD", "BLOCK_PRE", "BLOCK_REVISE", "FINISHED_STATES", "claim_notes", "hand_cell", "inspect_block", "order_block",
            "sort_rank"]

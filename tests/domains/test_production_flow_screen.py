@@ -133,7 +133,7 @@ def test_chips_two_for_part_three_for_lead_and_board_lists_dropped_orders(client
     part = _page(client, kim, HOME + "?tab=parts&day=none")
     chips = re.findall(r'data-pp-view="(\w+)"[^>]*>([^<]+)<small', part)
     assert [(v, t.strip()) for v, t in chips] == [("all", "남은 도면"), ("done", "완료")]  # '내 작업'만 없앰(답 10) · 내 공정 뺀 수 = '남은 도면'(UI 평가 D4)
-    assert 'data-pp-count="all">2<' in part and f'data-pp-orders="{order.id}"' in part  # 내 카드 한 장이 빠진 판 = 그 날 주문을 같이 받는다
+    assert 'data-pp-count="left">2<' in part and f'data-pp-orders="{order.id}"' in part  # 내 카드 한 장이 빠진 판 = 그 날 주문을 같이 받는다
     lead_html = _page(client, lead, HOME + "?day=none&tab=parts&part=cut")
     assert [t.strip() for _v, t in re.findall(r'data-pp-view="(\w+)"[^>]*>([^<]+)<small', lead_html)] == ["전체 도면", "작업 중", "완료"]
     assert lead_html.count("data-pp-card ") == 3 and "data-pp-orders" not in lead_html  # 반장 판은 아무 카드도 안 빠진다(답 19)

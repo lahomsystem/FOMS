@@ -123,7 +123,7 @@
   function mineNow(card) { return attr(card, 'data-state') === 'need' && attr(card, 'data-picked-me') === '1'; }
   function leave(card) {
     var pane = board.paneOf(card);
-    var all = pane && pane.querySelector('[data-pp-count="all"]');
+    var all = pane && pane.querySelector('[data-pp-count="left"], [data-pp-count="all"]'); // '남은 도면'(답 100 — 담은 장은 아직 안 끝남 = 남은 장 하나)
     if (all) { all.textContent = String(Math.max(0, Number(all.textContent || 0) - 1)); }
     if (card.parentNode) { card.parentNode.removeChild(card); }
     if (pane) { board.applyView(pane); } // 판이 비면 빈 화면 글

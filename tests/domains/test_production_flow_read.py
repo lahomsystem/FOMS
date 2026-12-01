@@ -215,7 +215,7 @@ def test_part_board_drops_my_and_co_working_cards_keeps_others_and_my_done(clien
     pane = page["part_board"]["panes"][_tomorrow()]
     assert [c["key"] for c in pane["cards"]] == [k[4], k[2], k[3]]  # 미정 → 남이 담은 → 내가 끝낸(완료 칩에 남음)
     assert pane["mine_out"] == 2  # 내가 담은 0 · 같이 작업하는 1
-    assert pane["counts"] == {"all": 3, "need": 0, "done": 1, "unseen": 1}  # 전체 도면 = 뺀 수
+    assert pane["counts"] == {"all": 3, "need": 0, "done": 1, "unseen": 1, "left": 2}  # 전체 도면 = 뺀 수 · 남은 = 끝난 k3 뺌(12-01 답 100)
     assert pane["bulk"] == 1  # [남은 N장 모두 기본] = 안 본 장 그대로(담은 장은 원래 안 셈)
     taken = next(c for c in pane["cards"] if c["key"] == k[2])
     assert taken["badge"] == "taken" and taken["taken_by_other"]  # 남이 담은 카드는 그대로 [같이 작업](답 5)

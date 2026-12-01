@@ -80,7 +80,7 @@ def test_elsewhere_cards_fold_into_one_closed_summary_line(client, cohort):
     assert inside.count("data-pp-elsewhere ") == 2  # 남의 공장 칸은 접힘 안
     own = re.findall(r'data-pp-card data-order-id="%d"' % seed.id, html)
     assert len(own) == 3 and "data-pp-card " not in block  # 내 공장 칸은 접힘 밖 · 칸 숫자 계약 그대로
-    assert 'data-pp-count="all">3<' in html
+    assert 'data-pp-count="left">3<' in html  # 파트 계정 '남은 도면'(12-01 답 100 — 내 공장 세 장 모두 안 끝남)
 
 
 def test_fold_css_touch_target_focus_and_tab_hiding():

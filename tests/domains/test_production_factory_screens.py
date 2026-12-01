@@ -139,7 +139,7 @@ def test_board_puts_own_factory_first_and_other_factory_behind(client, cohort):
     assert own == list(seed.keys[:3]) and other == list(seed.keys[3:])
     assert html.index("data-pp-card ") < html.index(f'<h3 class="pp-otherg">{F2} 작업 2장 <span class="pp-fold__go" aria-hidden="true">›</span></h3></summary>') < html.index("data-pp-elsewhere ")
     assert html.count(CHIP_CSS) == 1  # 2공장 그림이 켜진 화면만 칩 모양을 싣는다
-    assert 'data-pp-count="all">3<' in html  # 칸 숫자는 내 공장 카드만
+    assert 'data-pp-count="left">3<' in html  # 칸 숫자는 내 공장 카드만(파트 계정 '남은 도면' — 12-01 답 100)
     block = html[html.index('<section class="pp-elsewhere"'):html.index("</section>", html.index('<section class="pp-elsewhere"'))]
     assert "data-pp-act" not in block and "data-pp-card" not in block  # 누름 없음
     assert f'{F2} <span data-pp-elsewhere-text>최가은 작업 중</span>' in block  # 칩은 공장 이름만('작업' 두 번 → 한 번, 생산 비평 C29)

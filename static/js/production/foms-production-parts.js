@@ -78,13 +78,13 @@
   // unseen = [남은 N장 모두 기본] 숫자(막힌 안 본 장은 뺀다 — 창 목록 bulkCards 와 같은 기준), look = '안 본 도면 N장' 글(같은 기준, 11-26)
   // 주문 카드('도면 없음', data-order-card — 2026-11-28 흐름 §3-5)는 일괄 기본 밖(서버 bulk_count 와 같은 기준)
   function bulkable(card) { return attr(card, 'data-state') === 'none' && !attr(card, 'data-pp-block') && attr(card, 'data-order-card') !== '1'; }
-  function membership(card) {
+  function membership(card) { // left = 파트 계정 '남은 도면' — 그 파트 일이 끝난 장(완료 · 기본 · 손 체크, 누가 했든)은 뺀다(답 100, 서버 counts.left)
     var st = attr(card, 'data-state');
-    return { need: attr(card, 'data-in-need') === '1' ? 1 : 0, done: attr(card, 'data-in-done') === '1' ? 1 : 0,
+    return { need: attr(card, 'data-in-need') === '1' ? 1 : 0, done: attr(card, 'data-in-done') === '1' ? 1 : 0, left: /^(done|basic|hand)$/.test(st) ? 0 : 1,
       unseen: bulkable(card) ? 1 : 0, look: bulkable(card) ? 1 : 0 };
   }
   function bumpCounts(pane, before, after) {
-    ['need', 'done', 'unseen'].forEach(function (k) {
+    ['need', 'done', 'unseen', 'left'].forEach(function (k) {
       var delta = after[k] - before[k];
       if (!delta) { return; }
       toArr(pane.querySelectorAll('[data-pp-count="' + k + '"]')).forEach(function (n) {
@@ -101,7 +101,7 @@
       if (look) { text.appendChild(el('b', '', String(look))); text.appendChild(document.createTextNode('장')); }
     }
     var bulk = pane.querySelector('[data-pp-act="bulk"]');
-    if (bulk) { bulk.hidden = !left; var all = bulk.querySelector('[data-pp-all]'); if (all) { all.hidden = left === 1; } } // 한 장이면 "남은 1장 기본"(D6 ①)
+    if (bulk) { bulk.hidden = !left; var all = bulk.querySelector('[data-pp-all]'); if (all) { all.hidden = left === 1; } } // 한 장이면 "미정 1장 기본"(D6 ①)
   }
   // 카드 단추 칸 — 템플릿(home_parts.html pp_act)과 같은 규칙. 새 칸(손 체크 · 막힘 · 내 작업 한 층)은 claim, 안 봄 · 작업 필요 · 완료 칸은
   // crew(여러 명 — 이름 줄은 서버 글, 안 봄 = [기본][작업 시작] + 반장 · 관리자 [<파트> 완료] 11-27)가 그린다.

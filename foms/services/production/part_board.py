@@ -45,7 +45,7 @@ from foms.services.production.part_board_ctx import MarkIndex, SheetIndex, board
 from foms.services.production.part_board_ctx import fetch_part_marks, index_marks  # noqa: F401 — 옛 import 자리(시험 · 다른 모듈)
 from foms.services.production.part_card_crew import card_crew
 from foms.services.production.drawing_notes_read import card_note
-from foms.services.production.part_card_state import claim_notes, inspect_block, order_block, sort_rank
+from foms.services.production.part_card_state import FINISHED_STATES, claim_notes, inspect_block, order_block, sort_rank
 from foms.services.production.part_mark_rules import MarkSnapshot, mark_payload
 from foms.services.production.change_tag import card_alerts, change_tag
 from foms.services.production.steps import REWORK_KEYS, REWORK_STEPS, rework_pick
@@ -338,12 +338,17 @@ def sort_cards(cards: list[dict[str, Any]], part: str, mine: bool = False) -> li
 
 
 def card_counts(cards: list[dict[str, Any]]) -> dict[str, int]:
-    """칸 숫자 — 전체 도면 · 작업 필요 · 완료 · 안 본(안 고른) 장. 캡과 무관하게 모든 카드에서 센다."""
+    """칸 숫자 — 전체 도면 · 작업 필요 · 완료 · 안 본(안 고른) 장 · 남은 장. 캡과 무관하게 모든 카드에서 센다.
+
+    ``left`` = 파트 계정 태블릿 판 '남은 도면' — 이 파트 일이 끝난 장(완료 · 기본 · 손 체크 — 누가 했든, 판 순서의 '완료' 묶음
+    :func:`~foms.services.production.part_card_state.sort_rank` 와 같은 셈)을 뺀 장(사장님 2026-12-01 답 100 "숫자를 진짜 남은 장으로").
+    """
     return {
         "all": len(cards),
         "need": sum(1 for c in cards if c["in_need"]),
         "done": sum(1 for c in cards if c["in_done"]),
-        "unseen": bulk_count(cards),  # '안 본 도면 N장' = [남은 N장 모두 기본] 숫자(막힌 장 뺌, 사장님 2026-11-26)
+        "unseen": bulk_count(cards),  # '안 본 도면 N장' = [미정 N장 모두 기본] 숫자(막힌 장 뺌, 사장님 2026-11-26)
+        "left": sum(1 for c in cards if c["state"] not in FINISHED_STATES),
     }
 
 
