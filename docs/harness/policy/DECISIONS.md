@@ -10,6 +10,12 @@
 
 ---
 
+### [2026-12-01] 인벤토리 JSON 을 커밋하지 않는다 — 문지기는 시험 코드의 기준값 한 줄
+- **키워드**: 인벤토리, inventory, failopen, EXTERNAL, UNAUDITED, _EXTERNAL_BASELINE, _KNOWN_UNAUDITED, refresh_inventories, 줄 번호 맞춤
+- **결정**: `docs/harness/foms_{failopen,order_mutation_writer,state_writer,orm_bypass_write,audit_coverage}_inventory.json` 과 `tools/harness/refresh_inventories.py` 를 지웠다. 시험은 그 자리에서 코드를 훑어 판정한다. "커밋해 둔 JSON 과 견주기"에 기대던 문지기 셋은 시험 코드 안의 기준값으로 바꿨다 — `test_rev_99.py` `_EXTERNAL_BASELINE = 34`, `test_state_guard.py` `_EXTERNAL_BASELINE = 19`, `test_audit_coverage_inventory.py` `_KNOWN_UNAUDITED`(이름 3개). 늘면 빨강, 줄면 "낮춰 굳혀라"고 알려 주는 빨강이다.
+- **이유**: 9월 11일 이후 커밋의 15%(408건)가 이 JSON 을 건드렸고 줄 번호만 맞추는 커밋이 9월 8 → 10월 12 → 11월 42건이었다. 기준이 JSON 인데 그 JSON 을 푸시 전 도구가 자동으로 다시 만들어, 새로 생긴 것이 그대로 새 기준이 됐다(기록 없는 쓰기 라우트 0 → 3건, 정본 밖 주문 직접 쓰기 24 → 34건). 같은 저장소에서 새지 않은 문지기는 시험 코드의 숫자 한 줄인 `_SWALLOW_BASELINE`(180 → 159)뿐이었다. 사용자 결정(12-01, 고른 답 그대로): "진짜로 막게 해요".
+- **영향**: `tests/domains/test_{failopen_inventory,rev_99,state_guard,table_version_counter,confirm_drawing_gate,audit_coverage_inventory}.py`, `tools/harness/*_scan.py` 5개(실행하면 수치만 찍는다), `tools/ops/check_foms_remediation_readiness.py`. 새 쓰기 라우트에 기록을 안 달거나 정본 엔진 밖에서 주문을 직접 고치면 이제 시험이 빨개진다. `pre_push_smoke.ps1` 의 인벤토리 단계는 도구가 없어 `[SKIP]` 으로 지나간다(블록 자체는 PC 에서 지운다). 설계서 `docs/specs/2026-11-30-inventory-no-snapshot_SPEC.md`.
+
 ### [2026-11-30] 하네스 걷어내기 3차 — 부르는 곳 없는 도구 · 쓰기 전용 기록 · Cursor 용 훅 삭제
 - **키워드**: 하네스, ablation, 걷어내기, Cursor, SESSION_LOG, EDIT_LOG, COMPACT_CHECKPOINT, ctx_gate, 인벤토리, perf 스킬
 - **결정**: ① 부르는 곳이 없는 도구 · 문서(문서 꾸러미 도구와 프로필, `.agents/workflows`, `audit_skills.py`, `ptc_workspace_*.ps1`, 운영 안내서, `/status` 명령)를 지웠다. ② Claude 훅에서 `SESSION_LOG` · `EDIT_LOG` · 압축 전 체크포인트 · Stop 훅의 인벤토리 다시 만들기를 뺐다. ③ Cursor 용 훅 11개 · 규칙 5개를 지우고 성능 점검 스킬은 `.claude/skills/` 로 옮겼다. `ctx_gate` 는 그대로 둔다.

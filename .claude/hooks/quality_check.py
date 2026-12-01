@@ -5,8 +5,8 @@ track_edits.py가 기록한 pending `.py` 편집이 있으면 `import app`을 �
 성공하면 pending을 클리어한다. pending이 없으면 무출력 통과한다.
 
 2026-11-30 걷어내기 3차: 인벤토리 자동 재생성을 제거했다 — 줄 번호까지 그대로 다시 쓰고
-"커밋에 포함하라"고 시켜, 줄 번호만 바뀐 것은 되돌리는 `tools/harness/refresh_inventories.py`
-(pre_push_smoke 단계)와 반대로 움직였다. 인벤토리는 푸시 전 그 도구 하나가 맞춘다.
+"커밋에 포함하라"고 시켰다. 같은 날 묶음 4에서 인벤토리를 커밋하는 일 자체를 없앴다
+(시험이 그 자리에서 훑는다 — docs/specs/2026-11-30-inventory-no-snapshot_SPEC.md).
 
 훅 자체 오류(subprocess timeout, JSON 깨짐 등)는 fail-open 하되 로그를 남긴다.
 """

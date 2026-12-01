@@ -1,8 +1,13 @@
 """AUDIT-LOG P4 C2: 쓰기 라우트 감사 커버리지 드리프트 게이트.
 
 배선(C1)은 한 번 채우면 끝나는 일이 아니다. 새 쓰기 라우트가 기록 없이 들어오면 커버리지는
-조용히 다시 떨어진다(운영 실측: 172개 중 102개가 그렇게 쌓였다). 그래서 인벤토리를 커밋해
-두고 **UNAUDITED 집합이 커지면 red** 로 만든다 — 줄어드는 것은 언제나 허용한다.
+조용히 다시 떨어진다(운영 실측: 172개 중 102개가 그렇게 쌓였다). 그래서 기록 없는 라우트를
+이름으로 못 박아 두고(``_KNOWN_UNAUDITED``) **그 밖에 새로 생기면 red** 로 만든다 — 줄어드는
+것은 언제나 허용한다.
+
+2026-11-30: 기준이 커밋해 둔 인벤토리(JSON)였는데, 그 JSON 을 푸시 전 도구가 자동으로 다시
+만들어 새 UNAUDITED 가 그대로 기준이 됐다(8월 25일 0건 → 11월 30일 3건). JSON 은 없애고
+시험이 그 자리에서 훑는다. 기준은 이 파일의 상수 하나다.
 
 새 라우트를 추가하는 사람에게 남는 선택지는 둘뿐이다:
 
@@ -23,20 +28,29 @@ import pytest
 from tools.harness import audit_coverage_scan as scanner
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
-_INVENTORY_PATH = _REPO_ROOT / "docs" / "harness" / "foms_audit_coverage_inventory.json"
 _ALLOWLIST_PATH = _REPO_ROOT / "docs" / "harness" / "foms_audit_coverage_allowlist.json"
 
-
-@pytest.fixture(scope="module")
-def inventory() -> dict:
-    """커밋된 커버리지 인벤토리."""
-    return json.loads(_INVENTORY_PATH.read_text(encoding="utf-8"))
+#: 기록(`log_access` 등) 없이 쓰는 라우트 — 이미 들어와 있는 빚. ``(파일, endpoint)``.
+#: **여기에 없는 것이 새로 생기면 red.** 고칠 길은 둘이다: 감사 writer 를 부르거나, 기록할 가치가
+#: 없다면 allowlist 에 사유를 적어 올린다. 이 목록에 더하는 것은 "기록 없이 둔다"는 결정이므로
+#: 까닭을 옆에 적는다. 기록을 달아 빚을 갚았으면 여기서 지운다(안 지우면 red 로 알려 준다).
+_KNOWN_UNAUDITED: frozenset[tuple[str, str]] = frozenset({
+    ("foms/api/brain_chat.py", "brain_chat_ask_team"),  # 2026-11-15 `ce5846005` 로 들어옴
+    ("foms/api/drawing/erp_orders_item_cancel.py", "api_order_item_cancel_after_confirm"),  # 2026-10-12 `6ea33849b`
+    ("foms/api/partner/notices.py", "ack_notice"),  # 2026-11-02 `cefc12c0a`
+})
 
 
 @pytest.fixture(scope="module")
 def fresh_scan() -> list[dict]:
-    """현재 코드 기준 재스캔 결과."""
+    """현재 코드 기준 스캔 결과."""
     return scanner.scan()
+
+
+@pytest.fixture(scope="module")
+def inventory(fresh_scan) -> dict:
+    """그 자리에서 훑어 만든 인벤토리 문서(커밋본은 2026-11-30 에 없앴다)."""
+    return scanner.build_inventory(fresh_scan)
 
 
 def _keys(records) -> set[tuple[str, str]]:
@@ -44,41 +58,23 @@ def _keys(records) -> set[tuple[str, str]]:
     return {(r["path"], r["endpoint"]) for r in records}
 
 
-def _lineno_free(records) -> list[dict]:
-    """lineno 를 뺀 정렬된 레코드(순수 줄 이동이 게이트를 흔들지 않게)."""
-    stripped = [{k: v for k, v in r.items() if k != "lineno"} for r in records]
-    return sorted(stripped, key=lambda r: (r["path"], r["endpoint"]))
+def test_unaudited_set_does_not_grow(fresh_scan):
+    """기록 없는 쓰기 라우트가 ``_KNOWN_UNAUDITED`` 밖으로 늘지 않는다(핵심 게이트).
 
-
-def test_inventory_matches_fresh_scan(inventory, fresh_scan):
-    """커밋된 인벤토리 == 현재 코드 스캔(줄 번호 무관).
-
-    새 쓰기 라우트·분류 변경이 있으면 red 다. 해소는
-    ``python tools/harness/audit_coverage_scan.py`` 재생성.
+    기록하던 라우트가 기록을 잃는 것도 여기서 잡힌다 — 기록을 잃으면 UNAUDITED 가 되고,
+    그 이름은 목록에 없다.
     """
-    assert _lineno_free(inventory["routes"]) == _lineno_free(fresh_scan), (
-        "커버리지 인벤토리 드리프트 — tools/harness/audit_coverage_scan.py 로 재생성하라"
-    )
-
-
-def test_unaudited_set_does_not_grow(inventory, fresh_scan):
-    """기록 없는 쓰기 라우트가 baseline 밖으로 늘지 않는다(핵심 게이트)."""
     fresh_unaudited = _keys(r for r in fresh_scan if r["classification"] == "UNAUDITED")
-    pinned = _keys(inventory["unaudited_sites"])
-    added = sorted(fresh_unaudited - pinned)
+    added = sorted(fresh_unaudited - _KNOWN_UNAUDITED)
     assert not added, (
-        "감사 기록 없는 쓰기 라우트가 새로 생겼다: "
+        "감사 기록 없는 쓰기 라우트가 새로 생겼다(또는 기록을 잃었다): "
         f"{added}. log_access(...) 로 행위자·대상을 남기거나, 기록할 가치가 없다면 "
         "docs/harness/foms_audit_coverage_allowlist.json 에 사유와 함께 올려라."
     )
-
-
-def test_audited_routes_never_regress(inventory, fresh_scan):
-    """이미 기록하던 라우트가 기록을 잃지 않는다(배선 제거 감지)."""
-    pinned_audited = _keys(r for r in inventory["routes"] if r["classification"] == "AUDITED")
-    fresh_audited = _keys(r for r in fresh_scan if r["classification"] == "AUDITED")
-    lost = sorted(pinned_audited - fresh_audited)
-    assert not lost, f"감사 기록을 잃은 라우트: {lost}"
+    repaid = sorted(_KNOWN_UNAUDITED - fresh_unaudited)
+    assert not repaid, (
+        f"기록 없는 라우트가 줄었다: {repaid}. 좋다 — 이 파일의 _KNOWN_UNAUDITED 에서 지워 굳혀라."
+    )
 
 
 def test_every_exemption_has_a_reason():
@@ -100,7 +96,7 @@ def test_exemptions_point_at_real_routes(fresh_scan):
 
 
 def test_baselines_and_counts_are_consistent(inventory):
-    """인벤토리 자체가 자기모순이 없다(손으로 고친 흔적 감지)."""
+    """스캐너가 만든 인벤토리 문서가 자기모순이 없다(집계 코드 회귀 방지)."""
     routes = inventory["routes"]
     assert inventory["baselines"]["total"] == len(routes)
     assert inventory["baselines"]["unaudited"] == len(inventory["unaudited_sites"])

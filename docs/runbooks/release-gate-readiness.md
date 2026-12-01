@@ -46,7 +46,7 @@ python tools/ops/check_foms_remediation_readiness.py --skip-service   # worker �
 | `data_coverage` | data | 필수 seed/reference JSON 존재·정상 파싱(형태만, 값 미검사) |
 | `enforcement_flags` | artifact | `REV_IF_MATCH_ENFORCED`·`WRITE_GUARD_ENABLED` 이 well-formed(미설정=안전 기본) |
 | `api_leak` | artifact | response `str(e)` 500 leak 이 inventory baseline 무성장 + raw `print_exc` 0 |
-| `broad_catch` | artifact | failopen inventory + live scan 의 unclassified(silent broad catch) 0 |
+| `broad_catch` | artifact | failopen live scan 의 unclassified(silent broad catch) 0 |
 | `workers` | service | SIDEFX(DELIVERY/EXPIRY_SCAN/RETENTION) + CHANNEL(CHANNEL_CREATE) readiness green |
 
 ## 4. 배포 준비 절차

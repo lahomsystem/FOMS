@@ -3,6 +3,7 @@
 
 | 날짜 | 작업 | 수정 파일 | 커밋 |
 |------|------|-----------|------|
+| 2026-12-01 | **인벤토리 JSON 을 커밋하지 않는다(걷어내기 3차 묶음 4)** — 코드 훑은 결과 JSON 5개(325KB)와 `refresh_inventories.py` 삭제. 시험이 그 자리에서 훑는다. 새던 문지기 셋(정본 밖 주문 · 단계 직접 쓰기, 기록 없는 쓰기 라우트)은 시험 코드의 기준값 한 줄로 — 일부러 깨뜨려 빨개지는 것 확인. 설계서 `docs/specs/2026-11-30-inventory-no-snapshot_SPEC.md` | `tests/domains/test_rev_99.py` · `test_state_guard.py` · `test_audit_coverage_inventory.py` 외 | 이 커밋 |
 | 2026-11-30 | **하네스 걷어내기 3차** — 부르는 곳 없는 도구 · 문서, Claude 훅의 쓰기 전용 기록(`SESSION_LOG` · `EDIT_LOG` · 압축 전 체크포인트 · Stop 훅 인벤토리 다시 만들기), Cursor 용 훅 11개 · 규칙 5개를 지움. 성능 점검 스킬은 `.claude/skills/` 로 이동. `ctx_gate` 유지(사용자 결정). 81개 파일 −4,938줄. 하네스 시험 534 통과. 설계서 `docs/specs/2026-11-30-harness-cleanup-v3_SPEC.md` | `.claude/hooks/*` · `tools/harness/hook_log_utils.py` · `.cursor/`(삭제) 외 | `e288a3246` · `73f2ecee6` · `8a8319208` · `75cddd1d9` |
 | 2026-11-24 | **영발 PUSH 422 고침** — 채널톡이 block 글을 마크업으로 읽어 본문의 `<` `>` 가 있으면 "block value not parsable" 로 전송 거절. 줄마다 `<` `>` 를 전각 ＜＞ 로 바꿈(`&` 는 그대로). 블록 쓰는 모든 PUSH 길(영발·도면방·AS·실측·긴급·당일 자동·초안)이 같은 함수라 함께 막힘. 남은 위험: 블록 수 상한 없음. 운영 PR #914 | `foms/services/channel_policy.py` | e5ff42b02 |
 | 2026-11-23 | **할인 금액 칸 덧셈·뺄셈 식** — 사용자 요청. 할인 금액 칸에 `50000-10000` · `1000+300` 식을 적을 수 있고, 칸을 벗어나면 최종 금액만 남음(사용자 지적: 칸엔 최종 금액만). 잔금은 결과 금액으로 계산. 서버 `eval_discount_expr` 가 `expr` 이 오면 다시 계산(지금 화면은 expr 안 보냄). 스테이징 실화면 확인(잔금 1,000,000 → 960,000). 운영 PR #908 · #909 | `static/js/orders/erp-discount-items.js` · `foms/services/orders/discount_items.py` | 84c2cc79c · 79e6b3823 |
