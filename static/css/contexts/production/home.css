@@ -1021,6 +1021,9 @@
   html[data-foms-fs] .foms-prod-home__bar:not(.pp-vtop) { flex-wrap: wrap; }
   .foms-prod-home__nav { gap: 0; padding: 0; border: 1px solid var(--fph-line2); border-radius: 10px; background: var(--fph-surface); }
   .foms-prod-home__navtab { justify-content: center; padding: 0 14px; border-radius: 0; border-right: 1px solid var(--fph-line2); }
+  /* '불량' 탭 스위치가 켜지면 탭이 하나 늘어 글자 100% 에서 위 줄 공장 표가 밀렸다(시안 1280×800: 8px 넘침 · '1공장' 표 0px) —
+     양옆 여백만 줄인다(글 · 높이 48px · 색 그대로, 사장님 답 141 — 숫자 뒤 '건 · 장' 빼기는 home_body.html). 꺼짐이면 클래스가 없다. */
+  .foms-prod-home__nav--tight .foms-prod-home__navtab { padding: 0 9px; }
   .foms-prod-home__navtab:last-child { border-right: 0; }
   .foms-prod-home__navtab.is-on, .foms-prod-home__navtab.is-on:hover, .foms-prod-home__navtab.is-on:focus-visible { background: var(--fph-brand); color: #fff; box-shadow: none; }
   .foms-prod-home__navtab.is-on small, .foms-prod-home__navtab.is-on small.is-hot { color: inherit; } /* 흐림 없음 — 흰 글 4.81(C12) */
