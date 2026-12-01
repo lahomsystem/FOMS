@@ -28,6 +28,9 @@
 .fpf-order:not(.is-full) .pp-grid { grid-template-columns: minmax(0, 1fr); }
 /* 띠 거르기(화면만 — 요청 없음): 고른 날 밖 카드. 칸 단추 거르기(hidden)와 따로라 서로 덮지 않는다 */
 .fph-parts .pp-card.fpf-off { display: none; }
+/* 다시 시작 카드(사장님 2026-12-01 답 98) — 카드 꼴 그대로, 단추 하나 "도면이 바뀌었어요 — 다시 시작"(진한 파랑 · 56px 키 그대로).
+   좁은 칸 · 큰 글자에서는 낱말에서만 두 줄로(칸 밖으로 안 넘침 — [조립 없음] · [같이 작업]과 같은 꺾기) */
+.fpf-mine .pp-restart { padding: 0 8px; white-space: normal; word-break: keep-all; line-height: 1.15; text-align: center; }
 
 /* ── '작업 중': 세 칸 — 카드 한 장 묶음은 한 칸, 둘 이상 · 미정 · 빈 글은 한 줄 전체(시안 ④ '가') ── */
 .fpf-crew { padding: 4px 16px 24px 12px; }

@@ -4,7 +4,8 @@
  *   카드 칸(render — 안 봄 · 작업 필요 · 완료 상태, 템플릿 home_parts.html pp_act 와 같은 규칙): 안 봄 = [기본][재단 시작](재단) ·
  *     [<파트> 시작](옛 [작업 시작], 11-27 — 반장 · 관리자도 시작만, 11-28 흐름) · 남이 작업 중 = [이름 칸 ›][같이 작업] ·
  *     내 몫만 완료 = "재단 1/2 완료 · 김재단 작업 중"('완료' 칸, 되돌리기 줄 "재단 1/2 완료") · 반장 · 관리자 = 이름 칸(둘째 줄 "재단 1/2 완료") +
- *     [재단 완료] · 보기만 = "이시영 · 김재단 작업 중" · 완료 = "재단 완료 · 이시영 · 김재단".
+ *     [재단 완료] · 보기만 = "이시영 · 김재단 작업 중" · 완료 = "재단 완료 · 이시영 · 김재단". '내 공정' 다시 시작 카드(data-pp-restart = 서버 글,
+ *     2026-12-01 답 98 · 104) = 단추 하나(미정이면 take · 남이 작업 중이면 join — parts.js 가 몸에 restart 를 싣는다).
  *   창 글(plan — 창 그리기 foms-production-parts-modal.js 가 먼저 부른다): [같이 작업] 창 · [담당 바꾸기] 누구와(바꿀 수 있는 사람이
  *     둘 이상일 때만 고르기 창, 완료를 누른 사람은 빠짐 — 파트 계정은 하나면 지금 동작 그대로) · 반장 고르기([담당 바꾸기 ›] = 늘 다음 창
  *     "누구에게 줄까요?"(-parts-give.js, 11-28 — 바꿀 사람이 둘 이상이면 자리 고르기 · [다음] 먼저) [대신 완료] [같이 작업](Q22) [{이름} 시작 취소]) · 남은 사람이 있는 [완료] · [시작 취소] · 되돌리기.
@@ -71,6 +72,11 @@
     var cr = of(card);
     var head = cr.head || (o.mine ? '다른 사람 작업 중' : '작업 중');
     var canUndo = o.writable && (!o.mine || attr(card, 'data-done-me') === '1');
+    var again = attr(card, 'data-pp-restart'); // 다시 시작 카드 — 템플릿 pp_act 와 같은 규칙(내 몫이 생기면 보통 칸으로)
+    if (again && o.writable && (st === 'none' || st === 'need') && (cr.me || 'none') === 'none') {
+      box.appendChild(el('button', 'foms-prod-home__btn foms-prod-home__btn--pri pp-act pp-restart', again, st === 'need' ? 'join' : 'take'));
+      return true;
+    }
     if (st === 'none') { // 안 봄 · 미정 = 시작만 — 재단 [기본][재단 시작] · 조립 [조립 없음][조립 시작](o.cut = 기본이 되는 파트), 그 밖 [엣지 시작] 하나.
       // 반장 · 관리자도 같은 꼴(2026-11-28 흐름 §3-3 — 바로 완료 check 는 [<파트> 시작] 확인 창 안 작은 글, parts-modal.js)
       if (!o.writable) { return true; } // 보기만 = 단추 없음

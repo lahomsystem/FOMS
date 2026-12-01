@@ -47,7 +47,7 @@
                {%- if flag_pen_record and c.note %} data-note-v="{{ c.note.version }}" data-note-by="{{ c.note.by }}" data-note-at="{{ c.note.at }}" data-note-url="{{ c.note.view_url }}"{% endif %}
                {%- if flag_pen_record and c.note_old %} data-note-old="1"{% endif %}
                {%- if c.part is defined %} data-part="{{ c.part }}" data-part-label="{{ c.part_label }}" data-day="{{ c.day_key }}"{% endif %}{% if c.order_card %} data-order-card="1"{% endif %}
-               {%- if c.finish %} data-pp-finish="{{ c.finish | tojson | forceescape }}"{% endif %}>
+               {%- if c.finish %} data-pp-finish="{{ c.finish | tojson | forceescape }}"{% endif %}{% if c.restart %} data-pp-restart="{{ c.restart }}"{% endif %}>
         {#- '도면 없음' 카드(도면이 0장인 주문 한 장, key @order — 설계서 2026-11-28 흐름 §3-5): 그림 칸 · 번호 칸 = "도면 없음"(누를 것 없음),
             크게 보기 · 펜 기록 · [도면 수정 요청] 없음, 나머지 줄 · 단추 · 카드 키는 보통 카드와 같다 #}
         {% if c.order_card %}<span class="pp-img pp-none">도면 없음</span>
@@ -97,7 +97,12 @@
 {%- set head = cr.head or ('다른 사람 작업 중' if pb.mine else '작업 중') -%}
 {%- set half = (pb.part_label ~ ' ' ~ cr.d ~ '/' ~ cr.n ~ ' 완료') if cr.d else '' -%}
 {%- set can_undo = pb.writable and (c.done_by_me or not pb.mine) -%}
-{%- if c.state == 'hand' -%}
+{#- '내 공정' 다시 시작 카드(c.restart — 사장님 2026-12-01 답 98 · 104, my_steps): 도면이 바뀌어 새 도면에 내 줄이 없는 장 = 단추 하나
+   "도면이 바뀌었어요 — 다시 시작"(새 도면이 미정이면 시작 take, 남이 작업 중이면 같이 작업 join — 누르면 옛 줄 내 몫을 닫는다, 몸 restart).
+   막힌 주문은 지금 막힌 칸. 판 JS(parts-crew.js render)가 같은 규칙으로 다시 그린다 -#}
+{%- if c.restart and pb.writable and c.state in ('none', 'need') -%}
+  {%- if c.block -%}{{ pp_block(c) }}{%- else -%}<button type="button" class="foms-prod-home__btn foms-prod-home__btn--pri pp-act pp-restart" data-pp-act="{{ 'join' if c.state == 'need' else 'take' }}">{{ c.restart }}</button>{%- endif -%}
+{%- elif c.state == 'hand' -%}
 <button type="button" class="fph-wi pp-act pp-st-done pp-hand" aria-disabled="true" aria-describedby="pp-why-{{ c.order_id }}-{{ c.no }}" data-pp-why="{{ c.hand.why }}"><span>{{ c.hand.text }}</span><small>작업 시트에서 완료</small></button>
 {%- elif c.state == 'none' -%}
   {#- 미정 · 안 본 도면 = 시작만(설계서 2026-11-28-production-my-steps-flow §3-3, 사장님 답 1 · 8 · 14): 재단 · 조립 [기본][재단 시작] 한 줄,
