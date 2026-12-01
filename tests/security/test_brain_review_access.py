@@ -20,7 +20,11 @@ from foms.services.brain.store import current_object
 from foms.services.orders.order_mutation_policy import load_policy_manifest
 from foms.services.request_write_guard import _CSRF_SALT, _CSRF_SESSION_KEY
 from models import SecurityLog
+import foms.api.brain_review as brain_review_api
+import foms.web.brain as brain_web
 from tests.support.brain_review_support import review_world
+from tests.support.brain_screen_support import TODAY
+from tests.support.brain_support import NOW
 
 READS = ("/api/brain/inbox", "/api/brain/inbox/count", "/api/brain/recheck")
 WRITES = {
@@ -50,7 +54,12 @@ def _client(app, user_id):
 
 
 @pytest.fixture
-def ids(app):
+def ids(app, monkeypatch):
+    # 합성 재료는 NOW(2026-11-02) 기준이라 길(API · 화면)의 시계도 그날에 묶는다. 실제 달력을 쓰면 '도면 마감 규칙'
+    # (확인한 날 2026-10-01, 주기 180일)이 2027-03-23 부터 다시 확인 목록에 들어 수 · 목록 시험 둘이 깨진다.
+    for module in (brain_review_api, brain_web):
+        monkeypatch.setattr(module, "now_utc_naive", lambda: NOW)
+        monkeypatch.setattr(module, "get_today_kst", lambda: TODAY)
     world = review_world(db_session)
     return {"people": {n: u.id for n, u in world["people"].items()}, "changes": world["changes"]}
 

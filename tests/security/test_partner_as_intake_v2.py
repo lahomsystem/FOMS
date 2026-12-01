@@ -8,6 +8,7 @@ from __future__ import annotations
 import copy
 import datetime
 import io
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -259,7 +260,8 @@ def test_completed_as_shows_reception_and_completion_history(app, world, pushes)
     history = html[html.index("data-pp-as-history"):]
     assert "1번째 AS" in history and "접수 내역" in history and "완료 내역" in history
     assert "문 3짝 처짐" in history and "고친 기록 1번" in history and "문 2짝 처짐" in history
-    assert "1차 완결" in history and "완료 2026-" in history
+    # 완료 날짜는 실제 시계로 찍힌다 — 해를 글자로 못 박으면 다음 해 1월 1일부터 깨진다("완료 2026-" 이었다).
+    assert "1차 완결" in history and re.search(r"완료 \d{4}-\d{2}-\d{2}", history)
     # 판정 사유 · 완료 메모는 우리 내부 글(2026-10-19 이력 탭 결정) — 결과(몇 차 완결)만 보인다.
     assert "경첩 3개 교체" not in html and "고객 확인 끝" not in html
     assert 'alt="after.jpg"' in history  # 처리 사진
