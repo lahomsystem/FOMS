@@ -137,7 +137,7 @@ def test_d4_control_new_and_finished_rework_rows_have_no_tag(client):
     css = (ROOT / "static/css/contexts/production/home.css").read_text(encoding="utf-8")
     body = _rule(css, ".fph-dr__pr em.fph-rwk")
     assert "color: var(--fph-danger)" in body and "background: var(--fph-danger-50)" in body  # 카드 · 시트 표와 같은 빨강, 무채색 아님
-    assert "css/contexts/production/home.css') }}?v=20261201cx" in STYLES
+    assert "css/contexts/production/home.css') }}?v=20261201ts" in STYLES
 
 
 # ── 답 109(D5) 상차일 지난 주문 시공 칩 '내일' ──────────────────────────────────────────────────
@@ -315,8 +315,8 @@ def test_115_loading_day_head_splits_ship_and_load(client):
     pane = html.split(f'data-foms-home-daypane="{_iso(2)}"')[1]
     assert _head(pane).startswith("출고 2 · 상차 1 · 만들 것 3 · ")
     strip = html.split(f'data-foms-home-daybtn="{_iso(2)}"', 1)[1]
-    # 띠 뒤 숫자 = 상차까지 센 3 + 아래 '상차 1 포함'(사장님 12-01 "상차는 실제 생산 하는거니깐 카운팅을 같이" · "'상차 1' 글은 남기기")
-    assert re.search(r'<span class="fph-sd__n"><b>3</b><small> / 3</small><small class="fph-sd__ld">상차&nbsp;1 포함</small></span>', strip)
+    # 띠 뒤 숫자 = 상차까지 센 3 + 아래 '상차 1'('포함' 꼬리는 "글을 줄여 한 줄로"로 뺐다 — 사장님 12-01 "상차는 실제 생산 하는거니깐 카운팅을 같이" · "'상차 1' 글은 남기기")
+    assert re.search(r'<span class="fph-sd__n"><b>3</b><small> / 3</small><small class="fph-sd__ld">상차&nbsp;1</small></span>', strip)
 
 
 def test_115_control_plain_day_and_build_only_notice_count_as_build(client):

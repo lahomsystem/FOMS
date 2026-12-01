@@ -3,7 +3,8 @@
 "지방 시공이 있는 날짜 줄에는 '시공' 이라고 별도 카운트 해(상차 와 같이)" — 답 "뒤 숫자에서 빼고 '시공 1' 따로"(시안 12/4 "8 / 17" 아래
 '시공 1' — 17 + 시공 1 = 출고 화면 건수). 같은 날 "상차는 실제 생산 하는거니깐 카운팅을 같이" — 상차는 숫자에 다시 센다('상차 1 포함').
 
-- 띠 뒤 숫자 = 그날 주문 수(상차 포함 · 알림 줄 뺌), 아래 작은 글 한 줄 '상차 1 포함 · 시공 1'(겹치면 잇는다).
+- 띠 뒤 숫자 = 그날 주문 수(상차 포함 · 알림 줄 뺌), 아래 작은 글 한 줄 '상차 1 시공 1'(겹치면 빈칸으로 잇는다 — 같은 날 "글을 줄여 한 줄로":
+  '포함' 꼬리 · 조각 사이 점을 뺐다).
 - 장 머리 = '출고 N · 상차 M · 시공 K'(출고 = 상차 · 알림 줄 뺀 수, 답 115 그대로) — 둘 다 없는 장은 '출고 N건' 그대로.
 - 만들 것 · 막대 · 도면 x/n 에는 알림 줄이 원래 안 든다(그대로). 시공만 있는 날도 빈 날이 아니다. 쿼리 수 그대로. 이름은 지어낸 값이다.
 """
@@ -92,13 +93,13 @@ def test_시공만_줄이_있는_날은_뒤_숫자가_하나_줄고_아래_시�
 
 
 def test_상차_시공_같은_날은_한_줄로_잇는다(client) -> None:
-    """상차 1(숫자 안) + 시공 1(숫자 밖) 같은 날: 띠 '2 / 2' + '상차 1 포함 · 시공 1', 장 머리 '출고 1 · 상차 1 · 시공 1 · 만들 것 2'."""
+    """상차 1(숫자 안) + 시공 1(숫자 밖) 같은 날: 띠 '2 / 2' + '상차 1 시공 1', 장 머리 '출고 1 · 상차 1 · 시공 1 · 만들 것 2'."""
     _login(client)
     _order("보통가짜", _iso(4))
     _order("지방상차가짜", _iso(8), regional=True, loading=_iso(4))  # 상차 D+4(만들 줄)
     _order("지방시공가짜", _iso(4), regional=True, loading=_iso(2))  # 시공 D+4(알림 줄)
     html = client.get(HOME).get_data(as_text=True)
-    assert _strip_n(html, _iso(4)) == "<b>2</b><small> / 2</small>" + TAGS.format(f"상차{NB}1 포함 · 시공{NB}1")
+    assert _strip_n(html, _iso(4)) == "<b>2</b><small> / 2</small>" + TAGS.format(f"상차{NB}1 시공{NB}1")  # 점 · '포함' 없이 빈칸 하나(조각 안은 안 꺾임)
     assert _head(_pane(client, _iso(4))).startswith("출고 1 · 상차 1 · 시공 1 · 만들 것 2 · ")
 
 
@@ -140,7 +141,7 @@ def test_PC_띠와_장_머리도_같은_규칙(client) -> None:
 
 
 def test_작은_글은_빈칸_자리에서만_꺾인다() -> None:
-    """'상차 1 포함 · 시공 1'이 숫자 칸보다 길면 칸 밖으로 넘치지 않고 빈칸에서만 다음 줄로(낱말 안은 안 꺾음 — 줄이 커진 값은 보고)."""
+    """'상차 1 시공 1'이 숫자 칸보다 길면 칸 밖으로 넘치지 않고 빈칸에서만 다음 줄로(낱말 안은 안 꺾음 — 줄이 커진 값은 보고)."""
     css = (ROOT / "static/css/contexts/production/home.css").read_text(encoding="utf-8")
     assert ".fph-sd__ld { display: block; white-space: normal; word-break: keep-all; }" in css
     assert ".fph-sd__n { text-align: right; white-space: nowrap; }" in css  # 숫자 줄('2 / 17')은 그대로 한 줄

@@ -108,7 +108,7 @@ def attach_cancel(pane: dict[str, Any], rows: list[dict[str, Any]]) -> None:
     목록(띠 · 장 글자 그대로)."""
     pane['cancel_rows'] = rows
     if rows:
-        pane['tags'] = [*pane['tags'], {'w': CANCEL_WORD, 'n': len(rows), 'tail': '', 'k': CANCEL_VIEW}]
+        pane['tags'] = [*pane['tags'], {'w': CANCEL_WORD, 'n': len(rows), 'k': CANCEL_VIEW}]
 
 
 __all__ = ['CANCEL_VIEW', 'CANCEL_WORD', 'attach_cancel', 'cancel_on_day', 'cancel_row', 'cancel_rows', 'made_to']
