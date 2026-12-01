@@ -11,7 +11,8 @@
 없는 옛 재전달 줄 · 대상을 안 고른 요청 · 지금 장에 없는 옛 열쇠)은 지금처럼 그 주문 모든 장에 붙는다.
 도면 재전달 · 도면팀 [수정 시작] · [수정 취소] · 공장 요청 반려 줄도 장을 싣는다(사장님 2026-12-01 답 99 "바뀐 장에만 붙이기" — 한 장만
 고쳐 보내도 모든 장이 빨갛던 것): 재전달은 이번에 새로 들어온 파일(:func:`transfer_targets`), 도면팀 줄은 이벤트에 적힌 장 열쇠.
-직접 올린 파일이 고른 도면을 바꾸면 장 열쇠가 바뀌므로 옛 열쇠를 지금 열쇠로 이어 준다(:func:`successor_idents`).
+직접 올린 파일이 고른 도면을 바꾸면 장 열쇠가 바뀌므로 옛 열쇠를 지금 열쇠로 이어 준다(:func:`successor_idents`) — 영업 수정 요청 줄도
+같다(사장님 2026-12-01 답 124 "요청한 장에만").
 """
 from __future__ import annotations
 
@@ -42,11 +43,15 @@ def change_tag(alerts: Any) -> str:
     return f"{' · '.join(nouns)} 바뀜" if nouns else "바뀜"
 
 
-def revision_targets(entry: dict[str, Any], sd: Any) -> list[str]:
-    """영업 수정 요청 줄이 가리킨 장 열쇠 — 새 줄은 ``target_idents``, 옛 줄은 ``target_drawing_keys`` 를 지금 도면으로 푼다(못 풀면 빈 목록)."""
+def revision_targets(entry: dict[str, Any], sd: Any, moved: Optional[dict[str, str]] = None) -> list[str]:
+    """영업 수정 요청 줄이 가리킨 장 열쇠 — 새 줄은 ``target_idents``, 옛 줄은 ``target_drawing_keys`` 를 지금 도면으로 푼다(못 풀면 빈 목록).
+
+    도면팀이 그 장을 직접 올린 파일로 바꿔 보내면 장 열쇠가 바뀐다 — 그 장을 이어받은 열쇠(``moved`` = :func:`successor_idents`)까지 이어
+    요청한 장 카드에만 붙인다(사장님 2026-12-01 답 124 "요청한 장에만" — 전에는 옛 열쇠라 지금 장 어느 것에도 안 맞아 모든 장에 붙었다).
+    """
     stored = entry.get("target_idents")
     idents = [x.strip() for x in stored if isinstance(x, str) and x.strip()] if isinstance(stored, list) else []
-    return idents or idents_for_keys(sd, revision_request_target_keys(entry))
+    return follow_idents(idents or idents_for_keys(sd, revision_request_target_keys(entry)), moved)
 
 
 def factory_targets(rows: Iterable[Any]) -> list[str]:
