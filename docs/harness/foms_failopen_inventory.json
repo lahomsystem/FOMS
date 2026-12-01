@@ -2213,7 +2213,7 @@
     },
     {
       "path": "foms/api/production/orders.py",
-      "lineno": 651,
+      "lineno": 653,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "api",
@@ -2222,7 +2222,7 @@
     },
     {
       "path": "foms/api/production/orders.py",
-      "lineno": 854,
+      "lineno": 856,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "api",
@@ -2231,7 +2231,7 @@
     },
     {
       "path": "foms/api/production/orders.py",
-      "lineno": 952,
+      "lineno": 954,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "api",
@@ -2240,7 +2240,7 @@
     },
     {
       "path": "foms/api/production/orders.py",
-      "lineno": 1035,
+      "lineno": 1037,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "api",
@@ -2249,7 +2249,7 @@
     },
     {
       "path": "foms/api/production/orders.py",
-      "lineno": 1102,
+      "lineno": 1104,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "api",
@@ -2258,7 +2258,7 @@
     },
     {
       "path": "foms/api/production/orders.py",
-      "lineno": 1190,
+      "lineno": 1192,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "api",
@@ -2267,7 +2267,7 @@
     },
     {
       "path": "foms/api/production/orders.py",
-      "lineno": 1284,
+      "lineno": 1291,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "api",
@@ -2276,7 +2276,7 @@
     },
     {
       "path": "foms/api/production/orders.py",
-      "lineno": 1402,
+      "lineno": 1426,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "api",
@@ -2285,7 +2285,7 @@
     },
     {
       "path": "foms/api/production/orders.py",
-      "lineno": 1461,
+      "lineno": 1485,
       "handler_type": "broad_exception",
       "disposition": "SWALLOW_BY_CONTROL_FLOW",
       "owner": "api",
@@ -3725,7 +3725,7 @@
     },
     {
       "path": "foms/services/cs_agent/graft_step.py",
-      "lineno": 161,
+      "lineno": 164,
       "handler_type": "broad_exception",
       "disposition": "LOG_AND_CONTINUE",
       "owner": "services",
@@ -5867,7 +5867,7 @@
     },
     {
       "path": "foms/services/shipment_read_model.py",
-      "lineno": 50,
+      "lineno": 78,
       "handler_type": "broad_exception",
       "disposition": "LOG_AND_CONTINUE",
       "owner": "services",
@@ -5876,7 +5876,7 @@
     },
     {
       "path": "foms/services/shipment_read_model.py",
-      "lineno": 63,
+      "lineno": 91,
       "handler_type": "broad_exception",
       "disposition": "LOG_AND_CONTINUE",
       "owner": "services",
