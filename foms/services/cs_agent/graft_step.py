@@ -75,6 +75,9 @@ _AS_LIMIT, _NOTE_SNIPPET, _LABEL_LIMIT, _NAME_LIMIT = 300, 140, 60, 40
 #: 올해 날이 지난 'M월 D일'은 내년 같은 날이 오늘에서 이만큼 안쪽일 때만 내년으로 읽는다(연말에 말한 연초 날 — 넉 달).
 #: 그 밖은 지난 일을 말한 날로 본다(옮기기 제안을 만들지 않는다).
 _NEXT_YEAR_DAYS = 120
+#: 올해 그 날이 아직 오지 않았어도, 작년 같은 날이 지난 지 이만큼 안쪽이면 지난 일을 말한 날로 본다(연초에 말한 연말 날 —
+#: 1월 2일의 '12월 30일'. 올해 그 날은 열한 달 넘게 남았다). 해를 적은 글('2027년 12월 30일')은 적힌 대로 읽는다.
+_JUST_PASSED_DAYS = 30
 _AS_WORDS = re.compile(
     r"(?<![A-Za-z])(?:A/S|AS|a/s)(?![A-Za-z])|에이에스|하자|고장|불량|파손|깨[졌짐지]|부러[졌지]|수리|금이 ?갔|갈라[졌지]|"
     r"벌어[졌지]|틀어[졌지]|처[졌짐]|들[떴뜸뜨]|삐걱|끼익|덜컹|소리가 ?[나납들]|흔들[려리거]|안 ?(?:닫[혀히]|열[려리]|잠[겨기])|"
@@ -293,13 +296,20 @@ def _days(order: Any, kind: str) -> list[datetime.date]:
 
 
 def _resolve(month: int, day: int, today: datetime.date) -> Optional[datetime.date]:
-    """'M월 D일' → 날짜 — 올해가 오늘 이후면 올해, 지났으면 내년 같은 날이 :data:`_NEXT_YEAR_DAYS` 안쪽일 때만 내년, 그 밖은 없음."""
+    """'M월 D일' → 날짜 — 올해가 오늘 이후면 올해, 지났으면 내년 같은 날이 :data:`_NEXT_YEAR_DAYS` 안쪽일 때만 내년, 그 밖은 없음.
+
+    올해 날이 오늘 이후여도 작년 같은 날이 :data:`_JUST_PASSED_DAYS` 안쪽에 지났으면 없음(연초에 말한 연말 날은 지난 일).
+    """
     try:
         this = datetime.date(today.year, month, day)
     except ValueError:
         return None
     if this >= today:
-        return this
+        try:
+            last = datetime.date(today.year - 1, month, day)
+        except ValueError:  # 작년에 없던 날(2월 29일) — 지난 일로 볼 까닭이 없다
+            return this
+        return None if this > today and (today - last).days <= _JUST_PASSED_DAYS else this
     try:
         upcoming = datetime.date(today.year + 1, month, day)
     except ValueError:

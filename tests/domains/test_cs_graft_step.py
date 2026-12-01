@@ -340,6 +340,22 @@ def test_written_dates_need_a_month_and_a_day():
     assert graft_step.asked_days(["다음 주 금요일로요"], today) == []
 
 
+def test_a_just_passed_year_end_date_is_not_read_as_this_coming_december():
+    """연초에 말한 연말 날은 지난 일이다 — 1월 2일의 '12월 30일'을 올해 12월 30일(거의 한 해 뒤)로 읽지 않는다.
+
+    2026-12-01 날짜 점검에서 나왔다: 그 전에는 1월 1 · 2일에 손님이 이틀 전 날을 말하면 '올해 12월 30일로 AS 방문을
+    옮기자'는 제안이 나왔다. 작년 같은 날이 지난 지 30일 안이면 지난 일로 본다.
+    """
+    jan2 = datetime.date(2027, 1, 2)
+    assert graft_step.asked_days(["12월 30일에 다녀가셨어요"], jan2) == []
+    assert graft_step.asked_days(["12월 31일로요"], datetime.date(2027, 1, 1)) == []
+    assert graft_step.asked_days(["12월 3일로요"], jan2) == []  # 꼭 30일 전
+    assert graft_step.asked_days(["12월 2일로 미뤄 주세요"], jan2) == [datetime.date(2027, 12, 2)]  # 31일 전 — 올해 그 날
+    assert graft_step.asked_days(["9월 20일로 미뤄 주세요"], jan2) == [datetime.date(2027, 9, 20)]  # 먼 앞날은 그대로
+    assert graft_step.asked_days(["1월 2일로요", "1월 20일도 돼요"], jan2) == [jan2, datetime.date(2027, 1, 20)]  # 오늘 · 곧 올 날
+    assert graft_step.asked_days(["2월 28일로요"], datetime.date(2028, 3, 1)) == []  # 윤년이어도 같다(이틀 전)
+
+
 def test_a_long_past_date_is_not_read_as_next_year():
     november = datetime.date(2026, 11, 14)
     assert graft_step.asked_days(["8월 20일에 설치했어요"], november) == []  # 지난 일 — 아홉 달 뒤 내년으로 읽지 않는다
