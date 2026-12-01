@@ -467,7 +467,7 @@ def erp_shipment_dashboard():
         holiday_dates |= get_holidays_kr(y)
 
     _agg_fp = {
-        "v": 3,  # 3 = 본 흐름이 열린 AS 주문의 시공일도 센다(schedule_row_kind)
+        "v": 4,  # 3 = 본 흐름이 열린 AS 주문의 시공일도 센다(schedule_row_kind), 4 = 도면 · 컨펌 단계 AS 주문도
         "partner_org": partner_org,
         "user": _shipment_user_visibility_fingerprint(current_user),
         "filters": {
