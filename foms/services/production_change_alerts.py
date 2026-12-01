@@ -289,7 +289,7 @@ def _build_change_lists(
         # 생산·시공 단계 수정본은 바뀐 도면 번호 + 메모 "도면 2 바뀜 · 메모: …"(설계서 2026-11-25 §2-4 · §10). 번호가 없는 옛 줄은 메모만.
         changed = entry.get("changed") if action == "TRANSFER" and isinstance(entry.get("changed"), dict) else None
         # 카드 표는 영업 요청이 고른 장(답 66) · 재전달이 새로 들인 장(답 99)에만 — 재전달이 장을 모르면(옛 줄) 키 없음 = 모든 장
-        targets = revision_targets(entry, sd) if action == "REQUEST_REVISION" else transfer_targets(entry, moved)
+        targets = revision_targets(entry, sd, moved) if action == "REQUEST_REVISION" else transfer_targets(entry, moved)
         _classify(
             ts,
             {

@@ -242,6 +242,7 @@ def _enrich_one_production_order(
         # 완료 이력(E-b): 완료 카드/시트/PC 무채 이력 배지가 소비. rework_count=재제작 회차 누적,
         # hold_history_count=해제된 보류 기록 건수(완료 후에도 보존 — CEO 품질분석·CS 응대).
         'rework_count': int(_rework.get('count') or 0),
+        'rework_active': bool(_rework.get('active')),  # 수정 제작 중 — 날짜 줄 '수정 제작' 표(사장님 2026-12-01 답 108, 시트 머리와 같은 판정)
         'hold_history_count': len(_hold_history),
         'alerts': alerts,
         'has_media': _erp_has_media(o, att_n),

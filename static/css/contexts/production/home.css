@@ -622,6 +622,9 @@
    낱말에서만 꺾는다(keep-all). 줄 사이 1.15(단계 칸 큰 글과 같음 — 글자 150% 에서 2~3줄이 되어도 줄 키를 안 늘리게). 바뀐 줄 빨간 작은 글 규칙보다 뒤라 이긴다 */
 .fph-dr .fph-dr__sg small.is-late, .fph-dr .fph-dr__sg small.is-tight { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.15; word-break: keep-all; color: var(--fph-danger); }
 .fph-dr .fph-dr__sg small.is-tight { color: var(--fph-dw-soon); } /* 빠듯 = 경고(G6) */
+/* 수정 제작 중인 주문의 작은 표 '수정 제작'(사장님 2026-12-01 답 108) — 품목 줄 맨 앞(바뀐 글 자리) · 도면 카드 · 작업 시트 머리 표와 같은 경고 빨강에
+   연한 빨강 바탕이라 새 주문 줄과 갈린다(무채색 금지). 글줄 안 바탕만(위아래 여백 없음)이라 품목 줄 두 줄 · 줄 키 그대로 */
+.fph-dr__pr em.fph-rwk { padding: 0 5px; border-radius: 5px; background: var(--fph-danger-50); color: var(--fph-danger); white-space: nowrap; }
 .fph-wg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
 .fph-wi { min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 9px; border: 1px solid var(--fph-line); background: var(--fph-raised); color: var(--fph-text2); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; text-decoration: none; white-space: nowrap; overflow: hidden; }
 .fph-wi:hover, .fph-wi:focus-visible { border-color: var(--fph-brand); color: var(--fph-brand-dark); text-decoration: none; outline: none; }

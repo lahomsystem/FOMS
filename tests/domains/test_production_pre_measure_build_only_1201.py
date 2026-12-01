@@ -110,7 +110,7 @@ def test_대조군_앞날_상차_지방_실측_수도권_실측은_그대로(cli
     metro = _order("수도권실측가짜", _iso(4), regional=False)
     load = _pane(client, _iso(2))
     assert f'data-foms-home-pre="{ahead}"' in load and "is-notice" not in load
-    assert _head(load).startswith("출고 1건 · 만들 것 0")
+    assert _head(load).startswith("출고 0 · 상차 1 · 만들 것 0")  # 상차일 장은 상차를 따로(사장님 2026-12-01 답 115)
     assert _notice(_pane(client, _iso(5)), ahead)
     build = _pane(client, _iso(4))
     assert f'data-foms-home-pre="{metro}"' in build and "is-notice" not in build

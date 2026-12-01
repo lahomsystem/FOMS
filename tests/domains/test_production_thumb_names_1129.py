@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CSS = ROOT / "static/css/contexts/production"
 TPL = ROOT / "templates/production/partials"
 TABLET = "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {"
-PIN = "20261129s"
+PIN = "20261201c"  # 12-01 c: '내 공정' 다시 시작 카드 단추 꺾기(답 98)
 
 
 def _plain(name: str) -> str:
@@ -98,5 +98,5 @@ def test_답78_큰_글자에서만_품목_줄_세_줄_100은_한_줄() -> None:
 
 def test_핀() -> None:
     styles = (TPL / "home_styles.html").read_text(encoding="utf-8")
-    for name, pin in (("home.css", "20261129u"), ("parts.css", "20261201a"), ("my-steps.css", PIN)):  # home.css u = 지방 '시공만' 알림 줄(뒤 글자)
+    for name, pin in (("home.css", "20261201a"), ("parts.css", "20261201b"), ("my-steps.css", PIN)):  # home.css u = 지방 '시공만' 알림 줄(뒤 글자)
         assert f"css/contexts/production/{name}') }}}}?v={pin}" in styles, name

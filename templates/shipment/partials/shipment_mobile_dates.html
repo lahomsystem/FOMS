@@ -23,13 +23,14 @@
         {% set item_url = item_url ~ '&mine=1' %}
       {% endif %}
       <a
-        class="erp-shipment-mobile-date-chip{% if item.is_selected %} is-selected{% endif %}{% if item.date == today_date %} is-today{% endif %}{% if item.is_holiday %} is-holiday{% elif item.is_weekend %} is-weekend{% endif %}"
+        class="erp-shipment-mobile-date-chip{% if item.is_selected %} is-selected{% endif %}{% if item.date == today_date %} is-today{% endif %}{% if item.is_holiday %} is-holiday{% elif item.is_weekend %} is-weekend{% endif %}{% if item.as_count %} has-as{% endif %}"
         href="{{ item_url }}"
         data-shipment-date-chip="{{ item.date }}">
         <span class="erp-shipment-mobile-date-chip__date">{{ item.date[5:] }}</span>
         <span class="erp-shipment-mobile-date-chip__meta">
           <span class="erp-shipment-mobile-date-chip__day">{{ day_label }}</span>
-          <span class="erp-shipment-mobile-date-chip__count">{{ item.count }}</span>
+          {#- AS 방문 줄이 있는 날만 "10 · AS 3"(사장님 2026-12-01 답 116 — 시공 수 + AS 줄 수 = 그날 카드 수). #}
+          <span class="erp-shipment-mobile-date-chip__count">{{ item.count }}{% if item.as_count %} · <span class="erp-shipment-mobile-date-chip__as">AS {{ item.as_count }}</span>{% endif %}</span>
         </span>
       </a>
     {% endfor %}

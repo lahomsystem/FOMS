@@ -30,7 +30,7 @@ from foms.services.audit_message_display import action_label, describe_order_act
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.orders.audit_order_context import order_audit_context
-from foms.services.orders.drawing_fix import complete_blocked, factory_complete_blocked
+from foms.services.orders.drawing_fix import complete_blocked, factory_complete_blocked, file_successor
 from foms.services.orders.revision import execute_order_mutation, lock_order_row
 from foms.services.orders.state_axes import read_main_stage
 from foms.services.orders.drawing_factory import factory_done_entry, has_second_factory, present_factories, sheet_factory
@@ -51,6 +51,7 @@ from foms.services.production.part_mark_notes import actor_name, event_payload, 
 from foms.services.production.part_mark_rules import (
     ACTION_BASIC,
     ACTION_CHECK,
+    ACTION_DONE,
     ACTION_JOIN,
     ACTION_TAKE,
     ACTION_TAKEOVER,
@@ -78,6 +79,7 @@ from foms.services.production.part_steps_sync import (
     step_change_body,
     step_event_rows,
 )
+from foms.services.production.restart_card import RESTART_ACTIONS, VIA_RESTART, closing as restart_closing
 from foms.services.production.start_rollback import check_cancel_notice, plan_start_rollback, run_tail
 from foms.services.production.start_run import (
     CARD_START_NOTE,
@@ -117,7 +119,7 @@ class MarkRefusal(Exception):
 @dataclass(frozen=True)
 class MarkRequest:
     """한 장 누름 — 주문 · 장 · 파트 · 누름 · 본 상태 · 본 담당(안 보냈으면 :data:`SEEN_BY_UNSET`) · 본 내 몫 · 대상(자리를 내주는
-    사람) · 받는 사람(``to_uid`` — 담당 바꾸기만, 없으면 누른 사람 · 2026-11-28)."""
+    사람) · 받는 사람(``to_uid`` — 담당 바꾸기만, 없으면 누른 사람 · 2026-11-28) · '다시 시작' 카드(``restart`` — 2026-12-01 답 98 · 104)."""
 
     order_id: int
     key: str
@@ -128,6 +130,7 @@ class MarkRequest:
     seen_me: Optional[str] = None
     target_uid: Optional[int] = None
     to_uid: Optional[int] = None
+    restart: bool = False
 
 
 @dataclass(frozen=True)
@@ -195,6 +198,24 @@ def flush_writes(db: Any, writes: list[MarkWrite]) -> None:
         db.execute(update(ProductionPartMark), updates)
     if writes:
         db.execute(insert(OrderEvent), [w.event for w in writes])
+
+
+def restart_writes(order: Order, entry: dict[str, Any], rows: list[Any], user: Any, req: MarkRequest, action: str,
+                   now: datetime.datetime) -> list[MarkWrite]:
+    """'다시 시작' 카드(사장님 2026-12-01 답 98 · 104) — 새 도면 시작 · 같이 작업과 같은 tx 에서 같은 시트 옛 줄의 내 몫을 완료로 닫는 쓰기
+    (:func:`~foms.services.production.restart_card.closing`, 이벤트 ``via: 'restart'``). 몸에 ``restart`` 가 없거나 옛 줄이 없으면 빈 목록."""
+    if not req.restart or action not in RESTART_ACTIONS:
+        return []
+    sd = order.structured_data if isinstance(order.structured_data, dict) else {}
+    keys = {e["key"] for e in resolve_final_drawing_files(sd)}
+    out = []
+    for row, decision in restart_closing(int(order.id), rows, entry, keys, req.part, user.id, actor_name(user), now,
+                                         file_successor(sd).get(entry["key"], "")):
+        write = plan_write(order, {"key": row.drawing_key, "sheet_id": row.sheet_id}, row, part=req.part, target=decision.target,
+                           user=user, action=ACTION_DONE, override=False, decision=decision, now=now)
+        write.event["payload"]["via"] = VIA_RESTART
+        out.append(write)
+    return out
 
 
 def write_audit(db: Any, user: Any, note: str, detail: dict[str, Any], order: Optional[Order] = None,
@@ -423,12 +444,13 @@ def mark_one(db: Any, user: Any, admin: bool, req: MarkRequest, *, dry: bool = F
     action = decision.action or req.action
     write = plan_write(order, entry, row, part=req.part, target=decision.target, user=user, action=action,
                        override=decision.override, decision=decision, now=now)
+    closes = restart_writes(order, entry, rows, user, req, action, now) if not dry else []  # '다시 시작' — 옛 줄 내 몫 닫기(답 104)
     if not dry:
-        flush_writes(db, [write])
+        flush_writes(db, [write, *closes])
     starting = set()
     if action in STARTING_ACTIONS and decision.target != MARK_STATE_NONE:
         starting = {req.order_id} - orders_with_current_run(db, [req.order_id])  # 잠금 아래 — 회차 찾기 +1
-    views = after_views(rows, [write])
+    views = after_views(rows, [write, *closes])
     finished_before = write.before.state in (MARK_STATE_DONE, MARK_STATE_BASIC)  # 바로 완료 취소 · 기본 취소 → 미정 = 칸도 맞춘다
     cleared = (req.part,) if finished_before and decision.target == MARK_STATE_NONE else ()
     closing = plan_start_rollback(db, order, views[req.order_id], (req.part,), cleared, target=decision.target)  # 11-27

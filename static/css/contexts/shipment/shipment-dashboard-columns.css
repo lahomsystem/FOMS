@@ -73,6 +73,18 @@ body.col-resizing-active {
   }
 }
 
+/* PC '날짜별 시공' 줄 "10 · AS 3"(사장님 2026-12-01 답 116) — AS 방문 줄이 있는 날만 붙는다. AS 딱지 색 = PC 출고 표 AS 줄
+   딱지(bg-danger), 크기 = 옆 시공 수 딱지(dashboard-table-extras.css 의 .badge-count 0.85rem · 2px 5px)와 같게. */
+.erp-shipment-scheduler-col .erp-scheduler-count-sep {
+  padding: 0 2px;
+  color: var(--foms-text-tertiary, #6b7380);
+  font-weight: 700;
+}
+.erp-shipment-scheduler-col .erp-scheduler-count-as {
+  font-size: 0.85rem;
+  padding: 2px 5px;
+}
+
 /* =============================================================
    태블릿 가로 출고 탭 — 하루치 출고표 문지기 (2026-11-11, 설계서 tablet-production-ui §14.3 · 시안 안 17)
    ------------------------------------------------------------
@@ -160,6 +172,18 @@ body.col-resizing-active {
     min-width: 0;
   }
   /* --- 날짜 버튼 띠(◀ 날짜 14개 ▶) 모양은 공용 static/css/components/foms-tablet-day-strip.css 로 옮겼다 (출고 · 시공 탭이 같이 쓴다, 설계서 §13 P13-1). --- */
+  /* 출고 단추 "10 · AS 3"(사장님 2026-12-01 답 116) — 14일 가운데 AS 방문 줄이 있는 날이 하나라도 있으면(.has-as) 띠 단추를
+     모두 같이 넓힌다(◀ ▶ 는 첫 단추 폭으로 7개씩 민다 — tablet-ship-datebar.js step()). 글자 크기는 그대로(13px).
+     폭 60 → 66: 가장 넓은 "12 · AS 10"(글 57px)이 고른 날 굵은 테두리 안에 들고, 1280 가로 · 탭 글자 130% 에서도 위 줄이 한 줄로 남는다
+     (12-01 준비물 서버 실측 — 76 이면 130% 에서 두 줄로 접혔다).
+     AS 글자 색 = 출고 표 AS 줄 딱지 색(PC 'AS' 딱지 bg-danger · 하루치 출고표 --ship-danger 와 같은 토큰). 출고 탭만. */
+  body.erp-mobile-v2-layout .foms-ship-days.has-as {
+    --ship-day-w: calc(66px * var(--foms-fs, 1));
+  }
+  body.erp-mobile-v2-layout .foms-ship-day__as {
+    color: var(--foms-color-danger-600, #dc2626);
+    font-weight: 800;
+  }
   body.erp-mobile-v2-layout .foms-ship-pcbar__actions {
     display: flex;
     align-items: center;

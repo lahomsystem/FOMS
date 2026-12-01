@@ -11,6 +11,8 @@
 * 남의 공장 장(2공장)은 안 든다 — 날짜 탭 판 뒤 묶음(누름 없음)에 지금처럼 남는다.
 * 제작 완료(시공 대기)로 넘어간 주문(:func:`finished_rows`)도 오늘 내가 끝낸 장은 '오늘 끝낸 것'에 KST 자정까지 남는다(사장님 2026-11-28
   "제작 완료돼도 남김") — 같은 카드 · 같은 ``day_key``, 담아 놓은 것 · 띠 숫자에는 안 든다. 도면이 0장이면 '도면 없음' 카드(``@order``).
+* 도면이 바뀌어 작업하던 장의 key 가 바뀌면(도면팀 재전달) 그 장은 "도면이 바뀌었어요 — 다시 시작" 카드(``restart`` = 그 글)로 담아 놓은
+  것에 남는다 — 띠 숫자 · 위 탭 숫자도 센다(사장님 2026-12-01 답 98, :mod:`~foms.services.production.restart_card`).
 
 쿼리 0 — 표시 줄 · 판 맥락은 부르는 쪽(:mod:`foms.web.production.home_flow`)이 만들어 넘긴다.
 """
@@ -20,6 +22,7 @@ from __future__ import annotations
 import datetime
 from typing import Any, Iterable, Optional
 
+from foms.services.orders.drawing_fix import file_successor
 from foms.services.production import mark_crew as mc
 from foms.services.production import part_board as pb
 from foms.services.production.order_card import order_entry
@@ -27,6 +30,7 @@ from foms.services.production.part_access import part_account_parts
 from foms.services.production.part_board_ctx import factory_files, for_part
 from foms.services.production.part_constants import MARK_STATE_DONE, PRODUCTION_PART_KEYS, PRODUCTION_PART_LABELS
 from foms.services.production.part_holders import kst_day
+from foms.services.production.restart_card import RESTART_TEXT, old_held, stands
 from foms.services.production.ship_dates import PANE_NONE, PANE_PAST, pane_slots, row_due
 from foms.services.production_home_read_model import NO_SHIP_LABEL, production_home_day
 
@@ -136,18 +140,25 @@ def build_my_steps(user: Any, rows: list[dict[str, Any]], ctx: dict[str, Any], s
         oid = int(row["id"])
         files = ctx["files"].get(oid) or ([order_entry()] if gone else [])  # 제작 완료 0장 줄 = '도면 없음' 카드(@order 줄이 있을 때만 선다)
         day_key = strip_key(row, today)
+        succ = file_successor(row.get("structured_data"))
         for no, entry in factory_files(row, files, factory=ctx["factory"], scene=ctx["scene"]):
             for part in parts:
                 mark = slots.get((oid, str(entry["key"]), part))
-                if mark is None:
+                # 다시 시작 카드(답 98) — 도면이 바뀌어 새 key 에 내 줄이 없어도 옛 줄 내 몫이 작업 중이면 담아 놓은 것에 남긴다
+                restart = not gone and stands(mark, uid, old_held(oid, entry, ctx["current_keys"].get(oid, ()), ctx["by_sheet"], part,
+                                                                  uid, succ.get(str(entry["key"]), "")))
+                if mark is None and not restart:
                     continue
                 held = mc.share_of(mc.crew_of(mark), uid) == mc.SHARE_HELD and not gone  # 제작 완료 줄은 담아 놓은 것이 없다
-                when = _done_at(mark, uid) if not held else None
-                if not held and (when is None or kst_day(when) != today):
+                when = _done_at(mark, uid) if not held and mark is not None else None
+                if not held and not restart and (when is None or kst_day(when) != today):
                     continue  # 내 것도 아니고 오늘 끝낸 것도 아님 — 카드를 안 만든다(쿼리 0 · 계산만 아낀다)
                 card = _tag(pb.build_card(row, entry, (pos, no, len(files)), slots, part_ctx[part]), part, day_key)
                 heads.setdefault(oid, _group_head(row, today))
-                if card["mine_row"] and not gone:
+                if restart:
+                    card["restart"] = RESTART_TEXT
+                    active.append(card)
+                elif card["mine_row"] and not gone:
                     active.append(card)
                 elif when is not None and card["done_by_me"] and card["state"] in ("done", "need"):
                     done.append((when, card))

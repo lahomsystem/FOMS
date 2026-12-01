@@ -39,7 +39,11 @@ from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.as_log import append_system_log
 from foms.services.orders.as_schedule_link import clear_link, read_link
 from foms.services.orders.revision import MutationResult, execute_order_mutation
-from foms.services.orders.schedule_row_kind import is_main_flow_open
+from foms.services.orders.schedule_row_kind import (
+    BEFORE_PRODUCTION_STAGE_CODES,
+    MAIN_FLOW_OPEN_STAGE_CODES,
+    is_main_flow_open,
+)
 from foms.services.orders.sales_delivery_link import LINK_PATH as _SALES_DELIVERY_LINK_PATH
 from foms.services.orders.sales_delivery_link import METHOD_KEY as _SALES_DELIVERY_METHOD_KEY
 from foms.services.orders.sales_delivery_link import PARCEL_KEY as _SALES_DELIVERY_PARCEL_KEY
@@ -543,11 +547,19 @@ def _stamp_visit_cleared(cycle: Dict[str, Any]) -> None:
             break
 
 
+#: 새 AS 건 접수가 시공자 칸을 그대로 두는 단계 = 시공이 아직 남은 주문. 만들기 전(도면 · 고객컨펌 — 사장님 2026-12-01
+#: 답 121 "만들기 전 주문은 시공자 유지") + 본 흐름 열림(생산 · 시공). 접수 · 실측 단계는 결정 밖이라 지금처럼 비운다.
+#: 시공 탭 · 시공 목록의 줄 종류(:data:`MAIN_FLOW_OPEN_STAGE_CODES`)는 이 묶음과 따로다.
+WORKERS_KEPT_ON_REGISTER_STAGE_CODES: tuple[str, ...] = BEFORE_PRODUCTION_STAGE_CODES + MAIN_FLOW_OPEN_STAGE_CODES
+
+
 def clears_workers_on_register(order: Any, shipment: Any) -> bool:
     """새 AS 건 접수가 시공자 칸을 비우는가.
 
-    시공이 아직 남은 주문(본 흐름 열림 — 생산 · 시공 진행 중 접수)은 남은 시공일의 시공자를 지우면 안 되므로
-    건드리지 않는다. 이미 빈 칸도 건드리지 않는다(되돌릴 것이 없다).
+    시공이 아직 남은 주문(만들기 전 도면 · 고객컨펌, 생산 · 시공 진행 중 접수 —
+    :data:`WORKERS_KEPT_ON_REGISTER_STAGE_CODES`)은 남은 시공일의 시공자를 지우면 안 되므로 건드리지 않는다.
+    이미 빈 칸도 건드리지 않는다(되돌릴 것이 없다). 접수 API · AS 도면 시작 · 협력사 접수 · AI 동작 · 강제 단계 변경이
+    모두 :func:`register_as_cycle` 로 여기에 오고, 접수 원장 투영(``as_orders._register_ledger_after``)도 이 함수를 쓴다.
 
     Args:
         order: ``erp_stage_code`` 를 가진 주문.
@@ -558,7 +570,7 @@ def clears_workers_on_register(order: Any, shipment: Any) -> bool:
     """
     if not isinstance(shipment, dict) or not shipment.get("construction_workers"):
         return False
-    return not is_main_flow_open(order)
+    return not is_main_flow_open(order, WORKERS_KEPT_ON_REGISTER_STAGE_CODES)
 
 
 # --------------------------------------------------------------------------- #

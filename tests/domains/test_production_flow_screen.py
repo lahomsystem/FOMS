@@ -224,7 +224,7 @@ def test_my_steps_order_groups_sit_in_three_columns_like_crew(client, cohort):
                   ".fpf-day__orders > .fpf-order { display: grid; grid-template-rows: auto 1fr; }",  # 같은 줄 묶음 = 같은 키
                   ".fpf-crew__groups, .fpf-day__orders { grid-template-columns: repeat(2, minmax(0, 1fr)); }"):  # 글자 키운 판 = 두 칸
         assert piece in css, piece
-    assert "my-steps.css') }}?v=20261129s" in (TPL / "home_styles.html").read_text(encoding="utf-8")
+    assert "my-steps.css') }}?v=20261201c" in (TPL / "home_styles.html").read_text(encoding="utf-8")
 
 
 # --------------------------------------------------------------------------- #
