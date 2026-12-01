@@ -6,20 +6,23 @@
 * ``flag_floor_alarm`` — 생산 현장 알람(:func:`foms.services.production.floor_alarm.enabled`). 거짓이면 알람 조각은 아무것도 안 그린다.
 * ``flag_pen_record`` — 생산 도면 펜 기록(:func:`foms.services.production.pen_record.enabled`, 설계서 2026-11-28 §9-5 약속 6).
   거짓이면 펜 기록의 새 마크업이 0 이다.
+* ``flag_defect_extra`` — 생산 불량 알리기 창(:func:`foms.services.production.defect_board.extra_on`, 설계서 2026-12-01 불량 모아 보기
+  §2-2 · §11 약속 6). 거짓이면 [불량 알리기]는 지금 사유 칩 두 번이고 창 조각 · CSS · JS 가 0 이다.
 """
 
 from __future__ import annotations
 
 from foms.services.production import floor_alarm, pen_record
+from foms.services.production.defect_board import extra_on as defect_extra_on
 
 
 def production_template_flags() -> dict[str, bool]:
     """생산 화면 스위치 템플릿 플래그(쿼리 0 — 환경 변수만 읽는다).
 
     Returns:
-        ``{"flag_floor_alarm": bool, "flag_pen_record": bool}``.
+        ``{"flag_floor_alarm": bool, "flag_pen_record": bool, "flag_defect_extra": bool}``.
     """
-    return {"flag_floor_alarm": floor_alarm.enabled(), "flag_pen_record": pen_record.enabled()}
+    return {"flag_floor_alarm": floor_alarm.enabled(), "flag_pen_record": pen_record.enabled(), "flag_defect_extra": defect_extra_on()}
 
 
 __all__ = ["production_template_flags"]

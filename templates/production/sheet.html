@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/production/sheet.css') }}?v=20261129h">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-reason-sheet.css') }}?v=20261122t">{% if pc_view %}
 {# PC(마우스) — 보기 전용 표 · [고치기] · 주황 띠 · 시공일 D-n(설계서 2026-11-21-production-pc-viewer §5 · §6-3 · §7) #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/production/pc.css') }}?v=20261201nw">{% endif %}{% if order.factory_sheet %}{# 공장 칩(섞인 주문만 — 1공장뿐인 시트는 바이트 그대로) #}<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-factory-chip.css') }}?v=20261124b">{% endif %}{% if flag_pen_record and order.drawing_files | selectattr('note') | list %}{# 펜 기록 딱지(설계서 2026-11-28-production-pen-record §2-2 · §6-4 — 기록 있는 장이 있을 때만, 꺼짐이면 바이트 그대로) #}<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/production/pen-record.css') }}?v=20261129x">{% endif %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/production/pc.css') }}?v=20261201nw">{% endif %}{% if order.factory_sheet %}{# 공장 칩(섞인 주문만 — 1공장뿐인 시트는 바이트 그대로) #}<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-factory-chip.css') }}?v=20261124b">{% endif %}{% if flag_pen_record and order.drawing_files | selectattr('note') | list %}{# 펜 기록 딱지(설계서 2026-11-28-production-pen-record §2-2 · §6-4 — 기록 있는 장이 있을 때만, 꺼짐이면 바이트 그대로) #}<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/production/pen-record.css') }}?v=20261129x">{% endif %}{% if can_act and flag_defect_extra %}{# 불량 알리기 창(설계서 2026-12-01 불량 모아 보기 §2-2 — 스위치 FOMS_PRODUCTION_DEFECT_EXTRA, 꺼짐이면 바이트 그대로) #}<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/production/defect-report.css') }}?v=20261201a">{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -197,16 +197,16 @@
            (part_access.can_revert_completed). 파트 계정 · 파트도 반장도 아닌 생산팀은 [불량 알리기](와 제 판정이 따로 있는 [패킹])만. ── #}
         {% if can_act %}{# 쓰기 단추 줄 — 쓰기 팀(관리자 · 생산팀)이 태블릿(foms_ptr=coarse)이거나 PC [고치기] 켬일 때만(can_act, §5) #}<div class="foms-prod-page__foot" data-foms-sheet-defect>
           <div class="foms-prod-page__pair">
-            <button type="button" class="foms-prod-page__btn foms-prod-page__btn--bad" data-foms-sheet-defect-toggle aria-expanded="false" aria-controls="foms-prod-page-defect-reasons"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18h.01"/></svg>불량 알리기</button>
+            {% if flag_defect_extra %}{# 켬 = 작은 창(사유 · 사진 · 메모 · [알리기], 답 139 — foms-production-defect-report.js), 꺼짐 = 지금 사유 칩 두 번 #}<button type="button" class="foms-prod-page__btn foms-prod-page__btn--bad" data-foms-defect-open data-foms-defect-name="{{ order.customer_name }}" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18h.01"/></svg>불량 알리기</button>{% else %}<button type="button" class="foms-prod-page__btn foms-prod-page__btn--bad" data-foms-sheet-defect-toggle aria-expanded="false" aria-controls="foms-prod-page-defect-reasons"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18h.01"/></svg>불량 알리기</button>{% endif %}
             {% if order.can_revert %}<button type="button" class="foms-prod-page__btn{% if order.hold_active %} is-active{% endif %}"
                     data-tablet-sheet-action="production-hold" data-order-id="{{ order.id }}"
                     data-hold-active="{{ 1 if order.hold_active else 0 }}" data-hold-reason="{{ order.hold_reason }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>{{ '보류 해제' if order.hold_active else '보류' }}</button>{% endif %}
             {#- 패킹 체크(설계서 2026-11-23 '승인 때 고친 것' 6 ④) — 조각이 스스로 판정: 패킹을 체크하는 사람 + 이 주문에 내 공장 줄이 있을 때만 세 번째 칸. -#}
             {% include 'shipment/partials/packing_prod_entry.html' %}
           </div>
-          <div class="foms-prod-page__chips" id="foms-prod-page-defect-reasons" data-foms-sheet-defect-reasons hidden role="group" aria-label="불량 사유">
+          {% if not flag_defect_extra %}<div class="foms-prod-page__chips" id="foms-prod-page-defect-reasons" data-foms-sheet-defect-reasons hidden role="group" aria-label="불량 사유">
             {% for r in defect_reasons %}<button type="button" class="foms-prod-page__chip" data-foms-sheet-defect-reason="{{ r }}">{{ r }}</button>{% endfor %}
-          </div>
+          </div>{% endif %}
           <div class="foms-prod-page__acts">
           {% if order.stage == '제작대기' %}
             {% if order.is_sales_approved and order.production_start_blocked and not is_admin %}
@@ -247,7 +247,7 @@
   </section>
   {# 단추 배선 세트(도메인 시트 JS · 사유 시트 · 관리자 재시도 — 하나라도 빠지면 재시도가 무음으로 실패). 핀은 첫 화면 · 출고 CHAIN 과 같은 값. #}
   {% if can_act or (can_ack and order.has_changes) %}<script src="{{ url_for('static', filename='js/foms/tablet-domain-sheets.js') }}?v=20261129r" defer></script>{% endif %}
-  {% if can_act %}{% include 'partials/shared/foms_reason_sheet.html' %}{% include 'production/partials/sheet_step_confirm.html' %}
+  {% if can_act %}{% include 'partials/shared/foms_reason_sheet.html' %}{% include 'production/partials/sheet_step_confirm.html' %}{% if flag_defect_extra %}{% include 'production/partials/defect_report_sheet.html' %}{% endif %}
   <script src="{{ url_for('static', filename='js/foms/foms-reason-sheet.js') }}?v=20260921a" defer></script>
   <script src="{{ url_for('static', filename='js/foms/foms-admin-override.js') }}?v=20261125a" defer></script>{% endif %}{% if write_omitted %}{# 쿠키 없는 첫 요청이라 단추 줄을 뺐다 — 터치 기기면 다시 받는다 #}{% include 'production/partials/write_omitted_marker.html' %}{% endif %}
 </div>
@@ -262,5 +262,6 @@
 <script src="{{ url_for('static', filename='js/production/foms-production-sheet-factory.js') }}?v=20261127a" defer></script>{% endif %}{% if pc_view and order.final_sheet_count %}
 <script src="{{ url_for('static', filename='js/production/foms-production-pc-sheet.js') }}?v=20261127x" defer></script>{% if edit_on %}
 <script src="{{ url_for('static', filename='js/production/foms-production-pc-sheet-write.js') }}?v=20261127x" defer></script>{% endif %}{% endif %}{% if edit_toggle %}
-<script src="{{ url_for('static', filename='js/production/foms-production-edit.js') }}?v=20261122t" defer></script>{% endif %}
+<script src="{{ url_for('static', filename='js/production/foms-production-edit.js') }}?v=20261122t" defer></script>{% endif %}{% if can_act and flag_defect_extra %}{# 불량 알리기 창 — 창 조각이 있는 화면만 #}
+<script src="{{ url_for('static', filename='js/production/foms-production-defect-report.js') }}?v=20261201a" defer></script>{% endif %}
 {% endblock %}
