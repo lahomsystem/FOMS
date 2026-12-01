@@ -39,7 +39,7 @@
 ## 4. 검증 기준
 - [x] `APP_OK`
 - [x] `python tools/design/ssot_lint.py docs/design` 통과(90개)
-- [x] `tests/harness` + `tests/contracts` + `tests/domains/test_docs_facing_registry.py` 통과 — 결과는 커밋 메시지
+- [x] `tests/harness` + `tests/contracts` + `tests/domains/test_docs_facing_registry.py` — 718 통과 · 1 건너뜀(커밋 `2f71383dd` 뒤. 최상위 허용 목록 시험은 커밋된 트리를 보므로 커밋 전에는 빨갛다)
 - [x] 복사본 경로(`.agents/skills/gstack` · `setup_gstack`)를 읽는 코드 · 시험 · CI · 지침이 남아 있지 않다. 남은 것은 `.gitignore` 의 설명 줄과 옛 기록 문서뿐이다
 - [ ] **여기서 확인 못 한 것**: PC 에서 받은 뒤 `git status` 가 깨끗한지(옛 생성물이 있었다면 `.agents/` 무시로 가려지는지)
 
