@@ -67,9 +67,16 @@ import foms.persistence.designer.models  # noqa: F401
 # FOMS CI `Run tests`(약 5분)가 deploy 푸시·운영 PR 마다 한 번씩, 한 건에 두 번 도는 가장
 # 긴 구간이었다(2026-11-02 계측, 설계서 docs/specs/2026-11-02-push-guard-effective-repo_SPEC.md).
 # `FOMS_TEST_SHARD=i/N` 이면 i 번 조각에 배정된 테스트 파일만 남긴다. 배정은 파일 단위라 모듈
-# 스코프 fixture 가 조각 사이에서 갈리지 않는다(--dist loadfile 과 같은 이유). 수집한 파일 전체로
-# 한 번에 정하므로 조각들의 합은 항상 전체와 같다(빠지거나 겹치는 파일이 없다).
+# 스코프 fixture 가 조각 사이에서 갈리지 않는다(--dist loadfile 과 같은 이유).
 # 변수가 없으면(로컬 smoke·개별 실행) 아무것도 하지 않는다.
+#
+# 2026-12-01: 배정을 **수집 전에** 한다. 그전에는 조각마다 파일 전부를 수집한 뒤 2/3 를 버렸다 —
+# 차가운 러너에서 그 수집이 조각당 62~101초였다(pytest 시작 → 첫 진행 줄, 작업 로그 7건).
+# 이제 `pytest_ignore_collect` 가 남의 파일을 열기도 전에 건너뛴다. 빠지는 파일이 없다는 보장은
+# "수집한 것 전체로 나눈다"에서 "배정이 경로만의 함수다"로 바뀌었다: `ci_shard_of` 는 같은
+# 커밋 · 같은 --ignore 면 어느 조각 · 어느 일꾼에서도 같은 답을 내고, 표에 없는 경로도 crc32 로
+# 한 조각에 떨어진다. 그래서 pytest 가 수집하려는 파일은 저마다 정확히 한 조각이 맡는다
+# (계약 tests/domains/test_ci_shard_contract.py). 설계서 docs/specs/2026-12-01-ci-speed_SPEC.md.
 #
 # 처음엔 경로 crc32 로 나눴더니 무거운 파일이 한 조각에 몰려(기록 시간 174 · 232 · 174초) 그 조각이
 # 전체를 늦췄다. 이제 tests/ci_shard_durations.json 의 파일별 시간으로 큰 파일부터 가장 덜 찬
@@ -133,21 +140,108 @@ def pytest_unconfigure(config):
     _big_run_lock.unconfigure(config)
 
 
-def pytest_collection_modifyitems(config, items):
+_TESTS_ROOT = os.path.dirname(os.path.abspath(__file__))
+_REPO_ROOT = os.path.dirname(_TESTS_ROOT)
+_static_shard_plans: dict[tuple, dict[str, int]] = {}
+
+
+def _shard_env() -> tuple[int, int] | None:
+    """`FOMS_TEST_SHARD=i/N` → (i, N). 변수가 없으면 None."""
     spec = os.environ.get("FOMS_TEST_SHARD", "").strip()
     if not spec:
-        return
+        return None
     index, total = (int(part) for part in spec.split("/", 1))
     if not 1 <= index <= total:
         raise pytest.UsageError(f"FOMS_TEST_SHARD={spec!r}: 1..N 범위가 아니다")
-    counts: dict[str, int] = {}
-    for item in items:
-        file_path = item.nodeid.split("::", 1)[0]
-        counts[file_path] = counts.get(file_path, 0) + 1
-    plan = ci_shard_plan(counts, total, test_counts=counts)
+    return index, total
+
+
+def _repo_relative(path) -> str:
+    return os.path.relpath(os.fspath(path), _REPO_ROOT).replace(os.sep, "/")
+
+
+def _ignored_prefixes(config) -> tuple[str, ...]:
+    """`--ignore` 로 뺀 경로(저장소 기준, `/` 로 끝남). 뺀 파일이 조각 무게를 차지하지 않게 한다."""
+    base = os.fspath(config.invocation_params.dir)
+    prefixes = set()
+    for raw in config.getoption("ignore", None) or ():
+        prefixes.add(_repo_relative(os.path.join(base, os.fspath(raw))).rstrip("/") + "/")
+    return tuple(sorted(prefixes))
+
+
+def ci_shard_static_plan(total: int, ignored: tuple[str, ...] = ()) -> dict[str, int]:
+    """디스크의 `tests/**/test_*.py` → 조각 번호. 파일을 열지 않고(수집 전) 정한다.
+
+    시험 개수는 시간표의 `tests` 를 쓴다. 표에 없는 새 파일만 소스에서 `def test_` 를 센다.
+    """
+    import json
+    import re
+
+    key = (total, ignored)
+    if key in _static_shard_plans:
+        return _static_shard_plans[key]
+    files = []
+    for folder, dirnames, filenames in os.walk(_TESTS_ROOT):
+        dirnames[:] = [d for d in dirnames if d != "__pycache__"]
+        for name in filenames:
+            if name.startswith("test_") and name.endswith(".py"):
+                rel = _repo_relative(os.path.join(folder, name))
+                if not rel.startswith(ignored):
+                    files.append(rel)
+    try:
+        with open(_SHARD_DURATIONS_PATH, encoding="utf-8") as handle:
+            recorded = json.load(handle).get("tests", {})
+    except (OSError, ValueError):
+        recorded = {}
+    counts = {}
+    for rel in files:
+        if rel in recorded:
+            counts[rel] = int(recorded[rel])
+            continue
+        try:
+            with open(os.path.join(_REPO_ROOT, rel), encoding="utf-8", errors="replace") as handle:
+                counts[rel] = len(re.findall(r"^\s*(?:async\s+)?def test_", handle.read(), re.MULTILINE))
+        except OSError:
+            counts[rel] = 0
+    plan = ci_shard_plan(files, total, test_counts=counts)
+    _static_shard_plans[key] = plan
+    return plan
+
+
+def ci_shard_of(rel_path: str, total: int, ignored: tuple[str, ...] = ()) -> int:
+    """테스트 파일 하나가 갈 조각(1..total). 표에 없는 경로도 crc32 로 정확히 한 조각에 간다."""
+    import zlib
+
+    rel = rel_path.replace("\\", "/")
+    shard = ci_shard_static_plan(total, ignored).get(rel)
+    return shard if shard is not None else zlib.crc32(rel.encode("utf-8")) % total + 1
+
+
+def pytest_ignore_collect(collection_path, config):
+    """남의 조각 파일은 열기 전에 건너뛴다(수집 · import 비용을 조각 수만큼 나눈다)."""
+    shard = _shard_env()
+    if shard is None or collection_path.is_dir():
+        return None
+    name = collection_path.name
+    if not (name.startswith("test_") and name.endswith(".py")):
+        return None
+    index, total = shard
+    if ci_shard_of(_repo_relative(collection_path), total, _ignored_prefixes(config)) != index:
+        return True
+    return None
+
+
+def pytest_collection_modifyitems(config, items):
+    # 경로를 직접 준 실행(`pytest tests/x/test_a.py`)은 pytest_ignore_collect 를 거치지 않는다.
+    # 같은 배정 함수로 한 번 더 거른다 — 정상 경로에서는 버릴 것이 없다.
+    shard = _shard_env()
+    if shard is None:
+        return
+    index, total = shard
+    ignored = _ignored_prefixes(config)
     keep, drop = [], []
     for item in items:
-        (keep if plan[item.nodeid.split("::", 1)[0].replace("\\", "/")] == index else drop).append(item)
+        (keep if ci_shard_of(item.nodeid.split("::", 1)[0], total, ignored) == index else drop).append(item)
     if drop:
         config.hook.pytest_deselected(items=drop)
         items[:] = keep
