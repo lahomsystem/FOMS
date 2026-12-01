@@ -14,16 +14,8 @@ if _TOOLS_HARNESS not in sys.path:
     sys.path.append(_TOOLS_HARNESS)
 from hook_log_utils import (  # noqa: E402  # type: ignore[import-not-found]
     HOOK_LOG_MAX_LINES,
-    append_edit_row,
     append_with_rotation,
-    build_session_header,
-    find_open_session_id,
-    format_session_block,
     is_within_tree,
-    prepend_session_block,
-    read_recent_edited_files,
-    regenerate_session_log,
-    update_session_block,
 )
 
 

@@ -15,18 +15,18 @@
   (``log_access`` · ``SecurityLog`` · ``emit_attachment_event`` · ``log_security_event``).
 * ``EXEMPT`` — 기록할 가치가 없다고 판단해 allowlist 에 사유와 함께 올린 라우트
   (계산기 프리뷰·자동저장 draft·조회성 POST 등). "원장 도배 방지"가 이유다.
-* ``UNAUDITED`` — 위 둘 중 어느 것도 아닌 쓰기 라우트. 인벤토리에 baseline 으로 핀 되고,
-  **집합이 커지면 게이트가 red** 다(줄어드는 것은 언제나 허용).
+* ``UNAUDITED`` — 위 둘 중 어느 것도 아닌 쓰기 라우트. 시험 코드의 ``_KNOWN_UNAUDITED``
+  (``tests/domains/test_audit_coverage_inventory.py``)에 이름으로 핀 되고,
+  **그 밖에 새로 생기면 게이트가 red** 다(줄어드는 것은 언제나 허용).
 
 호출 추적은 같은 모듈 안 고정점 + **``foms/`` 안 import 를 따라 :data:`MAX_DEPTH` 단계**
 까지 본다. 얇은 위임 래퍼(``foms/api/orders/__init__.py`` 가 ``field_update.py`` 의
 ``*_response`` 를 부르는 구조)를 기록 없음으로 오판하지 않기 위해서다. 패키지 밖(서드파티)
 호출은 따라가지 않는다.
 
-재생성::
+수치 보기(인벤토리는 2026-11-30 부터 커밋하지 않는다 — 시험이 그 자리에서 훑는다)::
 
-    python tools/harness/audit_coverage_scan.py            # 인벤토리 갱신
-    python tools/harness/audit_coverage_scan.py --check    # 드리프트만 확인(비영속)
+    python tools/harness/audit_coverage_scan.py
 """
 
 from __future__ import annotations
@@ -41,7 +41,6 @@ from typing import Any, Iterable
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FOMS_DIR = REPO_ROOT / "foms"
 ALLOWLIST_PATH = REPO_ROOT / "docs" / "harness" / "foms_audit_coverage_allowlist.json"
-INVENTORY_PATH = REPO_ROOT / "docs" / "harness" / "foms_audit_coverage_inventory.json"
 
 #: 감사 원장(``security_logs``)에 행을 남기는 호출 이름. 이 중 하나에 도달하면 AUDITED.
 AUDIT_SIGNALS = frozenset({
@@ -286,7 +285,7 @@ def build_inventory(records: Iterable[dict[str, Any]]) -> dict[str, Any]:
     """스캔 결과를 인벤토리 문서 형태로 만든다.
 
     :param records: 스캔 레코드.
-    :return: 커밋 대상 인벤토리 dict.
+    :return: 인벤토리 dict(커밋하지 않는다).
     """
     records = list(records)
     counts = Counter(r["classification"] for r in records)
@@ -319,35 +318,21 @@ def build_inventory(records: Iterable[dict[str, Any]]) -> dict[str, Any]:
 
 
 def main() -> int:
-    """CLI 진입점.
+    """CLI 진입점 — 수치를 찍는다.
 
-    :return: 프로세스 exit code(``--check`` 에서 드리프트가 있으면 1).
+    :return: 프로세스 exit code(항상 0 — 판정은 시험이 한다).
     """
     parser = argparse.ArgumentParser(description="쓰기 라우트 감사 커버리지 스캔")
     parser.add_argument("--check", action="store_true",
-                        help="커밋된 인벤토리와 비교만 하고 파일을 쓰지 않는다")
-    args = parser.parse_args()
+                        help="예전 호출과 맞추려고 남겼다 — 언제나 수치만 찍고 파일은 쓰지 않는다")
+    parser.parse_args()
 
     inventory = build_inventory(scan())
-    if args.check:
-        if not INVENTORY_PATH.exists():
-            print("[audit-coverage] 인벤토리 파일이 없다 — 먼저 생성하라")
-            return 1
-        committed = json.loads(INVENTORY_PATH.read_text(encoding="utf-8"))
-        drifted = committed.get("routes") != inventory["routes"]
-        print(f"[audit-coverage] total={inventory['baselines']['total']} "
-              f"unaudited={inventory['baselines']['unaudited']} "
-              f"coverage={inventory['coverage_percent']}% drift={'YES' if drifted else 'no'}")
-        return 1 if drifted else 0
-
-    INVENTORY_PATH.write_text(
-        json.dumps(inventory, ensure_ascii=False, indent=2, sort_keys=False) + "\n",
-        encoding="utf-8",
-    )
-    print(f"[audit-coverage] wrote {INVENTORY_PATH.relative_to(REPO_ROOT)} "
-          f"(total={inventory['baselines']['total']}, "
-          f"unaudited={inventory['baselines']['unaudited']}, "
-          f"coverage={inventory['coverage_percent']}%)")
+    print(f"[audit-coverage] total={inventory['baselines']['total']} "
+          f"unaudited={inventory['baselines']['unaudited']} "
+          f"coverage={inventory['coverage_percent']}%")
+    for site in inventory["unaudited_sites"]:
+        print(f"  UNAUDITED {site['path']}::{site['endpoint']}")
     return 0
 
 

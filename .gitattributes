@@ -1,16 +1,3 @@
-.agents/skills/gstack/setup text eol=lf
-.agents/skills/gstack/package.json text eol=lf
-.agents/skills/gstack/VERSION text eol=lf
-.agents/skills/gstack/*.md text eol=lf
-.agents/skills/gstack/**/*.md text eol=lf
-.agents/skills/gstack/**/*.tmpl text eol=lf
-.agents/skills/gstack/**/*.ts text eol=lf
-.agents/skills/gstack/**/*.cjs text eol=lf
-.agents/skills/gstack/**/*.html text eol=lf
-.agents/skills/gstack/bin/* text eol=lf
-.agents/skills/gstack/browse/bin/* text eol=lf
-.agents/skills/gstack/browse/scripts/* text eol=lf
-.agents/skills/gstack/gstack-upgrade/migrations/*.sh text eol=lf
 # 회사 지식 유형 지도 라이브러리 — npm 배포 바이트 그대로(SHA-256 고정, static/vendor/cytoscape-NOTICE.txt). 줄 끝 바꾸기 금지.
 static/vendor/cytoscape*.esm.min.js -text
 # 회사 지식 뇌 보기 3D 라이브러리 — three.js 0.187.0 배포 바이트(OrbitControls 는 import 한 줄만 고침, static/vendor/three-NOTICE.txt).

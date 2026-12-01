@@ -83,14 +83,17 @@ import foms.persistence.designer.models  # noqa: F401
 # 조각에 넣는다. 기록에 없는 새 파일은 중간값으로 친다. 기록 갱신은
 # tools/harness/refresh_ci_shard_durations.py.
 _SHARD_DURATIONS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ci_shard_durations.json")
-#: 1번 조각은 lint·Redis·UI 구조 스텝(CI 약 25초)을 더 맡는다 — 그만큼 먼저 찬 것으로 친다.
-_SHARD_ONE_HEAD_START_SECONDS = 15.0
-#: 시험 하나마다 드는 고정 시간(시간표 초 단위). `--durations` 는 시험 몸통·준비·정리만 재고, CI 러너가
-#: 시험 하나를 모으고 보고하는 값은 빠진다. 11-29 새 시간표로 기록 초를 357 · 372 · 372 로 고르게 나눴더니
-#: CI pytest 가 161.81 · 208.40 · 263.60초였다(시험 6,531 · 6,837 · 10,340개). 기록 초가 같은 2 · 3번
-#: 조각의 차이로 개당 CI 0.0158초, 2번 조각에서 기록 1초 = CI 0.27초(일꾼 4)가 나온다 → 개당 기록 초로
-#: 0.0158 / 0.27 ≈ 0.06. 설계서 docs/specs/2026-11-29-push-speed_SPEC.md §3.
-_SHARD_SECONDS_PER_TEST = 0.06
+#: 1번 조각은 Redis 컨테이너 · Redis 시험 · UI 구조 스텝을 더 맡는다 — 그만큼 먼저 찬 것으로 친다.
+#: 단위는 CI 초가 아니라 **시간표 초**다. 2026-12-01 CI 15번의 중앙값으로 1번의 시험 밖 시간이 64초(2 · 3번은
+#: 27 · 29초), 곧 약 36초 더 길었다. 일꾼 넷이 나눠 돌아 시간표 1초가 CI 에서 0.27 ~ 0.3초이므로 36 ÷ 0.28 ≈ 130.
+#: 전에는 15(CI 4초어치)라 1번이 15번 중 12번 가장 오래 걸렸다. 설계서 docs/specs/2026-12-01-ci-shard-one-weight_SPEC.md.
+_SHARD_ONE_HEAD_START_SECONDS = 130.0
+#: 시험 하나마다 드는 고정 시간(시간표 초 단위). `--durations` 는 시험 몸통 · 준비 · 정리만 재고, 일꾼마다 시험을
+#: 모으는 값은 빠진다. 2026-12-01 에 조각별로 다시 쟀다(리눅스 · 일꾼 넷): 기록 초가 같고 시험만 3,852개 많은 조각이
+#: 16초 더 걸렸다 → 개당 0.004초 ÷ 시간표 1초당 0.22초 ≈ 0.019, 아홉 번 잰 값에 맞추면 0.013 — 그 사이로 잡았다.
+#: 전의 0.06 은 11-29 CI 한 번(208 대 264초)에서 뽑았는데, 같은 코드도 러너에 따라 1.65배까지 벌어져 한 번으로는
+#: 뽑을 수 없는 값이었다. 0.06 으로 새로 나누면 무게가 같다는 두 조각이 152 대 132초였다.
+_SHARD_SECONDS_PER_TEST = 0.015
 
 
 def ci_shard_plan(test_paths, total: int, test_counts=None) -> dict[str, int]:

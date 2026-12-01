@@ -1,7 +1,8 @@
 # FOMS 프로젝트 — Claude Code 세션 규칙 (v3, ablation v2 2026-09-10)
 
 ## 응답 (사용자 취향)
-- 완료 보고는 한글로. 한글 문장에 한자를 쓰지 않는다(고유명사·코드·API 이름 예외) — 압축 스킬(caveman)의 축약 지시보다 이 규칙이 우선한다. 요청 단위가 끝나면 다음 진행 선택지를 AskUserQuestion 으로 묻는다(초등학생도 알기 쉬운 표현).
+- 완료 보고는 한글로. 한글 문장에 한자를 쓰지 않는다(고유명사·코드·API 이름 예외). 요청 단위가 끝나면 다음 진행 선택지를 AskUserQuestion 으로 묻는다(초등학생도 알기 쉬운 표현).
+- 한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다.
 - 커밋 메시지는 한글. UTF-8 파일로 저장해 `git commit -F <파일>` (Windows cp949 — `-m "한글"` 금지), 커밋 후 임시 파일 삭제.
 
 ## 프로젝트 사실 (저장소에서 유도 불가)
@@ -10,7 +11,7 @@
 - 여러 창이 같은 워킹트리와 `deploy` 를 공유한다. 동시 2+창 코드 편집이면 `python tools/harness/session_worktree.py create`(핫파일 예외·함정은 AGENTS.md).
 - Windows 11. Claude Code 셸은 Git Bash, `python` 은 PATH. 한글 출력은 UTF-8 강제(계약 PS-ENC-01, AGENTS.md).
 - 실서버 측정 계정 `claude_master`: staging 은 자유, production 은 사용자 명시 요청 1건당 1회·측정만·기본 잠금·실데이터 불가침(가상 주문 `CLAUDE-TEST-`, 정본 `docs/guides/REAL_SERVER_TEST_ACCOUNT.md`).
-- 브라우저: 탐색·수동 재현 = Cursor browser MCP, 반복 QA·릴리스 스모크 = gstack browse, 디자인 검수 = gstack-design-review.
+- 브라우저: 화면 확인 · 재현 · QA · 디자인 검수 = Playwright 로 직접 띄워 화면을 찍어 본다(절차 AGENTS.md).
 - MCP 정본 = 루트 `.mcp.json`(postgres·context7·solapi).
 - 세션 시작에 `docs/AI_STATUS.md` 상단 40줄을 읽는다. 상태가 바뀌면 갱신한다(상단 4,000자 예산은 테스트가 강제). 기록 `docs/AI_CHANGELOG.md`, 결정 `docs/harness/policy/DECISIONS.md`.
 - 앱 import 검증 표준 문자열 `APP_OK` — `python -c "import app; print('APP_OK')"`.
@@ -31,4 +32,4 @@
 - 서브에이전트 보고는 주장이다 — diff·테스트를 직접 확인한 뒤에만 완료라고 한다. 위임 브리프에는 경로:행 컨텍스트·완료 기준(검증 명령)·변경 범위를 넣는다.
 
 # Compact instructions
-압축 시 보존 우선순위: 작업 브랜치·HEAD SHA, 검증 명령과 마지막 결과 원문, 미해결 실패, 편집 파일 경로, 사용자 승인·결정. 탐색성 read/grep 출력은 버린다. 상세 복원은 `docs/harness/runtime/COMPACT_CHECKPOINT.md`.
+압축 시 보존 우선순위: 작업 브랜치·HEAD SHA, 검증 명령과 마지막 결과 원문, 미해결 실패, 편집 파일 경로, 사용자 승인·결정. 탐색성 read/grep 출력은 버린다.

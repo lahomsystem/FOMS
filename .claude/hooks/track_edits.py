@@ -1,16 +1,18 @@
-"""Claude Code PostToolUse hook: Edit/Write 후 변경 파일 추적.
+"""Claude Code PostToolUse hook: Edit/Write 후 `.py` 편집을 Stop 게이트에 넘긴다.
 
 stdin으로 {"tool_name": "Edit", "tool_input": {"file_path": "..."}, ...} 형태를 받음.
-docs/harness/runtime/EDIT_LOG.md(테이블 포맷)에 변경 파일 + 세션 태그를 기록.
-추가로 `.py` 편집은 Stop 게이트용 pending 상태 파일에 기록한다.
+`.py` 편집을 Stop 게이트용 pending 상태 파일에 기록한다(quality_check 가 `import app` 으로 확인).
 
-트리밖 편집(전역 메모리·스크래치패드 등 `../../..` 경로)은 EDIT_LOG·pending
-모두 스킵한다 — commonpath 기반 판정으로 startswith prefix 누수를 차단한다.
+트리밖 편집(전역 메모리·스크래치패드 등 `../../..` 경로)은 스킵한다 — commonpath 기반
+판정으로 startswith prefix 누수를 차단한다.
 스킵은 정상 경로라 로그를 남기지 않는다(CLAUDE_HOOK_LOG 의 84% 가 이 정보성 행이었다).
 실패해도 fail-open 하되 사유를 CLAUDE_HOOK_LOG에 남긴다.
 
 2026-09-10 ablation v2: CONCURRENT-EDIT-LIVE/COLLISION 경고(디바운스 상태 파일 포함)를
 제거했다 — 세션들이 격리 워크트리로 옮겨간 뒤 9일간 발화 0(원장 H-28·H-29).
+
+2026-11-30 걷어내기 3차: EDIT_LOG 기록을 제거했다 — 읽는 곳이 압축 전 체크포인트와
+SESSION_LOG 마감뿐이었고 둘 다 같이 없앴다. 편집 파일은 `git status` 가 답한다.
 """
 import json
 import os
@@ -20,7 +22,6 @@ from datetime import datetime
 _dir = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _dir)
 from shared_utils import (  # type: ignore[import-not-found]  # noqa: E402
-    append_edit_row,
     get_project_root,
     harness_runtime_path,
     hook_log,
@@ -78,20 +79,8 @@ def _update_pending_verify(session_id: str, rel_path: str) -> None:
         json.dump(state, f, ensure_ascii=False, indent=2)
 
 
-def _session_tag(payload: dict) -> str:
-    """payload 세션 식별자를 EDIT_LOG Session 컬럼 값(앞 8자)으로 만든다.
-
-    Args:
-        payload: PostToolUse 페이로드.
-    Returns:
-        세션 앞 8자, 미상이면 "-"(미상은 타 세션으로 세지 않는다).
-    """
-    sid = str(payload.get("session_id") or "").strip()
-    return sid[:8] if sid and sid != "unknown" else "-"
-
-
 def _process(payload: dict) -> None:
-    """편집 페이로드를 처리해 EDIT_LOG·pending을 갱신한다(트리밖은 스킵)."""
+    """편집 페이로드를 처리해 pending을 갱신한다(트리밖 · 메타 파일 · 비-.py 는 스킵)."""
     tool_input = payload.get("tool_input", {})
     file_path = tool_input.get("file_path", "")
     if not file_path:
@@ -101,7 +90,7 @@ def _process(payload: dict) -> None:
     abs_path = file_path if os.path.isabs(file_path) else os.path.join(project_root, file_path)
     abs_path = os.path.abspath(abs_path)
 
-    # 트리밖 편집(전역 메모리·스크래치패드 등)은 EDIT_LOG·pending 모두 스킵(무기록).
+    # 트리밖 편집(전역 메모리·스크래치패드 등)은 스킵(무기록).
     if not is_within_tree(project_root, abs_path):
         return
 
@@ -116,11 +105,6 @@ def _process(payload: dict) -> None:
     if rel_path.endswith(".py"):
         session_id = payload.get("session_id") or "unknown"
         _update_pending_verify(session_id, rel_path)
-
-    tool_name = payload.get("tool_name", "unknown")
-    append_edit_row(
-        harness_runtime_path("EDIT_LOG.md"), rel_path, tool_name, session=_session_tag(payload)
-    )
 
 
 def main() -> None:

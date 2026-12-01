@@ -10,29 +10,35 @@ classifies each against the canonical allowlist. This suite enforces:
   (another model's ``.status``, the ``production["hold"]`` sub-overlay);
 - every writer is classified CANONICAL / CONSTRUCTOR / AUDITED_BACKFILL /
   EXTERNAL — no writer is un-classified;
-- the committed inventory equals a fresh scan, so a *new or moved* direct writer
-  turns this suite red (drift guard);
-- no EXTERNAL writer appears outside the reviewed, owner-tagged baseline — a
-  residual writer that a STATE packet has not migrated to the canonical engine
-  fails the release gate;
+- the inventory is built in place from a fresh scan (not committed since
+  2026-11-30);
+- the EXTERNAL count is pinned by ``_EXTERNAL_BASELINE`` — a new direct writer
+  that a STATE packet has not migrated to the canonical engine fails the
+  release gate;
 - canonical/constructor/backfill files carry no EXTERNAL writer.
 
 Release target (SSOT report ~line 1073): ``EXTERNAL == 0`` — every state write
-routes through the canonical engine. The current pinned baseline is the residual
-set reported to owner packets; the drift guard keeps it from growing.
+routes through the canonical engine. The current baseline is the residual count
+reported to owner packets; the no-growth gate keeps it from growing.
 """
 
 import ast
 import importlib.util
-import json
 from pathlib import Path
 
 import pytest
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _SCANNER_PATH = _REPO_ROOT / "tools" / "harness" / "state_writer_scan.py"
-_INVENTORY_PATH = _REPO_ROOT / "docs" / "harness" / "foms_state_writer_inventory.json"
 _ALLOWLIST_PATH = _REPO_ROOT / "docs" / "harness" / "foms_state_writer_allowlist.json"
+
+#: 무성장 게이트 기준선 — 정본 엔진을 거치지 않고 주문 단계 · 상태를 직접 고치는 자리(EXTERNAL)의 수.
+#: **줄이는 것은 언제나 허용**(줄었으면 이 상수를 새 값으로 내려 잠근다), 늘리는 것은 red 다.
+#: 새 쓰기는 정본 엔진(transition_order / stage_override / as_cycle_service)으로 보낸다.
+#: 그래도 EXTERNAL 로 둬야 하면 이 숫자를 **일부러** 올리고 까닭을 이 주석에 한 줄 남긴다.
+#: 2026-11-30: 커밋해 둔 인벤토리(JSON)와 `(경로, 줄 번호, 종류)` 로 견주던 것을 이 상수로 바꿨다 —
+#: 줄 번호가 밀릴 때마다 JSON 을 다시 커밋해야 했고, 자동 재생성이 새 EXTERNAL 을 기준으로 삼았다.
+_EXTERNAL_BASELINE = 19
 
 
 def _load_scanner():
@@ -53,7 +59,8 @@ def fresh_scan():
 
 @pytest.fixture(scope="module")
 def inventory():
-    return json.loads(_INVENTORY_PATH.read_text(encoding="utf-8"))
+    """그 자리에서 훑어 만든 인벤토리 문서(커밋본은 2026-11-30 에 없앴다)."""
+    return scan_mod.build_inventory()
 
 
 # --------------------------------------------------------------------------- #
@@ -115,25 +122,6 @@ def test_classify_site_allowlist_vs_external():
 # Inventory drift + classification completeness.
 # --------------------------------------------------------------------------- #
 
-def _lineno_free(records):
-    """Drop ``lineno`` and canonicalize ordering so pure line shifts don't gate.
-
-    Comparing the multiset of lineno-free records keeps the real gate (a
-    new/removed/reclassified writer still turns red) while making
-    comment/whitespace-only line shifts a non-event.
-    """
-    stripped = [{k: v for k, v in r.items() if k != "lineno"} for r in records]
-    return sorted(stripped, key=lambda r: json.dumps(r, sort_keys=True, ensure_ascii=False))
-
-
-def test_inventory_matches_fresh_scan(fresh_scan, inventory):
-    """Committed inventory == fresh scan (lineno-insensitive). A new/removed/reclassified writer turns this red."""
-    assert _lineno_free(inventory["writers"]) == _lineno_free(fresh_scan), (
-        "inventory is stale; regenerate with "
-        "`python tools/harness/state_writer_scan.py`"
-    )
-
-
 def test_every_writer_is_classified(fresh_scan):
     """No writer may be un-classified (every site carries a valid classification)."""
     valid = set(scan_mod.CLASSIFICATIONS)
@@ -168,25 +156,24 @@ def test_allowlisted_sites_are_canonical(fresh_scan):
 # Release gate.
 # --------------------------------------------------------------------------- #
 
-def test_no_new_external_writers(fresh_scan, inventory):
-    """No EXTERNAL writer outside the reviewed baseline (release gate / drift).
+def test_no_new_external_writers(fresh_scan):
+    """EXTERNAL writers must not grow (release gate, no-growth baseline).
 
-    A residual direct writer that a STATE packet has not migrated to the
-    canonical engine — and that is not already in the reviewed, owner-tagged
-    baseline — turns this suite red.
+    A new direct state write that bypasses the canonical engine turns this suite
+    red. Shrinking is always allowed -- lock the win in by lowering the constant.
     """
-    fresh_ext = sorted(
-        (r["path"], r["lineno"], r["kind"])
-        for r in fresh_scan if r["classification"] == "EXTERNAL"
+    external = [r for r in fresh_scan if r["classification"] == "EXTERNAL"]
+    sites = ", ".join(f"{r['path']}:{r['lineno']}" for r in external)
+    assert len(external) <= _EXTERNAL_BASELINE, (
+        f"EXTERNAL state writers grew {_EXTERNAL_BASELINE} -> {len(external)}. "
+        "Migrate the new write to the canonical engine (transition_order / "
+        "stage_override / as_cycle_service), or -- only if it is genuinely "
+        "canonical-equivalent -- allowlist its file with a justified reason. "
+        f"Current EXTERNAL sites: {sites}"
     )
-    pinned_ext = sorted(
-        (s["path"], s["lineno"], s["kind"]) for s in inventory["external_sites"]
-    )
-    assert fresh_ext == pinned_ext, (
-        "new/moved EXTERNAL state-writer detected outside the reviewed baseline; "
-        "migrate it to the canonical engine (transition_order / stage_override / "
-        "as_cycle_service), or — only if it is genuinely canonical-equivalent — "
-        "allowlist its file with a justified reason and regenerate the inventory"
+    assert len(external) == _EXTERNAL_BASELINE, (
+        f"EXTERNAL state writers shrank {_EXTERNAL_BASELINE} -> {len(external)}. "
+        f"Good -- lock the win in: set _EXTERNAL_BASELINE = {len(external)}."
     )
 
 

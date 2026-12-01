@@ -8,10 +8,10 @@ flip global If-Match on:
    every persisted order mutation — ``flag_modified(order, 'structured_data')``
    or a direct ``mutation_version`` bump — is classified CANONICAL /
    VERSIONED_DIRECT / AUDITED_RECOVERY (all carry the version/If-Match contract)
-   or EXTERNAL (a residual direct writer with no contract). The committed
-   inventory equals a fresh scan, so a *new or moved* direct writer turns this
-   suite red. EXTERNAL sites are the pinned, owner-tagged report set (release
-   target EXTERNAL == 0; STATE-GUARD-homologous baseline + drift).
+   or EXTERNAL (a residual direct writer with no contract). The inventory is
+   built in place from a fresh scan (not committed since 2026-11-30), and the
+   EXTERNAL count is pinned by ``_EXTERNAL_BASELINE`` -- a *new* contract-less
+   writer turns this suite red (release target EXTERNAL == 0).
 
 2. **Consumer error envelope** (reuses API-ERROR-01): every JSON error response
    is neutralised at the single ``foms/platform/http.py`` after_request choke
@@ -49,11 +49,19 @@ from foms.services.orders.revision import (
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _SCANNER_PATH = _REPO_ROOT / "tools" / "harness" / "order_mutation_writer_scan.py"
-_INVENTORY_PATH = _REPO_ROOT / "docs" / "harness" / "foms_order_mutation_writer_inventory.json"
 _ALLOWLIST_PATH = _REPO_ROOT / "docs" / "harness" / "foms_order_mutation_writer_allowlist.json"
 _API_ERROR_INVENTORY = _REPO_ROOT / "docs" / "harness" / "foms_api_error_leak_inventory.json"
 
 _H = "a" * 64  # sha256-hex placeholder for scope/request hashes
+
+#: 무성장 게이트 기준선 — 버전 · If-Match 계약 없이 주문을 직접 고치는 자리(EXTERNAL)의 수.
+#: **줄이는 것은 언제나 허용**(줄었으면 이 상수를 새 값으로 내려 잠근다), 늘리는 것은 red 다.
+#: 새 쓰기는 REV-00 ``execute_order_mutation`` 으로 보낸다. 정말 계약을 갖춘 직접 쓰기라면
+#: allowlist 에 사유와 함께 올린다. 그래도 EXTERNAL 로 둬야 하면 이 숫자를 **일부러** 올리고
+#: 까닭을 이 주석에 한 줄 남긴다.
+#: 2026-11-30: 커밋해 둔 인벤토리(JSON)와 견주던 것을 이 상수로 바꿨다. 그 JSON 은 푸시 전
+#: 도구가 자동으로 다시 만들어 새 EXTERNAL 이 그대로 기준이 됐다(9월 11일 24 → 11월 30일 34).
+_EXTERNAL_BASELINE = 34
 
 
 def _load_scanner():
@@ -74,7 +82,8 @@ def fresh_scan():
 
 @pytest.fixture(scope="module")
 def inventory():
-    return json.loads(_INVENTORY_PATH.read_text(encoding="utf-8"))
+    """그 자리에서 훑어 만든 인벤토리 문서(커밋본은 2026-11-30 에 없앴다)."""
+    return scan_mod.build_inventory()
 
 
 def _create_order() -> int:
@@ -140,25 +149,6 @@ def test_classify_site_allowlist_vs_external():
 # 1b. Inventory drift + classification completeness (writer gate).
 # --------------------------------------------------------------------------- #
 
-def _lineno_free(records):
-    """Drop ``lineno`` and canonicalize ordering so pure line shifts don't gate.
-
-    Comparing the multiset of lineno-free records keeps the real gate (a
-    new/removed/reclassified writer still turns red) while making
-    comment/whitespace-only line shifts a non-event.
-    """
-    stripped = [{k: v for k, v in r.items() if k != "lineno"} for r in records]
-    return sorted(stripped, key=lambda r: json.dumps(r, sort_keys=True, ensure_ascii=False))
-
-
-def test_inventory_matches_fresh_scan(fresh_scan, inventory):
-    """Committed inventory == fresh scan (lineno-insensitive). A new/removed/reclassified writer turns this red."""
-    assert _lineno_free(inventory["writers"]) == _lineno_free(fresh_scan), (
-        "inventory is stale; regenerate with "
-        "`python tools/harness/order_mutation_writer_scan.py`"
-    )
-
-
 def test_every_writer_is_classified(fresh_scan):
     """No writer may be un-classified (every site carries a valid classification)."""
     valid = set(scan_mod.CLASSIFICATIONS)
@@ -189,26 +179,25 @@ def test_revision_engine_is_canonical(fresh_scan):
 # 1c. Release gate: missing (EXTERNAL) writers pinned + owned + drift-guarded.
 # --------------------------------------------------------------------------- #
 
-def test_no_new_external_writers(fresh_scan, inventory):
-    """No EXTERNAL (contract-less) writer outside the reviewed baseline (release gate / drift).
+def test_no_new_external_writers(fresh_scan):
+    """EXTERNAL (contract-less) writers must not grow (release gate, no-growth baseline).
 
-    A residual order-mutation writer that a downstream packet has not migrated to
-    the canonical engine — and that is not already in the reviewed, owner-tagged
-    baseline — turns this suite red.
+    A new order-mutation writer that bypasses the canonical engine turns this
+    suite red. Shrinking is always allowed -- lock the win in by lowering the
+    constant.
     """
-    fresh_ext = sorted(
-        (r["path"], r["lineno"], r["kind"])
-        for r in fresh_scan if r["classification"] == "EXTERNAL"
+    external = [r for r in fresh_scan if r["classification"] == "EXTERNAL"]
+    sites = ", ".join(f"{r['path']}:{r['lineno']}" for r in external)
+    assert len(external) <= _EXTERNAL_BASELINE, (
+        f"EXTERNAL order-mutation writers grew {_EXTERNAL_BASELINE} -> {len(external)}. "
+        "Route the new write through REV-00 execute_order_mutation (version bump + "
+        "If-Match + idempotency), or -- only if it genuinely carries the contract "
+        "(direct FOR UPDATE version bump / audited recovery) -- allowlist its file "
+        f"with a justified reason. Current EXTERNAL sites: {sites}"
     )
-    pinned_ext = sorted(
-        (s["path"], s["lineno"], s["kind"]) for s in inventory["external_sites"]
-    )
-    assert fresh_ext == pinned_ext, (
-        "new/moved EXTERNAL order-mutation writer detected outside the reviewed "
-        "baseline; route it through REV-00 execute_order_mutation (version bump + "
-        "If-Match + idempotency), or — only if it genuinely carries the contract "
-        "(direct FOR UPDATE version bump / audited recovery) — allowlist its file "
-        "with a justified reason and regenerate the inventory"
+    assert len(external) == _EXTERNAL_BASELINE, (
+        f"EXTERNAL order-mutation writers shrank {_EXTERNAL_BASELINE} -> {len(external)}. "
+        f"Good -- lock the win in: set _EXTERNAL_BASELINE = {len(external)}."
     )
 
 

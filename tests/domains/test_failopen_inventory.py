@@ -12,8 +12,8 @@ release gate:
   swallows are split out as ``SWALLOW_BY_CONTROL_FLOW`` and pinned at a
   **no-growth baseline** (AUDIT-LOG T11 -- before the split they rode inside
   ``LOG_AND_CONTINUE`` and passed this gate wearing a logged handler's label);
-- the committed inventory matches a fresh scan, so a *new* or moved broad
-  catch that has not been reviewed turns this suite red;
+- the inventory is built in place from a fresh scan (it is not committed since
+  2026-11-30) -- the gates below judge the tree as it is now;
 - every silent ``except ...: pass`` is resolved (logging added or an inline
   ``# failopen: intentional`` justification) -- release-mode silent broad
   ``pass`` is 0;
@@ -28,14 +28,12 @@ Overlap with API-ERROR-01: that packet owns response/stdout *exposure*
 
 import ast
 import importlib.util
-import json
 from pathlib import Path
 
 import pytest
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _SCANNER_PATH = _REPO_ROOT / "tools" / "harness" / "failopen_scan.py"
-_INVENTORY_PATH = _REPO_ROOT / "docs" / "harness" / "foms_failopen_inventory.json"
 
 #: AUDIT-LOG T11 무성장 게이트 기준선 — 로거가 배선되지 않은 채 실행을 이어가는
 #: broad catch 의 현재 총량. **줄이는 것은 언제나 허용**(줄었으면 이 상수를 새 값으로
@@ -67,7 +65,8 @@ def fresh_scan():
 
 @pytest.fixture(scope="module")
 def inventory():
-    return json.loads(_INVENTORY_PATH.read_text(encoding="utf-8"))
+    """그 자리에서 훑어 만든 인벤토리 문서(커밋본은 2026-11-30 에 없앴다)."""
+    return scan_mod.build_inventory()
 
 
 # --------------------------------------------------------------------------
@@ -143,26 +142,6 @@ def test_nested_marker_does_not_leak_to_outer():
 # --------------------------------------------------------------------------
 # Release gate
 # --------------------------------------------------------------------------
-
-def _lineno_free(records):
-    """Drop ``lineno`` and canonicalize ordering so pure line shifts don't gate.
-
-    An edit anywhere above a broad catch shifts every ``lineno`` below it; the
-    catch itself is unchanged. Comparing the multiset of lineno-free records
-    keeps the real gate (a new/removed/reclassified catch still turns red)
-    while making comment/whitespace-only shifts a non-event.
-    """
-    stripped = [{k: v for k, v in r.items() if k != "lineno"} for r in records]
-    return sorted(stripped, key=lambda r: json.dumps(r, sort_keys=True, ensure_ascii=False))
-
-
-def test_inventory_matches_fresh_scan(fresh_scan, inventory):
-    """Committed inventory == fresh scan (lineno-insensitive). A new/removed/reclassified broad catch turns this red."""
-    assert _lineno_free(inventory["catches"]) == _lineno_free(fresh_scan), (
-        "inventory is stale; regenerate with "
-        "`python tools/harness/failopen_scan.py`"
-    )
-
 
 def test_no_unclassified(fresh_scan, inventory):
     """No broad catch may be UNCLASSIFIED (silent pass with no logging/marker)."""

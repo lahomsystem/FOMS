@@ -39,8 +39,8 @@ jobs:
           python -m pip install uv
           uv pip install --system --compile-bytecode setuptools wheel -r requirements.txt
 
-      - name: Compile Cursor + Claude hooks
-        run: python -m compileall -q .cursor/hooks .claude/hooks
+      - name: Compile Claude hooks
+        run: python -m compileall -q .claude/hooks
 
       - name: Assert PowerShell availability
         run: pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()'

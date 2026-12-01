@@ -1,96 +1,43 @@
-"""Smoke tests for Cursor hooks and verify-result baseline contracts."""
+"""Smoke tests for Claude hook wiring and the APP_OK import contract."""
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-HOOKS_JSON = REPO_ROOT / ".cursor" / "hooks.json"
+SETTINGS_JSON = REPO_ROOT / ".claude" / "settings.json"
+HOOK_SCRIPT = re.compile(r"\$\{CLAUDE_PROJECT_DIR\}/(\.claude/hooks/[A-Za-z0-9_]+\.py)")
 
 
-def _load_hooks_payload() -> dict[str, object]:
-    """Return the parsed hooks.json document."""
-    return json.loads(HOOKS_JSON.read_text(encoding="utf-8"))
-
-
-def _load_hook_commands() -> list[tuple[str, list[str]]]:
-    """Return hook script paths plus argv tail from hooks.json."""
-    payload = _load_hooks_payload()
-    commands: list[tuple[str, list[str]]] = []
+def _load_hook_scripts() -> list[str]:
+    """Return repo-relative hook script paths wired in `.claude/settings.json`."""
+    payload = json.loads(SETTINGS_JSON.read_text(encoding="utf-8"))
+    scripts: list[str] = []
     for entries in payload["hooks"].values():
         for entry in entries:
-            parts = entry["command"].split()
-            assert parts[0] == "python"
-            commands.append((parts[1], parts[2:]))
-    return commands
+            for hook in entry["hooks"]:
+                match = HOOK_SCRIPT.search(hook["command"])
+                assert match, f"hook command does not point at .claude/hooks: {hook['command']}"
+                scripts.append(match.group(1))
+    return scripts
 
 
-def _hook_env(
-    tmp_path: Path,
-    *,
-    conversation_id: str = "smokehook",
-) -> dict[str, str]:
-    """Provide a minimal Cursor hook payload rooted in a temp workspace."""
-    workspace_root = tmp_path.resolve()
-    sample_file = workspace_root / "sample.txt"
-    sample_file.write_text("hello", encoding="utf-8")
+def test_settings_hook_commands_reference_existing_scripts() -> None:
+    """All wired hook commands should point to repo-local Python entrypoints.
 
-    payload = {
-        "workspace_roots": [str(workspace_root)],
-        "conversation_id": conversation_id,
-        "status": "completed",
-        "command": "git status",
-        "file_path": str(sample_file),
-        "edits": [{"new_string": "updated"}],
-        "prompt": "status 알려줘",
-        "attachments": [],
-    }
-    env = os.environ.copy()
-    env["CURSOR_PAYLOAD"] = json.dumps(payload)
-    return env
+    2026-11-30 걷어내기 3차에서 훅 파일을 지우며 배선도 같이 뺐다. 파일만 지우고 배선을
+    남기면 세션마다 훅 오류가 뜬다 — 그 어긋남을 여기서 잡는다.
+    """
+    scripts = _load_hook_scripts()
+    assert scripts
 
-
-def _load_module(module_name: str, relative_path: str):
-    """Load a Python module directly from a repo-relative path."""
-    module_path = REPO_ROOT / relative_path
-    spec = importlib.util.spec_from_file_location(module_name, module_path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def test_hooks_json_commands_reference_existing_scripts() -> None:
-    """All registered hook commands should point to repo-local Python entrypoints."""
-    commands = _load_hook_commands()
-    assert commands
-
-    for script_rel, _ in commands:
-        script_path = REPO_ROOT / script_rel
-        assert script_path.is_file(), f"Missing hook script: {script_rel}"
-
-
-def test_hook_entrypoints_smoke_run_with_minimal_payload(tmp_path: Path) -> None:
-    """Each hook entrypoint should execute without crashing on minimal payload."""
-    for script_rel, extra_args in _load_hook_commands():
-        completed = subprocess.run(
-            [sys.executable, script_rel, *extra_args],
-            cwd=REPO_ROOT,
-            env=_hook_env(tmp_path, conversation_id=f"smoke-{Path(script_rel).stem}"),
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-        assert completed.returncode == 0, (
-            f"{script_rel} failed with code {completed.returncode}\n"
-            f"STDOUT:\n{completed.stdout}\nSTDERR:\n{completed.stderr}"
-        )
+    for script_rel in scripts:
+        assert (REPO_ROOT / script_rel).is_file(), f"Missing hook script: {script_rel}"
 
 
 def test_verify_result_app_ok_contract() -> None:
@@ -104,65 +51,3 @@ def test_verify_result_app_ok_contract() -> None:
     )
     assert completed.returncode == 0, completed.stderr
     assert "APP_OK" in completed.stdout
-
-
-def test_post_task_quality_check_finds_nested_latest_spec(tmp_path: Path) -> None:
-    """The hook should resolve the latest spec recursively, not only at the top level."""
-    module = _load_module("post_task_quality_check", ".cursor/hooks/post_task_quality_check.py")
-
-    nested_dir = tmp_path / "docs" / "specs" / "nested"
-    nested_dir.mkdir(parents=True, exist_ok=True)
-    root_dir = tmp_path / "docs" / "specs"
-    root_dir.mkdir(parents=True, exist_ok=True)
-
-    older_spec = root_dir / "2026-04-01_ROOT_SPEC.md"
-    older_spec.write_text("# Root spec\n", encoding="utf-8")
-    newer_spec = nested_dir / "2026-04-02_NESTED_SPEC.md"
-    newer_spec.write_text("# Nested spec\n", encoding="utf-8")
-
-    same_time = 1_700_000_000
-    os.utime(older_spec, (same_time, same_time))
-    os.utime(newer_spec, (same_time, same_time))
-
-    assert module._latest_spec_name(str(tmp_path)) == "nested/2026-04-02_NESTED_SPEC.md"
-
-
-def test_post_task_quality_check_message_uses_nested_spec_path(tmp_path: Path) -> None:
-    """The reminder should show the correct docs/specs relative path for nested specs."""
-    nested_dir = tmp_path / "docs" / "specs" / "nested"
-    nested_dir.mkdir(parents=True, exist_ok=True)
-    (nested_dir / "2026-04-02_NESTED_SPEC.md").write_text("# Nested spec\n", encoding="utf-8")
-
-    runtime_dir = tmp_path / "docs" / "harness" / "runtime"
-    runtime_dir.mkdir(parents=True, exist_ok=True)
-    (runtime_dir / "EDIT_LOG.md").write_text(
-        "- `tools/harness/verify_result.py` <- updated\n",
-        encoding="utf-8",
-    )
-
-    completed = subprocess.run(
-        [sys.executable, ".cursor/hooks/post_task_quality_check.py"],
-        cwd=REPO_ROOT,
-        env=_hook_env(tmp_path, conversation_id="post-task-nested-spec"),
-        capture_output=True,
-        text=True,
-        timeout=30,
-    )
-    assert completed.returncode == 0, completed.stderr
-    payload = json.loads(completed.stdout)
-    assert "docs/specs/nested/2026-04-02_NESTED_SPEC.md" in payload["agentMessage"]
-
-
-def test_session_start_message_mentions_harness_core_changes(tmp_path: Path) -> None:
-    """The first-session RPI reminder should explicitly mention harness core changes."""
-    completed = subprocess.run(
-        [sys.executable, ".cursor/hooks/session_start.py"],
-        cwd=REPO_ROOT,
-        env=_hook_env(tmp_path, conversation_id="sessionstart"),
-        capture_output=True,
-        text=True,
-        timeout=30,
-    )
-    assert completed.returncode == 0, completed.stderr
-    payload = json.loads(completed.stdout)
-    assert "Hooks/Rules/Agents/Verification" in payload["agentMessage"]

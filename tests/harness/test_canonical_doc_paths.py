@@ -1,7 +1,7 @@
 """정본 문서의 백틱 경로 실존 계약 (검토 보고서 ④ '지금' 2번 · T2 ②③).
 
 정본·안내서가 가리키는 경로가 저장소에 없으면 규칙 자체가 거짓말이 된다. 실측으로
-`CLAUDE.md` · `.cursor/rules/00-project-context.mdc` · `foms/README.md` 는 2026-04 strict
+`CLAUDE.md` · Cursor 규칙(2026-11-30 삭제) · `foms/README.md` 는 2026-04 strict
 canonical tree 작업으로 사라진 `apps/` · 루트 `services/` · 루트 상수 모듈을 계속 가리키고
 있었고, 새 세션은 그 지시를 그대로 따라 없는 트리에 코드를 넣으려 했다.
 
@@ -43,7 +43,6 @@ REQUIRED_DOCUMENTS = {
     "CLAUDE.md",
     "AGENTS.md",
     "foms/README.md",
-    ".cursor/rules/00-project-context.mdc",
 }
 REQUIRED_REMOVED = {"apps/", "services/", "constants.py"}
 
