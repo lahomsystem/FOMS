@@ -115,7 +115,7 @@ const ok = (data) => ({ ok: true, kind: 'ok', status: 200, data: { success: true
   click(chip('가공 오류'));
   memo.value = '  문짝   모서리가\n찍혔어요 ';
   pickPhoto(photoFile);
-  assert.strictEqual(fileClicks, 1, '[사진 찍기] = 파일 칸을 연다');
+  assert.strictEqual(fileClicks, 1, '[사진 넣기] = 파일 칸을 연다');
   assert.ok(!$('[data-foms-defect-report-preview]').hidden && $('[data-foms-defect-report-img]').src === 'blob:1');
   assert.strictEqual(file.value, '', '같은 사진을 다시 골라도 바뀜이 오게 비운다');
   click(send);
