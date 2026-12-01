@@ -7,8 +7,10 @@
 * :func:`request_key` — 알리기 길의 ``Idempotency-Key`` 를 사람 번호와 묶은 열쇠(같은 요청이 다시 오면 줄을 찾는다).
 * :func:`reporter_label` — 줄에 적어 둘 알린 사람 역할 글('반장' · '엣지' · '관리자' …).
 * :func:`can_resolve` — [처리했어요] · [처리 취소]를 누를 수 있는 사람(②단계, 답 142 "반장 누구나 · 관리자").
+* :func:`extra_on` — ③단계 알리기 창(사유 · 사진 · 메모를 넣고 [알리기], 답 139) 스위치 :data:`EXTRA_ENV`(기본 꺼짐). 꺼져 있으면
+  [불량 알리기]는 지금처럼 사유 칩 두 번이고(화면 바이트 그대로), 알리기 API 는 메모 · 사진을 받지 않는다(400 — 조용히 버리지 않는다).
 
-넷 다 이미 읽은 값만 보므로 쿼리 0 이다.
+다섯 다 이미 읽은 값만 보므로 쿼리 0 이다.
 """
 
 from __future__ import annotations
@@ -27,6 +29,10 @@ from foms.services.production.part_constants import (
 from foms.services.production.write_access import can_write_production
 
 SWITCH_ENV = "FOMS_PRODUCTION_DEFECT_BOARD"
+#: ③단계 알리기 창 스위치(설계서 §5-6 — 이름은 설계서 그대로). '불량' 탭 스위치와 따로 켠다.
+EXTRA_ENV = "FOMS_PRODUCTION_DEFECT_EXTRA"
+#: 메모 한 줄 상한(설계서 §1-1 · §3-3 — 넘으면 알리기 API 가 400 ``MEMO_TOO_LONG``).
+MEMO_MAX = 100
 #: 주소 ``?tab=defects`` — 스위치가 꺼져 있으면 날짜 탭으로 돌린다(``home_flow.resolve_home_tab``).
 DEFECTS_TAB = "defects"
 #: 보이는 기간(사장님 답 138 "14일") — 한국 시각 오늘 0시에서 13일 전 0시부터.
@@ -46,6 +52,15 @@ def board_on() -> bool:
         켜졌으면 True.
     """
     return env_bool(SWITCH_ENV, False)
+
+
+def extra_on() -> bool:
+    """알리기 창 스위치가 켜졌는지 — 읽는 곳은 여기 하나(환경 변수 ``FOMS_PRODUCTION_DEFECT_EXTRA``, 없거나 ``off`` = 꺼짐).
+
+    Returns:
+        켜졌으면 True.
+    """
+    return env_bool(EXTRA_ENV, False)
 
 
 def request_key(user_id: Any, idempotency_key: Optional[str]) -> Optional[str]:
@@ -102,5 +117,5 @@ def can_resolve(user: Any) -> bool:
     return bool(user is not None and can_write_production(user) and can_revert_completed(user))
 
 
-__all__ = ["DEFECTS_TAB", "LIST_CAP", "REASON_KEYS", "SWITCH_ENV", "WINDOW_DAYS", "board_on", "can_resolve", "reporter_label",
-           "request_key"]
+__all__ = ["DEFECTS_TAB", "EXTRA_ENV", "LIST_CAP", "MEMO_MAX", "REASON_KEYS", "SWITCH_ENV", "WINDOW_DAYS", "board_on", "can_resolve",
+           "extra_on", "reporter_label", "request_key"]
