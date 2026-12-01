@@ -16,6 +16,12 @@
 - **지킬 것**: 가짜 날짜 점검에서 늘 나오는 3개(`test_guard_push_effective_repo.py` 2개 · `test_order_change_reason_api.py::test_stats_counts_by_code_and_skipped`)는 도구 탓이다 — 진짜 시계(`git` · DB 기록 시각)와 가짜 파이썬 시계가 섞여서 그렇다. 점검에 쓴 `time-machine` 은 저장소 의존성에 넣지 않았다.
 - **키워드**: 날짜 폭탄, time bomb, time-machine, FUTURE_NOW, now_utc_naive, get_today_kst, _JUST_PASSED_DAYS, _resolve · 기록 `docs/plans/2026-12-01-test-date-bombs-audit.md`
 
+### [2026-12-01] CI 1번 조각의 먼저 찬 값 15 → 130 · 시험 개당 값 0.06 → 0.015 · 시간표는 리눅스에서 잰다
+- **결정**: `tests/conftest.py` 의 `_SHARD_ONE_HEAD_START_SECONDS` 를 15 → 130, `_SHARD_SECONDS_PER_TEST` 를 0.06 → 0.015 로 바꾸고, `tests/ci_shard_durations.json` 을 리눅스 · 일꾼 넷에서 다시 잰 값(1,669 파일 · 시험 24,249개)으로 바꿨다. 사용자 결정(고른 답 그대로): "시작, 초록이면 합치기".
+- **왜**: 새 방식 CI 15번에서 1번 조각이 12번 가장 오래 걸렸다(작업 중앙값 240 · 184 · 216초). 1번만 지는 Redis 컨테이너 · Redis 시험 · UI 구조 스텝이 약 36초인데, 15 는 시간표 초 단위라 CI 로는 4초어치였다(시간표 1초 = CI 0.27 ~ 0.3초). 값을 바꾸면 파일 1,000여 개가 조각을 옮기는데, 0.06 으로는 새 배정이 어긋났다 — 무게가 같다는 두 조각이 152 대 132초. 0.06 은 11-29 CI 한 번에서 뽑은 값이었고, 같은 코드도 러너에 따라 1.65배까지 벌어진다.
+- **지킬 것**: 두 상수의 단위는 CI 초가 아니라 **시간표 초**다. 값을 다시 맞출 때 CI 한 번으로 정하지 않는다 — 러너 차이가 ±40초라 여러 번의 중앙값이나 같은 기계에서 조각별로 번갈아 잰 값을 쓴다(같은 기계도 잰 때에 따라 15%쯤 다르니 한 묶음 안에서만 견준다). 배정은 여전히 경로만의 함수다(CI-SHARD-01).
+- **키워드**: CI-SHARD-01, _SHARD_ONE_HEAD_START_SECONDS, _SHARD_SECONDS_PER_TEST, ci_shard_durations, head start · 설계서 `docs/specs/2026-12-01-ci-shard-one-weight_SPEC.md`
+
 ### [2026-12-01] CI 조각은 수집 전에 나눈다 — "빠짐 없음"의 근거가 바뀌었다
 - **결정**: `FOMS_TEST_SHARD` 조각 배정을 수집 뒤(`pytest_collection_modifyitems`)에서 수집 전(`pytest_ignore_collect`)으로 옮겼다. 조각마다 시험 파일 전부를 모은 뒤 2/3 를 버리던 시간(조각당 75~101초)이 33~42초가 됐다. 같이 Redis 컨테이너를 1번 조각에만 띄우고, 설치를 pip 에서 uv 로 바꿨다.
 - **왜**: 가장 긴 조각의 절반이 시험 몸통이 아니라 준비였다. 같은 날 옛 CI 네 번 대 새 CI 세 번: 조각 하나의 중앙값 306 → 217초, 가장 긴 조각 332~365초 → 217 · 306 · 255초(러너에 따라 같은 코드가 1.65배까지 느리다).
