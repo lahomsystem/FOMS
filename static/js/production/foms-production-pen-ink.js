@@ -79,6 +79,7 @@
       active: null, svg: null, lastG: null, base: { w: BASE_W, h: Math.round(BASE_W * 0.7) }, natural: { w: BASE_W, h: 0 }, textAt: null };
     function changed() { if (opts.onChange) { opts.onChange(); } }
     function gate(k, e, a) { var t = window.FomsPenTouch; return t ? t[k](e, a) : 'ok'; } // 닿음 문(foms-production-pen-touch.js — 펜 끝이 닿아 있을 때만)
+    function rub(e) { var t = window.FomsPenTouch; return !!(t && t.rub && t.rub(e)); } // 펜 지우개 단추로 닿음 — 그 닿음 하나만 지우개(고른 도구 · 단추 꼴 그대로)
 
     // ── 그리기 ──
     function draw(o, i) {
@@ -160,14 +161,15 @@
       return { type: 'pen', points: [p[0], p[1]], stroke: s.color, strokeWidth: s.width };
     }
     function down(e) {
-      if (s.dead || !s.enabled || !s.svg || e.pointerType === 'touch' || s.active || e.button > 0 || gate('down', e) !== 'ok') { return; } // 손가락은 zoom 파일 몫 · 뜬 펜은 닿음 문
+      if (s.dead || !s.enabled || !s.svg || e.pointerType === 'touch' || s.active || (e.button > 0 && !rub(e)) || gate('down', e) !== 'ok') { return; } // 손가락은 zoom 파일 몫 · 뜬 펜은 닿음 문
       e.preventDefault(); // 호환 mouse 사건(확대 파일의 끌기) · 초점 옮김을 막는다
       commitText();
       try { if (stage.setPointerCapture) { stage.setPointerCapture(e.pointerId); } } catch (err) { /* 잡기를 못 해도 쓰기는 된다 */ }
       var p = pt(e);
-      s.active = { id: e.pointerId, tool: s.tool, pushed: false, at: p, x: e.clientX, y: e.clientY };
-      if (s.tool === 'text') { return; }
-      if (s.tool === 'erase') { erase(e); return; }
+      var tool = rub(e) ? 'erase' : s.tool;
+      s.active = { id: e.pointerId, tool: tool, pushed: false, at: p, x: e.clientX, y: e.clientY };
+      if (tool === 'text') { return; }
+      if (tool === 'erase') { erase(e); return; }
       if (full()) { s.active = null; return; }
       push();
       s.active.obj = startObj(p);
