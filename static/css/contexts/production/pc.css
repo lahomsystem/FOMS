@@ -254,8 +254,10 @@
 .foms-prod-home.is-pc .fph-sf,
 .foms-prod-home.is-pc .fph-pane__g small,
 .foms-prod-home.is-pc .fph-q__next small { font-size: calc(14px * var(--foms-fs, 1)); }
-/* 날 줄 요일 · D-n 도 14px — '목 · D-11 · 없음'(14px 91px)이 88px 날짜 칸을 넘어 날짜 칸만 94px 로(가운데 막대 칸이 6px 준다, 줄 키 그대로) */
-@media (min-width: 992px) { .foms-prod-home.is-pc .fph-sd { grid-template-columns: calc(94px * var(--foms-fs, 1)) minmax(0, 1fr) calc(62px * var(--foms-fs, 1)); } } /* 좁은 창(가로 띠)은 home.css 그대로 */
+/* 날 줄 요일 · D-n 도 14px — '목 · D-11 · 없음'(14px 91px)이 88px 날짜 칸을 넘어 날짜 칸만 94px 로(가운데 막대 칸이 6px 준다, 줄 키 그대로).
+   숫자 칸 62 → 75px(사장님 2026-12-01 "태블릿 2px · PC 13px 넓히기") — 14px 작은 글 둘('상차 1 취소 1' 74.3px · 150% 111.4px)이 한 줄에 들어가
+   줄 키가 원래대로, 셋이면 둘째 줄에 하나. 막대 115 → 102px(1920 실측) */
+@media (min-width: 992px) { .foms-prod-home.is-pc .fph-sd { grid-template-columns: calc(94px * var(--foms-fs, 1)) minmax(0, 1fr) calc(75px * var(--foms-fs, 1)); } } /* 좁은 창(가로 띠)은 home.css 그대로 */
 
 /* ── 작업 시트(PC): 머리 시공일 D-n · 보기 전용 공정 칸 · 표 · [고치기] · 띠 ── */
 .fpc-sheet-due b { font-weight: 800; }
