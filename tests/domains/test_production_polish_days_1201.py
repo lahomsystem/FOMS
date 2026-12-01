@@ -6,6 +6,7 @@
 * 답 109(D5): 상차일이 지난 지방 주문만 시공 칩에서 '내일'이 빠졌다(상차 표가 남은 날을 가져감) → 다른 주문처럼 '시공 내일 12/2 (수)'.
 * 답 110(D6): '실측 전' 줄만 기다리는 날인데도 장 머리 '도면 x/n 내려옴' · 기다림 머리 '마감 … 지났어요'가 빨갛고 막대에 빨강(안 온 도면)
   조각이 섰다 → 그 줄은 마감 경고 · 막대 조각에서 뺀다. 건수('출고 N건' · 띠 숫자 · 도면 x/n)는 그대로.
+* D7: 글자 130% 에서 늦음 글 "… 아직 시작 전"의 '전' 한 글자만 다음 줄로 넘어갔다 → 끝 낱말이 한 글자면 앞 낱말과 붙인다(&nbsp;).
 
 이름은 지어낸 값이다.
 """
@@ -212,3 +213,23 @@ def test_d6_bar_drops_pre_measure_segment_but_keeps_counts():
     assert day["arrival"]["state"] == "calm" and day["wait_head"] is None
     real = production_home_days([_bucket_row(1, "prod"), _bucket_row(3, "wait")], today)["strip"][1]
     assert [s["k"] for s in real["segs"]] == ["w", "x"] and real["arrival"]["state"] == "late" and real["wait_head"]["state"] == "late"
+
+
+# ── D7 늦음 글 끝 한 글자 줄 넘김 ──────────────────────────────────────────────────────────────
+
+
+def _late(row: str) -> str:
+    return re.search(r'<small class="is-(?:late|tight)">(.*?)</small>', row, re.S).group(1)
+
+
+def test_d7_single_char_last_word_is_glued(client):
+    _login(client, lead=True)
+    oid = _order("대기가짜", _iso(1))  # 제작 대기 · 내일 시공 = "늦음 — 내일 시공, 아직 시작 전"
+    assert _late(_row(_pane(client, _iso(1)), oid)) == "늦음 — 내일 시공, 아직 시작&nbsp;전"
+
+
+def test_d7_control_longer_last_word_unchanged(client):
+    """대조군: 끝 낱말이 두 글자 이상이면 지금 글 그대로("… 아직 시작 전 보류")."""
+    _login(client, lead=True)
+    oid = _order("보류가짜", _iso(1), production={"hold": {"active": True, "reason": "자재", "by_name": "반장가짜"}})
+    assert _late(_row(_pane(client, _iso(1)), oid)) == "늦음 — 내일 시공, 아직 시작 전 보류"
