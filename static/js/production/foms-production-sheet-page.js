@@ -22,12 +22,13 @@
     return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
   }
 
-  // 공용 쓰기 래퍼가 있으면 그것(오프라인 큐·오류 분류), 없으면 fetch. 절대 reject 하지 않는다.
-  function mutate(url, body) {
+  // 공용 쓰기 래퍼가 있으면 그것(오프라인 큐·오류 분류), 없으면 fetch. 절대 reject 하지 않는다. key = Idempotency-Key(불량 알리기 — 다시 보내도 한 건, 2026-12-01 §4-2)
+  function newKey() { var c = window.crypto; return c && typeof c.randomUUID === 'function' ? c.randomUUID() : 'dfx-' + Date.now() + '-' + Math.random().toString(16).slice(2); }
+  function mutate(url, body, key) {
     var opts = {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
+      headers: key ? { 'Content-Type': 'application/json', 'Idempotency-Key': key } : { 'Content-Type': 'application/json' },
       body: JSON.stringify(body || {})
     };
     if (window.fomsMutationFetch) { return window.fomsMutationFetch(url, opts); }
@@ -218,7 +219,7 @@
       var chips = toArr(page.querySelectorAll('[data-foms-sheet-defect-reason]'));
       chips.forEach(function (c) { c.disabled = true; });
       setStatus('알리는 중…');
-      mutate('/api/orders/' + encodeURIComponent(orderId) + '/production/defect', { reason: reason })
+      mutate('/api/orders/' + encodeURIComponent(orderId) + '/production/defect', { reason: reason }, newKey())
         .then(function (result) {
           chips.forEach(function (c) { c.disabled = false; });
           noteResult(result);
