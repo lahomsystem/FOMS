@@ -3,6 +3,7 @@
 * 답 105(D1): 도면 크게 보기에서 [크게]를 누르면 단추 글이 '원래대로'로 두 글자 길어져 담당 글 칸이 좁아지고, 1280 태블릿 단추 둘 카드에서
   '검수 미정' 조각이 셋째 줄로 밀려 숨었다(줄은 두 줄까지만 보임). 누른 동안만 세 줄까지 보이게 한다 — 단추 글은 그대로.
 * 답 108(D4): [수정 제작]한 주문이 날짜 줄에서 새 주문과 똑같이 보였다 → '바뀜' 자리에 빨간 작은 표 '수정 제작'(작업 시트 머리와 같은 판정).
+* 답 109(D5): 상차일이 지난 지방 주문만 시공 칩에서 '내일'이 빠졌다(상차 표가 남은 날을 가져감) → 다른 주문처럼 '시공 내일 12/2 (수)'.
 
 이름은 지어낸 값이다.
 """
@@ -126,3 +127,31 @@ def test_d4_control_new_and_finished_rework_rows_have_no_tag(client):
     body = _rule(css, ".fph-dr .fph-dr__sg small.is-rework")
     assert "color: var(--fph-danger)" in body and "background: var(--fph-danger-50)" in body  # 카드 · 시트 표와 같은 빨강, 무채색 아님
     assert "css/contexts/production/home.css') }}?v=20261201a" in STYLES
+
+
+# ── 답 109(D5) 상차일 지난 주문 시공 칩 '내일' ──────────────────────────────────────────────────
+
+
+def _due(row: str) -> str:
+    return re.search(r'<span class="fph-due[^"]*" data-foms-home-due>(.*?)</span>', row, re.S).group(1)
+
+
+def _plain(off: int) -> str:
+    day = get_today_kst() + datetime.timedelta(days=off)
+    return f"{day.month}/{day.day} ({'월화수목금토일'[day.weekday()]})"
+
+
+def test_d5_past_loading_row_build_chip_says_tomorrow(client):
+    _login(client, lead=True)
+    oid = _order("지방지남가짜", _iso(1), regional=True, loading=_iso(-3))  # 상차일 지남 → 지난 7일 장
+    due = _due(_row(_pane(client, "recent"), oid))
+    assert f"<i>시공</i><b>내일 {_plain(1)}</b>" in due
+
+
+def test_d5_control_future_loading_row_keeps_plain_build_chip(client):
+    """대조군: 상차일이 아직인 지방 주문은 지금처럼 시공 칩은 날만(남은 날은 상차 표 'D-2')."""
+    _login(client, lead=True)
+    oid = _order("지방앞날가짜", _iso(5), regional=True, loading=_iso(2))
+    row = _row(_pane(client, _iso(2)), oid)
+    assert f"<i>시공</i><b>{_plain(5)}</b>" in _due(row)
+    assert "data-foms-home-ship><i>상차</i>" in row
