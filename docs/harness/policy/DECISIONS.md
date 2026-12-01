@@ -10,6 +10,12 @@
 
 ---
 
+### [2026-12-02] PC 기록으로 확인한 하네스 정리 — 겹치는 확인 도구 · 죽은 smoke 블록 · 안 걸린 가드 · 세션 끝 import 문지기 · 버그 묶음 시험
+- **결정**: ① `tools/harness/verify_result.py` · `spec_utils.py` 와 그 시험을 지웠다(smoke 와 하네스 CI 는 `import app` → `APP_OK` 를 직접 본다). ② `pre_push_smoke.ps1` 의 인벤토리 재생성 블록을 지웠다. ③ 가드(`guard_policy.py`)에서 pip · npm 전역 설치 · `Remove-Item` 확인 규칙을 지웠다 — `del /s /q <드라이브>` 거부는 남겼다. ④ 세션 끝 `import app` 문지기(`quality_check.py`)와 그것만을 위한 `track_edits.py` · 훅 등록을 지웠다. ⑤ `test_bugfix_packet_manifest.py` · `tools/tests/run_packet.ps1` 을 지웠다.
+- **왜**: PC(foms-d3)의 가드 기록 09-11 ~ 12-02 1,631건에서 pip 0건 · `Remove-Item` 0건 · npm 전역 1건이었다. 세션 끝 문지기는 09-22 ~ 12-01 에 막음 0 · timeout 0 · 오류 0 이었고 같은 확인을 smoke 와 CI 가 한다. `verify_result.py` 는 `--require-spec` 없이 불려 판정이 바로 윗단계 `APP_OK` 와 같았다(한 번에 약 8초). 인벤토리 블록은 부르는 도구가 11-30 에 없어져 늘 SKIP 이었다. 버그 수정 124묶음은 07-28 에 원장이 "124/124 완결"로 끝났다.
+- **지킬 것**: 실제로 걸리는 가드는 그대로다 — `rm` 재귀 삭제 거부 56건 · `reset --hard origin` 거부 20건 · DB 파괴 거부 7건 · Railway 293건 · `checkout --` 257건 · DB 쓰기 89건 · 강제 푸시 · production 푸시. 매니페스트 `docs/harness/foms_bugfix_packet_tests.json` 과 `tools/ops/check_foms_remediation_readiness.py` 는 남겼다(릴리스 점검 도구가 읽고 `tests/domains/test_release_gate.py` 가 지킨다). 세션 격리 확인 창(가드가 묻는 것의 46%)은 설계를 바꾸는 일이라 따로 다룬다.
+- **키워드**: verify_result, spec_utils, quality_check, track_edits, Stop 훅, guard_policy, pip, Remove-Item, run_packet, 인벤토리 재생성 · 설계서 `docs/specs/2026-12-02-pc-evidence-cleanup_SPEC.md`
+
 ### [2026-12-01] 길을 거치는 시험은 길의 시계를 합성 날짜에 묶는다 · 연초에 말한 연말 날은 지난 일
 - **결정**: ① 화면 · API 길(route)을 거치는 시험이 고정 날짜의 합성 재료를 쓰면, 그 길 모듈이 읽는 시계(`now_utc_naive` · `get_today_kst`)를 합성 재료의 날짜에 묶는다(monkeypatch). 해 · 날짜를 글자로 못 박아 견주지 않고, 한도에 걸리는 날짜는 오늘에서 계산한다. ② 상담 글의 해 없는 'M월 D일'은 올해 그 날이 아직 오지 않았어도 작년 같은 날이 지난 지 30일 안이면 날짜로 읽지 않는다(`foms/services/cs_agent/graft_step.py` `_JUST_PASSED_DAYS`). 해를 적은 글은 적힌 대로 읽는다.
 - **왜**: 서비스 함수는 `today=` · `now=` 를 받지만 길은 실제 시계를 넘긴다. 그래서 합성 날짜에서 날이 멀어지면 시험이 누구에게나 깨진다 — 11-30 에 승인 대기 화면 시험 3개가 그랬고, 가짜 날짜 일곱 개로 전체를 돌리니 2027-01-01 · 03-23 · 06-01 · 07-07 에 터질 것이 넷 더 있었다. ②는 그 점검이 드러낸 앱 동작이다: 1월 2일의 '12월 30일'을 올해 12월 30일로 읽어 AS 방문 옮기기를 제안했다. 사용자 결정(고른 답 그대로): "지난 날로 읽게 고쳐요".
