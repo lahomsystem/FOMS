@@ -5,7 +5,7 @@
 // (쓰는 층 rect = 좌표 기준 크기라 x · y 가 곧 기록 좌표) · {do:'tool'|'color'|'width', v} · {do:'btn', v} 쓰는 줄 단추(undo · redo · save · cancel ·
 // keep · drop · fit) · {do:'text', x, y, value} 글 놓기 · {do:'synced'} 30초 받아 오기 뒤 카드 고침 사건 · {do:'escape'} · {do:'show', v} ·
 // {do:'sheet', i} · {do:'release'} 붙잡아 둔 저장 응답 풀기. 쓰기 응답은 writes 를 차례로(hold:true 면 release 까지 붙잡음).
-// 2026-11-29 펜 입력(닿음 문 · 손날 문): {do:'ev', list:[{t:'pointer…', k, x, y, b(buttons), p(pressure), id} | {t:'touch…', all:[[id,x,y,r]…], ch:[…]}]}
+// 2026-11-29 펜 입력(닿음 문 · 손날 문): {do:'ev', list:[{t:'pointer…', k, x, y, b(buttons), p(pressure), id, btn(button — move 는 늘 -1)} | {t:'touch…', all:[[id,x,y,r]…], ch:[…]}]}
 // 쓰는 층 위 날 사건 · {do:'wait', ms} 시계 앞으로(Date.now) · want.search = 주소 ?뒤(진단 띠 ?pendebug=1). 그림 rect 는 확대 transform 을 따른다.
 // 결과는 stdout JSON {out: [step 마다 모습]}.
 'use strict';
@@ -70,6 +70,8 @@ function svgRect(n) { // 쓰는 층 rect = viewBox 크기(보이는 px = 기록 
   return { left: 0, top: 0, width: vb[2], height: vb[3], right: vb[2], bottom: vb[3] };
 }
 function hitTest(x, y) { // 지우개 — 댄 자리에서 가장 가까운 기록 한 개(굵은 투명 선 폭 30)
+  const live = stage.querySelector('[data-pp-live]'); // 진짜 브라우저처럼 맨 위 쓰는 동안 캔버스가 적중을 안 껐으면 그 캔버스를 맞힌다(선을 못 찾는다)
+  if (live && !(live.style && live.style.pointerEvents === 'none')) { return live; }
   let best = null;
   let bestD = 22;
   body.querySelectorAll('[data-pp-o]').forEach((g) => {
@@ -154,6 +156,11 @@ Object.defineProperty(img, 'src', { get() { return this.getAttribute('src') || '
 Object.assign(img, { style: { transform: '' }, complete: true, naturalWidth: natural.w, naturalHeight: natural.h, offsetLeft: 20, offsetTop: 10, offsetWidth: 700, offsetHeight: 500 });
 stage.style = {};
 stage.setPointerCapture = () => {};
+const capFirst = {}; // 진짜 브라우저처럼 무대의 capture 리스너가 먼저 돈다(pen-live.js 가 pen-ink.js 앞에서 캔버스 적중을 끈다 — 12-01 지우개 단추)
+stage.addEventListener = function (t, f, cap) {
+  const list = (this.listeners[t] = this.listeners[t] || []);
+  if (cap === true || (cap && cap.capture)) { capFirst[t] = (capFirst[t] || 0) + 1; list.splice(capFirst[t] - 1, 0, f); } else { list.push(f); }
+};
 stage.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 600, right: 800, bottom: 600 });
 img.getBoundingClientRect = () => { // 확대 transform(scale)을 따른다 — 가운데(400, 300) 기준
   const m = /scale\(([\d.]+)\)/.exec(img.style.transform || '');
@@ -195,7 +202,7 @@ function snap(extra) {
     meta: q('[data-pp-pmeta]') && !q('[data-pp-pmeta]').hidden ? txt(q('[data-pp-pmeta]')) : null,
     show: q('[data-pp-pshow]') && !q('[data-pp-pshow]').hidden ? (pressed('[data-pp-show]') || { getAttribute: () => '' }).getAttribute('data-pp-show') : null,
     write: q('[data-pp-pen-open]') ? { hidden: q('[data-pp-pen-open]').hidden, text: txt(q('[data-pp-pen-open]')) } : null,
-    zoom: ctx.FomsPartsZoom ? ctx.FomsPartsZoom.state() : null, inking: !!(pen && pen.inking()),
+    zoom: ctx.FomsPartsZoom ? ctx.FomsPartsZoom.state() : null, inking: !!(pen && pen.inking()), text_open: textBox ? !textBox.hidden : null,
     dbg: body.querySelector('[data-pp-pendbg]') ? { hidden: body.querySelector('[data-pp-pendbg]').hidden, text: body.querySelector('[data-pp-pendbg]').textContent } : null,
     loaded: loaded.slice(), gets: calls.gets.slice(), writes: calls.writes.slice(), has_pen: !!ctx.FomsPen,
     card: card ? { v: card.getAttribute('data-note-v'), by: card.getAttribute('data-note-by'), at: card.getAttribute('data-note-at'),
