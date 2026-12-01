@@ -92,7 +92,7 @@ Windows PowerShell 이면 `$env:DATABASE_URL = "sqlite:///:memory:"` 로 바꾼 
 | `AGENTS.md` | 공통 정책 SSOT — 문제 수정 정책 · 성능 가드 · git 승격 절차 |
 | `CLAUDE.md` | Claude Code 세션 규칙(작업 등급 마커 · 하네스 배선) |
 | `docs/AI_STATUS.md` | 지금 무슨 일이 진행 중인지 (상단 40줄이 요약) |
-| `docs/AI_CHANGELOG.md` | 작업 기록 |
+| `docs/AI_CHANGELOG.md` | 2026-12-01 까지의 작업 기록(보관 — 그 뒤는 git log · PR) |
 | `docs/guides/SYSTEM_DOCUMENTATION.md` | 시스템 상세 |
 | `docs/harness/policy/DECISIONS.md` | 기술 결정 기록 |
 | `docs/incidents/` | 사고 원장 — 같은 실패를 두 번 하지 않기 위한 기록 |
