@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import datetime
 import json
 import re
 from contextlib import contextmanager
@@ -21,9 +22,12 @@ import pytest
 from flask import g, render_template, template_rendered
 from jinja2 import ChoiceLoader, DictLoader
 
+import foms.web.brain as brain_web
 from db import db_session
+from foms.services.brain.constants import AI_EXPIRE_DAYS
 from foms.services.graft_flags import FLAGS
-from tests.support.brain_screen_support import world
+from tests.support.brain_screen_support import TODAY, world
+from tests.support.brain_support import NOW
 
 VIEWS = ("inbox", "recheck", "releases")
 BIN_NAV = ["names", "content", "decide", "mark", "calc", "rules", "later"]
@@ -36,6 +40,11 @@ def ids(app, monkeypatch):
     for env in FLAGS.values():
         monkeypatch.delenv(f"{env}_ENABLED", raising=False)
         monkeypatch.delenv(f"{env}_COHORT", raising=False)
+    # 합성 재료는 NOW(2026-11-02) 기준이라 화면 시계도 그날에 묶는다. 실제 시계를 쓰면 만든 지
+    # AI_EXPIRE_DAYS(28일)가 지난 2026-11-30 10시(한국)부터 AI 제안이 숨어 수가 0 이 됐고(시험 셋 실패),
+    # 2027-01-23 부터는 '문짝 새 규칙'이 다시 확인 대상에 들어 그 수가 3 이 된다.
+    monkeypatch.setattr(brain_web, "now_utc_naive", lambda: NOW)
+    monkeypatch.setattr(brain_web, "get_today_kst", lambda: TODAY)
     return {name: user.id for name, user in world(db_session).items()}
 
 
@@ -98,6 +107,19 @@ def test_switch_on_admin_draws_the_three_views_with_their_nav(app, ids, monkeypa
         assert re.search(r'다시 확인<span class="f-count" data-ds-count="recheck">2</span>', side)
         assert "휴대폰에서는 한 항목만 바뀌는 제안만 승인할 수 있습니다." in side
         assert re.search(r"css/contexts/brain/ds/brain-ds-inbox\.css\?v=[0-9a-f]{12}", body)
+
+
+def test_ai_proposal_leaves_the_count_four_weeks_after_it_was_made(app, ids, monkeypatch):
+    """만든 지 4주(AI_EXPIRE_DAYS)가 지난 AI 제안은 승인 대기 수에서 빠진다. 이 파일의 시험이 화면 시계를 합성 날짜에
+    묶어야 하는 까닭이기도 하다 — 묶지 않으면 달력이 넘어가는 날 수가 저절로 바뀐다."""
+    _switch(monkeypatch, "brain_ui")
+    client = _client(app, ids["admin"])
+    closes = NOW + datetime.timedelta(days=AI_EXPIRE_DAYS)
+    counted = 'data-ds-count="inbox">1</span>'
+    monkeypatch.setattr(brain_web, "now_utc_naive", lambda: closes - datetime.timedelta(minutes=1))
+    assert counted in _side(_get(app, client, "/brain?tab=inbox")[1])
+    monkeypatch.setattr(brain_web, "now_utc_naive", lambda: closes + datetime.timedelta(minutes=1))
+    assert counted not in _side(_get(app, client, "/brain?tab=inbox")[1])
 
 
 def test_inbox_view_has_the_number_strip_the_knowledge_section_and_the_t8_places(app, ids, monkeypatch):
