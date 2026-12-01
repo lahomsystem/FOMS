@@ -120,7 +120,7 @@ def test_도면으로_보기는_내_파트_그_날_판_쓰기_단추와_아침_�
     assert cfg["mode"] == "part" and cfg["part"] == "cut" and cfg["writable"] is True and cfg["flow"]["tab"] == "mine"
     assert "data-pp-card " in page and 'data-pp-act="take"' in page and "재단 시작" in page  # [재단 시작] 쓰기 단추
     assert "data-pp-mchip" in page and "어제부터 내 작업" in page  # 아침 칩 = 판 머리(전과 같은 자리)
-    assert 'data-pp-count="all"' in page and "남은 도면" in page and 'data-pp-act="bulk"' in page  # 판 머리 칸 · 일괄
+    assert 'data-pp-count="left"' in page and "남은 도면" in page and 'data-pp-act="bulk"' in page  # 판 머리 칸 · 일괄
     assert "data-foms-home-dayrow=" not in page  # 판 화면은 판만(반장 '도면 카드' 화면과 같은 꼴)
     assert re.search(r'class="foms-prod-home__navtab is-on" href="[^"]*" aria-current="page">날짜<', page)  # 날짜 탭이 눌림
     # 띠의 다른 날 · 다시 받기 = 같은 판 화면

@@ -146,6 +146,6 @@ def test_give_script_is_loaded_between_crew_and_parts_with_fresh_pins():
     assert order == sorted(order)  # modal → cancel → crew → give → parts(뒤 파일이 앞 파일의 window.* 를 쓴다)
     for name in ("-crew", "-give"):  # 11-29 q: 반장 자기 카드 담당 바꾸기(시뮬 ③) · 시작 창 '나' 눌린 모습(D7)
         assert f"js/production/foms-production-parts{name}.js') }}}}?v=20261129q" in scripts, name
-    for name in ("-modal", ""):  # 11-29 d: UI 평가 D7 · D14(알림 자리 · [제작 완료도 같이])가 modal · parts 를 한 번 더
-        assert f"js/production/foms-production-parts{name}.js') }}}}?v=20261129" in scripts, name
+    for name, day in (("-modal", "20261129"), ("", "20261201")):  # 11-29 d: UI 평가 D7 · D14(알림 자리 · [제작 완료도 같이])가 modal · parts 를 한 번 더 · 12-01: parts '남은 도면' 셈(답 100)
+        assert f"js/production/foms-production-parts{name}.js') }}}}?v={day}" in scripts, name
     assert scripts.count("foms-production-parts-give.js") == 1  # 판이 있는 화면(part_board)에서만 한 번

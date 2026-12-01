@@ -131,7 +131,7 @@ function screen() {
   const done = body.querySelector('[data-flow-done]');
   const count = (k) => { const s = body.querySelector('[data-flow-count="' + k + '"]'); return s ? { text: text(s), hidden: s.hidden } : null; };
   const empty = body.querySelector('[data-flow-empty]') || body.querySelector('[data-pp-empty]');
-  const allChip = body.querySelector('[data-pp-count="all"]');
+  const allChip = body.querySelector('[data-pp-count="left"], [data-pp-count="all"]'); // 파트 계정 '남은 도면'(left — 2026-12-01 답 100) · 그 밖 '전체 도면'
   return {
     cards: visible.filter((c) => !(done && done.contains(c))).map((c) => c.getAttribute('data-key') + (c.getAttribute('data-part') ? '@' + c.getAttribute('data-part') : '')),
     done: done ? visible.filter((c) => done.contains(c)).map((c) => c.getAttribute('data-key')) : null,
