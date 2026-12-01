@@ -206,4 +206,4 @@ def test_원문_계약과_핀() -> None:
         assert f"js/production/foms-production-{name}.js') }}}}?v={pin}\" defer></script>" in scripts, name
     assert scripts.count("foms-production-parts-viewer.js") == 1  # 펜 켬 · 꺼짐 같은 파일 · 같은 핀
     styles = (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
-    assert f"css/contexts/production/parts.css') }}}}?v=20261129s" in styles  # 11-29 g: 카드 · 아래 줄 · 창 셋 합친 parts.css
+    assert f"css/contexts/production/parts.css') }}}}?v=20261201a" in styles  # 11-29 g: 카드 · 아래 줄 · 창 셋 합친 parts.css

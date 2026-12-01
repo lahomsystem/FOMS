@@ -4,6 +4,8 @@
 // GET 은 want.gets 에서 주소에 match 글이 든 첫 답을 꺼내 준다(없으면 실패 — 부르지 말아야 할 받기를 잡는다). 서버 답은 파이썬이 진짜로 받은 것.
 // steps: {do:'click', key, act, part?} 카드 단추 · {do:'run'} 확인 창 실행 · {do:'modal'} 창 모습 · {do:'close'} · {do:'card', key, part?} 카드 모습 ·
 //   {do:'day', key} '내 공정' 띠 줄 누름 · {do:'screen'} 보이는 카드 · 묶음 · 숫자 · {do:'sync'} 30초 받아 오기 한 번 · {do:'settle'} 미뤄 둔 일 · 받기 끝내기.
+// want.hold(ms)면 그보다 긴 미룬 일(알림 6초 숨김 등)은 settle 이 돌리지 않고 {do:'later'} 때 돌린다. want.observe 면 MutationObserver 를
+// 흉내 낸다 — 묶인 콜백을 settle 마다 한 번씩 부른다(콜백은 지금 DOM 을 다시 보는 판정이라 자주 불러도 뜻이 같다, 2026-12-01 답 97).
 // 결과는 stdout JSON {out, calls}.
 'use strict';
 const fs = require('fs');
@@ -89,6 +91,12 @@ const ctx = {
   },
 };
 ctx.window = ctx;
+const observers = new Set();
+function FakeObserver(cb) { this.cb = cb; }
+FakeObserver.prototype.observe = function () { observers.add(this); };
+FakeObserver.prototype.disconnect = function () { observers.delete(this); };
+if (want.observe) { ctx.MutationObserver = FakeObserver; }
+const waiting = []; // want.hold 보다 긴 미룬 일 — {do:'later'} 때
 vm.createContext(ctx);
 // finish · near(2026-11-29 UI 평가 D14 · D7)는 화면과 같은 차례(give 뒤 · parts 앞) — 옛 코드(파일 없음)로 시험을 돌릴 때는 건너뛴다
 ['viewer', 'claim', 'modal', 'cancel', 'crew', 'give', 'finish', 'near', '', 'sync'].forEach((n) => {
@@ -102,7 +110,9 @@ vm.runInContext(fs.readFileSync(flowFile, 'utf8'), ctx, { filename: flowFile });
 const modal = () => body.querySelector('[data-pp-modal]');
 const click = (el) => D.dispatch(el, 'click');
 const tick = () => new Promise((r) => setImmediate(r));
-async function settle() { for (let i = 0; i < 6; i += 1) { await tick(); timers.splice(0).forEach((t) => t.f()); await tick(); } }
+function runTimers() { timers.splice(0).forEach((t) => (want.hold && t.ms >= want.hold ? waiting.push(t) : t.f())); }
+function observe() { Array.from(observers).forEach((o) => o.cb([], o)); }
+async function settle() { for (let i = 0; i < 6; i += 1) { await tick(); runTimers(); await tick(); observe(); } }
 const text = (n) => (n ? n.textContent.replace(/\s+/g, ' ').trim() : '');
 function cardOf(key, part) {
   return body.querySelectorAll('[data-pp-card]').find((c) => c.getAttribute('data-key') === key && (!part || c.getAttribute('data-part') === part));
@@ -131,6 +141,7 @@ function screen() {
     mine: count('mine'), crew: count('crew'), all_chip: allChip ? text(allChip) : null,
     empty: empty ? { text: text(empty), hidden: empty.hidden } : null,
     status: text(body.querySelector('[data-foms-home-status]')),
+    status_cls: (body.querySelector('[data-foms-home-status]') || { getAttribute: () => null }).getAttribute('class'),
     day_pane: (body.querySelector('[data-foms-home-daypane]') || { getAttribute: () => null }).getAttribute('data-foms-home-daypane'),
   };
 }
@@ -178,6 +189,10 @@ function modalState() {
     } else if (s.do === 'settle') {
       await settle();
       out.push({ do: 'settle', screen: screen() });
+    } else if (s.do === 'later') { // want.hold 로 붙잡아 둔 긴 미룬 일(6초 숨김 등)을 지금 돌린다
+      waiting.splice(0).forEach((t) => t.f());
+      await settle();
+      out.push({ do: 'later', screen: screen() });
     }
   }
   process.stdout.write(JSON.stringify({ out, calls, left: gets.map((g) => g.match) }));
