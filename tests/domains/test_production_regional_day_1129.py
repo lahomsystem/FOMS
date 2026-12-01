@@ -147,7 +147,7 @@ def test_알림_줄은_출고가_아니라_시공으로_센다(client) -> None:
     by = _days(user)
     day = by[_iso(1)]
     assert (day["ship"], day["build"], day["make"], day["total"]) == (1, 1, 1, 2)
-    assert [r["id"] for r in day["notice_rows"]] == [reg] and day["tags"] == [{"w": "시공", "n": 1, "tail": ""}]
+    assert [r["id"] for r in day["notice_rows"]] == [reg] and day["tags"] == [{"w": "시공", "n": 1, "tail": "", "k": ""}]
 
 
 def test_상차일_앞날이면_알림_줄_글은_날만_상차일_장은_정상_줄(client) -> None:

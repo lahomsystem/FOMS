@@ -44,7 +44,8 @@ from foms.services.production.pc_view import attach_late_rows, attach_pc_inbox, 
 from foms.services.production.pre_measure import pre_measure_rows
 from foms.services.production.ship_dates import SHIP_WISH, ship_fields
 from foms.services.production.sync_blocks import DONE_BLOCK
-from foms.services.production_change_alerts import collect_production_tombstones
+from foms.services.production.cancel_rows import cancel_rows
+from foms.services.production_change_alerts import collect_production_tombstones, production_tombstone_orders
 from foms.services.production_home_changes import (
     DONE_ALL_VALUE,
     production_home_attach_change_by,
@@ -364,9 +365,12 @@ def erp_production_home():
         return _step_panel_response(db, tab, surface, rows, flags, user)  # '내 공정' 판 하나(누른 줄) — 행 읽기 뒤 [끝] 확인 창 자료만 +1
     scene = _factory_scene(user, rows, flags['pc_view'])  # 2공장 칸(켜졌을 때만) — 날짜 묶기 전에 단다
     past_hidden = stats['past_hidden']
+    # 취소된 주문(묘비 후보, 쿼리 1) — 날짜 장 '취소' 묶음(사장님 2026-12-01 "가.")과 아래 '바뀐 것' 묘비가 같은 한 번을 쓴다. 날 조각은 날짜 탭만.
+    gone = production_tombstone_orders(db, user, production_home_mine_only(user), partner_org) if not day_view or tab == 'date' else []
     # 띠 숫자는 모든 날을 같은 행에서 센다(쿼리 없음). 그리는 장은 고른 날 하나뿐 — 나머지 날은 누를 때 조각으로(11-14).
     # 주소 order= (옛 focus_order=)는 그 주문의 날 장을 고르고 줄에 테두리를 친다(바로가기 · 알림 · 검색, §9-10).
     days = (production_home_days(rows, today, request.args.get('day'), past_hidden=past_hidden, pre_rows=pre,
+                                 cancel_rows=cancel_rows(gone, today, pc=flags['pc_view']),
                                  focus_order=parse_step_order(request.args.get('order') or request.args.get('focus_order')))
             if tab in ('date', 'parts') else None)
     pane = selected_day_pane(days) if days is not None else None
@@ -390,7 +394,7 @@ def erp_production_home():
         return response
     # 네 탭은 같은 행 집합에서 파생 — 쿼리는 묘비(취소 주문) 하나만 더한다. 묘비는 모든 탭에서 세어
     # "바뀐 것" 탭 숫자 = 받은함 장 수가 되게 한다(R2, 11-10).
-    tombstones = collect_production_tombstones(db, user, production_home_mine_only(user), partner_org)
+    tombstones = collect_production_tombstones(db, user, production_home_mine_only(user), partner_org, orders=gone)
     # 바뀐 것 탭의 '누가 · 언제' · 확인한 것 · 더 보기(11-21)와 찾기 탭 바뀐 줄의 '누가 · 언제'는 사람 이름 읽기 1회를 더한다
     # (그 두 탭만, 읽을 사람이 없으면 0회). 날짜 · 내 공정 탭 쿼리는 그대로다.
     changes = (production_home_changes_view(db, user, rows, tombstones,
