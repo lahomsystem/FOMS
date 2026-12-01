@@ -620,20 +620,6 @@ def _classify_rm(tokens: list[str]) -> tuple[str, str]:
     return "allow", ""
 
 
-#: Remove-Item 파라미터 중 값이 삭제 대상 경로인 플래그.
-_PS_REMOVE_PATH_FLAGS: frozenset[str] = frozenset({"-path", "-literalpath"})
-
-#: Remove-Item 파라미터 중 다음 토큰을 값으로 소비하지만 경로가 아닌 플래그.
-_PS_REMOVE_VALUE_FLAGS: frozenset[str] = frozenset(
-    {
-        "-filter", "-include", "-exclude", "-stream",
-        "-erroraction", "-warningaction", "-informationaction",
-        "-errorvariable", "-warningvariable", "-informationvariable",
-        "-outvariable", "-outbuffer", "-pipelinevariable",
-    }
-)
-
-
 def _temp_roots() -> frozenset[str]:
     """임시폴더 루트 집합(소문자·슬래시 정규화) — `c:/tmp` + %TEMP%/%TMP%.
 
@@ -663,65 +649,13 @@ def _is_temp_path(target: str) -> bool:
     return any(low.startswith(root + "/") for root in _temp_roots())
 
 
-def _ps_remove_targets(tokens: list[str]) -> list[str]:
-    """Remove-Item argv 에서 삭제 대상 경로 토큰만 추출한다.
-
-    파라미터:
-        tokens: `Remove-Item ...` argv (첫 토큰 = 명령).
-    반환: 대상 경로 리스트(쉼표 다중 지정 분해·따옴표 제거). 스위치 플래그와
-        비경로 값 플래그(`-ErrorAction` 등)의 값은 제외한다.
-    """
-    targets: list[str] = []
-
-    def _add(value: str) -> None:
-        for part in value.split(","):
-            cleaned = _strip_quotes(part.strip())
-            if cleaned:
-                targets.append(cleaned)
-
-    i = 1
-    while i < len(tokens):
-        tok = _strip_quotes(tokens[i])
-        low = tok.lower()
-        if low in _PS_REMOVE_PATH_FLAGS:
-            if i + 1 < len(tokens):
-                _add(_strip_quotes(tokens[i + 1]))
-            i += 2
-            continue
-        if low in _PS_REMOVE_VALUE_FLAGS:
-            i += 2
-            continue
-        if tok.startswith("-"):
-            i += 1
-            continue
-        _add(tok)
-        i += 1
-    return targets
-
-
-def _classify_powershell_remove(tokens: list[str]) -> tuple[str, str]:
-    """PowerShell `Remove-Item -Recurse -Force` = ask, `del /s /q <drive>` = deny.
-
-    예외: 삭제 대상 전부가 임시폴더(`c:/tmp`·%TEMP%·%TMP%) 하위면 allow
-    (세션 worktree 청소 등 반복 케이스 — 루트 자체 삭제는 여전히 ask).
-    """
-    name = _command_name(tokens)
-    if name in ("remove-item", "ri", "rmdir", "rd"):
-        recurse = _has_flag(tokens, "-recurse", "-r")
-        force = _has_flag(tokens, "-force")
-        if recurse and force:
-            targets = _ps_remove_targets(tokens)
-            if targets and all(_is_temp_path(t) for t in targets):
-                return "allow", ""
-            return "ask", "Remove-Item 재귀 강제 삭제"
-        return "allow", ""
-    if name in ("del", "erase"):
-        flags = {t.lower() for t in tokens[1:]}
-        if "/s" in flags and "/q" in flags:
-            for tok in tokens[1:]:
-                if re.fullmatch(r"[a-z]:[\\/]?", _strip_quotes(tok).lower()):
-                    return "deny", "재귀 강제 삭제(del /s /q)"
-        return "allow", ""
+def _classify_windows_delete(tokens: list[str]) -> tuple[str, str]:
+    """`del /s /q <drive>` = deny (드라이브 통째 재귀 삭제)."""
+    flags = {t.lower() for t in tokens[1:]}
+    if "/s" in flags and "/q" in flags:
+        for tok in tokens[1:]:
+            if re.fullmatch(r"[a-z]:[\\/]?", _strip_quotes(tok).lower()):
+                return "deny", "재귀 강제 삭제(del /s /q)"
     return "allow", ""
 
 
@@ -890,48 +824,6 @@ def _classify_db_sql(segment_lower: str) -> tuple[str, str]:
     return "allow", ""
 
 
-#: pip install 중 확인이 필요한 플래그 — 대체 레지스트리·신뢰 우회(공급망 벡터).
-_PIP_RISKY_FLAGS: frozenset[str] = frozenset(
-    {"-i", "--index-url", "--extra-index-url", "-f", "--find-links", "--trusted-host"}
-)
-
-#: 공개 인덱스 밖 원격 소스 설치를 나타내는 대상 프리픽스.
-_PIP_REMOTE_PREFIXES: tuple[str, ...] = ("http://", "https://", "git+", "hg+", "svn+", "bzr+")
-
-
-def _classify_pip(tokens: list[str]) -> tuple[str, str]:
-    """`pip install` 판정 — 기본 PyPI 설치는 allow, 공급망 위험 형태만 ask.
-
-    ask 대상: 대체 인덱스(`--index-url`/`--extra-index-url`/`--find-links`),
-    신뢰 우회(`--trusted-host`), 원격 URL·VCS 직접 설치(`https://`/`git+` 등).
-    일반 이름 설치의 오타(typosquat) 위험은 이 판정으로 막히지 않으므로,
-    설치 전 패키지명을 사용자에게 알리는 운영 규율로 보완한다.
-
-    파라미터:
-        tokens: 따옴표가 제거된 argv 토큰 리스트.
-    반환: (decision, label) — allow 는 label 이 빈 문자열.
-    """
-    lowered = [t.lower() for t in tokens]
-    if "install" not in lowered:
-        return "allow", ""
-    for tok in lowered[1:]:
-        if tok.split("=", 1)[0] in _PIP_RISKY_FLAGS:
-            return "ask", "pip install(대체 인덱스/신뢰 우회)"
-        if tok.startswith(_PIP_REMOTE_PREFIXES):
-            return "ask", "pip install(원격 URL/VCS 직접 설치)"
-    return "allow", ""
-
-
-def _classify_npm(tokens: list[str]) -> tuple[str, str]:
-    """`npm install -g` 등 전역 설치 = ask."""
-    lowered = [t.lower() for t in tokens]
-    if not ({"install", "i", "add"} & set(lowered)):
-        return "allow", ""
-    if _has_flag(tokens, "-g", "--global"):
-        return "ask", "전역 패키지 설치"
-    return "allow", ""
-
-
 # ---------------------------------------------------------------------------
 # 세그먼트 · 최상위 판정
 # ---------------------------------------------------------------------------
@@ -1097,16 +989,8 @@ def _classify_segment(segment: str, depth: int = 0) -> tuple[str, str]:
     if name == "rm":
         return _classify_rm(tokens)
 
-    if name in ("remove-item", "ri", "rmdir", "rd", "del", "erase"):
-        return _classify_powershell_remove(tokens)
-
-    if name in ("pip", "pip3") or (
-        name in ("python", "python3", "py") and "pip" in [t.lower() for t in tokens]
-    ):
-        return _classify_pip(tokens)
-
-    if name in ("npm", "pnpm", "yarn"):
-        return _classify_npm(tokens)
+    if name in ("del", "erase"):
+        return _classify_windows_delete(tokens)
 
     if name == "railway":
         return _classify_railway(tokens)

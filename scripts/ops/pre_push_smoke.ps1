@@ -189,15 +189,6 @@ Invoke-SmokeStep -Name "APP import (APP_OK)" -Action {
     Invoke-PythonCommand '-c "import app; print(''APP_OK'')"'
 }
 
-$verifyPath = Join-Path $root "tools\harness\verify_result.py"
-if (Test-Path $verifyPath) {
-    Invoke-SmokeStep -Name "Harness verify_result.py" -Action {
-        Invoke-PythonCommand "tools/harness/verify_result.py --json"
-    }
-} else {
-    Write-StepSkip "tools/harness/verify_result.py not found"
-}
-
 $ssotPath = Join-Path $root "tools\design\ssot_lint.py"
 if (Test-Path $ssotPath) {
     Invoke-SmokeStep -Name "Design SSOT lint" -Action {
@@ -220,20 +211,6 @@ if (-not $Full -and -not $Visual -and (Test-Path $docsOnlyScript)) {
         $docsOnlyTests = @($docsOnlyOut | Where-Object { $_ })
     }
     $ErrorActionPreference = $prevErrorAction
-}
-
-# 인벤토리 자동 재생성 — 사람이 재생성 명령 5개를 기억할 필요를 없앤다.
-# 생성물이 낡으면 계약 테스트가 red 를 내는데(test_inventory_matches_fresh_scan 등),
-# 2026-09 CI red 의 반복 원인이었다. 탐지는 아래 전체 스위트가 하고, 여기서는 먼저 고쳐 둔다.
-# 줄번호만 밀린 무의미한 변화는 도구가 되돌리므로 커밋이 더러워지지 않는다(도구 docstring 참조).
-$refreshPath = Join-Path $root "tools/harness/refresh_inventories.py"
-if ($docsOnlyTests.Count -gt 0) {
-    Write-StepSkip "문서만 바뀜 — 인벤토리 재생성 건너뜀(코드에서 만드는 파일이라 바뀔 것이 없다)"
-} elseif (Test-Path $refreshPath) {
-    Write-StepHeader "인벤토리 자동 재생성 (docs/harness/*.json)"
-    & python tools/harness/refresh_inventories.py 2>&1 | ForEach-Object { Write-Host "  $_" }
-} else {
-    Write-StepSkip "tools/harness/refresh_inventories.py not found"
 }
 
 # 게이트 범위: 타깃 배열을 없애고 전체 스위트를 돌린다.

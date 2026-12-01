@@ -2,7 +2,6 @@
   "permissions": {
     "allow": [
       "Bash(python .claude/hooks/guard_shell.py)",
-      "Bash(python .claude/hooks/track_edits.py)",
       "Bash(wc -l .claude/settings.json .claude/hooks/*.py .claude/commands/*.md)",
       "Bash(python -c \"import app; print\\(''APP_OK''\\)\")",
       "Bash(python -c \"import app; print\\('APP_OK'\\)\")",

@@ -96,7 +96,6 @@ docs/harness/logs/HOOK_RUNTIME_LOG.txt
 docs/harness/logs/hook_stdin_err.txt
 docs/harness/runtime/.session_stop_idempotency.json
 docs/harness/runtime/.post_task_qc_debounce.json
-docs/harness/runtime/.claude_pending_verify.json
 docs/harness/runtime/.cursor_ci_gate_pending.json
 docs/harness/runtime/.ci_watch_rerun_state.json
 docs/harness/runtime/.ctx_gate_state.json
