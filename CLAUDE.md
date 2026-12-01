@@ -13,7 +13,7 @@
 - 실서버 측정 계정 `claude_master`: staging 은 자유, production 은 사용자 명시 요청 1건당 1회·측정만·기본 잠금·실데이터 불가침(가상 주문 `CLAUDE-TEST-`, 정본 `docs/guides/REAL_SERVER_TEST_ACCOUNT.md`).
 - 브라우저: 화면 확인 · 재현 · QA · 디자인 검수 = Playwright 로 직접 띄워 화면을 찍어 본다(절차 AGENTS.md).
 - MCP 정본 = 루트 `.mcp.json`(postgres·context7·solapi).
-- 세션 시작에 `docs/AI_STATUS.md` 상단 40줄을 읽는다. 상태가 바뀌면 갱신한다(상단 4,000자 예산은 테스트가 강제). 기록 `docs/AI_CHANGELOG.md`, 결정 `docs/harness/policy/DECISIONS.md`.
+- 세션 시작에 `docs/AI_STATUS.md` 상단 40줄을 읽는다. 상태가 바뀌면 갱신한다(상단 4,000자 예산은 테스트가 강제). 작업 기록은 커밋 메시지와 PR 본문에 남긴다(따로 이력 문서를 쓰지 않는다 — `docs/AI_CHANGELOG.md` 는 2026-12-01 까지의 보관본). 결정 `docs/harness/policy/DECISIONS.md`.
 - 앱 import 검증 표준 문자열 `APP_OK` — `python -c "import app; print('APP_OK')"`.
 
 ## Git (절대 규칙 — 코드 가드가 함께 강제)
