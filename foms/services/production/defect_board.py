@@ -6,8 +6,9 @@
   상관없이 마이그레이션이 올라간 뒤부터 쌓인다 — 탭을 늦게 켜도 그동안의 불량이 다 보인다(§7).
 * :func:`request_key` — 알리기 길의 ``Idempotency-Key`` 를 사람 번호와 묶은 열쇠(같은 요청이 다시 오면 줄을 찾는다).
 * :func:`reporter_label` — 줄에 적어 둘 알린 사람 역할 글('반장' · '엣지' · '관리자' …).
+* :func:`can_resolve` — [처리했어요] · [처리 취소]를 누를 수 있는 사람(②단계, 답 142 "반장 누구나 · 관리자").
 
-셋 다 이미 읽은 값만 보므로 쿼리 0 이다.
+넷 다 이미 읽은 값만 보므로 쿼리 0 이다.
 """
 
 from __future__ import annotations
@@ -17,11 +18,13 @@ from typing import Any, Optional
 
 from foms.services.feature_flags import env_bool
 from foms.services.orders.team_labels import team_label
+from foms.services.production.part_access import can_revert_completed
 from foms.services.production.part_constants import (
     account_production_lead,
     account_production_parts,
     production_parts_label,
 )
+from foms.services.production.write_access import can_write_production
 
 SWITCH_ENV = "FOMS_PRODUCTION_DEFECT_BOARD"
 #: 주소 ``?tab=defects`` — 스위치가 꺼져 있으면 날짜 탭으로 돌린다(``home_flow.resolve_home_tab``).
@@ -83,4 +86,21 @@ def reporter_label(user: Any) -> str:
     return _SHORT_TEAM.get(team) or (team_label(team) if team else "")
 
 
-__all__ = ["DEFECTS_TAB", "LIST_CAP", "REASON_KEYS", "SWITCH_ENV", "WINDOW_DAYS", "board_on", "reporter_label", "request_key"]
+def can_resolve(user: Any) -> bool:
+    """[처리했어요] · [처리 취소]를 누를 수 있는지 — 반장 누구나 · 관리자(답 142, 어느 공장 불량이든).
+
+    [완료 취소] · [수정 제작]과 같은 판정(:func:`~foms.services.production.part_access.can_revert_completed`)에 생산 쓰기 사람
+    (관리자 · 생산팀 — 처리 API 앞문 ``PRODUCTION_EDIT`` 과 같은 함수)을 겹친다. 파트 계정 · 파트도 반장도 아닌 생산팀 · 영업 · 그 밖은
+    False. API 거절과 화면 단추가 이 함수 하나를 본다(화면은 여기에 쓰기 단추 기기 판정 ``can_act`` 를 더 건다 — 설계서 §2-1-6).
+
+    Args:
+        user: 사용자 객체(None 허용).
+
+    Returns:
+        반장 · 관리자면 True.
+    """
+    return bool(user is not None and can_write_production(user) and can_revert_completed(user))
+
+
+__all__ = ["DEFECTS_TAB", "LIST_CAP", "REASON_KEYS", "SWITCH_ENV", "WINDOW_DAYS", "board_on", "can_resolve", "reporter_label",
+           "request_key"]

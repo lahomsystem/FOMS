@@ -4,6 +4,10 @@
 줄 쓰기(:func:`record`, ``flush`` 로 번호) → 주문 안 기록 · 사건에 ``defect_id`` → 사건 번호 적기(:func:`link_event`). 사건 줄은 한 번
 쓰고 다시 고치지 않는다(감사 원장). 같은 ``Idempotency-Key`` 로 다시 온 요청은 엔진이 영수증으로 돌려주고, 라우트가
 :func:`find_by_request` 로 처음 줄을 찾아 같은 번호를 돌려준다(줄 · 사건 · 감사 0).
+
+②단계 처리 표시(:func:`resolve`, §4-1 · §4-2 — 사장님 답 131 · 140 · 142): 처리 API(``foms/api/production/defects.py``)가 그 줄만 잠근
+tx 안에서 부른다. 줄의 ``resolved_*`` 셋을 쓰거나 비우고 사건 한 줄(``PRODUCTION_DEFECT_RESOLVED`` · ``_UNRESOLVED``)을 더한다. 주문
+줄 · ``structured_data`` · ``mutation_version`` 은 건드리지 않는다. 이미 그 상태면 아무것도 안 한다(사건 · 감사 0 — 감사는 라우트 몫).
 """
 
 from __future__ import annotations
@@ -12,6 +16,7 @@ import datetime
 from typing import Any, Optional
 
 from models import Order, OrderEvent, ProductionDefect
+from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.drawing_factory import present_factories
 from foms.services.production.defect_board import reporter_label
 from foms.services.production.floor_alarm_reads import actor_factory
@@ -86,4 +91,39 @@ def find_by_request(db: Any, key: Optional[str]) -> Optional[ProductionDefect]:
     return db.query(ProductionDefect).filter(ProductionDefect.request_key == key).one_or_none()
 
 
-__all__ = ["find_by_request", "link_event", "record"]
+#: 처리 · 처리 취소 사건(주문 이력 · 감사 행위 코드 — 글 지도 ``foms/services/audit_message_display.py``).
+RESOLVED_EVENT = "PRODUCTION_DEFECT_RESOLVED"
+UNRESOLVED_EVENT = "PRODUCTION_DEFECT_UNRESOLVED"
+
+
+def resolve(sess: Any, row: ProductionDefect, user: Any, done: bool, *, at: Optional[datetime.datetime] = None) -> bool:
+    """처리 표시를 쓰거나(``done`` 참) 비운다 — 바뀌었으면 사건 한 줄을 더하고 True, 이미 그 상태면 아무것도 안 하고 False.
+
+    처리한 사람이 아니어도 · 시간이 지나도 비울 수 있다(답 140 — 문은 라우트가 본다). 두 번째 처리는 처음 처리한 사람 · 때를
+    덮지 않는다(§4-2). 커밋은 라우트가 한다.
+
+    Args:
+        sess: 처리 tx 세션(줄을 잠근 세션).
+        row: 잠근 불량 줄.
+        user: 누른 사람(이름 스냅샷 · 사건 행위자).
+        done: True = [처리했어요], False = [처리 취소].
+        at: 처리한 때(UTC naive, 없으면 지금 — 시험이 넣는다).
+
+    Returns:
+        줄이 바뀌었으면 True.
+    """
+    if (row.resolved_at is not None) == bool(done):
+        return False
+    if done:
+        row.resolved_by_user_id = getattr(user, "id", None)
+        row.resolved_by_name = _cut(getattr(user, "name", None), 120)
+        row.resolved_at = at or now_utc_naive()
+    else:
+        row.resolved_by_user_id = row.resolved_by_name = row.resolved_at = None
+    kind = RESOLVED_EVENT if done else UNRESOLVED_EVENT
+    sess.add(OrderEvent(order_id=row.order_id, event_type=kind, created_by_user_id=getattr(user, "id", None),
+                        payload={"defect_id": row.id, "reason": row.reason, "domain": "PRODUCTION_DOMAIN", "action": kind}))
+    return True
+
+
+__all__ = ["RESOLVED_EVENT", "UNRESOLVED_EVENT", "find_by_request", "link_event", "record", "resolve"]

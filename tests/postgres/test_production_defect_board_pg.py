@@ -4,6 +4,9 @@
   그 칸만 비워진다. 대조군: 같은 주문에 불량 여러 줄은 들어간다.
 * 마이그레이션 한 칸 왕복(새 부트스트랩 DB = create_all + stamp head): 내리면 표 · 색인이 사라지고 다른 칸은 그대로, 다시 올리면
   create_all 과 같은 칸 지문(꼴 · NULL · 기본값) · 같은 색인으로 돌아온다. 올릴 때 옛 불량 사건(JSONB 내용)을 옮긴다.
+* ②단계 [처리했어요] 두 사람 동시(§8-1 ② "두 세션 동시 처리 = 한 사람만 적힘"): 연결 B 가 그 줄을 ``FOR UPDATE`` 로 쥐고 정관리
+  처리를 쓴 뒤 커밋 전에 기다리는 동안 진짜 라우트(스레드 A — 박반장)를 부른다. A 는 잠금에서 기다렸다가 B 가 쓴 값을 읽어 200 + 정관리
+  (사건 · 감사 0). 음성 대조(``mode="plain"``): 라우트 조회를 잠금 없는 조회로 되돌리면 A 가 옛 값(처리 전)을 읽어 박반장으로 덮어쓴다.
 
 ``FOMS_TEST_DATABASE_URL`` 미설정이면 레인을 건너뛴다(conftest). SQLite 쪽은 ``tests/domains/test_production_defect_board_base.py``.
 이름은 모두 지어낸 값이다.
@@ -11,6 +14,8 @@
 from __future__ import annotations
 
 import datetime
+import threading
+import time
 
 import pytest
 from alembic import command
@@ -18,7 +23,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine.url import URL
 from sqlalchemy.exc import IntegrityError
 
-from models import Order, OrderAttachment, ProductionDefect
+from models import Order, OrderAttachment, OrderEvent, ProductionDefect, SecurityLog, User
 from tests.postgres.test_migration_chain import _alembic_config, _column_fingerprint, migration_chain_url  # noqa: F401 — fixture
 
 TABLE = "production_defects"
@@ -131,3 +136,117 @@ def test_proddefect_01_round_trip_and_backfill(migration_chain_url: URL, monkeyp
             assert tuple(got) == ("가공 오류", "정하늘", AT)  # JSONB 내용에서 사유를 옮겼다
     finally:
         engine.dispose()
+
+
+# --------------------------------------------------------------------------- #
+# ②단계 — [처리했어요] 두 사람 동시
+# --------------------------------------------------------------------------- #
+_HOLD_SECONDS = 1.0
+
+
+@pytest.fixture
+def pg_app(pg_engine, monkeypatch):
+    """전역 db_session 을 PG 엔진에 묶은 Flask 앱(끝에 원래 엔진으로 되돌린다) · '불량' 탭 스위치 켬."""
+    import foms.platform.http as platform_http
+    from app import app as flask_app
+    from db import db_session, engine as default_engine
+    from foms.services.production.defect_board import SWITCH_ENV
+
+    monkeypatch.setenv(SWITCH_ENV, "on")
+    db_session.remove()
+    db_session.configure(bind=pg_engine)
+    flask_app.config["TESTING"] = True
+    monkeypatch.setattr(platform_http, "touch_last_seen", lambda user: False)
+    try:
+        yield flask_app
+    finally:
+        db_session.remove()
+        db_session.configure(bind=default_engine)
+
+
+def _seed_race(pg_engine) -> tuple[int, int, tuple[int, str, str], int]:
+    """(주문, 불량 줄, 박반장(id, username, role), 정관리 id) — 커밋한다."""
+    from sqlalchemy.orm import sessionmaker
+    from werkzeug.security import generate_password_hash
+
+    tag = f"{int(time.time() * 1000) % 1000000}"
+    s = sessionmaker(bind=pg_engine)()
+    try:
+        lead = User(username=f"dr_l_{tag}", password=generate_password_hash("pw"), role="STAFF", team="PRODUCTION", name="박반장",
+                    is_active=True, production_lead=True)
+        admin = User(username=f"dr_a_{tag}", password=generate_password_hash("pw"), role="ADMIN", name="정관리", is_active=True)
+        s.add_all([lead, admin])
+        s.flush()
+        oid = _order(s)
+        row = _defect(oid)
+        s.add(row)
+        s.commit()
+        return oid, int(row.id), (lead.id, lead.username, lead.role), admin.id
+    finally:
+        s.close()
+
+
+def _hold_and_resolve(pg_engine, defect_id: int, admin_id: int, started, done) -> None:
+    """연결 B: 그 줄을 FOR UPDATE 로 쥐고 정관리 처리를 쓴 뒤 커밋 전 대기 → 커밋."""
+    from sqlalchemy.orm import sessionmaker
+
+    s = sessionmaker(bind=pg_engine)()
+    try:
+        row = s.query(ProductionDefect).filter(ProductionDefect.id == defect_id).with_for_update().one()
+        row.resolved_by_user_id, row.resolved_by_name, row.resolved_at = admin_id, "정관리", AT
+        s.flush()
+        started.set()
+        time.sleep(_HOLD_SECONDS)
+        s.commit()
+    finally:
+        s.close()
+        done.set()
+
+
+def _plain_line(db, order_id, defect_id):
+    """음성 대조용: 잠그지 않는 조회."""
+    return (db.query(ProductionDefect, Order).join(Order, Order.id == ProductionDefect.order_id)
+            .filter(ProductionDefect.id == defect_id, ProductionDefect.order_id == order_id).one_or_none())
+
+
+@pytest.mark.parametrize("mode", ["lock", "plain"])
+def test_two_people_resolving_at_once_write_one_name(pg_engine, pg_app, monkeypatch, mode):
+    import foms.api.production.defects as defects_api
+    from sqlalchemy.orm import sessionmaker
+
+    oid, did, lead, admin_id = _seed_race(pg_engine)
+    if mode == "plain":
+        monkeypatch.setattr(defects_api, "_locked_line", _plain_line)
+    started, done = threading.Event(), threading.Event()
+    tb = threading.Thread(target=_hold_and_resolve, args=(pg_engine, did, admin_id, started, done))
+    tb.start()
+    assert started.wait(5.0), "연결 B 가 잠금을 잡지 못했다"
+    out: dict = {}
+
+    def _call():
+        client = pg_app.test_client()
+        with client.session_transaction() as sess:
+            sess["user_id"], sess["username"], sess["role"] = lead
+        t0 = time.monotonic()
+        resp = client.post(f"/api/orders/{oid}/production/defects/{did}/resolve", json={"done": True})
+        out["elapsed"], out["status"], out["json"] = time.monotonic() - t0, resp.status_code, resp.get_json()
+
+    ta = threading.Thread(target=_call)
+    ta.start()
+    ta.join(15.0)
+    tb.join(15.0)
+    assert "status" in out, "라우트 A 가 끝나지 않았다"
+    s = sessionmaker(bind=pg_engine)()
+    try:
+        name = s.query(ProductionDefect.resolved_by_name).filter(ProductionDefect.id == did).scalar()
+        events = s.query(OrderEvent).filter(OrderEvent.order_id == oid, OrderEvent.event_type == "PRODUCTION_DEFECT_RESOLVED").count()
+        audits = s.query(SecurityLog).filter(SecurityLog.action == "PRODUCTION_DEFECT_RESOLVED",
+                                             SecurityLog.target_id == str(oid)).count()
+    finally:
+        s.close()
+    if mode == "plain":  # 음성 대조: 잠그지 않으면 옛 값(처리 전)을 읽고 B 를 덮어쓴다
+        assert out["status"] == 200 and name == "박반장" and events == 1, (out, name, events)
+        return
+    assert out["elapsed"] >= _HOLD_SECONDS * 0.5, out  # 잠금에서 기다렸다
+    assert out["status"] == 200 and out["json"]["data"]["defect"]["by"] == "정관리", out
+    assert name == "정관리" and events == 0 and audits == 0
