@@ -130,6 +130,36 @@ def test_a_repeat_from_the_same_chat_only_adds_the_turn_and_keeps_waiting(admin)
     assert row.last_seen == naive(at(12, 1)) and row.first_seen == naive(NOW)
 
 
+# ── 판정자가 놓친 되풀이(2026-12-01 운영 — 기다리는 말 262줄 가운데 올라간 것 1줄) ─────────
+def test_a_near_identical_saying_from_another_chat_is_a_repeat_even_when_the_judge_says_new(admin):
+    on(**{AUTO_FIELD: True})
+    _night([_said("uc-1")], FakePlacer())
+    placer = FakePlacer({"verdict": "new"})  # 판정자는 기다리는 말을 보고도 되풀이라고 하지 않는다
+    counts = _night([_said("uc-2", text=OPEN_AGAIN)], placer, now=at(12, 1))
+    assert (counts["promoted"], counts["filed"], counts["applied"], counts["held"]) == (1, 1, 1, 0)
+    (row,) = rows()
+    assert (row.state, row.chat_ids) == ("promoted", ["uc-1", "uc-2"])
+    assert [bool(request["held"]) for request in placer.requests] == [True, False]  # 올릴 때 지금 지식 기준으로 다시 물었다
+
+
+@pytest.mark.parametrize("chat, again, reply", [
+    ("uc-2", "합성 문은 양쪽으로 3번 열 수 있어요", "합성 직원 답 — 문은 양쪽으로 3번 열 수 있어요"),  # 숫자가 다르면 같은 말이 아니다
+    ("uc-1", OPEN_AGAIN, OPEN_REPLY),  # 같은 상담의 되풀이는 상담 수를 늘리지 않는다
+    ("uc-2", "합성 서랍은 따로 주문해야 한다고 안내한다", OPEN_REPLY),  # 글자가 멀다
+])
+def test_a_saying_that_is_not_a_near_twin_from_another_chat_waits_as_its_own_line(admin, chat, again, reply):
+    on(**{AUTO_FIELD: True})
+    _night([_said("uc-1")], FakePlacer())
+    said = ask([handed(chat, reply=reply)], title="합성 열림 방향", text=again)
+    counts = _night([said], FakePlacer({"verdict": "new"}), now=at(12, 1))
+    assert (counts["promoted"], counts["filed"], counts["held"]) == (0, 0, 1) and changes() == []
+    assert [(row.state, row.chat_ids) for row in rows()] == [("waiting", ["uc-1"]), ("waiting", [chat])]
+
+
+def test_the_judge_is_told_that_repeat_comes_before_adds_and_new():
+    assert "repeat 가 adds · new 보다 먼저다" in place.SYSTEM
+
+
 @pytest.mark.parametrize("then, code, state", [
     ({"verdict": "same", "target": TARGET}, "same", "dropped"),  # 그사이 지식이 같은 말을 한다 — 버림
     ({"verdict": "not_rule"}, "not_rule", "dropped"),

@@ -13,6 +13,8 @@
 - **되풀이 더하기**(:func:`add_turns`): 같은 말이 다시 나오면 근거 상담 · 차례 · 근거 글을 합치고 마지막 본 때를 고친다.
 - **끝내기**(:func:`finish`): 지식 · 카드로 올라가면 ``promoted``, 같음 · 이미 정함 · 규칙 아님이면 ``dropped``.
   :data:`EXPIRE_DAYS` 일 동안 다시 안 나온 말도 ``dropped``(:func:`expire`). 벡터 줄은 기다리는 동안만 둔다.
+- **거의 같은 글**(:func:`twin`): 판정자가 되풀이를 놓쳐도(2026-12-01 운영 — 262줄이 기다리는데 올라간 것은 1줄) 다른 상담에서
+  들은 글자가 거의 같은 기다리는 말(:data:`TWIN_SIMILARITY` 이상 · 숫자가 같음)은 넣는 쪽이 되풀이로 본다.
 
 커밋은 부르는 쪽. 로그에는 수 · 코드만(글 · 상담 id 없음).
 """
@@ -21,6 +23,7 @@ from __future__ import annotations
 
 import datetime
 import logging
+import re
 from typing import Any, Iterable, Optional, Sequence
 
 from sqlalchemy import String, cast, select
@@ -37,7 +40,7 @@ logger = logging.getLogger(__name__)
 
 __all__ = [
     "DROPPED", "EXPIRE_DAYS", "KEY_PREFIX", "MAX_NEAR", "MIN_CHATS", "PROMOTED", "STATES", "WAITING", "add_turns", "expire",
-    "finish", "held_key", "held_row", "hold", "merged_evidence", "near",
+    "finish", "held_key", "held_row", "hold", "merged_evidence", "near", "twin",
 ]
 
 WAITING, PROMOTED, DROPPED = "waiting", "promoted", "dropped"
@@ -47,6 +50,9 @@ STATES: tuple[str, ...] = (WAITING, PROMOTED, DROPPED)
 MIN_CHATS = 2
 EXPIRE_DAYS = 60
 MAX_NEAR, NEAR_SIMILARITY, NEAR_MEANING, SCAN = 3, 0.35, 0.5, 500
+#: 판정자 답과 상관없이 되풀이로 보는 글자 비슷함 하한(숫자가 다르면 같은 말이 아니다).
+TWIN_SIMILARITY = 0.7
+_NUMBER = re.compile(r"\d+")
 KEY_PREFIX = "held:"
 _T = CsAgentLearnHeld
 
@@ -149,3 +155,15 @@ def near(session: Any, *, brand: str, text: str, vector: Optional[list[float]] =
                 picked.append(row_id)
                 by_id.setdefault(row_id, session.get(_T, row_id))
     return [{"key": held_key(row_id), "title": by_id[row_id].title, "text": by_id[row_id].text} for row_id in picked]
+
+
+def twin(session: Any, shown: Sequence[dict[str, Any]], text: str, chats: Iterable[str]) -> Optional[str]:
+    """보인 기다리는 말 가운데 **다른 상담**에서 들은 거의 같은 글의 키(모듈 설명 '거의 같은 글') — 없으면 ``None``."""
+    mine, numbers = {str(c) for c in chats}, sorted(_NUMBER.findall(text or ""))
+    for item in shown:
+        row = held_row(session, item.get("key"))
+        if row is None or mine & {str(c) for c in row.chat_ids or []}:
+            continue
+        if text_similarity(text, row.text) >= TWIN_SIMILARITY and sorted(_NUMBER.findall(row.text or "")) == numbers:
+            return str(item["key"])
+    return None
