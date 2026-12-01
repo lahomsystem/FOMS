@@ -35,11 +35,11 @@ TABLET = "@media (min-width: 992px) and (orientation: landscape) and (pointer: c
 BASIC_BTN = '<button type="button" class="foms-prod-home__btn pp-pick-basic" data-pp-act="basic">{}</button>'
 LEAD_TAKE = '<button type="button" class="foms-prod-home__btn{}" data-pp-act="take">{} 시작</button>'
 # 옛 날짜 띠 원문(세션 머리 7de2b88e2 home_date.html 14-37행 그대로) — PC 띠가 이것과 바이트까지 같아야 한다(사장님 22번 답 "PC 도 같이"는 안 고르심).
-# 12-01 머리 글만 '만들 것 / 전체' → '만들 것 / 출고'(사장님 "가. 숫자 아래 '상차 1'") — 상차가 없는 날 숫자 칸은 그대로라 이 원문과 같다.
+# 12-01 머리 글 '만들 것 / 출고'로 바꿨다가 같은 날 '만들 것 / 전체'로 되돌림(상차를 숫자에 다시 센다) — 원문 그대로.
 OLD_STRIP = """{% from 'production/partials/home_date_macros.html' import home_href %}
   <div class="fph-stripbox">
   <aside class="fph-strip" aria-label="출고일 2주">
-    <div class="fph-strip__h">출고일 2주<small>만들 것 / 출고</small></div>
+    <div class="fph-strip__h">출고일 2주<small>만들 것 / 전체</small></div>
     {% for d in days.strip %}
     <a class="fph-sd{% if d.key == days.selected %} is-on{% endif %}{% if d.is_weekend %} is-wk{% endif %}{% if not d.total %} is-zero{% endif %}"
        href="{{ home_href(tab, part_board.url_part if part_board else None, d.key, factory=part_board.url_factory if part_board else None) }}" data-foms-erp-no-shell="1" data-foms-home-daybtn="{{ d.key }}"{% if d.key == days.selected %} aria-current="true"{% endif %}>
@@ -207,7 +207,7 @@ def test_tablet_strip_draws_bars_and_legend_without_drawing_text(client, cohort)
               '<span><i class="is-w"></i>미정</span><span><i class="is-x"></i>안 온 도면</span></p>')
     assert strip.count(legend) == 1 and strip.index('class="fph-strip__f"') < strip.index(legend)  # 아래 단추 둘 밑
     assert strip.endswith(legend + "\n</aside>")  # 응답은 줄 앞 들여쓰기를 지운다(html_whitespace)
-    assert "만들 것 / 출고" in strip and strip.count('data-foms-home-daybtn="') == 15  # 머리 글 · 줄 수 · 아래 단추 둘 그대로
+    assert "만들 것 / 전체" in strip and strip.count('data-foms-home-daybtn="') == 15  # 머리 글 · 줄 수 · 아래 단추 둘 그대로
 
 
 def _captured(app, client, url: str) -> tuple[str, dict]:

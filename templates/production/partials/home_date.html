@@ -1,4 +1,4 @@
-{# 탭 "날짜"(안 3, 사용자 11-10 "3안으로") — 왼쪽 2주 띠(출고일마다 막대 + 만들 것/출고, 날 줄은 내일부터 — 사장님 2026-11-25
+{# 탭 "날짜"(안 3, 사용자 11-10 "3안으로") — 왼쪽 2주 띠(출고일마다 막대 + 만들 것/전체, 날 줄은 내일부터 — 사장님 2026-11-25
    "출고 일정 = 제작 일정" · "내일 부터", 놓는 규칙 foms/services/production/ship_dates.py) + 오른쪽 고른 날. home.html 이 include.
    시공이 있는 띠 줄은 막대 밑에 도면 글 한 줄(fph-sd__mid · d.arrival — 설계서 2026-11-22-production-drawing-arrival-upgrade §5-1:
    '도면 5/6' 빨강(마감 지남) · '도면 3/7' 주황(마감 오늘 · 내일) · '도면 5/5 다 내려옴' 초록 · '도면 0/4' 남색 — '마감 …' 글은 뺐다, 사장님 2026-11-26). 줄 높이 · 줄 수 · 아래 단추 둘은 그대로.
@@ -14,7 +14,7 @@
      날 13줄이 줄마다 44px 로 들어가면 칸을 나눠 채우고, 안 들어가면 48px 그대로 띠 안에서 굴린다). 그 밖에는 display: contents 라 없는 것과 같다. #}
   <div class="fph-stripbox">
   <aside class="fph-strip" aria-label="출고일 2주">
-    <div class="fph-strip__h">출고일 2주<small>만들 것 / 출고</small></div>
+    <div class="fph-strip__h">출고일 2주<small>만들 것 / 전체</small></div>
     {% for d in days.strip %}
     <a class="fph-sd{% if d.key == days.selected %} is-on{% endif %}{% if d.is_weekend %} is-wk{% endif %}{% if not d.total %} is-zero{% endif %}"
        href="{{ home_href(tab, part_board.url_part if part_board else nav_part, d.key, factory=part_board.url_factory if part_board else None) }}" data-foms-erp-no-shell="1" data-foms-home-daybtn="{{ d.key }}"{% if d.key == days.selected %} aria-current="true"{% endif %}>
@@ -29,9 +29,11 @@
       {%- else %}{# 폰 · 문 밖 터치 화면: 막대를 빼고 도면 글 · 숫자만(11-27 그대로) — 가운데 칸은 비어도 자리를 지킨다(숫자가 가운데 칸으로 밀리지 않게) #}
       <span class="fph-sd__mid">{% if d.arrival %}<span class="fph-sd__dw is-{{ d.arrival.state }}">{{ d.arrival.strip }}</span>{% endif %}</span>
       {%- endif %}
-      {#- 뒤 숫자 = 출고(장 머리 '출고 N'과 같은 수 · 출고 화면 그날 건수), 상차가 있으면 아래 작은 글 '상차 N'(사장님 2026-12-01 "가. 숫자 아래
-         '상차 1'" — 줄 높이 · 막대 길이 그대로, home.css .fph-sd__ld). 앞 숫자(만들 것)는 상차 주문도 센다. 상차가 없는 줄은 글자 그대로 #}
-      <span class="fph-sd__n">{% if d.total or d.show_day %}<b>{{ d.make }}</b><small> / {{ d.ship }}</small>{% if d.load %}<small class="fph-sd__ld">상차 {{ d.load }}</small>{% endif %}{% endif %}</span>{# 빈 날은 '없음'만(사장님 2026-11-26 — "0 / 0"과 겹침) #}
+      {#- 뒤 숫자 = 그날 주문 수(d.whole — 상차 주문은 세고 지방 시공일 '시공만' 줄은 뺀다), 아래 작은 글 한 줄(d.tags) = '상차 1 포함'(숫자 안) ·
+         '시공 1'(숫자 밖) — 사장님 2026-12-01 "상차는 실제 생산 하는거니깐 카운팅을 같이" · "'시공' 이라고 별도 카운트 해(상차 와 같이)",
+         home.css .fph-sd__ld. 낱말과 숫자 사이는 안 꺾이는 빈칸 — 칸이 좁으면 '포함' 앞 · 묶음 사이에서만 꺾인다. 앞 숫자(만들 것)는 상차 주문도
+         센다. 둘 다 없는 줄은 글자 그대로 #}
+      <span class="fph-sd__n">{% if d.total or d.show_day %}<b>{{ d.make }}</b><small> / {{ d.whole }}</small>{% if d.tags %}<small class="fph-sd__ld">{% for t in d.tags %}{% if not loop.first %} · {% endif %}{{ t.w }}&nbsp;{{ t.n }}{% if t.tail %} {{ t.tail }}{% endif %}{% endfor %}</small>{% endif %}{% endif %}</span>{# 빈 날은 '없음'만(사장님 2026-11-26 — "0 / 0"과 겹침) #}
     </a>
     {% endfor %}
     <div class="fph-strip__f">

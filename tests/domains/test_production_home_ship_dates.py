@@ -320,7 +320,7 @@ def test_E_띠_글과_상차_희망일_표_보통_주문은_그대로(client) ->
     today_order = _order("오늘출고가짜", _iso(0))
     html = client.get(HOME).get_data(as_text=True)
     strip = html.split('<aside class="fph-strip"', 1)[1].split("</aside>", 1)[0]
-    assert strip.startswith(' aria-label="출고일 2주">') and '<div class="fph-strip__h">출고일 2주<small>만들 것 / 출고</small>' in strip
+    assert strip.startswith(' aria-label="출고일 2주">') and '<div class="fph-strip__h">출고일 2주<small>만들 것 / 전체</small>' in strip
     assert re.search(r'data-foms-home-daybtn="past"[^>]*>지난 출고일 0건</a>', strip)
     assert re.search(r'data-foms-home-daybtn="none"[^>]*>출고일 없음 1건</a>', strip)
     assert 'class="foms-prod-home__date"' not in html  # 태블릿은 날짜 · 전체 건수 글이 없다(사장님 2026-11-26)
