@@ -2146,7 +2146,7 @@
     {
       "path": "foms/api/production/part_marks.py",
       "endpoint": "api_part_mark",
-      "lineno": 236,
+      "lineno": 246,
       "methods": [
         "POST"
       ],
@@ -2155,7 +2155,7 @@
     {
       "path": "foms/api/production/part_marks.py",
       "endpoint": "api_part_marks_basic",
-      "lineno": 279,
+      "lineno": 289,
       "methods": [
         "POST"
       ],
