@@ -41,7 +41,7 @@ from foms.services.production.part_marks_query import marks_by_order
 from foms.services.production.part_screen import morning_chip
 from foms.services.production.pc_view import attach_late_rows, attach_pc_inbox, attach_pc_rows, pc_due, production_screen_flags
 from foms.services.production.pre_measure import pre_measure_rows
-from foms.services.production.ship_dates import ship_fields
+from foms.services.production.ship_dates import SHIP_WISH, ship_fields
 from foms.services.production.sync_blocks import DONE_BLOCK
 from foms.services.production_change_alerts import collect_production_tombstones
 from foms.services.production_home_changes import (
@@ -441,16 +441,20 @@ def erp_production_sheet_page(order_id: int):
     sheet = build_production_sheet_view(db, order, user, full=True, notes=True)  # 도면 장마다 펜 기록(켬만 +1)
     flags = production_screen_flags(user, request)
     # PC 머리 시공일 = 첫 화면 ① 칸과 같은 글(M/D (요일) · D-n · 외 n · 상차/희망일 표, 설계서 §6-3 규칙 1 · 사장님 2026-11-25
-    # "출고 일정 = 제작 일정" — 같은 출고 칸 ship_fields). 태블릿 · 폰은 지금 글 그대로.
+    # "출고 일정 = 제작 일정" — 같은 출고 칸 ship_fields). 태블릿 · 폰은 지금 글 그대로 — 희망일로 놓인 협력사 주문(시공일 미확정)만
+    # '시공 미정' 대신 '희망 12/3'(사장님 2026-12-01 답 113, 날짜 줄과 같은 글 · 쿼리 0).
     today = get_today_kst()
+    ship = ship_fields(order, today)
     due = (pc_due({'construction_date': order.erp_construction_date, 'structured_data': order.structured_data or {},
-                   **ship_fields(order, today)}, today) if flags['pc_view'] else None)
+                   **ship}, today) if flags['pc_view'] else None)
+    wish = ship['ship_mark'] if ship['ship_kind'] == SHIP_WISH else None
     return render_template(
         'production/sheet.html',
         order=sheet,
         is_admin=bool(user and user.role == 'ADMIN'),
         defect_reasons=_PRODUCTION_DEFECT_REASONS,
         pc_sheet_due=due,
+        sheet_wish=wish,
         sheet_dw_link=_sheet_drawing_link(user) if sheet.get('step_lines') else None,
         **flags,
     )

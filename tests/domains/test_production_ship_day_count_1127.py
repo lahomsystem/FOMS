@@ -67,10 +67,10 @@ def test_태블릿_날짜_탭_상차_주문은_상차_표_뒤에_내일_시공�
     plain_row = _row_html(day4, plain.id)
     assert _due(plain_row) == (f'<span class="fph-due" data-foms-home-due><i>시공</i><b>{_label(4)}</b>'
                                '<small>D-4</small></span>') and "data-foms-home-ship" not in plain_row
-    # 음성 대조군: 희망일 주문(기다림 칸) — 지금 그대로(남은 날 글 없음)
+    # 음성 대조군: 희망일 주문(기다림 칸) — 남은 날 글 없음(표는 답 113 의 '희망 M/D')
     wish_row = _row_html(day4, wish.id)
-    assert _ship(wish_row) == f'<span class="fph-due" data-foms-home-ship><i>희망일</i><b>{_md(4)}</b></span>'
-    assert _due(wish_row) == '<span class="fph-due is-none" data-foms-home-due><b>시공일 없음</b></span>'
+    assert "data-foms-home-ship" not in wish_row  # 희망일 = 시공일 표 자리에 '희망 M/D' 한 번(사장님 2026-12-01 답 113)
+    assert _due(wish_row) == f'<span class="fph-due is-none" data-foms-home-due><i>희망</i><b>{_md(4)}</b></span>'
     # 상차가 시공보다 뒤라 시공일(+4) 장에 선 지방 주문 — 장은 시공일 그대로, 남은 날은 상차일 기준("지방은 무조건")
     wrong_row = _row_html(day4, wrong.id)
     assert _due(wrong_row) == f'<span class="fph-due" data-foms-home-due><i>시공</i><b>{_plain(4)}</b></span>'
@@ -145,10 +145,9 @@ def test_작은_칸_자리는_오늘_내일만_D_n_은_뺀다() -> None:
             '<span class="fph-due" data-foms-home-ship><i>상차</i><b>11/27</b></span>')
         assert str(mod.fph_due(mark("내일"), False)).endswith('<b>11/27</b><small>내일</small></span>')
         assert str(mod.fph_due(mark("D-3"))).endswith('<b>11/27</b><small>D-3</small></span>')
-        # 음성 대조군: 희망일 · 보통 주문은 지금 글 그대로
+        # 음성 대조군: 보통 주문은 지금 글 그대로 · 희망일은 '희망 12/3' 한 번(사장님 2026-12-01 답 113)
         wish = {"day_label": "시공일 없음", "day_sub": "", "ship_mark": {"k": "희망일", "md": "12/3"}}
-        assert str(mod.fph_due(wish)) == ('<span class="fph-due is-none" data-foms-home-due><b>시공일 없음</b></span>'
-                                          '<span class="fph-due" data-foms-home-ship><i>희망일</i><b>12/3</b></span>')
+        assert str(mod.fph_due(wish)) == '<span class="fph-due is-none" data-foms-home-due><i>희망</i><b>12/3</b></span>'
         plain = {"day_label": "11/30 (월)", "day_sub": "D-3", "ship_mark": None}
         assert str(mod.fph_due(plain)) == '<span class="fph-due" data-foms-home-due><i>시공</i><b>11/30 (월)</b><small>D-3</small></span>'
 

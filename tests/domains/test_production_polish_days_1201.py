@@ -7,6 +7,8 @@
 * 답 110(D6): '실측 전' 줄만 기다리는 날인데도 장 머리 '도면 x/n 내려옴' · 기다림 머리 '마감 … 지났어요'가 빨갛고 막대에 빨강(안 온 도면)
   조각이 섰다 → 그 줄은 마감 경고 · 막대 조각에서 뺀다. 건수('출고 N건' · 띠 숫자 · 도면 x/n)는 그대로.
 * D7: 글자 130% 에서 늦음 글 "… 아직 시작 전"의 '전' 한 글자만 다음 줄로 넘어갔다 → 끝 낱말이 한 글자면 앞 낱말과 붙인다(&nbsp;).
+* 답 113: 희망일로 놓인 협력사 주문(시공일 미확정)의 글이 작업 시트 머리 '시공 미정'(PC '시공 시공일 없음 · 희망일 12/3') ↔ 날짜 줄
+  '시공일 없음' + '희망일 12/3' 으로 달랐다 → 두 곳(PC 줄 포함) 모두 '희망 12/3' 한 번. 확정 · 협력사 아님 · 희망일 없음은 그대로.
 
 이름은 지어낸 값이다.
 """
@@ -22,7 +24,8 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.production_home_days import production_home_days
-from models import Order, User
+from foms.services.production.pc_view import pc_due
+from models import Order, PartnerOrg, User
 
 ROOT = Path(__file__).resolve().parents[2]
 HOME = "/erp/production/home"
@@ -233,3 +236,64 @@ def test_d7_control_longer_last_word_unchanged(client):
     _login(client, lead=True)
     oid = _order("보류가짜", _iso(1), production={"hold": {"active": True, "reason": "자재", "by_name": "반장가짜"}})
     assert _late(_row(_pane(client, _iso(1)), oid)) == "늦음 — 내일 시공, 아직 시작 전 보류"
+
+
+# ── 답 113 희망일로 놓인 협력사 주문 '희망 12/3' ────────────────────────────────────────────────
+
+
+def _md(off: int) -> str:
+    day = get_today_kst() + datetime.timedelta(days=off)
+    return f"{day.month}/{day.day}"
+
+
+def _partner() -> int:
+    org = PartnerOrg(name="가짜협력가구")
+    db_session.add(org)
+    db_session.commit()
+    return org.id
+
+
+def _sheet_head(html: str) -> str:
+    return html.split('<header class="foms-prod-page__bar">', 1)[1].split("</header>", 1)[0]
+
+
+def test_113_wish_order_row_says_wish_once(client):
+    _login(client, lead=True)
+    oid = _order("협력희망가짜", None, partner_org_id=_partner(), wish=_iso(3))
+    row = _row(_pane(client, _iso(3)), oid)
+    assert f'<span class="fph-due is-none" data-foms-home-due><i>희망</i><b>{_md(3)}</b></span>' in row
+    assert "시공일 없음" not in row and "data-foms-home-ship" not in row  # 옛 '시공일 없음' + '희망일 12/3' 두 표 없음
+
+
+def test_113_wish_order_sheet_head_tablet_and_pc(client):
+    _login(client, lead=True)
+    oid = _order("협력희망가짜", None, partner_org_id=_partner(), wish=_iso(3))
+    tablet = client.get(f"/erp/production/sheet/{oid}").get_data(as_text=True)
+    assert f'<span class="foms-prod-page__due">희망 {_md(3)}</span>' in _sheet_head(tablet) and "시공 미정" not in _sheet_head(tablet)
+    client.set_cookie("foms_ptr", "fine")
+    pc = client.get(f"/erp/production/sheet/{oid}").get_data(as_text=True)
+    assert re.search(rf'data-foms-pc-due>희망 {_md(3)}</span>', pc)
+
+
+def test_113_control_confirmed_plain_and_no_wish_orders_unchanged(client):
+    """대조군: 시공일이 확정된 협력사 주문 · 협력사 아닌 시공일 없는 주문은 지금 글 그대로."""
+    _login(client, lead=True)
+    org = _partner()
+    confirmed = _order("협력확정가짜", _iso(3), partner_org_id=org, wish=_iso(4))
+    plain = _order("시공일없는가짜", None)
+    row = _row(_pane(client, _iso(3)), confirmed)
+    assert "<i>시공</i>" in _due(row) and "희망" not in row
+    assert "<b>시공일 없음</b>" in _row(_pane(client, "none"), plain)
+    head = _sheet_head(client.get(f"/erp/production/sheet/{plain}").get_data(as_text=True))
+    assert '<span class="foms-prod-page__due">시공 미정</span>' in head
+
+
+def test_113_pc_due_cell_values():
+    """PC ① 칸: 희망일 줄 = '희망 12/3' · wish · 뒤 표 없음 / 대조군 = 표 없는 시공일 없음 · 상차 표는 그대로."""
+    today = get_today_kst()
+    wish = pc_due({"structured_data": {}, "build_day": None, "ship_due": None, "ship_mark": {"k": "희망일", "md": "12/4"}}, today)
+    assert (wish["md"], wish["mark"], wish.get("wish"), wish["state"]) == ("희망 12/4", None, True, "none")
+    none = pc_due({"structured_data": {}, "build_day": None, "ship_due": None, "ship_mark": None}, today)
+    assert none["md"] == "시공일 없음" and not none.get("wish")
+    load = pc_due({"structured_data": {}, "build_day": None, "ship_due": None, "ship_mark": {"k": "상차", "md": "12/2"}}, today)
+    assert load["md"] == "시공일 없음" and load["mark"] == {"k": "상차", "md": "12/2"}
