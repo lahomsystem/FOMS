@@ -86,6 +86,8 @@ from foms.services.production.complete_order import clear_factory_marks, complet
 from foms.services.production.factory_home import factory_step_fields
 from foms.services.production.factory_scope import order_factory_gate
 from foms.services.production import floor_alarm  # 알람 거는 줄(설계서 2026-11-28 §2-11) — 커밋 전 note · 커밋 바로 뒤 flush
+from foms.services.production import defect_write  # 불량 한 건 새 표 한 줄(설계서 2026-12-01 불량 모아 보기 §3-4)
+from foms.services.production.defect_board import request_key as _defect_request_key
 from foms.services.production.rework_sheets import ReworkRefusal, apply_pick, read_pick
 from foms.services.production.order_write_helpers import (  # noqa: F401  # 옮긴 조각 — 옛 이름 그대로 다시 내보냄(시험 · 다른 생산 API)
     PRODUCTION_HOLD_HISTORY_CAP as _PRODUCTION_HOLD_HISTORY_CAP,
@@ -1221,6 +1223,8 @@ def api_production_defect(order_id: int):
 
         user = get_user_by_id(session.get("user_id"))
         user_id = session.get("user_id")
+        idem_key = _idempotency_key(payload)
+        defect_key = _defect_request_key(user_id, idem_key)  # 같은 요청이 다시 오면 새 표 줄을 찾는 열쇠(열쇠 없는 옛 요청은 None)
         captured: dict[str, Any] = {}
 
         def _mutate(sess: Any, orders: list[Order]) -> dict[int, list[str]]:
@@ -1233,33 +1237,34 @@ def api_production_defect(order_id: int):
             defects = production.get("defects")
             if not isinstance(defects, list):
                 defects = []
-            now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
-            entry = {"reason": reason, "at": now_iso, "by_name": (user.name if user else None)}
+            now = datetime.datetime.now(datetime.timezone.utc)
+            row = defect_write.record(sess, o, user, reason, defect_key, now.replace(tzinfo=None))  # 새 표 한 줄(§3-4 의 1)
+            entry = {"reason": reason, "at": now.isoformat(), "by_name": (user.name if user else None), "defect_id": row.id}
             defects.append(entry)
             if len(defects) > _PRODUCTION_DEFECTS_CAP:
                 defects = defects[-_PRODUCTION_DEFECTS_CAP:]
             production["defects"] = defects
             o.structured_data = sd
             flag_modified(o, "structured_data")
-            sess.add(
-                OrderEvent(
-                    order_id=o.id,
-                    event_type="PRODUCTION_DEFECT_REPORTED",
-                    payload={
-                        "reason": reason,
-                        "domain": "PRODUCTION_DOMAIN",
-                        "action": "PRODUCTION_DEFECT_REPORTED",
-                    },
-                    created_by_user_id=user_id,
-                )
+            event = OrderEvent(
+                order_id=o.id,
+                event_type="PRODUCTION_DEFECT_REPORTED",
+                payload={
+                    "reason": reason,
+                    "domain": "PRODUCTION_DOMAIN",
+                    "action": "PRODUCTION_DEFECT_REPORTED",
+                    "defect_id": row.id,
+                },
+                created_by_user_id=user_id,
             )
-            captured["defects"] = defects
-            captured["entry"] = entry
+            sess.add(event)
+            defect_write.link_event(sess, row, event)  # 사건 번호를 줄에 — 사건 줄은 다시 고치지 않는다
+            captured.update(defects=defects, entry=entry, defect_id=row.id)
             floor_alarm.note(sess, "defect", o.id, user, label=reason)
             return {o.id: []}
 
         try:
-            execute_order_mutation(
+            result = execute_order_mutation(
                 db,
                 actor_user_id=user_id,
                 policy_id=_POLICY_PRODUCTION_DEFECT,
@@ -1267,23 +1272,42 @@ def api_production_defect(order_id: int):
                 scope_hash=_scope_hash("PRODUCTION_DEFECT", order_id),
                 request_hash=_request_hash(payload),
                 mutation=_mutate,
-                idempotency_key=_idempotency_key(payload),
+                idempotency_key=idem_key,
             )
         except RevisionError as exc:
             db.rollback()
             return jsonify({"success": False, "error": str(exc), "code": exc.error_code}), exc.status_code
+        if result.replayed:  # 같은 열쇠로 다시 옴 — 줄 · 사건 · 감사 · 알람 0, 처음 줄 번호 그대로(설계서 §4-2)
+            db.rollback()
+            return jsonify({"success": True, "data": _defect_replay_data(db, order_id, defect_key)})
 
         _audit_production(order, "PRODUCTION_DEFECT_REPORTED", user_id,
                           note=reason, extra={"reason": reason})
         db.commit()
         floor_alarm.flush(db)
         defects = captured["defects"]
-        return jsonify(
-            {"success": True, "data": {"defects": defects, "latest": captured["entry"], "total": len(defects)}}
-        )
+        return jsonify({"success": True, "data": {"defects": defects, "latest": captured["entry"], "total": len(defects),
+                                                  "defect_id": captured["defect_id"]}})
     except Exception as exc:
         db.rollback()
         return jsonify({"success": False, "error": str(exc)}), 500
+
+
+def _defect_replay_data(db: Any, order_id: int, key: str | None) -> dict[str, Any]:
+    """같은 열쇠로 다시 온 불량 알리기의 답 — 처음 응답과 같은 꼴(주문 안 기록 · 그 줄 항목 · 수 · 새 표 줄 번호).
+
+    엔진 영수증에는 업무 응답이 없어(``mutation_receipt`` · ``resources``) 지금 값을 다시 읽는다(주문 1 · 줄 1). 처음 요청이 이 표가
+    생기기 전이라 줄이 없으면 ``defect_id`` 는 None, ``latest`` 는 마지막 항목이다.
+    """
+    row = defect_write.find_by_request(db, key)
+    order = db.get(Order, order_id)
+    production = _ensure_dict(order.structured_data if order else None).get("production")
+    defects = production.get("defects") if isinstance(production, dict) else None
+    defects = defects if isinstance(defects, list) else []
+    defect_id = row.id if row is not None else None
+    latest = next((d for d in reversed(defects) if isinstance(d, dict) and defect_id and d.get("defect_id") == defect_id),
+                  defects[-1] if defects else None)
+    return {"defects": defects, "latest": latest, "total": len(defects), "defect_id": defect_id}
 
 
 def _mirror_workflow_hold_to_production(order: Order, active: bool, reason: str, user: Any) -> dict[str, Any]:
