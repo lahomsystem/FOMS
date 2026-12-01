@@ -18,6 +18,8 @@
   (없거나 첨부를 지웠으면 None). 첨부 key 는 목록 쿼리에 붙여(바깥 조인 — 사진 없는 줄도 그대로) 같은 한 번에 읽는다(+0). 작은 그림은
   목록 작은 그림 길(``/api/files/thumb/<key>``, 320px)을 48px 로, 크게 보기는 원본(``/api/files/view/<key>``) — 두 길 모두 주문 읽기 범위를 본다.
   스위치(알리기 창)와 상관없이 그린다 — 줄에 메모 · 사진이 있을 때만 생기는 마크업이라 없으면 ②와 바이트 그대로.
+* ⑤단계 영업 폰 주문 목록 '불량' 표(설계서 §13, 답 175 ~ 178): 대시보드 라우트(``foms/web/orders/dashboard.py``)의 큐 · 더 보기 ·
+  그날 현장이 :func:`mark_open_defects` 한 줄만 부른다. 기간은 탭과 같은 :func:`window_start_utc` 하나.
 """
 
 from __future__ import annotations
@@ -31,7 +33,7 @@ from models import Order, OrderAttachment, ProductionDefect
 from foms.services.common.partner_order_filter import partner_order_clause
 from foms.services.datetime_kst import to_utc_naive
 from foms.services.files.list_thumb import list_thumb_url
-from foms.services.production.defect_board import DEFECTS_TAB, LIST_CAP, REASON_KEYS, WINDOW_DAYS, board_on, can_resolve
+from foms.services.production.defect_board import DEFECTS_TAB, LIST_CAP, REASON_KEYS, WINDOW_DAYS, board_on, can_resolve, tag_on
 from foms.services.production.factory_constants import DEFAULT_FACTORY, factory_label
 from foms.services.production.home_scope import production_home_mine_only
 from foms.services.production.part_access import user_factory
@@ -49,6 +51,15 @@ _DOWNLOAD_PREFIX = "/api/files/download/"
 def kst_day_start_utc(day: datetime.date) -> datetime.datetime:
     """한국 시각 그날 0시 → UTC naive(새 표 ``reported_at`` 과 견줄 값)."""
     return to_utc_naive(datetime.datetime.combine(day, datetime.time(0, 0)), assume_utc_if_naive=False)
+
+
+def window_start_utc(today: datetime.date) -> datetime.datetime:
+    """'불량' 탭이 보이는 기간(답 138 "14일")의 첫 시각 — 한국 시각 오늘 0시에서 13일 전 0시, UTC naive.
+
+    탭 목록(:func:`board`)과 영업 폰 목록 '불량' 표(:func:`mark_open_defects`, 답 176)가 이 하나를 같이 쓴다 — 표를 보고 탭에 가면
+    늘 그 줄이 있게.
+    """
+    return kst_day_start_utc(today - datetime.timedelta(days=WINDOW_DAYS - 1))
 
 
 def visible_orders() -> Any:
@@ -145,7 +156,7 @@ def board(db: Any, rows: list[dict[str, Any]], today: datetime.date, *, viewer: 
     Returns:
         ``{groups: [{label, is_today, lines}], total, today, days, capped, has_photo}``.
     """
-    since = kst_day_start_utc(today - datetime.timedelta(days=WINDOW_DAYS - 1))
+    since = window_start_utc(today)
     photo = and_(OrderAttachment.id == ProductionDefect.attachment_id, OrderAttachment.deleted_at.is_(None))  # 지운 첨부 = 사진 없음
     query = (db.query(ProductionDefect, Order.status, Order.deleted_at, OrderAttachment.storage_key)
              .join(Order, Order.id == ProductionDefect.order_id).outerjoin(OrderAttachment, photo)
@@ -171,6 +182,35 @@ def board(db: Any, rows: list[dict[str, Any]], today: datetime.date, *, viewer: 
     today_n = sum(len(g["lines"]) for g in groups if g["is_today"])
     return {"groups": groups, "total": len(lines), "today": today_n, "days": WINDOW_DAYS, "capped": capped,
             "has_photo": any(line["photo"] for line in lines)}
+
+
+def mark_open_defects(db: Any, rows: list[dict[str, Any]], today: datetime.date) -> None:
+    """영업 폰 주문 목록 '불량' 표(설계서 §13-3-2 · §13-3-3, 답 175 ~ 178) — 처리 전 불량이 있는 줄에 ``has_open_defect = True``.
+
+    처리 전(``resolved_at`` 없음)이고 '불량' 탭 기간 안(:func:`window_start_utc`, 답 176 "최근 14일 안 · 처리 전만")에 알린 불량이
+    하나라도 있는 주문의 줄에만 키를 넣는다. 그린 주문 번호로 새 표를 한 번 묻는다(줄 수와 상관없이 쿼리 1 — 주문 표 · 큰 JSON 은
+    안 읽는다). 스위치(:func:`~foms.services.production.defect_board.tag_on`)가 꺼졌거나 번호가 비면 쿼리 0 · 줄을 건드리지 않는다
+    (키가 없으니 마크업 0 — 화면 바이트 그대로).
+
+    Args:
+        db: DB 세션.
+        rows: 화면에 그릴 줄 dict 목록(``id`` = 주문 번호). 그 자리에서 고친다.
+        today: 한국 시각 오늘(``get_today_kst``).
+    """
+    if not rows or not tag_on():
+        return
+    ids = sorted({int(r["id"]) for r in rows if r.get("id")})
+    if not ids:
+        return
+    query = db.query(ProductionDefect.order_id).filter(
+        ProductionDefect.order_id.in_(ids),  # perf-ok: 그린 주문 번호 IN(큐 최대 51 · 그날 현장 최대 100) · ix_production_defects_order_id
+        ProductionDefect.resolved_at.is_(None),
+        ProductionDefect.reported_at >= window_start_utc(today),
+    )
+    found = {int(oid) for (oid,) in query.distinct().all()}
+    for row in rows:
+        if row.get("id") and int(row["id"]) in found:
+            row["has_open_defect"] = True
 
 
 def defect_screen(db: Any, user: Any, tab: str, rows: list[dict[str, Any]], today: datetime.date, *, scene: bool,
@@ -205,4 +245,5 @@ def defect_screen(db: Any, user: Any, tab: str, rows: list[dict[str, Any]], toda
             "can_resolve_defects": False}
 
 
-__all__ = ["board", "defect_screen", "kst_day_start_utc", "photo_view", "resolved_view", "today_count", "visible_orders"]
+__all__ = ["board", "defect_screen", "kst_day_start_utc", "mark_open_defects", "photo_view", "resolved_view", "today_count",
+           "visible_orders", "window_start_utc"]

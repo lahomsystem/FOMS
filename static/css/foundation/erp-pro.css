@@ -1057,3 +1057,29 @@ td.foms-tqcell-stage:has(> .foms-hold-tag) {
   padding: 2px 8px;
   font-size: calc(12px * var(--foms-fs, 1)); /* 폰 카드 — 옆 단계 배지 · 칩(0.75rem)과 같은 키 */
 }
+/* 폰 주문 목록 카드 머리 줄('보류' 표 뒤) · 그날 현장 줄(손님 이름 뒤)의 '불량' 표(설계서 2026-12-01 불량 모아 보기 §13-3-4,
+   사장님 답 178 "진한 빨강 바탕에 흰 글") — 처리 전 불량이 있는 주문. 생산 화면 '불량' 숫자 · '파손' 표의 빨강(--fph-danger)과
+   같은 값이다. 생산 CSS 는 이 화면들에 실리지 않아 같은 값을 대체값으로 둔다(새 색 없음 — 흰 글 대비 6.47:1).
+   꼴은 '보류' 표와 같은 알약. 카드 표는 생산 '불량' 탭으로 가는 링크라도 밑줄 없이 같은 모양이다. */
+.foms-defect-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--fph-danger, #b91c1c);
+  color: #fff;
+  font-size: calc(12px * var(--foms-fs, 1)); /* 카드 — 옆 '보류' 표와 같은 키 */
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+  vertical-align: middle;
+  text-decoration: none;
+}
+.foms-defect-tag:hover,
+.foms-defect-tag:focus-visible {
+  color: #fff; /* 전역 a:hover(파란 글 · 밑줄)보다 한 단계 좁혀 같은 모양 그대로 */
+  text-decoration: none;
+}
+.foms-tower__field-line > .foms-defect-tag {
+  flex-shrink: 0; /* 긴 손님 이름은 말줄임으로 줄고 표는 그대로 */
+  font-size: calc(11px * var(--foms-fs, 1)); /* 그날 현장 줄 — 옆 준비 칩과 같은 키 */
+}

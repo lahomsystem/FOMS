@@ -46,6 +46,9 @@
       <span class="foms-stage-badge foms-stage-badge{{ badge_mod }}">{{ badge_label }}</span>
       {#- '보류' 표(사장님 답 2026-11-29) — 주문 목록 행 DTO(build_orders_row_dtos)만 is_on_hold 를 채운다. 다른 도메인 행엔 키가 없어 무변경. #}
       {%- if order.is_on_hold %}<span class="foms-hold-tag">보류</span>{% endif %}
+      {#- 생산 '불량' 표(설계서 2026-12-01 불량 모아 보기 §13, 답 175 ~ 178) — 처리 전 불량이 있는 주문. 대시보드 큐 · 더 보기만
+          has_open_defect 를 채운다(defect_board_read.mark_open_defects). 다른 화면 줄엔 키가 없어 무변경. 누르면 생산 '불량' 탭. #}
+      {%- if order.has_open_defect %}<a class="foms-defect-tag" href="{{ url_for('erp_production_page.erp_production_home', tab='defects') }}">불량</a>{% endif %}
       {#- AI 제안 칩 묶음(접목판 점검 3차): 칩 자리와 함께만 — 단계 배지 뒤 배지들과 칩을 한 상자에(꾸밈 foms-graft-cells.css,
           칩이 숨으면 상자 없음). 단계 배지는 밖에 둔다(실측 압축 시트가 '머리 > 단계 배지'로 고른다). #}
       {%- if graft_cell_slot('mobile') %}
