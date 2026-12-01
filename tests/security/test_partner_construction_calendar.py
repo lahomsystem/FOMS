@@ -10,6 +10,7 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
 import foms.services.orders.dashboard_control_tower as tower
+import foms.services.partners.construction_calendar as construction_calendar
 from db import db_session
 from foms.services.partners.construction_calendar import partner_construction_calendar
 from models import Order, OrderScheduleDate, User
@@ -97,8 +98,11 @@ def test_calendar_only_on_unfiltered_list(app, world):
         assert "data-pp-cal" not in client.get(f"/partner?{query}").get_data(as_text=True), query
 
 
-def test_own_orders_marked_per_day_and_listed_without_other_company(app, world, priced):
+def test_own_orders_marked_per_day_and_listed_without_other_company(app, world, priced, monkeypatch):
     """사용자 2026-10-30: 날짜마다 내 회사 주문을 따로 표시하고, 날짜를 누르면 그날 내 회사 주문 목록(우리 모바일 홈처럼)."""
+    # 화면 길은 오늘을 실제 달력에서 읽는다. 달력은 6개월 밖의 달을 이번 달로 바꾸므로, 묶지 않으면 2027-06-01 부터
+    # `?cal=2026-11` 이 다른 달을 그린다.
+    monkeypatch.setattr(construction_calendar, "get_today_kst", lambda: _TODAY)
     own_id = _order_on(app, world["partner_a"], ["2026-11-05"], 3_000_000)
     other_id = _order_on(app, world["partner_b"], ["2026-11-05"], 9_990_000)
     two_day = _order_on(app, world["partner_a"], ["2026-11-10", "2026-11-11"], 2_000_000)

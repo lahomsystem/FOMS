@@ -640,13 +640,15 @@ def test_sync_enqueues_and_writes_audit(client, app, monkeypatch):
     before = db_session.query(SecurityLog).filter(
         SecurityLog.action == "NAVER_SETTLE_SYNC_REQUEST").count()
 
-    resp = client.post(SYNC_URL, json={"backfill_from": "2026-06-01"})
+    # 백필은 400일까지만 거슬러 간다 — 날짜를 글자로 못 박으면("2026-06-01" 이었다) 2027-07-07 부터 400 이 된다.
+    backfill = (get_today_kst() - datetime.timedelta(days=180)).isoformat()
+    resp = client.post(SYNC_URL, json={"backfill_from": backfill})
 
     assert resp.status_code == 200, resp.get_data(as_text=True)
     body = resp.get_json()
     assert body["success"] is True
     assert body["data"] == {"queued": True, "reason": "queued", "job_id": "naver_settle_sync"}
-    assert seen == {"actor": user_id, "backfill_from": "2026-06-01"}
+    assert seen == {"actor": user_id, "backfill_from": backfill}
 
     logs = db_session.query(SecurityLog).filter(
         SecurityLog.action == "NAVER_SETTLE_SYNC_REQUEST").all()
@@ -656,7 +658,7 @@ def test_sync_enqueues_and_writes_audit(client, app, monkeypatch):
     assert set(detail) == _SYNC_DETAIL_KEYS
     assert detail["queued"] is True and detail["reason"] == "queued"
     assert detail["channel"] == "NAVER"
-    assert detail["backfill_from"] == "2026-06-01" == detail["from"]
+    assert detail["backfill_from"] == backfill == detail["from"]
     assert detail["job_id"] == "naver_settle_sync" == queue_module._SETTLE_SYNC_JOB_ID
     assert detail["to"] == (get_today_kst() + datetime.timedelta(days=14)).isoformat()
 
