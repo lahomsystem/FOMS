@@ -124,20 +124,24 @@ def test_general_status_change_releases(client, who):
 
 
 def test_legacy_board_status_write_releases(client, who):
-    """물류 보드 옛 길(``_sync_erp_stage``)이 단계를 옮기면(설치예정) 그것도 나감이다.
+    """옛 길(``_sync_erp_stage`` — 물류 표시가 있는 주문)이 단계를 생산 밖으로 옮기면(고객컨펌) 그것도 나감이다.
 
-    '보류'는 2026-11-29 사장님 답('단계 칸만 지키기')부터 단계를 안 옮긴다 — 칸 고치기 길과 같이 표시를 안 지운다.
+    '보류'(2026-11-29 답 82) · 물류 넷(설치예정 등, 2026-12-01 답 102)은 단계를 안 옮긴다 — 칸 고치기 길과 같이 표시를 안 지운다.
     """
     oid = _fixing_order()
+    db_session.get(Order, oid).status = "SCHEDULED"  # 물류 표시(상태 칸만) — 단계는 생산 그대로
+    db_session.commit()
     login(client, who.admin)
-    res = client.post("/api/update_order_status", json={"order_id": oid, "status": "SCHEDULED"})
+    res = client.post("/api/update_order_status", json={"order_id": oid, "status": "CONFIRM", "admin_override": True,
+                                                         "override_reason": "물류 표시 주문을 컨펌으로 되돌림"})
     assert res.status_code == 200, res.get_json()
-    assert sd_of(oid)["workflow"]["stage"] == "SCHEDULED"
+    assert sd_of(oid)["workflow"]["stage"] == "CONFIRM"
     _assert_released(oid, by_id=who.admin.id, by_name=who.admin.name)
-    kept = _fixing_order()
-    assert client.post("/api/update_order_status", json={"order_id": kept, "status": "ON_HOLD"}).status_code == 200
-    assert sd_of(kept)["workflow"]["stage"] == "PRODUCTION" and fx.fixing_idents(sd_of(kept)) == frozenset({"sheet:s1"})
-    assert _stops(kept) == []
+    for status in ("ON_HOLD", "SCHEDULED"):
+        kept = _fixing_order()
+        assert client.post("/api/update_order_status", json={"order_id": kept, "status": status}).status_code == 200
+        assert sd_of(kept)["workflow"]["stage"] == "PRODUCTION" and fx.fixing_idents(sd_of(kept)) == frozenset({"sheet:s1"})
+        assert _stops(kept) == []
 
 
 def test_field_status_write_releases_once(client, who):
