@@ -88,6 +88,8 @@ from foms.services.production.factory_scope import order_factory_gate
 from foms.services.production import floor_alarm  # 알람 거는 줄(설계서 2026-11-28 §2-11) — 커밋 전 note · 커밋 바로 뒤 flush
 from foms.services.production import defect_write  # 불량 한 건 새 표 한 줄(설계서 2026-12-01 불량 모아 보기 §3-4)
 from foms.services.production.defect_board import request_key as _defect_request_key
+from foms.services.notifications import production_defect_notice as defect_notice  # 불량 영업 담당 · 관리자 알림(같은 설계서 §5)
+from foms.api.notifications import invalidate_badge_cache_for_user_ids  # 위 알림 받는 사람 종 배지(API 층 캐시)
 from foms.services.production.rework_sheets import ReworkRefusal, apply_pick, read_pick
 from foms.services.production.order_write_helpers import (  # noqa: F401  # 옮긴 조각 — 옛 이름 그대로 다시 내보냄(시험 · 다른 생산 API)
     PRODUCTION_HOLD_HISTORY_CAP as _PRODUCTION_HOLD_HISTORY_CAP,
@@ -1202,6 +1204,8 @@ def api_production_defect(order_id: int):
 
     memo · attachment_id 는 알리기 창 스위치(``FOMS_PRODUCTION_DEFECT_EXTRA``)를 켰을 때만 받는다(꺼짐에 오면 400 DISABLED) — 새 표 줄에만
     쓰고 사건 · 감사에는 has_memo · has_photo 만 싣는다. 첨부는 주문 잠금 아래에서 검사한다(설계서 2026-12-01 불량 모아 보기 §4-1 · §4-3).
+    알림 스위치(``FOMS_PRODUCTION_DEFECT_NOTIFY``)를 켰으면 그 주문 영업 담당 · 관리자에게 알림 줄 하나(커밋 전) + 종 · 폰(커밋 뒤) —
+    같은 열쇠로 다시 온 요청은 알림을 또 만들지 않는다(같은 설계서 §5).
 
     reason 은 화이트리스트(_PRODUCTION_DEFECT_REASONS)로 검증한다. 통과 시
     sd['production']['defects'] 에 {reason, at(UTC iso), by_name} 를 append 하고
@@ -1296,8 +1300,10 @@ def api_production_defect(order_id: int):
 
         _audit_production(order, "PRODUCTION_DEFECT_REPORTED", user_id,
                           note=reason, extra={"reason": reason, **extra.flags()})
+        notice = defect_notice.prepare(db, order, user, reason)  # ④ 알림 줄 + 받는 사람 상태(스위치 꺼짐 = None · 쿼리 0)
         db.commit()
         floor_alarm.flush(db)
+        defect_notice.announce(db, notice, invalidate_badge_cache_for_user_ids)  # 커밋 뒤 종 배지 · 폰 · 종 숫자 실시간
         defects = captured["defects"]
         return jsonify({"success": True, "data": {"defects": defects, "latest": captured["entry"], "total": len(defects),
                                                   "defect_id": captured["defect_id"]}})
