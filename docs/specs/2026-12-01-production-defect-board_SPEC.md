@@ -376,7 +376,8 @@
 ### 4-5. 범위 — 누구에게 어느 줄을 보이나
 
 - 회사 직원(관리자 · 보는 팀 · 팀 없는 직원): 14일 안 모든 줄. 첫 화면 행(`home.py:352` `build_production_home`)에 있는 주문은 그 행의 지금 값(이름 · 시공일 · 품목)으로, 없는 주문은 줄에 적어 둔 그때 값으로 그린다. 휴지통 주문은 뺀다, 취소 주문은 '취소' 표.
-- **켜진 프리랜서**(`foms/services/production/home_scope.py:24` `production_home_mine_only`) · **협력사 거르기**(머리 메뉴 — `foms/services/common/partner_order_filter.py:24`)가 걸린 화면: **첫 화면 행에 있는 주문의 줄만**. 첫 화면 밖 줄은 범위를 다시 판정하지 않고 아예 안 보인다(안전한 쪽 — 그 사람의 끝난 주문 불량은 안 보인다). 오늘 수도 같은 범위로 센다.
+- **켜진 프리랜서**(`foms/services/production/home_scope.py:24` `production_home_mine_only`)가 보는 화면: **첫 화면 행에 있는 주문의 줄만**. 첫 화면 밖 줄은 범위를 다시 판정하지 않고 아예 안 보인다(안전한 쪽 — 그 사람의 끝난 주문 불량은 안 보인다). 오늘 수도 같은 범위로 센다.
+- **협력사 거르기**(머리 메뉴 — `foms/services/common/partner_order_filter.py:24`)가 걸린 화면: 첫 화면 행과 **같은 조건**(`partner_order_clause`)을 목록 · 세기 쿼리에 건다(①을 만들며 바꿈 — 1판은 '첫 화면 행의 줄만'이었다. 거르기는 보안 범위가 아니라 보기 거르기라, 끝난 협력사 주문의 불량도 같이 보이는 쪽이 맞다고 봤다. 쿼리 수는 같다).
 - 협력사 계정은 첫 화면 문지기에서 이미 막힌다.
 
 ### 4-6. 등재할 곳 — 새 쓰기 길을 만들면 고쳐야 하는 파일
@@ -575,10 +576,10 @@
 |---|---|
 | 1 | `defect_board.board_on()` · `extra_on()` · `notify_on()` · `can_resolve(user)` (1판의 `can_add_extra` 는 답 139 로 없앰) |
 | 2 | `defect_write.record(sess, order, user, reason, request_key) -> ProductionDefect`(알리기 tx 안, flush 해 번호를 받음 — 사건 번호는 사건을 쓴 뒤 `link_event(defect, event_id)` 로 적는다, §3-4) · ③에서 `memo` · `attachment` 인자를 더한다 · `resolve(db, defect, user, done)`(1판의 `add_extra` 는 답 139 로 없앰) |
-| 3 | `defect_board_read.board(db, user, rows, today, scope) -> {groups, total, today, days, capped}` · `today_count(db, user, rows, scope) -> int` |
-| 4 | 줄 값: `{id, order_id, reason, rk, memo, photo, factory_chip, by_label, by_name, time, nth_label, resolved, row, snapshot}` — `photo` = `{thumb_url, view_url}` 또는 None, `resolved` = `{by, at_label}` 또는 None, `row` = 첫 화면 행 또는 None, `snapshot` = `{customer_name, product_label, status}` |
+| 3 | (①에서 만든 꼴) `defect_board_read.board(db, rows, today, *, viewer, scene, mine_only, partner_org) -> {groups, total, today, days, capped}` · `today_count(db, rows, today, *, mine_only, partner_org) -> int` · 라우트는 `defect_screen(db, user, tab, rows, today, *, scene, partner_org) -> {'defect_tab': None \| {today, view}}` 한 줄만 부른다 |
+| 4 | 줄 값(①은 `{id, order_id, reason, rk, row, cancelled, customer_name, product_label, by_label, by_name, time, day, factory_chip, nth_label}` — 나머지는 그 단계에서 더함): `{id, order_id, reason, rk, memo, photo, factory_chip, by_label, by_name, time, nth_label, resolved, row, snapshot}` — `photo` = `{thumb_url, view_url}` 또는 None, `resolved` = `{by, at_label}` 또는 None, `row` = 첫 화면 행 또는 None, `snapshot` = `{customer_name, product_label, status}` |
 | 5 | API 둘(알리기 · 처리)의 길 · 몸 · 응답 · 거절 코드(§4-1 · §4-3) |
-| 6 | 템플릿 표지 `flag_defect_board` · `flag_defect_extra` · `can_resolve_defects`(꺼짐이면 새 마크업 0) |
+| 6 | 템플릿 값 — ①은 전역 표지 `flag_defect_board` 대신 첫 화면 값 `defect_tab`(꺼짐 None — 탭 · 숫자 · 탭 줄 고침이 모두 이것을 본다. 이 화면 밖에서 쓸 곳이 없어 전역 표지를 안 만들었다). ③ `flag_defect_extra` · ② `can_resolve_defects`(꺼짐이면 새 마크업 0) |
 
 래칫(Python 500 · JS 300 — `tests/harness/file_size_baseline.json`): 꽉 찬 파일 `home.py` 479 · `foms-production-sheet-page.js` 298 · `part_board.py` 487 은 부르는 줄만. `orders.py`(1,463)는 큰 파일 목록에 들어 있어 막히지는 않지만 새 일은 새 모듈에 둔다. 새 JS 셋은 각 300줄 아래, 첫 화면을 여는 값 0(쓸 때만 실음 — 처리 JS 는 '불량' 탭에서만, 알리기 JS 는 지금 시트 JS 를 싣는 자리에서만). 핀(`?v=`)을 올린다.
 
