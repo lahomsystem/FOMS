@@ -1,0 +1,40 @@
+"""생산 태블릿 다듬기(사장님 2026-12-01 답 105 · 108 ~ 110 · 113 · 115, D7) — 크게 보기 아래 줄 · 날짜 줄 · 날짜 장 머리 · 작업 시트 머리.
+
+* 답 105(D1): 도면 크게 보기에서 [크게]를 누르면 단추 글이 '원래대로'로 두 글자 길어져 담당 글 칸이 좁아지고, 1280 태블릿 단추 둘 카드에서
+  '검수 미정' 조각이 셋째 줄로 밀려 숨었다(줄은 두 줄까지만 보임). 누른 동안만 세 줄까지 보이게 한다 — 단추 글은 그대로.
+
+이름은 지어낸 값이다.
+"""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+PARTS_CSS = (ROOT / "static/css/contexts/production/parts.css").read_text(encoding="utf-8")
+STYLES = (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
+ZOOM_JS = (ROOT / "static/js/production/foms-production-parts-zoom.js").read_text(encoding="utf-8")
+
+
+def _rule(css: str, selector: str) -> str:
+    """선택자 그대로 시작하는 규칙 몸(첫 번째)."""
+    m = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", css)
+    assert m, selector
+    return m.group(1)
+
+
+# ── 답 105(D1) 크게 보기 아래 줄 ─────────────────────────────────────────────────────────────
+
+
+def test_d1_pressed_big_lets_holder_line_use_three_lines():
+    """[크게]를 누른 동안(aria-pressed=true — 손가락 확대도 같은 상태) 담당 글은 세 줄까지 보인다."""
+    body = _rule(PARTS_CSS, '.pp-vbot:has(> .pp-vbig[aria-pressed="true"]) .pp-by')
+    assert "max-height: calc(69px * var(--foms-fs, 1) + 2px)" in body
+
+
+def test_d1_control_unpressed_line_and_button_text_unchanged():
+    """대조군: 안 누른 때 담당 글은 그대로 두 줄(45px × 배율) · 단추 글은 '크게' ↔ '원래대로' 그대로 · 핀 b."""
+    rules = re.findall(r"\.pp-vbot \.pp-by \{([^}]*)\}", PARTS_CSS)
+    assert any("max-height: calc(45px * var(--foms-fs, 1) + 2px)" in r for r in rules)
+    assert "big.textContent = s.scale > 1 ? '원래대로' : '크게';" in ZOOM_JS
+    assert "css/contexts/production/parts.css') }}?v=20261201b" in STYLES
