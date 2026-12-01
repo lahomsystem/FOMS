@@ -108,7 +108,7 @@ def _snapshot(p: Path) -> bytes:
 
 
 def test_guard_hooks_do_not_write_live_log(tmp_path: Path) -> None:
-    """가드 훅 2종(Claude·Cursor)이 FOMS_HARNESS_LOG_DIR 를 존중해야 한다.
+    """가드 훅이 FOMS_HARNESS_LOG_DIR 를 존중해야 한다.
 
     2026-09-09 감사: 실 SHELL_GUARD_LOG 300행 중 164행(55%)이 테스트 오염이었다 — 로그가
     실제 발화를 대표하지 못해 가드 실효 판정이 불가능했다(원장 §3).
@@ -121,18 +121,12 @@ def test_guard_hooks_do_not_write_live_log(tmp_path: Path) -> None:
         input=json.dumps({"tool_name": "Bash", "tool_input": {"command": danger}}).encode(),
         capture_output=True, env=env, cwd=REPO, timeout=60,
     )
-    cursor_env = dict(env, CURSOR_PAYLOAD=json.dumps({"command": danger, "workspace_roots": [str(REPO)]}))
-    cursor_env.pop("PYTHONPATH", None)
-    subprocess.run(
-        [sys.executable, str(REPO / ".cursor" / "hooks" / "guard_shell.py")],
-        stdin=subprocess.DEVNULL, capture_output=True, env=cursor_env, cwd=REPO, timeout=60,
-    )
     assert _snapshot(_LIVE_GUARD_LOG) == before_guard, "가드 훅이 env 로그 경로를 무시하고 실 로그에 썼다"
     assert _snapshot(_LIVE_HOOK_LOG) == before_hook, "훅이 실 CLAUDE_HOOK_LOG 에 썼다"
     isolated = tmp_path / "SHELL_GUARD_LOG.md"
     assert isolated.exists(), "가드 훅이 주입된 로그 경로에 아무것도 쓰지 않았다"
     rows = [ln for ln in _read(isolated).splitlines() if ln.startswith("| 20")]
-    assert len(rows) == 2, rows
+    assert len(rows) == 1, rows
 
 
 def test_hook_log_utils_warn_honors_log_dir_env(tmp_path: Path, monkeypatch) -> None:

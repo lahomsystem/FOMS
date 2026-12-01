@@ -33,8 +33,9 @@ Each site's *file* is classified against the canonical allowlist:
   engine. These are pinned + owner-tagged in the inventory and reported, never
   silently reclassified as canonical.
 
-Run ``python tools/harness/order_mutation_writer_scan.py`` to (re)generate
-``docs/harness/foms_order_mutation_writer_inventory.json``.
+Run ``python tools/harness/order_mutation_writer_scan.py`` to print the counts.
+The inventory is not committed (2026-11-30): ``tests/domains/test_rev_99.py``
+scans the tree in place and pins the EXTERNAL count with ``_EXTERNAL_BASELINE``.
 
 ponytail: classification is file-level (an allowlisted file that *also* held a
 non-canonical direct writer would inherit the canonical tag). This mirrors
@@ -55,7 +56,6 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FOMS_DIR = REPO_ROOT / "foms"
 ALLOWLIST_PATH = REPO_ROOT / "docs" / "harness" / "foms_order_mutation_writer_allowlist.json"
-INVENTORY_PATH = REPO_ROOT / "docs" / "harness" / "foms_order_mutation_writer_inventory.json"
 
 # JSONB dirty-marker key that is the Order structured_data write signal.
 _STRUCTURED_KEY = "structured_data"
@@ -244,36 +244,18 @@ def build_inventory() -> dict[str, Any]:
     }
 
 
-def write_inventory(path: Path = INVENTORY_PATH) -> dict[str, Any]:
-    """Generate the inventory and write it to ``path`` as pretty JSON."""
-    inventory = build_inventory()
-    path.write_text(
-        json.dumps(inventory, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    return inventory
-
-
 def main(argv: list[str] | None = None) -> int:
-    """CLI: regenerate the inventory, or ``--check`` to print counts only."""
+    """CLI: print the counts (``--check`` is kept for compatibility)."""
     parser = argparse.ArgumentParser(description="REV-99 order-mutation-writer scan gate")
     parser.add_argument("--check", action="store_true",
-                        help="Print counts without writing the inventory file.")
-    args = parser.parse_args(argv)
-    if args.check:
-        inv = build_inventory()
-        print(json.dumps({
-            "total": inv["baselines"]["total"],
-            "classifications": inv["classification_counts"],
-            "external": inv["baselines"]["external"],
-        }, ensure_ascii=False, indent=2))
-        return 0
-    inv = write_inventory()
-    print(
-        f"wrote {INVENTORY_PATH.relative_to(REPO_ROOT)}: "
-        f"{inv['baselines']['total']} mutation writers, "
-        f"{inv['baselines']['external']} external"
-    )
+                        help="Kept for compatibility: counts are always printed, no file is written.")
+    parser.parse_args(argv)
+    inv = build_inventory()
+    print(json.dumps({
+        "total": inv["baselines"]["total"],
+        "classifications": inv["classification_counts"],
+        "external": inv["baselines"]["external"],
+    }, ensure_ascii=False, indent=2))
     return 0
 
 

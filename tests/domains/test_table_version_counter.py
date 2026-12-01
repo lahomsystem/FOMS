@@ -20,7 +20,6 @@ from __future__ import annotations
 import ast
 import importlib
 import importlib.util
-import json
 from pathlib import Path
 from unittest.mock import patch
 
@@ -32,7 +31,6 @@ from foms.services.common import table_version_counter as tvc
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _SCANNER_PATH = _REPO_ROOT / "tools" / "harness" / "orm_bypass_write_scan.py"
-_INVENTORY_PATH = _REPO_ROOT / "docs" / "harness" / "foms_orm_bypass_write_inventory.json"
 
 
 def _load_scanner():
@@ -306,20 +304,6 @@ def test_no_unsignaled_bypass_write():
     assert unsignaled == [], (
         "신호 없는 ORM 우회 쓰기: "
         + ", ".join(f"{r['path']}:{r['lineno']} ({r['func']})" for r in unsignaled)
-    )
-
-
-def _lineno_free(records):
-    """``lineno`` 를 떼고 정렬 — 줄밀림만으로는 게이트가 red 가 되지 않는다."""
-    stripped = [{k: v for k, v in r.items() if k != "lineno"} for r in records]
-    return sorted(stripped, key=lambda r: json.dumps(r, sort_keys=True, ensure_ascii=False))
-
-
-def test_inventory_matches_fresh_scan():
-    """커밋된 인벤토리 == 새 스캔(줄번호 무관)."""
-    inventory = json.loads(_INVENTORY_PATH.read_text(encoding="utf-8"))
-    assert _lineno_free(inventory["sites"]) == _lineno_free(scan_mod.scan()), (
-        "인벤토리가 낡았다; `python tools/harness/orm_bypass_write_scan.py` 로 재생성하라"
     )
 
 

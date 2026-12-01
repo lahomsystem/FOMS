@@ -1,14 +1,13 @@
-# FOMS perf skills — 중복 제거 유지
+# FOMS perf skills — 한 곳에만 둔다
 
-SSOT: `.cursor/skills/perf-guard/` · `perf-audit/` (git 추적)
+정본: `.claude/skills/perf-guard/` · `.claude/skills/perf-audit/` (git 추적 — 2026-11-30 에 `.cursor/skills/` 에서 옮겼다)
 
 | 도구 | 사용법 |
 |------|--------|
-| Cursor | `/perf-guard` · `/perf-audit` (workspace skill) |
-| Claude Code | `/perf-guard` · `/perf-audit` → SSOT SKILL JiT |
-| Codex | FOMS repo에서 `.cursor/skills/perf-*/SKILL.md` 읽기 또는 `perf_scan.py` |
+| Claude Code | `/perf-guard` · `/perf-audit` |
+| 그 밖의 도구 | 위 SKILL.md 를 읽거나 `python tools/perf/perf_scan.py` |
 
-**금지:** `~/.codex/skills/perf-guard` · `perf-audit` 복제 — Cursor+Codex 메뉴 2중 노출.
+**금지:** 전역(`~/.claude/skills` · `~/.codex/skills`)에 `perf-guard` · `perf-audit` 복제 — 메뉴에 두 번 뜬다.
 
 복제 accidentally 생기면:
 

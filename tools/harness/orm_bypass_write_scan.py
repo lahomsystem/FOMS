@@ -27,7 +27,8 @@
 ``order_mutation_writer_scan.py`` 의 파일 단위 천장보다는 좁고, 드리프트 게이트 +
 리뷰가 그 격차를 덮는다. 필요해지면 문(statement) 단위 분석으로 올린다.
 
-인벤토리 재생성: ``python tools/harness/orm_bypass_write_scan.py``.
+수치 보기: ``python tools/harness/orm_bypass_write_scan.py``. 인벤토리는 커밋하지 않는다
+(2026-11-30) — ``tests/domains/test_table_version_counter.py`` 가 그 자리에서 훑는다.
 """
 
 from __future__ import annotations
@@ -42,7 +43,6 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCAN_DIRS = ("foms", "scripts")
 ALLOWLIST_PATH = REPO_ROOT / "docs" / "harness" / "foms_orm_bypass_write_allowlist.json"
-INVENTORY_PATH = REPO_ROOT / "docs" / "harness" / "foms_orm_bypass_write_inventory.json"
 
 KIND_QUERY_UPDATE = "query_bulk_update"
 KIND_QUERY_DELETE = "query_bulk_delete"
@@ -290,36 +290,18 @@ def build_inventory() -> dict[str, Any]:
     }
 
 
-def write_inventory(path: Path = INVENTORY_PATH) -> dict[str, Any]:
-    """인벤토리를 생성해 ``path`` 에 pretty JSON 으로 쓴다."""
-    inventory = build_inventory()
-    path.write_text(
-        json.dumps(inventory, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    return inventory
-
-
 def main(argv: list[str] | None = None) -> int:
-    """CLI: 인벤토리 재생성, ``--check`` 면 카운트만 출력."""
+    """CLI: 수치를 찍는다(``--check`` 는 예전 호출과 맞추려고 남겼다)."""
     parser = argparse.ArgumentParser(description="HB-S1 ORM-bypass write scan gate")
     parser.add_argument("--check", action="store_true",
-                        help="Print counts without writing the inventory file.")
-    args = parser.parse_args(argv)
-    if args.check:
-        inv = build_inventory()
-        print(json.dumps({
-            "total": inv["baselines"]["total"],
-            "signals": inv["signal_counts"],
-            "unsignaled_sites": inv["unsignaled_sites"],
-        }, ensure_ascii=False, indent=2))
-        return 0
-    inv = write_inventory()
-    print(
-        f"wrote {INVENTORY_PATH.relative_to(REPO_ROOT)}: "
-        f"{inv['baselines']['total']} bypass writes, "
-        f"{inv['baselines']['unsignaled']} unsignaled"
-    )
+                        help="Kept for compatibility: counts are always printed, no file is written.")
+    parser.parse_args(argv)
+    inv = build_inventory()
+    print(json.dumps({
+        "total": inv["baselines"]["total"],
+        "signals": inv["signal_counts"],
+        "unsignaled_sites": inv["unsignaled_sites"],
+    }, ensure_ascii=False, indent=2))
     return 0
 
 

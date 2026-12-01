@@ -2,7 +2,7 @@
 
 > **목적:** `lahom-dev`(deploy)와 `lahom-production`(운영)을 **동일 시나리오**로 반복 실행해 어느 쪽이 빠른지, 느린 **층**(서버 TTFB / DB / SW / JS)을 분리하고 개선 우선순위를 정한다.
 >
-> SSOT 측정 ladder: [`ERP_SLOWDOWN_RADAR.md`](ERP_SLOWDOWN_RADAR.md) · [`measurement-ladder.md`](../../.cursor/skills/perf-audit/references/measurement-ladder.md)
+> SSOT 측정 ladder: [`ERP_SLOWDOWN_RADAR.md`](ERP_SLOWDOWN_RADAR.md) · [`measurement-ladder.md`](../../.claude/skills/perf-audit/references/measurement-ladder.md)
 
 ---
 

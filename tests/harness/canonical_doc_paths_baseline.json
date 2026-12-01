@@ -4,8 +4,7 @@
     "CLAUDE.md",
     "AGENTS.md",
     "README.md",
-    "foms/README.md",
-    ".cursor/rules/00-project-context.mdc"
+    "foms/README.md"
   ],
   "removed_top_level_paths": [
     "apps/",
@@ -20,14 +19,6 @@
     {
       "document": "AGENTS.md",
       "path": "origin/production"
-    },
-    {
-      "document": "AGENTS.md",
-      "path": "perf-audit/"
-    },
-    {
-      "document": "CLAUDE.md",
-      "path": "docs/harness/runtime/COMPACT_CHECKPOINT.md"
     }
   ]
 }

@@ -10,7 +10,7 @@
 * **artifact/config (exit 3)** — packet coverage(123 resolved·created_tests landed),
   CI workflow 존재, enforcement flag 안전 기본(well-formed),
   API leak 0(str(e)/print_exc inventory baseline 무성장), unresolved/silent broad
-  catch 0(failopen inventory unclassified 0).
+  catch 0(failopen live scan unclassified 0).
 * **data (exit 1)** — 필수 seed/reference data 파일 존재·정상 JSON(값 노출 없이 형태만).
 * **service (exit 2)** — SIDEFX/CHANNEL worker heartbeat/readiness(가능 범위, DB
   도달 불가/미준비면 fail-closed).
@@ -58,7 +58,6 @@ _PRECEDENCE = (DOMAIN_CONFIG, DOMAIN_SERVICE, DOMAIN_DATA)
 
 # --- reused artifact locations (read-only) -----------------------------------
 _PACKET_MANIFEST = Path("docs/harness/foms_bugfix_packet_tests.json")
-_FAILOPEN_INV = Path("docs/harness/foms_failopen_inventory.json")
 _API_LEAK_INV = Path("docs/harness/foms_api_error_leak_inventory.json")
 _WORKFLOWS = Path(".github/workflows")
 
@@ -186,13 +185,12 @@ def check_api_leak(repo_root: Path) -> CheckResult:
 
 
 def check_broad_catch(repo_root: Path, *, live_unclassified: int) -> CheckResult:
-    """failopen inventory baseline + live scan 의 unclassified(silent broad catch) 가 0 인지 확인."""
-    try:
-        inv = json.loads((repo_root / _FAILOPEN_INV).read_text(encoding="utf-8"))
-        baseline = int(inv["baselines"]["unclassified"])
-    except (OSError, ValueError, KeyError):
-        return CheckResult("broad_catch", DOMAIN_CONFIG, False, 1, "inventory_unreadable")
-    total = baseline + max(0, live_unclassified)
+    """failopen live scan 의 unclassified(silent broad catch) 가 0 인지 확인.
+
+    2026-11-30 까지는 커밋해 둔 인벤토리의 기준값도 더했다. 그 파일은 없앴고(시험이 그 자리에서
+    훑는다), 기준값은 늘 0 이었으므로 판정은 같다. ``repo_root`` 는 호출 모양을 지키려고 남겼다.
+    """
+    total = max(0, live_unclassified)
     return CheckResult("broad_catch", DOMAIN_CONFIG, total == 0, total)
 
 

@@ -45,7 +45,7 @@ def test_docs_only_classification() -> None:
     assert m.is_docs_only(["docs/AI_STATUS.md"]) is True
     assert m.is_docs_only(["docs/specs/a_SPEC.md", "docs/guides/b.md"]) is True
     assert m.is_docs_only(["docs/AI_STATUS.md", "app.py"]) is False
-    assert m.is_docs_only(["docs/harness/foms_failopen_inventory.json"]) is False  # 코드에서 만드는 파일
+    assert m.is_docs_only(["docs/harness/foms_state_writer_allowlist.json"]) is False  # 시험이 읽는 정책 파일
     assert m.is_docs_only(["CLAUDE.md"]) is False  # 하네스 정본은 전체 스위트
     assert m.is_docs_only([]) is False
 
