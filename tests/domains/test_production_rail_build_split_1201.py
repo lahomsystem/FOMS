@@ -149,6 +149,23 @@ def test_작은_글은_빈칸_자리에서만_꺾인다() -> None:
     assert ".fph-sd:has(.fph-sd__ld) { grid-template-columns: minmax(min-content, 1fr) auto; }" in css
 
 
+def test_숫자_칸은_태블릿_64_PC_75_폰_내_공정은_그대로() -> None:
+    """사장님 2026-12-01 "태블릿 2px · PC 13px 넓히기" — 작은 글 둘('상차 1 취소 1' 태블릿 63.4px · PC 14px 74.3px, 1280 · 1920 실측)이
+    한 줄에 들어가게 날짜 탭 띠 숫자 칸만 넓힌다. 폰 가로 띠(991px 아래) · '내 공정' 띠(같은 .fph-sd 줄)는 그대로."""
+    home = (ROOT / "static/css/contexts/production/home.css").read_text(encoding="utf-8")
+    pc = (ROOT / "static/css/contexts/production/pc.css").read_text(encoding="utf-8")
+    assert ("@media (min-width: 992px) { [data-foms-home-date] .fph-sd { grid-template-columns: calc(88px * var(--foms-fs, 1)) "
+            "minmax(0, 1fr) calc(64px * var(--foms-fs, 1)); } }") in home
+    assert ("@media (min-width: 992px) { .foms-prod-home.is-pc .fph-sd { grid-template-columns: calc(94px * var(--foms-fs, 1)) "
+            "minmax(0, 1fr) calc(75px * var(--foms-fs, 1)); } }") in pc
+    # 바탕 줄(내 공정 띠가 쓰는 62px)과 폰 가로 띠 규칙은 그대로
+    assert "grid-template-columns: calc(88px * var(--foms-fs, 1)) minmax(0, 1fr) calc(62px * var(--foms-fs, 1));" in home
+    assert "  .fph-sd { flex: 0 0 calc(152px * var(--foms-fs, 1)); width: auto; grid-template-columns: minmax(0, 1fr) auto;" in home
+    date = (ROOT / "templates/production/partials/home_date.html").read_text(encoding="utf-8")
+    mine = (ROOT / "templates/production/partials/home_mine.html").read_text(encoding="utf-8")
+    assert "data-foms-home-date>" in date and "data-foms-home-date" not in mine  # 넓힌 규칙은 날짜 탭 띠에만 걸린다
+
+
 def _count(fn):
     seen = {"n": 0}
 

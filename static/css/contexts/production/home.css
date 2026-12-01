@@ -482,6 +482,10 @@
    넘치지 않고 조각 사이에서만 다음 줄로 꺾인다(낱말과 숫자 사이는 &nbsp;). 꺾이는 날만 줄이 커진다(잰 값은 보고) */
 .fph-sd__n:has(> .fph-sd__ld) { font-size: calc(15px * var(--foms-fs, 1)); line-height: 1.15; }
 .fph-sd__ld { display: block; white-space: normal; word-break: keep-all; }
+/* 날짜 탭 띠(가로 태블릿 · 넓은 창 — 폰 가로 띠는 아래 991px 규칙 그대로) 숫자 칸 62 → 64px(사장님 2026-12-01 "태블릿 2px · PC 13px 넓히기"):
+   작은 글 둘('상차 1 취소 1' 63.4px · 150% 95px)이 한 줄에 들어가 줄 키가 원래대로(1280 태블릿 실측), 셋이면 둘째 줄에 하나. 막대 121 → 119px.
+   '내 공정' 띠(.fpf-mine — 같은 .fph-sd 줄)는 그대로 62px. PC 는 pc.css(75px). */
+@media (min-width: 992px) { [data-foms-home-date] .fph-sd { grid-template-columns: calc(88px * var(--foms-fs, 1)) minmax(0, 1fr) calc(64px * var(--foms-fs, 1)); } }
 .fph-strip__f { margin-top: auto; flex-shrink: 0; display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--fph-line); }
 .fph-sf { min-height: 48px; padding: 0 8px; border: 0; background: transparent; color: var(--fph-text2); font: inherit; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 800; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
 .fph-sf small { display: block; font-size: calc(12px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-text3); } /* 안 읽은 수는 둘째 줄(M5) */
