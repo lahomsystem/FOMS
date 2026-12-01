@@ -422,7 +422,7 @@ def erp_production_home():
         changes=changes,
         queues=queues,
         **_step_panel_screen(tab, surface, queues),
-        **defect_screen(db, user, tab, rows, today, scene=scene['on'], partner_org=partner_org),  # '불량' 탭 · 숫자(스위치 켬만, 2026-12-01)
+        **defect_screen(db, user, tab, rows, today, scene=scene['on'], partner_org=partner_org, can_act=flags['can_act']),  # '불량' 탭 · 숫자 · 처리 단추(스위치 켬만)
         **flags,
         today_label=f"{today.month}월 {today.day}일 ({'월화수목금토일'[today.weekday()]})",
         factory_now=scene['label'],
