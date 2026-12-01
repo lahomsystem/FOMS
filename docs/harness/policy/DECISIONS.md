@@ -12,7 +12,7 @@
 
 ### [2026-12-01] CI 조각은 수집 전에 나눈다 — "빠짐 없음"의 근거가 바뀌었다
 - **결정**: `FOMS_TEST_SHARD` 조각 배정을 수집 뒤(`pytest_collection_modifyitems`)에서 수집 전(`pytest_ignore_collect`)으로 옮겼다. 조각마다 시험 파일 전부를 모은 뒤 2/3 를 버리던 시간(조각당 75~101초)이 33~42초가 됐다. 같이 Redis 컨테이너를 1번 조각에만 띄우고, 설치를 pip 에서 uv 로 바꿨다.
-- **왜**: 가장 긴 조각의 절반이 시험 몸통이 아니라 준비였다. PR CI 한 번씩 견줘 가장 긴 작업 332 → 217초.
+- **왜**: 가장 긴 조각의 절반이 시험 몸통이 아니라 준비였다. 같은 날 옛 CI 네 번과 견줘 조각 하나의 중앙값 306 → 192초, 가장 긴 조각 332~365초 → 217 · 306초(러너에 따라 같은 코드가 1.65배까지 느리다).
 - **지킬 것**: 빠지는 파일이 없다는 보장은 이제 "배정이 경로만의 함수"라는 데서 나온다(`ci_shard_of` — 표에 없는 경로는 crc32). 이 함수에 수집 결과나 실행 순서처럼 조각마다 다를 수 있는 입력을 넣지 않는다. 시험 개수는 `tests/ci_shard_durations.json` 의 `tests` 에서 읽는다(갱신 `tools/harness/refresh_ci_shard_durations.py`).
 - **키워드**: CI-SHARD-01, pytest_ignore_collect, ci_shard_of, CI-REDIS-ONE-01, CI-UV-01 · 설계서 `docs/specs/2026-12-01-ci-speed_SPEC.md`
 
