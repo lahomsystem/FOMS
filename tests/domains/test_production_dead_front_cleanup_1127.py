@@ -74,7 +74,7 @@ def test_고친_파일_핀은_싣는_곳마다_같다() -> None:
     assert scripts.count(f"foms-production-sheet-parts.js') }}}}?v={PARTS_PIN}") == 2
     for name in ("foms-production-pc-sheet.js", "foms-production-pc-sheet-write.js"):
         assert f"js/production/{name}') }}}}?v={PIN}" in scripts, name
-    assert "js/production/foms-production-home.js') }}?v=20261129a" in scripts  # 11-29 a: 끊김이면 받은 시각(UI 평가 D1) · 11-28 y: 남은 공정 고른 줄로 굴리기(B3)
+    assert "js/production/foms-production-home.js') }}?v=20261201a" in scripts  # 12-01 a: 날짜 줄 [그 외 n건] 펼치기 · 11-29 a: 끊김이면 받은 시각(UI 평가 D1) · 11-28 y: 남은 공정 고른 줄로 굴리기(B3)
     assert f"foms-production-sheet-page.js') }}}}?v={WORDS_PIN}" in _read("templates/production/partials/home_body.html")
     assert f"foms-production-home-steps.js') }}}}?v={PIN}" in _read("templates/production/partials/home_early.html")
 
