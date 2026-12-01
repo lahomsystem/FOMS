@@ -52,7 +52,7 @@
 - [x] `APP_OK`
 - [x] 고친 시험 파일 6개 + `test_release_gate.py` + `tests/harness` + `tests/contracts` — 831 통과 · 1 건너뜀
 - [x] 2단계 빨강 확인에서 세 문지기가 모두 빨개졌다
-- [ ] 전체 시험 — 커밋 뒤에 돌린다(컨테이너가 거듭 다시 시작돼 작업물부터 올렸다). 결과는 커밋 메시지나 뒤 커밋에 남긴다
+- [x] 전체 시험(`01c2d4371` 에서 `python -m pytest -q --ignore=tests/visual -p no:playwright -n auto --dist loadfile`) — 23,799 통과 · 863 건너뜀 · 실패 3. 실패 3개는 `tests/domains/test_brain_ds_inbox.py` 로, 손대지 않은 `origin/deploy` 에서도 이 환경에서 똑같이 실패한다(묶음 1~3 Spec §6 ④). 묶음 3 뒤 23,805 통과에서 6이 준 것은 견줄 대상이 없어진 시험을 뺐기 때문이다
 - [x] 저장소에 인벤토리 JSON 5개 이름을 읽는 코드가 남아 있지 않다. 남은 것은 `pre_push_smoke.ps1` 의 건너뛰기 블록(도구가 없으면 `[SKIP]`)뿐이다
 
 ## 5. 참고 자료
