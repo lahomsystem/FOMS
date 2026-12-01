@@ -7,6 +7,7 @@
  * 내 공정: 공정 탭(마지막 탭은 이 브라우저에 기억) · [<공정> 끝] = POST /api/orders/<id>/production/steps {key, done:true}
  * (도면 있는 주문만 먼저 한 번 묻기, 2026-11-25).
  * 바뀐 것의 [확인했어요] 는 tablet-domain-sheets.js(change-ack) 몫. 실패 글은 설계서 §8 한 가지.
+ * 날짜 줄 [그 외 n건]은 그 줄 안에서 나머지 바뀐 것 펼치기 · 접기만(2026-12-01 — 요청 · 확인 처리 없음, 줄 링크 이동은 막는다).
  * 셸 조각 교체(레일 · 아래 메뉴, 11-14)로 다시 실행된다: 같은 화면에는 한 번만 묶고(data-foms-home-bound), 창 리스너 ·
  * 1분 타이머는 window.__FOMS_PROD_HOME 로 한 번만 달아 그때그때 지금 화면의 함수(G.api)를 부른다. */
 (function () {
@@ -172,10 +173,23 @@
       });
   }
 
+  // ── 날짜 줄 [그 외 n건](사장님 2026-12-01): 그 줄 안에서 나머지 바뀐 것을 펼치기 · 접기. 글은 서버가 줄과 같이 실었다(새 요청 ·
+  // 확인 처리 없음). 태블릿 줄은 작업 시트 링크라 이동을 막는다. 화면 위임이라 새로 받은 날 장도 같다(받은 장은 접힌 채로 온다). ──
+  function toggleMore(btn) {
+    var row = btn.closest('[data-foms-home-dayrow], [data-foms-home-qrow]');
+    var list = row ? row.querySelector('[data-foms-home-more-list]') : null;
+    if (!list) { return; }
+    var open = btn.getAttribute('aria-expanded') !== 'true';
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    list.hidden = !open;
+  }
+
   // ── 클릭 위임(이 화면 안) ──
   root.addEventListener('click', function (e) {
     var t = e.target;
     if (!t || typeof t.closest !== 'function') { return; }
+    var more = t.closest('[data-foms-home-more]');
+    if (more) { e.preventDefault(); toggleMore(more); return; }
     var tog = t.closest('[data-foms-home-tog]');
     if (tog) {
       var grp = tog.closest('[data-foms-home-grp]');

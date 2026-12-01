@@ -47,7 +47,7 @@ def test_2_date_strip_on_tablet_is_bar_and_number_and_pc_keeps_bar(client, cohor
     # 줄마다 가운데 칸이 있어(비어도) 숫자 칸이 가운데로 밀리지 않는다 — 막대는 그 칸 안
     assert all('<span class="fph-sd__mid">' in r and '<span class="fph-sd__n">' in r for r in rows)
     assert all("fph-sd__bar" not in r.split('<span class="fph-sd__mid">', 1)[0] for r in rows)
-    assert "만들 것 / 전체" in strip
+    assert "만들 것 / 전체" in strip  # 12-01 '출고'로 바꿨다가 같은 날 되돌림(상차를 숫자에 다시 센다 — test_production_rail_build_split_1201)
     _pc(client)
     pc_strip = _get(client, HOME).split('<aside class="fph-strip"', 1)[1].split("</aside>", 1)[0]
     assert pc_strip.count('class="fph-sd__bar"') == 13 and "<rect" in pc_strip
@@ -95,7 +95,7 @@ def test_5_search_text_is_kept_in_the_url_and_restored_on_open():
     # 글을 칠 때마다 주소를 갱신하고, 열 때 주소 글로 같은 거르기(apply)를 다시 돈다
     assert js.index("keepSearchUrl((search.value") < js.index("searchParams.get('q')")
     scripts = (PARTIALS / "home_scripts.html").read_text(encoding="utf-8")
-    assert "foms-production-home.js') }}?v=20261129a" in scripts  # 11-29 a: 끊김이면 받은 시각(UI 평가 D1)
+    assert "foms-production-home.js') }}?v=20261201a" in scripts  # 12-01 a: 날짜 줄 [그 외 n건] 펼치기 · 11-29 a: 끊김이면 받은 시각(UI 평가 D1)
 
 
 def test_5_tab_links_do_not_carry_the_search_text(client, cohort):  # noqa: F811

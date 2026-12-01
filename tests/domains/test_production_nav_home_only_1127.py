@@ -149,7 +149,7 @@ def test_PC_보드_링크_조각과_CSS_규칙이_없다() -> None:
     assert "fpc-board" not in css
     # 지운 규칙이 기기에 닿게 pc.css 를 싣는 두 곳 핀을 같이 올렸다
     for rel in ("templates/production/partials/home_styles.html", "templates/production/sheet.html"):
-        assert "pc.css') }}?v=20261129p" in _read(rel), rel
+        assert "pc.css') }}?v=20261201nw" in _read(rel), rel
 
 
 def test_셸_JS에_옛_보드_하위_조각이_없다() -> None:

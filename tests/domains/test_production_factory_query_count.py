@@ -92,7 +92,7 @@ def test_날_조각_파트_계정(client, cohort):
     day = (get_today_kst() + datetime.timedelta(days=1)).isoformat()
     _small, big, html = _measure(client, f"{HOME_URL}?tab=parts&day={day}&view=day", me, (3800, 3900))
     assert "data-pp-elsewhere " in html
-    assert big <= DAY_PANE_QUERY_CAP and big == MEASURED["day_part"], big
+    assert big <= DAY_PANE_QUERY_CAP and big == MEASURED["day_parts_tab"], big  # 도면 카드 날 조각 = 취소 묶음 없음(12-01 날짜 탭만 +1)
 
 
 @pytest.mark.parametrize("tab", ["", "?tab=all"])

@@ -3,8 +3,8 @@
 고치기 전: '실측 전' 줄(``pre_measure.pre_measure_row``)은 놓을 날(상차일)이 그날 장에 안 서면 줄 자체를 None 으로 버렸고, 알림 줄은
 그 줄에서 만들어져 시공일 장에 '시공만' 줄이 안 섰다(출고 화면은 그 날 1건 ↔ 생산 0건). 생산 단계 주문은 같은 꼴에서 알림 줄이 섰다.
 
-고친 뒤: '실측 전' 줄이 그날 장에 안 서도 시공일 장의 알림 줄은 선다 — 글 · 생김새 · 세는 규칙('출고 N건' · 띠 '전체'에 셈, '만들 것'에는
-안 셈)은 생산 단계 주문의 알림 줄과 같다. '실측 전' 줄 자체는 지금처럼 그날 장에만. 쿼리 수 그대로. 이름은 지어낸 값이다.
+고친 뒤: '실측 전' 줄이 그날 장에 안 서도 시공일 장의 알림 줄은 선다 — 글 · 생김새 · 세는 규칙(12-01 뒤 결정: '출고' · 띠 뒤 숫자에서 빼
+따로 '시공 N', '만들 것'에는 안 셈)은 생산 단계 주문의 알림 줄과 같다. '실측 전' 줄 자체는 지금처럼 그날 장에만. 쿼리 수 그대로. 이름은 지어낸 값이다.
 """
 from __future__ import annotations
 
@@ -88,9 +88,9 @@ def test_지난_상차일_지방_실측_주문도_시공일_장에_시공만_줄
     assert '<b class="fph-wi__nm">지방실측가짜</b>' in line and f"<small>#{oid} · 붙박이장</small>" in line
     assert f'<span class="fph-due"><i>상차</i><b>{_md(-1)}</b><small>지남</small>' in line  # 아직 실측 = '지남'(생산 단계와 같은 글)
     assert "href" not in line and "실측 전" not in line
-    assert _head(pane).startswith("출고 1건 · 만들 것 0")  # 출고 화면과 같은 건수 — 만들 것에는 안 센다
+    assert _head(pane).startswith("출고 0 · 시공 1 · 만들 것 0")  # 출고 + 시공 = 출고 화면 건수(12-01) — 만들 것에는 안 센다
     html = client.get(HOME).get_data(as_text=True)
-    assert _strip_n(html, _iso(2)) == "<b>0</b><small> / 1</small>"
+    assert _strip_n(html, _iso(2)) == '<b>0</b><small> / 0</small><small class="fph-sd__ld">시공&nbsp;1</small>'
     for key in (_iso(2), "recent"):  # '실측 전' 줄 자체는 지금처럼 그날 장에만(상차일 = 지난 날이라 어디에도 안 선다)
         assert f'data-foms-home-pre="{oid}"' not in _pane(client, key)
 
@@ -100,7 +100,7 @@ def test_오늘_상차_지방_실측_주문도_시공일_장에_알림_줄_꼬�
     oid = _order("오늘상차실측가짜", _iso(3), loading=_iso(0))
     pane = _pane(client, _iso(3))
     assert _notice(pane, oid).endswith(f'<span class="fph-due"><i>상차</i><b>{_md(0)}</b>')
-    assert _head(pane).startswith("출고 1건 · 만들 것 0")
+    assert _head(pane).startswith("출고 0 · 시공 1 · 만들 것 0")
 
 
 def test_대조군_앞날_상차_지방_실측_수도권_실측은_그대로(client) -> None:

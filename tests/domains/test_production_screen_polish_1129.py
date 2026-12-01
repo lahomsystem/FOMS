@@ -56,7 +56,9 @@ def test_R3_글자를_키우면_제목_줄이_꺾여_탭이_안_잘린다() -> N
 def test_D4_탭_숫자_단위는_data_unit_글() -> None:
     assert "content: attr(data-unit)" in _rule(_plain("home.css"), ".foms-prod-home__navtab small[data-unit]::after")
     body = (ROOT / "templates/production/partials/home_body.html").read_text(encoding="utf-8")
-    assert body.count('data-unit="장"') == 1 and body.count('{% if flow %} data-unit="건"{% endif %}') == 2  # 문 안만(PC · 폰 바이트 그대로)
+    # 문 안만(PC · 폰 바이트 그대로). '불량' 탭 스위치가 켜지면 단위를 뺀다(설계서 2026-12-01 불량 모아 보기 §2-3, 사장님 답 141)
+    assert body.count('{% if not defect_tab %} data-unit="장"{% endif %}') == 1
+    assert body.count('{% if flow and not defect_tab %} data-unit="건"{% endif %}') == 2
 
 
 def test_D1_작업_중_탭_카드는_그림_카드_그대로() -> None:

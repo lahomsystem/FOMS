@@ -34,7 +34,8 @@ PARTS_CSS = (ROOT / "static/css/contexts/production/parts.css").read_text(encodi
 TABLET = "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {"
 BASIC_BTN = '<button type="button" class="foms-prod-home__btn pp-pick-basic" data-pp-act="basic">{}</button>'
 LEAD_TAKE = '<button type="button" class="foms-prod-home__btn{}" data-pp-act="take">{} 시작</button>'
-# 옛 날짜 띠 원문(세션 머리 7de2b88e2 home_date.html 14-37행 그대로) — PC 띠가 이것과 바이트까지 같아야 한다(사장님 22번 답 "PC 도 같이"는 안 고르심)
+# 옛 날짜 띠 원문(세션 머리 7de2b88e2 home_date.html 14-37행 그대로) — PC 띠가 이것과 바이트까지 같아야 한다(사장님 22번 답 "PC 도 같이"는 안 고르심).
+# 12-01 머리 글 '만들 것 / 출고'로 바꿨다가 같은 날 '만들 것 / 전체'로 되돌림(상차를 숫자에 다시 센다) — 원문 그대로.
 OLD_STRIP = """{% from 'production/partials/home_date_macros.html' import home_href %}
   <div class="fph-stripbox">
   <aside class="fph-strip" aria-label="출고일 2주">

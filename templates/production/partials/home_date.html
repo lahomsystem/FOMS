@@ -29,12 +29,16 @@
       {%- else %}{# 폰 · 문 밖 터치 화면: 막대를 빼고 도면 글 · 숫자만(11-27 그대로) — 가운데 칸은 비어도 자리를 지킨다(숫자가 가운데 칸으로 밀리지 않게) #}
       <span class="fph-sd__mid">{% if d.arrival %}<span class="fph-sd__dw is-{{ d.arrival.state }}">{{ d.arrival.strip }}</span>{% endif %}</span>
       {%- endif %}
-      <span class="fph-sd__n">{% if d.total or d.show_day %}<b>{{ d.make }}</b><small> / {{ d.total }}</small>{% endif %}</span>{# 빈 날은 '없음'만(사장님 2026-11-26 — "0 / 0"과 겹침) #}
+      {#- 뒤 숫자 = 그날 주문 수(d.whole — 상차 주문은 세고 지방 시공일 '시공만' 줄은 뺀다), 아래 작은 글 한 줄(d.tags) = '상차 1'(숫자 안)
+         '시공 1'(숫자 밖) — 사장님 2026-12-01 "상차는 실제 생산 하는거니깐 카운팅을 같이" · "'시공' 이라고 별도 카운트 해(상차 와 같이)" ·
+         "글을 줄여 한 줄로"('포함' 꼬리 · 조각 사이 점 없이 빈칸으로 잇는다), home.css .fph-sd__ld. 낱말과 숫자 사이는 안 꺾이는 빈칸 — 칸이
+         좁으면 조각 사이에서만 꺾인다. 앞 숫자(만들 것)는 상차 주문도 센다. 그 날 취소된 주문은 끝에 빨간 '취소 1'(숫자 밖, 사장님 2026-12-01 "가." — 취소만 있는 빈 날도 이 글만 선다). 없는 줄은 글자 그대로 #}
+      <span class="fph-sd__n">{% if d.total or d.show_day %}<b>{{ d.make }}</b><small> / {{ d.whole }}</small>{% endif %}{% if d.tags %}<small class="fph-sd__ld">{% for t in d.tags %}{% if not loop.first %} {% endif %}{% if t.k %}<span class="is-{{ t.k }}">{% endif %}{{ t.w }}&nbsp;{{ t.n }}{% if t.k %}</span>{% endif %}{% endfor %}</small>{% endif %}</span>{# 빈 날은 '없음'만(사장님 2026-11-26 — "0 / 0"과 겹침) #}
     </a>
     {% endfor %}
     <div class="fph-strip__f">
       {% for d in days.footer %}
-      <a class="fph-sf{% if d.key == days.selected %} is-on{% endif %}" href="{{ home_href(tab, part_board.url_part if part_board else nav_part, d.key, factory=part_board.url_factory if part_board else None) }}" data-foms-erp-no-shell="1" data-foms-home-daybtn="{{ d.key }}"{% if d.key == days.selected %} aria-current="true"{% endif %}>{{ d.label }} {{ d.total }}건{% if d.hidden %}<small>{{ d.hidden }}건 더</small>{% endif %}</a>
+      <a class="fph-sf{% if d.key == days.selected %} is-on{% endif %}" href="{{ home_href(tab, part_board.url_part if part_board else nav_part, d.key, factory=part_board.url_factory if part_board else None) }}" data-foms-erp-no-shell="1" data-foms-home-daybtn="{{ d.key }}"{% if d.key == days.selected %} aria-current="true"{% endif %}>{{ d.label }} {{ d.total }}건{% if d.hidden %}<small>{{ d.hidden }}건 더</small>{% endif %}{% if d.cancel_rows %}<small class="is-cancel">취소 {{ d.cancel_rows | length }}</small>{% endif %}</a>
       {% endfor %}
     </div>
     {%- if flow %}{# 막대 색 설명 한 줄(사장님 답 25 "날짜 status bar 설명을 날짜 카드 하단에") — 태블릿만, 아래 단추 둘 밑. 띠가 굴러도 바닥에 붙어

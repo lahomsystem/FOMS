@@ -474,6 +474,18 @@
 .fph-sd__n { text-align: right; white-space: nowrap; }
 .fph-sd__n b { font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; }
 .fph-sd__n small { font-size: calc(12px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-text3); }
+/* 숫자 아래 '상차 N'(사장님 2026-12-01 "가. 숫자 아래 '상차 1'") — 작은 글 한 줄. 두 줄 숫자 칸의 줄 키를 날짜 칸(.fph-sd__d)과 같은
+   1.15 로, 칸 글자 크기를 큰 숫자(b 15px)와 같게 — 첫 줄이 큰 숫자 키(15 × 1.15)로만 잡혀 두 줄 합(15 + 12 · PC 14) × 1.15 가 늘 날짜 칸
+   (16 + 12 · PC 14) × 1.15 보다 낮다. 줄 높이 · 막대 길이 그대로(태블릿 · PC · 폰, 글자 100 · 150% 전후 잰 값은 보고). 상차가 없는 줄은 이 규칙 밖.
+   같은 날 뒤 결정: 상차는 숫자에 다시 세고("상차는 실제 생산 하는거니깐 카운팅을 같이"), 지방 시공("'시공' 이라고 별도 카운트 해") ·
+   취소도 같은 한 줄에 '상차 1 시공 1 취소 1'로 잇는다("글을 줄여 한 줄로" — '포함' 꼬리 · 조각 사이 점 없이 빈칸). 숫자 칸보다 길면 칸 밖으로
+   넘치지 않고 조각 사이에서만 다음 줄로 꺾인다(낱말과 숫자 사이는 &nbsp;). 꺾이는 날만 줄이 커진다(잰 값은 보고) */
+.fph-sd__n:has(> .fph-sd__ld) { font-size: calc(15px * var(--foms-fs, 1)); line-height: 1.15; }
+.fph-sd__ld { display: block; white-space: normal; word-break: keep-all; }
+/* 날짜 탭 띠(가로 태블릿 · 넓은 창 — 폰 가로 띠는 아래 991px 규칙 그대로) 숫자 칸 62 → 64px(사장님 2026-12-01 "태블릿 2px · PC 13px 넓히기"):
+   작은 글 둘('상차 1 취소 1' 63.4px · 150% 95px)이 한 줄에 들어가 줄 키가 원래대로(1280 태블릿 실측), 셋이면 둘째 줄에 하나. 막대 121 → 119px.
+   '내 공정' 띠(.fpf-mine — 같은 .fph-sd 줄)는 그대로 62px. PC 는 pc.css(75px). */
+@media (min-width: 992px) { [data-foms-home-date] .fph-sd { grid-template-columns: calc(88px * var(--foms-fs, 1)) minmax(0, 1fr) calc(64px * var(--foms-fs, 1)); } }
 .fph-strip__f { margin-top: auto; flex-shrink: 0; display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--fph-line); }
 .fph-sf { min-height: 48px; padding: 0 8px; border: 0; background: transparent; color: var(--fph-text2); font: inherit; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 800; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
 .fph-sf small { display: block; font-size: calc(12px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-text3); } /* 안 읽은 수는 둘째 줄(M5) */
@@ -625,6 +637,17 @@
 /* 수정 제작 중인 주문의 작은 표 '수정 제작'(사장님 2026-12-01 답 108) — 품목 줄 맨 앞(바뀐 글 자리) · 도면 카드 · 작업 시트 머리 표와 같은 경고 빨강에
    연한 빨강 바탕이라 새 주문 줄과 갈린다(무채색 금지). 글줄 안 바탕만(위아래 여백 없음)이라 품목 줄 두 줄 · 줄 키 그대로 */
 .fph-dr__pr em.fph-rwk { padding: 0 5px; border-radius: 5px; background: var(--fph-danger-50); color: var(--fph-danger); white-space: nowrap; }
+/* 바뀐 글 뒤 [그 외 n건](사장님 2026-12-01 "누르면 바뀐 것이 펼쳐지게" — home_date_macros.fph_more_btn): 바뀐 글 그대로(크기 · 굵기 · 빨강)에
+   밑줄만 — 상자 · 칩 · 그림 없음. 단추 상자는 글 크기 그대로(여백 0)이고 누름 칸만 보이지 않는 ::after 로 넓힌다 — 단추에 여백을 주면
+   누를 때(포커스) 품목 줄(두 줄로 자르는 overflow: hidden 칸)이 단추 쪽으로 굴러 첫 줄 위가 잘렸다(1280 태블릿 · 390 폰 실측). PC 줄은 이름 링크
+   덮개(.fpc-nm::after) 위에서 눌리게 z-index. 펼친 줄(태블릿 · 폰 .fph-dr__more · PC .fpc-more 안 .fpc-cl)도 바뀐 글 꼴 그대로 한 줄씩. */
+.fph-more { position: relative; z-index: 1; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; letter-spacing: inherit; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.fph-more::after { content: ""; position: absolute; inset: -8px -6px; }
+.fph-more:focus-visible { outline: 2px solid var(--fph-brand); outline-offset: 1px; border-radius: 4px; }
+.fph-dr__more, .fpc-more { display: flex; flex-direction: column; gap: 2px; }
+.fph-dr__more { font-size: calc(14px * var(--foms-fs, 1)); }
+.fph-dr__more[hidden], .fpc-more[hidden] { display: none; }
+.fph-dr__more em { font-style: normal; font-weight: 800; color: var(--fph-danger); }
 .fph-wg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
 .fph-wi { min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 9px; border: 1px solid var(--fph-line); background: var(--fph-raised); color: var(--fph-text2); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; text-decoration: none; white-space: nowrap; overflow: hidden; }
 .fph-wi:hover, .fph-wi:focus-visible { border-color: var(--fph-brand); color: var(--fph-brand-dark); text-decoration: none; outline: none; }
@@ -845,6 +868,9 @@
   .fph-strip__h { display: none; }
   .fph-sd { flex: 0 0 calc(152px * var(--foms-fs, 1)); width: auto; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 4px 6px; padding: 6px 10px; border-bottom: 0; border-right: 1px solid var(--fph-line); }
   .fph-sd.is-on { box-shadow: inset 0 -4px 0 var(--fph-brand); }
+  /* 숫자 아래 작은 글이 있는 칸(상차 1 시공 1, 사장님 2026-12-01): 숫자 칸(auto)이 글 길이만큼 넓어져 날짜 칸을 밀면 '일 · D-5'가
+     '상차'에 붙었다(폰 390 실측) — 날짜 칸은 제 글 폭 아래로 안 줄고, 남은 폭이 모자라면 작은 글이 빈칸에서 꺾인다 */
+  .fph-sd:has(.fph-sd__ld) { grid-template-columns: minmax(min-content, 1fr) auto; }
   .foms-prod-home .fph-sd__bar { grid-column: 1 / 3; grid-row: 2; height: 10px; }
   .fph-sd__mid { grid-column: 1 / 3; grid-row: 2; gap: 2px; } /* 도면 글이 있는 줄: 막대 + 글 묶음이 막대 자리(둘째 줄)에 */
   .fph-strip__f { margin-top: 0; display: flex; border-top: 0; }
@@ -1010,6 +1036,9 @@
   html[data-foms-fs] .foms-prod-home__bar:not(.pp-vtop) { flex-wrap: wrap; }
   .foms-prod-home__nav { gap: 0; padding: 0; border: 1px solid var(--fph-line2); border-radius: 10px; background: var(--fph-surface); }
   .foms-prod-home__navtab { justify-content: center; padding: 0 14px; border-radius: 0; border-right: 1px solid var(--fph-line2); }
+  /* '불량' 탭 스위치가 켜지면 탭이 하나 늘어 글자 100% 에서 위 줄 공장 표가 밀렸다(시안 1280×800: 8px 넘침 · '1공장' 표 0px) —
+     양옆 여백만 줄인다(글 · 높이 48px · 색 그대로, 사장님 답 141 — 숫자 뒤 '건 · 장' 빼기는 home_body.html). 꺼짐이면 클래스가 없다. */
+  .foms-prod-home__nav--tight .foms-prod-home__navtab { padding: 0 9px; }
   .foms-prod-home__navtab:last-child { border-right: 0; }
   .foms-prod-home__navtab.is-on, .foms-prod-home__navtab.is-on:hover, .foms-prod-home__navtab.is-on:focus-visible { background: var(--fph-brand); color: #fff; box-shadow: none; }
   .foms-prod-home__navtab.is-on small, .foms-prod-home__navtab.is-on small.is-hot { color: inherit; } /* 흐림 없음 — 흰 글 4.81(C12) */
@@ -1065,3 +1094,18 @@
 .fph-wi.is-notice > small { flex: 1 1 7em; color: var(--fph-text2); } /* 번호 · 품목이 좁은 칸(폰)에서 0 폭으로 줄지 않고 다음 줄로 넘어간다 */
 .fpc-r.is-notice .fpc-st b { color: var(--fph-text); }
 .fph-pane__g.is-notice { margin-top: 10px; color: var(--fph-text); }
+
+/* ── 취소 줄(사장님 2026-12-01 "생산으로 넘어온 뒤 취소 된 주문은 생산탭에서 취소임을 확인 할 수 있는 UI" · 시안 "가.", foms/services/production/
+   cancel_rows.py · home_date_macros.fph_cancel · home_pc_macros.pc_cancel): 원래 출고일 장 맨 아래 흐린 작은 칸 — 회색 바탕 · 흐린 글 · 이름 줄 그음.
+   '주문 취소' 표 · 장 머리 '취소 N' · 띠 숫자 아래 '취소 N'은 '바뀐 것' 탭 취소 장(.fph-al--cancel — 빨강 테두리 · 연빨강 바탕)과 같은 빨강
+   (무채색 표 아님). 링크 · 단추가 아니라 마우스 올림 · 누름 꼴이 없다(손 모양 · 테두리 색 그대로). ── */
+.fph-cx { display: inline-flex; align-items: center; flex-shrink: 0; padding: 0 6px; border: 1px solid var(--fph-old-300); border-radius: 6px; background: var(--fph-danger-50); color: var(--fph-danger); font-size: calc(12px * var(--foms-fs, 1)); font-style: normal; font-weight: 800; line-height: 1.5; white-space: nowrap; }
+.fph-sd__ld .is-cancel, .fph-sf small.is-cancel { color: var(--fph-danger); }
+.fph-wi.is-cancel, .fpc-r.is-cancel { border-color: var(--fph-line); background: var(--fph-raised); box-shadow: none; color: var(--fph-text3); cursor: default; }
+.fph-wi.is-cancel:hover, .fpc-r.is-cancel:hover { border-color: var(--fph-line); box-shadow: none; color: var(--fph-text3); }
+.fph-wi.is-cancel .fph-wi__nm, .fpc-r.is-cancel .fpc-nm b { color: var(--fph-text2); text-decoration: line-through 2px var(--fph-danger); } /* 회색 1px 줄은 한글 가로획에 묻혀 안 보였다(1280 태블릿 실화면) — 빨간 2px */
+.fph-wi.is-cancel > small { flex: 1 1 7em; } /* 번호 · 품목이 좁은 칸(폰)에서 0 폭으로 줄지 않고 다음 줄로 넘어간다 */
+.fph-wi.is-cancel .fph-wi__why { color: var(--fph-text3); } /* 조각('11/30 취소' · '엣지까지 함')은 .fph-wi__why > * 한 덩이 */
+.fpc-r.is-cancel .fpc-st small span { white-space: nowrap; } /* PC 7rem 칸 — '엣지까지' / '함' 으로 안 갈린다 */
+.fpc-r.is-cancel .fpc-st b.fph-cx { display: inline-flex; color: var(--fph-danger); font-size: calc(14px * var(--foms-fs, 1)); } /* pc.css .fpc-st b(남색 18px)를 이긴다 */
+.fph-pane__g.is-cancel { margin-top: 10px; }

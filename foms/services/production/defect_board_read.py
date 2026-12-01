@@ -1,0 +1,169 @@
+"""생산 '불량' 탭 읽기 — 최근 14일 목록 · 오늘 알린 수 · 보는 범위(설계서 ``docs/specs/2026-12-01-production-defect-board_SPEC.md``
+§2-1 · §4-4 · §4-5, 사장님 답 130 · 134 · 138).
+
+첫 화면 라우트(``foms/web/production/home.py``)는 :func:`defect_screen` 한 줄만 부른다(파일 500줄 래칫).
+
+* 스위치 꺼짐 = ``{'defect_tab': None}`` · 쿼리 0 · 새 마크업 0.
+* '불량' 탭 = 목록 한 번(새 표 + 주문 상태 칸 조인, ``reported_at`` 색인 범위 · 최대 300 + 1줄) — 오늘 수는 읽은 줄에서 센다(+0).
+* 다른 탭 = 오늘 수 세기 한 번(+1).
+* 주문 큰 JSON(``structured_data``)은 읽지 않는다 — 첫 화면 행에 있는 주문은 그 행 값으로, 없는 주문은 줄에 적어 둔 그때 값으로 그린다.
+* 지운 주문: 생산 단계(컨펌 · 생산 · 시공)에서 지운 주문은 '취소' 표를 달고 남기고, 그 밖은 뺀다 — '바뀐 것' 탭이 "취소된 주문"으로
+  보이는 기준(``production_change_alerts.PROD_STAGES``)과 같다(설계서 §9-2 물음 3).
+* 범위: 켜진 프리랜서는 첫 화면 행에 있는 주문의 줄만(범위를 다시 판정하지 않는다 — 안전한 쪽), 협력사 거르기(머리 메뉴)는
+  첫 화면 행과 같은 조건(``partner_order_clause``)을 쿼리에 건다.
+"""
+
+from __future__ import annotations
+
+import datetime
+from typing import Any, Optional
+
+from sqlalchemy import func, or_
+
+from models import Order, ProductionDefect
+from foms.services.common.partner_order_filter import partner_order_clause
+from foms.services.datetime_kst import to_utc_naive
+from foms.services.production.defect_board import DEFECTS_TAB, LIST_CAP, REASON_KEYS, WINDOW_DAYS, board_on
+from foms.services.production.factory_constants import DEFAULT_FACTORY, factory_label
+from foms.services.production.home_scope import production_home_mine_only
+from foms.services.production.part_access import user_factory
+from foms.services.production_change_alerts import PROD_STAGES
+
+_KST = datetime.timedelta(hours=9)
+_WEEKDAYS = "월화수목금토일"
+_NTH = {2: "두", 3: "세", 4: "네", 5: "다섯", 6: "여섯", 7: "일곱", 8: "여덟", 9: "아홉", 10: "열"}
+
+
+def kst_day_start_utc(day: datetime.date) -> datetime.datetime:
+    """한국 시각 그날 0시 → UTC naive(새 표 ``reported_at`` 과 견줄 값)."""
+    return to_utc_naive(datetime.datetime.combine(day, datetime.time(0, 0)), assume_utc_if_naive=False)
+
+
+def _visible() -> Any:
+    """보이는 주문 — 살아 있거나, 생산 단계에서 지운 주문('취소')."""
+    return or_(Order.not_deleted_filter(), Order.erp_stage_code.in_(sorted(PROD_STAGES)))
+
+
+def _scoped_query(query: Any, rows: list[dict[str, Any]], mine_only: bool, partner_org: str) -> Optional[Any]:
+    """범위를 건 쿼리 — 켜진 프리랜서는 첫 화면 행의 주문만(행이 없으면 None = 읽지 않음), 협력사 거르기는 같은 조건."""
+    if mine_only:
+        ids = sorted({int(r["id"]) for r in rows})
+        if not ids:
+            return None
+        query = query.filter(ProductionDefect.order_id.in_(ids))  # perf-ok: 내 주문 번호 IN(프리랜서 첫 화면 행 수만큼)
+    return query.filter(partner_order_clause(partner_org)) if partner_org else query
+
+
+def today_count(db: Any, rows: list[dict[str, Any]], today: datetime.date, *, mine_only: bool, partner_org: str) -> int:
+    """오늘(한국 시각 0시부터) 알린 수 — 처리한 것도 센다(답 134 "오늘 알린 수"). 쿼리 1(범위가 비면 0).
+
+    Args:
+        db: DB 세션.
+        rows: 첫 화면 행(프리랜서 범위).
+        today: 한국 시각 오늘.
+        mine_only: 켜진 프리랜서인지.
+        partner_org: 협력사 거르기 값('' = 모두).
+
+    Returns:
+        보이는 줄 가운데 오늘 알린 수.
+    """
+    query = (db.query(func.count(ProductionDefect.id)).join(Order, Order.id == ProductionDefect.order_id)
+             .filter(ProductionDefect.reported_at >= kst_day_start_utc(today), _visible()))
+    query = _scoped_query(query, rows, mine_only, partner_org)
+    return int(query.scalar() or 0) if query is not None else 0
+
+
+def _day_label(day: datetime.date, today: datetime.date) -> str:
+    """날짜 묶음 머리 — '오늘 12월 1일 (화)' · '어제 11월 30일 (월)' · '11월 27일 (금)'(날짜 탭 장 머리와 같은 꼴)."""
+    base = f"{day.month}월 {day.day}일 ({_WEEKDAYS[day.weekday()]})"
+    if day == today:
+        return f"오늘 {base}"
+    return f"어제 {base}" if day == today - datetime.timedelta(days=1) else base
+
+
+def _nth_label(n: int) -> str:
+    """같은 주문 몇 번째 — 둘째부터 '이 주문 두 번째'(열 넘으면 숫자)."""
+    if n < 2:
+        return ""
+    word = _NTH.get(n)
+    return f"이 주문 {word} 번째" if word else f"이 주문 {n}번째"
+
+
+def _line(defect: ProductionDefect, deleted: bool, row: Optional[dict[str, Any]], viewer: int, scene: bool) -> dict[str, Any]:
+    """한 줄 값(설계서 §11 약속 4 의 ①단계 몫 — 처리 · 사진 · 메모는 그 단계에서 더한다)."""
+    at = defect.reported_at + _KST
+    chip = factory_label(defect.factory) if scene and defect.factory and defect.factory != viewer else None
+    return {"id": defect.id, "order_id": defect.order_id, "reason": defect.reason, "rk": REASON_KEYS.get(defect.reason, "etc"),
+            "row": None if deleted else row, "cancelled": deleted,
+            "customer_name": defect.customer_name or "-", "product_label": defect.product_label or "",
+            "by_label": defect.reported_by_label or "", "by_name": defect.reported_by_name or "",
+            "time": f"{at:%H:%M}", "day": at.date(), "factory_chip": chip, "nth_label": ""}
+
+
+def board(db: Any, rows: list[dict[str, Any]], today: datetime.date, *, viewer: Any, scene: bool, mine_only: bool,
+          partner_org: str) -> dict[str, Any]:
+    """'불량' 탭 — 최근 14일 줄을 날짜 묶음(새 날 위 · 묶음 안도 새것 위)으로. 쿼리 1(범위가 비면 0).
+
+    Args:
+        db: DB 세션.
+        rows: 첫 화면 행(이 주문들은 행의 지금 값으로 그린다 · 프리랜서 범위).
+        today: 한국 시각 오늘.
+        viewer: 보는 사람(공장 표 — 2공장 그림이 켜진 화면에서 내 공장과 다른 줄에만).
+        scene: 2공장 그림이 켜졌는지.
+        mine_only: 켜진 프리랜서인지.
+        partner_org: 협력사 거르기 값.
+
+    Returns:
+        ``{groups: [{label, is_today, lines}], total, today, days, capped}``.
+    """
+    since = kst_day_start_utc(today - datetime.timedelta(days=WINDOW_DAYS - 1))
+    query = (db.query(ProductionDefect, Order.status, Order.deleted_at).join(Order, Order.id == ProductionDefect.order_id)
+             .filter(ProductionDefect.reported_at >= since, _visible()))
+    query = _scoped_query(query, rows, mine_only, partner_org)  # 범위는 상한 전에(상한 뒤 거르면 내 줄이 남의 줄에 밀린다)
+    found = (query.order_by(ProductionDefect.reported_at.desc(), ProductionDefect.id.desc()).limit(LIST_CAP + 1).all()
+             if query is not None else [])
+    capped = len(found) > LIST_CAP
+    by_id = {int(r["id"]): r for r in rows}
+    mine = user_factory(viewer) or DEFAULT_FACTORY
+    lines = [_line(d, status == "DELETED" or deleted_at is not None, by_id.get(int(d.order_id)), mine, scene)
+             for d, status, deleted_at in found[:LIST_CAP]]
+    seen: dict[int, int] = {}
+    for line in reversed(lines):  # 같은 주문 몇 번째 — 오래된 것부터 센다(목록 기간 안)
+        seen[line["order_id"]] = seen.get(line["order_id"], 0) + 1
+        line["nth_label"] = _nth_label(seen[line["order_id"]])
+    groups: list[dict[str, Any]] = []
+    for line in lines:
+        if not groups or groups[-1]["day"] != line["day"]:
+            groups.append({"day": line["day"], "label": _day_label(line["day"], today), "is_today": line["day"] == today,
+                           "lines": []})
+        groups[-1]["lines"].append(line)
+    today_n = sum(len(g["lines"]) for g in groups if g["is_today"])
+    return {"groups": groups, "total": len(lines), "today": today_n, "days": WINDOW_DAYS, "capped": capped}
+
+
+def defect_screen(db: Any, user: Any, tab: str, rows: list[dict[str, Any]], today: datetime.date, *, scene: bool,
+                  partner_org: str) -> dict[str, Any]:
+    """첫 화면 템플릿 값 ``defect_tab`` — 스위치 꺼짐 None(쿼리 0), '불량' 탭이면 ``{today, view}``, 다른 탭이면 ``{today, view: None}``.
+
+    Args:
+        db: DB 세션.
+        user: 보는 사람.
+        tab: 그릴 탭(``resolve_home_tab`` 뒤 — 스위치가 꺼져 있으면 '불량' 탭은 이미 날짜로 돌아왔다).
+        rows: 첫 화면 행.
+        today: 한국 시각 오늘.
+        scene: 2공장 그림이 켜졌는지.
+        partner_org: 협력사 거르기 값.
+
+    Returns:
+        ``{'defect_tab': None | {'today': int, 'view': dict | None}}``.
+    """
+    if not board_on():
+        return {"defect_tab": None}
+    mine_only = production_home_mine_only(user)
+    if tab == DEFECTS_TAB:
+        view = board(db, rows, today, viewer=user, scene=scene, mine_only=mine_only, partner_org=partner_org)
+        return {"defect_tab": {"today": view["today"], "view": view}}
+    return {"defect_tab": {"today": today_count(db, rows, today, mine_only=mine_only, partner_org=partner_org), "view": None}}
+
+
+__all__ = ["board", "defect_screen", "kst_day_start_utc", "today_count"]

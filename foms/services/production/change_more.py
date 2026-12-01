@@ -1,0 +1,49 @@
+"""날짜 줄 바뀐 글 — 한 건 글 · 맨 앞 줄 · [그 외 n건] 뒤에 숨은 줄(사장님 2026-12-01 "누르면 바뀐 것이 펼쳐지게").
+
+날짜 탭 줄(태블릿 · 폰 ``home_date_macros.fph_row`` · PC ``home_pc_macros._who``)에는 아직 확인 안 한 바뀐 것 가운데 가장 최근 한 건이
+글로 서고, 더 있으면 뒤에 [그 외 n건] 단추가 붙는다. 단추를 누르면 그 줄 안에서 나머지가 한 줄씩 펼쳐진다(foms-production-home.js).
+나머지 글은 맨 앞 글과 같은 꼴(:func:`alert_text` — '바뀐 것' 탭 줄의 이름 · 바뀐 날 · 메모와 같은 낱말)이고, 줄을 그릴 때 이미 읽은
+알림 목록(행의 ``home_alerts``, 가장 최근이 앞)에서 만든다 — 쿼리 0 · 새 요청 없음. 펼쳐 보는 것은 확인이 아니다([확인했어요]만 확인).
+찾기 · '내 공정' 줄은 지금처럼 한 줄 글(:func:`change_line`)을 쓴다.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+__all__ = ["alert_text", "attach_change_lines", "change_head", "change_line", "change_more"]
+
+
+def alert_text(alert: dict[str, Any]) -> str:
+    """바뀐 것 한 건 글 — '도면 재전달 문짝' · '시공일 변경 12/4 → 12/2'(옛 날이 없으면 '미정 → 12/2')."""
+    label = str(alert.get('label') or '').strip()
+    detail = str(alert.get('detail') or '').strip()
+    if alert.get('kind') == 'construction_date' and alert.get('to_md'):
+        detail = f"{alert.get('from_md') or '미정'} → {alert.get('to_md')}"
+    return f"{label} {detail}".strip()
+
+
+def change_head(alerts: list[dict[str, Any]], by: str = '') -> str:
+    """맨 앞(가장 최근) 한 건 + ``by``('영업 서하나 · 2시간 전', 찾기 탭만). 바뀐 것이 없으면 ''."""
+    if not alerts:
+        return ''
+    line = alert_text(alerts[0])
+    return f"{line} · {by}" if by else line
+
+
+def change_line(alerts: list[dict[str, Any]], by: str = '') -> str:
+    """바뀐 줄 한 줄 = :func:`change_head` + '그 외 n건'(찾기 · '내 공정' 줄은 이 글 그대로)."""
+    head = change_head(alerts, by)
+    return f"{head} · 그 외 {len(alerts) - 1}건" if len(alerts) > 1 else head
+
+
+def change_more(alerts: list[dict[str, Any]]) -> list[str]:
+    """[그 외 n건]을 누르면 펼쳐지는 나머지 — 둘째(그다음 최근)부터 한 건에 한 줄. 한 건 이하면 빈 목록(단추 없음)."""
+    return [alert_text(a) for a in alerts[1:]]
+
+
+def attach_change_lines(row: dict[str, Any], alerts: list[dict[str, Any]], by: str = '') -> None:
+    """행에 바뀐 글 셋을 단다 — ``change_line``(한 줄) · ``change_head``(날짜 줄 앞 글) · ``change_more``(숨은 줄)."""
+    row['change_line'] = change_line(alerts, by)
+    row['change_head'] = change_head(alerts, by)
+    row['change_more'] = change_more(alerts)

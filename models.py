@@ -674,6 +674,61 @@ class ProductionDrawingNote(Base):
     )
 
 
+# PRODDEFECT-01(설계서 2026-12-01 불량 모아 보기 §3-3): 불량 사유 CHECK — 두 DB. 값은 알리기 API 의 사유 넷
+# (``foms/api/production/orders.py`` ``_PRODUCTION_DEFECT_REASONS``)과 같고, 글은 마이그레이션 ``proddefect_01_board`` 와
+# 글자 단위로 같다(시험 ``tests/domains/test_production_defect_board_base.py``).
+PRODUCTION_DEFECT_REASON_CHECK_SQL = "reason IN ('자재 불량', '가공 오류', '파손', '기타')"
+
+
+class ProductionDefect(Base):
+    """PRODDEFECT-01: 생산 화면에서 알린 불량 한 건(설계서 ``docs/specs/2026-12-01-production-defect-board_SPEC.md`` §3).
+
+    '불량' 탭(최근 14일 · 오늘 알린 수)과 처리 표시 · 사진 · 메모를 한 줄에서 읽는다. 주문 ``structured_data`` 밖에 두는 까닭은
+    :class:`ProductionPartMark` 와 같다 — 처리 표시가 주문 ``mutation_version`` 을 올리지 않고, 주문 폼 저장이 지울 수 없다.
+    주문 안 기록 ``production.defects``(최근 20건)는 지금 읽는 곳을 위해 그대로 쓰고, 새 항목에 ``defect_id`` 만 더한다.
+
+    * ``event_id`` = 알릴 때 쓴 ``order_events`` 줄 번호(FK 없음 — 감사 원장 규칙). 옛 사건 옮기기를 두 번 하지 않게 하는 열쇠도 겸한다.
+    * ``request_key`` = ``sha256(사람 번호:Idempotency-Key)`` 앞 32자 — 같은 요청이 다시 오면 이 줄을 찾아 돌려준다.
+    * 이름 · 역할 · 손님 · 품목 · 공장 칸은 알린 때의 스냅샷이다(사람이 지워져도 · 주문이 첫 화면을 떠나도 그대로 그린다).
+    * 처리 표시(``resolved_*``)는 셋 다 NULL = 처리 전. 메모 · 사진(``memo`` · ``attachment_id``)은 ③단계부터 채운다.
+    * 주문이 하드 삭제되면 같이 지워진다(``ondelete='CASCADE'`` — 삭제 보존 FK 검사 통과 조건).
+
+    DDL(이름 · 칸 · 제약)은 마이그레이션 ``proddefect_01_board`` 와 같아야 한다(PG 왕복 시험이 강제).
+    """
+
+    __tablename__ = 'production_defects'
+
+    # SQLite 는 ``BIGINT PRIMARY KEY`` 를 rowid 별칭으로 보지 않아 자동증가가 죽는다 — 그 레인에서만 INTEGER(표시 표와 같음).
+    id = Column(BigInteger().with_variant(Integer, 'sqlite'), primary_key=True)
+    order_id = Column(Integer, ForeignKey('orders.id', ondelete='CASCADE'), nullable=False)
+    event_id = Column(Integer, nullable=True)
+    request_key = Column(String(32), nullable=True)
+    reason = Column(String(16), nullable=False)
+    memo = Column(String(200), nullable=True)
+    attachment_id = Column(Integer, ForeignKey('order_attachments.id', ondelete='SET NULL'), nullable=True)
+    factory = Column(SmallInteger, nullable=True)
+    customer_name = Column(String(120), nullable=True)
+    product_label = Column(String(200), nullable=True)
+    reported_by_user_id = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    reported_by_name = Column(String(120), nullable=True)
+    reported_by_label = Column(String(40), nullable=True)
+    reported_at = Column(DateTime, nullable=False)
+    resolved_by_user_id = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    resolved_by_name = Column(String(120), nullable=True)
+    resolved_at = Column(DateTime, nullable=True)
+    updated_at = Column(DateTime, nullable=False, default=now_utc_naive, onupdate=now_utc_naive,
+                        server_default=func.now())
+
+    __table_args__ = (
+        UniqueConstraint('event_id', name='uq_production_defects_event_id'),
+        UniqueConstraint('request_key', name='uq_production_defects_request_key'),
+        CheckConstraint(PRODUCTION_DEFECT_REASON_CHECK_SQL, name='ck_production_defects_reason'),
+        # '불량' 탭 · 오늘 수 = 날짜 범위 한 번(``reported_at >= :since``), 주문별 읽기 = ``order_id`` 색인.
+        Index('ix_production_defects_reported_at', 'reported_at'),
+        Index('ix_production_defects_order_id', 'order_id'),
+    )
+
+
 class OrderASCycle(Base):
     """AS(A/S) 실행 cycle 의 DB-global UUID registry (AS-BACKFILL-00, §5.2).
 

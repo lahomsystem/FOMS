@@ -136,8 +136,11 @@ def test_sheet_drawing_caption_uses_item_name_not_file_name(monkeypatch):
 
 def test_empty_day_shows_only_none_word():
     strip = _read(TPL / "partials" / "home_date.html")
-    assert "{% if d.total or d.show_day %}<b>{{ d.make }}</b><small> / {{ d.total }}</small>{% endif %}</span>" in strip
-    assert "(' · 없음' if not d.total and not d.show_day else '')" in strip  # '없음'이 보이는 날 = 숫자를 뺀 날(같은 조건)
+    assert ("{% if d.total or d.show_day %}<b>{{ d.make }}</b><small> / {{ d.whole }}</small>{% endif %}{% if d.tags %}"
+            '<small class="fph-sd__ld">{% for t in d.tags %}') in strip  # 작은 글은 숫자 밖(취소만 있는 빈 날도 '취소 1')  # 12-01 '상차 1 시공 1 취소 1'(test_production_rail_build_split_1201)
+    assert "(' · 없음' if not d.total and not d.show_day else '')" in strip
+    # 작은 글 조각 사이는 빈칸 하나 · 꼬리('포함') 없음(사장님 2026-12-01 "글을 줄여 한 줄로")
+    assert "{% if not loop.first %} {% endif %}" in strip and "t.tail" not in strip and "{% if not loop.first %} · {% endif %}" not in strip  # '없음'이 보이는 날 = 숫자를 뺀 날(같은 조건)
 
 
 def test_undo_button_is_named_after_its_done_button():

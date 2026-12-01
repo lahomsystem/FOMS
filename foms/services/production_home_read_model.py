@@ -21,6 +21,7 @@ from sqlalchemy import and_, not_, or_
 from models import Order
 from foms.services.datetime_kst import get_today_kst
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
+from foms.services.production.change_more import attach_change_lines
 from foms.services.production.drawing_arrival import LATE as DEADLINE_LATE
 from foms.services.production.drawing_arrival import arrival_line, attach_drawing_arrival
 from foms.services.production.home_scope import production_home_mine_only
@@ -180,23 +181,6 @@ def _load_mark(mark: dict[str, Any], load: datetime.date, build: Any, today: dat
     state = 'today' if word == '오늘' else ('past' if word.endswith('지남') else '')
     md = production_home_day(build, today)['label'] if state == 'past' and build else production_home_day_plain(build, today)
     return {**mark, 'sub': word, 'state': state, 'build_md': md}
-
-
-def _change_line(alerts: list[dict[str, Any]], by: str = '') -> str:
-    """바뀐 줄 한 줄 — 맨 앞(가장 최근) 변경 + ``by``('영업 서하나 · 2시간 전', 찾기 탭만) + '그 외 n건'."""
-    if not alerts:
-        return ''
-    first = alerts[0]
-    label = str(first.get('label') or '').strip()
-    detail = str(first.get('detail') or '').strip()
-    if first.get('kind') == 'construction_date' and first.get('to_md'):
-        detail = f"{first.get('from_md') or '미정'} → {first.get('to_md')}"
-    line = f"{label} {detail}".strip()
-    if by:
-        line = f"{line} · {by}"
-    if len(alerts) > 1:
-        line = f"{line} · 그 외 {len(alerts) - 1}건"
-    return line
 
 
 def _newest_first(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -485,7 +469,7 @@ def build_production_home(
         row['home_alerts'] = alerts
         row['home_done'] = done
         row['home_acked_at'] = acked_at if done else None
-        row['change_line'] = _change_line(alerts)
+        attach_change_lines(row, alerts)  # 한 줄 글 · 날짜 줄 앞 글 · [그 외 n건] 뒤 숨은 줄(사장님 2026-12-01, 같은 목록 — 쿼리 0)
         row['by_parts'] = _by_parts(row)
         row['drawing_label'] = f"도면 {drawing_count}장" if drawing_count else '도면 없음'
         row['search_text'] = ' '.join(

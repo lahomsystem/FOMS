@@ -2056,7 +2056,7 @@
     {
       "path": "foms/api/production/orders.py",
       "endpoint": "api_production_cancel",
-      "lineno": 863,
+      "lineno": 865,
       "methods": [
         "POST"
       ],
@@ -2065,7 +2065,7 @@
     {
       "path": "foms/api/production/orders.py",
       "endpoint": "api_production_change_ack",
-      "lineno": 1043,
+      "lineno": 1045,
       "methods": [
         "POST"
       ],
@@ -2074,7 +2074,7 @@
     {
       "path": "foms/api/production/orders.py",
       "endpoint": "api_production_complete",
-      "lineno": 660,
+      "lineno": 662,
       "methods": [
         "POST"
       ],
@@ -2083,7 +2083,7 @@
     {
       "path": "foms/api/production/orders.py",
       "endpoint": "api_production_defect",
-      "lineno": 1198,
+      "lineno": 1200,
       "methods": [
         "POST"
       ],
@@ -2092,7 +2092,7 @@
     {
       "path": "foms/api/production/orders.py",
       "endpoint": "api_production_hold",
-      "lineno": 1334,
+      "lineno": 1358,
       "methods": [
         "POST"
       ],
@@ -2101,7 +2101,7 @@
     {
       "path": "foms/api/production/orders.py",
       "endpoint": "api_production_rework",
-      "lineno": 687,
+      "lineno": 689,
       "methods": [
         "POST"
       ],
@@ -2110,7 +2110,7 @@
     {
       "path": "foms/api/production/orders.py",
       "endpoint": "api_production_start",
-      "lineno": 502,
+      "lineno": 504,
       "methods": [
         "POST"
       ],
@@ -2119,7 +2119,7 @@
     {
       "path": "foms/api/production/orders.py",
       "endpoint": "api_production_steps",
-      "lineno": 1110,
+      "lineno": 1112,
       "methods": [
         "POST"
       ],
@@ -2128,7 +2128,7 @@
     {
       "path": "foms/api/production/orders.py",
       "endpoint": "api_production_uncomplete",
-      "lineno": 961,
+      "lineno": 963,
       "methods": [
         "POST"
       ],
@@ -2137,7 +2137,7 @@
     {
       "path": "foms/api/production/orders.py",
       "endpoint": "api_set_logistics_status",
-      "lineno": 1409,
+      "lineno": 1433,
       "methods": [
         "POST"
       ],

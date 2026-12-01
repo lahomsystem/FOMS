@@ -137,7 +137,7 @@ def test_d4_control_new_and_finished_rework_rows_have_no_tag(client):
     css = (ROOT / "static/css/contexts/production/home.css").read_text(encoding="utf-8")
     body = _rule(css, ".fph-dr__pr em.fph-rwk")
     assert "color: var(--fph-danger)" in body and "background: var(--fph-danger-50)" in body  # 카드 · 시트 표와 같은 빨강, 무채색 아님
-    assert "css/contexts/production/home.css') }}?v=20261201a" in STYLES
+    assert "css/contexts/production/home.css') }}?v=20261201nw" in STYLES
 
 
 # ── 답 109(D5) 상차일 지난 주문 시공 칩 '내일' ──────────────────────────────────────────────────
@@ -315,15 +315,16 @@ def test_115_loading_day_head_splits_ship_and_load(client):
     pane = html.split(f'data-foms-home-daypane="{_iso(2)}"')[1]
     assert _head(pane).startswith("출고 2 · 상차 1 · 만들 것 3 · ")
     strip = html.split(f'data-foms-home-daybtn="{_iso(2)}"', 1)[1]
-    assert re.search(r'<span class="fph-sd__n"><b>3</b><small> / 3</small></span>', strip)  # 띠 '만들 것 / 전체' 그대로
+    # 띠 뒤 숫자 = 상차까지 센 3 + 아래 '상차 1'('포함' 꼬리는 "글을 줄여 한 줄로"로 뺐다 — 사장님 12-01 "상차는 실제 생산 하는거니깐 카운팅을 같이" · "'상차 1' 글은 남기기")
+    assert re.search(r'<span class="fph-sd__n"><b>3</b><small> / 3</small><small class="fph-sd__ld">상차&nbsp;1</small></span>', strip)
 
 
-def test_115_control_plain_day_and_build_only_notice_count_as_ship(client):
-    """대조군: 상차 없는 장은 '출고 N건' 그대로 · 지방 주문의 시공일 장('시공만' 알림 줄)은 지금처럼 '출고'에 센다."""
+def test_115_control_plain_day_and_build_only_notice_count_as_build(client):
+    """대조군: 지방 주문의 시공일 장('시공만' 알림 줄)은 '출고'에서 빼 따로 '시공 1'(사장님 2026-12-01 "'시공' 이라고 별도 카운트 해")."""
     _login(client, lead=True)
     _order("시공일가짜", _iso(5))
     _order("지방상차가짜", _iso(5), regional=True, loading=_iso(2))
-    assert _head(_pane(client, _iso(5))).startswith("출고 2건 · 만들 것 1 · ")
+    assert _head(_pane(client, _iso(5))).startswith("출고 1 · 시공 1 · 만들 것 1 · ")
     client.set_cookie("foms_ptr", "fine")
     pc = client.get(HOME + f"?day={_iso(2)}&view=day").get_data(as_text=True)
     assert "<small>출고 0 · 상차 1 · 만들 것 1" in pc  # PC 장 머리도 같은 글

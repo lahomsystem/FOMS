@@ -1,0 +1,86 @@
+"""생산 불량 모아 보기 — 스위치 · 상수 · 알린 사람 글 · 같은 요청 열쇠(설계서 ``docs/specs/2026-12-01-production-defect-board_SPEC.md``
+§2-1 · §3-3 · §4-2 · §5-6, 사장님 답 130 ~ 144).
+
+* :func:`board_on` — '불량' 탭 스위치 :data:`SWITCH_ENV`(기본 꺼짐)를 읽는 곳은 여기 하나다(현장 알람 ``floor_alarm.enabled`` 와 같은 꼴).
+  꺼져 있으면 탭 · 탭 숫자 · 탭 줄 고침(답 141)의 마크업이 0 이고 쿼리도 늘지 않는다. 새 표 쓰기(알리기 때 한 줄)는 스위치와
+  상관없이 마이그레이션이 올라간 뒤부터 쌓인다 — 탭을 늦게 켜도 그동안의 불량이 다 보인다(§7).
+* :func:`request_key` — 알리기 길의 ``Idempotency-Key`` 를 사람 번호와 묶은 열쇠(같은 요청이 다시 오면 줄을 찾는다).
+* :func:`reporter_label` — 줄에 적어 둘 알린 사람 역할 글('반장' · '엣지' · '관리자' …).
+
+셋 다 이미 읽은 값만 보므로 쿼리 0 이다.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from typing import Any, Optional
+
+from foms.services.feature_flags import env_bool
+from foms.services.orders.team_labels import team_label
+from foms.services.production.part_constants import (
+    account_production_lead,
+    account_production_parts,
+    production_parts_label,
+)
+
+SWITCH_ENV = "FOMS_PRODUCTION_DEFECT_BOARD"
+#: 주소 ``?tab=defects`` — 스위치가 꺼져 있으면 날짜 탭으로 돌린다(``home_flow.resolve_home_tab``).
+DEFECTS_TAB = "defects"
+#: 보이는 기간(사장님 답 138 "14일") — 한국 시각 오늘 0시에서 13일 전 0시부터.
+WINDOW_DAYS = 14
+#: 한 번에 그리는 줄 수 상한(넘으면 머리 글을 바꾼다 — §2-1-2).
+LIST_CAP = 300
+#: 사유 → 표 색 열쇠(§2-1-4 — 있던 상태 색만: 막힘 주황 · 작업 중 남색 · 경고 빨강 · 남은 장 노랑).
+REASON_KEYS = {"자재 불량": "mat", "가공 오류": "work", "파손": "break", "기타": "etc"}
+_SHORT_TEAM = {"SALES": "영업", "CS": "CS"}
+_REQUEST_KEY_LEN = 32
+
+
+def board_on() -> bool:
+    """'불량' 탭 스위치가 켜졌는지 — 읽는 곳은 여기 하나(환경 변수 ``FOMS_PRODUCTION_DEFECT_BOARD``, 없거나 ``off`` = 꺼짐).
+
+    Returns:
+        켜졌으면 True.
+    """
+    return env_bool(SWITCH_ENV, False)
+
+
+def request_key(user_id: Any, idempotency_key: Optional[str]) -> Optional[str]:
+    """같은 요청 열쇠 — ``sha256("<사람 번호>:<Idempotency-Key>")`` 앞 32자(§3-3). 열쇠가 없으면 None(옛 화면 요청).
+
+    Args:
+        user_id: 알린 사람 번호(엔진 영수증과 같은 범위 — 사람마다 따로).
+        idempotency_key: 요청 머리글 · 몸의 열쇠(없으면 None).
+
+    Returns:
+        32자 16진 글 또는 None.
+    """
+    if not idempotency_key:
+        return None
+    raw = f"{user_id}:{idempotency_key}".encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()[:_REQUEST_KEY_LEN]
+
+
+def reporter_label(user: Any) -> str:
+    """알린 사람 역할 글 — 관리자 '관리자' · 반장 '반장' · 파트 계정 '엣지'(여럿이면 '재단 · 엣지') · 그 밖 팀 이름('영업' · '생산팀' …).
+
+    Args:
+        user: 사용자 객체(None 허용). ``role`` · ``team`` · 반장 · 파트 칸을 읽는다(쿼리 0).
+
+    Returns:
+        역할 글(모르면 '').
+    """
+    if user is None:
+        return ""
+    if getattr(user, "role", None) == "ADMIN":
+        return "관리자"
+    if account_production_lead(user):
+        return "반장"
+    parts = production_parts_label(account_production_parts(user))
+    if parts:
+        return parts
+    team = str(getattr(user, "team", "") or "").strip()
+    return _SHORT_TEAM.get(team) or (team_label(team) if team else "")
+
+
+__all__ = ["DEFECTS_TAB", "LIST_CAP", "REASON_KEYS", "SWITCH_ENV", "WINDOW_DAYS", "board_on", "reporter_label", "request_key"]

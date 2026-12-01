@@ -49,13 +49,8 @@ from foms.services.orders.drawing_fix_marks import FIX_STARTED_EVENT, FIX_STOPPE
 from foms.services.orders.drawing_fix_requests import REJECT_EVENT, reject_detail
 
 __all__ = [
-    "PROD_STAGES",
-    "PRODUCTION_CHANGE_EVENT_TYPES",
-    "SHEET_FACTORY_CHANGE_EVENT",
-    "collect_production_change_alerts",
-    "collect_production_tombstones",
-    "compute_window_start",
-    "production_tombstone_criteria",
+    "PROD_STAGES", "PRODUCTION_CHANGE_EVENT_TYPES", "SHEET_FACTORY_CHANGE_EVENT", "collect_production_change_alerts",
+    "collect_production_tombstones", "compute_window_start", "production_tombstone_criteria", "production_tombstone_orders",
 ]
 
 PROD_STAGES: frozenset[str] = frozenset(
@@ -425,35 +420,33 @@ def production_tombstone_criteria() -> list[Any]:
     ]
 
 
+def production_tombstone_orders(db: Any, user: Any, erp_mine_only: bool, partner_org: str = '') -> list[Any]:
+    """묘비 후보 주문(ORM, 쿼리 1) — :func:`production_tombstone_criteria` + 협력사 거르기 + ``erp_mine_only`` 면 내 주문만.
+
+    '바뀐 것' 묘비(:func:`collect_production_tombstones` — 본인이 확인한 것은 뺀다)와 날짜 탭 '취소' 묶음(확인과 무관하게 14일,
+    ``foms/services/production/cancel_rows.py``)이 같은 한 번을 같이 쓴다(첫 화면 라우트가 읽어 둘에 넘긴다).
+    """
+    found = db.query(Order).filter(*production_tombstone_criteria()).filter(partner_order_clause(partner_org)).all()
+    if erp_mine_only and user:
+        from foms.services.erp_permissions import is_order_related_to_user
+
+        found = [o for o in found if is_order_related_to_user(o, user)]
+    return found
+
+
 def collect_production_tombstones(
-    db: Any, user: Any, erp_mine_only: bool, partner_org: str = ''
+    db: Any, user: Any, erp_mine_only: bool, partner_org: str = '', orders: list[Any] | None = None
 ) -> list[dict[str, Any]]:
     """최근 14일 내 취소(soft delete)된 생산 파이프라인 주문의 묘비 카드 목록.
 
-    조건: ``status='DELETED'`` + ``deleted_at`` not null + ``is_erp_order`` +
-    ``erp_stage_code`` ∈ PROD_STAGES + ``deleted_at`` 이 최근 14일 이내. 단, **본인
+    조건: :func:`production_tombstone_orders`(``orders`` 로 이미 읽은 후보를 받으면 다시 안 읽는다). 단, **본인
     (``user.id``)**이 이 삭제 시점 마커(payload.deleted_at 동등)로 확인한 묘비는 제외한다
-    (개인별 — 남이 확인해도 내 화면엔 남는다). ``erp_mine_only`` 면
-    ``is_order_related_to_user`` 로 내 주문만 남긴다.
-
-    Args:
-        db: 활성 DB 세션.
-        user: 현재 사용자(mine 필터·개인별 ack 판정·None 허용).
-        erp_mine_only: 내 주문만 볼지 여부.
+    (개인별 — 남이 확인해도 내 화면엔 남는다).
 
     Returns:
         ``[{'id','customer_name','bucket','deleted_md','product_label'}, ...]``.
     """
-    candidates = (
-        db.query(Order)
-        .filter(*production_tombstone_criteria())
-        .filter(partner_order_clause(partner_org))
-        .all()
-    )
-    if erp_mine_only and user:
-        from foms.services.erp_permissions import is_order_related_to_user
-
-        candidates = [o for o in candidates if is_order_related_to_user(o, user)]
+    candidates = orders if orders is not None else production_tombstone_orders(db, user, erp_mine_only, partner_org)
     if not candidates:
         return []
 

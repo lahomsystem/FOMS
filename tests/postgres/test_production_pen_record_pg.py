@@ -90,6 +90,7 @@ def test_prodpen_01_round_trip(migration_chain_url: URL, monkeypatch: pytest.Mon
         monkeypatch.setenv("DATABASE_URL", migration_chain_url.render_as_string(hide_password=False))
         config = _alembic_config()
         command.stamp(config, "head")
+        command.downgrade(config, "prodpen_01_pen_record")  # 뒤 마이그레이션(proddefect_01_board …)은 먼저 내린다 — 이 칸 왕복만 본다
         before = _column_fingerprint(engine)
         with engine.connect() as conn:
             assert TABLE in tables(conn) and uniques(conn) == {UNIQUE}
@@ -101,7 +102,7 @@ def test_prodpen_01_round_trip(migration_chain_url: URL, monkeypatch: pytest.Mon
         gone = set(before) - set(during)
         assert gone == {k for k in before if k[0] == TABLE} | {("users", c) for c in USER_COLUMNS}  # 다른 칸은 그대로
 
-        command.upgrade(config, "head")
+        command.upgrade(config, "prodpen_01_pen_record")
         assert _column_fingerprint(engine) == before  # create_all 과 같은 꼴 · NULL · 기본값
         with engine.connect() as conn:
             assert uniques(conn) == {UNIQUE}
