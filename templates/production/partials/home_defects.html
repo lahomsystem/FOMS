@@ -4,10 +4,15 @@
    PC = 작은 줄(fpc-r--mini) 꼴: 시공일 칸 · 사유 칸 · 손님 · 품목 · 알린 사람 · 시각.
    줄은 링크가 아니라 상자다 — 손님 이름만 작업 시트 링크(②단계에서 줄 끝에 [처리했어요]가 들어간다, §0-1 의 5).
    첫 화면 행에 있는 주문은 그 행의 지금 값, 없는 주문(시공까지 끝난 주문 등)은 알린 때 적어 둔 이름 · 품목. 생산 단계에서 지운 주문은
-   시공일 자리에 '취소'(이름은 링크 아님 — 작업 시트가 열리지 않는다). 인라인 style · script 없음. #}
+   시공일 자리에 '취소'(이름은 링크 아님 — 작업 시트가 열리지 않는다). 인라인 style · script 없음.
+   ②단계(§2-1-5 · §2-1-6, 답 131 · 140 · 142): 줄 끝 칸(fdf-end) — 처리 전 줄은 [처리했어요], 처리된 줄은 흐리게(is-done) + "<이름> 처리" /
+   "M/D HH:MM" + [처리 취소]. 단추는 can_resolve_defects(반장 · 관리자 + 쓰기 단추 기기)일 때만, 처리 글은 보는 사람 모두.
+   단추 없는 사람의 처리 전 줄은 끝 칸이 없다(①과 바이트 그대로). JS(foms-production-defects.js)가 같은 꼴로 그 자리에서 바꿔 그린다 —
+   끝 칸 안에는 빈칸 글자를 두지 않는다(JS 가 자식 요소만 옮긴다). #}
 {% from 'production/partials/home_date_macros.html' import fph_due %}{% from 'production/partials/home_pc_macros.html' import pc_due_cell %}
-{% set dv = defect_tab.view %}
-<div class="foms-prod-home__list fdf-list{% if pc_view %} fpc-list{% endif %}" aria-label="불량" data-foms-defect-list>
+{% macro fdf_end(it, can) %}{% if can or it.resolved %}<span class="fdf-end">{% if it.resolved %}<span class="fdf-ok"><b>{{ it.resolved.by ~ ' ' if it.resolved.by }}처리</b><small>{{ it.resolved.at_label }}</small></span>{% if can %}<button type="button" class="foms-prod-home__btn" data-foms-defect-act="unresolve">처리 취소</button>{% endif %}{% else %}<button type="button" class="foms-prod-home__btn foms-prod-home__btn--pri" data-foms-defect-act="resolve">처리했어요</button>{% endif %}</span>{% endif %}{% endmacro %}
+{% set dv = defect_tab.view %}{% set can = can_resolve_defects %}
+<div class="foms-prod-home__list fdf-list{% if pc_view %} fpc-list{% endif %}" aria-label="불량" data-foms-defect-list{% if can %} data-foms-defect-me="{{ dv.me }}"{% endif %}>
   <h2 class="fph-pane__h">{% if dv.capped %}최근 {{ dv.days }}일 {{ dv.total }}건 넘음 · 앞 {{ dv.total }}건만 보여요{% else %}최근 {{ dv.days }}일 <small>{{ dv.total }}건</small>{% endif %}</h2>
   {% for g in dv.groups %}
   <h3 class="fph-pane__g{% if g.is_today %} is-today{% endif %}">{{ g.label }} <small>{{ g.lines | length }}건</small></h3>
@@ -15,20 +20,20 @@
   {% set prod %}{% if r %}{{ r.v3_product_label or '품목 없음' }}{% if r.v3_spec_display %} · {{ r.v3_spec_display }}{% endif %}{% else %}{{ it.product_label or '품목 없음' }}{% endif %}{% endset %}
   {% set who %}{% if it.factory_chip %}<span>{{ it.factory_chip | factory_chips }}</span>{% endif %}<span class="fph-by"><i>{{ it.by_label }}</i> {{ it.by_name }}</span><b>{{ it.time }}</b>{% endset %}
   {% if pc_view %}
-  <div class="fpc-r fpc-r--mini fdf-pr" data-foms-defect="{{ it.id }}">
+  <div class="fpc-r fpc-r--mini fdf-pr{% if it.resolved %} is-done{% endif %}" data-foms-defect="{{ it.id }}"{% if can %} data-order-id="{{ it.order_id }}" data-foms-defect-name="{{ nm }}"{% endif %}>
     {% if r and r.pc_due %}{{ pc_due_cell(r) }}{% elif it.cancelled %}<span class="fpc-due fdf-cancel"><b>취소</b></span>{% else %}<span class="fpc-due is-none"></span>{% endif %}
     <span class="fpc-st"><span class="fdf-tag is-{{ it.rk }}">{{ it.reason }}</span>{% if it.nth_label %}<small>{{ it.nth_label }}</small>{% endif %}</span>
     <span class="fpc-who">{% if it.cancelled %}<span class="fpc-nm"><b>{{ nm }}</b><small>#{{ it.order_id }}</small></span>{% else %}<a class="fpc-nm" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=it.order_id) }}"><b>{{ nm }}</b><small>#{{ it.order_id }}</small></a>{% endif %}<span class="fpc-pr">{{ prod }}</span></span>
-    <span class="fpc-by fdf-by">{{ who }}</span>
+    <span class="fpc-by fdf-by">{{ who }}</span>{{ fdf_end(it, can) }}
   </div>
   {% else %}
-  <div class="fph-dr fdf-r" data-foms-defect="{{ it.id }}">
+  <div class="fph-dr fdf-r{% if it.resolved %} is-done{% endif %}" data-foms-defect="{{ it.id }}"{% if can %} data-order-id="{{ it.order_id }}" data-foms-defect-name="{{ nm }}"{% endif %}>
     <span class="fph-dr__sg"><span class="fdf-tag is-{{ it.rk }}">{{ it.reason }}</span>{% if it.nth_label %}<small>{{ it.nth_label }}</small>{% endif %}</span>
     <span class="fph-dr__who">
       <span class="fph-dr__ln"><span class="fph-dr__nm"><b>{% if it.cancelled %}{{ nm }}{% else %}<a class="fdf-nm" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=it.order_id) }}">{{ nm }}</a>{% endif %}</b> <small>#{{ it.order_id }}</small>{% if r %}{{ fph_due(r, ship=False) }}{% elif it.cancelled %}<span class="fph-due is-past"><b>취소</b></span>{% endif %}</span></span>
       <span class="fph-dr__pr">{{ prod }}</span>
     </span>
-    <span class="fph-dr__steps fdf-by">{{ who }}</span>
+    <span class="fph-dr__steps fdf-by">{{ who }}</span>{{ fdf_end(it, can) }}
   </div>
   {% endif %}
   {% endfor %}

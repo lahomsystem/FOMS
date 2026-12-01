@@ -11,7 +11,8 @@
   보이는 기준(``production_change_alerts.PROD_STAGES``)과 같다(설계서 §9-2 물음 3).
 * 범위: 켜진 프리랜서는 첫 화면 행에 있는 주문의 줄만(범위를 다시 판정하지 않는다 — 안전한 쪽), 협력사 거르기(머리 메뉴)는
   첫 화면 행과 같은 조건(``partner_order_clause``)을 쿼리에 건다.
-* ②단계 처리 표시(§2-1-5 · §4-1): 줄 값에 ``resolved`` = ``{by, at_label}``(처리 전 None — 같은 쿼리의 칸, +0). 처리 API 도 보이는 줄
+* ②단계 처리 표시(§2-1-5 · §2-1-6): 줄 값에 ``resolved`` = ``{by, at_label}``(처리 전 None — 같은 쿼리의 칸, +0). [처리했어요] ·
+  [처리 취소]를 그릴지는 ``can_resolve_defects`` 한 값(반장 · 관리자 + 쓰기 단추 기기 — 스위치 꺼짐이면 False). 처리 API 도 보이는 줄
   판정(:func:`visible_orders`)을 같이 쓴다 — 탭에 안 보이는 휴지통 주문 줄은 처리되지 않는다.
 """
 
@@ -25,7 +26,7 @@ from sqlalchemy import func, or_
 from models import Order, ProductionDefect
 from foms.services.common.partner_order_filter import partner_order_clause
 from foms.services.datetime_kst import to_utc_naive
-from foms.services.production.defect_board import DEFECTS_TAB, LIST_CAP, REASON_KEYS, WINDOW_DAYS, board_on
+from foms.services.production.defect_board import DEFECTS_TAB, LIST_CAP, REASON_KEYS, WINDOW_DAYS, board_on, can_resolve
 from foms.services.production.factory_constants import DEFAULT_FACTORY, factory_label
 from foms.services.production.home_scope import production_home_mine_only
 from foms.services.production.part_access import user_factory
@@ -152,8 +153,11 @@ def board(db: Any, rows: list[dict[str, Any]], today: datetime.date, *, viewer: 
 
 
 def defect_screen(db: Any, user: Any, tab: str, rows: list[dict[str, Any]], today: datetime.date, *, scene: bool,
-                  partner_org: str) -> dict[str, Any]:
+                  partner_org: str, can_act: bool = False) -> dict[str, Any]:
     """첫 화면 템플릿 값 ``defect_tab`` — 스위치 꺼짐 None(쿼리 0), '불량' 탭이면 ``{today, view}``, 다른 탭이면 ``{today, view: None}``.
+
+    ``can_resolve_defects``(②) = '불량' 탭 + 반장 · 관리자(:func:`~foms.services.production.defect_board.can_resolve`) + 쓰기 단추를 그리는
+    기기(``can_act`` — 태블릿 · 폰, PC 는 [고치기] 켬). 참이면 목록 값 ``view.me``(누른 사람 이름 — 화면이 다시 읽지 않고 바로 그린다).
 
     Args:
         db: DB 세션.
@@ -163,17 +167,21 @@ def defect_screen(db: Any, user: Any, tab: str, rows: list[dict[str, Any]], toda
         today: 한국 시각 오늘.
         scene: 2공장 그림이 켜졌는지.
         partner_org: 협력사 거르기 값.
+        can_act: 쓰기 단추를 그리는 화면인지(``production_screen_flags`` 의 ``can_act``).
 
     Returns:
-        ``{'defect_tab': None | {'today': int, 'view': dict | None}}``.
+        ``{'defect_tab': None | {'today': int, 'view': dict | None}, 'can_resolve_defects': bool}``.
     """
     if not board_on():
-        return {"defect_tab": None}
+        return {"defect_tab": None, "can_resolve_defects": False}
     mine_only = production_home_mine_only(user)
     if tab == DEFECTS_TAB:
         view = board(db, rows, today, viewer=user, scene=scene, mine_only=mine_only, partner_org=partner_org)
-        return {"defect_tab": {"today": view["today"], "view": view}}
-    return {"defect_tab": {"today": today_count(db, rows, today, mine_only=mine_only, partner_org=partner_org), "view": None}}
+        resolve = bool(can_act and can_resolve(user))
+        view["me"] = (getattr(user, "name", None) or "") if resolve else ""
+        return {"defect_tab": {"today": view["today"], "view": view}, "can_resolve_defects": resolve}
+    return {"defect_tab": {"today": today_count(db, rows, today, mine_only=mine_only, partner_org=partner_org), "view": None},
+            "can_resolve_defects": False}
 
 
 __all__ = ["board", "defect_screen", "kst_day_start_utc", "resolved_view", "today_count", "visible_orders"]
