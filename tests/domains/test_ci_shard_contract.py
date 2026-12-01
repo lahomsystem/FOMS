@@ -80,7 +80,12 @@ def test_every_test_file_lands_in_exactly_one_shard() -> None:
 
 
 def test_recorded_durations_balance_shards() -> None:
-    """기록 시간 기준 가장 무거운 조각이 평균보다 15% 넘게 무겁지 않다(crc32 때는 +20%)."""
+    """기록 시간 기준 가장 무거운 조각이 평균보다 15% 넘게 무겁지 않다(crc32 때는 +20%).
+
+    1번 조각은 시험 밖 스텝만큼 먼저 찬 것으로 치므로 그 값을 더해 견준다.
+    """
+    import tests.conftest as shard_conftest
+
     total = len(_shards())
     seconds = json.loads((REPO_ROOT / "tests" / "ci_shard_durations.json").read_text(encoding="utf-8"))["seconds"]
     files = _test_files()
@@ -90,17 +95,41 @@ def test_recorded_durations_balance_shards() -> None:
     loads = [0.0] * total
     for f, shard in plan.items():
         loads[shard - 1] += seconds.get(f, 0.0)
+    loads[0] += shard_conftest._SHARD_ONE_HEAD_START_SECONDS
     assert max(loads) <= sum(loads) / total * 1.15, loads
 
 
+def test_shard_one_carries_less_test_weight_for_its_extra_steps() -> None:
+    """2026-12-01: 1번 조각은 Redis 컨테이너 · Redis 시험 · UI 구조 스텝(CI 약 36초)을 더 진다. 실제 배정에서
+    1번의 시험 무게가 다른 조각보다 그만큼(시간표 초로 100 이상 — 시간표 1초는 CI 0.27 ~ 0.36초) 가벼워야 한다.
+    먼저 찬 값이 15 일 때는 CI 4초어치라 1번이 15번 중 12번 가장 오래 걸렸다. 나머지 조각끼리는 고르다."""
+    import tests.conftest as shard_conftest
+
+    total = len(_shards())
+    table = json.loads((REPO_ROOT / "tests" / "ci_shard_durations.json").read_text(encoding="utf-8"))
+    plan = ci_shard_static_plan(total, _CI_IGNORED)
+    loads = [0.0] * total
+    for path, shard in plan.items():
+        loads[shard - 1] += (
+            table["seconds"].get(path, 0.0) + table["tests"].get(path, 0) * shard_conftest._SHARD_SECONDS_PER_TEST
+        )
+    others = loads[1:]
+    assert min(others) - loads[0] >= 100, loads
+    assert max(others) - min(others) <= max(others) * 0.05, loads
+
+
 def test_test_count_adds_weight(tmp_path, monkeypatch) -> None:
-    """2026-11-29: 기록 초로만 고르게 나눴더니 시험이 1.5배 많은 조각이 CI 에서 55초 더 걸렸다
-    (161 · 208 · 264초). 파일 무게에 시험 개수 × 개당 고정 시간을 더한다."""
+    """기록 초로만 나누면 시험이 훨씬 많은 조각이 더 걸린다(2026-12-01 조각별 측정: 기록 초가 같고 시험만
+    3,852개 많은 조각이 16초 더). 파일 무게에 시험 개수 × 개당 고정 시간을 더한다.
+
+    아래 숫자 예가 흔들리지 않게 두 상수를 이 시험 안에서 못 박는다(실제 값은 측정으로 바뀐다)."""
     import tests.conftest as shard_conftest
 
     table = tmp_path / "durations.json"
     table.write_text(json.dumps({"seconds": {f"tests/{n}.py": 100.0 for n in "abcd"}}), encoding="utf-8")
     monkeypatch.setattr(shard_conftest, "_SHARD_DURATIONS_PATH", str(table))
+    monkeypatch.setattr(shard_conftest, "_SHARD_ONE_HEAD_START_SECONDS", 15.0)
+    monkeypatch.setattr(shard_conftest, "_SHARD_SECONDS_PER_TEST", 0.06)
     files = [f"tests/{n}.py" for n in "abcd"]
     # 개수 무게가 없으면 기록 초만으로 번갈아 나눈다(1번 조각은 15초 먼저 찬 것으로 친다).
     assert ci_shard_plan(files, 2) == {"tests/a.py": 2, "tests/b.py": 1, "tests/c.py": 2, "tests/d.py": 1}
