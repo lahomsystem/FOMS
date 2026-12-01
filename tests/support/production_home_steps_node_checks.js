@@ -168,7 +168,8 @@ const pane = (id) => $(`[data-foms-step-pane="${id}"]`);
   assert.ok(calls.viewer.length >= 1); // 4) 에서 셸 교체를 같은 루트로 흉내 내 두 번 묶였다(실제는 새 루트) — 열림만 본다
   assert.ok(calls.viewer[0].files.length >= 1 && calls.viewer[0].files.every((f) => f.view_url.startsWith('/api/files/view/')), JSON.stringify(calls.viewer));
   // 6) [불량] → 칩 → 불량 API
-  ctx.fetch = (url, opts) => { calls.fetch.push({ url, method: opts.method, body: JSON.parse(opts.body) }); return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ success: true, data: { latest: { reason: '파손' } } }) }); };
+  const keys = []; // Idempotency-Key — 누를 때마다 새 열쇠(같은 요청을 다시 보내면 서버가 한 건으로, 불량 모아 보기 2026-12-01 §4-2)
+  ctx.fetch = (url, opts) => { calls.fetch.push({ url, method: opts.method, body: JSON.parse(opts.body) }); keys.push((opts.headers || {})['Idempotency-Key']); return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ success: true, data: { latest: { reason: '파손' } } }) }); };
   const bot = pane(want.first).querySelector('[data-foms-prod-sheet-page]');
   dispatch(bot.querySelector('[data-foms-sheet-defect-toggle]'), 'click');
   assert.ok(!bot.querySelector('[data-foms-sheet-defect-reasons]').hidden, '칩이 열린다');
@@ -176,6 +177,11 @@ const pane = (id) => $(`[data-foms-step-pane="${id}"]`);
   await flush(); await flush();
   assert.deepStrictEqual(calls.fetch.pop(), { url: `/api/orders/${want.first}/production/defect`, method: 'POST', body: { reason: '파손' } });
   assert.ok(bot.querySelector('[data-foms-sheet-defect-recent]').textContent.includes('최근 불량 · 파손'));
+  dispatch(bot.querySelector('[data-foms-sheet-defect-toggle]'), 'click');
+  dispatch(bot.querySelector('[data-foms-sheet-defect-reason="파손"]'), 'click');
+  await flush(); await flush();
+  calls.fetch.pop();
+  assert.ok(keys.length === 2 && keys.every((k) => typeof k === 'string' && k.length >= 8) && keys[0] !== keys[1], JSON.stringify(keys));
   // 7) [보류] → 사유 창 → 보류 API(주소는 그 줄로 먼저 맞춘다 — 새로고침 뒤 같은 줄)
   dispatch(bot.querySelector('[data-tablet-sheet-action="production-hold"]'), 'click');
   assert.strictEqual(calls.replaceState.pop(), `/erp/production/home?tab=steps&order=${want.first}`);
