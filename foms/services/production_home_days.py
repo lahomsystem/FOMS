@@ -116,7 +116,8 @@ def _home_bucket(key: str, label: str, sub: str, title: str, rows: list[dict[str
     # 같아지게), '시공만' 알림 줄도 '출고'에서 빼 따로 '시공 1'(사장님 2026-12-01 "지방 시공이 있는 날짜 줄에는 '시공' 이라고 별도 카운트 해
     # (상차 와 같이)" — 답 "뒤 숫자에서 빼고 '시공 1' 따로": 출고 + 시공 = 출고 화면 그날 건수). 둘 다 없는 장은 지금처럼 '출고 N건'.
     # 띠 줄 뒤 숫자(whole) = 그날 주문 수에서 알림 줄만 뺀 수 — 상차는 다시 센다(사장님 2026-12-01 "상차는 실제 생산 하는거니깐 카운팅을
-    # 같이 해야" · 답 "'상차 1' 글은 남기기"). 그 아래 작은 글 한 줄(tags) = '상차 1 포함'(숫자 안) · '시공 1'(숫자 밖).
+    # 같이 해야" · 답 "'상차 1' 글은 남기기"). 그 아래 작은 글 한 줄(tags) = '상차 1'(숫자 안) '시공 1'(숫자 밖) — 같은 날 "글을 줄여 한 줄로"
+    # ('포함' 꼬리 · 조각 사이 점을 뺐다).
     # 만들 것(상차 주문도 센다 · 알림 줄은 안 든다) · 막대 · 도면 x/n 은 그대로.
     load, build = sum(1 for r in rows if r.get('ship_kind') == SHIP_LOAD), len(notice_rows)
     ship = len(rows) - load
@@ -124,7 +125,7 @@ def _home_bucket(key: str, label: str, sub: str, title: str, rows: list[dict[str
     bucket = {
         'key': key, 'label': label, 'sub': sub, 'title': title, 'total': total, 'segs': segs, 'bar_rows': bar_rows,
         'load': load, 'build': build, 'ship': ship, 'whole': len(rows),
-        'tags': [{'w': word, 'n': n, 'tail': tail, 'k': ''} for word, n, tail in ((SHIP_LOAD, load, '포함'), (SHIP_BUILD, build, '')) if n],
+        'tags': [{'w': word, 'n': n, 'k': ''} for word, n in ((SHIP_LOAD, load), (SHIP_BUILD, build)) if n],
         'ship_head': ' · '.join([f"출고 {ship}", *head_tags]) if head_tags else f"출고 {ship}건",
         'make': len(make_all), 'make_rows': make_rows, 'elsewhere_rows': [r for r in make_all if r.get('fac_elsewhere')],
         'wait_rows': [r for r in rows if r.get('home_view') == 'wait'],
