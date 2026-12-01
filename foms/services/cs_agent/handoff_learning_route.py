@@ -30,7 +30,8 @@
 모은다(``held`` — 숫자 관문은 지나야 한다). 판정자에게는 가까운 기다리는 말을 회사 지식과 따로 보이고, ``repeat``(그 기다리는 말과
 같은 말)이면 근거를 합친다 — 합친 상담이 두 곳 이상이면 기다리는 말 없이 지금 지식 기준으로 놓을 자리를 한 번 더 묻고 그 답대로
 넣는다(새 지식 · 더함이면 ``promoted``, 같음 · 이미 정함 · 규칙 아님이면 기다리는 말을 버리고 그 코드로 센다, 부딪침이면 카드). 같은
-상담의 되풀이는 근거만 더하고 기다린다(``held``). 바로 반영이 켜져 있든 꺼져 있든 같다. 넣기 처음에 60일 동안 다시 안 나온
+상담의 되풀이는 근거만 더하고 기다린다(``held``). 판정자가 ``adds`` · ``new`` 라고 답해도 다른 상담에서 들은 거의 같은 기다리는 말이
+보인 것 가운데 있으면 되풀이로 본다(:func:`.handoff_learning_held.twin` — 12-01). 바로 반영이 켜져 있든 꺼져 있든 같다. 넣기 처음에 60일 동안 다시 안 나온
 기다리는 말을 버린다.
 
 판정으로 넣는 안(새 지식 · 더함)은 공용 부딪침 관문에 막히지 않는다(같은 일을 판정자가 했다 — 결과는 적힌다). 다른 말 · 고치기가 새
@@ -66,7 +67,7 @@ from foms.services.cs_agent.handoff_learning_gates import (
 )
 from foms.services.cs_agent.handoff_learning_owner import OWNER_REDO, auto_unless_owner, owner_decided
 from foms.services.cs_agent.handoff_learning_place import (
-    ADDS, CONTRADICTS, DECIDED, NOT_RULE, REPEAT, SAME, UNAVAILABLE, UNKNOWN, Placement, learned_vector, place,
+    ADDS, CONTRADICTS, DECIDED, NEW, NOT_RULE, REPEAT, SAME, UNAVAILABLE, UNKNOWN, Placement, learned_vector, place,
 )
 from foms.services.cs_agent.handoff_learning_prompt import DIFFERS, REASON_WORDS, updatable, whole_shown
 from foms.services.cs_agent.handoff_learning_propose import PROPOSED, Proposal, human_only, propose_added
@@ -232,6 +233,9 @@ def _placed(session: Any, raw: dict[str, Any], card: dict[str, Any], *, said: Sa
                     held=waiting)
     session.commit()  # 판정자 부르기가 연 트랜잭션을 닫는다
     wraps = raw.get("op") == UPDATE and bool(_flat(target.text)) and _flat(target.text) in _flat(text)
+    if verdict.verdict in (ADDS, NEW) and not wraps and said.heard < held.MIN_CHATS:  # 판정자가 놓친 되풀이(12-01)
+        again = held.twin(session, waiting, text, said.chats)
+        verdict = verdict if again is None else Placement(REPEAT, again, why=verdict.why)
     ctx = dict(raw=raw, card={**card, "seen": seen}, replies=replies, known=known, approved=approved, pointing=pointing,
                vector=vector, wraps=wraps)
     if verdict.verdict == REPEAT:
