@@ -474,6 +474,11 @@
 .fph-sd__n { text-align: right; white-space: nowrap; }
 .fph-sd__n b { font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; }
 .fph-sd__n small { font-size: calc(12px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-text3); }
+/* 숫자 아래 '상차 N'(사장님 2026-12-01 "가. 숫자 아래 '상차 1'") — 작은 글 한 줄. 두 줄 숫자 칸의 줄 키를 날짜 칸(.fph-sd__d)과 같은
+   1.15 로, 칸 글자 크기를 큰 숫자(b 15px)와 같게 — 첫 줄이 큰 숫자 키(15 × 1.15)로만 잡혀 두 줄 합(15 + 12 · PC 14) × 1.15 가 늘 날짜 칸
+   (16 + 12 · PC 14) × 1.15 보다 낮다. 줄 높이 · 막대 길이 그대로(태블릿 · PC · 폰, 글자 100 · 150% 전후 잰 값은 보고). 상차가 없는 줄은 이 규칙 밖 */
+.fph-sd__n:has(> .fph-sd__ld) { font-size: calc(15px * var(--foms-fs, 1)); line-height: 1.15; }
+.fph-sd__ld { display: block; }
 .fph-strip__f { margin-top: auto; flex-shrink: 0; display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--fph-line); }
 .fph-sf { min-height: 48px; padding: 0 8px; border: 0; background: transparent; color: var(--fph-text2); font: inherit; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 800; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
 .fph-sf small { display: block; font-size: calc(12px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-text3); } /* 안 읽은 수는 둘째 줄(M5) */
