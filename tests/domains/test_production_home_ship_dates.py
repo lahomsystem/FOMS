@@ -336,12 +336,13 @@ def test_E_띠_글과_상차_희망일_표_보통_주문은_그대로(client) ->
     build6 = home_read_model.production_home_day(get_today_kst() + datetime.timedelta(days=6), get_today_kst())["label"]
     assert (f'<span class="fph-due" data-foms-home-due><i>시공</i><b>{build6}</b></span></span>'
             f'<span class="fph-due" data-foms-home-ship><i>상차</i><b>{_md(2)}</b><small>D-2</small></span>') in load
-    # 희망일만 있는 협력사 주문 → 희망일 장(기다림 칸), 시공일 없음 표 + '희망일 M/D'
+    # 희망일만 있는 협력사 주문 → 희망일 장(기다림 칸), 시공일 표 자리에 '희망 M/D' 한 번(사장님 2026-12-01 답 113 — 옛 '시공일 없음' + '희망일 M/D')
     wish = _row_html(_pane(client.get(HOME + f"?day={_iso(7)}&view=day").get_data(as_text=True), _iso(7)),
                      orders["wish"].id)
     assert wish.startswith('<a class="fph-wi has-why" ')  # 기다림 칸은 이미 줄을 넘긴다
-    assert re.search(r'<span class="fph-due is-none" data-foms-home-due><b>시공일 없음</b></span><b class="fph-wi__nm">희망가짜</b>'
-                     rf'<small>[^<]*</small><span class="fph-due" data-foms-home-ship><i>희망일</i><b>{_md(7)}</b></span>', wish)
+    assert re.search(rf'<span class="fph-due is-none" data-foms-home-due><i>희망</i><b>{_md(7)}</b></span><b class="fph-wi__nm">희망가짜</b>'
+                     r'<small>[^<]*</small><span class="fph-wi__why">', wish)
+    assert "data-foms-home-ship" not in wish and "시공일 없음" not in wish
     # 시공일 둘(하나 지남) → 남은 날 장에만, 표는 남은 시공일
     two_pane = _pane(client.get(HOME + f"?day={_iso(4)}&view=day").get_data(as_text=True), _iso(4))
     assert "data-foms-home-ship" not in _row_html(two_pane, orders["two"].id)
@@ -434,10 +435,12 @@ def test_D_PC_작업_시트_머리에_상차_희망일_표(client) -> None:
     ids = {key: order.id for key, order in _six(_partner()).items()}  # 요청 뒤에는 세션이 닫혀 객체를 못 읽는다
     for k, v in PC.items():
         client.set_cookie(k, v, domain="localhost")
-    for key, word, off in (("load", "상차", 2), ("wish", "희망일", 7)):
-        html = client.get(f"/erp/production/sheet/{ids[key]}").get_data(as_text=True)
-        head = re.search(r'<span class="foms-prod-page__due fpc-sheet-due[^"]*" data-foms-pc-due>(.*?)</span>', html).group(1)
-        assert head.endswith(f" · {word} {_md(off)}"), head
+    html = client.get(f"/erp/production/sheet/{ids['load']}").get_data(as_text=True)
+    head = re.search(r'<span class="foms-prod-page__due fpc-sheet-due[^"]*" data-foms-pc-due>(.*?)</span>', html).group(1)
+    assert head.endswith(f" · 상차 {_md(2)}"), head
+    html = client.get(f"/erp/production/sheet/{ids['wish']}").get_data(as_text=True)  # 희망일 = '희망 M/D' 한 번(답 113)
+    head = re.search(r'<span class="foms-prod-page__due fpc-sheet-due[^"]*" data-foms-pc-due>(.*?)</span>', html).group(1)
+    assert head == f"희망 {_md(7)}", head
     plain = client.get(f"/erp/production/sheet/{ids['plain']}").get_data(as_text=True)
     head = re.search(r'<span class="foms-prod-page__due fpc-sheet-due[^"]*" data-foms-pc-due>(.*?)</span>', plain).group(1)
     assert "상차" not in head and "희망일" not in head and head.startswith("시공 ")  # 음성 대조군

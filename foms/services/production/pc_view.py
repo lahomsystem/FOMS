@@ -22,7 +22,7 @@ from foms.services.production.home_step_panel import _hold_reason, _prev_line, _
 from foms.services.production.late_rule import production_late_view
 from foms.services.production.part_access import VIEW_NONE, part_view_mode, steps_lock
 from foms.services.production.part_holders import attach_part_holders
-from foms.services.production.ship_dates import build_day, row_due
+from foms.services.production.ship_dates import SHIP_WISH, build_day, row_due
 from foms.services.production.write_access import can_ack_production_change, can_write_production
 from foms.services.production_home_read_model import (
     production_home_queue_key,
@@ -134,14 +134,18 @@ def _prev_date(row: dict[str, Any]) -> str:
 
 
 def pc_due(row: dict[str, Any], today: datetime.date) -> dict[str, Any]:
-    """① 시공일 칸 — ``{md, rel, state, more, prev, day, mark}``. 시공일이 없으면 md 가 '시공일 없음'(빈칸 아님).
+    """① 시공일 칸 — ``{md, rel, state, more, prev, day, mark[, wish]}``. 시공일이 없으면 md 가 '시공일 없음'(빈칸 아님).
 
     md · rel · 외 n = 진짜 시공일(줄 표 "시공 11/28" 과 같은 날). ``day`` = 늦음 색 · 마우스 글의 기준 날 = 행의 기준 출고일
     (``ship_dates.row_due`` — 띠 · 장과 같은 날, 사장님 2026-11-25 "출고 일정 = 제작 일정"). ``mark`` = 상차 예정일 · 희망일로
-    놓인 주문의 '상차 12/1' · '희망일 12/3'(행의 ``ship_mark``, 없으면 None).
+    놓인 주문의 '상차 12/1'(행의 ``ship_mark``, 없으면 None). 희망일로 놓인 협력사 주문(시공일 미확정)은 md 가 '희망 12/3' · ``wish``
+    True · mark None(사장님 2026-12-01 답 113 — 날짜 줄 · 작업 시트 머리 같은 글, 옛 '시공일 없음' + '희망일 12/3' 두 번).
     """
     build, more = _due_day(row, today)
     mark = row.get('ship_mark')
+    if build is None and mark and mark.get('k') == SHIP_WISH:
+        return {'md': f"희망 {mark['md']}", 'rel': '', 'state': 'none', 'more': 0, 'prev': '', 'day': row_due(row), 'mark': None,
+                'wish': True}
     if build is None:
         return {'md': '시공일 없음', 'rel': '', 'state': 'none', 'more': 0, 'prev': '', 'day': row_due(row), 'mark': mark}
     rel, state = _rel(build, today)
