@@ -16,6 +16,12 @@
 - **이유**: 9월 11일 이후 커밋의 15%(408건)가 이 JSON 을 건드렸고 줄 번호만 맞추는 커밋이 9월 8 → 10월 12 → 11월 42건이었다. 기준이 JSON 인데 그 JSON 을 푸시 전 도구가 자동으로 다시 만들어, 새로 생긴 것이 그대로 새 기준이 됐다(기록 없는 쓰기 라우트 0 → 3건, 정본 밖 주문 직접 쓰기 24 → 34건). 같은 저장소에서 새지 않은 문지기는 시험 코드의 숫자 한 줄인 `_SWALLOW_BASELINE`(180 → 159)뿐이었다. 사용자 결정(12-01, 고른 답 그대로): "진짜로 막게 해요".
 - **영향**: `tests/domains/test_{failopen_inventory,rev_99,state_guard,table_version_counter,confirm_drawing_gate,audit_coverage_inventory}.py`, `tools/harness/*_scan.py` 5개(실행하면 수치만 찍는다), `tools/ops/check_foms_remediation_readiness.py`. 새 쓰기 라우트에 기록을 안 달거나 정본 엔진 밖에서 주문을 직접 고치면 이제 시험이 빨개진다. `pre_push_smoke.ps1` 의 인벤토리 단계는 도구가 없어 `[SKIP]` 으로 지나간다(블록 자체는 PC 에서 지운다). 설계서 `docs/specs/2026-11-30-inventory-no-snapshot_SPEC.md`.
 
+### [2026-12-01] gstack 저장소 복사본 삭제 · 화면 확인은 Playwright
+- **결정**: `.agents/skills/gstack/`(269개)과 `tools/harness/setup_gstack.ps1` 을 지웠다. 브라우저 지침은 "Playwright 로 직접 띄워 화면을 찍어 본다" 하나로 한다(`CLAUDE.md` · `AGENTS.md`). PC 의 gstack 설치본은 저장소 밖이라 그대로다.
+- **왜**: 복사본은 Codex 용 틀뿐이었다(완성본 `SKILL.md` 0개 · 실행 파일 없음 · 부르는 코드 0곳 · 8월 2일 뒤 수정 0건). 9월 11일 뒤 gstack 을 쓴 기록은 browse(9 · 10월)와 design-review(한 번)뿐이고 11월부터는 화면 확인을 전부 Playwright 로 했다. 사용자 결정(복사본 "지워요" · 지침 "Playwright 로 바꿔요").
+- **남은 것**: caveman 은 사용자가 PC 에서 끈 뒤에 `CLAUDE.md` 의 "caveman 보다 우선" 문장과 `skills-lock.json` 을 정리한다(순서를 바꾸면 한자 · 토막 난 말이 돌아올 수 있다).
+- **키워드**: gstack, .agents, Playwright, browse, design-review, caveman · 설계서 `docs/specs/2026-12-01-gstack-copy-removal_SPEC.md`
+
 ### [2026-11-30] 하네스 걷어내기 3차 — 부르는 곳 없는 도구 · 쓰기 전용 기록 · Cursor 용 훅 삭제
 - **키워드**: 하네스, ablation, 걷어내기, Cursor, SESSION_LOG, EDIT_LOG, COMPACT_CHECKPOINT, ctx_gate, 인벤토리, perf 스킬
 - **결정**: ① 부르는 곳이 없는 도구 · 문서(문서 꾸러미 도구와 프로필, `.agents/workflows`, `audit_skills.py`, `ptc_workspace_*.ps1`, 운영 안내서, `/status` 명령)를 지웠다. ② Claude 훅에서 `SESSION_LOG` · `EDIT_LOG` · 압축 전 체크포인트 · Stop 훅의 인벤토리 다시 만들기를 뺐다. ③ Cursor 용 훅 11개 · 규칙 5개를 지우고 성능 점검 스킬은 `.claude/skills/` 로 옮겼다. `ctx_gate` 는 그대로 둔다.
