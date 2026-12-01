@@ -253,6 +253,22 @@ def test_tombstone_included(app):
     assert t["deleted_md"] == f"{today.month}/{today.day}"
 
 
+def test_tombstone_day_is_korean_date_like_date_tab_cancel_row(app):
+    """지운 때(UTC 글)의 날 — 한국 시각 날로 쓴다. 한국 0 ~ 9시에 지운 주문이 하루 앞으로 보였다(UTC 날을 그대로 씀, 2026-12-01).
+    날짜 장 '취소' 줄(cancel_rows._cancel_md)과 같은 날이어야 한다 — 같은 주문이 두 탭에서 다른 날로 보이면 안 된다."""
+    from foms.services.production.cancel_rows import _cancel_md
+
+    today = get_today_kst()
+    yesterday = today - datetime.timedelta(days=1)
+    stamps = {f"{yesterday:%Y-%m-%d} 18:00:00": today,  # 한국 오늘 03:00 — 예전엔 어제로 보였다
+              f"{yesterday:%Y-%m-%d} 14:59:59": yesterday,  # 한국 어제 23:59:59(경계 바로 앞 — 음성 대조군)
+              f"{today:%Y-%m-%d} 12:00:00": today}  # 한국 오늘 21:00(예전에도 맞던 것)
+    ids = {stamp: _make_order(stage="생산", status="DELETED", deleted_at=stamp).id for stamp in stamps}
+    by_id = {t["id"]: t["deleted_md"] for t in collect_production_tombstones(db_session, None, False)}
+    for stamp, day in stamps.items():
+        assert by_id[ids[stamp]] == f"{day.month}/{day.day}" == _cancel_md(stamp), stamp
+
+
 def test_tombstone_without_run_is_wait_bucket(app):
     """PRODUCTION 이지만 current run 이 없던 주문의 묘비는 제작대기(음성 대조군)."""
     today = get_today_kst()
