@@ -16,6 +16,12 @@
 - **지킬 것**: 가짜 날짜 점검에서 늘 나오는 3개(`test_guard_push_effective_repo.py` 2개 · `test_order_change_reason_api.py::test_stats_counts_by_code_and_skipped`)는 도구 탓이다 — 진짜 시계(`git` · DB 기록 시각)와 가짜 파이썬 시계가 섞여서 그렇다. 점검에 쓴 `time-machine` 은 저장소 의존성에 넣지 않았다.
 - **키워드**: 날짜 폭탄, time bomb, time-machine, FUTURE_NOW, now_utc_naive, get_today_kst, _JUST_PASSED_DAYS, _resolve · 기록 `docs/plans/2026-12-01-test-date-bombs-audit.md`
 
+### [2026-12-01] caveman 을 PC 에서 지우고 저장소의 "caveman 보다 우선" 덧말 · skills-lock.json 삭제
+- **결정**: PC 의 caveman 플러그인 · 전역 스킬과 gstack 설치본(스킬 9종 · 종료 훅 · `~/.gstack`)을 지웠다(PC 세션). 저장소에서는 `CLAUDE.md` 4 · 5행의 "압축 스킬(caveman)의 축약 지시보다 이 규칙이 우선한다" 덧말 두 군데, `skills-lock.json`, 최상위 허용 목록의 그 줄, `.gitignore` 주석의 낱말을 지웠다. "한자 금지"와 "한국 원어민 말투" 규칙 본문은 그대로다.
+- **왜**: 사용자 결정(그대로) "니가 gstack, caveman 필요없으면 pc에서 지워" → "caveman, gstack 다 삭제 됐어". caveman 은 답을 줄여 쓰게 하는 플러그인이라 한글 말투 규칙과 부딪혀 덧말로 눌러 왔다(2026-08-28 한자 섞임, 11-29 원어민 말투 지시). 저장소에서 caveman 을 실행하거나 읽는 코드는 0곳, 켜져 있어야 통과하는 시험도 0곳이었다.
+- **지킨 순서**: PC 에서 지워진 것을 사용자 말과 PC 세션 기록으로 확인한 뒤에 덧말을 지웠다. 거꾸로 하면 PC 세션에서 한자 · 토막 난 말이 돌아올 수 있었다. 이로써 05-28 의 caveman 결정 둘(기본 응답 방식 · gstack + caveman 경계)과 09-10 의 "caveman 유지"는 끝났다.
+- **키워드**: caveman, skills-lock.json, 압축 스킬, 한자 금지, 원어민 말투, gstack · 설계서 `docs/specs/2026-12-01-caveman-traces-removal_SPEC.md`
+
 ### [2026-12-01] CI 1번 조각의 먼저 찬 값 15 → 130 · 시험 개당 값 0.06 → 0.015 · 시간표는 리눅스에서 잰다
 - **결정**: `tests/conftest.py` 의 `_SHARD_ONE_HEAD_START_SECONDS` 를 15 → 130, `_SHARD_SECONDS_PER_TEST` 를 0.06 → 0.015 로 바꾸고, `tests/ci_shard_durations.json` 을 리눅스 · 일꾼 넷에서 다시 잰 값(1,669 파일 · 시험 24,249개)으로 바꿨다. 사용자 결정(고른 답 그대로): "시작, 초록이면 합치기".
 - **왜**: 새 방식 CI 15번에서 1번 조각이 12번 가장 오래 걸렸다(작업 중앙값 240 · 184 · 216초). 1번만 지는 Redis 컨테이너 · Redis 시험 · UI 구조 스텝이 약 36초인데, 15 는 시간표 초 단위라 CI 로는 4초어치였다(시간표 1초 = CI 0.27 ~ 0.3초). 값을 바꾸면 파일 1,000여 개가 조각을 옮기는데, 0.06 으로는 새 배정이 어긋났다 — 무게가 같다는 두 조각이 152 대 132초. 0.06 은 11-29 CI 한 번에서 뽑은 값이었고, 같은 코드도 러너에 따라 1.65배까지 벌어진다.
@@ -37,7 +43,7 @@
 ### [2026-12-01] gstack 저장소 복사본 삭제 · 화면 확인은 Playwright
 - **결정**: `.agents/skills/gstack/`(269개)과 `tools/harness/setup_gstack.ps1` 을 지웠다. 브라우저 지침은 "Playwright 로 직접 띄워 화면을 찍어 본다" 하나로 한다(`CLAUDE.md` · `AGENTS.md`). PC 의 gstack 설치본은 저장소 밖이라 그대로다.
 - **왜**: 복사본은 Codex 용 틀뿐이었다(완성본 `SKILL.md` 0개 · 실행 파일 없음 · 부르는 코드 0곳 · 8월 2일 뒤 수정 0건). 9월 11일 뒤 gstack 을 쓴 기록은 browse(9 · 10월)와 design-review(한 번)뿐이고 11월부터는 화면 확인을 전부 Playwright 로 했다. 사용자 결정(복사본 "지워요" · 지침 "Playwright 로 바꿔요").
-- **남은 것**: caveman 은 사용자가 PC 에서 끈 뒤에 `CLAUDE.md` 의 "caveman 보다 우선" 문장과 `skills-lock.json` 을 정리한다(순서를 바꾸면 한자 · 토막 난 말이 돌아올 수 있다).
+- **남은 것**: 없음 — caveman 은 같은 날 PC 에서 지웠고 저장소 흔적도 정리했다(위 결정).
 - **키워드**: gstack, .agents, Playwright, browse, design-review, caveman · 설계서 `docs/specs/2026-12-01-gstack-copy-removal_SPEC.md`
 
 ### [2026-11-30] 하네스 걷어내기 3차 — 부르는 곳 없는 도구 · 쓰기 전용 기록 · Cursor 용 훅 삭제
@@ -365,6 +371,7 @@
 - **영향**: `~/.claude/skills/gstack`, `~/.cursor/skills`, `~/.codex/skills`, `.agents/skills`, `tools/harness/cleanup_global_skills.ps1`, `tools/harness/setup_gstack.ps1`, `tools/harness/run_gstack_qa.ps1`, `tools/harness/run_codex.ps1`
 
 ### [2026-05-28] Caveman default agenting style
+- **끝남(2026-12-01)**: caveman 을 PC 에서 지우고 저장소 흔적을 정리했다 — 위 [2026-12-01] 결정.
 - **키워드**: caveman, token, response-style, cursor, claude, codex, bundles
 - **결정**: `caveman`을 수동 호출용 skill에만 두지 않고 FOMS 기본 응답 스타일로 승격한다. `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/00-project-context.mdc`, 새 `.cursor/rules/20-caveman-default.mdc`, harness manifest/profile/bundle에 반영한다.
 - **이유**: 웹 리서치상 caveman은 내부 추론이 아니라 agent-visible prose 절감 도구이며, 항상 적용하려면 skill 설치만으로는 부족하고 상위 규칙/세션 컨텍스트가 필요하다. 단, 보안 경고·파괴적 작업·migration·data deletion·force push·production deploy에서는 full clarity가 우선한다.
