@@ -60,7 +60,7 @@ Flask 3.1 + PostgreSQL + R2 + Railway (Web×2, Worker×1)
 - [2026-09-10] **추가결제 행 `주문 만듦` 배지 접기 + ERP 도크 예약금 카드 → 결제 금액 한 줄(PR #341 · production `a1ec42996`)** — 사용자 지시(#5206 김도희). 서버 판정 `foms_badge_hidden`, 도크는 서버 `relation_label`·`live_total_display` 두 노드만(설명문 전부 제거) · 워크벤치 정리 계획 카드·검색 붙이기·완료 패널도 같은 규칙(PR #342 · production `89561e10a`) · 09-11 dock.py 옛 예약금 키·헬퍼 제거(PR #348 · production `ee4526737`). 원장 `docs/plans/2026-09-10-addon-badge-dock-brief.md`. 스테이징 QA PASS 후 승격
 
 
-## 최근 완료 (최대 5개)
+## 최근 완료 (2026-12-01 부터 더 적지 않는다 — git log · PR 참조)
 - [2026-10-26] **AS 재접수 PUSH 옛 문구·사진 사라짐 핫픽스(PR #630 · production `be0f7757`)** — 현재 접수=마지막 접수, 재접수 때 사진 이월
 - [2026-10-28] **협력사 1~6·18·19 운영 완료(#577~#619·#646·#648·#650)** — 새 주문·사진·입력 칸·희망 시공일·시공 달력·사진 연결 · 저장하면 바로 도면·도면 확인 2단계·AS 알림(CS)·희망일도 시공 건수·출고가. SPEC `2026-10-19-partner-foms-mode` §18·§19
 - [2026-10-22] **생산 단계 새 도면 확정 대기를 도면 작업실·현재 작업 칸에(PR #621·#624·#625 · production `d1f65fd9`)** — 주문 5625. 휴대폰 목록 카드도 [도면 작업실 열기], 작업실 기본 목록 맨 앞. 작업실 목록에 고객컨펌·생산 단계 TRANSFERRED 포함, 대시보드 [도면 작업실 열기], 막힘 문구 영업 이름은 배정 표. 스테이징 실화면 확인. 잔여: 확정 전 고객 발송 순서(설계 필요)
@@ -327,7 +327,7 @@ Flask 3.1 + PostgreSQL + R2 + Railway (Web×2, Worker×1)
 - [x] 출고 대시보드 시공자 그룹 파스텔 색상 확인 (temp QA shipment UI에서 `시공1` light-blue pastel 그룹 스타일 확인)
 - [x] 성능 최적화(Phase) 전반 체감 속도 향상 확인 (temp QA 기준 `/erp/measurement`, `/map_view`, `/api/generate_map`, `/api/map_data` timing smoke 재확인)
 
-## 핵심 모듈 (최근 수정)
+## 핵심 모듈 (2026-12-01 부터 더 적지 않는다)
 | 파일 | 역할 |
 |------|------|
 | `docs/plans/2026-04-13-wave4-batch*-run-record.md` | Wave 4 Web/page slice 실행 기록(B0~B7). pilot `cs` + dashboard winner `production`; `foms/web/cs|production` 정본, `apps/erp_*_page` thin alias; W4-B7 defer·continuation |

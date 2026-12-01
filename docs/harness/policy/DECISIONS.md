@@ -16,6 +16,16 @@
 - **지킬 것**: 가짜 날짜 점검에서 늘 나오는 3개(`test_guard_push_effective_repo.py` 2개 · `test_order_change_reason_api.py::test_stats_counts_by_code_and_skipped`)는 도구 탓이다 — 진짜 시계(`git` · DB 기록 시각)와 가짜 파이썬 시계가 섞여서 그렇다. 점검에 쓴 `time-machine` 은 저장소 의존성에 넣지 않았다.
 - **키워드**: 날짜 폭탄, time bomb, time-machine, FUTURE_NOW, now_utc_naive, get_today_kst, _JUST_PASSED_DAYS, _resolve · 기록 `docs/plans/2026-12-01-test-date-bombs-audit.md`
 
+### [2026-12-01] 작업 이력 문서(AI_CHANGELOG)를 더 적지 않는다 — 기록은 커밋 메시지와 PR 본문
+- **결정**: `docs/AI_CHANGELOG.md` 에 작업마다 줄을 더하던 일을 그만둔다. `docs/AI_STATUS.md` 는 세션이 읽는 상단 40줄(진행 중 · 알려진 이슈)만 고치고 "최근 완료" · "핵심 모듈" 절은 더 쌓지 않는다. 옛 내용은 지우지 않는다. 사용자 결정(그대로): "이력 문서 그만 쓰기".
+- **왜**: 이력 문서는 27만 자 · 207줄로 "최근 20개만" 규칙을 넘겨 쌓였고, 줄마다 적는 내용이 커밋 메시지 · PR 본문과 같다. 9월 11일 뒤 커밋의 20%가 현재 상태 문서를 건드렸고, 여러 창이 같은 표 첫 줄에 줄을 더해 PR 끼리 충돌했다(12-01 에는 기록 커밋 때문에 운영 cherry-pick 이 막혔다).
+- **지킬 것**: 이력 문서의 줄을 옮기거나 지우지 않는다 — 사고 문서(`docs/incidents/`)가 줄 번호로 인용한다. 상단 40줄 4,000자 예산 시험은 그대로다. 결정은 계속 이 문서에 적는다.
+- **키워드**: AI_CHANGELOG, AI_STATUS, 기록 방식, 작업 이력 · 설계서 `docs/specs/2026-12-01-record-method_SPEC.md`
+### [2026-12-01] 지침 마저 줄이기 — AGENTS.md 의 "모든 IDE · 모든 LLM" 틀 · 문제 수정 정책 5줄 · 겹치는 기본 정보
+- **결정**: `AGENTS.md` 를 "Claude Code 세션이 `CLAUDE.md` 다음으로 읽는 절차 문서"로 고쳐 적고, Cursor · Codex 구절, 문제 수정 정책 5줄(두 줄로), `CLAUDE.md` 와 겹치는 스택 · 배포 · 커밋 줄을 지웠다. `CLAUDE.md` 의 "서브에이전트 보고는 주장이다" 줄과 `LONG_TASK_PROMPTS_EASY.md`(169줄)를 지웠다. 사용자 결정(그대로): "시작, 초록이면 합치기" · 쉬운 판 "안 써요, 지워요".
+- **왜**: 지운 글은 모델이 기본으로 하는 일(근본 원인 수정 · 에러 삼키지 않기 · 위임 결과 직접 확인)을 다시 시키거나, 11-30 에 지운 Cursor · Codex 장치를 전제로 한 글이다. 9월 실험에서 지침을 뺀 쪽도 품질이 같았고, 사실까지 뺀 쪽만 31% 느렸다 — 그래서 사실(푸시 · 승격 절차, 성능 가드, 인코딩 계약, 계정 규칙, 프로젝트 고유 코딩 규약)은 글자 그대로 남겼다.
+- **키워드**: AGENTS.md, CLAUDE.md, 문제 수정 정책, LONG_TASK_PROMPTS_EASY, 지침 다이어트 · 설계서 `docs/specs/2026-12-01-guideline-trim_SPEC.md`
+
 ### [2026-12-01] caveman 을 PC 에서 지우고 저장소의 "caveman 보다 우선" 덧말 · skills-lock.json 삭제
 - **결정**: PC 의 caveman 플러그인 · 전역 스킬과 gstack 설치본(스킬 9종 · 종료 훅 · `~/.gstack`)을 지웠다(PC 세션). 저장소에서는 `CLAUDE.md` 4 · 5행의 "압축 스킬(caveman)의 축약 지시보다 이 규칙이 우선한다" 덧말 두 군데, `skills-lock.json`, 최상위 허용 목록의 그 줄, `.gitignore` 주석의 낱말을 지웠다. "한자 금지"와 "한국 원어민 말투" 규칙 본문은 그대로다.
 - **왜**: 사용자 결정(그대로) "니가 gstack, caveman 필요없으면 pc에서 지워" → "caveman, gstack 다 삭제 됐어". caveman 은 답을 줄여 쓰게 하는 플러그인이라 한글 말투 규칙과 부딪혀 덧말로 눌러 왔다(2026-08-28 한자 섞임, 11-29 원어민 말투 지시). 저장소에서 caveman 을 실행하거나 읽는 코드는 0곳, 켜져 있어야 통과하는 시험도 0곳이었다.
