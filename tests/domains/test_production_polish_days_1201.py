@@ -9,6 +9,8 @@
 * D7: 글자 130% 에서 늦음 글 "… 아직 시작 전"의 '전' 한 글자만 다음 줄로 넘어갔다 → 끝 낱말이 한 글자면 앞 낱말과 붙인다(&nbsp;).
 * 답 113: 희망일로 놓인 협력사 주문(시공일 미확정)의 글이 작업 시트 머리 '시공 미정'(PC '시공 시공일 없음 · 희망일 12/3') ↔ 날짜 줄
   '시공일 없음' + '희망일 12/3' 으로 달랐다 → 두 곳(PC 줄 포함) 모두 '희망 12/3' 한 번. 확정 · 협력사 아님 · 희망일 없음은 그대로.
+* 답 115: 지방 주문은 상차일 장에 놓여 그 장 '출고 N건'이 출고 화면 그날 건수보다 많았다 → '출고 9 · 상차 1'로 나눠 적는다.
+  상차 없는 장은 '출고 N건' 그대로 · '시공만' 알림 줄은 '출고'에 셈 · 만들 것 · 띠 숫자 · 도면 x/n 그대로.
 
 이름은 지어낸 값이다.
 """
@@ -297,3 +299,29 @@ def test_113_pc_due_cell_values():
     assert none["md"] == "시공일 없음" and not none.get("wish")
     load = pc_due({"structured_data": {}, "build_day": None, "ship_due": None, "ship_mark": {"k": "상차", "md": "12/2"}}, today)
     assert load["md"] == "시공일 없음" and load["mark"] == {"k": "상차", "md": "12/2"}
+
+
+# ── 답 115 상차일 장 '출고 9 · 상차 1' ─────────────────────────────────────────────────────────
+
+
+def test_115_loading_day_head_splits_ship_and_load(client):
+    _login(client, lead=True)
+    _order("시공일가짜", _iso(2))
+    _order("시공이가짜", _iso(2))
+    _order("지방상차가짜", _iso(5), regional=True, loading=_iso(2))  # 상차일(+2) 장에 놓임, 시공은 +5
+    html = client.get(HOME + f"?day={_iso(2)}").get_data(as_text=True)
+    pane = html.split(f'data-foms-home-daypane="{_iso(2)}"')[1]
+    assert _head(pane).startswith("출고 2 · 상차 1 · 만들 것 3 · ")
+    strip = html.split(f'data-foms-home-daybtn="{_iso(2)}"', 1)[1]
+    assert re.search(r'<span class="fph-sd__n"><b>3</b><small> / 3</small></span>', strip)  # 띠 '만들 것 / 전체' 그대로
+
+
+def test_115_control_plain_day_and_build_only_notice_count_as_ship(client):
+    """대조군: 상차 없는 장은 '출고 N건' 그대로 · 지방 주문의 시공일 장('시공만' 알림 줄)은 지금처럼 '출고'에 센다."""
+    _login(client, lead=True)
+    _order("시공일가짜", _iso(5))
+    _order("지방상차가짜", _iso(5), regional=True, loading=_iso(2))
+    assert _head(_pane(client, _iso(5))).startswith("출고 2건 · 만들 것 1 · ")
+    client.set_cookie("foms_ptr", "fine")
+    pc = client.get(HOME + f"?day={_iso(2)}&view=day").get_data(as_text=True)
+    assert "<small>출고 0 · 상차 1 · 만들 것 1" in pc  # PC 장 머리도 같은 글

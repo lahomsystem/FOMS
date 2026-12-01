@@ -115,8 +115,12 @@ def _home_bucket(key: str, label: str, sub: str, title: str, rows: list[dict[str
     # 살아 있는 섞인 주문은 '제작 완료' 묶음으로, 남의 공장 장만 있는 줄은 만들 것 묶음 끝 작은 머리 아래(elsewhere_rows)로.
     make_all = sorted((r for r in rows if r.get('home_view') == 'prod' and not r.get('fac_done')), key=_make_sort_key)
     make_rows = [r for r in make_all if not r.get('fac_elsewhere')]
+    # 장 머리 건수 글 — 상차일에 놓인 지방 주문은 따로 '출고 9 · 상차 1'(사장님 2026-12-01 답 115: '출고' 숫자가 출고 화면 그날 건수와
+    # 같아지게). 상차가 없는 장은 지금처럼 '출고 N건'. '시공만' 알림 줄은 지금처럼 '출고'에 센다. total · 만들 것 · 막대 · 도면 x/n 은 그대로.
+    load = sum(1 for r in rows if r.get('ship_kind') == SHIP_LOAD)
     bucket = {
         'key': key, 'label': label, 'sub': sub, 'title': title, 'total': total, 'segs': segs, 'bar_rows': bar_rows,
+        'load': load, 'ship_head': f"출고 {total - load} · 상차 {load}" if load else f"출고 {total}건",
         'make': len(make_all), 'make_rows': make_rows, 'elsewhere_rows': [r for r in make_all if r.get('fac_elsewhere')],
         'wait_rows': [r for r in rows if r.get('home_view') == 'wait'],
         'done_rows': [r for r in rows if r.get('home_view') == 'done' or r.get('fac_done')], 'notice_rows': notice_rows,
