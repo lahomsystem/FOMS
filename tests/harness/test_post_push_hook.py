@@ -60,7 +60,8 @@ def test_gh_pr_merge_targets_production() -> None:
     assert proc.returncode == 0, proc.stderr
     ctx = json.loads(proc.stdout.strip())["hookSpecificOutput"]["additionalContext"]
     assert "production" in ctx
-    assert "HEAD production" in ctx  # production 은 명시 인자 안내
+    # production 은 push CI 가 없다 — 배포 대조 도구로 안내(2026-11-02 설계서 F3)
+    assert "check_deploy_drift.py --target production" in ctx and "HEAD production" not in ctx
 
 
 def test_non_push_command_emits_nothing() -> None:
@@ -117,7 +118,42 @@ def test_git_push_production_injects_production() -> None:
     assert proc.returncode == 0, proc.stderr
     ctx = json.loads(proc.stdout.strip())["hookSpecificOutput"]["additionalContext"]
     assert "production" in ctx
-    assert "HEAD production" in ctx
+    assert "check_deploy_drift.py --target production" in ctx
+
+
+def _gate_text(command: str, pushed: str) -> str:
+    proc = _run_payload(
+        {
+            "tool_name": "Bash",
+            "tool_input": {"command": command},
+            "tool_response": {"stdout": "", "stderr": f"To github.com\n   a..b  {pushed}"},
+        }
+    )
+    assert proc.returncode == 0, proc.stderr
+    return json.loads(proc.stdout.strip())["hookSpecificOutput"]["additionalContext"]
+
+
+def test_work_branch_push_says_its_name_and_that_no_ci_runs() -> None:
+    """2026-12-01: 작업 가지로 푸시할 때마다 "push 감지 (deploy)" 라며 없는 CI 와 Railway 배포를 확인하라고 했다.
+    FOMS CI 는 deploy · main 푸시와 PR 에서만 돈다 — 작업 가지 푸시의 검사 실행은 0건이었다."""
+    ctx = _gate_text("git push -u origin harness-cleanup-1130", "harness-cleanup-1130 -> harness-cleanup-1130")
+    assert "push 감지 (harness-cleanup-1130)" in ctx and "push 감지 (deploy)" not in ctx
+    assert "CI 가 돌지 않는다" in ctx and "check_deploy_drift" not in ctx
+    assert "ci_watch.py HEAD harness-cleanup-1130 --quick" in ctx  # PR 이 있으면 그 CI 를 본다
+    # 다른 이름으로 올려도 목적지 가지를 말한다
+    assert "push 감지 (ci-speed-1201)" in _gate_text("git push origin HEAD:ci-speed-1201", "HEAD -> ci-speed-1201")
+
+
+def test_deploy_and_unnamed_pushes_keep_the_deploy_gate() -> None:
+    """deploy 로 가는 푸시와 가지를 적지 않은 푸시는 지금처럼 deploy 게이트(CI + 배포 확인)를 받는다."""
+    for command, pushed in (("git push origin deploy", "deploy -> deploy"),
+                            ("git push origin HEAD:deploy", "HEAD -> deploy"),
+                            ("git push", "deploy -> deploy"),
+                            ("git push origin HEAD", "deploy -> deploy"),
+                            ("git push origin deploy harness-cleanup-1130", "deploy -> deploy")):
+        ctx = _gate_text(command, pushed)
+        assert "push 감지 (deploy)" in ctx and "check_deploy_drift.py" in ctx, command
+        assert "`python tools/harness/ci_watch.py`" in ctx, command
 
 
 def test_echo_payload_with_push_string_is_not_gated() -> None:

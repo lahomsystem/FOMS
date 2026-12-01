@@ -241,7 +241,7 @@ docs/
 - **Git 커밋**: Win11 인코딩 → `git commit -F 파일경로` 사용 (`-m "한글"` 금지)
 - **셸**: Claude Code = bash / 저장소 표준 = PowerShell 5.x
 - **앱 검증**: `python -c "import app; print('APP_OK')"`
-- **브라우저**: 수동 = Cursor browser MCP / 자동 = gstack browse
+- **브라우저**: Playwright 로 직접 띄워 화면을 찍어 본다
 - **현장 사용자**: 한국어만, 한국 모바일 (안드로이드 + iPhone), 한국 도메인 (kakao 지도, 010 전화)
 - **현재 미해결 tech-debt**: 다크모드 (Sprint 6), 1px 오프바이원 breakpoint (992/993), `!important` 493회
 

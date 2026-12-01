@@ -1,8 +1,8 @@
 """SHELL_GUARD_LOG 캡·월별 보관 계약 (ablation v2 §5, 2026-09-10).
 
 300행 캡은 관측창이 사흘뿐이라 가드 실효를 판정할 수 없었다(원장 §3). 캡을 3,000행으로
-올리고, 밀려난 행은 행의 월별 보관 파일로 옮겨 잃지 않는다. Claude·Cursor 훅 2종은
-같은 writer(`tools/harness/guard_log.py`)를 쓴다 — 캡을 두 곳에서 따로 관리하지 않는다.
+올리고, 밀려난 행은 행의 월별 보관 파일로 옮겨 잃지 않는다. 가드 훅은
+공용 writer(`tools/harness/guard_log.py`)를 쓴다 — 캡을 훅 안에서 따로 관리하지 않는다.
 """
 from __future__ import annotations
 
@@ -68,9 +68,9 @@ def test_resolve_log_dir_prefers_env(monkeypatch: pytest.MonkeyPatch, tmp_path: 
     assert Path(gl.resolve_log_dir("C:/x")) == Path("C:/x/docs/harness/logs")
 
 
-def test_claude_and_cursor_hooks_share_the_writer() -> None:
-    """두 훅 모두 공용 writer 를 쓰고 자체 캡 상수를 갖지 않는다."""
-    for rel in (".claude/hooks/guard_shell.py", ".cursor/hooks/guard_shell.py"):
+def test_guard_hook_uses_the_shared_writer() -> None:
+    """가드 훅은 공용 writer 를 쓰고 자체 캡 상수를 갖지 않는다."""
+    for rel in (".claude/hooks/guard_shell.py",):
         src = (REPO_ROOT / rel).read_text(encoding="utf-8")
         assert "append_guard_row" in src, rel
         assert "_LOG_CAP" not in src, f"{rel} 가 자체 캡을 갖는다"

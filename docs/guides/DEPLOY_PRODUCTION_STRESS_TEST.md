@@ -2,7 +2,7 @@
 
 > **목적:** `lahom-dev`(deploy)와 `lahom-production`(운영)을 **동일 시나리오**로 반복 실행해 어느 쪽이 빠른지, 느린 **층**(서버 TTFB / DB / SW / JS)을 분리하고 개선 우선순위를 정한다.
 >
-> SSOT 측정 ladder: [`ERP_SLOWDOWN_RADAR.md`](ERP_SLOWDOWN_RADAR.md) · [`measurement-ladder.md`](../../.cursor/skills/perf-audit/references/measurement-ladder.md)
+> SSOT 측정 ladder: [`ERP_SLOWDOWN_RADAR.md`](ERP_SLOWDOWN_RADAR.md) · [`measurement-ladder.md`](../../.claude/skills/perf-audit/references/measurement-ladder.md)
 
 ---
 
@@ -19,7 +19,7 @@
 - 동일 ERP 계정 (`FOMS_STAGING_USERNAME` / `FOMS_STAGING_PASSWORD` — 운영 계정은 **read-only·낮은 concurrency** 권장)
 - 동일 뷰포트: desktop **1920×1080** (모바일 테스트 시 **390×844** 별도 세션)
 - 동일 탭 순서 (아래 § 시나리오 A)
-- **헤드리스 Playwright/gstack browse 단독으로 SW 결론 내리지 않음** — Real Chrome(`cursor-ide-browser`) 필수
+- **헤드리스 Playwright 단독으로 SW 결론 내리지 않음** — 실제 Chrome 필수
 
 ---
 

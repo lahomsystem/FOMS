@@ -56,17 +56,7 @@ static/uploads/*
 !.vscode/settings.json
 !.vscode/extensions.json
 !.vscode/launch.json
-!.cursor/
-.cursor/*
-!.cursor/hooks.json
-!.cursor/agents/
-!.cursor/agents/**
-!.cursor/hooks/
-!.cursor/hooks/**
-!.cursor/rules/
-!.cursor/rules/**
-!.cursor/skills/
-!.cursor/skills/**
+.cursor/
 *.swp
 *.swo
 
@@ -136,28 +126,9 @@ docs/context/analysis/browser_audit_*/
 tools/request_log.txt
 tools/research_center/.tmp_*
 
-# gstack setup/runtime generated artifacts
-.agents/skills/gstack-*/
-.agents/skills/gstack/.agents/
-.agents/skills/gstack/.cursor/
-.agents/skills/gstack/.factory/
-.agents/skills/gstack/.kiro/
-.agents/skills/gstack/.openclaw/
-.agents/skills/gstack/.opencode/
-.agents/skills/gstack/.slate/
-.agents/skills/gstack/node_modules/
-.agents/skills/gstack/bun.lock
-.agents/skills/gstack/SKILL.md
-.agents/skills/gstack/*/SKILL.md
-.agents/skills/gstack/**/SKILL.md
-.agents/skills/gstack/bin/*.exe
-.agents/skills/gstack/browse/dist/
-.agents/skills/gstack/design/dist/
-# caveman: use global ~/.codex|~/.cursor|~/.claude skills; avoid repo duplicates in Codex UI
-.agents/skills/caveman/
-.agents/skills/caveman-*/
-.agents/skills/cavecrew/
-.cursor/hooks/__pycache__/
+# 저장소 쪽 스킬 복사본(.agents/skills/gstack)은 2026-12-01 에 지웠다. PC 에 남은 옛 생성물
+# (node_modules · dist · 만든 SKILL.md)이 변경으로 뜨지 않게 폴더째 무시한다.
+.agents/
 .gstack/
 
 Add In Program/FOMSBrainDesigner/node_modules/

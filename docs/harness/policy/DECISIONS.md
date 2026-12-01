@@ -10,6 +10,122 @@
 
 ---
 
+### [2026-12-01] 길을 거치는 시험은 길의 시계를 합성 날짜에 묶는다 · 연초에 말한 연말 날은 지난 일
+- **결정**: ① 화면 · API 길(route)을 거치는 시험이 고정 날짜의 합성 재료를 쓰면, 그 길 모듈이 읽는 시계(`now_utc_naive` · `get_today_kst`)를 합성 재료의 날짜에 묶는다(monkeypatch). 해 · 날짜를 글자로 못 박아 견주지 않고, 한도에 걸리는 날짜는 오늘에서 계산한다. ② 상담 글의 해 없는 'M월 D일'은 올해 그 날이 아직 오지 않았어도 작년 같은 날이 지난 지 30일 안이면 날짜로 읽지 않는다(`foms/services/cs_agent/graft_step.py` `_JUST_PASSED_DAYS`). 해를 적은 글은 적힌 대로 읽는다.
+- **왜**: 서비스 함수는 `today=` · `now=` 를 받지만 길은 실제 시계를 넘긴다. 그래서 합성 날짜에서 날이 멀어지면 시험이 누구에게나 깨진다 — 11-30 에 승인 대기 화면 시험 3개가 그랬고, 가짜 날짜 일곱 개로 전체를 돌리니 2027-01-01 · 03-23 · 06-01 · 07-07 에 터질 것이 넷 더 있었다. ②는 그 점검이 드러낸 앱 동작이다: 1월 2일의 '12월 30일'을 올해 12월 30일로 읽어 AS 방문 옮기기를 제안했다. 사용자 결정(고른 답 그대로): "지난 날로 읽게 고쳐요".
+- **지킬 것**: 가짜 날짜 점검에서 늘 나오는 3개(`test_guard_push_effective_repo.py` 2개 · `test_order_change_reason_api.py::test_stats_counts_by_code_and_skipped`)는 도구 탓이다 — 진짜 시계(`git` · DB 기록 시각)와 가짜 파이썬 시계가 섞여서 그렇다. 점검에 쓴 `time-machine` 은 저장소 의존성에 넣지 않았다.
+- **키워드**: 날짜 폭탄, time bomb, time-machine, FUTURE_NOW, now_utc_naive, get_today_kst, _JUST_PASSED_DAYS, _resolve · 기록 `docs/plans/2026-12-01-test-date-bombs-audit.md`
+
+### [2026-12-01] caveman 을 PC 에서 지우고 저장소의 "caveman 보다 우선" 덧말 · skills-lock.json 삭제
+- **결정**: PC 의 caveman 플러그인 · 전역 스킬과 gstack 설치본(스킬 9종 · 종료 훅 · `~/.gstack`)을 지웠다(PC 세션). 저장소에서는 `CLAUDE.md` 4 · 5행의 "압축 스킬(caveman)의 축약 지시보다 이 규칙이 우선한다" 덧말 두 군데, `skills-lock.json`, 최상위 허용 목록의 그 줄, `.gitignore` 주석의 낱말을 지웠다. "한자 금지"와 "한국 원어민 말투" 규칙 본문은 그대로다.
+- **왜**: 사용자 결정(그대로) "니가 gstack, caveman 필요없으면 pc에서 지워" → "caveman, gstack 다 삭제 됐어". caveman 은 답을 줄여 쓰게 하는 플러그인이라 한글 말투 규칙과 부딪혀 덧말로 눌러 왔다(2026-08-28 한자 섞임, 11-29 원어민 말투 지시). 저장소에서 caveman 을 실행하거나 읽는 코드는 0곳, 켜져 있어야 통과하는 시험도 0곳이었다.
+- **지킨 순서**: PC 에서 지워진 것을 사용자 말과 PC 세션 기록으로 확인한 뒤에 덧말을 지웠다. 거꾸로 하면 PC 세션에서 한자 · 토막 난 말이 돌아올 수 있었다. 이로써 05-28 의 caveman 결정 둘(기본 응답 방식 · gstack + caveman 경계)과 09-10 의 "caveman 유지"는 끝났다.
+- **키워드**: caveman, skills-lock.json, 압축 스킬, 한자 금지, 원어민 말투, gstack · 설계서 `docs/specs/2026-12-01-caveman-traces-removal_SPEC.md`
+
+### [2026-12-01] CI 1번 조각의 먼저 찬 값 15 → 130 · 시험 개당 값 0.06 → 0.015 · 시간표는 리눅스에서 잰다
+- **결정**: `tests/conftest.py` 의 `_SHARD_ONE_HEAD_START_SECONDS` 를 15 → 130, `_SHARD_SECONDS_PER_TEST` 를 0.06 → 0.015 로 바꾸고, `tests/ci_shard_durations.json` 을 리눅스 · 일꾼 넷에서 다시 잰 값(1,669 파일 · 시험 24,249개)으로 바꿨다. 사용자 결정(고른 답 그대로): "시작, 초록이면 합치기".
+- **왜**: 새 방식 CI 15번에서 1번 조각이 12번 가장 오래 걸렸다(작업 중앙값 240 · 184 · 216초). 1번만 지는 Redis 컨테이너 · Redis 시험 · UI 구조 스텝이 약 36초인데, 15 는 시간표 초 단위라 CI 로는 4초어치였다(시간표 1초 = CI 0.27 ~ 0.3초). 값을 바꾸면 파일 1,000여 개가 조각을 옮기는데, 0.06 으로는 새 배정이 어긋났다 — 무게가 같다는 두 조각이 152 대 132초. 0.06 은 11-29 CI 한 번에서 뽑은 값이었고, 같은 코드도 러너에 따라 1.65배까지 벌어진다.
+- **지킬 것**: 두 상수의 단위는 CI 초가 아니라 **시간표 초**다. 값을 다시 맞출 때 CI 한 번으로 정하지 않는다 — 러너 차이가 ±40초라 여러 번의 중앙값이나 같은 기계에서 조각별로 번갈아 잰 값을 쓴다(같은 기계도 잰 때에 따라 15%쯤 다르니 한 묶음 안에서만 견준다). 배정은 여전히 경로만의 함수다(CI-SHARD-01).
+- **키워드**: CI-SHARD-01, _SHARD_ONE_HEAD_START_SECONDS, _SHARD_SECONDS_PER_TEST, ci_shard_durations, head start · 설계서 `docs/specs/2026-12-01-ci-shard-one-weight_SPEC.md`
+
+### [2026-12-01] CI 조각은 수집 전에 나눈다 — "빠짐 없음"의 근거가 바뀌었다
+- **결정**: `FOMS_TEST_SHARD` 조각 배정을 수집 뒤(`pytest_collection_modifyitems`)에서 수집 전(`pytest_ignore_collect`)으로 옮겼다. 조각마다 시험 파일 전부를 모은 뒤 2/3 를 버리던 시간(조각당 75~101초)이 33~42초가 됐다. 같이 Redis 컨테이너를 1번 조각에만 띄우고, 설치를 pip 에서 uv 로 바꿨다.
+- **왜**: 가장 긴 조각의 절반이 시험 몸통이 아니라 준비였다. 같은 날 옛 CI 네 번 대 새 CI 세 번: 조각 하나의 중앙값 306 → 217초, 가장 긴 조각 332~365초 → 217 · 306 · 255초(러너에 따라 같은 코드가 1.65배까지 느리다).
+- **지킬 것**: 빠지는 파일이 없다는 보장은 이제 "배정이 경로만의 함수"라는 데서 나온다(`ci_shard_of` — 표에 없는 경로는 crc32). 이 함수에 수집 결과나 실행 순서처럼 조각마다 다를 수 있는 입력을 넣지 않는다. 시험 개수는 `tests/ci_shard_durations.json` 의 `tests` 에서 읽는다(갱신 `tools/harness/refresh_ci_shard_durations.py`).
+- **키워드**: CI-SHARD-01, pytest_ignore_collect, ci_shard_of, CI-REDIS-ONE-01, CI-UV-01 · 설계서 `docs/specs/2026-12-01-ci-speed_SPEC.md`
+
+### [2026-12-01] 인벤토리 JSON 을 커밋하지 않는다 — 문지기는 시험 코드의 기준값 한 줄
+- **키워드**: 인벤토리, inventory, failopen, EXTERNAL, UNAUDITED, _EXTERNAL_BASELINE, _KNOWN_UNAUDITED, refresh_inventories, 줄 번호 맞춤
+- **결정**: `docs/harness/foms_{failopen,order_mutation_writer,state_writer,orm_bypass_write,audit_coverage}_inventory.json` 과 `tools/harness/refresh_inventories.py` 를 지웠다. 시험은 그 자리에서 코드를 훑어 판정한다. "커밋해 둔 JSON 과 견주기"에 기대던 문지기 셋은 시험 코드 안의 기준값으로 바꿨다 — `test_rev_99.py` `_EXTERNAL_BASELINE = 34`, `test_state_guard.py` `_EXTERNAL_BASELINE = 19`, `test_audit_coverage_inventory.py` `_KNOWN_UNAUDITED`(이름 3개). 늘면 빨강, 줄면 "낮춰 굳혀라"고 알려 주는 빨강이다.
+- **이유**: 9월 11일 이후 커밋의 15%(408건)가 이 JSON 을 건드렸고 줄 번호만 맞추는 커밋이 9월 8 → 10월 12 → 11월 42건이었다. 기준이 JSON 인데 그 JSON 을 푸시 전 도구가 자동으로 다시 만들어, 새로 생긴 것이 그대로 새 기준이 됐다(기록 없는 쓰기 라우트 0 → 3건, 정본 밖 주문 직접 쓰기 24 → 34건). 같은 저장소에서 새지 않은 문지기는 시험 코드의 숫자 한 줄인 `_SWALLOW_BASELINE`(180 → 159)뿐이었다. 사용자 결정(12-01, 고른 답 그대로): "진짜로 막게 해요".
+- **영향**: `tests/domains/test_{failopen_inventory,rev_99,state_guard,table_version_counter,confirm_drawing_gate,audit_coverage_inventory}.py`, `tools/harness/*_scan.py` 5개(실행하면 수치만 찍는다), `tools/ops/check_foms_remediation_readiness.py`. 새 쓰기 라우트에 기록을 안 달거나 정본 엔진 밖에서 주문을 직접 고치면 이제 시험이 빨개진다. `pre_push_smoke.ps1` 의 인벤토리 단계는 도구가 없어 `[SKIP]` 으로 지나간다(블록 자체는 PC 에서 지운다). 설계서 `docs/specs/2026-11-30-inventory-no-snapshot_SPEC.md`.
+
+### [2026-12-01] gstack 저장소 복사본 삭제 · 화면 확인은 Playwright
+- **결정**: `.agents/skills/gstack/`(269개)과 `tools/harness/setup_gstack.ps1` 을 지웠다. 브라우저 지침은 "Playwright 로 직접 띄워 화면을 찍어 본다" 하나로 한다(`CLAUDE.md` · `AGENTS.md`). PC 의 gstack 설치본은 저장소 밖이라 그대로다.
+- **왜**: 복사본은 Codex 용 틀뿐이었다(완성본 `SKILL.md` 0개 · 실행 파일 없음 · 부르는 코드 0곳 · 8월 2일 뒤 수정 0건). 9월 11일 뒤 gstack 을 쓴 기록은 browse(9 · 10월)와 design-review(한 번)뿐이고 11월부터는 화면 확인을 전부 Playwright 로 했다. 사용자 결정(복사본 "지워요" · 지침 "Playwright 로 바꿔요").
+- **남은 것**: 없음 — caveman 은 같은 날 PC 에서 지웠고 저장소 흔적도 정리했다(위 결정).
+- **키워드**: gstack, .agents, Playwright, browse, design-review, caveman · 설계서 `docs/specs/2026-12-01-gstack-copy-removal_SPEC.md`
+
+### [2026-11-30] 하네스 걷어내기 3차 — 부르는 곳 없는 도구 · 쓰기 전용 기록 · Cursor 용 훅 삭제
+- **키워드**: 하네스, ablation, 걷어내기, Cursor, SESSION_LOG, EDIT_LOG, COMPACT_CHECKPOINT, ctx_gate, 인벤토리, perf 스킬
+- **결정**: ① 부르는 곳이 없는 도구 · 문서(문서 꾸러미 도구와 프로필, `.agents/workflows`, `audit_skills.py`, `ptc_workspace_*.ps1`, 운영 안내서, `/status` 명령)를 지웠다. ② Claude 훅에서 `SESSION_LOG` · `EDIT_LOG` · 압축 전 체크포인트 · Stop 훅의 인벤토리 다시 만들기를 뺐다. ③ Cursor 용 훅 11개 · 규칙 5개를 지우고 성능 점검 스킬은 `.claude/skills/` 로 옮겼다. `ctx_gate` 는 그대로 둔다.
+- **이유**: 9월 11일 이후 커밋 2,708건 중 Claude 2,683건 · Cursor 6건(10월 30일 하루) · Codex 0건이다. `SESSION_LOG` 는 읽는 곳이 없었고, 체크포인트 내용은 git 과 Claude Code 압축 요약이 대신한다. Stop 훅의 인벤토리 다시 만들기는 줄 번호만 바뀐 것을 되돌리는 `refresh_inventories.py` 와 반대로 움직였다(줄 번호만 맞추는 커밋 9월 8 → 10월 12 → 11월 42건). 사용자 결정(11-30, 고른 답 그대로): Cursor "이제 안 써요", `ctx_gate` "그대로 둬요".
+- **영향**: `.claude/hooks/*`, `.claude/settings.json`, `.claude/skills/perf-*`, `.cursor/`(삭제), `tools/harness/hook_log_utils.py`, `tests/harness/*`, `AGENTS.md`, `CLAUDE.md`. 이번에 하지 않은 것(gstack 저장소 복사본 · AI_STATUS/AI_CHANGELOG 기록 방식 · 가드 규칙 줄이기 · 세션 격리 도구 · 인벤토리 방식)과 까닭은 설계서 `docs/specs/2026-11-30-harness-cleanup-v3_SPEC.md` §1.3. 되돌리기는 커밋 넷을 따로 `git revert`(Cursor 를 되살리려면 마지막 두 커밋을 함께).
+
+### [2026-11-29] 한글 글은 한국 원어민(한글 마스터)의 말로 — CLAUDE.md 한 줄
+- **키워드**: 한글, 원어민, 화면 글, 말투, caveman, CLAUDE.md
+- **결정**: 한글로 내보내는 글 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서)를 한국 원어민이 평소에 하는 말로 쓴다는 줄을 저장소 `CLAUDE.md` 응답 절과 전역 `~/.claude/CLAUDE.md` 에 넣었다. 압축 스킬의 축약 지시보다 앞선다.
+- **이유**: 사장님 말씀(11-29, 글자 그대로) — "전반적으로 한글이 매우 어색해서 무슨 소리인지 모르겠어, claude정책에 한글 출력은 한글master, 한국 원어민 persona로 출력 하게 적어". 회사 지식 승인 대기 카드의 글을 사장님이 읽고도 무엇을 하라는지 알 수 없었다. 메모리의 '사장님이 쓰는 말로' 규칙만으로는 같은 실패가 되풀이됐다.
+- **영향**: `CLAUDE.md`, `~/.claude/CLAUDE.md`, 회사 지식 화면 글(고침 제안은 원장 `docs/plans/2026-10-27-cs-ai-agent-ledger.md` D324).
+
+### [2026-11-23] 생산 파트 '알아서 맡기' 고침 · 계정 여러 파트 · 2공장 — 3판 승인
+- **결정**: 설계서 `docs/specs/2026-11-23-production-self-claim-and-factory2_SPEC.md` 3판을 사장님이 승인("이대로 만들기 시작"). 1단계(맡기 취소 · 담당 바꾸기 · 바뀐 기록 · 제작 완료 막기 · 검수 순서 · 칸 아래 이름) → 2단계(계정마다 파트 여러 개) → 3단계(2공장) 순서로 스테이징에 내고, 운영은 사장님이 말할 때만 올린다.
+- **사장님이 정한 것**: 일은 파트별로 알아서 맡는다(배정 화면 없음) · 빈 담당 글은 "미정" · 운영에 이미 있는 글은 그대로 두고 새로 생기는 글만 새 말로 · 도면 일부만 완료 체크된 주문은 반장이 공정 체크칸을 눌러도 체크 안 됨 · 체크는 파트 권한이 있는 직원만, 반장은 초월 권한이 있되 체크 전에 한 번 더 묻는다 · 담당이 바뀐 기록을 모든 공정에 표시(알림 띠 없음) · 2공장은 1공장이 넘칠 때 도면 한 장 단위로 나눔, 공장 지정은 도면팀만 · 시공자가 공장마다 상차, 제작 완료도 공장마다 따로 · 패킹 체크도 공장마다 따로(3단계에서 다시 설계).
+- **이유**: 파트 화면 점검(11-23)에서 파트 일이 반쯤인데 제작 완료가 눌리는 구멍과 맡기를 풀 수 없는 막힘이 나왔고, 2공장 흐름이 새로 알려졌다. 목업 2판을 다섯 눈(글 · 접근성 · 디자인 · 사용자 걸어 보기 · CSS)으로 비평해 3판을 만들었다.
+- **영향**: 1단계에 마이그레이션 하나(`prodpart_01_handover` — 표시 줄에 넘겨받기 전 담당 칸 둘). 화면 글 원칙: 지어낸 쉬운 말("아무도" · "끝")이 아니라 사장님 · 현장이 쓰는 말(미정 · 완료 · 미완료 · 담당 · 상차). 목업 `docs/design/mockups/production-self-claim-factory2-v3.html`, 원장 `docs/plans/2026-11-09-tablet-production-ui-ledger.md`.
+
+### [2026-11-22] 생산 화면 7판 — 지금 날짜 탭 그대로 + 도면 내려옴 · 마감 색 · 마감 알림(꺼 둔 채)
+- **키워드**: drawing_arrival, drawing_deadline, deadline_state, drawing_blocker, fph_wait, DRAWING_DEADLINE_DUE, drawing_deadline_alert, FOMS_DRAWING_DEADLINE_ALERT_ENABLED, FOMS_DRAWING_DEADLINE_ALERT_ONLY_USERS, drawing_deadline_alert_state, drawing_notice_target, 도면 마감, 내려옴, 기다림
+- **결정**: 사장님(2026-11-22 — 시안 일곱 판 뒤 "지금 구현된 메인 화면이 가장 낫다, 업그레이드만", 설계서 `docs/specs/2026-11-22-production-drawing-arrival-upgrade_SPEC.md` 2판 승인).
+  - 새 판을 만들지 않는다. 날짜 탭(왼쪽 띠 + 오른쪽 그날 장)을 뼈대로 두고 얹는다. 띠의 날 범위 · 줄 높이(80% 에서 38px, 2026-11-23 "지금 그대로")는 그대로.
+  - "도면 내려옴" = 주문이 생산 단계로 넘어간 때. 도면 마감 = 시공일 − 2영업일(`drawing_arrival.py` 한 곳). 색 넷: 지남 빨강 · 오늘/내일(다음 영업일) 짙은 호박색 · 다 옴 초록 · 그 밖 남색 — 색 값은 시험으로 못 박음(색약 ΔE ≥ 6).
+  - 띠의 시공 있는 모든 날(오늘 · 지난 7일 포함)에 "도면 x/n". 그날 장은 그날 시공 주문만, 순서 기다림 → 만들 것 → 제작 완료(다른 날 미리 보기 뺌). 기다림 칸에 까닭 다섯 · 도면 담당 · 영업 담당.
+  - 자동 알림: 마감 날 08:00 · 18:00, 그 뒤 일하는 날 아침마다, 내려오거나 시공일이 지날 때까지. 받는 사람 = 도면 담당 + 영업 쪽, 담당 없으면 도면팀 전원 + 영업 + 관리자. 벨 + 폰만(채널톡 방 · 알림톡 · 문자 안 씀). **스위치 꺼 둔 채 배포**, 운영은 미리 보기 사흘 뒤 사장님 승인으로 켠다.
+  - 일 나누는 방법 = **파트별로 알아서 자기 일을 맡는다**(사장님 2026-11-23). 반장이 나눠 주는 화면은 만들지 않는다 — 지금 파트 화면의 "카드 골라 맡기 · 이름 맡음"이 그 방식이다. PC 4일 판은 "추후 통보" — 묻지 않고 기다린다.
+  - "내려옴" 정의는 운영 실자료(앞으로 4일 시공 50건 중 38건이 도면 전달됨 · 영업 확인 전)를 본 뒤에도 그대로 — 사장님 "영업이 ERP 를 제대로 안 써서 그런 것"(2026-11-23). 도면 전달됨을 내려옴으로 치지 않는다.
+- **이유**: 생산팀 실제 흐름이 "출고 일자별로 도면이 다 내려왔는지 체크 → 분배 → 작업"이고, 도면은 늦어도 시공 2영업일 전에 내려와야 한다.
+- **남는 위험**: 알림은 실서버에서 아직 한 번도 돌지 않았다. `FOMS_PUSH_P1_TYPES` 가 설정된 환경은 새 종류를 거기 더해야 폰 알림이 간다. 옛 PC 벨 화면은 새 종류를 작업실로 열지 않는다.
+- **영향**: `foms/services/production/drawing_arrival.py`, `production_home_days.py`, `production_home_read_model.py`, `late_rule.py`, `production_sheet_view.py`, `foms/services/notifications/drawing_deadline_*.py`, `drawing_notice_target.py`, `scripts/maintenance/run_notification_escalation.py`, `templates/production/partials/home_{date,day_pane,date_macros,parts,steps,all}.html`, `sheet.html`, `tools/ops/drawing_deadline_alert_preview.py`.
+
+### [2026-11-22] 태블릿 터치 — 내 공정 [끝]은 확인 창 없이 바로 저장 + 되돌리기 · 회색 단추는 누르면 까닭을 말한다 · 작은 단추는 '44px ÷ 화면 크기'
+- **키워드**: foms-production-home-steppane, view=panel, step_panel_for, 되돌리기, aria-disabled, pointer_hint, foms_ptr, any-pointer, data-foms-shell-checked-at, etag_ignore, data-foms-production-work, foms-ui-zoom, 44px, 터치 점검
+- **결정**: 사장님(2026-11-22 질문 창 — "안 눌러지거나 여러 번 눌러야 되는 버튼이 갑자기 너무 많아졌어" 전수 검사 뒤).
+  - 내 공정 판 [<공정> 끝]은 **확인 창을 빼고** 한 번에 저장한다. 잘못 누른 것은 저장 직후 8초 동안 뜨는 [되돌리기](같은 공정 API `done:false`)로 취소한다. 두 번 누름은 저장 답까지 잠금 + 새 화면 뒤 600ms 잠금(그 사이 누르면 다시 600ms)으로 막는다. 줄의 [끝]은 숨긴 채 둔다.
+  - 작업 시트 [제작 완료]의 "공정 4칸을 다 켠 뒤" 규칙은 그대로. 회색일 때 눌러도 조용하던 것을 **누르면 남은 공정을 글로 알린다**(`disabled` 대신 `aria-disabled`). "남은 공정까지 한 번에 끝내기"는 넣지 않는다(공정 칸 기록이 실제 작업 시각과 달라진다).
+  - 내 공정 탭은 고른 줄의 판만 그리고 다른 줄 판은 누를 때 받는다(`view=panel`) — 모든 줄 판을 숨겨 그리던 것이 조각을 3.9배로 불렸다.
+  - 가로 터치 태블릿에서 36px 아래로 보이던 누름 칸은 `calc(44px / var(--foms-ui-zoom, 1))` 로 보이는 44px. 레일 가운데 화면 크기 숫자는 태블릿에서 눌리지 않는다(누르다 100% 로 튀던 것). 100% 미만에서만 레일 맨 위 'F' 를 숨기고 칸 틈을 없앤다.
+  - 포인터 쿠키(`foms_ptr`): 주 포인터 coarse 또는 터치 화면이 있는 폰 · 태블릿이면 터치. 서버 읽기는 `feature_flags.pointer_hint` 한 곳, 쿠키 없음 = "모름".
+  - 생산 첫 화면 조각은 받은 시각을 본문에 두지 않는다(304 가 되게). 50초 미리 받기는 생산 쓰기 팀 · 태블릿 레일만, 보고 있는 화면은 받지 않는다.
+- **이유**: 흉내 기기 1,780번 누름에서 버려진 눌림은 0 이었고, 느낌의 원인은 어제 올린 것 셋(무거워진 내 공정 탭 · 조용한 회색 단추 · 1번 → 3번 누름)과 80% 에서 작아진 단추였다.
+- **남는 위험**: 실기기 손가락으로는 확인하지 못했다. 위 탭(`?tab=`)은 60초 뒤 누르면 서버를 다녀온다. 대시보드 줄 선택 체크(19px)와 다른 화면의 35px 단추 약 45종은 그대로다. 키보드 덮개 태블릿(주 포인터 fine)은 '44px ÷ 화면 크기' 규칙이 먹지 않는다.
+- **영향**: `foms/web/production/home.py`, `foms/services/production/{home_step_panel,pc_view}.py`, `foms/services/feature_flags.py`, `foms/services/common/erp_shell_http.py`, `static/js/production/foms-production-home-{steps,steppane}.js`, `foms-production-{sheet-page,edit,home}.js`, `static/js/runtime/{erp-shell,foms-release-watch,foms-pointer-hint-boot,foms-wide-surface-recover}.js`, `static/css/foundation/foms-tablet-*.css`, `static/css/contexts/production/{home,sheet}.css`, 설계서 `docs/specs/2026-11-21-production-my-steps-panel_SPEC.md`.
+
+### [2026-11-22] 생산 화면 = 공장은 태블릿 · PC 는 보기 전용 확인 화면 · 생산 쓰기는 관리자 · 생산팀만
+- **키워드**: can_write_production, can_ack_production_change, PRODUCTION_EDIT, PRODUCTION_ACK, write_access, pc_view, production_screen_flags, late_rule, production_late_level, foms_prod_edit, 고치기, 보기 전용, nav_target, 일하는 날, 시공일
+- **결정**: 사장님(2026-11-21 질문 창, 설계서 `docs/specs/2026-11-21-production-pc-viewer_SPEC.md` §13). 공장은 태블릿을 쓰고, PC 는 관리자 · 다른 부서가 생산 진행을 확인하는 화면이다.
+  - 생산 쓰기 API 여덟(start · complete · rework · cancel · uncomplete · steps · defect · hold)은 모든 기기에서 관리자 + 생산팀만(`can_write_production` 한 곳). CS · 영업은 보기만(지난 30일 CS · 영업 생산 쓰기 = 영업 매니저 제작 시작 4건, CS 0건).
+  - [확인했어요](change-ack)는 사람마다 기록이라 생산 화면을 볼 수 있는 사람 누구나(`can_ack_production_change`, VIEWER 제외).
+  - PC(포인터 fine)는 쓰기 단추를 그리지 않는다. 관리자 · 생산팀만 [고치기](세션 쿠키 `foms_prod_edit`, 2시간)로 켠다.
+  - 도면 · 시공 · 출고 팀도 생산 첫 화면을 본다. PC · 폰 · 태블릿 메뉴 · 알림 · 바로가기의 '생산' = `/erp/production/home`(`nav_target.py`). 옛 보드 주소는 남기고, 넘겨주기는 2주 뒤 접속 기록을 보고 따로 정한다.
+  - 늦음 · 빠듯 색은 일하는 날(주말 · 공휴일 뺌, `business_calendar.py`)로 센다. 줄의 D-n 글은 달력 날.
+  - 시공일은 모든 생산 줄 · 칸 · 카드 · 판에 늘 보인다(사장님 "아주 중요한 정보"). '바뀜' 이 날짜를 대신하지 않는다.
+- **이유**: PC 로 생산 탭을 쓰는 사람이 없고, 옛 보드는 공정 진행(재단 · 엣지 · 조립 · 검수)을 못 보여 준다. 화면만 숨기면 같은 계정이 태블릿 · 직접 호출로 누를 수 있어 서버에서 막는다.
+- **남는 위험**: 쿠키 없는 첫 태블릿 요청은 쓰기 단추를 빼고 한 번 다시 받는다(`data-foms-write-omitted`). 옛 보드 폰 "공정 n/4" 창은 CS · 영업에게 단추가 보이나 누르면 403. 성능 예산의 생산 칸 값은 옛 보드 값을 옮긴 것(스테이징 실측 10KB · 서버 103ms 로 통과).
+- **영향**: `foms/services/production/{write_access,pc_view,late_rule,nav_target,home_access}.py`, `foms/api/production/*`, `foms/web/production/home.py`, `templates/production/partials/home_pc_*.html`, `static/css/contexts/production/pc.css`, 메뉴 계약 · 셸 9탭.
+
+### [2026-11-21] [제작 완료]는 검수까지 끝나야 — 서버도 막는다 · 공정 칸을 쓴 주문만 · 단계 강제 변경은 비상구
+- **키워드**: production_complete_ready, production_steps_missing, production_complete_block_body, STEPS_INCOMPLETE, 검수까지, 제작 완료, 공정 칸, 규칙 밖, stage-override, 비상구, ADMIN_OVERRIDE
+- **결정**: 사용자 선택(2026-11-21 "서버도 막기" · "공정 칸을 쓴 주문만 막기"). 공정 칸을 한 칸이라도 켠 주문은 4칸(재단 · 엣지 · 조립 · 검수)을 다 켜야 제작 완료 API · 일반 단계 쓰기(생산 → 시공)가 통과한다. 한 칸도 안 켠 주문은 막지 않는다. 판정은 `foms/services/production/steps.py` 한 함수(`production_steps_missing` → `production_complete_ready` · `production_complete_block_body`)이고 화면 · 서버가 같이 쓴다.
+- **이유**: 화면만 회색이면 다른 단추 · 일괄 쓰기 · 칸 고치기로 검수 전 주문이 시공으로 넘어간다. 운영 생산팀은 아직 공정 칸을 안 써서(11-12 실측: 생산 중 4집 모두 기록 없음, 원장 `docs/plans/2026-11-09-tablet-production-ui-ledger.md:495`) 모든 주문을 막으면 생산이 멈춘다.
+- **남는 위험**: 칸을 쓰다 만 주문은 4칸을 다 켜거나 모두 꺼야 풀린다. 관리자는 사유를 적어 한 번 뚫거나(`ADMIN_OVERRIDE`) 단계 강제 변경(`stage-override`, 이 규칙을 타지 않음)으로 넘긴다.
+- **영향**: `foms/services/production/steps.py`, `foms/api/production/orders.py`, `foms/api/orders/{status,field_update}.py`, `foms/services/orders/stage_override.py`, `templates/production/{sheet.html,partials/tablet_sheet.html}`, `static/js/production/foms-production-sheet-page.js`, 시험 `tests/domains/test_production_complete_requires_inspect.py` · `tests/postgres/test_production_complete_inspect_pg.py`, 설계서 `docs/specs/2026-11-09-tablet-production-ui_SPEC.md` §12.2.
+
+### [2026-11-02] 푸시 가드·커밋 원장은 명령이 실제로 도는 저장소로 판정한다 · 배포 확인 도구는 먼저 fetch · CI 본 스위트 3조각
+- **키워드**: guard_policy, _push_scope_root, effective_repo, git_command_dir, record_commit_ledger, deploy_push_scope, 타 세션 커밋 포함, 레저 없음, payload cwd, check_deploy_drift, REMOVED, ci_watch fetch, CI-SHARD-01, FOMS_TEST_SHARD, 메인 체크아웃 낡음
+- **결정**: 사용자 선택(2026-11-02 "①② 고치기 설계부터" 뒤 "검사 나눠 돌리기도 같이"). 설계서 `docs/specs/2026-11-02-push-guard-effective-repo_SPEC.md` F1~F5.
+  - push 범위 판정과 커밋 원장 기록은 `git -C` → 같은 명령의 앞선 `cd` → 훅 입력 `cwd` → 메인 순서로 정한 실효 저장소에서 한다. 해석할 수 없거나 origin 이 다르면 가드는 묻고, 원장은 기록하지 않는다.
+  - `check_deploy_drift.py` 는 판정 전에 fetch 하고, 더 새 LIVE 배포가 덮은 REMOVED 머리는 일치로 본다. `ci_watch.py` 는 로컬에 없는 SHA 면 fetch 를 한 번 한다.
+  - FOMS CI 본 스위트는 파일 경로 crc32 기준으로 3조각을 동시에 돈다.
+- **이유**: 계측(설계서 §1)상 기계 시간은 짧았다. 시간은 사람 승인 대기와 거짓 판정에서 샜다.
+  - 가드가 늘 메인 체크아웃(10-21 에 멈춘 로컬 deploy)을 봐서, 30일 동안 deploy 푸시 승인 요청이 468번(10분 넘게 기다린 것 170번) 떴다.
+  - 원장에는 메인 HEAD(남의 커밋)가 이 세션 몫으로 적혀 `promote --session-id` 가 남의 커밋을 고를 위험이 있었다.
+  - 낡은 로컬 ref 탓에 50초 만에 끝난 운영 반영을 21분 헛기다렸다.
+- **남는 위험**:
+  - 훅은 메인 체크아웃 파일로 돈다. 메인을 origin/deploy 로 맞추기 전에는 이 수정이 훅에 적용되지 않는다(F5, 맞추는 방법은 사용자와 따로 정한다).
+  - 고친 날 이전 기록이 든 세션 키로 승격할 때는 `--shas` 를 쓴다.
+  - 워크트리에서 rebase 하면 post-rewrite 훅이 워크트리 원장만 승계하므로, 메인 원장에는 옛 SHA 가 남는다.
+- **영향**: `tools/harness/{guard_policy,effective_repo,record_git_commit_ledger,ci_watch}.py`, `.claude/hooks/{guard_shell,record_commit_ledger,post_push_watch}.py`, `tools/ops/check_deploy_drift.py`, `tests/conftest.py`, `.github/workflows/ci.yml`, 시험 3개(`tests/harness/test_guard_push_effective_repo.py`·`test_check_deploy_drift.py`, `tests/domains/test_ci_shard_contract.py`).
+
 ### [2026-10-28] 코드 작업을 끝내기 전 Jev 점검(jev_gate)은 필수가 아니다 · 상담 에이전트의 Jev 사용은 그대로
 - **키워드**: Jev, TypeSafe, jev_gate, jev_review, jev_verify, jev_screen, jev_compare, ~/.claude/skills/jev, When to call, 끝내기 전 점검, 되돌림 확인, 상담 에이전트, CS 초안, 하네스 재점검
 - **결정**: 사용자 선택(2026-10-28 "1"). 사용자 범위 스킬 `~/.claude/skills/jev/SKILL.md` 의 로컬 규칙에서 "큰 변경(파일 3개 이상 또는 100줄 이상)을 끝내기 전 `jev_gate` 1회"를 뺀다. 코드 작업이 끝났는지는 실제 검사(시험·스모크·CI)로 판정하고, `jev_gate`·`jev_review` 는 사용자가 요청할 때만 부른다. 나머지 세 경우(남의 보고 전달·실행으로 확인 못 하는 주장 → `jev_verify`, 바깥 글 → `jev_screen`)와 상담 초안(가린 글에 screen·verify·compare — 같은 날 다른 창에서 받은 사용자 허락)은 그대로 둔다. MCP 등록(`@jkudish/jev-mcp@latest`, 같은 날 사용자 지시)도 그대로다.
@@ -255,6 +371,7 @@
 - **영향**: `~/.claude/skills/gstack`, `~/.cursor/skills`, `~/.codex/skills`, `.agents/skills`, `tools/harness/cleanup_global_skills.ps1`, `tools/harness/setup_gstack.ps1`, `tools/harness/run_gstack_qa.ps1`, `tools/harness/run_codex.ps1`
 
 ### [2026-05-28] Caveman default agenting style
+- **끝남(2026-12-01)**: caveman 을 PC 에서 지우고 저장소 흔적을 정리했다 — 위 [2026-12-01] 결정.
 - **키워드**: caveman, token, response-style, cursor, claude, codex, bundles
 - **결정**: `caveman`을 수동 호출용 skill에만 두지 않고 FOMS 기본 응답 스타일로 승격한다. `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/00-project-context.mdc`, 새 `.cursor/rules/20-caveman-default.mdc`, harness manifest/profile/bundle에 반영한다.
 - **이유**: 웹 리서치상 caveman은 내부 추론이 아니라 agent-visible prose 절감 도구이며, 항상 적용하려면 skill 설치만으로는 부족하고 상위 규칙/세션 컨텍스트가 필요하다. 단, 보안 경고·파괴적 작업·migration·data deletion·force push·production deploy에서는 full clarity가 우선한다.

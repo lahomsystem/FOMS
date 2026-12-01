@@ -1,7 +1,7 @@
 # 협력사 AS 접수 · 수정 · 채널톡 AS방 PUSH (PARTNER-AS-02)
 
 - 작성: 2026-11-13
-- 상태: 구현 중 (목업 승인 2026-11-13)
+- 상태: ✅ 운영 반영 — deploy `584e0a963` · 운영 PR #837 (`df20c387`, 2026-11-13). 잔여: 첫 실사용 확인 · §7
 - 목업: https://claude.ai/artifact/1tVmxSWYS1yLysE83GAqrY (8장 — 흐름 · PC 목록 · 접수 창 3가지 · 접수 뒤 주문 화면 · 휴대폰 · AS방 글)
 - 선행: `2026-10-08-partner-portal_SPEC.md` §14(협력사 AS 접수 1판), `2026-10-19-partner-foms-mode_SPEC.md` §3.6,
   `2026-08-20-as-erp-gallery-bind-and-push-confirm_SPEC.md`(AS PUSH 첨부 고르기)
@@ -91,3 +91,8 @@ PUSH 가 실패해도 접수 · 수정은 그대로 남는다. 화면은 "AS방 
 
 진행 중인 건은 위 진행 칸에서 같은 접수 내역 · 처리 · 사진을 보이고, 끝난 건은 접기 칸(가장 최근 건이 펼쳐짐).
 시험: `test_completed_as_shows_reception_and_completion_history`.
+운영 반영: PR #838 (`04ba0a71`, 2026-11-13).
+
+## 9. 보류 — AS 접수 취소
+
+사용자 2026-11-13 요청 뒤 보류. 본사 AS 상태기계에도 취소 명령이 없다(접수됨 → 진행 중 → 완료 한 방향, 관리자 강제 변경도 진행 중 → 접수 전은 `AS_NO_PATH`). 정할 것: 취소 = "취소됨"으로 닫기(기록 남김) vs 없던 일로 지우기, 취소 가능 기간(방문 일정 전까지 vs 끝나기 전까지), AS방 알림 글.

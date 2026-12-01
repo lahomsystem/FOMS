@@ -66,8 +66,10 @@ _RISK_ORDER = {"allow": 0, "ask": 1, "deny": 2}
 # classify_command 호출 동안 deploy scope 검사용 컨텍스트(재귀 언랩 공유).
 _ctx_project_root: str | None = None
 _ctx_session_id: str | None = None
-#: 같은 명령 안 선행 `cd <dir>` 세그먼트가 알려 준 작업 디렉토리(임시폴더 면제 판정용).
+#: 같은 명령 안 선행 `cd <dir>` 세그먼트가 알려 준 작업 디렉토리(임시폴더 면제·푸시 실효 저장소 판정용).
 _ctx_cwd_hint: str | None = None
+#: 훅 입력 JSON 의 `cwd` — 명령에 cd·-C 가 없을 때 push 실효 저장소의 기준(설계서 2026-11-02 F1).
+_ctx_payload_cwd: str | None = None
 
 #: 선행 환경변수 할당 토큰(`KEY=VAL`) 패턴 — 실제 명령 앞에서 스킵한다.
 _ENV_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
@@ -318,7 +320,7 @@ def _classify_deploy_push_scope(
 ) -> tuple[str, str]:
     """deploy push 세션 범위 판정. 실패 시 ask(묵시 allow 금지)."""
     if not project_root:
-        return "ask", "deploy 푸시(세션 범위 확인 필요)"
+        return "ask", "deploy 푸시(실효 저장소 판정 불가 — 세션 범위 확인 필요)"
     try:
         harness_dir = os.path.dirname(os.path.abspath(__file__))
         if harness_dir not in sys.path:
@@ -414,6 +416,12 @@ def _git_effective_dir(tokens: list[str]) -> str | None:
         tokens: 따옴표 제거된 argv 토큰(첫 토큰 = git).
     반환: 디렉토리 문자열 또는 None(명시된 것이 없음).
     """
+    explicit = _git_c_flag_dir(tokens)
+    return explicit if explicit is not None else _ctx_cwd_hint
+
+
+def _git_c_flag_dir(tokens: list[str]) -> str | None:
+    """git 전역 옵션 `-C <dir>` 값. 없으면 None."""
     i = 1
     while i < len(tokens):
         tok = _strip_quotes(tokens[i])
@@ -422,7 +430,65 @@ def _git_effective_dir(tokens: list[str]) -> str | None:
         if not tok.startswith("-"):
             break
         i += 2 if tok in _GIT_GLOBAL_VALUE_FLAGS else 1
-    return _ctx_cwd_hint
+    return None
+
+
+def _cd_hint(tokens: list[str]) -> str:
+    """`cd`/`pushd`/`popd` 세그먼트가 남기는 작업 디렉토리 힌트.
+
+    `popd`·`cd -` 는 "-", 인자 없는 `cd` 는 "~" — 둘 다 가드가 미리 알 수 없는 값이라
+    effective_repo.resolve_repo_root 가 None(판정 불가)으로 닫는다.
+    """
+    if _command_name(tokens) == "popd":
+        return "-"
+    args = [_strip_quotes(t) for t in tokens[1:]]
+    args = [a for a in args if a == "-" or not a.startswith("-")]
+    return args[0] if args else "~"
+
+
+def _push_scope_root(tokens: list[str]) -> str | None:
+    """`git push` 의 deploy 범위를 판정할 저장소 루트 — 명령이 실제로 도는 저장소.
+
+    `-C` → 앞선 `cd` → 훅 입력 cwd → 메인 순서(설계서 2026-11-02 F1). 메인만 보던 시절에는
+    메인의 낡은 로컬 deploy 때문에 워크트리 푸시가 매번 "타 세션 커밋 포함" ask 였다.
+    해석 불가면 None — 호출부(_classify_deploy_push_scope)가 ask 로 닫는다.
+    """
+    if not _ctx_project_root:
+        return None
+    harness_dir = os.path.dirname(os.path.abspath(__file__))
+    if harness_dir not in sys.path:
+        sys.path.insert(0, harness_dir)
+    from effective_repo import resolve_repo_root  # type: ignore[import-not-found]
+
+    base = _ctx_payload_cwd or _ctx_project_root
+    return resolve_repo_root(_git_effective_dir(tokens), base=base, reference_root=_ctx_project_root)
+
+
+def git_command_dir(command: str, subcommand: str) -> str | None:
+    """명령 안 첫 `git <subcommand>` 가 도는 폴더의 명시 값(`-C` 또는 앞선 cd)(공개 API).
+
+    커밋 원장 훅이 "어느 저장소의 HEAD 를 적을지" 정할 때 쓴다(설계서 2026-11-02 F2).
+    명시가 없으면 None — 호출부가 훅 입력 cwd 로 떨어진다. 괄호 서브셸 안은 보지 않는다.
+    """
+    normalized = (command or "").replace("\r\n", "\n").replace("\r", "\n")
+    hint: str | None = None
+    for raw_segment in _split_segments(_strip_heredoc_bodies(normalized)):
+        tokens = _tokenize(re.sub(r"\s+", " ", raw_segment).strip())
+        while tokens and _ENV_ASSIGN_RE.match(_strip_quotes(tokens[0])):
+            tokens = tokens[1:]
+        if not tokens:
+            continue
+        name = _command_name(tokens)
+        if name in ("cd", "pushd", "popd"):
+            hint = _cd_hint(tokens)
+            continue
+        if name != "git":
+            continue
+        idx = _git_subcommand_index(tokens)
+        if idx is not None and _strip_quotes(tokens[idx]).lower() == subcommand:
+            explicit = _git_c_flag_dir(tokens)
+            return explicit if explicit is not None else hint
+    return None
 
 
 def _in_temp_worktree(tokens: list[str]) -> bool:
@@ -499,7 +565,7 @@ def _classify_git(tokens: list[str]) -> tuple[str, str]:
         return _classify_git_push(
             tokens,
             idx,
-            project_root=_ctx_project_root,
+            project_root=_push_scope_root(tokens),
             session_id=_ctx_session_id,
         )
     if sub == "reset":
@@ -681,6 +747,116 @@ _RAILWAY_SUB_MUTATING: dict[str, frozenset[str]] = {
 }
 
 
+#: Railway 공개 GraphQL — 이 주소로 가는 mutation 은 운영 설정을 바꾼다
+#: (2026-10-22 SPEC docs/specs/2026-10-22-railway-api-mutation-guard_SPEC.md).
+_RAILWAY_API_HOSTS: tuple[str, ...] = ("backboard.railway.com", "backboard.railway.app")
+#: GraphQL 연산 모양의 mutation 만 — 설명문 "mutation 은 …"·정규식 리터럴은 걸리지 않는다.
+_GRAPHQL_MUTATION_RE = re.compile(r"\bmutation\s*(?:[A-Za-z_]\w*\s*)?[({]", re.IGNORECASE)
+_RAILWAY_API_LABEL = "Railway API 변경 요청(mutation)"
+#: 받는 글자를 네트워크로 보내거나 실행하는 명령 — 이들의 인자·heredoc 본문만 검사한다(R1).
+_RAILWAY_API_SENDERS: frozenset[str] = frozenset({
+    "curl", "wget", "python", "python3", "py", "node", "powershell", "pwsh",
+    "irm", "iwr", "invoke-restmethod", "invoke-webrequest",
+})
+#: 스크립트 파일을 읽어 볼 실행기(R2)와 그 옵션.
+_SCRIPT_RUNNERS: frozenset[str] = frozenset({"python", "python3", "py", "node"})
+_SCRIPT_VALUE_OPTS: frozenset[str] = frozenset({
+    "-X", "-W", "--check-hash-based-pycs", "-r", "--require", "--import", "--loader",
+})
+_SCRIPT_INLINE_OPTS: frozenset[str] = frozenset({"-c", "-e", "--eval", "-p", "--print", "-"})
+_SCRIPT_SCAN_MAX_BYTES = 256 * 1024
+#: `uv run …` 처럼 뒤 명령을 실행하는 패키지 관리자 래퍼(하위 명령 run).
+_RUN_WRAPPERS: frozenset[str] = frozenset({"uv", "pipenv", "poetry"})
+
+
+def _has_railway_mutation(text: str) -> bool:
+    """글자 안에 Railway API 주소와 GraphQL mutation 연산이 함께 있는지."""
+    lower = text.lower()
+    return any(h in lower for h in _RAILWAY_API_HOSTS) and bool(_GRAPHQL_MUTATION_RE.search(text))
+
+
+def _heredoc_railway_mutation(command: str) -> bool:
+    """실행기(python·node 등)에 먹이는 heredoc 본문에 Railway API mutation 이 있는지(R1).
+
+    `_strip_heredoc_bodies` 가 본문을 데이터로 지우기 전에 본다. 소비자는 `<<` 앞 명령
+    (`python - <<'PY'`, `python <<PY`)과 같은 줄 태그 뒤 파이프 다음 명령(`cat <<'EOF' | python -`) 둘 다다.
+    """
+    lines = command.split("\n")
+    i = 0
+    while i < len(lines):
+        match = _HEREDOC_RE.search(lines[i])
+        if not match:
+            i += 1
+            continue
+        line, tag = lines[i], match.group(2)
+        consumers = {_heredoc_consumer(line[: match.start()])}
+        tail = line[match.end():]
+        if "|" in tail:
+            after = tail.split("|", 1)[1].strip()
+            if after:
+                consumers.add(_command_name(_tokenize(after)))
+        body: list[str] = []
+        i += 1
+        while i < len(lines) and lines[i].strip() != tag:
+            body.append(lines[i])
+            i += 1
+        i += 1
+        if consumers & _RAILWAY_API_SENDERS and _has_railway_mutation("\n".join(body)):
+            return True
+    return False
+
+
+def _script_target(tokens: list[str]) -> str | None:
+    """`python [옵션] x.py` · `py -3 x.py` · `python -m a.b` · `node x.js` 의 실행 파일 경로(없으면 None)."""
+    i = 1
+    while i < len(tokens):
+        tok = tokens[i]
+        if tok == "-m":
+            if i + 1 >= len(tokens):
+                return None
+            return tokens[i + 1].replace(".", "/") + ".py"
+        if tok in _SCRIPT_INLINE_OPTS:
+            return None
+        if tok in _SCRIPT_VALUE_OPTS:
+            i += 2
+            continue
+        if tok.startswith("-"):
+            i += 1
+            continue
+        return tok
+    return None
+
+
+def _resolve_script_path(target: str) -> str | None:
+    """상대 경로를 같은 명령의 `cd`·저장소 루트·현재 폴더 순으로 풀어 실제 파일을 찾는다."""
+    msys = re.match(r"^/([a-zA-Z])/(.*)$", target)
+    if msys:
+        target = f"{msys.group(1)}:/{msys.group(2)}"
+    if os.path.isabs(target):
+        return target if os.path.isfile(target) else None
+    for base in (_ctx_cwd_hint, _ctx_project_root, os.getcwd()):
+        if base:
+            candidate = os.path.join(base, target)
+            if os.path.isfile(candidate):
+                return candidate
+    return None
+
+
+def _script_has_railway_mutation(tokens: list[str]) -> bool:
+    """실행하는 스크립트 파일 안에 Railway API mutation 이 있는지(R2). 못 읽으면 False."""
+    target = _script_target(tokens)
+    path = _resolve_script_path(target) if target else None
+    if not path:
+        return False
+    try:
+        if os.path.getsize(path) > _SCRIPT_SCAN_MAX_BYTES:
+            return False
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            return _has_railway_mutation(fh.read())
+    except OSError:
+        return False
+
+
 def _classify_railway(tokens: list[str]) -> tuple[str, str]:
     """Railway CLI — 조회(status·logs·link·variables 조회)는 통과, 변경·운영 접속은 ask."""
     args = [t.lower() for t in tokens[1:]]
@@ -846,6 +1022,14 @@ def _reduce_wrappers(tokens_raw: list[str]) -> list[str] | None:
         if name in _SIMPLE_WRAPPERS:
             i, changed = i + 1, True
             continue
+        if (name in _RUN_WRAPPERS and i + 1 < n
+                and _strip_quotes(tokens_raw[i + 1]).lower() == "run"):
+            i, changed = i + 2, True
+            while i < n and _strip_quotes(tokens_raw[i]).startswith("-"):
+                i += 1
+            if i < n and _strip_quotes(tokens_raw[i]).lower().endswith(".py"):
+                return ["python", *tokens_raw[i:]]  # `uv run x.py` 는 python 실행
+            continue
         break
     if changed and 0 < i < n:
         return tokens_raw[i:]
@@ -927,6 +1111,12 @@ def _classify_segment(segment: str, depth: int = 0) -> tuple[str, str]:
     if name == "railway":
         return _classify_railway(tokens)
 
+    # Railway 공개 GraphQL 로 보내는 변경 요청 — 명령 글자(R1)와 실행 스크립트 파일(R2).
+    if name in _RAILWAY_API_SENDERS and _has_railway_mutation(segment):
+        return "ask", _RAILWAY_API_LABEL
+    if name in _SCRIPT_RUNNERS and _script_has_railway_mutation(tokens):
+        return "ask", _RAILWAY_API_LABEL
+
     # Railway 공개 DB/Redis 프록시로 직접 붙는 명령은 무엇이든 확인(SEC-13).
     if ".proxy.rlwy.net" in segment_lower:
         return "ask", "Railway 공개 DB 주소 직접 접속"
@@ -966,20 +1156,29 @@ def _classify_command(command: str, depth: int) -> tuple[str, str]:
         return "ask", "언랩 깊이 상한 초과(의심 명령)"
 
     global _ctx_cwd_hint
-    unified = _strip_heredoc_bodies(command.replace("\r\n", "\n").replace("\r", "\n"))
+    normalized = command.replace("\r\n", "\n").replace("\r", "\n")
+    unified = _strip_heredoc_bodies(normalized)
     best_decision, best_label = "allow", ""
-    for raw_segment in _split_segments(unified):
-        segment = re.sub(r"\s+", " ", raw_segment).strip()
-        if not segment:
-            continue
-        cd_tokens = _tokenize(segment)
-        if cd_tokens and _command_name(cd_tokens) in ("cd", "pushd") and len(cd_tokens) >= 2:
-            _ctx_cwd_hint = _strip_quotes(cd_tokens[1])
-        decision, label = _classify_segment(segment, depth)
-        if _RISK_ORDER[decision] > _RISK_ORDER[best_decision]:
-            best_decision, best_label = decision, label
-            if best_decision == "deny":
-                break
+    if _heredoc_railway_mutation(normalized):  # 본문은 지우기 전에 본다(R1)
+        best_decision, best_label = "ask", _RAILWAY_API_LABEL
+    # 언랩한 하위 명령(서브셸·`bash -c`)의 cd 는 바깥 셸 위치를 바꾸지 않는다 — 끝나면 되돌린다.
+    outer_hint = _ctx_cwd_hint
+    try:
+        for raw_segment in _split_segments(unified):
+            segment = re.sub(r"\s+", " ", raw_segment).strip()
+            if not segment:
+                continue
+            cd_tokens = _tokenize(segment)
+            if cd_tokens and _command_name(cd_tokens) in ("cd", "pushd", "popd"):
+                _ctx_cwd_hint = _cd_hint(cd_tokens)
+            decision, label = _classify_segment(segment, depth)
+            if _RISK_ORDER[decision] > _RISK_ORDER[best_decision]:
+                best_decision, best_label = decision, label
+                if best_decision == "deny":
+                    break
+    finally:
+        if depth > 0:
+            _ctx_cwd_hint = outer_hint
     return best_decision, best_label
 
 
@@ -988,6 +1187,7 @@ def classify_command(
     *,
     project_root: str | None = None,
     session_id: str | None = None,
+    cwd: str | None = None,
 ) -> tuple[str, str]:
     """셸 명령 전체의 위험도를 판정한다(공개 API).
 
@@ -1000,17 +1200,18 @@ def classify_command(
         command: 판정할 원본 명령 문자열.
         project_root: 저장소 루트(deploy 세션 범위 검사용, 선택).
         session_id: 현재 에이전트 세션 id(선택).
+        cwd: 훅 입력의 작업 폴더(선택). 명령에 cd·-C 가 없을 때 push 실효 저장소 기준.
     반환:
         (decision, label) 튜플. decision ∈ {"deny","ask","allow"}.
         label 은 로그/사유용 한글 요약(allow 시 빈 문자열).
     """
-    global _ctx_project_root, _ctx_session_id, _ctx_cwd_hint
-    prev_root, prev_sid, prev_cwd = _ctx_project_root, _ctx_session_id, _ctx_cwd_hint
-    _ctx_project_root, _ctx_session_id, _ctx_cwd_hint = project_root, session_id, None
+    global _ctx_project_root, _ctx_session_id, _ctx_cwd_hint, _ctx_payload_cwd
+    prev = (_ctx_project_root, _ctx_session_id, _ctx_cwd_hint, _ctx_payload_cwd)
+    _ctx_project_root, _ctx_session_id, _ctx_cwd_hint, _ctx_payload_cwd = project_root, session_id, None, cwd
     try:
         return _classify_command(command, 0)
     finally:
-        _ctx_project_root, _ctx_session_id, _ctx_cwd_hint = prev_root, prev_sid, prev_cwd
+        _ctx_project_root, _ctx_session_id, _ctx_cwd_hint, _ctx_payload_cwd = prev
 
 
 # ---------------------------------------------------------------------------

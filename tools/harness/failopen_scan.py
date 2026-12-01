@@ -32,8 +32,9 @@ leaks to the protected logger (exposure). This packet classifies *swallowing*
 (silent catches). A site that logs via ``log_handled_exception`` is
 ``LOG_AND_CONTINUE`` here and is owned by API-ERROR-01 for the logging wiring.
 
-Run ``python tools/harness/failopen_scan.py`` to (re)generate
-``docs/harness/foms_failopen_inventory.json``.
+Run ``python tools/harness/failopen_scan.py`` to print the counts. The inventory
+is not committed (2026-11-30): :mod:`tests.domains.test_failopen_inventory` scans
+the tree in place.
 """
 
 from __future__ import annotations
@@ -55,7 +56,6 @@ ROOT_RUNTIME = (
     "wdcalculator_db.py",
     "wdcalculator_models.py",
 )
-INVENTORY_PATH = REPO_ROOT / "docs" / "harness" / "foms_failopen_inventory.json"
 
 _LOG_METHODS = {"error", "warning", "warn", "exception", "critical", "info", "debug"}
 _LOG_FUNCS = {"log_handled_exception", "capture_exception"}
@@ -368,38 +368,20 @@ def build_inventory() -> dict[str, Any]:
     }
 
 
-def write_inventory(path: Path = INVENTORY_PATH) -> dict[str, Any]:
-    """Generate the inventory and write it to ``path`` as pretty JSON."""
-    inventory = build_inventory()
-    path.write_text(
-        json.dumps(inventory, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    return inventory
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--check",
         action="store_true",
-        help="Print counts without writing the inventory file.",
+        help="Kept for compatibility: counts are always printed, no file is written.",
     )
-    args = parser.parse_args()
-    if args.check:
-        inv = build_inventory()
-        print(json.dumps({
-            "broad_total": inv["baselines"]["broad_total"],
-            "dispositions": inv["disposition_counts"],
-            "unclassified": inv["baselines"]["unclassified"],
-        }, ensure_ascii=False, indent=2))
-        return 0
-    inv = write_inventory()
-    print(
-        f"wrote {INVENTORY_PATH.relative_to(REPO_ROOT)}: "
-        f"{inv['baselines']['broad_total']} broad catches, "
-        f"{inv['baselines']['unclassified']} unclassified"
-    )
+    parser.parse_args()
+    inv = build_inventory()
+    print(json.dumps({
+        "broad_total": inv["baselines"]["broad_total"],
+        "dispositions": inv["disposition_counts"],
+        "unclassified": inv["baselines"]["unclassified"],
+    }, ensure_ascii=False, indent=2))
     return 0
 
 

@@ -59,11 +59,14 @@ def _push_route(command: str) -> str | None:
     """실제 push 세그먼트를 찾아 CI 감시 대상 브랜치를 반환한다.
 
     push 세그먼트가 없거나 전부 dry-run 이면 None(주입 안 함). production/main
-    대상은 그대로, 그 외(원격만 지정 등)는 기본 deploy 로 라우팅한다.
+    대상은 그대로다. 가지 이름을 적어 푸시했고 그것이 deploy 가 아니면 그 이름을
+    돌려준다 — 그 가지 푸시에는 CI 가 돌지 않으므로 안내가 달라야 한다(2026-12-01:
+    작업 가지 푸시마다 "push 감지 (deploy)" 라며 없는 CI 와 배포를 확인하라고 했다).
+    가지를 적지 않았거나 HEAD 만 적은 푸시는 기본 deploy 로 본다.
 
     파라미터:
         command: 실행된 원본 명령 문자열.
-    반환: "production"|"main"|"deploy" 또는 None.
+    반환: "production"|"main"|"deploy"|<작업 가지 이름> 또는 None.
     """
     segments = [s for s in _load_push_finder()(command) if not s.get("dry_run")]
     if not segments:
@@ -77,6 +80,9 @@ def _push_route(command: str) -> str | None:
         return "production"
     if "main" in targets:
         return "main"
+    named = sorted(t for t in targets if t and t != "head")
+    if named and len(named) == len(targets) and "deploy" not in named:
+        return named[0]
     return "deploy"
 
 
@@ -111,8 +117,28 @@ def _push_failed(tool_response) -> bool:
     return any(marker in text for marker in _FAIL_MARKERS)
 
 
+#: push 만으로 CI 가 도는 가지(.github/workflows/ci.yml · harness-ci.yml 의 on.push.branches).
+_PUSH_CI_BRANCHES = ("deploy", "main")
+
+
 def _ci_gate_message(branch: str) -> str:
     """분기별 ci_watch 실행 안내를 담은 CI-GATE 리마인더 문자열을 만든다(논블로킹)."""
+    if branch == "production":
+        # production 은 push CI 가 없다(PR CI 가 이미 돌았다). 머지 SHA 는 로컬에 없어
+        # `ci_watch.py HEAD production` 은 엉뚱한 HEAD 를 보거나 해석에 실패했다(2026-11-02).
+        return (
+            "[CI-GATE] push 감지 (production). production 은 push CI 가 없다 — "
+            "run_in_background 로 `python tools/ops/check_deploy_drift.py --target production` 을 "
+            "1~2분 간격으로 돌려 Railway 반영을 확인하라(도구가 먼저 fetch 한다). "
+            "exit 0=일치·진행 중, 1=누락, 2=판정 불가."
+        )
+    if branch not in _PUSH_CI_BRANCHES:
+        return (
+            f"[CI-GATE] push 감지 ({branch}). 이 가지 푸시만으로는 CI 가 돌지 않는다"
+            "(FOMS CI 는 deploy · main 푸시와 PR 에서만 돈다) — Railway 배포도 없다. "
+            f"이 가지로 연 PR 이 있으면 `python tools/harness/ci_watch.py HEAD {branch} --quick` 로 "
+            "PR CI 를 확인하고, PR 이 없으면 확인할 CI 가 없다."
+        )
     command = (
         "python tools/harness/ci_watch.py"
         if branch == "deploy"

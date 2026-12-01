@@ -29,7 +29,7 @@ def _load_quality_check(module_name: str):
     module = importlib.util.module_from_spec(spec)
     # The hook inserts `.claude/hooks` at sys.path[0] and caches `shared_utils` in
     # sys.modules on import. Restore both afterwards so it doesn't shadow other
-    # in-process module loads (e.g. .cursor/hooks/shared_utils).
+    # in-process module loads.
     saved_path = list(sys.path)
     saved_shared = sys.modules.get("shared_utils")
     try:

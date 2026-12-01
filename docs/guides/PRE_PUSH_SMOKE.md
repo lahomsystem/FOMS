@@ -74,7 +74,7 @@ powershell -NoProfile -File scripts/ops/pre_push_smoke.ps1 -Visual
 powershell -NoProfile -File scripts/ops/pre_push_smoke.ps1 -Full
 ```
 
-`-Full`은 CI `test` job과 유사하게 `tests/visual` 제외 전체 pytest를 실행합니다. 수 분 이상 걸릴 수 있습니다.
+기본 실행이 이미 `tests/visual` 제외 전체 pytest 와 `tests/harness` 를 돕니다. `-Full` 은 `docs/**/*.md` 만 바뀐 푸시의 빠른 길을 끄고 전체를 돌게 할 뿐입니다(2026-11-29).
 
 ### 로컬 visual regression (win32 baseline)
 
@@ -114,10 +114,10 @@ OneDrive 잠금이 있으면 `TEMP`를 `C:\tmp`로 두고, 그래도 실패하�
 | APP import | `python -c "import app; print('APP_OK')"` |
 | Harness | `tools/harness/verify_result.py --json` (있을 때) |
 | Design SSOT | `tools/design/ssot_lint.py docs/design` (있을 때) |
-| 인벤토리 자동 재생성 | `tools/harness/*_scan.py` 5종 실행 후 `docs/harness/*.json` 변경분 안내(실패 아님) |
-| Pytest 전체 스위트 | `tests/harness` 만 빼고 전부, `-n auto --dist loadfile` |
+| ~~인벤토리 자동 재생성~~ | 2026-11-30 에 없앴다 — 인벤토리를 커밋하지 않고 시험이 그 자리에서 훑는다. 스크립트의 이 단계는 도구가 없어 `[SKIP]` 으로 지나간다(`docs/specs/2026-11-30-inventory-no-snapshot_SPEC.md`) |
+| Pytest 전체 스위트 | `tests/harness` 만 빼고 전부, `-n auto --dist loadfile`(일꾼 8 — `FOMS_SMOKE_WORKERS` 로 낮춤, 2026-11-29) |
 | Pytest UI 구조 | `tests/visual` 전체. 브라우저 픽스처 테스트는 conftest 가 skip 처리 |
-| Pytest 하네스 (`-Full`) | `tests/harness` (로컬 약 2분) |
+| Pytest 하네스 | `tests/harness` — 2026-11-29 부터 기본으로 돈다(약 50초) |
 | Visual regression (`-Visual`) | `tests/visual` Playwright PNG compare (win32 baseline) |
 
 기본 실행 목표 시간: **약 2–3분**(2026-09-22 계측, 12코어 기준 전체 스위트 104초 + UI 구조 20초).
@@ -148,7 +148,7 @@ python tools/harness/ci_watch.py --quick
 - **`--quick`(단발 조회)**: 폴링 없이 현재 상태만 1회 조회하고 즉시 종료합니다. **0**=green / **1**=코드 실패 / **3**=gh 불가 / **4**=진행 중(pending 워크플로명·경과 초 출력; perf-gate 자동 재실행을 트리거한 경우도 4, 재실행 중복은 `.ci_watch_rerun_state.json`으로 방지). 반응속도 개선으로 고정 초기 대기(구 30s)를 제거하고 즉시 조회합니다.
 - 자동 복구: perf-gate **배포 대기 타임아웃**(healthz commit==SHA 확인 후 재실행), **TTFB/render tail flaky**(1회 재실행). **bytes 초과**는 데이터 가변 탭 가능성 때문에 예산 보정값을 *제안*만 하고 자동 상향하지 않습니다.
 - **승격 후 RQ 실패 잡 확인**: `python tools/ops/rq_failed_jobs.py` (0=실패 잡 없음 / 1=실패 잡 존재 → 원인 수정 후 `--requeue <job_name> --apply` / 2=Redis 도달 실패 / 3=`REDIS_URL` 미설정). RQ는 실패 job을 자동 재시도하지 않고 `FailedJobRegistry`에 1년 쌓아두므로 썸네일·지오코딩·채널톡 인바운드·푸시 누락이 조용히 묻힙니다.
-- 이 게이트는 3-도구 공통입니다: Claude Code는 `PostToolUse:Bash` 훅(`post_push_watch.py`)이 논블로킹 안내를 주입하고, Cursor는 `afterShellExecution`이 기록한 마커를 `afterAgentResponse`(`post_task_quality_check.py`)가 소비해 **매 턴 `--quick`을 직접 실행**합니다(진행 중이면 마커 유지 → 다음 턴 자동 재확인, 종료 상태면 마커 삭제로 루프 종료). 로직 SSOT는 `tools/harness/ci_watch.py`이고 `scripts/ops/ci_watch_recover.sh`는 thin wrapper입니다.
+- Claude Code는 `PostToolUse:Bash` 훅(`post_push_watch.py`)이 논블로킹 안내를 주입합니다(Cursor 쪽 훅은 2026-11-30 에 없앴습니다). 로직 SSOT는 `tools/harness/ci_watch.py`이고 `scripts/ops/ci_watch_recover.sh`는 thin wrapper입니다.
 
 ## 실패 시
 

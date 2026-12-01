@@ -8,7 +8,6 @@
 """
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pytest
@@ -326,8 +325,9 @@ def test_every_command_entering_production_is_in_the_gate_table(app):
 
 
 def test_main_axis_raw_stage_writer_files_are_pinned():
-    inventory = json.loads((_ROOT / "docs/harness/foms_state_writer_inventory.json").read_text(encoding="utf-8"))
-    files = {w["path"] for w in inventory["writers"] if w["axis"] == "MAIN"}
+    from tools.harness import state_writer_scan  # 그 자리에서 훑는다(커밋본은 2026-11-30 에 없앴다)
+
+    files = {w["path"] for w in state_writer_scan.scan() if w["axis"] == "MAIN"}
 
     assert files == _MAIN_RAW_WRITER_FILES, (
         "MAIN 축 raw 단계 쓰기 파일이 바뀌었다 — 새 파일이면 도면 게이트(confirm_drawing_gate)를 검토: "
