@@ -42,8 +42,10 @@ jobs:
       # 기동 비용이 무시 가능하다. REDIS_URL 은 여기서 전역으로 켜지 않는다 — 그 변수는
       # Socket.IO·dashboard micro-cache·rate limiter 까지 동시에 켜서 전체 스위트 거동을
       # 바꾼다(PG lane 의 FOMS_TEST_DATABASE_URL 분리와 같은 이유).
+      # CI-REDIS-ONE-01(2026-12-01): 이 컨테이너를 쓰는 스텝(Redis lane)은 1번 조각만 돈다. 세 조각이
+      # 모두 띄우던 약 17초를 2 · 3번에서 뺀다 — 이미지가 빈 글자면 GitHub 가 서비스를 띄우지 않는다.
       redis:
-        image: redis:7-alpine
+        image: ${{ matrix.shard == 1 && 'redis:7-alpine' || '' }}
         ports:
           - 6379:6379
         options: >-
