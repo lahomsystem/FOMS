@@ -2,7 +2,8 @@
 
 * 답 105(D1): 도면 크게 보기에서 [크게]를 누르면 단추 글이 '원래대로'로 두 글자 길어져 담당 글 칸이 좁아지고, 1280 태블릿 단추 둘 카드에서
   '검수 미정' 조각이 셋째 줄로 밀려 숨었다(줄은 두 줄까지만 보임). 누른 동안만 세 줄까지 보이게 한다 — 단추 글은 그대로.
-* 답 108(D4): [수정 제작]한 주문이 날짜 줄에서 새 주문과 똑같이 보였다 → '바뀜' 자리에 빨간 작은 표 '수정 제작'(작업 시트 머리와 같은 판정).
+* 답 108(D4): [수정 제작]한 주문이 날짜 줄에서 새 주문과 똑같이 보였다 → 품목 줄 맨 앞(바뀐 글 자리)에 빨간 작은 표 '수정 제작'(작업 시트 머리와
+  같은 판정 — 단계 칸 · 이름 줄에 두면 줄 키가 커졌다).
 * 답 109(D5): 상차일이 지난 지방 주문만 시공 칩에서 '내일'이 빠졌다(상차 표가 남은 날을 가져감) → 다른 주문처럼 '시공 내일 12/2 (수)'.
 * 답 110(D6): '실측 전' 줄만 기다리는 날인데도 장 머리 '도면 x/n 내려옴' · 기다림 머리 '마감 … 지났어요'가 빨갛고 막대에 빨강(안 온 도면)
   조각이 섰다 → 그 줄은 마감 경고 · 막대 조각에서 뺀다. 건수('출고 N건' · 띠 숫자 · 도면 x/n)는 그대로.
@@ -110,8 +111,8 @@ def _row(pane: str, oid: int) -> str:
     return found.group(1)
 
 
-def _sg(row: str) -> str:
-    return re.search(r'<span class="fph-dr__sg">(.*?)</span>\s*<span class="fph-dr__who">', row, re.S).group(1)
+def _pr(row: str) -> str:
+    return re.search(r'<span class="fph-dr__pr">(.*?)</span>', row, re.S).group(1)
 
 
 # ── 답 108(D4) 날짜 줄 '수정 제작' 표 ──────────────────────────────────────────────────────────
@@ -120,8 +121,9 @@ def _sg(row: str) -> str:
 def test_d4_rework_order_row_has_rework_tag(client):
     _login(client, lead=True)
     rework = _order("수정가짜", _iso(2), production={"rework": {"active": True, "count": 1, "reason": "문짝 흠", "by_name": "반장가짜"}})
-    sg = _sg(_row(_pane(client, _iso(2)), rework))
-    assert '<small class="is-rework">수정 제작</small>' in sg
+    row = _row(_pane(client, _iso(2)), rework)
+    assert _pr(row).startswith('<em class="fph-rwk">수정 제작</em> 붙박이장')  # 품목 줄 맨 앞
+    assert "수정 제작" not in row.split('<span class="fph-dr__pr">')[0]  # 단계 칸 · 이름 줄엔 안 넣는다(줄 키 그대로)
 
 
 def test_d4_control_new_and_finished_rework_rows_have_no_tag(client):
@@ -131,9 +133,9 @@ def test_d4_control_new_and_finished_rework_rows_have_no_tag(client):
     done = _order("끝난수정가짜", _iso(2), production={"rework": {"active": False, "count": 1, "reason": "문짝 흠"}})
     pane = _pane(client, _iso(2))
     for oid in (new, done):
-        assert "수정 제작" not in _sg(_row(pane, oid))
+        assert "수정 제작" not in _row(pane, oid)
     css = (ROOT / "static/css/contexts/production/home.css").read_text(encoding="utf-8")
-    body = _rule(css, ".fph-dr .fph-dr__sg small.is-rework")
+    body = _rule(css, ".fph-dr__pr em.fph-rwk")
     assert "color: var(--fph-danger)" in body and "background: var(--fph-danger-50)" in body  # 카드 · 시트 표와 같은 빨강, 무채색 아님
     assert "css/contexts/production/home.css') }}?v=20261201a" in STYLES
 
