@@ -97,6 +97,16 @@ data-foms-home-job data-day="{{ r.day_key }}" data-view="{{ r.home_view }}" data
 </div>
 {% endmacro %}
 
+{# 취소 줄(태블릿 home_date_macros.fph_cancel 의 PC 짝, 사장님 2026-12-01 "가.") = 세 칸(시공일 · '주문 취소' 표 + '12/1 취소 · 엣지까지 함' ·
+   손님/품목). 링크 · 공정 · 담당 · 늦음 없음(누름 · 마우스 꼴 없음 — home.css .fpc-r.is-cancel), 이름은 줄 그음. #}
+{% macro pc_cancel(r) %}
+<div class="fpc-r fpc-r--mini is-cancel" data-foms-home-cancel="{{ r.id }}">
+  {{ pc_due_cell(r) }}
+  <span class="fpc-st"><b class="fph-cx">주문 취소</b><small>{% for b in r.cancel_bits %}{% if not loop.first %} · {% endif %}<span>{{ b }}</span>{% endfor %}</small></span>
+  <span class="fpc-who"><span class="fpc-nm"><b>{{ r.customer_name }}</b><small>#{{ r.id }}</small></span><span class="fpc-pr">{{ r.v3_product_label }}</span></span>
+</div>
+{% endmacro %}
+
 {# '내 공정' 줄(§6-4) = 시공일 | 번호 · 이름 · 품목 | 앞 공정 누가 · 언제 | 발주 · 담당 [| <공정> 완료](옛 [<공정> 끝], 2026-11-25 '완료'로 맞춤). 보기 전용이면 그 칸 자체가 없다
    (남는 폭은 이름 칸). [고치기] 켬(can_act)이면 지금 태블릿 줄과 같은 단추 · 같은 POST(data-foms-home-step-done, foms-production-home.js) ·
    도면 있는 주문만 한 번 묻는 자료(data-foms-sheet-parts = r.step_confirm, 2026-11-25 — home_steps.html 과 같다).

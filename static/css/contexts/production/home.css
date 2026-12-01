@@ -1091,3 +1091,18 @@
 .fph-wi.is-notice > small { flex: 1 1 7em; color: var(--fph-text2); } /* 번호 · 품목이 좁은 칸(폰)에서 0 폭으로 줄지 않고 다음 줄로 넘어간다 */
 .fpc-r.is-notice .fpc-st b { color: var(--fph-text); }
 .fph-pane__g.is-notice { margin-top: 10px; color: var(--fph-text); }
+
+/* ── 취소 줄(사장님 2026-12-01 "생산으로 넘어온 뒤 취소 된 주문은 생산탭에서 취소임을 확인 할 수 있는 UI" · 시안 "가.", foms/services/production/
+   cancel_rows.py · home_date_macros.fph_cancel · home_pc_macros.pc_cancel): 원래 출고일 장 맨 아래 흐린 작은 칸 — 회색 바탕 · 흐린 글 · 이름 줄 그음.
+   '주문 취소' 표 · 장 머리 '취소 N' · 띠 숫자 아래 '취소 N'은 '바뀐 것' 탭 취소 장(.fph-al--cancel — 빨강 테두리 · 연빨강 바탕)과 같은 빨강
+   (무채색 표 아님). 링크 · 단추가 아니라 마우스 올림 · 누름 꼴이 없다(손 모양 · 테두리 색 그대로). ── */
+.fph-cx { display: inline-flex; align-items: center; flex-shrink: 0; padding: 0 6px; border: 1px solid var(--fph-old-300); border-radius: 6px; background: var(--fph-danger-50); color: var(--fph-danger); font-size: calc(12px * var(--foms-fs, 1)); font-style: normal; font-weight: 800; line-height: 1.5; white-space: nowrap; }
+.fph-sd__ld .is-cancel, .fph-sf small.is-cancel { color: var(--fph-danger); }
+.fph-wi.is-cancel, .fpc-r.is-cancel { border-color: var(--fph-line); background: var(--fph-raised); box-shadow: none; color: var(--fph-text3); cursor: default; }
+.fph-wi.is-cancel:hover, .fpc-r.is-cancel:hover { border-color: var(--fph-line); box-shadow: none; color: var(--fph-text3); }
+.fph-wi.is-cancel .fph-wi__nm, .fpc-r.is-cancel .fpc-nm b { color: var(--fph-text2); text-decoration: line-through 2px var(--fph-danger); } /* 회색 1px 줄은 한글 가로획에 묻혀 안 보였다(1280 태블릿 실화면) — 빨간 2px */
+.fph-wi.is-cancel > small { flex: 1 1 7em; } /* 번호 · 품목이 좁은 칸(폰)에서 0 폭으로 줄지 않고 다음 줄로 넘어간다 */
+.fph-wi.is-cancel .fph-wi__why { color: var(--fph-text3); } /* 조각('11/30 취소' · '엣지까지 함')은 .fph-wi__why > * 한 덩이 */
+.fpc-r.is-cancel .fpc-st small span { white-space: nowrap; } /* PC 7rem 칸 — '엣지까지' / '함' 으로 안 갈린다 */
+.fpc-r.is-cancel .fpc-st b.fph-cx { display: inline-flex; color: var(--fph-danger); font-size: calc(14px * var(--foms-fs, 1)); } /* pc.css .fpc-st b(남색 18px)를 이긴다 */
+.fph-pane__g.is-cancel { margin-top: 10px; }

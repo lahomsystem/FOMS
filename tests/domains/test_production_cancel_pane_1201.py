@@ -1,0 +1,225 @@
+"""생산 첫 화면 날짜 탭 — 생산으로 넘어온 뒤 취소된 주문을 원래 출고일 장 맨 아래 '취소' 묶음으로(사장님 2026-12-01).
+
+"생산으로 넘어온 뒤 취소 된 주문은 생산탭에서 취소임을 확인 할 수 있는 UI가 필요 할거같애" — 시안 셋 가운데 "가. 날짜 탭 그날 장에 '취소'
+묶음"(원래 출고일 장 맨 아래 흐린 줄 · 왼쪽 날짜 줄 숫자 아래 '취소 1' · 만들 것 · 출고 숫자에는 안 셈 · 취소 14일 뒤 사라짐).
+
+- 누구: '바뀐 것' 묘비와 같은 조건(14일 · 컨펌 · 생산 · 시공 단계에서 지운 ERP 주문). 도면 단계에서 지운 주문 · 15일 전 취소는 안 보인다.
+- 어디: 취소 전 놓였을 장(시공일 · 지방 상차일 · 희망일 — 지난 7일 · 그 뒤 · 출고일 없음 장도 같은 꼴). 줄은 누를 수 없다.
+- 숫자: 만들 것 · 띠 뒤 숫자 · 장 머리 출고 · 막대 · 도면 x/n 에 안 든다. 띠 숫자 아래 빨간 '취소 N', 장 머리 끝 '취소 N' 표.
+- 취소 없는 날은 글자 그대로. 전체 페이지 쿼리 수 그대로(묘비 읽기를 같이 쓴다), 날 조각만 +1. 이름은 지어낸 값이다.
+"""
+from __future__ import annotations
+
+import datetime
+import re
+from itertools import count
+
+from sqlalchemy import event
+from werkzeug.security import generate_password_hash
+
+from db import db_session, engine
+from foms.services.datetime_kst import get_today_kst, now_utc_naive
+from models import Order, OrderEvent, User
+
+HOME = "/erp/production/home"
+PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
+_seq = count(1)
+
+
+def _login(client) -> User:
+    user = User(username=f"cxpane_{next(_seq)}", password=generate_password_hash("x"), role="STAFF", team="PRODUCTION",
+                name="생산가짜", is_active=True)
+    db_session.add(user)
+    db_session.commit()
+    with client.session_transaction() as sess:
+        sess["user_id"], sess["username"], sess["role"] = user.id, user.username, user.role
+    return user
+
+
+def _iso(off: int) -> str:
+    return (get_today_kst() + datetime.timedelta(days=off)).isoformat()
+
+
+def _md(day: datetime.date) -> str:
+    return f"{day.month}/{day.day}"
+
+
+def _order(name: str, build: str | None, *, stage: str = "PRODUCTION", done: tuple[str, ...] = (),
+           gone_hours: float | None = None) -> int:
+    """생산 주문 하나 — ``gone_hours`` 를 주면 그만큼 전에 지운(휴지통) 주문."""
+    steps = [{"key": k, "label": lb, "done": k in done} for k, lb in (("cut", "재단"), ("edge", "엣지"), ("assemble", "조립"),
+                                                                       ("inspect", "검수"))]
+    sd = {"schedule": {"construction": {"date": build}} if build else {},
+          "items": [{"product_name": "붙박이장", "spec_width": "1800"}],
+          "workflow": {"stage": stage}, "production": {"steps": steps},
+          "parties": {"customer": {"name": name, "phone": "010-0000-0000"}, "manager": {"name": "영업가짜"}},
+          "drawing_current_files": [{"key": f"cx1201/{name}/0.png", "filename": "0.png"}]}
+    order = Order(received_date=get_today_kst().isoformat(), customer_name=name, phone="010-0000-0000", address="가짜시",
+                  product="붙박이장", status=stage, manager_name="영업가짜", is_erp_order=True, erp_stage_code=stage,
+                  erp_construction_date=build, structured_data=sd)
+    if gone_hours is not None:
+        order.original_status, order.status = stage, "DELETED"
+        order.deleted_at = (now_utc_naive() - datetime.timedelta(hours=gone_hours)).strftime("%Y-%m-%d %H:%M:%S")
+    db_session.add(order)
+    db_session.commit()
+    return order.id
+
+
+def _strip_n(html: str, key: str) -> str:
+    cell = html.split(f'data-foms-home-daybtn="{key}"', 1)[1]
+    return re.search(r'<span class="fph-sd__n">(.*?)</span>\s*</a>', cell, re.S).group(1)
+
+
+def _strip_row(html: str, key: str) -> str:
+    return re.search(rf'<a class="fph-sd[^"]*"\s+href="[^"]*" data-foms-erp-no-shell="1" data-foms-home-daybtn="{key}".*?</a>',
+                     html, re.S).group(0)
+
+
+def _pane(client, key: str) -> str:
+    html = client.get(HOME + f"?day={key}&view=day").get_data(as_text=True)
+    return html.split(f'data-foms-home-daypane="{key}"')[1].split("data-foms-home-daypane=")[0]
+
+
+def _head(pane: str) -> str:
+    return re.search(r'<h2 class="fph-pane__h">.*?<small>(.*?)</small>', pane, re.S).group(1)
+
+
+def _cancel(pane: str, oid: int) -> str:
+    return re.search(rf'<span class="fph-wi has-ship is-cancel" data-foms-home-cancel="{oid}">(.*?)</span>\n', pane, re.S).group(1)
+
+
+CX = '<small class="fph-sd__ld"><span class="is-cancel">취소&nbsp;{}</span></small>'
+
+
+def test_취소_주문은_그날_장_맨_아래_묶음에_서고_숫자에_안_센다(client) -> None:
+    _login(client)
+    _order("보통하나가짜", _iso(3))
+    _order("보통둘가짜", _iso(3), done=("cut",))
+    gone = _order("취소된가짜", _iso(3), done=("cut", "edge"), gone_hours=5)
+    html = client.get(HOME).get_data(as_text=True)
+    assert _strip_n(html, _iso(3)) == "<b>2</b><small> / 2</small>" + CX.format(1)  # 만들 것 · 뒤 숫자 = 살아 있는 둘
+    pane = _pane(client, _iso(3))
+    assert _head(pane).startswith('출고 2건 · 만들 것 2 · <span class="fph-cx">취소 1</span> · ')
+    assert '도면 2/2' in _head(pane)  # 도면 x/n 에도 안 센다
+    tail = pane.rsplit('<h3 class="fph-pane__g', 1)[1]  # 맨 아래 묶음
+    assert tail.startswith(' is-cancel">취소 1 <small>만들지 않아요</small></h3>')
+    line = _cancel(pane, gone)
+    assert '<em class="fph-cx">주문 취소</em><b class="fph-wi__nm">취소된가짜</b>' in line and f"<small>#{gone} · 붙박이장</small>" in line
+    deleted = (now_utc_naive() - datetime.timedelta(hours=5)).replace(tzinfo=datetime.timezone.utc)
+    kst = deleted.astimezone(datetime.timezone(datetime.timedelta(hours=9))).date()
+    assert f'<span class="fph-wi__why"><span>{_md(kst)} 취소</span> · <span>엣지까지 함</span></span>' in line  # 지운 때는 한국 시각 날
+    assert "href" not in line and "fph-dr__st" not in line  # 누를 수 없고 공정 칸 없음
+    assert f'data-foms-home-dayrow="{gone}"' not in pane and f"/sheet/{gone}" not in pane
+
+
+def test_15일_전_취소와_도면_단계에서_지운_주문은_안_보인다(client) -> None:
+    """음성 대조군 — '바뀐 것' 묘비와 같은 조건(14일 · 생산 파이프라인 단계)."""
+    _login(client)
+    _order("보통가짜", _iso(2))
+    old = _order("오래된취소가짜", _iso(2), gone_hours=24 * 15 + 1)
+    drawing = _order("도면단계취소가짜", _iso(2), stage="DRAWING", gone_hours=3)
+    html = client.get(HOME).get_data(as_text=True)
+    assert "is-cancel" not in _strip_row(html, _iso(2)) and _strip_n(html, _iso(2)) == "<b>1</b><small> / 1</small>"
+    pane = _pane(client, _iso(2))
+    assert "is-cancel" not in pane and "취소" not in _head(pane)
+    assert f'data-foms-home-cancel="{old}"' not in pane and f'data-foms-home-cancel="{drawing}"' not in pane
+    changes = client.get(HOME + "?tab=changes").get_data(as_text=True)
+    assert "오래된취소가짜" not in changes and "도면단계취소가짜" not in changes  # '바뀐 것'도 같은 조건
+
+
+def test_취소_없는_날은_글자_그대로(client) -> None:
+    _login(client)
+    _order("보통하나가짜", _iso(2))
+    _order("보통둘가짜", _iso(2))
+    before_html = client.get(HOME).get_data(as_text=True)
+    before_pane = _pane(client, _iso(2))
+    _order("다른날취소가짜", _iso(4), gone_hours=2)
+    after_html = client.get(HOME).get_data(as_text=True)
+    assert _strip_row(after_html, _iso(2)) == _strip_row(before_html, _iso(2))
+    assert _pane(client, _iso(2)) == before_pane and "is-cancel" not in before_pane
+    assert _strip_n(after_html, _iso(4)) == CX.format(1)  # 취소만 있는 빈 날 — 숫자 없이 '취소 1'만
+    assert "is-zero" in _strip_row(after_html, _iso(4))  # 출고가 없는 날 꼴은 그대로(회색 · '없음')
+    pane = _pane(client, _iso(4))
+    assert "이 날은 출고가 없어요." in pane and '<h3 class="fph-pane__g is-cancel">취소 1' in pane
+
+
+def test_띠_밖_묶음도_같은_꼴_지난_7일_출고일_없음(client) -> None:
+    _login(client)
+    past = _order("지난취소가짜", _iso(-2), gone_hours=30)
+    none = _order("날없는취소가짜", None, gone_hours=1)
+    html = client.get(HOME).get_data(as_text=True)
+    assert _strip_n(html, "recent").endswith(CX.format(1))
+    assert re.search(r'data-foms-home-daybtn="none"[^>]*>출고일 없음 0건<small class="is-cancel">취소 1</small></a>', html)
+    assert f'data-foms-home-cancel="{past}"' in _pane(client, "recent")
+    assert f'data-foms-home-cancel="{none}"' in _pane(client, "none")
+
+
+def test_바뀐_것에서_확인해도_날짜_장에는_14일_남는다(client) -> None:
+    """[확인했어요]는 사람마다 '바뀐 것' 받은함만 비운다 — 날짜 장은 그날 일을 보는 곳이라 누구에게나 같다."""
+    user = _login(client)
+    gone = _order("확인한취소가짜", _iso(5), gone_hours=4)
+    marker = db_session.get(Order, gone).deleted_at
+    db_session.add(OrderEvent(order_id=gone, event_type="PRODUCTION_CHANGE_ACK", payload={"deleted_at": marker},
+                              created_by_user_id=user.id))
+    db_session.commit()
+    assert "확인한취소가짜" not in client.get(HOME + "?tab=changes").get_data(as_text=True)
+    assert f'data-foms-home-cancel="{gone}"' in _pane(client, _iso(5))
+
+
+def test_PC_장도_같은_묶음(client) -> None:
+    _login(client)
+    _order("PC보통가짜", _iso(2))
+    gone = _order("PC취소가짜", _iso(2), stage="CONSTRUCTION", done=("cut", "edge", "assemble", "inspect"), gone_hours=3)
+    for k, v in PC.items():
+        client.set_cookie(k, v, domain="localhost")
+    html = client.get(HOME + f"?day={_iso(2)}").get_data(as_text=True)
+    assert re.search(r'<section class="foms-prod-home[^"]* is-pc[ "]', html)
+    pane = html.split(f'data-foms-home-daypane="{_iso(2)}"')[1]
+    assert '<span class="fph-cx">취소 1</span>' in _head(pane)
+    row = pane.split(f'<div class="fpc-r fpc-r--mini is-cancel" data-foms-home-cancel="{gone}">', 1)[1].split("</div>", 1)[0]
+    assert '<b class="fph-cx">주문 취소</b><small><span>' in row and " 취소</span> · <span>제작 완료</span></small>" in row
+    assert '<b>PC취소가짜</b>' in row and "href" not in row and 'class="fpc-due' in row
+    assert _strip_n(html, _iso(2)) == "<b>1</b><small> / 1</small>" + CX.format(1)
+
+
+def test_취소_때_어디까지_만들었나() -> None:
+    from foms.services.production.cancel_rows import made_to
+
+    def sd(*done):
+        return {"production": {"steps": [{"key": k, "done": k in done} for k in ("cut", "edge", "assemble", "inspect")]}}
+    assert made_to("PRODUCTION", sd("cut", "edge")) == "엣지까지 함"
+    assert made_to("생산", sd("cut", "edge", "assemble", "inspect")) == "검수까지 함"
+    assert made_to("PRODUCTION", sd("edge")) == ""  # 앞에서부터 끝난 데까지만(재단이 안 끝났으면 안 적는다)
+    assert made_to("PRODUCTION", sd()) == ""
+    assert made_to("CONSTRUCTION", sd()) == "제작 완료"
+    assert made_to("CONFIRM", sd("cut")) == ""  # 컨펌 단계는 만들기 전
+
+
+def _count(fn):
+    seen = {"n": 0}
+
+    def _before(conn, cursor, statement, params, context, executemany):
+        seen["n"] += 1
+
+    event.listen(engine, "before_cursor_execute", _before)
+    try:
+        result = fn()
+    finally:
+        event.remove(engine, "before_cursor_execute", _before)
+    return result, seen["n"]
+
+
+def test_쿼리_수_취소가_늘어도_그대로(client) -> None:
+    """전체 페이지 · 날 조각 모두 취소 주문 수와 무관(N+1 없음). 묘비 읽기 한 번을 '바뀐 것' 숫자와 같이 쓴다."""
+    _login(client)
+    _order("쿼리보통가짜", _iso(1))
+    _order("쿼리취소가짜0", _iso(1), gone_hours=1)
+    assert client.get(HOME).status_code == 200  # 처음 한 번뿐인 쿼리 빼기
+    _r, page_before = _count(lambda: client.get(HOME))
+    _r, day_before = _count(lambda: client.get(HOME + f"?day={_iso(1)}&view=day"))
+    for i in range(1, 4):
+        _order(f"쿼리취소가짜{i}", _iso(1 + i), done=("cut",), gone_hours=i)
+    page, page_after = _count(lambda: client.get(HOME))
+    day, day_after = _count(lambda: client.get(HOME + f"?day={_iso(1)}&view=day"))
+    assert page.get_data(as_text=True).count('<span class="is-cancel">취소&nbsp;1</span>') == 4
+    assert (page_after, day_after) == (page_before, day_before), (page_before, page_after, day_before, day_after)

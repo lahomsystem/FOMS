@@ -39,8 +39,10 @@ from tests.domains.test_production_home_query_count import (
     _seed_waits,
 )
 
-#: 실측(2026-11-23, 이 가지, SQLite 레인) — 위 표. 상한은 지금 시험 값 그대로 쓴다.
-MEASURED = {"date_plain": 10, "date_part": 11, "day_part": 7, "day_plain": 7, "pc_date": 9, "pc_all": 9, "parts_tab": 9, "sync": 2}
+#: 실측(2026-11-23, 이 가지, SQLite 레인) — 위 표. 상한은 지금 시험 값 그대로 쓴다. 날 조각 7 → 8(2026-12-01): 날짜 장 맨 아래 '취소' 묶음이
+#: 취소된 주문(묘비 후보)을 한 번 읽는다 — 전체 페이지는 '바뀐 것' 숫자가 이미 읽던 한 번을 같이 써 그대로(test_production_cancel_pane_1201).
+#: 도면 카드 날 조각(?tab=parts&view=day)은 취소 묶음을 안 그려 안 읽는다 — 7 그대로(day_parts_tab).
+MEASURED = {"date_plain": 10, "date_part": 11, "day_part": 8, "day_plain": 8, "day_parts_tab": 7, "pc_date": 9, "pc_all": 9, "parts_tab": 9, "sync": 2}
 
 
 @pytest.fixture

@@ -9,6 +9,7 @@ import datetime
 from typing import Any
 
 from foms.services.datetime_kst import get_today_kst
+from foms.services.production.cancel_rows import attach_cancel, cancel_on_day
 from foms.services.production.drawing_arrival import (
     NO_DATE_WAIT_HEAD,
     arrival_line,
@@ -123,7 +124,7 @@ def _home_bucket(key: str, label: str, sub: str, title: str, rows: list[dict[str
     bucket = {
         'key': key, 'label': label, 'sub': sub, 'title': title, 'total': total, 'segs': segs, 'bar_rows': bar_rows,
         'load': load, 'build': build, 'ship': ship, 'whole': len(rows),
-        'tags': [{'w': word, 'n': n, 'tail': tail} for word, n, tail in ((SHIP_LOAD, load, '포함'), (SHIP_BUILD, build, '')) if n],
+        'tags': [{'w': word, 'n': n, 'tail': tail, 'k': ''} for word, n, tail in ((SHIP_LOAD, load, '포함'), (SHIP_BUILD, build, '')) if n],
         'ship_head': ' · '.join([f"출고 {ship}", *head_tags]) if head_tags else f"출고 {ship}건",
         'make': len(make_all), 'make_rows': make_rows, 'elsewhere_rows': [r for r in make_all if r.get('fac_elsewhere')],
         'wait_rows': [r for r in rows if r.get('home_view') == 'wait'],
@@ -190,6 +191,7 @@ def _notice_row(row: dict[str, Any], day: datetime.date, today: datetime.date) -
 def production_home_days(
     rows: list[dict[str, Any]], today: datetime.date | None = None, selected: Any = None, *, past_hidden: int = 0,
     focus_order: int | None = None, pre_rows: list[dict[str, Any]] | None = None,
+    cancel_rows: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """탭 "날짜"(안 3, 사용자 11-10 "3안으로"): 왼쪽 2주 띠(출고일마다 막대 + 도면 글 + 만들 것/전체 · 상차 N 포함 · 시공 N) + 오른쪽 고른 날.
 
@@ -211,6 +213,10 @@ def production_home_days(
 
     상차일에 놓인 지방 주문(``ship_dates`` — 상차일이 지났어도)의 다른 시공일 장(그날 장만)에는 '시공만' 알림 줄(:func:`_notice_row`,
     장의 ``notice_rows``) — '출고'가 아니라 따로 '시공 N'으로 센다(사장님 2026-12-01), 만들 것 · 막대 · 도면 x/n · 카드에는 안 든다.
+
+    ``cancel_rows`` = 생산으로 넘어온 뒤 취소된 주문(:mod:`foms.services.production.cancel_rows`, 사장님 2026-12-01 "가.") — 취소 전 놓였을
+    장마다(같은 :func:`pane_slots`, 여러 날 장 · 출고일 없음 장 포함) 맨 아래 '취소' 묶음(장의 ``cancel_rows``) + 띠 숫자 아래 '취소 N'.
+    어떤 숫자 · 막대 · 처음 여는 장 고르기에도 안 든다.
     """
     today = today or get_today_kst()
     recent_from = today - datetime.timedelta(days=PRODUCTION_HOME_PAST_DAYS)
@@ -230,6 +236,10 @@ def production_home_days(
         for day in row.get('build_only_days') or ():
             if pane_key(day, today) == day.isoformat():
                 placed.setdefault(day.isoformat(), []).append((day, _notice_row(row, day, today)))
+    gone: dict[str, list[dict[str, Any]]] = {}
+    for row in cancel_rows or []:  # 취소 줄 — 취소 전 놓였을 장마다(최근 취소 먼저, 숫자 밖)
+        for key, day in pane_slots(row, today):
+            gone.setdefault(key, []).append(cancel_on_day(row, day, today))
     # 여러 날 장(지난 7일 · 그 뒤 · 지난 출고일)은 놓은 날 순 — 지난 출고일은 최근 것부터(같은 날은 지금 행 순서)
     by_key = {key: [row for _day, row in sorted(items, key=lambda item: item[0], reverse=key == PANE_PAST)]
               for key, items in placed.items()}
@@ -262,6 +272,8 @@ def production_home_days(
         _home_bucket('none', '출고일 없음', '', '출고일 없음', by_key.get('none', []), today, wait_head=dict(NO_DATE_WAIT_HEAD)),
     ]
     panes = strip + footer
+    for pane in panes:
+        attach_cancel(pane, gone.get(pane['key'], []))
     key = str(selected or '')
     auto = not any(p['key'] == key for p in panes)  # True = 사용자가 고른 날이 아니라 자동으로 고른 장(R3)
     focus = focus_order if focus_row is not None else None
