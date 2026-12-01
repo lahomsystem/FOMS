@@ -30,6 +30,7 @@ from foms.services.feature_flags import (
     wants_wide_only_surfaces,
 )
 from foms.services.production.crew_board import CREW_ALL, build_crew, crew_part
+from foms.services.production.defect_board import DEFECTS_TAB, board_on
 from foms.services.production.factory_scope import board_factory, scene_on
 from foms.services.production.my_steps import build_my_steps, finished_rows
 from foms.services.production.part_access import VIEW_ADMIN, VIEW_PART, VIEW_READONLY, VIEW_SUB
@@ -41,7 +42,8 @@ from foms.services.production_home_days import production_home_days
 FLOW_MINE = 'mine'
 FLOW_CREW = 'crew'
 FLOW_TABS = (FLOW_MINE, FLOW_CREW)
-HOME_TABS = ('date', 'steps', 'changes', 'all', 'parts', FLOW_MINE, FLOW_CREW)
+#: '불량' 탭(``DEFECTS_TAB``, 설계서 2026-12-01 불량 모아 보기 §2-1)은 스위치가 켜졌을 때만 — 꺼지면 :func:`resolve_home_tab` 이 날짜로 돌린다.
+HOME_TABS = ('date', 'steps', 'changes', 'all', 'parts', FLOW_MINE, FLOW_CREW, DEFECTS_TAB)
 #: '도면 카드' 화면(?tab=parts) · '작업 중' 탭을 여는 보기 모드 — 관리자 · 대신(반장, 2026-11-23 §4-12 · 승인 때 고친 것 5) ·
 #: 읽기 전용(D55). 파트 계정도 태블릿(새 흐름 문 안)이면 '도면 카드' 화면을 연다 — 첫 화면은 반장과 같은 줄 목록, 판은 [도면으로 보기]
 #: (사장님 2026-11-29 "나머지 파트도 메인 생산 화면은 반장과 같이 주문 건 리스트", 옛 D50 '날짜 탭 = 카드 판'을 바꿈). 폰은 그대로 날짜 탭 판.
@@ -85,6 +87,8 @@ def resolve_home_tab(raw: Any, mode: str, surface: bool, door: Optional[str]) ->
     if tab == 'parts' and not ((surface and mode in PARTS_TAB_MODES) or part_door):
         return 'date'
     if tab in FLOW_TABS and tab != door:
+        return 'date'
+    if tab == DEFECTS_TAB and not board_on():
         return 'date'
     return tab
 

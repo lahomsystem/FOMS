@@ -36,6 +36,7 @@ from foms.services.production.home_step_panel import (
 from foms.services.production.part_access import VIEW_PART, VIEW_SUB, part_account_parts, part_view_mode, user_factory
 from foms.services.production.part_board import build_part_board, part_sync_cursor, resolve_board_part
 from foms.services.production.drawing_notes_read import pen_config
+from foms.services.production.defect_board_read import defect_screen
 from foms.services.production.part_constants import PART_CUT, production_parts_label
 from foms.services.production.part_marks_query import marks_by_order
 from foms.services.production.part_screen import morning_chip
@@ -417,6 +418,7 @@ def erp_production_home():
         changes=changes,
         queues=queues,
         **_step_panel_screen(tab, surface, queues),
+        **defect_screen(db, user, tab, rows, today, scene=scene['on'], partner_org=partner_org),  # '불량' 탭 · 숫자(스위치 켬만, 2026-12-01)
         **flags,
         today_label=f"{today.month}월 {today.day}일 ({'월화수목금토일'[today.weekday()]})",
         factory_now=scene['label'],
