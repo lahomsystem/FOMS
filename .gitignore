@@ -127,7 +127,7 @@ tools/request_log.txt
 tools/research_center/.tmp_*
 
 # 저장소 쪽 스킬 복사본(.agents/skills/gstack)은 2026-12-01 에 지웠다. PC 에 남은 옛 생성물
-# (node_modules · dist · 만든 SKILL.md · caveman 사본)이 변경으로 뜨지 않게 폴더째 무시한다.
+# (node_modules · dist · 만든 SKILL.md)이 변경으로 뜨지 않게 폴더째 무시한다.
 .agents/
 .gstack/
 
