@@ -9,8 +9,10 @@
 * :func:`can_resolve` — [처리했어요] · [처리 취소]를 누를 수 있는 사람(②단계, 답 142 "반장 누구나 · 관리자").
 * :func:`extra_on` — ③단계 알리기 창(사유 · 사진 · 메모를 넣고 [알리기], 답 139) 스위치 :data:`EXTRA_ENV`(기본 꺼짐). 꺼져 있으면
   [불량 알리기]는 지금처럼 사유 칩 두 번이고(화면 바이트 그대로), 알리기 API 는 메모 · 사진을 받지 않는다(400 — 조용히 버리지 않는다).
+* :func:`notify_on` — ④단계 영업 담당 · 관리자 알림(답 133) 스위치 :data:`NOTIFY_ENV`(기본 꺼짐). 꺼져 있으면 알림 줄 0 · 쿼리 0
+  (반장 띠는 현장 알람 스위치대로 — 이 스위치와 상관없다). 알림 줄은 ``foms/services/notifications/production_defect_notice.py`` 가 만든다.
 
-다섯 다 이미 읽은 값만 보므로 쿼리 0 이다.
+여섯 다 이미 읽은 값만 보므로 쿼리 0 이다.
 """
 
 from __future__ import annotations
@@ -31,6 +33,8 @@ from foms.services.production.write_access import can_write_production
 SWITCH_ENV = "FOMS_PRODUCTION_DEFECT_BOARD"
 #: ③단계 알리기 창 스위치(설계서 §5-6 — 이름은 설계서 그대로). '불량' 탭 스위치와 따로 켠다.
 EXTRA_ENV = "FOMS_PRODUCTION_DEFECT_EXTRA"
+#: ④단계 영업 담당 · 관리자 알림 스위치(설계서 §5-6 — 이름은 설계서 그대로). 줄을 만드는 web 만 읽는다.
+NOTIFY_ENV = "FOMS_PRODUCTION_DEFECT_NOTIFY"
 #: 메모 한 줄 상한(설계서 §1-1 · §3-3 — 넘으면 알리기 API 가 400 ``MEMO_TOO_LONG``).
 MEMO_MAX = 100
 #: 주소 ``?tab=defects`` — 스위치가 꺼져 있으면 날짜 탭으로 돌린다(``home_flow.resolve_home_tab``).
@@ -61,6 +65,15 @@ def extra_on() -> bool:
         켜졌으면 True.
     """
     return env_bool(EXTRA_ENV, False)
+
+
+def notify_on() -> bool:
+    """영업 담당 · 관리자 알림 스위치가 켜졌는지 — 읽는 곳은 여기 하나(환경 변수 ``FOMS_PRODUCTION_DEFECT_NOTIFY``, 없거나 ``off`` = 꺼짐).
+
+    Returns:
+        켜졌으면 True.
+    """
+    return env_bool(NOTIFY_ENV, False)
 
 
 def request_key(user_id: Any, idempotency_key: Optional[str]) -> Optional[str]:
@@ -117,5 +130,5 @@ def can_resolve(user: Any) -> bool:
     return bool(user is not None and can_write_production(user) and can_revert_completed(user))
 
 
-__all__ = ["DEFECTS_TAB", "EXTRA_ENV", "LIST_CAP", "MEMO_MAX", "REASON_KEYS", "SWITCH_ENV", "WINDOW_DAYS", "board_on", "can_resolve",
-           "extra_on", "reporter_label", "request_key"]
+__all__ = ["DEFECTS_TAB", "EXTRA_ENV", "LIST_CAP", "MEMO_MAX", "NOTIFY_ENV", "REASON_KEYS", "SWITCH_ENV", "WINDOW_DAYS", "board_on",
+           "can_resolve", "extra_on", "notify_on", "reporter_label", "request_key"]
