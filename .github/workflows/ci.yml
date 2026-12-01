@@ -65,8 +65,11 @@ jobs:
         
     - name: Install dependencies
       run: |
-        python -m pip install --upgrade pip setuptools wheel
-        pip install -r requirements.txt
+        # CI-UV-01(2026-12-01): pip 로 20~48초 걸리던 설치를 uv 로 한다. 고르는 판은 requirements 그대로다 —
+        # 설치물을 캐시하지 않고 매번 새로 풀어, 열린 상한(rq · redis)의 최신판 감시는 그대로 산다.
+        # pip 처럼 설치 때 pyc 를 만들어 둔다(--compile-bytecode) — 안 그러면 일꾼마다 첫 import 에서 컴파일한다.
+        python -m pip install uv
+        uv pip install --system --compile-bytecode setuptools wheel -r requirements.txt
 
     - name: Run design SSOT lint
       if: matrix.shard == 1
