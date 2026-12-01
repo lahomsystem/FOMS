@@ -47,7 +47,7 @@ def test_2_date_strip_on_tablet_is_bar_and_number_and_pc_keeps_bar(client, cohor
     # 줄마다 가운데 칸이 있어(비어도) 숫자 칸이 가운데로 밀리지 않는다 — 막대는 그 칸 안
     assert all('<span class="fph-sd__mid">' in r and '<span class="fph-sd__n">' in r for r in rows)
     assert all("fph-sd__bar" not in r.split('<span class="fph-sd__mid">', 1)[0] for r in rows)
-    assert "만들 것 / 출고" in strip  # 12-01 '전체' → '출고'(상차는 숫자 아래 '상차 N', test_production_rail_load_split_1201)
+    assert "만들 것 / 전체" in strip  # 12-01 '출고'로 바꿨다가 같은 날 되돌림(상차를 숫자에 다시 센다 — test_production_rail_build_split_1201)
     _pc(client)
     pc_strip = _get(client, HOME).split('<aside class="fph-strip"', 1)[1].split("</aside>", 1)[0]
     assert pc_strip.count('class="fph-sd__bar"') == 13 and "<rect" in pc_strip

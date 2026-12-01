@@ -136,8 +136,8 @@ def test_sheet_drawing_caption_uses_item_name_not_file_name(monkeypatch):
 
 def test_empty_day_shows_only_none_word():
     strip = _read(TPL / "partials" / "home_date.html")
-    assert ("{% if d.total or d.show_day %}<b>{{ d.make }}</b><small> / {{ d.ship }}</small>{% if d.load %}"
-            '<small class="fph-sd__ld">상차 {{ d.load }}</small>{% endif %}{% endif %}</span>') in strip  # 12-01 뒤 숫자 = 출고 · 아래 '상차 N'
+    assert ("{% if d.total or d.show_day %}<b>{{ d.make }}</b><small> / {{ d.whole }}</small>{% if d.tags %}"
+            '<small class="fph-sd__ld">{% for t in d.tags %}') in strip  # 12-01 '상차 1 포함 · 시공 1'(test_production_rail_build_split_1201)
     assert "(' · 없음' if not d.total and not d.show_day else '')" in strip  # '없음'이 보이는 날 = 숫자를 뺀 날(같은 조건)
 
 

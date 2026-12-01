@@ -1,11 +1,12 @@
-"""생산 첫 화면 날짜 띠 — 줄 뒤 숫자를 '출고'로, 상차 주문은 숫자 아래 작은 글 '상차 N'(사장님 2026-12-01).
+"""생산 첫 화면 날짜 띠 — 상차 주문은 숫자 아래 작은 글 '상차 N 포함'(사장님 2026-12-01, 같은 날 두 번 고침).
 
-"시공만 있는 건 따로 분리 해 출고는 14개 인데 15개로 집계되니깐 햇갈려"(운영 PC 12/3 줄 "11 / 15") — 답: 날짜 줄 숫자
-"가. 숫자 아래 '상차 1'"(뒤 숫자가 출고 화면 그날 건수와 같아지고 줄 높이 · 막대 길이는 그대로) · 만들 것 숫자 "만들 것에는 그대로 세기".
+1차(같은 날 첫 판): "시공만 있는 건 따로 분리 해 출고는 14개 인데 15개로 집계되니깐 햇갈려"(운영 PC 12/3 줄 "11 / 15") — 답 "가. 숫자 아래
+'상차 1'"으로 뒤 숫자를 '출고'(상차 뺌)로 바꿨다. 2차(같은 날): "생각 해 보니깐 상차는 실제 생산 하는거니깐 카운팅을 같이 해야 될 거같은데" —
+답 "'상차 1' 글은 남기기"(시안 12/3 "11 / 15" 아래 "상차 1 포함").
 
-- 띠 줄 뒤 숫자 = 장 머리 '출고 N'(``total - load``), 상차가 있으면 그 아래 '상차 N'. 상차가 없는 줄은 글자 하나 안 바뀐다.
-- 앞 숫자(만들 것)는 지금처럼 상차 주문도 센다 — 상차만 있는 날은 '1 / 0 · 상차 1'(만들 것이 출고보다 크다, 막지 않는다).
-- '시공만' 알림 줄은 지금처럼 '출고'에 센다. 띠 머리 '만들 것 / 전체' → '만들 것 / 출고'. 쿼리 수 그대로. 이름은 지어낸 값이다.
+- 띠 줄 뒤 숫자 = 그날 주문 수(상차 주문도 센다 · '시공만' 알림 줄은 뺀다 — test_production_rail_build_split_1201), 상차가 있으면 그 아래
+  '상차 N 포함'. 상차가 없는 줄은 글자 하나 안 바뀐다. 띠 머리 글은 다시 '만들 것 / 전체'.
+- 장 머리는 답 115 그대로 '출고 2 · 상차 1'(출고 = 상차 뺀 수). 앞 숫자(만들 것)는 상차 주문도 센다. 쿼리 수 그대로. 이름은 지어낸 값이다.
 """
 from __future__ import annotations
 
@@ -24,7 +25,7 @@ from models import Order, User
 ROOT = Path(__file__).resolve().parents[2]
 HOME = "/erp/production/home"
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
-LOAD = '<small class="fph-sd__ld">상차 {}</small>'
+LOAD = '<small class="fph-sd__ld">상차&nbsp;{} 포함</small>'
 _seq = count(1)
 
 
@@ -71,34 +72,34 @@ def _head(client, key: str) -> str:
     return re.search(r'<h2 class="fph-pane__h">.*?<small>(.*?)</small>', pane, re.S).group(1)
 
 
-def test_상차가_있는_날은_뒤_숫자가_출고_그_아래_상차(client) -> None:
-    """12/3 꼴(출고 2 + 상차 1): 띠 '3 / 2' + '상차 1' — 장 머리 '출고 2 · 상차 1 · 만들 것 3'과 같은 숫자."""
+def test_상차가_있는_날은_뒤_숫자에_상차를_세고_아래_상차_포함(client) -> None:
+    """12/3 꼴(출고 2 + 상차 1): 띠 '3 / 3' + '상차 1 포함' — 장 머리는 답 115 그대로 '출고 2 · 상차 1 · 만들 것 3'."""
     _login(client)
     _order("보통하나가짜", _iso(2))
     _order("보통둘가짜", _iso(2))
     _order("지방상차가짜", _iso(3), regional=True, loading=_iso(2))  # 상차 D+2 · 시공 D+3
     html = client.get(HOME).get_data(as_text=True)
-    assert _strip_n(html, _iso(2)) == "<b>3</b><small> / 2</small>" + LOAD.format(1)  # 만들 것은 상차 주문도 센다
+    assert _strip_n(html, _iso(2)) == "<b>3</b><small> / 3</small>" + LOAD.format(1)  # 뒤 숫자 · 만들 것 모두 상차 주문도 센다
     assert _head(client, _iso(2)).startswith("출고 2 · 상차 1 · 만들 것 3")
-    assert _strip_n(html, _iso(3)) == "<b>0</b><small> / 1</small>"  # '시공만' 알림 줄 날 = 지금처럼 출고에 센다
-    assert '<div class="fph-strip__h">출고일 2주<small>만들 것 / 출고</small></div>' in html and "만들 것 / 전체" not in html
+    assert _strip_n(html, _iso(3)) == "<b>0</b><small> / 0</small>" + '<small class="fph-sd__ld">시공&nbsp;1</small>'  # 알림 줄 = 숫자 밖 '시공 1'
+    assert '<div class="fph-strip__h">출고일 2주<small>만들 것 / 전체</small></div>' in html and "만들 것 / 출고" not in html
 
 
-def test_상차만_있는_날은_만들_것이_출고보다_크다(client) -> None:
+def test_상차만_있는_날은_뒤_숫자_1_아래_상차_포함(client) -> None:
     _login(client)
     _order("상차만가짜", _iso(5), regional=True, loading=_iso(2))
     html = client.get(HOME).get_data(as_text=True)
-    assert _strip_n(html, _iso(2)) == "<b>1</b><small> / 0</small>" + LOAD.format(1)
+    assert _strip_n(html, _iso(2)) == "<b>1</b><small> / 1</small>" + LOAD.format(1)
     assert 'is-zero' not in _strip_row(html, _iso(2))  # 상차가 있는 날은 빈 날이 아니다(회색 · '없음' 안 붙음)
     assert _head(client, _iso(2)).startswith("출고 0 · 상차 1 · 만들 것 1")
 
 
 def test_지난_7일_묶음_줄도_장_머리와_같은_숫자(client) -> None:
-    """상차일이 지난 지방 주문은 '지난 7일' 장에 선다 — 그 줄도 장 머리('출고 0 · 상차 1')와 같은 숫자."""
+    """상차일이 지난 지방 주문은 '지난 7일' 장에 선다 — 그 줄도 같은 규칙(뒤 숫자 1 + '상차 1 포함', 장 머리 '출고 0 · 상차 1')."""
     _login(client)
     _order("지난상차가짜", _iso(1), regional=True, loading=_iso(-2))
     html = client.get(HOME).get_data(as_text=True)
-    assert _strip_n(html, "recent") == "<b>1</b><small> / 0</small>" + LOAD.format(1)
+    assert _strip_n(html, "recent") == "<b>1</b><small> / 1</small>" + LOAD.format(1)
     assert _head(client, "recent").startswith("출고 0 · 상차 1 · 만들 것 1")
 
 
@@ -112,7 +113,7 @@ def test_대조군_상차가_없는_줄은_글자_그대로(client) -> None:
     _order("다른날상차가짜", _iso(6), regional=True, loading=_iso(4))
     after = client.get(HOME).get_data(as_text=True)
     assert _strip_row(after, _iso(2)) == _strip_row(before, _iso(2))
-    assert _strip_n(after, _iso(4)) == "<b>1</b><small> / 0</small>" + LOAD.format(1)
+    assert _strip_n(after, _iso(4)) == "<b>1</b><small> / 1</small>" + LOAD.format(1)
 
 
 def test_PC_띠도_같은_숫자와_머리_글(client) -> None:
@@ -123,17 +124,17 @@ def test_PC_띠도_같은_숫자와_머리_글(client) -> None:
         client.set_cookie(k, v, domain="localhost")
     html = client.get(HOME).get_data(as_text=True)
     assert re.search(r'<section class="foms-prod-home[^"]* is-pc[ "]', html)  # PC 띠(막대 + 도면 글 갈래)
-    assert _strip_n(html, _iso(2)) == "<b>2</b><small> / 1</small>" + LOAD.format(1)
-    assert "<small>만들 것 / 출고</small>" in html
+    assert _strip_n(html, _iso(2)) == "<b>2</b><small> / 2</small>" + LOAD.format(1)
+    assert "<small>만들 것 / 전체</small>" in html
 
 
 def test_상차_작은_글은_한_줄_아래_줄_키는_날짜_칸_안에서() -> None:
-    """'상차 N'은 숫자 아래 한 줄(블록) — 두 줄 칸의 줄 키를 날짜 칸(.fph-sd__d 1.15)과 같게, 칸 글자 크기를 큰 숫자와 같게 해
+    """'상차 N 포함'은 숫자 아래 한 줄(블록) — 두 줄 칸의 줄 키를 날짜 칸(.fph-sd__d 1.15)과 같게, 칸 글자 크기를 큰 숫자와 같게 해
     두 줄 합이 늘 날짜 칸보다 낮다(글자 150% 에서 첫 줄이 0.3px 높아져 줄이 커졌던 것 — 12-01 실화면)."""
     css = (ROOT / "static/css/contexts/production/home.css").read_text(encoding="utf-8")
     assert ".fph-sd__n:has(> .fph-sd__ld) { font-size: calc(15px * var(--foms-fs, 1)); line-height: 1.15; }" in css
     assert ".fph-sd__n b { font-size: calc(15px * var(--foms-fs, 1));" in css  # 큰 숫자와 같은 크기
-    assert ".fph-sd__ld { display: block; }" in css
+    assert ".fph-sd__ld { display: block; white-space: normal; word-break: keep-all; }" in css  # 시공 · 취소가 붙으면 ' · ' 에서만 꺾임
 
 
 def _count(fn):
@@ -158,5 +159,5 @@ def test_상차를_떼어_적어도_쿼리_수는_그대로(client) -> None:
     for i in range(3):
         _order(f"쿼리지방가짜{i}", _iso(4 + i), regional=True, loading=_iso(1 + i))
     resp, after = _count(lambda: client.get(HOME))
-    assert resp.get_data(as_text=True).count('class="fph-sd__ld"') == 3
+    assert resp.get_data(as_text=True).count('<small class="fph-sd__ld">상차&nbsp;1 포함</small>') == 3  # 시공일 셋은 '시공 1'
     assert after == before, (before, after)
