@@ -10,6 +10,10 @@
 본 흐름이 닫힌 AS 주문은 날짜와 무관하게 AS 줄이다 — 옛 흐름은 AS 방문일을 시공일 칸에 적기도 해서,
 AS 상태의 시공 줄을 통째로 풀면 지난 AS 가 시공 줄로 되살아난다.
 
+출고 화면만 "열림"을 도면 · 컨펌 단계까지 넓혀 본다(:data:`SHIPMENT_OPEN_STAGE_CODES`, 사장님 2026-12-01 "출고도 세기"):
+아직 만들기 전 주문이라 생산 첫 화면이 그 날에 세므로 출고 날짜 단추 · 출고 줄도 시공으로 센다. 완료된 주문의 AS 도면은
+단계를 옮기지 않으므로(CS · 완료 그대로) 이 넓힘에 들지 않는다. 시공 · AS 화면은 :data:`MAIN_FLOW_OPEN_STAGE_CODES` 그대로다.
+
 잎 모듈이다(``sqlalchemy`` 만 가져온다). 출고 · 시공 읽기 모델이 모두 여기서 가져오므로 다른 읽기 모델을
 가져오면 순환한다 — 단계 코드 묶음도 그래서 여기 다시 적는다(같은 값인지는 시험이 견준다).
 """
@@ -21,6 +25,10 @@ from sqlalchemy import case, or_
 
 #: 본 흐름이 열려 있는 단계 코드(생산 + 시공 진행).
 MAIN_FLOW_OPEN_STAGE_CODES: tuple[str, ...] = ("PRODUCTION", "생산", "CONSTRUCTION", "시공", "CONSTRUCTING")
+#: 아직 만들기 전 단계(도면 · 고객컨펌) — 영어 코드와 한글 이름 둘 다. 생산 첫 화면이 세는 도면 · 컨펌 묶음과 같은 값이다.
+BEFORE_PRODUCTION_STAGE_CODES: tuple[str, ...] = ("DRAWING", "도면", "CONFIRM", "고객컨펌")
+#: 출고 화면에서 AS 상태 주문의 시공일을 시공으로 세는 단계 = 본 흐름 열림 + 아직 만들기 전.
+SHIPMENT_OPEN_STAGE_CODES: tuple[str, ...] = MAIN_FLOW_OPEN_STAGE_CODES + BEFORE_PRODUCTION_STAGE_CODES
 #: AS 상태 글. AS 를 끝내도 현재 건 표시가 남아 상태가 계속 ``AS_COMPLETED`` 라 세 값 모두 다룬다.
 AS_ORDER_STATUSES: tuple[str, ...] = ("AS", "AS_RECEIVED", "AS_COMPLETED")
 #: 시공 줄에 붙이는 작은 글(같은 날 AS 방문도 있을 때).
@@ -42,23 +50,25 @@ def is_as_status(order: Any) -> bool:
     return getattr(order, "status", None) in AS_ORDER_STATUSES
 
 
-def is_main_flow_open(order: Any) -> bool:
-    """본 흐름이 열려 있는가(단계가 생산 또는 시공 진행)."""
-    return str(getattr(order, "erp_stage_code", None) or "").strip().upper() in MAIN_FLOW_OPEN_STAGE_CODES
+def is_main_flow_open(order: Any, stages: tuple[str, ...] = MAIN_FLOW_OPEN_STAGE_CODES) -> bool:
+    """본 흐름이 열려 있는가(단계가 생산 또는 시공 진행). 출고 화면은 ``stages=SHIPMENT_OPEN_STAGE_CODES``."""
+    return str(getattr(order, "erp_stage_code", None) or "").strip().upper() in stages
 
 
-def as_hides_main_flow(order: Any) -> bool:
+def as_hides_main_flow(order: Any, stages: tuple[str, ...] = MAIN_FLOW_OPEN_STAGE_CODES) -> bool:
     """AS 상태이고 본 흐름이 닫힌 주문인가 — 그 주문의 줄 · 카드는 날짜와 무관하게 AS 로 그린다."""
-    return is_as_status(order) and not is_main_flow_open(order)
+    return is_as_status(order) and not is_main_flow_open(order, stages)
 
 
-def row_kind(order: Any, *, on_construction_date: bool, on_as_visit_date: bool) -> RowKind:
+def row_kind(order: Any, *, on_construction_date: bool, on_as_visit_date: bool,
+             stages: tuple[str, ...] = MAIN_FLOW_OPEN_STAGE_CODES) -> RowKind:
     """그날 줄의 종류.
 
     Args:
         order: ``status`` · ``erp_stage_code`` 를 가진 주문.
         on_construction_date: 그 날짜(또는 기간)에 시공 일정 줄이 있는가.
         on_as_visit_date: 그 날짜(또는 기간)에 AS 방문 일정 줄이 있는가.
+        stages: "본 흐름 열림"으로 볼 단계. 출고 화면은 :data:`SHIPMENT_OPEN_STAGE_CODES`.
 
     Returns:
         AS 상태가 아니면 시공 줄. 본 흐름이 닫힌 AS 주문이면 AS 줄. 본 흐름이 열린 AS 주문은
@@ -66,7 +76,7 @@ def row_kind(order: Any, *, on_construction_date: bool, on_as_visit_date: bool) 
     """
     if not is_as_status(order):
         return RowKind(False, False)
-    if not is_main_flow_open(order):
+    if not is_main_flow_open(order, stages):
         return RowKind(True, False)
     if on_as_visit_date and not on_construction_date:
         return RowKind(True, False)
