@@ -208,6 +208,9 @@ ACTION_LABELS: dict[str, str] = {
     "DRAWING_FIX_STARTED": "도면 고치는 중",
     "DRAWING_FIX_STOPPED": "도면 수정 취소",
     "PRODUCTION_DEFECT_REPORTED": "생산 불량 보고",
+    # '불량' 탭 [처리했어요] · [처리 취소](설계서 2026-12-01 불량 모아 보기 §4-1 ②)
+    "PRODUCTION_DEFECT_RESOLVED": "생산 불량 처리",
+    "PRODUCTION_DEFECT_UNRESOLVED": "생산 불량 처리 취소",
     "PRODUCTION_HOLD_SET": "생산 보류",
     "PRODUCTION_HOLD_RELEASED": "생산 보류 해제",
     "PRODUCTION_CHANGE_ACKNOWLEDGED": "생산 변경 확인",

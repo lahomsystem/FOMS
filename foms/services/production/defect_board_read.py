@@ -11,6 +11,8 @@
   보이는 기준(``production_change_alerts.PROD_STAGES``)과 같다(설계서 §9-2 물음 3).
 * 범위: 켜진 프리랜서는 첫 화면 행에 있는 주문의 줄만(범위를 다시 판정하지 않는다 — 안전한 쪽), 협력사 거르기(머리 메뉴)는
   첫 화면 행과 같은 조건(``partner_order_clause``)을 쿼리에 건다.
+* ②단계 처리 표시(§2-1-5 · §4-1): 줄 값에 ``resolved`` = ``{by, at_label}``(처리 전 None — 같은 쿼리의 칸, +0). 처리 API 도 보이는 줄
+  판정(:func:`visible_orders`)을 같이 쓴다 — 탭에 안 보이는 휴지통 주문 줄은 처리되지 않는다.
 """
 
 from __future__ import annotations
@@ -28,6 +30,7 @@ from foms.services.production.factory_constants import DEFAULT_FACTORY, factory_
 from foms.services.production.home_scope import production_home_mine_only
 from foms.services.production.part_access import user_factory
 from foms.services.production_change_alerts import PROD_STAGES
+from foms.services.production_home_changes import ack_when_label
 
 _KST = datetime.timedelta(hours=9)
 _WEEKDAYS = "월화수목금토일"
@@ -39,8 +42,8 @@ def kst_day_start_utc(day: datetime.date) -> datetime.datetime:
     return to_utc_naive(datetime.datetime.combine(day, datetime.time(0, 0)), assume_utc_if_naive=False)
 
 
-def _visible() -> Any:
-    """보이는 주문 — 살아 있거나, 생산 단계에서 지운 주문('취소')."""
+def visible_orders() -> Any:
+    """보이는 주문 — 살아 있거나, 생산 단계에서 지운 주문('취소'). 목록 · 오늘 수 · 처리 API(②)가 같은 조건을 쓴다."""
     return or_(Order.not_deleted_filter(), Order.erp_stage_code.in_(sorted(PROD_STAGES)))
 
 
@@ -68,7 +71,7 @@ def today_count(db: Any, rows: list[dict[str, Any]], today: datetime.date, *, mi
         보이는 줄 가운데 오늘 알린 수.
     """
     query = (db.query(func.count(ProductionDefect.id)).join(Order, Order.id == ProductionDefect.order_id)
-             .filter(ProductionDefect.reported_at >= kst_day_start_utc(today), _visible()))
+             .filter(ProductionDefect.reported_at >= kst_day_start_utc(today), visible_orders()))
     query = _scoped_query(query, rows, mine_only, partner_org)
     return int(query.scalar() or 0) if query is not None else 0
 
@@ -89,15 +92,22 @@ def _nth_label(n: int) -> str:
     return f"이 주문 {word} 번째" if word else f"이 주문 {n}번째"
 
 
+def resolved_view(defect: ProductionDefect) -> Optional[dict[str, Any]]:
+    """처리 표시 → ``{by, at_label}``(처리 전 None) — 줄 · 처리 API 응답이 같은 글을 쓴다("박반장" · "12/1 16:20", 한국 시각)."""
+    if defect.resolved_at is None:
+        return None
+    return {"by": defect.resolved_by_name or "", "at_label": ack_when_label(defect.resolved_at)}
+
+
 def _line(defect: ProductionDefect, deleted: bool, row: Optional[dict[str, Any]], viewer: int, scene: bool) -> dict[str, Any]:
-    """한 줄 값(설계서 §11 약속 4 의 ①단계 몫 — 처리 · 사진 · 메모는 그 단계에서 더한다)."""
+    """한 줄 값(설계서 §11 약속 4 의 ① · ② 몫 — 사진 · 메모는 ③에서 더한다)."""
     at = defect.reported_at + _KST
     chip = factory_label(defect.factory) if scene and defect.factory and defect.factory != viewer else None
     return {"id": defect.id, "order_id": defect.order_id, "reason": defect.reason, "rk": REASON_KEYS.get(defect.reason, "etc"),
             "row": None if deleted else row, "cancelled": deleted,
             "customer_name": defect.customer_name or "-", "product_label": defect.product_label or "",
             "by_label": defect.reported_by_label or "", "by_name": defect.reported_by_name or "",
-            "time": f"{at:%H:%M}", "day": at.date(), "factory_chip": chip, "nth_label": ""}
+            "time": f"{at:%H:%M}", "day": at.date(), "factory_chip": chip, "nth_label": "", "resolved": resolved_view(defect)}
 
 
 def board(db: Any, rows: list[dict[str, Any]], today: datetime.date, *, viewer: Any, scene: bool, mine_only: bool,
@@ -118,7 +128,7 @@ def board(db: Any, rows: list[dict[str, Any]], today: datetime.date, *, viewer: 
     """
     since = kst_day_start_utc(today - datetime.timedelta(days=WINDOW_DAYS - 1))
     query = (db.query(ProductionDefect, Order.status, Order.deleted_at).join(Order, Order.id == ProductionDefect.order_id)
-             .filter(ProductionDefect.reported_at >= since, _visible()))
+             .filter(ProductionDefect.reported_at >= since, visible_orders()))
     query = _scoped_query(query, rows, mine_only, partner_org)  # 범위는 상한 전에(상한 뒤 거르면 내 줄이 남의 줄에 밀린다)
     found = (query.order_by(ProductionDefect.reported_at.desc(), ProductionDefect.id.desc()).limit(LIST_CAP + 1).all()
              if query is not None else [])
@@ -166,4 +176,4 @@ def defect_screen(db: Any, user: Any, tab: str, rows: list[dict[str, Any]], toda
     return {"defect_tab": {"today": today_count(db, rows, today, mine_only=mine_only, partner_org=partner_org), "view": None}}
 
 
-__all__ = ["board", "defect_screen", "kst_day_start_utc", "today_count"]
+__all__ = ["board", "defect_screen", "kst_day_start_utc", "resolved_view", "today_count", "visible_orders"]
