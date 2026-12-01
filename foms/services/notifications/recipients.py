@@ -28,13 +28,15 @@ Notification row 로 복제하지 않기 위한 것으로, 알림을 만든 쪽�
 - 담당 이름 경로는 이름이 같은 직원이 받는다. 켜진 프리랜서는 이름만으로는 받지 않는다 — 그 주문에
   연결 줄(``order_freelancer_links``)이 있어야 받는다(J8). 주문을 모르면 프리랜서는 받지 않는다.
 - 사람 지정(``target_user_id``) 경로는 그대로다(배정 알림 · 차감 알림이 이 길로 간다).
+- 알림을 만드는 쪽이 담당 이름 칸에 남길 이름을 고를 때는 :func:`matching_manager_names` 를 쓴다 — 계정 이름만 맞춰 보면
+  맞출 이름으로 걸린 프리랜서가 빠진다(2026-12-02).
 
 스펙: docs/specs/2026-11-06-freelancer-sales-commission_SPEC.md §6.3 겹 5
 시험: tests/security/test_freelancer_notifications.py
 """
-from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
-from sqlalchemy import func
+from sqlalchemy import func, or_
 
 from foms.services.orders.order_mutation_policy import _TEAM_NORMALIZE, normalize_team
 from foms.services.orders.manager_names import normalize_name_list
@@ -171,6 +173,34 @@ def manager_name_recipient_ids(db, target_manager_name: Any, order_id: Any = Non
         .all()
     )
     return staff | {int(uid) for (uid,) in linked}
+
+
+def matching_manager_names(db, names: Sequence[str]) -> List[str]:
+    """담당 이름 가운데 담당 이름 경로에 넣을 것 — 켜진 계정 이름과 같거나, 계정이 켜진 프리랜서의 맞출 이름과 같은 것.
+
+    알림을 만드는 쪽이 ``target_manager_name`` 에 남길 이름을 고를 때 쓴다(도면 알림 ``drawing_notice_target`` · 생산 불량 알림
+    ``production_defect_notice.sales_names``). 켜진 프리랜서는 계정 이름이 아니라 설정의 맞출 이름으로 주문에 걸리므로(J8) 맞출 이름도
+    남긴다 — 버리면 그 담당이 "안 맞는 이름"이 되어 정작 담당 프리랜서가 못 받는다. 실제로 받는지는 :func:`manager_name_recipient_ids`
+    가 그 주문의 연결 줄로 다시 본다. 계정 이름 맞추기는 예전 그대로다(켜진 계정 모두).
+
+    Args:
+        db: 세션(쿼리 1개 — 맞출 이름 표는 요청 · 트랜잭션 캐시 :func:`cached_snapshot`).
+        names: 정리한 담당 이름 목록(``normalize_name_list`` · ``order_manager_names`` 결과).
+
+    Returns:
+        남길 이름(입력 차례 그대로). 없으면 빈 목록.
+    """
+    if not names:
+        return []
+    match_map = cached_snapshot(db).match_map
+    freelancer_of = {name: match_map[normalize_name(name)] for name in names if normalize_name(name) in match_map}
+    condition = User.name.in_(names)
+    if freelancer_of:
+        condition = or_(condition, User.id.in_(sorted(set(freelancer_of.values()))))
+    rows = db.query(User.id, User.name).filter(condition, User.is_active == True).all()  # noqa: E712
+    account_names = {str(name) for _uid, name in rows}
+    active_ids = {int(uid) for uid, _name in rows}
+    return [name for name in names if name in account_names or freelancer_of.get(name) in active_ids]
 
 
 def resolve_recipients_for_notification(db, notification) -> List[Tuple[int, str]]:
