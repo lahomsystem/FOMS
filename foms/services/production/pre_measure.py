@@ -7,6 +7,8 @@
 - 읽기: 첫 화면 쿼리 하나에 같이 실린다(``build_production_home`` 의 ``stats['pre_orders']`` — 쿼리 수 그대로).
 - 서는 곳: 그날 장(내일 ~ 오늘 + ``STRIP_DAYS``)뿐 — 지난 7일 · 그 뒤 · 지난 출고일 · 출고일 없음 장에는 안 선다. 출고일은 생산 행과
   같은 :func:`~foms.services.production.ship_dates.ship_fields`(시공일 전부 · 지방 상차 · 협력사 희망일 — 출고 화면과 같은 날).
+- 상차일(오늘 · 지난 날)에 놓여 줄이 그날 장에 안 서는 지방 주문도 시공일 장의 '시공만' 알림 줄(``production_home_days``)은 선다 —
+  알림 줄이 이 행에서 만들어지므로 행은 만들고, 줄 자체는 ``production_home_days`` 가 그날 장에만 놓는다(2026-12-01 답 102).
 - 세기: 그 장의 ``출고 N건`` · 띠 숫자 · 도면 x/n 에 같이 센다(출고 화면 숫자와 같아지게). '만들 것' 에는 안 센다.
 - 안 생기는 것: 카드 · 단추 · 작업 시트 링크(줄은 링크가 아니다 — ``home_pre``) · 행 목록 · 탭 숫자 · 바뀐 것 · 찾기 · 내 공정.
 
@@ -34,10 +36,14 @@ def _on_day_pane(days: Iterable[datetime.date], today: datetime.date) -> bool:
 
 
 def pre_measure_row(order: Any, today: datetime.date) -> dict[str, Any] | None:
-    """실측 단계 주문 하나 → 기다림 칸 줄 행(그날 장에 서지 않으면 None). 칸 이름은 첫 화면 기다림 행과 같다."""
+    """실측 단계 주문 하나 → 기다림 칸 줄 행. 칸 이름은 첫 화면 기다림 행과 같다.
+
+    줄도 그날 장에 안 서고 '시공만' 알림 줄(``build_only_days``)을 설 그날 장도 없으면 None. 알림 줄만 설 행(지방 상차일이 오늘 ·
+    지난 날)도 돌려준다 — 줄을 어느 장에 놓을지는 ``production_home_days`` 가 정한다(그날 장만).
+    """
     sd = order.structured_data if isinstance(getattr(order, 'structured_data', None), dict) else {}
     ship = ship_fields(order, today)
-    if not _on_day_pane(ship['ship_days'], today):
+    if not (_on_day_pane(ship['ship_days'], today) or _on_day_pane(ship['build_only_days'], today)):
         return None
     parties = sd.get('parties') if isinstance(sd.get('parties'), dict) else {}
     customer = parties.get('customer') if isinstance(parties.get('customer'), dict) else {}
