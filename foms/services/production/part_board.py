@@ -303,7 +303,7 @@ def build_card(row: dict[str, Any], entry: dict[str, Any], position: tuple[int, 
     extra = _card_state(row, entry, snap, ctx)
     sd = row.get("structured_data") or {}
     item_label, item_spec, item_color = card_item_parts(sd, entry, row)
-    alerts = card_alerts(row.get("home_alerts"), entry, ctx["files"][order_id])  # 바뀐 장에만(답 66 — 요청 · 공장 옮김)
+    alerts = card_alerts(row.get("home_alerts"), entry, ctx["files"][order_id])  # 바뀐 장에만(답 66 — 요청 · 공장 옮김, 답 99 — 재전달 · 도면팀 줄)
     return {
         "order_id": order_id, "customer_name": row.get("customer_name") or "-", "has_changes": bool(alerts), "chg_text": change_tag(alerts),
         # 시공일 표(home_date_macros.fph_due) — 행이 이미 가진 값 그대로(새 읽기 없음, 사용자 11-21 "아주 중요한 정보")

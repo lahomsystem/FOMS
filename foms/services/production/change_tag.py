@@ -7,15 +7,18 @@
 여럿이 바뀌면 "도면 외 1건 바뀜" 대신 바뀐 것 이름을 다 적는다 — "도면 · 시공일 바뀜"(D6 ②, 같은 이름은 한 번).
 
 표는 바뀐 장에만(사장님 2026-11-29 답 66): 어느 장인지 아는 줄(영업 수정 요청 · 장 공장 옮김 — 줄의 ``targets`` = 장 열쇠
-:func:`~foms.services.orders.drawing_fix.fix_ident`)은 그 장 카드에만 붙고(:func:`card_alerts`), 어느 장인지 모르는 줄(시공일 · 도면 재전달 ·
-대상을 안 고른 요청 · 지금 장에 없는 옛 열쇠)은 지금처럼 그 주문 모든 장에 붙는다.
+:func:`~foms.services.orders.drawing_fix.fix_ident`)은 그 장 카드에만 붙고(:func:`card_alerts`), 어느 장인지 모르는 줄(시공일 · 앞 목록이
+없는 옛 재전달 줄 · 대상을 안 고른 요청 · 지금 장에 없는 옛 열쇠)은 지금처럼 그 주문 모든 장에 붙는다.
+도면 재전달 · 도면팀 [수정 시작] · [수정 취소] · 공장 요청 반려 줄도 장을 싣는다(사장님 2026-12-01 답 99 "바뀐 장에만 붙이기" — 한 장만
+고쳐 보내도 모든 장이 빨갛던 것): 재전달은 이번에 새로 들어온 파일(:func:`transfer_targets`), 도면팀 줄은 이벤트에 적힌 장 열쇠.
+직접 올린 파일이 고른 도면을 바꾸면 장 열쇠가 바뀌므로 옛 열쇠를 지금 열쇠로 이어 준다(:func:`successor_idents`).
 """
 from __future__ import annotations
 
-from typing import Any, Iterable
+from typing import Any, Iterable, Optional
 
 from foms.services.orders.confirm_drawing_gate import revision_request_target_keys
-from foms.services.orders.drawing_fix import fix_ident, idents_for_keys
+from foms.services.orders.drawing_fix import file_successor, fix_ident, idents_for_keys
 
 #: 바뀐 것 줄의 ``kind`` → 표에 붙이는 낱말.
 CHANGE_TAG_NOUNS: dict[str, str] = {"construction_date": "시공일", "drawing": "도면", "factory": "공장"}
@@ -51,6 +54,71 @@ def factory_targets(rows: Iterable[Any]) -> list[str]:
     return [ident for ident in (fix_ident(r) for r in rows) if ident]
 
 
+def _key(entry: Any) -> str:
+    return str(entry.get("key") or "").strip() if isinstance(entry, dict) else ""
+
+
+def successor_idents(sd: Any) -> dict[str, str]:
+    """직접 올린 파일이 고른 도면을 바꾼 짝(``drawing_fix.file_successor`` — 새 key → 옛 key)의 옛 장 열쇠 → 새 장 열쇠(답 99).
+
+    옛 key 의 시트 신원은 전달 이력(``previous_current_files`` · ``files``) · 지금 도면에서 읽는다(쿼리 0). 짝이 없으면 빈 사전.
+    """
+    pairs = file_successor(sd)
+    if not pairs:
+        return {}
+    ident_of: dict[str, str] = {}
+    history = sd.get("drawing_transfer_history") if isinstance(sd, dict) else None
+    for entry in history if isinstance(history, list) else []:
+        if isinstance(entry, dict):
+            for f in [*(entry.get("previous_current_files") or []), *(entry.get("files") or [])]:
+                if _key(f) and fix_ident(f):
+                    ident_of.setdefault(_key(f), fix_ident(f))
+    for f in sd.get("drawing_current_files") or []:
+        if _key(f) and fix_ident(f):
+            ident_of[_key(f)] = fix_ident(f)
+    moved: dict[str, str] = {}
+    for new, old in pairs.items():
+        to = ident_of.get(new) or fix_ident({"key": new})
+        for src in (ident_of.get(old), fix_ident({"key": old})):
+            if src and src != to:
+                moved[src] = to
+    return moved
+
+
+def follow_idents(idents: Iterable[str], moved: Optional[dict[str, str]] = None) -> list[str]:
+    """장 열쇠 + 그 장을 이어받은 열쇠들(:func:`successor_idents` 사슬, 같은 열쇠는 한 번)."""
+    out: list[str] = []
+    for ident in idents:
+        seen = {ident}
+        out.append(ident)
+        while moved and ident in moved and moved[ident] not in seen:
+            ident = moved[ident]
+            seen.add(ident)
+            out.append(ident)
+    return list(dict.fromkeys(out))
+
+
+def fix_line_targets(payload: Any, moved: Optional[dict[str, str]] = None) -> list[str]:
+    """도면팀 [수정 시작] · [수정 취소] · 공장 요청 반려 줄(이벤트 payload ``idents``)의 장 열쇠 + 이어받은 열쇠(답 99). 없으면 빈 목록."""
+    raw = payload.get("idents") if isinstance(payload, dict) else None
+    idents = [x.strip() for x in raw if isinstance(x, str) and x.strip()] if isinstance(raw, list) else []
+    return follow_idents(idents, moved)
+
+
+def transfer_targets(entry: dict[str, Any], moved: Optional[dict[str, str]] = None) -> list[str]:
+    """도면 전달 줄이 새로 들인 장 열쇠 — 이번에 보낸 파일(``files``) 가운데 앞 확정 도면(``previous_current_files``)에 없던 key(답 99).
+
+    같은 시트 새 판은 그 시트 열쇠, 직접 올린 파일은 그 파일 열쇠다(지금 카드 열쇠와 같다). 앞 목록이 없는 옛 줄이나 새 key 가 없으면
+    빈 목록(= 주문 전체 — 지금처럼 모든 장).
+    """
+    before = entry.get("previous_current_files")
+    if not isinstance(before, list):
+        return []
+    old = {_key(f) for f in before}
+    sent = [f for f in entry.get("files") or [] if _key(f) and _key(f) not in old]
+    return follow_idents(dict.fromkeys(i for i in (fix_ident(f) for f in sent) if i), moved)
+
+
 def card_alerts(alerts: Any, entry: dict[str, Any], entries: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     """카드 한 장(``entry``)에 붙는 바뀜 줄 — ``targets`` 가 있고 그 장이 그 주문 지금 카드(``entries``) 가운데 있으면 그 장 카드에만(답 66).
 
@@ -70,4 +138,4 @@ def card_alerts(alerts: Any, entry: dict[str, Any], entries: Iterable[dict[str, 
 
 
 __all__ = ["CHANGE_TAG_NOUNS", "REVISION_REQUEST_LABEL", "REVISION_TAG", "card_alerts", "change_tag", "factory_targets",
-           "revision_targets"]
+           "fix_line_targets", "follow_idents", "revision_targets", "successor_idents", "transfer_targets"]

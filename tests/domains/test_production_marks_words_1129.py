@@ -70,7 +70,7 @@ def test_alert_lines_carry_the_sheets_they_name() -> None:
     alerts, _ = _build_change_lists([], {**sd, "drawing_transfer_history": [new, old, whole]}, None, None)
     assert [a.get("targets") for a in alerts] == [["sheet:s1"], ["sheet:s0"], []]
     resend, _ = _build_change_lists([], {**sd, "drawing_transfer_history": [{"action": "TRANSFER", "transferred_at": at}]}, None, None)
-    assert "targets" not in resend[0]  # 대조: 재전달 줄은 장을 안 싣는다(모든 장)
+    assert "targets" not in resend[0]  # 대조: 앞 목록이 없는 옛 재전달 줄은 장을 모른다(모든 장 — 12-01 답 99 뒤에도)
     event = OrderEvent(order_id=1, event_type="DRAWING_SHEET_FACTORY_CHANGED", payload={
         "changes": [{"sheet_id": "s1", "key": "k1", "index": 2, "total": 2, "from": 1, "to": 2},
                     {"sheet_id": None, "key": "up.pdf", "index": 3, "total": 3, "from": 1, "to": 2}]})
