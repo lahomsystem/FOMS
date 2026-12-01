@@ -99,7 +99,7 @@ def test_switch_on_sheet_opens_dialog_instead_of_chips(client, cohort, extra_on)
     box = _dialog(html)
     assert re.findall(r'data-foms-defect-report-reason="([^"]+)"', box) == ["자재 불량", "가공 오류", "파손", "기타"]
     assert '<h2 class="foms-reason-sheet__title" id="foms-defect-report-title">불량 알리기</h2>' in box
-    assert ">어떤 불량인가요?</p>" in box and ">사진 찍기</button>" in box and ">빼기</button>" in box
+    assert ">어떤 불량인가요?</p>" in box and ">사진 넣기</button>" in box and ">빼기</button>" in box
     file_input = re.search(r'<input type="file"[^>]*>', box).group(0)
     assert 'accept="image/*"' in file_input and "data-foms-no-capture" in file_input and "capture=" not in file_input
     memo = re.search(r'<input type="text"[^>]*data-foms-defect-report-memo[^>]*>', box).group(0)

@@ -16,7 +16,7 @@
 .fdr-chip { min-height: 52px; padding: 0 6px; border: 1px solid var(--fdr-danger); border-radius: 10px; background: #fff; color: var(--fdr-danger); font: inherit; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; cursor: pointer; }
 .fdr-chip[aria-pressed="true"] { background: var(--fdr-danger); color: #fff; }
 
-/* 사진 한 장 — [사진 찍기] · 넣은 사진 작은 그림 + [빼기] */
+/* 사진 한 장 — [사진 넣기] · 넣은 사진 작은 그림 + [빼기] */
 .fdr-photo { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
 .fdr-pick { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 18px; border: 1px solid var(--fdr-line); border-radius: 10px; background: #fff; color: inherit; font: inherit; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; cursor: pointer; }
 .fdr-pick svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
