@@ -18,17 +18,18 @@ from sqlalchemy import or_, select
 
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.drawing_factory import sheet_factory
-from foms.services.orders.drawing_fix import blocked
+from foms.services.orders.drawing_fix import blocked, file_successor
 from foms.services.orders.drawing_fix_requests import board_request_options
 from foms.services.production import mark_crew as mc
 from foms.services.production.drawing_notes_read import board_notes
 from foms.services.production.factory_scope import board_factory, scene_on
 from foms.services.production.finish_offer import card_finish, is_inspect_account
 from foms.services.production.order_card import is_order_entry, row_files
-from foms.services.production.part_access import VIEW_PART, own_parts, writable_parts
+from foms.services.production.part_access import VIEW_PART, own_parts, part_view_mode, writable_parts
 from foms.services.production.part_card_state import hand_cell, order_block
 from foms.services.production.part_constants import MARK_STATE_NEED, PRODUCTION_PART_KEYS
 from foms.services.production.part_mark_notes import actor_name
+from foms.services.production.restart_card import old_held, stands
 from models import ProductionPartMark
 
 MarkIndex = dict[tuple[int, str, str], Any]
@@ -161,7 +162,8 @@ def factory_files(row: dict[str, Any], files: list[dict[str, Any]], *, factory: 
 
 
 def held_counts(rows: Iterable[dict[str, Any]], marks: Iterable[Any], user: Any, *, factory: int, scene: bool) -> dict[str, int]:
-    """위 탭 숫자(쿼리 0) — ``mine`` = 내 몫이 작업 중인 장(내가 쓸 수 있는 파트 — 판 카드 ``mine_row`` 와 같은 판정),
+    """위 탭 숫자(쿼리 0) — ``mine`` = 내 몫이 작업 중인 장(내가 쓸 수 있는 파트 — 판 카드 ``mine_row`` 와 같은 판정) + 파트 계정의
+    '다시 시작' 카드(도면이 바뀌어 옛 줄 내 몫이 작업 중인 장 — '내 공정'과 같은 판정, 2026-12-01 답 98),
     ``crew`` = 아직인 몫이 한 사람이라도 있는 작업 중 장(파트 넷 합). 장 = 확정 도면 한 장 × 파트, 보는 공장 장만.
 
     Args:
@@ -173,16 +175,20 @@ def held_counts(rows: Iterable[dict[str, Any]], marks: Iterable[Any], user: Any,
     Returns:
         ``{"mine": n, "crew": n}``.
     """
-    slots = {(int(m.order_id), str(m.drawing_key), str(m.part)): m for m in marks}
+    slots, by_sheet = index_marks(marks)
     uid = getattr(user, "id", None)
     mine_parts = set(writable_parts(user))
+    restart_parts = mine_parts if part_view_mode(user) == VIEW_PART else set()  # 다시 시작 카드는 파트 계정 '내 공정'에만
     mine = crew = 0
     for row in card_rows(rows):
         oid = int(row["id"])
         files = row_files(row)  # 도면 0장 생산 줄 = 주문 카드 한 장(@order)
+        keys, succ = {str(e["key"]) for e in files}, file_successor(row.get("structured_data"))
         for _no, entry in factory_files(row, files, factory=factory, scene=scene):
             for part in PRODUCTION_PART_KEYS:
                 mark = slots.get((oid, str(entry["key"]), part))
+                if part in restart_parts:
+                    mine += stands(mark, uid, old_held(oid, entry, keys, by_sheet, part, uid, succ.get(str(entry["key"]), "")))
                 if mark is None or str(mark.state or "") != MARK_STATE_NEED:
                     continue
                 people = mc.crew_of(mark)

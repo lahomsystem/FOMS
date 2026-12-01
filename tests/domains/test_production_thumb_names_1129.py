@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CSS = ROOT / "static/css/contexts/production"
 TPL = ROOT / "templates/production/partials"
 TABLET = "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {"
-PIN = "20261129s"
+PIN = "20261201c"  # 12-01 c: '내 공정' 다시 시작 카드 단추 꺾기(답 98)
 
 
 def _plain(name: str) -> str:

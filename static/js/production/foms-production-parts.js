@@ -191,6 +191,7 @@
     if (body.seen === 'need' || hand) { body.seen_by = attr(card, 'data-picked-id') ? Number(attr(card, 'data-picked-id')) : null; } // 본 담당까지 견준다(§4-5 — 미정은 null)
     if (p.target != null) { body.target_user_id = p.target; } // 담당 바꾸기 · 시작 취소 대상
     if (p.to != null && body.action === 'takeover') { body.to_user_id = p.to; } // 담당 바꾸기에서 받는 사람(반장 · 관리자가 고름 — 안 실으면 누른 사람)
+    if (attr(card, 'data-pp-restart') && /^(take|join)$/.test(body.action)) { body.restart = true; } // '내 공정' 다시 시작 카드 — 옛 도면 줄 내 몫 닫기(답 104)
     if (M.seenCancel) { M.seenCancel(p, body); } // 취소 창이 그 단추에 대해 보여 준 것(seen_cancel — 11-27 "창에 보인 대로만 된다", parts-cancel.js)
     return { url: '/api/production/part-marks', body: body };
   }
