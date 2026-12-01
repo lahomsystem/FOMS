@@ -11,7 +11,7 @@
 - 여러 창이 같은 워킹트리와 `deploy` 를 공유한다. 동시 2+창 코드 편집이면 `python tools/harness/session_worktree.py create`(핫파일 예외·함정은 AGENTS.md).
 - Windows 11. Claude Code 셸은 Git Bash, `python` 은 PATH. 한글 출력은 UTF-8 강제(계약 PS-ENC-01, AGENTS.md).
 - 실서버 측정 계정 `claude_master`: staging 은 자유, production 은 사용자 명시 요청 1건당 1회·측정만·기본 잠금·실데이터 불가침(가상 주문 `CLAUDE-TEST-`, 정본 `docs/guides/REAL_SERVER_TEST_ACCOUNT.md`).
-- 브라우저: 탐색·수동 재현 = Cursor browser MCP, 반복 QA·릴리스 스모크 = gstack browse, 디자인 검수 = gstack-design-review.
+- 브라우저: 반복 QA·릴리스 스모크 = gstack browse, 디자인 검수 = gstack-design-review.
 - MCP 정본 = 루트 `.mcp.json`(postgres·context7·solapi).
 - 세션 시작에 `docs/AI_STATUS.md` 상단 40줄을 읽는다. 상태가 바뀌면 갱신한다(상단 4,000자 예산은 테스트가 강제). 기록 `docs/AI_CHANGELOG.md`, 결정 `docs/harness/policy/DECISIONS.md`.
 - 앱 import 검증 표준 문자열 `APP_OK` — `python -c "import app; print('APP_OK')"`.

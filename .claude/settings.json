@@ -9,9 +9,7 @@
       "Bash(python -c \"import app; print('APP_OK')\")",
       "Bash(python tools/harness/verify_result.py:*)",
       "Bash(pytest tests/harness:*)",
-      "Read(//c/Users/USER/AppData/Roaming/Cursor/User/**)",
       "Bash(python -c ' *)",
-      "Bash(python -m pytest tests/harness/test_ai_status_hygiene.py -q)",
       "Bash(python -m pytest tests/harness/test_hook_log_hygiene.py -q)"
     ],
     "deny": [
