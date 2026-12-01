@@ -11,7 +11,7 @@ from pathlib import Path
 
 import json
 
-from tests.conftest import ci_shard_plan
+from tests.conftest import ci_shard_of, ci_shard_plan, ci_shard_static_plan
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CI_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "ci.yml"
@@ -111,8 +111,72 @@ def test_test_count_adds_weight(tmp_path, monkeypatch) -> None:
     assert ci_shard_plan(list(reversed(files)), 2, test_counts=dict(reversed(list(counts.items())))) == plan
 
 
+#: ci.yml `Run tests` 의 --ignore 와 같은 접두사(저장소 기준, `/` 로 끝남).
+_CI_IGNORED = ("tests/harness/", "tests/visual/")
+
+
+def test_static_plan_covers_every_file_before_collection() -> None:
+    """2026-12-01: 조각을 수집 전에 정한다. 디스크 목록만으로 만든 배정이 본 스위트 파일 전부를 덮고,
+    --ignore 한 폴더는 무게를 차지하지 않는다."""
+    total = len(_shards())
+    files = _test_files()
+    plan = ci_shard_static_plan(total, _CI_IGNORED)
+    assert sorted(plan) == files
+    assert set(plan.values()) == set(range(1, total + 1))
+    assert not any(path.startswith(_CI_IGNORED) for path in plan)
+    for path in files:
+        assert ci_shard_of(path, total, _CI_IGNORED) == plan[path]
+        assert ci_shard_of(path.replace("/", "\\"), total, _CI_IGNORED) == plan[path]
+
+
+def test_path_missing_from_the_plan_still_lands_in_exactly_one_shard() -> None:
+    """표에 없는 경로(디스크 목록과 pytest 수집이 어긋난 경우)도 정확히 한 조각이 맡는다 — 조용히 빠지지 않는다."""
+    total = len(_shards())
+    for path in ("tests/domains/test_not_on_disk_yet.py", "tests/harness/test_ignored_but_asked.py", "other/test_x.py"):
+        shard = ci_shard_of(path, total, _CI_IGNORED)
+        assert 1 <= shard <= total
+        assert ci_shard_of(path, total, _CI_IGNORED) == shard  # 같은 답
+
+
+def test_recorded_test_counts_cover_the_suite() -> None:
+    """수집 전에 정하므로 시험 개수는 시간표에서 읽는다. 표가 낡으면 균형이 나빠진다(빠지는 파일은 없다)."""
+    recorded = json.loads((REPO_ROOT / "tests" / "ci_shard_durations.json").read_text(encoding="utf-8")).get("tests", {})
+    files = _test_files()
+    covered = sum(1 for f in files if f in recorded) / len(files)
+    assert covered >= 0.6, f"시험 개수 기록이 낡았다({covered:.0%}) — tools/harness/refresh_ci_shard_durations.py"
+
+
+def test_ignore_hook_keeps_each_file_in_exactly_one_shard(monkeypatch) -> None:
+    """`pytest_ignore_collect` 를 조각마다 직접 불러, 파일마다 정확히 한 조각만 남기는지 본다."""
+    import tests.conftest as shard_conftest
+
+    class _Config:
+        class invocation_params:
+            dir = REPO_ROOT
+
+        @staticmethod
+        def getoption(name, default=None):
+            return ["tests/visual", "tests/harness"] if name == "ignore" else default
+
+    total = len(_shards())
+    files = _test_files()
+    keepers: dict[str, list[int]] = {path: [] for path in files}
+    for index in range(1, total + 1):
+        monkeypatch.setenv("FOMS_TEST_SHARD", f"{index}/{total}")
+        for path in files:
+            if shard_conftest.pytest_ignore_collect(REPO_ROOT / path, _Config) is None:
+                keepers[path].append(index)
+        # 폴더 · 시험 파일이 아닌 것은 건드리지 않는다(conftest · 지원 모듈이 조각마다 다 읽힌다).
+        assert shard_conftest.pytest_ignore_collect(REPO_ROOT / "tests" / "domains", _Config) is None
+        assert shard_conftest.pytest_ignore_collect(REPO_ROOT / "tests" / "conftest.py", _Config) is None
+    assert all(len(kept) == 1 for kept in keepers.values()), [p for p, k in keepers.items() if len(k) != 1][:5]
+    monkeypatch.delenv("FOMS_TEST_SHARD")
+    assert shard_conftest.pytest_ignore_collect(REPO_ROOT / files[0], _Config) is None  # 변수가 없으면 아무것도 안 한다
+
+
 def test_conftest_hook_reads_shard_env() -> None:
     conftest = (REPO_ROOT / "tests" / "conftest.py").read_text(encoding="utf-8")
     assert re.search(r'os\.environ\.get\("FOMS_TEST_SHARD"', conftest)
-    assert "config.hook.pytest_deselected(items=drop)" in conftest
-    assert "test_counts=counts" in conftest  # 훅이 파일별 시험 개수를 넘긴다
+    assert "def pytest_ignore_collect(collection_path, config):" in conftest  # 수집 전에 건너뛴다
+    assert "config.hook.pytest_deselected(items=drop)" in conftest  # 경로를 직접 준 실행도 거른다
+    assert conftest.count("ci_shard_of(") >= 3  # 두 훅이 같은 배정 함수를 쓴다
