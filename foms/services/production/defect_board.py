@@ -11,8 +11,10 @@
   [불량 알리기]는 지금처럼 사유 칩 두 번이고(화면 바이트 그대로), 알리기 API 는 메모 · 사진을 받지 않는다(400 — 조용히 버리지 않는다).
 * :func:`notify_on` — ④단계 영업 담당 · 관리자 알림(답 133) 스위치 :data:`NOTIFY_ENV`(기본 꺼짐). 꺼져 있으면 알림 줄 0 · 쿼리 0
   (반장 띠는 현장 알람 스위치대로 — 이 스위치와 상관없다). 알림 줄은 ``foms/services/notifications/production_defect_notice.py`` 가 만든다.
+* :func:`tag_on` — ⑤단계 영업 폰 주문 목록 '불량' 표(설계서 §13, 답 175 ~ 178) 스위치 :data:`TAG_ENV`(기본 꺼짐) **그리고** '불량' 탭
+  스위치. 둘 중 하나라도 꺼져 있으면 표를 얹는 쿼리 0 · 줄 키 0(카드 · 그날 현장 화면 바이트 그대로).
 
-여섯 다 이미 읽은 값만 보므로 쿼리 0 이다.
+일곱 다 이미 읽은 값만 보므로 쿼리 0 이다.
 """
 
 from __future__ import annotations
@@ -35,6 +37,8 @@ SWITCH_ENV = "FOMS_PRODUCTION_DEFECT_BOARD"
 EXTRA_ENV = "FOMS_PRODUCTION_DEFECT_EXTRA"
 #: ④단계 영업 담당 · 관리자 알림 스위치(설계서 §5-6 — 이름은 설계서 그대로). 줄을 만드는 web 만 읽는다.
 NOTIFY_ENV = "FOMS_PRODUCTION_DEFECT_NOTIFY"
+#: ⑤단계 영업 폰 주문 목록 '불량' 표 스위치(설계서 §13-3-5 — web 만 읽는다). '불량' 탭 스위치와 따로 켠다(켜도 탭이 꺼져 있으면 안 보인다).
+TAG_ENV = "FOMS_PRODUCTION_DEFECT_TAG"
 #: 메모 한 줄 상한(설계서 §1-1 · §3-3 — 넘으면 알리기 API 가 400 ``MEMO_TOO_LONG``).
 MEMO_MAX = 100
 #: 주소 ``?tab=defects`` — 스위치가 꺼져 있으면 날짜 탭으로 돌린다(``home_flow.resolve_home_tab``).
@@ -74,6 +78,17 @@ def notify_on() -> bool:
         켜졌으면 True.
     """
     return env_bool(NOTIFY_ENV, False)
+
+
+def tag_on() -> bool:
+    """영업 폰 주문 목록 '불량' 표를 그릴지 — 읽는 곳은 여기 하나(``FOMS_PRODUCTION_DEFECT_TAG`` 켬 **그리고** :func:`board_on`).
+
+    '불량' 탭 스위치까지 같이 보는 까닭(설계서 §13-3-5): 탭이 꺼지면 [처리했어요]를 누를 곳이 없어 표가 사라질 길이 없다.
+
+    Returns:
+        둘 다 켜졌으면 True.
+    """
+    return env_bool(TAG_ENV, False) and board_on()
 
 
 def request_key(user_id: Any, idempotency_key: Optional[str]) -> Optional[str]:
@@ -130,5 +145,5 @@ def can_resolve(user: Any) -> bool:
     return bool(user is not None and can_write_production(user) and can_revert_completed(user))
 
 
-__all__ = ["DEFECTS_TAB", "EXTRA_ENV", "LIST_CAP", "MEMO_MAX", "NOTIFY_ENV", "REASON_KEYS", "SWITCH_ENV", "WINDOW_DAYS", "board_on",
-           "can_resolve", "extra_on", "notify_on", "reporter_label", "request_key"]
+__all__ = ["DEFECTS_TAB", "EXTRA_ENV", "LIST_CAP", "MEMO_MAX", "NOTIFY_ENV", "REASON_KEYS", "SWITCH_ENV", "TAG_ENV", "WINDOW_DAYS",
+           "board_on", "can_resolve", "extra_on", "notify_on", "reporter_label", "request_key", "tag_on"]
