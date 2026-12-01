@@ -107,13 +107,16 @@ def _home_bucket(key: str, label: str, sub: str, title: str, rows: list[dict[str
     notice_rows = [r for r in rows if r.get('home_view') == NOTICE_VIEW]  # '시공만' 알림 줄 — 할 일이 아니라 막대 · 도면 글 밖
     rows = [r for r in rows if r.get('home_view') != NOTICE_VIEW]
     total = len(rows) + (len(notice_rows) if NOTICE_IN_TOTAL else 0)
-    segs = _bar_segs(rows) if rows else []
+    # "실측 전" 줄(home_pre)은 건수 · 도면 x/n 에는 세되 막대 조각(안 온 도면 = 빨강)에서는 뺀다 — 사장님 2026-12-01 답 110
+    # "실측 전 줄은 빨강에서 빼기"(만들 주문이 늦었을 때만 빨강). 기다림 묶음 머리 마감 글도 그 줄뿐이면 안 쓴다(아래).
+    bar_rows = [r for r in rows if not r.get('home_pre')]
+    segs = _bar_segs(bar_rows) if bar_rows else []
     # 2공장(설계서 2026-11-23 §4-13 · §4-14, factory_home 이 단 칸 — 2공장 그림이 꺼지면 칸이 없어 지금 그대로): 내 공장 완료가
     # 살아 있는 섞인 주문은 '제작 완료' 묶음으로, 남의 공장 장만 있는 줄은 만들 것 묶음 끝 작은 머리 아래(elsewhere_rows)로.
     make_all = sorted((r for r in rows if r.get('home_view') == 'prod' and not r.get('fac_done')), key=_make_sort_key)
     make_rows = [r for r in make_all if not r.get('fac_elsewhere')]
     bucket = {
-        'key': key, 'label': label, 'sub': sub, 'title': title, 'total': total, 'segs': segs, 'bar_rows': rows,
+        'key': key, 'label': label, 'sub': sub, 'title': title, 'total': total, 'segs': segs, 'bar_rows': bar_rows,
         'make': len(make_all), 'make_rows': make_rows, 'elsewhere_rows': [r for r in make_all if r.get('fac_elsewhere')],
         'wait_rows': [r for r in rows if r.get('home_view') == 'wait'],
         'done_rows': [r for r in rows if r.get('home_view') == 'done' or r.get('fac_done')], 'notice_rows': notice_rows,
@@ -121,7 +124,7 @@ def _home_bucket(key: str, label: str, sub: str, title: str, rows: list[dict[str
         'arrival': arrival_line(rows, today), 'wait_head': None,
     }
     bucket.update(flags)
-    if not bucket['wait_rows']:
+    if all(r.get('home_pre') for r in bucket['wait_rows']):  # 기다림이 없거나 "실측 전" 줄뿐(도면 마감이 없는 주문, 답 110)
         bucket['wait_head'] = None
     return bucket
 
@@ -195,7 +198,8 @@ def production_home_days(
     사용자가 고른 것과 같이 친다(``auto`` False — [다시 받기]가 그 날을 지킨다). 그 주문이 행에 없으면 지금처럼 고른다.
 
     ``pre_rows`` = 실측 단계 "실측 전" 줄(:mod:`foms.services.production.pre_measure`, 사장님 2026-11-29 답 61) — 그날 장에만,
-    기다림 칸 맨 뒤에 선다. 장 · 띠의 출고 건수 · 막대 · 도면 x/n 에 같이 센다(출고 화면과 같은 숫자), 만들 것에는 안 센다.
+    기다림 칸 맨 뒤에 선다. 장 · 띠의 출고 건수 · 도면 x/n 에 같이 센다(출고 화면과 같은 숫자), 만들 것에는 안 센다. 막대 조각 ·
+    마감 경고(장 머리 빨강 · 기다림 머리 '마감 … 지났어요')에서는 뺀다(사장님 2026-12-01 답 110 "실측 전 줄은 빨강에서 빼기").
 
     상차일에 놓인 지방 주문(``ship_dates`` — 상차일이 지났어도)의 다른 시공일 장(그날 장만)에는 '시공만' 알림 줄(:func:`_notice_row`,
     장의 ``notice_rows``) — 출고 건수에는 :data:`NOTICE_IN_TOTAL` 대로, 만들 것 · 막대 · 도면 x/n · 카드에는 안 든다.

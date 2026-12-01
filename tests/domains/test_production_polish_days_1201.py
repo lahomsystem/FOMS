@@ -4,6 +4,8 @@
   '검수 미정' 조각이 셋째 줄로 밀려 숨었다(줄은 두 줄까지만 보임). 누른 동안만 세 줄까지 보이게 한다 — 단추 글은 그대로.
 * 답 108(D4): [수정 제작]한 주문이 날짜 줄에서 새 주문과 똑같이 보였다 → '바뀜' 자리에 빨간 작은 표 '수정 제작'(작업 시트 머리와 같은 판정).
 * 답 109(D5): 상차일이 지난 지방 주문만 시공 칩에서 '내일'이 빠졌다(상차 표가 남은 날을 가져감) → 다른 주문처럼 '시공 내일 12/2 (수)'.
+* 답 110(D6): '실측 전' 줄만 기다리는 날인데도 장 머리 '도면 x/n 내려옴' · 기다림 머리 '마감 … 지났어요'가 빨갛고 막대에 빨강(안 온 도면)
+  조각이 섰다 → 그 줄은 마감 경고 · 막대 조각에서 뺀다. 건수('출고 N건' · 띠 숫자 · 도면 x/n)는 그대로.
 
 이름은 지어낸 값이다.
 """
@@ -18,6 +20,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
+from foms.services.production_home_days import production_home_days
 from models import Order, User
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -155,3 +158,57 @@ def test_d5_control_future_loading_row_keeps_plain_build_chip(client):
     row = _row(_pane(client, _iso(2)), oid)
     assert f"<i>시공</i><b>{_plain(5)}</b>" in _due(row)
     assert "data-foms-home-ship><i>상차</i>" in row
+
+
+# ── 답 110(D6) '실측 전' 줄은 빨강에서 빼기 ─────────────────────────────────────────────────────
+
+
+def _head(pane: str) -> str:
+    return re.search(r'<h2 class="fph-pane__h">.*?<small>(.*?)</small>', pane, re.S).group(1)
+
+
+def _wait_head(pane: str) -> str:
+    return re.search(r'<h3 class="fph-pane__g">도면·컨펌 기다림 \d+ <small>(.*?)</small>', pane, re.S).group(1)
+
+
+def test_d6_pre_measure_only_day_is_not_red(client):
+    _login(client, lead=True)
+    _order("만들가짜", _iso(1))
+    _order("실측가짜일", _iso(1), stage="MEASURE")
+    _order("실측가짜이", _iso(1), stage="MEASURE")
+    pane = _pane(client, _iso(1))
+    head = _head(pane)
+    assert head.startswith("출고 3건 · 만들 것 1 · ")  # 건수 그대로
+    assert '<span class="fph-dwst is-calm">도면 1/3 내려옴</span>' in head  # 빨강(is-late) 아님
+    assert "지났어요" not in _wait_head(pane) and "is-late" not in _wait_head(pane)
+
+
+def test_d6_control_late_drawing_wait_still_red(client):
+    """대조군: 도면을 기다리는 만들 주문(도면 단계)이 있으면 지금처럼 빨강 · '마감 … 지났어요'."""
+    _login(client, lead=True)
+    _order("만들가짜", _iso(1))
+    _order("실측가짜", _iso(1), stage="MEASURE")
+    _order("도면가짜", _iso(1), stage="DRAWING")
+    pane = _pane(client, _iso(1))
+    assert '<span class="fph-dwst is-late">도면 1/3 내려옴</span>' in _head(pane)
+    assert "지났어요" in _wait_head(pane) and 'class="is-late"' in _wait_head(pane)
+
+
+def _bucket_row(rid: int, view: str, *, pre: bool = False) -> dict:
+    day = get_today_kst() + datetime.timedelta(days=1)
+    row = {"id": rid, "home_view": view, "home_stage": "제작 대기" if view == "prod" else "실측 전", "ship_days": [day],
+           "ship_due": day, "build_day": day, "ship_kind": "시공", "structured_data": {}, "home_steps": []}
+    if view == "wait":
+        row.update(dw_state="late", dw_deadline=day - datetime.timedelta(days=3), home_pre=pre)
+    return row
+
+
+def test_d6_bar_drops_pre_measure_segment_but_keeps_counts():
+    """막대: '실측 전' 줄은 조각(안 온 도면 x)에서 빠지고 출고 건수 · 도면 x/n 은 그대로. 대조군 = 도면 기다림 줄은 x 조각 그대로."""
+    today = get_today_kst()
+    pre_only = production_home_days([_bucket_row(1, "prod")], today, pre_rows=[_bucket_row(2, "wait", pre=True)])
+    day = pre_only["strip"][1]
+    assert [s["k"] for s in day["segs"]] == ["w"] and day["total"] == 2 and day["arrival"]["pane"] == "도면 1/2 내려옴"
+    assert day["arrival"]["state"] == "calm" and day["wait_head"] is None
+    real = production_home_days([_bucket_row(1, "prod"), _bucket_row(3, "wait")], today)["strip"][1]
+    assert [s["k"] for s in real["segs"]] == ["w", "x"] and real["arrival"]["state"] == "late" and real["wait_head"]["state"] == "late"

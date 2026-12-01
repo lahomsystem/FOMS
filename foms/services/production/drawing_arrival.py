@@ -246,14 +246,19 @@ def arrival_line(rows: list[dict[str, Any]], today: datetime.date) -> dict[str, 
         ``{'x', 'n', 'state', 'strip', 'group', 'pane'}`` — ``strip``(왼쪽 띠) = '도면 5/6' · '도면 5/5 다 내려옴'('마감 …' 글 없이
         숫자 + 색만 — 사장님 2026-11-26 "마감 … 글 모두 빼기"), ``group``(찾기 묶음 머리) = '도면 5/6 마감 지남' · '도면 3/7 마감 내일' ·
         '도면 5/5 다 내려옴' · '도면 0/4', ``pane`` = '도면 5/6 내려옴'. 여러 날을 담은 줄은 주문마다 상태를 매겨 가장 급한 것(§4-3).
+        실측 단계 "실측 전" 줄(``home_pre``)은 안 내려온 수에는 세되 상태(마감 지남 빨강 · 빠듯)는 안 매긴다 — 기다림이 그 줄뿐이면
+        여유(남색, 사장님 2026-12-01 답 110 "실측 전 줄은 빨강에서 빼기" — 만들 주문이 늦었을 때만 빨강).
     """
     total = len(rows)
     if not total:
         return None
-    waiting = [_wait_state(r, today) for r in rows if r.get('home_view') == 'wait']
-    arrived = total - len(waiting)
-    if not waiting:
+    wait_rows = [r for r in rows if r.get('home_view') == 'wait']
+    waiting = [_wait_state(r, today) for r in wait_rows if not r.get('home_pre')]
+    arrived = total - len(wait_rows)
+    if not wait_rows:
         state, suffix = ALL_IN, ' 다 내려옴'  # 장 제목 '내려옴'과 같은 말(사장님 2026-11-26)
+    elif not waiting:
+        state, suffix = CALM, ''
     else:
         state = min((s for s, _d in waiting), key=lambda s: _URGENCY.get(s, 2))
         suffix = {LATE: ' 마감 지남', CALM: ''}.get(state, '')
