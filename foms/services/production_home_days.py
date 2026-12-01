@@ -32,7 +32,7 @@ from foms.services.production_home_read_model import (
 #: 뒤에 '그 뒤' 한 줄씩 붙어 13줄(줄 수는 그대로 — 띠 칸 높이 · 줄 나누기 CSS 가 13줄을 잰다).
 PRODUCTION_HOME_STRIP_DAYS = STRIP_DAYS
 _BAR_ORDER = ('f', 'p', 'w', 'x')  # 막대 색 순서: 완료 · 작업 중 · 미정 · 안 온 도면(도면·컨펌 기다림 · 실측 전)
-#: '시공만' 알림 줄(지방 주문의 상차일이 아닌 시공일 — :func:`_notice_row`)을 그 날 장 '출고 N건' · 띠 '전체'에 센다. 출고 화면
+#: '시공만' 알림 줄(지방 주문의 상차일이 아닌 시공일 — :func:`_notice_row`)을 그 날 장 '출고 N건' · 띠 뒤 숫자('출고')에 센다. 출고 화면
 #: (``foms/web/shipment/dashboard.py`` — 일정 표 시공일)이 그 주문을 그 날에 세서 두 화면 숫자가 같아진다(사장님 2026-11-29 "생산과
 #: 출고가 안맞는 부분"). False 로 바꾸면 이 한 곳에서 건수만 빠지고 줄은 그대로 보인다. 만들 것 · 막대 · 도면 x/n 에는 어느 쪽이든 안 센다.
 NOTICE_IN_TOTAL = True
@@ -117,10 +117,11 @@ def _home_bucket(key: str, label: str, sub: str, title: str, rows: list[dict[str
     make_rows = [r for r in make_all if not r.get('fac_elsewhere')]
     # 장 머리 건수 글 — 상차일에 놓인 지방 주문은 따로 '출고 9 · 상차 1'(사장님 2026-12-01 답 115: '출고' 숫자가 출고 화면 그날 건수와
     # 같아지게). 상차가 없는 장은 지금처럼 '출고 N건'. '시공만' 알림 줄은 지금처럼 '출고'에 센다. total · 만들 것 · 막대 · 도면 x/n 은 그대로.
+    # 띠 줄 뒤 숫자도 같은 '출고'(ship) — 상차는 그 아래 작은 글 '상차 N'(사장님 2026-12-01 "가. 숫자 아래 '상차 1'", 만들 것은 그대로 센다).
     load = sum(1 for r in rows if r.get('ship_kind') == SHIP_LOAD)
     bucket = {
         'key': key, 'label': label, 'sub': sub, 'title': title, 'total': total, 'segs': segs, 'bar_rows': bar_rows,
-        'load': load, 'ship_head': f"출고 {total - load} · 상차 {load}" if load else f"출고 {total}건",
+        'load': load, 'ship': total - load, 'ship_head': f"출고 {total - load} · 상차 {load}" if load else f"출고 {total}건",
         'make': len(make_all), 'make_rows': make_rows, 'elsewhere_rows': [r for r in make_all if r.get('fac_elsewhere')],
         'wait_rows': [r for r in rows if r.get('home_view') == 'wait'],
         'done_rows': [r for r in rows if r.get('home_view') == 'done' or r.get('fac_done')], 'notice_rows': notice_rows,
@@ -187,7 +188,7 @@ def production_home_days(
     rows: list[dict[str, Any]], today: datetime.date | None = None, selected: Any = None, *, past_hidden: int = 0,
     focus_order: int | None = None, pre_rows: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """탭 "날짜"(안 3, 사용자 11-10 "3안으로"): 왼쪽 2주 띠(출고일마다 막대 + 도면 글 + 만들 것/전체) + 오른쪽 고른 날.
+    """탭 "날짜"(안 3, 사용자 11-10 "3안으로"): 왼쪽 2주 띠(출고일마다 막대 + 도면 글 + 만들 것/출고 · 상차 N) + 오른쪽 고른 날.
 
     주문은 출고일(:mod:`foms.services.production.ship_dates` — 출고 화면과 같은 날 · 지방 상차 예정일, 사장님 2026-11-25)로 놓는다:
     내일 이후 출고일마다 그 날 줄에(시공일이 여럿이면 남은 날마다 — 그 뒤 장에는 한 번, 장마다 그 날로 판정 · 표시), 남은 날이 없으면 가장 늦은 지난 날

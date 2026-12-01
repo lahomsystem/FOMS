@@ -137,7 +137,7 @@ def test_d4_control_new_and_finished_rework_rows_have_no_tag(client):
     css = (ROOT / "static/css/contexts/production/home.css").read_text(encoding="utf-8")
     body = _rule(css, ".fph-dr__pr em.fph-rwk")
     assert "color: var(--fph-danger)" in body and "background: var(--fph-danger-50)" in body  # 카드 · 시트 표와 같은 빨강, 무채색 아님
-    assert "css/contexts/production/home.css') }}?v=20261201u" in STYLES
+    assert "css/contexts/production/home.css') }}?v=20261201ld" in STYLES
 
 
 # ── 답 109(D5) 상차일 지난 주문 시공 칩 '내일' ──────────────────────────────────────────────────
@@ -315,7 +315,8 @@ def test_115_loading_day_head_splits_ship_and_load(client):
     pane = html.split(f'data-foms-home-daypane="{_iso(2)}"')[1]
     assert _head(pane).startswith("출고 2 · 상차 1 · 만들 것 3 · ")
     strip = html.split(f'data-foms-home-daybtn="{_iso(2)}"', 1)[1]
-    assert re.search(r'<span class="fph-sd__n"><b>3</b><small> / 3</small></span>', strip)  # 띠 '만들 것 / 전체' 그대로
+    # 띠 뒤 숫자도 장 머리와 같은 '출고 2' + 아래 '상차 1'(사장님 12-01 "가. 숫자 아래 '상차 1'" — 답 115 때는 띠 그대로였다)
+    assert re.search(r'<span class="fph-sd__n"><b>3</b><small> / 2</small><small class="fph-sd__ld">상차 1</small></span>', strip)
 
 
 def test_115_control_plain_day_and_build_only_notice_count_as_ship(client):
