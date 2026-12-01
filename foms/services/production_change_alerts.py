@@ -32,7 +32,7 @@ from typing import Any
 
 from models import Order, OrderEvent
 from foms.services.common.partner_order_filter import partner_order_clause
-from foms.services.datetime_kst import get_today_kst
+from foms.services.datetime_kst import format_datetime_kst, get_today_kst
 from foms.services.erp_display import _ensure_dict, _normalize_date_to_yyyymmdd
 from foms.services.production_dashboard_display import (
     _production_first_item,
@@ -485,7 +485,9 @@ def collect_production_tombstones(
                 "bucket": _production_stage_label_from_stage(
                     o.erp_stage_code or "", o.id in run_ids
                 ),
-                "deleted_md": _date_to_md((o.deleted_at or "")[:10]),
+                # 지운 때(UTC 글)의 한국 시각 날 — 날짜 장 '취소' 줄(cancel_rows._cancel_md)과 같은 날(2026-12-01: UTC 날을 그대로
+                # 써서 한국 0 ~ 9시에 지운 주문이 하루 앞으로 보였다). 14일 판정(production_tombstone_criteria)은 그대로다.
+                "deleted_md": _date_to_md(format_datetime_kst(o.deleted_at, "%Y-%m-%d") or ""),
                 "product_label": _production_product_label(items),
             }
         )
