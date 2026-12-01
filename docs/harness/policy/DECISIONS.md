@@ -10,6 +10,12 @@
 
 ---
 
+### [2026-12-01] CI 조각은 수집 전에 나눈다 — "빠짐 없음"의 근거가 바뀌었다
+- **결정**: `FOMS_TEST_SHARD` 조각 배정을 수집 뒤(`pytest_collection_modifyitems`)에서 수집 전(`pytest_ignore_collect`)으로 옮겼다. 조각마다 시험 파일 전부를 모은 뒤 2/3 를 버리던 시간(조각당 75~101초)이 33~42초가 됐다. 같이 Redis 컨테이너를 1번 조각에만 띄우고, 설치를 pip 에서 uv 로 바꿨다.
+- **왜**: 가장 긴 조각의 절반이 시험 몸통이 아니라 준비였다. PR CI 한 번씩 견줘 가장 긴 작업 332 → 217초.
+- **지킬 것**: 빠지는 파일이 없다는 보장은 이제 "배정이 경로만의 함수"라는 데서 나온다(`ci_shard_of` — 표에 없는 경로는 crc32). 이 함수에 수집 결과나 실행 순서처럼 조각마다 다를 수 있는 입력을 넣지 않는다. 시험 개수는 `tests/ci_shard_durations.json` 의 `tests` 에서 읽는다(갱신 `tools/harness/refresh_ci_shard_durations.py`).
+- **키워드**: CI-SHARD-01, pytest_ignore_collect, ci_shard_of, CI-REDIS-ONE-01, CI-UV-01 · 설계서 `docs/specs/2026-12-01-ci-speed_SPEC.md`
+
 ### [2026-12-01] 인벤토리 JSON 을 커밋하지 않는다 — 문지기는 시험 코드의 기준값 한 줄
 - **키워드**: 인벤토리, inventory, failopen, EXTERNAL, UNAUDITED, _EXTERNAL_BASELINE, _KNOWN_UNAUDITED, refresh_inventories, 줄 번호 맞춤
 - **결정**: `docs/harness/foms_{failopen,order_mutation_writer,state_writer,orm_bypass_write,audit_coverage}_inventory.json` 과 `tools/harness/refresh_inventories.py` 를 지웠다. 시험은 그 자리에서 코드를 훑어 판정한다. "커밋해 둔 JSON 과 견주기"에 기대던 문지기 셋은 시험 코드 안의 기준값으로 바꿨다 — `test_rev_99.py` `_EXTERNAL_BASELINE = 34`, `test_state_guard.py` `_EXTERNAL_BASELINE = 19`, `test_audit_coverage_inventory.py` `_KNOWN_UNAUDITED`(이름 3개). 늘면 빨강, 줄면 "낮춰 굳혀라"고 알려 주는 빨강이다.
