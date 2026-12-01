@@ -57,3 +57,14 @@
 .fdf-ok b { font-weight: 800; color: var(--fph-dw-ok); }
 .fdf-ok small { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-text3); }
 .fdf-r.is-done > :not(.fdf-end), .fdf-pr.is-done > :not(.fdf-end), .is-done > .fdf-end > .fdf-ok { opacity: .55; }
+
+/* ③단계 메모 · 사진(§2-1-3 · §2-4 · §3-5, 사장님 답 132 "사진과 메모 둘 다" · 144 "같이 보이게"). 메모 = 가운데 칸 셋째 줄 한 줄(넘치면 말줄임 ·
+   태블릿 · 폰은 누르면 작업 시트), 사진 = 알린 사람 앞 48px 정사각 작은 그림(누르면 공용 크게 보기 — 작업 시트 도면과 같은 창).
+   PC 줄은 이름 링크가 줄 전체를 덮는다(pc.css .fpc-nm::after) — 사진은 그 위(끝 칸과 같은 꼴). 색 · 선은 있던 값만. */
+.fdf-memo { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 600; color: var(--fph-text2); text-decoration: none; }
+a.fdf-memo:hover, a.fdf-memo:focus-visible { color: var(--fph-brand-dark); text-decoration: underline; }
+.fpc-pr.fdf-memo { display: block; -webkit-line-clamp: unset; line-clamp: unset; }
+.fdf-ph { position: relative; z-index: 1; display: inline-flex; flex: none; align-self: center; width: 48px; height: 48px; overflow: hidden; border: 1px solid var(--fph-line); border-radius: 8px; background: #f4f5f7; }
+.fdf-ph img { width: 100%; height: 100%; object-fit: cover; }
+.fdf-ph:focus-visible { outline: 3px solid var(--fph-brand); outline-offset: 2px; }
+.fdf-by:has(> .fdf-ph) { align-items: center; }

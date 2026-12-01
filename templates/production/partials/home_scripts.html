@@ -33,5 +33,5 @@
 {% if edit_on %}<script src="{{ url_for('static', filename='js/production/foms-production-pc-sheet-write.js') }}?v=20261127x" defer></script>
 {% endif %}{% elif tab == 'steps' and can_check_steps %}{# '내 공정' [<공정> 끝] 확인 창(2026-11-25) — 작업 시트와 같은 파일 · 같은 함수(beforeToggle) #}
 <script src="{{ url_for('static', filename='js/production/foms-production-sheet-parts.js') }}?v=20261128e" defer></script>
-{% endif %}{% if tab == 'defects' and can_resolve_defects %}{# '불량' 탭 [처리했어요] · [처리 취소](설계서 2026-12-01 불량 모아 보기 §2-1-6 ②) — 반장 · 관리자 + 쓰기 단추 기기만(단추가 있는 화면만) #}<script src="{{ url_for('static', filename='js/production/foms-production-defects.js') }}?v=20261201a" defer></script>
+{% endif %}{% if tab == 'defects' and defect_tab and (can_resolve_defects or defect_tab.view.has_photo) %}{# '불량' 탭 [처리했어요] · [처리 취소](설계서 2026-12-01 불량 모아 보기 §2-1-6 ②) — 반장 · 관리자 + 쓰기 단추 기기만(단추가 있는 화면만) · 사진 작은 그림을 누르면 크게 보기(③ — 사진 있는 줄이 있으면 누구에게나) #}<script src="{{ url_for('static', filename='js/production/foms-production-defects.js') }}?v=20261201b" defer></script>
 {% endif %}{% if edit_toggle %}{# PC [고치기] — 쿠키 foms_prod_edit 심기 · 지우기 + 다시 받기(설계서 2026-11-21-production-pc-viewer §7) #}<script src="{{ url_for('static', filename='js/production/foms-production-edit.js') }}?v=20261122t" defer></script>{% endif %}

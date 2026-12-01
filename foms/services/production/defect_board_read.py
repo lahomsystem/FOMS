@@ -14,6 +14,10 @@
 * ②단계 처리 표시(§2-1-5 · §2-1-6): 줄 값에 ``resolved`` = ``{by, at_label}``(처리 전 None — 같은 쿼리의 칸, +0). [처리했어요] ·
   [처리 취소]를 그릴지는 ``can_resolve_defects`` 한 값(반장 · 관리자 + 쓰기 단추 기기 — 스위치 꺼짐이면 False). 처리 API 도 보이는 줄
   판정(:func:`visible_orders`)을 같이 쓴다 — 탭에 안 보이는 휴지통 주문 줄은 처리되지 않는다.
+* ③단계 메모 · 사진(§2-1-3 · §3-5, 사장님 답 132 · 144): 줄 값에 ``memo``(글 또는 None) · ``photo`` = ``{thumb_url, view_url, download_url}``
+  (없거나 첨부를 지웠으면 None). 첨부 key 는 목록 쿼리에 붙여(바깥 조인 — 사진 없는 줄도 그대로) 같은 한 번에 읽는다(+0). 작은 그림은
+  목록 작은 그림 길(``/api/files/thumb/<key>``, 320px)을 48px 로, 크게 보기는 원본(``/api/files/view/<key>``) — 두 길 모두 주문 읽기 범위를 본다.
+  스위치(알리기 창)와 상관없이 그린다 — 줄에 메모 · 사진이 있을 때만 생기는 마크업이라 없으면 ②와 바이트 그대로.
 """
 
 from __future__ import annotations
@@ -21,11 +25,12 @@ from __future__ import annotations
 import datetime
 from typing import Any, Optional
 
-from sqlalchemy import func, or_
+from sqlalchemy import and_, func, or_
 
-from models import Order, ProductionDefect
+from models import Order, OrderAttachment, ProductionDefect
 from foms.services.common.partner_order_filter import partner_order_clause
 from foms.services.datetime_kst import to_utc_naive
+from foms.services.files.list_thumb import list_thumb_url
 from foms.services.production.defect_board import DEFECTS_TAB, LIST_CAP, REASON_KEYS, WINDOW_DAYS, board_on, can_resolve
 from foms.services.production.factory_constants import DEFAULT_FACTORY, factory_label
 from foms.services.production.home_scope import production_home_mine_only
@@ -36,6 +41,9 @@ from foms.services.production_home_changes import ack_when_label
 _KST = datetime.timedelta(hours=9)
 _WEEKDAYS = "월화수목금토일"
 _NTH = {2: "두", 3: "세", 4: "네", 5: "다섯", 6: "여섯", 7: "일곱", 8: "여덟", 9: "아홉", 10: "열"}
+#: 원본 보기 · 받기 길(``foms.api.files.routes`` 의 ``/api/files/view`` · ``/download`` — 서비스 층은 api 를 부르지 않아 모양만 둔다).
+_VIEW_PREFIX = "/api/files/view/"
+_DOWNLOAD_PREFIX = "/api/files/download/"
 
 
 def kst_day_start_utc(day: datetime.date) -> datetime.datetime:
@@ -100,15 +108,25 @@ def resolved_view(defect: ProductionDefect) -> Optional[dict[str, Any]]:
     return {"by": defect.resolved_by_name or "", "at_label": ack_when_label(defect.resolved_at)}
 
 
-def _line(defect: ProductionDefect, deleted: bool, row: Optional[dict[str, Any]], viewer: int, scene: bool) -> dict[str, Any]:
-    """한 줄 값(설계서 §11 약속 4 의 ① · ② 몫 — 사진 · 메모는 ③에서 더한다)."""
+def photo_view(key: Optional[str]) -> Optional[dict[str, str]]:
+    """불량 사진 첨부 key → ``{thumb_url, view_url, download_url}``(없으면 None). 작은 그림을 못 만드는 key 면 원본을 작은 그림 자리에."""
+    if not key:
+        return None
+    view = _VIEW_PREFIX + key
+    return {"thumb_url": list_thumb_url(key) or view, "view_url": view, "download_url": _DOWNLOAD_PREFIX + key}
+
+
+def _line(defect: ProductionDefect, deleted: bool, row: Optional[dict[str, Any]], viewer: int, scene: bool,
+          photo_key: Optional[str]) -> dict[str, Any]:
+    """한 줄 값(설계서 §11 약속 4 — ③ 메모 · 사진 포함)."""
     at = defect.reported_at + _KST
     chip = factory_label(defect.factory) if scene and defect.factory and defect.factory != viewer else None
     return {"id": defect.id, "order_id": defect.order_id, "reason": defect.reason, "rk": REASON_KEYS.get(defect.reason, "etc"),
             "row": None if deleted else row, "cancelled": deleted,
             "customer_name": defect.customer_name or "-", "product_label": defect.product_label or "",
             "by_label": defect.reported_by_label or "", "by_name": defect.reported_by_name or "",
-            "time": f"{at:%H:%M}", "day": at.date(), "factory_chip": chip, "nth_label": "", "resolved": resolved_view(defect)}
+            "time": f"{at:%H:%M}", "day": at.date(), "factory_chip": chip, "nth_label": "", "resolved": resolved_view(defect),
+            "memo": defect.memo or None, "photo": photo_view(photo_key)}
 
 
 def board(db: Any, rows: list[dict[str, Any]], today: datetime.date, *, viewer: Any, scene: bool, mine_only: bool,
@@ -125,10 +143,12 @@ def board(db: Any, rows: list[dict[str, Any]], today: datetime.date, *, viewer: 
         partner_org: 협력사 거르기 값.
 
     Returns:
-        ``{groups: [{label, is_today, lines}], total, today, days, capped}``.
+        ``{groups: [{label, is_today, lines}], total, today, days, capped, has_photo}``.
     """
     since = kst_day_start_utc(today - datetime.timedelta(days=WINDOW_DAYS - 1))
-    query = (db.query(ProductionDefect, Order.status, Order.deleted_at).join(Order, Order.id == ProductionDefect.order_id)
+    photo = and_(OrderAttachment.id == ProductionDefect.attachment_id, OrderAttachment.deleted_at.is_(None))  # 지운 첨부 = 사진 없음
+    query = (db.query(ProductionDefect, Order.status, Order.deleted_at, OrderAttachment.storage_key)
+             .join(Order, Order.id == ProductionDefect.order_id).outerjoin(OrderAttachment, photo)
              .filter(ProductionDefect.reported_at >= since, visible_orders()))
     query = _scoped_query(query, rows, mine_only, partner_org)  # 범위는 상한 전에(상한 뒤 거르면 내 줄이 남의 줄에 밀린다)
     found = (query.order_by(ProductionDefect.reported_at.desc(), ProductionDefect.id.desc()).limit(LIST_CAP + 1).all()
@@ -136,8 +156,8 @@ def board(db: Any, rows: list[dict[str, Any]], today: datetime.date, *, viewer: 
     capped = len(found) > LIST_CAP
     by_id = {int(r["id"]): r for r in rows}
     mine = user_factory(viewer) or DEFAULT_FACTORY
-    lines = [_line(d, status == "DELETED" or deleted_at is not None, by_id.get(int(d.order_id)), mine, scene)
-             for d, status, deleted_at in found[:LIST_CAP]]
+    lines = [_line(d, status == "DELETED" or deleted_at is not None, by_id.get(int(d.order_id)), mine, scene, key)
+             for d, status, deleted_at, key in found[:LIST_CAP]]
     seen: dict[int, int] = {}
     for line in reversed(lines):  # 같은 주문 몇 번째 — 오래된 것부터 센다(목록 기간 안)
         seen[line["order_id"]] = seen.get(line["order_id"], 0) + 1
@@ -149,7 +169,8 @@ def board(db: Any, rows: list[dict[str, Any]], today: datetime.date, *, viewer: 
                            "lines": []})
         groups[-1]["lines"].append(line)
     today_n = sum(len(g["lines"]) for g in groups if g["is_today"])
-    return {"groups": groups, "total": len(lines), "today": today_n, "days": WINDOW_DAYS, "capped": capped}
+    return {"groups": groups, "total": len(lines), "today": today_n, "days": WINDOW_DAYS, "capped": capped,
+            "has_photo": any(line["photo"] for line in lines)}
 
 
 def defect_screen(db: Any, user: Any, tab: str, rows: list[dict[str, Any]], today: datetime.date, *, scene: bool,
@@ -184,4 +205,4 @@ def defect_screen(db: Any, user: Any, tab: str, rows: list[dict[str, Any]], toda
             "can_resolve_defects": False}
 
 
-__all__ = ["board", "defect_screen", "kst_day_start_utc", "resolved_view", "today_count", "visible_orders"]
+__all__ = ["board", "defect_screen", "kst_day_start_utc", "photo_view", "resolved_view", "today_count", "visible_orders"]

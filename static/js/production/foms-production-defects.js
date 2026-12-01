@@ -4,7 +4,9 @@
  * [처리 취소] = 거꾸로. 그다음 POST /api/orders/<id>/production/defects/<defect_id>/resolve {done} 한 번 → 서버 값으로 다시 맞춘다
  * (먼저 처리한 사람이 있으면 그 이름 · 그 때). 실패하면 끝 칸 · 흐림을 원래대로 돌리고 상태 줄에 글(서버 글 그대로 · 끊김 글).
  * 탭 숫자(오늘 알린 수)는 건드리지 않는다(답 134). 끝 칸 꼴은 서버 조각(home_defects.html 의 fdf_end)과 같다 — 칸 안 자식 요소만 바꾼다.
- * 서버는 '불량' 탭에서 처리할 수 있는 사람(반장 · 관리자 + 쓰기 단추 기기)에게만 이 파일을 싣는다(home_scripts.html).
+ * ③단계(§2-1-3 · §3-5): 줄의 사진 작은 그림([data-foms-defect-photo] — 원본 링크)을 누르면 공용 크게 보기(GlobalImageViewer — 작업 시트 도면과
+ * 같은 창). 크게 보기가 없으면 링크 그대로(원본을 새 창).
+ * 서버는 '불량' 탭에서 처리할 수 있는 사람(반장 · 관리자 + 쓰기 단추 기기)이거나 사진 있는 줄이 있을 때만 이 파일을 싣는다(home_scripts.html).
  * 셸 조각 교체로 다시 실행된다 — 목록마다 한 번(data-foms-defects-bound). 리스너는 목록에만 단다(문서 · 창 리스너 없음). */
 (function () {
   'use strict';
@@ -134,7 +136,19 @@
     });
   }
 
+  function openPhoto(link) { // 사진 하나 — 크게 보기가 있으면 그 창(true), 없으면 링크 그대로(false)
+    var viewer = window.GlobalImageViewer;
+    if (!viewer || typeof viewer.open !== 'function') { return false; }
+    viewer.open([{ view_url: link.getAttribute('href') || '', download_url: link.getAttribute('data-download-url') || '', filename: '불량 사진' }], 0);
+    return true;
+  }
+
   list.addEventListener('click', function (e) {
+    var photo = e.target && e.target.closest ? e.target.closest('[data-foms-defect-photo]') : null;
+    if (photo && list.contains(photo)) {
+      if (openPhoto(photo)) { e.preventDefault(); }
+      return;
+    }
     var btn = e.target && e.target.closest ? e.target.closest('[data-foms-defect-act]') : null;
     if (!btn || !list.contains(btn)) { return; }
     e.preventDefault();
