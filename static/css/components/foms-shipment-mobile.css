@@ -259,6 +259,23 @@ body.erp-mobile-v2-layout .erp-shipment-mobile-queue .erp-shipment-mobile-queue_
   line-height: 1;
 }
 
+/* 날짜 칩 "10 · AS 3"(사장님 2026-12-01 답 116 — 시공 수 + AS 줄 수 = 그날 카드 수). AS 방문 줄이 있는 날만 칩이 글 폭만큼
+   넓어진다(없는 날은 76px 그대로). 'AS' 글자 색 = 폰 출고 AS 카드 색(보라 --foms-stage-drawing) — 밝은 바탕에서 작은 글이
+   읽히게 조금 진하게 섞는다(어두운 화면은 토큰 그대로). */
+.erp-shipment-mobile-date-chip.has-as {
+  flex: 0 0 auto;
+}
+
+.erp-shipment-mobile-date-chip.has-as .erp-shipment-mobile-date-chip__count {
+  white-space: nowrap;
+}
+
+.erp-shipment-mobile-date-chip__as {
+  margin-left: 0.25em;
+  color: color-mix(in srgb, var(--foms-stage-drawing, #8b5cf6) 75%, #000);
+  font-weight: 800;
+}
+
 .erp-shipment-mobile-cards {
   display: grid;
   gap: 0.875rem;
@@ -657,6 +674,10 @@ body.erp-mobile-v2-layout .erp-shipment-mobile-card .foms-queue-card-v2__workflo
 
 [data-theme='dark'] .erp-shipment-mobile-date-chip {
   box-shadow: var(--foms-shadow-xs);
+}
+
+[data-theme='dark'] .erp-shipment-mobile-date-chip__as {
+  color: var(--foms-stage-drawing, #a78bfa);
 }
 
 [data-theme='dark'] .erp-shipment-mobile-date-chip.is-today {

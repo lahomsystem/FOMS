@@ -467,7 +467,9 @@ def erp_shipment_dashboard():
         holiday_dates |= get_holidays_kr(y)
 
     _agg_fp = {
-        "v": 4,  # 3 = 본 흐름이 열린 AS 주문의 시공일도 센다(schedule_row_kind), 4 = 도면 · 컨펌 단계 AS 주문도
+        # 3 = 본 흐름이 열린 AS 주문의 시공일도 센다(schedule_row_kind), 4 = 도면 · 컨펌 단계 AS 주문도,
+        # 5 = 그날 AS 줄 수(as_visit_counts — 날짜 단추 "10 · AS 3")
+        "v": 5,
         "partner_org": partner_org,
         "user": _shipment_user_visibility_fingerprint(current_user),
         "filters": {
@@ -499,6 +501,7 @@ def erp_shipment_dashboard():
         slice_name="panel_aggregates",
     )
     construction_counts = _agg_blob["construction_counts"]
+    as_visit_counts = _agg_blob["as_visit_counts"]
     # 확정 대기 협력사 희망 시공일도 그날 시공 건수에 넣는다(캐시 밖 — 시공일 없는 주문이라 패널 집합에 없다).
     _panel_dates = [(range_start + datetime.timedelta(days=i)).isoformat()
                     for i in range((range_end - range_start).days + 1)]
@@ -548,7 +551,7 @@ def erp_shipment_dashboard():
     _ws_canon = json.dumps(worker_settings, sort_keys=True, ensure_ascii=False, default=str)
     _worker_settings_fp = hashlib.sha256(_ws_canon.encode("utf-8")).hexdigest()[:20]
     _derived_fp = {
-        "v": 1,
+        "v": 2,  # 2 = 날짜 칸에 as_count(그날 AS 줄 수)
         "partner_org": partner_org,
         "user": _shipment_user_visibility_fingerprint(current_user),
         "filters": {
@@ -580,6 +583,7 @@ def erp_shipment_dashboard():
         lambda: compute_shipment_derived_template_payloads(
             range_start, range_end, holiday_dates, construction_counts,
             selected_date, worker_settings, assigned_workers_by_date, spec_units_by_date,
+            as_visit_counts=as_visit_counts,
         ),
         page="shipment",
         slice_name="shipment_panel_derived_template_payloads",
