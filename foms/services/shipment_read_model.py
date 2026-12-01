@@ -11,9 +11,15 @@ from __future__ import annotations
 import datetime
 import logging
 
-from foms.services.orders.schedule_row_kind import SHIPMENT_OPEN_STAGE_CODES, as_hides_main_flow
+from foms.services.orders.schedule_row_kind import (
+    SHIPMENT_OPEN_STAGE_CODES,
+    as_hides_main_flow,
+    is_as_status,
+    row_kind,
+)
 from foms.services.shipment_dashboard_helpers import (
     extract_all_construction_dates,
+    extract_as_visit_dates,
     _normalize_worker_name,
     order_spec_units,
 )
@@ -21,8 +27,22 @@ from foms.services.shipment_dashboard_helpers import (
 logger = logging.getLogger(__name__)
 
 
+def _as_row_days(order, panel_days):
+    """이 주문이 출고 표에 AS 줄로 그려지는 날(패널 창 안).
+
+    표와 같은 판정이다 — 그날 줄은 시공일 ∪ AS 방문일에서 뜨고(``extract_dashboard_target_dates``),
+    종류는 ``attach_shipment_row_kinds`` 처럼 ``row_kind(..., stages=SHIPMENT_OPEN_STAGE_CODES)`` 로 정한다.
+    날짜 글은 표가 고른 날과 견주는 그대로(문자열) 맞춘다.
+    """
+    cons = {str(d) for d in extract_all_construction_dates(order)} & panel_days
+    visits = {str(d) for d in extract_as_visit_dates(order)} & panel_days
+    return [day for day in cons | visits
+            if row_kind(order, on_construction_date=day in cons, on_as_visit_date=day in visits,
+                        stages=SHIPMENT_OPEN_STAGE_CODES).is_as]
+
+
 def compute_shipment_panel_aggregates(panel_orders, range_start, range_end, worker_name_map):
-    """출고 패널 집계(시공 건수/배정 작업자/스펙 단위) (구 _compute_shipment_panel_aggregates).
+    """출고 패널 집계(시공 건수/AS 줄 수/배정 작업자/스펙 단위) (구 _compute_shipment_panel_aggregates).
 
     Batch 3: 라우트 캐시 슬라이스 compute closure를 read-model로 분리(동작 보존).
     cache 키·fingerprint·get_or_compute는 라우트가 유지한다.
@@ -33,13 +53,20 @@ def compute_shipment_panel_aggregates(panel_orders, range_start, range_end, work
         worker_name_map: 정규화 작업자명 -> 설정 dict.
 
     Returns:
-        {"construction_counts": {...}, "assigned_workers_by_date": {...},
-         "spec_units_by_date": {...}} — 원본 closure와 동일 형태.
+        {"construction_counts": {...}, "as_visit_counts": {...}, "assigned_workers_by_date": {...},
+         "spec_units_by_date": {...}}. ``as_visit_counts`` = 그날 출고 표에 AS 줄로 그려지는 주문 수
+        (날짜 단추 "10 · AS 3" — 사장님 2026-12-01). 이미 읽은 주문 · 일정 줄만 써서 쿼리를 더하지 않는다.
     """
     cc = {}
+    ac = {}
     aw = {}
     su = {}
+    panel_days = {(range_start + datetime.timedelta(days=i)).isoformat()
+                  for i in range((range_end - range_start).days + 1)}
     for order in panel_orders:
+        if is_as_status(order):
+            for day in _as_row_days(order, panel_days):
+                ac[day] = ac.get(day, 0) + 1
         # 본 흐름이 닫힌 AS 주문의 시공일 줄은 AS 줄이라 세지 않는다. 아직 만들기 전이거나 본 흐름이 열려 있으면
         # (도면 · 컨펌 · 생산 · 시공) 남은 시공으로 센다 — 생산 첫 화면이 세는 단계와 같다(사장님 2026-12-01 "출고도 세기").
         if as_hides_main_flow(order, SHIPMENT_OPEN_STAGE_CODES):
@@ -85,6 +112,7 @@ def compute_shipment_panel_aggregates(panel_orders, range_start, range_end, work
             su[key] = su.get(key, 0.0) + order_spec_units(order, target_date=key)
     return {
         "construction_counts": cc,
+        "as_visit_counts": ac,
         "assigned_workers_by_date": {k: sorted(list(v)) for k, v in aw.items()},
         "spec_units_by_date": su,
     }
@@ -99,17 +127,19 @@ def compute_shipment_derived_template_payloads(
     worker_settings,
     assigned_workers_by_date,
     spec_units_by_date,
+    as_visit_counts=None,
 ):
     """출고 패널 파생 stat 카드(시공 건수 패널 + 잔여 용량/작업자 패널) (구 closure).
 
     Batch 3: 라우트 캐시 슬라이스 compute closure를 read-model로 분리(동작 보존).
     cache 키·fingerprint·get_or_compute는 라우트가 유지한다. aggregates 결과
-    (construction_counts/assigned_workers_by_date/spec_units_by_date)를 입력으로 받는다.
+    (construction_counts/assigned_workers_by_date/spec_units_by_date/as_visit_counts)를 입력으로 받는다.
 
     Returns:
-        {"construction_panel_dates": [...], "remaining_panel_dates": [...]}
-        — 원본 closure와 동일 형태.
+        {"construction_panel_dates": [...], "remaining_panel_dates": [...]}. 날짜 칸의 ``as_count`` 는
+        그날 AS 줄 수(0 이면 단추는 지금처럼 숫자 하나).
     """
+    as_visit_counts = as_visit_counts or {}
     construction_panel_dates = []
     current = range_start
     while current <= range_end:
@@ -119,6 +149,7 @@ def compute_shipment_derived_template_payloads(
         construction_panel_dates.append({
             'date': date_str,
             'count': construction_counts.get(date_str, 0),
+            'as_count': as_visit_counts.get(date_str, 0),
             'weekday': current.weekday(),
             'is_weekend': is_weekend,
             'is_holiday': is_holiday,
