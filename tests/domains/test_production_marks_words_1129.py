@@ -216,8 +216,9 @@ def test_join_line_names_the_newcomer() -> None:
 
 
 def test_note_leaves_a_card_that_left_the_board() -> None:
-    assert "if (last && last.card && !live) { said = null; reset(box); return; }" in NEAR_JS  # 누른 때 이미 빠짐(시작 → 내 공정)
-    assert "if (!document.contains(last.el) || last.el.offsetParent === null) { unwatch(); said = null; reset(box); }" in NEAR_JS
+    # 아래 가운데로 가도 6초 숨김은 그대로(12-01 답 97 — 동작 시험은 test_production_note_hides_1201)
+    assert "if (last && last.card && !live) { reset(box); said = box.textContent; later(box); return; }" in NEAR_JS  # 누른 때 이미 빠짐(시작 → 내 공정)
+    assert "if (!document.contains(last.el) || last.el.offsetParent === null) { unwatch(); box.classList.remove('is-near', 'is-below'); }" in NEAR_JS
     assert "watch.observe(root, { childList: true, subtree: true });" in NEAR_JS and "follow(box);" in NEAR_JS  # 나중에 빠짐(화면 다시 받기)
     tpl = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    assert "foms-production-parts-near.js') }}?v=20261129n" in tpl
+    assert "foms-production-parts-near.js') }}?v=20261201a" in tpl
