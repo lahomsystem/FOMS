@@ -3,13 +3,14 @@
 - 변경 윈도: 생산 진입(erp_stage_updated_at/STAGE_CHANGED) 이후 변경만 감지.
 - ack(개인별): 본인 PRODUCTION_CHANGE_ACK 이후로만 내 윈도 리셋(남의 ack 무관).
 - 도면: TRANSFER='도면 재전달', REQUEST_REVISION='도면 수정요청' (entry at 파싱).
-- 묘비: 최근 14일 취소 주문 포함, 본인이 확인(마커)한 묘비만 내 화면서 제외, 14일 초과 제외.
+- 묘비: 최근 14일(한국 날짜) 취소 주문 포함, 본인이 확인(마커)한 묘비만 내 화면서 제외, 14일 초과 제외.
 """
 
 from __future__ import annotations
 
 import datetime
 
+import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
@@ -329,6 +330,47 @@ def test_tombstone_excluded_when_older_than_14_days(app):
     order = _make_order(stage="시공", status="DELETED", deleted_at=old.strftime("%Y-%m-%d 12:00:00"))
     tombs = collect_production_tombstones(db_session, None, False)
     assert all(t["id"] != order.id for t in tombs)
+
+
+_KST = datetime.timezone(datetime.timedelta(hours=9))
+
+
+def _utc_stamp(kst: datetime.datetime) -> str:
+    """한국 시각 → ``Order.deleted_at`` 꼴(UTC 고정폭 글 — ``soft_delete`` 가 쓰는 꼴)."""
+    return kst.replace(tzinfo=_KST).astimezone(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def _tomb_ids_on(monkeypatch, kst_now: datetime.datetime) -> tuple[set[int], set[int]]:
+    """한국 시각 ``kst_now`` 에 읽은 묘비 후보 번호(``production_tombstone_orders`` — 날짜 장 '취소' 묶음도 이걸 쓴다)와 '바뀐 것' 묘비 번호."""
+    from foms.services import production_change_alerts as alerts
+
+    monkeypatch.setattr(alerts, "get_today_kst", lambda: kst_now.replace(tzinfo=_KST).date())
+    return ({o.id for o in alerts.production_tombstone_orders(db_session, None, False)},
+            {t["id"] for t in collect_production_tombstones(db_session, None, False)})
+
+
+@pytest.mark.parametrize("deleted_hour", [2, 15])
+def test_tombstone_stays_through_14th_korean_day(app, monkeypatch, deleted_hour):
+    """지운 날(한국 날짜)부터 14일째 날 끝까지 보이고 15일째 날 0시가 지나면 빠진다 — 지운 시각과 상관없이 같은 경계(오늘 − 지운 날 ≤ 14).
+
+    예전에는 지운 때(UTC 글)를 한국 날짜 글과 견줘 한국 0 ~ 9시에 지운 주문(UTC 로는 전날)이 14일째 날 0시에 빠졌다(하루 일찍,
+    2026-12-01). 한국 15시에 지운 주문은 예전에도 맞던 대조군이다."""
+    deleted = datetime.datetime(2026, 11, 10, deleted_hour, 0)
+    order = _make_order(stage="생산", status="DELETED", deleted_at=_utc_stamp(deleted))
+
+    found, tombs = _tomb_ids_on(monkeypatch, datetime.datetime(2026, 11, 24, 23, 0))  # 14일째 날 한국 23시
+    assert order.id in found and order.id in tombs
+    found, tombs = _tomb_ids_on(monkeypatch, datetime.datetime(2026, 11, 25, 0, 30))  # 15일째 날 한국 0시 반(UTC 로는 아직 24일)
+    assert order.id not in found and order.id not in tombs
+
+
+def test_tombstone_cutoff_is_korean_midnight_to_the_second(app, monkeypatch):
+    """하한은 '오늘 − 14일' 한국 0시 = 그 전날 UTC 15시. 그 1초 앞(한국으로 15일 전 23:59:59)에 지운 주문은 빠진다(음성 대조군)."""
+    at_edge = _make_order(stage="시공", status="DELETED", deleted_at="2026-11-09 15:00:00")  # 한국 11-10 00:00:00
+    before = _make_order(stage="시공", status="DELETED", deleted_at="2026-11-09 14:59:59")  # 한국 11-09 23:59:59
+    found, _tombs = _tomb_ids_on(monkeypatch, datetime.datetime(2026, 11, 24, 9, 0))
+    assert at_edge.id in found
+    assert before.id not in found
 
 
 def test_tombstone_mine_filter_excludes_unrelated(app):
