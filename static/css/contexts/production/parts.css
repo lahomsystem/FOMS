@@ -236,6 +236,11 @@ button.fph-wi { font-family: inherit; width: 100%; cursor: pointer; text-align: 
 .pp-vbot { --pp-vk: max(0, calc(var(--foms-fs, 1) - 1)); gap: 10px max(6px, calc(14px - 16px * var(--pp-vk))); padding: 10px max(8px, calc(16px - 16px * var(--pp-vk))); }
 .pp-vbot .pp-by { margin: 0 0 0 max(2px, calc(8px - 12px * var(--pp-vk))); flex-basis: 0; min-width: calc(72px * var(--foms-fs, 1)); max-height: calc(45px * var(--foms-fs, 1) + 2px); overflow: hidden; column-gap: max(8px, calc(14px - 12px * var(--pp-vk))); }
 .pp-vbot .pp-nav, .pp-vbot .pp-vbig { padding: 0 max(10px, calc(18px - 16px * var(--pp-vk))); }
+/* [크게]를 누른 동안(손가락 확대 포함 — 단추 글 '원래대로'로 두 글자 길어져 담당 글 칸이 그만큼 좁아진다) 담당 글은 세 줄까지 —
+   1280 태블릿 단추 둘 카드에서 '검수 미정' 조각이 셋째 줄로 밀려 숨었다(사장님 2026-12-01 답 105 "줄이 안 사라지게", 단추 글은 그대로).
+   글자 100% 는 세 줄(67px)이 줄 키 92px 안이라 키 그대로, 글자를 키운 화면은 셋째 줄이 설 때만 아래 줄이 그만큼 커진다(130% 세 줄 90px —
+   두 줄 식 45px × 배율은 줄마다 반올림이 쌓여 셋째 줄이 1px 잘렸다, 실측 2026-12-01). 안 누른 때는 위 두 줄 그대로 */
+.pp-vbot:has(> .pp-vbig[aria-pressed="true"]) .pp-by { max-height: calc(69px * var(--foms-fs, 1) + 2px); }
 /* 아래 줄 담당 글의 '내 작업' 꼬리는 맨 앞(UI 평가 D3 — 글자 100% 에서 242px 칸 끝 '내 …'로 잘려 내 장인지 못 봤다). 모자라면 뒤 공정 글이 꺾이거나 숨는다 */
 .pp-vbot .pp-by .pp-tag { order: -1; flex: 0 1 auto; max-width: 100%; margin-left: 0; text-align: left; }
 /* 아래 줄 빈 칸(담당 글 뒤, 2026-11-29 UI 평가 G9 · G5): [크게](◀ ▶ 와 같은 폭 · 공용 단추 꼴, 그림이 아닌 장 · 못 받은 그림 = 그림이 숨으면 없음) ·
