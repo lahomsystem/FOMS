@@ -1,7 +1,7 @@
 # Measurement Ladder v2 (field > lab, 2026-07 검증)
 
 **원칙:** 스캐너 finding은 "실측 후보"일 뿐. 코드를 뜯기 전에 아래 사다리로 서버/네트워크/클라/DB/캐시를 분리한다.
-Do not invent Lighthouse metrics. gstack browse when URL/runtime available (headless=SW 미등록).
+Do not invent Lighthouse metrics. Headless Playwright when URL/runtime available (headless=SW 미등록).
 
 ## 1. Wire 실측 — 압축·캐시 헤더 직접 확인
 
@@ -64,5 +64,5 @@ psql "$DATABASE_PUBLIC_URL" -c "EXPLAIN (ANALYZE, BUFFERS) <hot query>;"
 
 ## 기존 확인 항목 (유지)
 
-- **Chrome SW** — real browser only(no headless SW). gstack browse 는 SW 미등록이라 코드-vs-캐시 격리에 유용.
+- **Chrome SW** — real browser only(no headless SW). 헤드리스 Playwright 는 SW 미등록이라 코드-vs-캐시 격리에 유용.
 - **Seq Scan 0** — hot query EXPLAIN 에 Seq Scan 없음.

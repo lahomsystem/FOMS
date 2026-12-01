@@ -12,7 +12,7 @@
 
 ### [2026-12-01] CI 조각은 수집 전에 나눈다 — "빠짐 없음"의 근거가 바뀌었다
 - **결정**: `FOMS_TEST_SHARD` 조각 배정을 수집 뒤(`pytest_collection_modifyitems`)에서 수집 전(`pytest_ignore_collect`)으로 옮겼다. 조각마다 시험 파일 전부를 모은 뒤 2/3 를 버리던 시간(조각당 75~101초)이 33~42초가 됐다. 같이 Redis 컨테이너를 1번 조각에만 띄우고, 설치를 pip 에서 uv 로 바꿨다.
-- **왜**: 가장 긴 조각의 절반이 시험 몸통이 아니라 준비였다. 같은 날 옛 CI 네 번과 견줘 조각 하나의 중앙값 306 → 192초, 가장 긴 조각 332~365초 → 217 · 306초(러너에 따라 같은 코드가 1.65배까지 느리다).
+- **왜**: 가장 긴 조각의 절반이 시험 몸통이 아니라 준비였다. 같은 날 옛 CI 네 번 대 새 CI 세 번: 조각 하나의 중앙값 306 → 217초, 가장 긴 조각 332~365초 → 217 · 306 · 255초(러너에 따라 같은 코드가 1.65배까지 느리다).
 - **지킬 것**: 빠지는 파일이 없다는 보장은 이제 "배정이 경로만의 함수"라는 데서 나온다(`ci_shard_of` — 표에 없는 경로는 crc32). 이 함수에 수집 결과나 실행 순서처럼 조각마다 다를 수 있는 입력을 넣지 않는다. 시험 개수는 `tests/ci_shard_durations.json` 의 `tests` 에서 읽는다(갱신 `tools/harness/refresh_ci_shard_durations.py`).
 - **키워드**: CI-SHARD-01, pytest_ignore_collect, ci_shard_of, CI-REDIS-ONE-01, CI-UV-01 · 설계서 `docs/specs/2026-12-01-ci-speed_SPEC.md`
 
@@ -21,6 +21,12 @@
 - **결정**: `docs/harness/foms_{failopen,order_mutation_writer,state_writer,orm_bypass_write,audit_coverage}_inventory.json` 과 `tools/harness/refresh_inventories.py` 를 지웠다. 시험은 그 자리에서 코드를 훑어 판정한다. "커밋해 둔 JSON 과 견주기"에 기대던 문지기 셋은 시험 코드 안의 기준값으로 바꿨다 — `test_rev_99.py` `_EXTERNAL_BASELINE = 34`, `test_state_guard.py` `_EXTERNAL_BASELINE = 19`, `test_audit_coverage_inventory.py` `_KNOWN_UNAUDITED`(이름 3개). 늘면 빨강, 줄면 "낮춰 굳혀라"고 알려 주는 빨강이다.
 - **이유**: 9월 11일 이후 커밋의 15%(408건)가 이 JSON 을 건드렸고 줄 번호만 맞추는 커밋이 9월 8 → 10월 12 → 11월 42건이었다. 기준이 JSON 인데 그 JSON 을 푸시 전 도구가 자동으로 다시 만들어, 새로 생긴 것이 그대로 새 기준이 됐다(기록 없는 쓰기 라우트 0 → 3건, 정본 밖 주문 직접 쓰기 24 → 34건). 같은 저장소에서 새지 않은 문지기는 시험 코드의 숫자 한 줄인 `_SWALLOW_BASELINE`(180 → 159)뿐이었다. 사용자 결정(12-01, 고른 답 그대로): "진짜로 막게 해요".
 - **영향**: `tests/domains/test_{failopen_inventory,rev_99,state_guard,table_version_counter,confirm_drawing_gate,audit_coverage_inventory}.py`, `tools/harness/*_scan.py` 5개(실행하면 수치만 찍는다), `tools/ops/check_foms_remediation_readiness.py`. 새 쓰기 라우트에 기록을 안 달거나 정본 엔진 밖에서 주문을 직접 고치면 이제 시험이 빨개진다. `pre_push_smoke.ps1` 의 인벤토리 단계는 도구가 없어 `[SKIP]` 으로 지나간다(블록 자체는 PC 에서 지운다). 설계서 `docs/specs/2026-11-30-inventory-no-snapshot_SPEC.md`.
+
+### [2026-12-01] gstack 저장소 복사본 삭제 · 화면 확인은 Playwright
+- **결정**: `.agents/skills/gstack/`(269개)과 `tools/harness/setup_gstack.ps1` 을 지웠다. 브라우저 지침은 "Playwright 로 직접 띄워 화면을 찍어 본다" 하나로 한다(`CLAUDE.md` · `AGENTS.md`). PC 의 gstack 설치본은 저장소 밖이라 그대로다.
+- **왜**: 복사본은 Codex 용 틀뿐이었다(완성본 `SKILL.md` 0개 · 실행 파일 없음 · 부르는 코드 0곳 · 8월 2일 뒤 수정 0건). 9월 11일 뒤 gstack 을 쓴 기록은 browse(9 · 10월)와 design-review(한 번)뿐이고 11월부터는 화면 확인을 전부 Playwright 로 했다. 사용자 결정(복사본 "지워요" · 지침 "Playwright 로 바꿔요").
+- **남은 것**: caveman 은 사용자가 PC 에서 끈 뒤에 `CLAUDE.md` 의 "caveman 보다 우선" 문장과 `skills-lock.json` 을 정리한다(순서를 바꾸면 한자 · 토막 난 말이 돌아올 수 있다).
+- **키워드**: gstack, .agents, Playwright, browse, design-review, caveman · 설계서 `docs/specs/2026-12-01-gstack-copy-removal_SPEC.md`
 
 ### [2026-11-30] 하네스 걷어내기 3차 — 부르는 곳 없는 도구 · 쓰기 전용 기록 · Cursor 용 훅 삭제
 - **키워드**: 하네스, ablation, 걷어내기, Cursor, SESSION_LOG, EDIT_LOG, COMPACT_CHECKPOINT, ctx_gate, 인벤토리, perf 스킬

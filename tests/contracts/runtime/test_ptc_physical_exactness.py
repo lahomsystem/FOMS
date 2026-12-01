@@ -19,7 +19,6 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 # §2.6.1 Final root allowlist (exact set; dual-spec lock)
 _PTC_ROOT_ALLOWLIST: frozenset[str] = frozenset(
     {
-        ".agents",
         ".claude",
         # 2026-11-30 걷어내기 3차: `.cursor` 는 훅 · 규칙 삭제와 스킬 이사로 추적 파일이 없어졌다.
         ".github",

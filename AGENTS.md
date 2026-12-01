@@ -7,7 +7,7 @@
 ## 하네스 정책 단일 기준 (Cursor · Claude · Codex 공통)
 
 - **앱 import 검증 성공 문자열(표준)**: `APP_OK` — `python -c "import app; print('APP_OK')"` 로 확인한다.
-- **브라우저**: 반복 가능한 QA·릴리스 스모크는 gstack browse 런타임, 디자인 검수는 gstack-design-review.
+- **브라우저**: 화면 확인·수동 재현·QA·디자인 검수는 Playwright(`requirements.txt` 의 `pytest-playwright`, 처음이면 `python -m playwright install chromium`)로 직접 띄워 화면을 찍고 읽는다. 서비스 워커가 얽힌 문제는 헤드리스만으로 결론 내지 않는다(`docs/guides/DEPLOY_PRODUCTION_STRESS_TEST.md`).
 - **훅 fail-open**: 세션을 막지 않기 위해 예외를 삼키는 방식은 실패가 로그 등으로 남는 경우에만 허용한다. 묵시적 무시(조용한 swallow)는 금지한다.
 - **작업 레벨**: 코어 변경(DB/Auth/API, 배포 인프라, 하네스 인프라 — Hooks/Rules/Agents/검증 흐름)은 아래 공통 실행 프로토콜을 따른다. 단순 UI 변경·타이포는 바로 코딩한다. 코어 변경 게이트는 Stop 훅·pre_push_smoke·branch protection 이 코드로 강제한다.
 
