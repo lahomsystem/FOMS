@@ -625,6 +625,17 @@
 /* 수정 제작 중인 주문의 작은 표 '수정 제작'(사장님 2026-12-01 답 108) — 품목 줄 맨 앞(바뀐 글 자리) · 도면 카드 · 작업 시트 머리 표와 같은 경고 빨강에
    연한 빨강 바탕이라 새 주문 줄과 갈린다(무채색 금지). 글줄 안 바탕만(위아래 여백 없음)이라 품목 줄 두 줄 · 줄 키 그대로 */
 .fph-dr__pr em.fph-rwk { padding: 0 5px; border-radius: 5px; background: var(--fph-danger-50); color: var(--fph-danger); white-space: nowrap; }
+/* 바뀐 글 뒤 [그 외 n건](사장님 2026-12-01 "누르면 바뀐 것이 펼쳐지게" — home_date_macros.fph_more_btn): 바뀐 글 그대로(크기 · 굵기 · 빨강)에
+   밑줄만 — 상자 · 칩 · 그림 없음. 단추 상자는 글 크기 그대로(여백 0)이고 누름 칸만 보이지 않는 ::after 로 넓힌다 — 단추에 여백을 주면
+   누를 때(포커스) 품목 줄(두 줄로 자르는 overflow: hidden 칸)이 단추 쪽으로 굴러 첫 줄 위가 잘렸다(1280 태블릿 · 390 폰 실측). PC 줄은 이름 링크
+   덮개(.fpc-nm::after) 위에서 눌리게 z-index. 펼친 줄(태블릿 · 폰 .fph-dr__more · PC .fpc-more 안 .fpc-cl)도 바뀐 글 꼴 그대로 한 줄씩. */
+.fph-more { position: relative; z-index: 1; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; letter-spacing: inherit; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.fph-more::after { content: ""; position: absolute; inset: -8px -6px; }
+.fph-more:focus-visible { outline: 2px solid var(--fph-brand); outline-offset: 1px; border-radius: 4px; }
+.fph-dr__more, .fpc-more { display: flex; flex-direction: column; gap: 2px; }
+.fph-dr__more { font-size: calc(14px * var(--foms-fs, 1)); }
+.fph-dr__more[hidden], .fpc-more[hidden] { display: none; }
+.fph-dr__more em { font-style: normal; font-weight: 800; color: var(--fph-danger); }
 .fph-wg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
 .fph-wi { min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 9px; border: 1px solid var(--fph-line); background: var(--fph-raised); color: var(--fph-text2); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; text-decoration: none; white-space: nowrap; overflow: hidden; }
 .fph-wi:hover, .fph-wi:focus-visible { border-color: var(--fph-brand); color: var(--fph-brand-dark); text-decoration: none; outline: none; }

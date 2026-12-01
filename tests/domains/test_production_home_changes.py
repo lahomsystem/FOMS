@@ -185,9 +185,12 @@ def test_한_주문에_여러_변경이면_최근_것부터(client) -> None:
     # 찾기 탭 바뀐 줄 = 가장 최근 변경 + 누가 · 언제 + 그 외 n건(목업 안 1 "… · 영업 이서연 · 2시간 전")
     found = client.get(HOME + "?tab=all").get_data(as_text=True)
     assert '<span class="foms-prod-home__chg">도면 재전달 문짝 · 도면팀 다도면 · 3분 전 · 그 외 1건</span>' in found
-    # 날짜 탭 줄은 누가 · 언제 없이 그대로(짧은 줄)
+    # 날짜 탭 줄은 누가 · 언제 없이 그대로(짧은 줄). '그 외 n건'은 누르면 그 줄 안에서 나머지가 펼쳐지는 단추(사장님 2026-12-01,
+    # test_production_change_more_1201) — 나머지 글은 숨은 채 실린다
     date = client.get(HOME + f"?day={(get_today_kst() + datetime.timedelta(days=2)).isoformat()}").get_data(as_text=True)
-    assert "<em>도면 재전달 문짝 · 그 외 1건</em>" in date and "다도면" not in date
+    assert ('<em>도면 재전달 문짝 · <button type="button" class="fph-more" data-foms-home-more aria-expanded="false">그 외 1건</button></em>'
+            in date and "다도면" not in date)
+    assert '<span class="fph-dr__more" data-foms-home-more-list hidden><em>시공일 변경 11/10 → 11/12</em></span>' in date
 
 
 # ── 확인한 것: 내 확인 · 정렬 · 개수 · 더 보기 ──
