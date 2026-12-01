@@ -185,7 +185,7 @@ def test_D7_자리_꼴은_터치_화면만_지금_알림_칸_꼴_그대로():
                   "transform: translate(-50%, -100%)", "pointer-events: none", "background: var(--fph-surface)", "border-radius: 12px"):
         assert piece in near, piece
     assert "transform: translate(-50%, 0)" in "\n".join(_rules(coarse, ".foms-prod-home > .foms-prod-home__status.is-near.is-below:not(:empty)"))
-    assert "display: none" in "\n".join(_rules(coarse, ".foms-prod-home > .foms-prod-home__status.is-near.is-out"))
+    assert "display: none" in "\n".join(_rules(coarse, ".foms-prod-home > .foms-prod-home__status.is-out"))  # 12-01 답 97: 아래 가운데 글도
     assert ".is-near" not in _outside(css, "@media (pointer: coarse) {")  # PC(마우스)는 지금 그대로
     near_js = (JS / "foms-production-parts-near.js").read_text(encoding="utf-8")
     assert "var HIDE_MS = 6000;" in near_js and "/ zoom()" in near_js  # 넘김 말풍선과 같은 6초 · 화면 크기 배율로 나눔
@@ -321,8 +321,8 @@ def test_D14_꼴_싣는_차례_저장_중_잠금():
     scripts = (TPL / "home_scripts.html").read_text(encoding="utf-8")
     order = [scripts.index(f"foms-production-parts{n}.js") for n in ("-modal", "-crew", "-give", "-finish", "-near", "")]
     assert order == sorted(order)
-    for name, pin in (("parts-finish", "20261129t"), ("parts-near", "20261129n"), ("parts", "20261129q"), ("parts-modal", "20261129d")):  # parts-near 11-29 n: R2 · parts 11-29 q: 일괄 단추 '모두'(D6 ①)
+    for name, pin in (("parts-finish", "20261129t"), ("parts-near", "20261201a"), ("parts", "20261201a"), ("parts-modal", "20261129d")):  # parts-near 11-29 n: R2 · parts 11-29 q: 일괄 단추 '모두'(D6 ①)
         assert f"foms-production-{name}.js') }}}}?v={pin}\" defer" in scripts, name
-    assert "parts.css') }}?v=20261129s" in (TPL / "home_styles.html").read_text(encoding="utf-8")
+    assert "parts.css') }}?v=20261201a" in (TPL / "home_styles.html").read_text(encoding="utf-8")
     for name in ("parts", "parts-modal", "parts-finish", "parts-near"):
         assert len((JS / f"foms-production-{name}.js").read_text(encoding="utf-8").splitlines()) < 300, name

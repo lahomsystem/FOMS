@@ -131,8 +131,8 @@ def test_cut_account_sees_cards_view_buttons_bulk_and_one_modal(client, cohort):
 
     assert block.count("data-pp-card ") == 4 and 'data-key="oa/d0.png"' not in block  # 3 + 2 장 — 내가 담은 d0 은 '내 공정' 탭(11-28)
     assert all(f'data-pp-view="{view}"' in block for view in ("all", "done"))  # 칸 = 전체 도면 · 완료 둘('내 작업'만 없앰 — 11-28 답 10)
-    assert 'data-pp-count="all">4<' in block and 'data-pp-view="need"' not in block and 'data-pp-count="done">1<' in block  # 칸 숫자 = 뺀 뒤
-    assert 'data-pp-act="bulk"' in block and "<span>남은 <span data-pp-count=\"unseen\">1</span>장<span data-pp-all hidden> 모두</span> 기본</span>" in block  # 한 장 = \"남은 1장 기본\"(D6 ①)
+    assert 'data-pp-count="left">2<' in block and 'data-pp-view="need"' not in block and 'data-pp-count="done">1<' in block  # 칸 숫자 = 뺀 뒤 · 남은 = 끝난 장(내 완료 · 남의 기본) 뺌(12-01 답 100)
+    assert 'data-pp-act="bulk"' in block and "<span>미정 <span data-pp-count=\"unseen\">1</span>장<span data-pp-all hidden> 모두</span> 기본</span>" in block  # 한 장 = \"미정 1장 기본\"(D6 ① · 12-01 답 100)
     assert block.count('data-pp-act="basic"') == 1 and block.count('data-pp-act="take"') == 1  # 안 본 장 하나
     assert "<b>박재단 작업\u00a0중</b>" in block and "pp-st-taken" in block and 'data-pp-act="join">재단 같이&nbsp;작업</button>' in block
     assert "기본 · 박재단" in block and "재단 완료 · 김재단" in block
@@ -496,4 +496,4 @@ def test_replaced_drawing_line_and_cap_notice(client, cohort, monkeypatch):
     monkeypatch.setattr("foms.services.production.part_board.PART_BOARD_CARD_CAP", 2)
     block = _parts_block(_first_pane(_get(client, HOME + "?tab=parts")))
     assert block.count("data-pp-card ") == 2 and "1장이 더 있어요. [찾기]에서 손님 이름으로 찾아 주세요." in block
-    assert 'data-pp-count="all">3<' in block  # 숫자는 캡과 무관하게 모두 센다
+    assert 'data-pp-count="left">3<' in block  # 숫자는 캡과 무관하게 모두 센다

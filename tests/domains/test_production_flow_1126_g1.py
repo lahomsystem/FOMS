@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CSS = (ROOT / "static/css/contexts/production/parts.css").read_text(encoding="utf-8")
 TPL = (ROOT / "templates/production/partials/home_parts.html").read_text(encoding="utf-8")
 CLAIM_JS = ROOT / "static/js/production/foms-production-parts-claim.js"
-PIN = "20261129s"  # 11-29 s: 큰 글자 품목 줄 세 줄(답 78) · 11-29 q: [완료 취소] 옆 이름 다음 줄(D6 ⑥) · parts.css 핀(11-29 e: 크게 보기 아래 줄 [크게] · [도면 수정 요청] · 11-27 비평 시안 · 카드 키 일괄 · [<파트> 같이 작업] 짝 폭 · 11-28 "누구에게 줄까요?" 사람 칸 굴림으로 올림) · 11-29 b: 완료 글 칸 글만(D5) · 11-29 g: 카드 b(D5) · 아래 줄 e(G9 · G5) · 창 d(D6 · D7 · D8)를 합친 parts.css
+PIN = "20261201a"  # 12-01 a: 아래 가운데 알림 글도 6초 뒤 숨김(답 97) · 11-29 s: 큰 글자 품목 줄 세 줄(답 78) · 11-29 q: [완료 취소] 옆 이름 다음 줄(D6 ⑥) · parts.css 핀(11-29 e: 크게 보기 아래 줄 [크게] · [도면 수정 요청] · 11-27 비평 시안 · 카드 키 일괄 · [<파트> 같이 작업] 짝 폭 · 11-28 "누구에게 줄까요?" 사람 칸 굴림으로 올림) · 11-29 b: 완료 글 칸 글만(D5) · 11-29 g: 카드 b(D5) · 아래 줄 e(G9 · G5) · 창 d(D6 · D7 · D8)를 합친 parts.css
 
 
 def _rule(selector: str) -> str:
@@ -80,7 +80,7 @@ def test_elsewhere_cards_fold_into_one_closed_summary_line(client, cohort):
     assert inside.count("data-pp-elsewhere ") == 2  # 남의 공장 칸은 접힘 안
     own = re.findall(r'data-pp-card data-order-id="%d"' % seed.id, html)
     assert len(own) == 3 and "data-pp-card " not in block  # 내 공장 칸은 접힘 밖 · 칸 숫자 계약 그대로
-    assert 'data-pp-count="all">3<' in html
+    assert 'data-pp-count="left">3<' in html  # 파트 계정 '남은 도면'(12-01 답 100 — 내 공장 세 장 모두 안 끝남)
 
 
 def test_fold_css_touch_target_focus_and_tab_hiding():

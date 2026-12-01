@@ -11,7 +11,7 @@ from __future__ import annotations
 import datetime
 import logging
 
-from foms.services.orders.schedule_row_kind import as_hides_main_flow
+from foms.services.orders.schedule_row_kind import SHIPMENT_OPEN_STAGE_CODES, as_hides_main_flow
 from foms.services.shipment_dashboard_helpers import (
     extract_all_construction_dates,
     _normalize_worker_name,
@@ -40,8 +40,9 @@ def compute_shipment_panel_aggregates(panel_orders, range_start, range_end, work
     aw = {}
     su = {}
     for order in panel_orders:
-        # 본 흐름이 닫힌 AS 주문의 시공일 줄은 AS 줄이라 세지 않는다. 본 흐름이 열려 있으면(생산 · 시공) 남은 시공으로 센다.
-        if as_hides_main_flow(order):
+        # 본 흐름이 닫힌 AS 주문의 시공일 줄은 AS 줄이라 세지 않는다. 아직 만들기 전이거나 본 흐름이 열려 있으면
+        # (도면 · 컨펌 · 생산 · 시공) 남은 시공으로 센다 — 생산 첫 화면이 세는 단계와 같다(사장님 2026-12-01 "출고도 세기").
+        if as_hides_main_flow(order, SHIPMENT_OPEN_STAGE_CODES):
             continue
 
         for date_value in extract_all_construction_dates(order):

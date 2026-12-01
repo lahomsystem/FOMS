@@ -161,14 +161,16 @@
     {% if is_cut %}
     <div class="pp-bulk">
       <span class="pp-unseen" data-pp-unseen-text="{{ pp.counts.unseen }}">{% if pp.counts.unseen %}{{ pb.basic.unseen }} <b>{{ pp.counts.unseen }}</b>장{% else %}{{ pb.basic.unseen }} 없어요{% endif %}</span>
-      {# [남은 N장 모두 기본] · 조립 [남은 N장 모두 조립 없음]: 막힌(보류 · 도면 고치는 중) 안 본 장은 빼고 센다 — 창이 여는 목록과 같은 기준. 안 본 도면 글은 모두 센다.
-         한 장이면 '모두'를 숨긴다("남은 1장 기본" — D6 ①, 숫자가 바뀌면 parts.js · drawing-request.js 가 같이 고친다) #}
-      {% if pb.writable %}<button type="button" class="foms-prod-home__btn" data-pp-act="bulk"{% if not pp.bulk %} hidden{% endif %}><span>남은 <span data-pp-count="unseen">{{ pp.bulk }}</span>장<span data-pp-all{% if pp.bulk == 1 %} hidden{% endif %}> 모두</span> {{ pb.basic.word }}</span></button>{% endif %}
+      {# [미정 N장 모두 기본] · 조립 [미정 N장 모두 조립 없음]: 막힌(보류 · 도면 고치는 중) 안 본 장은 빼고 센다 — 창이 여는 목록과 같은 기준. 안 본 도면 글은 모두 센다.
+         한 장이면 '모두'를 숨긴다("미정 1장 기본" — D6 ①, 숫자가 바뀌면 parts.js · drawing-request.js 가 같이 고친다).
+         '남은' → '미정'(사장님 2026-12-01 답 100 — 옆 '남은 도면'과 같은 낱말이 두 뜻이었다) #}
+      {% if pb.writable %}<button type="button" class="foms-prod-home__btn" data-pp-act="bulk"{% if not pp.bulk %} hidden{% endif %}><span>미정 <span data-pp-count="unseen">{{ pp.bulk }}</span>장<span data-pp-all{% if pp.bulk == 1 %} hidden{% endif %}> 모두</span> {{ pb.basic.word }}</span></button>{% endif %}
     </div>
     {% endif %}
     <div class="foms-prod-home__tabs pp-tabs" role="group" aria-label="칸">
-      <button type="button" class="foms-prod-home__tab is-on" data-pp-view="all" aria-pressed="true">{#- 파트 계정 태블릿 판은 '내 공정'에 담은 장을 빼고 센다 → '남은 도면'(UI 평가 D4 — 같은 날 반장 '전체 도면 9' · 직원 7) -#}
-        {{ '남은 도면' if flow and pb.mine else '전체 도면' }} <small data-pp-count="all">{{ pp.counts.all }}</small></button>
+      <button type="button" class="foms-prod-home__tab is-on" data-pp-view="all" aria-pressed="true">{#- 파트 계정 태블릿 판은 '내 공정'에 담은 장을 빼고 센다 → '남은 도면'(UI 평가 D4 — 같은 날 반장 '전체 도면 9' · 직원 7).
+        숫자는 그 파트 일이 끝난 장(완료 · 기본 · 손 체크 — 누가 했든)도 뺀 진짜 남은 장 left(사장님 2026-12-01 답 100 — parts.js · flow.js 가 같이 고친다) -#}
+        {% if flow and pb.mine %}남은 도면 <small data-pp-count="left">{{ pp.counts.left }}</small>{% else %}전체 도면 <small data-pp-count="all">{{ pp.counts.all }}</small>{% endif %}</button>
       {% if not (flow and pb.mine) %}{#- 파트 계정 태블릿은 '내 작업' 칸이 없다 — 내 카드는 '내 공정' 탭에(2026-11-28 흐름 답 10) -#}
       <button type="button" class="foms-prod-home__tab" data-pp-view="need" aria-pressed="false">{{ '내 작업' if pb.mine else '작업 중' }} <small data-pp-count="need">{{ pp.counts.need }}</small></button>
       {% endif %}

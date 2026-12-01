@@ -17,6 +17,7 @@ from foms.services.orders.as_log import latest_client_log_text
 from foms.services.orders.schedule_row_kind import (
     ROW_AS_VISIT_TOO_ATTR,
     ROW_IS_AS_ATTR,
+    SHIPMENT_OPEN_STAGE_CODES,
     is_as_status,
     is_main_flow_open,
     row_as_visit_too,
@@ -56,6 +57,8 @@ def attach_shipment_row_kinds(
 
     정렬 · PC 표 · 하루치 출고표 · 폰 카드가 같은 값을 읽는다(``schedule_row_kind.row_is_as``).
     날짜가 필요한 것은 본 흐름이 열린 AS 주문뿐이라 그 주문만 일정 줄을 읽는다(그 밖은 추가 조회 없음).
+    출고는 도면 · 컨펌 단계도 열림으로 본다(``SHIPMENT_OPEN_STAGE_CODES`` — 날짜 단추 수와 같은 판정이라
+    "표 줄 = 단추 + AS 줄"이 맞는다).
 
     Args:
         rows: 출고 줄 Order 리스트(제자리에서 칸을 붙인다).
@@ -74,10 +77,11 @@ def attach_shipment_row_kinds(
         return days
 
     for r in rows:
-        dated = is_as_status(r) and is_main_flow_open(r)
+        dated = is_as_status(r) and is_main_flow_open(r, SHIPMENT_OPEN_STAGE_CODES)
         cons_days = _in_scope(extract_all_construction_dates(r)) if dated else set()
         visit_days = _in_scope(extract_as_visit_dates(r)) if dated else set()
-        kind = row_kind(r, on_construction_date=bool(cons_days), on_as_visit_date=bool(visit_days))
+        kind = row_kind(r, on_construction_date=bool(cons_days), on_as_visit_date=bool(visit_days),
+                        stages=SHIPMENT_OPEN_STAGE_CODES)
         setattr(r, ROW_IS_AS_ATTR, kind.is_as)
         # "AS 방문도"는 시공과 AS 방문이 같은 날일 때만 — 기간 보기에서 다른 날 방문까지 붙이면 그날 일로 읽힌다.
         setattr(r, ROW_AS_VISIT_TOO_ATTR, kind.as_visit_too and bool(cons_days & visit_days))

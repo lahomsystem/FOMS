@@ -5,8 +5,8 @@
 영어 'ON_HOLD' 가 보이고, 단계 칩 · 도면 작업실 목록에서 빠진다(칸 고치기 길 field_update 는 이미 지켰다).
 
 고친 뒤: AS 세 값처럼 사건(STAGE_CHANGED, stage_write_skipped=True)은 남기고 단계 쓰기만 건너뛴다.
-같은 화면 길로 상태를 지금 단계 값으로 다시 쓰면 깨끗이 풀린다. 범위는 '보류' 하나 — 물류 값은 넓히지 않았다.
-이름은 지어낸 값이다.
+같은 화면 길로 상태를 지금 단계 값으로 다시 쓰면 깨끗이 풀린다. 2026-12-01 답 102 로 물류 넷까지 넓혔다 — 범위 · 물류 값 ·
+대조군 시험은 ``test_status_write_logistics_keeps_stage.py``. 이름은 지어낸 값이다.
 """
 
 from __future__ import annotations
@@ -69,11 +69,9 @@ def _stage_events(order_id: int) -> list[dict]:
     return [dict(row.payload or {}) for row in rows]
 
 
-def test_preserve_set_is_as_three_plus_hold_only():
-    """범위 고정: AS 세 값 + '보류' 하나. 물류 값(실측완료 · 설치예정 등)은 이 길에 넓히지 않았다."""
-    assert STATUS_WRITE_PRESERVE_WORKFLOW_STAGE == AS_OVERLAY_PRESERVE_WORKFLOW_STAGE | {"ON_HOLD"}
-    assert not ({"MEASURED", "REGIONAL_MEASURED", "SCHEDULED", "SHIPPED_PENDING"}
-                & STATUS_WRITE_PRESERVE_WORKFLOW_STAGE)
+def test_preserve_set_keeps_as_three_and_hold():
+    """보류 · AS 세 값은 계속 단계 칸을 지킨다(전체 범위는 물류 시험 파일)."""
+    assert AS_OVERLAY_PRESERVE_WORKFLOW_STAGE | {"ON_HOLD"} <= STATUS_WRITE_PRESERVE_WORKFLOW_STAGE
 
 
 @pytest.mark.parametrize("mode", ["single", "bulk"])
@@ -107,15 +105,3 @@ def test_hold_keeps_stage_and_unwinds_cleanly(client, mode, stage):
     assert (axes.main, axes.hold, legacy_status_projection(axes)) == (stage, "NONE", stage)
     events = _stage_events(order_id)
     assert len(events) == 2 and events[1]["stage_write_skipped"] is False
-
-
-def test_logistics_value_still_writes_stage_not_widened(client):
-    """음성 대조군 — 넓히지 않았음을 박는다(설치예정은 지금처럼 단계 칸을 쓴다). 넓히기로 정하면 이 시험을 바꾼다."""
-    _login(client, role="ADMIN", team="CS")
-    order_id = _order("DRAWING")
-    resp = _write(client, "single", order_id, "SCHEDULED")
-    assert resp.status_code == 200, resp.get_data(as_text=True)
-    saved = _saved(order_id)
-    assert saved.status == "SCHEDULED"
-    assert saved.structured_data["workflow"]["stage"] == "SCHEDULED"
-    assert _stage_events(order_id)[0]["stage_write_skipped"] is False

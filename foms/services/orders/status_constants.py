@@ -92,9 +92,12 @@ LOGISTICS_STATUS_PRESERVE_WORKFLOW_STAGE = frozenset(
 # 값을 늘리면 불일치 집계가 함께 움직인다(두 관심사를 한 집합에 얹지 않는다).
 AS_OVERLAY_PRESERVE_WORKFLOW_STAGE = frozenset({'AS_RECEIVED', 'AS_COMPLETED', 'AS'})
 
-# 주문 목록 상태 쓰기 길(단건 update_order_status · 일괄 bulk_update_order_status)이 단계 칸을 지키는 값.
-# AS 세 값에 '보류'(ON_HOLD)만 더한다(사장님 답 2026-11-29 '단계 칸만 지키기') — 물류 값은 이 길에 넓히지 않는다.
-STATUS_WRITE_PRESERVE_WORKFLOW_STAGE = AS_OVERLAY_PRESERVE_WORKFLOW_STAGE | frozenset({'ON_HOLD'})
+# 상태 쓰기 길 셋(단건 update_order_status · 일괄 bulk_update_order_status · 칸 고치기 update_order_field)이 단계 칸을
+# 지키는 값 = 본공정 단계(``MAIN_PIPELINE_CODES``)가 아닌 덧씌움 값 전부: 물류 넷 · 보류 · AS 셋. 이 값들은 단계 축이 아니라
+# 물류 · 보류 · AS 축의 값이다(``state_axes.LEGACY_STATUS_ALIAS``) — 단계 칸에 쓰면 생산 · 도면 작업실 · 단계 칩에서 빠진다.
+# 2026-11-29 답 82 '단계 칸만 지키기'(보류) → 2026-12-01 답 102 '셋 다 고치기'(물류 넷도 — 출고에는 남는데 생산에서 빠졌다).
+# 삭제됨(DELETED)은 넣지 않는다 — 삭제 축(휴지통 · soft delete)의 일이다.
+STATUS_WRITE_PRESERVE_WORKFLOW_STAGE = LOGISTICS_STATUS_PRESERVE_WORKFLOW_STAGE | AS_OVERLAY_PRESERVE_WORKFLOW_STAGE
 
 
 def is_logistics_board_status(code: object) -> bool:
@@ -103,15 +106,11 @@ def is_logistics_board_status(code: object) -> bool:
 
 
 def should_sync_workflow_stage_on_status(code: object) -> bool:
-    """field_update status 변경 시 workflow.stage 동기화 여부."""
+    """field_update status 변경 시 workflow.stage 동기화 여부(주문 목록 상태 쓰기 길과 같은 집합)."""
     text = str(code or '').strip()
     if not text:
         return False
-    if text in LOGISTICS_STATUS_PRESERVE_WORKFLOW_STAGE:
-        return False
-    if text in AS_OVERLAY_PRESERVE_WORKFLOW_STAGE:
-        return False
-    return True
+    return text not in STATUS_WRITE_PRESERVE_WORKFLOW_STAGE
 
 # 수납장 상태 매핑
 CABINET_STATUS = {

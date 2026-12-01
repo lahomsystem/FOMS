@@ -41,7 +41,8 @@ from foms.services.production_dashboard_display import (
 )
 from foms.services.production_read_model import fetch_production_current_run_ids
 from foms.services.orders.drawing_transfer_plan import changed_detail
-from foms.services.production.change_tag import REVISION_REQUEST_LABEL, factory_targets, revision_targets
+from foms.services.production.change_tag import (REVISION_REQUEST_LABEL, factory_targets, fix_line_targets, revision_targets,
+                                                  successor_idents, transfer_targets)
 from foms.services.production.factory_constants import factory_label
 from foms.services.orders.drawing_fix import numbers_text
 from foms.services.orders.drawing_fix_marks import FIX_STARTED_EVENT, FIX_STOPPED_EVENT, written_by_current_stage_move
@@ -256,8 +257,9 @@ def _build_change_lists(
             },
         )
 
+    moved = successor_idents(sd)  # 직접 올린 파일이 바꾼 장 — 옛 장 열쇠 → 지금 열쇠(답 99, 쿼리 0)
     for e in events:
-        fix_item = _drawing_fix_item(e) if e.created_at is not None else None
+        fix_item = _drawing_fix_item(e, moved) if e.created_at is not None else None
         if fix_item is not None:
             _classify(e.created_at, fix_item, written_by_current_stage_move(e.payload, (sd.get("workflow") or {}).get("stage")))
 
@@ -286,6 +288,8 @@ def _build_change_lists(
         by_name = entry.get("by_user_name")
         # 생산·시공 단계 수정본은 바뀐 도면 번호 + 메모 "도면 2 바뀜 · 메모: …"(설계서 2026-11-25 §2-4 · §10). 번호가 없는 옛 줄은 메모만.
         changed = entry.get("changed") if action == "TRANSFER" and isinstance(entry.get("changed"), dict) else None
+        # 카드 표는 영업 요청이 고른 장(답 66) · 재전달이 새로 들인 장(답 99)에만 — 재전달이 장을 모르면(옛 줄) 키 없음 = 모든 장
+        targets = revision_targets(entry, sd) if action == "REQUEST_REVISION" else transfer_targets(entry, moved)
         _classify(
             ts,
             {
@@ -295,8 +299,7 @@ def _build_change_lists(
                 else (note.strip() if isinstance(note, str) and note.strip() else ""),
                 "by_id": by_id if isinstance(by_id, int) else None,
                 "by_name": by_name.strip() if isinstance(by_name, str) else "",
-                # 영업 수정 요청이 고른 장(카드 표는 그 장에만 — 답 66, change_tag.card_alerts)
-                **({"targets": revision_targets(entry, sd)} if action == "REQUEST_REVISION" else {}),
+                **({"targets": targets} if action == "REQUEST_REVISION" or targets else {}),
             },
         )
     return alerts, history
@@ -327,11 +330,12 @@ def _factory_change_item(event: OrderEvent) -> dict[str, Any] | None:
     }
 
 
-def _drawing_fix_item(event: OrderEvent) -> dict[str, Any] | None:
+def _drawing_fix_item(event: OrderEvent, moved: dict[str, str] | None = None) -> dict[str, Any] | None:
     """도면팀 [수정 시작] · [수정 취소] · 공장 요청 [요청 반려] 한 건 → '바뀐 것' 항목 "도면 고치는 중" · "도면 2"(반려는
     "도면 수정 요청 반려" · "도면 3 · 사유: …")(설계서 2026-11-25 §2-4 · §6 · §10, 쿼리 0).
 
     그 밖 이벤트 · 번호 없는 줄은 None. 누른 사람은 이벤트의 ``created_by_user_id``(팀 글은 화면이 붙인다) · payload ``by_name``.
+    ``targets`` = 적힌 장 열쇠(+ 이어받은 열쇠 ``moved``, 답 99 — change_tag.fix_line_targets). 열쇠 없는 옛 줄은 키 없음(= 모든 장).
     """
     label = DRAWING_FIX_LINE_LABELS.get(event.event_type)
     payload = event.payload if isinstance(event.payload, dict) else {}
@@ -339,6 +343,7 @@ def _drawing_fix_item(event: OrderEvent) -> dict[str, Any] | None:
     if label is None or not numbers:
         return None
     by_name = payload.get("by_name")
+    targets = fix_line_targets(payload, moved)
     return {
         "kind": "drawing",
         "label": label,
@@ -346,6 +351,7 @@ def _drawing_fix_item(event: OrderEvent) -> dict[str, Any] | None:
         else f"도면 {numbers_text(numbers)}",
         "by_id": event.created_by_user_id,
         "by_name": by_name.strip() if isinstance(by_name, str) else "",
+        **({"targets": targets} if targets else {}),
     }
 
 

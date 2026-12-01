@@ -70,7 +70,7 @@ def test_alert_lines_carry_the_sheets_they_name() -> None:
     alerts, _ = _build_change_lists([], {**sd, "drawing_transfer_history": [new, old, whole]}, None, None)
     assert [a.get("targets") for a in alerts] == [["sheet:s1"], ["sheet:s0"], []]
     resend, _ = _build_change_lists([], {**sd, "drawing_transfer_history": [{"action": "TRANSFER", "transferred_at": at}]}, None, None)
-    assert "targets" not in resend[0]  # 대조: 재전달 줄은 장을 안 싣는다(모든 장)
+    assert "targets" not in resend[0]  # 대조: 앞 목록이 없는 옛 재전달 줄은 장을 모른다(모든 장 — 12-01 답 99 뒤에도)
     event = OrderEvent(order_id=1, event_type="DRAWING_SHEET_FACTORY_CHANGED", payload={
         "changes": [{"sheet_id": "s1", "key": "k1", "index": 2, "total": 2, "from": 1, "to": 2},
                     {"sheet_id": None, "key": "up.pdf", "index": 3, "total": 3, "from": 1, "to": 2}]})
@@ -216,8 +216,9 @@ def test_join_line_names_the_newcomer() -> None:
 
 
 def test_note_leaves_a_card_that_left_the_board() -> None:
-    assert "if (last && last.card && !live) { said = null; reset(box); return; }" in NEAR_JS  # 누른 때 이미 빠짐(시작 → 내 공정)
-    assert "if (!document.contains(last.el) || last.el.offsetParent === null) { unwatch(); said = null; reset(box); }" in NEAR_JS
+    # 아래 가운데로 가도 6초 숨김은 그대로(12-01 답 97 — 동작 시험은 test_production_note_hides_1201)
+    assert "if (last && last.card && !live) { reset(box); said = box.textContent; later(box); return; }" in NEAR_JS  # 누른 때 이미 빠짐(시작 → 내 공정)
+    assert "if (!document.contains(last.el) || last.el.offsetParent === null) { unwatch(); box.classList.remove('is-near', 'is-below'); }" in NEAR_JS
     assert "watch.observe(root, { childList: true, subtree: true });" in NEAR_JS and "follow(box);" in NEAR_JS  # 나중에 빠짐(화면 다시 받기)
     tpl = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    assert "foms-production-parts-near.js') }}?v=20261129n" in tpl
+    assert "foms-production-parts-near.js') }}?v=20261201a" in tpl

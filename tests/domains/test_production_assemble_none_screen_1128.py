@@ -50,7 +50,7 @@ def test_assemble_board_is_drawn_like_the_cut_board(client, cohort):  # noqa: F8
     done = _act(_card(mine, order.keys[2]))
     assert ">조립 없음 · 최조립</span>" in done and 'data-pp-act="undo">조립 없음 취소</button>' in done and "기본" not in done
     assert '<span class="pp-unseen" data-pp-unseen-text="2">미정 도면 <b>2</b>장</span>' in mine
-    assert '<span>남은 <span data-pp-count="unseen">2</span>장<span data-pp-all> 모두</span> 조립 없음</span>' in mine  # 한 장이면 '모두' 숨김(D6 ①)
+    assert '<span>미정 <span data-pp-count="unseen">2</span>장<span data-pp-all> 모두</span> 조립 없음</span>' in mine  # 한 장이면 '모두' 숨김(D6 ①) · '남은' → '미정'(12-01 답 100)
     assert _config(mine)["basic"] == {"word": "조립 없음", "short": "없음", "toward": "조립 없음으로", "ask": "조립할 것이 없는 도면인가요?",
                                       "undo": "조립 없음 취소", "undo_ask": "조립 없음을 취소할까요?", "unseen": "미정 도면"}
     board = _page(client, lead, _board("assemble"))  # 반장 — 재단 판과 같은 한 줄 꼴(11-28 흐름: [조립 완료]는 시작 창 안)
@@ -63,7 +63,7 @@ def test_assemble_board_is_drawn_like_the_cut_board(client, cohort):  # noqa: F8
     assert '<i>조립</i> 없음' in _card(edge, order.keys[2]) and '<i>조립</i> 미정' in _card(edge, order.keys[0])  # 다른 파트 줄 낱말
     cut = _page(client, lead, _board("cut"))  # 대조군 — 재단 판 글은 한 글자도 안 바뀐다
     assert 'data-pp-act="basic">기본</button>' in cut and "안 본 도면 <b>3</b>장" in cut
-    assert '<span>남은 <span data-pp-count="unseen">3</span>장<span data-pp-all> 모두</span> 기본</span>' in cut and _config(cut)["basic"]["word"] == "기본"
+    assert '<span>미정 <span data-pp-count="unseen">3</span>장<span data-pp-all> 모두</span> 기본</span>' in cut and _config(cut)["basic"]["word"] == "기본"
 
 
 def test_js_assemble_none_windows_and_toasts(client, cohort, tmp_path):  # noqa: F811
@@ -134,7 +134,7 @@ def test_js_keeps_no_assemble_words_and_cut_words_come_from_the_same_setting():
     assert "foms-production-drawing-request.js') }}?v=20261129q" in scripts  # 11-29 e: 크게 보기 아래 줄에서 연다(G5)
     for name, pin in (("parts-modal", "20261129d"), ("parts-crew", "20261129q")):  # 11-28 흐름 x: 반장 미정 칸 시작만 · 창 안 바로 완료 · y: 도면 없음 제작 완료 창 글
         assert f"foms-production-{name}.js') }}}}?v={pin}" in scripts, name
-    for name, pin in (("parts", "20261129q"), ("parts-sync", "20261129t")):  # 2026-11-28 흐름(카드 파트 data-part · 담으면 빼기 · 받아 오기 다시 받기) · r: 반장 시작 창 사람 고르기
+    for name, pin in (("parts", "20261201a"), ("parts-sync", "20261129t")):  # 2026-11-28 흐름(카드 파트 data-part · 담으면 빼기 · 받아 오기 다시 받기) · r: 반장 시작 창 사람 고르기
         assert f"foms-production-{name}.js') }}}}?v={pin}" in scripts, name
 
 

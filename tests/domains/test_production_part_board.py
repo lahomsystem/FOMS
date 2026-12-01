@@ -157,15 +157,15 @@ def test_counts_are_mine_for_part_account_and_whole_part_for_admin_and_readonly(
 
     mine = _today(_board(me))
     # 내가 담은 장(d0)은 판 밖('내 공정' 탭 — 2026-11-28 흐름) → 전체 도면 5 · 작업 필요 0. 남이 맡은 · 남이 끝낸 장은 내 숫자 밖(대조군)
-    assert mine["counts"] == {"all": 5, "need": 0, "done": 2, "unseen": 1} and mine["mine_out"] == 1
-    assert _today(_board(park))["counts"] == {"all": 5, "need": 0, "done": 1, "unseen": 1}
+    assert mine["counts"] == {"all": 5, "need": 0, "done": 2, "unseen": 1, "left": 2} and mine["mine_out"] == 1  # 남은 = d1 · d5(12-01 답 100)
+    assert _today(_board(park))["counts"] == {"all": 5, "need": 0, "done": 1, "unseen": 1, "left": 2}  # 남은 = d0 · d5
 
     admin = _user("관리자", team="CS", role="ADMIN", part=None)
     readonly = _user("영업", team="SALES")
     for viewer in (admin, readonly):
         board = _board(viewer)
         assert board["mine"] is False and board["part"] == "cut"
-        assert _today(board)["counts"] == {"all": 6, "need": 2, "done": 3, "unseen": 1}
+        assert _today(board)["counts"] == {"all": 6, "need": 2, "done": 3, "unseen": 1, "left": 3}  # left 는 셈만(칩은 '전체 도면')
         assert _today(board)["mine_out"] == 0  # 반장 · 관리자 · 읽기 전용 판은 아무것도 안 빠진다(답 19)
     assert _board(admin)["writable"] is True and _board(readonly)["writable"] is False
     assert all(c["badge"] != "taken" for c in _today(_board(readonly))["cards"])  # '맡음'은 파트 계정 말
@@ -254,8 +254,8 @@ def test_card_cap_200_reports_hidden_and_counts_everything(app):
     pane = _today(_board(me))
     assert len(pane["cards"]) == PART_BOARD_CARD_CAP
     assert pane["hidden"] == 5
-    assert pane["counts"]["all"] == PART_BOARD_CARD_CAP + 5 and pane["counts"]["unseen"] == PART_BOARD_CARD_CAP + 5
-    assert card_counts([]) == {"all": 0, "need": 0, "done": 0, "unseen": 0}
+    assert pane["counts"]["all"] == pane["counts"]["left"] == PART_BOARD_CARD_CAP + 5 and pane["counts"]["unseen"] == PART_BOARD_CARD_CAP + 5
+    assert card_counts([]) == {"all": 0, "need": 0, "done": 0, "unseen": 0, "left": 0}
 
 
 def test_wait_section_reuses_wait_rows_and_no_drawing_production_becomes_an_order_card(app):
