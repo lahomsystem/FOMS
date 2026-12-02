@@ -127,7 +127,7 @@ def test_라벨_6종은_계약_문자열이고_죽은_키도_남아_있다() -> 
     assert translate_event_type_to_korean("STAGE_OVERRIDE") == "단계 강제 변경"
     assert translate_event_type_to_korean("PRODUCTION_REWORK_STARTED") == "수정 제작 시작"
     assert translate_event_type_to_korean("PRODUCTION_COMPLETE_REVERTED") == "제작 완료 취소"
-    assert translate_event_type_to_korean("PRODUCTION_HOLD_TOGGLED") == "생산 보류 변경"
+    assert translate_event_type_to_korean("PRODUCTION_HOLD_TOGGLED") == "제작 보류 변경"  # 사장님 2026-12-02 답 212 '제작' 낱말
     assert translate_event_type_to_korean("ORDER_HELD") == "주문 보류"
     assert translate_event_type_to_korean("CONSTRUCTION_EVIDENCE_ADDED") == "시공 증빙 등록"
     assert translate_event_type_to_korean("ORDER_HOLD_RELEASED") == "주문 보류 해제"

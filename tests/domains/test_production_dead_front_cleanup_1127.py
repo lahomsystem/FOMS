@@ -127,7 +127,7 @@ def test_칸_켜기는_화면_자료만_읽고_GET_을_안_보낸다_Node(tmp_pa
         pytest.skip("node 없음")
     script = tmp_path / "check.js"
     script.write_text(_NODE, encoding="utf-8")
-    want = {"per_sheet": "도면이 있는 주문은 도면 화면에서 완료해 주세요."}
+    want = {"per_sheet": "도면이 있는 주문은 [도면으로 보기]에서 완료해 주세요."}
     proc = subprocess.run([node, str(script), str(ROOT / PARTS), json.dumps(want, ensure_ascii=False)], capture_output=True,
                           text=True, encoding="utf-8", timeout=60)
     assert proc.returncode == 0 and proc.stdout.strip().endswith("OK"), proc.stdout + proc.stderr
