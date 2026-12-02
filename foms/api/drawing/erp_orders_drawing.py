@@ -434,7 +434,7 @@ def perform_drawing_transfer(
     manager_name = order_manager_label(s_data)
     customer_name = (((s_data.get('parties') or {}).get('customer') or {}).get('name') or '').strip()
     target_team, target_manager_name, target_role = drawing_notice_target(
-        db, manager_name, partner=is_partner_sd(s_data))
+        db, manager_name, partner=is_partner_sd(s_data), order_id=order_id)
     notification_message = f"주문 #{order_id}"
     if customer_name:
         notification_message += f" ({customer_name})"
@@ -869,7 +869,7 @@ def api_order_cancel_transfer(order_id):
             _mgr = order_manager_label(s_data)
             _cust = (((s_data.get('parties') or {}).get('customer') or {}).get('name') or '').strip()
             cancel_target_team, cancel_target_manager, cancel_target_role = drawing_notice_target(
-                db, _mgr, partner=is_partner_sd(s_data))
+                db, _mgr, partner=is_partner_sd(s_data), order_id=order_id)
             _msg = f"주문 #{order_id}" + (f" ({_cust})" if _cust else "") + " 도면 전달이 취소되었습니다."
             cancel_notif = Notification(
                 order_id=order_id,

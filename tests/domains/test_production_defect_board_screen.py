@@ -251,6 +251,6 @@ def test_partner_filter_is_the_same_clause_as_home_rows(app, board_on):
         kw = dict(viewer=None, scene=False, mine_only=False)
         assert [ln["order_id"] for g in board(db_session, [], today, partner_org="all", **kw)["groups"] for ln in g["lines"]] == [mine.id]
         assert board(db_session, [], today, partner_org="", **kw)["total"] == 2  # 대조군: 거르기 없음 = 둘 다
-        assert today_count(db_session, [], today, mine_only=False, partner_org="4242") == 1
-        assert today_count(db_session, [], today, mine_only=False, partner_org="-1") == 0
-        assert today_count(db_session, [], today, mine_only=True, partner_org="") == 0  # 켜진 프리랜서 + 행 없음 = 쿼리 0 · 0
+        assert today_count(db_session, today, viewer=None, mine_only=False, partner_org="4242") == 1
+        assert today_count(db_session, today, viewer=None, mine_only=False, partner_org="-1") == 0
+        assert today_count(db_session, today, viewer=None, mine_only=True, partner_org="") == 0  # 켜진 프리랜서 + 연결 줄 없음 = 0(답 179)

@@ -9,8 +9,10 @@
 * 주문 큰 JSON(``structured_data``)은 읽지 않는다 — 첫 화면 행에 있는 주문은 그 행 값으로, 없는 주문은 줄에 적어 둔 그때 값으로 그린다.
 * 지운 주문: 생산 단계(컨펌 · 생산 · 시공)에서 지운 주문은 '취소' 표를 달고 남기고, 그 밖은 뺀다 — '바뀐 것' 탭이 "취소된 주문"으로
   보이는 기준(``production_change_alerts.PROD_STAGES``)과 같다(설계서 §9-2 물음 3).
-* 범위: 켜진 프리랜서는 첫 화면 행에 있는 주문의 줄만(범위를 다시 판정하지 않는다 — 안전한 쪽), 협력사 거르기(머리 메뉴)는
-  첫 화면 행과 같은 조건(``partner_order_clause``)을 쿼리에 건다.
+* 범위: 켜진 프리랜서는 내 주문의 줄 모두 — 생산 첫 화면에 있든 없든(사장님 답 179 "탭을 넓히기"). "내 주문"은 영업 폰 목록과
+  같은 연결 표 조건(:func:`~foms.services.auth.freelancer_lists.freelancer_mine_sql_filter`)을 같은 쿼리에 건다(하위 질의 — 연결 표를
+  따로 읽지 않는다. 첫 화면 행이 없어도 묻는다 — 떠난 내 주문 줄이 있을 수 있어서).
+  협력사 거르기(머리 메뉴)는 첫 화면 행과 같은 조건(``partner_order_clause``)을 쿼리에 건다.
 * ②단계 처리 표시(§2-1-5 · §2-1-6): 줄 값에 ``resolved`` = ``{by, at_label}``(처리 전 None — 같은 쿼리의 칸, +0). [처리했어요] ·
   [처리 취소]를 그릴지는 ``can_resolve_defects`` 한 값(반장 · 관리자 + 쓰기 단추 기기 — 스위치 꺼짐이면 False). 처리 API 도 보이는 줄
   판정(:func:`visible_orders`)을 같이 쓴다 — 탭에 안 보이는 휴지통 주문 줄은 처리되지 않는다.
@@ -30,6 +32,7 @@ from typing import Any, Optional
 from sqlalchemy import and_, func, or_
 
 from models import Order, OrderAttachment, ProductionDefect
+from foms.services.auth.freelancer_lists import freelancer_mine_sql_filter
 from foms.services.common.partner_order_filter import partner_order_clause
 from foms.services.datetime_kst import to_utc_naive
 from foms.services.files.list_thumb import list_thumb_url
@@ -67,33 +70,30 @@ def visible_orders() -> Any:
     return or_(Order.not_deleted_filter(), Order.erp_stage_code.in_(sorted(PROD_STAGES)))
 
 
-def _scoped_query(query: Any, rows: list[dict[str, Any]], mine_only: bool, partner_org: str) -> Optional[Any]:
-    """범위를 건 쿼리 — 켜진 프리랜서는 첫 화면 행의 주문만(행이 없으면 None = 읽지 않음), 협력사 거르기는 같은 조건."""
+def _scoped_query(query: Any, viewer: Any, mine_only: bool, partner_org: str) -> Any:
+    """범위를 건 쿼리(목록 · 오늘 수가 같이 쓴다) — 켜진 프리랜서는 연결 표의 내 주문만(첫 화면 행에 있든 없든, 답 179),
+    협력사 거르기는 첫 화면 행과 같은 조건. 쿼리에 붙는 조건일 뿐 따로 읽지 않는다."""
     if mine_only:
-        ids = sorted({int(r["id"]) for r in rows})
-        if not ids:
-            return None
-        query = query.filter(ProductionDefect.order_id.in_(ids))  # perf-ok: 내 주문 번호 IN(프리랜서 첫 화면 행 수만큼)
+        query = query.filter(*freelancer_mine_sql_filter(viewer))  # 영업 폰 목록 · 생산 첫 화면 행과 같은 '내 주문' 조건
     return query.filter(partner_order_clause(partner_org)) if partner_org else query
 
 
-def today_count(db: Any, rows: list[dict[str, Any]], today: datetime.date, *, mine_only: bool, partner_org: str) -> int:
-    """오늘(한국 시각 0시부터) 알린 수 — 처리한 것도 센다(답 134 "오늘 알린 수"). 쿼리 1(범위가 비면 0).
+def today_count(db: Any, today: datetime.date, *, viewer: Any, mine_only: bool, partner_org: str) -> int:
+    """오늘(한국 시각 0시부터) 알린 수 — 처리한 것도 센다(답 134 "오늘 알린 수"). 쿼리 1.
 
     Args:
         db: DB 세션.
-        rows: 첫 화면 행(프리랜서 범위).
         today: 한국 시각 오늘.
+        viewer: 보는 사람(켜진 프리랜서면 이 사람의 연결 표로 거른다).
         mine_only: 켜진 프리랜서인지.
         partner_org: 협력사 거르기 값('' = 모두).
 
     Returns:
-        보이는 줄 가운데 오늘 알린 수.
+        보이는 줄 가운데 오늘 알린 수('불량' 탭 목록과 같은 범위).
     """
     query = (db.query(func.count(ProductionDefect.id)).join(Order, Order.id == ProductionDefect.order_id)
              .filter(ProductionDefect.reported_at >= kst_day_start_utc(today), visible_orders()))
-    query = _scoped_query(query, rows, mine_only, partner_org)
-    return int(query.scalar() or 0) if query is not None else 0
+    return int(_scoped_query(query, viewer, mine_only, partner_org).scalar() or 0)
 
 
 def _day_label(day: datetime.date, today: datetime.date) -> str:
@@ -142,13 +142,13 @@ def _line(defect: ProductionDefect, deleted: bool, row: Optional[dict[str, Any]]
 
 def board(db: Any, rows: list[dict[str, Any]], today: datetime.date, *, viewer: Any, scene: bool, mine_only: bool,
           partner_org: str) -> dict[str, Any]:
-    """'불량' 탭 — 최근 14일 줄을 날짜 묶음(새 날 위 · 묶음 안도 새것 위)으로. 쿼리 1(범위가 비면 0).
+    """'불량' 탭 — 최근 14일 줄을 날짜 묶음(새 날 위 · 묶음 안도 새것 위)으로. 쿼리 1.
 
     Args:
         db: DB 세션.
-        rows: 첫 화면 행(이 주문들은 행의 지금 값으로 그린다 · 프리랜서 범위).
+        rows: 첫 화면 행(이 주문들은 행의 지금 값으로, 없는 주문은 줄에 적어 둔 그때 값으로 그린다).
         today: 한국 시각 오늘.
-        viewer: 보는 사람(공장 표 — 2공장 그림이 켜진 화면에서 내 공장과 다른 줄에만).
+        viewer: 보는 사람(공장 표 — 2공장 그림이 켜진 화면에서 내 공장과 다른 줄에만 · 켜진 프리랜서면 연결 표 범위).
         scene: 2공장 그림이 켜졌는지.
         mine_only: 켜진 프리랜서인지.
         partner_org: 협력사 거르기 값.
@@ -161,9 +161,8 @@ def board(db: Any, rows: list[dict[str, Any]], today: datetime.date, *, viewer: 
     query = (db.query(ProductionDefect, Order.status, Order.deleted_at, OrderAttachment.storage_key)
              .join(Order, Order.id == ProductionDefect.order_id).outerjoin(OrderAttachment, photo)
              .filter(ProductionDefect.reported_at >= since, visible_orders()))
-    query = _scoped_query(query, rows, mine_only, partner_org)  # 범위는 상한 전에(상한 뒤 거르면 내 줄이 남의 줄에 밀린다)
-    found = (query.order_by(ProductionDefect.reported_at.desc(), ProductionDefect.id.desc()).limit(LIST_CAP + 1).all()
-             if query is not None else [])
+    query = _scoped_query(query, viewer, mine_only, partner_org)  # 범위는 상한 전에(상한 뒤 거르면 내 줄이 남의 줄에 밀린다)
+    found = query.order_by(ProductionDefect.reported_at.desc(), ProductionDefect.id.desc()).limit(LIST_CAP + 1).all()
     capped = len(found) > LIST_CAP
     by_id = {int(r["id"]): r for r in rows}
     mine = user_factory(viewer) or DEFAULT_FACTORY
@@ -241,7 +240,8 @@ def defect_screen(db: Any, user: Any, tab: str, rows: list[dict[str, Any]], toda
         resolve = bool(can_act and can_resolve(user))
         view["me"] = (getattr(user, "name", None) or "") if resolve else ""
         return {"defect_tab": {"today": view["today"], "view": view}, "can_resolve_defects": resolve}
-    return {"defect_tab": {"today": today_count(db, rows, today, mine_only=mine_only, partner_org=partner_org), "view": None},
+    return {"defect_tab": {"today": today_count(db, today, viewer=user, mine_only=mine_only, partner_org=partner_org),
+                           "view": None},
             "can_resolve_defects": False}
 
 
