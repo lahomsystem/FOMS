@@ -16,6 +16,7 @@ from foms.services.notifications.recipients import (
     linked_freelancers,
     manager_name_recipient_ids,
     matching_manager_names,
+    receiving_manager_names,
     team_condition,
 )
 from foms.services.orders.manager_names import MANAGER_NAMES_SEPARATOR, normalize_name_list
@@ -46,9 +47,10 @@ def drawing_notice_target(db: Any, manager_name: Any, *, partner: bool = False,
     외부 협력사 주문(``partner``) → CS 팀. 담당이 협력사 직원이라 알림을 받지 않으므로 우리 쪽은
     CS 가 챙긴다(스펙 §16 — 이름으로 찾으면 같은 이름의 우리 직원에게 가거나 영업팀 전체로 퍼진다).
     라홈·하우드 → CS 팀(TEAMS 의 CS = 라홈팀/하우드팀). 그 밖은 **담당 영업 본인만** 받는다 — 팀과 이름을
-    함께 넣으면 수신자 resolver 가 합집합을 만들어 영업팀 전원에게 퍼진다. 담당 이름은 켜진 계정 이름 또는
-    계정이 켜진 프리랜서의 맞출 이름과 맞으면 남긴다(``recipients.matching_manager_names`` — 프리랜서는 맞출 이름으로
-    주문에 걸린다, J8). 담당자 이름이 비었거나 하나도 맞지 않으면 알림이 사라지지 않도록 영업팀 전체로 되돌린다.
+    함께 넣으면 수신자 resolver 가 합집합을 만들어 영업팀 전원에게 퍼진다. 담당 이름은 그 주문 알림을 실제로 받는 사람이
+    있을 때만 남긴다(``recipients.receiving_manager_names`` — 받는 사람 펼치기와 한 벌 규칙, J8). 이름만 같은 남의 주문
+    프리랜서처럼 맞아도 받을 사람이 없으면 안 맞는 이름과 같다(사장님 답 203). 주문 번호 없이 부르면 예전처럼 계정 이름 ·
+    맞출 이름과 맞는지만 본다(``matching_manager_names``). 남은 이름이 없으면 알림이 사라지지 않게 영업팀 전체로 되돌린다.
 
     담당 칸에 이름이 없어도 그 주문에 연결 줄로 걸린 켜진 프리랜서는 받는다 — 발주사 칸(개인영업, 2026-12-02 사장님 답 181) ·
     직접 등록(답 186). ``order_id`` 주문의 :data:`LINKED_RELATIONS` 줄로 그 사람의 맞출 이름을 담당 이름 뒤에 더한다
@@ -61,8 +63,8 @@ def drawing_notice_target(db: Any, manager_name: Any, *, partner: bool = False,
     관리자가 이미 받으므로 이름이 안 맞아도 영업팀 전체로 되돌리지 않는다.
 
     Args:
-        db: 세션(이름 맞추기 쿼리 1개 + 켜진 프리랜서가 있고 주문 번호를 주면 연결 줄 쿼리 1개 — 맞출 이름 표는
-            요청 · 트랜잭션 캐시).
+        db: 세션(이름 맞추기 쿼리 1개 + 켜진 프리랜서가 이름 후보이고 주문 번호를 주면 받는지 보는 연결 줄 쿼리 1개 +
+            켜진 프리랜서가 있고 주문 번호를 주면 발주사 · 직접 등록 연결 줄 쿼리 1개 — 맞출 이름 표는 요청 · 트랜잭션 캐시).
         manager_name: 주문 담당 표시 글(``order_manager_label`` — 여러 명이면 ``", "`` 로 이은 값).
         partner: 외부 협력사 주문이면 True.
         order_id: 알림이 가리키는 주문 번호(없으면 연결 줄 프리랜서를 더하지 않는다 — 예전 답 그대로).
@@ -79,8 +81,9 @@ def drawing_notice_target(db: Any, manager_name: Any, *, partner: bool = False,
     role = ADMIN_HANDLED_TARGET_ROLE if admin_handled else None
     # MULTI-MGR-01: 담당자 여러 명이면 맞는 사람 모두가 받는다
     # (target_manager_name 에 ", " 로 이어 넣고, 수신자 resolver 가 나눠 읽는다).
-    # 켜진 프리랜서는 맞출 이름으로 맞춘다(J8) — 받는 사람 펼치기와 같은 이름 규칙(recipients.matching_manager_names).
-    matched_names = matching_manager_names(db, normalize_name_list(name))
+    names = normalize_name_list(name)
+    matched_names = (receiving_manager_names(db, names, order_id) if order_id is not None
+                     else matching_manager_names(db, names))
     linked = linked_freelancers(db, order_id, LINKED_RELATIONS, already=matched_names)
     joined = MANAGER_NAMES_SEPARATOR.join(matched_names + [person.name for person in linked]) or None
     personal = any(PERSONAL_SALES_RELATION in person.relations for person in linked)
