@@ -36,7 +36,7 @@ from tests.support.production_part_claim_seed import check_step, code, events, f
 
 ROOT = Path(__file__).resolve().parents[2]
 NODE_CHECK = ROOT / "tests/support/production_per_sheet_only_node_checks.js"
-MSG = "도면이 있는 주문은 도면 화면에서 완료해 주세요."
+MSG = "도면이 있는 주문은 [도면으로 보기]에서 완료해 주세요."
 PARTS = ("cut", "edge", "assemble", "inspect")
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "844"}
@@ -336,7 +336,7 @@ def test_files_contract():
                    ("templates/production/partials/home_scripts.html", 2)):
         assert (ROOT / rel).read_text(encoding="utf-8").count("foms-production-sheet-parts.js') }}?v=20261128e") == n, rel  # 11-28 d: 바뀐 기록 머리 '도면 없음'
     for rel in ("templates/production/sheet.html",):
-        assert "css/contexts/production/sheet.css') }}?v=20261129h" in (ROOT / rel).read_text(encoding="utf-8"), rel
+        assert "css/contexts/production/sheet.css') }}?v=20261202q" in (ROOT / rel).read_text(encoding="utf-8"), rel
     css = (ROOT / "static/css/contexts/production/sheet.css").read_text(encoding="utf-8")
     assert ".foms-prod-page__step small.fpp-note.is-run { color: var(--fpp-brand-dark); }" in css
     assert ".foms-prod-page__step[hidden] { display: none; }" in css

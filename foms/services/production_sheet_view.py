@@ -21,6 +21,7 @@ from foms.services.orders.drawing_factory import has_second_factory, sheet_facto
 from foms.services.orders.drawing_fix import confirm_extras
 from foms.services.production.factory_constants import FACTORY_2, factory_label
 from foms.services.production.factory_home import factory_sheet_view
+from foms.services.production.item_cancel_tag import cancel_names, cancel_tag, cancelled_after_confirm
 from foms.services.production.factory_scope import other_factory_note, steps_factory_note
 from foms.services.production.finish_offer import is_inspect_account, steps_all_done
 from foms.services.production_change_alerts import collect_production_change_alerts
@@ -353,6 +354,9 @@ def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool 
         'rework_active': bool(_rework.get('active')),
         'rework_reason': (_rework.get('reason') or '').strip() if isinstance(_rework.get('reason'), str) else '',
         'rework_count': int(_rework.get('count') or 0),
+        # 품목 하나만 취소된 주문(사장님 2026-12-02 답 204) — 머리 빨간 표 '화장대 취소' · '만들 것'에 치수 그대로 줄 그은 줄(총 자수는 뺀 값 그대로)
+        'item_cancel_tag': cancel_tag(cancel_names(sd)),
+        'cancelled_rows_view': _prod_sheet_spec_rows_view(cancelled_after_confirm(sd)),
         'hold_history': _prod.get('hold_history') if isinstance(_prod.get('hold_history'), list) else [],
         'stage': stage_label,
         'is_sales_approved': bool(is_sales_approved),

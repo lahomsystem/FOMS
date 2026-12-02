@@ -9,8 +9,9 @@
   (403 ``GIVE_FORBIDDEN``). 담당이 바뀐 응답에는 ``gave``(누가 · 누구 자리를 · 누구에게 · ``self``), 바뀐 응답마다 ``holders_before``.
   미정 카드(``seen:'none'``)의 ``takeover`` + ``to_user_id`` = 반장 · 관리자 [<파트> 시작] 창에서 고른 사람이 작업 중이 된다(사장님
   2026-11-28 "시작 창에 사람 고르기 붙임" — 같은 막는 문 · 이벤트 · 감사 · 알람, ``gave.from`` 은 null). 파트 계정은 403 ``GIVE_FORBIDDEN``.
-  ``restart``(안 보내도 됨 · true/false) = '내 공정' "도면이 바뀌었어요 — 다시 시작" 카드(사장님 2026-12-01 답 98 · 104) — take · join 이
-  바뀌면 같은 tx 에서 같은 시트 옛 도면 줄의 내 몫을 완료로 닫는다(:mod:`foms.services.production.restart_card`).
+  새 도면 take · join 이 바뀌면 같은 tx 에서 같은 시트 옛 도면 줄의 내 몫을, 그 파트가 끝나면(완료 · 기본) 열린 몫 전부를 완료로 닫는다
+  (:mod:`foms.services.production.restart_card` — '내 공정' 다시 시작 카드든 날짜 탭이든, 사장님 2026-12-01 답 104 · 2026-12-02 답 195).
+  옛 화면이 싣는 ``restart`` 칸은 읽지 않는다(닫기가 표지 없이 된다).
 * ``GET /api/production/part-marks/receivers`` — 반장 · 관리자의 [담당 바꾸기 ›] 창 "누구에게 줄까요?"를 열 때 한 번. 질의 ``order_id`` ·
   ``drawing_key`` · ``part``[· ``target_user_id`` = 자리를 내줄 사람]. 답 ``{people: [{user_id, name, me, line}]}`` — 맨 앞 '나', 읽기 전용.
   ``check`` = PC [완료 처리](시작 + 완료를 한 요청 — 반장 · 관리자만, 판결 2).
@@ -175,14 +176,6 @@ def _seen_cancel(body: dict[str, Any]) -> Any:
     return value
 
 
-def _restart(body: dict[str, Any]) -> bool:
-    """``restart`` — 안 보냄(거짓) · true/false('다시 시작' 카드, 2026-12-01 답 98 · 104). 그 밖은 400."""
-    value = body.get("restart")
-    if value is not None and not isinstance(value, bool):
-        raise MarkRefusal(400, "BAD_REQUEST", "다시 시작 값이 올바르지 않아요.")
-    return bool(value)
-
-
 def _actor() -> Any:
     """로그인한 사람(``_set_current_user`` 가 비활성 · 끊긴 세션은 이미 비웠다)."""
     user = getattr(g, "current_user", None)
@@ -216,7 +209,7 @@ def _parse_one(body: dict[str, Any]) -> MarkRequest:
     action = _choice(body.get("action"), MARK_ACTIONS, "누름")
     seen = _choice(body.get("seen"), SEEN_VALUES, "본 상태")
     return MarkRequest(order_id=order_id, key=key, part=part, action=action, seen=seen, seen_by=_seen_by(body, action),
-                       seen_me=_seen_me(body), target_uid=_target_uid(body), to_uid=_to_uid(body), restart=_restart(body))
+                       seen_me=_seen_me(body), target_uid=_target_uid(body), to_uid=_to_uid(body))
 
 
 def _run(handler: Any) -> Any:

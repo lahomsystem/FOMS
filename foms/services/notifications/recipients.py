@@ -29,7 +29,8 @@ Notification row 로 복제하지 않기 위한 것으로, 알림을 만든 쪽�
   연결 줄(``order_freelancer_links``)이 있어야 받는다(J8). 주문을 모르면 프리랜서는 받지 않는다.
 - 사람 지정(``target_user_id``) 경로는 그대로다(배정 알림 · 차감 알림이 이 길로 간다).
 - 알림을 만드는 쪽이 담당 이름 칸에 남길 이름을 고를 때는 :func:`matching_manager_names` 를 쓴다 — 계정 이름만 맞춰 보면
-  맞출 이름으로 걸린 프리랜서가 빠진다(2026-12-02).
+  맞출 이름으로 걸린 프리랜서가 빠진다(2026-12-02). 받는 사람이 없으면 영업팀 전체로 되돌리는 도면 알림은 그 주문에서 실제로 받는
+  사람이 있는 이름만 남긴다(:func:`receiving_manager_names` — 펼치기와 같은 규칙, 사장님 답 203).
 - 담당 칸에 이름이 없어도 그 주문에 연결 줄로 걸린 켜진 프리랜서는 받는다 — :func:`linked_freelancers` 가 그 주문의 연결 줄로
   맞출 이름을 더한다. 도면 알림은 발주사 · 직접 등록 줄(2026-12-02 사장님 답 181 · 186), 생산 불량 알림은 발주사 줄(답 185).
 
@@ -130,12 +131,59 @@ def _int_or_none(value: Any) -> Optional[int]:
         return None
 
 
+def _recipients_by_name(db, names: Sequence[str], order_id: Any) -> Dict[str, Set[int]]:
+    """담당 이름 하나하나가 담당 이름 경로로 닿는 사람 — :func:`manager_name_recipient_ids` · :func:`receiving_manager_names` 의 한 벌 규칙.
+
+    이름이 같은 켜진 우리 직원(협력사 아님)이 받는다. 켜진 프리랜서는 이름(계정 이름 또는 설정의 맞출 이름)이 그 이름이고
+    **그 주문에 연결 줄이 있을 때만** 받는다 — 이름만 같으면 남의 주문 알림이 간다(J8). ``order_id`` 가 없으면 프리랜서는 받지 않는다.
+
+    Args:
+        db: SQLAlchemy 세션(쿼리: 이름 1개 + 켜진 프리랜서 후보가 있고 주문 번호가 있으면 연결 줄 1개 — 맞출 이름 표는 캐시).
+        names: 정리한 담당 이름 목록(비어 있지 않다).
+        order_id: 알림이 가리키는 주문 번호(없으면 None).
+
+    Returns:
+        ``{이름: 받는 user id 집합}`` — 아무도 안 닿는 이름은 빈 집합.
+    """
+    rows = db.query(User.id, User.name).filter(
+        User.name.in_(names), User.is_active == True, INTERNAL_USERS_ONLY  # noqa: E712
+    ).yield_per(500)
+    accounts: Dict[str, Set[int]] = {}
+    for uid, account_name in rows:
+        accounts.setdefault(str(account_name), set()).add(int(uid))
+    snapshot = cached_snapshot(db)
+    freelancers = snapshot.active_ids
+    staff = {name: accounts.get(name, set()) - freelancers for name in names}
+    oid = _int_or_none(order_id)
+    if not freelancers or oid is None:
+        return staff
+    match_uid = {name: snapshot.match_map.get(normalize_name(name)) for name in names}
+    candidates = {name: (accounts.get(name, set()) & freelancers) | ({match_uid[name]} if match_uid[name] else set())
+                  for name in names}
+    wanted = set().union(*candidates.values())
+    if not wanted:
+        return staff
+    linked = {int(uid) for (uid,) in (
+        db.query(OrderFreelancerLink.user_id)
+        .join(User, User.id == OrderFreelancerLink.user_id)
+        .filter(
+            OrderFreelancerLink.order_id == oid,
+            OrderFreelancerLink.user_id.in_(sorted(wanted)),
+            User.is_active == True,  # noqa: E712
+            INTERNAL_USERS_ONLY,
+        )
+        .distinct()
+        .all()
+    )}
+    return {name: staff[name] | (candidates[name] & linked) for name in names}
+
+
 def manager_name_recipient_ids(db, target_manager_name: Any, order_id: Any = None) -> Set[int]:
     """담당 이름 경로 받는 사람.
 
     이름이 같은 켜진 우리 직원(협력사 아님)이 받는다. 켜진 프리랜서는 이름(계정 이름 또는 설정의 맞출 이름)이
     대상 이름에 있고 **그 주문에 연결 줄이 있을 때만** 받는다 — 이름만 같으면 남의 주문 알림이 간다(J8).
-    ``order_id`` 가 없으면 프리랜서는 받지 않는다.
+    ``order_id`` 가 없으면 프리랜서는 받지 않는다. 이름마다 보는 규칙은 :func:`_recipients_by_name` 한 벌이다.
 
     Args:
         db: SQLAlchemy 세션.
@@ -148,41 +196,37 @@ def manager_name_recipient_ids(db, target_manager_name: Any, order_id: Any = Non
     names = normalize_name_list(target_manager_name)
     if not names:
         return set()
-    rows = db.query(User.id).filter(
-        User.name.in_(names), User.is_active == True, INTERNAL_USERS_ONLY  # noqa: E712
-    ).yield_per(500)
-    by_name = {int(uid) for (uid,) in rows}
-    snapshot = cached_snapshot(db)
-    freelancers = snapshot.active_ids
-    staff = by_name - freelancers
-    oid = _int_or_none(order_id)
-    if not freelancers or oid is None:
-        return staff
-    wanted = {normalize_name(n) for n in names}
-    candidates = (by_name & freelancers) | {uid for name, uid in snapshot.match_map.items() if name in wanted}
-    if not candidates:
-        return staff
-    linked = (
-        db.query(OrderFreelancerLink.user_id)
-        .join(User, User.id == OrderFreelancerLink.user_id)
-        .filter(
-            OrderFreelancerLink.order_id == oid,
-            OrderFreelancerLink.user_id.in_(sorted(candidates)),
-            User.is_active == True,  # noqa: E712
-            INTERNAL_USERS_ONLY,
-        )
-        .distinct()
-        .all()
-    )
-    return staff | {int(uid) for (uid,) in linked}
+    return set().union(*_recipients_by_name(db, names, order_id).values())
+
+
+def receiving_manager_names(db, names: Sequence[str], order_id: Any) -> List[str]:
+    """담당 이름 가운데 그 주문 알림을 담당 이름 경로로 **실제로 받는 사람이 있는** 것(2026-12-02 사장님 답 203).
+
+    :func:`matching_manager_names` 는 켜진 계정 이름 · 켜진 프리랜서 맞출 이름과 맞는지만 본다. 그래서 켜진 프리랜서의 계정 이름만
+    같은 남의 주문(그 주문에 연결 줄 없음)이나 협력사 계정 이름은 "맞는 이름"으로 남는데, 받는 사람 펼치기(:func:`manager_name_recipient_ids`)는
+    그 사람들을 넣지 않아 아무도 못 받는다. 이 함수는 펼치기와 같은 규칙(:func:`_recipients_by_name`)으로 받는 사람이 있는 이름만 남긴다 —
+    도면 알림이 남은 이름이 없으면 "담당 이름이 하나도 안 맞음"과 같이 영업팀 전체로 되돌릴 수 있게.
+
+    Args:
+        db: 세션(쿼리: 이름 1개 + 켜진 프리랜서 후보 이름이 있고 주문 번호가 있으면 연결 줄 1개).
+        names: 정리한 담당 이름 목록(``normalize_name_list`` 결과).
+        order_id: 알림이 가리키는 주문 번호(없으면 켜진 프리랜서 이름은 받는 사람이 없는 이름이다).
+
+    Returns:
+        남길 이름(입력 차례 그대로). 없으면 빈 목록.
+    """
+    if not names:
+        return []
+    reach = _recipients_by_name(db, names, order_id)
+    return [name for name in names if reach.get(name)]
 
 
 def matching_manager_names(db, names: Sequence[str]) -> List[str]:
     """담당 이름 가운데 담당 이름 경로에 넣을 것 — 켜진 계정 이름과 같거나, 계정이 켜진 프리랜서의 맞출 이름과 같은 것.
 
-    알림을 만드는 쪽이 ``target_manager_name`` 에 남길 이름을 고를 때 쓴다(도면 알림 ``drawing_notice_target`` · 생산 불량 알림
-    ``production_defect_notice.sales_names``). 켜진 프리랜서는 계정 이름이 아니라 설정의 맞출 이름으로 주문에 걸리므로(J8) 맞출 이름도
-    남긴다 — 버리면 그 담당이 "안 맞는 이름"이 되어 정작 담당 프리랜서가 못 받는다. 실제로 받는지는 :func:`manager_name_recipient_ids`
+    알림을 만드는 쪽이 ``target_manager_name`` 에 남길 이름을 고를 때 쓴다(생산 불량 알림 ``production_defect_notice.sales_names`` ·
+    주문 번호 없이 부른 도면 알림 ``drawing_notice_target`` — 주문 번호가 있는 도면 알림은 :func:`receiving_manager_names`).
+    켜진 프리랜서는 계정 이름이 아니라 설정의 맞출 이름으로 주문에 걸리므로(J8) 맞출 이름도 남긴다 — 버리면 그 담당이 "안 맞는 이름"이 되어 정작 담당 프리랜서가 못 받는다. 실제로 받는지는 :func:`manager_name_recipient_ids`
     가 그 주문의 연결 줄로 다시 본다. 계정 이름 맞추기는 예전 그대로다(켜진 계정 모두).
 
     Args:

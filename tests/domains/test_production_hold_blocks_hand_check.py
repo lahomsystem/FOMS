@@ -12,7 +12,7 @@ from __future__ import annotations
 import pytest
 
 from db import db_session
-from foms.services.production.part_mark_gates import HOLD_ACTIVE, HOLD_MESSAGE, step_cell_gate
+from foms.services.production.part_mark_gates import HOLD_ACTIVE, HOLD_LEAD_MESSAGE, HOLD_MESSAGE, step_cell_gate
 from foms.services.production.pc_sheet import build_part_sheet
 from models import Order, OrderEvent
 from tests.domains.test_production_pc_sheet import _login, _order, _user
@@ -47,7 +47,7 @@ def test_gate_refuses_turning_on_while_on_hold_with_the_card_message():
     sd = {"drawing_current_files": [{"key": "k1"}], "production": {"hold": {"active": True}, "steps": []}}
     gate = step_cell_gate(sd, [], "cut", True)
     assert (gate.status, gate.code, gate.message) == (409, HOLD_ACTIVE, HOLD_MESSAGE)
-    assert HOLD_MESSAGE == "보류된 주문이라 지금은 못 눌러요. 반장에게 보류를 풀어 달라고 해 주세요."
+    assert HOLD_MESSAGE == "보류 중인 주문이에요. 반장에게 풀어 달라고 해 주세요."  # 12-02 답 193 — 직원 글
     assert step_cell_gate(sd, [], "cut", False) is None  # 끄기는 된다
     assert step_cell_gate({**sd, "production": {"steps": []}}, [], "cut", True).code == "STEP_PER_SHEET"  # 보류 아님 → 다음 문(사장님 2026-11-27 "도면이 주, 작업 시트는 보기" — 도면이 있으면 켜기는 누구든 409 STEP_PER_SHEET)
     assert step_cell_gate({"drawing_current_files": [], "production": {"steps": []}}, [], "cut", True) is None  # 대조군: 보류 아님 · 도면 0장
@@ -61,7 +61,7 @@ def test_hand_check_on_held_order_is_refused_without_write(client):
     before = _state(oid)
     res = client.post(STEPS.format(oid), json={"key": "cut", "done": True})
     body = res.get_json()
-    assert res.status_code == 409 and body["data"]["code"] == HOLD_ACTIVE and body["error"] == HOLD_MESSAGE
+    assert res.status_code == 409 and body["data"]["code"] == HOLD_ACTIVE and body["error"] == HOLD_LEAD_MESSAGE  # 반장 = [보류 해제] 글(답 193)
     assert body["success"] is False
     assert _state(oid) == before  # 칸 · 버전 · 이벤트 그대로
 

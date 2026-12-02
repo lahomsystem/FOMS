@@ -58,8 +58,16 @@
         {% endif %}
         {%- set sheet_no = '도면 없음' if c.order_card else '도면 ' ~ c.no ~ '/' ~ c.of %}
         <a class="pp-ln pp-sheetlink" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=c.order_id) }}" aria-label="{{ c.customer_name }} #{{ c.order_id }} 작업 시트 열기 · {{ sheet_no }}"><span class="fph-dr__nm"><b>{{ c.customer_name }}</b> <small>#{{ c.order_id }}</small><span class="pp-go" aria-hidden="true">›</span></span><span class="pp-no">{{ sheet_no }}</span></a>
-        {#- 수정 제작으로 돌아온 장(c.rework — 시뮬 ⑦)은 바뀜 표 자리에 "수정 제작"(같은 경고 빨강 · 같은 자리 — 카드 키 그대로, 바뀜보다 먼저) -#}
-        <div class="pp-duerow">{{ fph_due(c) }}{% if c.rework %}<em class="pp-chg">수정 제작</em>{% elif c.has_changes %}<em class="pp-chg">{{ c.chg_text or '바뀜' }}</em>{% endif %}</div>
+        {#- 수정 제작으로 돌아온 장(c.rework — 시뮬 ⑦)은 바뀜 표 자리에 "수정 제작"(같은 경고 빨강 · 같은 자리 — 카드 키 그대로, 바뀜보다 먼저).
+            '내 공정' 다시 시작 카드(c.restart)는 바뀜 표를 안 그린다 — 단추 글 "도면이 바뀌었어요 — 다시 시작"과 같은 말 두 번(사장님 2026-12-02 답 197
+            "이 카드에서만 빨간 표 빼기", 다른 카드 표는 그대로). 파트 직원 카드(pb.mine)에서 단추 자리 막힌 칸이 표와 같은 말("도면 수정 중")을
+            그리면 표를 뺀다(사장님 2026-12-02 답 207 ② "파트 직원 카드에서 빨간 표를 빼고 막힌 칸 글만") — 막힌 칸이 없는 카드 · 반장 · 관리자
+            보기 카드는 표 그대로. 막힌 칸을 그리는지는 그린 단추 칸(act)으로 본다(서버 · JS 가 같은 규칙으로 그린다)
+            품목 하나만 확정 뒤 취소된 주문(c.cancel_tag, 사장님 2026-12-02 답 204)은 그 뒤에 같은 꼴 "화장대 취소" — 확인과 상관없이 늘, 장마다(다시 시작
+            카드에도 — 단추 글과 다른 말이다). 품목 취소 줄은 카드 바뀜 글에서 뺀다(part_board.build_card — "바뀜"을 또 붙이지 않는다) -#}
+        {%- set act = pp_act(c, pb, is_cut) -%}
+        {%- set said_below = pb.mine and c.block and c.chg_text == c.block.text and ('pp-st-' ~ c.block.kind) in act -%}
+        <div class="pp-duerow">{{ fph_due(c) }}{% if c.rework %}<em class="pp-chg">수정 제작</em>{% elif c.has_changes and not c.restart and not said_below %}<em class="pp-chg">{{ c.chg_text or '바뀜' }}</em>{% endif %}{% if c.cancel_tag %}<em class="pp-chg">{{ c.cancel_tag }}</em>{% endif %}</div>
         <span class="fph-dr__pr pp-item">{% if c.item_spec %}{{ c.item_spec }} · {% endif %}{% if c.item_color %}{{ c.item_color }} · {% endif %}{{ c.item_label or '품목 없음' }}</span>
         {% if c.replaced %}<span class="pp-replaced">{{ c.replaced.label }}</span>{% endif %}
         <span class="fph-dr__by pp-by{% if c.tag %} has-tag{% endif %}">{% for o in c.others %}<span class="fph-by pp-w-{{ o.tone }}" data-pp-other="{{ o.part }}"><i>{{ o.label }}</i> {{ o.word }}</span>{% endfor %}{{ pp_tag(c) }}</span>
@@ -71,7 +79,7 @@
            파트 계정 자기 공장 장). 카드 단추 칸(data-pp-actbox) 밖이라 카드 고치기가 안 지운다. #}
         <span class="pp-req" data-pp-req data-pp-req-opts="{{ req_opts | tojson | forceescape }}"></span>
         {%- endif %}
-        <div class="pp-actbox" data-pp-actbox><p class="pp-why" id="pp-why-{{ c.order_id }}-{{ c.no }}{{ sfx }}" role="status" hidden></p>{% if sfx %}{{ pp_act(c, pb, is_cut) | replace('pp-why-' ~ c.order_id ~ '-' ~ c.no, 'pp-why-' ~ c.order_id ~ '-' ~ c.no ~ sfx) }}{% else %}{{ pp_act(c, pb, is_cut) }}{% endif %}</div>
+        <div class="pp-actbox" data-pp-actbox><p class="pp-why" id="pp-why-{{ c.order_id }}-{{ c.no }}{{ sfx }}" role="status" hidden></p>{% if sfx %}{{ act | replace('pp-why-' ~ c.order_id ~ '-' ~ c.no, 'pp-why-' ~ c.order_id ~ '-' ~ c.no ~ sfx) }}{% else %}{{ act }}{% endif %}</div>
       </article>
 {%- endmacro %}
 {#- 새 흐름 카드 한 장 — 카드 파트의 판 머리(단추 글 · 기본 글), 끝낸 것(ro)은 쓰기 없이(파트 직원 '오늘 끝낸 것'에 [완료 취소] 없음 — §3-4),

@@ -24,6 +24,7 @@ from foms.services.orders.construction_dates import production_split_note
 from foms.services.orders.drawing_confirm_partial import drop_cancelled
 from foms.services.orders.erp_policy_quests import check_quest_approvals_complete
 from foms.services.orders.manager_names import manager_label_from_parties
+from foms.services.production.item_cancel_tag import cancel_names, cancel_tag
 
 __all__ = [
     "build_production_home_enriched_rows",
@@ -227,6 +228,7 @@ def _enrich_one_production_order(
     _hold = _prod.get('hold') if isinstance(_prod.get('hold'), dict) else {}
     _rework = _prod.get('rework') if isinstance(_prod.get('rework'), dict) else {}
     _hold_history = _prod.get('hold_history') if isinstance(_prod.get('hold_history'), list) else []
+    _cancelled = cancel_names(sd)  # 확정 뒤 취소한 품목(품목 글 · 규격에서는 빠진다)
     return {
         'id': o.id,
         'is_erp_order': o.is_erp_order,
@@ -243,6 +245,9 @@ def _enrich_one_production_order(
         # hold_history_count=해제된 보류 기록 건수(완료 후에도 보존 — CEO 품질분석·CS 응대).
         'rework_count': int(_rework.get('count') or 0),
         'rework_active': bool(_rework.get('active')),  # 수정 제작 중 — 날짜 줄 '수정 제작' 표(사장님 2026-12-01 답 108, 시트 머리와 같은 판정)
+        # 품목 하나만 취소된 주문 — 줄 · 카드 빨간 표 '화장대 취소'(사장님 2026-12-02 답 204, 확인과 상관없이 늘) · 찾기 글
+        'item_cancel_tag': cancel_tag(_cancelled),
+        'item_cancel_names': _cancelled,
         'hold_history_count': len(_hold_history),
         'alerts': alerts,
         'has_media': _erp_has_media(o, att_n),

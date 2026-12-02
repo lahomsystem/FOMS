@@ -74,7 +74,7 @@ def test_b1_late_value_is_the_pc_value_for_every_row_kind() -> None:
     attach_pc_rows(pc, today)
     assert [r["pc_late"] for r in tablet] == [r["pc_late"] for r in pc]
     lines = [r["pc_late"]["line"] for r in tablet]
-    assert lines[0] == "늦음 — 내일 시공, 아직 재단" and lines[3] == "늦음 — 시공 3일 지남, 아직 엣지"
+    assert lines[0] == "늦음 — 내일 시공, 아직 재단 단계" and lines[3] == "늦음 — 시공 3일 지남, 아직 엣지 단계"
     assert lines[2] == "" and lines[4] == "" and tablet[2]["pc_late"]["level"] is None  # 대조: 멀리 · 시공일 없음
     assert "pc_due" not in tablet[0] and "pc_steps" not in tablet[0]  # 태블릿은 늦음 표만(PC 칸은 안 단다)
 
@@ -88,7 +88,7 @@ def test_b1_tablet_and_phone_rows_show_the_pc_late_line(client, cohort) -> None:
     _login(client, viewer, PC)
     pc = _pc_row(client.get(f"{HOME}?day={tomorrow}").get_data(as_text=True), late_id)
     pc_line = re.search(r'<span class="fpc-st[^>]*><b>[^<]*</b><small>([^<]*)</small>', pc).group(1)
-    assert pc_line == "늦음 — 내일 시공, 아직 재단"
+    assert pc_line == "늦음 — 내일 시공, 아직 재단 단계"
     for cookies in (TABLET, PHONE):
         _login(client, viewer, cookies)
         sg = _sg(_tab_row(client.get(f"{HOME}?day={tomorrow}").get_data(as_text=True), late_id))
@@ -112,7 +112,7 @@ def test_b1_late_line_css_is_red_and_tight_red_like_pc() -> None:
     assert ".is-tight > .fpc-st small { color: var(--fpc-danger-ink); }" in pc
     # 바뀐 줄 빨간 작은 글 규칙보다 뒤(같은 특이도에서 이긴다)
     assert css.index(".fph-dr.is-chg .fph-dr__sg small") < css.index("small.is-late, .fph-dr .fph-dr__sg small.is-tight")
-    assert "home.css') }}?v=20261201nw" in (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
+    assert "home.css') }}?v=20261202r" in (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
 
 
 # --------------------------------------------------------------------------- #
@@ -153,7 +153,7 @@ def test_b2_tablet_phone_and_pc_say_assemble_undecided_only_when_nobody_holds(cl
 def test_b3_panel_still_picks_the_first_unblocked_row() -> None:
     # 사장님 답은 "고른 줄로 굴리기" 하나 — 판이 고르는 줄은 그대로(평가자 둘째 안 '막힌 첫 줄도 고름'은 안 함, 11-28 밤 23).
     # 판이 목록 밖 줄을 고르면 아래 reveal 이 그 줄로 굴린다.
-    cards = {"kind": "cards", "text": "재단 0/3 · 3장 미완료", "why": "도면이 있는 주문은 도면 화면에서 완료해 주세요.", "code": "STEP_PER_SHEET"}
+    cards = {"kind": "cards", "text": "재단 0/3 · 3장 미완료", "why": "도면이 있는 주문은 [도면으로 보기]에서 완료해 주세요.", "code": "STEP_PER_SHEET"}
     first = dict(step_row(1), step_block=cards)
     revise = dict(step_row(5), revise_block={"kind": "revise", "text": "도면 고치는 중", "why": "", "code": "DRAWING_REVISING"})
     queues = {"queues": [{"key": "cut", "label": "재단", "rows": [first, step_row(2, hold=True), step_row(3)]},

@@ -10,7 +10,7 @@
 * :func:`announce` — 커밋 **뒤**. 받는 사람 종 배지 비우기 · 폰 알림 enqueue · 종 숫자 실시간(확인 창은 띄우지 않는다). None 이면 아무것도
   안 한다. 종 배지 캐시는 API 층(``foms.api.notifications``)에 있어 서비스가 부를 수 없으므로(레이어 래칫) 라우트가 그 함수를 넘긴다.
 
-받는 사람(§5-2): 담당 명단(``order_manager_names``) 가운데 켜진 계정 이름 · 켜진 프리랜서 맞출 이름과 맞는 사람 모두(도면 알림과 같은 이름
+받는 사람(§5-2): 담당 명단(``order_manager_names``) 가운데 켜진 계정 이름 · 켜진 프리랜서 맞출 이름과 맞는 사람 모두(이름
 맞추기 한 번 — ``recipients.matching_manager_names``) + 발주사 칸으로 걸린 켜진 프리랜서(사장님 답 185 — 도면 알림과 같은 함수
 ``recipients.linked_freelancers``) + 관리자 모두(넓은 경로 — 협력사 · 켜진 프리랜서 뺌). 켜진 프리랜서는 그 주문에 연결 줄이 있을 때만
 받는다(받는 사람 펼치기의 지금 규칙). 협력사 주문 · 라홈 · 하우드 주문 · 영업 몫 이름이 하나도 없는 주문은 도면 알림처럼 영업팀 전체로
@@ -80,7 +80,8 @@ def _customer_name(order: Any) -> str:
 def sales_names(db: Any, order: Any) -> Optional[str]:
     """영업 몫 받는 이름(``target_manager_name`` 값) — 담당 명단 가운데 맞는 이름 + 발주사 칸으로 걸린 켜진 프리랜서(없으면 None).
 
-    이름 맞추기는 도면 알림(``drawing_notice_target``)과 같은 한 함수(``recipients.matching_manager_names``, 쿼리 한 번)다. 켜진 프리랜서는
+    이름 맞추기는 ``recipients.matching_manager_names``(쿼리 한 번)다 — 도면 알림은 받을 사람이 없는 이름을 빼고 영업팀 전체로 되돌리지만
+    (사장님 답 203 ``recipients.receiving_manager_names``) 불량 알림은 관리자가 늘 받으므로 이 이름 맞추기 그대로다. 켜진 프리랜서는
     계정 이름이 아니라 설정의 맞출 이름으로 주문에 걸리므로(FCOMM-01 J8) 맞출 이름도 남긴다 — 실제로 받는지는 펼치기가 연결 줄로 다시 본다.
     발주사 칸으로만 걸린 켜진 프리랜서(개인영업)도 받는다(2026-12-02 사장님 답 185) — 도면 알림과 같은 함수
     (``recipients.linked_freelancers``)로 그 주문의 :data:`LINKED_RELATIONS` 줄을 본다(켜진 프리랜서가 있으면 쿼리 하나 더). 직접 등록한

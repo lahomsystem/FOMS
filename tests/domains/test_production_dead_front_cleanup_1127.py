@@ -70,7 +70,7 @@ def test_고친_파일_핀은_싣는_곳마다_같다() -> None:
         assert f"js/production/{name}') }}}}?v={PIN}" in sheet, name
     for name, pin in (("foms-production-sheet-parts.js", PARTS_PIN), ("foms-production-sheet-page.js", WORDS_PIN)):  # 11-27 z: 바뀐 기록 낱말 · 공정 칸 알림(test_production_record_words_tone_1127)
         assert f"js/production/{name}') }}}}?v={pin}" in sheet, name
-    assert "css/contexts/production/sheet.css') }}?v=20261129h" in sheet  # 11-28 a: 수정 제작 고르기 창 줄
+    assert "css/contexts/production/sheet.css') }}?v=20261202q" in sheet  # 11-28 a: 수정 제작 고르기 창 줄
     assert scripts.count(f"foms-production-sheet-parts.js') }}}}?v={PARTS_PIN}") == 2
     for name in ("foms-production-pc-sheet.js", "foms-production-pc-sheet-write.js"):
         assert f"js/production/{name}') }}}}?v={PIN}" in scripts, name
@@ -127,7 +127,7 @@ def test_칸_켜기는_화면_자료만_읽고_GET_을_안_보낸다_Node(tmp_pa
         pytest.skip("node 없음")
     script = tmp_path / "check.js"
     script.write_text(_NODE, encoding="utf-8")
-    want = {"per_sheet": "도면이 있는 주문은 도면 화면에서 완료해 주세요."}
+    want = {"per_sheet": "도면이 있는 주문은 [도면으로 보기]에서 완료해 주세요."}
     proc = subprocess.run([node, str(script), str(ROOT / PARTS), json.dumps(want, ensure_ascii=False)], capture_output=True,
                           text=True, encoding="utf-8", timeout=60)
     assert proc.returncode == 0 and proc.stdout.strip().endswith("OK"), proc.stdout + proc.stderr

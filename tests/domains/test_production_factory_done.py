@@ -115,7 +115,7 @@ def test_gates(client, people):
     flag_modified(order, "structured_data")
     db_session.commit()
     res = _api(client, seed.id, 2)
-    assert res.status_code == 409 and res.get_json()["error"] == "보류된 주문이라 지금은 못 눌러요. 반장에게 보류를 풀어 달라고 해 주세요."
+    assert res.status_code == 409 and res.get_json()["error"] == "보류 중인 주문이에요. 반장에게 풀어 달라고 해 주세요."  # 검수 계정 = 직원 글(답 193)
     assert _state(seed.id)[2] is None
 
 

@@ -20,6 +20,9 @@
     단 dev DB 의 **기존** 행은 옛 서버-로컬(KST) 기록이라 과도기 혼재(신규 행만 UTC);
     운영은 기존·신규 모두 UTC 라 무영향.
 
+    도면 이력 시각은 **초까지만** 적히고 창 시작(이벤트 시각)은 백만분의 1초까지 있다 — 도면 이력 줄은 창을 초까지 잘라
+    견주고 같은 초는 '뒤'로 본다(:mod:`foms.services.production.change_entry_time`, 사장님 답 198 · 2026-12-02).
+
     또한 **묘비 ack 판정은 시계 비교를 쓰지 않는다.** ack API가 payload에 ``deleted_at`` 마커를
     심고, 묘비는 그 마커 문자열 동등성으로만 확인 여부를 판정한다(처음엔 ``deleted_at`` 을 KST
     벽시계로 보고 9h skew 를 피하려 했다 — 지금 ``deleted_at`` 은 UTC 고정폭 **글**(``orders.soft_delete``)
@@ -41,9 +44,13 @@ from foms.services.production_dashboard_display import (
 )
 from foms.services.production_read_model import fetch_production_current_run_ids
 from foms.services.orders.drawing_transfer_plan import changed_detail
+from foms.services.production.change_entered_at import (DOWNSTREAM_STAGES, INNER_MOVE_EVENT_TYPES, STAGE_MOVE_EVENT_TYPES,
+                                                         entered_by_traces)
+from foms.services.production.change_entry_time import before_second, parse_entry_time
 from foms.services.production.change_tag import (REVISION_REQUEST_LABEL, factory_targets, fix_line_targets, revision_targets,
                                                   successor_idents, transfer_targets)
 from foms.services.production.factory_constants import factory_label
+from foms.services.production.item_cancel_tag import ITEM_CANCEL_EVENT, cancel_line
 from foms.services.orders.drawing_fix import numbers_text
 from foms.services.orders.drawing_fix_marks import FIX_STARTED_EVENT, FIX_STOPPED_EVENT, written_by_current_stage_move
 from foms.services.orders.drawing_fix_requests import REJECT_EVENT, reject_detail
@@ -59,13 +66,8 @@ PROD_STAGES: frozenset[str] = frozenset(
 
 _TOMBSTONE_DAYS = 14  # 지운 날(한국 날짜)부터 14일째 날 끝까지 남는다(오늘 − 지운 날 ≤ 14)
 _KST_TZ = datetime.timezone(datetime.timedelta(hours=9))
-_DRAWING_TS_FMT = "%Y-%m-%d %H:%M:%S"
-#: 제작 대기(생산) 또는 그 뒤 단계 — D22(11-11) 바닥선은 이 묶음 **밖에서 안으로** 들어온 순간이다.
-#: 생산→시공(제작 완료)·시공→생산(완료 취소·수정 제작)은 안쪽 이동이라 바닥선을 옮기지 않는다.
-_DOWNSTREAM_STAGES: frozenset[str] = frozenset({"생산", "PRODUCTION", "시공", "CONSTRUCTION"})
-#: 단계를 옮기며 payload ``from``/``to`` 를 남기는 이벤트 — 일반·일괄 단계 변경(``STAGE_CHANGED``) · 강제 단계 변경
-#: (``STAGE_OVERRIDE``) · 고객 컨펌 끝(``CUSTOMER_CONFIRMED``) · 컨펌에서 바로 제작 시작(``PRODUCTION_STARTED``).
-_STAGE_MOVE_EVENT_TYPES = ("STAGE_CHANGED", "STAGE_OVERRIDE", "CUSTOMER_CONFIRMED", "PRODUCTION_STARTED")
+#: 생산 · 시공 묶음(D22 바닥선 = 이 묶음 밖에서 안으로) · 단계 이동 이벤트 — 넘어온 때 되짚기 모듈과 같은 값(사장님 답 205).
+_DOWNSTREAM_STAGES, _STAGE_MOVE_EVENT_TYPES = DOWNSTREAM_STAGES, STAGE_MOVE_EVENT_TYPES
 #: 장의 공장 바뀜(설계서 2026-11-23 §11) — 도면팀이 생산에 내려간 도면을 다른 공장으로 옮김. ``drawing_factory.SHEET_FACTORY_EVENT``
 #: 와 같은 값(글자로 둔다 — 도면 규칙 모듈이 생산 모듈을 읽어 거꾸로 가져오면 돌고 돈다).
 SHEET_FACTORY_CHANGE_EVENT = "DRAWING_SHEET_FACTORY_CHANGED"
@@ -76,9 +78,11 @@ DRAWING_FIX_LINE_LABELS: dict[str, str] = {FIX_STARTED_EVENT: "도면 수정 중
 _RELEVANT_EVENT_TYPES = (
     "PRODUCTION_CHANGE_ACK",
     *_STAGE_MOVE_EVENT_TYPES,
+    *INNER_MOVE_EVENT_TYPES,  # 넘어온 기록 없는 옛 주문의 되짚기가 "안쪽 이동이 있었나"를 본다(답 205)
     "CONSTRUCTION_DATE_CHANGED",
     SHEET_FACTORY_CHANGE_EVENT,
     *DRAWING_FIX_LINE_LABELS,
+    ITEM_CANCEL_EVENT,  # 확정 뒤 품목 취소 — '품목 취소' 한 줄(사장님 2026-12-02 답 204, item_cancel_tag.cancel_line)
 )
 #: 변경 감지가 읽는 이벤트 종류(바깥에서 같은 필터를 쓸 때 이 이름으로 읽는다).
 PRODUCTION_CHANGE_EVENT_TYPES = _RELEVANT_EVENT_TYPES
@@ -96,53 +100,30 @@ def _date_to_md(value: Any) -> str:
     return f"{d.month}/{d.day}"
 
 
-def _parse_drawing_entry_time(entry: dict[str, Any]) -> datetime.datetime | None:
-    """도면 이력 entry 의 기록 시각(naive) 파싱.
-
-    TRANSFER 는 ``transferred_at``, REQUEST_REVISION 은 ``at`` 키를 쓰며 둘 다
-    ``'%Y-%m-%d %H:%M:%S'`` 포맷의 naive 문자열이다(now_utc_naive 기록).
-
-    Args:
-        entry: ``drawing_transfer_history`` 의 단일 항목 dict.
-
-    Returns:
-        파싱된 naive ``datetime`` 또는 파싱 불가 시 ``None``.
-    """
-    if not isinstance(entry, dict):
-        return None
-    raw = entry.get("at") or entry.get("transferred_at")
-    if not isinstance(raw, str) or not raw.strip():
-        return None
-    try:
-        return datetime.datetime.strptime(raw.strip()[:19], _DRAWING_TS_FMT)
-    except ValueError:
-        return None
-
-
 def compute_window_start(
     order: Order, events: list[OrderEvent], user_id: int | None
 ) -> datetime.datetime | None:
-    """주문의 변경 감지 윈도 시작 시각(naive) 계산(사용자 개인별).
+    """주문의 변경 감지 윈도 시작 시각(naive) 계산(사용자 개인별) — 창 시작을 셈하는 곳은 여기 한 곳이다.
 
-    D22(11-11): 지금 생산·시공 단계면 아래 값과 **마지막 생산 진입 시각** 중 늦은 쪽(:func:`_production_entry_floor`)
-    — 컨펌 기다림 동안의 변경은 생산으로 넘어온 뒤 띄우지 않는다. 그 밖의 우선순위: ``user_id`` 본인이 낸 최근 ``PRODUCTION_CHANGE_ACK`` → 최근 생산 진입
-    ``STAGE_CHANGED`` (payload.to ∈ PROD_STAGES 이고 from ∉ PROD_STAGES) →
-    ``erp_stage_updated_at`` → ``created_at``. ``user_id`` 가 None 이면 개인 ack 가 없는
-    것으로 보고 폴백 체인만 사용한다(모든 변경 표시).
+    지금 생산·시공 단계면 **생산으로 넘어온 때**와 ``user_id`` 본인의 마지막 ``PRODUCTION_CHANGE_ACK`` 가운데 늦은 쪽(D22 11-11 — 컨펌
+    기다림 동안의 변경은 띄우지 않는다). 넘어온 때 = 마지막 생산 진입 사건(:func:`_production_entry_floor`), 없으면 남은 흔적으로 짐작
+    (:func:`~foms.services.production.change_entered_at.entered_by_traces`). 마지막 단계 쓰기 시각(``erp_stage_updated_at``)은 제작 완료 ·
+    완료 취소 · 수정 제작도 밀어서 여기서 견주지 않는다(사장님 답 205, 2026-12-02 — 예전엔 그 값이 창을 밀어 그 전 변경이 사라졌다).
+    그 밖 단계(컨펌 등)는 전과 같다: 본인 ack → 최근 파이프라인 진입 ``STAGE_CHANGED`` → ``erp_stage_updated_at`` → ``created_at``.
+    ``user_id`` 가 None 이면 개인 ack 가 없는 것으로 본다(모든 변경 표시).
 
     Args:
-        order: 대상 주문(ORM). ``erp_stage_updated_at``/``created_at`` 폴백에 사용.
-        events: 해당 주문의 ``OrderEvent`` 리스트(정렬 무관).
+        order: 대상 주문(ORM). 단계 · ``erp_stage_updated_at`` · ``created_at`` · ``structured_data`` 를 읽는다.
+        events: 해당 주문의 ``OrderEvent`` 리스트(정렬 무관, :data:`PRODUCTION_CHANGE_EVENT_TYPES`).
         user_id: 현재 사용자 id(개인별 ack 판정). None 이면 개인 ack 없음.
 
     Returns:
         윈도 시작 naive ``datetime`` 또는 폴백도 없으면 ``None``.
     """
-    floor = _production_entry_floor(order, events)
-    window = _window_before_floor(order, events, user_id)
-    if floor is not None and (window is None or floor > window):
-        return floor
-    return window
+    if getattr(order, "erp_stage_code", None) not in _DOWNSTREAM_STAGES:
+        return _window_before_floor(order, events, user_id)
+    entered = _production_entry_floor(order, events) or entered_by_traces(order, events)
+    return max((t for t in (entered, _last_ack_time(events, user_id)) if t is not None), default=None)
 
 
 def _production_entry_floor(order: Order, events: list[OrderEvent]) -> datetime.datetime | None:
@@ -179,7 +160,7 @@ def _last_ack_time(events: list[OrderEvent], user_id: int | None) -> datetime.da
 def _window_before_floor(
     order: Order, events: list[OrderEvent], user_id: int | None
 ) -> datetime.datetime | None:
-    """D22 전 기준선 — 본인 ack → 파이프라인 진입 → ``erp_stage_updated_at`` → ``created_at``."""
+    """생산 · 시공이 아닌 단계(컨펌 등)의 창 — 본인 ack → 파이프라인 진입 → ``erp_stage_updated_at`` → ``created_at``."""
     acked_at = _last_ack_time(events, user_id)
     if acked_at is not None:
         return acked_at
@@ -213,6 +194,8 @@ def _build_change_lists(
       이므로 alerts ⊆ history. 같은 dict 를 두 리스트에 공유한다(읽기 전용).
     - 창 시작과 **같은 때**는 '앞'이다(빠짐). 단 주문의 지금 단계를 만든 단계 쓰기가 같이 남긴 줄(``same_write`` — 표지로 읽는다)은
       같은 때여도 '뒤'이고, 본인이 실제로 확인한 때(``acked_at``)로만 조용해진다 — 창이 그 쓰기의 단계 시각일 수 있어서다.
+    - 도면 이력 줄(초까지만 적힘, ``whole_second``)은 두 창을 초까지 잘라 견주고 같은 초는 '뒤'다 — 들어온 그 초 · 확인한
+      그 초에 들어온 줄도 보인다(``change_entry_time.before_second``, 사장님 답 198).
 
     항목마다 ``at``(바뀐 시각, naive UTC) · ``by_id``(바꾼 사람 id, 모르면 None) · ``by_name``(도면 이력에 적힌
     이름, 없으면 '')을 싣는다 — 생산 첫 화면 '바뀐 것'의 '누가 · 언제'(11-21). 시공일은 이벤트의
@@ -224,15 +207,19 @@ def _build_change_lists(
     alerts: list[dict[str, Any]] = []
     history: list[dict[str, Any]] = []
 
-    def _classify(ts: datetime.datetime, item: dict[str, Any], same_write: bool = False) -> None:
-        if entry_window is not None and (ts < entry_window or (ts == entry_window and not same_write)):
+    def _classify(ts: datetime.datetime, item: dict[str, Any], same_write: bool = False, whole_second: bool = False) -> None:
+        if whole_second:  # 도면 이력 — 초 단위로 견준다(같은 초 = 뒤)
+            before, seen = before_second(ts, entry_window), before_second(ts, ack_window)
+        else:
+            before = entry_window is not None and (ts < entry_window or (ts == entry_window and not same_write))
+            seen_until = acked_at if same_write else ack_window
+            seen = seen_until is not None and ts <= seen_until
+        if before:
             return
         item["at"] = ts
         history.append(item)
-        seen_until = acked_at if same_write else ack_window
-        if seen_until is not None and ts <= seen_until:
-            return
-        alerts.append(item)
+        if not seen:
+            alerts.append(item)
 
     for e in events:
         if e.event_type != "CONSTRUCTION_DATE_CHANGED" or e.created_at is None:
@@ -266,9 +253,14 @@ def _build_change_lists(
         if factory_item is not None:
             _classify(e.created_at, factory_item)
 
+    for e in events:  # 확정 뒤 품목 취소 — 이벤트 줄(초 자르기 없음 · 생산 진입 뒤 것만, D22 그대로)
+        cancel_item = cancel_line(e.payload, sd, e.created_by_user_id) if e.event_type == ITEM_CANCEL_EVENT and e.created_at else None
+        if cancel_item is not None:
+            _classify(e.created_at, cancel_item)
+
     dth = sd.get("drawing_transfer_history")
     for entry in dth if isinstance(dth, list) else []:
-        ts = _parse_drawing_entry_time(entry)
+        ts = parse_entry_time(entry)
         if ts is None:
             continue
         action = str((entry.get("action") or "")).strip().upper()
@@ -297,6 +289,7 @@ def _build_change_lists(
                 "by_name": by_name.strip() if isinstance(by_name, str) else "",
                 **({"targets": targets} if action == "REQUEST_REVISION" or targets else {}),
             },
+            whole_second=True,
         )
     return alerts, history
 

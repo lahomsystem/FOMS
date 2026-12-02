@@ -47,7 +47,9 @@ from foms.services.production.part_card_crew import card_crew
 from foms.services.production.drawing_notes_read import card_note
 from foms.services.production.part_card_state import FINISHED_STATES, claim_notes, inspect_block, order_block, sort_rank
 from foms.services.production.part_mark_rules import MarkSnapshot, mark_payload
+from foms.services.production.restart_card import STOP_WORD
 from foms.services.production.change_tag import card_alerts, change_tag
+from foms.services.production.item_cancel_tag import drop_cancel_lines
 from foms.services.production.steps import REWORK_KEYS, REWORK_STEPS, rework_pick
 from foms.services.production_dashboard_display import _production_material, _production_spec_display
 
@@ -191,11 +193,13 @@ def _prev_name(snap: MarkSnapshot) -> str:
 
 
 def _prev_word(row: Any) -> str:
-    """옛 판 표시 한 줄의 낱말 — '재단 완료(김재단)' · '기본(박재단)'(조립 '조립 없음(최조립)') · '재단 중(이시영 · 김재단 외 1)'(칸 글 — multi-holder Q17 · Q20)."""
+    """옛 판 표시 한 줄의 낱말 — '재단 완료(김재단)' · '기본(박재단)'(조립 '조립 없음(최조립)') · '재단 중(이시영 · 김재단 외 1)'(칸 글 — multi-holder Q17 · Q20).
+    다시 시작으로 닫힌 몫이 있는 완료 줄은 '작업 멈춤(오재단)'(다 끝낸 것이 아니다 — 사장님 2026-12-02 답 196, ``mark_crew.is_stopped``)."""
     label = PRODUCTION_PART_LABELS.get(str(row.part), "")
     snap = MarkSnapshot.from_row(row)
     if snap.seen_key == "done":
-        return f"{label} 완료({_prev_name(snap) or '-'})"
+        word = STOP_WORD if any(mc.is_stopped(m) for m in snap.crew) else f"{label} 완료"
+        return f"{word}({_prev_name(snap) or '-'})"
     if snap.seen_key == "basic":
         return f"{basic_word(str(row.part))}({row.done_by_name or '-'})"
     return f"{label} 중({_prev_name(snap) or '-'})"
@@ -230,9 +234,10 @@ def replaced_info(order_id: int, entry: dict[str, Any], current_keys: set[str], 
     snaps = {key: MarkSnapshot.from_row(r) for key, r in latest.items()}
     prev = {key: {"state": s.seen_key, "name": _prev_name(s) or None} for key, s in snaps.items()}
     mine = latest.get(part)
-    # "옛 도면으로 재단 완료(김재단)" · 기본은 "옛 도면은 기본(박재단)"(D6 ③ — '전 도면'이 '모든 도면'으로 읽혔다)
-    josa = "은" if mine is not None and snaps[part].seen_key == "basic" else "으로"
-    label = f"옛 도면{josa} {_prev_word(mine)}" if mine is not None else "바뀐 도면"
+    word = _prev_word(mine) if mine is not None else ""
+    # "옛 도면으로 재단 완료(김재단)" · 기본은 "옛 도면은 기본(박재단)"(D6 ③ — '전 도면'이 '모든 도면'으로 읽혔다) · 다시 시작으로 닫은 줄은 "옛 도면 작업 멈춤(오재단)"(답 196)
+    josa = "은" if mine is not None and snaps[part].seen_key == "basic" else ("" if word.startswith(STOP_WORD) else "으로")
+    label = f"옛 도면{josa} {word}" if mine is not None else "바뀐 도면"
     return {"label": label, "prev": prev}
 
 
@@ -264,7 +269,7 @@ def _card_state(row: dict[str, Any], entry: dict[str, Any], snap: MarkSnapshot, 
     state = "hand" if hand else snap.seen_key
     crew = card_crew(snap, state, ctx)
     picked_by_me = crew["picked_by_me"]
-    card_block = ctx["blocks"][order_id] or order_block(row, entry, fix=ctx["fix"][order_id])  # 쿼리 0(이미 든 주문 JSON)
+    card_block = ctx["blocks"][order_id] or order_block(row, entry, fix=ctx["fix"][order_id], lead=ctx["lead"])  # 쿼리 0(이미 든 주문 JSON)
     block = None
     if state in ("none", "need"):
         block = card_block or (inspect_block(sd, marks, key) if part == PART_INSPECT else None)
@@ -290,7 +295,7 @@ def build_card(row: dict[str, Any], entry: dict[str, Any], position: tuple[int, 
         entry: 확정 도면 항목.
         position: ``(주문 순서, 장 번호 1부터, 장 수)``.
         marks: :func:`index_marks` 의 자리 사전.
-        ctx: ``{part, mine, writable, user_id, today, by_sheet, current_keys, order_marks, hands, blocks, fix}``.
+        ctx: ``{part, mine, writable, user_id, lead, today, by_sheet, current_keys, order_marks, hands, blocks, fix}``.
 
     Returns:
         카드 dict(주문 · 장 key · 도면 n/N · 품목 · 내 파트 상태 · 이름 · 배지 · 칸 소속 · 다른 파트 · 바뀐 도면) + 3판 칸
@@ -304,8 +309,11 @@ def build_card(row: dict[str, Any], entry: dict[str, Any], position: tuple[int, 
     sd = row.get("structured_data") or {}
     item_label, item_spec, item_color = card_item_parts(sd, entry, row)
     alerts = card_alerts(row.get("home_alerts"), entry, ctx["files"][order_id])  # 바뀐 장에만(답 66 — 요청 · 공장 옮김, 답 99 — 재전달 · 도면팀 줄)
+    alerts = drop_cancel_lines(alerts, row)  # 품목 취소 줄은 카드 표 "화장대 취소"(cancel_tag)가 말한다 — "바뀜"을 또 붙이지 않는다(답 204)
+    chg = change_tag(alerts)  # 원래 도면으로 돌아간 줄([수정 취소] · 반려)만 온 장은 "" = 표 없음(답 207 ①)
     return {
-        "order_id": order_id, "customer_name": row.get("customer_name") or "-", "has_changes": bool(alerts), "chg_text": change_tag(alerts),
+        "order_id": order_id, "customer_name": row.get("customer_name") or "-", "has_changes": bool(chg), "chg_text": chg,
+        "cancel_tag": row.get("item_cancel_tag") or "",  # 품목 하나만 취소된 주문 — 시공일 줄 빨간 표(확인과 상관없이 늘, 사장님 2026-12-02 답 204)
         # 시공일 표(home_date_macros.fph_due) — 행이 이미 가진 값 그대로(새 읽기 없음, 사용자 11-21 "아주 중요한 정보")
         "day_label": row.get("day_label") or "", "day_sub": row.get("day_sub") or "", "day_is_today": bool(row.get("day_is_today")),
         "ship_mark": row.get("ship_mark"),  # 상차 · 희망일 표(사장님 2026-11-25) — 시공일 표 옆

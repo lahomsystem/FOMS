@@ -258,7 +258,7 @@ def api_order_request_revision(order_id):
         except Exception as e:
             logger.warning("production change finalize (revision) failed: %s", e, exc_info=True)
 
-        return jsonify({'success': True, 'message': '도면 수정 요청이 전송되었습니다.'})
+        return jsonify({'success': True, 'message': '도면 수정 요청이 전송됐어요.'})
     except Exception as e:
         db.rollback()
         logger.exception("Request Revision Error: %s", e)
@@ -319,7 +319,7 @@ def api_order_edit_revision_request(order_id):
             title=notification_title(entry, edited=True),
             message=notification_message_prefix(entry)
             + _order_label(order_id, _order_customer_name(s_data))
-            + f" 수정요청 내용을 고쳤습니다. 메모: {entry.get('note') or ''}",
+            + f" 수정요청 내용을 고쳤어요. 메모: {entry.get('note') or ''}",
             created_by_user_id=current_user.id, created_by_name=current_user.name,
         )
         db.add(notif)
@@ -466,7 +466,7 @@ def api_order_cancel_revision_request(order_id):
         # 수정요청취소 알림 → 도면팀. 실패해도 취소는 진행(로그만).
         cancel_notif = None
         try:
-            _msg = _order_label(order_id, _order_customer_name(s_data)) + " 도면 수정요청이 취소되었습니다."
+            _msg = _order_label(order_id, _order_customer_name(s_data)) + " 도면 수정요청이 취소됐어요."
             cancel_notif = Notification(
                 order_id=order_id,
                 notification_type='DRAWING_REVISION_CANCELLED',
@@ -520,7 +520,7 @@ def api_order_cancel_revision_request(order_id):
         status_label = '확정 완료' if restore_status == 'CONFIRMED' else '확정 대기'
         return jsonify({
             'success': True,
-            'message': f'수정 요청이 취소되었습니다. ({status_label} 상태로 복귀)'
+            'message': f'수정 요청이 취소됐어요. ({status_label} 상태로 복귀)'
         })
     except Exception as e:
         if db is not None:

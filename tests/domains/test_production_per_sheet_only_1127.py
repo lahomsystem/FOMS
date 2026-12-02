@@ -46,7 +46,7 @@ from tests.support.production_steps_read import steps_read
 
 ROOT = Path(__file__).resolve().parents[2]
 NODE_CHECK = ROOT / "tests/support/production_per_sheet_only_node_checks.js"
-MSG = "도면이 있는 주문은 도면 화면에서 완료해 주세요."
+MSG = "도면이 있는 주문은 [도면으로 보기]에서 완료해 주세요."
 PARTS = ("cut", "edge", "assemble", "inspect")
 
 

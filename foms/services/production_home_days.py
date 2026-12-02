@@ -32,7 +32,10 @@ from foms.services.production_home_read_model import (
 #: 날짜 탭 왼쪽 띠에 서는 날 수 — **내일부터**(사장님 2026-11-25 "당일은 이미 시공 중 … 내일 부터"). 앞에 '지난 7일'(오늘까지),
 #: 뒤에 '그 뒤' 한 줄씩 붙어 13줄(줄 수는 그대로 — 띠 칸 높이 · 줄 나누기 CSS 가 13줄을 잰다).
 PRODUCTION_HOME_STRIP_DAYS = STRIP_DAYS
-_BAR_ORDER = ('f', 'p', 'w', 'x')  # 막대 색 순서: 완료 · 작업 중 · 미정 · 안 온 도면(도면·컨펌 기다림 · 실측 전)
+_BAR_ORDER = ('f', 'p', 'w', 'x')  # 막대 색 순서: 완료 · 작업 중 · 미정 · 안 온 도면(도면·컨펌 기다림)
+#: '실측 전' 줄만 있는 날의 막대 — 연한 조각 하나(가로 전부, home.css ``rect.is-m`` = 그 줄 바탕과 같은 막힘 옅은 주황 — 사장님 2026-12-02 답 201
+#: "연한 조각 하나를 넣어 주문이 있는 날임을 보이게"). 만들 주문이 섞인 날은 지금 조각 그대로('실측 전' 줄은 조각에서 빠진다 — 답 110).
+PRE_SEG = {'k': 'm', 'x': 0, 'w': 100}
 #: 알림 줄 행의 ``home_view`` — 만들 것 · 기다림 · 제작 완료 어디에도 안 든다. 숫자는 '출고'가 아니라 따로 '시공 N'(:func:`_home_bucket`).
 NOTICE_VIEW = 'notice'
 
@@ -106,8 +109,9 @@ def _home_bucket(key: str, label: str, sub: str, title: str, rows: list[dict[str
     total = len(rows) + len(notice_rows)  # 그 날에 선 줄 수 — 빈 날('없음' · '이 날은 출고가 없어요') 판정 · 처음 여는 장 고르기만
     # "실측 전" 줄(home_pre)은 건수 · 도면 x/n 에는 세되 막대 조각(안 온 도면 = 빨강)에서는 뺀다 — 사장님 2026-12-01 답 110
     # "실측 전 줄은 빨강에서 빼기"(만들 주문이 늦었을 때만 빨강). 기다림 묶음 머리 마감 글도 그 줄뿐이면 안 쓴다(아래).
+    # 그 줄뿐인 날은 막대가 비어 주문이 없는 날처럼 보였다 → 연한 조각 하나(PRE_SEG — 사장님 2026-12-02 답 201, 빨강 · 마감 경고 밖 그대로)
     bar_rows = [r for r in rows if not r.get('home_pre')]
-    segs = _bar_segs(bar_rows) if bar_rows else []
+    segs = _bar_segs(bar_rows) if bar_rows else ([dict(PRE_SEG)] if rows else [])
     # 2공장(설계서 2026-11-23 §4-13 · §4-14, factory_home 이 단 칸 — 2공장 그림이 꺼지면 칸이 없어 지금 그대로): 내 공장 완료가
     # 살아 있는 섞인 주문은 '제작 완료' 묶음으로, 남의 공장 장만 있는 줄은 만들 것 묶음 끝 작은 머리 아래(elsewhere_rows)로.
     make_all = sorted((r for r in rows if r.get('home_view') == 'prod' and not r.get('fac_done')), key=_make_sort_key)

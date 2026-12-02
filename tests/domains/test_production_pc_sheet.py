@@ -254,7 +254,7 @@ def test_막힘은_서버_글_그대로(client, cohort) -> None:
     held = _get(client, hold_id, "cut").get_json()["data"]
     assert {(r["block"] or {}).get("text") for r in held["rows"]} == {"보류 · 자재 기다림"}
     assert {r["act"] for r in held["rows"]} == {None}  # 막힌 미완료 장 = 단추 없음(서버가 늘 409, 셋째 판 1)
-    assert held["rows"][0]["block"]["why"] == "보류된 주문이라 지금은 못 눌러요. 반장에게 보류를 풀어 달라고 해 주세요."
+    assert held["rows"][0]["block"]["why"] == "보류 중인 주문이에요. 작업 시트에서 [보류 해제]를 눌러 주세요."  # 관리자 = [보류 해제] 글(답 193)
     insp = _get(client, oid, "inspect").get_json()["data"]
     assert [r["block"]["text"] for r in insp["rows"]] == ["엣지 · 조립 미완료"] * 2 and {r["act"] for r in insp["rows"]} == {None}
     assert insp["rows"][0]["block"]["why"].startswith("아직 검수할 수 없어요. 엣지(담당 미정) · 조립(담당 미정)")

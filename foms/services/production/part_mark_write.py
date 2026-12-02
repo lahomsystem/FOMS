@@ -37,7 +37,7 @@ from foms.services.orders.drawing_factory import factory_done_entry, has_second_
 from foms.services.production.factory_home import factory_ready
 from foms.services.production.factory_scope import factory_gate
 from foms.services.production.order_card import is_order_key, order_entry
-from foms.services.production.part_access import is_part_admin
+from foms.services.production.part_access import can_revert_completed, is_part_admin
 from foms.services.production.part_constants import (
     MARK_STATE_BASIC,
     MARK_STATE_DONE,
@@ -119,7 +119,7 @@ class MarkRefusal(Exception):
 @dataclass(frozen=True)
 class MarkRequest:
     """한 장 누름 — 주문 · 장 · 파트 · 누름 · 본 상태 · 본 담당(안 보냈으면 :data:`SEEN_BY_UNSET`) · 본 내 몫 · 대상(자리를 내주는
-    사람) · 받는 사람(``to_uid`` — 담당 바꾸기만, 없으면 누른 사람 · 2026-11-28) · '다시 시작' 카드(``restart`` — 2026-12-01 답 98 · 104)."""
+    사람) · 받는 사람(``to_uid`` — 담당 바꾸기만, 없으면 누른 사람 · 2026-11-28)."""
 
     order_id: int
     key: str
@@ -130,7 +130,6 @@ class MarkRequest:
     seen_me: Optional[str] = None
     target_uid: Optional[int] = None
     to_uid: Optional[int] = None
-    restart: bool = False
 
 
 @dataclass(frozen=True)
@@ -200,18 +199,26 @@ def flush_writes(db: Any, writes: list[MarkWrite]) -> None:
         db.execute(insert(OrderEvent), [w.event for w in writes])
 
 
-def restart_writes(order: Order, entry: dict[str, Any], rows: list[Any], user: Any, req: MarkRequest, action: str,
-                   now: datetime.datetime) -> list[MarkWrite]:
-    """'다시 시작' 카드(사장님 2026-12-01 답 98 · 104) — 새 도면 시작 · 같이 작업과 같은 tx 에서 같은 시트 옛 줄의 내 몫을 완료로 닫는 쓰기
-    (:func:`~foms.services.production.restart_card.closing`, 이벤트 ``via: 'restart'``). 몸에 ``restart`` 가 없거나 옛 줄이 없으면 빈 목록."""
-    if not req.restart or action not in RESTART_ACTIONS:
+def restart_writes(order: Order, entry: dict[str, Any], rows: list[Any], user: Any, part: str, action: str,
+                   target: Optional[str], now: datetime.datetime) -> list[MarkWrite]:
+    """옛 도면 작업 기록 닫기 — 새 도면 쓰기와 같은 tx 에서 같은 시트 · 그 파트 옛 줄 몫을 완료로 닫는 쓰기
+    (:func:`~foms.services.production.restart_card.closing`, 이벤트 ``via: 'restart'``).
+
+    * 새 도면 [<파트> 시작] · [<파트> 같이 작업] = 누른 사람 몫만 — '내 공정' 다시 시작 카드(사장님 2026-12-01 답 98 · 104)든 날짜 탭
+      도면 보기든(2026-12-02 답 195 ①).
+    * 새 도면 그 파트가 끝남(``target`` 완료 · 기본 — 누가 끝냈든) = 열린 몫 전부(답 195 ② — 다시 시작 카드가 안 서서 닫을 길이 없었다).
+
+    옛 줄이 없으면 빈 목록(쿼리 0 — 이미 읽은 표시 줄).
+    """
+    finished = target in (MARK_STATE_DONE, MARK_STATE_BASIC)
+    if action not in RESTART_ACTIONS and not finished:
         return []
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
     keys = {e["key"] for e in resolve_final_drawing_files(sd)}
     out = []
-    for row, decision in restart_closing(int(order.id), rows, entry, keys, req.part, user.id, actor_name(user), now,
-                                         file_successor(sd).get(entry["key"], "")):
-        write = plan_write(order, {"key": row.drawing_key, "sheet_id": row.sheet_id}, row, part=req.part, target=decision.target,
+    for row, decision in restart_closing(int(order.id), rows, entry, keys, part, user.id, actor_name(user), now,
+                                         file_successor(sd).get(entry["key"], ""), everyone=finished):
+        write = plan_write(order, {"key": row.drawing_key, "sheet_id": row.sheet_id}, row, part=part, target=decision.target,
                            user=user, action=ACTION_DONE, override=False, decision=decision, now=now)
         write.event["payload"]["via"] = VIA_RESTART
         out.append(write)
@@ -405,8 +412,8 @@ def _decide(db: Any, req: MarkRequest, order: Order, entry: dict[str, Any], rows
         return decision  # 같은 사람 · 같은 결과(멱등) — 막힘을 보지 않고 그대로 성공
     action = decision.action or req.action
     server_mark = {"mark": mark_body(row, req.order_id, req.key, req.part)}
-    gate = (factory_gate(user, sd, entry, action=action, row=row) or order_gate(sd, action, entry)
-            or hand_step_gate(sd, rows, req.part))
+    gate = (factory_gate(user, sd, entry, action=action, row=row)
+            or order_gate(sd, action, entry, lead=can_revert_completed(user)) or hand_step_gate(sd, rows, req.part))
     if gate is not None:
         raise MarkRefusal.from_gate(gate, server_mark)
     if giving and decision.kind != DECISION_CONFLICT and not can_receive(taker, req.part, sheet_factory(sd, entry)):
@@ -444,7 +451,7 @@ def mark_one(db: Any, user: Any, admin: bool, req: MarkRequest, *, dry: bool = F
     action = decision.action or req.action
     write = plan_write(order, entry, row, part=req.part, target=decision.target, user=user, action=action,
                        override=decision.override, decision=decision, now=now)
-    closes = restart_writes(order, entry, rows, user, req, action, now) if not dry else []  # '다시 시작' — 옛 줄 내 몫 닫기(답 104)
+    closes = restart_writes(order, entry, rows, user, req.part, action, decision.target, now) if not dry else []  # 옛 도면 기록 닫기(답 104 · 195)
     if not dry:
         flush_writes(db, [write, *closes])
     starting = set()

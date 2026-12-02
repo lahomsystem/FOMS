@@ -226,6 +226,15 @@ def _workers_stop(ntype: str, text: Callable[[_Case, Iterable[int]], tuple[str, 
     return run
 
 
+def _item_cancelled(c: _Case) -> None:
+    """#10 품목 취소 — 이번 취소로 확정 도면에서 빠지는 장(재료 ``drawing_keys``)을 작업하던 사람에게(사장님 2026-12-02 답 217 ①,
+    설계서 §4-9 의 3 "도면을 알 수 있으면 그 도면만으로 좁힌다"). 빠지는 장이 없으면(품목과 안 이어진 도면) 그 주문 도면을 작업 중인 사람
+    모두 — 예전처럼. 빠지는 장은 지금 도면에 없어 번호가 없다(글은 번호 없이 같다).
+    """
+    for uid, nums in people(c.marks, c.material_keys() or c.numbers, done=False).items():
+        c.add(uid, T.STOP_CANCELLED, T.stop_cancelled(c.scene(), item=True), numbers=nums)
+
+
 def _hold_released(c: _Case) -> None:
     pending = c.sent(T.STOP_HOLD, open_only=True)
     for rows in pending.values():
@@ -267,7 +276,7 @@ _RULES: dict[str, Callable[[_Case], None]] = {
     "hold": _workers_stop(T.STOP_HOLD, lambda c, _n: T.stop_hold(c.scene(), reason=str(c.m.get("reason") or ""))),
     "hold_released": _hold_released,
     "cancelled": _workers_stop(T.STOP_CANCELLED, lambda c, _n: T.stop_cancelled(c.scene())),
-    "item_cancelled": _workers_stop(T.STOP_CANCELLED, lambda c, _n: T.stop_cancelled(c.scene(), item=True)),
+    "item_cancelled": _item_cancelled,
     "factory_moved": _workers_stop(
         T.STOP_FACTORY, lambda c, nums: T.stop_factory(c.scene(nums), factory=c.m.get("to_factory")), picked=True),
     "date_changed": _date_changed,

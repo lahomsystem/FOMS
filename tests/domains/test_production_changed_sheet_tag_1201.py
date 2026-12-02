@@ -39,6 +39,7 @@ from tests.support.drawing_fix_transfer_seed import (  # noqa: F401  quiet · te
 )
 
 CHANGED = "도면 바뀜"
+REVISING = "도면 수정 중"  # 새 도면이 오기 전 [수정 시작]만 온 장(사장님 2026-12-02 답 194)
 
 
 def _on_board(oid: int) -> None:
@@ -102,7 +103,8 @@ def test_control_lines_that_do_not_know_the_sheet_still_mark_every_sheet():
     event = OrderEvent(order_id=1, event_type="DRAWING_FIX_STARTED", payload={"numbers": [2], "by_name": "김도면"})  # 열쇠 없는 옛 줄
     item = _drawing_fix_item(event)
     assert item is not None and "targets" not in item
-    assert all(change_tag(ct.card_alerts([item], e, entries)) == CHANGED for e in entries)
+    # [수정 시작] 줄만 온 장 = "도면 수정 중"(사장님 2026-12-02 답 194 — 전에는 '도면 바뀜'), 열쇠 없는 옛 줄이라 모든 장
+    assert all(change_tag(ct.card_alerts([item], e, entries)) == REVISING for e in entries)
     date = {"kind": "construction_date", "label": "시공일 변경"}
     assert all(change_tag(ct.card_alerts([date], e, entries)) == "시공일 바뀜" for e in entries)  # 시공일 = 주문 전체
 
@@ -124,4 +126,4 @@ def test_targets_from_sent_files_and_successor_chain():
     event = OrderEvent(order_id=1, event_type="DRAWING_FIX_STARTED", payload={"numbers": [2], "idents": ["sheet:s1"], "by_name": "김도면"})
     item = _drawing_fix_item(event, moved)
     entries = sd["drawing_current_files"]
-    assert [change_tag(ct.card_alerts([item], e, entries)) for e in entries] == ["", CHANGED, ""]  # 이어받은 장에만
+    assert [change_tag(ct.card_alerts([item], e, entries)) for e in entries] == ["", REVISING, ""]  # 이어받은 장에만(글 = 답 194)

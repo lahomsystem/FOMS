@@ -4,6 +4,8 @@
 순수 계산 · 쿼리 0. 표 자리는 시공일 줄(``home_parts.html`` ``.pp-duerow``) — 이름 줄에 두면 긴 표가 손님 이름을 밀어낸다.
 영업 수정 요청 줄만 온 주문은 "도면 수정 중"(UI 평가 G12, 2026-11-29 — 도면은 아직 안 바뀌었는데 "도면 바뀜"이면 새 도면이 온 줄 안다.
 카드 막힌 칸 '도면 수정 중'과 같은 말). '바뀐 것' 탭 줄 글은 단추와 같은 '도면 수정 요청'(D6 ④, 2026-11-29).
+도면팀이 [수정 시작]만 누른 장도 같은 규칙(사장님 2026-12-02 답 194 "'도면 수정 중'으로") — 새 도면이 오기 전까지는 "도면 수정 중",
+새 도면(재전달 줄)이 오면 "도면 바뀜". [수정 취소]만 누른 장 · 공장 요청을 반려한 장은 원래 도면으로 돌아간 장이라 표가 없다(답 207 ①).
 여럿이 바뀌면 "도면 외 1건 바뀜" 대신 바뀐 것 이름을 다 적는다 — "도면 · 시공일 바뀜"(D6 ②, 같은 이름은 한 번).
 
 표는 바뀐 장에만(사장님 2026-11-29 답 66): 어느 장인지 아는 줄(영업 수정 요청 · 장 공장 옮김 — 줄의 ``targets`` = 장 열쇠
@@ -27,17 +29,49 @@ CHANGE_TAG_NOUNS: dict[str, str] = {"construction_date": "시공일", "drawing":
 REVISION_REQUEST_LABEL = "도면 수정 요청"
 #: 영업 수정 요청 줄만 온 주문의 표(G12).
 REVISION_TAG = "도면 수정 중"
+#: 도면팀 [수정 시작] 줄의 '바뀐 것' 글 — ``production_change_alerts.DRAWING_FIX_LINE_LABELS`` 의 [수정 시작] 값과 같은 글(그 모듈이 이
+#: 모듈을 읽어 거꾸로 가져오면 돌고 돈다 — 둘이 같은지는 시험이 본다).
+FIX_STARTED_LABEL = "도면 수정 중"
+#: 아직 새 도면이 안 온 줄(영업 수정 요청 · 도면팀 [수정 시작]) — 이 줄만 온 장은 :data:`REVISION_TAG`(G12 · 답 194).
+WAITING_LABELS: tuple[str, ...] = (REVISION_REQUEST_LABEL, FIX_STARTED_LABEL)
+#: 도면팀 [수정 취소] · 공장 요청 [요청 반려] 줄의 '바뀐 것' 글 — ``DRAWING_FIX_LINE_LABELS`` 의 두 값과 같은 글(위와 같은 까닭 · 시험이 본다).
+FIX_STOPPED_LABEL = "도면 수정 취소"
+FIX_REJECTED_LABEL = "도면 수정 요청 반려"
+#: 새 도면 없이 원래 도면으로 돌아간 줄 — 카드 표를 짓지 않는다(사장님 2026-12-02 답 207 ① "취소 · 반려한 장은 표 빼기",
+#: '바뀐 것' 탭 줄은 그대로). [수정 취소]는 그보다 먼저 온 [수정 시작] 줄도 같이 지운다(그 수정이 취소됐다).
+BACK_LABELS: tuple[str, ...] = (FIX_STOPPED_LABEL, FIX_REJECTED_LABEL)
+
+
+def tag_items(alerts: Any) -> list[dict[str, Any]]:
+    """카드 표를 짓는 줄 — :data:`BACK_LABELS` 줄과 [수정 취소]보다 먼저 온(목록에서 뒤) [수정 시작] 줄을 뺀다(답 207 ①).
+
+    목록은 가장 새 줄이 앞이다(``home_alerts`` 차례 · :func:`card_alerts` 가 그대로 둔다). 다시 [수정 시작]을 누른 줄 · 영업 수정 요청 ·
+    재전달 · 시공일 · 공장 줄은 그대로 남는다.
+    """
+    out: list[dict[str, Any]] = []
+    stopped = False
+    for item in alerts or []:
+        if not isinstance(item, dict):
+            continue
+        label = item.get("label") if item.get("kind") == "drawing" else None
+        stopped = stopped or label == FIX_STOPPED_LABEL
+        if label in BACK_LABELS or (stopped and label == FIX_STARTED_LABEL):
+            continue
+        out.append(item)
+    return out
 
 
 def change_tag(alerts: Any) -> str:
-    """ "시공일 바뀜" · "도면 바뀜", 여럿이면 "도면 · 시공일 바뀜"(가장 새 줄 차례 · 같은 이름은 한 번). 영업 수정 요청 줄만이면 "도면 수정 중".
+    """ "시공일 바뀜" · "도면 바뀜", 여럿이면 "도면 · 시공일 바뀜"(가장 새 줄 차례 · 같은 이름은 한 번). 새 도면이 아직 안 온 줄
+    (영업 수정 요청 · 도면팀 [수정 시작] — :data:`WAITING_LABELS`)만이면 "도면 수정 중". 원래 도면으로 돌아간 줄은 셈하지 않는다
+    (:func:`tag_items` — 그 줄만 온 장은 "").
 
     이름을 모르는 줄만 있으면 지금 글 "바뀜", 줄이 없으면 "".
     """
-    items = [a for a in (alerts or []) if isinstance(a, dict)]
+    items = tag_items(alerts)
     if not items:
         return ""
-    if all(a.get("kind") == "drawing" and a.get("label") == REVISION_REQUEST_LABEL for a in items):
+    if all(a.get("kind") == "drawing" and a.get("label") in WAITING_LABELS for a in items):
         return REVISION_TAG
     nouns = list(dict.fromkeys(CHANGE_TAG_NOUNS[a.get("kind")] for a in items if a.get("kind") in CHANGE_TAG_NOUNS))
     return f"{' · '.join(nouns)} 바뀜" if nouns else "바뀜"
@@ -142,5 +176,6 @@ def card_alerts(alerts: Any, entry: dict[str, Any], entries: Iterable[dict[str, 
     return out
 
 
-__all__ = ["CHANGE_TAG_NOUNS", "REVISION_REQUEST_LABEL", "REVISION_TAG", "card_alerts", "change_tag", "factory_targets",
-           "fix_line_targets", "follow_idents", "revision_targets", "successor_idents", "transfer_targets"]
+__all__ = ["BACK_LABELS", "CHANGE_TAG_NOUNS", "FIX_REJECTED_LABEL", "FIX_STARTED_LABEL", "FIX_STOPPED_LABEL", "REVISION_REQUEST_LABEL",
+           "REVISION_TAG", "WAITING_LABELS", "card_alerts", "change_tag", "factory_targets", "fix_line_targets", "follow_idents",
+           "revision_targets", "successor_idents", "tag_items", "transfer_targets"]

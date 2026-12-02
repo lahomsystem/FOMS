@@ -1,7 +1,8 @@
 """영업 수정 요청의 '도면 수정 중' 표 — 요청한 장에만(사장님 2026-12-01 답 124 "요청한 장에만").
 
 지금 동작을 잰 것(관리자 계정으로 같은 요청 줄 · 도면팀 [수정 시작] · 반영 완료 체크 · 그 장 재전달 — 진짜 API):
-① 요청 직후 = 도면 2 에만 '도면 수정 중'(답 66 이 이미 고침) ② [수정 시작] 뒤 = 도면 2 에만 '도면 바뀜'(도면팀 줄이 섞임) ③ 마법사 시트 새 판으로
+① 요청 직후 = 도면 2 에만 '도면 수정 중'(답 66 이 이미 고침) ② [수정 시작] 뒤 = 도면 2 에만 '도면 수정 중'(12-02 답 194 — 전에는 도면팀 줄이
+섞여 '도면 바뀜') ③ 마법사 시트 새 판으로
 다시 보내면 = 도면 2 에만 '도면 바뀜'. 어긋난 때는 하나 — ③ 그 장을 **직접 올린 파일로 바꿔** 보내면 요청 줄의 장 열쇠(sheet:s1)가 지금 장
 어느 것에도 안 맞아 '주문 전체'로 읽혀 도면 1 · 3 에도 '도면 수정 중'이 붙었다. 이제 요청 줄도 파일 이어받기(``drawing_fix.file_successor``)를
 따라 새 파일 카드에만 붙는다. 대조군: 대상을 안 고른 요청은 지금처럼 모든 장 · 시트 새 판 길은 그대로.
@@ -48,7 +49,7 @@ def test_after_resend_request_tag_is_not_spread_to_other_sheets(client, quiet, t
     oid = make_order(3, assignees=(team.drawer.id,))
     _on_board(oid)
     _request_fix_and_check(client, team, oid)
-    assert _tags(oid, "cut") == {1: NONE, 2: (True, CHANGED), 3: NONE}  # ② [수정 시작] 뒤 — 그 장에만
+    assert _tags(oid, "cut") == {1: NONE, 2: (True, REVISION_TAG), 3: NONE}  # ② [수정 시작] 뒤 — 그 장에만, 새 도면 전이라 '도면 수정 중'(답 194)
     if how == "sheet":
         sent = send(client, "drawing", oid, "s1")
     else:  # 그 장을 직접 올린 파일로 바꿔 보냄(장 열쇠 sheet:s1 → file:…new.pdf)

@@ -66,6 +66,8 @@
 .foms-prod-page__badge { padding: 4px 10px; border-radius: 999px; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 800; color: #fff; background: var(--fpp-text3); white-space: nowrap; }
 .foms-prod-page__badge--hold { background: var(--fpp-hold-50); color: var(--fpp-hold-700); }
 .foms-prod-page__badge--rework { background: var(--fpp-danger); }
+/* 품목 하나만 확정 뒤 취소된 주문 '화장대 취소'(사장님 2026-12-02 답 204) — '수정 제작'과 같은 빨간 표 */
+.foms-prod-page__badge--cancel { background: var(--fpp-danger); }
 .foms-prod-page__badge--drawing { background: var(--fpp-hold-50); color: var(--fpp-hold-700); } /* 도면 수정 중 = 막힘(G6 — 옛 남색) */
 .foms-prod-page__sp { flex: 1; }
 
@@ -195,6 +197,8 @@
 .foms-prod-page__item { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 4px 0; font-size: calc(16px * var(--foms-fs, 1)); }
 .foms-prod-page__item span:first-child { font-weight: 700; }
 .foms-prod-page__item span:last-child { margin-left: auto; color: var(--fpp-text2); text-align: right; }
+/* 확정 뒤 취소한 품목(답 204) — 치수 그대로 흐린 글에 빨간 줄(이미 자른 판을 골라낼 수 있게, 시안 .is-x) */
+.foms-prod-page__item.is-x span { color: var(--fpp-text3); text-decoration: line-through 2px var(--fpp-danger); }
 .foms-prod-page__clr { margin: 6px 0 0; font-size: calc(14px * var(--foms-fs, 1)); color: var(--fpp-text3); }
 .foms-prod-page__muted { margin: 0; font-size: calc(15px * var(--foms-fs, 1)); color: var(--fpp-text3); align-self: center; }
 .foms-prod-page__notes { margin: 0; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; color: var(--fpp-danger); white-space: pre-wrap; }

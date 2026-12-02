@@ -17,12 +17,13 @@ import time
 from typing import Any
 
 from foms.services.feature_flags import pointer_hint
+from foms.services.production.change_more import attach_change_lines
 from foms.services.orders.construction_dates import all_construction_dates
 from foms.services.production.home_step_panel import _hold_reason, _prev_line, _run_start_text
 from foms.services.production.late_rule import production_late_view
 from foms.services.production.part_access import VIEW_NONE, part_view_mode, steps_lock
 from foms.services.production.part_holders import attach_part_holders
-from foms.services.production.ship_dates import SHIP_WISH, build_day, row_due
+from foms.services.production.ship_dates import build_day, row_due, wish_text
 from foms.services.production.write_access import can_ack_production_change, can_write_production
 from foms.services.production_home_read_model import (
     production_home_queue_key,
@@ -143,9 +144,9 @@ def pc_due(row: dict[str, Any], today: datetime.date) -> dict[str, Any]:
     """
     build, more = _due_day(row, today)
     mark = row.get('ship_mark')
-    if build is None and mark and mark.get('k') == SHIP_WISH:
-        return {'md': f"희망 {mark['md']}", 'rel': '', 'state': 'none', 'more': 0, 'prev': '', 'day': row_due(row), 'mark': None,
-                'wish': True}
+    wish = wish_text(mark) if build is None else ''  # '희망 12/3' 글은 ship_dates 한 곳(답 200 — 늦음 글 · 작업 시트 · 인쇄지와 같은 글)
+    if wish:
+        return {'md': wish, 'rel': '', 'state': 'none', 'more': 0, 'prev': '', 'day': row_due(row), 'mark': None, 'wish': True}
     if build is None:
         return {'md': '시공일 없음', 'rel': '', 'state': 'none', 'more': 0, 'prev': '', 'day': row_due(row), 'mark': mark}
     rel, state = _rel(build, today)
@@ -204,18 +205,22 @@ def late_of(row: dict[str, Any], today: datetime.date) -> dict[str, Any]:
 def attach_late_rows(rows: list[dict[str, Any]], today: datetime.date) -> None:
     """태블릿 · 폰 날짜 줄의 늦음 글(UI 평가 B1, 2026-11-28) — PC 줄과 같은 값 · 같은 글(``pc_late``)만 단다(쿼리 0, 이미 읽은 행).
 
-    PC 응답은 :func:`attach_pc_rows` 가 같은 값을 단다. 단계 칸 아래 작은 글("늦음 — 내일 시공, 아직 재단", home_date_macros.fph_row).
+    PC 응답은 :func:`attach_pc_rows` 가 같은 값을 단다. 단계 칸 아래 작은 글("늦음 — 내일 시공, 아직 재단 단계", home_date_macros.fph_row).
     """
     for row in rows:
         row['pc_late'] = late_of(row, today)
 
 
-def attach_pc_rows(rows: list[dict[str, Any]], today: datetime.date) -> None:
+def attach_pc_rows(rows: list[dict[str, Any]], today: datetime.date, *, tag_slot: bool | None = None) -> None:
     """PC 줄 값을 행마다 단다 — ``pc_due`` · ``pc_late`` · ``pc_steps`` · ``pc_status_sub`` · ``pc_status_tip`` · ``pc_prev``.
 
     이미 읽은 행(``structured_data`` · ``home_steps`` · ``run_started_at``)만 쓴다(쿼리 0). PC 응답에서만 부른다.
+    ``tag_slot`` = 이 응답의 PC 줄이 품목 취소 표 '화장대 취소'를 그리는 날짜 탭 줄인지(사장님 2026-12-02 답 218 "PC 날짜 줄") — 주면
+    행에 ``pc_tag_slot`` 으로 적고, 안 주면(장 사본 다시 셈) 행에 적힌 값 그대로.
     """
     for row in rows:
+        if tag_slot is not None:
+            row['pc_tag_slot'] = tag_slot
         due = pc_due(row, today)
         late = late_of(row, today)  # 기준 날 = pc_due 의 day(같은 row_due)
         row['pc_due'] = due
@@ -226,6 +231,8 @@ def attach_pc_rows(rows: list[dict[str, Any]], today: datetime.date) -> None:
         row['pc_status_tip'] = f"제작 시작 {started}" if started else ''
         row['pc_prev'] = _prev_parts(row)
         row['pc_hold_reason'] = _hold_reason(row.get('structured_data') or {}) if row.get('hold_active') else ''
+        if row.get('item_cancel_tag') and row.get('home_alerts'):  # 표가 없는 PC 줄(찾기 · 내 공정)은 바뀐 글에 품목 취소 줄을 되살린다(답 204 · 218)
+            attach_change_lines(row, row['home_alerts'])
 
 
 def pc_row_view(order_id: int, sd: dict[str, Any], construction_date: Any, marks: list[Any], run_started_at: Any,

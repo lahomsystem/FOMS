@@ -175,11 +175,12 @@ def production_home_day_plain(day: Any, today: datetime.date) -> str:
 def _load_mark(mark: dict[str, Any], load: datetime.date, build: Any, today: datetime.date) -> dict[str, Any]:
     """상차 예정일이 적힌 지방 주문의 상차일 표 — 남은 날을 상차일로 센다(사장님 2026-11-27 "상차일 기준으로 바꾸기" ·
     "지방은 무조건 상차일 기준": 상차일이 시공일보다 늦어 시공일 장에 선 주문도). ``sub`` = 남은 날 글, ``state`` = 표 색
-    ('today' · 'past' · ''), ``build_md`` = 남은 날을 뺀 시공일 표 글(시공일이 없으면 '') — 상차일이 지났으면 다른 주문처럼 '내일 11/30 (월)'
-    (사장님 2026-12-01 답 109). 행의 ``day_label`` · ``day_sub`` · 장 · 정렬 · 늦음 판정은 그대로(PC 는 이 값을 안 읽는다)."""
+    ('today' · 'past' · ''), ``build_md`` = 남은 날을 뺀 시공일 표 글(시공일이 없으면 '') — 상차일이 지났거나 오늘이면 다른 주문처럼
+    '내일 11/30 (월)'(사장님 2026-12-01 답 109 · 2026-12-02 답 201 "상차일 오늘도 '내일' 칩"). 행의 ``day_label`` · ``day_sub`` · 장 · 정렬 ·
+    늦음 판정은 그대로(PC 는 이 값을 안 읽는다)."""
     word = _day_count(load, today)
     state = 'today' if word == '오늘' else ('past' if word.endswith('지남') else '')
-    md = production_home_day(build, today)['label'] if state == 'past' and build else production_home_day_plain(build, today)
+    md = production_home_day(build, today)['label'] if state and build else production_home_day_plain(build, today)
     return {**mark, 'sub': word, 'state': state, 'build_md': md}
 
 
@@ -475,6 +476,7 @@ def build_production_home(
         row['search_text'] = ' '.join(
             str(part) for part in (
                 row.get('customer_name'), f"#{row['id']}", row.get('v3_product_label'),
+                *(row.get('item_cancel_names') or ()),  # 확정 뒤 취소한 품목 이름으로도 찾는다(답 204 — 품목 글에서는 빠졌다)
                 row.get('address'), row.get('phone'), big,
             ) if part
         ).lower()

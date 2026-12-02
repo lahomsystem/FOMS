@@ -19,8 +19,8 @@ from foms.services.production.part_mark_gates import (
     DRAWING_REVISING,
     HOLD_ACTIVE,
     REVISING_MESSAGE,
-    HOLD_MESSAGE,
     hand_step_gate,
+    hold_message,
     inspect_gate,
 )
 from foms.services.production.part_mark_rules import MarkSnapshot
@@ -40,7 +40,7 @@ def _hold_reason(sd: Any) -> str:
 
 
 def order_block(row: dict[str, Any], entry: Optional[dict[str, Any]] = None, *,
-                fix: Optional[Block] = None) -> Optional[dict[str, str]]:
+                fix: Optional[Block] = None, lead: bool = False) -> Optional[dict[str, str]]:
     """주문 전체가 막혔는지(B4) — 보류 · 도면 고치는 중. 칸 글 · 까닭 글 · 서버 코드. ``entry`` 를 주면 그 장의 막힘(도면별 포함).
 
     도면별 막힘(2026-11-25 설계서 §3-3 — 생산 단계 대상을 고른 영업 요청 · 고치는 중 · 공장 요청)은 그 장만 같은 모양 · 같은 글
@@ -51,6 +51,7 @@ def order_block(row: dict[str, Any], entry: Optional[dict[str, Any]] = None, *,
         row: 첫 화면 행(``hold_active`` · ``structured_data``).
         entry: 확정 도면 항목(카드 한 장) — None 이면 주문 통째만 본다(공정 줄 · PC 창 머리).
         fix: 이 주문의 :func:`~foms.services.orders.drawing_fix.blocked` 를 이미 계산했으면 그 값(카드마다 다시 안 셈).
+        lead: 보는 사람이 보류를 풀 수 있는지 — 보류 까닭 글만 가른다(답 193, :func:`~part_mark_gates.hold_message`).
 
     Returns:
         ``{kind, text, why, code}`` 또는 None. 보류 글은 "보류 · 자재 기다림"(사유 없으면 "보류").
@@ -58,7 +59,7 @@ def order_block(row: dict[str, Any], entry: Optional[dict[str, Any]] = None, *,
     sd = row.get("structured_data") or {}
     if row.get("hold_active"):
         reason = _hold_reason(sd)
-        return {"kind": BLOCK_HOLD, "text": f"보류 · {reason}" if reason else "보류", "why": HOLD_MESSAGE,
+        return {"kind": BLOCK_HOLD, "text": f"보류 · {reason}" if reason else "보류", "why": hold_message(lead),
                 "code": HOLD_ACTIVE}
     if drawing_revision_in_progress(sd) or (entry is not None and entry_blocked(fix if fix is not None else blocked(sd), entry)):
         return {"kind": BLOCK_REVISE, "text": "도면 수정 중", "why": REVISING_MESSAGE, "code": DRAWING_REVISING}

@@ -25,6 +25,7 @@ from models import User
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.team_labels import team_label
 from foms.services.production.change_more import attach_change_lines
+from foms.services.production.item_cancel_tag import line_alerts
 from foms.services.production_home_read_model import production_home_inbox
 
 __all__ = [
@@ -156,10 +157,11 @@ def production_home_attach_change_by(db: Any, rows: list[dict[str, Any]], now: d
     """찾기 탭 바뀐 줄에 '누가 · 언제'를 넣는다("시공일 변경 11/10 → 11/12 · 영업 서하나 · 2시간 전 · 그 외 1건").
 
     맨 앞(가장 최근) 변경 한 건의 사람만 읽는다 — 쿼리 1회(바뀐 주문이 없거나 사람 기록이 없으면 0). PC 찾기 줄([그 외 n건] 단추,
-    ``home_pc_macros._who``)도 같은 '누가 · 언제'가 앞 글에 붙는다(``change_head``).
+    ``home_pc_macros._who``)도 같은 '누가 · 언제'가 앞 글에 붙는다(``change_head``). 맨 앞 줄 = 줄 글 재료(``line_alerts`` — 표가 선
+    태블릿 · 폰 줄은 품목 취소 줄을 뺀다, 답 204)의 맨 앞이다.
     """
     now = now or now_utc_naive()
-    changed = [row for row in rows if row.get("home_alerts")]
-    people = _load_people(db, [row["home_alerts"][0] for row in changed])
-    for row in changed:
-        attach_change_lines(row, row["home_alerts"], by=_by_text(row["home_alerts"][0], people, now))
+    changed = [(row, line_alerts(row, row["home_alerts"])) for row in rows if row.get("home_alerts")]
+    people = _load_people(db, [shown[0] for _row, shown in changed if shown])
+    for row, shown in changed:
+        attach_change_lines(row, row["home_alerts"], by=_by_text(shown[0], people, now) if shown else "")
