@@ -167,7 +167,7 @@ def test_user_without_approve_right_confirms_but_approve_is_403(client):
 
 
 # ── ⑦ 확정 뒤 재수정의 재확정 ────────────────────────────────────────────────
-def test_reconfirm_after_production_cannot_predict_approve():
+def test_reconfirm_after_production_cannot_predict_approve(app):
     user = _user("ok_g")
     oid = _order(stage="PRODUCTION", drawing_status="TRANSFERRED")
     order = db_session.get(Order, oid)
@@ -182,7 +182,7 @@ def test_predict_true_on_drawing_and_confirm_stage():
         assert can_approve_after_confirm(user, order, order.structured_data) is True, stage
 
 
-def test_predict_false_for_production_team_user():
+def test_predict_false_for_production_team_user(app):
     user = _user("ok_g3", role="STAFF", team="PRODUCTION")
     oid = _order()
     order = db_session.get(Order, oid)
