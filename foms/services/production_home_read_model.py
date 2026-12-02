@@ -476,6 +476,7 @@ def build_production_home(
         row['search_text'] = ' '.join(
             str(part) for part in (
                 row.get('customer_name'), f"#{row['id']}", row.get('v3_product_label'),
+                *(row.get('item_cancel_names') or ()),  # 확정 뒤 취소한 품목 이름으로도 찾는다(답 204 — 품목 글에서는 빠졌다)
                 row.get('address'), row.get('phone'), big,
             ) if part
         ).lower()
