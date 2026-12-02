@@ -33,6 +33,8 @@ CSS = ROOT / "static/css/contexts/production"
 TPL = ROOT / "templates/production"
 HOME = "/erp/production/home"
 PIN = "20261202p"
+#: home.css 는 그 뒤 품목 취소 표(사장님 답 204 — 남은 공정 · 찾기 줄 표 꼴)가 한 번 더 올렸다(pc.css 는 그대로).
+HOME_PIN = "20261202q"
 
 
 def _pc_pane(client, key: str) -> str:
@@ -104,7 +106,7 @@ def test_light_piece_color_is_existing_wait_tint():
     for other in ("#f7f8fa", "#f3f4ff", "#f59e0b", "#b91c1c", "#7c2d12"):  # 막대 바탕 · 고른 줄 바탕 · 미정 · 빨강 · 막힘 짙은 주황
         normal, deu, pro = pair_distances(hex_rgb(light), hex_rgb(other))
         assert normal >= 10 and deu >= 6 and pro >= 6, (other, round(normal, 1), round(deu, 1), round(pro, 1))
-    assert f"css/contexts/production/home.css') }}}}?v={PIN}" in (TPL / "partials/home_styles.html").read_text(encoding="utf-8")
+    assert f"css/contexts/production/home.css') }}}}?v={HOME_PIN}" in (TPL / "partials/home_styles.html").read_text(encoding="utf-8")
 
 
 def test_tablet_strip_draws_light_piece(client, monkeypatch):

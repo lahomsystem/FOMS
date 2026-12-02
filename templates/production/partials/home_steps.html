@@ -12,7 +12,9 @@
    지방 상차 주문(r.ship_mark.sub, 사장님 2026-11-27 "지방은 무조건 상차일 기준")은 줄 시공 칸 · 곧 올 것 날 칸이 날짜 탭과 같은 글 —
    시공일은 날만, 뒤에 상차 표(fph_ship) '상차 11/27 내일'(남은 날 · 색 = 상차일). 줄 순서는 그대로(출고일 순).
    희망일로 놓인 협력사 주문(시공일 미확정)은 줄 시공 칸 · 곧 올 것 날 칸이 날짜 줄과 같은 "희망 12/3"(fph_wish_md — 사장님 2026-12-02 답 200,
-   옛 "시공 시공일 없음"). #}{% from 'production/partials/home_date_macros.html' import home_href, fph_ship, fph_wish_md %}
+   옛 "시공 시공일 없음").
+   품목 하나만 확정 뒤 취소된 주문(r.item_cancel_tag, 사장님 2026-12-02 답 204)은 품목 글 맨 앞에 날짜 줄과 같은 빨간 표 '화장대 취소'(확인과 상관없이 늘) —
+   바뀐 글(r.change_line)은 그 줄을 뺀 것이라 비면 안 그린다. #}{% from 'production/partials/home_date_macros.html' import home_href, fph_ship, fph_wish_md %}
 {% set _on = step_pin or (queues.queues[0].key if queues.queues else '') %}<div class="fph-steptabs" role="tablist" aria-label="공정"{% if step_pin %} data-foms-home-step-pin="{{ step_pin }}"{% endif %}{% if step_panel %} data-foms-step-base="{{ home_href('steps') }}"{% endif %}>
   {% for q in queues.queues %}
   <button type="button" class="fph-steptab{% if q.key == _on %} is-on{% endif %}" role="tab" data-foms-home-steptab="{{ q.key }}" aria-selected="{{ 'true' if q.key == _on else 'false' }}" aria-controls="fph-q-{{ q.key }}">{{ q.label }} <small>{{ q.count }}</small></button>
@@ -25,7 +27,7 @@
     <span class="fph-qr__n">{{ loop.index }}</span>
     <a class="fph-qr__who" href="{% if step_panel %}{{ home_href('steps', order=r.id) }}" data-foms-erp-no-shell="1" data-foms-step-sheet="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}{% else %}{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}{% endif %}">
       <div class="fph-qr__ln"><b>{{ r.customer_name }} <small>#{{ r.id }}</small></b>{% if step_panel and r.hold_active %}<span class="fph-qr__holdtag">보류</span>{% elif step_panel and r.revise_block %}<span class="fph-qr__holdtag">{{ r.revise_block.text }}</span>{% elif step_panel and r.step_block %}<span class="fph-qr__holdtag is-{{ r.step_block.kind }}">{{ r.step_block.text | factory_chips }}</span>{% endif %}{% if r.by_parts %}<span class="fph-qr__by">{% for p in r.by_parts %}<span class="fph-by is-{{ p.k }}"><i>{{ p.label }}</i> {{ p.name }}</span>{% if not loop.last %} {% endif %}{% endfor %}</span>{% endif %}</div>
-      <span>{{ r.v3_product_label or '품목 없음' }}{% if r.v3_material %} · {{ r.v3_material }}{% endif %}{% if r.has_changes %} · <em>{{ r.change_line }}</em>{% endif %}</span>
+      <span>{% if r.item_cancel_tag %}<em class="fph-rwk">{{ r.item_cancel_tag }}</em> {% endif %}{{ r.v3_product_label or '품목 없음' }}{% if r.v3_material %} · {{ r.v3_material }}{% endif %}{% if r.has_changes and r.change_line %} · <em>{{ r.change_line }}</em>{% endif %}</span>
     </a>
     {%- set _ld = r.ship_mark.sub if r.ship_mark and r.ship_mark.sub else '' %}
     {%- set _past = not _ld and r.day_sub and r.day_sub.endswith('지남') %}

@@ -49,6 +49,7 @@ from foms.services.production.part_card_state import FINISHED_STATES, claim_note
 from foms.services.production.part_mark_rules import MarkSnapshot, mark_payload
 from foms.services.production.restart_card import STOP_WORD
 from foms.services.production.change_tag import card_alerts, change_tag
+from foms.services.production.item_cancel_tag import drop_cancel_lines
 from foms.services.production.steps import REWORK_KEYS, REWORK_STEPS, rework_pick
 from foms.services.production_dashboard_display import _production_material, _production_spec_display
 
@@ -308,8 +309,10 @@ def build_card(row: dict[str, Any], entry: dict[str, Any], position: tuple[int, 
     sd = row.get("structured_data") or {}
     item_label, item_spec, item_color = card_item_parts(sd, entry, row)
     alerts = card_alerts(row.get("home_alerts"), entry, ctx["files"][order_id])  # 바뀐 장에만(답 66 — 요청 · 공장 옮김, 답 99 — 재전달 · 도면팀 줄)
+    alerts = drop_cancel_lines(alerts, row)  # 품목 취소 줄은 카드 표 "화장대 취소"(cancel_tag)가 말한다 — "바뀜"을 또 붙이지 않는다(답 204)
     return {
         "order_id": order_id, "customer_name": row.get("customer_name") or "-", "has_changes": bool(alerts), "chg_text": change_tag(alerts),
+        "cancel_tag": row.get("item_cancel_tag") or "",  # 품목 하나만 취소된 주문 — 시공일 줄 빨간 표(확인과 상관없이 늘, 사장님 2026-12-02 답 204)
         # 시공일 표(home_date_macros.fph_due) — 행이 이미 가진 값 그대로(새 읽기 없음, 사용자 11-21 "아주 중요한 정보")
         "day_label": row.get("day_label") or "", "day_sub": row.get("day_sub") or "", "day_is_today": bool(row.get("day_is_today")),
         "ship_mark": row.get("ship_mark"),  # 상차 · 희망일 표(사장님 2026-11-25) — 시공일 표 옆

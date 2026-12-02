@@ -53,6 +53,9 @@
    수정 제작 중인 주문(r.rework_active — 작업 시트 머리 '수정 제작 n회'와 같은 판정)은 품목 줄 맨 앞(바뀐 글 자리)에 빨간 작은 표 '수정 제작'(사장님
    2026-12-01 답 108 — 새 주문과 똑같이 보였다). 품목 줄은 두 줄까지라 줄 키 그대로 — 단계 칸에 한 줄 더 두면 87 → 103px, 이름 줄에 두면 '영업 …'이
    다음 줄로 밀려 87 → 108px 로 커졌다(1280 태블릿 실측).
+   품목 하나만 확정 뒤 취소된 주문(r.item_cancel_tag — foms/services/production/item_cancel_tag.py, 사장님 2026-12-02 답 204 "가.")은 같은 자리 ·
+   같은 꼴 빨간 표 '화장대 취소'(둘 이상이면 '화장대 외 1 취소') — [확인했어요]와 상관없이 늘. 바뀐 글은 그 줄을 뺀 것(r.change_head 가 비면 안 그린다 —
+   '바뀜' · 빨간 테두리는 그대로, 표가 같은 말을 한다).
    늦음 글 끝 낱말이 한 글자면("… 아직 시작 전") 앞 낱말과 붙인다 — 글자 130% 에서 '전' 한 글자만 다음 줄로 넘어갔다(D7, '작업&nbsp;중'과 같은 수). #}
 {# 바뀐 글 뒤 [그 외 n건](사장님 2026-12-01 "누르면 바뀐 것이 펼쳐지게") — 누르면 그 줄 안에서 나머지가 한 줄씩 펼쳐지고 다시 누르면 접힌다
    (foms-production-home.js 화면 위임 — 줄이 작업 시트 링크여도 이동은 막는다 · 새 요청 없음 · 확인 처리 아님). 앞 글(r.change_head) ·
@@ -67,7 +70,7 @@
   <span class="fph-dr__sg">{% if r.fac_stage %}<span class="fph-dr__fs">{{ r.fac_stage | factory_chips }}</span>{% else %}{% set sg = r.stage_none or r.home_stage %}{% if sg.endswith(' 작업 중') %}<span class="fph-dr__ing">{{ sg[:-5] }} 작업&nbsp;중</span>{% else %}{{ sg }}{% endif %}{% endif %}{% if r.has_changes %}<small>바뀜</small>{% endif %}{% if r.part_miss %}<small class="is-miss">{{ r.part_miss }}</small>{% endif %}{% if r.pc_late and r.pc_late.line %}{% set _lp = r.pc_late.line.rsplit(' ', 1) %}<small class="is-{{ r.pc_late.level }}">{% if _lp | length == 2 and _lp[1] | length == 1 %}{{ _lp[0] }}&nbsp;{{ _lp[1] }}{% else %}{{ r.pc_late.line }}{% endif %}</small>{% endif %}</span>
   <span class="fph-dr__who">
     <span class="fph-dr__ln"><span class="fph-dr__nm"><b>{{ r.customer_name }}</b> <small>#{{ r.id }}</small>{{ fph_due(r, ship=False) }}</span>{{ fph_ship(r) }}{% if r.by_parts %}<span class="fph-dr__by">{% for p in r.by_parts %}<span class="fph-by is-{{ p.k }}"><i>{{ p.label }}</i> {{ p.name }}</span>{% if not loop.last %} {% endif %}{% endfor %}</span>{% endif %}</span>
-    <span class="fph-dr__pr">{% if r.rework_active %}<em class="fph-rwk">수정 제작</em> {% endif %}{% if r.has_changes %}<em>{{ r.change_head }}{{ fph_more_btn(r) }}</em> · {% endif %}{{ r.v3_product_label or '품목 없음' }}{% if r.v3_spec_display %} · {{ r.v3_spec_display }}{% endif %}{% if r.v3_material %} · {{ r.v3_material }}{% endif %}</span>
+    <span class="fph-dr__pr">{% if r.rework_active %}<em class="fph-rwk">수정 제작</em> {% endif %}{% if r.item_cancel_tag %}<em class="fph-rwk">{{ r.item_cancel_tag }}</em> {% endif %}{% if r.has_changes and r.change_head %}<em>{{ r.change_head }}{{ fph_more_btn(r) }}</em> · {% endif %}{{ r.v3_product_label or '품목 없음' }}{% if r.v3_spec_display %} · {{ r.v3_spec_display }}{% endif %}{% if r.v3_material %} · {{ r.v3_material }}{% endif %}</span>
     {%- if r.has_changes and r.change_more %}<span class="fph-dr__more" data-foms-home-more-list hidden>{% for t in r.change_more %}<em>{{ t }}</em>{% endfor %}</span>{% endif %}
   </span>
   {#- 칸 = 네모 + 아래 사람 이름(G7 · G8 — 이름이 없는 줄만 지금처럼 공정 이름). 완료 네모 안 체크는 찾기 탭 칸(home_all.html)과 같은 그림(UI 평가 D4) #}

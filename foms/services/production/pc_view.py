@@ -17,6 +17,7 @@ import time
 from typing import Any
 
 from foms.services.feature_flags import pointer_hint
+from foms.services.production.change_more import attach_change_lines
 from foms.services.orders.construction_dates import all_construction_dates
 from foms.services.production.home_step_panel import _hold_reason, _prev_line, _run_start_text
 from foms.services.production.late_rule import production_late_view
@@ -226,6 +227,8 @@ def attach_pc_rows(rows: list[dict[str, Any]], today: datetime.date) -> None:
         row['pc_status_tip'] = f"제작 시작 {started}" if started else ''
         row['pc_prev'] = _prev_parts(row)
         row['pc_hold_reason'] = _hold_reason(row.get('structured_data') or {}) if row.get('hold_active') else ''
+        if row.get('item_cancel_tag') and row.get('home_alerts'):  # PC 줄은 '화장대 취소' 표 자리가 없다 — 바뀐 글에 품목 취소 줄을 되살린다(답 204)
+            attach_change_lines(row, row['home_alerts'])
 
 
 def pc_row_view(order_id: int, sd: dict[str, Any], construction_date: Any, marks: list[Any], run_started_at: Any,
