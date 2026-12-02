@@ -61,10 +61,16 @@
         {%- if c.in_month -%}
         <button type="button" class="foms-tower__cal-cell is-c{{ c.dow + 1 }}{% if c.is_today %} is-today{% endif %}{% if c.is_past %} is-past{% endif %}{% if c.dow == 0 or c.is_holiday %} is-red{% elif c.dow == 6 %} is-blue{% endif %}" data-foms-day-tile data-iso="{{ c.iso }}" aria-label="{{ c.aria }}">
           <span class="foms-tower__cal-head"><span class="foms-tower__cal-date">{{ c.day }}</span>{% if c.unshipped %}<span class="foms-tower__cal-risk"></span>{% endif %}{% if c.t_max_label or c.t_min_label %}<span class="foms-tower__cal-temp">{% if c.t_max_label %}<b class="is-max">{{ c.t_max_label }}</b>{% endif %}{% if c.t_min_label %}<b class="is-min">{{ c.t_min_label }}</b>{% endif %}</span>{% endif %}</span>
+          {%- if cal.company %}
+          {#- 프리랜서(사장님 2026-12-02 시안 E): 망치 = 그날 회사 전체 시공 건수(협력사 달력처럼), 내 것(실측 · 시공 · AS · 출고가)은
+              연보라 카드 하나, 맨 아래 알약 = 남은 시공자 수 | 남은 자수. 지난 날은 알약이 없다. -#}
+          <span class="foms-tower__cal-counts">{% if c.all_construction %}<span class="foms-tower__cal-n foms-tower__cal-n--construction"><i class="foms-tower__mark foms-tower__mark--construction"></i>{{ c.all_construction }}</span>{% endif %}</span>
+          {%- if c.measure or c.construction or c.as_count or c.amount_label %}<span class="foms-tower__cal-mine">{% if c.measure %}<b>실측 {{ c.measure }}</b>{% endif %}{% if c.construction %}<b>시공 {{ c.construction }}</b>{% endif %}{% if c.as_count %}<b>AS {{ c.as_count }}</b>{% endif %}{% if c.amount_label %}<span>{{ c.amount_pill }}</span>{% endif %}</span>{% endif -%}
+          {%- if c.units_left is not none %}<span class="foms-tower__cal-load"><b{% if c.worker_tone in ('few', 'out') %} class="is-{{ c.worker_tone }}"{% endif %}>{{ c.workers_left }}</b><i{% if c.load_tone in ('low', 'tight') %} class="is-{{ c.load_tone }}"{% endif %}>{{ c.units_left }}자</i></span>{% endif -%}
+          {%- else %}
           <span class="foms-tower__cal-counts">{% if c.measure %}<span class="foms-tower__cal-n foms-tower__cal-n--measure"><i class="foms-tower__mark foms-tower__mark--measure"></i>{{ c.measure }}</span>{% endif %}{% if c.construction %}<span class="foms-tower__cal-n foms-tower__cal-n--construction"><i class="foms-tower__mark foms-tower__mark--construction"></i>{{ c.construction }}</span>{% endif %}{% if c.as_count %}<span class="foms-tower__cal-n foms-tower__cal-n--as"><i class="foms-tower__mark foms-tower__mark--as"></i>{{ c.as_count }}</span>{% endif %}</span>
           {%- if c.amount_label %}<span class="foms-tower__cal-amt{% if c.tone %} is-tone-{{ c.tone }}{% endif %}">{{ c.amount_pill }}</span>{% endif -%}
-          {#- 프리랜서만: 그날 회사 전체 시공 건수 | 남은 자수(나눔 알약 — 사장님 2026-12-02 시안 B). 지난 날은 건수만. -#}
-          {%- if cal.company and (c.all_construction or c.units_left is not none) %}<span class="foms-tower__cal-load{% if c.load_tone %} is-{{ c.load_tone }}{% endif %}"><b>{{ c.all_construction }}</b>{% if c.units_left is not none %}<i>{{ c.units_left }}자</i>{% endif %}</span>{% endif -%}
+          {%- endif %}
         </button>
         {%- else -%}
         <span class="foms-tower__cal-cell is-out is-c{{ c.dow + 1 }}" aria-hidden="true"></span>
@@ -79,7 +85,12 @@
         {% for k, label in cal.wx_legend %}<i class="foms-tower__wx-chip wx-k-{{ k }}">{{ label }}</i>{% endfor %}
       </span>
       <span><i class="foms-tower__cal-legend-dot" aria-hidden="true"></i>오늘·내일 시공 중 출고 전 있음</span>
-      {% if cal.company %}<span class="foms-tower__cal-load-legend"><span class="foms-tower__cal-load is-ok"><b>8</b><i>91자</i></span>회사 전체 시공 건수 · 남은 자수</span>{% endif %}
+      {% if cal.company %}
+      <span><i class="foms-tower__mark foms-tower__mark--construction" aria-hidden="true"></i>그날 회사 전체 시공 건수</span>
+      <span class="foms-tower__cal-load-legend"><span class="foms-tower__cal-mine"><b>내 것</b></span>내 실측 · 시공 · AS · 출고가</span>
+      <span class="foms-tower__cal-load-legend"><span class="foms-tower__cal-load"><b>7</b><i>91자</i></span>남은 시공자 수 · 남은 자수</span>
+      <span class="foms-tower__cal-load-legend"><span class="foms-tower__cal-load"><b class="is-few">6</b></span>6명 이하<span class="foms-tower__cal-load"><b class="is-out">2</b></span>2명 이하</span>
+      {% endif %}
       {% if cal.colors and cal.colors.enabled and (cal.yellow_label or cal.pink_label) %}
         <span class="foms-tower__cal-legend-tones">
           {% if cal.colors.yellow_from is not none %}<span class="foms-tower__tone-pill is-yellow">{{ cal.yellow_label }}+</span>{% endif %}
