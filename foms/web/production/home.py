@@ -358,7 +358,8 @@ def erp_production_home():
     # 실측 단계 "실측 전" 줄(답 61) — 날짜 · 도면 카드 탭 그날 장의 기다림 칸만, 같은 쿼리에서 읽은 주문(쿼리 0)
     pre = pre_measure_rows(pre_orders, today) if tab in ('date', 'parts') else []
     if flags['pc_view']:
-        attach_pc_rows(rows + pre, today)  # PC 줄 값(시공일 칸 · 누가 · 언제 · 늦음) — 이미 읽은 행에서, 쿼리 0
+        # PC 줄 값(시공일 칸 · 누가 · 언제 · 늦음) — 이미 읽은 행에서, 쿼리 0. 날짜 탭 줄만 품목 취소 표 자리(사장님 2026-12-02 답 218)
+        attach_pc_rows(rows + pre, today, tag_slot=tab == 'date')
     else:
         attach_late_rows(rows + pre, today)  # 태블릿 · 폰 날짜 줄 늦음 글(PC 와 같은 값 · 같은 글, UI 평가 B1) — 쿼리 0
     if request.args.get('view') == PANEL_VIEW:

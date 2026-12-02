@@ -6,8 +6,10 @@
   <title>작업지시서 #{{ order.id }} {{ order.customer_name }}</title>
   {# 작업지시서 인쇄(F8, D8 — 2026-11-09): 단독 문서, 새 탭. 1쪽 = 머리·규격·특이사항·공정 빈 칸, 그 뒤 최종 도면 장마다 1쪽.
      금액 없음(D7). 인라인 style·script 없음 — 단추는 foms-production-print.js. 전례 orders/label.html.
-     희망일로 놓인 협력사 주문(시공일 미확정)은 시공일 자리에 라우트가 준 "희망 12/3"(sheet_wish — 사장님 2026-12-02 답 200, 작업 시트와 같은 글). #}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/production/print.css') }}?v=20261109a">
+     희망일로 놓인 협력사 주문(시공일 미확정)은 시공일 자리에 라우트가 준 "희망 12/3"(sheet_wish — 사장님 2026-12-02 답 200, 작업 시트와 같은 글).
+     확정 뒤 취소한 품목(order.cancelled_rows_view — 사장님 2026-12-02 답 218 "인쇄 시트")은 '만들 것' 표 맨 뒤에 치수 그대로 줄 그어 남기고 확인 칸에
+     '취소' 글(흑백으로 찍어도 읽히게 — 색만으로 알리지 않는다). 총 자수는 작업 시트처럼 뺀 값. #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/production/print.css') }}?v=20261202r">
 </head>
 <body class="foms-print-body">
   <div class="foms-print__toolbar">
@@ -33,12 +35,15 @@
       </dl>
 
       <h2 class="foms-print__h">만들 것 <small>총 자수 {{ order.total_units_display }}{% if order.material %} · {{ order.material }}{% endif %}</small></h2>
-      {% if order.spec_rows_view %}
+      {% if order.spec_rows_view or order.cancelled_rows_view %}
       <table class="foms-print__spec">
         <thead><tr><th>품목</th><th>W</th><th>수량</th><th>확인</th></tr></thead>
         <tbody>
           {% for r in order.spec_rows_view %}
           <tr><td>{{ r.label }}</td><td class="is-num">{{ r.w }}</td><td class="is-num">{{ r.qty }}</td><td class="foms-print__box-cell"><span class="foms-print__box" aria-hidden="true"></span></td></tr>
+          {% endfor %}
+          {% for r in order.cancelled_rows_view %}
+          <tr class="is-x"><td>{{ r.label }}</td><td class="is-num">{{ r.w }}</td><td class="is-num">{{ r.qty }}</td><td class="foms-print__box-cell"><b>취소</b></td></tr>
           {% endfor %}
         </tbody>
       </table>

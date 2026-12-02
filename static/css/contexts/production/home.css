@@ -673,6 +673,9 @@
 .fph-due.is-none { border: 1px dashed #f59e0b; background: var(--fph-warn-50); color: var(--fph-holder-none); }
 .fph-wi .fph-due { font-size: calc(13px * var(--foms-fs, 1)); padding: 0 5px; }
 .fph-wi > .fph-due { margin: 0; }
+/* 작은 칸(제작 완료 · 기다림)의 품목 취소 표 '화장대 취소'(사장님 2026-12-02 답 218) — 이름 바로 뒤, 날짜 줄 표와 같은 빨강 · 작은 칸 시공일 표 글 크기.
+   줄지 않는다(flex-shrink 0) — 좁으면 번호 · 품목 글(small)이 먼저 줄어든다. 칸 키 그대로(글줄 안 바탕) */
+.fph-wi > em.fph-rwk { flex-shrink: 0; padding: 0 5px; border-radius: 5px; background: var(--fph-danger-50); color: var(--fph-danger); font-style: normal; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 800; }
 .pp-card > .fph-due { align-self: flex-start; margin: 1px 0; } /* 도면 카드: 이름 줄 아래 한 줄 — 품목 줄 폭을 안 뺏는다 */
 .fph-sp__nm > .fph-due { align-self: center; font-size: calc(17px * var(--foms-fs, 1)); padding: 2px 9px; }
 
