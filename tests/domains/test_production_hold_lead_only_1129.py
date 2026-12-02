@@ -3,7 +3,8 @@
 검수 직원이 작업 시트를 열어 둔 사이 반장이 보류를 걸면 [제작 완료] 응답이 409 ``HOLD_ACTIVE`` 다. 예전엔 "보류를 해제하고 진행할까요?"
 창이 떴고, 눌러도 서버가 403 ``LEAD_REQUIRED`` 로 거절했다(``complete_order._complete_gates`` — 판정 ``can_revert_completed``).
 이제 보류를 못 푸는 사람(서버 ``order.can_revert`` 아님 — 검수 파트 계정)의 [제작 완료]에는 ``data-foms-sheet-no-release`` 가 실리고,
-JS 는 창 없이 시트 상태 줄에 "보류 중인 주문이에요. 반장에게 보류를 풀어 달라고 해 주세요." 한 줄만 쓴다 — 다시 보내지 않는다.
+JS 는 창 없이 시트 상태 줄에 "보류 중인 주문이에요. 반장에게 풀어 달라고 해 주세요." 한 줄만 쓴다 — 다시 보내지 않는다(12-02 답 193 —
+카드 말풍선 직원 글과 같은 글).
 반장 · 관리자는 지금처럼 묻고 ``release_hold`` 로 한 번 더 보낸다.
 
 되돌리면 실패: 검수 계정 [제작 완료]에 표시가 없음 · 반장 · 관리자 단추에 표시가 생김 · 검수 계정에 물음 창이 뜸 · release_hold 를 다시 보냄 ·
@@ -22,7 +23,7 @@ from tests.support.production_home_step_panel_seed import add_order
 from tests.support.production_part_claim_seed import login
 
 NO_RELEASE = "data-foms-sheet-no-release"
-TELL = "보류 중인 주문이에요. 반장에게 보류를 풀어 달라고 해 주세요."
+TELL = "보류 중인 주문이에요. 반장에게 풀어 달라고 해 주세요."
 
 
 def _complete_tag(page: str) -> str:

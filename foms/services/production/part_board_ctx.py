@@ -25,7 +25,7 @@ from foms.services.production.drawing_notes_read import board_notes
 from foms.services.production.factory_scope import board_factory, scene_on
 from foms.services.production.finish_offer import card_finish, is_inspect_account
 from foms.services.production.order_card import is_order_entry, row_files
-from foms.services.production.part_access import VIEW_PART, own_parts, part_view_mode, writable_parts
+from foms.services.production.part_access import VIEW_PART, can_revert_completed, own_parts, part_view_mode, writable_parts
 from foms.services.production.part_card_state import hand_cell, order_block
 from foms.services.production.part_constants import MARK_STATE_NEED, PRODUCTION_PART_KEYS
 from foms.services.production.part_mark_notes import actor_name
@@ -115,13 +115,15 @@ def board_ctx(db: Any, user: Any, rows: list[dict[str, Any]], *, mode: str, part
     order_marks = order_marks_of(marks)
     factory = board_factory(user, factory)
     scene = scene_on((r.get("structured_data") or {} for r in (rows if scene_rows is None else scene_rows)), factory)
+    lead = can_revert_completed(user)  # 보류 까닭 글을 가른다(답 193 — [보류 해제] API 문과 같은 함수)
     return {
         "part": part, "mine": mode == VIEW_PART, "writable": part in writable_parts(user), "user_id": getattr(user, "id", None),
+        "lead": lead,
         "viewer_name": actor_name(user), "factory": factory, "scene": scene,
         "own_parts": own_parts(user),
         "files": files, "today": today or get_today_kst(), "order_marks": order_marks,
         "by_sheet": by_sheet, "current_keys": {oid: {e["key"] for e in entries} for oid, entries in drawn.items()},
-        "blocks": {int(row["id"]): order_block(row) for row in rows},  # 주문 통째(보류 · 도면 고치는 중)
+        "blocks": {int(row["id"]): order_block(row, lead=lead) for row in rows},  # 주문 통째(보류 · 도면 고치는 중)
         "fix": {int(row["id"]): blocked(row.get("structured_data") or {}) for row in rows},  # 도면별 막힘(2026-11-25 §3-3, 쿼리 0)
         "notes": board_notes(db, drawn),  # 펜 기록 머리(스위치 켬만 +1 — 꺼짐 None · 쿼리 0, 2026-11-28 §8 '쿼리')
         "req": board_request_options(user, rows),  # [도면 수정 요청] 창 고르기(2026-11-25 §2-4 · N3 — 생산 단계 주문, 쿼리 0)

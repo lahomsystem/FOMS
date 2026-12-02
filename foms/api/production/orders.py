@@ -61,7 +61,8 @@ from foms.services.orders.order_mutation_policy import (
 )
 from foms.services.production.part_access import (CANCEL_LEAD_ONLY_MESSAGE, COMPLETE_LEAD_ONLY_MESSAGE, HOLD_LEAD_ONLY_MESSAGE,
                                                   RELEASE_LEAD_ONLY_MESSAGE, REWORK_LEAD_ONLY_MESSAGE, START_LEAD_ONLY_MESSAGE,
-                                                  UNCOMPLETE_LEAD_ONLY_MESSAGE, can_complete_order, steps_lock)
+                                                  UNCOMPLETE_LEAD_ONLY_MESSAGE, can_complete_order, can_revert_completed,
+                                                  steps_lock)
 from foms.api.production.revert_gate import lead_or_admin_required
 from foms.services.production.write_access import (
     PRODUCTION_ACK_DENIED_MESSAGE,
@@ -1144,7 +1145,7 @@ def api_production_steps(order_id: int):
             sd = copy.deepcopy(_ensure_dict(o.structured_data))
             marks = order_marks(sess, o.id)  # 잠금 아래 — 카드를 쓴 파트는 카드가 기준(§4-2 B5′, +1)
             # 장이 모두 남의 공장인 주문 = 도면 칸과 같은 403(비평 C02 — 반장도 자기 공장만, 섞인 주문은 지금 규칙 · 판결 A)
-            gate = order_factory_gate(user, sd) or step_cell_gate(sd, marks, key, done)
+            gate = order_factory_gate(user, sd) or step_cell_gate(sd, marks, key, done, lead=can_revert_completed(user))
             if gate is not None:
                 raise GateRefusal(gate)  # 쓰기 · 이벤트 없음(부르는 쪽이 되감는다)
             name = user.name if user else None

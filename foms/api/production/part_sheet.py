@@ -106,7 +106,7 @@ def api_part_sheet():
     can_write = can_override_marks(user)
     # 2공장: 쓸 수 있는 사람(관리자 · 반장)은 자기 공장 줄만 단추(남의 공장 줄은 보기만 — C6). 보기만 하는 사람은 지금 그대로.
     sheet = build_part_sheet(sd, marks, part, hold_active=bool(hold.get("active")), viewer_id=getattr(user, "id", None),
-                             writable=writable_factories(user) if can_write else FACTORIES)
+                             writable=writable_factories(user) if can_write else FACTORIES, lead=can_write)
     for row in sheet["rows"]:
         row["thumb"] = (url_for("erp_production_page.erp_production_part_thumb", order_id=order_id, key=row["key"])
                         if row["image"] else None)

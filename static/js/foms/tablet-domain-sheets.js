@@ -91,8 +91,9 @@
   }
 
   // 보류를 못 푸는 사람([제작 완료]의 data-foms-sheet-no-release = 서버 can_revert_completed 아님)은 묻지 않고 상태 줄에 한 줄(사장님 2026-11-29 "창 대신 안내 글만").
+  // 글 = 서버 직원 글(part_mark_gates.HOLD_MESSAGE)과 같은 글 — 카드 말풍선과 한 글(사장님 2026-12-02 답 193).
   function holdLeadOnly(btn) {
-    var text = "보류 중인 주문이에요. 반장에게 보류를 풀어 달라고 해 주세요.";
+    var text = "보류 중인 주문이에요. 반장에게 풀어 달라고 해 주세요.";
     var line = (btn.closest("[data-foms-prod-sheet-page]") || btn).querySelector("[data-foms-sheet-status]");
     if (!line) return window.alert(text);
     line.textContent = text;

@@ -126,7 +126,7 @@ def test_내_담당은_한_층_맡기_취소_남의_담당은_누름_칸_막힘�
     assert 'data-pp-act="take">엣지 시작</button>' in _card(html, "한빛", 3)  # 파트마다 [<파트> 시작](11-27)
     hold = _card(html, "보류집", 0)
     assert '<button type="button" class="fph-wi pp-act pp-st-hold" aria-disabled="true"' in hold and ">보류 · 자재 기다림</button>" in hold
-    assert 'data-pp-why="보류된 주문이라 지금은 못 눌러요. 반장에게 보류를 풀어 달라고 해 주세요."' in hold and 'data-pp-act="take"' not in hold
+    assert 'data-pp-why="보류 중인 주문이에요. 반장에게 풀어 달라고 해 주세요."' in hold and 'data-pp-act="take"' not in hold
     assert f'aria-describedby="pp-why-{held_id}-1"' in hold and f'<p class="pp-why" id="pp-why-{held_id}-1" role="status" hidden></p>' in hold
     # 이름 줄 = 작업 시트 링크 · 시공 줄 감싸개 · 판 순서(미정 → 담당 → 완료)
     assert f'<a class="pp-ln pp-sheetlink" href="/erp/production/sheet/{order_id}"' in mine and '<div class="pp-duerow">' in mine

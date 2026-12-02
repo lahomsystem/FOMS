@@ -264,7 +264,7 @@ def _card_state(row: dict[str, Any], entry: dict[str, Any], snap: MarkSnapshot, 
     state = "hand" if hand else snap.seen_key
     crew = card_crew(snap, state, ctx)
     picked_by_me = crew["picked_by_me"]
-    card_block = ctx["blocks"][order_id] or order_block(row, entry, fix=ctx["fix"][order_id])  # 쿼리 0(이미 든 주문 JSON)
+    card_block = ctx["blocks"][order_id] or order_block(row, entry, fix=ctx["fix"][order_id], lead=ctx["lead"])  # 쿼리 0(이미 든 주문 JSON)
     block = None
     if state in ("none", "need"):
         block = card_block or (inspect_block(sd, marks, key) if part == PART_INSPECT else None)
@@ -290,7 +290,7 @@ def build_card(row: dict[str, Any], entry: dict[str, Any], position: tuple[int, 
         entry: 확정 도면 항목.
         position: ``(주문 순서, 장 번호 1부터, 장 수)``.
         marks: :func:`index_marks` 의 자리 사전.
-        ctx: ``{part, mine, writable, user_id, today, by_sheet, current_keys, order_marks, hands, blocks, fix}``.
+        ctx: ``{part, mine, writable, user_id, lead, today, by_sheet, current_keys, order_marks, hands, blocks, fix}``.
 
     Returns:
         카드 dict(주문 · 장 key · 도면 n/N · 품목 · 내 파트 상태 · 이름 · 배지 · 칸 소속 · 다른 파트 · 바뀐 도면) + 3판 칸

@@ -62,7 +62,7 @@ from foms.services.production.part_access import (
     factory_complete_lead_only_message,
     factory_uncomplete_lead_only_message,
 )
-from foms.services.production.part_mark_gates import DRAWING_REVISING, HOLD_MESSAGE, REVISING_MESSAGE
+from foms.services.production.part_mark_gates import DRAWING_REVISING, REVISING_MESSAGE, hold_message
 from foms.services.production.part_mark_rules import subject_particle
 from foms.services.production.part_marks_query import order_marks
 from foms.services.production.part_progress import complete_state
@@ -218,7 +218,7 @@ def finish_factory(db: Any, order_id: int, user: Any, body: dict[str, Any], idem
             return jsonify({"success": True, "data": {"factory_done": factory_done_payload(sd), "stage": "PRODUCTION",
                                                       "final": False, "changed": False}, "error": None})
         if _hold_active(sd)[0]:
-            return _fail(409, "HOLD_ACTIVE", HOLD_MESSAGE)
+            return _fail(409, "HOLD_ACTIVE", hold_message(can_revert_completed(user)))  # 글은 누른 사람에 맞춰(답 193)
         others = [f for f in present_factories(sd) if f != factory]
         final = all(factory_done_entry(sd, f) is not None for f in others)
         revising = _revising_fail(sd, factory, final)  # 보류와 같은 자리(2026-11-25) — 마지막 공장(= 주문 제작 완료)도 여기서 막힌다

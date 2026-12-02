@@ -186,7 +186,7 @@ def test_hold_and_revision_block_cards_but_allow_release_and_undo(client):
     patch_sd(order.id, hold={"active": True, "reason": "자재 기다림"})
     held = mark(client, order, 2, "cut", "take", "none")
     assert held.status_code == 409 and code(held) == "HOLD_ACTIVE"
-    assert held.get_json()["error"] == "보류된 주문이라 지금은 못 눌러요. 반장에게 보류를 풀어 달라고 해 주세요."
+    assert held.get_json()["error"] == "보류 중인 주문이에요. 반장에게 풀어 달라고 해 주세요."  # 파트 계정 = 직원 글(답 193)
     assert code(mark(client, order, 1, "cut", "done", "need")) == "HOLD_ACTIVE"
     assert mark(client, order, 1, "cut", "release", "need").status_code == 200  # 맡기 취소는 된다
     assert mark(client, order, 0, "cut", "undo", "done").status_code == 200  # 완료 취소도 된다
