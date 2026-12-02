@@ -2,7 +2,7 @@
 
 생산(제작대기/제작중/제작완료) 단계 주문 중 "생산 파이프라인 진입 이후"에 발생한, 일정에
 영향을 주는 변경(시공일 변경·도면 재전달/수정요청)을 감지해 카드/시트에 노출한다. 취소
-(soft delete)된 주문은 최근 14일간 묘비 카드로 잔류시킨다.
+(soft delete)된 주문은 오늘을 넣어 14일간 묘비 카드로 잔류시킨다('불량' 탭과 같은 기간).
 
 확인(ack) 모델은 **사용자 개인별 + 2단계**다:
     - ``alerts`` (미확인, 시끄러운 표시): 본인 ``PRODUCTION_CHANGE_ACK`` 이후로만 사라진다.
@@ -49,6 +49,7 @@ from foms.services.production.change_entered_at import (DOWNSTREAM_STAGES, INNER
 from foms.services.production.change_entry_time import before_second, parse_entry_time
 from foms.services.production.change_tag import (REVISION_REQUEST_LABEL, factory_targets, fix_line_targets, revision_targets,
                                                   successor_idents, transfer_targets)
+from foms.services.production.defect_board import WINDOW_DAYS
 from foms.services.production.factory_constants import factory_label
 from foms.services.production.item_cancel_tag import ITEM_CANCEL_EVENT, cancel_line
 from foms.services.orders.drawing_fix import numbers_text
@@ -64,7 +65,8 @@ PROD_STAGES: frozenset[str] = frozenset(
     {"고객컨펌", "CONFIRM", "생산", "PRODUCTION", "시공", "CONSTRUCTION"}
 )
 
-_TOMBSTONE_DAYS = 14  # 지운 날(한국 날짜)부터 14일째 날 끝까지 남는다(오늘 − 지운 날 ≤ 14)
+#: 묘비가 남는 날 수 — '불량' 탭과 같은 값 하나(사장님 답 243 "(나) 둘을 같은 14일로"). 오늘을 넣어 센다(오늘 − 지운 날 ≤ 13).
+_TOMBSTONE_DAYS = WINDOW_DAYS
 _KST_TZ = datetime.timezone(datetime.timedelta(hours=9))
 #: 생산 · 시공 묶음(D22 바닥선 = 이 묶음 밖에서 안으로) · 단계 이동 이벤트 — 넘어온 때 되짚기 모듈과 같은 값(사장님 답 205).
 _DOWNSTREAM_STAGES, _STAGE_MOVE_EVENT_TYPES = DOWNSTREAM_STAGES, STAGE_MOVE_EVENT_TYPES
@@ -400,13 +402,15 @@ def collect_production_change_alerts(
 
 
 def production_tombstone_criteria() -> list[Any]:
-    """묘비 후보 조건 — 최근 14일 안에 취소(soft delete)된 생산 파이프라인 ERP 주문.
+    """묘비 후보 조건 — 오늘을 넣어 14일 안에 취소(soft delete)된 생산 파이프라인 ERP 주문.
 
-    14일은 **한국 날짜**로 센다(오늘 − 지운 날 ≤ 14). ``deleted_at`` 은 UTC 고정폭 글(``orders.soft_delete``)이라 하한도 같은 꼴 — 한국
-    시각 '오늘 − 14일' 0시의 UTC 글 — 로 만들어 칸을 그대로 견준다(칸에 함수를 씌우지 않는다). 예전엔 한국 날짜 글과 견줘 한국 0 ~ 9시에
-    지운 주문(UTC 로는 전날)이 14일째 날 0시에 빠졌다(하루 일찍, 2026-12-01). 렌더와 렌더 전 304 키의 지문이 **같은 조건**을 쓴다.
+    14일은 **한국 날짜**로 오늘을 넣어 센다(오늘 − 지운 날 ≤ 13) — '불량' 탭(``defect_board_read.window_start_utc``)과 같은 셈(사장님
+    답 243, 예전엔 ≤ 14 라 하루 더 남았다). ``deleted_at`` 은 UTC 고정폭 글(``orders.soft_delete``)이라 하한도 같은 꼴 — 한국 시각
+    '오늘 − 13일' 0시의 UTC 글 — 로 만들어 칸을 그대로 견준다(칸에 함수를 씌우지 않는다). 예전엔 한국 날짜 글과 견줘 한국 0 ~ 9시에
+    지운 주문(UTC 로는 전날)이 하루 일찍 빠졌다(2026-12-01). 렌더와 렌더 전 304 키의 지문이 **같은 조건**을 쓴다.
     """
-    start = datetime.datetime.combine(get_today_kst() - datetime.timedelta(days=_TOMBSTONE_DAYS), datetime.time(0), tzinfo=_KST_TZ)
+    first_day = get_today_kst() - datetime.timedelta(days=_TOMBSTONE_DAYS - 1)
+    start = datetime.datetime.combine(first_day, datetime.time(0), tzinfo=_KST_TZ)
     cutoff = start.astimezone(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     return [
         Order.status == "DELETED",
@@ -434,7 +438,7 @@ def production_tombstone_orders(db: Any, user: Any, erp_mine_only: bool, partner
 def collect_production_tombstones(
     db: Any, user: Any, erp_mine_only: bool, partner_org: str = '', orders: list[Any] | None = None
 ) -> list[dict[str, Any]]:
-    """최근 14일 내 취소(soft delete)된 생산 파이프라인 주문의 묘비 카드 목록.
+    """오늘을 넣어 14일 안에 취소(soft delete)된 생산 파이프라인 주문의 묘비 카드 목록.
 
     조건: :func:`production_tombstone_orders`(``orders`` 로 이미 읽은 후보를 받으면 다시 안 읽는다). 단, **본인
     (``user.id``)**이 이 삭제 시점 마커(payload.deleted_at 동등)로 확인한 묘비는 제외한다
