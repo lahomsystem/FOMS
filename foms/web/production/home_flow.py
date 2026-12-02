@@ -36,6 +36,7 @@ from foms.services.production.my_steps import build_my_steps, finished_rows
 from foms.services.production.part_access import VIEW_ADMIN, VIEW_PART, VIEW_READONLY, VIEW_SUB
 from foms.services.production.part_board import board_head, resolve_board_part
 from foms.services.production.part_board_ctx import board_ctx, card_rows, fetch_part_marks, held_counts
+from foms.services.production.part_constants import PRODUCTION_PART_KEYS
 from foms.services.production.part_screen import drawn_order_ids, read_screen_marks
 from foms.services.production_home_days import production_home_days
 
@@ -91,6 +92,26 @@ def resolve_home_tab(raw: Any, mode: str, surface: bool, door: Optional[str]) ->
     if tab == DEFECTS_TAB and not board_on():
         return 'date'
     return tab
+
+
+def pc_sheet_open_part(tab: str, pc_view: bool) -> Optional[str]:
+    """PC 날짜 탭에서 바로 열 도면 목록 창의 공정 열쇠(사장님 2026-12-02 답 247 (가) "바로 창 열기") — 없으면 None.
+
+    '남은 공정' 막힘 칸 링크(``?tab=parts&part=<공정>&order=<번호>`` — 태블릿 '도면 카드' 화면과 같은 주소)는 PC 에서 날짜 탭 + 그 줄
+    테두리로 그려진다(:func:`resolve_home_tab` · ``production_home_days`` 의 focus). 그 응답에만 공정 열쇠를 돌려준다 — 창 틀
+    (``home_pc_sheet.html``)이 싣고 ``foms-production-pc-sheet.js`` 가 테두리 친 줄의 그 공정 칸을 누른 것처럼 연다.
+
+    Args:
+        tab: 그릴 탭(:func:`resolve_home_tab` 뒤).
+        pc_view: PC(마우스) 꼴 응답인지.
+
+    Returns:
+        ``'cut'`` · ``'edge'`` · ``'assemble'`` · ``'inspect'`` 또는 None(보통 날짜 주소 · 다른 탭 · 태블릿 · 모르는 공정 · 주문 번호 없음).
+    """
+    part = request.args.get('part')
+    if not (pc_view and tab == 'date' and request.args.get('tab') == 'parts' and request.args.get('order')):
+        return None
+    return part if part in PRODUCTION_PART_KEYS else None
 
 
 def wide_marks(tab: str, door: Optional[str], day_view: bool) -> bool:

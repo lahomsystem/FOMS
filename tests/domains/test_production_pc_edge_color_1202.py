@@ -30,7 +30,7 @@ FAKE_DOM = ROOT / "tests/support/production_fake_dom.js"
 PC_CSS = ROOT / "static/css/contexts/production/pc.css"
 API = "/api/production/part-sheet"
 NONE_TEXT = "색은 도면에서 확인해 주세요"
-PC_PIN = "20261202w"  # 12-02 w: 엣지 창 색 이름표(이 시험)
+PC_PIN = "20261202x"  # 12-02 x: 막힘 칸에서 온 날짜 탭은 그 공정 창을 바로(test_production_pc_open_sheet_1202) · 12-02 w: 엣지 창 색 이름표(이 시험)
 CSS_PIN = "20261202w"  # 12-02 w: 엣지 창 색 이름표(이 시험)
 
 
