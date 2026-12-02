@@ -243,7 +243,7 @@ def test_이름표_꼴은_시안대로_22px_굵게_빨강은_경고_토큰_작�
     assert ".pp-grid.is-need .pp-card:has(> .pp-colorhd) > .pp-actbox { grid-row: 6; }" in css
     styles = (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
     scripts = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    assert "parts.css') }}?v=20261202e" in styles and "parts-fresh.js') }}?v=20261202e" in scripts
+    assert "parts.css') }}?v=20261202e" in styles and "parts-fresh.js') }}?v=20261202f" in scripts
     assert scripts.count("foms-production-flow.js') }}?v=20261202e") == 2
 
 

@@ -8,6 +8,7 @@
  * 엣지 판 "같은 색 N장"(사장님 2026-12-02 답 227 — 서버 part_color.color_runs 와 같은 규칙): 서버가 같은 색끼리 붙여 세운 묶음(카드
  *   data-pp-run)마다 엣지를 안 끝낸 장 수를 묶음 첫 안 끝낸 카드 이름표 끝에(두 장 이상일 때만). 카드는 자리를 옮기지 않으니(받아 오기 ·
  *   내 누름은 그 자리 글만 고친다) 카드가 바뀌거나(foms:part-card-updated) 판에서 빠지면(flow.js 가 freshApi.recolor 를 부른다) 다시 센다. 요청 0.
+ *   그린 때 상태 자리를 떠난 카드(미정 묶음에 섰다가 작업 중이 된 장 등)는 그 묶음에서 빼고 센다(서버도 다시 그리면 그 장을 옮겨 센다).
  * 셸 조각 교체로 다시 실행된다 — 문서 리스너는 한 번(.freshOnce), 지금 화면 함수(.freshApi)를 부른다. */
 (function () {
   'use strict';
@@ -62,7 +63,16 @@
   }
 
   // ── 엣지 판 "같은 색 N장" 다시 세기 — 나란히 선 같은 묶음 번호(data-pp-run) 카드 가운데 안 끝낸 장(완료 · 기본 · 손 체크 밖) ──
+  // 서버 묶음은 같은 상태 자리(내 작업 먼저 · 미정 → 작업 중 → 완료 → 막힘, part_board.sort_cards) 안에서만 붙는다. 카드는 자리를 옮기지
+  // 않으니, 그린 때 자리를 떠난 카드(미정 → 작업 중 · 막힘 등)는 묶음에서 빼고 센다 — 전에는 그 카드에 글이 남아 '작업 중' 칸에 보였다.
+  // 돌아오면(시작 취소 · 막힘 풀림) 다시 센다. 그린 때 자리는 화면을 열 때 한 번 적어 둔다(__ppPlace).
   var FINISHED = /^(done|basic|hand)$/;
+  function place(card) {
+    var st = card.getAttribute('data-state') || '';
+    var rank = FINISHED.test(st) ? 3 : (card.hasAttribute('data-pp-block') || card.hasAttribute('data-pp-pre')) ? 4 : st === 'need' ? 1 : 0;
+    return card.getAttribute('data-in-need') + ':' + rank;
+  }
+  toArr(root.querySelectorAll('[data-pp-run]')).forEach(function (card) { card.__ppPlace = place(card); });
   function recolor() {
     if (!root.querySelector('[data-pp-run]')) { return; } // 엣지 날짜 판이 아니면 할 일 없음(다른 파트 · 탭은 묶음이 없다)
     toArr(root.querySelectorAll('[data-pp-grid]')).forEach(function (grid) {
@@ -74,7 +84,9 @@
         last.cards.push(card);
       });
       runs.forEach(function (run) {
-        var left = run.cards.filter(function (c) { return !FINISHED.test(c.getAttribute('data-state') || ''); });
+        var left = run.cards.filter(function (c) {
+          return !FINISHED.test(c.getAttribute('data-state') || '') && (!c.__ppPlace || c.__ppPlace === place(c));
+        });
         run.cards.forEach(function (c) {
           var n = c.querySelector('[data-pp-colorn]');
           if (!n) { return; }
