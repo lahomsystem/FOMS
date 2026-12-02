@@ -128,6 +128,7 @@
     if (card.parentNode) { card.parentNode.removeChild(card); }
     if (pane) { board.applyView(pane); } // 판이 비면 빈 화면 글
     bump('mine', 1);
+    if (bound.freshApi && bound.freshApi.recolor) { bound.freshApi.recolor(); } // 엣지 "같은 색 N장" 다시 세기(parts-fresh.js — 빠진 카드는 크게 보기가 다시 그리지 않게 사건 대신 바로 부른다)
   }
   // parts.js 가 쓰기 성공 뒤(카드 고치기 다음) 부른다 — 알림 뒤에 붙일 글을 돌려준다
   bound.flowWrote = function (action, cards, data) {

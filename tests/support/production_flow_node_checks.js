@@ -3,7 +3,8 @@
 // tests/domains/test_production_flow_screen.py 가 부른다. want = argv[3] 파일(JSON) {href, posts: [서버 답…], gets: [{match, json | html, header}…], steps}.
 // GET 은 want.gets 에서 주소에 match 글이 든 첫 답을 꺼내 준다(없으면 실패 — 부르지 말아야 할 받기를 잡는다). 서버 답은 파이썬이 진짜로 받은 것.
 // steps: {do:'click', key, act, part?} 카드 단추 · {do:'run'} 확인 창 실행 · {do:'modal'} 창 모습 · {do:'close'} · {do:'card', key, part?} 카드 모습 ·
-//   {do:'day', key} '내 공정' 띠 줄 누름 · {do:'screen'} 보이는 카드 · 묶음 · 숫자 · {do:'sync'} 30초 받아 오기 한 번 · {do:'settle'} 미뤄 둔 일 · 받기 끝내기.
+//   {do:'day', key} '내 공정' 띠 줄 누름 · {do:'screen'} 보이는 카드 · 묶음 · 숫자 · {do:'sync'} 30초 받아 오기 한 번 · {do:'settle'} 미뤄 둔 일 · 받기 끝내기 ·
+//   {do:'colors'} 엣지 "같은 색 N장" 글(want.fresh 와 같이).
 // want.hold(ms)면 그보다 긴 미룬 일(알림 6초 숨김 등)은 settle 이 돌리지 않고 {do:'later'} 때 돌린다. want.observe 면 MutationObserver 를
 // 흉내 낸다 — 묶인 콜백을 settle 마다 한 번씩 부른다(콜백은 지금 DOM 을 다시 보는 판정이라 자주 불러도 뜻이 같다, 2026-12-01 답 97).
 // 결과는 stdout JSON {out, calls}.
@@ -99,7 +100,8 @@ if (want.observe) { ctx.MutationObserver = FakeObserver; }
 const waiting = []; // want.hold 보다 긴 미룬 일 — {do:'later'} 때
 vm.createContext(ctx);
 // finish · near(2026-11-29 UI 평가 D14 · D7)는 화면과 같은 차례(give 뒤 · parts 앞) — 옛 코드(파일 없음)로 시험을 돌릴 때는 건너뛴다
-['viewer', 'claim', 'modal', 'cancel', 'crew', 'give', 'finish', 'near', '', 'sync'].forEach((n) => {
+// want.fresh 면 parts-fresh.js 도(화면과 같은 차례 — sync 뒤 · flow 앞, 엣지 "같은 색 N장" 다시 세기 2026-12-02). 그 밖 시험은 지금 그대로
+['viewer', 'claim', 'modal', 'cancel', 'crew', 'give', 'finish', 'near', '', 'sync', ...(want.fresh ? ['fresh'] : [])].forEach((n) => {
   const f = path.join(root, 'static/js/production/foms-production-parts' + (n ? '-' + n : '') + '.js');
   if ((n === 'finish' || n === 'near') && !fs.existsSync(f)) { return; }
   vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: f });
@@ -189,6 +191,11 @@ function modalState() {
     } else if (s.do === 'settle') {
       await settle();
       out.push({ do: 'settle', screen: screen() });
+    } else if (s.do === 'colors') { // 엣지 "같은 색 N장"(2026-12-02 답 227) — 판에 선 카드마다 [key, 보이는 글(숨었으면 빈 글)]
+      out.push({ do: 'colors', colors: body.querySelectorAll('[data-pp-card]').map((c) => {
+        const n = c.querySelector('[data-pp-colorn]');
+        return [c.getAttribute('data-key'), n && !n.hidden ? text(n) : ''];
+      }) });
     } else if (s.do === 'later') { // want.hold 로 붙잡아 둔 긴 미룬 일(6초 숨김 등)을 지금 돌린다
       waiting.splice(0).forEach((t) => t.f());
       await settle();

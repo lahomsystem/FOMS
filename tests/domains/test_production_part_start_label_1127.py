@@ -220,7 +220,7 @@ def _fresh(want: dict) -> list:
 def test_js_written_event_drops_tab_copies_and_recounts_only_on_order_change(client, cohort):
     admin = make_user("관리", team="CS", role="ADMIN")
     make_order(2, run=False)
-    assert "foms-production-parts-fresh.js?v=20261127t" in _page(client, admin, HOME_NONE + "&tab=parts&part=cut")
+    assert "foms-production-parts-fresh.js?v=20261202e" in _page(client, admin, HOME_NONE + "&tab=parts&part=cut")
     reply = client.get(COUNTS).get_json()  # 진짜 서버 답
     reply["data"]["counts"]["changed"] = 2  # '바뀐 것' 빨간 점 켜짐도 본다(숫자만 바꾼 같은 꼴)
     making = reply["data"]["counts"]["making"]
@@ -262,5 +262,5 @@ def test_source_contract_written_event_and_script_order():
     shell = (ROOT / "static/js/runtime/erp-shell.js").read_text(encoding="utf-8")
     assert "window.FOMS_ERP_SHELL.invalidateFragmentCache = invalidateFragmentCache;" in shell  # 쓰는 셸 문은 이미 있는 것
     tpl = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    assert tpl.index("foms-production-parts-sync.js") < tpl.index("foms-production-parts-fresh.js') }}?v=20261127t")
+    assert tpl.index("foms-production-parts-sync.js") < tpl.index("foms-production-parts-fresh.js') }}?v=20261202e")
     assert "foms-production-parts.js') }}?v=20261202k" in tpl  # 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195) · 11-28 r: 반장 시작 창 사람 고르기 · 11-27 [<파트> 같이 작업] 알림 · 11-28 [시작 취소] 창 한 줄 · "창에 보인 대로만 된다"로 한 번씩 더
