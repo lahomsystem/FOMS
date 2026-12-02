@@ -4,7 +4,7 @@
 * 받는 사람(§5-2): 주문 담당 명단 가운데 켜진 계정과 이름이 맞는 사람 모두 + 관리자 모두. 이름이 하나도 안 맞으면(협력사 주문 · 라홈 ·
   하우드 · 빈 칸) 영업팀 전체로 퍼뜨리지 않고 관리자만. 협력사 계정 · 꺼진 계정 · 연결 없는 프리랜서는 0. 알린 사람이 관리자면 그 사람
   종에도 한 줄(§0 — 받는 사람 펼치기가 누른 사람을 빼지 않는다). 발주사 칸으로만 걸린 켜진 프리랜서(개인영업)도 받는다(2026-12-02
-  사장님 답 185 — 도면 알림과 같은 함수). 꺼진 프리랜서 · 다른 주문의 발주사 프리랜서 · 직접 등록 줄만 있는 프리랜서(묻지 않음)는 0.
+  사장님 답 185 — 도면 알림과 같은 함수). 직접 등록 줄만 있는 켜진 프리랜서도 받는다(답 188). 꺼진 프리랜서 · 다른 주문의 발주사 프리랜서는 0.
 * 알림 줄은 하나(``target_manager_name`` + ``target_role='ADMIN'``), 받는 사람 상태는 알리기 tx 안에서, 폰 · 실시간은 커밋 뒤(§5-1).
 * 글(§5-5 '가'): 종 제목 "[생산] 불량 — 정하늘", 종 본문 "주문 #N — 파손 · 엣지 박엣지가 알렸어요", 폰 배너 "생산 불량 · 정하늘" /
   "주문 #N (정하늘) 불량을 알렸어요 — 눌러서 확인해 주세요". 메모는 어디에도 싣지 않고, 폰 배너에는 사유도 없다(§2-2 의 8 · §5-3).
@@ -228,18 +228,19 @@ def test_switched_off_orderer_freelancer_does_not_get_it(client, sent, people, o
     assert (note.target_manager_name, _states(note)) == (None, _admins(people))
 
 
-def test_orderer_freelancer_of_another_order_and_creator_only_do_not_get_it(client, sent, people):
-    """다른 주문의 발주사 프리랜서는 안 받는다. 직접 등록 줄만 있는 프리랜서도 안 받는다 — 불량 알림은 발주사 칸만 물었다(답 185)."""
+def test_creator_only_freelancer_gets_it_and_orderer_of_another_order_does_not(client, sent, people):
+    """직접 등록 줄만 있는 켜진 프리랜서도 받는다(사장님 답 188). 다른 주문의 발주사 프리랜서는 안 받는다(대조군)."""
     fl = _freelancer()
-    other = _order("없는사람", orderer="가짜프리P")
+    fl2 = _freelancer("가짜영업Q", "가짜프리Q")
+    other = _order("없는사람", orderer="가짜프리Q")
     oid = _order("없는사람")
     db_session.add(OrderFreelancerLink(order_id=oid, user_id=fl, relation=REL_CREATOR))
     db_session.commit()
-    assert _relations(other, fl) == {REL_ORDERER} and _relations(oid, fl) == {REL_CREATOR}
+    assert _relations(other, fl2) == {REL_ORDERER} and _relations(oid, fl) == {REL_CREATOR}
     login(client, people.lead)
     assert _report(client, oid).status_code == 200
     [note] = _alerts(oid)
-    assert (note.target_manager_name, _states(note)) == (None, _admins(people))
+    assert (note.target_manager_name, _states(note)) == ("가짜프리P", _admins(people) | {fl})
 
 
 @pytest.mark.parametrize("case", ["partner", "라홈", "하우드"])
