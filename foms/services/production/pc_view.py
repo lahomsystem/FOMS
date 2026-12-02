@@ -204,7 +204,7 @@ def late_of(row: dict[str, Any], today: datetime.date) -> dict[str, Any]:
 def attach_late_rows(rows: list[dict[str, Any]], today: datetime.date) -> None:
     """태블릿 · 폰 날짜 줄의 늦음 글(UI 평가 B1, 2026-11-28) — PC 줄과 같은 값 · 같은 글(``pc_late``)만 단다(쿼리 0, 이미 읽은 행).
 
-    PC 응답은 :func:`attach_pc_rows` 가 같은 값을 단다. 단계 칸 아래 작은 글("늦음 — 내일 시공, 아직 재단", home_date_macros.fph_row).
+    PC 응답은 :func:`attach_pc_rows` 가 같은 값을 단다. 단계 칸 아래 작은 글("늦음 — 내일 시공, 아직 재단 단계", home_date_macros.fph_row).
     """
     for row in rows:
         row['pc_late'] = late_of(row, today)

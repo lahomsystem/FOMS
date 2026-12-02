@@ -74,7 +74,7 @@ def test_b1_late_value_is_the_pc_value_for_every_row_kind() -> None:
     attach_pc_rows(pc, today)
     assert [r["pc_late"] for r in tablet] == [r["pc_late"] for r in pc]
     lines = [r["pc_late"]["line"] for r in tablet]
-    assert lines[0] == "늦음 — 내일 시공, 아직 재단" and lines[3] == "늦음 — 시공 3일 지남, 아직 엣지"
+    assert lines[0] == "늦음 — 내일 시공, 아직 재단 단계" and lines[3] == "늦음 — 시공 3일 지남, 아직 엣지 단계"
     assert lines[2] == "" and lines[4] == "" and tablet[2]["pc_late"]["level"] is None  # 대조: 멀리 · 시공일 없음
     assert "pc_due" not in tablet[0] and "pc_steps" not in tablet[0]  # 태블릿은 늦음 표만(PC 칸은 안 단다)
 
@@ -88,7 +88,7 @@ def test_b1_tablet_and_phone_rows_show_the_pc_late_line(client, cohort) -> None:
     _login(client, viewer, PC)
     pc = _pc_row(client.get(f"{HOME}?day={tomorrow}").get_data(as_text=True), late_id)
     pc_line = re.search(r'<span class="fpc-st[^>]*><b>[^<]*</b><small>([^<]*)</small>', pc).group(1)
-    assert pc_line == "늦음 — 내일 시공, 아직 재단"
+    assert pc_line == "늦음 — 내일 시공, 아직 재단 단계"
     for cookies in (TABLET, PHONE):
         _login(client, viewer, cookies)
         sg = _sg(_tab_row(client.get(f"{HOME}?day={tomorrow}").get_data(as_text=True), late_id))

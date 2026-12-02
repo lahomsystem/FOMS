@@ -229,7 +229,7 @@ def test_finished_stage_word_is_one_constant_in_five_places(app) -> None:
     cutting = {**row, "home_stage": "재단 중", "home_steps": [dict(steps[0], done=False, now=True)] + steps[1:]}
     assert production_home_step_queues([row, cutting])["finished"] == 1  # ① 첫 화면 '검수 완료' 셈(대조: 재단 중은 안 셈)
     assert _row_bar_kind(row) == "f" and _row_bar_kind(cutting) == "p"  # ② 날짜 띠 막대 = 완료 색
-    assert late_spot(row) == (None, "제작 완료 전") and late_spot(cutting) == ("early", "재단")  # ③ 늦음 판정 자리
+    assert late_spot(row) == (None, "제작 완료 전") and late_spot(cutting) == ("early", "재단 단계")  # ③ 늦음 판정 자리
     with app.test_request_context():
         pc = str(app.jinja_env.get_template("production/partials/home_pc_macros.html").module.pc_status(row))
         tab = str(app.jinja_env.get_template("production/partials/home_date_macros.html").module.fph_row(row))
