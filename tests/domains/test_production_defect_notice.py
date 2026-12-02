@@ -3,7 +3,8 @@
 
 * 받는 사람(§5-2): 주문 담당 명단 가운데 켜진 계정과 이름이 맞는 사람 모두 + 관리자 모두. 이름이 하나도 안 맞으면(협력사 주문 · 라홈 ·
   하우드 · 빈 칸) 영업팀 전체로 퍼뜨리지 않고 관리자만. 협력사 계정 · 꺼진 계정 · 연결 없는 프리랜서는 0. 알린 사람이 관리자면 그 사람
-  종에도 한 줄(§0 — 받는 사람 펼치기가 누른 사람을 빼지 않는다).
+  종에도 한 줄(§0 — 받는 사람 펼치기가 누른 사람을 빼지 않는다). 발주사 칸으로만 걸린 켜진 프리랜서(개인영업)도 받는다(2026-12-02
+  사장님 답 185 — 도면 알림과 같은 함수). 꺼진 프리랜서 · 다른 주문의 발주사 프리랜서 · 직접 등록 줄만 있는 프리랜서(묻지 않음)는 0.
 * 알림 줄은 하나(``target_manager_name`` + ``target_role='ADMIN'``), 받는 사람 상태는 알리기 tx 안에서, 폰 · 실시간은 커밋 뒤(§5-1).
 * 글(§5-5 '가'): 종 제목 "[생산] 불량 — 정하늘", 종 본문 "주문 #N — 파손 · 엣지 박엣지가 알렸어요", 폰 배너 "생산 불량 · 정하늘" /
   "주문 #N (정하늘) 불량을 알렸어요 — 눌러서 확인해 주세요". 메모는 어디에도 싣지 않고, 폰 배너에는 사유도 없다(§2-2 의 8 · §5-3).
@@ -28,6 +29,7 @@ from foms.services.notifications import production_defect_notice as defect_notic
 from foms.services.notifications import realtime_notifications
 from foms.services.production import defect_board
 from foms.services.production.nav_target import PRODUCTION_DEFECTS_HREF
+from foms.services.sales_commission.links import REL_CREATOR, REL_ORDERER, clear_snapshot_cache
 from foms.services.sales_commission.settings import load_settings, save_freelancer
 from models import Notification, NotificationUserState, Order, OrderFreelancerLink, PartnerOrg, User
 from tests.support.production_floor_alarm_seed import count_queries
@@ -73,12 +75,30 @@ def people(app):
     )
 
 
-def _order(*managers: str, partner: bool = False, customer: str = "정하늘") -> int:
+def _order(*managers: str, partner: bool = False, customer: str = "정하늘", orderer: str | None = None) -> int:
     manager = {"name": managers[0], "names": list(managers)} if managers else {"name": ""}
     extra = {"parties": {"customer": {"name": customer}, "manager": manager}}
+    if orderer is not None:
+        extra["parties"]["orderer"] = {"name": orderer}
     if partner:
         extra["source"] = PARTNER_SOURCE_MARKER
     return make_order(1, extra=extra).id
+
+
+def _freelancer(account: str = "가짜영업P", match: str = "가짜프리P", *, active: bool = True) -> int:
+    """켜진(또는 꺼진) 프리랜서 하나 — 계정 이름과 맞출 이름이 다르다. 사람 번호."""
+    person = make_user(account, team="SALES")
+    save_freelancer(db_session, person.id, {"match_name": match, "start_month": "2020-01", "tax_type": "NONE",
+                                            "active": active},
+                    base_version=load_settings(db_session)[0], actor_user_id=None)
+    db_session.commit()
+    clear_snapshot_cache(db_session)
+    return person.id
+
+
+def _relations(order_id: int, user_id: int) -> set[str]:
+    rows = db_session.query(OrderFreelancerLink.relation).filter_by(order_id=order_id, user_id=user_id)
+    return {str(rel) for (rel,) in rows}
 
 
 def _report(client, order_id: int, *, reason: str = "파손", key: str | None = None, **body):
@@ -175,6 +195,61 @@ def test_freelancer_gets_it_only_for_a_linked_order(client, sent, people):
     [mine], [theirs] = _alerts(own), _alerts(other)
     assert _states(mine) == {freelancer.id} | _admins(people)
     assert _states(theirs) == _admins(people)
+
+
+@pytest.mark.parametrize("managers", [("서하나",), ("없는사람",), ()])
+def test_orderer_freelancer_gets_the_alert_too(client, sent, people, managers):
+    """사장님 답 185 "받게 하기" — 발주사 칸으로만 걸린 켜진 프리랜서(개인영업)도 받는다. 맞는 담당 · 관리자는 그대로."""
+    fl = _freelancer()
+    oid = _order(*managers, orderer="가짜프리P")
+    assert _relations(oid, fl) == {REL_ORDERER}  # 담당 칸에는 그 사람 이름 없음 — 발주사 칸으로만 걸렸다
+    login(client, people.lead)
+    assert _report(client, oid).status_code == 200
+    [note] = _alerts(oid)
+    staff = {people.sales.id} if managers == ("서하나",) else set()
+    assert note.target_manager_name == ", ".join((["서하나"] if staff else []) + ["가짜프리P"])
+    assert _states(note) == staff | {fl} | _admins(people)
+    assert not _states(note) & {people.other_sales.id, people.sales2.id}  # 영업팀 전체로 퍼지지 않는다
+    [(ids, _data)] = sent.emits
+    assert ids == _states(note)
+
+
+@pytest.mark.parametrize("off", ["설정", "계정"])
+def test_switched_off_orderer_freelancer_does_not_get_it(client, sent, people, off):
+    fl = _freelancer(active=off != "설정")
+    if off == "계정":
+        db_session.get(User, fl).is_active = False
+        db_session.commit()
+        clear_snapshot_cache(db_session)
+    oid = _order("없는사람", orderer="가짜프리P")
+    login(client, people.lead)
+    assert _report(client, oid).status_code == 200
+    [note] = _alerts(oid)
+    assert (note.target_manager_name, _states(note)) == (None, _admins(people))
+
+
+def test_orderer_freelancer_of_another_order_and_creator_only_do_not_get_it(client, sent, people):
+    """다른 주문의 발주사 프리랜서는 안 받는다. 직접 등록 줄만 있는 프리랜서도 안 받는다 — 불량 알림은 발주사 칸만 물었다(답 185)."""
+    fl = _freelancer()
+    other = _order("없는사람", orderer="가짜프리P")
+    oid = _order("없는사람")
+    db_session.add(OrderFreelancerLink(order_id=oid, user_id=fl, relation=REL_CREATOR))
+    db_session.commit()
+    assert _relations(other, fl) == {REL_ORDERER} and _relations(oid, fl) == {REL_CREATOR}
+    login(client, people.lead)
+    assert _report(client, oid).status_code == 200
+    [note] = _alerts(oid)
+    assert (note.target_manager_name, _states(note)) == (None, _admins(people))
+
+
+@pytest.mark.parametrize("case", ["partner", "라홈", "하우드"])
+def test_partner_lahom_and_hawood_orders_stay_admins_only_with_an_orderer_freelancer(client, sent, people, case):
+    fl = _freelancer()
+    oid = _order("서하나", partner=True, orderer="가짜프리P") if case == "partner" else _order(case, orderer="가짜프리P")
+    login(client, people.lead)
+    assert _report(client, oid).status_code == 200
+    [note] = _alerts(oid)
+    assert _states(note) == _admins(people) and fl not in _states(note)
 
 
 def test_admin_reporter_also_gets_a_line_in_own_bell(client, sent, people):

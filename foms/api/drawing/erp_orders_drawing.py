@@ -129,6 +129,31 @@ def _hotfix_production_detail(current_user, user_name, *, answered_revision, cha
     return f"{how} 바로 최종 도면이 됐습니다. 새 도면으로 만들어 주세요" + (f". {detail}" if detail else "")
 
 
+def _transfer_target_info(target_team, target_manager_name, target_role) -> str:
+    """도면 전달 완료 안내 글의 "[…]에 알림이 전송되었습니다" 칸 — 알림 줄의 받는 쪽과 같게 적는다.
+
+    CS 팀이면 팀 이름, 이름만 있으면 "영업팀 - 이름", 영업팀 전체에 이름을 더한 알림(직접 등록 프리랜서 — 2026-12-02 사장님 답 186)이면
+    "영업팀 전체 · 이름", 이름이 없으면 "관리자" · "영업팀". 관리자를 더한 알림('양산' 주문)은 뒤에 " · 관리자".
+
+    Args:
+        target_team: 알림 줄 ``target_team``.
+        target_manager_name: 알림 줄 ``target_manager_name``.
+        target_role: 알림 줄 ``target_role``.
+
+    Returns:
+        괄호 안에 넣을 글.
+    """
+    if target_team == 'CS':
+        info = team_label(target_team)
+    elif target_manager_name:
+        info = f"영업팀 전체 · {target_manager_name}" if target_team == 'SALES' else f"영업팀 - {target_manager_name}"
+    else:
+        info = "관리자" if target_role else "영업팀"
+    if target_role and target_manager_name:
+        info += " · 관리자"
+    return info
+
+
 #: 발주 PUSH 이력(``channeltalk_push_drawing``)에 남기는 "그 뒤 도면이 바뀜" 시각 필드.
 #: 다음 발주 PUSH 가 이력 dict 를 새로 만들므로 다시 보내면 저절로 사라진다.
 ORDER_PUSH_STALE_FIELD = 'stale_drawing_at'
@@ -558,13 +583,7 @@ def perform_drawing_transfer(
     except Exception as e:
         logger.warning("production change finalize (transfer) failed: %s", e, exc_info=True)
 
-    target_info = team_label(target_team) if target_team == 'CS' else (
-        f"영업팀 - {target_manager_name}" if target_manager_name else (
-            "관리자" if target_role else "영업팀"
-        )
-    )
-    if target_role and target_manager_name:
-        target_info += " · 관리자"
+    target_info = _transfer_target_info(target_team, target_manager_name, target_role)
     if hotfix:
         return {
             'success': True,

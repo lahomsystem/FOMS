@@ -11,9 +11,10 @@
   안 한다. 종 배지 캐시는 API 층(``foms.api.notifications``)에 있어 서비스가 부를 수 없으므로(레이어 래칫) 라우트가 그 함수를 넘긴다.
 
 받는 사람(§5-2): 담당 명단(``order_manager_names``) 가운데 켜진 계정 이름 · 켜진 프리랜서 맞출 이름과 맞는 사람 모두(도면 알림과 같은 이름
-맞추기 한 번 — ``recipients.matching_manager_names``) + 관리자 모두(넓은 경로 — 협력사 · 켜진 프리랜서 뺌). 켜진 프리랜서는 그 주문에
-연결 줄이 있을 때만 받는다(받는 사람 펼치기의 지금 규칙). 협력사 주문 · 라홈 · 하우드 주문 · 이름이 하나도 안 맞는 주문은 영업 몫이
-없다 — 도면 알림처럼 영업팀 전체로 되돌리지 않고 관리자만 받는다. 알린 사람을 빼지 않는다(관리자가 알리면 그 사람 종에도 한 줄 — §0).
+맞추기 한 번 — ``recipients.matching_manager_names``) + 발주사 칸으로 걸린 켜진 프리랜서(사장님 답 185 — 도면 알림과 같은 함수
+``recipients.linked_freelancers``) + 관리자 모두(넓은 경로 — 협력사 · 켜진 프리랜서 뺌). 켜진 프리랜서는 그 주문에 연결 줄이 있을 때만
+받는다(받는 사람 펼치기의 지금 규칙). 협력사 주문 · 라홈 · 하우드 주문 · 영업 몫 이름이 하나도 없는 주문은 도면 알림처럼 영업팀 전체로
+되돌리지 않고 관리자만 받는다. 알린 사람을 빼지 않는다(관리자가 알리면 그 사람 종에도 한 줄 — §0).
 반장 띠(현장 알람)는 이 파일과 상관없다.
 
 글(§5-5 '가'): 종 제목 "[생산] 불량 — 정하늘", 종 본문 "주문 #1 — 파손 · 엣지 박엣지가 알렸어요". 메모는 싣지 않는다(§2-2 의 8 — 탭에서
@@ -27,10 +28,11 @@ from typing import Any, Callable, Iterable, Optional
 
 from foms.services.auth.partner_scope import is_partner_order
 from foms.services.notifications import push_sender, realtime_notifications
-from foms.services.notifications.recipients import fan_out_new_notification, matching_manager_names
+from foms.services.notifications.recipients import fan_out_new_notification, linked_freelancers, matching_manager_names
 from foms.services.orders.manager_names import MANAGER_NAMES_SEPARATOR, order_manager_names
 from foms.services.production.defect_board import notify_on, reporter_label
 from foms.services.production.part_mark_rules import subject_particle
+from foms.services.sales_commission.links import REL_ORDERER
 from models import Notification
 
 #: 알림 종류 — 폰 알림 P1 · high 목록과 누르면 여는 곳(``push_sender`` · 종 목록 링크)이 이 이름을 본다. ``push_sender`` 는 이 파일을
@@ -40,6 +42,8 @@ NOTIFICATION_TYPE = "PRODUCTION_DEFECT_ALERT"
 ADMIN_ROLE = "ADMIN"
 #: 이 글자가 든 담당 칸은 영업 몫이 없다(§5-2 의 2 — 도면 알림이 CS 로 돌리는 주문과 같은 글자).
 _NO_SALES_WORDS = ("라홈", "하우드")
+#: 담당 칸에 이름이 없어도 불량 알림을 받는 연결 관계 — 발주사(개인영업, 사장님 답 185). 직접 등록은 묻지 않았다.
+LINKED_RELATIONS = (REL_ORDERER,)
 
 
 @dataclass(frozen=True)
@@ -74,11 +78,13 @@ def _customer_name(order: Any) -> str:
 
 
 def sales_names(db: Any, order: Any) -> Optional[str]:
-    """영업 몫 받는 이름(``target_manager_name`` 값) — 담당 명단 가운데 켜진 계정 이름 또는 켜진 프리랜서 맞출 이름과 맞는 것(없으면 None).
+    """영업 몫 받는 이름(``target_manager_name`` 값) — 담당 명단 가운데 맞는 이름 + 발주사 칸으로 걸린 켜진 프리랜서(없으면 None).
 
     이름 맞추기는 도면 알림(``drawing_notice_target``)과 같은 한 함수(``recipients.matching_manager_names``, 쿼리 한 번)다. 켜진 프리랜서는
     계정 이름이 아니라 설정의 맞출 이름으로 주문에 걸리므로(FCOMM-01 J8) 맞출 이름도 남긴다 — 실제로 받는지는 펼치기가 연결 줄로 다시 본다.
-    협력사 주문 · 라홈 · 하우드 주문은 None(§5-2 의 2).
+    발주사 칸으로만 걸린 켜진 프리랜서(개인영업)도 받는다(2026-12-02 사장님 답 185) — 도면 알림과 같은 함수
+    (``recipients.linked_freelancers``)로 그 주문의 :data:`LINKED_RELATIONS` 줄을 본다(켜진 프리랜서가 있으면 쿼리 하나 더). 직접 등록 줄은
+    넣지 않는다(묻지 않았다). 협력사 주문 · 라홈 · 하우드 주문은 None(§5-2 의 2).
 
     Args:
         db: 알리기 tx 세션.
@@ -88,9 +94,10 @@ def sales_names(db: Any, order: Any) -> Optional[str]:
         ``"서하나, 서두리"`` 꼴 또는 None.
     """
     names = order_manager_names(order.structured_data, getattr(order, "manager_name", None))
-    if not names or is_partner_order(order) or any(word in name for name in names for word in _NO_SALES_WORDS):
+    if is_partner_order(order) or any(word in name for name in names for word in _NO_SALES_WORDS):
         return None
     kept = matching_manager_names(db, names)
+    kept += [person.name for person in linked_freelancers(db, order.id, LINKED_RELATIONS, already=kept)]
     return MANAGER_NAMES_SEPARATOR.join(kept) if kept else None
 
 
@@ -143,4 +150,5 @@ def announce(db: Any, notice: Optional[Notice], forget_badges: Callable[[Iterabl
     })
 
 
-__all__ = ["ADMIN_ROLE", "NOTIFICATION_TYPE", "Notice", "announce", "message_text", "prepare", "sales_names", "title_text"]
+__all__ = ["ADMIN_ROLE", "LINKED_RELATIONS", "NOTIFICATION_TYPE", "Notice", "announce", "message_text", "prepare", "sales_names",
+           "title_text"]
