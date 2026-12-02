@@ -32,7 +32,7 @@ from foms.services.notifications.recipients import fan_out_new_notification, lin
 from foms.services.orders.manager_names import MANAGER_NAMES_SEPARATOR, order_manager_names
 from foms.services.production.defect_board import notify_on, reporter_label
 from foms.services.production.part_mark_rules import subject_particle
-from foms.services.sales_commission.links import REL_ORDERER
+from foms.services.sales_commission.links import REL_CREATOR, REL_ORDERER
 from models import Notification
 
 #: 알림 종류 — 폰 알림 P1 · high 목록과 누르면 여는 곳(``push_sender`` · 종 목록 링크)이 이 이름을 본다. ``push_sender`` 는 이 파일을
@@ -42,8 +42,8 @@ NOTIFICATION_TYPE = "PRODUCTION_DEFECT_ALERT"
 ADMIN_ROLE = "ADMIN"
 #: 이 글자가 든 담당 칸은 영업 몫이 없다(§5-2 의 2 — 도면 알림이 CS 로 돌리는 주문과 같은 글자).
 _NO_SALES_WORDS = ("라홈", "하우드")
-#: 담당 칸에 이름이 없어도 불량 알림을 받는 연결 관계 — 발주사(개인영업, 사장님 답 185). 직접 등록은 묻지 않았다.
-LINKED_RELATIONS = (REL_ORDERER,)
+#: 담당 칸에 이름이 없어도 불량 알림을 받는 연결 관계 — 발주사(개인영업, 사장님 답 185) · 직접 등록(답 188). 도면 알림과 같다.
+LINKED_RELATIONS = (REL_ORDERER, REL_CREATOR)
 
 
 @dataclass(frozen=True)
@@ -83,8 +83,8 @@ def sales_names(db: Any, order: Any) -> Optional[str]:
     이름 맞추기는 도면 알림(``drawing_notice_target``)과 같은 한 함수(``recipients.matching_manager_names``, 쿼리 한 번)다. 켜진 프리랜서는
     계정 이름이 아니라 설정의 맞출 이름으로 주문에 걸리므로(FCOMM-01 J8) 맞출 이름도 남긴다 — 실제로 받는지는 펼치기가 연결 줄로 다시 본다.
     발주사 칸으로만 걸린 켜진 프리랜서(개인영업)도 받는다(2026-12-02 사장님 답 185) — 도면 알림과 같은 함수
-    (``recipients.linked_freelancers``)로 그 주문의 :data:`LINKED_RELATIONS` 줄을 본다(켜진 프리랜서가 있으면 쿼리 하나 더). 직접 등록 줄은
-    넣지 않는다(묻지 않았다). 협력사 주문 · 라홈 · 하우드 주문은 None(§5-2 의 2).
+    (``recipients.linked_freelancers``)로 그 주문의 :data:`LINKED_RELATIONS` 줄을 본다(켜진 프리랜서가 있으면 쿼리 하나 더). 직접 등록한
+    켜진 프리랜서도 받는다(사장님 답 188). 협력사 주문 · 라홈 · 하우드 주문은 None(§5-2 의 2).
 
     Args:
         db: 알리기 tx 세션.
