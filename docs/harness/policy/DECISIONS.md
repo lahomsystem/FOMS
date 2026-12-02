@@ -10,6 +10,11 @@
 
 ---
 
+### [2026-12-02] 안 쓰는 스킬 넷 삭제 — wayfinder · writing-great-skills · handoff · overnight
+- **결정**: `.claude/skills/` 에서 `wayfinder` · `writing-great-skills` · `handoff` · `overnight` 를 지웠다. 남은 스킬은 `diagnosing-bugs` · `perf-guard` · `perf-audit` 셋이고 `/perf-gate` 명령과 solapi 연결도 남긴다(사용자 결정: "perf gate는 남겨" · solapi "남겨요" · overnight "안 써요, 지워요"). `docs/guides/LONG_TASK_PROMPTS.md` 의 밤샘 무인 대목은 세션 릴레이로 고쳐 적었다. `diagnosing-bugs` 안의 다른 도구용 설정(`agents/openai.yaml`)과 `settings.local.json` 의 죽은 `youtube` 줄도 지웠다.
+- **왜**: 지난 90일 커밋 3,145건에서 네 스킬의 흔적은 저장소에 넣은 커밋 하나뿐이고, 작동하는 문서(CLAUDE · AGENTS · 시험 · 도구)가 가리키지 않는다. `overnight` 는 09-10 에 폐기한 SDD 절차에 기대고 있었다.
+- **키워드**: skills, wayfinder, writing-great-skills, handoff, overnight, 밤샘 무인, LONG_TASK_PROMPTS · 설계서 `docs/specs/2026-12-02-skills-mcp-cleanup_SPEC.md`
+
 ### [2026-12-02] PC 기록으로 확인한 하네스 정리 — 겹치는 확인 도구 · 죽은 smoke 블록 · 안 걸린 가드 · 세션 끝 import 문지기 · 버그 묶음 시험
 - **결정**: ① `tools/harness/verify_result.py` · `spec_utils.py` 와 그 시험을 지웠다(smoke 와 하네스 CI 는 `import app` → `APP_OK` 를 직접 본다). ② `pre_push_smoke.ps1` 의 인벤토리 재생성 블록을 지웠다. ③ 가드(`guard_policy.py`)에서 pip · npm 전역 설치 · `Remove-Item` 확인 규칙을 지웠다 — `del /s /q <드라이브>` 거부는 남겼다. ④ 세션 끝 `import app` 문지기(`quality_check.py`)와 그것만을 위한 `track_edits.py` · 훅 등록을 지웠다. ⑤ `test_bugfix_packet_manifest.py` · `tools/tests/run_packet.ps1` 을 지웠다.
 - **왜**: PC(foms-d3)의 가드 기록 09-11 ~ 12-02 1,631건에서 pip 0건 · `Remove-Item` 0건 · npm 전역 1건이었다. 세션 끝 문지기는 09-22 ~ 12-01 에 막음 0 · timeout 0 · 오류 0 이었고 같은 확인을 smoke 와 CI 가 한다. `verify_result.py` 는 `--require-spec` 없이 불려 판정이 바로 윗단계 `APP_OK` 와 같았다(한 번에 약 8초). 인벤토리 블록은 부르는 도구가 11-30 에 없어져 늘 SKIP 이었다. 버그 수정 124묶음은 07-28 에 원장이 "124/124 완결"로 끝났다.
