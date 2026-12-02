@@ -26,7 +26,7 @@ PC_WRITE = "static/js/production/foms-production-pc-sheet-write.js"
 CSS = "static/css/contexts/production/sheet.css"
 PIN = "20261127x"
 WRITE_PIN = "20261202w"  # foms-production-pc-sheet-write.js — 12-02 w: 다시 받은 시트의 바뀐 기록 번호 자료(test_production_readonly_log_heads_1202) · 11-27 x
-PC_PIN = "20261202t"  # foms-production-pc-sheet.js — 12-02 t: 바뀐 기록 머리 '취소된 도면'(test_production_cancelled_drawing_log_1202)
+PC_PIN = "20261202w"  # foms-production-pc-sheet.js — 12-02 w: 엣지 창 색 이름표(test_production_pc_edge_color_1202) · 12-02 t: 바뀐 기록 머리 '취소된 도면'(test_production_cancelled_drawing_log_1202)
 WORDS_PIN = "20261201u"  # 12-01 u: 불량 알리기 Idempotency-Key(불량 모아 보기 ①) · 11-27 z: 바뀐 기록 낱말
 PARTS_PIN = "20261202w"  # 12-02 w: 바뀐 기록 번호 자료를 목록 칸에서(test_production_readonly_log_heads_1202) · 12-02 t: 바뀐 기록 머리 '취소된 도면'(test_production_cancelled_drawing_log_1202) · 11-28 e: '도면 없음' 카드 주문 [제작 완료] 누름 글 = 서버 글 · 11-28 d: 바뀐 기록 머리 '도면 없음'(test_production_order_card_arrival) · 11-28 c: 담당 고르기 · 조립 없음 낱말 · 11-28 b: 바뀐 기록 겹친 완료 빼기 · 11-28 a: 도면 없는 주문 안내 글(test_production_wording_1127_z1)
 

@@ -16,6 +16,9 @@
   한 번에 대신 완료, 판결 2), 완료 · 기본 장 = ``uncheck``([완료 취소]), 손으로 통째 체크한 파트는 줄 단추 없이 창 머리 한 단추([모두 완료
   취소] — 공정 칸 끄기 길). 보류 · 도면 고치는 중 · 검수 순서로 막힌 미완료 장은 ``act`` 없음(서버가 늘 409 — 태블릿 판처럼 막힌 표시만,
   2026-11-24 셋째 판). 완료 취소는 막힌 중에도 되므로 그대로. 화면은 이 값만 따른다.
+* 엣지 창만 장마다 색 이름표 ``color``(사장님 2026-12-02 답 239 (가) "PC 도면 목록 창에도 이름표") — 태블릿 엣지 카드와 같은 판정
+  (:func:`~foms.services.production.part_color.card_color`, 못 이은 장의 색도 카드와 같은 :func:`~.part_board.card_item_parts`). 줄 차례 ·
+  "같은 색 N장"은 그대로(창은 도면 번호 차례). 다른 공정 줄에는 ``color`` 칸이 없다(자료 그대로).
 * ``undo_releases``: [완료 취소]가 완료 취소 뒤 시작 취소까지 이을지 — 작업하는 사람이 보는 사람 하나뿐이고 그 몫을 스스로 완료했고 시작한
   때 → 완료한 때가 :data:`UNDO_RELEASE_WINDOW` 안(PC [완료 처리]가 빈 장을 시작 + 완료한 흔적, 서버 UTC 로 견줌)일 때만. 그 밖은 완료 취소만.
 """
@@ -32,9 +35,10 @@ from foms.services.orders.drawing_fix import blocked
 from foms.services.production import mark_crew as mc
 from foms.services.production.factory_constants import FACTORIES, factory_label
 from foms.services.production.item_cancel_tag import cancelled_drawing_keys
-from foms.services.production.part_board import card_item_text, is_part_thumb_image
+from foms.services.production.part_board import card_item_parts, card_item_text, is_part_thumb_image
 from foms.services.production.part_card_state import hand_cell, inspect_block, order_block
-from foms.services.production.part_constants import PART_INSPECT, PRODUCTION_PART_LABELS
+from foms.services.production.part_color import card_color
+from foms.services.production.part_constants import PART_EDGE, PART_INSPECT, PRODUCTION_PART_LABELS
 from foms.services.production.part_holders import HOLDER_NONE
 from foms.services.production.part_mark_gates import PART_USES_CARDS_MESSAGE
 from foms.services.production.part_mark_notes import state_words
@@ -42,6 +46,7 @@ from foms.services.production.part_mark_rules import MarkSnapshot
 from foms.services.production.part_progress import marks_by_part, part_progress, per_sheet_only
 from foms.services.production_dashboard_display import (
     _production_first_item,
+    _production_material,
     _production_product_label,
     _production_spec_display,
 )
@@ -90,9 +95,10 @@ def pending_note(state: str, crew: Any) -> Optional[str]:
 
 
 def _fallback_row(sd: dict[str, Any]) -> dict[str, str]:
-    """도면과 품목을 못 이을 때 쓰는 큰 줄 글(첫 화면 행의 ``v3_product_label`` · ``v3_spec_display`` 와 같은 함수)."""
+    """도면과 품목을 못 이을 때 쓰는 큰 줄 글 · 색(첫 화면 행의 ``v3_product_label`` · ``v3_spec_display`` · ``v3_material`` 과 같은 함수)."""
     first, items = _production_first_item(sd)
-    return {"v3_product_label": _production_product_label(items), "v3_spec_display": _production_spec_display(first)}
+    return {"v3_product_label": _production_product_label(items), "v3_spec_display": _production_spec_display(first),
+            "v3_material": _production_material(first)}
 
 
 def _people(crew: Any) -> list[str]:
@@ -150,7 +156,8 @@ def sheet_row(sd: dict[str, Any], entry: dict[str, Any], no: int, of: int, ctx: 
 
     Returns:
         ``{key, no, of, label, item, image, filename, view_url, state, word, note, lines, handed, block, act, seen,
-        undo_releases}`` — ``lines`` = 줄 글(사람마다), ``note`` = 상태 칸 아래 작은 글("작업 시트에서 완료" · "김재단 작업 중"),
+        undo_releases}`` + 엣지 창만 ``color``(태블릿 엣지 카드 이름표와 같은 ``{segs: [{text, rare}], …}`` — 답 239 (가)) —
+        ``lines`` = 줄 글(사람마다), ``note`` = 상태 칸 아래 작은 글("작업 시트에서 완료" · "김재단 작업 중"),
         ``block`` 은 ``{kind, text, why}``(보류 · 도면 고치는 중 · 검수 전) 또는 None. 막힌 미완료 장은 ``act`` 가 None(단추 없음 —
         막힌 표시만). ``seen`` = 화면이 본 상태([완료 처리] · [완료 취소]가 그대로 보낸다).
     """
@@ -164,6 +171,7 @@ def sheet_row(sd: dict[str, Any], entry: dict[str, Any], no: int, of: int, ctx: 
         block = (ctx["order_block"] or order_block(ctx["block_row"], entry, fix=ctx["fix"])
                  or (inspect_block(sd, ctx["marks"], key) if part == PART_INSPECT else None))
     name, spec = card_item_text(sd, entry, ctx["fallback"])
+    color = card_color(sd, entry, card_item_parts(sd, entry, ctx["fallback"])[2], part) if part == PART_EDGE else None
     act = None if state == "hand" or block else (ACT_UNCHECK if state in ("done", "basic") else ACT_CHECK)
     return {
         "key": key, "no": no, "of": of, "label": f"도면 {no}/{of}",
@@ -174,6 +182,7 @@ def sheet_row(sd: dict[str, Any], entry: dict[str, Any], no: int, of: int, ctx: 
         **_lines(state, snap, row, hand, ctx["step_at"]),
         "block": {k: block[k] for k in ("kind", "text", "why")} if block else None,
         "act": act, "seen": snap.seen_key, "undo_releases": undo_releases(state, snap, ctx["viewer_id"]),
+        **({"color": color} if color else {}),  # 엣지 색 이름표(답 239 (가)) — 다른 공정 자료는 그대로
     }
 
 
