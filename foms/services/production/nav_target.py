@@ -22,6 +22,9 @@ PRODUCTION_HOME_ENDPOINT = "erp_production_page.erp_production_home"
 HOME_ORDER_PARAM = "order"
 #: 생산 변경 알림(``PRODUCTION_ORDER_CHANGED``) 폰 알림이 여는 곳 — 첫 화면 '바뀐 것' 탭(§9-6).
 PRODUCTION_CHANGES_HREF = f"{PRODUCTION_HOME_PATH}?tab=changes"
+#: 생산 불량 알림(``PRODUCTION_DEFECT_ALERT``) 폰 알림 · 종 목록이 여는 곳 — 첫 화면 '불량' 탭(설계서 2026-12-01 불량 모아 보기 §5-3).
+#: 탭 이름은 ``defect_board.DEFECTS_TAB`` 과 같은 글(시험이 맞춰 본다 — 이 모듈은 가벼운 import 만 둔다).
+PRODUCTION_DEFECTS_HREF = f"{PRODUCTION_HOME_PATH}?tab=defects"
 
 
 def request_user() -> Any:
@@ -46,6 +49,7 @@ def production_order_href(order_id: int, user: Any = None) -> str:
 
 __all__ = [
     "PRODUCTION_CHANGES_HREF",
+    "PRODUCTION_DEFECTS_HREF",
     "HOME_ORDER_PARAM",
     "PRODUCTION_HOME_ENDPOINT",
     "production_nav_href",

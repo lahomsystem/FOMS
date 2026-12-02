@@ -58,7 +58,7 @@ from foms.services.notifications.partner_push import (
     partner_push_text,
 )
 from foms.services.orders.order_mutation_policy import normalize_team
-from foms.services.production.nav_target import PRODUCTION_CHANGES_HREF
+from foms.services.production.nav_target import PRODUCTION_CHANGES_HREF, PRODUCTION_DEFECTS_HREF
 import hashlib
 import json
 import logging
@@ -118,6 +118,9 @@ _HIGH_URGENCY_TYPES = frozenset(
         DRAWING_DEADLINE_DUE,
         # 공장 도면 수정 요청(설계서 2026-11-25 §6 — 사장님 "영업 수정 요청과 똑같이") — DRAWING_REVISION 과 같은 무리.
         DRAWING_FACTORY_REQUEST,
+        # 생산 불량(설계서 2026-12-01 불량 모아 보기 §5-3) — 절전 폰이 미루면 그날 시공 이야기가 늦는다(공장 도면 수정 요청과 같은 까닭).
+        # 글은 production_defect_notice.NOTIFICATION_TYPE 과 같다(그 파일이 이 파일을 부르므로 import 하지 않는다 — 시험이 맞춰 본다).
+        "PRODUCTION_DEFECT_ALERT",
     }
 )
 
@@ -180,6 +183,9 @@ _DEFAULT_P1_TYPES = frozenset(
         DRAWING_FACTORY_REQUEST,
         # 도면팀 [요청 반려] — 요청한 사람(반장 · 파트 담당) 폰에(종 + 폰, 설계서 2026-11-25 §6).
         DRAWING_FACTORY_REQUEST_REJECTED,
+        # 생산 불량 — 그 주문 영업 담당 · 관리자 폰에(설계서 2026-12-01 불량 모아 보기 §5, 사장님 답 133). 줄은 스위치
+        # FOMS_PRODUCTION_DEFECT_NOTIFY 가 켜졌을 때만 생긴다. 운영 WORKER 에 FOMS_PUSH_P1_TYPES 가 있으면 그 값에도 더해야 나간다.
+        "PRODUCTION_DEFECT_ALERT",
     }
 )
 
@@ -311,6 +317,9 @@ def _deep_link(notif: Notification) -> str:
             # 생산 첫 화면의 '바뀐 것' 탭이 이 알림의 작업 화면이다(주문 상세가 아니라, 설계서
             # 2026-11-21-production-pc-viewer §9-6). 받는 팀(CS · 영업 · 생산)은 모두 첫 화면을 본다 — 프리랜서는 팀 알림을 안 받는다.
             return PRODUCTION_CHANGES_HREF
+        if ntype == "PRODUCTION_DEFECT_ALERT":
+            # 생산 불량 — 생산 첫 화면 '불량' 탭(설계서 2026-12-01 불량 모아 보기 §5-3). 받는 사람(영업 담당 · 관리자)은 모두 첫 화면을 본다.
+            return PRODUCTION_DEFECTS_HREF
         if ntype == "MEASURE_SAME_DAY_ADDED":
             # 실측 기사의 작업 화면은 오늘 실측 목록이다 — 그 줄로 스크롤해 카드 시트를 연다.
             return measure_same_day_link(oid, notif.created_at)
@@ -345,6 +354,9 @@ def _generic_title(urgent: bool, ntype: str) -> str:
     if ntype == "PRODUCTION_ORDER_CHANGED":
         # 시공일/도면/취소 세 종류를 묶는 제목 — 사유는 넣지 않는다(고객 이름은 뒤에 붙는다).
         return "생산 주문 변경"
+    if ntype == "PRODUCTION_DEFECT_ALERT":
+        # 사유 · 메모는 넣지 않는다(잠금 화면 — 설계서 2026-12-01 불량 모아 보기 §5-3). 고객 이름은 뒤에 붙는다.
+        return "생산 불량"
     if ntype == "QUEST_ASSIGNED":
         return "업무 배정 알림"
     if ntype == "URGENT_ESCALATION":
@@ -395,6 +407,9 @@ def _generic_body(urgent: bool, ntype: str) -> str:
         return "새 주문이 배정됐어요 — 눌러서 확인해 주세요"
     if ntype == DRAWING_DEADLINE_DUE:
         return "도면 마감 확인이 필요해요 — 눌러서 도면 작업실을 여세요"
+    if ntype == "PRODUCTION_DEFECT_ALERT":
+        # 고객 이름을 알면 _order_bound_text 가 앞에 "주문 #N (고객명)" 을 붙인다 — 사유 · 메모 · 알린 사람은 싣지 않는다(§5-3).
+        return "불량을 알렸어요 — 눌러서 확인해 주세요"
     return "확인이 필요한 새 알림이 있습니다."
 
 

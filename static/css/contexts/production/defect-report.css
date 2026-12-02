@@ -1,0 +1,38 @@
+/* 불량 알리기 창(설계서 docs/specs/2026-12-01-production-defect-board_SPEC.md §2-2 2판, 사장님 답 139 "작은 창에서 한꺼번에") —
+   겉틀(바탕 · 아래에서 올라오는 판 · 머리 · 닫기 · 아래 두 단추)은 공용 사유 시트(foms-reason-sheet.css), 여기는 안쪽만.
+   스위치 FOMS_PRODUCTION_DEFECT_EXTRA 를 켰고 쓰기 단추가 있는 화면에만 싣는다(꺼짐이면 바이트 그대로).
+   색은 생산 화면에 있던 값만 — 빨강 #b91c1c(= --fph-danger · --fpp-danger, 지금 사유 칩 색) · 남색 #5a67d8(= --fph-brand) ·
+   선 #dde1e6(= --fph-line) · 작은 글 #626a76(= --fph-text3). 창이 작업 시트 · 첫 화면 어디에 들어가도 같은 꼴이라 값을 여기 둔다.
+   글자는 calc(Npx * var(--foms-fs, 1)), 누르는 칸은 48px 이상(공장 장갑 손 · 펜). 메모 칸 글자 16px — 폰에서 눌러도 화면이 커지지 않게. */
+.fdr { --fdr-danger: #b91c1c; --fdr-brand: #5a67d8; --fdr-line: #dde1e6; --fdr-text3: #626a76; }
+.fdr .foms-reason-sheet__title { font-size: calc(20px * var(--foms-fs, 1)); }
+/* 머리 [×] — 공용 시트는 가로 태블릿에서만 44px 라 폰 · PC 에서 26 × 32 였다. 이 창은 어디서나 44 × 44(그림 크기는 그대로) */
+.fdr .foms-reason-sheet__close { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+.fdr .foms-reason-sheet__label { font-size: calc(14px * var(--foms-fs, 1)); }
+.fdr-who { margin: -6px 0 12px; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; color: var(--fdr-text3); }
+
+/* 사유 넷 — 지금 칩 꼴(빨간 테 · 흰 바탕) 그대로, 고른 칩은 눌린 꼴(빨간 바탕 · 흰 글) */
+.fdr-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.fdr-chip { min-height: 52px; padding: 0 6px; border: 1px solid var(--fdr-danger); border-radius: 10px; background: #fff; color: var(--fdr-danger); font: inherit; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; cursor: pointer; }
+.fdr-chip[aria-pressed="true"] { background: var(--fdr-danger); color: #fff; }
+
+/* 사진 한 장 — [사진 넣기] · 넣은 사진 작은 그림 + [빼기] */
+.fdr-photo { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.fdr-pick { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 18px; border: 1px solid var(--fdr-line); border-radius: 10px; background: #fff; color: inherit; font: inherit; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; cursor: pointer; }
+.fdr-pick svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.fdr-prev[hidden] { display: none; }
+.fdr-prev { display: inline-flex; align-items: center; gap: 8px; }
+.fdr-prev img { width: 72px; height: 72px; object-fit: cover; border: 1px solid var(--fdr-line); border-radius: 8px; background: #f4f5f7; }
+.fdr-drop { min-width: 64px; min-height: 48px; padding: 0 14px; border: 1px solid var(--fdr-line); border-radius: 10px; background: #fff; color: var(--fdr-danger); font: inherit; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; cursor: pointer; }
+
+/* 메모 한 줄 · 아래 두 단추 */
+.fdr-memo { min-height: 48px; font-size: calc(16px * var(--foms-fs, 1)); }
+.fdr .foms-reason-sheet__actions > .foms-btn { min-height: 52px; font-size: calc(17px * var(--foms-fs, 1)); }
+.fdr .foms-reason-sheet__submit[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.fdr [aria-busy="true"] .foms-reason-sheet__submit { cursor: progress; }
+.fdr-chip:focus-visible, .fdr-pick:focus-visible, .fdr-drop:focus-visible { outline: 3px solid var(--fdr-brand); outline-offset: 2px; }
+
+/* 폰(좁은 창) — 사유 넷을 두 줄로 */
+@media (max-width: 480px) {
+  .fdr-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

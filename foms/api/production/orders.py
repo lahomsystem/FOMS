@@ -88,6 +88,8 @@ from foms.services.production.factory_scope import order_factory_gate
 from foms.services.production import floor_alarm  # 알람 거는 줄(설계서 2026-11-28 §2-11) — 커밋 전 note · 커밋 바로 뒤 flush
 from foms.services.production import defect_write  # 불량 한 건 새 표 한 줄(설계서 2026-12-01 불량 모아 보기 §3-4)
 from foms.services.production.defect_board import request_key as _defect_request_key
+from foms.services.notifications import production_defect_notice as defect_notice  # 불량 영업 담당 · 관리자 알림(같은 설계서 §5)
+from foms.api.notifications import invalidate_badge_cache_for_user_ids  # 위 알림 받는 사람 종 배지(API 층 캐시)
 from foms.services.production.rework_sheets import ReworkRefusal, apply_pick, read_pick
 from foms.services.production.order_write_helpers import (  # noqa: F401  # 옮긴 조각 — 옛 이름 그대로 다시 내보냄(시험 · 다른 생산 API)
     PRODUCTION_HOLD_HISTORY_CAP as _PRODUCTION_HOLD_HISTORY_CAP,
@@ -1198,7 +1200,12 @@ def api_production_steps(order_id: int):
 @login_required
 @_production_steps_edit_required
 def api_production_defect(order_id: int):
-    """생산 불량 보고. body {reason}.
+    """생산 불량 보고. body {reason, memo?, attachment_id?}.
+
+    memo · attachment_id 는 알리기 창 스위치(``FOMS_PRODUCTION_DEFECT_EXTRA``)를 켰을 때만 받는다(꺼짐에 오면 400 DISABLED) — 새 표 줄에만
+    쓰고 사건 · 감사에는 has_memo · has_photo 만 싣는다. 첨부는 주문 잠금 아래에서 검사한다(설계서 2026-12-01 불량 모아 보기 §4-1 · §4-3).
+    알림 스위치(``FOMS_PRODUCTION_DEFECT_NOTIFY``)를 켰으면 그 주문 영업 담당 · 관리자에게 알림 줄 하나(커밋 전) + 종 · 폰(커밋 뒤) —
+    같은 열쇠로 다시 온 요청은 알림을 또 만들지 않는다(같은 설계서 §5).
 
     reason 은 화이트리스트(_PRODUCTION_DEFECT_REASONS)로 검증한다. 통과 시
     sd['production']['defects'] 에 {reason, at(UTC iso), by_name} 를 append 하고
@@ -1216,6 +1223,9 @@ def api_production_defect(order_id: int):
         reason = payload.get("reason")
         if reason not in _PRODUCTION_DEFECT_REASONS:
             return jsonify({"success": False, "error": "불량 사유 값이 올바르지 않아요."}), 400
+        extra, refused = defect_write.read_extra(payload)  # ③ 메모 · 사진(스위치 꺼짐에 오면 400 — 설계서 2026-12-01 §4-1)
+        if refused is not None:
+            return jsonify(refused.body()), refused.status
 
         order = db.get(Order, order_id)
         if not order or order.status == "DELETED" or order.deleted_at is not None:
@@ -1237,8 +1247,11 @@ def api_production_defect(order_id: int):
             defects = production.get("defects")
             if not isinstance(defects, list):
                 defects = []
+            photo_refused = defect_write.photo_gate(sess, o.id, extra.attachment_id, user_id)  # 잠금 아래 — 쓰기 · 사건 없음
+            if photo_refused is not None:
+                raise GateRefusal(photo_refused)
             now = datetime.datetime.now(datetime.timezone.utc)
-            row = defect_write.record(sess, o, user, reason, defect_key, now.replace(tzinfo=None))  # 새 표 한 줄(§3-4 의 1)
+            row = defect_write.record(sess, o, user, reason, defect_key, now.replace(tzinfo=None), extra)  # 새 표 한 줄(§3-4 의 1)
             entry = {"reason": reason, "at": now.isoformat(), "by_name": (user.name if user else None), "defect_id": row.id}
             defects.append(entry)
             if len(defects) > _PRODUCTION_DEFECTS_CAP:
@@ -1254,6 +1267,7 @@ def api_production_defect(order_id: int):
                     "domain": "PRODUCTION_DOMAIN",
                     "action": "PRODUCTION_DEFECT_REPORTED",
                     "defect_id": row.id,
+                    **extra.flags(),  # has_memo · has_photo 만(메모 글은 안 싣는다 — §3-4)
                 },
                 created_by_user_id=user_id,
             )
@@ -1277,14 +1291,19 @@ def api_production_defect(order_id: int):
         except RevisionError as exc:
             db.rollback()
             return jsonify({"success": False, "error": str(exc), "code": exc.error_code}), exc.status_code
+        except GateRefusal as refusal:  # PHOTO_BAD(남의 주문 · 다른 분류 · 지운 · 남이 올린 · 이미 붙은 첨부)
+            db.rollback()
+            return jsonify(refusal.gate.body()), refusal.gate.status
         if result.replayed:  # 같은 열쇠로 다시 옴 — 줄 · 사건 · 감사 · 알람 0, 처음 줄 번호 그대로(설계서 §4-2)
             db.rollback()
             return jsonify({"success": True, "data": _defect_replay_data(db, order_id, defect_key)})
 
         _audit_production(order, "PRODUCTION_DEFECT_REPORTED", user_id,
-                          note=reason, extra={"reason": reason})
+                          note=reason, extra={"reason": reason, **extra.flags()})
+        notice = defect_notice.prepare(db, order, user, reason)  # ④ 알림 줄 + 받는 사람 상태(스위치 꺼짐 = None · 쿼리 0)
         db.commit()
         floor_alarm.flush(db)
+        defect_notice.announce(db, notice, invalidate_badge_cache_for_user_ids)  # 커밋 뒤 종 배지 · 폰 · 종 숫자 실시간
         defects = captured["defects"]
         return jsonify({"success": True, "data": {"defects": defects, "latest": captured["entry"], "total": len(defects),
                                                   "defect_id": captured["defect_id"]}})

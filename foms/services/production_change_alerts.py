@@ -20,10 +20,10 @@
     단 dev DB 의 **기존** 행은 옛 서버-로컬(KST) 기록이라 과도기 혼재(신규 행만 UTC);
     운영은 기존·신규 모두 UTC 라 무영향.
 
-    또한 **묘비 ack 판정은 시계 비교를 쓰지 않는다.** ``deleted_at`` 은 ``now_kst()`` KST
-    wall-clock 이고 ``created_at`` 은 서버 로컬(운영=UTC)이라 삭제 직후 최대 9h 동안 ack가
-    "과거"로 보이는 skew가 있다. 그래서 ack API가 payload에 ``deleted_at`` 마커를 심고,
-    묘비는 그 마커 문자열 동등성으로만 확인 여부를 판정한다.
+    또한 **묘비 ack 판정은 시계 비교를 쓰지 않는다.** ack API가 payload에 ``deleted_at`` 마커를
+    심고, 묘비는 그 마커 문자열 동등성으로만 확인 여부를 판정한다(처음엔 ``deleted_at`` 을 KST
+    벽시계로 보고 9h skew 를 피하려 했다 — 지금 ``deleted_at`` 은 UTC 고정폭 **글**(``orders.soft_delete``)
+    이고, 14일 판정은 :func:`production_tombstone_criteria` 가 한국 날짜로 센다).
 """
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ from typing import Any
 
 from models import Order, OrderEvent
 from foms.services.common.partner_order_filter import partner_order_clause
-from foms.services.datetime_kst import get_today_kst
+from foms.services.datetime_kst import format_datetime_kst, get_today_kst
 from foms.services.erp_display import _ensure_dict, _normalize_date_to_yyyymmdd
 from foms.services.production_dashboard_display import (
     _production_first_item,
@@ -57,7 +57,8 @@ PROD_STAGES: frozenset[str] = frozenset(
     {"고객컨펌", "CONFIRM", "생산", "PRODUCTION", "시공", "CONSTRUCTION"}
 )
 
-_TOMBSTONE_DAYS = 14
+_TOMBSTONE_DAYS = 14  # 지운 날(한국 날짜)부터 14일째 날 끝까지 남는다(오늘 − 지운 날 ≤ 14)
+_KST_TZ = datetime.timezone(datetime.timedelta(hours=9))
 _DRAWING_TS_FMT = "%Y-%m-%d %H:%M:%S"
 #: 제작 대기(생산) 또는 그 뒤 단계 — D22(11-11) 바닥선은 이 묶음 **밖에서 안으로** 들어온 순간이다.
 #: 생산→시공(제작 완료)·시공→생산(완료 취소·수정 제작)은 안쪽 이동이라 바닥선을 옮기지 않는다.
@@ -408,9 +409,12 @@ def collect_production_change_alerts(
 def production_tombstone_criteria() -> list[Any]:
     """묘비 후보 조건 — 최근 14일 안에 취소(soft delete)된 생산 파이프라인 ERP 주문.
 
-    렌더(:func:`collect_production_tombstones`)와 렌더 전 304 키의 지문이 **같은 조건**을 쓴다.
+    14일은 **한국 날짜**로 센다(오늘 − 지운 날 ≤ 14). ``deleted_at`` 은 UTC 고정폭 글(``orders.soft_delete``)이라 하한도 같은 꼴 — 한국
+    시각 '오늘 − 14일' 0시의 UTC 글 — 로 만들어 칸을 그대로 견준다(칸에 함수를 씌우지 않는다). 예전엔 한국 날짜 글과 견줘 한국 0 ~ 9시에
+    지운 주문(UTC 로는 전날)이 14일째 날 0시에 빠졌다(하루 일찍, 2026-12-01). 렌더와 렌더 전 304 키의 지문이 **같은 조건**을 쓴다.
     """
-    cutoff = (get_today_kst() - datetime.timedelta(days=_TOMBSTONE_DAYS)).isoformat()
+    start = datetime.datetime.combine(get_today_kst() - datetime.timedelta(days=_TOMBSTONE_DAYS), datetime.time(0), tzinfo=_KST_TZ)
+    cutoff = start.astimezone(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     return [
         Order.status == "DELETED",
         Order.deleted_at.isnot(None),
@@ -485,7 +489,9 @@ def collect_production_tombstones(
                 "bucket": _production_stage_label_from_stage(
                     o.erp_stage_code or "", o.id in run_ids
                 ),
-                "deleted_md": _date_to_md((o.deleted_at or "")[:10]),
+                # 지운 때(UTC 글)의 한국 시각 날 — 날짜 장 '취소' 줄(cancel_rows._cancel_md)과 같은 날(2026-12-01: UTC 날을 그대로
+                # 써서 한국 0 ~ 9시에 지운 주문이 하루 앞으로 보였다). 14일 판정(production_tombstone_criteria)도 한국 날짜로 센다.
+                "deleted_md": _date_to_md(format_datetime_kst(o.deleted_at, "%Y-%m-%d") or ""),
                 "product_label": _production_product_label(items),
             }
         )

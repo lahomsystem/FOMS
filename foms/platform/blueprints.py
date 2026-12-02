@@ -402,6 +402,13 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
 
     app.register_blueprint(ai_staff_api_bp)
 
+    # --- Lane: 생산 '불량' 탭 [처리했어요] · [처리 취소](JSON — POST /api/orders/<id>/production/defects/<defect_id>/resolve, 설계서
+    # 2026-12-01-production-defect-board §4-1 ②). 스위치 FOMS_PRODUCTION_DEFECT_BOARD 가 꺼지면 404. 쓰기는 CSRF · 정책 PRODUCTION_EDIT
+    # (처리기가 반장 · 관리자로 더 좁힌다). 경로가 고유해 shadowing 이 없고 규약대로 **뒤에만** 덧붙인다.
+    from foms.api.production import erp_orders_production_defects_bp
+
+    app.register_blueprint(erp_orders_production_defects_bp)
+
     return BlueprintBindings(
         get_user_by_id=get_user_by_id,
         register_realtime_socketio_handlers=register_realtime_socketio_handlers,

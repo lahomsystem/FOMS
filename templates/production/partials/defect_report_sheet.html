@@ -1,0 +1,29 @@
+{# 불량 알리기 창(설계서 docs/specs/2026-12-01-production-defect-board_SPEC.md §2-2 2판 · §2-5 · §3-5, 사장님 답 132 "사진과 메모 둘 다" ·
+   139 "작은 창에서 한꺼번에" · 162 사진만 못 올라가면 "알리지 않고 창에 남기기"). 스위치 FOMS_PRODUCTION_DEFECT_EXTRA(flag_defect_extra)를 켰을 때만
+   쓰기 단추가 있는 화면(can_act)에 한 번 — 작업 시트 · '남은 공정' 판. 꺼짐이면 이 조각이 없고 [불량 알리기]는 지금처럼 사유 칩 두 번이다.
+   겉틀 = 공용 사유 시트(foms-reason-sheet.css — [보류] 사유 창과 같은 꼴), 안 = 사유 넷(하나만 고름) · [사진 넣기] 한 장 · 메모 한 줄(100자) ·
+   [닫기] · [알리기]. 사진 칸은 data-foms-no-capture — 공장 태블릿에서 카메라와 앨범을 둘 다 고른다(공용 photo-capture.js 가 capture 를 안 붙인다).
+   손님 이름 · #번호 · 열쇠 · 고른 값은 foms-production-defect-report.js 가 연 단추([data-foms-defect-open])에서 채운다. 인라인 style · script 없음. #}
+<div class="foms-reason-sheet fdr" data-foms-defect-report hidden aria-hidden="true">
+  <div class="foms-reason-sheet__backdrop" data-foms-defect-report-close></div>
+  <div class="foms-reason-sheet__panel" role="dialog" aria-modal="true" aria-labelledby="foms-defect-report-title" aria-describedby="foms-defect-report-who">
+    <div class="foms-reason-sheet__head">
+      <h2 class="foms-reason-sheet__title" id="foms-defect-report-title">불량 알리기</h2>
+      <button type="button" class="foms-reason-sheet__close" data-foms-defect-report-close aria-label="닫기"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+    </div>
+    <p class="fdr-who" id="foms-defect-report-who" data-foms-defect-report-who></p>
+    <p class="foms-reason-sheet__label" id="foms-defect-report-reason">어떤 불량인가요?</p>
+    <div class="fdr-chips" role="group" aria-labelledby="foms-defect-report-reason">{% for r in defect_reasons %}<button type="button" class="fdr-chip" data-foms-defect-report-reason="{{ r }}" aria-pressed="false">{{ r }}</button>{% endfor %}</div>
+    <div class="fdr-photo">
+      <button type="button" class="fdr-pick" data-foms-defect-report-pick><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>사진 넣기</button>
+      <input type="file" accept="image/*" hidden data-foms-no-capture data-foms-defect-report-file>
+      <span class="fdr-prev" data-foms-defect-report-preview hidden><img alt="넣은 사진" data-foms-defect-report-img><button type="button" class="fdr-drop" data-foms-defect-report-drop>빼기</button></span>
+    </div>
+    <label class="foms-reason-sheet__field"><span class="foms-reason-sheet__label">메모</span><input type="text" class="foms-reason-sheet__detail fdr-memo" data-foms-defect-report-memo maxlength="100" autocomplete="off" enterkeyhint="done" placeholder="한 줄로 적어 주세요 (안 적어도 돼요)"></label>
+    <p class="foms-reason-sheet__error" data-foms-defect-report-error hidden role="alert"></p>
+    <div class="foms-reason-sheet__actions">
+      <button type="button" class="foms-btn foms-btn--secondary foms-reason-sheet__cancel" data-foms-defect-report-close>닫기</button>
+      <button type="button" class="foms-btn foms-btn--primary foms-reason-sheet__submit" data-foms-defect-report-send aria-disabled="true">알리기</button>
+    </div>
+  </div>
+</div>

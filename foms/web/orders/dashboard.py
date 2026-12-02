@@ -35,6 +35,7 @@ from foms.services.orders.team_labels import TEAM_LABELS
 from foms.services.orders.dashboard_filters import parse_orders_dashboard_filters
 from foms.services.orders.dashboard_dto import build_orders_row_dtos
 from foms.services.orders.board_state_display import production_run_ids_for
+from foms.services.production.defect_board_read import mark_open_defects
 from foms.services.orders.dashboard_read_model import (
     build_orders_dashboard_queries,
     compute_orders_summary_slice,
@@ -555,6 +556,11 @@ def erp_dashboard():
         "current_user": current_user,
     }
 
+    # 생산 불량 ⑤(설계서 2026-12-01 §13-3-3): 폰 주문 목록 카드(큐 · 더 보기 조각)에만 '불량' 표 — 스위치 꺼짐이면 쿼리 0 · 키 0.
+    # 줄 값 조립(build_orders_row_dtos)에 넣지 않는다 — PC 표 · 태블릿 표 · 태블릿 옆 창도 그 함수를 부르지만 표를 그리지 않는다.
+    if mobile_v2 and not tower_mode and wants_mobile_width_surfaces():
+        mark_open_defects(db, paginated_orders, today_date)
+
     if mobile_v2 and request.args.get('mobile_chunk') == '1':
         _chunk = render_template(
             'orders/partials/dashboard_mobile_v2_chunk.html',
@@ -768,6 +774,7 @@ def erp_dashboard_field_ops():
     payload = build_field_ops_for_day(
         db, current_user, date_iso, field_type=field_type, mine_only=mine_only
     )
+    mark_open_defects(db, payload['rows'], get_today_kst())  # 생산 불량 ⑤ — sections 안 줄과 같은 dict(꺼짐이면 쿼리 0)
     list_html = render_template(
         'orders/partials/dashboard_mobile_tower_field_list.html',
         sections=payload['sections'],

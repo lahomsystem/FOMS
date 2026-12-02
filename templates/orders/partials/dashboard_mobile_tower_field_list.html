@@ -22,6 +22,7 @@
               <span class="foms-tower__field-body">
                 <span class="foms-tower__field-line">
                   <span class="foms-tower__field-name">{{ row.name }}</span>
+                  {%- if row.has_open_defect %}<span class="foms-defect-tag">불량</span>{% endif %}
                   {% if row.amount_label %}<span class="foms-tower__field-amt">{{ row.amount_label }}</span>{% endif %}
                 </span>
                 <span class="foms-tower__field-addr">{{ row.addr }}</span>

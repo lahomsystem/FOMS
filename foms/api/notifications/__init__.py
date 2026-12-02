@@ -30,6 +30,8 @@ from foms.services.notifications.notice_push import is_notice_notification_type,
 from foms.services.brain.chat_team_ask import BRAIN_ASK_TEAM_TYPE, team_ask_link
 from foms.services.notifications.brain_change_notice import BRAIN_CHANGE_REQUEST_TYPE, request_link
 from foms.services.notifications.erp_action_push import ERP_ACTION_PROPOSAL_TYPE, erp_action_deep_link
+from foms.services.notifications.production_defect_notice import NOTIFICATION_TYPE as PRODUCTION_DEFECT_ALERT
+from foms.services.production.nav_target import PRODUCTION_DEFECTS_HREF
 from foms.services.notifications.recipients import (
     INTERNAL_USERS_ONLY,
     broad_recipient_ids,
@@ -293,6 +295,15 @@ def _resolve_notification_deep_link(
             "deep_event_id": None,
             "deep_target_no": None,
             "deep_link_url": factory_request_deep_link(n_type, oid),
+        }
+
+    if n_type == PRODUCTION_DEFECT_ALERT:
+        # 생산 불량(설계서 2026-12-01 불량 모아 보기 §5-3) — 폰 알림과 같은 곳(생산 첫 화면 '불량' 탭).
+        return {
+            "deep_tab": None,
+            "deep_event_id": None,
+            "deep_target_no": None,
+            "deep_link_url": PRODUCTION_DEFECTS_HREF,
         }
 
     if is_drawing_deadline_type(n_type) and oid:

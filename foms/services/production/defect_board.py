@@ -6,8 +6,15 @@
   상관없이 마이그레이션이 올라간 뒤부터 쌓인다 — 탭을 늦게 켜도 그동안의 불량이 다 보인다(§7).
 * :func:`request_key` — 알리기 길의 ``Idempotency-Key`` 를 사람 번호와 묶은 열쇠(같은 요청이 다시 오면 줄을 찾는다).
 * :func:`reporter_label` — 줄에 적어 둘 알린 사람 역할 글('반장' · '엣지' · '관리자' …).
+* :func:`can_resolve` — [처리했어요] · [처리 취소]를 누를 수 있는 사람(②단계, 답 142 "반장 누구나 · 관리자").
+* :func:`extra_on` — ③단계 알리기 창(사유 · 사진 · 메모를 넣고 [알리기], 답 139) 스위치 :data:`EXTRA_ENV`(기본 꺼짐). 꺼져 있으면
+  [불량 알리기]는 지금처럼 사유 칩 두 번이고(화면 바이트 그대로), 알리기 API 는 메모 · 사진을 받지 않는다(400 — 조용히 버리지 않는다).
+* :func:`notify_on` — ④단계 영업 담당 · 관리자 알림(답 133) 스위치 :data:`NOTIFY_ENV`(기본 꺼짐). 꺼져 있으면 알림 줄 0 · 쿼리 0
+  (반장 띠는 현장 알람 스위치대로 — 이 스위치와 상관없다). 알림 줄은 ``foms/services/notifications/production_defect_notice.py`` 가 만든다.
+* :func:`tag_on` — ⑤단계 영업 폰 주문 목록 '불량' 표(설계서 §13, 답 175 ~ 178) 스위치 :data:`TAG_ENV`(기본 꺼짐) **그리고** '불량' 탭
+  스위치. 둘 중 하나라도 꺼져 있으면 표를 얹는 쿼리 0 · 줄 키 0(카드 · 그날 현장 화면 바이트 그대로).
 
-셋 다 이미 읽은 값만 보므로 쿼리 0 이다.
+일곱 다 이미 읽은 값만 보므로 쿼리 0 이다.
 """
 
 from __future__ import annotations
@@ -17,13 +24,23 @@ from typing import Any, Optional
 
 from foms.services.feature_flags import env_bool
 from foms.services.orders.team_labels import team_label
+from foms.services.production.part_access import can_revert_completed
 from foms.services.production.part_constants import (
     account_production_lead,
     account_production_parts,
     production_parts_label,
 )
+from foms.services.production.write_access import can_write_production
 
 SWITCH_ENV = "FOMS_PRODUCTION_DEFECT_BOARD"
+#: ③단계 알리기 창 스위치(설계서 §5-6 — 이름은 설계서 그대로). '불량' 탭 스위치와 따로 켠다.
+EXTRA_ENV = "FOMS_PRODUCTION_DEFECT_EXTRA"
+#: ④단계 영업 담당 · 관리자 알림 스위치(설계서 §5-6 — 이름은 설계서 그대로). 줄을 만드는 web 만 읽는다.
+NOTIFY_ENV = "FOMS_PRODUCTION_DEFECT_NOTIFY"
+#: ⑤단계 영업 폰 주문 목록 '불량' 표 스위치(설계서 §13-3-5 — web 만 읽는다). '불량' 탭 스위치와 따로 켠다(켜도 탭이 꺼져 있으면 안 보인다).
+TAG_ENV = "FOMS_PRODUCTION_DEFECT_TAG"
+#: 메모 한 줄 상한(설계서 §1-1 · §3-3 — 넘으면 알리기 API 가 400 ``MEMO_TOO_LONG``).
+MEMO_MAX = 100
 #: 주소 ``?tab=defects`` — 스위치가 꺼져 있으면 날짜 탭으로 돌린다(``home_flow.resolve_home_tab``).
 DEFECTS_TAB = "defects"
 #: 보이는 기간(사장님 답 138 "14일") — 한국 시각 오늘 0시에서 13일 전 0시부터.
@@ -43,6 +60,35 @@ def board_on() -> bool:
         켜졌으면 True.
     """
     return env_bool(SWITCH_ENV, False)
+
+
+def extra_on() -> bool:
+    """알리기 창 스위치가 켜졌는지 — 읽는 곳은 여기 하나(환경 변수 ``FOMS_PRODUCTION_DEFECT_EXTRA``, 없거나 ``off`` = 꺼짐).
+
+    Returns:
+        켜졌으면 True.
+    """
+    return env_bool(EXTRA_ENV, False)
+
+
+def notify_on() -> bool:
+    """영업 담당 · 관리자 알림 스위치가 켜졌는지 — 읽는 곳은 여기 하나(환경 변수 ``FOMS_PRODUCTION_DEFECT_NOTIFY``, 없거나 ``off`` = 꺼짐).
+
+    Returns:
+        켜졌으면 True.
+    """
+    return env_bool(NOTIFY_ENV, False)
+
+
+def tag_on() -> bool:
+    """영업 폰 주문 목록 '불량' 표를 그릴지 — 읽는 곳은 여기 하나(``FOMS_PRODUCTION_DEFECT_TAG`` 켬 **그리고** :func:`board_on`).
+
+    '불량' 탭 스위치까지 같이 보는 까닭(설계서 §13-3-5): 탭이 꺼지면 [처리했어요]를 누를 곳이 없어 표가 사라질 길이 없다.
+
+    Returns:
+        둘 다 켜졌으면 True.
+    """
+    return env_bool(TAG_ENV, False) and board_on()
 
 
 def request_key(user_id: Any, idempotency_key: Optional[str]) -> Optional[str]:
@@ -83,4 +129,21 @@ def reporter_label(user: Any) -> str:
     return _SHORT_TEAM.get(team) or (team_label(team) if team else "")
 
 
-__all__ = ["DEFECTS_TAB", "LIST_CAP", "REASON_KEYS", "SWITCH_ENV", "WINDOW_DAYS", "board_on", "reporter_label", "request_key"]
+def can_resolve(user: Any) -> bool:
+    """[처리했어요] · [처리 취소]를 누를 수 있는지 — 반장 누구나 · 관리자(답 142, 어느 공장 불량이든).
+
+    [완료 취소] · [수정 제작]과 같은 판정(:func:`~foms.services.production.part_access.can_revert_completed`)에 생산 쓰기 사람
+    (관리자 · 생산팀 — 처리 API 앞문 ``PRODUCTION_EDIT`` 과 같은 함수)을 겹친다. 파트 계정 · 파트도 반장도 아닌 생산팀 · 영업 · 그 밖은
+    False. API 거절과 화면 단추가 이 함수 하나를 본다(화면은 여기에 쓰기 단추 기기 판정 ``can_act`` 를 더 건다 — 설계서 §2-1-6).
+
+    Args:
+        user: 사용자 객체(None 허용).
+
+    Returns:
+        반장 · 관리자면 True.
+    """
+    return bool(user is not None and can_write_production(user) and can_revert_completed(user))
+
+
+__all__ = ["DEFECTS_TAB", "EXTRA_ENV", "LIST_CAP", "MEMO_MAX", "NOTIFY_ENV", "REASON_KEYS", "SWITCH_ENV", "TAG_ENV", "WINDOW_DAYS",
+           "board_on", "can_resolve", "extra_on", "notify_on", "reporter_label", "request_key", "tag_on"]
