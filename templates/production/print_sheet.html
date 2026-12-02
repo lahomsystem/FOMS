@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>작업지시서 #{{ order.id }} {{ order.customer_name }}</title>
   {# 작업지시서 인쇄(F8, D8 — 2026-11-09): 단독 문서, 새 탭. 1쪽 = 머리·규격·특이사항·공정 빈 칸, 그 뒤 최종 도면 장마다 1쪽.
-     금액 없음(D7). 인라인 style·script 없음 — 단추는 foms-production-print.js. 전례 orders/label.html. #}
+     금액 없음(D7). 인라인 style·script 없음 — 단추는 foms-production-print.js. 전례 orders/label.html.
+     희망일로 놓인 협력사 주문(시공일 미확정)은 시공일 자리에 라우트가 준 "희망 12/3"(sheet_wish — 사장님 2026-12-02 답 200, 작업 시트와 같은 글). #}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/production/print.css') }}?v=20261109a">
 </head>
 <body class="foms-print-body">
@@ -18,7 +19,7 @@
     <section class="foms-print__page foms-print__page--head">
       <header class="foms-print__head">
         <h1>작업지시서 <small>#{{ order.id }}</small></h1>
-        <p class="foms-print__meta">뽑은 때 {{ printed_at }}{% if printed_by %} · {{ printed_by }}{% endif %} · 시공 {{ order.construction_label }}</p>
+        <p class="foms-print__meta">뽑은 때 {{ printed_at }}{% if printed_by %} · {{ printed_by }}{% endif %} · {{ sheet_wish or ('시공 ' ~ order.construction_label) }}</p>
       </header>
 
       <dl class="foms-print__facts">
@@ -27,7 +28,7 @@
         <div class="is-wide"><dt>주소</dt><dd>{{ order.address }}</dd></div>
         {% if order.orderer_name %}<div><dt>발주사</dt><dd>{{ order.orderer_name }}</dd></div>{% endif %}
         <div><dt>실측</dt><dd>{{ order.measurement_md }}</dd></div>
-        <div><dt>시공(상차)</dt><dd>{{ order.construction_label }}</dd></div>
+        <div><dt>시공(상차)</dt><dd>{{ sheet_wish or order.construction_label }}</dd></div>
         {% if order.construction_workers %}<div><dt>시공팀</dt><dd>{{ order.construction_workers | join(', ') }}</dd></div>{% endif %}
       </dl>
 

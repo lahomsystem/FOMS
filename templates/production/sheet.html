@@ -20,10 +20,13 @@
     {% include 'partials/shared/erp_mobile_shell.html' %}
   {% endif %}
   <section class="foms-prod-page" data-foms-prod-sheet-page data-order-id="{{ order.id }}"{% if order.production_split_note %} data-production-split-note="{{ order.production_split_note }}"{% endif %} data-foms-prod-page-stage="{{ order.stage }}">
+    {#- 시공일 글(태블릿 머리 · 주소 칸 작은 글) — 희망일로 놓인 협력사 주문(시공일 미확정)은 라우트가 준 "희망 12/3"(ship_dates.wish_text —
+        사장님 2026-12-01 답 113 · 2026-12-02 답 200 "넷 다 맞추기"), 그 밖은 "시공 12/5 (토)" · "시공 미정" -#}
+    {%- set _due_text = sheet_wish or ('시공 ' ~ order.construction_label) %}
     <header class="foms-prod-page__bar">
       <a class="foms-prod-page__back" data-foms-prod-back href="{{ url_for('erp_production_page.erp_production_home') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>생산</a>
       <h1 class="foms-prod-page__title">{{ order.customer_name }} <small>#{{ order.id }}</small><span class="foms-prod-page__title-prod"> · {{ order.product_label }}</span></h1>
-      {% if pc_sheet_due %}<span class="foms-prod-page__due fpc-sheet-due is-{{ pc_sheet_due.state }}" data-foms-pc-due>{% if not pc_sheet_due.wish %}시공 {% endif %}{{ pc_sheet_due.md }}{% if pc_sheet_due.rel %} · <b>{{ pc_sheet_due.rel }}</b>{% endif %}{% if pc_sheet_due.more %} · 외 {{ pc_sheet_due.more }}{% endif %}{% if pc_sheet_due.mark %} · {{ pc_sheet_due.mark.k }} {{ pc_sheet_due.mark.md }}{% endif %}</span>{% else %}<span class="foms-prod-page__due">{% if sheet_wish %}희망 {{ sheet_wish.md }}{% else %}시공 {{ order.construction_label }}{% endif %}</span>{% endif %}
+      {% if pc_sheet_due %}<span class="foms-prod-page__due fpc-sheet-due is-{{ pc_sheet_due.state }}" data-foms-pc-due>{% if not pc_sheet_due.wish %}시공 {% endif %}{{ pc_sheet_due.md }}{% if pc_sheet_due.rel %} · <b>{{ pc_sheet_due.rel }}</b>{% endif %}{% if pc_sheet_due.more %} · 외 {{ pc_sheet_due.more }}{% endif %}{% if pc_sheet_due.mark %} · {{ pc_sheet_due.mark.k }} {{ pc_sheet_due.mark.md }}{% endif %}</span>{% else %}<span class="foms-prod-page__due">{{ _due_text }}</span>{% endif %}
       {% if order.hold_active %}<span class="foms-prod-page__badge foms-prod-page__badge--hold">보류</span>{% endif %}
       {% if order.rework_active %}<span class="foms-prod-page__badge foms-prod-page__badge--rework">수정 제작{% if order.rework_count %} {{ order.rework_count }}회{% endif %}</span>{% endif %}
       {% if order.drawing_badge %}<span class="foms-prod-page__badge foms-prod-page__badge--drawing" title="{{ order.drawing_badge.title }}">{{ order.drawing_badge.label }}</span>{% endif %}
@@ -183,7 +186,7 @@
             {% if order.phone_digits %}<a class="foms-prod-page__btn" href="tel:{{ order.phone_digits }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg>전화</a>{% endif %}
           </div>
           <div class="foms-prod-page__row">
-            <div class="foms-prod-page__v foms-prod-page__v--addr">{{ order.address }}<small>실측 {{ order.measurement_md }} · 시공 {{ order.construction_label }}{% if order.construction_workers %} · 시공팀 {{ order.construction_workers | join(', ') }}{% endif %}</small></div>
+            <div class="foms-prod-page__v foms-prod-page__v--addr">{{ order.address }}<small>실측 {{ order.measurement_md }} · {{ _due_text }}{% if order.construction_workers %} · 시공팀 {{ order.construction_workers | join(', ') }}{% endif %}</small></div>
             {% if order.address and order.address != '-' %}<a class="foms-prod-page__btn" href="https://map.kakao.com/?q={{ order.address | urlencode }}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7 7-12a7 7 0 1 0-14 0c0 5 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg>지도</a>{% endif %}
           </div>
         </section>

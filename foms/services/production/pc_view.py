@@ -22,7 +22,7 @@ from foms.services.production.home_step_panel import _hold_reason, _prev_line, _
 from foms.services.production.late_rule import production_late_view
 from foms.services.production.part_access import VIEW_NONE, part_view_mode, steps_lock
 from foms.services.production.part_holders import attach_part_holders
-from foms.services.production.ship_dates import SHIP_WISH, build_day, row_due
+from foms.services.production.ship_dates import build_day, row_due, wish_text
 from foms.services.production.write_access import can_ack_production_change, can_write_production
 from foms.services.production_home_read_model import (
     production_home_queue_key,
@@ -143,9 +143,9 @@ def pc_due(row: dict[str, Any], today: datetime.date) -> dict[str, Any]:
     """
     build, more = _due_day(row, today)
     mark = row.get('ship_mark')
-    if build is None and mark and mark.get('k') == SHIP_WISH:
-        return {'md': f"희망 {mark['md']}", 'rel': '', 'state': 'none', 'more': 0, 'prev': '', 'day': row_due(row), 'mark': None,
-                'wish': True}
+    wish = wish_text(mark) if build is None else ''  # '희망 12/3' 글은 ship_dates 한 곳(답 200 — 늦음 글 · 작업 시트 · 인쇄지와 같은 글)
+    if wish:
+        return {'md': wish, 'rel': '', 'state': 'none', 'more': 0, 'prev': '', 'day': row_due(row), 'mark': None, 'wish': True}
     if build is None:
         return {'md': '시공일 없음', 'rel': '', 'state': 'none', 'more': 0, 'prev': '', 'day': row_due(row), 'mark': mark}
     rel, state = _rel(build, today)
