@@ -291,4 +291,9 @@
     document.addEventListener('keydown', function (e) { if (G.api) { G.api.key(e); } }, true); // 확인 창 Esc 보다 먼저 보고 비켜 준다
   }
   window.FomsPcSheet = { open: open, close: close };
+  // '남은 공정' 막힘 칸에서 온 PC 날짜 탭(창 틀 data-foms-pc-sheet-open = 공정 — home_flow.pc_sheet_open_part)은 테두리 친 줄의 그 공정 칸을
+  // 누른 것처럼 바로 연다(사장님 12-02 답 247 (가)). 한 기록에 한 번(history.state 표 — 닫고 뒤로 · 앞으로 · 새로 고침에 다시 안 뜸), 칸이 없으면 테두리만
+  var autoPart = box.getAttribute('data-foms-pc-sheet-open'), H = window.history, autoRow = root.querySelector('[data-foms-home-dayrow].is-focus');
+  var autoCell = autoPart && autoRow && !(H.state && H.state.fomsPcOpen) ? autoRow.querySelector('[data-foms-pc-sheet="' + autoPart + '"]') : null;
+  if (autoCell) { try { H.replaceState(Object.assign({}, H.state, { fomsPcOpen: 1 }), ''); } catch (e) { /* 표를 못 남겨도 창은 연다 */ } open(autoCell); }
 })();

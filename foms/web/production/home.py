@@ -76,7 +76,8 @@ COUNTS_VIEW = 'counts'
 from foms.web.auth import login_required
 from foms.web.production.blueprint import erp_production_page_bp
 from foms.web.production.home_flow import (FLOW_TABS, PARTS_TAB_MODES, counts_view_flow, flow_counts, flow_door, flow_tab,
-                                           flow_view, resolve_home_tab, screen_marks, tablet_part_surface, wide_marks)
+                                           flow_view, pc_sheet_open_part, resolve_home_tab, screen_marks, tablet_part_surface,
+                                           wide_marks)
 
 _KST = datetime.timezone(datetime.timedelta(hours=9))
 #: 셸 조각 ETag 에서 뺄 값 — 파트 판의 첫 받아 오기 기준 시각(그릴 때마다 바뀐다, home_parts_overlays.html).
@@ -428,6 +429,7 @@ def erp_production_home():
         today_label=f"{today.month}월 {today.day}일 ({'월화수목금토일'[today.weekday()]})",
         factory_now=scene['label'],
         factory_scene=scene['on'],  # 공장 칩 CSS 를 실을지(home_styles.html)
+        pc_sheet_open=pc_sheet_open_part(tab, flags['pc_view']),  # '남은 공정' 막힘 칸에서 온 PC 날짜 탭 = 그 공정 창 바로(답 247 (가))
     ))
     apply_ept_b7_render_headers(response, route_id='erp_production_home', render_ms=(time.perf_counter() - _t0) * 1000)
     apply_erp_shell_fragment_headers(response, request, etag_ignore=_ETAG_VOLATILE)
