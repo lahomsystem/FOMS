@@ -172,17 +172,23 @@ def _labels(events: list[OrderEvent], stage: str = "CONSTRUCTION", acked_at: dat
 
 
 def test_tie_with_the_window_start_still_drops_every_unmarked_line():
-    """대조군 — 표지 없는 줄(시공일 · 단추로 누른 [수정 취소] · 공장 바뀜 · 도면 이력)은 창 시작과 같은 때면 전과 같이 빠진다."""
-    second = T.replace(microsecond=0)  # 도면 이력은 초까지만 적는다 — 창 시작도 그 초에 맞춰 같은 때를 만든다
+    """대조군 — 표지 없는 이벤트 줄(시공일 · 단추로 누른 [수정 취소] · 공장 바뀜)은 창 시작과 같은 때면 전과 같이 빠진다.
+
+    도면 이력 줄(초까지만 적힘)은 2026-12-02 사장님 답 198 부터 창을 초까지 잘라 견주고 같은 초를 '뒤'로 본다 — 그 초 안 앞뒤를 가를 수
+    없어서다(``test_production_change_same_second_1202``). 여기서는 그 바뀐 점만 같이 못 박는다.
+    """
+    second = T.replace(microsecond=0)
     payloads = [
         ("CONSTRUCTION_DATE_CHANGED", {"from": "2026-12-01", "to": "2026-12-03"}),
         (FIX_STOPPED_EVENT, {"numbers": [2], "by_name": "김도면"}),
         (SHEET_FACTORY_CHANGE_EVENT, {"changes": [{"index": 1, "total": 2, "from": 1, "to": 2}]}),
     ]
-    sd = {"workflow": {"stage": "CONSTRUCTION"},
-          "drawing_transfer_history": [{"action": "TRANSFER", "transferred_at": second.strftime("%Y-%m-%d %H:%M:%S")}]}
+    sd = {"workflow": {"stage": "CONSTRUCTION"}}
     tied = [_event(kind, payload, second) for kind, payload in payloads]
     assert _build_change_lists(tied, sd, second, second) == ([], [])
+    sd["drawing_transfer_history"] = [{"action": "TRANSFER", "transferred_at": second.strftime("%Y-%m-%d %H:%M:%S")}]
+    alerts, history = _build_change_lists(tied, sd, second, second)
+    assert [a["label"] for a in alerts] == [h["label"] for h in history] == ["도면 재전달"]  # 같은 초 도면 이력 = 뒤(답 198)
     later = [_event(kind, payload, T + datetime.timedelta(microseconds=1)) for kind, payload in payloads]
     assert _labels(later) == (["시공일 변경", LINE, "공장 바뀜"], ["시공일 변경", LINE, "공장 바뀜"])  # 한 눈금 뒤면 보인다
 

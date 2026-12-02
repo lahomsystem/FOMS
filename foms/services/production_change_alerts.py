@@ -20,6 +20,9 @@
     단 dev DB 의 **기존** 행은 옛 서버-로컬(KST) 기록이라 과도기 혼재(신규 행만 UTC);
     운영은 기존·신규 모두 UTC 라 무영향.
 
+    도면 이력 시각은 **초까지만** 적히고 창 시작(이벤트 시각)은 백만분의 1초까지 있다 — 도면 이력 줄은 창을 초까지 잘라
+    견주고 같은 초는 '뒤'로 본다(:mod:`foms.services.production.change_entry_time`, 사장님 답 198 · 2026-12-02).
+
     또한 **묘비 ack 판정은 시계 비교를 쓰지 않는다.** ack API가 payload에 ``deleted_at`` 마커를
     심고, 묘비는 그 마커 문자열 동등성으로만 확인 여부를 판정한다(처음엔 ``deleted_at`` 을 KST
     벽시계로 보고 9h skew 를 피하려 했다 — 지금 ``deleted_at`` 은 UTC 고정폭 **글**(``orders.soft_delete``)
@@ -41,6 +44,7 @@ from foms.services.production_dashboard_display import (
 )
 from foms.services.production_read_model import fetch_production_current_run_ids
 from foms.services.orders.drawing_transfer_plan import changed_detail
+from foms.services.production.change_entry_time import before_second, parse_entry_time
 from foms.services.production.change_tag import (REVISION_REQUEST_LABEL, factory_targets, fix_line_targets, revision_targets,
                                                   successor_idents, transfer_targets)
 from foms.services.production.factory_constants import factory_label
@@ -59,7 +63,6 @@ PROD_STAGES: frozenset[str] = frozenset(
 
 _TOMBSTONE_DAYS = 14  # 지운 날(한국 날짜)부터 14일째 날 끝까지 남는다(오늘 − 지운 날 ≤ 14)
 _KST_TZ = datetime.timezone(datetime.timedelta(hours=9))
-_DRAWING_TS_FMT = "%Y-%m-%d %H:%M:%S"
 #: 제작 대기(생산) 또는 그 뒤 단계 — D22(11-11) 바닥선은 이 묶음 **밖에서 안으로** 들어온 순간이다.
 #: 생산→시공(제작 완료)·시공→생산(완료 취소·수정 제작)은 안쪽 이동이라 바닥선을 옮기지 않는다.
 _DOWNSTREAM_STAGES: frozenset[str] = frozenset({"생산", "PRODUCTION", "시공", "CONSTRUCTION"})
@@ -94,29 +97,6 @@ def _date_to_md(value: Any) -> str:
     except (TypeError, ValueError):
         return "미정"
     return f"{d.month}/{d.day}"
-
-
-def _parse_drawing_entry_time(entry: dict[str, Any]) -> datetime.datetime | None:
-    """도면 이력 entry 의 기록 시각(naive) 파싱.
-
-    TRANSFER 는 ``transferred_at``, REQUEST_REVISION 은 ``at`` 키를 쓰며 둘 다
-    ``'%Y-%m-%d %H:%M:%S'`` 포맷의 naive 문자열이다(now_utc_naive 기록).
-
-    Args:
-        entry: ``drawing_transfer_history`` 의 단일 항목 dict.
-
-    Returns:
-        파싱된 naive ``datetime`` 또는 파싱 불가 시 ``None``.
-    """
-    if not isinstance(entry, dict):
-        return None
-    raw = entry.get("at") or entry.get("transferred_at")
-    if not isinstance(raw, str) or not raw.strip():
-        return None
-    try:
-        return datetime.datetime.strptime(raw.strip()[:19], _DRAWING_TS_FMT)
-    except ValueError:
-        return None
 
 
 def compute_window_start(
@@ -213,6 +193,8 @@ def _build_change_lists(
       이므로 alerts ⊆ history. 같은 dict 를 두 리스트에 공유한다(읽기 전용).
     - 창 시작과 **같은 때**는 '앞'이다(빠짐). 단 주문의 지금 단계를 만든 단계 쓰기가 같이 남긴 줄(``same_write`` — 표지로 읽는다)은
       같은 때여도 '뒤'이고, 본인이 실제로 확인한 때(``acked_at``)로만 조용해진다 — 창이 그 쓰기의 단계 시각일 수 있어서다.
+    - 도면 이력 줄(초까지만 적힘, ``whole_second``)은 두 창을 초까지 잘라 견주고 같은 초는 '뒤'다 — 들어온 그 초 · 확인한
+      그 초에 들어온 줄도 보인다(``change_entry_time.before_second``, 사장님 답 198).
 
     항목마다 ``at``(바뀐 시각, naive UTC) · ``by_id``(바꾼 사람 id, 모르면 None) · ``by_name``(도면 이력에 적힌
     이름, 없으면 '')을 싣는다 — 생산 첫 화면 '바뀐 것'의 '누가 · 언제'(11-21). 시공일은 이벤트의
@@ -224,15 +206,19 @@ def _build_change_lists(
     alerts: list[dict[str, Any]] = []
     history: list[dict[str, Any]] = []
 
-    def _classify(ts: datetime.datetime, item: dict[str, Any], same_write: bool = False) -> None:
-        if entry_window is not None and (ts < entry_window or (ts == entry_window and not same_write)):
+    def _classify(ts: datetime.datetime, item: dict[str, Any], same_write: bool = False, whole_second: bool = False) -> None:
+        if whole_second:  # 도면 이력 — 초 단위로 견준다(같은 초 = 뒤)
+            before, seen = before_second(ts, entry_window), before_second(ts, ack_window)
+        else:
+            before = entry_window is not None and (ts < entry_window or (ts == entry_window and not same_write))
+            seen_until = acked_at if same_write else ack_window
+            seen = seen_until is not None and ts <= seen_until
+        if before:
             return
         item["at"] = ts
         history.append(item)
-        seen_until = acked_at if same_write else ack_window
-        if seen_until is not None and ts <= seen_until:
-            return
-        alerts.append(item)
+        if not seen:
+            alerts.append(item)
 
     for e in events:
         if e.event_type != "CONSTRUCTION_DATE_CHANGED" or e.created_at is None:
@@ -268,7 +254,7 @@ def _build_change_lists(
 
     dth = sd.get("drawing_transfer_history")
     for entry in dth if isinstance(dth, list) else []:
-        ts = _parse_drawing_entry_time(entry)
+        ts = parse_entry_time(entry)
         if ts is None:
             continue
         action = str((entry.get("action") or "")).strip().upper()
@@ -297,6 +283,7 @@ def _build_change_lists(
                 "by_name": by_name.strip() if isinstance(by_name, str) else "",
                 **({"targets": targets} if action == "REQUEST_REVISION" or targets else {}),
             },
+            whole_second=True,
         )
     return alerts, history
 
