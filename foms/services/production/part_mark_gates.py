@@ -43,12 +43,12 @@ from foms.services.production.part_mark_rules import (
 )
 from foms.services.production.part_progress import (
     INSPECT_PREREQ_PARTS,
-    STEP_PER_SHEET_MESSAGE,
     inspect_left,
     marks_by_part,
     part_progress,
     parts_in_use,
     per_sheet_only,
+    step_per_sheet_message,
 )
 
 HOLD_ACTIVE = "HOLD_ACTIVE"
@@ -289,7 +289,7 @@ def step_cell_gate(sd: Any, marks: Iterable[Any], part: str, done: bool, *, lead
         message = ORDER_CARD_LEFT_MESSAGE if order_card else PART_USES_CARDS_MESSAGE.format(left=left)
         return Gate(409, PART_USES_CARDS, message, {"part": part, "left": left, "total": progress["total_n"]})
     if done and per_sheet_only(sd):
-        return Gate(409, STEP_PER_SHEET, STEP_PER_SHEET_MESSAGE, {"part": part, "left": left, "total": progress["total_n"]})
+        return Gate(409, STEP_PER_SHEET, step_per_sheet_message(), {"part": part, "left": left, "total": progress["total_n"]})
     if not done and cards and not left:
         text = ORDER_CARD_DONE_MESSAGE if order_card else STEP_SET_BY_CARDS_MESSAGE
         return Gate(409, STEP_SET_BY_CARDS, text.format(label=PRODUCTION_PART_LABELS[part]), {"part": part})
