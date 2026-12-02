@@ -174,7 +174,7 @@ def test_reconfirm_after_production_cannot_predict_approve(app):
     assert can_approve_after_confirm(user, order, order.structured_data) is False
 
 
-def test_predict_true_on_drawing_and_confirm_stage():
+def test_predict_true_on_drawing_and_confirm_stage(app):
     user = _user("ok_g2")
     for stage in ("DRAWING", "CONFIRM", "고객컨펌"):
         oid = _order(stage=stage)
