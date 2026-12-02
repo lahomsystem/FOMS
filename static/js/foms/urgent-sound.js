@@ -153,13 +153,28 @@
       timers.push(setTimeout(function () { if (active && kind === name) ring(name, w[1]); }, w[0] * 1000));
     });
   }
+  // 소리 장치는 여기서만 만든다 — 브라우저가 풀어 주거나(누름 · 허락된 화면) 멈추면(statechange) 소리 단추가 바로 따라간다.
+  // 전에는 누름(prepare)만 단추에 알려서, 장치가 스스로 돌기 시작하면 소리는 나는데 단추는 '소리 켜기'였다(12-02 실측).
+  function make(Ctx) {
+    var audio = new Ctx();
+    ctx = audio;
+    wave = null;
+    audio.onstatechange = function () { if (ctx === audio) sync(); };
+    sync();
+    return audio;
+  }
   // 생산 알람은 누르기 전에도 소리 장치를 만들어 본다 — 브라우저가 허락하면(홈 화면 앱 · 같은 사이트에서 이미 누름, §3-3 의 5 · §3-5)
   // 바로 'running' 으로 생겨 운다. 허락하지 않으면 멈춘 채 생기고, 다음 누름(prime → prepare)이 그 장치를 깨운다. 사이렌(긴급 호출)은 그대로.
   function wake(name) {
     var Ctx = window.AudioContext || window.webkitAudioContext;
     if (ctx || !kindOf(name) || !Ctx) return;
-    try { ctx = new Ctx(); wave = null; } catch (e) { ctx = null; }
+    try { make(Ctx); } catch (e) { ctx = null; }
   }
+  // 소리 단추가 있는 화면(생산 화면)은 열 때 장치를 미리 만들어 본다 — 새 문서 · 셸 조각 교체 · 저장해 둔 화면으로 돌아옴(pageshow).
+  // 같은 사이트에서 누른 뒤 링크로 옮겨 온 화면 · 화면이 스스로 새로 읽은 때는 브라우저가 허락해 단추가 처음부터 '소리 켬'(12-02 실측).
+  // 새로고침 단추 · 뒤로 가기 · 새 탭은 브라우저가 막아 '소리 켜기' 그대로고, 첫 누름(아무 데나)이 깨운다. 미리 만들기는 소리를 내지 않는다.
+  // 생산 화면에서는 긴급 호출 사이렌도 이 장치로 운다 — 브라우저가 허락한 화면이면 누른 뒤와 같다.
+  function arm() { if (document.querySelector('[data-foms-urgent-sound-toggle]')) wake('band'); }
   function start(name) {
     stop();
     active = true;
@@ -178,7 +193,7 @@
     if (!Ctx) { report('이 브라우저는 사이렌 소리를 지원하지 않아요.'); return; }
     var ticket = generation;
     try {
-      if (!ctx || ctx.state === 'closed') { ctx = new Ctx(); wave = null; }
+      if (!ctx || ctx.state === 'closed') make(Ctx);
       var audio = ctx;
       // 반드시 클릭/키 입력의 동기 구간에서 resume한다(iOS·Chrome autoplay 정책).
       var ready = ctx.state === 'running' ? Promise.resolve() : ctx.resume();
@@ -232,4 +247,7 @@
       audio.close().catch(function (e) { console.warn('[urgent-sound] 오디오 종료 실패:', e); });
     }
   });
+  window.addEventListener('pageshow', arm);
+  document.addEventListener('foms:erp-shell-fragment-swapped', arm);
+  arm();
 })();
