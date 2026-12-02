@@ -237,10 +237,11 @@ def test_d7_single_char_last_word_is_glued(client):
 
 def test_d7_control_longer_last_word_unchanged(client):
     """대조군: 끝 낱말이 두 글자 이상이면 그 낱말만 앞과 안 붙인다 — '전'이 끝이 아니라 "시작 전" 사이는 보통 빈칸.
-    끝 낱말 '보류'는 사장님 2026-12-02 답 247 (나)로 앞 낱말과 붙인다("시작 전&nbsp;보류" — test_production_late_hold_glue_1202)."""
+    끝 낱말 '보류'는 사장님 2026-12-02 답 247 (나)로 앞 낱말과 붙이고, 끝 "시작 전 보류"는 답 251 로 세 낱말을 통째로 붙인다
+    ("시작&nbsp;전&nbsp;보류" — test_production_late_hold_start_glue_1202)."""
     _login(client, lead=True)
     oid = _order("보류가짜", _iso(1), production={"hold": {"active": True, "reason": "자재", "by_name": "반장가짜"}})
-    assert _late(_row(_pane(client, _iso(1)), oid)) == "늦음 — 내일 시공, 아직 시작 전&nbsp;보류"
+    assert _late(_row(_pane(client, _iso(1)), oid)) == "늦음 — 내일 시공, 아직 시작&nbsp;전&nbsp;보류"
 
 
 # ── 답 113 희망일로 놓인 협력사 주문 '희망 12/3' ────────────────────────────────────────────────
