@@ -298,6 +298,8 @@ def pre_measure_condition(today: datetime.date) -> Any:
 
 #: 희망일로 놓인 협력사 주문(시공일 미확정)의 날 글 머리 — '희망 12/3'(사장님 2026-12-01 답 113 · 2026-12-02 답 200 "넷 다 맞추기").
 WISH_HEAD = '희망'
+#: 지난 날의 남은 날 말 끝('3일 지남' — ``late_rule._rel_word``). 이 말은 날 뒤에 쉼표로 붙인다(답 235 (가)).
+_PAST_TAIL = '지남'
 
 
 def wish_text(mark: Any, rel: str = '') -> str:
@@ -306,9 +308,12 @@ def wish_text(mark: Any, rel: str = '') -> str:
     같은 날을 어디서나 이 글로 쓴다(답 200): PC 시공일 칸(``pc_view.pc_due``) · 늦음 글(``late_rule``) · 작업 시트 머리 · 주소 칸 ·
     인쇄지. 날짜 줄 · '남은 공정' 탭 템플릿은 같은 표에서 ``home_date_macros.fph_wish_md`` 로 날만 꺼내 '희망' 머리를 붙인다.
     ``rel`` = 남은 날 말('오늘' · '내일' · 'D-3' · '3일 지남') — 늦음 글만 넘겨 머리와 날 사이에 넣는다("희망 내일 12/3",
-    사장님 2026-12-02 답 219 "희망일 늦음 글에 '내일' 되살리기"). 다른 곳은 넘기지 않아 "희망 12/3" 그대로.
+    사장님 2026-12-02 답 219 "희망일 늦음 글에 '내일' 되살리기"). 지난 날만 날을 앞으로 — "희망 11/29, 3일 지남"(사장님 2026-12-02
+    답 235 (가) "날을 앞으로", 옛 "희망 3일 지남 11/29"). 다른 곳은 넘기지 않아 "희망 12/3" 그대로.
     """
     if isinstance(mark, dict) and mark.get('k') == SHIP_WISH and mark.get('md'):
+        if rel.endswith(_PAST_TAIL):
+            return f"{WISH_HEAD} {mark['md']}, {rel}"
         return ' '.join(p for p in (WISH_HEAD, rel, mark['md']) if p)
     return ''
 
