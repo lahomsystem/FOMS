@@ -21,7 +21,7 @@ from foms.services.common.business_calendar import business_days_between
 from foms.services.production.drawing_arrival import LATE as DEADLINE_LATE
 from foms.services.production.drawing_arrival import SOON as DEADLINE_SOON
 from foms.services.production.drawing_arrival import deadline_state, drawing_deadline, soon_word
-from foms.services.production.ship_dates import kind_word, row_due
+from foms.services.production.ship_dates import kind_word, row_due, wish_text
 from foms.services.production.steps import PRODUCTION_FINISHED_STAGE
 
 LATE = 'late'
@@ -158,7 +158,8 @@ def production_late_view(row: dict[str, Any], today: datetime.date, *, due: Any 
 
     ``line`` = 상태 칸 아래 한 줄(``늦음 — 내일 시공, 아직 시작 전`` · ``… 아직 재단 단계``), ``tip`` = 시공일 칸 마우스 글
     (``시공까지 일하는 날 2일`` — 색 기준이 일하는 날임을 적는다, §8). 날 이름은 행이 놓인 날의 종류(``ship_kind`` — '상차' ·
-    '희망일' 이면 ``늦음 — 상차 D-2, …`` · ``상차까지 일하는 날 2일``, 사장님 2026-11-25). 도면 · 컨펌 기다림 줄은 도면 마감 대비만
+    '희망일' 이면 ``늦음 — 상차 D-2, …`` · ``상차까지 일하는 날 2일``, 사장님 2026-11-25). 희망일로 놓인 협력사 주문의 줄 날은 날짜 줄과
+    같은 ``늦음 — 희망 12/3, …``(``ship_dates.wish_text`` — 사장님 2026-12-02 답 200, 마우스 글은 그대로). 도면 · 컨펌 기다림 줄은 도면 마감 대비만
     (``늦음 — 도면 마감 2일 지남`` · ``빠듯 — 도면 마감 내일``) — 막힌 까닭은 ③ 칸 까닭 줄에 한 번만 쓴다
     (사장님 "같은 말은 한 번", 설계서 2026-11-22-production-drawing-arrival-upgrade §7).
     """
@@ -176,6 +177,7 @@ def production_late_view(row: dict[str, Any], today: datetime.date, *, due: Any 
         if deadline is not None:
             line = (f"늦음 — 도면 마감 {(today - deadline).days}일 지남" if level == LATE
                     else f"빠듯 — 도면 마감 {soon_word(deadline, today)}")
-        else:
-            line = f"{'늦음' if level == LATE else '빠듯'} — {_when_text(day, today, word)}, 아직 {where}"
+        else:  # 희망일로 놓인 협력사 주문은 날을 날짜 줄과 같은 "희망 12/3"으로(사장님 2026-12-02 답 200 — 옛 "희망일 D-3")
+            when = wish_text(row.get('ship_mark')) or _when_text(day, today, word)
+            line = f"{'늦음' if level == LATE else '빠듯'} — {when}, 아직 {where}"
     return {'level': level, 'line': line, 'tip': tip}

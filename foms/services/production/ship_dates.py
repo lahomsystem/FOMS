@@ -296,6 +296,21 @@ def pre_measure_condition(today: datetime.date) -> Any:
                 window_condition(start.isoformat(), (today + datetime.timedelta(days=STRIP_DAYS)).isoformat()))
 
 
+#: 희망일로 놓인 협력사 주문(시공일 미확정)의 날 글 머리 — '희망 12/3'(사장님 2026-12-01 답 113 · 2026-12-02 답 200 "넷 다 맞추기").
+WISH_HEAD = '희망'
+
+
+def wish_text(mark: Any) -> str:
+    """'희망 12/3' — 행의 희망일 표(:func:`ship_fields` 의 ``ship_mark``, ``k`` '희망일')일 때만, 그 밖(상차 표 · 없음)은 빈 글.
+
+    같은 날을 어디서나 이 글로 쓴다(답 200): PC 시공일 칸(``pc_view.pc_due``) · 늦음 글(``late_rule``) · 작업 시트 머리 · 주소 칸 ·
+    인쇄지. 날짜 줄 · '남은 공정' 탭 템플릿은 같은 표에서 ``home_date_macros.fph_wish_md`` 로 날만 꺼내 '희망' 머리를 붙인다.
+    """
+    if isinstance(mark, dict) and mark.get('k') == SHIP_WISH and mark.get('md'):
+        return f"{WISH_HEAD} {mark['md']}"
+    return ''
+
+
 def kind_word(kind: Any) -> str:
     """늦음 줄 · 마우스 글의 날 이름 — 놓인 날의 종류('시공' · '상차' · '희망일'). 모르면 '시공'(사장님 2026-11-25 "놓인 날의 이름으로")."""
     return kind if kind in (SHIP_BUILD, SHIP_LOAD, SHIP_WISH) else SHIP_BUILD
@@ -306,5 +321,5 @@ __all__ = [
     'build_only_days', 'due_day', 'kind_word', 'live_condition',
     'loading_day',
     'order_ship_dates', 'pane_key', 'pane_slots', 'placed_days', 'row_due', 'row_ship_days', 'ship_dates', 'ship_fields',
-    'window_condition',
+    'WISH_HEAD', 'window_condition', 'wish_text',
 ]
