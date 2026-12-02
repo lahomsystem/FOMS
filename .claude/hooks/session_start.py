@@ -125,6 +125,26 @@ def _deploy_drift_note() -> str:
     )
 
 
+def _ensure_ledger_rewrite_hook(root: str) -> None:
+    """rebase · amend 로 커밋 번호가 바뀔 때 원장을 이어 주는 git post-rewrite 훅이 없으면 깐다.
+
+    예전에는 ``session_worktree.py create`` 를 한 번이라도 돌린 PC 에만 깔렸다 — 안 깔린 PC 에서 ``pull --rebase`` 를 하면
+    내 커밋 번호가 바뀌어 푸시 가드가 "타 세션 커밋"으로 물었다(설계서 2026-12-02-push-scope-ask-reduction).
+    실패해도 세션은 연다(fail-open + 로그).
+    """
+    try:
+        harness = os.path.join(root, "tools", "harness")
+        if harness not in sys.path:
+            sys.path.insert(0, harness)
+        from pathlib import Path
+
+        from session_worktree import _ensure_post_rewrite_hook  # type: ignore[import-not-found]
+
+        _ensure_post_rewrite_hook(Path(root))
+    except Exception as exc:  # noqa: BLE001 - fail-open + 로그
+        hook_log(f"post-rewrite 훅 설치 생략: {type(exc).__name__}: {exc}", tag="session_start")
+
+
 def _build_context(source: str) -> tuple[str, str]:
     """SessionStart additionalContext 텍스트와 사용자에게 바로 보일 경고를 조립한다.
 
@@ -136,6 +156,7 @@ def _build_context(source: str) -> tuple[str, str]:
     반환: (주입할 안내, 사용자 경고) — 없으면 빈 문자열.
     """
     if source in ("startup", "resume"):
+        _ensure_ledger_rewrite_hook(os.path.dirname(os.path.dirname(_dir)))
         drift = _deploy_drift_note()  # origin/deploy 를 받아 온다 — 낡음 판정보다 먼저
         stale_model, stale_user = _main_checkout_stale_note(os.path.dirname(os.path.dirname(_dir)))
         return "\n".join(part for part in (drift, stale_model) if part), stale_user
