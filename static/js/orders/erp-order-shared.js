@@ -2324,7 +2324,7 @@ async function erpLoadStructured(bootstrapData, options) {
         const dates = constructionDateVal.split(',').map(s => s.trim()).filter(s => /^\d{4}-\d{2}-\d{2}$/.test(s));
         if (dates.length) window._erpConstructionDatePicker.setDate(dates);
     }
-    const constructionTime = sd?.schedule?.construction?.time || '';
+    const constructionTime = sd?.schedule?.construction?.time || sd?.shipment?.construction_time || '';
     erpSetScheduleTimeControlValue('erp-construction-time-select', 'erp-construction-time', constructionTime);
     document.getElementById('erp-construction-note').value = sd?.notes?.construction_note || '';
 

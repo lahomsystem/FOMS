@@ -52,3 +52,13 @@ def test_rules():
     old = {"schedule": {"construction": {"time": "오전"}}, "shipment": {"construction_time": "오전"}}
     new = {"schedule": {"construction": {"time": ""}}, "shipment": {"construction_time": "오전"}}
     assert mirrored_construction_time(old, new) == ("shipment", "")
+
+
+def test_shipment_screen_shows_order_time_when_own_cell_empty():
+    """옛 데이터(출고 칸 빔)도 출고 화면에 주문 화면 시간이 보인다(2026-12-02 운영 신고)."""
+    import pathlib
+
+    tpl = pathlib.Path("templates/shipment/partials/dashboard_main.html").read_text(encoding="utf-8")
+    assert "shipment.get('construction_time') or (((sd.get('schedule')" in tpl
+    js = pathlib.Path("static/js/orders/erp-order-shared.js").read_text(encoding="utf-8")
+    assert "sd?.schedule?.construction?.time || sd?.shipment?.construction_time" in js
