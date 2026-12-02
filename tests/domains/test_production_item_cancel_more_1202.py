@@ -24,7 +24,8 @@ from tests.domains.test_production_item_cancel_tag_1202 import (  # noqa: F401  
 
 ROOT = Path(__file__).resolve().parents[2]
 PRINT = "/erp/production/print/{}"
-PIN = "20261202r"
+PIN = "20261202s"  # home.css(12-02 s: 띠 아래 색 설명 '실측 전' — 답 219)
+PRINT_PIN = "20261202r"  # print.css
 
 
 def _stage(oid: int, stage: str) -> None:
@@ -143,7 +144,7 @@ def test_인쇄_시트_취소_품목_줄_긋기와_취소_글(client) -> None:
             '<td class="foms-print__box-cell"><b>취소</b></td></tr>') in spec  # 옛: 화장대 줄 없음
     css = (ROOT / "static/css/contexts/production/print.css").read_text(encoding="utf-8")
     assert ".foms-print__spec tr.is-x td:not(.foms-print__box-cell) { color: #4b525d; text-decoration: line-through 2px #111; }" in css
-    assert f"css/contexts/production/print.css') }}}}?v={PIN}" in (ROOT / "templates/production/print_sheet.html").read_text(encoding="utf-8")
+    assert f"css/contexts/production/print.css') }}}}?v={PRINT_PIN}" in (ROOT / "templates/production/print_sheet.html").read_text(encoding="utf-8")
     plain, _k = _order("인쇄대조가짜")
     assert 'class="is-x"' not in _get(client, lead, PRINT.format(plain))  # 대조군
 

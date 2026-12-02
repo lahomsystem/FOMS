@@ -204,7 +204,8 @@ def test_tablet_strip_draws_bars_and_legend_without_drawing_text(client, cohort)
     tomorrow = next(r for r in rows if "aria-current" in r)
     assert '<rect class="is-w"' in tomorrow and '<rect class="is-x"' in tomorrow  # 미정 · 안 온 도면 조각
     legend = ('<p class="fph-lg" aria-hidden="true"><span><i class="is-f"></i>완료</span><span><i class="is-p"></i>작업 중</span>'
-              '<span><i class="is-w"></i>미정</span><span><i class="is-x"></i>안 온 도면</span></p>')
+              '<span><i class="is-w"></i>미정</span><span><i class="is-x"></i>안 온 도면</span>'
+              '<span><i class="is-m"></i>실측 전</span></p>')  # 끝 칸 '실측 전'(사장님 2026-12-02 답 219)
     assert strip.count(legend) == 1 and strip.index('class="fph-strip__f"') < strip.index(legend)  # 아래 단추 둘 밑
     assert strip.endswith(legend + "\n</aside>")  # 응답은 줄 앞 들여쓰기를 지운다(html_whitespace)
     assert "만들 것 / 전체" in strip and strip.count('data-foms-home-daybtn="') == 15  # 머리 글 · 줄 수 · 아래 단추 둘 그대로
