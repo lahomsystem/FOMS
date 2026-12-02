@@ -175,7 +175,7 @@ def stop_hold(scene: Scene, *, reason: str = "") -> tuple[str, str]:
 
 
 def stop_cancelled(scene: Scene, *, item: bool = False) -> tuple[str, str]:
-    """#10 주문 취소 · 품목 취소(품목 취소도 주문 단위 — 설계서 §4-9 의 3)."""
+    """#10 주문 취소 · 품목 취소(품목 취소는 빠지는 도면을 작업하던 사람 · 모르면 주문 단위 — 설계서 §4-9 의 3, 답 217 ①)."""
     where = _where(scene, numbers=False)
     if item:
         return "멈추세요 — 품목이 취소됐어요", f"{where}\n어느 품목인지 반장에게 확인해 주세요."

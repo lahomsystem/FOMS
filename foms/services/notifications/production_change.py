@@ -114,6 +114,7 @@ def apply_production_change_alert(
     actor_user_id: Optional[int],
     actor_name: str,
     merge: bool = True,
+    floor_material: Optional[dict] = None,
 ) -> Tuple[List[Notification], bool]:
     """생산 파이프라인 게이트 통과 시 생산 담당 팀 알림을 생성/갱신한다(커밋 전 호출).
 
@@ -129,6 +130,7 @@ def apply_production_change_alert(
         merge: False 면 60초 합치기를 하지 않고 늘 새 row(= 늘 push)를 만든다. 도면 바로
             반영은 1분 안에 두 번 고쳐도 매번 폰 알림이 나가야 생산팀이 놓치지 않는다.
             합치기는 종류가 같을 때만이다(:func:`_find_recent_notification`).
+        floor_material: 현장 알람 재료에 더할 칸(약속 4 — 품목 취소는 ``drawing_keys`` = 이번에 확정 도면에서 빠지는 장).
 
     Returns:
         ``(notifications, created_any)``. 비생산 단계·비ERP면 ``([], False)``. 리스트는
@@ -143,7 +145,8 @@ def apply_production_change_alert(
         return [], False
 
     if kind in _FLOOR_KIND:  # 커밋 전 — 세션 주머니에 적기만(쿼리 0 · 스위치 꺼짐이면 바로 돌아옴)
-        floor_alarm.note(db, _FLOOR_KIND[kind], order.id, {"id": actor_user_id, "name": actor_name}, detail=message_detail)
+        floor_alarm.note(db, _FLOOR_KIND[kind], order.id, {"id": actor_user_id, "name": actor_name}, detail=message_detail,
+                         **(floor_material or {}))
     label = _KIND_LABEL.get(kind, "주문 변경")
     title = f"{_title_prefix(label)}{_customer_name(order)}"
     detail = (message_detail or "").strip()
