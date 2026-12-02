@@ -117,10 +117,12 @@
     if (!link && nlink) { // 첫 도면을 쓴 주문 — [바뀐 기록 보기]가 생긴다
       var anchor = box.querySelector('[data-foms-sheet-defect-recent]');
       [nlink, nbox.querySelector('[data-foms-sheet-log]')].forEach(function (n) { box.insertBefore(document.importNode(n, true), anchor); });
-    } else if (link) { // 열어 둔 기록은 닫고 다음에 다시 받는다
+    } else if (link) { // 열어 둔 기록은 닫고 다음에 다시 받는다 — 머리 번호 자료(목록 칸, 답 239 (나))도 새 시트 값으로
       var log = box.querySelector('[data-foms-sheet-log]');
+      var nlog = nbox.querySelector('[data-foms-sheet-log]');
       link.setAttribute('aria-expanded', 'false');
       if (log) { log.hidden = true; log.removeAttribute('data-loaded'); }
+      if (log && nlog) { copyAttr(log, nlog, 'data-foms-sheet-log-keys'); }
     }
     var btn = root.querySelector('[data-foms-sheet-complete]');
     var nbtn = fresh.querySelector('[data-foms-sheet-complete]');
