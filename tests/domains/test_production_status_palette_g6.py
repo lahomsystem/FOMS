@@ -45,6 +45,7 @@ STATUS_RULES = (
     ("home.css", ".fph-sd__bar rect.is-f", "완료"), ("home.css", ".fph-sd__bar rect.is-p", "작업 중"),
     ("home.css", ".fph-sd__bar rect.is-w", "미정"), ("home.css", ".fph-sd__bar rect.is-x", "막힘"),
     ("home.css", ".fph-strip:has(> .fph-lg) .fph-sd__bar rect.is-x", "경고"),  # 태블릿 '안 온 도면' 빨강(사장님 답 20 그대로)
+    ("home.css", ".fph-sd__bar rect.is-m", "막힘"),  # '실측 전'만 있는 날 연한 조각(12-02 답 201 — 그 줄 바탕 막힘 옅은 주황, 빨강 아님)
     ("home.css", ".fph-sd__dw.is-late, .fph-dwst.is-late", "경고"), ("home.css", ".fph-sd__dw.is-soon, .fph-dwst.is-soon", "경고"),
     ("home.css", ".fph-sd__dw.is-ok, .fph-dwst.is-ok", "완료"), ("home.css", ".fph-pane__g small .is-soon", "경고"),
     ("home.css", ".fph-wi.has-why", "막힘"), ("home.css", ".fph-wi.has-why > small", "막힘"), ("home.css", ".fph-wi__why b", "막힘"),
@@ -229,6 +230,6 @@ def test_d12_pc_날짜_탭_띠_12px_글은_13_14px() -> None:
     assert "min-height: 48px;" in re.search(r"\n\.fph-sd \{([^}]*)\}", home).group(1)
     styles = (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
     sheet = (ROOT / "templates/production/sheet.html").read_text(encoding="utf-8")
-    for name, pin in (("home.css", "20261201nw"), ("parts.css", "20261201b"), ("pc.css", "20261201nw")):  # home · parts 11-29 q: D6 ⑥ 꺾임
+    for name, pin in (("home.css", "20261202p"), ("parts.css", "20261201b"), ("pc.css", "20261202p")):  # home · parts 11-29 q: D6 ⑥ 꺾임
         assert f"css/contexts/production/{name}') }}}}?v={pin}" in styles, name
-    assert "css/contexts/production/sheet.css') }}?v=20261129h" in sheet and "css/contexts/production/pc.css') }}?v=20261201nw" in sheet
+    assert "css/contexts/production/sheet.css') }}?v=20261129h" in sheet and "css/contexts/production/pc.css') }}?v=20261202p" in sheet

@@ -29,9 +29,11 @@ data-foms-home-job data-day="{{ r.day_key }}" data-view="{{ r.home_view }}" data
    2026-11-22-production-drawing-arrival-upgrade §6). deadline=True(여러 날 장 · 찾기)면 그 줄 앞에 마감.
    실측 단계 "실측 전" 줄(r.home_pre, 답 61)은 이름이 링크가 아니고, ② 상태 칸이 이미 '실측 전'이라 아래 줄은 담당만(같은 말 한 번).
    바뀐 글 뒤 [그 외 n건](home_date_macros.fph_more_btn, 사장님 2026-12-01)은 이름 링크 밖 단추라 줄 덮개 위(z-index)에서 눌리고,
-   누르면 바로 아래에 나머지가 같은 빨간 글로 한 줄씩(.fpc-more). #}
-{% macro _who(r, spec=True, deadline=False) -%}
-<span class="fpc-who">{% if r.home_pre %}<span class="fpc-nm"><b>{{ r.customer_name }}</b><small>#{{ r.id }}</small></span>{% else %}<a class="fpc-nm" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}"><b>{{ r.customer_name }}</b><small>#{{ r.id }}</small></a>{% endif %}<span class="fpc-pr">{{ r.v3_product_label or '품목 없음' }}{% if spec and r.v3_spec_display %} · {{ r.v3_spec_display }}{% endif %}{% if spec and r.v3_material %} · {{ r.v3_material }}{% endif %}</span>{% if r.has_changes %}<span class="fpc-cl">{{ r.change_head }}{{ fph_more_btn(r) }}</span>{% if r.change_more %}<span class="fpc-more" data-foms-home-more-list hidden>{% for t in r.change_more %}<span class="fpc-cl">{{ t }}</span>{% endfor %}</span>{% endif %}{% endif %}{% if r.home_pre %}{% if r.dw_people.parts %}<span class="fpc-why">{% for p in r.dw_people.parts %}{% if not loop.first %} · {% endif %}<span>{{ p }}</span>{% endfor %}</span>{% endif %}{% elif r.home_view == 'wait' and r.dw_blocker %}<span class="fpc-why">{{ fph_why(r, deadline) }}</span>{% endif %}</span>
+   누르면 바로 아래에 나머지가 같은 빨간 글로 한 줄씩(.fpc-more).
+   rework=True(날짜 탭 만들 것 줄)면 수정 제작 중인 주문(r.rework_active — 작업 시트 머리 '수정 제작 n회'와 같은 판정)의 품목 칸 맨 앞에 빨간
+   작은 표 '수정 제작'(태블릿 · 폰 날짜 줄과 같은 표 · 같은 빨강 값 — 사장님 2026-12-02 답 201, pc.css .fpc-pr em.fph-rwk). #}
+{% macro _who(r, spec=True, deadline=False, rework=False) -%}
+<span class="fpc-who">{% if r.home_pre %}<span class="fpc-nm"><b>{{ r.customer_name }}</b><small>#{{ r.id }}</small></span>{% else %}<a class="fpc-nm" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}"><b>{{ r.customer_name }}</b><small>#{{ r.id }}</small></a>{% endif %}<span class="fpc-pr">{% if rework and r.rework_active %}<em class="fph-rwk">수정 제작</em> {% endif %}{{ r.v3_product_label or '품목 없음' }}{% if spec and r.v3_spec_display %} · {{ r.v3_spec_display }}{% endif %}{% if spec and r.v3_material %} · {{ r.v3_material }}{% endif %}</span>{% if r.has_changes %}<span class="fpc-cl">{{ r.change_head }}{{ fph_more_btn(r) }}</span>{% if r.change_more %}<span class="fpc-more" data-foms-home-more-list hidden>{% for t in r.change_more %}<span class="fpc-cl">{{ t }}</span>{% endfor %}</span>{% endif %}{% endif %}{% if r.home_pre %}{% if r.dw_people.parts %}<span class="fpc-why">{% for p in r.dw_people.parts %}{% if not loop.first %} · {% endif %}<span>{{ p }}</span>{% endfor %}</span>{% endif %}{% elif r.home_view == 'wait' and r.dw_blocker %}<span class="fpc-why">{{ fph_why(r, deadline) }}</span>{% endif %}</span>
 {%- endmacro %}
 
 {% macro _by(r) -%}
@@ -66,11 +68,11 @@ data-foms-home-job data-day="{{ r.day_key }}" data-view="{{ r.home_view }}" data
    섞인 주문(2공장, 2026-11-23 §8-4)의 도면 칸 = 공장마다 한 줄 "1공장 3장" / "2공장 2장 완료"(칸 폭 5rem 이라 두 줄 — factory_home.drawing_cell,
    2공장 장이 없으면 지금 글).
    아주 넓은 화면(줄 칸 1,500px 이상)은 칸 안에 '김재단 11/20' 을 글로(pc.css 컨테이너 쿼리). #}
-{% macro pc_row(r, job=False, sheet=True) %}
+{% macro pc_row(r, job=False, sheet=True, rework=False) %}
 <div class="fpc-r{{ _row_class(r) }}" data-foms-home-dayrow="{{ r.id }}"{% if job %} {{ _job_attrs(r) }}{% endif %}>
   {{ pc_due_cell(r) }}
   {{ pc_status(r) }}
-  {{ _who(r) }}
+  {{ _who(r, rework=rework) }}
   {{ pc_steps(r, sheet) }}
   {{ _by(r) }}
   <span class="fpc-dw{% if r.fac_dw %} is-split{% endif %}">{% if r.fac_dw %}{% for l in r.fac_dw.lines %}<span class="fph-fac{% if l.me %} is-me{% endif %}">{{ l.label | factory_chips }} {{ l.n }}장{% if l.done %} <b class="is-ok">완료</b>{% endif %}</span>{% endfor %}{% else %}{{ r.drawing_label }}{% endif %}</span>
