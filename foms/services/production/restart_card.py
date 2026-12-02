@@ -8,9 +8,13 @@ key 로만 줄을 찾으므로 그 장이 빠졌고, 옛 줄은 닫히지 않아
   **내 몫이 아직 작업 중**인 줄이 있고, 새 도면 줄이 미정 · 작업 중이며 내가 그 목록에 없을 때. 새 도면을 이미 시작했거나(보통 내 작업
   카드) 누가 끝냈으면 서지 않는다. 파트 계정 '내 공정'에만 선다 — 날짜 판 · 반장 · 관리자 · PC · 폰은 그대로(그 전까지 "옛 도면으로 재단
   중(오재단)"이 누가 하던 일인지 보인다).
-* 누르면(몸 ``restart: true`` — [<파트> 시작] · [<파트> 같이 작업]과 같은 쓰기, :func:`closing`) 새 도면이 내 작업이 되고 같은 tx 에서 옛
-  줄의 **내 몫만** 완료로 닫는다(답 104 "다시 시작하면 옛 기록 닫기"). 새 열 · 새 JSON 구조 없이 사람 목록의 완료 칸(``mark_crew.finish``)
-  과 표시 이벤트(``action: 'done'`` · ``via: 'restart'``)로 적는다. 같이 하던 사람 몫은 그 사람이 자기 카드를 누를 때 닫힌다.
+* 누르면([<파트> 시작] · [<파트> 같이 작업]과 같은 쓰기, :func:`closing`) 새 도면이 내 작업이 되고 같은 tx 에서 옛 줄의 **내 몫만** 완료로
+  닫는다(답 104 "다시 시작하면 옛 기록 닫기"). 새 열 · 새 JSON 구조 없이 사람 목록의 완료 칸(``mark_crew.finish``)과 표시 이벤트
+  (``action: 'done'`` · ``via: 'restart'``)로 적는다. 같이 하던 사람 몫은 그 사람이 자기 카드를 누를 때 닫힌다.
+* 같은 닫기가 두 때 더(사장님 2026-12-02 답 195 "두 경우 모두 닫기"): ① 이 카드가 아니어도 새 도면을 [<파트> 시작] · [<파트> 같이 작업]
+  하면(날짜 탭 도면 보기 등 — 누른 사람 몫만) ② 새 도면 그 파트가 끝나면(완료 · 기본 — 누가 끝냈든, 그 장 그 파트 옛 줄의 열린 몫 전부 —
+  카드가 더는 안 서서 닫을 길이 없던 몫). 몫마다 완료 칸 이름은 그 몫 사람 이름(옛 판 글 "옛 도면으로 재단 완료(오재단)"이 카드로 닫은 것과
+  같다), 이벤트 ``by_name`` 은 누른 사람이다.
 
 순수 계산 · 쿼리 0 — 부르는 쪽이 이미 읽은 표시 줄을 넘긴다.
 """
@@ -38,8 +42,8 @@ def _slot(entry: dict[str, Any], successor: str = "") -> str:
 
 
 def old_held(order_id: int, entry: dict[str, Any], current_keys: Iterable[str], by_sheet: dict[tuple[int, str], list[Any]],
-             part: str, user_id: Any, successor: str = "") -> list[Any]:
-    """같은 시트 옛 key 줄 가운데 그 파트 · 내 몫이 아직 작업 중인 줄.
+             part: str, user_id: Any, successor: str = "", *, anyone: bool = False) -> list[Any]:
+    """같은 시트 옛 key 줄 가운데 그 파트 · 내 몫이 아직 작업 중인 줄(``anyone`` 이면 누구 몫이든 작업 중인 줄 — 답 195 ②).
 
     Args:
         order_id: 주문 id.
@@ -49,17 +53,18 @@ def old_held(order_id: int, entry: dict[str, Any], current_keys: Iterable[str], 
         part: 파트 key.
         user_id: 보는(누른) 사람 id.
         successor: 파일 도면이 이어받은 옛 key(없으면 빈 글).
+        anyone: 참이면 사람을 안 가린다(작업 중인 옛 줄 전부).
 
     Returns:
         표시 줄 목록(없으면 빈 목록).
     """
     slot = _slot(entry, successor)
-    if not slot or user_id is None:
+    if not slot or (user_id is None and not anyone):
         return []
     keys = {str(k) for k in current_keys}
     return [row for row in by_sheet.get((int(order_id), slot), [])
             if str(row.part) == part and str(row.drawing_key) not in keys and str(row.state or "") == MARK_STATE_NEED
-            and mc.share_of(mc.crew_of(row), user_id) == mc.SHARE_HELD]
+            and (anyone or mc.share_of(mc.crew_of(row), user_id) == mc.SHARE_HELD)]
 
 
 def stands(mark: Any, user_id: Any, old: list[Any]) -> bool:
@@ -71,8 +76,9 @@ def stands(mark: Any, user_id: Any, old: list[Any]) -> bool:
 
 
 def closing(order_id: int, rows: Iterable[Any], entry: dict[str, Any], current_keys: Iterable[str], part: str, user_id: int,
-            user_name: Optional[str], now: datetime.datetime, successor: str = "") -> list[tuple[Any, MarkDecision]]:
-    """누른 사람의 옛 줄 몫을 완료로 닫는 결정들 — ``[(옛 줄, 결정)]``. 같이 하던 사람이 남으면 줄은 작업 중, 모두 끝났으면 완료.
+            user_name: Optional[str], now: datetime.datetime, successor: str = "", *,
+            everyone: bool = False) -> list[tuple[Any, MarkDecision]]:
+    """옛 줄 몫을 완료로 닫는 결정들 — ``[(옛 줄, 결정)]``. 같이 하던 사람이 남으면 줄은 작업 중, 모두 끝났으면 완료.
 
     Args:
         order_id: 주문 id.
@@ -81,12 +87,19 @@ def closing(order_id: int, rows: Iterable[Any], entry: dict[str, Any], current_k
         current_keys: 그 주문 지금 확정 도면 key 들.
         part · user_id · user_name · now: 파트 · 누른 사람 · 쓰는 시각(UTC naive).
         successor: 파일 도면이 이어받은 옛 key.
+        everyone: 거짓 = 누른 사람 몫만(새 도면 시작 · 같이 작업), 참 = 작업 중인 몫 전부(새 도면 그 파트가 끝남 — 답 195 ②).
+            몫마다 완료 칸 이름은 그 몫 사람(누른 사람 몫은 ``user_name``).
     """
     slot = _slot(entry, successor)
     same = [r for r in rows if (r.sheet_id and str(r.sheet_id) == slot) or f"file:{r.drawing_key}" == slot]
     out = []
-    for row in old_held(order_id, entry, current_keys, {(int(order_id), slot): same}, part, user_id, successor):
-        crew = mc.finish(mc.crew_of(row), user_id, by_uid=user_id, by_name=user_name, now=now)
+    for row in old_held(order_id, entry, current_keys, {(int(order_id), slot): same}, part, user_id, successor, anyone=everyone):
+        crew = mc.crew_of(row)
+        owners = [m for m in crew if not mc.is_done(m) and (everyone or m.get("uid") == user_id)]
+        for item in owners:
+            uid = item.get("uid")
+            name = user_name if uid == user_id else item.get("name")
+            crew = mc.finish(crew, uid, by_uid=uid, by_name=name, now=now)
         summary = mc.summarize(crew) or {}
         out.append((row, MarkDecision(DECISION_APPLY, target=summary.get("state") or MARK_STATE_NEED, action=ACTION_DONE,
                                       crew=tuple(crew))))

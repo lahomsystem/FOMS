@@ -1,11 +1,12 @@
 """R3 '다시 시작' 카드 화면(사장님 2026-12-01 답 98 · 104) — 서버가 그린 진짜 '내 공정' 위에서 판 JS 를 Node 로 돌린다.
 
 * 단추 하나 "도면이 바뀌었어요 — 다시 시작"(새 도면이 미정 = take · 남이 작업 중 = join). 누르면 지금 확인 창 그대로("재단 시작할까요?" ·
-  "재단 같이 작업할까요?" — 새 창 글 없음) → 실행하면 몸에 ``restart: true`` 가 실리고 '내 공정'을 다시 받는다.
+  "재단 같이 작업할까요?" — 새 창 글 없음) → 실행하면 [재단 시작]과 같은 몸이 가고 '내 공정'을 다시 받는다(12-02 답 195 — 옛 기록 닫기는
+  표지 없이 서버가 한다, 몸 ``restart`` 표지 뺌).
 * 30초 받아 오기로 새 도면이 남의 작업이 되면 JS(parts-crew.js render)가 서버와 같은 규칙으로 [다시 시작 = join]을 다시 그린다.
 * 카드 꼴 그대로 — 새 그림 · 칩 · 요약 상자 없음, 단추 꺾기 규칙만 my-steps.css(인라인 스타일 없음 · 새 글자 크기 없음).
 
-되돌리면 실패: 몸에 restart 가 안 실림(옛 줄이 안 닫힘) · 다시 그리면 [기본][재단 시작]으로 돌아감 · 날짜 판에도 다시 시작 단추.
+되돌리면 실패: 다시 그리면 [기본][재단 시작]으로 돌아감 · 날짜 판에도 다시 시작 단추.
 이름은 모두 지어낸 값이다.
 """
 from __future__ import annotations
@@ -37,7 +38,7 @@ def _card(html: str, drawing_key: str) -> str:
     return html[html.rindex("<article", 0, at):html.index("</article>", at)]
 
 
-def test_restart_button_posts_restart_and_reloads_my_steps(client, cohort, quiet, team, tmp_path):
+def test_restart_button_posts_a_plain_take_and_reloads_my_steps(client, cohort, quiet, team, tmp_path):
     oh = make_user("오재단", part="cut")
     oid = make_order(3, assignees=(team.drawer.id,))
     new = key(oid, "s1-v2")
@@ -47,7 +48,7 @@ def test_restart_button_posts_restart_and_reloads_my_steps(client, cohort, quiet
     card = _card(html, new)
     assert 'class="pp-card"' in card and "is-mine" not in card  # 카드 꼴 그대로(새 그림 · 칩 · 상자 없음)
     assert re.findall(r'data-pp-act="([a-z]+)"', card) == ["take"] and card.count("<button") == 2  # 크게 보기 + 단추 하나
-    data = _press(client, oh, oid, new, "take", "none", restart=True)
+    data = _press(client, oh, oid, new, "take", "none")
     after = _html(client, oh, MINE)
     res = _node(html, tmp_path, {"href": MINE, "posts": [{"success": True, "data": data}], "gets": [{"match": MINE, "html": after}],
                                  "steps": [{"do": "card", "key": new}, {"do": "click", "key": new, "act": "take"}, {"do": "run"}]})
@@ -55,8 +56,7 @@ def test_restart_button_posts_restart_and_reloads_my_steps(client, cohort, quiet
     assert before["acts"] == [["take", SHOWN]] and before["state"] == "none"
     assert res["out"][1]["modal"]["title"] == "재단 시작할까요?" and res["out"][1]["modal"]["run"] == "재단 시작"  # 지금 창 글 그대로
     posted = [c["body"] for c in res["calls"] if c["method"] == "POST"]
-    assert posted == [{"order_id": oid, "drawing_key": new, "part": "cut", "action": "take", "seen": "none", "seen_me": "none",
-                       "restart": True}]
+    assert posted == [{"order_id": oid, "drawing_key": new, "part": "cut", "action": "take", "seen": "none", "seen_me": "none"}]
     shown = res["out"][2]["screen"]
     assert shown["cards"] == [new + "@cut"] and shown["status"].startswith("재단 시작했어요") and res["left"] == []  # 화면을 다시 받음
     assert RESTART not in _card(after, new) and 'data-pp-act="release"' in _card(after, new)  # 보통 내 작업 칸
@@ -71,7 +71,7 @@ def test_sync_redraws_restart_as_join_when_someone_took_the_new_sheet(client, co
     _send(client, team, oid)
     html = _html(client, kim, MINE)
     since = re.search(r'data-pp-since="([^"]+)"', html).group(1)
-    _press(client, oh, oid, new, "take", "none", restart=True)  # 오재단이 먼저 다시 시작
+    _press(client, oh, oid, new, "take", "none")  # 오재단이 먼저 다시 시작
     login(client, kim)
     synced = client.get(f"/api/production/part-marks?order_ids={oid}&since={since}").get_json()
     res = _node(html, tmp_path, {"href": MINE, "gets": [{"match": "/api/production/part-marks?", "json": synced}],
@@ -95,11 +95,11 @@ def test_date_board_has_no_restart_button_and_assets(client, cohort, quiet, team
     assert sum(".pp-restart" in line for line in css.splitlines()) == 1 and "font-size" not in css.split(".fpf-mine .pp-restart", 1)[1].split("}", 1)[0]
     crew = (JS / "foms-production-parts-crew.js").read_text(encoding="utf-8")
     parts = (JS / "foms-production-parts.js").read_text(encoding="utf-8")
-    assert "attr(card, 'data-pp-restart')" in crew and "body.restart = true" in parts and "fetch(" not in crew
+    assert "attr(card, 'data-pp-restart')" in crew and "body.restart" not in parts and "fetch(" not in crew  # 표지 뺌(답 195)
     assert len(parts.splitlines()) <= 299 and len(crew.splitlines()) < 300
     scripts = (TPL / "home_scripts.html").read_text(encoding="utf-8")
-    for name in ("parts-crew", "parts"):
-        assert f"foms-production-{name}.js') }}}}?v=20261201c\" defer" in scripts, name
+    for name, pin in (("parts-crew", "20261201c"), ("parts", "20261202k")):  # parts 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195)
+        assert f"foms-production-{name}.js') }}}}?v={pin}\" defer" in scripts, name
     assert "my-steps.css') }}?v=20261201c" in (TPL / "home_styles.html").read_text(encoding="utf-8")
     tpl = (TPL / "home_parts.html").read_text(encoding="utf-8")
     assert "style=" not in tpl.split("다시 시작 카드", 1)[1].split("{%- elif c.state == 'hand' -%}", 1)[0]
