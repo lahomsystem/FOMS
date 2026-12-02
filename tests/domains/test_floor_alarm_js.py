@@ -382,19 +382,26 @@ out({waiting, went, here: window.location.href,
 
 
 def test_소리_단추_글_세_상태_회색_없음() -> None:
+    # 막힘(브라우저가 소리를 막은 새로고침 · 뒤로 가기 · 새 탭 직후, 아직 안 누름) = "눌러 주세요"(사장님 2026-12-02 답 233 — 해야 할 일을
+    # 그대로), 읽기 도구 이름은 무엇을 켜는 단추인지 "소리 켜기". 켬 "소리 켬" · 스스로 끔 "소리 꺼짐"은 그대로(읽기 도구 이름 = 보이는 글).
     r = _floor(r"""
 loadSources(); await flush();
 function view() { return {label: label.textContent, on: soundBtn.classList.contains('is-on'),
   locked: soundBtn.classList.contains('is-locked'), off: soundBtn.classList.contains('is-off'),
-  pressed: soundBtn.getAttribute('aria-pressed'), icon: icon.className}; }
+  pressed: soundBtn.getAttribute('aria-pressed'), icon: icon.className, name: soundBtn.getAttribute('aria-label')}; }
 const a = view();
 soundState = 'on'; emit('foms:urgent-sound-state', 'on'); const b = view();
 soundState = 'off'; emit('foms:urgent-sound-state', 'off'); const c = view();
-out({a, b, c});
+soundState = 'locked'; emit('foms:urgent-sound-state', 'locked'); const d = view();
+out({a, b, c, d});
 """)
-    assert r["a"] == {"label": "소리 켜기", "on": False, "locked": True, "off": False, "pressed": "false", "icon": "fas fa-volume-up"}
-    assert r["b"] == {"label": "소리 켬", "on": True, "locked": False, "off": False, "pressed": "true", "icon": "fas fa-volume-up"}
-    assert r["c"] == {"label": "소리 꺼짐", "on": False, "locked": False, "off": True, "pressed": "false", "icon": "fas fa-volume-mute"}
+    assert r["a"] == {"label": "눌러 주세요", "on": False, "locked": True, "off": False, "pressed": "false", "icon": "fas fa-volume-up",
+                      "name": "소리 켜기"}
+    assert r["b"] == {"label": "소리 켬", "on": True, "locked": False, "off": False, "pressed": "true", "icon": "fas fa-volume-up",
+                      "name": "소리 켬"}
+    assert r["c"] == {"label": "소리 꺼짐", "on": False, "locked": False, "off": True, "pressed": "false", "icon": "fas fa-volume-mute",
+                      "name": "소리 꺼짐"}
+    assert r["d"] == r["a"]  # 다시 막히면(화면 새로 읽기 뒤 등) 같은 글 — 새 상태 · 새 색 없음(주황 is-locked 그대로)
 
 
 @pytest.mark.parametrize("case", ["coarse", "reject", "fine", "not-production"])

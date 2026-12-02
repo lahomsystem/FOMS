@@ -17,7 +17,8 @@ ROOT = Path(__file__).resolve().parents[2]
 BELL = "production/partials/notif_bell.html"
 PART = "production/partials/floor_alarm.html"
 INCLUDE = "{% include 'production/partials/floor_alarm.html' %}"
-PIN = "20261128b"  # floor-alarm.css · foms-floor-alarm.js — 11-28 b: 띠가 머리 줄 아래 한 줄 · 서버가 닫은 알람 바로 빼기 · 판 받아 오기
+PIN = "20261128b"  # floor-alarm.css(그리고 12-02 전 foms-floor-alarm.js) — 11-28 b: 띠가 머리 줄 아래 한 줄 · 서버가 닫은 알람 바로 빼기 · 판 받아 오기
+JS_PIN = "20261202f"  # foms-floor-alarm.js — 12-02 f: 막힌 소리 단추 글 "눌러 주세요" · 읽기 도구 이름 "소리 켜기"(사장님 답 233)
 #: 긴급 창 공용 자산 핀 — 11-28 b: foms-urgent-alert.js dismiss(서버가 닫은 생산 알람을 같은 창에서 바로 뺌),
 #: 11-29 a: urgent-sound.js 생산 알람이 누르기 전에도 소리 장치를 만들어 봄(test_floor_alarm_sound_wake_1129), CSS 는 그대로
 #: 12-02 a: urgent-sound.js 소리 단추가 실제 소리 상태를 따라감 · 생산 화면을 열 때 장치를 미리 만듦(test_floor_sound_honest_state_1202)
@@ -54,9 +55,11 @@ def test_스위치_참이면_소리_단추_하나_CSS_스크립트_문서당_한
     assert rest.count("<button") == 1 and rest.count("<script") == 1 and rest.count("<link") == 1
     assert f'class="{ns}__btn foms-floor-sound is-locked"' in rest
     assert "data-foms-floor-sound data-foms-urgent-sound-toggle" in rest  # 누름은 urgent-sound.js 가 받는다
-    assert ">소리 켜기</span>" in rest and 'class="fas fa-volume-up"' in rest
+    # 처음 그림 = 막힘(스크립트가 상태를 맞추기 전) — 글 "눌러 주세요"(사장님 2026-12-02 답 233), 읽기 도구 이름 "소리 켜기"
+    assert ">눌러 주세요</span>" in rest and 'aria-label="소리 켜기"' in rest and 'class="fas fa-volume-up"' in rest
+    assert ">소리 켜기</span>" not in rest
     assert f'css/contexts/production/floor-alarm.css?v={PIN}"' in rest
-    assert re.search(rf'js/foms/foms-floor-alarm\.js\?v={PIN}" defer data-foms-run-once="floor-alarm"', rest)
+    assert re.search(rf'js/foms/foms-floor-alarm\.js\?v={JS_PIN}" defer data-foms-run-once="floor-alarm"', rest)
     assert "style=" not in rest and "\n" not in rest.strip()
     # 종 단추 바로 뒤(종 옆)
     assert html.index("data-foms-notif-open") < html.index("data-foms-floor-sound")
