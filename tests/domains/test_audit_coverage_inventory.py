@@ -36,7 +36,6 @@ _ALLOWLIST_PATH = _REPO_ROOT / "docs" / "harness" / "foms_audit_coverage_allowli
 #: 까닭을 옆에 적는다. 기록을 달아 빚을 갚았으면 여기서 지운다(안 지우면 red 로 알려 준다).
 _KNOWN_UNAUDITED: frozenset[tuple[str, str]] = frozenset({
     ("foms/api/brain_chat.py", "brain_chat_ask_team"),  # 2026-11-15 `ce5846005` 로 들어옴
-    ("foms/api/drawing/erp_orders_item_cancel.py", "api_order_item_cancel_after_confirm"),  # 2026-10-12 `6ea33849b`
     ("foms/api/partner/notices.py", "ack_notice"),  # 2026-11-02 `cefc12c0a`
 })
 
