@@ -11,15 +11,19 @@ from __future__ import annotations
 
 from typing import Any
 
+from foms.services.production.item_cancel_tag import ITEM_CANCEL_KIND
+
 __all__ = ["alert_text", "attach_change_lines", "change_head", "change_line", "change_more"]
 
 
 def alert_text(alert: dict[str, Any]) -> str:
-    """바뀐 것 한 건 글 — '도면 재전달 문짝' · '시공일 변경 12/4 → 12/2'(옛 날이 없으면 '미정 → 12/2')."""
+    """바뀐 것 한 건 글 — '도면 재전달 문짝' · '시공일 변경 12/4 → 12/2'(옛 날이 없으면 '미정 → 12/2') · '품목 취소 화장대'."""
     label = str(alert.get('label') or '').strip()
     detail = str(alert.get('detail') or '').strip()
     if alert.get('kind') == 'construction_date' and alert.get('to_md'):
         detail = f"{alert.get('from_md') or '미정'} → {alert.get('to_md')}"
+    elif alert.get('kind') == ITEM_CANCEL_KIND:
+        detail = str(alert.get('names') or '').strip()  # 사유(detail)는 '바뀐 것' 탭 작은 글에만
     return f"{label} {detail}".strip()
 
 

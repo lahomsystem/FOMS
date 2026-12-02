@@ -50,6 +50,7 @@ from foms.services.production.change_entry_time import before_second, parse_entr
 from foms.services.production.change_tag import (REVISION_REQUEST_LABEL, factory_targets, fix_line_targets, revision_targets,
                                                   successor_idents, transfer_targets)
 from foms.services.production.factory_constants import factory_label
+from foms.services.production.item_cancel_tag import ITEM_CANCEL_EVENT, cancel_line
 from foms.services.orders.drawing_fix import numbers_text
 from foms.services.orders.drawing_fix_marks import FIX_STARTED_EVENT, FIX_STOPPED_EVENT, written_by_current_stage_move
 from foms.services.orders.drawing_fix_requests import REJECT_EVENT, reject_detail
@@ -81,6 +82,7 @@ _RELEVANT_EVENT_TYPES = (
     "CONSTRUCTION_DATE_CHANGED",
     SHEET_FACTORY_CHANGE_EVENT,
     *DRAWING_FIX_LINE_LABELS,
+    ITEM_CANCEL_EVENT,  # 확정 뒤 품목 취소 — '품목 취소' 한 줄(사장님 2026-12-02 답 204, item_cancel_tag.cancel_line)
 )
 #: 변경 감지가 읽는 이벤트 종류(바깥에서 같은 필터를 쓸 때 이 이름으로 읽는다).
 PRODUCTION_CHANGE_EVENT_TYPES = _RELEVANT_EVENT_TYPES
@@ -250,6 +252,11 @@ def _build_change_lists(
         factory_item = _factory_change_item(e)
         if factory_item is not None:
             _classify(e.created_at, factory_item)
+
+    for e in events:  # 확정 뒤 품목 취소 — 이벤트 줄(초 자르기 없음 · 생산 진입 뒤 것만, D22 그대로)
+        cancel_item = cancel_line(e.payload, sd, e.created_by_user_id) if e.event_type == ITEM_CANCEL_EVENT and e.created_at else None
+        if cancel_item is not None:
+            _classify(e.created_at, cancel_item)
 
     dth = sd.get("drawing_transfer_history")
     for entry in dth if isinstance(dth, list) else []:
