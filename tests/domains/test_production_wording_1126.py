@@ -103,8 +103,9 @@ def test_change_tag_names_what_changed():
     parts = _read(TPL / "partials" / "home_parts.html")
     tag = "<em class=\"pp-chg\">{{ c.chg_text or '바뀜' }}</em>"
     # 표는 시공일 줄에(이름 줄에 두면 긴 표가 손님 이름을 한 글자로 밀어냈다 — 실화면 2026-11-26). 전체 도면 칸 · 작업 필요 칸
-    # 날짜 판 카드는 수정 제작 표가 먼저(시뮬 ⑦ 2026-11-29 — 같은 자리 · 같은 꼴), 남의 공장 카드는 바뀜 표만
-    assert parts.count('<div class="pp-duerow">{{ fph_due(c) }}{% if c.rework %}<em class="pp-chg">수정 제작</em>{% elif c.has_changes %}' + tag + '{% endif %}</div>') == 1
+    # 날짜 판 카드는 수정 제작 표가 먼저(시뮬 ⑦ 2026-11-29 — 같은 자리 · 같은 꼴), 남의 공장 카드는 바뀜 표만.
+    # '내 공정' 다시 시작 카드(c.restart)는 바뀜 표를 안 그린다(사장님 2026-12-02 답 197 — 단추 글과 같은 말 두 번)
+    assert parts.count('<div class="pp-duerow">{{ fph_due(c) }}{% if c.rework %}<em class="pp-chg">수정 제작</em>{% elif c.has_changes and not c.restart %}' + tag + '{% endif %}</div>') == 1
     assert parts.count('<div class="pp-duerow">{{ fph_due(c) }}{% if c.has_changes %}' + tag + '{% endif %}</div>') == 1 and parts.count(tag) == 2
 
 
