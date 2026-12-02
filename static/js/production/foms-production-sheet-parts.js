@@ -10,6 +10,7 @@
  *  · why: 회색 [제작 완료] 누름 — 카드를 쓴 주문은 서버의 남은 장 수(parts.left_n)로 "미완료가 있어요 — 재단 1장 · 검수 3장".
  *    카드를 안 쓴 주문은 null(시트 JS 가 지금 글을 그대로 쓴다).
  *  · [바뀐 기록 보기]: 처음 누를 때 GET /api/production/part-history 한 번, 공정 · 장마다 한 줄. 쓰기 요청은 POST 0(공정 POST 는 시트 JS).
+ *    머리 번호 자료(keys · cancel_keys)는 목록 칸 data-foms-sheet-log-keys — 읽기만 하는 사람도 같은 머리(사장님 12-02 답 239 (나)).
  * 창 겉모양은 공용 사유 시트(foms-reason-sheet.css) — 초점 가두기 · Esc · 닫으면 누른 칸으로 초점. */
 (function () {
   'use strict';
@@ -206,7 +207,7 @@
     wait.textContent = '불러오는 중…';
     list.appendChild(wait);
     var url = '/api/production/part-history?order_id=' + encodeURIComponent(page.getAttribute('data-order-id') || '');
-    var d = data(page) || {};
+    var d = safeJsonParse(list.getAttribute('data-foms-sheet-log-keys'), null) || {}; // 손 체크 자료(쓰는 사람만)가 아니라 목록 칸 — 답 239 (나)
     try {
       fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
         .then(function (res) { return res.json().catch(function () { return null; }); })
