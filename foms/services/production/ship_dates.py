@@ -300,14 +300,16 @@ def pre_measure_condition(today: datetime.date) -> Any:
 WISH_HEAD = '희망'
 
 
-def wish_text(mark: Any) -> str:
+def wish_text(mark: Any, rel: str = '') -> str:
     """'희망 12/3' — 행의 희망일 표(:func:`ship_fields` 의 ``ship_mark``, ``k`` '희망일')일 때만, 그 밖(상차 표 · 없음)은 빈 글.
 
     같은 날을 어디서나 이 글로 쓴다(답 200): PC 시공일 칸(``pc_view.pc_due``) · 늦음 글(``late_rule``) · 작업 시트 머리 · 주소 칸 ·
     인쇄지. 날짜 줄 · '남은 공정' 탭 템플릿은 같은 표에서 ``home_date_macros.fph_wish_md`` 로 날만 꺼내 '희망' 머리를 붙인다.
+    ``rel`` = 남은 날 말('오늘' · '내일' · 'D-3' · '3일 지남') — 늦음 글만 넘겨 머리와 날 사이에 넣는다("희망 내일 12/3",
+    사장님 2026-12-02 답 219 "희망일 늦음 글에 '내일' 되살리기"). 다른 곳은 넘기지 않아 "희망 12/3" 그대로.
     """
     if isinstance(mark, dict) and mark.get('k') == SHIP_WISH and mark.get('md'):
-        return f"{WISH_HEAD} {mark['md']}"
+        return ' '.join(p for p in (WISH_HEAD, rel, mark['md']) if p)
     return ''
 
 
