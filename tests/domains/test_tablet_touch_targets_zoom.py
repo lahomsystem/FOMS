@@ -442,8 +442,8 @@ def test_4차_바뀐_파일_핀은_20261123b() -> None:
     assert "tablet-day-sheet.css') }}?v=20261123b" in ship
     # 출고 열 CSS 는 12-01 날짜 단추 "10 · AS 3"(답 116)으로 한 번 더 올랐다(test_shipment_date_button_as_count_1201.py).
     assert "shipment-dashboard-columns.css') }}?v=20261201s" in ship
-    # dashboard-table-extras.css 는 같은 날 PC 카드 모양(칸 세로 선을 인라인에서 옮김)으로 한 번 더 올랐다.
-    assert "dashboard-table-extras.css') }}?v=20261123c" in ship
+    # dashboard-table-extras.css 는 12-02 시공시간 오전 · 오후 배지로 한 번 더 올랐다.
+    assert "dashboard-table-extras.css') }}?v=20261202a" in ship
 
 
 def test_파트_맡기_P1_새_누름_칸은_보이는_44_이웃_틈_8_지금_칸은_그대로() -> None:
