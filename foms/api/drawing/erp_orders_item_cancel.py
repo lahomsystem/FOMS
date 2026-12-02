@@ -34,6 +34,7 @@ from foms.services.orders.drawing_confirm_partial import (
     cancel_event_payload,
     plan_after_confirm_cancel,
 )
+from foms.services.orders.drawing_confirm_partial_view import _REASON_LABELS
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
 from foms.services.orders.revision import RevisionError, execute_order_mutation
 from foms.services.production.part_steps_sync import TRIGGER_ITEM_CANCEL, sync_steps_in_drawing_write
@@ -100,13 +101,17 @@ def api_order_item_cancel_after_confirm(order_id: int, uid: str):
         captured["summary"] = summary
         # 생산 변경 알림(F-13, 설계서 §7 · 2026-11-09): 생산 단계면 CS·영업·생산 팀마다 row 1 + 폰 push.
         # merge=False — 60초 합치기가 같은 라벨 row 의 본문을 덧써 품목 2개 중 첫 이름이 사라지고 폰도 안 간다.
+        # 사유는 도면 작업실 화면과 같은 한글 표(고객 변심 · 기타 — 사장님 2026-12-02 답 217 ②, 옛 'customer_change'). 메모 글은 안 싣는다.
         names = _cancelled_item_names(sd, at_iso) or [f"{len(plan.cancels)}개"]
-        detail = ", ".join(names) + " 취소" + (f" · {reason}" if reason else "")
+        word = _REASON_LABELS.get(reason, "")
+        detail = ", ".join(names) + " 취소" + (f" · {word}" if word else "")
         try:
             captured["prod_notif"] = apply_production_change_alert(
                 sess, order, "item_cancel", detail,
                 actor_user_id=user.id, actor_name=(getattr(user, "name", None) or getattr(user, "username", "") or ""),
                 merge=False,
+                # 현장 알람은 이번 취소로 확정 도면에서 빠지는 장을 작업하던 사람에게(답 217 ① — 설계서 2026-11-28 현장 알람 §4-9 의 3)
+                floor_material={"drawing_keys": [e["key"] for e in summary.get("excluded_drawings") or [] if e.get("key")]},
             )
         except Exception:  # noqa: BLE001 - 알림 실패가 취소를 막으면 안 된다
             logger.warning("[ITEM_CANCEL] production change alert failed", exc_info=True)
