@@ -107,9 +107,9 @@ def test_줄_글과_마우스_글() -> None:
     view = production_late_view(_row("제작 대기", _d(24), run=False), MON)
     assert view == {"level": "late", "line": "늦음 — 내일 시공, 아직 시작 전", "tip": "시공까지 일하는 날 1일"}
     view = production_late_view(_row("엣지 중", _d(26), done=1), MON)
-    assert view == {"level": "tight", "line": "빠듯 — 시공 D-3, 아직 엣지", "tip": "시공까지 일하는 날 3일"}
+    assert view == {"level": "tight", "line": "빠듯 — 시공 D-3, 아직 엣지 단계", "tip": "시공까지 일하는 날 3일"}
     view = production_late_view(_row("재단 중", _d(23)), MON)
-    assert view["line"] == "늦음 — 오늘 시공, 아직 재단" and view["tip"] == "시공까지 일하는 날 0일"
+    assert view["line"] == "늦음 — 오늘 시공, 아직 재단 단계" and view["tip"] == "시공까지 일하는 날 0일"
     # 기다림 줄은 도면 마감 대비만(시공 11/21 토 → 마감 11/19 목, 오늘 11/23 = 달력 4일 지남) — 까닭은 ③ 칸에 한 번(2026-11-22 §7 고침)
     view = production_late_view(_row("컨펌 기다림", _d(21), view="wait", run=False), MON)
     assert view == {"level": "late", "line": "늦음 — 도면 마감 4일 지남", "tip": "시공일 2일 지남"}

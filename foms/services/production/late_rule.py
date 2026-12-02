@@ -53,7 +53,8 @@ def late_spot(row: dict[str, Any]) -> tuple[str | None, str]:
         row: 첫 화면 행(``home_stage`` · ``home_steps`` · ``hold_active`` · ``home_has_run``).
 
     Returns:
-        ``('ready', '시작 전')`` · ``('early', '엣지')`` · ``(None, '제작 완료 전')`` 같은 쌍.
+        ``('ready', '시작 전')`` · ``('early', '엣지 단계')`` · ``(None, '제작 완료 전')`` 같은 쌍. 하는 중인 공정은 이름 뒤에 '단계'
+        ("아직 재단 단계" — 사장님 2026-12-02 답 199, 공정 이름만이면 "아직 재단"으로 끊긴 말), 시작 전 · 보류 · 제작 완료 전은 그대로.
     """
     stage = str(row.get('home_stage') or '')
     if stage in _WAIT_STAGES:
@@ -71,7 +72,7 @@ def late_spot(row: dict[str, Any]) -> tuple[str | None, str]:
     if stage.endswith(' 중'):
         step = _first_undone(row)
         if step is not None:
-            return _STEP_SPOT.get(str(step.get('key')), 'early'), str(step.get('label'))
+            return _STEP_SPOT.get(str(step.get('key')), 'early'), f"{step.get('label')} 단계"
     if stage == _FINISHED_STAGE:
         return None, '제작 완료 전'
     return None, ''
@@ -155,7 +156,7 @@ def _when_text(day: datetime.date, today: datetime.date, word: str = '시공') -
 def production_late_view(row: dict[str, Any], today: datetime.date, *, due: Any = None) -> dict[str, Any]:
     """PC 줄의 늦음 표 — ``{'level', 'line', 'tip'}``. 시공일이 없으면 모두 빈 값.
 
-    ``line`` = 상태 칸 아래 한 줄(``늦음 — 내일 시공, 아직 시작 전``), ``tip`` = 시공일 칸 마우스 글
+    ``line`` = 상태 칸 아래 한 줄(``늦음 — 내일 시공, 아직 시작 전`` · ``… 아직 재단 단계``), ``tip`` = 시공일 칸 마우스 글
     (``시공까지 일하는 날 2일`` — 색 기준이 일하는 날임을 적는다, §8). 날 이름은 행이 놓인 날의 종류(``ship_kind`` — '상차' ·
     '희망일' 이면 ``늦음 — 상차 D-2, …`` · ``상차까지 일하는 날 2일``, 사장님 2026-11-25). 도면 · 컨펌 기다림 줄은 도면 마감 대비만
     (``늦음 — 도면 마감 2일 지남`` · ``빠듯 — 도면 마감 내일``) — 막힌 까닭은 ③ 칸 까닭 줄에 한 번만 쓴다
