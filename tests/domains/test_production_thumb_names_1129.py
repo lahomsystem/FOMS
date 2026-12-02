@@ -101,5 +101,5 @@ def test_답78_큰_글자에서만_품목_줄_세_줄_100은_한_줄() -> None:
 
 def test_핀() -> None:
     styles = (TPL / "home_styles.html").read_text(encoding="utf-8")
-    for name, pin in (("home.css", "20261202s"), ("parts.css", "20261202e"), ("my-steps.css", PIN)):  # home.css u = 지방 '시공만' 알림 줄(뒤 글자)
+    for name, pin in (("home.css", "20261202s"), ("parts.css", "20261202f"), ("my-steps.css", PIN)):  # home.css u = 지방 '시공만' 알림 줄(뒤 글자)
         assert f"css/contexts/production/{name}') }}}}?v={pin}" in styles, name

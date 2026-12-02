@@ -166,9 +166,11 @@
 {#- 엣지 카드 색 이름표(사장님 2026-12-02 답 220 ~ 227 · 시안 2판) — 색 이름 22px 굵게, 네 색(화이트 · 클린 화이트 · 포그 그레이 · 샌드 그레이,
     띄어쓰기 무시) 밖은 빨간 글(.is-rare — 색이 둘이면 드문 쪽만, 섞인 글은 통째로), 색이 없으면 작은 회색 안내 글(.is-none — 빨강 아님, 답 222).
     오른쪽 끝 "같은 색 N장"(data-pp-colorn) = 날짜 판 색 묶음 카드만(cl.run — part_color.color_runs), 글은 묶음 첫 안 끝낸 카드에만.
-    카드 상태가 바뀌거나 판에서 빠지면 parts-fresh.js 가 같은 규칙으로 다시 센다 -#}
+    카드 상태가 바뀌거나 판에서 빠지면 parts-fresh.js 가 같은 규칙으로 다시 센다.
+    긴 이름(cl.cw — part_color.shrink_mark, 글 폭 어림 em)만 data-pp-cw: 22px 로 한 줄에 안 들어가면 18px(사장님 2026-12-02 답 250 —
+    견주기는 parts.css 가 이름표 실제 폭으로, JS 없음). 짧은 이름은 0 이라 이 조각 바이트 그대로 -#}
 {% macro pp_color(cl) -%}
-<span class="pp-colorhd{% if not cl.segs %} is-none{% endif %}"><b>{% for s in cl.segs %}{% if not loop.first %} · {% endif %}<span{% if s.rare %} class="is-rare"{% endif %}>{{ s.text }}</span>{% else %}색은 도면에서 확인해 주세요{% endfor %}</b>{% if cl.run %}<small data-pp-colorn{% if not cl.n %} hidden{% endif %}>{% if cl.n %}같은 색 {{ cl.n }}장{% endif %}</small>{% endif %}</span>
+<span class="pp-colorhd{% if not cl.segs %} is-none{% endif %}"{% if cl.cw %} data-pp-cw="{{ cl.cw }}"{% endif %}><b>{% for s in cl.segs %}{% if not loop.first %} · {% endif %}<span{% if s.rare %} class="is-rare"{% endif %}>{{ s.text }}</span>{% else %}색은 도면에서 확인해 주세요{% endfor %}</b>{% if cl.run %}<small data-pp-colorn{% if not cl.n %} hidden{% endif %}>{% if cl.n %}같은 색 {{ cl.n }}장{% endif %}</small>{% endif %}</span>
 {%- endmacro %}
 {% if flow_screen %}{% include 'production/partials/home_' ~ tab ~ '.html' %}{% else %}
 <div class="fph-parts" data-pp-pane="{{ d.key }}">

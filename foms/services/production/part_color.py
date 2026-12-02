@@ -14,10 +14,14 @@
 * 엣지만(답 221): 다른 파트 카드는 ``color`` 가 None — 그 화면은 바이트 그대로. 쿼리 0(이미 든 주문 JSON).
 * 이름표 · 빨간 글은 날짜 판 · '내 공정' · '작업 중' 탭 · 남의 공장 카드 모두(답 227 · 234). 같은 색끼리 모으는 차례와 "같은 색 N장"은
   날짜 판만(:func:`color_runs` 를 거친 카드) — 다른 곳 카드는 ``run`` 이 빈 글이라 묶음 글이 안 선다.
+* 긴 이름은 글자를 조금 작게(답 250 — 한 줄에 안 들어가는 이름만 22px 대신 18px, 그래도 안 들어가면 두 줄): 서버는 글 폭만 어림하고
+  (:func:`label_em` → ``cw`` — 짧은 이름은 0 이라 이름표 바이트 그대로), 22px 로 들어가는지는 화면(parts.css)이 이름표 실제 폭 · 글자 크기 ·
+  "같은 색 N장" 유무로 견준다(JS 없음 — 처음 그릴 때부터 맞는 크기, 화면 JS 가 N장 글을 켜고 꺼도 CSS 가 따라간다).
 """
 
 from __future__ import annotations
 
+import math
 from typing import Any, Callable, Optional
 
 from foms.services.orders.drawing_confirm_partial import file_item_uids, item_ref
@@ -29,6 +33,24 @@ from foms.services.production_dashboard_display import _production_material
 GROUP_TWO = "#two"
 GROUP_NONE = "#none"
 _COMMON_KEYS: tuple[str, ...] = tuple(color.lower() for color in EDGE_COMMON_COLORS)
+
+#: 이름표 글자 폭(em, 22px 글자 기준 · 글자 사이 -0.01em 포함) — Pretendard Variable 800 실측(2026-12-02 Playwright)보다 조금 넉넉히
+#: (작게 어림하면 안 들어가는 이름이 22px 로 남아 두 줄). 한글 음절 11,172자는 모두 0.854. 생산 화면 숫자는 고정 폭(tabular-nums 0.658).
+_EM_HANGUL = 0.86
+_EM_SPACE = 0.22
+_EM_OTHER = 1.0  # 한자 · 그 밖 기호(실측 0.93 ~ 0.99, 드묾)
+_EM_ASCII: tuple[tuple[str, float], ...] = (
+    ("ijlI|!'.,:;\\·", 0.4),  # 0.19 ~ 0.36(가운뎃점 · 0.28)
+    ("frt()[]{}/\"-_^`", 0.48),  # 0.37 ~ 0.47
+    ("abcdeghknopqsuvxyz", 0.62),  # 0.54 ~ 0.61
+    ("BEFJKLPRSTZ0123456789", 0.67),  # 0.54 ~ 0.67
+    ("ACDGHNOQUVXY#$&*+<=>?~", 0.76),  # 0.62 ~ 0.75
+    ("mwMW%@", 1.02),  # 0.82 ~ 1.02
+)
+#: 이 폭(em) 이하는 표시 없음 — 네 색(가장 긴 '클린 화이트' 4.49em)과 짧은 이름은 이름표 바이트 그대로.
+LABEL_EM_FROM = 5
+#: 표시 값 끝 — 이보다 긴 이름은 이 값(태블릿 판 카드 폭 251 ~ 342px 에서는 어느 쪽이든 18px).
+LABEL_EM_CAP = 24
 
 
 def linked_items(sd: dict[str, Any], entry: dict[str, Any]) -> tuple[list[dict[str, Any]], list[str]]:
@@ -72,6 +94,40 @@ def is_common(text: Any) -> bool:
     return color_key(text) in _COMMON_KEYS
 
 
+def _glyph_em(ch: str) -> float:
+    """글자 한 자 폭(em) — 한글 · 빈칸 · 영문 숫자 기호 무리(:data:`_EM_ASCII`) · 그 밖."""
+    if ch.isspace():
+        return _EM_SPACE
+    if "가" <= ch <= "힣":
+        return _EM_HANGUL
+    return next((em for chars, em in _EM_ASCII if ch in chars), _EM_OTHER)
+
+
+def label_em(text: Any) -> float:
+    """이름표 글 폭 어림(22px 글자 기준 em) — 잰 값보다 조금 넉넉하게(답 250).
+
+    Args:
+        text: 이름표 글(색이 둘이면 " · "로 이은 글).
+
+    Returns:
+        em(소수 셋째 자리). 빈 글이면 0.
+    """
+    return round(sum(_glyph_em(ch) for ch in str(text or "")), 3)
+
+
+def shrink_mark(text: Any) -> int:
+    """이름표 표시 값(카드 ``data-pp-cw``) — 짧은 이름(:data:`LABEL_EM_FROM` em 이하)은 0(표시 없음), 그 밖은 올린 em(:data:`LABEL_EM_CAP` 까지).
+
+    Args:
+        text: 이름표 글.
+
+    Returns:
+        0 또는 ``LABEL_EM_FROM + 1`` ~ ``LABEL_EM_CAP``.
+    """
+    em = label_em(text)
+    return 0 if em <= LABEL_EM_FROM else min(math.ceil(em), LABEL_EM_CAP)
+
+
 def _group(colors: list[str]) -> str:
     """판에서 모을 묶음 열쇠 — 색 하나 = 그 색 열쇠, 둘 이상 = :data:`GROUP_TWO`, 없음 = :data:`GROUP_NONE`."""
     if not colors:
@@ -89,8 +145,9 @@ def card_color(sd: dict[str, Any], entry: dict[str, Any], first: str, part: str)
         part: 카드 파트.
 
     Returns:
-        엣지면 ``{segs: [{text, rare}], text, group, run, n}`` — ``text`` = 색들을 " · "로 이은 글(품목 줄 · 확인 창 · 크게 보기가 베낀다),
-        ``run`` · ``n`` = "같은 색 N장" 묶음 번호 · 장 수(:func:`color_runs` 가 채운다, 처음엔 빈 글 · 0). 다른 파트는 None.
+        엣지면 ``{segs: [{text, rare}], text, group, run, n, cw}`` — ``text`` = 색들을 " · "로 이은 글(품목 줄 · 확인 창 · 크게 보기가 베낀다),
+        ``run`` · ``n`` = "같은 색 N장" 묶음 번호 · 장 수(:func:`color_runs` 가 채운다, 처음엔 빈 글 · 0), ``cw`` = 긴 이름 표시
+        (:func:`shrink_mark` — 짧으면 0). 다른 파트는 None.
     """
     if part != PART_EDGE:
         return None
@@ -100,8 +157,9 @@ def card_color(sd: dict[str, Any], entry: dict[str, Any], first: str, part: str)
     for text in found:
         if text and color_key(text) not in {color_key(c) for c in colors}:
             colors.append(text)
-    return {"segs": [{"text": text, "rare": not is_common(text)} for text in colors], "text": " · ".join(colors),
-            "group": _group(colors), "run": "", "n": 0}
+    joined = " · ".join(colors)
+    return {"segs": [{"text": text, "rare": not is_common(text)} for text in colors], "text": joined,
+            "group": _group(colors), "run": "", "n": 0, "cw": shrink_mark(joined)}
 
 
 def color_rank(card: dict[str, Any], part: str) -> tuple[Any, ...]:
@@ -161,4 +219,5 @@ def color_runs(cards: list[dict[str, Any]], part: str, head: Callable[[dict[str,
     return cards
 
 
-__all__ = ["GROUP_NONE", "GROUP_TWO", "card_color", "color_key", "color_rank", "color_runs", "is_common", "linked_items"]
+__all__ = ["GROUP_NONE", "GROUP_TWO", "LABEL_EM_CAP", "LABEL_EM_FROM", "card_color", "color_key", "color_rank", "color_runs", "is_common",
+           "label_em", "linked_items", "shrink_mark"]
