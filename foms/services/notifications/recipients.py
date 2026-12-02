@@ -30,6 +30,8 @@ Notification row 로 복제하지 않기 위한 것으로, 알림을 만든 쪽�
 - 사람 지정(``target_user_id``) 경로는 그대로다(배정 알림 · 차감 알림이 이 길로 간다).
 - 알림을 만드는 쪽이 담당 이름 칸에 남길 이름을 고를 때는 :func:`matching_manager_names` 를 쓴다 — 계정 이름만 맞춰 보면
   맞출 이름으로 걸린 프리랜서가 빠진다(2026-12-02).
+- 도면 알림은 발주사 칸으로만 걸린 켜진 프리랜서도 받는다 — :func:`orderer_freelancer_names` 가 그 주문의 ``ORDERER`` 연결 줄로
+  맞출 이름을 더한다(2026-12-02 사장님 답 181).
 
 스펙: docs/specs/2026-11-06-freelancer-sales-commission_SPEC.md §6.3 겹 5
 시험: tests/security/test_freelancer_notifications.py
@@ -40,7 +42,7 @@ from sqlalchemy import func, or_
 
 from foms.services.orders.order_mutation_policy import _TEAM_NORMALIZE, normalize_team
 from foms.services.orders.manager_names import normalize_name_list
-from foms.services.sales_commission.links import cached_snapshot
+from foms.services.sales_commission.links import REL_ORDERER, cached_snapshot
 from foms.services.sales_commission.names import normalize_name
 from models import (
     NotificationEvent,
@@ -201,6 +203,54 @@ def matching_manager_names(db, names: Sequence[str]) -> List[str]:
     account_names = {str(name) for _uid, name in rows}
     active_ids = {int(uid) for uid, _name in rows}
     return [name for name in names if name in account_names or freelancer_of.get(name) in active_ids]
+
+
+def orderer_freelancer_names(db, order_id: Any, already: Sequence[str] = ()) -> List[str]:
+    """그 주문에 발주사(``ORDERER``) 연결 줄이 있는 켜진 프리랜서의 맞출 이름 — 담당 이름 경로에 더할 것(2026-12-02 사장님 답 181).
+
+    개인영업 주문은 프리랜서 이름이 발주사 칸에 들어가고, 저장 훅이 그때 ``ORDERER`` 연결 줄을 만든다(FCOMM-01 §3.1 — 그 사람이
+    수수료 주인이다). 담당 칸 이름만 맞춰 보면 이 사람이 빠진다. 판정은 발주사 칸 글자를 다시 읽지 않고 저장 훅이 만든 연결 줄로 한다
+    (맞추는 규칙은 ``sales_commission.links.desired_links`` 한 벌). 실제로 받는지는 :func:`manager_name_recipient_ids` 가 그 주문의
+    연결 줄로 다시 본다. 직접 등록(``CREATOR``)만으로 걸린 사람은 넣지 않는다 — 사장님이 묻지 않은 관계다.
+
+    Args:
+        db: 세션. 켜진 프리랜서가 없거나 주문 번호가 없으면 쿼리 0, 있으면 1개(맞출 이름 표는 요청 · 트랜잭션 캐시).
+        order_id: 알림이 가리키는 주문 번호(없으면 빈 목록).
+        already: 이미 남긴 담당 이름 — 그 사람이 맞출 이름이나 계정 이름으로 이미 들어 있으면 또 붙이지 않는다.
+
+    Returns:
+        맞출 이름 목록(사람 번호 차례). 계정이 꺼졌거나 설정이 꺼진 프리랜서 · 협력사 계정은 없다.
+    """
+    oid = _int_or_none(order_id)
+    if oid is None:
+        return []
+    snapshot = cached_snapshot(db)
+    if not snapshot.active_ids:
+        return []
+    rows = (
+        db.query(OrderFreelancerLink.user_id, User.name)
+        .join(User, User.id == OrderFreelancerLink.user_id)
+        .filter(
+            OrderFreelancerLink.order_id == oid,
+            OrderFreelancerLink.relation == REL_ORDERER,
+            OrderFreelancerLink.user_id.in_(sorted(snapshot.active_ids)),
+            User.is_active == True,  # noqa: E712
+            INTERNAL_USERS_ONLY,
+        )
+        .order_by(OrderFreelancerLink.user_id)
+        .all()
+    )
+    match_of = {int(uid): name for name, uid in snapshot.match_map.items()}
+    taken_match = {normalize_name(n) for n in already}
+    taken_account = set(already)
+    out: List[str] = []
+    for uid, account_name in rows:
+        match = match_of.get(int(uid))
+        if not match or match in taken_match or account_name in taken_account:
+            continue
+        out.append(match)
+        taken_match.add(match)
+    return out
 
 
 def resolve_recipients_for_notification(db, notification) -> List[Tuple[int, str]]:

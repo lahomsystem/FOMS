@@ -23,14 +23,17 @@ def test_규칙은_서비스_층_한_함수이고_부르는_곳_넷이_같은_�
     assert drawing_api.drawing_notice_target is fn
     assert as_drawing_api.drawing_notice_target is fn
     assert plan.drawing_notice_target is fn
-    # 부르는 곳 넷: 도면 전달 · 전달 취소 · AS 도면 전달 · 도면 마감 알림
-    assert "drawing_notice_target(\n        db, manager_name, partner=is_partner_sd(s_data))" in inspect.getsource(
-        drawing_api.perform_drawing_transfer)
-    assert "= drawing_notice_target(\n                db, _mgr, partner=is_partner_sd(s_data))" in inspect.getsource(
-        drawing_api.api_order_cancel_transfer)
-    assert "sales_target = drawing_notice_target(sess, order_manager_label(sd), partner=is_partner_sd(sd))" in (
+    # 부르는 곳 넷: 도면 전달 · 전달 취소 · AS 도면 전달 · 도면 마감 알림 — 넷 다 주문 번호를 넘긴다
+    # (발주사 칸으로만 걸린 켜진 프리랜서를 그 주문의 연결 줄로 찾는다, 2026-12-02 사장님 답 181).
+    assert ("drawing_notice_target(\n        db, manager_name, partner=is_partner_sd(s_data), order_id=order_id)"
+            in inspect.getsource(drawing_api.perform_drawing_transfer))
+    assert ("= drawing_notice_target(\n                db, _mgr, partner=is_partner_sd(s_data), order_id=order_id)"
+            in inspect.getsource(drawing_api.api_order_cancel_transfer))
+    assert ("sales_target = drawing_notice_target(sess, order_manager_label(sd), partner=is_partner_sd(sd),\n"
+            "                                             order_id=order_id)") in (
         inspect.getsource(as_drawing_api.run_as_transfer))
-    assert "drawing_notice_target(db, due.sales_label, partner=due.partner)" in inspect.getsource(plan.recipients_for)
+    assert "drawing_notice_target(db, due.sales_label, partner=due.partner, order_id=due.order_id)" in (
+        inspect.getsource(plan.recipients_for))
 
 
 def test_api_층에_옛_이름이나_사본이_없다() -> None:
