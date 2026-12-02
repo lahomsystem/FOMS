@@ -44,6 +44,8 @@ from foms.services.production_dashboard_display import (
 )
 from foms.services.production_read_model import fetch_production_current_run_ids
 from foms.services.orders.drawing_transfer_plan import changed_detail
+from foms.services.production.change_entered_at import (DOWNSTREAM_STAGES, INNER_MOVE_EVENT_TYPES, STAGE_MOVE_EVENT_TYPES,
+                                                         entered_by_traces)
 from foms.services.production.change_entry_time import before_second, parse_entry_time
 from foms.services.production.change_tag import (REVISION_REQUEST_LABEL, factory_targets, fix_line_targets, revision_targets,
                                                   successor_idents, transfer_targets)
@@ -63,12 +65,8 @@ PROD_STAGES: frozenset[str] = frozenset(
 
 _TOMBSTONE_DAYS = 14  # 지운 날(한국 날짜)부터 14일째 날 끝까지 남는다(오늘 − 지운 날 ≤ 14)
 _KST_TZ = datetime.timezone(datetime.timedelta(hours=9))
-#: 제작 대기(생산) 또는 그 뒤 단계 — D22(11-11) 바닥선은 이 묶음 **밖에서 안으로** 들어온 순간이다.
-#: 생산→시공(제작 완료)·시공→생산(완료 취소·수정 제작)은 안쪽 이동이라 바닥선을 옮기지 않는다.
-_DOWNSTREAM_STAGES: frozenset[str] = frozenset({"생산", "PRODUCTION", "시공", "CONSTRUCTION"})
-#: 단계를 옮기며 payload ``from``/``to`` 를 남기는 이벤트 — 일반·일괄 단계 변경(``STAGE_CHANGED``) · 강제 단계 변경
-#: (``STAGE_OVERRIDE``) · 고객 컨펌 끝(``CUSTOMER_CONFIRMED``) · 컨펌에서 바로 제작 시작(``PRODUCTION_STARTED``).
-_STAGE_MOVE_EVENT_TYPES = ("STAGE_CHANGED", "STAGE_OVERRIDE", "CUSTOMER_CONFIRMED", "PRODUCTION_STARTED")
+#: 생산 · 시공 묶음(D22 바닥선 = 이 묶음 밖에서 안으로) · 단계 이동 이벤트 — 넘어온 때 되짚기 모듈과 같은 값(사장님 답 205).
+_DOWNSTREAM_STAGES, _STAGE_MOVE_EVENT_TYPES = DOWNSTREAM_STAGES, STAGE_MOVE_EVENT_TYPES
 #: 장의 공장 바뀜(설계서 2026-11-23 §11) — 도면팀이 생산에 내려간 도면을 다른 공장으로 옮김. ``drawing_factory.SHEET_FACTORY_EVENT``
 #: 와 같은 값(글자로 둔다 — 도면 규칙 모듈이 생산 모듈을 읽어 거꾸로 가져오면 돌고 돈다).
 SHEET_FACTORY_CHANGE_EVENT = "DRAWING_SHEET_FACTORY_CHANGED"
@@ -79,6 +77,7 @@ DRAWING_FIX_LINE_LABELS: dict[str, str] = {FIX_STARTED_EVENT: "도면 수정 중
 _RELEVANT_EVENT_TYPES = (
     "PRODUCTION_CHANGE_ACK",
     *_STAGE_MOVE_EVENT_TYPES,
+    *INNER_MOVE_EVENT_TYPES,  # 넘어온 기록 없는 옛 주문의 되짚기가 "안쪽 이동이 있었나"를 본다(답 205)
     "CONSTRUCTION_DATE_CHANGED",
     SHEET_FACTORY_CHANGE_EVENT,
     *DRAWING_FIX_LINE_LABELS,
@@ -102,27 +101,27 @@ def _date_to_md(value: Any) -> str:
 def compute_window_start(
     order: Order, events: list[OrderEvent], user_id: int | None
 ) -> datetime.datetime | None:
-    """주문의 변경 감지 윈도 시작 시각(naive) 계산(사용자 개인별).
+    """주문의 변경 감지 윈도 시작 시각(naive) 계산(사용자 개인별) — 창 시작을 셈하는 곳은 여기 한 곳이다.
 
-    D22(11-11): 지금 생산·시공 단계면 아래 값과 **마지막 생산 진입 시각** 중 늦은 쪽(:func:`_production_entry_floor`)
-    — 컨펌 기다림 동안의 변경은 생산으로 넘어온 뒤 띄우지 않는다. 그 밖의 우선순위: ``user_id`` 본인이 낸 최근 ``PRODUCTION_CHANGE_ACK`` → 최근 생산 진입
-    ``STAGE_CHANGED`` (payload.to ∈ PROD_STAGES 이고 from ∉ PROD_STAGES) →
-    ``erp_stage_updated_at`` → ``created_at``. ``user_id`` 가 None 이면 개인 ack 가 없는
-    것으로 보고 폴백 체인만 사용한다(모든 변경 표시).
+    지금 생산·시공 단계면 **생산으로 넘어온 때**와 ``user_id`` 본인의 마지막 ``PRODUCTION_CHANGE_ACK`` 가운데 늦은 쪽(D22 11-11 — 컨펌
+    기다림 동안의 변경은 띄우지 않는다). 넘어온 때 = 마지막 생산 진입 사건(:func:`_production_entry_floor`), 없으면 남은 흔적으로 짐작
+    (:func:`~foms.services.production.change_entered_at.entered_by_traces`). 마지막 단계 쓰기 시각(``erp_stage_updated_at``)은 제작 완료 ·
+    완료 취소 · 수정 제작도 밀어서 여기서 견주지 않는다(사장님 답 205, 2026-12-02 — 예전엔 그 값이 창을 밀어 그 전 변경이 사라졌다).
+    그 밖 단계(컨펌 등)는 전과 같다: 본인 ack → 최근 파이프라인 진입 ``STAGE_CHANGED`` → ``erp_stage_updated_at`` → ``created_at``.
+    ``user_id`` 가 None 이면 개인 ack 가 없는 것으로 본다(모든 변경 표시).
 
     Args:
-        order: 대상 주문(ORM). ``erp_stage_updated_at``/``created_at`` 폴백에 사용.
-        events: 해당 주문의 ``OrderEvent`` 리스트(정렬 무관).
+        order: 대상 주문(ORM). 단계 · ``erp_stage_updated_at`` · ``created_at`` · ``structured_data`` 를 읽는다.
+        events: 해당 주문의 ``OrderEvent`` 리스트(정렬 무관, :data:`PRODUCTION_CHANGE_EVENT_TYPES`).
         user_id: 현재 사용자 id(개인별 ack 판정). None 이면 개인 ack 없음.
 
     Returns:
         윈도 시작 naive ``datetime`` 또는 폴백도 없으면 ``None``.
     """
-    floor = _production_entry_floor(order, events)
-    window = _window_before_floor(order, events, user_id)
-    if floor is not None and (window is None or floor > window):
-        return floor
-    return window
+    if getattr(order, "erp_stage_code", None) not in _DOWNSTREAM_STAGES:
+        return _window_before_floor(order, events, user_id)
+    entered = _production_entry_floor(order, events) or entered_by_traces(order, events)
+    return max((t for t in (entered, _last_ack_time(events, user_id)) if t is not None), default=None)
 
 
 def _production_entry_floor(order: Order, events: list[OrderEvent]) -> datetime.datetime | None:
@@ -159,7 +158,7 @@ def _last_ack_time(events: list[OrderEvent], user_id: int | None) -> datetime.da
 def _window_before_floor(
     order: Order, events: list[OrderEvent], user_id: int | None
 ) -> datetime.datetime | None:
-    """D22 전 기준선 — 본인 ack → 파이프라인 진입 → ``erp_stage_updated_at`` → ``created_at``."""
+    """생산 · 시공이 아닌 단계(컨펌 등)의 창 — 본인 ack → 파이프라인 진입 → ``erp_stage_updated_at`` → ``created_at``."""
     acked_at = _last_ack_time(events, user_id)
     if acked_at is not None:
         return acked_at
