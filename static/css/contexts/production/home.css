@@ -504,6 +504,7 @@
 .fph-lg .is-p { background: var(--fph-brand); }
 .fph-lg .is-w { background: #f59e0b; }
 .fph-lg .is-x { background: var(--fph-dw-late); }
+.fph-lg .is-m { background: var(--fph-wait-50); } /* '실측 전' = 막대 연한 조각(rect.is-m)과 같은 토큰(사장님 2026-12-02 답 219) */
 .fph-panes { min-width: 0; padding: 4px 16px 24px 12px; }
 .fph-pane { display: flex; flex-direction: column; gap: 6px; }
 .fph-pane[hidden] { display: none; }

@@ -42,8 +42,9 @@
       {% endfor %}
     </div>
     {%- if flow %}{# 막대 색 설명 한 줄(사장님 답 25 "날짜 status bar 설명을 날짜 카드 하단에") — 태블릿만, 아래 단추 둘 밑. 띠가 굴러도 바닥에 붙어
-       늘 보인다(home.css). 글은 막대와 같이 그림 설명이라 읽기 도구에는 숨긴다(막대 SVG 도 aria-hidden) #}
-    <p class="fph-lg" aria-hidden="true"><span><i class="is-f"></i>완료</span><span><i class="is-p"></i>작업 중</span><span><i class="is-w"></i>미정</span><span><i class="is-x"></i>안 온 도면</span></p>
+       늘 보인다(home.css). 글은 막대와 같이 그림 설명이라 읽기 도구에는 숨긴다(막대 SVG 도 aria-hidden). 끝 칸 '실측 전' = '실측 전' 줄만 있는 날의
+       연한 조각(rect.is-m — 사장님 2026-12-02 답 201 · 답 219 "띠 아래 색 설명에 '실측 전' 넣기") #}
+    <p class="fph-lg" aria-hidden="true"><span><i class="is-f"></i>완료</span><span><i class="is-p"></i>작업 중</span><span><i class="is-w"></i>미정</span><span><i class="is-x"></i>안 온 도면</span><span><i class="is-m"></i>실측 전</span></p>
     {%- endif %}
   </aside>
   </div>
