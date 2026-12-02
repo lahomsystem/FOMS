@@ -22,6 +22,15 @@ from session_commit_ledger import (
     sha_in_list,
 )
 
+try:  # 메인 체크아웃이 뒤처져 원장 모듈이 옛 것이면 들여온 커밋 없이 판정한다
+    from session_commit_ledger import session_imported_shas
+except ImportError:  # pragma: no cover
+    def session_imported_shas(project_root: str, session_id: str | None) -> list[str]:
+        return []
+
+#: 확인 창을 띄우기 전에 원격 deploy 를 한 번 받아 오는 제한 시간(초). 넘기면 받아 오지 않은 것으로 치고 묻는다.
+REFRESH_TIMEOUT_SECONDS = 15
+
 ScopeKind = Literal["empty", "own", "foreign", "unknown"]
 
 
@@ -95,11 +104,41 @@ def _is_session_worktree(project_root: str) -> bool:
     return os.path.basename(os.path.abspath(project_root)).lower().startswith("foms-s-")
 
 
+def _refresh_origin_deploy(project_root: str) -> bool:
+    """원격 deploy 를 받아 와 로컬 ``origin/deploy`` 기억을 새로 한다. 성공하면 True.
+
+    기억이 낡으면 이미 원격에 올라간 남의 커밋까지 "아직 안 올라간 것"으로 세어 묻게 된다. 물어야 할 때만 한 번 부른다
+    (통과할 푸시에는 지연이 없다). 실패 · 시간 초과면 False — 호출부는 낡은 기억 그대로 묻는다(닫힌 쪽으로 실패).
+    """
+    try:
+        proc = subprocess.run(
+            ["git", "fetch", "--quiet", "origin", "deploy"],
+            cwd=project_root, capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=REFRESH_TIMEOUT_SECONDS,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return proc.returncode == 0
+
+
 def classify_deploy_scope(
     project_root: str,
     session_id: str | None,
 ) -> ScopeResult:
-    """현재 세션 기준 deploy push 범위를 분류한다.
+    """현재 세션 기준 deploy push 범위를 분류한다. 물어야 하는 결과면 원격 deploy 를 한 번 받아 와 다시 센다."""
+    result = _classify_once(project_root, session_id)
+    if result.kind in ("empty", "own") or not result.shas:
+        return result
+    if not _refresh_origin_deploy(project_root):
+        return result
+    return _classify_once(project_root, session_id)
+
+
+def _classify_once(
+    project_root: str,
+    session_id: str | None,
+) -> ScopeResult:
+    """현재 세션 기준 deploy push 범위를 분류한다(받아 오지 않고 로컬 기억으로).
 
     파라미터:
         project_root: 저장소 루트.
@@ -144,14 +183,17 @@ def classify_deploy_scope(
             f"deploy 푸시 세션 불명({len(shas)}커밋: {preview})",
         )
 
-    known = session_shas(project_root, sid)
+    known = session_shas(project_root, sid) + session_imported_shas(project_root, sid)
     if not known:
         preview = ", ".join(s[:8] for s in shas[:5])
         return ScopeResult(
             "unknown",
             shas,
             shas,
-            f"deploy 푸시 레저 없음({len(shas)}커밋: {preview})",
+            (
+                f"deploy 푸시 레저 없음({len(shas)}커밋: {preview}) — 이 세션이 만든 기록이 없는 커밋이다. "
+                f"전부 올리려면 승인, 아니면 푸시하지 않는다"
+            ),
         )
 
     foreign = tuple(s for s in shas if not sha_in_list(s, known))
@@ -165,7 +207,8 @@ def classify_deploy_scope(
         foreign,
         (
             f"deploy 푸시 타 세션 커밋 포함({len(foreign)}/{len(shas)}: {preview}) "
-            f"— 전체 포함 승인 또는 자기 몫만(임시 WT cherry-pick)"
+            f"— 전체 포함 승인 또는 자기 몫만: "
+            f"python tools/harness/push_own_session_commits.py --session-id {sid}"
         ),
     )
 

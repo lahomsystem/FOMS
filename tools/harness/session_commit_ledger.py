@@ -102,6 +102,34 @@ def append_commit(project_root: str, session_id: str | None, sha: str) -> None:
     save_ledger(project_root, data)
 
 
+def append_imported(project_root: str, session_id: str | None, sha: str) -> None:
+    """이 세션이 cherry-pick 으로 들여온 커밋을 적는다(중복 무시).
+
+    ``shas``(이 세션이 만든 커밋)와 따로 둔다. 메인 체크아웃의 deploy 푸시 판정은 둘을 다 "이 세션 몫"으로 보지만,
+    세션 worktree 의 세탁 검사(``all_known_shas`` — sync · "ledger 밖 커밋")와 승격 도구는 ``shas`` 만 본다.
+    """
+    sha = _clean_sha(sha)
+    if not sha:
+        return
+    sid = normalize_session_id(session_id)
+    data = load_ledger(project_root)
+    entry = data["sessions"].setdefault(sid, {"shas": [], "updated_at": _now_iso()})
+    imported: list[str] = list(entry.get("imported") or [])
+    if not any(_sha_match(existing, sha) for existing in imported):
+        imported.append(sha)
+    entry["imported"] = imported
+    entry["updated_at"] = _now_iso()
+    data["sessions"][sid] = entry
+    save_ledger(project_root, data)
+
+
+def session_imported_shas(project_root: str, session_id: str | None) -> list[str]:
+    """세션이 cherry-pick 으로 들여온 SHA 목록."""
+    sid = normalize_session_id(session_id)
+    entry = load_ledger(project_root)["sessions"].get(sid) or {}
+    return [str(s).lower() for s in (entry.get("imported") or []) if s]
+
+
 def session_shas(project_root: str, session_id: str | None) -> list[str]:
     """세션에 기록된 SHA 목록을 반환한다."""
     sid = normalize_session_id(session_id)
