@@ -247,7 +247,7 @@ def _enrich_one_production_order(
         'rework_active': bool(_rework.get('active')),  # 수정 제작 중 — 날짜 줄 '수정 제작' 표(사장님 2026-12-01 답 108, 시트 머리와 같은 판정)
         # 품목 하나만 취소된 주문 — 줄 · 카드 빨간 표 '화장대 취소'(사장님 2026-12-02 답 204, 확인과 상관없이 늘) · 찾기 글
         'item_cancel_tag': cancel_tag(_cancelled),
-        'item_cancel_short': cancel_short(_cancelled),  # 작은 칸(제작 완료 · 기다림)만 "품목 취소 1"(사장님 2026-12-02 답 230 ② · 235 (나))
+        'item_cancel_short': cancel_short(_cancelled),  # 작은 칸(제작 완료 · 기다림)만 "취소 1"(사장님 2026-12-02 답 230 ②)
         'item_cancel_names': _cancelled,
         'hold_history_count': len(_hold_history),
         'alerts': alerts,

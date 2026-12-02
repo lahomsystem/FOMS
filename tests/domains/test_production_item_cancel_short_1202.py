@@ -6,10 +6,6 @@
 (``item_cancel_tag.cancel_short`` → 행 ``item_cancel_short``). 큰 날짜 줄 · 도면 카드 · PC 줄(작은 줄 포함) · 인쇄 시트 · 작업 시트는
 "화장대 취소" 그대로.
 
-글을 "품목 취소 N"으로 바꿨다(사장님 2026-12-02 답 235 (나), 글자 그대로 "(나) 작은 칸 글을 다르게" — 질문 창 설명 "취소 1" →
-"품목 취소 1", "칸이 조금 더 좁아짐"은 사장님이 알고 고르심). 날짜 띠 숫자 아래 "취소 N"(통째로 취소된 주문 수)과 낱말을 가른다 —
-띠 글은 그대로(test_production_cancel_pane_1201.py).
-
 품목 취소는 진짜 API 로 한다. 이름은 모두 지어낸 값이다.
 """
 from __future__ import annotations
@@ -19,14 +15,14 @@ from tests.domains.test_production_item_cancel_tag_1202 import (  # noqa: F401  
     HOME, PC, TABLET, TAG, UIDS, _cancel, _cohort, _day_row, _get, _iso, _order,
 )
 
-SHORT = '<em class="fph-rwk">품목 취소 1</em>'  # 답 235 (나) — 옛: "취소 1"
+SHORT = '<em class="fph-rwk">취소 1</em>'
 
 
 def test_짧은_표_글() -> None:
     from foms.services.production.item_cancel_tag import cancel_short  # noqa: PLC0415
 
-    assert cancel_short(["화장대"]) == "품목 취소 1"  # 답 235 (나) — 옛: "취소 1"
-    assert cancel_short(["화장대", "신발장"]) == "품목 취소 2"
+    assert cancel_short(["화장대"]) == "취소 1"
+    assert cancel_short(["화장대", "신발장"]) == "취소 2"
     assert cancel_short([]) == ""
 
 
@@ -66,6 +62,6 @@ def test_둘을_취소하면_취소_2(client) -> None:
     _cancel(client, sales, done, UIDS[1])
     _stage(done, "CONSTRUCTION")
     chip = _chip(_get(client, lead, HOME + f"?day={_iso(2)}&view=day"), done)
-    assert f'<em class="fph-rwk">품목 취소 2</em><small>#{done} · 붙박이장</small>' in chip  # 옛: "드레스룸 외 1 취소" → "취소 2"(답 230 ②) → 답 235 (나)
+    assert f'<em class="fph-rwk">취소 2</em><small>#{done} · 붙박이장</small>' in chip  # 옛: "드레스룸 외 1 취소"
     mini = _pc_row(_get(client, lead, HOME + f"?day={_iso(2)}&view=day", PC), done)
     assert '<em class="fph-rwk">드레스룸 외 1 취소</em>' in mini  # 대조군 — PC 작은 줄은 긴 글 그대로
