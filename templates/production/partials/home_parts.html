@@ -31,7 +31,8 @@
     (판 JS 가 카드마다 그 파트로 쓰고 · '내 공정' 띠가 거른다 — 날짜 판 카드는 그대로). sfx = 같은 장이 한 화면에 두 번 설 때(같이 작업 두 묶음 ·
     여러 파트) 말풍선 id 꼬리 — 첫 장은 빈 글(날짜 판 바이트 그대로).
     품목 줄(.pp-item) = "치수 · 색 · 품목 이름"(UI 평가 G3, 2026-11-28 — 한 줄 말줄임이 이름 쪽을 자른다, 색 = part_board.card_item_parts). 확인 창
-    알림 줄(parts-modal.js) · 크게 보기 아래 글(parts-viewer.js)은 이 글을 그대로 베낀다. -#}
+    알림 줄(parts-modal.js) · 크게 보기 아래 글(parts-viewer.js)은 이 글을 그대로 베낀다. 엣지 카드(c.color)는 색을 맨 위 이름표에 크게 쓰고
+    품목 줄에서는 숨긴다(.pp-item__c hidden — 화면에는 안 보이고 베끼는 글에는 그대로 "치수 · 색 · 품목 이름", 색이 둘이면 둘 다). -#}
 {% macro pp_card(c, pb, is_cut, sfx='') -%}
 <article class="pp-card{% if c.state == 'need' and c.in_need %} is-mine{% elif c.state in ('done', 'basic', 'hand') %} is-done{% elif c.taken_by_other and pb.mine %} is-other{% endif %}{% if pp_focus and c.order_id == pp_focus %} is-focus{% endif %}"
                data-pp-card data-order-id="{{ c.order_id }}" data-key="{{ c.key }}" data-no="{{ c.no }}" data-of="{{ c.of }}"
@@ -47,7 +48,10 @@
                {%- if flag_pen_record and c.note %} data-note-v="{{ c.note.version }}" data-note-by="{{ c.note.by }}" data-note-at="{{ c.note.at }}" data-note-url="{{ c.note.view_url }}"{% endif %}
                {%- if flag_pen_record and c.note_old %} data-note-old="1"{% endif %}
                {%- if c.part is defined %} data-part="{{ c.part }}" data-part-label="{{ c.part_label }}" data-day="{{ c.day_key }}"{% endif %}{% if c.order_card %} data-order-card="1"{% endif %}
+               {%- if c.color and c.color.run %} data-pp-run="{{ c.color.run }}"{% endif %}
                {%- if c.finish %} data-pp-finish="{{ c.finish | tojson | forceescape }}"{% endif %}{% if c.restart %} data-pp-restart="{{ c.restart }}"{% endif %}>
+        {#- 엣지 카드 색 이름표(pp_color — 사장님 2026-12-02 답 220 ~ 227 · 시안 2판). c.color = part_color.card_color: 엣지 날짜 판 · '내 공정'만,
+            다른 파트 · '작업 중' 탭 · 남의 공장 카드는 없다(그 화면 바이트 그대로) -#}{% if c.color %}{{ pp_color(c.color) }}{% endif %}
         {#- '도면 없음' 카드(도면이 0장인 주문 한 장, key @order — 설계서 2026-11-28 흐름 §3-5): 그림 칸 · 번호 칸 = "도면 없음"(누를 것 없음),
             크게 보기 · 펜 기록 · [도면 수정 요청] 없음, 나머지 줄 · 단추 · 카드 키는 보통 카드와 같다 #}
         {% if c.order_card %}<span class="pp-img pp-none">도면 없음</span>
@@ -59,16 +63,17 @@
         {%- set sheet_no = '도면 없음' if c.order_card else '도면 ' ~ c.no ~ '/' ~ c.of %}
         <a class="pp-ln pp-sheetlink" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=c.order_id) }}" aria-label="{{ c.customer_name }} #{{ c.order_id }} 작업 시트 열기 · {{ sheet_no }}"><span class="fph-dr__nm"><b>{{ c.customer_name }}</b> <small>#{{ c.order_id }}</small><span class="pp-go" aria-hidden="true">›</span></span><span class="pp-no">{{ sheet_no }}</span></a>
         {#- 수정 제작으로 돌아온 장(c.rework — 시뮬 ⑦)은 바뀜 표 자리에 "수정 제작"(같은 경고 빨강 · 같은 자리 — 카드 키 그대로, 바뀜보다 먼저).
-            '내 공정' 다시 시작 카드(c.restart)는 바뀜 표를 안 그린다 — 단추 글 "도면이 바뀌었어요 — 다시 시작"과 같은 말 두 번(사장님 2026-12-02 답 197
-            "이 카드에서만 빨간 표 빼기", 다른 카드 표는 그대로). 파트 직원 카드(pb.mine)에서 단추 자리 막힌 칸이 표와 같은 말("도면 수정 중")을
+            '내 공정' 다시 시작 카드(c.restart)는 바뀜 표에서 '도면'을 뺀다 — 단추 글 "도면이 바뀌었어요 — 다시 시작"과 같은 말 두 번(사장님 2026-12-02 답 197
+            "이 카드에서만 빨간 표 빼기", 다른 카드 표는 그대로). 시공일 · 공장이 함께 바뀐 장은 그 이름만 남긴다 — "시공일 바뀜"(답 219, 글은 서버
+            c.restart_chg = change_tag.restart_tag, 도면만 바뀐 장은 빈 글 = 표 없음). 파트 직원 카드(pb.mine)에서 단추 자리 막힌 칸이 표와 같은 말("도면 수정 중")을
             그리면 표를 뺀다(사장님 2026-12-02 답 207 ② "파트 직원 카드에서 빨간 표를 빼고 막힌 칸 글만") — 막힌 칸이 없는 카드 · 반장 · 관리자
             보기 카드는 표 그대로. 막힌 칸을 그리는지는 그린 단추 칸(act)으로 본다(서버 · JS 가 같은 규칙으로 그린다)
             품목 하나만 확정 뒤 취소된 주문(c.cancel_tag, 사장님 2026-12-02 답 204)은 그 뒤에 같은 꼴 "화장대 취소" — 확인과 상관없이 늘, 장마다(다시 시작
             카드에도 — 단추 글과 다른 말이다). 품목 취소 줄은 카드 바뀜 글에서 뺀다(part_board.build_card — "바뀜"을 또 붙이지 않는다) -#}
         {%- set act = pp_act(c, pb, is_cut) -%}
         {%- set said_below = pb.mine and c.block and c.chg_text == c.block.text and ('pp-st-' ~ c.block.kind) in act -%}
-        <div class="pp-duerow">{{ fph_due(c) }}{% if c.rework %}<em class="pp-chg">수정 제작</em>{% elif c.has_changes and not c.restart and not said_below %}<em class="pp-chg">{{ c.chg_text or '바뀜' }}</em>{% endif %}{% if c.cancel_tag %}<em class="pp-chg">{{ c.cancel_tag }}</em>{% endif %}</div>
-        <span class="fph-dr__pr pp-item">{% if c.item_spec %}{{ c.item_spec }} · {% endif %}{% if c.item_color %}{{ c.item_color }} · {% endif %}{{ c.item_label or '품목 없음' }}</span>
+        <div class="pp-duerow">{{ fph_due(c) }}{% if c.rework %}<em class="pp-chg">수정 제작</em>{% elif c.restart %}{% if c.restart_chg %}<em class="pp-chg">{{ c.restart_chg }}</em>{% endif %}{% elif c.has_changes and not said_below %}<em class="pp-chg">{{ c.chg_text or '바뀜' }}</em>{% endif %}{% if c.cancel_tag %}<em class="pp-chg">{{ c.cancel_tag }}</em>{% endif %}</div>
+        <span class="fph-dr__pr pp-item">{% if c.item_spec %}{{ c.item_spec }} · {% endif %}{% if c.color %}{% if c.color.text %}<span class="pp-item__c" hidden>{{ c.color.text }} · </span>{% endif %}{% elif c.item_color %}{{ c.item_color }} · {% endif %}{{ c.item_label or '품목 없음' }}</span>
         {% if c.replaced %}<span class="pp-replaced">{{ c.replaced.label }}</span>{% endif %}
         <span class="fph-dr__by pp-by{% if c.tag %} has-tag{% endif %}">{% for o in c.others %}<span class="fph-by pp-w-{{ o.tone }}" data-pp-other="{{ o.part }}"><i>{{ o.label }}</i> {{ o.word }}</span>{% endfor %}{{ pp_tag(c) }}</span>
         {%- set req_opts = (pb.req_opts or {}).get(c.order_id) %}{% if req_opts and not c.order_card and not (c.order_block and c.order_block.kind == 'revise') and req_opts | selectattr('no', 'equalto', c.no) | list %}
@@ -156,6 +161,13 @@
 {% endmacro %}
 {% macro pp_tag(c) -%}
 {%- if c.tag -%}<span class="pp-tag" data-pp-tag aria-label="{{ c.tag.aria }}">내 작업{% if c.tag.crew %} · {{ c.tag.crew }}{% endif %}{% if c.tag.old %} · <span class="is-old">{{ c.tag.old }}</span>{% endif %}{% if c.tag.chg %} · <span class="is-chg">{{ c.tag.chg }}</span>{% endif %}</span>{%- endif -%}
+{%- endmacro %}
+{#- 엣지 카드 색 이름표(사장님 2026-12-02 답 220 ~ 227 · 시안 2판) — 색 이름 22px 굵게, 네 색(화이트 · 클린 화이트 · 포그 그레이 · 샌드 그레이,
+    띄어쓰기 무시) 밖은 빨간 글(.is-rare — 색이 둘이면 드문 쪽만, 섞인 글은 통째로), 색이 없으면 작은 회색 안내 글(.is-none — 빨강 아님, 답 222).
+    오른쪽 끝 "같은 색 N장"(data-pp-colorn) = 날짜 판 색 묶음 카드만(cl.run — part_color.color_runs), 글은 묶음 첫 안 끝낸 카드에만.
+    카드 상태가 바뀌거나 판에서 빠지면 parts-fresh.js 가 같은 규칙으로 다시 센다 -#}
+{% macro pp_color(cl) -%}
+<span class="pp-colorhd{% if not cl.segs %} is-none{% endif %}"><b>{% for s in cl.segs %}{% if not loop.first %} · {% endif %}<span{% if s.rare %} class="is-rare"{% endif %}>{{ s.text }}</span>{% else %}색은 도면에서 확인해 주세요{% endfor %}</b>{% if cl.run %}<small data-pp-colorn{% if not cl.n %} hidden{% endif %}>{% if cl.n %}같은 색 {{ cl.n }}장{% endif %}</small>{% endif %}</span>
 {%- endmacro %}
 {% if flow_screen %}{% include 'production/partials/home_' ~ tab ~ '.html' %}{% else %}
 <div class="fph-parts" data-pp-pane="{{ d.key }}">

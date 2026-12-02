@@ -5,6 +5,9 @@
  * 그래서: 카드가 바뀌면(내 쓰기 · 받아 오기, foms:part-card-updated) 또는 내 쓰기가 성공하면(foms:prod-parts-written — parts.js) 위 탭
  *   주소 · 지금 주소의 셸 사본을 버린다(요청 0 — 다음 누름이 새로 받는다). 주문 칸이 바뀐 내 쓰기(첫 카드 = 제작 시작 · 시작 취소로
  *   그 제작 시작이 되돌려짐(run_cancelled, 11-27 — 제작 대기로) · 공정 칸이 켜지고 꺼짐 · 제작 완료)만 숫자 받기 한 번(GET ?view=counts — 화면 그리기 없이 숫자만, 쓰기 길에는 쿼리를 더하지 않는다).
+ * 엣지 판 "같은 색 N장"(사장님 2026-12-02 답 227 — 서버 part_color.color_runs 와 같은 규칙): 서버가 같은 색끼리 붙여 세운 묶음(카드
+ *   data-pp-run)마다 엣지를 안 끝낸 장 수를 묶음 첫 안 끝낸 카드 이름표 끝에(두 장 이상일 때만). 카드는 자리를 옮기지 않으니(받아 오기 ·
+ *   내 누름은 그 자리 글만 고친다) 카드가 바뀌거나(foms:part-card-updated) 판에서 빠지면(flow.js 가 freshApi.recolor 를 부른다) 다시 센다. 요청 0.
  * 셸 조각 교체로 다시 실행된다 — 문서 리스너는 한 번(.freshOnce), 지금 화면 함수(.freshApi)를 부른다. */
 (function () {
   'use strict';
@@ -58,8 +61,34 @@
     } catch (e) { /* fetch 가 없으면 그대로 */ }
   }
 
+  // ── 엣지 판 "같은 색 N장" 다시 세기 — 나란히 선 같은 묶음 번호(data-pp-run) 카드 가운데 안 끝낸 장(완료 · 기본 · 손 체크 밖) ──
+  var FINISHED = /^(done|basic|hand)$/;
+  function recolor() {
+    if (!root.querySelector('[data-pp-run]')) { return; } // 엣지 날짜 판이 아니면 할 일 없음(다른 파트 · 탭은 묶음이 없다)
+    toArr(root.querySelectorAll('[data-pp-grid]')).forEach(function (grid) {
+      var runs = [];
+      toArr(grid.querySelectorAll('[data-pp-card]')).forEach(function (card) {
+        var id = card.getAttribute('data-pp-run') || '';
+        var last = runs[runs.length - 1];
+        if (!last || last.id !== id) { last = { id: id, cards: [] }; runs.push(last); }
+        last.cards.push(card);
+      });
+      runs.forEach(function (run) {
+        var left = run.cards.filter(function (c) { return !FINISHED.test(c.getAttribute('data-state') || ''); });
+        run.cards.forEach(function (c) {
+          var n = c.querySelector('[data-pp-colorn]');
+          if (!n) { return; }
+          var on = !!run.id && left.length > 1 && c === left[0]; // 한 장뿐인 묶음은 글 없음 · 첫 카드가 끝나거나 빠지면 다음 카드로
+          n.hidden = !on;
+          n.textContent = on ? '같은 색 ' + left.length + '장' : '';
+        });
+      });
+    });
+  }
+
   bound.freshApi = {
-    updated: function () { if (document.contains(root)) { forget(); } },
+    updated: function () { if (document.contains(root)) { forget(); recolor(); } },
+    recolor: function () { if (document.contains(root)) { recolor(); } }, // 카드가 판에서 빠질 때(flow.js leave — 사건을 안 쏜다)
     written: function (detail) {
       if (!document.contains(root)) { return; }
       forget();

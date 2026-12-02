@@ -2,7 +2,8 @@
 
 - PC 날짜 줄: '수정 제작' 표 자리(답 201)에 같은 꼴 '화장대 취소' — 확인 뒤에도 남는다. 그 줄 바뀐 글에서는 "품목 취소 화장대"를 뺀다(같은 말
   두 번 금지 · 태블릿 줄과 같은 규칙). PC 찾기 · PC 내 공정 줄은 고르지 않아 지금처럼 표 없이 바뀐 글.
-- 제작 완료 · 기다림 작은 칸: 태블릿 날짜 장 · 도면 카드 판 작은 칸, PC 날짜 탭 작은 줄 — 표만(기다림은 '바뀐 것'이 원래 안 뜬다).
+- 제작 완료 · 기다림 작은 칸: 태블릿 날짜 장 · 도면 카드 판 작은 칸, PC 날짜 탭 작은 줄 — 표만(기다림은 '바뀐 것'이 원래 안 뜬다). 태블릿 작은
+  칸 표 글은 뒤에 짧게 "취소 1"로 바뀌었다(사장님 2026-12-02 답 230 ② — PC 작은 줄은 긴 글 그대로).
 - 인쇄 시트: '만들 것' 표 맨 뒤에 치수 그대로 줄 그은 줄 + 확인 칸 '취소' 글(흑백 인쇄에서도 읽힌다). 총 자수는 뺀 값.
 - 쿼리 수 그대로(이미 읽은 주문 값).
 
@@ -24,7 +25,8 @@ from tests.domains.test_production_item_cancel_tag_1202 import (  # noqa: F401  
 
 ROOT = Path(__file__).resolve().parents[2]
 PRINT = "/erp/production/print/{}"
-PIN = "20261202r"
+PIN = "20261202s"  # home.css(12-02 s: 띠 아래 색 설명 '실측 전' — 답 219)
+PRINT_PIN = "20261202r"  # print.css
 
 
 def _stage(oid: int, stage: str) -> None:
@@ -112,11 +114,12 @@ def test_태블릿_작은_칸_제작_완료_기다림(client) -> None:
     for oid in (done, plain):
         _stage(oid, "CONSTRUCTION")
     pane = _get(client, lead, HOME + f"?day={_iso(2)}&view=day")
-    assert f'<b class="fph-wi__nm">완료칸가짜</b>{TAG}<small>#{done} · 붙박이장, 드레스룸</small>' in _chip(pane, done)  # 옛: 표 없음
-    assert f'<b class="fph-wi__nm">기다림칸가짜</b>{TAG}<small>#{wait} · 붙박이장, 드레스룸</small>' in _chip(pane, wait)
+    short = '<em class="fph-rwk">취소 1</em>'  # 작은 칸은 짧은 글(답 230 ② — test_production_item_cancel_short_1202.py)
+    assert f'<b class="fph-wi__nm">완료칸가짜</b>{short}<small>#{done} · 붙박이장, 드레스룸</small>' in _chip(pane, done)  # 옛: 표 없음
+    assert f'<b class="fph-wi__nm">기다림칸가짜</b>{short}<small>#{wait} · 붙박이장, 드레스룸</small>' in _chip(pane, wait)
     assert "fph-rwk" not in _chip(pane, plain)  # 대조군
     board = _get(client, lead, HOME + f"?tab=parts&part=cut&day={_iso(2)}", TABLET)  # 도면 카드 판의 작은 칸도 같은 조각
-    assert TAG in _chip(board, done) and TAG in _chip(board, wait) and "fph-rwk" not in _chip(board, plain)
+    assert short in _chip(board, done) and short in _chip(board, wait) and "fph-rwk" not in _chip(board, plain)
 
 
 def test_작은_칸_표_꼴() -> None:
@@ -143,7 +146,7 @@ def test_인쇄_시트_취소_품목_줄_긋기와_취소_글(client) -> None:
             '<td class="foms-print__box-cell"><b>취소</b></td></tr>') in spec  # 옛: 화장대 줄 없음
     css = (ROOT / "static/css/contexts/production/print.css").read_text(encoding="utf-8")
     assert ".foms-print__spec tr.is-x td:not(.foms-print__box-cell) { color: #4b525d; text-decoration: line-through 2px #111; }" in css
-    assert f"css/contexts/production/print.css') }}}}?v={PIN}" in (ROOT / "templates/production/print_sheet.html").read_text(encoding="utf-8")
+    assert f"css/contexts/production/print.css') }}}}?v={PRINT_PIN}" in (ROOT / "templates/production/print_sheet.html").read_text(encoding="utf-8")
     plain, _k = _order("인쇄대조가짜")
     assert 'class="is-x"' not in _get(client, lead, PRINT.format(plain))  # 대조군
 

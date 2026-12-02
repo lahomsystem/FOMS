@@ -59,7 +59,7 @@ def test_d1_control_unpressed_line_and_button_text_unchanged():
     rules = re.findall(r"\.pp-vbot \.pp-by \{([^}]*)\}", PARTS_CSS)
     assert any("max-height: calc(45px * var(--foms-fs, 1) + 2px)" in r for r in rules)
     assert "big.textContent = s.scale > 1 ? '원래대로' : '크게';" in ZOOM_JS
-    assert "css/contexts/production/parts.css') }}?v=20261201b" in STYLES
+    assert "css/contexts/production/parts.css') }}?v=20261202e" in STYLES
 
 
 # ── 날짜 장 공용 ─────────────────────────────────────────────────────────────────────────────
@@ -137,7 +137,7 @@ def test_d4_control_new_and_finished_rework_rows_have_no_tag(client):
     css = (ROOT / "static/css/contexts/production/home.css").read_text(encoding="utf-8")
     body = _rule(css, ".fph-dr__pr em.fph-rwk")
     assert "color: var(--fph-danger)" in body and "background: var(--fph-danger-50)" in body  # 카드 · 시트 표와 같은 빨강, 무채색 아님
-    assert "css/contexts/production/home.css') }}?v=20261202r" in STYLES
+    assert "css/contexts/production/home.css') }}?v=20261202s" in STYLES
 
 
 # ── 답 109(D5) 상차일 지난 주문 시공 칩 '내일' ──────────────────────────────────────────────────

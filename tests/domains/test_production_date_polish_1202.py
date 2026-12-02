@@ -34,7 +34,7 @@ TPL = ROOT / "templates/production"
 HOME = "/erp/production/home"
 PIN = "20261202p"
 #: home.css 는 그 뒤 품목 취소 표(사장님 답 204 — 남은 공정 · 찾기 줄 표 꼴 · 답 218 — 작은 칸 표 꼴)가 두 번 더 올렸다(pc.css 는 그대로).
-HOME_PIN = "20261202r"
+HOME_PIN = "20261202s"
 
 
 def _pc_pane(client, key: str) -> str:

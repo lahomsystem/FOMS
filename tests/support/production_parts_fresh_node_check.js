@@ -14,7 +14,7 @@ function small(text, cls) {
   return { textContent: text, classList: { toggle(c, on) { if (on) { s.add(c); } else { s.delete(c); } }, contains: (c) => s.has(c) } };
 }
 const tabs = want.tabs.map((t) => ({ href: O + t.href, _s: t.small == null ? null : small(t.small, t.cls), querySelector() { return this._s; } }));
-const root = { querySelectorAll: (sel) => (sel.indexOf('.foms-prod-home__navtab') >= 0 ? tabs : []) };
+const root = { querySelectorAll: (sel) => (sel.indexOf('.foms-prod-home__navtab') >= 0 ? tabs : []), querySelector: () => null }; // 카드 없는 판(엣지 묶음 다시 세기는 할 일 없음)
 const listeners = {};
 const dropped = [];
 const calls = [];

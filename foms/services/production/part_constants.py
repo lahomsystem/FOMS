@@ -66,6 +66,10 @@ BASIC_WORDS: dict[str, dict[str, str]] = {
     PART_ASSEMBLE: {"full": "조립 없음", "short": "없음", "ask": "조립할 것이 없는 도면인가요?", "unseen": "미정 도면", "audit": "조립 없음"},
 }
 
+#: 엣지 판에서 자주 쓰는 네 색(사장님 2026-12-02 답 220 — 이 밖의 색 이름은 빨간 글, 답 226 — 판에서 이 차례로 먼저 선다).
+#: 띄어쓰기 없이 적는다 — 견줄 때 적힌 글의 띄어쓰기를 모두 뺀다("띄워쓰기는 무시", :mod:`.part_color`).
+EDGE_COMMON_COLORS: tuple[str, ...] = ("화이트", "클린화이트", "포그그레이", "샌드그레이")
+
 #: 파트를 가질 수 있는 팀(능력 이름 — 별칭 팀도 ``team_has_capability`` 가 같이 판정한다).
 PRODUCTION_PART_TEAMS: tuple[str, ...] = ("PRODUCTION",)
 

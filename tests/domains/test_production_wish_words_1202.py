@@ -3,7 +3,8 @@
 날짜 줄 · 작업 시트 머리는 이미 "희망 12/3"(답 113). 남은 넷이 다른 글이었다:
 * 작업 시트 주소 칸 작은 글 "실측 … · 시공 미정" → "실측 … · 희망 12/3".
 * 인쇄지(작업지시서) 머리 "· 시공 미정" · '시공(상차)' 칸 "미정" → "희망 12/3".
-* 늦음 글 "늦음 — 희망일 D-3, 아직 …" → "늦음 — 희망 12/3, 아직 …"(태블릿 날짜 줄 · PC 상태 칸 같은 값).
+* 늦음 글 "늦음 — 희망일 D-3, 아직 …" → "늦음 — 희망 12/3, 아직 …"(태블릿 날짜 줄 · PC 상태 칸 같은 값 — 답 219 에서
+  남은 날 말을 되살려 "늦음 — 희망 내일 12/3, 아직 …").
 * '남은 공정' 탭 줄 "시공 시공일 없음" · 곧 올 것 "시공일 없음" → "희망 12/3".
 글은 답 113 의 것을 다시 쓴다 — 파이썬은 ``ship_dates.wish_text``(PC 칸 ``pc_due`` 도 이것), 템플릿은 ``fph_wish_md`` 하나.
 
@@ -61,7 +62,8 @@ def test_wish_order_late_line_says_wish_date():
     row = {"home_stage": "제작 대기", "home_view": "prod", "home_steps": [], "home_has_run": False, "hold_active": False,
            "ship_days": [day], "ship_due": day, "ship_kind": "희망일", "ship_mark": {"k": "희망일", "md": f"{day.month}/{day.day}"}}
     view = production_late_view(row, today)
-    assert view["line"] == f"늦음 — 희망 {day.month}/{day.day}, 아직 시작 전"  # 옛: "늦음 — 내일 희망일, 아직 시작 전"
+    # 옛: "늦음 — 내일 희망일, 아직 시작 전" — 남은 날 말 '내일'은 답 219 에서 되살림(test_production_wish_late_word_1202)
+    assert view["line"] == f"늦음 — 희망 내일 {day.month}/{day.day}, 아직 시작 전"
     assert view["tip"].startswith("희망일까지 일하는 날")
 
 
@@ -73,7 +75,7 @@ def test_wish_order_rows_on_date_and_steps_tabs(client):
     db_session.add(ProductionRun(order_id=cutting, status="IN_PROGRESS", steps=[], defects=[], is_current=True))
     db_session.commit()
     late = re.search(r'<small class="is-(?:late|tight)">(.*?)</small>', _day_row(_pane(client, _iso(1)), waiting), re.S).group(1)
-    assert late == f"늦음 — 희망 {_md(1)}, 아직 시작&nbsp;전"
+    assert late == f"늦음 — 희망 내일 {_md(1)}, 아직 시작&nbsp;전"  # 남은 날 말 '내일'(답 219)
     html = client.get(STEPS).get_data(as_text=True)
     row = _qrow(html, cutting)
     assert f'<span class="fph-qr__due">희망<b>{_md(2)}</b>' in row and "시공일 없음" not in row  # 옛: "시공<b>시공일 없음</b>"

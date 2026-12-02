@@ -16,6 +16,7 @@
 * 바뀐 도면(D56): 같은 ``sheet_id`` 의 옛 key 줄이 있으면 짝을 짓는다. 시트 신원이 없는 직접 올린 파일은 짝이 없다.
 * 한 장 카드 200장 캡 — 넘친 수를 함께 돌려준다(조용히 자르지 않는다).
 * 펜 기록(2026-11-28, 스위치 켬만): 카드 ``note`` · ``note_old`` — 기록 머리 읽기 +1(:mod:`~foms.services.production.drawing_notes_read`).
+* 엣지 색 이름표(사장님 2026-12-02 답 220 ~ 227): 카드 ``color`` · 판 차례 같은 색끼리 — :mod:`~foms.services.production.part_color`(쿼리 0).
 """
 
 from __future__ import annotations
@@ -24,7 +25,6 @@ import datetime
 from typing import Any, Optional
 
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.orders.drawing_confirm_partial import file_item_uids, item_ref
 from foms.services.orders.drawing_factory import sheet_factory
 from foms.services.orders.drawing_fix import file_successor
 from foms.services.orders.drawing_fix_requests import can_request_people
@@ -44,11 +44,12 @@ from foms.services.production.order_card import is_order_entry
 from foms.services.production.part_board_ctx import MarkIndex, SheetIndex, board_ctx
 from foms.services.production.part_board_ctx import fetch_part_marks, index_marks  # noqa: F401 — 옛 import 자리(시험 · 다른 모듈)
 from foms.services.production.part_card_crew import card_crew
+from foms.services.production.part_color import card_color, color_rank, color_runs, linked_items as _linked_items
 from foms.services.production.drawing_notes_read import card_note
 from foms.services.production.part_card_state import FINISHED_STATES, claim_notes, inspect_block, order_block, sort_rank
 from foms.services.production.part_mark_rules import MarkSnapshot, mark_payload
 from foms.services.production.restart_card import STOP_WORD
-from foms.services.production.change_tag import card_alerts, change_tag
+from foms.services.production.change_tag import card_alerts, change_tag, restart_tag
 from foms.services.production.item_cancel_tag import drop_cancel_lines
 from foms.services.production.steps import REWORK_KEYS, REWORK_STEPS, rework_pick
 from foms.services.production_dashboard_display import _production_material, _production_spec_display
@@ -138,15 +139,6 @@ def is_part_thumb_image(entry: dict[str, Any]) -> bool:
         if "." in text.rsplit("/", 1)[-1]:
             return text.endswith(PART_THUMB_IMAGE_EXTS)
     return False
-
-
-def _linked_items(sd: dict[str, Any], entry: dict[str, Any]) -> tuple[list[dict[str, Any]], list[str]]:
-    """``item_uids``(없으면 마법사 시트)로 이은 품목들과 그 이름들(빈 이름 뺌) — 못 이으면 이름이 빈 목록."""
-    items = sd.get("items") if isinstance(sd.get("items"), list) else []
-    refs = {item_ref(items, i): it for i, it in enumerate(items) if isinstance(it, dict)}
-    linked = [refs[uid] for uid in file_item_uids(sd, entry) if uid in refs]
-    names = [str(it.get("product_name") or it.get("name") or "").strip() for it in linked]
-    return linked, [name for name in names if name]
 
 
 def card_item_parts(sd: dict[str, Any], entry: dict[str, Any], row: dict[str, Any]) -> tuple[str, str, str]:
@@ -310,9 +302,9 @@ def build_card(row: dict[str, Any], entry: dict[str, Any], position: tuple[int, 
     item_label, item_spec, item_color = card_item_parts(sd, entry, row)
     alerts = card_alerts(row.get("home_alerts"), entry, ctx["files"][order_id])  # 바뀐 장에만(답 66 — 요청 · 공장 옮김, 답 99 — 재전달 · 도면팀 줄)
     alerts = drop_cancel_lines(alerts, row)  # 품목 취소 줄은 카드 표 "화장대 취소"(cancel_tag)가 말한다 — "바뀜"을 또 붙이지 않는다(답 204)
-    chg = change_tag(alerts)  # 원래 도면으로 돌아간 줄([수정 취소] · 반려)만 온 장은 "" = 표 없음(답 207 ①)
+    chg = change_tag(alerts)  # 원래 도면으로 돌아간 줄([수정 취소] · 반려)만 온 장은 "" = 표 없음(답 207 ①) · 다시 시작 카드는 '도면'을 뺀 restart_chg(답 219)
     return {
-        "order_id": order_id, "customer_name": row.get("customer_name") or "-", "has_changes": bool(chg), "chg_text": chg,
+        "order_id": order_id, "customer_name": row.get("customer_name") or "-", "has_changes": bool(chg), "chg_text": chg, "restart_chg": restart_tag(alerts),
         "cancel_tag": row.get("item_cancel_tag") or "",  # 품목 하나만 취소된 주문 — 시공일 줄 빨간 표(확인과 상관없이 늘, 사장님 2026-12-02 답 204)
         # 시공일 표(home_date_macros.fph_due) — 행이 이미 가진 값 그대로(새 읽기 없음, 사용자 11-21 "아주 중요한 정보")
         "day_label": row.get("day_label") or "", "day_sub": row.get("day_sub") or "", "day_is_today": bool(row.get("day_is_today")),
@@ -321,6 +313,7 @@ def build_card(row: dict[str, Any], entry: dict[str, Any], position: tuple[int, 
         "is_image": is_part_thumb_image(entry),
         "sheet_id": entry.get("sheet_id"), "order_pos": position[0], "no": position[1], "of": position[2],
         "item_label": item_label, "item_spec": item_spec, "item_color": item_color,
+        "color": card_color(sd, entry, item_color, part),  # 엣지만 색 이름표 · 빨간 글 · 묶음(사장님 2026-12-02 답 220 ~ 227) — 다른 파트 None
         "picked_by_name": snap.picked_by_name, "done_by_name": snap.done_by_name, "picked_by_user_id": snap.picked_by_user_id,
         # 수정 제작으로 다시 만드는 장(고른 도면 · 도면 없는 주문은 고른 공정 — 시뮬 ⑦, 쿼리 0) — 카드 바뀜 표 자리에 "수정 제작"
         "rework": key in rework_pick(sd, REWORK_KEYS) or (is_order_entry(entry) and bool(rework_pick(sd, REWORK_STEPS))),
@@ -340,9 +333,11 @@ def sort_cards(cards: list[dict[str, Any]], part: str, mine: bool = False) -> li
 
     미정(검수 = 검수 할 수 있음) → 담당 → 완료 → 막힘(보류 · 도면 수정 중 · 검수 전 '… 미완료'). 주문 순서는 만들 것 줄 순서
     (``order_pos``) 그대로다. ``mine``(파트 계정 보기)이면 내 몫이 작업 중인 장([내 작업] 칸이 세는 ``in_need``)이 맨 앞(2026-11-27).
+    엣지는 상태 묶음 안에서 같은 색끼리(:func:`~.part_color.color_rank`) + "같은 색 N장" 묶음(:func:`~.part_color.color_runs`, 답 223 ~ 227).
     """
     first = (lambda c: 0 if c.get("in_need") else 1) if mine else (lambda c: 0)
-    return sorted(cards, key=lambda c: (first(c), sort_rank(c, part), c["order_pos"], c["no"]))
+    head = lambda c: (first(c), sort_rank(c, part))  # noqa: E731 — 상태 자리(색 묶음은 이 안에서만 붙는다)
+    return color_runs(sorted(cards, key=lambda c: (*head(c), color_rank(c, part), c["order_pos"], c["no"])), part, head)
 
 
 def card_counts(cards: list[dict[str, Any]]) -> dict[str, int]:

@@ -230,8 +230,14 @@ def _item_cancelled(c: _Case) -> None:
     """#10 품목 취소 — 이번 취소로 확정 도면에서 빠지는 장(재료 ``drawing_keys``)을 작업하던 사람에게(사장님 2026-12-02 답 217 ①,
     설계서 §4-9 의 3 "도면을 알 수 있으면 그 도면만으로 좁힌다"). 빠지는 장이 없으면(품목과 안 이어진 도면) 그 주문 도면을 작업 중인 사람
     모두 — 예전처럼. 빠지는 장은 지금 도면에 없어 번호가 없다(글은 번호 없이 같다).
+
+    빠지는 장의 열린 몫은 취소와 같은 tx 에서 '작업 멈춤'으로 닫혀(답 230 ①) 커밋 뒤 이 판정 때는 작업 중이 아니다 — 재료 ``stopped``(이번에
+    몫이 닫힌 사람 id)도 작업하던 사람으로 받는다.
     """
-    for uid, nums in people(c.marks, c.material_keys() or c.numbers, done=False).items():
+    working = people(c.marks, c.material_keys() or c.numbers, done=False)
+    for uid in c.m.get("stopped") or []:
+        working.setdefault(uid, set())
+    for uid, nums in working.items():
         c.add(uid, T.STOP_CANCELLED, T.stop_cancelled(c.scene(), item=True), numbers=nums)
 
 

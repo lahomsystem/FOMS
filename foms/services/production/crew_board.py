@@ -51,7 +51,8 @@ def _due_order(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def _card(row: dict[str, Any], entry: dict[str, Any], position: tuple[int, int, int], ctx: dict[str, Any], part: str,
           today: datetime.date) -> dict[str, Any]:
     card = pb.build_card(row, entry, position, ctx["slots"], ctx)
-    card.update(part=part, part_label=PRODUCTION_PART_LABELS[part], day_key=strip_key(row, today))
+    # 엣지 색 이름표는 날짜 판 · '내 공정'만(사장님 2026-12-02 답 227 "엣지 파트의 '내 공정' 탭 카드에도") — 이 탭은 품목 줄 색 그대로
+    card.update(part=part, part_label=PRODUCTION_PART_LABELS[part], day_key=strip_key(row, today), color=None)
     return card
 
 
