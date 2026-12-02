@@ -214,13 +214,17 @@ def test_freelancer_calendar_shows_company_total_and_units_left_as_numbers_only(
 
     month = _today()[:7]
     cal, cal_text = _json_text(app, world.fl, f"/erp/dashboard/field-calendar?month={month}&tower_mine=0")
-    assert "실측 2건, 시공 1건, AS 0건, 출고 전 시공 1건, 전체 시공 2건, 남은 자수 40" in cal_text
+    assert "실측 2건, 시공 1건, AS 0건, 출고 전 시공 1건, 전체 시공 2건, 남은 시공자 1명, 남은 자수 40" in cal_text
     html = cal["data"]["html"]
-    assert '<span class="foms-tower__cal-load is-low"><b>2</b><i>40자</i></span>' in html
-    assert 'class="foms-tower__cal has-load"' in html and "회사 전체 시공 건수 · 남은 자수" in html
+    # 망치 = 회사 전체 2건, 내 것 카드 = 실측 2 · 시공 1, 알약 = 남은 시공자 1명(2명 이하 빨강) | 남은 자수 40(40 이하 노랑)
+    assert '<i class="foms-tower__mark foms-tower__mark--construction"></i>2</span></span>' in html
+    assert '<span class="foms-tower__cal-mine"><b>실측 2</b><b>시공 1</b>' in html
+    assert '<span class="foms-tower__cal-load"><b class="is-out">1</b><i class="is-low">40자</i></span>' in html
+    assert 'class="foms-tower__cal has-load"' in html and "남은 시공자 수 · 남은 자수" in html
     assert [name for name in OTHERS + (OTHER_UNDATED,) if name in cal_text] == []
     _, admin_cal = _json_text(app, world.admin, f"/erp/dashboard/field-calendar?month={month}&tower_mine=0")
     assert "전체 시공" not in admin_cal and "남은 자수" not in admin_cal and "foms-tower__cal-load" not in admin_cal and "has-load" not in admin_cal
+    assert "foms-tower__cal-mine" not in admin_cal and "foms-tower__cal-n--measure" in admin_cal
 
 
 def test_tower_base_is_scoped_even_if_a_caller_passes_mine_off(world, app):
