@@ -6,7 +6,7 @@
 ① 날짜 탭 도면 보기에서 새 도면을 [재단 시작] · [재단 같이 작업] — 누른 사람 몫만(다시 시작 카드와 같다).
 ② 새 도면 그 파트를 다른 사람이 먼저 끝냄(완료 · 기본 · 일괄 기본 — 다시 시작 카드가 안 서서 닫을 길이 없던 몫) — 그 장 그 파트 옛 줄의
    열린 몫 전부. 다른 파트 · 다른 장의 옛 줄은 안 건드린다. 몫의 완료 칸 이름은 그 몫 사람(카드로 닫은 것과 같은 글
-   "옛 도면으로 재단 완료(오재단)"), 이벤트 ``by_name`` 은 끝낸 사람.
+   "옛 도면 작업 멈춤(오재단)" — 12-02 답 196, test_production_old_record_stop_word_1202), 이벤트 ``by_name`` 은 끝낸 사람.
 
 되돌리면 실패: 날짜 탭 시작 뒤 옛 줄이 작업 중 · 남이 끝낸 뒤 옛 줄이 작업 중 · 다른 파트 · 다른 장 옛 줄이 닫힘 · 새 도면이 아직 안 끝났는데
 닫힘. 이름은 모두 지어낸 값이다(오재단 · 김재단 · 이재단 · 최엣지 · 정하늘).
@@ -49,7 +49,7 @@ def test_case1_start_from_the_date_board_closes_my_old_share(client, cohort, qui
     closed = row(oid, old, "cut")
     assert closed.state == "DONE" and _share(closed) == [(oh.id, oh.id, "오재단")]  # 옛: NEED — 다시 시작 카드로만 닫혔다
     assert [(p["action"], p["by_name"], p["to"]) for p in _old_events(oid, old)] == [("done", "오재단", "DONE")]
-    assert _mine_cards(_ctx(client, oh, MINE))[0]["replaced"]["label"] == "옛 도면으로 재단 완료(오재단)"
+    assert _mine_cards(_ctx(client, oh, MINE))[0]["replaced"]["label"] == "옛 도면 작업 멈춤(오재단)"  # 답 196(옛 "옛 도면으로 재단 완료")
 
 
 def test_case2_someone_else_finishing_the_new_sheet_closes_the_open_old_shares(client, cohort, quiet, team):

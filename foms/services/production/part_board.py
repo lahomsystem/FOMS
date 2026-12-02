@@ -47,6 +47,7 @@ from foms.services.production.part_card_crew import card_crew
 from foms.services.production.drawing_notes_read import card_note
 from foms.services.production.part_card_state import FINISHED_STATES, claim_notes, inspect_block, order_block, sort_rank
 from foms.services.production.part_mark_rules import MarkSnapshot, mark_payload
+from foms.services.production.restart_card import STOP_WORD
 from foms.services.production.change_tag import card_alerts, change_tag
 from foms.services.production.steps import REWORK_KEYS, REWORK_STEPS, rework_pick
 from foms.services.production_dashboard_display import _production_material, _production_spec_display
@@ -191,11 +192,13 @@ def _prev_name(snap: MarkSnapshot) -> str:
 
 
 def _prev_word(row: Any) -> str:
-    """옛 판 표시 한 줄의 낱말 — '재단 완료(김재단)' · '기본(박재단)'(조립 '조립 없음(최조립)') · '재단 중(이시영 · 김재단 외 1)'(칸 글 — multi-holder Q17 · Q20)."""
+    """옛 판 표시 한 줄의 낱말 — '재단 완료(김재단)' · '기본(박재단)'(조립 '조립 없음(최조립)') · '재단 중(이시영 · 김재단 외 1)'(칸 글 — multi-holder Q17 · Q20).
+    다시 시작으로 닫힌 몫이 있는 완료 줄은 '작업 멈춤(오재단)'(다 끝낸 것이 아니다 — 사장님 2026-12-02 답 196, ``mark_crew.is_stopped``)."""
     label = PRODUCTION_PART_LABELS.get(str(row.part), "")
     snap = MarkSnapshot.from_row(row)
     if snap.seen_key == "done":
-        return f"{label} 완료({_prev_name(snap) or '-'})"
+        word = STOP_WORD if any(mc.is_stopped(m) for m in snap.crew) else f"{label} 완료"
+        return f"{word}({_prev_name(snap) or '-'})"
     if snap.seen_key == "basic":
         return f"{basic_word(str(row.part))}({row.done_by_name or '-'})"
     return f"{label} 중({_prev_name(snap) or '-'})"
@@ -230,9 +233,10 @@ def replaced_info(order_id: int, entry: dict[str, Any], current_keys: set[str], 
     snaps = {key: MarkSnapshot.from_row(r) for key, r in latest.items()}
     prev = {key: {"state": s.seen_key, "name": _prev_name(s) or None} for key, s in snaps.items()}
     mine = latest.get(part)
-    # "옛 도면으로 재단 완료(김재단)" · 기본은 "옛 도면은 기본(박재단)"(D6 ③ — '전 도면'이 '모든 도면'으로 읽혔다)
-    josa = "은" if mine is not None and snaps[part].seen_key == "basic" else "으로"
-    label = f"옛 도면{josa} {_prev_word(mine)}" if mine is not None else "바뀐 도면"
+    word = _prev_word(mine) if mine is not None else ""
+    # "옛 도면으로 재단 완료(김재단)" · 기본은 "옛 도면은 기본(박재단)"(D6 ③ — '전 도면'이 '모든 도면'으로 읽혔다) · 다시 시작으로 닫은 줄은 "옛 도면 작업 멈춤(오재단)"(답 196)
+    josa = "은" if mine is not None and snaps[part].seen_key == "basic" else ("" if word.startswith(STOP_WORD) else "으로")
+    label = f"옛 도면{josa} {word}" if mine is not None else "바뀐 도면"
     return {"label": label, "prev": prev}
 
 

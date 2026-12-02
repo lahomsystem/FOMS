@@ -160,7 +160,7 @@ def test_restart_takes_new_sheet_and_closes_only_my_old_share(client, cohort, qu
     closed = row(oid, old, "cut")
     assert closed.state == "DONE" and {m["done_uid"] for m in closed.holders} == {oh.id, kim.id}
     assert [m["uid"] for m in row(oid, new, "cut").holders] == [oh.id, kim.id]
-    assert _mine_cards(_ctx(client, kim, MINE))[0]["replaced"]["label"] == "옛 도면으로 재단 완료(오재단 · 김재단)"
+    assert _mine_cards(_ctx(client, kim, MINE))[0]["replaced"]["label"] == "옛 도면 작업 멈춤(오재단 · 김재단)"  # 12-02 답 196(옛 "옛 도면으로 재단 완료")
 
 
 def test_take_without_my_old_share_is_a_plain_take(client, cohort, quiet, team):
@@ -231,4 +231,4 @@ def test_rework_does_not_bring_back_the_old_working_label(client, cohort, quiet,
     _press(client, kim, oid, key(oid, "s2"), "done", "need", seen_by=kim.id, seen_me="held")
     _finish_all_but(oid, (new, "cut"), make_user("박반장", lead=True))
     label = _label_after_rework(client, oid, new)
-    assert "재단 중" not in label and label == "옛 도면으로 재단 완료(오재단)"  # 전에는 "옛 도면으로 재단 중(오재단)"이 되살아났다
+    assert "재단 중" not in label and label == "옛 도면 작업 멈춤(오재단)"  # 전에는 "옛 도면으로 재단 중(오재단)"이 되살아났다 · 12-02 답 196 "작업 멈춤"

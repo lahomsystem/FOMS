@@ -30,6 +30,7 @@ from foms.services.orders.order_mutation_policy import user_can_read_order
 from foms.services.production.home_access import can_view_production_home
 from foms.services.production.order_card_carry import ACTION_ORDER_CARD, VIA_ORDER_CARD
 from foms.services.production.part_constants import BASIC_ALLOWED_PART, BASIC_ALLOWED_PARTS, PRODUCTION_PART_KEYS, basic_word
+from foms.services.production.restart_card import STOP_WORD, VIA_RESTART
 from foms.services.production.step_expand import UNKNOWN_FINISHER
 from models import Order, OrderEvent, User
 
@@ -131,11 +132,14 @@ REWORK_WORD = "수정 제작 — 미정으로"
 def history_word(payload: dict[str, Any]) -> Optional[str]:
     """기록 줄에 서버가 실어 주는 낱말 — 화면은 이 글이 있으면 제 낱말 표 대신 그대로 쓴다. 없으면 None(화면 낱말 표 — 재단 글은 그대로).
 
-    조립 '조립 없음'(``basic``) · '조립 없음 취소'(``undo`` — 기본에서 미정으로) · 수정 제작(``rework``).
+    조립 '조립 없음'(``basic``) · '조립 없음 취소'(``undo`` — 기본에서 미정으로) · 수정 제작(``rework``) · 도면이 바뀌어 옛 도면 줄을 다시
+    시작으로 닫음(``done`` · ``via: 'restart'`` — '작업 멈춤', 다 끝낸 것이 아니다 · 사장님 2026-12-02 답 196).
     """
     action, part = payload.get("action"), payload.get("part")
     if action == "rework":
         return REWORK_WORD
+    if action == "done" and payload.get("via") == VIA_RESTART:
+        return STOP_WORD
     if part == BASIC_ALLOWED_PART or part not in BASIC_ALLOWED_PARTS:
         return None
     if action == "basic":
@@ -143,11 +147,22 @@ def history_word(payload: dict[str, Any]) -> Optional[str]:
     return f"{basic_word(part)} 취소" if action == "undo" and payload.get("from") == "BASIC" else None
 
 
+def _stopped_names(payload: dict[str, Any]) -> str:
+    """다시 시작으로 닫은 사건에서 이번에 닫힌 몫 사람(사건 앞뒤 목록 ``holders_before`` · ``holders_after`` 의 ``done`` 이 바뀐 사람 — 모두,
+    "외 n" 없이 Q10). 목록이 없는 사건이면 빈 글."""
+    def _who(item: Any) -> tuple[Any, Any]:
+        return (item.get("uid"), item.get("name")) if isinstance(item, dict) else (None, None)
+    before = {_who(m) for m in payload.get("holders_before") or [] if isinstance(m, dict) and m.get("done")}
+    after = [m for m in payload.get("holders_after") or [] if isinstance(m, dict) and m.get("done") and _who(m) not in before]
+    return " · ".join(dict.fromkeys(str(m.get("name") or "").strip() for m in after if str(m.get("name") or "").strip()))
+
+
 def history_item(event: OrderEvent, names: dict[int, str]) -> dict[str, Any]:
     """기록 한 줄 — 화면이 "박엣지 맡음 11/23 09:10 → 김민준으로 바뀜 14:20 → 김민준 완료 15:02" 를 그린다.
 
     ``kind``: 카드 = take · basic · done · undo · release · takeover · join · remove · check · rework(수정 제작이 미정으로 돌림), 공정 칸 =
-    ``step_on`` · ``step_off``. ``word`` = 서버가 정한 낱말(:func:`history_word` — 조립 없음 · 조립 없음 취소 · 수정 제작, 그 밖 None).
+    ``step_on`` · ``step_off``. ``word`` = 서버가 정한 낱말(:func:`history_word` — 조립 없음 · 조립 없음 취소 · 수정 제작 · 작업 멈춤, 그 밖 None).
+    작업 멈춤 줄(``via: 'restart'``)의 ``by_name`` 은 멈춘 몫 사람(:func:`_stopped_names` — 답 196).
     ``target_name`` = 바꾸기 · 시작 취소 대상, ``joined_late`` = 늦은 [작업 시작]이 같이 작업으로 넘어감(2026-11-25 multi-holder §7-1).
     ``to_name`` = 담당 바꾸기에서 받은 사람(2026-11-28 — 반장 · 관리자가 남에게 줬으면 ``by_name`` 과 다르다, 옛 이벤트는 None).
     시각은 시간대 붙은 UTC ISO(화면이 KST 로 바꾼다).
@@ -159,6 +174,8 @@ def history_item(event: OrderEvent, names: dict[int, str]) -> dict[str, Any]:
         by_name = None
     else:
         by_name = payload.get("by_name") or names.get(int(event.created_by_user_id or 0))
+    if is_mark and payload.get("via") == VIA_RESTART:  # 작업 멈춤 줄 = 멈춘 몫 사람(남이 새 도면을 끝내 닫혔으면 끝낸 사람이 아니다 — 답 196)
+        by_name = _stopped_names(payload) or by_name
     return {
         "at": _iso(event.created_at),
         "kind": payload.get("action") if is_mark else ("step_on" if payload.get("done") else "step_off"),
