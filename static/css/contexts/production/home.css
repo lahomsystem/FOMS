@@ -471,6 +471,7 @@
 .fph-sd__bar rect.is-p { fill: var(--fph-brand); }
 .fph-sd__bar rect.is-w { fill: #f59e0b; }
 .fph-sd__bar rect.is-x { fill: var(--fph-hold-700); } /* 도면·컨펌 기다림 = 막힘 짙은 주황(G6 — 옛 연두, 미정 #f59e0b 와 ΔE 39) */
+.fph-sd__bar rect.is-m { fill: var(--fph-wait-50); } /* '실측 전' 줄만 있는 날의 연한 조각 하나(사장님 2026-12-02 답 201 — 그 줄 바탕과 같은 막힘 옅은 주황, 빨강 · 마감 경고 아님 · 막대 바탕 #f7f8fa 와 ΔE 19.5) */
 .fph-sd__n { text-align: right; white-space: nowrap; }
 .fph-sd__n b { font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; }
 .fph-sd__n small { font-size: calc(12px * var(--foms-fs, 1)); font-weight: 700; color: var(--fph-text3); }
