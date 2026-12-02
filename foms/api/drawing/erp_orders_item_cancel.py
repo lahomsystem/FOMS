@@ -3,7 +3,8 @@
 ``POST /api/orders/<id>/items/<uid>/cancel`` ``{reason, note}`` — 도면 확정 뒤에만.
 품목은 지우지 않고 ``items[].cancel`` 을 붙이고, 그 품목에만 묶인 최종 도면은
 ``drawing_excluded_files`` 로 옮긴다. REV-00 :func:`execute_order_mutation` 한 transaction
-(ITEM_CANCEL 정책 + If-Match + version bump + idempotency + OrderEvent).
+(ITEM_CANCEL 정책 + If-Match + version bump + idempotency + OrderEvent). 빠진 장의 열린 생산 작업 기록은 같은 tx 에서
+'작업 멈춤'으로 닫는다(사장님 2026-12-02 답 230 ① — ``foms/services/production/item_cancel_stop.py``).
 """
 from __future__ import annotations
 
@@ -37,6 +38,7 @@ from foms.services.orders.drawing_confirm_partial import (
 from foms.services.orders.drawing_confirm_partial_view import _REASON_LABELS
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
 from foms.services.orders.revision import RevisionError, execute_order_mutation
+from foms.services.production.item_cancel_stop import stop_excluded_sheets
 from foms.services.production.part_steps_sync import TRIGGER_ITEM_CANCEL, sync_steps_in_drawing_write
 from models import Order, OrderEvent
 
@@ -94,6 +96,9 @@ def api_order_item_cancel_after_confirm(order_id: int, uid: str):
                                         source=CANCEL_SOURCE_AFTER_CONFIRM)
         # 남은 확정 도면으로 파트 공정 칸을 같은 사본에서 맞춘다(생산·시공 단계만, 설계서 §15.5 ②).
         sync_steps_in_drawing_write(sess, order, sd, actor_user_id=user.id, trigger=TRIGGER_ITEM_CANCEL)
+        # 확정 도면에서 빠진 장의 열린 '작업 중' 기록은 같은 tx 에서 '작업 멈춤'으로 닫는다(사장님 2026-12-02 답 230 ①).
+        dropped = [e["key"] for e in summary.get("excluded_drawings") or [] if e.get("key")]
+        stopped = stop_excluded_sheets(sess, order, dropped, user)
         order.structured_data = sd
         flag_modified(order, "structured_data")
         sess.add(OrderEvent(order_id=order.id, event_type="ITEM_CANCELLED_AFTER_CONFIRM",
@@ -110,8 +115,9 @@ def api_order_item_cancel_after_confirm(order_id: int, uid: str):
                 sess, order, "item_cancel", detail,
                 actor_user_id=user.id, actor_name=(getattr(user, "name", None) or getattr(user, "username", "") or ""),
                 merge=False,
-                # 현장 알람은 이번 취소로 확정 도면에서 빠지는 장을 작업하던 사람에게(답 217 ① — 설계서 2026-11-28 현장 알람 §4-9 의 3)
-                floor_material={"drawing_keys": [e["key"] for e in summary.get("excluded_drawings") or [] if e.get("key")]},
+                # 현장 알람은 이번 취소로 확정 도면에서 빠지는 장을 작업하던 사람에게(답 217 ① — 설계서 2026-11-28 현장 알람 §4-9 의 3).
+                # 그 몫은 위에서 이미 닫혀 커밋 뒤 알람이 읽을 때는 작업 중이 아니다 — 닫힌 사람을 같이 넘긴다(답 230 ①).
+                floor_material={"drawing_keys": dropped, "stopped": stopped},
             )
         except Exception:  # noqa: BLE001 - 알림 실패가 취소를 막으면 안 된다
             logger.warning("[ITEM_CANCEL] production change alert failed", exc_info=True)
