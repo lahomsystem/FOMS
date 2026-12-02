@@ -77,6 +77,15 @@ def change_tag(alerts: Any) -> str:
     return f"{' · '.join(nouns)} 바뀜" if nouns else "바뀜"
 
 
+def restart_tag(alerts: Any) -> str:
+    """'내 공정' 다시 시작 카드의 표 — :func:`change_tag` 에서 도면 줄만 뺀 글("시공일 바뀜" · "공장 · 시공일 바뀜", 도면 줄만이면 "").
+
+    단추 글 "도면이 바뀌었어요 — 다시 시작"이 도면을 이미 말하니 '도면'만 빼고 남은 바뀐 것은 남긴다(사장님 2026-12-02 답 219
+    "[다시 시작] 카드에 '시공일 바뀜'은 남기기" — 답 197 은 표를 통째로 뺐다). 원래 도면으로 돌아간 줄 규칙은 그대로(:func:`tag_items`).
+    """
+    return change_tag([a for a in tag_items(alerts) if a.get("kind") != "drawing"])
+
+
 def revision_targets(entry: dict[str, Any], sd: Any, moved: Optional[dict[str, str]] = None) -> list[str]:
     """영업 수정 요청 줄이 가리킨 장 열쇠 — 새 줄은 ``target_idents``, 옛 줄은 ``target_drawing_keys`` 를 지금 도면으로 푼다(못 풀면 빈 목록).
 
@@ -178,4 +187,4 @@ def card_alerts(alerts: Any, entry: dict[str, Any], entries: Iterable[dict[str, 
 
 __all__ = ["BACK_LABELS", "CHANGE_TAG_NOUNS", "FIX_REJECTED_LABEL", "FIX_STARTED_LABEL", "FIX_STOPPED_LABEL", "REVISION_REQUEST_LABEL",
            "REVISION_TAG", "WAITING_LABELS", "card_alerts", "change_tag", "factory_targets", "fix_line_targets", "follow_idents",
-           "revision_targets", "successor_idents", "tag_items", "transfer_targets"]
+           "restart_tag", "revision_targets", "successor_idents", "tag_items", "transfer_targets"]
