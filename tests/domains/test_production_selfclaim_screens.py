@@ -236,7 +236,7 @@ def test_날짜_줄_칸_아래_이름과_단계_칸_미완료(client, cohort) ->
     html = _get(client, HOME)
     row = html.split(f'data-foms-home-dayrow="{order.id}"', 1)[1].split("</a>", 1)[0]
     assert ('<span class="fph-dr__sg"><span class="fph-dr__ing">재단 작업&nbsp;중</span><small class="is-miss">2장 미완료</small>'  # '작업 중' 붙임(D6 ⑥)
-            '<small class="is-late">늦음 — 오늘 시공, 아직 재단 단계</small></span>') in row  # 맨 뒤 = PC 와 같은 늦음 글(UI 평가 B1)
+            '<small class="is-late">늦음 — 오늘 시공, 아직 재단&nbsp;단계</small></span>') in row  # 맨 뒤 = PC 와 같은 늦음 글(UI 평가 B1) · 끝 '재단 단계' 붙임(답 242 (다))
     assert '<span class="fph-dr__steps has-hd" aria-label="공정">' in row
     # 네모 아래 = 사람 이름만(UI 평가 G7 · G8, 2026-11-29) — 공정 이름 · 장 수는 숨은 글 · title 에
     assert '<i></i><span class="visually-hidden">재단 3/5 · 2장 미완료 · 박재단 작업 중</span>' in row

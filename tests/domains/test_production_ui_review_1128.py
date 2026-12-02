@@ -92,10 +92,11 @@ def test_b1_tablet_and_phone_rows_show_the_pc_late_line(client, cohort) -> None:
     for cookies in (TABLET, PHONE):
         _login(client, viewer, cookies)
         sg = _sg(_tab_row(client.get(f"{HOME}?day={tomorrow}").get_data(as_text=True), late_id))
-        assert f'<small class="is-late">{pc_line}</small>' in sg, cookies  # PC 와 글자까지 같은 글 · 빨강 꼴
+        glued = "&nbsp;".join(pc_line.rsplit(" ", 1))  # 끝 '재단 단계'만 붙임 빈칸(답 242 (다)) — 글자는 PC 와 같다
+        assert f'<small class="is-late">{glued}</small>' in sg, cookies  # PC 와 글자까지 같은 글 · 빨강 꼴
         # 날 조각(날 누름 — ?view=day)도 같은 값(장마다 다시 센 사본 길)
         piece = client.get(f"{HOME}?view=day&day={tomorrow}").get_data(as_text=True)
-        assert f'<small class="is-late">{pc_line}</small>' in _sg(_tab_row(piece, late_id)), cookies
+        assert f'<small class="is-late">{glued}</small>' in _sg(_tab_row(piece, late_id)), cookies
         far_sg = _sg(_tab_row(client.get(f"{HOME}?day={far_day}").get_data(as_text=True), far_id))
         assert "is-late" not in far_sg and "is-tight" not in far_sg and "늦음" not in far_sg, cookies
 
