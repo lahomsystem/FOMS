@@ -196,7 +196,8 @@ def test_groups_colors_match_shipment_day_sheet_and_rows_sorted_by_time(db) -> N
     assert e["district"] == "분당구" and e["address_rest"].startswith("성남시 정자동")
     assert e["product"] == "여닫이 붙박이장 외 1" and e["units"] == 13.0 and e["agency"] == "라홈"
     blank = sec["groups"][0]["rows"][0]
-    assert blank["time_text"] == "오후" and blank["time_plan"] is True
+    # 주문 화면 시공시간이 출고 칸에도 같이 들어간다(2026-12-02 두 칸 맞추기) — 흐린 계획값이 아니다.
+    assert blank["time_text"] == "오후" and blank["time_plan"] is False
 
 
 def test_two_queries_and_count_query_reads_no_structured_data(db) -> None:

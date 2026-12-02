@@ -673,6 +673,13 @@ def _run_date_sync_flush(session: Any, order_cls: Any) -> None:
     session.info[_CONSTRUCTION_EVENT_GUARD] = True
     try:
         for order in changed_orders:
+            # 시공시간 두 칸(주문 화면 일정 · 출고 화면)을 서로 맞춘다 — 어느 화면에서 바꿔도 같이 보인다.
+            try:
+                from foms.services.orders.construction_time_mirror import mirror_construction_time
+
+                mirror_construction_time(order, session)
+            except Exception:
+                logger.warning("construction time mirror failed", exc_info=True)
             is_new = order in session.new or getattr(order, "id", None) is None
             # 생성(신규·미영속)은 "이전 값"이 없으므로 시공일 이벤트 대상이 아니다.
             allow_event = not reentrant and not is_new
