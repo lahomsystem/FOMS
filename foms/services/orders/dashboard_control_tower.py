@@ -506,10 +506,13 @@ def _month_calendar(
             units_left = load["left"] if load else None
             # 남은 자수 색: 출고 화면 띠의 경고(40 이하)와 협력사 희망일 판의 "거의 찼어요"(15 미만)를 그대로 쓴다.
             load_tone = "" if units_left is None else "tight" if units_left < 15 else "low" if units_left <= 40 else "ok"
+            workers_left = load["workers"] if load else None
+            # 남은 시공자 색(사장님 2026-12-02): 6명 이하 노랑 · 2명 이하 빨강.
+            worker_tone = "" if workers_left is None else "out" if workers_left <= 2 else "few" if workers_left <= 6 else "ok"
             if load:
                 aria += f", 전체 시공 {all_construction}건"
                 if units_left is not None:
-                    aria += f", 남은 자수 {units_left}"
+                    aria += f", 남은 시공자 {workers_left}명, 남은 자수 {units_left}"
             wx_day = wx_days.get(iso) if in_month else None
             wx = str(wx_day.get("kind") or "") if isinstance(wx_day, dict) else ""
             t_max = wx_day.get("t_max") if isinstance(wx_day, dict) else None
@@ -536,6 +539,8 @@ def _month_calendar(
                 "all_construction": all_construction,
                 "units_left": units_left,
                 "load_tone": load_tone,
+                "workers_left": workers_left,
+                "worker_tone": worker_tone,
                 "amount_label": amount_label,
                 "amount_pill": _pill_label(amount_won),
                 "tone": tone_for(amount_won, colors),
