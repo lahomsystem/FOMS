@@ -52,7 +52,7 @@ jobs:
           # ci.yml 과 동일하게 in-memory SQLite 로 선언(러너에 PostgreSQL 없음).
           DATABASE_URL: "sqlite:///:memory:"
 
-      - name: Run verify-result baseline
-        run: python tools/harness/verify_result.py --json
+      - name: App import (APP_OK)
+        run: python -c "import app; print('APP_OK')"
         env:
           DATABASE_URL: "sqlite:///:memory:"

@@ -2156,7 +2156,7 @@ def test_strict_canonical_tools_taxonomy() -> None:
     cron/ added: Railway scheduled job entrypoints (e.g. cleanup_order_drafts).
     design/ added: design SSOT lint helpers (ssot_lint.py).
     perf/ added: performance regression scanner (perf_scan.py — perf-guard/perf-audit skills).
-    tests/ added (PACKET-HARNESS-00): bug-audit packet runner (run_packet.ps1, report §8.1).
+    tests/ added (PACKET-HARNESS-00): PostgreSQL concurrency lane runner (run_postgres_concurrency.ps1).
     drawing_ai/ added (2026-10-23): drawing-wizard part classifier retrain tool
     (docs/plans/2026-10-23-drawing-part-label-feedback-spec.md §3.7 — offline, read-only production reads).
     """

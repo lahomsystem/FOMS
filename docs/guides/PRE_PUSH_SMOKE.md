@@ -112,9 +112,7 @@ OneDrive 잠금이 있으면 `TEMP`를 `C:\tmp`로 두고, 그래도 실패하�
 | Visual 게이트 | visual 경로 변경 감지 + win32 stale vs CSS 소스 → `-Visual` 필수 |
 | 환경 | `DATABASE_URL=sqlite:///:memory:`, `SECRET_KEY=ci-secret-key`, `FLASK_ENV=testing` |
 | APP import | `python -c "import app; print('APP_OK')"` |
-| Harness | `tools/harness/verify_result.py --json` (있을 때) |
 | Design SSOT | `tools/design/ssot_lint.py docs/design` (있을 때) |
-| ~~인벤토리 자동 재생성~~ | 2026-11-30 에 없앴다 — 인벤토리를 커밋하지 않고 시험이 그 자리에서 훑는다. 스크립트의 이 단계는 도구가 없어 `[SKIP]` 으로 지나간다(`docs/specs/2026-11-30-inventory-no-snapshot_SPEC.md`) |
 | Pytest 전체 스위트 | `tests/harness` 만 빼고 전부, `-n auto --dist loadfile`(일꾼 8 — `FOMS_SMOKE_WORKERS` 로 낮춤, 2026-11-29) |
 | Pytest UI 구조 | `tests/visual` 전체. 브라우저 픽스처 테스트는 conftest 가 skip 처리 |
 | Pytest 하네스 | `tests/harness` — 2026-11-29 부터 기본으로 돈다(약 50초) |

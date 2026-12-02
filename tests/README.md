@@ -121,7 +121,6 @@ Run from repo root (PowerShell; chain with `;`):
 
 ```powershell
 python -c "import app; print('APP_OK')"
-python tools/harness/verify_result.py --json
 python -m pytest tests/domains/test_foms_namespace_imports.py tests/domains/test_app_bootstrap_contract.py -q
 python -m pytest tests --collect-only -q
 ```

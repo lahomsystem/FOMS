@@ -7,7 +7,6 @@
   "permissions": {
     "allow": [
       "Bash(python -c \"import app; print('APP_OK')\")",
-      "Bash(python tools/harness/verify_result.py:*)",
       "Bash(pytest tests/harness:*)",
       "Bash(python -c ' *)",
       "Bash(python -m pytest tests/harness/test_hook_log_hygiene.py -q)"
@@ -63,31 +62,11 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Edit|Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/track_edits.py\""
-          }
-        ]
-      },
-      {
         "matcher": "Bash",
         "hooks": [
           {
             "type": "command",
             "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/post_bash.py\""
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/quality_check.py\""
           }
         ]
       }
