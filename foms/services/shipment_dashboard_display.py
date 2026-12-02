@@ -236,7 +236,7 @@ def build_shipment_mobile_queue_rows(
             # P6: 출발 보고(상차 완료) 여부 — departed_at 존재 시 카드 라벨을 "출발 보고됨" 배지로 전환.
             _packing_departed = bool(_packing.get("departed_at")) if isinstance(_packing, dict) else False
             row["shipment_meta"] = {
-                "construction_time": shipment.get("construction_time") or "",
+                "construction_time": shipment.get("construction_time") or (((sd.get("schedule") or {}).get("construction") or {}).get("time")) or "",
                 "drawing_managers": drawing_managers,
                 "construction_workers": construction_workers,
                 "site_extra": site_extra,
