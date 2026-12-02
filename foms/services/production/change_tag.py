@@ -4,6 +4,8 @@
 순수 계산 · 쿼리 0. 표 자리는 시공일 줄(``home_parts.html`` ``.pp-duerow``) — 이름 줄에 두면 긴 표가 손님 이름을 밀어낸다.
 영업 수정 요청 줄만 온 주문은 "도면 수정 중"(UI 평가 G12, 2026-11-29 — 도면은 아직 안 바뀌었는데 "도면 바뀜"이면 새 도면이 온 줄 안다.
 카드 막힌 칸 '도면 수정 중'과 같은 말). '바뀐 것' 탭 줄 글은 단추와 같은 '도면 수정 요청'(D6 ④, 2026-11-29).
+도면팀이 [수정 시작]만 누른 장도 같은 규칙(사장님 2026-12-02 답 194 "'도면 수정 중'으로") — 새 도면이 오기 전까지는 "도면 수정 중",
+새 도면(재전달 줄)이 오면 "도면 바뀜".
 여럿이 바뀌면 "도면 외 1건 바뀜" 대신 바뀐 것 이름을 다 적는다 — "도면 · 시공일 바뀜"(D6 ②, 같은 이름은 한 번).
 
 표는 바뀐 장에만(사장님 2026-11-29 답 66): 어느 장인지 아는 줄(영업 수정 요청 · 장 공장 옮김 — 줄의 ``targets`` = 장 열쇠
@@ -27,17 +29,23 @@ CHANGE_TAG_NOUNS: dict[str, str] = {"construction_date": "시공일", "drawing":
 REVISION_REQUEST_LABEL = "도면 수정 요청"
 #: 영업 수정 요청 줄만 온 주문의 표(G12).
 REVISION_TAG = "도면 수정 중"
+#: 도면팀 [수정 시작] 줄의 '바뀐 것' 글 — ``production_change_alerts.DRAWING_FIX_LINE_LABELS`` 의 [수정 시작] 값과 같은 글(그 모듈이 이
+#: 모듈을 읽어 거꾸로 가져오면 돌고 돈다 — 둘이 같은지는 시험이 본다).
+FIX_STARTED_LABEL = "도면 수정 중"
+#: 아직 새 도면이 안 온 줄(영업 수정 요청 · 도면팀 [수정 시작]) — 이 줄만 온 장은 :data:`REVISION_TAG`(G12 · 답 194).
+WAITING_LABELS: tuple[str, ...] = (REVISION_REQUEST_LABEL, FIX_STARTED_LABEL)
 
 
 def change_tag(alerts: Any) -> str:
-    """ "시공일 바뀜" · "도면 바뀜", 여럿이면 "도면 · 시공일 바뀜"(가장 새 줄 차례 · 같은 이름은 한 번). 영업 수정 요청 줄만이면 "도면 수정 중".
+    """ "시공일 바뀜" · "도면 바뀜", 여럿이면 "도면 · 시공일 바뀜"(가장 새 줄 차례 · 같은 이름은 한 번). 새 도면이 아직 안 온 줄
+    (영업 수정 요청 · 도면팀 [수정 시작] — :data:`WAITING_LABELS`)만이면 "도면 수정 중".
 
     이름을 모르는 줄만 있으면 지금 글 "바뀜", 줄이 없으면 "".
     """
     items = [a for a in (alerts or []) if isinstance(a, dict)]
     if not items:
         return ""
-    if all(a.get("kind") == "drawing" and a.get("label") == REVISION_REQUEST_LABEL for a in items):
+    if all(a.get("kind") == "drawing" and a.get("label") in WAITING_LABELS for a in items):
         return REVISION_TAG
     nouns = list(dict.fromkeys(CHANGE_TAG_NOUNS[a.get("kind")] for a in items if a.get("kind") in CHANGE_TAG_NOUNS))
     return f"{' · '.join(nouns)} 바뀜" if nouns else "바뀜"
@@ -142,5 +150,5 @@ def card_alerts(alerts: Any, entry: dict[str, Any], entries: Iterable[dict[str, 
     return out
 
 
-__all__ = ["CHANGE_TAG_NOUNS", "REVISION_REQUEST_LABEL", "REVISION_TAG", "card_alerts", "change_tag", "factory_targets",
-           "fix_line_targets", "follow_idents", "revision_targets", "successor_idents", "transfer_targets"]
+__all__ = ["CHANGE_TAG_NOUNS", "FIX_STARTED_LABEL", "REVISION_REQUEST_LABEL", "REVISION_TAG", "WAITING_LABELS", "card_alerts", "change_tag",
+           "factory_targets", "fix_line_targets", "follow_idents", "revision_targets", "successor_idents", "transfer_targets"]
