@@ -19,7 +19,7 @@ from sqlalchemy import event
 import foms.services.production.sync_blocks as sb
 from db import db_session, engine
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.production.part_mark_gates import HOLD_MESSAGE, REVISING_MESSAGE
+from foms.services.production.part_mark_gates import HOLD_LEAD_MESSAGE, REVISING_MESSAGE
 from models import Order, PartnerOrg, ProductionPartMark, ProductionRun
 from tests.domains.test_drawing_production_hotfix import _order as hotfix_order, _send, _user as hotfix_user
 from tests.support.drawing_fix_workbench_seed import key, login, make_order, make_user, patch
@@ -94,7 +94,7 @@ def test_warm_sync_reads_no_order_json_and_one_changed_order_adds_one_read_of_it
     changed, seen = _counted(client, *oids)
     reads = _json_reads(seen)
     assert len(seen) == 3 and len(reads) == 1 and reads[0][1] == (target,)  # +1 이고 IN 에 그 주문만
-    assert changed["blocks"][str(target)]["all"] == {"kind": "hold", "text": "보류 · 자재 기다림", "why": HOLD_MESSAGE,
+    assert changed["blocks"][str(target)]["all"] == {"kind": "hold", "text": "보류 · 자재 기다림", "why": HOLD_LEAD_MESSAGE,  # 관리자(답 193)
                                                      "code": "HOLD_ACTIVE"}
     again, seen = _counted(client, *oids)
     assert len(seen) == 2 and not _json_reads(seen) and again["blocks"] == changed["blocks"]  # 다시 캐시에서

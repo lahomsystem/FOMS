@@ -187,7 +187,7 @@ def test_rework_sheet_card_says_rework(client, cohort):  # noqa: F811
 
 
 def test_hold_why_says_who_to_ask():
-    assert HOLD_MESSAGE == "보류된 주문이라 지금은 못 눌러요. 반장에게 보류를 풀어 달라고 해 주세요."
+    assert HOLD_MESSAGE == "보류 중인 주문이에요. 반장에게 풀어 달라고 해 주세요."  # 12-02 답 193 — 직원 글(반장 · 관리자 글은 test_production_hold_message_by_role_1202)
     assert re.search("보류가 풀리면", HOLD_MESSAGE) is None
 
 

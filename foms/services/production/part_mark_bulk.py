@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from foms.services.production.factory_scope import factory_gate
+from foms.services.production.part_access import can_revert_completed
 from foms.services.production.part_constants import BASIC_ALLOWED_PART, BASIC_WORDS
 from foms.services.production.part_mark_decide import decide_mark
 from foms.services.production.part_mark_gates import hand_step_gate, order_gate
@@ -54,7 +55,7 @@ def _bulk_one(user: Any, admin: bool, order: Optional[Order], key: str, row: Any
     if decision.kind not in (DECISION_APPLY, DECISION_CONFLICT):
         return None
     gate = (factory_gate(user, order.structured_data, entry, action=ACTION_BASIC)
-            or order_gate(order.structured_data, ACTION_BASIC, entry)
+            or order_gate(order.structured_data, ACTION_BASIC, entry, lead=can_revert_completed(user))
             or hand_step_gate(order.structured_data, cut_rows, part))
     if gate is not None:
         raise MarkRefusal.from_gate(gate)

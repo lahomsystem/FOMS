@@ -32,7 +32,7 @@ from db import get_db
 from foms.api.production.part_marks import production_part_marks_bp
 from foms.services.orders.order_mutation_policy import user_can_read_order
 from foms.services.production.home_access import can_view_production_home
-from foms.services.production.part_access import own_parts
+from foms.services.production.part_access import can_revert_completed, own_parts
 from foms.services.production.finish_offer import card_finish, is_inspect_account
 from foms.services.production.part_board import mine_other, other_part_word, part_sync_cursor
 from foms.services.production.part_board_ctx import fetch_part_marks, order_marks_of
@@ -98,7 +98,7 @@ def parse_since(raw: Any) -> datetime.datetime:
 
 
 def fetch_sync(db: Any, order_ids: list[int], since: datetime.datetime, *,
-               loaded: Optional[dict[int, Any]] = None) -> tuple[list[ProductionPartMark], dict[str, Any]]:
+               loaded: Optional[dict[int, Any]] = None, lead: bool = False) -> tuple[list[ProductionPartMark], dict[str, Any]]:
     """그 주문들 표시 줄 중 ``updated_at > since`` 인 줄 + 주문마다 지금 막힘 — 쿼리 한 번(+ 바뀐 주문이 있을 때만 그 주문 JSON 한 번).
 
     살아 있는 ERP 주문 · 생산 첫 화면 단계(``PRODUCTION_HOME_STAGE_CODES``, 첫 화면 행 쿼리와 같은 범위)만 남긴다. 주문 ⟕ 표시 줄이라 바뀐
@@ -107,6 +107,7 @@ def fetch_sync(db: Any, order_ids: list[int], since: datetime.datetime, *,
     Args:
         loaded: 주면 막힘을 새로 계산하느라 읽은 주문 JSON 을 여기에 담고, 그 한 번에 표시 줄이 바뀐 주문 JSON 도 같이 읽는다
             (:func:`fetch_finish` 가 다시 읽지 않게 — 검수 파트 계정만 넘긴다).
+        lead: 받는 사람이 보류를 풀 수 있는지(반장 · 관리자 — 보류 까닭 글만 가른다, 사장님 2026-12-02 답 193).
 
     Returns:
         (바뀐 표시 줄 — ``updated_at`` · ``id`` 순, ``{주문 id 글: {all, keys}}``).
@@ -136,7 +137,7 @@ def fetch_sync(db: Any, order_ids: list[int], since: datetime.datetime, *,
             loaded.update(sds)
         return sds
 
-    return marks, cached_blocks(heads, _load)
+    return marks, cached_blocks(heads, _load, lead=lead)
 
 
 def fetch_finish(db: Any, user: Any, touched: set[int], blocks: dict[str, Any], loaded: dict[int, Any]) -> dict[str, Any]:
@@ -201,7 +202,7 @@ def api_part_marks_since():
     db = get_db()
     try:
         loaded: Optional[dict[int, Any]] = {} if is_inspect_account(user) else None
-        rows, blocks = fetch_sync(db, order_ids, since, loaded=loaded)
+        rows, blocks = fetch_sync(db, order_ids, since, loaded=loaded, lead=can_revert_completed(user))
         finish = fetch_finish(db, user, {int(r.order_id) for r in rows} | set(loaded or {}), blocks, loaded or {})
     except SQLAlchemyError:
         db.rollback()

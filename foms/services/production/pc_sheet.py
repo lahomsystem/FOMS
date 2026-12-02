@@ -201,7 +201,7 @@ def _factory_rows(sd: dict[str, Any], entries: list[dict[str, Any]], rows: list[
 
 
 def build_part_sheet(sd: Any, marks: list[Any], part: str, *, hold_active: bool, viewer_id: Any = None,
-                     writable: tuple[int, ...] = FACTORIES) -> dict[str, Any]:
+                     writable: tuple[int, ...] = FACTORIES, lead: bool = False) -> dict[str, Any]:
     """한 주문 · 한 파트의 도면 목록 창 자료.
 
     Args:
@@ -211,6 +211,7 @@ def build_part_sheet(sd: Any, marks: list[Any], part: str, *, hold_active: bool,
         hold_active: 보류 중인지(첫 화면 행과 같은 판정 — ``production.hold.active``).
         viewer_id: 보는 사람 id(``undo_releases`` 판정 — 없으면 늘 거짓).
         writable: 보는 사람이 쓸 수 있는 공장(3단계 — 남의 공장 줄은 ``act`` 없음). 기본 두 공장(지금 그대로).
+        lead: 보는 사람이 보류를 풀 수 있는지 — 보류 까닭 글만 가른다(답 193, 카드 판과 같은 ``order_block``).
 
     Returns:
         ``{part, label, total, done_n, uses_cards, notice, all, hand_off, hand, rows, keys}`` —
@@ -225,7 +226,7 @@ def build_part_sheet(sd: Any, marks: list[Any], part: str, *, hold_active: bool,
     left = len(progress["left_keys"])
     block_row = {"hold_active": hold_active, "structured_data": sd}
     ctx = {"part": part, "rows": marks_by_part(marks).get(part, {}), "marks": marks, "hand": hand,
-           "order_block": order_block(block_row), "block_row": block_row, "fix": blocked(sd),
+           "order_block": order_block(block_row, lead=lead), "block_row": block_row, "fix": blocked(sd),
            "step_at": _step_at(sd, part), "fallback": _fallback_row(sd), "viewer_id": viewer_id}
     rows = [sheet_row(sd, entry, i + 1, len(entries), ctx) for i, entry in enumerate(entries)]
     _factory_rows(sd, entries, rows, writable)

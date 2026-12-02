@@ -60,8 +60,12 @@ PART_USES_CARDS = "PART_USES_CARDS"
 STEP_SET_BY_CARDS = "STEP_SET_BY_CARDS"
 STEP_PER_SHEET = "STEP_PER_SHEET"
 
-#: 누구에게 말할지까지(D6 ⑤, 2026-11-29 — "보류가 풀리면 다시 돼요"는 할 일이 없었다). 반장 · 관리자가 보는 말풍선도 같은 글(서버 거절 글 하나).
-HOLD_MESSAGE = "보류된 주문이라 지금은 못 눌러요. 반장에게 보류를 풀어 달라고 해 주세요."
+#: 보류 안내 글은 보는 사람에 따라 둘(사장님 2026-12-02 답 193 "직원 · 반장 글을 나누기" — 전에는 반장 본인에게도 "반장에게…"가 떴고
+#: 카드 말풍선과 작업 시트 글이 달랐다). 직원(보류를 못 푸는 사람) = 이 글, 반장 · 관리자 = :data:`HOLD_LEAD_MESSAGE`. 카드 말풍선 ·
+#: 서버 거절 글 · 작업 시트 안내 글(``tablet-domain-sheets.js`` 의 ``holdLeadOnly``)이 같은 두 글을 쓴다(:func:`hold_message`).
+HOLD_MESSAGE = "보류 중인 주문이에요. 반장에게 풀어 달라고 해 주세요."
+#: 반장 · 관리자에게 — 단추 이름은 작업 시트 단추 글 그대로(``sheet.html`` "보류 해제").
+HOLD_LEAD_MESSAGE = "보류 중인 주문이에요. 작업 시트에서 [보류 해제]를 눌러 주세요."
 REVISING_MESSAGE = "도면 수정 중이라 지금은 못 눌러요. 새 도면이 오면 다시 돼요."
 #: 카드를 쓴 파트의 공정 칸 체크(승인 때 고친 것 2 — 글자 그대로, 숫자 = 남은 장).
 PART_USES_CARDS_MESSAGE = "도면 {left}장이 미완료예요. 남은 도면을 완료하면 자동으로 작업 완료 처리돼요."
@@ -106,12 +110,25 @@ def _hold_active(sd: Any) -> bool:
     return bool(isinstance(hold, dict) and hold.get("active"))
 
 
+def hold_message(lead: bool) -> str:
+    """보류 안내 글(답 193) — 보류를 풀 수 있는 사람이면 :data:`HOLD_LEAD_MESSAGE`, 아니면 :data:`HOLD_MESSAGE`.
+
+    Args:
+        lead: 보는 · 누른 사람이 보류를 풀 수 있는지 — 부르는 쪽이 [보류 해제] API 문과 같은 함수
+            (:func:`~foms.services.production.part_access.can_revert_completed`, 반장 · 관리자)로 정해 넘긴다(여기는 쿼리 0 · 사람을 안 본다).
+
+    Returns:
+        안내 글 한 줄.
+    """
+    return HOLD_LEAD_MESSAGE if lead else HOLD_MESSAGE
+
+
 def revising_gate(numbers: list[int], **extra: Any) -> Gate:
     """도면별 막힘 거절 — 지금 글 그대로(``REVISING_MESSAGE``) + 자료 ``numbers``(막힌 장 번호, 설계서 2026-11-25 §4-2)."""
     return Gate(409, DRAWING_REVISING, REVISING_MESSAGE, {**extra, "numbers": numbers})
 
 
-def order_gate(sd: Any, action: str, entry: Optional[dict[str, Any]] = None) -> Optional[Gate]:
+def order_gate(sd: Any, action: str, entry: Optional[dict[str, Any]] = None, *, lead: bool = False) -> Optional[Gate]:
     """보류 · 도면 고치는 중이면 카드를 못 누른다(B4) — 맡기 취소 · 완료 취소는 된다.
 
     도면 고치는 중: 주문 통째(지금 규칙) 또는 생산 단계 도면별 막힘(2026-11-25 설계서 §3-3)이면 **그 장**(``entry``)만 —
@@ -121,6 +138,7 @@ def order_gate(sd: Any, action: str, entry: Optional[dict[str, Any]] = None) -> 
         sd: 잠근 주문의 ``structured_data``.
         action: 누름.
         entry: 누른 장(확정 도면 항목). None 이면 주문 통째 막힘만 본다.
+        lead: 누른 사람이 보류를 풀 수 있는지(보류 글만 가른다 — :func:`hold_message`).
 
     Returns:
         막히면 :class:`Gate`, 아니면 None.
@@ -128,7 +146,7 @@ def order_gate(sd: Any, action: str, entry: Optional[dict[str, Any]] = None) -> 
     if action in ALLOWED_WHILE_BLOCKED:
         return None
     if _hold_active(sd):
-        return Gate(409, HOLD_ACTIVE, HOLD_MESSAGE)
+        return Gate(409, HOLD_ACTIVE, hold_message(lead))
     if drawing_revision_in_progress(sd):
         return Gate(409, DRAWING_REVISING, REVISING_MESSAGE)
     if entry is not None and entry_blocked(blocked(sd), entry):
@@ -230,7 +248,7 @@ def inspect_gate(sd: Any, marks: Iterable[Any], key: str, part: str, action: str
     return None
 
 
-def step_cell_gate(sd: Any, marks: Iterable[Any], part: str, done: bool) -> Optional[Gate]:
+def step_cell_gate(sd: Any, marks: Iterable[Any], part: str, done: bool, *, lead: bool = False) -> Optional[Gate]:
     """공정 칸 손 체크(B5′ 오른쪽 — 카드를 쓴 파트는 카드가 기준).
 
     * 보류 · 도면 고치는 중에 켤 때: 409 ``HOLD_ACTIVE`` · ``DRAWING_REVISING``(사장님 2026-11-24 "보류 중에는 통째 작업도 막기" ·
@@ -253,12 +271,13 @@ def step_cell_gate(sd: Any, marks: Iterable[Any], part: str, done: bool) -> Opti
         marks: 그 주문 표시 줄들.
         part: 공정 칸 key(= 파트 key).
         done: 켬 여부.
+        lead: 누른 사람이 보류를 풀 수 있는지(보류 글만 가른다 — :func:`hold_message`).
 
     Returns:
         막히면 :class:`Gate`, 아니면 None.
     """
     if done and _hold_active(sd):
-        return Gate(409, HOLD_ACTIVE, HOLD_MESSAGE, {"part": part})
+        return Gate(409, HOLD_ACTIVE, hold_message(lead), {"part": part})
     if done and drawing_revision_in_progress(sd):
         return Gate(409, DRAWING_REVISING, REVISING_MESSAGE, {"part": part})
     marks = list(marks)
@@ -278,7 +297,7 @@ def step_cell_gate(sd: Any, marks: Iterable[Any], part: str, done: bool) -> Opti
 
 
 __all__ = [
-    "ALLOWED_WHILE_BLOCKED", "DRAWING_REVISING", "Gate", "GateRefusal", "HOLD_ACTIVE", "INSPECT_DONE_FIRST",
-    "INSPECT_NOT_READY", "PART_USES_CARDS", "STEP_PER_SHEET", "STEP_SET_BY_CARDS", "STEP_SET_BY_HAND", "hand_step_gate", "inspect_gate",
-    "order_gate", "revising_gate", "step_cell_gate",
+    "ALLOWED_WHILE_BLOCKED", "DRAWING_REVISING", "Gate", "GateRefusal", "HOLD_ACTIVE", "HOLD_LEAD_MESSAGE", "HOLD_MESSAGE",
+    "INSPECT_DONE_FIRST", "INSPECT_NOT_READY", "PART_USES_CARDS", "STEP_PER_SHEET", "STEP_SET_BY_CARDS", "STEP_SET_BY_HAND",
+    "hand_step_gate", "hold_message", "inspect_gate", "order_gate", "revising_gate", "step_cell_gate",
 ]

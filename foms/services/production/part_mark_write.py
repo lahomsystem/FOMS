@@ -37,7 +37,7 @@ from foms.services.orders.drawing_factory import factory_done_entry, has_second_
 from foms.services.production.factory_home import factory_ready
 from foms.services.production.factory_scope import factory_gate
 from foms.services.production.order_card import is_order_key, order_entry
-from foms.services.production.part_access import is_part_admin
+from foms.services.production.part_access import can_revert_completed, is_part_admin
 from foms.services.production.part_constants import (
     MARK_STATE_BASIC,
     MARK_STATE_DONE,
@@ -405,8 +405,8 @@ def _decide(db: Any, req: MarkRequest, order: Order, entry: dict[str, Any], rows
         return decision  # 같은 사람 · 같은 결과(멱등) — 막힘을 보지 않고 그대로 성공
     action = decision.action or req.action
     server_mark = {"mark": mark_body(row, req.order_id, req.key, req.part)}
-    gate = (factory_gate(user, sd, entry, action=action, row=row) or order_gate(sd, action, entry)
-            or hand_step_gate(sd, rows, req.part))
+    gate = (factory_gate(user, sd, entry, action=action, row=row)
+            or order_gate(sd, action, entry, lead=can_revert_completed(user)) or hand_step_gate(sd, rows, req.part))
     if gate is not None:
         raise MarkRefusal.from_gate(gate, server_mark)
     if giving and decision.kind != DECISION_CONFLICT and not can_receive(taker, req.part, sheet_factory(sd, entry)):

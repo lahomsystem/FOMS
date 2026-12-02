@@ -8,9 +8,11 @@
 * 생산 단계가 아닌 주문(제작 완료 뒤 등 — 카드 쓰기는 모든 누름이 409 ``NOT_IN_PRODUCTION``): 단계 칸 하나(``all``) — 글 = 첫 화면 단계 글
   ("제작 완료" · "컨펌 기다림"), 까닭 = 그 거절 글 그대로. 생산 단계 판정은 카드 쓰기(``part_mark_write.check_order``)와 같은 함수.
 
+보류 까닭 글은 보는 사람이 보류를 풀 수 있는지(반장 · 관리자)에 따라 둘이라(사장님 2026-12-02 답 193) 캐시 열쇠에 그 값(``lead``)도 든다.
+
 계산은 순수(쿼리 0)이고, 받아 오기는 :func:`cached_blocks` 로 부른다(검토 고침 — 운영 생산 단계 53건 · 주문 JSON 평균 19KB · 최대 93KB 를
 태블릿마다 30초마다 읽던 길을 뺀다). 캐시 = 프로세스 안 LRU(:data:`CACHE_SIZE` 칸), 열쇠 = (주문 id, ``mutation_version``, ``status``,
-``erp_stage_code``) — 주문 쓰기 엔진(REV-00)이 버전을 올리면 열쇠가 바뀌어 그 주문만 다시 읽는다. 버전을 안 올리는 쓰기 길이 있어도
+``erp_stage_code``, ``lead``) — 주문 쓰기 엔진(REV-00)이 버전을 올리면 열쇠가 바뀌어 그 주문만 다시 읽는다. 버전을 안 올리는 쓰기 길이 있어도
 수명(:data:`CACHE_TTL_SECONDS`) 안에 맞춰진다. 평소 받아 오기 = 주문 JSON 0, 바뀐 주문만 한 번 더 읽는다.
 gevent · 여러 프로세스: 캐시는 프로세스(워커)마다 따로이고 값은 같은 주문 JSON 의 순수 계산이라 어느 워커가 답해도 같다 — 칸 읽기 · 쓰기는
 ``threading.Lock``(gevent 는 몽키패치로 협조 잠금) 아래에서만 하고, 주문 읽기(I/O)는 잠금 밖에서 한다.
@@ -62,26 +64,27 @@ def _hold_on(sd: dict[str, Any]) -> bool:
     return bool(hold.get("active"))
 
 
-def order_sync_block(sd: Any, status: Any = None, flat_stage: Any = None) -> dict[str, Any]:
+def order_sync_block(sd: Any, status: Any = None, flat_stage: Any = None, *, lead: bool = False) -> dict[str, Any]:
     """주문 하나의 지금 막힘 ``{all, keys}`` — ``all`` = 주문 통째 칸(없으면 None), ``keys`` = 그 장만 막힌 장 key → 칸.
 
     Args:
         sd: 주문 ``structured_data``.
         status: 주문 ``status``(단계 판정의 옛 값 — ``read_main_stage``).
         flat_stage: 주문 ``erp_stage_code``(단계를 못 읽는 옛 주문의 칸 글에만).
+        lead: 보는 사람이 보류를 풀 수 있는지(보류 까닭 글만 가른다 — 판이 그릴 때와 같은 ``order_block``).
     """
     sd = sd if isinstance(sd, dict) else {}
     stage = read_main_stage(SimpleNamespace(structured_data=sd, status=status, is_erp_order=True))
     if stage != _PRODUCTION:
         return {"all": stage_block(stage or flat_stage), "keys": {}}
     row = {"hold_active": _hold_on(sd), "structured_data": sd}
-    whole = order_block(row)
+    whole = order_block(row, lead=lead)
     if whole is not None:
         return {"all": whole, "keys": {}}
     fix = blocked(sd)
     keys = {}
     for entry in resolve_final_drawing_files(sd):
-        block = order_block(row, entry, fix=fix)
+        block = order_block(row, entry, fix=fix, lead=lead)
         if block is not None:
             keys[entry["key"]] = block
     return {"all": None, "keys": keys}
@@ -96,18 +99,19 @@ _lock = threading.Lock()
 _clock = time.monotonic  # 시험이 바꿔 끼운다(수명 지남)
 
 
-def _key(order_id: Any, head: tuple[Any, Any, Any]) -> tuple[Any, ...]:
+def _key(order_id: Any, head: tuple[Any, Any, Any], lead: bool = False) -> tuple[Any, ...]:
     version, status, flat_stage = head
-    return int(order_id), int(version or 0), status, flat_stage
+    return int(order_id), int(version or 0), status, flat_stage, bool(lead)
 
 
 def cached_blocks(heads: dict[int, tuple[Any, Any, Any]],
-                  load: Callable[[list[int]], dict[int, Any]]) -> dict[str, dict[str, Any]]:
+                  load: Callable[[list[int]], dict[int, Any]], *, lead: bool = False) -> dict[str, dict[str, Any]]:
     """주문마다 지금 막힘 — 캐시에 있으면 그것, 없거나 수명이 지났으면 그 주문들만 ``load`` 로 주문 JSON 을 읽어 계산해 넣는다.
 
     Args:
         heads: 주문 id → (``mutation_version``, ``status``, ``erp_stage_code``) — 받아 오기 쿼리가 이미 읽은 값.
         load: 주문 id 목록 → ``{주문 id: structured_data}``(부르는 쪽의 쿼리 한 번 — 캐시가 다 맞으면 부르지 않는다).
+        lead: 보는 사람이 보류를 풀 수 있는지(답 193 — 캐시 열쇠에 든다, 반장 · 관리자 칸과 직원 칸이 따로).
 
     Returns:
         ``{주문 id 글: {all, keys}}``(:func:`order_sync_block` 값).
@@ -117,20 +121,20 @@ def cached_blocks(heads: dict[int, tuple[Any, Any, Any]],
     missing: list[int] = []
     with _lock:
         for oid, head in heads.items():
-            hit = _cache.get(_key(oid, head))
+            hit = _cache.get(_key(oid, head, lead))
             if hit is not None and now - hit[1] < CACHE_TTL_SECONDS:
-                _cache.move_to_end(_key(oid, head))
+                _cache.move_to_end(_key(oid, head, lead))
                 out[str(oid)] = hit[0]
             else:
                 missing.append(int(oid))
     if not missing:
         return out
     sds = load(missing)
-    fresh = {oid: order_sync_block(sds.get(oid), heads[oid][1], heads[oid][2]) for oid in missing}
+    fresh = {oid: order_sync_block(sds.get(oid), heads[oid][1], heads[oid][2], lead=lead) for oid in missing}
     with _lock:
         for oid, block in fresh.items():
-            _cache[_key(oid, heads[oid])] = (block, now)
-            _cache.move_to_end(_key(oid, heads[oid]))
+            _cache[_key(oid, heads[oid], lead)] = (block, now)
+            _cache.move_to_end(_key(oid, heads[oid], lead))
             out[str(oid)] = block
         while len(_cache) > CACHE_SIZE:
             _cache.popitem(last=False)
