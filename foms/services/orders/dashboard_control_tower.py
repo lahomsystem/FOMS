@@ -504,6 +504,8 @@ def _month_calendar(
             load = (company or {}).get(iso) if in_month else None
             all_construction = int(load["count"]) if load else 0
             units_left = load["left"] if load else None
+            # 남은 자수 색: 출고 화면 띠의 경고(40 이하)와 협력사 희망일 판의 "거의 찼어요"(15 미만)를 그대로 쓴다.
+            load_tone = "" if units_left is None else "tight" if units_left < 15 else "low" if units_left <= 40 else "ok"
             if load:
                 aria += f", 전체 시공 {all_construction}건"
                 if units_left is not None:
@@ -533,6 +535,7 @@ def _month_calendar(
                 "as_count": as_count,
                 "all_construction": all_construction,
                 "units_left": units_left,
+                "load_tone": load_tone,
                 "amount_label": amount_label,
                 "amount_pill": _pill_label(amount_won),
                 "tone": tone_for(amount_won, colors),

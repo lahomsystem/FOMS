@@ -216,11 +216,11 @@ def test_freelancer_calendar_shows_company_total_and_units_left_as_numbers_only(
     cal, cal_text = _json_text(app, world.fl, f"/erp/dashboard/field-calendar?month={month}&tower_mine=0")
     assert "실측 2건, 시공 1건, AS 0건, 출고 전 시공 1건, 전체 시공 2건, 남은 자수 40" in cal_text
     html = cal["data"]["html"]
-    assert '<span class="foms-tower__cal-n">전체 2</span><span class="foms-tower__cal-n">40자</span>' in html
-    assert "전체 = 그날 회사 전체 시공 건수" in html
+    assert '<span class="foms-tower__cal-load is-low"><b>2</b><i>40자</i></span>' in html
+    assert 'class="foms-tower__cal has-load"' in html and "회사 전체 시공 건수 · 남은 자수" in html
     assert [name for name in OTHERS + (OTHER_UNDATED,) if name in cal_text] == []
     _, admin_cal = _json_text(app, world.admin, f"/erp/dashboard/field-calendar?month={month}&tower_mine=0")
-    assert "전체 시공" not in admin_cal and "남은 자수" not in admin_cal and ">전체 " not in admin_cal
+    assert "전체 시공" not in admin_cal and "남은 자수" not in admin_cal and "foms-tower__cal-load" not in admin_cal and "has-load" not in admin_cal
 
 
 def test_tower_base_is_scoped_even_if_a_caller_passes_mine_off(world, app):
