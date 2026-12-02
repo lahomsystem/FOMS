@@ -21,6 +21,7 @@ from foms.services.erp_order_flags import (
 )
 
 logger = logging.getLogger(__name__)
+from foms.services.orders.construction_time_mirror import mirror_construction_time
 from foms.services.orders.drawing_confirm_partial import is_item_cancelled
 from foms.services.partners.notify_listeners import register_partner_construction_date_listener
 from models import OrderEvent, OrderScheduleDate
@@ -673,6 +674,8 @@ def _run_date_sync_flush(session: Any, order_cls: Any) -> None:
     session.info[_CONSTRUCTION_EVENT_GUARD] = True
     try:
         for order in changed_orders:
+            # 시공시간 두 칸(주문 화면 일정 · 출고 화면)을 서로 맞춘다 — 어느 화면에서 바꿔도 같이 보인다.
+            mirror_construction_time(order, session)
             is_new = order in session.new or getattr(order, "id", None) is None
             # 생성(신규·미영속)은 "이전 값"이 없으므로 시공일 이벤트 대상이 아니다.
             allow_event = not reentrant and not is_new
