@@ -4,7 +4,8 @@
 품목은 지우지 않고 ``items[].cancel`` 을 붙이고, 그 품목에만 묶인 최종 도면은
 ``drawing_excluded_files`` 로 옮긴다. REV-00 :func:`execute_order_mutation` 한 transaction
 (ITEM_CANCEL 정책 + If-Match + version bump + idempotency + OrderEvent). 빠진 장의 열린 생산 작업 기록은 같은 tx 에서
-'작업 멈춤'으로 닫는다(사장님 2026-12-02 답 230 ① — ``foms/services/production/item_cancel_stop.py``).
+'작업 멈춤'으로 닫는다(사장님 2026-12-02 답 230 ① — ``foms/services/production/item_cancel_stop.py``). 보안 기록(``security_logs``)
+한 줄도 같은 tx 에 싣는다(답 244 (가) — 막히면 쓰기와 함께 되감겨 줄이 없다).
 """
 from __future__ import annotations
 
@@ -17,6 +18,10 @@ from flask import Blueprint, g, jsonify, request
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import get_db
+# 감사 = log_access(대신 로그인 표지 · detail 정규화 · 감사 행만 되감는 savepoint). api → web 새 import 는 레이어 래칫이 막으므로
+# 같은 패키지의 [수정 시작] · [수정 취소] API(erp_orders_drawing_fix.py)처럼 전달 API 모듈에서 가져온다.
+from foms.api.drawing.erp_orders_drawing import log_access
+from foms.services.audit_message_display import describe_order_action
 from foms.services.common.dashboard_cache import (
     DASHBOARD_FAMILY_CONSTRUCTION,
     DASHBOARD_FAMILY_DRAWING,
@@ -28,6 +33,7 @@ from foms.services.notifications.production_change import (
     apply_production_change_alert,
     finalize_production_change_alert,
 )
+from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.drawing_confirm_partial import (
     CANCEL_SOURCE_AFTER_CONFIRM,
     PartialConfirmError,
@@ -39,6 +45,7 @@ from foms.services.orders.drawing_confirm_partial_view import _REASON_LABELS
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
 from foms.services.orders.revision import RevisionError, execute_order_mutation
 from foms.services.production.item_cancel_stop import stop_excluded_sheets
+from foms.services.production.item_cancel_tag import ITEM_CANCEL_EVENT
 from foms.services.production.part_steps_sync import TRIGGER_ITEM_CANCEL, sync_steps_in_drawing_write
 from models import Order, OrderEvent
 
@@ -58,6 +65,18 @@ def _cancelled_item_names(sd: dict, at_iso: str) -> list[str]:
         if isinstance(cancel, dict) and str(cancel.get("at") or "") == at_iso:
             names.append(str(it.get("product_name") or it.get("name") or "품목").strip())
     return names
+
+
+def _audit(sess, order: Order, user, payload: dict, note: str) -> None:
+    """보안 기록 한 줄(사장님 2026-12-02 답 244 (가)) — 취소 쓰기와 같은 tx(호출자 세션을 넘겨 ``get_db()`` 를 새로 붙이지 않는다).
+
+    글 = "주문 #번호 (고객명) — 확정 뒤 제품 취소: 품목 · 사유". 고객명까지만(``order_audit_context`` — 연락처 · 주소는 안 넣는다).
+    detail = 주문 기록 사건 payload(취소 품목 · 빠진 도면) + 그 표기.
+    """
+    context = order_audit_context(order)
+    log_access(describe_order_action(order_id=order.id, action=ITEM_CANCEL_EVENT, note=note, **context), user.id,
+               auto_commit=False, action=ITEM_CANCEL_EVENT, target_type="order", target_id=int(order.id),
+               detail={**payload, **context}, db=sess)
 
 
 def _hashes(order_id: int, uid: str, reason: str, note: str) -> tuple[str, str]:
@@ -101,14 +120,15 @@ def api_order_item_cancel_after_confirm(order_id: int, uid: str):
         stopped = stop_excluded_sheets(sess, order, dropped, user)
         order.structured_data = sd
         flag_modified(order, "structured_data")
-        sess.add(OrderEvent(order_id=order.id, event_type="ITEM_CANCELLED_AFTER_CONFIRM",
-                            payload=cancel_event_payload(plan, summary), created_by_user_id=user.id))
+        event_payload = cancel_event_payload(plan, summary)
+        sess.add(OrderEvent(order_id=order.id, event_type=ITEM_CANCEL_EVENT, payload=event_payload, created_by_user_id=user.id))
         captured["summary"] = summary
-        # 생산 변경 알림(F-13, 설계서 §7 · 2026-11-09): 생산 단계면 CS·영업·생산 팀마다 row 1 + 폰 push.
-        # merge=False — 60초 합치기가 같은 라벨 row 의 본문을 덧써 품목 2개 중 첫 이름이 사라지고 폰도 안 간다.
         # 사유는 도면 작업실 화면과 같은 한글 표(고객 변심 · 기타 — 사장님 2026-12-02 답 217 ②, 옛 'customer_change'). 메모 글은 안 싣는다.
         names = _cancelled_item_names(sd, at_iso) or [f"{len(plan.cancels)}개"]
         word = _REASON_LABELS.get(reason, "")
+        _audit(sess, order, user, event_payload, ", ".join(names) + (f" · {word}" if word else ""))
+        # 생산 변경 알림(F-13, 설계서 §7 · 2026-11-09): 생산 단계면 CS·영업·생산 팀마다 row 1 + 폰 push.
+        # merge=False — 60초 합치기가 같은 라벨 row 의 본문을 덧써 품목 2개 중 첫 이름이 사라지고 폰도 안 간다.
         detail = ", ".join(names) + " 취소" + (f" · {word}" if word else "")
         try:
             captured["prod_notif"] = apply_production_change_alert(
