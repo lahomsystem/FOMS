@@ -344,3 +344,28 @@ def test_color_is_existing_danger_red_far_from_neighbours_and_no_inline_style():
     head = (ROOT / "templates/partials/shared/layout_head.html").read_text(encoding="utf-8")
     pin = head.split("erp-pro.css') }}?v=", 1)[1].split('"', 1)[0]
     assert pin > "20261129h"
+
+
+def test_card_tag_tap_area_is_44px_but_looks_the_same():
+    """사장님 답 202 "누르는 칸만 넓히기" — 카드의 '불량' 표(링크)는 보이는 크기 그대로, 눈에 안 보이는 누르는 칸만 가로 · 세로 44px 이상.
+
+    되돌리면 실패: 누르는 칸이 없거나 44px 보다 작음 · 보이는 꼴(여백 · 글 크기 · 줄 높이 · 알약)이 바뀜 · 그날 현장 줄의 표(``<span>``, 보이기만)까지
+    넓힘(줄 전체가 이미 주문 링크다) · 캐시 핀을 안 올려 기기에 옛 CSS 가 남음. 옆 표 · 단추를 가리지 않는지는 실화면(폰 390 폭)에서 잰다.
+    """
+    pro = (ROOT / "static/css/foundation/erp-pro.css").read_text(encoding="utf-8")
+    look = _rule(pro, ".foms-defect-tag")
+    for prop in ("display: inline-block", "padding: 2px 8px", "line-height: 1.3", "font-size: calc(12px * var(--foms-fs, 1))"):
+        assert prop in look, prop
+    assert "position: relative" in _rule(pro, "a.foms-defect-tag")  # 넓힌 칸의 기준 = 표 자신
+    hit = _rule(pro, "a.foms-defect-tag::after")
+    for prop in ('content: ""', "position: absolute", "min-width: 44px", "min-height: 44px", "transform: translate(-50%, -50%)"):
+        assert prop in hit, prop
+    assert "background" not in hit and "border" not in hit  # 눈에 안 보인다
+    # 넓힌 칸은 머리 줄의 다른 표 · 단추 밑(머리가 두 줄로 꺾여 이력 단추가 그 자리에 와도 단추가 눌린다) — 겹은 머리 줄 안에서만 나눈다.
+    assert "z-index: -1" in hit
+    assert "isolation: isolate" in _rule(pro, ".foms-queue-card-v2__head:has(> a.foms-defect-tag)")
+    assert "::after" not in _rule(pro, ".foms-tower__field-line > .foms-defect-tag")
+    assert re.findall(r"[^\n{}]*foms-defect-tag::(?:after|before)[^{]*\{", pro) == ["a.foms-defect-tag::after {"]
+    for rel in ("templates/partials/shared/layout_head.html", "templates/partner/layout.html"):
+        pin = (ROOT / rel).read_text(encoding="utf-8").split("erp-pro.css') }}?v=", 1)[1].split('"', 1)[0]
+        assert pin > "20261202d", rel  # 누르는 칸을 더하며 올림(부르는 곳 둘 같은 값)
