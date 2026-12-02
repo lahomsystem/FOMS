@@ -164,6 +164,25 @@
 [data-theme='dark'] .foms-tower__cal-cell .foms-tower__cal-amt.is-tone-yellow { background: #ffd60a; color: #3d2f00; }
 .foms-tower__cal-cell .foms-tower__cal-amt.is-tone-pink,
 [data-theme='dark'] .foms-tower__cal-cell .foms-tower__cal-amt.is-tone-pink { background: #ff9fca; color: #4d0526; }
+/* 프리랜서 달력: 그날 회사 전체 시공 건수 | 남은 자수 — 나눔 알약(사장님 2026-12-02 시안 B). 출고가 알약 바로 아래.
+   왼쪽 = 건수(짙은 바탕), 오른쪽 = 남은 자수(넉넉 청록 · 40 이하 노랑 · 15 미만 분홍). 두 줄이 더 들어가 칸을 14px 키운다. */
+.foms-tower__cal.has-load .foms-tower__cal-cell { height: 116px; }
+.foms-tower__cal.has-load .foms-tower__cal-cell.is-today { height: 122px; }
+.foms-tower__cal-load {
+  display: flex; align-self: stretch; flex-shrink: 0; overflow: hidden; border-radius: 999px; text-align: center; white-space: nowrap;
+  font-size: clamp(8px, 2.45vw, 10px); font-weight: 800; line-height: 16px; letter-spacing: -0.5px; font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 0 0 1px rgba(28, 28, 30, .12);
+}
+.foms-tower__cal-cell .foms-tower__cal-amt + .foms-tower__cal-load { margin-top: 1px; }
+.foms-tower__cal-cell > .foms-tower__cal-counts + .foms-tower__cal-load { margin-top: auto; }
+.foms-tower__cal-load b { flex: 0 0 38%; font-weight: 800; background: #3a3a44; color: #fff; }
+.foms-tower__cal-load b:only-child { flex: 1 1 auto; }
+.foms-tower__cal-load i { flex: 1 1 auto; font-style: normal; background: #d5f2ec; color: #0b6b61; }
+.foms-tower__cal-load.is-low i { background: #fde9b8; color: #7a3a06; }
+.foms-tower__cal-load.is-tight i { background: #ffd9dc; color: #a8000f; }
+.foms-tower__cal-cell.is-past .foms-tower__cal-load { opacity: .6; }
+.foms-tower__cal-load-legend { display: inline-flex; align-items: center; gap: 6px; }
+.foms-tower__cal-load-legend .foms-tower__cal-load { align-self: center; width: 52px; font-size: 10px; }
 
 /* 실측·시공·AS 표지 = 목업 아이콘(줄자·망치·렌치, 두 가지 색). 예전 ▲■● 모양을 대신한다(사용자 2026-10-14).
    마크업은 그대로(<i class="foms-tower__mark ...">) — 배경 그림만 바꿔 화면 전송 바이트가 늘지 않는다. */
