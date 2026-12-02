@@ -31,6 +31,7 @@ from foms.services.orders.drawing_factory import has_second_factory, sheet_facto
 from foms.services.orders.drawing_fix import blocked
 from foms.services.production import mark_crew as mc
 from foms.services.production.factory_constants import FACTORIES, factory_label
+from foms.services.production.item_cancel_tag import cancelled_drawing_keys
 from foms.services.production.part_board import card_item_text, is_part_thumb_image
 from foms.services.production.part_card_state import hand_cell, inspect_block, order_block
 from foms.services.production.part_constants import PART_INSPECT, PRODUCTION_PART_LABELS
@@ -214,8 +215,9 @@ def build_part_sheet(sd: Any, marks: list[Any], part: str, *, hold_active: bool,
         lead: 보는 사람이 보류를 풀 수 있는지 — 보류 까닭 글만 가른다(답 193, 카드 판과 같은 ``order_block``).
 
     Returns:
-        ``{part, label, total, done_n, uses_cards, notice, all, hand_off, hand, rows, keys}`` —
+        ``{part, label, total, done_n, uses_cards, notice, all, hand_off, hand, rows, keys, cancel_keys}`` —
         ``notice`` = 카드를 쓴 파트에 남은 장이 있을 때의 안내(공정 칸 체크 거절 글 그대로, 승인 때 고친 것 2),
+        ``cancel_keys`` = 품목 취소로 빠진 장 key(바뀐 기록 머리 "재단 취소된 도면" — 사장님 2026-12-02 답 235 (다), 작업 시트와 같은 값),
         ``all`` = [모두 완료 처리]를 보일지(아무도 시작하거나 완료하지 않은 파트 · 칸이 꺼짐 · 보류 · 도면 고치는 중 아님 · 도면이
         있는 주문은 늘 거짓 — 사장님 2026-11-27 "도면이 주, 작업 시트는 보기", 창은 도면 1장 이상일 때만 열리니 지금은 늘 거짓), ``hand_off`` = 손으로 통째 체크한 파트(창 머리 한 단추 [모두 완료 취소]로 끈다).
     """
@@ -241,7 +243,7 @@ def build_part_sheet(sd: Any, marks: list[Any], part: str, *, hold_active: bool,
         "all": bool(entries) and not progress["uses_cards"] and not progress["done"] and not ctx["order_block"]
         and not per_sheet_only(sd),
         "hand_off": bool(hand), "hand": hand["text"] if hand else None,
-        "rows": rows, "keys": [entry["key"] for entry in entries],
+        "rows": rows, "keys": [entry["key"] for entry in entries], "cancel_keys": cancelled_drawing_keys(sd),
     }
 
 

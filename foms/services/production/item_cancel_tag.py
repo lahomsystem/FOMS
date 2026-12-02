@@ -10,6 +10,7 @@
 - 작은 칸 표 글(:func:`cancel_short`) — "품목 취소 1"(취소한 품목 수). 태블릿 날짜 탭 · 도면 카드 판의 '제작 완료' · '도면 · 컨펌 기다림'
   작은 칸에서만 쓴다 — 긴 표가 좁은 칸의 '#번호 · 품목'을 가렸다(사장님 2026-12-02 답 230 ② "작은 칸은 표 글을 짧게"). 띠의 "취소 N"(통째
   취소 주문 수)과 낱말을 갈랐다(답 235 (나), 옛 "취소 1"). 큰 줄 · 카드 · PC · 인쇄 시트는 :func:`cancel_tag` 그대로.
+- 취소된 도면 key(:func:`cancelled_drawing_keys`) — 바뀐 기록에서 품목 취소로 빠진 장의 머리를 "재단 취소된 도면"으로(답 235 (다)).
 - '바뀐 것' 줄(:func:`cancel_line`) — 사건 ``ITEM_CANCELLED_AFTER_CONFIRM`` 한 건이 "품목 취소" 한 줄(품목 이름 · 사유). 이벤트 줄이라
   생산 진입 뒤 것만 보인다(D22 그대로).
 - 줄 글(:func:`line_alerts` · :func:`drop_cancel_lines`) — 표가 서는 줄(태블릿 · 폰 날짜 줄 · 남은 공정 · 찾기 줄 · 도면 카드)은 바뀐 글에서
@@ -21,14 +22,22 @@ from __future__ import annotations
 
 from typing import Any, Iterable
 
-from foms.services.orders.drawing_confirm_partial import CANCEL_SOURCE_AFTER_CONFIRM, is_item_cancelled
+from foms.services.orders.drawing_confirm_partial import (
+    CANCEL_SOURCE_AFTER_CONFIRM,
+    EXCLUDE_REASON_ITEM_CANCELLED,
+    EXCLUDE_REASON_ITEM_CANCELLED_AFTER,
+    is_item_cancelled,
+)
 from foms.services.orders.drawing_confirm_partial_view import _REASON_LABELS
 from foms.services.orders.structured_item_uid import item_uid_of
 
 __all__ = [
     "ITEM_CANCEL_EVENT", "ITEM_CANCEL_KIND", "ITEM_CANCEL_LABEL", "cancel_line", "cancel_names", "cancel_short", "cancel_tag",
-    "cancelled_after_confirm", "drop_cancel_lines", "line_alerts",
+    "cancelled_after_confirm", "cancelled_drawing_keys", "drop_cancel_lines", "line_alerts",
 ]
+
+#: 품목 취소로 확정 도면에서 빠진 장의 까닭(확정 창 · 확정 뒤) — '최종 도면에서 뺌'(``not_selected``)은 취소가 아니라 넣지 않는다.
+_CANCEL_EXCLUDE_REASONS = (EXCLUDE_REASON_ITEM_CANCELLED, EXCLUDE_REASON_ITEM_CANCELLED_AFTER)
 
 #: 확정 뒤 품목 취소 사건(``erp_orders_item_cancel`` 이 남긴다) — '바뀐 것'이 읽는 사건 종류에 더한다.
 ITEM_CANCEL_EVENT = "ITEM_CANCELLED_AFTER_CONFIRM"
@@ -54,6 +63,18 @@ def cancelled_after_confirm(sd: Any) -> list[dict[str, Any]]:
 def cancel_names(sd: Any) -> list[str]:
     """확정 뒤 취소한 품목 이름(이름이 없으면 '품목') — 표 글 · 찾기 글이 쓴다."""
     return [_name(it) for it in cancelled_after_confirm(sd)]
+
+
+def cancelled_drawing_keys(sd: Any) -> list[str]:
+    """품목 취소로 확정 도면에서 빠진 장 key(``drawing_excluded_files`` 차례, 쿼리 0) — 바뀐 기록 머리 "재단 취소된 도면"(사장님 2026-12-02
+    답 235 (다) "\"취소된 도면\"으로", 옛 "재단 옛 도면"). 도면이 바뀌어 옛 도면이 된 장은 빠진 목록에 없어 "옛 도면" 그대로.
+
+    작업 시트 자료(``sheet_parts.sheet_part_extras``)와 PC 도면 목록 창 자료(``pc_sheet.build_part_sheet``)가 ``cancel_keys`` 로 싣는다.
+    """
+    raw = sd.get("drawing_excluded_files") if isinstance(sd, dict) else None
+    files = [f for f in raw if isinstance(f, dict)] if isinstance(raw, list) else []
+    keys = (str(f.get("key") or "").strip() for f in files if f.get("excluded_reason") in _CANCEL_EXCLUDE_REASONS)
+    return list(dict.fromkeys(k for k in keys if k))
 
 
 def cancel_tag(names: Iterable[str]) -> str:

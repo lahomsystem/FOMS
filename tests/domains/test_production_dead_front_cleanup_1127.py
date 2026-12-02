@@ -25,8 +25,9 @@ PC = "static/js/production/foms-production-pc-sheet.js"
 PC_WRITE = "static/js/production/foms-production-pc-sheet-write.js"
 CSS = "static/css/contexts/production/sheet.css"
 PIN = "20261127x"
+PC_PIN = "20261202t"  # foms-production-pc-sheet.js — 12-02 t: 바뀐 기록 머리 '취소된 도면'(test_production_cancelled_drawing_log_1202)
 WORDS_PIN = "20261201u"  # 12-01 u: 불량 알리기 Idempotency-Key(불량 모아 보기 ①) · 11-27 z: 바뀐 기록 낱말
-PARTS_PIN = "20261128e"  # 11-28 e: '도면 없음' 카드 주문 [제작 완료] 누름 글 = 서버 글 · 11-28 d: 바뀐 기록 머리 '도면 없음'(test_production_order_card_arrival) · 11-28 c: 담당 고르기 · 조립 없음 낱말 · 11-28 b: 바뀐 기록 겹친 완료 빼기 · 11-28 a: 도면 없는 주문 안내 글(test_production_wording_1127_z1)
+PARTS_PIN = "20261202t"  # 12-02 t: 바뀐 기록 머리 '취소된 도면'(test_production_cancelled_drawing_log_1202) · 11-28 e: '도면 없음' 카드 주문 [제작 완료] 누름 글 = 서버 글 · 11-28 d: 바뀐 기록 머리 '도면 없음'(test_production_order_card_arrival) · 11-28 c: 담당 고르기 · 조립 없음 낱말 · 11-28 b: 바뀐 기록 겹친 완료 빼기 · 11-28 a: 도면 없는 주문 안내 글(test_production_wording_1127_z1)
 
 
 def _read(rel: str) -> str:
@@ -66,14 +67,14 @@ def test_옆_시트_CSS_는_없고_어떤_화면도_그_클래스를_안_만든�
 def test_고친_파일_핀은_싣는_곳마다_같다() -> None:
     sheet = _read("templates/production/sheet.html")
     scripts = _read("templates/production/partials/home_scripts.html")
-    for name in ("foms-production-pc-sheet.js", "foms-production-pc-sheet-write.js"):
-        assert f"js/production/{name}') }}}}?v={PIN}" in sheet, name
+    for name, pin in (("foms-production-pc-sheet.js", PC_PIN), ("foms-production-pc-sheet-write.js", PIN)):
+        assert f"js/production/{name}') }}}}?v={pin}" in sheet, name
     for name, pin in (("foms-production-sheet-parts.js", PARTS_PIN), ("foms-production-sheet-page.js", WORDS_PIN)):  # 11-27 z: 바뀐 기록 낱말 · 공정 칸 알림(test_production_record_words_tone_1127)
         assert f"js/production/{name}') }}}}?v={pin}" in sheet, name
     assert "css/contexts/production/sheet.css') }}?v=20261202q" in sheet  # 11-28 a: 수정 제작 고르기 창 줄
     assert scripts.count(f"foms-production-sheet-parts.js') }}}}?v={PARTS_PIN}") == 2
-    for name in ("foms-production-pc-sheet.js", "foms-production-pc-sheet-write.js"):
-        assert f"js/production/{name}') }}}}?v={PIN}" in scripts, name
+    for name, pin in (("foms-production-pc-sheet.js", PC_PIN), ("foms-production-pc-sheet-write.js", PIN)):
+        assert f"js/production/{name}') }}}}?v={pin}" in scripts, name
     assert "js/production/foms-production-home.js') }}?v=20261201a" in scripts  # 12-01 a: 날짜 줄 [그 외 n건] 펼치기 · 11-29 a: 끊김이면 받은 시각(UI 평가 D1) · 11-28 y: 남은 공정 고른 줄로 굴리기(B3)
     assert f"foms-production-sheet-page.js') }}}}?v={WORDS_PIN}" in _read("templates/production/partials/home_body.html")
     assert f"foms-production-home-steps.js') }}}}?v={PIN}" in _read("templates/production/partials/home_early.html")
