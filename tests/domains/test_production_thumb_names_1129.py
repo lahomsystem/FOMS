@@ -92,8 +92,11 @@ def test_답78_큰_글자에서만_품목_줄_세_줄_100은_한_줄() -> None:
     assert "-webkit-line-clamp: 3; line-clamp: 3;" in _rule(_blocks(parts, TABLET), big)
     assert parts.count(big) == 1  # 가로 터치 덩이 한 곳만 — PC · 세로 · 작게(0.x)는 그대로
     card = (TPL / "home_parts.html").read_text(encoding="utf-8")
-    assert ('<span class="fph-dr__pr pp-item">{% if c.item_spec %}{{ c.item_spec }} · {% endif %}{% if c.item_color %}{{ c.item_color }} · {% endif %}'
-            "{{ c.item_label or '품목 없음' }}</span>") in card  # 순서 "치수 · 색 · 품목 이름"(G3) 그대로
+    # 순서 "치수 · 색 · 품목 이름"(G3) 그대로 — 엣지 카드 색은 맨 위 이름표로 가고 품목 줄에는 숨은 칸(사장님 2026-12-02 답 220 ~ 227),
+    # 판 카드(pp_card)와 남의 공장 카드(답 234)가 같은 줄
+    assert card.count('<span class="fph-dr__pr pp-item">{% if c.item_spec %}{{ c.item_spec }} · {% endif %}{% if c.color %}{% if c.color.text %}'
+                      '<span class="pp-item__c" hidden>{{ c.color.text }} · </span>{% endif %}{% elif c.item_color %}{{ c.item_color }} · {% endif %}'
+                      "{{ c.item_label or '품목 없음' }}</span>") == 2
 
 
 def test_핀() -> None:

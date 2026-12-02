@@ -8,6 +8,7 @@
   파트 미정 카드(시공일 순 · 200장 캡), ``전체`` 면 카드 없이 숫자만(``cards`` None).
 * 카드 = :func:`~foms.services.production.part_board.build_card` 그 dict(보는 사람 = 반장 · 관리자 · 읽기 전용 꼴) + ``part`` ·
   ``part_label`` · ``day_key``. 사람 묶음 카드도 200장 캡(``hidden``). 남의 공장 장(2공장)은 안 든다(판과 같은 공장 판정).
+  엣지 카드는 날짜 판처럼 색 이름표 · 빨간 글(``color`` — 사장님 2026-12-02 답 234), 차례 · "같은 색 N장" 묶음은 없다.
 
 쿼리 0 — 표시 줄 · 판 맥락은 부르는 쪽(:mod:`foms.web.production.home_flow`)이 만들어 넘긴다.
 """
@@ -51,8 +52,9 @@ def _due_order(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def _card(row: dict[str, Any], entry: dict[str, Any], position: tuple[int, int, int], ctx: dict[str, Any], part: str,
           today: datetime.date) -> dict[str, Any]:
     card = pb.build_card(row, entry, position, ctx["slots"], ctx)
-    # 엣지 색 이름표는 날짜 판 · '내 공정'만(사장님 2026-12-02 답 227 "엣지 파트의 '내 공정' 탭 카드에도") — 이 탭은 품목 줄 색 그대로
-    card.update(part=part, part_label=PRODUCTION_PART_LABELS[part], day_key=strip_key(row, today), color=None)
+    # 엣지 카드 색 이름표 · 빨간 글은 이 탭에도(사장님 2026-12-02 답 234) — 차례는 시공일 순 그대로, "같은 색 N장"은 없다(color_runs 를 안 거쳐
+    # 묶음 번호가 빈 글 · 0)
+    card.update(part=part, part_label=PRODUCTION_PART_LABELS[part], day_key=strip_key(row, today))
     return card
 
 

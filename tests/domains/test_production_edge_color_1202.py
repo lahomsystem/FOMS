@@ -4,7 +4,8 @@
   대조군: '화이트색' · '화이트 무광' · 섞인 글 · 아이보리 = 빨강.
 - 빨강 조각: 색이 둘이면 드문 쪽만(화이트 · 메이플 → 메이플), 한 칸에 손으로 여러 색을 적은 글은 쪼개지 않고 통째 빨강.
 - 빈 값: "색은 도면에서 확인해 주세요"(작은 회색 글 — 빨강 아님, 답 222).
-- 엣지만(답 221): 재단 · 조립 · 검수 카드 · '작업 중' 탭 · 남의 공장 카드는 이름표 · 묶음 없음, 품목 줄 · 순서 지금 그대로. 쿼리 수 그대로.
+- 엣지만(답 221): 재단 · 조립 · 검수 카드는 이름표 · 묶음 없음, 품목 줄 · 순서 지금 그대로. 쿼리 수 그대로.
+  ('작업 중' 탭 · 남의 공장 엣지 카드 이름표는 답 234 — test_production_edge_label_more_1202.)
 - 정렬(답 225 · 226): 상태 차례 안에서 넷(정한 차례) → 드문 색 가나다 → 색 둘 → 모르는 장.
 - "같은 색 N장"(답 227): 묶음 첫 카드에만, 한 장이면 없음. 받아 오기 · 내 누름 · 맡아서 판에서 빠질 때 화면이 다시 센다(node).
 - '내 공정' 탭 엣지 카드에도 이름표(묶음 글 없음).
@@ -23,7 +24,7 @@ from foms.services.production.part_board import sort_cards
 from foms.services.production.part_color import GROUP_NONE, GROUP_TWO, card_color, color_rank, color_runs, is_common
 from models import Order, ProductionRun
 from tests.domains.test_production_flow_read import Seed, cohort  # noqa: F401
-from tests.domains.test_production_flow_screen import HOME, HOME_CREW, _body, _node, _page, _post
+from tests.domains.test_production_flow_screen import HOME, _body, _node, _page, _post
 from tests.domains.test_production_home_query_count import _count_queries_and_marks
 from tests.support.production_factory_seed import TABLET, set_cookies
 from tests.support.production_part_claim_seed import HOME_MINE, login, make_user, mark
@@ -199,8 +200,8 @@ def test_다른_파트는_이름표_묶음_없이_지금_그대로(client, cohor
     assert next(c for c in cut if c["key"] == o["eun"].keys[0])["item"] == "W2400 · 바탕 포그그레이 홈바 티크 우드 · 붙박이장1"
 
 
-def test_내_공정_탭_엣지_카드는_이름표만_작업_중_탭은_없음(client, cohort) -> None:
-    edge, _other, lead, o = _board_seed(client)
+def test_내_공정_탭_엣지_카드는_이름표만(client, cohort) -> None:
+    edge, _other, _lead, o = _board_seed(client)
     login(client, edge)
     for key in ("moon", "gaRam"):
         assert mark(client, o[key], 0, "edge", "take", "none").status_code == 200
@@ -208,10 +209,7 @@ def test_내_공정_탭_엣지_카드는_이름표만_작업_중_탭은_없음(c
     screen = mine[mine.index("data-flow-screen"):mine.index('class="pp-overlays"')]
     assert screen.count('<span class="pp-colorhd">') == 2 and '<span class="is-rare">아이보리</span>' in screen
     assert "data-pp-colorn" not in screen and "data-pp-run" not in screen  # 묶음 글은 날짜 판만(이 탭은 주문 묶음 차례 그대로)
-    crew = _page(client, lead, HOME_CREW + "&part=edge")
-    scr = crew[crew.index("data-flow-screen"):crew.index('class="pp-overlays"')]
-    assert scr.count("data-pp-card ") >= 2 and "pp-colorhd" not in scr and "pp-item__c" not in scr  # '작업 중' 탭 = 지금 그대로(여쭐 것)
-    assert "포그 그레이 · 붙박이장1" in scr  # 품목 줄 색 그대로
+    # '작업 중' 탭 · 남의 공장 카드도 이름표(답 234) — test_production_edge_label_more_1202
 
 
 def test_쿼리_수는_다른_파트와_같다(client, cohort) -> None:
@@ -245,7 +243,7 @@ def test_이름표_꼴은_시안대로_22px_굵게_빨강은_경고_토큰_작�
     assert ".pp-grid.is-need .pp-card:has(> .pp-colorhd) > .pp-actbox { grid-row: 6; }" in css
     styles = (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
     scripts = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    assert "parts.css') }}?v=20261202e" in styles and "parts-fresh.js') }}?v=20261202e" in scripts
+    assert "parts.css') }}?v=20261202e" in styles and "parts-fresh.js') }}?v=20261202f" in scripts
     assert scripts.count("foms-production-flow.js') }}?v=20261202e") == 2
 
 

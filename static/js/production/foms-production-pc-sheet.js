@@ -118,7 +118,7 @@
     var sp = window.FomsSheetParts;
     list.hidden = q('[data-foms-pc-sheet-loghead]').hidden = !(sp && sp.renderLog);
     if (list.hidden) { return; }
-    if (ok(r)) { sp.renderLog(list, r.body.data.items || [], (S.data && S.data.keys) || []); return; }
+    if (ok(r)) { sp.renderLog(list, r.body.data.items || [], (S.data && S.data.keys) || [], (S.data && S.data.cancel_keys) || []); return; } // 취소된 도면 머리(답 235 (다))
     list.textContent = '';
     list.appendChild(el('li', '', r && r.status === 0 ? OFFLINE : '기록을 못 불러왔어요. 다시 눌러 주세요.'));
   }

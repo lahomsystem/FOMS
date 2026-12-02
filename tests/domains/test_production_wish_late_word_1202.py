@@ -7,6 +7,9 @@
 
 대조군: 시공일 · 상차일 주문 늦음 글과 마우스 글("희망일까지 일하는 날 1일")은 그대로, 늦음 글 밖 "희망 12/3"(PC 시공일 칸 ·
 작업 시트 · 인쇄지 · '남은 공정' — ``wish_text`` 를 남은 날 말 없이 부른 곳)도 그대로. 이름은 지어낸 값이다.
+
+지난 날은 날을 앞으로(사장님 2026-12-02 답 235 (가), 글자 그대로 "(가) 날을 앞으로" — 질문 창 설명 "늦음 — 희망 3일 지남 11/29" →
+"늦음 — 희망 11/29, 3일 지남"): "늦음 — 희망 11/29, 3일 지남, 아직 재단 단계". 오늘 · 내일 · D-n 은 그대로("희망 내일 12/3").
 """
 from __future__ import annotations
 
@@ -39,11 +42,22 @@ def test_wish_late_line_has_day_word_again():
     assert production_late_view(_wish_row(D(2026, 12, 4)), WED)["line"] == "늦음 — 희망 D-2 12/4, 아직 시작 전"
     assert production_late_view(_wish_row(D(2026, 12, 3), "재단 중"), WED)["line"] == "늦음 — 희망 내일 12/3, 아직 재단 단계"
     past = production_late_view(_wish_row(D(2026, 11, 29), "재단 중"), WED)
-    assert past["line"] == "늦음 — 희망 3일 지남 11/29, 아직 재단 단계"
+    assert past["line"] == "늦음 — 희망 11/29, 3일 지남, 아직 재단 단계"  # 답 235 (가) — 옛: "늦음 — 희망 3일 지남 11/29, 아직 재단 단계"
     assert past["tip"] == "희망일 3일 지남"  # 마우스 글 그대로
     assert production_late_view(_wish_row(D(2026, 12, 3)), WED)["tip"] == "희망일까지 일하는 날 1일"
     assert wish_text({"k": "희망일", "md": "12/3"}, "내일") == "희망 내일 12/3"  # 남은 날 말은 늦음 글만 넘긴다
     assert wish_text({"k": "상차", "md": "12/3"}, "내일") == "" and wish_text(None, "내일") == ""
+
+
+def test_past_wish_late_line_puts_day_first_235():
+    """답 235 (가) "날을 앞으로" — 지난 날만 "희망 11/29, 3일 지남". 어느 자리 글이 뒤에 붙어도 같은 꼴, 오늘 · 내일 · D-n 은 그대로."""
+    assert wish_text({"k": "희망일", "md": "11/29"}, "3일 지남") == "희망 11/29, 3일 지남"  # 옛: "희망 3일 지남 11/29"
+    assert production_late_view(_wish_row(D(2026, 11, 29)), WED)["line"] == "늦음 — 희망 11/29, 3일 지남, 아직 시작 전"
+    assert production_late_view(_wish_row(D(2026, 12, 1), "보류"), WED)["line"] == "늦음 — 희망 12/1, 1일 지남, 아직 재단에서 보류"
+    # 대조군 — 지나지 않은 날은 남은 날 말이 날 앞(답 219 그대로) · 지난 상차일 글도 그대로
+    assert wish_text({"k": "희망일", "md": "12/2"}, "오늘") == "희망 오늘 12/2"
+    assert wish_text({"k": "희망일", "md": "12/4"}, "D-2") == "희망 D-2 12/4"
+    assert production_late_view(_wish_row(D(2026, 11, 29), "재단 중", kind="상차"), WED)["line"] == "늦음 — 상차 3일 지남, 아직 재단 단계"
 
 
 def test_control_build_and_load_lines_and_plain_wish_text_keep_words():
@@ -67,3 +81,16 @@ def test_wish_late_line_on_tablet_row_and_pc_status_cell(client):
     cell = _cell(_pane(client, _iso(1)), oid)
     assert f"<small>늦음 — 희망 내일 {_md(1)}, 아직 시작 전</small>" in cell
     assert cell.count("희망 내일") == 1 and f"희망 {_md(1)}" in cell  # ① 칸 날 글은 "희망 12/3" 그대로
+
+
+def test_past_wish_late_line_on_tablet_row_and_pc_status_cell_235(client):
+    """답 235 (가) — 희망일이 지난 협력사 주문('지난 7일' 장): 태블릿 날짜 줄 · PC 상태 칸이 같은 새 글 "희망 11/29, 3일 지남"."""
+    _login(client, lead=True)
+    oid = _order("협력지남가짜", None, partner_org_id=_partner(), wish=_iso(-3))
+    row = _day_row(_pane(client, "recent"), oid)
+    late = re.search(r'<small class="is-late">(.*?)</small>', row, re.S).group(1)
+    assert late == f"늦음 — 희망 {_md(-3)}, 3일 지남, 아직 시작&nbsp;전"  # 옛: "늦음 — 희망 3일 지남 11/29, 아직 시작&nbsp;전"
+    for k, v in PC.items():
+        client.set_cookie(k, v, domain="localhost")
+    cell = _cell(_pane(client, "recent"), oid)
+    assert f"<small>늦음 — 희망 {_md(-3)}, 3일 지남, 아직 시작 전</small>" in cell

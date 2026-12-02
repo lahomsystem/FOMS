@@ -163,7 +163,8 @@
     var holderName = item.holder_name && item.holder_name !== who ? '(' + item.holder_name + ' 대신)' : '';
     return [who, holderName, item.word || KIND[item.kind] || item.kind].filter(Boolean).join(' ') + t; // word = 서버가 준 낱말(조립 없음 · 조립 없음 취소 · 수정 제작)
   }
-  function renderLog(list, items, keys) {
+  // gone = 품목 취소로 확정 도면에서 빠진 장 key(서버 cancel_keys) — 머리 '취소된 도면', 그 밖 지금 도면에 없는 장은 '옛 도면'(사장님 12-02 답 235 (다))
+  function renderLog(list, items, keys, gone) {
     var groups = {};
     var order = [];
     items.forEach(function (it) {
@@ -181,7 +182,7 @@
       var parts = g.split('|');
       var no = keys.indexOf(parts[1]);
       var head = (LABELS[parts[0]] || parts[0]) + (parts[1] === '@order' ? ' 도면 없음' // '도면 없음' 카드(key @order — 카드 글 그대로)
-        : parts[1] ? (no >= 0 ? ' 도면 ' + (no + 1) + '/' + keys.length : ' 옛 도면') : ' 칸');
+        : parts[1] ? (no >= 0 ? ' 도면 ' + (no + 1) + '/' + keys.length : (gone || []).indexOf(parts[1]) >= 0 ? ' 취소된 도면' : ' 옛 도면') : ' 칸');
       var prev = null;
       var text = groups[g].map(function (it) { var s = line(it, prev); prev = kst(it.at) || prev; return s; }).join(' → ');
       var li = document.createElement('li');
@@ -205,14 +206,14 @@
     wait.textContent = '불러오는 중…';
     list.appendChild(wait);
     var url = '/api/production/part-history?order_id=' + encodeURIComponent(page.getAttribute('data-order-id') || '');
-    var keys = ((data(page) || {}).keys) || [];
+    var d = data(page) || {};
     try {
       fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
         .then(function (res) { return res.json().catch(function () { return null; }); })
         .then(function (body) {
           if (!body || body.success !== true) { wait.textContent = (body && body.error) || '기록을 못 불러왔어요. 다시 눌러 주세요.'; return; }
           list.setAttribute('data-loaded', '1');
-          renderLog(list, (body.data && body.data.items) || [], keys);
+          renderLog(list, (body.data && body.data.items) || [], d.keys || [], d.cancel_keys || []);
         })
         .catch(function () { wait.textContent = '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.'; });
     } catch (e) { wait.textContent = '기록을 못 불러왔어요. 다시 눌러 주세요.'; }
