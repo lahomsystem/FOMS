@@ -6,6 +6,7 @@
  *  · 열 때 GET 두 번: /api/production/part-sheet(상태 · 사람마다 줄 글 · 바뀜 · 막힘 — 서버 글 그대로) · /api/production/part-history(작업 시트와
  *    같은 글, sheet-parts renderLog). [고치기] 켬(data-edit) + 서버 can_write + 쓰기 파일이 있을 때만 단추([완료 처리] · [완료 취소] ·
  *    손 체크 [모두 완료 취소] · "제작 완료할까요?"). 누르면 다시 받아 바뀐 줄만 다시 그리고 뒤의 PC 줄 칸 · 상태 칸을 서버 매크로 HTML 로 바꿔 끼운다.
+ *    엣지 창은 줄 맨 위에 색 이름표(서버 r.color — 사장님 12-02 답 239 (가), 아래 colorNode).
  *  · 창 = 공용 사유 시트 겉틀(home_pc_sheet.html). Esc · 초점 가둠 · 닫으면 누른 칸으로(손 체크 확인 창이 위면 키는 그 창 몫). 셸 조각 교체로
  *    다시 실행돼도 화면마다 한 번(data-foms-pc-sheet-bound), 문서 키 리스너는 한 번. 쓰고 닫으면 쓰기 파일이 작업 시트 공정 줄을 서버 값으로. */
 (function () {
@@ -48,6 +49,14 @@
   }
 
   // ── 그리기 — 서버 글을 textContent 로만(HTML 은 서버 매크로가 그린 줄 칸뿐) ──
+  // 엣지 창만 줄 맨 위 색 이름표(사장님 12-02 답 239 (가)) — 판정은 서버 r.color(part_color, 태블릿 엣지 카드 pp_color 와 같은 자료 · 같은 글):
+  // 네 색 밖은 빨간 글(is-rare), 색이 없으면 작은 회색 안내 글. 차례 · "같은 색 N장"은 없다
+  function colorNode(c) {
+    var p = el('p', 'fpc-sheet__color' + (c.segs.length ? '' : ' is-none'));
+    var b = p.appendChild(el('b', '', c.segs.length ? null : '색은 도면에서 확인해 주세요'));
+    c.segs.forEach(function (s, i) { if (i) { b.appendChild(document.createTextNode(' · ')); } b.appendChild(el('span', s.rare ? 'is-rare' : '', s.text)); });
+    return p;
+  }
   function picNode(r) {
     var pic = Object.assign(el('a', 'fpc-sheet__pic' + (r.thumb ? '' : ' is-file')), { href: r.view_url || '#', target: '_blank', rel: 'noopener' });
     pic.setAttribute('aria-label', r.label + ' 크게 보기');
@@ -66,6 +75,7 @@
     li.setAttribute('data-key', r.key);
     li.appendChild(picNode(r));
     var main = el('div', 'fpc-sheet__main');
+    if (r.color) { main.appendChild(colorNode(r.color)); }
     var nm = main.appendChild(el('p', 'fpc-sheet__nm'));
     nm.appendChild(el('b', '', r.label));
     nm.appendChild(el('span', '', r.item));
