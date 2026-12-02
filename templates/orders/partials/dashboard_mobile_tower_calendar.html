@@ -5,7 +5,7 @@
    - 띠 = 주마다 SVG 한 장(wx_timeline_band → foms/services/orders/calendar_weather_timeline.py). 6시간 칸 날씨가
      바뀌는 시각에서 이어지고, 비·눈은 기상청 강수강도 단계대로. 그림은 화면 그릴 때 만든다(지금 선 = 지금 시각).
    - 범례는 이 달 띠에 나오는 날씨만(cal.wx_legend). 금액 색(tone)은 출고가 알약에만. #}
-<div class="foms-tower__cal" data-foms-cal data-month="{{ cal.month }}">
+<div class="foms-tower__cal{% if cal.company %} has-load{% endif %}" data-foms-cal data-month="{{ cal.month }}">
   {% if cal.wx_legend %}{{ wx_timeline_defs(cal.wx_legend) }}{% endif %}
   {# 사진 출처 줄은 화면에서 뺐다(사용자 2026-10-14). 출처는 title(길게 누르기·마우스 올리기)과 calendar_month_photos.py 에 남긴다. #}
   <div class="foms-tower__cal-hero foms-cal-photo-{{ cal.photo.month }}"{% if cal.photo.credit %} title="{{ cal.photo.credit }}"{% endif %}>
@@ -63,6 +63,8 @@
           <span class="foms-tower__cal-head"><span class="foms-tower__cal-date">{{ c.day }}</span>{% if c.unshipped %}<span class="foms-tower__cal-risk"></span>{% endif %}{% if c.t_max_label or c.t_min_label %}<span class="foms-tower__cal-temp">{% if c.t_max_label %}<b class="is-max">{{ c.t_max_label }}</b>{% endif %}{% if c.t_min_label %}<b class="is-min">{{ c.t_min_label }}</b>{% endif %}</span>{% endif %}</span>
           <span class="foms-tower__cal-counts">{% if c.measure %}<span class="foms-tower__cal-n foms-tower__cal-n--measure"><i class="foms-tower__mark foms-tower__mark--measure"></i>{{ c.measure }}</span>{% endif %}{% if c.construction %}<span class="foms-tower__cal-n foms-tower__cal-n--construction"><i class="foms-tower__mark foms-tower__mark--construction"></i>{{ c.construction }}</span>{% endif %}{% if c.as_count %}<span class="foms-tower__cal-n foms-tower__cal-n--as"><i class="foms-tower__mark foms-tower__mark--as"></i>{{ c.as_count }}</span>{% endif %}</span>
           {%- if c.amount_label %}<span class="foms-tower__cal-amt{% if c.tone %} is-tone-{{ c.tone }}{% endif %}">{{ c.amount_pill }}</span>{% endif -%}
+          {#- 프리랜서만: 그날 회사 전체 시공 건수 | 남은 자수(나눔 알약 — 사장님 2026-12-02 시안 B). 지난 날은 건수만. -#}
+          {%- if cal.company and (c.all_construction or c.units_left is not none) %}<span class="foms-tower__cal-load{% if c.load_tone %} is-{{ c.load_tone }}{% endif %}"><b>{{ c.all_construction }}</b>{% if c.units_left is not none %}<i>{{ c.units_left }}자</i>{% endif %}</span>{% endif -%}
         </button>
         {%- else -%}
         <span class="foms-tower__cal-cell is-out is-c{{ c.dow + 1 }}" aria-hidden="true"></span>
@@ -77,6 +79,7 @@
         {% for k, label in cal.wx_legend %}<i class="foms-tower__wx-chip wx-k-{{ k }}">{{ label }}</i>{% endfor %}
       </span>
       <span><i class="foms-tower__cal-legend-dot" aria-hidden="true"></i>오늘·내일 시공 중 출고 전 있음</span>
+      {% if cal.company %}<span class="foms-tower__cal-load-legend"><span class="foms-tower__cal-load is-ok"><b>8</b><i>91자</i></span>회사 전체 시공 건수 · 남은 자수</span>{% endif %}
       {% if cal.colors and cal.colors.enabled and (cal.yellow_label or cal.pink_label) %}
         <span class="foms-tower__cal-legend-tones">
           {% if cal.colors.yellow_from is not none %}<span class="foms-tower__tone-pill is-yellow">{{ cal.yellow_label }}+</span>{% endif %}

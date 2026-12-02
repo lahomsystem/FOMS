@@ -10,6 +10,8 @@ import logging
 import re
 from typing import Any
 
+from sqlalchemy import and_, or_
+
 from foms.services.erp_order_flags import is_erp_order_record
 from foms.services.erp_template_filters import item_spec_w300_value
 from foms.services.order_date_sync import _normalize_date_str
@@ -18,6 +20,21 @@ from foms.services.orders.drawing_confirm_partial import active_items, drop_canc
 logger = logging.getLogger(__name__)
 
 AS_SHIPMENT_STATUSES = ('AS', 'AS_RECEIVED', 'AS_COMPLETED')
+
+
+def shipment_dashboard_order_scope():
+    """출고 대시보드 상단 패널·목록에 포함되는 주문 범위(SQL 조건) — 출고 화면과 모바일 달력 남은 자수가 같이 쓴다."""
+    from models import Order
+
+    return or_(
+        Order.is_erp_order == True,  # noqa: E712
+        Order.status.in_(AS_SHIPMENT_STATUSES),
+        and_(
+            Order.is_erp_order == False,  # noqa: E712
+            Order.scheduled_date != None,  # noqa: E711
+            Order.scheduled_date != '',
+        ),
+    )
 
 _ISO_DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 
