@@ -2,7 +2,7 @@
 // tests/domains/test_production_multi_holder_board.py 가 부른다. want = argv[3] {steps: [...], posts: [서버 답…], gets: [서버 답…]}.
 // 판 JS 아홉(viewer → claim → modal → cancel → crew → give → finish → near → parts, 받아 오기 sync 는 want.sync 일 때)을 차례로 싣고 steps 를 차례로 한다:
 //   {do:'parity'} 모든 카드의 서버 단추 칸 ↔ JS 가 다시 그린 단추 칸 · {do:'click', key, act} 카드 단추 · {do:'modal'} 창 모습 ·
-//   {do:'notice', key} 넘김 말풍선 누름 ·
+//   {do:'notice', key} 넘김 말풍선 누름 · {do:'plan', key, act} 창 글 계획만(FomsPartsModal.plan — 창은 안 연다) ·
 //   {do:'run'} 실행 단추 · {do:'choice', text} 관리자 고르기 · {do:'who', index} 사람 고르기 · {do:'card', key} 카드 모습 · {do:'sync'} 받아 오기 한 번 ·
 //   {do:'timers'} 미뤄 둔 일(창 잠금 풀기 등)을 지금 돌림 · {do:'answer'} 붙잡아 둔 미리 보기 답을 지금 보냄 ·
 //   {do:'bulk'} 판 머리 일괄 단추([남은 N장 모두 기본] · 조립 [… 모두 조립 없음]) · {do:'head'} 판 머리 글("안 본 도면 3장" · "미정 도면 없어요").
@@ -231,6 +231,8 @@ function counts() {
     } else if (s.do === 'status') { // 알림 칸 글 · 꼴(누른 카드 가까이 · 6초 뒤 숨김 — 2026-11-29 D7)
       const box = body.querySelector('[data-foms-home-status]');
       out.push({ do: 'status', status: text(box), status_cls: box.getAttribute('class') });
+    } else if (s.do === 'plan') { // 창 글 계획만(창은 안 연다) — 판에 누를 단추가 없는 계획(남의 장 [시작 취소] 창 제목, 2026-12-02 답 212)
+      out.push({ do: 'plan', plan: ctx.FomsPartsModal.plan(s.act, cardOf(s.key)) });
     } else if (s.do === 'close') {
       click(modal.querySelector('[data-pp-modal-close]'));
       out.push({ do: 'close', hidden: modal.hidden });

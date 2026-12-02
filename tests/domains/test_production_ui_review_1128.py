@@ -153,7 +153,7 @@ def test_b2_tablet_phone_and_pc_say_assemble_undecided_only_when_nobody_holds(cl
 def test_b3_panel_still_picks_the_first_unblocked_row() -> None:
     # 사장님 답은 "고른 줄로 굴리기" 하나 — 판이 고르는 줄은 그대로(평가자 둘째 안 '막힌 첫 줄도 고름'은 안 함, 11-28 밤 23).
     # 판이 목록 밖 줄을 고르면 아래 reveal 이 그 줄로 굴린다.
-    cards = {"kind": "cards", "text": "재단 0/3 · 3장 미완료", "why": "도면이 있는 주문은 도면 화면에서 완료해 주세요.", "code": "STEP_PER_SHEET"}
+    cards = {"kind": "cards", "text": "재단 0/3 · 3장 미완료", "why": "도면이 있는 주문은 [도면으로 보기]에서 완료해 주세요.", "code": "STEP_PER_SHEET"}
     first = dict(step_row(1), step_block=cards)
     revise = dict(step_row(5), revise_block={"kind": "revise", "text": "도면 고치는 중", "why": "", "code": "DRAWING_REVISING"})
     queues = {"queues": [{"key": "cut", "label": "재단", "rows": [first, step_row(2, hold=True), step_row(3)]},

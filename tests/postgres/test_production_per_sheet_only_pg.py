@@ -8,7 +8,7 @@ from __future__ import annotations
 from models import Order, OrderEvent, ProductionRun
 from tests.postgres.test_production_part_marks_race_pg import _SEQ, _session, _user, pg_app  # noqa: F401  # pg_app = 고정물
 
-MSG = "도면이 있는 주문은 도면 화면에서 완료해 주세요."
+MSG = "도면이 있는 주문은 [도면으로 보기]에서 완료해 주세요."
 
 
 def _seed(pg_engine, n: int):
