@@ -326,14 +326,17 @@ def test_주문_통째_취소는_지금_그대로_표를_겹치지_않는다(sce
     assert "<b>주문 취소</b>" in tomb and "품목 취소" not in tomb
 
 
-def test_PC_줄은_표_없이_바뀐_글로(scene) -> None:
-    """PC 날짜 줄은 품목 취소 표를 안 붙이고 바뀐 글 "품목 취소 화장대"(확인 전만) — 시안은 태블릿 · 폰만 그렸다(PC 표는 여쭐 것).
-    PC '수정 제작' 표(답 201)와 같이 서는 것은 test_production_item_cancel_tag_merge_1202."""
+def test_PC_날짜_줄은_표_찾기_줄은_바뀐_글(scene) -> None:
+    """PC 날짜 줄은 품목 칸 맨 앞 '화장대 취소' 표 · 바뀐 글에서 품목 취소 줄을 뺀다(사장님 답 218 "PC 날짜 줄"). PC 찾기 줄은 고르지 않아
+    표 없이 바뀐 글 "품목 취소 화장대"(확인 전만) 그대로. 작은 줄 · 내 공정은 test_production_item_cancel_more_1202."""
     client, oid, lead = scene["client"], scene["oid"], scene["lead"]
     _cancel(client, scene["sales"], oid)
     html = _get(client, lead, HOME + f"?day={_iso(2)}&view=day", PC)
     row = html.split(f'data-foms-home-dayrow="{oid}"', 1)[1].split('<div class="fpc-r', 1)[0]
-    assert '<span class="fpc-cl">품목 취소 화장대</span>' in row and "fph-rwk" not in row
+    assert '<span class="fpc-pr"><em class="fph-rwk">화장대 취소</em> 붙박이장, 드레스룸' in row and "품목 취소" not in row
+    found = _get(client, lead, HOME + "?tab=all", PC)
+    job = found.split(f'data-foms-home-dayrow="{oid}"', 1)[1].split('<div class="fpc-r', 1)[0]
+    assert '<span class="fpc-cl">품목 취소 화장대 · 영업 영업서가짜 · 방금</span>' in job and "fph-rwk" not in job
 
 
 def test_둘_취소면_외_1(scene) -> None:

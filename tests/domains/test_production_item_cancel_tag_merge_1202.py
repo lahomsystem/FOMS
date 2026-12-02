@@ -3,8 +3,8 @@
 - '내 공정' 다시 시작 카드(답 197): 빨간 "도면 바뀜" 표는 없고(단추 글과 같은 말) 품목 취소 표 "화장대 취소"는 붙는다.
   같은 장 날짜 판 카드는 "도면 바뀜" · "화장대 취소" 둘 다.
 - 희망일로 놓인 협력사 주문(답 200): 날짜 줄 · 남은 공정 줄에 "희망 12/3"과 품목 취소 표가 같이 선다.
-- PC 날짜 줄 '수정 제작' 표(답 201): 그 줄 품목 칸 '수정 제작' 표와 바뀐 글 "품목 취소 화장대"가 같이 선다(PC 에는 품목 취소 표를 안
-  붙인다). 태블릿 줄은 '수정 제작' · '화장대 취소' 두 표.
+- PC 날짜 줄 '수정 제작' 표(답 201): 그 줄 품목 칸에 '수정 제작' · '화장대 취소' 두 표(답 218 "PC 날짜 줄" — 바뀐 글에서는 품목 취소 줄을
+  뺀다). 태블릿 줄도 두 표.
 
 되돌리면 실패: 다시 시작 카드에 "도면 바뀜"이 돌아옴 · 품목 취소 표가 빠짐 · 희망 글이 '시공일 없음'으로 · PC '수정 제작' 표나 바뀐 글이
 빠짐. 이름은 모두 지어낸 값이다.
@@ -81,14 +81,16 @@ def test_희망일_주문_줄에_희망_글과_품목_취소_표(client) -> None
     assert f"<span>{TAG} 붙박이장, 드레스룸 · 화이트 오크</span>" in _qrow(steps, oid)  # 답 204
 
 
-def test_PC_줄_수정_제작_표와_품목_취소_바뀐_글(client) -> None:
+def test_PC_줄_수정_제작_표와_품목_취소_표(client) -> None:
     lead, sales = _user("반장가짜", lead=True), _user("영업서가짜", team="SALES", role="MANAGER")
     oid, _keys = _order("수정취소가짜")
     _edit(oid, lambda _o, sd: sd["production"].update(rework={"active": True, "count": 1, "reason": "문짝 흠", "by_name": "반장가짜"}))
     _cancel(client, sales, oid)
     pc = _get(client, lead, HOME + f"?day={_iso(2)}&view=day", PC)
     row = pc.split(f'data-foms-home-dayrow="{oid}"', 1)[1].split('<div class="fpc-r', 1)[0]
-    assert '<span class="fpc-pr"><em class="fph-rwk">수정 제작</em> 붙박이장, 드레스룸' in row  # 답 201
-    assert '<span class="fpc-cl">품목 취소 화장대</span>' in row and "화장대 취소" not in row  # 답 204 — PC 는 바뀐 글로
+    assert ('<span class="fpc-pr"><em class="fph-rwk">수정 제작</em> <em class="fph-rwk">화장대 취소</em> 붙박이장, 드레스룸'
+            in row)  # 답 201 · 답 218
+    head = pc.split(f'" data-foms-home-dayrow="{oid}"', 1)[0].rsplit('<div class="fpc-r', 1)[1]
+    assert "is-chg" in head and "품목 취소" not in row  # 확인 전 빨간 줄 그대로 · 같은 말은 한 번
     tablet = _pr(_day_row(_get(client, lead, HOME + f"?day={_iso(2)}&view=day"), oid))
     assert tablet.startswith('<em class="fph-rwk">수정 제작</em> ' + TAG + " 붙박이장, 드레스룸")  # 태블릿 · 폰은 두 표

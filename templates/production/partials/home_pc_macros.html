@@ -31,9 +31,12 @@ data-foms-home-job data-day="{{ r.day_key }}" data-view="{{ r.home_view }}" data
    바뀐 글 뒤 [그 외 n건](home_date_macros.fph_more_btn, 사장님 2026-12-01)은 이름 링크 밖 단추라 줄 덮개 위(z-index)에서 눌리고,
    누르면 바로 아래에 나머지가 같은 빨간 글로 한 줄씩(.fpc-more).
    rework=True(날짜 탭 만들 것 줄)면 수정 제작 중인 주문(r.rework_active — 작업 시트 머리 '수정 제작 n회'와 같은 판정)의 품목 칸 맨 앞에 빨간
-   작은 표 '수정 제작'(태블릿 · 폰 날짜 줄과 같은 표 · 같은 빨강 값 — 사장님 2026-12-02 답 201, pc.css .fpc-pr em.fph-rwk). #}
-{% macro _who(r, spec=True, deadline=False, rework=False) -%}
-<span class="fpc-who">{% if r.home_pre %}<span class="fpc-nm"><b>{{ r.customer_name }}</b><small>#{{ r.id }}</small></span>{% else %}<a class="fpc-nm" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}"><b>{{ r.customer_name }}</b><small>#{{ r.id }}</small></a>{% endif %}<span class="fpc-pr">{% if rework and r.rework_active %}<em class="fph-rwk">수정 제작</em> {% endif %}{{ r.v3_product_label or '품목 없음' }}{% if spec and r.v3_spec_display %} · {{ r.v3_spec_display }}{% endif %}{% if spec and r.v3_material %} · {{ r.v3_material }}{% endif %}</span>{% if r.has_changes %}<span class="fpc-cl">{{ r.change_head }}{{ fph_more_btn(r) }}</span>{% if r.change_more %}<span class="fpc-more" data-foms-home-more-list hidden>{% for t in r.change_more %}<span class="fpc-cl">{{ t }}</span>{% endfor %}</span>{% endif %}{% endif %}{% if r.home_pre %}{% if r.dw_people.parts %}<span class="fpc-why">{% for p in r.dw_people.parts %}{% if not loop.first %} · {% endif %}<span>{{ p }}</span>{% endfor %}</span>{% endif %}{% elif r.home_view == 'wait' and r.dw_blocker %}<span class="fpc-why">{{ fph_why(r, deadline) }}</span>{% endif %}</span>
+   작은 표 '수정 제작'(태블릿 · 폰 날짜 줄과 같은 표 · 같은 빨강 값 — 사장님 2026-12-02 답 201, pc.css .fpc-pr em.fph-rwk).
+   cancel=True(날짜 탭 줄 — 만들 것 줄 · 기다림 · 제작 완료 작은 줄)면 품목 하나만 확정 뒤 취소된 주문(r.item_cancel_tag)의 품목 칸 맨 앞('수정 제작'
+   뒤)에 같은 꼴 빨간 표 '화장대 취소'(사장님 2026-12-02 답 218 "PC 날짜 줄" · "제작 완료 · 기다림 작은 칸" — 확인 뒤에도 남음). 그 줄 바뀐 글은
+   품목 취소 줄을 뺀 것(pc_view.attach_pc_rows tag_slot — 같은 말 두 번 금지). PC 찾기 · 내 공정 줄은 표 없이 바뀐 글 그대로. #}
+{% macro _who(r, spec=True, deadline=False, rework=False, cancel=False) -%}
+<span class="fpc-who">{% if r.home_pre %}<span class="fpc-nm"><b>{{ r.customer_name }}</b><small>#{{ r.id }}</small></span>{% else %}<a class="fpc-nm" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}"><b>{{ r.customer_name }}</b><small>#{{ r.id }}</small></a>{% endif %}<span class="fpc-pr">{% if rework and r.rework_active %}<em class="fph-rwk">수정 제작</em> {% endif %}{% if cancel and r.item_cancel_tag %}<em class="fph-rwk">{{ r.item_cancel_tag }}</em> {% endif %}{{ r.v3_product_label or '품목 없음' }}{% if spec and r.v3_spec_display %} · {{ r.v3_spec_display }}{% endif %}{% if spec and r.v3_material %} · {{ r.v3_material }}{% endif %}</span>{% if r.has_changes %}<span class="fpc-cl">{{ r.change_head }}{{ fph_more_btn(r) }}</span>{% if r.change_more %}<span class="fpc-more" data-foms-home-more-list hidden>{% for t in r.change_more %}<span class="fpc-cl">{{ t }}</span>{% endfor %}</span>{% endif %}{% endif %}{% if r.home_pre %}{% if r.dw_people.parts %}<span class="fpc-why">{% for p in r.dw_people.parts %}{% if not loop.first %} · {% endif %}<span>{{ p }}</span>{% endfor %}</span>{% endif %}{% elif r.home_view == 'wait' and r.dw_blocker %}<span class="fpc-why">{{ fph_why(r, deadline) }}</span>{% endif %}</span>
 {%- endmacro %}
 
 {% macro _by(r) -%}
@@ -72,7 +75,7 @@ data-foms-home-job data-day="{{ r.day_key }}" data-view="{{ r.home_view }}" data
 <div class="fpc-r{{ _row_class(r) }}" data-foms-home-dayrow="{{ r.id }}"{% if job %} {{ _job_attrs(r) }}{% endif %}>
   {{ pc_due_cell(r) }}
   {{ pc_status(r) }}
-  {{ _who(r, rework=rework) }}
+  {{ _who(r, rework=rework, cancel=rework) }}
   {{ pc_steps(r, sheet) }}
   {{ _by(r) }}
   <span class="fpc-dw{% if r.fac_dw %} is-split{% endif %}">{% if r.fac_dw %}{% for l in r.fac_dw.lines %}<span class="fph-fac{% if l.me %} is-me{% endif %}">{{ l.label | factory_chips }} {{ l.n }}장{% if l.done %} <b class="is-ok">완료</b>{% endif %}</span>{% endfor %}{% else %}{{ r.drawing_label }}{% endif %}</span>
@@ -80,11 +83,11 @@ data-foms-home-job data-day="{{ r.day_key }}" data-view="{{ r.home_view }}" data
 {% endmacro %}
 
 {# 작은 줄(도면 · 컨펌 기다림 · 제작 완료 · 곧 올 것) = 네 칸(시공일 · 상태 · 손님/품목 · 발주/담당). 시공일 칸은 큰 줄과 같은 자리 · 같은 꼴. #}
-{% macro pc_mini(r, job=False, deadline=False) %}
+{% macro pc_mini(r, job=False, deadline=False, cancel=False) %}
 <div class="fpc-r fpc-r--mini{{ _row_class(r) }}" data-foms-home-dayrow="{{ r.id }}"{% if job %} {{ _job_attrs(r) }}{% endif %}>
   {{ pc_due_cell(r) }}
   {{ pc_status(r) }}
-  {{ _who(r, spec=False, deadline=deadline) }}
+  {{ _who(r, spec=False, deadline=deadline, cancel=cancel) }}
   {{ _by(r) }}
 </div>
 {% endmacro %}

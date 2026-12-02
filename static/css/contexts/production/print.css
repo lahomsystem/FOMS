@@ -23,6 +23,9 @@
 .foms-print__spec th { background: #f1f3f5; font-size: 12px; }
 .foms-print__spec .is-num { text-align: right; white-space: nowrap; }
 .foms-print__box-cell { width: 44px; text-align: center; }
+/* 확정 뒤 취소한 품목 줄(사장님 2026-12-02 답 218) — 치수 그대로 검은 두 줄 긋기 + 확인 칸 '취소' 글(흑백 인쇄에서도 읽힌다) */
+.foms-print__spec tr.is-x td:not(.foms-print__box-cell) { color: #4b525d; text-decoration: line-through 2px #111; }
+.foms-print__spec tr.is-x .foms-print__box-cell b { font-size: 13px; font-weight: 800; }
 .foms-print__box { display: inline-block; width: 16px; height: 16px; border: 2px solid #111; border-radius: 3px; vertical-align: middle; }
 .foms-print__muted { color: #6b7380; margin: 0; }
 .foms-print__notes { margin: 0; min-height: 40px; padding: 8px 10px; border: 1px solid #9aa3af; border-radius: 4px; font-size: 14px; font-weight: 700; white-space: pre-wrap; }

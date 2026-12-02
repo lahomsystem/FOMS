@@ -10,8 +10,8 @@
 - '바뀐 것' 줄(:func:`cancel_line`) — 사건 ``ITEM_CANCELLED_AFTER_CONFIRM`` 한 건이 "품목 취소" 한 줄(품목 이름 · 사유). 이벤트 줄이라
   생산 진입 뒤 것만 보인다(D22 그대로).
 - 줄 글(:func:`line_alerts` · :func:`drop_cancel_lines`) — 표가 서는 줄(태블릿 · 폰 날짜 줄 · 남은 공정 · 찾기 줄 · 도면 카드)은 바뀐 글에서
-  품목 취소 줄을 뺀다(같은 말을 한 화면에 두 번 하지 않는다). 표 자리가 없는 PC 줄(``attach_pc_rows`` 가 단 ``pc_due`` 가 있는 행)은 그대로
-  "품목 취소 화장대"를 적는다.
+  품목 취소 줄을 뺀다(같은 말을 한 화면에 두 번 하지 않는다). PC 줄(``attach_pc_rows`` 가 단 ``pc_due`` 가 있는 행)은 표가 서는 날짜 탭 줄
+  (``pc_tag_slot`` — 사장님 2026-12-02 답 218 "PC 날짜 줄")만 빼고, 표가 없는 PC 찾기 · 내 공정 줄은 그대로 "품목 취소 화장대"를 적는다.
 """
 
 from __future__ import annotations
@@ -97,5 +97,5 @@ def drop_cancel_lines(alerts: Iterable[Any], row: dict[str, Any]) -> list[Any]:
 
 
 def line_alerts(row: dict[str, Any], alerts: Iterable[Any]) -> list[Any]:
-    """줄 바뀐 글 재료 — 태블릿 · 폰 줄은 :func:`drop_cancel_lines`, 표 자리가 없는 PC 줄(``pc_due`` 가 있는 행)은 그대로."""
-    return list(alerts or []) if "pc_due" in row else drop_cancel_lines(alerts, row)
+    """줄 바뀐 글 재료 — 태블릿 · 폰 줄 · PC 날짜 탭 줄(``pc_tag_slot``)은 :func:`drop_cancel_lines`, 표가 없는 그 밖 PC 줄은 그대로."""
+    return list(alerts or []) if "pc_due" in row and not row.get("pc_tag_slot") else drop_cancel_lines(alerts, row)

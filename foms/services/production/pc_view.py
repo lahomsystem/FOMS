@@ -211,12 +211,16 @@ def attach_late_rows(rows: list[dict[str, Any]], today: datetime.date) -> None:
         row['pc_late'] = late_of(row, today)
 
 
-def attach_pc_rows(rows: list[dict[str, Any]], today: datetime.date) -> None:
+def attach_pc_rows(rows: list[dict[str, Any]], today: datetime.date, *, tag_slot: bool | None = None) -> None:
     """PC 줄 값을 행마다 단다 — ``pc_due`` · ``pc_late`` · ``pc_steps`` · ``pc_status_sub`` · ``pc_status_tip`` · ``pc_prev``.
 
     이미 읽은 행(``structured_data`` · ``home_steps`` · ``run_started_at``)만 쓴다(쿼리 0). PC 응답에서만 부른다.
+    ``tag_slot`` = 이 응답의 PC 줄이 품목 취소 표 '화장대 취소'를 그리는 날짜 탭 줄인지(사장님 2026-12-02 답 218 "PC 날짜 줄") — 주면
+    행에 ``pc_tag_slot`` 으로 적고, 안 주면(장 사본 다시 셈) 행에 적힌 값 그대로.
     """
     for row in rows:
+        if tag_slot is not None:
+            row['pc_tag_slot'] = tag_slot
         due = pc_due(row, today)
         late = late_of(row, today)  # 기준 날 = pc_due 의 day(같은 row_due)
         row['pc_due'] = due
@@ -227,7 +231,7 @@ def attach_pc_rows(rows: list[dict[str, Any]], today: datetime.date) -> None:
         row['pc_status_tip'] = f"제작 시작 {started}" if started else ''
         row['pc_prev'] = _prev_parts(row)
         row['pc_hold_reason'] = _hold_reason(row.get('structured_data') or {}) if row.get('hold_active') else ''
-        if row.get('item_cancel_tag') and row.get('home_alerts'):  # PC 줄은 '화장대 취소' 표 자리가 없다 — 바뀐 글에 품목 취소 줄을 되살린다(답 204)
+        if row.get('item_cancel_tag') and row.get('home_alerts'):  # 표가 없는 PC 줄(찾기 · 내 공정)은 바뀐 글에 품목 취소 줄을 되살린다(답 204 · 218)
             attach_change_lines(row, row['home_alerts'])
 
 
