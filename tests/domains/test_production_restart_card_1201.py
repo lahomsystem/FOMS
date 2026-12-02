@@ -5,7 +5,7 @@
 
 * 남는다: '내 공정'에 "도면이 바뀌었어요 — 다시 시작" 카드(새 도면 줄이 미정 · 작업 중이고 내가 그 목록에 없을 때) · 위 탭 '내 공정 N' ·
   띠 '전체 N장'도 그 장을 센다. 날짜 판 · 반장 판은 그 전까지 "옛 도면으로 재단 중(오재단)" 그대로(답 104).
-* 누르면(몸 ``restart: true`` — [재단 시작] · [재단 같이 작업]과 같은 쓰기) 새 도면이 내 작업이 되고 같은 tx 에서 옛 줄의 **내 몫만** 완료로
+* 누르면([재단 시작] · [재단 같이 작업]과 같은 쓰기 — 12-02 답 195 부터 몸 표지 없이 서버가 닫는다) 새 도면이 내 작업이 되고 같은 tx 에서 옛 줄의 **내 몫만** 완료로
   닫힌다(새 열 · 새 JSON 없이 — 사람 목록 완료 칸 · 이벤트 ``via: 'restart'``).
 * [수정 제작] 뒤 "옛 도면으로 재단 중"이 되살아나지 않는다.
 
@@ -139,7 +139,7 @@ def test_restart_takes_new_sheet_and_closes_only_my_old_share(client, cohort, qu
     _send(client, team, oid)
     assert {c["key"]: c["restart"] for c in _mine_cards(_ctx(client, kim, MINE))} == {new: RESTART}
 
-    data = _press(client, oh, oid, new, "take", "none", restart=True)
+    data = _press(client, oh, oid, new, "take", "none")
     assert data["changed"] and data["mark"]["state"] == "need"
     fresh = row(oid, new, "cut")
     assert fresh.state == "NEED" and [(m["uid"], bool(m.get("done_at"))) for m in fresh.holders] == [(oh.id, False)]
@@ -156,29 +156,30 @@ def test_restart_takes_new_sheet_and_closes_only_my_old_share(client, cohort, qu
     assert (kim_card["key"], kim_card["restart"], kim_card["state"]) == (new, RESTART, "need")
     assert f'data-pp-act="join">{RESTART}</button>' in _html(client, kim, MINE)
 
-    _press(client, kim, oid, new, "join", "need", seen_by=oh.id, restart=True)
+    _press(client, kim, oid, new, "join", "need", seen_by=oh.id)
     closed = row(oid, old, "cut")
     assert closed.state == "DONE" and {m["done_uid"] for m in closed.holders} == {oh.id, kim.id}
     assert [m["uid"] for m in row(oid, new, "cut").holders] == [oh.id, kim.id]
     assert _mine_cards(_ctx(client, kim, MINE))[0]["replaced"]["label"] == "옛 도면으로 재단 완료(오재단 · 김재단)"
 
 
-def test_restart_flag_without_old_share_is_a_plain_take(client, cohort, quiet, team):
-    """대조: 옛 줄이 없는 장 · 남의 옛 줄만 있는 장에 ``restart`` 를 실어도 [재단 시작]과 같다(다른 줄 · 이벤트 없음)."""
+def test_take_without_my_old_share_is_a_plain_take(client, cohort, quiet, team):
+    """대조: 옛 줄이 없는 장 · 남의 옛 줄만 있는 장의 [재단 시작]은 그냥 [재단 시작](다른 줄 · 이벤트 없음 — 남의 옛 몫은 안 닫는다)."""
     oh, kim = make_user("오재단", part="cut"), make_user("김재단", part="cut")
     oid = make_order(3, assignees=(team.drawer.id,))
     _press(client, kim, oid, key(oid, "s1"), "take", "none")
     _send(client, team, oid)
     before = len(events(oid, "PRODUCTION_PART_MARKED"))
-    _press(client, oh, oid, key(oid, "s0"), "take", "none", restart=True)  # 바뀌지 않은 장
-    _press(client, oh, oid, key(oid, "s1-v2"), "take", "none", restart=True)  # 김재단 옛 줄만 있는 장
+    _press(client, oh, oid, key(oid, "s0"), "take", "none")  # 바뀌지 않은 장
+    _press(client, oh, oid, key(oid, "s1-v2"), "take", "none")  # 김재단 옛 줄만 있는 장
     assert len(events(oid, "PRODUCTION_PART_MARKED")) == before + 2
     assert row(oid, key(oid, "s1"), "cut").state == "NEED"  # 남의 옛 몫은 그대로
     assert _mine_cards(_ctx(client, kim, MINE))[0]["restart"] == RESTART  # 김재단은 아직 다시 시작 카드(새 도면 = 오재단 작업 중)
 
 
 def test_no_restart_card_once_someone_finished_the_new_sheet(client, cohort, quiet, team):
-    """새 도면을 남이 이미 끝냈으면 다시 시작 카드는 서지 않는다(누를 것이 없다 — 옛 줄은 그대로, 사장님께 여쭐 것)."""
+    """새 도면을 남이 이미 끝냈으면 다시 시작 카드는 서지 않는다(누를 것이 없다 — 옛 줄은 그 완료 때 닫힌다, 12-02 답 195 ②:
+    test_production_old_record_close_1202)."""
     oh, _kim, oid = _seed(client, team)
     new = key(oid, "s1-v2")
     lee = make_user("이재단", part="cut")
@@ -225,7 +226,7 @@ def _label_after_rework(client, oid: int, new: str) -> str:
 def test_rework_does_not_bring_back_the_old_working_label(client, cohort, quiet, team):
     oh, kim, oid = _seed(client, team)
     new = key(oid, "s1-v2")
-    _press(client, oh, oid, new, "take", "none", restart=True)  # '내 공정' 다시 시작
+    _press(client, oh, oid, new, "take", "none")  # '내 공정' 다시 시작
     _press(client, oh, oid, new, "done", "need", seen_by=oh.id, seen_me="held")
     _press(client, kim, oid, key(oid, "s2"), "done", "need", seen_by=kim.id, seen_me="held")
     _finish_all_but(oid, (new, "cut"), make_user("박반장", lead=True))
