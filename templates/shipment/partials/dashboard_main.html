@@ -391,7 +391,7 @@
           {% set _pc_rows = pc_card_rows if pc_card_rows is defined and pc_card_rows else none %}
           {% set _pc_assign = (can_edit_shipment|default(false, true)) and not (shipment_freelancer_view|default(false, true)) %}
           <div class="table-responsive shipment-table-wrapper"{% if _pc_rows %} data-ship-people='{{ ((tablet_day_sheet or {}).get('people') or [])|tojson }}' data-ship-can-assign="{{ 'true' if _pc_assign else 'false' }}"{% endif %}>
-            <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/dashboard-table-extras.css') }}?v=20261123c">
+            <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/dashboard-table-extras.css') }}?v=20261202a">
             <table class="table table-sm table-hover align-middle shipment-table erp-mobile-card-table" id="shipment-dashboard-table"{% if _pc_rows %} data-ship-card="1"{% endif %}>
               <colgroup>
                 <col data-col-key="detail">
@@ -694,7 +694,7 @@
                       data-storage-key="construction_time" data-datalist-id="datalist-construction-time"
                       data-placeholder="예: 10:00" data-single="true" data-empty-placeholder="입력">
                       <li class="shipment-text-row {% if construction_time %}has-value{% else %}is-empty{% endif %}">
-                        <span class="shipment-text-view" data-empty-placeholder="입력">{{ construction_time }}</span>
+                        <span class="shipment-text-view" data-empty-placeholder="입력" data-time-tone="{{ 'pm' if '오후' in construction_time else ('am' if '오전' in construction_time else '') }}">{{ construction_time }}</span>
                         {% if can_edit_shipment %}
                         <div class="shipment-text-edit input-group input-group-sm flex-nowrap">
                           <input type="text" class="form-control form-control-sm shipment-text-input"

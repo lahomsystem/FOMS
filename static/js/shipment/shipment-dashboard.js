@@ -599,7 +599,7 @@ function __shipDashCompareRowKeys(a, b) {
         var view = row.querySelector('.shipment-text-view');
         var list = getShipmentEditList(row);
         var value = trimShipmentEditValue(input ? input.value : '');
-        if (view) view.textContent = value;
+        if (view) { view.textContent = value; if (view.hasAttribute('data-time-tone')) view.setAttribute('data-time-tone', value.indexOf('오후') >= 0 ? 'pm' : (value.indexOf('오전') >= 0 ? 'am' : '')); }
         if (value) {
           row.classList.add('has-value');
           row.classList.remove('editing');
