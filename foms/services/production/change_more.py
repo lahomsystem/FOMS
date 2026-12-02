@@ -5,13 +5,15 @@
 나머지 글은 맨 앞 글과 같은 꼴(:func:`alert_text` — '바뀐 것' 탭 줄의 이름 · 바뀐 날 · 메모와 같은 낱말)이고, 줄을 그릴 때 이미 읽은
 알림 목록(행의 ``home_alerts``, 가장 최근이 앞)에서 만든다 — 쿼리 0 · 새 요청 없음. 펼쳐 보는 것은 확인이 아니다([확인했어요]만 확인).
 찾기 · '내 공정' 줄은 지금처럼 한 줄 글(:func:`change_line`)을 쓴다.
+품목 하나만 취소된 주문(사장님 2026-12-02 답 204)은 줄 앞 빨간 표 '화장대 취소'가 말하므로 태블릿 · 폰 줄 글에서 품목 취소 줄을 뺀다
+(``item_cancel_tag.line_alerts`` — 표 자리가 없는 PC 줄은 "품목 취소 화장대" 그대로).
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from foms.services.production.item_cancel_tag import ITEM_CANCEL_KIND
+from foms.services.production.item_cancel_tag import ITEM_CANCEL_KIND, line_alerts
 
 __all__ = ["alert_text", "attach_change_lines", "change_head", "change_line", "change_more"]
 
@@ -47,7 +49,12 @@ def change_more(alerts: list[dict[str, Any]]) -> list[str]:
 
 
 def attach_change_lines(row: dict[str, Any], alerts: list[dict[str, Any]], by: str = '') -> None:
-    """행에 바뀐 글 셋을 단다 — ``change_line``(한 줄) · ``change_head``(날짜 줄 앞 글) · ``change_more``(숨은 줄)."""
-    row['change_line'] = change_line(alerts, by)
-    row['change_head'] = change_head(alerts, by)
-    row['change_more'] = change_more(alerts)
+    """행에 바뀐 글 셋을 단다 — ``change_line``(한 줄) · ``change_head``(날짜 줄 앞 글) · ``change_more``(숨은 줄).
+
+    글 재료는 :func:`~foms.services.production.item_cancel_tag.line_alerts` — 표가 선 태블릿 · 폰 줄은 품목 취소 줄을 뺀다.
+    ``by`` 는 그 재료의 맨 앞 줄의 '누가 · 언제'다. 바뀐 것이 품목 취소뿐이면 글은 모두 빈 글(줄 꼴 '바뀜' · 테두리는 그대로).
+    """
+    shown = line_alerts(row, alerts)
+    row['change_line'] = change_line(shown, by)
+    row['change_head'] = change_head(shown, by)
+    row['change_more'] = change_more(shown)

@@ -638,6 +638,9 @@
 /* 수정 제작 중인 주문의 작은 표 '수정 제작'(사장님 2026-12-01 답 108) — 품목 줄 맨 앞(바뀐 글 자리) · 도면 카드 · 작업 시트 머리 표와 같은 경고 빨강에
    연한 빨강 바탕이라 새 주문 줄과 갈린다(무채색 금지). 글줄 안 바탕만(위아래 여백 없음)이라 품목 줄 두 줄 · 줄 키 그대로 */
 .fph-dr__pr em.fph-rwk { padding: 0 5px; border-radius: 5px; background: var(--fph-danger-50); color: var(--fph-danger); white-space: nowrap; }
+/* 품목 하나만 확정 뒤 취소된 주문의 표 '화장대 취소'(사장님 2026-12-02 답 204) — 날짜 줄은 위 규칙 그대로, 남은 공정 줄 · 찾기 줄 품목 글 앞도 같은 꼴
+   (시안 item_cancel_mock — 한 줄 말줄임 칸 안 글줄 바탕이라 줄 키 그대로) */
+.fph-qr__who em.fph-rwk, .foms-prod-home__pr em.fph-rwk { padding: 0 5px; border-radius: 5px; background: var(--fph-danger-50); color: var(--fph-danger); font-style: normal; font-weight: 800; white-space: nowrap; }
 /* 바뀐 글 뒤 [그 외 n건](사장님 2026-12-01 "누르면 바뀐 것이 펼쳐지게" — home_date_macros.fph_more_btn): 바뀐 글 그대로(크기 · 굵기 · 빨강)에
    밑줄만 — 상자 · 칩 · 그림 없음. 단추 상자는 글 크기 그대로(여백 0)이고 누름 칸만 보이지 않는 ::after 로 넓힌다 — 단추에 여백을 주면
    누를 때(포커스) 품목 줄(두 줄로 자르는 overflow: hidden 칸)이 단추 쪽으로 굴러 첫 줄 위가 잘렸다(1280 태블릿 · 390 폰 실측). PC 줄은 이름 링크
