@@ -33,6 +33,7 @@ from foms.services.shipment_dashboard_helpers import (
     _get_order_spec_units,
     _get_order_construction_date,
     order_spec_units,
+    shipment_dashboard_order_scope,
     visible_items_for_dates,
     visible_spec_units,
 )
@@ -123,15 +124,7 @@ def _shipment_user_visibility_fingerprint(current_user) -> dict:
 
 def _shipment_dashboard_order_scope():
     """출고 대시보드 상단 패널·목록에 포함되는 주문 범위."""
-    return or_(
-        Order.is_erp_order == True,
-        Order.status.in_(AS_SHIPMENT_STATUSES),
-        and_(
-            Order.is_erp_order == False,
-            Order.scheduled_date != None,
-            Order.scheduled_date != '',
-        ),
-    )
+    return shipment_dashboard_order_scope()
 
 
 def _hydrate_structured_data(db, orders: list) -> None:

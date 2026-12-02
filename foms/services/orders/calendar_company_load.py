@@ -18,7 +18,11 @@ from sqlalchemy.orm import selectinload
 
 from foms.services.erp_shipment_settings import load_erp_shipment_settings, normalize_erp_shipment_workers
 from foms.services.partners.schedule_request import pending_request_orders
-from foms.services.shipment_dashboard_helpers import _normalize_worker_name, order_spec_units
+from foms.services.shipment_dashboard_helpers import (
+    _normalize_worker_name,
+    order_spec_units,
+    shipment_dashboard_order_scope,
+)
 from foms.services.shipment_read_model import (
     compute_shipment_derived_template_payloads,
     compute_shipment_panel_aggregates,
@@ -30,14 +34,12 @@ def remaining_units_by_day(db: Any, first: datetime.date, last: datetime.date) -
     """``first`` ~ ``last`` 날짜별 남은 자수(정수). 시공팀 자수 설정이 없는 날은 싣지 않는다."""
     if first > last:
         return {}
-    from foms.web.shipment.dashboard import _shipment_dashboard_order_scope  # 출고 화면과 같은 주문 범위
-
     workers = normalize_erp_shipment_workers(load_erp_shipment_settings().get("construction_workers", []))
     if not workers:
         return {}
     worker_map = {_normalize_worker_name(w["name"]): w for w in workers if w.get("name")}
     dates = [(first + datetime.timedelta(days=i)).isoformat() for i in range((last - first).days + 1)]
-    scoped = db.query(Order).filter(Order.active_filter(), _shipment_dashboard_order_scope())
+    scoped = db.query(Order).filter(Order.active_filter(), shipment_dashboard_order_scope())
     ids = (scoped.join(OrderScheduleDate, OrderScheduleDate.order_id == Order.id)
            .filter(OrderScheduleDate.kind == "construction", OrderScheduleDate.date.in_(dates))
            .with_entities(Order.id).distinct())
