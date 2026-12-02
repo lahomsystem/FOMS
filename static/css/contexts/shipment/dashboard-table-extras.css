@@ -1231,3 +1231,32 @@
     transform: translateY(-50%);
   }
 }
+
+/* 시공시간 오전 · 오후 배지(2026-12-02 사장님 요청) — 오전 파스텔 파랑 · 오후 파스텔 핑크 */
+.shipment-text-row.has-value .shipment-text-view[data-time-tone="am"],
+.shipment-text-row.has-value .shipment-text-view[data-time-tone="pm"] {
+  width: fit-content;
+  height: auto;
+  min-height: 0;
+  flex: 0 0 auto;
+  align-self: center;
+  line-height: 1.4;
+  padding: 1px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+.shipment-text-row.has-value .shipment-text-view[data-time-tone="am"] {
+  background: #dbeafe;
+  color: #1e4f9c;
+  border: 1px solid #a9c8f5;
+}
+.shipment-text-row.has-value .shipment-text-view[data-time-tone="pm"] {
+  background: #fde2ec;
+  color: #a3245a;
+  border: 1px solid #f4b3cb;
+}
+
+/* 시공시간이 비어 있으면 옅은 '입력' 글자도 보이지 않게(2026-12-02 사장님 요청) — 칸을 누르면 그대로 입력된다 */
+.shipment-construction-time-list .shipment-text-row.is-empty .shipment-text-view:empty::before {
+  content: none;
+}
