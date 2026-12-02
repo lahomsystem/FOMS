@@ -10,6 +10,12 @@
 
 ---
 
+### [2026-12-02] deploy 푸시 확인 창 — 내 커밋인데 못 알아봐서 묻던 경우를 고친다(1단계)
+- **결정**: ① 원장 훅이 `git -C <폴더> commit` · `git -c 이름=값 commit` 처럼 전역 옵션이 낀 커밋도 적는다. ② 이 세션의 `revert` · merge 커밋은 만든 것으로, `cherry-pick` 은 들여온 것(`imported`)으로 적는다 — 메인 체크아웃 푸시 판정은 둘 다 이 세션 몫으로 본다. ③ 물어야 하는 결과가 나오면 `git fetch origin deploy` 를 한 번 하고 다시 센다(15초 제한, 실패하면 그대로 묻는다). ④ 세션을 열 때 커밋 번호를 이어 주는 git post-rewrite 훅이 없으면 깐다. ⑤ 확인 창 문구에 바로 칠 수 있는 명령을 적는다.
+- **왜**: PC 가드 기록 09-11 ~ 12-02 의 1,631건 가운데 850건(52%)이 이 확인 창이다("타 세션 커밋 포함" 393 · "레저 없음" 363 · "worktree 레저 밖" 94). 코드로 확인한 헛물음: 글자 "git commit" 이 붙어 있을 때만 적던 훅 · 적는 길이 없던 revert · merge · cherry-pick · 낡은 `origin/deploy` 기억 · worktree 도구를 돌린 PC 에만 깔리던 훅.
+- **지킬 것**: 다른 창의 안 올라간 커밋이 섞이면 지금처럼 묻는다(07-16 사고). 세션 worktree 의 세탁 검사(`sync` · "ledger 밖 커밋")와 승격 도구는 `imported` 를 내 것으로 치지 않는다(07-27 결정). 하지 않은 것: 커밋 실패 출력(`error:`)이 있을 때 reflog 로 인정하기(다른 창 커밋을 내 것으로 적을 수 있다) · 어차피 거절될 푸시 통과시키기(판정이 HEAD 기준이라 `다른가지:deploy` 를 잘못 통과시킬 수 있다). "레저 없음"을 통과로 바꿀지는 PC 기록(달별 건수 · 세션 id 가 바뀌는지)을 더 본 뒤 정한다.
+- **키워드**: deploy_push_scope, session_commit_ledger, imported, record_commit_ledger, post-rewrite, 타 세션 커밋 포함, 레저 없음 · 설계서 `docs/specs/2026-12-02-push-scope-ask-reduction_SPEC.md`
+
 ### [2026-12-02] 안 쓰는 스킬 넷 삭제 — wayfinder · writing-great-skills · handoff · overnight
 - **결정**: `.claude/skills/` 에서 `wayfinder` · `writing-great-skills` · `handoff` · `overnight` 를 지웠다. 남은 스킬은 `diagnosing-bugs` · `perf-guard` · `perf-audit` 셋이고 `/perf-gate` 명령과 solapi 연결도 남긴다(사용자 결정: "perf gate는 남겨" · solapi "남겨요" · overnight "안 써요, 지워요"). `docs/guides/LONG_TASK_PROMPTS.md` 의 밤샘 무인 대목은 세션 릴레이로 고쳐 적었다. `diagnosing-bugs` 안의 다른 도구용 설정(`agents/openai.yaml`)과 `settings.local.json` 의 죽은 `youtube` 줄도 지웠다.
 - **왜**: 지난 90일 커밋 3,145건에서 네 스킬의 흔적은 저장소에 넣은 커밋 하나뿐이고, 작동하는 문서(CLAUDE · AGENTS · 시험 · 도구)가 가리키지 않는다. `overnight` 는 09-10 에 폐기한 SDD 절차에 기대고 있었다.

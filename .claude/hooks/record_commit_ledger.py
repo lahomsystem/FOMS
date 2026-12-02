@@ -38,7 +38,7 @@ def process(payload: dict) -> None:
     """
     try:
         command = (payload.get("tool_input") or {}).get("command", "") or ""
-        if "git commit" not in command.lower():
+        if "git" not in command.lower():
             return
         project_root = get_project_root()
         session_id = find_key_recursive(
@@ -49,7 +49,14 @@ def process(payload: dict) -> None:
         harness = os.path.join(project_root, "tools", "harness")
         if harness not in sys.path:
             sys.path.insert(0, harness)
-        from record_git_commit_ledger import record_head_commit  # type: ignore[import-not-found]
+        from record_git_commit_ledger import (  # type: ignore[import-not-found]
+            record_head_commit,
+            recorded_git_actions,
+        )
+
+        actions = recorded_git_actions(command)
+        if not actions:
+            return
 
         # 커밋은 `cd <워크트리> && git commit` 처럼 메인 밖에서 돈다 — 그 저장소의 HEAD 를
         # 적어야 한다(설계서 2026-11-02 push-guard-effective-repo F2). 해석 불가면 기록 안 함.
@@ -62,7 +69,7 @@ def process(payload: dict) -> None:
         if resolve_repo_root is not None:
             payload_cwd = payload.get("cwd") if isinstance(payload.get("cwd"), str) else None
             repo_root = resolve_repo_root(
-                git_command_dir(command, "commit"),
+                git_command_dir(command, actions[0]),
                 base=payload_cwd or project_root,
                 reference_root=project_root,
             )
