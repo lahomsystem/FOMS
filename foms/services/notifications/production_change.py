@@ -130,7 +130,8 @@ def apply_production_change_alert(
         merge: False 면 60초 합치기를 하지 않고 늘 새 row(= 늘 push)를 만든다. 도면 바로
             반영은 1분 안에 두 번 고쳐도 매번 폰 알림이 나가야 생산팀이 놓치지 않는다.
             합치기는 종류가 같을 때만이다(:func:`_find_recent_notification`).
-        floor_material: 현장 알람 재료에 더할 칸(약속 4 — 품목 취소는 ``drawing_keys`` = 이번에 확정 도면에서 빠지는 장).
+        floor_material: 현장 알람 재료에 더할 칸(약속 4 — 품목 취소는 ``drawing_keys`` = 이번에 확정 도면에서 빠지는 장 ·
+            ``stopped`` = 그 장에서 같은 tx 에 '작업 멈춤'으로 몫이 닫힌 사람 id, 답 230 ①).
 
     Returns:
         ``(notifications, created_any)``. 비생산 단계·비ERP면 ``([], False)``. 리스트는

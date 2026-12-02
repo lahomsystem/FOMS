@@ -17,6 +17,8 @@ key 로만 줄을 찾으므로 그 장이 빠졌고, 옛 줄은 닫히지 않아
 * 이렇게 닫은 몫은 다 끝낸 것이 아니라 멈춘 것이다(사장님 2026-12-02 답 196 "\"옛 도면 작업 멈춤(이름)\""): 완료 칸에 표지 ``stopped``
   (:func:`~foms.services.production.mark_crew.finish`)를 남겨 옛 판 글이 "옛 도면 작업 멈춤(오재단)"(:data:`STOP_WORD`), 바뀐 기록 줄이
   "오재단 작업 멈춤"이 된다. 진짜로 완료한 옛 줄은 "옛 도면으로 재단 완료(오재단)" 그대로.
+* 같은 닫기를 품목 취소도 쓴다(:func:`stopping` — 사장님 2026-12-02 답 230 ①): 취소로 확정 도면에서 빠진 장의 열린 몫 전부를 같은 표지 ·
+  같은 사건(``via: 'restart'``)으로 닫아 '작업 중' 표시가 카드 없이 남지 않게 한다(``foms/services/production/item_cancel_stop.py``).
 
 순수 계산 · 쿼리 0 — 부르는 쪽이 이미 읽은 표시 줄을 넘긴다.
 """
@@ -96,18 +98,35 @@ def closing(order_id: int, rows: Iterable[Any], entry: dict[str, Any], current_k
     """
     slot = _slot(entry, successor)
     same = [r for r in rows if (r.sheet_id and str(r.sheet_id) == slot) or f"file:{r.drawing_key}" == slot]
-    out = []
-    for row in old_held(order_id, entry, current_keys, {(int(order_id), slot): same}, part, user_id, successor, anyone=everyone):
-        crew = mc.crew_of(row)
-        owners = [m for m in crew if not mc.is_done(m) and (everyone or m.get("uid") == user_id)]
-        for item in owners:
-            uid = item.get("uid")
-            name = user_name if uid == user_id else item.get("name")
-            crew = mc.finish(crew, uid, by_uid=uid, by_name=name, now=now, stopped=True)
-        summary = mc.summarize(crew) or {}
-        out.append((row, MarkDecision(DECISION_APPLY, target=summary.get("state") or MARK_STATE_NEED, action=ACTION_DONE,
-                                      crew=tuple(crew))))
-    return out
+    return [(row, _stop(row, now, user_id, user_name, everyone=everyone))
+            for row in old_held(order_id, entry, current_keys, {(int(order_id), slot): same}, part, user_id, successor,
+                                anyone=everyone)]
 
 
-__all__ = ["RESTART_ACTIONS", "RESTART_TEXT", "STOP_WORD", "VIA_RESTART", "closing", "old_held", "stands"]
+def _stop(row: Any, now: datetime.datetime, user_id: Any = None, user_name: Optional[str] = None, *,
+          everyone: bool = True) -> MarkDecision:
+    """한 줄의 열린 몫을 멈춤으로 닫는 결정 — ``everyone`` 이면 열린 몫 전부, 아니면 ``user_id`` 몫만. 완료 칸 이름은 그 몫 사람
+    (``user_id`` 몫은 ``user_name``) · 표지 ``stopped``(답 196). 같이 하던 사람이 남으면 줄은 작업 중, 모두 끝났으면 완료."""
+    crew = mc.crew_of(row)
+    for item in [m for m in crew if not mc.is_done(m) and (everyone or m.get("uid") == user_id)]:
+        uid = item.get("uid")
+        name = user_name if user_id is not None and uid == user_id else item.get("name")
+        crew = mc.finish(crew, uid, by_uid=uid, by_name=name, now=now, stopped=True)
+    summary = mc.summarize(crew) or {}
+    return MarkDecision(DECISION_APPLY, target=summary.get("state") or MARK_STATE_NEED, action=ACTION_DONE, crew=tuple(crew))
+
+
+def stopping(rows: Iterable[Any], keys: Iterable[str], now: datetime.datetime) -> list[tuple[Any, MarkDecision]]:
+    """확정 도면에서 빠진 장(``keys``)의 작업 중 줄에서 열린 몫을 모두 닫는 결정들 — ``[(줄, 결정)]``.
+
+    품목 취소(사장님 2026-12-02 답 230 ① "취소할 때 '작업 중' 표시 닫기" — 질문 창 설명 "품목을 취소하면 그 도면의 열린 작업 기록을
+    닫습니다(\"작업 멈춤\"으로 남음).")가 쓴다. 닫는 법 · 표지는 :func:`closing` 의 ``everyone`` 과 같다(몫마다 그 사람 이름 · ``stopped``).
+    이미 끝낸 몫 · 다른 장 · 작업 중이 아닌 줄은 건드리지 않는다. 쿼리 0 — 부르는 쪽이 잠금 아래 읽은 줄을 넘긴다.
+    """
+    wanted = {str(k) for k in keys}
+    return [(row, _stop(row, now)) for row in rows
+            if str(row.drawing_key) in wanted and str(row.state or "") == MARK_STATE_NEED
+            and any(not mc.is_done(m) for m in mc.crew_of(row))]
+
+
+__all__ = ["RESTART_ACTIONS", "RESTART_TEXT", "STOP_WORD", "VIA_RESTART", "closing", "old_held", "stands", "stopping"]
