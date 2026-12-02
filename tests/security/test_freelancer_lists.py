@@ -194,6 +194,35 @@ def test_month_calendar_and_day_list_are_link_scoped(world, app):
     _assert_sees_all(admin_text)
 
 
+def test_freelancer_calendar_shows_company_total_and_units_left_as_numbers_only(world, app):
+    """시공일 잡을 때 참고(사장님 2026-12-02): 프리랜서 달력 칸에 그날 회사 전체 시공 건수 · 남은 자수 — 숫자만.
+
+    내 시공 1건 · 남의 시공 1건(폭 3000 = 10자), 시공팀 자수 50 → 전체 2건 · 남은 40. 남의 고객명은 여전히 없다.
+    대조군: 관리자 달력에는 이 두 줄이 없다(자기 숫자가 이미 회사 전체).
+    """
+    from foms.services.erp_shipment_settings import load_erp_shipment_settings, save_erp_shipment_settings
+
+    other = db_session.get(Order, world.other_plain_id)
+    sd = copy.deepcopy(other.structured_data)
+    sd["items"] = [{"product_name": "가짜장", "spec_width": "3000"}]
+    other.structured_data = sd
+    flag_modified(other, "structured_data")
+    db_session.commit()
+    settings = load_erp_shipment_settings()
+    settings["construction_workers"] = [{"name": "가짜시공팀", "capacity": 50}]
+    assert save_erp_shipment_settings(settings)
+
+    month = _today()[:7]
+    cal, cal_text = _json_text(app, world.fl, f"/erp/dashboard/field-calendar?month={month}&tower_mine=0")
+    assert "실측 2건, 시공 1건, AS 0건, 출고 전 시공 1건, 전체 시공 2건, 남은 자수 40" in cal_text
+    html = cal["data"]["html"]
+    assert '<span class="foms-tower__cal-n">전체 2</span><span class="foms-tower__cal-n">40자</span>' in html
+    assert "전체 = 그날 회사 전체 시공 건수" in html
+    assert [name for name in OTHERS + (OTHER_UNDATED,) if name in cal_text] == []
+    _, admin_cal = _json_text(app, world.admin, f"/erp/dashboard/field-calendar?month={month}&tower_mine=0")
+    assert "전체 시공" not in admin_cal and "남은 자수" not in admin_cal and ">전체 " not in admin_cal
+
+
 def test_tower_base_is_scoped_even_if_a_caller_passes_mine_off(world, app):
     """두 번째 겹: 달력 · 그날 목록을 mine_only=False 로 부르는 새 호출부가 생겨도 프리랜서 base 는 연결 표 범위."""
     month = _today()[:7]

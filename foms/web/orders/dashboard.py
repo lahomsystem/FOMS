@@ -510,7 +510,7 @@ def erp_dashboard():
     # 같은 판정으로 건너뛴다. tower_mode 자체는 모바일 헤더(내 할 일 토글)가 읽어 그대로 둔다.
     if tower_mode and wants_mobile_width_surfaces():
         _tower_fp = {
-            "v": 6,  # 이달 출고가 합계 = 발주 PUSH + 그 달 시공일 (칸 금액과 별개)
+            "v": 7,  # 7 = 프리랜서 달력 칸에 회사 전체 시공 건수 · 남은 자수
             "user": _orders_user_visibility_fingerprint(current_user, is_admin),
             "date": today_iso,
             "mine": f_tower_mine,
@@ -813,7 +813,7 @@ def erp_dashboard_field_calendar():
     month = (request.args.get('month') or '').strip()[:7]
     today = get_today_kst()
     cache_key = build_dashboard_cache_key("orders", "mobile_month_calendar", {
-        "v": 5,  # 이달 출고가 합계 = 발주 PUSH + 그 달 시공일 (칸 금액과 별개)
+        "v": 6,  # 6 = 프리랜서 달력 칸에 회사 전체 시공 건수 · 남은 자수
         "user": _orders_user_visibility_fingerprint(current_user, is_admin),
         "date": today.isoformat(),
         "month": month,

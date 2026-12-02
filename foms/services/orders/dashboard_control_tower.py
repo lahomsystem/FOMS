@@ -35,6 +35,7 @@ from foms.services.common.business_calendar import business_days_until, get_holi
 from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.erp_permissions import build_mine_sql_filter, mine_membership_clause
 from foms.services.measurement_time import measurement_glance_time_key
+from foms.services.orders.calendar_company_load import company_load
 from foms.services.orders.calendar_amount_colors import DEFAULT_COLORS, load_colors, tone_for
 from foms.services.orders.calendar_month_photos import month_photo
 from foms.services.partners.schedule_request import (
@@ -454,9 +455,11 @@ def _month_first(month: str | None, today: datetime.date) -> datetime.date:
 
 def _month_calendar(
     base: Any, today: datetime.date, first: datetime.date, colors: dict[str, Any] | None = None,
-    weather: dict[str, Any] | None = None,
+    weather: dict[str, Any] | None = None, company: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """월간 현장 달력: 일요일 시작 주 격자 + 날짜별 실측/시공/AS 수·시공 출고가 합.
+
+    company: 켜진 프리랜서에게만 싣는 회사 전체 숫자(:func:`_company_load` — 그날 전체 시공 건수 · 남은 자수).
 
     빨간 점(출고 전 시공)은 오늘·내일 칸에만 — 먼 날짜의 출고 전은 정상 상태다.
     colors: 시공 금액별 기준(`calendar_amount_colors`) — 출고가 알약 색. None 이면 기본값.
@@ -498,6 +501,13 @@ def _month_calendar(
                 aria += f", 출고가 {amount_label}원"
             if unshipped:
                 aria += f", 출고 전 시공 {unshipped}건"
+            load = (company or {}).get(iso) if in_month else None
+            all_construction = int(load["count"]) if load else 0
+            units_left = load["left"] if load else None
+            if load:
+                aria += f", 전체 시공 {all_construction}건"
+                if units_left is not None:
+                    aria += f", 남은 자수 {units_left}"
             wx_day = wx_days.get(iso) if in_month else None
             wx = str(wx_day.get("kind") or "") if isinstance(wx_day, dict) else ""
             t_max = wx_day.get("t_max") if isinstance(wx_day, dict) else None
@@ -521,6 +531,8 @@ def _month_calendar(
                 "measure": measure,
                 "construction": construction,
                 "as_count": as_count,
+                "all_construction": all_construction,
+                "units_left": units_left,
                 "amount_label": amount_label,
                 "amount_pill": _pill_label(amount_won),
                 "tone": tone_for(amount_won, colors),
@@ -554,6 +566,7 @@ def _month_calendar(
         # 오늘 시트 '출고가 합계' 는 그날 목록(전체 시공). 위 합계는 발주 PUSH 주문 출고가. 칸은 영발·발주 몫.
         "today_all_amount_label": _man_label(int(all_by.get(today.isoformat(), 0) or 0)),
         "colors": colors,
+        "company": company is not None,
         "photo": month_photo(first.month),
         # 날씨가 하나라도 있는 달만 그림 정의(defs)를 싣는다(대시보드 전송 바이트 예산, perf-gate)
         "wx_used": sorted({c["wx"] for c in month_cells}),
@@ -577,6 +590,20 @@ def _weather_legend(cells: list[dict[str, Any]]) -> list[list[str]]:
                 used.add(s["k"])
         used.update(k for k in (c.get("wx_slots") or []) if k)
     return [[k, label] for k, label in WEATHER_LABELS.items() if k in used]
+
+
+def _company_load(db: Any, current_user: Any, today: datetime.date, first: datetime.date) -> dict[str, dict[str, Any]] | None:
+    """켜진 프리랜서 달력에 싣는 회사 전체 숫자(그날 전체 시공 건수 · 남은 자수). 그 밖의 사람은 None.
+
+    프리랜서 달력은 내 주문만 세서 그날 회사가 얼마나 찼는지 모른다 — 시공일 잡을 때 참고하게 협력사 달력처럼
+    숫자만 싣는다(사장님 2026-12-02). 건수 모집단은 협력사 달력과 같다(사람 거르기 없는 타워 base).
+    """
+    if not is_list_freelancer(current_user):
+        return None
+    last = _shift_month(first, 1) - datetime.timedelta(days=1)
+    dates = [(first + datetime.timedelta(days=i)).isoformat() for i in range(last.day)]
+    everyone = db.query(Order).filter(Order.dashboard_active_filter(days=60), Order.is_erp_order.is_(True))
+    return company_load(db, _day_counts(everyone, dates)[1], first, last, today)
 
 
 def _weather_window(db: Any, first: datetime.date) -> dict[str, Any]:
@@ -1092,7 +1119,8 @@ def build_month_calendar(
     if mine_only:
         base = _apply_mine_only(base, current_user)
     first = _month_first(month, today)
-    return _month_calendar(base, today, first, load_colors(db), _weather_window(db, first))
+    return _month_calendar(base, today, first, load_colors(db), _weather_window(db, first),
+                           _company_load(db, current_user, today, first))
 
 
 def construction_day_counts(db: Any, current_user: Any, month: str | None,
@@ -1123,7 +1151,8 @@ def build_mobile_control_tower(
     risk = _risk_radar(base, today)
     measure_count, construction_count, as_count = _type_counts_for_date(base, today_iso)
     first = today.replace(day=1)
-    calendar = _month_calendar(base, today, first, load_colors(db), _weather_window(db, first))
+    calendar = _month_calendar(base, today, first, load_colors(db), _weather_window(db, first),
+                               _company_load(db, current_user, today, first))
     today_cell = next(
         (cell for week in calendar["weeks"] for cell in week if cell["iso"] == today_iso), {}
     )
