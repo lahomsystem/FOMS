@@ -13,7 +13,7 @@
   var PENDING = '/api/production/alarms/pending', HOME = '/erp/production/home';
   var FLOOR = 'PRODUCTION_FLOOR_', STOP = 'PRODUCTION_FLOOR_STOP'; // 화면은 알림 종류 앞머리만 본다(약속 5)
   var MIN_GAP_MS = 30000; // 다시 받기 최소 간격(긴급 창 다시 띄우기와 같은 값) — 소켓 붙음 · 줄 빔은 바로 묻는다
-  var LABEL = { on: '소리 켬', locked: '소리 켜기', off: '소리 꺼짐' };
+  var LABEL = { on: '소리 켬', locked: '눌러 주세요', off: '소리 꺼짐' }; // 막힘(새로고침 · 새 탭 직후, 안 누름) = 할 일 그대로, 읽기 도구 이름은 "소리 켜기"(사장님 12-02 답 233)
 
   var bands = [];   // 띠 줄 — 한 번에 한 건
   var seen = {};    // 알림 번호 → 긴급 창에 넘긴 값(합친 알람 글 갈아 끼우기)
@@ -192,7 +192,7 @@
     var S = window.FOMSUrgentSound, st = S && S.state ? S.state() : 'locked';
     document.querySelectorAll('[data-foms-floor-sound]').forEach(function (b) {
       ['on', 'locked', 'off'].forEach(function (k) { b.classList.toggle('is-' + k, k === st); });
-      b.setAttribute('aria-pressed', st === 'on' ? 'true' : 'false');
+      b.setAttribute('aria-pressed', st === 'on' ? 'true' : 'false'); b.setAttribute('aria-label', st === 'locked' ? '소리 켜기' : LABEL[st]);
       var label = b.querySelector('[data-foms-floor-sound-label]'), icon = b.querySelector('i');
       if (label) label.textContent = LABEL[st];
       if (icon) icon.className = st === 'off' ? 'fas fa-volume-mute' : 'fas fa-volume-up';
