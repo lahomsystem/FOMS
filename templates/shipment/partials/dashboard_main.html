@@ -455,7 +455,7 @@
                 {% set sd = r.structured_data or {} %}
                 {% set shipment = sd.get('shipment') or {} %}
                 {% set site_extra = shipment.get('site_extra') or [] %}
-                {% set construction_time = shipment.get('construction_time') or '' %}
+                {% set construction_time = shipment.get('construction_time') or (((sd.get('schedule') or {}).get('construction') or {}).get('time')) or '' %}
                 {% set drawing_manager_values = shipment.get('drawing_managers') or [] %}
                 {% set drawing_ns = namespace(values=[]) %}
                 {% for dm in drawing_manager_values %}
