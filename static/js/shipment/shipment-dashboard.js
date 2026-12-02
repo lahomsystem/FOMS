@@ -593,13 +593,27 @@ function __shipDashCompareRowKeys(a, b) {
         return values;
       }
 
+      // 시공시간 배지 색: '오후' · 12시 이후 = pm(핑크), '오전' · 12시 전 = am(파랑), 그 밖(종일 등) = 없음.
+      function shipmentTimeTone(value) {
+        var v = String(value || '');
+        if (v.indexOf('오후') >= 0) return 'pm';
+        if (v.indexOf('오전') >= 0) return 'am';
+        var m = v.match(/(\d{1,2})\s*(?::|시)/);
+        if (!m) return '';
+        var h = parseInt(m[1], 10);
+        return h > 23 ? '' : (h < 12 ? 'am' : 'pm');
+      }
+      document.querySelectorAll('.shipment-text-view[data-time-tone]').forEach(function (el) {
+        el.setAttribute('data-time-tone', shipmentTimeTone(el.textContent.trim()));
+      });
+
       function syncShipmentTextRowState(row) {
         if (!row) return '';
         var input = row.querySelector('.shipment-text-input');
         var view = row.querySelector('.shipment-text-view');
         var list = getShipmentEditList(row);
         var value = trimShipmentEditValue(input ? input.value : '');
-        if (view) { view.textContent = value; if (view.hasAttribute('data-time-tone')) view.setAttribute('data-time-tone', value.indexOf('오후') >= 0 ? 'pm' : (value.indexOf('오전') >= 0 ? 'am' : '')); }
+        if (view) { view.textContent = value; if (view.hasAttribute('data-time-tone')) view.setAttribute('data-time-tone', shipmentTimeTone(value)); }
         if (value) {
           row.classList.add('has-value');
           row.classList.remove('editing');
