@@ -1,19 +1,25 @@
-"""도면 알림 — 발주사 칸으로만 걸린 켜진 프리랜서도 받는다(2026-12-02 사장님 답 181 "받게 하기").
+"""도면 알림 — 담당 칸에 이름이 없어도 그 주문에 걸린 켜진 프리랜서가 받는다(2026-12-02 사장님 답 181 · 184 · 186).
 
 개인영업 주문은 프리랜서 이름이 발주사 칸에 들어간다. 저장 훅은 그때 연결 줄(``order_freelancer_links``)을 ``ORDERER`` 관계로 만든다
-(FCOMM-01 §3.1 · §4.4 — 그 사람이 수수료 주인이다). 그런데 도면 알림의 받는 이름 정하기(``drawing_notice_target``)는 담당 칸 이름만
-보았다. 그래서 담당 칸에 그 사람 이름이 없으면 ① 담당이 다른 직원이면 그 직원만 받고 ② 담당이 아무에게도 안 맞으면 영업팀 전체로
-퍼지는데 넓은 길은 켜진 프리랜서를 빼므로, 어느 쪽이든 정작 그 프리랜서는 받지 못했다.
+(FCOMM-01 §3.1 · §4.4 — 그 사람이 수수료 주인이다). 켜진 프리랜서가 직접 등록한 주문에는 ``CREATOR`` 줄이 생긴다. 그런데 도면 알림의
+받는 이름 정하기(``drawing_notice_target``)는 담당 칸 이름만 보았다. 그래서 담당 칸에 그 사람 이름이 없으면 ① 담당이 다른 직원이면 그
+직원만 받고 ② 담당이 아무에게도 안 맞으면 영업팀 전체로 퍼지는데 넓은 길은 켜진 프리랜서를 빼므로, 어느 쪽이든 정작 그 프리랜서는
+받지 못했다.
 
-고친 뒤: 그 주문에 ``ORDERER`` 연결 줄이 있는 켜진 프리랜서(계정도 켜짐)의 맞출 이름을 받는 이름에 더한다. 판정은 이름 글자가 아니라
-저장 훅이 만든 연결 줄로 한다(발주사 칸을 다시 읽어 맞추는 규칙을 두 벌 만들지 않는다). 실제로 받는지는 받는 사람 펼치기가 연결 줄로
-다시 본다.
+고친 뒤:
+- 답 181: ``ORDERER`` 줄이 있는 켜진 프리랜서(계정도 켜짐)의 맞출 이름을 받는 이름에 더한다.
+- 답 184 "개인영업 건은 그 개인한테만": 담당 칸이 아무에게도 안 맞는 개인영업 주문(``ORDERER`` 줄로 걸린 켜진 프리랜서가 받음)은 영업팀
+  전체로 되돌리지 않고 그 사람만 받는다. 전달 완료 안내 글도 "[영업팀 - 그 이름]".
+- 답 186: 직접 등록(``CREATOR``) 줄만 있는 켜진 프리랜서도 받는다. 직접 등록은 개인영업이 아니므로(수수료 계산의 개인영업 = 발주사 칸)
+  담당 칸이 아무에게도 안 맞으면 영업팀 전체에 그 사람을 더한다 — 안내 글 "[영업팀 전체 · 그 이름]".
+판정은 이름 글자가 아니라 저장 훅이 만든 연결 줄로 한다(발주사 칸을 다시 읽어 맞추는 규칙을 두 벌 만들지 않는다). 실제로 받는지는
+받는 사람 펼치기가 연결 줄로 다시 본다.
 
 같은 규칙을 쓰는 알림: 도면 전달(바로 반영 포함) · 전달 취소 · AS 도면 전달 · 도면 마감 알림.
 
-지키는 것(대조군, 같은 모집단): 담당 칸으로 맞는 직원 · 담당이 아무에게도 안 맞으면 영업팀 전체(발주사 프리랜서는 거기에 더할 뿐) ·
-라홈 · 하우드 · 협력사 주문은 CS · '양산' 주문은 관리자 더함 · 꺼진 프리랜서 · 계정이 꺼진 프리랜서 · 다른 주문의 발주사 프리랜서 ·
-직접 등록으로만 걸린 프리랜서(사장님이 묻지 않은 관계라 그대로) · 주문 번호 없이 부르면 예전 그대로.
+지키는 것(대조군, 같은 모집단): 담당 칸으로 맞는 직원 · 라홈 · 하우드 · 협력사 주문은 CS · '양산' 주문은 관리자 더함 · 꺼진 프리랜서 ·
+계정이 꺼진 프리랜서(받는 사람이 없으니 영업팀 전체로 되돌아가 알림이 사라지지 않는다) · 다른 주문의 발주사 프리랜서 · 연결된 프리랜서가
+없으면 영업팀 전체 · 주문 번호 없이 부르면 예전 그대로.
 이름은 모두 지어낸 값이다.
 """
 from __future__ import annotations
@@ -110,8 +116,15 @@ def _one(order_id: int, notification_type: str) -> Notification:
     return db_session.query(Notification).filter_by(order_id=order_id, notification_type=notification_type).one()
 
 
-def _transfer(client, world, manager: str, orderer: str | None = MATCH) -> int:
-    """도면 담당 = 관리자인 주문을 만들고 실제 도면 전달 길로 보낸다 → 주문 번호."""
+def _add_creator(order_id: int, user_id: int) -> None:
+    """켜진 프리랜서가 직접 등록한 주문의 연결 줄 — 저장 훅이 등록한 요청 사람으로 만드는 줄을 그대로 넣는다."""
+    db_session.add(OrderFreelancerLink(order_id=order_id, user_id=user_id, relation=REL_CREATOR))
+    db_session.commit()
+
+
+def _send(client, world, manager: str, orderer: str | None = MATCH, *, creator: bool = False,
+          links: frozenset = frozenset({REL_ORDERER})) -> tuple[int, str]:
+    """도면 담당 = 관리자인 주문을 만들고 실제 도면 전달 길로 보낸다 → (주문 번호, 전달 완료 안내 글)."""
     _login(client, world.admin)
     order = _make_order(manager_name=manager, sd={
         "parties": _parties(manager, orderer),
@@ -119,31 +132,63 @@ def _transfer(client, world, manager: str, orderer: str | None = MATCH) -> int:
         "assignments": {"drawing_assignee_user_ids": [world.admin.id]},
     })
     oid = order.id
-    assert _relations(oid, world.fl) == {REL_ORDERER}  # 발주사 칸으로만 걸렸다(담당 칸에는 그 사람 이름 없음)
+    if creator:
+        _add_creator(oid, world.fl)
+    assert _relations(oid, world.fl) == set(links)  # 담당 칸에는 그 사람 이름 없음 — 연결 줄로만 걸렸다
     res = client.post(f"/api/orders/{oid}/transfer-drawing", json={
         "note": "", "mode": "APPEND", "files": [{"key": f"orders/{oid}/drawing_gateway/revisions/a.png", "filename": "a.png"}]})
     assert res.status_code == 200, res.get_json()
-    return oid
+    return oid, res.get_json()["message"]
+
+
+def _transfer(client, world, manager: str, orderer: str | None = MATCH) -> int:
+    """:func:`_send` 의 주문 번호만."""
+    return _send(client, world, manager, orderer)[0]
 
 
 # --------------------------------------------------------------------------- #
 # 실제 길 — 도면 전달 · 전달 취소 · AS 도면 전달 · 도면 마감
 # --------------------------------------------------------------------------- #
 def test_도면_전달_알림을_발주사_프리랜서도_받는다(client, world, _no_outside_send):
-    oid = _transfer(client, world, STAFF)
+    oid, message = _send(client, world, STAFF)
     note = _one(oid, "DRAWING_TRANSFERRED")
     assert (note.target_team, note.target_manager_name, note.target_role) == (None, f"{STAFF}, {MATCH}", None)
     assert _states(note.id) == {world.staff, world.fl}  # 담당 직원은 그대로, 발주사 프리랜서를 더한다
     assert world.fl in _no_outside_send[-1]            # 실시간 받는 사람도 같은 규칙(종 · 폰과 어긋나지 않는다)
     assert world.other not in _no_outside_send[-1]
+    assert f"[영업팀 - {STAFF}, {MATCH}]에 알림이 전송되었습니다" in message
 
 
-def test_담당이_아무에게도_안_맞으면_영업팀_전체에_발주사_프리랜서를_더한다(client, world):
-    """영업팀 전체로 되돌리는 규칙은 그대로 두고(담당 칸이 아무에게도 안 맞는다), 발주사 프리랜서만 더한다."""
-    oid = _transfer(client, world, NOBODY)
+@pytest.mark.parametrize("manager", [NOBODY, ""])
+def test_담당이_아무에게도_안_맞는_개인영업_주문은_그_프리랜서만_받는다(client, world, _no_outside_send, manager):
+    """답 184 "개인영업 건은 그 개인한테만" — 영업팀 전체로 되돌리지 않는다. 안내 글도 실제 받는 사람 그대로."""
+    oid, message = _send(client, world, manager)
     note = _one(oid, "DRAWING_TRANSFERRED")
-    assert (note.target_team, note.target_manager_name, note.target_role) == ("SALES", MATCH, None)
-    assert _states(note.id) == {world.staff, world.other, world.fl}
+    assert (note.target_team, note.target_manager_name, note.target_role) == (None, MATCH, None)
+    assert _states(note.id) == {world.fl}
+    assert not {world.staff, world.other} & _no_outside_send[-1]  # 실시간(종 숫자)도 영업팀에 안 간다
+    assert f"[영업팀 - {MATCH}]에 알림이 전송되었습니다" in message
+
+
+@pytest.mark.parametrize("off", ["설정", "계정"])
+def test_꺼진_프리랜서의_개인영업_주문은_영업팀_전체로_되돌아간다(client, world, off):
+    """받을 프리랜서가 없는데 그 사람만 받게 하면 알림이 사라진다 — 지금처럼 영업팀 전체(대조군).
+
+    설정이 꺼진 사람은 보통 영업 직원이라 영업팀 전체에 들어간다. 계정이 꺼진 사람은 아무 길로도 안 받는다.
+    """
+    if off == "설정":
+        _designate(world.fl, MATCH, active=False)
+        links, team = frozenset(), {world.staff, world.other, world.fl}  # 꺼진 설정의 맞출 이름은 연결 줄을 안 만든다
+    else:
+        db_session.get(User, world.fl).is_active = False
+        db_session.commit()
+        clear_snapshot_cache(db_session)
+        links, team = frozenset({REL_ORDERER}), {world.staff, world.other}
+    oid, message = _send(client, world, NOBODY, links=links)
+    note = _one(oid, "DRAWING_TRANSFERRED")
+    assert (note.target_team, note.target_manager_name, note.target_role) == ("SALES", None, None)
+    assert _states(note.id) == team
+    assert "[영업팀]에 알림이 전송되었습니다" in message
 
 
 def test_전달_취소_알림도_받는다(client, world):
@@ -158,6 +203,19 @@ def test_전달_취소_알림도_받는다(client, world):
     note = _one(oid, "DRAWING_TRANSFER_CANCELLED")
     assert (note.target_team, note.target_manager_name) == (None, f"{STAFF}, {MATCH}")
     assert _states(note.id) == {world.staff, world.fl}
+
+
+def test_개인영업_주문의_전달_취소_알림도_그_프리랜서만(client, world):
+    _login(client, world.admin)
+    oid = _make_order(manager_name=NOBODY, sd={
+        "parties": _parties(NOBODY), "workflow": {"stage": "DRAWING"}, "drawing_status": "TRANSFERRED",
+        "drawing_current_files": [],
+        "drawing_transfer_history": [{"action": "TRANSFER", "mode": "APPEND", "files": [], "previous_current_files": []}],
+    }).id
+    assert client.post(f"/api/orders/{oid}/cancel-transfer").status_code == 200
+    note = _one(oid, "DRAWING_TRANSFER_CANCELLED")
+    assert (note.target_team, note.target_manager_name) == (None, MATCH)
+    assert _states(note.id) == {world.fl}
 
 
 def test_AS_도면_전달_알림도_받는다(client, world, storage):  # noqa: F811 - storage fixture
@@ -199,6 +257,42 @@ def test_도면_마감_알림도_받는다(world, monkeypatch):
     assert _relations(oid, world.fl) == {REL_ORDERER}
     deadline.run(deadline.at("2026-11-23", 8, 2))
     assert deadline.to_ids(oid) == sorted([draw, world.staff, world.fl])  # 영업 쪽 = 담당 직원 + 발주사 프리랜서
+
+
+def test_개인영업_주문의_도면_마감_알림도_그_프리랜서만(world, monkeypatch):
+    deadline.enable(monkeypatch)
+    draw = deadline.make_user("장가짜Q", "DRAWING")
+    oid = deadline.make_order("가짜고객Q", "2026-11-25", assignees=((draw, "장가짜Q"),), manager=NOBODY)
+    order = db_session.get(Order, oid)
+    sd = copy.deepcopy(order.structured_data)
+    sd["parties"]["orderer"] = {"name": MATCH}
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
+    db_session.commit()
+    assert _relations(oid, world.fl) == {REL_ORDERER}
+    deadline.run(deadline.at("2026-11-23", 8, 2))
+    assert deadline.to_ids(oid) == sorted([draw, world.fl])  # 영업 쪽 = 그 프리랜서만(영업팀 전체 아님)
+
+
+# --------------------------------------------------------------------------- #
+# 직접 등록(답 186) — 실제 길
+# --------------------------------------------------------------------------- #
+def test_직접_등록한_프리랜서도_도면_전달_알림을_받는다(client, world):
+    oid, message = _send(client, world, STAFF, orderer=None, creator=True, links=frozenset({REL_CREATOR}))
+    note = _one(oid, "DRAWING_TRANSFERRED")
+    assert (note.target_team, note.target_manager_name, note.target_role) == (None, f"{STAFF}, {MATCH}", None)
+    assert _states(note.id) == {world.staff, world.fl}
+    assert f"[영업팀 - {STAFF}, {MATCH}]에 알림이 전송되었습니다" in message
+
+
+def test_직접_등록만_있고_담당이_안_맞으면_영업팀_전체에_그_프리랜서를_더한다(client, world, _no_outside_send):
+    """직접 등록은 개인영업이 아니다(수수료 계산의 개인영업 = 발주사 칸) — 답 184 의 '그 개인한테만'은 넓히지 않는다."""
+    oid, message = _send(client, world, NOBODY, orderer=None, creator=True, links=frozenset({REL_CREATOR}))
+    note = _one(oid, "DRAWING_TRANSFERRED")
+    assert (note.target_team, note.target_manager_name, note.target_role) == ("SALES", MATCH, None)
+    assert _states(note.id) == {world.staff, world.other, world.fl}
+    assert {world.staff, world.other, world.fl} <= _no_outside_send[-1]
+    assert f"[영업팀 전체 · {MATCH}]에 알림이 전송되었습니다" in message  # "영업팀 - 이름" 이면 영업팀 전체가 받는 걸 숨긴다
 
 
 # --------------------------------------------------------------------------- #
@@ -256,16 +350,41 @@ def test_계정이_꺼진_프리랜서는_받지_않는다(world):
 
 
 def test_다른_주문의_발주사_프리랜서는_받지_않는다(world):
-    _plain_order(STAFF)                       # 이 주문에는 발주사 줄이 있다
+    other = _plain_order(STAFF)               # 이 주문에는 발주사 줄이 있다
+    _add_creator(other, world.fl)             # 직접 등록 줄도
     oid = _plain_order(STAFF, orderer=None)   # 알림을 보내는 주문에는 없다
     assert _relations(oid, world.fl) == set()
-    assert target_mod.drawing_notice_target(db_session, STAFF, order_id=oid) == (None, STAFF, None)
+    fn = target_mod.drawing_notice_target
+    assert fn(db_session, STAFF, order_id=oid) == (None, STAFF, None)
+    assert fn(db_session, NOBODY, order_id=oid) == ("SALES", None, None)  # 연결된 프리랜서가 없으면 영업팀 전체
 
 
-def test_직접_등록으로만_걸린_프리랜서는_그대로_받지_않는다(world):
-    """사장님 물음은 발주사 칸이었다 — 직접 등록(``CREATOR``) 관계는 묻지 않았으므로 지금 그대로 둔다."""
+def test_직접_등록으로만_걸린_프리랜서도_받는다(world):
+    """답 186 "받게 하기" — 담당 · 발주사 칸 어디에도 이름이 없어도 직접 등록(``CREATOR``) 줄로 받는다."""
     oid = _plain_order(STAFF, orderer=None)
-    db_session.add(OrderFreelancerLink(order_id=oid, user_id=world.fl, relation=REL_CREATOR))
-    db_session.commit()
-    assert target_mod.drawing_notice_target(db_session, STAFF, order_id=oid) == (None, STAFF, None)
+    _add_creator(oid, world.fl)
+    fn = target_mod.drawing_notice_target
+    assert fn(db_session, STAFF, order_id=oid) == (None, f"{STAFF}, {MATCH}", None)
+    assert fn(db_session, NOBODY, order_id=oid) == ("SALES", MATCH, None)  # 개인영업이 아니면 영업팀 전체는 그대로
+    assert fn(db_session, "양산지사", order_id=oid) == (None, MATCH, "ADMIN")
+
+
+def test_발주사와_직접_등록이_같은_사람이면_이름은_한_번_개인영업으로(world):
+    oid = _plain_order(NOBODY)
+    _add_creator(oid, world.fl)
+    assert _relations(oid, world.fl) == {REL_ORDERER, REL_CREATOR}
+    assert target_mod.drawing_notice_target(db_session, NOBODY, order_id=oid) == (None, MATCH, None)
+
+
+@pytest.mark.parametrize("off", ["설정", "계정"])
+def test_꺼진_프리랜서의_직접_등록_줄로는_받지_않는다(world, off):
+    oid = _plain_order(NOBODY, orderer=None)
+    _add_creator(oid, world.fl)  # 직접 등록 줄은 설정을 꺼도 지우지 않는다(links.apply_link_diff)
+    if off == "설정":
+        _designate(world.fl, MATCH, active=False)
+    else:
+        db_session.get(User, world.fl).is_active = False
+        db_session.commit()
+        clear_snapshot_cache(db_session)
+    assert REL_CREATOR in _relations(oid, world.fl)
     assert target_mod.drawing_notice_target(db_session, NOBODY, order_id=oid) == ("SALES", None, None)
