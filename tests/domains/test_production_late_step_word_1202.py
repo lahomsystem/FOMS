@@ -38,4 +38,4 @@ def test_date_row_shows_stage_word(client) -> None:
     """태블릿 날짜 줄 단계 칸 아래 작은 글(PC 줄과 같은 값)."""
     _login(client, lead=True)
     oid = _add_order("PRODUCTION", "재단가짜", 1, with_run=True).id  # 제작 시작 · 재단 전 = 재단 중
-    assert _late(_day_row(_pane(client, _iso(1)), oid)) == "늦음 — 내일 시공, 아직 재단 단계"
+    assert _late(_day_row(_pane(client, _iso(1)), oid)) == "늦음 — 내일 시공, 아직 재단&nbsp;단계"  # 끝 '재단 단계'는 붙임 빈칸(답 242 (다))

@@ -146,6 +146,31 @@ def test_15일_전_취소와_도면_단계에서_지운_주문은_안_보인다(
     assert "오래된취소가짜" not in changes and "도면단계취소가짜" not in changes  # '바뀐 것'도 같은 조건
 
 
+def _gone_on(oid: int, days_ago: int, hour: int) -> None:
+    """지운 때를 한국 시각 '오늘 − days_ago 일 hour 시'로(UTC 고정폭 글 — ``soft_delete`` 가 쓰는 꼴)."""
+    kst = datetime.timezone(datetime.timedelta(hours=9))
+    at = datetime.datetime.combine(get_today_kst() - datetime.timedelta(days=days_ago), datetime.time(hour), tzinfo=kst)
+    db_session.get(Order, oid).deleted_at = at.astimezone(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    db_session.commit()
+
+
+def test_취소도_불량_탭처럼_오늘을_넣어_14일만_남는다(client) -> None:
+    """사장님 답 243 "(나) 둘을 같은 14일로" — 13일 전에 지운 주문은 장 · 띠 숫자 아래 '취소 1' · '바뀐 것'에 보이고, 14일 전 밤 11시에
+    지운 주문은 셋 다 안 보인다(예전엔 14일 전 날 끝까지 남아 '불량' 탭보다 하루 길었다)."""
+    _login(client)
+    _order("보통가짜", _iso(6))
+    edge = _order("열사흘전취소가짜", _iso(6), gone_hours=1)
+    gone = _order("열나흘전취소가짜", _iso(6), gone_hours=1)
+    _gone_on(edge, 13, 0)
+    _gone_on(gone, 14, 23)
+    html = client.get(HOME).get_data(as_text=True)
+    assert _strip_n(html, _iso(6)) == "<b>1</b><small> / 1</small>" + CX.format(1)
+    pane = _pane(client, _iso(6))
+    assert f'data-foms-home-cancel="{edge}"' in pane and f'data-foms-home-cancel="{gone}"' not in pane
+    changes = client.get(HOME + "?tab=changes").get_data(as_text=True)
+    assert "열사흘전취소가짜" in changes and "열나흘전취소가짜" not in changes
+
+
 def test_취소_없는_날은_글자_그대로(client) -> None:
     _login(client)
     _order("보통하나가짜", _iso(2))

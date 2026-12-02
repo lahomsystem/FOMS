@@ -43,7 +43,8 @@ TAG_ENV = "FOMS_PRODUCTION_DEFECT_TAG"
 MEMO_MAX = 100
 #: 주소 ``?tab=defects`` — 스위치가 꺼져 있으면 날짜 탭으로 돌린다(``home_flow.resolve_home_tab``).
 DEFECTS_TAB = "defects"
-#: 보이는 기간(사장님 답 138 "14일") — 한국 시각 오늘 0시에서 13일 전 0시부터.
+#: 보이는 기간(사장님 답 138 "14일") — 한국 시각 오늘 0시에서 13일 전 0시부터. 취소된 주문 칸(묘비 — ``production_change_alerts``)도
+#: 이 값 하나를 같은 셈으로 쓴다(사장님 답 243 "(나) 둘을 같은 14일로").
 WINDOW_DAYS = 14
 #: 한 번에 그리는 줄 수 상한(넘으면 머리 글을 바꾼다 — §2-1-2).
 LIST_CAP = 300

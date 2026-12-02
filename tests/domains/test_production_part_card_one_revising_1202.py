@@ -4,7 +4,8 @@
 
 도면팀이 [수정 시작]을 누른 장(답 194 — 빨간 표 "도면 수정 중")은 파트 직원 카드의 막힌 칸도 "도면 수정 중"이라 같은 말이 두 번
 보였다(시공일 줄 빨간 표 + 단추 자리 막힌 칸). 파트 직원 카드에서 막힌 칸이 그려질 때만 빨간 표를 뺀다 — 날짜 판 미정 카드 ·
-'내 공정' 내 작업 카드([시작 취소] 옆 막힌 칸) 모두. 막힌 칸이 없는 카드(완료한 장)와 반장 · 관리자 보기 카드는 표 그대로.
+'내 공정' 내 작업 카드([시작 취소] 옆 막힌 칸) 모두. 막힌 칸이 없는 카드(완료한 장)는 표 그대로. 반장 · 관리자 보기 카드도
+같은 규칙으로 넓혔다(답 242 (가) — test_production_lead_card_one_revising_1202).
 
 진짜 API(파트 계정 [재단 시작] · [재단 완료] · 도면팀 [수정 시작])로 만든 주문을 진짜 화면(태블릿)으로 본다. 되돌리면 실패: 파트 직원
 카드에 빨간 표가 다시 서거나, 막힌 칸이 빠지거나, 대조군 카드의 표가 빠짐. 이름은 모두 지어낸 값이다.
@@ -67,6 +68,6 @@ def test_control_cards_without_a_blocked_cell_keep_the_tag(client, cohort, quiet
     _fix_start(client, team, oid, "s1", "s2")
     done = _card(_html(client, oh, BOARD), key(oid, "s2"))  # 파트 직원 완료 카드 — 막힌 칸 없음 = 표 그대로
     assert BLOCK not in done and _tag(done) == [REVISING]
-    for who in (lead, team.admin):  # 반장 · 관리자 보기 카드는 표 그대로(답 207 ② 글자 그대로 "파트 직원 카드에서")
+    for who in (lead, team.admin):  # 반장 · 관리자 보기 카드도 막힌 칸이 있으면 표를 뺀다(답 242 (가) — 옛: 표 그대로, 답 207 ② 는 파트 직원만)
         card = _card(_html(client, who, BOARD), key(oid, "s1"))
-        assert _tag(card) == [REVISING]
+        assert BLOCK in card and _tag(card) == []

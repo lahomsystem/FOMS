@@ -1,0 +1,53 @@
+"""늦음 글 끝 "재단 단계"는 붙여 꺾기(사장님 2026-12-02 답 242 (다), 글자 그대로 "(다) \"재단 단계\"를 붙여 꺾기").
+
+선택지 설명: "태블릿 날짜 줄 상태 칸에서 "…아직 재단 / 단계"처럼 끝 줄에 "단계"만 홀로 남습니다." → ""재단 단계"가 갈라지지
+않게 한 덩어리로 줄을 바꿉니다."
+
+날짜 줄 상태 칸 아래 늦음 · 빠듯 글(``home_date_macros.fph_row`` — 태블릿 · 폰 같은 조각)은 끝 낱말이 한 글자면 앞 낱말과 붙인다(D7,
+"시작&nbsp;전"). 끝 낱말이 '단계'(공정 이름 뒤 — ``late_rule.late_spot`` 의 "재단 단계" · "엣지 단계" · "조립 단계" · "검수 단계")여도
+같은 붙임 빈칸으로 붙인다. 글자는 그대로(빈칸 하나가 붙임 빈칸으로). 대조군: "아직 시작&nbsp;전"(D7 그대로) · "아직 재단에서 보류" ·
+"아직 시작 전 보류"(끝 낱말이 '단계'가 아니면 지금 그대로). 이름은 모두 지어낸 값이다.
+
+되돌리면 실패: 끝 "재단 단계" · "엣지 단계" 사이가 보통 빈칸으로 돌아가거나, 대조군 글이 바뀜.
+"""
+from __future__ import annotations
+
+import pytest
+
+from db import db_session
+from models import ProductionRun
+from tests.domains.test_production_polish_days_1201 import _iso, _late, _login, _order, _pane, _row
+
+STEPS = (("cut", "재단"), ("edge", "엣지"), ("assemble", "조립"), ("inspect", "검수"))
+
+
+def _running(name: str, done: tuple[str, ...] = (), hold: dict | None = None) -> int:
+    """내일 시공 · 제작 회차가 있는 생산 주문(``done`` = 끝난 공정 칸)."""
+    production = {"steps": [{"key": k, "label": lb, "done": k in done} for k, lb in STEPS]}
+    if hold:
+        production["hold"] = hold
+    oid = _order(name, _iso(1), production=production)
+    db_session.add(ProductionRun(order_id=oid, status="IN_PROGRESS", steps=[], defects=[], is_current=True))
+    db_session.commit()
+    return oid
+
+
+@pytest.mark.parametrize("done, tail", [
+    ((), "늦음 — 내일 시공, 아직 재단&nbsp;단계"),  # 옛: "… 아직 재단 단계"(130% 에서 "단계"만 다음 줄)
+    (("cut",), "늦음 — 내일 시공, 아직 엣지&nbsp;단계"),
+    (("cut", "edge"), "빠듯 — 내일 시공, 아직 조립&nbsp;단계"),
+    (("cut", "edge", "assemble"), "빠듯 — 내일 시공, 아직 검수&nbsp;단계"),
+])
+def test_step_name_and_word_stage_are_glued(client, done, tail):
+    _login(client, lead=True)
+    oid = _running("공정가짜", done)
+    assert _late(_row(_pane(client, _iso(1)), oid)) == tail
+
+
+def test_controls_other_last_words_unchanged(client):
+    _login(client, lead=True)
+    wait = _order("대기가짜", _iso(1))  # 제작 대기 — 한 글자 끝말은 D7 그대로
+    held = _running("보류가짜", hold={"active": True, "reason": "자재", "by_name": "반장가짜"})  # 재단에서 멈춤
+    pane = _pane(client, _iso(1))
+    assert _late(_row(pane, wait)) == "늦음 — 내일 시공, 아직 시작&nbsp;전"
+    assert _late(_row(pane, held)) == "늦음 — 내일 시공, 아직 재단에서 보류"

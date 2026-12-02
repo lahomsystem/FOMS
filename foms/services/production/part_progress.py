@@ -29,6 +29,7 @@ from __future__ import annotations
 from typing import Any, Iterable, Optional
 
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
+from foms.services.feature_flags import pointer_hint
 from foms.services.production import mark_crew as _mark_crew
 from foms.services.production.factory_constants import DEFAULT_FACTORY
 from foms.services.production.part_constants import (
@@ -67,7 +68,11 @@ NO_DRAWINGS_MESSAGE = "도면이 없어요 — 공정 칸을 완료로 처리하
 WHOLE_STEP_MAX_SHEETS = 0
 #: 그때의 거절 글 — 공정 API 409 ``STEP_PER_SHEET`` · 작업 시트 칸 아래(낡은 화면) · '남은 공정' 판 막힘 칸이 같이 쓴다. 장 수와 상관없는
 #: 한 글(옛 글 "…도면 화면에서 한 장씩 완료해 주세요."는 1장 주문에 안 맞아 바꿨다 · '도면 화면'은 날짜 장 단추 이름으로 — 답 212).
+#: 태블릿 · 폰 · 모르는 기기 글. PC 는 :data:`STEP_PER_SHEET_MESSAGE_PC` — 고르기는 :func:`step_per_sheet_message` 한 곳.
 STEP_PER_SHEET_MESSAGE = "도면이 있는 주문은 [도면으로 보기]에서 완료해 주세요."
+#: PC(마우스 기기) 글 — PC 에는 [도면으로 보기] 단추가 없고, 공정 칸을 누르면 여는 도면 목록 창에서 장마다 [완료 처리]를 누른다
+#: (사장님 2026-12-02 답 242 (나) "PC 에서는 '도면 목록 창에서 완료해 주세요'로").
+STEP_PER_SHEET_MESSAGE_PC = "도면이 있는 주문은 도면 목록 창에서 완료해 주세요."
 
 
 def mark_finished(part: str, state: Optional[str]) -> bool:
@@ -330,11 +335,27 @@ def parts_progress(sd: Any, marks: Iterable[Any]) -> dict[str, dict[str, Any]]:
     return out
 
 
+def step_per_sheet_message(request: Any = None) -> str:
+    """도면이 있는 주문의 공정 칸 켜기 거절 글 — 보는 기기에 맞춘다(사장님 2026-12-02 답 242 (나)).
+
+    PC = 마우스 기기(쿠키 ``foms_ptr=fine`` — 생산 화면 PC 꼴 ``pc_view.production_screen_flags`` 와 같은 판정, 쿠키 읽기는
+    :func:`~foms.services.feature_flags.pointer_hint` 한 곳)면 "도면 목록 창에서", 태블릿 · 폰 · 모르는 기기(요청 밖 포함)는 옛 글
+    "[도면으로 보기]에서". 공정 API 409 · '남은 공정' 막힘 칸(:func:`~part_mark_gates.step_cell_gate`) · 작업 시트 자료(:func:`step_api_extras`)가 같이 쓴다.
+
+    Args:
+        request: 요청(없으면 지금 요청 문맥 — 문맥이 없으면 모르는 기기).
+
+    Returns:
+        :data:`STEP_PER_SHEET_MESSAGE_PC` 또는 :data:`STEP_PER_SHEET_MESSAGE`.
+    """
+    return STEP_PER_SHEET_MESSAGE_PC if pointer_hint(request) == "fine" else STEP_PER_SHEET_MESSAGE
+
+
 def step_api_extras(sd: Any, marks: Iterable[Any]) -> dict[str, Any]:
     """공정 API · 작업 시트가 더 싣는 값 — 확정 도면 장 수(반장 손 체크 확인 창 "도면 5장이 모두 …") · 파트 진행.
 
-    도면이 있는 주문(:func:`per_sheet_only`)은 ``per_sheet`` = 거절 글을 더 싣는다 — 작업 시트 · 옆 시트가 칸을 켜기 전에 요청 없이 글을
-    보인다(도면 0장 주문은 지금 자료 그대로).
+    도면이 있는 주문(:func:`per_sheet_only`)은 ``per_sheet`` = 거절 글(보는 기기 글 — :func:`step_per_sheet_message`)을 더 싣는다 —
+    작업 시트 · 옆 시트가 칸을 켜기 전에 요청 없이 글을 보인다(도면 0장 주문은 지금 자료 그대로).
 
     Returns:
         ``{sheets, parts: {part: {uses_cards, done, done_n, total_n, left_n, via}}[, per_sheet]}``.
@@ -342,7 +363,7 @@ def step_api_extras(sd: Any, marks: Iterable[Any]) -> dict[str, Any]:
     marks = list(marks)
     out: dict[str, Any] = {"sheets": len(current_keys(sd)), "parts": parts_progress(sd, marks)}
     if per_sheet_only(sd):
-        out["per_sheet"] = STEP_PER_SHEET_MESSAGE
+        out["per_sheet"] = step_per_sheet_message()
     return out
 
 
