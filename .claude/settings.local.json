@@ -11,7 +11,6 @@
   },
   "enabledMcpjsonServers": [
     "postgres",
-    "context7",
-    "youtube"
+    "context7"
   ]
 }
