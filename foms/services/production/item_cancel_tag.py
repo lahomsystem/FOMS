@@ -1,0 +1,101 @@
+"""품목 하나만 취소된 주문의 빨간 표 '화장대 취소'(사장님 2026-12-02 답 204 "가. 빨간 표, 확인 뒤에도 남음" · 답 192 "생산 메인 탭
+주문 건 뱃지 전체에 알아 차릴 수 있게").
+
+도면 확정 뒤에 취소한 품목(``items[].cancel.source == 'after_confirm'`` — ``foms/api/drawing/erp_orders_item_cancel.py``)만 본다. 확정
+창에서 뺀 품목은 생산이 본 적이 없어 표를 달지 않는다. 취소는 품목을 지우지 않고 표시만 붙이므로(``drawing_confirm_partial``) 모두 이미
+읽은 주문 JSON · 이미 읽는 사건 줄에서 셈한다(쿼리 0).
+
+- 표 글(:func:`cancel_tag`) — 하나면 "화장대 취소", 둘 이상이면 "화장대 외 1 취소". [확인했어요]와 상관없이 주문이 생산 화면에 있는
+  동안 늘 선다. [확인했어요]는 사람마다 '바뀐 것' 줄 · 빨간 테두리 · '바뀜'만 끈다(지금 규칙 그대로).
+- '바뀐 것' 줄(:func:`cancel_line`) — 사건 ``ITEM_CANCELLED_AFTER_CONFIRM`` 한 건이 "품목 취소" 한 줄(품목 이름 · 사유). 이벤트 줄이라
+  생산 진입 뒤 것만 보인다(D22 그대로).
+- 줄 글(:func:`line_alerts` · :func:`drop_cancel_lines`) — 표가 서는 줄(태블릿 · 폰 날짜 줄 · 남은 공정 · 찾기 줄 · 도면 카드)은 바뀐 글에서
+  품목 취소 줄을 뺀다(같은 말을 한 화면에 두 번 하지 않는다). 표 자리가 없는 PC 줄(``attach_pc_rows`` 가 단 ``pc_due`` 가 있는 행)은 그대로
+  "품목 취소 화장대"를 적는다.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Iterable
+
+from foms.services.orders.drawing_confirm_partial import CANCEL_SOURCE_AFTER_CONFIRM, is_item_cancelled
+from foms.services.orders.drawing_confirm_partial_view import _REASON_LABELS
+from foms.services.orders.structured_item_uid import item_uid_of
+
+__all__ = [
+    "ITEM_CANCEL_EVENT", "ITEM_CANCEL_KIND", "ITEM_CANCEL_LABEL", "cancel_line", "cancel_names", "cancel_tag",
+    "cancelled_after_confirm", "drop_cancel_lines", "line_alerts",
+]
+
+#: 확정 뒤 품목 취소 사건(``erp_orders_item_cancel`` 이 남긴다) — '바뀐 것'이 읽는 사건 종류에 더한다.
+ITEM_CANCEL_EVENT = "ITEM_CANCELLED_AFTER_CONFIRM"
+#: '바뀐 것' 줄 종류 · 큰 글(종 알림 제목 '[생산] 품목 취소'와 같은 말).
+ITEM_CANCEL_KIND = "item_cancel"
+ITEM_CANCEL_LABEL = "품목 취소"
+
+
+def _name(item: dict[str, Any]) -> str:
+    return str(item.get("product_name") or item.get("name") or "").strip() or "품목"
+
+
+def _items(sd: Any) -> list[dict[str, Any]]:
+    raw = sd.get("items") if isinstance(sd, dict) else None
+    return [it for it in raw if isinstance(it, dict)] if isinstance(raw, list) else []
+
+
+def cancelled_after_confirm(sd: Any) -> list[dict[str, Any]]:
+    """도면 확정 뒤에 취소한 품목(배열 순서 그대로). 확정 창에서 뺀 품목(``drawing_confirm``)은 뺀다."""
+    return [it for it in _items(sd) if is_item_cancelled(it) and it["cancel"].get("source") == CANCEL_SOURCE_AFTER_CONFIRM]
+
+
+def cancel_names(sd: Any) -> list[str]:
+    """확정 뒤 취소한 품목 이름(이름이 없으면 '품목') — 표 글 · 찾기 글이 쓴다."""
+    return [_name(it) for it in cancelled_after_confirm(sd)]
+
+
+def cancel_tag(names: Iterable[str]) -> str:
+    """표 글 — 없으면 '', 하나면 "화장대 취소", 둘 이상이면 "화장대 외 1 취소"(시안 '같이 정할 것')."""
+    found = [n for n in names if n]
+    if not found:
+        return ""
+    return f"{found[0]} 취소" if len(found) == 1 else f"{found[0]} 외 {len(found) - 1} 취소"
+
+
+def _reason(cancel: dict[str, Any]) -> str:
+    """사유 글 — '고객 변심' · '기타(메모)'(도면 작업실 확정 뒤 화면과 같은 낱말). 모르는 사유는 메모만."""
+    label = _REASON_LABELS.get(str(cancel.get("reason") or ""), "")
+    note = str(cancel.get("note") or "").strip()
+    if label and note:
+        return f"{label}({note})"
+    return label or note
+
+
+def cancel_line(payload: Any, sd: Any, by_id: Any) -> dict[str, Any] | None:
+    """사건 한 건(payload ``cancels`` = ``[{uid, reason, note}]``) → '바뀐 것' 줄 ``{kind, label, names, detail, by_id, by_name}``.
+
+    품목 이름은 지금 주문 품목에서 uid 로 찾는다(없으면 '품목'). ``detail`` = 사유 — '바뀐 것' 탭 작은 글 · 작업 시트 '바뀐 것' 칸.
+    취소 목록이 없으면 None.
+    """
+    cancels = [c for c in (payload.get("cancels") or []) if isinstance(c, dict)] if isinstance(payload, dict) else []
+    if not cancels:
+        return None
+    by_uid = {item_uid_of(it): it for it in _items(sd) if item_uid_of(it)}
+    names = [_name(by_uid[c.get("uid")]) if c.get("uid") in by_uid else "품목" for c in cancels]
+    reasons = dict.fromkeys(r for r in (_reason(c) for c in cancels) if r)
+    return {
+        "kind": ITEM_CANCEL_KIND, "label": ITEM_CANCEL_LABEL, "names": ", ".join(names), "detail": " · ".join(reasons),
+        "by_id": by_id if isinstance(by_id, int) and not isinstance(by_id, bool) else None, "by_name": "",
+    }
+
+
+def drop_cancel_lines(alerts: Iterable[Any], row: dict[str, Any]) -> list[Any]:
+    """표가 선 행(``item_cancel_tag``)이면 바뀐 줄에서 품목 취소 줄을 뺀다 — 표가 이미 말한다. 표가 없으면 그대로."""
+    items = list(alerts or [])
+    if not row.get("item_cancel_tag"):
+        return items
+    return [a for a in items if not (isinstance(a, dict) and a.get("kind") == ITEM_CANCEL_KIND)]
+
+
+def line_alerts(row: dict[str, Any], alerts: Iterable[Any]) -> list[Any]:
+    """줄 바뀐 글 재료 — 태블릿 · 폰 줄은 :func:`drop_cancel_lines`, 표 자리가 없는 PC 줄(``pc_due`` 가 있는 행)은 그대로."""
+    return list(alerts or []) if "pc_due" in row else drop_cancel_lines(alerts, row)
