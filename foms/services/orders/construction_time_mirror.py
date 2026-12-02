@@ -16,6 +16,8 @@ from __future__ import annotations
 import copy
 from typing import Any
 
+from sqlalchemy import select
+
 
 def _times(sd: Any) -> tuple[str, str]:
     """``(일정 시간, 출고 시간)`` 을 앞뒤 공백 없이 돌려준다."""
@@ -61,8 +63,6 @@ def mirror_construction_time(order: Any, session: Any = None) -> bool:
     old_sd: Any = {}
     order_id = getattr(order, "id", None)
     if order_id is not None and session is not None:
-        from sqlalchemy import select
-
         table = type(order).__table__
         row = session.connection().execute(
             select(table.c.structured_data).where(table.c.id == order_id)
@@ -83,13 +83,7 @@ def mirror_construction_time(order: Any, session: Any = None) -> bool:
         if not isinstance(sd.get("shipment"), dict):
             sd["shipment"] = {}
         sd["shipment"]["construction_time"] = value
-    order.structured_data = sd
-    try:
-        from sqlalchemy.orm.attributes import flag_modified
-
-        flag_modified(order, "structured_data")
-    except Exception:
-        pass
+    order.structured_data = sd  # 새 dict 를 통째 대입 — SQLAlchemy 가 바뀐 값으로 본다
     return True
 
 
