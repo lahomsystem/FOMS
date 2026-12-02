@@ -15,6 +15,7 @@ from foms.services.notifications.recipients import (
     broad_recipient_ids,
     manager_name_recipient_ids,
     matching_manager_names,
+    orderer_freelancer_names,
     team_condition,
 )
 from foms.services.orders.manager_names import MANAGER_NAMES_SEPARATOR, normalize_name_list
@@ -30,7 +31,8 @@ ADMIN_HANDLED_TARGET_ROLE = 'ADMIN'
 NoticeTarget = Tuple[Optional[str], Optional[str], Optional[str]]
 
 
-def drawing_notice_target(db: Any, manager_name: Any, *, partner: bool = False) -> NoticeTarget:
+def drawing_notice_target(db: Any, manager_name: Any, *, partner: bool = False,
+                          order_id: Any = None) -> NoticeTarget:
     """도면 알림의 영업 쪽 수신 대상 ``(target_team, target_manager_name, target_role)``.
 
     외부 협력사 주문(``partner``) → CS 팀. 담당이 협력사 직원이라 알림을 받지 않으므로 우리 쪽은
@@ -40,14 +42,21 @@ def drawing_notice_target(db: Any, manager_name: Any, *, partner: bool = False) 
     계정이 켜진 프리랜서의 맞출 이름과 맞으면 남긴다(``recipients.matching_manager_names`` — 프리랜서는 맞출 이름으로
     주문에 걸린다, J8). 담당자 이름이 비었거나 하나도 맞지 않으면 알림이 사라지지 않도록 영업팀 전체로 되돌린다.
 
+    발주사 칸으로만 걸린 켜진 프리랜서(개인영업)도 받는다(2026-12-02 사장님 답 181) — ``order_id`` 주문에 ``ORDERER`` 연결
+    줄이 있는 사람의 맞출 이름을 담당 이름 뒤에 더한다(``recipients.orderer_freelancer_names``). 더하기만 한다: 담당 칸이
+    아무에게도 안 맞으면 영업팀 전체로 되돌리는 규칙은 그대로이고(그 경우 영업팀 전체 + 그 프리랜서), 라홈 · 하우드 ·
+    협력사 주문은 지금처럼 CS 만 받는다.
+
     담당자 이름에 :data:`ADMIN_HANDLED_MANAGER_KEYWORD`('양산')가 들어가면 관리자가 처리하는
     건이라 ``target_role='ADMIN'`` 을 함께 넣는다(담당 계정도 계속 받는 합집합). 이 경우엔
     관리자가 이미 받으므로 이름이 안 맞아도 영업팀 전체로 되돌리지 않는다.
 
     Args:
-        db: 세션(이름 맞추기 쿼리 1개 — 맞출 이름 표는 요청 · 트랜잭션 캐시).
+        db: 세션(이름 맞추기 쿼리 1개 + 켜진 프리랜서가 있고 주문 번호를 주면 발주사 연결 줄 쿼리 1개 — 맞출 이름 표는
+            요청 · 트랜잭션 캐시).
         manager_name: 주문 담당 표시 글(``order_manager_label`` — 여러 명이면 ``", "`` 로 이은 값).
         partner: 외부 협력사 주문이면 True.
+        order_id: 알림이 가리키는 주문 번호(없으면 발주사 프리랜서를 더하지 않는다 — 예전 답 그대로).
 
     Returns:
         ``(target_team, target_manager_name, target_role)`` — 알림 줄 칸에 그대로 넣는다.
@@ -63,11 +72,11 @@ def drawing_notice_target(db: Any, manager_name: Any, *, partner: bool = False) 
     # (target_manager_name 에 ", " 로 이어 넣고, 수신자 resolver 가 나눠 읽는다).
     # 켜진 프리랜서는 맞출 이름으로 맞춘다(J8) — 받는 사람 펼치기와 같은 이름 규칙(recipients.matching_manager_names).
     matched_names = matching_manager_names(db, normalize_name_list(name))
-    if matched_names:
-        return None, MANAGER_NAMES_SEPARATOR.join(matched_names), role
-    if admin_handled:
-        return None, None, role
-    return 'SALES', None, None
+    names = matched_names + orderer_freelancer_names(db, order_id, already=matched_names)
+    joined = MANAGER_NAMES_SEPARATOR.join(names) or None
+    if matched_names or admin_handled:
+        return None, joined, role
+    return 'SALES', joined, None
 
 
 def notice_target_user_ids(db: Any, target: NoticeTarget, order_id: Any) -> Set[int]:

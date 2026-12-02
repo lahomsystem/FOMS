@@ -266,7 +266,8 @@ def recipients_for(db: Any, due: DueAlert, cache: PeopleCache) -> Dict[str, Any]
     """
     ids = get_assignee_ids(SimpleNamespace(structured_data=due.sd), 'DRAWING_DOMAIN')
     drawing = broad_recipient_ids(db, User.id.in_(sorted(set(ids)))) if ids else set()
-    sales = notice_target_user_ids(db, drawing_notice_target(db, due.sales_label, partner=due.partner), due.order_id)
+    target = drawing_notice_target(db, due.sales_label, partner=due.partner, order_id=due.order_id)
+    sales = notice_target_user_ids(db, target, due.order_id)
     admins: Set[int] = set()
     fallback = not drawing
     if fallback:
