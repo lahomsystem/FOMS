@@ -13,8 +13,10 @@ key 로만 줄을 찾으므로 그 장이 빠졌고, 옛 줄은 닫히지 않아
   (``action: 'done'`` · ``via: 'restart'``)로 적는다. 같이 하던 사람 몫은 그 사람이 자기 카드를 누를 때 닫힌다.
 * 같은 닫기가 두 때 더(사장님 2026-12-02 답 195 "두 경우 모두 닫기"): ① 이 카드가 아니어도 새 도면을 [<파트> 시작] · [<파트> 같이 작업]
   하면(날짜 탭 도면 보기 등 — 누른 사람 몫만) ② 새 도면 그 파트가 끝나면(완료 · 기본 — 누가 끝냈든, 그 장 그 파트 옛 줄의 열린 몫 전부 —
-  카드가 더는 안 서서 닫을 길이 없던 몫). 몫마다 완료 칸 이름은 그 몫 사람 이름(옛 판 글 "옛 도면으로 재단 완료(오재단)"이 카드로 닫은 것과
-  같다), 이벤트 ``by_name`` 은 누른 사람이다.
+  카드가 더는 안 서서 닫을 길이 없던 몫). 몫마다 완료 칸 이름은 그 몫 사람 이름(카드로 닫은 것과 같다), 이벤트 ``by_name`` 은 누른 사람이다.
+* 이렇게 닫은 몫은 다 끝낸 것이 아니라 멈춘 것이다(사장님 2026-12-02 답 196 "\"옛 도면 작업 멈춤(이름)\""): 완료 칸에 표지 ``stopped``
+  (:func:`~foms.services.production.mark_crew.finish`)를 남겨 옛 판 글이 "옛 도면 작업 멈춤(오재단)"(:data:`STOP_WORD`), 바뀐 기록 줄이
+  "오재단 작업 멈춤"이 된다. 진짜로 완료한 옛 줄은 "옛 도면으로 재단 완료(오재단)" 그대로.
 
 순수 계산 · 쿼리 0 — 부르는 쪽이 이미 읽은 표시 줄을 넘긴다.
 """
@@ -32,6 +34,8 @@ from foms.services.production.part_mark_rules import ACTION_DONE, ACTION_JOIN, A
 RESTART_TEXT = "도면이 바뀌었어요 — 다시" + chr(0xA0) + "시작"
 #: 옛 줄을 닫은 표시 이벤트의 ``via``(바뀐 기록에서 다시 시작으로 닫은 줄을 가린다).
 VIA_RESTART = "restart"
+#: 다시 시작으로 닫은 옛 줄 · 그 사건의 낱말 — 옛 판 글 "옛 도면 작업 멈춤(오재단)" · 바뀐 기록 "오재단 작업 멈춤"(사장님 2026-12-02 답 196).
+STOP_WORD = "작업 멈춤"
 #: 다시 시작이 닫기를 거는 쓰기 — 새 도면 [<파트> 시작] · [<파트> 같이 작업](늦게 누르면 서버가 시작 ↔ 같이 작업으로 넘긴다).
 RESTART_ACTIONS: tuple[str, ...] = (ACTION_TAKE, ACTION_JOIN)
 
@@ -88,7 +92,7 @@ def closing(order_id: int, rows: Iterable[Any], entry: dict[str, Any], current_k
         part · user_id · user_name · now: 파트 · 누른 사람 · 쓰는 시각(UTC naive).
         successor: 파일 도면이 이어받은 옛 key.
         everyone: 거짓 = 누른 사람 몫만(새 도면 시작 · 같이 작업), 참 = 작업 중인 몫 전부(새 도면 그 파트가 끝남 — 답 195 ②).
-            몫마다 완료 칸 이름은 그 몫 사람(누른 사람 몫은 ``user_name``).
+            몫마다 완료 칸 이름은 그 몫 사람(누른 사람 몫은 ``user_name``) · 표지 ``stopped``(멈춤 — 답 196).
     """
     slot = _slot(entry, successor)
     same = [r for r in rows if (r.sheet_id and str(r.sheet_id) == slot) or f"file:{r.drawing_key}" == slot]
@@ -99,11 +103,11 @@ def closing(order_id: int, rows: Iterable[Any], entry: dict[str, Any], current_k
         for item in owners:
             uid = item.get("uid")
             name = user_name if uid == user_id else item.get("name")
-            crew = mc.finish(crew, uid, by_uid=uid, by_name=name, now=now)
+            crew = mc.finish(crew, uid, by_uid=uid, by_name=name, now=now, stopped=True)
         summary = mc.summarize(crew) or {}
         out.append((row, MarkDecision(DECISION_APPLY, target=summary.get("state") or MARK_STATE_NEED, action=ACTION_DONE,
                                       crew=tuple(crew))))
     return out
 
 
-__all__ = ["RESTART_ACTIONS", "RESTART_TEXT", "VIA_RESTART", "closing", "old_held", "stands"]
+__all__ = ["RESTART_ACTIONS", "RESTART_TEXT", "STOP_WORD", "VIA_RESTART", "closing", "old_held", "stands"]
