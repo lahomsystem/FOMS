@@ -7,6 +7,9 @@
 
 - 표 글(:func:`cancel_tag`) — 하나면 "화장대 취소", 둘 이상이면 "화장대 외 1 취소". [확인했어요]와 상관없이 주문이 생산 화면에 있는
   동안 늘 선다. [확인했어요]는 사람마다 '바뀐 것' 줄 · 빨간 테두리 · '바뀜'만 끈다(지금 규칙 그대로).
+- 작은 칸 표 글(:func:`cancel_short`) — "취소 1"(취소한 품목 수). 태블릿 날짜 탭 · 도면 카드 판의 '제작 완료' · '도면 · 컨펌 기다림' 작은
+  칸에서만 쓴다 — 긴 표가 좁은 칸의 '#번호 · 품목'을 가렸다(사장님 2026-12-02 답 230 ② "작은 칸은 표 글을 짧게"). 큰 줄 · 카드 · PC ·
+  인쇄 시트는 :func:`cancel_tag` 그대로.
 - '바뀐 것' 줄(:func:`cancel_line`) — 사건 ``ITEM_CANCELLED_AFTER_CONFIRM`` 한 건이 "품목 취소" 한 줄(품목 이름 · 사유). 이벤트 줄이라
   생산 진입 뒤 것만 보인다(D22 그대로).
 - 줄 글(:func:`line_alerts` · :func:`drop_cancel_lines`) — 표가 서는 줄(태블릿 · 폰 날짜 줄 · 남은 공정 · 찾기 줄 · 도면 카드)은 바뀐 글에서
@@ -23,7 +26,7 @@ from foms.services.orders.drawing_confirm_partial_view import _REASON_LABELS
 from foms.services.orders.structured_item_uid import item_uid_of
 
 __all__ = [
-    "ITEM_CANCEL_EVENT", "ITEM_CANCEL_KIND", "ITEM_CANCEL_LABEL", "cancel_line", "cancel_names", "cancel_tag",
+    "ITEM_CANCEL_EVENT", "ITEM_CANCEL_KIND", "ITEM_CANCEL_LABEL", "cancel_line", "cancel_names", "cancel_short", "cancel_tag",
     "cancelled_after_confirm", "drop_cancel_lines", "line_alerts",
 ]
 
@@ -59,6 +62,12 @@ def cancel_tag(names: Iterable[str]) -> str:
     if not found:
         return ""
     return f"{found[0]} 취소" if len(found) == 1 else f"{found[0]} 외 {len(found) - 1} 취소"
+
+
+def cancel_short(names: Iterable[str]) -> str:
+    """작은 칸 표 글 — 없으면 '', 있으면 "취소 1" · "취소 2"(취소한 품목 수 — 사장님 2026-12-02 답 230 ② "작은 칸은 표 글을 짧게")."""
+    found = [n for n in names if n]
+    return f"취소 {len(found)}" if found else ""
 
 
 def _reason(cancel: dict[str, Any]) -> str:
