@@ -11,8 +11,9 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/pc-ship-sheet.css') }}?v=20261123a">{% if rows|selectattr('shipment_load_text')|first is defined %}{# 상차 줄(설계서 2026-11-23 §4-15) 모양 — 2공장 장이 섞인 줄이 있을 때만 싣는다(없으면 조각 바이트 그대로). #}<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-split.css') }}?v=20261124c">{% endif %}
 {# 별도 시공(설계서 2026-12-03-separate-install-count §8 · §8.1) — 날짜 숫자 '별도 n' · 맨 끝 '별도 시공' 묶음 · 종류 배지 · 폰 카드 테두리.
    온전한 페이지와 셸 조각이 같이 싣는 이 자리에 둔다(셸 조각 FOUC 감사). 하루치 출고표 · PC 카드 CSS 뒤 — 같은 무게 규칙을 이긴다. #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/separate-install.css') }}?v=20261203b">{% if ship_ready_col|default(false) %}{# 출고 준비 배지 · 줄 왼쪽 띠 · 세부 창 단계 띠(설계서 2026-12-03-mobile-shipment §5 — 스위치 켠 사람만 싣는다) #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/ready-badge.css') }}?v=20261203b">{% endif %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/separate-install.css') }}?v=20261203b">{% if ship_ready_col|default(false) or ship_phone|default(none) %}{# 출고 준비 배지 · 줄 왼쪽 띠 · 세부 창 단계 띠(설계서 2026-12-03-mobile-shipment §5 — 스위치 켠 사람만 싣는다) #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/ready-badge.css') }}?v=20261203b">{% endif %}{% if ship_phone|default(none) %}{# 폰 새 화면(③ 하루 출고표 · 세부 창) — 스위치 켠 사람의 폰만 #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/phone-schedule.css') }}?v=20261203a">{% endif %}
 {# foms-kv-rollout: erp_mobile_shell → kv-copy.js #}
 <div class="erp-pro erp-mobile-shell erp-dashboard-shipment" data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
   {% if erp_mobile_v2_enabled %}
@@ -64,7 +65,7 @@
      MutationObserver 가 새 요소를 전부 훑는데 x-ignore 가 있으면 여기서 멈춘다(AS 선례). 뿌리(.erp-pro)가 아니라 이 표면에
      거는 까닭: 뿌리 안 모바일 셸(erp_mobile_shell.html → foms_p2_surface_bundle.html)에 Alpine 토스트 호스트
      (#foms-alpine-toast-root, x-data · x-show · x-text)가 있다 — 뿌리에 걸면 복사 · 알림 토스트가 죽는다. #}
-  {% if erp_mobile_v2_enabled and mobile_width_surfaces %}
+  {% if erp_mobile_v2_enabled and mobile_width_surfaces %}{% if ship_phone|default(none) %}{% include 'shipment/partials/shipment_phone.html' %}{% else %}
     <section class="foms-shell-body foms-mobile-v2-dashboard erp-shipment-mobile-v2"{% if not wide_viewport_surfaces %} x-ignore{% endif %} aria-label="출고 모바일 대시보드">
       {% include 'shipment/partials/shipment_mobile_controls.html' %}
       {% include 'shipment/partials/shipment_mobile_dates.html' %}
@@ -72,7 +73,7 @@
       <a class="foms-shell-fab" href="{{ url_for('order_pages.add_order', open='erp-order', wizard=1) }}" aria-label="주문 생성">
         <i class="fas fa-plus" aria-hidden="true"></i>
       </a>
-    </section>
+    </section>{% endif %}
   {% elif erp_mobile_v2_enabled %}
     {% include 'partials/shared/mobile_surface_omitted_marker.html' %}
   {% endif %}

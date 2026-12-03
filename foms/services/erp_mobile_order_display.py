@@ -65,6 +65,7 @@ __all__ = [
     "batch_resolve_queue_attachment_preview_items",
     "mobile_product_items",
     "mobile_amount_summary",
+    "drawing_attachment_counts",
 ]
 
 # 실측이 끝난 단계(도면·컨펌)부터는 지난 실측일보다 앞으로 올 시공일이 카드에 유용하다
@@ -803,6 +804,24 @@ def _batch_attachment_counts(
     for oid, cnt in rows:
         counts[int(oid)] = int(cnt or 0)
     return counts
+
+
+def drawing_attachment_counts(db, orders: list[Any]) -> dict[int, int]:
+    """주문별 도면 수(교체된 옛 도면 뺌) — 출고 · 시공 카드의 도면 미리보기 수와 같은 셈(1회 GROUP BY).
+
+    폰 출고 세부 창 [도면 n장](설계서 2026-12-03-mobile-shipment-my-schedule §4.2 — 미리보기는 누를 때 받는다)이 쓴다.
+
+    Args:
+        db: SQLAlchemy 세션.
+        orders: 주문(``structured_data`` 를 이미 읽은 것).
+
+    Returns:
+        ``{order_id: 도면 수}`` — 도면이 없는 주문은 키가 없다.
+    """
+    sd_by_order = {o.id: _ensure_dict(getattr(o, "structured_data", None)) for o in orders}
+    return _batch_attachment_counts(
+        db, list(sd_by_order), categories=_QUEUE_DRAWING_CATEGORIES, structured_data_by_order=sd_by_order
+    )
 
 
 def _batch_mobile_attachment_items(

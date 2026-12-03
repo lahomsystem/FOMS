@@ -39,6 +39,9 @@
     '/static/js/shipment/ship-sep-items.js?v=20261203b',
     // PC(마우스) 표 줄 누름 세부 창(설계서 2026-11-23-pc-shipment-card-table §4.2) — 문서 위임 싱글턴. 시간 단추는 위 파일이 맡는다.
     '/static/js/shipment/pc-ship-sheet.js?v=20261203x',
+    // 폰 출고 새 화면(③ 하루 출고표) 줄 누름 세부 창 · [도면 n장] · [다른 날](설계서 2026-12-03-mobile-shipment-my-schedule §5) — 문서 위임 싱글턴.
+    // 스위치를 켠 사람의 폰 조각에만 [data-ship-ph] 가 있어 그 밖 화면에서는 하는 일이 없다.
+    '/static/js/shipment/phone-ship-sheet.js?v=20261203a',
     // 출고 패킹 서랍(카드 [data-foms-packing-trigger]) — 예전엔 온전한 페이지(dashboard.html scripts 블록)만 실어
     // 다른 탭에서 셸 스왑으로 들어오면 단추가 죽었다(2026-11-18). 시공 탭 '출발 전 자재 확인'
     // (construction/partials/dashboard_body.html)과 같은 파일 · 같은 핀 — 둘 다 실려도 __FOMS_PACKING_BOUND 가 두 번째 실행을 막는다.

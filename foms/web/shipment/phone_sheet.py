@@ -1,0 +1,185 @@
+"""폰 출고 세부 창(아래에서 올라오는 창) 자료 — 설계서 ``docs/specs/2026-12-03-mobile-shipment-my-schedule_SPEC.md`` §4.1 · §4.2 · §8.1.
+
+시트 라우트(``dashboard.erp_shipment_tablet_sheet``)의 ``face=phone`` 갈래가 부른다(스위치를 켠 사람만). 줄을 누를 때 한 번
+받는다 — 목록은 이 값을 미리 읽지 않는다. 지금 폰 카드가 보이던 것(§4.2 표 '새 자리'가 세부 창인 것)을 같은 판정으로 모은다:
+긴급 · 발주사 · 담당 셋(영업 전화) · 입금 대기 · 협력사 희망일 · 패킹 · 추천 취소 · 할 일 단추(카드 단추와 같은 판정) · 도면 수.
+카드 행 빌더(``build_mobile_queue_order_row``)를 이 주문 하나의 좁은 묶음 값으로 불러 판정을 하나로 둔다(첨부 목록 · 미리보기 ·
+타임라인은 싣지 않는다 — 도면 미리보기는 [도면 n장]을 누를 때 ``part=drawings`` 로 따로 받는다).
+"""
+from __future__ import annotations
+
+import datetime
+from typing import Any, Optional
+
+from flask import url_for
+
+from foms.services.erp_display import _ensure_dict
+from foms.services.erp_template_filters import strip_product_w_filter
+from foms.services.erp_mobile_order_display import (
+    MobileQueueBatchContext,
+    batch_resolve_queue_attachment_preview_items,
+    build_mobile_queue_order_row,
+    drawing_attachment_counts,
+)
+from foms.services.erp_quest_display import load_assignee_user_map
+from foms.services.estimate_service import build_measurement_manager_phone_map
+from foms.services.orders.board_state_display import production_run_ids_for
+from foms.services.orders.schedule_row_kind import row_as_visit_too
+from foms.services.partners.payments import unpaid_order_ids
+from foms.services.partners.schedule_request import request_text, wish_day_request
+from foms.services.shipment.packing_factory import packing_glance
+from foms.services.shipment.phone_rows import day_label, row_time_text, time_tone
+from foms.services.shipment_dashboard_display import enrich_shipment_rows
+
+_DRAWING = frozenset({'drawing'})
+_DRAWING_WORKBENCH = 'erp_drawing_workbench.erp_drawing_workbench_detail'
+
+
+def _names(shipment: dict[str, Any], key: str, single: str = '') -> list[str]:
+    """출고 칸 이름 목록(도면 담당 · 시공자) — 지금 폰 카드와 같은 규칙(도면 담당은 옛 한 칸 값도 읽는다)."""
+    raw = shipment.get(key)
+    names = [str(v).strip() for v in (raw if isinstance(raw, list) else []) if str(v or '').strip()]
+    if not names and single and shipment.get(single):
+        names = [str(shipment.get(single)).strip()]
+    return names
+
+
+def _site_extra(shipment: dict[str, Any]) -> list[str]:
+    """현장 추가 정보 줄(글 또는 {text})."""
+    out = []
+    for value in shipment.get('site_extra') or []:
+        text = str(value.get('text') or '').strip() if isinstance(value, dict) else str(value or '').strip()
+        if text:
+            out.append(text)
+    return out
+
+
+def _todo(card: dict[str, Any], order_id: int, detail_href: str) -> Optional[dict[str, str]]:
+    """할 일 단추 — 지금 폰 카드 아래 줄 단추와 같은 판정(생산 단계로 넘기기 · 도면 창구 · 막힌 까닭).
+
+    카드에서 바로 누르던 승인 · 다시 넘기기는 주문 화면의 같은 칸(``#foms-detail-quest``)으로 보낸다 — 권한 · 확인 창은 거기서.
+    """
+    quest = card.get('current_quest') or {}
+    board = card.get('board_state') or {}
+    board_drawing = bool(board) and board.get('link_endpoint') == _DRAWING_WORKBENCH
+    actionable = bool(quest.get('title') and quest.get('approve_label') and not quest.get('all_approved')
+                      and not quest.get('is_done') and (quest.get('can_assignee_approve') or quest.get('approvable_teams'))
+                      and not board)
+    drawing = not actionable and (card.get('stage_code') == 'DRAWING' or card.get('stage') in ('도면', 'DRAWING')
+                                  or board_drawing)
+    reason = quest.get('approve_blocked_reason') if quest.get('approve_blocked') else ''
+    if actionable:
+        return {'href': detail_href + '#foms-detail-quest', 'label': quest['approve_label'], 'reason': reason or ''}
+    if drawing:
+        label = board.get('link_label') if board_drawing else '도면 창구'
+        return {'href': url_for(_DRAWING_WORKBENCH, order_id=order_id), 'label': label or '도면 창구',
+                'reason': (board.get('title') if board_drawing else '') or reason or ''}
+    if quest.get('is_done') and quest.get('can_retransition') and not board:
+        return {'href': detail_href + '#foms-detail-quest', 'label': quest.get('retransition_label') or '',
+                'reason': reason or ''}
+    return {'href': '', 'label': '', 'reason': reason} if reason else None
+
+
+def _card(db, order: Any, user: Any, settings: dict[str, Any]) -> tuple[dict[str, Any], set[int], int]:
+    """카드 행 빌더를 이 주문 하나의 좁은 묶음 값으로 — (카드 자료, 생산 회차가 있는 주문 번호, 도면 수).
+
+    쿼리: 도면 수 1 · 담당 이름 0~1 · 생산 회차 0~1(생산 단계만). 첨부 목록 · 미리보기 · 타임라인은 읽지 않는다.
+    """
+    sd = _ensure_dict(order.structured_data)
+    run_ids = production_run_ids_for(db, [order], {order.id: sd})
+    drawings = drawing_attachment_counts(db, [order]).get(order.id, 0)
+    ctx = MobileQueueBatchContext(
+        attachment_counts={order.id: drawings},
+        user_map=load_assignee_user_map(db, sd),
+        manager_phone_map=build_measurement_manager_phone_map(settings),
+        drawing_preview_only=True,
+        production_run_ids=run_ids,
+    )
+    return build_mobile_queue_order_row(db, order, user, batch_ctx=ctx), run_ids, drawings
+
+
+def _people(card: dict[str, Any], shipment: dict[str, Any]) -> dict[str, Any]:
+    """담당 셋 · 현장추가 — 영업(카드와 같은 이름 · 전화 숫자) · 도면 담당 · 시공자(출고 칸) · 현장 추가 정보."""
+    manager = card.get('manager_name')
+    return {
+        'manager': manager if manager not in (None, '', '-') else '',
+        'manager_tel': ''.join(ch for ch in str(card.get('manager_phone') or '') if ch.isdigit()),
+        'drawing_managers': _names(shipment, 'drawing_managers', 'drawing_manager'),
+        'workers': _names(shipment, 'construction_workers'),
+        'site_extra': _site_extra(shipment),
+    }
+
+
+def _packing(sd: dict[str, Any]) -> dict[str, Any]:
+    """[패킹 열기] 단추 속성 — 공장 꼴(2공장 장이 섞인 주문)이면 공장 패킹 창(``data-foms-pf-trigger``)."""
+    return {'split': bool(packing_glance(sd))}
+
+
+def _product_names(items: list) -> str:
+    """그날 품목 이름 ' + ' 로(같은 이름은 한 번, 뒤 W 숫자 뺌) — 세부 창 '제품' 줄."""
+    names: list[str] = []
+    for it in items or []:
+        name = strip_product_w_filter((it.get('product_name') or '') if isinstance(it, dict) else '') or ''
+        if name and name not in names:
+            names.append(name)
+    return ' + '.join(names)
+
+
+def phone_sheet_context(db, order: Any, user: Any, *, target_date: str, settings: dict[str, Any], sheet_sep: Any,
+                        is_as: bool, can_edit_order: bool, today: datetime.date, items: list) -> dict[str, Any]:
+    """폰 세부 창 ``phone`` 자료(라우트가 이미 읽은 주문 · 설정 · 별도 판정을 받는다).
+
+    Args:
+        db: 세션.
+        order: 주문(``structured_data`` 사전, 그날 줄 종류가 붙은 것).
+        user: 보는 사람.
+        target_date: 그 줄 날짜('YYYY-MM-DD' 또는 '').
+        settings: 출고 설정(요청당 한 번 읽은 것).
+        sheet_sep: 그날 별도 시공 판정.
+        is_as: 그날 AS 방문 줄인가.
+        can_edit_order: 주문 수정 링크를 보일 사람인가(목록과 같은 판정).
+        today: KST 오늘.
+        items: 그날 품목(라우트가 고른 것).
+
+    Returns:
+        템플릿 ``phone`` 사전. ``run_ids`` 는 준비 칸이 다시 묻지 않게 넘긴다.
+    """
+    sd = _ensure_dict(order.structured_data)
+    shipment = sd.get('shipment') if isinstance(sd.get('shipment'), dict) else {}
+    card, run_ids, drawings = _card(db, order, user, settings)
+    enrich_shipment_rows([order])
+    detail_href = url_for('erp_dashboard.erp_order_mobile_detail', order_id=order.id, return_to='erp_shipment_dashboard')
+    time = row_time_text(order)
+    unpaid = bool(getattr(order, 'partner_org_id', None)) and order.id in unpaid_order_ids(db, [order.id])
+    return {
+        'day': day_label(target_date, today) if target_date else None,
+        'orderer': card.get('orderer_name') or '',
+        'urgent': bool((card.get('alerts') or {}).get('urgent')),
+        'unpaid': unpaid,
+        'partner_request': request_text(wish_day_request(sd, order.erp_stage_code or '')),
+        'product': _product_names(items) or (strip_product_w_filter(order.product or '') or ''),
+        'time': time, 'tone': time_tone(time), 'as_visit_too': row_as_visit_too(order),
+        **_people(card, shipment),
+        'badges': list(getattr(sheet_sep, 'badges', ()) or ()),
+        'load_mark': getattr(sheet_sep, 'load_mark', None),
+        'separate': bool(getattr(sheet_sep, 'separate', False)) and not is_as,
+        'drawing_count': drawings,
+        'packing': _packing(sd),
+        'rec_link': getattr(order, 'shipment_as_recommendation_link', None),
+        'todo': _todo(card, order.id, detail_href),
+        'detail_href': detail_href,
+        'edit_href': url_for('order_edit.edit_order', order_id=order.id, open='erp-order',
+                             return_to='erp_shipment_dashboard') if can_edit_order else '',
+        'run_ids': run_ids,
+    }
+
+
+def phone_drawings(db, order: Any) -> list[dict[str, str]]:
+    """[도면 n장]을 눌렀을 때 받는 도면 미리보기(카드와 같은 고르기 — 교체된 옛 도면 뺌). 쿼리 1."""
+    sd = _ensure_dict(order.structured_data)
+    return batch_resolve_queue_attachment_preview_items(
+        db, [order.id], categories=_DRAWING, structured_data_by_order={order.id: sd}
+    ).get(order.id, [])
+
+
+__all__ = ['phone_drawings', 'phone_sheet_context']
