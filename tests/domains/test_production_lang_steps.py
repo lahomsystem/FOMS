@@ -56,7 +56,7 @@ def test_english_account_sees_english_steps_tab(client, seeded, monkeypatch):
     _set_lang(lead.id, "en")
     html = _get(client, lead, url=STEPS)
     for text in ('aria-label="Steps"', ">Cutting <small>", ">Edging <small>", "Coming next", "Not started — tap [Start production]",
-                 "Cutting 0/3 · 3 left", "finish it in [View drawings].", "Color", "Previous step", "Next step", ">Edging</dd>",
+                 "Cutting 0/3 · 3 left", "mark done in [View drawings].", "Color", "Previous step", "Next step", ">Edging</dd>",
                  "Production started", "3 drawings", "Tap to enlarge", "No orders at Assembly.", ">On hold</span>",
                  "Report a defect", "Put on hold"):
         assert text in html, text
@@ -102,6 +102,6 @@ def test_blocks_and_finished_sentences_become_english_sentence_by_sentence():
     assert localize_block(block, "ko") is block
     en = localize_block(block, "en")
     assert en["text"] == "Cutting 2/5 · 3 left" and en["why"].startswith("Drawings not done: 3.") and block["text"] == "재단 2/5 · 3장 미완료"
-    assert reply_text("2공장 작업", "en") == "2공장 job"  # 공장 이름(칩)은 그대로
+    assert reply_text("2공장 작업", "en") == "Factory 2 work"  # 도면 판과 같은 글(같은 표 · 같은 규칙)
     assert reply_text("도면 2 · 3 수정 중", "en") == "Drawing 2 · 3 being fixed"
     assert reply_text("표에 없는 글", "en") == "표에 없는 글" and reply_text("도면 수정 중", "ko") == "도면 수정 중"

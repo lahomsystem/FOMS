@@ -13,8 +13,10 @@ import foms.api.production.part_history  # noqa: F401,E402  # 같은 Blueprint �
 import foms.api.production.part_sheet  # noqa: F401,E402  # 같은 Blueprint 에 PC 도면 목록 창 GET 을 붙인다(2026-11-24)
 from foms.api.production.lang_reply import register as _register_reply_lang  # noqa: E402
 
-# 영어 보기(설계서 2026-12-03 §4-3): 작업 시트 · '남은 공정' · '불량' 탭이 부르는 API 의 안내 · 거절 글을 누른 계정 언어로(한글 계정은 그대로)
-_register_reply_lang(erp_orders_production_bp, erp_orders_production_defects_bp, erp_orders_factory_done_bp)
+# 영어 보기(설계서 2026-12-03 §4-3 "API 가 돌려주는 안내 글 · 오류 글은 누른 계정의 언어로"): 태블릿 생산 화면이 부르는 API 의 안내 · 거절 글을
+# 누른 계정 언어로(한글 계정 · PC 꼴 · 스위치 꺼짐은 응답 그대로). 도면 판 파트 API · 도면 수정 요청 · 펜 기록도 같은 길(현장 알람은 2단계).
+_register_reply_lang(erp_orders_production_bp, erp_orders_production_defects_bp, erp_orders_factory_done_bp,
+                     production_part_marks_bp, erp_orders_drawing_request_bp, production_drawing_notes_bp)
 
 __all__ = ["erp_orders_drawing_request_bp", "erp_orders_factory_done_bp", "erp_orders_production_bp",
            "erp_orders_production_defects_bp", "production_alarms_bp", "production_drawing_notes_bp", "production_lang_bp",

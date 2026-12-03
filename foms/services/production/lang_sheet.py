@@ -31,12 +31,13 @@ _LINE_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"(^|· )미정$"), "미정"),
     (re.compile(r"외 (\d+)"), "외 {n}"),
     (re.compile(r"바뀜 (\d+)"), "바뀜 {n}"),
-    (re.compile(r"(기본|조립 없음) (\d+)장"), "{word} {n}장"),
+    (re.compile(r"기본 (\d+)장"), "기본 {n}장"),
+    (re.compile(r"조립 없음 (\d+)장"), "조립 없음 {n}장"),
     (re.compile(r"작업 시트에서 완료"), "작업 시트에서 완료"),
     (re.compile(r"다른 사람"), "다른 사람"),
 )
 _SLOTS = {"{when}부터 작업 중": ("when",), "도면 {x}/{n} · {left}장 미완료": ("x", "n", "left"), "도면 {x}/{n} 완료": ("x", "n"),
-          "{x}/{n} 완료": ("x", "n"), "외 {n}": ("n",), "바뀜 {n}": ("n",), "{word} {n}장": ("word", "n")}
+          "{x}/{n} 완료": ("x", "n"), "외 {n}": ("n",), "바뀜 {n}": ("n",), "기본 {n}장": ("n",), "조립 없음 {n}장": ("n",)}
 
 
 def line_words(text: str) -> str:

@@ -21,17 +21,16 @@ WORDS: dict[str, object] = {
     "지도": "Map", "실측": "Measured", "시공팀": "Install team",
     # ── 아래 단추 줄 ────────────────────────────────────────────────
     "도면 확정 대기": "Waiting for final drawing", "제작 시작": "Start production", "고객 컨펌 전": "Before customer confirm",
-    "제작 시작 되돌리기": "Undo start", "— 검수까지 끝나면 눌러요": "— after Inspection", "완료 되돌리기": "Undo done",
+    "제작 시작 취소": "Cancel production start", "— 검수까지 끝나면 눌러요": "— after Inspection", "제작 완료 취소": "Cancel complete",
     "연결 좋음": "Online", "연결 끊김": "Offline",
     # ── 공정 보기 줄 낱말(lang_sheet.line_words — 사람 이름 · 때는 그대로) ───────────
     "{when}부터 작업 중": "in progress since {when}", "도면 {x}/{n} · {left}장 미완료": "Drawings {x}/{n} · {left} left",
-    "도면 {x}/{n} 완료": "Drawings {x}/{n} done", "{x}/{n} 완료": "{x}/{n} done", "{word} {n}장": "{word} {n}",
-    "기본": "Basic", "조립 없음": "No assembly", "작업 시트에서 완료": "Done on the work sheet",
+    "도면 {x}/{n} 완료": "Drawings {x}/{n} done", "{x}/{n} 완료": "{x}/{n} done", "기본 {n}장": "Standard {n}", "조립 없음 {n}장": "No assembly {n}",
     # ── [수정 제작] 고르기 창 ─────────────────────────────────────────────
     "다시 만들 도면을 골라 주세요": "Pick the drawings to make again", "다시 할 공정을 골라 주세요": "Pick the steps to do again",
     "다음": "Next",
-    "다시 만들 도면이 없으면 [완료 취소]를 눌러 주세요.": "If nothing needs to be made again, tap [Undo done].",
-    "다시 할 공정이 없으면 [완료 취소]를 눌러 주세요.": "If no step needs to be done again, tap [Undo done].",
+    "다시 만들 도면이 없으면 [완료 취소]를 눌러 주세요.": "If nothing needs to be made again, tap [Cancel complete].",
+    "다시 할 공정이 없으면 [완료 취소]를 눌러 주세요.": "If no step needs to be done again, tap [Cancel complete].",
 }
 
 #: 작업 시트 스크립트(foms-production-sheet-page.js · -sheet-parts.js · -sheet-rework.js · -sheet-factory.js).
@@ -41,15 +40,14 @@ SCRIPT: dict[str, object] = {
     "도면 {i} / {n}": "Drawing {i} / {n}", "도면": "Drawing",
     "공정 {n}칸({steps})을 모두 끝내야 제작 완료를 누를 수 있어요.": "Finish all {n} steps ({steps}) before you tap Complete.",
     "남은 공정: {steps}": "Steps left: {steps}",
-    "{part} 완료했어요": "{part} marked done", "{part} 완료 취소했어요": "{part} set back to not done",
+    "{part} 완료했어요": "{part} marked done",
     "알리는 중…": "Sending…", "불량을 알렸어요": "Defect sent", "최근 불량": "Last defect",
     "공정은 도면에서 작업해요": "Steps are finished on the drawings",
-    "도면이 없어요 — 공정 칸을 완료로 처리하거나 관리자에게 말해 주세요.": "There is no drawing — mark the steps done or tell an admin.",
     "검수까지 끝나야 제작 완료할 수 있어요. (남은 공정: {steps})":
         "Production can be completed only after Inspection is done. (Steps left: {steps})",
-    "{part} {n}장": ("{part} {n} drawing", "{part} {n} drawings"), "미완료가 있어요 — {left}": "Not finished yet — {left}",
+    "미완료가 있어요 — {left}": "Not finished yet — {left}", "{part} {n}장": ("{part} {n} drawing", "{part} {n} drawings"),
     "아직 기록이 없어요.": "No records yet.", "불러오는 중…": "Loading…", "기록을 못 불러왔어요. 다시 눌러 주세요.": "Could not load the records. Tap again.",
-    "닫기": "Close", "제작 시작했어요": "Production started", "제작 완료했어요": "Production complete",
-    "제작 완료 취소했어요": "Complete undone", "제작 시작 취소했어요": "Start undone", "보류했어요": "Put on hold",
-    "보류 해제했어요": "Cleared on hold", "{label}할까요?": "{label}?",
+    "닫기": "Close", "제작 시작했어요": "Production started",
+    "제작 완료 취소했어요": "Complete cancelled", "제작 시작 취소했어요": "Production start cancelled", "보류했어요": "Put on hold",
+    "보류 해제했어요": "Hold released",
 }
