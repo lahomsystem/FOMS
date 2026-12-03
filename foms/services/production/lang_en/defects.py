@@ -21,7 +21,7 @@ WORDS: dict[str, object] = {
     "이 주문 {n}번째": "{n} for this order",
     "관리자": "Admin", "생산팀": "Production team", "도면팀": "Drawing team", "영업팀": "Sales team", "실측팀": "Measuring team",
     "시공팀": "Install team", "출고팀": "Shipping team", "CS팀": "CS team",
-    "{name} 처리": "Resolved by {name}", "처리": "Resolved", "처리했어요": "Mark resolved", "처리 되돌리기": "Undo",
+    "{name} 처리": "Resolved by {name}", "처리": "Resolved", "처리했어요": "Mark resolved", "처리 취소": "Cancel resolved",
     # ── 불량 알리기 창 · 확인 창 겉 ──────────────────────────────────────
     "어떤 불량인가요?": "What kind of defect?", "사진 넣기": "Add photo", "넣은 사진": "Added photo", "빼기": "Remove",
     "메모": "Note", "한 줄로 적어 주세요 (안 적어도 돼요)": "One line (optional)", "알리기": "Send", "닫기": "Close", "확인": "OK",
@@ -30,7 +30,7 @@ WORDS: dict[str, object] = {
 #: '불량' 탭 · 불량 알리기 창 스크립트.
 SCRIPT: dict[str, object] = {
     "처리하지 못했어요. 잠시 뒤 다시 눌러 주세요.": "Could not save. Tap again in a moment.",
-    "처리 되돌리기": "Undo", "처리했어요": "Mark resolved", "{name} 처리": "Resolved by {name}", "처리": "Resolved",
+    "처리 취소": "Cancel resolved", "처리했어요": "Mark resolved", "{name} 처리": "Resolved by {name}", "처리": "Resolved",
     "{name} 불량을 처리했어요": "{name} · defect resolved", "불량을 처리했어요": "Defect resolved",
     "{name} 불량 처리를 취소했어요": "{name} · defect set back to open", "불량 처리를 취소했어요": "Defect set back to open",
     "불량 사진": "Defect photo",

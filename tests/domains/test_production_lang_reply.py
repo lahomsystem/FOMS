@@ -41,11 +41,15 @@ def test_api_refusals_follow_the_pressing_account_language(client, cohort, monke
     en = _post(client, lead, url, {"key": "zzz", "done": True})
     assert en.status_code == 400 and en.get_json() == {**ko.get_json(), "error": "The key or done value is not valid."}
     assert _post(client, lead, url, {"key": "cut", "done": True}).get_json()["error"] == \
-        "For an order with drawings, finish it in [View drawings]."
+        "For orders with drawings, mark done in [View drawings]."
     pc = _post(client, lead, url, {"key": "zzz", "done": True}, cookies=PC)
     assert pc.get_json()["error"] == "key 또는 done 값이 올바르지 않아요."  # PC 꼴은 다음 조각 — 한글(답 257)
+    # 도면 판 파트 API 도 같은 길(한 길 — 응답이 누른 계정 언어, 화면 글 바꾸기는 영어 글을 그대로 둔다)
+    board = _post(client, lead, "/api/production/part-marks", {})
+    assert board.status_code == 400 and board.get_json()["error"] == "The order number is not valid."
     monkeypatch.setenv(lang.SWITCH_ENV, "off")
     assert _post(client, lead, url, {"key": "zzz", "done": True}).get_json()["error"] == "key 또는 done 값이 올바르지 않아요."
+    assert _post(client, lead, "/api/production/part-marks", {}).get_json()["error"] == "주문 번호가 올바르지 않아요."
 
 
 def test_finished_sentences_match_by_shape_and_keep_human_words():

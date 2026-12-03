@@ -85,7 +85,7 @@ def test_english_account_sees_english_defects_tab(client, world, monkeypatch):
     today = get_today_kst()
     wd = "Mon Tue Wed Thu Fri Sat Sun".split()[today.weekday()]
     for text in (f"Today {today.month}/{today.day} ({wd})", "Last 14 days", "2 defects", "Machining error", "Damage",
-                 "2nd for this order", "<i>Edging</i> 박엣지", "Resolved by 박반장", "Mark resolved", ">Undo</button>"):
+                 "2nd for this order", "<i>Edging</i> 박엣지", "Resolved by 박반장", "Mark resolved", ">Cancel resolved</button>"):
         assert text in html, text
     assert 'data-foms-defect-act="resolve"' in html and _visible(html) == set()
 

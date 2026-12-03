@@ -51,7 +51,7 @@
 
   // ── 끝 칸 그리기 — state = {by, at}(처리됨) 또는 null(처리 전). 서버 조각과 같은 꼴 ──
   function actButton(done) {
-    var b = el('button', done ? 'foms-prod-home__btn' : 'foms-prod-home__btn foms-prod-home__btn--pri', done ? (EN ? T('처리 되돌리기') : '처리 취소') : T('처리했어요'));
+    var b = el('button', done ? 'foms-prod-home__btn' : 'foms-prod-home__btn foms-prod-home__btn--pri', done ? T('처리 취소') : T('처리했어요'));
     b.setAttribute('type', 'button');
     b.setAttribute('data-foms-defect-act', done ? 'unresolve' : 'resolve');
     return b;

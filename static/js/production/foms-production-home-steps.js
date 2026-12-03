@@ -210,7 +210,7 @@
     btn.className = 'foms-prod-home__undo';
     btn.setAttribute('data-foms-step-undo', '');
     btn.textContent = u.busy ? '취소하는 중…' : u.label + ' 완료 취소';
-    if (EN()) { btn.textContent = u.busy ? T('취소하는 중…') : T('{part} 완료 되돌리기', { part: T(u.label) }); }
+    if (EN()) { btn.textContent = u.busy ? T('취소하는 중…') : T('{part} 완료 취소', { part: T(u.label) }); }
     btn.disabled = !!u.busy;
     statusBox.appendChild(msg);
     statusBox.appendChild(btn);

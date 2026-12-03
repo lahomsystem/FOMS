@@ -56,7 +56,7 @@ def test_english_account_sees_english_tablet_sheet(client, seeded, monkeypatch):
     assert 'lang="en" data-foms-prod-words="' in html
     for text in ("Production</a>", ">On hold</span>", "Print</a>", "Details</a>", "Drawing 1 / 3", "Steps <small",
                  ">Cutting</span>", "Customer", "Measured", "Install ", "To make", "Report a defect",
-                 "Clear on hold", "Undo start", ">Complete</b>", "Online", 'data-foms-sheet-defect-reason="자재 불량"'):
+                 "Release hold", "Cancel production start", ">Complete</b>", "Online", 'data-foms-sheet-defect-reason="자재 불량"'):
         assert text in html, text
     assert _visible(html) == set()
 
@@ -74,6 +74,6 @@ def test_pc_sheet_and_print_stay_korean_for_english_account(client, seeded, monk
 def test_step_line_words_keep_names_and_times():
     assert line_words("2/3 완료 · 김재단 11/27 09:30부터 작업 중") == "2/3 done · 김재단 in progress since 11/27 09:30"
     assert line_words("완료 · 기본 2장 · 김재단 · 오재단 외 1 11/27 10:32 · 바뀜 1") == \
-        "Done · Basic 2 · 김재단 · 오재단 +1 11/27 10:32 · Changed 1"
+        "Done · Standard 2 · 김재단 · 오재단 +1 11/27 10:32 · Changed 1"
     assert line_words("미정") == "To do" and line_words("2/3 완료 · 미정") == "2/3 done · To do"
     assert line_words("도면 2/5 · 3장 미완료 · 바뀜 1") == "Drawings 2/5 · 3 left · Changed 1"

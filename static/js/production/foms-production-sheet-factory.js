@@ -41,7 +41,7 @@
     // [닫기] [<단추 글>]. 창 조각 · sheet-parts.js 가 없으면 지금 기본 창. 떠 있는 창 위 누름은 버린다.
     function run(btn, url, body, label) {
       if (btn.disabled) { return; }
-      var question = T('{label}할까요?', { label: label });
+      var question = document.querySelector('[data-foms-prod-words]') ? label + '?' : label + '할까요?'; // 영어 = 단추 글(이미 영어) + '?'
       function save() {
         btn.disabled = true;
         say(T('저장하는 중…'));
