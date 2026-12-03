@@ -777,6 +777,7 @@ def erp_shipment_dashboard():
     # 같은 순서를 만든다: [주문 번호, 첫 시공자, 담당자] = 표 줄의 data-order-id · 시공자 칸 첫 값 · data-manager.
     # 이 키는 AS **상태** 주문을 뺀다(추천 API 가 AS 상태 주문을 기준에서 버린다 — recommendations._is_valid_shipment_target).
     # PC 표는 줄 종류(data-as)로 빼므로 본 흐름이 열린 AS 주문의 시공 줄이 PC 요청에는 들지만 서버가 같은 주문을 버려 결과는 같다.
+    # 별도 시공 줄도 표 · 이 키 모두 그대로 보내고 추천 API 가 기준에서 뺀다(recommendations._is_separate_line — 사장님 12-03 답).
     ship_as_rec_rows = []
     if ship_omit_pc_table and can_edit_shipment(current_user) and not freelancer_viewer:
         for r in rows:

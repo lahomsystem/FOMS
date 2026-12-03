@@ -16,6 +16,7 @@ from foms.api.shipment.settings import erp_shipment_bp
 from foms.services.common.address_converter import FOMSAddressConverter
 from foms.services.common.ept_b7_profile import apply_ept_b7_render_headers, phase
 from foms.services.erp_permissions import shipment_edit_required
+from foms.services.erp_shipment_settings import load_erp_shipment_settings
 from foms.services.geocode_helpers import get_order_display_address
 from foms.services.schedule_recommendations import (
     get_order_display_customer_name,
@@ -44,6 +45,7 @@ from foms.services.shipment.as_recommendation import (
     apply_as_recommendation,
     cancel_as_recommendation,
 )
+from foms.services.shipment.separate_install import judge_order, separate_map
 from foms.web.auth import get_user_by_id, login_required, role_required
 from models import InstallationWorker, Order, SecurityLog
 
@@ -75,14 +77,21 @@ def _invalidate_dashboard_after_commit() -> None:
 
 
 def _build_targets_for_order_ids(db, order_ids: list[int]) -> list[dict[str, Any]]:
-    """Build shipment target rows for recommendation (same shape as legacy API)."""
+    """Build shipment target rows for recommendation (same shape as legacy API).
+
+    별도 시공 줄(우리 시공팀이 그 집에 안 간다)은 기준에서 뺀다 — 사장님 2026-12-03 답 "별도 줄은 기준에서 빼기"
+    (설계서 2026-12-03-separate-install-count §12-15). 같이 든 주문(우리 + 별도 이름)은 우리 줄이라 그대로 기준이다.
+    """
     shipment_orders = _load_orders_map(db, order_ids)
+    sep_map = separate_map(load_erp_shipment_settings()) if shipment_orders else {}
     targets_in: list[dict[str, Any]] = []
     for oid in order_ids:
         order = shipment_orders.get(oid)
         if not order or not _is_valid_shipment_target(order):
             continue
         cdate = _shipment_construction_date(order)
+        if _is_separate_line(order, cdate, sep_map):
+            continue
         workers = _shipment_workers(order)
         row: dict[str, Any] = {
             "order_id": oid,
@@ -365,6 +374,23 @@ def _is_valid_shipment_target(order: Order) -> bool:
     return True
 
 
+def _is_separate_line(order: Order, cdate: str, sep_map: dict[str, str]) -> bool:
+    """기준 출고 주문의 그 시공일 줄이 별도 시공인가(출고 화면 '별도 시공' 묶음과 같은 판정 — 쿼리 0).
+
+    날은 추천이 기준으로 쓰는 시공일(``target_date`` — [넣기]가 AS 방문일로 쓰는 날)이다. 지방 상차(지방 주문 + 상차 예정일)는
+    별도 상자가 비어도 저절로 별도다.
+
+    Args:
+        order: 기준 출고 주문(``_load_orders_map`` 이 판정 칸까지 읽어 둔 것).
+        cdate: ``_shipment_construction_date`` 결과(없으면 빈 글 — 이름으로만 가른다).
+        sep_map: 별도 시공 상자 지도(``separate_install.separate_map``).
+
+    Returns:
+        별도 시공 줄이면 True.
+    """
+    return judge_order(order, cdate or None, sep_map).separate
+
+
 def _load_orders_map(db, ids: list[int]) -> dict[int, Order]:
     if not ids:
         return {}
@@ -383,6 +409,10 @@ def _load_orders_map(db, ids: list[int]) -> dict[int, Order]:
                 Order.lng,
                 Order.geocode_status,
                 Order.scheduled_date,
+                # 별도 시공 판정(지방 상차 · 상차 표)에 쓰는 칸 — 안 실으면 주문마다 따로 읽는다(N+1).
+                Order.is_regional,
+                Order.shipping_scheduled_date,
+                Order.erp_stage_code,
             )
         )
         .filter(Order.id.in_(ids), Order.active_filter())
