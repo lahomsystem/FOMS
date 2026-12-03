@@ -22,6 +22,7 @@ WORDS: dict[str, object] = {
     "별도": "Separate", "별도 {n}": "Separate {n}",
     "지방 상차": "Regional loading", "협력사 시공": "Partner install", "외주 시공": "Outsourced install",
     "만들 것": "To make", "도면 {x}/{n}": "Drawings {x}/{n}", "도면 {x}/{n} 내려옴": "Drawings {x}/{n} in",
+    "띠 칸: 도면 {x}/{n}": "Dwg {x}/{n}",  # 왼쪽 날짜 띠 칸만(lang.STRIP_SCOPE — 사장님 답 264 "숫자는 보이게")
     "다 내려옴": "all in", "마감 지남": "deadline passed", "마감 {when}": "deadline {when}",
     "도면으로 보기": "View drawings", "이 날은 출고가 없어요.": "No shipping on this day.",
     # ── 묶음 머리 ───────────────────────────────────────────────────

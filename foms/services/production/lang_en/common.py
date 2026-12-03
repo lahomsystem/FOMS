@@ -25,6 +25,10 @@ CORE_ACTIONS: dict[str, str] = {"취소": "Cancel", "보류": "Hold"}
 #: 도면 카드 좁은 줄(열쇠 머리 '카드 줄: ' — lang.CARD_SCOPE)의 줄인 공정 이름(사장님 답 262 "나 · 공정 이름만 줄임"). 그 머리가 붙은
 #: 열쇠만 이 꼴을 받는다 — 카드 밖은 뼈대 낱말 그대로(시험 test_core_words_always_get_the_same_english).
 CORE_SHORT: dict[str, str] = {"재단": "Cut", "엣지": "Edge", "조립": "Asm", "검수": "Insp"}
+#: 왼쪽 날짜 띠 칸(열쇠 머리 '띠 칸: ' — lang.STRIP_SCOPE)의 줄인 낱말(사장님 답 264 "숫자는 보이게"). 띠 밖은 뼈대 낱말 그대로.
+CORE_STRIP: dict[str, str] = {"도면": "Dwg"}
+#: 위 줄 화면 탭(열쇠 머리 '탭 줄: ' — lang.TAB_SCOPE, 불량 탭이 켜져 탭이 늘 때만)의 줄인 낱말(사장님 답 265 "관리자 위 줄 한 줄로").
+CORE_TAB: dict[str, str] = {"작업 중": "Working"}
 #: '보류' 하는 일 꼴 — [보류 해제] = 'Release hold' · [보류] 단추 = 'Put on hold'(상태 글은 'On hold'). '남은 공정' · '불량' · 작업 시트 조각(12-03).
 
 WORDS: dict[str, object] = {
@@ -45,6 +49,9 @@ WORDS: dict[str, object] = {
     "{n}일 지남": ("{n} day ago", "{n} days ago"),
     # ── 위 줄 · 탭 ──────────────────────────────────────────────────
     "생산": "Production", "화면": "Screens", "날짜": "Dates", "내 공정": "My work", "남은 공정": "Steps left",
+    # 불량 탭이 켜져 탭이 하나 늘 때 위 줄 탭만(lang.TAB_SCOPE — 사장님 답 265 "관리자 위 줄 한 줄로": 태블릿 1280 × 100% 에서 71px ·
+    # PC 1366 에서 62px 모자랐다)
+    "탭 줄: 작업 중": "Working", "탭 줄: 남은 공정": "Steps",
     "바뀐 것": "Changes", "불량": "Defects", "찾기": "Search", "방금 받음": "Updated", "알림": "Notifications",
     "소리 켜기": "Turn on", "소리 켬": "Sound on", "소리 꺼짐": "Sound off",  # 소리 단추는 스피커 그림과 같이 선다(위 줄 한 줄 — 12-03 실측)
     "글자": "Text", "글자 크기": "Text size", "글자 작게": "Smaller text", "글자 크게": "Larger text",

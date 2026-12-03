@@ -266,4 +266,4 @@ def test_entry_chain_loads_new_files_with_pins_in_order() -> None:
     assert entry.index("tablet-ship-assign-sep.js") < entry.index("tablet-ship-assign.js?")
     assert entry.index("ship-sep-items.js") < entry.index("pc-ship-sheet.js")
     scripts = (ROOT / "templates/shipment/partials/dashboard_scripts.html").read_text(encoding="utf-8")
-    assert "shipment-entry.js') }}?v=20261203u" in scripts and "SHIP_JS_V = '20261203b'" in entry
+    assert "shipment-entry.js') }}?v=20261203q" in scripts and "SHIP_JS_V = '20261203b'" in entry

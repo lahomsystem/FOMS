@@ -18,6 +18,10 @@
   var DEPART_ARM_MS = 3200;
   var DEPART_LABEL = '상차 완료 → 출발 보고';
   var departTimer = null;
+  // 생산 작업 시트 영어 보기(사장님 답 265 "패킹 칸도 영어로"): 생산 화면 영어 표(FomsProdLang)가 켜졌을 때만 — 사람이 적은 글 칸(줄 이름 ·
+  // 체크한 사람)에 표지(translate="no" — 몸통 글 바꾸기가 건너뛴다), 때는 24시 꼴(오전 · 오후 없이). 출고 화면 · 한글은 그대로(표가 없다).
+  function raw(n) { var L = window.FomsProdLang; return L && L.raw ? L.raw(n) : n; }
+  function en() { var L = window.FomsProdLang; return !!(L && L.on && L.on()); }
 
   function sheetEl() {
     return document.querySelector('[data-foms-packing-sheet]');
@@ -103,7 +107,7 @@
     var d = new Date(iso);
     if (isNaN(d.getTime())) return '';
     return d.toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' }) + ' ' +
-      d.toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit' });
+      d.toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: en() ? 'h23' : undefined });
   }
 
   function setDepartLabel(btn, text) {
@@ -126,7 +130,8 @@
       if (departedAt) {
         var when = fmtDepartWhen(departedAt);
         status.textContent = '출발 보고됨' + (when ? ' · ' + when : '') +
-          (departedByName ? ' · ' + departedByName : '');
+          (departedByName && !en() ? ' · ' + departedByName : '');
+        if (departedByName && en()) raw(status.appendChild(document.createElement('span'))).textContent = ' · ' + departedByName; // 영어: 이름은 표지 칸
         status.hidden = false;
       } else {
         status.textContent = '';
@@ -182,7 +187,7 @@
       var d = new Date(item.at);
       if (!isNaN(d.getTime())) {
         when = ' · ' + d.toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' }) + ' ' +
-          d.toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit' });
+          d.toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: en() ? 'h23' : undefined });
       }
     }
     return item.by_name + when;
@@ -214,11 +219,11 @@
       input.checked = !!item.checked;
       input.disabled = !state.canCheck;
       input.setAttribute('data-foms-packing-check', '');
-      input.setAttribute('aria-label', item.label);
+      raw(input).setAttribute('aria-label', item.label);
 
       var body = document.createElement('div');
       body.className = 'foms-packing-row__body';
-      var label = document.createElement('span');
+      var label = raw(document.createElement('span'));
       label.className = 'foms-packing-row__label';
       label.textContent = item.label;
       body.appendChild(label);
@@ -230,7 +235,7 @@
       }
       var metaText = rowMeta(item);
       if (metaText) {
-        var meta = document.createElement('span');
+        var meta = raw(document.createElement('span'));
         meta.className = 'foms-packing-row__meta';
         meta.textContent = metaText;
         body.appendChild(meta);

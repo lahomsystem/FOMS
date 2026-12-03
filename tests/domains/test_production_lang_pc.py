@@ -136,3 +136,62 @@ def test_pc_api_reply_is_english_for_english_account(client, seeded, monkeypatch
     assert _post(client, lead, url, {"key": "zzz", "done": True}, cookies=PC).get_json()["error"] == "key 또는 done 값이 올바르지 않아요."
     _set_lang(lead.id, "en")
     assert _post(client, lead, url, {"key": "zzz", "done": True}, cookies=PC).get_json()["error"] == "The key or done value is not valid."
+
+
+def test_pc_defects_tab_marks_customer_names_and_memo(client, monkeypatch):
+    """PC '불량' 탭(스테이징에서 표지 밖 한글로 잡힌 손님 이름) — 손님 이름 · 메모에 표지, 사유 · 처리 글은 영어. 한글 계정은 표지 없음."""
+    import datetime
+
+    from foms.services.datetime_kst import get_today_kst
+    from foms.services.production.defect_board_read import kst_day_start_utc
+    from tests.domains.test_production_defect_board_resolve import _defect
+    from tests.domains.test_production_flow_read import _order
+    from tests.support.production_part_claim_seed import make_user
+
+    monkeypatch.setenv(lang.SWITCH_ENV, "on")
+    monkeypatch.setenv(DEFECT_SWITCH, "on")
+    lead = make_user("박반장", lead=True)
+    order = _order("정하늘", 2)
+    base = kst_day_start_utc(get_today_kst())
+    _defect(order.id, base + datetime.timedelta(hours=2), reason="가공 오류", memo="모서리 깨짐")
+    url = f"{HOME}?tab=defects"
+    korean = _get(client, lead, url=url, cookies=PC)
+    assert "<b>정하늘</b>" in korean and 'translate="no"' not in korean.split('data-foms-defect-list', 1)[1]  # 대조군
+    _set_lang(lead.id, "en")
+    html = _get(client, lead, url=url, cookies=PC)
+    assert '<b translate="no">정하늘</b>' in html and 'fdf-memo" translate="no">모서리 깨짐<' in html
+    inside, outside = _split(html)
+    assert set(HANGUL.findall(outside)) - {"한", "박반장", "박엣지", "붙박이장"} == set()
+    assert ">Machining error<" in html
+
+
+def test_pc_strip_reads_dwg_only_in_the_strip_and_tab_words_shorten_with_the_defect_tab(client, seeded, monkeypatch):
+    """답 264: 왼쪽 날짜 띠 칸만 'Dwg x/n'(장 머리는 'Drawings x/n in'), 답 265: 불량 탭이 켜져 탭이 늘면 '남은 공정' 탭만 'Steps'.
+    한글은 그대로 · 불량 탭 꺼짐은 'Steps left' 그대로."""
+    monkeypatch.setenv(lang.SWITCH_ENV, "on")
+    lead, _ids = seeded
+    _set_lang(lead.id, "en")
+    html = _get(client, lead, url=f"{HOME}?day={_day(1)}", cookies=PC)
+    strip = re.findall(r'<span class="fph-sd__dw is-[^"]*">([^<]*)</span>', html)
+    assert strip and all(s.startswith("Dwg ") for s in strip), strip
+    assert re.search(r'class="fph-dwst is-[^"]*">Drawings \d+/\d+ in<', html)  # 장 머리는 줄이지 않은 글
+    assert ">Steps left <small" in html and "Steps <small" not in html  # 불량 탭 꺼짐 = 지금 글
+    monkeypatch.setenv(DEFECT_SWITCH, "on")
+    html = _get(client, lead, url=f"{HOME}?day={_day(1)}", cookies=PC)
+    assert ">Steps <small" in html and "Steps left" not in html.split('<nav class="foms-prod-home__nav', 1)[1].split("</nav>", 1)[0]
+    _set_lang(lead.id, None)
+    korean = _get(client, lead, url=f"{HOME}?day={_day(1)}", cookies=PC)
+    assert ">남은 공정 <small" in korean and re.search(r'class="fph-sd__dw is-[^"]*">도면 \d+/\d+', korean)  # 대조군
+
+
+def test_english_status_column_is_wider_only_for_english():
+    """답 264 — 영어 계정 PC 줄만 상태 칸 11rem(아주 넓음 12rem) · 접는 문턱도 영어만 4rem 위로. 한글 칸 폭 규칙은 그대로."""
+    from pathlib import Path
+
+    css = (Path(__file__).resolve().parents[2] / "static/css/contexts/production/pc.css").read_text(encoding="utf-8")
+    en = '.foms-prod-home-page[lang="en"] '
+    assert ".fpc-r { display: grid; grid-template-columns: 8.5rem 7rem minmax(14rem, 1.3fr) minmax(19rem, 2fr)" in css  # 한글 그대로
+    assert f"{en}.fpc-r {{ grid-template-columns: 8.5rem 11rem minmax(14rem, 1.5fr) minmax(19rem, 1.8fr)" in css
+    assert "@container fpc (max-width: calc(66.75rem + 78px - 0.02px))" in css and "@container fpc (max-width: calc(62.75rem + 78px - 0.02px))" in css
+    assert f"{en}.fpc-r:not(.fpc-r--mini) {{ grid-template-columns: 9rem 12rem" in css
+    assert f"{en}.foms-prod-home.is-pc .foms-prod-home__nav--tight .foms-prod-home__navtab {{ padding-left: 6px; padding-right: 6px; }}" in css

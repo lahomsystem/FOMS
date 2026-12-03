@@ -99,6 +99,10 @@
     }
   }
 
+  // 생산 작업 시트 영어 보기(답 265): 영어 표가 켜졌을 때만 출발 보고한 사람 이름을 표지 칸으로(foms-packing.js 와 같다). 출고 화면 · 한글은 그대로
+  function raw(n) { var L = window.FomsProdLang; return L && L.raw ? L.raw(n) : n; }
+  function en() { var L = window.FomsProdLang; return !!(L && L.on && L.on()); }
+
   function badge() {
     var d = st.data;
     var lab = st.trigger && st.trigger.querySelector('[data-pf-label]');
@@ -126,7 +130,8 @@
     r.textContent = '';
     var status = q(sh, '[data-foms-packing-departed]');
     if (status) {
-      status.textContent = d.departed_at ? '출발 보고됨 · ' + v.when(d.departed_at) + (d.departed_by_name ? ' · ' + d.departed_by_name : '') : '';
+      status.textContent = d.departed_at ? '출발 보고됨 · ' + v.when(d.departed_at) + (d.departed_by_name && !en() ? ' · ' + d.departed_by_name : '') : '';
+      if (d.departed_at && d.departed_by_name && en()) raw(status.appendChild(document.createElement('span'))).textContent = ' · ' + d.departed_by_name;
       status.hidden = !d.departed_at;
     }
     if (d.legacy_count) r.appendChild(v.el('p', 'foms-pf__legacy', '2공장 도면이 생기기 전에 체크한 ' + d.legacy_count + '줄은 공장마다 다시 체크해 주세요.'));

@@ -17,6 +17,9 @@
     return n;
   }
   function attr(n, name, value) { n.setAttribute(name, value == null ? '' : String(value)); return n; }
+  // 생산 작업 시트 영어 보기(답 265): 영어 표가 켜졌을 때만 사람 글 칸 표지 · 24시 꼴(foms-packing.js 와 같다). 출고 화면 · 한글은 그대로
+  function raw(n) { var L = window.FomsProdLang; return L && L.raw ? L.raw(n) : n; }
+  function en() { var L = window.FomsProdLang; return !!(L && L.on && L.on()); }
   // 글 안의 "1공장" · "2공장"을 공장 칩으로(서버 거르개 factory_chips 와 같은 꼴 — foms-factory-chip.css, 사장님 2026-11-24 식별성)
   function facText(n, text) {
     n.textContent = '';
@@ -31,7 +34,7 @@
     var d = new Date(iso);
     if (!iso || isNaN(d.getTime())) return '';
     return d.toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' }) + ' ' +
-      d.toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit' });
+      d.toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: en() ? 'h23' : undefined });
   }
   function hm(iso) {
     var d = new Date(iso);
@@ -65,9 +68,9 @@
     cb.checked = !!it.checked;
     cb.disabled = !can;
     var body = el('span', 'foms-packing-row__body');
-    body.appendChild(el('span', 'foms-packing-row__label', it.label));
+    body.appendChild(raw(el('span', 'foms-packing-row__label', it.label)));
     if (it.issue && ISSUE[it.issue]) body.appendChild(el('span', 'foms-packing-row__issue-label', '누락 · ' + ISSUE[it.issue]));
-    if (it.checked && it.by_name) body.appendChild(el('span', 'foms-packing-row__meta', it.by_name + (it.at ? ' · ' + when(it.at) : '')));
+    if (it.checked && it.by_name) body.appendChild(raw(el('span', 'foms-packing-row__meta', it.by_name + (it.at ? ' · ' + when(it.at) : ''))));
     main.appendChild(cb);
     main.appendChild(body);
     main.appendChild(el('span', 'foms-packing-row__qty', '×' + (it.qty || 1)));
