@@ -19,23 +19,23 @@
     {% set erp_sub_nav_active = 'production' %}
     {% include 'partials/shared/erp_mobile_shell.html' %}
   {% endif %}
-  <section class="foms-prod-page" data-foms-prod-sheet-page data-order-id="{{ order.id }}"{% if order.production_split_note %} data-production-split-note="{{ order.production_split_note }}"{% endif %} data-foms-prod-page-stage="{{ order.stage }}">
+  <section class="foms-prod-page" data-foms-prod-sheet-page data-order-id="{{ order.id }}"{% if order.production_split_note %} data-production-split-note="{{ order.production_split_note }}"{% endif %} data-foms-prod-page-stage="{{ order.stage }}"{% if prod_lang() == 'en' %} lang="en" data-foms-prod-words="{{ prod_lang_words() }}"{% endif %}>
     {#- 시공일 글(태블릿 머리 · 주소 칸 작은 글) — 희망일로 놓인 협력사 주문(시공일 미확정)은 라우트가 준 "희망 12/3"(ship_dates.wish_text —
         사장님 2026-12-01 답 113 · 2026-12-02 답 200 "넷 다 맞추기"), 그 밖은 "시공 12/5 (토)" · "시공 미정" -#}
-    {%- set _due_text = sheet_wish or ('시공 ' ~ order.construction_label) %}
+    {%- set _due_text = sheet_wish or (T('시공') ~ ' ' ~ order.construction_label) %}
     <header class="foms-prod-page__bar">
-      <a class="foms-prod-page__back" data-foms-prod-back href="{{ url_for('erp_production_page.erp_production_home') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>생산</a>
+      {% if prod_lang() != 'en' %}<a class="foms-prod-page__back" data-foms-prod-back href="{{ url_for('erp_production_page.erp_production_home') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>생산</a>{% else %}<a class="foms-prod-page__back" data-foms-prod-back href="{{ url_for('erp_production_page.erp_production_home') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>{{ T('생산') }}</a>{% endif %}
       <h1 class="foms-prod-page__title">{{ order.customer_name }} <small>#{{ order.id }}</small><span class="foms-prod-page__title-prod"> · {{ order.product_label }}</span></h1>
       {% if pc_sheet_due %}<span class="foms-prod-page__due fpc-sheet-due is-{{ pc_sheet_due.state }}" data-foms-pc-due>{% if not pc_sheet_due.wish %}시공 {% endif %}{{ pc_sheet_due.md }}{% if pc_sheet_due.rel %} · <b>{{ pc_sheet_due.rel }}</b>{% endif %}{% if pc_sheet_due.more %} · 외 {{ pc_sheet_due.more }}{% endif %}{% if pc_sheet_due.mark %} · {{ pc_sheet_due.mark.k }} {{ pc_sheet_due.mark.md }}{% endif %}</span>{% else %}<span class="foms-prod-page__due">{{ _due_text }}</span>{% endif %}
-      {% if order.hold_active %}<span class="foms-prod-page__badge foms-prod-page__badge--hold">보류</span>{% endif %}
-      {% if order.rework_active %}<span class="foms-prod-page__badge foms-prod-page__badge--rework">수정 제작{% if order.rework_count %} {{ order.rework_count }}회{% endif %}</span>{% endif %}
+      {% if order.hold_active %}<span class="foms-prod-page__badge foms-prod-page__badge--hold">{{ T('보류') }}</span>{% endif %}
+      {% if order.rework_active and prod_lang() == 'en' %}<span class="foms-prod-page__badge foms-prod-page__badge--rework">{{ T('수정 제작') }}{% if order.rework_count %} {{ T('{n}회', n=order.rework_count) }}{% endif %}</span>{% elif order.rework_active %}<span class="foms-prod-page__badge foms-prod-page__badge--rework">수정 제작{% if order.rework_count %} {{ order.rework_count }}회{% endif %}</span>{% endif %}
       {# 품목 하나만 확정 뒤 취소된 주문(사장님 2026-12-02 답 204) — '수정 제작'과 같은 빨간 표, 확인과 상관없이 늘 #}{% if order.item_cancel_tag %}<span class="foms-prod-page__badge foms-prod-page__badge--cancel">{{ order.item_cancel_tag }}</span>{% endif %}
       {% if order.drawing_badge %}<span class="foms-prod-page__badge foms-prod-page__badge--drawing" title="{{ order.drawing_badge.title }}">{{ order.drawing_badge.label }}</span>{% endif %}
       <span class="foms-prod-page__sp"></span>{% if pc_view %}{% include 'production/partials/home_pc_tools.html' %}{% endif %}
       {# 알림 종 — 생산 화면에서는 레일 종이 숨어서 여기로 온다(가로 태블릿만, 11-21 사용자 ③) #}
       {% set foms_prod_bell_ns = 'foms-prod-page' %}{% include 'production/partials/notif_bell.html' %}
-      <a class="foms-prod-page__btn" href="{{ url_for('erp_production_page.erp_production_print_sheet', order_id=order.id) }}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M5 8h14a2 2 0 0 1 2 2v6h-4v4H7v-4H3v-6a2 2 0 0 1 2-2Z"/></svg>인쇄</a>
-      <a class="foms-prod-page__btn foms-prod-page__btn--ghost" href="{{ url_for('erp_dashboard.erp_order_mobile_detail', order_id=order.id) }}">상세</a>
+      <a class="foms-prod-page__btn" href="{{ url_for('erp_production_page.erp_production_print_sheet', order_id=order.id) }}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M5 8h14a2 2 0 0 1 2 2v6h-4v4H7v-4H3v-6a2 2 0 0 1 2-2Z"/></svg>{{ T('인쇄') }}</a>
+      <a class="foms-prod-page__btn foms-prod-page__btn--ghost" href="{{ url_for('erp_dashboard.erp_order_mobile_detail', order_id=order.id) }}">{{ T('상세') }}</a>
     </header>{% if edit_on %}{% include 'production/partials/home_pc_band.html' %}{% endif %}
 
     <div class="foms-prod-page__body">
@@ -45,24 +45,24 @@
          펜 기록(설계서 2026-11-28-production-pen-record §2-2 — 1차는 보기만, 16번 답): 기록 있는 장(f.note)은 작은 그림에 딱지 "생산 기록".
          '먼저 보기' 사람의 그림 주소는 서버가 바꿔 준다. 스위치 꺼짐이면 딱지 0. #}
       {% macro dw_wait_lines(w) -%}
-      <b>도면이 아직 안 내려왔어요</b><span>{% if w.blocker.none %}<em class="is-none">{{ w.blocker.label }}</em>{% else %}{{ w.blocker.label }}{% endif %}{% for p in w.people.parts %} · {{ p }}{% endfor %}</span><span{% if w.deadline.state %} class="is-{{ w.deadline.state }}"{% endif %}>{{ w.deadline.text }}</span>{% if w.alert_line %}<small>{{ w.alert_line }}</small>{% endif %}
+      <b>{{ T('도면이 아직 안 내려왔어요') }}</b><span>{% if w.blocker.none %}<em class="is-none">{{ T(w.blocker.label) }}</em>{% else %}{{ T(w.blocker.label) }}{% endif %}{% for p in w.people.parts %} · {{ p }}{% endfor %}</span><span{% if w.deadline.state %} class="is-{{ w.deadline.state }}"{% endif %}>{{ w.deadline.text }}</span>{% if w.alert_line %}<small>{{ w.alert_line }}</small>{% endif %}
       {%- endmacro %}
       <div class="foms-prod-page__dwg" data-foms-sheet-dwg>
         {% set _imgs = order.drawing_files | selectattr('kind', 'equalto', 'image') | list %}
         {% if order.dw_wait and _imgs %}<div class="foms-prod-page__dwband" data-foms-sheet-dwwait>{{ dw_wait_lines(order.dw_wait) }}</div>{% endif %}
         {% if _imgs %}
-        <p class="foms-prod-page__cap" data-foms-sheet-dwg-cap>도면 1 / {{ _imgs | length }}{% if _imgs[0].title %} · {{ _imgs[0].title }}{% endif %}</p>
-        <button type="button" class="foms-prod-page__main-btn" data-foms-sheet-dwg-open aria-label="도면 크게 보기">
+        {% if prod_lang() == 'en' %}<p class="foms-prod-page__cap" data-foms-sheet-dwg-cap>{{ T('도면 {i} / {n}', i=1, n=_imgs | length) }}{% if _imgs[0].title %} · {{ _imgs[0].title }}{% endif %}</p>{% else %}<p class="foms-prod-page__cap" data-foms-sheet-dwg-cap>도면 1 / {{ _imgs | length }}{% if _imgs[0].title %} · {{ _imgs[0].title }}{% endif %}</p>{% endif %}
+        <button type="button" class="foms-prod-page__main-btn" data-foms-sheet-dwg-open aria-label="{{ T('도면 크게 보기') }}">
           <img class="foms-prod-page__main" data-foms-sheet-dwg-main src="{{ _imgs[0].view }}" alt="{{ _imgs[0].label }}" decoding="async">
         </button>
         {% if _imgs | length > 1 %}
-        <button type="button" class="foms-prod-page__nav foms-prod-page__nav--prev" data-foms-sheet-dwg-prev aria-label="이전 도면"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-        <button type="button" class="foms-prod-page__nav foms-prod-page__nav--next" data-foms-sheet-dwg-next aria-label="다음 도면"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+        <button type="button" class="foms-prod-page__nav foms-prod-page__nav--prev" data-foms-sheet-dwg-prev aria-label="{{ T('이전 도면') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+        <button type="button" class="foms-prod-page__nav foms-prod-page__nav--next" data-foms-sheet-dwg-next aria-label="{{ T('다음 도면') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
         {% endif %}
         {% elif order.dw_wait %}
         <div class="foms-prod-page__nodwg is-wait" data-foms-sheet-dwwait>{{ dw_wait_lines(order.dw_wait) }}</div>
         {% else %}
-        <p class="foms-prod-page__nodwg">도면 전달본이 아직 없어요.</p>
+        <p class="foms-prod-page__nodwg">{{ T('도면 전달본이 아직 없어요.') }}</p>
         {% endif %}
         {% if order.drawing_files %}
         <div class="foms-prod-page__thumbs" data-foms-sheet-dwg-thumbs>
@@ -73,12 +73,12 @@
                     data-foms-sheet-dwg-th="{{ _k.i }}"
                     data-foms-erp-attachment-view-url="{{ f.view }}"
                     data-foms-erp-attachment-download-url="{{ f.download }}"
-                    data-foms-erp-attachment-label="{{ f.label }}" data-foms-sheet-dwg-title="{{ f.title }}" aria-label="도면 {{ loop.index }} {{ f.title or f.label }}{% if flag_pen_record and f.note %} · 생산 기록{% endif %}">
-              <img src="{{ f.thumb or f.view }}" alt="" loading="lazy" decoding="async"><span>{{ loop.index }}</span>{% if f.fac %}<span class="fpp-fac">{{ f.fac | factory_chips }}</span>{% endif %}{% if flag_pen_record and f.note %}<b class="pp-ptag pp-ptag--th">생산 기록</b>{% endif %}
+                    data-foms-erp-attachment-label="{{ f.label }}" data-foms-sheet-dwg-title="{{ f.title }}" aria-label="{{ T('도면 {nums}', nums=loop.index) }} {{ f.title or f.label }}{% if flag_pen_record and f.note %} · {{ T('생산 기록') }}{% endif %}">
+              <img src="{{ f.thumb or f.view }}" alt="" loading="lazy" decoding="async"><span>{{ loop.index }}</span>{% if f.fac %}<span class="fpp-fac">{{ f.fac | factory_chips }}</span>{% endif %}{% if flag_pen_record and f.note %}<b class="pp-ptag pp-ptag--th">{{ T('생산 기록') }}</b>{% endif %}
             </button>
             {% set _k.i = _k.i + 1 %}
             {% else %}
-            <a class="foms-prod-page__th foms-prod-page__th--file" href="{{ f.view }}" target="_blank" rel="noopener"><span>{{ loop.index }}</span><small>파일 열기</small>{% if f.fac %}<span class="fpp-fac">{{ f.fac | factory_chips }}</span>{% endif %}</a>
+            <a class="foms-prod-page__th foms-prod-page__th--file" href="{{ f.view }}" target="_blank" rel="noopener"><span>{{ loop.index }}</span><small>{{ T('파일 열기') }}</small>{% if f.fac %}<span class="fpp-fac">{{ f.fac | factory_chips }}</span>{% endif %}</a>
             {% endif %}
           {% endfor %}
         </div>
@@ -94,7 +94,7 @@
            보류 사유는 공정 위(2026-11-26), 재제작 · 제작 시작 막힘 사유는 바뀐 것 다음, 특이사항은 만들 것 다음. 옆 시트(tablet_sheet.html)는 그대로. #}
         {# 보류 사유는 공정 칸 바로 위(사장님 결정 2026-11-26 — 첫 화면에서 보이게). 보류 중이고 사유가 있을 때만. #}
         {% if order.hold_active and order.hold_reason %}
-        <p class="foms-prod-page__callout foms-prod-page__callout--hold">보류 · <strong>{{ order.hold_reason }}</strong></p>
+        {% if prod_lang() == 'en' %}<p class="foms-prod-page__callout foms-prod-page__callout--hold">{{ T('보류') }} · <strong>{{ order.hold_reason }}</strong></p>{% else %}<p class="foms-prod-page__callout foms-prod-page__callout--hold">보류 · <strong>{{ order.hold_reason }}</strong></p>{% endif %}
         {% endif %}
         {# 파트 카드 3판(설계서 2026-11-23 §8-3): 카드를 쓴 파트의 칸 옆 글 "카드 3/5 · 2장 미완료" · "카드로 완료 · 김재단 11/24 15:02"(그 밖 칸은
            지금 글), 칸 아래 서버 거절 글(.fpp-stepmsg), [바뀐 기록 보기](카드를 쓴 주문만), 반장 손 체크 확인 창 자료(data-foms-sheet-parts —
@@ -104,8 +104,8 @@
            바뀐 기록 머리 번호 자료(keys · cancel_keys)는 이 자료가 아니라 바뀐 기록 목록 칸(data-foms-sheet-log-keys)에 — 읽기만 하는 사람도
            쓰는 사람과 같은 머리("재단 도면 1/2" · "재단 취소된 도면")를 본다(사장님 2026-12-02 답 239 (나)) #}
         {% set _sheet_parts = {'sheets': order.final_sheet_count, 'parts': order.part_progress} %}{% if order.fix_confirm %}{% set _sheet_parts = dict(_sheet_parts, fix=order.fix_confirm) %}{% endif %}{% if order.per_sheet_note %}{% set _sheet_parts = dict(_sheet_parts, per_sheet=order.per_sheet_note) %}{% endif %}
-        <section class="foms-prod-page__box" aria-label="공정"{% if can_act %} data-foms-sheet-parts="{{ _sheet_parts | tojson | forceescape }}"{% endif %}>
-          <h2 class="foms-prod-page__h">공정 <small data-foms-sheet-steps-count>{{ order.steps_done }}/{{ order.steps | length }}</small></h2>
+        <section class="foms-prod-page__box" {% if prod_lang() == 'en' %}aria-label="{{ T('공정') }}"{% else %}aria-label="공정"{% endif %}{% if can_act %} data-foms-sheet-parts="{{ _sheet_parts | tojson | forceescape }}"{% endif %}>
+          <h2 class="foms-prod-page__h">{{ T('공정') }} <small data-foms-sheet-steps-count>{{ order.steps_done }}/{{ order.steps | length }}</small></h2>
           {# 도면이 있는 주문 = 보기 줄 넷(사장님 2026-11-27 "도면이 주, 작업 시트는 보기" — 결정 글 sheet_step_lines.py). 같은 자리 · 같은 칸 꼴에서
              체크 네모만 빠진다: 이름 칸 + 진행 글("2/3 완료 · 김재단 작업 중", 색 = 도면 카드 뜻). 누르면 그 주문 · 그 파트 도면 화면(갈 수 있는
              기기 · 사람만 — sheet_dw_link, 아니면 글만), PC 는 지금 도면 목록 창(data-foms-pc-sheet). 손으로 켜 둔 옛 칸은 반장 · 관리자(공정을
@@ -113,7 +113,7 @@
              주문은 아래 지금 체크 칸 그대로. #}
           {% macro step_line(s, ln, hidden=false) -%}
           {%- set _cls = 'foms-prod-page__step is-view is-line' ~ (' is-done' if ln.done else (' is-now' if s.now and not hidden else '')) -%}
-          {%- set _inner %}<span>{{ ln.label }}</span> <small class="fpp-note is-{{ ln.tone }}">{{ ln.rest }}</small>{% endset -%}
+          {%- set _inner %}<span>{{ T(ln.label) }}</span> <small class="fpp-note is-{{ ln.tone }}">{{ ln.rest }}</small>{% endset -%}
           {%- if pc_view -%}<div class="{{ _cls }}" tabindex="0" role="button" aria-haspopup="dialog" data-foms-pc-sheet="{{ s.key }}" data-foms-sheet-line="{{ s.key }}">{{ _inner }}</div>
           {%- elif sheet_dw_link and (sheet_dw_link.parts is none or s.key in sheet_dw_link.parts) -%}<a class="{{ _cls }}" href="{{ url_for('erp_production_page.erp_production_home', tab=sheet_dw_link.tab, part=s.key, order=order.id) }}" data-foms-sheet-line="{{ s.key }}"{% if hidden %} data-foms-sheet-hand-after="{{ s.key }}" hidden{% endif %}>{{ _inner }}</a>
           {%- else -%}<div class="{{ _cls }}" data-foms-sheet-line="{{ s.key }}"{% if hidden %} data-foms-sheet-hand-after="{{ s.key }}" hidden{% endif %}>{{ _inner }}</div>{%- endif %}
@@ -123,14 +123,14 @@
             {% set _ln = order.step_lines[s.key] if order.step_lines else none %}
             {% if _ln and _ln.hand and can_act and not pc_view and not order.steps_locked %}<button type="button" class="foms-prod-page__step is-done is-hand{% if s.now %} is-now{% endif %}" data-foms-sheet-step="{{ s.key }}" aria-pressed="true">
               <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></i>
-              <span>{{ _ln.label }}</span> <small class="fpp-note is-{{ _ln.tone }}" data-foms-sheet-step-meta data-foms-sheet-cardnote>{{ _ln.rest }}</small>
+              <span>{{ T(_ln.label) }}</span> <small class="fpp-note is-{{ _ln.tone }}" data-foms-sheet-step-meta data-foms-sheet-cardnote>{{ _ln.rest }}</small>
             </button>{{ step_line(s, _ln.off, hidden=true) }}
             {% elif _ln %}{{ step_line(s, _ln) }}
             {% else %}{% if can_act %}<button type="button" class="foms-prod-page__step{% if s.done %} is-done{% elif s.now %} is-now{% endif %}{% if order.steps_locked %} is-locked{% endif %}"
                     data-foms-sheet-step="{{ s.key }}" aria-pressed="{{ 'true' if s.done else 'false' }}"{% if order.steps_locked %} aria-disabled="true"{% endif %}{% if pc_view and order.final_sheet_count %} aria-haspopup="dialog" data-foms-pc-sheet="{{ s.key }}"{% endif %}>{% else %}<div class="foms-prod-page__step is-view{% if s.done %} is-done{% elif s.now %} is-now{% endif %}"{% if pc_view and order.final_sheet_count %} tabindex="0" role="button" aria-haspopup="dialog" data-foms-pc-sheet="{{ s.key }}"{% endif %}>{% endif %}
               <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></i>
-              <span>{{ s.label }}</span>
-              {% set _note = order.step_notes[s.key] if order.step_notes and s.key in order.step_notes else none %}{% if _note %}<small class="fpp-note {{ _note.cls }}" data-foms-sheet-step-meta data-foms-sheet-cardnote>{{ _note.text }}</small>{% else %}<small data-foms-sheet-step-meta>{{ s.meta or ('지금 여기' if s.now else '') }}</small>{% endif %}
+              <span>{{ T(s.label) }}</span>
+              {% set _note = order.step_notes[s.key] if order.step_notes and s.key in order.step_notes else none %}{% if _note %}<small class="fpp-note {{ _note.cls }}" data-foms-sheet-step-meta data-foms-sheet-cardnote>{{ _note.text }}</small>{% else %}<small data-foms-sheet-step-meta>{{ s.meta or (T('지금 여기') if s.now else '') }}</small>{% endif %}
             {% if can_act %}</button>{% else %}</div>{% endif %}{% endif %}
             {% endfor %}
           </div>
@@ -139,62 +139,62 @@
           {# [바뀐 기록 보기 ›]는 도면 카드 읽기 API(part-history)를 부른다 — 그 API 를 못 부르는 사람(켜진 프리랜서, parts_read 거짓)에게는 안 그린다.
              목록 칸 data-foms-sheet-log-keys = 머리 번호 자료(지금 확정 도면 key "도면 n/m" · 품목 취소로 빠진 장 key "취소된 도면") — 목록을
              보는 사람 모두(읽기만 하는 사람 포함, 사장님 2026-12-02 답 239 (나)). key 둘뿐이라 권한은 그대로 #}
-          {% if order.uses_cards and parts_read %}<button type="button" class="fpp-loglink" data-foms-sheet-loglink aria-expanded="false" aria-controls="foms-sheet-log">바뀐 기록 보기 ›</button>
+          {% if order.uses_cards and parts_read %}<button type="button" class="fpp-loglink" data-foms-sheet-loglink aria-expanded="false" aria-controls="foms-sheet-log">{{ T('바뀐 기록 보기 ›') }}</button>
           <ul class="fpp-log" id="foms-sheet-log" data-foms-sheet-log data-foms-sheet-log-keys="{{ {'keys': order.current_keys, 'cancel_keys': order.cancel_keys} | tojson | forceescape }}" aria-live="polite" hidden></ul>{% endif %}
-          <p class="foms-prod-page__defect-recent" data-foms-sheet-defect-recent{% if not order.latest_defect %} hidden{% endif %}>{% if order.latest_defect %}최근 불량 · {{ order.latest_defect.reason }}{% if order.latest_defect.meta %} · {{ order.latest_defect.meta }}{% endif %}{% endif %}</p>
+          <p class="foms-prod-page__defect-recent" data-foms-sheet-defect-recent{% if not order.latest_defect %} hidden{% endif %}>{% if order.latest_defect %}{{ T('최근 불량') }} · {{ T(order.latest_defect.reason) }}{% if order.latest_defect.meta %} · {{ order.latest_defect.meta }}{% endif %}{% endif %}</p>
         </section>
 
         {% set _alerts = order.change_alerts | default([], true) %}
         {% if order.has_changes and _alerts %}
-        <section class="foms-prod-page__box foms-prod-page__box--alert" aria-label="변경 알림">
-          <h2 class="foms-prod-page__h">바뀐 것</h2>
+        <section class="foms-prod-page__box foms-prod-page__box--alert" {% if prod_lang() == 'en' %}aria-label="{{ T('변경 알림') }}"{% else %}aria-label="변경 알림"{% endif %}>
+          <h2 class="foms-prod-page__h">{{ T('바뀐 것') }}</h2>
           <ul class="foms-prod-page__changes">
             {% for a in _alerts %}
-            <li><b>{{ a.label }}</b>{% if a.kind == 'construction_date' and a.to_md %} {{ a.from_md | default('미정', true) }} → <strong>{{ a.to_md }}</strong>{% elif a.kind == 'item_cancel' %}{% if a.detail %} ({{ a.detail }}){% endif %}{% elif a.detail %} {{ a.detail }}{% endif %}</li>
+            <li><b>{{ T(a.label) }}</b>{% if a.kind == 'construction_date' and a.to_md %} {{ T(a.from_md | default('미정', true)) }} → <strong>{{ a.to_md }}</strong>{% elif a.kind == 'item_cancel' %}{% if a.detail %} ({{ a.detail }}){% endif %}{% elif a.detail %} {{ a.detail }}{% endif %}</li>
             {% endfor %}
           </ul>
-          {% if can_ack %}<button type="button" class="foms-prod-page__btn foms-prod-page__btn--pri" data-kanban-action="change-ack" data-order-id="{{ order.id }}">확인했어요</button>{% endif %}
+          {% if can_ack %}<button type="button" class="foms-prod-page__btn foms-prod-page__btn--pri" data-kanban-action="change-ack" data-order-id="{{ order.id }}">{{ T('확인했어요') }}</button>{% endif %}
         </section>
         {% endif %}
 
         {% if order.rework_active and order.rework_reason %}
-        <p class="foms-prod-page__callout foms-prod-page__callout--rework">수정 제작{% if order.rework_count %} {{ order.rework_count }}회{% endif %} 사유 <strong>{{ order.rework_reason }}</strong></p>
+        {% if prod_lang() == 'en' %}<p class="foms-prod-page__callout foms-prod-page__callout--rework">{{ T('수정 제작') }}{% if order.rework_count %} {{ T('{n}회', n=order.rework_count) }}{% endif %} {{ T('사유') }} <strong>{{ order.rework_reason }}</strong></p>{% else %}<p class="foms-prod-page__callout foms-prod-page__callout--rework">수정 제작{% if order.rework_count %} {{ order.rework_count }}회{% endif %} 사유 <strong>{{ order.rework_reason }}</strong></p>{% endif %}
         {% endif %}
         {% if order.production_start_blocked %}
         <p class="foms-gate-blocked-reason" data-production-start-blocked>{{ order.production_start_block_reason }}</p>
         {% endif %}
 
-        <section class="foms-prod-page__box" aria-label="만들 것">
-          <h2 class="foms-prod-page__h">만들 것 <small>총 자수 {{ order.total_units_display }}</small></h2>
+        <section class="foms-prod-page__box" aria-label="{{ T('만들 것') }}">
+          <h2 class="foms-prod-page__h">{{ T('만들 것') }} <small>{{ T('총 자수 {n}', n=order.total_units_display) }}</small></h2>
           {% if order.spec_rows_view or order.cancelled_rows_view %}
           {# 품목마다 'W×D×H · 수량'(시안 안 2) — 깊이 · 높이가 없는 품목은 있는 축만, 아무것도 없으면 총 가로 폭.
              확정 뒤 취소한 품목(사장님 2026-12-02 답 204)은 맨 뒤에 치수 그대로 줄 그어 남긴다 — 이미 자른 판을 골라낼 수 있게(총 자수는 뺀 값 그대로) #}
           <ul class="foms-prod-page__items">
             {% for r in order.spec_rows_view %}<li class="foms-prod-page__item"><span>{{ r.label }}</span><span>{{ r.whd or ('W' ~ r.w) }} · {{ r.qty }}</span></li>{% endfor %}
-            {% for r in order.cancelled_rows_view %}<li class="foms-prod-page__item is-x"><span>{{ r.label }}<span class="visually-hidden"> 취소</span></span><span>{{ r.whd or ('W' ~ r.w) }} · {{ r.qty }}</span></li>{% endfor %}
+            {% for r in order.cancelled_rows_view %}<li class="foms-prod-page__item is-x"><span>{{ r.label }}<span class="visually-hidden"> {{ T('취소') }}</span></span><span>{{ r.whd or ('W' ~ r.w) }} · {{ r.qty }}</span></li>{% endfor %}
           </ul>
           {% else %}
-          <p class="foms-prod-page__muted">규격 정보 없음</p>
+          <p class="foms-prod-page__muted">{{ T('규격 정보 없음') }}</p>
           {% endif %}
           {% if order.material %}<p class="foms-prod-page__clr">{{ order.material }}</p>{% endif %}
         </section>
 
         {% if order.notes_text %}
-        <section class="foms-prod-page__box" aria-label="특이사항">
-          <h2 class="foms-prod-page__h">특이사항</h2>
+        <section class="foms-prod-page__box" aria-label="{{ T('특이사항') }}">
+          <h2 class="foms-prod-page__h">{{ T('특이사항') }}</h2>
           <p class="foms-prod-page__notes">{{ order.notes_text }}</p>
         </section>
         {% endif %}
 
-        <section class="foms-prod-page__box" aria-label="고객">
-          <h2 class="foms-prod-page__h">고객</h2>
+        <section class="foms-prod-page__box" aria-label="{{ T('고객') }}">
+          <h2 class="foms-prod-page__h">{{ T('고객') }}</h2>
           <div class="foms-prod-page__row">
             <div class="foms-prod-page__v">{{ order.customer_name }}<small>{{ order.phone }}</small></div>
-            {% if order.phone_digits %}<a class="foms-prod-page__btn" href="tel:{{ order.phone_digits }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg>전화</a>{% endif %}
+            {% if order.phone_digits %}<a class="foms-prod-page__btn" href="tel:{{ order.phone_digits }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg>{{ T('전화') }}</a>{% endif %}
           </div>
           <div class="foms-prod-page__row">
-            <div class="foms-prod-page__v foms-prod-page__v--addr">{{ order.address }}<small>실측 {{ order.measurement_md }} · {{ _due_text }}{% if order.construction_workers %} · 시공팀 {{ order.construction_workers | join(', ') }}{% endif %}</small></div>
-            {% if order.address and order.address != '-' %}<a class="foms-prod-page__btn" href="https://map.kakao.com/?q={{ order.address | urlencode }}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7 7-12a7 7 0 1 0-14 0c0 5 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg>지도</a>{% endif %}
+            <div class="foms-prod-page__v foms-prod-page__v--addr">{{ order.address }}<small>{{ T('실측') }} {{ order.measurement_md }} · {{ _due_text }}{% if order.construction_workers %} · {{ T('시공팀') }} {{ order.construction_workers | join(', ') }}{% endif %}</small></div>
+            {% if order.address and order.address != '-' %}<a class="foms-prod-page__btn" href="https://map.kakao.com/?q={{ order.address | urlencode }}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7 7-12a7 7 0 1 0-14 0c0 5 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/></svg>{{ T('지도') }}</a>{% endif %}
           </div>
         </section>
         </div>
@@ -207,30 +207,30 @@
            (part_access.can_revert_completed). 파트 계정 · 파트도 반장도 아닌 생산팀은 [불량 알리기](와 제 판정이 따로 있는 [패킹])만. ── #}
         {% if can_act %}{# 쓰기 단추 줄 — 쓰기 팀(관리자 · 생산팀)이 태블릿(foms_ptr=coarse)이거나 PC [고치기] 켬일 때만(can_act, §5) #}<div class="foms-prod-page__foot" data-foms-sheet-defect>
           <div class="foms-prod-page__pair">
-            {% if flag_defect_extra %}{# 켬 = 작은 창(사유 · 사진 · 메모 · [알리기], 답 139 — foms-production-defect-report.js), 꺼짐 = 지금 사유 칩 두 번 #}<button type="button" class="foms-prod-page__btn foms-prod-page__btn--bad" data-foms-defect-open data-foms-defect-name="{{ order.customer_name }}" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18h.01"/></svg>불량 알리기</button>{% else %}<button type="button" class="foms-prod-page__btn foms-prod-page__btn--bad" data-foms-sheet-defect-toggle aria-expanded="false" aria-controls="foms-prod-page-defect-reasons"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18h.01"/></svg>불량 알리기</button>{% endif %}
+            {% if flag_defect_extra %}{# 켬 = 작은 창(사유 · 사진 · 메모 · [알리기], 답 139 — foms-production-defect-report.js), 꺼짐 = 지금 사유 칩 두 번 #}<button type="button" class="foms-prod-page__btn foms-prod-page__btn--bad" data-foms-defect-open data-foms-defect-name="{{ order.customer_name }}" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18h.01"/></svg>{{ T('불량 알리기') }}</button>{% else %}<button type="button" class="foms-prod-page__btn foms-prod-page__btn--bad" data-foms-sheet-defect-toggle aria-expanded="false" aria-controls="foms-prod-page-defect-reasons"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18h.01"/></svg>{{ T('불량 알리기') }}</button>{% endif %}
             {% if order.can_revert %}<button type="button" class="foms-prod-page__btn{% if order.hold_active %} is-active{% endif %}"
                     data-tablet-sheet-action="production-hold" data-order-id="{{ order.id }}"
-                    data-hold-active="{{ 1 if order.hold_active else 0 }}" data-hold-reason="{{ order.hold_reason }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>{{ '보류 해제' if order.hold_active else '보류' }}</button>{% endif %}
+                    data-hold-active="{{ 1 if order.hold_active else 0 }}" data-hold-reason="{{ order.hold_reason }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>{{ T('보류 해제') if order.hold_active else (T('보류 걸기') if prod_lang() == 'en' else '보류') }}</button>{% endif %}
             {#- 패킹 체크(설계서 2026-11-23 '승인 때 고친 것' 6 ④) — 조각이 스스로 판정: 패킹을 체크하는 사람 + 이 주문에 내 공장 줄이 있을 때만 세 번째 칸. -#}
             {% include 'shipment/partials/packing_prod_entry.html' %}
           </div>
-          {% if not flag_defect_extra %}<div class="foms-prod-page__chips" id="foms-prod-page-defect-reasons" data-foms-sheet-defect-reasons hidden role="group" aria-label="불량 사유">
-            {% for r in defect_reasons %}<button type="button" class="foms-prod-page__chip" data-foms-sheet-defect-reason="{{ r }}">{{ r }}</button>{% endfor %}
+          {% if not flag_defect_extra %}<div class="foms-prod-page__chips" id="foms-prod-page-defect-reasons" data-foms-sheet-defect-reasons hidden role="group" aria-label="{{ T('불량 사유') }}">
+            {% for r in defect_reasons %}<button type="button" class="foms-prod-page__chip" data-foms-sheet-defect-reason="{{ r }}">{{ T(r) }}</button>{% endfor %}
           </div>{% endif %}
           <div class="foms-prod-page__acts">
           {% if order.stage == '제작대기' %}
             {% if order.is_sales_approved and order.production_start_blocked and not is_admin %}
-            <span class="foms-prod-page__muted" data-tablet-sheet-muted>도면 확정 대기</span>
+            <span class="foms-prod-page__muted" data-tablet-sheet-muted>{{ T('도면 확정 대기') }}</span>
             {% elif order.is_sales_approved %}{% if order.can_revert %}
-            <button type="button" class="foms-prod-page__btn foms-prod-page__btn--pri foms-prod-page__btn--big{% if order.production_start_blocked %} foms-prod-page__btn--warn{% endif %}" data-tablet-sheet-action="production-start" data-order-id="{{ order.id }}">제작 시작</button>{% endif %}
+            <button type="button" class="foms-prod-page__btn foms-prod-page__btn--pri foms-prod-page__btn--big{% if order.production_start_blocked %} foms-prod-page__btn--warn{% endif %}" data-tablet-sheet-action="production-start" data-order-id="{{ order.id }}">{{ T('제작 시작') }}</button>{% endif %}
             {% else %}
-            <span class="foms-prod-page__muted" data-tablet-sheet-muted>고객 컨펌 전</span>
+            <span class="foms-prod-page__muted" data-tablet-sheet-muted>{{ T('고객 컨펌 전') }}</span>
             {% endif %}
           {% elif order.stage == '제작중' and (order.can_revert or (order.can_finish and not order.hold_active)) %}
             {#- 검수 파트 계정(can_finish)은 공정 넷이 실제로 다 끝난 주문의 [제작 완료] · 자기 공장 [N공장 제작 완료]만(사장님 2026-11-29 답 63 "두 곳 다",
                 finish_offer — 0/4 주문 · 보류 중은 안 보임). [제작 시작 취소] · [보류] · [N공장 완료 취소]는 반장 · 관리자만(답 46 · 54).
                 보류를 못 푸는 사람(can_revert 아님)의 [제작 완료]엔 data-foms-sheet-no-release — 연 사이 보류가 걸리면 물음 창 대신 안내 글(답 2026-11-29) -#}
-            {% if order.can_revert %}<button type="button" class="foms-prod-page__btn foms-prod-page__btn--ghost" data-tablet-sheet-action="production-cancel" data-order-id="{{ order.id }}">제작 시작 취소</button>{% endif %}
+            {% if prod_lang() == 'en' %}{% if order.can_revert %}<button type="button" class="foms-prod-page__btn foms-prod-page__btn--ghost" data-tablet-sheet-action="production-cancel" data-order-id="{{ order.id }}">{{ T('제작 시작 되돌리기') }}</button>{% endif %}{% else %}{% if order.can_revert %}<button type="button" class="foms-prod-page__btn foms-prod-page__btn--ghost" data-tablet-sheet-action="production-cancel" data-order-id="{{ order.id }}">제작 시작 취소</button>{% endif %}{% endif %}
             {# 검수까지(공정 4칸 모두) 끝나기 전엔 회색 · 누를 수 없음(설계서 §12.2 · 시안 안 2). 서버 제작 완료 API 도 같은 규칙으로
                막는다(11-21) — 판정은 뷰 모델 complete_ready = production_complete_ready(sd) 한 함수. 공정을 체크하면
                foms-production-sheet-page.js 가 공정 API 응답의 complete_ready(같은 함수)로 바로 파랗게 바꾼다.
@@ -239,16 +239,16 @@
             {% set _inspected = order.complete_ready %}
             {%- set _fs = order.factory_sheet %}{# 2공장(설계서 2026-11-23 §4-14): 섞인 주문은 공장 단추 — 안 끝난 공장이 내 공장 하나뿐이면 지금 [제작 완료](마지막) #}
             {%- if _fs %}{% for b in _fs.buttons if order.can_revert or (b.done and b.finished) %}<button type="button" class="foms-prod-page__btn foms-prod-page__btn--big {{ 'foms-prod-page__btn--ghost' if not b.done else ('foms-prod-page__btn--pri' if b.ready else 'foms-prod-page__btn--off') }}" data-foms-sheet-factory="{{ b.factory }}" data-done="{{ '1' if b.done else '0' }}" data-order-id="{{ order.id }}"{% if not b.ready %} aria-disabled="true" data-foms-sheet-factory-why="{{ b.why }}"{% endif %}><b>{{ b.label | factory_chips }}</b></button>{% endfor %}{% endif %}
-            {% if (not _fs or _fs.show_complete) and (order.can_revert or order.steps_all_done) %}<button type="button" class="foms-prod-page__btn foms-prod-page__btn--big {{ 'foms-prod-page__btn--pri' if _inspected else 'foms-prod-page__btn--off' }}" data-tablet-sheet-action="production-complete" data-order-id="{{ order.id }}" data-foms-sheet-complete{% if not order.can_revert %} data-foms-sheet-no-release{% endif %}{% if not _inspected %} aria-disabled="true"{% endif %}{% if order.complete_why %} data-foms-sheet-complete-why="{{ order.complete_why }}"{% endif %}><b>제작 완료</b><span class="foms-prod-page__off-hint" data-foms-sheet-complete-hint{% if _inspected %} hidden{% endif %}>— 검수까지 끝나면 눌러요</span></button>{% endif %}
+            {% if (not _fs or _fs.show_complete) and (order.can_revert or order.steps_all_done) %}<button type="button" class="foms-prod-page__btn foms-prod-page__btn--big {{ 'foms-prod-page__btn--pri' if _inspected else 'foms-prod-page__btn--off' }}" data-tablet-sheet-action="production-complete" data-order-id="{{ order.id }}" data-foms-sheet-complete{% if not order.can_revert %} data-foms-sheet-no-release{% endif %}{% if not _inspected %} aria-disabled="true"{% endif %}{% if order.complete_why %} data-foms-sheet-complete-why="{{ order.complete_why }}"{% endif %}><b>{{ T('제작 완료') }}</b><span class="foms-prod-page__off-hint" data-foms-sheet-complete-hint{% if _inspected %} hidden{% endif %}>{{ T('— 검수까지 끝나면 눌러요') }}</span></button>{% endif %}
           {% elif order.stage == '제작완료' and order.can_revert %}{# 반장 · 관리자만(사장님 2026-11-28 — part_access.can_revert_completed, 두 API 403 과 같은 판정) #}
-            <button type="button" class="foms-prod-page__btn foms-prod-page__btn--ghost" data-tablet-sheet-action="production-uncomplete" data-order-id="{{ order.id }}">완료 취소</button>{% if order.factory_sheet %}{% for b in order.factory_sheet.reopen %}<button type="button" class="foms-prod-page__btn foms-prod-page__btn--ghost" data-foms-sheet-reopen="{{ b.factory }}" data-order-id="{{ order.id }}">{{ b.label | factory_chips }}</button>{% endfor %}{% endif %}
-            <button type="button" class="foms-prod-page__btn foms-prod-page__btn--pri" data-tablet-sheet-action="production-rework" data-order-id="{{ order.id }}">수정 제작</button>
+            <button type="button" class="foms-prod-page__btn foms-prod-page__btn--ghost" data-tablet-sheet-action="production-uncomplete" data-order-id="{{ order.id }}">{{ T('완료 되돌리기') if prod_lang() == 'en' else '완료 취소' }}</button>{% if order.factory_sheet %}{% for b in order.factory_sheet.reopen %}<button type="button" class="foms-prod-page__btn foms-prod-page__btn--ghost" data-foms-sheet-reopen="{{ b.factory }}" data-order-id="{{ order.id }}">{{ b.label | factory_chips }}</button>{% endfor %}{% endif %}
+            <button type="button" class="foms-prod-page__btn foms-prod-page__btn--pri" data-tablet-sheet-action="production-rework" data-order-id="{{ order.id }}">{{ T('수정 제작') }}</button>
           {% endif %}
         </div>
         {# 저장 · 연결 한 줄 — 왼쪽은 마지막 저장 결과, 오른쪽은 연결 상태(첫 화면 '연결 끊김' 줄과 같은 navigator.onLine + 이 화면 요청 실패) #}
         <div class="foms-prod-page__statusrow">
           <p class="foms-prod-page__status" data-foms-sheet-status aria-live="polite"></p>
-          <span class="foms-prod-page__net is-ok" data-foms-sheet-net>연결 좋음</span>
+          <span class="foms-prod-page__net is-ok" data-foms-sheet-net>{{ T('연결 좋음') }}</span>
         </div>
         </div>{% endif %}
       </div>
@@ -268,8 +268,8 @@
 <script src="{{ url_for('static', filename='js/production/foms-production-sheet-page.js') }}?v=20261201u" defer></script>
 <script src="{{ url_for('static', filename='js/production/foms-production-stylus-tap.js') }}?v=20261129y" defer></script>{# 펜으로 찍기 — 첫 화면과 같은 파일(펜만) #}
 <script src="{{ url_for('static', filename='js/production/foms-production-sheet-swipe.js') }}?v=20261127m" defer></script>{% if can_act and (order.can_revert or order.can_finish) %}{# 단추 뒤 결과 글(done · 다시 받은 화면 상태 줄)도 이 파일 — [제작 완료]를 누를 수 있는 사람이면 싣는다(검수 직원 포함, 사장님 2026-11-29 R1). [수정 제작] 단추 · 고르기 창은 그대로 반장 · 관리자만(can_revert · rework_pick) #}
-<script src="{{ url_for('static', filename='js/production/foms-production-sheet-rework.js') }}?v=20261129q" defer></script>{% endif %}{% if can_act and order.factory_sheet %}
-<script src="{{ url_for('static', filename='js/production/foms-production-sheet-factory.js') }}?v=20261127a" defer></script>{% endif %}{% if pc_view and order.final_sheet_count %}
+<script src="{{ url_for('static', filename='js/production/foms-production-sheet-rework.js') }}?v=20261203r" defer></script>{% endif %}{% if can_act and order.factory_sheet %}
+<script src="{{ url_for('static', filename='js/production/foms-production-sheet-factory.js') }}?v=20261203r" defer></script>{% endif %}{% if pc_view and order.final_sheet_count %}
 <script src="{{ url_for('static', filename='js/production/foms-production-pc-sheet.js') }}?v=20261202x" defer></script>{% if edit_on %}
 <script src="{{ url_for('static', filename='js/production/foms-production-pc-sheet-write.js') }}?v=20261202w" defer></script>{% endif %}{% endif %}{% if edit_toggle %}
 <script src="{{ url_for('static', filename='js/production/foms-production-edit.js') }}?v=20261122t" defer></script>{% endif %}{% if can_act and flag_defect_extra %}{# 불량 알리기 창 — 창 조각이 있는 화면만 #}

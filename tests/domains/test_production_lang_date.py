@@ -172,10 +172,11 @@ def test_pc_and_sheet_stay_korean_for_english_account(client, seeded, monkeypatc
     monkeypatch.setenv(lang.SWITCH_ENV, "on")
     lead, ids = seeded
     korean_pc = _norm(_get(client, lead, cookies=PC))
-    korean_sheet = _norm(_get(client, lead, url=f"/erp/production/sheet/{ids['hold']}"))
+    korean_sheet = _norm(_get(client, lead, url=f"/erp/production/sheet/{ids['hold']}", cookies=PC))
     _set_lang(lead.id, "en")
     assert _norm(_get(client, lead, cookies=PC)) == korean_pc  # PC 생산 화면은 다음 조각(답 257)
-    assert _norm(_get(client, lead, url=f"/erp/production/sheet/{ids['hold']}")) == korean_sheet  # 옮기지 않은 화면 = 한글
+    # PC 로 연 작업 시트도 한글(태블릿 작업 시트는 옮겼다 — test_production_lang_sheet)
+    assert _norm(_get(client, lead, url=f"/erp/production/sheet/{ids['hold']}", cookies=PC)) == korean_sheet
 
 
 # --------------------------------------------------------------------------- #

@@ -446,14 +446,14 @@ def erp_production_home():
 def erp_production_sheet_page(order_id: int):
     """전체 화면 작업 시트(설계서 §12.2, 안 2) — 도면 6할 + 고객·만들 것·공정·불량·단추.
 
-    뷰 모델(``build_production_sheet_view``)에 전체 화면 키를 더한다(``full=True``).
-    단추는 ``data-tablet-sheet-action`` 계약(tablet-domain-sheets.js, 이 페이지는 기기 무관).
+    뷰 모델(``build_production_sheet_view``)에 전체 화면 키를 더한다(``full=True``). 단추는 ``data-tablet-sheet-action`` 계약(tablet-domain-sheets.js).
     """
     db = get_db()
     user = _require_home_user()
     order = _home_order_or_404(db, order_id, user)
-    sheet = build_production_sheet_view(db, order, user, full=True, notes=True)  # 도면 장마다 펜 기록(켬만 +1)
     flags = production_screen_flags(user, request)
+    lang = bind_production_lang(user, pc=flags['pc_view'])  # 영어 보기(설계서 2026-12-03 — 태블릿만, PC 는 늘 한글 · 답 257)
+    sheet = build_production_sheet_view(db, order, user, full=True, notes=True, lang=lang)  # 도면 장마다 펜 기록(켬만 +1)
     # PC 머리 시공일 = 첫 화면 ① 칸과 같은 글(M/D (요일) · D-n · 외 n · 상차/희망일 표, 설계서 §6-3 규칙 1 · 사장님 2026-11-25
     # "출고 일정 = 제작 일정" — 같은 출고 칸 ship_fields). 태블릿 · 폰은 지금 글 그대로 — 희망일로 놓인 협력사 주문(시공일 미확정)만
     # '시공 미정' 대신 '희망 12/3'(사장님 2026-12-01 답 113, 날짜 줄과 같은 글 · 쿼리 0) — 머리 · 주소 칸 작은 글(2026-12-02 답 200).
@@ -461,7 +461,7 @@ def erp_production_sheet_page(order_id: int):
     ship = ship_fields(order, today)
     due = (pc_due({'construction_date': order.erp_construction_date, 'structured_data': order.structured_data or {},
                    **ship}, today) if flags['pc_view'] else None)
-    wish = wish_text(ship['ship_mark'])
+    wish = wish_text(ship['ship_mark'], lang=lang)
     return render_template(
         'production/sheet.html',
         order=sheet,

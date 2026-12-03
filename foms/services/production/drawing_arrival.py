@@ -285,7 +285,7 @@ def wait_head_for_day(day: datetime.date, today: datetime.date, lang: str = KO) 
 NO_DATE_WAIT_HEAD = {'text': '출고일이 없어 마감이 없어요', 'state': ''}
 
 
-def sheet_wait_view(sd: Any, construction_date: Any, manager_name: Any, today: datetime.date) -> dict[str, Any]:
+def sheet_wait_view(sd: Any, construction_date: Any, manager_name: Any, today: datetime.date, lang: str = KO) -> dict[str, Any]:
     """작업 시트 도면 칸의 안 내려온 주문 글(§5-7) — 까닭 · 담당 · 마감. 안 내려온 주문에만 부른다(쿼리 0).
 
     Args:
@@ -301,9 +301,9 @@ def sheet_wait_view(sd: Any, construction_date: Any, manager_name: Any, today: d
     sd = sd if isinstance(sd, dict) else {}
     day = _parse_day(construction_date)
     if day is None:
-        head = dict(NO_DATE_WAIT_HEAD)
+        head = {**NO_DATE_WAIT_HEAD, 'text': t(NO_DATE_WAIT_HEAD['text'], lang)}
     else:
         deadline = drawing_deadline(day)
         state = deadline_state(deadline, today, all_in=False)
-        head = {'text': deadline_head(deadline, today, state), 'state': state if state in (LATE, SOON) else ''}
-    return {'blocker': drawing_blocker(sd), 'people': drawing_people(sd, manager_name), 'deadline': head, 'alert_line': ''}
+        head = {'text': deadline_head(deadline, today, state, lang), 'state': state if state in (LATE, SOON) else ''}
+    return {'blocker': drawing_blocker(sd), 'people': drawing_people(sd, manager_name, lang), 'deadline': head, 'alert_line': ''}

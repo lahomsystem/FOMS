@@ -7,22 +7,22 @@
 <div class="foms-reason-sheet fpp-confirm fpp-rwk" data-foms-rework-pick="{{ _p.kind }}" hidden aria-hidden="true">
   <div class="foms-reason-sheet__backdrop" data-foms-rework-close></div>
   <div class="foms-reason-sheet__panel" role="dialog" aria-modal="true" aria-labelledby="foms-rework-pick-title">
-    <div class="foms-reason-sheet__head"><h2 class="foms-reason-sheet__title" id="foms-rework-pick-title">{{ '다시 만들 도면을 골라 주세요' if _dw else '다시 할 공정을 골라 주세요' }}</h2></div>
+    <div class="foms-reason-sheet__head"><h2 class="foms-reason-sheet__title" id="foms-rework-pick-title">{{ T('다시 만들 도면을 골라 주세요' if _dw else '다시 할 공정을 골라 주세요') }}</h2></div>
     <div class="fpp-rwk__list{% if not _dw %} fpp-rwk__list--steps{% endif %}" role="group" aria-labelledby="foms-rework-pick-title">
       {% for r in _p.rows %}
       <button type="button" class="fpp-rwk__row{% if r.locked %} is-locked{% endif %}" data-foms-rework-item="{{ r.key }}" data-foms-rework-word="{{ r.no if _dw else r.label }}" aria-pressed="false"{% if r.locked %} aria-disabled="true" data-foms-rework-why="{{ r.locked }}"{% endif %}>
         {% if _dw %}{% if r.thumb %}<img src="{{ r.thumb }}" alt="" loading="lazy" decoding="async">{% else %}<small class="fpp-rwk__file">{{ r.label }}</small>{% endif %}
-        <span class="fpp-rwk__name"><b>도면 {{ r.no }}/{{ _p.total }}</b>{% if r.title %} · {{ r.title }}{% endif %}</span>{% if r.fac %}{{ r.fac | factory_chips }}{% endif %}
-        {% else %}<span class="fpp-rwk__name"><b>{{ r.label }}</b></span>{% endif %}
+        <span class="fpp-rwk__name"><b>{{ T('도면 {no}/{n}', no=r.no, n=_p.total) }}</b>{% if r.title %} · {{ r.title }}{% endif %}</span>{% if r.fac %}{{ r.fac | factory_chips }}{% endif %}
+        {% else %}<span class="fpp-rwk__name"><b>{{ T(r.label) }}</b></span>{% endif %}
         <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></i>
       </button>
       {% endfor %}
     </div>
     <p class="fpp-stepmsg" data-foms-rework-msg role="status" hidden></p>
     <div class="foms-reason-sheet__actions">
-      <button type="button" class="foms-btn foms-btn--secondary foms-reason-sheet__cancel" data-foms-rework-close>닫기</button>
-      <button type="button" class="foms-btn foms-btn--primary foms-reason-sheet__submit" data-foms-rework-next disabled>다음</button>
+      <button type="button" class="foms-btn foms-btn--secondary foms-reason-sheet__cancel" data-foms-rework-close>{{ T('닫기') }}</button>
+      <button type="button" class="foms-btn foms-btn--primary foms-reason-sheet__submit" data-foms-rework-next disabled>{{ T('다음') }}</button>
     </div>
-    <p class="fpp-rwk__hint" data-foms-rework-hint>{{ '다시 만들 도면이 없으면 [완료 취소]를 눌러 주세요.' if _dw else '다시 할 공정이 없으면 [완료 취소]를 눌러 주세요.' }}</p>
+    <p class="fpp-rwk__hint" data-foms-rework-hint>{{ T('다시 만들 도면이 없으면 [완료 취소]를 눌러 주세요.' if _dw else '다시 할 공정이 없으면 [완료 취소]를 눌러 주세요.') }}</p>
   </div>
 </div>
