@@ -11,6 +11,10 @@ from foms.api.production.part_marks import production_part_marks_bp
 import foms.api.production.part_marks_read  # noqa: F401,E402  # 같은 Blueprint 에 30초 받아 오기 GET 을 붙인다(P15-7)
 import foms.api.production.part_history  # noqa: F401,E402  # 같은 Blueprint 에 바뀐 기록 목록 GET 을 붙인다(2026-11-23 §4-11)
 import foms.api.production.part_sheet  # noqa: F401,E402  # 같은 Blueprint 에 PC 도면 목록 창 GET 을 붙인다(2026-11-24)
+from foms.api.production.lang_reply import register as _register_reply_lang  # noqa: E402
+
+# 영어 보기(설계서 2026-12-03 §4-3): 작업 시트 · '남은 공정' · '불량' 탭이 부르는 API 의 안내 · 거절 글을 누른 계정 언어로(한글 계정은 그대로)
+_register_reply_lang(erp_orders_production_bp, erp_orders_production_defects_bp, erp_orders_factory_done_bp)
 
 __all__ = ["erp_orders_drawing_request_bp", "erp_orders_factory_done_bp", "erp_orders_production_bp",
            "erp_orders_production_defects_bp", "production_alarms_bp", "production_drawing_notes_bp", "production_lang_bp",

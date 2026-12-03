@@ -51,10 +51,13 @@ def _patterns() -> tuple[tuple[re.Pattern[str], str], ...]:
 
 
 def _slot(value: str) -> Any:
-    """꼴에서 뽑은 값 — 숫자는 수, 표 낱말은 영어, 그 밖(이름 · 공장 이름)은 그대로."""
+    """꼴에서 뽑은 값 — 숫자는 수, 표 낱말은 영어, ' · ' 로 이은 목록('재단 3장 · 엣지 2장')은 조각마다 같은 규칙(조각은 꼴도 맞춰 본다),
+    그 밖(이름 · 공장 이름)은 그대로."""
     text = value.strip()
     if text.isdigit():
         return int(text)
+    if " · " in text:
+        return " · ".join(str(reply_text(part, EN)) for part in text.split(" · "))
     return t(text, EN) if text in WORDS else value
 
 
