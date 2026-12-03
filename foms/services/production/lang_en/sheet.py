@@ -62,7 +62,7 @@ SCRIPT: dict[str, object] = {
     "미완료가 있어요 — {left}": "Not finished yet — {left}", "{part} {n}장": ("{part} {n} drawing", "{part} {n} drawings"),
     "아직 기록이 없어요.": "No records yet.", "불러오는 중…": "Loading…", "기록을 못 불러왔어요. 다시 눌러 주세요.": "Could not load the records. Tap again.",
     "닫기": "Close", "제작 시작했어요": "Production started",
-    "제작 완료 취소했어요": "Complete cancelled", "제작 시작 취소했어요": "Production start cancelled", "보류했어요": "Put on hold",
+    "제작 완료 취소했어요": "Complete cancelled", "제작 시작 취소했어요": "Production start cancelled", "보류했어요": "Order put on hold",
     "보류 해제했어요": "Hold released",
     "{name}에게 바뀜": "Changed to {name}", "바뀜": "Changed", "도면 모두 완료": "All drawings done",
     "도면 미완료 — 완료 취소 처리": "Drawings not done — done cancelled", "{name} 시작 취소했어요": "{name}'s start cancelled",
