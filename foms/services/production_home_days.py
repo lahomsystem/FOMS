@@ -19,7 +19,10 @@ from foms.services.production.drawing_arrival import (
 )
 from foms.services.production.part_holders import attach_part_holders
 from foms.services.production.pc_view import attach_late_rows, attach_pc_rows, pc_due
-from foms.services.production.ship_dates import PANE_PAST, SHIP_BUILD, SHIP_LOAD, STRIP_DAYS, pane_key, pane_slots, row_due
+from foms.services.production.lang import KO, t
+from foms.services.production.ship_dates import (
+    PANE_LATER, PANE_NONE, PANE_PAST, PANE_RECENT, SHIP_BUILD, SHIP_LOAD, STRIP_DAYS, pane_key, pane_slots, row_due,
+)
 from foms.services.production.steps import PRODUCTION_FINISHED_STAGE
 from foms.services.production_home_read_model import (
     PRODUCTION_HOME_PAST_DAYS,
@@ -96,6 +99,40 @@ def _make_sort_key(row: dict[str, Any]) -> tuple[int, int]:
     return (0 if row.get('has_changes') else 1, -1 if _row_bar_kind(row) == 'w' else done_steps)
 
 
+def ship_head_text(ship: int, load: int, build: int, lang: str = KO) -> str:
+    """장 머리 건수 글 — '출고 9 · 상차 1 · 시공 1'(상차 · 시공이 있을 때만 조각), 둘 다 없으면 '출고 9건'. ``lang`` = 글 언어."""
+    tags = [t(word, lang, n=n) for word, n in (('상차 {n}', load), ('시공 {n}', build)) if n]
+    return ' · '.join([t('출고 {n}', lang, n=ship), *tags]) if tags else t('출고 {n}건', lang, n=ship)
+
+
+def bucket_words(key: str, today: datetime.date, *, past_hidden: int = 0, lang: str = KO) -> dict[str, str]:
+    """띠 한 줄 · 장 머리 글 ``{label, sub, title, note}`` — 장 열쇠(:func:`~ship_dates.pane_key`)에서. 숫자 · 날은 두 말이 같고 낱말만
+    ``lang``(설계서 2026-12-03 답 256 "12/3 (Thu) 그대로"). 첫 화면이 그릴 때(한글)와 영어 계정 그림(``lang_date``)이 같이 쓴다."""
+    recent_from = today - datetime.timedelta(days=PRODUCTION_HOME_PAST_DAYS)
+    if key == PANE_RECENT:
+        span = f"{_md(recent_from)}~{_md(today)}"
+        return {'label': t('지난 7일', lang), 'sub': span, 'title': t('지난 7일 {span}', lang, span=span), 'note': ''}
+    if key == PANE_LATER:
+        after = today + datetime.timedelta(days=PRODUCTION_HOME_STRIP_DAYS + 1)
+        return {'label': t('그 뒤', lang), 'sub': f"{_md(after)}~", 'title': t('{md} 뒤', lang, md=_md(after)), 'note': ''}
+    if key == PANE_PAST:
+        note = t('더 오래된 {n}건은 안 보여요', lang, n=past_hidden) if past_hidden else ''
+        return {'label': t('지난 출고일', lang), 'sub': t('{n}일 넘음', lang, n=PRODUCTION_HOME_PAST_DAYS),
+                'title': t('지난 출고일 ({n}일 넘음)', lang, n=PRODUCTION_HOME_PAST_DAYS), 'note': note}
+    if key == PANE_NONE:
+        return {'label': t('출고일 없음', lang), 'sub': '', 'title': t('출고일 없음', lang), 'note': ''}
+    day = datetime.date.fromisoformat(key)
+    offset = (day - today).days
+    when = t('내일', lang) if offset == 1 else f'D-{offset}'
+    return {'label': _md(day), 'sub': f"{t(_WEEKDAY_KO[day.weekday()], lang)} · {when}",
+            'title': production_home_day(day, today, lang)['label'], 'note': ''}
+
+
+def _md(day: datetime.date) -> str:
+    """날 → 'M/D'(두 말이 같다)."""
+    return f"{day.month}/{day.day}"
+
+
 def _home_bucket(key: str, label: str, sub: str, title: str, rows: list[dict[str, Any]], today: datetime.date,
                  **flags: Any) -> dict[str, Any]:
     """띠 한 줄 + 오른쪽 한 장. 막대는 SVG 가로 100 기준 좌표(x, w) — 템플릿에 인라인 style 을 쓰지 않으려고.
@@ -125,12 +162,11 @@ def _home_bucket(key: str, label: str, sub: str, title: str, rows: list[dict[str
     # 만들 것(상차 주문도 센다 · 알림 줄은 안 든다) · 막대 · 도면 x/n 은 그대로.
     load, build = sum(1 for r in rows if r.get('ship_kind') == SHIP_LOAD), len(notice_rows)
     ship = len(rows) - load
-    head_tags = [f"{word} {n}" for word, n in ((SHIP_LOAD, load), (SHIP_BUILD, build)) if n]
     bucket = {
         'key': key, 'label': label, 'sub': sub, 'title': title, 'total': total, 'segs': segs, 'bar_rows': bar_rows,
         'load': load, 'build': build, 'ship': ship, 'whole': len(rows),
         'tags': [{'w': word, 'n': n, 'k': ''} for word, n in ((SHIP_LOAD, load), (SHIP_BUILD, build)) if n],
-        'ship_head': ' · '.join([f"출고 {ship}", *head_tags]) if head_tags else f"출고 {ship}건",
+        'ship_head': ship_head_text(ship, load, build),
         'make': len(make_all), 'make_rows': make_rows, 'elsewhere_rows': [r for r in make_all if r.get('fac_elsewhere')],
         'wait_rows': [r for r in rows if r.get('home_view') == 'wait'],
         'done_rows': [r for r in rows if r.get('home_view') == 'done' or r.get('fac_done')], 'notice_rows': notice_rows,
@@ -224,8 +260,6 @@ def production_home_days(
     어떤 숫자 · 막대 · 처음 여는 장 고르기에도 안 든다.
     """
     today = today or get_today_kst()
-    recent_from = today - datetime.timedelta(days=PRODUCTION_HOME_PAST_DAYS)
-    last = today + datetime.timedelta(days=PRODUCTION_HOME_STRIP_DAYS)
     focus_row = next((r for r in rows if r.get('id') == focus_order), None) if focus_order is not None else None
     if focus_row is not None:
         focus_row['home_focus'] = True  # 장마다 다시 센 사본도 테두리를 같이 갖게 놓기 전에 켠다
@@ -249,32 +283,19 @@ def production_home_days(
     by_key = {key: [row for _day, row in sorted(items, key=lambda item: item[0], reverse=key == PANE_PAST)]
               for key, items in placed.items()}
 
-    def _md(day: datetime.date) -> str:
-        return f"{day.month}/{day.day}"
+    def _bucket(key: str, **flags: Any) -> dict[str, Any]:  # 글(label · sub · title · note)은 bucket_words 한 곳 — 영어 그림이 같은 함수를 쓴다
+        words = bucket_words(key, today, past_hidden=past_hidden)
+        note = {'note': words['note']} if words['note'] else {}
+        return _home_bucket(key, words['label'], words['sub'], words['title'], by_key.get(key, []), today, **flags, **note)
 
-    strip = [_home_bucket(
-        'recent', '지난 7일', f"{_md(recent_from)}~{_md(today)}", f"지난 7일 {_md(recent_from)}~{_md(today)}",
-        by_key.get('recent', []), today, show_day=True,
-    )]
+    strip = [_bucket(PANE_RECENT, show_day=True)]
     for offset in range(1, PRODUCTION_HOME_STRIP_DAYS + 1):
         day = today + datetime.timedelta(days=offset)
-        weekday = _WEEKDAY_KO[day.weekday()]
-        strip.append(_home_bucket(
-            day.isoformat(), _md(day), f"{weekday} · {'내일' if offset == 1 else f'D-{offset}'}",
-            production_home_day(day, today)['label'],
-            by_key.get(day.isoformat(), []), today,
-            is_weekend=day.weekday() >= 5, wait_head=wait_head_for_day(day, today),
-        ))
-    after = last + datetime.timedelta(days=1)
-    strip.append(_home_bucket('later', '그 뒤', f"{_md(after)}~", f"{_md(after)} 뒤", by_key.get('later', []), today,
-                              show_day=True))
+        strip.append(_bucket(day.isoformat(), is_weekend=day.weekday() >= 5, wait_head=wait_head_for_day(day, today)))
+    strip.append(_bucket(PANE_LATER, show_day=True))
     footer = [
-        _home_bucket(
-            'past', '지난 출고일', f"{PRODUCTION_HOME_PAST_DAYS}일 넘음", f"지난 출고일 ({PRODUCTION_HOME_PAST_DAYS}일 넘음)",
-            by_key.get('past', []), today, show_day=True,
-            note=f"더 오래된 {past_hidden}건은 안 보여요" if past_hidden else '', hidden=past_hidden,
-        ),
-        _home_bucket('none', '출고일 없음', '', '출고일 없음', by_key.get('none', []), today, wait_head=dict(NO_DATE_WAIT_HEAD)),
+        _bucket(PANE_PAST, show_day=True, hidden=past_hidden),
+        _bucket(PANE_NONE, wait_head=dict(NO_DATE_WAIT_HEAD)),
     ]
     panes = strip + footer
     for pane in panes:

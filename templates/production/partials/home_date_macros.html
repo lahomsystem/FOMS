@@ -28,13 +28,13 @@
 {% macro fph_due(r, sub=True, ship=True) -%}
 {%- set _wish = fph_wish_md(r) -%}
 {%- set _ld = r.ship_mark.sub if r.ship_mark and r.ship_mark.sub else '' -%}
-{%- set _lb = _wish or (r.ship_mark.build_md if _ld and r.ship_mark.build_md else r.day_label) or '시공일 없음' -%}
-{%- set _none = _wish or _lb == '시공일 없음' -%}
-<span class="fph-due{% if _ld %}{% if _none %} is-none{% endif %}{% elif r.day_is_today %} is-today{% elif _none %} is-none{% elif r.day_sub and r.day_sub.endswith('지남') %} is-past{% endif %}" data-foms-home-due>{% if _wish %}<i>희망</i>{% elif not _none %}<i>시공</i>{% endif %}<b>{{ _lb }}</b>{% if sub and r.day_sub and not _ld %}<small>{{ r.day_sub }}</small>{% endif %}</span>
+{%- set _lb = _wish or (r.ship_mark.build_md if _ld and r.ship_mark.build_md else r.day_label) or T('시공일 없음') -%}
+{%- set _none = _wish or _lb in ('시공일 없음', T('시공일 없음')) -%}
+<span class="fph-due{% if _ld %}{% if _none %} is-none{% endif %}{% elif r.day_is_today %} is-today{% elif _none %} is-none{% elif r.day_sub and (r.day_sub.endswith('지남') or r.day_past) %} is-past{% endif %}" data-foms-home-due>{% if _wish %}<i>{{ T('희망') }}</i>{% elif not _none %}<i>{{ T('시공') }}</i>{% endif %}<b>{{ _lb }}</b>{% if sub and r.day_sub and not _ld %}<small>{{ r.day_sub }}</small>{% endif %}</span>
 {%- if ship %}{{ fph_ship(r, sub) }}{% endif %}
 {%- endmacro %}
 {% macro fph_ship(r, sub=True) -%}
-{%- if r.ship_mark and r.ship_mark.k != '희망일' %}{% set _w = r.ship_mark.sub or '' %}<span class="fph-due{% if r.ship_mark.state %} is-{{ r.ship_mark.state }}{% endif %}" data-foms-home-ship><i>{{ r.ship_mark.k }}</i><b>{{ r.ship_mark.md }}</b>{% if _w and (sub or _w in ('오늘', '내일')) %}<small>{{ _w }}</small>{% endif %}</span>{% endif -%}
+{%- if r.ship_mark and r.ship_mark.k != '희망일' %}{% set _w = r.ship_mark.sub or '' %}<span class="fph-due{% if r.ship_mark.state %} is-{{ r.ship_mark.state }}{% endif %}" data-foms-home-ship><i>{{ T(r.ship_mark.k) }}</i><b>{{ r.ship_mark.md }}</b>{% if _w and (sub or _w in ('오늘', '내일', T('오늘'), T('내일'))) %}<small>{{ _w }}</small>{% endif %}</span>{% endif -%}
 {%- endmacro %}
 {# 공정 칸 아래 이름(설계서 2026-11-23 §4-10 B8 · B12) — h = foms/services/production/part_holders.part_holder.
    완료 = 완료한 사람(초록) · 하는 중 = 담당(밤 넘김 호박) · 없음 = '미정'(흐린 글). 이름 b 만 말줄임, 꼬리 span(외 n · 바뀜)은 안 줄임.
@@ -67,22 +67,22 @@
    숨은 줄(r.change_more)은 foms/services/production/change_more.py — 줄을 그릴 때 이미 읽은 알림 목록에서(쿼리 0). 글 꼴은 바뀐 글 그대로
    (작은 빨간 글 — 상자 · 칩 없이 밑줄만). 날짜 장을 다시 받으면 접힌 채로 온다. 태블릿 · 폰 날짜 줄(fph_row)과 PC 줄(home_pc_macros._who)이 같이 쓴다. #}
 {% macro fph_more_btn(r) -%}
-{%- if r.change_more %} · <button type="button" class="fph-more" data-foms-home-more aria-expanded="false">그 외 {{ r.change_more | length }}건</button>{% endif -%}
+{%- if r.change_more %} · <button type="button" class="fph-more" data-foms-home-more aria-expanded="false">{{ T('그 외 {n}건', n=r.change_more | length) }}</button>{% endif -%}
 {%- endmacro %}
 {% macro fph_row(r) %}
 <a class="fph-dr is-{{ 'w' if r.home_stage == '제작 대기' or (r.stage_none and not r.fac_stage) else ('f' if r.home_stage == PRODUCTION_FINISHED_STAGE or r.fac_stage else 'p') }}{% if r.fac_elsewhere %} is-elsewhere{% endif %}{% if r.has_changes %} is-chg{% endif %}{% if r.home_focus %} is-focus{% endif %}"
    href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}" data-foms-home-dayrow="{{ r.id }}">
-  <span class="fph-dr__sg">{% if r.fac_stage %}<span class="fph-dr__fs">{{ r.fac_stage | factory_chips }}</span>{% else %}{% set sg = r.stage_none or r.home_stage %}{% if sg.endswith(' 작업 중') %}<span class="fph-dr__ing">{{ sg[:-5] }} 작업&nbsp;중</span>{% else %}{{ sg }}{% endif %}{% endif %}{% if r.has_changes %}<small>바뀜</small>{% endif %}{% if r.part_miss %}<small class="is-miss">{{ r.part_miss }}</small>{% endif %}{% if r.pc_late and r.pc_late.line %}{% set _lp = r.pc_late.line.rsplit(' ', 1) %}<small class="is-{{ r.pc_late.level }}">{% if r.pc_late.line.endswith(' 시작 전 보류') %}{{ r.pc_late.line[:-8] }} 시작&nbsp;전&nbsp;보류{% elif _lp | length == 2 and (_lp[1] | length == 1 or _lp[1] in ('단계', '보류')) %}{{ _lp[0] }}&nbsp;{{ _lp[1] }}{% else %}{{ r.pc_late.line }}{% endif %}</small>{% endif %}</span>
+  <span class="fph-dr__sg">{% if r.fac_stage %}<span class="fph-dr__fs">{{ r.fac_stage | factory_chips }}</span>{% else %}{% set sg = r.stage_none or r.home_stage %}{% if r.stage_text %}{{ r.stage_text }}{% elif sg.endswith(' 작업 중') %}<span class="fph-dr__ing">{{ sg[:-5] }} 작업&nbsp;중</span>{% else %}{{ sg }}{% endif %}{% endif %}{% if r.has_changes %}<small>{{ T('바뀜') }}</small>{% endif %}{% if r.part_miss %}<small class="is-miss">{{ r.part_miss }}</small>{% endif %}{% if r.pc_late and r.pc_late.line %}{% set _lp = r.pc_late.line.rsplit(' ', 1) %}<small class="is-{{ r.pc_late.level }}">{% if r.pc_late.line.endswith(' 시작 전 보류') %}{{ r.pc_late.line[:-8] }} 시작&nbsp;전&nbsp;보류{% elif _lp | length == 2 and (_lp[1] | length == 1 or _lp[1] in ('단계', '보류')) %}{{ _lp[0] }}&nbsp;{{ _lp[1] }}{% else %}{{ r.pc_late.line }}{% endif %}</small>{% endif %}</span>
   <span class="fph-dr__who">
-    <span class="fph-dr__ln"><span class="fph-dr__nm"><b>{{ r.customer_name }}</b> <small>#{{ r.id }}</small>{{ fph_due(r, ship=False) }}</span>{{ fph_ship(r) }}{% if r.by_parts %}<span class="fph-dr__by">{% for p in r.by_parts %}<span class="fph-by is-{{ p.k }}"><i>{{ p.label }}</i> {{ p.name }}</span>{% if not loop.last %} {% endif %}{% endfor %}</span>{% endif %}</span>
-    <span class="fph-dr__pr">{% if r.rework_active %}<em class="fph-rwk">수정 제작</em> {% endif %}{% if r.item_cancel_tag %}<em class="fph-rwk">{{ r.item_cancel_tag }}</em> {% endif %}{% if r.has_changes and r.change_head %}<em>{{ r.change_head }}{{ fph_more_btn(r) }}</em> · {% endif %}{{ r.v3_product_label or '품목 없음' }}{% if r.v3_spec_display %} · {{ r.v3_spec_display }}{% endif %}{% if r.v3_material %} · {{ r.v3_material }}{% endif %}</span>
+    <span class="fph-dr__ln"><span class="fph-dr__nm"><b>{{ r.customer_name }}</b> <small>#{{ r.id }}</small>{{ fph_due(r, ship=False) }}</span>{{ fph_ship(r) }}{% if r.by_parts %}<span class="fph-dr__by">{% for p in r.by_parts %}<span class="fph-by is-{{ p.k }}"><i>{{ T(p.label) }}</i> {{ p.name }}</span>{% if not loop.last %} {% endif %}{% endfor %}</span>{% endif %}</span>
+    <span class="fph-dr__pr">{% if r.rework_active %}<em class="fph-rwk">{{ T('수정 제작') }}</em> {% endif %}{% if r.item_cancel_tag %}<em class="fph-rwk">{{ r.item_cancel_tag }}</em> {% endif %}{% if r.has_changes and r.change_head %}<em>{{ r.change_head }}{{ fph_more_btn(r) }}</em> · {% endif %}{{ r.v3_product_label or T('품목 없음') }}{% if r.v3_spec_display %} · {{ r.v3_spec_display }}{% endif %}{% if r.v3_material %} · {{ r.v3_material }}{% endif %}</span>
     {%- if r.has_changes and r.change_more %}<span class="fph-dr__more" data-foms-home-more-list hidden>{% for t in r.change_more %}<em>{{ t }}</em>{% endfor %}</span>{% endif %}
   </span>
   {#- 칸 = 네모 + 아래 사람 이름(G7 · G8 — 이름이 없는 줄만 지금처럼 공정 이름). 완료 네모 안 체크는 찾기 탭 칸(home_all.html)과 같은 그림(UI 평가 D4) #}
-  <span class="fph-dr__steps{% if r.part_holders %} has-hd{% endif %}" aria-label="공정">
-    {% for s in r.home_steps %}{% set h = r.part_holders[loop.index0] if r.part_holders else none %}<span class="fph-dr__st{% if s.done %} is-done{% elif s.now %} is-now{% endif %}"{% if h %} title="{{ h.aria }}"{% endif %}><i>{% if s.done %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>{% endif %}</i>{% if h %}{{ fph_hd(h) }}{% else %}{{ s.label }}{% endif %}</span>{% endfor %}
+  <span class="fph-dr__steps{% if r.part_holders %} has-hd{% endif %}" aria-label="{{ T('공정') }}">
+    {% for s in r.home_steps %}{% set h = r.part_holders[loop.index0] if r.part_holders else none %}<span class="fph-dr__st{% if s.done %} is-done{% elif s.now %} is-now{% endif %}"{% if h %} title="{{ h.aria }}"{% endif %}><i>{% if s.done %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>{% endif %}</i>{% if h %}{{ fph_hd(h) }}{% else %}{{ T(s.label) }}{% endif %}</span>{% endfor %}
   </span>
-  <span class="fph-dr__dw{% if r.fac_dw %} is-split{% endif %}">{% if r.fac_dw %}{% for l in r.fac_dw.lines %}<span class="fph-fac{% if l.me %} is-me{% endif %}">{{ l.label | factory_chips }} {{ l.n }}장{% if l.done %} <b class="is-ok">완료</b>{% endif %}</span>{% endfor %}{% else %}{{ r.drawing_label }}{% endif %}</span>
+  <span class="fph-dr__dw{% if r.fac_dw %} is-split{% endif %}">{% if r.fac_dw %}{% for l in r.fac_dw.lines %}<span class="fph-fac{% if l.me %} is-me{% endif %}">{{ l.label | factory_chips }} {{ T('{n}장', n=l.n) }}{% if l.done %} <b class="is-ok">{{ T('완료') }}</b>{% endif %}</span>{% endfor %}{% else %}{{ r.drawing_label }}{% endif %}</span>
 </a>
 {% endmacro %}
 {# 작은 칸(제작 완료 · 파트 '도면 없음') — 시공일이 맨 앞이라 칸이 좁아도 안 잘린다. tail = 번호 뒤 글(없으면 품목 · 단계).
@@ -93,33 +93,33 @@
    기다림 칸은 '바뀐 것'이 원래 안 뜨는 곳이라 표만. #}
 {% macro fph_cx_tag(r) -%}{% if r.item_cancel_short %}<em class="fph-rwk">{{ r.item_cancel_short }}</em>{% endif %}{%- endmacro %}
 {% macro fph_chip(r, done, extra='', tail=None) %}
-<a class="fph-wi{% if done %} is-done{% endif %}{% if r.ship_mark %} has-ship{% endif %}{% if r.has_changes %} is-chg{% endif %}{% if r.home_focus %} is-focus{% endif %}{% if extra %} {{ extra }}{% endif %}" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}">{{ fph_due(r, false, ship=False) }}<b class="fph-wi__nm">{{ r.customer_name }}</b>{{ fph_cx_tag(r) }}<small>#{{ r.id }} · {{ tail if tail is not none else (r.v3_product_label or r.home_stage) }}</small>{{ fph_ship(r, false) }}</a>
+<a class="fph-wi{% if done %} is-done{% endif %}{% if r.ship_mark %} has-ship{% endif %}{% if r.has_changes %} is-chg{% endif %}{% if r.home_focus %} is-focus{% endif %}{% if extra %} {{ extra }}{% endif %}" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}">{{ fph_due(r, false, ship=False) }}<b class="fph-wi__nm">{{ r.customer_name }}</b>{{ fph_cx_tag(r) }}<small>#{{ r.id }} · {{ tail if tail is not none else (r.v3_product_label or T(r.home_stage)) }}</small>{{ fph_ship(r, false) }}</a>
 {% endmacro %}
 {# 안 내려온 주문의 막힌 까닭 한 줄(설계서 2026-11-22-production-drawing-arrival-upgrade §4-4 · §4-5) — '도면 고치는 중 · 도면 장미래 · 영업 이하늘'.
    '담당 없음' 만 빨강(is-none). deadline=True(여러 날 장의 칸)면 앞에 '마감 M/D'(마감 상태 색). 값 = drawing_arrival.attach_drawing_arrival.
    날짜 탭 기다림 칸 · 찾기 기다림 줄 셋째 줄 · PC 기다림 줄 ③ 칸이 같이 쓴다. #}
 {% macro fph_why(r, deadline=False) -%}
-{%- if deadline and r.dw_deadline_md %}<span class="fph-dwst is-{{ r.dw_state }}">마감 {{ r.dw_deadline_md }}</span> · {% endif -%}
-{%- if r.dw_blocker %}<b{% if r.dw_blocker.none %} class="is-none"{% endif %}>{{ r.dw_blocker.label }}</b>{% for p in (r.dw_people.parts if r.dw_people else []) %} · <span>{{ p }}</span>{% endfor %}{% endif -%}
+{%- if deadline and r.dw_deadline_md %}<span class="fph-dwst is-{{ r.dw_state }}">{{ T('마감 {md}', md=r.dw_deadline_md) }}</span> · {% endif -%}
+{%- if r.dw_blocker %}<b{% if r.dw_blocker.none %} class="is-none"{% endif %}>{{ T(r.dw_blocker.label) }}</b>{% for p in (r.dw_people.parts if r.dw_people else []) %} · <span>{{ p }}</span>{% endfor %}{% endif -%}
 {%- endmacro %}
 {# 기다림 칸(도면·컨펌 기다림) = 작은 칸 + 둘째 줄 막힌 까닭 · 도면 담당 · 영업 담당(§5-2). 날짜 탭 장 · 파트 판이 같이 쓴다.
    실측 단계 "실측 전" 줄(r.home_pre, 사장님 2026-11-29 답 61 — foms/services/production/pre_measure.py)은 같은 꼴이되 링크가 아니다
    (만들 것이 없어 작업 시트가 없다). #}
 {% macro fph_wait(r, deadline=False, extra='') %}
 {%- set _t = 'span' if r.home_pre else 'a' -%}
-<{{ _t }} class="fph-wi has-why{% if r.has_changes %} is-chg{% endif %}{% if r.home_focus %} is-focus{% endif %}{% if extra %} {{ extra }}{% endif %}"{% if r.home_pre %} data-foms-home-pre="{{ r.id }}"{% else %} href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}"{% endif %}>{{ fph_due(r, false, ship=False) }}<b class="fph-wi__nm">{{ r.customer_name }}</b>{{ fph_cx_tag(r) }}<small>#{{ r.id }} · {{ r.v3_product_label or r.home_stage }}</small>{{ fph_ship(r, false) }}<span class="fph-wi__why">{{ fph_why(r, deadline) }}</span></{{ _t }}>
+<{{ _t }} class="fph-wi has-why{% if r.has_changes %} is-chg{% endif %}{% if r.home_focus %} is-focus{% endif %}{% if extra %} {{ extra }}{% endif %}"{% if r.home_pre %} data-foms-home-pre="{{ r.id }}"{% else %} href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}"{% endif %}>{{ fph_due(r, false, ship=False) }}<b class="fph-wi__nm">{{ r.customer_name }}</b>{{ fph_cx_tag(r) }}<small>#{{ r.id }} · {{ r.v3_product_label or T(r.home_stage) }}</small>{{ fph_ship(r, false) }}<span class="fph-wi__why">{{ fph_why(r, deadline) }}</span></{{ _t }}>
 {% endmacro %}
 {# '시공만' 알림 줄(r.home_view 'notice' — foms/services/production_home_days._notice_row, 사장님 2026-11-29 "생산 30일엔 클릭 안되게
    (시공만 30일 임을 알려주고, 26일 상차 했음을 알려주게)"): 상차일 장에 선 지방 주문의 다른 시공일 장, 묶음 머리 '시공만 n' 아래.
    작은 칸 꼴이되 링크 · 단추가 아니다(누름 · 마우스 꼴 없음 — home.css .is-notice). 시공일 표 · 이름 · 번호 · 품목 + 상차 표(fph_ship 과 같은
    꼴 · 같은 말 '상차 11/26', 지났으면 '함'). 공정 · 담당 · 늦음 글은 없다. 날짜 장 · 도면 카드 판이 같이 쓴다. #}
 {% macro fph_notice(r) %}
-<span class="fph-wi has-ship is-notice" data-foms-home-notice="{{ r.id }}">{{ fph_due(r, false, ship=False) }}<b class="fph-wi__nm">{{ r.customer_name }}</b><small>#{{ r.id }} · {{ r.v3_product_label }}</small><span class="fph-due"><i>{{ r.notice.k }}</i><b>{{ r.notice.md }}</b>{% if r.notice.sub %}<small>{{ r.notice.sub }}</small>{% endif %}</span></span>
+<span class="fph-wi has-ship is-notice" data-foms-home-notice="{{ r.id }}">{{ fph_due(r, false, ship=False) }}<b class="fph-wi__nm">{{ r.customer_name }}</b><small>#{{ r.id }} · {{ r.v3_product_label }}</small><span class="fph-due"><i>{{ T(r.notice.k) }}</i><b>{{ r.notice.md }}</b>{% if r.notice.sub %}<small>{{ T(r.notice.sub) }}</small>{% endif %}</span></span>
 {% endmacro %}
 {# '시공만' 묶음(d = 날짜 묶음 한 장의 notice_rows) — 날짜 장 · 도면 카드 판 맨 뒤. #}
 {% macro fph_notice_group(d) %}
 {%- if d.notice_rows %}
-<h3 class="fph-pane__g is-notice">시공만 {{ d.notice_rows | length }}</h3>
+<h3 class="fph-pane__g is-notice">{{ T('시공만') }} {{ d.notice_rows | length }}</h3>
 <div class="fph-wg">{% for r in d.notice_rows %}{{ fph_notice(r) }}{% endfor %}</div>
 {%- endif %}
 {% endmacro %}
@@ -127,12 +127,12 @@
    취소임을 확인 할 수 있는 UI" · 시안 "가."): 취소 전 놓였을 장 맨 아래 '취소' 묶음의 흐린 작은 칸. 링크 · 단추가 아니다(누름 꼴 없음 —
    home.css .is-cancel). 시공일 표 · 빨간 '주문 취소' 표 · 이름(줄 그음) · 번호 · 품목 · 상차 표 + 둘째 줄 '12/1 취소 · 엣지까지 함'. #}
 {% macro fph_cancel(r) %}
-<span class="fph-wi has-ship is-cancel" data-foms-home-cancel="{{ r.id }}">{{ fph_due(r, false, ship=False) }}<em class="fph-cx">주문 취소</em><b class="fph-wi__nm">{{ r.customer_name }}</b><small>#{{ r.id }} · {{ r.v3_product_label }}</small>{{ fph_ship(r, false) }}<span class="fph-wi__why">{% for b in r.cancel_bits %}{% if not loop.first %} · {% endif %}<span>{{ b }}</span>{% endfor %}</span></span>
+<span class="fph-wi has-ship is-cancel" data-foms-home-cancel="{{ r.id }}">{{ fph_due(r, false, ship=False) }}<em class="fph-cx">{{ T('주문 취소') }}</em><b class="fph-wi__nm">{{ r.customer_name }}</b><small>#{{ r.id }} · {{ r.v3_product_label }}</small>{{ fph_ship(r, false) }}<span class="fph-wi__why">{% for b in r.cancel_bits %}{% if not loop.first %} · {% endif %}<span>{{ b }}</span>{% endfor %}</span></span>
 {% endmacro %}
 {# '취소' 묶음(d = 날짜 묶음 한 장의 cancel_rows) — 날짜 장 맨 뒤('시공만' 묶음 뒤). 머리 작은 글 = 만들지 않는다는 뜻(시안 "만들지 않아요"). #}
 {% macro fph_cancel_group(d) %}
 {%- if d.cancel_rows %}
-<h3 class="fph-pane__g is-cancel">취소 {{ d.cancel_rows | length }} <small>만들지 않아요</small></h3>
+<h3 class="fph-pane__g is-cancel">{{ T('취소') }} {{ d.cancel_rows | length }} <small>{{ T('만들지 않아요') }}</small></h3>
 <div class="fph-wg">{% for r in d.cancel_rows %}{{ fph_cancel(r) }}{% endfor %}</div>
 {%- endif %}
 {% endmacro %}

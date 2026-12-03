@@ -36,6 +36,8 @@ from foms.services.production.home_step_panel import (
 from foms.services.production.part_access import VIEW_PART, VIEW_SUB, part_account_parts, part_view_mode, user_factory
 from foms.services.production.part_board import build_part_board, part_sync_cursor, resolve_board_part
 from foms.services.production.drawing_notes_read import pen_config
+from foms.services.production.lang import EN
+from foms.services.production.lang_date import localize_date
 from foms.services.production.defect_board_read import defect_screen
 from foms.services.production.part_constants import PART_CUT, production_parts_label
 from foms.services.production.part_marks_query import marks_by_order
@@ -74,7 +76,7 @@ PANEL_HEADER = 'X-FOMS-HOME-PANEL'
 #: 사장님 "작업 시작하면 내 공정에 바로 반영"). 화면과 같은 행 · 같은 묘비로 세고 템플릿을 그리지 않는다.
 COUNTS_VIEW = 'counts'
 from foms.web.auth import login_required
-from foms.web.production.blueprint import erp_production_page_bp
+from foms.web.production.blueprint import bind_production_lang, erp_production_page_bp
 from foms.web.production.home_flow import (FLOW_TABS, PARTS_TAB_MODES, counts_view_flow, flow_counts, flow_door, flow_tab,
                                            flow_view, pc_sheet_open_part, resolve_home_tab, screen_marks, tablet_part_surface,
                                            wide_marks)
@@ -349,6 +351,7 @@ def erp_production_home():
     day_view = request.args.get('view') == DAY_VIEW and tab in ('date', 'parts')
     # 기기 · 권한 판정 한 곳(PC 보기 전용 · [고치기] · 쓰기 단추, 설계서 2026-11-21-production-pc-viewer §4 · §5 · §7)
     flags = production_screen_flags(user, request)
+    lang = bind_production_lang(user, pc=flags['pc_view'])  # 영어 보기(설계서 2026-12-03 — 계정 언어 · 스위치, PC 는 늘 한글)
     # 협력사 거르기(헤더 메뉴 · 쿠키)를 보드와 같이 먹는다(설계서 2026-11-21-production-pc-viewer §9-11).
     partner_org = partner_filter_value(request)
     pre_orders: list = []  # 같은 쿼리에 실린 실측 단계 주문(답 61) — 행 밖
@@ -372,7 +375,7 @@ def erp_production_home():
     # 띠 숫자는 모든 날을 같은 행에서 센다(쿼리 없음). 그리는 장은 고른 날 하나뿐 — 나머지 날은 누를 때 조각으로(11-14).
     # 주소 order= (옛 focus_order=)는 그 주문의 날 장을 고르고 줄에 테두리를 친다(바로가기 · 알림 · 검색, §9-10).
     days = (production_home_days(rows, today, request.args.get('day'), past_hidden=past_hidden, pre_rows=pre,
-                                 cancel_rows=cancel_rows(gone, today, pc=flags['pc_view']),
+                                 cancel_rows=cancel_rows(gone, today, pc=flags['pc_view'], lang=lang),
                                  focus_order=parse_step_order(request.args.get('order') or request.args.get('focus_order')))
             if tab in ('date', 'parts') else None)
     pane = selected_day_pane(days) if days is not None else None
@@ -385,6 +388,8 @@ def erp_production_home():
         attach_factory_stage(pane.get('make_rows') or [], marks, scene['group'])
     screen = _part_screen(db, user, tab, mode, surface, {'panes': [pane] if pane is not None else [], 'all_rows': rows},
                           marks=marks, today=today, full=not day_view, door=door)
+    if lang == EN:  # 띠 · 그릴 장 글을 영어로(같은 함수를 영어로 다시 — 원래 행은 그대로, 쿼리 0)
+        localize_date(days, pane, marks, today)
     _t0 = time.perf_counter()
     if day_view:
         pane_tpl = 'production/partials/home_pc_day_pane.html' if flags['pc_view'] else 'production/partials/home_day_pane.html'

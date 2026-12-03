@@ -25,7 +25,7 @@ from tests.domains.test_production_item_cancel_tag_1202 import (  # noqa: F401  
 
 ROOT = Path(__file__).resolve().parents[2]
 PRINT = "/erp/production/print/{}"
-PIN = "20261202s"  # home.css(12-02 s: 띠 아래 색 설명 '실측 전' — 답 219)
+PIN = "20261203e"  # home.css(12-03 e: 영어 보기([한 | EN] 단추 · 영어 탭 단위 빼기 · 글 바꾸기) · 12-02 s: 띠 아래 색 설명 '실측 전' — 답 219)
 PRINT_PIN = "20261202r"  # print.css
 
 

@@ -1,0 +1,41 @@
+"""영어 표 — 태블릿 날짜 탭(설계서 ``docs/specs/2026-12-03-production-english_SPEC.md`` §5 1단계 첫 화면).
+
+여기 두는 것: 왼쪽 날짜 칸(제목 · 이름 · 작은 글 · 숫자 아래 글 · 아래 두 칸 · 색 설명) · 장 머리(제목 · 건수 · 도면 x/n · [도면으로 보기] ·
+빈 화면 글) · 묶음 머리(기다림 · 만들 것 · 남의 공장 · 제작 완료 · 시공만 · 취소) · 기다림 칸 까닭(막힌 까닭 · 마감) · 취소 줄 조각.
+날짜 탭 밖 화면(도면 판 · 작업 중 · 남은 공정 · 바뀐 것 · 찾기 · 불량 · 창 · 작업 시트 · PC)의 글은 그 화면 파일에 둔다.
+여러 화면이 같이 쓰는 낱말(공정 이름 · 상태 · 요일 · 위 줄)은 ``common.py``.
+"""
+
+from __future__ import annotations
+
+WORDS: dict[str, object] = {
+    # ── 왼쪽 날짜 칸 ─────────────────────────────────────────────────
+    "출고일 2주": "Ship dates · 2 weeks", "만들 것 / 전체": "To make / All", "없음": "None",
+    "지난 7일": "Past 7 days", "지난 7일 {span}": "Past 7 days {span}", "그 뒤": "Later", "{md} 뒤": "From {md}",
+    "지난 출고일": "Past ship dates", "{n}일 넘음": "Over {n} days", "지난 출고일 ({n}일 넘음)": "Past ship dates (over {n} days)",
+    "출고일 없음": "No ship date", "더 오래된 {n}건은 안 보여요": ("{n} older order is not shown", "{n} older orders are not shown"),
+    "{label} {n}건": "{label} {n}", "{n}건 더": "{n} more", "안 온 도면": "No drawing yet",
+    "그날을 받는 중이에요…": "Loading this day…",
+    # ── 장 머리 · 건수 · 도면 x/n ─────────────────────────────────────
+    "출고 {n}": "Shipping {n}", "출고 {n}건": "Shipping {n}", "상차 {n}": "Loading {n}", "시공 {n}": "Install {n}",
+    "만들 것": "To make", "도면 {x}/{n}": "Drawings {x}/{n}", "도면 {x}/{n} 내려옴": "Drawings {x}/{n} in",
+    "다 내려옴": "all in", "마감 지남": "deadline passed", "마감 {when}": "deadline {when}",
+    "도면으로 보기": "View drawings", "이 날은 출고가 없어요.": "No shipping on this day.",
+    # ── 묶음 머리 ───────────────────────────────────────────────────
+    "도면·컨펌 기다림": "Waiting for drawing or confirm", "도면이 오면 아래로 내려가요": "Moves down when the drawing comes",
+    "마감 {md}": "Deadline {md}", "마감 {md} 지났어요": "Deadline {md} passed", "마감 {when} {md}": "Deadline {when} {md}",
+    "출고일이 없어 마감이 없어요": "No ship date, so no deadline",
+    "작업": "work", "{n}건": ("{n} order", "{n} orders"), "시공 대기": "Waiting for install",
+    "시공만": "Install only", "만들지 않아요": "Do not make",
+    # ── 줄 · 칸 ─────────────────────────────────────────────────────
+    "그 외 {n}건": "{n} more", "공정": "Steps", "시공일 없음": "No install date", "함": "done", "지남": "passed",
+    "주문 취소": "Order cancelled", "{md} 취소": "Cancelled {md}", "{part}까지 함": "Done up to {part}",
+    # ── 기다림 칸 막힌 까닭(drawing_arrival.BLOCKER_LABELS — '도면 수정 중'은 common) ──
+    "영업 확인 기다림": "Waiting for sales check", "고객 컨펌 기다림": "Waiting for customer confirm",
+    "도면 담당 없음": "No drawing owner", "도면 그리는 중": "Drawing being made",
+}
+
+#: 날짜 탭 스크립트(foms-production-home-days.js — 날 장을 못 받았을 때).
+SCRIPT: dict[str, object] = {
+    "그날을 받지 못했어요. 잠시 뒤 다시 눌러 주세요.": "Could not load this day. Tap again in a moment.",
+}

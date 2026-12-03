@@ -28,6 +28,7 @@ from sqlalchemy import and_, func, not_, or_, select
 
 from foms.services.orders.construction_dates import all_construction_dates
 from foms.services.partners.schedule_request import clean_date, wish_day_request
+from foms.services.production.lang import EN, KO, t
 from models import Order, OrderScheduleDate
 
 #: 출고일 종류 — 시공일 · 지방 상차 예정일 · 협력사 희망일(화면 글 머리말과 같다).
@@ -302,7 +303,7 @@ WISH_HEAD = '희망'
 _PAST_TAIL = '지남'
 
 
-def wish_text(mark: Any, rel: str = '') -> str:
+def wish_text(mark: Any, rel: str = '', lang: str = KO, *, past: bool = False) -> str:
     """'희망 12/3' — 행의 희망일 표(:func:`ship_fields` 의 ``ship_mark``, ``k`` '희망일')일 때만, 그 밖(상차 표 · 없음)은 빈 글.
 
     같은 날을 어디서나 이 글로 쓴다(답 200): PC 시공일 칸(``pc_view.pc_due``) · 늦음 글(``late_rule``) · 작업 시트 머리 · 주소 칸 ·
@@ -310,8 +311,12 @@ def wish_text(mark: Any, rel: str = '') -> str:
     ``rel`` = 남은 날 말('오늘' · '내일' · 'D-3' · '3일 지남') — 늦음 글만 넘겨 머리와 날 사이에 넣는다("희망 내일 12/3",
     사장님 2026-12-02 답 219 "희망일 늦음 글에 '내일' 되살리기"). 지난 날만 날을 앞으로 — "희망 11/29, 3일 지남"(사장님 2026-12-02
     답 235 (가) "날을 앞으로", 옛 "희망 3일 지남 11/29"). 다른 곳은 넘기지 않아 "희망 12/3" 그대로.
+    ``lang`` 영어면 늦음 줄 안 꼴 "wish date tomorrow 12/3" · "wish date 11/29, 3 days ago"(설계서 2026-12-03 §4-3 — 영어 ``rel`` 을 받고,
+    지난 날인지는 ``past`` 로 받는다). 작업 시트 · 인쇄지는 넘기지 않아 늘 한글이다.
     """
     if isinstance(mark, dict) and mark.get('k') == SHIP_WISH and mark.get('md'):
+        if lang == EN:
+            return t(('희망 {md}, {rel}' if past else '희망 {rel} {md}') if rel else '희망 {md}', lang, md=mark['md'], rel=rel)
         if rel.endswith(_PAST_TAIL):
             return f"{WISH_HEAD} {mark['md']}, {rel}"
         return ' '.join(p for p in (WISH_HEAD, rel, mark['md']) if p)
