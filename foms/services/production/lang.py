@@ -15,8 +15,11 @@
 
 from __future__ import annotations
 
+import html as html_lib
 import re
 from typing import Any, Optional, Union
+
+from markupsafe import Markup, escape
 
 from foms.services.feature_flags import env_bool
 from foms.services.production.lang_en import SCRIPT, WORDS
@@ -148,6 +151,8 @@ def inner(text: str, lang: str = KO) -> str:
 def script_words(lang: str) -> Optional[dict[str, Any]]:
     """화면 스크립트용 영어 표 — 영어일 때만(한글은 None — 화면에 싣지 않는다). 값은 글 또는 ``[하나, 여럿]``.
 
+    스크립트가 그린 카드 · 창 · 안내 글도 같은 표로 바꾸도록(``FomsProdLang.tree`` — 글 조각 통째 바꾸기) 틀 · 파이썬 표(WORDS)까지 합쳐 싣는다.
+
     Args:
         lang: ``'ko'`` · ``'en'``.
 
@@ -156,8 +161,171 @@ def script_words(lang: str) -> Optional[dict[str, Any]]:
     """
     if lang != EN:
         return None
-    return {key: list(value) if isinstance(value, tuple) else value for key, value in SCRIPT.items()}
+    return {key: list(value) if isinstance(value, tuple) else value for key, value in {**WORDS, **SCRIPT}.items()}
 
 
-__all__ = ["EN", "KO", "LANGS", "SLOT_RE", "SWITCH_ENV", "column_value", "enabled", "fill", "inner", "normalize_lang",
-           "script_words", "stored_lang", "t", "user_lang"]
+# ── 화면 글 조각 통째 바꾸기(도면 판 · 작업 중 · 내 공정 · 창 — 설계서 §4-2 의 T 를 조각 단위로) ─────────────────────────
+# 도면 판 틀(home_parts · overlays · crew · mine)은 기존 시험 27곳이 한글 원문을 글자째 단언해, 글마다 T() 로 감싸면 같은 꼴을 두 번 적어야 했다.
+# 그래서 그 틀은 원문을 그대로 두고 그린 HTML 의 글 조각(태그 사이 글 · 읽기 글 칸)을 표로 통째 바꾼다(영어일 때만 — 한글은 받은 HTML 그대로).
+# 열쇠는 같은 표(WORDS · SCRIPT) — 꼭 같은 글이면 그대로, 자리 {…} 가 든 열쇠는 자리 종류마다 받는 글(:data:`SLOT_PATTERNS`)로 맞춰 본다.
+# 스크립트가 그린 조각은 같은 규칙의 JS(foms-production-stylus-tap.js FomsProdLang.tree)가 바꾼다.
+HANGUL_RE = re.compile(r"[가-힣]")
+_PART = "(?:재단|엣지|조립|검수)"
+_ITEM = rf"{_PART}(?:\([^()]*\))?(?: \d+장)?"
+#: 자리 이름 → 받는 글. 여기 없는 자리(name · who · at …)는 아무 글. ``parts`` = 공정 이름 줄("엣지 · 조립" · "엣지(박엣지 작업 중) · 조립(담당 미정)" ·
+#: "엣지 1장 · 검수 2장"), ``day`` = 날 글("내일 12/4 (금)" · 이미 바뀐 "Tomorrow 12/4 (Fri)" — 스크립트가 카드 글을 읽어 이어 붙인다).
+SLOT_PATTERNS: dict[str, str] = {"part": "재단|엣지|조립|검수", "n": r"\d+", "x": r"\d+", "md": r"\d{1,2}/\d{1,2}",
+                                 "wd": "[월화수목금토일]", "f": "[12]", "parts": rf"{_ITEM}(?: · {_ITEM})*",
+                                 "day": r"(?:\S+ )?\d{1,2}/\d{1,2} \([^()]+\)"}
+#: 받은 값도 표로 바꾸는 자리(공정 이름 · 요일 · 상태 낱말). 아무 글 자리도 값이 표에 꼭 같은 열쇠로 있으면 바꾼다('다른 사람' → 'Someone else').
+WORD_SLOTS = ("part", "wd", "word", "state", "rel", "k")
+_TEXT_RE = re.compile(r">([^<>]*[가-힣][^<>]*)<")
+_ATTR_RE = re.compile(r'\b(aria-label|title|placeholder|data-pp-why|data-pp-block-text|data-pp-block-why|data-pp-pre|data-pp-pre-why|'
+                      r'data-pp-hand|data-pp-hand-why)="([^"]*[가-힣][^"]*)"')
+#: 이름 줄 꼬리 "외 2" · "외 2명"(mark_crew.name_line · name_sentence — 우리가 정한 글) → "+2". 이름은 그대로.
+_NAME_TAIL_RE = re.compile(r" 외[ \xa0](\d+)명?$")
+_BRACKET_RE = re.compile(r"\[([^\[\]]+)\]")
+_PART_ITEM_RE = re.compile(rf"({_PART})(?:\(([^()]*)\))?(?: (\d+)장)?")
+_SENTENCE_RE = re.compile(r"(?<=[.?!])\s+")
+_PATTERNS: list[tuple[re.Pattern[str], str, str]] = []
+_CACHE: dict[str, Optional[str]] = {}
+
+
+def _pattern_of(key: str) -> re.Pattern[str]:
+    """자리 든 열쇠 → 통째 맞춤 정규식(같은 자리 이름이 두 번이면 두 번째는 같은 글)."""
+    out, seen, pos = [], set(), 0
+    for m in SLOT_RE.finditer(key):
+        out.append(re.escape(key[pos:m.start()]))
+        name = m.group(1)
+        out.append(f"(?P={name})" if name in seen else f"(?P<{name}>{SLOT_PATTERNS.get(name, '.+?')})")
+        seen.add(name)
+        pos = m.end()
+    out.append(re.escape(key[pos:]))
+    return re.compile("".join(out))
+
+
+def _anchored(key: str) -> bool:
+    """조각 맞춤에 쓸 열쇠인가 — 고정 글에 한글이 있거나 받는 글이 정해진 자리(공정 · 수 · 날 · 요일)가 있어야 한다. '{rel} {word}' 처럼 아무 글
+    자리만 있는 열쇠(문장 조립용)는 아무 조각에나 맞아 빼다."""
+    return bool(HANGUL_RE.search(SLOT_RE.sub("", key))) or any(name in SLOT_PATTERNS for name in SLOT_RE.findall(key))
+
+
+def _rank(key: str) -> tuple[int, int]:
+    """맞춰 볼 차례 — 고정 글이 긴 것 먼저, 같으면 받는 글이 정해진 자리가 많은 것 먼저('{part} 완료'가 '{name} 완료'보다)."""
+    return -len(SLOT_RE.sub("", key)), sum(1 for name in SLOT_RE.findall(key) if name not in SLOT_PATTERNS)
+
+
+def _patterns() -> list[tuple[re.Pattern[str], str, str]]:
+    """자리 든 열쇠의 (정규식, 열쇠, 먼저 볼 고정 글) — :func:`_rank` 차례. 처음 부를 때 한 번 만든다."""
+    if not _PATTERNS:
+        keys = sorted((k for k in {**WORDS, **SCRIPT} if SLOT_RE.search(k) and _anchored(k)), key=_rank)
+        _PATTERNS.extend((_pattern_of(k), k, max(SLOT_RE.split(k)[::2], key=len)) for k in keys)
+    return _PATTERNS
+
+
+def _part_item(item: str) -> str:
+    """공정 이름 줄 한 칸 — "엣지(박엣지 작업 중)" → "Edging (박엣지 · In progress)" · "엣지 1장" → "Edging 1"."""
+    m = _PART_ITEM_RE.fullmatch(item)
+    if m is None:
+        return item
+    head = t(m.group(1), EN) + (f" ({_find(m.group(2), False) or m.group(2)})" if m.group(2) else "")
+    return f"{head} {m.group(3)}" if m.group(3) else head
+
+
+def _slot_value(name: str, value: str) -> Any:
+    """맞춘 자리 값 → 영어 글에 넣을 값. 수(n)는 수로(수 갈림), 공정 이름 줄은 칸마다, 그 밖은 이름 줄 꼬리 · [단추 이름] · 꼭 같은 열쇠만 바꾼다."""
+    if name == "n" and value.isdigit():
+        return int(value)
+    if name == "parts":
+        return " · ".join(_part_item(item) for item in value.split(" · "))
+    if name == "day":
+        return _find(value, False) or value
+    value = _BRACKET_RE.sub(lambda m: f"[{_find(m.group(1), False) or m.group(1)}]", _NAME_TAIL_RE.sub(r" +\1", value))
+    return t(value, EN)
+
+
+def _find(core: str, split: bool = True) -> Optional[str]:
+    """한 조각(앞뒤 빈칸 뺀 글) → 영어. 꼭 같은 열쇠 → 자리 꼴 → (split 이면) 문장마다 · ' · ' 조각마다. 못 찾으면 None.
+
+    문장 · 조각으로 나눠 바꿀 때 표에 없는 조각(사람 이름 · 품목)은 그대로 둔다 — 스크립트가 이어 붙인 알림("엣지 완료했어요 · 내 공정에 담았어요")과
+    서버 거절 글(두 문장)을 열쇠 하나씩으로 옮긴다.
+    """
+    table = {**SCRIPT, **WORDS}
+    if core in table:
+        return _pick(table[core], {})
+    for pattern, key, needle in _patterns():
+        if needle not in core:
+            continue
+        m = pattern.fullmatch(core)
+        if m is not None:
+            return t(key, EN, **{name: _slot_value(name, value) for name, value in m.groupdict().items()})
+    if not split:
+        return None
+    for parts, glue in ((_SENTENCE_RE.split(core), " "), (core.split(" · "), " · ")):
+        if len(parts) > 1:
+            done = [_find(part, glue == " ") for part in parts]
+            if any(d is not None for d in done):
+                return glue.join(d if d is not None else p for d, p in zip(done, parts))
+    return None
+
+
+def _lookup(core: str) -> Optional[str]:
+    """:func:`_find` + 기억(같은 조각은 한 번만 — 카드마다 같은 글이 되풀이된다). 표는 앱이 뜰 때 정해져 기억을 비울 일이 없다."""
+    if core not in _CACHE:
+        if len(_CACHE) > 20000:
+            _CACHE.clear()
+        _CACHE[core] = _find(core)
+    return _CACHE[core]
+
+
+def tr_text(text: str, lang: str = KO) -> str:
+    """화면 글 조각 하나 → 영어(앞뒤 빈칸 · 안 꺾이는 빈칸 그대로). 한글 · 한글이 없는 조각 · 표에 없는 조각은 받은 글 그대로.
+
+    Args:
+        text: 글 조각(태그 사이 글 · 읽기 글 칸 값).
+        lang: ``'ko'`` · ``'en'``.
+
+    Returns:
+        바꾼 글.
+    """
+    if lang != EN or not HANGUL_RE.search(text):
+        return text
+    core = text.strip()
+    found = _lookup(core.replace(" ", " "))
+    if found is None:
+        return text
+    head, tail = text[:len(text) - len(text.lstrip())], text[len(text.rstrip()):]
+    return f"{head}{found}{tail}"
+
+
+def tr_html(html: str, lang: str = KO) -> str:
+    """그린 HTML 의 글 조각 · 읽기 글 칸(aria-label · title · placeholder · 막힌 까닭 data-pp-why 들)을 표로 통째 바꾼다(영어만).
+
+    글 안의 ``&nbsp;`` 는 빈칸으로 보고 맞춘다. 사람이 적은 글(이름 · 품목 · 색)은 표에 없어 그대로다. 한글은 받은 HTML 그대로 돌려준다.
+
+    Args:
+        html: 그린 HTML.
+        lang: ``'ko'`` · ``'en'``.
+
+    Returns:
+        바꾼 HTML(Markup 이면 Markup).
+    """
+    if lang != EN:
+        return html
+
+    def text(m: re.Match[str]) -> str:
+        raw = html_lib.unescape(m.group(1))
+        done = tr_text(raw, EN)
+        return ">" + (str(escape(done)) if done != raw else m.group(1)) + "<"
+
+    def attr(m: re.Match[str]) -> str:
+        raw = html_lib.unescape(m.group(2))
+        done = tr_text(raw, EN)
+        return f'{m.group(1)}="{str(escape(done)) if done != raw else m.group(2)}"'
+
+    out = _ATTR_RE.sub(attr, _TEXT_RE.sub(text, str(html)))
+    return Markup(out) if isinstance(html, Markup) else out
+
+
+__all__ = ["EN", "HANGUL_RE", "KO", "LANGS", "SLOT_PATTERNS", "SLOT_RE", "SWITCH_ENV", "WORD_SLOTS", "column_value", "enabled", "fill",
+           "inner", "normalize_lang", "script_words", "stored_lang", "t", "tr_html", "tr_text", "user_lang"]

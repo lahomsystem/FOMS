@@ -233,4 +233,6 @@ def test_switch_is_read_in_one_place_only():
 def test_script_words_only_for_english():
     assert lang.script_words("ko") is None
     words = lang.script_words("en")
-    assert words["방금 받음"] == "Updated" and set(words) == set(SCRIPT)  # 위 줄 한 줄(12-03 실측 — 'Just updated' 가 1280 위 줄을 두 줄로 꺾었다)
+    # 위 줄 한 줄(12-03 실측 — 'Just updated' 가 1280 위 줄을 두 줄로 꺾었다) · 스크립트가 그린 조각도 같은 표로 바꾸게 틀 표(WORDS)까지 싣는다
+    assert words["방금 받음"] == "Updated" and set(words) == set(SCRIPT) | set(WORDS)
+    assert words["{n}장"] == ["{n} drawing", "{n} drawings"]  # 수 갈림은 JSON 목록
