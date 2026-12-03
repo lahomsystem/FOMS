@@ -5,6 +5,8 @@
   관리자는 담당을 받았을 때(``admin_ok``)만. 진짜 직원에게 잘못 퍼지지 않게 하는 한 곳이다.
 * :func:`people` = **작업 중인 사람**(표시 줄 ``NEED`` 에서 자기 몫 완료가 없는 사람) · 자기 몫을 완료한 사람. 목록은 ``mark_crew.crew_of`` 하나.
 * :class:`Alarm` · :class:`Plan` = 만들 알람 · 닫을 알람(규칙 :mod:`.floor_alarm_rules` 이 만들고 :mod:`.floor_alarm` 이 줄로 쓴다).
+* :func:`make_alarm` = 받는 사람 언어로 글을 지어 알람 하나(설계서 2026-12-03 현장 알람 영어 §4-1 — 받는 사람 문을 볼 때 이미 읽은
+  사용자 행의 ``production_lang`` 만 본다. 쿼리 0 더 · 영어 보기 스위치가 꺼져 있으면 늘 한글).
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ from typing import Any, Callable, Iterable, Optional
 from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.production import floor_alarm_text as T
 from foms.services.production import mark_crew as mc
+from foms.services.production.lang import user_lang
 from foms.services.production.factory_constants import account_production_factory
 from foms.services.production.part_access import VIEW_ADMIN, VIEW_PART, VIEW_SUB, part_view_mode
 from foms.services.production.part_constants import MARK_STATE_NEED
@@ -39,6 +42,17 @@ class Alarm:
     message: str
     numbers: tuple[int, ...] = ()
     render: Optional[Callable[[tuple[int, ...]], tuple[str, str]]] = field(default=None, compare=False)
+
+
+def make_alarm(user: Any, uid: int, ntype: str, text: Callable[..., tuple[str, str]], numbers: Iterable[int] = (),
+               render: Optional[Callable[..., tuple[str, str]]] = None) -> Alarm:
+    """받는 사람(이미 읽은 사용자 행) 언어로 글을 지은 알람 — ``text(lang=…)`` 가 (제목, 본문), ``render(번호들, lang)`` 은 60초 합치기
+    때 같은 언어로 다시 짓는다. 언어 판정은 영어 보기 규칙 그대로(:func:`~foms.services.production.lang.user_lang` — 칸이 'en' 이고
+    스위치가 켜졌을 때만 영어)."""
+    lang = user_lang(user)
+    title, message = text(lang=lang)
+    bound = None if render is None else (lambda nums, _r=render, _lang=lang: _r(nums, _lang))
+    return Alarm(uid, ntype, title, message, tuple(sorted(set(numbers))), bound)
 
 
 @dataclass
