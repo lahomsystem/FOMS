@@ -22,7 +22,7 @@
   <section class="foms-prod-page" data-foms-prod-sheet-page data-order-id="{{ order.id }}"{% if order.production_split_note %} data-production-split-note="{{ order.production_split_note }}"{% endif %} data-foms-prod-page-stage="{{ order.stage }}"{% if prod_lang() == 'en' %} lang="en" data-foms-prod-words="{{ prod_lang_words() }}"{% endif %}>
     {#- 시공일 글(태블릿 머리 · 주소 칸 작은 글) — 희망일로 놓인 협력사 주문(시공일 미확정)은 라우트가 준 "희망 12/3"(ship_dates.wish_text —
         사장님 2026-12-01 답 113 · 2026-12-02 답 200 "넷 다 맞추기"), 그 밖은 "시공 12/5 (토)" · "시공 미정" -#}
-    {%- set _due_text = sheet_wish or (T('시공') ~ ' ' ~ order.construction_label) %}
+    {%- set _due_text = sheet_wish or (T('시공일 없음') if order.construction_none else T('시공') ~ ' ' ~ order.construction_label) %}
     <header class="foms-prod-page__bar">
       {% if prod_lang() != 'en' %}<a class="foms-prod-page__back" data-foms-prod-back href="{{ url_for('erp_production_page.erp_production_home') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>생산</a>{% else %}<a class="foms-prod-page__back" data-foms-prod-back href="{{ url_for('erp_production_page.erp_production_home') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>{{ T('생산') }}</a>{% endif %}
       {% if prod_lang() == 'en' %}<h1 class="foms-prod-page__title">{{ order.customer_name | no_tr }} <small>#{{ order.id }}</small><span class="foms-prod-page__title-prod"> · {{ order.product_label | no_tr }}</span></h1>{% else %}<h1 class="foms-prod-page__title">{{ order.customer_name }} <small>#{{ order.id }}</small><span class="foms-prod-page__title-prod"> · {{ order.product_label }}</span></h1>{% endif %}

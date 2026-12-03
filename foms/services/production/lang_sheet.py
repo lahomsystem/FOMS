@@ -80,6 +80,8 @@ def _md_words(label: Any) -> Any:
 
 def localize_sheet(sheet: dict[str, Any], sd: dict[str, Any]) -> None:
     """작업 시트 뷰 모델의 화면 글을 영어로(제자리). 영어 계정 · 태블릿 꼴만 부른다."""
+    # 시공일 없음 — 머리 · 주소 칸 글을 "시공 미정"('Install' + 'To do')이 아니라 'Install: not set' 한 덩이로(사장님 답 261)
+    sheet["construction_none"] = sheet.get("construction_label") == "미정"
     sheet["construction_label"] = _md_words(sheet.get("construction_label"))
     if sheet.get("item_cancel_tag"):
         sheet["item_cancel_tag"] = cancel_tag(cancel_names(sd), EN)
