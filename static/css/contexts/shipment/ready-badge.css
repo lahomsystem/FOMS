@@ -1,0 +1,156 @@
+/* =============================================================
+   출고 준비 상태 — 배지 · 줄 왼쪽 띠 · 세부 창 '준비' 칸(단계 띠 · 공정 넷 · 까닭/마감/패킹/출발 줄)
+   설계서 docs/specs/2026-12-03-mobile-shipment-my-schedule_SPEC.md §3 · §4 · §5, 목업 docs/design/mockups/mobile-shipment-schedule-bc.html
+   ------------------------------------------------------------
+   색(준비 다섯 + 도면 늦음 — 바탕 / 글자 / 띠)은 목업 색 계열을 지키되 사장님 상태 배지 기준(2026-11-13)으로 재서 골랐다:
+   바탕끼리 · 띠끼리 15쌍 모두 ΔE2000 ≥ 10 · 적색약 · 녹색약 흉내 뒤 ≥ 6, 글자는 자기 바탕 위 4.5:1 이상, 무채색 없음.
+   '제작 완료' · '도면 늦음' 바탕은 옆 칸 시공시간 알약(오전 #dbeafe · 오후 #fde2ec)과도 같은 기준. 값을 바꾸면
+   tests/domains/test_shipment_pc_ready_column.py 가 다시 잰다(목업 값보다 이 기준이 앞선다).
+   자료 = foms/services/shipment/readiness.py, 마크업 = templates/shipment/partials/ready_marks.html · dashboard_main.html '준비' 칸.
+   스위치(FOMS_SHIP_PHONE_V2)를 켠 사람에게만 실린다(dashboard_main.html 링크 줄). 인라인 style 없음.
+   배지 · 단계 띠 · 상자 모양은 폰 · PC 공용(이 파일 위쪽), PC 표 줄 띠 · 칸 · 오른쪽 창 자리는 PC 문지기(마우스 · 992 이상) 안.
+   글자 크기 = calc(Npx * var(--foms-fs, 1)), 가장 작은 글자 13px — PC 는 80% 배율로 보므로 줄이지 않는다.
+   ============================================================= */
+:root {
+  --ship-rd-draw-bg: #e9d9ff;
+  --ship-rd-draw-fg: #5b21b6;
+  --ship-rd-draw-band: #782efc;
+  --ship-rd-make-bg: #ffe1c9;
+  --ship-rd-make-fg: #9a3412;
+  --ship-rd-make-band: #e75616;
+  --ship-rd-made-bg: #aac3e4;
+  --ship-rd-made-fg: #1e3a8a;
+  --ship-rd-made-band: #456ed1;
+  --ship-rd-ready-bg: #aee2a2;
+  --ship-rd-ready-fg: #065f46;
+  --ship-rd-ready-band: #1c9765;
+  --ship-rd-go-bg: #b2e7e6;
+  --ship-rd-go-fg: #155e75;
+  --ship-rd-go-band: #258ea4;
+  --ship-rd-late-bg: #efc1bd;
+  --ship-rd-late-fg: #991b1b;
+  --ship-rd-late-band: #d43b2e;
+}
+
+/* --- 상태마다 세 값(바탕 · 글자 · 띠)을 한 이름으로 --- */
+[data-ready="draw"], .ship-rb--draw, .ship-steps--draw { --ship-rd-bg: var(--ship-rd-draw-bg); --ship-rd-fg: var(--ship-rd-draw-fg); --ship-rd-band: var(--ship-rd-draw-band); }
+[data-ready="make"], .ship-rb--make, .ship-steps--make { --ship-rd-bg: var(--ship-rd-make-bg); --ship-rd-fg: var(--ship-rd-make-fg); --ship-rd-band: var(--ship-rd-make-band); }
+[data-ready="made"], .ship-rb--made, .ship-steps--made { --ship-rd-bg: var(--ship-rd-made-bg); --ship-rd-fg: var(--ship-rd-made-fg); --ship-rd-band: var(--ship-rd-made-band); }
+[data-ready="ready"], .ship-rb--ready, .ship-steps--ready { --ship-rd-bg: var(--ship-rd-ready-bg); --ship-rd-fg: var(--ship-rd-ready-fg); --ship-rd-band: var(--ship-rd-ready-band); }
+[data-ready="go"], .ship-rb--go, .ship-steps--go { --ship-rd-bg: var(--ship-rd-go-bg); --ship-rd-fg: var(--ship-rd-go-fg); --ship-rd-band: var(--ship-rd-go-band); }
+[data-ready="late"], .ship-rb--late, .ship-steps--late { --ship-rd-bg: var(--ship-rd-late-bg); --ship-rd-fg: var(--ship-rd-late-fg); --ship-rd-band: var(--ship-rd-late-band); }
+
+/* --- 준비 배지(목업 .rb) --- */
+.ship-rb {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--ship-rd-bg);
+  color: var(--ship-rd-fg);
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+/* --- 준비 단계 띠(목업 .steps — 폰 · PC 같은 그림) --- */
+.ship-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ship-steps__i {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 3px 7px;
+  border-radius: 8px;
+  text-align: center;
+}
+.ship-steps__bar { height: 6px; border-radius: 3px; background: #e3e6eb; }
+.ship-steps__t {
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--foms-text-tertiary, #5d6470);
+  word-break: keep-all;
+}
+.ship-steps .is-done .ship-steps__bar,
+.ship-steps .is-now .ship-steps__bar { background: var(--ship-rd-band); }
+.ship-steps .is-done .ship-steps__t { color: var(--foms-text-secondary, #4b525d); }
+.ship-steps .is-now { background: var(--ship-rd-bg); box-shadow: inset 0 0 0 1.5px var(--ship-rd-band); }
+.ship-steps .is-now .ship-steps__t { font-weight: 800; color: var(--ship-rd-fg); }
+
+/* --- 공정 넷(목업 .proc) — 작업 중 = 처음 안 끝난 칸 --- */
+.ship-proc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ship-proc__i {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 6px 0;
+  border: 1px solid var(--foms-border-subtle, #dde1e6);
+  border-radius: 8px;
+  background: var(--foms-surface-base, #fff);
+  font-size: calc(14px * var(--foms-fs, 1));
+  color: var(--foms-text-secondary, #4b525d);
+}
+.ship-proc__i b { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 800; }
+.ship-proc__i small { font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700; }
+.ship-proc__i.is-done b { color: var(--ship-rd-ready-fg); }
+.ship-proc__i.is-doing { border-color: var(--ship-rd-make-band); }
+.ship-proc__i.is-doing b { color: var(--ship-rd-make-fg); }
+.ship-proc__i.is-todo b { color: var(--foms-text-tertiary, #5d6470); }
+
+/* --- 까닭 · 마감 · 내가 할 일 · 패킹 · 출발 줄(목업 .rd-box) --- */
+.ship-rd__box {
+  display: grid;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--foms-surface-raised, #f7f8fa);
+}
+.ship-rd__line {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  font-size: calc(15px * var(--foms-fs, 1));
+}
+.ship-rd__k { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: var(--foms-text-tertiary, #5d6470); }
+.ship-rd__v { font-weight: 600; color: var(--foms-text-primary, #14171c); word-break: keep-all; overflow-wrap: anywhere; }
+.ship-rd__line--late .ship-rd__v { font-weight: 800; color: var(--ship-rd-late-fg); }
+/* 빠듯(마감 오늘 · 다음 영업일)은 세부 창 마감 줄만 주황(사장님 답 7) · 생산 보류 줄도 주황 */
+.ship-rd__line--soon .ship-rd__v,
+.ship-rd__line--hold .ship-rd__v { font-weight: 800; color: var(--ship-rd-make-fg); }
+.ship-rd__line--todo .ship-rd__k { color: var(--foms-interactive-primary, #3a4490); }
+.ship-rd__line--todo .ship-rd__v { font-weight: 800; }
+
+/* ---------- PC(마우스 · 992 이상) — 출고표 '준비' 칸 · 줄 왼쪽 띠 · 오른쪽 세부 창 ---------- */
+@media (min-width: 992px) and (pointer: fine) {
+  /* 줄 왼쪽 띠 = 첫 칸 안쪽 6px(목업 td.pc-no). 시공일 바뀜 점프 반짝임(:target · flash)은 그대로 둔다. */
+  #shipment-dashboard-table > tbody > tr.shipment-row[data-ready][data-order-id]:not(:target):not(.erp-ship-change-flash) > td[data-col-key="detail"]:first-child {
+    box-shadow: inset 6px 0 0 var(--ship-rd-band);
+  }
+  /* 세부 창이 열린 줄 — 띠 옆에 열림 표(카드 모양 pc-card-table.css 의 4px 검정)를 같이 */
+  #shipment-dashboard-table > tbody > tr.shipment-row.is-sheet-open[data-ready][data-order-id]:not(:target):not(.erp-ship-change-flash) > td[data-col-key="detail"]:first-child {
+    box-shadow: inset 6px 0 0 var(--ship-rd-band), inset 10px 0 0 var(--foms-text-primary, #14171c);
+  }
+  #shipment-dashboard-table > tbody > tr.shipment-row > td.shipment-ready-cell {
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  /* 표 글자는 80% 배율에서 rem 으로 커진다(15.75px) — 배지가 옆 시공시간 알약보다 작아 보이지 않게 15px(목업 PC 표 글자 값) */
+  #shipment-dashboard-table td.shipment-ready-cell .ship-rb {
+    min-height: 26px;
+    font-size: calc(15px * var(--foms-fs, 1));
+  }
+
+  /* 오른쪽 세부 창 '준비' 칸 */
+  .foms-pc-ship-drawer .ship-rd { gap: 10px; }
+}

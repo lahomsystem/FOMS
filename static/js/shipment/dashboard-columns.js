@@ -21,6 +21,9 @@
     spec:                 { defaultWidth: 106, minWidth: 70,  resizable: true },
     address:              { defaultWidth: 278, minWidth: 180, resizable: true, flexible: true },
     construction_time:    { defaultWidth: 150, minWidth: 140, resizable: true },
+    // '준비' 칸 — 스위치(FOMS_SHIP_PHONE_V2)를 켠 사람의 표에만 있다(설계서 2026-12-03-mobile-shipment §4.4). 저장 폭은 칸 열쇠로 읽어
+    // 옛 값이 그대로 산다. 기본 폭 = 가장 긴 배지 '출고 준비 완료'가 한 줄에 들어가는 폭.
+    ready:                { defaultWidth: 132, minWidth: 112, resizable: true },
     drawing_managers:     { defaultWidth: 170, minWidth: 150, resizable: true },
     construction_workers: { defaultWidth: 170, minWidth: 150, resizable: true },
     manager:              { defaultWidth: 95,  minWidth: 95,  resizable: true }

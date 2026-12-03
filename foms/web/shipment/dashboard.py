@@ -38,6 +38,9 @@ from foms.services.shipment_dashboard_helpers import (
 )
 from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet, pc_card_rows
 from foms.services.shipment.separate_install import judge_order, known_names, separate_map, sheet_item_marks
+from foms.services.shipment.readiness import READY_MAKE, attach_ship_readiness, is_outsourced, ready_detail, ship_readiness
+from foms.services.production.part_marks_query import order_marks
+from foms.services.production_read_model import fetch_production_current_run_ids
 from foms.services.erp_shipment_settings import (
     load_erp_shipment_settings,
     normalize_erp_shipment_workers,
@@ -55,6 +58,7 @@ from foms.services.common.erp_shell_http import (
 from foms.services.common.ept_b7_profile import apply_ept_b7_render_headers
 from foms.services.feature_flags import (
     is_mobile_v2_shell,
+    is_ship_phone_v2_enabled,
     resolve_shell_variant_cached,
     wants_mobile_width_surfaces,
     wants_wide_viewport_surfaces,
@@ -736,6 +740,17 @@ def erp_shipment_dashboard():
     )
     ship_force_pc_table = request.args.get('ship_pc_table') == '1'
     ship_omit_pc_table = mobile_v2_active and not wants_wide_viewport_surfaces() and not ship_force_pc_table
+    # PC 출고표 '준비' 칸 · 줄 왼쪽 띠(설계서 2026-12-03-mobile-shipment-my-schedule §4.4 · ② 단계) — 사람 번호 스위치를 켠 사람의
+    # PC 표에만. 판정은 이미 읽은 줄 칸에서(쿼리 0). 끈 사람 · 폰(PC 표 생략)은 붙이지 않는다 — 화면 · 쿼리 모두 지금 그대로.
+    # 캐시 두 조각(panel_aggregates · derived)은 날짜 칸 숫자만 담고 이 값을 담지 않아 지문에 넣지 않는다.
+    ship_ready_col = (not ship_omit_pc_table) and is_ship_phone_v2_enabled(getattr(current_user, 'id', None))
+    if ship_ready_col:
+        attach_ship_readiness(
+            rows, today=today_kst,
+            target_date=selected_date if use_single_day else None,
+            date_from=date_from if use_range else None,
+            date_to=date_to if use_range else None,
+        )
 
     # ── 시공일 변경 알림(T4/T5) — 정렬 **후**, 캐시 **밖**.
     # 캐시 밖인 이유: 위 두 슬라이스(panel_aggregates / shipment_panel_derived_template_payloads)
@@ -853,12 +868,43 @@ def erp_shipment_dashboard():
         ship_omit_pc_table=ship_omit_pc_table,
         ship_pc_table_src=ship_pc_table_src,
         ship_as_rec_rows=ship_as_rec_rows,
+        # PC 출고표 '준비' 칸(스위치 FOMS_SHIP_PHONE_V2 를 켠 사람만) — 줄마다 r.ship_ready.
+        ship_ready_col=ship_ready_col,
     )
     _render_ms = (time.perf_counter() - _t0) * 1000.0
     response = make_response(_body)
     apply_erp_shell_fragment_headers(response, request)
     apply_ept_b7_render_headers(response, route_id="erp_shipment_dashboard", render_ms=_render_ms)
     return response
+
+
+def _sales_owner(order, user) -> bool:
+    """보는 사람이 그 주문 영업인가 — 세부 창 '내가 할 일' 줄(설계서 2026-12-03-mobile-shipment §4.1 "그 주문 영업에게만").
+
+    영업팀(실측 포함) 사람이고 주문 영업 담당 판정(``is_order_related_to_user`` 영업 범위)에 맞을 때만. 쿼리 0.
+    """
+    team = str(getattr(user, 'team', '') or '').strip().upper()
+    return team in ('SALES', 'MEASURE') and is_order_related_to_user(order, user, scope='sales')
+
+
+def _sheet_ready_view(db, order, user, target_date: str, sheet_sep) -> dict | None:
+    """PC 오른쪽 세부 창 '준비' 칸(설계서 2026-12-03-mobile-shipment-my-schedule §4.4) — 없으면 None(칸을 안 그린다).
+
+    ``?face=pc``(pc-ship-sheet.js 가 붙인다)이고 스위치를 켠 사람만 — 태블릿 서랍 · 끈 사람은 지금 그대로(쿼리도 그대로).
+    제작 중 주문만 표를 더 읽는다: 공정 표시 줄 1 · 생산 회차 1(장 단위 "재단 3/5" · 회차 없으면 '제작 대기').
+    """
+    if request.args.get('face') != 'pc' or not is_ship_phone_v2_enabled(getattr(user, 'id', None)):
+        return None
+    today = get_today_kst()
+    ready = ship_readiness(order, day=target_date or None, today=today, outsourced=is_outsourced(sheet_sep))
+    if ready is None:
+        return None
+    marks, has_run = [], False
+    if ready['step'] == READY_MAKE:
+        marks = order_marks(db, order.id)
+        has_run = order.id in fetch_production_current_run_ids(db, [order])
+    return ready_detail(order, marks, has_run, today=today, ready=ready, day=target_date or None,
+                        mine=_sales_owner(order, user))
 
 
 @erp_shipment_page_bp.route('/shipment/tablet-sheet/<int:order_id>')
@@ -952,6 +998,8 @@ def erp_shipment_tablet_sheet(order_id):
         can_edit_shipment=can_edit_shipment(current_user),
         # 머리 상차 줄(설계서 2026-11-23 §4-15) — 2공장 장이 섞인 주문만, 그 밖 None(지금 머리 그대로). 쿼리 0.
         load_text=shipment_load_text(sd),
+        # PC 세부 창 '준비' 칸(face=pc · 스위치 켠 사람) — 태블릿 서랍 · 끈 사람은 None(지금 서랍 그대로).
+        ready_view=_sheet_ready_view(db, order, current_user, target_date, sheet_sep),
     ))
     apply_erp_shell_fragment_headers(response, request)
     return response
