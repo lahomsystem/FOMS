@@ -213,3 +213,13 @@ def test_alarm_script_stays_inside_its_file_rule():
 
     src = (Path(__file__).resolve().parents[2] / FLOOR).read_text(encoding="utf-8")
     assert len(src.splitlines()) <= 250 and "overlayWords" in src and FLOOR_DRIVER  # 파일 규칙(test_floor_alarm_js) 안에서
+
+
+def test_english_factory_move_alarm_names_the_factory_like_the_screen():
+    """공장 옮김 알람의 공장 이름은 영어 생산 화면과 같은 글(사장님 답 274 — "Factory 2"로 맞추기). 한글 알람은 그대로."""
+    from foms.services.production import floor_alarm_text as text
+
+    scene = text.Scene(customer="정하늘", when="11/30 시공", numbers=(2,), actor="박반장", part="cut")
+    title, body = text.stop_factory(scene, factory=2, lang="en")
+    assert title == "Stop — moved to Factory 2" and body.endswith("This drawing is made at Factory 2.")
+    assert text.stop_factory(scene, factory=2)[0] == "멈추세요 — 2공장으로 옮겨졌어요"

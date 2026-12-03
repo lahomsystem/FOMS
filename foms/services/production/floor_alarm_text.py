@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from typing import Any, Iterable, Optional
 
 from foms.services.production.factory_constants import factory_label
-from foms.services.production.lang import EN, KO, t
+from foms.services.production.lang import EN, KO, t, tr_text
 from foms.services.production.part_constants import PRODUCTION_PART_KEYS, PRODUCTION_PART_LABELS
 from foms.services.production.part_mark_rules import subject_particle, toward_particle
 
@@ -276,8 +276,8 @@ def stop_cancelled(scene: Scene, *, item: bool = False, lang: str = KO) -> tuple
 
 def stop_factory(scene: Scene, *, factory: Any, lang: str = KO) -> tuple[str, str]:
     """#11 다른 공장으로 옮겨짐."""
-    if lang == EN:  # 공장 이름은 두 말 다 그대로(설계서 §2-2)
-        label = factory_label(factory)
+    if lang == EN:  # 공장 이름은 영어 생산 화면과 같은 글('Factory 2' — 사장님 답 274 "Factory 2"로 맞추기)
+        label = tr_text(factory_label(factory), EN)
         return t("멈추세요 — {factory}로 옮겨졌어요", EN, factory=label), f"{_where_en(scene)}\n{t('{factory}에서 작업하는 도면이에요.', EN, factory=label)}"
     label = factory_label(factory)
     return f"멈추세요 — {toward_particle(label)} 옮겨졌어요", f"{_where(scene)}\n{label}에서 작업하는 도면이에요."
