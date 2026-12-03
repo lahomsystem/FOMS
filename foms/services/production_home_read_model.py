@@ -25,7 +25,7 @@ from foms.services.production.change_more import attach_change_lines
 from foms.services.production.drawing_arrival import LATE as DEADLINE_LATE
 from foms.services.production.drawing_arrival import arrival_line, attach_drawing_arrival
 from foms.services.production.home_scope import production_home_mine_only
-from foms.services.production.lang import KO, t
+from foms.services.production.lang import EN, KO, t
 from foms.services.production.part_card_state import order_block
 from foms.services.production.ship_dates import (
     PAST_DAYS, PRE_MEASURE_STAGES, SHIP_LOAD, live_condition, loading_day, pre_measure_condition, row_due, ship_fields,
@@ -331,7 +331,7 @@ def _due_sort_key(row: dict[str, Any]) -> tuple[int, str, int]:
     return (0, day.isoformat(), int(row.get('id') or 0)) if day else (1, '', int(row.get('id') or 0))
 
 
-def production_home_step_queues(rows: list[dict[str, Any]], today: datetime.date | None = None) -> dict[str, Any]:
+def production_home_step_queues(rows: list[dict[str, Any]], today: datetime.date | None = None, lang: str = KO) -> dict[str, Any]:
     """탭 "내 공정"(안 3): 공정 4탭, 그 공정이 첫 미완인 제작 중 주문만 줄로. 일의 양은 안 보인다(D11).
 
     위 안내의 ``deadline_missed`` = 도면 마감이 지났는데 아직 안 내려온 집(기준 출고일 ≥ 오늘만 — 이미 지난 옛 주문은
@@ -369,7 +369,11 @@ def production_home_step_queues(rows: list[dict[str, Any]], today: datetime.date
                                                            if not r.get('hold_active') and not r.get('revise_block')]
         q['incoming_label'] = '제작 대기' if prev is None else f"{prev['label']} 중"
         prev = q
-    return {'queues': queues, 'waiting': len(waiting_rows), 'finished': finished, 'deadline_missed': missed}
+    out = {'queues': queues, 'waiting': len(waiting_rows), 'finished': finished, 'deadline_missed': missed}
+    if lang == EN:  # 영어 계정만 — 그릴 줄을 영어 사본으로(원래 행 그대로, 설계서 2026-12-03 §4-3). 늦게 읽어 서로 부르는 고리를 피한다
+        from foms.services.production.lang_tabs import localize_step_queues  # noqa: PLC0415
+        localize_step_queues(out, today)
+    return out
 
 
 def production_home_counts(rows: list[dict[str, Any]], tombstone_count: int = 0) -> dict[str, int]:

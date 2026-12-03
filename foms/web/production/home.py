@@ -76,7 +76,7 @@ PANEL_HEADER = 'X-FOMS-HOME-PANEL'
 #: 사장님 "작업 시작하면 내 공정에 바로 반영"). 화면과 같은 행 · 같은 묘비로 세고 템플릿을 그리지 않는다.
 COUNTS_VIEW = 'counts'
 from foms.web.auth import login_required
-from foms.web.production.blueprint import bind_production_lang, erp_production_page_bp
+from foms.web.production.blueprint import bind_production_lang, bound_production_lang, erp_production_page_bp
 from foms.web.production.home_flow import (FLOW_TABS, PARTS_TAB_MODES, counts_view_flow, flow_counts, flow_door, flow_tab,
                                            flow_view, pc_sheet_open_part, resolve_home_tab, screen_marks, tablet_part_surface,
                                            wide_marks)
@@ -251,7 +251,7 @@ def _step_panel_response(db, tab: str, surface: bool, rows: list, flags: dict, u
     """
     door = tab == 'steps' and surface and wants_wide_viewport_surfaces()
     order = parse_step_order(request.args.get('order')) if door else None
-    queues = production_home_step_queues(rows) if door else None
+    queues = production_home_step_queues(rows, lang=bound_production_lang()) if door else None  # 판 하나 조각도 그 계정 언어
     _attach_step_confirm(db, queues, flags, user)  # [끝] 확인 창 자료(+1, 판 하나 조각도 다 그릴 때와 같은 단추)
     panel = step_panel_for(queues, request.args.get('step') or '', order) if door else None
     if panel is None:
@@ -411,7 +411,7 @@ def erp_production_home():
         attach_pc_inbox(changes, rows)
     if tab == 'all':
         production_home_attach_change_by(db, rows)
-    queues = production_home_step_queues(rows, today) if tab == 'steps' else None
+    queues = production_home_step_queues(rows, today, lang) if tab == 'steps' else None
     _attach_step_confirm(db, queues, flags, user)  # '내 공정' [끝] 확인 창 자료(도면 있는 줄만 묻는다, 2026-11-25)
     # 셸 조각(레일 · 아래 메뉴에서 온 view=fragment): 몸통 + 이 화면 CSS · 스크립트(다른 탭 조각과 같은 꼴, 11-14).
     template_name = ('production/partials/home_fragment.html' if wants_erp_shell_tab_body(request)
@@ -429,7 +429,7 @@ def erp_production_home():
         changes=changes,
         queues=queues,
         **_step_panel_screen(tab, surface, queues),
-        **defect_screen(db, user, tab, rows, today, scene=scene['on'], partner_org=partner_org, can_act=flags['can_act']),  # '불량' 탭 · 숫자 · 처리 단추(스위치 켬만)
+        **defect_screen(db, user, tab, rows, today, scene=scene['on'], partner_org=partner_org, can_act=flags['can_act'], lang=lang),  # '불량' 탭 · 숫자 · 처리 단추(스위치 켬만)
         **flags,
         today_label=f"{today.month}월 {today.day}일 ({'월화수목금토일'[today.weekday()]})",
         factory_now=scene['label'],
