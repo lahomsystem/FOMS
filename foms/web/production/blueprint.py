@@ -13,7 +13,7 @@ from typing import Any
 
 from flask import Blueprint, g, has_request_context
 
-from foms.services.production.lang import KO, raw_attr, raw_text, script_words, t, tr_html, user_lang
+from foms.services.production.lang import CARD_SCOPE, KO, raw_attr, raw_text, script_words, t, tr_html, user_lang
 from foms.services.production.home_scope import production_home_mine_only
 from foms.services.production.lang import enabled as lang_enabled
 from foms.services.production.nav_target import production_nav_href
@@ -93,6 +93,13 @@ def _production_tr_html(html: Any) -> Any:
     """틀 조각 통째 바꾸기 거르개 — ``{% filter tr_html %}…{% endfilter %}``(도면 판 · 작업 중 · 내 공정 · 창, 원문을 단언하는 기존 시험이
     많은 틀). 영어일 때만 글 조각 · 읽기 글 칸을 표로 바꾸고 한글은 받은 그대로(:func:`~foms.services.production.lang.tr_html`)."""
     return tr_html(html, bound_production_lang())
+
+
+@erp_production_page_bp.app_template_filter('tr_card')
+def _production_tr_card(html: Any) -> Any:
+    """도면 카드 좁은 줄 거르개 — ``{% filter tr_card %}``(시공일 줄 · 작은 공정 줄). 영어면 카드 줄 전용 열쇠(:data:`CARD_SCOPE` — 사장님 답 262
+    "공정 이름만 줄임")를 먼저 보고 없으면 보통 열쇠, 한글은 받은 그대로."""
+    return tr_html(html, bound_production_lang(), CARD_SCOPE)
 
 
 @erp_production_page_bp.app_template_global('no_tr')

@@ -34,7 +34,8 @@
     알림 줄(parts-modal.js) · 크게 보기 아래 글(parts-viewer.js)은 이 글을 그대로 베낀다. 엣지 카드(c.color)는 색을 맨 위 이름표에 크게 쓰고
     품목 줄에서는 숨긴다(.pp-item__c hidden — 화면에는 안 보이고 베끼는 글에는 그대로 "치수 · 색 · 품목 이름", 색이 둘이면 둘 다). -#}
 {% macro pp_card(c, pb, is_cut, sfx='') -%}
-{#- 영어: 품목 줄의 치수 · 색(숨은 칸 포함) · 품목 이름 = 사람 글 표지 칸(|no_tr — 원문 줄은 그대로, 한글은 값 그대로) -#}
+{#- 영어: 품목 줄의 치수 · 색(숨은 칸 포함) · 품목 이름 = 사람 글 표지 칸(|no_tr — 원문 줄은 그대로, 한글은 값 그대로) 
+    시공일 줄 · 작은 공정 줄은 영어에서 카드 줄 낱말(tr_card — Cut · Edge · Asm · Insp · Tom. · Changed, 사장님 답 262) -#}
 {%- if prod_lang() == 'en' %}{% set c = dict(c, item_spec=c.item_spec | no_tr, item_color=c.item_color | no_tr, item_label=c.item_label | no_tr, color=(dict(c.color, text=c.color.text | no_tr) if c.color and c.color.text else c.color)) %}{% endif -%}
 <article class="pp-card{% if c.state == 'need' and c.in_need %} is-mine{% elif c.state in ('done', 'basic', 'hand') %} is-done{% elif c.taken_by_other and pb.mine %} is-other{% endif %}{% if pp_focus and c.order_id == pp_focus %} is-focus{% endif %}"
                data-pp-card data-order-id="{{ c.order_id }}" data-key="{{ c.key }}" data-no="{{ c.no }}" data-of="{{ c.of }}"
@@ -75,11 +76,11 @@
             품목 하나만 확정 뒤 취소된 주문(c.cancel_tag, 사장님 2026-12-02 답 204)은 그 뒤에 같은 꼴 "화장대 취소" — 확인과 상관없이 늘, 장마다(다시 시작
             카드에도 — 단추 글과 다른 말이다). 품목 취소 줄은 카드 바뀜 글에서 뺀다(part_board.build_card — "바뀜"을 또 붙이지 않는다) -#}
         {%- set act = pp_act(c, pb, is_cut) -%}
-        {%- set said_below = c.block and c.chg_text == c.block.text and ('pp-st-' ~ c.block.kind) in act -%}
-        <div class="pp-duerow">{{ fph_due(c) }}{% if c.rework %}<em class="pp-chg">수정 제작</em>{% elif c.restart %}{% if c.restart_chg %}<em class="pp-chg">{{ c.restart_chg }}</em>{% endif %}{% elif c.has_changes and not said_below %}<em class="pp-chg">{{ c.chg_text or '바뀜' }}</em>{% endif %}{% if c.cancel_tag %}<em class="pp-chg">{{ c.cancel_tag }}</em>{% endif %}</div>
+        {%- set said_below = c.block and c.chg_text == c.block.text and ('pp-st-' ~ c.block.kind) in act -%}{% filter tr_card -%}
+        <div class="pp-duerow">{{ fph_due(c) }}{% if c.rework %}<em class="pp-chg">수정 제작</em>{% elif c.restart %}{% if c.restart_chg %}<em class="pp-chg">{{ c.restart_chg }}</em>{% endif %}{% elif c.has_changes and not said_below %}<em class="pp-chg">{{ c.chg_text or '바뀜' }}</em>{% endif %}{% if c.cancel_tag %}<em class="pp-chg">{{ c.cancel_tag }}</em>{% endif %}</div>{% endfilter %}
         <span class="fph-dr__pr pp-item">{% if c.item_spec %}{{ c.item_spec }} · {% endif %}{% if c.color %}{% if c.color.text %}<span class="pp-item__c" hidden>{{ c.color.text }} · </span>{% endif %}{% elif c.item_color %}{{ c.item_color }} · {% endif %}{{ c.item_label or '품목 없음' }}</span>
-        {% if c.replaced %}<span class="pp-replaced">{{ c.replaced.label }}</span>{% endif %}
-        <span class="fph-dr__by pp-by{% if c.tag %} has-tag{% endif %}">{% for o in c.others %}<span class="fph-by pp-w-{{ o.tone }}" data-pp-other="{{ o.part }}"><i>{{ o.label }}</i> {{ o.word }}</span>{% endfor %}{{ pp_tag(c) }}</span>
+        {% if c.replaced %}<span class="pp-replaced">{{ c.replaced.label }}</span>{% endif %}{% filter tr_card %}
+        <span class="fph-dr__by pp-by{% if c.tag %} has-tag{% endif %}">{% for o in c.others %}<span class="fph-by pp-w-{{ o.tone }}" data-pp-other="{{ o.part }}"><i>{{ o.label }}</i> {{ o.word }}</span>{% endfor %}{{ pp_tag(c) }}</span>{% endfilter %}
         {%- set req_opts = (pb.req_opts or {}).get(c.order_id) %}{% if req_opts and not c.order_card and not (c.order_block and c.order_block.kind == 'revise') and req_opts | selectattr('no', 'equalto', c.no) | list %}
         {#- [도면 수정 요청](설계서 2026-11-25 §2-4 · N3) 표 — 단추는 카드가 아니라 크게 보기 아래 줄에 있다(UI 평가 G5, 사장님 2026-11-29 "크게 보기
            아래 줄" — 카드 키 44px 줄임). 카드엔 보이지 않는 표(.pp-req)만: 이 표가 있고 숨지 않은 장에서만 아래 줄 단추(home_parts_overlays.html
@@ -232,9 +233,9 @@
           {% if c.is_image %}<span class="pp-img"><img class="pp-thumb" src="{{ url_for('erp_production_page.erp_production_part_thumb', order_id=c.order_id, key=c.key) }}" loading="lazy" decoding="async" alt=""></span>
           {% else %}<span class="pp-img pp-file"><b>{{ (c.filename or c.key).rsplit('.', 1)[-1] | upper }}</b><span{{ no_tr(c.filename) }}>{{ c.filename or '파일' }}</span></span>{% endif %}
           <a class="pp-ln pp-sheetlink" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=c.order_id) }}" aria-label="{{ c.customer_name }} #{{ c.order_id }} 작업 시트 열기 · 도면 {{ c.no }}/{{ c.of }}"><span class="fph-dr__nm"><b{{ no_tr() }}>{{ c.customer_name }}</b> <small>#{{ c.order_id }}</small><span class="pp-go" aria-hidden="true">›</span></span><span class="pp-no">도면 {{ c.no }}/{{ c.of }}</span></a>
-          <div class="pp-duerow">{{ fph_due(c) }}{% if c.has_changes %}<em class="pp-chg">{{ c.chg_text or '바뀜' }}</em>{% endif %}</div>
+          {% filter tr_card %}<div class="pp-duerow">{{ fph_due(c) }}{% if c.has_changes %}<em class="pp-chg">{{ c.chg_text or '바뀜' }}</em>{% endif %}</div>{% endfilter %}
           <span class="fph-dr__pr pp-item">{% if c.item_spec %}{{ c.item_spec }} · {% endif %}{% if c.color %}{% if c.color.text %}<span class="pp-item__c" hidden>{{ c.color.text }} · </span>{% endif %}{% elif c.item_color %}{{ c.item_color }} · {% endif %}{{ c.item_label or '품목 없음' }}</span>
-          <span class="fph-dr__by pp-by">{% for o in c.others %}<span class="fph-by pp-w-{{ o.tone }}" data-pp-other="{{ o.part }}"><i>{{ o.label }}</i> {{ o.word }}</span>{% endfor %}</span>
+          {% filter tr_card %}<span class="fph-dr__by pp-by">{% for o in c.others %}<span class="fph-by pp-w-{{ o.tone }}" data-pp-other="{{ o.part }}"><i>{{ o.label }}</i> {{ o.word }}</span>{% endfor %}</span>{% endfilter %}
           <div class="pp-actbox"><p class="pp-why" id="pp-why-{{ c.order_id }}-{{ c.no }}" role="status" hidden></p><button type="button" class="fph-wi pp-act pp-elsewhere-note" aria-disabled="true" aria-describedby="pp-why-{{ c.order_id }}-{{ c.no }}" data-pp-why="{{ c.elsewhere.why }}">{{ c.elsewhere.chip | factory_chips }} <span data-pp-elsewhere-text>{{ c.elsewhere.text }}</span></button></div>
         </article>
         {% endfor %}

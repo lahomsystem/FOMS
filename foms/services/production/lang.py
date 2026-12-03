@@ -171,7 +171,8 @@ def script_words(lang: str) -> Optional[dict[str, Any]]:
 # 스크립트가 그린 조각은 같은 규칙의 JS(foms-production-stylus-tap.js FomsProdLang.tree)가 바꾼다.
 HANGUL_RE = re.compile(r"[가-힣]")
 _PART = "(?:재단|엣지|조립|검수)"
-_ITEM = rf"{_PART}(?:\([^()]*\))?(?: \d+장)?"
+#: 공정 이름 줄 한 칸 — 한글 이름, 또는 스크립트가 영어 카드에서 읽어 이은 영어 이름(카드 줄은 줄인 이름 — 답 262)
+_ITEM = rf"(?:{_PART}|Cutting|Edging|Assembly|Inspection|Cut|Edge|Asm|Insp)(?:\([^()]*\))?(?: \d+장)?"
 #: 자리 이름 → 받는 글. 여기 없는 자리(name · who · at …)는 아무 글. ``parts`` = 공정 이름 줄("엣지 · 조립" · "엣지(박엣지 작업 중) · 조립(담당 미정)" ·
 #: "엣지 1장 · 검수 2장"), ``day`` = 날 글("내일 12/4 (금)" · 이미 바뀐 "Tomorrow 12/4 (Fri)" — 스크립트가 카드 글을 읽어 이어 붙인다).
 SLOT_PATTERNS: dict[str, str] = {"part": "재단|엣지|조립|검수", "n": r"\d+", "x": r"\d+", "md": r"\d{1,2}/\d{1,2}",
@@ -185,6 +186,9 @@ WORD_SLOTS = ("part", "wd", "word", "state", "rel", "k")
 HUMAN_SLOTS = ("name", "who", "names", "item", "reason", "at", "no")
 #: 이름을 모를 때 이름 자리에 넣는 우리 글(parts-modal · part_mark_rules).
 PLACEHOLDER_NAMES = ("다른 사람", "그 사람")
+#: 도면 카드 좁은 줄(시공일 줄 · 작은 공정 줄) 전용 열쇠 머리 — 이 머리를 붙인 열쇠가 먼저 맞는다(사장님 답 262 "나 · 공정 이름만 줄임":
+#: 재단 = Cut · 내일 = Tom. · 시공일 바뀜 = Changed). 카드 밖 글 · 읽기 글 칸은 보통 열쇠(Cutting · Tomorrow) 그대로. 틀 거르개 ``tr_card``.
+CARD_SCOPE = "카드 줄: "
 #: 사람이 적은 글 칸 표지(표준 속성 — 글 조각 바꾸기 · 브라우저 자동 번역이 그 요소 안을 건너뛴다). 영어 화면에만 단다.
 RAW_ATTR = ' translate="no"'
 _TAG_RE = re.compile(r"(<[^<>]*>)")
@@ -284,36 +288,54 @@ def _find(core: str, split: bool = True) -> Optional[str]:
     return None
 
 
-def _lookup(core: str) -> Optional[str]:
-    """:func:`_find` + 기억(같은 조각은 한 번만 — 카드마다 같은 글이 되풀이된다). 표는 앱이 뜰 때 정해져 기억을 비울 일이 없다."""
-    if core not in _CACHE:
+def _lookup(core: str, scope: str = "") -> Optional[str]:
+    """:func:`_find` + 기억(같은 조각은 한 번만 — 카드마다 같은 글이 되풀이된다). 표는 앱이 뜰 때 정해져 기억을 비울 일이 없다.
+    ``scope``(예 :data:`CARD_SCOPE`)가 있으면 그 머리를 붙인 열쇠(꼭 같은 · 자리 꼴)를 먼저 보고, 없으면 보통 열쇠."""
+    key = scope + core
+    if key not in _CACHE:
         if len(_CACHE) > 20000:
             _CACHE.clear()
-        _CACHE[core] = _find(core)
-    return _CACHE[core]
+        _CACHE[key] = (_find_scoped(core, scope) if scope else None) or _find(core)
+    return _CACHE[key]
 
 
-def tr_text(text: str, lang: str = KO) -> str:
+def _find_scoped(core: str, scope: str) -> Optional[str]:
+    """좁은 칸 전용 열쇠만(머리 ``scope`` 가 붙은 열쇠 — 꼭 같은 열쇠 → 자리 꼴). 없으면 None(보통 열쇠로 넘긴다)."""
+    table, key = {**SCRIPT, **WORDS}, scope + core
+    if key in table:
+        return _pick(table[key], {})
+    for pattern, pkey, _needle in _patterns():
+        m = pattern.fullmatch(key) if pkey.startswith(scope) else None
+        if m is not None:
+            return t(pkey, EN, **{name: _slot_value(name, value) for name, value in m.groupdict().items()})
+    return None
+
+
+def tr_text(text: str, lang: str = KO, scope: str = "") -> str:
     """화면 글 조각 하나 → 영어(앞뒤 빈칸 · 안 꺾이는 빈칸 그대로). 한글 · 한글이 없는 조각 · 표에 없는 조각은 받은 글 그대로.
 
     Args:
         text: 글 조각(태그 사이 글 · 읽기 글 칸 값).
         lang: ``'ko'`` · ``'en'``.
+        scope: 좁은 칸 전용 열쇠 머리(:data:`CARD_SCOPE` — 도면 카드 시공일 줄 · 공정 줄). 없으면 보통 열쇠만.
 
     Returns:
         바꾼 글.
     """
-    if lang != EN or not HANGUL_RE.search(text):
+    if lang != EN:
         return text
+    if not HANGUL_RE.search(text):  # 틀이 T() 로 이미 영어로 그린 낱말 — 좁은 칸 전용 꼭 같은 열쇠만('카드 줄: Loading' → 'Load')
+        entry = {**SCRIPT, **WORDS}.get(scope + text.strip()) if scope and text.strip() else None
+        return text.replace(text.strip(), _pick(entry, {})) if entry is not None else text
     core = text.strip()
-    found = _lookup(core.replace(" ", " "))
+    found = _lookup(core.replace(" ", " "), scope)
     if found is None:
         return text
     head, tail = text[:len(text) - len(text.lstrip())], text[len(text.rstrip()):]
     return f"{head}{found}{tail}"
 
 
-def tr_html(html: str, lang: str = KO) -> str:
+def tr_html(html: str, lang: str = KO, scope: str = "") -> str:
     """그린 HTML 의 글 조각 · 읽기 글 칸(aria-label · title · placeholder · 막힌 까닭 data-pp-why 들)을 표로 통째 바꾼다(영어만).
 
     ``translate="no"`` 표지(:func:`raw_attr` · :func:`raw_text`)가 달린 요소는 그 안 글 · 칸을 모두 건너뛴다 — 사람이 적은 글(이름 · 품목 ·
@@ -322,6 +344,7 @@ def tr_html(html: str, lang: str = KO) -> str:
     Args:
         html: 그린 HTML.
         lang: ``'ko'`` · ``'en'``.
+        scope: 좁은 칸 전용 열쇠 머리(:data:`CARD_SCOPE`) — 태그 사이 글에만(읽기 글 칸은 줄이지 않은 보통 글).
 
     Returns:
         바꾼 HTML(Markup 이면 Markup).
@@ -338,9 +361,9 @@ def tr_html(html: str, lang: str = KO) -> str:
     keep, depth = "", 0  # 표지 단 요소 이름 · 그 안 같은 이름 요소 깊이
     for i, part in enumerate(_TAG_RE.split(str(html))):
         if i % 2 == 0:  # 태그 사이 글
-            if not keep and HANGUL_RE.search(part):
+            if not keep and (HANGUL_RE.search(part) or (scope and part.strip())):
                 raw = html_lib.unescape(part)
-                done = tr_text(raw, EN)
+                done = tr_text(raw, EN, scope)
                 part = str(escape(done)) if done != raw else part
             out.append(part)
             continue
@@ -377,6 +400,6 @@ def raw_text(value: Any, lang: str = KO) -> Markup:
     return Markup(f"<span{RAW_ATTR}>") + escape(_NAME_TAIL_RE.sub(r" +\1", str(value))) + Markup("</span>")
 
 
-__all__ = ["EN", "HANGUL_RE", "HUMAN_SLOTS", "KO", "LANGS", "PLACEHOLDER_NAMES", "RAW_ATTR", "SLOT_PATTERNS", "SLOT_RE", "SWITCH_ENV",
+__all__ = ["CARD_SCOPE", "EN", "HANGUL_RE", "HUMAN_SLOTS", "KO", "LANGS", "PLACEHOLDER_NAMES", "RAW_ATTR", "SLOT_PATTERNS", "SLOT_RE", "SWITCH_ENV",
            "WORD_SLOTS", "column_value", "enabled", "fill", "inner", "normalize_lang", "raw_attr", "raw_text", "script_words", "stored_lang", "t",
            "tr_html", "tr_text", "user_lang"]

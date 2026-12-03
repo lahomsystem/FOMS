@@ -57,6 +57,7 @@ CASES = [
      "김가짜 #3 · All 3 drawings are done. Completing moves this order to Waiting for install."),
     ("붙박이장 · Tomorrow 12/4 (Fri) 출고", "붙박이장 · Shipping Tomorrow 12/4 (Fri)"),
     ("Shipping 13 · Loading 1 · 도면 나온 10건", "Shipping 13 · Loading 1 · 10 orders with drawings"),
+    ("Edge · Asm 미완료", "Not done: Edge · Asm"),  # 검수 판 막힘 칸 — 스크립트가 영어 카드 줄(줄인 이름, 답 262)에서 읽어 잇는다
 ]
 #: 표에 없는 조각 · 사람이 적은 글 — 영어 화면에서도 그대로.
 SAME = ["겨울바뀜", "화이트", "붙박이장", "표에 없는 글이에요", "W2400 × D620 × H2300", "12/3 (Thu)"]
@@ -181,3 +182,29 @@ def test_board_pages_unchanged_for_korean(client, board, monkeypatch):
     stored = {url: _norm(_get(client, who, url=url)) for who, url in _pages(lead, edge)}
     assert stored == off  # 스위치 꺼짐 — 계정 칸이 영어여도 바이트 그대로
     assert ">엣지 시작<" in off[f"{HOME}?tab=parts&day={_day(1)}"] and "출고일 2주" in off[f"{HOME}?tab=mine"]
+
+
+# --------------------------------------------------------------------------- #
+# 카드 좁은 줄 — 공정 이름만 줄임(사장님 답 262 "나 · 공정 이름만 줄임")
+# --------------------------------------------------------------------------- #
+def test_card_lines_use_short_words_only_inside_the_card_filter():
+    snippet = Markup('<div class="pp-duerow"><span class="fph-due"><i>시공</i><b>내일 12/4 (금)</b></span><em class="pp-chg">시공일 바뀜</em></div>'
+                     '<span class="fph-dr__by pp-by"><span class="fph-by" aria-label="재단 · 미정"><i>재단</i> 미정</span>'
+                     '<span class="fph-by"><i>조립</i> 조립 없음</span><span class="fph-by"><i>검수</i> 완료</span></span>')
+    card = tr_html(snippet, "en", lang.CARD_SCOPE)
+    for text in ("<i>Install</i>", "<b>Tom. 12/4 (Fri)</b>", ">Changed<", "<i>Cut</i> To do", "<i>Asm</i> No assembly", "<i>Insp</i> Done"):
+        assert text in card, text
+    assert 'aria-label="Cutting · To do"' in card  # 읽기 글 칸은 줄이지 않은 글
+    plain = tr_html(snippet, "en")  # 카드 밖(같은 글이 다른 자리) = 보통 열쇠
+    assert "<i>Cutting</i>" in plain and "Tomorrow 12/4 (Fri)" in plain and "Install date changed" in plain
+    assert tr_html(snippet, "ko", lang.CARD_SCOPE) is snippet  # 한글은 그대로
+
+
+def test_english_board_card_lines_are_short_and_buttons_are_not(client, board, monkeypatch):
+    monkeypatch.setenv(lang.SWITCH_ENV, "on")
+    _lead, edge, _ids = board
+    _set_lang(edge.id, "en")
+    html = _get(client, edge, url=f"{HOME}?tab=parts&day={_day(1)}")
+    lines = re.findall(r'<span class="fph-dr__by pp-by[^"]*">(.*?)</span>\s*\n', html)
+    assert lines and all("<i>Cut</i>" in ln and "Cutting" not in ln for ln in lines)  # 카드 작은 공정 줄 = 줄인 이름
+    assert "Tom. " in html and ">Start Edging<" in html and "Edging" in html.split('class="foms-prod-home__title"', 1)[1][:200]  # 카드 밖은 그대로

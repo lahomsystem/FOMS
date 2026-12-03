@@ -111,10 +111,12 @@
 {% endmacro %}
 {# 안 내려온 주문의 막힌 까닭 한 줄(설계서 2026-11-22-production-drawing-arrival-upgrade §4-4 · §4-5) — '도면 고치는 중 · 도면 장미래 · 영업 이하늘'.
    '담당 없음' 만 빨강(is-none). deadline=True(여러 날 장의 칸)면 앞에 '마감 M/D'(마감 상태 색). 값 = drawing_arrival.attach_drawing_arrival.
-   날짜 탭 기다림 칸 · 찾기 기다림 줄 셋째 줄 · PC 기다림 줄 ③ 칸이 같이 쓴다. #}
+   날짜 탭 기다림 칸 · 찾기 기다림 줄 셋째 줄 · PC 기다림 줄 ③ 칸이 같이 쓴다.
+   영어: 서버가 이미 영어로 지은 담당 조각('Drawing 장미래')만 표지 — 한글 조각('도면 장미래' — 도면 판 기다림 칸)은 글 조각 바꾸기가 머리말만
+   바꾸고 이름은 자리 값으로 둔다(표지를 달면 머리말까지 한글로 남았다). #}
 {% macro fph_why(r, deadline=False) -%}
 {%- if deadline and r.dw_deadline_md %}<span class="fph-dwst is-{{ r.dw_state }}">{{ T('마감 {md}', md=r.dw_deadline_md) }}</span> · {% endif -%}
-{%- if r.dw_blocker %}<b{% if r.dw_blocker.none %} class="is-none"{% endif %}>{{ T(r.dw_blocker.label) }}</b>{% for p in (r.dw_people.parts if r.dw_people else []) %} · <span{{ no_tr() }}>{{ p }}</span>{% endfor %}{% endif -%}
+{%- if r.dw_blocker %}<b{% if r.dw_blocker.none %} class="is-none"{% endif %}>{{ T(r.dw_blocker.label) }}</b>{% for p in (r.dw_people.parts if r.dw_people else []) %} · <span{{ no_tr(not p.startswith(('도면 ', '영업 '))) }}>{{ p }}</span>{% endfor %}{% endif -%}
 {%- endmacro %}
 {# 기다림 칸(도면·컨펌 기다림) = 작은 칸 + 둘째 줄 막힌 까닭 · 도면 담당 · 영업 담당(§5-2). 날짜 탭 장 · 파트 판이 같이 쓴다.
    실측 단계 "실측 전" 줄(r.home_pre, 사장님 2026-11-29 답 61 — foms/services/production/pre_measure.py)은 같은 꼴이되 링크가 아니다

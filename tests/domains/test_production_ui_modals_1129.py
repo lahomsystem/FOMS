@@ -323,6 +323,6 @@ def test_D14_꼴_싣는_차례_저장_중_잠금():
     assert order == sorted(order)
     for name, pin in (("parts-finish", "20261129t"), ("parts-near", "20261201a"), ("parts", "20261203k"), ("parts-modal", "20261203r")):  # 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195) · parts-near 11-29 n: R2 · parts 11-29 q: 일괄 단추 '모두'(D6 ①)
         assert f"foms-production-{name}.js') }}}}?v={pin}\" defer" in scripts, name
-    assert "parts.css') }}?v=20261202f" in (TPL / "home_styles.html").read_text(encoding="utf-8")
+    assert "parts.css') }}?v=20261203c" in (TPL / "home_styles.html").read_text(encoding="utf-8")
     for name in ("parts", "parts-modal", "parts-finish", "parts-near"):
         assert len((JS / f"foms-production-{name}.js").read_text(encoding="utf-8").splitlines()) < 300, name
