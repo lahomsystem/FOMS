@@ -113,7 +113,7 @@ def test_b1_late_line_css_is_red_and_tight_red_like_pc() -> None:
     assert ".is-tight > .fpc-st small { color: var(--fpc-danger-ink); }" in pc
     # 바뀐 줄 빨간 작은 글 규칙보다 뒤(같은 특이도에서 이긴다)
     assert css.index(".fph-dr.is-chg .fph-dr__sg small") < css.index("small.is-late, .fph-dr .fph-dr__sg small.is-tight")
-    assert "home.css') }}?v=20261203ph" in (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
+    assert "home.css') }}?v=20261203pi" in (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
 
 
 # --------------------------------------------------------------------------- #

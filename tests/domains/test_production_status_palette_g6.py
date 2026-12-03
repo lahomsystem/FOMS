@@ -230,6 +230,6 @@ def test_d12_pc_날짜_탭_띠_12px_글은_13_14px() -> None:
     assert "min-height: 48px;" in re.search(r"\n\.fph-sd \{([^}]*)\}", home).group(1)
     styles = (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
     sheet = (ROOT / "templates/production/sheet.html").read_text(encoding="utf-8")
-    for name, pin in (("home.css", "20261203ph"), ("parts.css", "20261203c"), ("pc.css", "20261203q")):  # home · parts 11-29 q: D6 ⑥ 꺾임
+    for name, pin in (("home.css", "20261203pi"), ("parts.css", "20261203c"), ("pc.css", "20261203q")):  # home · parts 11-29 q: D6 ⑥ 꺾임
         assert f"css/contexts/production/{name}') }}}}?v={pin}" in styles, name
     assert "css/contexts/production/sheet.css') }}?v=20261202q" in sheet and "css/contexts/production/pc.css') }}?v=20261203q" in sheet

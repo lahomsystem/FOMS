@@ -3,7 +3,7 @@
 답 201 로 '실측 전' 줄만 있는 날의 띠 막대에 연한 조각(``rect.is-m`` = ``--fph-wait-50``)이 생겼는데, 태블릿 띠 맨 아래 색 설명 줄
 (.fph-lg — "완료 · 작업 중 · 미정 · 안 온 도면")에는 그 색이 없었다 → 끝에 같은 색 점 + "실측 전"을 하나 더.
 색은 막대 조각과 같은 토큰, 글자 크기 · 칸 꼴은 그대로(칸이 좁으면 칸 사이에서만 꺾인다 — flex-wrap, 낱칸은 nowrap).
-home.css 핀 20261203ph.
+home.css 핀 20261203pi.
 
 대조군: PC · 폰 띠는 설명 줄이 없다(그대로 — test_production_flow_c2_screen 이 옛 원문과 바이트로 견준다), 설명 줄 앞 네 칸 그대로.
 이름은 모두 지어낸 값이다.
@@ -36,7 +36,7 @@ def test_pre_measure_swatch_uses_the_bar_piece_token():
     swatch = re.search(r"\n\.fph-lg \.is-m \{ background: ([^;]+); \}", HOME_CSS).group(1)
     piece = re.search(r"\n\.fph-sd__bar rect\.is-m \{ fill: ([^;]+); \}", HOME_CSS).group(1)
     assert swatch == piece == "var(--fph-wait-50)"  # 설명 칸 색 = 막대 연한 조각 색(새 색 없음)
-    assert "css/contexts/production/home.css') }}?v=20261203ph" in STYLES
+    assert "css/contexts/production/home.css') }}?v=20261203pi" in STYLES
 
 
 def test_control_legend_box_keeps_wrap_and_font():
