@@ -12,7 +12,7 @@
  * 여기 CHAIN 이나 dashboard_main.html 에 둔다(tests/contracts/test_shell_fragment_script_parity.py 가 강제).
  */
 (function () {
-  var SHIP_JS_V = '20261203b';
+  var SHIP_JS_V = '20261203x';
   var CHAIN = [
     '/static/js/shipment/image-export.js?v=' + SHIP_JS_V,
     '/static/js/shipment/dashboard-columns.js?v=' + SHIP_JS_V,
@@ -38,7 +38,7 @@
     // 태블릿 서랍 [저장]은 이 파일이 먼저 받아 표시만 저장한 뒤 지금 저장 길로 넘긴다. 문서 위임 싱글턴.
     '/static/js/shipment/ship-sep-items.js?v=20261203b',
     // PC(마우스) 표 줄 누름 세부 창(설계서 2026-11-23-pc-shipment-card-table §4.2) — 문서 위임 싱글턴. 시간 단추는 위 파일이 맡는다.
-    '/static/js/shipment/pc-ship-sheet.js?v=20261203b',
+    '/static/js/shipment/pc-ship-sheet.js?v=20261203x',
     // 출고 패킹 서랍(카드 [data-foms-packing-trigger]) — 예전엔 온전한 페이지(dashboard.html scripts 블록)만 실어
     // 다른 탭에서 셸 스왑으로 들어오면 단추가 죽었다(2026-11-18). 시공 탭 '출발 전 자재 확인'
     // (construction/partials/dashboard_body.html)과 같은 파일 · 같은 핀 — 둘 다 실려도 __FOMS_PACKING_BOUND 가 두 번째 실행을 막는다.

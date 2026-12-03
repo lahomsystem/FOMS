@@ -1,6 +1,6 @@
 {# 시공일 변경 알림 매크로(PC 행·태블릿 그리드 행·배정 시트 공용 SSOT). #}
 {% from 'shipment/partials/shipment_change_macros.html' import render_shipment_change_badge, render_shipment_change_banner %}
-{% from 'shipment/partials/separate_marks.html' import sep_marks %}
+{% from 'shipment/partials/separate_marks.html' import sep_marks %}{% from 'shipment/partials/ready_marks.html' import ready_badge %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/shipment-dashboard-columns.css') }}?v=20261201s">
 {# 날짜 버튼 띠 · 사람 색 모양(출고 · 시공 탭 공용, 설계서 §13 P13-1). #}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-tablet-day-strip.css') }}?v=20261122w">
@@ -11,7 +11,8 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/pc-ship-sheet.css') }}?v=20261123a">{% if rows|selectattr('shipment_load_text')|first is defined %}{# 상차 줄(설계서 2026-11-23 §4-15) 모양 — 2공장 장이 섞인 줄이 있을 때만 싣는다(없으면 조각 바이트 그대로). #}<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-split.css') }}?v=20261124c">{% endif %}
 {# 별도 시공(설계서 2026-12-03-separate-install-count §8 · §8.1) — 날짜 숫자 '별도 n' · 맨 끝 '별도 시공' 묶음 · 종류 배지 · 폰 카드 테두리.
    온전한 페이지와 셸 조각이 같이 싣는 이 자리에 둔다(셸 조각 FOUC 감사). 하루치 출고표 · PC 카드 CSS 뒤 — 같은 무게 규칙을 이긴다. #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/separate-install.css') }}?v=20261203b">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/separate-install.css') }}?v=20261203b">{% if ship_ready_col|default(false) %}{# 출고 준비 배지 · 줄 왼쪽 띠 · 세부 창 단계 띠(설계서 2026-12-03-mobile-shipment §5 — 스위치 켠 사람만 싣는다) #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/ready-badge.css') }}?v=20261203b">{% endif %}
 {# foms-kv-rollout: erp_mobile_shell → kv-copy.js #}
 <div class="erp-pro erp-mobile-shell erp-dashboard-shipment" data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
   {% if erp_mobile_v2_enabled %}
@@ -398,7 +399,7 @@
              (foms/services/shipment/tablet_day_sheet.py pc_card_rows — 태블릿 하루치 출고표와 같은 값)를 그리기만 한다.
              이름판(tablet-ship-assign.js)은 이 div 의 data-ship-people 을 읽는다. #}
           {% set _pc_rows = pc_card_rows if pc_card_rows is defined and pc_card_rows else none %}
-          {% set _pc_assign = (can_edit_shipment|default(false, true)) and not (shipment_freelancer_view|default(false, true)) %}
+          {% set _pc_assign = (can_edit_shipment|default(false, true)) and not (shipment_freelancer_view|default(false, true)) %}{% set _ready_col = ship_ready_col|default(false) %}{% set _ncol = 11 if _ready_col else 10 %}
           <div class="table-responsive shipment-table-wrapper"{% if _pc_rows %} data-ship-people='{{ ((tablet_day_sheet or {}).get('people') or [])|tojson }}' data-ship-can-assign="{{ 'true' if _pc_assign else 'false' }}"{% endif %}>
             <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/dashboard-table-extras.css') }}?v=20261202a">
             <table class="table table-sm table-hover align-middle shipment-table erp-mobile-card-table" id="shipment-dashboard-table"{% if _pc_rows %} data-ship-card="1"{% endif %}>
@@ -409,7 +410,8 @@
                 <col data-col-key="product">
                 <col data-col-key="spec">
                 <col data-col-key="address">
-                <col data-col-key="construction_time">
+                <col data-col-key="construction_time">{% if _ready_col %}
+                <col data-col-key="ready">{% endif %}
                 <col data-col-key="drawing_managers">
                 <col data-col-key="construction_workers">
                 <col data-col-key="manager">
@@ -422,7 +424,8 @@
                   <th class="shipment-product-cell" data-col-key="product">제품<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>
                   <th data-col-key="spec">규격(W/300)<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>
                   <th data-col-key="address">현장주소<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>
-                  <th data-col-key="construction_time">시공시간<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>
+                  <th data-col-key="construction_time">시공시간<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>{% if _ready_col %}
+                  <th data-col-key="ready">준비<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>{% endif %}
                   <th data-col-key="drawing_managers">도면담당자<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>
                   <th data-col-key="construction_workers">시공자<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>
                   <th data-col-key="manager">담당자<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>
@@ -533,7 +536,7 @@
                 {#- 맨 끝 '별도 시공' 묶음 머리(설계서 §8.1) — "별도 시공 3건 · 건수 제외 · 합계 25.0자", 잔여 · '배정 필요' 없음.
                     이 머리 줄은 PC 화면에선 숨지만(아래 틈 줄 글이 보인다) [이미지 저장] 그림에는 늘 싣는다(data-ship-sep-head — image-export.js). -#}
                 <tr class="shipment-grp-row shipment-grp-row--sep" data-team-color-index="-1" data-grp-key="sep" data-ship-sep-head aria-hidden="true">
-                  <td class="shipment-grp-cell" colspan="10">
+                  <td class="shipment-grp-cell" colspan="{{ _ncol }}">
                     <span class="shipment-grp-team">별도 시공 {{ _pc.count }}건 · 건수 제외</span>
                     <span class="shipment-grp-sum">합계 {{ '%.1f'|format(_pc.sep_units or 0) }}자</span>
                   </td>
@@ -541,7 +544,7 @@
                 {% else %}
                 {% set _gm = shipment_team_group_meta.get(worker_key) or {} %}
                 <tr class="shipment-grp-row" data-team-color-index="{{ ns.worker_index }}" data-grp-key="{{ _gcomposite }}" aria-hidden="true">
-                  <td class="shipment-grp-cell" colspan="10">
+                  <td class="shipment-grp-cell" colspan="{{ _ncol }}">
                     <span class="shipment-grp-team">{% if worker_key %}시공 {{ worker_key }}{% else %}미배정{% endif %}</span>
                     <span class="shipment-grp-sum">합계 {{ _gm.get('units', '0.0') }}자</span>
                     <span class="shipment-grp-count">{{ _gm.get('count', 0) }}건</span>
@@ -561,9 +564,9 @@
                    문서에 동시에 존재하므로 접두어를 달리해 중복 id 를 만들지 않는다. #}
                 {% if _pc and _pc.first %}
                 {% if _sep_row %}
-                <tr class="shipment-card-gap is-sep"><td colspan="10"><span class="shipment-card-gap__lbl">별도 시공 {{ _pc.count }}건 · 건수 제외 · 합계 {{ '%.1f'|format(_pc.sep_units or 0) }}자</span></td></tr>
+                <tr class="shipment-card-gap is-sep"><td colspan="{{ _ncol }}"><span class="shipment-card-gap__lbl">별도 시공 {{ _pc.count }}건 · 건수 제외 · 합계 {{ '%.1f'|format(_pc.sep_units or 0) }}자</span></td></tr>
                 {% else %}
-                <tr class="shipment-card-gap{% if _pc.miss %} is-miss{% endif %}"><td colspan="10">{% if _pc.miss %}<span class="shipment-card-gap__lbl">{% if _pc.as_miss %}AS · {% endif %}시공자 없음 {{ _pc.count }}건</span>{% endif %}</td></tr>
+                <tr class="shipment-card-gap{% if _pc.miss %} is-miss{% endif %}"><td colspan="{{ _ncol }}">{% if _pc.miss %}<span class="shipment-card-gap__lbl">{% if _pc.as_miss %}AS · {% endif %}시공자 없음 {{ _pc.count }}건</span>{% endif %}</td></tr>
                 {% endif %}
                 {% endif %}
                 <tr id="shipment-row-{{ r.id }}" data-order-id="{{ r.id }}" class="shipment-row{% if _sep_row %} shipment-row--sep{% endif %}"
@@ -571,7 +574,7 @@
                   data-foms-sheet-url="{{ url_for('erp_shipment_page.erp_shipment_tablet_sheet', order_id=r.id) }}"
                   data-as="{{ _as_int }}"
                   data-team-color-index="{{ ns.worker_index }}"
-                  data-manager="{{ (r.manager_name or '')|e }}">
+                  data-manager="{{ (r.manager_name or '')|e }}"{% if _ready_col and r.ship_ready %} data-ready="{{ r.ship_ready.key }}"{% endif %}>
                   <td data-col-key="detail" data-label="상세">
                     {% if _pc %}<span class="shipment-card-no">{{ _pc.no }}</span>{% endif %}
                     {% set _row_rec_cancel = can_edit_shipment|default(false) and r.shipment_as_recommendation_link %}
@@ -739,7 +742,8 @@
                       </li>
                     </ul>
                     {% if _row_as_too %}<small class="text-muted d-block" data-shipment-as-too>AS 방문도</small>{% endif %}
-                  </td>
+                  </td>{% if _ready_col %}{#- '준비' 칸(설계서 2026-12-03-mobile-shipment §4.4) — AS 줄 · 외주 시공 줄 · 단계를 모르는 줄은 빈칸. 그림에는 안 나간다. #}
+                  <td class="shipment-ready-cell" data-col-key="ready" data-label="준비">{% if r.ship_ready %}{{ ready_badge(r.ship_ready) }}{% endif %}</td>{% endif %}
                   <td class="shipment-field-cell" data-label="도면담당자">
                     <ul class="shipment-edit-list shipment-drawing-managers-list mb-0" data-order-id="{{ r.id }}"
                       data-field="drawing_managers" data-list-key="drawing_manager" data-storage-key="drawing_manager"
@@ -825,7 +829,7 @@
                 {% endfor %}
                 {% else %}
                 <tr>
-                  <td colspan="10" class="text-center text-muted py-4">데이터가 없습니다.</td>
+                  <td colspan="{{ _ncol }}" class="text-center text-muted py-4">데이터가 없습니다.</td>
                 </tr>
                 {% endif %}
               </tbody>

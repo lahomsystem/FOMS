@@ -8,7 +8,7 @@
    시간 단추 · AS 탭 기록 불러 붙이기 = static/js/shipment/tablet-ship-sheet.js. 금액은 싣지 않는다(D7).
    레이아웃 extends 없는 순수 본문 fragment, 인라인 style 없음. #}
 {# 시공일 변경 스트립 — PC 행·태블릿 그리드 행과 **같은 매크로**(생산 시트 선례와 같은 자리). #}
-{% from 'shipment/partials/shipment_change_macros.html' import render_shipment_change_badge %}
+{% from 'shipment/partials/shipment_change_macros.html' import render_shipment_change_badge %}{% from 'shipment/partials/ready_marks.html' import ready_section %}
 {# 입력은 라우트가 넘기는 can_edit_shipment(관리자 · CS · 출고팀, D31)일 때만 연다 — 그 밖은 읽기만. #}
 {% set _sheet_edit = can_edit_shipment|default(false, true) %}
 {% set _addr = order.address or '' %}
@@ -125,7 +125,8 @@
     <div class="foms-ship-sheet__k">주문서 시공 메모</div>
     <div class="foms-ship-sheet__text">{{ construction_note }}</div>
     {% endif %}
-  </section>
+  </section>{% if ready_view %}{# PC 세부 창 '준비' 칸(설계서 2026-12-03-mobile-shipment §4.4 — face=pc · 스위치 켠 사람만, 목업처럼 맨 끝) #}
+  {{ ready_section(ready_view) }}{% endif %}
 
   <div class="foms-ship-sheet__foot">
     <button type="button" class="foms-ship-sheet__btn" data-tablet-sheet-action="sheet-cancel">{{ '취소' if _sheet_edit else '닫기' }}</button>

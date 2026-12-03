@@ -262,8 +262,9 @@ def test_entry_chain_loads_new_files_with_pins_in_order() -> None:
     entry = ENTRY_JS.read_text(encoding="utf-8")
     pins = dict(re.findall(r"'/static/js/shipment/([a-z-]+\.js)\?v=(\d{8}[a-z])'", entry))
     assert pins["tablet-ship-assign-sep.js"] == pins["tablet-ship-assign.js"] == "20261203b"
-    assert pins["ship-sep-items.js"] == pins["pc-ship-sheet.js"] == "20261203b"
+    assert pins["ship-sep-items.js"] == "20261203b"
+    assert pins["pc-ship-sheet.js"] == "20261203x"  # 12-03 x: PC 세부 창 face=pc(출고 준비 칸 — test_shipment_pc_ready_column)
     assert entry.index("tablet-ship-assign-sep.js") < entry.index("tablet-ship-assign.js?")
     assert entry.index("ship-sep-items.js") < entry.index("pc-ship-sheet.js")
     scripts = (ROOT / "templates/shipment/partials/dashboard_scripts.html").read_text(encoding="utf-8")
-    assert "shipment-entry.js') }}?v=20261203q" in scripts and "SHIP_JS_V = '20261203b'" in entry
+    assert "shipment-entry.js') }}?v=20261203x" in scripts and "SHIP_JS_V = '20261203x'" in entry

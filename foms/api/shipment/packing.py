@@ -40,10 +40,12 @@ from foms.services.orders.order_mutation_policy import (
     POLICY_REGISTRY,
     evaluate_policy,
 )
-from foms.services.orders.drawing_confirm_partial import is_item_cancelled
 from foms.services.orders.revision import RevisionError, execute_order_mutation
 from foms.services.production.factory_constants import normalize_factory
 from foms.services.shipment import packing_factory as pf
+# 기본 목록(품목마다 3줄)은 서비스 순수 함수 — 출고 준비 상태(세부 창 "패킹 0/6")가 같은 목록으로 센다(설계서 2026-12-03-mobile-shipment §3).
+from foms.services.shipment.packing_items import PACKING_PART_SUFFIXES as _DERIVED_PART_SUFFIXES  # noqa: F401 — 옛 이름
+from foms.services.shipment.packing_items import derive_packing_items as _derive_packing_items
 from foms.services.shipment.packing_access import (
     PACKING_DENIED_MESSAGE,
     can_view_packing,
@@ -75,13 +77,6 @@ class _PackingNoChange(Exception):
         super().__init__("no change")
         self.data = data
 
-# 파생 기본 항목: (key 접미사, 라벨 접미사).
-_DERIVED_PART_SUFFIXES = (
-    ("body", "본체 패널"),
-    ("door", "도어"),
-    ("hardware", "철물"),
-)
-
 # 누락 신고 사유 화이트리스트(허용 값 외 요청은 400). None/"" 는 해제로 취급.
 _ALLOWED_ISSUES = frozenset({"missing", "damaged", "short"})
 
@@ -112,39 +107,6 @@ def _packing_edit_required(f: Callable[..., Any]) -> Callable[..., Any]:
         return f(*args, **kwargs)
 
     return wrapped
-
-
-def _derive_packing_items(sd: dict[str, Any]) -> list[dict[str, Any]]:
-    """``sd['items']``에서 기본 패킹 항목을 파생한다(제품별 3항).
-
-    Args:
-        sd: 주문 structured_data.
-
-    Returns:
-        제품마다 "본체 패널 / 도어 / 철물" 3개 행을 담은 리스트. items가
-        없으면 빈 리스트.
-    """
-    items = sd.get("items")
-    derived: list[dict[str, Any]] = []
-    if not isinstance(items, list):
-        return derived
-    for idx, item in enumerate(items):
-        if not isinstance(item, dict) or is_item_cancelled(item):  # 취소 품목은 포장 대상 아님
-            continue
-        name = (item.get("product_name") or item.get("name") or "").strip() or f"제품 {idx + 1}"
-        for suffix_key, suffix_label in _DERIVED_PART_SUFFIXES:
-            derived.append(
-                {
-                    "key": f"item{idx}_{suffix_key}",
-                    "label": f"{name} {suffix_label}",
-                    "qty": 1,
-                    "checked": False,
-                    "at": None,
-                    "by_name": None,
-                    "issue": None,
-                }
-            )
-    return derived
 
 
 def _load_packing_items(sd: dict[str, Any]) -> tuple[list[dict[str, Any]], bool]:

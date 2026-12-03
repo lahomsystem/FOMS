@@ -1,0 +1,27 @@
+{# 출고 준비 상태 그림(설계서 2026-12-03-mobile-shipment-my-schedule §3 · §4) — 배지 · 세부 창 '준비' 칸.
+   자료 = foms/services/shipment/readiness.py(ship_readiness · ready_detail, 쿼리 0). 모양 = static/css/contexts/shipment/ready-badge.css.
+   PC 출고표 '준비' 칸 · PC 오른쪽 세부 창이 쓴다(스위치 FOMS_SHIP_PHONE_V2 를 켠 사람만 — 끈 사람은 이 조각을 안 부른다).
+   [이미지 저장] 그림은 칸 이름(data-label)으로 자기 칸만 읽어 이 칸이 안 나간다(image-export.js COLUMNS). 인라인 style 없음. #}
+
+{% macro ready_badge(ready) -%}
+<span class="ship-rb ship-rb--{{ ready.key }}">{{ ready.label }}</span>
+{%- endmacro %}
+
+{% macro ready_section(view) -%}
+<section class="foms-ship-sheet__card ship-rd" aria-label="준비" data-ship-ready="{{ view.key }}">
+  <div class="foms-ship-sheet__card-title">준비</div>
+  <ol class="ship-steps ship-steps--{{ view.key }}" aria-label="준비 단계 다섯">
+    {%- for s in view.steps %}
+    <li class="ship-steps__i is-{{ s.state }}"{% if s.state == 'now' %} aria-current="step"{% endif %}><span class="ship-steps__bar"></span><span class="ship-steps__t">{{ s.label }}</span>{% if s.state == 'done' %}<span class="visually-hidden"> 끝남</span>{% elif s.state == 'now' %}<span class="visually-hidden"> — 지금 단계</span>{% endif %}</li>
+    {%- endfor %}
+  </ol>
+  {%- if view.proc %}
+  <div class="ship-proc" aria-label="공정">{% for p in view.proc %}<div class="ship-proc__i is-{{ p.state }}"><span>{{ p.label }}</span><b>{{ p.word }}</b>{% if p.count %}<small>{{ p.count }}</small>{% endif %}</div>{% endfor %}</div>
+  {%- endif %}
+  <div class="ship-rd__box">
+    {%- for ln in view.lines %}
+    <div class="ship-rd__line{% if ln.mod %} ship-rd__line--{{ ln.mod }}{% endif %}"><span class="ship-rd__k">{{ ln.k }}</span><span class="ship-rd__v">{{ ln.v }}</span></div>
+    {%- endfor %}
+  </div>
+</section>
+{%- endmacro %}

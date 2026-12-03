@@ -72,6 +72,8 @@
     var cfg = document.getElementById('shipment-dashboard-config');
     var date = cfg ? cfg.getAttribute('data-selected-date') : '';
     if (date && url.indexOf('date=') === -1) url += (url.indexOf('?') === -1 ? '?' : '&') + 'date=' + encodeURIComponent(date);
+    // face=pc — 라우트가 PC 세부 창에만 '준비' 칸을 그린다(스위치 켠 사람만, 태블릿 서랍은 그대로 — 설계서 2026-12-03-mobile-shipment §4.4).
+    if (url.indexOf('face=') === -1) url += (url.indexOf('?') === -1 ? '?' : '&') + 'face=pc';
     return url;
   }
 

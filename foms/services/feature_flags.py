@@ -487,6 +487,21 @@ def is_naver_partial_claim_enabled(user_id: int | None) -> bool:
     )
 
 
+def is_ship_phone_v2_enabled(user_id: int | None) -> bool:
+    """출고 화면 새 판(폰 내 주문 일정표 · PC 출고표 '준비' 칸) 자격 — 설계서 2026-12-03-mobile-shipment-my-schedule §5.
+
+    기본 off. ``FOMS_SHIP_PHONE_V2_ENABLED`` 가 참이고 사람 번호가 ``FOMS_SHIP_PHONE_V2_COHORT``(쉼표 목록 · ``all``)에 있을 때만
+    켜진다(Railway web 서비스 값). 꺼져 있으면 출고 화면 · 세부 창이 지금과 같다(읽기 쿼리도 지금 그대로).
+
+    Args:
+        user_id: 현재 사용자 id(미인증 시 None).
+
+    Returns:
+        새 판을 보여 줄 사람이면 True.
+    """
+    return is_enabled_for_user("FOMS_SHIP_PHONE_V2_ENABLED", user_id, cohort_key="FOMS_SHIP_PHONE_V2_COHORT")
+
+
 def is_naver_bulk_dispatch_enabled() -> bool:
     """네이버 **일괄 발송처리 실행**이 켜져 있나 (NAVER-BULKDISPATCH-01 T4).
 
