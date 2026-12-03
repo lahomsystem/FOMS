@@ -41,6 +41,7 @@ from foms.services.shipment.separate_install import as_row_view, judge_order, kn
 from foms.services.shipment.readiness import READY_MAKE, attach_ship_readiness, is_outsourced, ready_detail, ship_readiness
 from foms.web.shipment.phone_sheet import phone_drawings, phone_sheet_context
 from foms.web.shipment.phone_view import build_ship_phone, search_pairs
+from foms.services.shipment.phone_scope import VIEW_MINE, phone_scope, table_args as phone_table_args
 from foms.services.production.part_marks_query import order_marks
 from foms.services.production_read_model import fetch_production_current_run_ids
 from foms.services.erp_shipment_settings import (
@@ -421,12 +422,32 @@ def erp_shipment_dashboard():
     use_single_day = _sf.use_single_day
     selected_date = _sf.selected_date
     user_locked_calendar_date = _sf.user_locked_calendar_date
+    panel_range_start = today_kst.strftime('%Y-%m-%d')
+    panel_range_end = (today_kst + datetime.timedelta(days=14)).strftime('%Y-%m-%d')
 
-    partner_org = partner_filter_value(request)
-    base_query = db.query(Order).filter(Order.active_filter(), partner_order_clause(partner_org))
     # FCOMM-01(사용자 결정 2026-11-07): 켜진 프리랜서는 모든 조회의 바닥부터 연결 표의 내 주문만 — 검색 날짜 고르기 ·
     # 14일 패널 · 목록 · 협력사 희망일 주문이 모두 이 쿼리에서 나온다(아래 mine 강제 · is_order_related_to_user 와 겹친다).
     freelancer_viewer = is_list_freelancer(current_user)
+    # 폰 새 화면 '내 주문 | 전체'(설계서 2026-12-03-mobile-shipment-my-schedule §4.3 · ④, 사장님 답 4) — 스위치를 켠 사람의 폰만.
+    # 탭 값(ship_view)을 지금 mine_only 로 바꿔 넣어 패널 거르기 · 캐시 열쇠를 그대로 탄다('내 주문' 판정은 지금 그대로).
+    # '내 주문'은 기간 보기(오늘 ~ 패널 끝)로 돌아 14일 패널에서 줄을 뽑는다(답 2 "2주만 보이기" — 추가 쿼리 없음).
+    ship_phone_v2 = _ship_phone_v2_on(current_user)
+    phone_search = ship_phone_v2 and bool(search_q and search_q.strip())
+    ship_scope = (
+        phone_scope(current_user, freelancer=freelancer_viewer, global_mine=mine_only,
+                    view_arg=request.args.get('ship_view'), day_arg=user_locked_calendar_date or use_range)
+        if ship_phone_v2 else None
+    )
+    phone_mine_list = ship_scope is not None and ship_scope.view == VIEW_MINE and not phone_search
+    if ship_scope is not None:
+        mine_only = ship_scope.mine_only
+    if phone_mine_list:
+        date_from, date_to = panel_range_start, panel_range_end
+        use_range, use_single_day = True, False
+        selected_date = req_date = today_date
+
+    partner_org = partner_filter_value(request)
+    base_query = db.query(Order).filter(Order.active_filter(), partner_order_clause(partner_org))
     if freelancer_viewer:
         base_query = base_query.filter(*freelancer_mine_sql_filter(current_user))
     base_query = _erp_order_search_filter(base_query, search_q)
@@ -434,8 +455,6 @@ def erp_shipment_dashboard():
     scoped_for_search = base_query.filter(_shipment_dashboard_order_scope())
     # 폰 새 화면(③ 하루 출고표) — 검색은 날을 고르지 않고 맞는 일정을 날짜별로 모두 보인다(사장님 답 15, 쿼리 한 번).
     # 그래서 검색 날짜 고르기 · 검색 전용 목록 쿼리를 건너뛰고, 그날 표는 지금처럼 14일 패널에서 뽑는다.
-    ship_phone_v2 = _ship_phone_v2_on(current_user)
-    phone_search = ship_phone_v2 and bool(search_q and search_q.strip())
     search_auto_date_applied = False
     if (
         search_q
@@ -457,8 +476,6 @@ def erp_shipment_dashboard():
     # 시공/출고 대시보드는 AS 및 시공 관련이므로 Order.status 필터를 적용
     panel_query = base_query.filter(_shipment_dashboard_order_scope())
 
-    panel_range_start = today_kst.strftime('%Y-%m-%d')
-    panel_range_end = (today_kst + datetime.timedelta(days=14)).strftime('%Y-%m-%d')
     panel_query = panel_query.join(OrderScheduleDate, Order.id == OrderScheduleDate.order_id)
     panel_query = panel_query.filter(
         or_(
@@ -694,6 +711,8 @@ def erp_shipment_dashboard():
             ]
     # 확정 대기 협력사 희망 시공일도 그날 목록에 넣는다 — 자수 · 팀 합계 · KPI 가 rows 에서 같이 따라온다
     # (사용자 결정 2026-10-29). 우리 시공 일정 행이 없어 위 패널/일정 조인에는 안 잡힌다.
+    _row_pending: list[tuple] = []
+    _row_ids: set[int] = set()
     if use_single_day or use_range:
         _row_dates = [selected_date] if use_single_day else _date_span(date_from, date_to)
         if set(_row_dates) <= set(_panel_dates):
@@ -816,8 +835,9 @@ def erp_shipment_dashboard():
     # 이 키는 AS **상태** 주문을 뺀다(추천 API 가 AS 상태 주문을 기준에서 버린다 — recommendations._is_valid_shipment_target).
     # PC 표는 줄 종류(data-as)로 빼므로 본 흐름이 열린 AS 주문의 시공 줄이 PC 요청에는 들지만 서버가 같은 주문을 버려 결과는 같다.
     # 별도 시공 줄도 표 · 이 키 모두 그대로 보내고 추천 API 가 기준에서 뺀다(recommendations._is_separate_line — 사장님 12-03 답).
+    # 폰 '내 주문' 화면엔 [AS추천]이 없다([전체] 머리에만 — 설계서 §4.2) — 2주치 줄로 키를 만들지 않는다.
     ship_as_rec_rows = []
-    if ship_omit_pc_table and can_edit_shipment(current_user) and not freelancer_viewer:
+    if ship_omit_pc_table and can_edit_shipment(current_user) and not freelancer_viewer and not phone_mine_list:
         for r in rows:
             if is_as_order(r):
                 continue
@@ -828,6 +848,9 @@ def erp_shipment_dashboard():
     _pc_table_args = {
         k: v for k, v in request.args.items(multi=False) if k not in ('ship_pc_table', 'foms_shell', 'view')
     }
+    if ship_scope is not None and (ship_scope.tabs or ship_scope.view == VIEW_MINE):
+        # 폰 [저장] — '내 주문' 화면은 오늘 하루, '전체'는 보는 날 그대로 · 탭과 같은 범위(사장님 답 13 "오늘 전체 출고표").
+        _pc_table_args = phone_table_args(ship_scope, _pc_table_args, today=today_date)
     ship_pc_table_src = url_for(
         'erp_shipment_page.erp_shipment_dashboard', **_pc_table_args, ship_pc_table='1', foms_shell='fragment'
     )
@@ -850,6 +873,9 @@ def erp_shipment_dashboard():
             search=lambda: search_pairs(scoped_for_search, today=today_kst, columns=_SHIPMENT_ROW_COLUMNS),
             preload=lambda orders: _preload_schedule_dates(db, orders),
             mine_user=current_user if (mine_only and current_user and not freelancer_viewer) else None,
+            scope=ship_scope,
+            # 시공일 없는 협력사 주문(희망일) — '내 주문' 화면이 그날 줄로 편다(일정 줄을 읽지 않게 따로 넘긴다).
+            pending=[(o, d) for o, d in _row_pending if o.id not in _row_ids] if phone_mine_list else (),
         )
 
     # 협력사 희망일 판은 회사 전체 확정 대기 협력사 주문 · 최근 정한 기록 · 회사 잔여 용량을 싣는다 — 프리랜서는 끈다.

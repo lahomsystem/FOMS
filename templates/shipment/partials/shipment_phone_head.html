@@ -1,25 +1,34 @@
-{#- 폰 출고 머리 줄(설계서 §4.1 · §4.2) — 찾기 칸 · [AS추천] · [저장].
+{#- 폰 출고 머리 줄(설계서 §4.1 · §4.2 · §4.3) — 찾기 칸 · [AS추천] · [저장] · [+], 그 아래 '내 주문 | 전체' 탭(목업 머리 → 탭 차례).
+    [+] = 주문 만들기 — 지금 떠 있는 단추(foms-shell-fab)와 같은 주소 · 같은 이름 · 같은 조건(조건 없이 화면을 보는 사람 모두).
+    떠 있는 단추가 오른쪽 아래 줄의 준비 배지를 가려 새 화면에선 머리 줄로 옮겼다(사장님 12-03 "+ 단추 가림부터 고치기"). 찾는 동안에도 보인다.
+    머리 줄 폭이 모자라면 찾기 칸만 줄어든다(단추는 줄지 않음).
     화면 제목 '출고'는 위 셸 머리가 이미 쓴다(같은 말 두 번 안 씀) — 목업의 돋보기 단추 대신 찾기 칸을 바로 둔다.
     찾기 = GET q(셸이 조각만 바꿔 연다), 결과는 날짜별로 모두(사장님 답 15). 찾는 동안은 [AS추천] · [저장]을 숨긴다(목업 머리와 같다).
-    [AS추천] = 지금 칩과 같은 권한(출고 편집 · 프리랜서 아님) · 같은 방아쇠(data-shipment-as-recommend-open).
-    [저장] = 지금 칩과 같은 방아쇠(js-shipment-export-trigger → 숨은 #btn-export-image) — 지금과 같은 그림(사장님 답 13).
-    '내 주문 | 전체' 탭 틀(ship_phone.tabs)은 ④ 단계에서 켠다 — ③ 에서는 '전체'만 보여 탭을 그리지 않는다. -#}
-{%- set _mine_q = '&mine=1' if erp_mine_only else '' -%}
-{%- set _day_href = url_for('erp_shipment_page.erp_shipment_dashboard', date=selected_date or today_date) ~ _mine_q -%}
-{%- if _sp.tabs %}
-<nav class="ship-ph-tabs" aria-label="보는 범위">
-  <a class="ship-ph-tab" href="{{ _day_href }}" aria-current="page">전체</a>
-</nav>
-{%- endif %}
+    찾는 범위는 보는 탭을 따른다('내 주문' 탭은 내 주문만 — 목업 검색과 같다, 라우트 mine_only).
+    [AS추천] = [전체] 하루 출고표에만(§4.2) · 지금 칩과 같은 권한(출고 편집 · 프리랜서 아님) · 같은 방아쇠(data-shipment-as-recommend-open).
+    [저장] = 지금 칩과 같은 방아쇠(js-shipment-export-trigger → 숨은 #btn-export-image) — '내 주문' 화면도 오늘 전체 출고표(사장님 답 13).
+    탭(ship_phone.tabs, 사장님 답 4 · 14) = '내 주문 n건 · 늦음 n'(내 주문 화면일 때만 센다) | 숫자 없는 '전체'.
+    탭 · 화면 안 링크 · 폼은 _sp.keep(ship_view)만 이어 붙이고 mine 을 안 쓴다 — 다른 탭의 '내 작업만 보기'는 그대로(erp-mine-only.js 는
+    mine 이 든 링크를 누를 때만 쿠키를 바꾼다). 탭이 없는 팀(답에 없는 팀)은 지금처럼 keep = mine=1. -#}
+{%- set _keep = _sp.keep -%}
+{%- set _back_href = url_for('erp_shipment_page.erp_shipment_dashboard', date=((selected_date or today_date) if _sp.view != 'mine' else none), **_keep) %}
 <div class="ship-ph-head">
-  <form class="ship-ph-find" method="get" action="{{ url_for('erp_shipment_page.erp_shipment_dashboard') }}" role="search" aria-label="출고 찾기">
-    {% if erp_mine_only %}<input type="hidden" name="mine" value="1">{% endif %}
+  <form class="ship-ph-find{% if search_q %} has-x{% endif %}" method="get" action="{{ url_for('erp_shipment_page.erp_shipment_dashboard') }}" role="search" aria-label="출고 찾기">
+    {% for _k, _v in _keep.items() %}<input type="hidden" name="{{ _k }}" value="{{ _v }}">{% endfor %}
     <i class="fas fa-search ship-ph-find__ic" aria-hidden="true"></i>
     <input class="ship-ph-find__q" type="search" name="q" value="{{ search_q or '' }}" placeholder="고객 · 주소 · 전화" aria-label="찾을 말" autocomplete="off" enterkeyhint="search">
-    {% if search_q %}<a class="ship-ph-find__x" href="{{ _day_href }}" aria-label="찾기 닫기"><i class="fas fa-times" aria-hidden="true"></i></a>{% endif %}
+    {% if search_q %}<a class="ship-ph-find__x" href="{{ _back_href }}" aria-label="찾기 닫기"><i class="fas fa-times" aria-hidden="true"></i></a>{% endif %}
   </form>
   {%- if _sp.mode != 'search' %}
-  {% if can_edit_shipment and not shipment_freelancer_view %}<button type="button" class="ship-ph-hbtn" data-shipment-as-recommend-open>AS추천</button>{% endif %}
+  {% if _sp.mode == 'day' and can_edit_shipment and not shipment_freelancer_view %}<button type="button" class="ship-ph-hbtn" data-shipment-as-recommend-open>AS추천</button>{% endif %}
   <button type="button" class="ship-ph-hbtn js-shipment-export-trigger" aria-label="출고표 그림으로 저장">저장</button>
   {%- endif %}
+  <a class="ship-ph-hbtn ship-ph-hbtn--add" href="{{ url_for('order_pages.add_order', open='erp-order', wizard=1) }}" aria-label="주문 생성"><i class="fas fa-plus" aria-hidden="true"></i></a>
 </div>
+{%- if _sp.tabs %}
+{%- set _q = search_q if search_q else none %}
+<nav class="ship-ph-tabs" aria-label="보는 범위">
+  <a class="ship-ph-tab" href="{{ url_for('erp_shipment_page.erp_shipment_dashboard', ship_view='mine', q=_q) }}"{% if _sp.view == 'mine' %} aria-current="page"{% endif %}><span class="ship-ph-tab__dot" aria-hidden="true"></span>내 주문{% if _sp.mine and _sp.mine.count %} <span class="ship-ph-tab__n">{{ _sp.mine.count }}건</span>{% endif %}{% if _sp.mine and _sp.mine.late %} <span class="ship-ph-tab__late">· 늦음 {{ _sp.mine.late }}</span>{% endif %}</a>
+  <a class="ship-ph-tab" href="{{ url_for('erp_shipment_page.erp_shipment_dashboard', ship_view='all', date=(selected_date if (_sp.view == 'all' and not search_q) else none), q=_q) }}"{% if _sp.view == 'all' %} aria-current="page"{% endif %}>전체</a>
+</nav>
+{%- endif %}

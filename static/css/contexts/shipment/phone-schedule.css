@@ -1,7 +1,8 @@
 /* =============================================================
-   폰 출고 새 화면 — [전체] 하루 출고표 · 검색 결과 · 아래에서 올라오는 세부 창
-   설계서 docs/specs/2026-12-03-mobile-shipment-my-schedule_SPEC.md §4.1 · §4.2 · §5 · §6 ③
-   목업 docs/design/mockups/mobile-shipment-schedule-bc.html('전체' 화면 · 세부 창 — 값은 목업 그대로)
+   폰 출고 새 화면 — '내 주문 | 전체' 탭 · 내 주문 2주 일정표 · [전체] 하루 출고표 · 검색 결과 · 아래에서 올라오는 세부 창
+   설계서 docs/specs/2026-12-03-mobile-shipment-my-schedule_SPEC.md §4.1 · §4.2 · §4.3 · §5 · §6 ③ ④
+   목업 docs/design/mockups/mobile-shipment-schedule-bc.html('내 주문' 처음 화면 · '전체' 화면 · 세부 창 — 값은 목업 그대로)
+   '내 주문' 줄 · 날짜 머리는 검색 결과와 같은 규칙(.ship-ph-row--find · .ship-ph-day__h — 목업 B 줄).
    ------------------------------------------------------------
    마크업 = templates/shipment/partials/shipment_phone*.html, 움직임 = static/js/shipment/phone-ship-sheet.js.
    스위치(FOMS_SHIP_PHONE_V2)를 켠 사람의 폰에만 실린다(dashboard_main.html 링크 줄).
@@ -55,7 +56,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* --- 머리 줄: 찾기 칸 · [AS추천] · [저장] --- */
+  /* --- 머리 줄: 찾기 칸 · [AS추천] · [저장] · [+] 주문 만들기 --- */
   .ship-ph-head {
     display: flex;
     align-items: center;
@@ -83,7 +84,7 @@
     flex: 1 1 auto;
     min-width: 0;
     height: 44px;
-    padding: 0 40px 0 36px;
+    padding: 0 10px 0 36px;
     border: 1px solid var(--ph-line2);
     border-radius: 10px;
     background: var(--foms-surface-base, #fff);
@@ -96,6 +97,8 @@
     box-shadow: 0 0 0 3px rgba(74, 85, 184, .2);
   }
   .ship-ph-find__q::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+  /* [찾기 닫기](×)가 있을 때만 오른쪽 자리를 비운다 — 머리 줄에 단추가 넷이면 찾기 칸이 좁아 빈 칸 안내 글이 잘렸다 */
+  .ship-ph-find.has-x .ship-ph-find__q { padding-right: 40px; }
   .ship-ph-find__x {
     position: absolute;
     right: 0;
@@ -120,6 +123,48 @@
     font-weight: 700;
     white-space: nowrap;
   }
+  /* [+] 주문 만들기 — 떠 있는 단추(foms-shell-fab)가 오른쪽 아래 줄의 준비 배지를 가려 머리 줄 끝으로 옮겼다(사장님 12-03).
+     같은 파랑 바탕 · 흰 + (지금 떠 있는 단추와 같은 그림), 누르는 자리 44px. 줄어드는 것은 찾기 칸뿐이다. */
+  .ship-ph-hbtn--add {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+    border-color: var(--ph-brand);
+    background: var(--ph-brand);
+    color: #fff;
+    font-size: calc(18px * var(--foms-fs, 1));
+    text-decoration: none;
+  }
+  .ship-ph-hbtn--add:focus-visible { outline: 3px solid var(--ph-brand-d); outline-offset: 2px; }
+
+  /* --- '내 주문 | 전체' 탭(목업 .tabs — 고른 탭은 굵은 글 + 아래 줄, 사장님 답 14 '전체'는 숫자 없음) --- */
+  .ship-ph-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--foms-surface-base, #fff);
+    border-bottom: 1px solid var(--ph-line);
+  }
+  .ship-ph-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 8px;
+    color: var(--ph-t2);
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .ship-ph-tab[aria-current="page"] { color: var(--ph-t1); font-weight: 800; box-shadow: inset 0 -3px 0 var(--ph-brand); }
+  .ship-ph-tab:focus-visible { outline: 3px solid var(--ph-brand); outline-offset: -3px; }
+  .ship-ph-tab__dot { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; background: var(--ph-brand); }
+  .ship-ph-tab__n { font-weight: 700; }
+  .ship-ph-tab__late { color: var(--ship-rd-late-fg, #991b1b); font-weight: 800; }
 
   /* --- 날짜 칩 줄: [오늘] + 칩(가로로 밀기) + 끝 [다른 날] --- */
   .ship-ph-dates {
@@ -331,8 +376,11 @@
   .ship-ph-row__ad::before { content: "·"; margin-right: 6px; color: var(--ph-t3); }
   .ship-ph-row__l2 .ship-sep-kb { flex: 0 0 auto; }
   .ship-ph-unset { color: var(--ph-t2); }
-  /* 검색 결과 줄(목업 B 줄) — 빨간 띠는 도면 늦음만, 띠 자리만큼 왼쪽 여백 */
+  /* '내 주문' 2주 · 검색 결과 줄(목업 B 줄) — 빨간 띠는 도면 늦음만, 띠 자리만큼 왼쪽 여백. 둘째 줄은 목업처럼 14px 보조 글
+     (제품 · 시공자가 한 빛깔 — 굵은 고객 이름과 끝 배지가 먼저 읽힌다) */
   .ship-ph-row--find { min-height: 64px; padding-left: 14px; }
+  .ship-ph-row--find .ship-ph-row__l2 { font-size: calc(14px * var(--foms-fs, 1)); }
+  .ship-ph-row--find .ship-ph-row__pr { color: inherit; font-weight: 500; }
 
   /* 시공시간 알약(오전 파랑 · 오후 핑크 — 지금 PC 표 값) · 시간 미정 · AS 방문 딱지 · 긴급 */
   .ship-ph-tm {
@@ -381,8 +429,10 @@
   .ship-ph-empty b { display: block; margin-bottom: 4px; color: var(--ph-t1); font-size: calc(16px * var(--foms-fs, 1)); }
   .ship-ph-note { padding: 12px 16px; border-style: dashed; font-size: calc(14px * var(--foms-fs, 1)); }
 
-  /* --- 검색 결과: 날짜 머리(위에 붙는다 — 셸 머리 바로 아래) --- */
-  .ship-ph-day { display: flex; flex-direction: column; gap: 6px; }
+  /* --- '내 주문' 2주 · 검색 결과: 날짜 머리(위에 붙는다 — 셸 머리 바로 아래) --- */
+  .ship-ph-list.is-mine,
+  .ship-ph-list.is-find { gap: 6px; }
+  .ship-ph-day { display: flex; flex-direction: column; gap: 4px; }
   .ship-ph-day__h {
     position: sticky;
     top: calc(var(--foms-shell-header-h, 56px) + var(--foms-safe-area-top, 0px));
@@ -431,8 +481,6 @@
     transition: transform 240ms ease, visibility 0s linear 240ms;
   }
   .ship-ph.is-drawer .ship-ph-dim { opacity: 1; pointer-events: auto; }
-  /* 세부 창이 열리면 주문 만들기 단추(+)를 숨긴다 — 창 단추를 가린다(지금 카드 화면 규칙이 !important 로 보인다) */
-  body.erp-mobile-v2-layout .erp-shipment-mobile-v2.ship-ph.is-drawer .foms-shell-fab { display: none !important; }
   .ship-ph.is-drawer .ship-ph-drw { transform: none; visibility: visible; transition: transform 240ms ease; }
   .ship-ph-drw__grab { flex: 0 0 auto; width: 40px; height: 5px; margin: 8px auto 2px; border-radius: 3px; background: var(--ph-line2); }
   .ship-ph-drw__body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }

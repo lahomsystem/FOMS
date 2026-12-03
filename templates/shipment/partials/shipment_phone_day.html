@@ -1,21 +1,22 @@
 {#- 폰 [전체] 하루 출고표(설계서 §4.1, 목업 '전체' 화면) — [오늘] · 날짜 칩(오늘부터 2주, 지금 칩 범위 그대로) · [다른 날] ·
     그날 준비 한 줄 요약 · 시공자 묶음(PC · 태블릿과 같은 차례 — build_tablet_day_sheet) · 맨 끝 별도 시공 묶음.
     칩 글 = 지금 칩과 같은 수 "10 · AS 3 · 별도 1"(별도 0 이면 지금 모양). 칩 · [오늘] · [다른 날]은 <a href> · GET 폼이라 셸이 조각만 바꾼다.
+    링크 · 폼은 _sp.keep 을 잇는다(탭이 있는 사람 = ship_view=all — 날을 바꿔도 '전체'에 머문다, 답에 없는 팀 = 지금처럼 mine=1).
     [다른 날] 날짜 칸(name=date)은 [저장] 그림 제목이 읽는 칸이기도 하다(image-export.js input[name="date"] — 보는 날). -#}
 {%- from 'shipment/partials/shipment_phone_rows.html' import ph_day_row -%}
 {%- set _dv = _sp.day -%}
-{%- set _mine_q = '&mine=1' if erp_mine_only else '' -%}
+{%- set _keep = _sp.keep -%}
 {%- set _wdn = ['월', '화', '수', '목', '금', '토', '일'] -%}
 {%- set _ranged = _sp.range -%}
 <nav class="ship-ph-dates" aria-label="날짜 고르기">
-  <a class="ship-ph-today{% if selected_date == today_date and not _ranged %} is-on{% endif %}" href="{{ url_for('erp_shipment_page.erp_shipment_dashboard', date=today_date) ~ _mine_q }}">오늘</a>
+  <a class="ship-ph-today{% if selected_date == today_date and not _ranged %} is-on{% endif %}" href="{{ url_for('erp_shipment_page.erp_shipment_dashboard', date=today_date, **_keep) }}">오늘</a>
   <div class="ship-ph-chips" data-ship-ph-chips>
     {%- for d in construction_panel_dates %}
     {%- set _sel = d.date == selected_date and not _ranged %}
-    <a class="ship-ph-chip{% if d.is_holiday or d.is_weekend %} is-off{% endif %}{% if d.date == today_date %} is-today{% endif %}{% if _sel %} is-sel{% endif %}" href="{{ url_for('erp_shipment_page.erp_shipment_dashboard', date=d.date) ~ _mine_q }}"{% if _sel %} aria-current="date"{% endif %} aria-label="{{ d.date[5:7]|int }}/{{ d.date[8:10]|int }} {{ _wdn[d.weekday] }}{% if d.date == today_date %} 오늘{% endif %} 출고 {{ d.count }}건{% if d.as_count %} AS {{ d.as_count }}건{% endif %}{% if d.separate_count %} 별도 {{ d.separate_count }}건{% endif %}"><b>{{ d.date[5:7]|int }}/{{ d.date[8:10]|int }} {{ _wdn[d.weekday] }}</b><span>{{ d.count }}{% if d.as_count %} · <i class="ship-ph-chip__as">AS {{ d.as_count }}</i>{% endif %}{% if d.separate_count %} · <i class="ship-ph-chip__sep">별도 {{ d.separate_count }}</i>{% endif %}</span></a>
+    <a class="ship-ph-chip{% if d.is_holiday or d.is_weekend %} is-off{% endif %}{% if d.date == today_date %} is-today{% endif %}{% if _sel %} is-sel{% endif %}" href="{{ url_for('erp_shipment_page.erp_shipment_dashboard', date=d.date, **_keep) }}"{% if _sel %} aria-current="date"{% endif %} aria-label="{{ d.date[5:7]|int }}/{{ d.date[8:10]|int }} {{ _wdn[d.weekday] }}{% if d.date == today_date %} 오늘{% endif %} 출고 {{ d.count }}건{% if d.as_count %} AS {{ d.as_count }}건{% endif %}{% if d.separate_count %} 별도 {{ d.separate_count }}건{% endif %}"><b>{{ d.date[5:7]|int }}/{{ d.date[8:10]|int }} {{ _wdn[d.weekday] }}</b><span>{{ d.count }}{% if d.as_count %} · <i class="ship-ph-chip__as">AS {{ d.as_count }}</i>{% endif %}{% if d.separate_count %} · <i class="ship-ph-chip__sep">별도 {{ d.separate_count }}</i>{% endif %}</span></a>
     {%- endfor %}
     <form class="ship-ph-other" method="get" action="{{ url_for('erp_shipment_page.erp_shipment_dashboard') }}" data-ship-ph-other>
-      {% if erp_mine_only %}<input type="hidden" name="mine" value="1">{% endif %}
+      {% for _k, _v in _keep.items() %}<input type="hidden" name="{{ _k }}" value="{{ _v }}">{% endfor %}
       <label class="ship-ph-other__btn"><span>다른 날</span><input class="ship-ph-other__date" type="date" name="date" value="{{ selected_date or today_date }}" aria-label="다른 날 고르기" data-ship-ph-other-date></label>
     </form>
   </div>
