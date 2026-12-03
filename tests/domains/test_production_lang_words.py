@@ -233,4 +233,4 @@ def test_switch_is_read_in_one_place_only():
 def test_script_words_only_for_english():
     assert lang.script_words("ko") is None
     words = lang.script_words("en")
-    assert words["방금 받음"] == "Just updated" and set(words) == set(SCRIPT)
+    assert words["방금 받음"] == "Updated" and set(words) == set(SCRIPT)  # 위 줄 한 줄(12-03 실측 — 'Just updated' 가 1280 위 줄을 두 줄로 꺾었다)

@@ -38,8 +38,8 @@ WORDS: dict[str, object] = {
     "{n}일 지남": ("{n} day ago", "{n} days ago"),
     # ── 위 줄 · 탭 ──────────────────────────────────────────────────
     "생산": "Production", "화면": "Screens", "날짜": "Dates", "내 공정": "My work", "남은 공정": "Steps left",
-    "바뀐 것": "Changes", "불량": "Defects", "찾기": "Search", "방금 받음": "Just updated", "알림": "Notifications",
-    "소리 켜기": "Turn sound on", "소리 켬": "Sound on", "소리 꺼짐": "Sound off",
+    "바뀐 것": "Changes", "불량": "Defects", "찾기": "Search", "방금 받음": "Updated", "알림": "Notifications",
+    "소리 켜기": "Turn on", "소리 켬": "Sound on", "소리 꺼짐": "Sound off",  # 소리 단추는 스피커 그림과 같이 선다(위 줄 한 줄 — 12-03 실측)
     "글자": "Text", "글자 크기": "Text size", "글자 작게": "Smaller text", "글자 크게": "Larger text",
     "글자 크기 — 누르면 100%": "Text size — tap for 100%", "다시 받기": "Refresh", "언어": "Language",
     # ── [한 | EN] 저장 API 거절 글(foms/api/production/lang.py) ──
@@ -74,8 +74,8 @@ WORDS: dict[str, object] = {
 
 #: 화면 스크립트가 쓰는 글(영어 계정일 때만 data-foms-prod-words 로 실린다).
 SCRIPT: dict[str, object] = {
-    "방금 받음": "Just updated",
-    "{n}분 전에 받음": "Updated {n} min ago",
+    "방금 받음": "Updated",
+    "{n}분 전에 받음": "{n} min ago",  # 'Thu' 처럼 짧은 단위(답 256 과 같은 결) — 위 줄 한 줄을 지킨다
     "연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.": "Connection lost. Tap again once you are back online.",
     "처리하지 못했어요": "Could not save. Try again.",
 }

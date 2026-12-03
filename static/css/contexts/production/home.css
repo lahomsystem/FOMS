@@ -763,7 +763,14 @@
     .foms-prod-lang--twin { display: none; }
     .foms-prod-lang--rail { display: inline-flex; position: fixed; z-index: 1041; left: 8px; bottom: 68px; width: 56px; flex-direction: column; }
     .foms-prod-lang--rail .foms-prod-lang__btn { width: 100%; min-width: 0; padding: 0; border-right: 0; border-bottom: 1px solid var(--fph-line2); }
-    .foms-prod-lang--rail .foms-prod-lang__btn:last-child { border-bottom: 0; } } }
+    .foms-prod-lang--rail .foms-prod-lang__btn:last-child { border-bottom: 0; } }
+  /* 영어 위 줄 한 줄(12-03 실측 — 1280 × 100% 에서 글이 길어 170px 모자랐다): 탭 양옆 여백 14 → 8px · 줄 사이 틈 14 → 8px · 소리 단추 여백
+     18 → 12px · 글자 손잡이 이름 여백 · 100% 칸 폭을 조금 줄이고, 글은 'Updated' · 'Turn on' 으로 짧게(lang_en/common.py). 한글 화면은 그대로. */
+  .foms-prod-home-page[lang="en"] .foms-prod-home__bar:not(.pp-vtop), .foms-prod-home-page[lang="en"] .foms-prod-home__tools { column-gap: 8px; }
+  .foms-prod-home-page[lang="en"] .foms-prod-home__navtab { padding: 0 8px; }
+  .foms-prod-home-page[lang="en"] .foms-prod-home__btn.foms-floor-sound { padding: 0 12px; }
+  .foms-prod-home-page[lang="en"] .foms-fs__label { padding: 0 6px; }
+  .foms-prod-home-page[lang="en"] .foms-fs__now { min-width: max(52px, calc(44px / var(--foms-ui-zoom, 1))); } }
 /* 영어 위 줄은 글이 길어(탭 · '방금 받음' · 소리 단추) 1280 에서 탭이 282px 가렸다 — 글자를 키운 한글 화면과 같이 오른쪽 묶음이 다음 줄로,
    탭 줄도 줄지 않고 다음 줄로(1280 × 글자 130% 에서 제목 옆에 두니 80px 가렸다 · 한 줄에도 안 들어가면 지금처럼 탭 줄 안에서 굴린다).
    992px 이상 전부(영어는 PC 꼴이 없다 — 답 257) — 글자 130% 에서 레일이 빠진 꼴에도 같이 걸린다. 한글 화면은 그대로. */
