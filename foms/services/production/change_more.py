@@ -14,26 +14,31 @@ from __future__ import annotations
 from typing import Any
 
 from foms.services.production.item_cancel_tag import ITEM_CANCEL_KIND, line_alerts
+from foms.services.production.lang import KO, t
 
 __all__ = ["alert_text", "attach_change_lines", "change_head", "change_line", "change_more"]
 
 
-def alert_text(alert: dict[str, Any]) -> str:
-    """바뀐 것 한 건 글 — '도면 재전달 문짝' · '시공일 변경 12/4 → 12/2'(옛 날이 없으면 '미정 → 12/2') · '품목 취소 화장대'."""
-    label = str(alert.get('label') or '').strip()
+def alert_text(alert: dict[str, Any], lang: str = KO) -> str:
+    """바뀐 것 한 건 글 — '도면 재전달 문짝' · '시공일 변경 12/4 → 12/2'(옛 날이 없으면 '미정 → 12/2') · '품목 취소 화장대'.
+
+    ``lang`` 영어면 머리 글(정해 둔 낱말)과 '미정'만 영어 — 품목 이름 · 메모 같은 뒤 글(``detail``)은 적힌 그대로다(설계서 2026-12-03 §2-2).
+    """
+    label = t(str(alert.get('label') or '').strip(), lang)
     detail = str(alert.get('detail') or '').strip()
     if alert.get('kind') == 'construction_date' and alert.get('to_md'):
-        detail = f"{alert.get('from_md') or '미정'} → {alert.get('to_md')}"
+        sides = [t(alert.get(k) or '미정', lang) if alert.get(k) in (None, '', '미정') else alert.get(k) for k in ('from_md', 'to_md')]
+        detail = f"{sides[0]} → {sides[1]}"  # 날 숫자는 그대로, 빈 날 '미정'만 영어(production_change_alerts._date_to_md 가 적은 낱말)
     elif alert.get('kind') == ITEM_CANCEL_KIND:
         detail = str(alert.get('names') or '').strip()  # 사유(detail)는 '바뀐 것' 탭 작은 글에만
     return f"{label} {detail}".strip()
 
 
-def change_head(alerts: list[dict[str, Any]], by: str = '') -> str:
+def change_head(alerts: list[dict[str, Any]], by: str = '', lang: str = KO) -> str:
     """맨 앞(가장 최근) 한 건 + ``by``('영업 서하나 · 2시간 전', 찾기 탭만). 바뀐 것이 없으면 ''."""
     if not alerts:
         return ''
-    line = alert_text(alerts[0])
+    line = alert_text(alerts[0], lang)
     return f"{line} · {by}" if by else line
 
 
@@ -43,9 +48,9 @@ def change_line(alerts: list[dict[str, Any]], by: str = '') -> str:
     return f"{head} · 그 외 {len(alerts) - 1}건" if len(alerts) > 1 else head
 
 
-def change_more(alerts: list[dict[str, Any]]) -> list[str]:
+def change_more(alerts: list[dict[str, Any]], lang: str = KO) -> list[str]:
     """[그 외 n건]을 누르면 펼쳐지는 나머지 — 둘째(그다음 최근)부터 한 건에 한 줄. 한 건 이하면 빈 목록(단추 없음)."""
-    return [alert_text(a) for a in alerts[1:]]
+    return [alert_text(a, lang) for a in alerts[1:]]
 
 
 def attach_change_lines(row: dict[str, Any], alerts: list[dict[str, Any]], by: str = '') -> None:

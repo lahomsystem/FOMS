@@ -21,6 +21,7 @@ from foms.services.common.business_calendar import business_days_between
 from foms.services.production.drawing_arrival import LATE as DEADLINE_LATE
 from foms.services.production.drawing_arrival import SOON as DEADLINE_SOON
 from foms.services.production.drawing_arrival import deadline_state, drawing_deadline, soon_word
+from foms.services.production.lang import KO, inner, t
 from foms.services.production.ship_dates import kind_word, row_due, wish_text
 from foms.services.production.steps import PRODUCTION_FINISHED_STAGE
 
@@ -46,11 +47,12 @@ def _first_undone(row: dict[str, Any]) -> dict[str, Any] | None:
     return next((s for s in (row.get('home_steps') or []) if not s.get('done')), None)
 
 
-def late_spot(row: dict[str, Any]) -> tuple[str | None, str]:
+def late_spot(row: dict[str, Any], lang: str = KO) -> tuple[str | None, str]:
     """(자리 열쇠 또는 None, '아직 …' 뒤에 붙는 글). 자리가 None 이면 색 표가 없는 자리다.
 
     Args:
         row: 첫 화면 행(``home_stage`` · ``home_steps`` · ``hold_active`` · ``home_has_run``).
+        lang: 글 언어 — 영어는 "on hold at Cutting" 처럼 문장째(설계서 2026-12-03 §4-3). 자리 열쇠는 두 말이 같다.
 
     Returns:
         ``('ready', '시작 전')`` · ``('early', '엣지 단계')`` · ``(None, '제작 완료 전')`` 같은 쌍. 하는 중인 공정은 이름 뒤에 '단계'
@@ -58,23 +60,23 @@ def late_spot(row: dict[str, Any]) -> tuple[str | None, str]:
     """
     stage = str(row.get('home_stage') or '')
     if stage in _WAIT_STAGES:
-        return 'wait', stage
+        return 'wait', t(stage, lang)
     if stage == '제작 대기':
-        return 'ready', '시작 전'
+        return 'ready', t('시작 전', lang)
     if stage == '보류':
         step = _first_undone(row)
         has_run = bool(row.get('home_has_run')) or any(s.get('done') for s in (row.get('home_steps') or []))
         if not has_run:
-            return 'ready', '시작 전 보류'
+            return 'ready', t('시작 전 보류', lang)
         if step is None:
-            return None, '제작 완료 전'
-        return _STEP_SPOT.get(str(step.get('key')), 'early'), f"{step.get('label')}에서 보류"
+            return None, t('제작 완료 전', lang)
+        return _STEP_SPOT.get(str(step.get('key')), 'early'), t('{part}에서 보류', lang, part=t(str(step.get('label')), lang))
     if stage.endswith(' 중'):
         step = _first_undone(row)
         if step is not None:
-            return _STEP_SPOT.get(str(step.get('key')), 'early'), f"{step.get('label')} 단계"
+            return _STEP_SPOT.get(str(step.get('key')), 'early'), t('{part} 단계', lang, part=t(str(step.get('label')), lang))
     if stage == _FINISHED_STAGE:
-        return None, '제작 완료 전'
+        return None, t('제작 완료 전', lang)
     return None, ''
 
 
@@ -142,24 +144,27 @@ def _wait_level(row: dict[str, Any], today: datetime.date) -> str | None:
 _DAY_NAME = {'시공': '시공일', '상차': '상차일', '희망일': '희망일'}
 
 
-def _rel_word(day: datetime.date, today: datetime.date) -> str:
-    """남은 날 말(달력 날) — '오늘' · '내일' · 'D-n' · 'n일 지남'. 시공일 글(:func:`_when_text`)과 희망일 글이 같이 쓴다."""
+def _rel_word(day: datetime.date, today: datetime.date, lang: str = KO) -> str:
+    """남은 날 말(달력 날) — '오늘' · '내일' · 'D-n' · 'n일 지남'. 시공일 글(:func:`_when_text`)과 희망일 글이 같이 쓴다.
+    영어는 문장 가운데 낱말이라 첫 글자를 작게("tomorrow" · "3 days ago" — 'D-3' 은 그대로, :func:`~lang.inner`)."""
     delta = (day - today).days
     if delta == 0:
-        return '오늘'
+        return inner(t('오늘', lang), lang)
     if delta == 1:
-        return '내일'
-    return f"D-{delta}" if delta > 0 else f"{-delta}일 지남"
+        return inner(t('내일', lang), lang)
+    return f"D-{delta}" if delta > 0 else t('{n}일 지남', lang, n=-delta)
 
 
-def _when_text(day: datetime.date, today: datetime.date, word: str = '시공') -> str:
+def _when_text(day: datetime.date, today: datetime.date, word: str = '시공', lang: str = KO) -> str:
     """까닭 한 줄의 '언제' — 오늘 시공 · 내일 시공 · 시공 D-n · 시공 n일 지남(달력 날). ``word`` = 놓인 날 이름
-    (``ship_dates.kind_word`` — 지방 주문은 '상차', 협력사 희망일 주문은 '희망일', 사장님 2026-11-25 "놓인 날의 이름으로")."""
-    rel = _rel_word(day, today)
-    return f"{rel} {word}" if rel in ('오늘', '내일') else f"{word} {rel}"
+    (``ship_dates.kind_word`` — 지방 주문은 '상차', 협력사 희망일 주문은 '희망일', 사장님 2026-11-25 "놓인 날의 이름으로").
+    영어는 늘 "install tomorrow" · "install D-3" 차례(표 열쇠 '{rel} {word}' · '{word} {rel}' 의 영어 값이 차례를 정한다)."""
+    near = (day - today).days in (0, 1)
+    slots = {'rel': _rel_word(day, today, lang), 'word': inner(t(word, lang), lang)}
+    return t('{rel} {word}' if near else '{word} {rel}', lang, **slots)
 
 
-def production_late_view(row: dict[str, Any], today: datetime.date, *, due: Any = None) -> dict[str, Any]:
+def production_late_view(row: dict[str, Any], today: datetime.date, *, due: Any = None, lang: str = KO) -> dict[str, Any]:
     """PC 줄의 늦음 표 — ``{'level', 'line', 'tip'}``. 시공일이 없으면 모두 빈 값.
 
     ``line`` = 상태 칸 아래 한 줄(``늦음 — 내일 시공, 아직 시작 전`` · ``… 아직 재단 단계``), ``tip`` = 시공일 칸 마우스 글
@@ -170,6 +175,8 @@ def production_late_view(row: dict[str, Any], today: datetime.date, *, due: Any 
     도면 · 컨펌 기다림 줄은 도면 마감 대비만
     (``늦음 — 도면 마감 2일 지남`` · ``빠듯 — 도면 마감 내일``) — 막힌 까닭은 ③ 칸 까닭 줄에 한 번만 쓴다
     (사장님 "같은 말은 한 번", 설계서 2026-11-22-production-drawing-arrival-upgrade §7).
+    ``lang`` 영어면 ``line`` 을 영어 문장째로("Late — install tomorrow, on hold before start", 설계서 2026-12-03 §4-3). ``tip`` 은 PC
+    마우스 글이라 늘 한글이다(PC 는 다음 조각).
     """
     day = _parse_day(due) if due is not None else row_due(row)
     if day is None:
@@ -180,12 +187,13 @@ def production_late_view(row: dict[str, Any], today: datetime.date, *, due: Any 
     level = production_late_level(row, today, due=day)
     line = ''
     if level is not None:
-        spot, where = late_spot(row)
+        spot, where = late_spot(row, lang)
         deadline = _wait_deadline(row) if spot == 'wait' else None
         if deadline is not None:
-            line = (f"늦음 — 도면 마감 {(today - deadline).days}일 지남" if level == LATE
-                    else f"빠듯 — 도면 마감 {soon_word(deadline, today)}")
+            line = (t('늦음 — 도면 마감 {n}일 지남', lang, n=(today - deadline).days) if level == LATE
+                    else t('빠듯 — 도면 마감 {when}', lang, when=inner(soon_word(deadline, today, lang), lang)))
         else:  # 희망일로 놓인 협력사 주문은 "희망 내일 12/3" · 지난 날은 "희망 11/29, 3일 지남"(날 = 날짜 줄과 같은 글, 답 200 · 남은 날 말 = 시공일 글과 같은 말, 답 219 · 235)
-            when = wish_text(row.get('ship_mark'), _rel_word(day, today)) or _when_text(day, today, word)
-            line = f"{'늦음' if level == LATE else '빠듯'} — {when}, 아직 {where}"
+            when = (wish_text(row.get('ship_mark'), _rel_word(day, today, lang), lang, past=day < today)
+                    or _when_text(day, today, word, lang))
+            line = t('{level} — {when}, 아직 {where}', lang, level=t('늦음' if level == LATE else '빠듯', lang), when=when, where=where)
     return {'level': level, 'line': line, 'tip': tip}

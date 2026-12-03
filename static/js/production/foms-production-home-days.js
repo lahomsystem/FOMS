@@ -17,6 +17,7 @@
   var OFFLINE_TEXT = '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.';
   // 서버가 답했는데 그 장을 못 쓴 때(500 같은 오류 · 다른 날 · 빈 조각) — 끊김 글과 가른다(UI 평가 D2, 펜 저장 실패 글과 같은 꼴)
   var SERVER_TEXT = '그날을 받지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+  function T(s) { var L = window.FomsProdLang; return L ? L.t(s) : s; } // 영어 보기(설계서 2026-12-03 §4-4) — 표는 home.js 가 읽는다(부를 때 찾는다)
   var DAY_VIEW = 'day';
   var DAY_HEADER = 'X-FOMS-HOME-DAY';
   function toArr(list) { return [].slice.call(list); }
@@ -43,7 +44,7 @@
       panesBox.setAttribute('aria-busy', on ? 'true' : 'false');
     }
     if (dayLoad) { dayLoad.hidden = !on; }
-    if (dayErr) { dayErr.textContent = errText || ''; dayErr.hidden = !errText; }
+    if (dayErr) { dayErr.textContent = errText ? T(errText) : ''; dayErr.hidden = !errText; }
   }
   function markDay(key) {
     toArr(root.querySelectorAll('[data-foms-home-daybtn]')).forEach(function (b) {

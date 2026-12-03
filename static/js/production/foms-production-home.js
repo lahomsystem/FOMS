@@ -17,8 +17,16 @@
   if (!root || root.getAttribute('data-foms-home-bound') === '1') { return; }
   root.setAttribute('data-foms-home-bound', '1');
   var G = window.__FOMS_PROD_HOME = window.__FOMS_PROD_HOME || {};
+  // 영어 보기(설계서 2026-12-03 §4-4): 영어 계정만 몸통 data-foms-prod-words(JSON 표), 없으면 받은 글 그대로 · {n} 자리 · [하나, 여럿]은 n 으로(다른 파일은 부를 때 window.FomsProdLang.t)
+  var L = window.FomsProdLang = window.FomsProdLang || { t: function (s, v) {
+    var box = document.querySelector('[data-foms-prod-words]'), raw = box ? box.getAttribute('data-foms-prod-words') : '', w = null, out;
+    try { w = raw ? JSON.parse(raw) : null; } catch (e) { w = null; } // safeJsonParse 와 같은 꼴(깨진 표 = 한글 그대로)
+    out = w && Object.prototype.hasOwnProperty.call(w, s) ? w[s] : s; out = Array.isArray(out) ? out[v && v.n === 1 ? 0 : 1] : out;
+    return String(out).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+  } };
+  function T(s, v) { return L.t(s, v); }
 
-  var OFFLINE_TEXT = '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.';
+  var OFFLINE_TEXT = T('연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.');
   var STEP_TAB_KEY = 'foms-prod-step-tab';
   function toArr(list) { return [].slice.call(list); }
 
@@ -237,6 +245,17 @@
   });
 
   // ── 받은 시각 — 1분마다 "N분 전에 받음". 10분 넘으면 점이 노랗게. ──
+  // [한 | EN](설계서 2026-12-03 §4-5 · §4-7) — 누르면 내 계정 언어를 저장하고 화면을 다시 받는다(스위치가 꺼지면 단추가 없다)
+  root.addEventListener('click', function (ev) {
+    var btn = ev.target.closest ? ev.target.closest('[data-foms-prod-lang-set] [data-lang]') : null;
+    if (!btn || btn.disabled || btn.getAttribute('aria-pressed') === 'true') { return; }
+    btn.disabled = true;
+    mutate(btn.parentNode.getAttribute('data-url'), { lang: btn.getAttribute('data-lang') }).then(function (result) {
+      if (result.ok) { window.location.reload(); return; }
+      btn.disabled = false; setStatus(result.kind === 'network' || result.status === 0 ? OFFLINE_TEXT : (result.message || T('처리하지 못했어요')), true);
+    });
+  });
+
   // 시각은 본문에 없다(셸 조각이 304 로 답하게, 11-22). 셸로 끼운 화면 = 셸이 #main-content 에 적은 때(그 본문을 받았거나
   // 서버가 '그대로'라고 확인한 때 — 복귀 재수혈 · 같은 탭 다시 받기가 304 면 새로 적고 foms:shell-fragment-checked 를 쏜다), 온전한 문서 = 문서를 연 때.
   // 도면 카드 30초 받아 오기가 받을 때마다(foms:prod-parts-synced) 그때로 새로 한다(비평 C06 — 카드는 새로운데 '11분 전'으로 낡아 보이지 않게).
@@ -256,6 +275,7 @@
     var d = new Date(at);
     var hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
     sync.textContent = !navigator.onLine ? hm : (minutes < 1 ? '방금 받음' : (minutes + '분 전에 받음'));
+    if (navigator.onLine) { sync.textContent = minutes < 1 ? T('방금 받음') : T('{n}분 전에 받음', { n: minutes }); } // 영어 보기 — 한글이면 같은 글
     sync.classList.toggle('is-stale', minutes >= 10);
     if (syncAt) { syncAt.textContent = hm; }
   }

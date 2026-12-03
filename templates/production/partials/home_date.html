@@ -13,12 +13,12 @@
   {# fph-stripbox: 가로 터치 화면에서만 상자가 되어 띠가 왼쪽 칸 키를 채우고, 띠가 쓸 수 있는 키를 잰다(home.css 컨테이너 fph-strip —
      날 13줄이 줄마다 44px 로 들어가면 칸을 나눠 채우고, 안 들어가면 48px 그대로 띠 안에서 굴린다). 그 밖에는 display: contents 라 없는 것과 같다. #}
   <div class="fph-stripbox">
-  <aside class="fph-strip" aria-label="출고일 2주">
-    <div class="fph-strip__h">출고일 2주<small>만들 것 / 전체</small></div>
+  <aside class="fph-strip" aria-label="{{ T('출고일 2주') }}">
+    <div class="fph-strip__h">{{ T('출고일 2주') }}<small>{{ T('만들 것 / 전체') }}</small></div>
     {% for d in days.strip %}
     <a class="fph-sd{% if d.key == days.selected %} is-on{% endif %}{% if d.is_weekend %} is-wk{% endif %}{% if not d.total %} is-zero{% endif %}"
        href="{{ home_href(tab, part_board.url_part if part_board else nav_part, d.key, factory=part_board.url_factory if part_board else None) }}" data-foms-erp-no-shell="1" data-foms-home-daybtn="{{ d.key }}"{% if d.key == days.selected %} aria-current="true"{% endif %}>
-      {%- set sub = d.sub ~ (' · 없음' if not d.total and not d.show_day else '') %}
+      {%- set sub = d.sub ~ (' · 없음' if not d.total and not d.show_day else '') %}{% if prod_lang() == 'en' %}{% set sub = sub | replace(' · 없음', ' · ' ~ T('없음')) %}{% endif %}
       <span class="fph-sd__d"><b>{{ d.label }}</b><small>{{ sub }}</small></span>
       {%- set _bar %}<svg class="fph-sd__bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">{% for s in d.segs %}<rect class="is-{{ s.k }}" x="{{ s.x }}" y="0" width="{{ s.w }}" height="10"/>{% endfor %}</svg>{% endset %}
       {%- if pc_view %}{# PC 는 막대 + 도면 글 그대로(사장님 11-26 은 태블릿 결정, 2026-11-28 흐름 22번 답 "PC 도 같이"는 안 고르심) #}
@@ -33,24 +33,24 @@
          '시공 1'(숫자 밖) — 사장님 2026-12-01 "상차는 실제 생산 하는거니깐 카운팅을 같이" · "'시공' 이라고 별도 카운트 해(상차 와 같이)" ·
          "글을 줄여 한 줄로"('포함' 꼬리 · 조각 사이 점 없이 빈칸으로 잇는다), home.css .fph-sd__ld. 낱말과 숫자 사이는 안 꺾이는 빈칸 — 칸이
          좁으면 조각 사이에서만 꺾인다. 앞 숫자(만들 것)는 상차 주문도 센다. 그 날 취소된 주문은 끝에 빨간 '취소 1'(숫자 밖, 사장님 2026-12-01 "가." — 취소만 있는 빈 날도 이 글만 선다). 없는 줄은 글자 그대로 #}
-      <span class="fph-sd__n">{% if d.total or d.show_day %}<b>{{ d.make }}</b><small> / {{ d.whole }}</small>{% endif %}{% if d.tags %}<small class="fph-sd__ld">{% for t in d.tags %}{% if not loop.first %} {% endif %}{% if t.k %}<span class="is-{{ t.k }}">{% endif %}{{ t.w }}&nbsp;{{ t.n }}{% if t.k %}</span>{% endif %}{% endfor %}</small>{% endif %}</span>{# 빈 날은 '없음'만(사장님 2026-11-26 — "0 / 0"과 겹침) #}
+      <span class="fph-sd__n">{% if d.total or d.show_day %}<b>{{ d.make }}</b><small> / {{ d.whole }}</small>{% endif %}{% if d.tags %}<small class="fph-sd__ld">{% for t in d.tags %}{% if not loop.first %} {% endif %}{% if t.k %}<span class="is-{{ t.k }}">{% endif %}{{ T(t.w) }}&nbsp;{{ t.n }}{% if t.k %}</span>{% endif %}{% endfor %}</small>{% endif %}</span>{# 빈 날은 '없음'만(사장님 2026-11-26 — "0 / 0"과 겹침) #}
     </a>
     {% endfor %}
     <div class="fph-strip__f">
       {% for d in days.footer %}
-      <a class="fph-sf{% if d.key == days.selected %} is-on{% endif %}" href="{{ home_href(tab, part_board.url_part if part_board else nav_part, d.key, factory=part_board.url_factory if part_board else None) }}" data-foms-erp-no-shell="1" data-foms-home-daybtn="{{ d.key }}"{% if d.key == days.selected %} aria-current="true"{% endif %}>{{ d.label }} {{ d.total }}건{% if d.hidden %}<small>{{ d.hidden }}건 더</small>{% endif %}{% if d.cancel_rows %}<small class="is-cancel">취소 {{ d.cancel_rows | length }}</small>{% endif %}</a>
+      <a class="fph-sf{% if d.key == days.selected %} is-on{% endif %}" href="{{ home_href(tab, part_board.url_part if part_board else nav_part, d.key, factory=part_board.url_factory if part_board else None) }}" data-foms-erp-no-shell="1" data-foms-home-daybtn="{{ d.key }}"{% if d.key == days.selected %} aria-current="true"{% endif %}>{{ T('{label} {n}건', label=d.label, n=d.total) }}{% if d.hidden %}<small>{{ T('{n}건 더', n=d.hidden) }}</small>{% endif %}{% if d.cancel_rows %}<small class="is-cancel">{{ T('취소 {n}', n=d.cancel_rows | length) }}</small>{% endif %}</a>
       {% endfor %}
     </div>
     {%- if flow %}{# 막대 색 설명 한 줄(사장님 답 25 "날짜 status bar 설명을 날짜 카드 하단에") — 태블릿만, 아래 단추 둘 밑. 띠가 굴러도 바닥에 붙어
        늘 보인다(home.css). 글은 막대와 같이 그림 설명이라 읽기 도구에는 숨긴다(막대 SVG 도 aria-hidden). 끝 칸 '실측 전' = '실측 전' 줄만 있는 날의
        연한 조각(rect.is-m — 사장님 2026-12-02 답 201 · 답 219 "띠 아래 색 설명에 '실측 전' 넣기") #}
-    <p class="fph-lg" aria-hidden="true"><span><i class="is-f"></i>완료</span><span><i class="is-p"></i>작업 중</span><span><i class="is-w"></i>미정</span><span><i class="is-x"></i>안 온 도면</span><span><i class="is-m"></i>실측 전</span></p>
+    <p class="fph-lg" aria-hidden="true"><span><i class="is-f"></i>{{ T('완료') }}</span><span><i class="is-p"></i>{{ T('작업 중') }}</span><span><i class="is-w"></i>{{ T('미정') }}</span><span><i class="is-x"></i>{{ T('안 온 도면') }}</span><span><i class="is-m"></i>{{ T('실측 전') }}</span></p>
     {%- endif %}
   </aside>
   </div>
 
   <div class="fph-panes" data-foms-home-panes>
-    <p class="fph-pane__load" data-foms-home-dayload role="status" hidden>그날을 받는 중이에요…</p>
+    <p class="fph-pane__load" data-foms-home-dayload role="status" {% if prod_lang() == 'en' %}hidden>{{ T('그날을 받는 중이에요…') }}</p>{% else %}hidden>그날을 받는 중이에요…</p>{% endif %}
     <p class="fph-pane__err" data-foms-home-dayerr role="alert" hidden></p>
     {% with d = pane %}{% include ('production/partials/home_pc_day_pane.html' if pc_view else 'production/partials/home_day_pane.html') %}{% endwith %}
   </div>

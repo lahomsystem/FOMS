@@ -1,0 +1,8 @@
+{# 생산 화면 언어 [한 | EN](설계서 docs/specs/2026-12-03-production-english_SPEC.md §4-5 · §4-7) — 위 줄 '방금 받음' 바로 뒤(시안과 같은 자리).
+   스위치(FOMS_PRODUCTION_LANG)가 켜졌고 PC 꼴이 아닐 때만 home_body.html 이 부른다(prod_lang_toggle() — 꺼짐이면 마크업 0).
+   누르면 foms-production-home.js 가 POST /api/production/lang {lang} 으로 내 계정 언어를 저장하고 화면을 다시 받는다.
+   단추 글 '한' · 'EN' 은 언어 이름이라 어느 화면에서도 그대로다. 꼴은 home.css .foms-prod-lang(글자 크기 손잡이와 같은 키).
+   자리(foms_prod_lang_place): 'bar' = 위 줄, 'rail' = 레일이 그려지는 태블릿 셸(새 흐름 문 안 — flow)의 쌍둥이. 쌍둥이가 있으면 위 줄 단추에
+   --twin 을 달아 레일이 보이는 가로 태블릿에서는 쌍둥이(레일 바닥)만, 세로 · 레일이 없는 꼴에서는 위 줄 단추만 보인다(home.css). 위 줄은
+   붙박이 z-index 3 이라 그 안에서는 레일 위로 못 올라와 머리 밖에 따로 싣는다(설계서 §4-7). -#}
+<span class="foms-prod-lang foms-prod-lang--{{ foms_prod_lang_place or 'bar' }}{% if foms_prod_lang_place != 'rail' and flow %} foms-prod-lang--twin{% endif %}" role="group" aria-label="{{ T('언어') }}" data-foms-prod-lang-set data-url="{{ url_for('production_lang.api_production_lang') }}"><button type="button" class="foms-prod-lang__btn" lang="ko" data-lang="ko" aria-pressed="{{ 'false' if prod_lang() == 'en' else 'true' }}">한</button><button type="button" class="foms-prod-lang__btn" lang="en" data-lang="en" aria-pressed="{{ 'true' if prod_lang() == 'en' else 'false' }}">EN</button></span>

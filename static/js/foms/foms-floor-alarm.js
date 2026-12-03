@@ -194,7 +194,7 @@
       ['on', 'locked', 'off'].forEach(function (k) { b.classList.toggle('is-' + k, k === st); });
       b.setAttribute('aria-pressed', st === 'on' ? 'true' : 'false');
       var label = b.querySelector('[data-foms-floor-sound-label]'), icon = b.querySelector('i');
-      if (label) label.textContent = LABEL[st];
+      if (label) label.textContent = b.getAttribute('data-foms-floor-sound-' + st) || LABEL[st]; // 영어 계정은 단추가 실은 글(설계서 2026-12-03)
       if (icon) icon.className = st === 'off' ? 'fas fa-volume-mute' : 'fas fa-volume-up';
     });
   }
