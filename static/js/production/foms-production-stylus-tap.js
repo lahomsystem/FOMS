@@ -19,6 +19,89 @@ window.FomsProdLang = window.FomsProdLang || { t: function (s, v) {
   out = w && Object.prototype.hasOwnProperty.call(w, s) ? w[s] : s; out = Array.isArray(out) ? out[v && v.n === 1 ? 0 : 1] : out;
   return String(out).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
 } };
+// 글 조각 통째 바꾸기(도면 판 · 작업 중 · 내 공정 · 창 — 서버 lang.tr_text 와 같은 규칙): 스크립트가 그린 글 조각 · 읽기 글 칸을 표로 바꾼다.
+// 영어 화면에서만 그 몸통([data-foms-prod-words])을 지켜보다 새 글이 들어오면 바꾼다(한글 화면은 표가 없어 하는 일 없음 · 셸 교체 때 다시 붙음).
+(function (L) {
+  if (L.tree) { return; }
+  var P = '(?:재단|엣지|조립|검수)', PI = P + '(?:\\([^()]*\\))?(?: \\d+장)?';
+  var SLOT = { part: '재단|엣지|조립|검수', n: '\\d+', x: '\\d+', md: '\\d{1,2}/\\d{1,2}', wd: '[월화수목금토일]', f: '[12]', parts: PI + '(?: · ' + PI + ')*',
+    day: '(?:\\S+ )?\\d{1,2}/\\d{1,2} \\([^()]+\\)' };
+  var ATTR = ['aria-label', 'title', 'placeholder', 'data-pp-why'];
+  var KO = /[가-힣]/, NB = / /g, cache = { raw: null, words: null, pats: [], memo: {} }, box = null, mo = null;
+  function host() { return typeof document.querySelector === 'function' ? document.querySelector('[data-foms-prod-words]') : null; }
+  function bare(k) { return k.replace(/\{\w+\}/g, ''); }
+  function free(k) { return (k.match(/\{\w+\}/g) || []).filter(function (m) { return !SLOT[m.slice(1, -1)]; }).length; }
+  function load() {
+    var b = host(), raw = b ? b.getAttribute('data-foms-prod-words') : '';
+    if (raw === cache.raw) { return cache; }
+    var w = null; try { w = raw ? JSON.parse(raw) : null; } catch (e) { w = null; }
+    var pats = Object.keys(w || {}).filter(function (k) { // 서버 lang._anchored · _rank 와 같은 규칙
+      return /\{\w+\}/.test(k) && (KO.test(bare(k)) || /\{(part|n|x|md|wd|f|parts|day)\}/.test(k));
+    }).sort(function (a, b) { return (bare(b).length - bare(a).length) || (free(a) - free(b)); }).map(function (k) {
+      var names = [], seen = {};
+      var src = k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\\?\{(\w+)\\?\}/g, function (m, n) {
+        if (seen[n]) { return '\\' + seen[n]; } names.push(n); seen[n] = names.length; return '(' + (SLOT[n] || '.+?') + ')';
+      });
+      var needle = k.split(/\{\w+\}/).sort(function (a, b) { return b.length - a.length; })[0];
+      return { re: new RegExp('^' + src + '$'), key: k, names: names, needle: needle };
+    });
+    cache = { raw: raw, words: w, pats: pats, memo: {} }; return cache;
+  }
+  function slot(n, v) { // 서버 lang._slot_value 와 같다
+    if (n === 'n' && /^\d+$/.test(v)) { return Number(v); }
+    if (n === 'day') { return find(v, false) || v; }
+    if (n === 'parts') {
+      return v.split(' · ').map(function (it) {
+        var m = /^(재단|엣지|조립|검수)(?:\(([^()]*)\))?(?: (\d+)장)?$/.exec(it);
+        return !m ? it : L.t(m[1]) + (m[2] ? ' (' + (find(m[2], false) || m[2]) + ')' : '') + (m[3] ? ' ' + m[3] : '');
+      }).join(' · ');
+    }
+    return L.t(v.replace(/ 외[  ](\d+)명?$/, ' +$1').replace(/\[([^\[\]]+)\]/g, function (m, b) { return '[' + (find(b, false) || b) + ']'; }));
+  }
+  function find(core, split) { // 서버 lang._find 와 같다: 꼭 같은 열쇠 → 자리 꼴 → 문장마다 · ' · ' 조각마다(표에 없는 조각은 그대로)
+    var c = cache, i, k, m, v, parts, glue, done;
+    if (Object.prototype.hasOwnProperty.call(c.words, core)) { return L.t(core); }
+    for (i = 0; i < c.pats.length; i++) {
+      if (core.indexOf(c.pats[i].needle) < 0 || !(m = c.pats[i].re.exec(core))) { continue; }
+      for (v = {}, k = 0; k < c.pats[i].names.length; k++) { v[c.pats[i].names[k]] = slot(c.pats[i].names[k], m[k + 1]); }
+      return L.t(c.pats[i].key, v);
+    }
+    if (!split) { return null; }
+    for (i = 0; i < 2; i++) {
+      parts = i ? core.split(' · ') : core.replace(/([.?!])\s+/g, '$1\n').split('\n'); glue = i ? ' · ' : ' ';
+      if (parts.length < 2) { continue; }
+      done = parts.map(function (p) { return find(p, !i); });
+      if (done.some(function (d) { return d !== null; })) { return done.map(function (d, j) { return d !== null ? d : parts[j]; }).join(glue); }
+    }
+    return null;
+  }
+  L.text = function (s) {
+    var c = load(), core = String(s || '').trim().replace(NB, ' ');
+    if (!c.words || !KO.test(core)) { return s; }
+    if (!Object.prototype.hasOwnProperty.call(c.memo, core)) { c.memo[core] = find(core, true); }
+    return c.memo[core] === null ? s : String(s).replace(String(s).trim(), c.memo[core]);
+  };
+  L.tree = function (el) {
+    if (!el || !load().words) { return; }
+    if (el.nodeType === 3) { var d = L.text(el.data); if (d !== el.data) { el.data = d; } return; }
+    if (el.nodeType !== 1) { return; }
+    ATTR.forEach(function (a) { var v = el.getAttribute(a); if (v && KO.test(v)) { var d = L.text(v); if (d !== v) { el.setAttribute(a, d); } } });
+    for (var c = el.firstChild; c; c = c.nextSibling) { L.tree(c); }
+  };
+  function watch() {
+    var b = host();
+    if (b === box) { return; }
+    box = b; if (mo) { mo.disconnect(); mo = null; }
+    if (!b || !window.MutationObserver) { return; }
+    L.tree(b);
+    mo = new MutationObserver(function (list) {
+      list.forEach(function (r) { if (r.type === 'childList') { [].forEach.call(r.addedNodes, L.tree); } else { L.tree(r.target); } });
+    });
+    mo.observe(b, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ATTR });
+  }
+  if (document.readyState === 'loading' && document.addEventListener) { document.addEventListener('DOMContentLoaded', watch); } else { watch(); }
+  document.addEventListener('foms:erp-shell-fragment-swapped', watch);
+})(window.FomsProdLang);
 
 (function () {
   'use strict';

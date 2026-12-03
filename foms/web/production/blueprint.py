@@ -13,7 +13,7 @@ from typing import Any
 
 from flask import Blueprint, g, has_request_context
 
-from foms.services.production.lang import KO, script_words, t, user_lang
+from foms.services.production.lang import KO, script_words, t, tr_html, user_lang
 from foms.services.production.home_scope import production_home_mine_only
 from foms.services.production.lang import enabled as lang_enabled
 from foms.services.production.nav_target import production_nav_href
@@ -86,6 +86,13 @@ def _production_tr(text: Any) -> str:
     """틀 글 바꾸기 거르개 — ``{% filter tr %}{{ '내 공정' if … else '작업 중' }}{% endfilter %}``. 글 원문을 그대로 두어야 하는 자리
     (기존 시험이 원문 식을 본다)에서 :func:`_production_t` 대신 쓴다. 그린 글 전체가 열쇠다(자리 없음)."""
     return t(str(text), bound_production_lang())
+
+
+@erp_production_page_bp.app_template_filter('tr_html')
+def _production_tr_html(html: Any) -> Any:
+    """틀 조각 통째 바꾸기 거르개 — ``{% filter tr_html %}…{% endfilter %}``(도면 판 · 작업 중 · 내 공정 · 창, 원문을 단언하는 기존 시험이
+    많은 틀). 영어일 때만 글 조각 · 읽기 글 칸을 표로 바꾸고 한글은 받은 그대로(:func:`~foms.services.production.lang.tr_html`)."""
+    return tr_html(html, bound_production_lang())
 
 
 @erp_production_page_bp.app_template_global('prod_lang')

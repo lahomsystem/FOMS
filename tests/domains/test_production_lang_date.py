@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import datetime
+import html as html_lib
 import json
 import re
 
@@ -23,7 +24,7 @@ from foms.services.production import lang
 from foms.services.production.drawing_arrival import day_md, deadline_head, SOON
 from foms.services.production.item_cancel_tag import cancel_short, cancel_tag
 from foms.services.production.late_rule import production_late_view
-from foms.services.production.lang_en import SCRIPT
+from foms.services.production.lang_en import SCRIPT, WORDS
 from models import Order, ProductionRun, User
 from tests.domains.test_production_flow_read import cohort  # noqa: F401
 from tests.support.production_factory_seed import PC, TABLET, set_cookies
@@ -141,8 +142,8 @@ def test_english_account_sees_english_date_tab(client, seeded, monkeypatch):
     _set_lang(lead.id, "en")
     html = _get(client, lead)
     assert 'lang="en" data-foms-prod-words="' in html
-    words = json.loads(re.search(r'data-foms-prod-words="([^"]*)"', html).group(1).replace("&#34;", '"').replace("&quot;", '"'))
-    assert words == {k: list(v) if isinstance(v, tuple) else v for k, v in SCRIPT.items()}
+    words = json.loads(html_lib.unescape(re.search(r'data-foms-prod-words="([^"]*)"', html).group(1)))  # 영어 글의 ' 는 &#39;
+    assert words == {k: list(v) if isinstance(v, tuple) else v for k, v in {**WORDS, **SCRIPT}.items()}  # 스크립트가 그린 조각도 같은 표로
     tomorrow = get_today_kst() + datetime.timedelta(days=1)
     wd = "Mon Tue Wed Thu Fri Sat Sun".split()[tomorrow.weekday()]
     for text in ("Ship dates · 2 weeks", "To make / All", "Past 7 days", f"{wd} · Tomorrow", f"Tomorrow {tomorrow.month}/{tomorrow.day} ({wd})",
