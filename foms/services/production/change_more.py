@@ -42,10 +42,10 @@ def change_head(alerts: list[dict[str, Any]], by: str = '', lang: str = KO) -> s
     return f"{line} · {by}" if by else line
 
 
-def change_line(alerts: list[dict[str, Any]], by: str = '') -> str:
+def change_line(alerts: list[dict[str, Any]], by: str = '', lang: str = KO) -> str:
     """바뀐 줄 한 줄 = :func:`change_head` + '그 외 n건'(찾기 · '내 공정' 줄은 이 글 그대로)."""
-    head = change_head(alerts, by)
-    return f"{head} · 그 외 {len(alerts) - 1}건" if len(alerts) > 1 else head
+    head = change_head(alerts, by, lang)
+    return f"{head} · {t('그 외 {n}건', lang, n=len(alerts) - 1)}" if len(alerts) > 1 else head
 
 
 def change_more(alerts: list[dict[str, Any]], lang: str = KO) -> list[str]:

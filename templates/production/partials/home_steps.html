@@ -15,9 +15,9 @@
    옛 "시공 시공일 없음").
    품목 하나만 확정 뒤 취소된 주문(r.item_cancel_tag, 사장님 2026-12-02 답 204)은 품목 글 맨 앞에 날짜 줄과 같은 빨간 표 '화장대 취소'(확인과 상관없이 늘) —
    바뀐 글(r.change_line)은 그 줄을 뺀 것이라 비면 안 그린다. #}{% from 'production/partials/home_date_macros.html' import home_href, fph_ship, fph_wish_md %}
-{% set _on = step_pin or (queues.queues[0].key if queues.queues else '') %}<div class="fph-steptabs" role="tablist" aria-label="공정"{% if step_pin %} data-foms-home-step-pin="{{ step_pin }}"{% endif %}{% if step_panel %} data-foms-step-base="{{ home_href('steps') }}"{% endif %}>
+{% set _on = step_pin or (queues.queues[0].key if queues.queues else '') %}<div class="fph-steptabs" role="tablist" aria-label="{{ T('공정') }}"{% if step_pin %} data-foms-home-step-pin="{{ step_pin }}"{% endif %}{% if step_panel %} data-foms-step-base="{{ home_href('steps') }}"{% endif %}>
   {% for q in queues.queues %}
-  <button type="button" class="fph-steptab{% if q.key == _on %} is-on{% endif %}" role="tab" data-foms-home-steptab="{{ q.key }}" aria-selected="{{ 'true' if q.key == _on else 'false' }}" aria-controls="fph-q-{{ q.key }}">{{ q.label }} <small>{{ q.count }}</small></button>
+  <button type="button" class="fph-steptab{% if q.key == _on %} is-on{% endif %}" role="tab" data-foms-home-steptab="{{ q.key }}" aria-selected="{{ 'true' if q.key == _on else 'false' }}" aria-controls="fph-q-{{ q.key }}">{{ T(q.label) }} <small>{{ q.count }}</small></button>
   {% endfor %}
 </div>
 {% for q in queues.queues %}
@@ -26,15 +26,15 @@
   {% set _sel = step_panel and r.id == q.selected_id %}<div class="fph-qr{% if r.hold_active %} is-hold{% elif r.revise_block %} is-revise{% elif r.step_block and r.step_block.kind == 'elsewhere' %} is-elsewhere{% endif %}{% if r.has_changes %} is-chg{% endif %}{% if _sel %} is-on{% endif %}" data-foms-home-qrow="{{ r.id }}"{% if _sel %} aria-current="true"{% endif %}>
     <span class="fph-qr__n">{{ loop.index }}</span>
     <a class="fph-qr__who" href="{% if step_panel %}{{ home_href('steps', order=r.id) }}" data-foms-erp-no-shell="1" data-foms-step-sheet="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}{% else %}{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}{% endif %}">
-      <div class="fph-qr__ln"><b>{{ r.customer_name }} <small>#{{ r.id }}</small></b>{% if step_panel and r.hold_active %}<span class="fph-qr__holdtag">보류</span>{% elif step_panel and r.revise_block %}<span class="fph-qr__holdtag">{{ r.revise_block.text }}</span>{% elif step_panel and r.step_block %}<span class="fph-qr__holdtag is-{{ r.step_block.kind }}">{{ r.step_block.text | factory_chips }}</span>{% endif %}{% if r.by_parts %}<span class="fph-qr__by">{% for p in r.by_parts %}<span class="fph-by is-{{ p.k }}"><i>{{ p.label }}</i> {{ p.name }}</span>{% if not loop.last %} {% endif %}{% endfor %}</span>{% endif %}</div>
-      <span>{% if r.item_cancel_tag %}<em class="fph-rwk">{{ r.item_cancel_tag }}</em> {% endif %}{{ r.v3_product_label or '품목 없음' }}{% if r.v3_material %} · {{ r.v3_material }}{% endif %}{% if r.has_changes and r.change_line %} · <em>{{ r.change_line }}</em>{% endif %}</span>
+      <div class="fph-qr__ln"><b>{{ r.customer_name }} <small>#{{ r.id }}</small></b>{% if step_panel and r.hold_active %}<span class="fph-qr__holdtag">{{ T('보류') }}</span>{% elif step_panel and r.revise_block %}<span class="fph-qr__holdtag">{{ r.revise_block.text }}</span>{% elif step_panel and r.step_block %}<span class="fph-qr__holdtag is-{{ r.step_block.kind }}">{{ r.step_block.text | factory_chips }}</span>{% endif %}{% if r.by_parts %}<span class="fph-qr__by">{% for p in r.by_parts %}<span class="fph-by is-{{ p.k }}"><i>{{ T(p.label) }}</i> {{ p.name }}</span>{% if not loop.last %} {% endif %}{% endfor %}</span>{% endif %}</div>
+      <span>{% if r.item_cancel_tag %}<em class="fph-rwk">{{ r.item_cancel_tag }}</em> {% endif %}{{ r.v3_product_label or T('품목 없음') }}{% if r.v3_material %} · {{ r.v3_material }}{% endif %}{% if r.has_changes and r.change_line %} · <em>{{ r.change_line }}</em>{% endif %}</span>
     </a>
     {%- set _ld = r.ship_mark.sub if r.ship_mark and r.ship_mark.sub else '' %}
-    {%- set _past = not _ld and r.day_sub and r.day_sub.endswith('지남') %}
+    {%- set _past = not _ld and r.day_sub and (r.day_sub.endswith('지남') or r.day_past) %}
     {%- set _wish = fph_wish_md(r) %}
-    <span class="fph-qr__due{% if _past %} is-past{% endif %}">{% if _wish %}희망<b>{{ _wish }}</b>{% else %}시공<b>{{ (r.ship_mark.build_md or r.day_label) if _ld else r.day_label }}</b>{% endif %}{% if _past %}<small>{{ r.day_sub }}</small>{% endif %}{% if _ld %}{{ fph_ship(r) }}{% endif %}</span>
+    <span class="fph-qr__due{% if _past %} is-past{% endif %}">{% if _wish %}{{ T('희망') }}<b>{{ _wish }}</b>{% else %}{{ T('시공') }}<b>{{ (r.ship_mark.build_md or r.day_label) if _ld else r.day_label }}</b>{% endif %}{% if _past %}<small>{{ r.day_sub }}</small>{% endif %}{% if _ld %}{{ fph_ship(r) }}{% endif %}</span>
     {% if r.hold_active %}
-    <span class="fph-qr__hold">보류</span>
+    <span class="fph-qr__hold">{{ T('보류') }}</span>
     {% elif r.revise_block %}{# 도면 고치는 중 — 보류와 같은 자리 · 같은 꼴(사장님 2026-11-25, 공정 API 도 켜기 409) #}
     <span class="fph-qr__hold">{{ r.revise_block.text }}</span>
     {% elif r.step_block and r.step_block.kind == 'cards' %}{# 도면 칸을 쓴 파트 — [끝] 대신 남은 장, 누르면 그 주문 도면 판(비평 C03) #}
@@ -42,25 +42,25 @@
     {% elif r.step_block %}{# 장이 모두 남의 공장 — 누름 없음(비평 C02, 공정 API 도 403) #}
     <span class="fph-qr__hold is-{{ r.step_block.kind }}" title="{{ r.step_block.why }}">{{ r.step_block.text | factory_chips }}</span>
     {% elif can_check_steps %}{# 공정 [끝] — 파트도 반장도 아닌 생산팀은 단추 없이(읽기 전용 모습, 승인 때 고친 것 5) #}
-    <button type="button" class="fph-qr__done" data-foms-home-step-done data-order-id="{{ r.id }}" data-step-key="{{ q.key }}"{% if r.step_confirm %} data-foms-sheet-parts="{{ r.step_confirm | tojson | forceescape }}"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>{{ q.label }} 완료</button>
+    <button type="button" class="fph-qr__done" data-foms-home-step-done data-order-id="{{ r.id }}" data-step-key="{{ q.key }}"{% if r.step_confirm %} data-foms-sheet-parts="{{ r.step_confirm | tojson | forceescape }}"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>{{ T('{part} 완료', part=T(q.label)) }}</button>
     {% endif %}
   </div>
   {% else %}
-  <p class="foms-prod-home__empty">{{ q.label }}에 와 있는 주문이 없어요.</p>
+  <p class="foms-prod-home__empty">{{ T('{part}에 와 있는 주문이 없어요.', part=T(q.label)) }}</p>
   {% endfor %}
   {# 곧 올 것 — 바로 앞 공정에 와 있는 주문(재단은 제작 대기). 줄이 적어도 화면이 비지 않게(사용자 11-10 ②). #}
   {% if q.incoming %}
-  <h3 class="fph-q__next">곧 올 것 <b>{{ q.incoming | length }}</b><small>{{ q.incoming_label }}{% if loop.first %} — 작업 시트에서 [제작 시작]{% endif %}</small></h3>
+  <h3 class="fph-q__next">{{ T('곧 올 것') }} <b>{{ q.incoming | length }}</b><small>{{ q.incoming_label }}{% if loop.first %} {{ T('— 작업 시트에서 [제작 시작]') }}{% endif %}</small></h3>
   <div class="fph-q__nextlist">
     {% for r in q.incoming %}
     <a class="fph-nx{% if r.has_changes %} is-chg{% endif %}" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}">
       <b><i>{{ r.customer_name }}</i> <small>#{{ r.id }}</small></b>
-      <span>{{ r.v3_product_label or '품목 없음' }}{% if r.v3_material %} · {{ r.v3_material }}{% endif %}</span>
+      <span>{{ r.v3_product_label or T('품목 없음') }}{% if r.v3_material %} · {{ r.v3_material }}{% endif %}</span>
       {%- set _wish = fph_wish_md(r) %}
-      <em>{% if _wish %}희망 {{ _wish }}{% elif r.ship_mark and r.ship_mark.sub %}{{ r.ship_mark.build_md or r.day_label }}{{ fph_ship(r) }}{% else %}{{ r.day_label }}{% endif %}</em>
+      <em>{% if _wish %}{{ T('희망 {md}', md=_wish) }}{% elif r.ship_mark and r.ship_mark.sub %}{{ r.ship_mark.build_md or r.day_label }}{{ fph_ship(r) }}{% else %}{{ r.day_label }}{% endif %}</em>
     </a>
     {% endfor %}
   </div>
   {% endif %}
-{% if step_panel %}</div>{% if q.rows %}<div class="fph-q__panes" data-foms-step-panes>{% for p in q.panels %}{% include 'production/partials/home_step_panel.html' %}{% endfor %}<div class="fph-sp-wait" data-foms-step-wait role="status" aria-live="polite" hidden><p data-foms-step-wait-text>받는 중이에요…</p><button type="button" class="fph-sp__act" data-foms-step-retry hidden>다시 해 보기</button></div></div>{% endif %}{% endif %}</div>
+{% if step_panel %}</div>{% if q.rows %}<div class="fph-q__panes" data-foms-step-panes>{% for p in q.panels %}{% include 'production/partials/home_step_panel.html' %}{% endfor %}<div class="fph-sp-wait" data-foms-step-wait role="status" aria-live="polite" hidden>{% if prod_lang() == 'en' %}<p data-foms-step-wait-text>{{ T('받는 중이에요…') }}</p><button type="button" class="fph-sp__act" data-foms-step-retry hidden>{{ T('다시 해 보기') }}</button>{% else %}<p data-foms-step-wait-text>받는 중이에요…</p><button type="button" class="fph-sp__act" data-foms-step-retry hidden>다시 해 보기</button>{% endif %}</div></div>{% endif %}{% endif %}</div>
 {% endfor %}

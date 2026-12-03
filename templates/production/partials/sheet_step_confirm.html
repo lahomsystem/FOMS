@@ -5,11 +5,11 @@
 <div class="foms-reason-sheet fpp-confirm" data-foms-sheet-confirm hidden aria-hidden="true">
   <div class="foms-reason-sheet__backdrop" data-foms-sheet-confirm-no></div>
   <div class="foms-reason-sheet__panel" role="dialog" aria-modal="true" aria-labelledby="foms-sheet-confirm-title" aria-describedby="foms-sheet-confirm-body">
-    <div class="foms-reason-sheet__head"><h2 class="foms-reason-sheet__title" id="foms-sheet-confirm-title" data-foms-sheet-confirm-title>확인</h2></div>
+    <div class="foms-reason-sheet__head"><h2 class="foms-reason-sheet__title" id="foms-sheet-confirm-title" data-foms-sheet-confirm-title>{{ T('확인') }}</h2></div>
     <p class="fpp-confirm-body" id="foms-sheet-confirm-body" data-foms-sheet-confirm-body></p>
     <div class="foms-reason-sheet__actions">
-      <button type="button" class="foms-btn foms-btn--secondary foms-reason-sheet__cancel" data-foms-sheet-confirm-no>취소</button>
-      <button type="button" class="foms-btn foms-btn--primary foms-reason-sheet__submit" data-foms-sheet-confirm-yes>완료</button>
+      <button type="button" class="foms-btn foms-btn--secondary foms-reason-sheet__cancel" data-foms-sheet-confirm-no>{{ T('닫기') if prod_lang() == 'en' else '취소' }}</button>
+      <button type="button" class="foms-btn foms-btn--primary foms-reason-sheet__submit" data-foms-sheet-confirm-yes>{{ T('완료') }}</button>
     </div>
   </div>
 </div>

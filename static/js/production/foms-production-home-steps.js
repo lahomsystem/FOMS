@@ -31,6 +31,9 @@
   var UNDO_MS = 8000;  // 되돌리기가 보이는 시간
   var GUARD_MS = 600;  // 저장 뒤 새 화면의 [끝]을 잠그는 시간(두 번 누름이 다음 주문에 떨어지지 않게)
   function toArr(list) { return [].slice.call(list || []); }
+  // 영어 보기(설계서 2026-12-03 §4-4): 표는 foms-production-home.js 가 읽는다(이 파일이 먼저 돌아 부를 때 찾는다) · 없으면 받은 글 그대로
+  function T(s, v) { var L = window.FomsProdLang; return L && L.t ? L.t(s, v) : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; }); }
+  function EN() { return !!document.querySelector('[data-foms-prod-words]'); } // 영어 계정 화면(표가 실린 화면)
   function attr(node, name) { return (node && node.getAttribute(name)) || ''; }
   function textOf(scope, sel) { var n = scope && scope.querySelector(sel); return n ? String(n.textContent || '').trim() : ''; }
   function parseList(text) {
@@ -40,8 +43,8 @@
   }
   // 카드를 쓴 파트의 [끝]은 서버가 남은 장을 세어 막는다(409 PART_USES_CARDS, 설계서 2026-11-23 §4-2) — 그 글은 서버 글 그대로
   function failText(result) {
-    return !result || result.kind === 'network' || result.kind === 'timeout' || result.status === 0 ? OFFLINE_TEXT
-      : (result.message || '처리하지 못했어요'); // 서버 글 그대로('오류:' 머리 · 숫자 없음 — 사장님 2026-11-26)
+    return !result || result.kind === 'network' || result.kind === 'timeout' || result.status === 0 ? T(OFFLINE_TEXT)
+      : T(result.message || '처리하지 못했어요'); // 서버 글 그대로('오류:' 머리 · 숫자 없음 — 사장님 2026-11-26) · 영어 계정은 서버가 영어로
   }
   var statusBox = root.querySelector('[data-foms-home-status]');
   function setStatus(text, bad) {
@@ -166,7 +169,7 @@
   function save(job, line) {
     G.saving = true;
     lockFinish(true);
-    if (line) { line.textContent = '저장하는 중…'; line.classList.remove('is-bad'); }
+    if (line) { line.textContent = T('저장하는 중…'); line.classList.remove('is-bad'); }
     mutate(job.id, job.key, true).then(function (result) {
       G.saving = false;
       if (!result || !result.ok) {
@@ -201,11 +204,13 @@
     statusBox.classList.toggle('is-err', !!u.error);
     var msg = document.createElement('span');
     msg.textContent = u.error || (u.name + ' ' + u.label + ' 완료'); // '{고객} 재단 완료'(옛 '끝' — 2026-11-25 multi-holder §8-3 지휘 판결)
+    if (EN()) { msg.textContent = u.error || T('{name} {part} 완료', { name: u.name, part: T(u.label) }); } // 영어 갈래(한글 원문은 위 그대로)
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'foms-prod-home__undo';
     btn.setAttribute('data-foms-step-undo', '');
     btn.textContent = u.busy ? '취소하는 중…' : u.label + ' 완료 취소';
+    if (EN()) { btn.textContent = u.busy ? T('취소하는 중…') : T('{part} 완료 되돌리기', { part: T(u.label) }); }
     btn.disabled = !!u.busy;
     statusBox.appendChild(msg);
     statusBox.appendChild(btn);
@@ -224,12 +229,13 @@
       u.busy = false;
       if (!result || !result.ok) { // 화면은 그대로(끝낸 채) — 글을 보이고 조금 더 기다린다
         u.error = '취소하지 못했어요. ' + failText(result);
+        if (EN()) { u.error = T('취소하지 못했어요.') + ' ' + failText(result); }
         u.until = Date.now() + UNDO_MS;
         if (G.api) { G.api.showUndo(); }
         return;
       }
       G.undo = null;
-      if (G.api) { G.api.setStatus('취소했어요. ' + u.name + ' — 다시 ' + u.label + ' 줄로 가요'); }
+      if (G.api && EN()) { G.api.setStatus(T('취소했어요. {name} — 다시 {part} 줄로 가요', { name: u.name, part: T(u.label) })); } else if (G.api) { G.api.setStatus('취소했어요. ' + u.name + ' — 다시 ' + u.label + ' 줄로 가요'); }
       go(orderHref(u.id)); // 그 주문이 다시 그 공정 줄에 선다(서버가 고른 줄 · 첫 탭)
     });
   }
