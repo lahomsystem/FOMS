@@ -88,9 +88,10 @@
 
     // ── 라이브 DOM 값 추출 ───────────────────────────────────────────────────
 
-    // 캡처에 담지 않는 조작용 요소(버튼·리사이즈 핸들·아이콘·플레이스홀더).
+    // 캡처에 담지 않는 조작용 요소(버튼·리사이즈 핸들·아이콘·플레이스홀더)와 화면에만 두는 안내 글([data-ship-img-skip] —
+    // 별도 시공 '품목 표시 필요' · '설정에 없는 이름', 사장님 2026-12-03 답 "종류 글만 넣기": 그림 시공자 칸 = 이름 + 종류 글 + 상차 표).
     var SKIP_SELECTOR = 'button, .col-resize-handle, .address-row-actions, .line-remove-btn,'
-        + ' .site-extra-placeholder, i, svg, datalist';
+        + ' .site-extra-placeholder, i, svg, datalist, [data-ship-img-skip]';
     // view(span) + edit(input) 가 짝으로 들어있는 행. 편집 중 미저장 값을 반영하려고
     // input 이 있으면 input.value 를 정본으로 본다(템플릿이 저장값으로 초기화하므로 안전).
     var VALUE_ROW_SELECTOR = '.shipment-text-row, .shipment-site-extra-row';
@@ -308,7 +309,8 @@
     function collectRows(table, skipHidden) {
         var items = [];
         Array.prototype.forEach.call(table.querySelectorAll('tbody > tr'), function (tr) {
-            if (skipHidden && tr.offsetParent === null) return;
+            // '별도 시공' 묶음 머리는 PC 화면에서 숨어도 그림에 늘 싣는다(사장님 2026-12-03 답 "넣기" — 별도 줄이 우리 시공이 아님을 그림에서 알게).
+            if (skipHidden && tr.offsetParent === null && !tr.hasAttribute('data-ship-sep-head')) return;
             if (tr.classList.contains('shipment-grp-row')) {
                 var label = groupLabel(tr);
                 if (label) items.push({ group: true, label: label });

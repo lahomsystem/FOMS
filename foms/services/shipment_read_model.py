@@ -17,6 +17,7 @@ from foms.services.orders.schedule_row_kind import (
     is_as_status,
     row_kind,
 )
+from foms.services.shipment.separate_install import judge_order
 from foms.services.shipment_dashboard_helpers import (
     extract_all_construction_dates,
     extract_as_visit_dates,
@@ -41,8 +42,8 @@ def _as_row_days(order, panel_days):
                         stages=SHIPMENT_OPEN_STAGE_CODES).is_as]
 
 
-def compute_shipment_panel_aggregates(panel_orders, range_start, range_end, worker_name_map):
-    """출고 패널 집계(시공 건수/AS 줄 수/배정 작업자/스펙 단위) (구 _compute_shipment_panel_aggregates).
+def compute_shipment_panel_aggregates(panel_orders, range_start, range_end, worker_name_map, separate_map=None):
+    """출고 패널 집계(시공 건수/AS 줄 수/별도 시공 수/배정 작업자/스펙 단위) (구 _compute_shipment_panel_aggregates).
 
     Batch 3: 라우트 캐시 슬라이스 compute closure를 read-model로 분리(동작 보존).
     cache 키·fingerprint·get_or_compute는 라우트가 유지한다.
@@ -51,14 +52,20 @@ def compute_shipment_panel_aggregates(panel_orders, range_start, range_end, work
         panel_orders: 14일 창 패널 주문 객체 리스트.
         range_start, range_end: 패널 날짜 창(date).
         worker_name_map: 정규화 작업자명 -> 설정 dict.
+        separate_map: 별도 시공 상자 지도(``separate_install.separate_map``). 넘기면 그날 줄마다 별도 시공을 가른다
+            (설계서 2026-12-03-separate-install-count §7 1 · 3 · 4번 줄): 별도 줄은 시공 건수 대신 ``separate_counts`` 로 세고
+            자수 · 인원에 넣지 않는다, 같이 든 주문은 우리 품목 자수만. 빈 지도여도 지방 상차(저절로)는 가른다.
+            None 이면 지금과 같은 결과(별도 판정 없음 — 프리랜서 달력 등 다른 부르는 곳).
 
     Returns:
-        {"construction_counts": {...}, "as_visit_counts": {...}, "assigned_workers_by_date": {...},
-         "spec_units_by_date": {...}}. ``as_visit_counts`` = 그날 출고 표에 AS 줄로 그려지는 주문 수
-        (날짜 단추 "10 · AS 3" — 사장님 2026-12-01). 이미 읽은 주문 · 일정 줄만 써서 쿼리를 더하지 않는다.
+        {"construction_counts": {...}, "as_visit_counts": {...}, "separate_counts": {...},
+         "assigned_workers_by_date": {...}, "spec_units_by_date": {...}}. ``as_visit_counts`` = 그날 출고 표에 AS 줄로
+        그려지는 주문 수(날짜 단추 "10 · AS 3" — 사장님 2026-12-01). ``separate_counts`` = 그날 '별도 시공' 묶음 줄 수
+        ("11 · AS 5 · 별도 3"). 이미 읽은 주문 · 일정 줄만 써서 쿼리를 더하지 않는다.
     """
     cc = {}
     ac = {}
+    sc = {}
     aw = {}
     su = {}
     panel_days = {(range_start + datetime.timedelta(days=i)).isoformat()
@@ -72,6 +79,8 @@ def compute_shipment_panel_aggregates(panel_orders, range_start, range_end, work
         if as_hides_main_flow(order, SHIPMENT_OPEN_STAGE_CODES):
             continue
 
+        # 그날 별도 시공 판정(쿼리 0 — 이미 읽은 칸만). 별도 줄은 건수 · 자수 · 인원 밖, 같이 든 주문은 별도 품목 자수를 뺀다.
+        views = {}
         for date_value in extract_all_construction_dates(order):
             try:
                 d = datetime.datetime.strptime(date_value, '%Y-%m-%d').date()
@@ -82,6 +91,10 @@ def compute_shipment_panel_aggregates(panel_orders, range_start, range_end, work
             if d < range_start or d > range_end:
                 continue
             key = d.strftime('%Y-%m-%d')
+            view = views[key] = _separate_view(order, key, separate_map)
+            if view is not None and not view.counted:
+                sc[key] = sc.get(key, 0) + 1
+                continue
             cc[key] = cc.get(key, 0) + 1
 
         all_construction_dates = extract_all_construction_dates(order)
@@ -95,6 +108,10 @@ def compute_shipment_panel_aggregates(panel_orders, range_start, range_end, work
             if d < range_start or d > range_end:
                 continue
             key = d.strftime('%Y-%m-%d')
+            view = views.get(key)
+            if view is not None and not view.counted:
+                # 별도 줄 — 우리 시공팀이 안 간다(지방 상차 줄의 우리 이름도 인원에 안 센다). 자수도 안 뺀다.
+                continue
 
             shipment = {}
             if order.structured_data and isinstance(order.structured_data, dict):  # type: ignore
@@ -108,14 +125,41 @@ def compute_shipment_panel_aggregates(panel_orders, range_start, range_end, work
                     aw.setdefault(key, set()).add(name_key)
 
             # 그날 자수 = 그날 실제 출고되는 품목만(항목별 시공일 기준). 건수(cc)는
-            # 주문 단위이므로 필터하지 않는다.
-            su[key] = su.get(key, 0.0) + order_spec_units(order, target_date=key)
+            # 주문 단위이므로 필터하지 않는다. 같이 든 주문은 '별도 시공' 표시 품목 자수를 뺀다(우리 것만).
+            su[key] = su.get(key, 0.0) + our_spec_units(order, key, view)
     return {
         "construction_counts": cc,
         "as_visit_counts": ac,
+        "separate_counts": sc,
         "assigned_workers_by_date": {k: sorted(list(v)) for k, v in aw.items()},
         "spec_units_by_date": su,
     }
+
+
+def _separate_view(order, day, separate_map):
+    """그날 별도 시공 판정 — 지도를 안 넘기면 None(판정 없음 = 지금 그대로)."""
+    if separate_map is None:
+        return None
+    return judge_order(order, day, separate_map)
+
+
+def our_spec_units(order, day, view):
+    """그날 남은 자수에서 빼는 자수 — 그날 품목 자수(``order_spec_units``)에서 별도 몫을 뺀다(별도 줄 = 0).
+
+    Args:
+        order: 주문(이미 읽은 칸만).
+        day: 'YYYY-MM-DD'.
+        view: 그날 판정(``SeparateView``) 또는 None(판정 없음 — 그날 품목 자수 그대로).
+
+    Returns:
+        자수(float, 0 아래로 안 내려간다).
+    """
+    total = order_spec_units(order, target_date=day)
+    if view is None:
+        return total
+    if not view.counted:
+        return 0.0
+    return max(total - view.separate_units, 0.0)
 
 
 def compute_shipment_derived_template_payloads(
@@ -128,18 +172,21 @@ def compute_shipment_derived_template_payloads(
     assigned_workers_by_date,
     spec_units_by_date,
     as_visit_counts=None,
+    separate_counts=None,
 ):
     """출고 패널 파생 stat 카드(시공 건수 패널 + 잔여 용량/작업자 패널) (구 closure).
 
     Batch 3: 라우트 캐시 슬라이스 compute closure를 read-model로 분리(동작 보존).
     cache 키·fingerprint·get_or_compute는 라우트가 유지한다. aggregates 결과
-    (construction_counts/assigned_workers_by_date/spec_units_by_date/as_visit_counts)를 입력으로 받는다.
+    (construction_counts/assigned_workers_by_date/spec_units_by_date/as_visit_counts/separate_counts)를 입력으로 받는다.
 
     Returns:
         {"construction_panel_dates": [...], "remaining_panel_dates": [...]}. 날짜 칸의 ``as_count`` 는
-        그날 AS 줄 수(0 이면 단추는 지금처럼 숫자 하나).
+        그날 AS 줄 수(0 이면 단추는 지금처럼 숫자 하나), ``separate_count`` 는 그날 별도 시공 줄 수
+        (0 이면 지금 모양 그대로 — 설계서 2026-12-03-separate-install-count §8.1).
     """
     as_visit_counts = as_visit_counts or {}
+    separate_counts = separate_counts or {}
     construction_panel_dates = []
     current = range_start
     while current <= range_end:
@@ -150,6 +197,7 @@ def compute_shipment_derived_template_payloads(
             'date': date_str,
             'count': construction_counts.get(date_str, 0),
             'as_count': as_visit_counts.get(date_str, 0),
+            'separate_count': separate_counts.get(date_str, 0),
             'weekday': current.weekday(),
             'is_weekend': is_weekend,
             'is_holiday': is_holiday,

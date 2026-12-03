@@ -81,10 +81,12 @@ def _day(value: Any) -> Optional[datetime.date]:
         return None
 
 
-def _on_loading(builds: list[datetime.date], loading: Optional[datetime.date]) -> bool:
+def on_loading(builds: list[datetime.date], loading: Optional[datetime.date]) -> bool:
     """상차일에 놓는 지방 주문인가 — 상차 예정일이 있고 시공일이 없거나 가장 이른 시공일과 같거나 앞(상차일이 지났어도).
 
-    :func:`ship_dates` ① 갈래와 :func:`build_only_days` 가 같이 쓰는 술어 하나. 경계 SQL 은 :func:`_by_loading`(같은 뜻).
+    :func:`ship_dates` ① 갈래 · :func:`build_only_days` · :func:`loaded_build_days` 가 같이 쓰는 술어 하나. 경계 SQL 은
+    :func:`_by_loading`(같은 뜻). 출고 화면 별도 시공 판정(``foms/services/shipment/separate_install.py``)도 이 술어를 거친다 —
+    두 화면이 같은 주문을 '지방 상차'로 본다(설계서 2026-12-03-separate-install-count §4.2).
     """
     return loading is not None and (not builds or loading <= builds[0])
 
@@ -101,7 +103,7 @@ def ship_dates(sd: Any, *, regional: bool, loading_date: Any, partner_org_id: An
         stage_code: ``Order.erp_stage_code`` — 출고 화면과 같은 칸으로 희망일을 더 받는 단계인지 본다.
 
     Returns:
-        ① 지방 주문 + 상차 예정일(시공일이 없거나 가장 이른 시공일과 같거나 앞 — 상차일이 지났어도, :func:`_on_loading`)
+        ① 지방 주문 + 상차 예정일(시공일이 없거나 가장 이른 시공일과 같거나 앞 — 상차일이 지났어도, :func:`on_loading`)
         → ``[(그 날, '상차')]`` ② 시공일 전부(주문 칸
         쉼표 날 + 취소 안 된 제품 날) → ``[(날, '시공'), …]`` ③ 시공일이 없는 협력사 주문의 희망일(시공 단계까지 — 답 62)
         → ``[(그 날, '희망일')]``
@@ -109,7 +111,7 @@ def ship_dates(sd: Any, *, regional: bool, loading_date: Any, partner_org_id: An
     """
     builds = [datetime.date.fromisoformat(day) for day in all_construction_dates(sd)]
     loading = loading_day(loading_date) if regional else None
-    if _on_loading(builds, loading):
+    if on_loading(builds, loading):
         return [(loading, SHIP_LOAD)]
     if builds:
         return [(day, SHIP_BUILD) for day in builds]
@@ -130,15 +132,33 @@ def order_ship_dates(order: Any) -> list[tuple[datetime.date, str]]:
                       stage_code=getattr(order, 'erp_stage_code', None))
 
 
+def loaded_build_days(sd: Any, *, regional: bool, loading_date: Any) -> list[datetime.date]:
+    """상차일에 놓인 지방 주문(:func:`on_loading`)의 시공일 전부(날 순 · 상차일과 같은 날도 든다) — 우리 시공팀이 안 가는 날.
+
+    출고 화면 별도 시공 '지방 상차'(사장님 2026-12-03 답 "별도로 세고 둘 다 적기" — 상차일 = 시공일인 날도 별도). 생산 화면 알림 줄은
+    이 가운데 상차일과 다른 날만 쓴다(:func:`build_only_days`).
+
+    Args:
+        sd: 주문 ``structured_data``(읽기만).
+        regional: ``Order.is_regional``.
+        loading_date: ``Order.shipping_scheduled_date``(상차 예정일 글).
+
+    Returns:
+        시공일 목록(날 순). 상차일에 놓이지 않는 주문 · 시공일이 없는 주문은 빈 목록.
+    """
+    builds = [datetime.date.fromisoformat(day) for day in all_construction_dates(sd)]
+    loading = loading_day(loading_date) if regional else None
+    return builds if on_loading(builds, loading) else []
+
+
 def build_only_days(sd: Any, *, regional: bool, loading_date: Any) -> list[datetime.date]:
-    """상차일에 놓인 지방 주문(:func:`_on_loading`)의 시공일 가운데 상차일과 다른 날(날 순) — 그 날은 시공만 한다.
+    """상차일에 놓인 지방 주문(:func:`on_loading`)의 시공일 가운데 상차일과 다른 날(날 순) — 그 날은 시공만 한다.
 
     사장님 2026-11-29 "생산 30일엔 클릭 안되게(시공만 30일 임을 알려주고, 26일 상차 했음을 알려주게)": 생산 화면 그 날 장의 알림 줄
     (``production_home_days``). 출고 화면은 그 날(시공일)에 주문을 센다. 상차일에 놓이지 않는 주문 · 상차일 = 시공일이면 빈 목록.
     """
-    builds = [datetime.date.fromisoformat(day) for day in all_construction_dates(sd)]
     loading = loading_day(loading_date) if regional else None
-    return [day for day in builds if day != loading] if _on_loading(builds, loading) else []
+    return [day for day in loaded_build_days(sd, regional=regional, loading_date=loading_date) if day != loading]
 
 
 def due_day(days: Iterable[datetime.date], today: datetime.date) -> Optional[datetime.date]:
@@ -249,7 +269,7 @@ def _loading_sql() -> tuple[Any, Any]:
 
 
 def _by_loading() -> Any:
-    """SQL 로 본 ① 갈래(:func:`_on_loading` 과 같은 뜻) — 날짜 꼴 상차 예정일이 적힌 지방 주문이고 시공일(일정 표)이 없거나 상차
+    """SQL 로 본 ① 갈래(:func:`on_loading` 과 같은 뜻) — 날짜 꼴 상차 예정일이 적힌 지방 주문이고 시공일(일정 표)이 없거나 상차
     예정일이 가장 이른 시공일과 같거나 앞. NULL 이 되지 않게 짰다(``IS TRUE`` · 서브쿼리 NULL 은 ``IS NULL`` 갈래가 받는다).
     """
     first_build = (select(func.min(OrderScheduleDate.date))
@@ -326,7 +346,7 @@ def kind_word(kind: Any) -> str:
 __all__ = [
     'PAST_DAYS', 'PRE_MEASURE_STAGES', 'STRIP_DAYS', 'pre_measure_condition', 'SHIP_BUILD', 'SHIP_LOAD', 'SHIP_WISH', 'build_day',
     'build_only_days', 'due_day', 'kind_word', 'live_condition',
-    'loading_day',
+    'loaded_build_days', 'loading_day', 'on_loading',
     'order_ship_dates', 'pane_key', 'pane_slots', 'placed_days', 'row_due', 'row_ship_days', 'ship_dates', 'ship_fields',
     'WISH_HEAD', 'window_condition', 'wish_text',
 ]

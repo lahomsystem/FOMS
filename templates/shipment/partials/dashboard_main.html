@@ -1,5 +1,6 @@
 {# 시공일 변경 알림 매크로(PC 행·태블릿 그리드 행·배정 시트 공용 SSOT). #}
 {% from 'shipment/partials/shipment_change_macros.html' import render_shipment_change_badge, render_shipment_change_banner %}
+{% from 'shipment/partials/separate_marks.html' import sep_marks %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/shipment-dashboard-columns.css') }}?v=20261201s">
 {# 날짜 버튼 띠 · 사람 색 모양(출고 · 시공 탭 공용, 설계서 §13 P13-1). #}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-tablet-day-strip.css') }}?v=20261122w">
@@ -8,6 +9,9 @@
 {# PC(마우스 · 992px 이상) 출고 표 안쪽 카드 모양 · 이름판(설계서 2026-11-23-pc-shipment-card-table) — PC 문지기 안에서만 그린다. #}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/pc-card-table.css') }}?v=20261123a">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/pc-ship-sheet.css') }}?v=20261123a">{% if rows|selectattr('shipment_load_text')|first is defined %}{# 상차 줄(설계서 2026-11-23 §4-15) 모양 — 2공장 장이 섞인 줄이 있을 때만 싣는다(없으면 조각 바이트 그대로). #}<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-split.css') }}?v=20261124c">{% endif %}
+{# 별도 시공(설계서 2026-12-03-separate-install-count §8 · §8.1) — 날짜 숫자 '별도 n' · 맨 끝 '별도 시공' 묶음 · 종류 배지 · 폰 카드 테두리.
+   온전한 페이지와 셸 조각이 같이 싣는 이 자리에 둔다(셸 조각 FOUC 감사). 하루치 출고표 · PC 카드 CSS 뒤 — 같은 무게 규칙을 이긴다. #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/separate-install.css') }}?v=20261203b">
 {# foms-kv-rollout: erp_mobile_shell → kv-copy.js #}
 <div class="erp-pro erp-mobile-shell erp-dashboard-shipment" data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
   {% if erp_mobile_v2_enabled %}
@@ -84,6 +88,9 @@
   {# 그날 AS 방문 줄이 있으면 단추 글 = "10 · AS 3"(사장님 2026-12-01 답 116 — 시공 수 + AS 줄 수 = 그날 표 줄 수), 없으면 지금처럼 "10건".
      14일 가운데 하나라도 있으면 띠 단추를 모두 같이 넓힌다(.has-as — ◀ ▶ 가 첫 단추 폭으로 7개씩 민다). #}
   {% set _ship_has_as = (_ship_days | selectattr('as_count') | list | length) > 0 %}
+  {# 별도 시공 줄이 있는 날은 "11 · AS 5 · 별도 3"(설계서 2026-12-03-separate-install-count §8.1 — 출고 + AS + 별도 = 그날 표 줄 수).
+     14일 가운데 하나라도 있으면 띠 단추를 모두 같이 넓힌다(.has-sep — separate-install.css). 별도 0 이면 지금 모양 그대로. #}
+  {% set _ship_has_sep = (_ship_days | selectattr('separate_count') | list | length) > 0 %}
   {% set _ship_wdn = ['월','화','수','목','금','토','일'] %}
   {% macro _ship_day_url(d) -%}
     {{ url_for('erp_shipment_page.erp_shipment_dashboard', date=d, q=search_q or '') }}{% if erp_mine_only %}&mine=1{% endif %}
@@ -93,14 +100,14 @@
      foms-wide-surface-recover.js 가 다시 받는다). PC 표면(.erp-shipment-desktop-shell)은 폰엔 껍데기 · 추천 창 · 지도 창만
      남기고 속은 자리표로 바꾼다(아래 ship_omit_pc_table). #}{% if erp_mobile_v2_enabled and not wide_viewport_surfaces %}{% include 'partials/shared/wide_surface_omitted_marker.html' %}{% endif %}{% if wide_viewport_surfaces or not erp_mobile_v2_enabled %}<div class="foms-ship-pcbar" aria-label="출고 대시보드 요약" data-ship-datebar>
     <div class="foms-ship-pcbar__lead">
-      <div class="foms-ship-days{% if _ship_has_as %} has-as{% endif %}" role="group" aria-label="출고 날짜 고르기">
+      <div class="foms-ship-days{% if _ship_has_as %} has-as{% endif %}{% if _ship_has_sep %} has-sep{% endif %}" role="group" aria-label="출고 날짜 고르기">
         <button type="button" class="foms-ship-days__nav" data-ship-days-nav="-1" aria-label="앞 7일">&#9664;</button>
         <div class="foms-ship-days__track" data-ship-days-track>
           {% if selected_date and selected_date not in _ship_day_set %}
           <a class="foms-ship-day is-selected is-outside" href="{{ _ship_day_url(selected_date) }}" aria-current="date" data-ship-day="{{ selected_date }}" title="{{ selected_date }}"><b>{{ selected_date[5:7]|int }}/{{ selected_date[8:10]|int }}</b></a>
           {% endif %}
           {% for d in _ship_days %}
-          <a class="foms-ship-day{% if d.date == selected_date %} is-selected{% endif %}{% if d.date == today_date %} is-today{% endif %}{% if d.is_holiday or d.is_weekend %} is-off{% endif %}" href="{{ _ship_day_url(d.date) }}"{% if d.date == selected_date %} aria-current="date"{% endif %} data-ship-day="{{ d.date }}" title="{{ d.date }} {{ _ship_wdn[d.weekday] }}요일{% if d.is_holiday %} 휴일{% endif %}{% if d.date == today_date %} 오늘{% endif %}"><b>{{ d.date[8:10]|int }} {{ _ship_wdn[d.weekday] }}</b>{% if d.as_count %}<em>{{ d.count }} · <span class="foms-ship-day__as">AS {{ d.as_count }}</span></em>{% else %}<em>{{ d.count }}건</em>{% endif %}</a>
+          <a class="foms-ship-day{% if d.date == selected_date %} is-selected{% endif %}{% if d.date == today_date %} is-today{% endif %}{% if d.is_holiday or d.is_weekend %} is-off{% endif %}" href="{{ _ship_day_url(d.date) }}"{% if d.date == selected_date %} aria-current="date"{% endif %} data-ship-day="{{ d.date }}" title="{{ d.date }} {{ _ship_wdn[d.weekday] }}요일{% if d.is_holiday %} 휴일{% endif %}{% if d.date == today_date %} 오늘{% endif %}"><b>{{ d.date[8:10]|int }} {{ _ship_wdn[d.weekday] }}</b>{% if d.as_count or d.separate_count %}<em>{{ d.count }}{% if d.as_count %} · <span class="foms-ship-day__as">AS {{ d.as_count }}</span>{% endif %}{% if d.separate_count %} · <span class="foms-ship-day__sep">별도 {{ d.separate_count }}</span>{% endif %}</em>{% else %}<em>{{ d.count }}건</em>{% endif %}</a>
           {% endfor %}
         </div>
         <button type="button" class="foms-ship-days__nav" data-ship-days-nav="1" aria-label="뒤 7일">&#9654;</button>
@@ -299,6 +306,8 @@
                     <span class="badge badge-count erp-scheduler-count">{{ item.count }}</span>
                     {#- AS 방문 줄이 있는 날만 "10 · AS 3"(답 116). AS 딱지 색 = PC 출고 표 AS 줄 딱지(bg-danger). -#}
                     {% if item.as_count %}<span class="erp-scheduler-count-sep" aria-hidden="true">·</span><span class="badge bg-danger erp-scheduler-count-as">AS {{ item.as_count }}</span>{% endif %}
+                    {#- 별도 시공 줄이 있는 날만 "11 · AS 5 · 별도 3"(설계서 2026-12-03-separate-install-count §8.1) — 청록 딱지(separate-install.css). -#}
+                    {% if item.separate_count %}<span class="erp-scheduler-count-sep" aria-hidden="true">·</span><span class="badge erp-scheduler-count-separate">별도 {{ item.separate_count }}</span>{% endif %}
                   </div>
                 </a>
                 {% endfor %}
@@ -433,7 +442,9 @@
                 {% set ns_first.val = _w|string|trim %}
                 {% endif %}
                 {% endfor %}
-                {% set _first = ns_first.val %}
+                {#- 같이 든 주문(우리 + 별도 이름)의 묶음 열쇠 = 첫 우리 이름(설계서 2026-12-03-separate-install-count §7 7번 줄). -#}
+                {% set _rsep = r.shipment_separate if r.shipment_separate is defined else none %}
+                {% set _first = _rsep.our_names[0] if (_rsep and _rsep.our_names and not _rsep.separate) else ns_first.val %}
                 {% if _first and _first not in worker_list %}
                 {% set _ = worker_list.append(_first) %}
                 {% endif %}
@@ -481,7 +492,11 @@
                 {% set ns_key.val = _w|string|trim %}
                 {% endif %}
                 {% endfor %}
-                {% set worker_key = ns_key.val %}
+                {#- 별도 시공 판정(라우트가 줄에 붙인 r.shipment_separate) — 같이 든 주문은 첫 우리 이름으로 묶고, 맨 끝 '별도 시공'
+                    묶음 줄(_pc.sep)은 팀 묶음 밖이다(사람 색 없음). -#}
+                {% set _sepv = r.shipment_separate if r.shipment_separate is defined else none %}
+                {% set _sep_row = (_pc is not none and _pc.sep is defined and _pc.sep) %}
+                {% set worker_key = '' if _sep_row else (_sepv.our_names[0] if (_sepv and _sepv.our_names) else ns_key.val) %}
                 {% set ns = namespace(worker_index=-1) %}
                 {% for w in worker_list %}
                 {% if w == worker_key %}{% set ns.worker_index = loop.index0 %}{% endif %}
@@ -511,9 +526,19 @@
                 {% set _row_as = r.schedule_row_is_as if (r.schedule_row_is_as is defined and r.schedule_row_is_as is not none) else (r.status in ('AS', 'AS_RECEIVED', 'AS_COMPLETED')) %}
                 {% set _row_as_too = (r.schedule_as_visit_too is defined and r.schedule_as_visit_too is true) %}
                 {% set _as_int = 1 if _row_as else 0 %}
-                {% set _gcomposite = _as_int ~ '|' ~ (worker_key|lower) %}
+                {% set _gcomposite = 'sep' if _sep_row else (_as_int ~ '|' ~ (worker_key|lower)) %}
                 {% if _gcomposite != grp_ns.prev %}
                 {% set grp_ns.prev = _gcomposite %}
+                {% if _sep_row %}
+                {#- 맨 끝 '별도 시공' 묶음 머리(설계서 §8.1) — "별도 시공 3건 · 건수 제외 · 합계 25.0자", 잔여 · '배정 필요' 없음.
+                    이 머리 줄은 PC 화면에선 숨지만(아래 틈 줄 글이 보인다) [이미지 저장] 그림에는 늘 싣는다(data-ship-sep-head — image-export.js). -#}
+                <tr class="shipment-grp-row shipment-grp-row--sep" data-team-color-index="-1" data-grp-key="sep" data-ship-sep-head aria-hidden="true">
+                  <td class="shipment-grp-cell" colspan="10">
+                    <span class="shipment-grp-team">별도 시공 {{ _pc.count }}건 · 건수 제외</span>
+                    <span class="shipment-grp-sum">합계 {{ '%.1f'|format(_pc.sep_units or 0) }}자</span>
+                  </td>
+                </tr>
+                {% else %}
                 {% set _gm = shipment_team_group_meta.get(worker_key) or {} %}
                 <tr class="shipment-grp-row" data-team-color-index="{{ ns.worker_index }}" data-grp-key="{{ _gcomposite }}" aria-hidden="true">
                   <td class="shipment-grp-cell" colspan="10">
@@ -531,13 +556,18 @@
                   </td>
                 </tr>
                 {% endif %}
+                {% endif %}
                 {# id: 배너 점프 칩(#shipment-row-<id>)의 착지점. 태블릿 그리드 행은 같은
                    문서에 동시에 존재하므로 접두어를 달리해 중복 id 를 만들지 않는다. #}
                 {% if _pc and _pc.first %}
+                {% if _sep_row %}
+                <tr class="shipment-card-gap is-sep"><td colspan="10"><span class="shipment-card-gap__lbl">별도 시공 {{ _pc.count }}건 · 건수 제외 · 합계 {{ '%.1f'|format(_pc.sep_units or 0) }}자</span></td></tr>
+                {% else %}
                 <tr class="shipment-card-gap{% if _pc.miss %} is-miss{% endif %}"><td colspan="10">{% if _pc.miss %}<span class="shipment-card-gap__lbl">{% if _pc.as_miss %}AS · {% endif %}시공자 없음 {{ _pc.count }}건</span>{% endif %}</td></tr>
                 {% endif %}
-                <tr id="shipment-row-{{ r.id }}" data-order-id="{{ r.id }}" class="shipment-row"
-                  {% if _pc %}data-card="{{ 'first ' if _pc.first }}{{ 'last ' if _pc.last }}{{ 'miss' if _pc.miss }}"{% endif %}
+                {% endif %}
+                <tr id="shipment-row-{{ r.id }}" data-order-id="{{ r.id }}" class="shipment-row{% if _sep_row %} shipment-row--sep{% endif %}"
+                  {% if _pc %}data-card="{{ 'first ' if _pc.first }}{{ 'last ' if _pc.last }}{{ 'miss' if _pc.miss }}{{ 'sep' if _sep_row }}"{% endif %}
                   data-foms-sheet-url="{{ url_for('erp_shipment_page.erp_shipment_tablet_sheet', order_id=r.id) }}"
                   data-as="{{ _as_int }}"
                   data-team-color-index="{{ ns.worker_index }}"
@@ -738,7 +768,8 @@
                       {% endif %}
                     </ul>
                   </td>
-                  <td class="shipment-field-cell shipment-worker-cell{% if _pc %} has-wk-btn{% endif %}" data-col-key="construction_workers" data-label="시공자"
+                  {%- set _marks = sep_marks(_sepv) %}
+                  <td class="shipment-field-cell shipment-worker-cell{% if _pc %} has-wk-btn{% endif %}{% if _marks %} has-sep-marks{% endif %}" data-col-key="construction_workers" data-label="시공자"
                     data-worker-bg-color="{{ worker_bg_color }}"
                     data-worker-text-color="{{ worker_text_color }}">
                     <ul class="shipment-edit-list shipment-workers-list mb-0" data-order-id="{{ r.id }}"
@@ -768,6 +799,9 @@
                       </li>
                       {% endif %}
                     </ul>
+                    {#- 별도 시공 표시(종류 배지 · 상차 표 · '품목 표시 필요' · '설정에 없는 이름') — 단추 밖 사본은 [이미지 저장]이 글로 읽고
+                        (배지는 글로, 설계서 §2.1-13 답 "넣기"), 카드 모양이 아닌 PC 창에서 보인다. 카드 모양에선 단추 안 사본이 보인다. #}
+                    {% if _marks %}<div class="shipment-sep-marks" data-ship-sep-marks>{{ _marks }}</div>{% endif %}
                     {# PC 카드 모양의 사람 색 덩어리 — 누르면 이름판(tablet-ship-assign.js). 고칠 수 없는 사람은 눌리지 않는 단추.
                        단추라서 이미지 저장(image-export.js 가 button 을 건너뜀)에는 위 목록 값만 실린다. #}
                     {% if _pc %}
@@ -778,8 +812,9 @@
                       data-units="{{ '%.1f'|format(_pc.units) }}" data-is-as="{{ '1' if _pc.is_as else '0' }}" data-no="{{ _pc.no }}"
                       data-label="{{ orderer if not _pc.is_as else 'AS' }} · {{ _wk_first or '-' }}" data-workers='{{ _wk_names|tojson }}'
                       aria-label="시공자 고르기{% if _wk_names %} — 지금 {{ _wk_names|join(', ') }}{% endif %}"{% else %}disabled{% endif %}>
-                      {%- if not _pc.workers %}{% if _pc_assign %}<span class="foms-tablet-shipgrid__add">＋ 시공자</span>{% endif %}
-                      {%- else %}{% for w in _pc.workers[:2] %}<span class="foms-tablet-shipgrid__who" data-ship-color="{{ w.color_index }}">{{ w.name }}{% if loop.last and _pc.workers|length > 2 %} 외 {{ _pc.workers|length - 2 }}{% endif %}</span>{% endfor %}{% endif -%}
+                      {%- if not _pc.workers %}{% if _pc_assign and not _sep_row %}<span class="foms-tablet-shipgrid__add">＋ 시공자</span>{% endif %}
+                      {%- else %}{% for w in _pc.workers[:2] %}<span class="foms-tablet-shipgrid__who{% if _sepv and w.name in _sepv.unknown_names %} is-unknown{% endif %}" data-ship-color="{{ w.color_index }}">{{ w.name }}{% if loop.last and _pc.workers|length > 2 %} 외 {{ _pc.workers|length - 2 }}{% endif %}</span>{% endfor %}{% endif -%}
+                      {%- if _marks %}<span class="shipment-wk-marks">{{ _marks }}</span>{% endif -%}
                     </button>
                     {% endif %}
                   </td>

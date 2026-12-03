@@ -277,4 +277,4 @@ def test_도메인_시트_JS_핀은_싣는_곳이_같은_값() -> None:
     for rel in ("templates/production/partials/home_body.html", "templates/production/sheet.html"):
         assert "tablet-domain-sheets.js') }}?v=20261202k" in _read(rel), rel
     assert "/static/js/foms/tablet-domain-sheets.js?v=20261202k" in _read("static/js/shipment/shipment-entry.js")
-    assert "shipment-entry.js') }}?v=20261202k" in _read("templates/shipment/partials/dashboard_scripts.html")
+    assert "shipment-entry.js') }}?v=20261203t" in _read("templates/shipment/partials/dashboard_scripts.html")  # 12-03 a: 출고 CHAIN 핀(SHIP_JS_V)이 올라 진입 핀도 올림

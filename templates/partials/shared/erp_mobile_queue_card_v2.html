@@ -44,6 +44,9 @@
   <article class="queue-card foms-queue-card-v2" data-order-id="{{ order.id }}" data-workflow-stage="{{ workflow_stage }}"{% if show_last_call %} data-foms-last-call="{{ _last_call_result }}"{% endif %}{% if order.remaining_construction_note %} data-remaining-construction="{{ order.remaining_construction_note }}"{% endif %}{% if order.production_split_note %} data-production-split-note="{{ order.production_split_note }}"{% endif %}{% if order.item_done_visit_date %} data-visit-date="{{ order.item_done_visit_date }}"{% endif %}>
     <header class="queue-card__head foms-queue-card-v2__head">
       <span class="foms-stage-badge foms-stage-badge{{ badge_mod }}">{{ badge_label }}</span>
+      {#- 별도 시공 종류 배지(설계서 2026-12-03-separate-install-count §8.1 폰 지금 카드) — 출고 카드 행(build_shipment_mobile_queue_rows)만
+          separate_badges 를 채운다. 다른 화면 줄엔 키가 없어 무변경. 모양 = static/css/contexts/shipment/separate-install.css. #}
+      {%- if order.separate_badges %}{% for b in order.separate_badges %}<span class="ship-sep-kb" data-sep-kind="{{ b.k }}">{{ b.label }}</span>{% endfor %}{% endif %}
       {#- '보류' 표(사장님 답 2026-11-29) — 주문 목록 행 DTO(build_orders_row_dtos)만 is_on_hold 를 채운다. 다른 도메인 행엔 키가 없어 무변경. #}
       {%- if order.is_on_hold %}<span class="foms-hold-tag">보류</span>{% endif %}
       {#- 생산 '불량' 표(설계서 2026-12-01 불량 모아 보기 §13, 답 175 ~ 178) — 처리 전 불량이 있는 주문. 대시보드 큐 · 더 보기만

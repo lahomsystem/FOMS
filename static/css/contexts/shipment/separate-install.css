@@ -1,0 +1,282 @@
+/* =============================================================
+   출고 화면 — 별도 시공(우리 시공팀이 안 가는 시공) 표기
+   설계서 docs/specs/2026-12-03-separate-install-count_SPEC.md §8 · §8.1, 목업 docs/design/mockups/shipment-separate-install-count.html ③
+   ------------------------------------------------------------
+   마크업 = templates/shipment/partials/dashboard_main.html(날짜 숫자 · PC 표 맨 끝 '별도 시공' 묶음 · 시공자 칸 표시) ·
+   tablet_ship_grid.html(태블릿 하루치 출고표) · shipment_mobile_dates.html · shipment_mobile_queue.html(폰 칩 · 카드) ·
+   separate_marks.html(종류 배지 매크로). 판정 = foms/services/shipment/separate_install.py(줄에 붙은 r.shipment_separate).
+   색은 설계서 §8 표 값 그대로 — 지금 화면 색 뜻(빨강 AS · 주말 · 급함, 주황 제작, 파랑 · 핑크 오전 · 오후, 보라 폰 AS)과 안 겹친다:
+   청록 = 별도 숫자 · 묶음, 갈색 = 지방 상차, 연두 = 협력사 시공, 연보라 = 외주 시공.
+   '품목 표시 필요' = 짙은 하늘(#0e7490), '설정에 없는 이름' = 짙은 겨자(#a16207) — 둘 다 유채색이고 위 색들과
+   ΔE2000 ≥ 10 · 색약 흉내(제1 · 제2색맹) 뒤 ≥ 6(2026-12-03 계산).
+   글자 14px 이상 · PC 글자 · 단추 크기는 그대로(PC 는 화면 크기 80% 로 본다) · 새 글자 크기 = calc(Npx * var(--foms-fs, 1)).
+   날짜 숫자 '별도 n'은 옆 숫자 글 크기를 그대로 따른다(태블릿 단추 13px · 폰 칩 12px — 지금 크기, 한 칸 안 글은 같은 크기).
+   이 파일은 dashboard_main.html 위쪽 CSS 링크 줄의 맨 끝에 싣는다 — 같은 무게의 하루치 출고표 · PC 카드 규칙보다 뒤.
+   ③ 단계: 이름판 '별도 시공' 묶음(tablet-ship-assign-sep.js) · 세부 창 품목 [별도 시공] 켜기(tablet_sheet.html · ship-sep-items.js)도 여기.
+   ============================================================= */
+
+/* --- 종류 배지 · 표시 글(PC 표 · 태블릿 표 · 폰 카드 위 줄 공용 — 출고 화면 마크업에만 나온다) --- */
+.ship-sep-kb {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 7px;
+  border: 1px solid;
+  border-radius: 6px;
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.ship-sep-kb[data-sep-kind="load"] { background: #f1e4d3; color: #6b3a14; border-color: #c9a27a; }
+.ship-sep-kb[data-sep-kind="partner"] { background: #e3f5c4; color: #365314; border-color: #9ccc4f; }
+.ship-sep-kb[data-sep-kind="outsource"] { background: #ece6fd; color: #4c1d95; border-color: #b9a5f5; }
+.ship-sep-load,
+.ship-sep-note {
+  font-size: calc(14px * var(--foms-fs, 1));
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.ship-sep-load { font-weight: 700; color: #4b525d; }
+.ship-sep-note { font-weight: 700; }
+.ship-sep-note--marks { color: #0e7490; }
+.ship-sep-note--unknown { color: #a16207; }
+
+/* 시공자 칸 표시 묶음(단추 밖 사본) — 카드 모양이 아닌 PC 창에서 보인다. [이미지 저장]은 이 글을 읽는다. */
+.shipment-sep-marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  margin-top: 4px;
+}
+
+/* --- PC '날짜별 시공' 줄 "11 · AS 5 · 별도 3" — 청록 딱지(흰 글). 크기 · 여백 = 옆 시공 수 · AS 딱지와 같은 값
+   (shipment-dashboard-columns.css 의 .erp-scheduler-count-as 0.85rem · 2px 5px — 이 화면 rem 18px 에서 15.3px, 14px 이상). --- */
+.erp-shipment-scheduler-col .erp-scheduler-count-separate {
+  padding: 2px 5px;
+  background: #0f766e;
+  color: #fff;
+  font-size: 0.85rem;
+}
+
+/* --- PC 카드 모양 출고 표(마우스 · 992px 이상 — pc-card-table.css 와 같은 문지기) --- */
+@media (min-width: 992px) and (pointer: fine) {
+  /* 맨 끝 '별도 시공' 묶음 머리 — 틈 줄 글(시공자 없음 n건 자리와 같은 꼴, 청록) */
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-card-gap.is-sep > td {
+    padding: 14px 10px 4px;
+    text-align: left;
+  }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-card-gap.is-sep .shipment-card-gap__lbl {
+    color: #115e59;
+    font-weight: 800;
+  }
+  /* 별도 시공 카드 = 청록 테두리 · 옅은 청록 줄 */
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row.shipment-row--sep > td { background-color: #f0fdfa; }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row.shipment-row--sep > td.shipment-worker-cell.has-wk-btn {
+    background-color: #f0fdfa !important;
+    background: #f0fdfa !important;
+  }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row--sep:hover > td.shipment-worker-cell.has-wk-btn {
+    background-color: #f3f5f9 !important;
+    background: #f3f5f9 !important;
+  }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-card~="sep"] > td:first-child { border-left-color: #99d8cf; }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-card~="sep"] > td:last-child { border-right-color: #99d8cf; }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-card~="sep"][data-card~="first"] > td { border-top-color: #99d8cf; }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-card~="sep"][data-card~="last"] > td,
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-card~="sep"][data-card~="last"] > td.shipment-worker-cell.has-wk-btn {
+    border-bottom-color: #99d8cf;
+  }
+
+  /* 시공자 칸 — 표시가 붙는 줄은 칸을 높여 사람 색 덩어리 아래에 배지 줄을 둔다(단추 밖 사본은 숨김) */
+  #shipment-dashboard-table[data-ship-card] td.shipment-worker-cell.has-wk-btn > .shipment-sep-marks { display: none; }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row > td.shipment-worker-cell.has-wk-btn.has-sep-marks { height: 76px; }
+  #shipment-dashboard-table[data-ship-card] .shipment-wk-marks {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 2px 4px;
+    padding: 3px 0 2px;
+    overflow: hidden;
+  }
+  /* 이름 없는 별도 줄(지방 상차) — 배지 줄을 칸 가운데에 */
+  #shipment-dashboard-table[data-ship-card] .shipment-wk-btn.is-empty > .shipment-wk-marks { flex: 1 1 auto; }
+  /* 설정에 없는 이름의 사람 색 덩어리 = 겨자 점선 테두리(이름 옆 '설정에 없는 이름' 글과 같은 색) */
+  #shipment-dashboard-table[data-ship-card] .foms-tablet-shipgrid__who.is-unknown {
+    outline: 2px dashed #a16207;
+    outline-offset: -2px;
+  }
+}
+
+/* --- 태블릿 가로 하루치 출고표 · 위 줄 날짜 단추(태블릿 문지기 — tablet-day-sheet.css 와 같은 식) --- */
+@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse) {
+  /* 단추 "11 · AS 5 · 별도 3" — 14일 가운데 별도가 있는 날이 하나라도 있으면 모두 같이 넓힌다(글자 크기 그대로 13px) */
+  body.erp-mobile-v2-layout .foms-ship-days.has-sep {
+    --ship-day-w: calc(108px * var(--foms-fs, 1));
+  }
+  body.erp-mobile-v2-layout .foms-ship-day__sep {
+    color: #0f766e;
+    font-weight: 800;
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__lbl.foms-tablet-shipgrid__lbl--sep {
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 800;
+    color: #115e59;
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__card.foms-tablet-shipgrid__card--sep { border-color: #99d8cf; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__card--sep .foms-tablet-shipgrid__row > td { background: #f0fdfa; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row.has-sep-marks { --ship-rh: 72px; }
+  /* 제품명 칸 '품목 표시 필요'(시공자 칸이 좁아 이리로 — PC 표는 시공자 칸) — 제품명 아래 한 줄, 14px · 표시 글 색 */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__product > .foms-tablet-shipgrid__flag.ship-sep-note--marks {
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: #0e7490;
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__wbtn .shipment-wk-marks {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 2px 4px;
+    padding: 3px 0 2px;
+    overflow: hidden;
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__wbtn.is-empty > .shipment-wk-marks { flex: 1 1 auto; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__who.is-unknown {
+    outline: 2px dashed #a16207;
+    outline-offset: -2px;
+  }
+}
+
+/* --- 폰(지금 카드 화면) — 폰 문지기(foms-shipment-mobile.css 와 같은 식) --- */
+@media (max-width: 991.98px),
+  ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  .erp-shipment-mobile-date-chip.has-sep { flex: 0 0 auto; }
+  /* 숫자 칸은 inline-flex 라 글 사이 띄어쓰기가 깎인다 — 칸 사이를 틈으로 띄운다("5 · AS 1 · 별도 3", AS 딱지의 왼 여백은 틈이 대신). */
+  .erp-shipment-mobile-date-chip.has-sep .erp-shipment-mobile-date-chip__count {
+    gap: 0.25em;
+    white-space: nowrap;
+  }
+  .erp-shipment-mobile-date-chip.has-sep .erp-shipment-mobile-date-chip__as { margin-left: 0; }
+  .erp-shipment-mobile-date-chip__sep {
+    color: #0f766e;
+    font-weight: 800;
+  }
+  /* 별도 시공 카드 = 청록 테두리(종류 배지는 카드 위 줄 — 공용 카드 매크로) */
+  .erp-shipment-mobile-v2 .erp-shipment-mobile-card--sep > .foms-queue-card-v2 {
+    border: 2px solid #99d8cf;
+  }
+  .erp-shipment-mobile-card__split {
+    color: #115e59;
+    font-weight: 600;
+  }
+}
+
+/* --- 이름판 '별도 시공' 묶음(PC · 태블릿 공용 — tablet-ship-assign-sep.js 가 그린다, 목업 ② 배정) ---
+   판 · 단추 바탕 모양은 pc-card-table.css · tablet-day-sheet.css 그대로 두고, 여기는 두 판을 가르는 머리와 청록 단추만.
+   태블릿 규칙(body.erp-mobile-v2-layout .foms-ship-names__nb — 무게 0,2,1)보다 무겁게 .foms-ship-names 를 앞에 붙인다. */
+.foms-ship-names .foms-ship-names__sub {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 12px 0 6px;
+  padding-top: 10px;
+  border-top: 1px solid #e8ebf0;
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 800;
+  color: var(--foms-text-primary, #14171c);
+}
+.foms-ship-names .foms-ship-names__sub.foms-ship-names__sub--our {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.foms-ship-names .foms-ship-names__sub small {
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 600;
+  color: var(--foms-text-tertiary, #6b7380);
+}
+.foms-ship-names .foms-ship-names__sub.foms-ship-names__sub--sep { color: #115e59; }
+/* 별도 단추는 이름 아래 종류 배지 + "n건"이 한 줄이라 세 칸이면 '협력사 시공' 뒤 건수가 잘린다(판 460px · 80% 실측) — 두 칸. */
+.foms-ship-names .foms-ship-names__grid.foms-ship-names__grid--sep { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.foms-ship-names .foms-ship-names__nb.foms-ship-names__nb--sep {
+  border-color: #99d8cf;
+  background: #f0fdfa;
+}
+.foms-ship-names .foms-ship-names__nb.foms-ship-names__nb--sep::before { background: #0f766e; }
+.foms-ship-names .foms-ship-names__nb.foms-ship-names__nb--sep.is-on {
+  border-color: var(--foms-text-primary, #14171c);
+  background: var(--foms-surface-raised, #f7f8fa);
+}
+.foms-ship-names .foms-ship-names__k {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.foms-ship-names .foms-ship-names__k small {
+  flex: 0 0 auto;
+  font-size: calc(14px * var(--foms-fs, 1));
+}
+
+/* --- 세부 창 품목마다 [별도 시공] 켜기(PC 세부 창 · 태블릿 서랍 공용 — tablet_sheet.html, 목업 '서민재 줄 세부 창') ---
+   점선 청록 켜기 · 켜면 종류 배지(.ship-sep-kb 위와 같은 색) · 아래 "남은 자수에서 빼는 자수" 줄(청록 글). */
+.foms-ship-sheet .ship-sep-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 6px;
+}
+.foms-ship-sheet .ship-sep-tg {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px dashed #99d8cf;
+  border-radius: 8px;
+  background: #f0fdfa;
+  color: #115e59;
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 700;
+  cursor: pointer;
+}
+.foms-ship-sheet .ship-sep-tg input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #0f766e;
+}
+.foms-ship-sheet .ship-sep-item__kinds {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.foms-ship-sheet .ship-sep-item__kinds[hidden] { display: none; }
+.foms-ship-sheet .ship-sep-sum {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--foms-border-subtle, #dde1e6);
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: #115e59;
+}
+.foms-ship-sheet .ship-sep-err {
+  margin: 8px 0 0;
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 600;
+  color: var(--foms-color-danger-600, #dc2626);
+}
+/* 손가락(태블릿) — 켜기 칸을 보이는 44px 로(화면 크기 80% · 90% 도 같은 크기로 보이게 배율로 나눈다). */
+@media (pointer: coarse) {
+  .foms-ship-sheet .ship-sep-tg { min-height: calc(44px / var(--foms-ui-zoom, 1)); }
+}
