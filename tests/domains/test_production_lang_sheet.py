@@ -4,12 +4,15 @@
 - 영어 계정 · 태블릿: 머리 줄 · 도면 칸 · 공정 칸(보기 줄 · 칸 옆 글) · 바뀐 것 · 만들 것 · 고객 칸 · 아래 단추 줄이 영어, 사람이 적은 글(손님 · 품목 ·
   규격 · 보류 사유 · 주소)만 한글. 몸통에 lang="en" · 스크립트 표 JSON 하나. 저장되는 사유 값(data-foms-sheet-defect-reason)은 한글 그대로.
 - PC 꼴 작업 시트도 영어(답 257 — PC 조각). 인쇄지는 영어 계정이어도 한글(§2-3).
+- [패킹] 단추와 그 창(출고 화면과 같이 쓰는 조각 — 답 265 "패킹 칸도 영어로") · 셸의 '주문 진행' 창 글도 생산 작업 시트 영어 계정만 영어.
+  출고 화면은 영어 계정이어도 한글 그대로(조각은 그대로 — 작업 시트가 그린 글만 바꾼다).
 - 서버 글(lang_sheet.line_words): 공정 보기 줄 · 칸 옆 글의 우리가 정한 조각만 영어, 이름 · 때는 그대로.
 되돌리면 실패: 꺼짐에 새 마크업 · 영어 시트에 한글 남음 · 인쇄지가 영어. 이름은 모두 지어낸 값이다.
 """
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 from foms.services.production import lang
 from foms.services.production.lang_sheet import line_words
@@ -28,10 +31,9 @@ def _url(ids, key="hold") -> str:
 
 
 def _visible(html: str) -> set[str]:
-    """작업 시트 몸통(머리 줄 ~ 단추 줄)에 보이는 한글 — 출고 패킹 칸(출고 화면 공용 조각, 이번 범위 밖 · 보고에 넘김)은 뺀다."""
+    """작업 시트 몸통(머리 줄 ~ 단추 줄 · [패킹] 창)에 보이는 한글 — 사람이 적은 글(SHEET_HUMAN)만 남아야 한다."""
     start = html.index('<section class="foms-prod-page"')
     body = html[start:html.rindex("<script", start, html.index("tablet-domain-sheets.js", start))]
-    body = re.sub(r'<button type="button" class="foms-prod-page__btn foms-pk-prod".*?foms-packing\.js[^>]*></script>', " ", body, flags=re.S)
     body = re.sub(r"<script.*?</script>|<style.*?</style>|<!--.*?-->", " ", body, flags=re.S)
     return set(HANGUL.findall(re.sub(r"<[^>]+>", " ", body))) - SHEET_HUMAN
 
@@ -136,3 +138,67 @@ def test_tablet_warning_and_rework_lines_are_english_only_for_english_account():
     assert "L.on && L.on() && L.text ? L.text(s) : s" in sheets  # 영어 표가 켜졌을 때만
     rework = (root / "production/foms-production-sheet-rework.js").read_text(encoding="utf-8")
     assert rework.count("note: TX(") == 2 and "L && L.on && L.on() && L.text ? L.text(s) : s" in rework
+
+
+def test_packing_window_and_order_progress_are_english_only_on_the_production_sheet(client, seeded, monkeypatch):
+    """[패킹] 단추 · 창(답 265) · 셸 '주문 진행' 창 — 생산 작업 시트 영어 계정만 영어, 한글 계정 · 출고 화면(영어 계정이어도)은 한글 그대로.
+    줄 이름 · 체크한 사람은 스크립트가 표지를 달고(foms-packing.js), 오류 글 · 단추 글은 같은 표를 화면 스크립트가 바꾼다."""
+    monkeypatch.setenv(lang.SWITCH_ENV, "on")
+    lead, ids = seeded
+    korean = _get(client, lead, url=_url(ids, "edge"))
+    assert "foms-pk-prod" in korean and ">출고 패킹<" in korean and "주문 진행</h5>" in korean  # 대조군
+    _set_lang(lead.id, "en")
+    html = _get(client, lead, url=_url(ids, "edge"))
+    for text in ('aria-label="Open packing check"', ">Packing for shipping<", ">Check the packing items for each product.<", ">Report missing<",
+                 'placeholder="Add an item (e.g. glass top)"', ">Add<", ">Loading done → Report departure<", ">Not received<",
+                 "Order progress</h5>", ">Loading...<"):
+        assert text in html, text
+    assert _visible(html) == set()
+    # 출고 화면은 같은 조각이 그대로(영어 계정이어도) — 조각 틀 · 스크립트 글은 고치지 않았다
+    from foms.services.production.lang import tr_text
+
+    sheet = (Path(__file__).resolve().parents[2] / "templates/shipment/partials/packing_sheet.html").read_text(encoding="utf-8")
+    assert ">출고 패킹<" in sheet and "제품별 패킹 항목을 체크하세요." in sheet
+    for ko in ("출고 패킹 수정 권한이 없습니다.", "전 항목 체크 후 출발 보고", "요청에 실패했습니다.", "출발 보고 완료", "한 번 더 탭해 확정"):
+        assert lang.HANGUL_RE.search(tr_text(ko, "en")) is None, ko  # 오류 · 단추 글은 표에 있다(화면 스크립트가 같은 표로 바꾼다)
+
+
+def test_packing_scripts_mark_people_and_use_24h_only_when_the_english_table_is_on():
+    root = Path(__file__).resolve().parents[2] / "static/js/shipment"
+    pk = (root / "foms-packing.js").read_text(encoding="utf-8")
+    view = (root / "foms-packing-factory-view.js").read_text(encoding="utf-8")
+    for src in (pk, view):
+        assert "function raw(n) { var L = window.FomsProdLang; return L && L.raw ? L.raw(n) : n; }" in src  # 표가 없으면(출고 화면) 그대로
+        assert "return !!(L && L.on && L.on());" in src
+    assert pk.count("hourCycle: en() ? 'h23' : undefined") == 2 and view.count("hourCycle: en() ? 'h23' : undefined") == 1
+    assert "var label = raw(document.createElement('span'));" in pk and "var meta = raw(document.createElement('span'));" in pk
+    assert "raw(input).setAttribute('aria-label', item.label);" in pk
+    assert "raw(el('span', 'foms-packing-row__label', it.label))" in view and "raw(el('span', 'foms-packing-row__meta'" in view
+    # 출발 보고한 사람 이름 — 영어면 표지 칸으로 따로(날짜 '2026. 12. 3.' 의 점 때문에 글 바꾸기가 문장으로 갈라 이름까지 바꿀 수 있다)
+    fac = (root / "foms-packing-factory.js").read_text(encoding="utf-8")
+    assert "(departedByName && !en() ? ' · ' + departedByName : '')" in pk and "raw(status.appendChild(document.createElement('span'))).textContent = ' · ' + departedByName" in pk
+    assert "(d.departed_by_name && !en() ? ' · ' + d.departed_by_name : '')" in fac and "raw(status.appendChild(document.createElement('span'))).textContent = ' · ' + d.departed_by_name" in fac
+
+
+#: 패킹 창에서 스크립트가 그리는 글(줄 · 단추 · 상태 · 오류) — 서버 · 화면 스크립트가 같은 영어(사람 이름 · 때는 그대로).
+PACKING = [
+    ("주문 #12 · 제품별 패킹 항목을 체크하세요.", "Order #12 · Check the packing items for each product."),
+    ("누락 · 미입고", "Missing · Not received"), ("누락 · 파손", "Missing · Damage"), ("패킹 3/6", "Packing 3/6"),
+    ("출발 보고됨 · 2026. 12. 3. 16:28", "Departure reported · 2026. 12. 3. 16:28"),  # 이름은 영어일 때 표지 칸으로 따로(스크립트)
+    (" 상차 완료 14:20 기타", " Loading done 14:20 기타"),  # 공장 칩 뒤 글 — 이름이 표 낱말('기타')이어도 그대로
+    ("한 번 더 탭해 확정", "Tap again to confirm"), ("보고 중...", "Reporting..."), ("출발 보고 완료", "Departure report done"),
+    ("1공장 줄은 1공장에서 체크해요. 내 공장(2공장) 줄만 체크할 수 있어요.",
+     "Factory 1 rows are checked at Factory 1. You can check only your factory (Factory 2) rows."),
+    ("2공장 제작 완료 뒤에 상차 완료할 수 있어요.", "Factory 2 can mark loading done only after it is Complete."),
+    ("출고 패킹 수정 권한이 없습니다.", "You cannot change the shipping packing."),
+]
+
+
+def test_packing_script_words_match_server():
+    import json
+
+    from tests.domains.test_production_lang_board import _node
+
+    assert [lang.tr_text(ko, "en") for ko, _en in PACKING] == [en for _ko, en in PACKING]
+    assert _node([ko for ko, _en in PACKING], json.dumps(lang.script_words("en"), ensure_ascii=False))["text"] == [en for _ko, en in PACKING]
+    assert _node([ko for ko, _en in PACKING], None)["text"] == [ko for ko, _en in PACKING]  # 표 없음(출고 화면 · 한글) = 그대로

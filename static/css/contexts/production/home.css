@@ -768,6 +768,9 @@
      18 → 12px · 글자 손잡이 이름 여백 · 100% 칸 폭을 조금 줄이고, 글은 'Updated' · 'Turn on' 으로 짧게(lang_en/common.py). 한글 화면은 그대로. */
   .foms-prod-home-page[lang="en"] .foms-prod-home__bar:not(.pp-vtop), .foms-prod-home-page[lang="en"] .foms-prod-home__tools { column-gap: 8px; }
   .foms-prod-home-page[lang="en"] .foms-prod-home__navtab { padding: 0 8px; }
+  /* 탭 여섯(불량 탭 켬 — --tight): 1280 × 100% 에서 위 줄이 두 줄(133px) → 탭 양옆 8 → 5px + 두 탭 글 줄임('Working' · 'Steps' — home_body.html,
+     사장님 답 265 "관리자 위 줄 한 줄로"). 글자 · 단추 높이 48px 그대로. 한글 화면은 그대로(9px). */
+  .foms-prod-home-page[lang="en"] .foms-prod-home__nav--tight .foms-prod-home__navtab { padding: 0 5px; }
   .foms-prod-home-page[lang="en"] .foms-prod-home__btn.foms-floor-sound { padding: 0 12px; }
   .foms-prod-home-page[lang="en"] .foms-fs__label { padding: 0 6px; }
   .foms-prod-home-page[lang="en"] .foms-fs__now { min-width: max(52px, calc(44px / var(--foms-ui-zoom, 1))); } }

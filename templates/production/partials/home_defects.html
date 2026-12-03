@@ -10,7 +10,8 @@
    단추 없는 사람의 처리 전 줄은 끝 칸이 없다(①과 바이트 그대로). JS(foms-production-defects.js)가 같은 꼴로 그 자리에서 바꿔 그린다 —
    끝 칸 안에는 빈칸 글자를 두지 않는다(JS 가 자식 요소만 옮긴다).
    ③단계(§2-1-3 · §2-4 · §3-5, 답 132 · 144): 메모가 있으면 가운데 칸 셋째 줄(태블릿 · 폰은 누르면 작업 시트, PC 는 줄 전체가 링크), 사진이 있으면
-   알린 사람 앞 48px 작은 그림(목록 작은 그림 길 — 누르면 공용 크게 보기, JS 가 없으면 원본을 새 창). 둘 다 없으면 ②와 바이트 그대로. #}
+   알린 사람 앞 48px 작은 그림(목록 작은 그림 길 — 누르면 공용 크게 보기, JS 가 없으면 원본을 새 창). 둘 다 없으면 ②와 바이트 그대로.
+   영어 보기 PC 줄(12-03 스테이징): 손님 이름 · 메모에 표지(no_tr — 태블릿 줄과 같다), 시공일 칸은 조각째 바꾼다(tr_html), 사유 · '취소'는 T. #}
 {% from 'production/partials/home_date_macros.html' import fph_due %}{% from 'production/partials/home_pc_macros.html' import pc_due_cell %}
 {% macro fdf_end(it, can) %}{% if can or it.resolved %}<span class="fdf-end">{% if it.resolved %}<span class="fdf-ok"><b>{% if prod_lang() == 'en' %}{{ T('{name} 처리', name=it.resolved.by) if it.resolved.by else T('처리') }}{% else %}{{ it.resolved.by ~ ' ' if it.resolved.by }}처리{% endif %}</b><small>{{ it.resolved.at_label }}</small></span>{% if can %}<button type="button" class="foms-prod-home__btn" data-foms-defect-act="unresolve">{{ T('처리 취소') }}</button>{% endif %}{% else %}<button type="button" class="foms-prod-home__btn foms-prod-home__btn--pri" data-foms-defect-act="resolve">{{ T('처리했어요') }}</button>{% endif %}</span>{% endif %}{% endmacro %}
 {% set dv = defect_tab.view %}{% set can = can_resolve_defects %}
@@ -23,9 +24,9 @@
   {% set who %}{% if it.factory_chip %}<span>{{ it.factory_chip | factory_chips }}</span>{% endif %}{% if it.photo %}<a class="fdf-ph" href="{{ it.photo.view_url }}" target="_blank" rel="noopener" data-foms-defect-photo data-download-url="{{ it.photo.download_url }}" aria-label="{{ T('{name} 불량 사진 크게 보기', name=nm) }}"><img src="{{ it.photo.thumb_url }}" alt="" width="48" height="48" loading="lazy" decoding="async"></a>{% endif %}<span class="fph-by"><i>{{ it.by_label }}</i> {{ it.by_name | no_tr }}</span><b>{{ it.time }}</b>{% endset %}
   {% if pc_view %}
   <div class="fpc-r fpc-r--mini fdf-pr{% if it.resolved %} is-done{% endif %}" data-foms-defect="{{ it.id }}"{% if can %} data-order-id="{{ it.order_id }}" data-foms-defect-name="{{ nm }}"{% endif %}>
-    {% if r and r.pc_due %}{{ pc_due_cell(r) }}{% elif it.cancelled %}<span class="fpc-due fdf-cancel"><b>취소</b></span>{% else %}<span class="fpc-due is-none"></span>{% endif %}
-    <span class="fpc-st"><span class="fdf-tag is-{{ it.rk }}">{{ it.reason }}</span>{% if it.nth_label %}<small>{{ it.nth_label }}</small>{% endif %}</span>
-    <span class="fpc-who">{% if it.cancelled %}<span class="fpc-nm"><b>{{ nm }}</b><small>#{{ it.order_id }}</small></span>{% else %}<a class="fpc-nm" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=it.order_id) }}"><b>{{ nm }}</b><small>#{{ it.order_id }}</small></a>{% endif %}<span class="fpc-pr">{{ prod }}</span>{% if it.memo %}<span class="fpc-pr fdf-memo">{{ it.memo }}</span>{% endif %}</span>
+    {% if r and r.pc_due %}{% filter tr_html %}{{ pc_due_cell(r) }}{% endfilter %}{% elif it.cancelled %}<span class="fpc-due fdf-cancel"><b>{{ T('취소') }}</b></span>{% else %}<span class="fpc-due is-none"></span>{% endif %}
+    <span class="fpc-st"><span class="fdf-tag is-{{ it.rk }}">{{ T(it.reason) }}</span>{% if it.nth_label %}<small>{{ it.nth_label }}</small>{% endif %}</span>
+    <span class="fpc-who">{% if it.cancelled %}<span class="fpc-nm"><b{{ no_tr() }}>{{ nm }}</b><small>#{{ it.order_id }}</small></span>{% else %}<a class="fpc-nm" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=it.order_id) }}"><b{{ no_tr() }}>{{ nm }}</b><small>#{{ it.order_id }}</small></a>{% endif %}<span class="fpc-pr">{{ prod }}</span>{% if it.memo %}<span class="fpc-pr fdf-memo"{{ no_tr() }}>{{ it.memo }}</span>{% endif %}</span>
     <span class="fpc-by fdf-by">{{ who }}</span>{{ fdf_end(it, can) }}
   </div>
   {% else %}

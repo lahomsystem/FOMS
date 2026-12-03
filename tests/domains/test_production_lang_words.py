@@ -19,7 +19,7 @@ from foms.services.production.drawing_arrival import BLOCKER_LABELS, NO_DATE_WAI
 from foms.services.production.item_cancel_tag import ITEM_CANCEL_LABEL
 from foms.services.production.lang_date import STAGE_TAILS, rel_words, stage_words
 from foms.services.production.lang_en import PARTS, SCRIPT, WORDS
-from foms.services.production.lang_en.common import CORE, CORE_ACTIONS, CORE_SHORT
+from foms.services.production.lang_en.common import CORE, CORE_ACTIONS, CORE_SHORT, CORE_STRIP, CORE_TAB
 from foms.services.production.part_constants import PRODUCTION_PART_LABELS
 from foms.services.production.pre_measure import PRE_MEASURE_LABEL
 from foms.services.production.ship_dates import SHIP_BUILD, SHIP_LOAD, SHIP_WISH
@@ -160,6 +160,10 @@ def test_core_words_always_get_the_same_english():
                 want = (CORE[word].lower(), CORE_ACTIONS.get(word, CORE[word]).lower())  # 단추 · 물음의 '취소' = 하는 일 꼴 'Cancel'
                 if key.startswith(lang.CARD_SCOPE):  # 도면 카드 좁은 줄 — 줄인 공정 이름(사장님 답 262)
                     want += (CORE_SHORT.get(word, CORE[word]).lower(),)
+                if key.startswith(lang.STRIP_SCOPE):  # 왼쪽 날짜 띠 칸 — 'Dwg'(사장님 답 264)
+                    want += (CORE_STRIP.get(word, CORE[word]).lower(),)
+                if key.startswith(lang.TAB_SCOPE):  # 탭 여섯 위 줄 — 'Working'(사장님 답 265)
+                    want += (CORE_TAB.get(word, CORE[word]).lower(),)
                 if not all(any(w in v.lower() for w in want) for v in _values(entry)):
                     bad[key] = (word, CORE[word], entry)
     assert bad == {}
