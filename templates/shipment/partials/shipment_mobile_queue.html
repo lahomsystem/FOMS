@@ -63,7 +63,8 @@
             {% if meta.spec_units %}
             <div>
               <dt>W/300</dt>
-              <dd>{{ '%.1f'|format(meta.spec_units) }}</dd>
+              {#- 같이 든 주문은 "(우리 9.0 · 별도 7.0)"(설계서 2026-12-03-separate-install-count §7 11번 줄). #}
+              <dd>{{ '%.1f'|format(meta.spec_units) }}{% if meta.split_units %} <span class="erp-shipment-mobile-card__split">(우리 {{ '%.1f'|format(meta.spec_units - meta.separate_units) }} · 별도 {{ '%.1f'|format(meta.separate_units) }})</span>{% endif %}</dd>
             </div>
             {% endif %}
             {% if meta.is_as and meta.as_content_text %}
@@ -126,7 +127,8 @@
           {% endif %}
           {% endif %}
         {% endset %}
-        <div class="erp-shipment-mobile-card erp-shipment-mobile-card--with-detail{% if is_as %} erp-shipment-mobile-card--as{% endif %}{% if has_logistics %} erp-shipment-mobile-card--has-logistics{% endif %}">
+        {#- 별도 시공 카드 = 청록 테두리, 종류 배지는 카드 위 줄(공용 카드 매크로가 o.separate_badges 로 그린다 — 설계서 §8.1 폰 지금 카드). #}
+        <div class="erp-shipment-mobile-card erp-shipment-mobile-card--with-detail{% if is_as %} erp-shipment-mobile-card--as{% endif %}{% if meta.separate %} erp-shipment-mobile-card--sep{% endif %}{% if has_logistics %} erp-shipment-mobile-card--has-logistics{% endif %}">
           {{ render_queue_card_v2(
             o,
             can_edit_order_here|default(false),

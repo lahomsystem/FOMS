@@ -16,23 +16,31 @@
    협력사가 하나라도 끼면 우리 공장에서 만든다(``made_by_us`` — 답 "협력사 것만 만듭니다").
 3. 우리 이름 + 별도 이름(같이 든 주문) → 건수에 세고, 우리 자수 = 그날 품목 − ``structured_data.shipment.separate_items``
    (품목 uid 목록)로 표시한 품목(답 "세되 자수는 우리 것만"). 표시가 하나도 없으면 자수는 전부 우리 것으로 세고
-   ``needs_item_marks`` 를 켠다(답 "'품목 표시 필요' 띄우기").
+   ``needs_item_marks`` 를 켠다(답 "'품목 표시 필요' 띄우기"). 그날 보이는 품목을 **전부** 표시했으면 그날 줄은 별도로 옮긴다
+   (답 "그날은 별도로 옮기기" — 건수에서 빠지고 별도 묶음, 우리 자수 0).
 4. 그 밖 → 지금 그대로(건수에 세고 그날 품목 자수 전부).
 
-협력사가 맡긴 주문이라고 저절로 빠지지 않는다(답 "시공자 칸에 별도 이름이 있을 때만"). AS 줄인지는 부르는 쪽이 정한다 — 이 함수는
-이름 · 종류만 돌려준다(답 "지금처럼 'AS n'").
+시공자 목록 · AS 기사 · 별도 상자 어디에도 없는 이름(직접 쓴 이름)은 지금처럼 우리 이름으로 세고 ``unknown_names`` 에 싣는다
+(답 "'설정에 없는 이름' 표시 붙이기"). 아는 이름 집합은 :func:`known_names` 가 설정에서 만든다.
 
-순수 함수만 둔다(쿼리 0 · 요청 문맥 없음). 이미 읽은 주문 칸과 설정만 받는다. 이 단계(①)에서는 아직 어떤 화면 · 집계도 부르지 않는다.
+협력사가 맡긴 주문이라고 저절로 빠지지 않는다(답 "시공자 칸에 별도 이름이 있을 때만"). AS 줄인지는 부르는 쪽이 정한다 — 이 함수는
+이름 · 종류만 돌려준다(답 "지금처럼 'AS n'"). AS 줄은 :func:`as_row_view` 로 배지만 남긴다.
+
+여러 날 표(기간 보기)는 :func:`judge_span` — 이름 판정은 같고, 지방 상차는 보이는 날 가운데 상차일에 놓인 시공일이 하나라도 있으면
+별도다(설계서 §4.2 끝 제안).
+
+순수 함수만 둔다(쿼리 0 · 요청 문맥 없음). 이미 읽은 주문 칸과 설정만 받는다. 출고 화면(② 단계)이 줄 · 날짜 숫자에 쓴다.
 """
 from __future__ import annotations
 
 import datetime
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Iterable, Optional
 
 from foms.services.erp_shipment_settings import (
     SEPARATE_KIND_OUTSOURCE,
     SEPARATE_KIND_PARTNER,
+    normalize_as_technicians,
     normalize_separate_installers,
 )
 from foms.services.erp_template_filters import item_spec_w300_value
@@ -68,6 +76,7 @@ class SeparateView:
         load_mark: 지방 상차 줄의 상차 표('상차 12/1' · '상차 12/1 함' · '상차 12/1 지남'), 그 밖 None.
         made_by_us: 우리 공장에서 만드는가 — 이름이 모두 '외주 시공'인 별도 줄만 False.
         needs_item_marks: 같이 든 주문인데 그날 보이는 품목에 별도 표시가 하나도 없다('품목 표시 필요').
+        unknown_names: 시공자 목록 · AS 기사 · 별도 상자 어디에도 없는 이름(글자 그대로). 아는 이름을 안 넘기면 빈 튜플.
     """
 
     counted: bool = True
@@ -80,6 +89,17 @@ class SeparateView:
     load_mark: Optional[str] = None
     made_by_us: bool = True
     needs_item_marks: bool = False
+    unknown_names: tuple[str, ...] = ()
+
+    @property
+    def badges(self) -> tuple[tuple[str, str], ...]:
+        """화면 배지 ``((종류 열쇠, 배지 글), …)`` — 템플릿이 열쇠는 ``data-*`` 로만, 글은 화면에 쓴다."""
+        return tuple((kind, KIND_LABELS[kind]) for kind in self.kinds if kind in KIND_LABELS)
+
+    @property
+    def split_units(self) -> bool:
+        """건수에 드는 줄인데 별도 몫 자수가 있다 — 자수 글에 "(우리 9.0 · 별도 7.0)"을 붙인다."""
+        return self.counted and self.separate_units > 0
 
 
 def separate_map(settings: Any) -> dict[str, str]:
@@ -94,6 +114,28 @@ def separate_map(settings: Any) -> dict[str, str]:
     """
     raw = settings.get('separate_installers') if isinstance(settings, dict) else None
     return {_normalize_worker_name(e['name']): e['kind'] for e in normalize_separate_installers(raw)}
+
+
+def known_names(settings: Any) -> frozenset[str]:
+    """설정이 아는 이름(정규화) — 시공자 목록 · AS 기사 · 별도 시공 상자. '설정에 없는 이름' 판정용(쿼리 0).
+
+    Args:
+        settings: :func:`~foms.services.erp_shipment_settings.load_erp_shipment_settings` 결과(사전).
+
+    Returns:
+        정규화 이름 집합. 설정이 사전이 아니면 빈 집합.
+    """
+    if not isinstance(settings, dict):
+        return frozenset()
+    names: set[str] = set()
+    workers = settings.get('construction_workers')
+    for worker in workers if isinstance(workers, list) else []:
+        norm = _normalize_worker_name(worker.get('name') if isinstance(worker, dict) else worker)
+        if norm:
+            names.add(norm)
+    names.update(_normalize_worker_name(n) for n in normalize_as_technicians(settings.get('as_technicians')))
+    names.update(separate_map(settings))
+    return frozenset(n for n in names if n)
 
 
 def _as_date(value: Any) -> Optional[datetime.date]:
@@ -184,9 +226,14 @@ def _named_view(names: list[str], sep_map: dict[str, str], items: list[Any], sd:
     if not ours:  # ② 이름이 모두 별도 상자 이름 — 건수 밖. 협력사가 끼면 공장에서 만든다.
         return SeparateView(counted=False, separate=True, kinds=kinds, separate_units=total,
                             separate_names=seps, made_by_us=SEPARATE_KIND_PARTNER in kinds)
-    # ③ 같이 든 주문 — 세되 자수는 우리 것만. 그날 보이는 품목을 전부 표시했으면 건수 1 · 우리 자수 0(§12-4 답 대기 — 권함 안 1).
+    # ③ 같이 든 주문 — 세되 자수는 우리 것만.
     marked = _marked_uids(sd)
-    marked_items = [it for it in items if item_uid_of(it) in marked]
+    day_items = [it for it in items if isinstance(it, dict)]
+    marked_items = [it for it in day_items if item_uid_of(it) in marked]
+    if day_items and len(marked_items) == len(day_items):
+        # 그날 보이는 품목을 전부 별도로 표시 — 답 "그날은 별도로 옮기기"(건수에서 빼고 별도 묶음, 우리 자수 0).
+        return SeparateView(counted=False, separate=True, kinds=kinds, separate_units=total,
+                            our_names=ours, separate_names=seps, made_by_us=SEPARATE_KIND_PARTNER in kinds)
     separate_units = _units(marked_items)
     return SeparateView(
         kinds=kinds, our_units=total - separate_units, separate_units=separate_units,
@@ -194,11 +241,37 @@ def _named_view(names: list[str], sep_map: dict[str, str], items: list[Any], sd:
     )
 
 
+def _with_unknown(view: SeparateView, names: list[str], sep_map: dict[str, str],
+                  known: Optional[Iterable[str]]) -> SeparateView:
+    """설정 어디에도 없는 이름을 싣는다(답 "'설정에 없는 이름' 표시 붙이기" — 셈은 그대로 우리 이름)."""
+    if known is None:
+        return view
+    known_set = known if isinstance(known, (set, frozenset)) else set(known)
+    unknown = tuple(n for n in names
+                    if _normalize_worker_name(n) not in known_set and _normalize_worker_name(n) not in sep_map)
+    return replace(view, unknown_names=unknown) if unknown else view
+
+
+def _judge_days(sd: Any, *, regional: bool, loading_date: Any, stage_code: Any, days: set[datetime.date],
+                items: list[Any], sep_map: dict[str, str], today: Optional[datetime.date],
+                known: Optional[Iterable[str]]) -> SeparateView:
+    """:func:`judge` · :func:`judge_span` 의 몸 — ``days`` 가운데 상차일에 놓인 시공일이 있으면 지방 상차, 아니면 이름 판정."""
+    data = sd if isinstance(sd, dict) else {}
+    names = _worker_names(data)
+    loading = loading_day(loading_date) if regional else None
+    if days and loading is not None and days & set(loaded_build_days(data, regional=regional, loading_date=loading_date)):
+        view = _load_view(names, sep_map, items, load_mark_text(loading, stage_code, today))
+    else:
+        view = _named_view(names, sep_map, items, data)
+    return _with_unknown(view, names, sep_map, known)
+
+
 def judge(sd: Any, *, regional: bool, loading_date: Any, stage_code: Any, day: Any, items: list[Any],
-          sep_map: dict[str, str], today: Optional[datetime.date] = None) -> SeparateView:
+          sep_map: dict[str, str], today: Optional[datetime.date] = None,
+          known: Optional[Iterable[str]] = None) -> SeparateView:
     """주문 하나의 그날 별도 시공 판정(설계서 §4.2 · §2.1).
 
-    설정 어디에도 없는 직접 쓴 이름은 우리 이름으로 본다(§12-6 답 대기 — 권함 안 1, 지금과 같다).
+    설정 어디에도 없는 직접 쓴 이름은 지금처럼 우리 이름으로 세고, ``known`` 을 넘기면 ``unknown_names`` 에 싣는다.
 
     Args:
         sd: 주문 ``structured_data``(읽기만).
@@ -209,21 +282,49 @@ def judge(sd: Any, *, regional: bool, loading_date: Any, stage_code: Any, day: A
         items: 그날 보이는 품목(``visible_items_for_dates`` 결과 — 품목마다 시공일이 다를 수 있다, 취소 품목은 이미 빠짐).
         sep_map: :func:`separate_map` 결과.
         today: 오늘(KST) — 상차 표 꼬리용. 안 넘기면 날만 적는다.
+        known: :func:`known_names` 결과. 안 넘기면 '설정에 없는 이름'을 가리지 않는다.
 
     Returns:
         :class:`SeparateView`.
     """
-    data = sd if isinstance(sd, dict) else {}
-    names = _worker_names(data)
     the_day = _as_date(day)
-    loading = loading_day(loading_date) if regional else None
-    if the_day is not None and loading is not None and the_day in loaded_build_days(
-            data, regional=regional, loading_date=loading_date):
-        return _load_view(names, sep_map, items, load_mark_text(loading, stage_code, today))
-    return _named_view(names, sep_map, items, data)
+    return _judge_days(sd, regional=regional, loading_date=loading_date, stage_code=stage_code,
+                       days={the_day} if the_day is not None else set(), items=items, sep_map=sep_map,
+                       today=today, known=known)
 
 
-def judge_order(order: Any, day: Any, sep_map: dict[str, str], today: Optional[datetime.date] = None) -> SeparateView:
+def judge_span(sd: Any, *, regional: bool, loading_date: Any, stage_code: Any, date_from: Any, date_to: Any,
+               items: list[Any], sep_map: dict[str, str], today: Optional[datetime.date] = None,
+               known: Optional[Iterable[str]] = None) -> SeparateView:
+    """하루가 아닌 표(기간 보기)의 판정 — 이름 판정은 :func:`judge` 와 같고, 지방 상차는 보이는 날(``date_from`` ~ ``date_to``)
+    가운데 상차일에 놓인 시공일이 하나라도 있으면 별도다(설계서 §4.2 끝 제안).
+
+    Args:
+        sd · regional · loading_date · stage_code · sep_map · today · known: :func:`judge` 와 같다.
+        date_from: 보이는 첫날(date 또는 'YYYY-MM-DD').
+        date_to: 보이는 끝날.
+        items: 그 기간에 보이는 품목(``visible_items_for_dates(date_from=, date_to=)``).
+
+    Returns:
+        :class:`SeparateView`. 날을 못 읽으면 지방 상차 판정 없이 이름만 본다.
+    """
+    start, end = _as_date(date_from), _as_date(date_to)
+    days: set[datetime.date] = set()
+    if start is not None and end is not None and start <= end:
+        days = {start + datetime.timedelta(days=i) for i in range((end - start).days + 1)}
+    return _judge_days(sd, regional=regional, loading_date=loading_date, stage_code=stage_code, days=days,
+                       items=items, sep_map=sep_map, today=today, known=known)
+
+
+def _order_fields(order: Any) -> dict[str, Any]:
+    """판정에 쓰는 주문 칸(이미 읽은 칸만 — 쿼리 0)."""
+    return {'regional': bool(getattr(order, 'is_regional', False)),
+            'loading_date': getattr(order, 'shipping_scheduled_date', None),
+            'stage_code': getattr(order, 'erp_stage_code', None)}
+
+
+def judge_order(order: Any, day: Any, sep_map: dict[str, str], today: Optional[datetime.date] = None,
+                known: Optional[Iterable[str]] = None, items: Optional[list[Any]] = None) -> SeparateView:
     """``Order`` 한 건의 :func:`judge`(이미 읽은 칸만 — 쿼리 0). 그날 품목은 출고 화면과 같은 ``visible_items_for_dates``.
 
     Args:
@@ -231,19 +332,41 @@ def judge_order(order: Any, day: Any, sep_map: dict[str, str], today: Optional[d
         day: 그날(date 또는 'YYYY-MM-DD').
         sep_map: :func:`separate_map` 결과.
         today: 오늘(KST) — 상차 표 꼬리용.
+        known: :func:`known_names` 결과('설정에 없는 이름').
+        items: 이미 고른 그날 품목(줄에 붙은 ``shipment_visible_items``). 안 넘기면 여기서 고른다.
 
     Returns:
         :class:`SeparateView`.
     """
     sd = order.structured_data if isinstance(getattr(order, 'structured_data', None), dict) else {}
     the_day = _as_date(day)
-    items = visible_items_for_dates(order, the_day.isoformat() if the_day else None)
-    return judge(sd, regional=bool(getattr(order, 'is_regional', False)),
-                 loading_date=getattr(order, 'shipping_scheduled_date', None),
-                 stage_code=getattr(order, 'erp_stage_code', None), day=the_day, items=items,
-                 sep_map=sep_map, today=today)
+    if items is None:
+        items = visible_items_for_dates(order, the_day.isoformat() if the_day else None)
+    return judge(sd, day=the_day, items=items, sep_map=sep_map, today=today, known=known, **_order_fields(order))
+
+
+def judge_order_span(order: Any, date_from: Any, date_to: Any, sep_map: dict[str, str],
+                     today: Optional[datetime.date] = None, known: Optional[Iterable[str]] = None,
+                     items: Optional[list[Any]] = None) -> SeparateView:
+    """``Order`` 한 건의 :func:`judge_span`(기간 보기 — 쿼리 0). 인자는 :func:`judge_order` 와 같고 날만 둘이다."""
+    sd = order.structured_data if isinstance(getattr(order, 'structured_data', None), dict) else {}
+    if items is None:
+        items = visible_items_for_dates(order, date_from=str(date_from or ''), date_to=str(date_to or ''))
+    return judge_span(sd, date_from=date_from, date_to=date_to, items=items, sep_map=sep_map, today=today,
+                      known=known, **_order_fields(order))
+
+
+def as_row_view(view: SeparateView) -> SeparateView:
+    """AS 줄의 판정 — 지금처럼 'AS n'으로 세고 별도 이름의 종류 배지만 남긴다(답 "지금처럼 'AS n'").
+
+    별도 묶음 · 건수 제외 · 지방 상차 표 · '품목 표시 필요'는 AS 줄에 쓰지 않는다(AS 줄은 자수를 세지 않는다).
+    '설정에 없는 이름'은 남긴다(AS 기사도 아는 이름이다).
+    """
+    return replace(view, counted=True, separate=False, load_mark=None, needs_item_marks=False,
+                   kinds=tuple(k for k in view.kinds if k != SEPARATE_KIND_LOAD))
 
 
 __all__ = [
-    'KIND_LABELS', 'SEPARATE_KIND_LOAD', 'SeparateView', 'judge', 'judge_order', 'load_mark_text', 'separate_map',
+    'KIND_LABELS', 'SEPARATE_KIND_LOAD', 'SeparateView', 'as_row_view', 'judge', 'judge_order', 'judge_order_span',
+    'judge_span', 'known_names', 'load_mark_text', 'separate_map',
 ]

@@ -58,9 +58,10 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-as-round-chart.css') }}?v=20260828a">
   {% endif %}
 
-  {# 품목 전부 — 그날 보이는 품목(라우트가 visible_items_for_dates 로 고른다). 이름 · 규격 · 자수. #}
+  {# 품목 전부 — 그날 보이는 품목(라우트가 visible_items_for_dates 로 고른다). 이름 · 규격 · 자수.
+     자수 = 그날 품목 자수, 우리 시공과 별도 시공이 같이 든 주문은 "(우리 9.0 · 별도 7.0)"(설계서 2026-12-03-separate-install-count §8.1). #}
   <section class="foms-ship-sheet__card" aria-label="품목">
-    <div class="foms-ship-sheet__card-title">품목 {{ items|length }}개 · 자수 {{ units }}</div>
+    <div class="foms-ship-sheet__card-title">품목 {{ items|length }}개 · 자수 {{ units }}{% if units_note %} {{ units_note }}{% endif %}</div>
     {% for it in items %}
     {%- set _spec = (it.get('spec_width') or it.get('spec') or '')|string|trim %}
     {%- set _w = it|item_spec_w300 %}

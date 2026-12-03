@@ -173,6 +173,21 @@ def _invalidate_reference_caches() -> None:
         logger.warning("[SHIPMENT_REFERENCE] cache invalidate failed", exc_info=True)
 
 
+def _invalidate_shipment_after_workers(order: Order) -> None:
+    """시공자(· 품목 별도 표시) 저장 뒤 출고 캐시 묶음을 비운다 — 칸 저장 길(``foms/api/orders/field_update.py`` 의
+    ``construction_workers`` → 출고 묶음)과 같은 도우미. 커밋 뒤에만 부른다(실패는 로그만 — 저장은 이미 끝났다).
+
+    엔진(``execute_order_mutation``)의 커밋 뒤 무효화는 주문 단계 묶음만 비워서, 시공자에 별도 시공 이름을 넣어도 날짜 숫자
+    ("11 · 별도 1") · 남은 자수 · 인원이 출고 캐시(최대 300초) 동안 옛 값이었다(설계서 2026-12-03-separate-install-count §6 끝).
+    """
+    try:
+        from foms.services.common.dashboard_cache import DASHBOARD_FAMILY_SHIPMENT, invalidate_order_dashboard_families
+
+        invalidate_order_dashboard_families(order, extra=(DASHBOARD_FAMILY_SHIPMENT,))
+    except Exception:  # noqa: BLE001 - 캐시 무효화 실패가 이미 커밋된 저장을 되돌릴 수는 없다
+        logger.warning("[ERP_SHIPMENT] shipment cache invalidate failed", exc_info=True)
+
+
 def _shipment_edit_decision() -> tuple[Any, Any]:
     """SHIPMENT_ASSIGN(per-order 출고 배정 쓰기) 권한을 payload 파싱 전에 in-handler 강제한다.
 
@@ -307,6 +322,8 @@ def api_erp_shipment_update(order_id: int):
         logger.exception("[ERP_SHIPMENT] 업데이트 오류: %s", exc)
         return jsonify({"success": False, "message": str(exc)}), 500
 
+    if not result.replayed and ({"construction_workers", "separate_items"} & set(payload)):
+        _invalidate_shipment_after_workers(order)
     resource = (result.body.get("resources") or [{}])[0]
     resp = jsonify({"success": True, "data": {
         "version": resource.get("resulting_version"),
