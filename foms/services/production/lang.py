@@ -177,9 +177,20 @@ _ITEM = rf"{_PART}(?:\([^()]*\))?(?: \d+장)?"
 SLOT_PATTERNS: dict[str, str] = {"part": "재단|엣지|조립|검수", "n": r"\d+", "x": r"\d+", "md": r"\d{1,2}/\d{1,2}",
                                  "wd": "[월화수목금토일]", "f": "[12]", "parts": rf"{_ITEM}(?: · {_ITEM})*",
                                  "day": r"(?:\S+ )?\d{1,2}/\d{1,2} \([^()]+\)"}
-#: 받은 값도 표로 바꾸는 자리(공정 이름 · 요일 · 상태 낱말). 아무 글 자리도 값이 표에 꼭 같은 열쇠로 있으면 바꾼다('다른 사람' → 'Someone else').
+#: 받은 값도 표로 바꾸는 자리(공정 이름 · 요일 · 상태 낱말).
 WORD_SLOTS = ("part", "wd", "word", "state", "rel", "k")
-_TEXT_RE = re.compile(r">([^<>]*[가-힣][^<>]*)<")
+#: 사람이 적은 글이 드는 자리(이름 · 품목 · 사유 · 시각) — 값을 표로 바꾸지 않는다(이름이 '취소' · '기본'이어도 그대로, 설계서 §2-2).
+#: 이름 줄 꼬리 "외 n" 과 우리가 이름 대신 넣는 글(:data:`PLACEHOLDER_NAMES`)만 바꾼다. 여기 없는 아무 글 자리(what · why · tab · list …)는
+#: 우리 글이라 조각째 찾아 바꾼다.
+HUMAN_SLOTS = ("name", "who", "names", "item", "reason", "at", "no")
+#: 이름을 모를 때 이름 자리에 넣는 우리 글(parts-modal · part_mark_rules).
+PLACEHOLDER_NAMES = ("다른 사람", "그 사람")
+#: 사람이 적은 글 칸 표지(표준 속성 — 글 조각 바꾸기 · 브라우저 자동 번역이 그 요소 안을 건너뛴다). 영어 화면에만 단다.
+RAW_ATTR = ' translate="no"'
+_TAG_RE = re.compile(r"(<[^<>]*>)")
+_TAG_NAME_RE = re.compile(r"</?([A-Za-z][\w-]*)")
+_RAW_OPEN_RE = re.compile(r'^<[A-Za-z][\w-]*\b[^>]*\stranslate="no"')
+_VOID_TAGS = frozenset("area base br col embed hr img input link meta source track wbr".split())
 _ATTR_RE = re.compile(r'\b(aria-label|title|placeholder|data-pp-why|data-pp-block-text|data-pp-block-why|data-pp-pre|data-pp-pre-why|'
                       r'data-pp-hand|data-pp-hand-why)="([^"]*[가-힣][^"]*)"')
 #: 이름 줄 꼬리 "외 2" · "외 2명"(mark_crew.name_line · name_sentence — 우리가 정한 글) → "+2". 이름은 그대로.
@@ -233,15 +244,19 @@ def _part_item(item: str) -> str:
 
 
 def _slot_value(name: str, value: str) -> Any:
-    """맞춘 자리 값 → 영어 글에 넣을 값. 수(n)는 수로(수 갈림), 공정 이름 줄은 칸마다, 그 밖은 이름 줄 꼬리 · [단추 이름] · 꼭 같은 열쇠만 바꾼다."""
+    """맞춘 자리 값 → 영어 글에 넣을 값. 수(n)는 수로(수 갈림), 공정 이름 줄은 칸마다, 사람 글 자리(:data:`HUMAN_SLOTS`)는 이름 줄 꼬리 ·
+    대신 넣은 글만, 그 밖(우리 글 자리)은 [단추 이름]과 조각째 바꾼다."""
     if name == "n" and value.isdigit():
         return int(value)
     if name == "parts":
         return " · ".join(_part_item(item) for item in value.split(" · "))
     if name == "day":
         return _find(value, False) or value
-    value = _BRACKET_RE.sub(lambda m: f"[{_find(m.group(1), False) or m.group(1)}]", _NAME_TAIL_RE.sub(r" +\1", value))
-    return t(value, EN)
+    value = _NAME_TAIL_RE.sub(r" +\1", value)
+    if name in HUMAN_SLOTS:
+        return t(value, EN) if value in PLACEHOLDER_NAMES else value
+    value = _BRACKET_RE.sub(lambda m: f"[{_find(m.group(1), False) or m.group(1)}]", value)
+    return _find(value) or value
 
 
 def _find(core: str, split: bool = True) -> Optional[str]:
@@ -301,7 +316,8 @@ def tr_text(text: str, lang: str = KO) -> str:
 def tr_html(html: str, lang: str = KO) -> str:
     """그린 HTML 의 글 조각 · 읽기 글 칸(aria-label · title · placeholder · 막힌 까닭 data-pp-why 들)을 표로 통째 바꾼다(영어만).
 
-    글 안의 ``&nbsp;`` 는 빈칸으로 보고 맞춘다. 사람이 적은 글(이름 · 품목 · 색)은 표에 없어 그대로다. 한글은 받은 HTML 그대로 돌려준다.
+    ``translate="no"`` 표지(:func:`raw_attr` · :func:`raw_text`)가 달린 요소는 그 안 글 · 칸을 모두 건너뛴다 — 사람이 적은 글(이름 · 품목 ·
+    색 · 메모 · 사유)이 표 낱말과 글자가 같아도('취소' · '기본') 그대로다. 글 안의 ``&nbsp;`` 는 빈칸으로 보고 맞춘다. 한글은 받은 HTML 그대로.
 
     Args:
         html: 그린 HTML.
@@ -313,19 +329,54 @@ def tr_html(html: str, lang: str = KO) -> str:
     if lang != EN:
         return html
 
-    def text(m: re.Match[str]) -> str:
-        raw = html_lib.unescape(m.group(1))
-        done = tr_text(raw, EN)
-        return ">" + (str(escape(done)) if done != raw else m.group(1)) + "<"
-
     def attr(m: re.Match[str]) -> str:
         raw = html_lib.unescape(m.group(2))
         done = tr_text(raw, EN)
         return f'{m.group(1)}="{str(escape(done)) if done != raw else m.group(2)}"'
 
-    out = _ATTR_RE.sub(attr, _TEXT_RE.sub(text, str(html)))
-    return Markup(out) if isinstance(html, Markup) else out
+    out: list[str] = []
+    keep, depth = "", 0  # 표지 단 요소 이름 · 그 안 같은 이름 요소 깊이
+    for i, part in enumerate(_TAG_RE.split(str(html))):
+        if i % 2 == 0:  # 태그 사이 글
+            if not keep and HANGUL_RE.search(part):
+                raw = html_lib.unescape(part)
+                done = tr_text(raw, EN)
+                part = str(escape(done)) if done != raw else part
+            out.append(part)
+            continue
+        m = _TAG_NAME_RE.match(part)
+        name = m.group(1).lower() if m else ""
+        opens = bool(name) and name not in _VOID_TAGS and not part.startswith("</") and not part.endswith("/>")
+        if keep:
+            depth += (1 if opens else -1 if part.startswith("</") else 0) if name == keep else 0
+            keep = keep if depth else ""
+        elif opens and _RAW_OPEN_RE.match(part):
+            keep, depth = name, 1
+        else:
+            part = _ATTR_RE.sub(attr, part)
+        out.append(part)
+    done_html = "".join(out)
+    return Markup(done_html) if isinstance(html, Markup) else done_html
 
 
-__all__ = ["EN", "HANGUL_RE", "KO", "LANGS", "SLOT_PATTERNS", "SLOT_RE", "SWITCH_ENV", "WORD_SLOTS", "column_value", "enabled", "fill",
-           "inner", "normalize_lang", "script_words", "stored_lang", "t", "tr_html", "tr_text", "user_lang"]
+def raw_attr(lang: str = KO, on: Any = True) -> Markup:
+    """사람이 적은 글 칸 표지 속성 — 영어면 `` translate="no"``, 한글(또는 on 이 거짓)이면 빈 글(한글 마크업 그대로).
+
+    틀 전역 ``no_tr()`` · ``no_tr(c.item_label)`` 로 쓴다(``<b{{ no_tr() }}>{{ c.customer_name }}</b>``).
+    """
+    return Markup(RAW_ATTR) if lang == EN and on else Markup("")
+
+
+def raw_text(value: Any, lang: str = KO) -> Markup:
+    """사람이 적은 글 하나를 표지 단 ``<span>`` 으로 — 우리 글과 한 요소에 섞여 속성을 달 수 없는 자리(틀 거르개 ``{{ p.name | no_tr }}``).
+
+    한글이면 이스케이프한 값 그대로(``{{ value }}`` 와 같은 글). 영어면 이름 줄 꼬리 "외 n"(우리가 붙인 글)만 "+n".
+    """
+    if lang != EN or value is None or value == "":
+        return escape(value)
+    return Markup(f"<span{RAW_ATTR}>") + escape(_NAME_TAIL_RE.sub(r" +\1", str(value))) + Markup("</span>")
+
+
+__all__ = ["EN", "HANGUL_RE", "HUMAN_SLOTS", "KO", "LANGS", "PLACEHOLDER_NAMES", "RAW_ATTR", "SLOT_PATTERNS", "SLOT_RE", "SWITCH_ENV",
+           "WORD_SLOTS", "column_value", "enabled", "fill", "inner", "normalize_lang", "raw_attr", "raw_text", "script_words", "stored_lang", "t",
+           "tr_html", "tr_text", "user_lang"]

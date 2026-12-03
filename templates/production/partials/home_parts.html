@@ -34,6 +34,8 @@
     알림 줄(parts-modal.js) · 크게 보기 아래 글(parts-viewer.js)은 이 글을 그대로 베낀다. 엣지 카드(c.color)는 색을 맨 위 이름표에 크게 쓰고
     품목 줄에서는 숨긴다(.pp-item__c hidden — 화면에는 안 보이고 베끼는 글에는 그대로 "치수 · 색 · 품목 이름", 색이 둘이면 둘 다). -#}
 {% macro pp_card(c, pb, is_cut, sfx='') -%}
+{#- 영어: 품목 줄의 치수 · 색(숨은 칸 포함) · 품목 이름 = 사람 글 표지 칸(|no_tr — 원문 줄은 그대로, 한글은 값 그대로) -#}
+{%- if prod_lang() == 'en' %}{% set c = dict(c, item_spec=c.item_spec | no_tr, item_color=c.item_color | no_tr, item_label=c.item_label | no_tr, color=(dict(c.color, text=c.color.text | no_tr) if c.color and c.color.text else c.color)) %}{% endif -%}
 <article class="pp-card{% if c.state == 'need' and c.in_need %} is-mine{% elif c.state in ('done', 'basic', 'hand') %} is-done{% elif c.taken_by_other and pb.mine %} is-other{% endif %}{% if pp_focus and c.order_id == pp_focus %} is-focus{% endif %}"
                data-pp-card data-order-id="{{ c.order_id }}" data-key="{{ c.key }}" data-no="{{ c.no }}" data-of="{{ c.of }}"
                data-state="{{ c.state }}" data-picked-me="{{ '1' if c.picked_by_me else '0' }}" data-done-me="{{ '1' if c.done_by_me else '0' }}"
@@ -58,11 +60,11 @@
         {% elif c.is_image %}
         <button type="button" class="pp-img" data-pp-open aria-label="{{ c.customer_name }} 도면 {{ c.no }}/{{ c.of }} 크게 보기{% if flag_pen_record and c.note %} · 생산 기록{% endif %}"><img class="pp-thumb" src="{{ url_for('erp_production_page.erp_production_part_thumb', order_id=c.order_id, key=c.key) }}" loading="lazy" decoding="async" alt="">{% if flag_pen_record and c.note %}<span class="pp-ptag" data-pp-ptag>생산 기록</span>{% endif %}</button>
         {% else %}
-        <a class="pp-img pp-file" href="{{ c.view_url }}" target="_blank" rel="noopener"><b>{{ (c.filename or c.key).rsplit('.', 1)[-1] | upper }}</b><span>{{ c.filename or '파일' }}</span></a>
+        <a class="pp-img pp-file" href="{{ c.view_url }}" target="_blank" rel="noopener"><b>{{ (c.filename or c.key).rsplit('.', 1)[-1] | upper }}</b><span{{ no_tr(c.filename) }}>{{ c.filename or '파일' }}</span></a>
         {% endif %}
         {%- set sheet_no = '도면 없음' if c.order_card else '도면 ' ~ c.no ~ '/' ~ c.of %}
         {%- if not c.order_card and prod_lang() == 'en' %}{% set sheet_no = T('도면 {no}/{n}', no=c.no, n=c.of) %}{% endif %}{#- 영어: 카드 장 번호(몇째 장)는 'Drawing 1/3' — 날짜 탭 '도면 {x}/{n}'(내려온 수 'Drawings 2/3')과 한글이 같아 열쇠 자리 이름으로 가른다 #}
-        <a class="pp-ln pp-sheetlink" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=c.order_id) }}" aria-label="{{ c.customer_name }} #{{ c.order_id }} 작업 시트 열기 · {{ sheet_no }}"><span class="fph-dr__nm"><b>{{ c.customer_name }}</b> <small>#{{ c.order_id }}</small><span class="pp-go" aria-hidden="true">›</span></span><span class="pp-no">{{ sheet_no }}</span></a>
+        <a class="pp-ln pp-sheetlink" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=c.order_id) }}" aria-label="{{ c.customer_name }} #{{ c.order_id }} 작업 시트 열기 · {{ sheet_no }}"><span class="fph-dr__nm"><b{{ no_tr() }}>{{ c.customer_name }}</b> <small>#{{ c.order_id }}</small><span class="pp-go" aria-hidden="true">›</span></span><span class="pp-no">{{ sheet_no }}</span></a>
         {#- 수정 제작으로 돌아온 장(c.rework — 시뮬 ⑦)은 바뀜 표 자리에 "수정 제작"(같은 경고 빨강 · 같은 자리 — 카드 키 그대로, 바뀜보다 먼저).
             '내 공정' 다시 시작 카드(c.restart)는 바뀜 표에서 '도면'을 뺀다 — 단추 글 "도면이 바뀌었어요 — 다시 시작"과 같은 말 두 번(사장님 2026-12-02 답 197
             "이 카드에서만 빨간 표 빼기", 다른 카드 표는 그대로). 시공일 · 공장이 함께 바뀐 장은 그 이름만 남긴다 — "시공일 바뀜"(답 219, 글은 서버
@@ -157,7 +159,7 @@
   {%- else -%}
 <span class="fph-wi pp-act pp-st-{{ c.state }}{% if can_undo %} pp-not-done{% endif %}">{{ word }}</span>
   {#- [완료 취소] 옆 좁은 칸은 이름을 다음 줄로("재단 완료" / "김재단" — D6 ⑥, 점 · 은 화면에서만 숨김) -#}
-  {%- if can_undo -%}<div class="fph-wi pp-act pp-undo-row pp-st-{{ c.state }} pp-only-done"><span>{{ wd }}{% if by %}<span class="pp-who"><span class="pp-sep"> · </span>{{ by }}</span>{% endif %}</span><button type="button" class="foms-prod-home__btn pp-undo" data-pp-act="undo">{{ (pb.part_label ~ ' 완료 취소') if c.state == 'done' else pb.basic.undo if pb.basic else '기본 취소' }}</button></div>{%- endif -%}
+  {%- if can_undo -%}<div class="fph-wi pp-act pp-undo-row pp-st-{{ c.state }} pp-only-done"><span>{{ wd }}{% if by %}<span class="pp-who"><span class="pp-sep"> · </span>{{ by | no_tr }}</span>{% endif %}</span><button type="button" class="foms-prod-home__btn pp-undo" data-pp-act="undo">{{ (pb.part_label ~ ' 완료 취소') if c.state == 'done' else pb.basic.undo if pb.basic else '기본 취소' }}</button></div>{%- endif -%}
   {%- endif -%}
 {%- endif -%}
 {% endmacro %}
@@ -171,7 +173,7 @@
     긴 이름(cl.cw — part_color.shrink_mark, 글 폭 어림 em)만 data-pp-cw: 22px 로 한 줄에 안 들어가면 18px(사장님 2026-12-02 답 250 —
     견주기는 parts.css 가 이름표 실제 폭으로, JS 없음). 짧은 이름은 0 이라 이 조각 바이트 그대로 -#}
 {% macro pp_color(cl) -%}
-<span class="pp-colorhd{% if not cl.segs %} is-none{% endif %}"{% if cl.cw %} data-pp-cw="{{ cl.cw }}"{% endif %}><b>{% for s in cl.segs %}{% if not loop.first %} · {% endif %}<span{% if s.rare %} class="is-rare"{% endif %}>{{ s.text }}</span>{% else %}색은 도면에서 확인해 주세요{% endfor %}</b>{% if cl.run %}<small data-pp-colorn{% if not cl.n %} hidden{% endif %}>{% if cl.n %}같은 색 {{ cl.n }}장{% endif %}</small>{% endif %}</span>
+<span class="pp-colorhd{% if not cl.segs %} is-none{% endif %}"{% if cl.cw %} data-pp-cw="{{ cl.cw }}"{% endif %}><b>{% for s in cl.segs %}{% if not loop.first %} · {% endif %}<span{{ no_tr() }}{% if s.rare %} class="is-rare"{% endif %}>{{ s.text }}</span>{% else %}색은 도면에서 확인해 주세요{% endfor %}</b>{% if cl.run %}<small data-pp-colorn{% if not cl.n %} hidden{% endif %}>{% if cl.n %}같은 색 {{ cl.n }}장{% endif %}</small>{% endif %}</span>
 {%- endmacro %}
 {#- 영어 보기(2026-12-03 — 이 틀은 원문을 단언하는 시험이 많아 원문 그대로 두고 그린 글 조각을 표로 통째 바꾼다, 한글은 그대로) -#}{% filter tr_html %}{% if flow_screen %}{% include 'production/partials/home_' ~ tab ~ '.html' %}{% else %}
 <div class="fph-parts" data-pp-pane="{{ d.key }}">
@@ -225,11 +227,11 @@
       <details class="pp-fold" data-pp-fold>
       <summary class="pp-fold__sum"><h3 class="pp-otherg">{{ pp.elsewhere_head | factory_chips }} <span class="pp-fold__go" aria-hidden="true">›</span></h3></summary>
       <div class="pp-grid pp-grid--elsewhere">
-        {% for c in pp.elsewhere %}
+        {% for c in pp.elsewhere %}{% if prod_lang() == 'en' %}{% set c = dict(c, item_spec=c.item_spec | no_tr, item_color=c.item_color | no_tr, item_label=c.item_label | no_tr, color=(dict(c.color, text=c.color.text | no_tr) if c.color and c.color.text else c.color)) %}{% endif %}
         <article class="pp-card is-elsewhere{% if pp_focus and c.order_id == pp_focus %} is-focus{% endif %}" data-pp-elsewhere data-order-id="{{ c.order_id }}" data-key="{{ c.key }}" data-no="{{ c.no }}" data-of="{{ c.of }}" data-factory="{{ c.elsewhere.factory }}">{% if c.color %}{{ pp_color(c.color) }}{% endif %}
           {% if c.is_image %}<span class="pp-img"><img class="pp-thumb" src="{{ url_for('erp_production_page.erp_production_part_thumb', order_id=c.order_id, key=c.key) }}" loading="lazy" decoding="async" alt=""></span>
-          {% else %}<span class="pp-img pp-file"><b>{{ (c.filename or c.key).rsplit('.', 1)[-1] | upper }}</b><span>{{ c.filename or '파일' }}</span></span>{% endif %}
-          <a class="pp-ln pp-sheetlink" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=c.order_id) }}" aria-label="{{ c.customer_name }} #{{ c.order_id }} 작업 시트 열기 · 도면 {{ c.no }}/{{ c.of }}"><span class="fph-dr__nm"><b>{{ c.customer_name }}</b> <small>#{{ c.order_id }}</small><span class="pp-go" aria-hidden="true">›</span></span><span class="pp-no">도면 {{ c.no }}/{{ c.of }}</span></a>
+          {% else %}<span class="pp-img pp-file"><b>{{ (c.filename or c.key).rsplit('.', 1)[-1] | upper }}</b><span{{ no_tr(c.filename) }}>{{ c.filename or '파일' }}</span></span>{% endif %}
+          <a class="pp-ln pp-sheetlink" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=c.order_id) }}" aria-label="{{ c.customer_name }} #{{ c.order_id }} 작업 시트 열기 · 도면 {{ c.no }}/{{ c.of }}"><span class="fph-dr__nm"><b{{ no_tr() }}>{{ c.customer_name }}</b> <small>#{{ c.order_id }}</small><span class="pp-go" aria-hidden="true">›</span></span><span class="pp-no">도면 {{ c.no }}/{{ c.of }}</span></a>
           <div class="pp-duerow">{{ fph_due(c) }}{% if c.has_changes %}<em class="pp-chg">{{ c.chg_text or '바뀜' }}</em>{% endif %}</div>
           <span class="fph-dr__pr pp-item">{% if c.item_spec %}{{ c.item_spec }} · {% endif %}{% if c.color %}{% if c.color.text %}<span class="pp-item__c" hidden>{{ c.color.text }} · </span>{% endif %}{% elif c.item_color %}{{ c.item_color }} · {% endif %}{{ c.item_label or '품목 없음' }}</span>
           <span class="fph-dr__by pp-by">{% for o in c.others %}<span class="fph-by pp-w-{{ o.tone }}" data-pp-other="{{ o.part }}"><i>{{ o.label }}</i> {{ o.word }}</span>{% endfor %}</span>

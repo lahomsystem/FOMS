@@ -67,6 +67,7 @@
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
       if (on) { b.classList.add('is-on'); }
       b.textContent = p.me ? '나 (' + p.name + ')' : p.name;
+      if (!p.me && window.FomsProdLang && window.FomsProdLang.raw) { window.FomsProdLang.raw(b); } // 영어: 이름만 든 단추 = 사람 글 칸
       box.appendChild(b);
     });
     box.hidden = !shown.length;

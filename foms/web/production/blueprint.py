@@ -13,7 +13,7 @@ from typing import Any
 
 from flask import Blueprint, g, has_request_context
 
-from foms.services.production.lang import KO, script_words, t, tr_html, user_lang
+from foms.services.production.lang import KO, raw_attr, raw_text, script_words, t, tr_html, user_lang
 from foms.services.production.home_scope import production_home_mine_only
 from foms.services.production.lang import enabled as lang_enabled
 from foms.services.production.nav_target import production_nav_href
@@ -93,6 +93,20 @@ def _production_tr_html(html: Any) -> Any:
     """틀 조각 통째 바꾸기 거르개 — ``{% filter tr_html %}…{% endfilter %}``(도면 판 · 작업 중 · 내 공정 · 창, 원문을 단언하는 기존 시험이
     많은 틀). 영어일 때만 글 조각 · 읽기 글 칸을 표로 바꾸고 한글은 받은 그대로(:func:`~foms.services.production.lang.tr_html`)."""
     return tr_html(html, bound_production_lang())
+
+
+@erp_production_page_bp.app_template_global('no_tr')
+def _production_no_tr(on: Any = True) -> Any:
+    """사람이 적은 글 칸 표지 — 영어면 `` translate="no"``(글 조각 바꾸기 · 브라우저 번역이 그 요소 안을 건너뛴다), 한글이면 빈 글.
+    ``<b{{ no_tr() }}>{{ c.customer_name }}</b>`` · 조건부 ``<span{{ no_tr(c.item_label) }}>``(:func:`~foms.services.production.lang.raw_attr`)."""
+    return raw_attr(bound_production_lang(), on)
+
+
+@erp_production_page_bp.app_template_filter('no_tr')
+def _production_no_tr_text(value: Any) -> Any:
+    """우리 글과 한 요소에 섞인 사람 글 하나 — 영어면 표지 단 ``<span>`` 으로 감싸고 한글이면 ``{{ value }}`` 와 같은 글
+    (``{{ p.name | no_tr }}`` — :func:`~foms.services.production.lang.raw_text`)."""
+    return raw_text(value, bound_production_lang())
 
 
 @erp_production_page_bp.app_template_global('prod_lang')

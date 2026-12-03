@@ -36,9 +36,11 @@ from foms.services.production.my_steps import build_my_steps, finished_rows
 from foms.services.production.part_access import VIEW_ADMIN, VIEW_PART, VIEW_READONLY, VIEW_SUB
 from foms.services.production.part_board import board_head, resolve_board_part
 from foms.services.production.part_board_ctx import board_ctx, card_rows, fetch_part_marks, held_counts
+from foms.services.production.lang import raw_text
 from foms.services.production.part_constants import PRODUCTION_PART_KEYS
 from foms.services.production.part_screen import drawn_order_ids, read_screen_marks
 from foms.services.production_home_days import production_home_days
+from foms.web.production.blueprint import bound_production_lang
 
 FLOW_MINE = 'mine'
 FLOW_CREW = 'crew'
@@ -184,14 +186,20 @@ def flow_tab(db: Any, user: Any, tab: str, rows: list[dict[str, Any]], marks: Op
     ctx = board_ctx(db, user, [*cards, *finished], mode=mode, part=part, marks=marks, today=today,
                     factory=request.args.get('factory'), scene_rows=rows)
     head = board_head(user, mode, part, ctx)
+    lang = bound_production_lang()  # 영어면 손님 · 직원 이름에 표지(글 조각 바꾸기가 건너뛴다 — 틀은 그대로 {{ o.name }} · {{ g.name }})
     if tab == FLOW_MINE:
         strip = production_home_days(rows, today)['strip']
-        return head, {'my_steps': build_my_steps(user, cards, ctx, strip, today=today, finished=finished), 'crew': None}
+        mine = build_my_steps(user, cards, ctx, strip, today=today, finished=finished)
+        for o in (o for d in mine.get('days') or [] for o in d.get('orders') or []):
+            o['name'] = raw_text(o['name'], lang)
+        return head, {'my_steps': mine, 'crew': None}
 
     def href(key: str) -> str:
         return url_for(_HOME_ENDPOINT, tab=FLOW_CREW, part=None if key == CREW_ALL else key, factory=head['url_factory'])
 
     crew = build_crew(user, cards, ctx, part=asked, today=today, href=href)
+    for g in crew.get('people') or []:
+        g['name'] = raw_text(g['name'], lang)
     # 2공장 그림이 켜진 관리자의 공장 고르기(도면 카드 화면과 같은 꼴) — 주소는 여기서 한 번 짓는다(템플릿은 주소를 안 짓는다)
     picked_part = None if crew['part'] == CREW_ALL else crew['part']
     crew['factories'] = [{'key': f, 'href': url_for(_HOME_ENDPOINT, tab=FLOW_CREW, part=picked_part, factory=f)}

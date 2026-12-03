@@ -105,6 +105,7 @@
 
   // ── 확인 창 목록 줄(카드 그림 · 이름 · 도면 n/m · 품목 · 바뀔 상태 한 줄 — 2026-11-28 parts.js 에서 옮김, 동작 그대로) ──
   function el(tag, cls, text) { var n = document.createElement(tag); n.className = cls || ''; n.textContent = text || ''; return n; }
+  function raw(n) { var L = window.FomsProdLang; return L && L.raw ? L.raw(n) : n; } // 영어: 사람 글 칸 표지(글 조각 바꾸기가 건너뛴다) · 한글은 그대로
   function listItem(card, line, tone) {
     var li = el('li', 'foms-prod-change-modal__item pp-mitem');
     var pic = el('div', 'pp-mimg');
@@ -112,12 +113,12 @@
     pic.appendChild(img && !img.hidden ? Object.assign(img.cloneNode(false), { loading: 'eager', decoding: 'sync' }) : img ? el('span', 'pp-broken', '그림을 못 불러왔어요') : el('b', '', (card.querySelector('.pp-file b, .pp-none') || {}).textContent || '파일'));
     var body = el('div', 'foms-prod-change-modal__item-body');
     var head = el('div', 'foms-prod-change-modal__item-head');
-    var who = el('span', 'foms-prod-change-modal__item-customer', ((card.querySelector('.fph-dr__nm b') || {}).textContent || '') + ' ');
+    var who = raw(el('span', 'foms-prod-change-modal__item-customer', ((card.querySelector('.fph-dr__nm b') || {}).textContent || '') + ' '));
     who.appendChild(el('small', '', '#' + attr(card, 'data-order-id')));
     head.appendChild(who);
     head.appendChild(el('span', 'foms-prod-change-modal__item-id', (card.querySelector('.pp-no') || {}).textContent || '도면 ' + attr(card, 'data-no') + '/' + attr(card, 'data-of'))); // '도면 없음' 카드도 카드 글 그대로
     body.appendChild(head);
-    body.appendChild(el('span', 'foms-prod-change-modal__alert-detail', (card.querySelector('.pp-item') || {}).textContent || ''));
+    body.appendChild(raw(el('span', 'foms-prod-change-modal__alert-detail', (card.querySelector('.pp-item') || {}).textContent || '')));
     var alert = el('div', 'foms-prod-change-modal__alert pp-al--' + tone);
     alert.appendChild(el('span', 'foms-prod-change-modal__alert-label', line));
     body.appendChild(alert); alert.hidden = !line; // 줄 글이 없으면(반장 고르기 창) 빈 띠를 안 남긴다
