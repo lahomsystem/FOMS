@@ -8,11 +8,14 @@
   거짓이면 펜 기록의 새 마크업이 0 이다.
 * ``flag_defect_extra`` — 생산 불량 알리기 창(:func:`foms.services.production.defect_board.extra_on`, 설계서 2026-12-01 불량 모아 보기
   §2-2 · §11 약속 6). 거짓이면 [불량 알리기]는 지금 사유 칩 두 번이고 창 조각 · CSS · JS 가 0 이다.
+* ``flag_production_lang`` — 생산 화면 영어 보기(:func:`foms.services.production.lang.enabled`, 설계서 2026-12-03 §4-6). 거짓이면 관리자
+  계정 화면의 '생산 화면 언어' 고르기가 없다(생산 화면 [한 | EN] 단추는 라우트가 묶은 ``prod_lang_toggle()`` 이 따로 본다).
 """
 
 from __future__ import annotations
 
 from foms.services.production import floor_alarm, pen_record
+from foms.services.production.lang import enabled as lang_on
 from foms.services.production.defect_board import extra_on as defect_extra_on
 
 
@@ -20,9 +23,10 @@ def production_template_flags() -> dict[str, bool]:
     """생산 화면 스위치 템플릿 플래그(쿼리 0 — 환경 변수만 읽는다).
 
     Returns:
-        ``{"flag_floor_alarm": bool, "flag_pen_record": bool, "flag_defect_extra": bool}``.
+        ``{"flag_floor_alarm": bool, "flag_pen_record": bool, "flag_defect_extra": bool, "flag_production_lang": bool}``.
     """
-    return {"flag_floor_alarm": floor_alarm.enabled(), "flag_pen_record": pen_record.enabled(), "flag_defect_extra": defect_extra_on()}
+    return {"flag_floor_alarm": floor_alarm.enabled(), "flag_pen_record": pen_record.enabled(), "flag_defect_extra": defect_extra_on(),
+            "flag_production_lang": lang_on()}
 
 
 __all__ = ["production_template_flags"]

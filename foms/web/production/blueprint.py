@@ -8,8 +8,14 @@
 """
 from __future__ import annotations
 
-from flask import Blueprint, g
+import json
+from typing import Any
 
+from flask import Blueprint, g, has_request_context
+
+from foms.services.production.lang import KO, script_words, t, user_lang
+from foms.services.production.home_scope import production_home_mine_only
+from foms.services.production.lang import enabled as lang_enabled
 from foms.services.production.nav_target import production_nav_href
 from foms.services.production.steps import PRODUCTION_FINISHED_STAGE
 from foms.services.production.write_access import can_write_production
@@ -37,4 +43,68 @@ def _production_work_user() -> bool:
 # 설계서 2026-11-25-production-multi-holder §8-2 40). 파이썬 쪽 견주는 곳도 같은 상수를 쓴다.
 erp_production_page_bp.add_app_template_global(PRODUCTION_FINISHED_STAGE, 'PRODUCTION_FINISHED_STAGE')
 
-__all__ = ["erp_production_page_bp"]
+
+# ── 생산 화면 영어 보기(설계서 2026-12-03-production-english §4-2 · §4-6) ──────────────────────────────────────────
+# 그 요청의 언어는 화면 라우트가 :func:`bind_production_lang` 으로 한 번 묶는다(묶지 않은 화면 · 다른 탭 화면 · 인쇄지는 늘 한글 —
+# 옮긴 화면만 영어). 틀은 전역 ``T('한글 글', 자리=값)`` 로 바꾼다 — 매크로 파일(``home_date_macros.html``)은 문맥 없이 import 되어
+# 라우트가 넘긴 값을 못 보므로, 라우트 값 대신 전역 함수 + 요청 묶음(``g``)으로 둔다(``production_nav_href`` 와 같은 꼴).
+_LANG_G = 'foms_prod_lang'
+_TOGGLE_G = 'foms_prod_lang_toggle'
+
+
+def bind_production_lang(user: Any, *, pc: bool = False) -> str:
+    """이 요청의 생산 화면 언어를 묶고 돌려준다 — 계정 언어(:func:`user_lang`, 스위치 꺼짐이면 늘 한글). PC 꼴 응답은 다음 조각이라
+    늘 한글이고 [한 | EN] 단추도 없다(사장님 답 257 — 태블릿 먼저). 쿼리 0(로그인한 계정 행 · 프리랜서 설정은 이미 읽혀 있다).
+
+    Args:
+        user: 로그인한 사용자.
+        pc: PC(마우스) 꼴 응답인지.
+
+    Returns:
+        ``'en'`` 또는 ``'ko'``.
+    """
+    lang = KO if pc else user_lang(user)
+    setattr(g, _LANG_G, lang)
+    # 켜진 프리랜서는 저장 API 를 문지기가 막아(설계서 2026-11-27 옛 보드 없애기 §3-2 — 생산 쓰기는 기본 거부) 단추를 안 그린다
+    setattr(g, _TOGGLE_G, lang_enabled() and not pc and not production_home_mine_only(user))
+    return lang
+
+
+def bound_production_lang() -> str:
+    """묶인 언어(묶지 않은 요청 · 요청 밖은 ``'ko'``)."""
+    return g.get(_LANG_G, KO) if has_request_context() else KO
+
+
+@erp_production_page_bp.app_template_global('T')
+def _production_t(text: str, **slots: Any) -> str:
+    """틀 글 바꾸기 — ``{{ T('작업 중') }}`` · ``{{ T('도면 {n}장', n=3) }}``. 한글(묶지 않은 요청 포함)은 받은 글에 자리만 채운다."""
+    return t(text, bound_production_lang(), **slots)
+
+
+@erp_production_page_bp.app_template_filter('tr')
+def _production_tr(text: Any) -> str:
+    """틀 글 바꾸기 거르개 — ``{% filter tr %}{{ '내 공정' if … else '작업 중' }}{% endfilter %}``. 글 원문을 그대로 두어야 하는 자리
+    (기존 시험이 원문 식을 본다)에서 :func:`_production_t` 대신 쓴다. 그린 글 전체가 열쇠다(자리 없음)."""
+    return t(str(text), bound_production_lang())
+
+
+@erp_production_page_bp.app_template_global('prod_lang')
+def _prod_lang() -> str:
+    """틀이 보는 이 화면 언어 — ``'ko'`` · ``'en'``(몸통 ``lang="en"`` · 단위 글 · [한 | EN] 눌림 상태)."""
+    return bound_production_lang()
+
+
+@erp_production_page_bp.app_template_global('prod_lang_toggle')
+def _prod_lang_toggle() -> bool:
+    """[한 | EN] 단추를 그릴지 — 스위치가 켜졌고 이 화면 라우트가 언어를 묶었고 PC 꼴이 아닐 때만(꺼짐이면 마크업 0)."""
+    return bool(g.get(_TOGGLE_G, False)) if has_request_context() else False
+
+
+@erp_production_page_bp.app_template_global('prod_lang_words')
+def _prod_lang_words() -> str:
+    """스크립트용 영어 표 JSON(영어일 때만 — 한글은 빈 글이라 ``data-foms-prod-words`` 칸을 안 그린다)."""
+    words = script_words(bound_production_lang())
+    return json.dumps(words, ensure_ascii=False, separators=(',', ':'), sort_keys=True) if words else ''
+
+
+__all__ = ["bind_production_lang", "bound_production_lang", "erp_production_page_bp"]
