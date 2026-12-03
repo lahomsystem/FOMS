@@ -142,7 +142,7 @@ def test_제목_줄_탭은_보드_없이_찾기로_끝나고_레일_생산이_�
     nav = nav[: nav.index("</nav>")]
     assert "data-foms-home-board" not in nav and "/erp/production/dashboard" not in nav and "navtab--out" not in nav
     assert nav.rstrip().endswith(">찾기</a>")
-    assert "home.css?v=20261203q" in html
+    assert "home.css?v=20261203pi" in html
     # 제목 줄 오른쪽 묶음: 받음 표시 · 글자 손잡이 · [다시 받기] 가 한 묶음이라 줄이 넘쳐도 같이 내려간다(② 빈 줄 없이)
     tools = html[html.index('class="foms-prod-home__tools"'):]
     tools = tools[: tools.index("</header>")]
@@ -293,7 +293,7 @@ def test_곧_올_것_긴_이름은_이름만_줄고_번호는_늘_보인다(clie
     assert ".fph-nx b small { flex-shrink: 0;" in css
     nx_b = css.split(".fph-nx b {")[1].split("}")[0]
     assert "text-overflow" not in nx_b  # 번호까지 같이 잘리던 칸 전체 말줄임(옛 규칙)이 돌아오면 실패
-    assert "home.css') }}?v=20261203q" in (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
+    assert "home.css') }}?v=20261203pi" in (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
 
 
 def test_전체_화면_시트_가로_태블릿은_머리_줄_한_줄이고_몸통이_남은_높이를_채운다() -> None:
@@ -357,7 +357,7 @@ def test_가로_터치_화면_시공일_띠는_늘_한_줄씩이고_칸을_채�
     assert _pane(626, 1) < _pane(626, 0.9) < _px(1)  # 100% · 90%: 줄 48 그대로 띠 안에서 굴린다
     assert _pane(626, 0.9) < 40 + rows * 48 + 49
     assert _pane(800, 1) >= _px(1)  # 1280×800: 칸을 채운다(줄 49.1px)
-    assert "home.css') }}?v=20261203q" in (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
+    assert "home.css') }}?v=20261203pi" in (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
 
 
 def test_화면_크기와_글자를_키워_이름_칸이_좁아지면_카드를_두_줄로_100퍼센트는_그대로() -> None:
@@ -403,3 +403,19 @@ def test_phone_nav_tabs_scroll_inside_instead_of_widening_page() -> None:
     assert "min-width: 0" in rule and "overflow-x: auto" in rule
     tools = phone[phone.index(".foms-prod-home__tools {"):]
     assert "min-width: 0" in tools[:tools.index("}")]
+
+
+def test_reload_button_icon_is_one_closed_svg_and_phone_tools_rule():
+    """[다시 받기] 단추 — 그림 태그가 하나이고 닫혀 있다(2026-12-03 폰 사진: 안 닫힌 <svg> 가 숨은 채 글 · 그림을 삼켜 빈 네모였다).
+    폰(600px 아래) 도구 묶음은 단추 키 44px · [다시 받기] 오른쪽 끝."""
+    body = (ROOT / "templates/production/partials/home_body.html").read_text(encoding="utf-8")
+    tail = body.split("data-foms-home-reload", 1)[1].split("</div>", 1)[0]
+    for branch in tail.split("{% if _en %}", 1)[1].split("{% else %}"):
+        assert branch.count("<svg") == 1 and branch.count("</svg>") == 1, branch[:80]
+    assert "<svg" not in tail.split("{% if _en %}", 1)[0]
+    css = (ROOT / "static/css/contexts/production/home.css").read_text(encoding="utf-8")
+    block = css.split("@media (max-width: 599.98px) {")[-1]
+    assert ".foms-prod-home__tools .foms-prod-home__btn { min-height: 44px; min-width: 44px; padding: 0; }" in block  # 한 줄(답 277)
+    assert "[data-foms-home-reload] { margin-left: auto; font-size: 0; }" in block
+    assert ".foms-prod-home__tools .foms-fs__label { display: none; }" in block
+    assert "[data-foms-floor-sound-label] { position: absolute;" in block  # 글은 가릴 뿐 지우지 않는다(읽기 도구)
