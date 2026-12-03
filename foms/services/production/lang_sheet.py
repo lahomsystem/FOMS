@@ -55,6 +55,20 @@ def line_words(text: str) -> str:
     return text
 
 
+_ALERT_DAY = re.compile(r"\(([월화수목금토일])\)")
+_ALERT_SLOT = re.compile(r"(아침|저녁) (\d{1,2}:\d{2})")
+_ALERT_HEAD = "알림 보냄 "
+
+
+def alert_words(text: Any) -> Any:
+    """도면 마감 알림 줄('알림 보냄 11/23 (월) 아침 8:02 · 저녁 6:01') → 영어('Alert sent 11/23 (Mon) Morning 8:02 · Evening 6:01'). 숫자 그대로."""
+    if not isinstance(text, str) or not text.startswith(_ALERT_HEAD):
+        return text
+    body = _ALERT_DAY.sub(lambda m: f"({t(m.group(1), EN)})", text[len(_ALERT_HEAD):])
+    body = _ALERT_SLOT.sub(lambda m: t(m.group(1) + " {hm}", EN, hm=m.group(2)), body)
+    return f"{t('알림 보냄', EN)} {body}"
+
+
 def _md_words(label: Any) -> Any:
     """'12/5 (토)' → '12/5 (Sat)' · '미정' → 영어 낱말(숫자는 그대로 — 답 256)."""
     if not isinstance(label, str):
@@ -86,6 +100,8 @@ def localize_sheet(sheet: dict[str, Any], sd: dict[str, Any]) -> None:
         factory["line"] = " · ".join(str(reply_text(part, EN)) for part in str(factory.get("line") or "").split(" · "))
         factory["buttons"] = [{**b, "label": reply_text(b.get("label"), EN), "why": reply_text(b.get("why"), EN)} for b in factory["buttons"]]
         factory["reopen"] = [{**b, "label": reply_text(b.get("label"), EN)} for b in factory.get("reopen") or []]
+    if (sheet.get("dw_wait") or {}).get("alert_line"):
+        sheet["dw_wait"] = {**sheet["dw_wait"], "alert_line": alert_words(sheet["dw_wait"]["alert_line"])}
     pick = sheet.get("rework_pick")
     if pick:
         pick["rows"] = [{**r, "locked": reply_text(r.get("locked"), EN)} if r.get("locked") else r for r in pick.get("rows") or []]
@@ -98,4 +114,4 @@ def _line_en(line: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-__all__ = ["line_words", "localize_sheet"]
+__all__ = ["alert_words", "line_words", "localize_sheet"]

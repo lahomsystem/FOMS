@@ -12,3 +12,6 @@ WORDS: dict[str, object] = {
     "펼침": "Open", "모두 접기": "Close all", "모두 펼치기": "Open all", "바뀜 {n}": "Changed {n}",
     "보여 줄 주문이 없어요.": "No orders to show.", "맞는 주문이 없어요.": "No matching orders.",
 }
+
+#: '찾기' 탭 스크립트(foms-production-home.js — [모두 접기/펼치기]를 누른 뒤 단추 글).
+SCRIPT: dict[str, object] = {"모두 접기": "Close all", "모두 펼치기": "Open all"}

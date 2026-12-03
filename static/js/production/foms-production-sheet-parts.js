@@ -21,7 +21,11 @@
   var KIND = { take: '시작', join: '같이 작업', basic: '기본', done: '완료', check: '완료', undo: '완료 취소', release: '시작 취소',
     remove: '시작 취소', step_on: '완료', step_off: '완료 취소' };
   function toArr(list) { return [].slice.call(list || []); }
-  function T(s, v) { var L = window.FomsProdLang; return L && L.t ? L.t(s, v) : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; }); } // 영어 보기(설계서 2026-12-03 §4-4) — 표 없으면 한글(바뀐 기록 줄 글은 아직 한글 — 보고에 넘김)
+  function T(s, v) { var L = window.FomsProdLang; return L && L.t ? L.t(s, v) : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; }); } // 영어 보기(설계서 2026-12-03 §4-4) — 표 없으면 한글
+  function EN() { return !!(window.FomsProdLang && window.FomsProdLang.on && window.FomsProdLang.on()); }
+  // 바뀐 기록 영어 줄 낱말(한글은 아래 KIND 그대로 — 조사를 붙여 잇는 글이라 영어는 문장째 따로 짓는다)
+  var KIND_EN = { take: '시작함', join: '같이 작업함', basic: '기본', done: '완료함', check: '완료함', undo: '완료 취소함', release: '시작 취소함',
+    remove: '시작 취소함', step_on: '완료함', step_off: '완료 취소함' };
   function safeJsonParse(value, fallback) {
     try { var text = String(value || '').trim(); return text ? JSON.parse(text) : fallback; } catch (e) { return fallback; }
   }
@@ -150,10 +154,24 @@
   }
 
   // ── 바뀐 기록 ──
+  function lineEn(item, who, t) { // 영어 화면 한 줄 — 이름 · 때는 그대로, 우리 낱말만 영어
+    if (item.kind === 'takeover') {
+      var to = item.to_name || who, gave = to !== who && who ? who + ': ' + (item.from_name ? item.from_name + ' → ' : '') : '';
+      return gave + (to ? T('{name}에게 바뀜', { name: to }) : T('바뀜')) + t;
+    }
+    if (item.kind === 'step_on' && item.via === 'part_marks') { return T('도면 모두 완료') + t; }
+    if (item.kind === 'step_off' && item.via === 'part_marks') { return T('도면 미완료 — 완료 취소 처리') + t; }
+    if ((item.kind === 'remove' || item.kind === 'release') && item.target_name && item.target_name !== who) {
+      return T('{name} 시작 취소했어요', { name: item.target_name }) + (who ? ' (' + who + ')' : '') + t;
+    }
+    var holder = item.holder_name && item.holder_name !== who ? '(' + T('{name} 대신', { name: item.holder_name }) + ')' : '';
+    return [who, holder, T(item.word || KIND_EN[item.kind] || item.kind)].filter(Boolean).join(' ') + t;
+  }
   function line(item, prev) {
     var d = kst(item.at);
     var who = item.by_name || '';
     var t = d ? ' ' + stamp(d, prev) : '';
+    if (EN()) { return lineEn(item, who, t); }
     if (item.kind === 'takeover') { // 받은 사람 이름으로("오재단으로 바뀜"). 반장 · 관리자가 남에게 줬으면 "박반장: 김재단 → 오재단으로 바뀜"(11-28)
       var to = item.to_name || who;
       var gave = to !== who && who ? who + ': ' + (item.from_name ? item.from_name + ' → ' : '') : '';
@@ -187,6 +205,10 @@
       var no = keys.indexOf(parts[1]);
       var head = (LABELS[parts[0]] || parts[0]) + (parts[1] === '@order' ? ' 도면 없음' // '도면 없음' 카드(key @order — 카드 글 그대로)
         : parts[1] ? (no >= 0 ? ' 도면 ' + (no + 1) + '/' + keys.length : (gone || []).indexOf(parts[1]) >= 0 ? ' 취소된 도면' : ' 옛 도면') : ' 칸');
+      if (EN()) { // 영어 머리 "Cutting · Drawing 1/3" · "Cutting · Cancelled drawing"
+        head = T(LABELS[parts[0]] || parts[0]) + ' · ' + (parts[1] === '@order' ? T('도면 없음') : parts[1] ? (no >= 0 ? T('도면 {no}/{n}', { no: no + 1, n: keys.length })
+          : T((gone || []).indexOf(parts[1]) >= 0 ? '취소된 도면' : '옛 도면')) : T('공정 칸'));
+      }
       var prev = null;
       var text = groups[g].map(function (it) { var s = line(it, prev); prev = kst(it.at) || prev; return s; }).join(' → ');
       var li = document.createElement('li');
@@ -194,6 +216,7 @@
       b.textContent = head;
       li.appendChild(b);
       li.appendChild(document.createTextNode(': ' + text));
+      if (window.FomsProdLang && window.FomsProdLang.raw) { window.FomsProdLang.raw(li); } // 이름이 든 줄 — 지켜보는 글 바꾸기가 다시 건드리지 않게(영어만)
       list.appendChild(li);
     });
     if (!order.length) { var none = document.createElement('li'); none.textContent = T('아직 기록이 없어요.'); list.appendChild(none); }

@@ -31,7 +31,7 @@ PROD_JS = ROOT / "static/js/production"
 SHEET_PARTS = PROD_JS / "foms-production-sheet-parts.js"
 PC_SHEET = PROD_JS / "foms-production-pc-sheet.js"
 PART_SHEET_API = "/api/production/part-sheet"
-PARTS_PIN = "20261202w"  # 12-02 w: 바뀐 기록 번호 자료를 목록 칸에서(test_production_readonly_log_heads_1202) · 12-02 t: 바뀐 기록 머리 '취소된 도면'(이 시험)
+PARTS_PIN = "20261203s"  # 12-02 w: 바뀐 기록 번호 자료를 목록 칸에서(test_production_readonly_log_heads_1202) · 12-02 t: 바뀐 기록 머리 '취소된 도면'(이 시험)
 PC_PIN = "20261202x"  # 12-02 x: 막힘 칸에서 온 날짜 탭은 그 공정 창을 바로(test_production_pc_open_sheet_1202) · 12-02 w: 엣지 창 색 이름표(test_production_pc_edge_color_1202) · 12-02 t: 바뀐 기록에 취소된 도면 key 를 넘김(이 시험)
 
 

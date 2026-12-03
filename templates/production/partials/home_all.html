@@ -42,14 +42,14 @@
        data-changed="{{ '1' if r.has_changes else '0' }}" data-q="{{ r.search_text }}">
       <span class="foms-prod-home__stage"><b>{{ r.stage_text or r.stage_none or r.home_stage }}</b><span>{{ r.home_stage_sub }}</span></span>
       <span class="foms-prod-home__who">
-        <span class="foms-prod-home__name"><b>{{ r.customer_name }}</b> <small>#{{ r.id }}</small>{{ fph_due(r, ship=False) }}</span>
-        <span class="foms-prod-home__pr">{{ fph_ship(r) }}{% if r.item_cancel_tag %}<em class="fph-rwk">{{ r.item_cancel_tag }}</em> {% endif %}<b>{{ r.v3_product_label or T('품목 없음') }}</b>{% if r.v3_spec_display %} · {{ r.v3_spec_display }}{% endif %}{% if r.v3_material %} · {{ r.v3_material }}{% endif %}</span>
+        <span class="foms-prod-home__name"><b{{ no_tr() }}>{{ r.customer_name }}</b> <small>#{{ r.id }}</small>{{ fph_due(r, ship=False) }}</span>
+        <span class="foms-prod-home__pr">{{ fph_ship(r) }}{% if r.item_cancel_tag %}<em class="fph-rwk"{{ no_tr() }}>{{ r.item_cancel_tag }}</em> {% endif %}<b{{ no_tr(r.v3_product_label) }}>{{ r.v3_product_label or T('품목 없음') }}</b>{% if r.v3_spec_display %} · {{ r.v3_spec_display | no_tr }}{% endif %}{% if r.v3_material %} · {{ r.v3_material | no_tr }}{% endif %}</span>
         {% if r.has_changes and r.change_line %}
-        <span class="foms-prod-home__chg">{{ r.change_line }}</span>
+        <span class="foms-prod-home__chg"{{ no_tr() }}>{{ r.change_line }}</span>
         {% elif r.home_view == 'wait' and r.dw_blocker %}
         <span class="foms-prod-home__pr is-why">{{ fph_why(r) }}</span>
         {% else %}
-        <span class="foms-prod-home__pr">{{ r.address }}</span>
+        <span class="foms-prod-home__pr"{{ no_tr() }}>{{ r.address }}</span>
         {% endif %}
       </span>
       <span class="foms-prod-home__steps" aria-label="{{ T('공정') }}">

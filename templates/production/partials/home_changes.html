@@ -8,11 +8,11 @@
     <div class="fph-al__body">
       <ul class="fph-al__list">
         {% for a in it.alerts %}
-        <li class="is-{{ a.kind }}"><b>{{ T(a.label) }}</b>{% if a.kind == 'construction_date' and a.to_md %} <span class="fph-al__d">{{ T(a.from_md | default('미정', true)) }} → <strong>{{ a.to_md }}</strong></span>{% elif a.kind == 'item_cancel' and a.names %} <span class="fph-al__d">{{ a.names }}</span>{% endif %}{% if a.m %}<span class="fph-al__m">{{ a.m }}</span>{% endif %}</li>
+        <li class="is-{{ a.kind }}"><b>{{ T(a.label) }}</b>{% if a.kind == 'construction_date' and a.to_md %} <span class="fph-al__d">{{ T(a.from_md | default('미정', true)) }} → <strong>{{ a.to_md }}</strong></span>{% elif a.kind == 'item_cancel' and a.names %} <span class="fph-al__d"{{ no_tr() }}>{{ a.names }}</span>{% endif %}{% if a.m %}<span class="fph-al__m"{{ no_tr() }}>{{ a.m }}</span>{% endif %}</li>
         {% endfor %}
       </ul>
-      <div class="fph-al__name">{{ it.customer_name }} <small>#{{ it.id }}</small>{% if it.kind != 'cancelled' and not it.pc_due %}{{ fph_due(it, false) }}{% endif %}</div>
-      <div class="fph-al__meta">{{ it.stage }}{% if it.product_label %} · {{ it.product_label }}{% endif %}{% if it.kind == 'cancelled' and it.day_label %} · {{ it.day_label }}{% endif %}</div>
+      <div class="fph-al__name">{{ it.customer_name | no_tr }} <small>#{{ it.id }}</small>{% if it.kind != 'cancelled' and not it.pc_due %}{{ fph_due(it, false) }}{% endif %}</div>
+      <div class="fph-al__meta">{{ it.stage }}{% if it.product_label %} · {{ it.product_label | no_tr }}{% endif %}{% if it.kind == 'cancelled' and it.day_label %} · {{ it.day_label }}{% endif %}</div>
     </div>
 {% endmacro %}
 {#- PC(마우스)만 — 장 맨 앞 ① 시공일 칸(설계서 2026-11-21-production-pc-viewer §6-3 규칙 1). 묘비(취소)는 행이 없어 빈 칸. [확인했어요]는
