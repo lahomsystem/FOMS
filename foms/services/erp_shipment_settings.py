@@ -23,6 +23,10 @@ __all__ = [
     "normalize_drawing_manager_en",
     "normalize_erp_shipment_workers",
     "normalize_as_technicians",
+    "SEPARATE_KIND_PARTNER",
+    "SEPARATE_KIND_OUTSOURCE",
+    "SEPARATE_INSTALLER_KINDS",
+    "normalize_separate_installers",
     "is_order_assigned_to_user_for_construction",
     "is_order_mine_for_user",
     "load_erp_shipment_settings",
@@ -33,6 +37,12 @@ __all__ = [
 ERP_SHIPMENT_SETTINGS_KEY = 'erp_shipment_settings'
 ERP_SHIPMENT_SETTINGS_PATH = os.path.join('data', 'erp_shipment_settings.json')
 DEFAULT_ERP_WORKER_CAPACITY = 10
+
+#: 별도 시공 상자 종류(저장 · 코드용 열쇠 — 화면엔 안 나간다). 지방 상차('load')는 저절로 판정하므로 상자에 없다
+#: (설계서 2026-12-03-separate-install-count §4.1 · §5).
+SEPARATE_KIND_PARTNER = 'partner'
+SEPARATE_KIND_OUTSOURCE = 'outsource'
+SEPARATE_INSTALLER_KINDS = (SEPARATE_KIND_PARTNER, SEPARATE_KIND_OUTSOURCE)
 
 
 def normalize_measurement_managers(managers):
@@ -157,6 +167,35 @@ def normalize_as_technicians(names):
     return out
 
 
+def normalize_separate_installers(entries: object) -> list[dict[str, str]]:
+    """출고 설정 '별도 시공' 상자 정규화 — ``[{name, kind}]``(설계서 2026-12-03-separate-install-count §5).
+
+    이름은 앞뒤 공백만 빼고 글자 그대로 둔다. 종류가 ``partner`` · ``outsource`` 가 아닌 줄 · 이름이 빈 줄 · 사전이 아닌 줄은
+    버린다. 같은 이름(앞뒤 공백 빼고 소문자 — 출고 화면 시공자 견주기와 같은 규칙)은 처음 줄만 남긴다.
+
+    Args:
+        entries: 저장된 값(목록). 그 밖의 꼴은 빈 목록.
+
+    Returns:
+        ``[{"name": str, "kind": "partner" | "outsource"}]``(순서 유지).
+    """
+    out: list[dict[str, str]] = []
+    if not isinstance(entries, list):
+        return out
+    seen: set[str] = set()
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        name = str(entry.get('name') or '').strip()
+        kind = str(entry.get('kind') or '').strip()
+        norm = name.lower()
+        if not name or kind not in SEPARATE_INSTALLER_KINDS or norm in seen:
+            continue
+        seen.add(norm)
+        out.append({'name': name, 'kind': kind})
+    return out
+
+
 def is_order_assigned_to_user_for_construction(order, user_name):
     """주문의 시공/출고 배정(construction_workers)에 해당 사용자 이름이 포함되어 있는지 여부."""
     if not user_name or not order:
@@ -226,6 +265,8 @@ def _project_loaded_settings(data):
         'construction_workers': normalize_erp_shipment_workers(legacy.get('construction_workers', [])),
         # AS 기사 — 출고 스케줄 AS 줄 이름판 · AS 탭 고르기 목록(시공자와 따로, 자수 · 인원 계산에는 안 든다).
         'as_technicians': normalize_as_technicians(legacy.get('as_technicians', [])),
+        # 별도 시공 — 우리 시공팀이 안 가는 이름(협력사 지방 시공 · 외주 시공). 옛 저장값(칸 없음)은 빈 목록.
+        'separate_installers': normalize_separate_installers(legacy.get('separate_installers', [])),
         'site_extra': legacy.get('site_extra', []),
     }
 
@@ -303,6 +344,7 @@ def load_erp_shipment_settings():
         'drawing_manager_en': {},
         'measurement_manager': [],
         'construction_workers': [],
+        'separate_installers': [],
         'site_extra': []
     }
     if cached_raw is _NO_SAVED_SETTINGS:

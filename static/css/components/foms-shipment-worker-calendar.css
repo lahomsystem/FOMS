@@ -88,3 +88,68 @@
 .worker-off-count {
   font-size: 0.75rem;
 }
+
+/* 별도 시공 상자(설계서 2026-12-03-separate-install-count §5 · 목업 ①) — 'AS 기사' 상자와 같은 줄 꼴 + 종류 고르기.
+   종류 색은 설계서 §8(협력사 연두 · 외주 연보라), 안내 둘째 줄은 별도 청록 글자. 글자 크기는 옆 form-control-sm 과 같다. */
+.separate-installer-row {
+  flex-wrap: wrap;
+}
+
+.separate-installer-row .setting-sep-name {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.sep-kind-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sep-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 31px;
+  padding: 0 10px;
+  border: 1px solid #c1c7d0;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sep-kind input {
+  margin: 0;
+}
+
+.sep-kind[data-kind="partner"]:has(input:checked) {
+  background: #e3f5c4;
+  border-color: #9ccc4f;
+  color: #365314;
+  font-weight: 700;
+}
+
+.sep-kind[data-kind="outsource"]:has(input:checked) {
+  background: #ece6fd;
+  border-color: #b9a5f5;
+  color: #4c1d95;
+  font-weight: 700;
+}
+
+.sep-kind[data-kind="partner"] input {
+  accent-color: #365314;
+}
+
+.sep-kind[data-kind="outsource"] input {
+  accent-color: #4c1d95;
+}
+
+.sep-auto-note {
+  color: #115e59;
+  font-weight: 600;
+}
