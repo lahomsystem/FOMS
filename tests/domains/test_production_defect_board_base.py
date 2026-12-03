@@ -158,8 +158,10 @@ def _migration():
 def test_migration_is_the_single_head_on_pen_record():
     module = _migration()
     assert (module.revision, module.down_revision) == ("proddefect_01_board", "prodpen_01_pen_record")
-    heads = ScriptDirectory.from_config(Config(str(ROOT / "alembic.ini"))).get_heads()
-    assert heads == ["proddefect_01_board"]
+    script = ScriptDirectory.from_config(Config(str(ROOT / "alembic.ini")))
+    heads = script.get_heads()  # 뒤에 마이그레이션이 붙어도(2026-12-03 prodlang_01) 머리는 하나 · 이 판은 그 사슬 안(펜 기록 시험과 같은 꼴)
+    assert len(heads) == 1
+    assert "proddefect_01_board" in {r.revision for r in script.iterate_revisions(heads[0], "base")}
     assert module.TABLE == ProductionDefect.__tablename__
 
 

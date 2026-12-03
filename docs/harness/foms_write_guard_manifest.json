@@ -914,6 +914,10 @@
       "mode": "guard",
       "rule": "/api/production/drawing-notes"
     },
+    "production_lang.api_production_lang": {
+      "mode": "guard",
+      "rule": "/api/production/lang"
+    },
     "production_part_marks.api_part_mark": {
       "mode": "guard",
       "rule": "/api/production/part-marks"
