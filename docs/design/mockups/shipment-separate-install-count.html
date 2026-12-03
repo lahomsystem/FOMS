@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>별도 시공 건수 제외</title>
+<link rel="stylesheet" href="_tokens.css">
+<style>
+  :root {
+    --text: #14171c; --text2: #4b525d; --text3: #5f6672;
+    --line: #dde1e6; --line2: #c1c7d0; --rowline: #e8ebf0;
+    --base: #fff; --raised: #f7f8fa; --page: #f1f3f6;
+    --danger: #dc3545; --danger50: #f8d7da; --primary: #0d6efd; --muted: #6c757d;
+    /* 별도 시공 — 청록(지금 화면에 없는 색: 빨강 AS · 주말, 주황 제작, 파랑/핑크 오전/오후, 보라 폰 AS 글자) */
+    --sep: #0f766e; --sep-soft: #f0fdfa; --sep-line: #99d8cf; --sep-ink: #115e59;
+    /* 종류 배지 — 파스텔 셋, 글자 대비 4.5:1 넘음 */
+    --k1-bg: #f1e4d3; --k1-fg: #6b3a14; --k1-edge: #c9a27a;   /* 지방 상차 — 갈색 */
+    --k2-bg: #e3f5c4; --k2-fg: #365314; --k2-edge: #9ccc4f;   /* 협력사 시공 — 연두 */
+    --k3-bg: #ece6fd; --k3-fg: #4c1d95; --k3-edge: #b9a5f5;   /* 외주 시공 — 연보라 */
+    --fph-brand: #4a55b8; --fph-brand-dark: #2c356b; --fph-brand-50: #eef0fb;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 16px; }
+  body { margin: 0; background: var(--page); color: var(--text); font-family: Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; font-variant-numeric: tabular-nums; word-break: keep-all; }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ── 설명 띠(화면 밖) ── */
+  .mk { max-width: 1560px; margin: 0 auto; padding: 20px 24px 0; }
+  .mk h1 { margin: 0 0 4px; font-size: 22px; }
+  .mk p { margin: 0; font-size: 16px; color: var(--text2); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 15px; font-weight: 700; }
+  .flow span { display: inline-flex; align-items: center; min-height: 32px; padding: 2px 12px; border-radius: 999px; background: var(--base); border: 1px solid var(--line2); }
+  .flow i { font-style: normal; color: var(--text3); }
+
+  .sec { max-width: 1560px; margin: 0 auto; padding: 26px 24px 0; }
+  .sec > h2 { margin: 0 0 4px; font-size: 20px; }
+  .sec > .lead { margin: 0 0 12px; font-size: 15px; color: var(--text2); }
+  .plan__tag { display: inline-flex; flex-wrap: wrap; align-items: center; min-height: 30px; padding: 3px 12px; line-height: 1.4; margin-bottom: 8px; border-radius: 8px; background: var(--text); color: #fff; font-size: 15px; font-weight: 700; }
+  .plan__tag small { margin-left: 8px; font-size: 14px; font-weight: 600; color: #d6dae0; }
+  .scr, .chips, .phone, .side, .mode { position: relative; } /* 화면 읽기용 숨은 글(.sr)이 가로로 굴러가는 칸 밖으로 나가 쪽을 넓히지 않게 */
+  .scr { background: var(--base); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; overflow-x: auto; }
+  .new { box-shadow: 0 0 0 2px var(--sep); }
+  .newtag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; margin-left: 6px; border-radius: 6px; background: var(--sep); color: #fff; font-size: 13px; font-weight: 700; vertical-align: middle; }
+
+  /* ── 지금 설정 화면 닮게(부트스트랩 모양) ── */
+  .st-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .st-h h3 { margin: 0; font-size: 22px; font-weight: 600; }
+  .st-h h3 b { color: var(--primary); }
+  .st-note { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+  .bs-btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border: 1px solid transparent; border-radius: 6px; font-size: 15px; cursor: pointer; white-space: nowrap; }
+  .bs-btn--pri { background: var(--primary); color: #fff; }
+  .bs-btn--add { height: 34px; padding: 0 12px; border-color: #198754; background: var(--base); color: #146c43; font-size: 14px; }
+  .bs-btn--add:hover { background: #198754; color: #fff; }
+  .bs-x { flex: 0 0 34px; width: 34px; height: 34px; border: 1px solid var(--danger); border-radius: 6px; background: var(--base); color: var(--danger); font-size: 18px; line-height: 1; cursor: pointer; }
+  .bs-x:hover { background: var(--danger); color: #fff; }
+  .tabs { display: flex; gap: 2px; margin: 0 0 14px; padding: 0; list-style: none; border-bottom: 1px solid var(--line); }
+  .tabs span { display: block; padding: 8px 16px; margin-bottom: -1px; border: 1px solid transparent; border-radius: 6px 6px 0 0; font-size: 15px; color: var(--primary); }
+  .tabs span.on { border-color: var(--line) var(--line) var(--base); background: var(--base); color: #495057; }
+  .bcard { background: var(--base); border: 1px solid rgba(0,0,0,.125); border-radius: 6px; box-shadow: 0 .125rem .25rem rgba(0,0,0,.075); margin-bottom: 16px; }
+  .bcard__h { padding: 9px 14px; border-bottom: 1px solid rgba(0,0,0,.125); font-size: 15px; font-weight: 700; }
+  .bcard__b { padding: 12px 14px; }
+  .bcard__b > p { margin: 0 0 10px; font-size: 14px; color: var(--muted); }
+  .bcard__b > p.auto { margin-top: -4px; color: var(--sep-ink); font-weight: 600; }
+  .cols2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+  .inp { height: 34px; min-width: 0; padding: 0 10px; border: 1px solid #ced4da; border-radius: 6px; background: var(--base); font-size: 15px; }
+  .inp:focus { border-color: #86b7fe; outline: 0; box-shadow: 0 0 0 3px rgba(13,110,253,.25); }
+  .save { display: flex; align-items: center; gap: 10px; }
+  .save span { font-size: 14px; color: #146c43; }
+
+  /* 시공자 카드(지금 모양) */
+  .wgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(272px, 1fr)); gap: 8px; margin: 0 0 10px; padding: 0; list-style: none; }
+  .wcard { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid #e9ecef; border-radius: 6px; background: var(--base); }
+  .wtop { display: flex; gap: 6px; }
+  .wtop .nm { flex: 1 1 auto; }
+  .wtop .cap { flex: 0 0 76px; width: 76px; }
+  .cal__bar { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
+  .cal__nav { width: 32px; height: 28px; border: 1px solid var(--muted); border-radius: 6px; background: var(--base); color: var(--muted); cursor: pointer; }
+  .cal__grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin-top: 4px; }
+  .cal__c { height: 26px; border: 0; border-radius: 4px; background: transparent; font-size: 14px; line-height: 26px; text-align: center; padding: 0; cursor: pointer; }
+  .cal__c:hover { background: var(--raised); }
+  .cal__c.is-h { font-weight: 600; color: var(--muted); cursor: default; }
+  .cal__c.is-off { background: var(--danger); color: #fff; }
+  .cal__cnt { margin-top: 2px; font-size: 14px; color: var(--muted); }
+
+  /* 종류 고르기 */
+  .kinds { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; border: 0; }
+  .kd { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 6px; background: var(--base); font-size: 15px; cursor: pointer; white-space: nowrap; }
+  .kd input { width: 16px; height: 16px; margin: 0; }
+  .kd[data-k="2"]:has(input:checked) { background: var(--k2-bg); border-color: var(--k2-edge); color: var(--k2-fg); font-weight: 700; }
+  .kd[data-k="3"]:has(input:checked) { background: var(--k3-bg); border-color: var(--k3-edge); color: var(--k3-fg); font-weight: 700; }
+  .kd[data-k="2"] input { accent-color: var(--k2-fg); } .kd[data-k="3"] input { accent-color: var(--k3-fg); }
+  .srow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--rowline); }
+  .srow .nm { flex: 0 1 190px; width: 190px; }
+  .srow .kinds { flex: 1 1 auto; }
+  .lrow { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--rowline); }
+  .lrow .inp { flex: 1; }
+
+  /* ── 종류 배지 · 별도 숫자 ── */
+  .kb { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid; font-size: 14px; font-weight: 700; white-space: nowrap; vertical-align: middle; }
+  .kb[data-k="1"] { background: var(--k1-bg); color: var(--k1-fg); border-color: var(--k1-edge); }
+  .kb[data-k="2"] { background: var(--k2-bg); color: var(--k2-fg); border-color: var(--k2-edge); }
+  .kb[data-k="3"] { background: var(--k3-bg); color: var(--k3-fg); border-color: var(--k3-edge); }
+
+  /* ── 출고 화면(지금 PC 닮게) ── */
+  .bdg { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 24px; padding: 0 7px; border-radius: 6px; font-size: 14px; font-weight: 700; line-height: 1; color: #fff; white-space: nowrap; }
+  .bdg--cnt { background: var(--primary); }
+  .bdg--as { background: var(--danger); }
+  .bdg--sep { background: var(--sep); }
+  .bdg--sec { background: var(--muted); }
+  .bdg--dn { background: var(--danger); }
+  .bdg--we { background: #ffc107; color: #3d2c00; }
+  .dot { color: var(--text3); font-weight: 700; }
+  .was.was--plain { text-decoration: none; } /* 빼기 표가 줄에 묻혀서 남은 자수는 줄 대신 '지금' 글 */
+  .was { margin-right: 4px; color: var(--text2); font-size: 14px; font-weight: 600; text-decoration: line-through; text-decoration-thickness: 1.5px; white-space: nowrap; }
+
+  .mode { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .seg { display: inline-flex; padding: 3px; border-radius: 10px; background: #e2e6ec; }
+  .seg button { height: 40px; min-width: 96px; padding: 0 16px; border: 0; border-radius: 8px; background: transparent; font-size: 16px; font-weight: 700; color: var(--text2); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--base); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+  .mode__say { font-size: 16px; font-weight: 700; }
+  .mode__say small { display: block; font-size: 14px; font-weight: 500; color: var(--text2); }
+
+  .pcw { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 16px; align-items: start; min-width: 1440px; }
+  .pn { background: var(--base); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; box-shadow: 0 .125rem .25rem rgba(0,0,0,.075); }
+  .pn__h { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-bottom: 1px solid var(--line); font-size: 15px; font-weight: 700; }
+  .pn__h .bdg { font-weight: 600; }
+  .pn__f { padding: 4px 10px 8px; font-size: 14px; color: var(--muted); }
+  .dl { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; min-height: 40px; padding: 6px 10px; border-bottom: 1px solid var(--rowline); font-size: 15px; }
+  .dl.is-selected { background: #e7f0ff; font-weight: 700; box-shadow: inset 3px 0 0 var(--primary); }
+  .dl__n { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; }
+  .rt { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .rt th { padding: 6px 10px; text-align: left; font-size: 14px; color: var(--text2); border-bottom: 1px solid var(--line); }
+  .rt td { padding: 6px 8px; border-bottom: 1px solid var(--rowline); }
+  .rt td:first-child { white-space: nowrap; }
+  .rt th:last-child, .rt td:last-child { text-align: right; white-space: nowrap; }
+  .rt td:last-child .bdg { margin-left: 2px; }
+  .rt tr.al td { background: var(--danger50); }
+
+  /* 출고 표 */
+  table.g { width: 100%; table-layout: fixed; border-collapse: collapse; background: var(--base); }
+  table.g col.c-no { width: 54px; } table.g col.c-cu { width: 116px; } table.g col.c-ag { width: 126px; } table.g col.c-pr { width: 15%; }
+  table.g col.c-sp { width: 108px; } table.g col.c-ti { width: 84px; } table.g col.c-dr { width: 88px; } table.g col.c-wk { width: 150px; } table.g col.c-mg { width: 80px; }
+  table.g th { height: 38px; padding: 0 8px; border-bottom: 2px solid var(--line2); background: #f8f9fa; text-align: left; font-size: 14px; font-weight: 700; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  table.g td { padding: 7px 8px; border-bottom: 1px solid var(--rowline); font-size: 15px; line-height: 1.45; vertical-align: middle; overflow-wrap: anywhere; }
+  td.no { text-align: center; color: var(--text3); font-size: 14px; }
+  td.cu b { display: block; font-weight: 600; }
+  td.cu small { display: block; font-size: 14px; color: var(--text3); }
+  td.pr, td.sp { font-weight: 700; }
+  td.pr div, td.sp div { min-height: 26px; }
+  td.ad { color: var(--text2); }
+  tr.grp td { padding: 6px 10px; background: #eef1f6; font-size: 15px; border-bottom: 1px solid var(--line2); }
+  tr.grp td > span { margin-right: 14px; }
+  tr.grp .t { font-weight: 800; }
+  tr.grp .r { float: right; margin-right: 0; font-weight: 700; color: #1d4ed8; }
+  tr.grp .r.neg, tr.grp--miss .r { color: #b02a37; }
+  tr.grp--miss td { background: #fff5f5; color: #b02a37; }
+  tr.grp--sep td { background: var(--sep-soft); border-top: 2px solid var(--sep-line); border-bottom-color: var(--sep-line); color: var(--sep-ink); }
+  tr.grp--sep .r { color: var(--sep-ink); }
+  tr.cut td { padding: 6px 10px; font-size: 14px; color: var(--text3); text-align: center; background: var(--raised); }
+  tr.row--sep td { background: #fbfefd; }
+  tr.row--mix td { background: #fcfbff; }
+  .who { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+  .who b { display: inline-block; padding: 2px 10px; border-radius: 8px; font-weight: 800; background: var(--pc, #eef1f6); }
+  .who small { font-size: 14px; color: var(--text3); }
+  .who .none { color: var(--text3); font-weight: 600; }
+  [data-c="1"] { --pc: #B8D4E3; } [data-c="2"] { --pc: #FFE5CC; } [data-c="3"] { --pc: #D5E9D5; } [data-c="9"] { --pc: #eef1f6; }
+  .tnote { margin: 8px 0 0; font-size: 14px; color: var(--text2); }
+
+  /* ② 이름판 */
+  .asg { position: relative; min-width: 1180px; }
+  .wcell { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; min-height: 44px; padding: 4px 6px; border: 2px solid transparent; border-radius: 10px; background: transparent; text-align: left; cursor: pointer; }
+  .wcell.is-open { border-color: var(--text); background: var(--raised); }
+  .wcell .add { display: inline-flex; align-items: center; height: 34px; padding: 0 10px; border: 1.5px dashed var(--danger); border-radius: 8px; background: #fff5f5; color: #b02a37; font-weight: 700; }
+  .names { position: relative; width: 560px; margin: 12px 72px 0 auto; padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--base); box-shadow: 0 12px 32px rgba(20,23,28,.18), 0 2px 6px rgba(20,23,28,.08); }
+  .names::before { content: ""; position: absolute; top: -9px; right: 70px; width: 16px; height: 16px; background: var(--base); border-left: 1px solid var(--line); border-top: 1px solid var(--line); transform: rotate(45deg); }
+  .names__t { font-size: 14px; font-weight: 600; color: var(--text3); }
+  .names__h { margin: 2px 0 10px; font-size: 16px; font-weight: 700; }
+  .names__sub { display: flex; align-items: baseline; gap: 8px; margin: 12px 0 6px; padding-top: 10px; border-top: 1px solid var(--rowline); font-size: 15px; font-weight: 800; }
+  .names__sub:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+  .names__sub small { font-size: 14px; font-weight: 600; color: var(--text3); }
+  .names__sub--sep { color: var(--sep-ink); }
+  .names__g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .nb { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 58px; padding: 6px 10px 6px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--base); text-align: left; overflow: hidden; cursor: pointer; }
+  .nb::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 6px; background: var(--pc, #e8ebf0); }
+  .nb:hover { background: var(--raised); }
+  .nb[aria-pressed="true"] { border: 2px solid var(--text); background: var(--raised); }
+  .nb b { font-size: 16px; font-weight: 800; line-height: 1.25; }
+  .nb small { font-size: 14px; font-weight: 600; color: var(--text3); white-space: nowrap; }
+  .nb--sep { background: var(--sep-soft); border-color: var(--sep-line); }
+  .nb--sep::before { background: var(--sep); }
+  .nb__k { display: flex; align-items: center; gap: 6px; }
+  .names__f { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rowline); }
+  .names__f button { height: 40px; border: 1px solid var(--line2); border-radius: 8px; background: var(--base); font-size: 15px; font-weight: 600; cursor: pointer; }
+
+  /* ③ 아래: 세부 창 토막 · 폰 */
+  .below { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px; margin-top: 18px; }
+  .side { flex: 0 0 430px; width: 430px; max-width: 100%; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--base); box-shadow: -8px 0 24px rgba(20,23,28,.10); }
+  .side__cap { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: var(--text3); }
+  .side__head { font-size: 20px; font-weight: 800; }
+  .side__sub { font-size: 14px; color: var(--text3); font-weight: 600; }
+  .sc { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; }
+  .sc h3 { margin: 0 0 8px; font-size: 15px; color: var(--text2); }
+  .sr2 { display: flex; align-items: center; gap: 8px; min-height: 34px; font-size: 15px; }
+  .sr2 .k { flex: 0 0 68px; color: var(--text3); font-size: 14px; font-weight: 600; }
+  .sr2 .v { flex: 1; min-width: 0; font-weight: 600; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+  .si { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 8px 0; border-bottom: 1px solid var(--rowline); font-size: 15px; }
+  .si:last-of-type { border-bottom: 0; }
+  .si b { font-weight: 700; text-align: right; }
+  .si__mk { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tg2 { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 10px; border: 1px dashed var(--sep-line); border-radius: 8px; background: var(--sep-soft); color: var(--sep-ink); font-size: 15px; font-weight: 700; cursor: pointer; }
+  .tg2 input { width: 18px; height: 18px; margin: 0; accent-color: var(--sep); }
+  .si__our { font-size: 14px; color: var(--text3); font-weight: 600; }
+  .sc__sum { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--line); font-size: 15px; font-weight: 700; color: var(--sep-ink); }
+  .sfoot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .sfoot button { height: 44px; border: 1px solid var(--line2); border-radius: 8px; background: var(--base); font-size: 15px; font-weight: 600; }
+  .sfoot .pri { background: var(--text); border-color: var(--text); color: #fff; }
+  .phone { flex: 0 0 390px; width: 390px; max-width: 100%; padding: 12px 0 16px; border: 10px solid #22262e; border-radius: 34px; background: #f4f6f9; overflow: hidden; }
+  .ph__hd { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 16px 8px; }
+  .ph__hd small { display: block; font-size: 14px; color: var(--text3); }
+  .ph__hd b { font-size: 20px; }
+  .ph__hd span { font-size: 14px; color: var(--text3); }
+  .chips { display: flex; gap: 8px; padding: 2px 16px 12px; overflow-x: auto; }
+  .chip { flex: 0 0 auto; display: grid; gap: 2px; min-width: 76px; min-height: 58px; padding: 6px 10px; border: 1px solid var(--line2); border-radius: 12px; background: var(--base); text-align: center; }
+  .chip.is-selected { border: 2px solid var(--primary); background: #eef4ff; }
+  .chip__d { font-size: 15px; font-weight: 800; }
+  .chip__n { display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .chip__as { color: #5b21b6; font-weight: 800; }
+  .chip__sep { color: var(--sep); font-weight: 800; }
+  .ph__t { margin: 4px 16px 8px; font-size: 18px; font-weight: 800; }
+  .mc { margin: 0 12px 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--base); }
+  .mc--sep { border: 2px solid var(--sep-line); }
+  .mc__top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .mc__top b { font-size: 18px; }
+  .mc__st { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; background: #fce7f3; color: #9d174d; font-size: 14px; font-weight: 700; }
+  .mc__ag { font-size: 14px; color: var(--text3); }
+  .mc__ad { margin: 4px 0 6px; font-size: 15px; color: var(--text2); }
+  .mc__pr { font-size: 15px; font-weight: 700; }
+  .mc dl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--rowline); }
+  .mc dl div { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-height: 24px; }
+  .mc dt { font-size: 14px; color: var(--text3); }
+  .mc dd { margin: 0; font-size: 15px; font-weight: 600; }
+  .mc .full { grid-column: 1 / -1; }
+  .side-say { flex: 1 1 280px; max-width: 520px; font-size: 15px; line-height: 1.6; color: var(--text2); }
+  .side-say p { margin: 0 0 8px; }
+
+  /* ④ 생산 탭(지금 PC 생산 화면 닮게) */
+  .prw { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 16px; align-items: start; min-width: 1180px; }
+  .strip { border: 1px solid var(--line); border-radius: 12px; background: var(--base); overflow: hidden; }
+  .sd { display: grid; grid-template-columns: 128px minmax(0, 1fr) 150px; gap: 10px; align-items: center; min-height: 56px; padding: 6px 12px; border-bottom: 1px solid var(--rowline); }
+  .sd.is-on { background: var(--fph-brand-50); box-shadow: inset 4px 0 0 var(--fph-brand); }
+  .sd__d { display: flex; flex-direction: column; line-height: 1.2; }
+  .sd__d b { font-size: 16px; font-weight: 800; white-space: nowrap; }
+  .sd__d small { font-size: 14px; font-weight: 700; color: var(--text3); white-space: nowrap; }
+  .sd__bar { width: 100%; height: 16px; border-radius: 5px; background: var(--raised); border: 1px solid var(--line); }
+  .sd__bar rect.f { fill: #059669; } .sd__bar rect.p { fill: var(--fph-brand); } .sd__bar rect.w { fill: #f59e0b; }
+  .sd__n { text-align: right; line-height: 1.2; white-space: nowrap; }
+  .sd__n b { font-size: 16px; font-weight: 800; }
+  .sd__n > small { font-size: 14px; font-weight: 700; color: var(--text3); }
+  .sd__ld { display: block; font-size: 14px; font-weight: 700; color: var(--text3); white-space: normal; }
+  .sd__ld .s { color: var(--sep); font-weight: 800; }
+  .pane { min-width: 0; padding: 0 4px; }
+  .pane__h { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; padding-top: 6px; font-size: 20px; font-weight: 800; color: var(--fph-brand-dark); }
+  .pane__h small { font-size: 15px; font-weight: 700; color: var(--text3); }
+  .pane__h small .s { color: var(--sep); font-weight: 800; }
+  .pane__g { margin: 12px 0 6px; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; color: var(--text2); }
+  .pane__g small { font-size: 14px; font-weight: 700; color: var(--text3); }
+  .fr { display: grid; grid-template-columns: 8.5rem 7rem minmax(15rem, 1fr) minmax(8rem, .6fr); gap: 10px; align-items: center; min-height: 58px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--base); font-size: 15px; }
+  .fr + .fr { margin-top: 8px; }
+  .fr.is-notice { background: var(--raised); border-style: dashed; }
+  .fr__due { display: flex; flex-direction: column; line-height: 1.25; font-weight: 800; }
+  .fr__due small { font-size: 14px; font-weight: 700; color: var(--text3); }
+  .fr__st { display: inline-flex; flex-direction: column; font-weight: 800; color: var(--fph-brand-dark); }
+  .fr__st small { font-size: 14px; color: var(--text3); }
+  .fr__who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .fr__who span { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .fr__who b { font-weight: 800; }
+  .fr__who small { font-size: 14px; color: var(--text3); }
+  .fr__by { font-size: 14px; color: var(--text2); }
+  .fr-cut { padding: 6px 12px; font-size: 14px; color: var(--text3); }
+  .rule { margin: 14px 0 0; padding: 10px 14px; border-left: 4px solid var(--sep); background: var(--sep-soft); font-size: 15px; line-height: 1.6; color: var(--sep-ink); }
+  .rule b { font-weight: 800; }
+
+  /* 여쭐 것 */
+  .ask { margin: 0; padding: 14px 18px 14px 40px; background: var(--base); border: 1px solid #f5c2c2; border-radius: 12px; font-size: 16px; line-height: 1.7; }
+  .ask li { margin: 2px 0; }
+  .ask small { color: var(--text2); font-size: 15px; }
+  .end { height: 40px; }
+
+  /* 사장님 PC 80% 배율(넓은 창) — 지금 PC 처럼 12.5% 키운다 */
+  @media (min-width: 2000px) { body { zoom: 1.125; } }
+  @media (max-width: 760px) {
+    .mk, .sec { padding-left: 16px; padding-right: 16px; }
+    .scr { padding: 14px 12px; }
+    .cols2 { grid-template-columns: minmax(0, 1fr); }
+    .phone { flex-basis: 100%; border-width: 6px; }
+    .side { flex-basis: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header class="mk">
+  <h1>별도 시공(출고 건수 제외)</h1>
+  <p>우리 시공팀이 가지 않는 시공(지방 상차 · 협력사 지방 시공 · 외주 시공)은 출고 건수와 남은 자수에서 빼고, 출고 화면과 생산 탭에 따로 적어요. 이름 · 주소 · 숫자는 모두 꾸민 값이에요.</p>
+  <div class="flow" aria-label="흐름"><span>① 지정 — 협력사 · 외주 이름 등록 (지방 상차는 저절로)</span><i>→</i><span>② 배정 — 시공자 칸에서 고르기</span><i>→</i><span>③ · ④ 세기 · 표기 — 출고 화면 · 생산 탭</span></div>
+</header>
+
+<!-- ① 지정 -->
+<section class="sec" aria-labelledby="s1">
+  <h2 id="s1">① 지정 — 출고 설정 '시공자' 탭</h2>
+  <p class="lead">사장님이 고르신 대로 '별도 시공' 상자를 따로 둬요. [＋ 추가]를 눌러 보세요.</p>
+  <div class="scr">
+    <div class="st-h"><h3><b aria-hidden="true">⚙</b> ERP 출고 설정</h3><button type="button" class="bs-btn bs-btn--pri">출고 대시보드</button></div>
+    <p class="st-note">출고 대시보드에서 참조할 기준 목록(시공시간·도면담당자·실측담당자·현장주소·시공자)을 관리합니다.</p>
+    <div class="tabs" role="presentation"><span>기본 설정</span><span class="on">시공자</span></div>
+    <div class="bcard">
+      <div class="bcard__h">시공자</div>
+      <div class="bcard__b">
+        <ul class="wgrid" id="wlist"></ul>
+        <button type="button" class="bs-btn bs-btn--add">＋ 추가</button>
+      </div>
+    </div>
+    <div class="cols2">
+      <div class="bcard">
+        <div class="bcard__h">AS 기사</div>
+        <div class="bcard__b">
+          <p>AS 줄에서 고를 수 있어요. 시공자도 AS 줄에서 고를 수 있어서 여기엔 AS 만 가는 분만 적으면 돼요.</p>
+          <div class="lrow"><input class="inp" value="김대현" aria-label="AS 기사 이름"><button type="button" class="bs-x" aria-label="삭제">×</button></div>
+          <button type="button" class="bs-btn bs-btn--add">＋ 추가</button>
+        </div>
+      </div>
+      <div class="bcard new">
+        <div class="bcard__h">별도 시공<span class="newtag">새로</span></div>
+        <div class="bcard__b">
+          <p>우리 시공팀이 가지 않는 시공을 적어요. 여기 이름을 시공자로 고른 주문은 출고 건수와 남은 자수에서 빠지고 따로 모여요.</p>
+          <p class="auto">지방 상차는 적지 않아도 돼요. 지방 주문에 상차 예정일이 있으면 저절로 별도 시공으로 들어가요.</p>
+          <div id="seplist"></div>
+          <button type="button" class="bs-btn bs-btn--add" id="sepadd">＋ 추가</button>
+        </div>
+      </div>
+    </div>
+    <div class="save"><button type="button" class="bs-btn bs-btn--pri" data-save>저장</button><span aria-live="polite"></span></div>
+  </div>
+</section>
+
+<!-- ② 배정 -->
+<section class="sec" aria-labelledby="s2">
+  <h2 id="s2">② 배정 — 시공자 칸을 눌러 이름판에서 고르기</h2>
+  <p class="lead">지금처럼 시공자 칸을 누르면 돼요. 우리 시공자 아래에 '별도 시공' 묶음이 따로 나와요. 이름을 눌러 보세요.</p>
+  <div class="scr">
+    <div class="asg">
+      <table class="g" aria-label="출고 표 두 줄">
+        <colgroup><col class="c-no"><col class="c-cu"><col class="c-ag"><col class="c-pr"><col class="c-sp"><col class="c-ad"><col class="c-ti"><col class="c-dr"><col class="c-wk"><col class="c-mg"></colgroup>
+        <thead><tr><th>번호</th><th>고객</th><th>대리점(발주사)</th><th>제품</th><th>규격(W/300)</th><th>현장주소</th><th>시공시간</th><th>도면담당자</th><th>시공자</th><th>담당자</th></tr></thead>
+        <tbody>
+          <tr><td class="no">1</td><td class="cu"><b>강다은</b><small>010-0000-1203</small></td><td>라온</td><td class="pr">여닫이 붙박이장</td><td class="sp">8.0</td><td class="ad">경기 용인시 수지구 한빛마을 3단지</td><td>오전 8시</td><td>김도면</td><td><div class="who"><b data-c="1">박성호</b></div></td><td>강영업</td></tr>
+          <tr><td class="no">2</td><td class="cu"><b>임하준</b><small>010-0000-4417</small></td><td>하우드</td><td class="pr"><div>여닫이 붙박이장</div><div>화장대</div></td><td class="sp"><div>9.0</div><div>2.2</div></td><td class="ad">부산 해운대구 바다숲로</td><td>오후 1시</td><td>구도면</td><td><button type="button" class="wcell is-open" id="asgCell" aria-haspopup="true" aria-expanded="true"></button></td><td>백영업</td></tr>
+        </tbody>
+      </table>
+      <div class="names" id="names" role="dialog" aria-label="시공자 고르기">
+        <div class="names__t">2번 · 하우드 · 여닫이 붙박이장</div>
+        <div class="names__h">시공자를 골라요 (여러 명 가능)</div>
+        <div class="names__sub">우리 시공자 <small>12-03 건수 · 자수</small></div>
+        <div class="names__g" id="nOur"></div>
+        <div class="names__sub names__sub--sep">별도 시공 <small>고르면 출고 건수에서 빠져요</small></div>
+        <div class="names__g" id="nSep"></div>
+        <div class="names__f"><button type="button" id="nClear">비우기</button><button type="button">직접 쓰기</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ③ 세기 · 표기 — 출고 화면 -->
+<section class="sec" aria-labelledby="s3">
+  <h2 id="s3">③ 세기 · 표기 — 출고 화면</h2>
+  <div class="mode">
+    <div class="seg" role="group" aria-label="숫자 보기">
+      <button type="button" data-mode="now" aria-pressed="false">지금</button>
+      <button type="button" data-mode="after" aria-pressed="true">바꾼 뒤</button>
+    </div>
+    <div class="mode__say" id="modeSay"></div>
+  </div>
+  <div class="scr">
+    <div class="pcw">
+      <div>
+        <div class="pn">
+          <div class="pn__h"><span>날짜별 시공</span><span class="bdg bdg--cnt">2026-12-03</span></div>
+          <div id="dlist"></div>
+          <div class="pn__f">14일 (시공)</div>
+        </div>
+        <div class="pn">
+          <div class="pn__h"><span>날짜별 잔여 시공</span></div>
+          <table class="rt"><thead><tr><th>날짜</th><th>잔여(자수/인원)</th></tr></thead><tbody id="rlist"></tbody></table>
+          <div class="pn__f">잔여 자수 / 잔여 인원</div>
+        </div>
+      </div>
+      <div>
+        <table class="g" aria-label="12-03 출고 표">
+          <colgroup><col class="c-no"><col class="c-cu"><col class="c-ag"><col class="c-pr"><col class="c-sp"><col class="c-ad"><col class="c-ti"><col class="c-dr"><col class="c-wk"><col class="c-mg"></colgroup>
+          <thead><tr><th>번호</th><th>고객</th><th>대리점(발주사)</th><th>제품</th><th>규격(W/300)</th><th>현장주소</th><th>시공시간</th><th>도면담당자</th><th>시공자</th><th>담당자</th></tr></thead>
+          <tbody id="gbody"></tbody>
+        </table>
+        <p class="tnote" id="tnote"></p>
+      </div>
+    </div>
+  </div>
+  <div class="below">
+    <div class="side" aria-label="서민재 주문 세부 창">
+      <p class="side__cap">서민재 줄을 눌렀을 때 오른쪽 세부 창 — 우리와 외주가 같이 가는 주문</p>
+      <div class="side__head">서민재<div class="side__sub">12/3 출고 · 네이버</div></div>
+      <div class="sc"><div class="sr2"><span class="k">시공자</span><span class="v" id="mixWho"></span></div></div>
+      <div class="sc">
+        <h3 id="mixHead"></h3>
+        <div class="si"><span>슬라이딩 붙박이장</span><b>9.0자</b><div class="si__mk"><span class="si__our">우리 시공</span></div></div>
+        <div class="si"><span>시스템행거</span><b>7.0자</b><div class="si__mk"><label class="tg2"><input type="checkbox" id="mixChk" checked>별도 시공</label><span id="mixKind"></span></div></div>
+        <p class="sc__sum" id="mixSum"></p>
+      </div>
+      <div class="sfoot"><button type="button">취소</button><button type="button" class="pri">저장</button></div>
+    </div>
+    <div class="phone" aria-label="휴대폰 출고 화면">
+      <div class="ph__hd"><div><small>고른 날짜</small><b>2026-12-03</b></div><span>14일치</span></div>
+      <div class="chips" id="chips"></div>
+      <div class="ph__t">출고 일정</div>
+      <div id="mcards"></div>
+    </div>
+    <div class="side-say">
+      <p>프리랜서 휴대폰 달력의 '회사 전체 시공 건수'와 협력사 희망 시공일 판의 '남은 N'도 같은 셈을 따라요.</p>
+      <p>[이미지 저장] 그림에도 '별도 시공' 묶음이 그대로 나와요. 누가 싣고 누가 가는지는 출고표에 있어야 하니까요.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ④ 생산 탭 -->
+<section class="sec" aria-labelledby="s4">
+  <h2 id="s4">④ 세기 · 표기 — 생산 탭</h2>
+  <div class="mode">
+    <div class="seg" role="group" aria-label="숫자 보기">
+      <button type="button" data-mode="now" aria-pressed="false">지금</button>
+      <button type="button" data-mode="after" aria-pressed="true">바꾼 뒤</button>
+    </div>
+    <div class="mode__say" id="prodSay"></div>
+  </div>
+  <div class="scr">
+    <div class="prw">
+      <div class="strip" id="pstrip" aria-label="날짜 띠"></div>
+      <div class="pane" id="ppane"></div>
+    </div>
+    <p class="rule"><b>생산 탭의 '출고' 숫자와 '별도' 숫자가 출고 화면 그날 숫자와 같아요.</b> 만들 것 수와 '상차'는 지금 그대로예요.</p>
+  </div>
+</section>
+
+<!-- 여쭐 것 -->
+<section class="sec" aria-labelledby="s5">
+  <h2 id="s5">사장님께 여쭐 것</h2>
+  <ol class="ask">
+    <li>지방 상차는 지금 생산 탭처럼 '지방 주문 + 상차 예정일'이면 자동으로 별도로 봅니다. 이대로 괜찮습니까, 아니면 시공자 칸에 따로 넣은 주문만 봅니까?</li>
+    <li>생산 탭의 '시공 1'(지방 시공만 하는 날)을 '별도'에 합쳐 "출고 11 · 상차 1 · 별도 3"으로 적을까요, 지금처럼 '시공 1'을 따로 둘까요?</li>
+    <li>협력사 지방 시공 · 외주 시공 주문도 우리 공장에서 만듭니까? <small>(만들면 생산 탭 '만들 것'에 지금처럼 세고, 안 만들면 생산 탭에서는 알림 줄로만 보입니다.)</small></li>
+    <li>같이 들어간 주문에서 어느 품목이 별도 시공인지는 세부 창에서 품목마다 표시하는 방식으로 그렸습니다. 이 방식이 괜찮습니까?</li>
+  </ol>
+</section>
+<div class="end"></div>
+
+<script>
+(function () {
+  'use strict';
+  var KIND = { 2: '협력사 지방 시공', 3: '외주 시공' };
+  var KIND_SHORT = { 1: '지방 상차', 2: '협력사 시공', 3: '외주 시공' };
+  function h(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function kb(k) { return '<span class="kb" data-k="' + k + '">' + KIND_SHORT[k] + '</span>'; }
+  function num(n) { return (n < 0 ? '−' + (-n) : String(n)); }
+  var uid = 0;
+
+  // ── ① 시공자 카드(지금 그대로) ──
+  function calHtml(off) {
+    var out = '';
+    ['일', '월', '화', '수', '목', '금', '토'].forEach(function (d) { out += '<span class="cal__c is-h" aria-hidden="true">' + d + '</span>'; });
+    for (var i = 0; i < 2; i++) out += '<span class="cal__c is-h" aria-hidden="true"></span>'; // 2026-12-01 = 화
+    for (var d = 1; d <= 31; d++) out += '<button type="button" class="cal__c' + (off.indexOf(d) >= 0 ? ' is-off' : '') + '" data-day="' + d + '" aria-pressed="' + (off.indexOf(d) >= 0) + '" aria-label="12월 ' + d + '일 휴무">' + d + '</button>';
+    return '<div class="cal"><div class="cal__bar"><button type="button" class="cal__nav" aria-label="이전 달">‹</button><span>2026-12</span><button type="button" class="cal__nav" aria-label="다음 달">›</button></div>'
+      + '<div class="cal__grid">' + out + '</div><div class="cal__cnt">휴무 ' + off.length + '일</div></div>';
+  }
+  document.getElementById('wlist').innerHTML = [['박성호', 20, [13, 27]], ['최동욱', 20, [6]], ['장민규', 10, [14, 15]]].map(function (w) {
+    return '<li class="wcard"><div class="wtop"><input class="inp nm" value="' + w[0] + '" aria-label="시공자 이름"><input class="inp cap" type="number" min="0" value="' + w[1] + '" aria-label="자수"><button type="button" class="bs-x" aria-label="삭제">×</button></div>' + calHtml(w[2]) + '</li>';
+  }).join('');
+  document.addEventListener('click', function (e) {
+    var c = e.target.closest('.cal__c[data-day]'); if (!c) return;
+    var on = !c.classList.contains('is-off');
+    c.classList.toggle('is-off', on); c.setAttribute('aria-pressed', on);
+    var cal = c.closest('.cal'); cal.querySelector('.cal__cnt').textContent = '휴무 ' + cal.querySelectorAll('.cal__c.is-off').length + '일';
+  });
+
+  // ── ① 별도 시공 상자(종류 둘) ──
+  function sepRow(name, k) {
+    var n = 'k' + (++uid);
+    return '<div class="srow"><input class="inp nm" value="' + h(name) + '" placeholder="이름 (예: 행거 외주팀)" aria-label="별도 시공 이름">'
+      + '<fieldset class="kinds"><legend class="sr">종류</legend>'
+      + [2, 3].map(function (kk) { return '<label class="kd" data-k="' + kk + '"><input type="radio" name="' + n + '" value="' + kk + '"' + (k === kk ? ' checked' : '') + '>' + KIND[kk] + '</label>'; }).join('')
+      + '</fieldset><button type="button" class="bs-x" aria-label="삭제">×</button></div>';
+  }
+  var sl = document.getElementById('seplist');
+  sl.innerHTML = sepRow('부산지사', 2) + sepRow('행거 외주팀', 3);
+  document.getElementById('sepadd').addEventListener('click', function () { sl.insertAdjacentHTML('beforeend', sepRow('', 3)); sl.lastElementChild.querySelector('.nm').focus(); });
+  document.addEventListener('click', function (e) {
+    var x = e.target.closest('.bs-x'); if (x) { (x.closest('.wcard') || x.closest('.srow') || x.closest('.lrow')).remove(); return; }
+    var s = e.target.closest('[data-save]'); if (s) s.nextElementSibling.textContent = '저장되었습니다. (목업이라 실제로 저장되지는 않아요)';
+  });
+
+  // ── ② 이름판 ──
+  var OUR = [['박성호', 1, '3건 · 19.0 / 20자'], ['최동욱', 2, '8건 · 14.0 / 20자'], ['장민규', 3, '0건 · 0 / 10자']];
+  var SEP = [['부산지사', 2, '1건'], ['행거 외주팀', 3, '2건']];
+  var picked = ['부산지사'];
+  var nOur = document.getElementById('nOur'), nSep = document.getElementById('nSep'), cell = document.getElementById('asgCell');
+  nOur.innerHTML = OUR.map(function (p) { return '<button type="button" class="nb" data-c="' + p[1] + '" data-n="' + p[0] + '" aria-pressed="false"><b>' + p[0] + '</b><small>' + p[2] + '</small></button>'; }).join('');
+  nSep.innerHTML = SEP.map(function (p) { return '<button type="button" class="nb nb--sep" data-n="' + p[0] + '" aria-pressed="false"><b>' + p[0] + '</b><span class="nb__k">' + kb(p[1]) + '<small>' + p[2] + '</small></span></button>'; }).join('');
+  function drawCell() {
+    var ours = OUR.map(function (p) { return p[0]; });
+    picked.sort(function (a, b) { return (ours.indexOf(a) < 0) - (ours.indexOf(b) < 0); }); // 우리 시공자 먼저
+    document.querySelectorAll('#names .nb').forEach(function (b) { b.setAttribute('aria-pressed', picked.indexOf(b.getAttribute('data-n')) >= 0); });
+    if (!picked.length) { cell.innerHTML = '<span class="add">＋ 시공자</span>'; return; }
+    cell.innerHTML = picked.map(function (n) {
+      var o = OUR.filter(function (p) { return p[0] === n; })[0], s = SEP.filter(function (p) { return p[0] === n; })[0];
+      return o ? '<span class="who"><b data-c="' + o[1] + '">' + n + '</b></span>' : '<span class="who"><b data-c="9">' + n + '</b>' + kb(s[1]) + '</span>';
+    }).join('');
+  }
+  document.getElementById('names').addEventListener('click', function (e) {
+    var b = e.target.closest('.nb');
+    if (b) { var n = b.getAttribute('data-n'), i = picked.indexOf(n); if (i >= 0) picked.splice(i, 1); else picked.push(n); drawCell(); return; }
+    if (e.target.id === 'nClear') { picked = []; drawCell(); }
+  });
+  drawCell();
+
+  // ── ③ · ④ 숫자 ──
+  // 12-03: 시공일이 잡힌 주문 14건 = 박성호 3 · 최동욱 8 · 별도 3(한지우 지방 상차 6.0 · 임하준 부산지사 11.2 · 배수아 행거 외주팀 7.8 = 25.0자).
+  // 서민재 = 박성호 + 행거 외주팀(시스템행거 7.0자 별도). 자수 50(20 + 20 + 10) · 인원 3.
+  //   지금   : 50 − (26.0 + 14.0 + 25.0) = −15
+  //   바꾼 뒤: 50 − (19.0 + 14.0) = 17  (서민재 시스템행거를 우리 것으로 두면 50 − (26.0 + 14.0) = 10)
+  var state = { mode: /[?&]mode=now/.test(location.search) ? 'now' : 'after', mix: true };
+  var R = {
+    han: ['한지우', '010-0000-6624', '라온', [['여닫이 붙박이장', '6.0']], '광주 광산구 첨단숲로', '-', '김도면', 'load', '강영업'],
+    kang: ['강다은', '010-0000-1203', '라온', [['여닫이 붙박이장', '8.0']], '경기 용인시 수지구 한빛마을 3단지', '오전 8시', '김도면', 'our1', '강영업'],
+    seo: ['서민재', '010-0000-5530', '네이버', [['슬라이딩 붙박이장', '9.0'], ['시스템행거', '7.0', 3]], '서울 노원구 푸른숲아파트', '오후 1시', '구도면', 'mix', '백영업'],
+    noh: ['노유진', '010-0000-7781', '숨고', [['ㄱ자 드레스룸', '4.5']], '경기 성남시 분당구 달빛로', '오전 9시', '김도면', 'our2', '강영업'],
+    lim: ['임하준', '010-0000-4417', '하우드', [['여닫이 붙박이장', '9.0'], ['화장대', '2.2']], '부산 해운대구 바다숲로', '오후 1시', '구도면', 'busan', '백영업'],
+    bae: ['배수아', '010-0000-9062', '우드림', [['시스템행거', '7.8']], '경기 화성시 동탄솔빛로', '오전 10시', '김도면', 'hanger', '백영업']
+  };
+  function capAfter() { return state.mix ? 17 : 10; }
+  function days() {
+    // [날짜, 요일, 주말, 지금 건수, AS, 별도, 지금 남은 자수, 바꾼 뒤 남은 자수, 남은 인원]
+    return [
+      ['2026-12-03', '목', false, 14, 5, 3, -15, capAfter(), 1],
+      ['2026-12-04', '금', false, 19, 4, 2, -3, 11, 0],
+      ['2026-12-05', '토', true, 8, 0, 0, 12, 12, 1],
+      ['2026-12-06', '일', true, 0, 0, 0, 50, 50, 3]
+    ];
+  }
+  function groups(after) {
+    var pSum = after && state.mix ? '19.0' : '26.0', pRem = after && state.mix ? 1 : -6;
+    var g = [];
+    if (!after) g.push({ miss: true, t: '미배정', sum: '6.0', n: 1, rem: '배정 필요', rows: ['han'] });
+    g.push({ t: '시공 박성호', sum: pSum, n: 3, rem: '잔여 ' + num(pRem) + '자', neg: pRem < 0, rows: ['kang', 'seo'], cut: 1 });
+    g.push({ t: '시공 최동욱', sum: '14.0', n: 8, rem: '잔여 6자', rows: ['noh'], cut: 7 });
+    if (after) g.push({ sep: true, t: '별도 시공 3건 · 건수 제외', sum: '25.0', rows: ['han', 'lim', 'bae'] });
+    else { g.push({ t: '시공 부산지사', sum: '11.2', n: 1, rows: ['lim'] }); g.push({ t: '시공 행거 외주팀', sum: '7.8', n: 1, rows: ['bae'] }); }
+    return g;
+  }
+  function was(v, show) { return show ? '<s class="was"><span class="sr">지금 </span>' + v + '</s><span class="sr">에서 바뀜, 바꾼 뒤 </span>' : ''; }
+  function whoCell(key, after) {
+    var t = R[key][7];
+    if (t === 'our1') return '<div class="who"><b data-c="1">박성호</b></div>';
+    if (t === 'our2') return '<div class="who"><b data-c="2">최동욱</b></div>';
+    if (t === 'mix') return '<div class="who"><b data-c="1">박성호</b>' + (after && state.mix ? '<b data-c="9">행거 외주팀</b>' + kb(3) : '<b data-c="9">행거 외주팀</b>') + '</div>';
+    if (t === 'load') return after ? '<div class="who">' + kb(1) + '<small>상차 12/1 함</small></div>' : '<div class="who"><span class="none">＋ 시공자</span></div>';
+    if (t === 'busan') return '<div class="who"><b data-c="9">부산지사</b>' + (after ? kb(2) : '') + '</div>';
+    return '<div class="who"><b data-c="9">행거 외주팀</b>' + (after ? kb(3) : '') + '</div>';
+  }
+
+  function render() {
+    var after = state.mode === 'after', D = days(), cap = capAfter();
+    document.querySelectorAll('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-mode') === state.mode); });
+    document.getElementById('modeSay').innerHTML = after
+      ? '12-03(목) 건수 14 → 11 · 별도 3, 남은 자수 −15자 → ' + cap + '자<small>줄 그은 숫자가 지금 숫자예요. 별도 3건(25.0자)' + (state.mix ? '과 서민재 주문의 시스템행거 7.0자' : '') + '가 빠졌어요.</small>'
+      : '지금은 시공자가 누구든 다 세요<small>12-03(목): 건수 14 · 남은 자수 −15자 — 지방 상차 · 부산지사 · 행거 외주팀 주문도 들어가 있어요.</small>';
+
+    document.getElementById('dlist').innerHTML = D.map(function (d, i) {
+      var n = after ? d[3] - d[5] : d[3], ch = after && d[5] > 0;
+      return '<div class="dl' + (i === 0 ? ' is-selected' : '') + '"><span>' + d[0] + '</span><span>(' + d[1] + ')</span>' + (d[2] ? '<span class="bdg bdg--we">주말</span>' : '')
+        + '<span class="dl__n">' + was(d[3], ch) + '<span class="bdg bdg--cnt">' + n + '</span>'
+        + (d[4] ? '<span class="dot" aria-hidden="true">·</span><span class="bdg bdg--as">AS ' + d[4] + '</span>' : '')
+        + (after && d[5] ? '<span class="dot" aria-hidden="true">·</span><span class="bdg bdg--sep">별도 ' + d[5] + '</span>' : '') + '</span></div>';
+    }).join('');
+
+    document.getElementById('rlist').innerHTML = D.map(function (d) {
+      var c = after ? d[7] : d[6], ch = after && d[7] !== d[6], lowC = !d[2] && c < 10, lowW = !d[2] && d[8] < 1;
+      return '<tr class="' + (lowC || lowW ? 'al' : '') + '"><td>' + d[0] + (d[2] ? ' <span class="bdg bdg--we">주말</span>' : '') + '</td>'
+        + '<td>' + (ch ? '<span class="was was--plain">지금 ' + num(d[6]) + ' →</span>' : '') + ' <span class="bdg ' + (lowC ? 'bdg--dn' : 'bdg--sec') + '">자수 ' + num(c) + '</span> <span class="bdg ' + (lowW ? 'bdg--dn' : 'bdg--sec') + '">인원 ' + d[8] + '</span></td></tr>';
+    }).join('');
+
+    var no = 0, html = '';
+    groups(after).forEach(function (g) {
+      html += '<tr class="grp' + (g.sep ? ' grp--sep' : '') + (g.miss ? ' grp--miss' : '') + '"><td colspan="10"><span class="t">' + g.t + '</span><span>합계 ' + g.sum + '자</span>'
+        + (g.sep ? '' : '<span>' + g.n + '건</span>') + (g.rem ? '<span class="r' + (g.neg ? ' neg' : '') + '">' + g.rem + '</span>' : '') + '</td></tr>';
+      g.rows.forEach(function (key) {
+        var r = R[key]; no++;
+        var cls = after && g.sep ? 'row--sep' : (after && r[7] === 'mix' && state.mix ? 'row--mix' : '');
+        html += '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td class="no">' + no + '</td><td class="cu"><b>' + r[0] + '</b><small>' + r[1] + '</small></td><td>' + r[2] + '</td>'
+          + '<td class="pr">' + r[3].map(function (it) { return '<div>' + it[0] + '</div>'; }).join('') + '</td>'
+          + '<td class="sp">' + r[3].map(function (it) { return '<div>' + it[1] + '</div>'; }).join('') + '</td>'
+          + '<td class="ad">' + r[4] + '</td><td>' + r[5] + '</td><td>' + r[6] + '</td><td>' + whoCell(key, after) + '</td><td>' + r[8] + '</td></tr>';
+      });
+      if (g.cut) { html += '<tr class="cut"><td colspan="10">나머지 ' + g.cut + '건은 목업이라 줄여서 그렸어요</td></tr>'; no += g.cut; }
+    });
+    document.getElementById('gbody').innerHTML = html;
+    document.getElementById('tnote').textContent = after
+      ? '별도 시공은 우리 시공자 묶음 아래에 따로 모여요. 지방 상차(한지우)는 상차 예정일이 있어서 저절로 들어왔어요. 서민재처럼 우리와 외주가 같이 가는 주문은 우리 묶음에서 세고, 남은 자수에서는 우리 품목만 빼요.'
+      : '지금은 지방 상차 주문이 시공자 없음으로, 부산지사 · 행거 외주팀은 시공자 묶음 하나로 보여서 우리 시공과 구분이 안 돼요.';
+
+    // 세부 창 토막(서민재)
+    document.getElementById('mixWho').innerHTML = '<span class="who"><b data-c="1">박성호</b></span><span class="who"><b data-c="9">행거 외주팀</b></span>' + kb(3);
+    document.getElementById('mixHead').textContent = '품목 2개 · 자수 16.0' + (state.mix ? ' (우리 9.0 · 별도 7.0)' : '');
+    document.getElementById('mixKind').innerHTML = state.mix ? kb(3) : '';
+    document.getElementById('mixSum').textContent = '남은 자수에서 빼는 자수: ' + (state.mix ? '9.0자 (우리 품목만)' : '16.0자');
+
+    // 폰
+    document.getElementById('chips').innerHTML = D.map(function (d, i) {
+      var n = after ? d[3] - d[5] : d[3], ch = after && d[5] > 0;
+      return '<div class="chip' + (i === 0 ? ' is-selected' : '') + '"><span class="chip__d">' + d[0].slice(5) + ' ' + d[1] + '</span><span class="chip__n">' + was(d[3], ch) + n
+        + (d[4] ? ' · <span class="chip__as">AS ' + d[4] + '</span>' : '') + (after && d[5] ? ' · <span class="chip__sep">별도 ' + d[5] + '</span>' : '') + '</span></div>';
+    }).join('');
+    document.getElementById('mcards').innerHTML = [['kang', 0, '박성호'], ['lim', 2, '부산지사']].map(function (c) {
+      var r = R[c[0]], sep = c[1] && after;
+      return '<div class="mc' + (sep ? ' mc--sep' : '') + '"><div class="mc__top"><b>' + r[0] + '</b><span class="mc__st">출고</span>' + (sep ? kb(c[1]) : '') + '<span class="mc__ag">' + r[2] + '</span></div>'
+        + '<div class="mc__ad">' + r[4] + '</div><div class="mc__pr">' + r[3].map(function (it) { return it[0]; }).join(' · ') + '</div>'
+        + '<dl><div><dt>시공일</dt><dd>2026-12-03</dd></div><div><dt>시공시간</dt><dd>' + r[5] + '</dd></div>'
+        + '<div><dt>영업</dt><dd>' + r[8] + '</dd></div><div><dt>도면</dt><dd>' + r[6] + '</dd></div>'
+        + '<div class="full"><dt>시공</dt><dd>' + c[2] + '</dd></div></dl></div>';
+    }).join('');
+
+    renderProd(after);
+  }
+
+  // ── ④ 생산 탭 ──
+  // 12-03 장: 시공일 12-03 주문 14건 가운데 한지우(지방 · 상차 12/1)는 상차일 장에 서고 여기엔 '시공만' 알림 줄 → 13줄
+  //   + 오세린(지방 · 상차 12/3 · 시공 12/8) 1줄 = 14줄(만들 것 9 · 기다림 2 · 제작 완료 3).
+  //   지금   : 출고 13(14 − 상차 1) · 상차 1 · 시공 1      → 출고 + 시공 = 14 = 출고 화면 지금 숫자
+  //   바꾼 뒤: 출고 11 · 상차 1 · 별도 3(한지우 · 임하준 · 배수아) → 출고 11 · 별도 3 = 출고 화면 바꾼 뒤 숫자
+  // 12-04 장: 시공일 12-04 주문 19건 가운데 지방 상차 2건은 알림 줄 → 17줄. 지금 '출고 17 · 시공 2' → 바꾼 뒤 '출고 17 · 별도 2'.
+  function renderProd(after) {
+    var SD = [
+      { d: '오늘 12/3 (목)', s: '', make: 9, whole: 14, nowT: [['상차', 1], ['시공', 1]], aftT: [['상차', 1], ['별도', 3]], bar: [[0, 22, 'f'], [22, 40, 'p'], [62, 38, 'w']], on: true },
+      { d: '내일 12/4 (금)', s: '', make: 12, whole: 17, nowT: [['시공', 2]], aftT: [['별도', 2]], bar: [[0, 10, 'f'], [10, 30, 'p'], [40, 60, 'w']] },
+      { d: '12/5 (토)', s: 'D-2', make: 5, whole: 8, nowT: [], aftT: [], bar: [[0, 20, 'p'], [20, 80, 'w']] },
+      { d: '12/6 (일)', s: 'D-3 · 없음', make: 0, whole: 0, nowT: [], aftT: [], bar: [] }
+    ];
+    document.getElementById('pstrip').innerHTML = SD.map(function (x) {
+      var tags = after ? x.aftT : x.nowT;
+      var ld = tags.map(function (t, i) {
+        var old = after && t[0] === '별도' ? x.nowT.filter(function (o) { return o[0] === '시공'; })[0] : null;
+        return (old ? was('시공 ' + old[1], true) + ' ' : '') + (t[0] === '별도' ? '<span class="s">' + t[0] + '&nbsp;' + t[1] + '</span>' : t[0] + '&nbsp;' + t[1]);
+      }).join(' ');
+      return '<div class="sd' + (x.on ? ' is-on' : '') + '"><span class="sd__d"><b>' + x.d + '</b>' + (x.s ? '<small>' + x.s + '</small>' : '') + '</span>'
+        + '<svg class="sd__bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">' + x.bar.map(function (b) { return '<rect class="' + b[2] + '" x="' + b[0] + '" y="0" width="' + b[1] + '" height="10"/>'; }).join('') + '</svg>'
+        + '<span class="sd__n">' + (x.whole ? '<b>' + x.make + '</b><small> / ' + x.whole + '</small>' : '') + (ld ? '<span class="sd__ld">' + ld + '</span>' : '') + '</span></div>';
+    }).join('');
+
+    var head = after
+      ? '출고 ' + was('13', true) + '11 · 상차 1 · ' + was('시공 1', true) + '<span class="s">별도 3</span> · 만들 것 9'
+      : '출고 13 · 상차 1 · 시공 1 · 만들 것 9';
+    function row(due, dueSub, st, stSub, name, prod, k, by, notice) {
+      return '<div class="fr' + (notice ? ' is-notice' : '') + '"><span class="fr__due">' + due + (dueSub ? '<small>' + dueSub + '</small>' : '') + '</span>'
+        + '<span class="fr__st">' + st + (stSub ? '<small>' + stSub + '</small>' : '') + '</span>'
+        + '<span class="fr__who"><span><b>' + name + '</b>' + (k && after ? kb(k) : '') + '</span><small>' + prod + '</small></span>'
+        + (notice ? '<span></span>' : '<span class="fr__by">' + by + '</span>') + '</div>';
+    }
+    document.getElementById('ppane').innerHTML = '<h3 class="pane__h">오늘 12/3 (목) <small>' + head + '</small></h3>'
+      + '<div class="pane__g">도면·컨펌 기다림 2 <small>도면이 오면 아래로 내려가요</small></div><div class="fr-cut">목업이라 줄였어요</div>'
+      + '<div class="pane__g">만들 것 9</div>'
+      + row('오늘 12/3', '시공일', '재단', '', '강다은', '여닫이 붙박이장', 0, '라온 · 강영업')
+      + row('오늘 12/3', '시공일', '도장', '', '임하준', '여닫이 붙박이장 · 화장대', 2, '하우드 · 백영업')
+      + row('상차 12/3', '시공 12/8', '재단', '', '오세린', '슬라이딩 붙박이장 · 대구 수성구', 0, '숨고 · 강영업')
+      + '<div class="fr-cut">나머지 6건은 목업이라 줄였어요</div>'
+      + '<div class="pane__g">제작 완료 3 <small>시공 대기</small></div>'
+      + row('오늘 12/3', '시공일', '완료', '', '배수아', '시스템행거', 3, '우드림 · 백영업')
+      + '<div class="fr-cut">나머지 2건은 목업이라 줄였어요</div>'
+      + '<div class="pane__g">시공만 1</div>'
+      + row('오늘 12/3', '시공일', '상차 12/1', '함', '한지우', '여닫이 붙박이장 · 광주 광산구', 1, '', true);
+    document.getElementById('prodSay').innerHTML = after
+      ? '12/3 장 머리: 출고 13 · 상차 1 · 시공 1 → 출고 11 · 상차 1 · 별도 3<small>\'별도\' = 지방 시공만 하는 줄(지금의 \'시공 1\') + 협력사 지방 시공 + 외주 시공. 줄에는 출고 화면과 같은 종류 배지가 붙어요.</small>'
+      : '지금은 지방 상차만 따로 적어요<small>12/3 장 머리: 출고 13 · 상차 1 · 시공 1 — 출고 13 + 시공 1 = 출고 화면 14건. 부산지사 · 행거 외주팀 주문은 \'출고\'에 섞여 있어요.</small>';
+  }
+
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-mode]'); if (b) { state.mode = b.getAttribute('data-mode'); render(); } });
+  document.getElementById('mixChk').addEventListener('change', function (e) { state.mix = e.target.checked; render(); });
+  render();
+})();
+</script>
+</body>
+</html>
