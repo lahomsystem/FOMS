@@ -146,7 +146,7 @@ def test_english_account_sees_english_date_tab(client, seeded, monkeypatch):
     tomorrow = get_today_kst() + datetime.timedelta(days=1)
     wd = "Mon Tue Wed Thu Fri Sat Sun".split()[tomorrow.weekday()]
     for text in ("Ship dates · 2 weeks", "To make / All", "Past 7 days", f"{wd} · Tomorrow", f"Tomorrow {tomorrow.month}/{tomorrow.day} ({wd})",
-                 "Steps left", "Changes", "Search", "Just updated", "Refresh", ">Text<", "View drawings", ">Dates</a>",
+                 "Steps left", "Changes", "Search", "Updated", "Refresh", ">Text<", "View drawings", ">Dates</a>",
                  "To make", "Waiting for drawing or confirm", "Complete", "Waiting for install", "Lead", "Steps",
                  "On hold", "Not started", "Edging · To do", "3 drawings",  # 단계 칸 끝 낱말은 안 꺾이게(stage_words) "Late — install tomorrow, on hold at Cutting",
                  "Late — install tomorrow, not started yet", "aria-pressed=\"true\">EN</button>"):

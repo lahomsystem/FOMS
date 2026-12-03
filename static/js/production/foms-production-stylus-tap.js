@@ -10,6 +10,16 @@
  * 손대지 않는 곳: 쓰는 그림 칸(무대 [data-pp-v-zoom] — 펜 선은 foms-production-pen-ink.js 몫) · pointerdown 을 이미 가져간 곳(defaultPrevented) · 글 칸 ·
  * 잠긴 단추 · 펜 옆 단추(button > 0). 누르는 동안 단추에 .is-pen-down(꼴은 pen-record.css — 쓰기 머리 줄만).
  * ?pendebug=1 일 때만 센다 — window.FomsPenTapStat.line()(진단 띠가 읽는다, 평소 값 0 · 요청 0). 문서에 한 번만 묶는다(셸 조각 교체에도). */
+// 영어 보기 글 바꾸기(설계서 2026-12-03 §4-4) — 생산 화면 스크립트가 같이 쓴다(첫 화면 · 작업 시트가 다 싣는 이 파일 맨 위, 첫 화면은 home.js 보다
+// 먼저). 영어 계정만 화면에 data-foms-prod-words(JSON 표 하나)가 있고, 없으면(한글) 받은 글 그대로. 자리 {n} 은 두 말 다 채우고 표 값이
+// [하나, 여럿]이면 n 으로 고른다. 부를 때 표를 읽는다(셸 조각 교체 뒤 새 화면도). 쓰는 쪽: window.FomsProdLang.t('한글', {n: 3}) · 파일 안 별명 T.
+window.FomsProdLang = window.FomsProdLang || { t: function (s, v) {
+  var box = document.querySelector('[data-foms-prod-words]'), raw = box ? box.getAttribute('data-foms-prod-words') : '', w = null, out;
+  try { w = raw ? JSON.parse(raw) : null; } catch (e) { w = null; } // safeJsonParse 와 같은 꼴(깨진 표 = 한글 그대로)
+  out = w && Object.prototype.hasOwnProperty.call(w, s) ? w[s] : s; out = Array.isArray(out) ? out[v && v.n === 1 ? 0 : 1] : out;
+  return String(out).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
+} };
+
 (function () {
   'use strict';
   if (window.FomsPenTapStat) { return; }

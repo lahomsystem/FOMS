@@ -17,14 +17,8 @@
   if (!root || root.getAttribute('data-foms-home-bound') === '1') { return; }
   root.setAttribute('data-foms-home-bound', '1');
   var G = window.__FOMS_PROD_HOME = window.__FOMS_PROD_HOME || {};
-  // 영어 보기(설계서 2026-12-03 §4-4): 영어 계정만 몸통 data-foms-prod-words(JSON 표), 없으면 받은 글 그대로 · {n} 자리 · [하나, 여럿]은 n 으로(다른 파일은 부를 때 window.FomsProdLang.t)
-  var L = window.FomsProdLang = window.FomsProdLang || { t: function (s, v) {
-    var box = document.querySelector('[data-foms-prod-words]'), raw = box ? box.getAttribute('data-foms-prod-words') : '', w = null, out;
-    try { w = raw ? JSON.parse(raw) : null; } catch (e) { w = null; } // safeJsonParse 와 같은 꼴(깨진 표 = 한글 그대로)
-    out = w && Object.prototype.hasOwnProperty.call(w, s) ? w[s] : s; out = Array.isArray(out) ? out[v && v.n === 1 ? 0 : 1] : out;
-    return String(out).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; });
-  } };
-  function T(s, v) { return L.t(s, v); }
+  // 영어 보기 글 바꾸기 — window.FomsProdLang.t 는 foms-production-stylus-tap.js 맨 위(첫 화면 · 작업 시트가 다 싣는 파일, 이 파일보다 먼저)
+  function T(s, v) { var L = window.FomsProdLang; return L ? L.t(s, v) : s; }
 
   var OFFLINE_TEXT = T('연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.');
   var STEP_TAB_KEY = 'foms-prod-step-tab';
