@@ -33,7 +33,7 @@
       {% if order.drawing_badge %}<span class="foms-prod-page__badge foms-prod-page__badge--drawing" title="{{ order.drawing_badge.title }}">{{ order.drawing_badge.label }}</span>{% endif %}
       <span class="foms-prod-page__sp"></span>{% if pc_view %}{% include 'production/partials/home_pc_tools.html' %}{% endif %}
       {# 알림 종 — 생산 화면에서는 레일 종이 숨어서 여기로 온다(가로 태블릿만, 11-21 사용자 ③) #}
-      {% set foms_prod_bell_ns = 'foms-prod-page' %}{% if prod_lang() == 'en' %}{% set foms_prod_bell_label = T('알림') %}{% endif %}{% include 'production/partials/notif_bell.html' %}
+      {% set foms_prod_bell_ns = 'foms-prod-page' %}{% if prod_lang() == 'en' %}{% set foms_prod_bell_label = T('알림') %}{% set foms_prod_sound_words = {'on': T('소리 켬'), 'locked': T('소리 켜기'), 'off': T('소리 꺼짐')} %}{% endif %}{% include 'production/partials/notif_bell.html' %}
       <a class="foms-prod-page__btn" href="{{ url_for('erp_production_page.erp_production_print_sheet', order_id=order.id) }}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M5 8h14a2 2 0 0 1 2 2v6h-4v4H7v-4H3v-6a2 2 0 0 1 2-2Z"/></svg>{{ T('인쇄') }}</a>
       <a class="foms-prod-page__btn foms-prod-page__btn--ghost" href="{{ url_for('erp_dashboard.erp_order_mobile_detail', order_id=order.id) }}">{{ T('상세') }}</a>
     </header>{% if edit_on %}{% include 'production/partials/home_pc_band.html' %}{% endif %}

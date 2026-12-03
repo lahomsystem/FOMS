@@ -20,9 +20,9 @@ SCOPE = [ROOT / "foms" / "api" / "production", ROOT / "foms" / "services" / "pro
 
 #: 합니다체로 남긴 글 — (파일 상대 경로, 글) → 까닭. 지금은 없다.
 KEEP_FORMAL: dict[tuple[str, str], str] = {}
-#: 영어 표 파일 — 열쇠는 다른 화면 서버 글(출고 패킹 API · 정책 문지기)의 원문 그대로라 합니다체로 남는다. 열쇠만 빼고 값(영어)은 본다
-#: (생산 작업 시트 [패킹] 창 영어 보기, 사장님 2026-12-03 답 265 — 그 글을 이 표로 화면에서 바꾼다).
-KEEP_FORMAL_TABLE_KEYS = ("foms/services/production/lang_en/packing.py",)
+#: 영어 표 파일 — 열쇠는 다른 화면 글(출고 패킹 API · 정책 문지기 · 공용 긴급 창 조각)의 원문 그대로라 합니다체로 남는다. 열쇠만 빼고
+#: 값(영어)은 본다(생산 작업 시트 [패킹] 창 · 현장 알람 긴급 창 영어 보기, 사장님 2026-12-03 답 265 · 271 — 그 글을 이 표로 화면에서 바꾼다).
+KEEP_FORMAL_TABLE_KEYS = ("foms/services/production/lang_en/packing.py", "foms/services/production/lang_en/alarm.py")
 
 #: 붙여 쓴 채 남긴 값 — (파일 상대 경로, 글) → 까닭.
 KEEP_GLUED: dict[tuple[str, str], str] = {
@@ -51,11 +51,11 @@ def _strings() -> list[tuple[str, int, str]]:
 
 
 def test_no_formal_ending_left_in_production_server_text():
-    from foms.services.production.lang_en import packing
+    from foms.services.production.lang_en import alarm, packing
 
     found = [(rel, line, text) for rel, line, text in _strings()
              if "니다" in text and (rel, text) not in KEEP_FORMAL
-             and not (rel in KEEP_FORMAL_TABLE_KEYS and text in packing.WORDS)]
+             and not (rel in KEEP_FORMAL_TABLE_KEYS and (text in packing.WORDS or text in alarm.WORDS))]
     assert found == []
 
 
