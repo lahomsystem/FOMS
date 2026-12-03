@@ -84,8 +84,8 @@ def localize_inbox(inbox: list[dict[str, Any]]) -> None:
         if item.get('kind') != 'cancelled':
             continue
         day = str(item.get('day_label') or '')
-        item['stage'] = t('주문 취소', EN)
-        item['day_label'] = t('{md} 취소', EN, md=day[3:]) if day.startswith('취소 ') else t('취소됨', EN)
+        # 화면 장 글만(주문 단계 쓰기 아님 — 묘비 장은 이 화면만 쓰는 새 dict)
+        item.update(stage=t('주문 취소', EN), day_label=t('{md} 취소', EN, md=day[3:]) if day.startswith('취소 ') else t('취소됨', EN))
 
 
 __all__ = ['CHANGE_BY_EN', 'detail_words', 'localize_block', 'localize_changes_rows', 'localize_inbox', 'localize_rows',
