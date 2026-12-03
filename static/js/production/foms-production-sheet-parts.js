@@ -165,7 +165,8 @@
       return T('{name} 시작 취소했어요', { name: item.target_name }) + (who ? ' (' + who + ')' : '') + t;
     }
     var holder = item.holder_name && item.holder_name !== who ? '(' + T('{name} 대신', { name: item.holder_name }) + ')' : '';
-    return [who, holder, T(item.word || KIND_EN[item.kind] || item.kind)].filter(Boolean).join(' ') + t;
+    var word = item.word && / 취소$/.test(item.word) ? item.word + '했어요' : item.word; // '조립 없음 취소' 기록 = 'No assembly cancelled'(단추 글 아님)
+    return [who, holder, T(word || KIND_EN[item.kind] || item.kind)].filter(Boolean).join(' ') + t;
   }
   function line(item, prev) {
     var d = kst(item.at);
