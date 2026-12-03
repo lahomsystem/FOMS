@@ -208,9 +208,10 @@ def _shipment_edit_decision() -> tuple[Any, Any]:
 def api_erp_shipment_update(order_id: int):
     """per-order 출고 설정 저장(UPDATE_SHIPMENT_SETTINGS canonical).
 
-    exact schema ``{site_extra,construction_time,construction_workers}`` 만
+    exact schema ``{site_extra,construction_time,construction_workers,separate_items}`` 만
     저장하고 ``site_extra`` color 는 고정 enum 으로, ``construction_workers`` 는 이름
-    문자열 배열(trim·dedup·최대 10개)로 정규화한다. 도면/측정 담당자는 쓰지 않는다
+    문자열 배열(trim·dedup·최대 10개)로, ``separate_items``('별도 시공' 품목 표시)는 이 주문의
+    취소 안 된 품목 uid 목록(최대 50개)으로 정규화한다. 도면/측정 담당자는 쓰지 않는다
     (auth via ASSIGNMENT command — auth/AS info direct write 제거).
     시공팀은 조회만 가능하다. If-Match(``settings_version``/헤더)로
     낙관적 concurrency 를 지키고 version/receipt/event 를 REV-00 로 한 tx 에 기록한다

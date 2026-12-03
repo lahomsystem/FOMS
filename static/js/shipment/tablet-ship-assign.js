@@ -7,6 +7,7 @@
  * 판을 닫을 때(바깥 누름 · 닫기 · Esc) 바뀐 것이 있으면 그날 화면을 다시 받아 묶음을 새로 그린다(묶음 · 색은 서버 한 곳).
  * 시트와 안 겹치는 이유: tablet-side-sheet.js 는 줄 안 button 누름을 시트 대상에서 뺀다. 판이 열린 동안의 바깥
  * 누름은 여기서 먼저(capture) 받아 판만 닫고 삼킨다. 문서 위임 + 싱글턴, 실리는 곳 = shipment-entry.js CHAIN.
+ * '별도 시공' 묶음(설계서 2026-12-03-separate-install-count §8.1) 그리기 · 우리 이름 앞 줄 세우기 = tablet-ship-assign-sep.js.
  */
 (function () {
   'use strict';
@@ -52,8 +53,8 @@
   function circled(n) { return n >= 1 && n <= 20 ? String.fromCharCode(0x2460 + n - 1) : String(n); }
   // AS 줄은 AS 기사(출고 설정)를 먼저, 시공 줄은 AS 기사를 숨긴다(그 줄에 이미 들어 있는 이름은 보인다).
   function shownPeople(on) {
-    var isAs = cell.getAttribute('data-is-as') === '1';
-    var list = people.filter(function (p) { return isAs || !p.as_tech || on.indexOf(String(p.name).trim()) >= 0; });
+    var isAs = cell.getAttribute('data-is-as') === '1', sep = window.FomsShipAssignSep; // 별도 이름은 sep 묶음으로(AS 줄은 든 이름만)
+    var list = people.filter(function (p) { return (isAs || !p.as_tech || on.indexOf(String(p.name).trim()) >= 0) && (!sep || sep.inMain(p, on, isAs)); });
     return isAs ? list.filter(function (p) { return p.as_tech; }).concat(list.filter(function (p) { return !p.as_tech; })) : list;
   }
   function renderGrid() {
@@ -67,6 +68,7 @@
         '</b><small' + (p.over && !p.off ? ' class="is-over"' : '') + '>' + esc(personLine(p)) + '</small></button>';
     }).join('');
     pop.querySelector('.foms-ship-names__grid').innerHTML = html;
+    if (window.FomsShipAssignSep) window.FomsShipAssignSep.render(pop, people, on, cell.getAttribute('data-is-as') === '1');
   }
   function renderCell(btn, names) {
     btn.setAttribute('data-workers', JSON.stringify(names));
@@ -82,16 +84,16 @@
       return '<span class="foms-tablet-shipgrid__who" data-ship-color="' + esc(p.color_index) + '">' + esc(n) + more + '</span>';
     }).join('');
   }
-  // 사람별 건수 · 자수를 고친다. 자수 = 줄 자수 ÷ 그 줄 사람 수(D25), AS 줄은 건수만.
+  // 사람별 건수 · 자수를 고친다. 자수 = 줄 자수 ÷ 그 줄 우리 사람 수(D25 — 별도 이름은 건수만), AS 줄은 건수만.
   function applyCounts(btn, before, after) {
     var units = parseFloat(btn.getAttribute('data-units') || '0') || 0;
     var isAs = btn.getAttribute('data-is-as') === '1';
     function bump(list, sign) {
-      var share = isAs || !list.length ? 0 : units / list.length;
+      var share = isAs || !list.length ? 0 : units / Math.max(1, list.filter(function (n) { return !ensurePerson(n).sep; }).length);
       list.forEach(function (n) {
         var p = ensurePerson(n);
         p.count = Math.max(0, p.count + sign);
-        p.units = Math.max(0, p.units + sign * share);
+        p.units = Math.max(0, p.units + sign * (p.sep ? 0 : share));
         p.over = p.capacity != null && p.units > p.capacity;
       });
     }
@@ -157,7 +159,7 @@
     } else {
       names.push(name);
     }
-    save(names);
+    save(window.FomsShipAssignSep ? window.FomsShipAssignSep.order(names, people) : names); // 우리 이름을 앞에
   }
   // 칸 왼쪽에 판을 둔다. 자리가 모자라면 오른쪽, 위아래는 화면 안으로 당긴다.
   function place() {

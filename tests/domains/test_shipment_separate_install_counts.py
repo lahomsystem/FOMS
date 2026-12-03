@@ -255,7 +255,7 @@ def test_mixed_order_without_marks_shows_item_marks_needed(app, client, monkeypa
     _login(client, monkeypatch)
     html = client.get(f"{URL}?date={_d(1)}").get_data(as_text=True)
     row = _cut(html, f'id="shipment-row-{oid}"', "</tr>")
-    assert '<span class="ship-sep-note ship-sep-note--marks">품목 표시 필요</span>' in row
+    assert '<span class="ship-sep-note ship-sep-note--marks" data-ship-img-skip>품목 표시 필요</span>' in row  # 그림에선 뺀다(③)
     assert _remaining(html, _d(1)) == "24.0"  # 40 − 16(전부 우리 것)
     assert _numbers(html, _d(1))["pc"] == (1, 0, 0)
 

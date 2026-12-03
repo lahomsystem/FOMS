@@ -17,6 +17,8 @@ DB 를 건드리지 않는 순수 함수. 라우트가 이미 정렬 · 로드�
   판정(``order.shipment_separate``)으로 별도 줄은 맨 끝 '별도 시공' 묶음(시공자 없는 AS 묶음보다도 아래)에 모으고, 같이 든
   주문의 묶음 열쇠는 첫 **우리** 이름이다. 사람별 자수 = 우리 자수 ÷ 우리 이름 수, 별도 이름은 건수만 센다.
   끈 채 부르는 곳(시공 탭 · 협력사 출고 탭)은 지금과 같은 결과다.
+- 이름판 '별도 시공' 묶음(§8.1 '이름판' · ③ 단계) — 출고 화면이 별도 상자 이름(``separate_installers``)을 넘기면 이름판
+  자료(people) 맨 끝에 설정 차례대로 싣고 ``sep``(종류 열쇠)를 붙인다. 그날 줄이 없는 이름도 0건으로 나온다.
 """
 from __future__ import annotations
 
@@ -94,9 +96,23 @@ def _prepare_entry(order: Any, separate: bool) -> tuple[dict, str]:
     return entry, _normalize_worker_name(head)
 
 
+def _separate_people(separate_installers: list | None) -> dict[str, tuple[str, str]]:
+    """별도 상자 → ``{정규화 이름: (글자 그대로 이름, 종류 열쇠)}``(설정 차례, 처음 나온 이름만)."""
+    out: dict[str, tuple[str, str]] = {}
+    for entry in separate_installers or []:
+        if not isinstance(entry, dict):
+            continue
+        name = str(entry.get('name') or '').strip()
+        norm = _normalize_worker_name(name)
+        kind = str(entry.get('kind') or '').strip()
+        if norm and kind and norm not in out:
+            out[norm] = (name, kind)
+    return out
+
+
 def build_tablet_day_sheet(
     rows: list, worker_settings: list, target_date: str | None, as_technicians: list | None = None,
-    separate: bool = False,
+    separate: bool = False, separate_installers: list | None = None,
 ) -> dict:
     """하루치 출고표의 시공자 묶음 · 사람별 집계를 만든다(추가 쿼리 없음).
 
@@ -107,14 +123,17 @@ def build_tablet_day_sheet(
         as_technicians: 출고 설정의 AS 기사 이름 목록. 이름판 자료(people)에 ``as_tech`` 표식으로 싣는다 —
             AS 줄의 이름판은 AS 기사를 먼저 보이고, 시공 줄의 이름판은 AS 기사를 숨긴다(tablet-ship-assign.js).
         separate: 줄에 붙은 별도 시공 판정(``order.shipment_separate``)으로 묶는가 — 출고 화면만 켠다. 끄면 지금과 같다.
+        separate_installers: 출고 설정 '별도 시공' 상자(``normalize_separate_installers`` 결과 ``[{name, kind}]``).
+            ``separate=True`` 일 때만 본다 — 이름판 자료 맨 끝에 설정 차례로 싣고 ``sep``(종류 열쇠)를 붙인다
+            (tablet-ship-assign-sep.js 가 '별도 시공' 묶음으로 그린다). 그날 줄이 없는 이름도 0건으로 싣는다.
 
     Returns:
         {'groups': [{'key', 'unassigned', 'color_index', 'rows': [
                         {'order', 'no', 'is_as', 'as_visit_too', 'units', 'workers': [{'name', 'color_index'}]}]}],
          'people': [{'name', 'count', 'units', 'capacity', 'over', 'off',
-                     'color_index', 'in_settings', 'as_tech'}],
+                     'color_index', 'in_settings', 'as_tech', 'sep'}],
          'total': 줄 수, 'unassigned': 시공자 없는 줄 수}. 별도 시공 묶음(맨 끝)에만 ``'separate': True`` ·
-        ``'units'``(묶음 자수 합)가 붙는다.
+        ``'units'``(묶음 자수 합)가 붙는다. ``as_tech`` · ``sep`` 은 해당하는 사람에게만 싣는다.
     """
     # 설정 시공자(정규화 이름 중복 제거, 설정 순서)
     settings_by_norm: dict[str, dict] = {}
@@ -178,6 +197,11 @@ def build_tablet_day_sheet(
             display_name.setdefault(norm, text)
             _assign(norm)
     tech_only = [n for n in tech_name if n not in settings_by_norm and n not in extra_norms]
+    # 별도 시공 상자(출고 화면만) — 이름판 맨 끝 '별도 시공' 묶음. 그날 줄이 없는 이름도 색 번호를 받아 0건으로 싣는다.
+    sep_people = _separate_people(separate_installers) if separate else {}
+    for norm, (name, _kind) in sep_people.items():
+        display_name.setdefault(norm, name)
+        _assign(norm)
 
     # 묶음 · 줄 · 사람별 합
     count_by_norm: dict[str, int] = {}
@@ -224,7 +248,8 @@ def build_tablet_day_sheet(
         })
 
     people: list[dict] = []
-    for norm in settings_order + extra_norms + tech_only:
+    people_norms = [n for n in settings_order + extra_norms + tech_only if n not in sep_people] + list(sep_people)
+    for norm in people_norms:
         setting = settings_by_norm.get(norm)
         units = round(units_by_norm.get(norm, 0.0), 4)
         capacity = None
@@ -246,6 +271,8 @@ def build_tablet_day_sheet(
         # AS 기사 표식은 해당하는 사람에게만 싣는다(화면 조각에 사람 수만큼 실리는 자료라 false 는 싣지 않는다).
         if setting is None and norm in tech_name:
             people[-1]['as_tech'] = True
+        if norm in sep_people:
+            people[-1]['sep'] = sep_people[norm][1]
 
     return {
         'groups': groups,
