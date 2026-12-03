@@ -27,6 +27,7 @@ window.FomsProdLang = window.FomsProdLang || { t: function (s, v) {
   var SLOT = { part: '재단|엣지|조립|검수', n: '\\d+', x: '\\d+', md: '\\d{1,2}/\\d{1,2}', wd: '[월화수목금토일]', f: '[12]', parts: PI + '(?: · ' + PI + ')*',
     day: '(?:\\S+ )?\\d{1,2}/\\d{1,2} \\([^()]+\\)' };
   var ATTR = ['aria-label', 'title', 'placeholder', 'data-pp-why'];
+  var HUMAN = ['name', 'who', 'names', 'item', 'reason', 'at', 'no'], PLACE = ['다른 사람', '그 사람']; // 서버 lang.HUMAN_SLOTS · PLACEHOLDER_NAMES
   var KO = /[가-힣]/, NB = / /g, cache = { raw: null, words: null, pats: [], memo: {} }, box = null, mo = null;
   function host() { return typeof document.querySelector === 'function' ? document.querySelector('[data-foms-prod-words]') : null; }
   function bare(k) { return k.replace(/\{\w+\}/g, ''); }
@@ -56,7 +57,10 @@ window.FomsProdLang = window.FomsProdLang || { t: function (s, v) {
         return !m ? it : L.t(m[1]) + (m[2] ? ' (' + (find(m[2], false) || m[2]) + ')' : '') + (m[3] ? ' ' + m[3] : '');
       }).join(' · ');
     }
-    return L.t(v.replace(/ 외[  ](\d+)명?$/, ' +$1').replace(/\[([^\[\]]+)\]/g, function (m, b) { return '[' + (find(b, false) || b) + ']'; }));
+    v = v.replace(/ 외[  ](\d+)명?$/, ' +$1');
+    if (HUMAN.indexOf(n) >= 0) { return PLACE.indexOf(v) >= 0 ? L.t(v) : v; } // 사람 글 자리 — 이름이 '취소'여도 그대로
+    v = v.replace(/\[([^\[\]]+)\]/g, function (m, b) { return '[' + (find(b, false) || b) + ']'; });
+    return find(v, true) || v;
   }
   function find(core, split) { // 서버 lang._find 와 같다: 꼭 같은 열쇠 → 자리 꼴 → 문장마다 · ' · ' 조각마다(표에 없는 조각은 그대로)
     var c = cache, i, k, m, v, parts, glue, done;
@@ -81,10 +85,15 @@ window.FomsProdLang = window.FomsProdLang || { t: function (s, v) {
     if (!Object.prototype.hasOwnProperty.call(c.memo, core)) { c.memo[core] = find(core, true); }
     return c.memo[core] === null ? s : String(s).replace(String(s).trim(), c.memo[core]);
   };
+  // 사람이 적은 글 칸(translate="no" — 틀 no_tr · 스크립트 L.raw)은 안을 건너뛴다. L.on() = 영어 화면(표가 있음), L.raw(el) = 영어일 때만 표지
+  L.on = function () { return !!load().words; };
+  L.raw = function (el) { if (el && el.setAttribute && L.on()) { el.setAttribute('translate', 'no'); } return el; };
+  L.name = function (s) { return L.on() ? String(s).replace(/ 외[  ](\d+)명?$/, ' +$1') : s; }; // 표지 칸에 넣는 이름 줄 꼬리(서버 lang.raw_text)
+  function kept(n) { for (n = n && n.nodeType === 3 ? n.parentNode : n; n && n.nodeType === 1; n = n.parentNode) { if (n.getAttribute('translate') === 'no') { return true; } } return false; }
   L.tree = function (el) {
     if (!el || !load().words) { return; }
     if (el.nodeType === 3) { var d = L.text(el.data); if (d !== el.data) { el.data = d; } return; }
-    if (el.nodeType !== 1) { return; }
+    if (el.nodeType !== 1 || el.getAttribute('translate') === 'no') { return; }
     ATTR.forEach(function (a) { var v = el.getAttribute(a); if (v && KO.test(v)) { var d = L.text(v); if (d !== v) { el.setAttribute(a, d); } } });
     for (var c = el.firstChild; c; c = c.nextSibling) { L.tree(c); }
   };
@@ -93,9 +102,10 @@ window.FomsProdLang = window.FomsProdLang || { t: function (s, v) {
     if (b === box) { return; }
     box = b; if (mo) { mo.disconnect(); mo = null; }
     if (!b || !window.MutationObserver) { return; }
+    b = (b.querySelector && b.querySelector('section.foms-prod-home')) || b; // 생산 몸통만(레일 · 메뉴 · 찾기 같은 공용 셸은 범위 밖 — 사람 이름도 있다)
     L.tree(b);
     mo = new MutationObserver(function (list) {
-      list.forEach(function (r) { if (r.type === 'childList') { [].forEach.call(r.addedNodes, L.tree); } else { L.tree(r.target); } });
+      list.forEach(function (r) { if (kept(r.target)) { return; } if (r.type === 'childList') { [].forEach.call(r.addedNodes, L.tree); } else { L.tree(r.target); } });
     });
     mo.observe(b, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ATTR });
   }

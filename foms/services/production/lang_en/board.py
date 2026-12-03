@@ -8,7 +8,8 @@
 도면 판 틀을 단언하는 기존 시험이 많아 원문을 두 번 적지 않으려고). 그래서 열쇠는 **화면에 보이는 꼴 그대로**다:
 
 * 자리 ``{part}`` = 공정 이름(재단 · 엣지 · 조립 · 검수), ``{parts}`` = 공정 이름 줄("엣지 · 조립"), ``{n}`` · ``{x}`` = 수, ``{md}`` = 12/3,
-  ``{wd}`` = 요일, ``{f}`` = 공장 번호. 그 밖 자리(``{name}`` · ``{who}`` · ``{at}`` …)는 아무 글 — 이름은 그대로, 표에 있는 낱말이면 바뀐다.
+  ``{wd}`` = 요일, ``{f}`` = 공장 번호. 사람 글 자리(``{name}`` · ``{who}`` · ``{names}`` · ``{item}`` · ``{reason}`` · ``{at}`` —
+  ``lang.HUMAN_SLOTS``)는 값을 안 바꾼다(이름이 '취소'여도 그대로). 그 밖 아무 글 자리(``{what}`` · ``{why}`` · ``{since}`` …)는 우리 글이라 바꾼다.
 * 두 문장 글 · ' · ' 로 이은 글은 문장 · 조각마다 따로 찾는다(``lang._find``) — 열쇠는 문장 하나씩.
 * 이름 뒤 토씨(이/가 · 은/는 · 으로/로 · 과/와)는 두 꼴을 다 적는다 — 아래 ``<이/가>`` 꼴을 :func:`_both` 가 둘로 편다.
 
@@ -75,7 +76,7 @@ WORDS: dict[str, object] = {
     "같은 색 {n}장": "Same color ×{n}", "색은 도면에서 확인해 주세요": "Check the color on the drawing",
     "도면 {x}": "Drawing {x}", "도면 {no}/{n}": "Drawing {no}/{n}",  # 카드 장 번호(몇째 장) — 날짜 탭 '도면 {x}/{n}'(내려온 수)과 자리 이름으로 가른다
     "도면 {no}/{n} · 생산 기록": "Drawing {no}/{n} · Production note",
-    "{item} · {day} 출고": "{item} · Shipping {day}",  # 크게 보기 머리 작은 글(품목 · 카드 시공일 글 + 출고)
+    "{item} · {day} 출고": "{item} · Shipping {day}", "· {day} 출고": "· Shipping {day}",  # 크게 보기 머리 작은 글(품목 · 카드 시공일 글 + 출고)
     "{name} 도면 {x}/{n} 크게 보기": "{name} · Drawing {x}/{n} · View large",
     "{name} #{x} 작업 시트 열기 · {what}": "{name} #{x} · Open work sheet · {what}",  # {what} = 장 번호(영어 틀은 이미 영어) · '도면 없음'
     "옛 도면으로 {what}": "Old drawing: {what}", "옛 도면은 {what}": "Old drawing: {what}", "옛 도면 {what}": "Old drawing: {what}",
@@ -94,7 +95,6 @@ WORDS: dict[str, object] = {
     "{name} 외 {n} 작업 중": "{name} +{n} · In progress",
     "보류 · {reason}": "On hold · {reason}", "{parts} 미완료": "Not done: {parts}",
     "{name}과 같이": "With {name}", "{name}와 같이": "With {name}", "{name} 완료": "{name} done",
-    "내 작업 · {who}": "Mine · {who}",
     # ── 작업 중 · 내 공정 ─────────────────────────────────────────────
     "· {part} {n}장": ("· {part} {n} drawing", "· {part} {n} drawings"), "{part} {n}장": ("{part} {n} drawing", "{part} {n} drawings"),
     "{part} 미정 {n}장 ›": "{part} · To do {n} ›", "지금 작업 중인 도면이 없어요.": "No drawings in progress now.",
@@ -133,11 +133,13 @@ WORDS: dict[str, object] = {
     "지금: 조립 없음": "Now: No assembly", "지금: 조립 없음 · {name}": "Now: No assembly · {name}",
     "{name} {at}부터 작업 중": "{name} · In progress since {at}",
     "시작 취소": "Cancel start", "담당 바꾸기": "Change owner", "담당 바꾸기 ›": "Change owner ›", "대신 완료": "Mark done for them",
+    "그 사람": "That person",  # 이름을 모를 때 이름 자리에 넣는 우리 글(part_mark_rules — lang.PLACEHOLDER_NAMES)
     "{name} 시작 취소": "Cancel {name}'s start", "누구와 바꿀지": "Who to swap with", "누구에게 줄지": "Who gets it",
     "누구와 담당을 바꿀까요?": "Who should be the new owner?", "누구에게 줄까요?": "Who should get it?", "나 ({name})": "Me ({name})",
     "받을 사람을 불러오는 중…": "Loading people…", "받을 사람을 못 불러왔어요.": "Could not load people.",
     "닫고 다시 눌러 주세요.": "Close and tap again.", "이 도면을 받을 수 있는 다른 사람이 없어요.": "No one else can take this drawing.",
-    "{name} · {at} 작업 중": "{name} · {at} · In progress",
+    "{name} · {since} 작업 중": "{name} · {since} · In progress",  # {since} = '08:10부터' · '어제부터'(우리 글)
+    "{time}부터": "Since {time}",  # 오늘 시작한 때 '08:10부터'(어제 · 날짜는 common 의 꼭 같은 열쇠 · '{md}부터'가 먼저)
     "이 주문 첫 도면이라 제작 시작도 같이 돼요.": "This is the first drawing of this order, so production starts too.",
     "저장하는 중…": "Saving…",
     "모두 완료됐어요.": "All done.", "도면 {n}장이 모두 완료됐어요.": ("The {n} drawing is done.", "All {n} drawings are done."),
@@ -273,6 +275,7 @@ WORDS: dict[str, object] = {
         "{list}<을/를> 누르면 제작 시작도 같이 취소돼요.": "If you tap {list}, the production start is cancelled too.",
         # 창 안내(parts-modal heldSince · ownerNote · parts-crew)
         "{name}<이/가> {at}부터 작업 중인 도면이에요.": "{name} has been working on this since {at}.",
+        "{name}<이/가> 어제부터 작업 중인 도면이에요.": "{name} has been working on this since yesterday.",
         "{name}<이/가> 작업 중인 도면이에요.": "{name} is working on this drawing.",
         "{name}<이/가> 작업 중인 도면이에요": "{name} is working on this drawing",
         "{name}<이/가> 완료한 도면이에요": "{name} marked this done",

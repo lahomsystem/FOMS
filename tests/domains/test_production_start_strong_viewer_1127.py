@@ -181,5 +181,5 @@ def test_source_contract_viewer_copies_card_text_only():
     assert "style" not in fill and "fetch(" not in viewer
     assert len(viewer.splitlines()) <= 300
     scripts = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    assert "foms-production-parts-viewer.js') }}?v=20261129w" in scripts  # 11-29 w: 쓰기 JS 넷(live → ink → touch → pen) 사슬 · 11-29 p: 보기 · 확대 한 핀(확대 [크게] 왼쪽 위 · '원래대로' D2) · 11-29 e: 아래 줄 [도면 수정 요청](G5)
-    assert "foms-production-parts-crew.js') }}?v=20261201c" in scripts
+    assert "foms-production-parts-viewer.js') }}?v=20261203r" in scripts  # 11-29 w: 쓰기 JS 넷(live → ink → touch → pen) 사슬 · 11-29 p: 보기 · 확대 한 핀(확대 [크게] 왼쪽 위 · '원래대로' D2) · 11-29 e: 아래 줄 [도면 수정 요청](G5)
+    assert "foms-production-parts-crew.js') }}?v=20261203r" in scripts

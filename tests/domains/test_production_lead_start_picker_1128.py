@@ -282,5 +282,5 @@ def test_source_wiring_and_limits():
     for f in ("foms-production-parts.js", "foms-production-parts-give.js"):
         assert len((root / "static/js/production" / f).read_text(encoding="utf-8").splitlines()) < 300, f
     scripts = (root / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    for name, pin in (("parts-give", "20261129q"), ("parts", "20261203k")):  # 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195) · 11-29 q: D7 시작 창 '나' 눌린 모습 · D6 ① 일괄 단추  # parts 11-29 d: UI 평가 D7 · D14
+    for name, pin in (("parts-give", "20261203r"), ("parts", "20261203k")):  # 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195) · 11-29 q: D7 시작 창 '나' 눌린 모습 · D6 ① 일괄 단추  # parts 11-29 d: UI 평가 D7 · D14
         assert f"foms-production-{name}.js') }}}}?v={pin}\" defer" in scripts, name
