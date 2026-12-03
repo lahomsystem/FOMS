@@ -1170,3 +1170,13 @@
 .fpc-r.is-cancel .fpc-st b.fph-cx { display: inline-flex; color: var(--fph-danger); font-size: calc(14px * var(--foms-fs, 1)); } /* pc.css .fpc-st b(남색 18px)를 이긴다 */
 .fph-pane__g.is-cancel { margin-top: 10px; }
 
+
+/* ── 폰(600px 아래) 위 줄 도구 묶음(사장님 2026-12-03 폰 사진 "css 틀어짐 모바일 최적화 해") — 한/EN · 소리 단추가 늘어 두 줄이 됐는데
+   단추 키가 제각각(46 · 56 · 30 · 56)이라 들쭉날쭉했다. 첫 줄 = 받은 시각 · 한/EN · 소리, 둘째 줄 = 글자 손잡이 · [다시 받기](오른쪽 끝).
+   단추 키는 44px 로 맞춘다(폰은 공장 장갑 기준 밖). 받은 시각 글은 60px 로 쳐서(글꼴과 상관없는 값) 글자 손잡이가 늘 둘째 줄로 간다. ── */
+@media (max-width: 599.98px) {
+  .foms-prod-home__tools { gap: 8px; }
+  .foms-prod-home__tools .foms-prod-home__btn { min-height: 44px; padding: 0 12px; }
+  .foms-prod-home__tools .foms-prod-home__sync { flex: 1 1 60px; min-width: 60px; }
+  .foms-prod-home__tools .foms-prod-home__btn[data-foms-home-reload] { margin-left: auto; }
+}
