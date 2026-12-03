@@ -343,6 +343,7 @@ ACTION_LABELS: dict[str, str] = {
     "USER_PASSWORD_RESET": "비밀번호 재설정",
     "USER_BOOTSTRAP": "최초 관리자 생성",
     "RESET_REQUEST_HANDLE": "재설정 요청 처리",
+    "PRODUCTION_LANG_CHANGED": "생산 화면 언어 변경(본인)",  # 위 줄 [한 | EN](설계서 2026-12-03 영어 보기 §4-5) — 관리자가 바꾸면 USER_UPDATE
     # --- 외부 협력사(PARTNER-02) ---
     "PARTNER_ORDER_CREATED": "협력사 주문 등록",
     "PARTNER_DRAWING_APPROVED": "협력사 도면 확인(이대로 제작)",

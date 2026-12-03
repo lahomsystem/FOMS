@@ -43,6 +43,10 @@ from foms.services.production.factory_constants import (
     stored_production_factory,
 )
 from foms.services.production import mark_crew
+from foms.services.production.lang import EN as LANG_EN
+from foms.services.production.lang import KO as LANG_KO
+from foms.services.production.lang import column_value as lang_column_value
+from foms.services.production.lang import normalize_lang, stored_lang
 from foms.services.production.part_mark_rules import subject_particle
 from foms.services.production.part_constants import (
     PRODUCTION_PART_DEFS,
@@ -218,10 +222,12 @@ def _merge_audit_detail(additional_data: object, detail: dict | None) -> dict | 
 # production_part 는 첫 파트를 같이 적는 사본이라 따로 감사하지 않는다 — 설계서 2026-11-23 §8-6). 반장은 '승인 때 고친 것' 5.
 _AUDITED_USER_FIELDS = ('username', 'role', 'team', 'is_active', 'sender_phone',
                         'channel_drawing_group_id', 'production_parts', 'production_lead', 'production_factory',
-                        'production_pen_write', 'production_pen_first')
-#: 감사 글에서 사람 말로 적는 칸(그 밖 칸은 ``field from→to`` 그대로). 공장은 설계서 2026-11-23 §6-2 · §8-6, 펜 기록 둘은 2026-11-28 §4-2.
+                        'production_pen_write', 'production_pen_first', 'production_lang')
+#: 감사 글에서 사람 말로 적는 칸(그 밖 칸은 ``field from→to`` 그대로). 공장은 설계서 2026-11-23 §6-2 · §8-6, 펜 기록 둘은 2026-11-28 §4-2,
+#: 생산 화면 언어는 2026-12-03 영어 보기 §4-5(감사 글은 늘 한글 — '한글 → 영어').
 _AUDIT_FIELD_LABELS = {'production_parts': '생산 파트', 'production_lead': '반장', 'production_factory': '공장',
-                       'production_pen_write': '펜 기록 쓰기', 'production_pen_first': '생산 기록 먼저 보기'}
+                       'production_pen_write': '펜 기록 쓰기', 'production_pen_first': '생산 기록 먼저 보기',
+                       'production_lang': '생산 화면 언어'}
 #: 펜 기록 칸 둘(체크칸 이름 = 사용자 칸 이름). 켬 · 끔으로 감사한다(NULL = 끔 — 헛바뀜 없게).
 _PEN_FIELDS = ('production_pen_write', 'production_pen_first')
 
@@ -242,6 +248,7 @@ def _user_audit_snapshot(user):
     snapshot['production_factory'] = stored_production_factory(user)  # NULL = 1공장(헛바뀜 없게 1 · 2 로)
     for field in _PEN_FIELDS:  # NULL = 끔(반장과 같은 까닭)
         snapshot[field] = getattr(user, field, None) is True
+    snapshot['production_lang'] = stored_lang(user)  # 'en' 또는 None(= 한글 — 'ko' · 모르는 값도 한글이라 헛바뀜 없게)
     return snapshot
 
 
@@ -258,6 +265,8 @@ def _format_audit_value(value, field=None):
         return factory_label(value)
     if field in _PEN_FIELDS:  # "펜 기록 쓰기 끔 → 켬"
         return '켬' if value is True else '끔'
+    if field == 'production_lang':  # "생산 화면 언어 한글 → 영어"
+        return '영어' if value == LANG_EN else '한글'
     if value is None or value == '' or value == []:
         return '미지정'
     if field == 'production_parts':
@@ -841,6 +850,20 @@ def _pen_flags_from_form(team: str | None, role: str | None, user: Any = None) -
     return pen_flag_for(team, role, checked[0]), pen_flag_for(team, role, checked[1])
 
 
+def _production_lang_from_form(user: Any = None) -> str | None:
+    """폼의 '생산 화면 언어' 고르기 → 저장할 칸(설계서 2026-12-03 영어 보기 §4-5). 'en' 만 적고 한글은 비운다(NULL = 한글).
+
+    고르기는 스위치(``FOMS_PRODUCTION_LANG``)가 켜졌을 때만 화면에 있다. 칸이 없으면(스위치 꺼짐 · 배포 전에 열어 둔 화면) 고른 것이 아니라
+    칸이 없는 것이라 지금 값을 지킨다(펜 기록 칸과 같은 수). 새 계정(``user`` None)은 한글. 모르는 값은 한글로 본다.
+
+    :param user: 고치는 :class:`~models.User`(추가면 None).
+    :return: ``'en'`` 또는 None.
+    """
+    if 'production_lang' not in request.form:
+        return stored_lang(user)
+    return lang_column_value(normalize_lang(request.form.get('production_lang')) or LANG_KO)
+
+
 def _production_factory_from_form(team: str | None) -> int | None:
     """폼의 '공장' 고르기 → 저장할 계정 공장(설계서 2026-11-23 §6-2 · §8-6). 2공장만 적고 1공장 · 다른 팀은 비운다(NULL = 1공장).
 
@@ -1036,6 +1059,7 @@ def add_user():
                 production_factory=production_factory,
                 production_pen_write=pen_write,
                 production_pen_first=pen_first,
+                production_lang=_production_lang_from_form(),  # 생산 화면 언어(스위치가 켜졌을 때만 고르기 칸)
                 is_active=True
             )
             set_strong_password(new_user, password)
@@ -1161,6 +1185,7 @@ def edit_user(user_id):
             # 펜 기록 칸 둘(생산팀 · 관리자만 — 팀 · 역할을 바꾸면 같이 비움, 칸이 화면에 없으면 지금 값)
             user.production_pen_write, user.production_pen_first = _pen_flags_from_form(team, role, user)
             user.production_factory = production_factory  # 공장(2공장만 적음, 생산팀만 — 설계서 2026-11-23 §6-2)
+            user.production_lang = _production_lang_from_form(user)  # 생산 화면 언어(칸이 화면에 없으면 지금 값 — 2026-12-03 §4-5)
             user.is_active = is_active
             # SHARE-SMS(D2): 개인 발신번호 — 숫자만 격납(하이픈 제거), 빈 값은 NULL(대표번호 폴백).
             sender_phone_raw = (request.form.get('sender_phone') or '').strip()

@@ -1130,6 +1130,11 @@
       "policy_id": "PRODUCTION_EDIT",
       "rule": "/api/production/drawing-notes"
     },
+    "production_lang.api_production_lang": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_SELF",
+      "rule": "/api/production/lang"
+    },
     "production_part_marks.api_part_mark": {
       "mode": "guard",
       "policy_id": "PRODUCTION_PART_MARK",

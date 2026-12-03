@@ -409,6 +409,13 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
 
     app.register_blueprint(erp_orders_production_defects_bp)
 
+    # --- Lane: 생산 화면 언어 [한 | EN] 본인 저장(JSON — POST /api/production/lang, 설계서 2026-12-03-production-english §4-5).
+    # 스위치 FOMS_PRODUCTION_LANG 이 꺼지면 404. 쓰기는 CSRF · 정책 ACCOUNT_SELF(로그인한 본인 — 처리기가 생산 화면을 볼 수 있는 계정으로
+    # 더 좁히고 늘 자기 계정 행만 바꾼다). 경로가 고유해 shadowing 이 없고 규약대로 **뒤에만** 덧붙인다.
+    from foms.api.production import production_lang_bp
+
+    app.register_blueprint(production_lang_bp)
+
     return BlueprintBindings(
         get_user_by_id=get_user_by_id,
         register_realtime_socketio_handlers=register_realtime_socketio_handlers,
