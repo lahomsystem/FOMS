@@ -37,10 +37,11 @@ from foms.services.shipment_dashboard_helpers import (
     visible_spec_units,
 )
 from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet, pc_card_rows
-from foms.services.shipment.separate_install import judge_order, known_names, separate_map
+from foms.services.shipment.separate_install import judge_order, known_names, separate_map, sheet_item_marks
 from foms.services.erp_shipment_settings import (
     load_erp_shipment_settings,
     normalize_erp_shipment_workers,
+    normalize_separate_installers,
 )
 from foms.services.common.dashboard_cache import (
     TTL_PANEL_ROWS,
@@ -761,6 +762,8 @@ def erp_shipment_dashboard():
         build_tablet_day_sheet(
             rows, worker_settings, selected_date if use_single_day else None,
             as_technicians=settings.get('as_technicians'), separate=True,
+            # 이름판 '별도 시공' 묶음(설계서 2026-12-03-separate-install-count §8.1 '이름판') — 별도 상자 이름에 sep 표식.
+            separate_installers=normalize_separate_installers(settings.get('separate_installers')),
         )
         if wants_wide_viewport_surfaces() or not mobile_v2_active or not ship_omit_pc_table
         else None
@@ -916,8 +919,12 @@ def erp_shipment_tablet_sheet(order_id):
     sheet_items = visible_items_for_dates(order, target_date=target_date or None)
     sheet_units = order_spec_units(order, target_date=target_date or None)
     sheet_sep = judge_order(order, target_date or None, separate_map(load_erp_shipment_settings()), items=sheet_items)
-    units_note = (f"(우리 {sheet_units - sheet_sep.separate_units:.1f} · 별도 {sheet_sep.separate_units:.1f})"
-                  if sheet_sep.split_units and not row_is_as(order) else '')
+    # 같이 든 주문(우리 + 별도 이름)이면 품목마다 [별도 시공] 켜기 자료(설계서 §6 안 A · §8.1 '세부 창') — 그 밖 None.
+    # 그날 품목을 전부 켜 별도 묶음으로 옮긴 줄도 "(우리 0.0 · 별도 n)"으로 적는다(켜기 JS 가 다시 그리는 글과 같은 셈).
+    sep_marks = sheet_item_marks(sd, sheet_items, sheet_sep, is_as=row_is_as(order))
+    sep_units = sep_marks['separate_units'] if sep_marks else (sheet_sep.separate_units if sheet_sep.split_units else 0.0)
+    units_note = (f"(우리 {sheet_units - sep_units:.1f} · 별도 {sep_units:.1f})"
+                  if sep_units > 0 and not row_is_as(order) else '')
 
     response = make_response(render_template(
         'shipment/partials/tablet_sheet.html',
@@ -925,6 +932,9 @@ def erp_shipment_tablet_sheet(order_id):
         customer_name=order.customer_name or '-',
         units=f"{sheet_units:.1f}",
         units_note=units_note,
+        sep_marks=sep_marks,
+        # 남은 자수에서 빼는 자수(우리 품목만) — 같이 든 주문 품목 칸 아래 줄.
+        our_units=f"{max(sheet_units - sep_units, 0.0):.1f}",
         phone_digits=''.join(ch for ch in first_phone if ch.isdigit()),
         items=sheet_items,
         workers=current_workers,

@@ -12,7 +12,7 @@
  * 여기 CHAIN 이나 dashboard_main.html 에 둔다(tests/contracts/test_shell_fragment_script_parity.py 가 강제).
  */
 (function () {
-  var SHIP_JS_V = '20261203a';
+  var SHIP_JS_V = '20261203b';
   var CHAIN = [
     '/static/js/shipment/image-export.js?v=' + SHIP_JS_V,
     '/static/js/shipment/dashboard-columns.js?v=' + SHIP_JS_V,
@@ -24,16 +24,21 @@
     '/static/js/shipment/partner-request-board.js?v=20261112a',
     // 태블릿 가로 위 줄 [협력사 희망 N] — 같은 판을 위에서 내려오는 서랍으로 여닫기(§14.8) — 문서 위임 싱글턴.
     '/static/js/shipment/tablet-prb-drop.js?v=20261112a',
+    // 이름판 '별도 시공' 묶음(설계서 2026-12-03-separate-install-count §8.1) — 아래 이름판이 부른다(그 파일 300줄 래칫으로 뗐다).
+    '/static/js/shipment/tablet-ship-assign-sep.js?v=20261203b',
     // 태블릿 가로 하루치 출고표 시공자 칸 이름판(설계서 tablet-production-ui §14.3) — 문서 위임 싱글턴.
-    '/static/js/shipment/tablet-ship-assign.js?v=20261123b',
+    '/static/js/shipment/tablet-ship-assign.js?v=20261203b',
     // 태블릿 가로 왼쪽 '날짜별 남은 자수' 띠 여닫기(열림 기억) — 문서 위임 싱글턴.
     '/static/js/shipment/tablet-ship-capstrip.js?v=20261111a',
     // 태블릿 가로 위 줄 날짜 버튼 띠 넘기기 · 돋보기 · [더보기] 여닫기(§14.10 P14-8) — 문서 위임 싱글턴.
     '/static/js/shipment/tablet-ship-datebar.js?v=20261112c',
     // 태블릿 가로 줄 누름 세부정보 서랍 보조(시간 단추 · AS 탭 기록 불러 붙이기, §14.3 P14-4) — 문서 위임 싱글턴.
     '/static/js/shipment/tablet-ship-sheet.js?v=20261111a',
+    // 세부 창 품목 [별도 시공] 켜기 · 값 모으기(설계서 2026-12-03-separate-install-count §6 안 A) — 아래 PC 세부 창이 저장 때 부르고,
+    // 태블릿 서랍 [저장]은 이 파일이 먼저 받아 표시만 저장한 뒤 지금 저장 길로 넘긴다. 문서 위임 싱글턴.
+    '/static/js/shipment/ship-sep-items.js?v=20261203b',
     // PC(마우스) 표 줄 누름 세부 창(설계서 2026-11-23-pc-shipment-card-table §4.2) — 문서 위임 싱글턴. 시간 단추는 위 파일이 맡는다.
-    '/static/js/shipment/pc-ship-sheet.js?v=20261123a',
+    '/static/js/shipment/pc-ship-sheet.js?v=20261203b',
     // 출고 패킹 서랍(카드 [data-foms-packing-trigger]) — 예전엔 온전한 페이지(dashboard.html scripts 블록)만 실어
     // 다른 탭에서 셸 스왑으로 들어오면 단추가 죽었다(2026-11-18). 시공 탭 '출발 전 자재 확인'
     // (construction/partials/dashboard_body.html)과 같은 파일 · 같은 핀 — 둘 다 실려도 __FOMS_PACKING_BOUND 가 두 번째 실행을 막는다.

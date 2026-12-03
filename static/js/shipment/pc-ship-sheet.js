@@ -4,6 +4,8 @@
  * 태블릿(손가락)은 tablet-side-sheet.js 가 맡는다 — 여기는 PC(마우스) 문지기만.
  * 본문 = /erp/shipment/tablet-sheet/<id> 조각(.foms-ship-sheet). 시간 단추는 tablet-ship-sheet.js 가 그대로 받는다.
  * 저장은 construction_time 만 보낸다 — 현장 메모(site_extra)는 PC 표가 여러 줄 · 색을 가지므로 보내지 않는다.
+ * 같이 든 주문의 품목 [별도 시공] 표시가 바뀌었으면 separate_items 를 같은 요청에 싣는다(값 모으기 = ship-sep-items.js,
+ * 설계서 2026-12-03-separate-install-count §6 안 A · §8.1 '세부 창').
  */
 (function () {
   'use strict';
@@ -196,6 +198,8 @@
     var orderId = btn.getAttribute('data-order-id');
     var timeInput = body().querySelector('[data-tablet-assign-time]');
     var payload = { construction_time: timeInput ? timeInput.value.trim() : '' };
+    var sepItems = window.FomsShipSepItems ? window.FomsShipSepItems.collect(body()) : null;
+    if (sepItems) payload.separate_items = sepItems;
     btn.disabled = true;
     try {
       var res = await fetch('/api/erp/shipment/update/' + encodeURIComponent(orderId), {

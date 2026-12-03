@@ -505,17 +505,20 @@ def _should_auto_regress_to_received(order: Order, had_measurement_date: bool) -
     return True
 
 
-# shipment 하위 AS 서버 전용 키 — 폼은 렌더하지 않고 AS 전용 API 만 쓴다.
-_AS_SERVER_OWNED_SHIPMENT_KEYS = (
+# shipment 하위 서버 전용 키 — 폼은 렌더하지 않고 전용 API 만 쓴다(처음엔 AS 키뿐이라 이름이 AS 였다).
+_SHIPMENT_SERVER_OWNED_KEYS = (
     'as_billing', 'as_log',
     # 영업 전달 배정 3키(스펙 2026-09-09 §2.3) — AS 전달 API 만 쓴다. 폼이 stale
     # shipment 스냅샷으로 되쓰면 방금 만든 배정·택배 전환이 통째로 사라진다.
     'sales_delivery_link', 'sales_delivery_method', 'sales_delivery_parcel',
+    # '별도 시공' 품목 표시(설계서 2026-12-03-separate-install-count §6 안 A) — 출고 세부 창 [저장]
+    # (/api/erp/shipment/update)만 쓴다. 폼이 연 순간의 shipment 사본을 되실어 보내면 그사이 켠 표시가 되돌아간다.
+    'separate_items',
 )
 
 
 def _force_preserve_as_server_state(old_sd: dict, structured_data: dict) -> None:
-    """shipment 의 AS 서버 전용 키(as_billing·as_log·sales_delivery_*)를 DB 값으로 강제.
+    """shipment 의 서버 전용 키(as_billing·as_log·sales_delivery_*·separate_items)를 DB 값으로 강제.
 
     폼 JS 는 shipment 를 페이지 로드 시점 스냅샷에서 통째로 복사해 보낸다. deep-merge 는
     dict 만 병합하고 나머지는 incoming 으로 교체하므로 두 키 모두 stale 스냅샷에 진다 —
@@ -532,7 +535,7 @@ def _force_preserve_as_server_state(old_sd: dict, structured_data: dict) -> None
     old_shipment = old_sd.get('shipment')
     if not isinstance(old_shipment, dict):
         old_shipment = {}
-    for key in _AS_SERVER_OWNED_SHIPMENT_KEYS:
+    for key in _SHIPMENT_SERVER_OWNED_KEYS:
         old_value = old_shipment.get(key)
         # dict/list 뿐 아니라 스칼라(예: sales_delivery_method='parcel')도 보존한다 —
         # 컨테이너만 보존하면 문자열 서버 전용 키가 폼 저장마다 조용히 지워진다.
