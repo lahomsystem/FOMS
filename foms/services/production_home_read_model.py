@@ -24,8 +24,10 @@ from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.production.change_more import attach_change_lines
 from foms.services.production.drawing_arrival import LATE as DEADLINE_LATE
 from foms.services.production.drawing_arrival import arrival_line, attach_drawing_arrival
+from foms.services.production.home_day import _day_count, _parse_date, production_home_day, production_home_day_plain
 from foms.services.production.home_scope import production_home_mine_only
 from foms.services.production.lang import EN, KO, t
+from foms.services.production.lang_tabs import localize_rows, localize_step_queues
 from foms.services.production.part_card_state import order_block
 from foms.services.production.separate_rows import split_separate
 from foms.services.production.ship_dates import (
@@ -54,7 +56,6 @@ PRODUCTION_HOME_STEP_DEFS: tuple[tuple[str, str], ...] = (
     ("inspect", "검수"),
 )
 
-_WEEKDAY_KO = '월화수목금토일'
 _DRAWING_STAGES = ('DRAWING', '도면')
 _CONFIRM_STAGES = ('CONFIRM', '고객컨펌')
 _PRODUCTION_STAGES = ('PRODUCTION', '생산')
@@ -137,43 +138,6 @@ def production_home_stage(
     return (raw_stage or '-'), '', 'wait'
 
 
-def _parse_date(value: Any) -> datetime.date | None:
-    if isinstance(value, datetime.date):
-        return value
-    text = str(value or '').strip()[:10]
-    if not text:
-        return None
-    try:
-        return datetime.date.fromisoformat(text)
-    except ValueError:
-        return None
-
-
-def production_home_day(construction_date: Any, today: datetime.date, lang: str = KO) -> dict[str, Any]:
-    """날짜 머리줄 — ``{key, label, sub, is_today}``. 시공일이 없으면 맨 뒤 '시공일 없음'. 숫자는 두 말이 같고 낱말만 ``lang``(답 256)."""
-    day = _parse_date(construction_date)
-    if day is None:
-        return {'key': 'none', 'label': t('시공일 없음', lang), 'sub': '', 'is_today': False}
-    md, delta = f"{day.month}/{day.day} ({t(_WEEKDAY_KO[day.weekday()], lang)})", (day - today).days
-    if delta in (0, 1):
-        return {'key': day.isoformat(), 'label': f"{_day_count(day, today, lang)} {md}", 'sub': '', 'is_today': delta == 0}
-    return {'key': day.isoformat(), 'label': md, 'sub': _day_count(day, today, lang), 'is_today': False}
-
-
-def _day_count(day: datetime.date, today: datetime.date, lang: str = KO) -> str:
-    """남은 날 글(달력 날) — '오늘' · '내일' · 'D-n' · 'n일 지남'. 시공일 표(:func:`production_home_day`) · 상차일 표가 같이 쓴다."""
-    delta = (day - today).days
-    if delta in (0, 1):
-        return t('오늘' if delta == 0 else '내일', lang)
-    return f"D-{delta}" if delta > 0 else t('{n}일 지남', lang, n=-delta)
-
-
-def production_home_day_plain(day: Any, today: datetime.date, lang: str = KO) -> str:
-    """남은 날(오늘 · 내일)을 뺀 시공일 표 글 '11/30 (월)' — 지방 상차 주문의 시공일 표. 날이 없으면 ''."""
-    head = production_home_day(day, today, lang)
-    return '' if head['key'] == 'none' else head['label'].removeprefix(t('오늘', lang) + ' ').removeprefix(t('내일', lang) + ' ')
-
-
 def _load_mark(mark: dict[str, Any], load: datetime.date, build: Any, today: datetime.date) -> dict[str, Any]:
     """상차 예정일이 적힌 지방 주문의 상차일 표 — 남은 날을 상차일로 센다(사장님 2026-11-27 "상차일 기준으로 바꾸기" ·
     "지방은 무조건 상차일 기준": 상차일이 시공일보다 늦어 시공일 장에 선 주문도). ``sub`` = 남은 날 글, ``state`` = 표 색
@@ -235,8 +199,7 @@ def production_home_groups(
       설계서 2026-11-22-production-drawing-arrival-upgrade §5-6).
     """
     today = today or get_today_kst()
-    if lang == EN:  # 영어 계정 — 줄은 영어 사본(원래 행 그대로, 설계서 2026-12-03 §4-3). 늦게 읽어 서로 부르는 고리를 피한다
-        from foms.services.production.lang_tabs import localize_rows  # noqa: PLC0415
+    if lang == EN:  # 영어 계정 — 줄은 영어 사본(원래 행 그대로, 설계서 2026-12-03 §4-3)
         rows = localize_rows(rows, today)
     cutoff = today - datetime.timedelta(days=PRODUCTION_HOME_PAST_DAYS)
     groups: list[dict[str, Any]] = []
@@ -374,8 +337,7 @@ def production_home_step_queues(rows: list[dict[str, Any]], today: datetime.date
         q['incoming_label'] = '제작 대기' if prev is None else f"{prev['label']} 중"
         prev = q
     out = {'queues': queues, 'waiting': len(waiting_rows), 'finished': finished, 'deadline_missed': missed}
-    if lang == EN:  # 영어 계정만 — 그릴 줄을 영어 사본으로(원래 행 그대로, 설계서 2026-12-03 §4-3). 늦게 읽어 서로 부르는 고리를 피한다
-        from foms.services.production.lang_tabs import localize_step_queues  # noqa: PLC0415
+    if lang == EN:  # 영어 계정만 — 그릴 줄을 영어 사본으로(원래 행 그대로, 설계서 2026-12-03 §4-3)
         localize_step_queues(out, today)
     return out
 

@@ -11,34 +11,24 @@
 
 바꾸지 않는 칸(판정 · 화면 틀이 ``T()`` 로 바꾼다): ``home_stage`` · ``ship_mark.k`` · 띠 ``tags[].w`` · ``notice.k`` · ``notice.sub`` ·
 ``dw_blocker.label`` · ``by_parts[].label``. 단계 큰 글은 영어일 때만 있는 칸 ``stage_text`` 에 싣는다(화면 틀이 먼저 본다).
-2공장 그림 칸(``fac_*`` — 공장 이름 칩)은 아직 한글이다(다음 조각).
+2공장 그림 칸(``fac_*`` — 공장 이름 칩)은 아직 한글이다(다음 조각). 줄 하나의 사본 글(:func:`localize_row` · :func:`stage_words`)은
+``lang_row`` 에 있다(탭 사본 ``lang_tabs`` 와 같이 쓰고, 읽기 모델이 맨 위에서 부를 수 있게 이 파일의 띠 · 장 몫과 갈랐다).
 """
 
 from __future__ import annotations
 
 import datetime
-import re
 from typing import Any, Iterable, Optional
 
-from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
-from foms.services.production.change_more import change_head, change_more
-from foms.services.production.drawing_arrival import NO_DATE_WAIT_HEAD, arrival_line, drawing_people, wait_head_for_day
-from foms.services.production.item_cancel_tag import cancel_short, cancel_tag, line_alerts
+from foms.services.production.drawing_arrival import NO_DATE_WAIT_HEAD, arrival_line, wait_head_for_day
 from foms.services.production.lang import EN, t
+from foms.services.production.lang_row import STAGE_TAILS, localize_row, rel_words, stage_words
 from foms.services.production.part_holders import attach_part_holders
-from foms.services.production.pc_view import late_of
 from foms.services.production.ship_dates import PANE_NONE
 from foms.services.production_home_days import bucket_words, ship_head_parts, ship_head_text
-from foms.services.production_home_read_model import production_home_day, production_home_day_plain
 
 #: 장 안 줄 묶음(그리는 차례와 상관없이 모두).
 ROW_GROUPS = ('wait_rows', 'make_rows', 'elsewhere_rows', 'done_rows', 'notice_rows', 'cancel_rows')
-#: 단계 큰 글 가운데 공정 이름이 앞에 붙는 꼴(``production_home_stage`` · ``part_holders.stage_none``).
-STAGE_TAILS = (' 작업 중', ' 미정')
-#: 지방 상차 표의 남은 날 말('3일 지남' — ``production_home_read_model._day_count`` 가 만든 꼴).
-_PAST_RE = re.compile(r'^(\d+)일 지남$')
-_NO_ITEM = '품목 없음'
-NBSP = ' '
 
 
 def localize_date(days: Optional[dict[str, Any]], pane: Optional[dict[str, Any]], marks: Optional[list[Any]],
@@ -88,63 +78,6 @@ def localize_pane_rows(pane: dict[str, Any], marks: Optional[list[Any]], today: 
         for row in copies:
             row['stage_text'] = stage_words(row.get('stage_none') or row.get('home_stage') or '')
         pane[group] = copies
-
-
-def localize_row(row: dict[str, Any], today: datetime.date) -> dict[str, Any]:
-    """줄 사본 하나의 화면 글을 영어로(제자리). 사람이 적은 글(이름 · 품목 · 규격 · 색 · 메모)은 그대로다(설계서 §2-2)."""
-    build = row.get('build_day')
-    head = production_home_day(build, today, EN)
-    row.update(day_label=head['label'], day_sub=head['sub'], day_is_today=head['is_today'],
-               day_past=isinstance(build, datetime.date) and build < today)
-    if (row.get('ship_mark') or {}).get('sub'):
-        row['ship_mark'] = _load_mark_words(row['ship_mark'], build, today)
-    if 'pc_late' in row:
-        row['pc_late'] = late_of(row, today, EN)
-    if row.get('item_cancel_names') is not None:
-        row['item_cancel_tag'] = cancel_tag(row['item_cancel_names'], EN)
-        row['item_cancel_short'] = cancel_short(row['item_cancel_names'], EN)
-    if row.get('has_changes'):
-        shown = line_alerts(row, row.get('home_alerts') or [])
-        row['change_head'], row['change_more'] = change_head(shown, '', EN), change_more(shown, EN)
-    if 'drawing_label' in row:
-        count = len(resolve_final_drawing_files(row.get('structured_data') or {}))
-        row['drawing_label'] = t('도면 {n}장', EN, n=count) if count else t('도면 없음', EN)
-    if row.get('v3_product_label') == _NO_ITEM:
-        row['v3_product_label'] = t(_NO_ITEM, EN)
-    if 'dw_people' in row:
-        row['dw_people'] = drawing_people(row.get('structured_data') or {}, row.get('manager_name'), EN)
-    return row
-
-
-def stage_words(stage: str) -> str:
-    """단계 큰 글 → 영어 — '재단 작업 중' → 'Cutting in progress' · '조립 미정' → 'Assembly · To do', 그 밖은 표 그대로(이미 영어면 그대로).
-
-    128px 단계 칸에서 끝 낱말 하나만 다음 줄로 넘어가지 않게(한글 '작업&nbsp;중'과 같은 수) 끝 두 낱말 · ' · ' 앞을 안 꺾이는 빈칸으로 잇는다
-    ("Cutting · / To do" · "Cutting / in progress").
-    """
-    text = t(stage, EN)
-    for tail in STAGE_TAILS:
-        if stage.endswith(tail):
-            text = t('{part}' + tail, EN, part=t(stage[:-len(tail)], EN))
-            break
-    text = text.replace(' · ', NBSP + '· ')
-    head, _sep, last = text.rpartition(' ')
-    return f"{head}{NBSP}{last}" if head and NBSP not in last else text
-
-
-def rel_words(word: str) -> str:
-    """지방 상차 표의 남은 날 말(한글 — '오늘' · '내일' · 'D-3' · '3일 지남') → 영어. 'D-n' 은 그대로."""
-    past = _PAST_RE.match(word or '')
-    if past:
-        return t('{n}일 지남', EN, n=int(past.group(1)))
-    return t(word, EN)
-
-
-def _load_mark_words(mark: dict[str, Any], build: Any, today: datetime.date) -> dict[str, Any]:
-    """지방 상차 표 사본 — 남은 날 말 · 시공일 표 글만 영어(``production_home_read_model._load_mark`` 와 같은 갈래). 날 숫자 · 색은 그대로."""
-    md = (production_home_day(build, today, EN)['label'] if mark.get('state') and build
-          else production_home_day_plain(build, today, EN))
-    return {**mark, 'sub': rel_words(str(mark.get('sub') or '')), 'build_md': md}
 
 
 def iter_rows(pane: dict[str, Any]) -> Iterable[dict[str, Any]]:
