@@ -27,6 +27,8 @@ from foms.services.orders.team_labels import team_label
 from foms.services.production.change_more import attach_change_lines
 from foms.services.production.item_cancel_tag import line_alerts
 from foms.services.production.lang import EN, KO, t
+from foms.services.production.lang_reply import detail_words
+from foms.services.production.lang_tabs import localize_changes_rows, localize_inbox
 from foms.services.production_home_read_model import production_home_inbox
 
 __all__ = [
@@ -113,7 +115,6 @@ def _lines(alerts: list[dict[str, Any]], people: dict[int, tuple[str, str]], now
     for a in alerts:
         memo = "" if a.get("kind") == "construction_date" else str(a.get("detail") or "").strip()
         if lang == EN and memo:  # 우리가 정한 조각만 영어(메모 · 사유 본문 · 품목 · 공장 이름 그대로, 설계서 2026-12-03 §2-2)
-            from foms.services.production.lang_tabs import detail_words  # noqa: PLC0415 — 첫 화면 읽기 모델과 서로 부르는 고리를 피한다
             memo = detail_words(memo, a.get("kind"))
         m = " · ".join(part for part in (_by_text(a, people, now, lang), memo) if part)
         out.append({**a, "m": m})
@@ -149,7 +150,6 @@ def production_home_changes_view(
     """
     now = now or now_utc_naive()
     if lang == EN:
-        from foms.services.production.lang_tabs import localize_changes_rows, localize_inbox  # noqa: PLC0415
         rows = localize_changes_rows(rows)
     inbox = production_home_inbox(rows, tombstones)
     if lang == EN:

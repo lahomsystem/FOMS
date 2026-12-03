@@ -25,9 +25,9 @@ from foms.services.production.ship_dates import (
     PANE_LATER, PANE_NONE, PANE_PAST, PANE_RECENT, SHIP_LOAD, STRIP_DAYS, pane_key, pane_slots, row_due,
 )
 from foms.services.production.steps import PRODUCTION_FINISHED_STAGE
+from foms.services.production.home_day import _WEEKDAY_KO
 from foms.services.production_home_read_model import (
     PRODUCTION_HOME_PAST_DAYS,
-    _WEEKDAY_KO,
     production_home_day,
     production_home_day_plain,
 )

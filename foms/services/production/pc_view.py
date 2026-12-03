@@ -20,7 +20,7 @@ from foms.services.feature_flags import pointer_hint
 from foms.services.production.change_more import attach_change_lines
 from foms.services.orders.construction_dates import all_construction_dates
 from foms.services.production.home_step_panel import _hold_reason, _prev_line, _run_start_text
-from foms.services.production.late_rule import production_late_view
+from foms.services.production.late_rule import late_of
 from foms.services.production.part_access import VIEW_NONE, part_view_mode, steps_lock
 from foms.services.production.part_holders import attach_part_holders
 from foms.services.production.ship_dates import build_day, row_due, wish_text
@@ -194,13 +194,6 @@ def _prev_parts(row: dict[str, Any]) -> dict[str, str] | None:
     line = _prev_line(row.get('structured_data') or {}, key, row.get('run_started_at'))
     head, _, meta = line.partition(' · ')
     return {'head': head, 'meta': meta or '기록 없음'}
-
-
-def late_of(row: dict[str, Any], today: datetime.date, lang: str = 'ko') -> dict[str, Any]:
-    """늦음 표 ``{level, line, tip}`` — 행의 기준 출고일(``row_due``)로(없으면 모두 빈 값). PC 줄 · 태블릿 · 폰 날짜 줄이 같은 값을 쓴다.
-    ``lang`` = ``line`` 의 언어(영어 계정 태블릿 날짜 줄 — ``lang_date``, 설계서 2026-12-03 §4-3)."""
-    day = row_due(row)
-    return production_late_view(row, today, due=day, lang=lang) if day else {'level': None, 'line': '', 'tip': ''}
 
 
 def attach_late_rows(rows: list[dict[str, Any]], today: datetime.date) -> None:

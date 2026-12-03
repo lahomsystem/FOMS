@@ -39,6 +39,7 @@ from foms.services.files.list_thumb import list_thumb_url
 from foms.services.production.defect_board import DEFECTS_TAB, LIST_CAP, REASON_KEYS, WINDOW_DAYS, board_on, can_resolve, tag_on
 from foms.services.production.factory_constants import DEFAULT_FACTORY, factory_label
 from foms.services.production.lang import EN, KO, t
+from foms.services.production.lang_tabs import localize_tab_row
 from foms.services.production.home_scope import production_home_mine_only
 from foms.services.production.part_access import user_factory
 from foms.services.production_change_alerts import PROD_STAGES
@@ -196,7 +197,6 @@ def board(db: Any, rows: list[dict[str, Any]], today: datetime.date, *, viewer: 
 
 def _localize_lines(lines: list[dict[str, Any]], today: datetime.date) -> None:
     """영어 줄 — 첫 화면 행(시공일 표 · 품목 없음)은 영어 사본(같은 주문은 한 사본), 역할 글('반장' · '재단 · 엣지' · '생산팀')은 낱말마다 영어."""
-    from foms.services.production.lang_tabs import localize_tab_row  # noqa: PLC0415 — 첫 화면 읽기 모델과 서로 부르는 고리를 피한다
     copies: dict[int, dict[str, Any]] = {}
     for line in lines:
         if line["row"] is not None:

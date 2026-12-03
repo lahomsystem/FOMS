@@ -3,7 +3,7 @@
 
 한글 계정은 부르지 않는다(한글 화면은 한 글자도 안 바뀐다, 쿼리 0). 줄 행은 탭 숫자 · 판정이 같이 쓰므로 원래 행은 그대로 두고,
 그 탭이 그릴 줄만 얕은 사본으로 바꾼다 — 날 글 · 상차 표 · 늦음 줄 · 품목 취소 표 · 바뀐 글 · 도면 장 수 · 담당 머리말은
-``lang_date.localize_row`` (같은 함수를 영어로 다시 부른다), 바뀐 줄 한 줄(``change_line``) · 단계 큰 글 · [끝] 자리 막힘 글
+``lang_row.localize_row`` (같은 함수를 영어로 다시 부른다), 바뀐 줄 한 줄(``change_line``) · 단계 큰 글 · [끝] 자리 막힘 글
 (``revise_block`` · ``step_block``)은 여기서. 사람이 적은 글(이름 · 품목 · 규격 · 색 · 메모 · 보류 사유)은 그대로다(§2-2).
 
 판정에 쓰는 한글 값(``home_stage`` · ``ship_mark.k`` · ``by_parts[].label``)은 두고 틀이 ``T()`` 로 바꾼다.
@@ -18,7 +18,7 @@ from foms.services.datetime_kst import get_today_kst
 from foms.services.production.change_more import change_line
 from foms.services.production.item_cancel_tag import line_alerts
 from foms.services.production.lang import EN, t
-from foms.services.production.lang_date import localize_row, stage_words
+from foms.services.production.lang_row import localize_row, stage_words
 from foms.services.production.lang_reply import detail_words, localize_block
 
 #: 영어 사본에 다시 다는 '누가 · 언제'(찾기 탭 — ``production_home_attach_change_by`` 가 영어로 만든 글).
