@@ -14,7 +14,8 @@ from __future__ import annotations
 from typing import Any
 
 from foms.services.production.item_cancel_tag import ITEM_CANCEL_KIND, line_alerts
-from foms.services.production.lang import KO, t
+from foms.services.production.lang import EN, KO, t
+from foms.services.production.lang_reply import detail_words
 
 __all__ = ["alert_text", "attach_change_lines", "change_head", "change_line", "change_more"]
 
@@ -22,7 +23,8 @@ __all__ = ["alert_text", "attach_change_lines", "change_head", "change_line", "c
 def alert_text(alert: dict[str, Any], lang: str = KO) -> str:
     """바뀐 것 한 건 글 — '도면 재전달 문짝' · '시공일 변경 12/4 → 12/2'(옛 날이 없으면 '미정 → 12/2') · '품목 취소 화장대'.
 
-    ``lang`` 영어면 머리 글(정해 둔 낱말)과 '미정'만 영어 — 품목 이름 · 메모 같은 뒤 글(``detail``)은 적힌 그대로다(설계서 2026-12-03 §2-2).
+    ``lang`` 영어면 머리 글(정해 둔 낱말)과 '미정' · 뒤 글(``detail``)의 우리가 정한 조각('도면 2 바뀜' · '메모:')만 영어 — 품목 이름 ·
+    메모 본문은 적힌 그대로다(설계서 2026-12-03 §2-2).
     """
     label = t(str(alert.get('label') or '').strip(), lang)
     detail = str(alert.get('detail') or '').strip()
@@ -31,6 +33,8 @@ def alert_text(alert: dict[str, Any], lang: str = KO) -> str:
         detail = f"{sides[0]} → {sides[1]}"  # 날 숫자는 그대로, 빈 날 '미정'만 영어(production_change_alerts._date_to_md 가 적은 낱말)
     elif alert.get('kind') == ITEM_CANCEL_KIND:
         detail = str(alert.get('names') or '').strip()  # 사유(detail)는 '바뀐 것' 탭 작은 글에만
+    elif lang == EN and detail:  # 뒤 글은 우리가 정한 조각만 영어('도면 2 바뀜' · '메모:'), 메모 본문은 그대로(설계서 §2-2)
+        detail = detail_words(detail, alert.get('kind'))
     return f"{label} {detail}".strip()
 
 

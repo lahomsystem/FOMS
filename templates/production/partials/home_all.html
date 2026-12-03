@@ -7,19 +7,19 @@
 {% from 'production/partials/home_date_macros.html' import fph_due, fph_ship, fph_why %}
 {% set _open_n = groups | selectattr('is_open') | list | length %}
 <div class="foms-prod-home__filters">
-  <div class="foms-prod-home__tabs" role="group" aria-label="보기">
-    <button type="button" class="foms-prod-home__tab is-on" data-foms-home-view="all" aria-pressed="true">전체 <small>{{ counts.all }}</small></button>
-    <button type="button" class="foms-prod-home__tab" data-foms-home-view="prod" aria-pressed="false">생산 중 <small>{{ counts.prod }}</small></button>
-    <button type="button" class="foms-prod-home__tab" data-foms-home-view="changed" aria-pressed="false">바뀐 것 <small>{{ counts.changed }}</small></button>
+  <div class="foms-prod-home__tabs" role="group" aria-label="{{ T('보기') }}">
+    <button type="button" class="foms-prod-home__tab is-on" data-foms-home-view="all" aria-pressed="true">{{ T('전체') }} <small>{{ counts.all }}</small></button>
+    <button type="button" class="foms-prod-home__tab" data-foms-home-view="prod" aria-pressed="false">{{ T('생산 중') }} <small>{{ counts.prod }}</small></button>
+    <button type="button" class="foms-prod-home__tab" data-foms-home-view="changed" aria-pressed="false">{{ T('바뀐 것') }} <small>{{ counts.changed }}</small></button>
   </div>
   <label class="foms-prod-home__search">
-    <span class="visually-hidden">찾기</span>
-    <input type="search" id="foms-prod-home-q" data-foms-home-q autocomplete="off" placeholder="이름 · 주소 · 번호로 찾기">
+    <span class="visually-hidden">{{ T('찾기') }}</span>
+    <input type="search" id="foms-prod-home-q" data-foms-home-q autocomplete="off" placeholder="{{ T('이름 · 주소 · 번호로 찾기') }}">
   </label>
   {% if groups %}
   <div class="foms-prod-home__ctl" data-foms-home-ctl>
-    <span>날짜 <b>{{ groups | length }}</b> · 펼침 <b data-foms-home-open-count>{{ _open_n }}</b></span>
-    <button type="button" class="foms-prod-home__ctl-all" data-foms-home-all="{{ 'close' if _open_n == groups | length else 'open' }}"><span data-foms-home-all-label>{{ '모두 접기' if _open_n == groups | length else '모두 펼치기' }}</span></button>
+    <span>{{ T('날짜') }} <b>{{ groups | length }}</b> · {{ T('펼침') }} <b data-foms-home-open-count>{{ _open_n }}</b></span>
+    <button type="button" class="foms-prod-home__ctl-all" data-foms-home-all="{{ 'close' if _open_n == groups | length else 'open' }}"><span data-foms-home-all-label>{{ T('모두 접기' if _open_n == groups | length else '모두 펼치기') }}</span></button>
   </div>
   {% endif %}
 </div>
@@ -29,8 +29,8 @@
   <div class="foms-prod-home__grp{% if not g.is_open %} is-closed{% endif %}{% if g.is_today %} is-today{% endif %}" data-foms-home-grp="{{ g.key }}">
     <button type="button" class="foms-prod-home__day" data-foms-home-tog aria-expanded="{{ 'true' if g.is_open else 'false' }}" aria-controls="foms-prod-home-rows-{{ loop.index }}">
       <b>{{ g.label }}</b>{% if g.sub %}<small>{{ g.sub }}</small>{% endif %}
-      <span class="foms-prod-home__gcount" data-foms-home-grp-count>{{ g.count }}건</span>
-      {% if g.changed %}<span class="foms-prod-home__gchg">바뀜 {{ g.changed }}</span>{% endif %}
+      <span class="foms-prod-home__gcount" data-foms-home-grp-count>{{ T('{n}건', n=g.count) }}</span>
+      {% if g.changed %}<span class="foms-prod-home__gchg">{{ T('바뀜 {n}', n=g.changed) }}</span>{% endif %}
       {% if g.arrival %}<span class="fph-dwst is-{{ g.arrival.state }}">{{ g.arrival.group }}</span>{% endif %}
       <svg class="foms-prod-home__gchev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     </button>
@@ -40,10 +40,10 @@
        href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=r.id) }}"
        data-foms-home-job data-day="{{ r.day_key }}" data-view="{{ r.home_view }}"
        data-changed="{{ '1' if r.has_changes else '0' }}" data-q="{{ r.search_text }}">
-      <span class="foms-prod-home__stage"><b>{{ r.stage_none or r.home_stage }}</b><span>{{ r.home_stage_sub }}</span></span>
+      <span class="foms-prod-home__stage"><b>{{ r.stage_text or r.stage_none or r.home_stage }}</b><span>{{ r.home_stage_sub }}</span></span>
       <span class="foms-prod-home__who">
         <span class="foms-prod-home__name"><b>{{ r.customer_name }}</b> <small>#{{ r.id }}</small>{{ fph_due(r, ship=False) }}</span>
-        <span class="foms-prod-home__pr">{{ fph_ship(r) }}{% if r.item_cancel_tag %}<em class="fph-rwk">{{ r.item_cancel_tag }}</em> {% endif %}<b>{{ r.v3_product_label or '품목 없음' }}</b>{% if r.v3_spec_display %} · {{ r.v3_spec_display }}{% endif %}{% if r.v3_material %} · {{ r.v3_material }}{% endif %}</span>
+        <span class="foms-prod-home__pr">{{ fph_ship(r) }}{% if r.item_cancel_tag %}<em class="fph-rwk">{{ r.item_cancel_tag }}</em> {% endif %}<b>{{ r.v3_product_label or T('품목 없음') }}</b>{% if r.v3_spec_display %} · {{ r.v3_spec_display }}{% endif %}{% if r.v3_material %} · {{ r.v3_material }}{% endif %}</span>
         {% if r.has_changes and r.change_line %}
         <span class="foms-prod-home__chg">{{ r.change_line }}</span>
         {% elif r.home_view == 'wait' and r.dw_blocker %}
@@ -52,9 +52,9 @@
         <span class="foms-prod-home__pr">{{ r.address }}</span>
         {% endif %}
       </span>
-      <span class="foms-prod-home__steps" aria-label="공정">
+      <span class="foms-prod-home__steps" aria-label="{{ T('공정') }}">
         {% for s in r.home_steps %}
-        <span class="foms-prod-home__st{% if s.done %} is-done{% elif s.now %} is-now{% endif %}"><i>{% if s.done %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>{% endif %}</i>{{ s.label }}</span>
+        <span class="foms-prod-home__st{% if s.done %} is-done{% elif s.now %} is-now{% endif %}"><i>{% if s.done %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>{% endif %}</i>{{ T(s.label) }}</span>
         {% endfor %}
       </span>
       <span class="foms-prod-home__dw"><b>{{ r.drawing_label }}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span>
@@ -64,7 +64,7 @@
   </div>
   {% endfor %}
   {% if not groups %}
-  <p class="foms-prod-home__empty">보여 줄 주문이 없어요.</p>
+  <p class="foms-prod-home__empty">{{ T('보여 줄 주문이 없어요.') }}</p>
   {% endif %}
 </div>
-<p class="foms-prod-home__empty" data-foms-home-none hidden>맞는 주문이 없어요.</p>
+<p class="foms-prod-home__empty" data-foms-home-none hidden>{{ T('맞는 주문이 없어요.') }}</p>
