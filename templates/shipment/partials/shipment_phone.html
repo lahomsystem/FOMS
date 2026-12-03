@@ -11,9 +11,8 @@
 <section class="foms-shell-body foms-mobile-v2-dashboard erp-shipment-mobile-v2 ship-ph{% if _sp.mode == 'search' %} is-search{% endif %}"{% if not wide_viewport_surfaces %} x-ignore{% endif %} aria-label="출고 모바일 대시보드" data-ship-ph>
   {% include 'shipment/partials/shipment_phone_head.html' %}
   {% if _sp.mode == 'search' %}{% include 'shipment/partials/shipment_phone_search.html' %}{% elif _sp.mode == 'mine' %}{% include 'shipment/partials/shipment_phone_mine.html' %}{% else %}{% include 'shipment/partials/shipment_phone_day.html' %}{% endif %}
-  <a class="foms-shell-fab" href="{{ url_for('order_pages.add_order', open='erp-order', wizard=1) }}" aria-label="주문 생성">
-    <i class="fas fa-plus" aria-hidden="true"></i>
-  </a>
+  {#- 떠 있는 주문 만들기 단추(+, foms-shell-fab)는 새 화면에 두지 않는다 — 오른쪽 아래에 걸친 줄의 준비 배지를 가렸다
+      (사장님 12-03 "+ 단추 가림부터 고치기"). 같은 단추를 머리 줄 끝에 둔다(shipment_phone_head.html). 지금 카드 화면 · 다른 탭은 그대로. -#}
   <div class="ship-ph-dim" data-ship-ph-close aria-hidden="true"></div>
   <section class="ship-ph-drw" role="dialog" aria-modal="true" aria-label="출고 세부" aria-hidden="true" data-ship-ph-drawer>
     <div class="ship-ph-drw__grab" aria-hidden="true"></div>

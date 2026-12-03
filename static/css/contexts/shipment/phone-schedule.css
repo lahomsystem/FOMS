@@ -56,7 +56,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* --- 머리 줄: 찾기 칸 · [AS추천] · [저장] --- */
+  /* --- 머리 줄: 찾기 칸 · [AS추천] · [저장] · [+] 주문 만들기 --- */
   .ship-ph-head {
     display: flex;
     align-items: center;
@@ -84,7 +84,7 @@
     flex: 1 1 auto;
     min-width: 0;
     height: 44px;
-    padding: 0 40px 0 36px;
+    padding: 0 10px 0 36px;
     border: 1px solid var(--ph-line2);
     border-radius: 10px;
     background: var(--foms-surface-base, #fff);
@@ -97,6 +97,8 @@
     box-shadow: 0 0 0 3px rgba(74, 85, 184, .2);
   }
   .ship-ph-find__q::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+  /* [찾기 닫기](×)가 있을 때만 오른쪽 자리를 비운다 — 머리 줄에 단추가 넷이면 찾기 칸이 좁아 빈 칸 안내 글이 잘렸다 */
+  .ship-ph-find.has-x .ship-ph-find__q { padding-right: 40px; }
   .ship-ph-find__x {
     position: absolute;
     right: 0;
@@ -121,6 +123,21 @@
     font-weight: 700;
     white-space: nowrap;
   }
+  /* [+] 주문 만들기 — 떠 있는 단추(foms-shell-fab)가 오른쪽 아래 줄의 준비 배지를 가려 머리 줄 끝으로 옮겼다(사장님 12-03).
+     같은 파랑 바탕 · 흰 + (지금 떠 있는 단추와 같은 그림), 누르는 자리 44px. 줄어드는 것은 찾기 칸뿐이다. */
+  .ship-ph-hbtn--add {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+    border-color: var(--ph-brand);
+    background: var(--ph-brand);
+    color: #fff;
+    font-size: calc(18px * var(--foms-fs, 1));
+    text-decoration: none;
+  }
+  .ship-ph-hbtn--add:focus-visible { outline: 3px solid var(--ph-brand-d); outline-offset: 2px; }
 
   /* --- '내 주문 | 전체' 탭(목업 .tabs — 고른 탭은 굵은 글 + 아래 줄, 사장님 답 14 '전체'는 숫자 없음) --- */
   .ship-ph-tabs {
@@ -464,8 +481,6 @@
     transition: transform 240ms ease, visibility 0s linear 240ms;
   }
   .ship-ph.is-drawer .ship-ph-dim { opacity: 1; pointer-events: auto; }
-  /* 세부 창이 열리면 주문 만들기 단추(+)를 숨긴다 — 창 단추를 가린다(지금 카드 화면 규칙이 !important 로 보인다) */
-  body.erp-mobile-v2-layout .erp-shipment-mobile-v2.ship-ph.is-drawer .foms-shell-fab { display: none !important; }
   .ship-ph.is-drawer .ship-ph-drw { transform: none; visibility: visible; transition: transform 240ms ease; }
   .ship-ph-drw__grab { flex: 0 0 auto; width: 40px; height: 5px; margin: 8px auto 2px; border-radius: 3px; background: var(--ph-line2); }
   .ship-ph-drw__body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
