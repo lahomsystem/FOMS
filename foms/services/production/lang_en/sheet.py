@@ -21,7 +21,7 @@ WORDS: dict[str, object] = {
     "지도": "Map", "실측": "Measured", "시공팀": "Install team",
     # ── 아래 단추 줄 ────────────────────────────────────────────────
     "도면 확정 대기": "Waiting for final drawing", "제작 시작": "Start production", "고객 컨펌 전": "Before customer confirm",
-    "제작 시작 취소": "Cancel production start", "— 검수까지 끝나면 눌러요": "— after Inspection", "제작 완료 취소": "Cancel complete",
+    "제작 시작 취소": "Cancel start", "— 검수까지 끝나면 눌러요": "— after Inspection", "제작 완료 취소": "Cancel complete",
     "연결 좋음": "Online", "연결 끊김": "Offline",
     # ── 공정 보기 줄 낱말(lang_sheet.line_words — 사람 이름 · 때는 그대로) ───────────
     "{when}부터 작업 중": "in progress since {when}", "도면 {x}/{n} · {left}장 미완료": "Drawings {x}/{n} · {left} left",

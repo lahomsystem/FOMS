@@ -56,7 +56,7 @@ def test_english_account_sees_english_tablet_sheet(client, seeded, monkeypatch):
     assert 'lang="en" data-foms-prod-words="' in html
     for text in ("Production</a>", ">On hold</span>", "Print</a>", "Details</a>", "Drawing 1 / 3", "Steps <small",
                  ">Cutting</span>", "Customer", "Measured", "Install ", "To make", "Report a defect",
-                 "Release hold", "Cancel production start", ">Complete</b>", "Online", 'data-foms-sheet-defect-reason="자재 불량"'):
+                 "Release hold", ">Cancel start<", ">Complete</b>", "Online", 'data-foms-sheet-defect-reason="자재 불량"'):
         assert text in html, text
     assert _visible(html) == set()
 
