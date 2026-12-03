@@ -1,0 +1,258 @@
+"""폰 출고 화면 줄 자료 — 하루 출고표 · 검색 결과(설계서 ``docs/specs/2026-12-03-mobile-shipment-my-schedule_SPEC.md`` §4.1 · §5).
+
+순수 함수만 둔다(쿼리 0 · 요청 문맥 없음). 라우트가 이미 읽은 줄(주문)과 이미 붙인 칸만 읽는다:
+그날 품목(``shipment_visible_items``) · 줄 종류(``schedule_row_kind``) · 별도 시공 판정(``shipment_separate``) ·
+준비 배지(``ship_ready``). 하루 출고표 묶음 순서는 PC 표 · 태블릿과 같은 ``build_tablet_day_sheet`` 결과를 그대로 편다
+(시공자 미정 → 설정 차례 시공자 → 시공자 없는 AS → 맨 끝 별도 시공).
+
+사장님 답(§8.1, 글자 그대로가 규칙의 전부):
+
+- 15 "날짜별로 모두" — 검색 결과는 가까운 날부터 앞의 50건을 날짜 머리로 묶는다(가까운 날 = 오늘 이후 이른 날 먼저,
+  그다음 지난날 늦은 날부터 — 지금 폰이 고르던 "가장 가까운 하루"와 같은 차례).
+- 17 "끝에는 준비 배지, 종류는 둘째 줄" — 별도 시공 종류 배지는 둘째 줄 앞, 오른쪽 끝은 준비 배지(외주 시공 줄은 없음).
+"""
+from __future__ import annotations
+
+import datetime
+import re
+from typing import Any, Iterable, Optional
+
+from foms.services.erp_template_filters import strip_product_w_filter
+from foms.services.orders.schedule_row_kind import row_as_visit_too, row_is_as
+from foms.services.shipment.readiness import READY_LABELS, is_outsourced, ship_readiness
+from foms.services.shipment.separate_install import as_row_view, judge_order
+from foms.services.shipment_dashboard_display import attach_shipment_row_kinds
+from foms.services.shipment_dashboard_helpers import visible_items_for_dates, visible_spec_units
+
+#: 요약 줄 차례(목업 SUM_ORDER) — 도면 늦음이 맨 앞.
+SUMMARY_ORDER: tuple[str, ...] = ('late', 'draw', 'make', 'made', 'ready', 'go')
+#: 검색 결과 상한(사장님 답 15 "가까운 날부터 앞의 50건").
+SEARCH_LIMIT = 50
+_WEEKDAYS = ('월', '화', '수', '목', '금', '토', '일')
+_HOUR_RE = re.compile(r'(\d{1,2})\s*(?::|시)\s*(?:(\d{1,2})\s*분?)?')
+
+
+def time_tone(text: Any) -> str:
+    """시공시간 글 → 배지 색 열쇠 — PC 표 판정(shipment-dashboard.js ``shipmentTimeTone``)과 같은 규칙.
+
+    '오후' · 12시 이후 = ``pm``, '오전' · 12시 전 = ``am``, 그 밖(종일 · 빈 값) = ''.
+    """
+    value = str(text or '')
+    if '오후' in value:
+        return 'pm'
+    if '오전' in value:
+        return 'am'
+    match = _HOUR_RE.search(value)
+    if not match:
+        return ''
+    hour = int(match.group(1))
+    return '' if hour > 23 else ('am' if hour < 12 else 'pm')
+
+
+def time_sort_key(text: Any) -> float:
+    """시공시간 글 → 하루 안 차례 열쇠(시 단위). '오후 2시' = 14, '오전' = 0, '오후' = 12, 시간 없음 = 99."""
+    value = str(text or '').strip()
+    if not value:
+        return 99.0
+    pm = '오후' in value
+    match = _HOUR_RE.search(value)
+    if not match:
+        return 12.0 if pm else (0.0 if '오전' in value else 99.0)
+    hour = int(match.group(1))
+    if pm and hour < 12:
+        hour += 12
+    return hour + (int(match.group(2)) / 60.0 if match.group(2) else 0.0)
+
+
+def day_label(day: Any, today: datetime.date) -> dict[str, Any]:
+    """날짜 머리 글 — ``{rel, md, wd, off}``(rel = '오늘' · '내일' · '', md = '12/3', wd = '목', off = 주말)."""
+    try:
+        d = day if isinstance(day, datetime.date) else datetime.date.fromisoformat(str(day)[:10])
+    except ValueError:
+        return {'rel': '', 'md': str(day or ''), 'wd': '', 'off': False}
+    rel = '오늘' if d == today else ('내일' if d == today + datetime.timedelta(days=1) else '')
+    return {'rel': rel, 'md': f'{d.month}/{d.day}', 'wd': _WEEKDAYS[d.weekday()], 'off': d.weekday() >= 5}
+
+
+def _sd(order: Any) -> dict[str, Any]:
+    sd = getattr(order, 'structured_data', None)
+    return sd if isinstance(sd, dict) else {}
+
+
+def row_time_text(order: Any) -> str:
+    """줄 시공시간 글 — 출고 칸 값, 없으면 주문서 시공 시간(지금 폰 카드 ``shipment_meta.construction_time`` 과 같은 규칙)."""
+    sd = _sd(order)
+    shipment = sd.get('shipment') if isinstance(sd.get('shipment'), dict) else {}
+    plan = ((sd.get('schedule') or {}).get('construction') or {}) if isinstance(sd.get('schedule'), dict) else {}
+    value = shipment.get('construction_time') or (plan.get('time') if isinstance(plan, dict) else '') or ''
+    return str(value).strip()
+
+
+def product_text(items: Optional[list], order: Any) -> str:
+    """그날 품목 글 — 첫 품목 이름 + ' 외 n'(태블릿 하루치 출고표와 같은 글), 품목이 없으면 주문 제품 칸."""
+    rows = [it for it in (items or []) if isinstance(it, dict)]
+    first = strip_product_w_filter(rows[0].get('product_name') or '') if rows else ''
+    if first:
+        return first + (f' 외 {len(rows) - 1}' if len(rows) > 1 else '')
+    return strip_product_w_filter(getattr(order, 'product', None) or '') or '-'
+
+
+def worker_names(order: Any) -> list[str]:
+    """출고 칸 시공자 이름(앞뒤 공백 빼고 빈 값 버림, 적힌 차례)."""
+    shipment = _sd(order).get('shipment') or {}
+    raw = shipment.get('construction_workers') if isinstance(shipment, dict) else None
+    return [str(w).strip() for w in (raw if isinstance(raw, list) else []) if str(w or '').strip()]
+
+
+def row_address(order: Any) -> str:
+    """주소 한 줄 — 주문 주소 칸, 없으면 주문서 현장 주소."""
+    text = str(getattr(order, 'address', None) or '').strip()
+    if text and text != '-':
+        return text
+    site = _sd(order).get('site') or {}
+    return str((site.get('address_full') or site.get('address_main') or '') if isinstance(site, dict) else '').strip()
+
+
+def _our_units(order: Any, is_as: bool, view: Any) -> float:
+    """묶음 자수에 넣을 우리 자수 — AS 0, 별도 줄 0, 같이 든 주문은 별도 몫을 뺀 자수(하루치 출고표와 같은 셈)."""
+    if is_as:
+        return 0.0
+    units = float(visible_spec_units(order) or 0.0)
+    if view is None:
+        return units
+    if getattr(view, 'separate', False):
+        return 0.0
+    return max(units - float(getattr(view, 'separate_units', 0.0) or 0.0), 0.0)
+
+
+def phone_row(order: Any, *, is_as: bool, as_visit_too: bool, view: Any, ready: Optional[dict],
+              items: Optional[list]) -> dict[str, Any]:
+    """줄 하나의 화면 자료(쿼리 0).
+
+    Args:
+        order: 출고 줄 주문.
+        is_as: 그날 AS 방문 줄인가.
+        as_visit_too: 시공 줄인데 같은 날 AS 방문도 있는가.
+        view: 그날 별도 시공 판정(``SeparateView`` · 없으면 None).
+        ready: 준비 배지(:func:`~foms.services.shipment.readiness.ship_readiness` 결과 · 없으면 None).
+        items: 그날 품목.
+
+    Returns:
+        ``{id, customer, time, tone, product, address, workers, is_as, as_visit_too, ready, badges, separate, units}``.
+    """
+    time = row_time_text(order)
+    badges = list(getattr(view, 'badges', ()) or ()) if view is not None else []
+    return {
+        'id': order.id,
+        'customer': str(getattr(order, 'customer_name', None) or '').strip() or '-',
+        'time': time,
+        'tone': time_tone(time),
+        'product': product_text(items, order),
+        'address': row_address(order),
+        'workers': worker_names(order),
+        'is_as': is_as,
+        'as_visit_too': as_visit_too,
+        'ready': None if is_as else ready,
+        'badges': badges,
+        'separate': bool(view is not None and getattr(view, 'separate', False)),
+        'units': _our_units(order, is_as, view),
+    }
+
+
+def _sheet_row(entry: dict[str, Any]) -> dict[str, Any]:
+    """하루치 출고표 줄(``build_tablet_day_sheet`` rows 항목) → 화면 줄. 라우트가 줄에 붙인 칸을 읽는다."""
+    order = entry['order']
+    return phone_row(
+        order, is_as=bool(entry.get('is_as')), as_visit_too=bool(entry.get('as_visit_too')),
+        view=getattr(order, 'shipment_separate', None), ready=getattr(order, 'ship_ready', None),
+        items=getattr(order, 'shipment_visible_items', None),
+    )
+
+
+def _group_kind(group: dict[str, Any]) -> str:
+    """묶음 종류 — sep(별도 시공) · as_miss(시공자 없는 AS) · miss(시공자 미정) · worker."""
+    if group.get('separate'):
+        return 'sep'
+    if group.get('as_unassigned'):
+        return 'as_miss'
+    return 'miss' if group.get('unassigned') else 'worker'
+
+
+def ready_summary(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """요약 줄 — 건수에 드는 줄(AS · 별도 시공 뺌)의 준비 배지 수, :data:`SUMMARY_ORDER` 차례. ``[{key, label, n}]``."""
+    counts: dict[str, int] = {}
+    for row in rows:
+        ready = row.get('ready')
+        if row.get('is_as') or row.get('separate') or not ready:
+            continue
+        counts[ready['key']] = counts.get(ready['key'], 0) + 1
+    return [{'key': key, 'label': READY_LABELS[key], 'n': counts[key]} for key in SUMMARY_ORDER if counts.get(key)]
+
+
+def day_view(sheet: Optional[dict[str, Any]]) -> dict[str, Any]:
+    """하루 출고표 — 하루치 출고표 묶음을 화면 묶음으로 편다(차례 그대로, 쿼리 0).
+
+    Args:
+        sheet: ``build_tablet_day_sheet(..., separate=True)`` 결과(라우트가 준비 배지 · 별도 판정을 붙인 줄로 만든 것).
+
+    Returns:
+        ``{groups: [{kind, name, color, count, units, rows}], summary, total, only_extra}`` —
+        ``only_extra`` = 줄은 있는데 건수에 드는 줄이 없다(AS 방문 · 별도 시공만).
+    """
+    groups: list[dict[str, Any]] = []
+    flat: list[dict[str, Any]] = []
+    for group in (sheet or {}).get('groups') or []:
+        rows = [_sheet_row(entry) for entry in group.get('rows') or []]
+        if not rows:
+            continue
+        flat.extend(rows)
+        groups.append({
+            'kind': _group_kind(group), 'name': group.get('key') or '', 'color': group.get('color_index'),
+            'count': len(rows), 'units': round(sum(r['units'] for r in rows), 1), 'rows': rows,
+        })
+    counted = [r for r in flat if not r['is_as'] and not r['separate']]
+    return {'groups': groups, 'summary': ready_summary(flat), 'total': len(flat),
+            'only_extra': bool(flat) and not counted}
+
+
+def _search_row(order: Any, day: str, *, today: datetime.date, sep_map: dict[str, str], known: Any) -> dict[str, Any]:
+    """검색 결과 (주문, 날짜) 짝 하나 → 그날 줄(그날 품목 · 줄 종류 · 별도 판정 · 준비 배지를 그날 기준으로 다시 정한다)."""
+    items = visible_items_for_dates(order, target_date=day)
+    order.shipment_visible_items = items
+    attach_shipment_row_kinds([order], target_date=day)
+    is_as = row_is_as(order)
+    view = judge_order(order, day, sep_map, today=today, known=known, items=items)
+    view = as_row_view(view) if is_as else view
+    ready = ship_readiness(order, day=day, today=today, outsourced=is_outsourced(view))
+    row = phone_row(order, is_as=is_as, as_visit_too=row_as_visit_too(order), view=view, ready=ready, items=items)
+    row['day'] = day
+    return row
+
+
+def search_days(pairs: Iterable[tuple[Any, str]], *, today: datetime.date, sep_map: dict[str, str],
+                known: Any) -> list[dict[str, Any]]:
+    """검색 결과 — (주문, 날짜) 짝(가까운 날부터)을 날짜 머리로 묶는다. 날 안은 시공시간 → 번호 차례(쿼리 0).
+
+    Args:
+        pairs: 검색 쿼리가 고른 짝(:data:`SEARCH_LIMIT` 건까지, 가까운 날부터).
+        today: KST 오늘.
+        sep_map: 별도 시공 상자 지도.
+        known: 설정이 아는 이름.
+
+    Returns:
+        ``[{day, label, rows}]`` — 짝이 들어온 날 차례 그대로.
+    """
+    by_day: dict[str, list[dict[str, Any]]] = {}
+    for order, day in pairs:
+        by_day.setdefault(str(day), []).append(_search_row(order, str(day), today=today, sep_map=sep_map, known=known))
+    out = []
+    for day, rows in by_day.items():
+        rows.sort(key=lambda r: (time_sort_key(r['time']), r['id']))
+        out.append({'day': day, 'label': day_label(day, today), 'rows': rows})
+    return out
+
+
+__all__ = [
+    'SEARCH_LIMIT', 'SUMMARY_ORDER', 'day_label', 'day_view', 'phone_row', 'product_text', 'ready_summary',
+    'row_address', 'row_time_text', 'search_days', 'time_sort_key', 'time_tone', 'worker_names',
+]

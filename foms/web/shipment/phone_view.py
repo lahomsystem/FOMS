@@ -1,0 +1,121 @@
+"""폰 출고 화면 새 판 — 하루 출고표 · 검색 결과 자료 조립(설계서 ``docs/specs/2026-12-03-mobile-shipment-my-schedule_SPEC.md`` §5 · §6 ③).
+
+라우트(``dashboard.erp_shipment_dashboard``)가 스위치를 켠 사람의 폰 요청에만 부른다. 줄 자료는 순수 함수
+(``foms.services.shipment.phone_rows``)가 만들고, 여기서는 그것을 엮고 검색 쿼리 하나만 낸다.
+
+- 하루 출고표: 라우트가 이미 읽고 칸을 붙인 줄(rows)로 하루치 출고표 묶음을 만든다(쿼리 0, PC 표와 같은 묶음 차례).
+- 검색(사장님 답 15 "날짜별로 모두"): 맞는 주문의 시공 · AS 방문 일정 가운데 가까운 날부터 50짝을 **쿼리 한 번**으로 고른다
+  (범위는 지금 폰 검색이 날을 고르던 오늘 앞뒤 ``SHIPMENT_SEARCH_FOCUS_SCHEDULE_HALF_RANGE_DAYS`` 일 그대로).
+"""
+from __future__ import annotations
+
+import datetime
+from typing import Any, Callable, Optional
+
+from sqlalchemy import and_, case, or_
+from sqlalchemy.orm import load_only
+
+from models import Order, OrderScheduleDate
+from foms.services.erp_dashboard_search import SHIPMENT_SEARCH_FOCUS_SCHEDULE_HALF_RANGE_DAYS
+from foms.services.erp_permissions import is_order_related_to_user
+from foms.services.shipment.packing_factory import packing_glance
+from foms.services.shipment.phone_rows import SEARCH_LIMIT, day_label, day_view, search_days
+from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
+from foms.services.shipment_dashboard_helpers import AS_SHIPMENT_STATUSES
+
+
+def search_pairs(scoped_query: Any, *, today: datetime.date, columns: tuple, limit: int = SEARCH_LIMIT) -> list[tuple]:
+    """검색어에 맞는 (주문, 날짜) 짝 — 가까운 날부터 ``limit`` 짝(쿼리 한 번).
+
+    가까운 날 = 오늘 이후(오늘 포함) 이른 날부터, 그다음 지난날 늦은 날부터 — 지금 폰 검색이 고르던 "가장 가까운 하루"
+    (``_pick_shipment_search_focus_date``)와 같은 차례. 같은 날 시공 · AS 방문이 겹친 주문은 한 짝.
+
+    Args:
+        scoped_query: 출고 범위 · 검색어 · 협력사 · 프리랜서 조건까지 건 ``db.query(Order)``.
+        today: KST 오늘.
+        columns: 줄이 읽는 주문 칸(라우트 ``_SHIPMENT_ROW_COLUMNS``) — ``structured_data`` 와 같이 한 번에 싣는다.
+        limit: 짝 상한.
+
+    Returns:
+        ``[(Order, 'YYYY-MM-DD')]`` 가까운 날부터.
+    """
+    half = datetime.timedelta(days=SHIPMENT_SEARCH_FOCUS_SCHEDULE_HALF_RANGE_DAYS)
+    today_iso = today.isoformat()
+    sub = (
+        scoped_query.join(OrderScheduleDate, Order.id == OrderScheduleDate.order_id)
+        .filter(
+            or_(and_(Order.status.in_(AS_SHIPMENT_STATUSES), OrderScheduleDate.kind == 'as_visit'),
+                OrderScheduleDate.kind == 'construction'),
+            OrderScheduleDate.date >= (today - half).isoformat(),
+            OrderScheduleDate.date <= (today + half).isoformat(),
+        )
+        .with_entities(OrderScheduleDate.order_id.label('oid'), OrderScheduleDate.date.label('day'))
+        .distinct()
+        .subquery()
+    )
+    past = case((sub.c.day < today_iso, 1), else_=0)
+    upcoming = case((sub.c.day >= today_iso, sub.c.day), else_=None)
+    query = (
+        scoped_query.session.query(Order, sub.c.day)
+        .join(sub, Order.id == sub.c.oid)
+        .options(load_only(*columns, Order.structured_data))
+        .order_by(past.asc(), upcoming.asc(), sub.c.day.desc(), Order.id.asc())
+        .limit(limit)
+    )
+    return [(order, str(day)) for order, day in query.all()]
+
+
+def _packing_split_any(orders: list) -> bool:
+    """공장 꼴 패킹 단추가 하나라도 있나 — 있으면 패킹 공장 준비물 조각을 싣는다(지금 카드 화면과 같은 조건)."""
+    return any(packing_glance(getattr(o, 'structured_data', None)) for o in orders)
+
+
+def _day_part(rows: list, *, worker_settings: list, settings: dict, day: Optional[str]) -> dict[str, Any]:
+    """하루 출고표 몫 — 라우트가 칸을 붙인 줄로 하루치 출고표 묶음을 만들어 화면 묶음으로 편다(쿼리 0)."""
+    sheet = build_tablet_day_sheet(rows, worker_settings, day, as_technicians=settings.get('as_technicians'),
+                                   separate=True)
+    return day_view(sheet)
+
+
+def build_ship_phone(*, rows: list, search_q: str, selected_date: str, date_range: Optional[tuple[str, str]],
+                     today: datetime.date, worker_settings: list, settings: dict, sep_map: dict, known: Any,
+                     search: Optional[Callable[[], list[tuple]]] = None,
+                     preload: Optional[Callable[[list], None]] = None, mine_user: Any = None) -> dict[str, Any]:
+    """폰 출고 화면 자료 — ``{mode, day, days, capped, label, range, packing_split, tabs}``.
+
+    Args:
+        rows: 라우트가 고른 그날(기간) 줄 — 그날 품목 · 줄 종류 · 별도 판정 · 준비 배지가 붙은 것.
+        search_q: 검색어(있으면 검색 결과 모드).
+        selected_date: 보는 날('YYYY-MM-DD').
+        date_range: 기간 주소로 들어왔을 때 (시작, 끝) — 지금 기간 보기처럼 그 기간 줄을 한 표로(새 화면엔 기간 고르기가 없다).
+        today: KST 오늘.
+        worker_settings: 출고 설정 시공자(묶음 차례).
+        settings: 출고 설정(AS 기사).
+        sep_map: 별도 시공 상자 지도.
+        known: 설정이 아는 이름.
+        search: 검색 짝을 고르는 함수(쿼리 한 번) — 검색어가 있을 때만 부른다.
+        preload: 검색 결과 주문에 일정 줄을 배치로 싣는 함수(AS 주문만 — 줄 종류 판정).
+        mine_user: '내 작업만'일 때 사람(검색 결과도 지금 목록처럼 내 것만 남긴다), 아니면 None.
+
+    Returns:
+        템플릿 ``ship_phone``. ``tabs`` 는 '내 주문 | 전체' 탭 — ④ 단계 전까지 꺼 두고 '전체'만 보인다.
+    """
+    out: dict[str, Any] = {'mode': 'day', 'day': None, 'days': [], 'capped': False, 'tabs': False,
+                           'label': day_label(selected_date, today), 'range': date_range, 'packing_split': False}
+    if search_q and search and preload is not None:
+        pairs = search()
+        out['capped'] = len(pairs) >= SEARCH_LIMIT
+        if mine_user is not None:
+            pairs = [(o, d) for o, d in pairs if is_order_related_to_user(o, mine_user)]
+        orders = list({id(o): o for o, _d in pairs}.values())
+        preload(orders)
+        out.update(mode='search', days=search_days(pairs, today=today, sep_map=sep_map, known=known),
+                   packing_split=_packing_split_any(orders))
+        return out
+    out['day'] = _day_part(rows, worker_settings=worker_settings, settings=settings,
+                           day=None if date_range else selected_date)
+    out['packing_split'] = _packing_split_any(rows)
+    return out
+
+
+__all__ = ['build_ship_phone', 'search_pairs']
