@@ -1770,6 +1770,10 @@ class User(Base):
     # 저장 때 비운다(13번 답 "관리자도 칸을 켜야 씀"). 읽는 쪽은 part_constants.account_pen_write · account_pen_first.
     production_pen_write = Column(Boolean, nullable=True)
     production_pen_first = Column(Boolean, nullable=True)
+    # PRODLANG-01(설계서 2026-12-03 생산 화면 영어 보기 §4-5): 생산 화면 언어 — 'en' 만 영어, NULL = 한글(한글을 고르면 비운다 — 두 꼴이
+    # 생기지 않게). 본인이 위 줄 [한 | EN] 으로, 관리자가 계정 관리 화면에서 바꾼다. 팀과 상관없이 생산 화면을 보는 계정이면 쓴다.
+    # 스위치(FOMS_PRODUCTION_LANG)가 꺼지면 칸이 'en' 이어도 한글로 그린다. 기본값 · 색인 · 채우기 없음. 읽는 쪽은 production.lang.
+    production_lang = Column(String(8), nullable=True)
     # PARTNER-01: 협력사 계정의 소속. NULL = 우리 직원(ck_users_partner_role_org 가 role 과 맞춘다).
     partner_org_id = Column(Integer, ForeignKey('partner_orgs.id', name='fk_users_partner_org_id_partner_orgs'), nullable=True, index=True)
     # SESSION-REVOKE-01: 세션 세대 번호(비밀번호·역할 변경 때 +1 → 모든 세션 끊김)와

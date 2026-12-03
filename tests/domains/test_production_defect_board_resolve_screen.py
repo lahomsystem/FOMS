@@ -30,7 +30,7 @@ SWITCH = SWITCH_ENV
 HOME = "/erp/production/home"
 DEFECTS = HOME + "?tab=defects"
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "844"}
-JS_PIN = "20261201b"
+JS_PIN = "20261203s"
 CSS_PIN = "20261201c"
 
 

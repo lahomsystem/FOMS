@@ -35,7 +35,7 @@ def test_거절_글이_엉뚱한_연결_끊김_글로_덮이지_않는다() -> N
     sheets = _read("static/js/foms/tablet-domain-sheets.js")
     i = sheets.index("function submitTransition(")
     body = sheets[i:sheets.index("function productionStart(", i)]
-    assert 'window.alert(failed.message || failed.error || "처리하지 못했어요");' in body
+    assert 'window.alert(PT(failed.message || failed.error || "처리하지 못했어요"));' in body
     assert body.index("연결이 끊겼어요") > body.index(".catch(function (err)")
     # 공용 쓰기 래퍼는 서버 글을 먼저 쓴다(409 기본 글 '충돌' 은 서버 글이 없을 때만)
     write = _read("static/js/foms/foms-write.js")

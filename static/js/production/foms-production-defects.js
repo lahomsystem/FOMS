@@ -23,6 +23,8 @@
   var statusTimer = 0;
 
   function toArr(x) { return [].slice.call(x || []); }
+  function T(s, v) { var L = window.FomsProdLang; return L && L.t ? L.t(s, v) : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; }); } // 영어 보기(설계서 2026-12-03 §4-4) — 표 없으면 받은 글 그대로
+  var EN = !!document.querySelector('[data-foms-prod-words]');
   function el(tag, cls, text) {
     var node = document.createElement(tag);
     if (cls) { node.className = cls; }
@@ -49,7 +51,7 @@
 
   // ── 끝 칸 그리기 — state = {by, at}(처리됨) 또는 null(처리 전). 서버 조각과 같은 꼴 ──
   function actButton(done) {
-    var b = el('button', done ? 'foms-prod-home__btn' : 'foms-prod-home__btn foms-prod-home__btn--pri', done ? '처리 취소' : '처리했어요');
+    var b = el('button', done ? 'foms-prod-home__btn' : 'foms-prod-home__btn foms-prod-home__btn--pri', done ? T('처리 취소') : T('처리했어요'));
     b.setAttribute('type', 'button');
     b.setAttribute('data-foms-defect-act', done ? 'unresolve' : 'resolve');
     return b;
@@ -66,7 +68,7 @@
     row.classList.toggle('is-done', !!state);
     if (state) {
       var ok = el('span', 'fdf-ok');
-      ok.appendChild(el('b', '', (state.by ? state.by + ' ' : '') + '처리'));
+      ok.appendChild(el('b', '', EN ? (state.by ? T('{name} 처리', { name: state.by }) : T('처리')) : (state.by ? state.by + ' ' : '') + '처리'));
       ok.appendChild(el('small', '', state.at || ''));
       end.appendChild(ok);
     }
@@ -108,9 +110,9 @@
     return !!result && result.ok && (result.kind === 'queued' || (!!result.data && result.data.success === true));
   }
   function failText(result) {
-    if (!result || result.kind === 'network' || result.kind === 'timeout' || result.status === 0) { return OFFLINE_TEXT; }
+    if (!result || result.kind === 'network' || result.kind === 'timeout' || result.status === 0) { return T(OFFLINE_TEXT); }
     var server = result.data && typeof result.data.error === 'string' ? result.data.error : '';
-    return server || FAIL_TEXT; // 서버 글 그대로(해요체) — 없으면 한 가지 글
+    return server || T(FAIL_TEXT); // 서버 글 그대로(해요체 · 영어 계정은 서버가 영어로) — 없으면 한 가지 글
   }
 
   function send(row, done, hadFocus) {
@@ -131,15 +133,16 @@
         paint(row, d.resolved ? { by: d.by || '', at: d.at_label || '' } : null);
         focusAct(row, hadFocus);
       }
-      var who = name ? name + ' ' : '';
-      setStatus(done ? who + '불량을 처리했어요' : who + '불량 처리를 취소했어요', false);
+      var said = done ? (name ? T('{name} 불량을 처리했어요', { name: name }) : T('불량을 처리했어요'))
+        : (name ? T('{name} 불량 처리를 취소했어요', { name: name }) : T('불량 처리를 취소했어요'));
+      setStatus(said, false);
     });
   }
 
   function openPhoto(link) { // 사진 하나 — 크게 보기가 있으면 그 창(true), 없으면 링크 그대로(false)
     var viewer = window.GlobalImageViewer;
     if (!viewer || typeof viewer.open !== 'function') { return false; }
-    viewer.open([{ view_url: link.getAttribute('href') || '', download_url: link.getAttribute('data-download-url') || '', filename: '불량 사진' }], 0);
+    viewer.open([{ view_url: link.getAttribute('href') || '', download_url: link.getAttribute('data-download-url') || '', filename: T('불량 사진') }], 0);
     return true;
   }
 

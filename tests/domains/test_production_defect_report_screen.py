@@ -26,7 +26,7 @@ from tests.support.production_part_claim_seed import login, make_order, make_use
 ROOT = Path(__file__).resolve().parents[2]
 HOME = "/erp/production/home"
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "844"}
-JS = "js/production/foms-production-defect-report.js?v=20261201a"
+JS = "js/production/foms-production-defect-report.js?v=20261203s"
 CSS = "css/contexts/production/defect-report.css?v=20261201a"
 OPEN_SHEET = ('<button type="button" class="foms-prod-page__btn foms-prod-page__btn--bad" data-foms-defect-open data-foms-defect-name="가짜고객"'
               ' aria-haspopup="dialog">')

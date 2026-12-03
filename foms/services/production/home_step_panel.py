@@ -38,6 +38,8 @@ from foms.services.production.part_mark_gates import (
 )
 from foms.services.files.list_thumb import mid_thumb_url
 from foms.services.production.part_progress import part_progress
+from foms.services.production.lang import EN, KO, t
+from foms.services.production.lang_reply import localize_block
 from foms.services.production_dashboard_display import _production_first_item
 from foms.services.production_home_read_model import PRODUCTION_HOME_STEP_DEFS
 from foms.services.production_sheet_view import _PROD_SHEET_IMG_EXT, _format_at_kst
@@ -65,28 +67,30 @@ def _run_start_text(value: Any) -> str:
     return _format_at_kst(value)
 
 
-def _prev_line(sd: dict[str, Any], key: str, run_started_at: Any) -> str:
-    """앞 공정 한 줄 — '재단 완료 · 김재단 · 11/21 09:12'(재단 탭은 '제작 시작 · 11/21 08:40'). 빈 칸은 뺀다."""
+def _prev_line(sd: dict[str, Any], key: str, run_started_at: Any, lang: str = KO) -> str:
+    """앞 공정 한 줄 — '재단 완료 · 김재단 · 11/21 09:12'(재단 탭은 '제작 시작 · 11/21 08:40'). 빈 칸은 뺀다. 영어는 낱말만
+    ('Cutting done · 김재단 · 11/21 09:12' · 'Production started · 11/21 08:40') — 이름 · 시각은 그대로."""
     idx = _KEYS.index(key)
     if idx == 0:
-        parts = [STEP_PANEL_RUN_START, _run_start_text(run_started_at)]
+        parts = [t('제작 시작함', lang) if lang == EN else STEP_PANEL_RUN_START, _run_start_text(run_started_at)]
     else:
         prev_key = _KEYS[idx - 1]
         src = _raw_steps(sd).get(prev_key) or {}
-        parts = [f"{_LABELS[prev_key]} 완료", str(src.get('by_name') or '').strip(), _format_at_kst(src.get('at'))]
+        head = t('{part} 완료', lang, part=t(_LABELS[prev_key], lang)) if lang == EN else f"{_LABELS[prev_key]} 완료"
+        parts = [head, str(src.get('by_name') or '').strip(), _format_at_kst(src.get('at'))]
     return ' · '.join(p for p in parts if p)
 
 
-def _color_line(row: dict[str, Any]) -> str:
+def _color_line(row: dict[str, Any], lang: str = KO) -> str:
     """색 줄 — 색(``v3_material``) + 첫 품목 손잡이 → '그레이 · 손잡이 없음'. 둘 다 없으면 빈 글(줄을 안 그린다)."""
     first, _ = _production_first_item(row.get('structured_data') or {})
     raw = (first or {}).get('handle')
     handle = raw.strip() if isinstance(raw, str) else ''
-    parts = [str(row.get('v3_material') or '').strip(), f"손잡이 {handle}" if handle else '']
+    parts = [str(row.get('v3_material') or '').strip(), t('손잡이 {handle}', lang, handle=handle) if handle else '']
     return ' · '.join(p for p in parts if p)
 
 
-def _picture(sd: dict[str, Any]) -> dict[str, Any]:
+def _picture(sd: dict[str, Any], lang: str = KO) -> dict[str, Any]:
     """그림 칸 — 첫 그림의 640 중간 그림(만들 수 없는 key 면 원본) + 눌러 크게 볼 그림 원본 전부(작업 시트와 같은 목록).
 
     그림 · 파일 가르기는 시트와 같은 파일 이름 확장자. 그림 없이 파일만 = 첫 파일 새 탭, 0장 = '도면 없음'.
@@ -94,7 +98,7 @@ def _picture(sd: dict[str, Any]) -> dict[str, Any]:
     files = resolve_final_drawing_files(sd)
     images = [f for f in files if f.get('view_url') and (f.get('filename') or '').lower().endswith(_PROD_SHEET_IMG_EXT)]
     count = len(files)
-    label = f"도면 {count}장" if count else '도면 없음'
+    label = t('도면 {n}장', lang, n=count) if count else t('도면 없음', lang)
     if images:
         first = images[0]
         return {
@@ -105,8 +109,8 @@ def _picture(sd: dict[str, Any]) -> dict[str, Any]:
         }
     viewable = [f for f in files if f.get('view_url')]
     if viewable:
-        return {'kind': 'file', 'label': f"{label} · 파일", 'href': viewable[0]['view_url'], 'files': []}
-    return {'kind': 'none', 'label': '도면 없음', 'files': []}
+        return {'kind': 'file', 'label': t('{label} · 파일', lang, label=label), 'href': viewable[0]['view_url'], 'files': []}
+    return {'kind': 'none', 'label': t('도면 없음', lang), 'files': []}
 
 
 def _latest_defect(sd: dict[str, Any]) -> dict[str, str] | None:
@@ -127,13 +131,14 @@ def _hold_reason(sd: dict[str, Any]) -> str:
     return reason.strip() if isinstance(reason, str) else ''
 
 
-def production_home_step_panel(row: dict[str, Any], key: str, next_row: dict[str, Any] | None) -> dict[str, Any]:
+def production_home_step_panel(row: dict[str, Any], key: str, next_row: dict[str, Any] | None,
+                               lang: str = KO) -> dict[str, Any]:
     """줄 하나의 판 자료(순수 함수 — 이미 읽은 행만). ``key`` = 이 줄이 선 공정, ``next_row`` = 같은 공정 줄에서 이 줄 다음의
-    보류 아닌 줄(없으면 None → '끝내면 다음은' 을 안 그린다)."""
+    보류 아닌 줄(없으면 None → '끝내면 다음은' 을 안 그린다). ``lang`` 영어면 우리가 정한 글만 영어(이름 · 품목 · 색 · 사유 그대로)."""
     sd = row.get('structured_data') or {}
     idx = _KEYS.index(key)
     label = _LABELS[key]
-    product = row.get('v3_product_label') or '품목 없음'
+    product = row.get('v3_product_label') or t('품목 없음', lang)
     spec = row.get('v3_spec_display') or ''
     return {
         'id': row['id'],
@@ -144,9 +149,9 @@ def production_home_step_panel(row: dict[str, Any], key: str, next_row: dict[str
         'day_sub': row.get('day_sub') or '',
         'day_is_today': bool(row.get('day_is_today')),
         'ship_mark': row.get('ship_mark'),  # 상차 · 희망일 표(사장님 2026-11-25) — 시공일 표 옆
-        'pic': _picture(sd),
-        'color': _color_line(row),
-        'prev': _prev_line(sd, key, row.get('run_started_at')),
+        'pic': _picture(sd, lang),
+        'color': _color_line(row, lang),
+        'prev': _prev_line(sd, key, row.get('run_started_at'), lang),
         'next_step': _LABELS[_KEYS[idx + 1]] if idx + 1 < len(_KEYS) else STEP_PANEL_LAST_NEXT,
         'key': key,
         'label': label,
@@ -173,11 +178,11 @@ def _blocked(row: dict[str, Any]) -> bool:
     return bool(row.get('hold_active') or row.get('revise_block') or row.get('step_block'))
 
 
-def _panel_at(q: dict[str, Any], index: int) -> dict[str, Any]:
+def _panel_at(q: dict[str, Any], index: int, lang: str = KO) -> dict[str, Any]:
     """공정 줄 ``q`` 의 ``index`` 번째 줄 판 — '끝내면 다음은' = 그 뒤의 막히지 않은 줄(보류 · 도면 고치는 중은 건너뛴다)."""
     rows = q.get('rows') or []
     next_row = next((r for r in rows[index + 1:] if not _blocked(r)), None)
-    return production_home_step_panel(rows[index], q['key'], next_row)
+    return production_home_step_panel(rows[index], q['key'], next_row, lang)
 
 
 def attach_step_panels(queues: dict[str, Any], order_id: int | None) -> str | None:
@@ -196,7 +201,7 @@ def attach_step_panels(queues: dict[str, Any], order_id: int | None) -> str | No
         else:
             free = next((r['id'] for r in rows if not _blocked(r)), None)
             q['selected_id'] = free if free is not None else (ids[0] if ids else None)
-        q['panels'] = [_panel_at(q, ids.index(q['selected_id']))] if q['selected_id'] is not None else []
+        q['panels'] = [_panel_at(q, ids.index(q['selected_id']), queues.get('lang') or KO)] if q['selected_id'] is not None else []
     return pinned
 
 
@@ -217,7 +222,7 @@ def step_panel_for(queues: dict[str, Any], key: str, order_id: int | None) -> di
         if q.get('key') != key:
             continue
         ids = [r['id'] for r in q.get('rows') or []]
-        return _panel_at(q, ids.index(order_id)) if order_id in ids else None
+        return _panel_at(q, ids.index(order_id), queues.get('lang') or KO) if order_id in ids else None
     return None
 
 
@@ -241,7 +246,7 @@ def attach_step_blocks(queues: dict[str, Any], user: Any) -> None:
     for q in queues.get('queues') or []:
         for row in q.get('rows') or []:
             if not _blocked(row):
-                row['step_block'] = order_elsewhere(user, row.get('structured_data') or {})
+                row['step_block'] = localize_block(order_elsewhere(user, row.get('structured_data') or {}), queues.get('lang') or KO)
         q['rows'].sort(key=lambda r: (r.get('step_block') or {}).get('kind') == 'elsewhere')
 
 
@@ -283,6 +288,7 @@ def attach_step_confirm(queues: dict[str, Any], marks: dict[int, list[Any]], *, 
         marks: :func:`step_confirm_ids` 주문들의 표시 줄(``marks_by_order`` — 열쇠가 있는 주문만 싣는다).
         confirm: [끝]을 그리는 사람인지(``step_block`` 은 그 사람에게만 — 아니면 "도면 2 고치는 중" 판정만).
     """
+    lang = queues.get('lang') or KO
     for q in queues.get('queues') or []:
         for row in q.get('rows') or []:
             if row['id'] not in marks:
@@ -290,8 +296,8 @@ def attach_step_confirm(queues: dict[str, Any], marks: dict[int, list[Any]], *, 
             sd = row.get('structured_data') or {}
             wait = _fix_wait_block(sd, marks[row['id']], q['key'])
             if wait is not None:
-                row['revise_block'] = wait
+                row['revise_block'] = localize_block(wait, lang)  # 영어 계정은 칸 글 · 까닭 글을 문장째(설계서 2026-12-03 §4-3)
                 continue
             cards = _cards_block(sd, marks[row['id']], q['key']) if confirm else None
             if cards is not None:  # 도면 칸을 쓴 파트 · 도면이 있는 주문 — [끝] 대신 남은 장(눌러도 늘 거절되던 길, 비평 C03)
-                row['step_block'] = cards
+                row['step_block'] = localize_block(cards, lang)

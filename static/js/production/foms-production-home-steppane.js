@@ -18,6 +18,7 @@
   var PANEL_VIEW = 'panel';
   var PANEL_HEADER = 'X-FOMS-HOME-PANEL';
   function toArr(list) { return [].slice.call(list || []); }
+  function T(s) { var L = window.FomsProdLang; return L && L.t ? L.t(s) : s; } // 영어 보기(설계서 2026-12-03 §4-4) — 표 없으면 받은 글 그대로
   function attr(node, name) { return (node && node.getAttribute(name)) || ''; }
   function keyOf(queue) { return attr(queue, 'data-foms-home-stepq'); }
   function idOf(row) { return attr(row, 'data-foms-home-qrow'); }
@@ -37,11 +38,11 @@
     box.classList.toggle('is-bad', bad);
     box.setAttribute('data-state', state);
     var msg = box.querySelector('[data-foms-step-wait-text]');
-    if (msg) { msg.textContent = state === 'gone' ? GONE_TEXT : (bad ? OFFLINE_TEXT : LOAD_TEXT); }
+    if (msg) { msg.textContent = T(state === 'gone' ? GONE_TEXT : (bad ? OFFLINE_TEXT : LOAD_TEXT)); }
     var retry = box.querySelector('[data-foms-step-retry]');
     if (retry) {
       retry.hidden = !bad;
-      retry.textContent = state === 'gone' ? '다시 받기' : '다시 해 보기';
+      retry.textContent = state === 'gone' ? T('다시 받기') : T('다시 해 보기');
     }
   }
 

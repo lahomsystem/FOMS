@@ -30,6 +30,9 @@
     done: '불량을 알렸어요'
   };
   var MEMO_MAX = 100;
+  // 영어 보기(설계서 2026-12-03 §4-4): 글은 띄울 때 바꾼다(표는 화면 몸통 data-foms-prod-words — 없으면 받은 글 그대로)
+  function T(s, v) { var L = window.FomsProdLang; return L && L.t ? L.t(s, v) : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; }); }
+  function TX(k) { return T(TEXT[k]); }
   var s = null; // 지금 연 창 {box, page, opener, orderId, key, reason, file, url, uploaded:{file, id}, busy, closed}
 
   function toArr(x) { return [].slice.call(x || []); }
@@ -56,7 +59,7 @@
   function setBusy(label) {
     s.busy = !!label;
     var btn = q('[data-foms-defect-report-send]');
-    if (btn) { btn.textContent = label || TEXT.send; }
+    if (btn) { btn.textContent = label || TX('send'); }
     var panel = q('[role="dialog"]');
     if (panel) { if (label) { panel.setAttribute('aria-busy', 'true'); } else { panel.removeAttribute('aria-busy'); } }
     var memo = q('[data-foms-defect-report-memo]');
@@ -143,7 +146,7 @@
     var f = input.files && input.files[0];
     input.value = ''; // 같은 사진을 다시 골라도 바뀜이 오게
     if (!f || !s || s.busy) { return; }
-    if (f.type && f.type.indexOf('image/') !== 0) { setError(TEXT.photoBad); return; }
+    if (f.type && f.type.indexOf('image/') !== 0) { setError(TX('photoBad')); return; }
     dropUrl();
     s.file = f;
     s.url = window.URL && typeof window.URL.createObjectURL === 'function' ? window.URL.createObjectURL(f) : '';
@@ -199,15 +202,15 @@
   }
   function succeeded(r) { return !!r && r.ok && (r.kind === 'queued' || (!!r.data && r.data.success !== false)); }
   function failText(r) {
-    if (!r || r.kind === 'network' || r.kind === 'timeout' || r.status === 0) { return OFFLINE_TEXT; }
+    if (!r || r.kind === 'network' || r.kind === 'timeout' || r.status === 0) { return T(OFFLINE_TEXT); }
     var d = r.data || {};
-    if (d.code === 'IDEMPOTENCY_KEY_CONFLICT') { return TEXT.again; } // 앞 누름이 이미 들어갔는데 고른 값을 바꿔 다시 누름
-    return typeof d.error === 'string' && d.error ? d.error : TEXT.fail;
+    if (d.code === 'IDEMPOTENCY_KEY_CONFLICT') { return TX('again'); } // 앞 누름이 이미 들어갔는데 고른 값을 바꿔 다시 누름
+    return typeof d.error === 'string' && d.error ? d.error : TX('fail');
   }
   function netLine(page, bad) {
     var net = page.querySelector('[data-foms-sheet-net]');
     if (!net) { return; }
-    net.textContent = bad ? '연결 끊김' : '연결 좋음';
+    net.textContent = bad ? T('연결 끊김') : T('연결 좋음');
     net.classList.toggle('is-ok', !bad);
     net.classList.toggle('is-bad', bad);
   }
@@ -217,13 +220,13 @@
     var recent = page.querySelector('[data-foms-sheet-defect-recent]');
     if (recent) {
       var who = [String(latest.by_name || '').trim(), fmtAt(latest.at)].filter(Boolean).join(' ');
-      recent.textContent = ['최근 불량 · ' + (latest.reason || state.reason)].concat(who ? [who] : []).join(' · ');
+      recent.textContent = [T('최근 불량') + ' · ' + T(latest.reason || state.reason)].concat(who ? [who] : []).join(' · ');
       recent.hidden = false;
     }
     var status = page.querySelector('[data-foms-sheet-status]');
     if (status) {
       var hasNet = !!page.querySelector('[data-foms-sheet-net]'); // 전체 화면 시트 = "저장됨 HH:MM · 불량을 알렸어요"(지금 칩 길과 같은 글)
-      status.textContent = hasNet ? '저장됨 ' + hm(new Date()) + ' · ' + TEXT.done : TEXT.done;
+      status.textContent = hasNet ? T('저장됨 {hm}', { hm: hm(new Date()) }) + ' · ' + TX('done') : TX('done');
       status.classList.remove('is-bad');
       status.classList.add('is-ok');
     }
@@ -231,15 +234,15 @@
   }
   function submit() {
     if (!s || s.busy) { return; }
-    if (!s.reason) { setError(TEXT.pick); return; }
+    if (!s.reason) { setError(TX('pick')); return; }
     var state = s;
     setError('');
-    setBusy(state.file ? TEXT.uploading : TEXT.sending);
+    setBusy(state.file ? TX('uploading') : TX('sending'));
     var photo = state.file ? upload(state) : Promise.resolve(null);
     photo.then(function (id) {
       if (state.closed) { return null; }
-      if (state.file && !id) { setBusy(''); setError(TEXT.photoFail); return null; } // 답 162 — 알리지 않고 창에 남김
-      setBusy(TEXT.sending);
+      if (state.file && !id) { setBusy(''); setError(TX('photoFail')); return null; } // 답 162 — 알리지 않고 창에 남김
+      setBusy(TX('sending'));
       var body = { reason: state.reason };
       var memo = memoText();
       if (memo) { body.memo = memo; }

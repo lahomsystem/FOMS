@@ -59,7 +59,7 @@ def test_d1_control_unpressed_line_and_button_text_unchanged():
     rules = re.findall(r"\.pp-vbot \.pp-by \{([^}]*)\}", PARTS_CSS)
     assert any("max-height: calc(45px * var(--foms-fs, 1) + 2px)" in r for r in rules)
     assert "big.textContent = s.scale > 1 ? '원래대로' : '크게';" in ZOOM_JS
-    assert "css/contexts/production/parts.css') }}?v=20261202e" in STYLES
+    assert "css/contexts/production/parts.css') }}?v=20261203c" in STYLES
 
 
 # ── 날짜 장 공용 ─────────────────────────────────────────────────────────────────────────────
@@ -137,7 +137,7 @@ def test_d4_control_new_and_finished_rework_rows_have_no_tag(client):
     css = (ROOT / "static/css/contexts/production/home.css").read_text(encoding="utf-8")
     body = _rule(css, ".fph-dr__pr em.fph-rwk")
     assert "color: var(--fph-danger)" in body and "background: var(--fph-danger-50)" in body  # 카드 · 시트 표와 같은 빨강, 무채색 아님
-    assert "css/contexts/production/home.css') }}?v=20261202s" in STYLES
+    assert "css/contexts/production/home.css') }}?v=20261203sp" in STYLES
 
 
 # ── 답 109(D5) 상차일 지난 주문 시공 칩 '내일' ──────────────────────────────────────────────────
@@ -237,10 +237,11 @@ def test_d7_single_char_last_word_is_glued(client):
 
 def test_d7_control_longer_last_word_unchanged(client):
     """대조군: 끝 낱말이 두 글자 이상이면 그 낱말만 앞과 안 붙인다 — '전'이 끝이 아니라 "시작 전" 사이는 보통 빈칸.
-    끝 낱말 '보류'는 사장님 2026-12-02 답 247 (나)로 앞 낱말과 붙인다("시작 전&nbsp;보류" — test_production_late_hold_glue_1202)."""
+    끝 낱말 '보류'는 사장님 2026-12-02 답 247 (나)로 앞 낱말과 붙이고, 끝 "시작 전 보류"는 답 251 로 세 낱말을 통째로 붙인다
+    ("시작&nbsp;전&nbsp;보류" — test_production_late_hold_start_glue_1202)."""
     _login(client, lead=True)
     oid = _order("보류가짜", _iso(1), production={"hold": {"active": True, "reason": "자재", "by_name": "반장가짜"}})
-    assert _late(_row(_pane(client, _iso(1)), oid)) == "늦음 — 내일 시공, 아직 시작 전&nbsp;보류"
+    assert _late(_row(_pane(client, _iso(1)), oid)) == "늦음 — 내일 시공, 아직 시작&nbsp;전&nbsp;보류"
 
 
 # ── 답 113 희망일로 놓인 협력사 주문 '희망 12/3' ────────────────────────────────────────────────
@@ -321,11 +322,12 @@ def test_115_loading_day_head_splits_ship_and_load(client):
 
 
 def test_115_control_plain_day_and_build_only_notice_count_as_build(client):
-    """대조군: 지방 주문의 시공일 장('시공만' 알림 줄)은 '출고'에서 빼 따로 '시공 1'(사장님 2026-12-01 "'시공' 이라고 별도 카운트 해")."""
+    """대조군: 지방 주문의 시공일 장('시공만' 알림 줄)은 '출고'에서 빼 따로 '시공 1'(사장님 2026-12-01 "'시공' 이라고 별도 카운트 해") —
+    2026-12-03 별도 시공 ④ '별도 1'로 합쳐졌다(답 "별도로 합치기", 청록 조각)."""
     _login(client, lead=True)
     _order("시공일가짜", _iso(5))
     _order("지방상차가짜", _iso(5), regional=True, loading=_iso(2))
-    assert _head(_pane(client, _iso(5))).startswith("출고 1 · 시공 1 · 만들 것 1 · ")
+    assert _head(_pane(client, _iso(5))).startswith('출고 1 · <span class="fph-sep-n">별도 1</span> · 만들 것 1 · ')
     client.set_cookie("foms_ptr", "fine")
     pc = client.get(HOME + f"?day={_iso(2)}&view=day").get_data(as_text=True)
     assert "<small>출고 0 · 상차 1 · 만들 것 1" in pc  # PC 장 머리도 같은 글

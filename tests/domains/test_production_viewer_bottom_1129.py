@@ -202,8 +202,8 @@ def test_원문_계약과_핀() -> None:
         assert len(src.splitlines()) < 300, name
         assert "innerHTML" not in src and "const " not in src and "let " not in src and "=>" not in src, name  # ES5 꼴
     scripts = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    for name, pin in (("parts-viewer", "20261129w"), ("parts-zoom", PIN), ("drawing-request", "20261129q")):  # request 11-29 q: 한 장 주문 안 풀림(시뮬 ⑤)
+    for name, pin in (("parts-viewer", "20261203r"), ("parts-zoom", PIN), ("drawing-request", "20261129q")):  # request 11-29 q: 한 장 주문 안 풀림(시뮬 ⑤)
         assert f"js/production/foms-production-{name}.js') }}}}?v={pin}\" defer></script>" in scripts, name
     assert scripts.count("foms-production-parts-viewer.js") == 1  # 펜 켬 · 꺼짐 같은 파일 · 같은 핀
     styles = (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
-    assert f"css/contexts/production/parts.css') }}}}?v=20261202e" in styles  # 11-29 g: 카드 · 아래 줄 · 창 셋 합친 parts.css
+    assert f"css/contexts/production/parts.css') }}}}?v=20261203c" in styles  # 11-29 g: 카드 · 아래 줄 · 창 셋 합친 parts.css

@@ -55,7 +55,7 @@ def compute_shipment_panel_aggregates(panel_orders, range_start, range_end, work
         separate_map: 별도 시공 상자 지도(``separate_install.separate_map``). 넘기면 그날 줄마다 별도 시공을 가른다
             (설계서 2026-12-03-separate-install-count §7 1 · 3 · 4번 줄): 별도 줄은 시공 건수 대신 ``separate_counts`` 로 세고
             자수 · 인원에 넣지 않는다, 같이 든 주문은 우리 품목 자수만. 빈 지도여도 지방 상차(저절로)는 가른다.
-            None 이면 지금과 같은 결과(별도 판정 없음 — 프리랜서 달력 등 다른 부르는 곳).
+            None 이면 지금과 같은 결과(별도 판정 없음). 출고 화면과 프리랜서 달력(``calendar_company_load``)은 지도를 넘긴다.
 
     Returns:
         {"construction_counts": {...}, "as_visit_counts": {...}, "separate_counts": {...},

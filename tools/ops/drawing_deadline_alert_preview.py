@@ -58,6 +58,7 @@ def build_preview(session: Any, day: datetime.date) -> dict[str, Any]:
     if not out["business_day"]:
         return out
     dues = plan.due_alerts(session, day, plan.KIND_MORNING)[1] + plan.due_alerts(session, day, plan.KIND_EVENING)[1]
+    dues = plan.drop_outsource(session, dues)  # 외주 시공 주문은 보내지 않는다(별도 시공 ④ — 사장님 답 §12-11, 실제 보내기와 같은 거르기)
     sent = alert.read_sent(session) if dues else {}
     cache = plan.PeopleCache(session)
     picked = [(due, plan.recipients_for(session, due, cache)) for due in dues]

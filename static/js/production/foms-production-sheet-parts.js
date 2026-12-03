@@ -21,6 +21,11 @@
   var KIND = { take: '시작', join: '같이 작업', basic: '기본', done: '완료', check: '완료', undo: '완료 취소', release: '시작 취소',
     remove: '시작 취소', step_on: '완료', step_off: '완료 취소' };
   function toArr(list) { return [].slice.call(list || []); }
+  function T(s, v) { var L = window.FomsProdLang; return L && L.t ? L.t(s, v) : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; }); } // 영어 보기(설계서 2026-12-03 §4-4) — 표 없으면 한글
+  function EN() { return !!(window.FomsProdLang && window.FomsProdLang.on && window.FomsProdLang.on()); }
+  // 바뀐 기록 영어 줄 낱말(한글은 아래 KIND 그대로 — 조사를 붙여 잇는 글이라 영어는 문장째 따로 짓는다)
+  var KIND_EN = { take: '시작함', join: '같이 작업함', basic: '기본', done: '완료함', check: '완료함', undo: '완료 취소함', release: '시작 취소함',
+    remove: '시작 취소함', step_on: '완료함', step_off: '완료 취소함' };
   function safeJsonParse(value, fallback) {
     try { var text = String(value || '').trim(); return text ? JSON.parse(text) : fallback; } catch (e) { return fallback; }
   }
@@ -69,6 +74,7 @@
     text.hidden = !o.body;
     var no = box.querySelector('[data-foms-sheet-confirm-no].foms-btn');
     if (no) { no.textContent = o.no || '취소'; }
+    if (no && document.querySelector('[data-foms-prod-words]')) { no.textContent = T(o.no || '닫기'); } // 영어 갈래(한글 원문은 위 그대로)
     box.hidden = false;
     box.setAttribute('aria-hidden', 'false');
     if (no) { no.focus(); }
@@ -127,12 +133,13 @@
     var cards = !!(info && info.parts) && ORDER.some(function (k) { return info.parts[k] && info.parts[k].uses_cards; });
     if (!cards && !(info && info.parts && info.per_sheet)) { return null; } // 도면 0장 · 자료 없음 = 시트 JS 지금 글(칸 이름)
     var anySheet = info.sheets || ORDER.some(function (k) { return info.parts[k] && info.parts[k].total_n; }); // '도면 없음' 카드 주문 = 장 @order 한 장(서버 글과 같게, 11-28)
-    if (cards && !anySheet) { return '도면이 없어요 — 공정 칸을 완료로 처리하거나 관리자에게 말해 주세요.'; }
+    if (cards && !anySheet) { return '도면이 없어요 — 공정 칸을 완료로 처리하거나 관리자에게 말해 주세요.'; } // 띄울 때 setStatus 가 글을 바꾼다
     var notDone = ORDER.filter(function (k) { return info.parts[k] && !info.parts[k].done; });
     if (!cards) { // 도면 있는 주문의 보기 줄 — 칸 이름이 없으니 서버 막힘 글(production_complete_block_body)과 같은 글을 서버 자료로
-      return notDone.length ? '검수까지 끝나야 제작 완료할 수 있어요. (남은 공정: ' + notDone.map(function (k) { return LABELS[k]; }).join(' · ') + ')' : null;
+      return notDone.length ? T('검수까지 끝나야 제작 완료할 수 있어요. (남은 공정: {steps})', { steps: notDone.map(function (k) { return T(LABELS[k]); }).join(' · ') }) : null;
     }
     var left = notDone.map(function (k) { return LABELS[k] + ' ' + info.parts[k].left_n + '장'; });
+    if (left.length && document.querySelector('[data-foms-prod-words]')) { return T('미완료가 있어요 — {left}', { left: notDone.map(function (k) { return T('{part} {n}장', { part: T(LABELS[k]), n: info.parts[k].left_n }); }).join(' · ') }); }
     return left.length ? '미완료가 있어요 — ' + left.join(' · ') : null;
   }
   function showWhy(statusEl, text) {
@@ -147,10 +154,25 @@
   }
 
   // ── 바뀐 기록 ──
+  function lineEn(item, who, t) { // 영어 화면 한 줄 — 이름 · 때는 그대로, 우리 낱말만 영어
+    if (item.kind === 'takeover') {
+      var to = item.to_name || who, gave = to !== who && who ? who + ': ' + (item.from_name ? item.from_name + ' → ' : '') : '';
+      return gave + (to ? T('{name}에게 바뀜', { name: to }) : T('바뀜')) + t;
+    }
+    if (item.kind === 'step_on' && item.via === 'part_marks') { return T('도면 모두 완료') + t; }
+    if (item.kind === 'step_off' && item.via === 'part_marks') { return T('도면 미완료 — 완료 취소 처리') + t; }
+    if ((item.kind === 'remove' || item.kind === 'release') && item.target_name && item.target_name !== who) {
+      return T('{name} 시작 취소했어요', { name: item.target_name }) + (who ? ' (' + who + ')' : '') + t;
+    }
+    var holder = item.holder_name && item.holder_name !== who ? '(' + T('{name} 대신', { name: item.holder_name }) + ')' : '';
+    var word = item.word && / 취소$/.test(item.word) ? item.word + '했어요' : item.word; // '조립 없음 취소' 기록 = 'No assembly cancelled'(단추 글 아님)
+    return [who, holder, T(word || KIND_EN[item.kind] || item.kind)].filter(Boolean).join(' ') + t;
+  }
   function line(item, prev) {
     var d = kst(item.at);
     var who = item.by_name || '';
     var t = d ? ' ' + stamp(d, prev) : '';
+    if (EN()) { return lineEn(item, who, t); }
     if (item.kind === 'takeover') { // 받은 사람 이름으로("오재단으로 바뀜"). 반장 · 관리자가 남에게 줬으면 "박반장: 김재단 → 오재단으로 바뀜"(11-28)
       var to = item.to_name || who;
       var gave = to !== who && who ? who + ': ' + (item.from_name ? item.from_name + ' → ' : '') : '';
@@ -184,6 +206,10 @@
       var no = keys.indexOf(parts[1]);
       var head = (LABELS[parts[0]] || parts[0]) + (parts[1] === '@order' ? ' 도면 없음' // '도면 없음' 카드(key @order — 카드 글 그대로)
         : parts[1] ? (no >= 0 ? ' 도면 ' + (no + 1) + '/' + keys.length : (gone || []).indexOf(parts[1]) >= 0 ? ' 취소된 도면' : ' 옛 도면') : ' 칸');
+      if (EN()) { // 영어 머리 "Cutting · Drawing 1/3" · "Cutting · Cancelled drawing"
+        head = T(LABELS[parts[0]] || parts[0]) + ' · ' + (parts[1] === '@order' ? T('도면 없음') : parts[1] ? (no >= 0 ? T('도면 {no}/{n}', { no: no + 1, n: keys.length })
+          : T((gone || []).indexOf(parts[1]) >= 0 ? '취소된 도면' : '옛 도면')) : T('공정 칸'));
+      }
       var prev = null;
       var text = groups[g].map(function (it) { var s = line(it, prev); prev = kst(it.at) || prev; return s; }).join(' → ');
       var li = document.createElement('li');
@@ -191,9 +217,10 @@
       b.textContent = head;
       li.appendChild(b);
       li.appendChild(document.createTextNode(': ' + text));
+      if (window.FomsProdLang && window.FomsProdLang.raw) { window.FomsProdLang.raw(li); } // 이름이 든 줄 — 지켜보는 글 바꾸기가 다시 건드리지 않게(영어만)
       list.appendChild(li);
     });
-    if (!order.length) { var none = document.createElement('li'); none.textContent = '아직 기록이 없어요.'; list.appendChild(none); }
+    if (!order.length) { var none = document.createElement('li'); none.textContent = T('아직 기록이 없어요.'); list.appendChild(none); }
   }
   function toggleLog(page, btn) {
     var list = page.querySelector('[data-foms-sheet-log]');
@@ -204,7 +231,7 @@
     if (!open || list.getAttribute('data-loaded') === '1') { return; }
     list.textContent = '';
     var wait = document.createElement('li');
-    wait.textContent = '불러오는 중…';
+    wait.textContent = T('불러오는 중…');
     list.appendChild(wait);
     var url = '/api/production/part-history?order_id=' + encodeURIComponent(page.getAttribute('data-order-id') || '');
     var d = safeJsonParse(list.getAttribute('data-foms-sheet-log-keys'), null) || {}; // 손 체크 자료(쓰는 사람만)가 아니라 목록 칸 — 답 239 (나)
@@ -212,12 +239,12 @@
       fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
         .then(function (res) { return res.json().catch(function () { return null; }); })
         .then(function (body) {
-          if (!body || body.success !== true) { wait.textContent = (body && body.error) || '기록을 못 불러왔어요. 다시 눌러 주세요.'; return; }
+          if (!body || body.success !== true) { wait.textContent = (body && body.error) || T('기록을 못 불러왔어요. 다시 눌러 주세요.'); return; }
           list.setAttribute('data-loaded', '1');
           renderLog(list, (body.data && body.data.items) || [], d.keys || [], d.cancel_keys || []);
         })
-        .catch(function () { wait.textContent = '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.'; });
-    } catch (e) { wait.textContent = '기록을 못 불러왔어요. 다시 눌러 주세요.'; }
+        .catch(function () { wait.textContent = T('연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.'); });
+    } catch (e) { wait.textContent = T('기록을 못 불러왔어요. 다시 눌러 주세요.'); }
   }
 
   S.api = { close: closeDialog, toggleLog: toggleLog };

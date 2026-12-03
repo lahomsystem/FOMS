@@ -50,6 +50,11 @@
 .fpc-edit.is-on, .fpc-edit.is-on:hover, .fpc-edit.is-on:focus-visible { background: var(--fpc-warn); border-color: var(--fpc-warn); color: #fff; }
 .fpc-edit:disabled { opacity: .6; cursor: wait; }
 .foms-prod-home.is-editing .foms-prod-home__bar { box-shadow: inset 0 -3px 0 var(--fpc-warn-line); }
+/* 영어 보기 PC 위 줄(사장님 답 257 · 2026-12-03 실측): 영어 탭 · 제목 글이 길어 1366 에서 위 줄이 두 줄(73 → 139px)이었다 — 영어 화면만
+   줄 · 도구 사이 틈 14 → 8px · 탭 양옆 여백을 줄인다. 글자 · 단추 크기는 그대로(PC 80% 배율 — 줄이지 않는다). 한글은 그대로 */
+.foms-prod-home-page[lang="en"] .foms-prod-home.is-pc .foms-prod-home__bar,
+.foms-prod-home-page[lang="en"] .foms-prod-home.is-pc .foms-prod-home__tools { column-gap: 8px; }
+.foms-prod-home-page[lang="en"] .foms-prod-home.is-pc .foms-prod-home__navtab { padding-left: 12px; padding-right: 12px; }
 .fpc-band { margin: 0; min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 6px 22px; background: var(--fpc-warn-50); border-bottom: 2px solid var(--fpc-warn-line); color: var(--fpc-warn-ink); font-size: calc(17px * var(--foms-fs, 1)); font-weight: 800; }
 .fpc-band__off { margin-left: auto; min-height: 44px; padding: 0 18px; border: 1.5px solid var(--fpc-warn); border-radius: 10px; background: #fff; color: var(--fpc-warn-ink); font: inherit; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; cursor: pointer; }
 .fpc-band__off:hover, .fpc-band__off:focus-visible { background: var(--fpc-warn); color: #fff; }

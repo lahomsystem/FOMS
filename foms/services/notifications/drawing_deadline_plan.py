@@ -32,6 +32,7 @@ from foms.services.notifications.recipients import broad_recipient_ids, team_con
 from foms.services.orders.erp_policy_permissions import get_assignee_ids
 from foms.services.orders.manager_names import order_manager_label
 from foms.services.production.drawing_arrival import day_md, drawing_blocker, drawing_deadline, drawing_people
+from foms.services.production.separate_rows import has_workers, is_outsource_sd, stored_sep_map
 from foms.services.production.ship_dates import due_day, kind_word, ship_dates, window_condition
 from foms.services.production_dashboard_display import _production_first_item, _production_product_label
 from models import Order, User
@@ -159,6 +160,25 @@ def due_alerts(db: Any, today: datetime.date, slot: str) -> Tuple[int, List[DueA
     )
     dues = [due for due in (_due_from_row(r, today, slot) for r in rows) if due is not None]
     return len(rows), sorted(dues, key=lambda d: (d.day, d.order_id))
+
+
+def drop_outsource(db: Any, dues: List[DueAlert]) -> List[DueAlert]:
+    """외주 시공 주문의 알림은 뺀다(설계서 2026-12-03-separate-install-count §2.1 — 사장님 답 §12-11 "보내지 않기": 우리 공장에서 안 만든다).
+
+    보내기로 고른 뒤(이미 보낸 열쇠를 뺀 뒤)에만 부른다 — 1분 루프의 "후보 1" 쿼리 수를 지킨다. 시공자 이름이 든 알림이 없으면 쿼리 0,
+    있으면 저장된 출고 설정 읽기 1(쓰기 없음 — ``production.separate_rows.stored_sep_map``). 판정은 읽은 칸만(``is_outsource_sd``).
+
+    Args:
+        db: 세션(읽기만).
+        dues: 보낼 차례인 알림.
+
+    Returns:
+        외주 시공 주문을 뺀 알림(차례 그대로).
+    """
+    if not any(has_workers(due.sd) for due in dues):
+        return dues
+    sep_map = stored_sep_map(db)
+    return [due for due in dues if not is_outsource_sd(due.sd, due.word, sep_map)]
 
 
 def still_waiting(db: Any, dues: List[DueAlert]) -> List[DueAlert]:
@@ -297,6 +317,7 @@ __all__ = [
     "TARGET_STAGE_CODES",
     "alert_key",
     "alert_text",
+    "drop_outsource",
     "due_alerts",
     "recipients_for",
     "slot_of",

@@ -24,8 +24,12 @@ from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.production.change_more import attach_change_lines
 from foms.services.production.drawing_arrival import LATE as DEADLINE_LATE
 from foms.services.production.drawing_arrival import arrival_line, attach_drawing_arrival
+from foms.services.production.home_day import _day_count, _parse_date, production_home_day, production_home_day_plain
 from foms.services.production.home_scope import production_home_mine_only
+from foms.services.production.lang import EN, KO, t
+from foms.services.production.lang_tabs import localize_rows, localize_step_queues
 from foms.services.production.part_card_state import order_block
+from foms.services.production.separate_rows import split_separate
 from foms.services.production.ship_dates import (
     PAST_DAYS, PRE_MEASURE_STAGES, SHIP_LOAD, live_condition, loading_day, pre_measure_condition, row_due, ship_fields,
 )
@@ -52,7 +56,6 @@ PRODUCTION_HOME_STEP_DEFS: tuple[tuple[str, str], ...] = (
     ("inspect", "검수"),
 )
 
-_WEEKDAY_KO = '월화수목금토일'
 _DRAWING_STAGES = ('DRAWING', '도면')
 _CONFIRM_STAGES = ('CONFIRM', '고객컨펌')
 _PRODUCTION_STAGES = ('PRODUCTION', '생산')
@@ -135,43 +138,6 @@ def production_home_stage(
     return (raw_stage or '-'), '', 'wait'
 
 
-def _parse_date(value: Any) -> datetime.date | None:
-    if isinstance(value, datetime.date):
-        return value
-    text = str(value or '').strip()[:10]
-    if not text:
-        return None
-    try:
-        return datetime.date.fromisoformat(text)
-    except ValueError:
-        return None
-
-
-def production_home_day(construction_date: Any, today: datetime.date) -> dict[str, Any]:
-    """날짜 머리줄 — ``{key, label, sub, is_today}``. 시공일이 없으면 맨 뒤 '시공일 없음'."""
-    day = _parse_date(construction_date)
-    if day is None:
-        return {'key': 'none', 'label': '시공일 없음', 'sub': '', 'is_today': False}
-    md, word = f"{day.month}/{day.day} ({_WEEKDAY_KO[day.weekday()]})", _day_count(day, today)
-    if word in ('오늘', '내일'):
-        return {'key': day.isoformat(), 'label': f"{word} {md}", 'sub': '', 'is_today': word == '오늘'}
-    return {'key': day.isoformat(), 'label': md, 'sub': word, 'is_today': False}
-
-
-def _day_count(day: datetime.date, today: datetime.date) -> str:
-    """남은 날 글(달력 날) — '오늘' · '내일' · 'D-n' · 'n일 지남'. 시공일 표(:func:`production_home_day`) · 상차일 표가 같이 쓴다."""
-    delta = (day - today).days
-    if delta in (0, 1):
-        return '오늘' if delta == 0 else '내일'
-    return f"D-{delta}" if delta > 0 else f"{-delta}일 지남"
-
-
-def production_home_day_plain(day: Any, today: datetime.date) -> str:
-    """남은 날(오늘 · 내일)을 뺀 시공일 표 글 '11/30 (월)' — 지방 상차 주문의 시공일 표. 날이 없으면 ''."""
-    head = production_home_day(day, today)
-    return '' if head['key'] == 'none' else head['label'].removeprefix('오늘 ').removeprefix('내일 ')
-
-
 def _load_mark(mark: dict[str, Any], load: datetime.date, build: Any, today: datetime.date) -> dict[str, Any]:
     """상차 예정일이 적힌 지방 주문의 상차일 표 — 남은 날을 상차일로 센다(사장님 2026-11-27 "상차일 기준으로 바꾸기" ·
     "지방은 무조건 상차일 기준": 상차일이 시공일보다 늦어 시공일 장에 선 주문도). ``sub`` = 남은 날 글, ``state`` = 표 색
@@ -219,7 +185,7 @@ def _group_sort_key(row: dict[str, Any]) -> tuple[int, str]:
 
 
 def production_home_groups(
-    rows: list[dict[str, Any]], today: datetime.date | None = None, *, past_hidden: int = 0
+    rows: list[dict[str, Any]], today: datetime.date | None = None, *, past_hidden: int = 0, lang: str = KO
 ) -> list[dict[str, Any]]:
     """날짜 묶음(모바일 실측 탭처럼 접었다 펴는 단위). 묶음 열쇠 = 행의 ``day_key``(판정 기준 출고일, 사장님 2026-11-25
     "출고 일정 = 제작 일정") — 행을 그 날 순으로 세운 뒤 연속 구간을 자르고, 머리 글은 그 날에서 만든다.
@@ -233,10 +199,12 @@ def production_home_groups(
       설계서 2026-11-22-production-drawing-arrival-upgrade §5-6).
     """
     today = today or get_today_kst()
+    if lang == EN:  # 영어 계정 — 줄은 영어 사본(원래 행 그대로, 설계서 2026-12-03 §4-3)
+        rows = localize_rows(rows, today)
     cutoff = today - datetime.timedelta(days=PRODUCTION_HOME_PAST_DAYS)
     groups: list[dict[str, Any]] = []
     past: dict[str, Any] = {
-        'key': PAST_GROUP_KEY, 'label': f"지난 출고일 ({PRODUCTION_HOME_PAST_DAYS}일 넘음)", 'sub': '',
+        'key': PAST_GROUP_KEY, 'label': t('지난 출고일 ({n}일 넘음)', lang, n=PRODUCTION_HOME_PAST_DAYS), 'sub': '',
         'is_today': False, 'is_open': False, 'rows': [], 'changed': 0,
     }
     for row in sorted(rows, key=_group_sort_key):
@@ -247,10 +215,10 @@ def production_home_groups(
                 past['changed'] += 1
             continue
         if not groups or groups[-1]['key'] != row['day_key']:
-            head = production_home_day(day, today)
-            label = head['label'] if day is not None else NO_SHIP_LABEL  # 묶음 이름은 출고일(줄의 '시공일 없음' 표와 다르다)
+            head, shown = production_home_day(day, today), production_home_day(day, today, lang)  # 펼침 판정은 한글 글로
+            label = shown['label'] if day is not None else t(NO_SHIP_LABEL, lang)  # 묶음 이름은 출고일(줄의 '시공일 없음' 표와 다르다)
             groups.append({
-                'key': row['day_key'], 'label': label, 'sub': head['sub'], 'is_today': head['is_today'],
+                'key': row['day_key'], 'label': label, 'sub': shown['sub'], 'is_today': head['is_today'],
                 'is_open': head['is_today'] or head['label'].startswith('내일'), 'rows': [], 'changed': 0,
             })
         groups[-1]['rows'].append(row)
@@ -263,12 +231,12 @@ def production_home_groups(
         for row in past['rows']:
             row['day_key'] = PAST_GROUP_KEY  # 카드의 data-day 가 묶음 키와 같아야 거르기가 맞다
         if past_hidden:
-            past['sub'] = f"더 오래된 {past_hidden}건은 안 보여요"
+            past['sub'] = t('더 오래된 {n}건은 안 보여요', lang, n=past_hidden)
         groups.append(past)
     for group in groups:
         group['rows'].sort(key=lambda r: _VIEW_ORDER.get(r.get('home_view'), 1))  # 안정 정렬 — 같은 칸 안은 지금 순서
         group['count'] = len(group['rows'])
-        group['arrival'] = arrival_line(group['rows'], today)
+        group['arrival'] = arrival_line(group['rows'], today, lang)
     return groups
 
 
@@ -330,7 +298,7 @@ def _due_sort_key(row: dict[str, Any]) -> tuple[int, str, int]:
     return (0, day.isoformat(), int(row.get('id') or 0)) if day else (1, '', int(row.get('id') or 0))
 
 
-def production_home_step_queues(rows: list[dict[str, Any]], today: datetime.date | None = None) -> dict[str, Any]:
+def production_home_step_queues(rows: list[dict[str, Any]], today: datetime.date | None = None, lang: str = KO) -> dict[str, Any]:
     """탭 "내 공정"(안 3): 공정 4탭, 그 공정이 첫 미완인 제작 중 주문만 줄로. 일의 양은 안 보인다(D11).
 
     위 안내의 ``deadline_missed`` = 도면 마감이 지났는데 아직 안 내려온 집(기준 출고일 ≥ 오늘만 — 이미 지난 옛 주문은
@@ -368,7 +336,10 @@ def production_home_step_queues(rows: list[dict[str, Any]], today: datetime.date
                                                            if not r.get('hold_active') and not r.get('revise_block')]
         q['incoming_label'] = '제작 대기' if prev is None else f"{prev['label']} 중"
         prev = q
-    return {'queues': queues, 'waiting': len(waiting_rows), 'finished': finished, 'deadline_missed': missed}
+    out = {'queues': queues, 'waiting': len(waiting_rows), 'finished': finished, 'deadline_missed': missed}
+    if lang == EN:  # 영어 계정만 — 그릴 줄을 영어 사본으로(원래 행 그대로, 설계서 2026-12-03 §4-3)
+        localize_step_queues(out, today)
+    return out
 
 
 def production_home_counts(rows: list[dict[str, Any]], tombstone_count: int = 0) -> dict[str, int]:
@@ -390,9 +361,11 @@ def build_production_home_rows(
 
 
 def build_production_home(
-    db: Any, user: Any, *, partner_org: str = '', today: datetime.date | None = None, pre_orders: list[Any] | None = None
+    db: Any, user: Any, *, partner_org: str = '', today: datetime.date | None = None, pre_orders: list[Any] | None = None,
+    outsource_rows: list[dict[str, Any]] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, int]]:
     """첫 화면 행 + 통계 ``{'past_hidden', 'total'}``(total = 캡과 무관한 실제 총계). 쿼리 4회 + run(id · 시작 시각) 1회.
+    공정을 시작하기 전인 외주 시공 주문은 행 밖 — ``outsource_rows`` 에만(별도 시공 ④, ``production.separate_rows``).
 
     출고일(:mod:`foms.services.production.ship_dates`)이 ``PRODUCTION_HOME_PAST_DAYS`` 안이거나 앞날·미정일 수 있는 주문은
     **전부** 읽는다(일거리 — :func:`~foms.services.production.ship_dates.live_condition`: 납작 열이 오래됐어도 다른 시공일 ·
@@ -480,6 +453,8 @@ def build_production_home(
                 row.get('address'), row.get('phone'), big,
             ) if part
         ).lower()
+    kept = split_separate(rows, by_id, outsource_rows)  # 별도 시공 칸 · 시작 전 외주 시공 주문은 행 밖(§12-10) — 판정 쿼리 0, 설정은 요청 캐시
+    stats['total'], rows = stats['total'] - (len(rows) - len(kept)), kept  # '전체 N건'도 뺀 만큼(지난 수 past_hidden 은 SQL 그대로)
     # 기다림 행의 도면 마감 · 막힌 까닭 · 담당(설계서 2026-11-22-production-drawing-arrival-upgrade §8) — 같은 행에서, 쿼리 0
     attach_drawing_arrival(rows, today)
     return rows, stats

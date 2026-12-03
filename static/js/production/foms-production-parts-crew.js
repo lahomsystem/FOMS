@@ -63,7 +63,7 @@
   function undoRow(st, text) {
     var row = el('div', 'fph-wi pp-act pp-undo-row pp-st-' + st + ' pp-only-done');
     var cut = text.indexOf(' · '), span = row.appendChild(el('span', '', cut > 0 ? text.slice(0, cut) : text)); // 이름은 다음 줄(D6 ⑥ — 템플릿 pp_act 와 같은 꼴)
-    if (cut > 0) { var who = span.appendChild(el('span', 'pp-who')); who.appendChild(el('span', 'pp-sep', ' · ')); who.appendChild(document.createTextNode(text.slice(cut + 3))); }
+    if (cut > 0) { var L = window.FomsProdLang, who = span.appendChild(L && L.raw ? L.raw(el('span', 'pp-who')) : el('span', 'pp-who')); who.appendChild(el('span', 'pp-sep', ' · ')); who.appendChild(document.createTextNode(L && L.name ? L.name(text.slice(cut + 3)) : text.slice(cut + 3))); } // 영어: 이름 칸 표지 · 이름 줄 꼬리 '외 n' → '+n'(틀 {{ by | no_tr }} 와 같다)
     row.appendChild(el('button', 'foms-prod-home__btn pp-undo', st === 'basic' ? BASIC.undo : LABEL + ' 완료 취소', 'undo')); // 완료 단추와 짝(사장님 2026-11-26)
     return row;
   }

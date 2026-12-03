@@ -8,22 +8,22 @@
   <div class="foms-reason-sheet__backdrop" data-foms-defect-report-close></div>
   <div class="foms-reason-sheet__panel" role="dialog" aria-modal="true" aria-labelledby="foms-defect-report-title" aria-describedby="foms-defect-report-who">
     <div class="foms-reason-sheet__head">
-      <h2 class="foms-reason-sheet__title" id="foms-defect-report-title">불량 알리기</h2>
-      <button type="button" class="foms-reason-sheet__close" data-foms-defect-report-close aria-label="닫기"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+      <h2 class="foms-reason-sheet__title" id="foms-defect-report-title">{{ T('불량 알리기') }}</h2>
+      <button type="button" class="foms-reason-sheet__close" data-foms-defect-report-close aria-label="{{ T('닫기') }}"><i class="fas fa-xmark" aria-hidden="true"></i></button>
     </div>
     <p class="fdr-who" id="foms-defect-report-who" data-foms-defect-report-who></p>
-    <p class="foms-reason-sheet__label" id="foms-defect-report-reason">어떤 불량인가요?</p>
-    <div class="fdr-chips" role="group" aria-labelledby="foms-defect-report-reason">{% for r in defect_reasons %}<button type="button" class="fdr-chip" data-foms-defect-report-reason="{{ r }}" aria-pressed="false">{{ r }}</button>{% endfor %}</div>
+    <p class="foms-reason-sheet__label" id="foms-defect-report-reason">{{ T('어떤 불량인가요?') }}</p>
+    <div class="fdr-chips" role="group" aria-labelledby="foms-defect-report-reason">{% for r in defect_reasons %}<button type="button" class="fdr-chip" data-foms-defect-report-reason="{{ r }}" aria-pressed="false">{{ T(r) }}</button>{% endfor %}</div>
     <div class="fdr-photo">
-      <button type="button" class="fdr-pick" data-foms-defect-report-pick><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>사진 넣기</button>
+      <button type="button" class="fdr-pick" data-foms-defect-report-pick><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>{{ T('사진 넣기') }}</button>
       <input type="file" accept="image/*" hidden data-foms-no-capture data-foms-defect-report-file>
-      <span class="fdr-prev" data-foms-defect-report-preview hidden><img alt="넣은 사진" data-foms-defect-report-img><button type="button" class="fdr-drop" data-foms-defect-report-drop>빼기</button></span>
+      <span class="fdr-prev" data-foms-defect-report-preview hidden><img alt="{{ T('넣은 사진') }}" data-foms-defect-report-img><button type="button" class="fdr-drop" data-foms-defect-report-drop>{{ T('빼기') }}</button></span>
     </div>
-    <label class="foms-reason-sheet__field"><span class="foms-reason-sheet__label">메모</span><input type="text" class="foms-reason-sheet__detail fdr-memo" data-foms-defect-report-memo maxlength="100" autocomplete="off" enterkeyhint="done" placeholder="한 줄로 적어 주세요 (안 적어도 돼요)"></label>
+    <label class="foms-reason-sheet__field"><span class="foms-reason-sheet__label">{{ T('메모') }}</span><input type="text" class="foms-reason-sheet__detail fdr-memo" data-foms-defect-report-memo maxlength="100" autocomplete="off" enterkeyhint="done" placeholder="{{ T('한 줄로 적어 주세요 (안 적어도 돼요)') }}"></label>
     <p class="foms-reason-sheet__error" data-foms-defect-report-error hidden role="alert"></p>
     <div class="foms-reason-sheet__actions">
-      <button type="button" class="foms-btn foms-btn--secondary foms-reason-sheet__cancel" data-foms-defect-report-close>닫기</button>
-      <button type="button" class="foms-btn foms-btn--primary foms-reason-sheet__submit" data-foms-defect-report-send aria-disabled="true">알리기</button>
+      <button type="button" class="foms-btn foms-btn--secondary foms-reason-sheet__cancel" data-foms-defect-report-close>{{ T('닫기') }}</button>
+      <button type="button" class="foms-btn foms-btn--primary foms-reason-sheet__submit" data-foms-defect-report-send aria-disabled="true">{{ T('알리기') }}</button>
     </div>
   </div>
 </div>

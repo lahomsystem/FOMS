@@ -57,7 +57,16 @@
   // 그 밖(출고 서랍)과 창 조각이 없는 화면은 지금 기본 창(q.plain — 지금 글 그대로). [닫기] · Esc · 바깥 = 아무 것도 안 함.
   // 앱 창: 떠 있는 창 위 누름 · 저장 중 누름은 버리고, 저장하는 동안 단추를 잠근다(go 가 돌려준 약속이 끝나면 푼다).
   var APP_CONFIRM_SCOPE = "section.foms-prod-page, [data-foms-prod-home]";
+  // 영어 보기(설계서 2026-12-03 §4-4): 생산 화면 영어 계정일 때만(표가 실린 화면) 글 조각을 바꾼다 — 다른 화면 · 한글은 받은 글 그대로
+  function PT(s) { var L = window.FomsProdLang; return s && L && L.on && L.on() && L.text ? L.text(s) : s; }
+  // 물음 한 벌을 그 화면 언어로(기본 창 글 plain 은 줄마다)
+  function askWords(q) {
+    if (PT('닫기') === '닫기') return q;
+    return { title: PT(q.title), note: PT(q.note), yes: PT(q.yes === '완료 취소' ? '제작 완료 취소' : q.yes), again: q.again, // [완료 취소] = Cancel complete
+      plain: String(q.plain || '').split('\n').map(function (x) { return PT(x); }).join('\n') };
+  }
   function ask(btn, q, go) {
+    q = askWords(q);
     var sp = window.FomsSheetParts;
     var box = document.querySelector("[data-foms-sheet-confirm]");
     var app = !!(btn && btn.closest && btn.closest(APP_CONFIRM_SCOPE) && box && sp && typeof sp.confirm === "function");
@@ -70,7 +79,7 @@
       title: q.title,
       body: q.note || "",
       yes: q.yes,
-      no: "닫기",
+      no: PT("닫기"),
       opener: btn,
       go: function () {
         btn.disabled = true;
@@ -95,7 +104,7 @@
   function holdLeadOnly(btn) {
     var text = "보류 중인 주문이에요. 반장에게 풀어 달라고 해 주세요.";
     var line = (btn.closest("[data-foms-prod-sheet-page]") || btn).querySelector("[data-foms-sheet-status]");
-    if (!line) return window.alert(text);
+    if (!line) return window.alert(PT(text));
     line.textContent = text;
     line.classList.remove("is-ok");
     line.classList.add("is-bad");
@@ -150,7 +159,7 @@
         // 관리자가 업무 게이트(단계 전제·승인)에 막혔으면 사유를 받아 한 번만 다시 보낸다(보류는 위에서 빠져 여기 오지 않는다).
         var ctl = window.FomsAdminOverride;
         if (!ctl || typeof ctl.retry !== "function") {
-          window.alert(data.message || "처리하지 못했어요");
+          window.alert(PT(data.message || "처리하지 못했어요")); // 생산 화면 영어 계정만 영어(PT — 다른 화면 · 한글은 그대로)
           return;
         }
         return ctl
@@ -170,12 +179,12 @@
               return;
             }
             var failed = (again && again.data) || data;
-            window.alert(failed.message || failed.error || "처리하지 못했어요");
+            window.alert(PT(failed.message || failed.error || "처리하지 못했어요"));
           });
       })
       .catch(function (err) {
         console.error("[foms-domain-sheets] 생산 전이 실패:", err);
-        window.alert("연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.");
+        window.alert(PT("연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요."));
       });
   }
 
@@ -211,7 +220,7 @@
   function openReasonSheetAndSubmit(orderId, path, opts, btn, extra) {
     if (!orderId) return;
     if (!window.FomsReasonSheet) {
-      window.alert("사유 입력 창을 불러오지 못했어요. 새로고침한 뒤 다시 시도해 주세요.");
+      window.alert(PT("사유 입력 창을 불러오지 못했어요. 새로고침한 뒤 다시 시도해 주세요."));
       return;
     }
     window.FomsReasonSheet.open({
@@ -233,6 +242,7 @@
   function setReasonCloseText(text) {
     var btn = document.querySelector("[data-foms-reason-close].foms-btn");
     if (btn) btn.textContent = text || "취소";
+    if (btn && PT("닫기") !== "닫기") btn.textContent = PT("닫기"); // 생산 화면 영어 계정 — 사유 창 왼쪽 단추는 늘 Close(단추 '취소' = Cancel 과 겹치지 않게)
   }
 
   // 수정 제작 — 제작완료 → 제작중 되돌림. 먼저 고르기 창(다시 만들 도면 · 다시 할 공정 — foms-production-sheet-rework.js), 그다음
@@ -282,7 +292,7 @@
       // 보류 사유도 공용 시트에서 받는다(window.prompt 금지). 시트는 비동기라 제출
       // 콜백에서 같은 요청을 이어 보낸다.
       if (!window.FomsReasonSheet) {
-        window.alert("사유 입력 창을 불러오지 못했어요. 새로고침한 뒤 다시 시도해 주세요.");
+        window.alert(PT("사유 입력 창을 불러오지 못했어요. 새로고침한 뒤 다시 시도해 주세요."));
         return;
       }
       window.FomsReasonSheet.open({
@@ -326,12 +336,12 @@
           if (window.FomsSheetRework) window.FomsSheetRework.done(orderId, "", active ? "hold" : "unhold");
           window.location.reload();
         } else {
-          window.alert((data && (data.error || data.message)) || "처리하지 못했어요");
+          window.alert(PT((data && (data.error || data.message)) || "처리하지 못했어요"));
         }
       })
       .catch(function (err) {
         console.error("[foms-domain-sheets] 생산 보류 토글 실패:", err);
-        window.alert("연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.");
+        window.alert(PT("연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요."));
       });
   }
 
@@ -384,12 +394,12 @@
           // 그 밖 화면(작업 시트 · 날짜 탭 줄)은 지금처럼 다시 읽는다.
           if (!removeInboxRow(inboxRow)) window.location.reload();
         } else {
-          window.alert((data && (data.error || data.message)) || "처리하지 못했어요");
+          window.alert(PT((data && (data.error || data.message)) || "처리하지 못했어요"));
         }
       })
       .catch(function (err) {
         console.error("[foms-domain-sheets] 변경 확인 실패:", err);
-        window.alert("연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.");
+        window.alert(PT("연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요."));
       });
   }
 
@@ -441,7 +451,7 @@
       })
       .catch(function (err) {
         console.error("[foms-domain-sheets] 출고 서랍 저장 실패:", err);
-        window.alert("연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.");
+        window.alert(PT("연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요."));
       });
   }
 

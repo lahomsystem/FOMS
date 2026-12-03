@@ -30,6 +30,7 @@ from foms.services.orders.drawing_confirm_partial import (
 )
 from foms.services.orders.drawing_confirm_partial_view import _REASON_LABELS
 from foms.services.orders.structured_item_uid import item_uid_of
+from foms.services.production.lang import KO, t
 
 __all__ = [
     "ITEM_CANCEL_EVENT", "ITEM_CANCEL_KIND", "ITEM_CANCEL_LABEL", "cancel_line", "cancel_names", "cancel_short", "cancel_tag",
@@ -77,18 +78,21 @@ def cancelled_drawing_keys(sd: Any) -> list[str]:
     return list(dict.fromkeys(k for k in keys if k))
 
 
-def cancel_tag(names: Iterable[str]) -> str:
-    """표 글 — 없으면 '', 하나면 "화장대 취소", 둘 이상이면 "화장대 외 1 취소"(시안 '같이 정할 것')."""
+def cancel_tag(names: Iterable[str], lang: str = KO) -> str:
+    """표 글 — 없으면 '', 하나면 "화장대 취소", 둘 이상이면 "화장대 외 1 취소"(시안 '같이 정할 것'). 품목 이름은 적힌 그대로, 나머지
+    낱말만 ``lang``("화장대 cancelled" — 설계서 2026-12-03 §2-2)."""
     found = [n for n in names if n]
     if not found:
         return ""
-    return f"{found[0]} 취소" if len(found) == 1 else f"{found[0]} 외 {len(found) - 1} 취소"
+    if len(found) == 1:
+        return t("{name} 취소", lang, name=found[0])
+    return t("{name} 외 {n} 취소", lang, name=found[0], n=len(found) - 1)
 
 
-def cancel_short(names: Iterable[str]) -> str:
+def cancel_short(names: Iterable[str], lang: str = KO) -> str:
     """작은 칸 표 글 — 없으면 '', 있으면 "취소 1" · "취소 2"(취소한 품목 수 — 사장님 2026-12-02 답 230 ② "작은 칸은 표 글을 짧게")."""
     found = [n for n in names if n]
-    return f"취소 {len(found)}" if found else ""
+    return t("취소 {n}", lang, n=len(found)) if found else ""
 
 
 def _reason(cancel: dict[str, Any]) -> str:

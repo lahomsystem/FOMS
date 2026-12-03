@@ -65,6 +65,7 @@ from foms.services.orders.dashboard_control_tower import (
     build_risk_frame,
     risk_row_cta_meta,
 )
+from foms.services.orders.calendar_company_load import company_separate_fingerprint
 from foms.services.common.dashboard_cache import (
     TTL_ATTACHMENT_COUNT_MAP,
     TTL_SUMMARY_COUNTS,
@@ -510,8 +511,11 @@ def erp_dashboard():
     # 같은 판정으로 건너뛴다. tower_mode 자체는 모바일 헤더(내 할 일 토글)가 읽어 그대로 둔다.
     if tower_mode and wants_mobile_width_surfaces():
         _tower_fp = {
-            "v": 7,  # 7 = 프리랜서 달력 칸에 회사 전체 시공 건수 · 남은 자수
+            # 7 = 프리랜서 달력 칸에 회사 전체 시공 건수 · 남은 자수, 8 = 그 숫자에서 별도 시공을 뺀다
+            "v": 8,
             "user": _orders_user_visibility_fingerprint(current_user, is_admin),
+            # 별도 시공 상자 지문(켜진 프리랜서만 — 그 밖은 빈 글, 설정을 안 읽는다)
+            "separate": company_separate_fingerprint(current_user),
             "date": today_iso,
             "mine": f_tower_mine,
             # 칸 색 기준을 저장하면 새 키가 된다 — 300초 동안 옛 색을 보여 주지 않게.
@@ -813,8 +817,9 @@ def erp_dashboard_field_calendar():
     month = (request.args.get('month') or '').strip()[:7]
     today = get_today_kst()
     cache_key = build_dashboard_cache_key("orders", "mobile_month_calendar", {
-        "v": 6,  # 6 = 프리랜서 달력 칸에 회사 전체 시공 건수 · 남은 자수
+        "v": 7,  # 6 = 프리랜서 달력 칸에 회사 전체 시공 건수 · 남은 자수, 7 = 그 숫자에서 별도 시공을 뺀다
         "user": _orders_user_visibility_fingerprint(current_user, is_admin),
+        "separate": company_separate_fingerprint(current_user),  # 켜진 프리랜서만 별도 상자 지문
         "date": today.isoformat(),
         "month": month,
         "mine": mine_only,

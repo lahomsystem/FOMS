@@ -21,7 +21,7 @@ from tests.domains.test_production_flow_read import cohort  # noqa: F401
 from tests.domains.test_production_flow_screen import HOME, HOME_CREW, _page
 from tests.support.production_part_claim_seed import login, make_user, mark
 
-HEAD = re.compile(r'<span class="pp-colorhd([^"]*)"><b>(.*?)</b>(<small data-pp-colorn[^>]*>.*?</small>)?</span>', re.S)
+HEAD = re.compile(r'<span class="pp-colorhd([^"]*)"(?: data-pp-cw="\d+")?><b>(.*?)</b>(<small data-pp-colorn[^>]*>.*?</small>)?</span>', re.S)
 
 
 def _arts(html: str, marker: str) -> list[dict]:

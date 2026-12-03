@@ -6,9 +6,9 @@
    품목 하나만 확정 뒤 취소된 주문은 만들 것 줄 · 기다림 · 제작 완료 작은 줄 모두 품목 칸 맨 앞에 '화장대 취소' 표(cancel — 사장님 2026-12-02 답 218).
    도면 카드 판 · [도면 카드로 보기]는 태블릿 전용이라 없다. #}
 {% from 'production/partials/home_pc_macros.html' import pc_row, pc_mini, pc_notice, pc_cancel %}
-{% from 'production/partials/home_date_macros.html' import fph_wait_head %}
-<section class="fph-pane fpc-pane" data-foms-home-daypane="{{ d.key }}">
-  <h2 class="fph-pane__h">{{ d.title }} <small>{{ d.ship_head }} · 만들 것 {{ d.make }}{% if d.cancel_rows %} · <span class="fph-cx">취소 {{ d.cancel_rows | length }}</span>{% endif %}{% if d.arrival %} · <span class="fph-dwst is-{{ d.arrival.state }}">{{ d.arrival.pane }}</span>{% endif %}{% if d.note %} · {{ d.note }}{% endif %}</small></h2>
+{% from 'production/partials/home_date_macros.html' import fph_wait_head, fph_head %}
+{% filter tr_html %}<section class="fph-pane fpc-pane" data-foms-home-daypane="{{ d.key }}">
+  <h2 class="fph-pane__h">{{ d.title }} <small>{{ fph_head(d) }} · 만들 것 {{ d.make }}{% if d.cancel_rows %} · <span class="fph-cx">취소 {{ d.cancel_rows | length }}</span>{% endif %}{% if d.arrival %} · <span class="fph-dwst is-{{ d.arrival.state }}">{{ d.arrival.pane }}</span>{% endif %}{% if d.note %} · {{ d.note }}{% endif %}</small></h2>
   {% if not d.total and not d.note %}
   <p class="fph-pane__none">이 날은 출고가 없어요.</p>
   {% endif %}
@@ -32,4 +32,4 @@
   <h3 class="fph-pane__g is-cancel">취소 {{ d.cancel_rows | length }} <small>만들지 않아요</small></h3>
   {% for r in d.cancel_rows %}{{ pc_cancel(r) }}{% endfor %}
   {% endif %}
-</section>
+</section>{% endfilter %}

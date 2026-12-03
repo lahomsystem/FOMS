@@ -22,6 +22,8 @@ from foms.services.orders.drawing_fix import confirm_extras
 from foms.services.production.factory_constants import FACTORY_2, factory_label
 from foms.services.production.factory_home import factory_sheet_view
 from foms.services.production.item_cancel_tag import cancel_names, cancel_tag, cancelled_after_confirm
+from foms.services.production.lang import EN, KO
+from foms.services.production.lang_sheet import localize_sheet
 from foms.services.production.factory_scope import other_factory_note, steps_factory_note
 from foms.services.production.finish_offer import is_inspect_account, steps_all_done
 from foms.services.production_change_alerts import collect_production_change_alerts
@@ -297,7 +299,7 @@ def _full_sheet_extras(sd: dict[str, Any], items: list[Any], construction_date: 
     }
 
 
-def _drawing_wait(db: Any, order: Order, sd: dict[str, Any], today: datetime.date | None) -> dict[str, Any] | None:
+def _drawing_wait(db: Any, order: Order, sd: dict[str, Any], today: datetime.date | None, lang: str = KO) -> dict[str, Any] | None:
     """안 내려온 주문(첫 화면 '도면·컨펌 기다림' 과 같은 판정)의 도면 칸 글 — 내려온 주문 · 첫 화면에 없는 단계는 None.
 
     설계서 2026-11-22-production-drawing-arrival-upgrade §5-7: 까닭 · 도면 담당 · 영업 담당 · 마감(기준 날 = 첫 화면과 같은 출고일).
@@ -309,13 +311,13 @@ def _drawing_wait(db: Any, order: Order, sd: dict[str, Any], today: datetime.dat
     manager = manager_label_from_parties(sd.get('parties')) or '-'
     day = today or get_today_kst()
     # 마감 기준 = 첫 화면 띠 · 장과 같은 기준 출고일(사장님 2026-11-25 "출고 일정 = 제작 일정") — 이미 읽은 주문 칸, 쿼리 0
-    view = sheet_wait_view(sd, due_day((d for d, _k in order_ship_dates(order)), day), manager, day)
+    view = sheet_wait_view(sd, due_day((d for d, _k in order_ship_dates(order)), day), manager, day, lang)
     view['alert_line'] = sheet_alert_line(db, order.id)
     return view
 
 
 def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool = False,
-                                today: datetime.date | None = None, notes: bool = False) -> dict[str, Any]:
+                                today: datetime.date | None = None, notes: bool = False, lang: str = KO) -> dict[str, Any]:
     """작업 시트 뷰 모델. 쿼리: current run 1 + 도면 게이트 + 변경 알림(OrderEvent IN) — 옆 시트와 같다.
     ``full`` 이면 그 주문 표시 줄 +1(카드를 쓴 주문의 완료 판정 · 파트 진행, 설계서 2026-11-23 §4-3).
 
@@ -325,6 +327,7 @@ def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool 
         today: KST 오늘(시험 주입용, 없으면 ``get_today_kst()``) — 도면 마감 상태에만 쓴다.
         notes: ``full`` 일 때 도면 장마다 펜 기록 ``note``(작업 시트 화면만 — 인쇄는 안 실음, 설계서 2026-11-28 §2-2 · 약속 3).
             스위치가 켜졌을 때만 기록 머리 읽기 +1 이고, '생산 기록 먼저 보기'를 켠 사람은 큰 그림 주소가 합친 그림이다.
+        lang: 영어(``'en'`` — 태블릿 작업 시트, 설계서 2026-12-03)면 화면 글을 영어로(``lang_sheet.localize_sheet``, 쿼리 0). 인쇄 · PC 는 한글.
     """
     sd = _ensure_dict(order.structured_data)
     items = active_items(sd)  # 취소 품목은 생산 시트에서 뺀다(DRAWING-PARTIAL-CONFIRM)
@@ -393,5 +396,7 @@ def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool 
         sheet['rework_pick'] = _rework_pick(sd, user) if sheet['can_revert'] and stage_label == '제작완료' else None
         # 막힌 도면이 있는 주문만 통째 작업 확인 창 본문 재료(2026-11-25 설계서 §2-4, 쿼리 0). 없으면 None
         sheet['fix_confirm'] = confirm_extras(sd).get('fix')
-        sheet['dw_wait'] = _drawing_wait(db, order, sd, today)  # 안 내려온 주문의 도면 칸 글(§5-7 · 알림 켬이면 +1)
+        sheet['dw_wait'] = _drawing_wait(db, order, sd, today, lang)  # 안 내려온 주문의 도면 칸 글(§5-7 · 알림 켬이면 +1)
+    if lang == EN:
+        localize_sheet(sheet, sd)
     return sheet

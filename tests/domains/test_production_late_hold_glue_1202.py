@@ -5,7 +5,8 @@
 
 잰 값(1280 태블릿 · 반장 · 고치기 전): 글자 100% 에서 "늦음 — 희망 내일 / 12/3, 아직 재단에서 / 보류" · "늦음 — 시공 3일 / 지남, 아직
 재단에서 / 보류" · "… 아직 시작 전 / 보류", 130% 에서 "… / 아직 재단에서 / 보류" — "보류"만 홀로 남았다. 그래서 '단계'(답 242 (다))와
-같은 붙임 빈칸으로 끝 낱말 "보류"를 앞 낱말과 붙인다 — "재단에서&nbsp;보류" · "시작 전&nbsp;보류". 글자는 그대로(빈칸 하나만 붙임 빈칸).
+같은 붙임 빈칸으로 끝 낱말 "보류"를 앞 낱말과 붙인다 — "재단에서&nbsp;보류". 글자는 그대로(빈칸 하나만 붙임 빈칸).
+끝이 "시작 전 보류"면 세 낱말을 통째로 붙인다 — "시작&nbsp;전&nbsp;보류"(답 251, test_production_late_hold_start_glue_1202).
 날짜 줄 상태 칸(``home_date_macros.fph_row`` — 태블릿 · 폰 같은 조각)만 — 시공일 · 상차 · 희망일 꼴 모두 같은 조각이다.
 
 대조군: "재단&nbsp;단계"(답 242 (다) 그대로) · "시작&nbsp;전"(D7 그대로) · PC 상태 칸 글(붙임 없음 — 1920 에서 한 줄) · 늦음 글 값 자체
@@ -40,10 +41,10 @@ def test_hold_last_word_is_glued_to_the_step(client, done, tail):
 
 
 def test_hold_before_start_is_glued_too(client):
-    """제작 회차 없는 보류 = "아직 시작 전 보류" — 끝 낱말 '보류'라 같은 규칙(옛: "… 시작 전 보류")."""
+    """제작 회차 없는 보류 = "아직 시작 전 보류" — 세 낱말 통째로 붙임(답 251 — 답 247 (나) 때는 "시작 전&nbsp;보류")."""
     _login(client, lead=True)
     oid = _order("시작전보류가짜", _iso(1), production={"hold": HOLD})
-    assert _late(_row(_pane(client, _iso(1)), oid)) == "늦음 — 내일 시공, 아직 시작 전&nbsp;보류"
+    assert _late(_row(_pane(client, _iso(1)), oid)) == "늦음 — 내일 시공, 아직 시작&nbsp;전&nbsp;보류"
 
 
 def _with_run(oid: int) -> int:
@@ -65,7 +66,7 @@ def test_hold_glue_in_wish_loading_and_past_forms(client):
     assert _late(_row(tomorrow, load)) == "늦음 — 내일 상차, 아직 재단에서&nbsp;보류"
     recent = _pane(client, "recent")
     assert _late(_row(recent, past)) == "늦음 — 시공 3일 지남, 아직 재단에서&nbsp;보류"
-    assert _late(_row(recent, past_start)) == "늦음 — 시공 3일 지남, 아직 시작 전&nbsp;보류"
+    assert _late(_row(recent, past_start)) == "늦음 — 시공 3일 지남, 아직 시작&nbsp;전&nbsp;보류"  # 답 251
 
 
 def test_controls_stage_and_single_char_and_pc_unchanged(client):

@@ -17,6 +17,7 @@ from types import SimpleNamespace
 from typing import Any, Iterable
 
 from foms.services.common.business_calendar import add_business_days
+from foms.services.production.lang import KO, inner, t
 from foms.services.orders.confirm_drawing_gate import effective_drawing_status
 from foms.services.orders.erp_policy_permissions import get_assignee_ids
 from foms.services.production.ship_dates import row_due
@@ -53,13 +54,13 @@ def _parse_day(value: Any) -> datetime.date | None:
         return None
 
 
-def _md(day: datetime.date) -> str:
-    """날 → 'M/D (요일)'."""
-    return f"{day.month}/{day.day} ({_WEEKDAY_KO[day.weekday()]})"
+def _md(day: datetime.date, lang: str = KO) -> str:
+    """날 → 'M/D (요일)' — 숫자는 두 말이 같고 요일만 ``lang``(설계서 2026-12-03 답 256)."""
+    return f"{day.month}/{day.day} ({t(_WEEKDAY_KO[day.weekday()], lang)})"
 
 
 def day_md(day: datetime.date) -> str:
-    """날 → 'M/D (요일)' — 화면 마감 글과 같은 꼴을 자동 알림 글(§9-4) · 작업 시트 '알림 보냄' 줄이 같이 쓴다."""
+    """날 → 'M/D (요일)' — 화면 마감 글과 같은 꼴을 자동 알림 글(§9-4) · 작업 시트 '알림 보냄' 줄이 같이 쓴다. 저장되는 글이라 늘 한글."""
     return _md(day)
 
 
@@ -97,23 +98,24 @@ def deadline_state(deadline: datetime.date | None, today: datetime.date, *, all_
     return CALM
 
 
-def soon_word(deadline: datetime.date, today: datetime.date) -> str:
-    """빠듯 마감의 '언제' — 오늘 · 내일 · 그 밖(주말 · 공휴일 너머 다음 영업일)은 요일 이름('월요일')."""
+def soon_word(deadline: datetime.date, today: datetime.date, lang: str = KO) -> str:
+    """빠듯 마감의 '언제' — 오늘 · 내일 · 그 밖(주말 · 공휴일 너머 다음 영업일)은 요일 이름('월요일'). ``lang`` 영어면 영어 낱말."""
     if deadline == today:
-        return '오늘'
+        return t('오늘', lang)
     if deadline == today + datetime.timedelta(days=1):
-        return '내일'
-    return f"{_WEEKDAY_KO[deadline.weekday()]}요일"
+        return t('내일', lang)
+    return t('{wd}요일', lang, wd=t(_WEEKDAY_KO[deadline.weekday()], lang))
 
 
-def deadline_head(deadline: datetime.date, today: datetime.date, state: str) -> str:
-    """하루 장 기다림 묶음 머리 · 작업 시트의 마감 글 — '마감 11/23 (월) 지났어요' · '마감 오늘 11/24 (화)' · '마감 11/26 (목)'."""
+def deadline_head(deadline: datetime.date, today: datetime.date, state: str, lang: str = KO) -> str:
+    """하루 장 기다림 묶음 머리 · 작업 시트의 마감 글 — '마감 11/23 (월) 지났어요' · '마감 오늘 11/24 (화)' · '마감 11/26 (목)'.
+    ``lang`` 영어면 같은 글을 영어로(날짜 화면 영어 계정 — 작업 시트는 아직 한글, 설계서 2026-12-03 §5)."""
     if state == LATE:
-        return f"마감 {_md(deadline)} 지났어요"
-    word = soon_word(deadline, today) if state == SOON else ''
-    if word in ('오늘', '내일'):
-        return f"마감 {word} {_md(deadline)}"
-    return f"마감 {_md(deadline)}"
+        return t('마감 {md} 지났어요', lang, md=_md(deadline, lang))
+    near = state == SOON and (deadline - today).days in (0, 1)
+    if near:
+        return t('마감 {when} {md}', lang, when=inner(soon_word(deadline, today, lang), lang), md=_md(deadline, lang))
+    return t('마감 {md}', lang, md=_md(deadline, lang))
 
 
 def _assignee_names(sd: dict[str, Any]) -> list[str]:
@@ -167,12 +169,13 @@ def drawing_blocker(sd: Any) -> dict[str, Any]:
     return {'key': key, 'label': BLOCKER_LABELS[key], 'none': key == 'no_owner'}
 
 
-def drawing_people(sd: Any, manager_name: Any) -> dict[str, Any]:
+def drawing_people(sd: Any, manager_name: Any, lang: str = KO) -> dict[str, Any]:
     """도면 담당 · 영업 담당 이름(§4-5, 쿼리 0).
 
     Args:
         sd: 주문 ``structured_data``.
         manager_name: 행 ``manager_name``(빈 값 · '-' 이면 안 쓴다).
+        lang: 머리말('도면' · '영업') 언어 — 이름은 늘 적힌 그대로(설계서 2026-12-03 §2-2).
 
     Returns:
         ``{'drawing': [이름…], 'sales': 이름 또는 '', 'parts': ['도면 장미래', '영업 이하늘'], 'text': '도면 장미래 · 영업 이하늘'}``
@@ -184,9 +187,9 @@ def drawing_people(sd: Any, manager_name: Any) -> dict[str, Any]:
         sales = ''
     parts = []
     if names:
-        parts.append('도면 ' + ', '.join(names))
+        parts.append(t('도면 {names}', lang, names=', '.join(names)))
     if sales:
-        parts.append(f"영업 {sales}")
+        parts.append(t('영업 {name}', lang, name=sales))
     return {'drawing': names, 'sales': sales, 'parts': parts, 'text': ' · '.join(parts)}
 
 
@@ -235,12 +238,13 @@ def _wait_state(row: dict[str, Any], today: datetime.date) -> tuple[str, datetim
     return deadline_state(deadline, today, all_in=False), deadline
 
 
-def arrival_line(rows: list[dict[str, Any]], today: datetime.date) -> dict[str, Any] | None:
+def arrival_line(rows: list[dict[str, Any]], today: datetime.date, lang: str = KO) -> dict[str, Any] | None:
     """한 줄(띠 한 줄 · 장 · 찾기 묶음)의 도면 글 — 주문이 없으면 None.
 
     Args:
         rows: 그 줄의 행(제작 완료 포함).
         today: KST 오늘.
+        lang: 글 언어(숫자 · 상태 · 색은 두 말이 같다 — 설계서 2026-12-03 §4-3).
 
     Returns:
         ``{'x', 'n', 'state', 'strip', 'group', 'pane'}`` — ``strip``(왼쪽 띠) = '도면 5/6' · '도면 5/5 다 내려옴'('마감 …' 글 없이
@@ -256,32 +260,32 @@ def arrival_line(rows: list[dict[str, Any]], today: datetime.date) -> dict[str, 
     waiting = [_wait_state(r, today) for r in wait_rows if not r.get('home_pre')]
     arrived = total - len(wait_rows)
     if not wait_rows:
-        state, suffix = ALL_IN, ' 다 내려옴'  # 장 제목 '내려옴'과 같은 말(사장님 2026-11-26)
+        state, suffix = ALL_IN, ' ' + t('다 내려옴', lang)  # 장 제목 '내려옴'과 같은 말(사장님 2026-11-26)
     elif not waiting:
         state, suffix = CALM, ''
     else:
         state = min((s for s, _d in waiting), key=lambda s: _URGENCY.get(s, 2))
-        suffix = {LATE: ' 마감 지남', CALM: ''}.get(state, '')
+        suffix = {LATE: ' ' + t('마감 지남', lang), CALM: ''}.get(state, '')
         if state == SOON:
             nearest = min(d for s, d in waiting if s == SOON and d is not None)
-            suffix = f" 마감 {soon_word(nearest, today)}"
-    count = f"도면 {arrived}/{total}"
+            suffix = ' ' + t('마감 {when}', lang, when=inner(soon_word(nearest, today, lang), lang))
+    count = t('도면 {x}/{n}', lang, x=arrived, n=total)
     return {'x': arrived, 'n': total, 'state': state, 'strip': count + (suffix if state == ALL_IN else ''),
-            'group': count + suffix, 'pane': f"{count} 내려옴"}
+            'group': count + suffix, 'pane': t('도면 {x}/{n} 내려옴', lang, x=arrived, n=total)}
 
 
-def wait_head_for_day(day: datetime.date, today: datetime.date) -> dict[str, Any]:
+def wait_head_for_day(day: datetime.date, today: datetime.date, lang: str = KO) -> dict[str, Any]:
     """하루 장 기다림 묶음 머리의 마감 글 — ``{'text', 'state'}``(그날 주문은 마감이 같아 머리에 한 번만, §5-2)."""
     deadline = drawing_deadline(day)
     state = deadline_state(deadline, today, all_in=False)
-    return {'text': deadline_head(deadline, today, state), 'state': state if state in (LATE, SOON) else ''}
+    return {'text': deadline_head(deadline, today, state, lang), 'state': state if state in (LATE, SOON) else ''}
 
 
 #: 출고일 없음 장 기다림 묶음 머리(§4-6) · 작업 시트 도면 칸 — 사장님 2026-11-25 "모두 '출고'로".
 NO_DATE_WAIT_HEAD = {'text': '출고일이 없어 마감이 없어요', 'state': ''}
 
 
-def sheet_wait_view(sd: Any, construction_date: Any, manager_name: Any, today: datetime.date) -> dict[str, Any]:
+def sheet_wait_view(sd: Any, construction_date: Any, manager_name: Any, today: datetime.date, lang: str = KO) -> dict[str, Any]:
     """작업 시트 도면 칸의 안 내려온 주문 글(§5-7) — 까닭 · 담당 · 마감. 안 내려온 주문에만 부른다(쿼리 0).
 
     Args:
@@ -297,9 +301,9 @@ def sheet_wait_view(sd: Any, construction_date: Any, manager_name: Any, today: d
     sd = sd if isinstance(sd, dict) else {}
     day = _parse_day(construction_date)
     if day is None:
-        head = dict(NO_DATE_WAIT_HEAD)
+        head = {**NO_DATE_WAIT_HEAD, 'text': t(NO_DATE_WAIT_HEAD['text'], lang)}
     else:
         deadline = drawing_deadline(day)
         state = deadline_state(deadline, today, all_in=False)
-        head = {'text': deadline_head(deadline, today, state), 'state': state if state in (LATE, SOON) else ''}
-    return {'blocker': drawing_blocker(sd), 'people': drawing_people(sd, manager_name), 'deadline': head, 'alert_line': ''}
+        head = {'text': deadline_head(deadline, today, state, lang), 'state': state if state in (LATE, SOON) else ''}
+    return {'blocker': drawing_blocker(sd), 'people': drawing_people(sd, manager_name, lang), 'deadline': head, 'alert_line': ''}

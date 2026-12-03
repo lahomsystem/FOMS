@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CSS = (ROOT / "static/css/contexts/production/parts.css").read_text(encoding="utf-8")
 TPL = (ROOT / "templates/production/partials/home_parts.html").read_text(encoding="utf-8")
 CLAIM_JS = ROOT / "static/js/production/foms-production-parts-claim.js"
-PIN = "20261202e"  # 12-02 e: 엣지 카드 색 이름표(답 220 ~ 227) · 12-01 b: 크게 보기 아래 줄 — [크게] 누른 동안 담당 글 세 줄(답 105) · 12-01 a: 아래 가운데 알림 글도 6초 뒤 숨김(답 97) · 11-29 s: 큰 글자 품목 줄 세 줄(답 78) · 11-29 q: [완료 취소] 옆 이름 다음 줄(D6 ⑥) · parts.css 핀(11-29 e: 크게 보기 아래 줄 [크게] · [도면 수정 요청] · 11-27 비평 시안 · 카드 키 일괄 · [<파트> 같이 작업] 짝 폭 · 11-28 "누구에게 줄까요?" 사람 칸 굴림으로 올림) · 11-29 b: 완료 글 칸 글만(D5) · 11-29 g: 카드 b(D5) · 아래 줄 e(G9 · G5) · 창 d(D6 · D7 · D8)를 합친 parts.css
+PIN = "20261203c"  # 12-03 c: 영어 카드 시공일 줄 틈(답 262) · 12-02 f: 긴 색 이름 18px(답 250) · 12-02 e: 엣지 카드 색 이름표(답 220 ~ 227) · 12-01 b: 크게 보기 아래 줄 — [크게] 누른 동안 담당 글 세 줄(답 105) · 12-01 a: 아래 가운데 알림 글도 6초 뒤 숨김(답 97) · 11-29 s: 큰 글자 품목 줄 세 줄(답 78) · 11-29 q: [완료 취소] 옆 이름 다음 줄(D6 ⑥) · parts.css 핀(11-29 e: 크게 보기 아래 줄 [크게] · [도면 수정 요청] · 11-27 비평 시안 · 카드 키 일괄 · [<파트> 같이 작업] 짝 폭 · 11-28 "누구에게 줄까요?" 사람 칸 굴림으로 올림) · 11-29 b: 완료 글 칸 글만(D5) · 11-29 g: 카드 b(D5) · 아래 줄 e(G9 · G5) · 창 d(D6 · D7 · D8)를 합친 parts.css
 
 
 def _rule(selector: str) -> str:

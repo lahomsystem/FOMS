@@ -119,7 +119,8 @@ def test_proddefect_01_round_trip_and_backfill(migration_chain_url: URL, monkeyp
         during = _column_fingerprint(engine)
         with engine.begin() as conn:
             assert TABLE not in tables(conn)
-            assert set(before) - set(during) == {k for k in before if k[0] == TABLE}  # 다른 칸은 그대로
+            # 다른 칸은 그대로 — 뒤 마이그레이션(prodlang_01 의 계정 언어 칸)은 같이 내려갔다가 아래 head 올림에서 돌아온다
+            assert set(before) - set(during) == {k for k in before if k[0] == TABLE} | {("users", "production_lang")}
             meta = Base.metadata.tables  # Core insert = 칸 기본값(파이썬 쪽)을 채운다
             oid = conn.execute(meta["orders"].insert().values(
                 received_date="2026-12-01", customer_name="정하늘", phone="010-0000-0000", address="가짜시", product="가짜장",

@@ -12,6 +12,7 @@
   'use strict';
 
   var OFFLINE = '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.';
+  function T(s, v) { var L = window.FomsProdLang; return L && L.t ? L.t(s, v) : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; }); } // 영어 보기(설계서 2026-12-03 §4-4) — 표 없으면 한글
 
   function post(url, body) {
     var opts = { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
@@ -40,14 +41,14 @@
     // [닫기] [<단추 글>]. 창 조각 · sheet-parts.js 가 없으면 지금 기본 창. 떠 있는 창 위 누름은 버린다.
     function run(btn, url, body, label) {
       if (btn.disabled) { return; }
-      var question = label + '할까요?';
+      var question = document.querySelector('[data-foms-prod-words]') ? label + '?' : label + '할까요?'; // 영어 = 단추 글(이미 영어) + '?'
       function save() {
         btn.disabled = true;
-        say('저장하는 중…');
+        say(T('저장하는 중…'));
         post(url, body).then(function (r) {
           if (r.ok) { window.location.reload(); return; }
           btn.disabled = false;
-          say(r.text || OFFLINE, true);
+          say(r.text || T(OFFLINE), true);
         });
       }
       var sp = window.FomsSheetParts;

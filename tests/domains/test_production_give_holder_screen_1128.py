@@ -144,8 +144,8 @@ def test_give_script_is_loaded_between_crew_and_parts_with_fresh_pins():
     scripts = _read("templates/production/partials/home_scripts.html")
     order = [scripts.index(f"js/production/foms-production-parts{name}.js') }}}}?v=") for name in ("-modal", "-cancel", "-crew", "-give", "")]
     assert order == sorted(order)  # modal → cancel → crew → give → parts(뒤 파일이 앞 파일의 window.* 를 쓴다)
-    for name, pin in (("-crew", "20261201c"), ("-give", "20261129q")):  # 11-29 q: 반장 자기 카드 담당 바꾸기(시뮬 ③) · 시작 창 '나' 눌린 모습(D7) · crew 12-01 c: 다시 시작 카드(답 98)
+    for name, pin in (("-crew", "20261203r"), ("-give", "20261203r")):  # 11-29 q: 반장 자기 카드 담당 바꾸기(시뮬 ③) · 시작 창 '나' 눌린 모습(D7) · crew 12-01 c: 다시 시작 카드(답 98)
         assert f"js/production/foms-production-parts{name}.js') }}}}?v={pin}" in scripts, name
-    for name, day in (("-modal", "20261202"), ("", "20261202")):  # 11-29 d: UI 평가 D7 · D14(알림 자리 · [제작 완료도 같이])가 modal · parts 를 한 번 더 · 12-01: parts '남은 도면' 셈(답 100) · 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195) · modal 12-02 s: 남의 장 시작 취소 창 제목(답 212)
+    for name, day in (("-modal", "20261203"), ("", "20261203")):  # 12-03 r: modal 사람 글 칸 표지 · 12-03 k: parts 영어 보기 알림 글 · 11-29 d: UI 평가 D7 · D14(알림 자리 · [제작 완료도 같이])가 modal · parts 를 한 번 더 · 12-01: parts '남은 도면' 셈(답 100) · 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195) · modal 12-02 s: 남의 장 시작 취소 창 제목(답 212)
         assert f"js/production/foms-production-parts{name}.js') }}}}?v={day}" in scripts, name
     assert scripts.count("foms-production-parts-give.js") == 1  # 판이 있는 화면(part_board)에서만 한 번

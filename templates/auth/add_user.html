@@ -105,6 +105,17 @@
                         <div class="form-text">켠 사람은 생산 기록이 든 도면이 먼저 보여요. 생산팀 · 관리자일 때만 쓰여요.</div>
                     </div>
                     {% endif %}
+                    {# 생산 화면 언어(설계서 2026-12-03 영어 보기 §4-5) — 스위치(flag_production_lang)가 꺼지면 칸이 없다(새 계정은 한글). #}
+                    {% if flag_production_lang %}
+                    <div class="mb-3" data-production-lang-field>
+                        <label for="production_lang" class="form-label">생산 화면 언어</label>
+                        <select class="form-select" id="production_lang" name="production_lang">
+                            <option value="ko" selected>한글</option>
+                            <option value="en">영어(English)</option>
+                        </select>
+                        <div class="form-text">영어를 고르면 이 계정은 생산 화면을 영어로 봐요. 손님 이름 · 품목 · 색 이름은 한글 그대로예요.</div>
+                    </div>
+                    {% endif %}
                     <div class="d-flex justify-content-between">
                         <a href="{{ url_for('auth.user_list') }}" class="btn btn-secondary">취소</a>
                         <button type="submit" class="btn btn-primary">사용자 추가</button>

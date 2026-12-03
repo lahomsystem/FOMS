@@ -33,8 +33,8 @@
   function toArr(list) { return [].slice.call(list || []); }
   function attr(card, name) { return card.getAttribute(name) || ''; }
   function setStatus(text, bad) {
-    var box = root.querySelector('[data-foms-home-status]');
-    if (box) { box.textContent = text || ''; box.classList.toggle('is-bad', !!bad); if (window.FomsPartsNear) { window.FomsPartsNear(box); } } // 누른 카드 가까이(D7 — parts-near.js)
+    var box = root.querySelector('[data-foms-home-status]'), L = window.FomsProdLang; // 영어 보기: 띄우기 전에 바꾼다(parts-near 가 띄운 글과 견주어 6초 숨김 · 자리) · 누른 카드 가까이(D7 — parts-near.js)
+    if (box) { box.textContent = L && L.text ? L.text(text || '') : text || ''; box.classList.toggle('is-bad', !!bad); if (window.FomsPartsNear) { window.FomsPartsNear(box); } }
   }
   function el(tag, cls, text, act) {
     var node = document.createElement(tag);

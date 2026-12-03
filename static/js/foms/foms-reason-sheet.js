@@ -39,13 +39,15 @@
     return document.querySelector(SHEET_SEL);
   }
 
+  // 영어 보기(설계서 2026-12-03 §4-4): 생산 화면 영어 계정일 때만(표가 실린 화면) 글 조각을 바꾼다 — 다른 화면 · 한글은 받은 글 그대로
+  function PT(s) { var L = window.FomsProdLang; return s && L && L.on && L.on() && L.text ? L.text(s) : s; }
   function setError(sheet, msg) {
     var el = sheet && sheet.querySelector('[data-foms-reason-error]');
     if (!el) {
       return;
     }
     if (msg) {
-      el.textContent = msg;
+      el.textContent = PT(msg);
       el.hidden = false;
     } else {
       el.textContent = '';
@@ -56,7 +58,7 @@
   function setText(sheet, selector, value) {
     var el = sheet.querySelector(selector);
     if (el && value) {
-      el.textContent = value;
+      el.textContent = PT(value);
     }
   }
 
@@ -90,7 +92,7 @@
         input.checked = true;
       }
       var span = document.createElement('span');
-      span.textContent = item.label;
+      span.textContent = PT(item.label);
       label.appendChild(input);
       label.appendChild(span);
       box.appendChild(label);
@@ -135,7 +137,13 @@
 
     setText(sheet, '[data-foms-reason-title]', options.title || '사유 입력');
     setText(sheet, '[data-foms-reason-detail-label]', options.detailLabel || '상세 사유 (선택)');
-    setText(sheet, '[data-foms-reason-submit]', options.actionLabel || '확인');
+    setText(sheet, '[data-foms-reason-submit]', options.actionLabel === '보류' && PT('보류') !== '보류' ? '보류 걸기' : options.actionLabel || '확인'); // [보류] 단추 = 'Put on hold'(상태 글 'On hold' 아님)
+    if (PT('닫기') !== '닫기') { // 영어 생산 화면 — 틀에 적힌 겉 글(사유 고르기 · 자리 글 · [취소] = Close)
+      setText(sheet, '.foms-reason-sheet__legend', '사유 선택');
+      setText(sheet, '[data-foms-reason-close].foms-btn', '닫기');
+      var ph = sheet.querySelector('[data-foms-reason-detail]');
+      if (ph && ph.getAttribute('placeholder')) { ph.setAttribute('placeholder', PT(ph.getAttribute('placeholder'))); }
+    }
     renderReasons(sheet, state.reasons);
 
     var detail = sheet.querySelector('[data-foms-reason-detail]');

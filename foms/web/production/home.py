@@ -36,6 +36,8 @@ from foms.services.production.home_step_panel import (
 from foms.services.production.part_access import VIEW_PART, VIEW_SUB, part_account_parts, part_view_mode, user_factory
 from foms.services.production.part_board import build_part_board, part_sync_cursor, resolve_board_part
 from foms.services.production.drawing_notes_read import pen_config
+from foms.services.production.lang import EN
+from foms.services.production.lang_date import localize_date
 from foms.services.production.defect_board_read import defect_screen
 from foms.services.production.part_constants import PART_CUT, production_parts_label
 from foms.services.production.part_marks_query import marks_by_order
@@ -74,7 +76,7 @@ PANEL_HEADER = 'X-FOMS-HOME-PANEL'
 #: 사장님 "작업 시작하면 내 공정에 바로 반영"). 화면과 같은 행 · 같은 묘비로 세고 템플릿을 그리지 않는다.
 COUNTS_VIEW = 'counts'
 from foms.web.auth import login_required
-from foms.web.production.blueprint import erp_production_page_bp
+from foms.web.production.blueprint import bind_production_lang, bound_production_lang, erp_production_page_bp
 from foms.web.production.home_flow import (FLOW_TABS, PARTS_TAB_MODES, counts_view_flow, flow_counts, flow_door, flow_tab,
                                            flow_view, pc_sheet_open_part, resolve_home_tab, screen_marks, tablet_part_surface,
                                            wide_marks)
@@ -249,7 +251,7 @@ def _step_panel_response(db, tab: str, surface: bool, rows: list, flags: dict, u
     """
     door = tab == 'steps' and surface and wants_wide_viewport_surfaces()
     order = parse_step_order(request.args.get('order')) if door else None
-    queues = production_home_step_queues(rows) if door else None
+    queues = production_home_step_queues(rows, lang=bound_production_lang()) if door else None  # 판 하나 조각도 그 계정 언어
     _attach_step_confirm(db, queues, flags, user)  # [끝] 확인 창 자료(+1, 판 하나 조각도 다 그릴 때와 같은 단추)
     panel = step_panel_for(queues, request.args.get('step') or '', order) if door else None
     if panel is None:
@@ -349,10 +351,12 @@ def erp_production_home():
     day_view = request.args.get('view') == DAY_VIEW and tab in ('date', 'parts')
     # 기기 · 권한 판정 한 곳(PC 보기 전용 · [고치기] · 쓰기 단추, 설계서 2026-11-21-production-pc-viewer §4 · §5 · §7)
     flags = production_screen_flags(user, request)
+    lang = bind_production_lang(user)  # 영어 보기(설계서 2026-12-03 — 계정 언어 · 스위치, 태블릿 · PC 같다 · 답 257)
     # 협력사 거르기(헤더 메뉴 · 쿠키)를 보드와 같이 먹는다(설계서 2026-11-21-production-pc-viewer §9-11).
     partner_org = partner_filter_value(request)
-    pre_orders: list = []  # 같은 쿼리에 실린 실측 단계 주문(답 61) — 행 밖
-    rows, stats = build_production_home(db, user, partner_org=partner_org, pre_orders=pre_orders)
+    # 같은 쿼리에 실린 실측 단계 주문(답 61) · 시작 전 외주 시공 주문(별도 시공 ④ — 그 시공일 장 알림 줄, 답 §12-10) — 행 밖
+    pre_orders, out_rows = [], []
+    rows, stats = build_production_home(db, user, partner_org=partner_org, pre_orders=pre_orders, outsource_rows=out_rows)
     if request.args.get('view') == COUNTS_VIEW:
         return _counts_response(db, user, rows, partner_org, door)  # 위 탭 숫자만(도면 카드 쓰기 뒤 parts-fresh.js) — 그리기 없음
     today = get_today_kst()
@@ -371,8 +375,8 @@ def erp_production_home():
     gone = production_tombstone_orders(db, user, production_home_mine_only(user), partner_org) if not day_view or tab == 'date' else []
     # 띠 숫자는 모든 날을 같은 행에서 센다(쿼리 없음). 그리는 장은 고른 날 하나뿐 — 나머지 날은 누를 때 조각으로(11-14).
     # 주소 order= (옛 focus_order=)는 그 주문의 날 장을 고르고 줄에 테두리를 친다(바로가기 · 알림 · 검색, §9-10).
-    days = (production_home_days(rows, today, request.args.get('day'), past_hidden=past_hidden, pre_rows=pre,
-                                 cancel_rows=cancel_rows(gone, today, pc=flags['pc_view']),
+    days = (production_home_days(rows, today, request.args.get('day'), past_hidden=past_hidden, pre_rows=pre, out_rows=out_rows,
+                                 cancel_rows=cancel_rows(gone, today, pc=flags['pc_view'], lang=lang),
                                  focus_order=parse_step_order(request.args.get('order') or request.args.get('focus_order')))
             if tab in ('date', 'parts') else None)
     pane = selected_day_pane(days) if days is not None else None
@@ -385,6 +389,8 @@ def erp_production_home():
         attach_factory_stage(pane.get('make_rows') or [], marks, scene['group'])
     screen = _part_screen(db, user, tab, mode, surface, {'panes': [pane] if pane is not None else [], 'all_rows': rows},
                           marks=marks, today=today, full=not day_view, door=door)
+    if lang == EN:  # 띠 · 그릴 장 글을 영어로(같은 함수를 영어로 다시 — 원래 행은 그대로, 쿼리 0)
+        localize_date(days, pane, marks, today)
     _t0 = time.perf_counter()
     if day_view:
         pane_tpl = 'production/partials/home_pc_day_pane.html' if flags['pc_view'] else 'production/partials/home_day_pane.html'
@@ -400,13 +406,13 @@ def erp_production_home():
     # 바뀐 것 탭의 '누가 · 언제' · 확인한 것 · 더 보기(11-21)와 찾기 탭 바뀐 줄의 '누가 · 언제'는 사람 이름 읽기 1회를 더한다
     # (그 두 탭만, 읽을 사람이 없으면 0회). 날짜 · 내 공정 탭 쿼리는 그대로다.
     changes = (production_home_changes_view(db, user, rows, tombstones,
-                                            show_all_done=request.args.get('done') == DONE_ALL_VALUE)
+                                            show_all_done=request.args.get('done') == DONE_ALL_VALUE, lang=lang)
                if tab == 'changes' else None)
     if flags['pc_view']:
         attach_pc_inbox(changes, rows)
     if tab == 'all':
-        production_home_attach_change_by(db, rows)
-    queues = production_home_step_queues(rows, today) if tab == 'steps' else None
+        production_home_attach_change_by(db, rows, lang=lang)
+    queues = production_home_step_queues(rows, today, lang) if tab == 'steps' else None
     _attach_step_confirm(db, queues, flags, user)  # '내 공정' [끝] 확인 창 자료(도면 있는 줄만 묻는다, 2026-11-25)
     # 셸 조각(레일 · 아래 메뉴에서 온 view=fragment): 몸통 + 이 화면 CSS · 스크립트(다른 탭 조각과 같은 꼴, 11-14).
     template_name = ('production/partials/home_fragment.html' if wants_erp_shell_tab_body(request)
@@ -416,7 +422,7 @@ def erp_production_home():
         tab=tab,
         rows=rows,
         total=stats['total'],
-        groups=production_home_groups(rows, today, past_hidden=past_hidden) if tab == 'all' else [],
+        groups=production_home_groups(rows, today, past_hidden=past_hidden, lang=lang) if tab == 'all' else [],
         days=days,
         pane=pane,
         **screen,
@@ -424,7 +430,7 @@ def erp_production_home():
         changes=changes,
         queues=queues,
         **_step_panel_screen(tab, surface, queues),
-        **defect_screen(db, user, tab, rows, today, scene=scene['on'], partner_org=partner_org, can_act=flags['can_act']),  # '불량' 탭 · 숫자 · 처리 단추(스위치 켬만)
+        **defect_screen(db, user, tab, rows, today, scene=scene['on'], partner_org=partner_org, can_act=flags['can_act'], lang=lang),  # '불량' 탭 · 숫자 · 처리 단추(스위치 켬만)
         **flags,
         today_label=f"{today.month}월 {today.day}일 ({'월화수목금토일'[today.weekday()]})",
         factory_now=scene['label'],
@@ -441,14 +447,14 @@ def erp_production_home():
 def erp_production_sheet_page(order_id: int):
     """전체 화면 작업 시트(설계서 §12.2, 안 2) — 도면 6할 + 고객·만들 것·공정·불량·단추.
 
-    뷰 모델(``build_production_sheet_view``)에 전체 화면 키를 더한다(``full=True``).
-    단추는 ``data-tablet-sheet-action`` 계약(tablet-domain-sheets.js, 이 페이지는 기기 무관).
+    뷰 모델(``build_production_sheet_view``)에 전체 화면 키를 더한다(``full=True``). 단추는 ``data-tablet-sheet-action`` 계약(tablet-domain-sheets.js).
     """
     db = get_db()
     user = _require_home_user()
     order = _home_order_or_404(db, order_id, user)
-    sheet = build_production_sheet_view(db, order, user, full=True, notes=True)  # 도면 장마다 펜 기록(켬만 +1)
     flags = production_screen_flags(user, request)
+    lang = bind_production_lang(user)  # 영어 보기(설계서 2026-12-03 — 태블릿 · PC 같다 · 답 257)
+    sheet = build_production_sheet_view(db, order, user, full=True, notes=True, lang=lang)  # 도면 장마다 펜 기록(켬만 +1)
     # PC 머리 시공일 = 첫 화면 ① 칸과 같은 글(M/D (요일) · D-n · 외 n · 상차/희망일 표, 설계서 §6-3 규칙 1 · 사장님 2026-11-25
     # "출고 일정 = 제작 일정" — 같은 출고 칸 ship_fields). 태블릿 · 폰은 지금 글 그대로 — 희망일로 놓인 협력사 주문(시공일 미확정)만
     # '시공 미정' 대신 '희망 12/3'(사장님 2026-12-01 답 113, 날짜 줄과 같은 글 · 쿼리 0) — 머리 · 주소 칸 작은 글(2026-12-02 답 200).
@@ -456,7 +462,7 @@ def erp_production_sheet_page(order_id: int):
     ship = ship_fields(order, today)
     due = (pc_due({'construction_date': order.erp_construction_date, 'structured_data': order.structured_data or {},
                    **ship}, today) if flags['pc_view'] else None)
-    wish = wish_text(ship['ship_mark'])
+    wish = wish_text(ship['ship_mark'], lang=lang)
     return render_template(
         'production/sheet.html',
         order=sheet,

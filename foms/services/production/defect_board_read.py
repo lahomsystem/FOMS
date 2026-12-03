@@ -38,6 +38,8 @@ from foms.services.datetime_kst import to_utc_naive
 from foms.services.files.list_thumb import list_thumb_url
 from foms.services.production.defect_board import DEFECTS_TAB, LIST_CAP, REASON_KEYS, WINDOW_DAYS, board_on, can_resolve, tag_on
 from foms.services.production.factory_constants import DEFAULT_FACTORY, factory_label
+from foms.services.production.lang import EN, KO, t
+from foms.services.production.lang_tabs import localize_tab_row
 from foms.services.production.home_scope import production_home_mine_only
 from foms.services.production.part_access import user_factory
 from foms.services.production_change_alerts import PROD_STAGES
@@ -96,18 +98,26 @@ def today_count(db: Any, today: datetime.date, *, viewer: Any, mine_only: bool, 
     return int(_scoped_query(query, viewer, mine_only, partner_org).scalar() or 0)
 
 
-def _day_label(day: datetime.date, today: datetime.date) -> str:
-    """날짜 묶음 머리 — '오늘 12월 1일 (화)' · '어제 11월 30일 (월)' · '11월 27일 (금)'(날짜 탭 장 머리와 같은 꼴)."""
+def _day_label(day: datetime.date, today: datetime.date, lang: str = KO) -> str:
+    """날짜 묶음 머리 — '오늘 12월 1일 (화)' · '어제 11월 30일 (월)' · '11월 27일 (금)'(날짜 탭 장 머리와 같은 꼴). 영어는 숫자 꼴을
+    날짜 화면과 같은 'Today 12/1 (Tue)'로(사장님 답 256 — 요일 · 날 말만 영어)."""
+    if lang == EN:
+        base = f"{day.month}/{day.day} ({t(_WEEKDAYS[day.weekday()], EN)})"
+        word = '오늘' if day == today else ('어제' if day == today - datetime.timedelta(days=1) else '')
+        return f"{t(word, EN)} {base}" if word else base
     base = f"{day.month}월 {day.day}일 ({_WEEKDAYS[day.weekday()]})"
     if day == today:
         return f"오늘 {base}"
     return f"어제 {base}" if day == today - datetime.timedelta(days=1) else base
 
 
-def _nth_label(n: int) -> str:
-    """같은 주문 몇 번째 — 둘째부터 '이 주문 두 번째'(열 넘으면 숫자)."""
+def _nth_label(n: int, lang: str = KO) -> str:
+    """같은 주문 몇 번째 — 둘째부터 '이 주문 두 번째'(열 넘으면 숫자). 영어는 '2nd for this order'."""
     if n < 2:
         return ""
+    if lang == EN:
+        tail = "th" if n % 100 in (11, 12, 13) else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+        return t("이 주문 {n}번째", EN, n=f"{n}{tail}")
     word = _NTH.get(n)
     return f"이 주문 {word} 번째" if word else f"이 주문 {n}번째"
 
@@ -141,7 +151,7 @@ def _line(defect: ProductionDefect, deleted: bool, row: Optional[dict[str, Any]]
 
 
 def board(db: Any, rows: list[dict[str, Any]], today: datetime.date, *, viewer: Any, scene: bool, mine_only: bool,
-          partner_org: str) -> dict[str, Any]:
+          partner_org: str, lang: str = KO) -> dict[str, Any]:
     """'불량' 탭 — 최근 14일 줄을 날짜 묶음(새 날 위 · 묶음 안도 새것 위)으로. 쿼리 1.
 
     Args:
@@ -171,16 +181,28 @@ def board(db: Any, rows: list[dict[str, Any]], today: datetime.date, *, viewer: 
     seen: dict[int, int] = {}
     for line in reversed(lines):  # 같은 주문 몇 번째 — 오래된 것부터 센다(목록 기간 안)
         seen[line["order_id"]] = seen.get(line["order_id"], 0) + 1
-        line["nth_label"] = _nth_label(seen[line["order_id"]])
+        line["nth_label"] = _nth_label(seen[line["order_id"]], lang)
     groups: list[dict[str, Any]] = []
     for line in lines:
         if not groups or groups[-1]["day"] != line["day"]:
-            groups.append({"day": line["day"], "label": _day_label(line["day"], today), "is_today": line["day"] == today,
+            groups.append({"day": line["day"], "label": _day_label(line["day"], today, lang), "is_today": line["day"] == today,
                            "lines": []})
         groups[-1]["lines"].append(line)
+    if lang == EN:  # 영어 계정 — 줄의 첫 화면 행은 영어 사본 · 알린 사람 역할 글만 영어(사유 · 이름 · 메모 그대로, 설계서 2026-12-03 §2-2)
+        _localize_lines(lines, today)
     today_n = sum(len(g["lines"]) for g in groups if g["is_today"])
     return {"groups": groups, "total": len(lines), "today": today_n, "days": WINDOW_DAYS, "capped": capped,
             "has_photo": any(line["photo"] for line in lines)}
+
+
+def _localize_lines(lines: list[dict[str, Any]], today: datetime.date) -> None:
+    """영어 줄 — 첫 화면 행(시공일 표 · 품목 없음)은 영어 사본(같은 주문은 한 사본), 역할 글('반장' · '재단 · 엣지' · '생산팀')은 낱말마다 영어."""
+    copies: dict[int, dict[str, Any]] = {}
+    for line in lines:
+        if line["row"] is not None:
+            oid = int(line["order_id"])
+            line["row"] = copies.get(oid) or copies.setdefault(oid, localize_tab_row(line["row"], today))
+        line["by_label"] = " · ".join(t(part, EN) for part in line["by_label"].split(" · ")) if line["by_label"] else ""
 
 
 def mark_open_defects(db: Any, rows: list[dict[str, Any]], today: datetime.date) -> None:
@@ -213,7 +235,7 @@ def mark_open_defects(db: Any, rows: list[dict[str, Any]], today: datetime.date)
 
 
 def defect_screen(db: Any, user: Any, tab: str, rows: list[dict[str, Any]], today: datetime.date, *, scene: bool,
-                  partner_org: str, can_act: bool = False) -> dict[str, Any]:
+                  partner_org: str, can_act: bool = False, lang: str = KO) -> dict[str, Any]:
     """첫 화면 템플릿 값 ``defect_tab`` — 스위치 꺼짐 None(쿼리 0), '불량' 탭이면 ``{today, view}``, 다른 탭이면 ``{today, view: None}``.
 
     ``can_resolve_defects``(②) = '불량' 탭 + 반장 · 관리자(:func:`~foms.services.production.defect_board.can_resolve`) + 쓰기 단추를 그리는
@@ -228,6 +250,7 @@ def defect_screen(db: Any, user: Any, tab: str, rows: list[dict[str, Any]], toda
         scene: 2공장 그림이 켜졌는지.
         partner_org: 협력사 거르기 값.
         can_act: 쓰기 단추를 그리는 화면인지(``production_screen_flags`` 의 ``can_act``).
+        lang: 화면 언어(영어면 날 묶음 머리 · 몇 번째 · 역할 글 · 첫 화면 행 글이 영어, 설계서 2026-12-03).
 
     Returns:
         ``{'defect_tab': None | {'today': int, 'view': dict | None}, 'can_resolve_defects': bool}``.
@@ -236,7 +259,7 @@ def defect_screen(db: Any, user: Any, tab: str, rows: list[dict[str, Any]], toda
         return {"defect_tab": None, "can_resolve_defects": False}
     mine_only = production_home_mine_only(user)
     if tab == DEFECTS_TAB:
-        view = board(db, rows, today, viewer=user, scene=scene, mine_only=mine_only, partner_org=partner_org)
+        view = board(db, rows, today, viewer=user, scene=scene, mine_only=mine_only, partner_org=partner_org, lang=lang)
         resolve = bool(can_act and can_resolve(user))
         view["me"] = (getattr(user, "name", None) or "") if resolve else ""
         return {"defect_tab": {"today": view["today"], "view": view}, "can_resolve_defects": resolve}

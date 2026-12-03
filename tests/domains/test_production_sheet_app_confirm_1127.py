@@ -31,10 +31,10 @@ from tests.support.production_part_claim_seed import login as login_person
 
 ROOT = Path(__file__).resolve().parents[2]
 NODE_CHECK = ROOT / "tests/support/production_sheet_confirm_node_checks.js"
-PIN = "20261127a"
+PIN = "20261203s"  # foms-production-sheet-factory.js — 12-03 r: 영어 보기(확인 창 물음 · 저장 글) · 11-27 a
 #: tablet-domain-sheets.js · shipment-entry.js 핀 — 2026-11-27 옛 생산 칸반 몫을 지우며 한 번 더 올렸다(싣는 곳 셋이 같은 값).
-SHEETS_PIN = "20261202k"  # 12-02 k: 보류 안내 글 직원 · 반장 둘(답 193) · 11-29 r: 보류 중 완료 — 못 푸는 사람은 창 대신 안내 글 · 11-29 q: 작업 시트 단추 뒤 결과 글(시뮬 ⑥) · 11-28 c: 수정 제작 고르기 창(test_production_rework_pick_1128) · 11-28 b: 보류 · 수정 제작 창 글 · 11-28 a: 확인 창 띄어쓰기 '제작 대기' · '제작 중'(test_production_wording_1127_z1)
-SHEET_PARTS_PIN = "20261202w"  # 12-02 w: 바뀐 기록 번호 자료를 목록 칸에서(test_production_readonly_log_heads_1202) · 12-02 t: 바뀐 기록 머리 '취소된 도면'(test_production_cancelled_drawing_log_1202) · 11-28 e: '도면 없음' 카드 주문 [제작 완료] 누름 글 = 서버 글 · 11-28 d: 바뀐 기록 머리 '도면 없음'(test_production_order_card_arrival) · 11-28 c: 담당 고르기 · 조립 없음 낱말 · 11-28 b: 바뀐 기록 겹친 완료 빼기 · 11-28 a: 도면 없는 주문 안내 글 '완료로 처리' · 11-27 z: 바뀐 기록 낱말(test_production_record_words_tone_1127) · 11-27 d: 도면 여러 장 주문 공정 칸 막힘 → u: 도면 있는 주문 보기 줄(밀어 넘기기 m 과 합침)(test_production_steps_view_only_1127)
+SHEETS_PIN = "20261203p"  # 12-03 p: 영어 보기 — 연결 끊김 경고 · 수정 제작 안내 글(test_production_lang_sheet) · 12-02 k: 보류 안내 글 직원 · 반장 둘(답 193) · 11-29 r: 보류 중 완료 — 못 푸는 사람은 창 대신 안내 글 · 11-29 q: 작업 시트 단추 뒤 결과 글(시뮬 ⑥) · 11-28 c: 수정 제작 고르기 창(test_production_rework_pick_1128) · 11-28 b: 보류 · 수정 제작 창 글 · 11-28 a: 확인 창 띄어쓰기 '제작 대기' · '제작 중'(test_production_wording_1127_z1)
+SHEET_PARTS_PIN = "20261203s"  # 12-02 w: 바뀐 기록 번호 자료를 목록 칸에서(test_production_readonly_log_heads_1202) · 12-02 t: 바뀐 기록 머리 '취소된 도면'(test_production_cancelled_drawing_log_1202) · 11-28 e: '도면 없음' 카드 주문 [제작 완료] 누름 글 = 서버 글 · 11-28 d: 바뀐 기록 머리 '도면 없음'(test_production_order_card_arrival) · 11-28 c: 담당 고르기 · 조립 없음 낱말 · 11-28 b: 바뀐 기록 겹친 완료 빼기 · 11-28 a: 도면 없는 주문 안내 글 '완료로 처리' · 11-27 z: 바뀐 기록 낱말(test_production_record_words_tone_1127) · 11-27 d: 도면 여러 장 주문 공정 칸 막힘 → u: 도면 있는 주문 보기 줄(밀어 넘기기 m 과 합침)(test_production_steps_view_only_1127)
 SHEET_CSS_PIN = "20261202q"  # sheet.css — 12-02 q: 품목 취소 머리 표 · 줄 그은 품목(답 204) · 11-28 a: 수정 제작 고르기 창 줄 · 도면 있는 주문 공정 보기 줄(사장님 2026-11-27 "도면이 주", test_production_steps_view_only_1127)
 PARTS_JS = "static/js/production/foms-production-sheet-parts.js"
 SHEETS_JS = "static/js/foms/tablet-domain-sheets.js"
@@ -200,14 +200,14 @@ def test_핀은_싣는_곳마다_같다() -> None:
     for rel in ("templates/production/partials/home_body.html", "templates/production/sheet.html"):
         assert f"tablet-domain-sheets.js') }}}}?v={SHEETS_PIN}" in read(rel), rel
     assert f"'/static/js/foms/tablet-domain-sheets.js?v={SHEETS_PIN}'" in read("static/js/shipment/shipment-entry.js")
-    assert "shipment-entry.js') }}?v=20261203t" in read("templates/shipment/partials/dashboard_scripts.html")
+    assert "shipment-entry.js') }}?v=20261203u" in read("templates/shipment/partials/dashboard_scripts.html")
     assert read("templates/production/partials/home_scripts.html").count(f"foms-production-sheet-parts.js') }}}}?v={SHEET_PARTS_PIN}") == 2
     for rel in ("templates/production/sheet.html",):
         assert f"foms-production-sheet-parts.js') }}}}?v={SHEET_PARTS_PIN}" in read(rel), rel
         assert f"css/contexts/production/sheet.css') }}}}?v={SHEET_CSS_PIN}" in read(rel), rel  # 11-27 m 밀어 넘기기 · u 보기 줄
     assert f"foms-production-sheet-factory.js') }}}}?v={PIN}" in read("templates/production/sheet.html")
     # home.css 는 같은 날 날짜 줄 이름 한 줄 고침과 겹쳐 핀을 한 번 더 올렸다(합칠 때마다 올림)
-    assert "css/contexts/production/home.css') }}?v=20261202s" in read("templates/production/partials/home_styles.html")
+    assert "css/contexts/production/home.css') }}?v=20261203sp" in read("templates/production/partials/home_styles.html")
 
 
 def test_창_제목은_글자_크기를_따르고_단추는_48px_이상() -> None:

@@ -98,7 +98,7 @@ def test_date_board_has_no_restart_button_and_assets(client, cohort, quiet, team
     assert "attr(card, 'data-pp-restart')" in crew and "body.restart" not in parts and "fetch(" not in crew  # 표지 뺌(답 195)
     assert len(parts.splitlines()) <= 299 and len(crew.splitlines()) < 300
     scripts = (TPL / "home_scripts.html").read_text(encoding="utf-8")
-    for name, pin in (("parts-crew", "20261201c"), ("parts", "20261202k")):  # parts 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195)
+    for name, pin in (("parts-crew", "20261203r"), ("parts", "20261203k")):  # parts 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195)
         assert f"foms-production-{name}.js') }}}}?v={pin}\" defer" in scripts, name
     assert "my-steps.css') }}?v=20261201c" in (TPL / "home_styles.html").read_text(encoding="utf-8")
     tpl = (TPL / "home_parts.html").read_text(encoding="utf-8")

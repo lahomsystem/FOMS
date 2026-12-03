@@ -85,7 +85,7 @@ def _cards(html: str) -> list[dict]:
     """판 카드 차례대로 {key, run, head, n, rare, item}."""
     out = []
     for art in re.findall(r"<article class=\"pp-card[^\"]*\"[^>]*data-pp-card.*?</article>", _grid(html), re.S):
-        head = re.search(r'<span class="pp-colorhd[^"]*"><b>(.*?)</b>(?:<small data-pp-colorn( hidden)?>(.*?)</small>)?</span>', art, re.S)
+        head = re.search(r'<span class="pp-colorhd[^"]*"(?: data-pp-cw="\d+")?><b>(.*?)</b>(?:<small data-pp-colorn( hidden)?>(.*?)</small>)?</span>', art, re.S)
         out.append({
             "key": re.search(r'data-key="([^"]+)"', art).group(1),
             "run": (re.search(r'data-pp-run="([^"]*)"', art) or [None, None])[1],
@@ -243,7 +243,7 @@ def test_이름표_꼴은_시안대로_22px_굵게_빨강은_경고_토큰_작�
     assert ".pp-grid.is-need .pp-card:has(> .pp-colorhd) > .pp-actbox { grid-row: 6; }" in css
     styles = (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
     scripts = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    assert "parts.css') }}?v=20261202e" in styles and "parts-fresh.js') }}?v=20261202f" in scripts
+    assert "parts.css') }}?v=20261203c" in styles and "parts-fresh.js') }}?v=20261202f" in scripts
     assert scripts.count("foms-production-flow.js') }}?v=20261202e") == 2
 
 
