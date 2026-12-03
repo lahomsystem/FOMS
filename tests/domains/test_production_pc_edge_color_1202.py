@@ -31,7 +31,7 @@ PC_CSS = ROOT / "static/css/contexts/production/pc.css"
 API = "/api/production/part-sheet"
 NONE_TEXT = "색은 도면에서 확인해 주세요"
 PC_PIN = "20261203p"  # 12-03 p: 영어 보기 PC · 12-02 x: 막힘 칸에서 온 날짜 탭은 그 공정 창을 바로(test_production_pc_open_sheet_1202) · 12-02 w: 엣지 창 색 이름표(이 시험)
-CSS_PIN = "20261203p"  # 12-03 p: 영어 보기 PC 위 줄 칸 사이(영어만) · 12-02 w: 엣지 창 색 이름표(이 시험)
+CSS_PIN = "20261203q"  # 12-03 q: 영어 보기 고침 넷(답 264 · 265) · 12-03 p: 영어 보기 PC 위 줄 칸 사이(영어만) · 12-02 w: 엣지 창 색 이름표(이 시험)
 
 
 def _sd() -> dict:

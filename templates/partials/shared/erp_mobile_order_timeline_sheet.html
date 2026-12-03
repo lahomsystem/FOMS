@@ -1,14 +1,16 @@
 {# 주문 진행 360° 타임라인 바텀시트 (모바일 v2). foms-tl-trigger 탭 → foms-order-timeline-sheet.js 가
    GET /api/foms/fragment/order/<id>/timeline fragment 를 [data-foms-tl-sheet-body]에 주입한다.
-   erp_mobile_notification_panel.html 패턴 모방 · Fixed overlay(.erp-mobile-shell-chrome 밖 렌더). #}
+   erp_mobile_notification_panel.html 패턴 모방 · Fixed overlay(.erp-mobile-shell-chrome 밖 렌더).
+   생산 화면 영어 보기(사장님 답 265): 제목 · 닫기 · 불러오는 글은 생산 틀 전역 T(그 요청이 생산 화면 영어로 묶였을 때만 영어 — 다른 화면 ·
+   한글은 받은 글 그대로)로 그린다. T 가 없는 앱(생산 Blueprint 를 안 단 곳)은 지금 글 그대로. #}
 <div class="offcanvas offcanvas-bottom foms-tl-sheet" tabindex="-1" id="foms-order-timeline-sheet" data-foms-tl-sheet aria-labelledby="foms-order-timeline-sheet-title">
   <div class="offcanvas-header">
-    <h5 class="offcanvas-title" id="foms-order-timeline-sheet-title"><i class="fas fa-timeline" aria-hidden="true"></i> 주문 진행</h5>
-    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="닫기"></button>
+    <h5 class="offcanvas-title" id="foms-order-timeline-sheet-title"><i class="fas fa-timeline" aria-hidden="true"></i> {{ T('주문 진행') if T is defined else '주문 진행' }}</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{{ T('닫기') if T is defined else '닫기' }}"></button>
   </div>
   <div class="offcanvas-body">
     <div data-foms-tl-sheet-body>
-      <div class="foms-tl-sheet__loading" data-foms-tl-sheet-loading>불러오는 중...</div>
+      <div class="foms-tl-sheet__loading" data-foms-tl-sheet-loading>{{ T('불러오는 중...') if T is defined else '불러오는 중...' }}</div>
     </div>
   </div>
 </div>

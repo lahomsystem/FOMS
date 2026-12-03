@@ -249,6 +249,6 @@ def test_같은_매크로_글_꼴_핀_래칫() -> None:
     assert "list.hidden = !open;" in js and "fetch(" not in js.split("function toggleMore", 1)[1].split("// ── 클릭 위임", 1)[0]
     assert len(js.splitlines()) < 300
     assert "foms-production-home.js') }}?v=20261203s" in _read("templates/production/partials/home_scripts.html")
-    assert "home.css') }}?v=20261203sp" in _read("templates/production/partials/home_styles.html")
+    assert "home.css') }}?v=20261203q" in _read("templates/production/partials/home_styles.html")
     read_model = _read("foms/services/production_home_read_model.py")
     assert len(read_model.splitlines()) < 500 and "attach_change_lines(row, alerts)" in read_model

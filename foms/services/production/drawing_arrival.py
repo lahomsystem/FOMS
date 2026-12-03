@@ -17,7 +17,7 @@ from types import SimpleNamespace
 from typing import Any, Iterable
 
 from foms.services.common.business_calendar import add_business_days
-from foms.services.production.lang import KO, inner, t
+from foms.services.production.lang import EN, KO, STRIP_SCOPE, inner, t
 from foms.services.orders.confirm_drawing_gate import effective_drawing_status
 from foms.services.orders.erp_policy_permissions import get_assignee_ids
 from foms.services.production.ship_dates import row_due
@@ -270,7 +270,9 @@ def arrival_line(rows: list[dict[str, Any]], today: datetime.date, lang: str = K
             nearest = min(d for s, d in waiting if s == SOON and d is not None)
             suffix = ' ' + t('마감 {when}', lang, when=inner(soon_word(nearest, today, lang), lang))
     count = t('도면 {x}/{n}', lang, x=arrived, n=total)
-    return {'x': arrived, 'n': total, 'state': state, 'strip': count + (suffix if state == ALL_IN else ''),
+    # 왼쪽 띠 칸은 좁다 — 영어는 그 칸만 줄인 낱말('Dwg 11/14', 사장님 답 264 "숫자는 보이게"). 장 머리 · 찾기 묶음은 줄이지 않은 글
+    strip = t(STRIP_SCOPE + '도면 {x}/{n}', lang, x=arrived, n=total) if lang == EN else count
+    return {'x': arrived, 'n': total, 'state': state, 'strip': strip + (suffix if state == ALL_IN else ''),
             'group': count + suffix, 'pane': t('도면 {x}/{n} 내려옴', lang, x=arrived, n=total)}
 
 

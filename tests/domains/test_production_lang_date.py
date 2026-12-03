@@ -220,3 +220,31 @@ def test_stored_alert_words_stay_korean_inside_an_english_request(app, monkeypat
     with app.test_request_context("/erp/production/home"):
         assert bind_production_lang(SimpleNamespace(production_lang="en")) == "en" and bound_production_lang() == "en"
         assert day_md(datetime.date(2026, 12, 4)) == "12/4 (금)"
+
+
+def test_tablet_six_tabs_shorten_two_tab_words_only_in_english(client, seeded, monkeypatch):
+    """사장님 답 265 "관리자 위 줄 한 줄로" — 불량 탭이 켜져 탭이 여섯이면 영어 위 줄만 'Working' · 'Steps'(탭 전용 열쇠 — 뼈대 낱말
+    'In progress' 는 탭 밖에서 그대로). 불량 탭 꺼짐 · 한글은 지금 글 그대로. 탭 양옆 여백 5px 는 영어 + 여섯 탭(home.css)만."""
+    from pathlib import Path
+
+    from foms.services.production.defect_board import SWITCH_ENV as DEFECT_SWITCH
+
+    monkeypatch.setenv(lang.SWITCH_ENV, "on")
+    lead, _ids = seeded
+    _set_lang(lead.id, "en")
+
+    def nav(page: str) -> str:
+        return page.split('<nav class="foms-prod-home__nav', 1)[1].split("</nav>", 1)[0]
+
+    five = nav(_get(client, lead))
+    assert ">In progress <small" in five and ">Steps left <small" in five and "--tight" not in five  # 불량 탭 꺼짐 = 지금 글
+    monkeypatch.setenv(DEFECT_SWITCH, "on")
+    six = nav(_get(client, lead))
+    assert "foms-prod-home__nav--tight" in six and ">Working <small" in six and ">Steps <small" in six and ">Defects <small" in six
+    assert "In progress" not in six and "Steps left" not in six
+    _set_lang(lead.id, None)
+    korean = nav(_get(client, lead))
+    assert ">작업 중 <small" in korean and ">남은 공정 <small" in korean  # 대조군: 한글 그대로
+    assert lang.t("작업 중", "en") == "In progress" and lang.t("탭 줄: 작업 중", "en") == "Working"  # 뼈대 낱말은 그대로
+    css = (Path(__file__).resolve().parents[2] / "static/css/contexts/production/home.css").read_text(encoding="utf-8")
+    assert '.foms-prod-home-page[lang="en"] .foms-prod-home__nav--tight .foms-prod-home__navtab { padding: 0 5px; }' in css
