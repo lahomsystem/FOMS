@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SHEETS_JS = "static/js/foms/tablet-domain-sheets.js"
 SHEET_PARTS_JS = "static/js/production/foms-production-sheet-parts.js"
 PIN = "20261203s"  # foms-production-sheet-parts.js — 12-02 w: 바뀐 기록 번호 자료를 목록 칸에서(test_production_readonly_log_heads_1202) · 12-02 t: 바뀐 기록 머리 '취소된 도면'(test_production_cancelled_drawing_log_1202) · 11-28 e: '도면 없음' 카드 주문 [제작 완료] 누름 글 = 서버 글 · 11-28 d: 바뀐 기록 머리 '도면 없음'
-SHEETS_PIN = "20261203s"  # 12-02 k: 보류 안내 글 직원 · 반장 둘(답 193) · 11-29 r: 보류 중 완료 — 못 푸는 사람은 창 대신 안내 글 · 11-29 q: 작업 시트 단추 뒤 결과 글 · tablet-domain-sheets.js · shipment-entry.js — 11-28 c: 수정 제작 고르기 창
+SHEETS_PIN = "20261203p"  # 12-03 p: 영어 보기 — 연결 끊김 경고 · 수정 제작 안내 글(test_production_lang_sheet) · 12-02 k: 보류 안내 글 직원 · 반장 둘(답 193) · 11-29 r: 보류 중 완료 — 못 푸는 사람은 창 대신 안내 글 · 11-29 q: 작업 시트 단추 뒤 결과 글 · tablet-domain-sheets.js · shipment-entry.js — 11-28 c: 수정 제작 고르기 창
 
 
 def _read(rel: str) -> str:
@@ -39,7 +39,7 @@ def test_도메인_시트_JS_핀은_싣는_곳마다_새_값() -> None:
         assert f"tablet-domain-sheets.js') }}}}?v={SHEETS_PIN}" in _read(rel), rel
     entry = _read("static/js/shipment/shipment-entry.js")
     assert f"'/static/js/foms/tablet-domain-sheets.js?v={SHEETS_PIN}'" in entry
-    assert "shipment-entry.js') }}?v=20261203t" in _read("templates/shipment/partials/dashboard_scripts.html")
+    assert "shipment-entry.js') }}?v=20261203u" in _read("templates/shipment/partials/dashboard_scripts.html")
     every = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "templates").rglob("*.html")) + entry
     assert set(re.findall(r"tablet-domain-sheets\.js(?:'\) \}\})?\?v=(\w+)", every)) == {SHEETS_PIN}
 

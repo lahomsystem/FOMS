@@ -11,7 +11,7 @@
       <h1 class="foms-prod-home__title">{% if part_title %}{% if _en %}{% for w in part_title[0].split(' · ') %}{% if not loop.first %} · {% endif %}{{ T(w) }}{% endfor %}{% else %}{{ part_title[0] }}{% endif %} <span class="foms-prod-home__me"{{ no_tr() }}>{{ part_title[1] }}</span>{% else %}{{ T('생산') }}{% endif %}</h1>
       {# 태블릿은 누구든(파트 계정 · 반장 · 관리자) 날짜 · 전체 건수 글을 빼고 공장 표만(사장님 2026-11-26 — 큰 글자에서 잘림). PC 는 그대로 #}
       {% if not pc_view %}{% if factory_now %}<span class="foms-prod-home__date"><b class="fph-fac-now">{{ factory_now | factory_chips }}</b></span>{% endif %}
-      {% else %}<span class="foms-prod-home__date">{% if factory_now %}<b class="fph-fac-now">{{ factory_now | factory_chips }}</b> · {% endif %}{{ today_label }} · 전체 {{ total }}건</span>{% endif %}
+      {% else %}{% filter tr_html %}<span class="foms-prod-home__date">{% if factory_now %}<b class="fph-fac-now">{{ factory_now | factory_chips }}</b> · {% endif %}{{ today_label }} · 전체 {{ total }}건</span>{% endfilter %}{% endif %}
       <nav class="foms-prod-home__nav{% if defect_tab %} foms-prod-home__nav--tight{% endif %}" aria-label="{{ T('화면') }}">
         {# 위 탭 = 날짜 · 내 공정 · 바뀐 것 · 찾기(시안 안 3, 11-21 사용자 ②). '도면 카드' 화면(?tab=parts)은 날짜 장 제목 옆
            [도면 카드로 보기]로 들어가는 날짜 탭의 다른 모습이라 날짜가 켜진다(누르면 예전 탭처럼 날짜 첫 화면으로).
@@ -64,7 +64,7 @@
 {% endif %}  </section>
   {% if (tab == 'changes' and can_ack) or (step_panel and can_act) %}
   {# [확인했어요] = 작업 시트와 같은 change-ack 배선 · '내 공정' 판의 [보류](tablet-domain-sheets.js, 이 화면은 기기 무관) #}
-  <script src="{{ url_for('static', filename='js/foms/tablet-domain-sheets.js') }}?v=20261203s" defer></script>
+  <script src="{{ url_for('static', filename='js/foms/tablet-domain-sheets.js') }}?v=20261203p" defer></script>
   {% endif %}{% if step_panel and can_act %}
   {# '내 공정' 판(설계서 2026-11-21-production-my-steps-panel §3-5): [보류] 사유 창 = 공용 사유 시트 세트(조각 · CSS · JS, 작업 시트와 같다),
      [불량] 칩 · 최근 불량 = 작업 시트 JS — 문서 리스너를 달므로 data-foms-run-once(셸 교체로 온 새 판은 그 파일이 foms:erp-shell-fragment-swapped 로 묶는다). #}

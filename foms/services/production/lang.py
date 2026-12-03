@@ -19,6 +19,7 @@ import html as html_lib
 import re
 from typing import Any, Optional, Union
 
+from flask import g, has_request_context
 from markupsafe import Markup, escape
 
 from foms.services.feature_flags import env_bool
@@ -91,6 +92,22 @@ def user_lang(user: Any) -> str:
         ``'en'`` 또는 ``'ko'``.
     """
     return EN if enabled() and stored_lang(user) == EN else KO
+
+
+#: 이 요청에 묶은 생산 화면 언어를 두는 요청 칸(flask ``g``) — 화면 라우트(``bind_production_lang``) · PC 도면 목록 API 가 묶고,
+#: 틀 전역 ``T`` · ``no_tr`` 들이 읽는다. 묶지 않은 요청 · 요청 밖은 한글.
+BOUND_G = "foms_prod_lang"
+
+
+def bind_lang(lang: str) -> str:
+    """이 요청의 생산 화면 언어를 묶고 그대로 돌려준다(:data:`BOUND_G`)."""
+    setattr(g, BOUND_G, lang)
+    return lang
+
+
+def bound_lang() -> str:
+    """묶인 언어 — 묶지 않은 요청 · 요청 밖은 ``'ko'``."""
+    return g.get(BOUND_G, KO) if has_request_context() else KO
 
 
 def _pick(entry: Entry, slots: dict[str, Any]) -> str:
@@ -177,15 +194,16 @@ _ITEM = rf"(?:{_PART}|Cutting|Edging|Assembly|Inspection|Cut|Edge|Asm|Insp)(?:\(
 #: "엣지 1장 · 검수 2장"), ``day`` = 날 글("내일 12/4 (금)" · 이미 바뀐 "Tomorrow 12/4 (Fri)" — 스크립트가 카드 글을 읽어 이어 붙인다).
 SLOT_PATTERNS: dict[str, str] = {"part": "재단|엣지|조립|검수", "n": r"\d+", "x": r"\d+", "md": r"\d{1,2}/\d{1,2}",
                                  "wd": "[월화수목금토일]", "f": "[12]", "parts": rf"{_ITEM}(?: · {_ITEM})*",
-                                 "day": r"(?:\S+ )?\d{1,2}/\d{1,2} \([^()]+\)"}
+                                 "day": r"(?:\S+ )?\d{1,2}/\d{1,2} \([^()]+\)", "since": r"\S+부터", "nums": r"\d+(?: · \d+)*",
+                                 "hm": r"\d{1,2}:\d{2}"}
 #: 받은 값도 표로 바꾸는 자리(공정 이름 · 요일 · 상태 낱말).
 WORD_SLOTS = ("part", "wd", "word", "state", "rel", "k")
 #: 사람이 적은 글이 드는 자리(이름 · 품목 · 사유 · 시각) — 값을 표로 바꾸지 않는다(이름이 '취소' · '기본'이어도 그대로, 설계서 §2-2).
 #: 이름 줄 꼬리 "외 n" 과 우리가 이름 대신 넣는 글(:data:`PLACEHOLDER_NAMES`)만 바꾼다. 여기 없는 아무 글 자리(what · why · tab · list …)는
 #: 우리 글이라 조각째 찾아 바꾼다.
 HUMAN_SLOTS = ("name", "who", "names", "item", "reason", "at", "no")
-#: 이름을 모를 때 이름 자리에 넣는 우리 글(parts-modal · part_mark_rules).
-PLACEHOLDER_NAMES = ("다른 사람", "그 사람")
+#: 이름을 모를 때 이름 자리에 넣는 우리 글(parts-modal · part_mark_rules · PC 공정 칸 마우스 글 "재단 완료 · 기록 없음").
+PLACEHOLDER_NAMES = ("다른 사람", "그 사람", "기록 없음")
 #: 도면 카드 좁은 줄(시공일 줄 · 작은 공정 줄) 전용 열쇠 머리 — 이 머리를 붙인 열쇠가 먼저 맞는다(사장님 답 262 "나 · 공정 이름만 줄임":
 #: 재단 = Cut · 내일 = Tom. · 시공일 바뀜 = Changed). 카드 밖 글 · 읽기 글 칸은 보통 열쇠(Cutting · Tomorrow) 그대로. 틀 거르개 ``tr_card``.
 CARD_SCOPE = "카드 줄: "
@@ -195,13 +213,15 @@ _TAG_RE = re.compile(r"(<[^<>]*>)")
 _TAG_NAME_RE = re.compile(r"</?([A-Za-z][\w-]*)")
 _RAW_OPEN_RE = re.compile(r'^<[A-Za-z][\w-]*\b[^>]*\stranslate="no"')
 _VOID_TAGS = frozenset("area base br col embed hr img input link meta source track wbr".split())
-_ATTR_RE = re.compile(r'\b(aria-label|title|placeholder|data-pp-why|data-pp-block-text|data-pp-block-why|data-pp-pre|data-pp-pre-why|'
+_ATTR_RE = re.compile(r'\b(aria-label|title|placeholder|data-tip|data-pp-why|data-pp-block-text|data-pp-block-why|data-pp-pre|data-pp-pre-why|'
                       r'data-pp-hand|data-pp-hand-why)="([^"]*[가-힣][^"]*)"')
 #: 이름 줄 꼬리 "외 2" · "외 2명"(mark_crew.name_line · name_sentence — 우리가 정한 글) → "+2". 이름은 그대로.
 _NAME_TAIL_RE = re.compile(r" 외[ \xa0](\d+)명?$")
 _BRACKET_RE = re.compile(r"\[([^\[\]]+)\]")
 _PART_ITEM_RE = re.compile(rf"({_PART})(?:\(([^()]*)\))?(?: (\d+)장)?")
 _SENTENCE_RE = re.compile(r"(?<=[.?!])\s+")
+#: 아무 글 자리 — 문장 끝('. ' · '? ' · '! ')을 넘지 않는다(두 문장 글을 '도면 {names}' 같은 열쇠 하나가 통째 삼키지 않게).
+_FREE = r"(?:(?![.?!]\s).)+?"
 _PATTERNS: list[tuple[re.Pattern[str], str, str]] = []
 _CACHE: dict[str, Optional[str]] = {}
 
@@ -212,7 +232,7 @@ def _pattern_of(key: str) -> re.Pattern[str]:
     for m in SLOT_RE.finditer(key):
         out.append(re.escape(key[pos:m.start()]))
         name = m.group(1)
-        out.append(f"(?P={name})" if name in seen else f"(?P<{name}>{SLOT_PATTERNS.get(name, '.+?')})")
+        out.append(f"(?P={name})" if name in seen else f"(?P<{name}>{SLOT_PATTERNS.get(name, _FREE)})")
         seen.add(name)
         pos = m.end()
     out.append(re.escape(key[pos:]))

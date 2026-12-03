@@ -45,6 +45,12 @@ WORDS: dict[str, object] = {
     "필요하면 자세한 내용을 적어 주세요": "Add details if needed", "사유를 먼저 선택하세요.": "Pick a reason first.", "사유를 입력하세요.": "Please enter a reason.",
     # ── 도면 마감 알림 줄(lang_sheet.alert_words — 때 숫자 그대로) · 바뀐 기록 줄 낱말(sheet-parts.js) ──────────────
     "알림 보냄": "Alert sent", "아침 {hm}": "Morning {hm}", "저녁 {hm}": "Evening {hm}",
+    # [수정 제작] 고르기 창 안내 줄(sheet-rework.js 가 L.text 로 — 자리 꼴이라 WORDS 에, 12-03 PC 조각에서 채움)
+    "{parts}을 다시 해요.": "Redo {parts}.", "{parts}를 다시 해요.": "Redo {parts}.", "그 공정만 미완료로 돌아가요.": "Only the chosen steps go back to not done.",
+    "도면 {list}번({n}장)을 다시 만들어요.": ("Remake drawing {list} ({n} drawing).", "Remake drawings {list} ({n} drawings)."),
+    "{parts}가 모두 미정으로 돌아가요.": "{parts} all go back to To do.",
+    # 작업 시트 경고 창(tablet-domain-sheets.js — 생산 화면 영어 계정만)
+    "사유 입력 창을 불러오지 못했어요.": "Could not open the reason box.", "새로고침한 뒤 다시 시도해 주세요.": "Refresh and try again.",
 }
 
 #: 작업 시트 스크립트(foms-production-sheet-page.js · -sheet-parts.js · -sheet-rework.js · -sheet-factory.js).

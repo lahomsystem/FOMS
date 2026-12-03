@@ -3,8 +3,8 @@
 ``register(bp)`` 한 줄로 Blueprint 응답 뒤에 건다 — JSON 응답 몸의 ``error`` · ``message`` · ``data.message`` 가 서버가 만든 한글 문장이면
 :func:`foms.services.production.lang_reply.reply_body` 가 문장째 영어로 바꾼다(표에 없는 글은 그대로 한글).
 
-* 언어 = 누른 계정의 생산 화면 언어(:func:`~foms.services.production.lang.user_lang` — 스위치 꺼짐이면 늘 한글). PC(마우스, 쿠키
-  ``foms_ptr=fine``)로 누른 요청은 한글이다 — PC 생산 화면은 다음 조각이라 화면이 한글이다(사장님 답 257, ``bind_production_lang`` 과 같은 판정).
+* 언어 = 누른 계정의 생산 화면 언어(:func:`~foms.services.production.lang.user_lang` — 스위치 꺼짐이면 늘 한글). 태블릿 · PC(마우스)가
+  같다(사장님 답 257 "PC 생산 화면도" — ``bind_production_lang`` 과 같은 판정).
 * 한글이면 응답을 열어 보지도 않는다(바이트 그대로 · 쿼리 0 — 로그인한 계정 행은 이미 읽혀 있다).
 * 저장되는 글(감사 · 바뀐 기록 · 알림)은 응답 몸이 아니라 손대지 않는다.
 """
@@ -14,18 +14,14 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from flask import g, has_request_context, request
+from flask import g, has_request_context
 
 from foms.services.production.lang import EN, KO, user_lang
 from foms.services.production.lang_reply import reply_body
 
-#: PC 꼴(마우스) 기기 쿠키 — ``pc_view._pointer`` 와 같은 값.
-PC_POINTER = "fine"
-
-
 def reply_lang() -> str:
-    """이 요청의 답 언어 — 누른 계정 언어, PC 꼴 요청 · 요청 밖은 한글."""
-    if not has_request_context() or request.cookies.get("foms_ptr") == PC_POINTER:
+    """이 요청의 답 언어 — 누른 계정 언어(태블릿 · PC 같다), 요청 밖은 한글."""
+    if not has_request_context():
         return KO
     return user_lang(getattr(g, "current_user", None))
 
@@ -46,4 +42,4 @@ def register(*blueprints: Any) -> None:
         bp.after_request(localize_response)
 
 
-__all__ = ["PC_POINTER", "localize_response", "register", "reply_lang"]
+__all__ = ["localize_response", "register", "reply_lang"]

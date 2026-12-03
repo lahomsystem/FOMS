@@ -1,7 +1,7 @@
 """생산 화면 영어 보기 — 생산 API 안내 · 거절 글을 누른 계정 언어로(설계서 docs/specs/2026-12-03-production-english_SPEC.md §4-3).
 
-- 영어 계정(스위치 켬 · 태블릿)이 누르면 공정 · 보류 · 불량 · 제작 API 의 ``error`` · ``message`` 가 문장째 영어. 한글 계정 · 스위치 꺼짐 ·
-  PC 꼴(마우스) 요청은 한글 그대로(응답 바이트를 다시 쓰지 않는다).
+- 영어 계정(스위치 켬 · 태블릿 · PC)이 누르면 공정 · 보류 · 불량 · 제작 API 의 ``error`` · ``message`` 가 문장째 영어. 한글 계정 ·
+  스위치 꺼짐 요청은 한글 그대로(응답 바이트를 다시 쓰지 않는다).
 - 다 만든 문장 꼴 맞추기(reply_text): 자리 값 숫자 · 표 낱말 · ' · ' 목록 조각, 사람이 적은 보류 사유는 그대로.
 되돌리면 실패: 영어 계정 답이 한글 · 한글 계정 답이 영어 · 사유가 영어로. 이름은 모두 지어낸 값이다.
 """
@@ -43,7 +43,7 @@ def test_api_refusals_follow_the_pressing_account_language(client, cohort, monke
     assert _post(client, lead, url, {"key": "cut", "done": True}).get_json()["error"] == \
         "For orders with drawings, mark done in [View drawings]."
     pc = _post(client, lead, url, {"key": "zzz", "done": True}, cookies=PC)
-    assert pc.get_json()["error"] == "key 또는 done 값이 올바르지 않아요."  # PC 꼴은 다음 조각 — 한글(답 257)
+    assert pc.get_json()["error"] == "The key or done value is not valid."  # PC 꼴도 누른 계정 언어(답 257 — PC 조각)
     # 도면 판 파트 API 도 같은 길(한 길 — 응답이 누른 계정 언어, 화면 글 바꾸기는 영어 글을 그대로 둔다)
     board = _post(client, lead, "/api/production/part-marks", {})
     assert board.status_code == 400 and board.get_json()["error"] == "The order number is not valid."

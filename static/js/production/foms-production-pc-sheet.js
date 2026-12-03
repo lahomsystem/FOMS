@@ -25,7 +25,7 @@
   var S = { id: '', part: '', opener: null, data: null, seq: 0, busy: false, dirty: false, reload: false, busyTimer: 0, sig: {} };
   function toArr(list) { return [].slice.call(list || []); }
   function q(sel) { return box.querySelector(sel); }
-  function el(tag, cls, text) { var n = document.createElement(tag); n.className = cls || ''; if (text != null) { n.textContent = text; } return n; }
+  function el(tag, cls, text) { var n = document.createElement(tag); n.className = cls || ''; if (text != null) { n.textContent = text; } return n; } function raw(n) { var L = window.FomsProdLang; return L && L.raw ? L.raw(n) : n; }
 
   // ── 읽기(GET) — 늘 {status, body} 로 끝난다(try/catch · 받은 몸은 부르는 쪽이 success 를 본다) ──
   function getJson(url) {
@@ -54,7 +54,7 @@
   function colorNode(c) {
     var p = el('p', 'fpc-sheet__color' + (c.segs.length ? '' : ' is-none'));
     var b = p.appendChild(el('b', '', c.segs.length ? null : '색은 도면에서 확인해 주세요'));
-    c.segs.forEach(function (s, i) { if (i) { b.appendChild(document.createTextNode(' · ')); } b.appendChild(el('span', s.rare ? 'is-rare' : '', s.text)); });
+    c.segs.forEach(function (s, i) { if (i) { b.appendChild(document.createTextNode(' · ')); } b.appendChild(raw(el('span', s.rare ? 'is-rare' : '', s.text))); }); // 색 이름 = 사람 글 칸(영어 화면 표지)
     return p;
   }
   function picNode(r) {
@@ -78,7 +78,7 @@
     if (r.color) { main.appendChild(colorNode(r.color)); }
     var nm = main.appendChild(el('p', 'fpc-sheet__nm'));
     nm.appendChild(el('b', '', r.label));
-    nm.appendChild(el('span', '', r.item));
+    nm.appendChild(raw(el('span', '', r.item))); // 품목 = 사람 글 칸
     if (r.factory_label) { nm.appendChild(el('em', 'foms-fac foms-fac--' + (r.factory === 2 ? 2 : 1), r.factory_label)); } // 섞인 주문 — 공장 칩(foms-factory-chip.css)
     var meta = r.lines || []; // "시작 김재단 · 11/25 08:10" · "완료 김재단 · 11/25 11:30" — 사람마다 한 조각(서버 글)
     var m = meta.length ? main.appendChild(el('p', 'fpc-sheet__meta')) : null;

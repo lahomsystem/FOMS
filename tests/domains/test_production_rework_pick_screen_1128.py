@@ -32,7 +32,7 @@ REWORK_JS = "static/js/production/foms-production-sheet-rework.js"
 SHEETS_JS = "static/js/foms/tablet-domain-sheets.js"
 REASON_JS = "static/js/foms/foms-reason-sheet.js"
 PICK_HTML = "templates/production/partials/sheet_rework_pick.html"
-REWORK_PIN = "20261203r"  # 12-03 r: 영어 보기 — 단추 뒤 결과 글(test_production_lang_sheet) · 11-29 q: 작업 시트 단추 뒤 결과 글(시뮬 ⑥ — done 이 path 를 받음)
+REWORK_PIN = "20261203p"  # 12-03 p: 영어 보기 — 연결 끊김 경고 · 수정 제작 안내 글(test_production_lang_sheet) · 12-03 r: 영어 보기 — 단추 뒤 결과 글(test_production_lang_sheet) · 11-29 q: 작업 시트 단추 뒤 결과 글(시뮬 ⑥ — done 이 path 를 받음)
 
 
 # --------------------------------------------------------------------------- #
