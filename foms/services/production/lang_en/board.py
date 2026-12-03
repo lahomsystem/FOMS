@@ -86,6 +86,11 @@ WORDS: dict[str, object] = {
     "{part} 완료({name})": "{part} done ({name})", "기본({name})": "Standard ({name})", "조립 없음({name})": "No assembly ({name})",
     "작업 멈춤({name})": "Work stopped ({name})",
     "도면이 바뀌었어요 — 다시 시작": "The drawing changed — start again",
+    # ── 카드 좁은 줄(시공일 줄 · 작은 공정 줄) 전용 — 머리 '카드 줄: '(lang.CARD_SCOPE, 틀 거르개 tr_card)가 붙은 열쇠가 먼저 맞는다.
+    #    사장님 답 262 "나 · 공정 이름만 줄임"(영어 카드 키 = 한글 카드 키). 카드 밖 · 읽기 글 칸은 위 보통 열쇠(Cutting · Tomorrow) 그대로 ──
+    "카드 줄: 재단": "Cut", "카드 줄: 엣지": "Edge", "카드 줄: 조립": "Asm", "카드 줄: 검수": "Insp",
+    "카드 줄: 내일 {md} ({wd})": "Tom. {md} ({wd})", "카드 줄: 내일": "Tom.", "카드 줄: 시공일 바뀜": "Changed",
+    "카드 줄: Loading": "Load",  # 같은 줄 상차 표도 같은 결(답 262) — 틀이 T('상차')로 그린 영어를 카드 줄에서만 "Load 12/4 Tom."
     # ── 카드: 단추 · 칸 ───────────────────────────────────────────────
     "{part} 시작": "Start {part}", "{part} 완료": "{part} done", "{part} 시작 취소": "Cancel {part} start",
     "{part} 완료 취소": "Cancel {part} done", "{part} 같이 작업": "Join {part}", "같이 작업": "Join",

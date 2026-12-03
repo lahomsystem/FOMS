@@ -23,7 +23,7 @@ window.FomsProdLang = window.FomsProdLang || { t: function (s, v) {
 // 영어 화면에서만 그 몸통([data-foms-prod-words])을 지켜보다 새 글이 들어오면 바꾼다(한글 화면은 표가 없어 하는 일 없음 · 셸 교체 때 다시 붙음).
 (function (L) {
   if (L.tree) { return; }
-  var P = '(?:재단|엣지|조립|검수)', PI = P + '(?:\\([^()]*\\))?(?: \\d+장)?';
+  var P = '(?:재단|엣지|조립|검수|Cutting|Edging|Assembly|Inspection|Cut|Edge|Asm|Insp)', PI = P + '(?:\\([^()]*\\))?(?: \\d+장)?'; // 영어 카드에서 읽은 이름도(답 262)
   var SLOT = { part: '재단|엣지|조립|검수', n: '\\d+', x: '\\d+', md: '\\d{1,2}/\\d{1,2}', wd: '[월화수목금토일]', f: '[12]', parts: PI + '(?: · ' + PI + ')*',
     day: '(?:\\S+ )?\\d{1,2}/\\d{1,2} \\([^()]+\\)' };
   var ATTR = ['aria-label', 'title', 'placeholder', 'data-pp-why'];

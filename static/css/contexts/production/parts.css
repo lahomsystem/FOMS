@@ -130,6 +130,8 @@
    줄을 넘기지 않고 끝부터 말줄임(다 푼 글은 aria-label · 창, §10 '카드 밀도') */
 .pp-card .pp-duerow { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; margin: 1px 0; }
 .pp-card .pp-duerow > .fph-due { margin: 0; }
+/* 영어 카드 시공일 줄 — 표 사이 틈 8 → 4px(사장님 답 262 "카드 키 = 한글 카드 키": 1280 에서 'Install 12/6 (Sun)' + 'Load 12/4 Tom.' 이 1.4px 넘쳐 두 줄이었다). 한글은 그대로 */
+.foms-prod-home-page[lang="en"] .pp-card .pp-duerow { column-gap: 4px; }
 .pp-tag { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.3; color: var(--fph-need-700); }
 .pp-tag .is-old { color: var(--fph-old-700); }
 .pp-tag .is-chg { color: var(--fph-danger); } /* '…에서 바뀜' = 바뀜 경고(G6) */

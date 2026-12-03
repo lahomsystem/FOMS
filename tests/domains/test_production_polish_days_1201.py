@@ -59,7 +59,7 @@ def test_d1_control_unpressed_line_and_button_text_unchanged():
     rules = re.findall(r"\.pp-vbot \.pp-by \{([^}]*)\}", PARTS_CSS)
     assert any("max-height: calc(45px * var(--foms-fs, 1) + 2px)" in r for r in rules)
     assert "big.textContent = s.scale > 1 ? '원래대로' : '크게';" in ZOOM_JS
-    assert "css/contexts/production/parts.css') }}?v=20261202f" in STYLES
+    assert "css/contexts/production/parts.css') }}?v=20261203c" in STYLES
 
 
 # ── 날짜 장 공용 ─────────────────────────────────────────────────────────────────────────────

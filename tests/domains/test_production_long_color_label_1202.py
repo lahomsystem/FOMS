@@ -132,6 +132,6 @@ def test_css_긴_이름표는_실제_폭과_견줘_22px_아니면_18px() -> None
     assert "font-size: calc(22px * var(--foms-fs, 1))" in head and "font-weight: 800" in head  # 짧은 이름 = 그대로
     assert "min-height: calc(22px * 1.25 * var(--foms-fs, 1))" in re.search(r"\.pp-card \.pp-colorhd \{([^}]*)\}", css).group(1)
     styles = (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
-    assert "parts.css') }}?v=20261202f" in styles
+    assert "parts.css') }}?v=20261203c" in styles
     tpl = (ROOT / "templates/production/partials/home_parts.html").read_text(encoding="utf-8")
     assert '{% if cl.cw %} data-pp-cw="{{ cl.cw }}"{% endif %}' in tpl

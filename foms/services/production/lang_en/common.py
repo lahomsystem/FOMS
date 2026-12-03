@@ -22,6 +22,9 @@ CORE: dict[str, str] = {
 #: 뼈대 낱말의 '하는 일' 꼴 — 단추 · 물음 · 거절 글의 '취소'는 하는 일이라 'Cancel'("Cancel Edging start" · "Cancel Edging done?"),
 #: 상태 글은 'Cancelled'(§3 표 그대로). 시험은 둘 가운데 하나가 들면 된다(도면 판 조각 — 2026-12-03).
 CORE_ACTIONS: dict[str, str] = {"취소": "Cancel", "보류": "Hold"}
+#: 도면 카드 좁은 줄(열쇠 머리 '카드 줄: ' — lang.CARD_SCOPE)의 줄인 공정 이름(사장님 답 262 "나 · 공정 이름만 줄임"). 그 머리가 붙은
+#: 열쇠만 이 꼴을 받는다 — 카드 밖은 뼈대 낱말 그대로(시험 test_core_words_always_get_the_same_english).
+CORE_SHORT: dict[str, str] = {"재단": "Cut", "엣지": "Edge", "조립": "Asm", "검수": "Insp"}
 #: '보류' 하는 일 꼴 — [보류 해제] = 'Release hold' · [보류] 단추 = 'Put on hold'(상태 글은 'On hold'). '남은 공정' · '불량' · 작업 시트 조각(12-03).
 
 WORDS: dict[str, object] = {
