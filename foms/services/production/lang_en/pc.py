@@ -18,6 +18,8 @@ WORDS: dict[str, object] = {
     "고치는 중이에요 — 누르면 바로 저장돼요": "Editing — each tap saves right away",
     # ── 날짜 장 머리 · 묶음 머리 ──────────────────────────────────────────
     "{head} · 만들 것 {n} ·": "{head} · To make {n} ·", "{head} · 만들 것 {n}": "{head} · To make {n}", "만들 것 {n}": "To make {n}",
+    # 장 머리에 청록 '별도 n' 조각(<span>)이 서면 그 뒤 글 조각이 '· 만들 것 n ·' 로 따로 떨어진다(별도 시공 ④ — board.py '· 도면 나온 {n}건' 과 같은 길)
+    "· 만들 것 {n} ·": "· To make {n} ·", "· 만들 것 {n}": "· To make {n}",
     "· 도면이 오면 아래로 내려가요": "· Moves down when the drawing comes",
     "시공만 {n}": "Install only {n}",  # '시공만' 묶음 머리(home_pc_day_pane — 태블릿은 T('시공만') + 수)
     # ── PC 줄 칸(pc_view — 시공일 칸 · 상태 칸 · 공정 칸 마우스 글 · 앞 공정) ─────────────
