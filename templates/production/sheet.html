@@ -51,7 +51,7 @@
         {% set _imgs = order.drawing_files | selectattr('kind', 'equalto', 'image') | list %}
         {% if order.dw_wait and _imgs %}<div class="foms-prod-page__dwband" data-foms-sheet-dwwait>{{ dw_wait_lines(order.dw_wait) }}</div>{% endif %}
         {% if _imgs %}
-        {% if prod_lang() == 'en' %}<p class="foms-prod-page__cap" data-foms-sheet-dwg-cap>{{ T('도면 {i} / {n}', i=1, n=_imgs | length) }}{% if _imgs[0].title %} · {{ _imgs[0].title }}{% endif %}</p>{% else %}<p class="foms-prod-page__cap" data-foms-sheet-dwg-cap>도면 1 / {{ _imgs | length }}{% if _imgs[0].title %} · {{ _imgs[0].title }}{% endif %}</p>{% endif %}
+        {% if prod_lang() == 'en' %}<p class="foms-prod-page__cap" data-foms-sheet-dwg-cap>{{ T('도면 {i} / {n}', i=1, n=_imgs | length) }}{% if _imgs[0].title %} · {{ _imgs[0].title | no_tr }}{% endif %}</p>{% else %}<p class="foms-prod-page__cap" data-foms-sheet-dwg-cap>도면 1 / {{ _imgs | length }}{% if _imgs[0].title %} · {{ _imgs[0].title }}{% endif %}</p>{% endif %}
         <button type="button" class="foms-prod-page__main-btn" data-foms-sheet-dwg-open aria-label="{{ T('도면 크게 보기') }}">
           <img class="foms-prod-page__main" data-foms-sheet-dwg-main src="{{ _imgs[0].view }}" alt="{{ _imgs[0].label }}" decoding="async">
         </button>

@@ -242,6 +242,7 @@
   function setReasonCloseText(text) {
     var btn = document.querySelector("[data-foms-reason-close].foms-btn");
     if (btn) btn.textContent = text || "취소";
+    if (btn && PT("닫기") !== "닫기") btn.textContent = PT("닫기"); // 생산 화면 영어 계정 — 사유 창 왼쪽 단추는 늘 Close(단추 '취소' = Cancel 과 겹치지 않게)
   }
 
   // 수정 제작 — 제작완료 → 제작중 되돌림. 먼저 고르기 창(다시 만들 도면 · 다시 할 공정 — foms-production-sheet-rework.js), 그다음
