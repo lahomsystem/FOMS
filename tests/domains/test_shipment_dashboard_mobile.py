@@ -54,7 +54,10 @@ def test_shipment_mobile_controls_template_contract() -> None:
     queue = (ROOT / "templates/shipment/partials/shipment_mobile_queue.html").read_text(
         encoding="utf-8"
     )
-    card_v2 = (ROOT / "templates/partials/shared/erp_mobile_queue_card_v2.html").read_text(
+    # [출고 정보 수정] 시트 · 저장 스크립트는 폰 새 화면과 같이 쓰는 공용 조각으로 뺐다(설계서 2026-12-03-mobile-shipment §4.2).
+    assert "{% include 'shipment/partials/shipment_mobile_edit_sheet.html' %}" in queue
+    queue += (ROOT / "templates/shipment/partials/shipment_mobile_edit_sheet.html").read_text(encoding="utf-8")
+    card_v2 =(ROOT / "templates/partials/shared/erp_mobile_queue_card_v2.html").read_text(
         encoding="utf-8"
     )
     pc = (ROOT / "templates/shipment/partials/dashboard_main.html").read_text(encoding="utf-8")

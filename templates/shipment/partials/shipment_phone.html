@@ -1,0 +1,23 @@
+{#- 폰 출고 새 화면(설계서 docs/specs/2026-12-03-mobile-shipment-my-schedule_SPEC.md §4.1 · §4.2 · §6 ③, 목업 mobile-shipment-schedule-bc.html).
+    스위치(FOMS_SHIP_PHONE_V2)를 켠 사람의 폰에만 — dashboard_main.html 이 지금 카드 화면(조각 셋) 대신 이 조각을 싣는다.
+    자료 = 라우트가 넘기는 ship_phone(foms/web/shipment/phone_view.py build_ship_phone):
+      mode 'day' = 하루 출고표(날짜 칩 · 준비 요약 · 시공자 묶음 · 맨 끝 별도 시공) · mode 'search' = 검색 결과(날짜별로 모두).
+    '내 주문 | 전체' 탭은 ④ 단계에서 켠다(ship_phone.tabs) — 그때까지 '전체'만 보인다.
+    세부 창 = 아래에서 올라오는 창(줄을 누르면 시트 라우트 face=phone 을 받아 넣는다 — static/js/shipment/phone-ship-sheet.js).
+    표면 문지기 · x-ignore 는 지금 카드 화면 section 과 같다(같은 클래스 — foms-shipment-mobile.css 폰 문지기가 보인다).
+    모양 = static/css/contexts/shipment/phone-schedule.css(폰 문지기 안). 인라인 style 없음. -#}
+{%- set _sp = ship_phone -%}
+<section class="foms-shell-body foms-mobile-v2-dashboard erp-shipment-mobile-v2 ship-ph{% if _sp.mode == 'search' %} is-search{% endif %}"{% if not wide_viewport_surfaces %} x-ignore{% endif %} aria-label="출고 모바일 대시보드" data-ship-ph>
+  {% include 'shipment/partials/shipment_phone_head.html' %}
+  {% if _sp.mode == 'search' %}{% include 'shipment/partials/shipment_phone_search.html' %}{% else %}{% include 'shipment/partials/shipment_phone_day.html' %}{% endif %}
+  <a class="foms-shell-fab" href="{{ url_for('order_pages.add_order', open='erp-order', wizard=1) }}" aria-label="주문 생성">
+    <i class="fas fa-plus" aria-hidden="true"></i>
+  </a>
+  <div class="ship-ph-dim" data-ship-ph-close aria-hidden="true"></div>
+  <section class="ship-ph-drw" role="dialog" aria-modal="true" aria-label="출고 세부" aria-hidden="true" data-ship-ph-drawer>
+    <div class="ship-ph-drw__grab" aria-hidden="true"></div>
+    <div class="ship-ph-drw__body" data-ship-ph-body></div>
+  </section>
+  {% include 'shipment/partials/packing_sheet.html' %}{% if _sp.packing_split %}{% include 'shipment/partials/packing_factory_assets.html' %}{% endif %}
+  {% if can_edit_shipment|default(false) %}{% set ship_phone_edit_reload = true %}{% include 'shipment/partials/shipment_mobile_edit_sheet.html' %}{% endif %}
+</section>

@@ -1,0 +1,169 @@
+{# 폰 [출고 정보 수정] 시트 + 저장 스크립트 — 지금 카드 화면(shipment_mobile_queue.html)과 폰 새 화면(shipment_phone.html,
+   설계서 2026-12-03-mobile-shipment-my-schedule §4.2 '시트 · 스크립트는 공용 조각으로 빼 옛 · 새 갈래가 같이 쓴다')이 같이 싣는다.
+   부르는 쪽이 can_edit_shipment 로 감싼다. ship_phone_edit_reload 를 켠 새 화면만 저장 뒤 'foms:ship-phone-edit-saved' 를 알려
+   화면을 다시 받는다(phone-ship-sheet.js) — 지금 카드 화면 출력은 한 글자도 그대로다. -#}
+<div class="offcanvas offcanvas-bottom" tabindex="-1" id="erp-shipment-mobile-edit-sheet" aria-labelledby="erp-shipment-mobile-edit-title">
+  <div class="offcanvas-header">
+    <div>
+      <h5 class="offcanvas-title" id="erp-shipment-mobile-edit-title">출고 정보 수정</h5>
+      <p class="mb-0 small text-muted">PC 출고표와 같은 저장 계약으로 반영됩니다.</p>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="닫기"></button>
+  </div>
+  <div class="offcanvas-body">
+    <form data-shipment-mobile-edit-form data-foms-erp-no-shell="1">
+      <input type="hidden" name="order_id">
+      <div class="mb-3">
+        <label class="form-label">시공시간</label>
+        <input class="form-control" name="construction_time" autocomplete="off">
+      </div>
+      <div class="mb-3">
+        <label class="form-label">도면담당자</label>
+        <input class="form-control" name="drawing_managers" autocomplete="off" placeholder="쉼표로 구분">
+      </div>
+      <div class="mb-3">
+        <label class="form-label">시공자</label>
+        <input class="form-control" name="construction_workers" autocomplete="off" placeholder="쉼표로 구분">
+      </div>
+      <div class="mb-3">
+        <label class="form-label">현장주소 추가 정보</label>
+        <textarea class="form-control" name="site_extra" rows="3" placeholder="한 줄에 하나씩 입력"></textarea>
+      </div>
+      <div class="alert alert-danger d-none" data-shipment-mobile-edit-error data-foms-no-autodismiss></div>
+      <button type="submit" class="foms-btn foms-btn--primary foms-btn--full" data-shipment-mobile-edit-submit>저장</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  (function () {
+    // Fragment 재실행-안전 배선(가드 G4): erp-shell 이 #main-content 를 swap 하면 이 인라인
+    // 스크립트가 재실행된다. 그 시점엔 DOMContentLoaded 가 이미 지났으므로 과거처럼 감싸면
+    // 콜백이 영원히 실행되지 않는다(→ "출고 정보 수정" 버튼 사망). 즉시 실행 + document 위임
+    // + 싱글톤 가드로 리스너를 1회만 바인딩하고, 요소 참조는 이벤트 시점에 조회한다.
+    if (window.__FOMS_SHIPMENT_MOBILE_EDIT_BOUND) return;
+    window.__FOMS_SHIPMENT_MOBILE_EDIT_BOUND = true;
+
+    // 클릭한 트리거(제출 성공 시 카드 동기화 대상)를 유지. swap 으로 카드가 사라지면 detached
+    // 노드가 되므로 사용처마다 null/존재 확인으로 방어한다.
+    var activeTrigger = null;
+
+    function splitList(value) {
+      return String(value || '')
+        .split(/[\n,]/)
+        .map(function (item) { return item.trim(); })
+        .filter(Boolean);
+    }
+
+    function listText(values) {
+      return Array.isArray(values) ? values.join(', ') : String(values || '').trim();
+    }
+
+    function setError(errorEl, message) {
+      if (!errorEl) return;
+      errorEl.textContent = message || '';
+      errorEl.classList.toggle('d-none', !message);
+    }
+
+    function setLoading(submitBtn, isLoading) {
+      if (!submitBtn) return;
+      submitBtn.disabled = isLoading;
+      submitBtn.textContent = isLoading ? '저장 중...' : '저장';
+    }
+
+    // peopleFields(담당3)는 빈값이어도 '-'로 칸을 유지한다(출고 IA: 항상 3칸).
+    var PEOPLE_FIELDS = { drawing_managers: true, construction_workers: true, sales_manager: true };
+
+    function syncDetailField(card, field, value) {
+      if (!card) return;
+      var row = card.querySelector('[data-shipment-mobile-detail-row="' + field + '"]');
+      var output = card.querySelector('[data-shipment-mobile-detail-field="' + field + '"]');
+      var text = listText(value);
+      var keepPeople = Boolean(PEOPLE_FIELDS[field]);
+      if (output) output.textContent = text || (keepPeople ? '-' : '');
+      if (row) row.hidden = keepPeople ? false : !text;
+    }
+
+    function syncShipmentMobileDetail(card, payload) {
+      if (!card) return;
+      var detail = card.querySelector('[data-shipment-mobile-detail]');
+      syncDetailField(card, 'construction_time', payload.construction_time);
+      syncDetailField(card, 'drawing_managers', payload.drawing_managers);
+      syncDetailField(card, 'construction_workers', payload.construction_workers);
+      syncDetailField(card, 'site_extra', payload.site_extra);
+      // 담당3이 항상 보이므로 detail 블록은 숨기지 않는다.
+      if (detail) detail.hidden = false;
+      card.classList.add('erp-shipment-mobile-card--with-detail');
+    }
+
+    // 트리거 클릭 → 시트 프리필 후 오픈. 시트/폼 DOM 은 swap 마다 교체되므로 클릭 시점에 조회.
+    document.addEventListener('click', function (event) {
+      var trigger = event.target.closest && event.target.closest('[data-shipment-mobile-edit-trigger]');
+      if (!trigger) return;
+      var sheetEl = document.getElementById('erp-shipment-mobile-edit-sheet');
+      if (!sheetEl || typeof bootstrap === 'undefined') return;
+      var form = sheetEl.querySelector('[data-shipment-mobile-edit-form]');
+      if (!form) return;
+      var errorEl = sheetEl.querySelector('[data-shipment-mobile-edit-error]');
+      activeTrigger = trigger;
+      form.elements.order_id.value = trigger.dataset.orderId || '';
+      form.elements.construction_time.value = trigger.dataset.constructionTime || '';
+      form.elements.drawing_managers.value = trigger.dataset.drawingManagers || '';
+      form.elements.construction_workers.value = trigger.dataset.constructionWorkers || '';
+      form.elements.site_extra.value = trigger.dataset.siteExtra || '';
+      setError(errorEl, '');
+      bootstrap.Offcanvas.getOrCreateInstance(sheetEl).show();
+    });
+
+    // 시트 폼 제출 → PC 출고표와 동일 저장 계약(POST). data-foms-erp-no-shell 로 erp-shell 의
+    // GET-폼 shell 네비 가로채기를 배제하므로 이 핸들러만 처리한다. 요소 참조는 제출 시점 조회.
+    document.addEventListener('submit', async function (event) {
+      var form = event.target.closest && event.target.closest('[data-shipment-mobile-edit-form]');
+      if (!form) return;
+      event.preventDefault();
+      var orderId = form.elements.order_id.value;
+      if (!orderId) return;
+      var sheetEl = document.getElementById('erp-shipment-mobile-edit-sheet');
+      var errorEl = form.querySelector('[data-shipment-mobile-edit-error]');
+      var submitBtn = form.querySelector('[data-shipment-mobile-edit-submit]');
+      var payload = {
+        construction_time: form.elements.construction_time.value.trim(),
+        drawing_managers: splitList(form.elements.drawing_managers.value),
+        construction_workers: splitList(form.elements.construction_workers.value),
+        site_extra: splitList(form.elements.site_extra.value)
+      };
+      setLoading(submitBtn, true);
+      setError(errorEl, '');
+      try {
+        var res = await fetch('/api/erp/shipment/update/' + orderId, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          credentials: 'same-origin',
+          body: JSON.stringify(payload)
+        });
+        var data = await res.json().catch(function () { return {}; });
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || data.error || '저장에 실패했습니다.');
+        }
+        if (activeTrigger) {
+          activeTrigger.dataset.constructionTime = payload.construction_time;
+          activeTrigger.dataset.drawingManagers = payload.drawing_managers.join(', ');
+          activeTrigger.dataset.constructionWorkers = payload.construction_workers.join(', ');
+          activeTrigger.dataset.siteExtra = payload.site_extra.join('\n');
+          var card = activeTrigger.closest('.erp-shipment-mobile-card');
+          syncShipmentMobileDetail(card, payload);
+          var status = card ? card.querySelector('[data-shipment-mobile-edit-status]') : null;
+          if (status) status.textContent = '저장되었습니다.';
+        }
+        if (sheetEl && typeof bootstrap !== 'undefined') {
+          bootstrap.Offcanvas.getOrCreateInstance(sheetEl).hide();
+        }{% if ship_phone_edit_reload|default(false) %}
+        document.dispatchEvent(new CustomEvent('foms:ship-phone-edit-saved', { detail: { orderId: orderId } }));{% endif %}
+      } catch (error) {
+        setError(errorEl, String((error && error.message) || error || '저장 중 오류가 발생했습니다.'));
+      } finally {
+        setLoading(submitBtn, false);
+      }
+    });
+  })();
+</script>

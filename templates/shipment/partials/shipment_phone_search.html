@@ -1,0 +1,21 @@
+{#- 폰 출고 검색 결과(사장님 답 15 "날짜별로 모두" — 가까운 날부터 앞의 50건, 쿼리 한 번 · 목업 검색 화면).
+    날짜 머리("오늘 12/3 목")는 위에 붙고, 날 안은 시공시간 차례. 줄을 누르면 그날 세부 창. 찾는 동안은 날짜 칩 · 요약을 숨긴다. -#}
+{%- from 'shipment/partials/shipment_phone_rows.html' import ph_find_row -%}
+<div class="ship-ph-list is-find">
+  {%- if not _sp.days %}
+  <p class="ship-ph-empty"><b>찾는 주문이 없어요</b>이름 · 주소 · 전화 번호로 찾아 보세요.</p>
+  {%- endif %}
+  {%- for d in _sp.days %}
+  <section class="ship-ph-day" aria-label="{{ d.label.md }} {{ d.label.wd }}">
+    <h3 class="ship-ph-day__h">{% if d.label.rel %}<span class="ship-ph-day__rel">{{ d.label.rel }}</span>{% endif %}<span{% if d.label.off %} class="is-off"{% endif %}>{{ d.label.md }} {{ d.label.wd }}</span></h3>
+    <div class="ship-ph-card">
+      {%- for r in d.rows %}
+      {{ ph_find_row(r) }}
+      {%- endfor %}
+    </div>
+  </section>
+  {%- endfor %}
+  {%- if _sp.capped %}
+  <p class="ship-ph-note">가까운 날부터 50건까지 보여요. 더 좁혀 찾아 보세요.</p>
+  {%- endif %}
+</div>

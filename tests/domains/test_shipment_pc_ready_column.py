@@ -214,7 +214,7 @@ def test_pc_세부_창_js_가_face_pc_를_붙인다():
     pin = re.search(r"'/static/js/shipment/pc-ship-sheet\.js\?v=(\d{8}[a-z])'", entry).group(1)
     assert pin == "20261203x"
     assert "SHIP_JS_V = '20261203x'" in entry  # dashboard-columns.js(ready 열쇠)를 싣는 핀
-    assert "shipment-entry.js') }}?v=20261203x" in _read("templates/shipment/partials/dashboard_scripts.html")
+    assert "shipment-entry.js') }}?v=20261203y" in _read("templates/shipment/partials/dashboard_scripts.html")
 
 
 def test_템플릿은_조각_매크로를_쓰고_인라인_스타일이_없다():
