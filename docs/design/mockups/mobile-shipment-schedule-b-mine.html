@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>출고 폰 시안 B — 내 주문 일정표</title>
+<link rel="stylesheet" href="_tokens.css">
+<style>
+/* 시안 B — 내 주문 일정표(영업 담당 먼저). 지어낸 자료 · 오늘 = 2026-12-03(목) · 로그인 = 영업 한서준. */
+:root {
+  --ready-draw-bg: #ede9fe;  --ready-draw-fg: #5b21b6;
+  --ready-make-bg: #ffedd5;  --ready-make-fg: #9a3412;
+  --ready-made-bg: #dbeafe;  --ready-made-fg: #1e40af;
+  --ready-ready-bg: #d1fae5; --ready-ready-fg: #065f46;
+  --ready-go-bg: #cffafe;    --ready-go-fg: #155e75;
+  --ready-late-bg: #fee2e2;  --ready-late-fg: #b91c1c;
+  --time-am-bg: #dbeafe; --time-am-fg: #1e4f9c; --time-am-bd: #a9c8f5;
+  --time-pm-bg: #fde2ec; --time-pm-fg: #a3245a; --time-pm-bd: #f4b3cb;
+  --mine: var(--foms-color-brand-500);
+  --as-fg: #6d28d9; --as-bd: #c4b5fd;
+  --row-line: #e8ebf0;
+  --late-line: #dc2626;
+}
+[hidden] { display: none !important; }
+body { background: #e4e7ec; }
+button { font: inherit; color: inherit; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ───────── 설명 띠(목업 밖 글) ───────── */
+.mk-band { max-width: 1400px; margin: 0 auto; padding: 20px 24px 6px; }
+.mk-band h1 { margin: 0 0 4px; font-size: 21px; font-weight: 800; }
+.mk-band__lead { margin: 0 0 8px; font-size: 16px; color: var(--foms-text-secondary); }
+.mk-band ul { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.65; color: var(--foms-text-secondary); }
+.mk-band__save { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--foms-color-brand-700); }
+
+.mk-phones { display: flex; flex-wrap: wrap; justify-content: center; gap: 40px; max-width: 1400px; margin: 0 auto; padding: 18px 24px 36px; }
+.mk-fig { margin: 0; display: grid; gap: 14px; justify-items: center; }
+.mk-fig figcaption { font-size: 15px; font-weight: 700; color: var(--foms-text-secondary); }
+
+/* ───────── 폰 틀 ───────── */
+.screen {
+  position: relative; width: 390px; height: 780px; overflow: hidden;
+  display: flex; flex-direction: column;
+  border-radius: 28px; background: var(--foms-surface-overlay);
+  box-shadow: 0 0 0 8px #14171c, var(--foms-shadow-xl);
+}
+
+/* 머리 한 줄: 화면 이름 · 검색 · 저장 */
+.hd { flex: none; height: 48px; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 16px; background: var(--foms-surface-base); }
+.hd__title { flex: 1; margin: 0; font-size: 18px; font-weight: 800; }
+.hd__input { display: none; flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid var(--foms-border-default); border-radius: 10px; font: inherit; font-size: 16px; background: var(--foms-surface-base); color: var(--foms-text-primary); }
+.hd__input:focus { outline: none; border-color: var(--foms-border-focus); box-shadow: var(--foms-shadow-focus-ring); }
+.hd__icon { flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: transparent; cursor: pointer; }
+.hd__icon:hover { background: var(--foms-surface-muted); }
+.hd__icon svg { width: 22px; height: 22px; }
+.hd__input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.hd__save { flex: none; height: 44px; padding: 0 14px; margin-left: 2px; border: 1px solid var(--foms-border-default); border-radius: 10px; background: var(--foms-surface-base); font-size: 15px; font-weight: 700; cursor: pointer; }
+.hd__x { display: none; }
+.hd.is-search .hd__title, .hd.is-search [data-act="search"], .hd.is-search .hd__save { display: none; }
+.hd.is-search .hd__input, .hd.is-search .hd__x { display: inline-flex; }
+
+/* 내 주문 | 전체 */
+.tabs { flex: none; display: grid; grid-template-columns: 1fr 1fr; background: var(--foms-surface-base); border-bottom: 1px solid var(--foms-border-subtle); }
+.tab { height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 8px; border: 0; background: transparent; font-size: 15px; font-weight: 600; color: var(--foms-text-secondary); white-space: nowrap; cursor: pointer; }
+.tab[aria-pressed="true"] { color: var(--foms-text-primary); font-weight: 800; box-shadow: inset 0 -3px 0 var(--foms-color-brand-500); }
+.tab__n { font-weight: 700; }
+.tab__late { color: var(--ready-late-fg); font-weight: 800; }
+.mine-dot { flex: none; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--mine); }
+
+/* 날짜 칩(전체일 때만) */
+.dates { flex: none; display: flex; gap: 8px; padding: 8px 0 8px 12px; background: var(--foms-surface-base); border-bottom: 1px solid var(--foms-border-subtle); }
+.today-btn { flex: none; width: 56px; height: 60px; border: 1px solid var(--foms-color-brand-200); border-radius: 12px; background: var(--foms-color-brand-50); color: var(--foms-color-brand-700); font-size: 15px; font-weight: 800; cursor: pointer; }
+.chips { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; padding-right: 12px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: 0 0 auto; min-width: 80px; height: 60px; display: grid; align-content: center; gap: 4px; padding: 0 8px; border: 1px solid var(--foms-border-subtle); border-radius: 12px; background: var(--foms-surface-base); cursor: pointer; }
+.chip.is-on { border: 2px solid var(--foms-color-brand-500); background: var(--foms-color-brand-50); }
+.chip__d { font-size: 15px; font-weight: 800; line-height: 1.1; text-align: center; font-variant-numeric: tabular-nums; }
+.chip__m { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.chip__w { font-size: 14px; font-weight: 700; color: var(--foms-text-secondary); line-height: 1; }
+.chip.is-we .chip__w { color: #1d4ed8; }
+.chip__n { padding: 1px 7px; border-radius: 999px; background: var(--foms-color-brand-50); color: var(--foms-color-brand-700); font-size: 14px; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.chip.is-on .chip__n { background: var(--foms-surface-base); }
+.chip__n i { font-style: normal; color: var(--as-fg); font-weight: 800; }
+.chip__n.is-zero { background: transparent; color: var(--foms-text-tertiary); }
+
+/* 목록 */
+.list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 12px; }
+.list.is-day { padding-top: 10px; }
+.day-h { position: sticky; top: 0; z-index: 2; height: 28px; display: flex; align-items: center; gap: 6px; margin: 0; padding: 0 16px; background: var(--foms-surface-overlay); font-size: 14px; font-weight: 800; color: var(--foms-color-neutral-700); font-variant-numeric: tabular-nums; }
+.day-h__rel { color: var(--foms-color-brand-600); }
+.card { margin: 0 12px; overflow: hidden; background: var(--foms-surface-base); border-radius: 12px; box-shadow: 0 0 0 1px var(--foms-border-subtle); }
+.row { position: relative; display: grid; align-content: center; gap: 3px; width: 100%; min-height: 64px; padding: 7px 12px 7px 14px; border: 0; border-top: 1px solid var(--row-line); background: transparent; text-align: left; cursor: pointer; }
+.row:first-child { border-top: 0; }
+.row:hover, .row.is-open { background: #f4f6fb; }
+.row:focus-visible { outline: 3px solid var(--foms-color-brand-300); outline-offset: -3px; }
+.row.is-late::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--late-line); }
+.row__l1 { display: flex; align-items: center; gap: 8px; min-width: 0; height: 26px; }
+.row__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 800; }
+.row__l1 .rb, .row__l1 .as-tag { margin-left: auto; }
+.row__l2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 20px; color: var(--foms-text-secondary); }
+.row__unset { color: var(--foms-text-secondary); }
+.empty { margin: 40px 24px; text-align: center; font-size: 15px; color: var(--foms-text-secondary); }
+.empty b { display: block; margin-bottom: 4px; font-size: 16px; color: var(--foms-text-primary); }
+
+/* 시공시간 배지(지금 화면 그대로 — 둥근 알약 + 테두리, 줄 왼쪽) */
+.tb { flex: none; display: inline-flex; align-items: center; height: 26px; padding: 0 9px; border: 1px solid; border-radius: 999px; font-size: 14px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tb--am { background: var(--time-am-bg); color: var(--time-am-fg); border-color: var(--time-am-bd); }
+.tb--pm { background: var(--time-pm-bg); color: var(--time-pm-fg); border-color: var(--time-pm-bd); }
+.tb-none { flex: none; font-size: 14px; font-weight: 700; color: var(--foms-text-secondary); white-space: nowrap; }
+
+/* 준비 배지(네모 · 테두리 없음, 줄 오른쪽 끝) */
+.rb { flex: none; display: inline-flex; align-items: center; height: 26px; padding: 0 8px; border-radius: 6px; font-size: 14px; font-weight: 800; white-space: nowrap; }
+.rb--draw { background: var(--ready-draw-bg); color: var(--ready-draw-fg); }
+.rb--make { background: var(--ready-make-bg); color: var(--ready-make-fg); }
+.rb--made { background: var(--ready-made-bg); color: var(--ready-made-fg); }
+.rb--ready { background: var(--ready-ready-bg); color: var(--ready-ready-fg); }
+.rb--go { background: var(--ready-go-bg); color: var(--ready-go-fg); }
+.rb--late { background: var(--ready-late-bg); color: var(--ready-late-fg); }
+.as-tag { flex: none; display: inline-flex; align-items: center; height: 26px; padding: 0 8px; border: 1.5px solid var(--as-bd); border-radius: 6px; background: var(--foms-surface-base); color: var(--as-fg); font-size: 14px; font-weight: 800; white-space: nowrap; }
+
+/* 아래 메뉴(지금 앱 그대로) */
+.nav { flex: none; height: 60px; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--foms-surface-base); border-top: 1px solid var(--foms-border-subtle); }
+.nav__i { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: transparent; font-size: 14px; color: var(--foms-text-tertiary); cursor: pointer; }
+.nav__i svg { width: 22px; height: 22px; }
+.nav__i.is-on { color: var(--foms-color-brand-600); font-weight: 800; }
+
+/* 아래에서 올라오는 서랍 */
+.scrim { position: absolute; inset: 0; z-index: 10; background: rgba(20, 23, 28, .45); opacity: 0; pointer-events: none; transition: opacity var(--foms-duration-default) var(--foms-ease-standard); }
+.scrim.is-open { opacity: 1; pointer-events: auto; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 11; max-height: 93%; display: flex; flex-direction: column; background: var(--foms-surface-base); border-radius: 18px 18px 0 0; box-shadow: 0 -8px 28px rgba(15, 17, 21, .18); transform: translateY(105%); transition: transform 260ms var(--foms-ease-standard); visibility: hidden; }
+.sheet.is-open { transform: translateY(0); visibility: visible; }
+.sheet.is-drag { transition: none; }
+.sheet__grip { flex: none; height: 22px; display: flex; align-items: center; justify-content: center; cursor: grab; touch-action: none; }
+.sheet__grip span { width: 40px; height: 5px; border-radius: 3px; background: var(--foms-color-neutral-300); }
+.sheet__content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.sheet__head { flex: none; display: flex; align-items: flex-start; gap: 8px; padding: 0 8px 10px 18px; border-bottom: 1px solid var(--row-line); touch-action: none; cursor: grab; }
+.sheet__title { flex: 1; min-width: 0; }
+.sheet__name { font-size: 21px; font-weight: 800; line-height: 1.3; }
+.sheet__when { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 4px; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.sheet__meta { margin-top: 2px; font-size: 14px; color: var(--foms-text-tertiary); }
+.sheet__x { flex: none; width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; font-size: 20px; cursor: pointer; }
+.sheet__x:hover { background: var(--foms-surface-muted); }
+.sheet__body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px 18px 18px; }
+.sheet__h { margin: 10px 0 4px; font-size: 14px; font-weight: 800; color: var(--foms-text-tertiary); }
+
+/* 준비 다섯 단계(세로) */
+.steps { margin: 0; padding: 0; list-style: none; }
+.step { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 12px; padding: 3px 0; }
+.step:not(:last-child)::after { content: ""; position: absolute; left: 11px; top: 28px; bottom: -4px; width: 2px; background: var(--foms-color-neutral-200); }
+.step.is-done:not(:last-child)::after { background: var(--foms-color-brand-400); }
+.step__mark { position: relative; z-index: 1; width: 24px; height: 24px; margin-top: 2px; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 14px; font-weight: 800; line-height: 1; }
+.step.is-done .step__mark { background: var(--foms-color-brand-500); color: #fff; }
+.step.is-todo .step__mark { background: var(--foms-surface-base); border: 2px solid var(--foms-color-neutral-300); }
+.step.is-now .step__mark { background: var(--foms-surface-base); border: 3px solid var(--now-fg); }
+.step.is-now .step__mark::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--now-fg); }
+.step__label { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: 15px; }
+.step.is-todo .step__label { color: var(--foms-color-neutral-500); }
+.step.is-now .step__body { padding: 6px 10px 10px; border-radius: 10px; background: var(--now-bg); }
+.step.is-now .step__label { font-size: 16px; font-weight: 800; color: var(--now-fg); }
+.step.is-now .step__label .rb { margin-left: auto; }
+.st-draw { --now-bg: var(--ready-draw-bg); --now-fg: var(--ready-draw-fg); }
+.st-make { --now-bg: var(--ready-make-bg); --now-fg: var(--ready-make-fg); }
+.st-made { --now-bg: var(--ready-made-bg); --now-fg: var(--ready-made-fg); }
+.st-ready { --now-bg: var(--ready-ready-bg); --now-fg: var(--ready-ready-fg); }
+.st-go { --now-bg: var(--ready-go-bg); --now-fg: var(--ready-go-fg); }
+.step__why { margin: 2px 0 0; font-size: 15px; font-weight: 600; color: var(--foms-text-primary); }
+.step__big { margin: 2px 0 0; font-size: 16px; font-weight: 800; color: var(--foms-text-primary); font-variant-numeric: tabular-nums; }
+.todo { display: grid; gap: 2px; margin-top: 8px; padding: 8px 10px; border-left: 4px solid var(--foms-color-brand-500); border-radius: 8px; background: var(--foms-surface-base); }
+.todo b { font-size: 14px; font-weight: 800; color: var(--foms-color-brand-700); }
+.todo span { font-size: 15px; font-weight: 600; color: var(--foms-text-primary); word-break: keep-all; }
+.proc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.proc__c { display: grid; gap: 1px; padding: 5px 2px; border-radius: 8px; text-align: center; font-size: 14px; line-height: 1.3; }
+.proc__c b { font-weight: 800; }
+.proc__c.is-done { background: var(--foms-surface-base); border: 1px solid #fdba74; color: var(--ready-make-fg); }
+.proc__c.is-now { background: var(--foms-surface-base); border: 2px solid var(--ready-make-fg); color: var(--ready-make-fg); font-weight: 700; }
+.proc__c.is-todo { border: 1px dashed var(--foms-color-neutral-400); color: var(--foms-color-neutral-600); }
+
+/* 서랍 아래쪽: 주소 · 전화 · 담당 3 · W/300 · 주문 열기 */
+.info { margin: 10px 0 0; border-top: 1px solid var(--row-line); }
+.irow { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 54px; padding: 5px 0; border-bottom: 1px solid var(--row-line); }
+.irow dt { font-size: 14px; font-weight: 700; color: var(--foms-text-tertiary); }
+.irow dd { margin: 0; font-size: 15px; line-height: 1.4; word-break: keep-all; overflow-wrap: break-word; }
+.ibtn { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 14px; border: 1px solid var(--foms-border-default); border-radius: 10px; background: var(--foms-surface-base); color: var(--foms-text-primary); font-size: 15px; font-weight: 700; white-space: nowrap; }
+.ibtn--call { border-color: var(--foms-color-brand-200); background: var(--foms-color-brand-50); color: var(--foms-color-brand-700); }
+.cells { display: grid; gap: 8px; margin-top: 10px; }
+.cells--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cells div { padding: 6px 10px; border-radius: 10px; background: var(--foms-surface-raised); border: 1px solid var(--foms-border-subtle); }
+.cells span { display: block; font-size: 14px; font-weight: 700; color: var(--foms-text-tertiary); }
+.cells b { display: block; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cells b.is-unset { color: var(--foms-color-neutral-700); font-weight: 700; }
+.facts { display: flex; gap: 18px; margin: 10px 0 0; padding: 0 2px; font-size: 15px; color: var(--foms-text-tertiary); }
+.facts b { margin-left: 6px; color: var(--foms-text-primary); font-weight: 800; font-variant-numeric: tabular-nums; }
+.as-box { margin: 0; padding: 10px 12px; border: 1.5px solid var(--as-bd); border-radius: 10px; font-size: 16px; font-weight: 700; color: var(--as-fg); }
+.open-btn { display: flex; align-items: center; justify-content: center; height: 48px; margin-top: 12px; border-radius: 12px; background: var(--foms-color-brand-500); color: #fff; font-size: 16px; font-weight: 800; }
+.open-btn:hover { background: var(--foms-color-brand-600); }
+
+.toast { position: absolute; left: 50%; bottom: 76px; z-index: 20; max-width: 320px; padding: 10px 16px; border-radius: 10px; background: #22262e; color: #fff; font-size: 15px; transform: translateX(-50%); opacity: 0; pointer-events: none; transition: opacity 200ms; }
+.toast.is-on { opacity: 1; }
+
+/* ───────── PC 토막 ───────── */
+.mk-pc { max-width: 1400px; margin: 0 auto; padding: 0 24px 24px; }
+.mk-h2 { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
+.mk-sub { margin: 0 0 12px; font-size: 15px; color: var(--foms-text-secondary); }
+.pc { background: #f1f3f6; border: 1px solid var(--foms-border-subtle); border-radius: 14px; overflow: hidden; }
+.pc__wrap { padding: 14px 22px 22px; }
+.pc__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.pc__top h3 { margin: 0; font-size: 24px; font-weight: 800; }
+.pbtn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 1px solid var(--foms-border-default); border-radius: 8px; background: var(--foms-surface-base); font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.pc__bar { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; font-size: 15px; }
+.pc__day { font-size: 18px; font-weight: 800; }
+.pc__count { color: var(--foms-text-secondary); }
+.mine-chk { display: inline-flex; align-items: center; gap: 8px; height: 40px; margin-left: auto; padding: 0 14px; border: 1px solid var(--foms-color-brand-200); border-radius: 8px; background: var(--foms-surface-base); font-size: 15px; font-weight: 700; cursor: pointer; }
+.mine-chk input { width: 18px; height: 18px; margin: 0; accent-color: var(--foms-color-brand-500); }
+.mine-chk:has(input:checked) { background: var(--foms-color-brand-50); border-color: var(--foms-color-brand-500); }
+table.g { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+.c-no { width: 64px; } .c-cu { width: 10%; } .c-ag { width: 9.5%; } .c-pr { width: 12%; } .c-sp { width: 8%; }
+.c-ti { width: 8.5%; } .c-rd { width: 150px; } .c-dr { width: 7.5%; } .c-wk { width: 8%; } .c-sa { width: 7%; }
+.g-head th { height: 36px; padding: 0 10px; border-bottom: 1px solid var(--foms-border-default); text-align: left; font-size: 14px; font-weight: 700; color: var(--foms-text-tertiary); white-space: nowrap; }
+.g-head th:first-child { text-align: center; padding: 0; }
+.g-head th.th-new { color: var(--foms-color-brand-700); }
+.g-list { display: flex; flex-direction: column; gap: 10px; padding: 10px 0 0; }
+.g-card { background: var(--foms-surface-base); border: 1px solid var(--foms-border-subtle); border-radius: 12px; overflow: hidden; }
+.g-card tr > td { height: 52px; padding: 7px 10px; border-bottom: 1px solid var(--row-line); vertical-align: middle; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+.g-card tr:last-child > td { border-bottom: 0; }
+td.no { padding: 0 !important; text-align: center; color: var(--foms-text-tertiary); font-size: 14px !important; }
+td.pr, td.sp { font-size: 16px !important; font-weight: 700; }
+td.ad { color: var(--foms-text-secondary); word-break: keep-all; }
+td.cu b { display: block; font-weight: 600; }
+td.cu small { display: block; font-size: 14px; color: var(--foms-text-tertiary); }
+td.rd { background: #fbfbff; }
+.as-pc { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border: 1.5px solid var(--as-bd); border-radius: 6px; color: var(--as-fg); font-size: 13px; font-weight: 800; }
+.who { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 8px; font-size: 15px; font-weight: 800; background: var(--pc); }
+[data-c="1"] { --pc: #B8D4E3; } [data-c="2"] { --pc: #FFE5CC; } [data-c="4"] { --pc: #D5E9D5; }
+
+/* PC '준비' 칸: 작은 단계 넷 + 지금 단계 글 하나 */
+.pcr { display: grid; gap: 4px; }
+.pcr__steps { display: grid; grid-template-columns: repeat(4, 30px); gap: 3px; }
+.pcr__s { display: flex; align-items: center; justify-content: center; height: 22px; border-radius: 5px; font-size: 13px; font-weight: 700; line-height: 1; white-space: nowrap; }
+.pcr__s.is-done { background: var(--k-bg); color: var(--k-fg); }
+.pcr__s.is-now { background: var(--foms-surface-base); color: var(--k-fg); box-shadow: inset 0 0 0 2px var(--k-fg); font-weight: 800; }
+.pcr__s.is-todo { box-shadow: inset 0 0 0 1px var(--foms-color-neutral-300); color: var(--foms-color-neutral-500); }
+.pcr__t { font-size: 14px; font-weight: 800; color: var(--k-fg); white-space: nowrap; }
+.pcr--draw { --k-bg: var(--ready-draw-bg); --k-fg: var(--ready-draw-fg); }
+.pcr--late { --k-bg: var(--ready-late-bg); --k-fg: var(--ready-late-fg); }
+.pcr--make { --k-bg: var(--ready-make-bg); --k-fg: var(--ready-make-fg); }
+.pcr--made { --k-bg: var(--ready-made-bg); --k-fg: var(--ready-made-fg); }
+.pcr--ready { --k-bg: var(--ready-ready-bg); --k-fg: var(--ready-ready-fg); }
+.pcr--go { --k-bg: var(--ready-go-bg); --k-fg: var(--ready-go-fg); }
+.pcr-none { color: var(--foms-text-tertiary); }
+
+.mk-sample { margin-top: 16px; }
+.mk-sample h3 { margin: 0 0 8px; font-size: 15px; font-weight: 800; color: var(--foms-text-secondary); }
+.mk-sample__row { display: flex; flex-wrap: wrap; gap: 12px; }
+.mk-sample__box { width: 150px; padding: 7px 10px; border: 1px dashed var(--foms-color-brand-300); border-radius: 8px; background: var(--foms-surface-base); }
+
+.mk-ask { max-width: 1400px; margin: 0 auto; padding: 0 24px 48px; }
+.mk-ask__box { padding: 14px 18px; border: 1px solid #f5c2c2; border-radius: 12px; background: var(--foms-surface-base); }
+.mk-ask ol { margin: 0; padding-left: 22px; font-size: 15px; line-height: 1.7; color: var(--foms-text-secondary); }
+
+/* 폰으로 열면: 설명 띠 아래 첫 폰 틀만 화면 가득 */
+@media (max-width: 480px) {
+  body { background: var(--foms-surface-overlay); }
+  .mk-band { padding: 12px 16px 10px; }
+  .mk-band h1 { font-size: 18px; }
+  .mk-band ul, .mk-band__save { display: none; }
+  .mk-band__lead { margin: 0; font-size: 15px; }
+  .mk-phones { padding: 0; gap: 0; }
+  .mk-fig { width: 100%; }
+  .mk-fig figcaption, .mk-fig + .mk-fig, .mk-pc, .mk-ask { display: none; }
+  .screen { width: 100%; height: 100vh; height: 100dvh; border-radius: 0; box-shadow: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="mk-band">
+  <h1>출고 폰 화면 시안 B · 내 주문 일정표</h1>
+  <p class="mk-band__lead">영업 담당이 날짜를 하나씩 누르지 않고, 내 주문을 오늘부터 날짜순으로 내려 보며 준비가 됐는지 바로 읽는 화면이에요.</p>
+  <ul>
+    <li>첫 화면이 '내 주문' 2주치 일정표예요. 날짜 칩은 '전체'를 누를 때만 나와요.</li>
+    <li>키 큰 카드 대신 두 줄짜리 얇은 줄이고, 줄 오른쪽 끝에 준비 배지가 하나 붙어요.</li>
+    <li>줄을 누르면 아래에서 서랍이 올라와 준비 다섯 단계 · 주소 · 전화를 보여 줘요.</li>
+  </ul>
+  <p class="mk-band__save">[저장] · [이미지 저장]으로 받는 출고표 그림에는 준비 상태가 빠져요.</p>
+</header>
+
+<section class="mk-phones" aria-label="폰 화면">
+  <figure class="mk-fig">
+    <figcaption>① 처음 화면 · 내 주문 (눌러 보세요)</figcaption>
+    <div class="screen" data-phone data-mode="mine"></div>
+  </figure>
+  <figure class="mk-fig">
+    <figcaption>② 줄을 누르면 · 송지안 서랍</figcaption>
+    <div class="screen" data-phone data-mode="mine" data-open="6322"></div>
+  </figure>
+  <figure class="mk-fig">
+    <figcaption>③ '전체'를 누르면 · 12/3 하루치</figcaption>
+    <div class="screen" data-phone data-mode="all"></div>
+  </figure>
+</section>
+
+<section class="mk-pc" aria-label="PC 화면">
+  <h2 class="mk-h2">PC 출고 탭 · '준비' 칸과 [내 주문만]</h2>
+  <p class="mk-sub">지금 PC 표는 그대로 두고 시공시간 옆에 '준비' 칸(150px)만 넣었어요. [내 주문만]을 눌러 보세요.</p>
+  <div class="pc">
+    <div class="pc__wrap">
+      <div class="pc__top"><h3>출고 대시보드</h3><span><button type="button" class="pbtn">이미지 저장</button> <button type="button" class="pbtn">출고 설정</button></span></div>
+      <div class="pc__bar">
+        <span class="pc__day">2026-12-03 (목)</span><span class="pc__count" id="pcCount"></span>
+        <label class="mine-chk"><input type="checkbox" id="pcMine">내 주문만</label>
+      </div>
+      <table class="g g-head" aria-hidden="true">
+        <colgroup><col class="c-no"><col class="c-cu"><col class="c-ag"><col class="c-pr"><col class="c-sp"><col class="c-ad"><col class="c-ti"><col class="c-rd"><col class="c-dr"><col class="c-wk"><col class="c-sa"></colgroup>
+        <thead><tr><th>번호</th><th>고객</th><th>대리점(발주사)</th><th>제품</th><th>규격(W/300)</th><th>현장주소</th><th>시공시간</th><th class="th-new">준비</th><th>도면담당자</th><th>시공자</th><th>담당자</th></tr></thead>
+      </table>
+      <div class="g-list" id="pcList"></div>
+    </div>
+  </div>
+  <div class="mk-sample">
+    <h3>'준비' 칸 여섯 모양 · 칸 너비 150px</h3>
+    <div class="mk-sample__row" id="pcSample"></div>
+  </div>
+</section>
+
+<section class="mk-ask" aria-label="여쭐 것">
+  <div class="mk-ask__box">
+    <h2 class="mk-h2">사장님께 여쭐 것</h2>
+    <ol>
+      <li>'내 주문'은 오늘부터 14일치만 보여요. 그 뒤 날짜 주문도 이어서 보여 드릴까요?</li>
+      <li>시공일은 줄마다 쓰지 않고 날짜 머리에 한 번만 썼어요(내려도 머리가 위에 붙어 있어요). 이대로 괜찮을까요?</li>
+      <li>AS 방문 줄도 '내 주문'에 같이 넣었어요(준비 배지 대신 'AS 방문'). 빼는 게 나을까요?</li>
+    </ol>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  var ME = '한서준';
+  var TODAY = '12-03', TOMORROW = '12-04';
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  var STEPS = ['도면 중', '제작 중', '제작 완료', '출고 준비 완료', '출발'];
+  var IDX = { draw: 0, make: 1, made: 2, ready: 3, go: 4 };
+  var BADGE = { draw: '도면 중', make: '제작 중', made: '제작 완료', ready: '출고 준비 완료', go: '출발' };
+  var PROC = ['재단', '엣지', '조립', '검수'];
+  var PROC_WORD = { done: '완료', now: '작업 중', todo: '미완료' };
+  var TODO = {
+    '도면 그리는 중': '도면이 오면 확인해 주세요',
+    '영업 확인 기다림': '도면을 확인하면 고객 컨펌으로 넘어가요',
+    '고객 컨펌 기다림': '고객 컨펌을 받으면 생산으로 내려가요',
+    '도면 수정 중': '수정 도면이 오면 다시 확인해 주세요',
+    '도면 담당 미정': '없어요. 도면팀이 담당을 정해요'
+  };
+
+  // 지어낸 자료(공통 지시서 5절 그대로)
+  var O = [
+    { no: '6301', d: '12-03', t: '오전 9시30분', cu: '강다은', ag: '라홈', pr: '보테가 슬라이딩', w: '14.0', ad: '용인시 수지구 한빛마을 3단지 303동 1102호', sa: '한서준', dr: '고은별', wk: '박성호', st: 'go' },
+    { no: '6305', d: '12-03', t: '오후', cu: '서민재', ag: '라홈', pr: '로라 무몰딩 여닫이', w: '11.9', ad: '노원구 새솔로 21, 푸른숲아파트 903동 303호', sa: '오지민', dr: '고은별', wk: '박성호', st: 'ready', pk: '5/5' },
+    { no: '6288', d: '12-03', t: '오후 2시', cu: '노유진', ag: '하우드', pr: '시스템행거', w: '8.0', ad: '성남시 분당구 달빛로 150, 204동 504호', sa: '윤태호', dr: '문채원', wk: '최동욱', st: 'ready', pk: '4/4' },
+    { no: '6310', d: '12-04', t: '오전 10시', cu: '임하준', ag: '라홈', pr: '보테가 슬라이딩 + 화장대', w: '16.5', ad: '수원시 영통구 은행나무로 8, 112동 1501호', sa: '한서준', dr: '문채원', wk: '최동욱', st: 'made', pk: '0/6' },
+    { no: '6312', d: '12-04', t: '오후 1시', cu: '배수아', ag: '하우드', pr: '로라 여닫이', w: '9.3', ad: '화성시 동탄솔빛로 44, 2207동 802호', sa: '오지민', dr: '고은별', wk: '장민규', st: 'make', proc: ['done', 'done', 'now', 'todo'] },
+    { no: '6318', d: '12-05', t: '오전', cu: '권도현', ag: '라홈', pr: '플랫 도어 방문 3짝', w: '6.0', ad: '고양시 일산동구 호수마을 7단지 705동 201호', sa: '한서준', dr: '고은별', wk: '', st: 'make', proc: ['done', 'now', 'todo', 'todo'] },
+    { no: '6322', d: '12-07', t: '오후', cu: '송지안', ag: '라홈', pr: '보테가 슬라이딩', w: '12.4', ad: '김포시 한강물빛로 31, 508동 1804호', sa: '한서준', dr: '문채원', wk: '', st: 'draw', why: '고객 컨펌 기다림', late: true },
+    { no: '6325', d: '12-07', t: '오전 9시', cu: '홍라온', ag: '하우드', pr: '시스템행거 + 서랍', w: '10.2', ad: '인천시 연수구 해맞이로 92, 303동 1202호', sa: '윤태호', dr: '고은별', wk: '박성호', st: 'make', proc: ['done', 'todo', 'todo', 'todo'] },
+    { no: '6331', d: '12-08', t: '오전 10시30분', cu: '진소율', ag: '라홈', pr: '로라 무몰딩 여닫이', w: '13.1', ad: '하남시 미사강변길 17, 1105동 904호', sa: '한서준', dr: '고은별', wk: '', st: 'draw', why: '도면 그리는 중' },
+    { no: '6334', d: '12-08', t: '오후 3시', cu: '표건우', ag: '라홈', pr: '화장대', w: '4.0', ad: '안양시 동안구 평촌숲길 5, 406동 302호', sa: '오지민', dr: '문채원', wk: '', st: 'draw', why: '영업 확인 기다림' },
+    { no: '6340', d: '12-11', t: '미정', cu: '여은채', ag: '라홈', pr: '보테가 슬라이딩', w: '15.0', ad: '파주시 운정별빛로 60, 1902동 1401호', sa: '한서준', dr: '', wk: '', st: 'draw', why: '도면 담당 미정' },
+    { no: 'AS', d: '12-03', t: '오후 4시', cu: '변하람', ag: '라홈', pr: 'AS 방문', asText: '도어 단차 조정', w: '', ad: '광명시 철산숲로 12, 201동 703호', sa: '한서준', dr: '', wk: '장민규', as: true }
+  ];
+  var DAYS = [];
+  for (var i = 3; i <= 16; i++) DAYS.push('12-' + (i < 10 ? '0' : '') + i);
+
+  function find(no) { for (var i = 0; i < O.length; i++) if (O[i].no === no) return O[i]; return null; }
+  function wd(d) { return WD[new Date(2026, 11, +d.slice(3)).getDay()]; }
+  function md(d) { return (+d.slice(0, 2)) + '/' + (+d.slice(3)); }
+  function dayLabel(d) {
+    var rel = d === TODAY ? '오늘' : d === TOMORROW ? '내일' : '';
+    return (rel ? '<span class="day-h__rel">' + rel + '</span>' : '') + '<span>' + md(d) + ' ' + wd(d) + '</span>';
+  }
+  function tkey(t) {
+    if (t === '미정') return 99;
+    var pm = t.indexOf('오후') === 0, m = t.match(/(\d+)시(?:(\d+)분)?/);
+    if (!m) return pm ? 12 : 0;
+    var h = +m[1]; if (pm && h < 12) h += 12;
+    return h + (m[2] ? +m[2] / 60 : 0);
+  }
+  function byWhen(a, b) { return a.d === b.d ? tkey(a.t) - tkey(b.t) : (a.d < b.d ? -1 : 1); }
+  function tel(o) { return '010-0000-' + (o.as ? '7001' : o.no); }
+  function timeBadge(t) {
+    if (t.indexOf('오전') === 0) return '<span class="tb tb--am">' + t + '</span>';
+    if (t.indexOf('오후') === 0) return '<span class="tb tb--pm">' + t + '</span>';
+    return '<span class="tb-none">시간 미정</span>';
+  }
+  function readyBadge(o) {
+    if (o.as) return '<span class="as-tag">AS 방문</span>';
+    if (o.late) return '<span class="rb rb--late">도면 늦음</span>';
+    return '<span class="rb rb--' + o.st + '">' + BADGE[o.st] + '</span>';
+  }
+  function matches(o, q) {
+    q = q.replace(/\s+/g, '');
+    return [o.cu, o.pr, o.asText || '', o.ad, tel(o), o.no].join('|').replace(/\s+/g, '').indexOf(q) >= 0;
+  }
+
+  var MINE_N = O.filter(function (o) { return o.sa === ME && !o.as; }).length;
+  var MINE_LATE = O.filter(function (o) { return o.sa === ME && o.late; }).length;
+  var ALL_N = O.filter(function (o) { return !o.as; }).length;
+
+  var ICON = {
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
+    ruler: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="8" width="18" height="8" rx="1.5"/><path d="M7 8v3M11 8v4M15 8v3M19 8v3"/></svg>',
+    truck: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 6h12v10H2zM14 10h4l3 3v3h-7z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>',
+    hammer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M14 4l6 6-3 3-6-6zM11 7l-8 8 3 3 8-8"/></svg>',
+    more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>'
+  };
+
+  var TEMPLATE =
+    '<header class="hd">' +
+      '<h2 class="hd__title">출고</h2>' +
+      '<input class="hd__input" type="search" placeholder="이름 · 주소 · 전화로 찾기" aria-label="검색어" autocomplete="off">' +
+      '<button type="button" class="hd__icon" data-act="search" aria-label="검색">' + ICON.search + '</button>' +
+      '<button type="button" class="hd__icon hd__x" data-act="search-close" aria-label="검색 닫기">&#10005;</button>' +
+      '<button type="button" class="hd__save" data-act="save">저장</button>' +
+    '</header>' +
+    '<div class="tabs" role="group" aria-label="보는 범위">' +
+      '<button type="button" class="tab" data-mode="mine"><span class="mine-dot" aria-hidden="true"></span>내 주문 <span class="tab__n">' + MINE_N + '건</span>' +
+        (MINE_LATE ? '<span class="tab__late">· 늦음 ' + MINE_LATE + '</span>' : '') + '</button>' +
+      '<button type="button" class="tab" data-mode="all">전체 <span class="tab__n">' + ALL_N + '건</span></button>' +
+    '</div>' +
+    '<div class="dates" hidden></div>' +
+    '<div class="list" aria-live="polite"></div>' +
+    '<nav class="nav" aria-label="주요 메뉴">' +
+      '<button type="button" class="nav__i">' + ICON.home + '<span>홈</span></button>' +
+      '<button type="button" class="nav__i">' + ICON.ruler + '<span>실측</span></button>' +
+      '<button type="button" class="nav__i is-on" aria-current="page">' + ICON.truck + '<span>출고</span></button>' +
+      '<button type="button" class="nav__i">' + ICON.hammer + '<span>시공</span></button>' +
+      '<button type="button" class="nav__i">' + ICON.more + '<span>더보기</span></button>' +
+    '</nav>' +
+    '<div class="scrim" data-act="close"></div>' +
+    '<section class="sheet" role="dialog" aria-modal="true" aria-label="주문 세부" aria-hidden="true">' +
+      '<div class="sheet__grip" data-drag><span></span></div>' +
+      '<div class="sheet__content"></div>' +
+    '</section>' +
+    '<div class="toast" role="status"></div>';
+
+  function rowHTML(o, showMine) {
+    return '<button type="button" class="row' + (o.late ? ' is-late' : '') + '" data-no="' + o.no + '">' +
+      '<span class="row__l1">' + timeBadge(o.t) +
+        (showMine && o.sa === ME ? '<span class="mine-dot" role="img" aria-label="내 주문"></span>' : '') +
+        '<span class="row__name">' + o.cu + '</span>' + readyBadge(o) + '</span>' +
+      '<span class="row__l2">' + (o.as ? o.asText : o.pr) + ' · ' + (o.wk ? o.wk : '<span class="row__unset">시공자 미정</span>') + '</span>' +
+    '</button>';
+  }
+
+  function grouped(list, showMine) {
+    list = list.slice().sort(byWhen);
+    var html = '', i = 0;
+    while (i < list.length) {
+      var d = list[i].d, rows = '';
+      while (i < list.length && list[i].d === d) { rows += rowHTML(list[i], showMine); i++; }
+      html += '<section class="grp"><h3 class="day-h">' + dayLabel(d) + '</h3><div class="card">' + rows + '</div></section>';
+    }
+    return html;
+  }
+
+  function procHTML(o) {
+    return '<div class="proc">' + PROC.map(function (p, i) {
+      var s = o.proc[i];
+      return '<div class="proc__c is-' + s + '"><b>' + p + '</b><span>' + PROC_WORD[s] + '</span></div>';
+    }).join('') + '</div>';
+  }
+
+  function nowDetail(o) {
+    if (o.st === 'draw') return '<p class="step__why">' + o.why + '</p><div class="todo"><b>내가 할 일</b><span>' + TODO[o.why] + '</span></div>';
+    if (o.st === 'make') return procHTML(o);
+    if (o.st === 'made') return '<p class="step__big">패킹 ' + o.pk + '</p>';
+    if (o.st === 'ready') return '<p class="step__big">패킹 ' + o.pk + ' 완료</p>';
+    return '<p class="step__why">' + o.wk + ' 시공자가 출발했어요</p>';
+  }
+
+  function stepsHTML(o) {
+    var cur = IDX[o.st];
+    return '<h3 class="sheet__h">준비</h3><ol class="steps">' + STEPS.map(function (name, i) {
+      var cls = i < cur ? 'is-done' : i === cur ? 'is-now st-' + o.st : 'is-todo';
+      var hidden = i < cur ? '완료' : i === cur ? '지금 단계' : '남은 단계';
+      return '<li class="step ' + cls + '">' +
+        '<span class="step__mark" aria-hidden="true">' + (i < cur ? '&#10003;' : '') + '</span>' +
+        '<div class="step__body"><div class="step__label">' + name + '<span class="sr">, ' + hidden + '</span>' +
+          (i === cur && o.late ? '<span class="rb rb--late">도면 늦음</span>' : '') + '</div>' +
+          (i === cur ? nowDetail(o) : '') + '</div></li>';
+    }).join('') + '</ol>';
+  }
+
+  function sheetHTML(o) {
+    var people = '<div class="cells cells--3">' +
+      '<div><span>영업</span><b>' + o.sa + '</b></div>' +
+      '<div><span>도면</span><b' + (o.dr ? '' : ' class="is-unset"') + '>' + (o.dr || (o.as ? '-' : '미정')) + '</b></div>' +
+      '<div><span>시공</span><b' + (o.wk ? '' : ' class="is-unset"') + '>' + (o.wk || '미정') + '</b></div></div>';
+    return '<div class="sheet__head" data-drag>' +
+        '<div class="sheet__title"><div class="sheet__name" id="sheet-name">' + o.cu + '</div>' +
+          '<div class="sheet__when"><span>시공 ' + md(o.d) + ' ' + wd(o.d) + '</span>' + timeBadge(o.t) + '</div>' +
+          '<div class="sheet__meta">' + (o.as ? 'AS 방문' : o.no) + ' · ' + o.ag + '</div></div>' +
+        '<button type="button" class="sheet__x" data-act="close" aria-label="닫기">&#10005;</button>' +
+      '</div>' +
+      '<div class="sheet__body">' +
+        (o.as ? '<h3 class="sheet__h">AS 내용</h3><p class="as-box">' + o.asText + '</p>' : stepsHTML(o)) +
+        '<dl class="info">' +
+          '<div class="irow"><dt>주소</dt><dd>' + o.ad + '</dd><a class="ibtn" href="#" data-act="map">지도</a></div>' +
+          '<div class="irow"><dt>전화</dt><dd class="foms-tabular">' + tel(o) + '</dd><a class="ibtn ibtn--call" href="tel:' + tel(o).replace(/-/g, '') + '" data-act="call">전화 걸기</a></div>' +
+        '</dl>' +
+        people +
+        (o.as ? '' : '<p class="facts"><span>W/300<b>' + o.w + '</b></span><span>현장추가<b>없음</b></span></p>') +
+        '<a class="open-btn" href="#" data-act="open">주문 열기</a>' +
+      '</div>';
+  }
+
+  function Phone(root) {
+    var s = { mode: root.getAttribute('data-mode') || 'mine', date: TODAY, q: '', search: false, open: null, lastRow: null };
+    root.innerHTML = TEMPLATE;
+    var hd = root.querySelector('.hd'), input = root.querySelector('.hd__input');
+    var dates = root.querySelector('.dates'), list = root.querySelector('.list');
+    var scrim = root.querySelector('.scrim'), sheet = root.querySelector('.sheet'), content = root.querySelector('.sheet__content');
+    var toastEl = root.querySelector('.toast'), toastTimer = null;
+    var behind = [hd, root.querySelector('.tabs'), dates, list, root.querySelector('.nav')];
+    function setBehind(off) { behind.forEach(function (el) { el.inert = off; }); }
+
+    function renderChrome() {
+      hd.classList.toggle('is-search', s.search);
+      root.querySelectorAll('.tab').forEach(function (t) { t.setAttribute('aria-pressed', String(t.getAttribute('data-mode') === s.mode)); });
+      var showDates = s.mode === 'all' && !s.q.trim();
+      dates.hidden = !showDates;
+      if (showDates) {
+        dates.innerHTML = '<button type="button" class="today-btn" data-act="today">오늘</button><div class="chips">' + DAYS.map(function (d) {
+          var n = O.filter(function (o) { return o.d === d && !o.as; }).length;
+          var a = O.filter(function (o) { return o.d === d && o.as; }).length;
+          var we = wd(d) === '토' || wd(d) === '일';
+          return '<button type="button" class="chip' + (d === s.date ? ' is-on' : '') + (we ? ' is-we' : '') + '" data-date="' + d + '" aria-pressed="' + (d === s.date) + '">' +
+            '<span class="chip__d">' + d + '</span><span class="chip__m"><span class="chip__w">' + wd(d) + '</span>' +
+            '<span class="chip__n' + (n + a ? '' : ' is-zero') + '">' + n + (a ? ' · <i>AS ' + a + '</i>' : '') + '</span></span></button>';
+        }).join('') + '</div>';
+      }
+    }
+
+    function renderList() {
+      var base = O.filter(function (o) { return s.mode === 'all' || o.sa === ME; });
+      var q = s.q.trim(), html;
+      list.classList.remove('is-day');
+      if (q) {
+        var hit = base.filter(function (o) { return matches(o, q); });
+        html = hit.length ? grouped(hit, s.mode === 'all') : '<p class="empty"><b>찾는 주문이 없어요</b>이름 · 주소 · 전화 번호로 찾아 보세요.</p>';
+      } else if (s.mode === 'mine') {
+        html = grouped(base, false);
+      } else {
+        var day = base.filter(function (o) { return o.d === s.date; }).sort(byWhen);
+        list.classList.add('is-day');
+        html = day.length ? '<div class="card">' + day.map(function (o) { return rowHTML(o, true); }).join('') + '</div>'
+                          : '<p class="empty"><b>이날은 출고가 없어요</b>다른 날짜를 눌러 보세요.</p>';
+      }
+      list.innerHTML = html;
+    }
+
+    function render() { renderChrome(); renderList(); }
+
+    function toast(msg) {
+      toastEl.textContent = msg; toastEl.classList.add('is-on');
+      clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove('is-on'); }, 1800);
+    }
+
+    function openSheet(no, focus) {
+      var o = find(no); if (!o) return;
+      s.open = no;
+      content.innerHTML = sheetHTML(o);
+      sheet.setAttribute('aria-labelledby', 'sheet-name');
+      list.querySelectorAll('.row').forEach(function (r) { r.classList.toggle('is-open', r.getAttribute('data-no') === no); });
+      scrim.classList.add('is-open'); sheet.classList.add('is-open'); sheet.setAttribute('aria-hidden', 'false');
+      setBehind(true);
+      if (focus) { var x = sheet.querySelector('.sheet__x'); if (x) x.focus({ preventScroll: true }); }
+    }
+    function closeSheet() {
+      if (!s.open) return;
+      s.open = null;
+      scrim.classList.remove('is-open'); sheet.classList.remove('is-open'); sheet.setAttribute('aria-hidden', 'true');
+      setBehind(false);
+      sheet.style.transform = '';
+      list.querySelectorAll('.row.is-open').forEach(function (r) { r.classList.remove('is-open'); });
+      if (s.lastRow && s.lastRow.isConnected) s.lastRow.focus({ preventScroll: true });
+    }
+    root.__close = closeSheet;
+    root.__isOpen = function () { return !!s.open; };
+
+    root.addEventListener('click', function (e) {
+      var t = e.target;
+      var tab = t.closest('.tab');
+      if (tab) { s.mode = tab.getAttribute('data-mode'); closeSheet(); render(); list.scrollTop = 0; return; }
+      var chip = t.closest('.chip');
+      if (chip) { s.date = chip.getAttribute('data-date'); render(); list.scrollTop = 0; restoreChipScroll(chip.getAttribute('data-date')); return; }
+      var row = t.closest('.row');
+      if (row) { s.lastRow = row; openSheet(row.getAttribute('data-no'), true); return; }
+      var act = t.closest('[data-act]');
+      if (!act) return;
+      var a = act.getAttribute('data-act');
+      if (a === 'close') { closeSheet(); return; }
+      if (a === 'search') { s.search = true; renderChrome(); input.focus({ preventScroll: true }); return; }
+      if (a === 'search-close') { s.search = false; s.q = ''; input.value = ''; render(); return; }
+      if (a === 'today') { s.date = TODAY; render(); list.scrollTop = 0; var c = dates.querySelector('.chips'); if (c) c.scrollLeft = 0; return; }
+      if (a === 'save') { toast('목업이라 그림 저장은 안 돼요'); return; }
+      if (a === 'call') { e.preventDefault(); toast('누르면 전화 앱이 열려요'); return; }
+      if (a === 'map') { e.preventDefault(); toast('누르면 지도 앱이 열려요'); return; }
+      if (a === 'open') { e.preventDefault(); toast('누르면 주문 화면으로 가요'); return; }
+    });
+
+    function restoreChipScroll(d) {
+      var c = dates.querySelector('.chips'), on = dates.querySelector('.chip[data-date="' + d + '"]');
+      if (c && on) c.scrollLeft = Math.max(0, on.offsetLeft - c.offsetLeft - 8);
+    }
+
+    input.addEventListener('input', function () { s.q = input.value; renderChrome(); renderList(); list.scrollTop = 0; });
+
+    // 서랍을 아래로 내려 닫기(손잡이 · 머리 칸을 잡고 끈다)
+    var drag = null;
+    sheet.addEventListener('pointerdown', function (e) {
+      if (!e.target.closest('[data-drag]') || e.target.closest('button, a')) return;
+      drag = { y: e.clientY, dy: 0, id: e.pointerId };
+      sheet.classList.add('is-drag');
+      try { sheet.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
+    });
+    sheet.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      drag.dy = Math.max(0, e.clientY - drag.y);
+      sheet.style.transform = 'translateY(' + drag.dy + 'px)';
+    });
+    function endDrag() {
+      if (!drag) return;
+      var dy = drag.dy; drag = null;
+      sheet.classList.remove('is-drag');
+      if (dy > 90) closeSheet(); else sheet.style.transform = '';
+    }
+    sheet.addEventListener('pointerup', endDrag);
+    sheet.addEventListener('pointercancel', endDrag);
+
+    render();
+    var initOpen = root.getAttribute('data-open');
+    if (initOpen) openSheet(initOpen, false);
+  }
+
+  var phones = [].slice.call(document.querySelectorAll('[data-phone]'));
+  phones.forEach(Phone);
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var active = document.activeElement && document.activeElement.closest ? document.activeElement.closest('[data-phone]') : null;
+    if (active && active.__isOpen()) active.__close();
+  });
+
+  // ───────── PC 토막 ─────────
+  var PC_STEPS = ['도면', '제작', '완료', '패킹'];
+  var PC_STATE = {
+    draw: ['now', 'todo', 'todo', 'todo'], make: ['done', 'now', 'todo', 'todo'],
+    made: ['done', 'done', 'done', 'now'], ready: ['done', 'done', 'done', 'done'], go: ['done', 'done', 'done', 'done']
+  };
+  function pcReady(o) {
+    if (o.as) return '<span class="pcr-none">-</span>';
+    var k = o.late ? 'late' : o.st;
+    var text = o.late ? '도면 늦음' : BADGE[o.st];
+    return '<div class="pcr pcr--' + k + '" role="img" aria-label="준비: ' + text + '"><div class="pcr__steps" aria-hidden="true">' +
+      PC_STEPS.map(function (l, i) { return '<span class="pcr__s is-' + PC_STATE[o.st][i] + '">' + l + '</span>'; }).join('') +
+      '</div><div class="pcr__t" aria-hidden="true">' + text + '</div></div>';
+  }
+  var COLS = '<colgroup><col class="c-no"><col class="c-cu"><col class="c-ag"><col class="c-pr"><col class="c-sp"><col class="c-ad"><col class="c-ti"><col class="c-rd"><col class="c-dr"><col class="c-wk"><col class="c-sa"></colgroup>';
+  var GROUPS = [[['6301', 1], ['6305', 1]], [['6288', 2]], [['AS', 4]]];
+  var pcList = document.getElementById('pcList'), pcMine = document.getElementById('pcMine'), pcCount = document.getElementById('pcCount');
+  function renderPC() {
+    var only = pcMine.checked, n = 0, html = '', num = 0;
+    GROUPS.forEach(function (g) {
+      var rows = '';
+      g.forEach(function (pair) {
+        var o = find(pair[0]); num++;
+        if (only && o.sa !== ME) return;
+        n++;
+        rows += '<tr>' +
+          '<td class="no">' + num + '</td>' +
+          '<td class="cu"><b>' + o.cu + '</b><small>' + tel(o) + '</small></td>' +
+          '<td>' + (o.as ? '<span class="as-pc">AS</span>' : o.ag) + '</td>' +
+          '<td class="pr">' + (o.as ? o.asText : o.pr) + '</td>' +
+          '<td class="sp">' + (o.as ? '-' : o.w) + '</td>' +
+          '<td class="ad">' + o.ad + '</td>' +
+          '<td>' + timeBadge(o.t) + '</td>' +
+          '<td class="rd">' + pcReady(o) + '</td>' +
+          '<td>' + (o.dr || '-') + '</td>' +
+          '<td><span class="who" data-c="' + pair[1] + '">' + (o.wk || '미정') + '</span></td>' +
+          '<td>' + o.sa + '</td>' +
+        '</tr>';
+      });
+      if (rows) html += '<table class="g g-card">' + COLS + '<tbody>' + rows + '</tbody></table>';
+    });
+    pcList.innerHTML = html;
+    pcCount.textContent = only ? '내 주문 ' + n + '줄' : '시공 3 · AS 1';
+  }
+  pcMine.addEventListener('change', renderPC);
+  renderPC();
+
+  var SAMPLES = [find('6331'), find('6322'), find('6318'), find('6310'), find('6305'), find('6301')];
+  document.getElementById('pcSample').innerHTML = SAMPLES.map(function (o) { return '<div class="mk-sample__box">' + pcReady(o) + '</div>'; }).join('');
+})();
+</script>
+</body>
+</html>
