@@ -152,6 +152,7 @@ jobs:
           tests/domains/test_order_detail_drift_banner.py \
           tests/domains/test_order_detail_two_phase_contract.py \
           tests/domains/test_production_defect_board_resolve.py \
+          tests/domains/test_production_lang_account.py \
           tests/domains/test_release_gate.py \
           tests/domains/test_rev_99.py \
           tests/domains/test_settlement_channel_render.py \
