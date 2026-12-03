@@ -9,6 +9,8 @@
   '시공 N'(장 머리 '출고 1 · 시공 1' · 띠 숫자 아래 — 사장님 2026-12-01 "'시공' 이라고 별도 카운트 해(상차 와 같이)", 출고 + 시공 = 출고
   화면 건수. 그 전 11-29 판은 '출고 N건'에 셌다), 만들 것 · 띠 막대 · 도면 x/n · 카드에는 안 센다.
 - 상차일 = 시공일이면 알림 줄 없음. 시공일이 여럿이면 날마다. 지방 아님(대조군)은 그대로.
+- 2026-12-03 별도 시공 ④(설계서 2026-12-03-separate-install-count §9 — 사장님 답 "별도로 합치기"): '시공 N'은 '별도 N'(청록 조각)으로
+  합쳐졌다. 알림 줄 이름 뒤에 '지방 상차' 배지(§9.2).
 """
 from __future__ import annotations
 
@@ -77,13 +79,16 @@ def _pane(client, key: str) -> str:
     return html.split(f'data-foms-home-daypane="{key}"')[1].split("data-foms-home-daypane=")[0]
 
 
+SEP_HEAD = '<span class="fph-sep-n">별도 1</span>'  # 장 머리 '별도 1'(청록 — 옛 '시공 1', 별도 시공 ④)
+
+
 def _head(pane: str) -> str:
     return re.search(r'<h2 class="fph-pane__h">.*?<small>(.*?)</small>', pane, re.S).group(1)
 
 
 def _strip_n(html: str, key: str) -> str:
     cell = html.split(f'data-foms-home-daybtn="{key}"', 1)[1]
-    return re.search(r'<span class="fph-sd__n">(.*?)</span>', cell, re.S).group(1)
+    return re.search(r'<span class="fph-sd__n">(.*?)</span>\s*</a>', cell, re.S).group(1)  # 안쪽 조각(<span>) 뒤까지
 
 
 def _notice(pane: str, oid: int) -> str:
@@ -127,12 +132,13 @@ def test_지난_상차일_생산_주문_상차일_장_정상_줄_시공일_장_�
     assert '<h3 class="fph-pane__g is-notice">시공만 1</h3>' in pane
     line = _notice(pane, reg)
     assert '<b class="fph-wi__nm">지방상차가짜</b>' in line and f"<small>#{reg} · 붙박이장</small>" in line
+    assert '<b class="fph-wi__nm">지방상차가짜</b><span class="fph-kb" data-sep-kind="load">지방 상차</span><small>' in line  # 12-03 배지
     # 상차일은 지났지만 아직 만드는 중 = '지남'(사장님 2026-11-29 답 "만드는 중이면 '지남'" — 상차일 장 '늦음 … 3일 지남'과 같은 말)
     assert f'<span class="fph-due"><i>상차</i><b>{_md(-3)}</b><small>지남</small>' in line and "<small>함</small>" not in line
     assert "href" not in line and "fph-dr__st" not in line and "늦음" not in line and "영업" not in line
-    assert _head(pane).startswith("출고 1 · 시공 1 · 만들 것 1")  # 출고 + 시공 = 출고 화면 건수(12-01) — 만들 것은 일거리만
+    assert _head(pane).startswith(f"출고 1 · {SEP_HEAD} · 만들 것 1")  # 출고 + 별도 = 출고 화면 건수(12-01 '시공' → 12-03 '별도') — 만들 것은 일거리만
     html = client.get(HOME).get_data(as_text=True)
-    assert _strip_n(html, _iso(1)) == '<b>1</b><small> / 1</small><small class="fph-sd__ld">시공&nbsp;1</small>'
+    assert _strip_n(html, _iso(1)) == '<b>1</b><small> / 1</small><small class="fph-sd__ld"><span class="is-sep">별도&nbsp;1</span></small>'
     by = _days(user)
     assert by[_iso(1)]["segs"] == [{"k": "w", "x": 0.0, "w": 100.0}]  # 막대 = 내일생산가짜 한 줄(알림 줄은 안 든다)
     assert [r["id"] for r in by[_iso(1)]["make_rows"]] == [plain] and by[_iso(1)]["arrival"]["strip"] == "도면 1/1 다 내려옴"
@@ -140,14 +146,15 @@ def test_지난_상차일_생산_주문_상차일_장_정상_줄_시공일_장_�
 
 
 def test_알림_줄은_출고가_아니라_시공으로_센다(client) -> None:
-    """11-29 판 스위치(``NOTICE_IN_TOTAL`` — 알림 줄을 '출고'에 셀지)는 12-01 사장님 답("뒤 숫자에서 빼고 '시공 1' 따로")으로 뺐다."""
+    """11-29 판 스위치(``NOTICE_IN_TOTAL`` — 알림 줄을 '출고'에 셀지)는 12-01 사장님 답("뒤 숫자에서 빼고 '시공 1' 따로")으로 뺐다.
+    12-03 '시공 1'은 '별도 1'로 합쳐졌다(별도 시공 ④ — 답 "별도로 합치기")."""
     user = _login(client)
     _order("내일생산가짜", _iso(1))
     reg = _order("지방상차가짜", _iso(1), regional=True, loading=_iso(-3))
     by = _days(user)
     day = by[_iso(1)]
-    assert (day["ship"], day["build"], day["make"], day["total"]) == (1, 1, 1, 2)
-    assert [r["id"] for r in day["notice_rows"]] == [reg] and day["tags"] == [{"w": "시공", "n": 1, "k": ""}]
+    assert (day["ship"], day["sep"], day["make"], day["total"]) == (1, 1, 1, 2)
+    assert [r["id"] for r in day["notice_rows"]] == [reg] and day["tags"] == [{"w": "별도", "n": 1, "k": "sep"}]
 
 
 def test_상차일_앞날이면_알림_줄_글은_날만_상차일_장은_정상_줄(client) -> None:
@@ -160,7 +167,7 @@ def test_상차일_앞날이면_알림_줄_글은_날만_상차일_장은_정상
     line = _notice(pane, reg)
     assert line.endswith(f'<span class="fph-due"><i>상차</i><b>{_md(2)}</b>') and "함" not in line  # '함' 없음
     assert "지남" not in line  # 앞날 상차일은 꼬리 없음('지남'도 아님)
-    assert _head(pane).startswith("출고 0 · 시공 1 · 만들 것 0")  # 시공만 있는 날 — 출고 0 + 시공 1(12-01)
+    assert _head(pane).startswith(f"출고 0 · {SEP_HEAD} · 만들 것 0")  # 시공만 있는 날 — 출고 0 + 별도 1(12-01 '시공' → 12-03 '별도')
     assert "이 날은 출고가 없어요" not in pane
 
 
@@ -209,8 +216,9 @@ def test_PC_시공일_장_알림_줄은_링크가_아니고_상태_칸에_상차
     pane = _pane(client, _iso(2))
     row = pane.split(f'data-foms-home-notice="{reg}"', 1)[1].split("</div>", 1)[0]
     assert f'<span class="fpc-st"><b>상차 {_md(-1)}</b><small>지남</small></span>' in row  # 생산 단계 = 아직 만드는 중
-    assert f'<span class="fpc-nm"><b>PC지방가짜</b><small>#{reg}</small></span>' in row and "href" not in row
-    assert '<h3 class="fph-pane__g is-notice">시공만 1</h3>' in pane and "<small>출고 0 · 시공 1 · 만들 것 0" in pane  # 12-01 '시공 N'
+    assert (f'<span class="fpc-nm"><b>PC지방가짜</b><small>#{reg}</small><span class="fph-kb" data-sep-kind="load">지방 상차</span></span>'
+            in row) and "href" not in row  # 12-03 이름 뒤 '지방 상차' 배지
+    assert '<h3 class="fph-pane__g is-notice">시공만 1</h3>' in pane and f"<small>출고 0 · {SEP_HEAD} · 만들 것 0" in pane  # 12-03 '별도 N'
     assert f'data-foms-home-dayrow="{reg}"' in _pane(client, "recent")
 
 

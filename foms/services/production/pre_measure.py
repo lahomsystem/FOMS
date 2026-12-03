@@ -22,6 +22,7 @@ from typing import Any, Iterable
 
 from foms.services.orders.manager_names import manager_label_from_parties
 from foms.services.production.drawing_arrival import deadline_fields, drawing_deadline, drawing_people
+from foms.services.production.separate_rows import attach_separate, current_sep_map
 from foms.services.production.ship_dates import SHIP_LOAD, loading_day, pane_key, placed_days, ship_fields
 from foms.services.production_dashboard_display import _production_first_item, _production_product_label
 from foms.services.production_home_read_model import _by_parts, _load_mark, production_home_day
@@ -72,9 +73,16 @@ def pre_measure_row(order: Any, today: datetime.date) -> dict[str, Any] | None:
 
 
 def pre_measure_rows(orders: Iterable[Any], today: datetime.date) -> list[dict[str, Any]]:
-    """실측 단계 주문들 → 그날 장에 설 "실측 전" 줄 행(주문 번호 순)."""
-    rows = [pre_measure_row(order, today) for order in sorted(orders, key=lambda o: int(o.id))]
-    return [row for row in rows if row is not None]
+    """실측 단계 주문들 → 그날 장에 설 "실측 전" 줄 행(주문 번호 순).
+
+    별도 시공 칸(``separate_rows.attach_separate`` — 첫 화면 행과 같은 판정, 쿼리 0 · 설정은 요청 캐시)도 단다: 그 장의 날에 별도면 '별도'로
+    세고, 외주 시공 주문(``sep_out``)은 기다림 칸 대신 그 시공일 장의 외주 알림 줄로 선다(설계서 2026-12-03-separate-install-count §9.3).
+    """
+    ordered = sorted(orders, key=lambda o: int(o.id))
+    rows = [row for row in (pre_measure_row(order, today) for order in ordered) if row is not None]
+    if rows:
+        attach_separate(rows, {order.id: order for order in ordered}, current_sep_map())
+    return rows
 
 
 __all__ = ['PRE_MEASURE_LABEL', 'pre_measure_row', 'pre_measure_rows']

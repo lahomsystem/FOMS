@@ -47,6 +47,8 @@ WORDS: dict[str, object] = {
     "안 본 도면 없어요": "No unseen drawings", "미정 도면 없어요": "No drawings to do",
     "도면 나온 {n}건": ("{n} order with drawings", "{n} orders with drawings"),
     "{head} · 도면 나온 {n}건": ("{head} · {n} order with drawings", "{head} · {n} orders with drawings"),  # 날짜 탭 '{label} {n}건'보다 먼저
+    # 장 머리에 청록 '별도 n' 조각(<span>)이 서면 그 뒤 글 조각이 '· 도면 나온 n건'으로 갈린다(별도 시공 ④)
+    "· 도면 나온 {n}건": ("· {n} order with drawings", "· {n} orders with drawings"),
     "도면·컨펌 기다림 {n}": "Waiting for drawing or confirm {n}", "· 도면이 오면 여기 나와요": "· Shows here when the drawing comes",
     "아직 확정 도면이 없어요.": "No confirmed drawing yet.", "이 날은 만들 도면이 없어요.": "No drawings to make on this day.",
     "{n}장이 더 있어요. [찾기]에서 손님 이름으로 찾아 주세요.": ("{n} more drawing. Use [Search] with the customer name.",

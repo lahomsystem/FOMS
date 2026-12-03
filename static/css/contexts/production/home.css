@@ -1139,6 +1139,19 @@
 .fpc-r.is-notice .fpc-st b { color: var(--fph-text); }
 .fph-pane__g.is-notice { margin-top: 10px; color: var(--fph-text); }
 
+/* ── 별도 시공(설계서 2026-12-03-separate-install-count §8 · §9 — ④ 생산 탭, home_date_macros.fph_sep · fph_head · fph_notice ·
+   home_pc_macros._who · pc_notice): 종류 배지 = 출고 화면(static/css/contexts/shipment/separate-install.css .ship-sep-kb)과 같은 색 —
+   지방 상차 갈색 · 협력사 시공 연두 · 외주 시공 연보라(무채색 아님, 지금 생산 화면 색 뜻 — 빨강 늦음 · 취소, 초록 완료, 보라 작업 중 — 과 다른 결).
+   장 머리 · 띠 숫자 아래 '별도 n'만 청록(#0f766e — 흰 바탕 대비 5.5:1). 외주 알림 줄은 오른쪽에 상차 표 대신 외주 이름. ── */
+.fph-kb { display: inline-flex; align-items: center; flex-shrink: 0; padding: 0 6px; border: 1px solid; border-radius: 6px; font-size: calc(14px * var(--foms-fs, 1)); font-style: normal; font-weight: 700; line-height: 1.4; letter-spacing: 0; white-space: nowrap; }
+.fph-kb[data-sep-kind="load"] { background: #f1e4d3; color: #6b3a14; border-color: #c9a27a; }
+.fph-kb[data-sep-kind="partner"] { background: #e3f5c4; color: #365314; border-color: #9ccc4f; }
+.fph-kb[data-sep-kind="outsource"] { background: #ece6fd; color: #4c1d95; border-color: #b9a5f5; }
+.fph-dr__ln > .fph-kb { align-self: center; }
+.fph-sd__ld .is-sep, .fph-sep-n { color: #0f766e; font-weight: 800; }
+.fph-wi__out { flex-shrink: 0; font-weight: 800; color: var(--fph-text); }
+.fpc-r.is-notice .fpc-st--out b { overflow-wrap: anywhere; }
+
 /* ── 취소 줄(사장님 2026-12-01 "생산으로 넘어온 뒤 취소 된 주문은 생산탭에서 취소임을 확인 할 수 있는 UI" · 시안 "가.", foms/services/production/
    cancel_rows.py · home_date_macros.fph_cancel · home_pc_macros.pc_cancel): 원래 출고일 장 맨 아래 흐린 작은 칸 — 회색 바탕 · 흐린 글 · 이름 줄 그음.
    '주문 취소' 표 · 장 머리 '취소 N' · 띠 숫자 아래 '취소 N'은 '바뀐 것' 탭 취소 장(.fph-al--cancel — 빨강 테두리 · 연빨강 바탕)과 같은 빨강

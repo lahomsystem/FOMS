@@ -7,6 +7,8 @@
   '포함' 꼬리 · 조각 사이 점을 뺐다).
 - 장 머리 = '출고 N · 상차 M · 시공 K'(출고 = 상차 · 알림 줄 뺀 수, 답 115 그대로) — 둘 다 없는 장은 '출고 N건' 그대로.
 - 만들 것 · 막대 · 도면 x/n 에는 알림 줄이 원래 안 든다(그대로). 시공만 있는 날도 빈 날이 아니다. 쿼리 수 그대로. 이름은 지어낸 값이다.
+- 2026-12-03 별도 시공 ④(설계서 2026-12-03-separate-install-count §9.1 — 사장님 답 "별도로 합치기"): '시공 N'은 '별도 N'으로 합쳐졌다
+  (띠 아래 · 장 머리 모두 청록 조각 — 띠 ``<span class="is-sep">`` · 장 머리 ``<span class="fph-sep-n">``). 셈은 그대로(알림 줄 1 = 별도 1).
 """
 from __future__ import annotations
 
@@ -27,6 +29,8 @@ HOME = "/erp/production/home"
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
 TAGS = '<small class="fph-sd__ld">{}</small>'
 NB = "&nbsp;"  # 낱말과 숫자 사이 안 꺾이는 빈칸 — 좁은 칸에서 '시공' / '1' 로 갈리지 않게(PC 14px 실측)
+SEP = '<span class="is-sep">별도&nbsp;{}</span>'  # 띠 숫자 아래 '별도 n'(청록 — 옛 '시공 n', 별도 시공 ④)
+HEAD_SEP = '<span class="fph-sep-n">별도 {}</span>'  # 장 머리 '별도 n'(청록)
 _seq = count(1)
 
 
@@ -59,7 +63,7 @@ def _order(name: str, build: str, *, regional: bool = False, loading: str | None
 
 def _strip_n(html: str, key: str) -> str:
     cell = html.split(f'data-foms-home-daybtn="{key}"', 1)[1]
-    return re.search(r'<span class="fph-sd__n">(.*?)</span>', cell, re.S).group(1)
+    return re.search(r'<span class="fph-sd__n">(.*?)</span>\s*</a>', cell, re.S).group(1)  # 안쪽 조각(<span>) 뒤까지
 
 
 def _strip_row(html: str, key: str) -> str:
@@ -77,15 +81,15 @@ def _head(pane: str) -> str:
 
 
 def test_시공만_줄이_있는_날은_뒤_숫자가_하나_줄고_아래_시공_1(client) -> None:
-    """12/4 꼴: 만들 주문 2 + 지방 시공일 1 → 띠 '2 / 2' + '시공 1'(예전 '2 / 3'), 장 머리 '출고 2 · 시공 1 · 만들 것 2'."""
+    """12/4 꼴: 만들 주문 2 + 지방 시공일 1 → 띠 '2 / 2' + '별도 1'(예전 '2 / 3' · 12-01 '시공 1'), 장 머리 '출고 2 · 별도 1 · 만들 것 2'."""
     _login(client)
     _order("보통하나가짜", _iso(3))
     _order("보통둘가짜", _iso(3))
     _order("지방시공가짜", _iso(3), regional=True, loading=_iso(1))  # 상차 D+1 장 · 시공 D+3 = 알림 줄
     html = client.get(HOME).get_data(as_text=True)
-    assert _strip_n(html, _iso(3)) == "<b>2</b><small> / 2</small>" + TAGS.format(f"시공{NB}1")
+    assert _strip_n(html, _iso(3)) == "<b>2</b><small> / 2</small>" + TAGS.format(SEP.format(1))
     pane = _pane(client, _iso(3))
-    assert _head(pane).startswith("출고 2 · 시공 1 · 만들 것 2 · ")
+    assert _head(pane).startswith(f"출고 2 · {HEAD_SEP.format(1)} · 만들 것 2 · ")
     assert '<h3 class="fph-pane__g is-notice">시공만 1</h3>' in pane  # 알림 줄 묶음은 그대로
     # 장 머리 출고 + 시공 = 띠 뒤 숫자 + 시공(상차가 없는 날은 장 머리 '출고'와 띠 뒤 숫자가 같은 수)
     head = _head(pane)
@@ -93,24 +97,24 @@ def test_시공만_줄이_있는_날은_뒤_숫자가_하나_줄고_아래_시�
 
 
 def test_상차_시공_같은_날은_한_줄로_잇는다(client) -> None:
-    """상차 1(숫자 안) + 시공 1(숫자 밖) 같은 날: 띠 '2 / 2' + '상차 1 시공 1', 장 머리 '출고 1 · 상차 1 · 시공 1 · 만들 것 2'."""
+    """상차 1(숫자 안) + 별도 1(숫자 밖) 같은 날: 띠 '2 / 2' + '상차 1 별도 1', 장 머리 '출고 1 · 상차 1 · 별도 1 · 만들 것 2'."""
     _login(client)
     _order("보통가짜", _iso(4))
     _order("지방상차가짜", _iso(8), regional=True, loading=_iso(4))  # 상차 D+4(만들 줄)
     _order("지방시공가짜", _iso(4), regional=True, loading=_iso(2))  # 시공 D+4(알림 줄)
     html = client.get(HOME).get_data(as_text=True)
-    assert _strip_n(html, _iso(4)) == "<b>2</b><small> / 2</small>" + TAGS.format(f"상차{NB}1 시공{NB}1")  # 점 · '포함' 없이 빈칸 하나(조각 안은 안 꺾임)
-    assert _head(_pane(client, _iso(4))).startswith("출고 1 · 상차 1 · 시공 1 · 만들 것 2 · ")
+    assert _strip_n(html, _iso(4)) == "<b>2</b><small> / 2</small>" + TAGS.format(f"상차{NB}1 " + SEP.format(1))  # 점 · '포함' 없이 빈칸 하나(조각 안은 안 꺾임)
+    assert _head(_pane(client, _iso(4))).startswith(f"출고 1 · 상차 1 · {HEAD_SEP.format(1)} · 만들 것 2 · ")
 
 
 def test_시공만_있는_날도_빈_날이_아니다(client) -> None:
     _login(client)
     _order("지방시공가짜", _iso(6), regional=True, loading=_iso(2))
     html = client.get(HOME).get_data(as_text=True)
-    assert _strip_n(html, _iso(6)) == "<b>0</b><small> / 0</small>" + TAGS.format(f"시공{NB}1")
+    assert _strip_n(html, _iso(6)) == "<b>0</b><small> / 0</small>" + TAGS.format(SEP.format(1))
     assert "is-zero" not in _strip_row(html, _iso(6)) and " · 없음" not in _strip_row(html, _iso(6))
     pane = _pane(client, _iso(6))
-    assert _head(pane).startswith("출고 0 · 시공 1 · 만들 것 0") and "이 날은 출고가 없어요" not in pane
+    assert _head(pane).startswith(f"출고 0 · {HEAD_SEP.format(1)} · 만들 것 0") and "이 날은 출고가 없어요" not in pane
 
 
 def test_대조군_상차도_시공도_없는_줄은_글자_그대로(client) -> None:
@@ -125,7 +129,7 @@ def test_대조군_상차도_시공도_없는_줄은_글자_그대로(client) ->
     after = client.get(HOME).get_data(as_text=True)
     assert _strip_row(after, _iso(2)) == _strip_row(before, _iso(2))
     assert _pane(client, _iso(2)) == before_pane and _head(before_pane).startswith("출고 2건 · 만들 것 2")
-    assert _strip_n(after, _iso(7)) == "<b>0</b><small> / 0</small>" + TAGS.format(f"시공{NB}1")
+    assert _strip_n(after, _iso(7)) == "<b>0</b><small> / 0</small>" + TAGS.format(SEP.format(1))
 
 
 def test_PC_띠와_장_머리도_같은_규칙(client) -> None:
@@ -136,8 +140,8 @@ def test_PC_띠와_장_머리도_같은_규칙(client) -> None:
         client.set_cookie(k, v, domain="localhost")
     html = client.get(HOME + f"?day={_iso(3)}").get_data(as_text=True)
     assert re.search(r'<section class="foms-prod-home[^"]* is-pc[ "]', html)
-    assert _strip_n(html, _iso(3)) == "<b>1</b><small> / 1</small>" + TAGS.format(f"시공{NB}1")
-    assert "<small>출고 1 · 시공 1 · 만들 것 1" in html  # PC 장 머리(home_pc_day_pane)도 같은 글
+    assert _strip_n(html, _iso(3)) == "<b>1</b><small> / 1</small>" + TAGS.format(SEP.format(1))
+    assert f"<small>출고 1 · {HEAD_SEP.format(1)} · 만들 것 1" in html  # PC 장 머리(home_pc_day_pane)도 같은 글
 
 
 def test_작은_글은_빈칸_자리에서만_꺾인다() -> None:
@@ -189,5 +193,5 @@ def test_시공을_떼어_적어도_쿼리_수는_그대로(client) -> None:
         _order(f"쿼리지방가짜{i}", _iso(4 + i), regional=True, loading=_iso(1))
     resp, after = _count(lambda: client.get(HOME))
     html = resp.get_data(as_text=True)
-    assert all(_strip_n(html, _iso(4 + i)).endswith(TAGS.format(f"시공{NB}1")) for i in range(3))
+    assert all(_strip_n(html, _iso(4 + i)).endswith(TAGS.format(SEP.format(1))) for i in range(3))
     assert after == before, (before, after)

@@ -18,7 +18,7 @@
    펜 기록(설계서 2026-11-28-production-pen-record §6-4 · 18번 답 — 스위치 flag_pen_record 켬일 때만): 기록 있는 장(서버 판 카드 c.note) =
    카드 data-note-v · -by · -at · -url + 그림 칸 왼쪽 아래 딱지 "생산 기록"(그림 칸 위에 얹어 카드 높이 그대로, 작은 그림은 원본).
    바뀌기 전 기록만 있는 장(c.note_old) = data-note-old. 꺼짐이면 속성 · 딱지 0. #}
-{% from 'production/partials/home_date_macros.html' import home_href, fph_due, fph_chip, fph_wait, fph_wait_head, fph_notice_group %}
+{% from 'production/partials/home_date_macros.html' import home_href, fph_due, fph_chip, fph_wait, fph_wait_head, fph_notice_group, fph_head %}
 {% set pb = part_board %}
 {#- '내 공정' · '작업 중' 탭(2026-11-28 흐름)은 이 파일의 카드 조각(pp_card · pp_act)을 빌려 home_mine.html · home_crew.html 을 그린다 — 날짜 장 판 없음 -#}
 {% set flow_screen = tab is defined and tab in ('mine', 'crew') %}
@@ -179,7 +179,7 @@
 <div class="fph-parts" data-pp-pane="{{ d.key }}">
   <div class="pp-head{% if pb.mode != 'part' %} pp-head--switch{% endif %}">
     {% if pb.pick %}<nav class="pp-picks" aria-label="파트 고르기">{% for p in pb.parts %}<a class="pp-pick{% if p.key == pb.part %} is-on{% endif %}" href="{{ home_href(tab, p.key, d.key) }}" data-pp-pick="{{ p.key }}"{% if p.key == pb.part %} aria-current="page"{% endif %}>{{ p.label }}</a>{% endfor %}</nav>
-    {% endif %}<h2 class="fph-pane__h">{{ d.title }}{% if not is_cut and pb.mode == 'part' %} <small>{{ d.ship_head }} · 도면 나온 {{ pp.drawn_orders }}건</small>{% endif %}</h2>
+    {% endif %}<h2 class="fph-pane__h">{{ d.title }}{% if not is_cut and pb.mode == 'part' %} <small>{{ fph_head(d) }} · 도면 나온 {{ pp.drawn_orders }}건</small>{% endif %}</h2>
     {% if part_morning %}{# 아침 칩(설계서 2026-11-23 §4-9) — 밤 넘긴 내 작업(multi-holder §8-2 11). 누르면 시공일마다 [보기](그 날 장).
        여러 파트 계정은 내 파트 전부를 세고 줄마다 파트 이름 · [보기]는 그 파트 판(§4-12) #}
     <span class="pp-mwrap" data-pp-morning><button type="button" class="pp-mchip" data-pp-mchip aria-expanded="false" aria-controls="pp-mpop">어제부터 내 작업 {{ part_morning.count }}장 <span aria-hidden="true">›</span></button><span class="pp-mpop" id="pp-mpop" role="dialog" aria-label="어제부터 내 작업" data-pp-mpop hidden>{% for dd in part_morning.days %}<p>{{ dd.label }}{% if dd.part_label %} {{ dd.part_label }}{% endif %} {{ dd.count }}장 <a href="{{ flow.mine_href if flow else home_href(None, dd.part or pb.url_part, dd.key) ~ '#pp-mine' }}" aria-label="{{ dd.label }}{% if dd.part_label %} {{ dd.part_label }}{% endif %} 보기">보기</a></p>{% endfor %}</span></span>

@@ -113,7 +113,8 @@ def test_취소_주문은_그날_장_맨_아래_묶음에_서고_숫자에_안_�
 
 
 def test_상차_시공_취소가_같은_날이면_점_없이_한_줄(client) -> None:
-    """사장님 2026-12-01 "글을 줄여 한 줄로" — '상차 1 시공 1 취소 1'(조각 사이 빈칸 하나, '포함' 꼬리 없음, 조각 안은 안 꺾이는 빈칸)."""
+    """사장님 2026-12-01 "글을 줄여 한 줄로" — '상차 1 시공 1 취소 1'(조각 사이 빈칸 하나, '포함' 꼬리 없음, 조각 안은 안 꺾이는 빈칸).
+    2026-12-03 별도 시공 ④ — '시공 1'은 청록 '별도 1'로 합쳐졌다(답 "별도로 합치기")."""
     _login(client)
     _order("보통가짜", _iso(4))
     load = _order("지방상차가짜", _iso(8))
@@ -124,11 +125,11 @@ def test_상차_시공_취소가_같은_날이면_점_없이_한_줄(client) -> 
     db_session.commit()
     _order("같은날취소가짜", _iso(4), gone_hours=2)
     html = client.get(HOME).get_data(as_text=True)
-    assert _strip_n(html, _iso(4)) == ('<b>2</b><small> / 2</small><small class="fph-sd__ld">상차&nbsp;1 시공&nbsp;1 '
+    assert _strip_n(html, _iso(4)) == ('<b>2</b><small> / 2</small><small class="fph-sd__ld">상차&nbsp;1 <span class="is-sep">별도&nbsp;1</span> '
                                        '<span class="is-cancel">취소&nbsp;1</span></small>')
     assert "포함" not in _strip_row(html, _iso(4))
-    # 장 머리 글은 그대로(점으로 잇는 '출고 · 상차 · 시공 · 만들 것 · 취소')
-    assert _head(_pane(client, _iso(4))).startswith('출고 1 · 상차 1 · 시공 1 · 만들 것 2 · <span class="fph-cx">취소 1</span>')
+    # 장 머리 글은 그대로(점으로 잇는 '출고 · 상차 · 별도 · 만들 것 · 취소')
+    assert _head(_pane(client, _iso(4))).startswith('출고 1 · 상차 1 · <span class="fph-sep-n">별도 1</span> · 만들 것 2 · <span class="fph-cx">취소 1</span>')
 
 
 def test_15일_전_취소와_도면_단계에서_지운_주문은_안_보인다(client) -> None:

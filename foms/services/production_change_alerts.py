@@ -52,6 +52,7 @@ from foms.services.production.change_tag import (REVISION_REQUEST_LABEL, factory
 from foms.services.production.defect_board import WINDOW_DAYS
 from foms.services.production.factory_constants import factory_label
 from foms.services.production.item_cancel_tag import ITEM_CANCEL_EVENT, cancel_line
+from foms.services.production.separate_rows import drop_unmade_outsource
 from foms.services.orders.drawing_fix import numbers_text
 from foms.services.orders.drawing_fix_marks import FIX_STARTED_EVENT, FIX_STOPPED_EVENT, written_by_current_stage_move
 from foms.services.orders.drawing_fix_requests import REJECT_EVENT, reject_detail
@@ -428,6 +429,7 @@ def production_tombstone_orders(db: Any, user: Any, erp_mine_only: bool, partner
     ``foms/services/production/cancel_rows.py``)이 같은 한 번을 같이 쓴다(첫 화면 라우트가 읽어 둘에 넘긴다).
     """
     found = db.query(Order).filter(*production_tombstone_criteria()).filter(partner_order_clause(partner_org)).all()
+    found = drop_unmade_outsource(db, found)  # 별도 시공 ④ — 시작 전 외주 시공 주문은 안 만든 주문이라 뺀다(외주가 있을 때만 회차 읽기 1)
     if erp_mine_only and user:
         from foms.services.erp_permissions import is_order_related_to_user
 

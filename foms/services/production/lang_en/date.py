@@ -18,6 +18,9 @@ WORDS: dict[str, object] = {
     "그날을 받는 중이에요…": "Loading this day…",
     # ── 장 머리 · 건수 · 도면 x/n ─────────────────────────────────────
     "출고 {n}": "Shipping {n}", "출고 {n}건": "Shipping {n}", "상차 {n}": "Loading {n}", "시공 {n}": "Install {n}",
+    # 별도 시공(설계서 2026-12-03-separate-install-count §9 — 장 머리 · 띠 '별도 n', 줄 종류 배지 separate_install.KIND_LABELS)
+    "별도": "Separate", "별도 {n}": "Separate {n}",
+    "지방 상차": "Regional loading", "협력사 시공": "Partner install", "외주 시공": "Outsourced install",
     "만들 것": "To make", "도면 {x}/{n}": "Drawings {x}/{n}", "도면 {x}/{n} 내려옴": "Drawings {x}/{n} in",
     "다 내려옴": "all in", "마감 지남": "deadline passed", "마감 {when}": "deadline {when}",
     "도면으로 보기": "View drawings", "이 날은 출고가 없어요.": "No shipping on this day.",
