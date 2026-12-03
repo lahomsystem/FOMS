@@ -77,3 +77,25 @@ def test_step_line_words_keep_names_and_times():
         "Done · Standard 2 · 김재단 · 오재단 +1 11/27 10:32 · Changed 1"
     assert line_words("미정") == "To do" and line_words("2/3 완료 · 미정") == "2/3 done · To do"
     assert line_words("도면 2/5 · 3장 미완료 · 바뀜 1") == "Drawings 2/5 · 3 left · Changed 1"
+
+
+def test_no_install_date_reads_install_not_set(client, seeded, monkeypatch):
+    """사장님 답 261 — 시공일이 없는 주문은 'Install: not set'(태블릿 날짜 줄 표 · 작업 시트 머리 · 주소 칸). 한글은 '시공 미정' 그대로."""
+    from db import db_session
+    from models import Order
+    from tests.domains.test_production_lang_date import _order
+
+    monkeypatch.setenv(lang.SWITCH_ENV, "on")
+    lead, _ids = seeded
+    oid = _order("미정날", off=1)
+    order = db_session.get(Order, oid)
+    sd = dict(order.structured_data)
+    sd["schedule"] = {}
+    order.structured_data, order.erp_construction_date = sd, None
+    db_session.commit()
+    korean = _get(client, lead, url=f"/erp/production/sheet/{oid}")
+    assert "시공 미정" in korean and "Install: not set" not in korean  # 대조군: 한글 그대로
+    _set_lang(lead.id, "en")
+    html = _get(client, lead, url=f"/erp/production/sheet/{oid}")
+    assert "Install: not set" in html and "Install To do" not in html
+    assert lang.t("시공일 없음", "en") == "Install: not set" and lang.t("미정", "en") == "To do"  # 다른 '미정'은 To do 그대로

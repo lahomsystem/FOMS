@@ -31,7 +31,8 @@ WORDS: dict[str, object] = {
     "작업": "work", "{n}건": ("{n} order", "{n} orders"), "시공 대기": "Waiting for install",
     "시공만": "Install only", "만들지 않아요": "Do not make",
     # ── 줄 · 칸 ─────────────────────────────────────────────────────
-    "그 외 {n}건": "{n} more", "공정": "Steps", "시공일 없음": "No install date", "함": "done", "지남": "passed",
+    # 시공일이 없는 주문(날짜 줄 표 · 카드 · PC 시공일 칸 · 작업 시트 머리) — 사장님 답 261 "\"Install: not set\"" (다른 '미정' = To do 그대로)
+    "그 외 {n}건": "{n} more", "공정": "Steps", "시공일 없음": "Install: not set", "함": "done", "지남": "passed",
     "주문 취소": "Order cancelled", "{md} 취소": "Cancelled {md}", "{part}까지 함": "Done up to {part}",
     # ── 기다림 칸 막힌 까닭(drawing_arrival.BLOCKER_LABELS — '도면 수정 중'은 common) ──
     "영업 확인 기다림": "Waiting for sales check", "고객 컨펌 기다림": "Waiting for customer confirm",
