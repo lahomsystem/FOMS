@@ -220,7 +220,7 @@ def _group_sort_key(row: dict[str, Any]) -> tuple[int, str]:
 
 
 def production_home_groups(
-    rows: list[dict[str, Any]], today: datetime.date | None = None, *, past_hidden: int = 0
+    rows: list[dict[str, Any]], today: datetime.date | None = None, *, past_hidden: int = 0, lang: str = KO
 ) -> list[dict[str, Any]]:
     """날짜 묶음(모바일 실측 탭처럼 접었다 펴는 단위). 묶음 열쇠 = 행의 ``day_key``(판정 기준 출고일, 사장님 2026-11-25
     "출고 일정 = 제작 일정") — 행을 그 날 순으로 세운 뒤 연속 구간을 자르고, 머리 글은 그 날에서 만든다.
@@ -234,10 +234,13 @@ def production_home_groups(
       설계서 2026-11-22-production-drawing-arrival-upgrade §5-6).
     """
     today = today or get_today_kst()
+    if lang == EN:  # 영어 계정 — 줄은 영어 사본(원래 행 그대로, 설계서 2026-12-03 §4-3). 늦게 읽어 서로 부르는 고리를 피한다
+        from foms.services.production.lang_tabs import localize_rows  # noqa: PLC0415
+        rows = localize_rows(rows, today)
     cutoff = today - datetime.timedelta(days=PRODUCTION_HOME_PAST_DAYS)
     groups: list[dict[str, Any]] = []
     past: dict[str, Any] = {
-        'key': PAST_GROUP_KEY, 'label': f"지난 출고일 ({PRODUCTION_HOME_PAST_DAYS}일 넘음)", 'sub': '',
+        'key': PAST_GROUP_KEY, 'label': t('지난 출고일 ({n}일 넘음)', lang, n=PRODUCTION_HOME_PAST_DAYS), 'sub': '',
         'is_today': False, 'is_open': False, 'rows': [], 'changed': 0,
     }
     for row in sorted(rows, key=_group_sort_key):
@@ -248,10 +251,10 @@ def production_home_groups(
                 past['changed'] += 1
             continue
         if not groups or groups[-1]['key'] != row['day_key']:
-            head = production_home_day(day, today)
-            label = head['label'] if day is not None else NO_SHIP_LABEL  # 묶음 이름은 출고일(줄의 '시공일 없음' 표와 다르다)
+            head, shown = production_home_day(day, today), production_home_day(day, today, lang)  # 펼침 판정은 한글 글로
+            label = shown['label'] if day is not None else t(NO_SHIP_LABEL, lang)  # 묶음 이름은 출고일(줄의 '시공일 없음' 표와 다르다)
             groups.append({
-                'key': row['day_key'], 'label': label, 'sub': head['sub'], 'is_today': head['is_today'],
+                'key': row['day_key'], 'label': label, 'sub': shown['sub'], 'is_today': head['is_today'],
                 'is_open': head['is_today'] or head['label'].startswith('내일'), 'rows': [], 'changed': 0,
             })
         groups[-1]['rows'].append(row)
@@ -264,12 +267,12 @@ def production_home_groups(
         for row in past['rows']:
             row['day_key'] = PAST_GROUP_KEY  # 카드의 data-day 가 묶음 키와 같아야 거르기가 맞다
         if past_hidden:
-            past['sub'] = f"더 오래된 {past_hidden}건은 안 보여요"
+            past['sub'] = t('더 오래된 {n}건은 안 보여요', lang, n=past_hidden)
         groups.append(past)
     for group in groups:
         group['rows'].sort(key=lambda r: _VIEW_ORDER.get(r.get('home_view'), 1))  # 안정 정렬 — 같은 칸 안은 지금 순서
         group['count'] = len(group['rows'])
-        group['arrival'] = arrival_line(group['rows'], today)
+        group['arrival'] = arrival_line(group['rows'], today, lang)
     return groups
 
 

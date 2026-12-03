@@ -405,12 +405,12 @@ def erp_production_home():
     # 바뀐 것 탭의 '누가 · 언제' · 확인한 것 · 더 보기(11-21)와 찾기 탭 바뀐 줄의 '누가 · 언제'는 사람 이름 읽기 1회를 더한다
     # (그 두 탭만, 읽을 사람이 없으면 0회). 날짜 · 내 공정 탭 쿼리는 그대로다.
     changes = (production_home_changes_view(db, user, rows, tombstones,
-                                            show_all_done=request.args.get('done') == DONE_ALL_VALUE)
+                                            show_all_done=request.args.get('done') == DONE_ALL_VALUE, lang=lang)
                if tab == 'changes' else None)
     if flags['pc_view']:
         attach_pc_inbox(changes, rows)
     if tab == 'all':
-        production_home_attach_change_by(db, rows)
+        production_home_attach_change_by(db, rows, lang=lang)
     queues = production_home_step_queues(rows, today, lang) if tab == 'steps' else None
     _attach_step_confirm(db, queues, flags, user)  # '내 공정' [끝] 확인 창 자료(도면 있는 줄만 묻는다, 2026-11-25)
     # 셸 조각(레일 · 아래 메뉴에서 온 view=fragment): 몸통 + 이 화면 CSS · 스크립트(다른 탭 조각과 같은 꼴, 11-14).
@@ -421,7 +421,7 @@ def erp_production_home():
         tab=tab,
         rows=rows,
         total=stats['total'],
-        groups=production_home_groups(rows, today, past_hidden=past_hidden) if tab == 'all' else [],
+        groups=production_home_groups(rows, today, past_hidden=past_hidden, lang=lang) if tab == 'all' else [],
         days=days,
         pane=pane,
         **screen,

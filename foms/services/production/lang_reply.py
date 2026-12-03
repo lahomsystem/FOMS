@@ -22,6 +22,15 @@ from foms.services.production.lang_en import PARTS, WORDS
 
 #: 꼴을 맞춰 볼 표 파일(``lang_en/<이름>.py``).
 REPLY_PART = "reply"
+#: 품목 취소 줄 종류(``item_cancel_tag.ITEM_CANCEL_KIND`` 와 같은 값 — 그 모듈을 읽으면 서로 부르는 고리가 생겨 값만 둔다).
+ITEM_CANCEL_KIND = "item_cancel"
+#: 바뀐 것 뒤 글에서 사람이 적은 글이 시작되는 머리 — 그 뒤는 손대지 않는다(메모 · 반려 사유 본문).
+HUMAN_HEADS = ("메모: ", "사유: ")
+_NUMS = r"\d+(?: · \d+)*"
+_DRAWING_NUMS = re.compile(rf"도면 ({_NUMS})(?: (바뀜|새로 추가|빠짐))?")
+_FACTORY_NO = re.compile(r"도면 (\d+)/(\d+)")
+#: 확정 뒤 품목 취소 사유 이름(``drawing_confirm_partial_view._REASON_LABELS`` 값) — 뒤 괄호 메모는 그대로.
+CANCEL_REASONS = ("고객 변심", "기타")
 
 
 @lru_cache(maxsize=1)
@@ -77,6 +86,31 @@ def localize_block(block: Optional[dict[str, Any]], lang: str) -> Optional[dict[
     return {**block, 'text': reply_text(block.get('text'), EN), 'why': reply_text(block.get('why'), EN)}
 
 
+def detail_words(text: str, kind: Any = None) -> str:
+    """바뀐 것 뒤 글 → 영어 — 우리가 정한 조각만('도면 2 · 3 바뀜' → 'Drawing 2 · 3 changed' · '메모:' · '사유:' 머리 · 공장 바뀜
+    '도면 2/2' · 품목 취소 사유 이름 · 취소 주문 안내). 메모 · 사유 본문 · 품목 이름 · 공장 이름(칩)은 적힌 그대로다(설계서 §2-2)."""
+    if text in WORDS:
+        return t(text, EN)
+    cut = min((text.find(h) for h in HUMAN_HEADS if h in text), default=-1)
+    head, human = (text, "") if cut < 0 else (text[:cut], text[cut:])
+    if kind == ITEM_CANCEL_KIND:  # 품목 취소 사유 이름(괄호 메모 그대로)
+        head = " · ".join(_cancel_reason(part) for part in head.split(" · "))
+    else:
+        head = _FACTORY_NO.sub(lambda m: t("도면 {no}/{n}", EN, no=m.group(1), n=m.group(2)), head)
+        head = _DRAWING_NUMS.sub(lambda m: t("도면 {nums}" + (f" {m.group(2)}" if m.group(2) else ""), EN, nums=m.group(1)), head)
+    if human:
+        label, _sep, rest = human.partition(" ")
+        human = f"{t(label, EN)} {rest}"
+    return head + human
+
+
+def _cancel_reason(part: str) -> str:
+    for label in CANCEL_REASONS:
+        if part == label or part.startswith(label + "("):
+            return t(label, EN) + part[len(label):]
+    return part
+
+
 def reply_body(body: Optional[dict[str, Any]], lang: str) -> bool:
     """API 응답 몸 ``{success, data, error}`` 의 ``error`` · ``message`` · ``data.message`` 를 그 언어로(제자리). 바꿨으면 True."""
     if lang != EN or not isinstance(body, dict):
@@ -93,4 +127,4 @@ def reply_body(body: Optional[dict[str, Any]], lang: str) -> bool:
     return changed
 
 
-__all__ = ["REPLY_PART", "localize_block", "reply_body", "reply_text"]
+__all__ = ["HUMAN_HEADS", "REPLY_PART", "detail_words", "localize_block", "reply_body", "reply_text"]
