@@ -61,6 +61,7 @@
         <a class="pp-img pp-file" href="{{ c.view_url }}" target="_blank" rel="noopener"><b>{{ (c.filename or c.key).rsplit('.', 1)[-1] | upper }}</b><span>{{ c.filename or '파일' }}</span></a>
         {% endif %}
         {%- set sheet_no = '도면 없음' if c.order_card else '도면 ' ~ c.no ~ '/' ~ c.of %}
+        {%- if not c.order_card and prod_lang() == 'en' %}{% set sheet_no = T('도면 {no}/{n}', no=c.no, n=c.of) %}{% endif %}{#- 영어: 카드 장 번호(몇째 장)는 'Drawing 1/3' — 날짜 탭 '도면 {x}/{n}'(내려온 수 'Drawings 2/3')과 한글이 같아 열쇠 자리 이름으로 가른다 #}
         <a class="pp-ln pp-sheetlink" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=c.order_id) }}" aria-label="{{ c.customer_name }} #{{ c.order_id }} 작업 시트 열기 · {{ sheet_no }}"><span class="fph-dr__nm"><b>{{ c.customer_name }}</b> <small>#{{ c.order_id }}</small><span class="pp-go" aria-hidden="true">›</span></span><span class="pp-no">{{ sheet_no }}</span></a>
         {#- 수정 제작으로 돌아온 장(c.rework — 시뮬 ⑦)은 바뀜 표 자리에 "수정 제작"(같은 경고 빨강 · 같은 자리 — 카드 키 그대로, 바뀜보다 먼저).
             '내 공정' 다시 시작 카드(c.restart)는 바뀜 표에서 '도면'을 뺀다 — 단추 글 "도면이 바뀌었어요 — 다시 시작"과 같은 말 두 번(사장님 2026-12-02 답 197
@@ -172,7 +173,7 @@
 {% macro pp_color(cl) -%}
 <span class="pp-colorhd{% if not cl.segs %} is-none{% endif %}"{% if cl.cw %} data-pp-cw="{{ cl.cw }}"{% endif %}><b>{% for s in cl.segs %}{% if not loop.first %} · {% endif %}<span{% if s.rare %} class="is-rare"{% endif %}>{{ s.text }}</span>{% else %}색은 도면에서 확인해 주세요{% endfor %}</b>{% if cl.run %}<small data-pp-colorn{% if not cl.n %} hidden{% endif %}>{% if cl.n %}같은 색 {{ cl.n }}장{% endif %}</small>{% endif %}</span>
 {%- endmacro %}
-{% if flow_screen %}{% include 'production/partials/home_' ~ tab ~ '.html' %}{% else %}
+{#- 영어 보기(2026-12-03 — 이 틀은 원문을 단언하는 시험이 많아 원문 그대로 두고 그린 글 조각을 표로 통째 바꾼다, 한글은 그대로) -#}{% filter tr_html %}{% if flow_screen %}{% include 'production/partials/home_' ~ tab ~ '.html' %}{% else %}
 <div class="fph-parts" data-pp-pane="{{ d.key }}">
   <div class="pp-head{% if pb.mode != 'part' %} pp-head--switch{% endif %}">
     {% if pb.pick %}<nav class="pp-picks" aria-label="파트 고르기">{% for p in pb.parts %}<a class="pp-pick{% if p.key == pb.part %} is-on{% endif %}" href="{{ home_href(tab, p.key, d.key) }}" data-pp-pick="{{ p.key }}"{% if p.key == pb.part %} aria-current="page"{% endif %}>{{ p.label }}</a>{% endfor %}</nav>
@@ -246,4 +247,4 @@
   </div>
 </div>
 {% if part_board %}{# 폰(화면 긴 변 992 미만 — foms_scr, 템플릿 값 wide_only_surfaces 가 false)은 가로로 돌려도 판을 못 본다(UI 평가 D11).
-   세로로 든 태블릿 · 기기를 모르는 첫 요청은 지금 글 #}{% if wide_only_surfaces is sameas false %}<p class="pp-rotate">도면은 태블릿에서 보여요.</p>{% else %}<p class="pp-rotate">도면은 태블릿을 가로로 두면 보여요.</p>{% endif %}{% endif %}{% endif %}
+   세로로 든 태블릿 · 기기를 모르는 첫 요청은 지금 글 #}{% if wide_only_surfaces is sameas false %}<p class="pp-rotate">도면은 태블릿에서 보여요.</p>{% else %}<p class="pp-rotate">도면은 태블릿을 가로로 두면 보여요.</p>{% endif %}{% endif %}{% endif %}{% endfilter %}

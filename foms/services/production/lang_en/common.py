@@ -19,6 +19,9 @@ CORE: dict[str, str] = {
     "보류": "On hold", "취소": "Cancelled", "수정 제작": "Rework", "늦음": "Late", "빠듯": "Tight",
     "반장": "Lead", "제작 완료": "Complete",
 }
+#: 뼈대 낱말의 '하는 일' 꼴 — 단추 · 물음 · 거절 글의 '취소'는 하는 일이라 'Cancel'("Cancel Edging start" · "Cancel Edging done?"),
+#: 상태 글은 'Cancelled'(§3 표 그대로). 시험은 둘 가운데 하나가 들면 된다(도면 판 조각 — 2026-12-03).
+CORE_ACTIONS: dict[str, str] = {"취소": "Cancel"}
 
 WORDS: dict[str, object] = {
     # ── 공정 이름 · 상태 ─────────────────────────────────────────────
