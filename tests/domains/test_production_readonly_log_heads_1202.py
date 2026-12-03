@@ -33,7 +33,7 @@ SHEET_PARTS = ROOT / "static/js/production/foms-production-sheet-parts.js"
 FAKE_DOM = ROOT / "tests/support/production_fake_dom.js"
 ONE = "/api/production/part-marks"
 HISTORY = "/api/production/part-history"
-PARTS_PIN = "20261202w"  # 12-02 w: 바뀐 기록 번호 자료를 목록 칸에서 읽음(이 시험)
+PARTS_PIN = "20261203s"  # 12-02 w: 바뀐 기록 번호 자료를 목록 칸에서 읽음(이 시험)
 WRITE_PIN = "20261202w"  # foms-production-pc-sheet-write.js — 12-02 w: 다시 받은 시트의 번호 자료도 옮겨 옴(이 시험)
 
 

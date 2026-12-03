@@ -31,6 +31,20 @@ WORDS: dict[str, object] = {
     "다음": "Next",
     "다시 만들 도면이 없으면 [완료 취소]를 눌러 주세요.": "If nothing needs to be made again, tap [Cancel complete].",
     "다시 할 공정이 없으면 [완료 취소]를 눌러 주세요.": "If no step needs to be done again, tap [Cancel complete].",
+    # ── 작업 시트 물음 창(tablet-domain-sheets.js — 생산 화면 영어 계정만) · 보류 · 수정 제작 · 시작 취소 사유 창(foms-reason-sheet.js) ──
+    "제작을 시작할까요?": "Start production?", "제작을 완료할까요?": "Mark production complete?",
+    "공정이 하나도 완료되지 않았어요. 그래도 제작 완료할까요?": "No step is done yet. Mark production complete anyway?",
+    "수정 제작으로 되돌릴까요?": "Send back to rework?", "수정 제작 사유(안 적어도 돼요)": "Rework reason (optional)",
+    "제작을 취소하고 제작 대기로 되돌릴까요?": "Cancel production and go back to not started?", "제작 취소 사유 (선택)": "Cancel reason (optional)",
+    "완료를 취소하고 제작 중으로 되돌릴까요?": "Cancel complete and go back to in production?",
+    "제작을 보류할까요?": "Put production on hold?", "보류 사유(안 적어도 돼요)": "Hold reason (optional)",
+    "보류를 해제할까요?": "Release the hold?", "(사유: {reason})": "(Reason: {reason})",
+    "보류 중인 주문이에요": "This order is on hold", "보류 중인 주문이에요 (사유: {reason})": "This order is on hold (Reason: {reason})",
+    "보류를 해제하고 진행할까요?": "Release the hold and continue?", "보류 해제하고 진행": "Release hold and continue",
+    "사유 입력": "Enter a reason", "상세 사유 (선택)": "Details (optional)", "사유 선택": "Pick a reason",
+    "필요하면 자세한 내용을 적어 주세요": "Add details if needed", "사유를 먼저 선택하세요.": "Pick a reason first.", "사유를 입력하세요.": "Please enter a reason.",
+    # ── 도면 마감 알림 줄(lang_sheet.alert_words — 때 숫자 그대로) · 바뀐 기록 줄 낱말(sheet-parts.js) ──────────────
+    "알림 보냄": "Alert sent", "아침 {hm}": "Morning {hm}", "저녁 {hm}": "Evening {hm}", "조립 없음 취소": "No assembly cancelled",
 }
 
 #: 작업 시트 스크립트(foms-production-sheet-page.js · -sheet-parts.js · -sheet-rework.js · -sheet-factory.js).
@@ -50,4 +64,9 @@ SCRIPT: dict[str, object] = {
     "닫기": "Close", "제작 시작했어요": "Production started",
     "제작 완료 취소했어요": "Complete cancelled", "제작 시작 취소했어요": "Production start cancelled", "보류했어요": "Put on hold",
     "보류 해제했어요": "Hold released",
+    "{name}에게 바뀜": "Changed to {name}", "바뀜": "Changed", "도면 모두 완료": "All drawings done",
+    "도면 미완료 — 완료 취소 처리": "Drawings not done — done cancelled", "{name} 시작 취소했어요": "{name}'s start cancelled",
+    "{name} 대신": "for {name}", "시작함": "started", "같이 작업함": "joined", "기본": "Standard", "완료함": "done",
+    "완료 취소함": "done cancelled", "시작 취소함": "start cancelled", "도면 없음": "No drawing", "도면 {no}/{n}": "Drawing {no}/{n}",
+    "취소된 도면": "Cancelled drawing", "옛 도면": "Old drawing", "공정 칸": "Step box",
 }

@@ -57,7 +57,16 @@
   // 그 밖(출고 서랍)과 창 조각이 없는 화면은 지금 기본 창(q.plain — 지금 글 그대로). [닫기] · Esc · 바깥 = 아무 것도 안 함.
   // 앱 창: 떠 있는 창 위 누름 · 저장 중 누름은 버리고, 저장하는 동안 단추를 잠근다(go 가 돌려준 약속이 끝나면 푼다).
   var APP_CONFIRM_SCOPE = "section.foms-prod-page, [data-foms-prod-home]";
+  // 영어 보기(설계서 2026-12-03 §4-4): 생산 화면 영어 계정일 때만(표가 실린 화면) 글 조각을 바꾼다 — 다른 화면 · 한글은 받은 글 그대로
+  function PT(s) { var L = window.FomsProdLang; return s && L && L.on && L.on() && L.text ? L.text(s) : s; }
+  // 물음 한 벌을 그 화면 언어로(기본 창 글 plain 은 줄마다)
+  function askWords(q) {
+    if (PT('닫기') === '닫기') return q;
+    return { title: PT(q.title), note: PT(q.note), yes: PT(q.yes === '완료 취소' ? '제작 완료 취소' : q.yes), again: q.again, // [완료 취소] = Cancel complete
+      plain: String(q.plain || '').split('\n').map(function (x) { return PT(x); }).join('\n') };
+  }
   function ask(btn, q, go) {
+    q = askWords(q);
     var sp = window.FomsSheetParts;
     var box = document.querySelector("[data-foms-sheet-confirm]");
     var app = !!(btn && btn.closest && btn.closest(APP_CONFIRM_SCOPE) && box && sp && typeof sp.confirm === "function");
@@ -70,7 +79,7 @@
       title: q.title,
       body: q.note || "",
       yes: q.yes,
-      no: "닫기",
+      no: PT("닫기"),
       opener: btn,
       go: function () {
         btn.disabled = true;

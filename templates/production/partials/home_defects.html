@@ -19,8 +19,8 @@
   {% for g in dv.groups %}
   <h3 class="fph-pane__g{% if g.is_today %} is-today{% endif %}">{{ g.label }} <small>{% if prod_lang() == 'en' %}{{ T('불량 {n}건', n=g.lines | length) }}{% else %}{{ g.lines | length }}건{% endif %}</small></h3>
   {% for it in g.lines %}{% set r = it.row %}{% set nm = r.customer_name if r else it.customer_name %}
-  {% set prod %}{% if r %}{{ r.v3_product_label or T('품목 없음') }}{% if r.v3_spec_display %} · {{ r.v3_spec_display }}{% endif %}{% else %}{{ it.product_label or T('품목 없음') }}{% endif %}{% endset %}
-  {% set who %}{% if it.factory_chip %}<span>{{ it.factory_chip | factory_chips }}</span>{% endif %}{% if it.photo %}<a class="fdf-ph" href="{{ it.photo.view_url }}" target="_blank" rel="noopener" data-foms-defect-photo data-download-url="{{ it.photo.download_url }}" aria-label="{{ T('{name} 불량 사진 크게 보기', name=nm) }}"><img src="{{ it.photo.thumb_url }}" alt="" width="48" height="48" loading="lazy" decoding="async"></a>{% endif %}<span class="fph-by"><i>{{ it.by_label }}</i> {{ it.by_name }}</span><b>{{ it.time }}</b>{% endset %}
+  {% set prod %}{% if r %}{% if r.v3_product_label %}{{ r.v3_product_label | no_tr }}{% else %}{{ T('품목 없음') }}{% endif %}{% if r.v3_spec_display %} · {{ r.v3_spec_display | no_tr }}{% endif %}{% elif it.product_label %}{{ it.product_label | no_tr }}{% else %}{{ T('품목 없음') }}{% endif %}{% endset %}
+  {% set who %}{% if it.factory_chip %}<span>{{ it.factory_chip | factory_chips }}</span>{% endif %}{% if it.photo %}<a class="fdf-ph" href="{{ it.photo.view_url }}" target="_blank" rel="noopener" data-foms-defect-photo data-download-url="{{ it.photo.download_url }}" aria-label="{{ T('{name} 불량 사진 크게 보기', name=nm) }}"><img src="{{ it.photo.thumb_url }}" alt="" width="48" height="48" loading="lazy" decoding="async"></a>{% endif %}<span class="fph-by"><i>{{ it.by_label }}</i> {{ it.by_name | no_tr }}</span><b>{{ it.time }}</b>{% endset %}
   {% if pc_view %}
   <div class="fpc-r fpc-r--mini fdf-pr{% if it.resolved %} is-done{% endif %}" data-foms-defect="{{ it.id }}"{% if can %} data-order-id="{{ it.order_id }}" data-foms-defect-name="{{ nm }}"{% endif %}>
     {% if r and r.pc_due %}{{ pc_due_cell(r) }}{% elif it.cancelled %}<span class="fpc-due fdf-cancel"><b>취소</b></span>{% else %}<span class="fpc-due is-none"></span>{% endif %}
@@ -32,8 +32,8 @@
   <div class="fph-dr fdf-r{% if it.resolved %} is-done{% endif %}" data-foms-defect="{{ it.id }}"{% if can %} data-order-id="{{ it.order_id }}" data-foms-defect-name="{{ nm }}"{% endif %}>
     <span class="fph-dr__sg"><span class="fdf-tag is-{{ it.rk }}">{{ T(it.reason) }}</span>{% if it.nth_label %}<small>{{ it.nth_label }}</small>{% endif %}</span>
     <span class="fph-dr__who">
-      <span class="fph-dr__ln"><span class="fph-dr__nm"><b>{% if it.cancelled %}{{ nm }}{% else %}<a class="fdf-nm" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=it.order_id) }}">{{ nm }}</a>{% endif %}</b> <small>#{{ it.order_id }}</small>{% if r %}{{ fph_due(r, ship=False) }}{% elif it.cancelled %}<span class="fph-due is-past"><b>{{ T('취소') }}</b></span>{% endif %}</span></span>
-      <span class="fph-dr__pr">{{ prod }}</span>{% if it.memo %}{% if it.cancelled %}<span class="fdf-memo">{{ it.memo }}</span>{% else %}<a class="fdf-memo" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=it.order_id) }}">{{ it.memo }}</a>{% endif %}{% endif %}
+      <span class="fph-dr__ln"><span class="fph-dr__nm"><b{{ no_tr() }}>{% if it.cancelled %}{{ nm }}{% else %}<a class="fdf-nm" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=it.order_id) }}">{{ nm }}</a>{% endif %}</b> <small>#{{ it.order_id }}</small>{% if r %}{{ fph_due(r, ship=False) }}{% elif it.cancelled %}<span class="fph-due is-past"><b>{{ T('취소') }}</b></span>{% endif %}</span></span>
+      <span class="fph-dr__pr">{{ prod }}</span>{% if it.memo %}{% if it.cancelled %}<span class="fdf-memo"{{ no_tr() }}>{{ it.memo }}</span>{% else %}<a class="fdf-memo"{{ no_tr() }} href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=it.order_id) }}">{{ it.memo }}</a>{% endif %}{% endif %}
     </span>
     <span class="fph-dr__steps fdf-by">{{ who }}</span>{{ fdf_end(it, can) }}
   </div>

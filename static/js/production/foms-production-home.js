@@ -55,7 +55,7 @@
     var all = root.querySelector('[data-foms-home-all]');
     if (all) { all.setAttribute('data-foms-home-all', anyClosed ? 'open' : 'close'); }
     var label = root.querySelector('[data-foms-home-all-label]');
-    if (label) { label.textContent = anyClosed ? '모두 펼치기' : '모두 접기'; }
+    if (label) { label.textContent = anyClosed ? T('모두 펼치기') : T('모두 접기'); } // 영어 계정 = 표 글
   }
   function matches(job) {
     if (view === 'prod' && job.getAttribute('data-view') !== 'prod') { return false; }
