@@ -19,7 +19,7 @@ from foms.services.production.drawing_arrival import BLOCKER_LABELS, NO_DATE_WAI
 from foms.services.production.item_cancel_tag import ITEM_CANCEL_LABEL
 from foms.services.production.lang_date import STAGE_TAILS, rel_words, stage_words
 from foms.services.production.lang_en import PARTS, SCRIPT, WORDS
-from foms.services.production.lang_en.common import CORE
+from foms.services.production.lang_en.common import CORE, CORE_ACTIONS
 from foms.services.production.part_constants import PRODUCTION_PART_LABELS
 from foms.services.production.pre_measure import PRE_MEASURE_LABEL
 from foms.services.production.ship_dates import SHIP_BUILD, SHIP_LOAD, SHIP_WISH
@@ -157,8 +157,8 @@ def test_core_words_always_get_the_same_english():
     for table in (WORDS, SCRIPT):
         for key, entry in table.items():
             for word in _core_hits(key):
-                want = CORE[word].lower()
-                if not all(want in v.lower() for v in _values(entry)):
+                want = (CORE[word].lower(), CORE_ACTIONS.get(word, CORE[word]).lower())  # 단추 · 물음의 '취소' = 하는 일 꼴 'Cancel'
+                if not all(any(w in v.lower() for w in want) for v in _values(entry)):
                     bad[key] = (word, CORE[word], entry)
     assert bad == {}
     assert _core_hits("시작 전 보류") == ["보류"] and _core_hits("제작 완료 전") == ["제작 완료"]  # 대조군: 두 낱말 뼈대가 먼저
