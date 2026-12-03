@@ -32,6 +32,7 @@ from foms.services.notifications.drawing_deadline_plan import (
     DueAlert,
     PeopleCache,
     alert_text,
+    drop_outsource,
     due_alerts,
     recipients_for,
     slot_of,
@@ -105,7 +106,7 @@ def run_drawing_deadline_alerts(db: Any, *, now: Optional[datetime.datetime] = N
     """알림 루프 한 바퀴의 도면 마감 단계(커밋은 부르는 쪽).
 
     쿼리: 스위치 끔 · 영업일 아님 0, 창 밖 0(창이 끝난 칸마다 프로세스에서 한 번만 놓침 확인), 창 안 후보 1
-    (+ 보낼 것이 있으면 기록 읽기 · 잠금 · 다시 보기 · 사람 · 쓰기).
+    (+ 보낼 것이 있으면 기록 읽기 · 잠금 · 다시 보기 · 사람 · 쓰기, 그 가운데 시공자 이름이 든 알림이 있으면 출고 설정 읽기 1 — 외주 시공 주문 거르기).
 
     Args:
         db: 세션.
@@ -133,6 +134,10 @@ def run_drawing_deadline_alerts(db: Any, *, now: Optional[datetime.datetime] = N
         sent = read_sent(db)
         _remember(today, sent)
         pending = [d for d in pending if d.key not in sent]
+        # 외주 시공 주문은 보내지 않는다(별도 시공 ④ — 답 §12-11). 뺀 열쇠는 이 프로세스가 다시 보지 않는다(다음 바퀴는 후보 1 그대로)
+        kept = drop_outsource(db, pending)
+        _known_sent(today).update({d.key for d in pending} - {d.key for d in kept})
+        pending = kept
     result["due"] = len(pending)
     if not pending:
         return result
@@ -219,7 +224,7 @@ def check_missed_slots(db: Any, now_k: datetime.datetime) -> int:
     for slot in todo:
         _MISSED_CHECKED.add((today, slot))
         _checked, dues = due_alerts(db, now_k.date(), slot)
-        dues = [d for d in dues if d.key not in _known_sent(now_k.date())]
+        dues = drop_outsource(db, [d for d in dues if d.key not in _known_sent(now_k.date())])  # 외주 시공 주문은 원래 안 보낸다(§12-11)
         if not dues:
             continue
         if sent is None:

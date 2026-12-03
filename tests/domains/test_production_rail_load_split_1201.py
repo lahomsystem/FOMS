@@ -58,7 +58,7 @@ def _order(name: str, build: str, *, regional: bool = False, loading: str | None
 
 def _strip_n(html: str, key: str) -> str:
     cell = html.split(f'data-foms-home-daybtn="{key}"', 1)[1]
-    return re.search(r'<span class="fph-sd__n">(.*?)</span>', cell, re.S).group(1)
+    return re.search(r'<span class="fph-sd__n">(.*?)</span>\s*</a>', cell, re.S).group(1)  # 안쪽 조각(<span>) 뒤까지
 
 
 def _strip_row(html: str, key: str) -> str:
@@ -81,7 +81,8 @@ def test_상차가_있는_날은_뒤_숫자에_상차를_세고_아래_상차_1(
     html = client.get(HOME).get_data(as_text=True)
     assert _strip_n(html, _iso(2)) == "<b>3</b><small> / 3</small>" + LOAD.format(1)  # 뒤 숫자 · 만들 것 모두 상차 주문도 센다
     assert _head(client, _iso(2)).startswith("출고 2 · 상차 1 · 만들 것 3")
-    assert _strip_n(html, _iso(3)) == "<b>0</b><small> / 0</small>" + '<small class="fph-sd__ld">시공&nbsp;1</small>'  # 알림 줄 = 숫자 밖 '시공 1'
+    # 알림 줄 = 숫자 밖 '별도 1'(12-01 '시공 1' → 12-03 별도 시공 ④ 답 "별도로 합치기", 청록 조각)
+    assert _strip_n(html, _iso(3)) == "<b>0</b><small> / 0</small>" + '<small class="fph-sd__ld"><span class="is-sep">별도&nbsp;1</span></small>'
     assert '<div class="fph-strip__h">출고일 2주<small>만들 것 / 전체</small></div>' in html and "만들 것 / 출고" not in html
 
 
@@ -159,5 +160,5 @@ def test_상차를_떼어_적어도_쿼리_수는_그대로(client) -> None:
     for i in range(3):
         _order(f"쿼리지방가짜{i}", _iso(4 + i), regional=True, loading=_iso(1 + i))
     resp, after = _count(lambda: client.get(HOME))
-    assert resp.get_data(as_text=True).count('<small class="fph-sd__ld">상차&nbsp;1</small>') == 3  # 시공일 셋은 '시공 1'
+    assert resp.get_data(as_text=True).count('<small class="fph-sd__ld">상차&nbsp;1</small>') == 3  # 시공일 셋은 '별도 1'(12-03)
     assert after == before, (before, after)

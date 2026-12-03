@@ -69,7 +69,7 @@ def _head(pane: str) -> str:
 
 def _strip_n(html: str, key: str) -> str:
     cell = html.split(f'data-foms-home-daybtn="{key}"', 1)[1]
-    return re.search(r'<span class="fph-sd__n">(.*?)</span>', cell, re.S).group(1)
+    return re.search(r'<span class="fph-sd__n">(.*?)</span>\s*</a>', cell, re.S).group(1)  # 안쪽 조각(<span>) 뒤까지
 
 
 def _notice(pane: str, oid: int) -> str:
@@ -88,9 +88,10 @@ def test_지난_상차일_지방_실측_주문도_시공일_장에_시공만_줄
     assert '<b class="fph-wi__nm">지방실측가짜</b>' in line and f"<small>#{oid} · 붙박이장</small>" in line
     assert f'<span class="fph-due"><i>상차</i><b>{_md(-1)}</b><small>지남</small>' in line  # 아직 실측 = '지남'(생산 단계와 같은 글)
     assert "href" not in line and "실측 전" not in line
-    assert _head(pane).startswith("출고 0 · 시공 1 · 만들 것 0")  # 출고 + 시공 = 출고 화면 건수(12-01) — 만들 것에는 안 센다
+    assert '<span class="fph-kb" data-sep-kind="load">지방 상차</span>' in line  # 12-03 별도 시공 ④ — 알림 줄 이름 뒤 배지
+    assert _head(pane).startswith('출고 0 · <span class="fph-sep-n">별도 1</span> · 만들 것 0')  # 출고 + 별도 = 출고 화면 건수(12-01 '시공' → 12-03 '별도') — 만들 것에는 안 센다
     html = client.get(HOME).get_data(as_text=True)
-    assert _strip_n(html, _iso(2)) == '<b>0</b><small> / 0</small><small class="fph-sd__ld">시공&nbsp;1</small>'
+    assert _strip_n(html, _iso(2)) == '<b>0</b><small> / 0</small><small class="fph-sd__ld"><span class="is-sep">별도&nbsp;1</span></small>'
     for key in (_iso(2), "recent"):  # '실측 전' 줄 자체는 지금처럼 그날 장에만(상차일 = 지난 날이라 어디에도 안 선다)
         assert f'data-foms-home-pre="{oid}"' not in _pane(client, key)
 
@@ -100,7 +101,7 @@ def test_오늘_상차_지방_실측_주문도_시공일_장에_알림_줄_꼬�
     oid = _order("오늘상차실측가짜", _iso(3), loading=_iso(0))
     pane = _pane(client, _iso(3))
     assert _notice(pane, oid).endswith(f'<span class="fph-due"><i>상차</i><b>{_md(0)}</b>')
-    assert _head(pane).startswith("출고 0 · 시공 1 · 만들 것 0")
+    assert _head(pane).startswith('출고 0 · <span class="fph-sep-n">별도 1</span> · 만들 것 0')  # 12-03 '시공 1' → '별도 1'
 
 
 def test_대조군_앞날_상차_지방_실측_수도권_실측은_그대로(client) -> None:

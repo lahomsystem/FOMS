@@ -20,8 +20,9 @@ from foms.services.production.drawing_arrival import (
 from foms.services.production.part_holders import attach_part_holders
 from foms.services.production.pc_view import attach_late_rows, attach_pc_rows, pc_due
 from foms.services.production.lang import KO, t
+from foms.services.production.separate_rows import sep_on
 from foms.services.production.ship_dates import (
-    PANE_LATER, PANE_NONE, PANE_PAST, PANE_RECENT, SHIP_BUILD, SHIP_LOAD, STRIP_DAYS, pane_key, pane_slots, row_due,
+    PANE_LATER, PANE_NONE, PANE_PAST, PANE_RECENT, SHIP_LOAD, STRIP_DAYS, pane_key, pane_slots, row_due,
 )
 from foms.services.production.steps import PRODUCTION_FINISHED_STAGE
 from foms.services.production_home_read_model import (
@@ -39,8 +40,12 @@ _BAR_ORDER = ('f', 'p', 'w', 'x')  # 막대 색 순서: 완료 · 작업 중 · 
 #: '실측 전' 줄만 있는 날의 막대 — 연한 조각 하나(가로 전부, home.css ``rect.is-m`` = 그 줄 바탕과 같은 막힘 옅은 주황 — 사장님 2026-12-02 답 201
 #: "연한 조각 하나를 넣어 주문이 있는 날임을 보이게"). 만들 주문이 섞인 날은 지금 조각 그대로('실측 전' 줄은 조각에서 빠진다 — 답 110).
 PRE_SEG = {'k': 'm', 'x': 0, 'w': 100}
-#: 알림 줄 행의 ``home_view`` — 만들 것 · 기다림 · 제작 완료 어디에도 안 든다. 숫자는 '출고'가 아니라 따로 '시공 N'(:func:`_home_bucket`).
+#: 알림 줄 행의 ``home_view`` — 만들 것 · 기다림 · 제작 완료 어디에도 안 든다. 숫자는 '출고'가 아니라 따로 '별도 N'(:func:`_home_bucket`).
 NOTICE_VIEW = 'notice'
+#: 장 머리 · 띠 숫자 아래 '별도 N'(별도 시공 — 설계서 2026-12-03-separate-install-count §9.1, 사장님 답 "별도로 합치기": 옛 '시공 N'을 합쳤다).
+SEP_WORD = '별도'
+#: '별도 N' 조각 표지 — 틀이 청록으로 칠한다(home.css ``.is-sep`` · ``.fph-sep-n``).
+SEP_KIND = 'sep'
 
 
 def _row_bar_kind(row: dict[str, Any]) -> str:
@@ -99,10 +104,16 @@ def _make_sort_key(row: dict[str, Any]) -> tuple[int, int]:
     return (0 if row.get('has_changes') else 1, -1 if _row_bar_kind(row) == 'w' else done_steps)
 
 
-def ship_head_text(ship: int, load: int, build: int, lang: str = KO) -> str:
-    """장 머리 건수 글 — '출고 9 · 상차 1 · 시공 1'(상차 · 시공이 있을 때만 조각), 둘 다 없으면 '출고 9건'. ``lang`` = 글 언어."""
-    tags = [t(word, lang, n=n) for word, n in (('상차 {n}', load), ('시공 {n}', build)) if n]
-    return ' · '.join([t('출고 {n}', lang, n=ship), *tags]) if tags else t('출고 {n}건', lang, n=ship)
+def ship_head_parts(ship: int, load: int, sep: int, lang: str = KO) -> list[dict[str, str]]:
+    """장 머리 건수 조각 ``[{'w': 글, 'k': '' | 'sep'}]`` — '출고 11' · '상차 1' · '별도 3'(상차 · 별도가 있을 때만 조각, 둘 다 없으면
+    '출고 9건' 하나). '별도' 조각만 ``k`` 'sep' — 틀이 그 조각만 청록으로 칠한다(설계서 §9.1). ``lang`` = 글 언어."""
+    tags = [{'w': t(word, lang, n=n), 'k': kind} for word, n, kind in (('상차 {n}', load, ''), ('별도 {n}', sep, SEP_KIND)) if n]
+    return [{'w': t('출고 {n}', lang, n=ship) if tags else t('출고 {n}건', lang, n=ship), 'k': ''}, *tags]
+
+
+def ship_head_text(ship: int, load: int, sep: int, lang: str = KO) -> str:
+    """장 머리 건수 글 — '출고 11 · 상차 1 · 별도 3', 상차 · 별도가 없으면 '출고 9건'(:func:`ship_head_parts` 를 잇는다)."""
+    return ' · '.join(part['w'] for part in ship_head_parts(ship, load, sep, lang))
 
 
 def bucket_words(key: str, today: datetime.date, *, past_hidden: int = 0, lang: str = KO) -> dict[str, str]:
@@ -154,19 +165,22 @@ def _home_bucket(key: str, label: str, sub: str, title: str, rows: list[dict[str
     make_all = sorted((r for r in rows if r.get('home_view') == 'prod' and not r.get('fac_done')), key=_make_sort_key)
     make_rows = [r for r in make_all if not r.get('fac_elsewhere')]
     # 장 머리 건수 글 — 상차일에 놓인 지방 주문은 따로 '출고 9 · 상차 1'(사장님 2026-12-01 답 115: '출고' 숫자가 출고 화면 그날 건수와
-    # 같아지게), '시공만' 알림 줄도 '출고'에서 빼 따로 '시공 1'(사장님 2026-12-01 "지방 시공이 있는 날짜 줄에는 '시공' 이라고 별도 카운트 해
-    # (상차 와 같이)" — 답 "뒤 숫자에서 빼고 '시공 1' 따로": 출고 + 시공 = 출고 화면 그날 건수). 둘 다 없는 장은 지금처럼 '출고 N건'.
+    # 같아지게). 별도 시공(설계서 2026-12-03-separate-install-count §9.1 — 사장님 답 "별도로 합치기": 옛 '시공 1'을 합쳤다)은 따로 '별도 3'
+    # = 알림 줄(지방 시공만 하는 날 + 시작 전 외주 시공 주문) + 그 장의 날에 별도로 판정된 행(협력사 지방 시공 · 시작한 외주 시공 ·
+    # 상차일 = 시공일인 지방 주문 — 답 "별도로 세고 둘 다 적기" = '상차 1 · 별도 1'). '출고' = 행 − 상차 − 상차가 아닌 별도 행(두 번 빼지 않게)
+    # — 같은 날 출고 화면 '출고' · '별도'와 같다(같은 판정 separate_install.judge). 둘 다 없는 장은 지금처럼 '출고 N건'.
     # 띠 줄 뒤 숫자(whole) = 그날 주문 수에서 알림 줄만 뺀 수 — 상차는 다시 센다(사장님 2026-12-01 "상차는 실제 생산 하는거니깐 카운팅을
-    # 같이 해야" · 답 "'상차 1' 글은 남기기"). 그 아래 작은 글 한 줄(tags) = '상차 1'(숫자 안) '시공 1'(숫자 밖) — 같은 날 "글을 줄여 한 줄로"
-    # ('포함' 꼬리 · 조각 사이 점을 뺐다).
+    # 같이 해야" · 답 "'상차 1' 글은 남기기"). 외주 알림 줄이 행에서 빠진 만큼 준다(목업 9 / 14 → 9 / 13). 그 아래 작은 글 한 줄(tags) =
+    # '상차 1'(숫자 안) '별도 3'(숫자 밖 · 청록) — 같은 날 "글을 줄여 한 줄로"('포함' 꼬리 · 조각 사이 점을 뺐다).
     # 만들 것(상차 주문도 센다 · 알림 줄은 안 든다) · 막대 · 도면 x/n 은 그대로.
-    load, build = sum(1 for r in rows if r.get('ship_kind') == SHIP_LOAD), len(notice_rows)
-    ship = len(rows) - load
+    sep_rows = [r for r in rows if r.get('sep')]
+    load, sep = sum(1 for r in rows if r.get('ship_kind') == SHIP_LOAD), len(notice_rows) + len(sep_rows)
+    ship = len(rows) - load - sum(1 for r in sep_rows if r.get('ship_kind') != SHIP_LOAD)
     bucket = {
         'key': key, 'label': label, 'sub': sub, 'title': title, 'total': total, 'segs': segs, 'bar_rows': bar_rows,
-        'load': load, 'build': build, 'ship': ship, 'whole': len(rows),
-        'tags': [{'w': word, 'n': n, 'k': ''} for word, n in ((SHIP_LOAD, load), (SHIP_BUILD, build)) if n],
-        'ship_head': ship_head_text(ship, load, build),
+        'load': load, 'sep': sep, 'ship': ship, 'whole': len(rows),
+        'tags': [{'w': word, 'n': n, 'k': kind} for word, n, kind in ((SHIP_LOAD, load, ''), (SEP_WORD, sep, SEP_KIND)) if n],
+        'ship_head': ship_head_text(ship, load, sep), 'ship_head_parts': ship_head_parts(ship, load, sep),
         'make': len(make_all), 'make_rows': make_rows, 'elsewhere_rows': [r for r in make_all if r.get('fac_elsewhere')],
         'wait_rows': [r for r in rows if r.get('home_view') == 'wait'],
         'done_rows': [r for r in rows if r.get('home_view') == 'done' or r.get('fac_done')], 'notice_rows': notice_rows,
@@ -190,6 +204,7 @@ def _pane_row(row: dict[str, Any], day: datetime.date | None, today: datetime.da
     copy = dict(row)
     head = production_home_day(day, today)
     copy.update(ship_due=day, build_day=day, day_label=head['label'], day_sub=head['sub'], day_is_today=head['is_today'])
+    copy['sep'] = sep_on(row, day)  # 별도 시공 표(배지 · '별도' 셈)도 그 장의 날로 — 날마다 판정이 다를 수 있다(품목 표시 · 지방 상차)
     if (row.get('ship_mark') or {}).get('sub'):  # 지방 상차 표(상차일 기준)의 시공일 글도 그 장의 시공일로(2026-11-27)
         copy['ship_mark'] = {**row['ship_mark'], 'build_md': production_home_day_plain(day, today)}
     if 'dw_state' in row:  # 기다림 행만 마감 칸이 있다(attach_drawing_arrival)
@@ -218,12 +233,26 @@ def _notice_row(row: dict[str, Any], day: datetime.date, today: datetime.date) -
     링크 · 공정 · 담당 · 늦음 · 바뀜 칸이 없는 새 행(이미 읽은 행에서, 쿼리 0).
     """
     load = row['ship_days'][0]  # build_only_days 가 있는 행 = 상차일 하나에 놓인 행(ship_dates ① 갈래)
+    return _notice_base(row, day, today, {'k': SHIP_LOAD, 'md': f"{load.month}/{load.day}", 'sub': _notice_sub(row, load, today)})
+
+
+def _out_notice_row(row: dict[str, Any], day: datetime.date, today: datetime.date) -> dict[str, Any]:
+    """시작 전 외주 시공 주문(``separate_rows.split_separate`` 가 행에서 뺀 것 · 외주 "실측 전" 줄)의 그 시공일 장 알림 줄 — 설계서
+    2026-12-03-separate-install-count §9.2(사장님 답 "협력사 것만 만듭니다" — 외주 시공은 생산 탭에서 알림 줄로만). 지방 알림 줄과 같은 꼴 ·
+    같은 묶음('시공만', 답 §12-12 "'시공만' 묶음에 같이")이고, 오른쪽에 상차 표 대신 외주 이름(``notice.who``), 줄에 '외주 시공' 배지."""
+    view = sep_on(row, day) or {}
+    return _notice_base(row, day, today, {'k': '', 'md': '', 'sub': '', 'who': view.get('who') or ''})
+
+
+def _notice_base(row: dict[str, Any], day: datetime.date, today: datetime.date, mark: dict[str, Any]) -> dict[str, Any]:
+    """알림 줄 행 — 누구 것인지(이름 · 번호 · 품목) · 그 날 시공일 표 · 오른쪽 표(``notice`` — 상차 표 또는 외주 이름) · 종류 배지(``sep`` —
+    '지방 상차' · '외주 시공', 그 날 판정 그대로)만. 링크 · 공정 · 담당 · 늦음 · 바뀜 칸이 없는 새 행(이미 읽은 행에서, 쿼리 0)."""
     head = production_home_day(day, today)
     notice: dict[str, Any] = {
         'id': row['id'], 'customer_name': row.get('customer_name'), 'v3_product_label': row.get('v3_product_label') or '품목 없음',
         'home_view': NOTICE_VIEW, 'structured_data': {}, 'ship_days': [day], 'ship_due': day, 'build_day': day, 'ship_mark': None,
-        'day_label': head['label'], 'day_sub': head['sub'], 'day_is_today': head['is_today'],
-        'notice': {'k': SHIP_LOAD, 'md': f"{load.month}/{load.day}", 'sub': _notice_sub(row, load, today)},
+        'day_label': head['label'], 'day_sub': head['sub'], 'day_is_today': head['is_today'], 'notice': mark,
+        'sep': sep_on(row, day),
     }
     notice['pc_due'] = pc_due(notice, today)  # PC ① 시공일 칸(그 날만 — 외 n · 옛 날 · 늦음 없음)
     return notice
@@ -232,9 +261,9 @@ def _notice_row(row: dict[str, Any], day: datetime.date, today: datetime.date) -
 def production_home_days(
     rows: list[dict[str, Any]], today: datetime.date | None = None, selected: Any = None, *, past_hidden: int = 0,
     focus_order: int | None = None, pre_rows: list[dict[str, Any]] | None = None,
-    cancel_rows: list[dict[str, Any]] | None = None,
+    cancel_rows: list[dict[str, Any]] | None = None, out_rows: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """탭 "날짜"(안 3, 사용자 11-10 "3안으로"): 왼쪽 2주 띠(출고일마다 막대 + 도면 글 + 만들 것/전체 · 상차 N 포함 · 시공 N) + 오른쪽 고른 날.
+    """탭 "날짜"(안 3, 사용자 11-10 "3안으로"): 왼쪽 2주 띠(출고일마다 막대 + 도면 글 + 만들 것/전체 · 상차 N 포함 · 별도 N) + 오른쪽 고른 날.
 
     주문은 출고일(:mod:`foms.services.production.ship_dates` — 출고 화면과 같은 날 · 지방 상차 예정일, 사장님 2026-11-25)로 놓는다:
     내일 이후 출고일마다 그 날 줄에(시공일이 여럿이면 남은 날마다 — 그 뒤 장에는 한 번, 장마다 그 날로 판정 · 표시), 남은 날이 없으면 가장 늦은 지난 날
@@ -253,7 +282,12 @@ def production_home_days(
     마감 경고(장 머리 빨강 · 기다림 머리 '마감 … 지났어요')에서는 뺀다(사장님 2026-12-01 답 110 "실측 전 줄은 빨강에서 빼기").
 
     상차일에 놓인 지방 주문(``ship_dates`` — 상차일이 지났어도)의 다른 시공일 장(그날 장만)에는 '시공만' 알림 줄(:func:`_notice_row`,
-    장의 ``notice_rows``) — '출고'가 아니라 따로 '시공 N'으로 센다(사장님 2026-12-01), 만들 것 · 막대 · 도면 x/n · 카드에는 안 든다.
+    장의 ``notice_rows``) — '출고'가 아니라 따로 '별도 N'으로 센다(사장님 2026-12-01 '시공 N' → 2026-12-03 답 "별도로 합치기"), 만들 것 ·
+    막대 · 도면 x/n · 카드에는 안 든다.
+
+    ``out_rows`` = 공정을 시작하기 전인 외주 시공 주문(``separate_rows.split_separate`` 가 행에서 뺀 것, 설계서 2026-12-03-separate-install-count
+    §9.2 · 답 §12-10 "시작 전에만 빼기") — 그 시공일 장(그날 장만)에 같은 '시공만' 묶음의 외주 알림 줄(:func:`_out_notice_row`, 답 §12-12).
+    외주 시공 주문의 "실측 전" 줄(``pre_rows`` 의 ``sep_out``)도 기다림 칸 대신 같은 알림 줄로 선다(§9.3).
 
     ``cancel_rows`` = 생산으로 넘어온 뒤 취소된 주문(:mod:`foms.services.production.cancel_rows`, 사장님 2026-12-01 "가.") — 취소 전 놓였을
     장마다(같은 :func:`pane_slots`, 여러 날 장 · 출고일 없음 장 포함) 맨 아래 '취소' 묶음(장의 ``cancel_rows``) + 띠 숫자 아래 '취소 N'.
@@ -267,14 +301,19 @@ def production_home_days(
     for row in rows:
         for key, day in pane_slots(row, today):
             placed.setdefault(key, []).append((day or datetime.date.min, _pane_row(row, day, today)))
-    for row in pre_rows or []:
+    pre = [row for row in pre_rows or [] if not row.get('sep_out')]  # 외주 시공 주문의 "실측 전" 줄은 아래 외주 알림 줄로(§9.3)
+    for row in pre:
         for key, day in pane_slots(row, today):
             if day is not None and key == day.isoformat():  # 그날 장만(여러 날 장 · 출고일 없음 장에는 안 선다)
                 placed.setdefault(key, []).append((day, _pane_row(row, day, today)))
-    for row in [*rows, *(pre_rows or [])]:  # '시공만' 알림 줄 — 그날 장만(지난 7일 · 그 뒤 장에는 안 선다)
+    for row in [*rows, *pre]:  # '시공만' 알림 줄 — 그날 장만(지난 7일 · 그 뒤 장에는 안 선다)
         for day in row.get('build_only_days') or ():
             if pane_key(day, today) == day.isoformat():
                 placed.setdefault(day.isoformat(), []).append((day, _notice_row(row, day, today)))
+    for row in [*(out_rows or []), *(r for r in pre_rows or [] if r.get('sep_out'))]:  # 외주 알림 줄 — 그 시공일 장(그날 장만)
+        for day in row.get('ship_days') or ():
+            if pane_key(day, today) == day.isoformat():
+                placed.setdefault(day.isoformat(), []).append((day, _out_notice_row(row, day, today)))
     gone: dict[str, list[dict[str, Any]]] = {}
     for row in cancel_rows or []:  # 취소 줄 — 취소 전 놓였을 장마다(최근 취소 먼저, 숫자 밖)
         for key, day in pane_slots(row, today):

@@ -166,6 +166,15 @@ def _worker_names(sd: dict[str, Any]) -> list[str]:
     return names
 
 
+def names_hit(sd: Any, sep_map: dict[str, str]) -> bool:
+    """시공자 칸에 별도 상자 이름이 하나라도 있나 — 판정 전 빠른 거르기(없고 지방 상차도 아니면 :func:`judge` 는 '지금 그대로').
+
+    생산 탭(``foms/services/production/separate_rows.py``)이 행 수백 개를 다 판정하지 않으려고 쓴다(쿼리 0).
+    """
+    data = sd if isinstance(sd, dict) else {}
+    return bool(sep_map) and any(_normalize_worker_name(n) in sep_map for n in _worker_names(data))
+
+
 def _marked_uids(sd: dict[str, Any]) -> set[str]:
     """``structured_data.shipment.separate_items``(품목 uid 목록) — 읽기만(저장 길 = ``shipment.writer.normalize_separate_items``)."""
     shipment = sd.get('shipment') if isinstance(sd.get('shipment'), dict) else {}
@@ -405,5 +414,5 @@ def as_row_view(view: SeparateView) -> SeparateView:
 
 __all__ = [
     'KIND_LABELS', 'SEPARATE_KIND_LOAD', 'SeparateView', 'as_row_view', 'judge', 'judge_order', 'judge_order_span',
-    'judge_span', 'known_names', 'load_mark_text', 'separate_map', 'sheet_item_marks',
+    'judge_span', 'known_names', 'load_mark_text', 'names_hit', 'separate_map', 'sheet_item_marks',
 ]

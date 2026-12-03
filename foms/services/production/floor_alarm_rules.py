@@ -36,6 +36,7 @@ from foms.services.production.floor_alarm_reads import (
 )
 from foms.services.production.order_card import alarm_numbers
 from foms.services.production.part_constants import PRODUCTION_PART_LABELS
+from foms.services.production.separate_rows import unmade_outsource
 from foms.services.production.ship_dates import due_day, kind_word, order_ship_dates
 from foms.services.production.steps import step_done_map
 
@@ -253,6 +254,10 @@ def _date_changed(c: _Case) -> None:
     today = c.reads.today
     near = any(0 <= (day - today).days <= DATE_NEAR_DAYS for day, _kind in order_ship_dates(c.order))
     if read_main_stage(c.order) != STAGE_PRODUCTION or not near or T.pulled_forward(c.m.get("detail"), today) is False:
+        return
+    # 별도 시공 ④(설계서 2026-12-03-separate-install-count §9.3) — 공정을 시작하기 전인 외주 시공 주문은 생산 탭에 없다(답 §12-10 "시작 전에만
+    # 빼기"). 시공자 칸이 비면 쿼리 0, 아니면 저장된 출고 설정 읽기 1(외주 시공 주문일 때만 지금 회차 읽기 1 더).
+    if unmade_outsource(c.reads.db, c.order):
         return
     left = [part for part, done in step_done_map(c.sd).items() if not done]
     for uid in c.lead_ids(present_factories(c.sd)):

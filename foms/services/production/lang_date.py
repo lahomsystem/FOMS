@@ -28,7 +28,7 @@ from foms.services.production.lang import EN, t
 from foms.services.production.part_holders import attach_part_holders
 from foms.services.production.pc_view import late_of
 from foms.services.production.ship_dates import PANE_NONE
-from foms.services.production_home_days import bucket_words, ship_head_text
+from foms.services.production_home_days import bucket_words, ship_head_parts, ship_head_text
 from foms.services.production_home_read_model import production_home_day, production_home_day_plain
 
 #: 장 안 줄 묶음(그리는 차례와 상관없이 모두).
@@ -66,7 +66,8 @@ def localize_bucket(bucket: dict[str, Any], today: datetime.date) -> None:
     bucket.update(label=words['label'], sub=words['sub'], title=words['title'])
     if bucket.get('note'):
         bucket['note'] = words['note']
-    bucket['ship_head'] = ship_head_text(bucket['ship'], bucket['load'], bucket['build'], EN)
+    bucket['ship_head'] = ship_head_text(bucket['ship'], bucket['load'], bucket['sep'], EN)
+    bucket['ship_head_parts'] = ship_head_parts(bucket['ship'], bucket['load'], bucket['sep'], EN)
     rows = [r for group in ('wait_rows', 'make_rows', 'elsewhere_rows', 'done_rows') for r in bucket.get(group) or []]
     bucket['arrival'] = arrival_line(rows, today, EN)
     if bucket.get('wait_head'):

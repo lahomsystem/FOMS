@@ -27,6 +27,7 @@ from foms.services.production.drawing_arrival import arrival_line, attach_drawin
 from foms.services.production.home_scope import production_home_mine_only
 from foms.services.production.lang import EN, KO, t
 from foms.services.production.part_card_state import order_block
+from foms.services.production.separate_rows import split_separate
 from foms.services.production.ship_dates import (
     PAST_DAYS, PRE_MEASURE_STAGES, SHIP_LOAD, live_condition, loading_day, pre_measure_condition, row_due, ship_fields,
 )
@@ -398,9 +399,11 @@ def build_production_home_rows(
 
 
 def build_production_home(
-    db: Any, user: Any, *, partner_org: str = '', today: datetime.date | None = None, pre_orders: list[Any] | None = None
+    db: Any, user: Any, *, partner_org: str = '', today: datetime.date | None = None, pre_orders: list[Any] | None = None,
+    outsource_rows: list[dict[str, Any]] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, int]]:
     """첫 화면 행 + 통계 ``{'past_hidden', 'total'}``(total = 캡과 무관한 실제 총계). 쿼리 4회 + run(id · 시작 시각) 1회.
+    공정을 시작하기 전인 외주 시공 주문은 행 밖 — ``outsource_rows`` 에만(별도 시공 ④, ``production.separate_rows``).
 
     출고일(:mod:`foms.services.production.ship_dates`)이 ``PRODUCTION_HOME_PAST_DAYS`` 안이거나 앞날·미정일 수 있는 주문은
     **전부** 읽는다(일거리 — :func:`~foms.services.production.ship_dates.live_condition`: 납작 열이 오래됐어도 다른 시공일 ·
@@ -488,6 +491,8 @@ def build_production_home(
                 row.get('address'), row.get('phone'), big,
             ) if part
         ).lower()
+    kept = split_separate(rows, by_id, outsource_rows)  # 별도 시공 칸 · 시작 전 외주 시공 주문은 행 밖(§12-10) — 판정 쿼리 0, 설정은 요청 캐시
+    stats['total'], rows = stats['total'] - (len(rows) - len(kept)), kept  # '전체 N건'도 뺀 만큼(지난 수 past_hidden 은 SQL 그대로)
     # 기다림 행의 도면 마감 · 막힌 까닭 · 담당(설계서 2026-11-22-production-drawing-arrival-upgrade §8) — 같은 행에서, 쿼리 0
     attach_drawing_arrival(rows, today)
     return rows, stats

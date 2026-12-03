@@ -8,6 +8,8 @@
 * 한 번만: 그 칸이 시작된 뒤 만든 이 종류 알림 줄이 있으면 이미 보낸 것이다(새 표 없음 — 쿼리 1). 이 프로세스가 끝냈다고 아는 칸은
   다시 묻지 않는다(쿼리 0) — 자기가 방금 만든 줄은 커밋이 실패할 수 있어 기억하지 않고, 다음 바퀴가 줄을 읽어 기억한다.
 * 쿼리: 스위치 꺼짐 · 칸 전 · 끝낸 칸 = 0. 칸의 첫 바퀴 = 보냈나 찾기 1 + 주문 읽기 1 + 반장 읽기 1(+ 받는 사람마다 넣기 3).
+  오늘 나가는 주문 가운데 공정을 시작하기 전이고 시공자 이름이 든 것이 있으면 출고 설정 읽기 1 더(별도 시공 ④ — 외주 시공 주문 거르기,
+  워커라 요청 캐시가 없다).
 * 커밋 · 배달은 부르는 쪽이 한다(:func:`run` → 커밋 → :func:`deliver`). 스위치 · 받는 사람 문 · 줄 만들기는 알람 모듈 것을 그대로 쓴다.
 """
 
@@ -16,14 +18,17 @@ from __future__ import annotations
 import datetime
 from typing import Any, Optional
 
+from sqlalchemy import exists
+
 from foms.services.datetime_kst import now_kst, to_utc_naive
 from foms.services.orders.drawing_factory import factory_made, present_factories
 from foms.services.production import floor_alarm
 from foms.services.production import floor_alarm_rules as rules
 from foms.services.production import floor_alarm_text as T
 from foms.services.production.factory_constants import DEFAULT_FACTORY, account_production_factory
+from foms.services.production.separate_rows import has_workers, is_outsource_order, stored_sep_map
 from foms.services.production.ship_dates import order_ship_dates, window_condition
-from models import Notification, Order
+from models import Notification, Order, ProductionRun
 
 #: 띠를 내는 한국 시각 칸(시) — 사장님 답 2차 4 "오전 9시 · 오후 1시 두 번".
 SLOT_HOURS: tuple[int, ...] = (9, 13)
@@ -51,15 +56,24 @@ def _customer(order: Any) -> str:
 
 
 def due_by_factory(db: Any, today: datetime.date) -> dict[int, list[str]]:
-    """공장 → 오늘 나가는데 아직 안 끝난 주문의 고객 이름들(주문 번호 순) — 쿼리 1."""
+    """공장 → 오늘 나가는데 아직 안 끝난 주문의 고객 이름들(주문 번호 순) — 쿼리 1(+ 시작 전 주문에 시공자 이름이 있으면 출고 설정 읽기 1).
+
+    공정을 시작하기 전인 외주 시공 주문은 뺀다(설계서 2026-12-03-separate-install-count §9.3 — 우리 공장에서 안 만드니 늘 울린다, 답 §12-10
+    "시작 전에만 빼기" — 시작한 주문은 생산 탭 '만들 것'에 남으니 그대로 센다). 시작 여부(지금 회차)는 같은 쿼리의 EXISTS 칸으로 읽는다.
+    """
     day = today.isoformat()
-    orders = (db.query(Order)
-              .filter(Order.active_filter(), Order.is_erp_order.is_(True), Order.erp_stage_code.in_(_PRODUCTION_STAGE_CODES),
-                      window_condition(day, day))
-              .order_by(Order.id.asc()).all())
+    started = exists().where(ProductionRun.order_id == Order.id, ProductionRun.is_current.is_(True))
+    found = (db.query(Order, started)
+             .filter(Order.active_filter(), Order.is_erp_order.is_(True), Order.erp_stage_code.in_(_PRODUCTION_STAGE_CODES),
+                     window_condition(day, day))
+             .order_by(Order.id.asc()).all())
+    due = [(order, bool(has_run)) for order, has_run in found
+           if today in [ship_day for ship_day, _kind in order_ship_dates(order)]]
+    maybe = [order for order, has_run in due if not has_run and has_workers(order.structured_data)]
+    sep_map = stored_sep_map(db) if maybe else {}  # 시공자 이름이 든 시작 전 주문이 있을 때만 출고 설정 읽기 1(쓰기 없음)
     out: dict[int, list[str]] = {}
-    for order in orders:
-        if today not in [ship_day for ship_day, _kind in order_ship_dates(order)]:
+    for order, has_run in due:
+        if not has_run and is_outsource_order(order, sep_map):
             continue
         sd = order.structured_data if isinstance(order.structured_data, dict) else {}
         for factory in present_factories(sd) or (DEFAULT_FACTORY,):

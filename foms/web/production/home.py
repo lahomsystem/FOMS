@@ -354,8 +354,9 @@ def erp_production_home():
     lang = bind_production_lang(user, pc=flags['pc_view'])  # 영어 보기(설계서 2026-12-03 — 계정 언어 · 스위치, PC 는 늘 한글)
     # 협력사 거르기(헤더 메뉴 · 쿠키)를 보드와 같이 먹는다(설계서 2026-11-21-production-pc-viewer §9-11).
     partner_org = partner_filter_value(request)
-    pre_orders: list = []  # 같은 쿼리에 실린 실측 단계 주문(답 61) — 행 밖
-    rows, stats = build_production_home(db, user, partner_org=partner_org, pre_orders=pre_orders)
+    # 같은 쿼리에 실린 실측 단계 주문(답 61) · 시작 전 외주 시공 주문(별도 시공 ④ — 그 시공일 장 알림 줄, 답 §12-10) — 행 밖
+    pre_orders, out_rows = [], []
+    rows, stats = build_production_home(db, user, partner_org=partner_org, pre_orders=pre_orders, outsource_rows=out_rows)
     if request.args.get('view') == COUNTS_VIEW:
         return _counts_response(db, user, rows, partner_org, door)  # 위 탭 숫자만(도면 카드 쓰기 뒤 parts-fresh.js) — 그리기 없음
     today = get_today_kst()
@@ -374,7 +375,7 @@ def erp_production_home():
     gone = production_tombstone_orders(db, user, production_home_mine_only(user), partner_org) if not day_view or tab == 'date' else []
     # 띠 숫자는 모든 날을 같은 행에서 센다(쿼리 없음). 그리는 장은 고른 날 하나뿐 — 나머지 날은 누를 때 조각으로(11-14).
     # 주소 order= (옛 focus_order=)는 그 주문의 날 장을 고르고 줄에 테두리를 친다(바로가기 · 알림 · 검색, §9-10).
-    days = (production_home_days(rows, today, request.args.get('day'), past_hidden=past_hidden, pre_rows=pre,
+    days = (production_home_days(rows, today, request.args.get('day'), past_hidden=past_hidden, pre_rows=pre, out_rows=out_rows,
                                  cancel_rows=cancel_rows(gone, today, pc=flags['pc_view'], lang=lang),
                                  focus_order=parse_step_order(request.args.get('order') or request.args.get('focus_order')))
             if tab in ('date', 'parts') else None)
