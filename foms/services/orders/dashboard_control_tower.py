@@ -36,6 +36,9 @@ from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.erp_permissions import build_mine_sql_filter, mine_membership_clause
 from foms.services.measurement_time import measurement_glance_time_key
 from foms.services.orders.calendar_company_load import company_load
+from foms.services.erp_shipment_settings import load_erp_shipment_settings
+from foms.services.shipment.separate_day_counts import construction_counts_ours
+from foms.services.shipment.separate_install import separate_map
 from foms.services.orders.calendar_amount_colors import DEFAULT_COLORS, load_colors, tone_for
 from foms.services.orders.calendar_month_photos import month_photo
 from foms.services.partners.schedule_request import (
@@ -605,13 +608,17 @@ def _company_load(db: Any, current_user: Any, today: datetime.date, first: datet
 
     프리랜서 달력은 내 주문만 세서 그날 회사가 얼마나 찼는지 모른다 — 시공일 잡을 때 참고하게 협력사 달력처럼
     숫자만 싣는다(사장님 2026-12-02). 건수 모집단은 협력사 달력과 같다(사람 거르기 없는 타워 base).
+    건수 · 남은 자수 · 시공자에서 별도 시공을 뺀다(사장님 2026-12-03 답 "달력 둘만 빼기" — 출고 화면과 같은 판정).
+    칸의 '내 것' 숫자(실측 · 시공)는 모바일 홈 달력 셈 그대로다.
     """
     if not is_list_freelancer(current_user):
         return None
     last = _shift_month(first, 1) - datetime.timedelta(days=1)
     dates = [(first + datetime.timedelta(days=i)).isoformat() for i in range(last.day)]
     everyone = db.query(Order).filter(Order.dashboard_active_filter(days=60), Order.is_erp_order.is_(True))
-    return company_load(db, _day_counts(everyone, dates)[1], first, last, today)
+    settings = load_erp_shipment_settings()
+    counts = construction_counts_ours(everyone, dates, separate_map(settings))
+    return company_load(db, counts, first, last, today, settings)
 
 
 def _weather_window(db: Any, first: datetime.date) -> dict[str, Any]:

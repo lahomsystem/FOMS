@@ -280,6 +280,15 @@ def _by_loading() -> Any:
     return and_(Order.is_regional.is_(True), shape, or_(first_build.is_(None), loading <= first_build))
 
 
+def on_loading_condition() -> Any:
+    """:func:`on_loading` 의 SQL(공개 이름, :func:`_by_loading` 그대로) — 상차일에 놓인 지방 주문.
+
+    출고 밖 달력 건수(``foms/services/shipment/separate_day_counts.py``)가 별도 시공 '지방 상차'(그 주문의 시공일 전부)를
+    시공 수를 세는 같은 SQL 문 안에서 뺄 때 쓴다. NULL 이 되지 않으니 ``not_()`` 이 정확한 나머지다.
+    """
+    return _by_loading()
+
+
 def live_condition(cutoff: str) -> Any:
     """첫 화면이 **다** 읽는 주문 — 출고일이 ``cutoff``('YYYY-MM-DD') 뒤일 수 있는 주문(캡 · 경계는 납작 열만 보면 틀린다).
 
@@ -351,7 +360,7 @@ def kind_word(kind: Any) -> str:
 __all__ = [
     'PAST_DAYS', 'PRE_MEASURE_STAGES', 'STRIP_DAYS', 'pre_measure_condition', 'SHIP_BUILD', 'SHIP_LOAD', 'SHIP_WISH', 'build_day',
     'build_only_days', 'due_day', 'kind_word', 'live_condition',
-    'loaded_build_days', 'loading_day', 'on_loading',
+    'loaded_build_days', 'loading_day', 'on_loading', 'on_loading_condition',
     'order_ship_dates', 'pane_key', 'pane_slots', 'placed_days', 'row_due', 'row_ship_days', 'ship_dates', 'ship_fields',
     'WISH_HEAD', 'window_condition', 'wish_text',
 ]

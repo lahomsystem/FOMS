@@ -2,8 +2,10 @@
 
 협력사 담당자가 시공이 몰린 날을 보고 희망 시공일을 고르게 한다. 스펙 docs/specs/2026-10-19-partner-foms-mode_SPEC.md §18.4.
 
-* 건수 = 우리 회사 전체 시공 건수(숫자만 — 고객 · 주소 · 다른 협력사 이름은 싣지 않는다). 모집단 · 셈은 우리 모바일 홈
-  달력과 같다(``dashboard_control_tower._day_counts`` — 최근 60일 활성 ERP 주문의 ``order_schedule_dates`` 시공).
+* 건수 = 우리 회사 전체 시공 건수(숫자만 — 고객 · 주소 · 다른 협력사 이름은 싣지 않는다). 모집단은 우리 모바일 홈
+  달력과 같다(최근 60일 활성 ERP 주문의 ``order_schedule_dates`` 시공 + 확정 대기 희망일). 다만 별도 시공(우리 시공팀이
+  가지 않는 시공 — 지방 상차 · 협력사 지방 시공 · 외주 시공)은 뺀다(사장님 2026-12-03 답 "달력 둘만 빼기", 출고 화면과 같은
+  판정 — ``shipment/separate_day_counts``). 모바일 홈 달력은 지금처럼 다 센다.
 * 날씨 = 우리 달력과 같은 하루 날씨 · 기온 · 주마다 '시간 줄' 띠(사용자 요청 2026-10-21).
 * 금액 = 그 협력사 주문의 출고가만(``_construction_amounts`` — 여러 날 시공은 날짜 수로 나눈다). 우리 전체 매출은 싣지 않는다.
 * 내 회사 주문 = 칸마다 따로 세고, 날짜를 누르면 그날 내 회사 주문 목록이 뜬다(우리 모바일 홈처럼 — 사용자 2026-10-30,
@@ -16,11 +18,11 @@ from typing import Any
 
 from foms.services.common.business_calendar import get_holidays_kr
 from foms.services.datetime_kst import get_today_kst
+from foms.services.erp_shipment_settings import load_erp_shipment_settings
 from foms.services.partners.calendar_day_orders import own_orders_by_day
 from foms.services.orders.calendar_month_photos import month_photo
 from foms.services.orders.dashboard_control_tower import (
     _construction_amounts,
-    _day_counts,
     _man_label,
     _month_first,
     _month_gap,
@@ -29,6 +31,8 @@ from foms.services.orders.dashboard_control_tower import (
     _weather_legend,
     _weather_window,
 )
+from foms.services.shipment.separate_day_counts import construction_counts_ours
+from foms.services.shipment.separate_install import separate_map
 from models import Order
 
 # 협력사 달력이 넘겨 볼 수 있는 달(이번 달 기준 앞뒤).
@@ -67,7 +71,8 @@ def partner_construction_calendar(db, org_id: int, month: str | None = None,
     last = next_first - datetime.timedelta(days=1)
     dates = [(first + datetime.timedelta(days=i)).isoformat() for i in range(last.day)]
     base = _base(db)
-    _measure, cons_by, _as = _day_counts(base, dates)
+    # 시공 건수만 쓴다(실측 · AS 수는 이 달력에 없다) — 별도 시공은 뺀 수.
+    cons_by = construction_counts_ours(base, dates, separate_map(load_erp_shipment_settings()))
     own_base = base.filter(Order.partner_org_id == org_id)
     amount_by, month_amount = _construction_amounts(own_base, dates)
     day_orders = own_orders_by_day(own_base, dates)
