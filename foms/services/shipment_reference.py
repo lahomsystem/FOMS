@@ -13,6 +13,8 @@ lock(If-Match/version) + collection receipt/idempotency + audit(SecurityLog)를 
 * ``measurement_managers``   — 최대 100개, ``{name:1..100, phone:0..50, sort_order:int 0..9999}``
 * ``site_extra``             — 최대 100개, trim string 1..500
 * ``construction_workers``   — 최대 100개, ``{name:1..200, capacity:int>=0, off_dates:[str]}``
+* ``separate_installers``    — 최대 50개, ``{name:1..200, kind:"partner"|"outsource"}`` (별도 시공 — key 가 있을 때만
+  바꾼다. 시공자 목록과 같은 이름은 422 "이미 시공자에 있는 이름이에요")
 
 중복 normalized entry 는 422. old ``drawing_manager``(문자열 리스트) + ``drawing_manager_en``
 (dict)는 한 object array(``drawing_managers``)로 **safe backfill**(무손실).
@@ -40,7 +42,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.erp_shipment_settings import DEFAULT_ERP_WORKER_CAPACITY
+from foms.services.erp_shipment_settings import (
+    DEFAULT_ERP_WORKER_CAPACITY,
+    SEPARATE_INSTALLER_KINDS,
+    normalize_erp_shipment_workers,
+    normalize_separate_installers,
+)
 from models import SecurityLog, SystemSetting, SystemSettingReceipt
 
 #: AUTH-01 정책 식별자(STAFF+SHIPMENT 또는 ADMIN/MANAGER). route manifest·UI 은닉·핸들러 공유.
@@ -58,6 +65,7 @@ _ALLOWED_FIELDS = frozenset(
         "site_extra",
         "construction_workers",
         "as_technicians",
+        "separate_installers",
     }
 )
 
@@ -69,6 +77,10 @@ _MAX_SITE_EXTRA = 100
 _MAX_AS_TECHNICIANS = 100
 _MAX_CONSTRUCTION_WORKERS = 100
 _MAX_WORKER_NAME_LEN = 200
+#: 별도 시공(이름 + 종류 — 우리 시공팀이 안 가는 시공. 설계서 2026-12-03-separate-install-count §5).
+_MAX_SEPARATE_INSTALLERS = 50
+#: 시공자 목록과 별도 시공 상자에 같은 이름(사장님 2026-12-03 답 "저장할 때 막기", 글 그대로).
+SEPARATE_OVERLAP_MESSAGE = "이미 시공자에 있는 이름이에요"
 
 # idempotency replay window(커밋+24시간). purge 는 향후 retention CLI 소관.
 IDEMPOTENCY_REPLAY_WINDOW = datetime.timedelta(hours=24)
@@ -317,6 +329,77 @@ def _validate_construction_workers(raw: Any) -> list[dict[str, Any]]:
     return out
 
 
+def _validate_separate_installers(raw: Any) -> list[dict[str, str]]:
+    """별도 시공 상자 검증: 최대 50, ``{name:1..200, kind:"partner"|"outsource"}``, 정규화 이름 중복 422.
+
+    저장 형태는 읽기 :func:`~foms.services.erp_shipment_settings.normalize_separate_installers` 가 그대로 받는 꼴이다.
+    이름이 빈 줄은 버린다(다른 목록과 같은 관용). 이름 견주기는 출고 화면 시공자 견주기와 같다(앞뒤 공백 빼고 소문자).
+
+    Args:
+        raw: request 의 ``separate_installers`` 값(``[{name, kind}]``).
+
+    Returns:
+        canonical ``[{"name": str, "kind": str}]``(순서 유지, 이름은 앞뒤 공백만 뺀 글자 그대로).
+
+    Raises:
+        ShipmentReferenceSchemaError: 목록 아님 · 개수 초과 · 줄이 객체 아님 · 이름 길이 초과 · 종류가 둘 밖(400).
+        ShipmentReferenceDuplicateError: 정규화 이름 중복(422).
+    """
+    if not isinstance(raw, list):
+        raise ShipmentReferenceSchemaError("별도 시공 목록을 읽지 못했어요. 화면을 새로 고친 뒤 다시 저장해 주세요.")
+    if len(raw) > _MAX_SEPARATE_INSTALLERS:
+        raise ShipmentReferenceSchemaError(
+            f"별도 시공은 {_MAX_SEPARATE_INSTALLERS}개까지 넣을 수 있어요."
+        )
+    out: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for entry in raw:
+        if not isinstance(entry, dict):
+            raise ShipmentReferenceSchemaError("별도 시공 목록을 읽지 못했어요. 화면을 새로 고친 뒤 다시 저장해 주세요.")
+        name = str(entry.get("name") or "").strip()
+        if not name:
+            continue
+        if len(name) > _MAX_WORKER_NAME_LEN:
+            raise ShipmentReferenceSchemaError(
+                f"별도 시공 이름은 {_MAX_WORKER_NAME_LEN}자까지 쓸 수 있어요."
+            )
+        kind = entry.get("kind")
+        if kind not in SEPARATE_INSTALLER_KINDS:
+            raise ShipmentReferenceSchemaError("별도 시공 종류를 골라 주세요(협력사 지방 시공 · 외주 시공).")
+        if name.lower() in seen:
+            raise ShipmentReferenceDuplicateError(f"별도 시공에 같은 이름이 두 번 있어요: {name}")
+        seen.add(name.lower())
+        out.append({"name": name, "kind": kind})
+    return out
+
+
+def _check_separate_overlap(stored: Any, canonical: dict[str, Any]) -> None:
+    """시공자 목록과 별도 시공 상자에 같은 정규화 이름이 있으면 422(사장님 2026-12-03 답 "저장할 때 막기").
+
+    요청에 실린 쪽은 요청 값, 안 실린 쪽은 저장값과 견준다 — 별도 상자만 저장해도 · 시공자 목록만 저장해도 같은 글로
+    막는다. 두 칸 다 요청에 없으면 견주지 않는다(이 저장이 두 목록을 안 바꾼다).
+
+    Args:
+        stored: 잠근 ``SystemSetting.setting_value``(없으면 None).
+        canonical: :func:`validate_reference_payload` 결과.
+
+    Raises:
+        ShipmentReferenceDuplicateError: 겹치는 이름이 있음(422, 글 :data:`SEPARATE_OVERLAP_MESSAGE`).
+    """
+    if "construction_workers" not in canonical and "separate_installers" not in canonical:
+        return
+    saved = stored if isinstance(stored, dict) else {}
+    workers = canonical.get("construction_workers")
+    if workers is None:
+        workers = normalize_erp_shipment_workers(saved.get("construction_workers", []))
+    separates = canonical.get("separate_installers")
+    if separates is None:
+        separates = normalize_separate_installers(saved.get("separate_installers", []))
+    worker_norms = {str(w.get("name") or "").strip().lower() for w in workers}
+    if any(s["name"].strip().lower() in worker_norms for s in separates):
+        raise ShipmentReferenceDuplicateError(SEPARATE_OVERLAP_MESSAGE)
+
+
 def _coerce_worker_capacity(value: Any) -> int:
     """시공자 자수를 0 이상 정수로 강제한다(빈 값·비수·음수는 기본 자수).
 
@@ -415,6 +498,9 @@ def validate_reference_payload(payload: Any) -> dict[str, Any]:
             payload["as_technicians"],
             field="as_technicians", max_items=_MAX_AS_TECHNICIANS, max_len=200,
         )
+    # 별도 시공도 같은 규칙 — key 가 있을 때만 싣는다(없으면 기존 값 보존, 비우려면 빈 리스트).
+    if "separate_installers" in payload:
+        canonical["separate_installers"] = _validate_separate_installers(payload["separate_installers"])
     return canonical
 
 
@@ -455,6 +541,7 @@ def project_to_legacy_shape(raw: Any) -> dict[str, Any]:
         "measurement_manager": measurement,
         "construction_workers": data.get("construction_workers", []),
         "as_technicians": data.get("as_technicians", []),
+        "separate_installers": data.get("separate_installers", []),
         "site_extra": data.get("site_extra", []),
     }
 
@@ -554,6 +641,8 @@ def update_shipment_reference_lists(
         raise ShipmentReferencePreconditionError("If-Match(settings_version)가 필요합니다.")
     if if_match_version != current_version:
         raise ShipmentReferenceConflictError(current_version)
+    # 시공자 ↔ 별도 시공 겹침은 잠근 저장값과 견준다(요청에 한쪽만 실려도 막는다).
+    _check_separate_overlap(setting.setting_value if setting is not None else None, canonical)
 
     setting = _write_canonical(session, setting, canonical)
     setting.version = current_version + 1
@@ -627,6 +716,7 @@ def _write_canonical(
 __all__ = [
     "SHIPMENT_REFERENCE_POLICY_ID",
     "SHIPMENT_REFERENCE_SETTING_KEY",
+    "SEPARATE_OVERLAP_MESSAGE",
     "ShipmentReferenceError",
     "ShipmentReferenceSchemaError",
     "ShipmentReferenceDuplicateError",

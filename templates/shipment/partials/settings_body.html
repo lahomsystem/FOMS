@@ -8,7 +8,7 @@
     </div>
   </div>
   <p class="text-muted small mb-3">출고 대시보드에서 참조할 기준 목록(시공시간·도면담당자·실측담당자·현장주소·시공자)을 관리합니다.</p>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-shipment-worker-calendar.css') }}?v=20260731a">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-shipment-worker-calendar.css') }}?v=20261203a">
 
   <ul class="nav nav-tabs mb-3" id="shipmentSettingsTabs" role="tablist">
     <li class="nav-item" role="presentation">
@@ -150,6 +150,31 @@
             </div>
           </div>
         </div>
+        {# 별도 시공 — 우리 시공팀이 안 가는 시공(이름 + 종류). 이 이름을 시공자로 고른 주문은 출고 건수 · 남은 자수에서 빠진다
+           (설계서 docs/specs/2026-12-03-separate-install-count_SPEC.md §5). 지방 상차는 저절로 판정해 여기 없다. #}
+        <div class="col-12 col-lg-6 mb-4">
+          <div class="card shadow-sm">
+            <div class="card-header bg-white fw-bold"><i class="fas fa-handshake me-2"></i>별도 시공</div>
+            <div class="card-body">
+              <p class="text-muted small mb-1">우리 시공팀이 가지 않는 시공을 적어요. 여기 이름을 시공자로 고른 주문은 출고 건수와 남은 자수에서 빠지고 따로 모여요.</p>
+              <p class="small mb-2 sep-auto-note">지방 상차는 적지 않아도 돼요. 지방 주문에 상차 예정일이 있으면 저절로 별도 시공으로 들어가요.</p>
+              <ul id="list-separate_installers" class="list-group list-group-flush mb-2">
+                {% for v in (settings.separate_installers or []) %}
+                <li class="list-group-item d-flex gap-2 align-items-center px-0 separate-installer-row">
+                  <input type="text" class="form-control form-control-sm setting-input setting-sep-name" data-key="separate_installers" value="{{ v.name }}" placeholder="이름 (예: 행거 외주팀)" aria-label="별도 시공 이름">
+                  <fieldset class="sep-kind-choice">
+                    <legend class="visually-hidden">종류</legend>
+                    <label class="sep-kind" data-kind="partner"><input type="radio" name="sep-kind-{{ loop.index }}" value="partner"{% if v.kind == 'partner' %} checked{% endif %}>협력사 지방 시공</label>
+                    <label class="sep-kind" data-kind="outsource"><input type="radio" name="sep-kind-{{ loop.index }}" value="outsource"{% if v.kind == 'outsource' %} checked{% endif %}>외주 시공</label>
+                  </fieldset>
+                  <button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>
+                </li>
+                {% endfor %}
+              </ul>
+              <button type="button" class="btn btn-sm btn-outline-success btn-add-setting" data-key="separate_installers"><i class="fas fa-plus me-1"></i>추가</button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -241,7 +266,30 @@
         if (v && out.as_technicians.indexOf(v) === -1) out.as_technicians.push(v);
       });
     }
+    // 별도 시공도 같은 규칙 — 목록이 렌더됐을 때만 key 를 보낸다(종류 = 고른 단추 값).
+    var sepUl = document.getElementById('list-separate_installers');
+    if (sepUl) {
+      out.separate_installers = [];
+      sepUl.querySelectorAll('li').forEach(function(li) {
+        var nameInp = li.querySelector('.setting-sep-name');
+        var kindInp = li.querySelector('input[type="radio"]:checked');
+        var nameVal = nameInp ? nameInp.value.trim() : '';
+        if (nameVal) out.separate_installers.push({ name: nameVal, kind: kindInp ? kindInp.value : '' });
+      });
+    }
     return out;
+  }
+
+  var sepSeq = 0;
+  function separateRowHtml() {
+    sepSeq += 1;
+    var group = 'sep-kind-new-' + sepSeq;
+    return '<input type="text" class="form-control form-control-sm setting-input setting-sep-name" data-key="separate_installers" value="" placeholder="이름 (예: 행거 외주팀)" aria-label="별도 시공 이름">' +
+      '<fieldset class="sep-kind-choice"><legend class="visually-hidden">종류</legend>' +
+      '<label class="sep-kind" data-kind="partner"><input type="radio" name="' + group + '" value="partner">협력사 지방 시공</label>' +
+      '<label class="sep-kind" data-kind="outsource"><input type="radio" name="' + group + '" value="outsource" checked>외주 시공</label>' +
+      '</fieldset>' +
+      '<button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>';
   }
 
   document.querySelectorAll('.btn-add-setting').forEach(function(btn) {
@@ -280,6 +328,9 @@
         li.innerHTML = '<input type="text" class="form-control form-control-sm setting-input setting-dm-name" data-key="drawing_manager" value="" placeholder="도면담당자">' +
           '<input type="text" class="form-control form-control-sm setting-dm-en" value="" placeholder="영문 이름 (DREW 표기)">' +
           '<button type="button" class="btn btn-sm btn-outline-danger btn-remove-setting" title="삭제">&times;</button>';
+      } else if (key === 'separate_installers') {
+        li.className = 'list-group-item d-flex gap-2 align-items-center px-0 separate-installer-row';
+        li.innerHTML = separateRowHtml();
       } else {
         li.className = 'list-group-item d-flex gap-2 align-items-center px-0';
         li.innerHTML = '<input type="text" class="form-control form-control-sm setting-input" data-key="' + key + '" value="" placeholder="' + (key === 'construction_time' ? '예: 10:00' : (key === 'as_technicians' ? 'AS 기사 이름' : '추가 주소')) + '">' +
