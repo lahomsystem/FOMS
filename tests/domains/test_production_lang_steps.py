@@ -2,7 +2,7 @@
 
 - 스위치 꺼짐: 계정 칸이 영어여도 '남은 공정' 탭 마크업이 한글 계정과 바이트까지 같다. 켬 + 한글 계정은 [한 | EN] 단추만 더해진다.
 - 영어 계정: 공정 탭 · 줄 · [<공정> 완료] 자리 막힘 칸 · '곧 올 것' · 오른쪽 판(색 · 앞 공정 · 다음 공정 · 그림 칸 · '끝내면 다음은')이
-  영어, 사람이 적은 글(손님 · 품목 · 색 · 영업 담당 · 보류 사유)만 한글. 판 하나 조각(view=panel)도 영어. PC 꼴은 한글(다음 조각).
+  영어, 사람이 적은 글(손님 · 품목 · 색 · 영업 담당 · 보류 사유)만 한글. 판 하나 조각(view=panel)도 영어. PC 꼴도 영어(답 257).
 - 서버 글: 판 자료(production_home_step_panel) · 막힘 칸(localize_block) · 다 만든 문장 꼴 맞추기(reply_text)는 언어를 받아 문장째, 한글은 예전과 같다.
 되돌리면 실패: 꺼짐에 새 마크업 · 영어 화면에 한글 남음 · 한글 판 글 바뀜. 이름은 모두 지어낸 값이다.
 """
@@ -70,12 +70,14 @@ def test_english_account_sees_english_steps_tab(client, seeded, monkeypatch):
     assert set(HANGUL.findall(text)) - STEP_HUMAN == set()
 
 
-def test_pc_steps_stay_korean_for_english_account(client, seeded, monkeypatch):
+def test_pc_steps_follow_the_account_language_too(client, seeded, monkeypatch):
+    """PC '남은 공정'도 계정 언어(사장님 답 257 — test_production_lang_pc)."""
     monkeypatch.setenv(lang.SWITCH_ENV, "on")
     lead, _ids = seeded
     korean = _norm(_get(client, lead, url=STEPS, cookies=PC))
     _set_lang(lead.id, "en")
-    assert _norm(_get(client, lead, url=STEPS, cookies=PC)) == korean  # PC 생산 화면은 다음 조각(답 257)
+    html = _get(client, lead, url=STEPS, cookies=PC)
+    assert _norm(html) != korean and "orders at Cutting" in html
 
 
 def _row(**kw):

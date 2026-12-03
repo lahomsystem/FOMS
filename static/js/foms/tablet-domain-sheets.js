@@ -104,7 +104,7 @@
   function holdLeadOnly(btn) {
     var text = "보류 중인 주문이에요. 반장에게 풀어 달라고 해 주세요.";
     var line = (btn.closest("[data-foms-prod-sheet-page]") || btn).querySelector("[data-foms-sheet-status]");
-    if (!line) return window.alert(text);
+    if (!line) return window.alert(PT(text));
     line.textContent = text;
     line.classList.remove("is-ok");
     line.classList.add("is-bad");
@@ -159,7 +159,7 @@
         // 관리자가 업무 게이트(단계 전제·승인)에 막혔으면 사유를 받아 한 번만 다시 보낸다(보류는 위에서 빠져 여기 오지 않는다).
         var ctl = window.FomsAdminOverride;
         if (!ctl || typeof ctl.retry !== "function") {
-          window.alert(data.message || "처리하지 못했어요");
+          window.alert(PT(data.message || "처리하지 못했어요")); // 생산 화면 영어 계정만 영어(PT — 다른 화면 · 한글은 그대로)
           return;
         }
         return ctl
@@ -179,12 +179,12 @@
               return;
             }
             var failed = (again && again.data) || data;
-            window.alert(failed.message || failed.error || "처리하지 못했어요");
+            window.alert(PT(failed.message || failed.error || "처리하지 못했어요"));
           });
       })
       .catch(function (err) {
         console.error("[foms-domain-sheets] 생산 전이 실패:", err);
-        window.alert("연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.");
+        window.alert(PT("연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요."));
       });
   }
 
@@ -220,7 +220,7 @@
   function openReasonSheetAndSubmit(orderId, path, opts, btn, extra) {
     if (!orderId) return;
     if (!window.FomsReasonSheet) {
-      window.alert("사유 입력 창을 불러오지 못했어요. 새로고침한 뒤 다시 시도해 주세요.");
+      window.alert(PT("사유 입력 창을 불러오지 못했어요. 새로고침한 뒤 다시 시도해 주세요."));
       return;
     }
     window.FomsReasonSheet.open({
@@ -292,7 +292,7 @@
       // 보류 사유도 공용 시트에서 받는다(window.prompt 금지). 시트는 비동기라 제출
       // 콜백에서 같은 요청을 이어 보낸다.
       if (!window.FomsReasonSheet) {
-        window.alert("사유 입력 창을 불러오지 못했어요. 새로고침한 뒤 다시 시도해 주세요.");
+        window.alert(PT("사유 입력 창을 불러오지 못했어요. 새로고침한 뒤 다시 시도해 주세요."));
         return;
       }
       window.FomsReasonSheet.open({
@@ -336,12 +336,12 @@
           if (window.FomsSheetRework) window.FomsSheetRework.done(orderId, "", active ? "hold" : "unhold");
           window.location.reload();
         } else {
-          window.alert((data && (data.error || data.message)) || "처리하지 못했어요");
+          window.alert(PT((data && (data.error || data.message)) || "처리하지 못했어요"));
         }
       })
       .catch(function (err) {
         console.error("[foms-domain-sheets] 생산 보류 토글 실패:", err);
-        window.alert("연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.");
+        window.alert(PT("연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요."));
       });
   }
 
@@ -394,12 +394,12 @@
           // 그 밖 화면(작업 시트 · 날짜 탭 줄)은 지금처럼 다시 읽는다.
           if (!removeInboxRow(inboxRow)) window.location.reload();
         } else {
-          window.alert((data && (data.error || data.message)) || "처리하지 못했어요");
+          window.alert(PT((data && (data.error || data.message)) || "처리하지 못했어요"));
         }
       })
       .catch(function (err) {
         console.error("[foms-domain-sheets] 변경 확인 실패:", err);
-        window.alert("연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.");
+        window.alert(PT("연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요."));
       });
   }
 
@@ -451,7 +451,7 @@
       })
       .catch(function (err) {
         console.error("[foms-domain-sheets] 출고 서랍 저장 실패:", err);
-        window.alert("연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.");
+        window.alert(PT("연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요."));
       });
   }
 

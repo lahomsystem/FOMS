@@ -3,9 +3,9 @@
 - 스위치 꺼짐: 계정 칸이 영어여도 작업 시트 마크업이 한글 계정과 바이트까지 같다. 켬 + 한글 계정도 같다(작업 시트에는 [한 | EN] 단추가 없다).
 - 영어 계정 · 태블릿: 머리 줄 · 도면 칸 · 공정 칸(보기 줄 · 칸 옆 글) · 바뀐 것 · 만들 것 · 고객 칸 · 아래 단추 줄이 영어, 사람이 적은 글(손님 · 품목 ·
   규격 · 보류 사유 · 주소)만 한글. 몸통에 lang="en" · 스크립트 표 JSON 하나. 저장되는 사유 값(data-foms-sheet-defect-reason)은 한글 그대로.
-- PC 꼴 작업 시트 · 인쇄지는 영어 계정이어도 한글(답 257 — PC 는 다음 조각).
+- PC 꼴 작업 시트도 영어(답 257 — PC 조각). 인쇄지는 영어 계정이어도 한글(§2-3).
 - 서버 글(lang_sheet.line_words): 공정 보기 줄 · 칸 옆 글의 우리가 정한 조각만 영어, 이름 · 때는 그대로.
-되돌리면 실패: 꺼짐에 새 마크업 · 영어 시트에 한글 남음 · PC 시트가 영어. 이름은 모두 지어낸 값이다.
+되돌리면 실패: 꺼짐에 새 마크업 · 영어 시트에 한글 남음 · 인쇄지가 영어. 이름은 모두 지어낸 값이다.
 """
 from __future__ import annotations
 
@@ -61,13 +61,13 @@ def test_english_account_sees_english_tablet_sheet(client, seeded, monkeypatch):
     assert _visible(html) == set()
 
 
-def test_pc_sheet_and_print_stay_korean_for_english_account(client, seeded, monkeypatch):
+def test_pc_sheet_is_english_and_print_stays_korean_for_english_account(client, seeded, monkeypatch):
     monkeypatch.setenv(lang.SWITCH_ENV, "on")
     lead, ids = seeded
-    pc = _norm(_get(client, lead, url=_url(ids), cookies=PC))
     printed = _norm(_get(client, lead, url=f"/erp/production/print/{ids['hold']}"))
     _set_lang(lead.id, "en")
-    assert _norm(_get(client, lead, url=_url(ids), cookies=PC)) == pc
+    pc = _get(client, lead, url=_url(ids), cookies=PC)
+    assert 'lang="en"' in pc and 'data-foms-pc-due>Install ' in pc  # PC 로 연 작업 시트도 영어(답 257 — 남은 한글 0 은 test_production_lang_pc)
     assert _norm(_get(client, lead, url=f"/erp/production/print/{ids['hold']}")) == printed  # 종이 작업지시서는 한글(§2-3)
 
 
@@ -99,3 +99,40 @@ def test_no_install_date_reads_install_not_set(client, seeded, monkeypatch):
     html = _get(client, lead, url=f"/erp/production/sheet/{oid}")
     assert "Install: not set" in html and "Install To do" not in html
     assert lang.t("시공일 없음", "en") == "Install: not set" and lang.t("미정", "en") == "To do"  # 다른 '미정'은 To do 그대로
+
+
+#: 태블릿에 남았던 한글 둘 — 연결이 끊겼을 때 · 서버 글이 없을 때 경고 창 기본 글(tablet-domain-sheets.js) · [수정 제작] 고르기 창의
+#: 안내 줄(sheet-rework.js 가 고른 칸으로 이어 붙여 사유 창에 싣는다 — 몸통 밖이라 화면 글 바꾸기가 못 본다).
+LEFTOVER = [
+    ("연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.", "Connection lost. Tap again once you are back online."),
+    ("처리하지 못했어요", "Could not save. Try again."),
+    ("사유 입력 창을 불러오지 못했어요. 새로고침한 뒤 다시 시도해 주세요.", "Could not open the reason box. Refresh and try again."),
+    ("재단 · 엣지를 다시 해요. 그 공정만 미완료로 돌아가요.", "Redo Cutting · Edging. Only the chosen steps go back to not done."),
+    ("검수를 다시 해요. 그 공정만 미완료로 돌아가요.", "Redo Inspection. Only the chosen steps go back to not done."),
+    ("도면 2번(1장)을 다시 만들어요. 재단 · 엣지 · 조립 · 검수가 모두 미정으로 돌아가요.",
+     "Remake drawing 2 (1 drawing). Cutting · Edging · Assembly · Inspection all go back to To do."),
+    ("도면 1 · 3번(2장)을 다시 만들어요. 재단 · 엣지 · 조립 · 검수가 모두 미정으로 돌아가요.",
+     "Remake drawings 1 · 3 (2 drawings). Cutting · Edging · Assembly · Inspection all go back to To do."),
+]
+
+
+def test_tablet_warning_and_rework_lines_are_english_only_for_english_account():
+    """경고 창 · 수정 제작 안내 줄 — 영어 표가 있을 때(생산 화면 영어 계정)만 영어, 표가 없으면(한글 · 출고 화면) 한글 그대로."""
+    import json
+    from pathlib import Path
+
+    from tests.domains.test_production_lang_board import _node
+
+    cases = [ko for ko, _en in LEFTOVER]
+    assert [lang.tr_text(ko, "en") for ko in cases] == [en for _ko, en in LEFTOVER]
+    assert [lang.tr_text(ko, "ko") for ko in cases] == cases
+    assert _node(cases, json.dumps(lang.script_words("en"), ensure_ascii=False))["text"] == [en for _ko, en in LEFTOVER]  # 화면 스크립트도 같은 글
+    assert _node(cases, None)["text"] == cases  # 표 없음(한글 계정 · 출고 화면) = 그대로
+    root = Path(__file__).resolve().parents[2] / "static/js"
+    sheets = (root / "foms/tablet-domain-sheets.js").read_text(encoding="utf-8")
+    # 생산 경고 창 열하나는 표를 거치고, 출고 서랍 저장 둘(출고 화면 전용 — '권한이 없습니다.' · '오류: …')은 그대로
+    assert sheets.count("window.alert(") == 13 and sheets.count("window.alert(PT(") == 11
+    assert 'window.alert(data.message || "권한이 없습니다.");' in sheets
+    assert "L.on && L.on() && L.text ? L.text(s) : s" in sheets  # 영어 표가 켜졌을 때만
+    rework = (root / "production/foms-production-sheet-rework.js").read_text(encoding="utf-8")
+    assert rework.count("note: TX(") == 2 and "L && L.on && L.on() && L.text ? L.text(s) : s" in rework

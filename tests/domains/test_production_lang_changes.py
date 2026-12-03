@@ -3,7 +3,7 @@
 - 스위치 꺼짐: 계정 칸이 영어여도 두 탭 마크업이 한글 계정과 바이트까지 같다.
 - 영어 계정 '바뀐 것': 머리 · 바뀐 것 머리 글 · '누가 · 언제'(팀 짧은 이름 · n분 전) · 뒤 글의 우리가 정한 조각("Drawing 2 changed · Note:") ·
   [Mark as seen] · 묘비(취소된 주문) 글이 영어, 메모 본문 · 손님 · 바꾼 사람 이름 · 품목 · 주소는 적힌 그대로.
-- 영어 계정 '찾기': 보기 단추 · 찾기 칸 · 펼침 줄 · 묶음 건수 · 단계 글 · 바뀐 줄(누가 · 언제 포함)이 영어. PC 꼴은 한글(다음 조각).
+- 영어 계정 '찾기': 보기 단추 · 찾기 칸 · 펼침 줄 · 묶음 건수 · 단계 글 · 바뀐 줄(누가 · 언제 포함)이 영어. PC 꼴도 영어(답 257).
 - 뒤 글 바꾸기(detail_words): 메모 · 사유 머리 뒤는 손대지 않는다. 한글 '누가 · 언제' 글은 예전과 같다.
 되돌리면 실패: 꺼짐에 새 마크업 · 영어 탭에 한글 남음 · 메모 본문이 영어로 바뀜. 이름은 모두 지어낸 값이다.
 """
@@ -103,11 +103,13 @@ def test_english_account_sees_english_search_tab(client, world, monkeypatch):
     assert _visible(html) == set()
 
 
-def test_pc_changes_stay_korean_for_english_account(client, world, monkeypatch):
+def test_pc_changes_follow_the_account_language_too(client, world, monkeypatch):
+    """PC '바뀐 것'도 계정 언어(사장님 답 257 — test_production_lang_pc)."""
     monkeypatch.setenv(lang.SWITCH_ENV, "on")
     korean = _norm(_page(client, world, "changes", PC))
     _set_lang(world, "en")
-    assert _norm(_page(client, world, "changes", PC)) == korean
+    html = _page(client, world, "changes", PC)
+    assert _norm(html) != korean and 'lang="en"' in html and _visible(html) == set()
 
 
 def test_detail_words_keep_human_text_and_korean_when_words_are_unchanged():

@@ -36,8 +36,11 @@ def localize_row(row: dict[str, Any], today: datetime.date) -> dict[str, Any]:
                day_past=isinstance(build, datetime.date) and build < today)
     if (row.get('ship_mark') or {}).get('sub'):
         row['ship_mark'] = _load_mark_words(row['ship_mark'], build, today)
-    if 'pc_late' in row:
+    if 'pc_late' in row:  # PC 줄 ② 상태 칸 아래 글이 늦음 줄이면 같이(pc_view._status_sub — 늦음 줄이 먼저)
+        old = (row.get('pc_late') or {}).get('line') or ''
         row['pc_late'] = late_of(row, today, EN)
+        if old and row.get('pc_status_sub') == old:
+            row['pc_status_sub'] = row['pc_late']['line']
     if row.get('item_cancel_names') is not None:
         row['item_cancel_tag'] = cancel_tag(row['item_cancel_names'], EN)
         row['item_cancel_short'] = cancel_short(row['item_cancel_names'], EN)

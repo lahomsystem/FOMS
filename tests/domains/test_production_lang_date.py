@@ -4,9 +4,9 @@
 - 스위치 켬 + 한글 계정: [한 | EN] 단추 조각 하나만 더해지고 나머지는 꺼짐과 같다.
 - 영어 계정: 몸통 lang="en" · 스크립트 표 JSON 하나 · 위 줄 · 날짜 칸 · 장 · 줄 글이 영어, 사람이 적은 글(이름 · 품목 · 영업 담당)만 한글.
   날짜 숫자는 한글 화면과 같다('12/3 (Thu)', 'D-3' 그대로 — 답 256). 날 조각(?view=day)도 같다.
-- 옮기지 않은 화면 · 저장되는 글은 한글: PC 꼴 응답 · 작업 시트 · 도면 마감 알림 글(day_md)은 영어 계정이어도 한글.
+- 저장되는 글은 한글: 도면 마감 알림 글(day_md)은 영어 계정이어도 한글. PC 꼴 · 작업 시트도 계정 언어(답 257 — test_production_lang_pc).
 - 서버 글 함수는 언어를 받아 문장째로: 늦음 줄 · 희망일 · 마감 · 품목 취소 표(한글 출력은 예전과 같다).
-되돌리면 실패: 꺼짐에 단추 · 한글 계정 글 바뀜 · 영어 화면에 한글 남음 · PC 가 영어. 이름은 모두 지어낸 값이다.
+되돌리면 실패: 꺼짐에 단추 · 한글 계정 글 바뀜 · 영어 화면에 한글 남음. 이름은 모두 지어낸 값이다.
 """
 from __future__ import annotations
 
@@ -130,7 +130,7 @@ def test_switch_on_korean_account_only_adds_the_toggle(client, seeded, monkeypat
         on = on.replace(tg, "", 1)
     assert on == off
     pc = _get(client, lead, cookies=PC)
-    assert "foms-prod-lang" not in pc  # PC 꼴은 다음 조각 — 단추 없음(답 257)
+    assert pc.count('class="foms-prod-lang foms-prod-lang--bar"') == 1  # PC 는 위 줄 하나(답 257 — test_production_lang_pc)
 
 
 # --------------------------------------------------------------------------- #
@@ -168,15 +168,15 @@ def test_english_day_fragment_is_english_too(client, seeded, monkeypatch):
     assert set(HANGUL.findall(text)) - HUMAN == set()
 
 
-def test_pc_and_sheet_stay_korean_for_english_account(client, seeded, monkeypatch):
+def test_pc_and_sheet_follow_the_account_language_too(client, seeded, monkeypatch):
+    """PC 생산 화면 · PC 로 연 작업 시트도 계정 언어(사장님 답 257 "PC 생산 화면도" — 자세한 것은 test_production_lang_pc)."""
     monkeypatch.setenv(lang.SWITCH_ENV, "on")
     lead, ids = seeded
     korean_pc = _norm(_get(client, lead, cookies=PC))
-    korean_sheet = _norm(_get(client, lead, url=f"/erp/production/sheet/{ids['hold']}", cookies=PC))
     _set_lang(lead.id, "en")
-    assert _norm(_get(client, lead, cookies=PC)) == korean_pc  # PC 생산 화면은 다음 조각(답 257)
-    # PC 로 연 작업 시트도 한글(태블릿 작업 시트는 옮겼다 — test_production_lang_sheet)
-    assert _norm(_get(client, lead, url=f"/erp/production/sheet/{ids['hold']}", cookies=PC)) == korean_sheet
+    english_pc = _norm(_get(client, lead, cookies=PC))
+    assert english_pc != korean_pc and 'lang="en"' in english_pc and "View only" in english_pc and "보기 전용" in korean_pc
+    assert 'lang="en"' in _get(client, lead, url=f"/erp/production/sheet/{ids['hold']}", cookies=PC)
 
 
 # --------------------------------------------------------------------------- #

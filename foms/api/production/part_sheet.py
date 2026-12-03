@@ -25,12 +25,14 @@ from flask import g, get_template_attribute, jsonify, request, url_for
 from sqlalchemy.exc import SQLAlchemyError
 
 from db import get_db
+from foms.api.production.lang_reply import reply_lang
 from foms.api.production.part_marks import production_part_marks_bp
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.drawing_fix import confirm_extras
 from foms.services.orders.order_mutation_policy import user_can_read_order
 from foms.services.orders.state_axes import read_main_stage
 from foms.services.production.home_access import can_view_production_home
+from foms.services.production.lang import bind_lang, t
 from foms.services.production.factory_constants import FACTORIES
 from foms.services.production.part_access import can_override_marks, writable_factories
 from foms.services.production.part_constants import PRODUCTION_PART_KEYS
@@ -89,6 +91,9 @@ def api_part_sheet():
     if parsed is None:
         return _fail(400, "BAD_REQUEST", "주문 번호나 파트 값이 올바르지 않아요.")
     order_id, part = parsed
+    # 영어 계정: 줄 매크로(공정 칸 · 상태 칸)가 사람 글 칸에 표지를 달고(화면 스크립트가 바꿀 때 건너뛴다), 줄 이름은 '도면 1/3' = 몇째 장
+    # (Drawing 1/3 — 글 조각만으로는 날짜 탭의 내려온 수 'Drawings 11/14' 와 못 가른다). 한글은 그대로.
+    lang = bind_lang(reply_lang())
     db = get_db()
     try:
         order = (db.query(Order).filter(Order.id == order_id, Order.active_filter(), Order.is_erp_order.is_(True))
@@ -108,6 +113,7 @@ def api_part_sheet():
     sheet = build_part_sheet(sd, marks, part, hold_active=bool(hold.get("active")), viewer_id=getattr(user, "id", None),
                              writable=writable_factories(user) if can_write else FACTORIES, lead=can_write)
     for row in sheet["rows"]:
+        row["label"] = t("도면 {no}/{n}", lang, no=row["no"], n=row["of"])
         row["thumb"] = (url_for("erp_production_page.erp_production_part_thumb", order_id=order_id, key=row["key"])
                         if row["image"] else None)
     has_run = int(order.id) in starts

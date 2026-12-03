@@ -23,7 +23,7 @@
   <h2 class="fph-inbox__h">{{ T('바뀐 것') }} <b{% if not changes.count %} class="is-zero"{% endif %}>{{ changes.count }}</b></h2>
   {% for it in changes.inbox %}
   <div class="fph-al{% if it.kind == 'cancelled' %} fph-al--cancel{% endif %}{% if pc_view %} fpc-al{% if it.pc_late and it.pc_late.level %} is-{{ it.pc_late.level }}{% endif %}{% endif %}" data-foms-home-inbox="{{ it.id }}">
-    {% if pc_view %}{{ _pc_due(it) }}{% endif %}{{ _al_body(it) }}
+    {% if pc_view %}{% filter tr_html %}{{ _pc_due(it) }}{% endfilter %}{% endif %}{{ _al_body(it) }}
     {% if can_ack %}<button type="button" class="foms-prod-home__btn foms-prod-home__btn--pri" data-kanban-action="change-ack" data-order-id="{{ it.id }}">{{ T('확인했어요') }}</button>{% endif %}
   </div>
   {% else %}
@@ -31,7 +31,7 @@
   {% endfor %}
   {% for it in changes.done %}
   <div class="fph-al is-done{% if pc_view %} fpc-al{% endif %}" data-foms-home-done="{{ it.id }}">
-    {% if pc_view %}{{ _pc_due(it) }}{% endif %}{{ _al_body(it) }}
+    {% if pc_view %}{% filter tr_html %}{{ _pc_due(it) }}{% endfilter %}{% endif %}{{ _al_body(it) }}
     <div class="fph-al__ok">{{ T('{name} 확인', name=it.ack_by) }}<br>{{ it.ack_when }}</div>
   </div>
   {% endfor %}

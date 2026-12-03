@@ -101,8 +101,8 @@
   function swapSheet(root, html) {
     var fresh = html ? new DOMParser().parseFromString(html, 'text/html').querySelector('[data-foms-prod-sheet-page]') : null;
     if (!fresh || fresh.getAttribute('data-foms-prod-page-stage') !== root.getAttribute('data-foms-prod-page-stage')) { window.location.reload(); return; }
-    var box = root.querySelector('.foms-prod-page__box[aria-label="공정"]');
-    var nbox = fresh.querySelector('.foms-prod-page__box[aria-label="공정"]');
+    var box = (root.querySelector('[data-foms-pc-sheet]') || root).closest('.foms-prod-page__box'); // 공정 칸 묶음(읽기 글 '공정'은 영어 화면에서 'Steps')
+    var nbox = (fresh.querySelector('[data-foms-pc-sheet]') || fresh.body || fresh).closest('.foms-prod-page__box');
     if (!box || !nbox) { window.location.reload(); return; }
     copyAttr(box, nbox, 'data-foms-sheet-parts');
     var had = document.activeElement && document.activeElement.getAttribute('data-foms-pc-sheet'); // 닫으며 돌려준 초점 — 새 칸으로 다시

@@ -65,7 +65,7 @@ def test_보류_줄은_마크업_순서로_옮겼다_CSS_order_아님() -> None:
 # ② [바뀐 것] 탭 [확인했어요] = 그 줄만 지운다
 # --------------------------------------------------------------------------- #
 JS = "static/js/foms/tablet-domain-sheets.js"
-PIN = "20261203s"  # 12-02 k: 보류 안내 글 직원 · 반장 둘(답 193) · 11-29 r: 보류 중 완료 — 못 푸는 사람은 창 대신 안내 글 · 11-29 q: 작업 시트 단추 뒤 결과 글(시뮬 ⑥) · 11-28 c: 수정 제작 고르기 창 · 11-28 b: 보류 · 수정 제작 창 글 · 11-28 a: 확인 창 띄어쓰기 · 2026-11-27 옛 생산 칸반 몫을 지우며 한 번 더 올렸다(싣는 곳 셋 · 출고 진입이 같은 값)
+PIN = "20261203p"  # 12-03 p: 영어 보기 — 연결 끊김 경고 · 수정 제작 안내 글(test_production_lang_sheet) · 12-02 k: 보류 안내 글 직원 · 반장 둘(답 193) · 11-29 r: 보류 중 완료 — 못 푸는 사람은 창 대신 안내 글 · 11-29 q: 작업 시트 단추 뒤 결과 글(시뮬 ⑥) · 11-28 c: 수정 제작 고르기 창 · 11-28 b: 보류 · 수정 제작 창 글 · 11-28 a: 확인 창 띄어쓰기 · 2026-11-27 옛 생산 칸반 몫을 지우며 한 번 더 올렸다(싣는 곳 셋 · 출고 진입이 같은 값)
 
 
 def _ack_fn(js: str) -> str:
@@ -99,7 +99,7 @@ def test_스크립트_핀은_싣는_곳_전부_같이_올랐다() -> None:
     for rel in ("templates/production/partials/home_body.html", "templates/production/sheet.html"):
         assert f"tablet-domain-sheets.js') }}}}?v={PIN}" in (ROOT / rel).read_text(encoding="utf-8"), rel
     assert f"'/static/js/foms/tablet-domain-sheets.js?v={PIN}'" in (ROOT / "static/js/shipment/shipment-entry.js").read_text(encoding="utf-8")
-    assert "shipment-entry.js') }}?v=20261203s" in (ROOT / "templates/shipment/partials/dashboard_scripts.html").read_text(encoding="utf-8")
+    assert "shipment-entry.js') }}?v=20261203u" in (ROOT / "templates/shipment/partials/dashboard_scripts.html").read_text(encoding="utf-8")
 
 
 def test_확인했어요_동작은_Node_로_돈다_줄_삭제_숫자_빈_글_다른_화면은_다시_읽기() -> None:

@@ -3,7 +3,7 @@
    줄 = 시공일 | 번호 · 이름 · 품목 | 앞 공정 누가 · 언제 | 발주 · 담당, [<공정> 끝]은 [고치기] 켬(can_act)일 때만. 곧 올 것도 시공일 칸이 맨 앞. #}
 {% from 'production/partials/home_pc_macros.html' import pc_qrow, pc_mini %}
 {% set _on = queues.queues[0].key if queues.queues else '' %}
-<div class="fph-steptabs" role="tablist" aria-label="공정">
+{% filter tr_html %}<div class="fph-steptabs" role="tablist" aria-label="공정">
   {% for q in queues.queues %}
   <button type="button" class="fph-steptab{% if q.key == _on %} is-on{% endif %}" role="tab" data-foms-home-steptab="{{ q.key }}" aria-selected="{{ 'true' if q.key == _on else 'false' }}" aria-controls="fph-q-{{ q.key }}">{{ q.label }} <small>{{ q.count }}</small></button>
   {% endfor %}
@@ -20,4 +20,4 @@
   {% for r in q.incoming %}{{ pc_mini(r) }}{% endfor %}
   {% endif %}
 </div>
-{% endfor %}
+{% endfor %}{% endfilter %}

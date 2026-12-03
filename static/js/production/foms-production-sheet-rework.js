@@ -48,15 +48,16 @@
     box.setAttribute('aria-hidden', 'true');
     if (focusBack && S.opener && document.contains(S.opener)) { S.opener.focus(); }
   }
-  function result(box) {
+  function result(box) { // 영어 보기: 안내 줄은 사유 창(몸통 밖 — 글 바꾸기가 못 본다)에 실리므로 여기서 바꾼다(한글이면 그대로)
+    var L = window.FomsProdLang, TX = function (s) { return L && L.on && L.on() && L.text ? L.text(s) : s; };
     var items = picked(box);
     var words = items.map(function (r) { return r.getAttribute('data-foms-rework-word') || ''; });
     var keys = items.map(function (r) { return r.getAttribute('data-foms-rework-item'); });
     if (box.getAttribute('data-foms-rework-pick') === 'steps') {
-      return { body: { steps: keys }, note: objectWord(words.join(' · ')) + ' 다시 해요. 그 공정만 미완료로 돌아가요.' };
+      return { body: { steps: keys }, note: TX(objectWord(words.join(' · ')) + ' 다시 해요. 그 공정만 미완료로 돌아가요.') };
     }
     return { body: { keys: keys },
-      note: '도면 ' + words.join(' · ') + '번(' + items.length + '장)을 다시 만들어요. ' + PART_ALL + '가 모두 미정으로 돌아가요.' };
+      note: TX('도면 ' + words.join(' · ') + '번(' + items.length + '장)을 다시 만들어요. ' + PART_ALL + '가 모두 미정으로 돌아가요.') };
   }
   function ask(btn, go) {
     var scope = (btn && btn.closest && btn.closest('[data-foms-prod-sheet-page]')) || document;

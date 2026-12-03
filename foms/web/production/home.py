@@ -351,7 +351,7 @@ def erp_production_home():
     day_view = request.args.get('view') == DAY_VIEW and tab in ('date', 'parts')
     # 기기 · 권한 판정 한 곳(PC 보기 전용 · [고치기] · 쓰기 단추, 설계서 2026-11-21-production-pc-viewer §4 · §5 · §7)
     flags = production_screen_flags(user, request)
-    lang = bind_production_lang(user, pc=flags['pc_view'])  # 영어 보기(설계서 2026-12-03 — 계정 언어 · 스위치, PC 는 늘 한글)
+    lang = bind_production_lang(user)  # 영어 보기(설계서 2026-12-03 — 계정 언어 · 스위치, 태블릿 · PC 같다 · 답 257)
     # 협력사 거르기(헤더 메뉴 · 쿠키)를 보드와 같이 먹는다(설계서 2026-11-21-production-pc-viewer §9-11).
     partner_org = partner_filter_value(request)
     # 같은 쿼리에 실린 실측 단계 주문(답 61) · 시작 전 외주 시공 주문(별도 시공 ④ — 그 시공일 장 알림 줄, 답 §12-10) — 행 밖
@@ -453,7 +453,7 @@ def erp_production_sheet_page(order_id: int):
     user = _require_home_user()
     order = _home_order_or_404(db, order_id, user)
     flags = production_screen_flags(user, request)
-    lang = bind_production_lang(user, pc=flags['pc_view'])  # 영어 보기(설계서 2026-12-03 — 태블릿만, PC 는 늘 한글 · 답 257)
+    lang = bind_production_lang(user)  # 영어 보기(설계서 2026-12-03 — 태블릿 · PC 같다 · 답 257)
     sheet = build_production_sheet_view(db, order, user, full=True, notes=True, lang=lang)  # 도면 장마다 펜 기록(켬만 +1)
     # PC 머리 시공일 = 첫 화면 ① 칸과 같은 글(M/D (요일) · D-n · 외 n · 상차/희망일 표, 설계서 §6-3 규칙 1 · 사장님 2026-11-25
     # "출고 일정 = 제작 일정" — 같은 출고 칸 ship_fields). 태블릿 · 폰은 지금 글 그대로 — 희망일로 놓인 협력사 주문(시공일 미확정)만

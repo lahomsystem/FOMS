@@ -25,9 +25,9 @@ window.FomsProdLang = window.FomsProdLang || { t: function (s, v) {
   if (L.tree) { return; }
   var P = '(?:재단|엣지|조립|검수|Cutting|Edging|Assembly|Inspection|Cut|Edge|Asm|Insp)', PI = P + '(?:\\([^()]*\\))?(?: \\d+장)?'; // 영어 카드에서 읽은 이름도(답 262)
   var SLOT = { part: '재단|엣지|조립|검수', n: '\\d+', x: '\\d+', md: '\\d{1,2}/\\d{1,2}', wd: '[월화수목금토일]', f: '[12]', parts: PI + '(?: · ' + PI + ')*',
-    day: '(?:\\S+ )?\\d{1,2}/\\d{1,2} \\([^()]+\\)' };
-  var ATTR = ['aria-label', 'title', 'placeholder', 'data-pp-why'];
-  var HUMAN = ['name', 'who', 'names', 'item', 'reason', 'at', 'no'], PLACE = ['다른 사람', '그 사람']; // 서버 lang.HUMAN_SLOTS · PLACEHOLDER_NAMES
+    day: '(?:\\S+ )?\\d{1,2}/\\d{1,2} \\([^()]+\\)', since: '\\S+부터', nums: '\\d+(?: · \\d+)*', hm: '\\d{1,2}:\\d{2}' };
+  var ATTR = ['aria-label', 'title', 'placeholder', 'data-tip', 'data-pp-why']; // data-tip = PC 마우스 글
+  var HUMAN = ['name', 'who', 'names', 'item', 'reason', 'at', 'no'], PLACE = ['다른 사람', '그 사람', '기록 없음']; // 서버 lang.HUMAN_SLOTS · PLACEHOLDER_NAMES
   var KO = /[가-힣]/, NB = / /g, cache = { raw: null, words: null, pats: [], memo: {} }, box = null, mo = null;
   function host() { return typeof document.querySelector === 'function' ? document.querySelector('[data-foms-prod-words]') : null; }
   function bare(k) { return k.replace(/\{\w+\}/g, ''); }
@@ -37,11 +37,11 @@ window.FomsProdLang = window.FomsProdLang || { t: function (s, v) {
     if (raw === cache.raw) { return cache; }
     var w = null; try { w = raw ? JSON.parse(raw) : null; } catch (e) { w = null; }
     var pats = Object.keys(w || {}).filter(function (k) { // 서버 lang._anchored · _rank 와 같은 규칙
-      return /\{\w+\}/.test(k) && (KO.test(bare(k)) || /\{(part|n|x|md|wd|f|parts|day)\}/.test(k));
+      return /\{\w+\}/.test(k) && (KO.test(bare(k)) || /\{(part|n|x|md|wd|f|parts|day|since|nums|hm)\}/.test(k));
     }).sort(function (a, b) { return (bare(b).length - bare(a).length) || (free(a) - free(b)); }).map(function (k) {
       var names = [], seen = {};
       var src = k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\\?\{(\w+)\\?\}/g, function (m, n) {
-        if (seen[n]) { return '\\' + seen[n]; } names.push(n); seen[n] = names.length; return '(' + (SLOT[n] || '.+?') + ')';
+        if (seen[n]) { return '\\' + seen[n]; } names.push(n); seen[n] = names.length; return '(' + (SLOT[n] || '(?:(?![.?!]\\s).)+?') + ')'; // 아무 글 자리는 문장 끝을 넘지 않는다(서버 lang._FREE)
       });
       var needle = k.split(/\{\w+\}/).sort(function (a, b) { return b.length - a.length; })[0];
       return { re: new RegExp('^' + src + '$'), key: k, names: names, needle: needle };
