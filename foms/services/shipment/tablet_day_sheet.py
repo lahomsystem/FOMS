@@ -13,6 +13,10 @@ DB 를 건드리지 않는 순수 함수. 라우트가 이미 정렬 · 로드�
 - 자수(D25) = 줄 자수 ÷ 그 줄 시공자 수. AS 줄은 건수만 세고 자수는 0.
 - 사람 색 번호(1~10, 넘으면 돌려 씀) = 묶음 순서대로 묶음 주인 → 둘째 이후로만 나온
   사람(화면 순서) → 그날 줄이 없는 설정 시공자(설정 순서). 같은 사람은 어디서나 같은 번호.
+- 별도 시공(설계서 2026-12-03-separate-install-count §4.2 · §8.1) — 출고 화면만 ``separate=True`` 로 켠다. 줄에 붙은
+  판정(``order.shipment_separate``)으로 별도 줄은 맨 끝 '별도 시공' 묶음(시공자 없는 AS 묶음보다도 아래)에 모으고, 같이 든
+  주문의 묶음 열쇠는 첫 **우리** 이름이다. 사람별 자수 = 우리 자수 ÷ 우리 이름 수, 별도 이름은 건수만 센다.
+  끈 채 부르는 곳(시공 탭 · 협력사 출고 탭)은 지금과 같은 결과다.
 """
 from __future__ import annotations
 
@@ -25,6 +29,10 @@ from foms.services.shipment_dashboard_helpers import (
 )
 
 COLOR_COUNT = 10
+#: '별도 시공' 묶음 열쇠(이름이 될 수 없는 값 — 정규화 이름은 앞뒤 공백을 뺀 글이라 제어 글자로 시작하지 않는다).
+SEPARATE_GROUP_KEY = '\x00separate'
+#: 라우트가 줄에 붙이는 별도 시공 판정 칸 이름(``SeparateView``).
+SEPARATE_ATTR = 'shipment_separate'
 
 
 def _row_workers(order: Any) -> list[str]:
@@ -56,8 +64,39 @@ def _color_for(position: int) -> int:
     return position % COLOR_COUNT + 1
 
 
+def _prepare_entry(order: Any, separate: bool) -> tuple[dict, str]:
+    """줄 하나 → (묶음 · 집계용 줄 자료, 묶음 열쇠(정규화 이름 · '' · :data:`SEPARATE_GROUP_KEY`))."""
+    names = _row_workers(order)
+    as_row = row_is_as(order)
+    units = 0.0 if as_row else float(visible_spec_units(order) or 0.0)
+    view = getattr(order, SEPARATE_ATTR, None) if separate else None
+    sep_norms = {_normalize_worker_name(n) for n in getattr(view, 'separate_names', ())} if view is not None else set()
+    ours = [n for n in names if _normalize_worker_name(n) not in sep_norms]
+    is_sep = bool(view is not None and view.separate and not as_row)
+    if view is None:
+        our_units = units
+    elif is_sep:
+        our_units = 0.0
+    else:
+        our_units = max(units - float(view.separate_units or 0.0), 0.0)
+    entry = {
+        'order': order,
+        'is_as': as_row,
+        'as_visit_too': row_as_visit_too(order),
+        'units': units,
+        'names': names,
+        'our_names': ours,
+        'our_units': our_units,
+    }
+    if is_sep:
+        return entry, SEPARATE_GROUP_KEY
+    head = ours[0] if ours else (names[0] if names else '')
+    return entry, _normalize_worker_name(head)
+
+
 def build_tablet_day_sheet(
     rows: list, worker_settings: list, target_date: str | None, as_technicians: list | None = None,
+    separate: bool = False,
 ) -> dict:
     """하루치 출고표의 시공자 묶음 · 사람별 집계를 만든다(추가 쿼리 없음).
 
@@ -67,13 +106,15 @@ def build_tablet_day_sheet(
         target_date: 'YYYY-MM-DD'. None 이면(기간 보기) 쉬는 날 판정을 하지 않는다.
         as_technicians: 출고 설정의 AS 기사 이름 목록. 이름판 자료(people)에 ``as_tech`` 표식으로 싣는다 —
             AS 줄의 이름판은 AS 기사를 먼저 보이고, 시공 줄의 이름판은 AS 기사를 숨긴다(tablet-ship-assign.js).
+        separate: 줄에 붙은 별도 시공 판정(``order.shipment_separate``)으로 묶는가 — 출고 화면만 켠다. 끄면 지금과 같다.
 
     Returns:
         {'groups': [{'key', 'unassigned', 'color_index', 'rows': [
                         {'order', 'no', 'is_as', 'as_visit_too', 'units', 'workers': [{'name', 'color_index'}]}]}],
          'people': [{'name', 'count', 'units', 'capacity', 'over', 'off',
                      'color_index', 'in_settings', 'as_tech'}],
-         'total': 줄 수, 'unassigned': 시공자 없는 줄 수}.
+         'total': 줄 수, 'unassigned': 시공자 없는 줄 수}. 별도 시공 묶음(맨 끝)에만 ``'separate': True`` ·
+        ``'units'``(묶음 자수 합)가 붙는다.
     """
     # 설정 시공자(정규화 이름 중복 제거, 설정 순서)
     settings_by_norm: dict[str, dict] = {}
@@ -89,23 +130,14 @@ def build_tablet_day_sheet(
     prepared: list[dict] = []
     buckets: dict[str, list[dict]] = {}
     for order in rows or []:
-        names = _row_workers(order)
-        for n in names:
+        entry, key_norm = _prepare_entry(order, separate)
+        for n in entry['names']:
             display_name.setdefault(_normalize_worker_name(n), n)
-        as_row = row_is_as(order)
-        entry = {
-            'order': order,
-            'is_as': as_row,
-            'as_visit_too': row_as_visit_too(order),
-            'units': 0.0 if as_row else float(visible_spec_units(order) or 0.0),
-            'names': names,
-        }
         prepared.append(entry)
-        key_norm = _normalize_worker_name(names[0]) if names else ''
         buckets.setdefault(key_norm, []).append(entry)
 
     extra_norms = sorted(n for n in display_name if n not in settings_by_norm)
-    # 화면 순서: 시공자 없는 시공 줄 → 시공자 묶음(묶음 안 일반 → AS) → 시공자 없는 AS 줄
+    # 화면 순서: 시공자 없는 시공 줄 → 시공자 묶음(묶음 안 일반 → AS) → 시공자 없는 AS 줄 → 별도 시공(맨 끝)
     ordered: list[tuple[str, list[dict]]] = []
     unassigned = buckets.get('', [])
     unassigned_normal = [e for e in unassigned if not e['is_as']]
@@ -118,12 +150,14 @@ def build_tablet_day_sheet(
             ordered.append((key_norm, [e for e in bucket if not e['is_as']] + [e for e in bucket if e['is_as']]))
     if unassigned_as:
         ordered.append(('', unassigned_as))
+    if SEPARATE_GROUP_KEY in buckets:
+        ordered.append((SEPARATE_GROUP_KEY, buckets[SEPARATE_GROUP_KEY]))
 
     # 사람 색 번호
     color_by_norm: dict[str, int] = {}
 
     def _assign(norm: str) -> None:
-        if norm and norm not in color_by_norm:
+        if norm and norm != SEPARATE_GROUP_KEY and norm not in color_by_norm:
             color_by_norm[norm] = _color_for(len(color_by_norm))
 
     for key_norm, _ in ordered:
@@ -154,11 +188,13 @@ def build_tablet_day_sheet(
         out_rows = []
         for e in entries:
             no += 1
-            share = e['units'] / len(e['names']) if e['names'] and not e['is_as'] else 0.0
+            # 사람별 자수 = 우리 자수 ÷ 우리 이름 수(D25 · 별도 이름은 건수만). 별도 판정을 끄면 이름 = 우리 이름 · 자수 = 줄 자수.
+            ours = {_normalize_worker_name(n) for n in e['our_names']}
+            share = e['our_units'] / len(ours) if ours and not e['is_as'] else 0.0
             for n in e['names']:
                 norm = _normalize_worker_name(n)
                 count_by_norm[norm] = count_by_norm.get(norm, 0) + 1
-                units_by_norm[norm] = units_by_norm.get(norm, 0.0) + share
+                units_by_norm[norm] = units_by_norm.get(norm, 0.0) + (share if norm in ours else 0.0)
             out_rows.append({
                 'order': e['order'],
                 'no': no,
@@ -170,6 +206,14 @@ def build_tablet_day_sheet(
                     for n in e['names']
                 ],
             })
+            if separate:
+                # 시공자 칸에 별도 표시가 붙는 줄 — 태블릿 표의 사람 색 덩어리를 이웃과 잇지 않는다(PC 카드와 같은 규칙).
+                out_rows[-1]['marks'] = _has_marks(e['order'])
+        if key_norm == SEPARATE_GROUP_KEY:
+            # 맨 끝 '별도 시공' 묶음 — 건수 · 잔여 · '배정 필요' 없이 합계 자수만(설계서 §8.1).
+            groups.append({'key': '', 'unassigned': False, 'as_unassigned': False, 'color_index': None,
+                           'separate': True, 'units': round(sum(e['units'] for e in entries), 4), 'rows': out_rows})
+            continue
         groups.append({
             'key': display_name.get(key_norm, '') if key_norm else '',
             'unassigned': not key_norm,
@@ -224,11 +268,14 @@ def pc_card_rows(sheet: dict | None) -> list:
         Order 목록(묶음 순서). 각 Order 에 ``pc_card`` dict 가 붙는다:
         {'no', 'first', 'last', 'miss', 'as_miss', 'count', 'workers', 'units', 'is_as', 'blob_top', 'blob_bottom'}.
         blob_top · blob_bottom = 같은 카드에서 시공자 구성이 같은 이웃 줄과 사람 색 덩어리를 잇는지.
+        별도 시공 묶음 줄에는 ``'sep': True`` · ``'sep_units'``(묶음 자수 합)가 더 붙는다. 시공자 칸에 별도 표시
+        (종류 배지 · 상차 표 · '품목 표시 필요' · '설정에 없는 이름')가 있는 줄은 이웃과 덩어리를 잇지 않는다.
     """
     out: list = []
     for group in (sheet or {}).get('groups') or []:
         rows = group.get('rows') or []
-        sigs = ['|'.join(w['name'] for w in row['workers']) for row in rows]
+        sigs = ['|'.join(w['name'] for w in row['workers']) + ('#' if _has_marks(row['order']) else '')
+                for row in rows]
         last = len(rows) - 1
         for i, row in enumerate(rows):
             order = row['order']
@@ -242,8 +289,19 @@ def pc_card_rows(sheet: dict | None) -> list:
                 'workers': row['workers'],
                 'units': row['units'],
                 'is_as': row['is_as'],
-                'blob_top': i == 0 or sigs[i - 1] != sigs[i],
-                'blob_bottom': i == last or sigs[i + 1] != sigs[i],
+                'blob_top': i == 0 or sigs[i - 1] != sigs[i] or sigs[i].endswith('#'),
+                'blob_bottom': i == last or sigs[i + 1] != sigs[i] or sigs[i].endswith('#'),
             }
+            if group.get('separate'):
+                order.pc_card['sep'] = True
+                order.pc_card['sep_units'] = group.get('units') or 0.0
             out.append(order)
     return out
+
+
+def _has_marks(order: Any) -> bool:
+    """시공자 칸에 별도 표시가 붙는 줄인가(줄에 붙은 판정 기준 — 안 붙은 줄은 False)."""
+    view = getattr(order, SEPARATE_ATTR, None)
+    if view is None:
+        return False
+    return bool(view.kinds or view.load_mark or view.needs_item_marks or view.unknown_names)

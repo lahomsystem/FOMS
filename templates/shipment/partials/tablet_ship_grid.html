@@ -23,6 +23,8 @@
      보임). 모양 = tablet-day-sheet.css(같은 문지기 안). #}
 {# 시공일 변경 배지 — PC 행·배정 시트와 **같은 매크로**(표면별 포크 금지, 플랜 T5). #}
 {% from 'shipment/partials/shipment_change_macros.html' import render_shipment_change_badge %}
+{# 별도 시공 표시 — PC 표와 같은 매크로 · 같은 묶음(맨 끝 '별도 시공' 카드, 설계서 2026-12-03-separate-install-count §8.1). #}
+{% from 'shipment/partials/separate_marks.html' import sep_marks, sep_item_note %}
 {%- macro _ship_cols() -%}
 <colgroup>
   <col class="foms-tablet-shipgrid__col-no"><col class="foms-tablet-shipgrid__col-agency"><col class="foms-tablet-shipgrid__col-product">
@@ -54,7 +56,8 @@
   <div id="foms-tablet-ship-grid" class="foms-tablet-shipgrid__list">
     {% for g in _sheet.groups %}
     {% if g.unassigned %}<div class="foms-tablet-shipgrid__lbl">{% if g.as_unassigned %}AS · {% endif %}시공자 없음 {{ g.rows|length }}건</div>{% endif %}
-    <table class="foms-tablet-shipgrid foms-tablet-shipgrid__card{% if g.unassigned %} foms-tablet-shipgrid__card--miss{% endif %}">
+    {% if g.separate %}<div class="foms-tablet-shipgrid__lbl foms-tablet-shipgrid__lbl--sep">별도 시공 {{ g.rows|length }}건 · 건수 제외 · 합계 {{ '%.1f'|format(g.units or 0) }}자</div>{% endif %}
+    <table class="foms-tablet-shipgrid foms-tablet-shipgrid__card{% if g.unassigned %} foms-tablet-shipgrid__card--miss{% endif %}{% if g.separate %} foms-tablet-shipgrid__card--sep{% endif %}">
       {{ _ship_cols() }}
       <tbody>
       {% for row in g.rows %}
@@ -68,16 +71,18 @@
       {%- set time_text = (shipment.get('construction_time') or '')|string|trim %}
       {%- set plan_time = (((sd.get('schedule') or {}).get('construction') or {}).get('time') or '')|string|trim %}
       {%- set as_head = ((r.as_content_text or '') if r.as_content_text is defined else '')|trim %}
-      {#- 사람 색 덩어리 이음: 같은 묶음에서 시공자 구성이 같은 줄끼리 위아래로 붙는다. -#}
-      {%- set sig = row.workers|map(attribute='name')|join('|') %}
-      {%- set prev_sig = (g.rows[loop.index0 - 1].workers|map(attribute='name')|join('|')) if not loop.first else None %}
-      {%- set next_sig = (loop.nextitem.workers|map(attribute='name')|join('|')) if not loop.last else None %}
-      {%- set blob_cls = ('' if prev_sig == sig else ' is-top') ~ ('' if next_sig == sig else ' is-bottom') %}
-      <tr id="shipment-tgrid-row-{{ r.id }}" class="erp-main-row foms-tablet-shipgrid__row" data-order-id="{{ r.id }}"
+      {#- 사람 색 덩어리 이음: 같은 묶음에서 시공자 구성이 같은 줄끼리 위아래로 붙는다. 별도 표시가 붙는 줄(row.marks)은 잇지 않는다. -#}
+      {%- set sig = row.workers|map(attribute='name')|join('|') ~ ('#' if row.marks else '') %}
+      {%- set prev_sig = (g.rows[loop.index0 - 1].workers|map(attribute='name')|join('|') ~ ('#' if g.rows[loop.index0 - 1].marks else '')) if not loop.first else None %}
+      {%- set next_sig = (loop.nextitem.workers|map(attribute='name')|join('|') ~ ('#' if loop.nextitem.marks else '')) if not loop.last else None %}
+      {%- set blob_cls = ('' if (prev_sig == sig and not row.marks) else ' is-top') ~ ('' if (next_sig == sig and not row.marks) else ' is-bottom') %}
+      {%- set _sepv = r.shipment_separate if r.shipment_separate is defined else none %}
+      {%- set _marks = sep_marks(_sepv, item_note=false) %}
+      <tr id="shipment-tgrid-row-{{ r.id }}" class="erp-main-row foms-tablet-shipgrid__row{% if _marks %} has-sep-marks{% endif %}" data-order-id="{{ r.id }}"
         data-foms-sheet-url="{{ url_for('erp_shipment_page.erp_shipment_tablet_sheet', order_id=r.id) }}">
         <td class="foms-tablet-shipgrid__no">{{ row.no }}</td>
         <td class="foms-tablet-shipgrid__agency">{% if row.is_as %}<span class="foms-tablet-shipgrid__as">AS</span>{% else %}{{ r.orderer_name or '-' }}{% endif %}</td>
-        <td class="foms-tablet-shipgrid__product">{{ product_text }}</td>
+        <td class="foms-tablet-shipgrid__product">{{ product_text }}{{ sep_item_note(_sepv, ' foms-tablet-shipgrid__flag') }}</td>
         <td class="foms-tablet-shipgrid__spec">
           {%- if row.is_as %}<span class="foms-tablet-shipgrid__as-head">{{ as_head.split('\n')[0] if as_head else '-' }}</span>
           {%- elif row.units %}{{ '%.1f'|format(row.units) }}{% else %}-{% endif -%}
@@ -106,8 +111,9 @@
           {%- else %}
           <span class="foms-tablet-shipgrid__wbtn{{ blob_cls }}{% if not row.workers %} is-empty{% endif %}">
           {%- endif %}
-            {%- if not row.workers %}{% if _can_assign %}<span class="foms-tablet-shipgrid__add">＋ 시공자</span>{% endif %}
-            {%- else %}{% for w in row.workers[:2] %}<span class="foms-tablet-shipgrid__who" data-ship-color="{{ w.color_index }}">{{ w.name }}{% if loop.last and row.workers|length > 2 %} 외 {{ row.workers|length - 2 }}{% endif %}</span>{% endfor %}{% endif -%}
+            {%- if not row.workers %}{% if _can_assign and not g.separate %}<span class="foms-tablet-shipgrid__add">＋ 시공자</span>{% endif %}
+            {%- else %}{% for w in row.workers[:2] %}<span class="foms-tablet-shipgrid__who{% if _sepv and w.name in _sepv.unknown_names %} is-unknown{% endif %}" data-ship-color="{{ w.color_index }}">{{ w.name }}{% if loop.last and row.workers|length > 2 %} 외 {{ row.workers|length - 2 }}{% endif %}</span>{% endfor %}{% endif -%}
+            {%- if _marks %}<span class="shipment-wk-marks">{{ _marks }}</span>{% endif -%}
           {%- if _can_assign %}</button>{% else %}</span>{% endif -%}
         </td>
       </tr>

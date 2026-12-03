@@ -308,7 +308,8 @@
     function collectRows(table, skipHidden) {
         var items = [];
         Array.prototype.forEach.call(table.querySelectorAll('tbody > tr'), function (tr) {
-            if (skipHidden && tr.offsetParent === null) return;
+            // '별도 시공' 묶음 머리는 PC 화면에서 숨어도 그림에 늘 싣는다(사장님 2026-12-03 답 "넣기" — 별도 줄이 우리 시공이 아님을 그림에서 알게).
+            if (skipHidden && tr.offsetParent === null && !tr.hasAttribute('data-ship-sep-head')) return;
             if (tr.classList.contains('shipment-grp-row')) {
                 var label = groupLabel(tr);
                 if (label) items.push({ group: true, label: label });

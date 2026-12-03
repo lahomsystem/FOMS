@@ -16,8 +16,11 @@ from foms.services.shipment.separate_install import (
     KIND_LABELS,
     SEPARATE_KIND_LOAD,
     SeparateView,
+    as_row_view,
     judge,
     judge_order,
+    judge_order_span,
+    known_names,
     load_mark_text,
     separate_map,
 )
@@ -80,8 +83,8 @@ def test_plain_order_counts_all_units_like_now() -> None:
     view = judge_order(_order(_sd(["가짜우리"])), D2, SEP)
     assert view == SeparateView(counted=True, separate=False, kinds=(), our_units=16.0, separate_units=0.0,
                                 our_names=("가짜우리",), separate_names=(), load_mark=None, made_by_us=True,
-                                needs_item_marks=False)
-    # 설정 어디에도 없는 직접 쓴 이름 = 우리 이름(§12-6 답 대기 — 권함 안 1)
+                                needs_item_marks=False, unknown_names=())
+    # 설정 어디에도 없는 직접 쓴 이름 = 우리 이름(§12-6 답 — 셈은 지금처럼, 표시만 붙인다: 아래 시험)
     assert judge_order(_order(_sd(["설정에없는가짜"])), D2, SEP).counted is True
     # 시공자 없음 · 별도 상자가 비었을 때도 그대로
     assert judge_order(_order(_sd([])), D2, SEP).our_units == 16.0
@@ -131,11 +134,26 @@ def test_mixed_order_without_marks_needs_item_marks() -> None:
     assert judge_order(_order(other_day), D2, SEP).needs_item_marks is True
 
 
-def test_mixed_order_all_items_marked_is_count_one_units_zero() -> None:
-    """§12-4 답 대기 — 권함 안 1: 건수 1 · 우리 자수 0."""
+def test_mixed_order_all_items_marked_moves_that_day_to_separate() -> None:
+    """§12-4 답 "그날은 별도로 옮기기" — 그날 보이는 품목을 전부 표시하면 그날 줄은 건수에서 빠지고 별도 묶음(우리 자수 0).
+
+    옛 단언(답 대기 · 권함 안 1 "건수 1 · 우리 자수 0")을 답대로 바꿨다 — 자수는 그대로, 건수 · 묶음만 바뀐다.
+    """
     view = judge_order(_order(_sd(["가짜우리", "가짜행거외주"], marks=[UID_A, UID_B])), D2, SEP)
-    assert view.counted is True and view.separate is False
+    assert view.counted is False and view.separate is True
     assert (view.our_units, view.separate_units) == (0.0, 16.0)
+    assert view.kinds == ("outsource",) and view.our_names == ("가짜우리",) and view.needs_item_marks is False
+    # 대조군: 하나만 표시하면 지금처럼 같이 든 주문(건수에 든다)
+    one = judge_order(_order(_sd(["가짜우리", "가짜행거외주"], marks=[UID_A])), D2, SEP)
+    assert one.counted is True and one.separate is False and (one.our_units, one.separate_units) == (7.0, 9.0)
+
+
+def test_mixed_order_marks_are_judged_per_day() -> None:
+    """시공일이 여럿이면 날마다 다르다 — 표시한 품목만 보이는 날은 별도, 우리 품목이 보이는 날은 건수에 든다."""
+    sd = _sd(["가짜우리", "가짜행거외주"], date="2026-12-03,2026-12-05", marks=[UID_B],
+             items=[_item(UID_A, "2700", "2026-12-03"), _item(UID_B, "2100", "2026-12-05")])
+    assert judge_order(_order(sd), D3, SEP).separate is True
+    assert judge_order(_order(sd), D2, SEP).counted is True
 
 
 def test_items_with_their_own_dates_are_split_by_day() -> None:
@@ -145,7 +163,9 @@ def test_items_with_their_own_dates_are_split_by_day() -> None:
     on_3 = judge_order(_order(sd), D2, SEP)
     on_5 = judge_order(_order(sd), D3, SEP)
     assert (on_3.our_units, on_3.separate_units, on_3.needs_item_marks) == (9.0, 0.0, True)
+    # 12-05 는 보이는 품목을 전부 표시한 날 — §12-4 답대로 그날은 별도 묶음(자수는 그대로)
     assert (on_5.our_units, on_5.separate_units, on_5.needs_item_marks) == (0.0, 7.0, False)
+    assert (on_3.counted, on_5.counted) == (True, False)
 
 
 def test_cancelled_items_are_not_counted() -> None:
@@ -231,6 +251,76 @@ def test_partner_owned_order_and_as_row_have_no_special_case() -> None:
     as_row.status = "AS_RECEIVED"
     view = judge_order(as_row, D2, SEP)
     assert view.separate_names == ("가짜부산지사",) and view.kinds == ("partner",)
+
+
+# --------------------------------------------------------------------------- #
+# §12-6 답 "'설정에 없는 이름' 표시 붙이기" — 셈은 그대로 우리 이름, 이름만 싣는다
+# --------------------------------------------------------------------------- #
+KNOWN_SETTINGS = {
+    "construction_workers": [{"name": "가짜우리", "capacity": 20, "off_dates": []}, "가짜둘째"],
+    "as_technicians": ["가짜AS기사"],
+    **SETTINGS,
+}
+
+
+def test_known_names_cover_workers_as_technicians_and_separate_box() -> None:
+    assert known_names(KNOWN_SETTINGS) == {"가짜우리", "가짜둘째", "가짜as기사", "가짜부산지사", "가짜행거외주"}
+    assert known_names(None) == frozenset() and known_names({}) == frozenset()
+
+
+def test_unknown_names_are_marked_but_counted_as_ours() -> None:
+    known = known_names(KNOWN_SETTINGS)
+    view = judge_order(_order(_sd(["가짜우리", " 처음보는가짜 "])), D2, SEP, known=known)
+    assert view.unknown_names == ("처음보는가짜",)
+    assert view.counted is True and view.our_units == 16.0 and view.our_names == ("가짜우리", "처음보는가짜")
+    # AS 기사 · 별도 이름은 아는 이름(대조군), 아는 이름을 안 넘기면 가리지 않는다(지금 그대로)
+    assert judge_order(_order(_sd(["가짜AS기사", "가짜행거외주", "가짜우리"])), D2, SEP, known=known).unknown_names == ()
+    assert judge_order(_order(_sd(["처음보는가짜"])), D2, SEP).unknown_names == ()
+    # 지방 상차 줄 · 별도 줄에서도 같은 표시
+    regional = judge_order(_order(_sd(["처음보는가짜"]), regional=True, loading="2026-12-01"), D2, SEP, known=known)
+    assert regional.separate is True and regional.unknown_names == ("처음보는가짜",)
+
+
+# --------------------------------------------------------------------------- #
+# 하루가 아닌 표(기간 보기) — §4.2 끝 제안
+# --------------------------------------------------------------------------- #
+def test_span_judges_names_like_one_day() -> None:
+    sd = _sd(["가짜행거외주"])
+    view = judge_order_span(_order(sd), "2026-12-01", "2026-12-07", SEP)
+    assert view.separate is True and view.separate_units == 16.0
+    mixed = judge_order_span(_order(_sd(["가짜우리", "가짜행거외주"], marks=[UID_B])), D1, D3, SEP)
+    assert (mixed.counted, mixed.our_units, mixed.separate_units) == (True, 9.0, 7.0)
+
+
+def test_span_regional_is_separate_when_a_loaded_build_day_is_visible() -> None:
+    """보이는 날 가운데 상차일에 놓인 시공일이 하나라도 있으면 지방 상차 — 없으면(대조군) 이름 판정."""
+    sd = _sd(["가짜우리"], date="2026-12-03,2026-12-05")
+    order = _order(sd, regional=True, loading="2026-12-01")
+    assert judge_order_span(order, "2026-12-04", "2026-12-06", SEP).separate is True   # 12-05 가 보인다
+    assert judge_order_span(order, "2026-12-01", "2026-12-02", SEP).separate is False  # 상차일만 보이고 시공일은 없다
+    assert judge_order_span(order, "2026-12-06", "2026-12-09", SEP).separate is False
+    assert judge_order_span(order, "", "", SEP).separate is False  # 날을 못 읽으면 이름만
+    late = _order(sd, regional=True, loading="2026-12-04")  # 상차일이 첫 시공일보다 뒤 = 우리 시공(생산 탭과 같음)
+    assert judge_order_span(late, D1, D3, SEP).separate is False
+
+
+# --------------------------------------------------------------------------- #
+# AS 줄 — 답 "지금처럼 'AS n'": 배지만 남긴다
+# --------------------------------------------------------------------------- #
+def test_as_row_view_keeps_only_badges() -> None:
+    view = as_row_view(judge_order(_order(_sd(["가짜부산지사"])), D2, SEP))
+    assert (view.counted, view.separate, view.kinds) == (True, False, ("partner",))
+    assert view.badges == (("partner", "협력사 시공"),)
+    load = as_row_view(judge_order(_order(_sd(["가짜우리"]), regional=True, loading="2026-12-01"), D2, SEP, today=D2))
+    assert (load.separate, load.kinds, load.load_mark) == (False, (), None)
+    mixed = as_row_view(judge_order(_order(_sd(["가짜우리", "가짜행거외주"])), D2, SEP))
+    assert mixed.needs_item_marks is False and mixed.kinds == ("outsource",)
+
+
+def test_split_units_only_for_counted_rows_with_separate_units() -> None:
+    assert judge_order(_order(_sd(["가짜우리", "가짜행거외주"], marks=[UID_B])), D2, SEP).split_units is True
+    assert judge_order(_order(_sd(["가짜우리", "가짜행거외주"])), D2, SEP).split_units is False  # 표시 없음
+    assert judge_order(_order(_sd(["가짜행거외주"])), D2, SEP).split_units is False  # 별도 줄
 
 
 def test_judge_accepts_plain_fields_and_iso_day() -> None:

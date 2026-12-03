@@ -30,7 +30,6 @@ from foms.services.shipment_dashboard_helpers import (
     extract_dashboard_target_dates,
     is_as_order,
     _normalize_worker_name,
-    _get_order_spec_units,
     _get_order_construction_date,
     order_spec_units,
     shipment_dashboard_order_scope,
@@ -38,6 +37,7 @@ from foms.services.shipment_dashboard_helpers import (
     visible_spec_units,
 )
 from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet, pc_card_rows
+from foms.services.shipment.separate_install import judge_order, known_names, separate_map
 from foms.services.erp_shipment_settings import (
     load_erp_shipment_settings,
     normalize_erp_shipment_workers,
@@ -62,10 +62,12 @@ from foms.services.shipment_dashboard_filters import parse_shipment_dashboard_fi
 from foms.services.shipment_read_model import (
     compute_shipment_panel_aggregates,
     compute_shipment_derived_template_payloads,
+    our_spec_units,
 )
 from foms.services.orders.schedule_row_kind import row_is_as
 from foms.services.shipment_dashboard_display import (
     attach_shipment_row_kinds,
+    attach_shipment_separate,
     enrich_shipment_rows,
     sort_shipment_rows,
     build_shipment_mobile_queue_rows,
@@ -92,6 +94,8 @@ from foms.services.erp_dashboard_search import (
 #   product             : dashboard_main.html · tablet_ship_grid.html 품목 칸, 모바일 큐 product_subtitle 폴백
 #   received_date · measurement_completed · lat · lng : 모바일 큐 행 빌더(erp_mobile_order_display.build_mobile_queue_order_row)
 #   erp_stage_code      : 줄 종류 판정(schedule_row_kind — AS 상태 주문의 본 흐름이 열렸는가) · 패널 집계
+#   is_regional · shipping_scheduled_date : 별도 시공 '지방 상차' 판정(separate_install — 지방 주문 + 상차 예정일, 설계서
+#                         2026-12-03-separate-install-count §7 캐시 · 쿼리) · 패널 집계 · 줄 판정
 _SHIPMENT_ROW_COLUMNS = (
     Order.id, Order.scheduled_date, Order.as_received_date, Order.as_completed_date,
     Order.status, Order.is_erp_order,
@@ -99,7 +103,7 @@ _SHIPMENT_ROW_COLUMNS = (
     Order.measurement_date, Order.mutation_version,
     Order.partner_org_id, Order.is_self_measurement, Order.product,
     Order.received_date, Order.measurement_completed, Order.lat, Order.lng,
-    Order.erp_stage_code,
+    Order.erp_stage_code, Order.is_regional, Order.shipping_scheduled_date,
 )
 
 erp_shipment_page_bp = Blueprint(
@@ -263,6 +267,9 @@ def _compute_shipment_team_group_meta(rows: list, worker_settings: list) -> dict
     유효 시공자(raw trim) — ``sort_shipment_rows``/템플릿 파스텔 인덱스와 동일 키다.
     capacity 는 정규화 이름 매칭으로 찾고, 잔여 = capacity − 그룹 자수합(현재 뷰 기준).
     설정에 없는 팀(임의 입력)·미배정('')은 capacity/remaining 을 None 으로 둔다.
+    줄에 별도 시공 판정(``r.shipment_separate``)이 붙어 있으면(설계서 2026-12-03-separate-install-count §7 7번 줄):
+    별도 줄은 팀 묶음에서 빼고(맨 끝 '별도 시공' 묶음 머리는 하루치 출고표 묶음 값을 쓴다), 같이 든 주문의 키는 첫
+    **우리** 이름 · 자수는 우리 품목 자수만.
 
     Args:
         rows: 그리드와 동일한 정렬된 Order 리스트.
@@ -279,6 +286,9 @@ def _compute_shipment_team_group_meta(rows: list, worker_settings: list) -> dict
     }
     acc: dict[str, dict] = {}
     for r in rows:
+        view = getattr(r, 'shipment_separate', None)
+        if view is not None and view.separate:
+            continue
         sd = r.structured_data if isinstance(r.structured_data, dict) else {}
         workers = (sd.get('shipment') or {}).get('construction_workers') or []
         key = ''
@@ -287,8 +297,11 @@ def _compute_shipment_team_group_meta(rows: list, worker_settings: list) -> dict
             if s:
                 key = s
                 break
+        if view is not None and view.our_names:
+            key = view.our_names[0]
+        units = visible_spec_units(r)
         slot = acc.setdefault(key, {'units': 0.0, 'count': 0})
-        slot['units'] += visible_spec_units(r)
+        slot['units'] += max(units - view.separate_units, 0.0) if view is not None else units
         slot['count'] += 1
     meta: dict[str, dict] = {}
     for key, slot in acc.items():
@@ -451,6 +464,12 @@ def erp_shipment_dashboard():
     settings = load_erp_shipment_settings()
     worker_settings = normalize_erp_shipment_workers(settings.get('construction_workers', []))
     worker_name_map = {_normalize_worker_name(w['name']): w for w in worker_settings if w.get('name')}
+    # 별도 시공(설계서 2026-12-03-separate-install-count) — 설정 '별도 시공' 상자 지도 · 설정이 아는 이름. 요청당 설정 한 번.
+    sep_map = separate_map(settings)
+    sep_known = known_names(settings)
+    _sep_fp = hashlib.sha256(
+        json.dumps(sorted(sep_map.items()), ensure_ascii=False).encode("utf-8")
+    ).hexdigest()[:20]
 
     range_start = today_kst
     range_end = today_kst + datetime.timedelta(days=14)
@@ -461,8 +480,9 @@ def erp_shipment_dashboard():
 
     _agg_fp = {
         # 3 = 본 흐름이 열린 AS 주문의 시공일도 센다(schedule_row_kind), 4 = 도면 · 컨펌 단계 AS 주문도,
-        # 5 = 그날 AS 줄 수(as_visit_counts — 날짜 단추 "10 · AS 3")
-        "v": 5,
+        # 5 = 그날 AS 줄 수(as_visit_counts — 날짜 단추 "10 · AS 3"), 6 = 별도 시공(separate_counts · 우리 자수만)
+        "v": 6,
+        "separate_fp": _sep_fp,
         "partner_org": partner_org,
         "user": _shipment_user_visibility_fingerprint(current_user),
         "filters": {
@@ -483,7 +503,7 @@ def erp_shipment_dashboard():
         # HIT(핫패스)면 이 closure가 호출되지 않아 JSONB 로드 0.
         _hydrate_structured_data(db, panel_orders)
         return compute_shipment_panel_aggregates(
-            panel_orders, range_start, range_end, worker_name_map
+            panel_orders, range_start, range_end, worker_name_map, separate_map=sep_map
         )
 
     _agg_blob = get_or_compute_dashboard_slice(
@@ -495,6 +515,7 @@ def erp_shipment_dashboard():
     )
     construction_counts = _agg_blob["construction_counts"]
     as_visit_counts = _agg_blob["as_visit_counts"]
+    separate_counts = dict(_agg_blob.get("separate_counts") or {})
     # 확정 대기 협력사 희망 시공일도 그날 시공 건수에 넣는다(캐시 밖 — 시공일 없는 주문이라 패널 집합에 없다).
     _panel_dates = [(range_start + datetime.timedelta(days=i)).isoformat()
                     for i in range((range_end - range_start).days + 1)]
@@ -503,13 +524,21 @@ def erp_shipment_dashboard():
         k: set(v) for k, v in _agg_blob["assigned_workers_by_date"].items()
     }
     spec_units_by_date = _agg_blob["spec_units_by_date"]
+    _pending_separate: set[tuple[int, str]] = set()
     if partner_pending:
         # 자수(잔여 용량) · 배정 시공자도 우리 시공처럼 그날에 싣는다(사용자 결정 2026-10-29).
+        # 별도 시공은 패널 집계와 같은 판정(설계서 2026-12-03-separate-install-count §7 2번 줄 · 답 "시공자 칸에 별도 이름이 있을 때만"):
+        # 별도 줄은 시공 건수 대신 별도로 세고 자수 · 인원에 넣지 않는다, 같이 든 주문은 우리 품목 자수만.
         construction_counts = dict(construction_counts)
         spec_units_by_date = dict(spec_units_by_date)
         for _order, _day in partner_pending:
+            _view = judge_order(_order, _day, sep_map)
+            if not _view.counted:
+                separate_counts[_day] = separate_counts.get(_day, 0) + 1
+                _pending_separate.add((_order.id, _day))
+                continue
             construction_counts[_day] = construction_counts.get(_day, 0) + 1
-            spec_units_by_date[_day] = spec_units_by_date.get(_day, 0.0) + order_spec_units(_order, target_date=_day)
+            spec_units_by_date[_day] = spec_units_by_date.get(_day, 0.0) + our_spec_units(_order, _day, _view)
             for _w in ((_ensure_dict(_order.structured_data).get('shipment') or {}).get('construction_workers') or []):
                 _wk = _normalize_worker_name(_w)
                 if _wk in worker_name_map:
@@ -524,7 +553,9 @@ def erp_shipment_dashboard():
         and not user_locked_calendar_date
         and not search_auto_date_applied
     ):
-        dates_with_counts = [d for d, c in construction_counts.items() if c > 0]
+        # 출고 + 별도 > 0 인 날(설계서 2026-12-03-separate-install-count §7 6번 줄) — 별도 줄만 있는 날도 그 표가 보인다.
+        dates_with_counts = [d for d in set(construction_counts) | set(separate_counts)
+                             if construction_counts.get(d, 0) + separate_counts.get(d, 0) > 0]
         if dates_with_counts:
             today_d = today_kst  # datetime.date (get_today_kst)
             future_or_today = [
@@ -544,7 +575,8 @@ def erp_shipment_dashboard():
     _ws_canon = json.dumps(worker_settings, sort_keys=True, ensure_ascii=False, default=str)
     _worker_settings_fp = hashlib.sha256(_ws_canon.encode("utf-8")).hexdigest()[:20]
     _derived_fp = {
-        "v": 2,  # 2 = 날짜 칸에 as_count(그날 AS 줄 수)
+        "v": 3,  # 2 = 날짜 칸에 as_count(그날 AS 줄 수), 3 = separate_count(그날 별도 시공 줄 수)
+        "separate_fp": _sep_fp,
         "partner_org": partner_org,
         "user": _shipment_user_visibility_fingerprint(current_user),
         "filters": {
@@ -560,7 +592,8 @@ def erp_shipment_dashboard():
             "use_single_day": use_single_day,
         },
         "aggregates_key_suffix": _agg_key.rsplit(":", 1)[-1],
-        "partner_pending": sorted((_day, _order.id, round(spec_units_by_date.get(_day, 0.0), 1))
+        "partner_pending": sorted((_day, _order.id, round(spec_units_by_date.get(_day, 0.0), 1),
+                                   (_order.id, _day) in _pending_separate)
                                   for _order, _day in partner_pending),
         "worker_settings_fp": _worker_settings_fp,
     }
@@ -576,7 +609,7 @@ def erp_shipment_dashboard():
         lambda: compute_shipment_derived_template_payloads(
             range_start, range_end, holiday_dates, construction_counts,
             selected_date, worker_settings, assigned_workers_by_date, spec_units_by_date,
-            as_visit_counts=as_visit_counts,
+            as_visit_counts=as_visit_counts, separate_counts=separate_counts,
         ),
         page="shipment",
         slice_name="shipment_panel_derived_template_payloads",
@@ -669,6 +702,14 @@ def erp_shipment_dashboard():
         date_from=date_from if use_range else None,
         date_to=date_to if use_range else None,
     )
+    # 그날(기간) 별도 시공 판정 — 줄에 한 번 붙이고 표 · 하루치 출고표 · 폰 카드 · 이미지 저장이 이 값만 읽는다(쿼리 0,
+    # 설계서 2026-12-03-separate-install-count §7 끝). 기간 보기는 judge_span(§4.2 끝 제안).
+    attach_shipment_separate(
+        rows, sep_map=sep_map, known=sep_known, today=today_kst,
+        target_date=selected_date if use_single_day else None,
+        date_from=date_from if use_range else None,
+        date_to=date_to if use_range else None,
+    )
 
     enrich_shipment_rows(rows)
     if freelancer_viewer:
@@ -719,7 +760,7 @@ def erp_shipment_dashboard():
     tablet_day_sheet = (
         build_tablet_day_sheet(
             rows, worker_settings, selected_date if use_single_day else None,
-            as_technicians=settings.get('as_technicians'),
+            as_technicians=settings.get('as_technicians'), separate=True,
         )
         if wants_wide_viewport_surfaces() or not mobile_v2_active or not ship_omit_pc_table
         else None
@@ -870,14 +911,22 @@ def erp_shipment_tablet_sheet(order_id):
     construction_plan = _ensure_dict(_ensure_dict(sd.get('schedule')).get('construction'))
     # 서랍 머리(AS · 'AS 방문')는 그날 줄 종류를 따른다. AS 정보 칸은 AS 상태 주문이면 늘 싣는다(시공 줄로 열어도 읽게).
     attach_shipment_row_kinds([order], target_date=target_date or None)
+    # 품목 칸 머리 "품목 n개 · 자수 16.0 (우리 9.0 · 별도 7.0)" — 그날 품목 자수(예전엔 주문 전체 자수였다), 같이 든 주문이면
+    # 우리 · 별도 몫을 붙인다(설계서 2026-12-03-separate-install-count §7 10번 줄 · §8.1). 판정은 표와 같은 함수(쿼리 0, 설정은 요청당 한 번).
+    sheet_items = visible_items_for_dates(order, target_date=target_date or None)
+    sheet_units = order_spec_units(order, target_date=target_date or None)
+    sheet_sep = judge_order(order, target_date or None, separate_map(load_erp_shipment_settings()), items=sheet_items)
+    units_note = (f"(우리 {sheet_units - sheet_sep.separate_units:.1f} · 별도 {sheet_sep.separate_units:.1f})"
+                  if sheet_sep.split_units and not row_is_as(order) else '')
 
     response = make_response(render_template(
         'shipment/partials/tablet_sheet.html',
         order=order,
         customer_name=order.customer_name or '-',
-        units=f"{_get_order_spec_units(order):.1f}",
+        units=f"{sheet_units:.1f}",
+        units_note=units_note,
         phone_digits=''.join(ch for ch in first_phone if ch.isdigit()),
-        items=visible_items_for_dates(order, target_date=target_date or None),
+        items=sheet_items,
         workers=current_workers,
         construction_time=str(shipment.get('construction_time') or ''),
         plan_time=str(construction_plan.get('time') or '').strip(),

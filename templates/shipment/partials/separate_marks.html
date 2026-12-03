@@ -1,0 +1,17 @@
+{# 별도 시공 표시(설계서 docs/specs/2026-12-03-separate-install-count_SPEC.md §8 · §8.1) — PC 표 · 태블릿 하루치 출고표 공용.
+   라우트가 줄에 붙인 판정(r.shipment_separate — foms/services/shipment/separate_install.py SeparateView)을 그리기만 한다.
+   종류 배지(지방 상차 갈색 · 협력사 시공 연두 · 외주 시공 연보라) · 지방 상차 표("상차 12/1 함") · '품목 표시 필요' ·
+   '설정에 없는 이름'. 종류 열쇠는 data-sep-kind 로만 싣고 화면에는 배지 글만 나간다. 모양 = static/css/contexts/shipment/separate-install.css.
+   판정이 안 붙은 줄(다른 길로 그린 줄)은 한 글자도 안 나온다.
+   item_note=false — 시공자 칸이 좁은 태블릿 표는 '품목 표시 필요'를 제품명 칸 작은 표시(sep_item_note)로 옮긴다(이름 덩어리가 안 눌리게). #}
+{%- macro sep_item_note(view, extra_class='') -%}
+{%- if view and view.needs_item_marks %}<span class="ship-sep-note ship-sep-note--marks{{ extra_class }}">품목 표시 필요</span>{% endif -%}
+{%- endmacro -%}
+{%- macro sep_marks(view, item_note=true) -%}
+{%- if view -%}
+{%- for kind, label in view.badges %}<span class="ship-sep-kb" data-sep-kind="{{ kind }}">{{ label }}</span>{% endfor -%}
+{%- if view.load_mark %}<span class="ship-sep-load">{{ view.load_mark }}</span>{% endif -%}
+{%- if item_note %}{{ sep_item_note(view) }}{% endif -%}
+{%- if view.unknown_names %}<span class="ship-sep-note ship-sep-note--unknown" title="{{ view.unknown_names|join(', ') }}">설정에 없는 이름</span>{% endif -%}
+{%- endif -%}
+{%- endmacro -%}

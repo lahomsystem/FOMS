@@ -36,9 +36,11 @@ from foms.services.erp_mobile_order_display import (
     build_mobile_queue_batch_context,
 )
 from foms.services.orders.drawing_factory import load_split
+from foms.services.shipment.separate_install import as_row_view, judge_order, judge_order_span
 
 __all__ = [
     "attach_shipment_row_kinds",
+    "attach_shipment_separate",
     "enrich_shipment_rows",
     "shipment_load_text",
     "sort_shipment_rows",
@@ -85,6 +87,41 @@ def attach_shipment_row_kinds(
         setattr(r, ROW_IS_AS_ATTR, kind.is_as)
         # "AS 방문도"는 시공과 AS 방문이 같은 날일 때만 — 기간 보기에서 다른 날 방문까지 붙이면 그날 일로 읽힌다.
         setattr(r, ROW_AS_VISIT_TOO_ATTR, kind.as_visit_too and bool(cons_days & visit_days))
+
+
+def attach_shipment_separate(
+    rows: list[Any],
+    *,
+    sep_map: dict[str, str],
+    known: Any,
+    today: Any,
+    target_date: str | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+) -> None:
+    """목록 rows 에 그날(또는 기간) 별도 시공 판정(``r.shipment_separate``)을 한 번 붙인다 — 쿼리 0.
+
+    표 · 하루치 출고표 · 폰 카드 · 이미지 저장은 이 값만 읽는다(설계서 2026-12-03-separate-install-count §7 끝).
+    그날 품목은 줄에 이미 붙은 ``shipment_visible_items`` 를 쓴다(화면 품목과 같은 목록). AS 줄은 배지만 남긴다
+    (답 "지금처럼 'AS n'" — :func:`~foms.services.shipment.separate_install.as_row_view`). ``attach_shipment_row_kinds`` 뒤에 부른다.
+
+    Args:
+        rows: 출고 줄 Order 리스트(제자리에서 칸을 붙인다).
+        sep_map: 별도 시공 상자 지도(``separate_install.separate_map``).
+        known: 설정이 아는 이름(``separate_install.known_names``) — '설정에 없는 이름'.
+        today: 오늘(KST) — 지방 상차 표 꼬리('함' · '지남').
+        target_date: 하루 보기의 고른 날.
+        date_from: 기간 보기 시작일(``date_to`` 와 같이 줘야 쓴다).
+        date_to: 기간 보기 끝일.
+    """
+    use_range = bool(date_from and date_to) and not target_date
+    for r in rows:
+        items = getattr(r, 'shipment_visible_items', None)
+        if use_range:
+            view = judge_order_span(r, date_from, date_to, sep_map, today=today, known=known, items=items)
+        else:
+            view = judge_order(r, target_date, sep_map, today=today, known=known, items=items)
+        r.shipment_separate = as_row_view(view) if row_is_as(r) else view
 
 
 def enrich_shipment_rows(rows: list[Any]) -> None:
@@ -235,6 +272,11 @@ def build_shipment_mobile_queue_rows(
             _packing_present = isinstance(_packing_items, list) and len(_packing_items) > 0
             # P6: 출발 보고(상차 완료) 여부 — departed_at 존재 시 카드 라벨을 "출발 보고됨" 배지로 전환.
             _packing_departed = bool(_packing.get("departed_at")) if isinstance(_packing, dict) else False
+            # 별도 시공(설계서 2026-12-03-separate-install-count §8.1 폰 지금 카드) — 라우트가 줄에 붙인 판정만 읽는다.
+            # 카드 위 줄 종류 배지는 공용 카드 매크로가 row["separate_badges"] 로 그린다(다른 화면 줄엔 키가 없어 무변경).
+            _sep = getattr(order, "shipment_separate", None)
+            if _sep is not None and _sep.badges:
+                row["separate_badges"] = [{"k": k, "label": label} for k, label in _sep.badges]
             row["shipment_meta"] = {
                 "construction_time": shipment.get("construction_time") or (((sd.get("schedule") or {}).get("construction") or {}).get("time")) or "",
                 "drawing_managers": drawing_managers,
@@ -275,6 +317,10 @@ def build_shipment_mobile_queue_rows(
                 # 상차 줄(§4-15) — enrich_shipment_rows 가 붙인 값. 카드 dl 한 줄은 "상차" 칸 + 뒤 글(load_detail).
                 "load_text": getattr(order, "shipment_load_text", None),
                 "load_detail": (getattr(order, "shipment_load_text", None) or "")[len("상차 "):],
+                # 별도 시공 — 별도 카드(청록 테두리) · 같이 든 주문 자수 "(우리 9.0 · 별도 7.0)".
+                "separate": bool(_sep is not None and _sep.separate),
+                "split_units": bool(_sep is not None and _sep.split_units),
+                "separate_units": (_sep.separate_units if _sep is not None else 0.0),
             }
             mobile_queue_rows.append(row)
     return mobile_queue_rows
