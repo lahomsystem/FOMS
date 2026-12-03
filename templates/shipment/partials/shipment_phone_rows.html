@@ -22,10 +22,22 @@
 </button>
 {%- endmacro -%}
 
-{#- 검색 결과 줄 — 시공시간 · 고객 · 준비 배지(AS 는 딱지) / (종류 배지) 제품 · 시공자. 빨간 띠는 도면 늦음만(목업 B 줄). -#}
+{#- '내 주문' 2주 · 검색 결과 줄(목업 B 줄) — 시공시간 · 고객 · 준비 배지(AS 는 딱지) / (종류 배지) 제품 · 시공자. 빨간 띠는 도면 늦음만. -#}
 {%- macro ph_find_row(r) -%}
 <button type="button" class="ship-ph-row ship-ph-row--find" data-ship-ph-row="{{ r.id }}" data-ship-ph-sheet="{{ ph_sheet_url(r, r.day) }}"{% if r.ready and r.ready.key == 'late' %} data-ready="late"{% endif %}>
 <span class="ship-ph-row__l1">{{ ph_time(r) }}<span class="ship-ph-row__cu">{{ r.customer }}</span>{% if r.is_as %}<span class="ship-ph-as">AS 방문</span>{% elif r.ready %}{{ ready_badge(r.ready) }}{% endif %}</span>
 <span class="ship-ph-row__l2">{% for k, label in r.badges %}<span class="ship-sep-kb" data-sep-kind="{{ k }}">{{ label }}</span>{% endfor %}<span class="ship-ph-row__pr">{{ r.product }}</span><span class="ship-ph-row__ad">{% if r.workers %}{{ r.workers|join(', ') }}{% else %}<span class="ship-ph-unset">시공자 미정</span>{% endif %}</span></span>
 </button>
+{%- endmacro -%}
+
+{#- 날짜 머리("오늘 12/3 목" — 위에 붙는다) + 그날 줄 카드. '내 주문' 2주 · 검색 결과가 같이 쓴다. d = phone_rows.search_days 한 칸. -#}
+{%- macro ph_find_day(d) -%}
+<section class="ship-ph-day" aria-label="{{ d.label.md }} {{ d.label.wd }}">
+    <h3 class="ship-ph-day__h">{% if d.label.rel %}<span class="ship-ph-day__rel">{{ d.label.rel }}</span>{% endif %}<span{% if d.label.off %} class="is-off"{% endif %}>{{ d.label.md }} {{ d.label.wd }}</span></h3>
+    <div class="ship-ph-card">
+      {%- for r in d.rows %}
+      {{ ph_find_row(r) }}
+      {%- endfor %}
+    </div>
+  </section>
 {%- endmacro -%}
