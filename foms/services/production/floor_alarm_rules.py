@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import datetime
+from functools import partial
 from typing import Any, Callable, Iterable, Optional
 
 from foms.services.orders.drawing_factory import present_factories
@@ -32,10 +33,10 @@ from foms.services.production.floor_alarm_reads import (
     actor_factory,
     can_receive,
     is_open,
+    make_alarm,
     people,
 )
 from foms.services.production.order_card import alarm_numbers
-from foms.services.production.part_constants import PRODUCTION_PART_LABELS
 from foms.services.production.separate_rows import unmade_outsource
 from foms.services.production.ship_dates import due_day, kind_word, order_ship_dates
 from foms.services.production.steps import step_done_map
@@ -50,7 +51,8 @@ class _Case:
 
     def __init__(self, reads: Reads, note: dict[str, Any], order: Any) -> None:
         self.reads, self.note, self.order = reads, note, order
-        self._wanted: list[tuple[Alarm, bool]] = []  # (알람, 관리자도 받는지) — 받는 사람 문은 끝에 한 번에 본다(사람 읽기 1)
+        # (받는 사람, 종류, 글 짓기, 번호, 다시 짓기, 관리자도 받는지) — 받는 사람 문 · 언어는 끝에 한 번에 본다(사람 읽기 1)
+        self._wanted: list[tuple[Any, str, Callable[..., tuple[str, str]], tuple[int, ...], Any, bool]] = []
         self.sd = order.structured_data if isinstance(order.structured_data, dict) else {}
         self.m: dict[str, Any] = note.get("m") or {}
         self.actor_id, self.actor_name = note.get("by"), str(note.get("by_name") or "")
@@ -88,17 +90,20 @@ class _Case:
             keys = [by_no[n] for n in self.m["numbers"] if n in by_no]
         return {key: self.numbers.get(key) for key in keys}
 
-    def add(self, uid: Any, ntype: str, text: tuple[str, str], *, numbers: Iterable[int] = (), admin_ok: bool = False,
-            render: Optional[Callable[[tuple[int, ...]], tuple[str, str]]] = None) -> None:
-        """알람 후보 하나를 더한다(본인 · 같은 종류 겹침은 뺀다) — 받는 사람 문은 :meth:`finish` 가 본다."""
-        again = any(a.user_id == uid and a.ntype == ntype for a, _ok in self._wanted)
+    def add(self, uid: Any, ntype: str, text: Callable[..., tuple[str, str]], *, numbers: Iterable[int] = (), admin_ok: bool = False,
+            render: Optional[Callable[..., tuple[str, str]]] = None) -> None:
+        """알람 후보 하나를 더한다(본인 · 같은 종류 겹침은 뺀다) — 받는 사람 문 · 언어는 :meth:`finish` 가 본다.
+        ``text(lang=…)`` 는 (제목, 본문)을 그 언어로 짓는다(재료는 지금 묶어 둔다 — ``partial(T.given, 장면)``)."""
+        again = any(w[0] == uid and w[1] == ntype for w in self._wanted)
         if isinstance(uid, int) and not isinstance(uid, bool) and uid != self.actor_id and not again:
-            self._wanted.append((Alarm(uid, ntype, text[0], text[1], tuple(sorted(set(numbers))), render), admin_ok))
+            self._wanted.append((uid, ntype, text, tuple(sorted(set(numbers))), render, admin_ok))
 
     def finish(self) -> Plan:
-        """후보의 사람들을 한 번에 읽어 받는 사람 문을 지난 알람만 남긴다."""
-        users = self.reads.users(a.user_id for a, _ok in self._wanted)
-        self.plan.alarms = [a for a, admin_ok in self._wanted if can_receive(users.get(a.user_id), admin_ok=admin_ok)]
+        """후보의 사람들을 한 번에 읽어 받는 사람 문을 지난 알람만 남긴다 — 글은 그 사람 언어로(설계서 2026-12-03 현장 알람 영어 §4-1)."""
+        users = self.reads.users(w[0] for w in self._wanted)
+        self.plan.alarms = [make_alarm(users.get(uid), uid, ntype, text, numbers, render)
+                            for uid, ntype, text, numbers, render, admin_ok in self._wanted
+                            if can_receive(users.get(uid), admin_ok=admin_ok)]
         return self.plan
 
     def sent(self, ntype: str, *, open_only: bool = False, hours: int = SENT_HOURS) -> dict[int, list[tuple[Any, Any]]]:
@@ -130,8 +135,7 @@ class _Case:
 
     def close_given(self, uid: Any, part: str) -> None:
         """받은 사람이 그 파트 도면에서 다 빠졌으면 안 누른 '새 일' 알람을 닫는다(띠 없음 — §2-2)."""
-        label = PRODUCTION_PART_LABELS.get(part, part)
-        mine = [row for row in self.sent(T.NEW_GIVEN, open_only=True).get(uid, []) if f" {label} 담당을 " in (row[0].title or "")]
+        mine = [row for row in self.sent(T.NEW_GIVEN, open_only=True).get(uid, []) if T.given_part_in(row[0].title, part)]
         if mine and uid not in people(self.marks, self.numbers, done=False, part=part):
             self.close(mine)
 
@@ -151,19 +155,19 @@ class _Case:
 def _given(c: _Case) -> None:
     key, part = str(c.m.get("drawing_key") or ""), str(c.m.get("part") or "")
     for uid in c.m.get("to") or []:
-        c.add(uid, T.NEW_GIVEN, T.given(c.scene([c.numbers.get(key)], part)), numbers=[n for n in (c.numbers.get(key),) if n],
-              admin_ok=True, render=lambda nums: T.given(c.scene(nums, part)))
+        c.add(uid, T.NEW_GIVEN, partial(T.given, c.scene([c.numbers.get(key)], part)), numbers=[n for n in (c.numbers.get(key),) if n],
+              admin_ok=True, render=lambda nums, lang: T.given(c.scene(nums, part), lang))
 
 
 def _taken(c: _Case) -> None:
     key, part = str(c.m.get("drawing_key") or ""), str(c.m.get("part") or "")
     to_name, self_take = str(c.m.get("to_name") or ""), bool(c.m.get("self"))
 
-    def render(nums: Iterable[int]) -> tuple[str, str]:
-        return T.taken(c.scene(nums, part), to_name=to_name, self_take=self_take)
+    def render(nums: Iterable[int], lang: str) -> tuple[str, str]:
+        return T.taken(c.scene(nums, part), to_name=to_name, self_take=self_take, lang=lang)
 
     for uid in c.m.get("to") or []:
-        c.add(uid, T.STOP_TAKEN, render([c.numbers.get(key)]), numbers=[n for n in (c.numbers.get(key),) if n], render=render)
+        c.add(uid, T.STOP_TAKEN, partial(render, [c.numbers.get(key)]), numbers=[n for n in (c.numbers.get(key),) if n], render=render)
         c.close_given(uid, part)
 
 
@@ -171,7 +175,7 @@ def _mark_notice(ntype: str, text: Callable[[T.Scene], tuple[str, str]]) -> Call
     def run(c: _Case) -> None:
         key, part = str(c.m.get("drawing_key") or ""), str(c.m.get("part") or "")
         for uid in c.m.get("to") or []:
-            c.add(uid, ntype, text(c.scene([c.numbers.get(key)], part)))
+            c.add(uid, ntype, partial(text, c.scene([c.numbers.get(key)], part)))
             if ntype == T.NOTICE_START_CANCELLED:
                 c.close_given(uid, part)
     return run
@@ -188,13 +192,13 @@ def _drawing_replaced(c: _Case) -> None:
     here = people(c.marks, c.numbers, done=False) if gone else {}  # 멈춤이 닫히는 사람 가운데 아직 이 주문을 작업 중인 사람(통째 막힘이 풀림)
     for uid in asked | {u for u in working if u in waited} | {u for u in gone if u in here}:  # #16 — 이미 멈춰 있던 일 · 요청한 사람
         mine = working.get(uid) or finished.get(uid) or (None if uid in asked else here.get(uid))  # 요청한 사람은 바뀐 도면 번호
-        c.add(uid, T.NOTICE_FIX_APPLIED, T.fix_applied(c.scene(mine or every)))
+        c.add(uid, T.NOTICE_FIX_APPLIED, partial(T.fix_applied, c.scene(mine or every)))
     for uid, nums in working.items():  # #5
         if uid not in asked and uid not in waited:
-            c.add(uid, T.STOP_DRAWING, T.stop_drawing(c.scene(nums), drawing_team=c.by_drawing_team), numbers=nums)
+            c.add(uid, T.STOP_DRAWING, partial(T.stop_drawing, c.scene(nums), drawing_team=c.by_drawing_team), numbers=nums)
     for uid, nums in finished.items():  # #6
         if uid not in asked and uid not in working:
-            c.add(uid, T.NOTICE_DRAWING, T.notice_drawing(c.scene(nums)))
+            c.add(uid, T.NOTICE_DRAWING, partial(T.notice_drawing, c.scene(nums)))
 
 
 def _drawing_revising(c: _Case) -> None:
@@ -203,13 +207,13 @@ def _drawing_revising(c: _Case) -> None:
     pending = c.sent(T.STOP_REVISING, open_only=True)
     for uid, nums in people(c.marks, keys, done=False).items():
         if uid not in pending:
-            c.add(uid, T.STOP_REVISING, T.stop_revising(c.scene(nums), drawing_team=c.by_drawing_team), numbers=nums)
+            c.add(uid, T.STOP_REVISING, partial(T.stop_revising, c.scene(nums), drawing_team=c.by_drawing_team), numbers=nums)
 
 
 def _fix_stopped(c: _Case) -> None:
     working = people(c.marks, c.material_keys() or c.numbers, done=False)
     for uid in c.close_stale_revising():  # #20 — 안 누른 멈춤 알람이 닫힐 때만
-        c.add(uid, T.NOTICE_UNBLOCKED, T.unblocked(c.scene(working.get(uid) or c.material_keys().values())))
+        c.add(uid, T.NOTICE_UNBLOCKED, partial(T.unblocked, c.scene(working.get(uid) or c.material_keys().values())))
 
 
 def _fix_rejected(c: _Case) -> None:
@@ -217,10 +221,11 @@ def _fix_rejected(c: _Case) -> None:
     working, waited = people(c.marks, keys, done=False), c.sent(T.STOP_REVISING)
     c.close_stale_revising()
     for uid in {c.m.get("request_user_id")} | {u for u in working if u in waited}:
-        c.add(uid, T.NOTICE_FIX_REJECTED, T.fix_rejected(c.scene(keys.values()), reason=str(c.m.get("reason") or "")))
+        c.add(uid, T.NOTICE_FIX_REJECTED, partial(T.fix_rejected, c.scene(keys.values()), reason=str(c.m.get("reason") or "")))
 
 
-def _workers_stop(ntype: str, text: Callable[[_Case, Iterable[int]], tuple[str, str]], *, picked: bool = False) -> Callable[[_Case], None]:
+def _workers_stop(ntype: str, text: Callable[[_Case, Iterable[int]], Callable[..., tuple[str, str]]], *,
+                  picked: bool = False) -> Callable[[_Case], None]:
     def run(c: _Case) -> None:
         for uid, nums in people(c.marks, c.material_keys() if picked else c.numbers, done=False).items():
             c.add(uid, ntype, text(c, nums), numbers=nums)
@@ -239,7 +244,7 @@ def _item_cancelled(c: _Case) -> None:
     for uid in c.m.get("stopped") or []:
         working.setdefault(uid, set())
     for uid, nums in working.items():
-        c.add(uid, T.STOP_CANCELLED, T.stop_cancelled(c.scene(), item=True), numbers=nums)
+        c.add(uid, T.STOP_CANCELLED, partial(T.stop_cancelled, c.scene(), item=True), numbers=nums)
 
 
 def _hold_released(c: _Case) -> None:
@@ -247,7 +252,7 @@ def _hold_released(c: _Case) -> None:
     for rows in pending.values():
         c.close(rows)
     for uid in set(c.sent(T.STOP_HOLD)) | set(pending):  # 보류 멈춤이 나갔던 사람(24시간 안) + 안 누른 채 닫히는 사람
-        c.add(uid, T.NOTICE_HOLD_RELEASED, T.hold_released(c.scene()))
+        c.add(uid, T.NOTICE_HOLD_RELEASED, partial(T.hold_released, c.scene()))
 
 
 def _date_changed(c: _Case) -> None:
@@ -261,18 +266,18 @@ def _date_changed(c: _Case) -> None:
         return
     left = [part for part, done in step_done_map(c.sd).items() if not done]
     for uid in c.lead_ids(present_factories(c.sd)):
-        c.add(uid, T.NOTICE_DATE, T.date_changed(c.scene(), detail=str(c.m.get("detail") or ""), left_parts=left))
+        c.add(uid, T.NOTICE_DATE, partial(T.date_changed, c.scene(), detail=str(c.m.get("detail") or ""), left_parts=left))
 
 
 def _defect(c: _Case) -> None:
     for uid in c.lead_ids(c.factories()):
-        c.add(uid, T.NOTICE_DEFECT, T.defect(c.scene(), label=str(c.m.get("label") or "")))
+        c.add(uid, T.NOTICE_DEFECT, partial(T.defect, c.scene(), label=str(c.m.get("label") or "")))
 
 
 def _rework(c: _Case) -> None:
     sheets = len({k for k in c.m.get("drawing_keys") or [] if k})
     for uid in c.lead_ids(c.factories()):
-        c.add(uid, T.NOTICE_REWORK, T.rework(c.scene(), sheets=sheets, steps=c.m.get("steps") or ()))
+        c.add(uid, T.NOTICE_REWORK, partial(T.rework, c.scene(), sheets=sheets, steps=c.m.get("steps") or ()))
 
 
 _RULES: dict[str, Callable[[_Case], None]] = {
@@ -284,12 +289,12 @@ _RULES: dict[str, Callable[[_Case], None]] = {
     "drawing_revising": _drawing_revising,
     "fix_stopped": _fix_stopped,
     "fix_rejected": _fix_rejected,
-    "hold": _workers_stop(T.STOP_HOLD, lambda c, _n: T.stop_hold(c.scene(), reason=str(c.m.get("reason") or ""))),
+    "hold": _workers_stop(T.STOP_HOLD, lambda c, _n: partial(T.stop_hold, c.scene(), reason=str(c.m.get("reason") or ""))),
     "hold_released": _hold_released,
-    "cancelled": _workers_stop(T.STOP_CANCELLED, lambda c, _n: T.stop_cancelled(c.scene())),
+    "cancelled": _workers_stop(T.STOP_CANCELLED, lambda c, _n: partial(T.stop_cancelled, c.scene())),
     "item_cancelled": _item_cancelled,
     "factory_moved": _workers_stop(
-        T.STOP_FACTORY, lambda c, nums: T.stop_factory(c.scene(nums), factory=c.m.get("to_factory")), picked=True),
+        T.STOP_FACTORY, lambda c, nums: partial(T.stop_factory, c.scene(nums), factory=c.m.get("to_factory")), picked=True),
     "date_changed": _date_changed,
     "defect": _defect,
     "rework": _rework,

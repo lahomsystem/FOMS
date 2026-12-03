@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import datetime
+from functools import partial
 from typing import Any, Optional
 
 from sqlalchemy import exists
@@ -26,6 +27,7 @@ from foms.services.production import floor_alarm
 from foms.services.production import floor_alarm_rules as rules
 from foms.services.production import floor_alarm_text as T
 from foms.services.production.factory_constants import DEFAULT_FACTORY, account_production_factory
+from foms.services.production.floor_alarm_reads import make_alarm
 from foms.services.production.separate_rows import has_workers, is_outsource_order, stored_sep_map
 from foms.services.production.ship_dates import order_ship_dates, window_condition
 from models import Notification, Order, ProductionRun
@@ -112,9 +114,8 @@ def run(db: Any, *, now: Optional[datetime.datetime] = None) -> dict[str, Any]:
     alarms = []
     for lead in reads.leads() if due else []:
         names = due.get(account_production_factory(lead) or DEFAULT_FACTORY)
-        if names:
-            title, message = T.due_today(names)
-            alarms.append(rules.Alarm(int(lead.id), T.NOTICE_DUE_TODAY, title, message))
+        if names:  # 받는 반장 언어로(이미 읽은 반장 행 — 쿼리 0 더, 설계서 2026-12-03 현장 알람 영어 §4-1)
+            alarms.append(make_alarm(lead, int(lead.id), T.NOTICE_DUE_TODAY, partial(T.due_today, names)))
     if not alarms:  # 이 칸에 보낼 것이 없다 — 한 번 본 것으로 끝(다음 칸에 다시 본다)
         _done_slots(today).add(slot)
         return result

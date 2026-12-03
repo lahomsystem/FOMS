@@ -29,6 +29,14 @@
   function isStop(x) { return typeOf(x).indexOf(STOP) === 0; }
   function home() { return document.querySelector('[data-foms-floor-sound]'); } // 생산 화면 = 소리 단추가 있는 문서
   function orderHref(x) { var n = parseInt(x && x.order_id, 10); return n > 0 ? HOME + '?order=' + n : ''; }
+  function W(s) { var L = window.FomsProdLang; return L && L.on && L.on() ? L.text(s) : s; } // 영어 보기(설계서 2026-12-03 현장 알람 영어 §4-4) — 단추 · 안내 글만
+  var WORDS_AT = ['btn', 'sound', 'count', 'sender', 'error', 'sound-status'], watched = null; // 공용 긴급 창 글 칸 — 앞 둘은 한 번만 만드는 단추(되돌림)
+  function overlayWords() { // 생산 현장 알람 + 영어 계정일 때만 바꾼다(알람 글은 서버가 받는 사람 언어로 지어 와 손대지 않는다). 다른 긴급 알림이면 단추 글을 되돌린다
+    var o = document.getElementById('foms-urgent-alert'), on = !!o && String(o.getAttribute('data-ntype') || '').indexOf(FLOOR) === 0 && W('확인') !== '확인';
+    if (o) WORDS_AT.forEach(function (c, i) { var n = o.querySelector('.foms-urgent-alert__' + c), ko = n && n.getAttribute('data-foms-ko'), d = n && on && W(n.textContent);
+      if (d && d !== n.textContent) { n.setAttribute('data-foms-ko', n.textContent); n.textContent = d; } else if (n && !on && ko !== null) { if (i < 2) n.textContent = ko; n.removeAttribute('data-foms-ko'); } });
+    if (o && watched !== o && window.MutationObserver) { watched = o; new MutationObserver(overlayWords).observe(o, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-ntype'] }); }
+  }
 
   // 이미 그 주문 화면이면(첫 화면 ?order= 또는 그 주문 작업 시트) 창만 닫힌다(§2-2).
   function here(n) {
@@ -79,11 +87,8 @@
   // ── 띠(보통) ───────────────────────────────────────────────
   function el(tag, cls, parent, text) {
     var node = document.createElement(tag);
-    node.className = cls;
-    if (tag === 'button') node.type = 'button';
-    if (text) node.textContent = text;
-    parent.appendChild(node);
-    return node;
+    node.className = cls; if (tag === 'button') node.type = 'button'; if (text) node.textContent = text;
+    return parent.appendChild(node);
   }
   function bandEl() { // 머리 줄(header) 안 맨 끝 — 머리 줄과 같이 위에 붙어 있고, 머리 줄 아래 한 줄 전체에 선다(CSS)
     var host = home();
@@ -96,7 +101,8 @@
     band.setAttribute('role', 'status');
     band.goBtn = el('button', 'foms-floor-band__go', band);
     band.count = el('span', 'foms-floor-band__count', band);
-    band.okBtn = el('button', 'foms-floor-band__ok', band, '확인');
+    band.okBtn = el('button', 'foms-floor-band__ok', band, W('확인')); // 영어 계정이면 OK, 알람 글(띠)은 받는 사람 언어로 온 그대로 — 표지 칸
+    if (band.okBtn.textContent !== '확인') band.goBtn.setAttribute('translate', 'no');
     band.goBtn.addEventListener('click', function () { ackBand(true); });
     band.okBtn.addEventListener('click', function () { ackBand(false); });
     return band;
@@ -112,18 +118,12 @@
   }
   function addBands(list, live) {
     var before = bands.length;
-    list.forEach(function (x) {
-      var id = idOf(x);
-      if (id && !gone[id] && !bands.some(function (b) { return idOf(b) === id; })) bands.push(x);
-    });
+    list.forEach(function (x) { var id = idOf(x); if (id && !gone[id] && !bands.some(function (b) { return idOf(b) === id; })) bands.push(x); });
     if (bands.length === before) return;
     renderBand();
     if (live && window.FOMSUrgentSound && window.FOMSUrgentSound.play) window.FOMSUrgentSound.play('band');
   }
-  function dropBand(id) {
-    bands = bands.filter(function (b) { return idOf(b) !== id; });
-    renderBand();
-  }
+  function dropBand(id) { bands = bands.filter(function (b) { return idOf(b) !== id; }); renderBand(); }
   // [확인] = 확인 기록 + 읽음 기록(지금 있는 두 API — 종 숫자가 같이 준다) 뒤 다음 줄, 마지막 줄이면 그 주문으로.
   // 띠를 누르면 같은 기록 뒤 그 주문으로 바로 간다.
   function ackBand(goNow) {
@@ -224,7 +224,7 @@
   }
   function refresh(reason) { bind(); syncSound(); renderBand(); wake(); ask(reason, false); }
 
-  document.addEventListener('foms:urgent-shown', function (e) { shown = (e && e.detail) || null; });
+  document.addEventListener('foms:urgent-shown', function (e) { shown = (e && e.detail) || null; overlayWords(); });
   document.addEventListener('foms:urgent-acked', function (e) {
     var item = e && e.detail;
     if (!isFloor(item)) return;
