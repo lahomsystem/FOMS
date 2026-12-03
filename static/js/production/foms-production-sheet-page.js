@@ -14,8 +14,8 @@
 
   var OFFLINE_TEXT = '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.';
 
-  function toArr(list) { return [].slice.call(list); }
-  function pad(n) { return String(n).padStart(2, '0'); }
+  function toArr(list) { return [].slice.call(list); } function pad(n) { return String(n).padStart(2, '0'); }
+  function T(s, v) { var L = window.FomsProdLang; return L && L.t ? L.t(s, v) : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; }); } // 영어 보기(설계서 2026-12-03 §4-4) — 표 없으면 한글
   function fmtAt(iso) {
     var d = new Date(iso || '');
     if (isNaN(d.getTime())) { return ''; }
@@ -35,7 +35,7 @@
     return (window.fomsWriteFetch || fetch)(url, opts).then(function (res) {
       return res.json().catch(function () { return null; }).then(function (data) {
         if (data === null) {
-          return { ok: false, kind: 'malformed', status: res.status, data: {}, message: '서버 응답을 읽지 못했어요.' };
+          return { ok: false, kind: 'malformed', status: res.status, data: {}, message: T('서버 응답을 읽지 못했어요.') };
         }
         var ok = res.ok && data.success !== false;
         return { ok: ok, kind: ok ? 'ok' : 'error', status: res.status, data: data,
@@ -46,8 +46,8 @@
     });
   }
   function failText(result) {
-    if (!result || result.kind === 'network' || result.status === 0) { return OFFLINE_TEXT; }
-    return result.message || '처리하지 못했어요';
+    if (!result || result.kind === 'network' || result.status === 0) { return T(OFFLINE_TEXT); }
+    return T(result.message || '처리하지 못했어요');
   }
 
   function initRoot(page) {
@@ -59,7 +59,7 @@
     var statusEl = page.querySelector('[data-foms-sheet-status]');
     function setStatus(text, kind) {
       if (!statusEl) { return; }
-      statusEl.textContent = text || '';
+      statusEl.textContent = T(text || ''); // 영어 계정 = 표에 있는 글은 영어(서버 글은 이미 그 언어)
       statusEl.classList.toggle('is-bad', kind === 'bad');
       statusEl.classList.toggle('is-ok', kind === 'ok');
     }
@@ -69,7 +69,7 @@
     function renderNet() {
       if (!netEl) { return; }
       var ok = navigator.onLine !== false && !netFailed;
-      netEl.textContent = ok ? '연결 좋음' : '연결 끊김';
+      netEl.textContent = ok ? T('연결 좋음') : T('연결 끊김');
       netEl.classList.toggle('is-ok', ok);
       netEl.classList.toggle('is-bad', !ok);
     }
@@ -85,7 +85,7 @@
     function savedText(fallback) {
       if (!netEl) { return fallback; }
       var d = new Date();
-      return '저장됨 ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+      return T('저장됨 {hm}', { hm: pad(d.getHours()) + ':' + pad(d.getMinutes()) });
     }
 
     // ── 도면 넘기기(전체 화면 시트만 main 이 있다) ──
@@ -98,7 +98,7 @@
         return {
           view_url: t.getAttribute('data-foms-erp-attachment-view-url') || '',
           download_url: t.getAttribute('data-foms-erp-attachment-download-url') || '',
-          filename: t.getAttribute('data-foms-erp-attachment-label') || '도면'
+          filename: t.getAttribute('data-foms-erp-attachment-label') || T('도면')
         };
       });
     }
@@ -111,7 +111,7 @@
       mainImg.alt = label;
       thumbs.forEach(function (x, k) { x.classList.toggle('is-on', k === dwgIndex); });
       var title = t.getAttribute('data-foms-sheet-dwg-title') || ''; // 제목 = 품목 이름(파일 이름 아님)
-      if (cap) { cap.textContent = '도면 ' + (dwgIndex + 1) + ' / ' + thumbs.length + (title ? ' · ' + title : ''); }
+      if (cap) { cap.textContent = T('도면 {i} / {n}', { i: dwgIndex + 1, n: thumbs.length }) + (title ? ' · ' + title : ''); }
     }
     function openViewer() {
       var viewer = window.GlobalImageViewer;
@@ -121,7 +121,7 @@
 
     // ── 공정 체크 ──
     var countEl = page.querySelector('[data-foms-sheet-steps-count]');
-    var nowText = netEl ? '지금 여기' : '';  // 전체 화면 시트만 지금 공정 옆에 글(옆 시트는 칸 테두리만)
+    var nowText = netEl ? '지금 여기' : ''; nowText = T(nowText);  // 전체 화면 시트만 지금 공정 옆에 글(옆 시트는 칸 테두리만)
     // [제작 완료] 단추 — 전체 화면 시트 루트 안(옛 옆 시트의 루트 밖 단추 갈래는 2026-11-27 옆 시트와 함께 지웠다).
     var completeBtn = page.querySelector('[data-foms-sheet-complete]');
     var completeHint = completeBtn ? completeBtn.querySelector('[data-foms-sheet-complete-hint]') : null;
@@ -133,7 +133,7 @@
       var buttons = stepButtons();
       var left = buttons.filter(function (b) { return b.getAttribute('aria-pressed') !== 'true'; }).map(stepLabel).filter(Boolean);
       var all = buttons.map(stepLabel).filter(Boolean);
-      return '공정 ' + all.length + '칸(' + all.join(' · ') + ')을 모두 끝내야 제작 완료를 누를 수 있어요.' + (left.length ? ' 남은 공정: ' + left.join(' · ') : '');
+      return T('공정 {n}칸({steps})을 모두 끝내야 제작 완료를 누를 수 있어요.', { n: all.length, steps: all.join(' · ') }) + (left.length ? ' ' + T('남은 공정: {steps}', { steps: left.join(' · ') }) : '');
     }
     // [제작 완료]: 검수까지(공정 4칸 모두) 끝났을 때만 파랗게 누를 수 있다 — 서버 제작 완료 API 도 같은 규칙으로 막는다(11-21).
     // serverReady = 공정 API 응답의 complete_ready(서버 한 함수 production_complete_ready). 응답이 없을 때만(오프라인 줄 세움)
@@ -185,7 +185,7 @@
       if (sp && !btn.hasAttribute('data-foms-sheet-asked')) { sp.beforeToggle(page, btn, done, function () { btn.setAttribute('data-foms-sheet-asked', ''); toggleStep(btn); }); return; }
       btn.removeAttribute('data-foms-sheet-asked');
       btn.disabled = true;
-      setStatus('저장하는 중…');
+      setStatus(T('저장하는 중…'));
       mutate('/api/orders/' + encodeURIComponent(orderId) + '/production/steps', { key: key, done: done })
         .then(function (result) {
           btn.disabled = false;
@@ -218,7 +218,7 @@
       if (!reason) { return; }
       var chips = toArr(page.querySelectorAll('[data-foms-sheet-defect-reason]'));
       chips.forEach(function (c) { c.disabled = true; });
-      setStatus('알리는 중…');
+      setStatus(T('알리는 중…'));
       mutate('/api/orders/' + encodeURIComponent(orderId) + '/production/defect', { reason: reason }, newKey())
         .then(function (result) {
           chips.forEach(function (c) { c.disabled = false; });
@@ -226,14 +226,14 @@
           if (!result.ok) { setStatus(failText(result), 'bad'); return; }
           var latest = (result.data && result.data.data && result.data.data.latest) || { reason: reason };
           if (defectRecent) {
-            var parts = ['최근 불량 · ' + (latest.reason || reason)];
+            var parts = [T('최근 불량') + ' · ' + T(latest.reason || reason)];
             var who = [(latest.by_name || '').trim(), fmtAt(latest.at)].filter(Boolean).join(' ');
             if (who) { parts.push(who); }
             defectRecent.textContent = parts.join(' · ');
             defectRecent.hidden = false;
           }
           setReasonsOpen(false);
-          setStatus(netEl ? savedText('') + ' · 불량을 알렸어요' : '불량을 알렸어요', 'ok');
+          setStatus(netEl ? savedText('') + ' · ' + T('불량을 알렸어요') : T('불량을 알렸어요'), 'ok');
         });
     }
 

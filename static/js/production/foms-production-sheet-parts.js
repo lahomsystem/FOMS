@@ -21,6 +21,7 @@
   var KIND = { take: '시작', join: '같이 작업', basic: '기본', done: '완료', check: '완료', undo: '완료 취소', release: '시작 취소',
     remove: '시작 취소', step_on: '완료', step_off: '완료 취소' };
   function toArr(list) { return [].slice.call(list || []); }
+  function T(s, v) { var L = window.FomsProdLang; return L && L.t ? L.t(s, v) : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; }); } // 영어 보기(설계서 2026-12-03 §4-4) — 표 없으면 한글(바뀐 기록 줄 글은 아직 한글 — 보고에 넘김)
   function safeJsonParse(value, fallback) {
     try { var text = String(value || '').trim(); return text ? JSON.parse(text) : fallback; } catch (e) { return fallback; }
   }
@@ -69,6 +70,7 @@
     text.hidden = !o.body;
     var no = box.querySelector('[data-foms-sheet-confirm-no].foms-btn');
     if (no) { no.textContent = o.no || '취소'; }
+    if (no && document.querySelector('[data-foms-prod-words]')) { no.textContent = T(o.no || '닫기'); } // 영어 갈래(한글 원문은 위 그대로)
     box.hidden = false;
     box.setAttribute('aria-hidden', 'false');
     if (no) { no.focus(); }
@@ -127,12 +129,13 @@
     var cards = !!(info && info.parts) && ORDER.some(function (k) { return info.parts[k] && info.parts[k].uses_cards; });
     if (!cards && !(info && info.parts && info.per_sheet)) { return null; } // 도면 0장 · 자료 없음 = 시트 JS 지금 글(칸 이름)
     var anySheet = info.sheets || ORDER.some(function (k) { return info.parts[k] && info.parts[k].total_n; }); // '도면 없음' 카드 주문 = 장 @order 한 장(서버 글과 같게, 11-28)
-    if (cards && !anySheet) { return '도면이 없어요 — 공정 칸을 완료로 처리하거나 관리자에게 말해 주세요.'; }
+    if (cards && !anySheet) { return '도면이 없어요 — 공정 칸을 완료로 처리하거나 관리자에게 말해 주세요.'; } // 띄울 때 setStatus 가 글을 바꾼다
     var notDone = ORDER.filter(function (k) { return info.parts[k] && !info.parts[k].done; });
     if (!cards) { // 도면 있는 주문의 보기 줄 — 칸 이름이 없으니 서버 막힘 글(production_complete_block_body)과 같은 글을 서버 자료로
-      return notDone.length ? '검수까지 끝나야 제작 완료할 수 있어요. (남은 공정: ' + notDone.map(function (k) { return LABELS[k]; }).join(' · ') + ')' : null;
+      return notDone.length ? T('검수까지 끝나야 제작 완료할 수 있어요. (남은 공정: {steps})', { steps: notDone.map(function (k) { return T(LABELS[k]); }).join(' · ') }) : null;
     }
     var left = notDone.map(function (k) { return LABELS[k] + ' ' + info.parts[k].left_n + '장'; });
+    if (left.length && document.querySelector('[data-foms-prod-words]')) { return T('미완료가 있어요 — {left}', { left: notDone.map(function (k) { return T('{part} {n}장', { part: T(LABELS[k]), n: info.parts[k].left_n }); }).join(' · ') }); }
     return left.length ? '미완료가 있어요 — ' + left.join(' · ') : null;
   }
   function showWhy(statusEl, text) {
@@ -193,7 +196,7 @@
       li.appendChild(document.createTextNode(': ' + text));
       list.appendChild(li);
     });
-    if (!order.length) { var none = document.createElement('li'); none.textContent = '아직 기록이 없어요.'; list.appendChild(none); }
+    if (!order.length) { var none = document.createElement('li'); none.textContent = T('아직 기록이 없어요.'); list.appendChild(none); }
   }
   function toggleLog(page, btn) {
     var list = page.querySelector('[data-foms-sheet-log]');
@@ -204,7 +207,7 @@
     if (!open || list.getAttribute('data-loaded') === '1') { return; }
     list.textContent = '';
     var wait = document.createElement('li');
-    wait.textContent = '불러오는 중…';
+    wait.textContent = T('불러오는 중…');
     list.appendChild(wait);
     var url = '/api/production/part-history?order_id=' + encodeURIComponent(page.getAttribute('data-order-id') || '');
     var d = safeJsonParse(list.getAttribute('data-foms-sheet-log-keys'), null) || {}; // 손 체크 자료(쓰는 사람만)가 아니라 목록 칸 — 답 239 (나)
@@ -212,12 +215,12 @@
       fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
         .then(function (res) { return res.json().catch(function () { return null; }); })
         .then(function (body) {
-          if (!body || body.success !== true) { wait.textContent = (body && body.error) || '기록을 못 불러왔어요. 다시 눌러 주세요.'; return; }
+          if (!body || body.success !== true) { wait.textContent = (body && body.error) || T('기록을 못 불러왔어요. 다시 눌러 주세요.'); return; }
           list.setAttribute('data-loaded', '1');
           renderLog(list, (body.data && body.data.items) || [], d.keys || [], d.cancel_keys || []);
         })
-        .catch(function () { wait.textContent = '연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.'; });
-    } catch (e) { wait.textContent = '기록을 못 불러왔어요. 다시 눌러 주세요.'; }
+        .catch(function () { wait.textContent = T('연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.'); });
+    } catch (e) { wait.textContent = T('기록을 못 불러왔어요. 다시 눌러 주세요.'); }
   }
 
   S.api = { close: closeDialog, toggleLog: toggleLog };

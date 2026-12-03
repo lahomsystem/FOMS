@@ -19,6 +19,7 @@
   var DONE_TEXT = { '/production/start': '제작 시작했어요', '/production/complete': '제작 완료했어요', '/production/uncomplete': '제작 완료 취소했어요',
     '/production/cancel': '제작 시작 취소했어요', hold: '보류했어요', unhold: '보류 해제했어요' }; // 수정 제작은 서버 글 그대로
   var S = window.__FOMS_SHEET_REWORK = window.__FOMS_SHEET_REWORK || { box: null, go: null, opener: null, at: 0, handoff: 0 };
+  function T(s, v) { var L = window.FomsProdLang; return L && L.t ? L.t(s, v) : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; }); } // 영어 보기(설계서 2026-12-03 §4-4) — 표 없으면 한글
 
   function toArr(list) { return [].slice.call(list || []); }
   function rows(box) { return toArr(box.querySelectorAll('[data-foms-rework-item]')); }
@@ -97,7 +98,7 @@
     sheet.__fomsReworkWatch.observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
   }
   function done(orderId, text, path) {
-    text = DONE_TEXT[path] || text;
+    text = DONE_TEXT[path] ? T(DONE_TEXT[path]) : text; // 단추마다 한 줄(영어 계정은 영어) · 수정 제작은 서버 글(서버가 누른 계정 언어로)
     if (!text) { return; }
     try { window.sessionStorage.setItem(NOTICE_KEY, JSON.stringify({ id: String(orderId), text: String(text) })); } catch (e) { /* 저장 못 하면 알림 없이 다시 받는다 */ }
   }
