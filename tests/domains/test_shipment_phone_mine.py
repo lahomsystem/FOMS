@@ -351,6 +351,41 @@ def test_검색은_보는_탭_범위를_따른다(app, client, monkeypatch):
     assert 'class="ship-ph-find__x" href="/erp/shipment?ship_view=mine"' in mine
 
 
+ADD_HREF = "/add?open=erp-order&amp;wizard=1"
+
+
+def _head(sec: str) -> str:
+    part = sec[sec.index('<div class="ship-ph-head">'):]
+    return part[:part.index("</div>")]
+
+
+@pytest.mark.parametrize("team, url, mode", [
+    ("SALES", URL, "mine"),
+    ("CS", URL, "day"),
+    ("SALES", f"{URL}?q=가짜&ship_view=all", "search"),
+    ("CONSTRUCTION", URL, "mine"),
+])
+def test_주문_만들기는_떠_있지_않고_머리_줄_끝에(app, client, monkeypatch, team, url, mode):
+    """사장님 12-03 "+ 단추 가림부터 고치기" — 떠 있는 + 가 오른쪽 아래 줄의 준비 배지를 가렸다. 새 화면은 머리 줄 끝 [+]."""
+    _seed()
+    _login(client, monkeypatch, team=team)
+    sec = _section(_get(client, url))
+    assert _mode(sec) == mode and "foms-shell-fab" not in sec
+    head = _head(sec)
+    add = f'<a class="ship-ph-hbtn ship-ph-hbtn--add" href="{ADD_HREF}" aria-label="주문 생성">'
+    assert add in head and head.rstrip().endswith("</a>")  # 같은 주소 · 같은 이름, 머리 줄 맨 끝
+    assert head.index('class="ship-ph-find') < head.index(add)
+    assert ('has-x' in head) is (mode == "search")  # [찾기 닫기]가 있을 때만 찾기 칸 오른쪽 자리를 비운다
+
+
+def test_끈_사람의_떠_있는_주문_만들기는_그대로(app, client, monkeypatch):
+    _seed()
+    _login(client, monkeypatch, on=False)
+    body = _get(client, URL)
+    assert f'<a class="foms-shell-fab" href="{ADD_HREF}" aria-label="주문 생성">' in body  # 같은 주소 · 같은 이름(대조)
+    assert "ship-ph-hbtn--add" not in body
+
+
 # --------------------------------------------------------------------------- #
 # 스위치 꺼짐 · 쿼리
 # --------------------------------------------------------------------------- #
