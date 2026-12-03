@@ -1,4 +1,4 @@
-"""폰 출고 화면 줄 자료 — 하루 출고표 · 검색 결과(설계서 ``docs/specs/2026-12-03-mobile-shipment-my-schedule_SPEC.md`` §4.1 · §5).
+"""폰 출고 화면 줄 자료 — 하루 출고표 · 검색 결과 · '내 주문' 2주 일정표(설계서 ``docs/specs/2026-12-03-mobile-shipment-my-schedule_SPEC.md`` §4.1 · §5).
 
 순수 함수만 둔다(쿼리 0 · 요청 문맥 없음). 라우트가 이미 읽은 줄(주문)과 이미 붙인 칸만 읽는다:
 그날 품목(``shipment_visible_items``) · 줄 종류(``schedule_row_kind``) · 별도 시공 판정(``shipment_separate``) ·
@@ -10,10 +10,13 @@
 - 15 "날짜별로 모두" — 검색 결과는 가까운 날부터 앞의 50건을 날짜 머리로 묶는다(가까운 날 = 오늘 이후 이른 날 먼저,
   그다음 지난날 늦은 날부터 — 지금 폰이 고르던 "가장 가까운 하루"와 같은 차례).
 - 17 "끝에는 준비 배지, 종류는 둘째 줄" — 별도 시공 종류 배지는 둘째 줄 앞, 오른쪽 끝은 준비 배지(외주 시공 줄은 없음).
+- 2 "2주만 보이기" — '내 주문'은 라우트가 넘긴 기간(지금 날짜 패널 범위, 오늘 ~ 14일 뒤) 안 날만. 더 보기 없음.
+- 3 "넣기" — '내 주문'에 AS 방문 줄도 'AS 방문' 딱지로 넣는다(준비 배지 없음).
 """
 from __future__ import annotations
 
 import datetime
+import itertools
 import re
 from typing import Any, Iterable, Optional
 
@@ -22,7 +25,11 @@ from foms.services.orders.schedule_row_kind import row_as_visit_too, row_is_as
 from foms.services.shipment.readiness import READY_LABELS, is_outsourced, ship_readiness
 from foms.services.shipment.separate_install import as_row_view, judge_order
 from foms.services.shipment_dashboard_display import attach_shipment_row_kinds
-from foms.services.shipment_dashboard_helpers import visible_items_for_dates, visible_spec_units
+from foms.services.shipment_dashboard_helpers import (
+    extract_dashboard_target_dates,
+    visible_items_for_dates,
+    visible_spec_units,
+)
 
 #: 요약 줄 차례(목업 SUM_ORDER) — 도면 늦음이 맨 앞.
 SUMMARY_ORDER: tuple[str, ...] = ('late', 'draw', 'make', 'made', 'ready', 'go')
@@ -252,7 +259,69 @@ def search_days(pairs: Iterable[tuple[Any, str]], *, today: datetime.date, sep_m
     return out
 
 
+def mine_pairs(rows: Iterable[Any], pending: Iterable[tuple[Any, str]], *, date_from: str,
+               date_to: str) -> list[tuple[Any, str]]:
+    """'내 주문' 2주 일정표의 (주문, 날짜) 짝 — 날짜 차례(쿼리 0).
+
+    짝 = 주문의 시공일 · AS 방문일 가운데 기간 안 날(``extract_dashboard_target_dates`` — 하루 보기가 그날 줄을 고르는 판정
+    그대로) + 확정 대기 협력사 희망일(``pending`` — 시공일이 없는 주문이라 일정 줄을 읽지 않는다). 시공일이 여럿인 주문은
+    날마다 한 짝, 같은 날 시공 · AS 방문이 겹친 주문은 한 짝.
+
+    Args:
+        rows: 라우트가 고른 기간 줄(이미 '내 주문'으로 거른 것 — 여기서 다시 거르지 않는다).
+        pending: 그 가운데 시공일 없는 협력사 주문의 (주문, 희망일).
+        date_from: 기간 첫날('YYYY-MM-DD').
+        date_to: 기간 끝날.
+
+    Returns:
+        ``[(Order, 'YYYY-MM-DD')]`` 날짜 차례(같은 날은 번호 차례 — 날 안 차례는 :func:`search_days` 가 다시 정한다).
+    """
+    rows = list(rows)
+    row_ids = {getattr(o, 'id', None) for o in rows}
+    wish = [(o, str(d)[:10]) for o, d in pending if getattr(o, 'id', None) in row_ids]
+    wish_ids = {getattr(o, 'id', None) for o, _d in wish}
+    seen: set[tuple[Any, str]] = set()
+    pairs: list[tuple[Any, str]] = []
+    dated = ((o, str(d)[:10]) for o in rows if o.id not in wish_ids for d in extract_dashboard_target_dates(o))
+    for order, day in itertools.chain(dated, wish):
+        if date_from <= day <= date_to and (order.id, day) not in seen:
+            seen.add((order.id, day))
+            pairs.append((order, day))
+    pairs.sort(key=lambda p: (p[1], p[0].id))
+    return pairs
+
+
+def mine_days(rows: Iterable[Any], pending: Iterable[tuple[Any, str]], *, date_from: str, date_to: str,
+              today: datetime.date, sep_map: dict[str, str], known: Any) -> dict[str, Any]:
+    """'내 주문' 2주 일정표 — 날짜 머리로 묶은 줄 + 탭 숫자(쿼리 0).
+
+    그날 품목 · 줄 종류 · 별도 판정 · 준비 배지는 날마다 다시 정한다(검색 결과 줄과 같은 :func:`search_days`).
+    탭 숫자(목업 '내 주문 n건 · 늦음 n'): 건 = 건수에 드는 줄(AS 방문 · 별도 시공 뺌 — 날짜 칩 숫자와 같은 셈),
+    늦음 = 도면 늦음 배지 줄(빨간 띠 수와 같다).
+
+    Args:
+        rows: 라우트가 고른 기간 줄('내 주문'으로 이미 거른 것).
+        pending: 시공일 없는 협력사 주문의 (주문, 희망일).
+        date_from: 기간 첫날.
+        date_to: 기간 끝날.
+        today: KST 오늘.
+        sep_map: 별도 시공 상자 지도.
+        known: 설정이 아는 이름.
+
+    Returns:
+        ``{days: [{day, label, rows}], count, late}``.
+    """
+    days = search_days(mine_pairs(rows, pending, date_from=date_from, date_to=date_to),
+                       today=today, sep_map=sep_map, known=known)
+    flat = [r for d in days for r in d['rows']]
+    return {
+        'days': days,
+        'count': sum(1 for r in flat if not r['is_as'] and not r['separate']),
+        'late': sum(1 for r in flat if (r.get('ready') or {}).get('key') == 'late'),
+    }
+
+
 __all__ = [
-    'SEARCH_LIMIT', 'SUMMARY_ORDER', 'day_label', 'day_view', 'phone_row', 'product_text', 'ready_summary',
-    'row_address', 'row_time_text', 'search_days', 'time_sort_key', 'time_tone', 'worker_names',
+    'SEARCH_LIMIT', 'SUMMARY_ORDER', 'day_label', 'day_view', 'mine_days', 'mine_pairs', 'phone_row', 'product_text',
+    'ready_summary', 'row_address', 'row_time_text', 'search_days', 'time_sort_key', 'time_tone', 'worker_names',
 ]

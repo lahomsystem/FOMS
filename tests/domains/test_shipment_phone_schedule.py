@@ -4,7 +4,8 @@
 - 5 "넷 다 빼기" — 기간 고르기 · 필터 초기화 · AI 제안 칩 · 임박 배지가 새 화면에 없다.
 - 6 "'도면 늦음' 하나만" · 7 "빨강은 지난 것만" — 목록 배지는 준비 판정(readiness.py) 그대로.
 - 13 "오늘 전체 출고표" — [저장]은 지금과 같은 방아쇠(js-shipment-export-trigger) · 보는 날 칸(name=date).
-- 14 "숫자 없이 '전체'" · 4 "팀마다 다르게" — '내 주문'은 ④ 단계, ③ 에서는 탭 없이 '전체'만.
+- 14 "숫자 없이 '전체'" · 4 "팀마다 다르게" — CS 는 '전체'부터(탭 '내 주문 | 전체'). '내 주문' 화면 · 팀별 처음 값은
+  test_shipment_phone_mine.py(④).
 - 15 "날짜별로 모두" — 검색 결과 = 가까운 날부터 앞의 50건, 쿼리 한 번.
 - 16 "세부 창 맨 위 한 줄" — 시공일 바뀜([확인]은 지금 권한 그대로).
 - 17 "끝에는 준비 배지, 종류는 둘째 줄" — 별도 시공 줄. 외주 시공 줄은 종류 배지만.
@@ -207,12 +208,15 @@ def test_켠_사람은_하루_출고표와_묶음_차례(app, client, monkeypatc
     assert "출발 <b>1</b>" in summ and "제작 완료" not in summ
 
 
-def test_답_5_뺀_넷과_답_14_탭이_없다(app, client, monkeypatch):
+def test_답_5_뺀_넷과_답_14_전체는_숫자_없음(app, client, monkeypatch):
     _seed()
     _login(client, monkeypatch, on=True)
     sec = _section(_get(client, f"{URL}?date={_d(0)}"))
-    for gone in ('name="date_from"', 'name="date_to"', "초기화", "foms-graft-chip", "임박", "ship-ph-tabs", "내 주문"):
+    for gone in ('name="date_from"', 'name="date_to"', "초기화", "foms-graft-chip", "임박"):
         assert gone not in sec, gone
+    tabs = sec[sec.index('<nav class="ship-ph-tabs"'):]
+    tabs = tabs[:tabs.index("</nav>")]
+    assert re.search(r'aria-current="page">전체</a>', tabs) and "건" not in tabs  # 답 14 · '전체'를 보는 동안 '내 주문'도 안 센다
     # 남긴 것: [오늘] · 날짜 칩 · [다른 날](보는 날 = [저장] 그림 제목 칸) · [AS추천] · [저장]
     assert ">오늘</a>" in sec and "다른 날" in sec and f'name="date" value="{_d(0)}"' in sec
     assert "data-shipment-as-recommend-open" in sec and "js-shipment-export-trigger" in sec
@@ -435,7 +439,7 @@ def test_JS_는_300줄_아래_싱글턴_jQuery_없음_entry_핀():
     assert entry.index("pc-ship-sheet.js") < entry.index("phone-ship-sheet.js") < entry.index("foms-packing.js")
     assert "shipment-entry.js') }}?v=20261203y" in _read("templates/shipment/partials/dashboard_scripts.html")
     main = _read("templates/shipment/partials/dashboard_main.html")
-    assert "phone-schedule.css') }}?v=20261203a" in main
+    assert "phone-schedule.css') }}?v=20261203b" in main
 
 
 def test_CSS_는_폰_문지기_안_글자_크기_배율_무채색_배지_없음():
