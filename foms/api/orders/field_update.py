@@ -43,6 +43,9 @@ from foms.services.orders.complete_path_policy import (
 )
 from foms.services.erp_permissions import can_edit_erp
 from foms.services.erp_display import _normalize_date_to_yyyymmdd
+from foms.services.erp_shipment_settings import load_erp_shipment_settings
+from foms.services.shipment.item_workers import apply_order_workers, is_split
+from foms.services.shipment.separate_install import separate_map
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.orders.as_log import append_system_log
 from foms.services.orders.construction_type import normalize_regional_construction_type
@@ -834,7 +837,11 @@ def update_order_field_from_payload(
                 structured_changed = True
             elif field == "construction_workers":
                 shipment = ensure_path(structured_data, "shipment")
-                shipment["construction_workers"] = _normalize_construction_workers_value(value)
+                workers = _normalize_construction_workers_value(value)
+                # 품목마다 나눈 주문이면 품목 칸에 안전 규칙으로 옮긴다(제품별 시공자 §5.4 — 출고 저장 API 와 같은 함수).
+                sep = separate_map(load_erp_shipment_settings()) if is_split(structured_data) else None
+                if not apply_order_workers(structured_data, workers, sep):
+                    shipment["construction_workers"] = workers
                 structured_changed = True
             elif field == "manager_name":
                 # MULTI-MGR-01: "김의종, 한용희" 처럼 여러 명이 오면 첫 사람이 대표다.

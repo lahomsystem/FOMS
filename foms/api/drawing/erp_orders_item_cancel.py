@@ -47,6 +47,7 @@ from foms.services.orders.revision import RevisionError, execute_order_mutation
 from foms.services.production.item_cancel_stop import stop_excluded_sheets
 from foms.services.production.item_cancel_tag import ITEM_CANCEL_EVENT
 from foms.services.production.part_steps_sync import TRIGGER_ITEM_CANCEL, sync_steps_in_drawing_write
+from foms.services.shipment.item_workers import normalize_item_workers
 from models import Order, OrderEvent
 
 logger = logging.getLogger(__name__)
@@ -113,6 +114,9 @@ def api_order_item_cancel_after_confirm(order_id: int, uid: str):
         at_iso = now_utc_naive().isoformat()
         summary = apply_partial_confirm(sd, plan, actor_user_id=user.id, at_iso=at_iso,
                                         source=CANCEL_SOURCE_AFTER_CONFIRM)
+        # 품목마다 시공자를 나눈 주문이면 같은 저장 안에서 품목 칸을 맞춘다 — 취소 품목 이름이 합친 목록에서 빠진다
+        # (제품별 시공자 §5.4). 품목 칸이 없는 주문은 아무것도 안 한다.
+        normalize_item_workers(sd)
         # 남은 확정 도면으로 파트 공정 칸을 같은 사본에서 맞춘다(생산·시공 단계만, 설계서 §15.5 ②).
         sync_steps_in_drawing_write(sess, order, sd, actor_user_id=user.id, trigger=TRIGGER_ITEM_CANCEL)
         # 확정 도면에서 빠진 장의 열린 '작업 중' 기록은 같은 tx 에서 '작업 멈춤'으로 닫는다(사장님 2026-12-02 답 230 ①).

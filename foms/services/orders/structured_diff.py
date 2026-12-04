@@ -736,6 +736,54 @@ def _diff_items(old_sd: Any, new_sd: Any) -> Iterable[dict[str, Any]]:
         yield _change(f"items.{index}", _item_name(old_items[index]) or "(이름 없음)", None, op="remove")
 
 
+#: 품목 시공자 원장 경로 꼬리(``items.<n>.workers`` — 제품별 시공자, 설계서 2026-12-04-per-item-installer §5.3 감사).
+#: 값은 품목 안이 아니라 품목 밖 서버 소유 칸(``shipment.item_workers`` — 품목 uid 열쇠)에 있어 :data:`ITEM_FIELDS` 로는 못 읽는다.
+ITEM_WORKERS_FIELD = "workers"
+
+
+def _is_split_doc(doc: dict[str, Any]) -> bool:
+    """품목마다 시공자를 나눈 주문인가(``shipment.item_workers`` 가 비지 않은 사전)."""
+    shipment = doc.get("shipment") if isinstance(doc.get("shipment"), dict) else {}
+    mapping = shipment.get("item_workers")
+    return isinstance(mapping, dict) and bool(mapping)
+
+
+def _item_workers_of(doc: dict[str, Any], item: dict[str, Any]) -> list[Any]:
+    """품목 하나의 시공자 목록 — 나눈 주문이면 그 품목 칸(없으면 빈 목록), 아니면 주문 목록(모든 품목에 같은 시공자).
+
+    읽기 규칙 정본은 ``foms.services.shipment.item_workers`` 다. 이 모듈은 저장 길마다 일찍 읽히는 가벼운 모듈이라 무거운
+    출고 패키지를 부르지 않고 같은 두 갈래(1 · 2 / 3)를 여기서 읽는다(어제 품목 표시는 감사 대상이 아니라 옮겨 읽지 않는다).
+    """
+    shipment = doc.get("shipment") if isinstance(doc.get("shipment"), dict) else {}
+    if _is_split_doc(doc):
+        names = shipment["item_workers"].get(item_uid_of(item))
+    else:
+        names = shipment.get("construction_workers")
+    return names if isinstance(names, list) else []
+
+
+def _diff_item_workers(old_sd: Any, new_sd: Any) -> Iterable[dict[str, Any]]:
+    """품목 시공자 변경(``items.<n>.workers``)을 낸다 — 어느 한쪽이라도 품목마다 나눈 주문일 때만.
+
+    나누지 않은 주문끼리의 시공자 변경은 ``shipment.construction_workers``(시공 인원) 한 줄이 이미 남긴다. 합친 목록이 바뀌면
+    그 줄도 같이 남는다. 취소 품목은 보지 않는다(품목 취소 기록이 따로 있다).
+
+    :param old_sd: 이전 ``structured_data``.
+    :param new_sd: 이후 ``structured_data``.
+    :yield: 변경 dict(품목 이름 · uid 를 같이 싣는다 — 품목 칸 꼴).
+    """
+    if not (_is_split_doc(old_sd) or _is_split_doc(new_sd)):
+        return
+    for index, item in enumerate(_items_of(new_sd)):
+        if not item or isinstance(item.get("cancel"), dict):
+            continue
+        before = _normalize(_item_workers_of(old_sd, item), numeric=False)
+        after = _normalize(_item_workers_of(new_sd, item), numeric=False)
+        if before != after:
+            yield _change(f"items.{index}.{ITEM_WORKERS_FIELD}", before, after,
+                          item=_item_name(item), uid=item_uid_of(item))
+
+
 def _all_have_uid(items: list[dict[str, Any]]) -> bool:
     """목록의 모든 품목이 uid 를 갖고 있는지(빈 목록은 참).
 
@@ -777,6 +825,7 @@ def diff_structured(
 
     collected.extend(_diff_site_extra(old_doc, new_doc))
     collected.extend(_diff_items(old_doc, new_doc))
+    collected.extend(_diff_item_workers(old_doc, new_doc))
 
     total = len(collected)
     if max_changes >= 0 and total > max_changes:

@@ -19,6 +19,11 @@ DB 를 건드리지 않는 순수 함수. 라우트가 이미 정렬 · 로드�
   끈 채 부르는 곳(시공 탭 · 협력사 출고 탭)은 지금과 같은 결과다.
 - 이름판 '별도 시공' 묶음(§8.1 '이름판' · ③ 단계) — 출고 화면이 별도 상자 이름(``separate_installers``)을 넘기면 이름판
   자료(people) 맨 끝에 설정 차례대로 싣고 ``sep``(종류 열쇠)를 붙인다. 그날 줄이 없는 이름도 0건으로 나온다.
+- 제품별 시공자(설계서 2026-12-04-per-item-installer §6.2 · §7 8 · 9번 줄) — 판정이 붙은 줄은 이름을 **그날 품목에서** 읽는다
+  (``view.names``). 묶음 열쇠 = 그날 품목 첫 우리 이름(우리 이름이 없으면 '시공자 없음'), 사람별 자수 = 품목 몫의 합
+  (``view.shares`` — 답 2 "똑같이 나누기"), 사람별 건수 = 그날 품목 어디에든 이름이 든 주문 수(답 8). 품목 칸이 없는 주문은
+  지금과 같은 값이 나온다. 다음 단계 화면이 쓸 값도 싣는다: ``unassigned_orders``('시공자 없음' = 이름 없는 주문 + 빈 품목이
+  있는 주문, §2.3-4) · 묶음마다 ``elsewhere``("1건은 ○○ 묶음에" — 그 사람 이름이 든 줄이 다른 묶음에 선 수).
 """
 from __future__ import annotations
 
@@ -66,34 +71,72 @@ def _color_for(position: int) -> int:
     return position % COLOR_COUNT + 1
 
 
+def _row_shares(view: Any, as_row: bool, units: float, ours: list[str]) -> dict[str, float]:
+    """줄 하나의 사람별 자수 ``{정규화 이름: 자수}`` — AS 줄 · 자수 없는 줄은 0(D25 · 답 2).
+
+    판정이 붙은 줄은 품목 몫(``view.shares``)을, 판정 없이 부르는 곳(시공 탭 · 협력사 출고 탭)은 지금처럼 줄 자수 ÷ 우리 이름 수.
+    자수가 0 인 줄(ERP 가 아닌 옛 주문 — ``visible_spec_units`` 가 0)은 몫도 0 이다(지금 셈과 같게).
+    """
+    if as_row or not units:
+        return {}
+    if view is not None and view.names is not None:
+        return {_normalize_worker_name(name): float(share) for name, share in view.shares}
+    norms = {_normalize_worker_name(n) for n in ours}
+    our_units = units if view is None else (0.0 if view.separate else max(units - float(view.separate_units or 0.0), 0.0))
+    return {norm: our_units / len(norms) for norm in norms} if norms else {}
+
+
 def _prepare_entry(order: Any, separate: bool) -> tuple[dict, str]:
     """줄 하나 → (묶음 · 집계용 줄 자료, 묶음 열쇠(정규화 이름 · '' · :data:`SEPARATE_GROUP_KEY`))."""
-    names = _row_workers(order)
     as_row = row_is_as(order)
     units = 0.0 if as_row else float(visible_spec_units(order) or 0.0)
     view = getattr(order, SEPARATE_ATTR, None) if separate else None
+    # 판정이 붙은 줄은 그날 품목 이름(제품별 시공자 §6.5), 아니면 주문 목록(지금 그대로).
+    per_item = view is not None and view.names is not None
+    names = list(view.names) if per_item else _row_workers(order)
     sep_norms = {_normalize_worker_name(n) for n in getattr(view, 'separate_names', ())} if view is not None else set()
     ours = [n for n in names if _normalize_worker_name(n) not in sep_norms]
     is_sep = bool(view is not None and view.separate and not as_row)
-    if view is None:
-        our_units = units
-    elif is_sep:
-        our_units = 0.0
-    else:
-        our_units = max(units - float(view.separate_units or 0.0), 0.0)
     entry = {
         'order': order,
         'is_as': as_row,
         'as_visit_too': row_as_visit_too(order),
         'units': units,
         'names': names,
-        'our_names': ours,
-        'our_units': our_units,
+        'shares': _row_shares(view, as_row, units, ours),
+        # 그날 빈 품목 수 — 이름이 든 시공 줄에서만 '시공자 없음'에 더 센다(§2.3-4, AS 줄은 품목 칸이 없다 §2.3-9).
+        'empty_items': int(view.empty_items) if per_item and not as_row and not is_sep else 0,
     }
     if is_sep:
         return entry, SEPARATE_GROUP_KEY
+    if per_item and not as_row:
+        # 묶음 = 그날 품목을 차례로 보며 처음 나오는 우리 시공자(§2.2) — 우리 이름이 없으면 '시공자 없음'.
+        return entry, _normalize_worker_name(ours[0] if ours else '')
     head = ours[0] if ours else (names[0] if names else '')
     return entry, _normalize_worker_name(head)
+
+
+def _elsewhere(prepared_keys: list[tuple[dict, str]], ordered: list[tuple[str, list[dict]]],
+               display_name: dict[str, str]) -> dict[str, list[dict]]:
+    """묶음마다 "k건은 ○○ 묶음에" 자료(답 5 · §8.7) — ``{묶음 열쇠: [{'name', 'count', 'separate'}]}``.
+
+    사람 묶음: 그 사람 이름이 든 줄이 다른 묶음에 선 수. '시공자 없음'(열쇠 ''): 빈 품목이 있는데 사람 묶음에 선 줄 수.
+    """
+    counts: dict[str, dict[str, int]] = {}
+    for entry, key in prepared_keys:
+        for name in entry['names']:
+            norm = _normalize_worker_name(name)
+            if norm != key:
+                counts.setdefault(norm, {})[key] = counts.get(norm, {}).get(key, 0) + 1
+        if entry['empty_items'] and key not in ('', SEPARATE_GROUP_KEY):
+            counts.setdefault('', {})[key] = counts.get('', {}).get(key, 0) + 1
+    order_keys = [key for key, _entries in ordered]
+    out: dict[str, list[dict]] = {}
+    for owner, by_group in counts.items():
+        out[owner] = [{'name': '' if key in ('', SEPARATE_GROUP_KEY) else display_name.get(key, ''), 'count': by_group[key],
+                       'separate': key == SEPARATE_GROUP_KEY}
+                      for key in dict.fromkeys(order_keys) if key in by_group]
+    return out
 
 
 def _separate_people(separate_installers: list | None) -> dict[str, tuple[str, str]]:
@@ -132,8 +175,10 @@ def build_tablet_day_sheet(
                         {'order', 'no', 'is_as', 'as_visit_too', 'units', 'workers': [{'name', 'color_index'}]}]}],
          'people': [{'name', 'count', 'units', 'capacity', 'over', 'off',
                      'color_index', 'in_settings', 'as_tech', 'sep'}],
-         'total': 줄 수, 'unassigned': 시공자 없는 줄 수}. 별도 시공 묶음(맨 끝)에만 ``'separate': True`` ·
-        ``'units'``(묶음 자수 합)가 붙는다. ``as_tech`` · ``sep`` 은 해당하는 사람에게만 싣는다.
+         'total': 줄 수, 'unassigned': 시공자 없는 줄 수, 'unassigned_orders': '시공자 없음' 주문 수(§2.3-4),
+         'unassigned_elsewhere': [{'name', 'count', 'separate'}]}. 별도 시공 묶음(맨 끝)에만 ``'separate': True`` ·
+        ``'units'``(묶음 자수 합)가 붙는다. ``as_tech`` · ``sep`` 은 해당하는 사람에게만 싣는다. ``separate=True`` 면
+        AS 전용 묶음 밖 묶음마다 ``'elsewhere'``("k건은 ○○ 묶음에" 자료)가 붙는다.
     """
     # 설정 시공자(정규화 이름 중복 제거, 설정 순서)
     settings_by_norm: dict[str, dict] = {}
@@ -147,12 +192,14 @@ def build_tablet_day_sheet(
     # 줄 준비 + 첫 시공자로 묶기
     display_name: dict[str, str] = {}
     prepared: list[dict] = []
+    keyed: list[tuple[dict, str]] = []
     buckets: dict[str, list[dict]] = {}
     for order in rows or []:
         entry, key_norm = _prepare_entry(order, separate)
         for n in entry['names']:
             display_name.setdefault(_normalize_worker_name(n), n)
         prepared.append(entry)
+        keyed.append((entry, key_norm))
         buckets.setdefault(key_norm, []).append(entry)
 
     extra_norms = sorted(n for n in display_name if n not in settings_by_norm)
@@ -207,18 +254,17 @@ def build_tablet_day_sheet(
     count_by_norm: dict[str, int] = {}
     units_by_norm: dict[str, float] = {}
     groups: list[dict] = []
+    elsewhere = _elsewhere(keyed, ordered, display_name)
     no = 0
     for key_norm, entries in ordered:
         out_rows = []
         for e in entries:
             no += 1
-            # 사람별 자수 = 우리 자수 ÷ 우리 이름 수(D25 · 별도 이름은 건수만). 별도 판정을 끄면 이름 = 우리 이름 · 자수 = 줄 자수.
-            ours = {_normalize_worker_name(n) for n in e['our_names']}
-            share = e['our_units'] / len(ours) if ours and not e['is_as'] else 0.0
+            # 사람별 자수 = 품목 몫의 합(D25 · 답 2 — 별도 이름은 건수만). 별도 판정을 끄면 줄 자수 ÷ 이름 수(지금 그대로).
             for n in e['names']:
                 norm = _normalize_worker_name(n)
                 count_by_norm[norm] = count_by_norm.get(norm, 0) + 1
-                units_by_norm[norm] = units_by_norm.get(norm, 0.0) + (share if norm in ours else 0.0)
+                units_by_norm[norm] = units_by_norm.get(norm, 0.0) + e['shares'].get(norm, 0.0)
             out_rows.append({
                 'order': e['order'],
                 'no': no,
@@ -246,6 +292,9 @@ def build_tablet_day_sheet(
             'color_index': color_by_norm.get(key_norm) if key_norm else None,
             'rows': out_rows,
         })
+        if separate and not groups[-1]['as_unassigned']:
+            # "1건은 ○○ 묶음에"(답 5 · §8.7) — 다음 단계 묶음 머리 · 틈 줄 글이 읽는다.
+            groups[-1]['elsewhere'] = elsewhere.get(key_norm, [])
 
     people: list[dict] = []
     people_norms = [n for n in settings_order + extra_norms + tech_only if n not in sep_people] + list(sep_people)
@@ -274,11 +323,16 @@ def build_tablet_day_sheet(
         if norm in sep_people:
             people[-1]['sep'] = sep_people[norm][1]
 
+    unassigned = len(buckets.get('', []))
     return {
         'groups': groups,
         'people': people,
         'total': len(prepared),
-        'unassigned': len(buckets.get('', [])),
+        'unassigned': unassigned,
+        # '시공자 없음' 주문 수(§2.3-4 · §8.7) = 이름 없는 줄(지금 값) + 이름이 든 묶음에 섰지만 빈 품목이 있는 시공 줄(주문마다 한 번).
+        # 다음 단계(②)에서 위 줄 알약 · 틈 줄 · 태블릿 묶음 글이 ``unassigned`` 대신 읽는다. 품목 칸이 없는 지금 자료는 같은 값이다.
+        'unassigned_orders': unassigned + sum(1 for e, key in keyed if e['empty_items'] and key not in ('', SEPARATE_GROUP_KEY)),
+        'unassigned_elsewhere': elsewhere.get('', []) if separate else [],
     }
 
 

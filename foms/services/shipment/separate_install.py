@@ -26,6 +26,12 @@
 협력사가 맡긴 주문이라고 저절로 빠지지 않는다(답 "시공자 칸에 별도 이름이 있을 때만"). AS 줄인지는 부르는 쪽이 정한다 — 이 함수는
 이름 · 종류만 돌려준다(답 "지금처럼 'AS n'"). AS 줄은 :func:`as_row_view` 로 배지만 남긴다.
 
+제품별 시공자(설계서 ``docs/specs/2026-12-04-per-item-installer_SPEC.md`` §6.1 · §6.5) — 이름은 주문 목록이 아니라 **그날 품목마다**
+읽는다(:mod:`foms.services.shipment.item_workers`). 위 2 · 3번은 품목 단위가 된다: 그날 품목 **모두** 이름이 있고 별도 이름뿐이면
+별도 줄, 별도 이름뿐인 품목이 있으면 그 품목 자수만 뺀다(빈 품목 · 우리 이름이 든 품목은 넣는다), 한 품목에 우리 이름과 별도
+이름이 같이 들었으면 그 품목 자수는 우리 것으로 세고 '품목 나누기 필요'(``needs_item_marks``). 품목 칸이 없는 주문은 품목마다
+주문 목록을 읽으므로(표시는 그 품목의 별도 이름으로 옮겨 읽는다) 어제와 숫자가 같다.
+
 여러 날 표(기간 보기)는 :func:`judge_span` — 이름 판정은 같고, 지방 상차는 보이는 날 가운데 상차일에 놓인 시공일이 하나라도 있으면
 별도다(설계서 §4.2 끝 제안).
 
@@ -34,7 +40,7 @@
 from __future__ import annotations
 
 import datetime
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any, Iterable, Optional
 
 from foms.services.erp_shipment_settings import (
@@ -45,8 +51,15 @@ from foms.services.erp_shipment_settings import (
 )
 from foms.services.erp_template_filters import item_spec_w300_value
 from foms.services.orders.drawing_confirm_partial import item_ref
-from foms.services.orders.structured_item_uid import item_uid_of
 from foms.services.production.ship_dates import SHIP_LOAD, loaded_build_days, loading_day
+from foms.services.shipment.item_workers import (
+    day_item_names,
+    is_split,
+    item_shares,
+    norm_name,
+    order_names,
+    row_names,
+)
 from foms.services.shipment_dashboard_helpers import _normalize_worker_name, visible_items_for_dates
 
 #: 지방 상차 종류 열쇠(상자에는 없다 — 저절로 판정).
@@ -76,8 +89,16 @@ class SeparateView:
         separate_names: 별도 상자 이름(글자 그대로).
         load_mark: 지방 상차 줄의 상차 표('상차 12/1' · '상차 12/1 함' · '상차 12/1 지남'), 그 밖 None.
         made_by_us: 우리 공장에서 만드는가 — 이름이 모두 '외주 시공'인 별도 줄만 False.
-        needs_item_marks: 같이 든 주문인데 그날 보이는 품목에 별도 표시가 하나도 없다('품목 표시 필요').
+        needs_item_marks: 그날 품목 가운데 우리 이름과 별도 이름이 같이 든 품목이 있다('품목 나누기 필요' — 제품별 시공자 §6.3).
         unknown_names: 시공자 목록 · AS 기사 · 별도 상자 어디에도 없는 이름(글자 그대로). 아는 이름을 안 넘기면 빈 튜플.
+
+    제품별 시공자(§6.5)가 더한 칸 — 판정에서 나온 값의 풀이라 같음 견주기(``==``)에는 넣지 않는다:
+
+        names: 그날 품목 이름을 합친 것(나눈 주문은 품목 차례, 아니면 주문 목록 차례). 판정을 거치지 않고 만든 값이면 None.
+        item_names: 그날 품목(사전 품목, 넘겨받은 차례)마다 이름 — 화면 · 그림이 읽는다.
+        shares: ``((이름, 자수), …)`` 그날 사람별 자수(품목 자수 ÷ 그 품목 우리 이름 수의 합). 건수에 안 드는 줄은 빈 튜플.
+        split: 그날 품목 사이에 사람이 갈렸나(칸 나누기 · 덩어리 잇기 · 세부 창 '제품 · 시공').
+        empty_items: 그날 품목 가운데 이름이 빈 품목 수('시공자 없음' 셈 — §2.3-4).
     """
 
     counted: bool = True
@@ -91,6 +112,11 @@ class SeparateView:
     made_by_us: bool = True
     needs_item_marks: bool = False
     unknown_names: tuple[str, ...] = ()
+    names: Optional[tuple[str, ...]] = field(default=None, compare=False)
+    item_names: tuple[tuple[str, ...], ...] = field(default=(), compare=False)
+    shares: tuple[tuple[str, float], ...] = field(default=(), compare=False)
+    split: bool = field(default=False, compare=False)
+    empty_items: int = field(default=0, compare=False)
 
     @property
     def badges(self) -> tuple[tuple[str, str], ...]:
@@ -152,18 +178,11 @@ def _as_date(value: Any) -> Optional[datetime.date]:
 
 
 def _worker_names(sd: dict[str, Any]) -> list[str]:
-    """주문 시공자 칸의 이름(앞뒤 공백 빼고 · 빈 값 버림 · 정규화 이름 중복 버림, 순서 유지). ``{name}`` 사전도 받는다."""
-    shipment = sd.get('shipment') if isinstance(sd.get('shipment'), dict) else {}
-    raw = shipment.get('construction_workers')
-    names: list[str] = []
-    seen: set[str] = set()
-    for entry in raw if isinstance(raw, list) else []:
-        text = str((entry.get('name') if isinstance(entry, dict) else entry) or '').strip()
-        norm = _normalize_worker_name(text)
-        if norm and norm not in seen:
-            seen.add(norm)
-            names.append(text)
-    return names
+    """주문 시공자 칸의 이름(앞뒤 공백 빼고 · 빈 값 버림 · 정규화 이름 중복 버림, 순서 유지). ``{name}`` 사전도 받는다.
+
+    품목마다 나눈 주문이면 이 칸은 품목 이름을 합친 목록이다(``item_workers.normalize_item_workers`` 가 늘 다시 만든다).
+    """
+    return order_names(sd)
 
 
 def names_hit(sd: Any, sep_map: dict[str, str]) -> bool:
@@ -180,11 +199,6 @@ def _marked_uids(sd: dict[str, Any]) -> set[str]:
     shipment = sd.get('shipment') if isinstance(sd.get('shipment'), dict) else {}
     raw = shipment.get('separate_items')
     return {str(uid) for uid in raw if uid} if isinstance(raw, list) else set()
-
-
-def _units(items: Iterable[Any]) -> float:
-    """품목 자수 합(``item_spec_w300_value`` — 출고 화면 자수와 같은 값)."""
-    return float(sum(item_spec_w300_value(it) for it in items if isinstance(it, dict)))
 
 
 def _kinds_of(names: Iterable[str], sep_map: dict[str, str]) -> tuple[str, ...]:
@@ -215,39 +229,54 @@ def load_mark_text(loading: datetime.date, stage_code: Any, today: Optional[date
     return f"{head} {'함' if str(stage_code or '') in _LOADED_STAGES else '지남'}"
 
 
-def _load_view(names: list[str], sep_map: dict[str, str], items: list[Any], mark: str) -> SeparateView:
+def _load_view(names: list[str], sep_map: dict[str, str], units: list[float], mark: str) -> SeparateView:
     """① 지방 상차 줄 — 건수 밖 · 별도 묶음 · 남은 자수에서 빼는 자수 0. 같이 적힌 별도 이름의 종류도 배지로 붙인다."""
     seps = tuple(n for n in names if _normalize_worker_name(n) in sep_map)
     return SeparateView(
         counted=False, separate=True, kinds=(SEPARATE_KIND_LOAD, *_kinds_of(seps, sep_map)),
-        our_units=0.0, separate_units=_units(items),
+        our_units=0.0, separate_units=float(sum(units)),
         our_names=tuple(n for n in names if n not in seps), separate_names=seps, load_mark=mark,
     )
 
 
-def _named_view(names: list[str], sep_map: dict[str, str], items: list[Any], sd: dict[str, Any]) -> SeparateView:
-    """② · ③ · ④ — 이름으로 가르는 줄(지방 상차가 아닌 날)."""
+def _named_view(names: list[str], per_item: list[list[str]], sep_map: dict[str, str], units: list[float]) -> SeparateView:
+    """② · ③ · ④ — 이름으로 가르는 줄(지방 상차가 아닌 날). 이름은 그날 품목마다(제품별 시공자 §6.1 표).
+
+    ``units`` = 그날 품목마다 자수(``per_item`` 과 같은 차례). 그날 품목이 없으면(품목 없는 주문) 주문 목록을 품목 하나처럼
+    본다 — 어제 판정과 같다.
+    """
     seps = tuple(n for n in names if _normalize_worker_name(n) in sep_map)
     ours = tuple(n for n in names if n not in seps)
-    total = _units(items)
-    if not seps:  # ④ 별도 이름 없음 — 지금 그대로.
+    total = float(sum(units))
+    if not seps:  # ④ 별도 이름이 든 품목 없음 — 지금 그대로.
         return SeparateView(our_units=total, our_names=ours)
     kinds = _kinds_of(seps, sep_map)
-    if not ours:  # ② 이름이 모두 별도 상자 이름 — 건수 밖. 협력사가 끼면 공장에서 만든다.
-        return SeparateView(counted=False, separate=True, kinds=kinds, separate_units=total,
-                            separate_names=seps, made_by_us=SEPARATE_KIND_PARTNER in kinds)
-    # ③ 같이 든 주문 — 세되 자수는 우리 것만.
-    marked = _marked_uids(sd)
-    day_items = [it for it in items if isinstance(it, dict)]
-    marked_items = [it for it in day_items if item_uid_of(it) in marked]
-    if day_items and len(marked_items) == len(day_items):
-        # 그날 보이는 품목을 전부 별도로 표시 — 답 "그날은 별도로 옮기기"(건수에서 빼고 별도 묶음, 우리 자수 0).
+    rows = list(zip(units, per_item)) or [(0.0, list(names))]
+    sep_only = [unit for unit, row in rows if row and all(_normalize_worker_name(n) in sep_map for n in row)]
+    if len(sep_only) == len(rows):
+        # ② 그날 품목 모두 이름이 있고 별도 이름뿐 — 건수 밖 · 별도 묶음(어제 답 "그날은 별도로 옮기기"와 같은 결과).
+        # 협력사가 끼면 우리 공장에서 만든다.
         return SeparateView(counted=False, separate=True, kinds=kinds, separate_units=total,
                             our_names=ours, separate_names=seps, made_by_us=SEPARATE_KIND_PARTNER in kinds)
-    separate_units = _units(marked_items)
+    # ③ 별도 이름뿐인 품목만 남은 자수에서 뺀다(빈 품목 · 우리 이름이 든 품목은 넣는다). 한 품목에 둘이 같이 들었으면 그 품목은
+    # 우리 것으로 세고 '품목 나누기 필요'.
+    separate_units = float(sum(sep_only))
+    mixed = any(any(_normalize_worker_name(n) in sep_map for n in row)
+                and any(_normalize_worker_name(n) not in sep_map for n in row) for _it, row in rows)
     return SeparateView(
         kinds=kinds, our_units=total - separate_units, separate_units=separate_units,
-        our_names=ours, separate_names=seps, needs_item_marks=not marked_items,
+        our_names=ours, separate_names=seps, needs_item_marks=mixed,
+    )
+
+
+def _with_items(view: SeparateView, names: list[str], per_item: list[list[str]], units: list[float],
+                sep_map: dict[str, str]) -> SeparateView:
+    """판정에 품목 단위 값(§6.5)을 붙인다 — 이름 · 품목마다 이름 · 사람 몫 · 갈림 · 빈 품목 수."""
+    return replace(
+        view, names=tuple(names), item_names=tuple(tuple(row) for row in per_item),
+        shares=item_shares([float(u) for u in units], per_item, sep_map) if view.counted else (),
+        split=len({frozenset(norm_name(n) for n in row) for row in per_item}) > 1,
+        empty_items=sum(1 for row in per_item if not row),
     )
 
 
@@ -265,15 +294,21 @@ def _with_unknown(view: SeparateView, names: list[str], sep_map: dict[str, str],
 def _judge_days(sd: Any, *, regional: bool, loading_date: Any, stage_code: Any, days: set[datetime.date],
                 items: list[Any], sep_map: dict[str, str], today: Optional[datetime.date],
                 known: Optional[Iterable[str]]) -> SeparateView:
-    """:func:`judge` · :func:`judge_span` 의 몸 — ``days`` 가운데 상차일에 놓인 시공일이 있으면 지방 상차, 아니면 이름 판정."""
+    """:func:`judge` · :func:`judge_span` 의 몸 — ``days`` 가운데 상차일에 놓인 시공일이 있으면 지방 상차, 아니면 이름 판정.
+
+    이름은 그날 품목마다 읽고(``item_workers.day_item_names``) 줄 이름은 그것을 합친 것이다(제품별 시공자 §6.5).
+    """
     data = sd if isinstance(sd, dict) else {}
-    names = _worker_names(data)
+    day_items = [it for it in items if isinstance(it, dict)]
+    per_item = day_item_names(data, day_items, sep_map)
+    units = [item_spec_w300_value(it) for it in day_items]  # 품목 자수는 한 번만 읽는다(출고 화면 요청마다 도는 길)
+    names = row_names(data, per_item)
     loading = loading_day(loading_date) if regional else None
     if days and loading is not None and days & set(loaded_build_days(data, regional=regional, loading_date=loading_date)):
-        view = _load_view(names, sep_map, items, load_mark_text(loading, stage_code, today))
+        view = _load_view(names, sep_map, units, load_mark_text(loading, stage_code, today))
     else:
-        view = _named_view(names, sep_map, items, data)
-    return _with_unknown(view, names, sep_map, known)
+        view = _named_view(names, per_item, sep_map, units)
+    return _with_unknown(_with_items(view, names, per_item, units, sep_map), names, sep_map, known)
 
 
 def judge(sd: Any, *, regional: bool, loading_date: Any, stage_code: Any, day: Any, items: list[Any],
@@ -384,7 +419,11 @@ def sheet_item_marks(sd: Any, items: list[Any], view: SeparateView, *, is_as: bo
         'badges': 별도 이름의 종류 배지}``. 같이 든 주문이 아니면 None.
     """
     data = sd if isinstance(sd, dict) else {}
-    if is_as or view.load_mark is not None or not (view.our_names and view.separate_names):
+    # 같이 든 주문 = 주문 목록에 우리 이름과 별도 이름이 같이 든 주문(그날 품목을 전부 켠 날은 줄 이름이 별도 이름뿐이라 주문
+    # 목록으로 가른다 — 그래야 켜기를 다시 끌 수 있다). 품목마다 나눈 주문은 품목 이름이 표시를 대신하므로 켜기가 없다.
+    seps = {norm_name(n) for n in view.separate_names}
+    if (is_as or view.load_mark is not None or not seps or is_split(data)
+            or not any(norm_name(n) not in seps for n in order_names(data))):
         return None
     raw = data.get('items') if isinstance(data.get('items'), list) else []
     position = {id(it): i for i, it in enumerate(raw)}
@@ -408,7 +447,7 @@ def as_row_view(view: SeparateView) -> SeparateView:
     별도 묶음 · 건수 제외 · 지방 상차 표 · '품목 표시 필요'는 AS 줄에 쓰지 않는다(AS 줄은 자수를 세지 않는다).
     '설정에 없는 이름'은 남긴다(AS 기사도 아는 이름이다).
     """
-    return replace(view, counted=True, separate=False, load_mark=None, needs_item_marks=False,
+    return replace(view, counted=True, separate=False, load_mark=None, needs_item_marks=False, shares=(),
                    kinds=tuple(k for k in view.kinds if k != SEPARATE_KIND_LOAD))
 
 
