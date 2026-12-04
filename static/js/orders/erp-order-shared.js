@@ -1967,7 +1967,9 @@ ${itemScheduleFieldsHtml}
         ta.dispatchEvent(new Event('input', { bubbles: true }));
     });
 
-    row.querySelector('.erp-remove-item-btn')?.addEventListener('click', async () => {
+    row.querySelector('.erp-remove-item-btn')?.addEventListener('click', async (ev) => {
+        // 도면 확정 뒤 저장된 제품은 지우지 않고 '확정 뒤 제품 취소' 창으로(drawing-item-cancel.js).
+        if (window.fomsConfirmedItemRemoveIntercept?.(row, ev.currentTarget)) return;
         const removedIndex = erpGetItemIndexFromRow(row);
         if (removedIndex >= 0 && typeof erpReindexItemLinkedAttachmentsAfterItemRemoval === 'function') {
             await erpReindexItemLinkedAttachmentsAfterItemRemoval(removedIndex);
