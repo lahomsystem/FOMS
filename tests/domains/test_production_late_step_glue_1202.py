@@ -32,6 +32,13 @@ def _running(name: str, done: tuple[str, ...] = (), hold: dict | None = None) ->
     return oid
 
 
+def _no_grade(text: str) -> str:
+    """맨 앞 등급 낱말(늦음 · 빠듯)을 뗀다 — 이 시험은 끝 낱말 붙임만 본다. 등급은 '내일'까지 남은 일하는 날로 정해져
+    요일마다 다르다(금요일엔 내일이 토요일이라 조립 · 검수 단계도 '늦음' — 2026-12-04 금 smoke 가 넷에서 떨어졌다)."""
+    assert text.startswith(("늦음 — ", "빠듯 — ")), text
+    return text[2:]
+
+
 @pytest.mark.parametrize("done, tail", [
     ((), "늦음 — 내일 시공, 아직 재단&nbsp;단계"),  # 옛: "… 아직 재단 단계"(130% 에서 "단계"만 다음 줄)
     (("cut",), "늦음 — 내일 시공, 아직 엣지&nbsp;단계"),
@@ -41,7 +48,7 @@ def _running(name: str, done: tuple[str, ...] = (), hold: dict | None = None) ->
 def test_step_name_and_word_stage_are_glued(client, done, tail):
     _login(client, lead=True)
     oid = _running("공정가짜", done)
-    assert _late(_row(_pane(client, _iso(1)), oid)) == tail
+    assert _no_grade(_late(_row(_pane(client, _iso(1)), oid))) == _no_grade(tail)
 
 
 def test_controls_other_last_words_unchanged(client):
