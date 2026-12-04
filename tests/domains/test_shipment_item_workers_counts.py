@@ -253,3 +253,23 @@ def test_mixed_item_needs_item_split_and_counts_as_ours() -> None:
     clean = order(97, ["가짜우리A", "가짜행거외주"], [item("2400", 97), item("1500", 98)],
                   split={uid(97): ["가짜행거외주"], uid(98): ["가짜우리A"]})
     assert judge_order(clean, D, SEP).needs_item_marks is False  # 다시 고르면 사라진다
+
+
+def test_joint_install_splits_units_one_over_n_per_item() -> None:
+    """공동 시공(12-04 사장님 말씀: 품목이 여럿인 주문을 둘이 같이 시공하면 자수도 1/n).
+
+    품목마다 같은 두 사람이면 주문 자수의 반씩, 한 품목만 혼자 하면 그 품목은 그 사람 몫 전부.
+    """
+    both = ["가짜우리A", "가짜우리B"]
+    joint = order(70, both, [item("2100", 70), item("1800", 71)], split={uid(70): both, uid(71): both})
+    sheet = day_sheet([joint], D)
+    assert _person(sheet, "가짜우리A") == ["가짜우리A", 1, 6.5]
+    assert _person(sheet, "가짜우리B") == ["가짜우리B", 1, 6.5]
+    three = order(71, both, [item("2100", 72), item("1800", 73), item("1200", 74)],
+                  split={uid(72): both, uid(73): both, uid(74): ["가짜우리A"]})
+    sheet = day_sheet([three], D)
+    assert _person(sheet, "가짜우리A") == ["가짜우리A", 1, 10.5]  # 6.5 + 4.0
+    assert _person(sheet, "가짜우리B") == ["가짜우리B", 1, 6.5]
+    trio = ["가짜우리A", "가짜우리B", "가짜우리C"]
+    sheet = day_sheet([order(72, trio, [item("2700", 75)], split={uid(75): trio})], D)
+    assert [_person(sheet, n)[2] for n in trio] == [3.0, 3.0, 3.0]
