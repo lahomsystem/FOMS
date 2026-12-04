@@ -9,6 +9,8 @@ from models import Order, OrderEvent, User
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.erp_order_flags import is_erp_order_record
 from foms.services.measurement.drawing_transfer_cta import build_drawing_transfer_ctas
+from foms.services.orders.drawing_confirm_partial_view import build_confirm_result_view, build_ok_scope
+from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
 from foms.services.order_payment_history import last_deposit_changes
 from foms.services.orders.order_create import CREATED_EVENT
 
@@ -158,9 +160,6 @@ def build_order_edit_get_context(order: Order, user: Any | None = None) -> dict[
 
 def _item_cancel_context(order: Order, user: Any | None) -> dict[str, Any]:
     """``drawing/partials/workbench_item_cancel_modal.html`` 이 읽는 값(도면 작업실과 같은 판정)."""
-    from foms.services.orders.drawing_confirm_partial_view import build_confirm_result_view, build_ok_scope
-    from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
-
     sd = getattr(order, "structured_data", None) if is_erp_order_record(order) else None
     if not isinstance(sd, dict) or sd.get("drawing_status") != "CONFIRMED":
         return {"confirm_result": {}, "ok_scope": {}, "can_cancel_items": False}
