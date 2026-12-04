@@ -27,6 +27,8 @@ from foms.services.notifications.cs_draft_link import NOTIFY_DRAFT_READY, cs_sen
 from foms.services.notifications.drawing_deadline_push import drawing_deadline_deep_link, is_drawing_deadline_type
 from foms.services.notifications.drawing_factory_request_push import factory_request_deep_link, is_factory_request_type
 from foms.services.notifications.notice_push import is_notice_notification_type, notice_deep_link
+from foms.services.notifications.regional_missing_alert import NOTIFICATION_TYPE as REGIONAL_MISSING_NOTIFICATION
+from foms.services.orders.regional_missing_orders import MISSING_ORDERS_URL
 from foms.services.brain.chat_team_ask import BRAIN_ASK_TEAM_TYPE, team_ask_link
 from foms.services.notifications.brain_change_notice import BRAIN_CHANGE_REQUEST_TYPE, request_link
 from foms.services.notifications.erp_action_push import ERP_ACTION_PROPOSAL_TYPE, erp_action_deep_link
@@ -177,6 +179,12 @@ def _resolve_notification_deep_link(
     """알림·주문 데이터·조회 수신자로 작업 화면 링크를 계산해 반환. 추가 쿼리 없음."""
     n_type = str(getattr(notification, "notification_type", "") or "").upper()
     oid = getattr(notification, "order_id", None)
+
+    if n_type == REGIONAL_MISSING_NOTIFICATION:
+        return {
+            "deep_tab": None, "deep_event_id": None, "deep_target_no": None,
+            "deep_link_url": MISSING_ORDERS_URL,
+        }
 
     if n_type == "URGENT_MENTION" and oid and (getattr(recipient, "team", None) or "").strip().upper() == "DRAWING":
         return {

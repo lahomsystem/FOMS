@@ -258,12 +258,14 @@
     var card = document.createElement('div');
     card.className = 'foms-drawing-notice';
     var who = data.created_by_name || '';
-    var href = deepLink(data);
+    var regionalMissing = data.notification_type === 'REGIONAL_ORDER_MISSING';
+    var href = regionalMissing ? '/regional_dashboard?missing=1' : deepLink(data);
+    var openLabel = regionalMissing ? '누락 주문 보기' : '주문 열기';
     card.innerHTML = [
       '<p class="foms-drawing-notice__h">' + esc(data.title || '도면 수정요청 취소') + '</p>',
       '<p class="foms-drawing-notice__m">' + esc(data.message || '') + (who ? ' <span>(' + esc(who) + ')</span>' : '') + '</p>',
       '<div class="foms-drawing-notice__a">',
-      href ? '  <a class="foms-drawing-notice__btn" data-role="open" href="' + esc(href) + '">주문 열기</a>' : '',
+      href ? '  <a class="foms-drawing-notice__btn" data-role="open" href="' + esc(href) + '">' + openLabel + '</a>' : '',
       '  <button type="button" class="foms-drawing-notice__btn foms-drawing-notice__btn--ghost" data-role="close">닫기</button>',
       '</div>'
     ].join('');
@@ -276,14 +278,12 @@
     stack.appendChild(card);
     return true;
   }
-
   function handle(data) {
     if (!data) return false;
     if (data.interrupt === true) return show(data);
     if (data.notice === true) return notice(data);
     return false;
   }
-
   function bindSocket(socket) {
     if (!socket || typeof socket.on !== 'function') return false;
     if (socket.__fomsDrawingAlertBound) return true;

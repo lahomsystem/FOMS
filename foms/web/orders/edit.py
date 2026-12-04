@@ -34,6 +34,7 @@ from foms.services.orders.item_construction_done import blocked_message
 from foms.services.orders.items_construction_gate import items_gate_blocks_locked
 from foms.services.orders.status_constants import STATUS
 from foms.services.erp_order_deeplink import resolve_edit_return_back_endpoint
+from foms.services.orders.regional_missing_orders import MISSING_ORDERS_EDIT_RETURN_URL, MISSING_ORDERS_RETURN_TO
 # 의존성 없는 상수 모듈이다(수집 파이프라인을 끌어오지 않는다 — constants.py 도입부 참고).
 from foms.services.integrations.naver_commerce.constants import (
     LINKED_MARKER_KEY,
@@ -244,6 +245,8 @@ def _erp_sd_customer(order) -> dict:
 @role_required(['ADMIN', 'MANAGER', 'STAFF'])
 def edit_order(order_id):
     """주문 수정 페이지."""
+    return_to = (request.args.get('return_to') or '').strip()
+    regional_missing_return = MISSING_ORDERS_EDIT_RETURN_URL if return_to == MISSING_ORDERS_RETURN_TO else None
     if request.method == 'GET':
         _legacy_open = redirect_if_legacy_open_erp_beta('order_edit.edit_order', order_id=order_id)
         if _legacy_open is not None:
@@ -632,6 +635,8 @@ def edit_order(order_id):
             flash('주문이 성공적으로 수정되었습니다.', 'success')
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
                 return jsonify({'status': 'success'})
+            if regional_missing_return:
+                return redirect(regional_missing_return)
             referrer = request.form.get('referrer')
             if referrer:
                 from urllib.parse import urlparse
@@ -671,8 +676,9 @@ def edit_order(order_id):
 
     preserved_args = get_preserved_filter_args(request.args)
     ctx = build_order_edit_get_context(order, user=get_request_user(session.get("user_id")))
-    return_to = (request.args.get('return_to') or '').strip()
-    if return_to:
+    if regional_missing_return:
+        mobile_shell_back_href = regional_missing_return
+    elif return_to:
         mobile_shell_back_href = url_for(resolve_edit_return_back_endpoint(return_to))
     else:
         mobile_shell_back_href = url_for(
@@ -692,6 +698,7 @@ def edit_order(order_id):
             mobile_shell_title='주문 수정',
             mobile_shell_show_back=True,
             mobile_shell_back_href=mobile_shell_back_href,
+            regional_missing_return=regional_missing_return,
             erp_sub_nav_active='dashboard',
             erp_construction_only=construction_only,
             erp_construction_dates=construction_dates,

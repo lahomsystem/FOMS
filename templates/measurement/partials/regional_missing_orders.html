@@ -1,0 +1,31 @@
+{% if missing_regional_orders %}
+<details class="regional-missing" id="regional-missing-orders"{% if open_missing_regional_orders %} open{% endif %}>
+    <summary class="regional-missing__summary">
+        <strong><i class="fas fa-exclamation-circle me-1" aria-hidden="true"></i> 지방 대시보드 누락 {{ missing_regional_orders|length }}건</strong>
+        <span class="regional-missing__toggle">
+            <span class="regional-missing__show">누락 주문 보기</span>
+            <span class="regional-missing__hide">누락 주문 닫기</span>
+        </span>
+    </summary>
+    <div class="regional-missing__body">
+        <p>최근 20일 동안 등록된 경남·경북·대구·울산·부산 현장 주문입니다.</p>
+        <ul class="regional-missing__rows" aria-label="누락 주문">
+            <li class="regional-missing__head" aria-hidden="true">
+                <span>주문번호</span><span>현장 시·군·구</span><span>등록일</span><span>누락 사유</span><span></span>
+            </li>
+            {% for missing_order in missing_regional_orders %}
+            <li class="regional-missing__row">
+                <strong>#{{ missing_order.order_id }}</strong>
+                <span class="regional-missing__locality">{{ missing_order.locality }}</span>
+                <time datetime="{{ missing_order.registered_date }}">{{ missing_order.registered_date }}</time>
+                <span class="regional-missing__reason">지방주문 미지정</span>
+                {% if can_fix_missing_regional_orders %}
+                <a class="btn btn-sm btn-outline-secondary regional-missing__order" aria-label="#{{ missing_order.order_id }} 주문 확인"
+                   href="{{ url_for('order_edit.edit_order', order_id=missing_order.order_id, return_to=missing_orders_return_to) }}">주문 확인</a>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</details>
+{% endif %}

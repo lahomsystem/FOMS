@@ -3,6 +3,7 @@
 {% block title %}지방 주문 관리 대시보드{% endblock %}
 
 {% block styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/measurement/regional-missing-orders.css') }}">
 {{ super() }}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/measurement/complete-order-btn.css') }}?v=20260923a">
 <style>
@@ -391,6 +392,8 @@
         </form>
         </div>
     </div>
+
+    {% include 'measurement/partials/regional_missing_orders.html' %}
 
     <!-- 요약·섹션 점프바 (스크롤 시 sticky) -->
     <div id="regional-jumpbar-sentinel" aria-hidden="true"></div>
