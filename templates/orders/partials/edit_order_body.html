@@ -8,6 +8,9 @@
 {% set erp_order_feature_enabled = erp_order_enabled %}
 {% set is_erp_order_flag = order.is_erp_order %}
 {% set is_erp_order = erp_order_feature_enabled and is_erp_order_flag %}
+{% if is_erp_order and regional_missing_return %}
+<input type="hidden" name="referrer" value="{{ regional_missing_return }}">
+{% endif %}
 {# 맨 위 줄 ⚡ 긴급 호출이 이 주문을 미리 고르는 표지(urgent-call.js contextOrder). #}
 <span hidden data-urgent-context-order-id="{{ order.id }}" data-urgent-context-order-label="{{ ('#' ~ order.id ~ ' ' ~ order.customer_name) if order.customer_name else '' }}"></span>
 <div class="row erp-edit-shell{% if is_erp_order %} erp-edit-shell--erp-order{% endif %}" id="erpEditShell">
@@ -104,10 +107,10 @@
                     {% if not is_erp_order %}
                     <div class="tab-pane fade show active" id="order-info" role="tabpanel">
                         <form method="post"
-                            action="{{ url_for('order_edit.edit_order', order_id=order.id, **preserved_args) }}"
+                            action="{{ url_for('order_edit.edit_order', order_id=order.id, return_to=request.args.get('return_to') if regional_missing_return else None, **preserved_args) }}"
                             class="foms-page-form" id="editOrderForm">
                             <input type="hidden" name="referrer"
-                                value="{{ request.referrer or url_for('order_pages.index') }}">
+                                value="{{ regional_missing_return or request.referrer or url_for('order_pages.index') }}">
                             <div class="row mb-3">
                                 <div class="col-md-4">
                                     <label for="received_date" class="form-label">접수일 <span
@@ -469,7 +472,7 @@
                             {% endif %}
 
                             <footer class="foms-sticky-action-bar" role="group" aria-label="주문 저장">
-                                <a href="{{ request.referrer or (url_for('order_pages.index', **preserved_args) if preserved_args else url_for('order_pages.index')) }}"
+                                <a href="{{ regional_missing_return or request.referrer or (url_for('order_pages.index', **preserved_args) if preserved_args else url_for('order_pages.index')) }}"
                                     class="btn btn-secondary">취소</a>
                                 <button type="submit" class="btn btn-primary">주문 수정</button>
                             </footer>
