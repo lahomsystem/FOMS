@@ -18,7 +18,6 @@ from foms.services.common.geocode_config import KAKAO_JS_API_KEY
 from foms.services.erp_permissions import can_edit_construction_schedule, can_edit_erp, can_edit_shipment, is_order_related_to_user
 from foms.services.partners.request_board import build_request_board
 from foms.services.erp_display import _ensure_dict, apply_erp_display_fields_to_orders, get_today_kst
-from foms.services.as_content_safety import as_content_html_to_text
 from foms.services.partners.schedule_request import (
     pending_request_orders,
     request_text,
@@ -78,6 +77,7 @@ from foms.services.shipment_dashboard_display import (
     attach_shipment_row_kinds,
     attach_shipment_separate,
     enrich_shipment_rows,
+    shipment_as_content_text,
     sort_shipment_rows,
     build_shipment_mobile_queue_rows,
     shipment_load_text,
@@ -1103,7 +1103,7 @@ def erp_shipment_tablet_sheet(order_id):
         construction_date=target_date,
         is_as=row_is_as(order),
         has_as_info=is_as_order(order),
-        as_content=as_content_html_to_text(shipment.get('as_content') or '') if is_as_order(order) else '',
+        as_content=shipment_as_content_text(sd) if is_as_order(order) else '',
         sheet_can_ack=sheet_can_ack,
         # 시간 · 메모 입력 · [저장] — 저장 API 문지기와 같은 함수(D31, 영업팀 · 시공팀은 보기만).
         can_edit_shipment=can_edit_shipment(current_user),

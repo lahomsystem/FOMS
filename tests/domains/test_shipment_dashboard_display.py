@@ -1,8 +1,8 @@
-"""enrich_shipment_rows as_material_text 파생 필드 단위 테스트 (DB 불필요)."""
+"""출고 AS 내용과 자재 표시 테스트 (DB 불필요)."""
 
 from types import SimpleNamespace
 
-from foms.services.shipment_dashboard_display import enrich_shipment_rows
+from foms.services.shipment_dashboard_display import enrich_shipment_rows, shipment_as_content_text
 
 
 def test_enrich_as_row_converts_material_log_html_to_plain_text():
@@ -35,3 +35,34 @@ def test_enrich_non_as_row_has_empty_material_text():
     enrich_shipment_rows([row])
 
     assert row.as_material_text == ""
+
+
+def test_shipment_as_content_falls_back_to_current_reception():
+    sd = {
+        "as_lifecycle": {"current_cycle_id": "current", "cycles": [{"cycle_id": "current"}]},
+        "shipment": {
+            "as_content": "이전 접수 내용",
+            "as_log": [
+                {"type": "memo", "cycle_id": "previous", "text": "지난 AS 메모"},
+                {"type": "memo", "text": "건 구분 전 메모"},
+                {"type": "reception", "cycle_id": "current", "text": "수정한 접수 내용"},
+            ],
+        },
+    }
+
+    assert shipment_as_content_text(sd) == "수정한 접수 내용"
+
+
+def test_shipment_as_content_includes_memo_from_before_legacy_bridge():
+    sd = {
+        "as_lifecycle": {
+            "current_cycle_id": "current",
+            "cycles": [{"cycle_id": "current", "origin": "LEGACY_BRIDGE"}],
+        },
+        "shipment": {
+            "as_content": "최초 접수 내용",
+            "as_log": [{"type": "memo", "text": "전환 전 교체 메모"}],
+        },
+    }
+
+    assert shipment_as_content_text(sd) == "전환 전 교체 메모"

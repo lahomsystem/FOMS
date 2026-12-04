@@ -314,12 +314,16 @@ def decorate_entry(entry: dict) -> dict:
     return out
 
 
-def latest_client_log_text(sd: dict | None, *, log_type: str) -> str:
+def latest_client_log_text(
+    sd: dict | None, *, log_type: str, cycle_ids: tuple[str | None, ...] | None = None,
+) -> str:
     """as_log에서 soft-delete·legacy 제외, 지정 유형의 최신 항목 text를 반환한다.
 
     Args:
         sd: 주문 structured_data (None 허용).
         log_type: as_log 항목 type (예: 'material').
+        cycle_ids: 조회할 AS 건 ID. 튜플 안의 None은 건 ID가 없는 기록을 포함한다.
+            인자를 생략하면 모든 건을 조회한다.
 
     Returns:
         최신 항목의 text. 해당 항목이 없으면 빈 문자열. legacy 항목(as_content
@@ -340,6 +344,8 @@ def latest_client_log_text(sd: dict | None, *, log_type: str) -> str:
         if e.get("legacy") is True:
             continue
         if e.get("type") != log_type:
+            continue
+        if cycle_ids is not None and e.get("cycle_id") not in cycle_ids:
             continue
         key = (e.get("ts") or "", idx)
         if best is None or key > best:
