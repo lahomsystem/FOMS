@@ -3,7 +3,8 @@
  * 목업 docs/design/mockups/shipment-separate-install-count.html ② 배정).
  * 이름판 본체(tablet-ship-assign.js — PC · 태블릿 공용)가 JS 300줄 래칫에 걸려 묶음 그리기 · 줄 세우기를 여기로 뗐다.
  * 자료 = 이름판 자료(data-ship-people)의 사람마다 붙은 sep(종류 열쇠 partner · outsource — foms/services/shipment/tablet_day_sheet.py).
- * - 시공 줄: "우리 시공자" 판 아래 "별도 시공 · 고르면 출고 건수에서 빠져요" 묶음. 이름마다 종류 배지 + "n건"(별도 이름은 건수만 센다).
+ * - 시공 줄: "우리 시공자" 판 아래 "별도 시공 · 고르면 그 품목 자수가 빠져요" 묶음(제품별 시공자 목업 글). 이름마다 종류 배지 + "n건"
+ *   (별도 이름은 건수만 센다).
  * - AS 줄: 묶음을 안 보인다(사장님 2026-12-03 답 §2.1-8 "지금처럼 'AS n'"). 그 줄에 이미 든 별도 이름만 우리 판에 남겨 뺄 수 있게 한다
  *   (시공 줄이 AS 기사를 숨기되 이미 든 이름은 보이는 것과 같은 규칙).
  * - 고르면 우리 이름이 앞에 오게 줄을 세워 저장한다(order — 묶음 열쇠 = 첫 우리 이름).
@@ -46,7 +47,7 @@
   function groupHtml(people, on, isAs) {
     var list = isAs ? [] : (people || []).filter(isSep);
     if (!list.length) return '';
-    return '<div class="foms-ship-names__sub foms-ship-names__sub--sep">별도 시공 <small>고르면 출고 건수에서 빠져요</small></div>' +
+    return '<div class="foms-ship-names__sub foms-ship-names__sub--sep">별도 시공 <small>고르면 그 품목 자수가 빠져요</small></div>' +
       '<div class="foms-ship-names__grid foms-ship-names__grid--sep">' + list.map(function (p) {
         var isOn = on.indexOf(nameOf(p)) >= 0;
         var label = KIND_LABELS[p.sep] || '';

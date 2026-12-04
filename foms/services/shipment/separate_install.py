@@ -50,7 +50,6 @@ from foms.services.erp_shipment_settings import (
     normalize_separate_installers,
 )
 from foms.services.erp_template_filters import item_spec_w300_value
-from foms.services.orders.drawing_confirm_partial import item_ref
 from foms.services.production.ship_dates import SHIP_LOAD, loaded_build_days, loading_day
 from foms.services.shipment.item_workers import (
     day_item_names,
@@ -192,13 +191,6 @@ def names_hit(sd: Any, sep_map: dict[str, str]) -> bool:
     """
     data = sd if isinstance(sd, dict) else {}
     return bool(sep_map) and any(_normalize_worker_name(n) in sep_map for n in _worker_names(data))
-
-
-def _marked_uids(sd: dict[str, Any]) -> set[str]:
-    """``structured_data.shipment.separate_items``(품목 uid 목록) — 읽기만(저장 길 = ``shipment.writer.normalize_separate_items``)."""
-    shipment = sd.get('shipment') if isinstance(sd.get('shipment'), dict) else {}
-    raw = shipment.get('separate_items')
-    return {str(uid) for uid in raw if uid} if isinstance(raw, list) else set()
 
 
 def _kinds_of(names: Iterable[str], sep_map: dict[str, str]) -> tuple[str, ...]:
@@ -401,50 +393,10 @@ def judge_order_span(order: Any, date_from: Any, date_to: Any, sep_map: dict[str
                       known=known, **_order_fields(order))
 
 
-def sheet_item_marks(sd: Any, items: list[Any], view: SeparateView, *, is_as: bool) -> Optional[dict[str, Any]]:
-    """세부 창 품목마다 '별도 시공' 켜기 자료(설계서 §6 안 A · §8.1 '세부 창') — 같이 든 주문만, 그 밖 None.
-
-    같이 든 주문 = 우리 이름 + 별도 이름이 함께 든 그날 줄(지방 상차 · AS 줄 제외 — 품목 표시가 셈에 안 쓰인다).
-    그날 품목을 전부 표시해 별도 묶음으로 옮긴 줄도 이름은 같이 든 주문이라 켜기를 그대로 보인다(끄면 우리 묶음으로 돌아온다).
-
-    Args:
-        sd: 주문 ``structured_data``(읽기만).
-        items: 그날 보이는 품목(``visible_items_for_dates`` — 원본 품목 dict 그대로).
-        view: 그날 판정(:func:`judge_order`).
-        is_as: 그날 줄이 AS 줄인가.
-
-    Returns:
-        ``{'refs': 품목 참조(uid 또는 'idx:<자리>' — 저장 API 가 받는 값), 'marked': 켬 여부, 'units': 품목 자수,
-        'separate_units': 켠 품목 자수 합, 'keep': 그날 안 보이는 품목의 표시 uid(저장 때 같이 보내 지우지 않게),
-        'badges': 별도 이름의 종류 배지}``. 같이 든 주문이 아니면 None.
-    """
-    data = sd if isinstance(sd, dict) else {}
-    # 같이 든 주문 = 주문 목록에 우리 이름과 별도 이름이 같이 든 주문(그날 품목을 전부 켠 날은 줄 이름이 별도 이름뿐이라 주문
-    # 목록으로 가른다 — 그래야 켜기를 다시 끌 수 있다). 품목마다 나눈 주문은 품목 이름이 표시를 대신하므로 켜기가 없다.
-    seps = {norm_name(n) for n in view.separate_names}
-    if (is_as or view.load_mark is not None or not seps or is_split(data)
-            or not any(norm_name(n) not in seps for n in order_names(data))):
-        return None
-    raw = data.get('items') if isinstance(data.get('items'), list) else []
-    position = {id(it): i for i, it in enumerate(raw)}
-    marked = _marked_uids(data)
-    refs = [item_ref(raw, position[id(it)]) if id(it) in position else '' for it in items]
-    flags = [bool(ref) and ref in marked for ref in refs]
-    units = [float(item_spec_w300_value(it)) if isinstance(it, dict) else 0.0 for it in items]
-    shown = set(refs)
-    stored = (data.get('shipment') or {}).get('separate_items') if isinstance(data.get('shipment'), dict) else None
-    keep = [str(u) for u in stored if u and str(u) not in shown] if isinstance(stored, list) else []
-    return {
-        'refs': refs, 'marked': flags, 'units': units, 'keep': keep,
-        'separate_units': float(sum(u for u, on in zip(units, flags) if on)),
-        'badges': tuple(b for b in view.badges if b[0] != SEPARATE_KIND_LOAD),
-    }
-
-
 def as_row_view(view: SeparateView) -> SeparateView:
     """AS 줄의 판정 — 지금처럼 'AS n'으로 세고 별도 이름의 종류 배지만 남긴다(답 "지금처럼 'AS n'").
 
-    별도 묶음 · 건수 제외 · 지방 상차 표 · '품목 표시 필요'는 AS 줄에 쓰지 않는다(AS 줄은 자수를 세지 않는다).
+    별도 묶음 · 건수 제외 · 지방 상차 표 · '품목 나누기 필요'는 AS 줄에 쓰지 않는다(AS 줄은 자수를 세지 않는다).
     '설정에 없는 이름'은 남긴다(AS 기사도 아는 이름이다).
     """
     return replace(view, counted=True, separate=False, load_mark=None, needs_item_marks=False, shares=(),
@@ -453,5 +405,5 @@ def as_row_view(view: SeparateView) -> SeparateView:
 
 __all__ = [
     'KIND_LABELS', 'SEPARATE_KIND_LOAD', 'SeparateView', 'as_row_view', 'judge', 'judge_order', 'judge_order_span',
-    'judge_span', 'known_names', 'load_mark_text', 'names_hit', 'separate_map', 'sheet_item_marks',
+    'judge_span', 'known_names', 'load_mark_text', 'names_hit', 'separate_map',
 ]

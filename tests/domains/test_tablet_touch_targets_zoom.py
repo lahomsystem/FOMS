@@ -439,7 +439,8 @@ def test_4차_바뀐_파일_핀은_20261123b() -> None:
     assert '@import url("foms-tablet-measurement.css?v=20261123b")' in bundle
     assert "foms-tablet-bundle.css') }}?v=20261127p" in (ROOT / "templates/partials/shared/layout_head.html").read_text(encoding="utf-8")
     ship = (ROOT / "templates/shipment/partials/dashboard_main.html").read_text(encoding="utf-8")
-    assert "tablet-day-sheet.css') }}?v=20261123b" in ship
+    # 하루치 출고표 CSS 는 12-04 제품별 시공자 품목 줄 펼침으로 한 번 더 올랐다(test_shipment_item_workers_screens.py).
+    assert "tablet-day-sheet.css') }}?v=20261204a" in ship
     # 출고 열 CSS 는 12-01 날짜 단추 "10 · AS 3"(답 116)으로 한 번 더 올랐다(test_shipment_date_button_as_count_1201.py).
     assert "shipment-dashboard-columns.css') }}?v=20261201s" in ship
     # dashboard-table-extras.css 는 12-02 시공시간 오전 · 오후 배지로 한 번 더 올랐다.
