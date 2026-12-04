@@ -297,8 +297,8 @@ def test_assets_pins_and_js_rules() -> None:
     scripts = (ROOT / "templates/shipment/partials/dashboard_scripts.html").read_text(encoding="utf-8")
     assert "shipment-entry.js') }}?v=20261203z" in scripts
     main = (ROOT / "templates/shipment/partials/dashboard_main.html").read_text(encoding="utf-8")
-    for css in ("tablet-day-sheet.css", "pc-card-table.css", "separate-install.css"):
-        assert f"{css}') }}}}?v=20261204a" in main, css
+    for css, pin in (("tablet-day-sheet.css", "20261204b"), ("pc-card-table.css", "20261204b"), ("separate-install.css", "20261204a")):
+        assert f"{css}') }}}}?v={pin}" in main, css
     for path in (ITEMS_JS, ROOT / "static/js/shipment/tablet-ship-assign.js"):
         src = path.read_text(encoding="utf-8")
         assert len(src.splitlines()) < 300 and "jQuery" not in src and not re.search(r"\$\(", src), path.name
