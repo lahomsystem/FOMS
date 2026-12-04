@@ -183,10 +183,12 @@
       og = null;
     }
 
-    // 재기 · 적중 — pen-ink 듣는 이보다 앞(capture) · 뒤(늦게 붙인 bubble). 지우개 획이면 캔버스를 적중에서 뺀다(elementFromPoint 가 선을 찾게)
-    on['pointerdown:c'] = function () { td = now(); if (c && c.style) { c.style.pointerEvents = s.tool === 'erase' ? 'none' : ''; } };
+    // 재기 · 적중 — pen-ink 듣는 이보다 앞(capture) · 뒤(늦게 붙인 bubble). 지우개 획이면 캔버스를 적중에서 뺀다(elementFromPoint 가 선을 찾게) —
+    // 펜 지우개 단추로 닿은 사건도(pen-touch.js rub — pointerdown 없이 닿는 늦은 닿음도 그 move 앞에서)
+    function rub(e) { var t = W.FomsPenTouch; return !!(t && t.rub && t.rub(e)); }
+    on['pointerdown:c'] = function (e) { td = now(); if (c && c.style) { c.style.pointerEvents = s.tool === 'erase' || rub(e) ? 'none' : ''; } };
     on.pointerdown = function () { if (stat.cur && stat.cur.start >= td) { stat.cur.down = now() - td; } };
-    on['pointermove:c'] = function (e) { t0 = s.active && s.active.id === e.pointerId && cur ? now() : 0; };
+    on['pointermove:c'] = function (e) { if (c && c.style && rub(e)) { c.style.pointerEvents = 'none'; } t0 = s.active && s.active.id === e.pointerId && cur ? now() : 0; };
     on.pointermove = function (e) {
       var t = stat.cur;
       if (!t0 || !t) { return; }

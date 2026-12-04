@@ -6,8 +6,10 @@
  *   펜이 화면에서 살짝 떠 있어도 buttons 1 · 필압 0.02 ~ 0.03 을 준다 — "펜 떨어진 상태에서도 그려져"): 새로 닿을 때 P_ON, 쓰는 중에는
  *   P_KEEP(살짝 약해져도 선이 안 끊기게). 필압 폭이 좁은 펜은 본 최대 필압의 P_PART 까지 문턱을 낮춘다(아예 안 써지는 일 없게). 쓰는 중 닿음이 끊긴 사건(떠서 온 pointermove)이
  *   오면 그 자리에서 선을 끝낸다(pointerup 을 놓쳐도 — 크롬은 뜬 펜에도 같은 pointerId 로 pointermove 를 준다). 끝난 뒤 pointerdown 없이 다시 닿으면
- *   새 선(늦은 닿음 · 첫 표본 필압 0 도 같은 길). 옆 단추(buttons 2)는 지금처럼(닿은 채 누르면 계속 쓴다, 뜬 채 누르면 아무 일 없음) ·
- *   뒤집은 지우개 끝(button 5 · buttons 32)은 지금처럼 쓰지 않는다.
+ *   새 선(늦은 닿음 · 첫 표본 필압 0 도 같은 길). 옆 단추(buttons 2)는 지금처럼(닿은 채 누르면 계속 쓴다, 뜬 채 누르면 아무 일 없음).
+ *   지우개(2026-12-01 사장님 답 101 "지우개 단추 = 지우기로"): 펜의 지우개 단추 · 뒤집은 끝(W3C 표 button 5 · buttons 32 — 크롬은 안드로이드
+ *   TOOL_TYPE_ERASER 를 pointerType pen · 닿은 동안 buttons 32 · down button 5 로 준다)도 닿음이다(같은 필압 문턱). 그 닿음 하나는 고른 도구와
+ *   상관없이 지우개(rub — pen-ink.js down 이 닿는 순간 정한다, 떼면 원래 도구). 뜬 채 지우개 값(buttons 0 · 문턱 아래)은 아무 일 없음.
  * ② 손날 문(parts-zoom.js usable 이 touch 사건마다 부른다): 쓰는 화면에서 손 사건 묶음(첫 손이 닿을 때 ~ 다 뗄 때)을 손짓으로 받지 않는 때 —
  *   펜이 쓰는 중 · 펜 사건(뜸 포함)이 NEAR_MS 안에 왔음 · 닿은 반지름이 PALM_R 넘음(손바닥 · 손날). 묶음 중에 하나라도 걸리면 다 뗄 때까지 안 받는다
  *   (펜을 뗀 사이 손날이 움직여도 그림이 안 끌린다). 펜이 멀어진 뒤 손가락 끌기 · 두 손가락 키우기는 지금처럼. 보기 화면(쓰기 아님)은 그대로.
@@ -42,9 +44,10 @@
     try { window.localStorage.setItem(KEY, String(Math.min(1, s.maxP))); } catch (err) { /* 못 적어도 그대로 */ }
   }
   function gate(held) { return Math.min(held ? P_KEEP : P_ON, s.maxP * P_PART); } // 필압 문턱(held = 쓰는 중인 선이 있다)
+  function rub(e) { return !!e && e.pointerType === 'pen' && ((num(e.buttons) && (e.buttons & 32) > 0) || e.button === 5); } // 지우개 값(닿음은 contact 가 본다)
   function contact(e, held) {
     if (!e || e.pointerType === 'touch') { return false; }
-    if (num(e.buttons) && !(e.buttons & 1)) { return false; }
+    if (num(e.buttons) && !(e.buttons & (e.pointerType === 'pen' ? 33 : 1))) { return false; } // 펜 끝(1) · 지우개(32) — 마우스는 왼쪽만
     if (e.pointerType !== 'pen' || !num(e.pressure)) { return true; }
     if (e.pressure > 0 && num(e.buttons)) { s.sawPressure = true; if (e.pressure > s.maxP) { s.maxP = e.pressure; keep(); } }
     return s.sawPressure ? e.pressure > 0 && e.pressure >= gate(held) : true;
@@ -140,7 +143,7 @@
       return e.type + ' 손 ' + (e.touches ? e.touches.length : 0) + ' r' + size(t.radiusX, t.radiusY) + ' id' + (num(t.identifier) ? t.identifier : '-');
     }
     return e.type + ' ' + e.pointerType + ' b' + (num(e.buttons) ? e.buttons : '-') + ' p' + f2(e.pressure) + ' ' + size(e.width, e.height) +
-      ' id' + e.pointerId + ' ' + (contact(e, inking()) ? '닿음' : '안 닿음');
+      ' id' + e.pointerId + ' ' + (!contact(e, inking()) ? '안 닿음' : rub(e) ? '지우개' : '닿음');
   }
   function note(e) { // 같은 꼴(종류 · 닿음 · 까닭)이 잇따르면 한 줄 ×N(뜬 펜 사건이 줄을 밀어내지 않게)
     if (!DEBUG) { return; }
@@ -188,5 +191,5 @@
   }
   if (DEBUG && typeof window.setInterval === 'function') { window.setInterval(sync, 400); sync(); }
 
-  window.FomsPenTouch = { down: down, move: move, refuse: refuse, contact: contact, NEAR_MS: NEAR_MS, PALM_R: PALM_R, P_ON: P_ON, P_KEEP: P_KEEP };
+  window.FomsPenTouch = { down: down, move: move, refuse: refuse, contact: contact, rub: rub, NEAR_MS: NEAR_MS, PALM_R: PALM_R, P_ON: P_ON, P_KEEP: P_KEEP };
 })();
