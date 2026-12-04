@@ -94,16 +94,24 @@ def extract_address_from_order(order: Any) -> str:
     if is_erp_order_record(order) and order.structured_data:
         sd = order.structured_data
         site = sd.get('site') or {}
-        erp_full = site.get('address_full')
-        if erp_full and str(erp_full).strip() and str(erp_full).strip() != '-':
-            return str(erp_full).strip()
-        main = site.get('address_main')
-        if main and str(main).strip():
-            detail = site.get('address_detail')
-            if detail and str(detail).strip() and str(detail).strip() != '-':
-                return f"{str(main).strip()} {str(detail).strip()}"
-            return str(main).strip()
+        return resolve_order_site_address(
+            order.address, site.get('address_full'), site.get('address_main'), site.get('address_detail'),
+        )
     return (order.address or '').strip()
+
+
+def resolve_order_site_address(
+    legacy_address: str | None, full: Any, main: Any, detail: Any = None,
+) -> str:
+    """현장 전체 주소, 기본·상세 주소, 기존 주소 순으로 문자열을 반환한다."""
+    full_text = str(full or '').strip()
+    if full_text and full_text != '-':
+        return full_text
+    main_text = str(main or '').strip()
+    if main_text:
+        detail_text = str(detail or '').strip()
+        return f'{main_text} {detail_text}' if detail_text and detail_text != '-' else main_text
+    return (legacy_address or '').strip()
 
 
 def get_order_display_address(order: Any) -> str:

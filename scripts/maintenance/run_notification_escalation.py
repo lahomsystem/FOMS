@@ -44,6 +44,7 @@ from foms.services.notifications.escalation import (  # noqa: E402
 from foms.api.notifications import invalidate_badge_cache_for_user_ids  # noqa: E402
 from foms.services.notifications import draft_send_reminder  # noqa: E402
 from foms.services.notifications import drawing_deadline_alert  # noqa: E402
+from foms.services.notifications import regional_missing_alert  # noqa: E402
 from foms.services.partners import statement_reminder  # noqa: E402
 from foms.services.production import floor_alarm_timed  # noqa: E402
 from foms.services.notifications.push_sender import enqueue_push_for_notification  # noqa: E402
@@ -94,6 +95,7 @@ def _sweep_once(dry_run: bool) -> dict:
         if dry_run:
             db.rollback()
             result["delivery"] = {"pushed": 0, "realtime_sent": 0, "recipients": 0}
+            result["regional_missing_alert"] = regional_missing_alert.preview_regional_missing_alerts(db)
             return result
         db.commit()
         result["delivery"] = finalize_escalation_delivery(
@@ -106,6 +108,7 @@ def _sweep_once(dry_run: bool) -> dict:
         result["partner_statement_reminder"] = _partner_statement_reminder_once(db)
         result["drawing_deadline_alert"] = _drawing_deadline_alert_once(db)
         result["floor_alarm_due"] = _floor_alarm_due_once(db)
+        result["regional_missing_alert"] = _regional_missing_alert_once(db)
         return result
     except Exception:
         db.rollback()
@@ -251,6 +254,25 @@ def _floor_alarm_due_once(db) -> dict:
     return {"slot": due["slot"], "orders": due["orders"], "notifications": due["notifications"]}
 
 
+def _regional_missing_alert_once(db) -> dict:
+    """지방 주문 누락 알림을 커밋한 다음 배지와 화면 쪽지를 전달한다."""
+    try:
+        summary, deliveries = regional_missing_alert.sweep_regional_missing_alerts(db)
+        db.commit()
+    except Exception:
+        db.rollback()
+        _LOGGER.exception("[regional-missing-alert] sweep failed")
+        return {"error": "sweep_failed"}
+    if deliveries:
+        invalidate_badge_cache_for_user_ids([delivery.user_id for delivery in deliveries])
+    for delivery in deliveries:
+        try:
+            emit_erp_notification_to_users([delivery.user_id], delivery.socket_payload())
+        except Exception:
+            _LOGGER.exception("[regional-missing-alert] realtime failed notification_id=%s", delivery.notification_id)
+    return summary
+
+
 def _print_result(result: dict, as_json: bool) -> None:
     """스윕 결과를 사람/기계 판독 형식으로 출력."""
     if as_json:
@@ -282,6 +304,7 @@ def _heartbeat_metadata(result, interval: int = 0) -> dict:
         "pushed": int(delivery.get("pushed") or 0),
         # 도면 마감 알림 줄 수(받는 사람 이름 · 주문 번호는 싣지 않는다, 설계서 2026-11-22 §9-8).
         "deadline_alerts": int((payload.get("drawing_deadline_alert") or {}).get("notifications") or 0),
+        "regional_missing_alerts": int((payload.get("regional_missing_alert") or {}).get("notifications") or 0),
     }
 
 
@@ -306,7 +329,7 @@ def _run_loop(interval: int, dry_run: bool, as_json: bool) -> int:
         metadata = safe_metadata(
             lambda: _heartbeat_metadata(result, interval),
             {"interval_seconds": interval, "outcome": "ok" if result is not None else "sweep_failed",
-             "checked": 0, "escalated": 0, "operator_escalated": 0, "pushed": 0, "deadline_alerts": 0},
+             "checked": 0, "escalated": 0, "operator_escalated": 0, "pushed": 0, "deadline_alerts": 0, "regional_missing_alerts": 0},
             logger=_LOGGER, label="escalation",
         )
         emit_heartbeat(engine, HEARTBEAT_WORKER_KIND, metadata=metadata, logger=_LOGGER)

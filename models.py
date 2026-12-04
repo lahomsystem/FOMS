@@ -135,6 +135,7 @@ class Order(Base):
     from sqlalchemy import Index, and_
     __table_args__ = (
         Index('ix_orders_regional_active', 'id', postgresql_where=(and_(status != 'DELETED', deleted_at.is_(None), is_regional == True))),
+        Index('ix_orders_regional_missing_created', 'created_at', postgresql_where=and_(is_regional.is_not(True), deleted_at.is_(None))),
         Index('ix_orders_self_measurement_active', 'id', postgresql_where=(and_(status != 'DELETED', deleted_at.is_(None), is_self_measurement == True))),
         Index('ix_orders_erp_order_active', 'id', postgresql_where=(and_(status != 'DELETED', deleted_at.is_(None), is_erp_order == True))),
         # AS 행만 담는 부분 인덱스(AS 이력 없는 대다수 행은 NULL 이라 인덱스에 안 들어간다).

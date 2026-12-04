@@ -13,11 +13,14 @@ from datetime import date, timedelta
 from sqlalchemy import String, cast, or_, and_, func
 
 from foms.services.common.ept_b7_profile import apply_ept_b7_render_headers, phase
+from foms.services.common.address_region import address_region
 from foms.services.common.erp_mine_filter import erp_mine_only_from_request
 from foms.services.common.partner_order_filter import partner_filter_value, partner_order_clause
 from foms.services.measurement.drawing_transfer_cta import build_drawing_transfer_ctas
 from foms.services.orders.complete_path_policy import build_complete_ctas
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
+from foms.services.orders.order_flag_permissions import can_toggle_order_flags
+from foms.services.orders.regional_missing_orders import MISSING_ORDERS_RETURN_TO, visible_missing_regional_orders
 from foms.services.orders.state_axes import read_main_stage
 from foms.services.measurement.manager_color import load_manager_color_slots
 from foms.services.measurement.site_memo import build_site_memo
@@ -703,27 +706,6 @@ _REGIONAL_REGION_ORDER = [
     "서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종",
     "경기", "강원", "충북", "충남", "전북", "전남", "경북", "경남", "제주",
 ]
-_REGIONAL_REGION_CANON = {
-    "서울": "서울", "서울특별시": "서울",
-    "부산": "부산", "부산광역시": "부산",
-    "대구": "대구", "대구광역시": "대구",
-    "인천": "인천", "인천광역시": "인천",
-    "광주": "광주", "광주광역시": "광주",
-    "대전": "대전", "대전광역시": "대전",
-    "울산": "울산", "울산광역시": "울산",
-    "세종": "세종", "세종시": "세종", "세종특별자치시": "세종",
-    "경기": "경기", "경기도": "경기",
-    "강원": "강원", "강원도": "강원", "강원특별자치도": "강원",
-    "충북": "충북", "충청북도": "충북",
-    "충남": "충남", "충청남도": "충남",
-    "전북": "전북", "전라북도": "전북", "전북특별자치도": "전북",
-    "전남": "전남", "전라남도": "전남",
-    "경북": "경북", "경상북도": "경북",
-    "경남": "경남", "경상남도": "경남",
-    "제주": "제주", "제주도": "제주", "제주특별자치도": "제주",
-}
-
-
 def _regional_region_index(address: str | None) -> int:
     """주소 첫 공백토큰 → 시/도(canonical) → 정렬 인덱스. 미인식·빈주소는 999.
 
@@ -732,10 +714,7 @@ def _regional_region_index(address: str | None) -> int:
     :param address: 주문 주소 문자열(None 가능).
     :returns: REGION_ORDER 인덱스(0~16), 미인식/빈값은 999.
     """
-    stripped = str(address).strip() if address else ""
-    if not stripped:
-        return 999
-    canon = _REGIONAL_REGION_CANON.get(stripped.split()[0])
+    canon = address_region(address)
     if canon is None:
         return 999
     return _REGIONAL_REGION_ORDER.index(canon)
@@ -758,6 +737,7 @@ def _drawing_workbench_ids(orders) -> set[int]:
 def regional_dashboard():
     """지방 주문 관리 대시보드."""
     db = get_db()
+    current_user = getattr(g, "current_user", None)
     search_query = request.args.get("search_query", "").strip()
 
     base_query = db.query(Order).filter(
@@ -888,6 +868,10 @@ def regional_dashboard():
         completed_orders=completed_orders,
         as_orders=as_orders,
         shipping_alerts=shipping_alerts,
+        missing_regional_orders=visible_missing_regional_orders(db, current_user),
+        open_missing_regional_orders=request.args.get("missing") == "1",
+        can_fix_missing_regional_orders=can_toggle_order_flags(current_user),
+        missing_orders_return_to=MISSING_ORDERS_RETURN_TO,
         STATUS=STATUS,
         search_query=search_query,
         today=today.strftime("%Y-%m-%d"),
