@@ -151,4 +151,21 @@ def build_order_edit_get_context(order: Order, user: Any | None = None) -> dict[
             build_drawing_transfer_ctas(get_db(), [order], user).get(order.id)
             if is_erp_order_record(order) and user is not None else None
         ),
+        # 확정 뒤 제품 취소 창(2026-12-04) — 제품 줄 × 가 도면 작업실과 같은 창을 연다. 순수 계산, 조회 0.
+        **_item_cancel_context(order, user),
+    }
+
+
+def _item_cancel_context(order: Order, user: Any | None) -> dict[str, Any]:
+    """``drawing/partials/workbench_item_cancel_modal.html`` 이 읽는 값(도면 작업실과 같은 판정)."""
+    from foms.services.orders.drawing_confirm_partial_view import build_confirm_result_view, build_ok_scope
+    from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
+
+    sd = getattr(order, "structured_data", None) if is_erp_order_record(order) else None
+    if not isinstance(sd, dict) or sd.get("drawing_status") != "CONFIRMED":
+        return {"confirm_result": {}, "ok_scope": {}, "can_cancel_items": False}
+    return {
+        "confirm_result": build_confirm_result_view(sd),
+        "ok_scope": build_ok_scope(sd),
+        "can_cancel_items": bool(user is not None and evaluate_policy(POLICY_REGISTRY["ITEM_CANCEL"], user).allowed),
     }

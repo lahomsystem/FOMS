@@ -91,6 +91,39 @@
     busy = false;
     showError(root, '');
   });
+  /**
+   * 주문 화면 제품 줄 × (2026-12-04) — 도면 확정 뒤 저장된 제품이면 지우지 않고 이 창을 연다.
+   * 서버도 같은 판정으로 폼 저장을 거부한다(confirmed_item_removal_guard.py). 가로챘으면 true.
+   */
+  window.fomsConfirmedItemRemoveIntercept = function (row, opener) {
+    var sd = window.__erpLastStructuredData;
+    if (!sd || sd.drawing_status !== 'CONFIRMED' || !row) return false;
+    var uid = row.dataset ? (row.dataset.itemUid || '') : '';
+    var alive = (Array.isArray(sd.items) ? sd.items : []).filter(function (it) {
+      return it && typeof it === 'object' && !(it.cancel && typeof it.cancel === 'object');
+    });
+    var mine = alive.filter(function (it) { return uid && it.uid === uid; })[0];
+    if (!mine) return false; // 이번에 새로 넣은 줄 · 이미 취소된 줄은 그냥 지운다
+    if (alive.length < 2) {
+      window.alert('도면이 확정된 주문의 마지막 제품이에요. 제품을 지우지 말고 주문 취소로 처리해 주세요.');
+      return true;
+    }
+    // 한 화면에 도면 작업실 탭이 같이 떠 있으면 창이 둘일 수 있다 — 이 주문의 창만 쓴다.
+    var oid = typeof window.erpResolveCurrentOrderId === 'function' ? String(window.erpResolveCurrentOrderId() || '') : '';
+    var modal = oid ? document.querySelector('#' + MODAL_ID + '[data-order-id="' + oid + '"]') : null;
+    if (!modal || !window.bootstrap || !window.bootstrap.Modal) {
+      window.alert('도면이 확정된 주문이라 제품을 바로 지울 수 없어요. 제품 취소 권한이 있는 분(CS · 영업 · 도면팀)에게 부탁해 주세요.');
+      return true;
+    }
+    if (typeof window.__erpLastMutationVersion === 'number') {
+      modal.setAttribute('data-mutation-version', String(window.__erpLastMutationVersion));
+    }
+    opener.setAttribute('data-item-cancel-uid', uid);
+    opener.setAttribute('data-item-cancel-name', String(mine.product_name || mine.name || '제품').trim());
+    window.bootstrap.Modal.getOrCreateInstance(modal).show(opener);
+    return true;
+  };
+
   document.addEventListener('click', function (e) {
     var btn = e.target && e.target.closest ? e.target.closest('[data-item-cancel-submit]') : null;
     if (!btn) return;
