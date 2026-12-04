@@ -69,6 +69,7 @@ from foms.services.orders.as_drawing import (
     round_view as drawing_round_view,
 )
 from foms.services.orders.as_drawing_notify import enqueue_as_drawing_push, notify_as_drawing
+from foms.services.shipment.item_workers import pop_item_workers
 from foms.services.orders.as_log import (
     AS_LOG_TEXT_MAX,
     append_client_log,
@@ -731,6 +732,7 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
         # 서비스가 새 건 접수에서 시공자 칸을 비우는 규칙 그대로(같은 함수) — 원장에 "시공 인원: 누구 → 비움" 이 남는다.
         if clears_workers_on_register(order, shipment):
             shipment["construction_workers"] = []
+            pop_item_workers(shipment)  # 품목마다 나눈 주문은 품목 칸도 같이 비운다(같은 규칙 — 제품별 시공자 §5.4)
         return projected
 
     def _register_side_records(sd: Dict[str, Any], *, new_cycle: bool) -> None:

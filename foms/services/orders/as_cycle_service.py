@@ -48,6 +48,7 @@ from foms.services.orders.sales_delivery_link import LINK_PATH as _SALES_DELIVER
 from foms.services.orders.sales_delivery_link import METHOD_KEY as _SALES_DELIVERY_METHOD_KEY
 from foms.services.orders.sales_delivery_link import PARCEL_KEY as _SALES_DELIVERY_PARCEL_KEY
 from foms.services.orders.stage_override import normalize_main_stage
+from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, pop_item_workers
 from foms.services.orders.state_axes import (
     AS_VALUES,
     legacy_status_projection,
@@ -642,6 +643,10 @@ def register_as_cycle(
                 "after": [],
             }
             shipment["construction_workers"] = []
+            # 품목마다 나눈 주문이면 품목 칸도 같이 비우고 이전 값을 남긴다(제품별 시공자 §5.4 — 접수 취소가 둘 다 되돌린다).
+            items_before = pop_item_workers(shipment)
+            if items_before is not None:
+                prior[ITEM_WORKERS_KEY] = {"before": items_before, "after": None}
         _apply_classification_projection(sd, cycle)
         order.as_received_date = cycle.get("received_date")
         # 새 RECEIVED cycle 은 이전 완료일의 잔존을 허용하지 않는다. 남기면 AS 대시보드

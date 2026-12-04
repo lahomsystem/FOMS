@@ -142,7 +142,8 @@ def test_mixed_order_all_items_marked_moves_that_day_to_separate() -> None:
     view = judge_order(_order(_sd(["가짜우리", "가짜행거외주"], marks=[UID_A, UID_B])), D2, SEP)
     assert view.counted is False and view.separate is True
     assert (view.our_units, view.separate_units) == (0.0, 16.0)
-    assert view.kinds == ("outsource",) and view.our_names == ("가짜우리",) and view.needs_item_marks is False
+    # 제품별 시공자(2026-12-04 §15 첫째): 표시를 품목 이름으로 옮겨 읽으면 그날 품목에 우리 이름이 안 붙는다 — 우리 이름 () .
+    assert view.kinds == ("outsource",) and view.our_names == () and view.needs_item_marks is False
     # 대조군: 하나만 표시하면 지금처럼 같이 든 주문(건수에 든다)
     one = judge_order(_order(_sd(["가짜우리", "가짜행거외주"], marks=[UID_A])), D2, SEP)
     assert one.counted is True and one.separate is False and (one.our_units, one.separate_units) == (7.0, 9.0)

@@ -70,6 +70,7 @@ from foms.services.shipment_dashboard_filters import parse_shipment_dashboard_fi
 from foms.services.shipment_read_model import (
     compute_shipment_panel_aggregates,
     compute_shipment_derived_template_payloads,
+    day_worker_names,
     our_spec_units,
 )
 from foms.services.orders.schedule_row_kind import row_is_as
@@ -523,8 +524,9 @@ def erp_shipment_dashboard():
 
     _agg_fp = {
         # 3 = 본 흐름이 열린 AS 주문의 시공일도 센다(schedule_row_kind), 4 = 도면 · 컨펌 단계 AS 주문도,
-        # 5 = 그날 AS 줄 수(as_visit_counts — 날짜 단추 "10 · AS 3"), 6 = 별도 시공(separate_counts · 우리 자수만)
-        "v": 6,
+        # 5 = 그날 AS 줄 수(as_visit_counts — 날짜 단추 "10 · AS 3"), 6 = 별도 시공(separate_counts · 우리 자수만),
+        # 7 = 제품별 시공자(품목마다 이름 — 인원 · 자수 셈이 그날 품목을 본다)
+        "v": 7,
         "separate_fp": _sep_fp,
         "partner_org": partner_org,
         "user": _shipment_user_visibility_fingerprint(current_user),
@@ -582,7 +584,8 @@ def erp_shipment_dashboard():
                 continue
             construction_counts[_day] = construction_counts.get(_day, 0) + 1
             spec_units_by_date[_day] = spec_units_by_date.get(_day, 0.0) + our_spec_units(_order, _day, _view)
-            for _w in ((_ensure_dict(_order.structured_data).get('shipment') or {}).get('construction_workers') or []):
+            # 인원 = 그날 품목에 든 설정 시공자(제품별 시공자 §7 4번 줄 — 패널 집계와 같은 읽기).
+            for _w in day_worker_names(_order, _day, _view):
                 _wk = _normalize_worker_name(_w)
                 if _wk in worker_name_map:
                     assigned_workers_by_date.setdefault(_day, set()).add(_wk)
@@ -619,7 +622,8 @@ def erp_shipment_dashboard():
     _ws_canon = json.dumps(worker_settings, sort_keys=True, ensure_ascii=False, default=str)
     _worker_settings_fp = hashlib.sha256(_ws_canon.encode("utf-8")).hexdigest()[:20]
     _derived_fp = {
-        "v": 3,  # 2 = 날짜 칸에 as_count(그날 AS 줄 수), 3 = separate_count(그날 별도 시공 줄 수)
+        # 2 = 날짜 칸에 as_count(그날 AS 줄 수), 3 = separate_count(그날 별도 시공 줄 수), 4 = 제품별 시공자(그날 품목 이름)
+        "v": 4,
         "separate_fp": _sep_fp,
         "partner_org": partner_org,
         "user": _shipment_user_visibility_fingerprint(current_user),

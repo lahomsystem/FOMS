@@ -43,6 +43,7 @@ from foms.services.orders.confirmed_item_removal_guard import guard_confirmed_it
 from foms.services.orders.drawing_factory import strip_client_factory_state
 from foms.services.shipment.packing_factory import strip_client_packing_state
 from foms.services.orders.structured_item_uid import ensure_item_uids
+from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, is_split, normalize_item_workers
 from foms.services.orders.order_field_change_writer import record_field_changes
 from foms.services.orders.order_flag_permissions import (
     can_toggle_factory2_flag,
@@ -240,9 +241,21 @@ def _normalize_construction_workers(value: Any) -> list[str]:
 
 
 def _preserve_or_normalize_construction_workers(old_sd: dict, structured_data: dict) -> None:
-    """Keep shipment construction workers unless the caller explicitly sends the field."""
+    """Keep shipment construction workers unless the caller explicitly sends the field.
+
+    품목마다 시공자를 나눈 주문(``shipment.item_workers`` 가 있음)이면 폼이 보낸 시공자 칸을 버리고 저장된 값(합친 목록 ·
+    품목 칸)을 지킨다 — 폼은 연 순간의 합친 목록을 늘 다시 보내서, 받으면 저장 한 번에 품목 칸이 무너진다(설계서
+    2026-12-04-per-item-installer §5.4 · §2.3-10 "그 칸을 잠그기", 화면 잠금은 다음 단계).
+    """
     shipment = structured_data.get('shipment')
     old_shipment = old_sd.get('shipment') if isinstance(old_sd.get('shipment'), dict) else {}
+    if is_split(old_sd):
+        if not isinstance(shipment, dict):
+            shipment = {}
+            structured_data['shipment'] = shipment
+        shipment['construction_workers'] = copy.deepcopy(old_shipment.get('construction_workers') or [])
+        shipment[ITEM_WORKERS_KEY] = copy.deepcopy(old_shipment[ITEM_WORKERS_KEY])
+        return
     old_workers = _normalize_construction_workers(
         old_shipment.get('construction_workers') if isinstance(old_shipment, dict) else None
     )
@@ -515,6 +528,8 @@ _SHIPMENT_SERVER_OWNED_KEYS = (
     # '별도 시공' 품목 표시(설계서 2026-12-03-separate-install-count §6 안 A) — 출고 세부 창 [저장]
     # (/api/erp/shipment/update)만 쓴다. 폼이 연 순간의 shipment 사본을 되실어 보내면 그사이 켠 표시가 되돌아간다.
     'separate_items',
+    # 제품별 시공자 품목 칸(설계서 2026-12-04-per-item-installer §5.4) — 출고 저장 API 만 쓴다. 같은 까닭(옛 사본 되싣기).
+    ITEM_WORKERS_KEY,
 )
 
 
@@ -1670,6 +1685,9 @@ def api_put_order_structured(order_id):
                 preserve_item_cancel_state(old_sd, structured_data)
                 # 확정 뒤 제품 줄을 폼으로 지우면 거부(422) — 빼기는 '확정 뒤 제품 취소'만(2026-12-04).
                 guard_confirmed_item_removal(old_sd, structured_data)
+                # 제품별 시공자(설계서 2026-12-04-per-item-installer §5.4 · §5.5): 나눈 주문에서 품목이 바뀌었으면(추가 · 삭제)
+                # 품목 칸을 맞춘다 — 더한 품목은 빈 칸(§2.3-7), 지운 품목은 빠지고 합친 목록을 다시 만든다. uid 보장 뒤 · 비교 앞.
+                normalize_item_workers(structured_data)
 
                 # ORDER-DIFF-01: 상한 없이 계산한다 — 원장에는 전량, 화면 detail 에만 상한.
                 captured['diff'] = diff_structured(audit_old_sd, structured_data, max_changes=-1)

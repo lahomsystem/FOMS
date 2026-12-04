@@ -31,6 +31,7 @@ from foms.services.orders.order_transition_service import (
 )
 from foms.services.orders.drawing_revision_source import attach_customer_ok
 from foms.services.orders.revision import execute_single_order_write
+from foms.services.shipment.item_workers import normalize_item_workers
 from foms.services.orders.state_axes import AXIS_MAIN, read_main_stage
 from models import OrderEvent, SecurityLog
 
@@ -178,6 +179,8 @@ def record_drawing_receipt(db: Any, order: Any, *, actor_user_id: int, actor_nam
     if partial_plan is not None:
         partial_summary = apply_partial_confirm(
             s_data, partial_plan, actor_user_id=actor_user_id, at_iso=request_at)
+        # 품목마다 시공자를 나눈 주문이면 취소 품목을 품목 칸에서 빼고 합친 목록을 다시 만든다(제품별 시공자 §5.4).
+        normalize_item_workers(s_data)
 
     now_str = now_utc_naive().strftime('%Y-%m-%d %H:%M:%S')
     draw_history = list(s_data.get('drawing_transfer_history') or [])
