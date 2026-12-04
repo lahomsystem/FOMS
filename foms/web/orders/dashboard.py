@@ -817,7 +817,9 @@ def erp_dashboard_field_calendar():
     month = (request.args.get('month') or '').strip()[:7]
     today = get_today_kst()
     cache_key = build_dashboard_cache_key("orders", "mobile_month_calendar", {
-        "v": 7,  # 6 = 프리랜서 달력 칸에 회사 전체 시공 건수 · 남은 자수, 7 = 그 숫자에서 별도 시공을 뺀다
+        # 6 = 프리랜서 달력 칸에 회사 전체 시공 건수 · 남은 자수, 7 = 그 숫자에서 별도 시공을 뺀다,
+        # 8 = 제품별 시공자(그날 품목 이름으로 별도 · 남은 자수를 센다)
+        "v": 8,
         "user": _orders_user_visibility_fingerprint(current_user, is_admin),
         "separate": company_separate_fingerprint(current_user),  # 켜진 프리랜서만 별도 상자 지문
         "date": today.isoformat(),

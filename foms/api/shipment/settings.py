@@ -27,7 +27,23 @@ from foms.services.orders.order_field_change_writer import record_field_changes
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
 from foms.services.orders.revision import RevisionError, execute_order_mutation
 from foms.services.orders.structured_diff import diff_structured
-from foms.services.shipment.writer import apply_shipment_settings
+from foms.services.shipment.item_workers import (
+    BOTH_KEYS_MESSAGE,
+    ITEM_WORKERS_KEY,
+    MIXED_ITEM_MESSAGE,
+    TOO_MANY_MESSAGE,
+    is_split,
+    item_workers_view,
+    minted_refs,
+    mixed_lists,
+    order_names,
+)
+from foms.services.shipment.separate_install import separate_map
+from foms.services.shipment.writer import (
+    CONSTRUCTION_WORKERS_MAX,
+    apply_shipment_settings,
+    normalize_item_workers_payload,
+)
 from foms.services.shipment_reference import (
     SHIPMENT_REFERENCE_POLICY_ID,
     ShipmentReferenceError,
@@ -188,6 +204,27 @@ def _invalidate_shipment_after_workers(order: Order) -> None:
         logger.warning("[ERP_SHIPMENT] shipment cache invalidate failed", exc_info=True)
 
 
+class _ItemWorkersRefused(Exception):
+    """품목 시공자 저장을 막는다(제품별 시공자 §5.2 — 합쳐서 10명 넘음). 엔진 안에서 던져 쓰기째 되감는다."""
+
+    def __init__(self, message: str, code: str) -> None:
+        super().__init__(message)
+        self.message = message
+        self.code = code
+
+
+def _refuse(status: int, message: str, code: str):
+    """저장 API 거절 응답(``{success, data, error}`` + 화면 글 ``message`` · ``code``)."""
+    return jsonify({"success": False, "data": None, "error": message, "message": message, "code": code}), status
+
+
+def _workers_sep_map(payload: dict, structured_data: Any) -> Optional[dict[str, str]]:
+    """품목 칸을 쓰는 저장이면 별도 시공 상자 지도(설정은 요청 캐시), 아니면 None(설정을 안 읽는다)."""
+    if ITEM_WORKERS_KEY in payload or ("construction_workers" in payload and is_split(structured_data)):
+        return separate_map(load_erp_shipment_settings())
+    return None
+
+
 def _shipment_edit_decision() -> tuple[Any, Any]:
     """SHIPMENT_ASSIGN(per-order 출고 배정 쓰기) 권한을 payload 파싱 전에 in-handler 강제한다.
 
@@ -208,21 +245,27 @@ def _shipment_edit_decision() -> tuple[Any, Any]:
 def api_erp_shipment_update(order_id: int):
     """per-order 출고 설정 저장(UPDATE_SHIPMENT_SETTINGS canonical).
 
-    exact schema ``{site_extra,construction_time,construction_workers,separate_items}`` 만
+    exact schema ``{site_extra,construction_time,construction_workers,item_workers}`` 만
     저장하고 ``site_extra`` color 는 고정 enum 으로, ``construction_workers`` 는 이름
-    문자열 배열(trim·dedup·최대 10개)로, ``separate_items``('별도 시공' 품목 표시)는 이 주문의
-    취소 안 된 품목 uid 목록(최대 50개)으로 정규화한다. 도면/측정 담당자는 쓰지 않는다
+    문자열 배열(trim·dedup·최대 10개)로 정규화한다. 어제의 ``separate_items``('별도 시공' 품목 표시)는
+    제품별 시공자 ② 단계부터 받지 않는다(옛 화면이 보내도 버린다). 도면/측정 담당자는 쓰지 않는다
     (auth via ASSIGNMENT command — auth/AS info direct write 제거).
     시공팀은 조회만 가능하다. If-Match(``settings_version``/헤더)로
     낙관적 concurrency 를 지키고 version/receipt/event 를 REV-00 로 한 tx 에 기록한다
     (blind overwrite 방지).
 
+    ``item_workers``(제품별 시공자 — 설계서 2026-12-04-per-item-installer §5.3)는 ``{참조: [이름]}`` 로 고치는 품목만 받는다
+    (참조 = 품목 uid 또는 ``idx:<자리>``, 받은 품목만 바뀐다 — 이름판에서 품목 여럿을 체크해도 요청 · 판 번호 · 감사 묶음 하나).
+    ``construction_workers`` 와 같이 오면 400, 한 품목에 우리 시공자와 외주 · 협력사가 같이 오면 422, 합친 목록이 10명을 넘으면 422.
+
     Args:
         order_id: 대상 주문 id.
 
     Returns:
-        성공 시 ``{success, data:{version, mutation_receipt}}``; 권한/충돌/부재는
-        403/409/404 JSON.
+        성공 시 ``{success, data:{version, mutation_receipt}}`` — 시공자를 보낸 저장이면 ``construction_workers``(합친 목록)와,
+        품목 칸을 쓰는 주문이면 ``item_workers``(살아 있는 품목 전부 ``{참조: [이름]}``)를 더 싣는다. 저장하며 uid 를 새로 단
+        옛 품목이 있으면 ``item_refs``(``{'idx:<자리>': uid}`` — 화면이 같은 주문 칸의 참조를 고친다)도 싣는다. 권한/충돌/부재는
+        403/409/404 JSON, 품목 칸 거절은 400/422.
     """
     current_user = getattr(g, "current_user", None)
     if current_user and getattr(current_user, "team", None) == "CONSTRUCTION":
@@ -237,6 +280,14 @@ def api_erp_shipment_update(order_id: int):
     payload = request.get_json(silent=True) or {}
     if_match = _if_match_from_request(payload)
     idempotency_key = (request.headers.get("Idempotency-Key") or "").strip() or None
+    # 제품별 시공자(설계서 2026-12-04-per-item-installer §5.3) — 품목 칸과 주문 칸을 같이 보내면 400, 한 품목에 우리 시공자와
+    # 외주 · 협력사가 같이 오면 422(§2.3-8 — 이름판이 고를 때 이미 빼서 보내므로 안전장치다).
+    if isinstance(payload, dict) and ITEM_WORKERS_KEY in payload:
+        if "construction_workers" in payload:
+            return _refuse(400, BOTH_KEYS_MESSAGE, "ITEM_WORKERS_WITH_ORDER_WORKERS")
+        requested = normalize_item_workers_payload(payload.get(ITEM_WORKERS_KEY))
+        if mixed_lists(requested, separate_map(load_erp_shipment_settings())):
+            return _refuse(422, MIXED_ITEM_MESSAGE, "ITEM_WORKERS_MIXED")
 
     db = get_db()
     order = db.query(Order).filter(Order.id == order_id, Order.active_filter()).first()
@@ -257,9 +308,15 @@ def api_erp_shipment_update(order_id: int):
     def _mutate(session_, orders):
         target = orders[0]
         old_sd = copy.deepcopy(getattr(target, "structured_data", None) or {})
-        target.structured_data = apply_shipment_settings(
-            getattr(target, "structured_data", None), payload
+        new_sd = apply_shipment_settings(
+            getattr(target, "structured_data", None), payload,
+            sep_map=_workers_sep_map(payload, getattr(target, "structured_data", None)),
         )
+        # 합친 목록이 10명을 넘으면 막는다(§5.2 — 지금 상한 · AS 추천 이름 복사가 10명에서 자른다). 잠금 안에서 던져 되감는다.
+        if is_split(new_sd) and len(order_names(new_sd)) > CONSTRUCTION_WORKERS_MAX:
+            raise _ItemWorkersRefused(TOO_MANY_MESSAGE.format(limit=CONSTRUCTION_WORKERS_MAX), "ITEM_WORKERS_TOO_MANY")
+        target.structured_data = new_sd
+        captured["refs"] = minted_refs(old_sd, new_sd)
         changes = diff_structured(old_sd, target.structured_data, max_changes=-1).changes
         flag_modified(target, "structured_data")
         target.structured_updated_at = now_utc_naive()
@@ -318,17 +375,30 @@ def api_erp_shipment_update(order_id: int):
         db.rollback()
         return jsonify({"success": False, "data": None, "error": str(err),
                         "message": str(err), "code": err.error_code}), err.status_code
+    except _ItemWorkersRefused as err:
+        db.rollback()
+        return _refuse(422, err.message, err.code)
     except Exception as exc:
         db.rollback()
         logger.exception("[ERP_SHIPMENT] 업데이트 오류: %s", exc)
         return jsonify({"success": False, "message": str(exc)}), 500
 
-    if not result.replayed and ({"construction_workers", "separate_items"} & set(payload)):
+    worker_keys = {"construction_workers", ITEM_WORKERS_KEY} & set(payload)
+    if not result.replayed and worker_keys:
         _invalidate_shipment_after_workers(order)
     resource = (result.body.get("resources") or [{}])[0]
-    resp = jsonify({"success": True, "data": {
+    data: dict[str, Any] = {
         "version": resource.get("resulting_version"),
         "mutation_receipt": result.read_receipt_id,
-    }})
+    }
+    saved_sd = getattr(order, "structured_data", None) if worker_keys else None
+    if worker_keys:
+        data["construction_workers"] = order_names(saved_sd)
+    if ITEM_WORKERS_KEY in worker_keys or (worker_keys and is_split(saved_sd)):
+        # 같은 주문의 다른 칸을 다시 그리게 — 살아 있는 품목 전부 {참조: [이름]}(§5.3). 설정은 요청 캐시.
+        data[ITEM_WORKERS_KEY] = item_workers_view(saved_sd, separate_map(load_erp_shipment_settings()))
+    if captured.get("refs"):
+        data["item_refs"] = captured["refs"]
+    resp = jsonify({"success": True, "data": data})
     resp.headers["Cache-Control"] = "private, no-store"
     return resp

@@ -7,13 +7,19 @@
    separate_marks.html(종류 배지 매크로). 판정 = foms/services/shipment/separate_install.py(줄에 붙은 r.shipment_separate).
    색은 설계서 §8 표 값 그대로 — 지금 화면 색 뜻(빨강 AS · 주말 · 급함, 주황 제작, 파랑 · 핑크 오전 · 오후, 보라 폰 AS)과 안 겹친다:
    청록 = 별도 숫자 · 묶음, 갈색 = 지방 상차, 연두 = 협력사 시공, 연보라 = 외주 시공.
-   '품목 표시 필요' = 짙은 하늘(#0e7490), '설정에 없는 이름' = 짙은 겨자(#a16207) — 둘 다 유채색이고 위 색들과
+   '품목 나누기 필요' = 짙은 하늘(#0e7490), '설정에 없는 이름' = 짙은 겨자(#a16207) — 둘 다 유채색이고 위 색들과
    ΔE2000 ≥ 10 · 색약 흉내(제1 · 제2색맹) 뒤 ≥ 6(2026-12-03 계산).
    글자 14px 이상 · PC 글자 · 단추 크기는 그대로(PC 는 화면 크기 80% 로 본다) · 새 글자 크기 = calc(Npx * var(--foms-fs, 1)).
    날짜 숫자 '별도 n'은 옆 숫자 글 크기를 그대로 따른다(태블릿 단추 13px · 폰 칩 12px — 지금 크기, 한 칸 안 글은 같은 크기).
    이 파일은 dashboard_main.html 위쪽 CSS 링크 줄의 맨 끝에 싣는다 — 같은 무게의 하루치 출고표 · PC 카드 규칙보다 뒤.
-   ③ 단계: 이름판 '별도 시공' 묶음(tablet-ship-assign-sep.js) · 세부 창 품목 [별도 시공] 켜기(tablet_sheet.html · ship-sep-items.js)도 여기.
+   ③ 단계: 이름판 '별도 시공' 묶음(tablet-ship-assign-sep.js)도 여기. 세부 창 품목 [별도 시공] 켜기는 제품별 시공자 ② 단계에서 걷어냈다.
+   제품별 시공자(설계서 2026-12-04-per-item-installer §8.2 · §8.4): 이름판 품목 체크 목록(ship-item-workers.js) · 세부 창 품목 시공자 ·
+   품목 줄 시공자 칸의 기본 숨김(PC 카드 모양 밖)도 여기. PC 품목 줄 모양 = pc-card-table.css, 태블릿 펼침 = tablet-day-sheet.css.
    ============================================================= */
+
+/* 품목 줄로 나뉜 시공자 칸(item_worker_cells.html) — PC 카드 모양(pc-card-table.css 가 보인다) 밖에서는 숨긴다(옛 목록 칸이 보인다). */
+#shipment-dashboard-table .ship-iw,
+#shipment-dashboard-table .ship-iw__marks { display: none; }
 
 /* --- 종류 배지 · 표시 글(PC 표 · 태블릿 표 · 폰 카드 위 줄 공용 — 출고 화면 마크업에만 나온다) --- */
 .ship-sep-kb {
@@ -226,42 +232,26 @@
   font-size: calc(14px * var(--foms-fs, 1));
 }
 
-/* --- 세부 창 품목마다 [별도 시공] 켜기(PC 세부 창 · 태블릿 서랍 공용 — tablet_sheet.html, 목업 '서민재 줄 세부 창') ---
-   점선 청록 켜기 · 켜면 종류 배지(.ship-sep-kb 위와 같은 색) · 아래 "남은 자수에서 빼는 자수" 줄(청록 글). */
-.foms-ship-sheet .ship-sep-item {
+/* --- 세부 창 품목 칸(PC 세부 창 · 태블릿 서랍 공용 — tablet_sheet.html, 제품별 시공자 §8.4) ---
+   품목마다 사람이 갈린 주문은 품목 줄 끝에 그 품목 시공자(별도 이름은 종류 배지, 빈 품목은 빨간 '미정') — 읽기만.
+   아래 "남은 자수에서 빼는 자수" 줄(청록 글)은 외주 · 협력사 이름뿐인 품목이 있을 때만. */
+.foms-ship-sheet .ship-iw-sheet {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
-  margin-top: 6px;
+  margin-top: 4px;
 }
-.foms-ship-sheet .ship-sep-tg {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 34px;
-  margin: 0;
-  padding: 0 10px;
-  border: 1px dashed #99d8cf;
-  border-radius: 8px;
-  background: #f0fdfa;
-  color: #115e59;
+.foms-ship-sheet .ship-iw-sheet__who {
   font-size: calc(15px * var(--foms-fs, 1));
   font-weight: 700;
-  cursor: pointer;
+  color: var(--foms-text-primary, #14171c);
 }
-.foms-ship-sheet .ship-sep-tg input {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: #0f766e;
+.foms-ship-sheet .ship-iw-sheet__miss {
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 800;
+  color: var(--foms-color-danger-600, #dc2626);
 }
-.foms-ship-sheet .ship-sep-item__kinds {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.foms-ship-sheet .ship-sep-item__kinds[hidden] { display: none; }
 .foms-ship-sheet .ship-sep-sum {
   margin: 8px 0 0;
   padding-top: 8px;
@@ -270,13 +260,69 @@
   font-weight: 700;
   color: #115e59;
 }
-.foms-ship-sheet .ship-sep-err {
-  margin: 8px 0 0;
+
+/* --- 이름판 품목 체크 목록(PC · 태블릿 공용 — ship-item-workers.js, 목업 ② '넣을 품목') ---
+   줄마다 체크 · 제품 이름 · 자수 · 지금 시공자(없으면 '미정'). 줄 높이 44px(손가락으로도 누른다 — 태블릿은 보이는 44px).
+   다섯 줄을 넘으면 목록 안에서만 굴린다(§2.3-5 — 이름 판 · 단추는 그대로 보인다). 체크한 줄 = 청록(별도 시공 목업 값). */
+.foms-ship-names .ship-iw-chks {
+  --iw-row: 44px;
+  display: grid;
+  gap: 4px;
+  max-height: calc(var(--iw-row) * 5 + 4px * 4 + 12px);
+  margin: 0 0 12px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--foms-surface-raised, #f7f8fa);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.foms-ship-names .ship-iw-chk {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 64px 112px;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--iw-row);
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--foms-border-subtle, #dde1e6);
+  border-radius: 8px;
+  background: var(--foms-surface-base, #fff);
+  color: inherit;
+  font-size: calc(15px * var(--foms-fs, 1));
+  text-align: left;
+  cursor: pointer;
+}
+.foms-ship-names .ship-iw-chk[aria-checked="true"] {
+  border: 2px solid #0f766e;
+  background: #f0fdfa;
+}
+.foms-ship-names .ship-iw-chk__box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--foms-border-default, #c1c7d0);
+  border-radius: 6px;
+  background: var(--foms-surface-base, #fff);
+  color: #fff;
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 800;
+}
+.foms-ship-names .ship-iw-chk[aria-checked="true"] .ship-iw-chk__box { border-color: #0f766e; background: #0f766e; }
+.foms-ship-names .ship-iw-chk__p { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.foms-ship-names .ship-iw-chk__w { font-weight: 700; text-align: right; white-space: nowrap; }
+.foms-ship-names .ship-iw-chk__who {
   font-size: calc(14px * var(--foms-fs, 1));
   font-weight: 600;
-  color: var(--foms-color-danger-600, #dc2626);
+  color: var(--foms-text-secondary, #4b525d);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-/* 손가락(태블릿) — 켜기 칸을 보이는 44px 로(화면 크기 80% · 90% 도 같은 크기로 보이게 배율로 나눈다). */
+/* 체크를 일부만 했을 때 안내 글 "품목 2개 · 5.4자에 넣어요" = 청록 */
+.foms-ship-names .foms-ship-names__hint.is-item { color: #115e59; }
+.foms-ship-names.is-busy .ship-iw-chks { opacity: 0.55; pointer-events: none; }
+/* 손가락(태블릿) — 체크 줄을 보이는 44px 로(화면 크기 80% · 90% 도 같은 크기로 보이게 배율로 나눈다). */
 @media (pointer: coarse) {
-  .foms-ship-sheet .ship-sep-tg { min-height: calc(44px / var(--foms-ui-zoom, 1)); }
+  .foms-ship-names .ship-iw-chks { --iw-row: calc(44px / var(--foms-ui-zoom, 1)); }
 }

@@ -8,6 +8,8 @@
  * 시트와 안 겹치는 이유: tablet-side-sheet.js 는 줄 안 button 누름을 시트 대상에서 뺀다. 판이 열린 동안의 바깥
  * 누름은 여기서 먼저(capture) 받아 판만 닫고 삼킨다. 문서 위임 + 싱글턴, 실리는 곳 = shipment-entry.js CHAIN.
  * '별도 시공' 묶음(설계서 2026-12-03-separate-install-count §8.1) 그리기 · 우리 이름 앞 줄 세우기 = tablet-ship-assign-sep.js.
+ * 품목마다 고르기(설계서 2026-12-04-per-item-installer §8.2 — 체크 목록 · 한 요청 item_workers) · 태블릿 접힌 줄 펼치기 · 판 자리 잡기
+ * (배율 나누기) = ship-item-workers.js(이 파일 300줄 래칫으로 뗐다). 이 파일은 갈고리만 둔다.
  */
 (function () {
   'use strict';
@@ -17,17 +19,14 @@
   var MAX_WORKERS = 10;
   // pop = 열린 판, cell = 판을 연 시공자 칸 단추, people = 판 자료(data-ship-people), changed = 저장한 것이 있음
   var pop = null, cell = null, people = [], busy = false, changed = false;
+  function I() { return window.FomsShipItems; } // 품목마다 고르기 · 판 자리 잡기(ship-item-workers.js)
+  var ctx = { post: post, msg: setMsg, grid: function () { if (pop) renderGrid(); }, person: ensurePerson, people: function () { return people; } };
 
   function safeJsonParse(text, fallback) { try { var v = JSON.parse(text); return v == null ? fallback : v; } catch (e) { return fallback; } }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
-  }
-  // 화면 크기(--foms-ui-zoom)가 붙으면 rect · scroll · innerWidth 는 보이는 px, style 은 배율 전 px 다.
-  function uiZoom() {
-    var z = typeof window.fomsUiZoom === 'function' ? Number(window.fomsUiZoom()) : 1;
-    return z > 0 ? z : 1;
   }
   function newKey() {
     var c = window.crypto;
@@ -105,17 +104,14 @@
     if (el) el.textContent = text || '';
   }
   function setBusy(on) { busy = on; if (pop) pop.classList.toggle('is-busy', on); }
-  function save(names) {
-    if (busy || !cell) return;
-    var btn = cell;
-    var before = cellNames(btn);
-    if (before.join('|') === names.join('|')) return;
-    var body = { construction_workers: names };
-    var ver = btn.getAttribute('data-version');
-    if (ver) body.settings_version = Number(ver);
+  // 저장 한 번(보낸 칸만 바뀐다) — 판 번호(settings_version)는 칸 · 품목 칸을 감싼 칸(data-version)에서 읽는다. 되면 같은 주문 칸 모두의
+  // 판 번호 · 품목 참조를 고치고(ship-item-workers.js synced) 응답 자료를, 안 되면 null 을 넘긴다.
+  function post(btn, body) {
+    var host = btn.closest('[data-version]');
+    if (host && host.getAttribute('data-version')) body.settings_version = Number(host.getAttribute('data-version'));
     setBusy(true);
     setMsg('');
-    fetch('/api/erp/shipment/update/' + encodeURIComponent(btn.getAttribute('data-order-id')), {
+    return fetch('/api/erp/shipment/update/' + encodeURIComponent(btn.closest('[data-order-id]').getAttribute('data-order-id')), {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'Idempotency-Key': newKey() },
@@ -131,25 +127,37 @@
         changed = true;
         var mine = pop;
         window.setTimeout(function () { if (pop === mine) close(); }, 1200);
-        return;
+        return null;
       }
       if (result.status === 403 || !data.success) {
         setMsg(result.status === 403 ? (data.message || '권한이 없습니다.') : '오류: ' + (data.message || '저장 실패'));
-        return;
+        return null;
       }
-      var nv = data.data && data.data.version;
-      if (nv != null) btn.setAttribute('data-version', String(nv));
-      applyCounts(btn, before, names);
-      renderCell(btn, names);
       changed = true;
-      if (pop && cell === btn) renderGrid();
+      if (I()) I().synced(btn, data.data || {});
+      return data.data || {};
     }).catch(function (err) {
       setBusy(false);
       console.error('[tablet-ship-assign] 시공자 저장 실패:', err);
       setMsg('연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.');
+      return null;
+    });
+  }
+  // 칸 하나 저장 — 그날 안 보이는 품목이 있는 주문(data-item-ref)은 그 품목만(item_workers, §2.3-6), 그 밖은 주문 시공자.
+  function save(names) {
+    if (busy || !cell) return;
+    var btn = cell, before = cellNames(btn), ref = btn.getAttribute('data-item-ref'), body = {};
+    if (before.join('|') === names.join('|')) return;
+    if (ref) { body.item_workers = {}; body.item_workers[ref] = names; } else body.construction_workers = names;
+    post(btn, body).then(function (d) {
+      if (!d) return;
+      applyCounts(btn, before, names);
+      renderCell(btn, names);
+      if (pop && cell === btn) renderGrid();
     });
   }
   function toggle(name) {
+    if (I() && I().on(cell)) return I().pick(name); // 품목 칸 — 체크한 품목 모두에 한 요청
     var names = cellNames(cell);
     var at = names.indexOf(name);
     if (at >= 0) {
@@ -157,41 +165,28 @@
     } else if (names.length >= MAX_WORKERS) {
       return setMsg('한 줄에 ' + MAX_WORKERS + '명까지 넣을 수 있어요');
     } else {
-      names.push(name);
+      names = I() ? I().join(names, name, people, cell) : names.concat([name]); // 외주와 우리 시공자는 한쪽만(§2.3-8)
     }
     save(window.FomsShipAssignSep ? window.FomsShipAssignSep.order(names, people) : names); // 우리 이름을 앞에
   }
-  // 칸 왼쪽에 판을 둔다. 자리가 모자라면 오른쪽, 위아래는 화면 안으로 당긴다.
-  function place() {
-    if (!pop || !cell) return;
-    var z = uiZoom();
-    var r = cell.getBoundingClientRect();
-    var w = pop.offsetWidth * z;
-    var h = pop.offsetHeight * z;
-    var vw = window.innerWidth;
-    var vh = window.innerHeight;
-    var left = r.left - w - 12;
-    if (left < 8) left = Math.min(r.right + 12, vw - w - 8);
-    left = Math.max(8, left);
-    var top = Math.max(8, Math.min(r.top - 24, vh - h - 8));
-    pop.style.left = ((window.scrollX + left) / z) + 'px';
-    pop.style.top = ((window.scrollY + top) / z) + 'px';
-  }
+  function place() { if (pop && cell && I()) I().place(pop, cell); }
   function open(btn) {
     var wrap = btn.closest('[data-ship-people]'); // 태블릿 하루치 출고표 · PC 표(.shipment-table-wrapper) 둘 다 싣는다
     if (!wrap || wrap.getAttribute('data-ship-can-assign') !== 'true') return;
     var list = safeJsonParse(wrap.getAttribute('data-ship-people') || '[]', []);
     people = Array.isArray(list) ? list : [];
+    if (I()) btn = I().expand(btn, ctx); // 태블릿 접힌 줄(품목 여럿 · 같은 사람)은 그 자리에서 품목 줄로 펼친다(§8.3)
     cell = btn;
     changed = false;
+    var hold = btn.closest('[data-items]'), pre = hold ? 'data-iw-' : 'data-', head = hold || btn; // 품목 칸은 감싼 칸이 번호 · 제목
     pop = document.createElement('div');
     pop.className = 'foms-ship-names';
     pop.setAttribute('role', 'dialog');
     pop.setAttribute('aria-label', '시공자 고르기');
     pop.innerHTML =
       '<div class="foms-ship-names__top"><div class="foms-ship-names__head">' +
-      '<div class="foms-ship-names__title">' + esc(circled(Number(btn.getAttribute('data-no')) || 0)) + '번 · ' +
-      esc(btn.getAttribute('data-label') || '') + '</div>' +
+      '<div class="foms-ship-names__title">' + esc(circled(Number(head.getAttribute(pre + 'no')) || 0)) + '번 · ' +
+      esc(head.getAttribute(pre + 'label') || '') + '</div>' +
       '<p class="foms-ship-names__hint">누르면 바로 저장돼요 · 한 명 더 누르면 함께 가요</p></div>' +
       '<button type="button" class="foms-ship-names__close" data-ship-act="close" aria-label="닫기">✕</button></div>' +
       '<div class="foms-ship-names__grid"></div>' +
@@ -204,6 +199,7 @@
     if (window.matchMedia && window.matchMedia('(min-width: 992px) and (pointer: fine)').matches) pop.querySelector('.foms-ship-names__write').hidden = false;
     document.body.appendChild(pop);
     btn.classList.add('is-open');
+    if (I()) I().open(pop, btn, ctx);
     renderGrid();
     place();
   }
@@ -219,6 +215,7 @@
     if (!pop) return;
     pop.remove();
     if (cell) cell.classList.remove('is-open');
+    if (I()) I().close(changed); // 펼친 태블릿 줄은 바뀐 것이 없으면 다시 접는다
     pop = null;
     cell = null;
     busy = false;
@@ -233,10 +230,12 @@
       if (!nb.disabled) toggle(nb.getAttribute('data-ship-name'));
       return;
     }
+    var chk = target.closest('[data-iw-chk]');
+    if (chk) return I().check(Number(chk.getAttribute('data-iw-chk')));
     var act = target.closest('[data-ship-act]');
     var kind = act && act.getAttribute('data-ship-act');
     if (kind === 'close') close();
-    else if (kind === 'clear') save([]);
+    else if (kind === 'clear') { if (I() && I().on(cell)) I().pick(null); else save([]); }
     else if (kind === 'write') {
       var row = pop.querySelector('.foms-ship-names__write');
       row.hidden = false;

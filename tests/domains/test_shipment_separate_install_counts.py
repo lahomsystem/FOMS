@@ -226,7 +226,7 @@ def test_separate_group_is_last_with_header_and_badges(app, client, monkeypatch)
     assert 'data-sep-kind="partner">협력사 시공<' in _cut(html, f'id="shipment-row-{ids["partner"]}"', "</tr>")
     assert 'data-sep-kind="outsource">외주 시공<' in _cut(html, f'id="shipment-row-{ids["outsource"]}"', "</tr>")
     mixed = _cut(html, f'id="shipment-row-{ids["mixed"]}"', "</tr>")
-    assert 'data-sep-kind="outsource">외주 시공<' in mixed and "품목 표시 필요" not in mixed
+    assert 'data-sep-kind="outsource">외주 시공<' in mixed and "품목 나누기 필요" not in mixed
     assert 'data-card="last' in mixed  # 같이 든 주문 = 첫 우리 이름(가짜우리A) 카드의 둘째 줄
     as_row = _cut(html, f'id="shipment-row-{ids["as"]}"', "</tr>")
     assert 'data-as="1"' in as_row and 'data-sep-kind="partner"' in as_row and "shipment-row--sep" not in as_row
@@ -249,13 +249,13 @@ def test_unassigned_pill_skips_regional_loading_rows(app, client, monkeypatch) -
 
 
 def test_mixed_order_without_marks_shows_item_marks_needed(app, client, monkeypatch) -> None:
-    """같이 든 주문인데 품목 표시가 없다 — 자수는 전부 우리 것으로 세고 줄에 '품목 표시 필요'(답 §2.1-3)."""
+    """같이 든 주문인데 품목 표시가 없다 — 자수는 전부 우리 것으로 세고 줄에 '품목 나누기 필요'(답 §2.1-3 · 제품별 시공자 §2.3-13 글)."""
     _settings()
     oid = _order("가짜표시없음", workers=["가짜우리B", "가짜부산지사"], items=[_item("2700"), _item("2100")])
     _login(client, monkeypatch)
     html = client.get(f"{URL}?date={_d(1)}").get_data(as_text=True)
     row = _cut(html, f'id="shipment-row-{oid}"', "</tr>")
-    assert '<span class="ship-sep-note ship-sep-note--marks" data-ship-img-skip>품목 표시 필요</span>' in row  # 그림에선 뺀다(③)
+    assert '<span class="ship-sep-note ship-sep-note--marks" data-ship-img-skip>품목 나누기 필요</span>' in row  # 그림에선 뺀다(③)
     assert _remaining(html, _d(1)) == "24.0"  # 40 − 16(전부 우리 것)
     assert _numbers(html, _d(1))["pc"] == (1, 0, 0)
 

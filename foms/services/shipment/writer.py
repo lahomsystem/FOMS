@@ -17,19 +17,22 @@ text 500자, color ∈ 8-enum, 나머지 string 200자. 프론트 재배선을 �
 배제/기본색 정규화**한다(= 임의 필드/색을 persist 하지 않는 "거부"). 엄격 422 는 DATA-01
 client 정리(해당 path 전송 제거) 이후로 미룬다.
 
-``separate_items``(같이 든 주문에서 '별도 시공'으로 표시한 품목 uid 목록, 설계서
-``docs/specs/2026-12-03-separate-install-count_SPEC.md`` §6 안 A)는 주문 품목을 봐야 정규화된다 —
-:func:`apply_shipment_settings` 가 :func:`normalize_separate_items` 로 따로 다룬다(payload 만 보는
-:func:`build_shipment_settings_patch` 에는 없다). 모르는 참조 · 취소 품목은 422 없이 버린다(위와 같은 철학).
+``separate_items``(어제 넣은 세부 창 품목 [별도 시공] 표시)는 더 받지 않는다 — 제품별 시공자 ② 단계가 세부 창 켜기를 걷어냈다
+(설계서 ``docs/specs/2026-12-04-per-item-installer_SPEC.md`` §5.3 · 답 1 "없애기"). 캐시에 남은 옛 화면이 보내도 위 철학대로
+저장에서 뺀다. 이미 저장된 표시는 품목 칸을 처음 쓸 때 품목 이름으로 옮겨 담고 지운다(``item_workers.set_item_workers``).
+
+``item_workers``(제품별 시공자 — 설계서 ``docs/specs/2026-12-04-per-item-installer_SPEC.md`` §5.3)도 품목을 봐야 해서
+:func:`apply_shipment_settings` 가 :mod:`foms.services.shipment.item_workers` 로 따로 다룬다 — 고치는 품목만 받고(받은 품목만
+바뀐다) 품목 목록마다 :func:`_normalize_workers` 를 그대로 건다. 품목마다 나눈 주문에 ``construction_workers`` 가 오면(AS 줄 칸 ·
+AS 추천 · 옛 목록 칸 · 폰 편집) 품목 칸에 안전 규칙으로 옮긴다(§5.4). 두 칸을 같이 보내는 400 · 섞인 품목 422 · 10명 422 는
+저장 API(``foms/api/shipment/settings.py``)가 가른다.
 """
 from __future__ import annotations
 
 import copy
-import uuid
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
-from foms.services.orders.drawing_confirm_partial import is_item_cancelled, item_ref
-from foms.services.orders.structured_item_uid import ITEM_UID_KEY, item_uid_of
+from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, apply_order_workers, set_item_workers
 
 #: site_extra color 고정 enum (report §2.2). 이 밖의 값은 저장 전 기본색으로 정규화한다.
 SITE_EXTRA_COLORS: tuple[str, ...] = (
@@ -44,12 +47,9 @@ SETTINGS_STRING_MAX = 200
 #: 한 주문에 배정할 수 있는 시공자 이름 최대 개수.
 CONSTRUCTION_WORKERS_MAX = 10
 
-#: '별도 시공'으로 표시할 수 있는 품목 최대 개수(설계서 §6 안 A).
-SEPARATE_ITEMS_MAX = 50
-
-#: 이 command 가 쓰는 exact 스키마 키.
+#: 이 command 가 쓰는 exact 스키마 키(``separate_items`` 는 ② 단계에서 뺐다 — 모듈 설명).
 ALLOWED_SETTINGS_KEYS: tuple[str, ...] = (
-    "site_extra", "construction_time", "construction_workers", "separate_items",
+    "site_extra", "construction_time", "construction_workers", ITEM_WORKERS_KEY,
 )
 
 #: 이 command 가 쓰지 않는 auth assignment 담당자 키(direct write 금지 대상).
@@ -158,59 +158,32 @@ def build_shipment_settings_patch(payload: Any) -> Dict[str, Any]:
     return patch
 
 
-def normalize_separate_items(structured_data: Dict[str, Any], raw: Any) -> List[str]:
-    """'별도 시공' 품목 표시를 이 주문의 품목 uid 목록으로 정규화한다(설계서 §6 안 A).
+def normalize_item_workers_payload(raw: Any) -> Dict[str, List[str]]:
+    """저장 API ``item_workers`` → ``{참조: 정규화한 이름 목록}``(품목마다 :func:`_normalize_workers` 그대로).
 
-    받는 참조는 품목 uid 또는 ``idx:<자리>``(uid 가 없는 옛 품목 — 세부 창이 ``item_ref`` 로 보낸다).
-    이 주문에 있고 취소 안 된 품목만 남기고(모르는 참조 · 취소 품목은 버림), 처음 나온 차례로 중복을 빼고,
-    :data:`SEPARATE_ITEMS_MAX` 개에서 자른다. uid 가 없는 품목을 ``idx:`` 로 고르면 그 품목에 uid 를 새로 단다
-    — '시공 끝' 표시(``item_construction_done.apply_done_marks``)와 같은 방식이다(제자리 수정 — 부르는 쪽이
-    deepcopy 한 사본을 넘긴다). 그날 보이는 품목만 판정에 쓰므로(``separate_install._named_view``) 표시는 날과 무관하다.
-
-    Args:
-        structured_data: deepcopy 한 ``structured_data``(품목에 uid 가 새로 붙을 수 있다).
-        raw: payload 의 ``separate_items`` (list 가 아니면 빈 결과 = 표시 비우기).
-
-    Returns:
-        품목 uid 목록(최대 :data:`SEPARATE_ITEMS_MAX` 개).
+    참조는 글만 받는다(빈 글 · 글 아닌 열쇠는 버림). 목록이 아니면 빈 목록(= 그 품목 비우기). 사전이 아니면 빈 결과.
     """
-    if not isinstance(raw, list):
-        return []
-    wanted = [str(r).strip() for r in raw if isinstance(r, str) and str(r).strip()]
-    items = structured_data.get("items") if isinstance(structured_data.get("items"), list) else []
-    by_ref = {
-        item_ref(items, index): item
-        for index, item in enumerate(items)
-        if isinstance(item, dict) and not is_item_cancelled(item)
-    }
-    out: List[str] = []
-    for ref in wanted:
-        item = by_ref.get(ref)
-        if item is None:
-            continue
-        uid = item_uid_of(item)
-        if uid is None:
-            uid = str(uuid.uuid4())
-            item[ITEM_UID_KEY] = uid
-        if uid in out:
-            continue
-        out.append(uid)
-        if len(out) >= SEPARATE_ITEMS_MAX:
-            break
-    return out
+    if not isinstance(raw, dict):
+        return {}
+    return {str(ref).strip(): _normalize_workers(names)
+            for ref, names in raw.items() if isinstance(ref, str) and str(ref).strip()}
 
 
-def apply_shipment_settings(structured_data: Any, payload: Any) -> Dict[str, Any]:
+def apply_shipment_settings(structured_data: Any, payload: Any,
+                            sep_map: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     """structured_data 의 shipment 블록에 출고 설정 patch 를 적용한다.
 
     ``structured_data`` 를 deepcopy 하여 ``shipment`` 블록에 정규화된 설정만 병합해
     돌려준다(원본 미변경). 도면/측정 담당자 등 auth assignment projection 은 건드리지
-    않는다(변경은 ASSIGNMENT command). ``separate_items`` 가 오면 :func:`normalize_separate_items`
-    로 정규화한다(uid 가 없는 옛 품목은 이때 사본에 uid 가 붙는다).
+    않는다(변경은 ASSIGNMENT command). ``separate_items`` 는 받지 않는다(모듈 설명). ``item_workers`` 가 오면 받은 품목만
+    바꾸고(``item_workers.set_item_workers``), 품목마다 나눈 주문에 ``construction_workers`` 가 오면 품목 칸에
+    안전 규칙으로 옮긴다(``item_workers.apply_order_workers``) — 나누지 않은 주문은 지금처럼 주문 목록을 쓴다.
 
     Args:
         structured_data: 대상 Order 의 ``structured_data`` (dict/None).
         payload: 요청 JSON.
+        sep_map: 별도 시공 상자 지도(``separate_install.separate_map``) — 품목 칸을 쓸 때 우리 이름 · 별도 이름을 가른다.
+            안 넘기면 모두 우리 이름으로 본다.
 
     Returns:
         설정이 반영된 새 ``structured_data`` dict.
@@ -221,15 +194,17 @@ def apply_shipment_settings(structured_data: Any, payload: Any) -> Dict[str, Any
         shipment = {}
         sd["shipment"] = shipment
     for key, value in build_shipment_settings_patch(payload).items():
+        if key == "construction_workers" and apply_order_workers(sd, value, sep_map):
+            continue  # 나눈 주문 — 품목 칸에 옮기고 합친 목록은 거기서 다시 만든다.
         shipment[key] = value
-    if isinstance(payload, dict) and "separate_items" in payload:
-        shipment["separate_items"] = normalize_separate_items(sd, payload.get("separate_items"))
+    if isinstance(payload, dict) and ITEM_WORKERS_KEY in payload:
+        set_item_workers(sd, normalize_item_workers_payload(payload.get(ITEM_WORKERS_KEY)), sep_map)
     return sd
 
 
 __all__ = [
     "SITE_EXTRA_COLORS", "DEFAULT_SITE_EXTRA_COLOR", "SITE_EXTRA_MAX",
-    "SITE_EXTRA_TEXT_MAX", "SETTINGS_STRING_MAX", "CONSTRUCTION_WORKERS_MAX", "SEPARATE_ITEMS_MAX",
+    "SITE_EXTRA_TEXT_MAX", "SETTINGS_STRING_MAX", "CONSTRUCTION_WORKERS_MAX",
     "ALLOWED_SETTINGS_KEYS", "NON_SETTINGS_ASSIGNMENT_KEYS",
-    "build_shipment_settings_patch", "apply_shipment_settings", "normalize_separate_items",
+    "build_shipment_settings_patch", "apply_shipment_settings", "normalize_item_workers_payload",
 ]

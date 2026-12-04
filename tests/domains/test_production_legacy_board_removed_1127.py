@@ -277,4 +277,4 @@ def test_도메인_시트_JS_핀은_싣는_곳이_같은_값() -> None:
     for rel in ("templates/production/partials/home_body.html", "templates/production/sheet.html"):
         assert "tablet-domain-sheets.js') }}?v=20261203p" in _read(rel), rel
     assert "/static/js/foms/tablet-domain-sheets.js?v=20261203p" in _read("static/js/shipment/shipment-entry.js")
-    assert "shipment-entry.js') }}?v=20261203y" in _read("templates/shipment/partials/dashboard_scripts.html")
+    assert "shipment-entry.js') }}?v=20261203z" in _read("templates/shipment/partials/dashboard_scripts.html")

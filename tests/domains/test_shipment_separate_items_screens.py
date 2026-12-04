@@ -2,9 +2,10 @@
 
 - 이름판 자료(data-ship-people): 별도 상자 이름에 ``sep``(종류 열쇠) · 맨 끝 · 그날 줄 없는 이름도 0건. 시공 탭 · 협력사 출고 탭이
   부르는 모양(separate 끔)은 지금 그대로. AS 줄 이름판엔 별도 묶음이 없다(tablet-ship-assign-sep.js — node 로 돌려 본다).
-- 세부 창(/erp/shipment/tablet-sheet/<id>): 같이 든 주문일 때만 품목마다 [별도 시공] 켜기, 출고 편집 권한이 없으면 켠 품목에 배지만,
-  제목 "품목 2개 · 자수 16.0 (우리 9.0 · 별도 7.0)" · 아래 "남은 자수에서 빼는 자수: 9.0자 (우리 품목만)".
-- [이미지 저장] 그림: 안내 글('품목 표시 필요' · '설정에 없는 이름')에 빼는 표식(data-ship-img-skip), 종류 배지는 그대로.
+- 세부 창(/erp/shipment/tablet-sheet/<id>): 품목 [별도 시공] 켜기는 제품별 시공자 ② 단계에서 걷어냈다(설계서
+  2026-12-04-per-item-installer §8.4 · 답 1). 어제 켜 둔 표시는 그 품목에 별도 이름이 든 것으로 옮겨 읽어(§5.2 읽기 규칙 3)
+  제목 "품목 2개 · 자수 16.0 (우리 9.0 · 별도 7.0)" · 아래 "남은 자수에서 빼는 자수: 9.0자 (우리 품목만)" · 품목마다 시공자가 나온다.
+- [이미지 저장] 그림: 안내 글('품목 나누기 필요' · '설정에 없는 이름')에 빼는 표식(data-ship-img-skip), 종류 배지는 그대로.
 - 새 JS 300줄 아래 · 출고 CHAIN 에 핀을 붙여 싣는다.
 """
 from __future__ import annotations
@@ -29,7 +30,7 @@ from models import Order, OrderScheduleDate, SystemSetting, User
 
 ROOT = Path(__file__).resolve().parents[2]
 SEP_JS = ROOT / "static/js/shipment/tablet-ship-assign-sep.js"
-ITEMS_JS = ROOT / "static/js/shipment/ship-sep-items.js"
+ITEMS_JS = ROOT / "static/js/shipment/ship-item-workers.js"
 ASSIGN_JS = ROOT / "static/js/shipment/tablet-ship-assign.js"
 PC_SHEET_JS = ROOT / "static/js/shipment/pc-ship-sheet.js"
 ENTRY_JS = ROOT / "static/js/shipment/shipment-entry.js"
@@ -164,7 +165,7 @@ def test_name_picker_separate_group_hidden_on_as_rows_and_orders_ours_first() ->
               {"name": "가짜빈외주", "count": 0, "sep": "outsource", "color_index": 5}]
     shipping, as_row, empty = _run_sep_js("[s.groupHtml(data, ['가짜부산지사'], false), s.groupHtml(data, [], true),"
                                           " s.groupHtml(data.slice(0, 1), [], false)]", people)
-    assert "별도 시공 <small>고르면 출고 건수에서 빠져요</small>" in shipping
+    assert "별도 시공 <small>고르면 그 품목 자수가 빠져요</small>" in shipping
     assert '<span class="ship-sep-kb" data-sep-kind="partner">협력사 시공</span><small>1건</small>' in shipping
     assert '<span class="ship-sep-kb" data-sep-kind="outsource">외주 시공</span><small>0건</small>' in shipping
     assert 'class="foms-ship-names__nb foms-ship-names__nb--sep is-on" data-ship-name="가짜부산지사"' in shipping
@@ -177,65 +178,55 @@ def test_name_picker_separate_group_hidden_on_as_rows_and_orders_ours_first() ->
 
 # ── 세부 창 ────────────────────────────────────────────────────────────────────
 
-def test_sheet_mixed_order_editor_sees_toggles_title_and_sum(app, client) -> None:
+def test_sheet_old_marks_read_as_item_names_without_toggles(app, client) -> None:
+    """어제 켜 둔 표시 = 그 품목에 별도 이름(읽기 규칙 3) — 켜기 없이 품목마다 시공자 · 우리/별도 몫이 나온다."""
     oid = _mixed(marks=[UID_SEP])
     _login(client)
     html = _sheet(client, oid)
-    assert '<span data-ship-sep-split> (우리 9.0 · 별도 7.0)</span>' in html and "품목 2개 · 자수 16.0<span" in html
+    assert "품목 2개 · 자수 16.0 (우리 9.0 · 별도 7.0)" in html
     assert "남은 자수에서 빼는 자수: 9.0자 (우리 품목만)" in html
-    boxes = re.findall(r'<input type="checkbox" data-ship-sep-item value="([^"]+)" data-units="([^"]+)"( checked)?>별도 시공', html)
-    assert boxes == [(UID_OUR, "9.0", ""), (UID_SEP, "7.0", " checked")]
-    kinds = re.findall(r'<span class="ship-sep-item__kinds" data-ship-sep-kinds( hidden)?>(.*?)</span></span>', html)
-    assert kinds == [(" hidden", '<span class="ship-sep-kb" data-sep-kind="outsource">외주 시공'),
-                     ("", '<span class="ship-sep-kb" data-sep-kind="outsource">외주 시공')]
-    assert "data-ship-sep-items data-units=\"16.0\" data-ship-sep-keep='[]'" in html
+    assert "data-ship-sep-item" not in html and "ship-sep-tg" not in html and "<input type=\"checkbox\"" not in html
+    assert re.findall(r'<span class="ship-iw-sheet__who">([^<]+)</span>', html) == ["가짜우리A", "가짜행거외주"]
+    assert '<span class="ship-sep-kb" data-sep-kind="outsource">외주 시공</span>' in html
+    assert "품목마다 달라요(위 품목 칸)" in html
     assert ">load<" not in html and ">outsource<" not in html
 
 
-def test_sheet_without_marks_old_item_and_other_day_mark(app, client) -> None:
-    """표시 없음 = 제목 꼬리 없음 · "16.0자" · uid 없는 옛 품목은 idx 참조, 다른 날 품목의 표시는 keep 으로 싣는다."""
+def test_sheet_without_marks_counts_all_as_ours(app, client) -> None:
+    """표시 없음 = 섞인 품목은 우리 것으로 센다(답 7) — 제목 꼬리 · 아래 줄 · 품목 시공자 없음(사람이 안 갈렸다)."""
     later = _item("1500", UID_LATER, construction_date=_d(5))
-    oid = _mixed(items=[_item("2700", UID_OUR), _item("2100"), later], marks=[UID_LATER])
+    oid = _mixed(items=[_item("2700", UID_OUR), _item("2100"), later])
     _login(client)
     html = _sheet(client, oid)
-    assert "품목 2개 · 자수 16.0<span data-ship-sep-split></span>" in html
-    assert "남은 자수에서 빼는 자수: 16.0자</p>" in html
-    assert re.findall(r'data-ship-sep-item value="([^"]+)"', html) == [UID_OUR, "idx:1"]
-    assert f"data-ship-sep-keep='[\"{UID_LATER}\"]'" in html
+    assert "품목 2개 · 자수 16.0</div>" in html and "남은 자수에서 빼는 자수" not in html
+    assert "ship-iw-sheet" not in html and "가짜우리A, 가짜행거외주" in html
 
 
-def test_sheet_without_edit_right_shows_badge_only_on_marked_items(app, client) -> None:
-    oid = _mixed(marks=[UID_SEP])
-    _login(client, team="SALES")
-    html = _sheet(client, oid)
-    assert "data-ship-sep-item" not in html and "data-ship-sep-items" not in html and "<input" not in html
-    assert html.count('<span class="ship-sep-item__kinds" data-ship-sep-kinds>') == 1 and "data-ship-sep-kinds hidden" not in html
-    assert "(우리 9.0 · 별도 7.0)" in html and "남은 자수에서 빼는 자수: 9.0자 (우리 품목만)" in html
-
-
-@pytest.mark.parametrize("kind", ["ours_only", "separate_only", "as_row"])
-def test_sheet_has_no_toggles_unless_order_is_mixed(app, client, kind) -> None:
+@pytest.mark.parametrize("kind", ["ours_only", "separate_only", "as_row", "sales_team"])
+def test_sheet_never_has_toggles(app, client, kind) -> None:
     if kind == "ours_only":
         oid = _order("가짜우리만", workers=["가짜우리A", "가짜우리B"], items=[_item("2700", UID_OUR), _item("2100", UID_SEP)])
     elif kind == "separate_only":
         oid = _order("가짜외주만", workers=["가짜행거외주"], items=[_item("2700", UID_OUR)])
-    else:
+    elif kind == "as_row":
         oid = _order("가짜AS같이", workers=["가짜우리A", "가짜행거외주"], as_visit=_d(1), status="AS_RECEIVED")
-    _login(client)
+    else:
+        oid = _mixed(marks=[UID_SEP])
+    _login(client, team="SALES" if kind == "sales_team" else "SHIPMENT")
     html = _sheet(client, oid)
-    assert "ship-sep-item" not in html and "data-ship-sep-sum" not in html and "남은 자수에서 빼는 자수" not in html
+    assert "ship-sep-item" not in html and "data-ship-sep-items" not in html and "data-ship-sep-kinds" not in html
 
 
 # ── 이미지 저장 표식 ────────────────────────────────────────────────────────────
 
 def test_image_export_skips_internal_notes_but_keeps_kind_badges(app, client) -> None:
-    oid = _mixed()  # 표시 없음 → '품목 표시 필요'
+    oid = _mixed()  # 표시 없음 → '품목 나누기 필요'(한 품목에 우리 + 외주)
     unknown = _order("가짜모름", workers=["처음보는가짜"])
     _login(client)
     html = client.get(f"/erp/shipment?date={_d(1)}").get_data(as_text=True)
     marks = html[html.index(f'id="shipment-row-{oid}"'):]
     marks = marks[marks.index("data-ship-sep-marks>"):marks.index("</div>", marks.index("data-ship-sep-marks>"))]
-    assert '<span class="ship-sep-note ship-sep-note--marks" data-ship-img-skip>품목 표시 필요</span>' in marks
+    assert '<span class="ship-sep-note ship-sep-note--marks" data-ship-img-skip>품목 나누기 필요</span>' in marks
     assert '<span class="ship-sep-kb" data-sep-kind="outsource">외주 시공</span>' in marks  # 종류 글은 그림에 남는다
     row = html[html.index(f'id="shipment-row-{unknown}"'):]
     assert 'title="처음보는가짜" data-ship-img-skip>설정에 없는 이름</span>' in row[:row.index("</tr>")]
@@ -251,20 +242,18 @@ def test_new_js_files_stay_small_and_follow_js_rules() -> None:
         src = path.read_text(encoding="utf-8")
         assert len(src.splitlines()) <= 300, path.name
         assert "jQuery" not in src and not re.search(r"\$\(", src), path.name
-    items = ITEMS_JS.read_text(encoding="utf-8")
-    assert "별도 시공 품목을 저장하지 못했어요. 화면을 새로 고친 뒤 다시 해 주세요." in items
-    assert ".catch(" in items and "result.data.success" in items and "separate_items" in items
-    assert "FomsShipSepItems.collect(body())" in PC_SHEET_JS.read_text(encoding="utf-8")
+    # 세부 창 [별도 시공] 켜기(ship-sep-items.js)는 걷어냈다 — PC 세부 창은 시공시간만 보낸다(제품별 시공자 §8.4).
+    assert not (ROOT / "static/js/shipment/ship-sep-items.js").exists()
+    assert "separate_items" not in PC_SHEET_JS.read_text(encoding="utf-8")
     assert "FomsShipAssignSep.order(names, people)" in ASSIGN_JS.read_text(encoding="utf-8")
 
 
 def test_entry_chain_loads_new_files_with_pins_in_order() -> None:
     entry = ENTRY_JS.read_text(encoding="utf-8")
     pins = dict(re.findall(r"'/static/js/shipment/([a-z-]+\.js)\?v=(\d{8}[a-z])'", entry))
-    assert pins["tablet-ship-assign-sep.js"] == pins["tablet-ship-assign.js"] == "20261203b"
-    assert pins["ship-sep-items.js"] == "20261203b"
-    assert pins["pc-ship-sheet.js"] == "20261203x"  # 12-03 x: PC 세부 창 face=pc(출고 준비 칸 — test_shipment_pc_ready_column)
+    assert pins["tablet-ship-assign-sep.js"] == pins["tablet-ship-assign.js"] == "20261204a"
+    assert pins["pc-ship-sheet.js"] == "20261204a"  # 12-04: 세부 창 켜기 걷어냄(제품별 시공자 §8.4)
+    assert "ship-sep-items.js" not in pins
     assert entry.index("tablet-ship-assign-sep.js") < entry.index("tablet-ship-assign.js?")
-    assert entry.index("ship-sep-items.js") < entry.index("pc-ship-sheet.js")
     scripts = (ROOT / "templates/shipment/partials/dashboard_scripts.html").read_text(encoding="utf-8")
-    assert "shipment-entry.js') }}?v=20261203y" in scripts and "SHIP_JS_V = '20261203x'" in entry
+    assert "shipment-entry.js') }}?v=20261203z" in scripts and "SHIP_JS_V = '20261204a'" in entry

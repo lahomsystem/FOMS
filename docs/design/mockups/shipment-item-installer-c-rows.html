@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제품별 시공자 시안 C</title>
+<link rel="stylesheet" href="_tokens.css">
+<style>
+  /* =============================================================
+     출고 화면 — 제품별 시공자 지정, 시안 C "표의 품목 줄마다 시공자 칸" (2026-12-04)
+     지시서: 사장님 "출고 담당자 정할 때 > 제품 별 시공자 지정이 필요 해(like 항목실측일, 항목시공일)"
+     생각: PC 출고표는 지금도 제품 · 규격 칸에 품목이 여러 줄로 나온다. 시공자 칸도 그 줄 높이에 맞춰 나눈다.
+       - 품목 하나 = 지금과 똑같은 한 칸.
+       - 품목 둘 이상 = 첫 칸에 이름을 넣으면 비어 있거나 첫 칸과 같던 품목 칸도 같이 바뀐다.
+       - 위아래 품목 칸이 같은 사람이면 한 칸처럼 보인다(지금 모양). 사람이 갈릴 때만 줄이 나뉜다.
+     모양 · 색 · 글투 = shipment-separate-install-count.html(별도 시공 목업) · ready-badge.css · separate-install.css 값.
+     이름 · 주소 · 숫자는 모두 꾸민 값. 바깥 라이브러리 없음.
+     ============================================================= */
+  :root {
+    --text: var(--foms-color-neutral-900); --text2: var(--foms-color-neutral-600); --text3: #5f6672;
+    --line: var(--foms-color-neutral-200); --line2: var(--foms-color-neutral-300); --rowline: #e8ebf0;
+    --base: var(--foms-color-neutral-0); --raised: var(--foms-color-neutral-50); --page: #f1f3f6;
+    --danger: #dc3545; --danger50: #f8d7da; --primary: #0d6efd; --muted: #6c757d;
+    /* 별도 시공 — 청록(별도 시공 목업 · separate-install.css 값) */
+    --sep: #0f766e; --sep-soft: #f0fdfa; --sep-line: #99d8cf; --sep-ink: #115e59;
+    /* 종류 배지 — 지방 상차 갈색 · 협력사 시공 연두 · 외주 시공 연보라(separate-install.css 값) */
+    --k1-bg: #f1e4d3; --k1-fg: #6b3a14; --k1-edge: #c9a27a;
+    --k2-bg: #e3f5c4; --k2-fg: #365314; --k2-edge: #9ccc4f;
+    --k3-bg: #ece6fd; --k3-fg: #4c1d95; --k3-edge: #b9a5f5;
+    /* 준비 배지(ready-badge.css 값 — 목업 값보다 이 값이 앞선다) */
+    --rd-draw-bg: #e9d9ff; --rd-draw-fg: #5b21b6; --rd-draw-band: #782efc;
+    --rd-make-bg: #ffe1c9; --rd-make-fg: #9a3412; --rd-make-band: #e75616;
+    --rd-made-bg: #aac3e4; --rd-made-fg: #1e3a8a; --rd-made-band: #456ed1;
+    --rd-ready-bg: #aee2a2; --rd-ready-fg: #065f46; --rd-ready-band: #1c9765;
+    --rd-go-bg: #b2e7e6; --rd-go-fg: #155e75; --rd-go-band: #258ea4;
+    --rd-late-bg: #efc1bd; --rd-late-fg: #991b1b; --rd-late-band: #d43b2e;
+    /* 시공시간 알약 — 지금 PC 표 값 */
+    --am-bg: #dbeafe; --am-fg: #1e4f9c; --am-line: #a9c8f5;
+    --pm-bg: #fde2ec; --pm-fg: #a3245a; --pm-line: #f4b3cb;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 16px; }
+  body { margin: 0; background: var(--page); color: var(--text); font-family: var(--foms-font-sans); font-variant-numeric: tabular-nums; word-break: keep-all; }
+  button, input { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  [data-c="1"] { --pc: #B8D4E3; } [data-c="2"] { --pc: #FFE5CC; } [data-c="3"] { --pc: #D5E9D5; } [data-c="4"] { --pc: #E8D5E9; }
+
+  /* ── 설명 띠(화면 밖) ── */
+  .mk { max-width: 2080px; margin: 0 auto; padding: 20px 24px 0; }
+  .mk h1 { margin: 0 0 4px; font-size: 22px; }
+  .mk p { margin: 0; font-size: 16px; color: var(--text2); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 15px; font-weight: 700; }
+  .flow span { display: inline-flex; align-items: center; min-height: 32px; padding: 2px 12px; border-radius: 999px; background: var(--base); border: 1px solid var(--line2); }
+  .flow i { font-style: normal; color: var(--text3); }
+
+  .sec { max-width: 2080px; margin: 0 auto; padding: 26px 24px 0; }
+  .sec > h2 { margin: 0 0 4px; font-size: 20px; }
+  .sec > .lead { margin: 0 0 12px; font-size: 15px; color: var(--text2); }
+  .scr { position: relative; background: var(--base); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; overflow-x: auto; }
+  .tnote { margin: 8px 0 0; font-size: 14px; color: var(--text2); }
+
+  /* ── 배지 ── */
+  .kb { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid; font-size: 14px; font-weight: 700; white-space: nowrap; vertical-align: middle; }
+  .kb[data-k="1"] { background: var(--k1-bg); color: var(--k1-fg); border-color: var(--k1-edge); }
+  .kb[data-k="2"] { background: var(--k2-bg); color: var(--k2-fg); border-color: var(--k2-edge); }
+  .kb[data-k="3"] { background: var(--k3-bg); color: var(--k3-fg); border-color: var(--k3-edge); }
+  .rb { display: inline-flex; align-items: center; min-height: 26px; padding: 0 8px; border-radius: 6px; font-size: 15px; font-weight: 800; line-height: 1.3; white-space: nowrap; }
+  .rb--draw { background: var(--rd-draw-bg); color: var(--rd-draw-fg); } .rb--make { background: var(--rd-make-bg); color: var(--rd-make-fg); }
+  .rb--made { background: var(--rd-made-bg); color: var(--rd-made-fg); } .rb--ready { background: var(--rd-ready-bg); color: var(--rd-ready-fg); }
+  .rb--go { background: var(--rd-go-bg); color: var(--rd-go-fg); } .rb--late { background: var(--rd-late-bg); color: var(--rd-late-fg); }
+  .tp { display: inline-flex; align-items: center; height: 26px; padding: 0 9px; border: 1px solid; border-radius: 999px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .tp--am { background: var(--am-bg); color: var(--am-fg); border-color: var(--am-line); }
+  .tp--pm { background: var(--pm-bg); color: var(--pm-fg); border-color: var(--pm-line); }
+  .bdg { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 24px; padding: 0 7px; border-radius: 6px; font-size: 14px; font-weight: 700; line-height: 1; color: #fff; white-space: nowrap; }
+  .bdg--cnt { background: var(--primary); } .bdg--as { background: var(--danger); } .bdg--sep { background: var(--sep); }
+  .bdg--ok { background: #1d4ed8; } .bdg--dn { background: var(--danger); } .bdg--we { background: #ffc107; color: #3d2c00; }
+  .dot { color: var(--text3); font-weight: 700; }
+  .was { margin-right: 4px; color: var(--text2); font-size: 14px; font-weight: 600; text-decoration: line-through; text-decoration-thickness: 1.5px; white-space: nowrap; }
+  .was--plain { text-decoration: none; }
+
+  /* 사람 이름 알약 — 우리 시공자는 사람 색, 별도 시공 이름은 청록 테두리(회색 안 씀) */
+  .pill { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 8px; background: var(--pc, #e7eefc); font-weight: 800; white-space: nowrap; }
+  .pill--sep { background: var(--sep-soft); color: var(--sep-ink); box-shadow: inset 0 0 0 1px var(--sep-line); }
+
+  /* ── ① · ② PC 출고표 ── */
+  .host { position: relative; }
+  .host--pc { min-width: 1640px; }
+  .host--try { min-height: 760px; }
+  table.g { width: 100%; table-layout: fixed; border-collapse: collapse; background: var(--base); }
+  table.g col.c-no { width: 54px; } table.g col.c-cu { width: 122px; } table.g col.c-ag { width: 112px; } table.g col.c-pr { width: 17%; }
+  table.g col.c-sp { width: 104px; } table.g col.c-ti { width: 100px; } table.g col.c-rd { width: 150px; } table.g col.c-dr { width: 100px; }
+  table.g col.c-wk { width: 236px; } table.g col.c-mg { width: 84px; }
+  table.g th { height: 38px; padding: 0 8px; border-bottom: 2px solid var(--line2); background: #f8f9fa; text-align: left; font-size: 14px; font-weight: 700; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  table.g th.is-new { color: var(--sep-ink); box-shadow: inset 0 -3px 0 var(--sep); }
+  table.g td { padding: 7px 8px; border-bottom: 1px solid var(--rowline); font-size: 15px; line-height: 1.45; vertical-align: middle; overflow-wrap: anywhere; }
+  td.no { text-align: center; color: var(--text3); font-size: 14px; }
+  td.cu b { display: block; font-weight: 600; }
+  td.cu small { display: block; font-size: 14px; color: var(--text3); }
+  td.pr, td.sp { font-weight: 700; }
+  td.ad { color: var(--text2); }
+  td.it { padding-top: 4px; padding-bottom: 4px; height: 46px; }
+  td.it-mid { border-bottom: 1px dashed var(--line); }
+  td.wkc { padding: 3px 6px; }
+  td.wkc.run-next { border-bottom-color: transparent; }
+  .asbox { padding: 6px 8px; border: 1px solid #f1aeb5; border-radius: 6px; background: #fdf1f2; font-size: 14px; font-weight: 600; color: #842029; }
+  tr.row--sep td { background: #fbfefd; }
+  tr.grp td { padding: 6px 10px; background: #eef1f6; font-size: 15px; border-bottom: 1px solid var(--line2); }
+  tr.grp td > span { margin-right: 14px; }
+  tr.grp .t { font-weight: 800; }
+  tr.grp .oth { color: var(--text2); font-size: 14px; font-weight: 600; }
+  tr.grp .r { float: right; margin-right: 0; font-weight: 700; color: #1d4ed8; }
+  tr.grp .r.neg, tr.grp--miss .r { color: #b02a37; }
+  tr.grp--miss td { background: #fff5f5; color: #b02a37; }
+  tr.grp--sep td { background: var(--sep-soft); border-top: 2px solid var(--sep-line); border-bottom-color: var(--sep-line); color: var(--sep-ink); }
+  tr.grp--as td { background: #fdf1f2; color: #842029; }
+
+  /* 시공자 칸 단추 — 품목 줄마다 하나 */
+  .wk { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; width: 100%; min-height: 38px; padding: 3px 6px; border: 2px solid transparent; border-radius: 10px; background: transparent; text-align: left; cursor: pointer; }
+  .wk:hover { border-color: var(--line2); background: var(--raised); }
+  .wk.is-open { border-color: var(--text); background: var(--raised); }
+  .wk .add { display: inline-flex; align-items: center; height: 32px; padding: 0 10px; border: 1.5px dashed var(--danger); border-radius: 8px; background: #fff5f5; color: #b02a37; font-weight: 700; white-space: nowrap; }
+  .wk .pw { display: inline-flex; align-items: center; gap: 4px; }
+  /* 위 품목과 같은 칸 — 평소엔 비어 보여 위 칸과 한 칸처럼 읽힌다. 마우스를 올리거나 열면 글이 보인다 */
+  .wk--cont { border-style: dashed; border-color: transparent; }
+  .wk--cont:hover, .wk--cont.is-open { border-color: var(--line2); }
+  .wk--cont.is-open { border-style: solid; border-color: var(--text); }
+  .wk__same { visibility: hidden; font-size: 14px; font-weight: 600; color: var(--text3); }
+  .wk--cont:hover .wk__same, .wk--cont:focus-visible .wk__same, .wk--cont.is-open .wk__same { visibility: visible; }
+
+  /* ── 이름판(지금 이름판 모양) ── */
+  .names { position: absolute; z-index: 30; width: 560px; padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--base); box-shadow: 0 12px 32px rgba(20,23,28,.18), 0 2px 6px rgba(20,23,28,.08); }
+  .names__top { display: flex; align-items: flex-start; gap: 8px; }
+  .names__top > div { flex: 1 1 auto; min-width: 0; }
+  .names__t { font-size: 14px; font-weight: 600; color: var(--text3); }
+  .names__h { margin: 2px 0 10px; font-size: 16px; font-weight: 700; }
+  .names__h.is-item { color: var(--sep-ink); }
+  .names__x { flex: 0 0 40px; width: 40px; height: 40px; border: 1px solid var(--line2); border-radius: 8px; background: var(--base); font-size: 16px; cursor: pointer; }
+  .names__sub { display: flex; align-items: baseline; gap: 8px; margin: 12px 0 6px; padding-top: 10px; border-top: 1px solid var(--rowline); font-size: 15px; font-weight: 800; }
+  .names__sub.is-first { border-top: 0; padding-top: 0; margin-top: 0; }
+  .names__sub small { font-size: 14px; font-weight: 600; color: var(--text3); }
+  .names__sub--sep { color: var(--sep-ink); }
+  .names__g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .nb { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 58px; padding: 6px 10px 6px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--base); text-align: left; overflow: hidden; cursor: pointer; }
+  .nb::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 6px; background: var(--pc, #e8ebf0); }
+  .nb:hover { background: var(--raised); }
+  .nb[aria-pressed="true"] { border: 2px solid var(--text); background: var(--raised); }
+  .nb b { font-size: 16px; font-weight: 800; line-height: 1.25; }
+  .nb small { font-size: 14px; font-weight: 600; color: var(--text3); white-space: nowrap; }
+  .nb small.is-over { color: #b02a37; font-weight: 800; }
+  .nb--sep { background: var(--sep-soft); border-color: var(--sep-line); }
+  .nb--sep::before { background: var(--sep); }
+  .nb__k { display: flex; align-items: center; gap: 6px; }
+  .names__f { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rowline); }
+  .names__f button { height: 40px; border: 1px solid var(--line2); border-radius: 8px; background: var(--base); font-size: 15px; font-weight: 600; cursor: pointer; }
+  /* 넣을 품목 — 그 주문의 품목 줄(표의 제품 · 규격 · 시공자와 같은 차례). 손가락으로도 누르게 줄 높이 44px */
+  .ichks { display: grid; gap: 4px; margin: 0 0 12px; padding: 6px; border-radius: 10px; background: var(--raised); }
+  .ichk { display: grid; grid-template-columns: 28px minmax(0, 1fr) 64px 120px; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--base); font-size: 15px; text-align: left; cursor: pointer; }
+  .ichk[aria-checked="true"] { border: 2px solid var(--sep); background: var(--sep-soft); }
+  .ichk__box { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 2px solid var(--line2); border-radius: 6px; background: var(--base); color: #fff; font-size: 15px; font-weight: 800; }
+  .ichk[aria-checked="true"] .ichk__box { border-color: var(--sep); background: var(--sep); }
+  .ichk__p { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ichk__w { font-weight: 700; text-align: right; }
+  .ichk__who { font-size: 14px; font-weight: 600; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .names__msg { min-height: 0; margin: 8px 0 0; font-size: 14px; color: var(--text2); }
+  .names__msg:empty { display: none; }
+
+  /* ② 눌러 보기 띠(화면 밖) */
+  .try { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 12px; font-size: 15px; }
+  .try ol { margin: 0; padding-left: 20px; line-height: 1.6; color: var(--text2); }
+  .try__n { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 10px; background: var(--text); color: #fff; font-weight: 800; }
+  .try__n b { font-size: 20px; }
+  .try__reset { height: 40px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 10px; background: var(--base); font-weight: 700; cursor: pointer; }
+
+  /* ── ③ 태블릿 가로 하루치 출고표 ── */
+  .tabf { width: 1280px; padding: 12px 14px 16px; border: 12px solid #22262e; border-radius: 28px; background: #eef0f3; }
+  .tbar { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 16px; font-weight: 800; }
+  .tbar small { font-size: 15px; font-weight: 600; color: var(--text2); }
+  .tbar .miss { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 999px; background: #fde8e8; color: #b02a37; font-size: 14px; font-weight: 800; }
+  .host--tab { min-height: 760px; }
+  table.tg { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+  table.tg col.t-no { width: 48px; } table.tg col.t-ag { width: 104px; } table.tg col.t-pr { width: 210px; } table.tg col.t-sp { width: 70px; }
+  table.tg col.t-cu { width: 100px; } table.tg col.t-ti { width: 96px; } table.tg col.t-sa { width: 84px; } table.tg col.t-wk { width: 230px; }
+  .tg-head th { height: 34px; padding: 0 8px; text-align: left; font-size: 14px; font-weight: 700; color: var(--text3); white-space: nowrap; }
+  .tg-lbl { margin: 8px 0 4px; padding: 0 10px; font-size: 14px; font-weight: 800; color: #b02a37; }
+  .tg-lbl--sep { color: var(--sep-ink); }
+  .tg-card { margin-bottom: 10px; background: var(--base); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .tg-card--miss { border-color: #f5c2c2; }
+  .tg-card--sep { border: 2px solid var(--sep-line); }
+  .tg-card--sep td { background: var(--sep-soft); }
+  table.tg td { height: 52px; padding: 4px 8px; border-bottom: 1px solid var(--rowline); font-size: 16px; line-height: 1.35; vertical-align: middle; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  table.tg tr:last-child td { border-bottom: 0; }
+  table.tg td.t-it-mid { border-bottom: 1px dashed var(--line); }
+  table.tg td.no { text-align: center; color: var(--text3); font-size: 15px; }
+  table.tg td.twc { padding: 4px 6px; }
+  table.tg td.twc.run-next { padding-bottom: 0; border-bottom-color: transparent; }
+  table.tg td.twc.run-prev { padding-top: 0; }
+  .tg-as { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; background: #14171c; color: #fff; font-size: 14px; font-weight: 800; }
+  .twk { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; padding: 0 10px; border: 2px solid transparent; border-radius: 10px; background: var(--pc, #e7eefc); font-size: 16px; font-weight: 800; text-align: left; cursor: pointer; overflow: hidden; white-space: nowrap; }
+  .twk[data-c="sep"] { background: var(--sep-soft); color: var(--sep-ink); border-color: var(--sep-line); }
+  .twk.is-empty { background: transparent; }
+  .twk .add { display: inline-flex; align-items: center; height: 34px; padding: 0 10px; border: 1.5px dashed var(--danger); border-radius: 8px; background: #fff5f5; color: #b02a37; font-weight: 700; }
+  .twk.flat-b { border-bottom-left-radius: 0; border-bottom-right-radius: 0; min-height: 48px; }
+  .twk.flat-t { border-top-left-radius: 0; border-top-right-radius: 0; min-height: 48px; }
+  .twk.is-open { border-color: var(--text); }
+  .twk__same { font-size: 14px; font-weight: 600; color: var(--text2); }
+
+  /* ── ④ 폰 ── */
+  .below { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px 28px; }
+  .ph { position: relative; flex: 0 0 390px; width: 390px; max-width: 100%; border: 10px solid #22262e; border-radius: 34px; background: #eef0f3; overflow: hidden; font-size: 15px; line-height: 1.4; }
+  .ph__hd { height: 48px; display: flex; align-items: center; padding: 0 16px; background: var(--base); font-size: 18px; font-weight: 800; }
+  .ph__tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--base); border-bottom: 1px solid var(--line); }
+  .ph__tabs span { height: 44px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; color: var(--text2); }
+  .ph__tabs span.on { color: var(--text); font-weight: 800; box-shadow: inset 0 -3px 0 var(--foms-color-brand-500); }
+  .ph__sum { margin: 0; padding: 8px 16px; background: var(--base); border-bottom: 1px solid var(--line); font-size: 14px; color: var(--text2); }
+  .ph__sum b { color: var(--text); font-weight: 800; }
+  .ph__list { height: 660px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; }
+  .pcard { flex: 0 0 auto; background: var(--base); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .pcard--miss { border-color: #f5c2c2; }
+  .pcard--sep { border: 1.5px solid var(--sep-line); }
+  .pgh { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-height: 40px; padding: 6px 12px; border-bottom: 1px solid var(--rowline); font-size: 14px; font-weight: 600; color: var(--text3); }
+  .pgh--miss { font-size: 15px; font-weight: 800; color: #b02a37; background: #fef2f2; }
+  .pgh--sep { font-size: 15px; font-weight: 800; color: var(--sep-ink); background: var(--sep-soft); }
+  .prow { display: grid; row-gap: 2px; min-height: 60px; padding: 6px 12px 6px 17px; border-bottom: 1px solid var(--rowline); box-shadow: inset 5px 0 0 var(--band, transparent); }
+  .prow:last-child { border-bottom: 0; }
+  .prow__l1, .prow__l2 { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .prow__l1 { height: 26px; }
+  .prow__l1 .rb, .prow__l1 .asv { margin-left: auto; min-height: 24px; font-size: 14px; }
+  .prow__cu { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 800; }
+  .prow__l2 { min-height: 22px; font-size: 15px; color: var(--text2); }
+  .prow__pr { flex: 0 0 auto; min-width: 0; max-width: 70%; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .prow__ad { flex: 1 1 auto; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .prow__ad::before { content: "·"; margin: 0 6px; color: var(--text3); }
+  .asv { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border: 1.5px solid #c4b5fd; border-radius: 6px; background: var(--base); color: #6d28d9; font-size: 14px; font-weight: 800; white-space: nowrap; }
+  .b-draw { --band: var(--rd-draw-band); } .b-make { --band: var(--rd-make-band); } .b-made { --band: var(--rd-made-band); }
+  .b-ready { --band: var(--rd-ready-band); } .b-go { --band: var(--rd-go-band); } .b-late { --band: var(--rd-late-band); }
+  .ph--sheet { background: #8b8f96; }
+  .sh { display: flex; flex-direction: column; min-height: 760px; margin-top: 44px; padding: 0 16px 14px; border-radius: 16px 16px 0 0; background: var(--base); }
+  .sh__grab { width: 40px; height: 5px; margin: 8px auto 4px; border-radius: 3px; background: var(--line2); }
+  .sh__name { margin: 4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 20px; font-weight: 800; }
+  .sh__sub { margin: 2px 0 8px; font-size: 14px; font-weight: 600; color: var(--text3); }
+  .kv { margin: 0; border-top: 1px solid var(--rowline); }
+  .kv > div { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 0; border-bottom: 1px solid var(--rowline); }
+  .kv > div.kv--top { align-items: flex-start; }
+  .kv dt { flex: 0 0 64px; font-size: 14px; font-weight: 700; color: var(--text3); }
+  .kv dd { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+  .kv__btn { flex: 0 0 auto; display: inline-flex; align-items: center; height: 40px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 10px; font-size: 15px; font-weight: 700; color: var(--foms-color-brand-700); }
+  .kv__sub { display: block; font-size: 14px; color: var(--text3); }
+  .kv__three { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .kv__three span { font-size: 14px; font-weight: 600; color: var(--text3); }
+  .kv__three b { margin-left: 4px; font-size: 15px; font-weight: 700; color: var(--text); }
+  .kv__three b.is-miss { color: #b02a37; }
+  .pit { margin: 4px 0 0; padding: 0; list-style: none; }
+  .pit li { display: grid; gap: 4px; padding: 6px 0; border-top: 1px dashed var(--line); }
+  .pit li:first-child { border-top: 0; }
+  .pit__w { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 12px 0 0; padding: 0; list-style: none; }
+  .steps li { display: flex; flex-direction: column; gap: 6px; padding: 6px 3px 7px; border-radius: 8px; text-align: center; font-size: 14px; font-weight: 600; line-height: 1.25; color: var(--text3); }
+  .steps li::before { content: ""; height: 6px; border-radius: 3px; background: #e3e6eb; }
+  .steps li.is-done::before, .steps li.is-now::before { background: var(--rd-made-band); }
+  .steps li.is-done { color: var(--text2); }
+  .steps li.is-now { background: var(--rd-made-bg); color: var(--rd-made-fg); font-weight: 800; box-shadow: inset 0 0 0 1.5px var(--rd-made-band); }
+  .sh__foot { display: flex; gap: 8px; margin-top: auto; padding-top: 14px; }
+  .sh__foot span { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; height: 48px; border: 1px solid var(--line2); border-radius: 12px; font-size: 15px; font-weight: 700; }
+  .sh__foot span.pri { background: var(--foms-color-brand-600); border-color: var(--foms-color-brand-600); color: #fff; }
+  .side-say { flex: 1 1 280px; max-width: 520px; font-size: 15px; line-height: 1.6; color: var(--text2); }
+  .side-say p { margin: 0 0 10px; }
+  .side-say b { color: var(--text); }
+
+  /* ── ⑤ 숫자 ── */
+  .pcw { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 16px; align-items: start; min-width: 1180px; }
+  .pn { background: var(--base); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; box-shadow: 0 .125rem .25rem rgba(0,0,0,.075); }
+  .pn__h { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-bottom: 1px solid var(--line); font-size: 15px; font-weight: 700; }
+  .pn__f { padding: 4px 10px 8px; font-size: 14px; color: var(--muted); }
+  .dl { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; min-height: 40px; padding: 6px 10px; border-bottom: 1px solid var(--rowline); font-size: 15px; }
+  .dl.is-selected { background: #e7f0ff; font-weight: 700; box-shadow: inset 3px 0 0 var(--primary); }
+  .dl__n { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; }
+  .rt { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .rt th { padding: 6px 10px; text-align: left; font-size: 14px; color: var(--text2); border-bottom: 1px solid var(--line); }
+  .rt td { padding: 6px 8px; border-bottom: 1px solid var(--rowline); }
+  .rt td:first-child { white-space: nowrap; }
+  .rt th:last-child, .rt td:last-child { text-align: right; white-space: nowrap; }
+  .rt tr.al td { background: var(--danger50); }
+  table.gs { width: 100%; border-collapse: collapse; background: var(--base); }
+  .rule { margin: 12px 0 0; padding: 10px 14px; border-left: 4px solid var(--sep); background: var(--sep-soft); font-size: 15px; line-height: 1.6; color: var(--sep-ink); }
+  .rule b { font-weight: 800; }
+
+  /* ── ⑥ [이미지 저장] 그림 ── */
+  .img { width: 1500px; padding: 18px 20px 22px; background: #fff; border: 1px solid var(--line2); box-shadow: 0 2px 8px rgba(20,23,28,.10); font-family: "Malgun Gothic", var(--foms-font-sans); }
+  .img h3 { margin: 0 0 10px; font-size: 20px; }
+  table.im { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 15px; }
+  table.im th, table.im td { padding: 6px 8px; border: 1px solid #b8bec8; vertical-align: middle; text-align: left; overflow-wrap: anywhere; }
+  table.im th { background: #eef1f6; font-size: 14px; }
+  table.im td.g { background: #f4f6fa; font-weight: 800; }
+  table.im td.g--sep { background: var(--sep-soft); color: var(--sep-ink); }
+  table.im td.g--miss { background: #fff5f5; color: #b02a37; }
+  table.im td.n { text-align: center; }
+  table.im td.wkm { font-weight: 800; }
+  table.im col.i-no { width: 52px; } table.im col.i-cu { width: 96px; } table.im col.i-ag { width: 100px; } table.im col.i-pr { width: 18%; }
+  table.im col.i-sp { width: 80px; } table.im col.i-ti { width: 90px; } table.im col.i-dr { width: 96px; } table.im col.i-wk { width: 220px; } table.im col.i-mg { width: 80px; }
+
+  /* ── ⑦ 정하실 것 ── */
+  .ask { margin: 0; padding: 14px 18px 14px 40px; background: var(--base); border: 1px solid #f5c2c2; border-radius: 12px; font-size: 16px; line-height: 1.7; }
+  .ask li { margin: 4px 0; }
+  .ask small { color: var(--text2); font-size: 15px; }
+  .end { height: 40px; }
+
+  /* 사장님 PC 80% 배율(넓은 창) — 지금 PC 처럼 12.5% 키운다 */
+  @media (min-width: 2000px) { body { zoom: 1.125; } }
+  @media (max-width: 760px) {
+    .mk, .sec { padding-left: 16px; padding-right: 16px; }
+    .scr { padding: 14px 12px; }
+    .ph { flex-basis: 100%; border-width: 6px; }
+    .names { width: 540px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="mk">
+  <h1>제품별 시공자 — 시안 C: 표의 품목 줄마다 시공자 칸</h1>
+  <p>출고표는 지금도 제품 · 규격 칸에 품목이 줄줄이 나와요. 시공자 칸도 그 줄에 맞춰 나눠서, 제품 · 규격 · 시공자를 가로 한 줄로 읽게 했어요. 이름 · 주소 · 숫자는 모두 꾸민 값이에요.</p>
+  <div class="flow" aria-label="이 안의 규칙"><span>품목 하나 → 지금과 똑같은 한 칸</span><i>→</i><span>품목 여럿 → 첫 칸에 넣으면 비어 있는 품목 칸도 같이</span><i>→</i><span>다른 사람이 가는 품목은 이름판에서 체크해 한 번에 바꾸기</span><i>→</i><span>외주 · 협력사 품목 자수는 저절로 빠짐</span></div>
+</header>
+
+<!-- ① PC 출고표 -->
+<section class="sec" aria-labelledby="s1">
+  <h2 id="s1">① PC 출고표 — 12월 4일(금) 하루</h2>
+  <p class="lead">칸 차례는 운영 그대로예요. 사람이 같은 품목은 한 칸처럼 보이고(노유진), 사람이 갈린 주문만 줄이 나뉘어요(윤채원 · 한서윤). 시공자 칸은 어디든 눌러 볼 수 있어요.</p>
+  <div class="scr">
+    <div class="host host--pc" id="h1"></div>
+    <p class="tnote" id="t1note"></p>
+  </div>
+</section>
+
+<!-- ② 품목마다 고르기 -->
+<section class="sec" aria-labelledby="s2">
+  <h2 id="s2">② 품목마다 시공자 고르기 — 눌러 보세요</h2>
+  <p class="lead">품목이 여럿이면 이름판 맨 위에 그 주문의 품목 줄이 나오고, 체크한 품목에 한 번에 들어가요. 첫 칸을 누르면 비어 있는 품목이 미리 체크돼 있어서 품목 하나 · 사람 같은 주문은 지금처럼 2번(칸 · 이름)이면 끝나요.</p>
+  <div class="try">
+    <span class="try__n" aria-live="polite">누른 횟수 <b id="tryN">1</b></span>
+    <ol>
+      <li>문하린 줄(품목 다섯) 첫 칸은 이미 눌러 둔 상태예요. 다섯 품목이 모두 체크돼 있으니 이름 하나를 누르면 다섯 칸에 다 들어가요.</li>
+      <li>시스템 선반 줄 칸을 누르면 그 품목만 체크돼 있어요. 신발장을 체크하고 다른 사람을 누르면 두 품목만 바뀌어요.</li>
+    </ol>
+    <button type="button" class="try__reset" id="tryReset">처음부터 다시</button>
+  </div>
+  <div class="scr">
+    <div class="host host--pc host--try" id="h2"></div>
+  </div>
+</section>
+
+<!-- ③ 태블릿 -->
+<section class="sec" aria-labelledby="s3">
+  <h2 id="s3">③ 태블릿 가로 — 하루치 출고표의 같은 줄</h2>
+  <p class="lead">태블릿 표는 지금처럼 품목을 '외 1'로 줄여 한 줄로 보여요. 사람이 갈린 주문만 품목 줄로 펼쳐져요. 한 줄로 접힌 주문(노유진)의 시공자 칸을 누르면 그 자리에서 품목 줄이 펼쳐지고, 이름판을 닫을 때 모두 같은 사람이면 다시 접혀요. 품목 고르기는 PC 와 같은 이름판 체크라 손가락으로도 돼요.</p>
+  <div class="scr">
+    <div class="tabf">
+      <div class="tbar" id="tbar"></div>
+      <div class="host host--tab" id="h3"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ④ 폰 -->
+<section class="sec" aria-labelledby="s4">
+  <h2 id="s4">④ 폰 — 하루 출고표 줄 · 세부 창(읽기)</h2>
+  <p class="lead">폰 줄은 지금 그대로예요. 사람이 갈린 주문은 세부 창 '제품' 칸이 품목마다 시공자를 같이 보여 줘요.</p>
+  <div class="below">
+    <div class="ph" aria-label="폰 하루 출고표">
+      <div class="ph__hd">출고</div>
+      <div class="ph__tabs"><span>내 주문</span><span class="on">전체</span></div>
+      <p class="ph__sum" id="phSum"></p>
+      <div class="ph__list" id="phList"></div>
+    </div>
+    <div class="ph ph--sheet" aria-label="폰 세부 창 — 한서윤">
+      <div class="sh" id="phSheet"></div>
+    </div>
+    <div class="side-say">
+      <p><b>사람이 같으면 세부 창도 지금 그대로예요.</b> '제품' 칸은 "ㄱ자 드레스룸 외 1 · 6.5자", '담당' 칸에 시공자 한 번.</p>
+      <p><b>사람이 갈리면</b> '제품' 칸 이름이 '제품 · 시공'으로 바뀌고 품목 밑에 그 품목 시공자가 붙어요. 같은 이름을 두 번 쓰지 않도록 '담당' 칸의 시공은 빠져요.</p>
+      <p>폰에서는 시공자를 고치지 않아요(지금처럼 [출고 정보 수정]으로 주문 단위만). 품목마다 고치는 건 PC · 태블릿에서 해요.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ⑤ 숫자 -->
+<section class="sec" aria-labelledby="s5">
+  <h2 id="s5">⑤ 사람별 자수 · 날짜별 남은 자수 — 지금과 바뀐 뒤</h2>
+  <p class="lead">줄 그은 숫자가 지금 숫자예요(시공자 칸에 주문 단위로 넣었을 때). ②에서 고르면 이 숫자도 같이 바뀌어요.</p>
+  <div class="scr">
+    <div class="pcw">
+      <div>
+        <div class="pn">
+          <div class="pn__h"><span>날짜별 시공</span><span class="bdg bdg--cnt">2026-12-04</span></div>
+          <div id="dlist"></div>
+          <div class="pn__f">14일 (시공)</div>
+        </div>
+        <div class="pn">
+          <div class="pn__h"><span>날짜별 잔여 시공</span></div>
+          <table class="rt"><thead><tr><th>날짜</th><th>잔여(자수/인원)</th></tr></thead><tbody id="rlist"></tbody></table>
+          <div class="pn__f">잔여 자수 / 잔여 인원</div>
+        </div>
+      </div>
+      <div>
+        <table class="gs" aria-label="시공자 묶음 머리 줄"><tbody id="gsum"></tbody></table>
+        <p class="rule" id="numRule"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ⑥ 이미지 저장 -->
+<section class="sec" aria-labelledby="s6">
+  <h2 id="s6">⑥ [이미지 저장] 그림의 시공자 칸</h2>
+  <p class="lead">그림도 표와 같아요. 사람이 같은 품목은 한 칸으로 합쳐지고, 갈린 품목만 줄마다 이름이 찍혀요. 별도 시공 종류는 그림에선 글로 붙어요. '준비' 칸은 지금처럼 그림에 안 나가요.</p>
+  <div class="scr"><div class="img" id="img"></div></div>
+</section>
+
+<!-- ⑦ 정하실 것 -->
+<section class="sec" aria-labelledby="s7">
+  <h2 id="s7">새로 정하셔야 할 것</h2>
+  <p class="lead">이미 정해 주신 것(같은 사람이면 한 칸 · 첫 칸이 빈 칸을 채움 · 갈린 주문은 첫 품목 묶음에 한 번 · 한 품목 둘이면 똑같이 나눔 · 협력사 시공도 자수에서 뺌 · 시공자마다 1건 · 세부 창 [별도 시공] 켜기 없앰)은 목업에 그대로 넣었어요.</p>
+  <ol class="ask">
+    <li>둘째 품목부터 칸을 누르면 그 품목 하나만 체크된 채로 이름판이 열려요. 같은 사람이 가는 품목이 더 있으면 체크를 더 눌러요. 이렇게 할까요, 아니면 그 칸과 시공자가 같은 품목을 미리 다 체크해 둘까요?</li>
+    <li>이름을 먼저 고르고 나서 품목을 체크하면 그 품목에도 같은 이름이 바로 들어가요. 체크를 빼면 이름은 그대로 남고 다음 고르기에서만 빠져요. 이 방식이면 될까요?</li>
+    <li>품목 일부만 시공자가 비어 있는 주문은 지금 정해진 사람 묶음에 놓고 그 품목 줄에만 빨간 '＋ 시공자'를 보여요. '미배정' 묶음에도 같이 세야 할까요?</li>
+    <li>품목이 많은 주문(예: 여덟 개 넘음)은 이름판 품목 줄이 길어져요. 그대로 다 보여 줄까요, 다섯 개 넘으면 접어 둘까요?</li>
+  </ol>
+</section>
+<div class="end"></div>
+
+<!-- 이름판(하나를 열린 칸 옆으로 옮겨 쓴다) -->
+<div class="names" id="names" role="dialog" aria-label="시공자 고르기" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ── 사람(출고 설정) ── c = 사람 색, cap = 자수, k = 별도 시공 종류(2 협력사 시공 · 3 외주 시공), as = AS 기사
+  var P = {
+    '박성호': { c: 1, cap: 30 }, '최동욱': { c: 2, cap: 30 }, '장민규': { c: 3, cap: 25 },
+    '김대현': { c: 4, as: true },
+    '부산지사': { k: 2 }, '행거 외주팀': { k: 3 }
+  };
+  var OUR = ['박성호', '최동욱', '장민규'], SEPN = ['부산지사', '행거 외주팀'];
+  var KS = { 1: '지방 상차', 2: '협력사 시공', 3: '외주 시공' };
+  var RD = { draw: '도면 중', make: '제작 중', made: '제작 완료', ready: '출고 준비 완료', go: '출발', late: '도면 늦음' };
+  var CAP = 85; // 그날 우리 시공자 자수 합(30 + 30 + 25)
+
+  function it(p, w, who) { return { p: p, w: w, who: who }; }
+  function seed() {
+    return [
+      { id: 1041, cu: '강다은', ag: '라온', ad: '경기 용인시 수지구 한빛마을 3단지', ti: '오전 8시', rd: 'ready', dr: '김도면', mg: '강영업', items: [it('여닫이 붙박이장', 8.0, ['박성호'])] },
+      { id: 1046, cu: '한서윤', ag: '우드림', ad: '서울 노원구 푸른숲아파트 105동', ti: '오전 9시', rd: 'made', dr: '구도면', mg: '백영업', items: [it('로라 몰딩 여닫이', 14.7, ['박성호']), it('(외주)시스템장', 8.5, ['행거 외주팀'])] },
+      { id: 1042, cu: '노유진', ag: '숨고', ad: '경기 성남시 분당구 달빛로', ti: '오후 1시', rd: 'made', dr: '김도면', mg: '강영업', items: [it('ㄱ자 드레스룸', 4.5, ['최동욱']), it('화장대', 2.0, ['최동욱'])] },
+      { id: 1043, cu: '윤채원', ag: '하우드', ad: '인천 연수구 별빛마을 2단지', ti: '오전 10시', rd: 'make', dr: '구도면', mg: '백영업', items: [it('여닫이 붙박이장', 7.0, ['최동욱']), it('슬라이딩 붙박이장', 6.0, ['장민규'])] },
+      { id: 1044, cu: '배수아', ag: '라온', ad: '경기 화성시 동탄솔빛로', ti: '오후 2시', rd: 'make', dr: '김도면', mg: '강영업', items: [it('ㄷ자 드레스룸', 16.0, ['장민규', '최동욱'])] },
+      { id: 1047, cu: '오세린', ag: '숨고', ad: '경기 고양시 일산 호수마을', ti: '오후 1시', rd: 'late', dr: '구도면', mg: '백영업', items: [it('여닫이 붙박이장', 6.6, []), it('화장대', 1.5, [])] },
+      { id: 1049, cu: '문하린', ag: '리빙홈', ad: '경기 수원시 영통구 햇살마을', ti: '오전 8시', rd: 'made', dr: '김도면', mg: '강영업', items: [it('여닫이 붙박이장', 6.0, []), it('화장대', 2.2, []), it('서랍장', 1.8, []), it('시스템 선반', 3.4, []), it('신발장', 2.0, [])] },
+      { id: 1045, cu: '임하준', ag: '하우드', ad: '부산 해운대구 바다숲로', ti: '오전 11시', rd: 'ready', dr: '구도면', mg: '백영업', items: [it('여닫이 붙박이장', 9.0, ['부산지사'])] },
+      { id: 1048, cu: '정우진', as: true, ag: '라온', ad: '서울 강서구 마곡 하늘채', ti: '오후 3시', rd: '', dr: '-', mg: '강영업', asText: '경첩 2개 교체 · 문짝 수평 맞춤', items: [it('', 0, ['김대현'])] }
+    ];
+  }
+  var S = { orders: seed(), open: null, checked: [], replaceNext: false, clicks: 1, tabExpand: null, msg: '' };
+
+  // ── 작은 도구 ──
+  function f1(n) { return (Math.round(n * 10) / 10).toFixed(1); }
+  function sgn(n) { var v = f1(n); return n < -0.04 ? '−' + v.slice(1) : v; }
+  function isSep(n) { return !!(P[n] && P[n].k); }
+  function ours(list) { return list.filter(function (n) { return !isSep(n); }); }
+  function seps(list) { return list.filter(isSep); }
+  function same(a, b) { return a.length === b.length && a.every(function (x, i) { return x === b[i]; }); }
+  function sortNames(list) { return ours(list).concat(seps(list)); } // 우리 시공자 먼저(지금 이름판 규칙)
+  function union(o) { var u = []; o.items.forEach(function (x) { x.who.forEach(function (n) { if (u.indexOf(n) < 0) u.push(n); }); }); return sortNames(u); }
+  function byId(id) { return S.orders.filter(function (o) { return o.id === id; })[0]; }
+  function total(o) { return o.items.reduce(function (s, x) { return s + x.w; }, 0); }
+  function allSame(o) { return o.items.every(function (x) { return same(x.who, o.items[0].who); }); }
+  function allSep(o) { return !o.as && o.items.every(function (x) { return x.who.length && !ours(x.who).length; }); }
+  function kb(k) { return '<span class="kb" data-k="' + k + '">' + KS[k] + '</span>'; }
+  function rb(k) { return k ? '<span class="rb rb--' + k + '">' + RD[k] + '</span>' : ''; }
+  function tp(t) { return t ? '<span class="tp tp--' + (t.indexOf('오후') === 0 ? 'pm' : 'am') + '">' + t + '</span>' : ''; }
+  function was(oldV, newV) { return oldV !== newV ? '<s class="was"><span class="sr">지금 </span>' + oldV + '</s><span class="sr">에서 바뀜, 바뀐 뒤 </span>' : ''; }
+  function pills(names) {
+    return names.map(function (n) {
+      return isSep(n) ? '<span class="pw"><b class="pill pill--sep">' + n + '</b>' + kb(P[n].k) + '</span>' : '<b class="pill" data-c="' + (P[n] ? P[n].c : 1) + '">' + n + '</b>';
+    }).join('');
+  }
+
+  // ── 숫자 ── mode 'now' = 지금(주문 단위 시공자 칸), 'after' = 품목마다
+  function compute(mode) {
+    var R = { pp: {}, out: 0, as: 0, sep: 0, sub: 0, sepUnits: 0, outside: 0, missUnits: 0, miss: 0 };
+    Object.keys(P).forEach(function (n) { R.pp[n] = { count: 0, units: 0 }; });
+    S.orders.forEach(function (o) {
+      var names = union(o), ou = ours(names);
+      names.forEach(function (n) { R.pp[n].count++; });
+      if (o.as) { R.as++; return; }
+      var t = total(o);
+      if (!names.length) { R.miss++; R.missUnits += t; }
+      if (mode === 'now') {
+        if (names.length && !ou.length) { R.sep++; R.sepUnits += t; return; }
+        R.out++; R.sub += t;
+        ou.forEach(function (n) { R.pp[n].units += t / ou.length; });
+        return;
+      }
+      if (allSep(o)) { R.sep++; R.sepUnits += t; return; }
+      R.out++;
+      o.items.forEach(function (x) {
+        var io = ours(x.who);
+        if (x.who.length && !io.length) { R.outside += x.w; return; } // 외주 · 협력사 품목 — 누구 자수에도 안 들어감
+        R.sub += x.w;
+        io.forEach(function (n) { R.pp[n].units += x.w / io.length; });
+      });
+    });
+    R.rem = CAP - R.sub;
+    R.idle = OUR.filter(function (n) { return R.pp[n].count === 0; }).length;
+    return R;
+  }
+
+  // ── 묶음(표 차례) ── 첫 품목부터 처음 나오는 우리 시공자 묶음에 둔다
+  function gkey(o) {
+    if (o.as) return 'as';
+    var names = union(o);
+    if (!names.length) return 'miss';
+    if (allSep(o)) return 'sep';
+    for (var i = 0; i < o.items.length; i++) for (var j = 0; j < o.items[i].who.length; j++) if (!isSep(o.items[i].who[j])) return 'p:' + o.items[i].who[j];
+    return 'miss';
+  }
+  function grouping() {
+    var keys = ['miss'].concat(OUR.map(function (n) { return 'p:' + n; })).concat(['as', 'sep']);
+    var G = keys.map(function (k) { return { key: k, orders: [] }; });
+    S.orders.forEach(function (o) { var k = gkey(o); G.filter(function (g) { return g.key === k; })[0].orders.push(o); });
+    var no = 0;
+    G.forEach(function (g) { g.orders.forEach(function (o) { o._no = ++no; }); });
+    return G;
+  }
+  function elsewhere(name, G) { // 이 사람이 들었는데 다른 묶음에 놓인 주문 → {묶음 사람: 건수}
+    var out = {};
+    G.forEach(function (g) {
+      if (g.key === 'p:' + name) return;
+      g.orders.forEach(function (o) { if (union(o).indexOf(name) >= 0 && g.key.indexOf('p:') === 0) { var k = g.key.slice(2); out[k] = (out[k] || 0) + 1; } });
+    });
+    return Object.keys(out).map(function (k) { return out[k] + '건은 ' + k + ' 묶음에'; }).join(' · ');
+  }
+  function grpRow(g, C, N, cols) {
+    var cs = ' colspan="' + cols + '"';
+    if (g.key === 'miss') {
+      var mu = g.orders.reduce(function (s, o) { return s + total(o); }, 0);
+      return '<tr class="grp grp--miss"><td' + cs + '><span class="t">미배정</span><span>합계 ' + f1(mu) + '자</span><span>' + g.orders.length + '건</span><span class="r">배정 필요</span></td></tr>';
+    }
+    if (g.key === 'as') return '<tr class="grp grp--as"><td' + cs + '><span class="t">AS 김대현</span><span>' + g.orders.length + '건</span></td></tr>';
+    if (g.key === 'sep') {
+      var su = g.orders.reduce(function (s, o) { return s + total(o); }, 0);
+      return '<tr class="grp grp--sep"><td' + cs + '><span class="t">별도 시공 ' + g.orders.length + '건 · 건수 제외</span><span>합계 ' + f1(su) + '자</span></td></tr>';
+    }
+    var n = g.key.slice(2), p = C.pp[n], rem = P[n].cap - p.units, oth = elsewhere(n, N);
+    var nowP = N.now ? N.now.pp[n] : null;
+    var sumTxt = (nowP ? was(f1(nowP.units), f1(p.units)) : '') + f1(p.units);
+    var remTxt = (nowP ? was(sgn(P[n].cap - nowP.units), sgn(rem)) : '') + sgn(rem);
+    return '<tr class="grp"><td' + cs + '><span class="t">시공 ' + n + '</span><span>합계 ' + sumTxt + '자</span><span>' + p.count + '건</span>'
+      + (oth ? '<span class="oth">' + oth + '</span>' : '') + '<span class="r' + (rem < 0 ? ' neg' : '') + '">잔여 ' + remTxt + '자</span></td></tr>';
+  }
+
+  // ── ① · ② PC 표 ──
+  function wkCell(o, i, host) {
+    var x = o.items[i], n = o.items.length;
+    var prevSame = i > 0 && same(x.who, o.items[i - 1].who);
+    var nextSame = i < n - 1 && same(x.who, o.items[i + 1].who);
+    var open = S.open && S.open.host === host && S.open.o === o.id && S.open.i === i;
+    var label = (n > 1 ? x.p + ' 시공자' : '시공자 고르기') + (x.who.length ? ' — 지금 ' + x.who.join(', ') : ' — 비어 있음') + (prevSame && x.who.length ? '(위 품목과 같음)' : '');
+    var inner = prevSame ? '<span class="wk__same">이 품목만 바꾸기</span>' : (x.who.length ? pills(x.who) : '<span class="add">＋ 시공자</span>');
+    return '<td class="wkc' + (nextSame ? ' run-next' : (i < n - 1 ? ' it-mid' : '')) + '"><button type="button" class="wk' + (prevSame ? ' wk--cont' : '') + (open ? ' is-open' : '')
+      + '" data-wk="' + o.id + ':' + i + '" data-host="' + host + '" aria-haspopup="dialog" aria-expanded="' + open + '" aria-label="' + label + '">' + inner + '</button></td>';
+  }
+  function orderRows(o, host, g) {
+    var n = o.items.length, rs = n > 1 ? ' rowspan="' + n + '"' : '', out = '';
+    for (var i = 0; i < n; i++) {
+      var x = o.items[i], mid = i < n - 1 ? ' it-mid' : '';
+      out += '<tr' + (g.key === 'sep' ? ' class="row--sep"' : '') + '>';
+      if (i === 0) out += '<td class="no"' + rs + '>' + o._no + '</td><td class="cu"' + rs + '><b>' + o.cu + '</b><small>010-0000-0000</small></td><td' + rs + '>' + o.ag + '</td>';
+      out += o.as ? '<td class="pr"><div class="asbox">' + o.asText + '</div></td><td class="sp"><span class="bdg bdg--as">AS</span></td>'
+        : '<td class="pr it' + mid + '">' + x.p + '</td><td class="sp it' + mid + '">' + f1(x.w) + '</td>';
+      if (i === 0) out += '<td class="ad"' + rs + '>' + o.ad + '</td><td' + rs + '>' + tp(o.ti) + '</td><td' + rs + '>' + (allSep(o) && seps(union(o)).every(function (s) { return P[s].k === 3; }) ? '' : rb(o.rd)) + '</td><td' + rs + '>' + o.dr + '</td>';
+      out += wkCell(o, i, host);
+      if (i === 0) out += '<td' + rs + '>' + o.mg + '</td>';
+      out += '</tr>';
+    }
+    return out;
+  }
+  function pcTable(host, ids) {
+    var G = grouping(), C = compute('after');
+    var h = '<table class="g" aria-label="12월 4일 출고표"><colgroup><col class="c-no"><col class="c-cu"><col class="c-ag"><col class="c-pr"><col class="c-sp"><col class="c-ad"><col class="c-ti"><col class="c-rd"><col class="c-dr"><col class="c-wk"><col class="c-mg"></colgroup>'
+      + '<thead><tr><th>번호</th><th>고객</th><th>대리점(발주사)</th><th>제품</th><th>규격(W/300)</th><th>현장주소</th><th>시공시간</th><th>준비</th><th>도면담당자</th><th class="is-new">시공자</th><th>담당자</th></tr></thead><tbody>';
+    G.forEach(function (g) {
+      var rows = g.orders.filter(function (o) { return !ids || ids.indexOf(o.id) >= 0; });
+      if (ids && !rows.length) return;
+      if (!ids && (rows.length || (g.key.indexOf('p:') === 0 && C.pp[g.key.slice(2)].count))) h += grpRow(g, C, G, 11);
+      rows.forEach(function (o) { h += orderRows(o, host, g); });
+    });
+    return h + '</tbody></table>';
+  }
+
+  // ── ③ 태블릿 ──
+  function twk(o, i, opts) {
+    var x = o.items[i], open = S.open && S.open.host === 'h3' && S.open.o === o.id && S.open.i === i;
+    var first = x.who[0], c = !first ? '' : (isSep(first) ? 'sep' : P[first].c);
+    var cls = 'twk' + (x.who.length ? '' : ' is-empty') + (opts.flatB ? ' flat-b' : '') + (opts.flatT ? ' flat-t' : '') + (open ? ' is-open' : '');
+    var inner;
+    if (opts.cont) inner = '<span class="twk__same">위와 같음 · 이 품목만 바꾸기</span>';
+    else if (!x.who.length) inner = '<span class="add">＋ 시공자</span>';
+    else inner = x.who.slice(0, 2).join(' · ') + (x.who.length > 2 ? ' 외 ' + (x.who.length - 2) : '') + seps(x.who).map(function (n) { return kb(P[n].k); }).join('');
+    return '<button type="button" class="' + cls + '"' + (c ? ' data-c="' + c + '"' : '') + ' data-wk="' + o.id + ':' + i + '" data-host="h3" aria-haspopup="dialog" aria-expanded="' + open + '" aria-label="' + (o.items.length > 1 && opts.expanded ? x.p + ' 시공자' : '시공자 고르기') + (x.who.length ? ' — 지금 ' + x.who.join(', ') : '') + '">' + inner + '</button>';
+  }
+  function tabRows(o) {
+    var n = o.items.length, expanded = n > 1 && (!allSame(o) || S.tabExpand === o.id);
+    var ag = o.as ? '<span class="tg-as">AS</span>' : o.ag;
+    if (!expanded) {
+      var pr = o.as ? o.asText : (o.items[0].p + (n > 1 ? ' 외 ' + (n - 1) : ''));
+      return '<tr><td class="no">' + o._no + '</td><td>' + ag + '</td><td>' + pr + '</td><td>' + (o.as ? '' : f1(total(o))) + '</td><td>' + o.ad + '</td><td>' + o.cu + '</td><td>' + o.ti + '</td><td>' + o.mg + '</td><td class="twc">' + twk(o, 0, { expanded: false }) + '</td></tr>';
+    }
+    var rs = ' rowspan="' + n + '"', out = '';
+    for (var i = 0; i < n; i++) {
+      var x = o.items[i], mid = i < n - 1 ? ' t-it-mid' : '';
+      var prevSame = i > 0 && same(x.who, o.items[i - 1].who), nextSame = i < n - 1 && same(x.who, o.items[i + 1].who);
+      out += '<tr>';
+      if (i === 0) out += '<td class="no"' + rs + '>' + o._no + '</td><td' + rs + '>' + ag + '</td>';
+      out += '<td class="' + mid + '">' + x.p + '</td><td class="' + mid + '">' + f1(x.w) + '</td>';
+      if (i === 0) out += '<td' + rs + '>' + o.ad + '</td><td' + rs + '>' + o.cu + '</td><td' + rs + '>' + o.ti + '</td><td' + rs + '>' + o.mg + '</td>';
+      out += '<td class="twc' + (nextSame ? ' run-next' : mid) + (prevSame ? ' run-prev' : '') + '">' + twk(o, i, { expanded: true, cont: prevSame, flatB: nextSame, flatT: prevSame }) + '</td></tr>';
+    }
+    return out;
+  }
+  function tabHTML() {
+    var G = grouping(), C = compute('after');
+    var cols = '<colgroup><col class="t-no"><col class="t-ag"><col class="t-pr"><col class="t-sp"><col class="t-ad"><col class="t-cu"><col class="t-ti"><col class="t-sa"><col class="t-wk"></colgroup>';
+    var h = '<table class="tg tg-head" aria-hidden="true">' + cols + '<thead><tr><th>번호</th><th>대리점</th><th>제품명</th><th>규격</th><th>현장주소</th><th>고객</th><th>시공시간</th><th>영업 담당</th><th>시공자</th></tr></thead></table>';
+    G.forEach(function (g) {
+      if (!g.orders.length) return;
+      if (g.key === 'miss') h += '<div class="tg-lbl">시공자 없음 ' + g.orders.length + '건</div>';
+      if (g.key === 'sep') h += '<div class="tg-lbl tg-lbl--sep">별도 시공 ' + g.orders.length + '건 · 건수 제외 · 합계 ' + f1(C.sepUnits) + '자</div>';
+      h += '<table class="tg tg-card' + (g.key === 'miss' ? ' tg-card--miss' : '') + (g.key === 'sep' ? ' tg-card--sep' : '') + '">' + cols + '<tbody>' + g.orders.map(tabRows).join('') + '</tbody></table>';
+    });
+    document.getElementById('tbar').innerHTML = '12/4 (금) <small>출고 ' + C.out + ' · AS ' + C.as + ' · 별도 ' + C.sep + ' · 남은 자수 ' + sgn(C.rem) + '자</small>' + (C.miss ? '<span class="miss">시공자 없음 ' + C.miss + '</span>' : '');
+    return h;
+  }
+
+  // ── ④ 폰 ──
+  function phoneList() {
+    var G = grouping(), C = compute('after'), h = '';
+    G.forEach(function (g) {
+      if (!g.orders.length) return;
+      var head, cls = 'pcard';
+      if (g.key === 'miss') { cls += ' pcard--miss'; head = '<div class="pgh pgh--miss">시공자 없음 ' + g.orders.length + '건</div>'; }
+      else if (g.key === 'sep') { cls += ' pcard--sep'; head = '<div class="pgh pgh--sep">별도 시공 ' + g.orders.length + '건 · 건수 제외</div>'; }
+      else if (g.key === 'as') head = '<div class="pgh"><b class="pill" data-c="4">김대현</b>AS ' + g.orders.length + '건</div>';
+      else { var n = g.key.slice(2), oth = elsewhere(n, G); head = '<div class="pgh"><b class="pill" data-c="' + P[n].c + '">' + n + '</b>' + C.pp[n].count + '건 · ' + f1(C.pp[n].units) + '자' + (oth ? ' · ' + oth : '') + '</div>'; }
+      h += '<div class="' + cls + '">' + head + g.orders.map(function (o) {
+        var n = o.items.length, badges = seps(union(o)).map(function (s) { return kb(P[s].k); }).join('');
+        var pr = o.as ? o.asText : o.items[0].p + (n > 1 ? ' 외 ' + (n - 1) : '');
+        var right = o.as ? '<span class="asv">AS 방문</span>' : (allSep(o) && seps(union(o)).every(function (s) { return P[s].k === 3; }) ? '' : rb(o.rd));
+        return '<div class="prow' + (o.rd && !o.as ? ' b-' + o.rd : '') + '"><span class="prow__l1">' + tp(o.ti) + '<span class="prow__cu">' + o.cu + '</span>' + right + '</span>'
+          + '<span class="prow__l2">' + badges + '<span class="prow__pr">' + pr + '</span><span class="prow__ad">' + o.ad + '</span></span></div>';
+      }).join('') + '</div>';
+    });
+    document.getElementById('phSum').innerHTML = '<b>12/4 금</b> · 출고 <b>' + C.out + '</b> · AS ' + C.as + ' · 별도 ' + C.sep;
+    return h;
+  }
+  function phoneSheet() {
+    var o = byId(1046), split = !allSame(o), t = total(o);
+    var ourU = o.items.reduce(function (s, x) { return s + (ours(x.who).length || !x.who.length ? x.w : 0); }, 0);
+    var badges = seps(union(o)).map(function (s) { return kb(P[s].k); }).join('');
+    var prod = split
+      ? '<div class="kv--top"><dt>제품 · 시공</dt><dd>' + o.items.length + '개 · ' + f1(t) + '자' + (ourU < t ? '<span class="kv__sub">(우리 ' + f1(ourU) + ' · 별도 ' + f1(t - ourU) + ')</span>' : '')
+        + '<ul class="pit">' + o.items.map(function (x) { return '<li><span>' + x.p + ' · ' + f1(x.w) + '자</span><span class="pit__w">' + (x.who.length ? pills(x.who) : '<b class="kv__three"><b class="is-miss">미정</b></b>') + '</span></li>'; }).join('') + '</ul></dd></div>'
+      : '<div><dt>제품</dt><dd>' + o.items[0].p + ' 외 ' + (o.items.length - 1) + ' · ' + f1(t) + '자</dd></div>';
+    var who = union(o);
+    var three = '<span>영업<b>' + o.mg + '</b></span><span>도면<b>' + o.dr + '</b></span>' + (split ? '' : '<span>시공<b' + (who.length ? '' : ' class="is-miss"') + '>' + (who.length ? who.join(', ') : '미정') + '</b></span>');
+    return '<div class="sh__grab"></div><h3 class="sh__name">' + o.cu + badges + '</h3><p class="sh__sub">12/4 금 출고 · ' + o.ag + ' · ' + o.id + '</p>'
+      + '<dl class="kv"><div><dt>전화</dt><dd>010-0000-0000</dd><span class="kv__btn">전화 걸기</span></div>'
+      + '<div><dt>주소</dt><dd>' + o.ad + '</dd><span class="kv__btn">지도</span></div>' + prod
+      + '<div><dt>시공시간</dt><dd>' + tp(o.ti) + '</dd></div><div><dt>담당</dt><dd class="kv__three">' + three + '</dd></div></dl>'
+      + '<ol class="steps" aria-label="준비 단계"><li class="is-done">도면 중</li><li class="is-done">제작 중</li><li class="is-now" aria-current="step">제작 완료</li><li>출고 준비 완료</li><li>출발</li></ol>'
+      + '<div class="sh__foot"><span class="pri">주문 열기</span><span>출고 정보 수정</span></div>';
+  }
+
+  // ── ⑤ 숫자 ──
+  function nums() {
+    var A = compute('after'), N = compute('now'), G = grouping();
+    var D = [['2026-12-04', '금', false, A.out, A.as, A.sep, N.rem, A.rem, A.idle, N.idle], ['2026-12-05', '토', true, 4, 0, 0, 38, 38, 1, 1], ['2026-12-07', '월', false, 9, 2, 1, 12, 12, 0, 0], ['2026-12-08', '화', false, 7, 1, 0, 21, 21, 1, 1]];
+    document.getElementById('dlist').innerHTML = D.map(function (d, i) {
+      return '<div class="dl' + (i === 0 ? ' is-selected' : '') + '"><span>' + d[0] + '</span><span>(' + d[1] + ')</span>' + (d[2] ? '<span class="bdg bdg--we">주말</span>' : '')
+        + '<span class="dl__n"><span class="bdg bdg--cnt">' + d[3] + '</span>' + (d[4] ? '<span class="dot" aria-hidden="true">·</span><span class="bdg bdg--as">AS ' + d[4] + '</span>' : '')
+        + (d[5] ? '<span class="dot" aria-hidden="true">·</span><span class="bdg bdg--sep">별도 ' + d[5] + '</span>' : '') + '</span></div>';
+    }).join('');
+    document.getElementById('rlist').innerHTML = D.map(function (d) {
+      var c = d[7], lowC = !d[2] && c < 10, lowW = !d[2] && d[8] < 1, ch = sgn(d[6]) !== sgn(d[7]);
+      return '<tr class="' + (lowC || lowW ? 'al' : '') + '"><td>' + d[0] + (d[2] ? ' <span class="bdg bdg--we">주말</span>' : '') + '</td><td>'
+        + (ch ? '<span class="was was--plain">지금 ' + sgn(d[6]) + ' →</span>' : '') + ' <span class="bdg ' + (lowC ? 'bdg--dn' : 'bdg--ok') + '">자수 ' + sgn(c) + '</span> <span class="bdg ' + (lowW ? 'bdg--dn' : 'bdg--ok') + '">인원 ' + d[8] + '</span></td></tr>';
+    }).join('');
+    G.now = N;
+    var h = '';
+    G.forEach(function (g) { if (g.key.indexOf('p:') === 0 && A.pp[g.key.slice(2)].count) h += grpRow(g, A, G, 1); });
+    var sepCount = SEPN.map(function (n) { return A.pp[n].count ? n + ' ' + A.pp[n].count + '건' : ''; }).filter(Boolean).join(' · ');
+    h += '<tr class="grp grp--sep"><td><span class="t">별도 시공 이름</span><span>' + (sepCount || '없음') + '</span><span>자수 0</span></td></tr>';
+    document.getElementById('gsum').innerHTML = h;
+    document.getElementById('numRule').innerHTML = '<b>12-04 남은 자수 ' + sgn(N.rem) + '자 → ' + sgn(A.rem) + '자.</b> 품목 칸에 외주 · 협력사 이름이 든 품목 ' + f1(A.outside)
+      + '자는 누구 자수에도 안 들어가고 남은 자수에서도 안 빠져요. 사람 사이로 갈린 주문은 품목 자수가 그 품목 사람에게만 가요(처음 값 기준 윤채원 주문: 지금 두 사람 6.5자씩 → 최동욱 7.0 · 장민규 6.0). 날짜 숫자(출고 ' + A.out + ' · AS ' + A.as + ' · 별도 ' + A.sep + ')는 그대로예요.';
+  }
+
+  // ── ⑥ 이미지 ──
+  function imgHTML() {
+    var G = grouping(), C = compute('after');
+    function wtxt(names) { return names.map(function (n) { return isSep(n) ? n + '(' + KS[P[n].k] + ')' : n; }).join(', '); }
+    var h = '<h3>2026-12-04 (금) 출고 — 출고 ' + C.out + ' · AS ' + C.as + ' · 별도 ' + C.sep + '</h3><table class="im"><colgroup><col class="i-no"><col class="i-cu"><col class="i-ag"><col class="i-pr"><col class="i-sp"><col><col class="i-ti"><col class="i-dr"><col class="i-wk"><col class="i-mg"></colgroup>'
+      + '<thead><tr><th>번호</th><th>고객</th><th>대리점</th><th>제품</th><th>규격</th><th>현장주소</th><th>시공시간</th><th>도면담당자</th><th>시공자</th><th>담당자</th></tr></thead><tbody>';
+    G.forEach(function (g) {
+      if (!g.orders.length) return;
+      var t = g.key === 'miss' ? '미배정' : g.key === 'sep' ? '별도 시공 ' + g.orders.length + '건 · 건수 제외' : g.key === 'as' ? 'AS 김대현' : '시공 ' + g.key.slice(2) + ' · ' + f1(C.pp[g.key.slice(2)].units) + '자 · ' + C.pp[g.key.slice(2)].count + '건';
+      h += '<tr><td colspan="10" class="g' + (g.key === 'sep' ? ' g--sep' : '') + (g.key === 'miss' ? ' g--miss' : '') + '">' + t + '</td></tr>';
+      g.orders.forEach(function (o) {
+        var n = o.items.length, rs = n > 1 ? ' rowspan="' + n + '"' : '';
+        for (var i = 0; i < n; i++) {
+          var x = o.items[i];
+          h += '<tr>';
+          if (i === 0) h += '<td class="n"' + rs + '>' + o._no + '</td><td' + rs + '>' + o.cu + '</td><td' + rs + '>' + o.ag + '</td>';
+          h += o.as ? '<td>' + o.asText + '</td><td>AS</td>' : '<td>' + x.p + '</td><td>' + f1(x.w) + '</td>';
+          if (i === 0) h += '<td' + rs + '>' + o.ad + '</td><td' + rs + '>' + o.ti + '</td><td' + rs + '>' + o.dr + '</td>';
+          if (!(i > 0 && same(x.who, o.items[i - 1].who))) {
+            var run = 1; while (i + run < n && same(o.items[i + run].who, x.who)) run++;
+            h += '<td class="wkm"' + (run > 1 ? ' rowspan="' + run + '"' : '') + '>' + wtxt(x.who) + '</td>';
+          }
+          if (i === 0) h += '<td' + rs + '>' + o.mg + '</td>';
+          h += '</tr>';
+        }
+      });
+    });
+    return h + '</tbody></table>';
+  }
+
+  // ── 이름판 ──
+  var pop = document.getElementById('names');
+  function personLine(n, C) {
+    var p = C.pp[n];
+    if (P[n].k || P[n].as) return p.count + '건';
+    return p.count + '건 · ' + f1(p.units) + ' / ' + P[n].cap + '자';
+  }
+  function renderPanel() {
+    var o = byId(S.open.o), i = S.open.i, x = o.items[i], n = o.items.length, C = compute('after');
+    var hint, item = false, items = '';
+    if (n < 2) hint = '누르면 바로 저장돼요 · 한 명 더 누르면 함께 가요';
+    else {
+      // 그 주문의 품목 줄 — 체크한 품목에 한 번에 넣는다(첫 칸이면 비어 있거나 같던 품목이 미리 체크돼 있다)
+      var ck = S.checked, units = ck.reduce(function (s, j) { return s + o.items[j].w; }, 0);
+      item = ck.length < n;
+      hint = (ck.length === n ? '품목 ' + n + '개 모두' : '품목 ' + ck.length + '개') + ' · ' + f1(units) + '자에 넣어요';
+      items = '<div class="ichks" role="group" aria-label="넣을 품목">' + o.items.map(function (y, j) {
+        var on = ck.indexOf(j) >= 0;
+        return '<button type="button" class="ichk" role="checkbox" aria-checked="' + on + '" data-chk="' + j + '"><span class="ichk__box" aria-hidden="true">' + (on ? '✓' : '') + '</span>'
+          + '<span class="ichk__p">' + y.p + '</span><b class="ichk__w">' + f1(y.w) + '자</b><span class="ichk__who">' + (y.who.length ? y.who.join(', ') : '미정') + '</span></button>';
+      }).join('') + '</div>';
+    }
+    var title = o._no + '번 · ' + o.cu + (o.as ? ' · AS' : n > 1 ? ' · 품목 ' + n + '개' : ' · ' + x.p + ' ' + f1(x.w) + '자');
+    var list = o.as ? ['김대현'].concat(OUR) : OUR;
+    function nb(name, sep) {
+      var on = x.who.indexOf(name) >= 0, over = !sep && P[name].cap && C.pp[name].units > P[name].cap + 0.04;
+      var small = '<small' + (over ? ' class="is-over"' : '') + '>' + personLine(name, C) + '</small>';
+      return '<button type="button" class="nb' + (sep ? ' nb--sep' : '') + '"' + (sep ? '' : ' data-c="' + P[name].c + '"') + ' data-n="' + name + '" aria-pressed="' + on + '"><b>' + name + '</b>'
+        + (sep ? '<span class="nb__k">' + kb(P[name].k) + small + '</span>' : small) + '</button>';
+    }
+    pop.innerHTML = '<div class="names__top"><div><div class="names__t">' + title + '</div><div class="names__h' + (item ? ' is-item' : '') + '">' + hint + '</div></div><button type="button" class="names__x" data-act="close" aria-label="닫기">✕</button></div>' + items
+      + '<div class="names__sub is-first">' + (o.as ? 'AS 기사 · 시공자' : '우리 시공자') + ' <small>12-04 건수 · 자수</small></div><div class="names__g">' + list.map(function (m) { return nb(m, false); }).join('') + '</div>'
+      + (o.as ? '' : '<div class="names__sub names__sub--sep">별도 시공 <small>고르면 그 품목 자수가 빠져요</small></div><div class="names__g">' + SEPN.map(function (m) { return nb(m, true); }).join('') + '</div>')
+      + '<div class="names__f"><button type="button" data-act="write">직접 쓰기</button><button type="button" data-act="clear">비우기</button></div><p class="names__msg" role="status">' + S.msg + '</p>';
+  }
+  function place() {
+    if (!S.open) { pop.hidden = true; return; }
+    var host = document.getElementById(S.open.host);
+    var cell = host.querySelector('[data-wk="' + S.open.o + ':' + S.open.i + '"]');
+    if (!cell) { pop.hidden = true; return; }
+    if (pop.parentNode !== host) host.appendChild(pop);
+    pop.hidden = false;
+    var hr = host.getBoundingClientRect(), cr = cell.getBoundingClientRect();
+    var z = host.offsetWidth ? hr.width / host.offsetWidth : 1;
+    var w = pop.offsetWidth, left = (cr.left - hr.left) / z - w - 14;
+    if (left < 4) left = (cr.right - hr.left) / z + 14;
+    var top = Math.max(0, (cr.top - hr.top) / z - 24), maxTop = host.offsetHeight - pop.offsetHeight;
+    if (top > maxTop) top = Math.max(0, maxTop);
+    pop.style.left = left + 'px';
+    pop.style.top = top + 'px';
+  }
+
+  function render() {
+    var G = grouping(), C = compute('after');
+    document.getElementById('h1').innerHTML = pcTable('h1', null);
+    document.getElementById('h2').innerHTML = pcTable('h2', [1041, 1046, 1049]);
+    document.getElementById('h3').innerHTML = tabHTML();
+    document.getElementById('phList').innerHTML = phoneList();
+    document.getElementById('phSheet').innerHTML = phoneSheet();
+    nums();
+    document.getElementById('img').innerHTML = imgHTML();
+    document.getElementById('t1note').textContent = '출고 ' + C.out + ' · AS ' + C.as + ' · 별도 ' + C.sep + '. 한서윤 주문의 (외주)시스템장 줄은 행거 외주팀이라 그 품목 ' + f1(C.outside) + '자는 누구 자수에도 안 들어가요. 품목이 하나인 주문(강다은 · 배수아 · 임하준)과 AS 줄은 지금과 똑같은 한 칸이에요.';
+    document.getElementById('tryN').textContent = S.clicks;
+    if (S.open) renderPanel();
+    place();
+  }
+
+  // ── 고르기 ──
+  function openAt(host, oid, i) {
+    var o = byId(oid), x = o.items[i];
+    S.open = { host: host, o: oid, i: i };
+    S.msg = '';
+    S.replaceNext = !o.as && i > 0 && x.who.length > 0 && same(x.who, o.items[0].who);
+    S.checked = preChecked(o, i);
+    S.tabExpand = host === 'h3' && o.items.length > 1 ? oid : null;
+    render();
+  }
+  // 미리 체크: 첫 품목 칸 = 첫 품목 + 비어 있거나 첫 칸과 같던 품목(흔한 일은 누르는 횟수 그대로), 둘째부터 = 누른 품목만
+  function preChecked(o, i) {
+    if (o.as || o.items.length < 2 || i > 0) return [i];
+    var first = o.items[0].who, out = [0];
+    o.items.forEach(function (x, j) { if (j > 0 && (!x.who.length || same(x.who, first))) out.push(j); });
+    return out;
+  }
+  function close() { S.open = null; S.tabExpand = null; S.msg = ''; render(); }
+  function setChecked(o, next) { S.checked.forEach(function (j) { o.items[j].who = sortNames(next); }); }
+  function pick(name) {
+    var o = byId(S.open.o), i = S.open.i, cur = o.items[i].who, at = cur.indexOf(name), next;
+    if (at >= 0) { next = cur.slice(); next.splice(at, 1); }
+    else if (S.replaceNext) next = [name];
+    else next = cur.concat([name]);
+    S.replaceNext = false;
+    setChecked(o, next);
+    render();
+  }
+  // 체크를 더하면 그 품목에도 지금 이름이 바로 들어간다. 체크를 빼면 이름은 그대로 두고 다음 고르기에서만 빠진다.
+  function toggleCheck(j) {
+    var o = byId(S.open.o), at = S.checked.indexOf(j);
+    if (at >= 0) { if (S.checked.length > 1) S.checked.splice(at, 1); else S.msg = '품목을 하나는 골라야 해요.'; }
+    else {
+      S.checked.push(j); S.checked.sort();
+      // 누른 줄이 '위 품목과 같아서 바꿀 참'(replaceNext)이면 아직 고른 이름이 없으니 옮기지 않는다
+      var cur = o.items[S.open.i].who;
+      if (!S.replaceNext && cur.length && S.checked.indexOf(S.open.i) >= 0) o.items[j].who = cur.slice();
+    }
+    render();
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (pop.contains(t)) {
+      var nbt = t.closest('.nb'), act = t.closest('[data-act]'), chk = t.closest('[data-chk]');
+      if (nbt) { if (S.open.host === 'h2') S.clicks++; S.msg = ''; pick(nbt.getAttribute('data-n')); return; }
+      if (chk) { if (S.open.host === 'h2') S.clicks++; S.msg = ''; toggleCheck(Number(chk.getAttribute('data-chk'))); return; }
+      if (!act) return;
+      var a = act.getAttribute('data-act');
+      if (a === 'close') close();
+      else if (a === 'clear') { if (S.open.host === 'h2') S.clicks++; setChecked(byId(S.open.o), []); S.replaceNext = false; render(); }
+      else if (a === 'write') { S.msg = '목업이라 직접 쓰기는 빠졌어요. 지금 이름판과 같아요.'; render(); }
+      return;
+    }
+    var c = t.closest('[data-wk]');
+    if (c) {
+      var p = c.getAttribute('data-wk').split(':'), host = c.getAttribute('data-host'), oid = Number(p[0]), i = Number(p[1]);
+      if (S.open && S.open.host === host && S.open.o === oid && S.open.i === i) { close(); return; }
+      if (host === 'h2') S.clicks++;
+      openAt(host, oid, i);
+      return;
+    }
+    if (t.id === 'tryReset') {
+      var o = byId(1049); o.items.forEach(function (x) { x.who = []; });
+      S.clicks = 1; S.open = { host: 'h2', o: 1049, i: 0 }; S.checked = preChecked(o, 0); S.replaceNext = false; S.tabExpand = null; S.msg = ''; render(); return;
+    }
+    if (S.open) close();
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.open) close(); });
+  window.addEventListener('resize', place);
+
+  // 처음: ②의 문하린 줄 첫 칸을 한 번 누른 상태로 연다(품목 다섯이 모두 미리 체크돼 있다)
+  S.open = { host: 'h2', o: 1049, i: 0 };
+  S.checked = preChecked(byId(1049), 0);
+  render();
+})();
+</script>
+</body>
+</html>

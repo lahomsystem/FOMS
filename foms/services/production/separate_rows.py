@@ -27,6 +27,7 @@ from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY, load_
 from foms.services.orders.construction_dates import all_construction_dates
 from foms.services.production.ship_dates import SHIP_LOAD, SHIP_WISH, order_ship_dates
 from foms.services.production_read_model import fetch_production_current_run_ids
+from foms.services.shipment.item_workers import has_empty_item
 from foms.services.shipment.separate_install import SeparateView, judge, judge_order, names_hit, separate_map
 from models import SystemSetting
 
@@ -79,6 +80,10 @@ def is_outsource_sd(sd: Any, ship_kind: Any, sep_map: dict[str, str]) -> bool:
         sep_map: 별도 시공 상자 지도. 비었으면 늘 False.
     """
     if ship_kind == SHIP_LOAD or not names_hit(sd, sep_map):
+        return False
+    # 제품별 시공자(설계서 2026-12-04-per-item-installer §6.4) — 품목마다 나눈 주문에 시공자가 빈 품목이 있으면 외주 아님
+    # (합친 목록만 보면 빈 품목을 놓치고 외주로 뺄 수 있다).
+    if has_empty_item(sd):
         return False
     view = judge(sd, regional=False, loading_date=None, stage_code=None, day=None, items=[], sep_map=sep_map)
     return _outsource_view(view)

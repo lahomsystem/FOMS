@@ -24,6 +24,8 @@
       <div class="mb-3">
         <label class="form-label">시공자</label>
         <input class="form-control" name="construction_workers" autocomplete="off" placeholder="쉼표로 구분">
+        {#- 품목마다 시공자를 다르게 정한 주문은 이 칸을 잠근다(제품별 시공자 §2.3-10 답 글 그대로 — 고치는 곳은 출고표). -#}
+        <div class="form-text" data-shipment-mobile-workers-lock hidden>품목마다 다르게 정한 주문이에요. 출고표에서 고쳐 주세요</div>
       </div>
       <div class="mb-3">
         <label class="form-label">현장주소 추가 정보</label>
@@ -89,7 +91,7 @@
       var detail = card.querySelector('[data-shipment-mobile-detail]');
       syncDetailField(card, 'construction_time', payload.construction_time);
       syncDetailField(card, 'drawing_managers', payload.drawing_managers);
-      syncDetailField(card, 'construction_workers', payload.construction_workers);
+      if (payload.construction_workers) syncDetailField(card, 'construction_workers', payload.construction_workers);
       syncDetailField(card, 'site_extra', payload.site_extra);
       // 담당3이 항상 보이므로 detail 블록은 숨기지 않는다.
       if (detail) detail.hidden = false;
@@ -110,6 +112,11 @@
       form.elements.construction_time.value = trigger.dataset.constructionTime || '';
       form.elements.drawing_managers.value = trigger.dataset.drawingManagers || '';
       form.elements.construction_workers.value = trigger.dataset.constructionWorkers || '';
+      // 품목마다 다르게 정한 주문(data-item-split)은 시공자 칸을 잠그고 저장 때 보내지 않는다(제품별 시공자 §8.6).
+      var locked = trigger.dataset.itemSplit === '1';
+      form.elements.construction_workers.readOnly = locked;
+      var lockNote = form.querySelector('[data-shipment-mobile-workers-lock]');
+      if (lockNote) lockNote.hidden = !locked;
       form.elements.site_extra.value = trigger.dataset.siteExtra || '';
       setError(errorEl, '');
       bootstrap.Offcanvas.getOrCreateInstance(sheetEl).show();
@@ -132,6 +139,8 @@
         construction_workers: splitList(form.elements.construction_workers.value),
         site_extra: splitList(form.elements.site_extra.value)
       };
+      var workersLocked = form.elements.construction_workers.readOnly;
+      if (workersLocked) delete payload.construction_workers;
       setLoading(submitBtn, true);
       setError(errorEl, '');
       try {
@@ -148,7 +157,7 @@
         if (activeTrigger) {
           activeTrigger.dataset.constructionTime = payload.construction_time;
           activeTrigger.dataset.drawingManagers = payload.drawing_managers.join(', ');
-          activeTrigger.dataset.constructionWorkers = payload.construction_workers.join(', ');
+          if (!workersLocked) activeTrigger.dataset.constructionWorkers = payload.construction_workers.join(', ');
           activeTrigger.dataset.siteExtra = payload.site_extra.join('\n');
           var card = activeTrigger.closest('.erp-shipment-mobile-card');
           syncShipmentMobileDetail(card, payload);

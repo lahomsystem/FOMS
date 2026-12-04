@@ -514,6 +514,8 @@ PATH_LABELS: dict[str, str] = {
     "items.*.measurement_date": "실측일",
     "items.*.construction_date": "시공일",
     "items.*.spec_rows": "규격표",
+    # 제품별 시공자(품목 밖 서버 소유 칸 ``shipment.item_workers`` — 원장 경로는 품목 칸 꼴로 싣는다).
+    "items.*.workers": "시공자",
     # --- 평면 컬럼(AUDIT-GAP-01) ---
     # 위 ``is_regional``·``construction_type`` 과 같은 bare 키 규약이다: ``Order`` 의 typed
     # 컬럼은 structured 경로가 없어 컬럼명을 그대로 원장 ``path`` 로 싣는다. 라벨이 여기

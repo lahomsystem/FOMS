@@ -354,4 +354,95 @@
     color: var(--foms-color-danger-600, #dc2626);
   }
   .foms-ship-names__msg:empty { display: none; }
+
+  /* --- 품목 줄(제품별 시공자 — 설계서 2026-12-04-per-item-installer §8.1, 목업 ①) ---
+     그날 품목이 둘 이상인 줄(tr[data-item-lines])만 제품 줄 · 규격 줄 · 시공자 단추를 같은 높이(46px × 글자 배율)로 맞춘다 —
+     글자 크기 단추를 눌러도 줄이 맞는다. 제품 이름은 두 줄까지 보이고 넘치면 말줄임(전체 이름 = title · 세부 창). 품목 하나인 줄은
+     지금 모양 그대로. 시공자 단추(item_worker_cells.html): 위 품목과 사람이 같으면(is-cont) 사람 색만 이어져 한 칸처럼 보이고
+     이름은 첫 칸에만, 마우스를 올리면 '이 품목만 바꾸기'. 이웃 줄과 덩어리를 잇지 않는다(tablet_day_sheet.pc_card_rows). --- */
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-item-lines] > td.shipment-product-cell,
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-item-lines] > td[data-col-key="spec"],
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-item-lines] > td.shipment-worker-cell.has-iw {
+    padding-top: 4px;
+    padding-bottom: 4px;
+    vertical-align: top;
+  }
+  #shipment-dashboard-table[data-ship-card] tr[data-item-lines] .shipment-product-list,
+  #shipment-dashboard-table[data-ship-card] tr[data-item-lines] .shipment-spec-list { gap: 0 !important; }
+  #shipment-dashboard-table[data-ship-card] tr[data-item-lines] .shipment-product-line,
+  #shipment-dashboard-table[data-ship-card] tr[data-item-lines] .shipment-spec-line {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: calc(46px * var(--foms-fs, 1));
+    border-bottom: 1px dashed var(--ship-rowline);
+    overflow: hidden;
+  }
+  #shipment-dashboard-table[data-ship-card] tr[data-item-lines] .shipment-product-line:last-child,
+  #shipment-dashboard-table[data-ship-card] tr[data-item-lines] .shipment-spec-line:last-child { border-bottom: 0; }
+  #shipment-dashboard-table[data-ship-card] tr[data-item-lines] .ship-iw-pn {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    line-height: 1.3;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row > td.shipment-worker-cell.has-wk-btn.has-iw {
+    height: auto;
+    padding-left: 8px;
+    padding-right: 8px;
+    border-bottom-color: var(--ship-rowline);
+  }
+  #shipment-dashboard-table[data-ship-card] .ship-iw { display: flex; flex-direction: column; }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: calc(46px * var(--foms-fs, 1));
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ship-text);
+    font: inherit;
+    text-align: center;
+  }
+  #shipment-dashboard-table[data-ship-card] button.ship-iw__btn[data-ship-worker-cell] { cursor: pointer; }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn:not(.is-cont) { padding-top: 4px; }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn:not(.is-run) { padding-bottom: 4px; }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__blob {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn:not(.is-cont) .ship-iw__blob { border-top-left-radius: 10px; border-top-right-radius: 10px; }
+  /* 이어진 칸은 1px 겹쳐 그려 배율(80%) · 글자 크기에서 생기는 실금을 덮는다 */
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn.is-cont .ship-iw__blob { margin-top: -1px; }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn:not(.is-run) .ship-iw__blob { border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__blob > .foms-tablet-shipgrid__who { gap: 6px; }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__n { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn.is-cont .ship-iw__blob > .foms-tablet-shipgrid__who > * { visibility: hidden; }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__same {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: var(--ship-text);
+    white-space: nowrap;
+  }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn[data-ship-worker-cell]:hover,
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn[data-ship-worker-cell]:focus-visible,
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn.is-open,
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn.is-picked { box-shadow: inset 0 0 0 2px var(--ship-text); border-radius: 10px; outline: 0; }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn:hover .ship-iw__same,
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn:focus-visible .ship-iw__same,
+  #shipment-dashboard-table[data-ship-card] .ship-iw__btn.is-open .ship-iw__same { display: flex; }
 }

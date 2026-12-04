@@ -467,6 +467,12 @@
     var sh = state.structured.shipment;
     return formatConstructionWorkers(sh && typeof sh === "object" ? sh.construction_workers : []);
   }
+  // 품목마다 시공자를 다르게 정한 주문(shipment.item_workers) — 시공 담당자 칸을 잠근다(제품별 시공자 §2.3-10 · §8.6, 고치는 곳은 출고표).
+  function constructionWorkersSplit() {
+    var sh = state.structured.shipment;
+    var map = sh && typeof sh === "object" ? sh.item_workers : null;
+    return !!(map && typeof map === "object" && !Array.isArray(map) && Object.keys(map).length);
+  }
 
   function itemsList() {
     return Array.isArray(state.structured.items) ? state.structured.items : [];
@@ -604,9 +610,12 @@
       fieldKey +
       '"' +
       ph +
+      (opts.readonly ? " readonly" : "") +
       ">" +
       escapeHtml(value) +
-      "</textarea></div>"
+      "</textarea>" +
+      (opts.note ? '<span class="foms-tmf__flabel" data-tmf-note>' + escapeHtml(opts.note) + "</span>" : "") +
+      "</div>"
     );
   }
 
@@ -1133,6 +1142,8 @@
         full: true,
         rows: 2,
         placeholder: "예: 홍길동, 김철수",
+        readonly: constructionWorkersSplit(),
+        note: constructionWorkersSplit() ? "품목마다 다르게 정한 주문이에요. 출고표에서 고쳐 주세요" : "",
       }) +
       "</div></details>"
     );

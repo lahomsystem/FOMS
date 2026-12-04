@@ -80,7 +80,7 @@
     <a class="ship-ph-btn" href="{{ _p.edit_href }}">주문 수정</a>
     {%- endif %}
     {%- if _edit %}
-    <button type="button" class="ship-ph-btn" data-shipment-mobile-edit-trigger data-order-id="{{ order.id }}" data-construction-time="{{ _p.time }}" data-drawing-managers="{{ _p.drawing_managers|join(', ') }}" data-construction-workers="{{ _p.workers|join(', ') }}" data-site-extra="{{ _p.site_extra|join('\n') }}">출고 정보 수정</button>
+    <button type="button" class="ship-ph-btn" data-shipment-mobile-edit-trigger data-order-id="{{ order.id }}" data-construction-time="{{ _p.time }}" data-drawing-managers="{{ _p.drawing_managers|join(', ') }}" data-construction-workers="{{ _p.workers|join(', ') }}" data-site-extra="{{ _p.site_extra|join('\n') }}"{% if ((order.structured_data or {}).get('shipment') or {}).get('item_workers') %} data-item-split="1"{% endif %}>출고 정보 수정</button>
     {%- endif %}
   </div>
 </div>

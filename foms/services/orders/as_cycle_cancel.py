@@ -51,6 +51,7 @@ from foms.services.orders.as_drawing import current_round as current_drawing_rou
 from foms.services.orders.as_log import append_system_log, current_reception_entry
 from foms.services.orders.as_schedule_link import clear_link
 from foms.services.orders.revision import MutationResult
+from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, normalize_item_workers
 from models import Order
 
 EVENT_AS_CANCELLED = "AS_CANCELLED"
@@ -159,16 +160,24 @@ def _restore_sales_delivery(shipment: Dict[str, Any], cycle: Dict[str, Any],
 
 
 def _restore_overwritten(sd: Dict[str, Any], order: Order, prior: Optional[Dict[str, Any]]) -> None:
-    """접수가 덮은 시공자 칸 · 상차일을 되돌린다 — 접수 뒤에 누가 다시 고쳤으면(덮은 값과 다르면) 건드리지 않는다."""
+    """접수가 덮은 시공자 칸 · 상차일을 되돌린다 — 접수 뒤에 누가 다시 고쳤으면(덮은 값과 다르면) 건드리지 않는다.
+
+    품목마다 나눈 주문이었으면 품목 칸도 같이 되돌린다 — 시공자 칸 · 품목 칸이 둘 다 덮은 값 그대로일 때만(제품별 시공자 §5.4).
+    """
     if prior is None:
         return
     shipment = sd.setdefault("shipment", {})
     workers = prior.get("construction_workers")
-    if isinstance(workers, dict) and shipment.get("construction_workers") == workers.get("after"):
+    split = prior.get(ITEM_WORKERS_KEY) if isinstance(prior.get(ITEM_WORKERS_KEY), dict) else None
+    untouched_items = split is None or not shipment.get(ITEM_WORKERS_KEY)
+    if isinstance(workers, dict) and shipment.get("construction_workers") == workers.get("after") and untouched_items:
         if workers.get("before") is None:
             shipment.pop("construction_workers", None)
         else:
             shipment["construction_workers"] = copy.deepcopy(workers["before"])
+        if split is not None and isinstance(split.get("before"), dict):
+            shipment[ITEM_WORKERS_KEY] = copy.deepcopy(split["before"])
+            normalize_item_workers(sd)  # 그사이 품목이 바뀌었으면(취소 · 삭제) 품목 칸 · 합친 목록을 맞춘다.
     shipping = prior.get("shipping_scheduled_date")
     if isinstance(shipping, dict) and str(order.shipping_scheduled_date or "") == str(shipping.get("after") or ""):
         order.shipping_scheduled_date = shipping.get("before") or None

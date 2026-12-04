@@ -17,12 +17,14 @@ from foms.services.orders.schedule_row_kind import (
     is_as_status,
     row_kind,
 )
+from foms.services.shipment.item_workers import day_item_names, row_names
 from foms.services.shipment.separate_install import judge_order
 from foms.services.shipment_dashboard_helpers import (
     extract_all_construction_dates,
     extract_as_visit_dates,
     _normalize_worker_name,
     order_spec_units,
+    visible_items_for_dates,
 )
 
 logger = logging.getLogger(__name__)
@@ -113,11 +115,9 @@ def compute_shipment_panel_aggregates(panel_orders, range_start, range_end, work
                 # 별도 줄 — 우리 시공팀이 안 간다(지방 상차 줄의 우리 이름도 인원에 안 센다). 자수도 안 뺀다.
                 continue
 
-            shipment = {}
-            if order.structured_data and isinstance(order.structured_data, dict):  # type: ignore
-                shipment = (order.structured_data.get('shipment') or {})
-            workers = shipment.get('construction_workers') or []
-            for w in workers:
+            # 남은 인원에서 빼는 사람 = 그날 품목에 든 설정 시공자(제품별 시공자 §6.2 — 품목마다 날이 다르면 그날 안 가는 사람은
+            # 빼지 않는다). 품목 칸이 없는 주문은 주문 목록 그대로다.
+            for w in day_worker_names(order, key, view):
                 name_key = _normalize_worker_name(w)
                 if not name_key:
                     continue
@@ -141,6 +141,23 @@ def _separate_view(order, day, separate_map):
     if separate_map is None:
         return None
     return judge_order(order, day, separate_map)
+
+
+def day_worker_names(order, day, view):
+    """그날 품목에 든 시공자 이름(제품별 시공자 §6.2) — 판정이 있으면 그 줄 이름, 없으면 그날 품목을 여기서 읽는다(쿼리 0).
+
+    Args:
+        order: 주문(이미 읽은 칸만).
+        day: 'YYYY-MM-DD'.
+        view: 그날 판정(``SeparateView``) 또는 None.
+
+    Returns:
+        이름 목록(글자 그대로).
+    """
+    if view is not None and view.names is not None:
+        return list(view.names)
+    sd = order.structured_data if isinstance(getattr(order, 'structured_data', None), dict) else {}
+    return row_names(sd, day_item_names(sd, visible_items_for_dates(order, day), None))
 
 
 def our_spec_units(order, day, view):

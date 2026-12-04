@@ -265,7 +265,7 @@
      */
     function groupLabel(tr) {
         var parts = [];
-        ['.shipment-grp-team', '.shipment-grp-sum', '.shipment-grp-count', '.shipment-grp-remain']
+        ['.shipment-grp-team', '.shipment-grp-sum', '.shipment-grp-count', '.shipment-grp-other', '.shipment-grp-remain']
             .forEach(function (sel) {
                 Array.prototype.forEach.call(tr.querySelectorAll(sel), function (el) {
                     var t = (el.textContent || '').replace(/\s+/g, ' ').trim();
@@ -294,10 +294,28 @@
             construction_time: cellLines(tr.querySelector('td[data-label="시공시간"]')),
             drawing_managers: cellLines(tr.querySelector('td[data-label="도면담당자"]')),
             construction_workers: cellLines(workerTd),
+            // 품목마다 사람이 갈린 주문(제품별 시공자 §8.8) — 품목마다 시공자 글(별도 종류는 글로, 빈 품목은 빈칸). 그 밖 null.
+            item_workers: itemWorkers(workerTd),
             worker_bg_color: workerTd ? (workerTd.getAttribute('data-worker-bg-color') || '') : '',
             worker_text_color: workerTd ? (workerTd.getAttribute('data-worker-text-color') || '') : '',
             manager: cellLines(tr.querySelector('td[data-label="담당자"]'))
         };
+    }
+
+    /**
+     * 품목마다 시공자 글(시공자 칸 data-ship-img-items — 사람이 갈린 주문만). 없거나 못 읽으면 null.
+     * @param {HTMLTableCellElement|null} td
+     * @returns {Array<string>|null}
+     */
+    function itemWorkers(td) {
+        var raw = td ? td.getAttribute('data-ship-img-items') : '';
+        if (!raw) return null;
+        try {
+            var list = JSON.parse(raw);
+            return Array.isArray(list) && list.length > 1 ? list.map(function (t) { return String(t || ''); }) : null;
+        } catch (e) {
+            return null;
+        }
     }
 
     /**
@@ -551,28 +569,45 @@
                 return;
             }
             dataNo += 1;
-
-            var tr = doc.createElement('tr');
-            COLUMNS.forEach(function (c, idx) {
-                var td = doc.createElement('td');
-                styleBodyCell(td, idx, c);
-                if (c.key === 'no') {
-                    td.textContent = String(dataNo);
-                    td.style.fontWeight = '700';
-                } else if (c.key === 'customer') {
-                    fillCustomerCell(doc, td, item);
-                } else if (c.key === 'product') {
-                    fillProductCell(doc, td, item.product || []);
-                } else {
-                    fillLinesCell(doc, td, item[c.key] || []);
-                }
-                if (c.key === 'construction_workers') {
-                    if (item.worker_bg_color) td.style.backgroundColor = item.worker_bg_color;
-                    if (item.worker_text_color) td.style.color = item.worker_text_color;
-                }
-                tr.appendChild(td);
-            });
-            tbody.appendChild(tr);
+            // 품목마다 사람이 갈린 주문(제품별 시공자 §8.8 · 목업 ⑥) — 품목마다 줄을 나누고 나머지 칸은 합친다.
+            // 같은 사람이 이어진 품목은 시공자 칸을 한 칸으로 합친다. 제품 · 규격 줄 수가 품목 수와 다르면 지금처럼 한 줄.
+            var split = item.item_workers && (item.product || []).length === item.item_workers.length &&
+                (item.spec || []).length === item.item_workers.length ? item.item_workers : null;
+            var lines = split ? split.length : 1;
+            for (var k = 0; k < lines; k++) {
+                var tr = doc.createElement('tr');
+                COLUMNS.forEach(function (c, idx) {
+                    var perItem = split && (c.key === 'product' || c.key === 'spec' || c.key === 'construction_workers');
+                    if (split && !perItem && k > 0) return;
+                    if (split && c.key === 'construction_workers' && k > 0 && split[k] === split[k - 1]) return;
+                    var td = doc.createElement('td');
+                    styleBodyCell(td, idx, c);
+                    if (split && !perItem) td.rowSpan = lines;
+                    if (c.key === 'no') {
+                        td.textContent = String(dataNo);
+                        td.style.fontWeight = '700';
+                    } else if (c.key === 'customer') {
+                        fillCustomerCell(doc, td, item);
+                    } else if (split && c.key === 'construction_workers') {
+                        var run = 1;
+                        while (k + run < lines && split[k + run] === split[k]) run += 1;
+                        if (run > 1) td.rowSpan = run;
+                        fillLinesCell(doc, td, split[k] ? [split[k]] : []);
+                    } else if (split) {
+                        fillLinesCell(doc, td, [(item[c.key] || [])[k] || '']);
+                    } else if (c.key === 'product') {
+                        fillProductCell(doc, td, item.product || []);
+                    } else {
+                        fillLinesCell(doc, td, item[c.key] || []);
+                    }
+                    if (c.key === 'construction_workers' && !split) {
+                        if (item.worker_bg_color) td.style.backgroundColor = item.worker_bg_color;
+                        if (item.worker_text_color) td.style.color = item.worker_text_color;
+                    }
+                    tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+            }
         });
         table.appendChild(tbody);
 
