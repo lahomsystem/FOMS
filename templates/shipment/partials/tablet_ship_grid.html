@@ -25,6 +25,10 @@
 {% from 'shipment/partials/shipment_change_macros.html' import render_shipment_change_badge %}
 {# 별도 시공 표시 — PC 표와 같은 매크로 · 같은 묶음(맨 끝 '별도 시공' 카드, 설계서 2026-12-03-separate-install-count §8.1). #}
 {% from 'shipment/partials/separate_marks.html' import sep_marks, sep_item_note %}
+{# 제품별 시공자(설계서 2026-12-04-per-item-installer §8.3) — 지금처럼 품목은 '외 n' 한 줄. 사람이 갈린 주문(빈 품목이 있는 주문 포함)만
+   제품 · 규격 · 시공자 칸을 그날 품목 줄로 펼친다(tr 하나 안에서 쌓는다 — 줄 누름 세부 창 · 줄 id 약속 그대로). 한 줄로 접힌
+   주문(품목 여럿 · 같은 사람)은 시공자 칸에 품목 자료(data-items)만 싣고, 칸을 누르면 ship-item-workers.js 가 그 자리에서 펼친다. #}
+{% from 'shipment/partials/item_worker_cells.html' import iw_attrs, iw_stack %}
 {%- macro _ship_cols() -%}
 <colgroup>
   <col class="foms-tablet-shipgrid__col-no"><col class="foms-tablet-shipgrid__col-agency"><col class="foms-tablet-shipgrid__col-product">
@@ -55,7 +59,9 @@
   {# 밀도 토글(foms_density_target) 대상 id — 카드 묶음 전체에 data-foms-density 가 붙는다. #}
   <div id="foms-tablet-ship-grid" class="foms-tablet-shipgrid__list">
     {% for g in _sheet.groups %}
-    {% if g.unassigned %}<div class="foms-tablet-shipgrid__lbl">{% if g.as_unassigned %}AS · {% endif %}시공자 없음 {{ g.rows|length }}건</div>{% endif %}
+    {#- '시공자 없음 3건 · 1건은 박성호 묶음에'(제품별 시공자 §8.7 · 승인 때 답) — 빈 품목이 있어 사람 묶음에 선 주문도 센다. -#}
+    {% set _ew = (g.elsewhere if g.elsewhere is defined and g.elsewhere and not g.as_unassigned else []) %}
+    {% if g.unassigned %}<div class="foms-tablet-shipgrid__lbl">{% if g.as_unassigned %}AS · {% endif %}시공자 없음 {{ g.rows|length + (_ew|sum(attribute='count')) }}건{% for e in _ew %} · {{ e.count }}건은 {{ e.name or ('별도 시공' if e.separate else '시공자 없음') }} 묶음에{% endfor %}</div>{% endif %}
     {% if g.separate %}<div class="foms-tablet-shipgrid__lbl foms-tablet-shipgrid__lbl--sep">별도 시공 {{ g.rows|length }}건 · 건수 제외 · 합계 {{ '%.1f'|format(g.units or 0) }}자</div>{% endif %}
     <table class="foms-tablet-shipgrid foms-tablet-shipgrid__card{% if g.unassigned %} foms-tablet-shipgrid__card--miss{% endif %}{% if g.separate %} foms-tablet-shipgrid__card--sep{% endif %}">
       {{ _ship_cols() }}
@@ -77,16 +83,24 @@
       {%- set next_sig = (loop.nextitem.workers|map(attribute='name')|join('|') ~ ('#' if loop.nextitem.marks else '')) if not loop.last else None %}
       {%- set blob_cls = ('' if (prev_sig == sig and not row.marks) else ' is-top') ~ ('' if (next_sig == sig and not row.marks) else ' is-bottom') %}
       {%- set _sepv = r.shipment_separate if r.shipment_separate is defined else none %}
-      {%- set _marks = sep_marks(_sepv, item_note=false) %}
-      <tr id="shipment-tgrid-row-{{ r.id }}" class="erp-main-row foms-tablet-shipgrid__row{% if _marks %} has-sep-marks{% endif %}" data-order-id="{{ r.id }}"
+      {%- set _il = row.item_lines if (row.item_lines is defined and row.item_lines) else none %}
+      {%- set _il_multi = (_il is not none) and _il.lines|length > 1 %}
+      {%- set _il_open = _il_multi and _il.split %}
+      {%- set _marks = sep_marks(_sepv, item_note=false, badges=not _il_open) %}
+      <tr id="shipment-tgrid-row-{{ r.id }}" class="erp-main-row foms-tablet-shipgrid__row{% if _marks and not _il_open %} has-sep-marks{% endif %}{% if _il_open %} is-items{% endif %}" data-order-id="{{ r.id }}"
         data-foms-sheet-url="{{ url_for('erp_shipment_page.erp_shipment_tablet_sheet', order_id=r.id) }}">
         <td class="foms-tablet-shipgrid__no">{{ row.no }}</td>
         <td class="foms-tablet-shipgrid__agency">{% if row.is_as %}<span class="foms-tablet-shipgrid__as">AS</span>{% else %}{{ r.orderer_name or '-' }}{% endif %}</td>
+        {%- if _il_open %}
+        <td class="foms-tablet-shipgrid__product">{% for ln in _il.lines %}<div class="ship-iw-line">{{ ln.name }}</div>{% endfor %}{{ sep_item_note(_sepv, ' foms-tablet-shipgrid__flag') }}</td>
+        <td class="foms-tablet-shipgrid__spec">{% for ln in _il.lines %}<div class="ship-iw-line">{{ '%.1f'|format(ln.units) if ln.units else '-' }}</div>{% endfor %}</td>
+        {%- else %}
         <td class="foms-tablet-shipgrid__product">{{ product_text }}{{ sep_item_note(_sepv, ' foms-tablet-shipgrid__flag') }}</td>
         <td class="foms-tablet-shipgrid__spec">
           {%- if row.is_as %}<span class="foms-tablet-shipgrid__as-head">{{ as_head.split('\n')[0] if as_head else '-' }}</span>
           {%- elif row.units %}{{ '%.1f'|format(row.units) }}{% else %}-{% endif -%}
         </td>
+        {%- endif %}
         <td class="foms-tablet-shipgrid__addr">{{ r.address or '-' }}</td>
         <td class="foms-tablet-shipgrid__customer">
           <span class="foms-tablet-shipgrid__customer-name">{{ r.customer_name or '-' }}</span>
@@ -100,14 +114,19 @@
         </td>
         <td class="foms-tablet-shipgrid__time">{% if time_text %}{{ time_text }}{% elif plan_time %}<span class="foms-tablet-shipgrid__dim">{{ plan_time }}</span>{% endif %}</td>
         <td class="foms-tablet-shipgrid__sales">{{ (r|manager_label) or '' }}</td>
-        <td class="foms-tablet-shipgrid__worker">
+        <td class="foms-tablet-shipgrid__worker"
+          {%- if _il_multi and _can_assign %} {{ iw_attrs(_il, r, row.no, ((r.orderer_name or '') ~ ' · 품목 ' ~ (_il.lines|length) ~ '개')) }}{% endif %}>
+          {%- if _il_open %}
+          {{ iw_stack(_il, _can_assign, _sepv, '위와 같음 · 이 품목만 바꾸기') }}
+          {%- if _marks %}<span class="shipment-wk-marks ship-iw__marks">{{ _marks }}</span>{% endif %}
+          {%- else %}
           {%- set _names = row.workers|map(attribute='name')|list %}
           {%- if _can_assign %}
           <button type="button" class="foms-tablet-shipgrid__wbtn{{ blob_cls }}{% if not row.workers %} is-empty{% endif %}" data-ship-worker-cell
             data-order-id="{{ r.id }}" data-version="{{ r.mutation_version if r.mutation_version is not none else '' }}"
             data-units="{{ '%.1f'|format(row.units) }}" data-is-as="{{ '1' if row.is_as else '0' }}" data-no="{{ row.no }}"
             data-label="{{ r.orderer_name or ('AS' if row.is_as else '') }} · {{ product_text }}"
-            data-workers='{{ _names|tojson }}' aria-label="시공자 고르기{% if _names %} — 지금 {{ _names|join(', ') }}{% endif %}">
+            data-workers='{{ _names|tojson }}'{% if _il and _il.per_item and _il.lines|length == 1 and _il.lines[0].ref %} data-item-ref="{{ _il.lines[0].ref }}"{% endif %} aria-label="시공자 고르기{% if _names %} — 지금 {{ _names|join(', ') }}{% endif %}">
           {%- else %}
           <span class="foms-tablet-shipgrid__wbtn{{ blob_cls }}{% if not row.workers %} is-empty{% endif %}">
           {%- endif %}
@@ -115,6 +134,7 @@
             {%- else %}{% for w in row.workers[:2] %}<span class="foms-tablet-shipgrid__who{% if _sepv and w.name in _sepv.unknown_names %} is-unknown{% endif %}" data-ship-color="{{ w.color_index }}">{{ w.name }}{% if loop.last and row.workers|length > 2 %} 외 {{ row.workers|length - 2 }}{% endif %}</span>{% endfor %}{% endif -%}
             {%- if _marks %}<span class="shipment-wk-marks">{{ _marks }}</span>{% endif -%}
           {%- if _can_assign %}</button>{% else %}</span>{% endif -%}
+          {%- endif %}
         </td>
       </tr>
       {% endfor %}

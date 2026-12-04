@@ -22,14 +22,16 @@ DB 를 건드리지 않는 순수 함수. 라우트가 이미 정렬 · 로드�
 - 제품별 시공자(설계서 2026-12-04-per-item-installer §6.2 · §7 8 · 9번 줄) — 판정이 붙은 줄은 이름을 **그날 품목에서** 읽는다
   (``view.names``). 묶음 열쇠 = 그날 품목 첫 우리 이름(우리 이름이 없으면 '시공자 없음'), 사람별 자수 = 품목 몫의 합
   (``view.shares`` — 답 2 "똑같이 나누기"), 사람별 건수 = 그날 품목 어디에든 이름이 든 주문 수(답 8). 품목 칸이 없는 주문은
-  지금과 같은 값이 나온다. 다음 단계 화면이 쓸 값도 싣는다: ``unassigned_orders``('시공자 없음' = 이름 없는 주문 + 빈 품목이
-  있는 주문, §2.3-4) · 묶음마다 ``elsewhere``("1건은 ○○ 묶음에" — 그 사람 이름이 든 줄이 다른 묶음에 선 수).
+  지금과 같은 값이 나온다. 화면(② 단계)이 읽는 값: ``unassigned_orders``('시공자 없음' = 이름 없는 주문 + 빈 품목이
+  있는 주문, §2.3-4 — 위 줄 알약 · 틈 줄 · 태블릿 묶음 글) · 묶음마다 ``elsewhere``("1건은 ○○ 묶음에" — 그 사람 이름이 든 줄이
+  다른 묶음에 선 수) · 줄마다 ``item_lines``(품목 줄 칸 자료 — ``item_lines.build_item_lines``).
 """
 from __future__ import annotations
 
 from typing import Any
 
 from foms.services.orders.schedule_row_kind import row_as_visit_too, row_is_as
+from foms.services.shipment.item_lines import build_item_lines
 from foms.services.shipment_dashboard_helpers import (
     _normalize_worker_name,
     visible_spec_units,
@@ -99,6 +101,7 @@ def _prepare_entry(order: Any, separate: bool) -> tuple[dict, str]:
     is_sep = bool(view is not None and view.separate and not as_row)
     entry = {
         'order': order,
+        'view': view,
         'is_as': as_row,
         'as_visit_too': row_as_visit_too(order),
         'units': units,
@@ -173,6 +176,7 @@ def build_tablet_day_sheet(
     Returns:
         {'groups': [{'key', 'unassigned', 'color_index', 'rows': [
                         {'order', 'no', 'is_as', 'as_visit_too', 'units', 'workers': [{'name', 'color_index'}]}]}],
+        (``separate=True`` 면 줄마다 ``'item_lines'``(품목 줄 자료 — ``item_lines.build_item_lines``, AS 줄 None) · ``'marks'`` 가 더 붙는다)
          'people': [{'name', 'count', 'units', 'capacity', 'over', 'off',
                      'color_index', 'in_settings', 'as_tech', 'sep'}],
          'total': 줄 수, 'unassigned': 시공자 없는 줄 수, 'unassigned_orders': '시공자 없음' 주문 수(§2.3-4),
@@ -277,8 +281,13 @@ def build_tablet_day_sheet(
                 ],
             })
             if separate:
-                # 시공자 칸에 별도 표시가 붙는 줄 — 태블릿 표의 사람 색 덩어리를 이웃과 잇지 않는다(PC 카드와 같은 규칙).
-                out_rows[-1]['marks'] = _has_marks(e['order'])
+                # 품목 줄 자료(제품별 시공자 §8.1 · §8.3 — AS 줄은 지금처럼 한 칸, §2.3-9). 품목마다 사람이 갈린 줄과 시공자 칸에
+                # 별도 표시가 붙는 줄은 태블릿 표의 사람 색 덩어리를 이웃과 잇지 않는다(PC 카드와 같은 규칙).
+                items = None if e['is_as'] else build_item_lines(
+                    e['order'], e['view'], lambda n: color_by_norm.get(_normalize_worker_name(n)),
+                    lambda n: (sep_people.get(_normalize_worker_name(n)) or ('', ''))[1])
+                out_rows[-1]['item_lines'] = items
+                out_rows[-1]['marks'] = _has_marks(e['order']) or bool(items and items['split'])
         if key_norm == SEPARATE_GROUP_KEY:
             # 맨 끝 '별도 시공' 묶음 — 건수 · 잔여 · '배정 필요' 없이 합계 자수만(설계서 §8.1).
             groups.append({'key': '', 'unassigned': False, 'as_unassigned': False, 'color_index': None,
@@ -330,7 +339,7 @@ def build_tablet_day_sheet(
         'total': len(prepared),
         'unassigned': unassigned,
         # '시공자 없음' 주문 수(§2.3-4 · §8.7) = 이름 없는 줄(지금 값) + 이름이 든 묶음에 섰지만 빈 품목이 있는 시공 줄(주문마다 한 번).
-        # 다음 단계(②)에서 위 줄 알약 · 틈 줄 · 태블릿 묶음 글이 ``unassigned`` 대신 읽는다. 품목 칸이 없는 지금 자료는 같은 값이다.
+        # 위 줄 알약이 ``unassigned`` 대신 읽는다(틈 줄 · 태블릿 묶음 글은 묶음 줄 수 + ``unassigned_elsewhere``).
         'unassigned_orders': unassigned + sum(1 for e, key in keyed if e['empty_items'] and key not in ('', SEPARATE_GROUP_KEY)),
         'unassigned_elsewhere': elsewhere.get('', []) if separate else [],
     }
@@ -347,15 +356,18 @@ def pc_card_rows(sheet: dict | None) -> list:
 
     Returns:
         Order 목록(묶음 순서). 각 Order 에 ``pc_card`` dict 가 붙는다:
-        {'no', 'first', 'last', 'miss', 'as_miss', 'count', 'workers', 'units', 'is_as', 'blob_top', 'blob_bottom'}.
+        {'no', 'first', 'last', 'miss', 'as_miss', 'count', 'workers', 'units', 'is_as', 'item_lines', 'elsewhere',
+        'blob_top', 'blob_bottom'}. ``item_lines`` = 품목 줄 자료(``item_lines.build_item_lines`` — 출고 화면만, AS 줄 None),
+        ``elsewhere`` = 시공 줄 미배정 묶음의 "k건은 ○○ 묶음에" 자료(그 밖 None).
         blob_top · blob_bottom = 같은 카드에서 시공자 구성이 같은 이웃 줄과 사람 색 덩어리를 잇는지.
         별도 시공 묶음 줄에는 ``'sep': True`` · ``'sep_units'``(묶음 자수 합)가 더 붙는다. 시공자 칸에 별도 표시
-        (종류 배지 · 상차 표 · '품목 표시 필요' · '설정에 없는 이름')가 있는 줄은 이웃과 덩어리를 잇지 않는다.
+        (종류 배지 · 상차 표 · '품목 나누기 필요' · '설정에 없는 이름')가 있는 줄 · 품목 줄로 나뉘는 줄은 이웃과 덩어리를 잇지 않는다.
     """
     out: list = []
     for group in (sheet or {}).get('groups') or []:
         rows = group.get('rows') or []
-        sigs = ['|'.join(w['name'] for w in row['workers']) + ('#' if _has_marks(row['order']) else '')
+        # 별도 표시가 붙는 줄 · 품목 줄로 나뉘는 줄(품목 둘 이상 — 제품별 시공자 §8.1)은 이웃과 덩어리를 잇지 않는다.
+        sigs = ['|'.join(w['name'] for w in row['workers']) + ('#' if _has_marks(row['order']) or _multi(row) else '')
                 for row in rows]
         last = len(rows) - 1
         for i, row in enumerate(rows):
@@ -370,6 +382,9 @@ def pc_card_rows(sheet: dict | None) -> list:
                 'workers': row['workers'],
                 'units': row['units'],
                 'is_as': row['is_as'],
+                'item_lines': row.get('item_lines'),
+                # '시공자 없음' 틈 줄 "· 1건은 ○○ 묶음에"(제품별 시공자 §8.7) — 시공 줄 미배정 묶음에만.
+                'elsewhere': group.get('elsewhere') if group.get('unassigned') and not group.get('as_unassigned') else None,
                 'blob_top': i == 0 or sigs[i - 1] != sigs[i] or sigs[i].endswith('#'),
                 'blob_bottom': i == last or sigs[i + 1] != sigs[i] or sigs[i].endswith('#'),
             }
@@ -378,6 +393,12 @@ def pc_card_rows(sheet: dict | None) -> list:
                 order.pc_card['sep_units'] = group.get('units') or 0.0
             out.append(order)
     return out
+
+
+def _multi(row: dict) -> bool:
+    """PC 표에서 품목 줄로 나뉘는 줄인가(그날 품목이 둘 이상인 시공 줄 — 제품별 시공자 §8.1)."""
+    items = row.get('item_lines')
+    return bool(items and len(items['lines']) > 1)
 
 
 def _has_marks(order: Any) -> bool:

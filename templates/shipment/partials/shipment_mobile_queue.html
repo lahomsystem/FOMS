@@ -112,7 +112,7 @@
             data-construction-time="{{ meta.construction_time or '' }}"
             data-drawing-managers="{{ drawing_text }}"
             data-construction-workers="{{ construction_text }}"
-            data-site-extra="{{ (meta.site_extra or [])|join('\n') }}">
+            data-site-extra="{{ (meta.site_extra or [])|join('\n') }}"{% if o.structured_data is defined and ((o.structured_data or {}).get('shipment') or {}).get('item_workers') %} data-item-split="1"{% endif %}>
             출고 정보 수정
           </button>
           {% if meta.recommendation_link %}

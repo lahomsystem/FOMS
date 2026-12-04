@@ -1,12 +1,10 @@
-"""별도 시공 품목 표시 저장(설계서 docs/specs/2026-12-03-separate-install-count_SPEC.md ③ 단계 · §6 안 A · §11).
+"""별도 시공 품목 표시(``separate_items``) — 제품별 시공자 ② 단계 뒤(설계서 docs/specs/2026-12-04-per-item-installer_SPEC.md §5.3 ·
+§8.4 · 답 1 "없애기").
 
-저장 모양 ``structured_data.shipment.separate_items = ["<품목 uid>", …]`` — 시공자 저장과 같은 길(/api/erp/shipment/update/<id>).
-
-- 정규화: 이 주문에 있고 취소 안 된 품목 uid 만 · 중복 빼기 · 최대 50 · uid 없는 옛 품목은 ``idx:<자리>`` 로 받아 uid 를 새로 단다
-  (``item_construction_done.apply_done_marks`` 와 같은 참조 규칙 — uid 가 있는 품목을 idx 로 가리키면 버린다).
-- 권한 · 버전 · 감사는 이 API 의 지금 것 그대로: 영업팀 · 시공팀 403, If-Match 가 낡으면 409, 감사 머리(SHIPMENT_UPDATED)에 칸 이름.
-- ERP 주문 폼 저장(PUT)이 옛 shipment 사본으로 표시를 되돌리지 않는다(서버 소유 칸 — 대조군: 보호를 빼면 되돌아간다).
-- 저장하면 출고 화면이 다시 셈한다: '품목 표시 필요'가 사라지고 남은 자수가 바뀌고, 그날 품목을 전부 켜면 별도 묶음으로 옮긴다.
+어제(2026-12-03 별도 시공 ③ 단계) 세부 창 [별도 시공] 켜기가 쓰던 ``structured_data.shipment.separate_items`` 는:
+- 저장 API 가 더 받지 않는다 — 캐시에 남은 옛 화면이 보내도 버린다(받는 칸 목록에서 뺐다).
+- 이미 저장된 표시는 서버 소유 칸으로 남는다 — ERP 주문 폼 저장(PUT)이 옛 shipment 사본으로 되돌리지 않는다(대조군: 보호를 빼면 되돌아간다).
+- 그 표시는 그 품목에 별도 이름이 든 것으로 옮겨 읽는다(§5.2 읽기 규칙 3) — 출고 화면 셈이 어제와 같다.
 """
 from __future__ import annotations
 
@@ -15,6 +13,7 @@ import itertools
 import re
 
 import pytest
+from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import generate_password_hash
 
 from db import db_session
@@ -22,13 +21,12 @@ from foms.api import erp_orders_structured
 from foms.services.common import dashboard_cache as dc
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
-from foms.services.shipment.writer import ALLOWED_SETTINGS_KEYS, SEPARATE_ITEMS_MAX, apply_shipment_settings
-from models import Order, OrderEvent, OrderScheduleDate, SecurityLog, SystemSetting, User
+from foms.services.shipment.writer import ALLOWED_SETTINGS_KEYS, apply_shipment_settings
+from models import Order, OrderScheduleDate, SystemSetting, User
 
 _seq = itertools.count(1)
 UID_OUR = "00000000-0000-4000-8000-0000000000a1"
 UID_SEP = "00000000-0000-4000-8000-0000000000b2"
-UID_GONE = "00000000-0000-4000-8000-0000000000c3"
 SETTINGS = {
     "construction_workers": [{"name": "가짜우리A", "capacity": 20, "off_dates": []}],
     "separate_installers": [{"name": "가짜행거외주", "kind": "outsource"}],
@@ -106,72 +104,29 @@ def _marks(oid: int) -> list:
     return (db_session.get(Order, oid).structured_data.get("shipment") or {}).get("separate_items")
 
 
-# ── 정규화(순수) ────────────────────────────────────────────────────────────────
-
-def test_normalize_keeps_live_items_dedups_and_gives_uid_to_old_items() -> None:
-    cancelled = _item("900", UID_GONE, cancel={"reason": "customer_change"})
-    sd = {"items": [_item("2700", UID_OUR), cancelled, _item("2100"), _item("1500", UID_SEP)], "shipment": {"construction_time": "오전"}}
-    out = apply_shipment_settings(sd, {"separate_items": [UID_SEP, UID_SEP, UID_GONE, "idx:2", "모르는값", "idx:9", 7, UID_OUR]})
-    new_uid = out["items"][2]["uid"]
-    assert len(new_uid) == 36 and new_uid not in (UID_OUR, UID_SEP, UID_GONE)
-    assert out["shipment"]["separate_items"] == [UID_SEP, new_uid, UID_OUR]  # 보낸 차례 · 취소 · 모르는 참조 버림
-    assert out["shipment"]["construction_time"] == "오전"  # 다른 칸은 그대로
-    assert "uid" not in sd["items"][2] and "separate_items" not in sd["shipment"]  # 원본은 안 바뀐다(deepcopy)
-    # uid 가 있는 품목을 자리로 가리키면 버린다(선례와 같은 참조 규칙 — 자리가 밀린 옛 화면이 엉뚱한 품목을 켜지 않게)
-    assert apply_shipment_settings(sd, {"separate_items": ["idx:0"]})["shipment"]["separate_items"] == []
-
-
-def test_normalize_empty_list_clears_missing_key_keeps_and_caps_at_max() -> None:
-    sd = {"items": [_item("2700", UID_OUR)], "shipment": {"separate_items": [UID_OUR]}}
-    assert apply_shipment_settings(sd, {"construction_time": "오후"})["shipment"]["separate_items"] == [UID_OUR]
-    assert apply_shipment_settings(sd, {"separate_items": []})["shipment"]["separate_items"] == []
-    assert apply_shipment_settings(sd, {"separate_items": "x"})["shipment"]["separate_items"] == []
-    many = {"items": [_item("300", f"00000000-0000-4000-8000-{i:012d}") for i in range(SEPARATE_ITEMS_MAX + 10)]}
-    refs = [it["uid"] for it in many["items"]]
-    assert apply_shipment_settings(many, {"separate_items": refs})["shipment"]["separate_items"] == refs[:SEPARATE_ITEMS_MAX]
-    assert "separate_items" in ALLOWED_SETTINGS_KEYS
-
-
-# ── 저장 API ────────────────────────────────────────────────────────────────────
-
-def test_cs_staff_saves_marks_with_version_event_and_audit_header(app, client) -> None:
-    oid = _mixed_order(items=[_item("2700", UID_OUR), _item("2100")])
-    _login(client)
-    before = db_session.get(Order, oid).mutation_version
-    res = _save(client, oid, {"separate_items": ["idx:1"], "construction_time": "오후 1시"})
-    assert res.status_code == 200 and res.get_json()["success"] is True
-    assert res.get_json()["data"]["version"] == before + 1
+def _set_marks(oid: int, marks: list[str]) -> None:
+    """어제 세부 창이 저장해 둔 표시(지금은 저장 API 로 못 쓴다) — DB 에 바로 둔다."""
     db_session.expire_all()
-    sd = db_session.get(Order, oid).structured_data
-    new_uid = sd["items"][1]["uid"]
-    assert sd["shipment"]["separate_items"] == [new_uid] and sd["items"][0]["uid"] == UID_OUR
-    assert sd["shipment"]["construction_time"] == "오후 1시"
-    assert sd["shipment"]["construction_workers"] == ["가짜우리A", "가짜행거외주"]  # 안 보낸 칸은 그대로
-    assert "SHIPMENT_SETTINGS_UPDATED" in {e.event_type for e in db_session.query(OrderEvent).filter_by(order_id=oid)}
-    log = (db_session.query(SecurityLog).filter(SecurityLog.action == "SHIPMENT_UPDATED")
-           .order_by(SecurityLog.id.desc()).first())
-    assert log is not None and log.detail["fields"] == ["construction_time", "separate_items"] and log.detail["change_set"]
+    order = db_session.get(Order, oid)
+    sd = dict(order.structured_data)
+    sd["shipment"] = {**sd["shipment"], "separate_items": list(marks)}
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
+    db_session.commit()
 
 
-@pytest.mark.parametrize("team", ["SALES", "CONSTRUCTION"])
-def test_sales_and_construction_teams_cannot_save_marks(app, client, team) -> None:
-    oid = _mixed_order()
-    _login(client, team=team)
-    res = _save(client, oid, {"separate_items": [UID_SEP]})
-    assert res.status_code == 403 and res.get_json()["success"] is False
-    assert _marks(oid) is None
+# ── 저장 API 는 더 받지 않는다 ──────────────────────────────────────────────────
 
-
-def test_stale_version_is_refused_and_marks_stay(app, client) -> None:
+def test_writer_and_api_drop_separate_items(app, client) -> None:
+    assert "separate_items" not in ALLOWED_SETTINGS_KEYS
+    sd = {"items": [_item("2700", UID_OUR)], "shipment": {"separate_items": [UID_OUR]}}
+    assert apply_shipment_settings(sd, {"separate_items": []})["shipment"]["separate_items"] == [UID_OUR]  # 보낸 값은 버림
     oid = _mixed_order(marks=[UID_SEP])
-    _login(client, team="SHIPMENT")
-    res = _save(client, oid, {"separate_items": [], "settings_version": 999})
-    assert res.status_code == 409 and res.get_json()["success"] is False
-    assert _marks(oid) == [UID_SEP]
-    # 대조군: 맞는 버전이면 저장된다
-    version = db_session.get(Order, oid).mutation_version
-    assert _save(client, oid, {"separate_items": [], "settings_version": version}).status_code == 200
-    assert _marks(oid) == []
+    _login(client)
+    res = _save(client, oid, {"separate_items": [], "construction_time": "오후 1시"})
+    assert res.status_code == 200 and res.get_json()["success"] is True
+    assert _marks(oid) == [UID_SEP]  # 저장된 표시는 그대로(옮겨 담기는 품목 칸을 처음 쓸 때)
+    assert db_session.get(Order, oid).structured_data["shipment"]["construction_time"] == "오후 1시"
 
 
 # ── ERP 주문 폼 저장 보호 ───────────────────────────────────────────────────────
@@ -194,7 +149,7 @@ def test_form_save_with_stale_shipment_copy_keeps_marks(app, client, monkeypatch
     _quiet_form_side_effects(monkeypatch)
     _login(client, role="ADMIN")
     stale = dict(db_session.get(Order, oid).structured_data["shipment"])  # 폼을 연 때 = 표시 없음
-    assert _save(client, oid, {"separate_items": [UID_SEP]}).status_code == 200  # 그사이 세부 창에서 켰다
+    _set_marks(oid, [UID_SEP])  # 그사이 어제 세부 창에서 켰다
     res = _form_put(client, oid, stale)
     assert res.status_code == 200, res.get_data(as_text=True)
     assert _marks(oid) == [UID_SEP]
@@ -227,7 +182,7 @@ def test_other_writers_do_not_carry_shipment_block() -> None:
     assert "_SHIPMENT_SERVER_OWNED_KEYS" in put_src and "separate_items" in erp_orders_structured._SHIPMENT_SERVER_OWNED_KEYS
 
 
-# ── 저장 뒤 출고 화면 셈 ────────────────────────────────────────────────────────
+# ── 표시가 남은 주문의 출고 화면 셈 ───────────────────────────────────────────────
 
 def _day_html(client) -> str:
     dc.reset_dashboard_cache_runtime_for_tests()
@@ -239,19 +194,19 @@ def _remaining(html: str) -> str:
     return re.search(r"자수 ([\d.]+)<", row[:row.index("</tr>")]).group(1)
 
 
-def test_saved_marks_change_counts_on_the_shipment_screen(app, client) -> None:
+def test_stored_marks_still_change_counts_on_the_shipment_screen(app, client) -> None:
     oid = _mixed_order()
     _login(client, role="ADMIN")
     html = _day_html(client)
     row = html[html.index(f'id="shipment-row-{oid}"'):]
-    assert "품목 표시 필요" in row[:row.index("</tr>")] and _remaining(html) == "4.0"  # 20 − 16(전부 우리 것)
-    assert _save(client, oid, {"separate_items": [UID_SEP]}).status_code == 200
+    assert "품목 나누기 필요" in row[:row.index("</tr>")] and _remaining(html) == "4.0"  # 20 − 16(전부 우리 것)
+    _set_marks(oid, [UID_SEP])
     html = _day_html(client)
     row = html[html.index(f'id="shipment-row-{oid}"'):]
-    assert "품목 표시 필요" not in row[:row.index("</tr>")] and _remaining(html) == "11.0"  # 20 − 9(우리 품목만)
+    assert "품목 나누기 필요" not in row[:row.index("</tr>")] and _remaining(html) == "11.0"  # 20 − 9(우리 품목만)
     assert "shipment-row--sep" not in row[:300]
-    # 그날 품목을 전부 켜면 그날 줄은 별도 묶음으로 옮긴다(답 §2.1-4) — 남은 자수에서 안 빼고 묶음 합계에 든다
-    assert _save(client, oid, {"separate_items": [UID_OUR, UID_SEP]}).status_code == 200
+    # 그날 품목을 전부 표시한 주문은 그날 줄이 별도 묶음으로 간다(어제 답 §2.1-4) — 남은 자수에서 안 빼고 묶음 합계에 든다
+    _set_marks(oid, [UID_OUR, UID_SEP])
     html = _day_html(client)
     assert "shipment-row--sep" in html[html.index(f'id="shipment-row-{oid}"'):][:300]
     assert "별도 시공 1건 · 건수 제외 · 합계 16.0자" in html and _remaining(html) == "20.0"

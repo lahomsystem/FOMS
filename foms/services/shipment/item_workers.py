@@ -341,6 +341,25 @@ def item_workers_view(sd: Any, sep_map: Optional[dict[str, str]]) -> dict[str, l
     return {item_ref(items, i): names for (i, _it), names in zip(live, per_item)}
 
 
+def minted_refs(old_sd: Any, new_sd: Any) -> dict[str, str]:
+    """저장하며 uid 를 새로 단 품목의 참조 바뀜 ``{'idx:<자리>': uid}`` — 저장 API 응답(화면이 같은 주문 칸의 참조를 고친다).
+
+    uid 가 없던 옛 품목은 ``idx:<자리>`` 로 가리키는데, 품목 칸을 쓰면 살아 있는 품목 모두에 uid 가 붙어(:func:`_uid_or_mint`)
+    그 뒤로 ``idx:`` 참조는 버려진다(``item_ref`` 규칙). 화면이 열린 채로 다음 품목을 고를 수 있게 바뀐 참조를 알려 준다.
+    """
+    def _items(sd: Any) -> list[Any]:
+        raw = sd.get('items') if isinstance(sd, dict) else None
+        return raw if isinstance(raw, list) else []
+
+    before, after = _items(old_sd), _items(new_sd)
+    out: dict[str, str] = {}
+    for index, item in enumerate(after[:len(before)]):
+        uid = item_uid_of(item)
+        if uid is not None and isinstance(before[index], dict) and item_uid_of(before[index]) is None:
+            out[f'idx:{index}'] = uid
+    return out
+
+
 def pop_item_workers(shipment: Any) -> Optional[dict[str, Any]]:
     """품목 칸을 떼어 낸다(AS 접수가 시공자 칸을 비울 때) — 뗀 값(없으면 None)."""
     if not isinstance(shipment, dict):
@@ -352,6 +371,6 @@ def pop_item_workers(shipment: Any) -> Optional[dict[str, Any]]:
 __all__ = [
     'BOTH_KEYS_MESSAGE', 'ITEM_WORKERS_KEY', 'MIXED_ITEM_MESSAGE', 'ORDER_WORKERS_KEY', 'TOO_MANY_MESSAGE',
     'apply_order_workers', 'clean_names', 'day_item_names', 'fill_from_order', 'has_empty_item', 'is_split',
-    'item_shares', 'item_workers_view', 'mixed_lists', 'norm_name', 'normalize_item_workers', 'order_names',
+    'item_shares', 'item_workers_view', 'minted_refs', 'mixed_lists', 'norm_name', 'normalize_item_workers', 'order_names',
     'pop_item_workers', 'row_names', 'set_item_workers', 'stored_map', 'union_names',
 ]

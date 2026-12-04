@@ -37,7 +37,7 @@ from foms.services.shipment_dashboard_helpers import (
     visible_spec_units,
 )
 from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet, pc_card_rows
-from foms.services.shipment.separate_install import as_row_view, judge_order, known_names, separate_map, sheet_item_marks
+from foms.services.shipment.separate_install import KIND_LABELS, as_row_view, judge_order, known_names, separate_map
 from foms.services.shipment.readiness import READY_MAKE, attach_ship_readiness, is_outsourced, ready_detail, ship_readiness
 from foms.web.shipment.phone_sheet import phone_drawings, phone_sheet_context
 from foms.web.shipment.phone_view import build_ship_phone, search_pairs
@@ -283,7 +283,16 @@ def _pick_shipment_search_focus_date(scoped_orders_query, today_kst):
     return max(past_only)
 
 
-def _compute_shipment_team_group_meta(rows: list, worker_settings: list) -> dict:
+def _elsewhere_text(entries: list | None) -> str:
+    """묶음 머리 "1건은 ○○ 묶음에"(제품별 시공자 답 5 · §8.7) — 하루치 출고표 묶음의 ``elsewhere`` 자료를 글로."""
+    parts = []
+    for e in entries or []:
+        where = e.get('name') or ('별도 시공' if e.get('separate') else '시공자 없음')
+        parts.append(f"{e.get('count', 0)}건은 {where} 묶음에")
+    return ' · '.join(parts)
+
+
+def _compute_shipment_team_group_meta(rows: list, worker_settings: list, sheet: dict | None = None) -> dict:
     """PC 표 그룹 행(tr.shipment-grp-row)용 시공팀별 집계(자수 합계·건수·capacity·잔여). 추가 쿼리 없음.
 
     이미 정렬·로드된 ``rows``와 ``worker_settings``만 사용한다. 그룹 키는 각 행의 첫
@@ -294,13 +303,18 @@ def _compute_shipment_team_group_meta(rows: list, worker_settings: list) -> dict
     별도 줄은 팀 묶음에서 빼고(맨 끝 '별도 시공' 묶음 머리는 하루치 출고표 묶음 값을 쓴다), 같이 든 주문의 키는 첫
     **우리** 이름 · 자수는 우리 품목 자수만.
 
+    제품별 시공자(설계서 2026-12-04-per-item-installer §8.1 · 답 5 · 답 8): 하루치 출고표(``sheet``)를 넘기면 사람 묶음의 합계 ·
+    건수 · 잔여는 **그 사람 몫**(이름판 숫자와 같은 값 — ``sheet['people']``)이고, 다른 묶음에 선 그 사람 주문은
+    ``other`` "1건은 ○○ 묶음에"로 붙는다. '미배정' 묶음은 지금처럼 그 묶음 줄 기준(§8.7).
+
     Args:
         rows: 그리드와 동일한 정렬된 Order 리스트.
         worker_settings: normalize_erp_shipment_workers 결과.
+        sheet: build_tablet_day_sheet 결과(없으면 줄 합 — 지금 셈).
 
     Returns:
         {group_key: {'units': '12.5', 'count': 3,
-                     'capacity': '40.0'|None, 'remaining': '27.5'|None}}.
+                     'capacity': '40.0'|None, 'remaining': '27.5'|None, 'other': '1건은 ○○ 묶음에'|''}}.
         group_key 는 raw trim 시공자 문자열('' = 미배정).
     """
     cap_by_norm = {
@@ -326,18 +340,24 @@ def _compute_shipment_team_group_meta(rows: list, worker_settings: list) -> dict
         slot = acc.setdefault(key, {'units': 0.0, 'count': 0})
         slot['units'] += max(units - view.separate_units, 0.0) if view is not None else units
         slot['count'] += 1
+    people = {_normalize_worker_name(p['name']): p for p in (sheet or {}).get('people') or []}
+    other = {_normalize_worker_name(g['key']): g.get('elsewhere') for g in (sheet or {}).get('groups') or [] if g.get('key')}
     meta: dict[str, dict] = {}
     for key, slot in acc.items():
-        cap = cap_by_norm.get(_normalize_worker_name(key))
+        norm = _normalize_worker_name(key)
+        person = people.get(norm) if key else None
+        units, count = (float(person['units']), int(person['count'])) if person else (slot['units'], slot['count'])
+        cap = cap_by_norm.get(norm)
         entry: dict = {
-            'units': f"{slot['units']:.1f}",
-            'count': slot['count'],
+            'units': f"{units:.1f}",
+            'count': count,
             'capacity': None,
             'remaining': None,
+            'other': _elsewhere_text(other.get(norm)) if key else '',
         }
         if cap is not None:
             entry['capacity'] = f"{cap:.1f}"
-            entry['remaining'] = f"{cap - slot['units']:.1f}"
+            entry['remaining'] = f"{cap - units:.1f}"
         meta[key] = entry
     return meta
 
@@ -833,7 +853,8 @@ def erp_shipment_dashboard():
     # 폰(PC 표 생략)엔 만들지 않는다. rows 순서는 그대로 둔다(배너 · 폰 AS 추천 키가 쓴다).
     _pc_card_rows = [] if ship_omit_pc_table else pc_card_rows(tablet_day_sheet)
     # 팀 묶음 머리(합계 · 잔여)는 PC 표 줄 사이에만 그린다.
-    shipment_team_group_meta = {} if ship_omit_pc_table else _compute_shipment_team_group_meta(rows, worker_settings)
+    shipment_team_group_meta = {} if ship_omit_pc_table else _compute_shipment_team_group_meta(rows, worker_settings,
+                                                                                               tablet_day_sheet)
     # 폰 [AS 추천](shipment-dashboard.js collectTargetOrderIds)은 PC 표 줄에서 주문 번호를 읽었다 — 표가 없으면 이 키로
     # 같은 순서를 만든다: [주문 번호, 첫 시공자, 담당자] = 표 줄의 data-order-id · 시공자 칸 첫 값 · data-manager.
     # 이 키는 AS **상태** 주문을 뺀다(추천 API 가 AS 상태 주문을 기준에서 버린다 — recommendations._is_valid_shipment_target).
@@ -1033,20 +1054,25 @@ def erp_shipment_tablet_sheet(order_id):
     construction_plan = _ensure_dict(_ensure_dict(sd.get('schedule')).get('construction'))
     # 서랍 머리(AS · 'AS 방문')는 그날 줄 종류를 따른다. AS 정보 칸은 AS 상태 주문이면 늘 싣는다(시공 줄로 열어도 읽게).
     attach_shipment_row_kinds([order], target_date=target_date or None)
-    # 품목 칸 머리 "품목 n개 · 자수 16.0 (우리 9.0 · 별도 7.0)" — 그날 품목 자수(예전엔 주문 전체 자수였다), 같이 든 주문이면
-    # 우리 · 별도 몫을 붙인다(설계서 2026-12-03-separate-install-count §7 10번 줄 · §8.1). 판정은 표와 같은 함수(쿼리 0, 설정은 요청당 한 번).
+    # 품목 칸 머리 "품목 n개 · 자수 16.0 (우리 9.0 · 별도 7.0)" — 그날 품목 자수(예전엔 주문 전체 자수였다), 별도 이름뿐인 품목이
+    # 있으면 우리 · 별도 몫을 붙인다(설계서 2026-12-03-separate-install-count §8.1). 판정은 표와 같은 함수(쿼리 0, 설정은 요청당 한 번).
     sheet_items = visible_items_for_dates(order, target_date=target_date or None)
     sheet_units = order_spec_units(order, target_date=target_date or None)
     sheet_settings = load_erp_shipment_settings()
-    sheet_sep = judge_order(order, target_date or None, separate_map(sheet_settings), items=sheet_items)
+    sheet_sep_map = separate_map(sheet_settings)
+    sheet_sep = judge_order(order, target_date or None, sheet_sep_map, items=sheet_items)
     if phone_face and row_is_as(order):
         sheet_sep = as_row_view(sheet_sep)  # 폰 세부 창 머리 배지 — 목록 줄과 같은 AS 줄 판정(종류 배지만)
-    # 같이 든 주문(우리 + 별도 이름)이면 품목마다 [별도 시공] 켜기 자료(설계서 §6 안 A · §8.1 '세부 창') — 그 밖 None.
-    # 그날 품목을 전부 켜 별도 묶음으로 옮긴 줄도 "(우리 0.0 · 별도 n)"으로 적는다(켜기 JS 가 다시 그리는 글과 같은 셈).
-    sep_marks = sheet_item_marks(sd, sheet_items, sheet_sep, is_as=row_is_as(order))
-    sep_units = sep_marks['separate_units'] if sep_marks else (sheet_sep.separate_units if sheet_sep.split_units else 0.0)
+    # 세부 창 품목 [별도 시공] 켜기는 걷어냈다(제품별 시공자 답 1 — 품목마다 시공자가 대신한다, §8.4). 품목마다 사람이 갈린 주문은
+    # 품목 줄 끝에 그 품목 시공자(별도 이름은 종류 배지, 빈 품목은 '미정')를 읽기만으로 보인다 — 고치는 곳은 표의 시공자 칸.
+    sep_units = sheet_sep.separate_units if sheet_sep.split_units else 0.0
     units_note = (f"(우리 {sheet_units - sep_units:.1f} · 별도 {sep_units:.1f})"
                   if sep_units > 0 and not row_is_as(order) else '')
+    item_workers = None
+    if sheet_sep.split and not row_is_as(order) and len(sheet_sep.item_names) == len(sheet_items):
+        kinds = [[sheet_sep_map.get(_normalize_worker_name(name), '') for name in names] for names in sheet_sep.item_names]
+        item_workers = [[(name, kind, KIND_LABELS.get(kind, '')) for name, kind in zip(names, row)]
+                        for names, row in zip(sheet_sep.item_names, kinds)]
     phone = None
     if phone_face:
         phone = phone_sheet_context(
@@ -1063,9 +1089,10 @@ def erp_shipment_tablet_sheet(order_id):
         customer_name=order.customer_name or '-',
         units=f"{sheet_units:.1f}",
         units_note=units_note,
-        sep_marks=sep_marks,
-        # 남은 자수에서 빼는 자수(우리 품목만) — 같이 든 주문 품목 칸 아래 줄.
-        our_units=f"{max(sheet_units - sep_units, 0.0):.1f}",
+        # 남은 자수에서 빼는 자수(우리 품목만) — 별도 이름뿐인 품목이 있는 줄의 품목 칸 아래 줄(sep_units > 0 일 때만).
+        our_units=f"{max(sheet_units - sep_units, 0.0):.1f}" if sep_units > 0 else '',
+        # 품목마다 사람이 갈린 주문 — 품목마다 [(이름, 별도 종류 열쇠, 배지 글)], 그 밖 None(제품별 시공자 §8.4).
+        item_workers=item_workers,
         phone_digits=''.join(ch for ch in first_phone if ch.isdigit()),
         items=sheet_items,
         workers=current_workers,

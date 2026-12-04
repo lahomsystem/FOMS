@@ -1,0 +1,25 @@
+{# 제품별 시공자 — 시공자 칸을 품목 줄마다 나눈 단추(설계서 docs/specs/2026-12-04-per-item-installer_SPEC.md §8.1 PC · §8.3 태블릿).
+   PC 표(dashboard_main.html)와 태블릿 하루치 출고표(tablet_ship_grid.html)가 같이 쓴다. 자료 = 하루치 출고표 줄의 items
+   (foms/services/shipment/item_lines.py — 품목마다 참조 · 제품 이름 · 자수 · 이름 · 위 품목과 같음(cont) · 아래와 다름(last)).
+   - 위 품목과 사람이 같은 칸(is-cont)은 사람 색만 이어 그려 한 칸처럼 읽히고 이름은 첫 칸에만 — 누를 수 있는 사람에게는
+     '이 품목만 바꾸기'(PC 는 마우스를 올리면, 태블릿은 늘 "위와 같음 · 이 품목만 바꾸기")가 보인다.
+   - 빈 품목 = 빨간 '＋ 시공자'(위 빈 품목에 이어진 칸은 첫 칸에만). 외주 · 협력사 이름 옆에 종류 배지.
+   - 이름판 자료는 감싸는 칸(td)의 data-items 한 번(iw_attrs — 판 제목은 data-iw-no · data-iw-label, 칸의 data-label 은 카드 글이라 따로)
+     — 단추에는 품목 자리(data-item-index)와 그 품목 이름(data-workers)만.
+   이름판 · 다시 그리기 = static/js/shipment/ship-item-workers.js(같은 모양을 그린다). 모양 = pc-card-table.css · tablet-day-sheet.css. #}
+{%- macro iw_inner(ln, can_assign, view, same_text) -%}
+{%- if not ln.names %}{% if can_assign and not ln.cont %}<span class="foms-tablet-shipgrid__add">＋ 시공자</span>{% endif %}
+{%- else %}<span class="ship-iw__blob">{% for w in ln.workers[:2] %}<span class="foms-tablet-shipgrid__who{% if view and w.name in view.unknown_names %} is-unknown{% endif %}" data-ship-color="{{ w.color_index }}"><span class="ship-iw__n">{{ w.name }}{% if loop.last and ln.workers|length > 2 %} 외 {{ ln.workers|length - 2 }}{% endif %}</span>{% if w.label %}<span class="ship-sep-kb" data-sep-kind="{{ w.kind }}">{{ w.label }}</span>{% endif %}</span>{% endfor %}</span>{% endif -%}
+{%- if ln.cont and can_assign %}<span class="ship-iw__same">{{ same_text }}</span>{% endif -%}
+{%- endmacro -%}
+{%- macro iw_attrs(items, r, no, label) -%}
+data-items='{{ items.json|tojson }}' data-order-id="{{ r.id }}" data-version="{{ r.mutation_version if r.mutation_version is not none else '' }}" data-iw-no="{{ no }}" data-iw-label="{{ label }}"
+{%- endmacro -%}
+{%- macro iw_stack(items, can_assign, view, same_text) -%}
+<div class="ship-iw">
+{%- for ln in items.lines %}<button type="button" class="ship-iw__btn{% if ln.cont %} is-cont{% endif %}{% if not ln.last %} is-run{% endif %}{% if not ln.names %} is-empty{% endif %}"
+{%- if can_assign %} data-ship-worker-cell data-item-index="{{ loop.index0 }}" data-workers='{{ ln.names|tojson }}' aria-label="{{ ln.name }} 시공자{% if ln.names %} — 지금 {{ ln.names|join(', ') }}{% if ln.cont %}(위 품목과 같음){% endif %}{% else %} — 비어 있음{% endif %}"{% else %} disabled{% endif %}>
+{{- iw_inner(ln, can_assign, view, same_text) -}}
+</button>{% endfor -%}
+</div>
+{%- endmacro -%}

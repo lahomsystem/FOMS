@@ -201,6 +201,9 @@ def test_day_sheet_js_contract() -> None:
     fetch 실패 처리 · 409 문구 · 다시 받기 길(FOMS_ERP_SHELL.navigateByShell) · 배율 나누기 · 싱글턴."""
     js = _read(ASSIGN_JS)
     assert len(js.splitlines()) < 300
+    # 판 자리 잡기(배율 나누기)는 300줄 래칫으로 품목 고르기 파일에 옮겼다(제품별 시공자 §8.10).
+    items_js = _read("static/js/shipment/ship-item-workers.js")
+    assert len(items_js.splitlines()) < 300 and "fomsUiZoom" in items_js and "I().place(pop, cell)" in js
     assert "jQuery" not in js and "$(" not in js
     assert "safeJsonParse(" in js and "JSON.parse(" in js
     assert "'Idempotency-Key'" in js
@@ -209,7 +212,6 @@ def test_day_sheet_js_contract() -> None:
     assert ".catch(" in js and "data.success" in js
     assert "다른 사람이 먼저 고쳤어요. 다시 받을게요" in js
     assert "navigateByShell" in js and "bypassCache: true" in js
-    assert "fomsUiZoom" in js
     assert "__FOMS_SHIP_ASSIGN_BOUND" in js
     assert "data-ship-people" in js and "data-ship-worker-cell" in js
 
@@ -294,8 +296,9 @@ def test_dashboard_main_top_bar_summary_pill() -> None:
     html = _read(DASHBOARD_MAIN)
     bar = html[html.index('<div class="foms-ship-pcbar'):html.index('<div class="erp-pro-card erp-shipment-desktop-shell">')]
     assert "{{ rows|length }}건" not in bar and "foms-ship-pcbar__title" not in bar
-    assert "{% if tablet_day_sheet and tablet_day_sheet.unassigned %}" in html
-    assert 'class="foms-ship-pcbar__miss">시공자 없음 {{ tablet_day_sheet.unassigned }}' in html
+    # 숫자 = 이름 없는 주문 + 빈 품목이 있는 주문(제품별 시공자 §2.3-4 — tablet_day_sheet.unassigned_orders).
+    assert "tablet_day_sheet.unassigned_orders" in html and "{% if _miss_n %}" in html
+    assert 'class="foms-ship-pcbar__miss">시공자 없음 {{ _miss_n }}' in html
 
 
 def test_density_toggle_targets_clean_grid() -> None:

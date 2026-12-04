@@ -500,7 +500,28 @@ function erpApplyAsRegisterWorkers(workers) {
     if (sd && typeof sd === "object") {
         if (!sd.shipment || typeof sd.shipment !== "object" || Array.isArray(sd.shipment)) sd.shipment = {};
         sd.shipment.construction_workers = names;
+        delete sd.shipment.item_workers; // AS 접수가 시공자 칸을 비우면 품목 칸도 같이 지운다(서버와 같게)
     }
+    erpLockSplitWorkers(sd);
+}
+
+// 품목마다 시공자를 다르게 정한 주문(shipment.item_workers)은 시공자 칸을 잠근다 — 고치는 곳은 출고표
+// (설계서 2026-12-04-per-item-installer §2.3-10 · §8.6, 답 글 그대로). 서버도 그런 주문의 폼 시공자 칸은 버린다.
+function erpLockSplitWorkers(sd) {
+    var el = document.getElementById("erp-construction-workers");
+    if (!el || !el.parentNode) return;
+    var map = sd && sd.shipment && sd.shipment.item_workers;
+    var locked = !!(map && typeof map === "object" && !Array.isArray(map) && Object.keys(map).length);
+    el.readOnly = locked;
+    var note = el.parentNode.querySelector("[data-erp-workers-lock]");
+    if (locked && !note) {
+        note = document.createElement("div");
+        note.className = "form-text";
+        note.setAttribute("data-erp-workers-lock", "");
+        note.textContent = "품목마다 다르게 정한 주문이에요. 출고표에서 고쳐 주세요";
+        el.parentNode.appendChild(note);
+    }
+    if (note) note.hidden = !locked;
 }
 
 function erpConfirmConstructionWorkerOverwrite() {
@@ -2272,6 +2293,7 @@ async function erpLoadStructured(bootstrapData, options) {
     const erpConstructionWorkersEl = document.getElementById('erp-construction-workers');
     if (erpConstructionWorkersEl) {
         erpConstructionWorkersEl.value = erpFormatConstructionWorkers(sd?.shipment?.construction_workers || []);
+        erpLockSplitWorkers(sd);
     }
     document.getElementById('erp-workflow-stage').value = sd?.workflow?.stage || '';
     erpApplyAsStageDisplay();
@@ -3430,7 +3452,7 @@ window.erpTogglePayment = async function(btn, pType) {
     document.getElementById('erp-regional-construction-type')?.addEventListener('change', function () {
         if (this.value !== '협력사 시공') return;
         const workersEl = document.getElementById('erp-construction-workers');
-        if (!workersEl) return;
+        if (!workersEl || workersEl.readOnly) return; // 품목마다 나눈 주문은 칸이 잠겨 있다(출고표에서 고친다)
         const names = erpNormalizeConstructionWorkers(workersEl.value);
         if (names.indexOf('양산지사') !== -1) return;
         const current = (workersEl.value || '').trim();
