@@ -664,4 +664,6 @@
     {% endif %}
     {# 네이버 원본 도크(T14-B) — 수집 주문일 때만 렌더. 폼 DOM 무참조 독립 부품. #}
     {% include 'orders/partials/naver_origin_dock.html' %}
+    {# 확정 뒤 제품 취소 창 — 제품 줄 × 가 연다(2026-12-04). 도면 작업실과 같은 창 · 같은 JS. #}
+    {% include 'drawing/partials/workbench_item_cancel_modal.html' %}
 </div>

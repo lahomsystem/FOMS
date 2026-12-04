@@ -39,6 +39,7 @@ from foms.services.integrations.naver_commerce.auto_assign import (
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.balance_payment_method import normalize_balance_method
 from foms.services.orders.drawing_confirm_partial import preserve_item_cancel_state
+from foms.services.orders.confirmed_item_removal_guard import guard_confirmed_item_removal
 from foms.services.orders.drawing_factory import strip_client_factory_state
 from foms.services.shipment.packing_factory import strip_client_packing_state
 from foms.services.orders.structured_item_uid import ensure_item_uids
@@ -1667,6 +1668,8 @@ def api_put_order_structured(order_id):
                 # DRAWING-PARTIAL-CONFIRM: 품목 취소·견적 수정 표시는 서버 소유 — 폼이 몰라서
                 # 빠뜨린 것을 uid 로 되살린다(uid 보장 뒤여야 짝이 맞는다).
                 preserve_item_cancel_state(old_sd, structured_data)
+                # 확정 뒤 제품 줄을 폼으로 지우면 거부(422) — 빼기는 '확정 뒤 제품 취소'만(2026-12-04).
+                guard_confirmed_item_removal(old_sd, structured_data)
 
                 # ORDER-DIFF-01: 상한 없이 계산한다 — 원장에는 전량, 화면 detail 에만 상한.
                 captured['diff'] = diff_structured(audit_old_sd, structured_data, max_changes=-1)
