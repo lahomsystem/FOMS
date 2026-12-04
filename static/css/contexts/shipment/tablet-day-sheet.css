@@ -495,17 +495,18 @@
   }
   body.erp-mobile-v2-layout .ship-iw__btn:not(.is-cont) { padding-top: 5px; }
   body.erp-mobile-v2-layout .ship-iw__btn:not(.is-run) { padding-bottom: 5px; }
+  /* 같이 시공하는 사람은 옆으로 나란히 — 품목 줄이 이어지면 사람마다 색 기둥 하나로 읽힌다(위아래로 쌓으면 줄무늬가 된다, 12-04 사장님) */
   body.erp-mobile-v2-layout .ship-iw__blob {
     flex: 1 1 0;
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     min-height: 0;
     overflow: hidden;
   }
   body.erp-mobile-v2-layout .ship-iw__btn:not(.is-cont) .ship-iw__blob { border-top-left-radius: 10px; border-top-right-radius: 10px; }
   body.erp-mobile-v2-layout .ship-iw__btn.is-cont .ship-iw__blob { margin-top: -1px; }
   body.erp-mobile-v2-layout .ship-iw__btn:not(.is-run) .ship-iw__blob { border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; }
-  body.erp-mobile-v2-layout .ship-iw__blob > .foms-tablet-shipgrid__who { gap: 6px; }
+  body.erp-mobile-v2-layout .ship-iw__blob > .foms-tablet-shipgrid__who { gap: 6px; min-width: 0; }
   body.erp-mobile-v2-layout .ship-iw__n { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   body.erp-mobile-v2-layout .ship-iw__btn.is-cont .ship-iw__blob > .foms-tablet-shipgrid__who > * { visibility: hidden; }
   body.erp-mobile-v2-layout .ship-iw__same {
