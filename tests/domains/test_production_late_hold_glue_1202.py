@@ -22,7 +22,7 @@ import pytest
 
 from db import db_session
 from models import ProductionRun
-from tests.domains.test_production_late_step_glue_1202 import _running
+from tests.domains.test_production_late_step_glue_1202 import _no_grade, _running
 from tests.domains.test_production_polish_days_1201 import _iso, _late, _login, _md, _order, _pane, _partner, _row
 
 HOLD = {"active": True, "reason": "자재", "by_name": "반장가짜"}
@@ -37,7 +37,7 @@ HOLD = {"active": True, "reason": "자재", "by_name": "반장가짜"}
 def test_hold_last_word_is_glued_to_the_step(client, done, tail):
     _login(client, lead=True)
     oid = _running("보류가짜", done, hold=HOLD)
-    assert _late(_row(_pane(client, _iso(1)), oid)) == tail
+    assert _no_grade(_late(_row(_pane(client, _iso(1)), oid))) == _no_grade(tail)  # 등급 낱말은 요일마다 다르다(_no_grade)
 
 
 def test_hold_before_start_is_glued_too(client):
