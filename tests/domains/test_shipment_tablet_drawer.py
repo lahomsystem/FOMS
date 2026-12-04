@@ -133,6 +133,35 @@ def test_drawer_as_row_has_as_info_and_lazy_as_tab_log(client) -> None:
     assert PRICE not in html
 
 
+def test_shipment_list_and_sheets_show_latest_as_memo(client, monkeypatch) -> None:
+    _login(client, "STAFF", "SHIPMENT")
+    order = _order("출고AS고객", status="AS_RECEIVED", extra={
+        "shipment": {
+            "as_content": "최초 접수 내역",
+            "as_log": [
+                {"type": "memo", "ts": "2026-11-23T00:00:00", "text": "<p>레일 교체</p><p>원형봉 교체</p>"},
+                {"type": "memo", "ts": "2026-11-22T00:00:00", "text": "앞선 메모"},
+                {"type": "memo", "ts": "2026-11-24T00:00:00", "text": "삭제한 메모", "deleted": True},
+                {"type": "system", "ts": "2026-11-25T00:00:00", "text": "방문일 변경"},
+                {"type": "material", "ts": "2026-11-26T00:00:00", "text": "준비 자재"},
+            ],
+        },
+    })
+    date_query = f"?date={get_today_kst().isoformat()}"
+    response = client.get(f"/erp/shipment{date_query}")
+    assert response.status_code == 200
+    desktop = response.get_data(as_text=True)
+    assert "준비 자재" in desktop
+    tablet = _sheet(client, order.id, date_query)
+    monkeypatch.setattr("foms.web.shipment.dashboard.is_ship_phone_v2_enabled", lambda _: True)
+    phone = _sheet(client, order.id, f"{date_query}&face=phone")
+    for html in (desktop, tablet, phone):
+        assert "레일 교체\n원형봉 교체" in html
+        assert "최초 접수 내역" not in html
+        assert "앞선 메모" not in html
+        assert "삭제한 메모" not in html
+
+
 def test_as_tab_readonly_fragment_has_no_write_controls(client) -> None:
     """서랍이 불러 붙이는 AS 탭 조각 — readonly=1 이면 기록 추가 · 수정 · 삭제 · 판정 단추가 없다(대조: 없으면 있다)."""
     _login(client, "STAFF", "CS")
