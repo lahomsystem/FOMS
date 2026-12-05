@@ -373,7 +373,7 @@ def test_results_hold_no_text_and_only_the_last_ten(world):
     runs = _results()
     assert [run["id"] for run in runs] == list(range(12, 2, -1))
     keys = {"id", "status", "code", "actor_id", "judge", "started_at", "heartbeat_at", "finished_at", "model",
-            "cost_usd", "target_pct", "past", "risk", "codes", "handoffs", "handoff_kinds", "failures"}
+            "cost_usd", "target_pct", "past", "risk", "codes", "handoffs", "handoff_kinds", "failures", "onto_cases"}
     assert all(set(run) == keys for run in runs)
     assert "합성" not in json.dumps(runs, ensure_ascii=False)
 

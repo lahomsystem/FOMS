@@ -37,11 +37,8 @@ from foms.services.cs_agent.knowledge import ApprovedKnowledge
 from foms.services.cs_agent.knowledge_doc import HUMAN_ONLY_MARK
 from foms.services.cs_agent.masking import MaskLeak
 from foms.services.cs_agent.memo import memo_allowed
-from foms.services.cs_agent.onto_block import onto_block
-from foms.services.cs_agent.onto_find import ITEM_TYPES, find_items
-from foms.services.cs_agent.onto_follow import clashes, constraint_handoff, follow_items
-from foms.services.cs_agent.onto_meaning import find_by_meaning
-from foms.services.cs_agent.onto_settings import onto_follow_on, onto_graph_on, onto_meaning_on
+from foms.services.cs_agent.onto_follow import constraint_handoff
+from foms.services.cs_agent.onto_wide import onto_lines
 from foms.services.cs_agent.order_step import OrderTurn, lookup_after, lookup_first
 from foms.services.cs_agent.photo_step import PhotoRead, note_line, read_photos, with_usage
 from foms.services.cs_agent.quote_step import QuoteStep, prepare as prepare_quote
@@ -161,20 +158,13 @@ class DraftPass:
         """물건 찾아 따라가기(설계서 온톨로지 5절 — 끔이면 설정 한 번 읽기뿐, 그대로). 확인된 주문 품목 이름도 찾기 재료.
         '공정 단계 · 제약 · 상황도 따라가기'(빈 재료 채우기 3판 E — 처음 끔)가 켜지면 :func:`.onto_follow.follow_items` 로 넓혀
         찾고, 같이 못 함 조합이면 차례를 적어 둔다(:meth:`order_again`)."""
-        cfg = read_settings(self.session, log=False)
-        if not onto_graph_on(cfg):
-            return request
-        follow = onto_follow_on(cfg)
         order = self.order_turns.get(row.id)
         extra = order.facts.products if order is not None and order.facts is not None else ()
-        texts, day = customer_texts(lines), get_today_kst()
-        hits = (follow_items if follow else find_items)(self.session, texts, brand=row.brand, day=day, extra=extra)
-        if follow and clashes(hits):
+        block, clash = onto_lines(self.session, read_settings(self.session, log=False), customer_texts(lines),
+                                  brand=row.brand, day=get_today_kst(), now=self.now, extra=extra,
+                                  customer_names=request.customer_names, staff_names=request.staff_names)
+        if clash:
             self.onto_clashes.add(row.id)
-        if not any(hit.item_type in ITEM_TYPES for hit in hits) and onto_meaning_on(cfg):  # 이름표로 제품 · 옵션을 못 찾으면
-            hits = [*hits, *find_by_meaning(self.session, texts, brand=row.brand, day=day, now=self.now,  # 뜻으로(D197 ②)
-                                            customer_names=request.customer_names, staff_names=request.staff_names)]
-        block = tuple(onto_block(hits, follow=follow))
         if not block:
             return request
         self.onto_blocks[row.id] = block
