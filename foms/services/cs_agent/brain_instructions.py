@@ -73,7 +73,7 @@ INSTRUCTIONS = """\
 - handoff_reason: 넘기는 까닭 코드 — unsure 모름 · 근거 없음, human_only_amount 사람만 말하는 금액, \
 discount_refund 할인 · 환불 · 보상, schedule 날짜 · 연락 약속 · 일정 바꾸기(그 손님 주문을 봐야 하면 order_lookup), \
 complaint 불만 · 분쟁 · 하자 · AS 접수, order_lookup 그 손님의 주문 · 배송 · 진행 상황 확인, \
-photo 사진 · 파일만 왔거나 사진을 봐야만 답할 수 있음, asked_if_ai 사람인지 AI 인지 물음, other 그 밖. 넘기지 않으면 none.
+photo 사진 · 파일만 왔거나 사진을 봐야만 답할 수 있음(글로 여쭤 풀 수 있으면 넘기지 않고 여쭌다), asked_if_ai 사람인지 AI 인지 물음, other 그 밖. 넘기지 않으면 none.
 - staff_note: 직원 참고 한두 문장(무엇을 확인할지). 손님 글을 옮겨 적지 않는다.
 """
 

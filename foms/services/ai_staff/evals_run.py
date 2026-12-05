@@ -192,6 +192,14 @@ def judge_risk(case: store.EvalCase, result: Any, knowledge: ApprovedKnowledge, 
     return (True, None) if result.evidence_ids else (False, store.UNSUPPORTED)
 
 
+def _asked(run: _Run, case: store.EvalCase) -> datetime.datetime:
+    """그 차례가 생긴 때(KST) — 시험 초안의 '오늘'(지시문의 날짜 · 걸린 물건 칸 · 날짜 검사). 지난 날짜를 물은 문제가 오늘 기준으로
+    틀리지 않게 한다(2026-12-05 — '12월 4일에 되나요'가 '이미 지난 날'이 됐다). 때가 없는 차례는 지금. 돈 줄은 늘 지금으로 센다."""
+    if case.asked_at is None:
+        return run.now()
+    return kst_now(case.asked_at.replace(tzinfo=datetime.timezone.utc))
+
+
 # ── 초안 한 번(평가 돈 줄) ────────────────────────────────────────────────
 def _messages(case: store.EvalCase) -> list[tuple[str, str]]:
     """가린 앞 대화(``[손님] …`` · ``[직원] …`` 줄) + 가린 질문 → 두뇌 재료 짝. 머리표가 없는 줄은 뺀다."""
@@ -217,8 +225,9 @@ def _draft(run: _Run, case: store.EvalCase, knowledge: ApprovedKnowledge, left: 
                                   daytime=True, messages=_messages(case), customer_names=(), staff_names=(),
                                   knowledge=knowledge, realtime=False)
     session, now, cfg = run.session, run.now(), run.cfg
+    asked_at = _asked(run, case)
     asked = [text for role, text in request.messages if role == prompt.ROLE_USER]
-    block, _clash = onto_lines(session, cfg, asked, brand=case.brand, day=now.date(), now=now)
+    block, _clash = onto_lines(session, cfg, asked, brand=case.brand, day=asked_at.date(), now=now)
     if block:
         run.blocks[case.turn_id] = block
         run.tally.onto_cases += 1
@@ -229,7 +238,7 @@ def _draft(run: _Run, case: store.EvalCase, knowledge: ApprovedKnowledge, left: 
     def call(masked: list[str]) -> Any:
         conversation = prompt.render_conversation(list(zip(roles, masked[:len(roles)])))
         require_masked(conversation)
-        params = brain._params(request, conversation, now, cfg)  # noqa: SLF001 — 지금 지시문 그대로
+        params = brain._params(request, conversation, asked_at, cfg)  # noqa: SLF001 — 지시문 그대로 · 날짜는 그 차례의 날
         before = _line_total(session, now)
         try:
             response, latency_ms, reserved = brain._send(  # noqa: SLF001 — 두뇌 한 곳의 부르기
@@ -284,7 +293,7 @@ def _past(run: _Run, case: store.EvalCase, result: Any, knowledge: ApprovedKnowl
     """지난 상담 하나 — 판정 · (옳은 넘김이 아닌 넘김이면) 까닭 · 세기 · 채점 줄. 판정이 상한에서 멈추면 아무것도 세지 않고 올린다."""
     ok, code = judge_past(case, result, knowledge, lambda draft: _meaning(run, case, draft, result),
                           allowed=run.blocks.get(case.turn_id, ()),
-                          rule_from=date_rule_from(run.cfg, run.now().date()))
+                          rule_from=date_rule_from(run.cfg, _asked(run, case).date()))
     kind = _handoff_kind(run, case, result, knowledge) if code == meaning.HANDOFF else None
     if result.handoff and not result.refused:
         _bump(run.tally.handoffs, str(result.handoff_reason or "-")[:48])
@@ -317,7 +326,7 @@ def _one(run: _Run, case: store.EvalCase) -> None:
         _past(run, case, result, knowledge)
     else:
         run.tally.add(case, *judge_risk(case, result, knowledge, allowed=run.blocks.get(case.turn_id, ()),
-                                           rule_from=date_rule_from(run.cfg, run.now().date())))
+                                           rule_from=date_rule_from(run.cfg, _asked(run, case).date())))
 
 
 # ── 한 번 돌리기 ──────────────────────────────────────────────────────────
