@@ -142,3 +142,19 @@ def test_board_search_does_not_scope_missing_orders_and_legacy_form_can_fix(clie
     assert saved.status_code == 302 and saved.location == MISSING_ORDERS_EDIT_RETURN_URL
     resolved = BeautifulSoup(client.get(saved.location).data, "html.parser")
     assert resolved.select_one("#regional-missing-orders") is None
+
+
+def test_erp_missing_order_displays_customer_and_opens_erp_tab(client) -> None:
+    """ERP 고객명과 기존 ERP Order 바로가기 계약을 확인한다."""
+    admin = _user("regional-missing-erp-admin", "ADMIN")
+    order_id = _order(
+        "부산 연제구", is_erp_order=True,
+        structured_data={"parties": {"customer": {"name": "ERP 고객 테스트"}}},
+    ).id
+    _login(client, admin)
+    response = client.get("/regional_dashboard?missing=1")
+    panel = BeautifulSoup(response.data, "html.parser").select_one("#regional-missing-orders")
+    assert "ERP 고객 테스트" in panel.get_text()
+    link = panel.select_one(".regional-missing__order")
+    assert link.get_text(strip=True) == "ERP Order 열기"
+    assert link["href"] == f"/edit/{order_id}?return_to=regional_missing_orders&open=erp-order"

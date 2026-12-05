@@ -64,6 +64,7 @@
     font-size: .8125rem;
 }
 
+.regional-missing__customer { min-width: 0; overflow-wrap: anywhere; }
 .regional-missing__order { white-space: nowrap; }
 @media (max-width: 575px) {
     .regional-missing__summary { min-height: 44px; font-size: .875rem; }
