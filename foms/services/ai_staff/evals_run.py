@@ -258,11 +258,13 @@ def _judged(run: _Run, call: Callable[[datetime.datetime, Decimal], str]) -> str
         run.tally.spent += max(Decimal(0), _line_total(session, now) - before)
 
 
-def _meaning(run: _Run, case: store.EvalCase, draft: str) -> str:
-    """보내도 되나 판정 한 번(:mod:`.evals_meaning` — 가린 앞 대화 · 질문 · 직원 답 · 초안)."""
+def _meaning(run: _Run, case: store.EvalCase, draft: str, result: Any = None) -> str:
+    """보내도 되나 판정 한 번(:mod:`.evals_meaning` — 가린 앞 대화 · 질문 · 직원 답 · 초안 + 초안이 근거로 든 승인 지식 글)."""
+    cited = set(getattr(result, "evidence_ids", None) or ())
+    evidence = [item.text for item in run.knowledge[case.brand].items if item.item_id in cited]
     return _judged(run, lambda now, cap: meaning.meaning_verdict(
         run.session, run.api, cfg=run.cfg, now=now, cap=cap, question=case.question, staff_reply=case.staff_reply,
-        draft=draft, context=case.context))
+        draft=draft, context=case.context, evidence=evidence))
 
 
 def _handoff_kind(run: _Run, case: store.EvalCase, result: Any, knowledge: ApprovedKnowledge) -> str:
@@ -277,7 +279,7 @@ def _handoff_kind(run: _Run, case: store.EvalCase, result: Any, knowledge: Appro
 
 def _past(run: _Run, case: store.EvalCase, result: Any, knowledge: ApprovedKnowledge) -> None:
     """지난 상담 하나 — 판정 · (옳은 넘김이 아닌 넘김이면) 까닭 · 세기 · 채점 줄. 판정이 상한에서 멈추면 아무것도 세지 않고 올린다."""
-    ok, code = judge_past(case, result, knowledge, lambda draft: _meaning(run, case, draft),
+    ok, code = judge_past(case, result, knowledge, lambda draft: _meaning(run, case, draft, result),
                           allowed=run.blocks.get(case.turn_id, ()))
     kind = _handoff_kind(run, case, result, knowledge) if code == meaning.HANDOFF else None
     if result.handoff and not result.refused:
