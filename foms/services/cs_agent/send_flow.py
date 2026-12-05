@@ -55,7 +55,9 @@ from foms.services.cs_agent.send_record import (
     REWRITE_WORKING, SEND_FAILED, SEND_SENDING, SEND_SENT, SEND_UNKNOWN_STATE, chat_busy, finish_sent, mark_send_failed,
     mark_unknown, open_turn, reconcile_turn, record_answer, revert_sending, sent_case, start_sending, still_sending,
 )
+from foms.services.cs_agent.onto_settings import date_rule_from
 from foms.services.cs_agent.settings import read_settings
+from foms.services.datetime_kst import get_today_kst
 from foms.services.cs_agent.turns import DRAFT_MEMO, STATE_POSTED, draft_mode, read_switch
 from foms.services.cs_agent.turns_fields import masked_or_none
 from models import SecurityLog
@@ -344,7 +346,8 @@ def _send_started(session: Any, row: Any, request: SendRequest, *, previous: Opt
     session.commit()  # 읽기 트랜잭션을 닫는다 — 채널톡을 부르는 동안 열어 두지 않는다
     args = {"brand": row.brand, "medium": medium, "private_snippets": memo_snippets(lines),
             "allowed_numbers": (*knowledge.spoken_texts(), *quote_allowed), "same_values": knowledge.same_values(),
-            "customer_texts": customer_texts(lines)}
+            "customer_texts": customer_texts(lines),
+            "rule_dates_from": date_rule_from(read_settings(session, log=False), get_today_kst())}
     check = check_draft(text, **args)
     kept = set(check_draft(ai_draft, **args).codes) if edited and ai_draft else set()  # AI 초안의 문제는 고쳐도 막는다
     hard = [p for p in check.problems if not edited or p.code in HARD_CODES or p.code in kept]

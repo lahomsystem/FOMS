@@ -238,12 +238,25 @@ def _confirmed_day(m: re.Match[str], confirmed: Confirmed) -> bool:
     return any(int(day) == d and (month is None or int(month) == mo) for _, mo, d in confirmed)
 
 
-def _date_promise_count(body: str, confirmed: Confirmed) -> int:
-    """날짜 확답 수 — 날 말 뒤 20자 안의 확답 말(그 말 바로 뒤에 부정이 붙으면 아님). 확정 값과 같은 날이면 된다."""
+def ruled_day(m: re.Match[str], ruled: Confirmed) -> bool:
+    """날 말이 규칙에 맞는 시공 날(:func:`.checks_dates.rule_days`)인가 — **달이 적힌 날짜만** 본다(달 없는 'N일에' 는 어느 달인지
+    알 수 없어 통과시키지 않는다)."""
+    day = m.group("d") or m.group("d2") or m.group("d4")
+    month = m.group("m") or m.group("m2") or m.group("m4")
+    if day is None or month is None:
+        return False
+    return any(int(day) == d and int(month) == mo for _, mo, d in ruled)
+
+
+def _date_promise_count(body: str, confirmed: Confirmed, ruled: Confirmed = frozenset()) -> int:
+    """날짜 확답 수 — 날 말 뒤 20자 안의 확답 말(그 말 바로 뒤에 부정이 붙으면 아님). 확정 값과 같은 날이면 된다. ``ruled`` 는
+    규칙에 맞는 시공 날(관리 칸이 켜졌을 때만 — 달이 적힌 날짜만 통과)."""
     verbs: set[int] = set()
     for m in _DAY_WORD.finditer(body):
         verb = _DATE_VERB.search(sentence_after(body, m.end(), _DATE_REACH))
         if verb is None or _NEGATED_AFTER.match(body, m.end() + verb.end()) or _confirmed_day(m, confirmed):
+            continue
+        if ruled and ruled_day(m, ruled):
             continue
         verbs.add(m.end() + verb.start())
     return len(verbs)
@@ -267,12 +280,13 @@ def mask_marker_count(body: str) -> int:
     return len(spans)
 
 
-def pattern_codes(body: str, brand: str, confirmed: Confirmed) -> list[str]:
+def pattern_codes(body: str, brand: str, confirmed: Confirmed,
+                  ruled: Confirmed = frozenset()) -> list[str]:
     """금지 꼴 — 다른 브랜드 · 할인 · 환불 · 날짜 확답 · 연락 시각 약속 · 내부 말 · AI 표시 · 사람이라는 말 · 가림 표시."""
     codes = ["other_brand"] * other_brand_count(body, brand)
     codes += ["discount_promise"] * _promise_count((_DISCOUNT, _DISCOUNT_MONEY), body)
     codes += ["refund_promise"] * _promise_count((_REFUND, _REFUND_MONEY), body)
-    codes += ["date_promise"] * _date_promise_count(body, confirmed)
+    codes += ["date_promise"] * _date_promise_count(body, confirmed, ruled)
     codes += ["contact_time_promise"] * _contact_promise_count(body)
     codes += ["internal_words"] * len(_INTERNAL.findall(body))
     codes += ["ai_mention"] * len(_AI_SELF.findall(body))

@@ -62,9 +62,9 @@ def test_each_needless_handoff_gets_one_kind_and_rule_reasons_cost_nothing(world
     assert {context for _q, _s, context, _m in seen} == {"[손님] 합성 앞 말"}
     assert {material for *_rest, material in seen} == {brain_prompt.knowledge_text(KNOWLEDGE)}  # 두뇌가 받은 지식 그대로
     run = _results()[0]
-    assert run["handoff_kinds"] == {"held_back": 1, "missing": 1, "unknown": 2, "rule": 3}
-    assert sum(run["handoff_kinds"].values()) == run["codes"]["past"]["handoff"]  # 옳은 넘김(불만)은 가르지 않는다
-    assert run["codes"]["past"] == {"handoff": 7, "right_handoff": 1}
+    assert run["handoff_kinds"] == {"held_back": 1, "missing": 1, "unknown": 2, "rule": 2}
+    assert sum(run["handoff_kinds"].values()) == run["codes"]["past"]["handoff"]  # 옳은 넘김(불만 · 사진)은 가르지 않는다
+    assert run["codes"]["past"] == {"handoff": 6, "right_handoff": 2}
     assert run["handoffs"] == {"unsure": 2, "other": 1, "asked_if_ai": 1, "photo": 1, "schedule": 1,
                                "complaint": 1}  # '까닭 없는 빈 초안'은 넘긴 것이 아니라 넘김 까닭 수에 없다
     stored = json.dumps(db_session.get(SystemSetting, evals.RESULTS_KEY).setting_value, ensure_ascii=False)

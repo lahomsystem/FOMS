@@ -114,6 +114,7 @@ def test_defaults_equal_todays_constants_and_no_row_reads_them(app):
         "onto_order_enabled": False, "onto_graph_enabled": False,  # 물건 찾아 따라가기(온톨로지 5절 — 처음 끔)
         "onto_follow_enabled": False,  # 공정 단계 · 제약 · 상황도 따라가기(빈 재료 채우기 3판 E · D205 — 처음 끔)
         "onto_wide_enabled": False,  # 배운 지식 · 사장님 결정 · 더 자세한 규칙도 따라가기(2026-12-05 — 처음 끔)
+        "date_rule_enabled": False,  # 규칙에 맞는 시공 날짜는 답하기(2026-12-05 — 처음 끔)
         "onto_meaning_enabled": False,  # 뜻으로도 물건 찾기(D197 ② — 처음 끔)
         "case_meaning_enabled": False,  # 뜻으로도 비슷한 상담 찾기(D197 ③ — 처음 끔)
         # 접목판 근거 줄 · 할 일 제안(설계서 2026-11-14-foms-graft 3.9) — 둘 다 처음 끔
