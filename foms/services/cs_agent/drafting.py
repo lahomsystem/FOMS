@@ -81,7 +81,7 @@ from foms.services.cs_agent.drafting_read import (
 from foms.services.cs_agent.drafting_summary import DraftSummary
 from foms.services.cs_agent.edit_detail_settings import CASE_REASONS_FIELD, switch_value
 from foms.services.cs_agent.graft_step import after_draft
-from foms.services.cs_agent.onto_settings import ONTO_CASES_FIELD
+from foms.services.cs_agent.onto_settings import ONTO_CASES_FIELD, date_rule_from
 from foms.services.cs_agent.heldout import held_out_percent
 from foms.services.cs_agent.image_settings import MODE_OFF as PHOTOS_OFF, image_mode
 from foms.services.cs_agent.knowledge import load_approved
@@ -99,7 +99,7 @@ from foms.services.cs_agent.turns import (
     CLAIM_EXPIRED, DRAFT_LEARN, DRAFT_WORKING, LEGACY_CLAIM_AFTER, STATE_CLAIMED, STATE_FAILED, TurnStateError, claim_turn,
     expired_claims, mark_failed, record_brain_result, retry_due, stale_posting,
 )
-from foms.services.datetime_kst import now_utc_naive
+from foms.services.datetime_kst import get_today_kst, now_utc_naive
 
 logger = logging.getLogger(__name__)
 
@@ -471,7 +471,8 @@ def _check_and_place(ctx: _Pass, row: CsAgentTurn, chat_id: str, claimed_id: str
                         confirmed_dates=order_dates,
                         private_snippets=(*memo_snippets(lines), note), example_only_words=examples,
                         human_only_amounts=bool(ctx.human_only.intersection(evidence)),
-                        same_values=ctx.knowledge.same_values(), customer_texts=customer_texts(lines))
+                        same_values=ctx.knowledge.same_values(), customer_texts=customer_texts(lines),
+                        rule_dates_from=date_rule_from(read_settings(ctx.session, log=False), get_today_kst()))
     masked = mask(draft)
     if not check.ok:  # 검사 걸림 — 건너뜀 + (켜졌으면) 넘김 메모(초안은 싣지 않는다)
         return ctx.hand_off(row, SKIP_CHECK, codes=check.problems, masked=masked, note=memo_note)

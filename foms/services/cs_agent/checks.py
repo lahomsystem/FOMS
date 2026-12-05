@@ -35,6 +35,7 @@ from foms.services.cs_agent.checks_read import (
     split_links,
     squash,
 )
+from foms.services.cs_agent.checks_dates import rule_days
 from foms.services.cs_agent.checks_same import customer_tokens, widen
 from foms.services.cs_agent.checks_rules import (
     MEDIUM_NAVER_TALK,
@@ -210,8 +211,9 @@ def _number_codes(found: Found, allowed: _AllowedSet, accounts: frozenset[str], 
     return codes
 
 
-def _private_leaks(draft: str, snippets: Iterable[str]) -> int:
-    """비공개 메모 마디가 초안에 든 수 — 짧은 마디는 통째로, 긴 마디는 ``LEAK_WINDOW_CHARS`` 자 이어진 곳으로 본다."""
+def _private_leaks(draft: str, snippets: Iterable[str], said: str = "") -> int:
+    """비공개 메모 마디가 초안에 든 수 — 짧은 마디는 통째로, 긴 마디는 ``LEAK_WINDOW_CHARS`` 자 이어진 곳으로 본다. 손님 글
+    ``said``(띄어쓰기를 지운 글)에도 있는 마디 · 이어진 곳은 세지 않는다 — 메모에서 샌 것이 아니라 손님 말을 되받은 것이다."""
     snippets = list(snippets)
     if not snippets:
         return 0
@@ -224,9 +226,10 @@ def _private_leaks(draft: str, snippets: Iterable[str]) -> int:
             if len(part) < LEAK_MIN_CHARS:
                 continue
             if len(part) <= size:
-                hits += part in draft
+                hits += part in draft and part not in said
             else:
-                hits += any(part[k:k + size] in grams for k in range(len(part) - size + 1))
+                hits += any(part[k:k + size] in grams and part[k:k + size] not in said
+                            for k in range(len(part) - size + 1))
     return hits
 
 
@@ -268,6 +271,7 @@ def check_draft(
     allowed_link_hosts: Iterable[str] = (),
     same_values: bool = False,
     customer_texts: Iterable[str] = (),
+    rule_dates_from: Optional[datetime.date] = None,
 ) -> CheckResult:
     """AI 초안의 '손님께 보낼 답' 칸 보내기 전 검사(모르는 브랜드면 ``ValueError``).
 
@@ -282,7 +286,10 @@ def check_draft(
         confirmed_dates: 확정된 날(실측 · 시공). 초안 속 날짜와 날짜 확답은 여기 있을 때만 통과한다.
         same_values: 같은 값 알아보기(관리 칸 '숫자 같은 값 알아보기' — :mod:`.checks_same`). 거짓이면 예전 그대로.
         customer_texts: 손님 글(``same_values`` 일 때만 — 치수 · 개수만 허용 목록에 더한다).
+        rule_dates_from: 오늘(관리 칸 '규칙에 맞는 시공 날짜는 답하기'가 켜졌을 때만 — :mod:`.checks_dates`). 있으면 달이 적힌
+            날짜 가운데 규칙에 맞는 시공 날은 확정 값이 아니어도 지난다. 없으면 예전 그대로.
         private_snippets: 비공개 메모(직원 내부 메모 · 이전 AI 메모의 직원 참고 칸 · 이번 초안의 직원 참고) — 마디가 섞이면 막음.
+            손님 글(``customer_texts``)에도 있는 마디는 섞임으로 세지 않는다(손님이 먼저 한 말을 되받아 쓴 것 — 2026-12-05).
         example_only_words: 후보 예시에만 있고 이 상담 · 지식에는 없는 고유 낱말(R1-10, 고르는 것은 호출 쪽).
         human_only_amounts: 재료에 사람만 말하는 항목(지식의 [사람] — 지방 운임 · 커스텀 등)이 있으면 True. 초안 속 금액 ·
             배수 · % · 분수를 허용 목록과 상관없이 막는다(설계서 12절 · D17).
@@ -299,12 +306,15 @@ def check_draft(
     hosts = tuple(clean_host(h) for h in (*DEFAULT_LINK_HOSTS, *allowed_link_hosts))
     links, unlinked = split_links(body)
     codes = ["empty"] if len(squashed) < 2 else []
-    codes += pattern_codes(body, brand, allowed.dates)
+    ruled = rule_days(rule_dates_from) if rule_dates_from is not None else frozenset()
+    codes += pattern_codes(body, brand, allowed.dates, ruled)
     codes += ["link_not_allowed" for host in links if not host_allowed(host, hosts)]
     if not medium or is_naver_talk(medium):
         codes += talktalk_codes(body, links, hosts)
-    codes += _number_codes(read_numbers(unlinked), allowed, _account_digits(allowed_accounts), human_only_amounts)
-    codes += ["private_memo_leak"] * _private_leaks(squashed, private_snippets)
+    codes += _number_codes(read_numbers(unlinked), allowed._replace(dates=allowed.dates | ruled),
+                           _account_digits(allowed_accounts), human_only_amounts)
+    said = squash(normalize(" ".join(text for text in customer_texts if isinstance(text, str))))
+    codes += ["private_memo_leak"] * _private_leaks(squashed, private_snippets, said)
     codes += ["example_only_word"] * _example_hits(squashed, example_only_words)
     return CheckResult(_problems(codes), tone_warnings(body))
 

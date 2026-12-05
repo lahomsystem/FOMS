@@ -7,6 +7,8 @@
   년 ↔ 개월(× 12). 나눠 떨어지지 않으면 넓히지 않는다(10일은 주로 바꾸지 않는다). 금액 · 비율은 넓히지 않는다.
 - **손님이 말한 수**: 손님 글의 '수'(종류 ``number``) 가운데 때 단위가 아닌 것(치수 · 개수 · 층 · 평 …)만 더한다 — 손님이 말한
   가로 1200 을 초안이 되풀이해도 막지 않는다. 금액(손님 예산에 맞춰 주게 된다 — D164) · 기간 · 날짜 · 전화 · 계좌 꼴은 더하지 않는다.
+  때 단위 가운데 **달 이름('12월')만** 더한다(사장님 2026-12-05 — 손님이 쓴 '12월~2월'을 초안이 되받아 쓴 것이 막혔다). 달 이름은
+  기간 약속이 아니고, 날짜 확답은 날짜 검사가 따로 본다. 기간('2주' · '3일')은 지금처럼 더하지 않는다.
 """
 
 from __future__ import annotations
@@ -27,6 +29,8 @@ _TIME_SAME = {"주일": "주"}
 #: 때 단위 짝(큰 단위, 작은 단위, 몇 배).
 _TIME_STEPS: tuple[tuple[str, str, int], ...] = (("주", "일", 7), ("시간", "분", 60), ("년", "개월", 12))
 _PLACES = Decimal("0.001")
+#: 손님 글에서 더해도 되는 하나뿐인 때 단위 — 달 이름('12월').
+_MONTH_NAME = "월"
 
 
 def _exact(value: Decimal) -> bool:
@@ -70,12 +74,12 @@ def widen(tokens: dict[Decimal, set[tuple[str, str]]]) -> dict[Decimal, set[tupl
 
 
 def customer_tokens(texts: Iterable[str]) -> list[Token]:
-    """손님 글에서 더해도 되는 수 — 종류 ``number`` 이고 때 단위가 아닌 것만(치수 · 개수 …)."""
+    """손님 글에서 더해도 되는 수 — 종류 ``number`` 이고 때 단위가 아닌 것(치수 · 개수 …)과 달 이름."""
     out: list[Token] = []
     for text in texts:
         if not isinstance(text, str) or not text.strip():
             continue
         for value, kind, unit in read_numbers(split_links(normalize(text))[1]).values:
-            if kind == "number" and unit not in TIME_UNITS:
+            if kind == "number" and (unit not in TIME_UNITS or unit == _MONTH_NAME):
                 out.append((value, kind, unit))
     return out
