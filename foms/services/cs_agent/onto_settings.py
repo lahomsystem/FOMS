@@ -30,7 +30,8 @@ from foms.services.cs_agent.settings_field import KIND_BOOL, Field
 
 __all__ = [
     "GROUP_ONTO", "ONTO_CASES_FIELD", "ONTO_FIELDS", "ONTO_FOLLOW_FIELD", "ONTO_GRAPH_FIELD", "ONTO_LABELS_FIELD",
-    "ONTO_MEANING_FIELD", "ONTO_NUMBERS_FIELD", "ONTO_OFF", "ONTO_ORDER_FIELD", "ONTO_PROMPT_FIELD", "OntoFlags", "onto_flags",
+    "ONTO_MEANING_FIELD", "ONTO_NUMBERS_FIELD", "ONTO_OFF", "ONTO_ORDER_FIELD", "ONTO_PROMPT_FIELD", "ONTO_WIDE_FIELD",
+    "OntoFlags", "onto_flags", "onto_wide_on",
     "onto_follow_on", "onto_graph_on", "onto_meaning_on", "order_lookup_on",
 ]
 
@@ -41,6 +42,7 @@ ONTO_PROMPT_FIELD = "onto_prompt_enabled"
 ONTO_ORDER_FIELD = "onto_order_enabled"
 ONTO_GRAPH_FIELD = "onto_graph_enabled"
 ONTO_FOLLOW_FIELD = "onto_follow_enabled"
+ONTO_WIDE_FIELD = "onto_wide_enabled"
 ONTO_MEANING_FIELD = "onto_meaning_enabled"
 ONTO_CASES_FIELD = "case_meaning_enabled"
 
@@ -66,6 +68,10 @@ ONTO_FIELDS: tuple[Field, ...] = (
                "표에서 이름으로 찾아, 거기 걸린 지식과 제품 · 옵션의 '꼭 같이 · 같이 못 함'을 AI 가 같이 봐요. 손님이 고른 조합이 "
                "'같이 못 함'에 걸리면 AI 가 안 된다고 답하지 않고 '제작 조건을 확인해야 해요'로 직원에게 넘겨요. 금액은 싣지 "
                "않아요. '물건 찾아 따라가기'가 켜져 있어야 해요"),
+    Field(ONTO_WIDE_FIELD, "배운 지식 · 사장님 결정 · 더 자세한 규칙도 따라가기", KIND_BOOL, False, GROUP_ONTO,
+          help="켜면 '물건 찾아 따라가기'가 그 물건에 이어 둔 배운 지식(사실 · 제작 조건 · 상황)과 그 물건이 든 옵션 묶음에 걸린 "
+               "지식까지 찾고, 걸린 지식마다 그 지식이 따르는 사장님 결정과 더 자세히 푼 지식을 AI 가 같이 봐요. 번호와 이름만 "
+               "싣고 금액은 싣지 않아요. '물건 찾아 따라가기'가 켜져 있어야 해요"),
     Field(ONTO_MEANING_FIELD, "뜻으로도 물건 찾기", KIND_BOOL, False, GROUP_ONTO,
           help="켜면 '물건 찾아 따라가기'가 이름으로 아무것도 못 찾았을 때, 개인정보를 가린 손님 글을 Voyage AI 로 보내 뜻이 "
                "가까운 제품 · 옵션을 찾아요. 켜기 전에 개인정보 처리방침의 '국외 이전'에 Voyage AI(가린 상담 글)를 올리고 Voyage "
@@ -112,6 +118,12 @@ def onto_graph_on(cfg: Any) -> bool:
 def onto_follow_on(cfg: Any) -> bool:
     """'공정 단계 · 제약 · 상황도 따라가기' 칸이 켜졌나(참일 때만 — '물건 찾아 따라가기'가 꺼져 있으면 부르는 쪽이 보지 않는다)."""
     return cfg.get(ONTO_FOLLOW_FIELD) is True
+
+
+def onto_wide_on(cfg: Any) -> bool:
+    """'배운 지식 · 사장님 결정 · 더 자세한 규칙도 따라가기' 칸이 켜졌나(참일 때만 — '물건 찾아 따라가기'가 꺼져 있으면 부르는
+    쪽이 보지 않는다)."""
+    return cfg.get(ONTO_WIDE_FIELD) is True
 
 
 def onto_meaning_on(cfg: Any) -> bool:
