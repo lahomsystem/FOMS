@@ -56,7 +56,7 @@ def read_tags(session: Any) -> dict[int, tuple[str, ...]]:
 
 
 def scored_run(session: Any) -> Optional[dict[str, Any]]:
-    """마지막으로 점수를 낸 주간 시험 결과 줄(판정 자 2) — 없으면 ``None``."""
+    """마지막으로 점수를 낸 주간 시험 결과 줄(지금 판정 자) — 없으면 ``None``."""
     return next((run for run in latest_results(session)
                  if run.get("status") in SCORED and run.get("judge") == JUDGE_VERSION and isinstance(run.get("id"), int)),
                 None)
