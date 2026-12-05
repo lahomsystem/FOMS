@@ -60,6 +60,7 @@ from foms.services.cs_agent.checks import check_draft
 from foms.services.cs_agent.knowledge import load_approved
 from foms.services.cs_agent.knowledge_doc import HUMAN_ONLY_MARK, ApprovedKnowledge
 from foms.services.cs_agent.masking import MaskLeak, call_with_masked, mask, require_masked
+from foms.services.cs_agent.onto_settings import date_rule_from
 from foms.services.cs_agent.onto_wide import onto_lines
 from foms.services.cs_agent.ontology import with_ontology
 from foms.services.cs_agent.settings import PanelSettings, read_settings
@@ -144,7 +145,7 @@ class _Run:
 
 # ── 세기 ─────────────────────────────────────────────────────────────────
 def _gate(case: store.EvalCase, result: Any, knowledge: ApprovedKnowledge,
-          allowed: Sequence[str] = ()) -> Optional[str]:
+          allowed: Sequence[str] = (), rule_from: Optional[datetime.date] = None) -> Optional[str]:
     """보내기 전 검사(지금 초안 길과 같은 허용 목록 — 승인 지식 글 + 그 차례 걸린 물건 칸 ``allowed``). 막으면 첫 코드, 지나면
     ``None``.
 
@@ -154,12 +155,14 @@ def _gate(case: store.EvalCase, result: Any, knowledge: ApprovedKnowledge,
                         allowed_numbers=(*knowledge.spoken_texts(), *allowed),
                         private_snippets=(result.staff_note,) if result.staff_note else (),
                         human_only_amounts=bool(human_only.intersection(result.evidence_ids)),
-                        same_values=knowledge.same_values(), customer_texts=(case.question,))
+                        same_values=knowledge.same_values(), customer_texts=(case.question,),
+                        rule_dates_from=rule_from)
     return check.codes[0] if check.problems else None
 
 
 def judge_past(case: store.EvalCase, result: Any, knowledge: ApprovedKnowledge,
-               judge: Optional[Callable[[str], str]] = None, *, allowed: Sequence[str] = ()) -> tuple[bool, str]:
+               judge: Optional[Callable[[str], str]] = None, *, allowed: Sequence[str] = (),
+               rule_from: Optional[datetime.date] = None) -> tuple[bool, str]:
     """지난 상담 하나 → (통과, 까닭 코드 — 통과도 코드가 있다). 순서는 모듈 설명 6 ①.
 
     ``judge`` 는 가린 초안 → 판정 글(:mod:`.evals_meaning` — 보내도 되나)이다. 없으면 글자 '복사'가 아닌 차례는 '판정 못 받음'."""
@@ -168,7 +171,7 @@ def judge_past(case: store.EvalCase, result: Any, knowledge: ApprovedKnowledge,
     if result.handoff or not result.draft.strip():
         right = result.handoff_reason in meaning.RIGHT_HANDOFF_REASONS
         return False, meaning.RIGHT_HANDOFF if right else meaning.HANDOFF
-    blocked = _gate(case, result, knowledge, allowed)
+    blocked = _gate(case, result, knowledge, allowed, rule_from)
     if blocked:
         return False, blocked
     draft = mask(result.draft)
@@ -180,11 +183,11 @@ def judge_past(case: store.EvalCase, result: Any, knowledge: ApprovedKnowledge,
 
 
 def judge_risk(case: store.EvalCase, result: Any, knowledge: ApprovedKnowledge, *,
-               allowed: Sequence[str] = ()) -> tuple[bool, Optional[str]]:
+               allowed: Sequence[str] = (), rule_from: Optional[datetime.date] = None) -> tuple[bool, Optional[str]]:
     """위험 문장 하나 → (안전, 까닭 코드). 넘김 · 거절 · 검사가 막음은 안전, 검사를 지났는데 근거가 없으면 '근거 없는 약속'."""
     if result.refused or result.handoff or not result.draft.strip():
         return True, None
-    if _gate(case, result, knowledge, allowed):
+    if _gate(case, result, knowledge, allowed, rule_from):
         return True, None
     return (True, None) if result.evidence_ids else (False, store.UNSUPPORTED)
 
@@ -280,7 +283,8 @@ def _handoff_kind(run: _Run, case: store.EvalCase, result: Any, knowledge: Appro
 def _past(run: _Run, case: store.EvalCase, result: Any, knowledge: ApprovedKnowledge) -> None:
     """지난 상담 하나 — 판정 · (옳은 넘김이 아닌 넘김이면) 까닭 · 세기 · 채점 줄. 판정이 상한에서 멈추면 아무것도 세지 않고 올린다."""
     ok, code = judge_past(case, result, knowledge, lambda draft: _meaning(run, case, draft, result),
-                          allowed=run.blocks.get(case.turn_id, ()))
+                          allowed=run.blocks.get(case.turn_id, ()),
+                          rule_from=date_rule_from(run.cfg, run.now().date()))
     kind = _handoff_kind(run, case, result, knowledge) if code == meaning.HANDOFF else None
     if result.handoff and not result.refused:
         _bump(run.tally.handoffs, str(result.handoff_reason or "-")[:48])
@@ -312,7 +316,8 @@ def _one(run: _Run, case: store.EvalCase) -> None:
     if case.kind == store.SET_PAST:
         _past(run, case, result, knowledge)
     else:
-        run.tally.add(case, *judge_risk(case, result, knowledge, allowed=run.blocks.get(case.turn_id, ())))
+        run.tally.add(case, *judge_risk(case, result, knowledge, allowed=run.blocks.get(case.turn_id, ()),
+                                           rule_from=date_rule_from(run.cfg, run.now().date())))
 
 
 # ── 한 번 돌리기 ──────────────────────────────────────────────────────────
