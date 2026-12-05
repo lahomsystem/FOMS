@@ -34,6 +34,8 @@ class MissingRegionalOrder:
     order_id: int
     locality: str
     registered_date: str
+    customer_name: str
+    is_erp_order: bool
 
 
 @dataclass(frozen=True)
@@ -74,6 +76,8 @@ def missing_regional_candidates(start: dt.datetime, end: dt.datetime, *, postgre
     by_id = (
         select(
             Order.id, Order.created_at, Order.address, Order.is_erp_order,
+            Order.customer_name,
+            Order.structured_data["parties"]["customer"]["name"].as_string().label("erp_customer_name"),
             site["address_full"].as_string().label("address_full"),
             site["address_main"].as_string().label("address_main"),
             first_event.label("registered_at"), was_draft.label("was_draft"),
@@ -126,7 +130,12 @@ def find_missing_regional_orders(db: Session, *, now: dt.datetime | None = None)
             continue
         registered = row.registered_at or row.created_at
         if registered is not None and start <= registered <= end:
-            found.append((registered, MissingRegionalOrder(row.id, locality, format_datetime_kst(registered, "%Y-%m-%d"))))
+            erp_name = (row.erp_customer_name or "").strip() if row.is_erp_order else ""
+            order = MissingRegionalOrder(
+                row.id, locality, format_datetime_kst(registered, "%Y-%m-%d"),
+                erp_name or (row.customer_name or "").strip(), bool(row.is_erp_order),
+            )
+            found.append((registered, order))
     found.sort(key=lambda item: (item[0], item[1].order_id), reverse=True)
     return MissingRegionalOrders(tuple(order for _, order in found), unknown)
 
