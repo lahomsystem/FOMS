@@ -119,14 +119,15 @@ def test_AS_줄과_외주_시공은_배지_없음():
 # --------------------------------------------------------------------------- #
 def test_마감_당일은_늦음_아니고_세부_창만_주황():
     """마감이 오늘(그날 시공 앞 2영업일이 오늘)이면 빠듯 — 목록은 '도면 중', 세부 창 마감 줄만 주황(답 7)."""
-    day = add_business_days(TODAY, 2)
+    today = add_business_days(TODAY, 1)  # 늘 영업일 — 주말 · 휴일에 돌려도 '마감이 오늘'이 성립한다(12-05 토요일에 깨짐)
+    day = add_business_days(today, 2)
     order = _order("CONFIRM", day)
-    ready = ship_readiness(order, day=_iso(day), today=TODAY)
+    ready = ship_readiness(order, day=_iso(day), today=today)
     assert ready["key"] == "draw"
-    line = {ln["k"]: ln for ln in ready_detail(order, [], False, today=TODAY, ready=ready)["lines"]}["마감"]
+    line = {ln["k"]: ln for ln in ready_detail(order, [], False, today=today, ready=ready)["lines"]}["마감"]
     assert line["mod"] == "soon" and line["v"].startswith("마감 오늘")
     # 하루 지나면(마감 < 오늘) 빨강 — 같은 주문의 음성 대조
-    later = add_business_days(TODAY, 1)
+    later = add_business_days(today, 1)
     assert ship_readiness(order, day=_iso(day), today=later)["key"] == "late"
 
 
