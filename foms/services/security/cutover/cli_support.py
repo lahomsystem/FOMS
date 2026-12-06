@@ -12,7 +12,6 @@ from typing import Any, Callable
 
 from sqlalchemy.orm import Session
 
-from foms.services.security import ops_control_root as root_store
 from foms.services.security.ops_approval import consume_same_db, read_secret_from_token_file
 
 PACKET_ID = "CUTOVER-MODE-01"

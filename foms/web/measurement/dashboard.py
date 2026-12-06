@@ -9,8 +9,8 @@ from foms.web.auth import login_required
 import datetime
 import logging
 import time
-from datetime import date, timedelta
-from sqlalchemy import String, cast, or_, and_, func
+from datetime import timedelta
+from sqlalchemy import or_, and_
 
 from foms.services.orders import regional_auto_share
 from foms.services.common.ept_b7_profile import apply_ept_b7_render_headers, phase
@@ -37,16 +37,16 @@ from foms.services.erp_permissions import (
     can_edit_erp,
 )
 from foms.services.erp_display import (
-    _ensure_dict,
-    _normalize_date_to_yyyymmdd,
+    _ensure_dict,  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
+    _normalize_date_to_yyyymmdd,  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
     apply_erp_display_fields_to_orders,
     get_today_kst,
     normalize_manager_name,
-    self_measurement_four_checks_done,
+    self_measurement_four_checks_done,  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
 )
 from foms.services.erp_shipment_settings import load_erp_shipment_settings
 from foms.services.measurement_manager_colors import build_measurement_manager_color_map
-from foms.services.measurement_dates import extract_all_measurement_dates
+from foms.services.measurement_dates import extract_all_measurement_dates  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
 from foms.services.orders.status_constants import (
     METRO_BOARD_STATUS,
     SELF_BOARD_STATUS,

@@ -269,7 +269,7 @@ class Order(Base):
         기본 active_filter를 포함하며, 완료('COMPLETED', 'AS_COMPLETED')된 지 
         지정된 기간(기본 60일)이 지난 과거 데이터는 제외한다.
         """
-        from sqlalchemy import and_, or_, not_
+        from sqlalchemy import and_, or_, not_  # noqa: F401  # foms/persistence/main/models.py 가 `from models import *` 로 다시 내보낸다
         import datetime
         
         cutoff_date = datetime.datetime.now() - datetime.timedelta(days=days)

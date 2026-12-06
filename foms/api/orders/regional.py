@@ -36,7 +36,6 @@ from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate
 from foms.services.orders.order_field_change_writer import ledger_text, record_field_changes
 from foms.services.orders.structured_diff import CONTENT_MODIFIED_MARK
 from foms.services.orders.regional_checklist import (
-    REGIONAL_CHECKLIST_EVENT,
     mark_checklist_flag,
 )
 from foms.services.orders.revision import RevisionError, execute_order_mutation

@@ -15,7 +15,6 @@ from foms.services.erp_policy import (
     can_modify_domain,
     create_quest_from_template,
     get_quest_template_for_stage,
-    get_required_approval_teams_for_stage,
 )
 from foms.services.orders.erp_policy_quests import cs_owns_orderer_stages, resolve_required_approval_teams
 from foms.services.orders.order_mutation_policy import team_has_capability

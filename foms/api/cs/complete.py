@@ -24,14 +24,8 @@ from foms.services.orders.admin_override import (
 from foms.services.orders.cs_complete_service import (
     CS_STAGES,
     POLICY_CS_COMPLETE,
-    _apply_cs_complete_side_effects,
-    _cs_gate_block,
-    _cs_quest_block,
     complete_order_as_cs,
     cs_complete_replay,
-    request_hash as _request_hash,
-    scope_hash as _scope_hash,
-    transition_error_response as _transition_error_response,
 )
 from foms.services.orders.state_axes import read_main_stage
 from foms.services.orders.complete_path_policy import uses_regional_completion

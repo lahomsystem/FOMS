@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from db import get_db
 from models import Order, OrderDraft, OrderEvent
-from foms.services.feature_flags import env_bool, wizard_new_order_enabled
+from foms.services.feature_flags import wizard_new_order_enabled
 from foms.api.files.routes import build_file_view_url
 from foms.services.order_draft_attachments import (
     draft_attachment_folder,

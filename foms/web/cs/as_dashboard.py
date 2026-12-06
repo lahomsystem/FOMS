@@ -5,14 +5,13 @@ from db import get_db
 from models import Order
 from foms.web.auth import login_required
 from sqlalchemy import or_, cast, String, case
-import datetime
 
 from foms.services.erp_display import _normalize_for_search
 from foms.services.common.erp_mine_filter import erp_mine_only_from_request
 from foms.services.common.partner_order_filter import partner_filter_value, partner_order_clause
 from foms.services.erp_permissions import build_mine_sql_filter, can_edit_erp, mine_membership_clause
-from foms.services.erp_display import _ensure_dict, apply_erp_display_fields_to_orders, get_today_kst
-from foms.services.as_content_safety import sanitize_as_content_html
+from foms.services.erp_display import _ensure_dict, apply_erp_display_fields_to_orders, get_today_kst  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
+from foms.services.as_content_safety import sanitize_as_content_html  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
 from foms.services.as_dashboard_display import apply_as_dashboard_row_display_fields
 from foms.services.feature_flags import is_mobile_v2_shell, resolve_shell_variant_cached
 from foms.services.common.erp_shell_http import (

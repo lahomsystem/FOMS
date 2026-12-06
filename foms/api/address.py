@@ -6,7 +6,6 @@ Wave 8 (W8-B5): legacy `apps.api.address` direct-import bridge removed; use this
 from __future__ import annotations
 
 import logging
-import re
 
 import requests
 from flask import Blueprint, jsonify, request

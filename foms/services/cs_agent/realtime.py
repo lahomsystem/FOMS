@@ -75,7 +75,7 @@ from foms.services.cs_agent.state import KST, BusinessDayFn
 from foms.services.cs_agent.state_store import INBOUND_LOOKBACK_ROWS, compute_open_states, ingest_inbound
 from foms.services.cs_agent.turn_end import judge_pending, quiet_seconds
 from foms.services.cs_agent.turns import (
-    CLAIM_EXPIRED, DRAFT_LEARN, DRAFT_MEMO, DRAFT_OFF, DRAFT_STORE, DRAFT_WORKING, MAX_ATTEMPTS, STATE_CLAIMED,
+    CLAIM_EXPIRED, DRAFT_LEARN, DRAFT_OFF, DRAFT_WORKING, MAX_ATTEMPTS, STATE_CLAIMED,
     STATE_FAILED, STATE_POSTED, STATE_POSTING, STATE_STORED, TurnStateError, draft_mode, expired_claims, mark_failed,
     mark_staff_replied, mark_superseded, read_switch, retry_due,
 )

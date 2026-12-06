@@ -4,7 +4,6 @@ import requests
 import threading
 import time
 from collections import OrderedDict
-from datetime import datetime
 
 from foms.services.common.address_ai_ops_loader import (
     FOMSAddressLearningSystem,
@@ -17,7 +16,6 @@ from foms.services.common.geocode_config import (
     kakao_rest_headers,
     MAX_LAT,
     MAX_LNG,
-    MAX_RETRIES,
     MIN_LAT,
     MIN_LNG,
 )

@@ -14,7 +14,7 @@ from typing import Any, Callable
 
 from sqlalchemy.orm import load_only
 
-from foms.services.as_content_safety import as_content_html_to_text, combined_as_content_text, sanitize_as_content_html
+from foms.services.as_content_safety import combined_as_content_text, sanitize_as_content_html
 from foms.services.common.dashboard_cache import get_dashboard_redis
 from foms.services.geocode_helpers import get_order_display_address
 from foms.services.schedule_recommendations import get_order_display_customer_name

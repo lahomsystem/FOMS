@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from flask import flash, redirect, render_template, request, session, url_for
+from flask import flash, redirect, render_template, session, url_for
 
 from db import get_db
 from foms.services.audit_message_display import describe_action

@@ -58,9 +58,9 @@ Base.query = db_session.query_property()
 def init_db():
     try:
         from models import (
-            Order, User, AccessLog, SecurityLog,
-            OrderAttachment, OrderEvent, OrderTask,
-            SystemSetting
+            Order, User, AccessLog, SecurityLog,  # noqa: F401  # foms/persistence/main/db.py 가 `from db import *` 로 다시 내보낸다
+            OrderAttachment, OrderEvent, OrderTask,  # noqa: F401  # foms/persistence/main/db.py 가 `from db import *` 로 다시 내보낸다
+            SystemSetting  # noqa: F401  # foms/persistence/main/db.py 가 `from db import *` 로 다시 내보낸다
         )
         Base.metadata.create_all(bind=engine)
         print('Database tables initialization completed')

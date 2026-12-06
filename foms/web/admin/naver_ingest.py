@@ -1667,7 +1667,6 @@ def _triage_pane(db, link: ExternalOrderLink, *,
     from foms.services.integrations.naver_commerce.mapping import (
         build_payment_info,
         extract_claim,
-        extract_place_status,
         extract_shipping_memo,
         unwrap_detail,
     )

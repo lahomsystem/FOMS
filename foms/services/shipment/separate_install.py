@@ -53,7 +53,6 @@ from foms.services.erp_template_filters import item_spec_w300_value
 from foms.services.production.ship_dates import SHIP_LOAD, loaded_build_days, loading_day
 from foms.services.shipment.item_workers import (
     day_item_names,
-    is_split,
     item_shares,
     norm_name,
     order_names,

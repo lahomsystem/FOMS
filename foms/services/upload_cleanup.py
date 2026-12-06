@@ -25,7 +25,7 @@ outbox 행(SIDEFX-00)을 만든다. 실 R2 삭제는 outbox delivery worker + ST
 from __future__ import annotations
 
 import datetime
-from typing import Callable, Optional
+from typing import Callable
 
 from sqlalchemy import or_, select, text
 from sqlalchemy.engine import Engine
