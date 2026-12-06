@@ -20,9 +20,7 @@ railway run python check_db_connection.py
 만약 테이블이 없거나 `users` 테이블이 없다는 경고가 뜨면, 다음 명령어로 테이블을 생성(초기화)합니다:
 
 ```bash
-# 마이그레이션/부트스트랩 스크립트 실행
-railway run python scripts/migrations/safe_schema_migration.py
-# 또는
+# 부트스트랩 스크립트 실행 (옛 safe_schema_migration.py 는 지웠음, 2026-12-06 — git 기록에 남아 있음)
 railway run python scripts/ops/railway_bootstrap.py
 ```
 

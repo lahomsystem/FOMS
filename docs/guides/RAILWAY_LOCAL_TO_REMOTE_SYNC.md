@@ -228,7 +228,7 @@ railway run python scripts/ops/railway_bootstrap.py
 2. **PowerShell에서 환경변수 설정 후 스크립트 실행** (프로젝트 루트):
    ```powershell
    $env:RAILWAY_PUBLIC_DATABASE_URL = "postgresql://postgres:비밀번호@호스트:포트/railway"
-   python scripts/ops/railway_reset_admin.py
+   # 옛 railway_reset_admin.py 는 지웠음(2026-12-06, git 기록에 남아 있음)
    ```
    - `RAILWAY_PUBLIC_DATABASE_URL` 에 위에서 복사한 **전체 URL**을 붙여넣습니다.
    - 스크립트는 **admin** 사용자 비밀번호를 **admin1234** 로 설정합니다 (없으면 admin 계정 생성).
