@@ -78,6 +78,8 @@ _REGION_HEAD_RUN = re.compile(rf"(?:(?:[가-힣]{{1,6}}(?:특별시|광역시|�
 #: 도로명 + 건물 번호('○○로 12', '○○대로 3-1', '○○로12번길 3', 사이에 구분 글자 하나 '○○로ㅡ12' — R6 시험).
 _ROAD = re.compile(r"(?<![가-힣])[가-힣]{2,}\d{0,3}(?:대로|로|길)[\s\-–—_ㅡ]?\d+(?:-\d+)?(?:번길\s?\d+)?")
 _ROAD_KEEP_PREFIX = re.compile(f"(?:{ROAD_KEEP_ALT})로")
+#: '규격대로 2400' · '최소주문크기로 2400' — 로 · 대로 바로 앞 말이 크기 · 주문 낱말로 끝나면 길 이름이 아니다(12-06 시험 14 에서 샘).
+_ROAD_KEEP_STEM = re.compile(f"(?:{ROAD_KEEP_ALT})(?:대로|로)$")
 #: 번호 바로 뒤가 단위면 주소 번호가 아니다('아래로 10cm', '냉동 2칸' — 서버판). 층 · 호 · 동 · 번은 주소에 오므로 넣지 않는다.
 #: 한글 단위는 숫자에 붙어야 한다 — '○○로 12 시공 · 원룸'처럼 띄어 쓴 말을 단위로 보면 주소가 샌다.
 _UNIT_AFTER = re.compile(UNIT_ALT)
@@ -140,13 +142,14 @@ def _apt_keep(word: str) -> bool:
 
 
 def _road_kept(match: re.Match[str]) -> bool:
-    """도로명 꼴인데 주소가 아닌가 — '통가로 2400' · '사이즈로 120' · '그대로 2개' · 번호 뒤 단위."""
+    """도로명 꼴인데 주소가 아닌가 — '통가로 2400' · '사이즈로 120' · '그대로 2개' · '규격대로 2400' · 번호 뒤 단위."""
     text = match.group(0)
     head = re.sub(r"[\d-]+$", "", text.split()[0])
     return (
         head.endswith(("으로", "가로", "세로"))
         or head.startswith(("가로", "세로"))
         or bool(_ROAD_KEEP_PREFIX.match(text))
+        or bool(_ROAD_KEEP_STEM.search(head))
         or head in ROAD_KEEP_DAERO
         or bool(_UNIT_AFTER.match(match.string, match.end()))
     )
