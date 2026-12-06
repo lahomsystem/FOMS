@@ -10,31 +10,19 @@ from dataclasses import dataclass
 from itertools import count
 
 import pytest
-from sqlalchemy import event
 from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import generate_password_hash
 
-from db import db_session, engine
+from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.sales_commission.settings import load_settings, save_freelancer
 from models import Order, OrderEvent, PartnerOrg, ProductionPartMark, ProductionRun, SecurityLog, User
+from tests.support.query_count import count_queries as _count
+from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 
 ONE = "/api/production/part-marks"
 BULK = "/api/production/part-marks/basic"
 _seq = count(1)
-
-
-@pytest.fixture
-def policy_on(app):
-    """이 시험 동안만 정책 가드(매니페스트)를 켠다."""
-    sentinel = object()
-    prev = app.config.get("AUTH_POLICY_ENABLED", sentinel)
-    app.config["AUTH_POLICY_ENABLED"] = True
-    yield
-    if prev is sentinel:
-        app.config.pop("AUTH_POLICY_ENABLED", None)
-    else:
-        app.config["AUTH_POLICY_ENABLED"] = prev
 
 
 @dataclass(frozen=True)
@@ -378,18 +366,6 @@ def test_bulk_gates_and_limits(client):
 # --------------------------------------------------------------------------- #
 # 쓰기 쿼리 수
 # --------------------------------------------------------------------------- #
-def _count(fn):
-    seen = {"n": 0}
-
-    def _before(conn, cursor, statement, params, context, executemany):
-        seen["n"] += 1
-
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        result = fn()
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
-    return result, seen["n"]
 
 
 #: 실측(2026-11-13, SQLite 레인): 한 장 쓰기 = 6(사용자 · 주문 잠금 · 표시 줄 읽기 · 표시 쓰기 · 이벤트 · 감사). 상한 = +30%.

@@ -86,18 +86,6 @@ def _seed_shipment_order(idx: int) -> int:
     return order.id
 
 
-def _count_queries(fn):
-    counter = {"n": 0}
-
-    def _before(conn, cursor, statement, params, context, executemany):
-        counter["n"] += 1
-
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        result = fn()
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
-    return result, counter["n"]
 
 
 def _fresh(order_ids: list[int]) -> list[Order]:
@@ -165,6 +153,7 @@ import pytest as _pytest
 from foms.services.common import dashboard_cache as _dc
 from foms.services.datetime_kst import get_today_kst as _today_kst
 from models import OrderScheduleDate as _OSD
+from tests.support.query_count import count_queries as _count_queries
 
 _ROUTE = "/erp/shipment"
 _SHELL = {"X-FOMS-ERP-SHELL": "1"}

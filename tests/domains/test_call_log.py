@@ -10,11 +10,12 @@ actor 권한(STAFF+CS/SALES 또는 ADMIN/MANAGER 200, 그 외 403+DB/event 0)은
 """
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, OrderEvent, OrderMutationReceipt, User
+from models import Order, OrderEvent, OrderMutationReceipt
 from foms.services.orders.state_axes import read_state_axes
+from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
+from tests.support.session_login import login_kw as _login
 
 CALL_LOG_POLICY_ID = "ERP_EDIT"
 
@@ -22,38 +23,6 @@ CALL_LOG_POLICY_ID = "ERP_EDIT"
 # --------------------------------------------------------------------------
 # 픽스처 / 헬퍼
 # --------------------------------------------------------------------------
-@pytest.fixture
-def policy_on(app):
-    """이 테스트 동안만 AUTH-01 정책 가드를 강제 활성화하고 원복한다."""
-    sentinel = object()
-    prev = app.config.get("AUTH_POLICY_ENABLED", sentinel)
-    app.config["AUTH_POLICY_ENABLED"] = True
-    yield
-    if prev is sentinel:
-        app.config.pop("AUTH_POLICY_ENABLED", None)
-    else:
-        app.config["AUTH_POLICY_ENABLED"] = prev
-
-
-def _login(client, *, username, role, team=None):
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username}-name",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    uid = user.id
-    with client.session_transaction() as sess:
-        sess["user_id"] = uid
-        sess["username"] = username
-        sess["role"] = role
-    return uid
-
-
 def _create_order(structured_data=None, status="RECEIVED"):
     order = Order(
         received_date="2026-04-07",

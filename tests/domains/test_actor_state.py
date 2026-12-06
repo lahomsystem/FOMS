@@ -40,6 +40,7 @@ from foms.services.orders.order_mutation_policy import (
     POLICY_REGISTRY,
     load_policy_manifest,
 )
+from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 
 WRITE_HEADERS = {"X-FOMS-Notification-Write": "1"}
 
@@ -62,19 +63,6 @@ def db(app):
     """db_session 을 yield 하고 teardown 에서 롤백한다."""
     yield db_session
     db_session.rollback()
-
-
-@pytest.fixture
-def policy_on(app):
-    """이 테스트 동안만 AUTH-01 정책 가드를 강제 활성화하고 원복한다(cross-test 오염 방지)."""
-    sentinel = object()
-    prev = app.config.get("AUTH_POLICY_ENABLED", sentinel)
-    app.config["AUTH_POLICY_ENABLED"] = True
-    yield
-    if prev is sentinel:
-        app.config.pop("AUTH_POLICY_ENABLED", None)
-    else:
-        app.config["AUTH_POLICY_ENABLED"] = prev
 
 
 def _mk_user(username, name="U", role="VIEWER", team=None, is_active=True):

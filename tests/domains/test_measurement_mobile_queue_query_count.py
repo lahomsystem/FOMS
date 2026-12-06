@@ -13,16 +13,16 @@ from __future__ import annotations
 
 import datetime
 
-from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
-from db import db_session, engine
+from db import db_session
 from foms.services.erp_display import normalize_manager_name
 from foms.services.erp_mobile_order_display import (
     build_mobile_queue_batch_context,
     build_mobile_queue_order_row,
 )
 from models import Order, OrderAttachment, OrderEvent, User
+from tests.support.query_count import count_queries as _count_queries
 
 _SEED_BASE = datetime.datetime(2026, 6, 1, 9, 0, 0)
 
@@ -90,18 +90,6 @@ def _seed_measurement_order(idx: int) -> int:
     return order.id
 
 
-def _count_queries(fn):
-    counter = {"n": 0}
-
-    def _before(conn, cursor, statement, params, context, executemany):
-        counter["n"] += 1
-
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        result = fn()
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
-    return result, counter["n"]
 
 
 def _fresh(order_ids: list[int]) -> list[Order]:

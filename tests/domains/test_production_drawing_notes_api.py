@@ -26,6 +26,7 @@ from foms.services.datetime_kst import get_today_kst
 from foms.services.production import drawing_note_write as writer
 from foms.services.production import pen_record
 from models import DomainSideEffectOutbox, Order, OrderAttachment, OrderEvent, ProductionDrawingNote, SecurityLog, User
+from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 
 URL = "/api/production/drawing-notes"
 SWITCH = pen_record.SWITCH_ENV
@@ -72,19 +73,6 @@ def storage(monkeypatch):
     fake = FakeStorage()
     monkeypatch.setattr(writer, "get_storage", lambda: fake)
     return fake
-
-
-@pytest.fixture
-def policy_on(app):
-    """이 시험 동안만 정책 가드(매니페스트)를 켠다."""
-    sentinel = object()
-    prev = app.config.get("AUTH_POLICY_ENABLED", sentinel)
-    app.config["AUTH_POLICY_ENABLED"] = True
-    yield
-    if prev is sentinel:
-        app.config.pop("AUTH_POLICY_ENABLED", None)
-    else:
-        app.config["AUTH_POLICY_ENABLED"] = prev
 
 
 @dataclass(frozen=True)

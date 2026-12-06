@@ -14,6 +14,7 @@ import pytest
 from db import db_session
 from models import PartnerPriceList, SecurityLog, User
 from tests.security.partner_fixtures import _client, _user, world  # noqa: F401 — pytest fixture 재노출
+from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 
 _SOURCE = {"brands": {"test": [
     {"id": "h0", "side": "left", "kind": "custom", "title": "기본 제품 가격", "headers": ["제품명", "자당 단가"],
@@ -46,19 +47,6 @@ def _save(client, world, sheet, base_id=None):
 @pytest.fixture
 def manager(app):
     return _user(role="MANAGER", team="CS", name="매니저").id
-
-
-@pytest.fixture
-def policy_on(app):
-    """운영처럼 쓰기 정책 엔진(AUTH-01)을 켠다(테스트 기본은 꺼짐)."""
-    sentinel = object()
-    prev = app.config.get("AUTH_POLICY_ENABLED", sentinel)
-    app.config["AUTH_POLICY_ENABLED"] = True
-    yield
-    if prev is sentinel:
-        app.config.pop("AUTH_POLICY_ENABLED", None)
-    else:
-        app.config["AUTH_POLICY_ENABLED"] = prev
 
 
 @pytest.mark.parametrize("who", ["staff", "sales", "partner_a", "manager"])

@@ -16,13 +16,12 @@ from __future__ import annotations
 
 from datetime import date
 
-from werkzeug.security import generate_password_hash
-
 from db import db_session
 from models import Order, OrderEvent, ProductionRun, User
-from tests.support.quest_seed import confirm_quest_completed
 from tests.support.confirm_seed import drawing_for_stage
 from tests.support.production_steps_seed import mark_order_inspected
+from tests.support.quest_seed import confirm_quest_completed
+from tests.support.users import make_user as _make_user
 
 #: 수정 제작 몸 — 다시 할 공정을 골라야 받는다(사장님 2026-11-28 "다시 할 칸 고르기", 도면 없는 주문). 고른 칸만 꺼진다.
 PICK = {"steps": ["inspect"]}
@@ -41,20 +40,6 @@ def _default_quests(stage_code: str, quests: list[dict] | None) -> list[dict] | 
     if stage_code in _CONFIRM_STAGES:
         return [confirm_quest_completed(stage=stage_code)]
     return None
-
-
-def _make_user(username: str, *, role: str = "ADMIN", team: str | None = None) -> User:
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username} 이름",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
 
 
 def _login(client, user: User) -> None:
@@ -790,7 +775,9 @@ def test_release_hold_via_gate_appends_history(client):
 
 def test_enrich_row_derives_history_counts(client):
     """enriched 행에 rework_count(int)·hold_history_count(int) 파생(E-b) — 완료 후 이력 소비용."""
-    from foms.services.production_dashboard_display import build_production_home_enriched_rows
+    from foms.services.production_dashboard_display import (
+        build_production_home_enriched_rows,
+    )
 
     _login(client, _make_user("guard_e_enrich"))
     order = Order(
@@ -859,7 +846,9 @@ def test_cancel_then_restart_mints_second_run(client):
     """F-1a+b 통합(2026-09-17 run 축): CONFIRM 시작(run1) → 취소(단계 PRODUCTION 유지·run1 SUPERSEDED)
     → 보드 행 제작대기·is_sales_approved=True(재시작 버튼) → 재시작 200 → run 2개(1 SUPERSEDED,
     1 IN_PROGRESS) → 보드 행 제작중."""
-    from foms.services.production_dashboard_display import build_production_home_enriched_rows
+    from foms.services.production_dashboard_display import (
+        build_production_home_enriched_rows,
+    )
 
     _login(client, _make_user("guard_f1"))
     order_id = _make_order("CONFIRM").id

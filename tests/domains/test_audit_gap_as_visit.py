@@ -14,33 +14,15 @@ ERP 폼으로 한 번 저장할 때마다 ``schedule.as_visit`` 이 통째로 �
   **뒤에** 화이트리스트에 넣었다 — 그 전에 넣었으면 저장 1회마다 허위 '지움' 행이 쌓였다.
 """
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, OrderFieldChange, User
+from models import Order, OrderFieldChange
+from tests.support.session_login import login_admin_cs as _login
 
 
 # --------------------------------------------------------------------------
 # 픽스처 (tests/domains/test_audit_gap_flat_columns.py 와 같은 패턴)
 # --------------------------------------------------------------------------
-def _login(client, username, role="ADMIN", team="CS"):
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username}-name",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = username
-        sess["role"] = role
-    return user.id
-
-
 def _as_visit_block():
     return {
         "date": "2026-09-10",

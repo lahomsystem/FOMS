@@ -8,7 +8,6 @@
 import copy
 
 from sqlalchemy import update
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.api.erp_orders_structured import (
@@ -16,30 +15,12 @@ from foms.api.erp_orders_structured import (
     _preserve_operational_structured_state,
 )
 from foms.services.orders.structured_form_projection import project_structured_form
-from models import Order, OrderEvent, SecurityLog, User
+from models import Order, OrderEvent, SecurityLog
+from tests.support.session_login import login_kw as _login
 
 DATE = "2026-09-23"
 MARKED = "MEASUREMENT_VISIT_MARKED"
 UNMARKED = "MEASUREMENT_VISIT_UNMARKED"
-
-
-def _login(client, *, username, role, team):
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username}-name",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    uid = user.id
-    with client.session_transaction() as sess:
-        sess["user_id"] = uid
-        sess["username"] = username
-        sess["role"] = role
-    return uid
 
 
 def _base_sd():

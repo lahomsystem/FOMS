@@ -12,10 +12,10 @@ main/logistics/settlement 축은 **완전 불변**임을 증명한다.
 import copy
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, OrderEvent, OrderMutationReceipt, User
+from models import Order, OrderEvent, OrderMutationReceipt
+from tests.support.session_login import login_kw as _login
 
 CABINET_POLICY_ID = "CABINET_STATUS_CHANGED"
 SHIPPING_POLICY_ID = "SHIPPING_FEE_CHANGED"
@@ -24,25 +24,6 @@ SHIPPING_POLICY_ID = "SHIPPING_FEE_CHANGED"
 # --------------------------------------------------------------------------
 # 픽스처 / 헬퍼
 # --------------------------------------------------------------------------
-def _login(client, *, username, role, team=None):
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username}-name",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    uid = user.id
-    with client.session_transaction() as sess:
-        sess["user_id"] = uid
-        sess["username"] = username
-        sess["role"] = role
-    return uid
-
-
 def _create_cabinet_order(*, cabinet_status="RECEIVED", shipping_fee=0, structured_data=None):
     order = Order(
         received_date="2026-04-07",

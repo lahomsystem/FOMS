@@ -16,33 +16,15 @@
 라벨(``path_label``) 단언은 여기 없다 — 라벨 등재는 별도 task 소유다.
 """
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, OrderFieldChange, User
+from models import Order, OrderFieldChange
+from tests.support.session_login import login_admin_cs as _login
 
 
 # --------------------------------------------------------------------------
 # 픽스처 (tests/domains/test_order_flag_permissions.py 와 같은 패턴)
 # --------------------------------------------------------------------------
-def _login(client, username, role="ADMIN", team="CS"):
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username}-name",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = username
-        sess["role"] = role
-    return user.id
-
-
 def _valid_sd(**overrides):
     sd = {
         "entity_type": "order_structured",

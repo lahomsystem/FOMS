@@ -12,12 +12,12 @@ import datetime
 import re
 from itertools import count
 
-from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
-from db import db_session, engine
+from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from models import Order, User
+from tests.support.query_count import count_queries as _count
 
 HOME = "/erp/production/home"
 _seq = count(1)
@@ -118,18 +118,6 @@ def test_대조군_앞날_상차_지방_실측_수도권_실측은_그대로(cli
     assert _head(build).startswith("출고 1건 · 만들 것 0")
 
 
-def _count(fn):
-    seen = {"n": 0}
-
-    def _before(conn, cursor, statement, params, context, executemany):
-        seen["n"] += 1
-
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        result = fn()
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
-    return result, seen["n"]
 
 
 def test_알림_줄을_그려도_쿼리_수는_그대로(client) -> None:

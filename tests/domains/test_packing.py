@@ -23,6 +23,7 @@ from db import db_session
 from foms.services.erp_display import get_today_kst
 from foms.services.orders.state_axes import read_state_axes
 from models import Order, OrderEvent, OrderMutationReceipt, User
+from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 
 PACKING_WRITE_POLICY_ID = "PACKING_WRITE"
 
@@ -37,19 +38,6 @@ _CONSTRUCTION_BODY = _REPO_ROOT / "templates" / "construction" / "partials" / "d
 # --------------------------------------------------------------------------
 # 픽스처 / 헬퍼
 # --------------------------------------------------------------------------
-@pytest.fixture
-def policy_on(app):
-    """이 테스트 동안만 AUTH-01 정책 가드를 강제 활성화하고 원복한다(test_call_log 준용)."""
-    sentinel = object()
-    prev = app.config.get("AUTH_POLICY_ENABLED", sentinel)
-    app.config["AUTH_POLICY_ENABLED"] = True
-    yield
-    if prev is sentinel:
-        app.config.pop("AUTH_POLICY_ENABLED", None)
-    else:
-        app.config["AUTH_POLICY_ENABLED"] = prev
-
-
 def _login(client, *, username, role, team=None):
     user = User(
         username=username,

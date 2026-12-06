@@ -15,15 +15,15 @@ import re
 from itertools import count
 from types import SimpleNamespace
 
-from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
-from db import db_session, engine
+from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.production.floor_alarm_timed import due_by_factory
 from foms.services.production.ship_dates import SHIP_BUILD, SHIP_LOAD, live_condition, ship_dates, ship_fields
 from foms.services.production_home_read_model import build_production_home, production_home_counts
 from models import Order, User
+from tests.support.query_count import count_queries as _count
 
 D = datetime.date
 TODAY = D(2026, 11, 29)  # 일
@@ -198,18 +198,6 @@ def test_61_도면_카드_판에도_카드가_안_생긴다(client, monkeypatch)
     assert f'data-order-id="{pre_id}"' not in html
 
 
-def _count(fn):
-    seen = {"n": 0}
-
-    def _before(conn, cursor, statement, params, context, executemany):
-        seen["n"] += 1
-
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        result = fn()
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
-    return result, seen["n"]
 
 
 def test_61_실측_주문을_읽어도_쿼리_수는_그대로(client) -> None:

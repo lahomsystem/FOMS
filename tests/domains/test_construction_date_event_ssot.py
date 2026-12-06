@@ -20,10 +20,10 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, OrderEvent, User
+from tests.support.users import make_user as _make_user
 
 _EVENT = "CONSTRUCTION_DATE_CHANGED"
 
@@ -31,21 +31,6 @@ _EVENT = "CONSTRUCTION_DATE_CHANGED"
 # --------------------------------------------------------------------------- #
 # helpers
 # --------------------------------------------------------------------------- #
-def _make_user(username: str, *, role: str = "ADMIN", team: str | None = None) -> User:
-    """테스트 사용자 1명 생성(커밋 포함)."""
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username} 이름",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
-
-
 def _login(client, user: User) -> None:
     """테스트 클라이언트 세션에 로그인 상태를 심는다."""
     with client.session_transaction() as sess:

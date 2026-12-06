@@ -27,7 +27,6 @@ import datetime
 import uuid
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.orders import revision as revision_mod
@@ -36,31 +35,13 @@ from models import (
     OrderFieldChange,
     OrderMutationReceipt,
     SecurityLog,
-    User,
 )
+from tests.support.session_login import login_admin_cs as _login
 
 
 # --------------------------------------------------------------------------
 # 픽스처
 # --------------------------------------------------------------------------
-def _login(client, username, role="ADMIN", team="CS"):
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username}-name",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = username
-        sess["role"] = role
-    return user.id
-
-
 def _valid_sd(**overrides):
     sd = {
         "entity_type": "order_structured",
