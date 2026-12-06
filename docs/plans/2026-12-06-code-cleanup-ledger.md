@@ -5,12 +5,14 @@
 - 워크트리 `c:/tmp/foms-s-code-cleanup` · 가지 `session/code-cleanup`(바탕 origin/deploy `c0c85e4ef`). 설계서 `docs/specs/2026-12-06-code-cleanup_SPEC.md` — 승인 "1 ~ 3단계까지"(커밋 `590009abd`).
 - 1단계(기준 세우기) 끝 — 커밋 `4f581c34e`(`ruff.toml` · `requirements-dev.txt` · 함수 길이 장치(기준선 147개) · `tools/harness/code_health.py` + 시험).
 - 2단계 끝난 묶음(전부 커밋, 아래 '묶음 기록'): 쉬는 스크립트 · 제품 import · tools/scripts/훅 import · 죽은 함수 17개 · 주소 다섯 개 · 시험 import 107곳. 남은 ruff 경고 = F841 44 · F811 1.
-- 지금 일꾼 셋이 도는 중(커밋 전): `Add In Program` 통째 지우기 / `fragment_prerender.py` 파일째 지우기 / 안 쓰는 변수(F841) · F811.
-- 디자이너 잔여 정리는 설계서 `docs/specs/2026-12-06-designer-leftover-cleanup_SPEC.md` **승인됨**(12-06 네 번째 창 "설계서대로 진행 (추천)" — 코드만 뺌 · DB 표 그대로 · `migrations/env.py` 에 designer_ 표 거르개). 구현은 지금 도는 일꾼 셋을 커밋한 뒤에 보낸다(같은 기준선 파일을 건드려 겹친다).
+- 2단계 추가 커밋: `77f992841`(Add In Program 98파일 · fragment_prerender 409줄) · `9be86d38e`(안 쓰는 변수 44 · 겹친 import 1 — ruff 경고 0) · `ba524743e`(디자이너 잔여 14파일 3,188줄 + env.py 거르개 + PG 시험 고침, 설계서 승인 12-06 "설계서대로 진행 (추천)").
+- 지금: 여기까지를 smoke 뒤 deploy 에 올리는 중(첫 push). 올린 뒤 볼 것 = CI green(PG 레인 포함) · 스테이징 배포의 마이그레이션 단계가 정상으로 끝나는지.
 - 죽은 후보 판정 목록 `scratchpad/dead54_verdict.md`(저장소 밖). '지워도 됨' 가운데 안 지운 것: designer 묶음 7건(위 설계서 몫) · `convert_addresses_batch`. '사람 판단 필요' 가운데 남은 것: 최근 두 달 안 5개(남김) · 보안 함수 3개(`place_legal_hold` · `harden_control_root` · `remove_token` — 연결이 빠진 것일 수 있어 사장님께 보고만) · `SystemBuildStep` 모델.
 - 주소 묶음이 남긴 것: `foms/services/address_learning_requests.py` 는 이제 제품에서 부르는 곳이 없다(시험 · 모델과 엮여 있어 남김 — 다음에 볼 것).
 - 아직 deploy 에 올린 것 없음. 운영(production)은 사장님이 따로 말씀하실 때만.
 - 다음: 일꾼 셋 검증 · 커밋 → `python tools/harness/code_health.py` 로 숫자 다시 재기 → 인벤토리 `*_scan.py` → smoke `&&` deploy 올리기 → CI green → CI 에 ruff 한 줄 → 시험만 쓰는 제품 코드 77개 분류 → 3단계(겹친 시험 준비 함수 176묶음).
+- 시험만 쓰는 제품 코드 조사 끝: 판정 목록 `scratchpad/test_only_verdict.md`(509개 = 지워도 됨 55(코드 887줄 · 시험 약 810줄) · 사람 판단 필요 281 · 살아 있음 165 · 이미 판정 8). '지워도 됨' 55개는 첫 push 뒤 fixer 에게(묶음: 채널 · 생산 읽기 모델 · 주문 축 · 출고 설정 · 낱개). 사장님께 여쭐 것 다섯(작업자 명부 · 배정 33개 / REV_IF_MATCH_ENFORCED 연결 빠짐 / 7월 바로잡기 함수 184개 / 네이버 시스템 계정 함수 / 옛 채널톡 일감 정리 함수).
+- 최종 보고에 넣을 것: naver_ingest 의 pending_group_counts(세기만 하고 화면에 안 쓰던 조회) 지움 · 운영 web env `FOMS_FRAGMENT_PRERENDER_SHADOW_ENABLED` 는 이제 읽는 코드 없음.
 - `tests/postgres/test_partner_manager_pg.py` 는 시험 하나를 덜어냈는데 PG 가 없어 돌려 보지 못함(CI PG 레인에서 확인).
 
 ## 결정 (사장님 말 그대로)
