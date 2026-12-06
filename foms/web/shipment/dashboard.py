@@ -1,6 +1,6 @@
 """ERP 출고 대시보드 (ERP-SLIM-7; canonical, SFC-B11B). /erp/shipment."""
 import time
-from flask import Blueprint, abort, make_response, render_template, request, redirect, url_for, g
+from flask import Blueprint, abort, make_response, render_template, request, url_for, g
 from db import get_db
 from models import Order
 from foms.web.auth import login_required

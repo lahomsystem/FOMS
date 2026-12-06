@@ -5,7 +5,7 @@ from __future__ import annotations
 import unicodedata
 from typing import Any, Iterable
 
-from sqlalchemy import String, and_, cast, func, or_
+from sqlalchemy import String, and_, cast, or_
 from sqlalchemy.orm import Query
 
 from foms.services.phone_search import extract_phone_digit_query

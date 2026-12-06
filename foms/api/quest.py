@@ -25,7 +25,7 @@ from foms.services.orders.quest_approve_authz import (
     approval_slot_team as _approval_slot_team,
     authorize_quest_approve as _authorize_quest_approve,
     find_stage_quest as _find_stage_quest,
-    required_teams_for_stage as _required_teams_for_stage,
+    required_teams_for_stage as _required_teams_for_stage,  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
 )
 from foms.services.erp_policy import (
     get_stage,

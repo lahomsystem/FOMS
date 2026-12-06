@@ -48,9 +48,8 @@ import httpx2
 from foms.services.cs_agent import brain_prompt as prompt
 from foms.services.cs_agent.brain_prompt import DraftRequest, DraftResult
 from foms.services.cs_agent.brain_spend import (  # 코드 · 돈 줄 이름은 예전처럼 ``brain.`` 으로도 쓴다(초안 바퀴 · 시험)
-    API_AUTH, API_ERROR, API_SPEND_LIMIT, BAD_RESPONSE, BRAND_MISMATCH, BRAND_NOT_ENABLED, CAP_INVALID, CAP_MISSING,
-    DAILY_CAP_ENV, DAILY_CAP_REACHED, NO_API_KEY, NO_KNOWLEDGE, RATE_LIMITED, SDK_DEBUG_LOGGING, SPEND_KEY,
-    SPEND_RECORD_INVALID, TIMEOUT, BrainError, BrainNotReady, BrainUnavailable, SpendCapReached, add_spend,
+    API_AUTH, API_ERROR, API_SPEND_LIMIT, BAD_RESPONSE, BRAND_MISMATCH, BRAND_NOT_ENABLED, DAILY_CAP_ENV, DAILY_CAP_REACHED, NO_API_KEY, NO_KNOWLEDGE, RATE_LIMITED, SDK_DEBUG_LOGGING, SPEND_KEY,
+    TIMEOUT, BrainError, BrainNotReady, BrainUnavailable, SpendCapReached, add_spend,
     check_budget, daily_cap_usd, kst_now, reserve_spend, settle_spend, spent_today,
 )
 from foms.services.cs_agent.image_settings import MODE_DRAFT as PHOTOS_IN_DRAFT, image_mode

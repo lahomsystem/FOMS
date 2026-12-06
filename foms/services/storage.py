@@ -15,7 +15,6 @@ import shutil
 import uuid
 from datetime import datetime
 
-from flask import current_app
 from werkzeug.utils import secure_filename
 from foms.services.error_logging import log_handled_exception
 

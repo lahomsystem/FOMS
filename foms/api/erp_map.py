@@ -10,7 +10,7 @@ import threading
 
 
 from flask import Blueprint, request, jsonify, render_template, current_app, g
-from sqlalchemy import or_, and_
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from db import get_db

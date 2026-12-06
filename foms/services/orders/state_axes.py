@@ -40,9 +40,6 @@ from foms.services.orders.stage_override import (
     MAIN_PIPELINE_CODES,
     normalize_main_stage,
 )
-from foms.services.orders.status_constants import (
-    LOGISTICS_STATUS_PRESERVE_WORKFLOW_STAGE,
-)
 
 # --- 축 식별자 ---------------------------------------------------------------
 AXIS_MAIN = "MAIN"

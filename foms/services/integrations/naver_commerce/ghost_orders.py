@@ -69,7 +69,7 @@ from foms.services.integrations.naver_commerce.mapping import (
 from foms.services.orders.erp_policy_constants import STAGE_LABELS
 from foms.services.orders.measure_progress import judge_measure_progress
 from foms.services.orders.soft_delete import read_order_trash
-from models import ExternalOrderLink, Order, User
+from models import ExternalOrderLink, Order
 
 logger = logging.getLogger(__name__)
 

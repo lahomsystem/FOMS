@@ -140,10 +140,10 @@ def init_wdcalculator_db():
         ensure_wdcalculator_schema()
         # Import models inside function to prevent circular reference
         from wdcalculator_models import (
-            Estimate,
-            EstimateHistory,
-            EstimateOrderMatch,
-            WDCalculatorProductSettings,
+            Estimate,  # noqa: F401  # import 가 모델 등록을 한다(create_all 전에 필요)
+            EstimateHistory,  # noqa: F401  # import 가 모델 등록을 한다(create_all 전에 필요)
+            EstimateOrderMatch,  # noqa: F401  # import 가 모델 등록을 한다(create_all 전에 필요)
+            WDCalculatorProductSettings,  # noqa: F401  # import 가 모델 등록을 한다(create_all 전에 필요)
         )
         WDCalculatorBase.metadata.create_all(bind=wd_calculator_engine)
         # 2. 기존 테이블에 신규 컬럼 멱등 보강 (create_all이 못 하는 부분)

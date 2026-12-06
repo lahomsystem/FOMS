@@ -38,7 +38,7 @@ from foms.services.security.channel_order.creation import (
     resolve_channel_owner,
 )
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.sidefx_worker import backoff_seconds, make_engine_from_env  # 재사용
+from foms.services.sidefx_worker import backoff_seconds  # 재사용
 from models import ChannelInboundEventLog, ChannelInboundWorkerHeartbeat
 
 _LOGGER = logging.getLogger("channel_order_worker")

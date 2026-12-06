@@ -8,7 +8,6 @@ from flask import Blueprint, g, jsonify, render_template, request
 
 from db import get_db
 from foms.services.foms_unified_search import (
-    SearchGroup,
     construction_scope_user,
     search_unified,
 )

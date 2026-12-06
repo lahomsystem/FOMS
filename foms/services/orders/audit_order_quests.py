@@ -35,7 +35,6 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 from foms.services.erp_quest_display import ACTIVE_QUEST_STATUSES
 from foms.services.orders.erp_policy_constants import STAGE_NAME_TO_CODE
 from foms.services.orders.erp_policy_quests import (
-    get_required_approval_teams_for_stage,
     resolve_required_approval_teams,
 )
 

@@ -2,7 +2,6 @@
 
 from foms.services.erp_display import _ensure_dict
 from foms.services.erp_quest_display import (
-    assignee_user_ids_from_sd,
     load_assignee_user_map_batch,
     resolve_order_role_assignees,
 )

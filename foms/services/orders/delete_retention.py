@@ -37,7 +37,7 @@ import decimal
 import hashlib
 import json
 from dataclasses import dataclass
-from typing import Any, Callable, Iterable, Optional
+from typing import Any, Iterable, Optional
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session

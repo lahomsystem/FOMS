@@ -22,7 +22,6 @@ from typing import Any, Optional
 from sqlalchemy.orm import Session
 
 from foms.services.security.channel_order.creation import (
-    ChannelOwnerAbsenceError,
     create_order_from_receipt,
     resolve_channel_owner,
 )

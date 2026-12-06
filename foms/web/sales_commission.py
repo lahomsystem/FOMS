@@ -38,7 +38,6 @@ from foms.services.sales_commission.read_model import (
     STATE_DONE,
     STATE_FORECAST,
     STATE_WAIT_COST,
-    STATE_WAIT_RATE,
     commission_rows,
 )
 from foms.services.sales_commission.settings import FREELANCER_ROLES, active_freelancers, is_freelancer

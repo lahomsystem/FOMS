@@ -20,7 +20,6 @@ from sqlalchemy.orm import Session
 
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.security.signing.prepare_ops import (
-    SigningPrepareError,
     build_scope,
     consume_prepare_operation,
     load_singleton_for_update,

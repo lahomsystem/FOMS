@@ -42,7 +42,6 @@ from foms.services.erp_utils import ensure_path
 from foms.services.orders.as_cycle_service import (
     AS_IN_PROGRESS,
     AS_RECEIVED,
-    ASCycleError,
     clears_workers_on_register,
     complete_as_cycle,
     current_cycle,

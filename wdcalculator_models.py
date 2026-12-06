@@ -1,10 +1,9 @@
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Text, JSON
+from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, JSON
 from sqlalchemy.orm import relationship, backref
 from sqlalchemy.sql import func
 from sqlalchemy.dialects.postgresql import JSONB
 from wdcalculator_db import WDCalculatorBase
 from foms.services.datetime_kst import format_datetime_kst
-import json
 
 SETTINGS_JSON_TYPE = JSON().with_variant(JSONB(), 'postgresql')
 

@@ -16,13 +16,13 @@ commit 이 일어나지 않는다.
 from __future__ import annotations
 
 import datetime
-from typing import Any, Optional
+from typing import Optional
 
 from sqlalchemy.orm import Session
 
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.sidefx_outbox import enqueue_side_effect
-from models import AddressLearningRequest, DomainSideEffectOutbox
+from models import AddressLearningRequest
 
 __all__ = [
     "AddressLearningError",
