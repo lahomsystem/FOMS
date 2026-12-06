@@ -300,6 +300,8 @@ ACTION_LABELS: dict[str, str] = {
     "SHARE_LINK_REVOKED": "고객 공유 링크 회수",
     "SHARE_SMS_SENT": "고객 공유 링크 문자 발송",
     "SHARE_ALIMTALK_SENT": "고객 공유 링크 알림톡 발송",
+    "REGIONAL_SHARE_DISMISS": "지방 주문 도면 보내지 않음",
+    "REGIONAL_SHARE_SEND": "지방 주문 도면·계약서 관리자가 보냄",
     # 접목판(설계서 2026-11-14-foms-graft 3.6 · 3.13) — AI 할 일 제안 생명주기와 시공일 안내 알림톡.
     "ALIMTALK_CONSTRUCTION_SENT": "시공일 안내 알림톡 발송",
     "ERP_ACTION_APPROVED": "AI 할 일 제안 승인",

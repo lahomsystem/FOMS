@@ -194,6 +194,13 @@ def _resolve_notification_deep_link(
             "deep_link_url": f"/erp/drawing-workbench/{oid}",
         }
 
+    if n_type == "REGIONAL_SHARE_ASK" and oid:
+        # 지방 주문 도면 자동 보내기 — 폰 알림과 같은 곳(지방 주문 대시보드의 그 주문, 주문번호 = 주문 id).
+        return {
+            "deep_tab": None, "deep_event_id": None, "deep_target_no": None,
+            "deep_link_url": f"/regional_dashboard?search_query={int(oid)}",
+        }
+
     if n_type == "SHIPMENT_ORDER_CHANGED" and oid:
         # Notification 모델에는 링크/날짜 컬럼이 없다 — 링크는 이미 로드한 주문
         # structured_data 에서 읽는 시점에 파생한다(추가 쿼리 0).

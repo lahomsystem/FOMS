@@ -1,6 +1,7 @@
 """Direct-upload endpoints for order attachments."""
 
 from flask import jsonify, request, session
+from foms.services.orders.regional_auto_share import TRANSFER_UPLOAD_FIELD, after_drawing_upload, is_transfer_upload
 from foms.services.error_logging import log_handled_exception
 
 from foms.web.auth import get_user_by_id, login_required
@@ -295,6 +296,10 @@ def api_order_attachments_complete(order_id):
         # ATTACH-LIFE-01: direct upload 도 업로드 API 와 동일하게 ATTACHMENT_ADDED 를 남긴다.
         emit_attachment_event(db, attachment, ATTACHMENT_ADDED)
         db.commit()
+        if category == "drawing":
+            # 도면팀 넘기기 창 업로드는 표지로 걸러 낸다. 직접 올린 도면만 관리자에게 묻는다(예외는 삼킴).
+            if not is_transfer_upload(data.get(TRANSFER_UPLOAD_FIELD)):
+                after_drawing_upload(db, order, [attachment.id])
         # Tier B(첨부): 첨부를 읽는 도메인 family만 무효화(history 제외).
         from foms.services.common.dashboard_cache import (
             ATTACHMENT_DASHBOARD_FAMILIES,

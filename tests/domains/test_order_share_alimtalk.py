@@ -221,7 +221,7 @@ def test_send_alimtalk_contact_from_shipment_settings(client, db, ata_stub, cloc
     표시용 연락처만 설정 목록에서 온다.
     """
     monkeypatch.setattr(
-        share_routes, 'load_erp_shipment_settings',
+        'foms.services.orders.share_send_variables.load_erp_shipment_settings',
         lambda: {'measurement_manager': [
             {'name': '한용희', 'phone': '010-6425-9873', 'sort_order': 7},
         ]})
@@ -239,7 +239,7 @@ def test_send_alimtalk_user_sender_phone_beats_settings(client, db, ata_stub, cl
                                                         monkeypatch):
     """계정 발신번호가 있으면 설정 목록보다 우선한다(사용자 결정 2026-09-01)."""
     monkeypatch.setattr(
-        share_routes, 'load_erp_shipment_settings',
+        'foms.services.orders.share_send_variables.load_erp_shipment_settings',
         lambda: {'measurement_manager': [
             {'name': '한용희', 'phone': '010-6425-9873', 'sort_order': 7},
         ]})

@@ -22,6 +22,8 @@ SIDEFX-00 outbox 를 소비하는 delivery/expiry/retention worker 다. 세 loop
   (DATA-MEASUREMENT-01 소비단. 주소 변경 tx 가 예약한 행을 소비해 Order 좌표를 채운다).
 * ``ALIMTALK_SEND`` — :func:`foms.services.alimtalk_delivery_handler.handle_alimtalk_send`
   (실측 예약 알림톡 자동 발송. 수동 발송은 요청 스레드 동기).
+* ``REGIONAL_AUTO_SHARE`` — :func:`foms.services.orders.regional_auto_share_worker.handle_regional_auto_share`
+  (지방 주문 도면 넘김 뒤 도면+계약서 알림톡 자동 발송. 실패는 재시도 없이 관리자 알림).
 * ``MEAS_SAME_DAY_ALERT`` —
   :func:`foms.services.notifications.measure_same_day_delivery.handle_measure_same_day_alert`
   (당일 실측 긴급 추가 → 채널톡 긴급방. 화면·웹푸시는 웹 after_commit 이 보낸다).
@@ -81,6 +83,10 @@ from foms.services.worker_watchdog import (  # noqa: E402
 )
 from foms.services.alimtalk_delivery_handler import handle_alimtalk_send  # noqa: E402
 from foms.services.geocode_delivery_handler import handle_geocode
+from foms.services.orders.regional_auto_share_worker import handle_regional_auto_share  # noqa: E402
+from foms.services.orders.share_bundle_send import (  # noqa: E402
+    AUTO_EFFECT_TYPE as REGIONAL_AUTO_SHARE_EFFECT_TYPE,
+)
 from foms.services.notifications.measure_same_day_delivery import (  # noqa: E402
     handle_measure_same_day_alert,
 )
@@ -365,6 +371,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     register_handler("GEOCODE", handle_geocode, replace=True)
     # 실측 알림톡 자동 발송. 이게 없으면 ALIMTALK_SEND 행이 NoHandler → DEAD.
     register_handler("ALIMTALK_SEND", handle_alimtalk_send, replace=True)
+    # 지방 주문 도면 넘김 → 도면+계약서 알림톡 자동 발송. 이게 없으면 REGIONAL_AUTO_SHARE 행이 NoHandler → DEAD.
+    register_handler(REGIONAL_AUTO_SHARE_EFFECT_TYPE, handle_regional_auto_share, replace=True)
     # 당일 실측 긴급 추가 → 채널톡 긴급방. 화면·웹푸시는 웹 after_commit(emit·RQ)이 보낸다.
     register_handler("MEAS_SAME_DAY_ALERT", handle_measure_same_day_alert, replace=True)
     # 긴급 멘션 OS 푸시(기존 결함 ②): 이 줄이 없으면 NOTIFICATION 행이 NoHandler → DEAD.

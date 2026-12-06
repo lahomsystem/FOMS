@@ -127,6 +127,8 @@ _HIGH_URGENCY_TYPES = frozenset(
 # 비긴급 알림 중 push 를 발송하는 P1 유형 기본 집합(env 로 override 가능).
 _DEFAULT_P1_TYPES = frozenset(
     {
+        # 지방 주문 도면 자동 보내기 — 관리자에게 "다시 보낼까요?" · "도면을 못 보냈습니다"(설계서 2026-12-06).
+        "REGIONAL_SHARE_ASK",
         "DRAWING_TRANSFERRED",
         "DRAWING_REVISION",
         # 전달 취소도 영업 휴대폰에 알린다 — 받은 도면을 그대로 들고 고객에게 가면 안 된다.
@@ -297,6 +299,9 @@ def _deep_link(notif: Notification) -> str:
             return partner_deep_link(oid)
         if ntype == "ERP_ORDER_CHANGED":
             return f"/erp/drawing-workbench/{oid}?tab=timeline"
+        if ntype == "REGIONAL_SHARE_ASK":
+            # 관리자가 보낼지 정하는 곳 — 지방 주문 대시보드의 그 주문(주문번호 = 주문 id).
+            return f"/regional_dashboard?search_query={oid}"
         if ntype in ("DRAWING_TRANSFERRED", "DRAWING_REVISION"):
             tab = "timeline" if ntype == "DRAWING_TRANSFERRED" else "requests"
             return f"/erp/drawing-workbench/{oid}?tab={tab}"
