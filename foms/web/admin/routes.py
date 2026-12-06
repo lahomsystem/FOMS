@@ -2,7 +2,6 @@
 
 /admin - 관리자 페이지
 /admin/update_menu - 메뉴 구성 업데이트
-/admin/test-r2 - R2 스토리지 연결 테스트
 /admin/notifications - 공지/알림 발송 화면
 """
 
@@ -13,7 +12,6 @@ from flask import Blueprint, jsonify, redirect, render_template, request, sessio
 from foms.web.auth import get_user_by_id, log_access, login_required, role_required
 from db import get_db
 from foms.services.menu_config import invalidate_menu_config_cache
-from foms.services.storage import get_storage
 from models import User
 
 admin_bp = Blueprint("admin", __name__, url_prefix="")
@@ -55,61 +53,6 @@ def update_menu():
         flash(f"메뉴 업데이트 중 오류가 발생했습니다: {str(exc)}", "error")
 
     return redirect(url_for("admin.admin"))
-
-
-@admin_bp.route("/admin/test-r2")
-@login_required
-@role_required(["ADMIN", "MANAGER"])
-def admin_test_r2():
-    """R2 연결 테스트 및 디버깅."""
-    try:
-        storage = get_storage()
-
-        env_status = {
-            "STORAGE_TYPE": storage.storage_type,
-            "HAS_ENDPOINT": bool(storage.endpoint_url),
-            "HAS_ACCESS_KEY": bool(storage.access_key_id),
-            "HAS_SECRET_KEY": bool(storage.secret_access_key),
-            "HAS_BUCKET": bool(storage.bucket_name),
-            "ENDPOINT_URL": storage.endpoint_url if storage.endpoint_url else "None",
-        }
-
-        if storage.storage_type != "r2":
-            return jsonify(
-                {
-                    "success": False,
-                    "message": "현재 R2가 활성화되지 않았습니다.",
-                    "debug_info": env_status,
-                }
-            )
-
-        try:
-            response = storage.client.list_objects_v2(Bucket=storage.bucket_name, MaxKeys=1)
-            test_url = storage.get_download_url("test_connection.txt")
-
-            return jsonify(
-                {
-                    "success": True,
-                    "message": "R2 연결 성공! (AWS S3 API 통신 확인됨)",
-                    "bucket_name": storage.bucket_name,
-                    "key_count": response.get("KeyCount", 0),
-                    "debug_info": env_status,
-                    "generated_test_url": test_url,
-                }
-            )
-
-        except Exception as exc:
-            return jsonify(
-                {
-                    "success": False,
-                    "message": f"R2 통신 실패: {str(exc)}",
-                    "error_type": type(exc).__name__,
-                    "debug_info": env_status,
-                }
-            )
-
-    except Exception as exc:
-        return jsonify({"success": False, "message": f"테스트 중 오류: {str(exc)}"})
 
 
 @admin_bp.route("/admin/notifications")

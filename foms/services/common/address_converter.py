@@ -457,39 +457,6 @@ class FOMSAddressConverter:
         self._cache_set(cache_key, None, None, final_status, None, failure_kind)
         return None, None, final_status, None, failure_kind
     
-    def add_learning_data(self, original_address, corrected_address, lat, lng):
-        """학습 데이터 추가"""
-        self.learning_system.add_correction(original_address, corrected_address, lat, lng)
-        self.clear_geocode_cache()
-    
-    def get_address_suggestions(self, address):
-        """주소 교정 제안"""
-        suggestions = []
-        
-        # 학습 시스템 제안
-        learned_suggestion = self.learning_system.suggest_correction(address)
-        if learned_suggestion:
-            suggestions.append({
-                'address': learned_suggestion['suggested_address'],
-                'source': 'learning_system',
-                'confidence': learned_suggestion['confidence']
-            })
-        
-        # 고급 처리기 제안
-        processor_suggestions = self.advanced_processor.suggest_corrections(address)
-        for suggestion in processor_suggestions:
-            suggestions.append({
-                'address': suggestion,
-                'source': 'advanced_processor',
-                'confidence': 0.8
-            })
-        
-        return suggestions
-    
-    def validate_address(self, address):
-        """주소 유효성 검증"""
-        return self.advanced_processor.validate_address_structure(address)
-    
     def convert_addresses_batch(self, addresses):
         """여러 주소를 일괄 변환"""
         results = []

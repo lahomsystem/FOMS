@@ -16,7 +16,6 @@ from foms.web.admin.routes import (
     admin_api_users,
     admin_bp,
     admin_notifications,
-    admin_test_r2,
     update_menu,
 )
 from foms.web.admin.storage import storage_dashboard_bp
@@ -25,7 +24,6 @@ __all__ = [
     "admin_api_users",
     "admin_bp",
     "admin_notifications",
-    "admin_test_r2",
     "ops_ingest_bp",
     "storage_dashboard_bp",
     "update_menu",
