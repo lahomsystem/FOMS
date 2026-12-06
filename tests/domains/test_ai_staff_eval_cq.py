@@ -54,7 +54,7 @@ def _tags(tags: dict, *, confirmed: bool = True) -> None:
     db_session.flush()
 
 
-def _run(run_id: int, status: str = "done", judge: int = 3) -> dict:
+def _run(run_id: int, status: str = "done", judge: int = evals.JUDGE_VERSION) -> dict:
     return {"id": run_id, "status": status, "judge": judge, "started_at": "2026-11-25T01:00:00"}
 
 
@@ -70,7 +70,7 @@ def test_latest_scored_judge2_run_only(app):
     assert got["run"] == 2 and got["run_at"] == "2026-11-25"
     assert got["by_cq"] == {"S05": {"right": 2, "judged": 2}, "P03": {"right": 1, "judged": 1}}
     db_session.query(SystemSetting).filter(SystemSetting.setting_key == evals.RESULTS_KEY).delete()
-    _runs(_run(1, judge=1))  # 대조군: 지금 판정 자(3) 시험이 없으면 (나) 값 없음
+    _runs(_run(1, judge=1))  # 대조군: 지금 판정 자 시험이 없으면 (나) 값 없음
     assert cq_exam(db_session) is None
 
 
