@@ -60,6 +60,9 @@ _PTC_ROOT_ALLOWLIST: frozenset[str] = frozenset(
         "railway-cron.toml",
         "railway-domain-sidefx.toml",
         "requirements.txt",
+        # 코드 정리 1단계(2026-12-06): 개발 도구 목록과 ruff 설정
+        "requirements-dev.txt",
+        "ruff.toml",
         "run.py",
         "start.sh",
         "wdcalculator_db.py",
