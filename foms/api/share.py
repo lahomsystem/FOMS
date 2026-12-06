@@ -1514,13 +1514,14 @@ def _share_consult_variables(order: Order, *, kind: str, code: str,
     }
 
 
-def _issue_pair_tokens(order: Order) -> tuple[Any, str, Any, str]:
+def _issue_pair_tokens(order: Order, *, session: Any = None) -> tuple[Any, str, Any, str]:
     """버튼 2개 발송용 도면·계약서 링크를 새로 발급한다(커밋은 호출자 몫).
 
     계약서 링크는 발급 시점 동결 스냅샷을 동반한다 — 단독 발급과 같은 규칙(D6).
 
     Args:
         order: 대상 주문.
+        session: DB 세션(생략하면 요청 세션).
 
     Returns:
         ``(도면 row, 도면 토큰, 계약서 row, 계약서 토큰)``.
@@ -1528,11 +1529,12 @@ def _issue_pair_tokens(order: Order) -> tuple[Any, str, Any, str]:
     Raises:
         share_service.SnapshotTooLargeError: 견적 항목이 스냅샷 상한을 넘을 때.
     """
+    db = session if session is not None else db_session  # 워커는 자기 세션을 넘긴다
     drawing_row, drawing_token = share_service.create_share_token(
-        db_session, order.id, 'drawing')
+        db, order.id, 'drawing')
     snapshot = share_service.build_estimate_snapshot(order)
     estimate_row, estimate_token = share_service.create_share_token(
-        db_session, order.id, 'estimate', snapshot=snapshot)
+        db, order.id, 'estimate', snapshot=snapshot)
     return drawing_row, drawing_token, estimate_row, estimate_token
 
 

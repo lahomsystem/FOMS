@@ -858,8 +858,20 @@ def regional_dashboard():
 
     drawing_workbench_ids = _drawing_workbench_ids(all_regional_orders)
 
+    # 도면·계약서 보냄 표시(지방 주문 자동 발송). 표시 실패가 대시보드를 막지 않게 빈 사전으로 둔다.
+    try:
+        from foms.services.orders.regional_auto_share import build_share_status
+
+        # 배지 줄을 실제로 그리는 구역(진행 중 · 상차 예정 · 설치 예정)만 넘긴다 — 완료 주문 이벤트는 읽지 않는다.
+        share_orders = list({o.id: o for o in (*pending_orders, *shipping_alerts, *scheduled_orders)}.values())
+        share_status = build_share_status(db, share_orders, current_user) or {}
+    except Exception:
+        logger.warning("지방 대시보드 보냄 표시 계산 실패", exc_info=True)
+        share_status = {}
+
     return render_template(
         "measurement/regional_dashboard.html",
+        share_status=share_status,
         drawing_ctas=drawing_ctas,
         drawing_workbench_ids=drawing_workbench_ids,
         complete_ctas=complete_ctas,

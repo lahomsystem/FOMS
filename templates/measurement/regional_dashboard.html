@@ -367,6 +367,7 @@
 {% endblock %}
 
 {% block content %}
+{% from 'measurement/partials/regional_share_status.html' import regional_share_line, regional_share_modal with context %}
 {% from 'partials/shared/status_select_options.html' import complete_order_control, as_complete_control, board_status_badge, drawing_transfer_control, drawing_workbench_link with context %}
 {# 라홈시스템(factory2) 뱃지: ERP 대시보드(orders/partials/dashboard_grid.html)와 동일한 flags.factory2 판정. #}
 {% macro factory2_badge(order) -%}
@@ -549,6 +550,7 @@
                                     </td>
                                     <td>
                                         {% if order.status == 'AS_RECEIVED' %}{{ board_status_badge('AS접수', 'as') }}{% else %}{{ board_status_badge('상차예정', 'shipped') }}{% endif %}
+                                        {{ regional_share_line(order, share_status.get(order.id)) }}
                                         {{ drawing_transfer_control(order.id, drawing_ctas.get(order.id)) }}
 {{ drawing_workbench_link(order.id, drawing_workbench_ids) }}
                                     </td>
@@ -753,6 +755,7 @@
                                             </td>
                                             <td>
                                                 {{ board_status_badge('진행 중', 'progress') }}
+                                                {{ regional_share_line(order, share_status.get(order.id)) }}
                                                 {{ drawing_transfer_control(order.id, drawing_ctas.get(order.id)) }}
 {{ drawing_workbench_link(order.id, drawing_workbench_ids) }}
                                             </td>
@@ -1013,6 +1016,7 @@
                                             <td>
                                                 <div class="foms-board-status-stack">
                                                     {{ board_status_badge('설치예정', 'scheduled') }}
+                                                    {{ regional_share_line(order, share_status.get(order.id)) }}
                                                     {{ complete_order_control(order.id, order.status, complete_ctas.get(order.id)) }}
                                                     {{ drawing_transfer_control(order.id, drawing_ctas.get(order.id)) }}
 {{ drawing_workbench_link(order.id, drawing_workbench_ids) }}
@@ -2211,6 +2215,8 @@ function toggleCompletedConstructionType(type) {
 <script src="{{ url_for('static', filename='js/measurement/regional-shipping-export.js') }}?v=20261110a" defer></script>
 <script src="{{ url_for('static', filename='js/measurement/complete-order-btn.js') }}?v=20260921a" defer></script>
 <script src="{{ url_for('static', filename='js/measurement/drawing-transfer-btn.js') }}?v=20260921a" defer></script>
+{% from 'measurement/partials/regional_share_status.html' import regional_share_modal %}{{ regional_share_modal() }}
+<script src="{{ url_for('static', filename='js/measurement/regional-share-status.js') }}?v=20261206a" defer></script>
 <script src="{{ url_for('static', filename='js/measurement/regional-jumpbar.js') }}?v=20260807a" defer></script>
 {# 관리자 강제 진행 재시도(ADMIN-OVERRIDE-01 C8): 시트 include 와 두 스크립트는 반드시 세트다.
    하나라도 빠지면 재시도가 무음으로 실패한다. #}

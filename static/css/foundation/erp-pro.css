@@ -1105,3 +1105,27 @@ a.foms-defect-tag::after {
   flex-shrink: 0; /* 긴 손님 이름은 말줄임으로 줄고 표는 그대로 */
   font-size: calc(11px * var(--foms-fs, 1)); /* 그날 현장 줄 — 옆 준비 칩과 같은 키 */
 }
+
+/* 지방 주문 대시보드 — 도면·계약서 보냄 표시 줄과 확인 창(2026-12-06) */
+.erp-rshare { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
+.erp-rshare__badge {
+  display: inline-block; padding: 1px 7px; border-radius: 10px; color: #fff; font-weight: 600;
+  font-size: calc(11px * var(--foms-fs, 1)); line-height: 1.5; white-space: nowrap;
+}
+.erp-rshare__badge--sent { background-color: #2e7d32; }
+.erp-rshare__badge--haud { background-color: #7b1fa2; }
+.erp-rshare__badge--wait { background-color: #f9a825; color: #3e2c00; }
+.erp-rshare__badge--fail { background-color: #c62828; }
+.erp-rshare__btn { font-size: calc(11px * var(--foms-fs, 1)); padding: 0 7px; line-height: 1.6; }
+.erp-rshare-modal {
+  position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+.erp-rshare-modal[hidden] { display: none; }
+.erp-rshare-modal__box { width: min(440px, 92vw); background: #fff; border-radius: 10px; padding: 18px 20px; }
+.erp-rshare-modal__title { margin: 0 0 12px; font-weight: 700; }
+.erp-rshare-modal__row { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.erp-rshare-modal__row > span:first-child { min-width: 78px; color: #5f6b7a; }
+.erp-rshare-modal__note { margin: 10px 0 0; padding: 8px 10px; border-radius: 6px; background: #fff8e1; }
+.erp-rshare-modal__error { margin: 8px 0 0; color: #c62828; font-weight: 600; }
+.erp-rshare-modal__foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
