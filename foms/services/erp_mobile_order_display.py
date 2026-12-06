@@ -61,7 +61,6 @@ __all__ = [
     "mobile_timeline_events",
     "mobile_attachment_items",
     "mobile_attachment_categories",
-    "batch_resolve_queue_attachment_urls",
     "batch_resolve_queue_attachment_preview_items",
     "mobile_product_items",
     "mobile_amount_summary",
@@ -246,22 +245,6 @@ def batch_resolve_queue_attachment_preview_items(
         if item:
             bucket.append(item)
     return out
-
-
-def batch_resolve_queue_attachment_urls(
-    db,
-    order_ids: list[int],
-    *,
-    limit_per_order: int = _MAX_QUEUE_PREVIEW_COUNT,
-) -> dict[int, list[str]]:
-    """Batch-resolve full-view image URLs for mobile v2 queue cards (legacy list API)."""
-    items_by_order = batch_resolve_queue_attachment_preview_items(
-        db, order_ids, limit_per_order=limit_per_order
-    )
-    return {
-        oid: [item["view"] for item in items if item.get("view")]
-        for oid, items in items_by_order.items()
-    }
 
 
 def _group_attachments_by_item_index(

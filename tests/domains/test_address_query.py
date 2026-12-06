@@ -91,7 +91,7 @@ def test_empty_input_is_safe() -> None:
 
 def test_modal_and_geocode_pipeline_share_the_same_preprocessing() -> None:
     """모달 검색과 워커 지오코딩이 같은 전처리를 쓴다(2벌 재분기 방지)."""
-    from foms.api.address import _query_variants, _strip_detail
+    from foms.api.address import _query_variants
     from foms.services.common.address_converter import FOMSAddressConverter
 
     samples = [
@@ -101,7 +101,6 @@ def test_modal_and_geocode_pipeline_share_the_same_preprocessing() -> None:
     ]
     converter = FOMSAddressConverter.__new__(FOMSAddressConverter)
     for sample in samples:
-        assert _strip_detail(sample) == strip_detail(sample)
         assert _query_variants(sample) == query_variants(sample)
         assert converter._strip_detail_for_geocoding(sample) == strip_detail(sample)
 

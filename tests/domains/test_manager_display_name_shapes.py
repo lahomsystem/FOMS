@@ -86,22 +86,6 @@ def test_sort_shipment_rows_survives_scalar_manager() -> None:
     assert {r.id for r in rows} == {1, 2}
 
 
-def test_is_order_mine_for_user_survives_scalar_manager() -> None:
-    """'내 할 일' 판정: parties.manager 가 스칼라 이름 문자열이어도 크래시 없이 판정한다."""
-    from foms.services.erp_shipment_settings import is_order_mine_for_user
-
-    order = SimpleNamespace(
-        structured_data={"parties": {"manager": "김담당"}},
-        manager_name=None,
-    )
-    user = SimpleNamespace(name="김담당", username="kim")
-
-    assert is_order_mine_for_user(order, user) is True
-
-    other_user = SimpleNamespace(name="박다른", username="park")
-    assert is_order_mine_for_user(order, other_user) is False
-
-
 def test_resolve_manager_phone_for_queue_survives_scalar_manager() -> None:
     """모바일 큐 담당자 전화: parties.manager 가 이름 문자열·숫자(스칼라)여도 500 없이 판정한다."""
     from foms.services.estimate_service import normalize_measurement_manager_key

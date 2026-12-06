@@ -315,16 +315,6 @@ def _user_change_detail(before: dict, after: dict) -> dict:
     return changes
 
 
-def is_password_strong(password):
-    """Check if a password meets the current strong policy (PASSWORD-POLICY-01 SSOT).
-
-    Thin compatibility shim delegating to the password-policy service so strength
-    is defined in exactly one place.
-    """
-    ok, _reason = validate_password_strength(password)
-    return ok
-
-
 def get_user_by_username(username):
     """Retrieve user by username"""
     db = get_db()

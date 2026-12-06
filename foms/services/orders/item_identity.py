@@ -1,27 +1,26 @@
 """주문 아이템 UUID identity registry 코어 (ITEM-ID-00, §5.2).
 
-:class:`~models.OrderItemIdentity` 위의 얇은 서비스 계층이다. **identity 발급/은퇴**
-(get-or-create·tombstone)과 **read-model**(item_id UUID 로 첨부/일정 조회)만 제공한다 —
+:class:`~models.OrderItemIdentity` 위의 얇은 서비스 계층이다. **identity 발급**
+(get-or-create)과 활성 UUID 조회만 제공한다 —
 authorization 판정이나 위치-인덱스 link 은 하지 않는다(그 경계는 §5.2).
 
 계약:
 
 * identity 는 (order_id, item_index) 슬롯당 활성 1개다(``uq_order_item_identity_active``
   partial unique). :func:`get_or_create_identity` 는 이 유일성 위에서 멱등하다.
-* **immutable / no-reuse**: 발급 UUID 는 다른 아이템에 재발급하지 않는다. 아이템이 사라지면
-  :func:`retire_identity` 로 tombstone(``is_active=False`` + ``retired_at``)하고, 같은 슬롯은
-  **새 UUID** 로 다시 발급한다(은퇴 UUID 재활성화 금지).
-* read-model 은 순수 조회다(쓰기 0).
+* **immutable / no-reuse**: 발급 UUID 는 다른 아이템에 재발급하지 않는다. 아이템이 사라져 tombstone
+  (``is_active=False`` + ``retired_at``)된 슬롯은 **새 UUID** 로 다시 발급한다(은퇴 UUID
+  재활성화 금지).
 """
 from __future__ import annotations
 
 import uuid
-from typing import List, Optional
+from typing import Optional
 
 from sqlalchemy.orm import Session
 
 from foms.services.datetime_kst import now_utc_naive
-from models import OrderAttachment, OrderItemIdentity, OrderScheduleDate
+from models import OrderItemIdentity
 
 
 class ItemIdentityError(RuntimeError):
@@ -70,29 +69,6 @@ def get_or_create_identity(
     return identity
 
 
-def retire_identity(session: Session, identity_id: str) -> OrderItemIdentity:
-    """identity 를 tombstone 한다(``is_active=False`` + ``retired_at``). UUID 는 재활성화 안 함.
-
-    Args:
-        session: DB 세션.
-        identity_id: 은퇴시킬 identity UUID.
-
-    Returns:
-        은퇴된 :class:`~models.OrderItemIdentity`.
-
-    Raises:
-        ItemIdentityError: identity 가 없다.
-    """
-    identity = session.get(OrderItemIdentity, identity_id)
-    if identity is None:
-        raise ItemIdentityError(f"identity {identity_id!r} not found.")
-    if identity.is_active:
-        identity.is_active = False
-        identity.retired_at = now_utc_naive()
-        session.flush()
-    return identity
-
-
 def resolve_active_item_id(
     session: Session, order_id: int, item_index: Optional[int]
 ) -> Optional[str]:
@@ -117,23 +93,3 @@ def resolve_active_item_id(
         .one_or_none()
     )
     return row[0] if row is not None else None
-
-
-def attachments_for_item(session: Session, item_id: str) -> List[OrderAttachment]:
-    """item_id UUID 에 결합된 첨부를 조회한다(위치 인덱스 아님·read-only)."""
-    return (
-        session.query(OrderAttachment)
-        .filter(OrderAttachment.item_id == item_id)
-        .order_by(OrderAttachment.id)
-        .all()
-    )
-
-
-def schedule_dates_for_item(session: Session, item_id: str) -> List[OrderScheduleDate]:
-    """item_id UUID 에 결합된 일정 row 를 조회한다(위치 인덱스 아님·read-only)."""
-    return (
-        session.query(OrderScheduleDate)
-        .filter(OrderScheduleDate.item_id == item_id)
-        .order_by(OrderScheduleDate.id)
-        .all()
-    )

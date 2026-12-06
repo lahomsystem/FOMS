@@ -20,9 +20,6 @@ from foms.services.orders.state_axes import (
     classify_status_to_axes,
     is_legacy_display_alias,
     legacy_status_projection,
-    read_current_production_run,
-    read_current_quest,
-    read_drawing_revision_registry,
     read_state_axes,
 )
 from foms.services.orders.state_axes_audit import (
@@ -222,71 +219,3 @@ def test_to_manual_csv_only_ambiguous_sorted() -> None:
     assert len(lines) == 3
 
 
-# --- 4. registry canonical target read models ----------------------------------
-def test_read_current_production_run() -> None:
-    order = _order(
-        is_erp_order=True,
-        structured_data={
-            "production": {
-                "current_run_id": "r2",
-                "runs": [
-                    {"run_id": "r1", "status": "SUPERSEDED"},
-                    {"run_id": "r2", "status": "IN_PROGRESS"},
-                ],
-            }
-        },
-    )
-    run = read_current_production_run(order)
-    assert run is not None and run["run_id"] == "r2" and run["status"] == "IN_PROGRESS"
-    assert read_current_production_run(_order(is_erp_order=True, structured_data={})) is None
-
-
-def test_read_current_quest_skips_terminal() -> None:
-    order = _order(
-        is_erp_order=True,
-        structured_data={
-            "workflow": {"current_quest_id": "q1"},
-            "quests": [
-                {"quest_id": "q1", "transitions": [{"to": "SUPERSEDED"}]},
-            ],
-        },
-    )
-    # current_quest_id가 terminal quest를 가리키면 current 없음
-    assert read_current_quest(order) is None
-
-    live = _order(
-        is_erp_order=True,
-        structured_data={
-            "workflow": {"current_quest_id": "q2"},
-            "quests": [{"quest_id": "q2", "transitions": [{"to": "APPROVED"}]}],
-        },
-    )
-    quest = read_current_quest(live)
-    assert quest is not None and quest["quest_id"] == "q2"
-
-
-def test_read_drawing_revision_registry_pointers() -> None:
-    order = _order(
-        is_erp_order=True,
-        structured_data={
-            "drawing": {
-                "current_revision_id": "rev2",
-                "receipt_revision_id": "rev2",
-                "customer_confirmed_revision_id": None,
-                "customer_confirmation_quest_id": None,
-                "current_revision_request_id": None,
-                "revisions": [
-                    {"revision_id": "rev1"},
-                    {"revision_id": "rev2", "source": "WIZARD_PENDING"},
-                ],
-            }
-        },
-    )
-    reg = read_drawing_revision_registry(order)
-    assert reg["current_revision_id"] == "rev2"
-    assert reg["receipt_revision_id"] == "rev2"
-    assert reg["current_revision"]["source"] == "WIZARD_PENDING"
-
-    empty = read_drawing_revision_registry(_order(is_erp_order=True, structured_data={}))
-    assert empty["current_revision_id"] is None
-    assert empty["current_revision"] is None

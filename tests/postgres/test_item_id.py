@@ -22,6 +22,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.audit_order_item_identities import (
     NEGATIVE_INDEX,
     OUT_OF_RANGE,
@@ -35,11 +36,8 @@ from foms.services.orders.backfill_order_item_identities import (
 )
 from foms.services.orders.item_identity import (
     ItemIdentityError,
-    attachments_for_item,
     get_or_create_identity,
     resolve_active_item_id,
-    retire_identity,
-    schedule_dates_for_item,
 )
 from models import Order, OrderAttachment, OrderItemIdentity, OrderScheduleDate
 
@@ -119,9 +117,9 @@ def test_immutable_no_reuse_after_tombstone(pg_session):
     original = get_or_create_identity(pg_session, order.id, 0)
     original_uuid = original.id
 
-    retired = retire_identity(pg_session, original_uuid)
-    assert retired.is_active is False
-    assert retired.retired_at is not None
+    original.is_active = False
+    original.retired_at = now_utc_naive()
+    pg_session.flush()
 
     # 같은 슬롯 재발급 → 새 UUID(은퇴 UUID 재사용 금지).
     reissued = get_or_create_identity(pg_session, order.id, 0)
@@ -298,9 +296,9 @@ def test_read_model_by_item_id(pg_session):
     _attach(pg_session, order, None)                       # 공통(링크 안 됨)
     s1 = _schedule(pg_session, order, 0, item_id=identity.id)
 
-    att_ids = {a.id for a in attachments_for_item(pg_session, identity.id)}
+    att_ids = {a.id for a in pg_session.query(OrderAttachment).filter_by(item_id=identity.id).all()}
     assert att_ids == {a1.id, a2.id}
-    sch_ids = {s.id for s in schedule_dates_for_item(pg_session, identity.id)}
+    sch_ids = {s.id for s in pg_session.query(OrderScheduleDate).filter_by(item_id=identity.id).all()}
     assert sch_ids == {s1.id}
 
 

@@ -37,10 +37,6 @@ def test_batch_resolve_queue_attachment_preview_items_splits_thumb_and_view() ->
     assert items[0]["download"] == "/dl/photo.jpg"
     assert items[0]["label"] == "photo.jpg"
 
-    with patch.object(display, "build_file_view_url", side_effect=lambda k: f"/view/{k}"):
-        urls = display.batch_resolve_queue_attachment_urls(mock_db, [42])
-    assert urls[42] == ["/view/orders/1/photo.jpg"]
-
 
 def test_batch_resolve_queue_attachment_preview_items_drawing_categories_only() -> None:
     """categories=drawing 이면 measurement 첨부 제외."""
@@ -266,7 +262,6 @@ def test_build_mobile_queue_order_row_includes_manager_phone(monkeypatch) -> Non
         received_date=None,
     )
     monkeypatch.setattr(display, "_attachment_count", lambda _db, _oid: 0)
-    monkeypatch.setattr(display, "batch_resolve_queue_attachment_urls", lambda _db, _ids: {})
     monkeypatch.setattr(display, "resolve_manager_phone_for_queue", lambda _p, **kw: "01055556666")
     row = display.build_mobile_queue_order_row(MagicMock(), order)
     assert row["manager_name"] == "안중훈"

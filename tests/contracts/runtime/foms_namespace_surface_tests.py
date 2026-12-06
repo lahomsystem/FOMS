@@ -352,7 +352,6 @@ def test_namespaced_order_date_sync_event_shim_preserves_canonical_contract() ->
     """The legacy services path should re-export the canonical order date sync event stub."""
     expected_public_names = [
         "sync_order_dates",
-        "register_order_date_sync_listener",
     ]
 
     assert namespaced_order_date_sync_event.__all__ == expected_public_names
@@ -369,13 +368,6 @@ def test_app_init_uses_canonical_order_date_sync_lazy_import() -> None:
 def test_order_date_sync_event_uses_canonical_order_date_sync_import() -> None:
     """Legacy order date sync event stub should bind the canonical sync helper."""
     assert namespaced_order_date_sync_event.sync_order_dates is namespaced_order_date_sync.sync_order_dates
-
-
-def test_order_date_sync_event_canonical_module_uses_canonical_persistence_import() -> None:
-    """Canonical order date sync event stub should bind persistence imports from the namespace package."""
-    module_source = inspect.getsource(namespaced_order_date_sync_event)
-
-    assert "from foms.persistence.main.models import Order" in module_source
 
 
 def test_namespaced_estimate_service_shim_preserves_canonical_contract() -> None:
@@ -440,7 +432,6 @@ def test_namespaced_channel_identity_shim_preserves_canonical_contract() -> None
     """The legacy services path should re-export the canonical channel identity helpers."""
     expected_public_names = [
         "get_user_by_manager_id",
-        "is_action_allowed_for_manager",
     ]
 
     assert namespaced_channel_identity.__all__ == expected_public_names
@@ -476,9 +467,6 @@ def test_namespaced_channel_client_shim_preserves_canonical_contract() -> None:
         "CHANNEL_GROUP_GENERAL",
         "FOMS_BASE_URL",
         "is_configured",
-        "get_target_group_id",
-        "get_attachment_category_for_status",
-        "format_order_message",
         "build_channel_bot_name",
         "send_group_message",
         "send_user_chat_message",
@@ -498,10 +486,6 @@ def test_namespaced_channel_policy_shim_preserves_canonical_contract() -> None:
         "get_routing_group_id",
         "build_message_template",
         "apply_attachment_policy",
-        "get_policy_version",
-        "resolve_push_policy",
-        "resolve_resend_policy",
-        "resolve_inbound_policy",
     ]
 
     assert namespaced_channel_policy.__all__ == expected_public_names
@@ -681,7 +665,6 @@ def test_namespaced_jobs_tasks_shim_preserves_canonical_contract() -> None:
         "push_order_to_channeltalk",
         "process_channeltalk_inbound",
         "send_push_for_notification_task",
-        "run_notification_escalation_task",
         # NAVER-INGEST-01 §3.1: 수집 실행은 WORKER 의 rq job 이다(web 직접 호출 금지).
         "run_naver_order_sync_task",
         # NAVER-INGEST-BACKFILL: 과거 구간 소급 수집도 같은 이유로 WORKER job 이다.
@@ -944,7 +927,6 @@ def test_namespaced_channel_wam_view_models_shim_preserves_canonical_contract() 
     """The legacy services path should re-export the canonical WAM view models."""
     expected_public_names = [
         "WamRequestContext",
-        "WamBadgeVM",
         "WamActionVM",
         "AttachmentItemVM",
         "AttachmentGroupVM",
@@ -967,8 +949,6 @@ def test_namespaced_channel_wam_read_model_shim_preserves_canonical_contract() -
         "WamOrderReadModel",
         "get_order_for_wam",
         "load_wam_order_read_model",
-        "build_order_read_model",
-        "get_recent_events_for_wam",
     ]
 
     assert namespaced_channel_wam_read_model.__all__ == expected_public_names
@@ -984,8 +964,6 @@ def test_namespaced_channel_wam_service_shim_preserves_canonical_contract() -> N
         "build_wam_page",
         "build_wam_bootstrap",
         "build_legacy_wam_context",
-        "build_legacy_summary",
-        "build_legacy_attachments",
     ]
 
     assert namespaced_channel_wam_service.__all__ == expected_public_names
@@ -1578,8 +1556,6 @@ def test_namespaced_erp_shipment_settings_shim_preserves_canonical_contract() ->
         "SEPARATE_KIND_OUTSOURCE",
         "SEPARATE_INSTALLER_KINDS",
         "normalize_separate_installers",
-        "is_order_assigned_to_user_for_construction",
-        "is_order_mine_for_user",
         "load_erp_shipment_settings",
         "save_erp_shipment_settings",
     ]
@@ -1790,7 +1766,6 @@ def test_namespaced_erp_order_detail_shim_preserves_canonical_contract() -> None
     """The legacy services path should re-export the canonical order detail helpers."""
     expected_public_names = [
         "build_order_detail_payload_map",
-        "attach_order_detail_payloads",
     ]
 
     assert namespaced_erp_order_detail.__all__ == expected_public_names

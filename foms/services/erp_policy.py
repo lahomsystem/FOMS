@@ -44,7 +44,6 @@ from foms.services.orders.erp_policy_tasks import (
     AutoTaskSpec,
     build_auto_tasks,
     build_stage_template_tasks,
-    get_required_task_keys_for_stage,
 )
 
 __all__ = [
@@ -61,7 +60,6 @@ __all__ = [
     "AutoTaskSpec",
     "build_auto_tasks",
     "build_stage_template_tasks",
-    "get_required_task_keys_for_stage",
     "get_quest_templates",
     "get_quest_template_for_stage",
     "get_required_approval_teams_for_stage",

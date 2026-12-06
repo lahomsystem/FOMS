@@ -27,7 +27,6 @@ from foms.services.integrations.naver_commerce.mapping import (
     build_structured_data,
     extract_claim,
     extract_shipping_memo,
-    is_collectible,
     map_detail,
     map_group,
     parse_order_datetime,
@@ -303,13 +302,6 @@ def test_missing_required_field_raises_mapping_error():
     with pytest.raises(NaverMappingError) as exc:
         map_detail(broken, today="2026-08-13")
     assert "address" in str(exc.value)
-
-
-def test_only_payed_entries_are_collectible():
-    """변경분은 상태 이벤트 전부라 PAYED 만 후보다."""
-    assert is_collectible(_changed_entry(status="PAYED")) is True
-    assert is_collectible(_changed_entry(status="DELIVERED")) is False
-    assert is_collectible({}) is False
 
 
 # --------------------------------------------------------------------------- #

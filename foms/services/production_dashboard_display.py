@@ -159,7 +159,7 @@ def _production_hold_days(hold_at: Any) -> int | None:
 
 
 def _production_stage_label_from_stage(stage: str, has_current_run: bool = False) -> str | None:
-    """단계 + current run → 버킷 라벨(read-model ``production_stage_bucket_expr`` 와 같은 규칙).
+    """단계 + current run → 버킷 라벨.
 
     PRODUCTION 분기만 run 에 의존한다: current run 이 있으면 제작중, 없으면 제작대기.
     CONFIRM 은 호환 경로(제작대기), CONSTRUCTION 은 제작완료.

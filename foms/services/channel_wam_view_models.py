@@ -7,7 +7,6 @@ from typing import Any
 
 __all__ = [
     "WamRequestContext",
-    "WamBadgeVM",
     "WamActionVM",
     "AttachmentItemVM",
     "AttachmentGroupVM",
@@ -56,12 +55,6 @@ class WamRequestContext:
             "allowed_sections": list(self.allowed_sections),
             "attachment_scope": self.attachment_scope,
         }
-
-
-@dataclass
-class WamBadgeVM:
-    label: str
-    tone: str = "default"
 
 
 @dataclass

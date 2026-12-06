@@ -8,7 +8,6 @@ from foms.services.erp_quest_display import (
 
 __all__ = [
     "build_order_detail_payload_map",
-    "attach_order_detail_payloads",
 ]
 
 
@@ -107,34 +106,3 @@ def build_order_detail_payload_map(db, rows):
         }
         for order_id in order_ids
     }
-
-
-def attach_order_detail_payloads(db, rows):
-    """표시 행에 상세 preload payload를 직접 주입한다 (서버사이드 preload).
-
-    Args:
-        db: SQLAlchemy 세션
-        rows: Order ORM 인스턴스 또는 dict의 리스트. 각 항목에 detail_payload 속성이 추가됨.
-
-    Returns:
-        None
-    """
-    payload_map = build_order_detail_payload_map(db, rows)
-    for row in rows or []:
-        order_id, structured_data = _extract_row_id_and_structured_data(row)
-        payload = payload_map.get(
-            order_id,
-            {
-                "success": True,
-                "structured_data": structured_data,
-                "role_assignees": resolve_order_role_assignees(
-                    structured_data,
-                    order=None if isinstance(row, dict) else row,
-                    user_map=load_assignee_user_map_batch(db, [structured_data]) if db else {},
-                ),
-            },
-        )
-        if isinstance(row, dict):
-            row["detail_payload"] = payload
-        else:
-            setattr(row, "detail_payload", payload)

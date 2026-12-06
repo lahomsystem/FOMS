@@ -12,7 +12,7 @@ import logging
 from typing import Any
 
 from sqlalchemy import (
-    String, and_, bindparam, case as sql_case, cast, exists, func, or_, text,
+    String, and_, bindparam, case as sql_case, cast, exists, or_, text,
 )
 from sqlalchemy.orm import Query
 
@@ -22,7 +22,6 @@ from foms.services.drawing_confirm_cleanup import (
     discount_superseded_drawing_rows,
     load_structured_data_by_order,
 )
-from foms.services.erp_display import _ensure_dict, _erp_alerts, _erp_get_stage
 
 # 생산 첫 화면이 한 번에 읽는 행 상한(지난 주문 채우기 몫, production_home_read_model). 이름의 KANBAN 은 옛 칸반에서 온 것이다.
 PRODUCTION_KANBAN_MAX_ROWS = 300
@@ -112,49 +111,6 @@ def build_production_orders_query(
     return _q
 
 
-def production_stage_bucket_expr() -> Any:
-    """DB 단계 + current run → 제작대기/제작중/제작완료 버킷.
-
-    flat 컬럼 ``Order.erp_stage_code``(index=True)와 ``production_runs`` 상관 EXISTS 만
-    참조한다(JSONB path 없음 → ``ix_orders_erp_stage_code``·``uq_production_run_current``
-    인덱스 보존). PRODUCTION 단계는 current run 이 있어야 제작중이고, 없으면(승인 직후·
-    제작 취소 뒤·stage_override 로 놓인 주문) 제작대기다. erp_stage_code는 원문값
-    (JSON 따옴표 없음)이므로 IN 목록에도 따옴표를 붙이지 않는다.
-    """
-    run = current_production_run_exists()
-    return sql_case(
-        (Order.erp_stage_code.in_(_BUCKET_WAIT_STAGES), '제작대기'),
-        # run 분기를 먼저 두어 상관 EXISTS 를 한 번만 평가한다(CEO 판정 P3).
-        (and_(Order.erp_stage_code.in_(_BUCKET_PROD_STAGES), run), '제작중'),
-        (Order.erp_stage_code.in_(_BUCKET_PROD_STAGES), '제작대기'),
-        (Order.erp_stage_code.in_(_BUCKET_DONE_STAGES), '제작완료'),
-        else_='기타',
-    )
-
-
-def empty_production_step_stats() -> dict[str, dict[str, int]]:
-    return {
-        '제작대기': {'count': 0, 'overdue': 0, 'imminent': 0},
-        '제작중': {'count': 0, 'overdue': 0, 'imminent': 0},
-        '제작완료': {'count': 0, 'overdue': 0, 'imminent': 0},
-    }
-
-
-def fill_production_step_counts(
-    _q: Query, stage_bucket_expr: Any, step_stats: dict[str, dict[str, int]]
-) -> None:
-    """step_stats['*']['count']만 SQL GROUP BY로 채운다."""
-    stats_rows = (
-        _q.order_by(None)
-        .with_entities(stage_bucket_expr.label('bucket'), func.count(Order.id).label('cnt'))
-        .group_by(stage_bucket_expr)
-        .all()
-    )
-    for row in stats_rows:
-        if row.bucket in step_stats:
-            step_stats[row.bucket]['count'] = row.cnt
-
-
 def _kpi_stage_label_from_erp_stage(stage: str, has_current_run: bool = False) -> str | None:
     """KPI 배지용 버킷 라벨. PRODUCTION 은 current run 유무로 제작대기/제작중을 가른다."""
     if stage not in ('고객컨펌', '생산', '시공', 'CONFIRM', 'PRODUCTION', 'CONSTRUCTION'):
@@ -166,63 +122,6 @@ def _kpi_stage_label_from_erp_stage(stage: str, has_current_run: bool = False) -
     if stage in ('CONSTRUCTION', '시공'):
         return '제작완료'
     return None
-
-
-def compute_production_kpis_and_badges(
-    _q: Query, step_stats: dict[str, dict[str, int]]
-) -> tuple[list[Any], dict[str, int]]:
-    """
-    KPI 상단 알림 + 프로세스 맵 배지(임박/지연).
-
-    필터와 동일한 전체 집합을 한 번 스캔한다(의도적; 페이지 50건과 무관).
-    성능 최적화는 별도 웨이브에서 다룬다.
-    """
-    # Batch 4: KPI 전체스캔은 전체 structured_data(대용량 items/parties/quests 포함)를
-    # 행마다 로드/파싱했다. KPI 산출은 flags/schedule/workflow 서브트리만 읽으므로
-    # (_erp_alerts·_erp_get_stage) 해당 3개 JSON 경로만 투영해 전송·파싱 비용을 줄인다.
-    # kpi_rows는 호출부에서 len()(총건수)으로만 쓰여 행 수는 불변. _ensure_dict가
-    # dict/JSON문자열 양쪽을 처리해 동작은 byte 동일하게 보존된다.
-    sd_json = Order.structured_data
-    kpi_rows = _q.order_by(None).with_entities(
-        Order.id,
-        sd_json['flags'].label('sd_flags'),
-        sd_json['schedule'].label('sd_schedule'),
-        sd_json['workflow'].label('sd_workflow'),
-        current_production_run_exists().label('has_run'),
-    ).all()
-    kpis = {
-        'urgent_count': 0,
-        'production_d2_count': 0,
-        'measurement_d4_count': 0,
-        'construction_d3_count': 0,
-    }
-    for kpi_row in kpi_rows:
-        kpi_sd = {
-            'flags': _ensure_dict(kpi_row.sd_flags),
-            'schedule': _ensure_dict(kpi_row.sd_schedule),
-            'workflow': _ensure_dict(kpi_row.sd_workflow),
-        }
-        kpi_alerts = _erp_alerts(None, kpi_sd, 0)
-        if kpi_alerts.get('urgent'):
-            kpis['urgent_count'] += 1
-        if kpi_alerts.get('production_d2'):
-            kpis['production_d2_count'] += 1
-        if kpi_alerts.get('measurement_d4'):
-            kpis['measurement_d4_count'] += 1
-        if kpi_alerts.get('construction_d3'):
-            kpis['construction_d3_count'] += 1
-
-        stage_label = _kpi_stage_label_from_erp_stage(
-            _erp_get_stage(None, kpi_sd) or '', bool(kpi_row.has_run)
-        )
-        if not stage_label or stage_label not in step_stats:
-            continue
-        if kpi_alerts.get('production_d2'):
-            step_stats[stage_label]['imminent'] += 1
-        if kpi_alerts.get('drawing_overdue'):
-            step_stats[stage_label]['overdue'] += 1
-
-    return kpi_rows, kpis
 
 
 def fetch_production_attachment_counts(db: Any, page_rows: list[Any]) -> dict[int, int]:

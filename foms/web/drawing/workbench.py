@@ -976,7 +976,7 @@ def erp_drawing_workbench_dashboard():
         ]).lower()
 
         # 태블릿 전체화면 뷰어용 이미지 목록. 행당 OrderAttachment 조회는 최대 1회로 불변
-        # (기존 resolve_row_thumbnail_url 과 동일 조회 — 썸네일은 이 목록에서 파생).
+        # (썸네일은 이 목록에서 파생).
         image_files = resolve_row_image_list(
             o.id, drawing_files, db, mobile_v2_active=mobile_v2_active
         )

@@ -111,13 +111,6 @@ def test_get_erp_shell_view_mode_from_request(app):
         assert esh.get_erp_shell_view_mode(request) is None
 
 
-def test_normalize_query_fingerprint_stable():
-    from werkzeug.datastructures import MultiDict
-
-    m = MultiDict([("b", "2"), ("a", "1")])
-    assert enc.normalize_erp_query_for_cache_fingerprint(m) == "a=1&b=2"
-
-
 def test_canonical_erp_routes_registered(app):
     rules = {str(r.rule) for r in app.url_map.iter_rules()}
     for path in enc.ERP_CANONICAL_TAB_PATHS:

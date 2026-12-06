@@ -10,7 +10,6 @@ from models import ChannelManagerLink, User
 
 __all__ = [
     "get_user_by_manager_id",
-    "is_action_allowed_for_manager",
 ]
 
 logger = logging.getLogger(__name__)
@@ -43,17 +42,3 @@ def get_user_by_manager_id(manager_id: str) -> Optional[User]:
         return None
     finally:
         session.close()
-
-
-def is_action_allowed_for_manager(manager_id: str, action_type: str) -> bool:
-    """
-    주어진 manager_id가 특정 액션(action_type)을 수행할 권한이 있는지 확인한다.
-    기본적으로 매핑된 활성 사용자가 있으면 권한이 있는 것으로 간주한다 (추후 세분화 가능).
-    """
-    user = get_user_by_manager_id(manager_id)
-    if not user:
-        return False
-
-    # 향후 action_type에 따른 세부 권한 검사 로직 추가 가능 (예: 관리자 권한 여부 등)
-    # 현재는 활성 계정으로 연동되어 있으면 읽기/쓰기 권한을 기본적으로 부여
-    return True

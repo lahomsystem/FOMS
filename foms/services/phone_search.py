@@ -8,7 +8,6 @@ __all__ = [
     "normalize_phone_digits",
     "split_phone_pieces",
     "extract_phone_digit_query",
-    "is_phone_digit_query",
 ]
 
 _DIGIT_RE = re.compile(r"[^0-9]")
@@ -83,8 +82,3 @@ def extract_phone_digit_query(query: str) -> str | None:
     if digit_ratio < 0.5:
         return None
     return digits
-
-
-def is_phone_digit_query(query: str) -> bool:
-    """Return True when query should use ``erp_phone_digits`` indexed lookup."""
-    return extract_phone_digit_query(query) is not None
