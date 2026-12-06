@@ -32,7 +32,6 @@ from foms.services.datetime_kst import now_utc_naive
 from foms.services.security import ops_control_root as root_store
 from foms.services.security.ops_approval import (
     ApprovalConsumeError,
-    compute_scope_sha256,
     consume_same_db,
     nonce_hash_from_secret,
 )
@@ -54,6 +53,7 @@ from models import (
     SecurityPrincipalVersion,
     User,
 )
+from tests.support.ops_approval_seed import approved as _approved
 
 # dev master key(env-only, 커밋 비밀 0).
 _MASTER = base64.urlsafe_b64encode(os.urandom(32)).rstrip(b"=").decode("ascii")
@@ -133,31 +133,6 @@ def _pv(session, user_id):
         session.query(SecurityPrincipalVersion)
         .filter(SecurityPrincipalVersion.user_id == user_id).one().version
     )
-
-
-def _approved(session, approver, operation_id, scope):
-    """APPROVED approval row + raw one-time secret 생성."""
-    now = now_utc_naive()
-    _b64, raw = root_store.new_one_time_secret()
-    row = OpsApprovalRequest(
-        id=str(uuid.uuid4()),
-        operation_type=operation_id,
-        scope_sha256=compute_scope_sha256(scope),
-        artifact_sha256=scope.get("artifact_sha256"),
-        expected_version=scope.get("expected_version"),
-        expected_generation=scope.get("expected_generation"),
-        nonce_hash=nonce_hash_from_secret(raw),
-        expires_at=now + datetime.timedelta(seconds=600),
-        state="APPROVED",
-        approved_by_user_id=approver.id,
-        approved_principal_version=_pv(session, approver.id),
-        approved_at=now,
-        operator_identity_hash="0" * 64,
-        created_at=now,
-    )
-    session.add(row)
-    session.commit()
-    return raw
 
 
 def _consume(session, approver, operation_id, scope, mutation_fn):

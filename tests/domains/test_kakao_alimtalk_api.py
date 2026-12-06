@@ -8,11 +8,11 @@ import datetime
 import re
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services import kakao_alimtalk as ka
-from models import Order, User
+from tests.support.session_login import login_staff_cs as _login
+from models import Order
 
 _PREVIEW = "/api/kakao/alimtalk/preview"
 _SEND = "/api/kakao/alimtalk/send-manual"
@@ -45,25 +45,6 @@ def _mk_order(structured_data=None) -> Order:
     db_session.add(order)
     db_session.commit()
     return order
-
-
-def _login(client, username: str, role: str = "STAFF") -> int:
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team="CS",
-        name=f"{username}-name",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    uid = user.id
-    with client.session_transaction() as sess:
-        sess["user_id"] = uid
-        sess["username"] = username
-        sess["role"] = role
-    return uid
 
 
 def _history(order_id: int) -> dict:

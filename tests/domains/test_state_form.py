@@ -12,30 +12,11 @@ from __future__ import annotations
 import copy
 from pathlib import Path
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, OrderEvent, User
+from tests.support.session_login import login_user_cs as _login
+from models import Order, OrderEvent
 from sqlalchemy.orm.attributes import flag_modified
-
-
-def _login(client, username: str, role: str = "ADMIN") -> User:
-    """ADMIN/MANAGER 세션을 만든다(override 권한)."""
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team="CS",
-        name=username,
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
 
 
 def _structured_payload(*, stage: str = "RECEIVED", address: str = "서울 테헤란로 1") -> dict:

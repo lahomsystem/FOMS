@@ -33,6 +33,7 @@ from tests.support.color_contrast import contrast_ratio, hex_rgb, pair_distances
 from tests.support.freelancer_production_home_seed import make_order
 from tests.support.production_factory_seed import factory_user
 from tests.support.production_part_claim_seed import login, make_user
+from tests.support.query_count import count_queries_only as _count
 
 ROOT = Path(__file__).resolve().parents[2]
 CARD_TAG = f'<a class="foms-defect-tag" href="{PRODUCTION_DEFECTS_HREF}">불량</a>'
@@ -201,18 +202,6 @@ def test_other_screens_with_same_orders_have_no_tag(world):
 # --------------------------------------------------------------------------- #
 # 스위치 · 쿼리 수 · 바이트(§13-3-2 · §13-3-5)
 # --------------------------------------------------------------------------- #
-def _count(fn) -> int:
-    n = {"q": 0}
-
-    def _before(*_a, **_k):
-        n["q"] += 1
-
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        fn()
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
-    return n["q"]
 
 
 _COUNTED = {

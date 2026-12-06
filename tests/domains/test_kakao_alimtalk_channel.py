@@ -10,12 +10,12 @@ import datetime
 
 import pytest
 from sqlalchemy.orm.attributes import flag_modified
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services import kakao_alimtalk as ka
 from foms.services.datetime_kst import now_utc_naive
-from models import Order, SecurityLog, User
+from tests.support.session_login import login_staff_cs as _login
+from models import Order, SecurityLog
 
 _CONFIRM = "/api/kakao/alimtalk/confirm-channel"
 
@@ -70,25 +70,6 @@ def _history(order_id: int) -> dict:
     db_session.expire_all()
     order = db_session.get(Order, order_id)
     return (order.structured_data or {}).get("alimtalk_measurement") or {}
-
-
-def _login(client, username: str, role: str = "STAFF") -> int:
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team="CS",
-        name=f"{username}-name",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    uid = user.id
-    with client.session_transaction() as sess:
-        sess["user_id"] = uid
-        sess["username"] = username
-        sess["role"] = role
-    return uid
 
 
 @pytest.fixture

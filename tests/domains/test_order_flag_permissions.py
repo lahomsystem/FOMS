@@ -22,6 +22,8 @@ from foms.services.orders.order_flag_permissions import (
     can_toggle_order_flags,
 )
 from foms.services.orders.structured_diff import SCALAR_PATHS
+from tests.support.audit_gap_orders import valid_sd as _valid_sd
+from tests.support.audit_gap_orders import create_order as _create_order
 
 
 # --------------------------------------------------------------------------
@@ -49,38 +51,6 @@ def _login(client, username, role, team):
         sess["username"] = username
         sess["role"] = role
     return user.id
-
-
-def _valid_sd(**overrides):
-    sd = {
-        "entity_type": "order_structured",
-        "workflow": {"stage": "RECEIVED"},
-        "parties": {"customer": {"name": "홍길동", "phone": "010-1234-5678"}},
-        "site": {"address_full": "서울 테헤란로 1", "address_main": "서울 테헤란로 1"},
-        "items": [{"product_name": "붙박이장", "price": 0}],
-        "flags": {"urgent": False, "urgent_reason": "", "factory2": False},
-    }
-    sd.update(overrides)
-    return sd
-
-
-def _create_order(**cols):
-    sd = cols.pop("structured_data", None)
-    order = Order(
-        received_date="2026-08-26",
-        customer_name="홍길동",
-        phone="010-1234-5678",
-        address="서울 테헤란로 1",
-        product="붙박이장",
-        status="RECEIVED",
-        is_erp_order=True,
-        structured_data=sd if sd is not None else _valid_sd(),
-    )
-    for key, value in cols.items():
-        setattr(order, key, value)
-    db_session.add(order)
-    db_session.commit()
-    return order.id
 
 
 def _fresh(oid):

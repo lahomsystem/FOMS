@@ -19,9 +19,9 @@ import pathlib
 
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
-from sqlalchemy import create_engine, event, inspect, text
+from sqlalchemy import create_engine, inspect, text
 
-from db import db_session, engine
+from db import db_session
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from models import PartnerOrg, ProductionPartMark, SecurityLog
 from tests.support.production_part_claim_seed import (
@@ -39,21 +39,9 @@ from tests.support.production_part_claim_seed import (
     patch_sd,
     row,
 )
+from tests.support.query_count import count_queries as _count
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-
-
-def _count(fn):
-    seen = {"n": 0}
-
-    def _before(conn, cursor, statement, params, context, executemany):
-        seen["n"] += 1
-
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        return fn(), seen["n"]
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
 
 
 def _held(client, order, j: int = 0):

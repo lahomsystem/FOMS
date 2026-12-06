@@ -15,11 +15,9 @@ import json
 import re
 import shutil
 import subprocess
-from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
-from flask import template_rendered
 
 from db import db_session
 from foms.services.brain.ontology_view import ontology_erp_type, ontology_summary
@@ -27,6 +25,7 @@ from foms.services.brain.scope import viewer_of
 from foms.services.erp_ontology.objects import OBJECT_TYPES, ORDER_PROPS
 from foms.services.graft_flags import FLAGS
 from tests.support.brain_screen_support import TODAY, world
+from tests.support.template_rendered_recorder import rendered as _rendered
 
 ROOT = Path(__file__).resolve().parents[2]
 VIEW = ROOT / "static/js/brain/ds/ds-onto-view.js"
@@ -52,20 +51,6 @@ def _client(app, user_id):
 def _switch(monkeypatch, short):
     monkeypatch.setenv(f"{FLAGS[short]}_ENABLED", "1")
     monkeypatch.setenv(f"{FLAGS[short]}_COHORT", "all")
-
-
-@contextmanager
-def _rendered(app):
-    names: list[str] = []
-
-    def record(sender, template, context, **extra):
-        names.append(template.name)
-
-    template_rendered.connect(record, app)
-    try:
-        yield names
-    finally:
-        template_rendered.disconnect(record, app)
 
 
 def _get(app, client, path):
