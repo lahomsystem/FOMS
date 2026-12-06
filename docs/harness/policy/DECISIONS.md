@@ -19,6 +19,7 @@
 - **결정**: 전역 · 저장소 `autoCompactWindow: 200000`. 일꾼 정의 `.claude/agents/fixer.md`(sonnet · medium · 15만 · maxTurns 80) · `reviewer.md`(opus · high · 메인 창 물려받음 · maxTurns 60), 찾기는 내장 Explore, 부를 때 model · effort 를 넣지 않는다, 동시 4명, Fable 일꾼 금지. 안전망 env `CLAUDE_CODE_SUBAGENT_MODEL=sonnet`, `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` 삭제. `ctx_gate.py` 문턱을 창의 55% 에서 절대 15만 토큰(`FOMS_CTX_GATE_TOKENS`)으로. 큰 작업 규칙 · 핫픽스 길(`핫픽스` = 운영 승격 요청 겸함)은 `docs/guides/LONG_TASK_PROMPTS.md`. FOMS 에서만 rea · mobbin · solapi · Gmail · 캘린더 · 드라이브 끔(로컬 설정). 파일 지도 `tools/harness/feature_map.py` · 브리프 틀 `docs/plans/briefs/_TEMPLATE.md` · AGENTS.md 맨 위 '일꾼이 알아야 할 것'.
 - **왜**: 최근 4주 API 값 환산 9,526달러(주 2,380) 중 일꾼 67% · 거의 전부 Opus, 값의 약 80% 가 창 20만 넘는 요청. 지금 판(2.1.332)은 `auto` 압축 창이 사실상 100만이라 지난 1주에도 일꾼 창 96만 6천. Sonnet 5.5 캐시 읽기가 Opus 5.5 와 같은 0.20 달러라 모델만 바꿔선 13% 안팎 — 창 묶기가 가장 큰 손.
 - **사장님 결정(글자 그대로)**: "고치기는 Sonnet (추천)" · "내 창 20만, 일꾼 15만 (추천)" · "4까지로 하자" · "평소 Opus, 어려울 때만 Fable (추천)" · 핫픽스 "운영까지 한 번에" · 최종 "승인, 바꿔".
+- **뒤따른 승인(12-06 같은 날)**: MEMORY.md 상한을 60줄 → 20,000자(`tests/harness/test_harness_drift_guard.py` — 한 줄에 이어 붙이면 줄 수가 크기를 못 막음) · 스킬 design 묶음 · 문서 만들기(docx · pptx · xlsx · pdf) 끔, paseo 는 둔다.
 - **되돌리기**: 사본 `C:/tmp/claude-home-baseline-20261206/` · 로컬 태그 `token-diet-baseline` · 항목별 방법은 설계서 §3 표.
 - **키워드**: autoCompactWindow, fixer, reviewer, CLAUDE_CODE_SUBAGENT_MODEL, ctx_gate, FOMS_CTX_GATE_TOKENS, 핫픽스, feature_map, 사용량 절반 · 설계서 `docs/specs/2026-12-06-claude-token-diet_SPEC.md`
 
