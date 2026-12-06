@@ -420,12 +420,6 @@ def test_namespaced_channel_security_shim_preserves_canonical_contract() -> None
         "verify_channel_signature",
         "verify_channel_webhook_token",
         "require_channel_signature",
-        "generate_wam_launch_token",
-        "generate_wam_entry_token",
-        "generate_wam_short_link_token",
-        "generate_wam_session_token",
-        "verify_wam_launch_token",
-        "verify_wam_entry_token",
         "verify_wam_short_link_token",
         "verify_wam_session_token",
     ]
@@ -1007,9 +1001,6 @@ def test_channel_wam_api_uses_canonical_security_imports() -> None:
     """WAM API should bind WAM token helpers from the canonical namespace."""
     import foms.api.channel.channel_wam as channel_wam_api
 
-    assert channel_wam_api.generate_wam_entry_token is namespaced_channel_security.generate_wam_entry_token
-    assert channel_wam_api.generate_wam_session_token is namespaced_channel_security.generate_wam_session_token
-    assert channel_wam_api.verify_wam_entry_token is namespaced_channel_security.verify_wam_entry_token
     assert channel_wam_api.verify_wam_session_token is namespaced_channel_security.verify_wam_session_token
     assert channel_wam_api.verify_wam_short_link_token is namespaced_channel_security.verify_wam_short_link_token
 

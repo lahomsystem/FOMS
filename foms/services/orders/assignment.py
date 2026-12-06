@@ -62,17 +62,6 @@ class AssignmentValidationError(AssignmentError):
     error_code = "ASSIGNMENT_VALIDATION"
 
 
-class ClaimConflictError(AssignmentError):
-    """이미 active drawing 배정이 있는 주문을 새 key 로 재claim. 409."""
-
-    status_code = 409
-    error_code = "CLAIM_CONFLICT"
-
-    def __init__(self, order_id: int):
-        super().__init__(f"order {order_id} already has an active DRAWING assignment.")
-        self.order_id = order_id
-
-
 class AssignmentNotActiveError(AssignmentError):
     """release 대상 active 배정 row 가 없음(또는 이미 inactive). 409."""
 
@@ -207,41 +196,6 @@ def _families(order_id: int) -> dict:
 # --------------------------------------------------------------------------- #
 # commands (전부 execute_order_mutation 재사용)
 # --------------------------------------------------------------------------- #
-def claim_drawing(
-    session: Session, *, actor_user_id: int, order_id: int, scope_hash: str,
-    request_hash: str, idempotency_key: Optional[str] = None,
-    now: Optional[datetime.datetime] = None,
-) -> MutationResult:
-    """DRAWING active 배정 0건 주문을 actor 자기 ID 로 claim (event DRAWING_ASSIGNED).
-
-    같은 idempotency key replay 는 저장된 응답을 돌려주고 재claim 하지 않는다. active
-    배정이 이미 있으면(새 key) :class:`ClaimConflictError` 409. order row FOR UPDATE 가
-    동시 claim 을 직렬화한다.
-    """
-    ts = now or now_utc_naive()
-
-    def _mut(sess: Session, orders):
-        order = orders[0]
-        if _active_query(sess, order.id, "DRAWING").count() != 0:
-            raise ClaimConflictError(order.id)
-        sess.add(
-            OrderAssignment(
-                order_id=order.id, domain="DRAWING", user_id=actor_user_id,
-                source="SELF_CLAIM", active=True, assigned_at=ts,
-                assigned_by_user_id=actor_user_id,
-            )
-        )
-        _emit_event(sess, order.id, "DRAWING_ASSIGNED", actor_user_id,
-                    {"user_id": actor_user_id, "source": "SELF_CLAIM"}, ts)
-        return _families(order.id)
-
-    return execute_order_mutation(
-        session, actor_user_id=actor_user_id, policy_id="CLAIM_DRAWING",
-        order_ids=[order_id], scope_hash=scope_hash, request_hash=request_hash,
-        idempotency_key=idempotency_key, mutation=_mut, now=ts,
-    )
-
-
 def set_sales_assignee(
     session: Session, *, actor_user_id: int, order_id: int, user_id: int,
     reason: Optional[str] = None, scope_hash: str, request_hash: str,
@@ -339,25 +293,6 @@ def _set_assignees(
     )
 
 
-def set_drawing_assignees(
-    session: Session, *, actor_user_id: int, order_id: int, user_ids: Sequence[int],
-    reason: Optional[str] = None, scope_hash: str, request_hash: str,
-    expected_version: Optional[int] = None, idempotency_key: Optional[str] = None,
-    now: Optional[datetime.datetime] = None,
-) -> MutationResult:
-    """DRAWING 배정을 active user 1..20 로 replace (event DRAWING_ASSIGNMENTS_REPLACED).
-
-    빠진 row release + 추가 row assign 을 한 tx 로 처리한다.
-    """
-    return _set_assignees(
-        session, domain="DRAWING", event_type="DRAWING_ASSIGNMENTS_REPLACED",
-        policy_id="SET_DRAWING_ASSIGNEES", actor_user_id=actor_user_id,
-        order_id=order_id, user_ids=user_ids, reason=reason, scope_hash=scope_hash,
-        request_hash=request_hash, expected_version=expected_version,
-        idempotency_key=idempotency_key, now=now,
-    )
-
-
 def set_construction_assignees(
     session: Session, *, actor_user_id: int, order_id: int, user_ids: Sequence[int],
     reason: Optional[str] = None, scope_hash: str, request_hash: str,
@@ -372,52 +307,6 @@ def set_construction_assignees(
         order_id=order_id, user_ids=user_ids, reason=reason, scope_hash=scope_hash,
         request_hash=request_hash, expected_version=expected_version,
         idempotency_key=idempotency_key, now=now,
-    )
-
-
-def batch_set_drawing_assignees(
-    session: Session, *, actor_user_id: int, orders: Sequence[dict],
-    user_ids: Sequence[int], reason: Optional[str] = None, scope_hash: str,
-    request_hash: str, idempotency_key: Optional[str] = None,
-    now: Optional[datetime.datetime] = None,
-) -> MutationResult:
-    """여러 주문의 DRAWING 배정을 한 번에 replace — **all-or-none**.
-
-    ``orders`` = ``[{order_id, mutation_version}, ...]``. Order ID 정렬 lock(REV-00)
-    으로 deadlock 0. 누락·stale·invalid 가 한 건이면 전체 abort(각각 OrderNotFound 404 /
-    RevisionConflict 409 / Precondition 428 / Validation 422)이고 assignment·version·event
-    변화 0이다. 콜러블은 try/except 없이 순차 처리 → row 별 예외를 삼키지 않는다.
-    """
-    ts = now or now_utc_naive()
-    target_ids = resolve_assignee_ids(session, user_ids)
-    clean = _clean_reason(reason, required=False)
-    order_ids = [int(o["order_id"]) for o in orders]
-    if len(set(order_ids)) != len(order_ids):
-        raise AssignmentValidationError("duplicate order_id in batch.")
-    # mutation_version 누락 order 는 expected 에서 빠지고, require_if_match=True 라 REV-00
-    # 이 PreconditionRequiredError(428) 로 전체 abort 한다(row별 부분 처리 없음).
-    expected = {
-        int(o["order_id"]): int(o["mutation_version"])
-        for o in orders
-        if o.get("mutation_version") is not None
-    }
-
-    def _mut(sess: Session, locked):
-        fams = {}
-        for order in locked:  # locked 은 REV-00 이 ID 순으로 정렬·lock 함
-            _replace_active(sess, order.id, "DRAWING", target_ids,
-                            actor_user_id=actor_user_id, add_source="TEAM_REPLACE",
-                            reason=clean, now=ts)
-            _emit_event(sess, order.id, "DRAWING_ASSIGNMENTS_REPLACED", actor_user_id,
-                        {"user_ids": target_ids, "reason": clean}, ts)
-            fams.update(_families(order.id))
-        return fams
-
-    return execute_order_mutation(
-        session, actor_user_id=actor_user_id, policy_id="BATCH_SET_DRAWING_ASSIGNEES",
-        order_ids=order_ids, expected_versions=expected, require_if_match=True,
-        scope_hash=scope_hash, request_hash=request_hash,
-        idempotency_key=idempotency_key, mutation=_mut, now=ts,
     )
 
 
@@ -517,11 +406,10 @@ def can_release_assignment(
 
 __all__ = [
     "MAX_ASSIGNEES", "MIN_ASSIGNEES", "REASON_MAX",
-    "AssignmentError", "AssignmentValidationError", "ClaimConflictError",
+    "AssignmentError", "AssignmentValidationError",
     "AssignmentNotActiveError",
     "resolve_assignee_ids",
-    "claim_drawing", "set_sales_assignee", "replace_sales_owner_in_tx",
-    "set_drawing_assignees",
-    "set_construction_assignees", "batch_set_drawing_assignees", "release_assignment",
+    "set_sales_assignee", "replace_sales_owner_in_tx",
+    "set_construction_assignees", "release_assignment",
     "active_assignee_ids", "is_assignee", "can_release_assignment",
 ]

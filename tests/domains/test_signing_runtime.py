@@ -21,6 +21,7 @@ import pytest
 from itsdangerous import BadTimeSignature, SignatureExpired, URLSafeTimedSerializer
 
 from foms.services.datetime_kst import now_utc_naive
+from tests.support.wam_tokens import make_session_token
 from foms.services.security.signing.signing_key_format import (
     decode_root_key,
     derive_subkey,
@@ -188,7 +189,7 @@ def test_wam_launch_active_bridge_compat_and_derived(app, monkeypatch):
 
     # EMPTY 에서 legacy 로 서명된 기존 launch 토큰.
     monkeypatch.delenv("FOMS_SIGNING_KEY_CURRENT", raising=False)
-    legacy_launch = cs.generate_wam_launch_token("mgr", 5, scopes=["page"])
+    legacy_launch = make_session_token("mgr", 5, scopes=["page"])
     # ACTIVE+BRIDGE 로 전환 후에도 verify 성공(강제 만료 0).
     monkeypatch.setenv("FOMS_SIGNING_KEY_CURRENT", root_b64)
     _set_state(
@@ -196,11 +197,11 @@ def test_wam_launch_active_bridge_compat_and_derived(app, monkeypatch):
         legacy_flask_not_after=now_utc_naive() + timedelta(hours=1),
         legacy_wam_not_after=now_utc_naive() + timedelta(hours=1),
     )
-    assert cs.verify_wam_launch_token(legacy_launch) is not None
+    assert cs.verify_wam_session_token(legacy_launch) is not None
 
     # 신규 launch 토큰은 derived key 로 서명 → legacy-only serializer 는 verify 불가.
-    new_launch = cs.generate_wam_launch_token("mgr", 6, scopes=["page"])
-    legacy_only = URLSafeTimedSerializer("wam-legacy-secret-abc-123456", salt="wam-launch-token")
+    new_launch = make_session_token("mgr", 6, scopes=["page"])
+    legacy_only = URLSafeTimedSerializer("wam-legacy-secret-abc-123456", salt="wam-session-token")
     with pytest.raises((BadTimeSignature, SignatureExpired)):
         legacy_only.loads(new_launch)
 
@@ -216,5 +217,5 @@ def test_wam_cutoff_rejects_pre_cutoff_token(app, monkeypatch):
         mode="ACTIVE", legacy_cutover_mode="FORCE_REAUTH", active_key_id=kid,
         wam_not_before=now_utc_naive() + timedelta(seconds=1000),
     )
-    tok = cs.generate_wam_launch_token("mgr", 7)
-    assert cs.verify_wam_launch_token(tok) is None  # predates active cutoff
+    tok = make_session_token("mgr", 7)
+    assert cs.verify_wam_session_token(tok) is None  # predates active cutoff

@@ -2,8 +2,6 @@
 
 실 PostgreSQL 다중 커밋 세션으로 검증한다:
 
-* WAM entry nonce **PostgreSQL single-use**(P1-33): 동시 2 소비 중 정확히 1건만 성공,
-  재사용 거부, process-local fallback 0.
 * activation 순서: READY→ACTIVE(cutover) → ACTIVE→CURRENT_ONLY(legacy finalize),
   CURRENT_ONLY→ROTATION_READY→ROTATING→CURRENT_ONLY(rotation). 각 OPS-APPROVAL 토큰 소비 +
   approver 복사 + row_version 낙관 증가.
@@ -17,7 +15,6 @@ from __future__ import annotations
 import base64
 import datetime
 import os
-import threading
 import time
 import uuid
 
@@ -36,7 +33,6 @@ from foms.services.security.ops_approval import (
 from foms.services.security.signing import activate_ops
 from foms.services.security.signing.prepare_ops import build_scope
 from foms.services.security.signing.signing_key_format import key_id_from_root
-from foms.services.channel_security import claim_wam_entry_nonce
 import pytest
 
 
@@ -172,58 +168,6 @@ def _activate(session, approver, operation_id, phase, mutation_fn):
 
 def _root_b64():
     return base64.urlsafe_b64encode(os.urandom(32)).rstrip(b"=").decode("ascii")
-
-
-# --------------------------------------------------------------------------- #
-# 1. WAM entry nonce PostgreSQL single-use (P1-33)
-# --------------------------------------------------------------------------- #
-def test_wam_entry_nonce_single_use_and_replay_rejected(pg_engine):
-    h = "n" * 64
-    assert claim_wam_entry_nonce(pg_engine, nonce_hash=h, subject_hash="s" * 64, ttl_seconds=60) is True
-    # 재사용(replay)은 거부.
-    assert claim_wam_entry_nonce(pg_engine, nonce_hash=h, subject_hash="s" * 64, ttl_seconds=60) is False
-    with _session(pg_engine) as s:
-        cnt = s.execute(
-            text("SELECT count(*) FROM wam_entry_nonces WHERE nonce_hash = :h"), {"h": h}
-        ).scalar()
-        assert cnt == 1
-
-
-def test_wam_entry_nonce_concurrent_exactly_one_wins(pg_engine):
-    h = "c" * 64
-    barrier = threading.Barrier(2)
-    results: list[bool] = []
-    lock = threading.Lock()
-
-    def _worker():
-        barrier.wait()
-        ok = claim_wam_entry_nonce(pg_engine, nonce_hash=h, subject_hash="s" * 64, ttl_seconds=60)
-        with lock:
-            results.append(ok)
-
-    threads = [threading.Thread(target=_worker) for _ in range(2)]
-    for t in threads:
-        t.start()
-    for t in threads:
-        t.join()
-
-    assert sorted(results) == [False, True], f"exactly one consume must win: {results}"
-
-
-def test_wam_entry_nonce_expired_row_rejected(pg_engine):
-    h = "e" * 64
-    now = now_utc_naive()
-    # 이미 만료된 nonce row 를 직접 삽입(consumed_at NULL 이지만 expires_at 과거).
-    with pg_engine.begin() as conn:
-        conn.execute(
-            text(
-                "INSERT INTO wam_entry_nonces (nonce_hash, subject_hash, expires_at, consumed_at, created_at) "
-                "VALUES (:h, :s, :exp, NULL, :now) ON CONFLICT (nonce_hash) DO NOTHING"
-            ),
-            {"h": h, "s": "s" * 64, "exp": now - datetime.timedelta(seconds=10), "now": now},
-        )
-    # 만료 row 는 claim 되지 않는다(WHERE expires_at > now).
-    assert claim_wam_entry_nonce(pg_engine, nonce_hash=h, subject_hash="s" * 64, ttl_seconds=60) is False
 
 
 # --------------------------------------------------------------------------- #
