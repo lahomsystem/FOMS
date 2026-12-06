@@ -30,7 +30,6 @@ def fix_sequences():
             'users', 'orders', 'access_logs', 'security_logs', 
             'order_events', 'order_tasks', 'order_attachments'
         ]
-        results = []
         for table in tables:
             try:
                 sql = text(f"SELECT setval(pg_get_serial_sequence('{table}', 'id'), coalesce(max(id), 1), true) FROM {table}")

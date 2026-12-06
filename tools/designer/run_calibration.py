@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 import time
 from datetime import datetime, timezone
@@ -69,7 +68,7 @@ def run_calibration(dry_run: bool = False, output: Path | None = None) -> dict:
 
     # Import scorecard
     from foms.services.designer.extraction_scorecard import (
-        run_scorecard_from_manifest, ScorecardReport,
+        run_scorecard_from_manifest,
     )
     from foms.services.designer.gemini_provider import extract_from_image_path
 

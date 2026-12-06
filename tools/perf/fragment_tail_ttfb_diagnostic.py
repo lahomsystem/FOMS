@@ -30,7 +30,6 @@ HEAD = {
 
 def measure_round(session, base: str, path: str) -> dict:
     """Single fragment GET with TTFB proxy (response elapsed) and total time."""
-    import requests
 
     t0 = time.perf_counter()
     r = session.get(base + path, headers=HEAD, timeout=120, stream=True)

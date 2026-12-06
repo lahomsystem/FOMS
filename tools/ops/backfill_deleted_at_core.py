@@ -9,7 +9,6 @@
 """
 from __future__ import annotations
 
-import argparse
 import copy
 import json
 import re
@@ -24,10 +23,9 @@ from typing import Any, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from sqlalchemy.orm import Session, sessionmaker  # noqa: E402
+from sqlalchemy.orm import Session  # noqa: E402
 from sqlalchemy.orm.attributes import flag_modified  # noqa: E402
 
-from db import engine  # noqa: E402
 from foms.services.datetime_kst import now_utc_naive  # noqa: E402
 from models import Order  # noqa: E402
 

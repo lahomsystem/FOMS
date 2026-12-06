@@ -12,8 +12,7 @@ if str(_repo_root) not in sys.path:
     sys.path.insert(0, str(_repo_root))
 
 import re
-import difflib
-from typing import List, Dict, Tuple, Optional
+from typing import List, Dict, Optional
 
 
 class FOMSAdvancedAddressProcessor:
