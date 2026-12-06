@@ -7,9 +7,6 @@ from flask_limiter.util import get_remote_address
 
 from foms.services.channel_identity import get_user_by_manager_id
 from foms.services.channel_security import (
-    generate_wam_entry_token,  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
-    generate_wam_session_token,  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
-    verify_wam_entry_token,  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
     verify_wam_session_token,
     verify_wam_short_link_token,
 )

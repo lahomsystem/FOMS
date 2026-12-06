@@ -6,7 +6,7 @@ from foms.services.channel_quick_actions import (
     parse_foms_command,
     process_foms_command,
 )
-from foms.services.channel_security import generate_wam_short_link_token
+from tests.support.wam_tokens import make_short_link_token
 
 
 ORDER_CMD = "\uc8fc\ubb38"
@@ -207,7 +207,7 @@ def test_short_wam_link_redirects_to_mobile_erp_detail(client, app):
         )
         db_session.add(order)
         db_session.commit()
-        token = generate_wam_short_link_token(order.id)
+        token = make_short_link_token(order.id)
 
     response = client.get(f"/w/{token}", follow_redirects=False)
 

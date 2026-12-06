@@ -18,7 +18,6 @@ from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from flask import jsonify, request
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
-from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from foms.services.datetime_kst import now_utc_naive
@@ -33,12 +32,6 @@ __all__ = [
     "verify_channel_signature",
     "verify_channel_webhook_token",
     "require_channel_signature",
-    "generate_wam_launch_token",
-    "generate_wam_entry_token",
-    "generate_wam_short_link_token",
-    "generate_wam_session_token",
-    "verify_wam_launch_token",
-    "verify_wam_entry_token",
     "verify_wam_short_link_token",
     "verify_wam_session_token",
 ]
@@ -61,8 +54,6 @@ _WAM_LABELS = {
     "shortlink": "wam-short-link",
     "session": "wam-session-token",
 }
-# entry-token 의 iat 만료 여유(단일사용 nonce row TTL 계산용 최소값).
-_ENTRY_NONCE_MIN_TTL = 30
 
 
 def _wam_serializer(kind: str) -> URLSafeTimedSerializer:
@@ -74,66 +65,6 @@ def _wam_serializer(kind: str) -> URLSafeTimedSerializer:
     label = _WAM_LABELS[kind]
     keys = resolve_secret_key_list("wam", label, legacy_secret=resolve_legacy_secret())
     return URLSafeTimedSerializer(keys, salt=label)
-
-
-def claim_wam_entry_nonce(
-    engine: Any, *, nonce_hash: str, subject_hash: str, ttl_seconds: int, now: Any = None,
-) -> bool:
-    """WAM entry nonce 를 PostgreSQL 단일사용(single-use)으로 원자 소비한다(P1-33).
-
-    ``wam_entry_nonces`` 에 대한 한 statement 원자 claim: 최초 사용은 INSERT(consumed 표시)로
-    성공하고, 재사용/replay 는 conflict 후 ``consumed_at IS NULL`` 조건 미충족으로 0 행 →
-    거부한다. 동시 2 요청은 PK conflict 로 직렬화돼 정확히 1건만 성공한다(RETURNING). Redis/
-    process-local fallback 을 두지 않으며, DB 미가용은 **fail-closed**(거부)다.
-
-    :param engine: claim 을 커밋할 SQLAlchemy Engine(운영은 앱 엔진, 테스트는 pg_engine).
-    :param nonce_hash: raw nonce 의 sha256 hex(raw 는 저장하지 않는다).
-    :param subject_hash: 주체(manager/order) fingerprint hex.
-    :param ttl_seconds: nonce row expires_at 여유 초.
-    :param now: 기준 시각(테스트 주입용). 기본 :func:`now_utc_naive`.
-    :returns: 이번 호출이 nonce 를 최초로 소비했으면 True, 재사용/만료/DB오류면 False.
-    """
-    now = now or now_utc_naive()
-    exp = now + timedelta(seconds=max(int(ttl_seconds or _ENTRY_NONCE_MIN_TTL), 1))
-    # 스키마리스 테스트 DB 대비 존재 시 no-op(운영은 STATE-00 마이그레이션이 이미 생성). 마이그레이션 아님.
-    from models import WamEntryNonce
-
-    try:
-        WamEntryNonce.__table__.create(bind=engine, checkfirst=True)
-        stmt = text(
-            "INSERT INTO wam_entry_nonces "
-            "(nonce_hash, subject_hash, expires_at, consumed_at, created_at) "
-            "VALUES (:h, :subj, :exp, :now, :now) "
-            "ON CONFLICT (nonce_hash) DO UPDATE SET consumed_at = :now "
-            "WHERE wam_entry_nonces.consumed_at IS NULL "
-            "AND wam_entry_nonces.expires_at > :now "
-            "RETURNING nonce_hash"
-        )
-        with engine.begin() as conn:
-            row = conn.execute(
-                stmt, {"h": nonce_hash, "subj": subject_hash, "exp": exp, "now": now}
-            ).fetchone()
-    except SQLAlchemyError:
-        logger.warning(
-            "[ChannelSecurity] WAM entry nonce DB claim failed; rejecting (fail-closed).",
-            exc_info=True,
-        )
-        return False
-    return row is not None
-
-
-def _consume_entry_nonce(nonce: str | None, ttl_seconds: int, subject_hash: str = "") -> bool:
-    """entry nonce 를 앱 DB 엔진으로 단일사용 소비한다(:func:`claim_wam_entry_nonce` 래퍼)."""
-    if not nonce:
-        return False
-    from db import engine
-
-    return claim_wam_entry_nonce(
-        engine,
-        nonce_hash=hashlib.sha256(nonce.encode("utf-8")).hexdigest(),
-        subject_hash=hashlib.sha256((subject_hash or "").encode("utf-8")).hexdigest(),
-        ttl_seconds=ttl_seconds,
-    )
 
 
 def _normalize_wam_payload(payload: Any) -> dict[str, Any] | None:
@@ -185,24 +116,6 @@ def _normalize_wam_payload(payload: Any) -> dict[str, Any] | None:
     normalized["nonce"] = str(normalized["nonce"]) if normalized.get("nonce") else None
     normalized.setdefault("token_type", "wam_launch")
     normalized.setdefault("source", "launch_token")
-    return normalized
-
-
-def _build_wam_token_payload(manager_id: str, order_id: int | None = None, **extra_claims) -> dict[str, Any]:
-    payload = {
-        "manager_id": manager_id,
-        "order_id": order_id,
-        "iat": time.time(),
-        "scopes": list(WAM_DEFAULT_SCOPES),
-        "allowed_sections": list(WAM_DEFAULT_ALLOWED_SECTIONS),
-        "attachment_scope": "order",
-    }
-    for key, value in extra_claims.items():
-        if value is not None:
-            payload[key] = value
-    normalized = _normalize_wam_payload(payload)
-    if normalized is None:
-        raise ValueError("Invalid WAM token payload")
     return normalized
 
 
@@ -565,69 +478,6 @@ def accept_webhook(
     return 200, {"status": "accepted", "receipt_id": receipt_id}
 
 
-def generate_wam_launch_token(manager_id: str, order_id: int | None = None, **extra_claims) -> str:
-    """Create a signed WAM launch token."""
-    payload = _build_wam_token_payload(
-        manager_id,
-        order_id,
-        token_type="wam_launch",
-        source="launch_token",
-        **extra_claims,
-    )
-    return _wam_serializer("launch").dumps(payload)
-
-
-def generate_wam_entry_token(manager_id: str, order_id: int | None = None, **extra_claims) -> str:
-    """Create a single-use WAM entry ticket."""
-    payload = _build_wam_token_payload(
-        manager_id,
-        order_id,
-        token_type="wam_entry",
-        source="entry_ticket",
-        nonce=extra_claims.pop("nonce", None) or uuid.uuid4().hex,
-        **extra_claims,
-    )
-    return _wam_serializer("entry").dumps(payload)
-
-
-def generate_wam_short_link_token(order_id: int, manager_id: str = "wam_viewer", **extra_claims) -> str:
-    """Create the compact short-link token used in ChannelTalk messages."""
-    # Keep the default shareable link payload as small as possible because it is
-    # surfaced directly in ChannelTalk messages. Non-default manager bindings
-    # still use a compact dict so binding checks continue to work.
-    if manager_id == "wam_viewer" and not extra_claims:
-        return _wam_serializer("shortlink").dumps(int(order_id))
-
-    payload = {"o": int(order_id)}
-    if manager_id != "wam_viewer":
-        payload["m"] = manager_id
-
-    claim_aliases = {
-        "scopes": "s",
-        "allowed_sections": "a",
-        "attachment_scope": "t",
-        "mapped_foms_user_id": "u",
-    }
-    for key, alias in claim_aliases.items():
-        value = extra_claims.get(key)
-        if value is not None:
-            payload[alias] = value
-    return _wam_serializer("shortlink").dumps(payload)
-
-
-def generate_wam_session_token(manager_id: str, order_id: int | None = None, **extra_claims) -> str:
-    """Create the short-lived WAM session cookie token."""
-    payload = _build_wam_token_payload(
-        manager_id,
-        order_id,
-        token_type="wam_session",
-        source="session_cookie",
-        nonce=extra_claims.pop("nonce", None) or uuid.uuid4().hex,
-        **extra_claims,
-    )
-    return _wam_serializer("session").dumps(payload)
-
-
 def _rejected_by_wam_cutoff(payload: Any) -> bool:
     """ACTIVE ``wam_not_before`` cutoff 이전에 발급된(iat) WAM 토큰인가(FORCE/compromise 무효화).
 
@@ -645,45 +495,6 @@ def _rejected_by_wam_cutoff(payload: Any) -> bool:
 
     cutoff_epoch = cutoff.replace(tzinfo=timezone.utc).timestamp()
     return iat < cutoff_epoch
-
-
-def verify_wam_launch_token(token: str, max_age: int = 3600) -> dict[str, Any] | None:
-    """Validate a WAM launch token and normalize its payload."""
-    try:
-        payload = _wam_serializer("launch").loads(token, max_age=max_age)
-        if _rejected_by_wam_cutoff(payload):
-            logger.warning("[ChannelSecurity] WAM launch token predates active signing cutoff")
-            return None
-        return _normalize_wam_payload(payload)
-    except SignatureExpired:
-        logger.warning("[ChannelSecurity] WAM token expired")
-        return None
-    except BadSignature:
-        logger.warning("[ChannelSecurity] Invalid WAM token")
-        return None
-
-
-def verify_wam_entry_token(token: str, max_age: int = 30) -> dict[str, Any] | None:
-    """Validate a WAM entry ticket and enforce single-use nonce semantics."""
-    try:
-        payload = _wam_serializer("entry").loads(token, max_age=max_age)
-        if _rejected_by_wam_cutoff(payload):
-            logger.warning("[ChannelSecurity] WAM entry token predates active signing cutoff")
-            return None
-        normalized = _normalize_wam_payload(payload)
-        if not normalized:
-            return None
-        subject = f"{normalized.get('manager_id')}\0{normalized.get('order_id')}"
-        if not _consume_entry_nonce(normalized.get("nonce"), max_age, subject_hash=subject):
-            logger.warning("[ChannelSecurity] Reused WAM entry token")
-            return None
-        return normalized
-    except SignatureExpired:
-        logger.warning("[ChannelSecurity] WAM entry token expired")
-        return None
-    except BadSignature:
-        logger.warning("[ChannelSecurity] Invalid WAM entry token")
-        return None
 
 
 def verify_wam_short_link_token(token: str, max_age: int = 30 * 24 * 3600) -> dict[str, Any] | None:

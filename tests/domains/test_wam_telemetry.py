@@ -19,7 +19,7 @@ import os
 import pytest
 
 import foms.api.channel.channel_wam as channel_wam
-from foms.services.channel_security import generate_wam_session_token
+from tests.support.wam_tokens import make_session_token
 from foms.services.channel_wam_telemetry import ALLOWED_EVENTS
 
 TELEMETRY_URL = "/channel/wam/api/telemetry"
@@ -30,7 +30,7 @@ _ORDER_ID = 4242
 def _mint_token(app, order_id=_ORDER_ID, manager_id="wam_viewer"):
     """Mint a fresh page-scoped WAM session token (distinct nonce each call)."""
     with app.app_context():
-        return generate_wam_session_token(manager_id, order_id)
+        return make_session_token(manager_id, order_id)
 
 
 def _reset_limiter(app):
