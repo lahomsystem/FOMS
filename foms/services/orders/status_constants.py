@@ -88,8 +88,7 @@ LOGISTICS_STATUS_PRESERVE_WORKFLOW_STAGE = frozenset(
 # 통째로 빠져 있었다.
 #
 # ``LOGISTICS_STATUS_PRESERVE_WORKFLOW_STAGE`` 를 늘리지 않고 별도 상수를 두는 이유:
-# 그 상수는 ``state_axes_audit._is_normal_overlay_divergence`` 감사 분류에도 쓰여
-# 값을 늘리면 불일치 집계가 함께 움직인다(두 관심사를 한 집합에 얹지 않는다).
+# 그 상수는 다른 판정에도 쓰여 값을 늘리면 그쪽이 함께 움직인다(두 관심사를 한 집합에 얹지 않는다).
 AS_OVERLAY_PRESERVE_WORKFLOW_STAGE = frozenset({'AS_RECEIVED', 'AS_COMPLETED', 'AS'})
 
 # 상태 쓰기 길 셋(단건 update_order_status · 일괄 bulk_update_order_status · 칸 고치기 update_order_field)이 단계 칸을

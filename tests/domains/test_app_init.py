@@ -71,132 +71,6 @@ def test_verify_erp_flat_columns_ready_tolerates_lock_timeout(monkeypatch, capsy
     assert "lock timeout" in captured
 
 
-class _FakeBackfillFlag:
-    def is_(self, value):
-        assert value is True
-        return ("is", value)
-
-
-class _FakeOrderByColumn:
-    def desc(self):
-        return "created_at_desc"
-
-
-class _FakeBackfillOrderModel:
-    is_erp_order = _FakeBackfillFlag()
-    created_at = _FakeOrderByColumn()
-
-    @staticmethod
-    def active_filter():
-        return "active"
-
-
-class _FakeBackfillQuery:
-    def __init__(self, rows) -> None:
-        self.rows = rows
-        self.filters = None
-        self.ordering = None
-        self.limit_value = None
-
-    def filter(self, *criteria):
-        self.filters = criteria
-        return self
-
-    def order_by(self, *ordering):
-        self.ordering = ordering
-        return self
-
-    def limit(self, value):
-        self.limit_value = value
-        return self
-
-    def all(self):
-        return self.rows
-
-
-class _FakeBackfillSession:
-    def __init__(self, rows) -> None:
-        self.rows = rows
-        self.commits = 0
-        self.rollbacks = 0
-
-    def query(self, model):
-        assert model is _FakeBackfillOrderModel
-        return _FakeBackfillQuery(self.rows)
-
-    def commit(self) -> None:
-        self.commits += 1
-
-    def rollback(self) -> None:
-        self.rollbacks += 1
-
-
-def test_backfill_erp_flat_columns_resyncs_all_structured_rows(monkeypatch):
-    rows = [
-        SimpleNamespace(
-            structured_data={"workflow": {"stage": "MEASURE"}},
-            erp_stage_code="MEASURE",
-        ),
-        SimpleNamespace(structured_data={}, erp_stage_code="STALE"),
-        SimpleNamespace(structured_data=None, erp_stage_code=None),
-    ]
-    session = _FakeBackfillSession(rows)
-    sync_calls = []
-
-    monkeypatch.setattr(app_init, "get_db", lambda: session)
-
-    import foms.persistence.main.models as models_module
-    import foms.services.erp_sync_columns as sync_module
-
-    monkeypatch.setattr(models_module, "Order", _FakeBackfillOrderModel)
-    monkeypatch.setattr(
-        sync_module,
-        "sync_erp_flat_columns",
-        lambda order, structured_data: sync_calls.append((order, structured_data)),
-    )
-
-    app_init._backfill_erp_flat_columns()
-
-    assert sync_calls == [
-        (rows[0], rows[0].structured_data),
-        (rows[1], rows[1].structured_data),
-    ]
-    assert session.commits == 1
-    assert session.rollbacks == 0
-
-
-def test_backfill_erp_flat_columns_skips_lock_timeout(monkeypatch, capsys):
-    class _LockTimeoutSession:
-        def __init__(self) -> None:
-            self.rollbacks = 0
-            self._bind = SimpleNamespace(dialect=SimpleNamespace(name="postgresql"))
-
-        def get_bind(self):
-            return self._bind
-
-        def execute(self, statement):
-            sql = str(statement)
-            if "SELECT" in sql:
-                orig = SimpleNamespace(sqlstate="55P03")
-                raise OperationalError(sql, None, orig)
-            return None
-
-        def query(self, model):
-            raise AssertionError("query should not run after lock timeout")
-
-        def rollback(self) -> None:
-            self.rollbacks += 1
-
-    session = _LockTimeoutSession()
-    monkeypatch.setattr(app_init, "get_db", lambda: session)
-
-    app_init._backfill_erp_flat_columns()
-
-    captured = capsys.readouterr().out
-    assert session.rollbacks == 1
-    assert "lock timeout" in captured
-
-
 def test_run_auto_init_uses_internal_startup_policy(monkeypatch):
     calls = []
 
@@ -226,11 +100,6 @@ def test_run_auto_init_uses_internal_startup_policy(monkeypatch):
         app_init,
         "_verify_erp_flat_columns_ready",
         lambda: calls.append("verify_erp_flat_columns_ready"),
-    )
-    monkeypatch.setattr(
-        app_init,
-        "_backfill_erp_flat_columns",
-        lambda: calls.append("backfill_erp_flat_columns"),
     )
     monkeypatch.setattr(
         order_date_sync_module,
@@ -268,4 +137,3 @@ def test_run_auto_init_uses_internal_startup_policy(monkeypatch):
     # Purity guarantees: no create_all baseline, no startup backfill.
     assert "init_db" not in calls
     assert "init_wdcalculator_db" not in calls
-    assert "backfill_erp_flat_columns" not in calls

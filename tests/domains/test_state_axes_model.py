@@ -1,4 +1,4 @@
-"""다축 상태 read model·legacy alias·projection·audit 분류 (STATE-MODEL-00).
+"""다축 상태 read model·legacy alias·projection (STATE-MODEL-00).
 
 순수 read-only 파생이라 DB가 필요 없다 — SimpleNamespace order로 계약을 고정한다.
 """
@@ -22,17 +22,11 @@ from foms.services.orders.state_axes import (
     legacy_status_projection,
     read_state_axes,
 )
-from foms.services.orders.state_axes_audit import (
-    DISPLAY_ALIAS,
-    UNMAPPED,
-    audit_order_state_axes,
-    to_manual_csv,
-)
 from tests.fixtures.state_axes_projection import PROJECTION_CASES
 
 
 def _order(**kwargs: Any) -> SimpleNamespace:
-    """Order-like fake. 기본값으로 audit이 읽는 속성을 모두 채운다."""
+    """Order-like fake. 기본값으로 상태 칸 읽기에 필요한 속성을 모두 채운다."""
     base: Dict[str, Any] = {
         "id": kwargs.pop("id", 1),
         "status": None,
@@ -113,109 +107,4 @@ def test_classify_unmapped_and_display_alias() -> None:
     assert is_legacy_display_alias("HAPPYCALL") is True
     assert is_legacy_display_alias("SHIPMENT") is True
     assert is_legacy_display_alias("MEASURED") is False
-
-
-# --- 3. audit: mirror / projection / overlay 분리 분류 --------------------------
-def test_audit_mirror_mismatch_safe_target() -> None:
-    """workflow.stage != erp_stage_code, stage가 유효 main → safe_target."""
-    order = _order(
-        status="MEASURE",
-        is_erp_order=True,
-        structured_data={"workflow": {"stage": "MEASURE"}},
-        erp_stage_code="RECEIVED",
-    )
-    audit = audit_order_state_axes([order])
-    assert len(audit.mirror_mismatch) == 1
-    mm = audit.mirror_mismatch[0]
-    assert mm.workflow_stage == "MEASURE"
-    assert mm.erp_stage_code == "RECEIVED"
-    assert mm.safe_target == "MEASURE"
-    assert mm in audit.safe
-
-
-def test_audit_projection_mismatch_recomputable() -> None:
-    """canonical projection != order.status, status가 단일 축 → recomputable(safe)."""
-    # canonical hold.active=False 인데 status=ON_HOLD → projection=PRODUCTION != ON_HOLD
-    order = _order(
-        status="ON_HOLD",
-        is_erp_order=True,
-        structured_data={"workflow": {"stage": "PRODUCTION", "hold": {"active": False}}},
-        erp_stage_code="PRODUCTION",
-    )
-    audit = audit_order_state_axes([order])
-    assert len(audit.projection_mismatch) == 1
-    pm = audit.projection_mismatch[0]
-    assert pm.actual_status == "ON_HOLD"
-    assert pm.expected_projection == "PRODUCTION"
-    assert pm.recomputable is True
-    assert pm in audit.safe
-
-
-def test_audit_overlay_ambiguity_unmapped_and_display() -> None:
-    unmapped = _order(id=10, status="WEIRD_STATUS", is_erp_order=True)
-    display = _order(id=11, status="HAPPYCALL", is_erp_order=True)
-    audit = audit_order_state_axes([unmapped, display])
-    reasons = {a.order_id: a.reason for a in audit.overlay_ambiguity}
-    assert reasons[10] == UNMAPPED
-    assert reasons[11] == DISPLAY_ALIAS
-    assert len(audit.ambiguous) == 2
-
-
-def test_audit_normal_overlay_divergence_not_mismatch() -> None:
-    """logistics overlay가 stage 보존 → projection 일치, mismatch 아님, 별도 집계."""
-    order = _order(
-        status="SCHEDULED",
-        is_erp_order=True,
-        structured_data={"workflow": {"stage": "PRODUCTION"}},
-        erp_stage_code="PRODUCTION",
-    )
-    audit = audit_order_state_axes([order])
-    assert audit.projection_mismatch == []
-    assert audit.overlay_ambiguity == []
-    assert audit.normal_overlay_divergence == 1
-
-
-def test_audit_clean_order_no_findings() -> None:
-    order = _order(
-        status="RECEIVED",
-        is_erp_order=True,
-        structured_data={"workflow": {"stage": "RECEIVED"}},
-        erp_stage_code="RECEIVED",
-    )
-    audit = audit_order_state_axes([order])
-    assert audit.total == 1
-    assert audit.mirror_mismatch == []
-    assert audit.projection_mismatch == []
-    assert audit.overlay_ambiguity == []
-    assert audit.safe == []
-    assert audit.ambiguous == []
-
-
-def test_audit_is_read_only() -> None:
-    """audit은 order/structured_data를 절대 변경하지 않는다(자동수정 0)."""
-    sd = {"workflow": {"stage": "MEASURE"}}
-    order = _order(status="ON_HOLD", is_erp_order=True, structured_data=sd, erp_stage_code="RECEIVED")
-    before = copy.deepcopy(sd)
-    audit_order_state_axes([order])
-    assert order.status == "ON_HOLD"
-    assert order.erp_stage_code == "RECEIVED"
-    assert order.structured_data == before
-
-
-def test_to_manual_csv_only_ambiguous_sorted() -> None:
-    orders = [
-        _order(id=2, status="HAPPYCALL", is_erp_order=True),
-        _order(id=1, status="ZZZ_UNKNOWN", is_erp_order=True),
-        _order(id=3, status="RECEIVED", is_erp_order=True,
-               structured_data={"workflow": {"stage": "RECEIVED"}}, erp_stage_code="RECEIVED"),
-    ]
-    audit = audit_order_state_axes(orders)
-    csv_text = to_manual_csv(audit)
-    lines = csv_text.strip().splitlines()
-    assert lines[0] == "order_id,status,reason,resolved_axis,resolved_value"
-    # order_id 정렬, clean order(3)는 제외
-    assert lines[1].startswith("1,ZZZ_UNKNOWN")
-    assert lines[2].startswith("2,HAPPYCALL")
-    assert len(lines) == 3
-
 

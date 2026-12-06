@@ -29,7 +29,6 @@ import db as legacy_db
 import models as legacy_models
 
 import foms.services.db_url_resolver as namespaced_db_url_resolver
-import foms.services.db_indexes as namespaced_db_indexes
 import foms.services.as_content_safety as namespaced_as_content_safety
 import foms.services.channel_dispatch as namespaced_channel_dispatch
 import foms.services.channel_delivery as namespaced_channel_delivery
@@ -231,7 +230,6 @@ def test_namespaced_user_deletion_shim_preserves_canonical_contract() -> None:
         "deactivate_user_preserving_audit",
         "detach_user_references_for_deactivate",
         "detach_user_references_for_delete",
-        "ensure_order_attachment_user_fk_set_null",
     ]
 
     assert namespaced_user_deletion.__all__ == expected_public_names
@@ -245,26 +243,6 @@ def test_auth_uses_canonical_user_deletion_import() -> None:
         auth.detach_user_references_for_delete
         is namespaced_user_deletion.detach_user_references_for_delete
     )
-
-
-def test_attachments_api_uses_canonical_user_deletion_import() -> None:
-    """Attachment API should bind the canonical attachment FK repair helper."""
-    from foms.api import attachments
-
-    assert (
-        attachments.ensure_order_attachment_user_fk_set_null
-        is namespaced_user_deletion.ensure_order_attachment_user_fk_set_null
-    )
-
-
-def test_namespaced_db_indexes_shim_preserves_canonical_contract() -> None:
-    """The legacy services path should re-export the canonical DB index helpers."""
-    expected_public_names = [
-        "apply_phase2_indexes",
-        "ensure_erp_date_columns",
-    ]
-
-    assert namespaced_db_indexes.__all__ == expected_public_names
 
 
 def test_namespaced_app_init_shim_preserves_canonical_contract() -> None:
@@ -296,10 +274,8 @@ def test_app_exposes_public_bootstrap_helper_contract() -> None:
 def test_app_init_canonical_module_uses_canonical_persistence_imports() -> None:
     """Canonical app init should bind persistence helpers from the namespace package."""
     module_source = inspect.getsource(namespaced_app_init)
-    backfill_source = inspect.getsource(namespaced_app_init._backfill_erp_flat_columns)
 
     assert "from foms.persistence.main.db import get_db, init_db" in module_source
-    assert "from foms.persistence.main.models import Order" in backfill_source
 
 
 def test_app_init_carries_no_admin_bootstrap_wiring() -> None:
@@ -1360,7 +1336,6 @@ def test_attachments_api_uses_canonical_order_attachment_thumbnail_import() -> N
 def test_namespaced_order_storage_cleanup_shim_preserves_canonical_contract() -> None:
     """The legacy services path should re-export the canonical order storage cleanup helper."""
     expected_public_names = [
-        "delete_storage_files_for_order",
         "storage_targets_for_orders",
         "delete_storage_targets",
     ]
@@ -1425,7 +1400,7 @@ def test_jobs_tasks_uses_canonical_storage_lazy_import() -> None:
 
 
 # DELETE-TRASH-01: trash 의 web hard-delete(물리 삭제) 경로가 제거되면서 trash.py 는 더 이상
-# delete_storage_files_for_order 를 import 하지 않는다(물리 삭제는 DELETE-RETENTION-01 만 수행).
+# 옛 주문 파일 지우기 함수를 import 하지 않는다(물리 삭제는 DELETE-RETENTION-01 만 수행).
 # 따라서 구 order_trash → 캐노니컬 storage cleanup import 계약 테스트는 폐기한다. namespaced
 # storage cleanup shim 자체의 계약은 test_namespaced_order_storage_cleanup_shim_* 가 계속 고정한다.
 

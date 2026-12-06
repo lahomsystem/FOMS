@@ -32,13 +32,6 @@ from foms.services.orders.assignment import (
     set_drawing_assignees,
     set_sales_assignee,
 )
-from foms.services.orders.assignment_backfill import (
-    MULTIPLE_MATCH,
-    NO_MATCH,
-    apply_safe_backfill,
-    audit_legacy_names,
-    to_manual_csv,
-)
 from foms.services.orders.revision import (
     OrderNotFoundError,
     PreconditionRequiredError,
@@ -550,50 +543,6 @@ def test_can_release_predicate_matrix(pg_engine):
     assert can_release_assignment(team_row, actor_user_id=10, actor_role="STAFF", actor_team="DRAWING")
     assert not can_release_assignment(team_row, actor_user_id=10, actor_role="STAFF", actor_team="CS")
     assert can_release_assignment(team_row, actor_user_id=1, actor_role="MANAGER", actor_team=None)
-
-
-# --------------------------------------------------------------------------- #
-# 6. legacy 이름 backfill (자동 승격 0)
-# --------------------------------------------------------------------------- #
-def test_legacy_audit_and_safe_backfill(pg_engine):
-    s = _session(pg_engine)
-    try:
-        actor = _make_user(s, role="ADMIN")
-        sfx = _uid_suffix()
-        solo = f"김철수_{sfx}"
-        dup = f"이영희_{sfx}"
-        ghost = f"박외주_{sfx}"
-        solo_u = _make_user(s, name=solo, team="DRAWING")
-        _make_user(s, name=dup, team="DRAWING")
-        _make_user(s, name=dup, team="DRAWING")  # 동명이인 → MULTIPLE_MATCH
-        o = _make_order(s)
-
-        audit = audit_legacy_names(s, [solo, dup, ghost, "  ", solo])
-        assert audit.safe == {solo: solo_u.id}
-        assert audit.ambiguous == {dup: MULTIPLE_MATCH, ghost: NO_MATCH}
-
-        csv_text = to_manual_csv(audit)
-        assert dup in csv_text and ghost in csv_text and solo not in csv_text
-
-        # safe 명시 승인 → source=BACKFILL 배정 1건.
-        apply_safe_backfill(s, order_id=o.id, domain="DRAWING", audit=audit,
-                            approved_names=[solo], assigned_by_user_id=actor.id)
-        s.commit()
-        rows = _active(s, o.id, "DRAWING")
-        assert [r.user_id for r in rows] == [solo_u.id]
-        assert rows[0].source == "BACKFILL"
-
-        # ambiguous / non-safe 는 승인돼도 거부(자동 승격 0).
-        with pytest.raises(AssignmentValidationError):
-            apply_safe_backfill(s, order_id=o.id, domain="DRAWING", audit=audit,
-                                approved_names=[dup], assigned_by_user_id=actor.id)
-        s.rollback()
-        with pytest.raises(AssignmentValidationError):
-            apply_safe_backfill(s, order_id=o.id, domain="DRAWING", audit=audit,
-                                approved_names=[ghost], assigned_by_user_id=actor.id)
-        s.rollback()
-    finally:
-        s.close()
 
 
 # --------------------------------------------------------------------------- #

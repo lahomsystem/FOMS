@@ -10,8 +10,7 @@ hold), then classifies each site against the canonical allowlist:
   :mod:`erp_sync_columns` mirror-sync). These *are* the single write path.
 - ``CONSTRUCTOR`` — the write seeds the initial stage of a *new* order
   (:func:`order_create.create_order`).
-- ``AUDITED_BACKFILL`` — an audited repair/backfill re-projection
-  (:mod:`repair_order_state_axes`).
+- ``AUDITED_BACKFILL`` — an audited repair/backfill re-projection.
 - ``EXTERNAL`` — a direct writer *outside* every allowlisted path. Per the
   SSOT (report line ~1073) the release target is ``EXTERNAL == 0``; any
   ``EXTERNAL`` site is a residual writer a STATE packet must migrate to the

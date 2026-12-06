@@ -21,11 +21,6 @@ class StartupReadinessError(RuntimeError):
     """Raised when startup-safe bootstrap detects an unsupported DB readiness state."""
 
 
-_BACKFILL_LOCK_TIMEOUT_MS = 1000
-_BACKFILL_STATEMENT_TIMEOUT_MS = 5000
-_BACKFILL_BATCH_SIZE = 200
-
-
 def _session_dialect_name(db_session: Session) -> str | None:
     """Return the SQLAlchemy dialect name bound to ``db_session`` (or None)."""
     try:
@@ -46,53 +41,6 @@ def _apply_postgresql_timeouts(
         return
     db_session.execute(text(f"SET LOCAL lock_timeout = '{lock_timeout_ms}ms'"))
     db_session.execute(text(f"SET LOCAL statement_timeout = '{statement_timeout_ms}ms'"))
-
-
-def _backfill_erp_flat_columns() -> None:
-    """Backfill a bounded batch of active ERP rows during startup."""
-    try:
-        from foms.persistence.main.models import Order
-        from foms.services.erp_sync_columns import sync_erp_flat_columns
-
-        db_session = get_db()
-        _apply_postgresql_timeouts(
-            db_session,
-            lock_timeout_ms=_BACKFILL_LOCK_TIMEOUT_MS,
-            statement_timeout_ms=_BACKFILL_STATEMENT_TIMEOUT_MS,
-        )
-        targets = (
-            db_session.query(Order)
-            .filter(Order.active_filter(), Order.is_erp_order.is_(True))
-            .order_by(Order.created_at.desc())
-            .limit(_BACKFILL_BATCH_SIZE)
-            .all()
-        )
-        if not targets:
-            db_session.rollback()
-            return
-        count = 0
-        for order in targets:
-            if order.structured_data is None:
-                continue
-            sync_erp_flat_columns(order, order.structured_data)
-            count += 1
-        if count:
-            db_session.commit()
-            print(f"[AUTO-INIT] Backfilled ERP flat columns for {count} recent active ERP orders.")
-        else:
-            db_session.rollback()
-    except OperationalError as e:
-        if "db_session" in locals():
-            db_session.rollback()
-        orig_name = type(getattr(e, "orig", None)).__name__
-        if pg_error_code(e) == "55P03" or orig_name == "LockNotAvailable":
-            print("[AUTO-INIT] ERP flat-column backfill skipped due to lock timeout.")
-            return
-        print(f"[AUTO-INIT] ERP flat-column backfill failed: {e}")
-    except Exception as e:
-        if "db_session" in locals():
-            db_session.rollback()
-        print(f"[AUTO-INIT] ERP flat-column backfill failed: {e}")
 
 
 def _verify_erp_flat_columns_ready() -> None:

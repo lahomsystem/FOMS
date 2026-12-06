@@ -129,8 +129,6 @@ def _external_owner(rel_path: str) -> str:
         return "STATE-LEGACY-01"
     if p.endswith("services/orders/quest_transition_service.py") or p.endswith("api/quest.py"):
         return "STATE-QUEST-01"
-    if p.endswith("services/orders/backfill_order_quests.py"):
-        return "QUEST-BACKFILL-00"
     if p.endswith("services/orders/blueprint_projection.py"):
         return "BLUEPRINT-01"
     if p.endswith("api/drawing/erp_orders_revision.py"):
