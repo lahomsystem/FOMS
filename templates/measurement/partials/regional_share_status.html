@@ -1,0 +1,57 @@
+{#
+  지방 주문 대시보드 '도면·계약서 보냄' 표시 — 상태 칸 배지 줄 + 확인 창.
+  표시값은 foms/services/orders/regional_auto_share.py 의 build_share_status 가 만든 사전(st)만 읽는다.
+  단추 배선: static/js/measurement/regional-share-status.js (data-* 로 값을 넘긴다).
+#}
+{%- macro regional_share_line(order, st) -%}
+  {%- if st -%}
+  {%- set tail = st.phone_tail or '' -%}
+  <div class="erp-rshare" data-share-order="{{ order.id }}">
+    {%- if st.state == 'sent' -%}
+      {%- set tip = ('저절로 보냄' if st.auto else '직접 보냄') ~ (' · ' ~ st.trigger_label if st.trigger_label else '') ~ (' · 받는 번호 끝 ' ~ tail if tail else '') -%}
+      <span class="erp-rshare__badge erp-rshare__badge--sent" title="{{ tip }}">✓ 도면·계약서 보냄{% if st.sent_at %} {{ st.sent_at }}{% endif %}</span>
+      {%- if st.haud -%}
+      <span class="erp-rshare__badge erp-rshare__badge--haud" title="고객 상담이 하우드 채널톡에 열립니다">하우드 채널톡에서 확인</span>
+      {%- endif -%}
+    {%- elif st.state == 'in_flight' -%}
+      <span class="erp-rshare__badge erp-rshare__badge--wait">보내는 중</span>
+    {%- elif st.state == 'failed' -%}
+      <span class="erp-rshare__badge erp-rshare__badge--fail">못 보냄{% if st.error_label %} · {{ st.error_label }}{% endif %}</span>
+      {%- if st.can_act -%}
+      <button type="button" class="btn btn-sm btn-outline-danger erp-rshare__btn js-regional-share-open"
+              data-mode="retry" data-order-id="{{ order.id }}" data-customer="{{ order.customer_name or '' }}"
+              data-haud="{{ '1' if st.haud else '0' }}" data-phone-tail="{{ tail }}"
+              data-reason-label="{{ st.error_label or '' }}">다시 보내기</button>
+      {%- endif -%}
+    {%- endif -%}
+    {%- if st.ask and st.can_act -%}
+      <span class="erp-rshare__badge erp-rshare__badge--wait">{{ st.ask.reason_label }} · 아직 안 보냄</span>
+      <button type="button" class="btn btn-sm btn-outline-warning erp-rshare__btn js-regional-share-open"
+              data-mode="ask" data-order-id="{{ order.id }}" data-customer="{{ order.customer_name or '' }}"
+              data-haud="{{ '1' if st.haud else '0' }}" data-phone-tail="{{ tail }}"
+              data-reason-label="{{ st.ask.reason_label }}" data-round="{{ st.ask.round }}"
+              data-first-sent="{{ st.ask.first_sent_at or '' }}">보낼까요?</button>
+    {%- endif -%}
+  </div>
+  {%- endif -%}
+{%- endmacro -%}
+
+{%- macro regional_share_modal() -%}
+<div class="erp-rshare-modal" id="erpRshareModal" hidden role="dialog" aria-modal="true" aria-labelledby="erpRshareTitle">
+  <div class="erp-rshare-modal__box">
+    <h5 class="erp-rshare-modal__title" id="erpRshareTitle">고객에게 고친 도면을 다시 보낼까요?</h5>
+    <div class="erp-rshare-modal__body">
+      <div class="erp-rshare-modal__row"><span>고객</span><b id="erpRshareCustomer"></b><span class="erp-rshare__badge erp-rshare__badge--haud" id="erpRshareHaud" hidden>하우드</span></div>
+      <div class="erp-rshare-modal__row"><span>주문 번호</span><b id="erpRshareOrderNo"></b></div>
+      <div class="erp-rshare-modal__row" id="erpRshareFirstRow"><span>처음 보낸 날</span><b id="erpRshareFirst"></b></div>
+      <div class="erp-rshare-modal__row" id="erpRshareRoundRow"><span>수정</span><b id="erpRshareRound"></b></div>
+      <p class="erp-rshare-modal__note" id="erpRshareNote"></p>
+      <p class="erp-rshare-modal__error" id="erpRshareError" hidden></p>
+    </div>
+    <div class="erp-rshare-modal__foot">
+      <button type="button" class="btn btn-outline-secondary" id="erpRshareNo">보내지 않음</button>
+      <button type="button" class="btn btn-primary" id="erpRshareYes">보내기</button>
+    </div>
+  </div>
+</div>
+{%- endmacro -%}

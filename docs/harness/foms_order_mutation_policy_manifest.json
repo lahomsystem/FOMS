@@ -1205,6 +1205,16 @@
       "policy_id": "STAFF_MUTATION",
       "rule": "/api/share/revoke/<int:share_id>"
     },
+    "regional_share.regional_share_send": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/regional-share/<int:order_id>/send"
+    },
+    "regional_share.regional_share_dismiss": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/regional-share/<int:order_id>/dismiss"
+    },
     "share_api.api_share_send_alimtalk": {
       "mode": "guard",
       "policy_id": "STAFF_MUTATION",
