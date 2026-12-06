@@ -1,0 +1,4 @@
+# 개발할 때만 쓰는 도구. 운영 이미지(Dockerfile)는 requirements.txt 만 깐다.
+#   python -m pip install -r requirements-dev.txt
+ruff==0.17.6      # 안 쓰는 import · 변수 찾기 (설정 ruff.toml)
+vulture==2.16     # 죽은 코드 후보 보기 (tools/harness/code_health.py — 틀린 경고가 많아 막는 장치로는 쓰지 않는다)
