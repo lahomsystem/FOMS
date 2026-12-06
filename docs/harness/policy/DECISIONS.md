@@ -10,6 +10,11 @@
 
 ---
 
+### [2026-12-06] 모델 자동 배정 — 메인 Opus medium 지휘 · 어려운 설계는 planner(Fable xhigh) 일꾼
+- **결정**: 메인은 `opus` medium. 어려운 설계 · 큰 계획은 총괄이 판단해 `.claude/agents/planner.md`(fable · xhigh · 읽기 도구 · maxTurns 40)에 맡긴다. 고치기 fixer(Sonnet) · 검토 reviewer(Opus), effort 는 일마다 총괄이 정한다. 모델은 별칭(opus · fable · sonnet)이라 새 모델이 나오면 저절로 따라간다.
+- **왜**: 사장님 "어려운 설계인지 아닌지를 내가 판단을 잘 못하겠어" — 메인 창은 스스로 모델을 못 바꾸니, Fable 은 생각하는 일꾼으로 잠깐만 쓴다(창 전체 Fable 보다 싸다). 사장님 "그렇게 바꾸고 운영까지".
+- **되돌리기**: planner.md 삭제, CLAUDE.md 모델 배정 줄 되돌리기, 전역 `model` 은 사본 `settings.before-model-pick.json`.
+
 ### [2026-12-06] Claude 사용량 절반 — 창 20만 · 일꾼 정의 둘 · 동시 4명 · CTX-GATE 15만 · 핫픽스 길
 - **결정**: 전역 · 저장소 `autoCompactWindow: 200000`. 일꾼 정의 `.claude/agents/fixer.md`(sonnet · medium · 15만 · maxTurns 80) · `reviewer.md`(opus · high · 메인 창 물려받음 · maxTurns 60), 찾기는 내장 Explore, 부를 때 model · effort 를 넣지 않는다, 동시 4명, Fable 일꾼 금지. 안전망 env `CLAUDE_CODE_SUBAGENT_MODEL=sonnet`, `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` 삭제. `ctx_gate.py` 문턱을 창의 55% 에서 절대 15만 토큰(`FOMS_CTX_GATE_TOKENS`)으로. 큰 작업 규칙 · 핫픽스 길(`핫픽스` = 운영 승격 요청 겸함)은 `docs/guides/LONG_TASK_PROMPTS.md`. FOMS 에서만 rea · mobbin · solapi · Gmail · 캘린더 · 드라이브 끔(로컬 설정). 파일 지도 `tools/harness/feature_map.py` · 브리프 틀 `docs/plans/briefs/_TEMPLATE.md` · AGENTS.md 맨 위 '일꾼이 알아야 할 것'.
 - **왜**: 최근 4주 API 값 환산 9,526달러(주 2,380) 중 일꾼 67% · 거의 전부 Opus, 값의 약 80% 가 창 20만 넘는 요청. 지금 판(2.1.332)은 `auto` 압축 창이 사실상 100만이라 지난 1주에도 일꾼 창 96만 6천. Sonnet 5.5 캐시 읽기가 Opus 5.5 와 같은 0.20 달러라 모델만 바꿔선 13% 안팎 — 창 묶기가 가장 큰 손.
