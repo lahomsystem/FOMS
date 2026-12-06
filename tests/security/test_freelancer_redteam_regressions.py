@@ -331,7 +331,8 @@ def test_other_users_draft_token_is_not_attachable(app):
 
     # 대조군: 같은 사람은 새 세션(다른 탭 · 재로그인)에서도 같은 토큰으로 내 초안을 다시 잡는다
     again = _draft_call(_client(app, owner), "post", "/api/orders/erp/draft", json={"draft_token": token}).get_json()
-    assert again == {"success": True, "order_id": victim_draft, "reused": True}
+    assert again == {"success": True, "order_id": victim_draft, "reused": True,
+                     "mutation_version": victim.mutation_version}
 
 
 # --------------------------------------------------------------------------
