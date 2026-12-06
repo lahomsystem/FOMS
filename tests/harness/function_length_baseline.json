@@ -156,7 +156,6 @@
     "scripts/maintenance/erp_beta_placeholder_backfill.py::main",
     "scripts/migrations/migrate_as_orders.py::main",
     "scripts/migrations/migrate_local_uploads_to_r2.py::main",
-    "tools/designer/generate_expected_json.py::generate_draft",
     "tools/harness/promote_completeness.py::analyze_promote_completeness",
     "tools/harness/promote_own_to_production.py::promote_own_commits",
     "tools/ops/backfill_erp_flat_columns.py::main",

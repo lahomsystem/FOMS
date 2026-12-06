@@ -113,6 +113,28 @@ def _add_unique_constraint(conn: Connection) -> None:
         ))
 
 
+# 디자이너 모델 코드를 뺀 뒤로 create_all 이 이 표를 만들지 않는다(운영 DB 에는 표가 그대로 있다).
+# 그래서 시험이 스스로 필요한 칸만 직접 만든다. 모양 정본: designer_sketchup_intake 마이그레이션의
+# CREATE TABLE(칸 · 자료형)과 create_all 이 만들던 UNIQUE 제약. 다른 표를 가리키는 FK 는
+# 이 시험이 보는 인덱스와 무관해 뺀다.
+_TABLE_DDL = f"""
+CREATE TABLE IF NOT EXISTS {TABLE} (
+    id SERIAL PRIMARY KEY,
+    artifact_id INTEGER NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'queued',
+    idempotency_key VARCHAR(255) NOT NULL,
+    lease_owner VARCHAR(120),
+    lease_expires_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    CONSTRAINT {CONSTRAINT_INDEX} UNIQUE (idempotency_key)
+)
+"""
+
+
+def _table_exists(conn: Connection) -> bool:
+    return conn.execute(text("SELECT to_regclass(:t)"), {"t": TABLE}).scalar() is not None
+
+
 # --------------------------------------------------------------------------- #
 # fixtures — autocommit conn (CONCURRENTLY DDL cannot run inside a transaction)
 # --------------------------------------------------------------------------- #
@@ -125,6 +147,9 @@ def dup_conn(pg_engine) -> Iterator[Connection]:
     constraint present, ``ux_`` absent.
     """
     conn = pg_engine.connect().execution_options(isolation_level="AUTOCOMMIT")
+    created_table = not _table_exists(conn)
+    if created_table:
+        conn.execute(text(_TABLE_DDL))
     try:
         _add_unique_constraint(conn)      # defensive: baseline should already have it
         _create_standalone_dup(conn)      # synthesise the duplicate
@@ -138,6 +163,8 @@ def dup_conn(pg_engine) -> Iterator[Connection]:
             conn.execute(text(f"DROP INDEX IF EXISTS {name}"))
         _add_unique_constraint(conn)      # restore the canonical survivor if a test dropped it
         _drop_standalone_dup(conn)        # restore baseline (no standalone dup)
+        if created_table:                 # 시험이 만든 표는 치워 다른 시험에 남기지 않는다
+            conn.execute(text(f"DROP TABLE IF EXISTS {TABLE}"))
         conn.close()
 
 
