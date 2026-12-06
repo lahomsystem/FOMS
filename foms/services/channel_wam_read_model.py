@@ -29,8 +29,6 @@ __all__ = [
     "WamOrderReadModel",
     "get_order_for_wam",
     "load_wam_order_read_model",
-    "build_order_read_model",
-    "get_recent_events_for_wam",
 ]
 
 
@@ -393,40 +391,3 @@ def load_wam_order_read_model(order_id: int) -> WamOrderReadModel | None:
         info_banner={"text": banner_text},
         structured_data=structured_data,
     )
-
-
-def build_order_read_model(order_id: int) -> dict[str, Any] | None:
-    read_model = load_wam_order_read_model(order_id)
-    if not read_model:
-        return None
-
-    return {
-        "header": {
-            "order_id": read_model.order_id,
-            "status_label": read_model.status_label,
-            "customer_name": read_model.customer_name,
-            "manager_name": read_model.manager_name,
-            "urgent": read_model.urgent,
-            "owner_team": read_model.owner_team,
-        },
-        "summary_strip": {
-            "cards": [
-                {"key": "measurement_date", "label": "실측일", "value": read_model.measurement_date},
-                {"key": "construction_date", "label": "시공일", "value": read_model.construction_date},
-                {"key": "address", "label": "주소", "value": read_model.address},
-                {"key": "product", "label": "제품", "value": read_model.product},
-            ]
-        },
-        "customer": read_model.customer,
-        "site": read_model.site,
-        "schedule": read_model.schedule,
-        "people": read_model.people,
-        "items": read_model.items,
-        "payment": read_model.payment,
-        "timeline": [entry.to_dict() for entry in read_model.timeline],
-        "info_banner": read_model.info_banner,
-    }
-
-
-def get_recent_events_for_wam(order_id: int, limit: int = 5) -> list[dict[str, Any]]:
-    return [entry.to_dict() for entry in _load_timeline(order_id, limit=limit)]

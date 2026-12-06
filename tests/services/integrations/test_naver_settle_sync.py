@@ -835,16 +835,6 @@ def test_worker_job_runs_as_a_loop_with_env_defaults():
     assert argv[argv.index("--window") + 1] == "10"
 
 
-def test_feature_flag_defaults_to_off(monkeypatch: pytest.MonkeyPatch):
-    """기능 스위치 기본값은 꺼짐이다(정기 호출을 당장 멈출 손잡이)."""
-    from foms.services.feature_flags import is_naver_settle_sync_enabled
-
-    monkeypatch.delenv("FOMS_NAVER_SETTLE_SYNC_ENABLED", raising=False)
-    assert is_naver_settle_sync_enabled() is False
-    monkeypatch.setenv("FOMS_NAVER_SETTLE_SYNC_ENABLED", "1")
-    assert is_naver_settle_sync_enabled() is True
-
-
 # --------------------------------------------------------------------------- #
 # 큐 · 태스크 배선
 # --------------------------------------------------------------------------- #

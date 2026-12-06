@@ -1,7 +1,6 @@
 from db import db_session
 from models import Order, OrderAttachment
 from foms.services.erp_order_detail import (
-    attach_order_detail_payloads,
     build_order_detail_payload_map,
 )
 
@@ -81,16 +80,6 @@ def test_build_order_detail_payload_map_slims_structured_data_without_attachment
     assert payload["structured_data"]["payments"]["deposit"]["amount"] == "250,000"
     assert payload["structured_data"]["totals"]["final_amount"] == "950,000"
     assert "attachments" not in payload  # Lazy loading in Phase M
-
-
-def test_attach_order_detail_payloads_fallback_matches_lazy_load_shape() -> None:
-    row = {"structured_data": {"workflow": {"stage": "MEASURE"}}}
-
-    attach_order_detail_payloads(None, [row])
-
-    assert row["detail_payload"]["success"] is True
-    assert row["detail_payload"]["structured_data"]["workflow"]["stage"] == "MEASURE"
-    assert "attachments" not in row["detail_payload"]
 
 
 def test_erp_dashboard_no_longer_preloads_order_detail_payload(login):

@@ -12,10 +12,6 @@ __all__ = [
     "get_routing_group_id",
     "build_message_template",
     "apply_attachment_policy",
-    "get_policy_version",
-    "resolve_push_policy",
-    "resolve_resend_policy",
-    "resolve_inbound_policy",
 ]
 
 DEDUPE_WINDOWS = {
@@ -212,40 +208,3 @@ def build_message_template(event_type: str, data: Dict[str, Any]) -> str:
 def apply_attachment_policy(files: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """Apply a simple attachment cap for manual push."""
     return files[:MAX_MANUAL_ATTACHMENTS]
-
-
-def get_policy_version() -> str:
-    """Return the ChannelTalk push policy version."""
-    return "2.0.0-manual-only"
-
-
-def resolve_push_policy(event_type: str, order_snapshot: Dict[str, Any], wave: str = None) -> Dict[str, Any]:
-    """Return routing policy for manual push (legacy policy API compatibility)."""
-    _ = (order_snapshot, wave)
-    group_id = get_routing_group_id(event_type, {})
-    return {
-        "group_id": group_id,
-        "dedupe_window": DEDUPE_WINDOWS.get("manual", 0),
-        "template_key": "manual",
-        "max_attachments": MAX_MANUAL_ATTACHMENTS,
-    }
-
-
-def resolve_resend_policy(event_type: str, actor_role: str) -> Dict[str, Any]:
-    """Return resend policy for manual push."""
-    allowed = actor_role in ["ADMIN", "MANAGER"]
-    return {
-        "allowed": allowed,
-        "default_mode": "latest",
-    }
-
-
-def resolve_inbound_policy(group_id: str, template_key: str, create_enabled: bool) -> Dict[str, Any]:
-    """Return inbound webhook policy."""
-    allowed_groups_str = os.environ.get("CHANNEL_ALLOWED_GROUP_IDS", "")
-    allowed_groups = [g.strip() for g in allowed_groups_str.split(",")] if allowed_groups_str else []
-
-    return {
-        "is_allowed_group": not allowed_groups or group_id in allowed_groups,
-        "can_create": create_enabled,
-    }

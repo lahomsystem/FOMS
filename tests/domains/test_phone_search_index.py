@@ -5,7 +5,6 @@ from types import SimpleNamespace
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.phone_search import (
     extract_phone_digit_query,
-    is_phone_digit_query,
     normalize_phone_digits,
 )
 
@@ -29,10 +28,10 @@ def test_normalize_phone_digits_keeps_multi_phone_digits() -> None:
     assert digits.endswith("1125")
 
 
-def test_is_phone_digit_query_requires_digit_heavy_input() -> None:
-    assert is_phone_digit_query("0102690") is True
-    assert is_phone_digit_query("010-2690-2242") is True
-    assert is_phone_digit_query("고명옥") is False
+def test_extract_phone_digit_query_requires_digit_heavy_input() -> None:
+    assert extract_phone_digit_query("0102690") is not None
+    assert extract_phone_digit_query("010-2690-2242") is not None
+    assert extract_phone_digit_query("고명옥") is None
     assert extract_phone_digit_query("010 고명") is None
 
 

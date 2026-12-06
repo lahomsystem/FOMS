@@ -17,14 +17,12 @@ worker 는 Order JSON/version/event 를 만들지 않는다(child-only).
   QUARANTINED 로 보존(삭제 금지). 불법 전이는 :class:`PendingStateError`.
 * **optimistic lock**: 모든 전이는 ``row_version`` 을 1 bump 하고, 호출자가
   ``expected_row_version`` 을 주면 불일치 시 :class:`PendingConcurrencyError`.
-* **collection ETag**: order 별 pending 집합의 (id, row_version, state) 로 유도한 ETag.
 
 모든 함수는 ``flush`` 만 하고 ``commit`` 은 호출자가 소유한다(business tx 원자성).
 """
 from __future__ import annotations
 
 import datetime
-import hashlib
 from typing import Optional
 
 from sqlalchemy.orm import Session
@@ -41,13 +39,9 @@ __all__ = [
     "PendingConcurrencyError",
     "record_pending",
     "get_pending",
-    "list_pending",
     "transition",
-    "mark_claimed",
     "mark_delete_pending",
     "mark_deleted",
-    "quarantine",
-    "collection_etag",
 ]
 
 #: 허용 state 전이 그래프(§2.6 line 530). DELETED 는 terminal(빈 집합).
@@ -58,8 +52,6 @@ _TRANSITIONS: dict[str, frozenset[str]] = {
     "QUARANTINED": frozenset({"DELETE_PENDING"}),
     "DELETED": frozenset(),
 }
-#: 활성(비-terminal) pending 목록에서 기본 제외할 state.
-_TERMINAL_STATES = frozenset({"DELETED"})
 
 
 class DrawingWizardPendingError(ValueError):
@@ -140,17 +132,6 @@ def get_pending(
     return query.one_or_none()
 
 
-def list_pending(
-    session: Session, order_id: int, *, include_terminal: bool = False
-) -> list[DrawingWizardPending]:
-    """주문의 pending 목록을 id 순으로 반환한다(기본 DELETED terminal 제외)."""
-    query = session.query(DrawingWizardPending).filter(
-        DrawingWizardPending.order_id == order_id)
-    if not include_terminal:
-        query = query.filter(DrawingWizardPending.state.notin_(list(_TERMINAL_STATES)))
-    return query.order_by(DrawingWizardPending.id.asc()).all()
-
-
 def transition(
     session: Session,
     pending: DrawingWizardPending,
@@ -190,12 +171,6 @@ def transition(
     return pending
 
 
-def mark_claimed(session: Session, pending: DrawingWizardPending,
-                 *, expected_row_version: Optional[int] = None) -> DrawingWizardPending:
-    """READY pending 을 전달이 소비하며 CLAIMED 로 전이한다."""
-    return transition(session, pending, "CLAIMED", expected_row_version=expected_row_version)
-
-
 def mark_delete_pending(session: Session, pending: DrawingWizardPending,
                         *, expected_row_version: Optional[int] = None) -> DrawingWizardPending:
     """pending 을 DELETE_PENDING 으로 전이한다(WIZ-DELETE-01 이 STORAGE_DELETE enqueue 와 동 tx)."""
@@ -207,32 +182,3 @@ def mark_deleted(session: Session, pending: DrawingWizardPending,
                  *, expected_row_version: Optional[int] = None) -> DrawingWizardPending:
     """DELETE_PENDING pending 을 worker 삭제 확인 후 DELETED terminal 로 전이한다."""
     return transition(session, pending, "DELETED", expected_row_version=expected_row_version)
-
-
-def quarantine(session: Session, pending: DrawingWizardPending,
-               *, expected_row_version: Optional[int] = None) -> DrawingWizardPending:
-    """invalid pending 을 삭제하지 않고 QUARANTINED 로 보존한다(§2.6)."""
-    return transition(session, pending, "QUARANTINED",
-                      expected_row_version=expected_row_version)
-
-
-def collection_etag(session: Session, order_id: int) -> str:
-    """주문 pending 집합(terminal 포함)의 collection ETag 를 유도한다(전달/삭제 precondition).
-
-    order 의 모든 pending 을 (id, row_version, state) 로 직렬화해 sha256 한 hex 다. 어떤
-    pending 이든 전이(row_version bump)·추가되면 ETag 가 바뀐다. 비어 있으면 고정 sentinel.
-    """
-    rows = (
-        session.query(
-            DrawingWizardPending.id,
-            DrawingWizardPending.row_version,
-            DrawingWizardPending.state,
-        )
-        .filter(DrawingWizardPending.order_id == order_id)
-        .order_by(DrawingWizardPending.id.asc())
-        .all()
-    )
-    if not rows:
-        return "empty"
-    material = ";".join(f"{r_id}:{rv}:{st}" for r_id, rv, st in rows)
-    return hashlib.sha256(material.encode("utf-8")).hexdigest()

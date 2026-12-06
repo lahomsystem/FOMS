@@ -2,8 +2,6 @@ from types import SimpleNamespace
 
 from foms.services.erp_shipment_settings import (
     DEFAULT_ERP_WORKER_CAPACITY,
-    is_order_assigned_to_user_for_construction,
-    is_order_mine_for_user,
     normalize_erp_shipment_workers,
     normalize_measurement_managers,
 )
@@ -84,46 +82,6 @@ def test_normalize_erp_shipment_workers_normalizes_capacity_and_off_dates() -> N
             "off_dates": [],
         },
     ]
-
-
-def test_is_order_assigned_to_user_for_construction_matches_case_insensitively() -> None:
-    order = _make_order(
-        structured_data={
-            "shipment": {
-                "construction_workers": [
-                    "김시공",
-                    {"name": "이출고"},
-                ]
-            }
-        }
-    )
-
-    assert is_order_assigned_to_user_for_construction(order, " 김시공 ")
-    assert is_order_assigned_to_user_for_construction(order, "이출고")
-    assert not is_order_assigned_to_user_for_construction(order, "박지원")
-
-
-def test_is_order_mine_for_user_supports_manager_fields_and_username_fallback() -> None:
-    order = _make_order(
-        structured_data={
-            "parties": {
-                "manager": {
-                    "name": "담당매니저",
-                }
-            },
-            "workflow": {
-                "current_quest": {
-                    "owner_person": "quest-owner",
-                }
-            },
-        },
-        manager_name="컬럼담당자",
-    )
-
-    assert is_order_mine_for_user(order, _make_user(name="담당매니저"))
-    assert is_order_mine_for_user(order, _make_user(username="quest-owner"))
-    assert is_order_mine_for_user(order, _make_user(username="컬럼담당자"))
-    assert not is_order_mine_for_user(order, _make_user(name="다른사람"))
 
 
 # --- 요청당 캐시(원장 P3-8) ------------------------------------------------------

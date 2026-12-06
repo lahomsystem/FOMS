@@ -81,16 +81,6 @@ def validate_password_strength(password: Optional[str]) -> tuple[bool, str]:
     return True, ""
 
 
-def is_password_strong(password: Optional[str]) -> bool:
-    """:func:`validate_password_strength` 의 bool 어댑터(기존 호출부 호환).
-
-    :param password: 평문 비밀번호 후보.
-    :return: 강도 정책 통과 여부.
-    """
-    ok, _reason = validate_password_strength(password)
-    return ok
-
-
 def set_strong_password(user: Any, plaintext: Optional[str]) -> None:
     """user 의 비밀번호를 강도 검사 후 hash 로 설정하고 버전을 STRONG 으로 기록한다.
 

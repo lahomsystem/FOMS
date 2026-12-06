@@ -15,7 +15,6 @@ __all__ = [
     "attachment_sort_key",
     "next_attachment_sort_order",
     "parse_attachment_sort_order",
-    "sorted_attachments",
 ]
 
 SORT_ORDER_MAX = 9999
@@ -48,11 +47,6 @@ def attachment_sort_key(attachment: Any) -> tuple[int, int]:
         except (TypeError, ValueError):
             order_part = _NULL_SORT_SENTINEL
     return (order_part, _attachment_id(attachment))
-
-
-def sorted_attachments(items: list[Any]) -> list[Any]:
-    """첨부 리스트를 표시·전송 기본 순서로 복사 정렬한다."""
-    return sorted(list(items or []), key=attachment_sort_key)
 
 
 def parse_attachment_sort_order(raw: Any) -> tuple[bool, int | None, str | None]:

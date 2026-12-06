@@ -26,7 +26,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import sessionmaker
 
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.orders.item_identity import get_or_create_identity, retire_identity
+from foms.services.orders.item_identity import get_or_create_identity
 from foms.services.orders.upload_intent import create_upload_draft
 from foms.services.orders.upload_ticket import (
     UploadTicketError,
@@ -47,6 +47,13 @@ from models import (
     UploadTicket,
     User,
 )
+
+
+def _retire(session, ident):
+    """identity 를 은퇴(tombstone) 상태로 만든다 — 시험 준비용."""
+    ident.is_active = False
+    ident.retired_at = now_utc_naive()
+    session.flush()
 
 
 def _session(pg_engine):
@@ -227,7 +234,7 @@ def test_complete_rejects_after_item_retire(pg_engine):
         t = issue_ticket(s, order_id=o.id, filename="a.jpg", file_size=10,
                          user=_staff(s), item_index=0)
         s.commit()
-        retire_identity(s, ident.id)
+        _retire(s, ident)
         s.commit()
         with pytest.raises(UploadTicketError):
             complete_ticket(s, ticket_id=t.id, object_key=t.object_key, user=_staff(s))
@@ -248,7 +255,7 @@ def test_complete_then_retire_keeps_attachment(pg_engine):
         s.commit()
         _, att = complete_ticket(s, ticket_id=t.id, object_key=t.object_key, user=_staff(s))
         s.commit()
-        retire_identity(s, ident.id)
+        _retire(s, ident)
         s.commit()
         s.refresh(att)
         assert att.item_id == ident.id  # no-reuse tombstone; 첨부는 그대로
@@ -297,7 +304,7 @@ def test_provider_claims_item_retired_ticket(pg_engine):
         t = issue_ticket(s, order_id=o.id, filename="a.jpg", file_size=10,
                          user=_staff(s), item_index=0)  # 만료 전(now)
         s.commit()
-        retire_identity(s, ident.id)
+        _retire(s, ident)
         s.commit()
         run_upload_expiry_scan_once(pg_engine, limit=50)
         s.expire_all()

@@ -28,7 +28,7 @@ FOMS_BASE_URL = os.environ.get("FOMS_BASE_URL", "https://lahom-production.up.rai
 
 __all__ = [
     "CHANNEL_APP_SECRET", "CHANNEL_ID", "CHANNEL_GROUP_MEASUREMENT", "CHANNEL_GROUP_CONSTRUCTION", "CHANNEL_GROUP_GENERAL",
-    "FOMS_BASE_URL", "is_configured", "get_target_group_id", "get_attachment_category_for_status", "format_order_message",
+    "FOMS_BASE_URL", "is_configured",
     "build_channel_bot_name", "send_group_message", "send_user_chat_message", "send_user_chat_buttons", "label_user_chat",
 ]
 
@@ -39,97 +39,9 @@ _BOT_NAME_MAX_LEN = 40
 _token_lock = Lock()
 _token_cache: dict[str, tuple[str, float]] = {}
 
-_STATUS_KR = {
-    "RECEIVED": "접수",
-    "MEASURE": "실측",
-    "DRAWING": "도면",
-    "CONFIRM": "컨펌",
-    "PRODUCTION": "생산",
-    "CONSTRUCTION": "시공",
-    "CS": "CS",
-    "COMPLETED": "완료",
-    "AS": "AS",
-}
-
-_STATUS_TO_ATTACHMENT_CATEGORY = {
-    "MEASURE": "measurement",
-    "DRAWING": "drawing",
-    "CONFIRM": "drawing",
-    "CONSTRUCTION": "construction",
-}
-
-
 def is_configured() -> bool:
     """Return whether the required ChannelTalk env vars are configured."""
     return bool(CHANNEL_APP_SECRET and CHANNEL_ID)
-
-
-def get_target_group_id(status: str) -> str:
-    """Return the ChannelTalk group id for an order status."""
-    mapping = {
-        "RECEIVED": CHANNEL_GROUP_GENERAL,
-        "MEASURE": CHANNEL_GROUP_MEASUREMENT,
-        "DRAWING": CHANNEL_GROUP_MEASUREMENT,
-        "CONFIRM": CHANNEL_GROUP_MEASUREMENT,
-        "PRODUCTION": CHANNEL_GROUP_GENERAL,
-        "CONSTRUCTION": CHANNEL_GROUP_CONSTRUCTION,
-        "CS": CHANNEL_GROUP_GENERAL,
-        "COMPLETED": CHANNEL_GROUP_GENERAL,
-        "AS": CHANNEL_GROUP_GENERAL,
-    }
-    return mapping.get(status, CHANNEL_GROUP_GENERAL) or ""
-
-
-def get_attachment_category_for_status(status: str) -> str:
-    """Return the attachment category for an order status."""
-    return _STATUS_TO_ATTACHMENT_CATEGORY.get(status, "")
-
-
-def _build_order_detail_url(order_id: int) -> str:
-    base_url = FOMS_BASE_URL.rstrip("/")
-    try:
-        return f"{base_url}/erp/orders/{int(order_id)}/mobile"
-    except (TypeError, ValueError):
-        return f"{base_url}/erp/orders/{order_id}"
-
-
-def format_order_message(
-    customer_name: str,
-    status: str,
-    address: str,
-    order_id: int,
-    schedule: dict[str, Any] | None = None,
-    event_type: str = "update",
-) -> str:
-    """Build the legacy order message text."""
-    event_label = {
-        "new": "신규 접수",
-        "update": "상태 변경",
-        "save": "정보 저장",
-    }.get(event_type, "업데이트")
-
-    status_kr = _STATUS_KR.get(status, status)
-    schedule = schedule or {}
-
-    parts = [
-        f"[{event_label}] {customer_name or '고객명 없음'}",
-        f"상태: {status_kr}",
-    ]
-
-    if address:
-        parts.append(f"주소: {address}")
-
-    measure_date = (schedule.get("measurement") or {}).get("date", "")
-    if measure_date:
-        parts.append(f"실측일: {measure_date}")
-
-    construction_date = (schedule.get("construction") or {}).get("date", "")
-    if construction_date:
-        parts.append(f"시공일: {construction_date}")
-
-    parts.append(_build_order_detail_url(order_id))
-
-    return "\n".join(parts)
 
 
 def build_channel_bot_name(pushed_by_name: str | None = None) -> str:

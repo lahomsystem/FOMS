@@ -14,10 +14,7 @@ from foms.services.erp_display import get_today_kst
 from foms.services.production_change_alerts import collect_production_tombstones
 from foms.services.production_read_model import (
     build_production_orders_query,
-    empty_production_step_stats,
     fetch_production_current_run_ids,
-    fill_production_step_counts,
-    production_stage_bucket_expr,
 )
 from models import Order, ProductionRun, User
 from tests.support.production_home_step_panel_seed import TABLET, set_cookies
@@ -106,23 +103,6 @@ def test_bucket_sql_four_combinations_and_counts(app):
         done = _make_order("CONSTRUCTION")
 
         _q = build_production_orders_query(db_session, user, f_stage="", f_q="", erp_mine_only=False)
-        bucket_by_id = {
-            row.id: row.bucket
-            for row in _q.order_by(None)
-            .with_entities(Order.id, production_stage_bucket_expr().label("bucket"))
-            .all()
-        }
-        assert bucket_by_id[prod_run.id] == "제작중"
-        assert bucket_by_id[prod_norun.id] == "제작대기"
-        assert bucket_by_id[confirm_ok.id] == "제작대기"
-        assert bucket_by_id[confirm_no.id] == "제작대기"
-        assert bucket_by_id[done.id] == "제작완료"
-
-        step_stats = empty_production_step_stats()
-        fill_production_step_counts(_q, production_stage_bucket_expr(), step_stats)
-        assert step_stats["제작대기"]["count"] == 3
-        assert step_stats["제작중"]["count"] == 1
-        assert step_stats["제작완료"]["count"] == 1
 
         def ids_for(f_stage: str) -> set[int]:
             q = build_production_orders_query(db_session, user, f_stage=f_stage, f_q="", erp_mine_only=False)
