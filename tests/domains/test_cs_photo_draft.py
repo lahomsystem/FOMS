@@ -209,7 +209,7 @@ def test_a_preread_result_is_reused_by_the_turn_and_linked_to_it(chan):
 # ── 꼴 검사 ──────────────────────────────────────────────────────────────
 @pytest.mark.parametrize("bad", [
     [PhotoEntry(0, kind="site_photo")], [PhotoEntry(1, kind="nope")], [PhotoEntry(1, unread="why")],
-    [PhotoEntry(1, kind="site_photo", text="줄\n나눔")], [PhotoEntry(1, kind="site_photo", text="가" * 300)],
+    [PhotoEntry(1, kind="site_photo", text="줄\n나눔")], [PhotoEntry(1, kind="site_photo", text="가" * (brain_photos.TEXT_LIMIT + 1))],
     [PhotoEntry(1, kind="site_photo")] * (brain_photos.MAX_PHOTOS + 1), "사진", [("site_photo", "글")],
 ])
 def test_the_request_refuses_bad_photo_entries(bad):
