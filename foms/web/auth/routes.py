@@ -367,7 +367,7 @@ def update_last_login(user_id):
         if user:
             user.last_login = datetime.now(timezone.utc).replace(tzinfo=None)
             db.commit()
-    except Exception as e:
+    except Exception:
         db.rollback()
 
 def _build_next_param():

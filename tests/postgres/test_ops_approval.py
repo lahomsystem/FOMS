@@ -520,7 +520,7 @@ def test_reconcile_finalizes_committed_and_expires_stale(pg_engine):
 
         # (b) target 없이 만료된 RESERVED → reconcile 이 EXPIRED (mutation 0).
         row_b, raw_b, scope_b = _new_approved(primary, admin, operation_id="WDC_LINK_FREEZE")
-        rid_b = reserve_primary(
+        reserve_primary(
             primary, operation_id=scope_b["operation_id"], scope_obj=scope_b,
             artifact_sha256=scope_b["artifact_sha256"],
             expected_version=scope_b["expected_version"],
@@ -667,7 +667,7 @@ def test_no_raw_secret_persisted(pg_engine):
     try:
         admin = _make_admin(s)
         row, raw, _scope = _new_approved(s, admin)
-        b64 = root_store.new_one_time_secret()  # 형식 확인용
+        root_store.new_one_time_secret()  # 형식 확인용
         # nonce_hash 는 secret 의 sha256 이며 raw 와 다르다.
         assert row.nonce_hash == nonce_hash_from_secret(raw)
         assert row.nonce_hash != raw.hex()

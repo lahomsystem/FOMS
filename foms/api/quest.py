@@ -415,7 +415,6 @@ def approve_quest_from_payload(order_id, payload, user_id, username, *, idempote
         if not user:
             return jsonify({'success': False, 'message': '사용자를 찾을 수 없습니다.'}), 401
 
-        role = (user.role or '').strip().upper()
         actor_team = normalize_team(user.team)
 
         # 권한 축 판정은 업무 게이트보다 먼저 — 비관리자가 게이트 코드 대신 정확한 오답을 받는다.

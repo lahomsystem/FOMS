@@ -389,7 +389,7 @@ def test_match_survives_hundreds_of_newer_unlinked_links(today):
     from foms.services.integrations.naver_commerce.bulk_dispatch import UNLINKED_SCAN_CAP
     from foms.services.integrations.naver_commerce.ingest import _match_key_values
 
-    order = _order_measured_today(today)
+    _order_measured_today(today)
     order_no = f"N-CAP-{_uid()}"
     target = _loose(order_no, count=1)
     keys = _match_key_values(target.raw_snapshot)

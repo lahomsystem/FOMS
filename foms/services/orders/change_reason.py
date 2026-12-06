@@ -206,7 +206,6 @@ def is_reason_required(
         if not path:
             continue
         template = path_template_of(path)
-        op = (change or {}).get("op")
 
         # 품목 추가·삭제는 제품 세부 축과 함께 기록 전용이 됐다(2026-08-14) — 원장에는
         # 남지만 사유는 묻지 않는다.

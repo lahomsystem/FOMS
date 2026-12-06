@@ -45,7 +45,6 @@ def extract_keys(payload: dict) -> Tuple[Optional[str], str, Optional[str]]:
     provider_event_id = payload.get("id") or payload.get("eventId")
 
     entity = payload.get("entity", {})
-    ref = payload.get("ref", {})
 
     # Stable message key: chat_id + message_id 또는 유사한 조합
     stable_id = None

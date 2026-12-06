@@ -732,7 +732,7 @@ def test_construction_team_can_access_history_without_redirect(client) -> None:
 
 
 def test_history_applies_mine_filter_for_construction_team(app, client) -> None:
-    user = _login_construction_user(client, username="hist_worker", name="시공이력")
+    _login_construction_user(client, username="hist_worker", name="시공이력")
     mine_order = Order(
         received_date="2026-04-11",
         customer_name="내 시공 이력",

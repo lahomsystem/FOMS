@@ -258,7 +258,7 @@ def test_bulk_apply_takes_grade_a_only(world):
 
 # ── 다시 확인 ────────────────────────────────────────────────────────────
 def test_still_true_bumps_checked_and_stale_dates_through_the_apply_action(world):
-    who, ch = world["people"], world["changes"]
+    who, _ = world["people"], world["changes"]
     admin_list = recheck_list(db_session, viewer_of(who["admin"]), today=TODAY)
     keys = [i["key"] for i in admin_list["items"]]
     assert keys == ["common/fit", "common/shipping"]  # 지남 · 7일 안(가격 규칙 열린 제안 있음)

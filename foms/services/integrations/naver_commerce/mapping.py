@@ -388,7 +388,6 @@ def _cancel_blocks(detail: Any) -> list[dict]:
     """
     if not isinstance(detail, dict):
         return []
-    current = detail.get("currentClaim") if isinstance(detail.get("currentClaim"), dict) else {}
     blocks: list[dict] = []
     for holder in _claim_holders(detail):
         for key in CANCEL_BLOCK_KEYS:
@@ -499,7 +498,6 @@ def _return_blocks(detail: Any) -> list[dict]:
     """
     if not isinstance(detail, dict):
         return []
-    current = detail.get("currentClaim") if isinstance(detail.get("currentClaim"), dict) else {}
     blocks: list[dict] = []
     for holder in _claim_holders(detail):
         for key in RETURN_BLOCK_KEYS:

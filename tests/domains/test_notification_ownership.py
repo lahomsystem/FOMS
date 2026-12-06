@@ -255,7 +255,7 @@ def test_urgent_targets_unrelated_reader_allowed_200(client, db):
     """URGENT-CALL-01(report line 157): target list 는 order read scope(전역)만 요구하므로
     주문과 무관한 VIEWER reader 도 200. 구 order-related-only 게이트는 P1-25 'VIEWER
     participant 정책 미분류' 버그였다."""
-    order = _mk_order(manager_name="담당자")
+    _mk_order(manager_name="담당자")
     unrelated = _mk_user("ut_unrel", "무관", role="VIEWER")
     _login(client, unrelated)
     resp = client.get("/erp/api/urgent-targets")
@@ -263,7 +263,7 @@ def test_urgent_targets_unrelated_reader_allowed_200(client, db):
 
 
 def test_urgent_targets_excludes_inactive_and_self(client, db):
-    order = _mk_order(manager_name="담당자")
+    _mk_order(manager_name="담당자")
     caller = _mk_user("ut_caller", "담당자", role="VIEWER")  # 이름 매칭 → 관련자
     admin = _mk_user("ut_admin", "관리자", role="ADMIN")
     _mk_user("ut_inactive", "담당자비활성", role="ADMIN", is_active=False)
@@ -285,7 +285,7 @@ def _u_id_by_username(username):
 
 def test_urgent_targets_includes_unrelated_active_user(client, db):
     """대상 목록은 주문 관련성과 무관하게 활성 사용자 전원을 연다(팀 드롭다운 UI 대응)."""
-    order = _mk_order(manager_name="담당자")
+    _mk_order(manager_name="담당자")
     caller = _mk_user("ut_incl_caller", "담당자", role="VIEWER")  # 이름 매칭 → 관련자(sender 통과)
     outsider = _mk_user("ut_incl_out", "무관동료", role="STAFF", team="PRODUCTION")
 
@@ -300,7 +300,7 @@ def test_urgent_targets_includes_unrelated_active_user(client, db):
 
 def test_urgent_targets_unknown_team_labeled_gita(client, db):
     """팀 미등록/미상 사용자는 '기타' 라벨로 노출(조용한 누락 금지)."""
-    order = _mk_order(manager_name="담당자")
+    _mk_order(manager_name="담당자")
     caller = _mk_user("ut_gita_caller", "담당자", role="ADMIN")
     noteam = _mk_user("ut_gita_noteam", "무팀원", role="VIEWER", team=None)
 

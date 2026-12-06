@@ -365,7 +365,7 @@ def test_complete_appends_system_log(client):
 
     assert "AS 완료" in _system_texts(order_id)
     db_session.expire_all()
-    order = db_session.get(Order, order_id)
+    db_session.get(Order, order_id)
     assert db_session.query(OrderEvent).filter_by(
         order_id=order_id, event_type="AS_COMPLETED").count() == 1
 

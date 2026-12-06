@@ -76,8 +76,6 @@ def api_orders_batch_assign_draftsman():
         data = request.get_json() or {}
         order_ids = data.get('order_ids', [])
         user_ids = data.get('user_ids', [])
-        emergency_override = data.get('emergency_override', False)
-        override_reason = str(data.get('override_reason', '') or '').strip()
 
         if not order_ids:
             return jsonify({'success': False, 'message': '주문을 선택해주세요.'}), 400
