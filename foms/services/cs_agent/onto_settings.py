@@ -31,7 +31,7 @@ from foms.services.cs_agent.settings_field import KIND_BOOL, Field
 __all__ = [
     "GROUP_ONTO", "ONTO_CASES_FIELD", "ONTO_FIELDS", "ONTO_FOLLOW_FIELD", "ONTO_GRAPH_FIELD", "ONTO_LABELS_FIELD",
     "ONTO_MEANING_FIELD", "ONTO_NUMBERS_FIELD", "ONTO_OFF", "ONTO_ORDER_FIELD", "ONTO_PROMPT_FIELD", "ONTO_WIDE_FIELD",
-    "DATE_RULE_FIELD", "OntoFlags", "date_rule_from", "onto_flags", "onto_wide_on",
+    "DATE_RULE_FIELD", "SCHEDULE_FIELD", "OntoFlags", "date_rule_from", "onto_flags", "onto_wide_on", "schedule_on",
     "onto_follow_on", "onto_graph_on", "onto_meaning_on", "order_lookup_on",
 ]
 
@@ -44,6 +44,7 @@ ONTO_GRAPH_FIELD = "onto_graph_enabled"
 ONTO_FOLLOW_FIELD = "onto_follow_enabled"
 ONTO_WIDE_FIELD = "onto_wide_enabled"
 DATE_RULE_FIELD = "date_rule_enabled"
+SCHEDULE_FIELD = "schedule_read_enabled"
 ONTO_MEANING_FIELD = "onto_meaning_enabled"
 ONTO_CASES_FIELD = "case_meaning_enabled"
 
@@ -77,6 +78,10 @@ ONTO_FIELDS: tuple[Field, ...] = (
           help="켜면 손님이 물은 시공 날짜가 회사 규칙에 맞을 때(일요일 · 공휴일이 아니고 오늘부터 영업일로 6일 이상 뒤) AI 가 "
                "그 날짜에 가능하다고 답할 수 있어요. 그보다 이른 날이나 달을 안 적은 날짜는 지금처럼 직원에게 넘겨요. 끄면 AI 는 "
                "확인된 주문의 날짜가 아니면 날짜를 확답하지 않아요"),
+    Field(SCHEDULE_FIELD, "출고 스케줄 보고 긴급 시공 안내하기", KIND_BOOL, False, GROUP_ONTO,
+          help="켜면 손님이 빠른 시공을 물을 때 AI 가 출고 화면의 날짜별 남은 자수를 읽어, 수도권이고 남은 자수가 40자 이상인 날은 "
+               " '가능해 보입니다 · 정확한 일정은 실측 당일 담당 플래너가 확인 후 안내'로 답해요. 남은 자수 같은 숫자는 "
+               "손님에게 말하지 않고 직원 참고에만 적어요. 켜기 전에 출고 설정의 시공팀 자수 · 휴무일이 맞는지 확인해 주세요"),
     Field(ONTO_MEANING_FIELD, "뜻으로도 물건 찾기", KIND_BOOL, False, GROUP_ONTO,
           help="켜면 '물건 찾아 따라가기'가 이름으로 아무것도 못 찾았을 때, 개인정보를 가린 손님 글을 Voyage AI 로 보내 뜻이 "
                "가까운 제품 · 옵션을 찾아요. 켜기 전에 개인정보 처리방침의 '국외 이전'에 Voyage AI(가린 상담 글)를 올리고 Voyage "
@@ -134,6 +139,11 @@ def onto_wide_on(cfg: Any) -> bool:
 def date_rule_from(cfg: Any, today: Any) -> Any:
     """'규칙에 맞는 시공 날짜는 답하기' 칸이 켜졌으면 오늘, 아니면 ``None``(:func:`.checks.check_draft` 의 ``rule_dates_from``)."""
     return today if cfg.get(DATE_RULE_FIELD) is True else None
+
+
+def schedule_on(cfg: Any) -> bool:
+    """'출고 스케줄 보고 긴급 시공 안내하기' 칸이 켜졌나(참일 때만)."""
+    return cfg.get(SCHEDULE_FIELD) is True
 
 
 def onto_meaning_on(cfg: Any) -> bool:

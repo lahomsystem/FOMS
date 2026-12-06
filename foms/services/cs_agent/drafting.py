@@ -414,6 +414,7 @@ def _draft_turn(ctx: _Pass, row: CsAgentTurn, chat_id: str, claimed_id: str, *, 
             request = ctx.with_photos(row, quote.apply(request) if quote else request, lines)  # 손님 사진(17.11.1)
             request = ctx.order_first(row, request, lines)  # 성함 · 휴대폰을 물은 뒤면 주문 칸(온톨로지 5.6 — 끔이면 그대로)
             request = ctx.with_onto(row, request, lines)  # 걸린 물건 칸(온톨로지 5절 — 끔이면 그대로)
+            request = ctx.with_schedule(row, request, lines)  # 출고 스케줄 칸(2026-12-06 — 끔 · 빠른 시공 말 없음이면 그대로)
             ctx.summary.brain_calls += 1
             result = ctx.order_again(row, request, ctx.brain(request, session=ctx.session, now=ctx.now), lines, medium)
     except SpendCapReached as exc:
@@ -472,7 +473,8 @@ def _check_and_place(ctx: _Pass, row: CsAgentTurn, chat_id: str, claimed_id: str
                         private_snippets=(*memo_snippets(lines), note), example_only_words=examples,
                         human_only_amounts=bool(ctx.human_only.intersection(evidence)),
                         same_values=ctx.knowledge.same_values(), customer_texts=customer_texts(lines),
-                        rule_dates_from=date_rule_from(read_settings(ctx.session, log=False), get_today_kst()))
+                        rule_dates_from=date_rule_from(read_settings(ctx.session, log=False), get_today_kst()),
+                        schedule_dates=ctx.schedule_days(row))
     masked = mask(draft)
     if not check.ok:  # 검사 걸림 — 건너뜀 + (켜졌으면) 넘김 메모(초안은 싣지 않는다)
         return ctx.hand_off(row, SKIP_CHECK, codes=check.problems, masked=masked, note=memo_note)

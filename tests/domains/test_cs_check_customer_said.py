@@ -65,6 +65,6 @@ def test_rule_dates_pass_only_when_the_switch_is_on_and_the_month_is_written():
 
 def test_photo_handoffs_count_as_right_and_the_instructions_say_the_new_rules():
     assert "photo" in evals_meaning.RIGHT_HANDOFF_REASONS
-    for words in ("그것만 한 번 여쭌다", "인사만 온 글에는 무엇이 궁금하신지 여쭌다", "글로 알려 달라고 여쭤도 된다",
+    for words in ("그것만 한 번 여쭌다", "제품 · 몰딩 · 문 방식은 되묻지 않는다", "인사만 온 글에는 무엇이 궁금하신지 여쭌다", "글로 알려 달라고 여쭤도 된다",
                   "달과 날을 적어 그 날짜에 가능하다고 답해도 된다", "사진을 봐야만 답할 수 있음", "AS 접수"):
         assert words in INSTRUCTIONS
