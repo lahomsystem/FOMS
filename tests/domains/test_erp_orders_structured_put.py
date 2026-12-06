@@ -1073,7 +1073,7 @@ def test_structured_put_enforced_off_saves_without_if_match(client, monkeypatch)
     """스위치 꺼짐(명시)이면 번호 없이도 저장된다."""
     _login_as_admin(client, username="erp-ifmatch-off")
     _mute_structured_side_effects(monkeypatch)
-    client.application.config["REV_IF_MATCH_ENFORCED"] = False
+    monkeypatch.setitem(client.application.config, "REV_IF_MATCH_ENFORCED", False)
     order = _create_order()
 
     assert _put_structured(client, order.id, copy.deepcopy(order.structured_data)).status_code == 200

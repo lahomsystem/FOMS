@@ -345,6 +345,10 @@
           if (data.order_id && typeof window.erpSetOrderId === "function" && !(window.ORDER_ID > 0)) {
             window.erpSetOrderId(data.order_id);
           }
+          // 자동저장이 만든 초안의 낙관 잠금 번호(첫 명시 저장의 If-Match). 이미 번호가 있으면 덮지 않는다.
+          if (typeof data.mutation_version === "number" && typeof window.__erpLastMutationVersion !== "number") {
+            window.__erpLastMutationVersion = data.mutation_version;
+          }
           showIndicator("✓ 자동저장됨");
         } else {
           _lastServerJson = null; // 실패 → 다음 변화 때 재시도

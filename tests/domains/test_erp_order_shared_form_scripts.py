@@ -1902,3 +1902,16 @@ def test_measurement_panel_polling_pauses_while_hidden_and_stops_when_gone() -> 
     assert "document.addEventListener('visibilitychange', function () {" in js, (
         "복귀 시 갱신 경로가 없다"
     )
+
+
+def test_draft_creation_hands_over_if_match_version_js_contract() -> None:
+    """초안을 만들거나 다시 쓸 때 받은 mutation_version 을 첫 저장의 If-Match 로 넘긴다."""
+    root = Path(__file__).resolve().parents[2]
+    shared = (root / "static/js/orders/erp-order-shared.js").read_text(encoding="utf-8")
+    autosave = (root / "static/js/orders/erp-order-autosave.js").read_text(encoding="utf-8")
+
+    start = shared.index("async function erpEnsureDraftOrderId()")
+    body = shared[start : shared.index("window.erpEnsureDraftOrderId =", start)]
+    assert "typeof data.mutation_version === 'number'" in body
+    assert "window.__erpLastMutationVersion = data.mutation_version" in body
+    assert "window.__erpLastMutationVersion = data.mutation_version" in autosave
