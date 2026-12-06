@@ -281,7 +281,7 @@ def register_http_bootstrap(
         여기서 302 를 돌려주면 fetch 가 HTML 로그인/대시보드 문서를 받아 ``JSON.parse`` 로
         죽는다. 실제로 CONSTRUCTION 팀은 벨 알림 목록·배지·읽음처리와 **웹 푸시 구독**
         (``/erp/api/notifications/push/subscribe``)이 전부 이 302 에 막혀 무음이었다.
-        각 엔드포인트는 자체 권한 가드를 그대로 유지한다(send·users/list=ADMIN/MANAGER 403,
+        각 엔드포인트는 자체 권한 가드를 그대로 유지한다(send=ADMIN/MANAGER 403,
         urgent-*=``user_can_read_order``, notifications=본인 ``user_states`` scope).
         """
         path = (request.path or "").strip()

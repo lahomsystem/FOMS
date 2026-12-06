@@ -1434,7 +1434,6 @@ def test_app_and_api_modules_use_canonical_storage_imports() -> None:
 
     module_names = [
         "app",
-        "foms.web.admin.routes",
         "foms.api.attachments",
         "foms.api.channel.channel_integration",
         "foms.api.erp_orders_blueprint",

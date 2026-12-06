@@ -933,33 +933,6 @@ def api_notifications_delete_all():
         return jsonify({"success": False, "message": str(e)}), 500
 
 
-@notifications_bp.route("/users/list", methods=["GET"])
-@login_required
-def api_users_list_for_mention():
-    """동료 호출 대상 선택용 사용자 목록(ADMIN/MANAGER 전용)."""
-    try:
-        user = getattr(g, "current_user", None)
-        if not user or str(getattr(user, "role", "") or "").upper() not in ("ADMIN", "MANAGER"):
-            return jsonify({"success": False, "message": "권한이 없습니다."}), 403
-        db = get_db()
-        users = (
-            db.query(User.id, User.name, User.team, User.role)
-            .filter(User.is_active == True)
-            .order_by(User.name)
-            .limit(500)
-            .all()
-        )
-        return jsonify({
-            "success": True,
-            "users": [
-                {"id": u.id, "name": u.name, "team": u.team, "role": u.role}
-                for u in users
-            ],
-        })
-    except Exception as e:
-        return jsonify({"success": False, "message": str(e)}), 500
-
-
 def _freelancer_urgent_target_ok(u: User) -> bool:
     """켜진 프리랜서가 부를 수 있는 사람 — 내 주문을 맡는 팀(``FREELANCER_URGENT_TARGET_TEAMS``) 직원, 시스템 계정 빼고."""
     return (str(u.team or "").strip().upper() in FREELANCER_URGENT_TARGET_TEAMS
@@ -980,7 +953,7 @@ def _urgent_targets_payload(db, user_id, *, freelancer: bool = False):
     from foms.web.auth import TEAMS
 
     # 활성 사용자 1회 조회(N+1 없음), 자기 자신만 제외하고 등록 인원 전체를 후보로 연다.
-    # 운영 규모상 상한 500 으로 bound(users/list 와 동일 상한).
+    # 운영 규모상 상한 500 으로 bound.
     active_users = db.query(User).filter(User.is_active == True, INTERNAL_USERS_ONLY).limit(500).all()  # perf-ok: bounded active-user candidate scan
     targets = [
         _urgent_target_payload(u)
@@ -1356,7 +1329,6 @@ __all__ = [
     "api_notifications_archive_all",
     "api_notification_ack",
     "api_notifications_delete_all",
-    "api_users_list_for_mention",
     "api_urgent_targets",
     "api_notifications_send",
     "api_urgent_call",
