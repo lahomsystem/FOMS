@@ -1060,6 +1060,71 @@ def test_structured_put_without_if_match_still_saves(client, monkeypatch):
     assert response.get_json()["success"] is True
 
 
+def _put_structured(client, order_id, sd, if_match=None):
+    headers = {"If-Match": str(if_match)} if if_match is not None else {}
+    return client.put(
+        f"/api/orders/{order_id}/structured",
+        json={"structured_data": sd, "structured_schema_version": 1},
+        headers=headers,
+    )
+
+
+def test_structured_put_enforced_off_saves_without_if_match(client, monkeypatch):
+    """스위치 꺼짐(명시)이면 번호 없이도 저장된다."""
+    _login_as_admin(client, username="erp-ifmatch-off")
+    _mute_structured_side_effects(monkeypatch)
+    client.application.config["REV_IF_MATCH_ENFORCED"] = False
+    order = _create_order()
+
+    assert _put_structured(client, order.id, copy.deepcopy(order.structured_data)).status_code == 200
+
+
+def test_structured_put_enforced_on_428_409_200(client, monkeypatch):
+    """스위치 켜짐: 번호 없음 428 · 틀림 409 · 맞음 200, 428 · 409 는 최신 번호를 싣는다."""
+    _login_as_admin(client, username="erp-ifmatch-on")
+    _mute_structured_side_effects(monkeypatch)
+    monkeypatch.setitem(client.application.config, "REV_IF_MATCH_ENFORCED", True)
+    order = _create_order()
+    order_id = order.id
+    sd = copy.deepcopy(order.structured_data)
+    current = client.get(f"/api/orders/{order_id}/structured").get_json()["mutation_version"]
+
+    missing = _put_structured(client, order_id, sd)
+    assert missing.status_code == 428, missing.get_data(as_text=True)
+    assert missing.get_json()["data"]["mutation_version"] == current
+    assert missing.get_json()["current"]["mutation_version"] == current
+
+    wrong = _put_structured(client, order_id, sd, if_match=current + 5)
+    assert wrong.status_code == 409, wrong.get_data(as_text=True)
+    assert wrong.get_json()["data"]["mutation_version"] == current
+
+    ok = _put_structured(client, order_id, sd, if_match=current)
+    assert ok.status_code == 200, ok.get_data(as_text=True)
+    assert ok.get_json()["mutation_version"] > current
+
+
+def test_structured_put_logs_if_match_missing(client, monkeypatch, caplog):
+    """번호 없이 온 저장은 [IF-MATCH-MISSING] 한 줄, 번호가 있으면 남기지 않는다."""
+    import logging
+
+    _login_as_admin(client, username="erp-ifmatch-log")
+    _mute_structured_side_effects(monkeypatch)
+    order = _create_order()
+    order_id = order.id
+    sd = copy.deepcopy(order.structured_data)
+
+    with caplog.at_level(logging.INFO):
+        _put_structured(client, order_id, sd)
+    lines = [r.getMessage() for r in caplog.records if "[IF-MATCH-MISSING]" in r.getMessage()]
+    assert len(lines) == 1 and f"order={order_id}" in lines[0]
+
+    caplog.clear()
+    current = client.get(f"/api/orders/{order_id}/structured").get_json()["mutation_version"]
+    with caplog.at_level(logging.INFO):
+        _put_structured(client, order_id, sd, if_match=current)
+    assert not [r for r in caplog.records if "[IF-MATCH-MISSING]" in r.getMessage()]
+
+
 def test_erp_order_bootstrap_exposes_mutation_version(client):
     """bootstrap payload 는 GET /structured 와 동일하게 If-Match 토큰을 포함해야 한다."""
     from foms.web.orders.edit import _build_erp_order_bootstrap

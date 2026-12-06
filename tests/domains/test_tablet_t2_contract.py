@@ -1416,4 +1416,4 @@ def test_measure_form_stage_options_have_no_letter_prefix() -> None:
     js = _read(MEASURE_FORM_JS)
     assert '["RECEIVED", "주문접수"]' in js
     assert "A. 주문접수" not in js
-    assert "tablet-measure-form.js') }}?v=20261204a" in _read(LAYOUT_SCRIPTS)  # 2026-12-04 제품별 시공자 칸 잠금(§2.3-10)
+    assert "tablet-measure-form.js') }}?v=20261206a" in _read(LAYOUT_SCRIPTS)  # 2026-12-06 판 번호 If-Match(저장 덮어쓰기 막기)
