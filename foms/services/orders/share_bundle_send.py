@@ -9,7 +9,7 @@
 부품이 ``foms.api.share`` 에 있다(앞선 예 ``share_sms_fallback``).
 
 * :func:`send_bundle_alimtalk` — 지금 보낸다(웹이든 워커든).
-* :func:`enqueue_auto_bundle_send` — 도면 넘기기 커밋 뒤에 부를 예약. 워커가 :func:`handle_regional_auto_share` 로 보낸다.
+* :func:`enqueue_auto_bundle_send` — 도면 넘기기 커밋 뒤에 부를 예약. 워커가 :func:`foms.services.orders.regional_auto_share_worker.handle_regional_auto_share` 로 보낸다.
 
 기존 두 라우트(``api_share_create``·``api_share_send_alimtalk``)는 이 몫으로 합치지 않았다 — 행 잠금 순서를
 소스 문자열로 지키는 시험과 라우트 응답 코드에 기대는 시험이 많아 라우트 동작을 바꾸지 않는 쪽을 택했다.
