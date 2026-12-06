@@ -23,7 +23,7 @@ import warnings
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv", "venv", "Add In Program", "docs", "backups"}
+SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv", "venv", "docs", "backups"}
 AREAS = ("제품", "시험", "tools", "scripts", "migrations")
 NO_TOOL = "도구가 없습니다 — `python -m pip install -r requirements-dev.txt`"
 FUNC_NODES = (ast.FunctionDef, ast.AsyncFunctionDef)
