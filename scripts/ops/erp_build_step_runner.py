@@ -9,7 +9,6 @@ import argparse
 import datetime
 import json
 from sqlalchemy import inspect, text
-from flask import Flask
 
 # app.py의 Flask app과 db 헬퍼를 재사용
 from app import app  # noqa

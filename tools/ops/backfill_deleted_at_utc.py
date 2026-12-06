@@ -80,13 +80,13 @@ from foms.services.datetime_kst import now_utc_naive  # noqa: E402
 # **계약 전문 + CLI** 다. 아래 재수출은 부르는 쪽이 이 모듈 이름 하나만 알면 되게
 # 유지한다 — 진입점이 둘로 갈리면 어느 쪽이 정본인지 모르게 된다.
 from tools.ops.backfill_deleted_at_core import (  # noqa: E402
-    BACKFILL_KEY,
+    BACKFILL_KEY,  # noqa: F401  # 시험 · 부르는 쪽이 이 모듈 이름으로 가져다 쓴다
     DEFAULT_BATCH_SIZE,
-    FIXED_WIDTH_RE,
-    KST_OFFSET_HOURS,
-    MARKER_ISO,
-    MARKER_LEGACY_KST,
-    TARGET_FORMAT,
+    FIXED_WIDTH_RE,  # noqa: F401  # 시험 · 부르는 쪽이 이 모듈 이름으로 가져다 쓴다
+    KST_OFFSET_HOURS,  # noqa: F401  # 시험 · 부르는 쪽이 이 모듈 이름으로 가져다 쓴다
+    MARKER_ISO,  # noqa: F401  # 시험 · 부르는 쪽이 이 모듈 이름으로 가져다 쓴다
+    MARKER_LEGACY_KST,  # noqa: F401  # 시험 · 부르는 쪽이 이 모듈 이름으로 가져다 쓴다
+    TARGET_FORMAT,  # noqa: F401  # 시험 · 부르는 쪽이 이 모듈 이름으로 가져다 쓴다
     TOOL_NAME,
     run_backfill,
     run_revert,

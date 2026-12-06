@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import statistics
 import sys
 from datetime import datetime, timezone, timedelta
 from pathlib import Path

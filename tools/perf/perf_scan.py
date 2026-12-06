@@ -854,10 +854,8 @@ def main() -> int:
 
     if args.audit:
         findings = audit()
-        guard_mode = False
     else:
         findings = guard(args.base)
-        guard_mode = True
 
     if args.seed_baseline:
         save_baseline(findings)
