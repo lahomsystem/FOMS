@@ -25,7 +25,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any, Optional, Sequence
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 
 from foms.services.cs_agent.brain_photos import CONFIDENCE_LABELS, PhotoEntry
 from foms.services.cs_agent.drafting_read import MEMO_IMAGE_HEAD, conversation
@@ -37,7 +37,7 @@ from foms.services.cs_agent.image_settings import MODE_DRAFT, MODE_OFF, image_mo
 from foms.services.cs_agent.image_store import DISCARDED, DONE, SKIP_NOT_PREREAD, SKIP_SWITCH, ensure_rows
 from foms.services.cs_agent.image_summaries import row_note
 from foms.services.cs_agent.settings import read_settings
-from models import CsAgentImageRead
+from models import CsAgentImageRead, CsAgentTurn
 
 __all__ = ["MAX_FILES", "NOTE_LABELS", "PhotoRead", "note_line", "read_photos", "stored_photos", "turn_read",
            "unread_code", "with_usage"]
@@ -178,11 +178,21 @@ def read_photos(ctx: Any, row: Any, lines: Sequence[Any]) -> Optional[PhotoRead]
     return photo
 
 
-def stored_photos(session: Any, turn_id: int, cfg: Any) -> tuple[PhotoEntry, ...]:
+def stored_photos(session: Any, turn_id: int, cfg: Any, chat_id: Optional[str] = None) -> tuple[PhotoEntry, ...]:
     """[수정하기] 다시 쓰기(:mod:`.rewrite`)의 사진 칸 — 그 차례가 읽은 그림 줄(``turn_id``)로 다시 만든다('초안에 씀'일 때만,
-    읽기 · 모델 0번). 차례당 상한을 넘어 줄이 없던 사진은 빠진다."""
+    읽기 · 모델 0번). 차례당 상한을 넘어 줄이 없던 사진은 빠진다.
+
+    ``chat_id`` 를 주면(주간 시험 — 그 상담에서 직원 답이 붙기 전에 온 사진까지) 같은 상담에서 이 차례보다 앞서 직원 답이 붙은
+    마지막 차례 뒤부터 이 차례까지의 그림 줄을 그림 줄 번호 순으로 모은다(:data:`MAX_FILES` 장까지)."""
     if image_mode(cfg) != MODE_DRAFT:
         return ()
-    stmt = (select(CsAgentImageRead).where(CsAgentImageRead.turn_id == turn_id)
-            .order_by(CsAgentImageRead.id).limit(MAX_FILES))
+    turn_ids: Any = CsAgentImageRead.turn_id == turn_id
+    if chat_id is not None:
+        answered = (select(func.max(CsAgentTurn.id))
+                    .where(CsAgentTurn.chat_id == chat_id, CsAgentTurn.id < turn_id)
+                    .where(or_(CsAgentTurn.staff_reply_masked.is_not(None), CsAgentTurn.outcome.is_not(None))))
+        since = session.scalar(answered) or 0
+        turn_ids = CsAgentImageRead.turn_id.in_(
+            select(CsAgentTurn.id).where(CsAgentTurn.chat_id == chat_id, CsAgentTurn.id > since, CsAgentTurn.id <= turn_id))
+    stmt = select(CsAgentImageRead).where(turn_ids).order_by(CsAgentImageRead.id).limit(MAX_FILES)
     return tuple(_entry(number, row) for number, row in enumerate(session.scalars(stmt), start=1))

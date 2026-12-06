@@ -23,7 +23,7 @@ def test_the_judge_reads_only_the_knowledge_the_draft_cited(world):  # noqa: F81
     text = json.dumps(judged["messages"], ensure_ascii=False)
     assert "[회사 지식(AI 초안이 근거로 든 승인 항목)]" in text and "합성 안내 hours-day" in text
     assert "합성 안내 fact-size" not in text  # 초안이 근거로 들지 않은 항목은 싣지 않는다
-    assert ev._results()[0]["judge"] == evals.JUDGE_VERSION == 4
+    assert ev._results()[0]["judge"] == evals.JUDGE_VERSION
 
 
 def test_evidence_is_capped_and_absent_when_nothing_is_cited():

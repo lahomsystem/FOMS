@@ -10,7 +10,8 @@
    — 최악값 예약 · 시간 초과는 다시 보내지 않음), 결과 읽기(:func:`.brain._result`), 가림(:func:`.masking.call_with_masked` ·
    :func:`.masking.require_masked`). 지시문을 따로 만들지 않는다. 걸린 물건 칸도 운영 초안과 같은 한 곳
    (:func:`foms.services.cs_agent.onto_wide.onto_lines` — 관리 칸 값 그대로, 가린 손님 글로 찾는다)에서 받는다 — 이어 둔 지식의
-   효과를 시험이 잴 수 있게(설계서 2026-12-05-draft-reads-links 2.1). 칸을 받은 차례 수는 결과 줄 ``onto_cases``.
+   효과를 시험이 잴 수 있게(설계서 2026-12-05-draft-reads-links 2.1). 칸을 받은 차례 수는 결과 줄 ``onto_cases``. 사진 칸도
+   운영이 저장해 둔 읽기 결과로 같이 싣는다(:func:`.photo_step.stored_photos` — 모델 0번, 결과 줄 ``photo_cases``, 판정자에게도 같이 준다).
    :func:`.brain.draft_reply` 를 그대로 부르지 않는 까닭은 하나 —
    그 함수는 상담 초안 하루 돈 줄(``SPEND_KEY``)에 예약 · 정산한다. 평가 돈은 평가 줄(:data:`EVAL_SPEND_KEY`)에만 적는다.
 5. **돈 상한** — 부를 때마다 '평가 줄의 지금 돈 + 이번 평가에 남은 돈'을 상한으로 예약한다. 예약이 넘치면 거기서 멈춘다
@@ -63,6 +64,7 @@ from foms.services.cs_agent.masking import MaskLeak, call_with_masked, mask, req
 from foms.services.cs_agent.onto_settings import date_rule_from
 from foms.services.cs_agent.onto_wide import onto_lines
 from foms.services.cs_agent.ontology import with_ontology
+from foms.services.cs_agent.photo_step import stored_photos
 from foms.services.cs_agent.settings import PanelSettings, read_settings
 
 logger = logging.getLogger(__name__)
@@ -96,6 +98,7 @@ class _Tally:
     failures: list[dict[str, Any]] = field(default_factory=list)
     handoffs: dict[str, int] = field(default_factory=dict)  # 넘긴 까닭별 수(옳은 넘김 포함) — 왜 넘겼나를 본다
     handoff_kinds: dict[str, int] = field(default_factory=dict)  # 옳은 넘김이 아닌 넘김의 까닭(:data:`.evals_handoff.KINDS`)
+    photo_cases: int = 0  # 사진 설명 칸을 받은 차례 수(운영이 저장해 둔 사진 읽기 — 읽기 모델은 부르지 않는다)
     onto_cases: int = 0  # 걸린 물건 칸을 받은 차례 수(:func:`foms.services.cs_agent.onto_wide.onto_lines`)
     spent: Decimal = Decimal(0)
 
@@ -119,7 +122,7 @@ class _Tally:
         return {"past": dict(self.past), "risk": dict(self.risk), "failures": list(self.failures),
                 "codes": {kind: dict(counted) for kind, counted in self.codes.items()},
                 "handoffs": dict(self.handoffs), "handoff_kinds": dict(self.handoff_kinds),
-                "onto_cases": self.onto_cases,
+                "onto_cases": self.onto_cases, "photo_cases": self.photo_cases,
                 "cost_usd": store.money_text(self.spent)}
 
 
@@ -136,6 +139,7 @@ class _Run:
     fixed_now: Optional[datetime.datetime]
     started: float
     tally: _Tally = field(default_factory=_Tally)
+    photos: dict[int, tuple[Any, ...]] = field(default_factory=dict)  # 차례 번호 → 초안이 받은 사진 칸
     blocks: dict[int, tuple[str, ...]] = field(default_factory=dict)  # 차례 번호 → 걸린 물건 칸(검사 허용 글)
 
     def now(self) -> datetime.datetime:
@@ -232,6 +236,11 @@ def _draft(run: _Run, case: store.EvalCase, knowledge: ApprovedKnowledge, left: 
         run.blocks[case.turn_id] = block
         run.tally.onto_cases += 1
         request = dataclasses.replace(request, onto_lines=block)
+    photos = stored_photos(session, case.turn_id, cfg, chat_id=case.chat_id)
+    if photos:
+        run.photos[case.turn_id] = photos
+        run.tally.photo_cases += 1
+        request = dataclasses.replace(request, photos=photos)
     roles = [role for role, _ in request.messages]
     session.commit()  # 부르는 동안 읽기 트랜잭션을 열어 두지 않는다
 
@@ -276,7 +285,7 @@ def _meaning(run: _Run, case: store.EvalCase, draft: str, result: Any = None) ->
     evidence = [item.text for item in run.knowledge[case.brand].items if item.item_id in cited]
     return _judged(run, lambda now, cap: meaning.meaning_verdict(
         run.session, run.api, cfg=run.cfg, now=now, cap=cap, question=case.question, staff_reply=case.staff_reply,
-        draft=draft, context=case.context, evidence=evidence))
+        draft=draft, context=case.context, evidence=evidence, photos=run.photos.get(case.turn_id, ())))
 
 
 def _handoff_kind(run: _Run, case: store.EvalCase, result: Any, knowledge: ApprovedKnowledge) -> str:
