@@ -2040,13 +2040,19 @@ def api_erp_create_draft():
         if existing_id:
             order = db.query(Order).filter(Order.id == int(existing_id), Order.not_deleted_filter()).first()
             if order and is_erp_order_draft(order):
-                return jsonify({'success': True, 'order_id': order.id, 'reused': True})
+                return jsonify({
+                    'success': True, 'order_id': order.id, 'reused': True,
+                    'mutation_version': getattr(order, 'mutation_version', None),
+                })
             session.pop('erp_draft_order_id', None)
 
         token_order = _find_existing_draft_by_token(db, draft_token)
         if token_order:
             session['erp_draft_order_id'] = token_order.id
-            return jsonify({'success': True, 'order_id': token_order.id, 'reused': True})
+            return jsonify({
+                'success': True, 'order_id': token_order.id, 'reused': True,
+                'mutation_version': getattr(token_order, 'mutation_version', None),
+            })
 
         now = now_kst()
         today = now.strftime('%Y-%m-%d')
@@ -2090,7 +2096,10 @@ def api_erp_create_draft():
         db.refresh(order)
 
         session['erp_draft_order_id'] = order.id
-        return jsonify({'success': True, 'order_id': order.id, 'reused': False})
+        return jsonify({
+            'success': True, 'order_id': order.id, 'reused': False,
+            'mutation_version': getattr(order, 'mutation_version', None),
+        })
     except Exception as e:
         try:
             db.rollback()
@@ -2437,6 +2446,8 @@ def api_erp_draft_autosave():
             'success': True,
             'order_id': order.id,
             'updated_at': format_updated_at(now),
+            # 자동저장이 처음 만든 초안도 첫 명시 저장이 If-Match 를 싣도록 번호를 돌려준다.
+            'mutation_version': getattr(order, 'mutation_version', None),
         })
     except Exception as e:
         try:

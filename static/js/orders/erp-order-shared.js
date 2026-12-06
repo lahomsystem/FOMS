@@ -780,6 +780,10 @@ var erpEnsureDraftOrderId =
             );
         }
         erpSetOrderId(data.order_id);
+        // 막 만들었거나 다시 쓰는 초안의 낙관 잠금 번호 — 첫 저장이 If-Match 를 싣게 한다.
+        if (typeof data.mutation_version === 'number') {
+            window.__erpLastMutationVersion = data.mutation_version;
+        }
 
         if (!window.__erpDraftUnloadBound) {
             window.__erpDraftUnloadBound = true;
