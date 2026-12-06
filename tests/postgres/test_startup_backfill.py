@@ -137,8 +137,7 @@ def test_new_pipeline_not_wired_into_app_startup():
 
     src = inspect.getsource(app_init)
     # 새 operator pipeline 모듈(erp_flat_*)이 app startup 에서 참조되지 않음을 증명한다.
-    # (legacy ``_backfill_erp_flat_columns`` bounded startup resync 는 별개 메커니즘 —
-    #  P1-17 분할상 STARTUP-PURE-01 소관이며 이 packet 이 제거하지 않는다.)
+    # (옛 시작 때 다시 맞추기 함수는 뒤에 지워졌다.)
     for token in ("erp_flat_backfill", "erp_flat_artifact", "erp_flat_audit"):
         assert token not in src, f"app_init must not auto-trigger the new pipeline ({token})."
 

@@ -19,14 +19,9 @@ from __future__ import annotations
 
 import hashlib
 import json
-from pathlib import Path
 from typing import Any
 
 BACKFILL_APPLY_OPERATION_ID = "BACKFILL_APPLY"
-
-# payload hash 대상 allowlist(§7.3 line 1251): summary + audit ciphertext 뿐. manual/
-# manifest/sha/approval/checkpoint/export 는 목록에 없으므로 자기참조가 구조적으로 0 이다.
-_PAYLOAD_HASH_NAMES = ("summary.json", "safe.csv.enc", "ambiguous.csv.enc", "unmapped.csv.enc")
 
 _MAPPING_ENTRY_FIELDS = frozenset({"identity_fields", "decision", "target_ids", "reason_code"})
 
@@ -100,22 +95,6 @@ def compute_manifest_sha256(manifest: dict) -> str:
 def sha_txt_contents(manifest: dict) -> str:
     """``sha.txt`` 파일 내용 = manifest raw bytes lowercase SHA-256 + LF(§7.3 line 1253)."""
     return compute_manifest_sha256(manifest) + "\n"
-
-
-def payload_hash_targets(artifact_dir: Path) -> list:
-    """artifact dir 에서 payload hash 대상 파일 목록(존재하는 것만, 정렬된 allowlist)."""
-    return [artifact_dir / name for name in _PAYLOAD_HASH_NAMES if (artifact_dir / name).is_file()]
-
-
-def compute_payload_hashes(artifact_dir: Path) -> dict:
-    """payload 파일별 sha256 매핑(자기참조 0 — allowlist 밖 파일은 절대 포함하지 않음).
-
-    :returns: ``{filename: sha256_hex}`` (summary/safe/ambiguous/unmapped 중 존재하는 것).
-    """
-    out: dict = {}
-    for path in payload_hash_targets(Path(artifact_dir)):
-        out[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
-    return out
 
 
 def build_approval_scope(

@@ -24,8 +24,6 @@ from __future__ import annotations
 import secrets
 from typing import Any
 
-from sqlalchemy import text
-
 from foms.services.common.table_version_counter import mark_tables_dirty
 from foms.services.security.password_policy import set_strong_password
 from models import (
@@ -62,7 +60,6 @@ __all__ = [
     "deactivate_user_preserving_audit",
     "detach_user_references_for_deactivate",
     "detach_user_references_for_delete",
-    "ensure_order_attachment_user_fk_set_null",
 ]
 
 
@@ -359,48 +356,3 @@ def deactivate_user_preserving_audit(user: Any) -> dict[str, Any]:
         "name_before": name_before,
         "was_active": was_active,
     }
-
-
-def ensure_order_attachment_user_fk_set_null(db: Any) -> bool:
-    """Ensure the live Postgres FK uses ``ON DELETE SET NULL`` for attachment uploader ids."""
-    bind = db.get_bind()
-    if bind is None or bind.dialect.name != "postgresql":
-        return False
-
-    constraint_def = db.execute(
-        text(
-            """
-            SELECT pg_get_constraintdef(c.oid)
-            FROM pg_constraint c
-            JOIN pg_class t ON t.oid = c.conrelid
-            JOIN pg_namespace n ON n.oid = t.relnamespace
-            WHERE c.conname = 'order_attachments_user_id_fkey'
-              AND t.relname = 'order_attachments'
-            ORDER BY CASE WHEN n.nspname = 'public' THEN 0 ELSE 1 END, n.nspname
-            LIMIT 1
-            """
-        )
-    ).scalar()
-
-    if constraint_def and "ON DELETE SET NULL" in constraint_def.upper():
-        return False
-
-    db.execute(
-        text(
-            """
-            ALTER TABLE order_attachments
-            DROP CONSTRAINT IF EXISTS order_attachments_user_id_fkey
-            """
-        )
-    )
-    db.execute(
-        text(
-            """
-            ALTER TABLE order_attachments
-            ADD CONSTRAINT order_attachments_user_id_fkey
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
-            """
-        )
-    )
-    db.commit()
-    return True

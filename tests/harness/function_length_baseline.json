@@ -104,7 +104,6 @@
     "foms/services/order_event_display.py::generate_change_description",
     "foms/services/order_event_display.py::translate_event_type_to_korean",
     "foms/services/orders/as_round_chart.py::build_as_round_chart_view",
-    "foms/services/orders/audit_drawing_revisions.py::_build_plan",
     "foms/services/orders/calendar_weather_timeline.py::week_band_svg",
     "foms/services/orders/dashboard_control_tower.py::_field_ops_for_date",
     "foms/services/orders/dashboard_control_tower.py::_month_calendar",

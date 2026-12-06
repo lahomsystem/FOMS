@@ -106,14 +106,10 @@ def test_self_assignment_is_skipped_but_other_actor_is_not(app):
 
 
 def test_outside_request_backfill_and_resync_do_not_notify(app):
-    from foms.services.app_init import _backfill_erp_flat_columns
-
     f = _freelancer()
     oid = _order(_sd(MATCH))  # 스크립트 · 서버 시작처럼 요청 밖 저장
     _resave(oid, _sd(OTHER))
     _resave(oid, _sd(MATCH))
-    with app.app_context():
-        _backfill_erp_flat_columns()  # 서버 시작 때 최근 주문 다시 맞추기(app_init)
     db_session.query(OrderFreelancerLink).filter_by(order_id=oid).delete()
     db_session.commit()
     sync_links_for_orders(db_session)  # 되채우기 · 설정 저장 뒤 다시 맞추기 기본값

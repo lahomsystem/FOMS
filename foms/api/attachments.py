@@ -2,7 +2,6 @@
 
 from foms.services.order_attachment_thumbnail import schedule_order_attachment_thumbnail_generation
 from foms.services.storage import get_storage
-from foms.services.user_deletion import ensure_order_attachment_user_fk_set_null
 
 from foms.api.files.blueprint import (
     ASYNC_ATTACHMENT_THUMBNAIL,
@@ -24,11 +23,6 @@ from foms.api.files.direct_upload import (
     api_order_attachments_complete,
     api_upload_session,
     api_upload_session_batch,
-)
-from foms.api.files.legacy import (
-    ensure_order_attachments_category_column,
-    ensure_order_attachments_item_index_column,
-    ensure_order_attachments_user_id_column,
 )
 from foms.api.files.order_routes import (
     api_order_attachments_delete,
@@ -68,10 +62,6 @@ __all__ = [
     "api_upload_session",
     "api_upload_session_batch",
     "attachments_bp",
-    "ensure_order_attachments_category_column",
-    "ensure_order_attachments_item_index_column",
-    "ensure_order_attachments_user_id_column",
-    "ensure_order_attachment_user_fk_set_null",
     "get_erp_media_max_size",
     "get_storage",
     "normalize_attachment_category",
