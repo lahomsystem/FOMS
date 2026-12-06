@@ -145,7 +145,7 @@ def test_hook_log_utils_warn_honors_log_dir_env(tmp_path: Path, monkeypatch) -> 
 
 HOME_CLAUDE = Path(os.path.expanduser("~")) / ".claude"
 GLOBAL_CLAUDE_MD_MAX_LINES = 8
-MEMORY_INDEX_MAX_LINES = 60
+MEMORY_INDEX_MAX_CHARS = 20_000  # 12-06 사장님 승인: 줄 수 상한은 한 줄에 이어 붙이면 크기를 못 막는다
 
 
 def test_global_claude_md_line_budget() -> None:
@@ -157,13 +157,13 @@ def test_global_claude_md_line_budget() -> None:
     assert n <= GLOBAL_CLAUDE_MD_MAX_LINES, f"전역 CLAUDE.md {n}줄 > {GLOBAL_CLAUDE_MD_MAX_LINES} — 내장 프롬프트와 겹치는 절차는 지워라"
 
 
-def test_memory_index_line_budget() -> None:
-    """MEMORY.md 색인 상한 — 세션마다 통째로 로드된다(2026-09-10 정리 뒤 53줄). 훅 MEMORY-GATE 를 대체한다."""
+def test_memory_index_char_budget() -> None:
+    """MEMORY.md 색인 상한(글자 수) — 세션마다 통째로 로드된다. 훅 MEMORY-GATE 를 대체한다."""
     p = HOME_CLAUDE / "projects" / "c--DEV-FOMS" / "memory" / "MEMORY.md"
     if not p.exists():
         return
-    n = _read(p).count("\n") + 1
-    assert n <= MEMORY_INDEX_MAX_LINES, f"MEMORY.md {n}줄 > {MEMORY_INDEX_MAX_LINES} — 저장소에서 유도 가능·만료 항목을 지워라(판정표 docs/plans/2026-09-09-harness-ablation-v2-memory-judgment.md)"
+    n = len(_read(p))
+    assert n <= MEMORY_INDEX_MAX_CHARS, f"MEMORY.md {n:,}자 > {MEMORY_INDEX_MAX_CHARS:,} — 저장소에서 유도 가능·만료 항목을 지워라(판정표 docs/plans/2026-09-09-harness-ablation-v2-memory-judgment.md)"
 
 
 def test_superpowers_plugin_disabled() -> None:
