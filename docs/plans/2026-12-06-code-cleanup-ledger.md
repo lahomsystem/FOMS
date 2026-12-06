@@ -12,7 +12,8 @@
 - 운영(production)은 사장님이 따로 말씀하실 때만.
 - 시험만 쓰던 함수 48개 지움(커밋 제목 "시험만 쓰던 제품 함수 48개 지움", 아직 안 올림). 남긴 6개(시험이 다른 동작 확인에 씀): `get_rq_worker_count` · `return_failure` · `_compute_release_id` · `fetch_production_attachment_counts` · `save_erp_shipment_settings` · `compute_team_remaining_units_for_date`. PG 시험 셋(`test_wiz_pending` · `test_item_id` · `test_upload_02`)은 로컬에서 못 돌림 → CI PG 레인. `models.py` 494 · 832 · 935줄 설명글에 지운 `read_current_*` 이름이 남음(코드 아님).
 - 12-06 밤: 기준선 수정 `a2a7df736` CI 네 줄 초록 · 스테이징 배포 일치(디자이너 묶음의 PG 레인 · 마이그레이션 단계 확인 끝). 함수 48개 묶음 + 흔들리는 시험(`test_graft_cells` 날씨 지금 선 좌표) 고침을 deploy 에 올림(`a2a7df736..6457e6319`) — CI 지켜보는 중(PG 시험 셋 확인할 것).
-- 다음: `6457e6319` CI green · `check_deploy_drift.py` → 사장님께 다섯 가지 여쭘 → CI 에 ruff 한 줄 → `code_health.py` 로 숫자 다시 재기 → 3단계(겹친 시험 준비 함수 176묶음). 끝나면 워크트리 둘(`foms-s-code-cleanup` · `foms-s-cleanup-fix`) 정리.
+- `6457e6319` CI 네 줄 초록(PG 시험 셋 포함) · 스테이징 배포 일치. 2단계 끝. CI 에 ruff 한 줄(`ci.yml`, 커밋 제목 "ci: ruff 검사 한 줄") 올리는 중.
+- 다음: ruff 줄 CI green → 사장님께 다섯 가지 + 3단계 진행 여쭘 → 3단계(겹친 시험 준비 함수 — 12-06 다시 잼: 174묶음 513벌 4,574줄, 큰 것 `_make_user` 23벌 · `_count_queries` 16벌 · `policy_on` 21벌). 끝나면 워크트리 둘(`foms-s-code-cleanup` · `foms-s-cleanup-fix`) 정리.
 - 시험만 쓰는 제품 코드 조사 끝: 판정 목록 `scratchpad/test_only_verdict.md`(509개 = 지워도 됨 55(코드 887줄 · 시험 약 810줄) · 사람 판단 필요 281 · 살아 있음 165 · 이미 판정 8). '지워도 됨' 55개는 첫 push 뒤 fixer 에게(묶음: 채널 · 생산 읽기 모델 · 주문 축 · 출고 설정 · 낱개). 사장님께 여쭐 것 다섯(작업자 명부 · 배정 33개 / REV_IF_MATCH_ENFORCED 연결 빠짐 / 7월 바로잡기 함수 184개 / 네이버 시스템 계정 함수 / 옛 채널톡 일감 정리 함수).
 - 최종 보고에 넣을 것: naver_ingest 의 pending_group_counts(세기만 하고 화면에 안 쓰던 조회) 지움 · 운영 web env `FOMS_FRAGMENT_PRERENDER_SHADOW_ENABLED` 는 이제 읽는 코드 없음.
 - `tests/postgres/test_partner_manager_pg.py` 는 시험 하나를 덜어냈는데 PG 가 없어 돌려 보지 못함(CI PG 레인에서 확인).
