@@ -1,6 +1,6 @@
 """지방 주문 도면 자동 보내기 — 판단 · 물음 · 알림 · 표시값 · 라우트 시험(설계서 2026-12-06 §4).
 
-일꾼 A 의 발송 함수(``foms.api.share_bundle_send``)는 가짜 모듈로 바꿔 끼운다 — 여기서는 부르는지만 본다.
+일꾼 A 의 발송 함수(``foms.services.orders.share_bundle_send``)는 가짜 모듈로 바꿔 끼운다 — 여기서는 부르는지만 본다.
 """
 from __future__ import annotations
 
@@ -15,7 +15,8 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.notifications import push_sender
 from foms.services.orders import regional_auto_share as ras
-from models import Notification, Order, OrderEvent, SystemSetting, User
+from foms.services.orders import share_bundle_send as bundle_send
+from models import SecurityLog, Notification, Order, OrderEvent, SystemSetting, User
 
 T0 = "2026-12-06T10:00:00"
 
@@ -65,7 +66,7 @@ def pushed(app, monkeypatch):
 @pytest.fixture
 def enqueued(app, monkeypatch):
     calls: list[dict] = []
-    fake = types.ModuleType("foms.api.share_bundle_send")
+    fake = types.ModuleType("foms.services.orders.share_bundle_send")
 
     def _enqueue(db, order, *, round, transfer_count, trigger, transfer_marker):
         calls.append({"order_id": order.id, "round": round, "transfer_count": transfer_count, "trigger": trigger,
@@ -73,7 +74,7 @@ def enqueued(app, monkeypatch):
         return True
 
     fake.enqueue_auto_bundle_send = _enqueue
-    monkeypatch.setitem(sys.modules, "foms.api.share_bundle_send", fake)
+    monkeypatch.setattr(ras, "enqueue_auto_bundle_send", fake.enqueue_auto_bundle_send)
     return calls
 
 
@@ -143,13 +144,13 @@ def test_manual_upload_ignored_when_off_or_not_regional(pushed):
 def test_hook_swallows_errors(app, monkeypatch):
     _switch()
     order = _mk_order()
-    fake = types.ModuleType("foms.api.share_bundle_send")
+    fake = types.ModuleType("foms.services.orders.share_bundle_send")
 
     def _boom(*a, **k):
         raise RuntimeError("boom")
 
     fake.enqueue_auto_bundle_send = _boom
-    monkeypatch.setitem(sys.modules, "foms.api.share_bundle_send", fake)
+    monkeypatch.setattr(ras, "enqueue_auto_bundle_send", fake.enqueue_auto_bundle_send)
     ras.after_drawing_transfer(db_session, order)  # 예외가 올라오지 않는다
 
 
@@ -268,7 +269,7 @@ def test_send_route_calls_bundle_send_as_admin(client, monkeypatch):
     uid = _login(client, "ADMIN")
     ras.record_ask(db_session, order, "revision", 2, 2)
     calls: list[tuple] = []
-    fake = types.ModuleType("foms.api.share_bundle_send")
+    fake = types.ModuleType("foms.services.orders.share_bundle_send")
 
     def _send(order_id, *, actor_user_id, trigger, session=None):
         assert session is db_session  # 같은 세션 — 닫기가 같은 트랜잭션에 얹혀 있다
@@ -277,10 +278,13 @@ def test_send_route_calls_bundle_send_as_admin(client, monkeypatch):
         return {"ok": True, "status": "sent", "error": None, "event_id": 7}
 
     fake.send_bundle_alimtalk = _send
-    monkeypatch.setitem(sys.modules, "foms.api.share_bundle_send", fake)
-    resp = client.post(f"/api/regional-share/{order.id}/send", json={})
+    monkeypatch.setattr(bundle_send, "send_bundle_alimtalk", fake.send_bundle_alimtalk)
+    order_id = order.id  # 요청이 감사 한 줄을 커밋하고 세션을 닫아 order 가 떨어진다
+    resp = client.post(f"/api/regional-share/{order_id}/send", json={})
     assert resp.status_code == 200 and resp.get_json()["data"]["event_id"] == 7
-    assert calls == [(order.id, uid, "admin_ask")]
+    assert calls == [(order_id, uid, "admin_ask")]
+    audit = db_session.query(SecurityLog).filter_by(action="REGIONAL_SHARE_SEND", target_id=order_id).one()
+    assert audit.user_id == uid and audit.detail["asked"] is True
 
 
 def test_dismiss_route_closes_ask(client, pushed):
@@ -378,14 +382,14 @@ def test_record_ask_locks_order_row_before_checking(pushed, monkeypatch):
 # ── 결함 (4) 관리자 [보내기] 서버 쪽 중복 막기 ───────────────────────────────
 def _fake_send(monkeypatch, result=None):
     calls: list[int] = []
-    fake = types.ModuleType("foms.api.share_bundle_send")
+    fake = types.ModuleType("foms.services.orders.share_bundle_send")
 
     def _send(order_id, *, actor_user_id, trigger, session=None):
         calls.append(order_id)
         return result or {"ok": True, "status": "sent", "error": None, "event_id": 1}
 
     fake.send_bundle_alimtalk = _send
-    monkeypatch.setitem(sys.modules, "foms.api.share_bundle_send", fake)
+    monkeypatch.setattr(bundle_send, "send_bundle_alimtalk", fake.send_bundle_alimtalk)
     return calls
 
 
@@ -497,14 +501,14 @@ def test_send_route_keeps_ask_open_when_send_rolls_back(client, monkeypatch, pus
     ras.record_ask(db_session, order, "revision", 2, 2)
     order_id = order.id
     _login(client, "ADMIN")
-    fake = types.ModuleType("foms.api.share_bundle_send")
+    fake = types.ModuleType("foms.services.orders.share_bundle_send")
 
     def _send(order_id, *, actor_user_id, trigger, session=None):
         session.rollback()
         return {"ok": False, "status": "skipped", "error": "duplicate_send", "event_id": None}
 
     fake.send_bundle_alimtalk = _send
-    monkeypatch.setitem(sys.modules, "foms.api.share_bundle_send", fake)
+    monkeypatch.setattr(bundle_send, "send_bundle_alimtalk", fake.send_bundle_alimtalk)
     assert client.post(f"/api/regional-share/{order_id}/send", json={}).status_code == 422
     assert ras.has_open_ask(db_session, order_id)
 
@@ -515,7 +519,7 @@ def test_send_route_records_failed_event_on_db_error(client, monkeypatch, pushed
     ras.record_ask(db_session, order, "revision", 2, 2)
     order_id = order.id
     _login(client, "ADMIN")
-    fake = types.ModuleType("foms.api.share_bundle_send")
+    fake = types.ModuleType("foms.services.orders.share_bundle_send")
 
     def _send(order_id, *, actor_user_id, trigger, session=None):
         raise OperationalError("x", {}, Exception("db down"))
@@ -526,8 +530,9 @@ def test_send_route_records_failed_event_on_db_error(client, monkeypatch, pushed
     recorded: list[tuple] = []
     fake.send_bundle_alimtalk = _send
     fake.record_failure_after_rollback = _record
-    monkeypatch.setitem(sys.modules, "foms.api.share_bundle_send", fake)
+    monkeypatch.setattr(bundle_send, "send_bundle_alimtalk", fake.send_bundle_alimtalk)
+    monkeypatch.setattr(bundle_send, "record_failure_after_rollback", fake.record_failure_after_rollback)
     assert client.post(f"/api/regional-share/{order_id}/send", json={}).status_code == 500
     assert recorded == [(order_id, "admin_ask", "send_exception")]
-    assert ras.error_label("send_exception") != ras._ERROR_FALLBACK
-    assert ras.error_label("snapshot_too_large") != ras._ERROR_FALLBACK
+    assert ras.error_label("send_exception") != bundle_send._ERROR_FALLBACK
+    assert ras.error_label("snapshot_too_large") != bundle_send._ERROR_FALLBACK

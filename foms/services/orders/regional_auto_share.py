@@ -13,13 +13,22 @@ from __future__ import annotations
 import logging
 from typing import Any, Iterable, Mapping, Optional
 
+from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
+
+from foms.services import kakao_alimtalk as ka
 from foms.services.auth.partner_scope import is_partner_order
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.erp_permissions import _is_admin_user
 from foms.services.error_logging import log_handled_exception
+from foms.services.notifications import push_sender
+from foms.services.notifications.recipients import fan_out_new_notification
 from foms.services.orders.drawing_customer_send import drawing_round_info
 from foms.services.orders.revision import lock_order_row
-from models import Notification, Order, OrderEvent, SystemSetting
+from foms.services.orders.share_bundle_send import (
+    TRIGGERS, enqueue_auto_bundle_send, error_label, record_failure_after_rollback,
+    send_bundle_alimtalk)
+from models import DomainSideEffectOutbox, Notification, Order, OrderEvent, SystemSetting
 
 logger = logging.getLogger(__name__)
 
@@ -50,27 +59,12 @@ _ASK_MESSAGES = {
     "resend": "넘기기를 취소했다가 도면을 다시 넘겼습니다. 이미 보낸 적이 있어 지방 주문 대시보드에서 보낼지 정해 주세요.",
 }
 
-_ERROR_LABELS = {
-    "no_valid_phone": "휴대폰 번호 없음",
-    "INVALID_PHONE": "휴대폰 번호 없음",
-    "not_configured": "알림톡 설정 없음",
-    "snapshot_too_large": "계약서 내용이 너무 큼",
-    "send_exception": "보내는 중 오류",
-    "unknown_after_crash": "보내는 중 멈춤",
-}
-_ERROR_FALLBACK = "보내기 실패"
-
 
 def is_transfer_upload(value: Any) -> bool:
     """도면팀 넘기기 창이 올린 업로드인가(요청의 ``drawing_transfer_upload`` 참값)."""
     if isinstance(value, bool):
         return value
     return str(value or "").strip().lower() in _TRUTHY
-
-
-def error_label(code: Any) -> str:
-    """실패 이유 코드 → 짧은 한국어(모르는 코드는 '보내기 실패')."""
-    return _ERROR_LABELS.get(str(code or "").strip(), _ERROR_FALLBACK)
 
 
 # ── 스위치 · 대상 판정 ────────────────────────────────────────────────────
@@ -168,9 +162,6 @@ def has_open_ask(db: Any, order_id: int) -> bool:
 
 def _notify_admins(db: Any, order: Order, title: str, message: str) -> None:
     """관리자 전체에게 알림 1건 + 웹푸시(``app_expiry`` 틀). 알림 줄 실패는 올리고, 푸시 예약 실패는 기록만 한다."""
-    from foms.services.notifications.push_sender import enqueue_push_for_notification
-    from foms.services.notifications.recipients import fan_out_new_notification
-
     notification = Notification(
         order_id=int(order.id), notification_type=NOTIFICATION_TYPE, target_type="ROLE", target_role="ADMIN",
         is_urgent=False, title=title[:200], message=message,
@@ -180,7 +171,7 @@ def _notify_admins(db: Any, order: Order, title: str, message: str) -> None:
     fan_out_new_notification(db, notification)
     db.commit()
     try:
-        enqueue_push_for_notification(notification.id, db=db)
+        push_sender.enqueue_push_for_notification(notification.id, db=db)
     except Exception:  # noqa: BLE001 — 푸시 예약 실패가 알림 줄을 지우지 않는다
         log_handled_exception("regional share push enqueue")
 
@@ -296,8 +287,6 @@ def after_drawing_transfer(db: Any, order: Optional[Order]) -> None:
                 # 넘기기를 취소했다가 다시 넘긴 경우 — 이미 보낸 도면이 있으니 저절로 보내지 않고 묻는다.
                 record_ask(db, order, "resend", info.round, info.transfer_count)
                 return
-            from foms.api.share_bundle_send import enqueue_auto_bundle_send
-
             marker = current_transfer_marker(order) or info.round_at
             if enqueue_auto_bundle_send(db, order, round=info.round, transfer_count=info.transfer_count,
                                         trigger="drawing_transfer", transfer_marker=marker):
@@ -340,8 +329,6 @@ def _phone_tail(order: Any, payload: Optional[Mapping[str, Any]] = None) -> Opti
 
 
 def _is_haud(order: Any) -> bool:
-    from foms.services import kakao_alimtalk as ka
-
     sd = order.structured_data if isinstance(getattr(order, "structured_data", None), dict) else {}
     try:
         return ka.resolve_brand(sd) == "HAUD"
@@ -409,9 +396,121 @@ def build_share_status(db: Any, orders: Iterable[Any], current_user: Any) -> dic
     }
 
 
+# ── 발송 워커 처리기 ──────────────────────────────────────────────────────
+
+def _notify_failed(session, order_id: int, error_code: str) -> None:
+    """관리자에게 못 보냄을 알린다. 알림 쪽이 아직 없거나 터져도 발송 결과는 그대로 둔다."""
+    try:
+        order = session.get(Order, order_id)
+        if order is not None:
+            notify_admin_send_failed(session, order, error_code)
+    except Exception:  # noqa: BLE001 — 알림 실패가 발송 기록을 깨면 안 된다. 로그로 남긴다.
+        logger.exception("[regional-auto-share] 관리자 알림 실패 order=%s error=%s", order_id, error_code)
+
+
+def handle_regional_auto_share(row: DomainSideEffectOutbox) -> None:
+    """sidefx 워커 처리기 — ``REGIONAL_AUTO_SHARE`` 행 하나를 보낸다.
+
+    알림톡은 한 번 나가면 되돌릴 수 없으므로 발송 단계의 실패는 재시도하지 않는다(재시도가 고객에게
+    같은 알림톡을 두 번 보낼 수 있다). 실패(``ok`` False)와 예외는 모두 관리자 알림으로 알린다.
+    """
+    session = Session.object_session(row)
+    if session is None:
+        raise RuntimeError(f"outbox row {row.id} is not attached to a session")
+    payload = row.payload if isinstance(row.payload, dict) else {}
+    try:
+        order_id = int(payload["order_id"])
+    except (KeyError, TypeError, ValueError):
+        logger.warning("[regional-auto-share] order_id 없음 (id=%s) — 건너뜀", row.id)
+        return
+    trigger = str(payload.get("trigger") or "drawing_transfer")
+    if trigger not in TRIGGERS or trigger == "manual":
+        trigger = "drawing_transfer"
+    try:
+        if _guard_before_send(session, row, order_id, payload):
+            return
+        result = send_bundle_alimtalk(order_id, actor_user_id=None, trigger=trigger,
+                                      session=session, outbox_id=int(row.id))
+    except Exception:  # noqa: BLE001 — 발송 도중 예외는 재시도하지 않고 알린다(이중 발송 방지)
+        session.rollback()
+        logger.exception("[regional-auto-share] 발송 중 예외 order=%s", order_id)
+        record_failure_after_rollback(session, order_id, trigger=trigger, error="send_exception",
+                                      outbox_id=int(row.id))
+        _notify_failed(session, order_id, "send_exception")
+        return
+    if result.get("record_error") and result["ok"]:
+        logger.warning("[regional-auto-share] 보냈으나 기록 실패 order=%s — 관리자 알림 생략", order_id)
+        return
+    if not result["ok"]:
+        logger.warning("[regional-auto-share] 못 보냄 order=%s status=%s error=%s",
+                       order_id, result["status"], result["error"])
+        _notify_failed(session, order_id, str(result["error"] or "unknown"))
+
+
+def _own_events(session, order_id: int, outbox_id: int) -> list[OrderEvent]:
+    """이 아웃박스 행으로 남긴 SHARE_ALIMTALK 이벤트(주문 이벤트 수가 적어 파이썬에서 거른다)."""
+    events = (session.query(OrderEvent)
+              .filter(OrderEvent.order_id == order_id, OrderEvent.event_type == "SHARE_ALIMTALK")
+              .order_by(OrderEvent.id).all())
+    return [e for e in events if isinstance(e.payload, dict) and e.payload.get("outbox_id") == outbox_id]
+
+
+def _has_sent_bundle(session, order_id: int) -> bool:
+    events = (session.query(OrderEvent)
+              .filter(OrderEvent.order_id == order_id, OrderEvent.event_type == "SHARE_ALIMTALK").all())
+    return any(isinstance(e.payload, dict) and e.payload.get("kind") == "bundle"
+               and e.payload.get("status") == "sent" for e in events)
+
+
+def _marker_changed(order: Order, payload: dict[str, Any]) -> bool:
+    """예약할 때 적은 표지가 지금 값과 다른가. 표지 함수가 아직 없으면 확인하지 않는다."""
+    booked = payload.get("transfer_marker")
+    if booked is None:
+        return False
+    return current_transfer_marker(order) != booked
+
+
+def _guard_before_send(session, row: DomainSideEffectOutbox, order_id: int,
+                       payload: dict[str, Any]) -> bool:
+    """보내기 직전 다시 확인한다. 보내지 않고 건너뛸 일이면 ``True``.
+
+    건너뛰어도 관리자 실패 알림은 보내지 않는다. 같은 행으로 이미 나갔거나 나가던 중이면
+    고객에게 다시 보내지 않는다(나가던 중이던 것은 ``unknown_after_crash`` 실패로 바꾸고 알린다).
+    """
+    prior = _own_events(session, order_id, int(row.id))
+    if any(e.payload.get("status") == "sent" for e in prior):
+        logger.info("[regional-auto-share] 이미 보냄 row=%s — 건너뜀", row.id)
+        return True
+    stuck = [e for e in prior if e.payload.get("status") == "in_flight"]
+    if stuck:
+        for e in stuck:
+            e.payload = {**e.payload, "status": "failed", "error": "unknown_after_crash"}
+            flag_modified(e, "payload")
+        session.commit()
+        logger.error("[regional-auto-share] 발송 중 멈춘 흔적 row=%s order=%s — 다시 보내지 않음",
+                     row.id, order_id)
+        _notify_failed(session, order_id, "unknown_after_crash")
+        return True
+    if prior:  # 이 행으로 이미 실패를 남겼다 — 다시 시도하지 않는다
+        return True
+    order = session.query(Order).filter(Order.id == order_id, Order.active_filter()).one_or_none()
+    if (not is_enabled(session) or order is None
+            or not bool(getattr(order, "is_regional", False)) or is_partner_order(order)):
+        logger.info("[regional-auto-share] 대상 아님·스위치 꺼짐 order=%s — 건너뜀", order_id)
+        return True
+    if _has_sent_bundle(session, order_id):
+        logger.info("[regional-auto-share] 이미 보낸 도면+계약서 있음 order=%s — 건너뜀", order_id)
+        return True
+    if _marker_changed(order, payload):
+        logger.info("[regional-auto-share] 넘기기 표지 바뀜 order=%s — 건너뜀", order_id)
+        return True
+    return False
+
+
 __all__ = [
     "TRANSFER_UPLOAD_FIELD", "after_drawing_transfer", "after_drawing_upload", "build_share_status", "close_ask",
     "current_transfer_marker", "error_label", "has_open_ask", "is_enabled", "is_transfer_upload",
     "latest_bundle_state",
     "notify_admin_send_failed", "record_ask",
+    "handle_regional_auto_share",
 ]

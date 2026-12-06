@@ -104,8 +104,7 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     )
     from foms.services.notifications.realtime_notifications import register_realtime_socketio_handlers
     from foms.api.kakao import kakao_bp
-    from foms.api.share import share_api_bp, share_view_bp
-    from foms.api.regional_share import regional_share_bp
+    from foms.api.share import regional_share_bp, share_api_bp, share_view_bp
     from foms.api.erp_estimates import erp_estimates_bp
     from foms.api.foms_rum import foms_rum_bp
     from foms.api.foms_search import foms_search_bp

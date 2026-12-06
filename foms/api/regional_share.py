@@ -18,8 +18,10 @@ from db import get_db
 from foms.services.auth.partner_scope import is_partner_order
 from foms.services.erp_permissions import _is_admin_user
 from foms.services.orders import regional_auto_share as ras
-from foms.web.auth import log_access
+from foms.services.orders import share_bundle_send as bundle_send
 from foms.services.orders.revision import lock_order_row
+# 감사 = log_access. api → web 새 import 는 레이어 래칫이 막아 drawing_request.py 와 같은 길로 가져온다.
+from foms.api.drawing.erp_orders_drawing import log_access
 from models import Order
 
 logger = logging.getLogger(__name__)
@@ -73,25 +75,27 @@ def regional_share_send(order_id: int) -> tuple[Any, int]:
         if state == "in_flight":
             db.rollback()
             return _reply(None, "지금 보내는 중입니다. 잠시 뒤 확인해 주세요.", 409)
-        from foms.api.share_bundle_send import send_bundle_alimtalk
-
         started = True
         if asked:
             # 커밋하지 않는다 — 주문 행 잠금을 쥔 채 send 의 in_flight 커밋(또는 이른 실패 기록)과 함께 들어간다.
             # send 가 되돌리고 끝나면 닫기도 되돌아가 물음이 다시 열린 채로 남는다.
             ras.close_ask(db, order, actor_id, commit=False)
-        result = send_bundle_alimtalk(int(order.id), actor_user_id=actor_id, trigger="admin_ask", session=db)
+        result = bundle_send.send_bundle_alimtalk(int(order.id), actor_user_id=actor_id, trigger="admin_ask", session=db)
     except SQLAlchemyError:
         db.rollback()
         logger.warning("[지방 자동 보내기] 관리자 보내기 DB 오류 order=%s", order_id)
         if started:
-            from foms.api.share_bundle_send import record_failure_after_rollback
-
-            record_failure_after_rollback(db, int(order_id), trigger="admin_ask", error="send_exception")
+            bundle_send.record_failure_after_rollback(db, int(order_id), trigger="admin_ask", error="send_exception")
         return _reply(None, "저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.", 500)
     if not result.get("ok"):
         db.rollback()  # 커밋 안 된 물음 닫기가 남지 않게 한다(이미 커밋된 기록은 그대로)
     ok = bool(result.get("ok"))
+    # 누가 눌렀는지 남긴다(보낸 결과 자체는 발송 함수가 SHARE_LINK_CREATED · SHARE_ALIMTALK_SENT 로 남긴다).
+    log_access(
+        f"지방 도면 관리자 보내기 order={order_id}", actor_id,  # order 는 발송 뒤 세션에서 떨어질 수 있어 경로 값을 쓴다
+        action="REGIONAL_SHARE_SEND", target_type="order", target_id=int(order_id),
+        detail={"asked": bool(asked), "ok": ok, "status": result.get("status")},
+    )
     data = {"status": result.get("status"), "event_id": result.get("event_id")}
     if result.get("record_error"):
         data["record_error"] = result.get("record_error")
