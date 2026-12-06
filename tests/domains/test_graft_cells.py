@@ -121,8 +121,11 @@ def test_switches_off_render_exactly_like_today(world, monkeypatch):
     finally:
         monkeypatch.setattr(app.jinja_env, "loader", original)
         app.jinja_env.cache.clear()
+    # 날씨 그림의 '지금' 선은 그리는 시각을 따라 0.1 씩 움직인다 — 두 번 그리는 사이에 넘어가면
+    # 스위치와 상관없이 글자가 달라지므로 그 가로 좌표만 지우고 견준다.
+    clock = re.compile(r'(x1|x2|cx)="\d+\.\d"')
     for key in ("pc", "shell", "queue", "sheet"):
-        assert now[key] == before[key], key
+        assert clock.sub(r'=""', now[key]) == clock.sub(r'=""', before[key]), key
         assert "graft" not in now[key], key
 
 
