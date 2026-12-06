@@ -38,10 +38,12 @@ from foms.services.cs_agent.knowledge_doc import HUMAN_ONLY_MARK
 from foms.services.cs_agent.masking import MaskLeak
 from foms.services.cs_agent.memo import memo_allowed
 from foms.services.cs_agent.onto_follow import constraint_handoff
+from foms.services.cs_agent.onto_settings import schedule_on
 from foms.services.cs_agent.onto_wide import onto_lines
 from foms.services.cs_agent.order_step import OrderTurn, lookup_after, lookup_first
 from foms.services.cs_agent.photo_step import PhotoRead, note_line, read_photos, with_usage
 from foms.services.cs_agent.quote_step import QuoteStep, prepare as prepare_quote
+from foms.services.cs_agent.schedule_block import UrgentRead, read_urgent
 from foms.services.cs_agent.settings import read_settings
 from foms.services.cs_agent.turns import (
     DRAFT_OFF, LEGACY_CLAIM_AFTER, SKIP_LEARN_ONLY, claim_owner, draft_mode, mark_failed, mark_skipped, read_switch,
@@ -93,6 +95,7 @@ class DraftPass:
         self.order_turns: dict[int, OrderTurn] = {}  # 차례 줄 id → 주문 확인(:mod:`.order_step`)
         self.onto_blocks: dict[int, tuple[str, ...]] = {}  # 차례 줄 id → 걸린 물건 칸(:mod:`.onto_block`)
         self.onto_clashes: set[int] = set()  # 같이 못 함 조합을 찾은 차례 줄 id(:func:`.onto_follow.clashes` — 칸 켬일 때만)
+        self.schedule_reads: dict[int, UrgentRead] = {}  # 차례 줄 id → 출고 스케줄 칸(:mod:`.schedule_block` — 칸 켬 · 빠른 시공 말)
 
     def photos(self, row: CsAgentTurn, lines: Sequence[ChatLine]) -> Optional[PhotoRead]:
         """손님 사진 읽기(:func:`.photo_step.read_photos` — 끔 · 파일 없음이면 ``None``). 같은 차례면 앞 결과."""
@@ -133,7 +136,9 @@ class DraftPass:
     def photo_note(self, row: CsAgentTurn, quote_note: str) -> str:
         """직원 참고 줄 — 사진 줄(:func:`.photo_step.note_line`) · 주문 확인 줄 뒤에 견적 계산 줄(없으면 빈 글 — 예전 그대로)."""
         order = self.order_turns.get(row.id)
-        parts = (note_line(self.photo_reads.get(row.id)), order.note() if order is not None else "", quote_note)
+        urgent = self.schedule_reads.get(row.id)
+        parts = (note_line(self.photo_reads.get(row.id)), order.note() if order is not None else "",
+                 urgent.note if urgent is not None else "", quote_note)
         return "\n".join(part for part in parts if part)
 
     def order_first(self, row: CsAgentTurn, request: Any, lines: Sequence[ChatLine]) -> Any:
@@ -152,7 +157,24 @@ class DraftPass:
         """이 차례 주문 확인 · 걸린 물건 칸의 (검사 확정 날, 허용 글) — 없으면 빈 것."""
         order = self.order_turns.get(row.id)
         dates, allowed = (order.dates(), order.allowed()) if order is not None else ((), ())
-        return dates, (*allowed, *self.onto_blocks.get(row.id, ()))
+        urgent = self.schedule_reads.get(row.id)
+        return dates, (*allowed, *self.onto_blocks.get(row.id, ()), *(urgent.lines if urgent is not None else ()))
+
+    def with_schedule(self, row: CsAgentTurn, request: Any, lines: Sequence[ChatLine]) -> Any:
+        """출고 스케줄 칸(설계서 2026-12-06 — 관리 칸 끔이면 설정 한 번 읽기뿐, 그대로). 손님이 빠른 시공을 물은 차례만 읽어 걸린
+        물건 칸 뒤에 붙이고, 두뇌가 짚어도 되는 날을 적어 둔다(:meth:`schedule_days` — 보내기 전 검사)."""
+        if not schedule_on(read_settings(self.session, log=False)):
+            return request
+        read = read_urgent(self.session, customer_texts(lines), today=get_today_kst())
+        if read is None:
+            return request
+        self.schedule_reads[row.id] = read
+        return dataclasses.replace(request, onto_lines=(*request.onto_lines, *read.lines))
+
+    def schedule_days(self, row: CsAgentTurn) -> tuple[Any, ...]:
+        """이 차례 출고 스케줄 칸의 '여유 있는 날'(없으면 빈 것)."""
+        read = self.schedule_reads.get(row.id)
+        return read.days if read is not None else ()
 
     def with_onto(self, row: CsAgentTurn, request: Any, lines: Sequence[ChatLine]) -> Any:
         """물건 찾아 따라가기(설계서 온톨로지 5절 — 끔이면 설정 한 번 읽기뿐, 그대로). 확인된 주문 품목 이름도 찾기 재료.

@@ -55,7 +55,8 @@ from foms.services.cs_agent.send_record import (
     REWRITE_WORKING, SEND_FAILED, SEND_SENDING, SEND_SENT, SEND_UNKNOWN_STATE, chat_busy, finish_sent, mark_send_failed,
     mark_unknown, open_turn, reconcile_turn, record_answer, revert_sending, sent_case, start_sending, still_sending,
 )
-from foms.services.cs_agent.onto_settings import date_rule_from
+from foms.services.cs_agent.onto_settings import date_rule_from, schedule_on
+from foms.services.cs_agent.schedule_block import read_urgent
 from foms.services.cs_agent.settings import read_settings
 from foms.services.datetime_kst import get_today_kst
 from foms.services.cs_agent.turns import DRAFT_MEMO, STATE_POSTED, draft_mode, read_switch
@@ -173,6 +174,15 @@ def _audited(session: Any, action: str, turn_id: int, user_id: Optional[int], re
         session.rollback()
         logger.warning("[CS 보내기] 감사 원장을 못 남겼다 action=%s turn=%s", action, turn_id)
     return result
+
+
+def _schedule_days(session: Any, lines: Any) -> tuple[Any, ...]:
+    """보낼 때의 출고 스케줄 '여유 있는 날'(:mod:`.schedule_block` — 관리 칸 끔 · 빠른 시공 말 없음이면 빈 것). 초안을 쓴 뒤 자리가
+    찼으면 그 날짜는 보낼 때 다시 막힌다."""
+    if not schedule_on(read_settings(session, log=False)):
+        return ()
+    read = read_urgent(session, customer_texts(lines), today=get_today_kst())
+    return read.days if read is not None else ()
 
 
 def switch_on(session: Any) -> bool:
@@ -347,7 +357,8 @@ def _send_started(session: Any, row: Any, request: SendRequest, *, previous: Opt
     args = {"brand": row.brand, "medium": medium, "private_snippets": memo_snippets(lines),
             "allowed_numbers": (*knowledge.spoken_texts(), *quote_allowed), "same_values": knowledge.same_values(),
             "customer_texts": customer_texts(lines),
-            "rule_dates_from": date_rule_from(read_settings(session, log=False), get_today_kst())}
+            "rule_dates_from": date_rule_from(read_settings(session, log=False), get_today_kst()),
+            "schedule_dates": _schedule_days(session, lines)}
     check = check_draft(text, **args)
     kept = set(check_draft(ai_draft, **args).codes) if edited and ai_draft else set()  # AI 초안의 문제는 고쳐도 막는다
     hard = [p for p in check.problems if not edited or p.code in HARD_CODES or p.code in kept]

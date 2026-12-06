@@ -272,6 +272,7 @@ def check_draft(
     same_values: bool = False,
     customer_texts: Iterable[str] = (),
     rule_dates_from: Optional[datetime.date] = None,
+    schedule_dates: Iterable[datetime.date] = (),
 ) -> CheckResult:
     """AI 초안의 '손님께 보낼 답' 칸 보내기 전 검사(모르는 브랜드면 ``ValueError``).
 
@@ -288,6 +289,8 @@ def check_draft(
         customer_texts: 손님 글(``same_values`` 일 때만 — 치수 · 개수만 허용 목록에 더한다).
         rule_dates_from: 오늘(관리 칸 '규칙에 맞는 시공 날짜는 답하기'가 켜졌을 때만 — :mod:`.checks_dates`). 있으면 달이 적힌
             날짜 가운데 규칙에 맞는 시공 날은 확정 값이 아니어도 지난다. 없으면 예전 그대로.
+        schedule_dates: 출고 스케줄로 읽은 '여유 있는 날'(:mod:`.schedule_block` — 관리 칸이 켜지고 손님이 빠른 시공을 물은
+            차례만). 달이 적힌 그 날짜는 '가능해 보입니다' 꼴일 때만 지난다('가능합니다' 확답은 그대로 막는다).
         private_snippets: 비공개 메모(직원 내부 메모 · 이전 AI 메모의 직원 참고 칸 · 이번 초안의 직원 참고) — 마디가 섞이면 막음.
             손님 글(``customer_texts``)에도 있는 마디는 섞임으로 세지 않는다(손님이 먼저 한 말을 되받아 쓴 것 — 2026-12-05).
         example_only_words: 후보 예시에만 있고 이 상담 · 지식에는 없는 고유 낱말(R1-10, 고르는 것은 호출 쪽).
@@ -307,11 +310,12 @@ def check_draft(
     links, unlinked = split_links(body)
     codes = ["empty"] if len(squashed) < 2 else []
     ruled = rule_days(rule_dates_from) if rule_dates_from is not None else frozenset()
-    codes += pattern_codes(body, brand, allowed.dates, ruled)
+    soft = frozenset((d.year, d.month, d.day) for d in schedule_dates)
+    codes += pattern_codes(body, brand, allowed.dates, ruled, soft)
     codes += ["link_not_allowed" for host in links if not host_allowed(host, hosts)]
     if not medium or is_naver_talk(medium):
         codes += talktalk_codes(body, links, hosts)
-    codes += _number_codes(read_numbers(unlinked), allowed._replace(dates=allowed.dates | ruled),
+    codes += _number_codes(read_numbers(unlinked), allowed._replace(dates=allowed.dates | ruled | soft),
                            _account_digits(allowed_accounts), human_only_amounts)
     said = squash(normalize(" ".join(text for text in customer_texts if isinstance(text, str))))
     codes += ["private_memo_leak"] * _private_leaks(squashed, private_snippets, said)
