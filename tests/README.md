@@ -111,7 +111,7 @@ This directory is the **local authoritative entrypoint** for test taxonomy, cont
 
 **Representative WDCalculator page / settings smoke:** `tests/domains/test_wdcalculator_product_settings.py` — W7-B4 classified as **continued-use** (full script order + orchestration); not composition+primary-form-only.
 
-**SQLite compat:** `tests/domains/test_sqlite_startup_compat.py` loads `scripts/migrations/safe_schema_migration.py` via `sys.path` (strict tree — no top-level `safe_schema_migration` package).
+**SQLite compat:** `tests/domains/test_sqlite_startup_compat.py` (the old `safe_schema_migration.py` script was removed 2026-12-06).
 
 ---
 

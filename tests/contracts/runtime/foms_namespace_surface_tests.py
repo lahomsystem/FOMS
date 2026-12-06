@@ -19,8 +19,6 @@ PAC-B1+: ``test_pac_b1_*`` — post-audit correction gates per
 (chat blueprint url_for ban, ``partials/http_errors`` ban, ``templates/partials/shared/*.html`` exact allowlist).
 """
 
-import importlib
-import importlib.util
 import inspect
 import re
 from pathlib import Path
@@ -378,13 +376,6 @@ def test_order_date_sync_event_canonical_module_uses_canonical_persistence_impor
     module_source = inspect.getsource(namespaced_order_date_sync_event)
 
     assert "from foms.persistence.main.models import Order" in module_source
-
-
-def test_backfill_phase4_dates_uses_canonical_order_date_sync_imports() -> None:
-    """Backfill script should import order date helpers from the canonical namespace."""
-    backfill_source = Path("scripts/maintenance/backfill_phase4_dates.py").read_text(encoding="utf-8")
-    expected_import = "from foms.services.order_date_sync import collect_order_schedule_date_specs, sync_order_dates"
-    assert expected_import in backfill_source
 
 
 def test_namespaced_estimate_service_shim_preserves_canonical_contract() -> None:
@@ -915,19 +906,6 @@ def test_order_edit_uses_canonical_jobs_queue_import() -> None:
     import foms.web.orders.edit as order_edit
 
     assert order_edit.enqueue_geocode_order_address is namespaced_jobs_queue.enqueue_geocode_order_address
-
-
-def test_geocode_backfill_script_uses_canonical_jobs_queue_import() -> None:
-    """Geocode backfill script should resolve the canonical jobs queue module."""
-    path = _REPO_ROOT / "scripts" / "maintenance" / "geocode_backfill.py"
-    spec = importlib.util.spec_from_file_location("geocode_backfill_script", path)
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    module_source = inspect.getsource(module)
-
-    assert "from foms.services.jobs.queue import enqueue_geocode_order_address" in module_source
-    assert 'import_module("foms.services.jobs.queue").get_rq_queue()' in module_source
 
 
 def test_namespaced_channel_wam_attachments_shim_preserves_canonical_contract() -> None:
