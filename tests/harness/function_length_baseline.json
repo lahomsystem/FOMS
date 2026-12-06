@@ -117,6 +117,7 @@
     "foms/services/orders/order_text_parser.py::parse_order_text",
     "foms/services/orders/order_transition_service.py::transition_order",
     "foms/services/orders/revision.py::execute_order_mutation",
+    "foms/services/orders/share_bundle_send.py::send_bundle_alimtalk",
     "foms/services/orders/stage_override.py::apply_stage_override",
     "foms/services/orders/upload_ticket.py::complete_ticket",
     "foms/services/partners/orders.py::create_partner_order",
