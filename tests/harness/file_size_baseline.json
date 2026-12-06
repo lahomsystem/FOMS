@@ -34,8 +34,6 @@
     "foms/api/share.py",
     "foms/api/shipment/recommendations.py",
     "foms/api/wdcalculator/blueprint.py",
-    "foms/persistence/designer/models.py",
-    "foms/persistence/designer/repositories.py",
     "foms/services/as_dashboard_display.py",
     "foms/services/audit_message_display.py",
     "foms/services/channel_security.py",
