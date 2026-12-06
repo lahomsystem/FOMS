@@ -17,7 +17,6 @@ from typing import Any, Iterable, Mapping, Optional
 from foms.services import kakao_alimtalk as ka
 from foms.services.auth.partner_scope import is_partner_order
 from foms.services.datetime_kst import format_datetime_kst
-from foms.services.erp_permissions import _is_admin_user
 from foms.services.error_logging import log_handled_exception
 from foms.services.notifications import push_sender
 from foms.services.notifications.recipients import fan_out_new_notification
@@ -385,7 +384,8 @@ def build_share_status(db: Any, orders: Iterable[Any], current_user: Any) -> dic
         shares_by.setdefault(int(event.order_id), []).append(event)
     for event in asks:
         asks_by.setdefault(int(event.order_id), []).append(event)
-    is_admin = _is_admin_user(current_user)
+    # erp_permissions 는 foms.web.auth 를 불러와 SIDEFX 시작 때 순환 불러오기로 죽는다(12-06 스테이징) — 같은 판정을 여기서 한다.
+    is_admin = str(getattr(current_user, "role", "") or "").strip().upper() == "ADMIN"
     return {
         int(o.id): _status_for(o, shares_by.get(int(o.id), []), asks_by.get(int(o.id), []), is_admin)
         for o in order_list
