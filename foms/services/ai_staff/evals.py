@@ -75,7 +75,7 @@ AUDIT_SETTINGS = "AI_STAFF_EVAL_SETTINGS_SAVED"
 AUDIT_RUN = "AI_STAFF_EVAL_RUN"
 #: 지난 상담 판정 자의 판 — 2 = '이 초안을 보내도 되나'(설계서 2026-11-23-brain-learning-upgrade 4.2). 칸이 없는 옛 줄은 1
 #: ('직원 답과 같은 뜻인가' — 설계서 2026-11-22-ai-eval-meaning-judge). 3 = 판정자가 초안의 근거 지식도 본다(2026-12-05 · D331).
-JUDGE_VERSION = 3
+JUDGE_VERSION = 5
 MESSAGES: dict[str, str] = {
     "EVAL_FORBIDDEN": "찾을 수 없습니다.",
     "EVAL_SHAPE": "입력값이 올바르지 않습니다. 다시 입력해 주세요.",
