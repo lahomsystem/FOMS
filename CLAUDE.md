@@ -29,7 +29,7 @@
 
 ## 작업 방식
 - 프롬프트 맨 앞 `**A`~`**D` 는 사용자의 등급 선언이다(뜻과 절차 정본 `docs/guides/LONG_TASK_PROMPTS.md`). 코어 변경(DB/Auth/API·배포·하네스)은 Spec → 승인 → 구현. 단순 UI·타이포는 바로 코딩. 스킬은 온디맨드로만 부르고, git 관련 스킬보다 위 Git 규칙이 우선한다.
-- 모델 배정(2026-12-06 사장님): 새 창은 Opus 5.5 medium 으로 연다. 일을 받으면 손대기 전에 알맞은 시작 모델 · 노력을 한 줄로 사장님께 알린다(보통 Opus medium · 여러 파일 고치기나 원인 찾기는 Opus high · 전체 구성 · 어려운 설계는 Fable 5.2 xhigh — 바꾸는 건 사장님이 `/model`). 일꾼은 `fixer`(Sonnet) · `reviewer`(Opus) · `Explore` 중 내가 고르고 effort 도 일마다 정해 넣는다(max 는 사장님이 말할 때만, 어려운 고치기만 `model: opus` 로 올림). 동시 4명까지, Fable 일꾼 금지, 메인은 지휘만 — 전문 `docs/guides/LONG_TASK_PROMPTS.md` '큰 작업 규칙'.
+- 모델 배정(2026-12-06 사장님 "그렇게 바꾸고 운영까지"): 메인은 `opus`(별칭 — 새 모델 자동 반영) medium 으로 지휘만 한다. 전체 구성 · 어려운 설계 · 큰 계획은 내가 판단해 `planner`(Fable xhigh) 일꾼에게 맡기고, 고치기는 `fixer`(Sonnet) · 검토 · 원인은 `reviewer`(Opus) · 찾기는 `Explore`. effort 는 일마다 내가 정해 넣는다(max 는 사장님이 말할 때만). 사장님께 모델을 바꿔 달라고 하지 않는다. 동시 4명까지 — 전문 `docs/guides/LONG_TASK_PROMPTS.md` '큰 작업 규칙'.
 
 # Compact instructions
 압축 시 보존 우선순위: 작업 브랜치·HEAD SHA, 검증 명령과 마지막 결과 원문, 미해결 실패, 편집 파일 경로, 사용자 승인·결정. 탐색성 read/grep 출력은 버린다.
