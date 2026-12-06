@@ -13,11 +13,6 @@ from sqlalchemy.sql.elements import ColumnElement
 from models import Order
 
 
-def _erp_as_incomplete_filter(query):
-    """AS 미완료 탭 공통 필터."""
-    return query.filter(_erp_as_incomplete_condition())
-
-
 def _erp_as_completed_condition():
     """AS 완료 탭 공통 조건(AS-AXIS-01 — 술어는 AS 축 투영 컬럼)."""
     return and_(

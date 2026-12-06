@@ -161,15 +161,6 @@ def fetch_drawing_seed_order_ids(
     return ids
 
 
-def hydrate_drawing_orders_by_ids(orders_query: Any, order_ids: list[int]) -> list[Order]:
-    """Preserve id order; re-apply workbench scope filters (cache-hit safe)."""
-    if not order_ids:
-        return []
-    rows = orders_query.filter(Order.id.in_(order_ids)).all()
-    by_id = {int(o.id): o for o in rows}
-    return [by_id[i] for i in order_ids if i in by_id]
-
-
 # --------------------------------------------------------------------------- #
 # '생산 중' 칸(설계서 2026-11-25 §2-1 · §7, D3)
 # --------------------------------------------------------------------------- #
@@ -238,7 +229,7 @@ def production_tab_count_column(orders_query: Any, *, today: str):
 
 
 def hydrate_with_production_count(orders_query: Any, order_ids: list[int], *, today: str) -> tuple[list[Order], int]:
-    """하이드레이트(:func:`hydrate_drawing_orders_by_ids` 와 같은 결과) + '생산 중' 칸 숫자를 **한 문장**으로(캐시 밖).
+    """하이드레이트 + '생산 중' 칸 숫자를 **한 문장**으로(캐시 밖).
 
     칸 숫자는 5분 캐시(seed 블롭)에 두지 않는다 — 생산 · 시공 단계 쓰기(제작 완료 · 시공 시작 · 시공일 · [수정 시작] 등)는
     도면 캐시 갈래를 지우지 않아 숫자가 낡고 줄 수와 어긋났다(D3 검토 4). 하이드레이트 문장에 스칼라 하위 질의로 실어 요청마다 새

@@ -215,14 +215,6 @@ def _missing_required_structured_fields(structured_data: dict) -> list[str]:
     return missing
 
 
-def _get_actor_name(db: Session) -> Optional[str]:
-    user_id = session.get('user_id')
-    if not user_id:
-        return session.get('username')
-    user = db.query(User).filter(User.id == user_id).first()
-    return user.name if user and getattr(user, 'name', None) else (session.get('username') or None)
-
-
 def _normalize_construction_workers(value: Any) -> list[str]:
     if isinstance(value, list):
         raw_values = value

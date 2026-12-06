@@ -55,10 +55,6 @@ class BackfillLeaseError(BackfillRunError):
     """lease 미보유/만료/타 소유자 재획득 시도."""
 
 
-class BackfillDriftError(BackfillRunError):
-    """source fingerprint drift(호출자는 STOPPED_DRIFT 상태를 commit)."""
-
-
 @dataclass(frozen=True)
 class BatchOutcome:
     """batch write 결과. drift 정지는 예외가 아니라 상태로 보고(호출자가 commit)."""

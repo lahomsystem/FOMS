@@ -8,8 +8,8 @@ from flask_limiter.util import get_remote_address
 from foms.services.channel_identity import get_user_by_manager_id
 from foms.services.channel_security import (
     generate_wam_entry_token,  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
-    generate_wam_session_token,
-    verify_wam_entry_token,
+    generate_wam_session_token,  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
+    verify_wam_entry_token,  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
     verify_wam_session_token,
     verify_wam_short_link_token,
 )
@@ -92,12 +92,6 @@ def _wam_retired():
     return _wam_error(WAM_RETIRED_MESSAGE, 410, "wam_retired")
 
 
-def _ensure_wam_enabled():
-    if not get_wam_feature_flags().get("wam_enabled", True):
-        return _wam_error("WAM is disabled", 404, "wam_disabled")
-    return None
-
-
 def _ensure_attachments_enabled():
     if not get_wam_feature_flags().get("attachments_enabled", True):
         return _wam_error("Attachments are disabled", 404, "attachments_disabled")
@@ -137,50 +131,6 @@ def _store_wam_context(payload: dict, request_token: str = ""):
     g.wam_payload = payload
     g.wam_context = context
     return None
-
-
-def _verify_html_request_token():
-    session_token = request.cookies.get(WAM_SESSION_COOKIE)
-    entry_ticket = request.args.get("entry_ticket")
-
-    g.wam_session_token = None
-    g.wam_should_clean_redirect = False
-
-    if session_token:
-        payload = verify_wam_session_token(session_token)
-        if not payload:
-            return _wam_error("Invalid or expired session token", 401, "invalid_session_token")
-    elif entry_ticket:
-        payload = verify_wam_entry_token(entry_ticket)
-        if not payload:
-            return _wam_error("Invalid or expired entry ticket", 401, "invalid_entry_ticket")
-
-        binding_error = _apply_manager_binding(payload)
-        if binding_error:
-            return binding_error
-
-        session_token = generate_wam_session_token(
-            payload.get("manager_id") or "wam_viewer",
-            int(payload.get("order_id")),
-            scopes=payload.get("scopes"),
-            allowed_sections=payload.get("allowed_sections"),
-            attachment_scope=payload.get("attachment_scope"),
-            mapped_foms_user_id=payload.get("mapped_foms_user_id"),
-        )
-        session_payload = verify_wam_session_token(session_token)
-        if not session_payload:
-            return _wam_error("Failed to issue session ticket", 500, "session_issue_failed")
-        payload = session_payload
-        g.wam_session_token = session_token
-        g.wam_should_clean_redirect = True
-    else:
-        return _wam_error("Missing entry_ticket", 401, "missing_entry_ticket")
-
-    binding_error = _apply_manager_binding(payload)
-    if binding_error:
-        return binding_error
-
-    return _store_wam_context(payload)
 
 
 def _verify_api_request_token():
