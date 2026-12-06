@@ -24,8 +24,8 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[2]
 HOOK_REL = ".claude/hooks/ctx_gate.py"
 
-# 테스트 창 크기: 1,000 토큰. 임계 55% → 점유 550 토큰 초과 시 발동.
-TEST_WINDOW_TOKENS = "1000"
+# 시험 문턱: 550 토큰 이상이면 발동(운영 기본 15만 — 2026-12-06).
+TEST_GATE_TOKENS = "550"
 
 
 def _load_ctx_gate(module_name: str):
@@ -59,8 +59,7 @@ def _prepare(module, tmp_path: Path, monkeypatch) -> tuple[Path, list[dict], lis
     monkeypatch.setattr(module, "harness_runtime_path", lambda *p: str(runtime.joinpath(*p)))
     monkeypatch.setattr(module, "write_stdout_json", emitted.append)
     monkeypatch.setattr(module, "hook_log", lambda msg, tag="hook": logged.append(msg))
-    monkeypatch.setenv("FOMS_CTX_WINDOW_TOKENS", TEST_WINDOW_TOKENS)
-    monkeypatch.delenv("FOMS_CTX_GATE_PCT", raising=False)
+    monkeypatch.setenv("FOMS_CTX_GATE_TOKENS", TEST_GATE_TOKENS)
     return runtime, emitted, logged
 
 
@@ -257,3 +256,15 @@ def test_other_session_state_is_ignored(tmp_path: Path, monkeypatch) -> None:
     assert _run(module, {"session_id": "s1", "transcript_path": _transcript(tmp_path, 800)}) == 0
 
     assert "[CTX-GATE]" in _injected(emitted), "타 세션 쿨다운이 내 발동을 막았다"
+
+
+def test_default_gate_is_150k_tokens(tmp_path: Path, monkeypatch) -> None:
+    """환경변수가 없으면 문턱은 창 % 가 아니라 15만 토큰이다(2026-12-06 사용량 절반 설계서)."""
+    module = _load_ctx_gate("ctx_gate_default_tokens")
+    _runtime, emitted, _logged = _prepare(module, tmp_path, monkeypatch)
+    monkeypatch.delenv("FOMS_CTX_GATE_TOKENS", raising=False)
+    assert module.DEFAULT_GATE_TOKENS == 150_000
+    module._process({"session_id": "s", "transcript_path": _transcript(tmp_path, 149_999)})
+    assert emitted == []
+    module._process({"session_id": "s", "transcript_path": _transcript(tmp_path, 150_000)})
+    assert emitted and "150,000" in emitted[0]["hookSpecificOutput"]["additionalContext"]
