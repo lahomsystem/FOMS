@@ -6,11 +6,12 @@
 - 1단계(기준 세우기) 끝 — 커밋 `4f581c34e`(`ruff.toml` · `requirements-dev.txt` · 함수 길이 장치(기준선 147개) · `tools/harness/code_health.py` + 시험).
 - 2단계 끝난 묶음(전부 커밋, 아래 '묶음 기록'): 쉬는 스크립트 · 제품 import · tools/scripts/훅 import · 죽은 함수 17개 · 주소 다섯 개 · 시험 import 107곳. 남은 ruff 경고 = F841 44 · F811 1.
 - 2단계 추가 커밋: `77f992841`(Add In Program 98파일 · fragment_prerender 409줄) · `9be86d38e`(안 쓰는 변수 44 · 겹친 import 1 — ruff 경고 0) · `ba524743e`(디자이너 잔여 14파일 3,188줄 + env.py 거르개 + PG 시험 고침, 설계서 승인 12-06 "설계서대로 진행 (추천)").
-- 지금: 여기까지를 smoke 뒤 deploy 에 올리는 중(첫 push). 올린 뒤 볼 것 = CI green(PG 레인 포함) · 스테이징 배포의 마이그레이션 단계가 정상으로 끝나는지.
+- 지금(12-06 저녁): 2단계 앞 묶음 15커밋을 deploy 에 올림(`984340c7b..85d45a891`). **옮겨 붙이기(rebase)를 세 번 해서 이 원장에 적힌 커밋 SHA 는 옛 값이다(내용은 같다 — `git log --grep cleanup` 으로 찾는다).** 올린 직후 Harness CI 가 빨갰다 — 기준선을 잰 뒤 올라온 다른 창 함수 `share_bundle_send.py::send_bundle_alimtalk` 가 100줄을 넘어서. 기준선에 한 줄 넣는 수정을 따로 올림(가지 `session/code-cleanup-ratchet-fix`, 워크트리 `c:/tmp/foms-s-cleanup-fix`). 아직 못 본 것 = 85d45a891 의 FOMS CI · PG 레인(뒤 push 에 밀려 취소됨 → 뒤 커밋의 실행으로 확인) · 스테이징 배포의 마이그레이션 단계.
 - 죽은 후보 판정 목록 `scratchpad/dead54_verdict.md`(저장소 밖). '지워도 됨' 가운데 안 지운 것: designer 묶음 7건(위 설계서 몫) · `convert_addresses_batch`. '사람 판단 필요' 가운데 남은 것: 최근 두 달 안 5개(남김) · 보안 함수 3개(`place_legal_hold` · `harden_control_root` · `remove_token` — 연결이 빠진 것일 수 있어 사장님께 보고만) · `SystemBuildStep` 모델.
 - 주소 묶음이 남긴 것: `foms/services/address_learning_requests.py` 는 이제 제품에서 부르는 곳이 없다(시험 · 모델과 엮여 있어 남김 — 다음에 볼 것).
-- 아직 deploy 에 올린 것 없음. 운영(production)은 사장님이 따로 말씀하실 때만.
-- 다음: 일꾼 셋 검증 · 커밋 → `python tools/harness/code_health.py` 로 숫자 다시 재기 → 인벤토리 `*_scan.py` → smoke `&&` deploy 올리기 → CI green → CI 에 ruff 한 줄 → 시험만 쓰는 제품 코드 77개 분류 → 3단계(겹친 시험 준비 함수 176묶음).
+- 운영(production)은 사장님이 따로 말씀하실 때만.
+- 시험만 쓰던 함수 48개 지움(커밋 제목 "시험만 쓰던 제품 함수 48개 지움", 아직 안 올림). 남긴 6개(시험이 다른 동작 확인에 씀): `get_rq_worker_count` · `return_failure` · `_compute_release_id` · `fetch_production_attachment_counts` · `save_erp_shipment_settings` · `compute_team_remaining_units_for_date`. PG 시험 셋(`test_wiz_pending` · `test_item_id` · `test_upload_02`)은 로컬에서 못 돌림 → CI PG 레인. `models.py` 494 · 832 · 935줄 설명글에 지운 `read_current_*` 이름이 남음(코드 아님).
+- 다음: 기준선 수정 CI green → 이 가지를 deploy 위로 옮겨 smoke `&&` 올리기 → CI green · `check_deploy_drift.py` → 사장님께 다섯 가지 여쭘 → CI 에 ruff 한 줄 → `code_health.py` 로 숫자 다시 재기 → 3단계(겹친 시험 준비 함수 176묶음).
 - 시험만 쓰는 제품 코드 조사 끝: 판정 목록 `scratchpad/test_only_verdict.md`(509개 = 지워도 됨 55(코드 887줄 · 시험 약 810줄) · 사람 판단 필요 281 · 살아 있음 165 · 이미 판정 8). '지워도 됨' 55개는 첫 push 뒤 fixer 에게(묶음: 채널 · 생산 읽기 모델 · 주문 축 · 출고 설정 · 낱개). 사장님께 여쭐 것 다섯(작업자 명부 · 배정 33개 / REV_IF_MATCH_ENFORCED 연결 빠짐 / 7월 바로잡기 함수 184개 / 네이버 시스템 계정 함수 / 옛 채널톡 일감 정리 함수).
 - 최종 보고에 넣을 것: naver_ingest 의 pending_group_counts(세기만 하고 화면에 안 쓰던 조회) 지움 · 운영 web env `FOMS_FRAGMENT_PRERENDER_SHADOW_ENABLED` 는 이제 읽는 코드 없음.
 - `tests/postgres/test_partner_manager_pg.py` 는 시험 하나를 덜어냈는데 PG 가 없어 돌려 보지 못함(CI PG 레인에서 확인).
