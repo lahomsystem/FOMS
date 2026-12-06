@@ -30,7 +30,7 @@ from foms.services.production_change_alerts import collect_production_change_ale
 from foms.services.request_write_guard import load_write_guard_manifest
 from models import Notification, NotificationUserState, Order, OrderEvent, SecurityLog, User
 from tests.support.drawing_fix_transfer_seed import send
-from tests.support.drawing_fix_workbench_seed import day, login, make_order, make_user, people, sales_request, sd_of
+from tests.support.drawing_fix_workbench_seed import day, login, make_order, people, sales_request, sd_of
 from tests.support.production_steps_seed import mark_order_inspected
 
 FORBIDDEN = "도면 수정은 도면팀이나 관리자만 표시할 수 있어요."

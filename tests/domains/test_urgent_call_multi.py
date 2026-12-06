@@ -2,7 +2,7 @@
 import pytest
 
 from models import PartnerOrg
-from tests.domains.test_urgent_call_global import (
+from tests.domains.test_urgent_call_global import (  # noqa: F401  # _call · db 는 pytest fixture(시험 인자로만 쓰임)
     DomainSideEffectOutbox, Notification, NotificationEvent, NotificationUserState,
     Order, SecurityLog, User, WRITE_HEADERS, _call, _login, _mk_order, _mk_user, db,
 )

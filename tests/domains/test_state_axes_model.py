@@ -27,7 +27,6 @@ from foms.services.orders.state_axes import (
 )
 from foms.services.orders.state_axes_audit import (
     DISPLAY_ALIAS,
-    MULTI_AXIS,
     UNMAPPED,
     audit_order_state_axes,
     to_manual_csv,

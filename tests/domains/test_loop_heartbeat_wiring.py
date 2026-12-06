@@ -24,7 +24,6 @@ import re
 
 import pytest
 from sqlalchemy import select
-from types import SimpleNamespace
 
 from db import engine
 from foms.services import loop_heartbeat

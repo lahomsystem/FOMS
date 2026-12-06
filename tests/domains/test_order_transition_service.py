@@ -121,7 +121,7 @@ def test_normal_transition_applies_axis_version_receipt_event(db):
 def test_main_transition_keeps_flat_columns_clean(db):
     """main 전이가 두 stage 시각 사본(erp_stage_updated_at·erp_drawing_updated_at)을 같이
     쓴다 — 한쪽만 쓰면 매일 드리프트 감사가 SAFE 로 세어 운영 경보가 빨개졌다(2026-10-01)."""
-    from foms.services.orders.erp_flat_audit import CLEAN, classify_order
+    from foms.services.orders.erp_flat_audit import classify_order
 
     actor = _make_actor()
     order = _make_order("RECEIVED")

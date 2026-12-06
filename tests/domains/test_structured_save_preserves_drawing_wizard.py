@@ -21,7 +21,6 @@
 검증한다 — ``preserve_non_form_keys`` 의 일반 규칙이 미지의 서버 소유 키도 지킨다.
 """
 
-import pytest
 
 from foms.api.erp_orders_structured import _preserve_operational_structured_state
 from foms.services.orders.structured_form_projection import project_structured_form

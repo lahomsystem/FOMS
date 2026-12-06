@@ -49,7 +49,7 @@ os.environ["DESIGNER_AI_FAKE"] = "1"
 from sqlalchemy import text
 
 from app import app as flask_app
-from db import init_db, db_session, Base, engine
+from db import db_session, Base, engine
 from models import (
     AUTH_RATE_KEY_STATE_SEED_SQL,
     CHANNEL_CREATE_FLAG_SEED_SQL,

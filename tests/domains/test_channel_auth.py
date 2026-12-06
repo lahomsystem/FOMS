@@ -21,7 +21,6 @@ from __future__ import annotations
 import itertools
 import json
 
-import pytest
 
 from db import db_session
 from models import ChannelManagerLink, Order, User

@@ -10,12 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from db import db_session
 from foms.services.orders.confirmed_item_removal_guard import (
     ConfirmedItemRemovedError,
     guard_confirmed_item_removal,
 )
-from models import Order
 from tests.domains.test_drawing_confirm_partial import (
     UID_A,
     UID_B,

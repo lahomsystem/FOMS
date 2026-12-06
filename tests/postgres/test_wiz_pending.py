@@ -26,7 +26,7 @@ from sqlalchemy.orm import sessionmaker
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders import drawing_wizard_pending as store
 from foms.services.sidefx_outbox import enqueue_side_effect
-from models import DomainSideEffectOutbox, DrawingWizardPending, Order
+from models import DrawingWizardPending, Order
 
 
 def _session(pg_engine):

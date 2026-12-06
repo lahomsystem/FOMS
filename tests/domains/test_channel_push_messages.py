@@ -1,6 +1,5 @@
 from werkzeug.security import generate_password_hash
 
-from foms.api import measurement as erp_measurement
 from db import db_session
 from models import ChannelDeliveryLog, Order, User
 import foms.services.channel_policy as channel_policy

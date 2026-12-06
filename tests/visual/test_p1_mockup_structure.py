@@ -837,7 +837,6 @@ def test_p1_history_search_renders_measure_queue_card(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """검색 결과 모바일이 실측 탭과 같은 queue-card-v2(실측일)를 렌더한다."""
-    import datetime
 
     from models import Order
 

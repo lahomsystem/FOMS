@@ -9,7 +9,7 @@ panel_orders는 structured_data(64KB JSONB)를 load_only에서 제외해 light �
 from __future__ import annotations
 
 from sqlalchemy import event
-from sqlalchemy.orm import load_only, selectinload
+from sqlalchemy.orm import load_only
 from werkzeug.security import generate_password_hash
 
 from db import db_session, engine

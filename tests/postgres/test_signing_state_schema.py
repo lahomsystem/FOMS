@@ -20,7 +20,7 @@ from sqlalchemy.orm import sessionmaker
 from werkzeug.security import generate_password_hash
 
 from foms.services.datetime_kst import now_utc_naive
-from models import OpsApprovalRequest, SecurityPrincipalVersion, SecuritySigningState, User
+from models import OpsApprovalRequest, SecurityPrincipalVersion, User
 from foms.services.security import ops_control_root as root_store
 from foms.services.security.ops_approval import (
     compute_scope_sha256,

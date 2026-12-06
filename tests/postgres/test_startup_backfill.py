@@ -13,7 +13,6 @@ DSN·PG 비밀번호는 env 로만 주입한다(커밋 파일에 비번 0).
 """
 from __future__ import annotations
 
-import base64
 import datetime
 import inspect
 import json

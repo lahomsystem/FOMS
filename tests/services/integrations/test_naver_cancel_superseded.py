@@ -18,7 +18,6 @@
 
 from __future__ import annotations
 
-import pytest
 
 from db import db_session
 from foms.services.integrations.naver_commerce.fulfillment import (

@@ -12,7 +12,6 @@ from __future__ import annotations
 from contextlib import contextmanager
 from datetime import date
 
-import pytest
 from flask import template_rendered
 from werkzeug.security import generate_password_hash
 

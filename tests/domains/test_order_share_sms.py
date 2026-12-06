@@ -13,7 +13,6 @@ import foms.api.share as share_routes
 from db import db_session
 from foms.services import kakao_alimtalk as ka
 from foms.services import order_share as osvc
-from foms.services.datetime_kst import now_utc_naive
 from models import DomainSideEffectOutbox, Order, OrderEvent, SecurityLog, User
 
 _SD = {

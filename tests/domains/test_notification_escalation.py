@@ -20,7 +20,6 @@ from db import db_session
 from models import (
     Notification,
     NotificationDeliveryStatus,
-    NotificationEventType,
     NotificationRecipientSource,
     NotificationUserState,
     User,

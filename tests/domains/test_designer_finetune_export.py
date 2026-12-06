@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-import pytest
 
 ROOT = Path(__file__).parent.parent.parent
 
@@ -17,7 +16,7 @@ class TestFinetuneExportModule:
     def test_export_tool_importable(self):
         import sys; sys.path.insert(0, str(ROOT))
         from tools.designer.export_finetune_dataset import (
-            export_dataset, _strip_pii, EXPORT_TYPES
+            export_dataset, EXPORT_TYPES
         )
         assert callable(export_dataset)
         assert "all" in EXPORT_TYPES

@@ -37,7 +37,6 @@ from models import (
     ExternalOrderLink,
     Notification,
     Order,
-    OrderAssignment,
     User,
 )
 

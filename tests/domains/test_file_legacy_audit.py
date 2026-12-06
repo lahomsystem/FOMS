@@ -11,7 +11,6 @@ import io
 from types import SimpleNamespace
 from typing import Any
 
-import pytest
 
 from db import db_session
 from models import Order, OrderAttachment

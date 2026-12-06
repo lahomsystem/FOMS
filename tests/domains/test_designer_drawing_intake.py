@@ -6,7 +6,6 @@ Tests the ORM model shape, relationship, and safety contracts.
 
 from __future__ import annotations
 
-import pytest
 
 
 class TestDrawingArtifactModel:

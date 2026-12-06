@@ -6,7 +6,6 @@
 """
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 from foms.services.audit_message_display import PATH_LABELS

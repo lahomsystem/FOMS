@@ -14,7 +14,6 @@ from __future__ import annotations
 
 from datetime import date
 
-import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session

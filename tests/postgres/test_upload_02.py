@@ -44,7 +44,6 @@ from models import (
     DomainSideEffectOutbox,
     Order,
     OrderAttachment,
-    UploadDraft,
     UploadTicket,
     User,
 )

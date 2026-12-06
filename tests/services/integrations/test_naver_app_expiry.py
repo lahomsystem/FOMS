@@ -168,7 +168,6 @@ def test_expiry_alert_failure_never_rolls_back_a_successful_sweep(app, monkeypat
     from datetime import datetime
 
     from foms.services.integrations.naver_commerce.client import KST
-    from models import Order
 
     class _Stub:
         def get_last_changed_statuses(self, start, end):

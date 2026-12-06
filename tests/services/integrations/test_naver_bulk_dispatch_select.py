@@ -15,15 +15,12 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
 
 import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from foms.services.integrations.naver_commerce.bulk_dispatch import select_targets
-from foms.services.integrations.naver_commerce.constants import CHANNEL
-from foms.services.integrations.naver_commerce.mapping import group_key_text
 from models import ExternalOrderLink, Order, OrderScheduleDate
 
 from tests.services.integrations.test_naver_workbench import _collected, _uid
