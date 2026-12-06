@@ -40,7 +40,7 @@ EXPECTED_TOP_LEVEL_KEYS = {
     "excluded_dirs",
     "known_long_functions",
 }
-EXPECTED_EXCLUDED_TOP_DIRS = {"tests", "docs", "migrations", "Add In Program"}
+EXPECTED_EXCLUDED_TOP_DIRS = {"tests", "docs", "migrations"}
 EXPECTED_EXCLUDED_DIRS = {".git", "__pycache__", "node_modules", ".venv", "venv"}
 FUNC_TYPES = (ast.FunctionDef, ast.AsyncFunctionDef)
 

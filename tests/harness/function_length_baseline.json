@@ -4,8 +4,7 @@
   "excluded_top_dirs": [
     "tests",
     "docs",
-    "migrations",
-    "Add In Program"
+    "migrations"
   ],
   "excluded_dirs": [
     ".git",

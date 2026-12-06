@@ -2222,11 +2222,9 @@ def test_strict_canonical_src_overlay_directory_removed_sfc_b11d_closeout() -> N
     """SFC-B11D closeout: ambiguous root ``src/`` removed (SF3); prototype sources live under approved non-product home."""
     src_dir = _REPO_ROOT / "src"
     assert not src_dir.exists(), (
-        "root src/ must be removed; non-product TS/RN prototype is under "
-        "Add In Program/WDPlanner/legacy-mobile-prototype/"
+        "root src/ must be removed; the non-product TS/RN prototype was deleted "
+        "together with its old home folder"
     )
-    legacy = _REPO_ROOT / "Add In Program" / "WDPlanner" / "legacy-mobile-prototype"
-    assert legacy.is_dir(), "expected relocated prototype directory to exist"
 
 
 # --- SLG literal-gap closed-set gates (remediation plan §4; freeze SLG-B1) ---
