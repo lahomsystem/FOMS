@@ -10,6 +10,13 @@
 
 ---
 
+### [2026-12-06] Claude 사용량 절반 — 창 20만 · 일꾼 정의 둘 · 동시 4명 · CTX-GATE 15만 · 핫픽스 길
+- **결정**: 전역 · 저장소 `autoCompactWindow: 200000`. 일꾼 정의 `.claude/agents/fixer.md`(sonnet · medium · 15만 · maxTurns 80) · `reviewer.md`(opus · high · 메인 창 물려받음 · maxTurns 60), 찾기는 내장 Explore, 부를 때 model · effort 를 넣지 않는다, 동시 4명, Fable 일꾼 금지. 안전망 env `CLAUDE_CODE_SUBAGENT_MODEL=sonnet`, `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` 삭제. `ctx_gate.py` 문턱을 창의 55% 에서 절대 15만 토큰(`FOMS_CTX_GATE_TOKENS`)으로. 큰 작업 규칙 · 핫픽스 길(`핫픽스` = 운영 승격 요청 겸함)은 `docs/guides/LONG_TASK_PROMPTS.md`. FOMS 에서만 rea · mobbin · solapi · Gmail · 캘린더 · 드라이브 끔(로컬 설정). 파일 지도 `tools/harness/feature_map.py` · 브리프 틀 `docs/plans/briefs/_TEMPLATE.md` · AGENTS.md 맨 위 '일꾼이 알아야 할 것'.
+- **왜**: 최근 4주 API 값 환산 9,526달러(주 2,380) 중 일꾼 67% · 거의 전부 Opus, 값의 약 80% 가 창 20만 넘는 요청. 지금 판(2.1.332)은 `auto` 압축 창이 사실상 100만이라 지난 1주에도 일꾼 창 96만 6천. Sonnet 5.5 캐시 읽기가 Opus 5.5 와 같은 0.20 달러라 모델만 바꿔선 13% 안팎 — 창 묶기가 가장 큰 손.
+- **사장님 결정(글자 그대로)**: "고치기는 Sonnet (추천)" · "내 창 20만, 일꾼 15만 (추천)" · "4까지로 하자" · "평소 Opus, 어려울 때만 Fable (추천)" · 핫픽스 "운영까지 한 번에" · 최종 "승인, 바꿔".
+- **되돌리기**: 사본 `C:/tmp/claude-home-baseline-20261206/` · 로컬 태그 `token-diet-baseline` · 항목별 방법은 설계서 §3 표.
+- **키워드**: autoCompactWindow, fixer, reviewer, CLAUDE_CODE_SUBAGENT_MODEL, ctx_gate, FOMS_CTX_GATE_TOKENS, 핫픽스, feature_map, 사용량 절반 · 설계서 `docs/specs/2026-12-06-claude-token-diet_SPEC.md`
+
 ### [2026-12-02] deploy 푸시 확인 창 — 내 커밋인데 못 알아봐서 묻던 경우를 고친다(1단계)
 - **결정**: ① 원장 훅이 `git -C <폴더> commit` · `git -c 이름=값 commit` 처럼 전역 옵션이 낀 커밋도 적는다. ② 이 세션의 `revert` · merge 커밋은 만든 것으로, `cherry-pick` 은 들여온 것(`imported`)으로 적는다 — 메인 체크아웃 푸시 판정은 둘 다 이 세션 몫으로 본다. ③ 물어야 하는 결과가 나오면 `git fetch origin deploy` 를 한 번 하고 다시 센다(15초 제한, 실패하면 그대로 묻는다). ④ 세션을 열 때 커밋 번호를 이어 주는 git post-rewrite 훅이 없으면 깐다. ⑤ 확인 창 문구에 바로 칠 수 있는 명령을 적는다.
 - **왜**: PC 가드 기록 09-11 ~ 12-02 의 1,631건 가운데 850건(52%)이 이 확인 창이다("타 세션 커밋 포함" 393 · "레저 없음" 363 · "worktree 레저 밖" 94). 코드로 확인한 헛물음: 글자 "git commit" 이 붙어 있을 때만 적던 훅 · 적는 길이 없던 revert · merge · cherry-pick · 낡은 `origin/deploy` 기억 · worktree 도구를 돌린 PC 에만 깔리던 훅.

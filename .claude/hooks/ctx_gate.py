@@ -2,7 +2,7 @@
 
 stdin으로 {"session_id": ..., "transcript_path": ...} 페이로드를 받아 transcript
 JSONL 끝에서 가장 최근 assistant 항목의 `message.usage`를 읽어 **현재 창 점유**를
-구하고, 임계(기본 55%)를 넘으면 additionalContext로 "progress ledger·AI_STATUS를
+구하고, 문턱(기본 15만 토큰, 2026-12-06 — 자동 압축 20만 전에 울리게)을 넘으면 additionalContext로 "progress ledger·AI_STATUS를
 굳혀라" 지시를 주입한다.
 
 점유 = input_tokens + cache_read_input_tokens + cache_creation_input_tokens.
@@ -20,8 +20,8 @@ JSONL 끝에서 가장 최근 assistant 항목의 `message.usage`를 읽어 **�
 세므로 도구를 많이 쓴 세션은 실제의 몇 배로 뜬다. 실측 사례 = 점유 11%인 세션에
 131%를 보고.
 
-창 크기는 transcript에 없다(`message.model`은 `claude-opus-5`처럼 1M 여부를 안
-알려준다). `FOMS_CTX_WINDOW_TOKENS`로 덮어쓴다.
+문턱은 창 크기의 % 가 아니라 절대 토큰이다(2026-12-06 — 창 크기는 transcript 에 없고, 값은 창 크기가
+아니라 실린 토큰에 비례한다). `FOMS_CTX_GATE_TOKENS` 로 덮어쓴다.
 
 실패는 전부 fail-open(exit 0) + CLAUDE_HOOK_LOG 기록 — 묵시적 삼킴 금지.
 """
@@ -50,11 +50,10 @@ STATE_FILE = ".ctx_gate_state.json"
 # transcript 끝에서 이만큼만 되읽어 최신 usage를 찾는다(전체 파싱 금지 — 수 MB).
 TAIL_SCAN_BYTES = 512 * 1024
 COOLDOWN_SEC = 1800  # 발동 후 30분은 무출력(스팸 방지)
-DEFAULT_PCT = 55
-DEFAULT_WINDOW_TOKENS = 1_000_000
+DEFAULT_GATE_TOKENS = 150_000  # 2026-12-06: 창의 55%(55만)는 너무 늦었다 → 절대 토큰. FOMS_CTX_GATE_TOKENS 로 조절
 
 REMINDER = (
-    "[CTX-GATE] 컨텍스트 사용 추정 {pct}% (임계 {threshold}%). 지금이 정리 시점이다 — "
+    "[CTX-GATE] 지금 창 {used:,} 토큰 (문턱 {threshold:,}). 지금이 정리 시점이다 — "
     "생략 금지: (1) progress ledger·docs/AI_STATUS.md '진행 중' 섹션을 현재 상태로 "
     "갱신하라(완료 항목 제거·신규 항목 등재). (2) 사용자가 응답 가능한 유인 세션이면 "
     "지시형 /compact(남길 것 명시) 또는 /clear+재개를 한 줄로 권고하라. "
@@ -174,20 +173,18 @@ def _process(payload: dict) -> None:
             hook_log("transcript에 assistant usage 없음 — 게이트 스킵", tag="ctx_gate")
         return
 
-    threshold = _env_int("FOMS_CTX_GATE_PCT", DEFAULT_PCT)
-    window = _env_int("FOMS_CTX_WINDOW_TOKENS", DEFAULT_WINDOW_TOKENS)
-    if window <= 0:
-        hook_log(f"창 크기가 비정상 — 게이트 스킵: {window}", tag="ctx_gate")
+    threshold = _env_int("FOMS_CTX_GATE_TOKENS", DEFAULT_GATE_TOKENS)
+    if threshold <= 0:
+        hook_log(f"문턱이 비정상 — 게이트 스킵: {threshold}", tag="ctx_gate")
         return
-    pct = used / window * 100.0
-    if pct < threshold:
+    if used < threshold:
         return
 
     write_stdout_json(
         {
             "hookSpecificOutput": {
                 "hookEventName": "UserPromptSubmit",
-                "additionalContext": REMINDER.format(pct=int(pct), threshold=threshold),
+                "additionalContext": REMINDER.format(used=used, threshold=threshold),
             }
         }
     )
