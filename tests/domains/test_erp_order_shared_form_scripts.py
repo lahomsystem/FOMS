@@ -994,22 +994,22 @@ def test_shared_erp_order_js_sends_if_match_and_preserves_input_on_conflict() ->
     save_end = text.index("document.addEventListener('DOMContentLoaded', function () {", save_start)
     save_block = text[save_start:save_end]
 
-    # (1) If-Match 전송 + 토큰 가드 + force 재시도에서는 생략.
+    # (1) If-Match 전송 + 토큰 가드 + 덮어쓰기 재시도는 서버 최신 번호를 싣는다.
     assert "const saveHeaders = { 'Content-Type': 'application/json' };" in save_block
-    assert (
-        "if (opts.force !== true && typeof window.__erpLastMutationVersion === 'number') {"
-        in save_block
-    )
-    assert "saveHeaders['If-Match'] = String(window.__erpLastMutationVersion);" in save_block
+    assert "typeof opts.overwriteVersion === 'number'" in save_block
+    assert "if (typeof sendVersion === 'number') {" in save_block
+    assert "saveHeaders['If-Match'] = String(sendVersion);" in save_block
     assert "headers: saveHeaders," in save_block
 
-    # (2) 409 분기 + 덮어쓰기 재시도는 1회(force 호출에서는 재진입하지 않는다).
-    assert "if (res.status === 409 && opts.force !== true) {" in save_block
+    # (2) 409 · 428 분기: 최신 번호(응답 current → 없으면 GET)를 받아 묻고, 고르면 그 번호로 다시 보낸다.
+    assert "if (res.status === 409 || res.status === 428) {" in save_block
+    assert "data.current.mutation_version" in save_block
     assert "다른 사용자가 이 주문을 먼저 수정했습니다." in save_block
-    assert "return await erpSaveStructuredOnce({ ...opts, force: true });" in save_block
+    assert "다른 사용자가 이 주문을 먼저 수정했을 수 있습니다." in save_block
+    assert "return await erpSaveStructuredOnce({ ...opts, overwriteVersion: latestVersion });" in save_block
 
     # (3) 409 분기 안에서는 폼을 절대 재조회하지 않는다(입력 보존 계약).
-    conflict_start = save_block.index("if (res.status === 409 && opts.force !== true) {")
+    conflict_start = save_block.index("if (res.status === 409 || res.status === 428) {")
     conflict_end = save_block.index("if (!data.success) {", conflict_start)
     conflict_block = save_block[conflict_start:conflict_end]
     assert "erpLoadStructured" not in conflict_block
