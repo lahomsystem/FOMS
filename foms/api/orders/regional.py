@@ -134,10 +134,6 @@ def _order_or_404(db: Session, order_id: Any) -> Tuple[Optional[Order], Optional
     return order, None
 
 
-def _order_type_label(order: Order) -> str:
-    return "자가실측" if getattr(order, "is_self_measurement", False) else "지방 주문"
-
-
 def update_regional_status_response():
     """6종 체크리스트 불리언 1개를 typed·REV-00 로 저장한다."""
     err = _authorize()

@@ -290,7 +290,6 @@ def test_scanner_marks_function_that_registers():
         (r["path"], r["func"])
         for r in records if r["signal"] == scan_mod.SIGNAL_MARKED
     }
-    assert ("foms/web/orders/trash.py", "reset_order_ids") in marked
     assert ("foms/services/orders/delete_retention.py", "_hard_delete") in marked
 
 

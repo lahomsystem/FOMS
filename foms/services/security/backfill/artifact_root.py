@@ -96,11 +96,3 @@ def resolve_artifact_root(require_acl: bool = True) -> Path:
             "(inheritance must be off and broad principals removed)."
         )
     return root.resolve()
-
-
-def logical_artifact_dir(root: Path, report_baseline_sha: str, domain: str) -> Path:
-    """``<root>/<report-baseline-sha>/<domain>`` 논리 artifact dir 경로(§7.3 line 1251).
-
-    경로 조립만 한다(생성/검증은 호출자). ``domain`` 은 packet 정의 literal 이다.
-    """
-    return root / report_baseline_sha / domain

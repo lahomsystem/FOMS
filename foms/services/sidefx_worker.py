@@ -187,11 +187,6 @@ def register_handler(effect_type: str, handler: Handler, *, replace: bool = Fals
     _HANDLERS[effect_type] = handler
 
 
-def get_handler(effect_type: str) -> Optional[Handler]:
-    """등록된 handler 를 반환한다(없으면 None)."""
-    return _HANDLERS.get(effect_type)
-
-
 def clear_handlers() -> None:
     """registry 를 비운다(테스트 격리용)."""
     _HANDLERS.clear()

@@ -191,7 +191,7 @@ def order_spec_units(
 ) -> float:
     """선택 날짜 기준 가시 품목의 W/300 자수 합.
 
-    날짜 인자를 모두 생략하면 전 품목 합(기존 `_get_order_spec_units`와 동일 값).
+    날짜 인자를 모두 생략하면 전 품목 합(`order_spec_units` 와 동일 값).
 
     Args:
         order: Order ORM 객체.
@@ -230,7 +230,3 @@ def visible_spec_units(order: Any) -> float:
         items = drop_cancelled((order.structured_data or {}).get('items') or [])
     return sum(item_spec_w300_value(it) for it in items if isinstance(it, dict))
 
-
-def _get_order_spec_units(order):
-    """(하위호환) 날짜 문맥이 없는 호출부용 전 품목 자수 합. `order_spec_units` 위임."""
-    return order_spec_units(order)

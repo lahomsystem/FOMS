@@ -593,10 +593,6 @@ class StorageAdapter:
             return "video"
         return "file"
 
-    def _get_file_type(self, filename):
-        """Deprecated: use get_file_type(). Kept for backward compatibility."""
-        return self.get_file_type(filename)
-
     def _get_content_type(self, filename):
         """파일 확장자로 Content-Type 결정"""
         ext = filename.rsplit(".", 1)[1].lower() if "." in filename else ""

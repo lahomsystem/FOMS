@@ -483,15 +483,6 @@ def _item_snapshot(item: Any) -> Dict[str, str]:
     return out
 
 
-def _items_fingerprint(sd: dict) -> str:
-    """items(+spec_rows) 비교용 fingerprint."""
-    items = (sd or {}).get("items") or []
-    rows = [_item_snapshot(it) for it in items] if isinstance(items, list) else []
-    spec_rows = (sd or {}).get("spec_rows")
-    payload = {"items": rows, "spec_rows": spec_rows}
-    return json.dumps(payload, ensure_ascii=False, sort_keys=True, default=str)
-
-
 def _append_item_field_changes(
     changes: List[Dict[str, str]],
     old_sd: dict,
@@ -578,27 +569,6 @@ def _append_item_field_changes(
             format_spec_rows_display(old_spec) or "(없음)",
             format_spec_rows_display(new_spec) or "(없음)",
         )
-
-
-def _flag_note(sd: dict) -> str:
-    """특이사항/비고 계열 플래그·notes 객체 텍스트."""
-    parts = []
-    flags = (sd or {}).get("flags") if isinstance((sd or {}).get("flags"), dict) else {}
-    for key in ("special_notes", "special_note", "memo", "remark", "notes"):
-        val = _norm_scalar(flags.get(key))
-        if val:
-            parts.append(val)
-    notes_obj = (sd or {}).get("notes") if isinstance((sd or {}).get("notes"), dict) else {}
-    for key in ("address_note", "measurement_note", "memo", "special", "remark", "text"):
-        val = _norm_scalar(notes_obj.get(key))
-        if val:
-            parts.append(val)
-    meas = (sd or {}).get("measurement") if isinstance((sd or {}).get("measurement"), dict) else {}
-    for key in ("note", "notes", "memo"):
-        val = _norm_scalar(meas.get(key))
-        if val:
-            parts.append(val)
-    return " | ".join(parts)
 
 
 def _add_change(

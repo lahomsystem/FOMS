@@ -49,14 +49,6 @@ def shell_marker_args(req: Request) -> dict[str, str]:
     return {enc.ERP_SHELL_FRAGMENT_QUERY_PARAM: mode} if mode else {}
 
 
-def wants_erp_tab_fragment(req: Request) -> bool:
-    """Backward-compatible name: any shell body mode (fragment/critical/heavy).
-
-    Deprecated alias for :func:`wants_erp_shell_tab_body`.
-    """
-    return wants_erp_shell_tab_body(req)
-
-
 def apply_erp_shell_fragment_headers(
     response: Response, req: Request, etag_ignore: re.Pattern[bytes] | None = None
 ) -> None:

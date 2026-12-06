@@ -18,12 +18,11 @@ import logging
 import uuid
 
 from flask import Blueprint, flash, make_response, redirect, render_template, request, session, url_for
-from sqlalchemy import String, text
+from sqlalchemy import String
 from sqlalchemy import inspect as sa_inspect
 
 from foms.web.auth import get_user_by_id, log_access, login_required, role_required
 from db import get_db
-from foms.services.common.table_version_counter import mark_tables_dirty
 from foms.services.erp_display import _ensure_dict, apply_erp_display_fields
 from foms.services.erp_order_flags import is_erp_order_record
 from foms.services.order_display_utils import format_options_for_display
@@ -129,70 +128,6 @@ def _build_trash_display_orders(orders):
 
         display_orders.append(order_display)
     return display_orders
-
-
-def reset_order_ids(db):
-    """주문 ID를 1부터 연속적으로 재정렬합니다."""
-    try:
-        db.execute(text("CREATE TEMPORARY TABLE temp_order_mapping (old_id INT, new_id INT)"))
-        batch_size = 500
-        offset = 0
-        new_id = 0
-        while True:
-            orders = (
-                db.query(Order)
-                .filter(Order.active_filter())
-                .order_by(Order.id)
-                .offset(offset)
-                .limit(batch_size)
-                .all()
-            )
-            if not orders:
-                break
-            for order in orders:
-                new_id += 1
-                if order.id != new_id:
-                    db.execute(
-                        text("INSERT INTO temp_order_mapping (old_id, new_id) VALUES (:old_id, :new_id)"),
-                        {"old_id": order.id, "new_id": new_id},
-                    )
-            offset += batch_size
-        mapping_exists = db.execute(text("SELECT COUNT(*) FROM temp_order_mapping")).scalar() > 0
-        max_id = new_id
-        if mapping_exists:
-            # HB-S1: raw UPDATE 라 ORM 세션 훅이 못 본다. 주문 id 전면 재번호는 모든
-            # 화면의 본문을 바꾸므로 커밋 시점 카운터 증가 대상으로 직접 등재한다.
-            mark_tables_dirty(db, "orders")
-            db.execute(
-                text(
-                    """
-                UPDATE orders
-                SET id = (SELECT new_id FROM temp_order_mapping WHERE temp_order_mapping.old_id = orders.id)
-                WHERE id IN (SELECT old_id FROM temp_order_mapping)
-            """
-                )
-            )
-        try:
-            seq_query = "SELECT pg_get_serial_sequence('orders', 'id')"
-            seq_name = db.execute(text(seq_query)).scalar()
-            if seq_name:
-                db.execute(text(f"ALTER SEQUENCE {seq_name} RESTART WITH {max_id + 1}"))
-            else:
-                db.execute(text(f"ALTER SEQUENCE orders_id_seq RESTART WITH {max_id + 1}"))
-        except Exception:
-            try:
-                db.execute(text(f"ALTER SEQUENCE orders_id_seq RESTART WITH {max_id + 1}"))
-            except Exception:
-                pass  # failopen: intentional: 시퀀스 리셋 재시도 실패 무시 (best-effort)
-        db.commit()
-        db.execute(text("DROP TABLE IF EXISTS temp_order_mapping"))
-    except Exception as exc:
-        db.rollback()
-        try:
-            db.execute(text("DROP TABLE IF EXISTS temp_order_mapping"))
-        except Exception:
-            pass  # failopen: intentional: 임시테이블 정리 best-effort; 이후 원예외 재발생
-        raise exc
 
 
 def _invalidate_dashboard_caches_after_delete(reason: str) -> None:

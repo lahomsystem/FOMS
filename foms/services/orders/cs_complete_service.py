@@ -133,20 +133,6 @@ def cs_gate_code(order: Order, sd: dict[str, Any]) -> Optional[tuple]:
     return None
 
 
-def _cs_quest_block(sd: dict[str, Any]):
-    """CS stage quest 가 존재하고 미완이면 409 QUEST_INCOMPLETE, 아니면 None."""
-    missing = _cs_quest_missing_teams(sd)
-    if missing is None:
-        return None
-    return (
-        jsonify({
-            "success": False, "code": "QUEST_INCOMPLETE",
-            "message": _GATE_MESSAGES["QUEST_INCOMPLETE"], "missing_teams": missing,
-        }),
-        409,
-    )
-
-
 def _cs_gate_block(order: Order, sd: dict[str, Any]):
     """CS 완료 하드 게이트 — quest·hold·AS 순서로 판정(미충족 시 409, 아니면 None)."""
     hit = cs_gate_code(order, sd)
