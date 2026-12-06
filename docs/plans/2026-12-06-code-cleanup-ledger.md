@@ -6,7 +6,7 @@
 - 1단계(기준 세우기) 끝 — 커밋 `4f581c34e`(`ruff.toml` · `requirements-dev.txt` · 함수 길이 장치(기준선 147개) · `tools/harness/code_health.py` + 시험).
 - 2단계 끝난 묶음(전부 커밋, 아래 '묶음 기록'): 쉬는 스크립트 · 제품 import · tools/scripts/훅 import · 죽은 함수 17개 · 주소 다섯 개 · 시험 import 107곳. 남은 ruff 경고 = F841 44 · F811 1.
 - 지금 일꾼 셋이 도는 중(커밋 전): `Add In Program` 통째 지우기 / `fragment_prerender.py` 파일째 지우기 / 안 쓰는 변수(F841) · F811.
-- 디자이너 잔여 정리는 설계서 `docs/specs/2026-12-06-designer-leftover-cleanup_SPEC.md` **승인 기다림**(코드만 뺌 · DB 표 그대로 · `migrations/env.py` 에 designer_ 표 거르개). 승인 전에는 `foms/persistence/designer` · `tools/designer` · 디자이너 시험을 건드리지 않는다.
+- 디자이너 잔여 정리는 설계서 `docs/specs/2026-12-06-designer-leftover-cleanup_SPEC.md` **승인됨**(12-06 네 번째 창 "설계서대로 진행 (추천)" — 코드만 뺌 · DB 표 그대로 · `migrations/env.py` 에 designer_ 표 거르개). 구현은 지금 도는 일꾼 셋을 커밋한 뒤에 보낸다(같은 기준선 파일을 건드려 겹친다).
 - 죽은 후보 판정 목록 `scratchpad/dead54_verdict.md`(저장소 밖). '지워도 됨' 가운데 안 지운 것: designer 묶음 7건(위 설계서 몫) · `convert_addresses_batch`. '사람 판단 필요' 가운데 남은 것: 최근 두 달 안 5개(남김) · 보안 함수 3개(`place_legal_hold` · `harden_control_root` · `remove_token` — 연결이 빠진 것일 수 있어 사장님께 보고만) · `SystemBuildStep` 모델.
 - 주소 묶음이 남긴 것: `foms/services/address_learning_requests.py` 는 이제 제품에서 부르는 곳이 없다(시험 · 모델과 엮여 있어 남김 — 다음에 볼 것).
 - 아직 deploy 에 올린 것 없음. 운영(production)은 사장님이 따로 말씀하실 때만.
@@ -23,6 +23,8 @@
 - (세 번째 창) `Add In Program` 세 묶음: "셋 다 지우기 (추천)"
 - (세 번째 창) FOMS 안 디자이너 잔여(표 연결 `foms/persistence/designer` 1,523줄 · `tools/designer` 4개 945줄 · 시험): "표 연결까지 정리" — 선택지 설명 그대로 '따로 설계서를 써서 보여 드린 뒤에' 한다. DB 자료는 건드리지 않는다. `migrations/env.py` 68줄이 이 모델을 불러온다(migrations 는 손대지 않기로 한 것과 부딪힘 — 설계서에서 다룸).
 - (세 번째 창) `fragment_prerender.py`: "파일째 지우기 (추천)" — 딸린 시험 `test_graft_cells.py` 474줄쯤 · `test_ptc_physical_exactness.py` 113줄쯤 같이.
+
+- (네 번째 창) 디자이너 잔여 설계서: "설계서대로 진행 (추천)"
 
 ## 총괄이 덧붙여 정한 것 (사장님 답이 아님 — 틀리면 되돌린다)
 
