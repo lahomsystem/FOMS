@@ -5,7 +5,9 @@
 - 워크트리 `c:/tmp/foms-s-token-diet` · 가지 `session/token-diet`(바탕 origin/deploy `37540d438`) · 메인 체크아웃 기준 `cd72d3688`(로컬 태그 `token-diet-baseline`). 사본 `C:/tmp/claude-home-baseline-20261206/`(+ `dot-claude.json` · `project-claude/settings.local.json`).
 - 설계서 승인됨(12-06 "승인, 바꿔"). 적용함: 전역 `autoCompactWindow` 200000 · `~/.claude.json` FOMS 두 경로 `disabledMcpServers`(rea · mobbin · claude.ai Gmail · Google Calendar · Google Drive) · 메인 체크아웃 `.claude/settings.local.json` `disabledMcpjsonServers: [solapi]` · 메모리 `feedback_advisor_worker_split.md` 갱신 + `project_token_diet_2026_12.md` 새로.
 - 워크트리에서 고침(아직 커밋 전): `.claude/settings.json`(autoCompactWindow · env) · `.claude/agents/fixer.md` · `reviewer.md` · `.claude/hooks/ctx_gate.py` + 시험 · `CLAUDE.md` 두 줄 · `AGENTS.md` 일꾼 절 · `LONG_TASK_PROMPTS.md` ⑤ 핫픽스 · 큰 작업 규칙 · `tools/harness/feature_map.py` + 시험 · `docs/plans/briefs/_TEMPLATE.md` · `DECISIONS.md` · `AI_STATUS.md`(상단 정확히 4,000자) · 설계서 · 원장. 닿는 시험 91개 파일 1,966 통과.
-- 다음: 커밋 → (사장님이 말하면) deploy push → 메인 체크아웃 ff(훅 · 일꾼 정의는 메인 체크아웃 파일로 돈다) → 단계 5 확인(`fixer` 작은 실제 일 하나, 새 창 `/autocompact` 숫자) → 이 작업 값 재기.
+- 커밋 `7447a297f`(가지 `session/token-diet`, 아직 push 안 함). 이 작업 값(12-06 첫 창 끝): 메인 6.92달러 · 조언 일꾼(Fable xhigh 2회) 2.55달러 = 9.47달러. 첫 창은 전역 20만을 바꾸기 전에 열려 257,350 까지 갔다 — 설정은 열린 창에 바로 먹지 않는다(새 창에서 확인).
+- 다음(새 창): ① 사장님이 말하면 `pre_push_smoke.ps1 && git push origin HEAD:deploy`(워크트리에서) → CI 초록 ② 메인 체크아웃 `git pull --ff-only origin deploy`(훅 · 일꾼 정의 · 저장소 설정은 메인 체크아웃 파일로 돈다) ③ 단계 5: `fixer` 로 작은 실제 일 하나 → `usage_scan5.py <파일> <세션 id>` 로 모델 sonnet · 첫 창 · 최대 창 ≤ 15만 확인, 새 창에서 `/autocompact` 숫자 200000 확인 ④ 이 작업 전체 값 재서 보고 ⑤ 사용량 화면(사장님이 Aside 에 로그인해 두면) 주간 % 읽어 "1% = 몇 달러" 다시 구하기.
+- 새 창 첫 말(복붙): `**B 사용량 절반 이어서 — docs/plans/2026-12-06-claude-token-diet-ledger.md '지금 상태'만 읽고 '다음(새 창)'부터 해. 워크트리 c:/tmp/foms-s-token-diet.`
 
 ## 결정 (사장님 말 그대로)
 
