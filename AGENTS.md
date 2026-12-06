@@ -2,6 +2,16 @@
 
 Claude Code 세션이 루트 `CLAUDE.md` 다음으로 읽는 절차 문서다. `CLAUDE.md` 는 늘 읽히는 사실 · 취향만 담고, 절차 전문은 여기에 둔다. 문서의 예시 명령은 따로 적지 않으면 PowerShell 5.x 기준이다.
 
+## 일꾼이 알아야 할 것 (일꾼은 이 절만 읽고, 나머지는 브리프가 가리킬 때만 그 절을 찾아 읽는다)
+
+- 할 일은 브리프 한 장이 전부다. 설계서 · 원장을 통째로 읽지 않는다 — 브리프가 가리킨 절 · 줄 범위만 읽는다. 파일 위치는 브리프에 붙은 파일 지도(`python tools/harness/feature_map.py <기능>`)를 먼저 본다.
+- 서로 기대지 않는 읽기 · 찾기는 한 요청에 묶어 부른다. 큰 파일은 `offset`/`limit` 이나 `grep -n` 으로 필요한 곳만 읽는다. 셸로 `cat` 통째 읽기는 하지 않는다.
+- 근본 원인만 고친다(아래 '문제 수정 정책'). 브리프 밖 파일은 고치지 않고 보고에 적는다.
+- 코딩 규약: structured_data(JSONB)는 `copy.deepcopy` → 수정 → 재대입 → `flag_modified(order, 'structured_data')` → commit. API 응답 `{'success', 'data', 'error'}`. jQuery 금지, 인라인 스타일 금지(`static/css/foundation/erp-pro.css`), Jinja→JS 는 `data-*` + `safeJsonParse`.
+- 시험은 바꾼 파일에 닿는 것만 돌린다. 전체 시험(`pre_push_smoke.ps1`) · 5분 넘는 명령 · push · 커밋 메시지 정하기는 총괄 몫이다. 종료 코드는 파이프 뒤에서 읽지 않는다.
+- 한글로 내보내는 글은 한국 원어민의 평소 말로 쓴다. 한자 · 번역 투 금지.
+- 끝나면 20줄 안으로만 보고: 바꾼 파일 · 돌린 시험과 결과 원문 한 줄 · 남은 일 · 확인 못 한 것.
+
 ---
 
 ## 하네스 정책 단일 기준
