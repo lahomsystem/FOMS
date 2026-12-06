@@ -12,6 +12,7 @@ import time
 from datetime import date, timedelta
 from sqlalchemy import String, cast, or_, and_, func
 
+from foms.services.orders import regional_auto_share
 from foms.services.common.ept_b7_profile import apply_ept_b7_render_headers, phase
 from foms.services.common.address_region import address_region
 from foms.services.common.erp_mine_filter import erp_mine_only_from_request
@@ -860,11 +861,9 @@ def regional_dashboard():
 
     # 도면·계약서 보냄 표시(지방 주문 자동 발송). 표시 실패가 대시보드를 막지 않게 빈 사전으로 둔다.
     try:
-        from foms.services.orders.regional_auto_share import build_share_status
-
         # 배지 줄을 실제로 그리는 구역(진행 중 · 상차 예정 · 설치 예정)만 넘긴다 — 완료 주문 이벤트는 읽지 않는다.
         share_orders = list({o.id: o for o in (*pending_orders, *shipping_alerts, *scheduled_orders)}.values())
-        share_status = build_share_status(db, share_orders, current_user) or {}
+        share_status = regional_auto_share.build_share_status(db, share_orders, current_user) or {}
     except Exception:
         logger.warning("지방 대시보드 보냄 표시 계산 실패", exc_info=True)
         share_status = {}

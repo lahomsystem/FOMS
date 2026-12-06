@@ -41,6 +41,7 @@ from foms.services.erp_policy import (
 )
 from foms.services.orders.confirm_drawing_gate import effective_drawing_status
 from foms.services.orders.drawing_gate_followups import invalidate_after_drawing_transfer
+from foms.services.orders import regional_auto_share as regional_share_svc
 from foms.services.orders.team_labels import team_label
 from foms.services.drawing_confirm_cleanup import finalize_drawing_files_on_confirm
 from foms.services.orders.as_drawing import is_as_drawing_stage
@@ -547,9 +548,7 @@ def perform_drawing_transfer(
         invalidate_dashboard_families(DASHBOARD_FAMILY_PRODUCTION, DASHBOARD_FAMILY_CONSTRUCTION)
     invalidate_after_drawing_transfer()  # 2a-2: 첨부 개수·생산/시공 패널도 같은 답
     notify_partner_drawing_ready(db, order)  # 협력사 주문이면 협력사 직원에게 "도면이 올라왔습니다"(웹 푸시)
-    from foms.services.orders.regional_auto_share import after_drawing_transfer
-
-    after_drawing_transfer(db, order)  # 지방 주문: 처음 도면은 고객에게 자동 발송 예약, 아니면 관리자에게 물음(예외는 삼킴)
+    regional_share_svc.after_drawing_transfer(db, order)  # 지방 주문: 처음 도면은 고객에게 자동 발송 예약, 아니면 관리자에게 물음(예외는 삼킴)
     # 목록 작은 그림(320px)을 워커에 미리 예약 — 커밋 뒤라 실패해도 전달은 그대로다(큐 함수는 예외를 올리지 않고
     # 큐가 없으면 조용히 건너뛴다. 못 만들면 목록이 처음 본 순간 다시 예약한다). SPEC 2026-11-19 §3-2.
     try:

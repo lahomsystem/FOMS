@@ -9,6 +9,7 @@ import datetime
 import os
 from typing import Any, Optional
 
+from foms.services.orders.regional_auto_share import TRANSFER_UPLOAD_FIELD, after_drawing_upload, is_transfer_upload
 from foms.services.orders.as_drawing import drawing_starter_may_upload_as_photo
 from foms.services.error_logging import log_handled_exception
 
@@ -492,12 +493,6 @@ def api_order_attachments_upload(order_id):
         emit_attachment_event(db, attachment, ATTACHMENT_ADDED)
         db.commit()
         if category == "drawing":
-            from foms.services.orders.regional_auto_share import (
-                TRANSFER_UPLOAD_FIELD,
-                after_drawing_upload,
-                is_transfer_upload,
-            )
-
             # 도면팀 넘기기 창 업로드는 표지로 걸러 낸다. 직접 올린 도면만 관리자에게 묻는다(예외는 삼킴).
             if not is_transfer_upload(request.form.get(TRANSFER_UPLOAD_FIELD)):
                 after_drawing_upload(db, order, [attachment.id])

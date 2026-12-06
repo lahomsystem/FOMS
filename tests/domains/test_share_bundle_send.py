@@ -7,7 +7,8 @@ import datetime
 import pytest
 
 from db import db_session
-from foms.api import share_bundle_send as bundle
+from foms.services.orders import regional_auto_share as ras
+from foms.services.orders import share_bundle_send as bundle
 from foms.services import kakao_alimtalk as ka
 from models import (DomainSideEffectOutbox, Order, OrderEvent, OrderShareToken)
 
@@ -44,7 +45,6 @@ def db(app):
 @pytest.fixture(autouse=True)
 def _current_marker_m1(monkeypatch):
     """시험 주문엔 넘김 이력이 없다 — 지금 넘기기 표지를 예약 기본값 'm1' 로 맞춘다(바뀜 시험은 따로 덮어쓴다)."""
-    from foms.services.orders import regional_auto_share as ras
     monkeypatch.setattr(ras, 'current_transfer_marker', lambda o: 'm1')
 
 
@@ -162,19 +162,14 @@ def test_worker_handler_sends_and_notifies_on_failure(db, ata_stub, monkeypatch)
     db_session.commit()
     row = (db_session.query(DomainSideEffectOutbox)
            .filter(DomainSideEffectOutbox.effect_type == bundle.AUTO_EFFECT_TYPE).one())
-    bundle.handle_regional_auto_share(row)
+    ras.handle_regional_auto_share(row)
     assert len(ata_stub) == 1
     assert _events(order.id)[0].payload['auto'] == {'trigger': 'drawing_transfer'}
 
     # 실패(번호 없음)면 관리자 알림 함수가 오류 코드와 함께 불린다 — 재시도용 예외는 올리지 않는다.
-    import sys
-    import types
     seen = []
-    fake = types.ModuleType('foms.services.orders.regional_auto_share')
-    fake.notify_admin_send_failed = lambda s, o, code: seen.append((o.id, code))
-    fake.is_enabled = lambda s: True
-    fake.error_label = lambda c: '라벨-' + str(c)
-    monkeypatch.setitem(sys.modules, 'foms.services.orders.regional_auto_share', fake)
+    monkeypatch.setattr(ras, 'notify_admin_send_failed', lambda s, o, code: seen.append((o.id, code)))
+    monkeypatch.setattr(ras, 'is_enabled', lambda s: True)
     no_phone = _mk_order(structured_data={'parties': {'customer': {'name': '무번호'}}}, phone='',
                          is_regional=True)
     bundle.enqueue_auto_bundle_send(db_session, no_phone, round=1, transfer_count=1,
@@ -183,7 +178,7 @@ def test_worker_handler_sends_and_notifies_on_failure(db, ata_stub, monkeypatch)
     row2 = (db_session.query(DomainSideEffectOutbox)
             .filter(DomainSideEffectOutbox.effect_type == bundle.AUTO_EFFECT_TYPE,
                     DomainSideEffectOutbox.dedupe_key == f'regional_auto_share:{no_phone.id}:r1:m1').one())
-    bundle.handle_regional_auto_share(row2)
+    ras.handle_regional_auto_share(row2)
     assert seen == [(no_phone.id, 'no_valid_phone')]
     # 번호가 없어도 자동 발송이면 실패 이벤트가 남아 대시보드에 빨간 배지가 뜬다(결함 3).
     ev = _events(no_phone.id)
@@ -194,7 +189,6 @@ def test_worker_handler_sends_and_notifies_on_failure(db, ata_stub, monkeypatch)
 
 def _switch_on():
     from models import SystemSetting
-    from foms.services.orders import regional_auto_share as ras
     db_session.merge(SystemSetting(setting_key=ras.SETTING_KEY, setting_value={'enabled': True}))
     db_session.commit()
 
@@ -210,7 +204,6 @@ def _book(order, marker='m1', trigger='drawing_transfer'):
 
 @pytest.fixture
 def notified(monkeypatch):
-    from foms.services.orders import regional_auto_share as ras
     seen = []
     monkeypatch.setattr(ras, 'notify_admin_send_failed', lambda s, o, code: seen.append(code))
     return seen
@@ -237,12 +230,12 @@ def test_early_failures_leave_failed_event_only_for_auto_triggers(db, ata_stub, 
 
 def test_worker_skips_when_switch_off_or_not_regional(db, ata_stub, notified):
     order = _mk_order(is_regional=True)
-    bundle.handle_regional_auto_share(_book(order))  # 스위치 꺼짐
+    ras.handle_regional_auto_share(_book(order))  # 스위치 꺼짐
     _switch_on()
     plain = _mk_order()
-    bundle.handle_regional_auto_share(_book(plain))  # 지방 아님
+    ras.handle_regional_auto_share(_book(plain))  # 지방 아님
     partner = _mk_order(is_regional=True, structured_data={**_SD, 'source': 'PARTNER'})
-    bundle.handle_regional_auto_share(_book(partner))
+    ras.handle_regional_auto_share(_book(partner))
     assert ata_stub == [] and notified == []
     assert _events(order.id) == [] and _events(plain.id) == [] and _events(partner.id) == []
 
@@ -252,20 +245,19 @@ def test_worker_skips_when_already_sent_directly(db, ata_stub, notified):
     order = _mk_order(is_regional=True)
     bundle.send_bundle_alimtalk(order.id, actor_user_id=None, trigger='manual')
     assert len(ata_stub) == 1
-    bundle.handle_regional_auto_share(_book(order))
+    ras.handle_regional_auto_share(_book(order))
     assert len(ata_stub) == 1 and notified == []
 
 
 def test_worker_skips_when_transfer_marker_changed(db, ata_stub, notified, monkeypatch):
-    from foms.services.orders import regional_auto_share as ras
     _switch_on()
     order = _mk_order(is_regional=True)
     row = _book(order, marker='old')
     monkeypatch.setattr(ras, 'current_transfer_marker', lambda o: 'new', raising=False)
-    bundle.handle_regional_auto_share(row)
+    ras.handle_regional_auto_share(row)
     assert ata_stub == [] and notified == [] and _events(order.id) == []
     row2 = _book(order, marker='new')
-    bundle.handle_regional_auto_share(row2)
+    ras.handle_regional_auto_share(row2)
     assert len(ata_stub) == 1
 
 
@@ -273,10 +265,10 @@ def test_worker_rerun_does_not_resend_and_marks_stuck_in_flight(db, ata_stub, no
     _switch_on()
     order = _mk_order(is_regional=True)
     row = _book(order)
-    bundle.handle_regional_auto_share(row)
+    ras.handle_regional_auto_share(row)
     assert len(ata_stub) == 1
     assert _events(order.id)[0].payload['outbox_id'] == row.id
-    bundle.handle_regional_auto_share(row)  # 임대가 풀려 다시 돈 경우
+    ras.handle_regional_auto_share(row)  # 임대가 풀려 다시 돈 경우
     assert len(ata_stub) == 1 and notified == []
     # 벤더 호출 뒤 죽어 in_flight 만 남은 경우
     order2 = _mk_order(is_regional=True)
@@ -285,7 +277,7 @@ def test_worker_rerun_does_not_resend_and_marks_stuck_in_flight(db, ata_stub, no
                     payload={'kind': 'bundle', 'status': 'in_flight', 'outbox_id': row2.id})
     db_session.add(ev)
     db_session.commit()
-    bundle.handle_regional_auto_share(row2)
+    ras.handle_regional_auto_share(row2)
     assert len(ata_stub) == 1 and notified == ['unknown_after_crash']
     db_session.refresh(ev)
     assert ev.payload['status'] == 'failed' and ev.payload['error'] == 'unknown_after_crash'
@@ -304,7 +296,7 @@ def test_record_failure_after_vendor_send_is_ok_with_record_error(db, ata_stub, 
     assert len(ata_stub) == 1
     assert _events(order.id)[0].payload['status'] == 'sent'
     row = _book(_mk_order(is_regional=True))
-    bundle.handle_regional_auto_share(row)
+    ras.handle_regional_auto_share(row)
     assert notified == []
 
 
@@ -358,8 +350,8 @@ def test_worker_exception_leaves_failed_event(db, ata_stub, monkeypatch):
     def _boom(*a, **k):
         raise RuntimeError('boom')
 
-    monkeypatch.setattr(bundle, 'send_bundle_alimtalk', _boom)
-    bundle.handle_regional_auto_share(row)
+    monkeypatch.setattr(ras, 'send_bundle_alimtalk', _boom)
+    ras.handle_regional_auto_share(row)
     events = _events(order_id)
     assert events and events[-1].payload['status'] == 'failed' and events[-1].payload['error'] == 'send_exception'
 
