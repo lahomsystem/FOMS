@@ -7,28 +7,10 @@
 """
 from __future__ import annotations
 
-import pytest
 
-import foms.platform.http as platform_http
 from tests.support.drawing_fix_transfer_seed import key, login as dfx_login, make_order, make_user as dfx_user, marks, quiet, send  # noqa: F401
 from tests.support.production_part_claim_seed import check_step, login, make_user, step
-
-
-@pytest.fixture
-def pg_app(pg_engine, monkeypatch):
-    """전역 db_session 을 PG 엔진에 묶은 Flask 앱(테스트 끝에 원래 엔진으로 되돌린다)."""
-    from app import app as flask_app
-    from db import db_session, engine as default_engine
-
-    db_session.remove()
-    db_session.configure(bind=pg_engine)
-    flask_app.config["TESTING"] = True
-    monkeypatch.setattr(platform_http, "touch_last_seen", lambda user: False)
-    try:
-        yield flask_app
-    finally:
-        db_session.remove()
-        db_session.configure(bind=default_engine)
+from tests.support.pg_app_fixture import pg_app  # noqa: F401
 
 
 def _press(client, who, oid: int, part: str, action: str, seen: str):

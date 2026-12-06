@@ -46,3 +46,42 @@ def login_admin_cs(client, username, role="ADMIN", team="CS"):
         sess["username"] = username
         sess["role"] = role
     return user.id
+
+
+def login_staff_cs(client, username: str, role: str = "STAFF") -> int:
+    """사용자(기본 STAFF · CS 팀)를 만들고 세션에 로그인시킨 뒤 user id 를 돌려준다."""
+    user = User(
+        username=username,
+        password=generate_password_hash("pw"),
+        role=role,
+        team="CS",
+        name=f"{username}-name",
+        is_active=True,
+    )
+    db_session.add(user)
+    db_session.commit()
+    uid = user.id
+    with client.session_transaction() as sess:
+        sess["user_id"] = uid
+        sess["username"] = username
+        sess["role"] = role
+    return uid
+
+
+def login_user_cs(client, username: str, role: str = "ADMIN") -> User:
+    """사용자(기본 ADMIN · CS 팀, 이름은 아이디와 같다)를 만들고 세션에 로그인시킨 뒤 User 를 돌려준다."""
+    user = User(
+        username=username,
+        password=generate_password_hash("pw"),
+        role=role,
+        team="CS",
+        name=username,
+        is_active=True,
+    )
+    db_session.add(user)
+    db_session.commit()
+    with client.session_transaction() as sess:
+        sess["user_id"] = user.id
+        sess["username"] = user.username
+        sess["role"] = user.role
+    return user

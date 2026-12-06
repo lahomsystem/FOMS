@@ -13,30 +13,11 @@
 
 from __future__ import annotations
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, OrderEvent, SecurityLog, User
+from tests.support.session_login import login_user_cs as _login
+from models import Order, OrderEvent, SecurityLog
 from foms.services.orders.stage_override import AS_OVERLAY_STATUSES, as_overlay_status
-
-
-def _login(client, username: str, role: str = "ADMIN") -> User:
-    """테스트 사용자 생성 + 세션 로그인."""
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team="CS",
-        name=username,
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
 
 
 def _make_order(*, status: str, stage: str = "MEASURE", is_erp: bool = True) -> Order:

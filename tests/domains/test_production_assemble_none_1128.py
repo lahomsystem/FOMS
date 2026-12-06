@@ -23,10 +23,10 @@ from alembic.config import Config
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from alembic.script import ScriptDirectory
-from sqlalchemy import create_engine, event, inspect, text
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.exc import IntegrityError
 
-from db import db_session, engine
+from db import db_session
 from foms.services.production import part_constants as pc
 from foms.services.production.factory_scope import elsewhere_line
 from foms.services.production.part_board import _prev_word, other_part_word
@@ -51,6 +51,7 @@ from tests.support.production_part_claim_seed import (
     row,
     step,
 )
+from tests.support.query_count import count_queries as _count
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 VERSIONS = ROOT / "migrations" / "versions"
@@ -66,19 +67,6 @@ def _audit(oid: int | None) -> str:
 def _rows(oid: int) -> list[ProductionPartMark]:
     db_session.expire_all()
     return db_session.query(ProductionPartMark).filter_by(order_id=oid).all()
-
-
-def _count(fn):
-    seen = {"n": 0}
-
-    def _before(conn, cursor, statement, params, context, executemany):
-        seen["n"] += 1
-
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        return fn(), seen["n"]
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
 
 
 # --------------------------------------------------------------------------- #

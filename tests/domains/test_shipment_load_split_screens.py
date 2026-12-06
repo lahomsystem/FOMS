@@ -13,14 +13,14 @@ import itertools
 from pathlib import Path
 
 import pytest
-from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
-from db import db_session, engine
+from db import db_session
 from foms.services.construction import tablet_first as tf
 from foms.services.datetime_kst import get_today_kst
 from foms.services.shipment_dashboard_display import shipment_load_text
 from models import Order, OrderScheduleDate, User
+from tests.support.query_count import count_queries_only as _count
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL = {"X-FOMS-ERP-SHELL": "1"}
@@ -196,20 +196,6 @@ def test_css_font_sizes_scale_and_no_achromatic():
     assert css.lstrip().startswith('@import url("foms-factory-chip.css?v=') and "#0f6b63" not in css and "#0d9488" not in css
     for grey in ("#6b7280", "#9ca3af", "#e5e7eb", "gray", "grey"):
         assert grey not in css.lower()
-
-
-def _count(fn) -> int:
-    n = {"q": 0}
-
-    def _before(*_a, **_k):
-        n["q"] += 1
-
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        fn()
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
-    return n["q"]
 
 
 def test_queries_unchanged_with_mixed_orders(client, monkeypatch):
