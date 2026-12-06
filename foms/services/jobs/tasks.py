@@ -96,7 +96,6 @@ __all__ = [
     "create_list_thumb_for_key",
     "convert_heic_attachment",
     "geocode_order_address",
-    "push_order_to_channeltalk",
     "process_channeltalk_inbound",
     "send_push_for_notification_task",
     "run_naver_order_sync_task",
@@ -195,43 +194,6 @@ def geocode_order_address(order_id):
     except Exception as e:
         logger.error(f"[RQ] geocode_order_address error: {e}", exc_info=True)
         raise
-
-
-def push_order_to_channeltalk(delivery_id: int):
-    """
-    Legacy RQ job drain only.
-
-    Auto-push outbox was removed; stale Redis jobs must no-op without crashing workers.
-    """
-    if not delivery_id:
-        return
-    logger.info("[RQ] push_order_to_channeltalk retired (delivery_id=%s)", delivery_id)
-    try:
-        from db import db_session
-        from foms.services.channel_delivery import mark_delivery_status
-        from models import ChannelDeliveryLog
-
-        session = db_session()
-        try:
-            log = session.query(ChannelDeliveryLog).filter(ChannelDeliveryLog.id == int(delivery_id)).first()
-            if not log or log.status not in ("pending", "queue_enqueue_failed", "queue_unavailable"):
-                return
-            mark_delivery_status(
-                session,
-                int(delivery_id),
-                "ignored_stale",
-                "Automatic ChannelTalk push removed",
-            )
-            session.commit()
-        finally:
-            session.close()
-            db_session.remove()
-    except Exception as exc:
-        logger.warning(
-            "[RQ] legacy push_order_to_channeltalk drain failed for %s: %s",
-            delivery_id,
-            exc,
-        )
 
 
 def process_channeltalk_inbound(event_log_id: int):

@@ -505,7 +505,6 @@ def test_namespaced_channel_dispatch_shim_preserves_canonical_contract() -> None
 def test_namespaced_channel_delivery_shim_preserves_canonical_contract() -> None:
     """The legacy services path should re-export the canonical channel delivery helpers."""
     expected_public_names = [
-        "mark_delivery_status",
         "get_delivery_metrics",
         "get_queue_backlog",
         "check_legacy_only_success_after_cutover",
@@ -599,17 +598,6 @@ def test_channel_integration_uses_canonical_channel_client_import() -> None:
     assert channel_integration.is_configured is namespaced_channel_client.is_configured
 
 
-def test_tasks_legacy_push_order_to_channeltalk_drains_without_dispatch() -> None:
-    """Stale auto-push RQ jobs drain safely without reintroducing dispatch_channel_push."""
-    from foms.services.jobs import tasks
-
-    push_source = inspect.getsource(tasks.push_order_to_channeltalk)
-    assert "dispatch_channel_push" not in push_source
-    assert "dispatch_order_event" not in push_source
-    assert "ignored_stale" in push_source
-    assert "from foms.services.channel_delivery import mark_delivery_status" in push_source
-
-
 def test_channel_webhooks_uses_canonical_channel_inbound_lazy_import() -> None:
     """Webhook endpoint should lazy import inbound handlers from the canonical namespace."""
     import foms.api.channel.channel_webhooks as channel_webhooks
@@ -662,7 +650,6 @@ def test_namespaced_jobs_tasks_shim_preserves_canonical_contract() -> None:
         # HEIC-JPEG(2026-11-04): 주문 첨부 아이폰 사진 → JPEG 변환 worker 태스크.
         "convert_heic_attachment",
         "geocode_order_address",
-        "push_order_to_channeltalk",
         "process_channeltalk_inbound",
         "send_push_for_notification_task",
         # NAVER-INGEST-01 §3.1: 수집 실행은 WORKER 의 rq job 이다(web 직접 호출 금지).
