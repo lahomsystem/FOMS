@@ -16,10 +16,9 @@ import io
 from pathlib import Path
 
 import pytest
-from sqlalchemy import event
 from sqlalchemy.orm.attributes import flag_modified
 
-from db import db_session, engine
+from db import db_session
 from foms.services.sales_commission import closing as closing_mod
 from foms.services.sales_commission.adjust import compute_adjustments
 from foms.services.sales_commission.closing import ClosingError, close_month, preview_closing
@@ -29,6 +28,7 @@ from models import Order, SalesCommissionClosing, SalesCommissionInput, Security
 from tests.domains.test_auth_finance import _login, _make_user
 from tests.domains.test_my_commission_page import _content
 from tests.domains.test_sales_commission_api import MATCH, OTHER_MATCH, _add_freelancer, _input, _order
+from tests.support.query_count import count_queries as _count_queries
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _TWO_ITEMS = {"items": [{"product_name": "가짜장", "price": 2_000_000}, {"product_name": "가짜문", "price": 500_000}]}
@@ -359,18 +359,6 @@ def test_close_dialog_reads_adjust_fields():
 # --------------------------------------------------------------------------
 # 조회 수 — 주문마다 묻지 않는다
 # --------------------------------------------------------------------------
-def _count_queries(fn):
-    counter = {"n": 0}
-
-    def _before(conn, cursor, statement, params, context, executemany):
-        counter["n"] += 1
-
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        result = fn()
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
-    return result, counter["n"]
 
 
 def test_adjust_query_count_does_not_grow_with_closed_orders(world):

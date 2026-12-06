@@ -14,9 +14,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from sqlalchemy import event
 
-from db import engine
 from tests.support.production_home_step_panel_seed import (
     HOME,
     SHELL,
@@ -29,6 +27,7 @@ from tests.support.production_home_step_panel_seed import (
     seed_cut_queue,
     set_cookies,
 )
+from tests.support.query_count import count_queries as _count
 
 ROOT = Path(__file__).resolve().parents[2]
 NODE_CHECK = ROOT / "tests/support/production_home_steps_node_checks.js"
@@ -126,18 +125,6 @@ STEPS_ALLOWED_DELTA = 2
 STEPS_ABS_QUERY_CAP = 11  # 실측 9 + 30%(10 이 되어도 그대로 둔다)
 
 
-def _count(fn):
-    counter = {"n": 0}
-
-    def _before(conn, cursor, statement, params, context, executemany):
-        counter["n"] += 1
-
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        result = fn()
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
-    return result, counter["n"]
 
 
 def test_내_공정_탭_쿼리_수는_주문이_늘어도_같고_판은_0개_더한다(client, cohort) -> None:

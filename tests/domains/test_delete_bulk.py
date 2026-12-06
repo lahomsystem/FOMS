@@ -16,31 +16,18 @@ Python 수준이라 그대로 성립한다(test_soft_delete_core 와 동일 lane
 
 from unittest.mock import patch
 
-import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, OrderEvent, User
 from foms.services.orders.soft_delete import EVENT_SOFT_DELETED
 from foms.services.orders.state_axes import read_state_axes
+from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 
 
 # --------------------------------------------------------------------------
 # 픽스처 / 헬퍼
 # --------------------------------------------------------------------------
-@pytest.fixture
-def policy_on(app):
-    """AUTH-01 정책 가드를 이 테스트 동안만 활성화하고 원복한다(VIEWER 403 JSON 검증용)."""
-    sentinel = object()
-    prev = app.config.get("AUTH_POLICY_ENABLED", sentinel)
-    app.config["AUTH_POLICY_ENABLED"] = True
-    yield
-    if prev is sentinel:
-        app.config.pop("AUTH_POLICY_ENABLED", None)
-    else:
-        app.config["AUTH_POLICY_ENABLED"] = prev
-
-
 def _make_user(username, *, role="MANAGER", team=None):
     user = User(
         username=username,

@@ -18,10 +18,9 @@ import datetime
 import re
 from itertools import count
 
-from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
-from db import db_session, engine
+from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.production import ship_dates as ship_dates_mod
 from foms.services.production.floor_alarm_timed import due_by_factory
@@ -30,6 +29,7 @@ from foms.services.production.ship_dates import build_only_days
 from foms.services.production_home_days import production_home_days
 from foms.services.production_home_read_model import build_production_home
 from models import Order, User
+from tests.support.query_count import count_queries as _count
 
 HOME = "/erp/production/home"
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
@@ -249,18 +249,6 @@ def test_답_60_의_지남_표와_술어는_지워졌다() -> None:
     assert not hasattr(ship_dates_mod, "loading_passed") and not hasattr(ship_dates_mod, "MAKING_STAGES")
 
 
-def _count(fn):
-    seen = {"n": 0}
-
-    def _before(conn, cursor, statement, params, context, executemany):
-        seen["n"] += 1
-
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        result = fn()
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
-    return result, seen["n"]
 
 
 def test_알림_줄을_그려도_쿼리_수는_그대로(client) -> None:

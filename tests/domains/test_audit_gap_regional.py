@@ -19,11 +19,11 @@
 """
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.api.orders.regional import REGIONAL_ALLOWED_FIELDS
-from models import Order, OrderEvent, OrderFieldChange, SecurityLog, User
+from models import Order, OrderEvent, OrderFieldChange, SecurityLog
+from tests.support.session_login import login_admin_cs as _login
 
 #: 원장 ``path`` 로 쓰이는 평면 컬럼명. 컬럼명을 바꾸면 과거 원장 행과 이력이 끊기므로
 #: 여기에 **문자열 그대로** 박아 대조한다(레지스트리를 그대로 재사용하면 리네임을 못 잡는다).
@@ -40,24 +40,6 @@ _CHECKLIST_COLUMNS = (
 # --------------------------------------------------------------------------
 # 픽스처
 # --------------------------------------------------------------------------
-def _login(client, username, role="ADMIN", team="CS"):
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username}-name",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = username
-        sess["role"] = role
-    return user.id
-
-
 def _create_order(**cols):
     order = Order(
         received_date="2026-08-26",

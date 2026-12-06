@@ -17,12 +17,12 @@ import re
 from itertools import count
 from pathlib import Path
 
-from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
-from db import db_session, engine
+from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from models import Order, User
+from tests.support.query_count import count_queries as _count
 
 ROOT = Path(__file__).resolve().parents[2]
 HOME = "/erp/production/home"
@@ -170,18 +170,6 @@ def test_숫자_칸은_태블릿_64_PC_75_폰_내_공정은_그대로() -> None:
     assert "data-foms-home-date>" in date and "data-foms-home-date" not in mine  # 넓힌 규칙은 날짜 탭 띠에만 걸린다
 
 
-def _count(fn):
-    seen = {"n": 0}
-
-    def _before(conn, cursor, statement, params, context, executemany):
-        seen["n"] += 1
-
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        result = fn()
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
-    return result, seen["n"]
 
 
 def test_시공을_떼어_적어도_쿼리_수는_그대로(client) -> None:

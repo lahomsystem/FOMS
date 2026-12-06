@@ -22,6 +22,7 @@ from foms.services.orders.order_create import create_order
 from foms.services.orders.structured_form_projection import lock_server_owned_keys
 from models import Order, ProductionPartMark, SecurityLog, User
 from tests.support.production_part_claim_seed import Seed, code, events, fresh, login, make_order, patch_sd
+from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 
 _seq = count(1)
 
@@ -54,19 +55,6 @@ def _mark(seed: Seed, j: int, part: str, state: str, name: str) -> None:
     db_session.add(ProductionPartMark(order_id=seed.id, drawing_key=seed.keys[j], part=part, state=state,
                                       picked_by_name=None if state == "BASIC" else name, done_by_name=name if finished else None))
     db_session.commit()
-
-
-@pytest.fixture
-def policy_on(app):
-    """이 시험 동안만 정책 가드(매니페스트 · before_request)를 켠다."""
-    sentinel = object()
-    prev = app.config.get("AUTH_POLICY_ENABLED", sentinel)
-    app.config["AUTH_POLICY_ENABLED"] = True
-    yield
-    if prev is sentinel:
-        app.config.pop("AUTH_POLICY_ENABLED", None)
-    else:
-        app.config["AUTH_POLICY_ENABLED"] = prev
 
 
 # --------------------------------------------------------------------------- #

@@ -30,6 +30,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from models import User
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, load_policy_manifest
+from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 
 _MASTER_ROUTE_ENDPOINTS = (
     "wdcalculator.api_wdcalculator_save_product",
@@ -58,19 +59,6 @@ _ESTIMATE_ROUTE_ENDPOINTS = (
 # --------------------------------------------------------------------------
 # 픽스처 / 헬퍼 (test_auth_enforcement.py 관례 재사용)
 # --------------------------------------------------------------------------
-@pytest.fixture
-def policy_on(app):
-    """이 테스트 동안만 정책 가드를 강제 활성화하고 원복한다."""
-    sentinel = object()
-    prev = app.config.get("AUTH_POLICY_ENABLED", sentinel)
-    app.config["AUTH_POLICY_ENABLED"] = True
-    yield
-    if prev is sentinel:
-        app.config.pop("AUTH_POLICY_ENABLED", None)
-    else:
-        app.config["AUTH_POLICY_ENABLED"] = prev
-
-
 def _make_user(username, *, role="STAFF", team=None):
     user = User(
         username=username,

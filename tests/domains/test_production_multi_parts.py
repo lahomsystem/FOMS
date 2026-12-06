@@ -42,6 +42,7 @@ from models import ProductionPartMark, SecurityLog, User
 from tests.domains.test_production_part_board import _board, _files, _mark, _order, _today
 from tests.domains.test_production_selfclaim_query_count import MEASURED, _measure
 from tests.support.production_part_claim_seed import Person, check_step, code, login, make_order, mark, row
+from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 
 HOME = "/erp/production/home"
 #: 파트 계정 태블릿의 도면 카드 판(2026-11-29 — 날짜 탭은 반장과 같은 줄 목록)
@@ -54,19 +55,6 @@ def cohort(monkeypatch):
     """모바일 v2 셸 코호트(모두) — 태블릿 표면의 서버 문 하나."""
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", "all")
-
-
-@pytest.fixture
-def policy_on(app):
-    """이 시험 동안만 정책 가드(매니페스트)를 켠다 — 대신도 앞문(팀 PRODUCTION)을 지나야 한다."""
-    sentinel = object()
-    prev = app.config.get("AUTH_POLICY_ENABLED", sentinel)
-    app.config["AUTH_POLICY_ENABLED"] = True
-    yield
-    if prev is sentinel:
-        app.config.pop("AUTH_POLICY_ENABLED", None)
-    else:
-        app.config["AUTH_POLICY_ENABLED"] = prev
 
 
 def _db_user(name: str, *, parts: list[str] | None = None, team: str | None = "PRODUCTION", role: str = "STAFF",

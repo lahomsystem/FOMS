@@ -11,15 +11,15 @@ TTFB가 생산 대비 ~2배).
 """
 from __future__ import annotations
 
-from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
-from db import db_session, engine
+from db import db_session
 from foms.services.construction_dashboard_display import build_construction_row_dtos
 from foms.services.erp_mobile_order_display import resolve_manager_phone_for_queue
 from foms.services.estimate_service import build_measurement_manager_phone_map
 from foms.services.production_dashboard_display import build_production_home_enriched_rows
 from models import Order, SystemSetting, User
+from tests.support.query_count import count_queries as _count_queries
 
 _MANAGER_NAME = "큐담당"
 _MANAGER_PHONE = "010-1234-5678"
@@ -90,18 +90,6 @@ def _seed_order(idx: int, stage: str) -> int:
     return order.id
 
 
-def _count_queries(fn):
-    counter = {"n": 0}
-
-    def _before(conn, cursor, statement, params, context, executemany):
-        counter["n"] += 1
-
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        result = fn()
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
-    return result, counter["n"]
 
 
 def _fresh(order_ids: list[int]) -> list[Order]:

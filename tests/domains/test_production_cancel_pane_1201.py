@@ -14,12 +14,12 @@ import datetime
 import re
 from itertools import count
 
-from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
-from db import db_session, engine
+from db import db_session
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from models import Order, OrderEvent, User
+from tests.support.query_count import count_queries as _count
 
 HOME = "/erp/production/home"
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
@@ -240,18 +240,6 @@ def test_취소_때_어디까지_만들었나() -> None:
     assert made_to("CONFIRM", sd("cut")) == ""  # 컨펌 단계는 만들기 전
 
 
-def _count(fn):
-    seen = {"n": 0}
-
-    def _before(conn, cursor, statement, params, context, executemany):
-        seen["n"] += 1
-
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        result = fn()
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
-    return result, seen["n"]
 
 
 def test_쿼리_수_취소가_늘어도_그대로(client) -> None:

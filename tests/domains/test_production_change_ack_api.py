@@ -10,25 +10,10 @@ from __future__ import annotations
 
 import datetime
 
-from werkzeug.security import generate_password_hash
-
 from db import db_session
-from models import Order, OrderEvent, User
 from foms.services.production_read_model import build_production_orders_query
-
-
-def _make_user(username: str, *, role: str = "ADMIN", team: str | None = None) -> User:
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username} 이름",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
+from models import Order, OrderEvent, User
+from tests.support.users import make_user as _make_user
 
 
 def _login(client, user: User) -> None:

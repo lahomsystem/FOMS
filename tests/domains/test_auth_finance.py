@@ -21,6 +21,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, OrderEvent, SecurityLog, User
+from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 
 # --------------------------------------------------------------------------
 # 세 금융 endpoint: (method, path 템플릿, 잘 구성된 body)
@@ -54,19 +55,6 @@ _ALLOWED_ACTORS = [
 # --------------------------------------------------------------------------
 # 픽스처 / 헬퍼 (AUTH-01 test_auth_enforcement 규약 준용)
 # --------------------------------------------------------------------------
-@pytest.fixture
-def policy_on(app):
-    """이 테스트 동안만 정책 가드를 강제 활성화하고 원복한다."""
-    sentinel = object()
-    prev = app.config.get("AUTH_POLICY_ENABLED", sentinel)
-    app.config["AUTH_POLICY_ENABLED"] = True
-    yield
-    if prev is sentinel:
-        app.config.pop("AUTH_POLICY_ENABLED", None)
-    else:
-        app.config["AUTH_POLICY_ENABLED"] = prev
-
-
 _seq = 0
 
 

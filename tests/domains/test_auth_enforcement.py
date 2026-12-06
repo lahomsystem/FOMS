@@ -32,6 +32,7 @@ from foms.services.orders.order_mutation_policy import (
 )
 from tests.support.confirm_seed import drawing_for_stage
 from tests.support.production_steps_seed import mark_order_inspected
+from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 
 _MUTATION_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
@@ -39,19 +40,6 @@ _MUTATION_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 # --------------------------------------------------------------------------
 # 픽스처 / 헬퍼
 # --------------------------------------------------------------------------
-@pytest.fixture
-def policy_on(app):
-    """이 테스트 동안만 정책 가드를 강제 활성화하고 원복한다."""
-    sentinel = object()
-    prev = app.config.get("AUTH_POLICY_ENABLED", sentinel)
-    app.config["AUTH_POLICY_ENABLED"] = True
-    yield
-    if prev is sentinel:
-        app.config.pop("AUTH_POLICY_ENABLED", None)
-    else:
-        app.config["AUTH_POLICY_ENABLED"] = prev
-
-
 def _make_user(username, *, role="STAFF", team=None):
     user = User(
         username=username,

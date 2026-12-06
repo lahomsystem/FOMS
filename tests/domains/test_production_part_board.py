@@ -10,10 +10,9 @@ import datetime
 from itertools import count
 
 import pytest
-from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
-from db import db_session, engine
+from db import db_session
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.production.part_board import (
     PART_BOARD_CARD_CAP,
@@ -26,6 +25,7 @@ from foms.services.production.part_board import (
 from foms.services.production_home_days import production_home_days
 from foms.services.production_home_read_model import build_production_home
 from models import Order, ProductionPartMark, User
+from tests.support.query_count import count_queries as _count
 
 _seq = count(1)
 
@@ -280,18 +280,6 @@ def test_wait_section_reuses_wait_rows_and_no_drawing_production_becomes_an_orde
 # --------------------------------------------------------------------------- #
 # 쿼리 수 — 표시 줄 읽기 한 번, 카드 수와 무관
 # --------------------------------------------------------------------------- #
-def _count(fn):
-    seen = {"n": 0}
-
-    def _before(conn, cursor, statement, params, context, executemany):
-        seen["n"] += 1
-
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        result = fn()
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
-    return result, seen["n"]
 
 
 def test_board_adds_one_query_regardless_of_card_count(app):
