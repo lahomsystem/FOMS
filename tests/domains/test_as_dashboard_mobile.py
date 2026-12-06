@@ -64,7 +64,7 @@ def _create_as_order(**kwargs):
 def test_as_dashboard_focus_order_with_q_shows_single_card(client, app):
     """Search deep-link: focus_order must not list all q= matches for same customer name."""
     with app.app_context():
-        user = _login_as_admin(client)
+        _login_as_admin(client)
         from datetime import date
 
         today = date.today().strftime("%Y-%m-%d")

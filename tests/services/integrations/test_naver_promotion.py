@@ -416,7 +416,7 @@ def test_promotion_keeps_collection_order_for_attribution(app):
     ``M M a a`` 로 보여 추가옵션 12건이 한 본품에 몰렸다.
     """
     actor, owner = _accounts()
-    first_main = _sibling("PO-ORD1", name="붙박이장 180cm", amount=1_115_800)
+    _sibling("PO-ORD1", name="붙박이장 180cm", amount=1_115_800)
     addon = _sibling("PO-ORD2", name="TYPE C", amount=60_000)
     addon.raw_snapshot["productOrder"]["productClass"] = "추가구성상품"
     flag_modified(addon, "raw_snapshot")

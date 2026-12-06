@@ -1437,7 +1437,7 @@ def test_attachment_preview_zoom_scoped_to_modal_not_mobile_form() -> None:
     ).read_text(encoding="utf-8")
 
     form_idx = mobile_partial.index("erp-order-mobile-form")
-    include_idx = edit_body.index("foms_attachment_preview_modal.html")
+    edit_body.index("foms_attachment_preview_modal.html")
     assert form_idx < len(mobile_partial)
     assert "foms_attachment_preview_modal.html" not in mobile_partial
     assert "foms_attachment_preview_modal.html" in edit_body

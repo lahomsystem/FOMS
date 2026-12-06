@@ -187,7 +187,6 @@ def test_pg_same_key_replay_transitions_once(pg_engine):
         )
         s.commit()
         assert r2.replayed is True
-        actor_id = actor.id
     finally:
         s.close()
 

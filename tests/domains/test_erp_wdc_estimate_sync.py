@@ -236,7 +236,7 @@ def test_sync_without_meta_link_preserves_existing_meta_keys(wdcalculator_settin
     )
     order_id = order.id
 
-    payload = client.post(
+    client.post(
         f"/api/orders/{order_id}/wdc-estimate-sync",
         json={"customer_name": "보존 고객", "estimate_data": _estimate_data()},
     ).get_json()

@@ -251,9 +251,6 @@ def erp_dashboard():
         if focus_o is not None:
             orders = [focus_o] + orders
 
-    # AS 파이프라인: 'AS처리' 클릭 시 AS접수·AS처리 표시 ('AS완료'는 '완료' 타일로 이동)
-    AS_STAGE_GROUP = ('AS접수', 'AS처리')
-
     # 페이징된 50건에 대해서만 파이썬 필터(CS 오버라이드 및 정확한 alert 체크) 수행
     # 단, DB 페이지네이션을 썼으므로 필터링 후 50건이 안 될 수 있음.
     filtered = []

@@ -694,8 +694,6 @@ def api_order_cancel_transfer(order_id):
     """
     db = None
     try:
-        data = request.get_json(silent=True) or {}
-
         db = get_db()
         # 첫 조회부터 행 잠금(FOR UPDATE) — 아래 직접 버전 올림이 이 잠금 아래에서 일어난다.
         order = lock_order_row(db, order_id)

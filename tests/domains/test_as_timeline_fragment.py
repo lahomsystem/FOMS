@@ -354,7 +354,7 @@ def _reception_and_memos(count: int) -> list[dict]:
 def test_dashboard_cell_summarizes_timeline(client):
     """PC 셀: 앵커 1줄 + 최근 1줄 + 배지. 배지 수는 절단 전 전체(count)이지 스트림 8이 아니다."""
     _login_as_admin(client, username="as-timeline-cell-admin")
-    order_id = _create_as_order(shipment_extra={"as_log": _reception_and_memos(10)})
+    _create_as_order(shipment_extra={"as_log": _reception_and_memos(10)})
 
     res = client.get("/erp/as")
     assert res.status_code == 200

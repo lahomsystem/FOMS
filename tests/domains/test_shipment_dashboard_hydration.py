@@ -123,12 +123,14 @@ def test_shipment_dashboard_structured_data_selects_constant(client, monkeypatch
     _login_admin(client, "hydration_route_admin")
     today = get_today_kst().strftime("%Y-%m-%d")
 
-    small_ids = [_seed_construction_order(600 + i, today) for i in range(3)]
+    for i in range(3):
+        _seed_construction_order(600 + i, today)
     _, q_small = _count_structured_data_selects(
         lambda: client.get(f"/erp/shipment?date={today}")
     )
 
-    big_ids = [_seed_construction_order(700 + i, today) for i in range(9)]
+    for i in range(9):
+        _seed_construction_order(700 + i, today)
     _, q_big = _count_structured_data_selects(
         lambda: client.get(f"/erp/shipment?date={today}")
     )

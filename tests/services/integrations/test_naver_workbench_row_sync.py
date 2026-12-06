@@ -260,7 +260,7 @@ def test_an_order_on_a_sibling_outside_the_screen_reaches_the_row(client, workbe
     `주문 #N` 으로 열고 있다.
     """
     _login(client)
-    visible = _collected(order_no="N-M1-ORDER", product="주문없는 붙박이장", amount=300000)
+    _collected(order_no="N-M1-ORDER", product="주문없는 붙박이장", amount=300000)
     hidden = _collected(order_no="N-M1-ORDER", product="주문있는 구성옵션", amount=0)
     order = _link_order(hidden, spec=True, customer_name="주문형제 고객")
     _leave_the_queue(hidden)

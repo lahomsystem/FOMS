@@ -148,7 +148,7 @@ def test_받은함_줄마다_누가_언제와_머리_숫자(client) -> None:
     c = _order("PRODUCTION", "상담요청", history=[_drawing_entry("REQUEST_REVISION", datetime.timedelta(minutes=20), cs, "거실장만 만들어요")])
     d = _order("PRODUCTION", "누군지모름")
     _date_changed(d, datetime.timedelta(minutes=30), None)
-    e = _order("PRODUCTION", "이름만", history=[_drawing_entry("TRANSFER", datetime.timedelta(minutes=40), None, "", name_only="마외부")])
+    _order("PRODUCTION", "이름만", history=[_drawing_entry("TRANSFER", datetime.timedelta(minutes=40), None, "", name_only="마외부")])
     # 대조군(D20): 도면 기다림 · 제작 완료 주문의 변경은 받은함 · 숫자에 안 든다
     _date_changed(_order("DRAWING", "도면단계"), datetime.timedelta(minutes=10), sales)
     _date_changed(_order("CONSTRUCTION", "제작완료"), datetime.timedelta(minutes=10), sales)
