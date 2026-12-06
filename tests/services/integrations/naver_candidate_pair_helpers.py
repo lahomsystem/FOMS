@@ -17,13 +17,10 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.datetime_kst import now_utc_naive
 from foms.services.integrations.naver_commerce.constants import CHANNEL
 from foms.services.integrations.naver_commerce.mapping import group_key_text
 from foms.services.integrations.naver_commerce.order_candidates import (
     find_order_candidates,
-    recommended_relation,
-    search_orders_for_attach,
 )
 from foms.services.integrations.naver_commerce.repay_reconcile import (
     attach_reconcile_plans,

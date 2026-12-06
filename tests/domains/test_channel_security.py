@@ -2,7 +2,6 @@ import json
 import hmac
 import hashlib
 import time
-import os
 from flask import Flask
 import pytest
 

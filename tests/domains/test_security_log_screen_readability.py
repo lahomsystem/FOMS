@@ -20,7 +20,7 @@ import re
 import pytest
 
 from db import db_session
-from models import Order, SecurityLog, User
+from models import Order, User
 from foms.web.auth.routes import log_access
 
 _counter = itertools.count(1)

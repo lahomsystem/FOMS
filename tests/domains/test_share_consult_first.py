@@ -8,7 +8,6 @@ import datetime
 import pytest
 from werkzeug.security import generate_password_hash
 
-import foms.api.share as share_routes
 from db import db_session
 from foms.services import channel_client
 from foms.services import channel_inbound

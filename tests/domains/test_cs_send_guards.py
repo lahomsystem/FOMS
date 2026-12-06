@@ -19,7 +19,7 @@ from sqlalchemy import select, update
 
 from db import db_session
 from foms.services import channel_client, channel_token_cache
-from foms.services.cs_agent import loop, rewrite, send, send_auth, send_flow, send_record
+from foms.services.cs_agent import loop, rewrite, send, send_flow, send_record
 from foms.services.cs_agent import state_store as ss
 from foms.services.cs_agent.channel_read import derive_message
 from models import CsAgentMessage, CsAgentTurn

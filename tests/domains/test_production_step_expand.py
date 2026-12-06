@@ -43,7 +43,7 @@ from foms.services.production.part_mark_gates import (
 from foms.services.production.part_progress import STEP_PER_SHEET_MESSAGE
 from foms.services.production.pc_view import EDIT_COOKIE
 from foms.services.production import step_expand
-from foms.services.production.step_expand import VIA_STEP_EXPAND, expand_hand_step
+from foms.services.production.step_expand import expand_hand_step
 from models import Order, ProductionPartMark, SecurityLog
 from tests.domains.test_production_my_steps_confirm import PHONE
 from tests.support.production_factory_seed import factory_user, mixed_order, put_mark

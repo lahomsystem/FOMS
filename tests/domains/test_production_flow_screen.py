@@ -17,7 +17,7 @@ from pathlib import Path
 
 from tests.domains.test_production_flow_read import _done, _join, _order, _take, cohort  # noqa: F401
 from tests.support.production_factory_seed import PC, TABLET, set_cookies
-from tests.support.production_part_claim_seed import HOME_MINE, ONE, Person, login, make_user, mark
+from tests.support.production_part_claim_seed import HOME_MINE, ONE, Person, login, make_user
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECK = ROOT / "tests/support/production_flow_node_checks.js"

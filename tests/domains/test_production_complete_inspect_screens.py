@@ -5,7 +5,6 @@
 """
 from __future__ import annotations
 
-import re
 
 from foms.services.production.steps import production_steps_missing
 from tests.domains.test_production_complete_requires_inspect import (

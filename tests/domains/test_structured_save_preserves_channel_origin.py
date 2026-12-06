@@ -16,7 +16,6 @@ allowlist(``enforce_form_allowlist``)는 들어온 dict 에서 낯선 키를 걷
 되살리지 않는다. 그래서 strip 목록에도 안 남아 로그조차 없었다.
 """
 
-import copy
 
 import pytest
 

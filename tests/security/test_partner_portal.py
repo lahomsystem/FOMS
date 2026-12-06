@@ -6,11 +6,9 @@
 from __future__ import annotations
 
 import io
-import itertools
 
 import pytest
 
-import foms.api.partner as partner_api
 from db import db_session
 from foms.services import kakao_alimtalk as ka
 from foms.services import order_share as osvc

@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session
 
 import db as db_module
 from foms.services import audit_writer
-from models import SecurityLog, User
+from models import User
 
 
 @pytest.fixture

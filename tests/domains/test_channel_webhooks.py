@@ -1,5 +1,3 @@
-import pytest
-import os
 from unittest.mock import patch
 from foms.services.channel_inbound import (
     extract_keys,
@@ -7,7 +5,7 @@ from foms.services.channel_inbound import (
     process_inbound_job,
     receive_webhook,
 )
-from models import ChannelInboundEventLog, Order
+from models import ChannelInboundEventLog
 from db import db_session
 
 def test_extract_keys():

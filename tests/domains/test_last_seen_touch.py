@@ -4,7 +4,6 @@ import time
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from flask import Flask
 
 from foms.services.user_activity import touch_last_seen, touch_interval_seconds
 

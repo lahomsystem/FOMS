@@ -15,7 +15,7 @@ from db import db_session
 from foms.services.production.part_mark_gates import ORDER_CARD_DONE_MESSAGE, ORDER_CARD_LEFT_MESSAGE
 from foms.services.production.part_progress import complete_block_body, complete_state, part_progress
 from foms.services.production.part_marks_query import order_marks
-from models import Order, User
+from models import User
 from tests.domains.test_production_flow_read import _cards, my_steps_of
 from tests.support.drawing_fix_transfer_seed import key as dfx_key, login as dfx_login, make_order as dfx_order, quiet, send, team  # noqa: F401
 from tests.support.production_factory_seed import factory_user

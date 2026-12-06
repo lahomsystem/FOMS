@@ -11,7 +11,6 @@
   이 before/after 와 함께 남는다(둘 다 2026-08-26 이전에는 어디에도 안 남던 값이다).
 """
 
-import copy
 
 from werkzeug.security import generate_password_hash
 

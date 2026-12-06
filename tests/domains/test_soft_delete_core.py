@@ -10,13 +10,12 @@ PostgreSQL DB 로 실행된다(+PG green). 비밀번호는 env 로만 주입 —
 """
 from __future__ import annotations
 
-import os
 import time
 import uuid
 from typing import Iterator, Tuple
 
 import pytest
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -24,7 +23,7 @@ from sqlalchemy.pool import StaticPool
 # app import 로 모든 모델을 Base.metadata 에 등록(root conftest 가 이미 import 했으면 no-op).
 import app  # noqa: F401
 from db import Base
-from models import Order, OrderEvent, OrderMutationReceipt, User
+from models import Order, OrderEvent, User
 from foms.services.orders.revision import RevisionConflictError
 from foms.services.orders.soft_delete import (
     EVENT_RESTORED,
