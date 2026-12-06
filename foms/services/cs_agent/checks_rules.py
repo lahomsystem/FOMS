@@ -248,7 +248,18 @@ def ruled_day(m: re.Match[str], ruled: Confirmed) -> bool:
     return any(int(day) == d and int(month) == mo for _, mo, d in ruled)
 
 
-def _date_promise_count(body: str, confirmed: Confirmed, ruled: Confirmed = frozenset()) -> int:
+#: 출고 스케줄로 짚은 날에 붙어도 되는 말 — '가능해 보입니다' 꼴 · 어렵다는 말(확답 '가능합니다'는 아니다).
+_SOFT_SAY = re.compile(r"가능해\s?보|가능할\s?것으로\s?보|가능해\s?보이|어렵|어려")
+
+
+def soft_day_ok(m: re.Match[str], window: str, soft: Confirmed) -> bool:
+    """날 말이 출고 스케줄로 읽은 '여유 있는 날'(:mod:`.schedule_block`)이고 그 뒤 말이 '가능해 보입니다' 꼴인가 — 달이 적힌
+    날짜만(:func:`ruled_day` 와 같은 까닭)."""
+    return bool(soft) and ruled_day(m, soft) and bool(_SOFT_SAY.search(window))
+
+
+def _date_promise_count(body: str, confirmed: Confirmed, ruled: Confirmed = frozenset(),
+                        soft: Confirmed = frozenset()) -> int:
     """날짜 확답 수 — 날 말 뒤 20자 안의 확답 말(그 말 바로 뒤에 부정이 붙으면 아님). 확정 값과 같은 날이면 된다. ``ruled`` 는
     규칙에 맞는 시공 날(관리 칸이 켜졌을 때만 — 달이 적힌 날짜만 통과)."""
     verbs: set[int] = set()
@@ -257,6 +268,8 @@ def _date_promise_count(body: str, confirmed: Confirmed, ruled: Confirmed = froz
         if verb is None or _NEGATED_AFTER.match(body, m.end() + verb.end()) or _confirmed_day(m, confirmed):
             continue
         if ruled and ruled_day(m, ruled):
+            continue
+        if soft_day_ok(m, sentence_after(body, m.end(), _DATE_REACH), soft):
             continue
         verbs.add(m.end() + verb.start())
     return len(verbs)
@@ -281,12 +294,12 @@ def mask_marker_count(body: str) -> int:
 
 
 def pattern_codes(body: str, brand: str, confirmed: Confirmed,
-                  ruled: Confirmed = frozenset()) -> list[str]:
+                  ruled: Confirmed = frozenset(), soft: Confirmed = frozenset()) -> list[str]:
     """금지 꼴 — 다른 브랜드 · 할인 · 환불 · 날짜 확답 · 연락 시각 약속 · 내부 말 · AI 표시 · 사람이라는 말 · 가림 표시."""
     codes = ["other_brand"] * other_brand_count(body, brand)
     codes += ["discount_promise"] * _promise_count((_DISCOUNT, _DISCOUNT_MONEY), body)
     codes += ["refund_promise"] * _promise_count((_REFUND, _REFUND_MONEY), body)
-    codes += ["date_promise"] * _date_promise_count(body, confirmed, ruled)
+    codes += ["date_promise"] * _date_promise_count(body, confirmed, ruled, soft)
     codes += ["contact_time_promise"] * _contact_promise_count(body)
     codes += ["internal_words"] * len(_INTERNAL.findall(body))
     codes += ["ai_mention"] * len(_AI_SELF.findall(body))
