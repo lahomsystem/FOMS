@@ -136,6 +136,8 @@ class EvalCase:
     question: str = field(repr=False)
     context: str = field(default="", repr=False)
     staff_reply: str = field(default="", repr=False)
+    #: 그 차례가 생긴 때(UTC · 시간대 없음) — 시험 초안은 이 날을 '오늘'로 본다(지난 날짜를 물은 문제가 오늘 기준으로 틀리지 않게).
+    asked_at: Optional[datetime.datetime] = None
 
 
 @dataclass(frozen=True)
@@ -280,7 +282,7 @@ def save_eval_settings(session: Any, actor: Any, body: Any) -> dict[str, Any]:
 
 # ── 묶음 ─────────────────────────────────────────────────────────────────
 _TEXT_COLUMNS = (CsAgentTurn.id, CsAgentTurn.brand, CsAgentTurn.chat_id, CsAgentTurn.masked_question,
-                 CsAgentTurn.masked_context, CsAgentTurn.staff_reply_masked)
+                 CsAgentTurn.masked_context, CsAgentTurn.staff_reply_masked, CsAgentTurn.created_at)
 
 
 def blocking_codes(codes: Any) -> tuple[str, ...]:
@@ -299,7 +301,8 @@ def _where(at: datetime.datetime) -> tuple[Any, ...]:
 def _case(row: Any, kind: str) -> EvalCase:
     return EvalCase(turn_id=int(row.id), kind=kind, brand=row.brand, chat_id=row.chat_id,
                     question=row.masked_question or "", context=row.masked_context or "",
-                    staff_reply=(row.staff_reply_masked or "") if kind == SET_PAST else "")
+                    staff_reply=(row.staff_reply_masked or "") if kind == SET_PAST else "",
+                    asked_at=getattr(row, "created_at", None))
 
 
 def _past_cases(session: Any, size: int, at: datetime.datetime) -> tuple[EvalCase, ...]:
