@@ -70,7 +70,7 @@
     <section class="foms-print__page foms-print__page--drawing">
       <figure class="foms-print__figure">
         <img src="{{ f.view }}" alt="{{ f.label }}" decoding="async">
-        <figcaption>#{{ order.id }} {{ order.customer_name }} · 도면 {{ loop.index }} / {{ _imgs | length }} · {{ f.label }}</figcaption>
+        <figcaption>#{{ order.id }} {{ order.customer_name }} · 도면 {{ f.no or loop.index }} / {{ _imgs | length }} · {{ f.label }}</figcaption>
       </figure>
     </section>
     {% endfor %}

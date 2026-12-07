@@ -120,6 +120,15 @@ def home_factory(user: Any) -> Optional[int]:
     return mine[0] if len(mine) == 1 else None
 
 
+def viewer_first(sd: Any, entries: Iterable[dict[str, Any]], user: Any) -> list[dict[str, Any]]:
+    """한 주문의 장을 보는 사람 공장 것부터(안정 정렬 — 같은 공장 안은 도면 번호 순 그대로). 한 공장 계정이 아니면(관리자 · 보기만) 그대로. 쿼리 0."""
+    rows = list(entries)
+    mine = home_factory(user) if user is not None else None
+    if mine is None:
+        return rows
+    return sorted(rows, key=lambda entry: sheet_factory(sd, entry) != mine)
+
+
 def scene_on(sds: Iterable[Any], viewer: Optional[int]) -> bool:
     """2공장 그림을 켤지(§3) — 보는 공장이 2공장이거나 읽은 주문 중 2공장 장이 하나라도 있으면."""
     return viewer == FACTORY_2 or any(has_second_factory(sd) for sd in sds)
@@ -173,4 +182,4 @@ def elsewhere_info(card: dict[str, Any], part: str, factory: int, row: Any = Non
 
 __all__ = ["OTHER_FACTORY", "board_factory", "elsewhere_chip", "elsewhere_head", "elsewhere_info", "elsewhere_line", "factory_gate",
            "home_factory", "order_elsewhere", "order_factory_gate", "other_factories", "other_factory_message", "other_factory_note",
-           "scene_on", "steps_factory_note"]
+           "scene_on", "steps_factory_note", "viewer_first"]

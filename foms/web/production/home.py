@@ -22,6 +22,7 @@ from foms.services.datetime_kst import get_today_kst
 from foms.services.feature_flags import wants_wide_only_surfaces, wants_wide_viewport_surfaces
 from foms.services.production.factory_constants import factory_label
 from foms.services.production.factory_home import attach_factory_rows, attach_factory_stage
+from foms.services.production.factory_item_chips import attach_item_factory_chips
 from foms.services.production.factory_scope import home_factory, scene_on
 from foms.services.orders.order_mutation_policy import user_can_read_order
 from foms.services.production.home_access import can_view_production_home
@@ -199,6 +200,8 @@ def _factory_scene(user, rows: list, pc_view: bool) -> dict:
     if not scene_on((r.get('structured_data') or {} for r in rows), viewer):
         return {'group': None, 'label': None, 'on': False}
     attach_factory_rows(rows, viewer=viewer, group=group)
+    if pc_view:
+        attach_item_factory_chips(rows)  # PC 품목 칸 제품마다 공장 칩(2026-12-07)
     return {'group': group, 'label': factory_label(group) if group else None, 'on': True}
 
 
