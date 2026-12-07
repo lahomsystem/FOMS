@@ -23,6 +23,7 @@ from __future__ import annotations
 import io
 from datetime import date
 from types import SimpleNamespace
+from functools import partial
 
 import pytest
 from sqlalchemy import event
@@ -32,7 +33,9 @@ import foms.services.drawing_confirm_cleanup as cleanup
 import foms.services.storage as storage_module
 from db import db_session
 from models import Order, OrderAttachment
-from tests.support.user_factory import make_user_snapshot as _make_user
+from tests.support.users import create_user
+
+_make_user = partial(create_user, password="pass", returns="snapshot")
 
 
 class _RecordingStorage:

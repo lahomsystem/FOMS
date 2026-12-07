@@ -16,6 +16,7 @@ import io
 import zipfile
 from datetime import date
 from types import SimpleNamespace
+from functools import partial
 
 import pytest
 from PIL import Image
@@ -27,7 +28,9 @@ from db import db_session
 from foms.services import audit_writer
 from foms.services import order_share as osvc
 from models import Order, OrderAttachment
-from tests.support.user_factory import make_user_snapshot as _make_user
+from tests.support.users import create_user
+
+_make_user = partial(create_user, password="pass", returns="snapshot")
 
 
 def _png_bytes() -> bytes:

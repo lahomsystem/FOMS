@@ -15,8 +15,8 @@ import json
 from pathlib import Path
 
 import pytest
-from tests.support.admin_seed_login import seed_admin as _user
-from tests.support.admin_seed_login import login_form as _login
+from tests.support.users import seed_admin as _user
+from tests.support.session_login import login_form as _login
 
 ROOT = Path(__file__).resolve().parents[2]
 LIST_URL = "/api/erp/order-draft/list"

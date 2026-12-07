@@ -15,11 +15,15 @@ SCHEDULED/SHIPPED_PENDING)는 status 를 덮지 않는다.
 되고, 체크리스트 저장 자체는 정상 업무이기 때문이다.
 """
 
+from functools import partial
+
 import pytest
 
 from db import db_session
 from models import Order
-from tests.support.session_login import login_user_cs as _login
+from tests.support.session_login import login_new_user
+
+_login = partial(login_new_user, name_suffix="", returns="user")
 
 
 def _order(**kwargs) -> Order:

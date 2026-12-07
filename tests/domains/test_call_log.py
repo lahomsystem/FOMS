@@ -9,13 +9,17 @@ actor 권한(STAFF+CS/SALES 또는 ADMIN/MANAGER 200, 그 외 403+DB/event 0)은
 가드로 enforce 되므로 ``policy_on`` 픽스처로 명시 활성화한다(test_auth_enforcement 준용).
 """
 
+from functools import partial
+
 import pytest
 
 from db import db_session
 from models import Order, OrderEvent, OrderMutationReceipt
 from foms.services.orders.state_axes import read_state_axes
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
-from tests.support.session_login import login_kw as _login
+from tests.support.session_login import login_new_user
+
+_login = partial(login_new_user, team=None)
 
 CALL_LOG_POLICY_ID = "ERP_EDIT"
 

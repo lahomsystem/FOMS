@@ -17,6 +17,7 @@ import os
 import time
 from datetime import datetime
 from types import SimpleNamespace
+from functools import partial
 
 import pytest
 from itsdangerous import URLSafeSerializer
@@ -29,7 +30,9 @@ from foms.services.orders.order_mutation_policy import (
 )
 from foms.services.request_write_guard import _CSRF_SALT, _CSRF_SESSION_KEY
 from models import Order, User
-from tests.support.user_factories import make_user_suffixed_id as _make_user
+from tests.support.users import create_user
+
+_make_user = partial(create_user, team="CS", name_suffix="-name", returns="id")
 
 BADGE_URL = "/erp/api/notifications/badge"  # @login_required 장식 경로
 DRIFT_URL = "/api/foms/ops/drift-audit"  # 핸들러 안에서 g.current_user 만 본다(ADMIN)

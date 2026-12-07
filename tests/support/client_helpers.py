@@ -3,9 +3,7 @@
 각 시험 파일이 ``from tests.support.client_helpers import client_for_user_id as _client`` 처럼 불러 쓴다.
 """
 
-from db import db_session
-from models import User
-from tests.support.session_login import login_user
+from tests.support.session_login import login_by_user_id, login_user
 
 
 def client_for_user_id(app, user_id):
@@ -44,9 +42,5 @@ def client_logged_in(app, user):
 def client_logged_in_by_id(app, user_id):
     """DB 에서 사용자를 다시 읽어 그 사용자로 로그인한 클라이언트."""
     client = app.test_client()
-    fresh = db_session.get(User, user_id)
-    with client.session_transaction() as sess:
-        sess["user_id"] = fresh.id
-        sess["username"] = fresh.username
-        sess["role"] = fresh.role
+    login_by_user_id(client, user_id)
     return client

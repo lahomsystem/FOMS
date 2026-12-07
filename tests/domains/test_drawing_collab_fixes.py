@@ -17,9 +17,9 @@ from db import db_session
 from models import Notification, NotificationUserState, Order
 from tests.support.session_login import login_user as _login
 from functools import partial
-from tests.support.user_factory import make_user_pass
+from tests.support.users import create_user
 
-_make_user = partial(make_user_pass, role="ADMIN", team=None)
+_make_user = partial(create_user, password="pass", role="ADMIN", team=None)
 
 
 def _make_order(*, sd, status="DRAWING", manager_name="담당", stage_code="DRAWING", customer="고객"):

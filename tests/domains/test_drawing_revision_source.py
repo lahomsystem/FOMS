@@ -26,7 +26,7 @@ from foms.services.orders.drawing_revision_source import (
 from models import Notification, Order
 from tests.support.rendered_contexts import captured as _captured
 from functools import partial
-from tests.support.user_factories import make_user_dict
+from tests.support.users import create_user
 
 SALES = "영업출처"
 
@@ -36,7 +36,7 @@ def quiet(monkeypatch):
     monkeypatch.setattr(revision_api, "emit_erp_notification_to_users", lambda *a, **k: None)
 
 
-_user = partial(make_user_dict, role="MANAGER", team="SALES", name=SALES)
+_user = partial(create_user, returns="dict", role="MANAGER", team="SALES", name=SALES)
 
 
 def _login(client, who):

@@ -24,10 +24,10 @@ from foms.services.request_write_guard import (
     load_write_guard_manifest,
 )
 from functools import partial
-from tests.support.session_login import login_kw
+from tests.support.session_login import login_new_user
 from tests.support.write_guard_fixture import guard_on  # noqa: F401
 
-_login = partial(login_kw, username="cs-user", role="STAFF", team="CS")
+_login = partial(login_new_user, username="cs-user", role="STAFF", team="CS")
 
 _MUTATION_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 

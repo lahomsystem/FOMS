@@ -20,6 +20,8 @@ M11 ('전달 취소' 가 서버가 거절하는 상태에서도 보인다):
 
 from __future__ import annotations
 
+from functools import partial
+
 import pytest
 from bs4 import BeautifulSoup
 
@@ -30,7 +32,9 @@ from foms.services import audit_writer
 from foms.services.datetime_kst import get_today_kst
 from foms.web.drawing.workbench import _revision_reference_files
 from models import Order
-from tests.support.user_factory import make_user_dict as _user
+from tests.support.users import create_user
+
+_user = partial(create_user, returns="dict")
 
 SALES_NAME = "영업담당M12"
 

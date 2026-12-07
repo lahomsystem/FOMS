@@ -14,13 +14,16 @@
 from __future__ import annotations
 
 import pathlib
+from functools import partial
 
 import pytest
 
 from db import db_session
 from models import SecurityLog
 from tests.support.session_login import login_by_user_id as _login
-from tests.support.users import make_admin_id as _admin
+from tests.support.users import create_user
+
+_admin = partial(create_user, role="ADMIN", name_suffix="-name", returns="id")
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 _SECURITY_PATH = "/security_logs"

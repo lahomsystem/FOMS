@@ -6,6 +6,7 @@
 """
 
 import copy
+from functools import partial
 
 from sqlalchemy import update
 
@@ -16,7 +17,9 @@ from foms.api.erp_orders_structured import (
 )
 from foms.services.orders.structured_form_projection import project_structured_form
 from models import Order, OrderEvent, SecurityLog
-from tests.support.session_login import login_kw as _login
+from tests.support.session_login import login_new_user
+
+_login = partial(login_new_user, team=None)
 
 DATE = "2026-09-23"
 MARKED = "MEASUREMENT_VISIT_MARKED"

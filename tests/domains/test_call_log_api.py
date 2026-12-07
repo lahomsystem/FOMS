@@ -7,11 +7,13 @@
 
 import re
 from pathlib import Path
-
+from functools import partial
 
 from db import db_session
 from models import Order, OrderEvent
-from tests.support.session_login import login_kw as _login
+from tests.support.session_login import login_new_user
+
+_login = partial(login_new_user, team=None)
 
 ROOT = Path(__file__).resolve().parents[2]
 

@@ -15,12 +15,16 @@ MEASURE 10·CONSTRUCTION 8 등 깨끗한 본공정), stage 가 AS_* 인 미완�
 (`erp_order_tab.html` 의 AS 옵션 3종 제거 + 비저장 표시 옵션), 저장값은 본공정 그대로다.
 """
 
+from functools import partial
+
 import pytest
 
 from db import db_session
-from tests.support.session_login import login_user_cs as _login
+from tests.support.session_login import login_new_user
 from models import Order
 from foms.services.orders.status_constants import should_sync_workflow_stage_on_status
+
+_login = partial(login_new_user, name_suffix="", returns="user")
 
 
 def _order(**kwargs) -> Order:

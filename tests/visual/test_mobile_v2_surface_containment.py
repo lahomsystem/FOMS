@@ -34,7 +34,8 @@ from bs4 import BeautifulSoup
 
 from foms.services.datetime_kst import get_today_kst
 from functools import partial
-from tests.support.admin_seed_login import login_form, seed_admin
+from tests.support.session_login import login_form
+from tests.support.users import seed_admin
 
 _seed_admin = partial(seed_admin, username="containment_admin")
 _login = partial(login_form, username="containment_admin")

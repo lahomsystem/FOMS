@@ -13,12 +13,15 @@ from __future__ import annotations
 import re
 from datetime import date
 from pathlib import Path
+from functools import partial
 
 from foms.web.measurement import dashboard as erp_measurement_dashboard
 
 from db import db_session
 from models import Order, OrderScheduleDate
-from tests.support.user_factory import login_named_user as _login
+from tests.support.session_login import login_new_user
+
+_login = partial(login_new_user, role="STAFF", name_suffix="", returns="user")
 
 ROOT = Path(__file__).resolve().parents[2]
 

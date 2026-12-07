@@ -5,6 +5,7 @@ Solapi 는 ``kakao_alimtalk._solapi_send`` 를 monkeypatch 해 스텁한다(네�
 버킷의 2번째 요청을 IntegrityError→409 로 차단한다.
 """
 import datetime
+from functools import partial
 
 import pytest
 from werkzeug.security import generate_password_hash
@@ -17,7 +18,9 @@ from models import (DomainSideEffectOutbox, Order, OrderEvent, OrderShareToken,
                     SecurityLog, User)
 from tests.support.db_fixture import db  # noqa: F401
 from tests.support.kakao_alimtalk_stub import install_ata_stub
-from tests.support.sender_phone_login import login_with_sender_phone as _login
+from tests.support.session_login import login_new_user
+
+_login = partial(login_new_user, role="STAFF", name_suffix="")
 
 _SD = {
     'parties': {'customer': {'name': '임다슬', 'phone': '010-2473-6730'}},

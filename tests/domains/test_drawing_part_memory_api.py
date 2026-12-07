@@ -19,9 +19,9 @@ from foms.persistence.main.models import SystemSetting
 from foms.services import drawing_wizard_part_memory as pm
 from models import DrawingPartMemory, Order
 from functools import partial
-from tests.support.session_user_seed import login_with_session
+from tests.support.session_login import login_new_user
 
-_login = partial(login_with_session, username="mem-admin", role="ADMIN", team="DRAWING")
+_login = partial(login_new_user, password="x", returns="user", username="mem-admin", role="ADMIN", team="DRAWING")
 
 
 @pytest.fixture(autouse=True)

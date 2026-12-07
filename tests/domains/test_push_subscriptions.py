@@ -7,7 +7,7 @@ feature flag(``FOMS_WEB_PUSH_ENABLED``)/VAPID 키는 monkeypatch 로 요청 시�
 from db import db_session
 from models import NotificationPushSubscription, User
 from tests.support.db_fixture import db  # noqa: F401
-from tests.support.user_factory import login_by_user_id as _login
+from tests.support.session_login import login_by_user_id as _login
 
 WRITE_HEADERS = {"X-FOMS-Notification-Write": "1"}
 FLAG_ENV = "FOMS_WEB_PUSH_ENABLED"

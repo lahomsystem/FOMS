@@ -5,14 +5,16 @@
 직접 assert 한다.
 """
 import datetime
-
+from functools import partial
 
 from db import db_session
 from foms.services import order_share as osvc
 from foms.services.datetime_kst import now_utc_naive
 from models import Order, OrderShareToken, SecurityLog
 from tests.support.db_fixture import db  # noqa: F401
-from tests.support.session_login import login_staff_cs as _login
+from tests.support.session_login import login_new_user
+
+_login = partial(login_new_user, role="STAFF")
 
 _CREATE = '/api/share/create'
 _REVOKE = '/api/share/revoke'

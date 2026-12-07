@@ -23,7 +23,7 @@ import pytest
 from db import db_session
 from foms.api.orders.regional import REGIONAL_ALLOWED_FIELDS
 from models import Order, OrderEvent, OrderFieldChange, SecurityLog
-from tests.support.session_login import login_admin_cs as _login
+from tests.support.session_login import login_new_user as _login
 from tests.support.order_queries import field_change_ledger as _ledger
 
 #: 원장 ``path`` 로 쓰이는 평면 컬럼명. 컬럼명을 바꾸면 과거 원장 행과 이력이 끊기므로

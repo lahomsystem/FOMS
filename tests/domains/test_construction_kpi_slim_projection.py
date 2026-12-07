@@ -11,6 +11,8 @@ structured_data 로드 경로의 KPI와 정확히 동일한지(동작 보존)를
 from __future__ import annotations
 
 
+from functools import partial
+
 from db import db_session
 from foms.services.construction_dashboard_display import _display_stage_for_order
 from foms.services.erp_display import (
@@ -19,7 +21,9 @@ from foms.services.erp_display import (
     self_measurement_four_checks_done,
 )
 from models import Order
-from tests.support.session_user_seed import make_construction_user as _make_user
+from tests.support.users import create_user
+
+_make_user = partial(create_user, role="ADMIN", team="CONSTRUCTION", name="시공담당", password="x")
 
 
 def _big_extra() -> dict:

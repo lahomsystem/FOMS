@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+from functools import partial
+
 from bs4 import BeautifulSoup
 
 import foms.web.drawing.workbench as workbench_module
@@ -13,9 +15,11 @@ from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders import drawing_customer_send as cs_module
 from models import Order
-from tests.support.user_factory import make_user_dict as _user  # noqa: F401
+from tests.support.users import create_user
 
 SALES_NAME = "영업담당S2"
+
+_user = partial(create_user, returns="dict")
 
 
 def _login(client, who: dict) -> None:

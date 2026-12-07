@@ -17,12 +17,12 @@ from foms.services.orders.drawing_customer_send_view import can_approve_after_co
 from models import Order
 from tests.support.rendered_contexts import captured as _captured
 from functools import partial
-from tests.support.user_factories import make_user_with_name
+from tests.support.users import create_user
 
 SALES = "영업확정"
 
 
-_user = partial(make_user_with_name, role="MANAGER", team="SALES", name=SALES)
+_user = partial(create_user, role="MANAGER", team="SALES", name=SALES)
 
 
 def _login(client, user):
