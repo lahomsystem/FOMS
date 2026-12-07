@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import dataclasses
+import datetime
 import time
 from dataclasses import dataclass
 from decimal import Decimal
@@ -45,6 +46,8 @@ __all__ = ["MAX_FILES", "NOTE_LABELS", "PhotoRead", "note_line", "read_photos", 
 
 #: 칸에 남기는 손님 파일 수 상한(읽는 수는 패널 '차례당 장수').
 MAX_FILES = 20
+#: 앞서 받은 사진을 싣는 기간(사장님 12-07 '최근 7일 사진까지 보여 주기').
+EARLIER_DAYS = 7
 #: 못 읽은 까닭 코드 → 직원 참고 줄의 짧은 말(숫자 · 정한 말만).
 NOTE_LABELS = {"face": "얼굴", "file": "열 수 없음", "cap": "상한", "error": "오류"}
 _FILE_CODES = frozenset({SKIP_FORMAT, SKIP_SIZE, SKIP_PDF, "fetch_failed"})
@@ -60,6 +63,7 @@ class PhotoRead:
     entries: tuple[PhotoEntry, ...]
     outcome: Optional[BatchOutcome] = None
     usage: Any = None
+    earlier: tuple[PhotoEntry, ...] = ()  # 같은 상담에서 앞서 받은 사진(7일 안 — 두뇌 칸에만 싣는다, 읽은 수 · 참고 줄엔 안 센다)
 
     @property
     def read(self) -> int:
@@ -68,7 +72,30 @@ class PhotoRead:
 
     def apply(self, request: Any) -> Any:
         """초안 재료에 사진 칸을 넣는다 — '초안에 씀'일 때만(아니면 그대로)."""
-        return dataclasses.replace(request, photos=self.entries) if self.mode == MODE_DRAFT and self.entries else request
+        if self.mode != MODE_DRAFT or not (self.entries or self.earlier):
+            return request
+        return dataclasses.replace(request, photos=merged(self.earlier, self.entries))
+
+
+def merged(earlier: Sequence[PhotoEntry], current: Sequence[PhotoEntry]) -> tuple[PhotoEntry, ...]:
+    """앞서 받은 사진(오래된 것부터) 뒤에 이 차례 사진을 붙여 1부터 다시 번호를 매긴다(앞 것에 ``earlier`` 표시)."""
+    out = [entry._replace(earlier=True) for entry in earlier] + [entry._replace(earlier=False) for entry in current]
+    return tuple(entry._replace(number=number) for number, entry in enumerate(out, start=1))
+
+
+def _earlier_entries(session: Any, chat_id: str, before_id: int, cutoff: Any, room: int,
+                     below: Optional[int] = None) -> tuple[PhotoEntry, ...]:
+    """같은 상담의 앞 차례 그림 줄 중 ``cutoff``(기준 시각 - 7일) 뒤에 만든 것 — 새 질의 하나(chat_id 색인), 최근 것 ``room`` 장,
+    오래된 것부터. 이 차례(``before_id``) 이후 차례의 줄은 절대 싣지 않는다(``below`` 가 있으면 그 번호 이하 차례만)."""
+    if room <= 0:
+        return ()
+    top = before_id if below is None else below + 1
+    stmt = (select(CsAgentImageRead)
+            .where(CsAgentImageRead.chat_id == chat_id, CsAgentImageRead.turn_id.is_not(None),
+                   CsAgentImageRead.turn_id < top, CsAgentImageRead.created_at >= cutoff)
+            .order_by(CsAgentImageRead.id.desc()).limit(room))
+    rows = list(session.scalars(stmt))[::-1]
+    return tuple(_entry(number, row) for number, row in enumerate(rows, start=1))
 
 
 def unread_code(state: str, skip_code: Optional[str]) -> str:
@@ -164,7 +191,9 @@ def read_photos(ctx: Any, row: Any, lines: Sequence[Any]) -> Optional[PhotoRead]
         return None
     every = pending_files(lines, limit=MAX_FILES)
     if not every:
-        return None
+        earlier = _earlier_entries(ctx.session, row.chat_id, row.id, row.created_at - datetime.timedelta(days=EARLIER_DAYS),
+                                   MAX_FILES) if mode == MODE_DRAFT else ()
+        return PhotoRead(mode=mode, entries=(), earlier=earlier) if earlier else None
     refs = every[:int(cfg.get("image_per_turn"))]
     outcome = turn_read(ctx, row, lines, cfg)
     rows = {(r.message_id, r.file_index): r for r in ensure_rows(ctx.session, row.brand, row.chat_id, refs, ctx.now)}
@@ -175,7 +204,9 @@ def read_photos(ctx: Any, row: Any, lines: Sequence[Any]) -> Optional[PhotoRead]
     for number, ref in enumerate(_chronological(lines, every), start=1):
         found = rows.get((ref.message_id, ref.file_index))
         entries.append(_entry(number, found) if found is not None else PhotoEntry(number, unread="cap"))
-    photo = PhotoRead(mode=mode, entries=tuple(entries), outcome=outcome, usage=_usage(outcome))
+    earlier = _earlier_entries(ctx.session, row.chat_id, row.id, row.created_at - datetime.timedelta(days=EARLIER_DAYS),
+                               MAX_FILES - len(entries)) if mode == MODE_DRAFT else ()
+    photo = PhotoRead(mode=mode, entries=tuple(entries), outcome=outcome, usage=_usage(outcome), earlier=earlier)
     ctx.summary.brain_calls += int(photo.usage is not None)
     return photo
 
@@ -185,7 +216,8 @@ def stored_photos(session: Any, turn_id: int, cfg: Any, chat_id: Optional[str] =
     읽기 · 모델 0번). 차례당 상한을 넘어 줄이 없던 사진은 빠진다.
 
     ``chat_id`` 를 주면(주간 시험 — 그 상담에서 직원 답이 붙기 전에 온 사진까지) 같은 상담에서 이 차례보다 앞서 직원 답이 붙은
-    마지막 차례 뒤부터 이 차례까지의 그림 줄을 그림 줄 번호 순으로 모은다(:data:`MAX_FILES` 장까지)."""
+    마지막 차례 뒤부터 이 차례까지의 그림 줄을 그림 줄 번호 순으로 모은다(:data:`MAX_FILES` 장까지). 같은 상담의 그보다 앞 차례 줄 중
+    이 차례 기준 7일 안 것은 '앞서 받은 사진'으로 앞에 더한다(합쳐 :data:`MAX_FILES` 장 — 넘치면 오래된 앞 사진부터 뺀다)."""
     if image_mode(cfg) != MODE_DRAFT:
         return ()
     turn_ids: Any = CsAgentImageRead.turn_id == turn_id
@@ -197,4 +229,12 @@ def stored_photos(session: Any, turn_id: int, cfg: Any, chat_id: Optional[str] =
         turn_ids = CsAgentImageRead.turn_id.in_(
             select(CsAgentTurn.id).where(CsAgentTurn.chat_id == chat_id, CsAgentTurn.id > since, CsAgentTurn.id <= turn_id))
     stmt = select(CsAgentImageRead).where(turn_ids).order_by(CsAgentImageRead.id).limit(MAX_FILES)
-    return tuple(_entry(number, row) for number, row in enumerate(session.scalars(stmt), start=1))
+    current = tuple(_entry(number, row) for number, row in enumerate(session.scalars(stmt), start=1))
+    if chat_id is None:
+        return current
+    base = session.scalar(select(CsAgentTurn.created_at).where(CsAgentTurn.id == turn_id))
+    if base is None:
+        return current
+    earlier = _earlier_entries(session, chat_id, turn_id, base - datetime.timedelta(days=EARLIER_DAYS),
+                               MAX_FILES - len(current), below=since)
+    return merged(earlier, current) if earlier else current
