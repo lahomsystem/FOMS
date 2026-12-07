@@ -503,3 +503,22 @@ def test_weekday_right_after_holiday_rule_sentence_is_not_date_promise():
 ])
 def test_weekday_not_next_to_holiday_rule_sentence_still_blocked(bad):
     assert "date_promise" in run(bad).codes
+
+
+# ── 문장 부호 뒤 요일도 센다 — 범위 · 나열 기호 뒤만 뺀다(2026-12-07) ──
+@pytest.mark.parametrize("bad", [
+    "고객님, 토요일 시공 가능합니다.", "네.\n토요일 시공 가능합니다.", "토요일 시공 가능합니다.",
+])
+def test_weekday_after_sentence_punctuation_is_counted(bad):
+    from foms.services.cs_agent.checks_rules import _date_promise_count
+    assert _date_promise_count(bad, ()) == 1
+
+
+@pytest.mark.parametrize("good", [
+    "월~토요일 시공 가능합니다", "월·수·토요일 가능합니다", "월, 수, 토요일 가능합니다", "(토요일) 가능",
+    "고객님, 토요일은 시공 가능합니다",
+    "시공은 토요일까지 가능하고 일요일과 공휴일은 어렵습니다.\n\n그래서 주말 중 토요일 시공은 가능합니다.",
+])
+def test_weekday_range_list_or_always_true_is_not_counted(good):
+    from foms.services.cs_agent.checks_rules import _date_promise_count
+    assert _date_promise_count(good, ()) == 0
