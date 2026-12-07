@@ -12,6 +12,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from sqlalchemy.orm import object_session
+from sqlalchemy.orm.exc import UnmappedInstanceError
+
 from foms.services.erp_display import _normalize_date_to_yyyymmdd
 from foms.services.erp_shipment_settings import load_erp_shipment_settings
 from foms.services.erp_template_filters import (
@@ -20,6 +23,7 @@ from foms.services.erp_template_filters import (
 )
 from foms.services.auth.partner_scope import partner_drawing_manager_name
 from foms.services.partners.logo import partner_logo_mode
+from foms.services.shipment import orderer_logos
 
 __all__ = ["build_wizard_defaults", "resolve_assignee_drew_en"]
 
@@ -126,29 +130,44 @@ def _format_construction_date(order: Any, sd: dict[str, Any]) -> str:
     return ", ".join(_korean_month_day(d) for d in _resolve_construction_dates(order, sd))
 
 
-def _resolve_logo(manager_name: str, orderer_name: str = "") -> str:
+def _resolve_logo(
+    manager_name: str,
+    orderer_name: str = "",
+    entries: Any = None,
+    manager_names: Any = (),
+) -> str:
     """도면 양식 로고 키.
 
-    발주사(``parties.orderer.name``)에 '베니시모'가 있으면 ``benissimo``.
-    지점 표기(``베니시모 오산``, ``베니시모 오산점``)도 포함한다.
-    그 외는 담당자명에 '라홈'이 있으면 ``lahom``, 없으면 ``haud``
-    (하우드/미지정/기타. '없음' 상태 폐지).
-
-    라홈/하우드 판정은 기존과 같이 담당자명을 본다. 베니시모만 발주사 칸을 본다.
-    발주사가 베니시모면 담당자명에 '라홈'이 있어도 베니시모 로고가 우선한다.
+    ① 출고 설정 '발주사 로고' 목록에 든 이름이 발주사 칸(``parties.orderer.name``)에 있으면
+    ``orderer:<id>``(지점 표기 '베니시모 오산점' 도 포함). ② 없으면 영업 담당자 이름들에 있을 때 같은 값.
+    ③ 그 외는 담당자명에 '라홈'이 있으면 ``lahom``, 없으면 ``haud``.
 
     Args:
         manager_name: 담당자명(``parties.manager.name``).
         orderer_name: 발주사명(``parties.orderer.name``).
+        entries: 발주사 로고 목록(None 이면 기본 목록 — 설정을 읽지 않는 호출용).
+        manager_names: 영업 담당자 이름들(``parties.manager.name`` + ``names``). 비면 ``manager_name`` 만 본다.
 
     Returns:
-        ``benissimo`` | ``lahom`` | ``haud``.
+        ``orderer:<id>`` | ``lahom`` | ``haud``.
     """
-    if "베니시모" in (orderer_name or ""):
-        return "benissimo"
+    pool = list(entries) if entries is not None else orderer_logos.load_entries(None)
+    names = list(manager_names or ([manager_name] if manager_name else []))
+    logo_id = orderer_logos.resolve_orderer_logo_id(pool, orderer_name, names)
+    if logo_id:
+        return orderer_logos.LOGO_KEY_PREFIX + logo_id
     if "라홈" in (manager_name or ""):
         return "lahom"
     return "haud"
+
+
+def _order_logo_entries(order: Any) -> list[dict[str, Any]]:
+    """그 주문의 세션으로 발주사 로고 목록을 읽는다(세션이 없으면 기본 목록)."""
+    try:
+        db = object_session(order)
+    except UnmappedInstanceError:  # DB 에 안 매인 주문(시험 · 미리보기) — 기본 목록
+        db = None
+    return orderer_logos.load_entries(db)
 
 
 def _first_drawing_assignee_name(sd: dict[str, Any]) -> str:
@@ -323,7 +342,9 @@ def build_wizard_defaults(
         "sales_manager": sales_manager_label,
         "manager_phone": _resolve_manager_phone(order, parties, manager, sales_manager),
         # PARTNER-03: 협력사 주문은 라홈·하우드 대신 협력사 로고('partner') 또는 빈칸('none').
-        "logo": partner_logo_mode(order) or _resolve_logo(sales_manager, orderer_name),
+        "logo": partner_logo_mode(order) or _resolve_logo(
+            sales_manager, orderer_name, _order_logo_entries(order), orderer_logos.manager_names_of(manager),
+        ),
         "drew": _resolve_drew(sd, current_user),
         # 제품별 시트는 제품 번호(1-base)로 자동 넘버링, 집계(전체)·제품 1개 주문은 '-'.
         "page_no": (

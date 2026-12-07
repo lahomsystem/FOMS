@@ -17,6 +17,9 @@
     <li class="nav-item" role="presentation">
       <button class="nav-link" id="tab-workers" data-bs-toggle="tab" data-bs-target="#tab-settings-workers" type="button" role="tab" aria-controls="tab-settings-workers" aria-selected="false">시공자</button>
     </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" id="tab-orderer-logos" data-bs-toggle="tab" data-bs-target="#tab-settings-orderer-logos" type="button" role="tab" aria-controls="tab-settings-orderer-logos" aria-selected="false">발주사 로고</button>
+    </li>
   </ul>
   <div class="tab-content">
     <div class="tab-pane fade show active" id="tab-settings-basic" role="tabpanel" aria-labelledby="tab-basic">
@@ -176,6 +179,9 @@
           </div>
         </div>
       </div>
+    </div>
+    <div class="tab-pane fade" id="tab-settings-orderer-logos" role="tabpanel" aria-labelledby="tab-orderer-logos">
+      {% include 'shipment/partials/orderer_logos_tab.html' %}
     </div>
   </div>
 
