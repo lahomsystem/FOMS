@@ -72,7 +72,7 @@ def test_고친_파일_핀은_싣는_곳마다_같다() -> None:
         assert f"js/production/{name}') }}}}?v={pin}" in sheet, name
     for name, pin in (("foms-production-sheet-parts.js", PARTS_PIN), ("foms-production-sheet-page.js", WORDS_PIN)):  # 11-27 z: 바뀐 기록 낱말 · 공정 칸 알림(test_production_record_words_tone_1127)
         assert f"js/production/{name}') }}}}?v={pin}" in sheet, name
-    assert "css/contexts/production/sheet.css') }}?v=20261207assheet" in sheet  # 11-28 a: 수정 제작 고르기 창 줄
+    assert "css/contexts/production/sheet.css') }}?v=20261207asb" in sheet  # 11-28 a: 수정 제작 고르기 창 줄
     assert scripts.count(f"foms-production-sheet-parts.js') }}}}?v={PARTS_PIN}") == 2
     for name, pin in (("foms-production-pc-sheet.js", PC_PIN), ("foms-production-pc-sheet-write.js", WRITE_PIN)):
         assert f"js/production/{name}') }}}}?v={pin}" in scripts, name
