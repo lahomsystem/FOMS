@@ -69,7 +69,7 @@ def factory_item_chips(counts: Any) -> Any:
     """제품 줄 머리 칩 — 그 제품에 묶인 도면의 공장(출고 화면 시안 2, 사장님 2026-12-07). Jinja 거르개 ``factory_item_chips``.
 
     Args:
-        counts: ``drawing_factory.factory_by_item`` 의 한 제품 몫 ``{공장: 장수}``. None · 빈 값(도면이 안 묶인 제품 ·
+        counts: ``drawing_factory_items.factory_by_item`` 의 한 제품 몫 ``{공장: 장수}``. None · 빈 값(도면이 안 묶인 제품 ·
             2공장 장이 없는 주문)은 빈 글 — 바이트 그대로.
 
     Returns:
