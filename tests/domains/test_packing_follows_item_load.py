@@ -37,6 +37,15 @@ def test_chosen_load_moves_sheet_lines_even_without_second_factory_sheet():
     assert [l["label"] for l in pf.factory_lines(sd) if l["factory"] == 2] == ["도면 4 화장대", "도면 5 화장대", "철물 · 기타"]
 
 
+def test_no_drawing_sheet_keeps_item_list_even_if_second_load_chosen():
+    """확정 도면이 없는 주문(스테이징 4283 꼴) — 2공장 상차를 골라도 포장은 지금 목록 그대로(제품 줄이 사라지지 않게, 사용자 2026-12-07)."""
+    sd = _with_load(_sd(f2=()), {"idx:1": 2})
+    sd["drawing_current_files"] = []
+    sd.pop("drawing_wizard", None)
+    assert pf.doc_line_keys(sd) == []
+    assert pf.is_factory_layout(sd) is False
+
+
 def test_choosing_first_factory_pulls_second_factory_sheets_back():
     sd = _with_load(_sd(f2=(3, 4)), {"idx:1": 1})  # 화장대 도면은 2공장에서 만들지만 1공장에서 싣는다
     assert pf.is_factory_layout(sd) is True
