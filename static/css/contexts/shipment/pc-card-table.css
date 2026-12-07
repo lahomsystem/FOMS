@@ -362,6 +362,7 @@
      이름은 첫 칸에만, 마우스를 올리면 '이 품목만 바꾸기'. 이웃 줄과 덩어리를 잇지 않는다(tablet_day_sheet.pc_card_rows). --- */
   #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-item-lines] > td.shipment-product-cell,
   #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-item-lines] > td[data-col-key="spec"],
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-item-lines] > td[data-col-key="load"],
   #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row[data-item-lines] > td.shipment-worker-cell.has-iw {
     padding-top: 4px;
     padding-bottom: 4px;
@@ -369,6 +370,14 @@
   }
   #shipment-dashboard-table[data-ship-card] tr[data-item-lines] .shipment-product-list,
   #shipment-dashboard-table[data-ship-card] tr[data-item-lines] .shipment-spec-list { gap: 0 !important; }
+  #shipment-dashboard-table[data-ship-card] tr[data-item-lines] .shipment-load-line {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: calc(46px * var(--foms-fs, 1));
+    border-bottom: 1px dashed var(--ship-rowline);
+  }
+  #shipment-dashboard-table[data-ship-card] tr[data-item-lines] .shipment-load-line:last-child { border-bottom: 0; }
   #shipment-dashboard-table[data-ship-card] tr[data-item-lines] .shipment-product-line,
   #shipment-dashboard-table[data-ship-card] tr[data-item-lines] .shipment-spec-line {
     display: flex;
@@ -446,4 +455,30 @@
   #shipment-dashboard-table[data-ship-card] .ship-iw__btn:hover .ship-iw__same,
   #shipment-dashboard-table[data-ship-card] .ship-iw__btn:focus-visible .ship-iw__same,
   #shipment-dashboard-table[data-ship-card] .ship-iw__btn.is-open .ship-iw__same { display: flex; }
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row > td.shipment-load-cell { white-space: nowrap; }
+  #shipment-dashboard-table[data-ship-card] .shipment-load-line { min-height: calc(30px * var(--foms-fs, 1)); display: flex; align-items: center; }
+
+  /* 위 머리 줄 요약: 'N집 · 제품 N개 · [1] N집 · [2] N집 · 두 곳 들르는 집 N' */
+  .shipment-load-summary {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 10px;
+    padding: 12px 20px;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 0 0 1px #e6e8ee;
+    color: #475569;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-variant-numeric: tabular-nums;
+  }
+  .shipment-load-summary__title { display: flex; flex-direction: column; }
+  .shipment-load-summary__day { font-size: calc(13px * var(--foms-fs, 1)); color: #64748b; }
+  .shipment-load-summary__title strong { font-size: calc(18px * var(--foms-fs, 1)); color: #0f172a; }
+  .shipment-load-summary__sep { width: 1px; height: 32px; background: #e6e8ee; }
+  .shipment-load-summary__grp { display: inline-flex; align-items: center; gap: 8px; }
+  .shipment-load-summary__grp strong { font-size: calc(16px * var(--foms-fs, 1)); color: #0f172a; }
+  .shipment-load-summary__both { display: inline-flex; align-items: center; gap: 6px; }
+  .shipment-load-summary__both strong { color: #0f172a; }
+  .shipment-load-summary__hint { margin-left: auto; color: #94a3b8; }
 }

@@ -35,7 +35,7 @@ SETTINGS = {
     "as_technicians": ["가짜AS기사"],
     "separate_installers": [{"name": "가짜부산지사", "kind": "partner"}, {"name": "가짜행거외주", "kind": "outsource"}],
 }
-OLD_KEYS = ["detail", "customer", "orderer", "product", "spec", "address", "construction_time", "drawing_managers",
+OLD_KEYS = ["detail", "customer", "orderer", "product", "spec", "load", "address", "construction_time", "drawing_managers",
             "construction_workers", "manager"]
 
 
@@ -119,7 +119,7 @@ def test_스위치_끄면_지금_표_그대로(client, monkeypatch):
     assert re.findall(r'<col data-col-key="(\w+)"', table) == OLD_KEYS
     assert 'data-col-key="ready"' not in html and "data-ready=" not in html and "ship-rb" not in html
     assert "ready-badge.css" not in html and "준비" not in table
-    assert set(re.findall(r'colspan="(\d+)"', table)) == {"10"}
+    assert set(re.findall(r'colspan="(\d+)"', table)) == {"11"}
 
 
 def test_스위치_켜면_시공시간_뒤_준비_칸(client, monkeypatch):
@@ -127,11 +127,11 @@ def test_스위치_켜면_시공시간_뒤_준비_칸(client, monkeypatch):
     ids = _seed()
     html = client.get(f"{URL}?date={get_today_kst().isoformat()}").get_data(as_text=True)
     table = _table(html)
-    new_keys = OLD_KEYS[:7] + ["ready"] + OLD_KEYS[7:]
+    new_keys = OLD_KEYS[:8] + ["ready"] + OLD_KEYS[8:]
     assert re.findall(r'<th[^>]*data-col-key="(\w+)"', table) == new_keys  # 나머지 순서 그대로
     assert re.findall(r'<col data-col-key="(\w+)"', table) == new_keys
     assert '<th data-col-key="ready">준비<button class="col-resize-handle"' in table
-    assert set(re.findall(r'colspan="(\d+)"', table)) == {"11"}
+    assert set(re.findall(r'colspan="(\d+)"', table)) == {"12"}
     assert "css/contexts/shipment/ready-badge.css?v=20261203b" in html  # 12-03 b: 사장님 기준(11-13)으로 다시 고른 색
     expect = {"late": "도면 늦음", "make": "제작 중", "made": "제작 완료", "partner": "제작 완료"}
     for name, label in expect.items():
@@ -206,8 +206,8 @@ def test_pc_세부_창_js_가_face_pc_를_붙인다():
     entry = _read("static/js/shipment/shipment-entry.js")
     pin = re.search(r"'/static/js/shipment/pc-ship-sheet\.js\?v=(\d{8}[a-z])'", entry).group(1)
     assert pin == "20261204a"  # 12-04 세부 창 [별도 시공] 켜기 걷어냄(제품별 시공자 §8.4)
-    assert "SHIP_JS_V = '20261204a'" in entry  # 12-04 image-export.js(제품별 시공자 그림)로 올랐다
-    assert "shipment-entry.js') }}?v=20261207a" in _read("templates/shipment/partials/dashboard_scripts.html")
+    assert "SHIP_JS_V = '20261207a'" in entry  # 12-04 image-export.js(제품별 시공자 그림)로 올랐다
+    assert "shipment-entry.js') }}?v=20261207c" in _read("templates/shipment/partials/dashboard_scripts.html")
 
 
 def test_템플릿은_조각_매크로를_쓰고_인라인_스타일이_없다():

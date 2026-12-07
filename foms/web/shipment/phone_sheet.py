@@ -31,6 +31,10 @@ from foms.services.partners.schedule_request import request_text, wish_day_reque
 from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.erp_permissions import can_edit_shipment
 from foms.services.shipment.item_lines import build_item_lines
+from foms.services.notifications.recipients import receiving_manager_names
+from foms.services.orders.manager_names import normalize_name_list
+from foms.services.shipment.item_load import item_load_lines, load_places
+from foms.services.shipment.item_workers import clean_names, order_names, stored_map, union_names
 from foms.services.shipment.packing_factory import packing_glance
 from foms.services.shipment.phone_rows import day_label, row_time_text, time_tone
 from foms.services.shipment_dashboard_display import enrich_shipment_rows
@@ -130,6 +134,20 @@ def _product_names(items: list) -> str:
     return ' + '.join(names)
 
 
+def _load_view(db, order: Any, sd: dict[str, Any], *, is_as: bool, editable: bool) -> dict[str, Any]:
+    """세부 창 상차 칸 자료 — 제품 줄(``item_load_lines``) · 들르는 곳 · 바뀌면 알림을 받을 시공자 이름(계정이 맞는 이름만).
+
+    AS 줄 · 제품 없음은 빈 칸. 알림 이름은 주문 시공자 + 제품별 시공자 전부 중 실제로 받는 사람이 있는 이름(쿼리 0~2 — 고칠 수 없는 사람은 알림 이름을 안 읽는다).
+    """
+    lines = [] if is_as else item_load_lines(order)
+    if not lines:
+        return {'lines': [], 'places': [], 'notify': []}
+    split = [clean_names(v) for v in (stored_map(sd) or {}).values()]
+    names = normalize_name_list(union_names([order_names(sd), *split]))
+    return {'lines': lines, 'places': load_places(order),
+            'notify': receiving_manager_names(db, names, order.id) if names and editable else []}
+
+
 def phone_sheet_context(db, order: Any, user: Any, *, target_date: str, settings: dict[str, Any], sheet_sep: Any,
                         is_as: bool, can_edit_order: bool, today: datetime.date, items: list) -> dict[str, Any]:
     """폰 세부 창 ``phone`` 자료(라우트가 이미 읽은 주문 · 설정 · 별도 판정을 받는다).
@@ -167,6 +185,7 @@ def phone_sheet_context(db, order: Any, user: Any, *, target_date: str, settings
         **_people(card, shipment),
         'badges': list(getattr(sheet_sep, 'badges', ()) or ()),
         'load_mark': getattr(sheet_sep, 'load_mark', None),
+        'load': _load_view(db, order, sd, is_as=is_as, editable=can_edit_shipment(user)),
         'separate': bool(getattr(sheet_sep, 'separate', False)) and not is_as,
         'drawing_count': drawings,
         'packing': _packing(sd),

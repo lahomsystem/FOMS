@@ -4,6 +4,7 @@
     링크 · 폼은 _sp.keep 을 잇는다(탭이 있는 사람 = ship_view=all — 날을 바꿔도 '전체'에 머문다, 답에 없는 팀 = 지금처럼 mine=1).
     [다른 날] 날짜 칸(name=date)은 [저장] 그림 제목이 읽는 칸이기도 하다(image-export.js input[name="date"] — 보는 날). -#}
 {%- from 'shipment/partials/shipment_phone_rows.html' import ph_day_row -%}
+{%- from 'shipment/partials/item_load_cells.html' import load_chip -%}
 {%- set _dv = _sp.day -%}
 {%- set _keep = _sp.keep -%}
 {%- set _wdn = ['월', '화', '수', '목', '금', '토', '일'] -%}
@@ -25,7 +26,13 @@
   <span class="ship-ph-sum__d{% if _sp.label.off and not _ranged %} is-off{% endif %}">{% if _ranged %}{{ _ranged[0][5:7]|int }}/{{ _ranged[0][8:10]|int }} ~ {{ _ranged[1][5:7]|int }}/{{ _ranged[1][8:10]|int }}{% else %}{{ _sp.label.md }} {{ _sp.label.wd }}{% endif %}</span>
   {%- if _dv.summary %}{% for s in _dv.summary %}{% if not loop.first %}<i aria-hidden="true">·</i>{% endif %}<span{% if s.key == 'late' %} class="is-late"{% endif %}>{{ s.label }} <b>{{ s.n }}</b></span>{% endfor %}
   {%- elif _dv.only_extra %}<span>AS 방문 · 별도 시공만 있어요</span>{% endif %}
-</p>
+  {#- 상차 요약 — 그날 줄의 상차지(r.load)를 집 수로 센다: 1 · 2 · 두 곳. 상차지가 있는 줄이 없으면 안 낸다. -#}
+  {%- set _ld = namespace(one=0, two=0, both=0) %}
+  {%- for _g in _dv.groups %}{% for _r in _g.rows %}{% if _r.load %}{% if _r.load|length > 1 %}{% set _ld.both = _ld.both + 1 %}{% endif %}{% if 1 in _r.load %}{% set _ld.one = _ld.one + 1 %}{% endif %}{% if 2 in _r.load %}{% set _ld.two = _ld.two + 1 %}{% endif %}{% endif %}{% endfor %}{% endfor %}
+  {%- if _ld.one or _ld.two %}
+  <span class="ship-ph-sum__ld" data-ship-day-load>상차{% if _ld.one %} {{ load_chip(1) }} <b>{{ _ld.one }}집</b>{% endif %}{% if _ld.one and _ld.two %}<i aria-hidden="true">·</i>{% endif %}{% if _ld.two %} {{ load_chip(2) }} <b>{{ _ld.two }}집</b>{% endif %}{% if _ld.both %}<i aria-hidden="true">·</i><span class="ship-ph-sum__mix"><span class="ship-ph-sum__dot" aria-hidden="true"></span>두 곳 <b>{{ _ld.both }}</b></span>{% endif %}</span>
+  {%- endif %}
+</p>{% if _dv.groups %}<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-pick.css') }}?v=20261207b">{% endif %}
 <div class="ship-ph-list">
   {%- if not _dv.groups %}
   <p class="ship-ph-empty">이 날은 출고가 없어요</p>

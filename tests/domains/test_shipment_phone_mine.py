@@ -465,3 +465,4 @@ def test_내_주문_짝은_기간_안_날만_날마다_한_짝():
     pairs = mine_pairs([two_days, as_same_day, wish], [(wish, "2099-01-04"), (wish, "2099-01-30")],
                        date_from="2099-01-01", date_to="2099-01-15")
     assert [(o.id, d) for o, d in pairs] == [(1, "2099-01-02"), (2, "2099-01-03"), (3, "2099-01-04"), (1, "2099-01-05")]
+

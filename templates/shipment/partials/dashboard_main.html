@@ -1,19 +1,20 @@
 {# 시공일 변경 알림 매크로(PC 행·태블릿 그리드 행·배정 시트 공용 SSOT). #}
 {% from 'shipment/partials/shipment_change_macros.html' import render_shipment_change_badge, render_shipment_change_banner %}
-{% from 'shipment/partials/separate_marks.html' import sep_marks %}{% from 'shipment/partials/ready_marks.html' import ready_badge %}{% from 'shipment/partials/item_worker_cells.html' import iw_attrs, iw_stack %}
+{% from 'shipment/partials/separate_marks.html' import sep_marks %}{% from 'shipment/partials/ready_marks.html' import ready_badge %}{% from 'shipment/partials/item_worker_cells.html' import iw_attrs, iw_stack %}{% from 'shipment/partials/item_load_cells.html' import load_pick, load_all, load_chip, load_head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/shipment-dashboard-columns.css') }}?v=20261201s">
 {# 날짜 버튼 띠 · 사람 색 모양(출고 · 시공 탭 공용, 설계서 §13 P13-1). #}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-tablet-day-strip.css') }}?v=20261122w">
 {# 태블릿 가로 하루치 출고표(시공자 묶음 카드 · 이름판) — 코호트 문지기 안에서만 그린다. 이 파샬은 온전한 페이지와 셸 조각이 함께 싣는다. #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/tablet-day-sheet.css') }}?v=20261204b">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/tablet-day-sheet.css') }}?v=20261207b">
 {# PC(마우스 · 992px 이상) 출고 표 안쪽 카드 모양 · 이름판(설계서 2026-11-23-pc-shipment-card-table) — PC 문지기 안에서만 그린다. #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/pc-card-table.css') }}?v=20261204b">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-pick.css') }}?v=20261207b">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/pc-card-table.css') }}?v=20261207b">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/pc-ship-sheet.css') }}?v=20261123a">{% if rows|selectattr('shipment_load_text')|first is defined %}{# 상차 줄(설계서 2026-11-23 §4-15) 모양 — 2공장 장이 섞인 줄이 있을 때만 싣는다(없으면 조각 바이트 그대로). #}<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-split.css') }}?v=20261124c">{% endif %}
 {# 별도 시공(설계서 2026-12-03-separate-install-count §8 · §8.1) — 날짜 숫자 '별도 n' · 맨 끝 '별도 시공' 묶음 · 종류 배지 · 폰 카드 테두리.
    온전한 페이지와 셸 조각이 같이 싣는 이 자리에 둔다(셸 조각 FOUC 감사). 하루치 출고표 · PC 카드 CSS 뒤 — 같은 무게 규칙을 이긴다. #}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/separate-install.css') }}?v=20261204a">{% if ship_ready_col|default(false) or ship_phone|default(none) %}{# 출고 준비 배지 · 줄 왼쪽 띠 · 세부 창 단계 띠(설계서 2026-12-03-mobile-shipment §5 — 스위치 켠 사람만 싣는다) #}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/ready-badge.css') }}?v=20261203b">{% endif %}{% if ship_phone|default(none) %}{# 폰 새 화면(③ 하루 출고표 · 세부 창) — 스위치 켠 사람의 폰만 #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/phone-schedule.css') }}?v=20261207c">{% endif %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/phone-schedule.css') }}?v=20261207d">{% endif %}
 {# foms-kv-rollout: erp_mobile_shell → kv-copy.js #}
 <div class="erp-pro erp-mobile-shell erp-dashboard-shipment" data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
   {% if erp_mobile_v2_enabled %}
@@ -402,7 +403,18 @@
              (foms/services/shipment/tablet_day_sheet.py pc_card_rows — 태블릿 하루치 출고표와 같은 값)를 그리기만 한다.
              이름판(tablet-ship-assign.js)은 이 div 의 data-ship-people 을 읽는다. #}
           {% set _pc_rows = pc_card_rows if pc_card_rows is defined and pc_card_rows else none %}
-          {% set _pc_assign = (can_edit_shipment|default(false, true)) and not (shipment_freelancer_view|default(false, true)) %}{% set _ready_col = ship_ready_col|default(false) %}{% set _ncol = 11 if _ready_col else 10 %}
+          {% set _pc_assign = (can_edit_shipment|default(false, true)) and not (shipment_freelancer_view|default(false, true)) %}{% set _ready_col = ship_ready_col|default(false) %}{% set _ncol = 12 if _ready_col else 11 %}
+          {% set _ls = load_summary if load_summary is defined and load_summary else ((tablet_day_sheet or {}).get('load_summary') if _pc_rows else none) %}
+          {% if _ls and _ls.homes %}
+          <div class="shipment-load-summary" data-load-summary aria-label="오늘 상차 요약">
+            <div class="shipment-load-summary__title"><span class="shipment-load-summary__day">{{ (selected_date or today_date)[5:7]|int }}월 {{ (selected_date or today_date)[8:10]|int }}일 · 상차</span><strong><span data-ls="homes">{{ _ls.homes }}</span>집 · 제품 <span data-ls="items">{{ _ls['items'] }}</span>개</strong></div>
+            <span class="shipment-load-summary__sep" aria-hidden="true"></span>
+            <span class="shipment-load-summary__grp">{{ load_chip(1) }}<strong><span data-ls="one">{{ _ls.one }}</span>집</strong></span>
+            <span class="shipment-load-summary__grp">{{ load_chip(2) }}<strong><span data-ls="two">{{ _ls.two }}</span>집</strong></span>
+            <span class="shipment-load-summary__both"><span class="ship-load-mix" aria-hidden="true"></span>두 곳 들르는 집 <strong data-ls="both">{{ _ls.both }}</strong></span>
+            <span class="shipment-load-summary__hint">처음엔 만든 공장으로 정해져 있어요</span>
+          </div>
+          {% endif %}
           <div class="table-responsive shipment-table-wrapper"{% if _pc_rows %} data-ship-people='{{ ((tablet_day_sheet or {}).get('people') or [])|tojson }}' data-ship-can-assign="{{ 'true' if _pc_assign else 'false' }}"{% endif %}>
             <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/dashboard-table-extras.css') }}?v=20261202a">
             <table class="table table-sm table-hover align-middle shipment-table erp-mobile-card-table" id="shipment-dashboard-table"{% if _pc_rows %} data-ship-card="1"{% endif %}>
@@ -412,6 +424,7 @@
                 <col data-col-key="orderer">
                 <col data-col-key="product">
                 <col data-col-key="spec">
+                <col data-col-key="load">
                 <col data-col-key="address">
                 <col data-col-key="construction_time">{% if _ready_col %}
                 <col data-col-key="ready">{% endif %}
@@ -426,6 +439,7 @@
                   <th data-col-key="orderer">대리점(발주사)<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>
                   <th class="shipment-product-cell" data-col-key="product">제품<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>
                   <th data-col-key="spec">규격(W/300)<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>
+                  <th class="shipment-load-th" data-col-key="load">{{ load_head() }}<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>
                   <th data-col-key="address">현장주소<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>
                   <th data-col-key="construction_time">시공시간<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>{% if _ready_col %}
                   <th data-col-key="ready">준비<button class="col-resize-handle" aria-label="컬럼 크기 조절"></button></th>{% endif %}
@@ -578,7 +592,7 @@
                 <tr class="shipment-card-gap{% if _pc.miss %} is-miss{% endif %}"><td colspan="{{ _ncol }}">{% if _pc.miss %}<span class="shipment-card-gap__lbl">{% if _pc.as_miss %}AS · {% endif %}시공자 없음 {{ _pc.count + (_ew|sum(attribute='count')) }}건{% for e in _ew %} · {{ e.count }}건은 {{ e.name or ('별도 시공' if e.separate else '시공자 없음') }} 묶음에{% endfor %}</span>{% endif %}</td></tr>
                 {% endif %}
                 {% endif %}
-                <tr id="shipment-row-{{ r.id }}" data-order-id="{{ r.id }}" class="shipment-row{% if _sep_row %} shipment-row--sep{% endif %}"
+                <tr id="shipment-row-{{ r.id }}" data-order-id="{{ r.id }}" class="shipment-row{% if _sep_row %} shipment-row--sep{% endif %}" data-load-places="{{ (r.load_places or [])|join(',') }}" data-load-n="{{ (r.load_refs or [])|length }}"
                   {% if _pc %}data-card="{{ 'first ' if _pc.first }}{{ 'last ' if _pc.last }}{{ 'miss' if _pc.miss }}{{ 'sep' if _sep_row }}"{% endif %}
                   data-foms-sheet-url="{{ url_for('erp_shipment_page.erp_shipment_tablet_sheet', order_id=r.id) }}"
                   data-as="{{ _as_int }}"
@@ -619,7 +633,7 @@
                     {% endif %}
                     {% if r.partner_payment_pending is defined and r.partner_payment_pending %}
                     <div class="small text-danger" data-shipment-partner-unpaid><i class="fas fa-won-sign" aria-hidden="true"></i> 입금 대기</div>
-                    {% endif %}{% if r.shipment_load_text is defined and r.shipment_load_text %}<div class="small foms-load-split" data-shipment-load>{{ r.shipment_load_text | factory_line_chips }}</div>{% endif %}
+                    {% endif %}
                     {# 시공일 변경 배지 + [확인]. 고객 셀에 두는 이유: PC 표에는 시공일 열이
                        없고(페이지 자체가 날짜로 필터된다) 고객 셀이 행 신원을 읽는 자리다. #}
                     {{ render_shipment_change_badge(r.id, r.shipment_change_alerts if r.shipment_change_alerts is defined else [], can_edit_order_here|default(false)) }}
@@ -646,7 +660,7 @@
                       {% for it in erp_items %}
                       {% set pn = (it.get('product_name') or '')|string|trim %}
                       {%- set pn_text = (pn or '-')|strip_product_w or '-' %}
-                      <div class="shipment-product-line"{% if _il_multi %} title="{{ pn_text }}"{% endif %}>{{ (r.shipment_item_factory[loop.index0] if r.shipment_item_factory else none) | factory_item_chips }}{% if _il_multi %}<span class="ship-iw-pn">{{ pn_text }}</span>{% else %}{{ pn_text }}{% endif %}</div>
+                      <div class="shipment-product-line"{% if _il_multi %} title="{{ pn_text }}"{% endif %}>{% if _il_multi %}<span class="ship-iw-pn">{{ pn_text }}</span>{% else %}{{ pn_text }}{% endif %}</div>
                       {% endfor %}
                       {% else %}
                       <div class="shipment-product-line">{{ (product_display or '-')|strip_product_w or '-' }}</div>
@@ -668,6 +682,11 @@
                       {% endif %}
                     </div>
                     {% endif %}
+                  </td>
+                  <td class="shipment-load-cell" data-col-key="load" data-label="상차">{% if not _row_as and _il and _il.lines %}
+                    <div class="shipment-load-list" data-load-mode="instant" data-order-id="{{ r.id }}" data-version="{{ r.mutation_version if r.mutation_version is not none else '' }}"{% if not _pc_assign %} data-load-chips{% endif %}>{% for ln in _il.lines %}{% set _ln_load = ln.load if ln.load is defined and ln.load else 0 %}
+                      <div class="shipment-load-line">{% if _ln_load and _pc_assign and ln.ref %}{{ load_pick(r.id, ln.ref, _ln_load, 'pc') }}{% elif _ln_load %}{{ load_chip(_ln_load) }}{% endif %}</div>{% endfor %}
+                    </div>{% endif %}
                   </td>
                   <td class="shipment-address-cell" data-col-key="address" data-label="현장주소">
                     <div class="shipment-address-block">

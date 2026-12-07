@@ -177,7 +177,7 @@ def test_tablet_expands_only_split_orders(app, client, monkeypatch) -> None:
     _login(client, monkeypatch, tablet=True)
     html = _day(client)
     split = _tab_row(html, ids["split"])
-    assert 'class="erp-main-row foms-tablet-shipgrid__row is-items"' in split
+    assert 'class="erp-main-row foms-tablet-shipgrid__row has-load is-items"' in split
     assert split.count('<div class="ship-iw-line">') == 6  # 제품 셋 + 규격 셋
     assert '<span class="ship-iw__same">위와 같음 · 이 품목만 바꾸기</span>' in split
     same = _tab_row(html, ids["same"])
@@ -283,14 +283,14 @@ def test_save_api_drops_separate_items_and_reports_new_refs(app, client) -> None
 def test_assets_pins_and_js_rules() -> None:
     entry = (ROOT / "static/js/shipment/shipment-entry.js").read_text(encoding="utf-8")
     pins = dict(re.findall(r"'/static/js/shipment/([a-z-]+\.js)\?v=(\d{8}[a-z])'", entry))
-    assert pins["ship-item-workers.js"] == pins["tablet-ship-assign.js"] == "20261207a"
+    assert pins["ship-item-workers.js"] == "20261207b" and pins["tablet-ship-assign.js"] == "20261207a"
     assert entry.index("ship-item-workers.js") < entry.index("tablet-ship-assign.js?")
     assert "'/static/js/shipment/ship-sep-items.js" not in entry and not (ROOT / "static/js/shipment/ship-sep-items.js").exists()
-    assert "SHIP_JS_V = '20261204a'" in entry
+    assert "SHIP_JS_V = '20261207a'" in entry
     scripts = (ROOT / "templates/shipment/partials/dashboard_scripts.html").read_text(encoding="utf-8")
-    assert "shipment-entry.js') }}?v=20261207a" in scripts
+    assert "shipment-entry.js') }}?v=20261207c" in scripts
     main = (ROOT / "templates/shipment/partials/dashboard_main.html").read_text(encoding="utf-8")
-    for css, pin in (("tablet-day-sheet.css", "20261204b"), ("pc-card-table.css", "20261204b"), ("separate-install.css", "20261204a")):
+    for css, pin in (("tablet-day-sheet.css", "20261207b"), ("pc-card-table.css", "20261207b"), ("separate-install.css", "20261204a")):
         assert f"{css}') }}}}?v={pin}" in main, css
     for path in (ITEMS_JS, ROOT / "static/js/shipment/tablet-ship-assign.js"):
         src = path.read_text(encoding="utf-8")

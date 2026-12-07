@@ -39,7 +39,7 @@ def test_도메인_시트_JS_핀은_싣는_곳마다_새_값() -> None:
         assert f"tablet-domain-sheets.js') }}}}?v={SHEETS_PIN}" in _read(rel), rel
     entry = _read("static/js/shipment/shipment-entry.js")
     assert f"'/static/js/foms/tablet-domain-sheets.js?v={SHEETS_PIN}'" in entry
-    assert "shipment-entry.js') }}?v=20261207a" in _read("templates/shipment/partials/dashboard_scripts.html")
+    assert "shipment-entry.js') }}?v=20261207c" in _read("templates/shipment/partials/dashboard_scripts.html")
     every = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "templates").rglob("*.html")) + entry
     assert set(re.findall(r"tablet-domain-sheets\.js(?:'\) \}\})?\?v=(\w+)", every)) == {SHEETS_PIN}
 

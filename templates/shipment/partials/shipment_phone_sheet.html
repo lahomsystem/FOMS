@@ -8,6 +8,7 @@
     자료 = phone(foms/web/shipment/phone_sheet.py) + 태블릿 서랍과 같은 칸. 인라인 style 없음. -#}
 {%- from 'shipment/partials/shipment_change_macros.html' import render_shipment_change_badge -%}
 {%- from 'shipment/partials/ready_marks.html' import ready_section -%}
+{%- from 'shipment/partials/item_load_cells.html' import load_pick, load_all, load_chip, load_head -%}
 {%- set _p = phone -%}
 {%- set _edit = can_edit_shipment|default(false, true) -%}
 {%- set _addr = order.address or '' -%}
@@ -38,7 +39,7 @@
       <div><dt>AS 내용</dt><dd class="ship-ph-kv__text">{{ as_content or '적힌 내용이 없어요' }}</dd></div>
       {%- endif %}
       {%- if not is_as %}
-      <div><dt>제품</dt><dd>{% if item_factory %}{% for it in items %}<div data-ship-item-factory>{{ item_factory[loop.index0] | factory_item_chips }}{{ ((it.get('product_name') or '')|strip_product_w) or '-' }}</div>{% endfor %}{% else %}{{ _p.product or '-' }}{% endif %} · {{ units }}자{% if units_note %} <span class="ship-ph-kv__sub">{{ units_note }}</span>{% endif %}</dd></div>
+      <div><dt>제품</dt><dd>{{ _p.product or '-' }} · {{ units }}자{% if units_note %} <span class="ship-ph-kv__sub">{{ units_note }}</span>{% endif %}</dd></div>
       {%- endif %}
       <div><dt>시공시간</dt><dd class="ship-ph-kv__inline">{% if _p.time %}<span class="ship-ph-tm"{% if _p.tone %} data-tone="{{ _p.tone }}"{% endif %}>{{ _p.time }}</span>{% else %}<span class="ship-ph-tm is-none">시간 미정</span>{% endif %}{% if _p.as_visit_too %}<span class="ship-ph-as">AS 방문도</span>{% endif %}</dd></div>
       {%- if _p.site_extra %}
@@ -66,8 +67,40 @@
     {%- if ready_view %}
     {{ ready_section(ready_view) }}
     {%- endif %}
-    {%- if load_text %}
-    <p class="ship-ph-sheet__load foms-load-split" data-ship-load>{{ load_text | factory_line_chips }}</p><link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-split.css') }}?v=20261124c">
+    {%- set _ld = _p.load -%}
+    {#- 상차지 고치기는 시공자 고르기와 같은 기준 — 출고 수정 권한이 있고 프리랜서가 아닐 때(phone_assign 이 그 판정을 이미 담는다: 아니면 None). -#}
+    {%- set _load_edit = _edit and phone_assign -%}
+    {%- if _ld and _ld.lines %}
+    {#- 상차 칸 — 제품마다 상차지(1공장 · 2공장). 고칠 수 있는 사람(_load_edit)은 [1 전부 / 2 전부] + 제품 줄 단추 + [저장](누를 때 저장 · 화면만 바꿔 두는 staged),
+        못 고치는 사람은 칩만. 알림 글은 실제 받는 시공자 이름만, 받을 사람이 없으면 줄 자체를 안 낸다(바뀌면 JS 가 보인다). -#}
+    <section class="ship-ph-load" data-ship-load data-order-id="{{ order.id }}" data-version="{{ order.mutation_version if order.mutation_version is not none else '' }}"{% if _load_edit %} data-load-mode="staged"{% endif %}>
+      <div class="ship-ph-load__h">{{ load_head() }}<span class="ship-ph-load__sum" data-load-sum>{{ '두 곳 들러요' if _ld.places|length > 1 else (_ld.places[0] ~ '공장 한 곳') }}</span></div>
+      {%- if _load_edit %}
+      {{ load_all(order.id, _ld.places, _ld.lines|map(attribute='ref')|list, 'phone') }}
+      <div class="ship-ph-load__list">
+        {%- for ln in _ld.lines %}
+        <div class="ship-ph-load__row">
+          <div class="ship-ph-load__nm"><strong>{{ ln.name }}</strong><span>{% if ln.spec %}{{ ln.spec }} · {% endif %}{{ ln.made }}공장에서 만듦</span></div>
+          {{ load_pick(order.id, ln.ref, ln.load, 'phone') }}
+        </div>
+        {%- endfor %}
+      </div>
+      {%- if _ld.notify %}
+      <p class="ship-ph-load__notice" data-load-note hidden>저장하면 {{ _ld.notify|join(', ') }} 님께 바뀐 상차지를 알려요</p>
+      {%- endif %}
+      <p class="ship-ph-load__msg" data-load-msg role="alert" hidden></p>
+      <button type="button" class="ship-ph-btn ship-ph-btn--pri ship-ph-load__save" data-load-save>저장</button>
+      {%- else %}
+      <div class="ship-ph-load__list">
+        {%- for ln in _ld.lines %}
+        <div class="ship-ph-load__row">
+          <div class="ship-ph-load__nm"><strong>{{ ln.name }}</strong>{% if ln.spec %}<span>{{ ln.spec }}</span>{% endif %}</div>
+          {{ load_chip(ln.load) }}
+        </div>
+        {%- endfor %}
+      </div>
+      {%- endif %}
+    </section><link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-pick.css') }}?v=20261207b">
     {%- endif %}
     {%- if _p.todo %}
     <div class="ship-ph-todo">

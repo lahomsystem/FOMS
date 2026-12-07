@@ -187,6 +187,21 @@ def _uid_or_mint(item: dict[str, Any]) -> str:
     return uid
 
 
+def ref_aliases(items: Any) -> dict[str, str]:
+    """``{'idx:<자리>': uid}`` — 이미 uid 가 붙은 품목을 옛 자리 참조로 부르는 이름표.
+
+    화면은 uid 없던 시절의 ``idx:<자리>`` 참조를 들고 있을 수 있다(같은 주문의 다른 칸 저장이 uid 를 새로 달아도 화면은 응답이 올
+    때까지 모른다). 참조를 쓰는 저장(시공자 · 상차지)은 받은 참조를 ``aliases.get(참조, 참조)`` 로 풀어서 같은 품목으로 받아들인다 —
+    버리면 성공 응답인데 저장이 안 된 것처럼 보이거나 422 가 난다. uid 가 없는 품목은 ``idx:`` 참조가 그대로 맞으니 넣지 않는다.
+    """
+    out: dict[str, str] = {}
+    for index, item in enumerate(items if isinstance(items, list) else []):
+        uid = item_uid_of(item) if isinstance(item, dict) else None
+        if uid is not None:
+            out[f'idx:{index}'] = uid
+    return out
+
+
 def has_empty_item(sd: Any) -> bool:
     """나눈 주문에 시공자가 빈 살아 있는 품목이 있나 — 생산 외주 판정 한 줄(§6.4 "빈 품목이 있으면 외주 아님")."""
     mapping = stored_map(sd)
@@ -260,7 +275,8 @@ def set_item_workers(sd: dict[str, Any], requested: dict[str, list[str]],
                      sep_map: Optional[dict[str, str]]) -> bool:
     """저장 API ``item_workers`` 를 사본에 적용한다(제자리) — 받은 품목만 바뀌고 나머지는 그대로(§5.3).
 
-    참조 = 품목 uid 또는 ``idx:<자리>``(uid 없는 옛 품목 — 그 품목에 uid 를 새로 단다). 모르는 참조 · 취소 품목은 버린다
+    참조 = 품목 uid 또는 ``idx:<자리>``(uid 없는 옛 품목 — 그 품목에 uid 를 새로 단다). 이미 uid 가 붙은 품목을 가리키는
+    ``idx:<자리>`` 도 그 품목으로 받는다(:func:`ref_aliases` — 상차지 저장이 먼저 uid 를 달았을 때). 모르는 참조 · 취소 품목은 버린다
     (저장 API 의 지금 철학). 나누지 않은 주문을 처음 나누면 요청에 없는 품목은 :func:`fill_from_order` 로 채우고 품목 표시
     (``separate_items``)는 지운다 — 보이던 그대로 저장되고 옛 칸은 할 일을 마친다. 끝에 :func:`normalize_item_workers`.
 
@@ -274,9 +290,10 @@ def set_item_workers(sd: dict[str, Any], requested: dict[str, list[str]],
     """
     items = sd.get('items') if isinstance(sd.get('items'), list) else []
     by_ref = {item_ref(items, i): it for i, it in _live(sd)}
+    aliases = ref_aliases(items)
     resolved: dict[str, list[str]] = {}
     for ref, names in requested.items():
-        item = by_ref.get(ref)
+        item = by_ref.get(aliases.get(ref, ref))
         if item is not None:
             resolved[_uid_or_mint(item)] = list(names)
     if not resolved:
@@ -372,5 +389,5 @@ __all__ = [
     'BOTH_KEYS_MESSAGE', 'ITEM_WORKERS_KEY', 'MIXED_ITEM_MESSAGE', 'ORDER_WORKERS_KEY', 'TOO_MANY_MESSAGE',
     'apply_order_workers', 'clean_names', 'day_item_names', 'fill_from_order', 'has_empty_item', 'is_split',
     'item_shares', 'item_workers_view', 'minted_refs', 'mixed_lists', 'norm_name', 'normalize_item_workers', 'order_names',
-    'pop_item_workers', 'row_names', 'set_item_workers', 'stored_map', 'union_names',
+    'pop_item_workers', 'ref_aliases', 'row_names', 'set_item_workers', 'stored_map', 'union_names',
 ]
