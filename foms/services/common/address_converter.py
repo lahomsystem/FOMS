@@ -13,6 +13,7 @@ from foms.services.common.address_ai_ops_loader import (
 from foms.services.common.address_query import query_variants, strip_detail
 from foms.services.common.geocode_config import (
     DELAY_BETWEEN_REQUESTS,
+    GeocodeConfigError,
     kakao_rest_headers,
     MAX_LAT,
     MAX_LNG,
@@ -186,8 +187,10 @@ class FOMSAddressConverter:
             # 200 인데 후보가 없거나(문서 0건) 좌표가 한국 밖 — 주소 쪽 문제다.
             return None, None, "주소를 찾을 수 없음", None, FAILURE_PERMANENT
 
+        except GeocodeConfigError:
+            raise  # 열쇠 없음은 잠깐 실패로 둔갑시키지 않고 위로 올린다.
         except Exception as e:
-            # 타임아웃·연결 실패·키 부재(RuntimeError)·JSON 파싱 실패 — 전부 주소와 무관.
+            # 타임아웃·연결 실패·JSON 파싱 실패 — 전부 주소와 무관.
             return None, None, f"API 오류: {str(e)}", None, FAILURE_TRANSIENT
 
     def _try_keyword_api(self, address):
@@ -230,6 +233,8 @@ class FOMSAddressConverter:
 
             return None, None, "키워드 검색 실패", None, FAILURE_PERMANENT
 
+        except GeocodeConfigError:
+            raise
         except Exception as e:
             return None, None, f"키워드 API 오류: {str(e)}", None, FAILURE_TRANSIENT
     
@@ -438,6 +443,8 @@ class FOMSAddressConverter:
                     self._cache_set(cache_key, lat, lng, final_status, region_info)
                     return lat, lng, final_status, region_info, None
                 saw_transient = saw_transient or kind == FAILURE_TRANSIENT
+        except GeocodeConfigError:
+            raise
         except Exception as e:
             print(f"주소 구성 요소 분석 오류: {e}")
         

@@ -52,6 +52,7 @@ class _Converter:
 @pytest.fixture
 def converter(monkeypatch):
     """공용 판정 함수가 만드는 실 변환기를 recording fake 로 교체한다."""
+    monkeypatch.setenv("KAKAO_REST_API_KEY", "test-key")
     fake = _Converter()
     monkeypatch.setattr(
         "foms.services.common.address_converter.FOMSAddressConverter",
@@ -63,6 +64,7 @@ def converter(monkeypatch):
 @pytest.fixture
 def failing_converter(monkeypatch):
     """좌표를 못 찾는 변환기(주소 자체가 틀린 건 재현)."""
+    monkeypatch.setenv("KAKAO_REST_API_KEY", "test-key")
     fake = _Converter(lat=None, lng=None)
     monkeypatch.setattr(
         "foms.services.common.address_converter.FOMSAddressConverter",
@@ -261,6 +263,7 @@ def test_transient_failure_is_retried_not_recorded(pg_engine, monkeypatch):
             self.calls.append(address)
             return None, None, "일시 오류", FAILURE_TRANSIENT
 
+    monkeypatch.setenv("KAKAO_REST_API_KEY", "test-key")
     fake = _TransientConverter()
     monkeypatch.setattr(
         "foms.services.common.address_converter.FOMSAddressConverter",
