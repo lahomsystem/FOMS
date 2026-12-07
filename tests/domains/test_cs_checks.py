@@ -487,3 +487,19 @@ def test_weekday_rule_with_holiday_is_not_date_promise(good):
 ])
 def test_pinned_day_with_holiday_or_plain_weekday_still_blocked(bad):
     assert "date_promise" in run(bad).codes
+
+
+# ── 공휴일 안내 바로 다음 문장의 요일 말도 규칙 안내다(2026-12-06 사장님 두 번째 답 "둘 다 고치기", 운영 시험 18 차례 3143) ──
+def test_weekday_right_after_holiday_rule_sentence_is_not_date_promise():
+    good = ("고객님, 시공은 토요일까지 가능하고 일요일과 공휴일은 어렵습니다.\n\n그래서 주말 중 토요일 시공은 가능합니다.\n\n"
+            "다만 구체적인 시공 날짜는 확인 후 안내드리겠습니다.")
+    assert "date_promise" not in run(good).codes
+
+
+@pytest.mark.parametrize("bad", [
+    "시공은 토요일까지 가능하고 일요일과 공휴일은 어렵습니다. 이번 주 토요일 시공 가능합니다.",
+    "일요일과 공휴일은 어렵습니다. 확인 후 안내드리겠습니다. 그러면 토요일 시공 가능합니다.",
+    "토요일 시공 가능합니다.",
+])
+def test_weekday_not_next_to_holiday_rule_sentence_still_blocked(bad):
+    assert "date_promise" in run(bad).codes
