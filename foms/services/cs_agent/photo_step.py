@@ -36,6 +36,7 @@ from foms.services.cs_agent.image_read import BatchOutcome, current, read_batch
 from foms.services.cs_agent.image_settings import MODE_DRAFT, MODE_OFF, image_mode
 from foms.services.cs_agent.image_store import DISCARDED, DONE, SKIP_NOT_PREREAD, SKIP_SWITCH, ensure_rows
 from foms.services.cs_agent.image_summaries import row_note
+from foms.services.cs_agent.photo_walls import is_wall_photo, marked_walls_text
 from foms.services.cs_agent.settings import read_settings
 from models import CsAgentImageRead, CsAgentTurn
 
@@ -115,7 +116,8 @@ def _entry(number: int, row: Any) -> PhotoEntry:
     note = row_note(row)
     if note is None:
         return PhotoEntry(number, unread="error")
-    text = " — ".join(part for part in (note.summary, note.about) if part)
+    walls = marked_walls_text(result) if is_wall_photo(result, note.index) else None
+    text = " — ".join(part for part in (note.summary, note.about, walls) if part)
     sure = note.confidence or str(result.get("confidence") or "")  # 옛 결과는 전체 확신
     return PhotoEntry(number, kind=note.kind, confidence=sure if sure in CONFIDENCE_LABELS else "", text=text)
 

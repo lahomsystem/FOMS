@@ -100,6 +100,8 @@ _NEGATED_AFTER = re.compile(
 #: 날 말(시범: N월 N일 · N/N · 내일 · 모레 · 이번 주 · 다음 주) + 2026-11-03 · 오늘 · 'N일에 · N일 뒤' · 다음 날 · 이달 · 월말 ·
 #: 연내 · 'N월 중' · '주말에' · 요일(R6-2). 늘 그런 말('토요일도 · 월요일부터 · 평일 · 토요일 · 월~토요일 · 매주 토요일 ·
 #: 주말에도 · 토요일 오전에도 · 토요일이면 · 토요일이라면')은 날짜 확답이 아니다(D19 '토 가능' · R6-20). '1/2 가격' 은 분수다.
+#: 2026-12-06 사장님 "토요일은 공휴일 제외 설치 가능 해": 같은 문장에 '공휴일' 이 든 요일 말은 규칙 안내라 세지 않는다(앞에 이번 주 · 다음 주 ·
+#: N일 같은 특정 날 말이 붙으면 그대로 센다, 숫자 날짜는 무관).
 #: '12월~2월 중 · 3-5월 중' 처럼 ~ · - 로 이어진 달 범위의 뒤쪽 달도 날 말이 아니다(요일 조건 + 여러 달 답). 한 달만 짚은 '12월 중' 은 그대로 막는다.
 _DAY_WORD = re.compile(
     r"(?<![\d.])\d{4}\s?[-./]\s?(?P<m4>\d{1,2})\s?[-./]\s?(?P<d4>\d{1,2})(?!\d)"
@@ -259,6 +261,25 @@ def soft_day_ok(m: re.Match[str], window: str, soft: Confirmed) -> bool:
     return bool(soft) and ruled_day(m, soft) and bool(_SOFT_SAY.search(window))
 
 
+#: 요일 말(월~일요일 · 주말 · 주중) — '공휴일' 예외는 이 말에만 걸린다.
+_WEEKDAY_WORD = re.compile(r"[월화수목금토일]요일|주말|주중")
+#: 요일 바로 앞에 붙어 특정 날을 정하는 말('이번 주 토요일 · 다음 토요일 · 12월 13일 토요일 · 내일 토요일').
+_PINNED_BEFORE = re.compile(r"(?:이번\s?주|금주|다음\s?주|차주|이번|다음|오는|\d\s?일|내일|모레|글피|오늘)\s?$")
+_SENT_BREAK = re.compile(r"[.!?\n]")
+
+
+def _holiday_rule_day(body: str, m: re.Match[str]) -> bool:
+    """요일 말이 '공휴일' 과 같은 문장에 있고 앞에 특정 날 말이 없으면 요일 규칙 안내다(2026-12-06 '토요일은 공휴일 제외 설치 가능')."""
+    if not _WEEKDAY_WORD.match(m.group(0)):
+        return False
+    start = max((b.end() for b in _SENT_BREAK.finditer(body, 0, m.start())), default=0)
+    nxt = _SENT_BREAK.search(body, m.end())
+    sentence = body[start:nxt.start() if nxt else len(body)]
+    if "공휴일" not in sentence:
+        return False
+    return not _PINNED_BEFORE.search(body[start:m.start()])
+
+
 def _date_promise_count(body: str, confirmed: Confirmed, ruled: Confirmed = frozenset(),
                         soft: Confirmed = frozenset()) -> int:
     """날짜 확답 수 — 날 말 뒤 20자 안의 확답 말(그 말 바로 뒤에 부정이 붙으면 아님). 확정 값과 같은 날이면 된다. ``ruled`` 는
@@ -269,6 +290,8 @@ def _date_promise_count(body: str, confirmed: Confirmed, ruled: Confirmed = froz
         if verb is None or _NEGATED_AFTER.match(body, m.end() + verb.end()) or _confirmed_day(m, confirmed):
             continue
         if ruled and ruled_day(m, ruled):
+            continue
+        if _holiday_rule_day(body, m):
             continue
         if soft_day_ok(m, sentence_after(body, m.end(), _DATE_REACH), soft):
             continue
