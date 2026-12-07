@@ -101,13 +101,13 @@ def test_shipment_fragment_draws_load_split_in_grid_pc_and_phone(client, monkeyp
     plain = _order("가짜평범", f2=False)
     html = _fragment(client)
     assert html.count(CSS_FILE) == 1
-    assert html.count(f'data-ship-load>{MIXED_HTML}</span>') == 1  # 하루치 출고표 고객 칸
-    assert html.count(f'<div class="small foms-load-split" data-shipment-load>{MIXED_HTML}</div>') == 1  # PC 표 고객 칸
+    assert f'data-ship-load>{MIXED_HTML}</span>' not in html  # 하루치 출고표 고객 칸 글 — 상차지 단추로 바뀜(2026-12-07)
+    assert html.count(f'<div class="small foms-load-split" data-shipment-load>{MIXED_HTML}</div>') == 0  # PC 표 고객 칸 — 상차지 단추로 바뀜(2026-12-07)
     assert html.count(f'<dt>상차</dt><dd class="foms-load-split" data-shipment-load>{PHONE_HTML}</dd>') == 1  # 폰 카드
     grid_plain = html.split(f'id="shipment-tgrid-row-{plain}"', 1)[1].split("</tr>", 1)[0]
     assert "foms-load-split" not in grid_plain
     grid_mixed = html.split(f'id="shipment-tgrid-row-{mixed}"', 1)[1].split("</tr>", 1)[0]
-    assert "data-ship-load" in grid_mixed
+    assert 'data-load-mode="instant"' in grid_mixed and "data-load-all" in grid_mixed  # 상차지 단추
 
 
 @pytest.mark.parametrize("cookies", [
@@ -160,10 +160,10 @@ def test_construction_first_screen_row_and_css_gate(app):
 def test_templates_gate_every_spot_with_no_output_when_absent():
     """다섯 자리 · 모양 파일이 모두 조건 안에 있고, 조건 밖에 새 공백 · 빈 칸이 없다(구조 시험)."""
     grid = (ROOT / "templates/shipment/partials/tablet_ship_grid.html").read_text(encoding="utf-8")
-    assert ("{%- if r.shipment_load_text is defined and r.shipment_load_text %}<span class=\"foms-tablet-shipgrid__flag "
-            "foms-load-split\" data-ship-load>{{ r.shipment_load_text | factory_line_chips }}</span>{% endif %}") in grid
+    assert "shipment_load_text" not in grid and "factory_line_chips" not in grid  # 하루치 출고표 상차 글 · 칩은 상차지 단추로 바뀜(2026-12-07)
+    assert "load_all(" in grid and "load_pick(" in grid
     main = (ROOT / "templates/shipment/partials/dashboard_main.html").read_text(encoding="utf-8")
-    assert "{% endif %}{% if r.shipment_load_text is defined and r.shipment_load_text %}<div class=\"small foms-load-split\"" in main
+    assert "<div class=\"small foms-load-split\" data-shipment-load>" not in main  # PC 표 고객 칸 공장 칩은 상차 칸으로 바뀜
     assert "{% if rows|selectattr('shipment_load_text')|first is defined %}" in main
     phone = (ROOT / "templates/shipment/partials/shipment_mobile_queue.html").read_text(encoding="utf-8")
     assert "</div>{% if meta.load_text %}" in phone
@@ -258,12 +258,12 @@ def test_item_chips_in_pc_phone_and_grid(client, monkeypatch):
     _login(client, monkeypatch, username="item-fac")
     oid = _order_by_item("가짜제품칩")
     html = _fragment(client)
-    assert html.count(ITEM_SPLIT + '<span class="ship-iw-pn">붙박이장</span>') == 1  # PC 표 제품 줄
-    assert html.count(ITEM_F2 + '<span class="ship-iw-pn">화장대</span>') == 1
+    assert html.count(ITEM_SPLIT + '<span class="ship-iw-pn">붙박이장</span>') == 0  # PC 표 제품 줄 — 만든 공장 칩은 상차 칸으로 바뀜(2026-12-07)
+    assert html.count('<span class="ship-iw-pn">붙박이장</span>') == 1 and html.count('<span class="ship-iw-pn">화장대</span>') == 1
     assert '<span class="ship-iw-pn">신발장</span>' in html  # 도면이 안 묶인 제품은 칩 없이 이름만
     assert f'data-shipment-item-factory>{ITEM_SPLIT}붙박이장</div>' in html  # 폰 카드 제품 줄
     assert f'data-shipment-item-factory>{ITEM_F2}화장대</div><div data-shipment-item-factory>신발장</div>' in html
-    assert f'<td class="foms-tablet-shipgrid__product">{F1}{F2} 붙박이장 외 2</td>' in html  # 접힌 "외 N" 줄 = 공장별 칩 한 번씩
+    assert '<span class="foms-tablet-shipgrid__pname-t">붙박이장 외 2</span>' in html  # 접힌 "외 N" 줄 — 칩 없이 글만(상차지 단추로 바뀜)
     assert oid and "상차 " in html  # 상차 줄은 그대로
 
 
@@ -287,4 +287,6 @@ def test_item_chips_in_side_sheets(client, monkeypatch):
     phone = client.get(f"/erp/shipment/tablet-sheet/{oid}?face=phone")
     assert phone.status_code == 200
     body = phone.get_data(as_text=True)
-    assert f"data-ship-item-factory>{ITEM_SPLIT}" in body and ITEM_F2 in body
+    # 폰 시트의 제품별 만든 공장 칩은 상차지 칸으로 바뀜(2026-12-07) — 만든 공장 칩 없음, 제품마다 상차 줄 · 읽기 칩만.
+    assert "data-ship-item-factory" not in body and ITEM_SPLIT not in body
+    assert 'data-ship-load' in body and "ship-ph-load__row" in body and "공장에서 만듦" in body

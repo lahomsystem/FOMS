@@ -32,6 +32,7 @@ from typing import Any
 
 from foms.services.orders.schedule_row_kind import row_as_visit_too, row_is_as
 from foms.services.shipment.item_lines import build_item_lines
+from foms.services.shipment.day_load import day_summary
 from foms.services.shipment_dashboard_helpers import (
     _normalize_worker_name,
     visible_spec_units,
@@ -197,7 +198,8 @@ def build_tablet_day_sheet(
          'people': [{'name', 'count', 'units', 'capacity', 'over', 'off',
                      'color_index', 'in_settings', 'as_tech', 'sep'}],
          'total': 줄 수, 'unassigned': 시공자 없는 줄 수, 'unassigned_orders': '시공자 없음' 주문 수(§2.3-4),
-         'unassigned_elsewhere': [{'name', 'count', 'separate'}]}. 별도 시공 묶음(맨 끝)에만 ``'separate': True`` ·
+         'unassigned_elsewhere': [{'name', 'count', 'separate'}],
+         'load_summary': {'homes', 'items', 'one', 'two', 'both'}(그날 상차지 요약 — ``day_load.day_summary``)}. 별도 시공 묶음(맨 끝)에만 ``'separate': True`` ·
         ``'units'``(묶음 자수 합)가 붙는다. ``as_tech`` · ``sep`` 은 해당하는 사람에게만 싣는다. ``separate=True`` 면
         AS 전용 묶음 밖 묶음마다 ``'elsewhere'``("k건은 ○○ 묶음에" 자료)가 붙는다.
     """
@@ -359,6 +361,8 @@ def build_tablet_day_sheet(
         # 위 줄 알약이 ``unassigned`` 대신 읽는다(틈 줄 · 태블릿 묶음 글은 묶음 줄 수 + ``unassigned_elsewhere``).
         'unassigned_orders': unassigned + sum(1 for e, key in keyed if e['empty_items'] and key not in ('', SEPARATE_GROUP_KEY)),
         'unassigned_elsewhere': elsewhere.get('', []) if separate else [],
+        # 그날 상차지 요약(제품별 상차지) — ``{homes, items, one, two, both}``. AS 줄 · 제품 없는 줄은 세지 않는다.
+        'load_summary': day_summary([e['order'] for e in prepared]),
     }
 
 

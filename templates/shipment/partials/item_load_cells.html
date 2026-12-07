@@ -1,0 +1,35 @@
+{# 상차지 고르기 단추 · 칩(출고 탭 PC · 태블릿 · 폰 시트 공용). 자료 = structured_data.shipment.item_load 를 풀어낸 값
+   (foms/services/shipment/item_load.py — 제품 줄마다 참조 · 상차지). 누르기 · 저장 · 다시 칠하기 = static/js/shipment/ship-item-load.js,
+   모양 = static/css/components/foms-load-pick.css(화면 템플릿이 <link> 로 싣는다).
+   - load_pick(order_id, ref, load, size)  제품 하나의 [1][2] 묶음. size = 'pc' | 'tab' | 'phone'. 단추 글은 숫자만(PC · 폰은 공장 그림이 앞에, 태블릿은 숫자만).
+   - load_all(order_id, places, refs, size) 주문 줄 "전부 여기서 싣기" 묶음. places 에 든 곳은 켜짐(섞이면 둘 다 켜지고 개수는 안 보인다). refs = 그 주문 품목 참조 목록.
+   - load_chip(place)  읽기 칩(공장 그림 + 숫자).   - load_head()  칸 제목 "상차".
+   저장 방식은 묶음을 감싼 칸의 data-load-mode 로 정한다 — "instant"(PC · 태블릿, 누르면 바로) · "staged"(폰 시트, [data-load-save] 를 눌러야).
+   없으면 size 가 phone 일 때만 staged. 판 번호는 가까운 data-version 에서 읽는다(시공자 이름판과 같다). #}
+{%- macro load_icon(px) -%}
+<svg class="ship-load__ico" width="{{ px }}" height="{{ px }}" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 20.5V10l5 3V10l5 3V10l5 3V3.5h3v17z"/></svg>
+{%- endmacro -%}
+{%- macro load_pick(order_id, ref, load, size) -%}
+{%- set _px = 13 if size == 'pc' else 17 -%}
+<span class="ship-load ship-load--{{ size }}" role="group" aria-label="상차지" data-load-size="{{ size }}">
+{%- for p in (1, 2) -%}
+<button type="button" class="ship-load__btn is-f{{ p }}" aria-pressed="{{ 'true' if load == p else 'false' }}" aria-label="{{ p }}공장에서 싣기" data-load-pick data-order-id="{{ order_id }}" data-load-ref="{{ ref }}" data-load-val="{{ p }}">
+{%- if size != 'tab' %}{{ load_icon(_px) }}{% endif %}{{ p }}</button>
+{%- endfor -%}
+</span>
+{%- endmacro -%}
+{%- macro load_all(order_id, places, refs, size) -%}
+{%- set _px = 13 if size == 'pc' else (20 if size == 'phone' else 15) -%}
+<span class="ship-load ship-load--all ship-load--{{ size }}" role="group" aria-label="전부 여기서 싣기" data-load-size="{{ size }}">
+{%- for p in (1, 2) -%}
+<button type="button" class="ship-load__btn is-f{{ p }}" aria-pressed="{{ 'true' if p in places else 'false' }}" aria-label="전부 {{ p }}공장에서 싣기" data-load-all data-order-id="{{ order_id }}" data-load-refs="{{ refs|join(',') }}" data-load-val="{{ p }}">
+{%- if size != 'tab' %}{{ load_icon(_px) }}{% endif %}{{ p }}{% if size == 'phone' %}<span class="ship-load__all-txt">전부</span>{% endif %}</button>
+{%- endfor -%}
+</span>
+{%- endmacro -%}
+{%- macro load_chip(place) -%}
+<span class="ship-load-chip is-f{{ place }}" data-load-chip data-load-place="{{ place }}" title="{{ place }}공장에서 싣기">{{ load_icon(13) }}{{ place }}</span>
+{%- endmacro -%}
+{%- macro load_head() -%}
+<span class="ship-load-head">{{ load_icon(14) }}상차</span>
+{%- endmacro -%}

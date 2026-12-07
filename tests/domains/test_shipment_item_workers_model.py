@@ -181,3 +181,13 @@ def test_added_outsource_name_drops_our_worker_of_first_item_and_reverse() -> No
 def test_plain_order_is_left_to_caller() -> None:
     sd = _sd(["가짜우리"], [_it(U1), _it(U2)])
     assert apply_order_workers(sd, ["가짜둘째"], SEP) is False and sd["shipment"]["construction_workers"] == ["가짜우리"]
+
+
+def test_ref_aliases_map_idx_refs_only_for_items_that_already_have_a_uid() -> None:
+    """상차지 저장이 먼저 uid 를 달아도 옛 ``idx:N`` 참조를 같은 품목으로 풀 수 있다 — uid 없는 품목은 풀 것이 없다."""
+    from foms.services.shipment.item_workers import ref_aliases
+
+    ua, uc = "00000000-0000-4000-8000-0000000000a1", "00000000-0000-4000-8000-0000000000c3"
+    items = [{"uid": ua, "product_name": "가짜가"}, {"product_name": "가짜나"}, {"uid": uc}, "엉뚱"]
+    assert ref_aliases(items) == {"idx:0": ua, "idx:2": uc}
+    assert ref_aliases(None) == {} and ref_aliases([]) == {}

@@ -37,14 +37,16 @@
   }
 
   /* --- 칸 폭(모든 카드 같음) — 시안 안 17 의 비율을 백분율로 옮겼다(왼쪽 잔여 자수 띠가 있어도 · 없어도 같은 비율).
-     현장주소가 남는 폭(약 23%)을 가진다. --- */
+     상차 칸(12-07)은 단추가 36 × 44 두 개라 80px 고정, 그만큼을 현장주소 · 대리점 · 시공시간 · 영업 담당에서 덜었다.
+     현장주소가 남는 폭(약 19%)을 가진다. --- */
   body.erp-mobile-v2-layout .foms-tablet-shipgrid__col-no { width: 4%; }
-  body.erp-mobile-v2-layout .foms-tablet-shipgrid__col-agency { width: 10.5%; }
-  body.erp-mobile-v2-layout .foms-tablet-shipgrid__col-product { width: 16%; }
-  body.erp-mobile-v2-layout .foms-tablet-shipgrid__col-spec { width: 8%; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__col-agency { width: 9.5%; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__col-product { width: 17%; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__col-spec { width: 7%; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__col-load { width: 80px; }
   body.erp-mobile-v2-layout .foms-tablet-shipgrid__col-customer { width: 8%; }
-  body.erp-mobile-v2-layout .foms-tablet-shipgrid__col-time { width: 9.5%; }
-  body.erp-mobile-v2-layout .foms-tablet-shipgrid__col-sales { width: 8%; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__col-time { width: 8.5%; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__col-sales { width: 7.5%; }
   body.erp-mobile-v2-layout .foms-tablet-shipgrid__col-worker { width: 12.5%; }
 
   /* --- 머리 한 줄(카드 밖) --- */
@@ -69,6 +71,11 @@
   body.erp-mobile-v2-layout .foms-tablet-shipgrid__head th.foms-tablet-shipgrid__no {
     padding: 0;
     text-align: center;
+  }
+  /* 상차 칸 제목(load_head — 공장 그림 + "상차")은 다른 제목보다 짙게 — 새로 생긴 칸이라 눈에 띄게(시안). */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__head th.foms-tablet-shipgrid__loadh {
+    padding: 0 3px;
+    color: var(--ship-text);
   }
 
   /* --- 카드 묶음 --- */
@@ -240,6 +247,77 @@
     font-size: calc(15px * var(--foms-fs, 1));
     font-weight: 700;
     white-space: nowrap;
+  }
+
+  /* --- 상차 칸(설계서 2026-12-07 출고 탭 상차지 정하기, 시안 Tablet) ---
+     평소 = 주문 줄 [1][2](load_all). 제품명을 눌러 제품 줄이 열리면(.is-items — 시공자 칸과 같은 펼침) 줄 단추는 감추고
+     제품마다 [1][2](load_pick)를 보인다. 단추(.ship-load--tab — foms-load-pick.css)는 36 × 44 숫자만, 묶음 높이 50px 이라
+     상차 줄이 있는 줄은 기본 줄 높이(46px)보다 조금 높고, 펼친 줄은 줄 하나 56px 로 제품 · 규격 · 상차 · 만든 공장 · 시공자 칸이 같은 높이로 줄을 맞춘다. --- */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row.has-load.is-items { --ship-rh: 56px; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row > td.foms-tablet-shipgrid__load {
+    padding: 0;
+    overflow: visible;
+  }
+  body.erp-mobile-v2-layout .ship-ld__items { display: none; }
+  body.erp-mobile-v2-layout .is-items .ship-ld__all { display: none; }
+  body.erp-mobile-v2-layout .is-items .ship-ld__items { display: block; }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row.is-items > td.foms-tablet-shipgrid__load,
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__row.is-items > td.foms-tablet-shipgrid__addr { vertical-align: top; }
+  body.erp-mobile-v2-layout .ship-iw-line.ship-ld__line {
+    display: flex;
+    align-items: center;
+    line-height: normal;
+    overflow: visible;
+  }
+  /* 펼친 줄 — 주소 자리에 제품마다 "N공장에서 만듦"(작은 글). 접힌 줄은 주소 그대로. */
+  body.erp-mobile-v2-layout .ship-ld__mades { display: none; }
+  body.erp-mobile-v2-layout .is-items .ship-ld__addr { display: none; }
+  body.erp-mobile-v2-layout .is-items .ship-ld__mades { display: block; }
+  body.erp-mobile-v2-layout .ship-ld__mades .ship-iw-line {
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 500;
+    color: var(--ship-text3);
+  }
+
+  /* --- 제품명 단추(제품이 여럿인 접힌 줄) — 누르면 제품 줄이 열린다. 줄을 눌러 시트를 여는 일과 겹치지 않게 <button> 이다. --- */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__pname {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  /* 펼친 뒤 — 제품 줄 전체가 접는 단추 하나(줄은 위아래로 쌓인다). */
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__pname.is-open {
+    display: block;
+    width: 100%;
+    min-height: 0;
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__pname-t {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  body.erp-mobile-v2-layout .foms-tablet-shipgrid__caret {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 13px;
+    background: #f1f3f7;
+    color: #475569;
   }
 
   /* 사람 색 1~10(`data-ship-color` → `--ship-pc`)은 공용 static/css/components/foms-tablet-day-strip.css 에 있다 (출고 · 시공 탭 공용, 설계서 §13 P13-1). 여기서는 칠하는 곳만 정한다. */

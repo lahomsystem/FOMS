@@ -7,6 +7,7 @@
 줄마다 칸:
 
 - ``ref`` 품목 참조(uid 또는 ``idx:<자리>`` — 저장 API 가 받는 값), ``name`` 제품 이름(화면 글), ``units`` 자수, ``names`` 시공자 이름.
+- ``load`` 상차지(1 · 2), ``made`` 만든 공장(1 · 2) — 제품별 상차지(``item_load``). 참조를 못 찾은 줄은 둘 다 1.
 - ``cont`` 바로 위 품목과 사람이 같다(위 칸과 한 칸처럼 보이는 칸 — §2.3-2 '합쳐 보이던 아래 품목 칸'). ``last`` 아래 품목과 다르다.
 - ``workers`` 이름마다 ``{name, color_index, kind, label}`` — ``kind`` 는 별도 시공 종류 열쇠 · ``label`` 은 배지 글(우리 시공자는 빈 글).
 """
@@ -16,6 +17,7 @@ from typing import Any, Callable, Optional
 
 from foms.services.erp_template_filters import item_spec_w300_value, strip_product_w_filter
 from foms.services.orders.drawing_confirm_partial import is_item_cancelled, item_ref
+from foms.services.shipment.item_load import item_load_map
 from foms.services.shipment.item_workers import is_split, norm_name
 from foms.services.shipment.separate_install import KIND_LABELS
 
@@ -52,11 +54,16 @@ def build_item_lines(order: Any, view: Any, color_of: Callable[[str], Optional[i
     raw = sd.get('items') if isinstance(sd.get('items'), list) else []
     position = {id(it): i for i, it in enumerate(raw)}
     keys = [frozenset(norm_name(n) for n in names) for names in per_names]
+    loads = item_load_map(sd)  # {참조: (상차지, 만든 공장)} — 쿼리 0
     lines: list[dict[str, Any]] = []
     for k, (item, names) in enumerate(zip(day_items, per_names)):
         name = strip_product_w_filter(str(item.get('product_name') or '').strip()) or '-'
+        ref = item_ref(raw, position[id(item)]) if id(item) in position else ''
+        load, made = loads.get(ref, (1, 1))
         lines.append({
-            'ref': item_ref(raw, position[id(item)]) if id(item) in position else '',
+            'ref': ref,
+            'load': load,
+            'made': made,
             'name': name,
             'units': round(float(item_spec_w300_value(item) or 0.0), 1),
             'names': list(names),

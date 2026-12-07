@@ -1,9 +1,10 @@
 {#- 폰 출고 화면 줄(설계서 2026-12-03-mobile-shipment-my-schedule §4.1 · 목업 mobile-shipment-schedule-bc.html '전체' · 검색).
-    자료 = foms/services/shipment/phone_rows.py(phone_row — 쿼리 0). 모양 = static/css/contexts/shipment/phone-schedule.css.
+    자료 = foms/services/shipment/phone_rows.py(phone_row — 쿼리 0). 공장 칩 = 상차지(r.load, 섞이면 둘) — 첫 줄 끝. 모양 = static/css/contexts/shipment/phone-schedule.css.
     줄을 누르면 phone-ship-sheet.js 가 data-ship-ph-sheet 주소(시트 라우트 face=phone)를 받아 세부 창에 넣는다.
     별도 시공 종류 배지는 둘째 줄 앞, 오른쪽 끝은 준비 배지(사장님 답 17 — 외주 시공 줄은 준비 배지 없음).
     AS 방문 줄은 준비 배지 대신 'AS 방문' 딱지. 인라인 style 없음. -#}
 {%- from 'shipment/partials/ready_marks.html' import ready_badge -%}
+{%- from 'shipment/partials/item_load_cells.html' import load_chip -%}
 
 {%- macro ph_time(r) -%}
 {%- if r.time %}<span class="ship-ph-tm"{% if r.tone %} data-tone="{{ r.tone }}"{% endif %}>{{ r.time }}</span>
@@ -17,16 +18,16 @@
 {#- [전체] 하루 출고표 줄 — 번호(AS 는 딱지) · 시공시간 · 고객 · 준비 배지 / (종류 배지) 제품 · 주소 -#}
 {%- macro ph_day_row(r, day) -%}
 <button type="button" class="ship-ph-row" data-ship-ph-row="{{ r.id }}" data-ship-ph-sheet="{{ ph_sheet_url(r, day) }}"{% if r.ready %} data-ready="{{ r.ready.key }}"{% endif %}>
-<span class="ship-ph-row__l1">{% if r.is_as %}<span class="ship-ph-as">AS 방문</span>{% else %}<span class="ship-ph-row__no">{{ r.id }}</span>{% endif %}{{ ph_time(r) }}<span class="ship-ph-row__cu">{{ r.customer }}</span>{% if r.ready %}{{ ready_badge(r.ready) }}{% endif %}</span>
-<span class="ship-ph-row__l2">{% for k, label in r.badges %}<span class="ship-sep-kb" data-sep-kind="{{ k }}">{{ label }}</span>{% endfor %}<span class="ship-ph-row__pr">{{ r.item_factory | factory_order_chips }}{{ r.product }}</span>{% if r.address %}<span class="ship-ph-row__ad">{{ r.address }}</span>{% endif %}</span>
+<span class="ship-ph-row__l1">{% if r.is_as %}<span class="ship-ph-as">AS 방문</span>{% else %}<span class="ship-ph-row__no">{{ r.id }}</span>{% endif %}{{ ph_time(r) }}<span class="ship-ph-row__cu">{{ r.customer }}</span>{% if r.ready %}{{ ready_badge(r.ready) }}{% endif %}{% if r.load %}<span class="ship-ph-row__ld" data-ship-row-load data-load-places="{{ r.load|join(',') }}" data-load-chips data-order-id="{{ r.id }}">{% for _pl in r.load %}{{ load_chip(_pl) }}{% endfor %}</span>{% endif %}</span>
+<span class="ship-ph-row__l2">{% for k, label in r.badges %}<span class="ship-sep-kb" data-sep-kind="{{ k }}">{{ label }}</span>{% endfor %}<span class="ship-ph-row__pr">{{ r.product }}</span>{% if r.address %}<span class="ship-ph-row__ad">{{ r.address }}</span>{% endif %}</span>
 </button>
 {%- endmacro -%}
 
 {#- '내 주문' 2주 · 검색 결과 줄(목업 B 줄) — 시공시간 · 고객 · 준비 배지(AS 는 딱지) / (종류 배지) 제품 · 시공자. 빨간 띠는 도면 늦음만. -#}
 {%- macro ph_find_row(r) -%}
 <button type="button" class="ship-ph-row ship-ph-row--find" data-ship-ph-row="{{ r.id }}" data-ship-ph-sheet="{{ ph_sheet_url(r, r.day) }}"{% if r.ready and r.ready.key == 'late' %} data-ready="late"{% endif %}>
-<span class="ship-ph-row__l1">{{ ph_time(r) }}<span class="ship-ph-row__cu">{{ r.customer }}</span>{% if r.is_as %}<span class="ship-ph-as">AS 방문</span>{% elif r.ready %}{{ ready_badge(r.ready) }}{% endif %}</span>
-<span class="ship-ph-row__l2">{% for k, label in r.badges %}<span class="ship-sep-kb" data-sep-kind="{{ k }}">{{ label }}</span>{% endfor %}<span class="ship-ph-row__pr">{{ r.item_factory | factory_order_chips }}{{ r.product }}</span><span class="ship-ph-row__ad">{% if r.workers %}{{ r.workers|join(', ') }}{% else %}<span class="ship-ph-unset">시공자 미정</span>{% endif %}</span></span>
+<span class="ship-ph-row__l1">{{ ph_time(r) }}<span class="ship-ph-row__cu">{{ r.customer }}</span>{% if r.is_as %}<span class="ship-ph-as">AS 방문</span>{% elif r.ready %}{{ ready_badge(r.ready) }}{% endif %}{% if r.load %}<span class="ship-ph-row__ld" data-ship-row-load data-load-places="{{ r.load|join(',') }}" data-load-chips data-order-id="{{ r.id }}">{% for _pl in r.load %}{{ load_chip(_pl) }}{% endfor %}</span>{% endif %}</span>
+<span class="ship-ph-row__l2">{% for k, label in r.badges %}<span class="ship-sep-kb" data-sep-kind="{{ k }}">{{ label }}</span>{% endfor %}<span class="ship-ph-row__pr">{{ r.product }}</span><span class="ship-ph-row__ad">{% if r.workers %}{{ r.workers|join(', ') }}{% else %}<span class="ship-ph-unset">시공자 미정</span>{% endif %}</span></span>
 </button>
 {%- endmacro -%}
 

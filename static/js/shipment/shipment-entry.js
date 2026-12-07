@@ -12,7 +12,7 @@
  * 여기 CHAIN 이나 dashboard_main.html 에 둔다(tests/contracts/test_shell_fragment_script_parity.py 가 강제).
  */
 (function () {
-  var SHIP_JS_V = '20261204a';
+  var SHIP_JS_V = '20261207a';
   var CHAIN = [
     '/static/js/shipment/image-export.js?v=' + SHIP_JS_V,
     '/static/js/shipment/dashboard-columns.js?v=' + SHIP_JS_V,
@@ -22,12 +22,14 @@
     '/static/js/foms/tablet-domain-sheets.js?v=20261203p',
     // 협력사 희망 시공일 2주 판(설계서 2026-11-04-shipment-partner-request-board).
     '/static/js/shipment/partner-request-board.js?v=20261112a',
+    // 상차지 고르기 [1][2](PC · 태블릿 · 폰 시트 공용, 설계서 2026-12-07 ship-load) — 문서 위임 싱글턴.
+    '/static/js/shipment/ship-item-load.js?v=20261207b',
     // 태블릿 가로 위 줄 [협력사 희망 N] — 같은 판을 위에서 내려오는 서랍으로 여닫기(§14.8) — 문서 위임 싱글턴.
     '/static/js/shipment/tablet-prb-drop.js?v=20261112a',
     // 이름판 '별도 시공' 묶음(설계서 2026-12-03-separate-install-count §8.1) — 아래 이름판이 부른다(그 파일 300줄 래칫으로 뗐다).
     '/static/js/shipment/tablet-ship-assign-sep.js?v=20261204a',
     // 이름판 품목마다 고르기 · 태블릿 접힌 줄 펼치기 · 판 자리 잡기(설계서 2026-12-04-per-item-installer §8.2 · §8.3) — 아래 이름판이 부른다.
-    '/static/js/shipment/ship-item-workers.js?v=20261207a',
+    '/static/js/shipment/ship-item-workers.js?v=20261207b',
     // 태블릿 가로 하루치 출고표 시공자 칸 이름판(설계서 tablet-production-ui §14.3) — 문서 위임 싱글턴.
     '/static/js/shipment/tablet-ship-assign.js?v=20261207a',
     // 태블릿 가로 왼쪽 '날짜별 남은 자수' 띠 여닫기(열림 기억) — 문서 위임 싱글턴.

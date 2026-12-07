@@ -39,6 +39,7 @@ from foms.services.erp_mobile_order_display import (
 from foms.services.orders.drawing_confirm_partial import item_ref
 from foms.services.orders.drawing_factory import load_split
 from foms.services.orders.drawing_factory_items import factory_by_item
+from foms.services.shipment.day_load import day_places_refs
 from foms.services.shipment.separate_install import as_row_view, judge_order, judge_order_span
 
 __all__ = [
@@ -147,6 +148,10 @@ def enrich_shipment_rows(rows: list[Any]) -> None:
         r.shipment_load_text = shipment_load_text(sd)
         # 제품 줄 머리 칩(시안 2) — 줄의 그날 품목과 같은 차례. 2공장 장이 없는 주문 · AS 줄은 None(바이트 그대로).
         r.shipment_item_factory = shipment_item_factory(r, sd)
+        # 상차지(2026-12-07 상차지 정하기) — 주문이 들르는 상차지 [1] · [2] · [1, 2](AS · 제품 없음은 []) 와 살아 있는 제품 참조 목록.
+        # 주문 줄 "전부 여기서 싣기" 단추가 읽는다(템플릿 ``load_all(order_id, places, refs, size)``). 쿼리 0.
+        # 줄에 그날 품목(shipment_visible_items)이 붙어 있으면 그 품목만 센다 — 시공일이 나뉜 주문에서 다른 날 제품을 건드리지 않게.
+        r.load_places, r.load_refs = day_places_refs(r)
 
         if is_as_order(r):
             r.as_content_text = shipment_as_content_text(sd)
@@ -336,6 +341,9 @@ def _shipment_meta(order: Any, sd: dict[str, Any], shipment: Any, sep: Any) -> d
         # 제품 줄 칩(시안 2) — 카드 제품 칸 줄마다 {공장: 장수}. 2공장 장이 없으면 None(지금 카드 그대로).
         "item_factory": getattr(order, "shipment_item_factory", None),
         "item_factory_lines": _item_factory_lines(order),
+        # 상차지(2026-12-07) — enrich_shipment_rows 가 붙인 값(없으면 빈 목록).
+        "load_places": list(getattr(order, "load_places", None) or []),
+        "load_refs": list(getattr(order, "load_refs", None) or []),
         # 별도 시공 — 별도 카드(청록 테두리) · 같이 든 주문 자수 "(우리 9.0 · 별도 7.0)".
         "separate": bool(sep is not None and sep.separate),
         "split_units": bool(sep is not None and sep.split_units),

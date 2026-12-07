@@ -349,7 +349,7 @@ def test_세부_창_끈_사람은_지금_서랍_그대로(app, client, monkeypat
 
 
 def test_세부_창_쿼리와_도면은_누를_때(app, client, monkeypatch):
-    """제작 중 줄 세부 창 = 지금 서랍 + 3 이하(도면 수 · 공정 표시 줄 · 생산 회차). 도면 미리보기는 [도면 n장]을 누를 때만."""
+    """제작 중 줄 세부 창 = 지금 서랍 + 5 이하(도면 수 · 공정 표시 줄 · 생산 회차 · 상차 알림 이름 2). 도면 미리보기는 [도면 n장]을 누를 때만."""
     ids = _seed()
     _login(client, monkeypatch, on=True)
     url = f"/erp/shipment/tablet-sheet/{ids['make']}?date={_d(0)}&face=phone"
@@ -360,7 +360,7 @@ def test_세부_창_쿼리와_도면은_누를_때(app, client, monkeypatch):
     plain_url = f"/erp/shipment/tablet-sheet/{ids['make']}?date={_d(0)}"
     client.get(plain_url, headers=SHELL)
     plain = _statements(client, plain_url)
-    assert len(stmts) - len(plain) <= 3, (len(plain), len(stmts))
+    assert len(stmts) - len(plain) <= 5, (len(plain), len(stmts))
     _login(client, monkeypatch, on=True)
     drawings = _get(client, f"/erp/shipment/tablet-sheet/{ids['make']}?face=phone&part=drawings")
     assert "도면이 없어요" in drawings
@@ -429,7 +429,7 @@ def test_JS_는_300줄_아래_싱글턴_jQuery_없음_entry_핀():
     entry = _read("static/js/shipment/shipment-entry.js")
     assert "'/static/js/shipment/phone-ship-sheet.js?v=20261203a'" in entry
     assert entry.index("pc-ship-sheet.js") < entry.index("phone-ship-sheet.js") < entry.index("foms-packing.js")
-    assert "shipment-entry.js') }}?v=20261207a" in _read("templates/shipment/partials/dashboard_scripts.html")
+    assert "shipment-entry.js') }}?v=20261207b" in _read("templates/shipment/partials/dashboard_scripts.html")
     main = _read("templates/shipment/partials/dashboard_main.html")
     assert "phone-schedule.css') }}?v=20261207c" in main
 
