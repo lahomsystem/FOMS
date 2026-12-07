@@ -20,7 +20,7 @@ from foms.services.cs_agent.brain_cases import QUOTE
 from foms.services.cs_agent.masking import require_masked
 
 __all__ = [
-    "CONFIDENCE_LABELS", "EARLIER_LABEL", "KIND_LABELS", "MAX_PHOTOS", "PHOTOS_HEAD", "PHOTO_RULE", "TEXT_LIMIT", "UNREAD_LABELS",
+    "CONFIDENCE_LABELS", "EARLIER_LABEL", "KIND_LABELS", "MAX_PHOTOS", "PHOTOS_HEAD", "PHOTO_RULE", "PHOTO_RULE_NUMBER", "TEXT_LIMIT", "UNREAD_LABELS",
     "PhotoEntry", "photo_block", "photo_entries", "with_rule",
 ]
 
@@ -40,6 +40,8 @@ PHOTO_RULE = ("13. '손님이 보낸 사진' 칸은 도우미가 사진을 읽�
               "이름 · 전화와 사진 · 파일만 왔고 사진 칸에 읽은 설명이 없으면 견적인지 AS 인지 넘겨짚지 말고 unsure 로 넘긴다. 사진 칸에 'ㄱ자로 보임' 이 있으면 ㄱ자 지식을 따른다. AI · 자동으로 사진을 봤다 · 읽었다는 말은 쓰지 않는다. 이 칸에 "
               "읽은 설명이 있으면 handoff_reason 에 photo 를 쓰지 않는다 — 사진을 보고도 사람이 판단할 일이면 그 일의 까닭"
               "(일정은 schedule, 하자 · 불만은 complaint, 지식에 없으면 unsure, 그 밖은 other)을 고른다.")
+#: 노드 글에는 번호를 두지 않는다(숫자 관문 · 번호가 바뀌어도 글이 그대로) — 지시문에 들어갈 때 이 머리표를 붙인다.
+PHOTO_RULE_NUMBER = "13. "
 MAX_PHOTOS, TEXT_LIMIT = 20, 210 + 90  # 90 = 표시한 벽 줄 몫(:mod:`.photo_walls`)
 _RULES_END = "\n\n상담 글 읽는 법"
 
@@ -103,7 +105,9 @@ def photo_block(photos: Sequence[PhotoEntry]) -> list[str]:
     return lines
 
 
-def with_rule(instructions: str) -> str:
-    """지시문 글에 :data:`PHOTO_RULE` 을 12번 뒤(읽는 법 앞)에 붙인다."""
+def with_rule(instructions: str, rule: str | None = None) -> str:
+    """지시문 글에 사진 칸 규칙을 12번 뒤(읽는 법 앞)에 붙인다. ``rule`` 이 없으면 코드에 박힌 :data:`PHOTO_RULE`(바이트까지 예전과 같다),
+    있으면 승인된 회사 지식 노드 글을 13번 머리표 뒤에 쓴다(:mod:`.photo_rule_node`)."""
+    line = PHOTO_RULE if not rule else f"{PHOTO_RULE_NUMBER}{rule}"
     head, sep, tail = instructions.partition(_RULES_END)
-    return f"{head}\n{PHOTO_RULE}{sep}{tail}" if sep else f"{instructions}\n{PHOTO_RULE}"
+    return f"{head}\n{line}{sep}{tail}" if sep else f"{instructions}\n{line}"

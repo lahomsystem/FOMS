@@ -33,6 +33,7 @@ from foms.services.brain.labels import aliases_of, pref_of
 from foms.services.brain.store import in_force, is_current, started
 from foms.services.cs_agent.knowledge_doc import HUMAN_ONLY_MARK, INTERNAL_MARK, ApprovedKnowledge
 from foms.services.cs_agent.masking import leak_counts
+from foms.services.cs_agent.photo_rule_node import with_photo_rule
 from foms.services.cs_agent.onto_settings import ONTO_OFF, OntoFlags, onto_flags
 from foms.services.cs_agent.ontology_text import EXTRA_HEAD, ONTO_HEAD, ONTO_RULE, OLD_RULE
 from foms.services.cs_agent.settings import read_settings
@@ -142,7 +143,7 @@ def load_ontology(session: Any, brand: str, flags: OntoFlags, *, today: Optional
     return Ontology(flags, aliases, tuple(extra), links)
 
 
-def with_ontology(session: Any, knowledge: ApprovedKnowledge) -> ApprovedKnowledge:
+def _with_onto(session: Any, knowledge: ApprovedKnowledge) -> ApprovedKnowledge:
     """승인 지식에 바꿔 묻기 대응 재료를 붙인다(관리 패널 세 칸 — 모두 꺼졌으면 그대로). 읽기가 실패하면 그대로(초안은 계속)."""
     try:
         flags = onto_flags(read_settings(session, log=False))
@@ -153,3 +154,9 @@ def with_ontology(session: Any, knowledge: ApprovedKnowledge) -> ApprovedKnowled
         session.rollback()
         logger.warning("[CS 지식] 바꿔 묻기 재료를 못 읽어 예전 재료로 쓴다 err=%s", type(exc).__name__)
         return knowledge
+
+
+def with_ontology(session: Any, knowledge: ApprovedKnowledge) -> ApprovedKnowledge:
+    """승인 지식에 바꿔 묻기 대응 재료(:func:`_with_onto`)와 사진 신호 규칙 노드 글(:func:`.photo_rule_node.with_photo_rule` —
+    승인 · 반영된 노드가 있을 때만)을 붙인다. 둘 다 없으면 받은 객체 그대로."""
+    return with_photo_rule(session, _with_onto(session, knowledge))

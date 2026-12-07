@@ -162,6 +162,9 @@
       box.appendChild(list);
     }
     if (primary && card.similar && card.similar.count) box.appendChild(el('p', { cls: 'f-small', text: review.similarText(card.similar) }));
+    [review.backingText(card.backing), review.waitingText(card.waiting)].forEach(function (text) {
+      if (primary && text) box.appendChild(el('p', { cls: 'f-small', text: text }));
+    });
     if (primary && card.touches && card.touches.total) {
       box.appendChild(el('p', { cls: 'f-small', text: review.touchText(card.touches, card.copies, c.display) }));
     }

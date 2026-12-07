@@ -27,6 +27,7 @@ from foms.services.brain.about_fresh import RECORDED, about_view
 from foms.services.brain.access import approval_problem, approver_layers, name_approver, wide_bins
 from foms.services.brain.browse import name_order, pref_name
 from foms.services.brain.card import actor_label, people_names
+from foms.services.brain.case_backrefs import backing_cases, waiting_near
 from foms.services.brain.card_evidence import card_bits
 from foms.services.brain.card_rank import order_key, rank_sql
 from foms.services.brain.constants import (
@@ -462,6 +463,8 @@ def _card(group: list[tuple[BrainChange, Optional[BrainObject]]], extra: dict[st
         "main": views[main_index], "attached": [v for i, v in enumerate(views) if i != main_index],
         "similar": extra["similar"].get(key, {"count": 0, "first": None, "last": None}),
         "touches": extra["touches"].get(key, {"total": 0, "items": []}),
+        "backing": extra["backing"].get(key, {"count": 0, "deleted": 0, "first": None, "last": None}),
+        "waiting": extra["waiting"].get(key, 0),
     }
 
 
@@ -478,6 +481,7 @@ def inbox(session: Any, viewer: Viewer, *, now: datetime.datetime) -> dict[str, 
               and c.proposed_by[5:].isdigit()}
     extra = {"names": people_names(session, people), "links": link_versions(session, [c for c, _r in rows]),
              "similar": similar_cases(session, viewer, item_keys), "touches": touched_items(session, viewer, item_keys),
+             "backing": backing_cases(session, item_keys), "waiting": waiting_near(session, item_keys),
              "usage": usage_of(session, item_keys), "wide": wide_bins(viewer),
              "prices": price_cards(session, viewer, [c for c, _r in rows]),
              "about": about_items(session, viewer, [c for c, _r in rows]),

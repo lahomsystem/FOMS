@@ -4,7 +4,7 @@
 .load_approved` + 바꿔 묻기 대응 :func:`foms.services.cs_agent.ontology.with_ontology` — 켠 칸만)를 지시문 뒤 앞부분
 (:func:`foms.services.cs_agent.brain_prompt.knowledge_text`)에 통째로 받는다. 차례마다 고르는 **찾기 단계가 없다** — 운영 초안
 바퀴에만 있는 비슷한 지난 상담(:func:`foms.services.cs_agent.case_material.similar_cases` · 뜻 찾기 :mod:`~foms.services.cs_agent
-.case_meaning`) · 걸린 물건 칸(:mod:`foms.services.cs_agent.onto_find`) · 주문 칸 · 계산 결과를 시험은 넣지 않는다. 그래서 설계서의
+.case_meaning`) · 걸린 물건 칸(:mod:`foms.services.cs_agent.onto_find`) · 주문 칸 · 계산 결과를 시험은 넣지 않는다(비슷한 지난 상담만 관리 칸 ``eval_cases_enabled`` 를 켠 시험의 초안 두뇌가 받는다 — 이 판정자 글에는 안 들어간다). 그래서 설계서의
 넷 가운데 '지식은 있는데 못 찾음'은 이 길에서 생기지 않는다(받은 지식 = 승인 지식 전체). 셋을 가른다:
 
 - :data:`KIND_RULE` 늘 사람 몫 규칙 — 넘긴 까닭이 지시문 규칙이 넘기라고 정한 것(:data:`RULE_REASONS` — 날짜 · 연락 약속(2번) ·
