@@ -37,7 +37,8 @@ from foms.services.erp_mobile_order_display import (
     build_mobile_queue_batch_context,
 )
 from foms.services.orders.drawing_confirm_partial import item_ref
-from foms.services.orders.drawing_factory import factory_by_item, load_split
+from foms.services.orders.drawing_factory import load_split
+from foms.services.orders.drawing_factory_items import factory_by_item
 from foms.services.shipment.separate_install import as_row_view, judge_order, judge_order_span
 
 __all__ = [

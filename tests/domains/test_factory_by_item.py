@@ -1,11 +1,11 @@
-"""제품 줄 공장 칩 재료(출고 화면 시안 2, 사장님 2026-12-07) — ``drawing_factory.factory_by_item`` · ``factory_tag`` · 칩 거르개.
+"""제품 줄 공장 칩 재료(출고 화면 시안 2, 사장님 2026-12-07) — ``drawing_factory_items.factory_by_item`` · ``factory_tag`` · 칩 거르개.
 
 되돌리면 실패: 한 공장뿐인 제품에 장 수가 붙음 · 둘로 갈린 제품에 장 수가 안 붙음 · 도면이 안 묶인 제품에 칩이 생김 ·
 2공장 장이 없는 주문에 재료가 생김(1공장뿐인 화면은 바이트 그대로여야 한다). 이름은 모두 지어낸 값이다.
 """
 from __future__ import annotations
 
-from foms.services.orders.drawing_factory import factory_by_item, factory_tag
+from foms.services.orders.drawing_factory_items import factory_by_item, factory_tag
 from foms.services.production.factory_chip import factory_item_chips
 
 

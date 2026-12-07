@@ -8,14 +8,14 @@ from __future__ import annotations
 import datetime
 from typing import Any
 
-from foms.services.orders.drawing_factory import factory_tag
+from foms.services.orders.drawing_factory_items import factory_tag
 from foms.services.orders.team_labels import team_label
 from foms.services.shipment_dashboard_helpers import order_spec_units
 from foms.services.partners.schedule_request import recent_partner_schedule_changes
 from models import Order
 
 def _tag_of(order: Any) -> str:
-    """주문 JSON 에서 공장 꼬리표(``drawing_factory.factory_tag``) — 이미 읽은 주문만 본다(쿼리 0)."""
+    """주문 JSON 에서 공장 꼬리표(``drawing_factory_items.factory_tag``) — 이미 읽은 주문만 본다(쿼리 0)."""
     sd = getattr(order, "structured_data", None)
     return factory_tag(sd) if isinstance(sd, dict) else ""
 
