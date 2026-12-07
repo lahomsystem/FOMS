@@ -179,6 +179,56 @@ def _mark_order_push_stale(s_data, old_files, updated_files, now_str):
     s_data['channeltalk_push_drawing'] = marked
 
 
+def _register_transfer_drawing_files(db, s_data, order_id, actor_uid, *, new_files, old_files, updated_files, now_str):
+    """새 도면 파일을 도면 목록 · 주문 첨부 행에 등록한다(``s_data`` 를 제자리에서 고친다)."""
+    if new_files:
+        s_data['drawing_current_files'] = updated_files
+        _mark_order_push_stale(s_data, old_files, updated_files, now_str)
+        new_keys = [((f or {}).get('key') or '').strip() for f in new_files]
+        new_keys = [k for k in new_keys if k]
+        if new_keys:
+            # HB-S1: query-level update() 는 ORM 세션 훅이 못 본다 — 커밋 시점
+            # 테이블 버전 카운터 증가 대상으로 직접 등재한다.
+            mark_tables_dirty(db, 'order_attachments')
+            db.query(OrderAttachment).filter(
+                OrderAttachment.order_id == order_id,
+                OrderAttachment.storage_key.in_(new_keys)
+            ).update(
+                {OrderAttachment.category: 'drawing'},
+                synchronize_session=False
+            )
+
+            # 위 UPDATE 는 **이미 있는 행**의 category 만 바꾼다. 도면 마법사 산출물
+            # (``orders/<id>/drawing_wizard/exports/``)은 첨부 행 자체가 없어(저장/전달 분리
+            # dc81a5658) 대상 0건으로 조용히 지나갔고, 주문 '도면' 탭(정본 =
+            # OrderAttachment category='drawing', foms/api/files/order_routes.py)은 전달·수령확정
+            # 뒤에도 영구 공백이었다. 전달은 도면이 그 정본에 등록되는 유일한 시점이므로
+            # 여기서 행 없는 key 를 만든다(수령 확정은 파일을 지우지 않고 이 전달이 계산한
+            # drawing_current_files 를 그대로 확정한다 — 2026-09-29).
+            existing_keys = {
+                row[0] for row in db.query(OrderAttachment.storage_key).filter(
+                    OrderAttachment.order_id == order_id,
+                    OrderAttachment.storage_key.in_(new_keys),
+                ).all()
+            }
+            for nf in new_files:
+                nf_key = ((nf or {}).get('key') or '').strip()
+                if not nf_key or nf_key in existing_keys:
+                    continue
+                nf_name = (((nf or {}).get('filename') or '').strip()
+                           or nf_key.rsplit('/', 1)[-1])
+                db.add(OrderAttachment(
+                    order_id=order_id,
+                    filename=nf_name[:255],
+                    file_type=attachment_file_type(nf_name),
+                    category='drawing',
+                    storage_key=nf_key,
+                    file_size=0,
+                    user_id=actor_uid,
+                ))
+                existing_keys.add(nf_key)
+
+
 def perform_drawing_transfer(
     db, order, order_id, current_user, user_id, *,
     note='', mode='', files=None, is_retransfer=False,
@@ -322,52 +372,9 @@ def perform_drawing_transfer(
         if refused is not None:
             return refused
 
-    if new_files:
-        s_data['drawing_current_files'] = updated_files
-        _mark_order_push_stale(s_data, old_files, updated_files, now_str)
-        new_keys = [((f or {}).get('key') or '').strip() for f in new_files]
-        new_keys = [k for k in new_keys if k]
-        if new_keys:
-            # HB-S1: query-level update() 는 ORM 세션 훅이 못 본다 — 커밋 시점
-            # 테이블 버전 카운터 증가 대상으로 직접 등재한다.
-            mark_tables_dirty(db, 'order_attachments')
-            db.query(OrderAttachment).filter(
-                OrderAttachment.order_id == order_id,
-                OrderAttachment.storage_key.in_(new_keys)
-            ).update(
-                {OrderAttachment.category: 'drawing'},
-                synchronize_session=False
-            )
-
-            # 위 UPDATE 는 **이미 있는 행**의 category 만 바꾼다. 도면 마법사 산출물
-            # (``orders/<id>/drawing_wizard/exports/``)은 첨부 행 자체가 없어(저장/전달 분리
-            # dc81a5658) 대상 0건으로 조용히 지나갔고, 주문 '도면' 탭(정본 =
-            # OrderAttachment category='drawing', foms/api/files/order_routes.py)은 전달·수령확정
-            # 뒤에도 영구 공백이었다. 전달은 도면이 그 정본에 등록되는 유일한 시점이므로
-            # 여기서 행 없는 key 를 만든다(수령 확정은 파일을 지우지 않고 이 전달이 계산한
-            # drawing_current_files 를 그대로 확정한다 — 2026-09-29).
-            existing_keys = {
-                row[0] for row in db.query(OrderAttachment.storage_key).filter(
-                    OrderAttachment.order_id == order_id,
-                    OrderAttachment.storage_key.in_(new_keys),
-                ).all()
-            }
-            for nf in new_files:
-                nf_key = ((nf or {}).get('key') or '').strip()
-                if not nf_key or nf_key in existing_keys:
-                    continue
-                nf_name = (((nf or {}).get('filename') or '').strip()
-                           or nf_key.rsplit('/', 1)[-1])
-                db.add(OrderAttachment(
-                    order_id=order_id,
-                    filename=nf_name[:255],
-                    file_type=attachment_file_type(nf_name),
-                    category='drawing',
-                    storage_key=nf_key,
-                    file_size=0,
-                    user_id=actor_uid,
-                ))
-                existing_keys.add(nf_key)
+    _register_transfer_drawing_files(
+        db, s_data, order_id, actor_uid, new_files=new_files, old_files=old_files,
+        updated_files=updated_files, now_str=now_str)
 
     transfer_info = {
         'action': 'TRANSFER',
