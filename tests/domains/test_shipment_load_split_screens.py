@@ -1,6 +1,6 @@
 """상차 줄 다섯 자리(설계서 2026-11-23 §4-15 · §8-8, 3단계 ⑦ A) — 출고 탭 하루치 출고표 · PC 표 · 폰 카드 · 출고 옆 시트 머리 · 시공 탭 첫 화면.
 
-글은 ``drawing_factory.load_split`` 하나다(그 함수 표는 ``test_drawing_sheet_factory_rules.py``). 여기서는 자리와 "없으면 한 글자도 안
+글은 ``load_line.load_split_by_item`` 하나다 — 제품마다 고른 상차지로 센다(2026-12-07, 옛 장 수 ``drawing_factory.load_split`` 대신). 여기서는 자리와 "없으면 한 글자도 안
 나옴"을 고정한다 — 출고 조각 압축 크기 예산이 27바이트밖에 안 남아, 2공장 장이 없는 날의 응답은 바탕과 같아야 한다.
 쿼리는 0 더함(이미 든 주문 JSON). 협력사 출고 탭에는 안 나온다. 이름은 모두 지어낸 값이다.
 
@@ -26,16 +26,16 @@ from tests.support.query_count import count_queries_only as _count
 ROOT = Path(__file__).resolve().parents[2]
 SHELL = {"X-FOMS-ERP-SHELL": "1"}
 CSS_FILE = "css/components/foms-load-split.css"
-MIXED_TEXT = "상차 1공장 2장 · 2공장 1장"
-CONS_TEXT = "상차 1공장 1개"  # 시공 탭 줄은 제품마다 고른 상차지로 센다 — 이 주문은 제품 1개라 한 곳(2026-12-07)
+MIXED_TEXT = "상차 1공장 1개 · 2공장 1개"  # 제품마다 고른 상차지로 센다(2026-12-07) — 섞인 주문은 붙박이장(1공장) · 화장대(2공장)
+CONS_TEXT = MIXED_TEXT  # 시공 탭 줄도 같은 글
 #: 화면 글 = 같은 글의 공장 이름만 공장 칩(사장님 2026-11-24 식별성 — 거르개 factory_chips, 모양은 foms-factory-chip.css 를 @import)
 F1 = '<em class="foms-fac foms-fac--1">1공장</em>'
 F2 = '<em class="foms-fac foms-fac--2">2공장</em>'
 #: 공장 몫마다 한 덩이(2026-11-24 검토 6 — 거르개 factory_line_chips, 줄이 갈리면 " · " 를 CSS 가 가린다). 글은 그대로.
 SEP = '<span class="foms-fac-sep"> · </span>'
 MIXED_HTML = ('<span class="foms-fac-line"><span class="foms-fac-line__in"><span class="foms-fac-seg">상차 '
-              f'<span class="foms-fac-nw">{F1} 2장</span></span><span class="foms-fac-seg">{SEP}'
-              f'<span class="foms-fac-nw">{F2} 1장</span></span></span></span>')
+              f'<span class="foms-fac-nw">{F1} 1개</span></span><span class="foms-fac-seg">{SEP}'
+              f'<span class="foms-fac-nw">{F2} 1개</span></span></span></span>')
 PHONE_HTML = MIXED_HTML.replace('<span class="foms-fac-seg">상차 ', '<span class="foms-fac-seg">')
 _seq = itertools.count(1)
 
@@ -48,7 +48,11 @@ def _sd(name: str, today: str, *, f2: bool, stage: str = "CONSTRUCTION", code: s
           "parties": {"customer": {"name": name}, "orderer": {"name": "가짜 인테리어"}},
           "schedule": {"construction": {"date": today}}, "shipment": {"construction_workers": ["가짜기사"]},
           "items": [{"product_name": "붙박이장", "spec_width": "2400"}], "site": {"address_full": "가짜시 가짜로 1"}}
-    if f2:
+    if f2:  # 화장대(2공장 장 s2) 를 더한다 — 장마다 묶인 제품을 밝혀 상차 줄이 제품 수로 "1공장 1개 · 2공장 1개"
+        a, b = f"{code:0>8}"[-8:] + "-0000-4000-8000-00000000000a", f"{code:0>8}"[-8:] + "-0000-4000-8000-00000000000b"
+        sd["items"] = [dict(sd["items"][0], uid=a), {"product_name": "화장대", "spec_width": "1200", "uid": b}]
+        for j, entry in enumerate(files):
+            entry["item_uids"] = [b if j == 2 else a]
         sd["drawing_factory"] = {"sheets": {f"{code}-s2": 2}, "files": {}, "at": "2026-11-24T00:00:00+00:00",
                                  "by_name": "오가람"}
     return sd
@@ -92,7 +96,7 @@ def test_load_text_only_for_mixed_orders():
     assert shipment_load_text({}) is None and shipment_load_text(None) is None
     assert shipment_load_text(_sd("섞임", today, f2=True)) == MIXED_TEXT
     # 생산 중이면 안 끝난 공장에 "(제작 중)"(공장 완료 표지 없음 → 두 공장 모두)
-    assert shipment_load_text(_sd("섞임", today, f2=True, stage="PRODUCTION")) == "상차 1공장 2장(제작 중) · 2공장 1장(제작 중)"
+    assert shipment_load_text(_sd("섞임", today, f2=True, stage="PRODUCTION")) == "상차 1공장 1개(제작 중) · 2공장 1개(제작 중)"
 
 
 def test_shipment_fragment_draws_load_split_in_grid_pc_and_phone(client, monkeypatch):
