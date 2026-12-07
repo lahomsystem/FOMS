@@ -22,6 +22,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.integrations.naver_commerce.constants import ADDON_PRODUCT_CLASS
 from models import ExternalOrderLink, User
+from tests.support.services_helpers import workbench_on  # noqa: F401
 
 MAIN_PRODUCT_CLASS = "조합형옵션상품"
 TRIAGE_PATH = "/admin/naver-ingest/triage"
@@ -41,14 +42,6 @@ def _uid() -> str:
 # --------------------------------------------------------------------------- #
 # 픽스처·헬퍼
 # --------------------------------------------------------------------------- #
-
-@pytest.fixture()
-def workbench_on(monkeypatch):
-    """취소·반품은 워크벤치 전용 기능이다 — 게이트가 켜져야 라우트가 열린다."""
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_ENABLED", "1")
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_COHORT", "all")
-    yield
-
 
 @pytest.fixture()
 def partial_on(monkeypatch):

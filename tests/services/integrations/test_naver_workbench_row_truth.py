@@ -21,17 +21,10 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import ExternalOrderLink, User
+from tests.support.services_helpers import workbench_on  # noqa: F401
 
 TRIAGE_PATH = "/admin/naver-ingest/triage?tab=work&f=all"
 _SEQ = [0]
-
-
-@pytest.fixture()
-def workbench_on(monkeypatch):
-    """워크벤치 게이트를 켠다(전역 on + 코호트 all)."""
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_ENABLED", "1")
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_COHORT", "all")
-    yield
 
 
 def _login(client) -> User:

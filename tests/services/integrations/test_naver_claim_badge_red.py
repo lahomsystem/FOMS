@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import pathlib
 
-import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
@@ -25,6 +24,7 @@ from foms.services.integrations.naver_commerce.constants import CHANNEL
 from foms.services.integrations.naver_commerce.mapping import group_key_text
 from foms.services.integrations.naver_commerce.promotion import summarize_snapshot
 from models import ExternalOrderLink, User
+from tests.support.services_helpers import workbench_on  # noqa: F401
 
 WORKBENCH_TEMPLATE = pathlib.Path("templates/admin/naver_workbench.html")
 
@@ -34,14 +34,6 @@ _SEQ = [0]
 def _uid() -> str:
     _SEQ[0] += 1
     return f"red{_SEQ[0]}"
-
-
-@pytest.fixture()
-def workbench_on(monkeypatch):
-    """워크벤치 게이트를 연다 — 화면이 열려야 배지를 볼 수 있다."""
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_ENABLED", "1")
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_COHORT", "all")
-    yield
 
 
 def _login(client) -> User:

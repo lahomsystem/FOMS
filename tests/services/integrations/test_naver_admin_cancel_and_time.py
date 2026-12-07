@@ -11,7 +11,6 @@
 """
 from datetime import datetime
 
-import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
@@ -29,6 +28,7 @@ from foms.services.integrations.naver_commerce.order_candidates import (
     pending_origin_cleanup,
 )
 from models import ExternalOrderLink, Order, User
+from tests.support.services_helpers import workbench_on  # noqa: F401
 
 _SEQ = [0]
 
@@ -36,13 +36,6 @@ _SEQ = [0]
 def _uid() -> str:
     _SEQ[0] += 1
     return f"{_SEQ[0]:04d}"
-
-
-@pytest.fixture()
-def workbench_on(monkeypatch):
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_ENABLED", "1")
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_COHORT", "all")
-    yield
 
 
 def _login(client, *, role: str = "ADMIN") -> User:

@@ -27,6 +27,7 @@ from foms.services.common import dashboard_cache
 from foms.services.integrations.naver_commerce import triage_count as tc
 from models import ExternalOrderLink, User
 from tests.services.integrations.test_naver_workbench_single_pass import _link, _seed_mixed
+from tests.support.services_helpers import workbench_on  # noqa: F401
 
 _REVIEWED_AT = datetime.datetime(2026, 10, 2, 0, 0, 0)
 
@@ -35,14 +36,6 @@ INDEX_FIELDS = ("counts", "pending_counts", "blocking", "canceled",
                 "confirmed_claim_blocked", "dispatched_all", "order_id_by_key")
 
 TRIAGE_URL = "/admin/naver-ingest/triage"
-
-
-@pytest.fixture
-def workbench_on(monkeypatch):
-    """워크벤치 게이트를 켠다(전역 on + 코호트 all)."""
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_ENABLED", "1")
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_COHORT", "all")
-    yield
 
 
 @pytest.fixture(autouse=True)

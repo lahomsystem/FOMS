@@ -85,3 +85,11 @@ def login_user_cs(client, username: str, role: str = "ADMIN") -> User:
         sess["username"] = user.username
         sess["role"] = user.role
     return user
+
+
+def login_user(client, user) -> None:
+    """이미 만든 사용자(user.id · username · role)를 세션에 로그인시킨다."""
+    with client.session_transaction() as sess:
+        sess["user_id"] = user.id
+        sess["username"] = user.username
+        sess["role"] = user.role

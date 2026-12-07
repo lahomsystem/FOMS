@@ -19,6 +19,7 @@ from db import db_session, engine
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
 from foms.web.auth import get_request_user
 from models import Order, SystemSetting, User
+from tests.support.session_login import login_user as _login
 
 
 @contextlib.contextmanager
@@ -93,12 +94,6 @@ def test_outside_request_context_queries(app) -> None:
         assert got.id == uid
     assert len(seen) == 1
 
-
-def _login(client, user: User) -> None:
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _seed_shipment_settings() -> None:

@@ -26,6 +26,7 @@ from foms.services.drawing_agent_account import AGENT_NAME, AGENT_USERNAME
 from models import DrawingPartMemory, Notification, NotificationUserState, Order, User
 from tools.cron import drawing_agent_note as cron_note
 from tools.cron.nightly import NIGHTLY_STEPS
+from tests.support.session_login import login_user as _login
 
 ROOT = Path(__file__).resolve().parents[2]
 NOW = datetime(2026, 10, 27, 1, 0, 0)          # 화요일 10:00 KST — 이번 주 월요일 = 10-26
@@ -43,12 +44,6 @@ def _user(team="DRAWING", role="STAFF"):
     # 요청이 끝나면 세션이 닫혀 ORM 객체가 떨어진다 — 쓸 값만 바로 옮겨 둔다
     return SimpleNamespace(id=user.id, username=user.username, role=user.role, team=user.team, name=user.name)
 
-
-def _login(client, user):
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _order(sheets=None):

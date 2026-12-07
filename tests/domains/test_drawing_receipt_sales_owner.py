@@ -13,6 +13,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.orders.order_create import create_order
 from models import Order, OrderAssignment, User
+from tests.support.session_login import login_user as _login
 
 _DRAWING_SD = {
     "workflow": {"stage": "DRAWING"},
@@ -35,12 +36,6 @@ def _make_user(username, *, role="STAFF", team="SALES", name=None):
     db_session.commit()
     return user
 
-
-def _login(client, user):
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _create_owned_order(owner: User) -> int:

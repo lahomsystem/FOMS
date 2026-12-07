@@ -37,6 +37,7 @@ from foms.services.integrations.naver_commerce.fulfillment import (
 from foms.services.integrations.naver_commerce.mapping import group_key_text
 from foms.services.integrations.naver_commerce.order_candidates import origin_facts
 from models import ExternalOrderLink, Order, User
+from tests.support.services_helpers import workbench_on  # noqa: F401
 
 TRIAGE_PATH = "/admin/naver-ingest/triage"
 
@@ -54,14 +55,6 @@ _SEQ = [0]
 def _uid() -> str:
     _SEQ[0] += 1
     return f"{_SEQ[0]:03d}"
-
-
-@pytest.fixture()
-def workbench_on(monkeypatch):
-    """워크벤치 게이트를 켠다 — 원 주문 줄은 이 게이트 안에서만 산다."""
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_ENABLED", "1")
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_COHORT", "all")
-    yield
 
 
 def _login(client) -> User:

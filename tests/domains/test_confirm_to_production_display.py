@@ -18,6 +18,7 @@ from db import db_session
 from foms.services.erp_display import get_today_kst
 from models import Order, User
 from tests.support.confirm_seed import drawing_for_stage
+from tests.support.session_login import login_user as _login
 
 
 def _make_user(username: str, *, team: str = "SALES", role: str = "ADMIN") -> User:
@@ -33,12 +34,6 @@ def _make_user(username: str, *, team: str = "SALES", role: str = "ADMIN") -> Us
     db_session.commit()
     return user
 
-
-def _login(client, user: User) -> None:
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _enable_mobile_v2(monkeypatch, user: User) -> None:

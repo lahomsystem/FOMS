@@ -16,7 +16,6 @@ from __future__ import annotations
 import pytest
 
 from db import db_session
-from foms.services.datetime_kst import get_today_kst
 from foms.services.integrations.naver_commerce.bulk_dispatch import BULK_DISPATCH_LIMIT
 from models import ExternalOrderLink, Order, OrderScheduleDate
 
@@ -25,18 +24,9 @@ from tests.services.integrations.test_naver_workbench import (  # noqa: F401 - f
     _login,
     _uid,
 )
+from tests.support.services_helpers import today  # noqa: F401
 
 BULK_PATH = "/admin/naver-ingest/bulk-dispatch"
-
-
-@pytest.fixture()
-def today() -> str:
-    """오늘(KST).
-
-    Returns:
-        ``YYYY-MM-DD``.
-    """
-    return get_today_kst().strftime("%Y-%m-%d")
 
 
 @pytest.fixture()

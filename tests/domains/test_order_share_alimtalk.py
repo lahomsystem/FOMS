@@ -13,8 +13,15 @@ import foms.api.share as share_routes
 from db import db_session
 from foms.services import kakao_alimtalk as ka
 from foms.services import order_share as osvc
-from models import (DomainSideEffectOutbox, Order, OrderEvent, OrderShareToken,
-                    SecurityLog, User)
+from models import (
+    DomainSideEffectOutbox,
+    Order,
+    OrderEvent,
+    OrderShareToken,
+    SecurityLog,
+    User,
+)
+from tests.support.db_fixture import db  # noqa: F401
 
 _SD = {
     'parties': {'customer': {'name': '임다슬', 'phone': '010-2473-6730'}},
@@ -65,11 +72,6 @@ def _mk_share(order_id, kind='drawing'):
     db_session.commit()
     return row.id, token
 
-
-@pytest.fixture
-def db(app):
-    yield db_session
-    db_session.rollback()
 
 
 @pytest.fixture

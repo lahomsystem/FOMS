@@ -5,11 +5,11 @@
 """
 import datetime
 
-import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, OrderEvent, User
+from tests.support.db_fixture import db  # noqa: F401
 
 _EVENTS = "/api/orders/{order_id}/events"
 
@@ -61,11 +61,6 @@ def _login(client, username: str, role: str = "STAFF") -> int:
         sess["role"] = role
     return uid
 
-
-@pytest.fixture
-def db(app):
-    yield db_session
-    db_session.rollback()
 
 
 def test_events_require_login(client, db):

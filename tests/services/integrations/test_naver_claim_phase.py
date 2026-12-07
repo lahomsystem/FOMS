@@ -16,7 +16,6 @@
 입력은 전수 ``CANCEL_DONE``/``RETURN_DONE`` 이었고, ``CANCEL_REQUEST``·``CANCEL_REJECT`` 를
 이 두 화면에 흘려 보는 테스트가 **하나도 없었다**. 여기 있는 것들이 그 음성 대조군이다.
 """
-import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
@@ -31,6 +30,7 @@ from foms.services.integrations.naver_commerce.mapping import (
 from foms.services.integrations.naver_commerce.order_candidates import find_order_candidates
 from models import ExternalOrderLink, Order, User
 from tests.services.integrations._markup import is_disabled
+from tests.support.services_helpers import workbench_on  # noqa: F401
 
 _SEQ = [0]
 
@@ -38,14 +38,6 @@ _SEQ = [0]
 def _uid() -> str:
     _SEQ[0] += 1
     return f"{_SEQ[0]:04d}"
-
-
-@pytest.fixture()
-def workbench_on(monkeypatch):
-    """워크벤치 게이트를 켠다(전역 on + 코호트 all)."""
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_ENABLED", "1")
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_COHORT", "all")
-    yield
 
 
 def _login(client) -> User:

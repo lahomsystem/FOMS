@@ -19,6 +19,7 @@ from foms.services.integrations.naver_commerce.fulfillment import (
     dispatch_order,
 )
 from models import ExternalOrderLink
+from tests.support.services_helpers import workbench_on  # noqa: F401
 
 
 class _StubClient:
@@ -60,14 +61,6 @@ def _link(external_id: str, *, order_no: str = "N-CXL", place: str | None = "OK"
     db_session.add(link)
     db_session.commit()
     return int(link.id)
-
-
-@pytest.fixture()
-def workbench_on(monkeypatch):
-    """취소는 워크벤치 전용 기능이다 — 게이트가 켜져야 라우트가 열린다."""
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_ENABLED", "1")
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_COHORT", "all")
-    yield
 
 
 def _state(link_id: int) -> dict:

@@ -30,6 +30,7 @@ from foms.services.orders.construction_schedule import (
     visit_order_date,
 )
 from models import Order, User
+from tests.support.session_login import login_user as _login
 
 FLAG = "FOMS_ITEM_CONSTRUCTION_DONE_ENABLED"
 
@@ -197,12 +198,6 @@ def _user(username: str, *, role: str = "ADMIN", team: str | None = None) -> Use
     db_session.commit()
     return user
 
-
-def _login(client, user: User) -> None:
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _order(order_dates: str, item_dates: list, *, stage: str = "PRODUCTION", partner_org_id=None) -> int:

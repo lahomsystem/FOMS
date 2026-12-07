@@ -31,6 +31,7 @@ from foms.services.integrations.naver_commerce.fulfillment import (
 )
 from foms.services.integrations.naver_commerce.mapping import group_key_text
 from models import ExternalOrderLink, User
+from tests.support.services_helpers import workbench_on  # noqa: F401
 
 TRIAGE_PATH = "/admin/naver-ingest/triage"
 
@@ -40,13 +41,6 @@ _SEQ = [0]
 def _uid() -> str:
     _SEQ[0] += 1
     return str(_SEQ[0])
-
-
-@pytest.fixture()
-def workbench_on(monkeypatch):
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_ENABLED", "1")
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_COHORT", "all")
-    yield
 
 
 def _login(client) -> User:

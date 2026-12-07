@@ -19,6 +19,7 @@ from foms.services.orders.complete_path_policy import (
     complete_block_reason,
     rejects_completed_field_write,
 )
+from tests.support.session_login import login_user as _login
 
 
 def _make_user(username: str, *, role: str = "STAFF", team: str | None = "CS") -> User:
@@ -28,12 +29,6 @@ def _make_user(username: str, *, role: str = "STAFF", team: str | None = "CS") -
     db_session.commit()
     return user
 
-
-def _login(client, user: User) -> None:
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _make_order(stage_code: str, *, status: str | None = None, is_erp: bool = True,

@@ -49,13 +49,13 @@ def test_unknown_and_empty_never_count():
         assert is_money_back_claim(_claim(status)) is False, status
 
 
-import pytest  # noqa: E402
 from werkzeug.security import generate_password_hash  # noqa: E402
 
 from db import db_session  # noqa: E402
 from foms.services.integrations.naver_commerce.constants import CHANNEL  # noqa: E402
 from foms.services.integrations.naver_commerce.mapping import group_key_text  # noqa: E402
 from models import ExternalOrderLink, User  # noqa: E402
+from tests.support.services_helpers import workbench_on  # noqa: F401
 
 _SEQ = [0]
 
@@ -63,13 +63,6 @@ _SEQ = [0]
 def _uid() -> str:
     _SEQ[0] += 1
     return f"{_SEQ[0]:03d}"
-
-
-@pytest.fixture()
-def workbench_on(monkeypatch):
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_ENABLED", "1")
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_COHORT", "all")
-    yield
 
 
 def _login(client) -> User:

@@ -14,6 +14,7 @@ from foms.services.order_attachment_permissions import (
     user_may_reorder_attachments,
 )
 from models import Order, OrderAttachment, User
+from tests.support.session_login import login_user as _login
 
 
 def _sales_order(*, manager_name: str = "영업담당", assignee_ids: list[int] | None = None) -> Order:
@@ -125,12 +126,6 @@ def test_can_delete_order_attachment_uploader_without_manager_role() -> None:
     assert can_delete_order_attachment(uploader, order, own_att)
     assert not can_delete_order_attachment(uploader, order, other_att)
 
-
-def _login(client, user: User) -> None:
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def test_attachment_delete_api_allows_order_manager_for_others_upload(client, monkeypatch) -> None:

@@ -12,15 +12,10 @@ import datetime
 
 from db import db_session
 from foms.services.production_read_model import build_production_orders_query
-from models import Order, OrderEvent, User
+from models import Order, OrderEvent
 from tests.support.users import make_user as _make_user
+from tests.support.session_login import login_user as _login
 
-
-def _login(client, user: User) -> None:
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _make_order(*, status: str = "PRODUCTION", stage: str = "PRODUCTION", sd: dict | None = None, deleted_at: str | None = None) -> Order:

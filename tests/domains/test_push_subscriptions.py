@@ -3,10 +3,10 @@
 DB fixture 는 tests/conftest.py 의 `app`(in-memory sqlite) + `client` 를 사용한다.
 feature flag(``FOMS_WEB_PUSH_ENABLED``)/VAPID 키는 monkeypatch 로 요청 시점에 토글한다.
 """
-import pytest
 
 from db import db_session
 from models import NotificationPushSubscription, User
+from tests.support.db_fixture import db  # noqa: F401
 
 WRITE_HEADERS = {"X-FOMS-Notification-Write": "1"}
 FLAG_ENV = "FOMS_WEB_PUSH_ENABLED"
@@ -47,11 +47,6 @@ def _subscribe(client, endpoint=EP, p256dh="p", auth="a", **extra):
     body.update(extra)
     return client.post(SUBSCRIBE, json=body, headers=WRITE_HEADERS)
 
-
-@pytest.fixture
-def db(app):
-    yield db_session
-    db_session.rollback()
 
 
 # ---------------------------------------------------------------------------

@@ -29,6 +29,7 @@ from foms.services.security.password_policy import (
     validate_password_strength,
 )
 from tools.ops.password_policy_audit import run_audit, run_rotate
+from tests.support.session_login import login_user as _login
 
 _STRONG_PW = "Abcdef12"   # 8자+영문+숫자 → strong 통과
 _WEAK_PW = "abc"          # 강도 미달
@@ -53,12 +54,6 @@ def _make_user(username, *, role="STAFF", team=None, is_active=True,
     db_session.commit()
     return user
 
-
-def _login(client, user):
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 # --------------------------------------------------------------------------

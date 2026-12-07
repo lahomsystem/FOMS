@@ -19,6 +19,7 @@ from foms.services.production_read_model import (
 from models import Order, ProductionRun, User
 from tests.support.production_home_step_panel_seed import TABLET, set_cookies
 from tests.support.production_steps_seed import mark_order_inspected
+from tests.support.session_login import login_user as _login
 
 
 def _make_user(username: str, *, team: str = "PRODUCTION") -> User:
@@ -34,12 +35,6 @@ def _make_user(username: str, *, team: str = "PRODUCTION") -> User:
     db_session.commit()
     return user
 
-
-def _login(client, user: User) -> None:
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _confirm_quest(*, approved: bool) -> dict:

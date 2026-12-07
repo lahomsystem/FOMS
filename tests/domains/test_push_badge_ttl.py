@@ -16,6 +16,13 @@ from pathlib import Path
 import pytest
 
 from db import db_session
+from foms.services.notifications import push_sender
+from foms.services.notifications.push_sender import (
+    PUSH_HTTP_TIMEOUT_SECONDS,
+    PUSH_TTL_SECONDS,
+    send_push_for_notification,
+    send_test_push,
+)
 from models import (
     Notification,
     NotificationDeliveryStatus,
@@ -27,13 +34,8 @@ from models import (
     Order,
     User,
 )
-from foms.services.notifications import push_sender
-from foms.services.notifications.push_sender import (
-    PUSH_HTTP_TIMEOUT_SECONDS,
-    PUSH_TTL_SECONDS,
-    send_push_for_notification,
-    send_test_push,
-)
+from tests.support.db_fixture import db  # noqa: F401
+from tests.support.session_login import login_user as _login
 
 ROOT = Path(__file__).resolve().parents[2]
 SW = ROOT / "static/sw.js"
@@ -77,11 +79,6 @@ def rec(monkeypatch):
     monkeypatch.delenv("FOMS_PUSH_P1_TYPES", raising=False)
     return recorder
 
-
-@pytest.fixture
-def db(app):
-    yield db_session
-    db_session.rollback()
 
 
 # ---------------------------------------------------------------------------
@@ -133,12 +130,6 @@ def _mk_sub(user, endpoint, **kwargs):
     db_session.flush()
     return sub
 
-
-def _login(client, user):
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 # ---------------------------------------------------------------------------

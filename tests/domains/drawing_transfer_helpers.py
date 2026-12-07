@@ -15,6 +15,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, User
+from tests.support.session_login import login_user as _login  # noqa: F401
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATES = ROOT / "templates"
@@ -42,12 +43,6 @@ def _make_user(*, role: str, team: str, username: str) -> User:
     db_session.commit()
     return user
 
-
-def _login(client, user: User) -> None:
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _measure_assignee_quest(stage: str = "MEASURE") -> dict:

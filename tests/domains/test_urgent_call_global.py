@@ -23,6 +23,8 @@ from models import (
     SecurityLog,
     User,
 )
+from tests.support.db_fixture import db  # noqa: F401
+from tests.support.session_login import login_user as _login
 
 WRITE_HEADERS = {"X-FOMS-Notification-Write": "1"}
 
@@ -51,12 +53,6 @@ def _mk_order(**kwargs):
     return order
 
 
-def _login(client, user):
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-
 
 def _call(client, target_id, message="확인 부탁", order_id=None, headers=WRITE_HEADERS):
     body = {"target_user_id": target_id, "message": message}
@@ -64,11 +60,6 @@ def _call(client, target_id, message="확인 부탁", order_id=None, headers=WRI
         body["order_id"] = order_id
     return client.post("/erp/api/urgent-call", json=body, headers=headers)
 
-
-@pytest.fixture
-def db(app):
-    yield db_session
-    db_session.rollback()
 
 
 # --------------------------------------------------------------------------- #

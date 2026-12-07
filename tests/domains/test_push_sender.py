@@ -11,17 +11,6 @@ import types
 import pytest
 
 from db import db_session
-from models import (
-    Notification,
-    NotificationDeliveryStatus,
-    NotificationEvent,
-    NotificationEventType,
-    NotificationPushSubscription,
-    NotificationRecipientSource,
-    NotificationUserState,
-    Order,
-    User,
-)
 from foms.services.notifications.escalation import (
     escalate_overdue_urgent,
     finalize_escalation_delivery,
@@ -33,6 +22,18 @@ from foms.services.notifications.push_sender import (
     enqueue_push_for_notification,
     send_push_for_notification,
 )
+from models import (
+    Notification,
+    NotificationDeliveryStatus,
+    NotificationEvent,
+    NotificationEventType,
+    NotificationPushSubscription,
+    NotificationRecipientSource,
+    NotificationUserState,
+    Order,
+    User,
+)
+from tests.support.db_fixture import db  # noqa: F401
 
 WRITE_HEADERS = {"X-FOMS-Notification-Write": "1"}
 FLAG_ENV = "FOMS_WEB_PUSH_ENABLED"
@@ -143,11 +144,6 @@ def _events(notif_id, event_type):
         .all()
     )
 
-
-@pytest.fixture
-def db(app):
-    yield db_session
-    db_session.rollback()
 
 
 @pytest.fixture(autouse=True)
@@ -658,8 +654,8 @@ def test_enqueue_unreachable_redis_still_marks_unavailable(db, monkeypatch):
 
 def test_queued_push_skips_stale_notification(db, monkeypatch):
     """worker 가 오래 멈췄다 돌아와 꺼낸 job 이 30분 넘은 알림이면 보내지 않는다."""
-    from foms.services.jobs.tasks import send_push_for_notification_task
     import foms.services.notifications.push_sender as ps
+    from foms.services.jobs.tasks import send_push_for_notification_task
 
     rec = _Recorder()
     _install_pywebpush(monkeypatch, rec)
