@@ -10,8 +10,9 @@
   "본체 패널 · 도어 · 철물" 3줄) 그대로 — 이 모듈은 그 길에 손대지 않는다.
 * **공장 꼴 줄** = 공장마다 [지금 확정 도면 장마다 한 줄("도면 1 붙박이장" — 이어진 품목 이름, 없으면 파일 이름) · "철물 · 기타" 한 줄
   · 손으로 더한 줄]. 열쇠는 장의 신원(``sheet:<시트 id>``, 직접 올린 파일 ``file:<저장 key>``) · ``hardware:<공장>`` · ``custom_…``.
-  장의 공장은 읽을 때 ``drawing_factory.sheet_factory`` 로 계산한다 — 장을 옮기면 체크도 같이 옮겨 간다. 손으로 더한 줄은 ``factory``
-  칸(없으면 1공장).
+  장이 드는 공장 묶음은 읽을 때 계산한다 — 기본은 만든 공장(``drawing_factory.sheet_factory``)이고, 그 장의 제품을 출고 탭에서 다른
+  상차지로 골랐으면 고른 쪽을 따른다(``packing_load``). 장을 옮기면 체크도 같이 옮겨 간다. 손으로 더한 줄은 ``factory`` 칸(없으면 1공장).
+  제작 완료는 묶음에 든 장을 만든 공장이 모두 끝났을 때다. 상차지만 2공장으로 골라도(2공장 장이 없어도) 공장 꼴이 된다.
 * **줄 상태를 지우지 않는다.** 지금 장에 없는 줄(빠진 장 · 옛 제품 줄)은 안 보일 뿐 ``items`` 에 남는다 — 장이 돌아오면 체크도 돌아온다.
   옛 꼴로 체크한 제품 줄이 있는 주문에 2공장 장이 생기면 그 줄들은 공장 꼴 목록에 없다 → 화면에 "다시 체크" 안내(:func:`legacy_count`).
 * **상차 완료(공장 f)** 가 살아 있음 — 출발 보고 전: ``factory_loaded[f]`` 가 있고 지금 f 줄 열쇠 ⊆ 저장한 ``keys`` **그리고** f 줄이
@@ -30,12 +31,14 @@ import re
 from typing import Any, Optional
 
 from foms.services.orders.drawing_confirm_partial import file_item_uids, item_ref
-from foms.services.orders.drawing_factory import current_factories, factory_done_entry, factory_made, has_second_factory
+from foms.services.orders.drawing_factory import current_factories, has_second_factory
 from foms.services.orders.drawing_fix import Block, blocked, entry_blocked
 from foms.services.orders.drawing_transfer import clean_sheet_id
 from foms.services.production.part_mark_gates import DRAWING_REVISING, REVISING_MESSAGE
 from foms.services.production.factory_constants import DEFAULT_FACTORY, FACTORIES, factory_label, normalize_factory
+from foms.services.shipment.item_load import item_load_map
 from foms.services.shipment.packing_access import FACTORY_FORBIDDEN_CODE, factory_forbidden_message
+from foms.services.shipment.packing_load import group_made, moved_loads, second_load_chosen, sheet_load_factory
 
 LAYOUT_KEY = "layout"
 LAYOUT_FACTORY = "factory"
@@ -74,7 +77,7 @@ def is_factory_layout(sd: Any) -> bool:
     """공장 꼴인가 — 지금 2공장 장이 있거나 공장 꼴로 저장한 적이 있다. 아니면 지금 목록 그대로."""
     if not isinstance(sd, dict):
         return False
-    if has_second_factory(sd):
+    if has_second_factory(sd) or second_load_chosen(sd):
         return True
     packing = stored_packing(sd)
     return bool(packing and packing.get(LAYOUT_KEY) == LAYOUT_FACTORY)
@@ -103,19 +106,27 @@ def _doc_label(sd: dict[str, Any], entry: dict[str, Any], index: int, refs: dict
     return f"도면 {index} {tail}".strip()
 
 
-def doc_line_keys(sd: Any) -> list[tuple[str, dict[str, Any], int]]:
-    """도면 장 줄 열쇠 — 지금 확정 도면 장마다 ``(줄 열쇠, 항목, 공장)``(도면 번호 순). 같은 시트가 두 번 오면 ``sheet:<id>:2``."""
-    out: list[tuple[str, dict[str, Any], int]] = []
+def _doc_rows(sd: Any) -> list[tuple[str, dict[str, Any], int, int]]:
+    """도면 장 줄 열쇠 — ``(줄 열쇠, 항목, 드는 공장 묶음, 만든 공장)``. 묶음은 고른 상차지를 따른다(``packing_load``)."""
+    sd = sd if isinstance(sd, dict) else {}
+    loads, out = item_load_map(sd), []
+    moved = moved_loads(sd)
     seen: dict[str, int] = {}
-    for entry, factory in current_factories(sd if isinstance(sd, dict) else {}):
+    for entry, made in current_factories(sd):
+        factory = sheet_load_factory(sd, entry, made, loads, moved)
         sid = clean_sheet_id(entry.get("sheet_id"))
         if sid:
             seen[sid] = seen.get(sid, 0) + 1
             key = f"sheet:{sid}" if seen[sid] == 1 else f"sheet:{sid}:{seen[sid]}"
         else:
             key = f"file:{entry['key']}"
-        out.append((key, entry, factory))
+        out.append((key, entry, factory, made))
     return out
+
+
+def doc_line_keys(sd: Any) -> list[tuple[str, dict[str, Any], int]]:
+    """도면 장 줄 열쇠 — 지금 확정 도면 장마다 ``(줄 열쇠, 항목, 공장 묶음)``(도면 번호 순). 같은 시트가 두 번 오면 ``sheet:<id>:2``."""
+    return [(key, entry, factory) for key, entry, factory, _made in _doc_rows(sd)]
 
 
 def factory_lines(sd: Any) -> list[dict[str, Any]]:
@@ -177,13 +188,14 @@ def factory_groups(sd: Any, lines: Optional[list[dict[str, Any]]] = None) -> lis
     made = 그 공장 제작 완료 — ``drawing_factory.factory_made``, 출고 상차 줄 "(제작 중)" 과 같은 판정)."""
     lines = factory_lines(sd) if lines is None else lines
     packing = stored_packing(sd) or {}
+    made_by = {key: made for key, _e, _f, made in _doc_rows(sd)}  # 장을 만든 공장 — 묶음 제작 완료는 이쪽으로 본다
     groups = []
     for f in FACTORIES:
         own = [l for l in lines if l["factory"] == f]
         if not own:
             continue
-        made = factory_made(sd, f)
-        record = _loaded_alive(packing, f, own, made, (factory_done_entry(sd, f) or {}).get("at"))
+        made, made_at = group_made(sd, f, [made_by[l["key"]] for l in own if l["key"] in made_by])
+        record = _loaded_alive(packing, f, own, made, made_at)
         groups.append({"factory": f, "label": factory_label(f), "lines": own,
                        "checked": sum(1 for l in own if l["checked"]), "total": len(own),
                        "loaded": {"at": record.get("at"), "by_name": record.get("by_name")} if record else None,

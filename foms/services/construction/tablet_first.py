@@ -53,7 +53,7 @@ from foms.services.orders.schedule_row_kind import (
 from foms.services.production_home_read_model import production_home_steps
 from foms.services.shipment.packing_factory import packing_glance
 from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
-from foms.services.orders.drawing_factory import load_split
+from foms.services.shipment.load_line import load_split_by_item
 from foms.services.shipment_dashboard_helpers import (
     _normalize_worker_name,
     visible_items_for_dates,
@@ -373,7 +373,7 @@ def build_row_view(row: _DayRow) -> dict:
         "drawing_text": drawing_text,
         "drawing_missing": drawing_missing,
         # 상차 줄(설계서 2026-11-23 §4-15) — 2공장 장이 섞인 주문만 '출고' 칸 아래 작은 글, 그 밖 None. 쿼리 0.
-        "load_text": (load_split(sd) or {}).get("text"),
+        "load_text": (load_split_by_item(row, sd) or {}).get("text"),
     }
 
 
