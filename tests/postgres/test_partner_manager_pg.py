@@ -11,17 +11,13 @@ SQLite 레인은 ``order_assignments`` 부분 유니크(active 행만)를 전체
 
 from __future__ import annotations
 
-import time
 
 from sqlalchemy.orm import Session
 
 from foms.services.partners.manager import change_partner_order_manager, set_partner_user_phone
 from foms.services.partners.orders import create_partner_order
 from models import OrderAssignment, PartnerOrg, User
-
-
-def _suffix() -> str:
-    return str(int(time.time() * 1_000_000) % 10_000_000)
+from tests.postgres._helpers import time_suffix as _suffix
 
 
 def _partner(session: Session, org: PartnerOrg, name: str, phone: str) -> User:

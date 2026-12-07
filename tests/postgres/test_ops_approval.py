@@ -15,7 +15,6 @@ import threading
 import time
 
 import pytest
-from sqlalchemy.orm import sessionmaker
 from werkzeug.security import generate_password_hash
 
 from foms.services.datetime_kst import now_utc_naive
@@ -47,16 +46,12 @@ from foms.services.security.ops_approval_manifest import (
     load_operations_manifest,
     manifest_vs_cli_bidirectional,
 )
+from tests.postgres._helpers import pg_session as _session
 
 
 # --------------------------------------------------------------------------- #
 # helpers
 # --------------------------------------------------------------------------- #
-def _session(pg_engine):
-    """pg_engine 기반의 독립 연결/세션(동시성 테스트용 다중 커밋)."""
-    return sessionmaker(bind=pg_engine)()
-
-
 _UNAME_SEQ = [0]
 
 

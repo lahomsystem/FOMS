@@ -8,7 +8,6 @@ SQLite 레인(:mod:`tests.security.test_partner_request_count`)은 JSON 경로�
 from __future__ import annotations
 
 import datetime
-import time
 
 from sqlalchemy.orm import Session
 
@@ -18,13 +17,10 @@ from foms.services.partners.orders import create_partner_order
 from foms.services.partners.schedule_request import pending_request_counts
 from foms.web.shipment.dashboard import _partner_pending_orders
 from models import Order, PartnerOrg, User
+from tests.postgres._helpers import time_suffix as _suffix
 
 _DAY = "2031-03-04"
 _TODAY = datetime.date(2031, 3, 1)
-
-
-def _suffix() -> str:
-    return str(int(time.time() * 1_000_000) % 10_000_000)
 
 
 def _cell(cal, iso):

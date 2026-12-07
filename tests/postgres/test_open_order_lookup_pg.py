@@ -14,18 +14,14 @@ import time
 import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
-from sqlalchemy.orm import sessionmaker
 
 from foms.services.orders import open_order_lookup
 from foms.services.orders.open_order_lookup import find_open_orders_for_customer, find_open_orders_with_more
 from foms.services.orders.order_create import create_order
 from models import Order, OrderEvent, OrderScheduleDate, User
+from tests.postgres._helpers import pg_session as _session
 
 _SEQ = itertools.count(int(time.time() * 1000) % 9000 + 1000)
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
 
 
 def _phone() -> str:

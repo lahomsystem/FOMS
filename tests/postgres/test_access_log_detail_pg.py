@@ -25,12 +25,11 @@ from typing import Iterator
 
 import pytest
 import sqlalchemy as sa
-from alembic.migration import MigrationContext
-from alembic.operations import Operations
 from sqlalchemy import text
 from sqlalchemy.dialects import postgresql
 
 from models import AccessLog
+from tests.postgres._helpers import run_migration as _run_migration
 
 # --------------------------------------------------------------------------- #
 # load the migration module by path (migrations/versions is not a package)
@@ -61,13 +60,6 @@ def _column_names(conn) -> set[str]:
         "SELECT column_name FROM information_schema.columns WHERE table_name = :t"
     ), {"t": TABLE}).fetchall()
     return {r[0] for r in rows}
-
-
-def _run_migration(conn, func) -> None:
-    """``op`` 프록시를 이 커넥션에 묶고 마이그레이션 함수를 실행한다(운영 경로 그대로)."""
-    context = MigrationContext.configure(conn)
-    with Operations.context(context):
-        func()
 
 
 @pytest.fixture

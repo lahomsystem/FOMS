@@ -20,28 +20,13 @@ import uuid
 
 import pytest
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import sessionmaker
 
-from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders import drawing_wizard_pending as store
 from foms.services.sidefx_outbox import enqueue_side_effect
 from models import DrawingWizardPending, Order
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
-
-
-def _now():
-    return now_utc_naive()
-
-
-def _make_order(session) -> Order:
-    o = Order(received_date="2026-07-24", customer_name="홍길동",
-              phone="010-0000-0000", address="서울", product="침대")
-    session.add(o)
-    session.commit()
-    return o
+from tests.postgres._helpers import pg_session as _session
+from tests.postgres._helpers import make_plain_order as _make_order
+from tests.postgres._helpers import utc_now as _now
 
 
 def _key(order_id: int) -> str:

@@ -19,12 +19,11 @@ import pathlib
 from typing import Iterator
 
 import pytest
-from alembic.migration import MigrationContext
-from alembic.operations import Operations
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 from models import OrderChangeReason
+from tests.postgres._helpers import run_migration as _run_migration
 
 _MIGRATION_PATH = (
     pathlib.Path(__file__).resolve().parents[2]
@@ -61,13 +60,6 @@ def _index_columns(conn, index_name: str) -> list[str]:
 def _table_exists(conn) -> bool:
     return bool(conn.execute(text(
         "SELECT to_regclass(:t)"), {"t": f"public.{TABLE}"}).scalar())
-
-
-def _run_migration(conn, func) -> None:
-    """``op`` 프록시를 이 커넥션에 묶고 마이그레이션 함수를 실행한다(운영 경로 그대로)."""
-    context = MigrationContext.configure(conn)
-    with Operations.context(context):
-        func()
 
 
 @pytest.fixture

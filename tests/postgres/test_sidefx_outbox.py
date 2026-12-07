@@ -23,9 +23,7 @@ import uuid
 
 import pytest
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import sessionmaker
 
-from foms.services.datetime_kst import now_utc_naive
 from foms.services.sidefx_outbox import (
     SideEffectValidationError,
     enqueue_side_effect,
@@ -40,6 +38,8 @@ from models import (
     UploadDraft,
     UploadTicket,
 )
+from tests.postgres._helpers import pg_session as _session
+from tests.postgres._helpers import utc_now as _now
 
 # 부모 테이블이 없는(=FK 없는) 도메인/컬럼 — one-of CHECK 를 FK setup 없이 isolate 한다.
 # UPLOAD_DRAFT 는 UPLOAD-INTENT-01 이, UPLOAD_TICKET 은 UPLOAD-02 가, ORDER_IMPORT_ARTIFACT 는
@@ -57,14 +57,6 @@ FK_DOMAINS = [
     ("ORDER_IMPORT_ARTIFACT", "order_import_artifact_id"),
     ("WIZARD_PENDING", "wizard_pending_id"),
 ]
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
-
-
-def _now():
-    return now_utc_naive()
 
 
 def _marker() -> str:

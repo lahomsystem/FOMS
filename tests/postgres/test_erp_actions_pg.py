@@ -14,7 +14,6 @@ import time
 
 import pytest
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import sessionmaker
 from werkzeug.security import generate_password_hash
 
 from foms.persistence.graft.models import ErpActionProposal
@@ -24,12 +23,9 @@ from foms.services.erp_actions.lifecycle import ActionError, approve, propose
 from foms.services.erp_actions.runners import RunOutcome
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from models import Order, User
+from tests.postgres._helpers import pg_session as _session
 
 _SEQ = [0]
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
 
 
 def _seed(pg_engine) -> tuple[int, int]:

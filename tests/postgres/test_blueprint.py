@@ -20,7 +20,6 @@ STORAGE_DELETE outbox one-of 매트릭스)으로 고정한다:
 from __future__ import annotations
 
 import pytest
-from sqlalchemy.orm import sessionmaker
 
 from foms.services.orders.blueprint_projection import (
     apply_blueprint_backfill,
@@ -37,10 +36,7 @@ from foms.services.orders.upload_ticket import (
     issue_ticket,
 )
 from models import DomainSideEffectOutbox, Order, OrderAttachment, OrderEvent, User
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
+from tests.postgres._helpers import pg_session as _session
 
 
 def _staff(session):

@@ -27,13 +27,13 @@ import threading
 import time
 
 import pytest
-from sqlalchemy.orm import sessionmaker
 from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import generate_password_hash
 
 import foms.api.drawing.wizard as wizard_api
 import foms.platform.http as platform_http
 from models import Order, User
+from tests.postgres._helpers import pg_session as _session
 
 _HOLD_SECONDS = 1.0
 _SEQ = [0]
@@ -73,10 +73,6 @@ def pg_app(pg_engine, monkeypatch):
     finally:
         db_session.remove()
         db_session.configure(bind=default_engine)
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
 
 
 def _sheet(sheet_id, name):

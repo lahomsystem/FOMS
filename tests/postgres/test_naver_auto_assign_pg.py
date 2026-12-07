@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import time
 
-from sqlalchemy.orm import sessionmaker
 
 from foms.services.integrations.naver_commerce.auto_assign import (
     AUTO_ASSIGN_REASON,
@@ -25,6 +24,7 @@ from foms.services.integrations.naver_commerce.auto_assign import (
 )
 from foms.services.integrations.naver_commerce.constants import OWNER_USERNAME, SOURCE_MARKER
 from models import Order, OrderAssignment, OrderEvent, User
+from tests.postgres._helpers import pg_session as _session
 
 _SEQ = [0]
 
@@ -32,10 +32,6 @@ _SEQ = [0]
 def _suffix() -> str:
     _SEQ[0] += 1
     return f"{_SEQ[0]}_{int(time.time() * 1000) % 100000}"
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
 
 
 def _user(session, name: str, *, username: str | None = None) -> User:

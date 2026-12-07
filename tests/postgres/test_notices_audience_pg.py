@@ -7,17 +7,13 @@ SQLite 레인은 팀 · 회사 목록을 넓게(``IS NOT NULL``) 거르고 파�
 """
 from __future__ import annotations
 
-import time
 
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
 from foms.services.notices.service import notice_summary, visible_notices
 from models import Notice, PartnerOrg, User
-
-
-def _suffix() -> str:
-    return str(int(time.time() * 1_000_000) % 10_000_000)
+from tests.postgres._helpers import time_suffix as _suffix
 
 
 def _user(session: Session, *, team=None, org=None, name="사람") -> User:

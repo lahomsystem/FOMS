@@ -15,7 +15,6 @@ import time
 import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import sessionmaker
 
 from foms.services.orders.assignment import (
     AssignmentNotActiveError,
@@ -27,7 +26,9 @@ from foms.services.orders.assignment import (
     set_construction_assignees,
     set_sales_assignee,
 )
-from models import Order, OrderAssignment, OrderEvent, User
+from models import OrderAssignment, OrderEvent, User
+from tests.postgres._helpers import pg_session as _session
+from tests.postgres._helpers import make_plain_order as _make_order
 
 _H = "a" * 64  # sha256-hex placeholder
 _SEQ = [0]
@@ -36,10 +37,6 @@ _SEQ = [0]
 # --------------------------------------------------------------------------- #
 # helpers
 # --------------------------------------------------------------------------- #
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
-
-
 def _uid_suffix() -> str:
     _SEQ[0] += 1
     return f"{_SEQ[0]}_{int(time.time() * 1000) % 1000000}"
@@ -58,19 +55,6 @@ def _make_user(session, *, name=None, role="STAFF", team=None, is_active=True):
     session.add(u)
     session.commit()
     return u
-
-
-def _make_order(session):
-    o = Order(
-        received_date="2026-07-24",
-        customer_name="홍길동",
-        phone="010-0000-0000",
-        address="서울",
-        product="침대",
-    )
-    session.add(o)
-    session.commit()
-    return o
 
 
 def _active(session, order_id, domain):

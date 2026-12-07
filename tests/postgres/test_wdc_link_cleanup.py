@@ -47,6 +47,8 @@ from foms.services.orders.audit_wdc_link_cleanup import (
     build_cleanup_report,
     run_cleanup_verify,
 )
+from tests.postgres._helpers import create_wd_tables as _wd_tables
+from tests.postgres._helpers import add_estimate_match as _add_v1
 
 NOW = datetime.datetime(2026, 7, 26, 12, 0, 0)
 _WINDOWS_ONLY = pytest.mark.skipif(os.name != "nt", reason="DPAPI artifact is Windows-only")
@@ -243,12 +245,6 @@ def test_artifact_ciphertext_tamper_detected(tmp_path):
 _MARKER_TRIGGER = "trg_feature_cutover_marker_immutable"
 
 
-def _wd_tables(pg_engine):
-    from wdcalculator_db import WDCalculatorBase
-
-    WDCalculatorBase.metadata.create_all(bind=pg_engine)
-
-
 def _reset(pg_engine):
     with pg_engine.begin() as conn:
         conn.execute(text("DELETE FROM estimate_order_links_v2"))
@@ -296,15 +292,6 @@ def _make_estimate(session, customer="고객") -> int:
     session.add(e)
     session.flush()
     return e.id
-
-
-def _add_v1(session, estimate_id, order_id) -> int:
-    from wdcalculator_models import EstimateOrderMatch
-
-    m = EstimateOrderMatch(estimate_id=estimate_id, order_id=order_id)
-    session.add(m)
-    session.flush()
-    return m.id
 
 
 def _make_order(session, order_id, sd):

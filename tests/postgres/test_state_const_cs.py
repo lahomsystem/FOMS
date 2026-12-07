@@ -22,7 +22,6 @@ import uuid
 
 import pytest
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import sessionmaker
 
 import foms.api.cs.complete  # noqa: F401  # import 시 CS_COMPLETE command 등록
 import foms.api.construction.orders  # noqa: F401  # import 시 CONSTRUCTION_COMPLETE command 등록
@@ -35,13 +34,10 @@ from models import (
     OrderMutationReceipt,
     User,
 )
+from tests.postgres._helpers import pg_session as _session
 
 _H = "c" * 64
 _SEQ = [0]
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
 
 
 def _make_actor(session) -> User:
