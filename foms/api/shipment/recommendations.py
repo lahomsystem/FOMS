@@ -318,54 +318,6 @@ def _shipment_workers(order: Order) -> list[str]:
     return [str(w).strip() for w in workers if str(w).strip()]
 
 
-def _open_as_entries(sd: dict[str, Any]) -> list[dict[str, Any]]:
-    out = []
-    for entry in sd.get("as_info") or []:
-        if isinstance(entry, dict) and entry.get("status") == "OPEN":
-            out.append(entry)
-    return out
-
-
-def _candidate_as_info_id(sd: dict[str, Any]) -> tuple[int | None, bool]:
-    open_ = _open_as_entries(sd)
-    if len(open_) == 1:
-        rid = open_[0].get("id")
-        return (int(rid) if rid is not None else None, False)
-    if len(open_) > 1:
-        return (None, True)
-    return (None, False)
-
-
-def _as_sort_date(order: Order, sd: dict[str, Any]) -> str:
-    open_ = _open_as_entries(sd)
-    if open_:
-        started = open_[0].get("started_at") or ""
-        if started:
-            return str(started)[:10]
-    su = getattr(order, "structured_updated_at", None)
-    if su is not None:
-        return str(su)[:10]
-    ca = getattr(order, "created_at", None)
-    if ca is not None:
-        return str(ca)[:10]
-    return "9999-99-99"
-
-
-def _visit_date_str(order: Order, sd: dict[str, Any]) -> str:
-    av = (sd.get("schedule") or {}).get("as_visit") or {}
-    if isinstance(av, dict):
-        return str(av.get("date") or "").strip()
-    return ""
-
-
-def _shipment_rec_meta(sd: dict[str, Any]) -> dict[str, Any] | None:
-    av = (sd.get("schedule") or {}).get("as_visit") or {}
-    if not isinstance(av, dict):
-        return None
-    meta = av.get("shipment_recommendation")
-    return meta if isinstance(meta, dict) else None
-
-
 def _is_valid_shipment_target(order: Order) -> bool:
     if order.status == "DELETED" or order.deleted_at is not None:
         return False
