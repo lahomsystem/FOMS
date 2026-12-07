@@ -22,6 +22,7 @@ from foms.services.production.part_mark_decide import decide_mark
 from foms.services.production.part_mark_rules import MarkSnapshot
 from models import ProductionPartMark, SecurityLog, User
 from tests.support.production_part_claim_seed import HISTORY, code, events, login, make_order, make_user, mark, patch_sd, row
+from tests.support.query_count import count_queries as _count
 
 RECEIVERS = "/api/production/part-marks/receivers"
 NOW = datetime.datetime(2026, 11, 28, 5, 20)
@@ -59,19 +60,6 @@ def _audit(oid: int) -> str:
 
 def _crew(oid: int, key: str, part: str = "cut") -> list[tuple[str, bool]]:
     return [(m["name"], m["done_at"] is not None) for m in (row(oid, key, part).holders or [])]
-
-
-def _count(fn):
-    seen = {"n": 0}
-
-    def _before(conn, cursor, statement, params, context, executemany):
-        seen["n"] += 1
-
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        return fn(), seen["n"]
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
 
 
 def _started(client, part: str = "cut", n: int = 2):

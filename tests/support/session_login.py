@@ -1,0 +1,87 @@
+"""시험용 사용자를 만들고 세션에 로그인시키는 도우미(본문이 같던 복사본을 한 곳으로 모았다).
+
+각 시험 파일이 ``from tests.support.session_login import login_kw as _login`` 처럼 불러 쓴다.
+"""
+
+from werkzeug.security import generate_password_hash
+
+from db import db_session
+from models import User
+
+
+def login_kw(client, *, username, role, team=None):
+    """사용자를 만들고 세션에 로그인시킨 뒤 user id 를 돌려준다(키워드 전용 인자)."""
+    user = User(
+        username=username,
+        password=generate_password_hash("pw"),
+        role=role,
+        team=team,
+        name=f"{username}-name",
+        is_active=True,
+    )
+    db_session.add(user)
+    db_session.commit()
+    uid = user.id
+    with client.session_transaction() as sess:
+        sess["user_id"] = uid
+        sess["username"] = username
+        sess["role"] = role
+    return uid
+
+
+def login_admin_cs(client, username, role="ADMIN", team="CS"):
+    """사용자(기본 ADMIN · CS 팀)를 만들고 세션에 로그인시킨 뒤 user id 를 돌려준다."""
+    user = User(
+        username=username,
+        password=generate_password_hash("pw"),
+        role=role,
+        team=team,
+        name=f"{username}-name",
+        is_active=True,
+    )
+    db_session.add(user)
+    db_session.commit()
+    with client.session_transaction() as sess:
+        sess["user_id"] = user.id
+        sess["username"] = username
+        sess["role"] = role
+    return user.id
+
+
+def login_staff_cs(client, username: str, role: str = "STAFF") -> int:
+    """사용자(기본 STAFF · CS 팀)를 만들고 세션에 로그인시킨 뒤 user id 를 돌려준다."""
+    user = User(
+        username=username,
+        password=generate_password_hash("pw"),
+        role=role,
+        team="CS",
+        name=f"{username}-name",
+        is_active=True,
+    )
+    db_session.add(user)
+    db_session.commit()
+    uid = user.id
+    with client.session_transaction() as sess:
+        sess["user_id"] = uid
+        sess["username"] = username
+        sess["role"] = role
+    return uid
+
+
+def login_user_cs(client, username: str, role: str = "ADMIN") -> User:
+    """사용자(기본 ADMIN · CS 팀, 이름은 아이디와 같다)를 만들고 세션에 로그인시킨 뒤 User 를 돌려준다."""
+    user = User(
+        username=username,
+        password=generate_password_hash("pw"),
+        role=role,
+        team="CS",
+        name=username,
+        is_active=True,
+    )
+    db_session.add(user)
+    db_session.commit()
+    with client.session_transaction() as sess:
+        sess["user_id"] = user.id
+        sess["username"] = user.username
+        sess["role"] = user.role
+    return user

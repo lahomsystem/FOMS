@@ -185,23 +185,6 @@ def test_aes_gcm_wrong_key_rejected():
 # --------------------------------------------------------------------------- #
 # 4. manifest / sha.txt — payload hash 자기참조 0
 # --------------------------------------------------------------------------- #
-def test_payload_hash_self_reference_zero(tmp_path):
-    # allowlist 대상 + 제외 대상 파일을 모두 만든다.
-    (tmp_path / "summary.json").write_bytes(b'{"counts":1}')
-    (tmp_path / "safe.csv.enc").write_bytes(b"cipher-safe")
-    (tmp_path / "ambiguous.csv.enc").write_bytes(b"cipher-amb")
-    (tmp_path / "manifest.json").write_bytes(b'{"schema":1}')
-    (tmp_path / "sha.txt").write_bytes(b"deadbeef\n")
-    (tmp_path / "manual.csv.enc").write_bytes(b"cipher-manual")
-    (tmp_path / "approval-scope.json").write_bytes(b'{"schema_version":1}')
-
-    hashes = manifest.compute_payload_hashes(tmp_path)
-    assert set(hashes.keys()) == {"summary.json", "safe.csv.enc", "ambiguous.csv.enc"}
-    # 자기참조 0: manifest/sha/manual/approval 은 절대 hash 목록에 없다.
-    for excluded in ("manifest.json", "sha.txt", "manual.csv.enc", "approval-scope.json"):
-        assert excluded not in hashes
-
-
 def test_sha_txt_matches_manifest_raw_bytes():
     m = {"schema_version": 1, "tool_version": "1.0.0", "db_instance_id": "db-1"}
     import hashlib

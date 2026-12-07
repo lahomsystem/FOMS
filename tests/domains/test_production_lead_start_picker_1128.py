@@ -71,7 +71,7 @@ def test_decide_gives_a_none_drawing_and_keeps_take_rules():
 # --------------------------------------------------------------------------- #
 def test_lead_gives_a_none_drawing_in_one_request(client, cohort):  # noqa: F811
     order = make_order(2, run=False)  # 제작 대기 — 첫 도면이면 제작 시작도 같이(지금 [재단 시작]과 같다)
-    kim, oh, lead = make_user("김재단", part="cut"), make_user("오재단", part="cut"), make_user("박반장", lead=True)
+    kim, _, lead = make_user("김재단", part="cut"), make_user("오재단", part="cut"), make_user("박반장", lead=True)
     login(client, lead)
     resp = _give(client, order, 0, kim.id)
     assert resp.status_code == 200, resp.get_json()

@@ -24,16 +24,10 @@
 ## 2) 로컬 파일 → R2 업로드 + DB 링크 통일(로컬에서 실행)
 
 ### 2-1) (권장) 먼저 dry-run으로 누락 파일 체크
-```bash
-python scripts/migrations/migrate_local_uploads_to_r2.py
-```
+이 단계의 스크립트 `migrate_local_uploads_to_r2.py` 는 지웠습니다(2026-12-06, git 기록에 남아 있음).
 
 ### 2-2) 실행(실제 업로드 + DB 업데이트)
-R2 환경변수를 로컬에 설정한 뒤:
-
-```bash
-python scripts/migrations/migrate_local_uploads_to_r2.py --execute --skip-existing
-```
+이 단계의 스크립트도 같은 이유로 지웠습니다. 다시 필요하면 git 기록에서 꺼냅니다.
 
 ---
 

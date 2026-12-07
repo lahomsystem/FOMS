@@ -10,7 +10,6 @@ R16-9 지표가 실패해도 아침 보고 · 경보 · 관리 화면은 산다 
 
 from __future__ import annotations
 
-import datetime
 import logging
 
 import pytest

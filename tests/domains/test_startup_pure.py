@@ -77,9 +77,6 @@ def test_run_auto_init_invokes_no_ddl_or_backfill(monkeypatch):
         app_init, "init_wdcalculator_db", lambda: calls.append("init_wdcalculator_db")
     )
     monkeypatch.setattr(
-        app_init, "_backfill_erp_flat_columns", lambda: calls.append("backfill")
-    )
-    monkeypatch.setattr(
         app_init, "_verify_erp_flat_columns_ready", lambda: calls.append("verify")
     )
     import foms.services.order_date_sync as order_date_sync_module
@@ -94,7 +91,6 @@ def test_run_auto_init_invokes_no_ddl_or_backfill(monkeypatch):
 
     assert "init_db" not in calls
     assert "init_wdcalculator_db" not in calls
-    assert "backfill" not in calls
     # Only the read-only readiness probe and the listener wiring remain.
     assert calls == ["verify", "listener"]
 

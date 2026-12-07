@@ -113,7 +113,7 @@ def test_part_account_cards_and_window_unchanged(client, cohort):
 
 
 def test_js_mirror_draws_the_same_start_only_cards(client, cohort, tmp_path):
-    order, ready = make_order(3), make_order(1, steps_done=("cut", "edge", "assemble"))
+    order, _ = make_order(3), make_order(1, steps_done=("cut", "edge", "assemble"))
     lead = make_user("박반장", lead=True)
     login(client, make_user("김재단", part="cut"))
     mark(client, order, 1, "cut", "take", "none")

@@ -25,8 +25,7 @@ Flask-Compress 와의 관계
 `flask_compress.py:229-237` 은 `status_code >= 300` 이면 압축도 ETag 재작성도 하지 않고
 조기 반환한다. 즉 **304 에는 `:br` 접미사가 붙지 않는다.** 200 만 `"K"` → `"K:br"` 로
 재작성된다(`:263-268`). 따라서 클라가 에코하는 검증자를 비교할 때는
-:func:`strip_content_encoding_suffix` 로 접미사를 벗긴다. S2a 에서는 아직 안 쓰지만
-규칙을 여기에 함께 고정한다(S2b 가 이 함수를 쓴다).
+`:br` 접미사를 벗기고 비교해야 한다.
 """
 
 from __future__ import annotations
@@ -64,7 +63,6 @@ __all__ = [
     "SHADOW_STATE_MATCH",
     "SHADOW_STATE_MISMATCH",
     "is_shadow_revalidation_enabled",
-    "strip_content_encoding_suffix",
     "build_fragment_version_key",
     "record_shadow_observation",
 ]
@@ -95,11 +93,6 @@ _SHADOW_TTL_S: Final[int] = 3600
 
 _ENV_FLAG: Final[str] = "FOMS_FRAGMENT_SHADOW_REVALIDATION_ENABLED"
 
-#: Flask-Compress 가 ETag 뒤에 붙이는 알고리즘 접미사.
-_COMPRESS_ALGORITHMS: Final[frozenset[str]] = frozenset(
-    {"br", "gzip", "deflate", "zstd"}
-)
-
 
 def _env_truthy(name: str) -> bool:
     """환경변수가 켜짐으로 해석되는지 (1/true/yes/on, 대소문자 무시)."""
@@ -113,29 +106,6 @@ def is_shadow_revalidation_enabled() -> bool:
     경로에 얹히므로 운영에서는 켜지 않는다(스펙 §8.4).
     """
     return _env_truthy(_ENV_FLAG)
-
-
-def strip_content_encoding_suffix(validator: str) -> str:
-    """ETag 값에서 Flask-Compress 알고리즘 접미사를 벗긴다.
-
-    ``"abc:br"`` → ``"abc"``. 따옴표·``W/`` 약한 표식도 함께 정규화한다. 알려진
-    알고리즘 이름이 아닌 접미사는 **벗기지 않는다**(키 안에 콜론이 들어가도 안전).
-
-    Args:
-        validator: ``If-None-Match`` / ``ETag`` 헤더의 값 하나.
-
-    Returns:
-        정규화된 검증자 문자열.
-    """
-    value = validator.strip()
-    if value.startswith("W/"):
-        value = value[2:].strip()
-    if len(value) >= 2 and value[0] == '"' and value[-1] == '"':
-        value = value[1:-1]
-    head, sep, tail = value.rpartition(":")
-    if sep and tail in _COMPRESS_ALGORITHMS:
-        return head
-    return value
 
 
 #: 셸 조각 표식 — 언제나 허용하되 키 재료에서는 뺀다(foms_shell 은 11-16 부터 클라가 보내는 전용 표식).

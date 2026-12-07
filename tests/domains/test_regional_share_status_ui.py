@@ -5,8 +5,6 @@ build_share_status(서버 쪽 판정)는 가짜로 바꿔 끼우고, 배지·단
 
 from __future__ import annotations
 
-import sys
-import types
 from pathlib import Path
 
 from foms.services.orders import regional_auto_share as ras

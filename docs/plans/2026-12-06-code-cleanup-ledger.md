@@ -1,0 +1,64 @@
+# 코드 정리 — 원장 (2026-12-06)
+
+## 지금 상태 (이 절만 읽으면 이어받을 수 있다)
+
+- **12-07 아침(여기부터 읽는다)**: 스테이징 web 에 `REV_IF_MATCH_ENFORCED=1` 켬(운영은 그대로 꺼짐). 서버 응답 확인(번호 없음 428 · 옛 번호 409 · 최신 번호로 덮어쓰기 200), 설계서 6절 실화면 다섯 가지 + 번호 없는 저장 모두 됨(PC 두 창 물음 · 취소 · 덮어쓰기 / 사진 올린 직후 저장 / 태블릿 띠와 두 단추 / 새 주문 첫 저장). 시험 주문 4941 ~ 4949 는 지움. 3단계 둘째 차례 커밋 `4af97abdf`(_login 5 · _create_order 4 · _approved 2 · _rendered 6 · pg_app 5 · _count 5벌). **남은 일**: 제품 코드 겹침은 묶음마다 여쭘 · 4단계는 건마다 여쭘 · 운영 승격은 말씀하실 때만.
+- **12-07 새벽**: deploy `88ff52957` 올림(smoke 통과 `24191 passed`), CI · 배포 반영 확인 중. 들어간 것: 작은 함수 두 묶음 · 한 번짜리 도구 97개 · 입장권 9개 · 도면 담당 배정 셋 지움 / 덮어쓰기 막기 스위치를 주문 편집 저장에 이음(서버 · PC · 태블릿, 기본 꺼짐) + 검토에서 나온 결함 고침(새 주문 첫 저장 번호 · 태블릿 PUSH 전 저장 · 옮기기 전 물음) / 3단계 겹친 시험 준비 함수 한 차례(make_user 7 · count_queries 22 · policy_on 21 · _login 11벌 → `tests/support/`). **남은 일**: 스테이징 web 에 `REV_IF_MATCH_ENFORCED=1` 넣고 다시 띄워 두 창 확인(설계서 6절) → 3단계 나머지(남은 겹침 450벌쯤, 본문이 같은 것만) → 제품 코드 겹침은 묶음마다 여쭘. 운영에는 안 올림 — 올리면 스위치가 꺼져 있어도 태블릿 실측 폼은 번호를 실어 띠가 뜰 수 있음(사장님께 알림). 검토가 남긴 나중 일: PC 영발 · 견적서 PUSH 뒤 번호 안 맞춤(전부터 있던 것) · 환경 값 변환 시험 없음.
+- **12-06 밤 다섯 · 여섯 번째 창 뒤**: CI ruff 줄까지 초록(`f44aa38f`). 그 뒤 커밋(아직 안 올림): 작은 함수 두 묶음 지움 · 스위치 설계서 · 한 번짜리 도구 97개(55파일 −9,100줄, 커밋 제목 "한 번 쓰고 끝난 점검 · 되채우기 …"). 184개 갈래 판정 = `scratchpad/audit184_verdict.md`(가 97 지움 · 나 74 · 다 13). 남긴 것: 견적↔주문 새 연결 표 46 · 채널톡 글로 주문 만들기 14 · 비상 복구 · 열쇠 교체 18 · 승인 원장 지킴이 9.
+- 돌리는 중(일꾼 넷): ① 채널톡 작은 창 입장권 9개 + 도면 담당 배정 함수 셋(`claim_drawing` · `set_drawing_assignees` · `batch_set_drawing_assignees`) 지우기 ② 스위치 서버 연결 ③ PC 덮어쓰기 다시 보내기 ④ 태블릿 실측 폼. 설계서 `docs/specs/2026-12-06-order-save-conflict-guard_SPEC.md`(승인됨). 끝나면: 직접 확인 → 정리 커밋과 스위치 커밋을 따로 → reviewer 검토(설계서 5절 4번) → 안내 문서 고침(5번) → smoke → deploy → 스테이징에서 스위치 켜고 두 창 확인 → 3단계(겹친 시험 준비 함수).
+- 워크트리 `c:/tmp/foms-s-code-cleanup` · 가지 `session/code-cleanup`(바탕 origin/deploy `c0c85e4ef`). 설계서 `docs/specs/2026-12-06-code-cleanup_SPEC.md` — 승인 "1 ~ 3단계까지"(커밋 `590009abd`).
+- 1단계(기준 세우기) 끝 — 커밋 `4f581c34e`(`ruff.toml` · `requirements-dev.txt` · 함수 길이 장치(기준선 147개) · `tools/harness/code_health.py` + 시험).
+- 2단계 끝난 묶음(전부 커밋, 아래 '묶음 기록'): 쉬는 스크립트 · 제품 import · tools/scripts/훅 import · 죽은 함수 17개 · 주소 다섯 개 · 시험 import 107곳. 남은 ruff 경고 = F841 44 · F811 1.
+- 2단계 추가 커밋: `77f992841`(Add In Program 98파일 · fragment_prerender 409줄) · `9be86d38e`(안 쓰는 변수 44 · 겹친 import 1 — ruff 경고 0) · `ba524743e`(디자이너 잔여 14파일 3,188줄 + env.py 거르개 + PG 시험 고침, 설계서 승인 12-06 "설계서대로 진행 (추천)").
+- 지금(12-06 저녁): 2단계 앞 묶음 15커밋을 deploy 에 올림(`984340c7b..85d45a891`). **옮겨 붙이기(rebase)를 세 번 해서 이 원장에 적힌 커밋 SHA 는 옛 값이다(내용은 같다 — `git log --grep cleanup` 으로 찾는다).** 올린 직후 Harness CI 가 빨갰다 — 기준선을 잰 뒤 올라온 다른 창 함수 `share_bundle_send.py::send_bundle_alimtalk` 가 100줄을 넘어서. 기준선에 한 줄 넣는 수정을 따로 올림(가지 `session/code-cleanup-ratchet-fix`, 워크트리 `c:/tmp/foms-s-cleanup-fix`). 아직 못 본 것 = 85d45a891 의 FOMS CI · PG 레인(뒤 push 에 밀려 취소됨 → 뒤 커밋의 실행으로 확인) · 스테이징 배포의 마이그레이션 단계.
+- 죽은 후보 판정 목록 `scratchpad/dead54_verdict.md`(저장소 밖). '지워도 됨' 가운데 안 지운 것: designer 묶음 7건(위 설계서 몫) · `convert_addresses_batch`. '사람 판단 필요' 가운데 남은 것: 최근 두 달 안 5개(남김) · 보안 함수 3개(`place_legal_hold` · `harden_control_root` · `remove_token` — 연결이 빠진 것일 수 있어 사장님께 보고만) · `SystemBuildStep` 모델.
+- 주소 묶음이 남긴 것: `foms/services/address_learning_requests.py` 는 이제 제품에서 부르는 곳이 없다(시험 · 모델과 엮여 있어 남김 — 다음에 볼 것).
+- 운영(production)은 사장님이 따로 말씀하실 때만.
+- 시험만 쓰던 함수 48개 지움(커밋 제목 "시험만 쓰던 제품 함수 48개 지움", 아직 안 올림). 남긴 6개(시험이 다른 동작 확인에 씀): `get_rq_worker_count` · `return_failure` · `_compute_release_id` · `fetch_production_attachment_counts` · `save_erp_shipment_settings` · `compute_team_remaining_units_for_date`. PG 시험 셋(`test_wiz_pending` · `test_item_id` · `test_upload_02`)은 로컬에서 못 돌림 → CI PG 레인. `models.py` 494 · 832 · 935줄 설명글에 지운 `read_current_*` 이름이 남음(코드 아님).
+- 12-06 밤: 기준선 수정 `a2a7df736` CI 네 줄 초록 · 스테이징 배포 일치(디자이너 묶음의 PG 레인 · 마이그레이션 단계 확인 끝). 함수 48개 묶음 + 흔들리는 시험(`test_graft_cells` 날씨 지금 선 좌표) 고침을 deploy 에 올림(`a2a7df736..6457e6319`) — CI 지켜보는 중(PG 시험 셋 확인할 것).
+- `6457e6319` CI 네 줄 초록(PG 시험 셋 포함) · 스테이징 배포 일치. 2단계 끝. CI 에 ruff 한 줄(`ci.yml`, 커밋 제목 "ci: ruff 검사 한 줄") 올리는 중.
+- 다음: ruff 줄 CI green → 사장님께 다섯 가지 + 3단계 진행 여쭘 → 3단계(겹친 시험 준비 함수 — 12-06 다시 잼: 174묶음 513벌 4,574줄, 큰 것 `_make_user` 23벌 · `_count_queries` 16벌 · `policy_on` 21벌). 끝나면 워크트리 둘(`foms-s-code-cleanup` · `foms-s-cleanup-fix`) 정리.
+- 시험만 쓰는 제품 코드 조사 끝: 판정 목록 `scratchpad/test_only_verdict.md`(509개 = 지워도 됨 55(코드 887줄 · 시험 약 810줄) · 사람 판단 필요 281 · 살아 있음 165 · 이미 판정 8). '지워도 됨' 55개는 첫 push 뒤 fixer 에게(묶음: 채널 · 생산 읽기 모델 · 주문 축 · 출고 설정 · 낱개). 사장님께 여쭐 것 다섯(작업자 명부 · 배정 33개 / REV_IF_MATCH_ENFORCED 연결 빠짐 / 7월 바로잡기 함수 184개 / 네이버 시스템 계정 함수 / 옛 채널톡 일감 정리 함수).
+- 최종 보고에 넣을 것: naver_ingest 의 pending_group_counts(세기만 하고 화면에 안 쓰던 조회) 지움 · 운영 web env `FOMS_FRAGMENT_PRERENDER_SHADOW_ENABLED` 는 이제 읽는 코드 없음.
+- `tests/postgres/test_partner_manager_pg.py` 는 시험 하나를 덜어냈는데 PG 가 없어 돌려 보지 못함(CI PG 레인에서 확인).
+
+## 결정 (사장님 말 그대로)
+
+- 시작할 일 "전체 다 진행" · 도구 "둘 다 깔기 (추천)"(ruff · vulture) · 쉬는 묶음 "목록 보고 하나씩 정하기 (추천)" · 운영 접속 기록 "한 번 확인하기 (추천)"
+- `Add In Program`: "브레인 디자이너, wd 플래너는 더이상 안 써. wd 계산기는 뭐야?" → 둘은 빼는 쪽으로 읽었고 지우기 직전에 한 번 더 여쭘. WD 계산기 폴더는 설명드리고 정함(설계서 8.1).
+- 쉬는 스크립트: "끝난 한 번짜리 작업 (추천), 옛 손 시험 · 빈 껍데기 (추천)" — 이 두 묶음만(목록 설계서 8.2). 비상 운영 도구 · 점검 · 관리 도구는 남김.
+- 안 불린 주소: "확실한 다섯 개만 (추천)"(설계서 8.3)
+- 진행: "1 ~ 3단계까지"
+- (세 번째 창) `Add In Program` 세 묶음: "셋 다 지우기 (추천)"
+- (세 번째 창) FOMS 안 디자이너 잔여(표 연결 `foms/persistence/designer` 1,523줄 · `tools/designer` 4개 945줄 · 시험): "표 연결까지 정리" — 선택지 설명 그대로 '따로 설계서를 써서 보여 드린 뒤에' 한다. DB 자료는 건드리지 않는다. `migrations/env.py` 68줄이 이 모델을 불러온다(migrations 는 손대지 않기로 한 것과 부딪힘 — 설계서에서 다룸).
+- (세 번째 창) `fragment_prerender.py`: "파일째 지우기 (추천)" — 딸린 시험 `test_graft_cells.py` 474줄쯤 · `test_ptc_physical_exactness.py` 113줄쯤 같이.
+
+- (네 번째 창) 디자이너 잔여 설계서: "설계서대로 진행 (추천)"
+- (다섯 번째 창) 작업자 명부 "무엇인지 먼저 설명 듣기" · 스위치 "연결하는 설계서 쓰기" · 7월 도구 184개 "전부 지우기" · 작은 둘 "둘 다 지우기"
+- (여섯 번째 창) 작업자 명부: "도면담당배정은 안써. 도면팀이 자체배정해 . 출고 시공담당은 ai출고담당을 만들어 i가 출고표를 짜게 할예정" → 도면 담당 배정 함수만 지움. 시공 담당 · 기사 명단 쪽은 지우라는 말씀이 없어 남김(총괄 해석 — 보고에 밝힘).
+- (여섯 번째 창) 남은 87개: "채널톡 작은 창 입장권 (9개)"만 지움 · 스위치 설계서: "설계서대로 진행 (추천)"
+
+## 총괄이 덧붙여 정한 것 (사장님 답이 아님 — 틀리면 되돌린다)
+
+- `migrations/` 는 손대지 않기로 했으므로 ruff 검사 범위에서도 뺀다(안 쓰는 import 8곳이 남지만 고치지 않는다).
+- 함수 길이 장치는 파일 크기 장치와 같은 규칙으로 한다: 기준선에 없는 100줄 넘는 함수가 **새로 생길 때만** 빨개진다. 이미 긴 함수가 더 길어지거나 짧아지는 것은 막지 않는다.
+
+## 조심할 것 · 지운 가설
+
+- 운영 접속 기록은 승인받은 한 번을 이미 썼다. 다시 조회하지 않는다.
+- vulture 가 "죽었다"고 해도 믿지 않는다(모듈 21개 중 17개가 살아 있었고, WAM 주소도 살아 있었다). 건마다 세 가지 확인: vulture 결과 · 저장소 글자 검색 · 이름 글자로 부르는 곳이 아닌지.
+- `Add In Program` 은 문서 말고도 `foms/README.md` · `tests/contracts/runtime/foms_namespace_surface_tests.py` · `tests/contracts/runtime/test_ptc_physical_exactness.py` 가 가리킨다(앞서 "문서뿐"이라고 한 것은 틀렸다).
+- 백업 성공 알림 주소(`/api/ops/backup-heartbeat`)가 32일 동안 0번 — 지울 이유가 아니라 백업 알림이 안 오고 있다는 신호일 수 있다. 사장님께 백업 상황판 확인을 알림.
+- 조사에 쓴 스크립트는 저장소 밖 임시 폴더에 있다(재부팅하면 사라질 수 있다) — 1단계에서 `tools/harness/code_health.py` 로 옮긴다. 운영 조회 스크립트는 옮기지 않는다.
+
+## 묶음 기록 (커밋마다 한 줄)
+
+- `590009abd` 설계서.
+- `5773fbb56` 쉬는 스크립트 두 묶음 지움(56파일, −5,162줄). 확인: 지운 이름 `git grep` 0줄(문서 기록 제외) · 닿는 시험 189개 통과.
+- `4f581c34e` 1단계 도구 묶음. 확인: 새 장치 시험 14 passed.
+- `20223424b` 제품 안 쓰는 import 85곳(57파일). 확인: 제품 F401 0 · APP_OK · 모듈 · 주소 · 표 목록 전후 같음 · contracts + harness 685 passed.
+- `ee40d675b` 루트 허용 목록에 `ruff.toml` · `requirements-dev.txt`(1단계 커밋이 남긴 빨간 시험 고침).
+- `7c578d766` tools · scripts · 훅 import 19곳 · 변수 3곳(17파일).
+- `a224d76b3` 죽은 함수 · 클래스 17개(16파일 230줄).
+- `82528d8e8` 주소 다섯 개(규칙 625 → 620) + 기준값 둘 고침. 확인: contracts + harness 685 passed · domains + services 22,542 passed.
+- `777b91bca` 시험 import 107곳(79파일, 시험 수 25,838 그대로).

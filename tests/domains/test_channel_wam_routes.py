@@ -1,6 +1,6 @@
 from db import db_session
 from models import Order
-from foms.services.channel_security import generate_wam_short_link_token
+from tests.support.wam_tokens import make_short_link_token
 
 
 def _create_order():
@@ -27,7 +27,7 @@ def _create_order():
 def test_short_wam_link_redirects_to_mobile_erp_order_detail(client, app):
     with app.app_context():
         order = _create_order()
-        token = generate_wam_short_link_token(order.id)
+        token = make_short_link_token(order.id)
 
     response = client.get(f"/w/{token}", follow_redirects=False)
 
@@ -40,7 +40,7 @@ def test_short_wam_link_survives_wam_feature_flag_disabled(client, app, monkeypa
     monkeypatch.setenv("CHANNEL_WAM_ENABLED", "false")
     with app.app_context():
         order = _create_order()
-        token = generate_wam_short_link_token(order.id)
+        token = make_short_link_token(order.id)
 
     response = client.get(f"/w/{token}", follow_redirects=False)
 

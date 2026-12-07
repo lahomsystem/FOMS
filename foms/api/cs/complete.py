@@ -24,14 +24,7 @@ from foms.services.orders.admin_override import (
 from foms.services.orders.cs_complete_service import (
     CS_STAGES,
     POLICY_CS_COMPLETE,
-    _apply_cs_complete_side_effects,
-    _cs_gate_block,
-    _cs_quest_block,
     complete_order_as_cs,
-    cs_complete_replay,
-    request_hash as _request_hash,
-    scope_hash as _scope_hash,
-    transition_error_response as _transition_error_response,
 )
 from foms.services.orders.state_axes import read_main_stage
 from foms.services.orders.complete_path_policy import uses_regional_completion
@@ -113,11 +106,6 @@ def api_cs_complete(order_id):
     except Exception as e:
         db.rollback()
         return jsonify({"success": False, "message": str(e)}), 500
-
-
-def _cs_replay(db: Any, actor_user_id: Any, idem_key: Optional[str]) -> bool:
-    """(actor, CS_COMPLETE, key) receipt 존재 여부. 서비스 모듈 구현을 그대로 쓴다."""
-    return cs_complete_replay(db, actor_user_id, idem_key)
 
 
 __all__ = ["erp_orders_cs_bp", "api_cs_complete"]

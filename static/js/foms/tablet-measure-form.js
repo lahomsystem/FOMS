@@ -1240,8 +1240,9 @@
       escapeHtml(state.orderId) +
       '">' +
       '<div class="foms-tmf__banner" data-tmf-banner hidden role="alert">' +
-      "<span>다른 곳에서 이 주문이 수정되었습니다. 최신 내용을 불러오세요.</span>" +
-      '<button type="button" class="foms-btn foms-btn--sm foms-btn--secondary" data-tmf-refresh>새로고침</button>' +
+      "<span>다른 곳에서 이 주문이 수정되었습니다. 입력한 내용은 그대로 남아 있습니다.</span>" +
+      '<span><button type="button" class="foms-btn foms-btn--sm foms-btn--primary" data-tmf-overwrite>내 입력으로 저장</button> ' +
+      '<button type="button" class="foms-btn foms-btn--sm foms-btn--secondary" data-tmf-refresh>최신 내용 불러오기</button></span>' +
       "</div>" +
       // 도면 단계 이후 수정 안내 — 서버가 PUT /structured 에서 도면팀 알림 + 이력을 자동 기록한다
       // (apply_drawing_order_change_alert). 조건 불충족이면 [hidden](기존 배너 관례).
@@ -1508,35 +1509,31 @@
     if (!state) return;
     state.dirty = true;
     window.clearTimeout(state.saveTimer);
+    if (state.conflict) return; // 부딪힌 동안은 자동 저장을 멈추고 띠에서 고르게 한다.
     state.saveTimer = window.setTimeout(function () {
       saveNow({ explicit: false });
     }, AUTOSAVE_DEBOUNCE_MS);
     setStatus("변경됨", "");
   }
 
-  function checkConflict(orderId) {
-    return fetch(structuredUrl(orderId), { credentials: "same-origin" })
-      .then(function (res) {
-        return res.json();
-      })
-      .then(function (data) {
-        if (!data || !data.success) return false;
-        if (state.baselineUpdatedAt == null) return false;
-        return data.structured_updated_at !== state.baselineUpdatedAt;
-      })
-      .catch(function () {
-        return false;
-      });
+  // 판 번호를 맞추는 단 하나의 길. 순서가 뒤바뀌어 돌아온 옛 번호로 덮지 않도록
+  // 지금 가진 번호보다 클 때만 바꾼다(force: [내 입력으로 저장] 때만 받은 값 그대로).
+  function applyVersion(ver, force) {
+    if (!state || typeof ver !== "number") return;
+    if (force || typeof state.mutationVersion !== "number" || ver > state.mutationVersion) {
+      state.mutationVersion = ver;
+    }
   }
 
-  function refreshBaseline(orderId) {
+  // setVersion: 저장 응답에 새 판 번호가 없을 때(또는 [내 입력으로 저장] 직전) 서버의 최신 번호로 맞춘다.
+  function refreshBaseline(orderId, setVersion, force) {
     return fetch(structuredUrl(orderId), { credentials: "same-origin" })
       .then(function (res) {
         return res.json();
       })
       .then(function (data) {
         if (data && data.success && state && state.orderId === orderId) {
-          state.baselineUpdatedAt = data.structured_updated_at;
+          if (setVersion) applyVersion(data.mutation_version, force);
           // top-level baseline 재동기화(서버가 정규화한 값 반영 → 다음 저장 clobber 방지).
           state.topBaseline = {
             received_date: data.received_date || "",
@@ -1558,10 +1555,13 @@
   }
 
   function putStructured(orderId, payload) {
+    // 자동 · 임시 · 직접 저장이 모두 이 한 곳을 지난다 — 판 번호를 If-Match 로 싣는다.
+    var headers = { "Content-Type": "application/json" };
+    if (state && typeof state.mutationVersion === "number") headers["If-Match"] = String(state.mutationVersion);
     return fetch(structuredUrl(orderId), {
       method: "PUT",
       credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
+      headers: headers,
       body: JSON.stringify(payload),
     }).then(function (res) {
       return res.json().then(function (data) {
@@ -1574,7 +1574,21 @@
     var form = formEl();
     var banner = form ? form.querySelector("[data-tmf-banner]") : null;
     if (banner) banner.hidden = false;
+    if (state) {
+      state.conflict = true;
+      window.clearTimeout(state.saveTimer);
+    }
     setStatus("충돌 — 저장 중단", "conflict");
+  }
+
+  // 판 번호 충돌 응답(409 번호 불일치 · 428 번호 없음).
+  function isVersionConflict(result) {
+    return !!result && (result.status === 409 || result.status === 428);
+  }
+
+  // 오래된 번호를 들고 있던 자기 행동(PUSH 발송 등) 뒤 번호를 서버 최신으로 맞춘다.
+  function syncVersion(orderId) {
+    if (state && state.orderId === orderId && !state.conflict) refreshBaseline(orderId, true);
   }
 
   // 저장 성공 여부로 resolve 되는 Promise 를 반환한다(실측 완료가 "저장 성공 후에만 승인 호출"
@@ -1593,6 +1607,10 @@
       return Promise.resolve(false);
     }
 
+    if (state.conflict) {
+      showConflictBanner();
+      return Promise.resolve(false);
+    }
     if (state.saving) {
       state.pendingSave = true;
       return Promise.resolve(false);
@@ -1604,14 +1622,9 @@
     state.saving = true;
     setStatus(isDraft ? "임시 저장 중…" : "저장 중…", "saving");
 
-    var pre = explicit ? checkConflict(orderId) : Promise.resolve(false);
-    return pre
-      .then(function (conflict) {
-        if (conflict) {
-          state.saving = false;
-          showConflictBanner();
-          return null;
-        }
+    // 남이 먼저 고쳤는지는 서버가 판 번호(If-Match)로 가린다 — 여기서 따로 견주지 않는다.
+    return Promise.resolve()
+      .then(function () {
         return putStructured(orderId, buildPayload());
       })
       .then(function (result) {
@@ -1622,7 +1635,10 @@
           state.dirty = false;
           setStatus(isDraft ? "임시 저장됨" : "저장됨", "saved");
           showAutosaveBadge((isDraft || !explicit ? "자동저장됨" : "저장됨") + " · 방금");
-          refreshBaseline(orderId);
+          // 저장 응답의 새 번호로 맞춘다(없으면 다시 읽어 맞춤) — 안 맞추면 다음 저장이 409 가 된다.
+          var newVer = result.data.mutation_version;
+          applyVersion(newVer, false);
+          refreshBaseline(orderId, typeof newVer !== "number");
           // ORDER-REASON-00: 금액·일정이 바뀐 저장이면 서버가 표시해서 보낸다. 태블릿은
           // 현장에서 한 손으로 쓰는 화면이라 모달이 아니라 배너(1탭)로 받는다. 임시/자동
           // 저장은 아직 값을 만지는 중이므로 묻지 않는다(explicit 저장만).
@@ -1638,6 +1654,8 @@
                                                      { detail: reasonDetail }));
             }
           }
+        } else if (isVersionConflict(result)) {
+          showConflictBanner(); // 입력(state)은 그대로 둔다. 고르는 것은 띠 단추.
         } else {
           var msg = (result.data && result.data.message) || "저장 실패";
           setStatus(msg, "error");
@@ -2020,6 +2038,7 @@
         if (!state || state.orderId !== orderId) return;
         if (r.data && r.data.success) {
           setStatus(pushKind === "drawing" ? "발주 PUSH 전송 완료" : "영발 PUSH 전송 완료", "saved");
+          syncVersion(orderId); // 서버가 PUSH 이력을 쓰며 판 번호를 올린다 — 번호를 맞춘다.
           return;
         }
         var msg = (r.data && (r.data.error || r.data.message)) || "채널톡 전송 실패";
@@ -2132,7 +2151,11 @@
       return Promise.resolve(false);
     }
     return saveNow({ explicit: true }).then(function (ok) {
-      if (!ok) setStatus("저장 실패 — 저장 후 다시 시도해주세요.", "error");
+      if (!ok) {
+        // 충돌 안내(띠)를 "저장 실패" 글이 덮어쓰지 않게 한다.
+        if (state && state.conflict) showConflictBanner();
+        else setStatus("저장 실패 — 저장 후 다시 시도해주세요.", "error");
+      }
       return !!ok;
     });
   }
@@ -2300,13 +2323,28 @@
       setStatus("변환할 내용이 없습니다. 주문 정보를 입력해주세요.", "error");
       return;
     }
-    setStatus(pushKind === "drawing" ? "발주 PUSH 전송 중…" : "영발 PUSH 전송 중…", "saving");
-    pushManual(state.orderId, text, pushKind, "", false);
+    // 밀린 자동 저장이 있으면 먼저 끝낸다 — 안 그러면 PUSH 가 올린 판 번호에 뒤늦은 저장이 부딪힌다.
+    var orderId = state.orderId;
+    ensureSavedForSend().then(function (ok) {
+      if (!ok || !state || state.orderId !== orderId) return;
+      setStatus(pushKind === "drawing" ? "발주 PUSH 전송 중…" : "영발 PUSH 전송 중…", "saving");
+      pushManual(orderId, text, pushKind, "", false);
+    });
+  }
+
+  // 입력이 저장되지 못한 채 부딪힌 상태인지(옮기거나 새로 불러오면 입력이 사라진다).
+  function hasUnsavedConflict() {
+    return !!(state && state.conflict && state.dirty);
   }
 
   // ── 공개 API(tablet-measurement.js 가 구동) ────────────────────────
   // 렌더 완료 시 resolve 되는 Promise 를 반환한다(실측 완료 후 새 단계 반영 체이닝에 사용).
   function load(orderId, ctx) {
+    // 부딪혀서 저장 못 한 입력이 남은 채 다른 주문으로 옮기면 입력이 사라진다 — 먼저 묻는다.
+    if (state && state.orderId !== orderId && hasUnsavedConflict()
+        && !window.confirm("저장하지 못한 입력이 있습니다. 다른 주문으로 옮기면 입력한 내용이 사라집니다. 옮길까요?")) {
+      return Promise.resolve();
+    }
     // 이전 주문의 미저장 편집을 새 주문 로드 전에 flush(카드 전환 시 유실 방지).
     flushPending();
 
@@ -2347,7 +2385,9 @@
           notes: data.notes || "",
           schemaVersion: data.structured_schema_version || 1,
           confidence: data.structured_confidence != null ? data.structured_confidence : null,
-          baselineUpdatedAt: data.structured_updated_at || null,
+          // 낙관 잠금 판 번호: 모든 저장에 If-Match 로 싣는다(없는 옛 응답은 생략).
+          mutationVersion: typeof data.mutation_version === "number" ? data.mutation_version : null,
+          conflict: false,
           // ORDER-FLAG-01: 서버 판정을 그대로 쓴다. 값이 없는 옛 응답은 허용으로 본다 —
           // 진짜 게이트는 서버이고, 여기서 잠그면 정상 사용자가 막힌다.
           canToggleFlags: data.can_toggle_order_flags !== false,
@@ -2905,9 +2945,28 @@
       return;
     }
 
+    var overwrite = t.closest("[data-tmf-overwrite]");
+    if (overwrite) {
+      ev.preventDefault();
+      var ovId = state.orderId;
+      // 서버의 최신 번호로 맞춘 뒤 내 입력을 다시 보낸다(그사이 또 바뀌면 다시 띠가 뜬다).
+      refreshBaseline(ovId, true, true).then(function () {
+        if (!state || state.orderId !== ovId) return;
+        var ovBanner = formEl() ? formEl().querySelector("[data-tmf-banner]") : null;
+        if (ovBanner) ovBanner.hidden = true;
+        state.conflict = false;
+        saveNow({ explicit: true });
+      });
+      return;
+    }
+
     var refresh = t.closest("[data-tmf-refresh]");
     if (refresh) {
       ev.preventDefault();
+      if (hasUnsavedConflict()
+          && !window.confirm("최신 내용을 불러오면 입력한 내용이 사라집니다. 불러올까요?")) {
+        return;
+      }
       load(state.orderId, state.ctx);
       return;
     }

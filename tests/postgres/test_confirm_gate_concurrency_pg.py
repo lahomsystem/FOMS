@@ -29,10 +29,10 @@ from werkzeug.security import generate_password_hash
 
 import foms.api.production.orders as production_api
 import foms.api.quest as quest_api
-import foms.platform.http as platform_http
 from models import Order, ProductionRun, User
 from tests.support.confirm_seed import confirmed_drawing_sd
 from tests.support.quest_seed import confirm_quest_open
+from tests.support.pg_app_fixture import pg_app  # noqa: F401
 
 _HOLD_SECONDS = 1.0
 _SEQ = [0]
@@ -41,23 +41,6 @@ _SEQ = [0]
 def _plain_fetch(db, order_id):
     """음성 대조용: 잠그지 않는 일반 조회(예전 라우트의 첫 조회)."""
     return db.query(Order).filter(Order.id == order_id).first()
-
-
-@pytest.fixture
-def pg_app(pg_engine, monkeypatch):
-    """전역 db_session 을 PG 엔진에 묶은 Flask 앱(테스트 끝에 원래 엔진으로 되돌린다)."""
-    from app import app as flask_app
-    from db import db_session, engine as default_engine
-
-    db_session.remove()
-    db_session.configure(bind=pg_engine)
-    flask_app.config["TESTING"] = True
-    monkeypatch.setattr(platform_http, "touch_last_seen", lambda user: False)
-    try:
-        yield flask_app
-    finally:
-        db_session.remove()
-        db_session.configure(bind=default_engine)
 
 
 def _session(pg_engine):

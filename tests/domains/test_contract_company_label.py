@@ -6,7 +6,6 @@
 """
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 from foms.services.audit_message_display import PATH_LABELS
@@ -28,7 +27,7 @@ def test_drawing_change_alert_audit_and_tablet_form_labels():
     assert PATH_LABELS["flags.factory2"] == NEW
     js = _read("static/js/foms/tablet-measure-form.js")
     assert js.count(f'"{NEW}"') == 2 and "라홈시스템(2공장)" not in js
-    assert "tablet-measure-form.js') }}?v=20261204a" in _read("templates/partials/shared/layout_scripts.html")
+    assert "tablet-measure-form.js') }}?v=20261206b" in _read("templates/partials/shared/layout_scripts.html")
 
 
 def test_lahom_only_places_stay_as_now():

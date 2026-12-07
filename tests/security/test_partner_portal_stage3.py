@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import io
 
-import pytest
 
 from db import db_session
 from models import Order, OrderAttachment, PartnerOrg, User

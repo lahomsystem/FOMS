@@ -17,9 +17,12 @@ from datetime import date
 
 from sqlalchemy.orm.attributes import flag_modified
 
-from werkzeug.security import generate_password_hash
-
 from db import db_session
+from foms.services.orders.order_transition_service import (
+    COMMAND_REGISTRY,
+    InvalidTransitionError,
+    transition_order,
+)
 from models import (
     Order,
     OrderAttachment,
@@ -28,19 +31,7 @@ from models import (
     OrderMutationReceipt,
     User,
 )
-from foms.services.orders.order_transition_service import (
-    COMMAND_REGISTRY,
-    InvalidTransitionError,
-    transition_order,
-)
-
-
-def _make_user(username: str, *, role: str = "ADMIN", team: str | None = None) -> User:
-    user = User(username=username, password=generate_password_hash("pw"), role=role,
-                team=team, name=f"{username} 이름", is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    return user
+from tests.support.users import make_user as _make_user
 
 
 def _login(client, user: User) -> None:

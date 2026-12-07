@@ -101,7 +101,7 @@ def test_concurrent_wizard_put_serialized_preserves_pending(pg_engine):
     try:
         actor = _make_user(setup)
         order = _make_order_with_pending(setup)
-        order_id, actor_id, actor_name = order.id, actor.id, actor.name
+        order_id, actor_id, _ = order.id, actor.id, actor.name
     finally:
         setup.close()
 

@@ -8,7 +8,6 @@ import re
 import subprocess
 from pathlib import Path
 
-import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session

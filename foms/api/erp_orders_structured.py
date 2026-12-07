@@ -91,6 +91,7 @@ from foms.services.orders.revision import (
     RevisionConflictError,
     RevisionError,
     execute_order_mutation,
+    if_match_enforced,
     lock_order_row,
 )
 from foms.services.orders.open_order_lookup import created_event_payload
@@ -213,14 +214,6 @@ def _missing_required_structured_fields(structured_data: dict) -> list[str]:
     if not product_name or product_name in _PRODUCT_PLACEHOLDERS:
         missing.append('제품명')
     return missing
-
-
-def _get_actor_name(db: Session) -> Optional[str]:
-    user_id = session.get('user_id')
-    if not user_id:
-        return session.get('username')
-    user = db.query(User).filter(User.id == user_id).first()
-    return user.name if user and getattr(user, 'name', None) else (session.get('username') or None)
 
 
 def _normalize_construction_workers(value: Any) -> list[str]:
@@ -1547,6 +1540,12 @@ def api_put_order_structured(order_id):
                 expected_versions = {order_id: int(if_match_raw)}
             except ValueError:
                 return jsonify({'success': False, 'message': 'If-Match 형식이 올바르지 않습니다.'}), 400
+        else:
+            # 스위치를 켜기 전에 "막힐 저장이 있는지" 세려는 기록(본문 · 개인 정보는 싣지 않는다).
+            logger.info(
+                "[IF-MATCH-MISSING] order=%s user=%s ua=%s",
+                order_id, session.get('user_id'), (request.headers.get('User-Agent') or '')[:60],
+            )
         idempotency_key = (request.headers.get('Idempotency-Key') or '').strip() or None
 
         actor_user_id = session.get('user_id')
@@ -1740,6 +1739,7 @@ def api_put_order_structured(order_id):
                 policy_id=STRUCTURED_PUT_POLICY_ID,
                 order_ids=[order_id],
                 expected_versions=expected_versions,
+                require_if_match=if_match_enforced(),
                 idempotency_key=idempotency_key,
                 scope_hash=scope_hash,
                 request_hash=request_hash,
@@ -1799,15 +1799,19 @@ def api_put_order_structured(order_id):
                 'code': conflict.error_code,
                 'message': '다른 사용자가 이 주문을 먼저 수정했습니다.',
                 'current': {'mutation_version': conflict.current_versions.get(order_id)},
+                'data': {'mutation_version': conflict.current_versions.get(order_id)},
             }), 409
         except PreconditionRequiredError as precondition:
             db.rollback()
             logger.warning("[ERP_ORDER] structured PUT If-Match 누락: %s", precondition)
+            latest_version = db.query(Order.mutation_version).filter(Order.id == order_id).scalar()
             return jsonify({
                 'success': False,
                 'error': 'IF_MATCH_REQUIRED',
                 'code': precondition.error_code,
                 'message': '최신 주문 상태를 다시 불러온 뒤 저장해주세요.',
+                'current': {'mutation_version': latest_version},
+                'data': {'mutation_version': latest_version},
             }), 428
         except RevisionError as rev:
             db.rollback()
@@ -2036,13 +2040,19 @@ def api_erp_create_draft():
         if existing_id:
             order = db.query(Order).filter(Order.id == int(existing_id), Order.not_deleted_filter()).first()
             if order and is_erp_order_draft(order):
-                return jsonify({'success': True, 'order_id': order.id, 'reused': True})
+                return jsonify({
+                    'success': True, 'order_id': order.id, 'reused': True,
+                    'mutation_version': getattr(order, 'mutation_version', None),
+                })
             session.pop('erp_draft_order_id', None)
 
         token_order = _find_existing_draft_by_token(db, draft_token)
         if token_order:
             session['erp_draft_order_id'] = token_order.id
-            return jsonify({'success': True, 'order_id': token_order.id, 'reused': True})
+            return jsonify({
+                'success': True, 'order_id': token_order.id, 'reused': True,
+                'mutation_version': getattr(token_order, 'mutation_version', None),
+            })
 
         now = now_kst()
         today = now.strftime('%Y-%m-%d')
@@ -2086,7 +2096,10 @@ def api_erp_create_draft():
         db.refresh(order)
 
         session['erp_draft_order_id'] = order.id
-        return jsonify({'success': True, 'order_id': order.id, 'reused': False})
+        return jsonify({
+            'success': True, 'order_id': order.id, 'reused': False,
+            'mutation_version': getattr(order, 'mutation_version', None),
+        })
     except Exception as e:
         try:
             db.rollback()
@@ -2433,6 +2446,8 @@ def api_erp_draft_autosave():
             'success': True,
             'order_id': order.id,
             'updated_at': format_updated_at(now),
+            # 자동저장이 처음 만든 초안도 첫 명시 저장이 If-Match 를 싣도록 번호를 돌려준다.
+            'mutation_version': getattr(order, 'mutation_version', None),
         })
     except Exception as e:
         try:

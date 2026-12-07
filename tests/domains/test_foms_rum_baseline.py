@@ -1,6 +1,5 @@
 """P0-01 KPI RUM baseline ingest API."""
 
-import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]

@@ -5,8 +5,6 @@
 
 * UUID **DB-global unique** · **order binding** · **immutable/no-reuse**(tombstone 후 같은
   UUID 재삽입/같은 슬롯 2중 활성 거부).
-* attachment/schedule **exact backfill(safe 만)** · **ambiguous 자동 매핑 0**(수동 CSV 분류).
-* **enforcement 게이트**: ambiguous 존재 시 NOT NULL 미적용, 0건 + 전 행 링크 후 적용 가능.
 * read-model(item_id 로 조회) · date-sync rebuild 가 item_id 를 registry 에서 재채움(유실 0).
 
 ``FOMS_TEST_DATABASE_URL`` 미설정이면 lane 자체가 skip(conftest). 커밋 파일에 비밀번호 0
@@ -22,24 +20,10 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.attributes import flag_modified
 
-from foms.services.orders.audit_order_item_identities import (
-    NEGATIVE_INDEX,
-    OUT_OF_RANGE,
-    ItemIdentityAudit,
-    audit_item_identities,
-    to_manual_csv,
-)
-from foms.services.orders.backfill_order_item_identities import (
-    apply_safe_backfill,
-    can_enforce_not_null,
-)
+from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.item_identity import (
     ItemIdentityError,
-    attachments_for_item,
     get_or_create_identity,
-    resolve_active_item_id,
-    retire_identity,
-    schedule_dates_for_item,
 )
 from models import Order, OrderAttachment, OrderItemIdentity, OrderScheduleDate
 
@@ -119,9 +103,9 @@ def test_immutable_no_reuse_after_tombstone(pg_session):
     original = get_or_create_identity(pg_session, order.id, 0)
     original_uuid = original.id
 
-    retired = retire_identity(pg_session, original_uuid)
-    assert retired.is_active is False
-    assert retired.retired_at is not None
+    original.is_active = False
+    original.retired_at = now_utc_naive()
+    pg_session.flush()
 
     # 같은 슬롯 재발급 → 새 UUID(은퇴 UUID 재사용 금지).
     reissued = get_or_create_identity(pg_session, order.id, 0)
@@ -151,142 +135,6 @@ def test_get_or_create_rejects_negative_index(pg_session):
 
 
 # --------------------------------------------------------------------------- #
-# audit: safe / ambiguous 분류 + 자동 매핑 0
-# --------------------------------------------------------------------------- #
-def test_audit_classifies_safe_and_ambiguous(pg_session):
-    """in-range=safe, out-of-range/음수=ambiguous, 공통(None)=대상 제외."""
-    order = _order(pg_session, items=[{}, {}])  # item_count = 2 → 유효 인덱스 {0,1}
-    _attach(pg_session, order, 0)               # safe
-    _attach(pg_session, order, 1)               # safe
-    out = _attach(pg_session, order, 5)         # ambiguous OUT_OF_RANGE
-    neg = _attach(pg_session, order, -1)        # ambiguous NEGATIVE_INDEX
-    _attach(pg_session, order, None)            # 공통 → 분류 대상 아님
-
-    audit = audit_item_identities(pg_session)
-    assert (order.id, 0) in audit.safe
-    assert (order.id, 1) in audit.safe
-
-    reasons = {(a.ref_id, a.reason) for a in audit.ambiguous}
-    assert (out.id, OUT_OF_RANGE) in reasons
-    assert (neg.id, NEGATIVE_INDEX) in reasons
-    # 공통(None)/safe 는 ambiguous 에 없다.
-    assert all(a.item_index is not None for a in audit.ambiguous)
-    assert (order.id, 5) not in audit.safe
-    assert (order.id, -1) not in audit.safe
-
-
-def test_manual_csv_contains_ambiguous(pg_session):
-    """ambiguous 결합은 수동 매핑 CSV 로 내보내진다(header + 행)."""
-    order = _order(pg_session, items=[{}])       # item_count = 1
-    out = _attach(pg_session, order, 3)          # OUT_OF_RANGE
-
-    csv_text = to_manual_csv(audit_item_identities(pg_session))
-    assert "order_id,item_index,ref_kind,ref_id,reason,item_count" in csv_text
-    assert f"{order.id},3,attachment,{out.id},{OUT_OF_RANGE},1" in csv_text
-
-
-# --------------------------------------------------------------------------- #
-# backfill: safe 만 정확 매핑 + ambiguous 무접근(자동 매핑 0)
-# --------------------------------------------------------------------------- #
-def test_apply_safe_backfill_links_only_safe(pg_session):
-    """safe 슬롯만 UUID 발급/링크, ambiguous·공통은 item_id NULL 유지(자동 매핑 0)."""
-    order = _order(pg_session, items=[{}, {}])
-    a0 = _attach(pg_session, order, 0)
-    a1 = _attach(pg_session, order, 1)
-    a_out = _attach(pg_session, order, 7)     # ambiguous
-    a_common = _attach(pg_session, order, None)
-    s0 = _schedule(pg_session, order, 0)      # safe 일정
-    s_out = _schedule(pg_session, order, 9)   # ambiguous 일정
-
-    result = apply_safe_backfill(pg_session)
-    pg_session.expire_all()
-
-    assert result.identities_minted == 2       # (order,0),(order,1)
-    assert result.attachments_linked == 2      # a0,a1
-    assert result.schedule_dates_linked == 1   # s0
-    assert result.ambiguous_skipped == 2       # a_out, s_out
-
-    id0 = resolve_active_item_id(pg_session, order.id, 0)
-    id1 = resolve_active_item_id(pg_session, order.id, 1)
-    assert id0 and id1 and id0 != id1
-
-    # safe 행은 정확히 슬롯 UUID 로 링크.
-    assert pg_session.get(OrderAttachment, a0.id).item_id == id0
-    assert pg_session.get(OrderAttachment, a1.id).item_id == id1
-    assert pg_session.get(OrderScheduleDate, s0.id).item_id == id0
-
-    # ambiguous/공통 은 절대 링크되지 않는다(자동 매핑 0).
-    assert pg_session.get(OrderAttachment, a_out.id).item_id is None
-    assert pg_session.get(OrderAttachment, a_common.id).item_id is None
-    assert pg_session.get(OrderScheduleDate, s_out.id).item_id is None
-
-
-def test_backfill_is_idempotent(pg_session):
-    """재실행 시 이미 링크된 행은 다시 발급/링크하지 않는다."""
-    order = _order(pg_session, items=[{}])
-    _attach(pg_session, order, 0)
-
-    first = apply_safe_backfill(pg_session)
-    assert first.identities_minted == 1
-    assert first.attachments_linked == 1
-
-    pg_session.expire_all()
-    second = apply_safe_backfill(pg_session)
-    assert second.identities_minted == 0
-    assert second.attachments_linked == 0
-
-
-def test_backfill_resumes_after_partial_batch(pg_session):
-    """부분 배치(한 슬롯만) 적용 후, 재실행이 남은 슬롯을 이어서 링크한다(재발급/중복 0).
-
-    runs.py lease/checkpoint 없이 자원 idempotency 로 resume 을 보장하는지 검증한다.
-    """
-    order = _order(pg_session, items=[{}, {}])
-    a0 = _attach(pg_session, order, 0)
-    a1 = _attach(pg_session, order, 1)
-
-    # 첫 배치가 (order,0)만 처리했다고 가정(부분 진행).
-    partial = ItemIdentityAudit(safe=frozenset({(order.id, 0)}), ambiguous=())
-    apply_safe_backfill(pg_session, audit=partial)
-    pg_session.expire_all()
-    id0 = resolve_active_item_id(pg_session, order.id, 0)
-    assert pg_session.get(OrderAttachment, a0.id).item_id == id0
-    assert pg_session.get(OrderAttachment, a1.id).item_id is None  # 아직 미처리
-
-    # 전체 재실행 → 남은 (order,1)만 이어서 링크, (order,0)은 재발급/중복 0.
-    result = apply_safe_backfill(pg_session)
-    pg_session.expire_all()
-    assert result.identities_minted == 1        # (order,1)만 신규
-    assert result.attachments_linked == 1       # a1만
-    assert resolve_active_item_id(pg_session, order.id, 0) == id0  # (order,0) 불변
-    assert pg_session.get(OrderAttachment, a1.id).item_id is not None
-
-
-# --------------------------------------------------------------------------- #
-# enforcement 게이트
-# --------------------------------------------------------------------------- #
-def test_enforcement_gate_blocks_with_ambiguous(pg_session):
-    """ambiguous 결합이 있으면 NOT NULL enforcement 를 걸 수 없다."""
-    order = _order(pg_session, items=[{}, {}])
-    _attach(pg_session, order, 0)
-    _attach(pg_session, order, 8)   # ambiguous
-    apply_safe_backfill(pg_session)
-    pg_session.expire_all()
-    assert can_enforce_not_null(pg_session) is False
-
-
-def test_enforcement_gate_allows_when_clean(pg_session):
-    """ambiguous 0건 + 전 아이템-스코프 행 링크 완료면 enforcement 가능."""
-    order = _order(pg_session, items=[{}, {}])
-    _attach(pg_session, order, 0)
-    _attach(pg_session, order, 1)
-    _attach(pg_session, order, None)   # 공통은 item_index None → enforcement 대상 아님
-    apply_safe_backfill(pg_session)
-    pg_session.expire_all()
-    assert can_enforce_not_null(pg_session) is True
-
-
-# --------------------------------------------------------------------------- #
 # read-model
 # --------------------------------------------------------------------------- #
 def test_read_model_by_item_id(pg_session):
@@ -298,9 +146,9 @@ def test_read_model_by_item_id(pg_session):
     _attach(pg_session, order, None)                       # 공통(링크 안 됨)
     s1 = _schedule(pg_session, order, 0, item_id=identity.id)
 
-    att_ids = {a.id for a in attachments_for_item(pg_session, identity.id)}
+    att_ids = {a.id for a in pg_session.query(OrderAttachment).filter_by(item_id=identity.id).all()}
     assert att_ids == {a1.id, a2.id}
-    sch_ids = {s.id for s in schedule_dates_for_item(pg_session, identity.id)}
+    sch_ids = {s.id for s in pg_session.query(OrderScheduleDate).filter_by(item_id=identity.id).all()}
     assert sch_ids == {s1.id}
 
 
@@ -318,9 +166,9 @@ def test_date_sync_preserves_item_id_on_rebuild(pg_session):
     )
     assert sched.item_id is None
 
-    apply_safe_backfill(pg_session)
+    linked_uuid = get_or_create_identity(pg_session, order.id, 0).id
+    pg_session.flush()
     pg_session.expire_all()
-    linked_uuid = resolve_active_item_id(pg_session, order.id, 0)
     assert linked_uuid is not None
 
     # 아이템 날짜 변경 → 리스너가 일정 row 를 rebuild(교체).

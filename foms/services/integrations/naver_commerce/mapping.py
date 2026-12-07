@@ -135,17 +135,6 @@ def extract_external_id(detail: dict) -> str:
     return _text(product_order.get("productOrderId"))
 
 
-def is_collectible(status_entry: dict) -> bool:
-    """변경분 항목이 신규 수집 대상(결제완료)인지 판정한다.
-
-    ``last-changed-statuses`` 는 상태 변경 이벤트를 전부 준다(3일에 163건). 그중
-    ``PAYED`` 만 신규 주문 후보다. 상품 필터는 없다(전 상품 수집 — 스펙 §7 Q4).
-    """
-    if not isinstance(status_entry, dict):
-        return False
-    return _text(status_entry.get("productOrderStatus")).upper() == COLLECTIBLE_STATUS
-
-
 def parse_order_datetime(value: Any) -> tuple[str, Optional[str]]:
     """네이버 ISO 시각을 KST 기준 ``(YYYY-MM-DD, HH:MM)`` 으로 바꾼다.
 
@@ -388,7 +377,6 @@ def _cancel_blocks(detail: Any) -> list[dict]:
     """
     if not isinstance(detail, dict):
         return []
-    current = detail.get("currentClaim") if isinstance(detail.get("currentClaim"), dict) else {}
     blocks: list[dict] = []
     for holder in _claim_holders(detail):
         for key in CANCEL_BLOCK_KEYS:
@@ -499,7 +487,6 @@ def _return_blocks(detail: Any) -> list[dict]:
     """
     if not isinstance(detail, dict):
         return []
-    current = detail.get("currentClaim") if isinstance(detail.get("currentClaim"), dict) else {}
     blocks: list[dict] = []
     for holder in _claim_holders(detail):
         for key in RETURN_BLOCK_KEYS:
@@ -1554,7 +1541,6 @@ __all__ = [
     "DELIVERY_STATUS_LABELS",
     "extract_external_id",
     "extract_shipping_memo",
-    "is_collectible",
     "map_detail",
     "parse_order_datetime",
     "unwrap_detail",

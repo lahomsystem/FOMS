@@ -10,13 +10,13 @@ import threading
 
 
 from flask import Blueprint, request, jsonify, render_template, current_app, g
-from sqlalchemy import or_, and_
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from db import get_db
 from models import Order, User
 from foms.web.auth import log_access, login_required
-from foms.services.audit_message_display import describe_action, describe_order_action
+from foms.services.audit_message_display import describe_order_action
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.erp_permissions import erp_edit_required
 from foms.services.erp_display import _normalize_for_search
@@ -29,11 +29,6 @@ from foms.services.jobs.queue import enqueue_geocode_order_address
 from foms.services.order_geocode import reset_order_geocode_on_address_change
 from foms.services.order_geocode_outbox import enqueue_order_address_geocode
 from foms.services.orders.revision import RevisionError, execute_order_mutation
-from foms.services.address_learning_requests import (
-    AddressLearningError,
-    AddressLearningRateLimited,
-    record_address_learning_request,
-)
 from foms.services.erp_display import normalize_manager_name
 from foms.services.measurement_read_model import apply_measurement_dashboard_order_scope
 from foms.services.orders.manager_names import order_manager_label
@@ -685,90 +680,6 @@ def api_calculate_route():
         return jsonify({'success': False, 'error': route_result['message']}), 400
     except Exception as e:
         return jsonify({'success': False, 'error': f'경로 계산 중 오류: {str(e)}'}), 500
-
-
-@erp_map_bp.route('/api/address_suggestions')
-@login_required
-def api_address_suggestions():
-    """주소 교정 제안 API"""
-    try:
-        address = request.args.get('address')
-        if not address:
-            return jsonify({'success': False, 'error': '주소가 필요합니다.'}), 400
-        converter = _get_address_converter()
-        suggestions = converter.get_address_suggestions(address)
-        return jsonify({'success': True, 'suggestions': suggestions})
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
-
-
-@erp_map_bp.route('/api/add_address_learning', methods=['POST'])
-@login_required
-def api_add_address_learning():
-    """주소 학습 데이터 추가 API — audit child + rate limit(무제한 all-STAFF 쓰기 거부).
-
-    구 in-memory ``add_learning_data`` 무제한 쓰기를 대체한다: 교정을 durable child 행
-    (:class:`~models.AddressLearningRequest`, 누가/언제 audit)으로 기록하고, 사용자별 rate
-    창 상한을 강제하며, 실제 학습 적용은 ADDRESS_LEARNING outbox side-effect 로 예약한다.
-    """
-    db: Session = get_db()
-    try:
-        data = request.get_json() or {}
-        original_address = data.get('original_address')
-        corrected_address = data.get('corrected_address')
-        latitude = data.get('latitude')
-        longitude = data.get('longitude')
-        if not all([original_address, corrected_address, latitude, longitude]):
-            return jsonify({'success': False, 'error': '모든 필드가 필요합니다.'}), 400
-
-        user_id = getattr(getattr(g, 'current_user', None), 'id', None)
-        try:
-            record_address_learning_request(
-                db,
-                original_address=original_address,
-                corrected_address=corrected_address,
-                lat=latitude,
-                lng=longitude,
-                requested_by_user_id=user_id,
-            )
-            # 주소 원문은 남기지 않는다(고객 주소 = PII) — 학습 요청이 있었다는 사실만.
-            log_access(
-                describe_action("ADDRESS_LEARNING_ADDED", target_label="주소 학습"),
-                user_id,
-                auto_commit=False,
-                action="ADDRESS_LEARNING_ADDED", target_type="address_learning",
-                target_id=None, detail={"has_correction": True},
-            )
-            db.commit()
-        except AddressLearningRateLimited as exc:
-            db.rollback()
-            return jsonify({'success': False, 'error': str(exc)}), 429
-        except AddressLearningError as exc:
-            db.rollback()
-            return jsonify({'success': False, 'error': str(exc)}), 400
-
-        # 학습 사전 캐시 무효화(교정이 이후 지오코드에 반영되도록). 적용 자체는 worker 몫.
-        _get_address_converter().clear_geocode_cache()
-        return jsonify({'success': True, 'message': '학습 데이터가 추가되었습니다.'})
-    except Exception as e:
-        db.rollback()
-        current_app.logger.error("add_address_learning error: %s", e, exc_info=True)
-        return jsonify({'success': False, 'error': str(e)}), 500
-
-
-@erp_map_bp.route('/api/validate_address')
-@login_required
-def api_validate_address():
-    """주소 유효성 검증 API"""
-    try:
-        address = request.args.get('address')
-        if not address:
-            return jsonify({'success': False, 'error': '주소가 필요합니다.'}), 400
-        converter = _get_address_converter()
-        validation = converter.validate_address(address)
-        return jsonify({'success': True, 'validation': validation})
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 500
 
 
 #: 주소 수정 mutation 의 receipt idempotency scope 식별자(auth 는 erp_edit_required 담당).

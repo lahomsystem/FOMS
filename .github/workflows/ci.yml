@@ -76,6 +76,15 @@ jobs:
       run: |
         python tools/design/ssot_lint.py docs/design
 
+    # 코드 정리(2026-12-06): 안 쓰는 import · 변수 · 같은 이름 두 번 정의가 다시 쌓이지 않게 막는다.
+    # 켜는 규칙은 ruff.toml 의 셋뿐이고, 판은 requirements-dev.txt 에 고정돼 있다.
+    # 고치는 법: `python -m ruff check . --fix` (import 자체가 일을 하는 줄은 `# noqa: F401`).
+    - name: Run ruff (unused imports and variables)
+      if: matrix.shard == 1
+      run: |
+        uv pip install --system "$(grep -E '^ruff==' requirements-dev.txt | cut -d' ' -f1)"
+        python -m ruff check .
+
     # CI-DOCSCOPE-01: 문서만 바뀐 커밋이 최근 100 런 중 44 건이었다. 그 커밋에도
     # 6,000+ 개 전체 스위트가 통째로 돌았다.
     #

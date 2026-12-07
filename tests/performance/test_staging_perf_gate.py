@@ -15,9 +15,7 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
-import pytest
 
 from tools.perf import staging_perf_gate as gate
 from foms.services.common.erp_navigation_contract import ERP_PRIMARY_NAV_PATHS

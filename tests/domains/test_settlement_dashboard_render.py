@@ -53,7 +53,6 @@ import pytest
 # --- 권한 actor · 로그인 헬퍼 SSOT 재사용 --------------------------------------
 # 복제 금지: AUTH-FINANCE-01 이 확정한 허용 actor 와 사용자 생성/로그인 헬퍼를 그대로 쓴다.
 from tests.domains.test_auth_finance import (  # noqa: E402
-    _ALLOWED_ACTORS,
     _login,
     _make_user,
 )

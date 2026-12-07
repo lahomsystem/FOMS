@@ -1448,16 +1448,9 @@
    "write_guard": false,
    "postgres": true
   },
-  "commands": [
-   "python -m pytest tests/postgres/test_task_backfill.py -q"
-  ],
+  "commands": [],
   "existing_regressions": [],
-  "created_tests": [
-   {
-    "path": "tests/postgres/test_task_backfill.py",
-    "owner_packet": "TASK-BACKFILL-00"
-   }
-  ],
+  "created_tests": [],
   "browser_scenarios": [],
   "deploy_check_ids": [],
   "deployment_evidence_mode": "PROVIDER_BOOTSTRAP"
@@ -1746,16 +1739,9 @@
    "write_guard": false,
    "postgres": false
   },
-  "commands": [
-   "python -m pytest tests/domains/test_state_axes_repair.py -q"
-  ],
+  "commands": [],
   "existing_regressions": [],
-  "created_tests": [
-   {
-    "path": "tests/domains/test_state_axes_repair.py",
-    "owner_packet": "STATE-AXES-REPAIR-00"
-   }
-  ],
+  "created_tests": [],
   "browser_scenarios": [],
   "deploy_check_ids": [],
   "deployment_evidence_mode": "PROVIDER_BOOTSTRAP"
@@ -1770,16 +1756,9 @@
    "write_guard": false,
    "postgres": true
   },
-  "commands": [
-   "python -m pytest tests/postgres/test_production_backfill.py -q"
-  ],
+  "commands": [],
   "existing_regressions": [],
-  "created_tests": [
-   {
-    "path": "tests/postgres/test_production_backfill.py",
-    "owner_packet": "PRODUCTION-BACKFILL-00"
-   }
-  ],
+  "created_tests": [],
   "browser_scenarios": [],
   "deploy_check_ids": [],
   "deployment_evidence_mode": "PROVIDER_BOOTSTRAP"
@@ -1794,16 +1773,9 @@
    "write_guard": false,
    "postgres": true
   },
-  "commands": [
-   "python -m pytest tests/postgres/test_quest_backfill.py -q"
-  ],
+  "commands": [],
   "existing_regressions": [],
-  "created_tests": [
-   {
-    "path": "tests/postgres/test_quest_backfill.py",
-    "owner_packet": "QUEST-BACKFILL-00"
-   }
-  ],
+  "created_tests": [],
   "browser_scenarios": [],
   "deploy_check_ids": [],
   "deployment_evidence_mode": "PROVIDER_BOOTSTRAP"
@@ -1818,16 +1790,9 @@
    "write_guard": false,
    "postgres": true
   },
-  "commands": [
-   "python -m pytest tests/postgres/test_as_backfill.py -q"
-  ],
+  "commands": [],
   "existing_regressions": [],
-  "created_tests": [
-   {
-    "path": "tests/postgres/test_as_backfill.py",
-    "owner_packet": "AS-BACKFILL-00"
-   }
-  ],
+  "created_tests": [],
   "browser_scenarios": [],
   "deploy_check_ids": [],
   "deployment_evidence_mode": "PROVIDER_BOOTSTRAP"
@@ -1928,18 +1893,11 @@
    "write_guard": false,
    "postgres": true
   },
-  "commands": [
-   "python -m pytest tests/postgres/test_construction_backfill.py -q"
-  ],
+  "commands": [],
   "existing_regressions": [
    "tests/postgres/test_startup_schema.py"
   ],
-  "created_tests": [
-   {
-    "path": "tests/postgres/test_construction_backfill.py",
-    "owner_packet": "CONSTRUCTION-BACKFILL-00"
-   }
-  ],
+  "created_tests": [],
   "browser_scenarios": [],
   "deploy_check_ids": [],
   "deployment_evidence_mode": "HEARTBEAT"
@@ -2020,16 +1978,9 @@
    "write_guard": false,
    "postgres": true
   },
-  "commands": [
-   "python -m pytest tests/postgres/test_drawing_revision_backfill.py -q"
-  ],
+  "commands": [],
   "existing_regressions": [],
-  "created_tests": [
-   {
-    "path": "tests/postgres/test_drawing_revision_backfill.py",
-    "owner_packet": "DRAWING-REVISION-BACKFILL-00"
-   }
-  ],
+  "created_tests": [],
   "browser_scenarios": [],
   "deploy_check_ids": [],
   "deployment_evidence_mode": "HEARTBEAT"
@@ -2670,16 +2621,9 @@
    "write_guard": false,
    "postgres": true
   },
-  "commands": [
-   "python -m pytest tests/postgres/test_file_legacy_backfill.py -q"
-  ],
+  "commands": [],
   "existing_regressions": [],
-  "created_tests": [
-   {
-    "path": "tests/postgres/test_file_legacy_backfill.py",
-    "owner_packet": "FILE-LEGACY-BACKFILL-01"
-   }
-  ],
+  "created_tests": [],
   "browser_scenarios": [],
   "deploy_check_ids": [],
   "deployment_evidence_mode": "HEARTBEAT"

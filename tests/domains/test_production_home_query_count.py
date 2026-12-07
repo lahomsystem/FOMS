@@ -18,6 +18,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session, engine
 from foms.services.datetime_kst import get_today_kst
 from models import Order, ProductionRun, User
+from tests.support.query_count import count_queries as _count_queries
 
 HOME_URL = "/erp/production/home"
 #: 파트 계정 태블릿의 도면 카드 판(2026-11-29 — 날짜 탭은 반장과 같은 줄 목록, 판은 [도면으로 보기] = ?tab=parts)
@@ -107,18 +108,6 @@ def _seed_waits(start: int, rounds: int) -> None:
             _seed_wait(start + r * len(WAIT_KINDS) + k, kind)
 
 
-def _count_queries(fn):
-    counter = {"n": 0}
-
-    def _before(conn, cursor, statement, params, context, executemany):
-        counter["n"] += 1
-
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        result = fn()
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
-    return result, counter["n"]
 
 
 def test_production_home_query_count_does_not_grow_with_orders(client):

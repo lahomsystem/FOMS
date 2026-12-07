@@ -16,10 +16,10 @@ MEASURE 10·CONSTRUCTION 8 등 깨끗한 본공정), stage 가 AS_* 인 미완�
 """
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, User
+from tests.support.session_login import login_user_cs as _login
+from models import Order
 from foms.services.orders.status_constants import should_sync_workflow_stage_on_status
 
 
@@ -35,18 +35,6 @@ def _order(**kwargs) -> Order:
     db_session.add(order)
     db_session.commit()
     return order
-
-
-def _login(client, username: str, role: str = "ADMIN") -> User:
-    user = User(username=username, password=generate_password_hash("pw"), role=role,
-                team="CS", name=username, is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
 
 
 @pytest.mark.parametrize("code", ["AS_RECEIVED", "AS", "AS_COMPLETED"])

@@ -24,6 +24,7 @@ from foms.services.auth.partner_scope import PARTNER_ALLOWED_ENDPOINTS
 from foms.services.notifications.recipients import resolve_recipients_for_notification
 from foms.services.orders.order_mutation_policy import user_can_read_order
 from models import Notification, Order, PartnerOrg, User
+from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 
 _counter = itertools.count(1)
 _R2_HOST = "https://account.r2.cloudflarestorage.com/"
@@ -179,19 +180,6 @@ def test_partner_password_login_lands_on_portal(app):
                        follow_redirects=True)
     assert resp.status_code == 200
     assert "주문 목록" in resp.get_data(as_text=True)
-
-
-@pytest.fixture
-def policy_on(app):
-    """운영처럼 쓰기 정책 엔진(AUTH-01)을 켠다(테스트 기본은 꺼짐)."""
-    sentinel = object()
-    prev = app.config.get("AUTH_POLICY_ENABLED", sentinel)
-    app.config["AUTH_POLICY_ENABLED"] = True
-    yield
-    if prev is sentinel:
-        app.config.pop("AUTH_POLICY_ENABLED", None)
-    else:
-        app.config["AUTH_POLICY_ENABLED"] = prev
 
 
 def test_partner_can_logout_with_policy_engine_on(app, world, policy_on):

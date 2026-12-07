@@ -1,0 +1,178 @@
+r"""함수 길이 래칫 계약 (코드 정리 1단계 — docs/specs/2026-12-06-code-cleanup_SPEC.md).
+
+100줄을 넘는 파이썬 함수는 읽기도 시험하기도 어렵다. 이 계약은 그 규칙을 **동결 래칫**으로
+옮긴다. `test_file_size_ratchet.py` 와 같은 꼴이다.
+
+- 기준선 = 지금 100줄을 넘는 함수들의 이름 집합(`function_length_baseline.json`).
+- red 가 되는 것은 **기준선에 없는 100줄 초과 함수가 새로 생겼을 때**뿐이다.
+- 이미 긴 함수가 더 길어지는 것, 짧아지는 것, 기준선에 있던 함수가 사라지는 것은
+  범위가 아니다. 줄인 사람이 벌을 받으면 안 된다.
+
+함수 길이 = `ast` 의 `end_lineno - lineno + 1` (def 줄부터 끝 줄까지, 데코레이터 제외).
+`def` · `async def` 모두, 메서드와 안쪽 함수도 센다.
+항목 이름 = `경로::한정이름` (`Class.method` · `outer.inner`). 한 파일에 같은 한정이름이
+또 있으면 둘째부터 뒤에 `#2`, `#3` 을 붙인다. 구문 오류로 못 읽는 파일은 건너뛴다.
+
+기준선 재생성 (저장소 루트에서 실행. 개행은 CRLF 로 유지된다):
+
+    python -c "import json,sys; sys.path.insert(0,'tests/harness'); import test_function_length_ratchet as m; b=m.load_baseline(); b['known_long_functions']=sorted(m.scan_long_functions(b['limit'])); m.BASELINE_PATH.write_text(json.dumps(b,ensure_ascii=False,indent=2)+'\n',encoding='utf-8',newline='\r\n')"
+
+재생성 후 diff 를 사람이 읽어 새 항목이 의도된 것인지 확인한다 — 무조건 재생성은 래칫을
+자동 무력화한다.
+"""
+
+from __future__ import annotations
+
+import ast
+import json
+import os
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+BASELINE_PATH = Path(__file__).resolve().parent / "function_length_baseline.json"
+SCHEMA_ID = "function-length-ratchet/1"
+EXPECTED_TOP_LEVEL_KEYS = {
+    "schema",
+    "limit",
+    "excluded_top_dirs",
+    "excluded_dirs",
+    "known_long_functions",
+}
+EXPECTED_EXCLUDED_TOP_DIRS = {"tests", "docs", "migrations"}
+EXPECTED_EXCLUDED_DIRS = {".git", "__pycache__", "node_modules", ".venv", "venv"}
+FUNC_TYPES = (ast.FunctionDef, ast.AsyncFunctionDef)
+
+
+def load_baseline() -> dict[str, Any]:
+    """기준선 JSON 을 읽어 돌려준다."""
+    return json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
+
+
+def iter_source_files(top_excluded: set[str], excluded: set[str]) -> Iterator[Path]:
+    """스캔할 `.py` 파일을 하나씩 돌려준다.
+
+    Args:
+        top_excluded: 저장소 맨 위 폴더 가운데 뺄 이름.
+        excluded: 어느 깊이든 이름이 같으면 뺄 폴더 이름.
+
+    Yields:
+        조건에 맞는 파일의 절대 경로.
+    """
+    for dirpath, dirnames, filenames in os.walk(REPO_ROOT):
+        at_top = Path(dirpath) == REPO_ROOT
+        dirnames[:] = [
+            d for d in dirnames if d not in excluded and not (at_top and d in top_excluded)
+        ]
+        for filename in filenames:
+            if filename.endswith(".py"):
+                yield Path(dirpath) / filename
+
+
+def walk_functions(node: ast.AST, prefix: str) -> Iterator[tuple[str, int]]:
+    """노드 아래 모든 함수의 (한정이름, 줄 수)를 소스 순서로 돌려준다."""
+    for child in ast.iter_child_nodes(node):
+        if isinstance(child, FUNC_TYPES + (ast.ClassDef,)):
+            name = f"{prefix}{child.name}"
+            if isinstance(child, FUNC_TYPES):
+                yield name, child.end_lineno - child.lineno + 1
+            yield from walk_functions(child, name + ".")
+        else:
+            yield from walk_functions(child, prefix)
+
+
+def long_functions_in(path: Path, limit: int) -> list[str]:
+    """한 파일에서 `limit` 줄을 넘는 함수의 한정이름을 돌려준다(같은 이름은 `#2` 로 구분).
+
+    Args:
+        path: 읽을 파일. 구문 오류면 빈 목록.
+        limit: 이 줄 수를 **넘으면** 긴 함수다.
+
+    Returns:
+        한정이름 목록.
+    """
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+    except (SyntaxError, ValueError):
+        return []
+    seen: dict[str, int] = {}
+    found: list[str] = []
+    for name, length in walk_functions(tree, ""):
+        seen[name] = seen.get(name, 0) + 1
+        if length > limit:
+            found.append(name if seen[name] == 1 else f"{name}#{seen[name]}")
+    return found
+
+
+def scan_long_functions(
+    limit: int,
+    top_excluded: set[str] | None = None,
+    excluded: set[str] | None = None,
+) -> list[str]:
+    """저장소를 훑어 `limit` 줄을 넘는 함수의 `경로::한정이름` 목록을 돌려준다."""
+    base = load_baseline()
+    top = set(base["excluded_top_dirs"]) if top_excluded is None else top_excluded
+    skip = set(base["excluded_dirs"]) if excluded is None else excluded
+    found: list[str] = []
+    for absolute in iter_source_files(top, skip):
+        rel = absolute.relative_to(REPO_ROOT).as_posix()
+        found.extend(f"{rel}::{name}" for name in long_functions_in(absolute, limit))
+    return sorted(found)
+
+
+def test_no_new_long_functions() -> None:
+    """기준선에 없는 100줄 초과 함수가 새로 생기면 실패한다."""
+    baseline = load_baseline()
+    limit = int(baseline["limit"])
+    new = sorted(set(scan_long_functions(limit)) - set(baseline["known_long_functions"]))
+    rows = "\n".join(f"  {item}" for item in new)
+    assert not new, (
+        f"기준선에 없는 새 긴 함수 {len(new)}개 ({limit}줄 초과):\n{rows}\n\n"
+        f"기준선 파일: {BASELINE_PATH}\n"
+        f"되돌리는 법: 함수를 {limit}줄 이하로 쪼갠다. 어쩔 수 없는 예외라면 위 이름을\n"
+        f"기준선의 'known_long_functions' 에 넣고 정렬을 유지하며 이유를 커밋 메시지에 남긴다."
+    )
+
+
+def test_scan_population_is_not_empty() -> None:
+    """스캔이 실제로 파일을 훑었는지 확인한다 (모집단 0 = 게이트 무력화)."""
+    baseline = load_baseline()
+    population = sum(
+        1
+        for _ in iter_source_files(
+            set(baseline["excluded_top_dirs"]), set(baseline["excluded_dirs"])
+        )
+    )
+    assert population > 0, f"스캔 모집단이 0 이다 — 래칫이 아무 파일도 못 봤다 ({BASELINE_PATH})."
+
+
+def test_excluded_dirs_are_exactly_the_approved_set() -> None:
+    """뺄 폴더는 승인된 집합과 정확히 같아야 한다 (범위 축소 우회 방지)."""
+    baseline = load_baseline()
+    assert set(baseline["excluded_top_dirs"]) == EXPECTED_EXCLUDED_TOP_DIRS, (
+        f"excluded_top_dirs 가 승인된 집합과 다르다: {sorted(baseline['excluded_top_dirs'])} "
+        f"!= {sorted(EXPECTED_EXCLUDED_TOP_DIRS)} ({BASELINE_PATH})"
+    )
+    assert set(baseline["excluded_dirs"]) == EXPECTED_EXCLUDED_DIRS, (
+        f"excluded_dirs 가 승인된 집합과 다르다: {sorted(baseline['excluded_dirs'])} "
+        f"!= {sorted(EXPECTED_EXCLUDED_DIRS)} ({BASELINE_PATH})"
+    )
+
+
+def test_function_baseline_file_matches_schema() -> None:
+    """기준선 JSON 의 모양을 고정한다 (키 · 임계값 · 정렬 · 중복 없음)."""
+    baseline = load_baseline()
+    assert set(baseline) == EXPECTED_TOP_LEVEL_KEYS, (
+        f"기준선 최상위 키가 계약과 다르다: {sorted(baseline)} != "
+        f"{sorted(EXPECTED_TOP_LEVEL_KEYS)} ({BASELINE_PATH})"
+    )
+    assert baseline["schema"] == SCHEMA_ID, f"schema 는 '{SCHEMA_ID}' 로 고정이다."
+    assert baseline["limit"] == 100, "임계값은 100줄 고정이다."
+    items: list[str] = baseline["known_long_functions"]
+    assert items == sorted(items), f"known_long_functions 는 sorted 여야 한다 ({BASELINE_PATH})."
+    assert len(items) == len(set(items)), "known_long_functions 에 중복 항목이 있다."
+    for item in items:
+        assert "::" in item and "\\" not in item and not item.startswith("/"), (
+            f"'{item}' 은 `경로::한정이름` (슬래시 경로) 꼴이어야 한다."
+        )

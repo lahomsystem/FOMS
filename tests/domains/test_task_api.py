@@ -24,6 +24,8 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from models import Order, OrderEvent, OrderMutationReceipt, OrderTask, User
 from foms.services.orders.erp_automation import apply_auto_tasks, ensure_auto_task
+from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
+from tests.support.session_login import login_kw as _login
 
 CMD_TASK_CREATE = "TASK_CREATE"
 CMD_TASK_UPDATE = "TASK_UPDATE"
@@ -33,38 +35,6 @@ CMD_TASK_CANCEL = "TASK_CANCEL"
 # --------------------------------------------------------------------------
 # 픽스처 / 헬퍼
 # --------------------------------------------------------------------------
-@pytest.fixture
-def policy_on(app):
-    """이 테스트 동안만 AUTH-01 정책 가드를 강제 활성화하고 원복한다."""
-    sentinel = object()
-    prev = app.config.get("AUTH_POLICY_ENABLED", sentinel)
-    app.config["AUTH_POLICY_ENABLED"] = True
-    yield
-    if prev is sentinel:
-        app.config.pop("AUTH_POLICY_ENABLED", None)
-    else:
-        app.config["AUTH_POLICY_ENABLED"] = prev
-
-
-def _login(client, *, username, role, team=None):
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username}-name",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    uid = user.id
-    with client.session_transaction() as sess:
-        sess["user_id"] = uid
-        sess["username"] = username
-        sess["role"] = role
-    return uid
-
-
 def _mk_user(username, *, is_active=True):
     user = User(
         username=username,

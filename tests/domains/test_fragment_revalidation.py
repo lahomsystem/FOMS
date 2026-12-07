@@ -78,32 +78,6 @@ def _key(req_args, user=None, versions=_DEFAULT_VERSIONS, mine=False):
 
 
 # --------------------------------------------------------------------------- #
-# 1. 압축 접미사 대조 규칙
-# --------------------------------------------------------------------------- #
-
-def test_strip_compress_suffix():
-    """Flask-Compress 가 붙이는 :br/:gzip/:deflate/:zstd 만 벗긴다."""
-    assert fr.strip_content_encoding_suffix('"abc:br"') == "abc"
-    assert fr.strip_content_encoding_suffix('"abc:gzip"') == "abc"
-    assert fr.strip_content_encoding_suffix('W/"abc:deflate"') == "abc"
-    assert fr.strip_content_encoding_suffix('"abc:zstd"') == "abc"
-    assert fr.strip_content_encoding_suffix('"abc"') == "abc"
-    assert fr.strip_content_encoding_suffix("abc") == "abc"
-
-
-def test_strip_leaves_unknown_suffix_alone():
-    """모르는 접미사는 안 벗긴다 — 키 안에 콜론이 들어가도 안전해야 한다."""
-    assert fr.strip_content_encoding_suffix('"abc:notacodec"') == "abc:notacodec"
-
-
-def test_compressed_and_plain_validators_compare_equal():
-    """클라가 접미사 붙은 값을 에코해도 같은 검증자로 읽힌다(S2b 대조의 근거)."""
-    plain = fr.strip_content_encoding_suffix('"deadbeefdeadbeef"')
-    compressed = fr.strip_content_encoding_suffix('"deadbeefdeadbeef:br"')
-    assert plain == compressed
-
-
-# --------------------------------------------------------------------------- #
 # 2. 키가 축마다 갈린다
 # --------------------------------------------------------------------------- #
 

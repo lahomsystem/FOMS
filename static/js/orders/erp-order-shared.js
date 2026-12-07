@@ -780,6 +780,10 @@ var erpEnsureDraftOrderId =
             );
         }
         erpSetOrderId(data.order_id);
+        // 막 만들었거나 다시 쓰는 초안의 낙관 잠금 번호 — 첫 저장이 If-Match 를 싣게 한다.
+        if (typeof data.mutation_version === 'number') {
+            window.__erpLastMutationVersion = data.mutation_version;
+        }
 
         if (!window.__erpDraftUnloadBound) {
             window.__erpDraftUnloadBound = true;
@@ -3195,10 +3199,12 @@ async function erpSaveStructuredOnce(opts = {}) {
 
         // DATA-01 낙관 잠금: 로드/저장이 받은 mutation_version 을 If-Match 로 되돌려 보내
         // 동시 편집의 lost update(items 배열 통째 교체)를 서버에서 막는다.
-        // opts.force 는 사용자가 409 후 "덮어쓰기"를 고른 재시도 → 의도적으로 생략한다.
+        // opts.overwriteVersion 은 409·428 뒤 사용자가 "덮어쓰기"를 고른 재시도 → 서버의 최신 번호를 싣는다.
         const saveHeaders = { 'Content-Type': 'application/json' };
-        if (opts.force !== true && typeof window.__erpLastMutationVersion === 'number') {
-            saveHeaders['If-Match'] = String(window.__erpLastMutationVersion);
+        const sendVersion = typeof opts.overwriteVersion === 'number'
+            ? opts.overwriteVersion : window.__erpLastMutationVersion;
+        if (typeof sendVersion === 'number') {
+            saveHeaders['If-Match'] = String(sendVersion);
         }
 
         const res = await fetch(`/api/orders/${targetId}/structured`, {
@@ -3219,9 +3225,24 @@ async function erpSaveStructuredOnce(opts = {}) {
         const data = await res.json();
         // 409(VERSION_CONFLICT): 데이터 보존이 최우선 — 여기서 절대 erpLoadStructured()나
         // 폼 리셋을 호출하지 않는다(사용자가 입력한 내용이 화면에 그대로 남아야 한다).
-        if (res.status === 409 && opts.force !== true) {
+        // 428(IF_MATCH_REQUIRED)도 같은 길: 최신 번호만 받아 와 묻고, 입력 칸은 건드리지 않는다.
+        if (res.status === 409 || res.status === 428) {
+            let latestVersion = data && data.current && data.current.mutation_version;
+            if (typeof latestVersion !== 'number') {
+                try {
+                    const latestRes = await fetch(`/api/orders/${targetId}/structured`);
+                    const latestData = await latestRes.json();
+                    latestVersion = latestData && latestData.success ? latestData.mutation_version : null;
+                } catch (_e) { latestVersion = null; }
+            }
+            if (typeof latestVersion !== 'number') {
+                erpSetStatus('최신 주문 상태를 확인하지 못해 저장하지 않았습니다. 입력한 내용은 그대로 남아 있습니다.', true);
+                return { success: false, message: '최신 주문 상태를 확인하지 못했습니다.' };
+            }
             const wantsOverwrite = confirm(
-                '다른 사용자가 이 주문을 먼저 수정했습니다.\n' +
+                (res.status === 428
+                    ? '다른 사용자가 이 주문을 먼저 수정했을 수 있습니다.\n'
+                    : '다른 사용자가 이 주문을 먼저 수정했습니다.\n') +
                 '내 입력으로 덮어쓸까요?\n\n' +
                 '(취소하면 저장하지 않고 입력한 내용을 그대로 둡니다)\n' +
                 '(도면·퀘스트·고객확인 정보는 서버가 지키므로 덮어써도 바뀌지 않습니다)'
@@ -3230,8 +3251,8 @@ async function erpSaveStructuredOnce(opts = {}) {
                 erpSetStatus('저장하지 않았습니다. 입력한 내용은 그대로 남아 있습니다.', true);
                 return { success: false, message: '다른 사용자의 수정과 충돌해 저장하지 않았습니다.' };
             }
-            // 덮어쓰기 재시도는 1회뿐 — force 호출에서 또 409 가 나면 아래 실패 경로로 간다.
-            return await erpSaveStructuredOnce({ ...opts, force: true });
+            // 사용자가 고를 때만 다시 보낸다. 그사이 또 409 면 같은 물음이 한 번 더 뜬다.
+            return await erpSaveStructuredOnce({ ...opts, overwriteVersion: latestVersion });
         }
         if (!data.success) {
             erpSetStatus(data.message || '저장 실패', true);

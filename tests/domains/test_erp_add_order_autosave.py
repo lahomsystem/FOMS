@@ -12,7 +12,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import pytest
 from werkzeug.security import generate_password_hash
 
 from tests.support.asset_urls import asset_url_call

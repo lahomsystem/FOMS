@@ -96,10 +96,8 @@ __all__ = [
     "create_list_thumb_for_key",
     "convert_heic_attachment",
     "geocode_order_address",
-    "push_order_to_channeltalk",
     "process_channeltalk_inbound",
     "send_push_for_notification_task",
-    "run_notification_escalation_task",
     "run_naver_order_sync_task",
     "run_naver_backfill_task",
     "run_naver_settle_sync_task",
@@ -198,43 +196,6 @@ def geocode_order_address(order_id):
         raise
 
 
-def push_order_to_channeltalk(delivery_id: int):
-    """
-    Legacy RQ job drain only.
-
-    Auto-push outbox was removed; stale Redis jobs must no-op without crashing workers.
-    """
-    if not delivery_id:
-        return
-    logger.info("[RQ] push_order_to_channeltalk retired (delivery_id=%s)", delivery_id)
-    try:
-        from db import db_session
-        from foms.services.channel_delivery import mark_delivery_status
-        from models import ChannelDeliveryLog
-
-        session = db_session()
-        try:
-            log = session.query(ChannelDeliveryLog).filter(ChannelDeliveryLog.id == int(delivery_id)).first()
-            if not log or log.status not in ("pending", "queue_enqueue_failed", "queue_unavailable"):
-                return
-            mark_delivery_status(
-                session,
-                int(delivery_id),
-                "ignored_stale",
-                "Automatic ChannelTalk push removed",
-            )
-            session.commit()
-        finally:
-            session.close()
-            db_session.remove()
-    except Exception as exc:
-        logger.warning(
-            "[RQ] legacy push_order_to_channeltalk drain failed for %s: %s",
-            delivery_id,
-            exc,
-        )
-
-
 def process_channeltalk_inbound(event_log_id: int):
     """
     채널톡 인바운드 웹훅 파싱 및 도메인 생성 (CT-E-03).
@@ -273,40 +234,6 @@ def send_push_for_notification_task(notification_id):
             f"[RQ] send_push_for_notification_task error id={notification_id}: {e}",
             exc_info=True,
         )
-        raise
-
-
-def run_notification_escalation_task():
-    """
-    미확인 긴급 알림 에스컬레이션 스윕 (Phase 3C).
-    외부 스케줄러/CLI 가 주기 실행(간격 60초 이상 권장). worker context 에서 직접 세션 관리.
-    commit 후 finalize_escalation_delivery 로 badge/realtime/push 배달.
-    """
-    try:
-        from db import db_session
-        from foms.services.notifications.escalation import (
-            escalate_overdue_urgent,
-            finalize_escalation_delivery,
-        )
-
-        db = db_session()
-        try:
-            result = escalate_overdue_urgent(db)
-            db.commit()
-            result["delivery"] = finalize_escalation_delivery(
-                db,
-                created_notification_ids=result.get("created_notification_ids"),
-                recipient_user_ids=result.get("recipient_user_ids"),
-            )
-            return result
-        except Exception:
-            db.rollback()
-            raise
-        finally:
-            db.close()
-            db_session.remove()
-    except Exception as e:
-        logger.error(f"[RQ] run_notification_escalation_task error: {e}", exc_info=True)
         raise
 
 

@@ -2,20 +2,17 @@ import json
 import hmac
 import hashlib
 import time
-import os
 from flask import Flask
 import pytest
 
 import foms.services.channel_security as channel_security
+from tests.support.wam_tokens import (
+    make_session_token,
+    make_short_link_token,
+)
 from foms.services.channel_security import (
-    generate_wam_entry_token,
-    generate_wam_short_link_token,
     verify_channel_signature,
     require_channel_signature,
-    generate_wam_launch_token,
-    generate_wam_session_token,
-    verify_wam_entry_token,
-    verify_wam_launch_token,
     verify_wam_short_link_token,
     verify_wam_session_token,
 )
@@ -116,25 +113,9 @@ def test_replay_attack_prevention(test_app, monkeypatch):
     assert response.json['error'] == 'forbidden'
     assert 'timestamp out of valid window' in response.json['message']
 
-def test_wam_token_generation_and_verification():
-    token = generate_wam_launch_token('manager_123', 456)
-    assert token is not None
-    
-    payload = verify_wam_launch_token(token)
-    assert payload is not None
-    assert payload['manager_id'] == 'manager_123'
-    assert payload['order_id'] == 456
-    
-def test_wam_token_expiration(monkeypatch):
-    token = generate_wam_launch_token('mgr', 1)
-    
-    # max_age = -1 should immediately expire it
-    payload = verify_wam_launch_token(token, max_age=-1)
-    assert payload is None
-
 
 def test_wam_short_link_generation_and_verification():
-    token = generate_wam_short_link_token(456)
+    token = make_short_link_token(456)
     assert token is not None
 
     payload = verify_wam_short_link_token(token)
@@ -144,8 +125,8 @@ def test_wam_short_link_generation_and_verification():
 
 
 def test_wam_short_link_uses_compact_default_payload():
-    default_token = generate_wam_short_link_token(456)
-    bound_token = generate_wam_short_link_token(456, manager_id="manager_123")
+    default_token = make_short_link_token(456)
+    bound_token = make_short_link_token(456, manager_id="manager_123")
 
     assert len(default_token) < len(bound_token)
 
@@ -156,7 +137,7 @@ def test_wam_short_link_uses_compact_default_payload():
 
 
 def test_wam_short_link_custom_manager_round_trips():
-    token = generate_wam_short_link_token(456, manager_id="manager_123")
+    token = make_short_link_token(456, manager_id="manager_123")
 
     payload = verify_wam_short_link_token(token)
 
@@ -166,37 +147,14 @@ def test_wam_short_link_custom_manager_round_trips():
 
 
 def test_wam_short_link_expiration():
-    token = generate_wam_short_link_token(1)
+    token = make_short_link_token(1)
 
     payload = verify_wam_short_link_token(token, max_age=-1)
     assert payload is None
 
 
-def test_wam_entry_token_generation_and_single_use_verification():
-    token = generate_wam_entry_token("manager_123", 456, scopes=["page"])
-    assert token is not None
-
-    payload = verify_wam_entry_token(token)
-    assert payload is not None
-    assert payload["manager_id"] == "manager_123"
-    assert payload["order_id"] == 456
-    assert payload["token_type"] == "wam_entry"
-    assert payload["source"] == "entry_ticket"
-    assert payload["scopes"] == ["page"]
-
-    replay_payload = verify_wam_entry_token(token)
-    assert replay_payload is None
-
-
-def test_wam_entry_token_expiration():
-    token = generate_wam_entry_token("mgr", 1, scopes=["page"])
-
-    payload = verify_wam_entry_token(token, max_age=-1)
-    assert payload is None
-
-
 def test_wam_session_token_generation_and_verification():
-    token = generate_wam_session_token("manager_123", 456, scopes=["page"])
+    token = make_session_token("manager_123", 456, scopes=["page"])
     assert token is not None
 
     payload = verify_wam_session_token(token)
@@ -209,7 +167,7 @@ def test_wam_session_token_generation_and_verification():
 
 
 def test_wam_session_token_expiration():
-    token = generate_wam_session_token("mgr", 1, scopes=["page"])
+    token = make_session_token("mgr", 1, scopes=["page"])
 
     payload = verify_wam_session_token(token, max_age=-1)
     assert payload is None

@@ -20,10 +20,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from werkzeug.security import generate_password_hash
-
 from db import db_session
 from models import Order, OrderEvent, User
+from tests.support.users import make_user as _make_user
 
 _DRAFT_CREATED = "ORDER_DRAFT_CREATED"
 _CREATED = "ORDER_CREATED"
@@ -33,21 +32,6 @@ _PAYMENT_CHANGED = "PAYMENT_CHANGED"
 # --------------------------------------------------------------------------- #
 # helpers
 # --------------------------------------------------------------------------- #
-def _make_user(username: str, *, role: str = "ADMIN", team: str | None = None) -> User:
-    """테스트 사용자 1명 생성(커밋 포함)."""
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username} 이름",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
-
-
 def _login(client, user: User) -> None:
     """테스트 클라이언트 세션에 로그인 상태를 심는다."""
     with client.session_transaction() as sess:
@@ -116,6 +100,22 @@ def test_draft_post_emits_single_draft_created_event(client):
     assert events[0].payload["created_via"] == "ADD_ORDER"
     # 아직 승격 전이므로 생성 이벤트는 없다.
     assert _events(order_id, _CREATED) == []
+
+
+def test_draft_post_returns_mutation_version_for_first_save(client):
+    """새 틀 응답(새로 만듦 · 다시 씀 · 자동저장)에 첫 저장이 If-Match 로 쓸 번호가 실린다."""
+    _login(client, _make_user("t3_draft_version", role="ADMIN"))
+    created = client.post("/api/orders/erp/draft", json={"draft_token": "t3-draft-version"}).get_json()
+    assert created["reused"] is False
+    assert isinstance(created["mutation_version"], int)
+    current = client.get(f"/api/orders/{created['order_id']}/structured").get_json()["mutation_version"]
+    assert created["mutation_version"] == current
+
+    again = client.post("/api/orders/erp/draft", json={"draft_token": "t3-draft-version"}).get_json()
+    assert again["reused"] is True and again["mutation_version"] == current
+
+    saved = _autosave(client, "t3-draft-version", customer_name="번호 확인").get_json()
+    assert saved["success"] is True and saved["mutation_version"] == current
 
 
 def test_draft_post_reuse_emits_no_additional_event(client):

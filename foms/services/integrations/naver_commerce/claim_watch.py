@@ -63,7 +63,7 @@ STATE_KEY = "claim_sync"
 def changed_external_ids(entries: list[dict]) -> list[str]:
     """변경 이벤트 목록에서 상품주문번호를 중복 없이 뽑는다(상태 불문).
 
-    수집 후보(:func:`mapping.is_collectible`)와 달리 **상태로 거르지 않는다** — 취소·반품도
+    수집 후보(``mapping.COLLECTIBLE_STATUS``)와 달리 **상태로 거르지 않는다** — 취소·반품도
     변경 이벤트로 오기 때문이다.
 
     Args:

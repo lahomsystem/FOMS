@@ -33,7 +33,7 @@ from foms.services.orders.admin_override import (
     admin_override_error, log_admin_override_denied,
     record_admin_override_event, resolve_admin_override)
 from foms.services.partners.notify import notify_partner_drawing_ready
-from foms.services.storage import get_storage
+from foms.services.storage import get_storage  # noqa: F401  # 시험이 소스 글과 모듈 속성으로 확인한다
 
 erp_orders_draftsman_bp = Blueprint(
     'erp_orders_draftsman',
@@ -76,8 +76,6 @@ def api_orders_batch_assign_draftsman():
         data = request.get_json() or {}
         order_ids = data.get('order_ids', [])
         user_ids = data.get('user_ids', [])
-        emergency_override = data.get('emergency_override', False)
-        override_reason = str(data.get('override_reason', '') or '').strip()
 
         if not order_ids:
             return jsonify({'success': False, 'message': '주문을 선택해주세요.'}), 400

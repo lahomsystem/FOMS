@@ -6,7 +6,6 @@ FK 의 정본 계약을 실 PostgreSQL 다중 커밋 세션으로 고정한다:
 * schema/state machine — READY→CLAIMED/DELETE_PENDING/QUARANTINED 허용, DELETED terminal,
   불법 전이 거부, row_version optimistic lock.
 * server-derived object_key — exports 접두만 허용(traversal/타 경로 거부), unique.
-* collection ETag — 어떤 pending 전이든 ETag 변경.
 * outbox WIZARD_PENDING FK — orphan 거부·실 부모 happy-path.
 * WIZ-DELETE-01 구현 가능성(선행 충족) — record READY → DELETE_PENDING + STORAGE_DELETE
   outbox 를 **한 tx** 로 → worker 확인 후 DELETED(child-only, Order JSON/version/event 0).
@@ -26,7 +25,7 @@ from sqlalchemy.orm import sessionmaker
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders import drawing_wizard_pending as store
 from foms.services.sidefx_outbox import enqueue_side_effect
-from models import DomainSideEffectOutbox, DrawingWizardPending, Order
+from models import DrawingWizardPending, Order
 
 
 def _session(pg_engine):
@@ -111,7 +110,7 @@ def test_transition_ready_to_claimed_to_deleted(pg_engine):
         o = _make_order(s)
         p = store.record_pending(s, order_id=o.id, object_key=_key(o.id))
         s.commit()
-        store.mark_claimed(s, p)
+        store.transition(s, p, "CLAIMED")
         assert p.state == "CLAIMED" and p.row_version == 2
         store.mark_delete_pending(s, p)
         assert p.state == "DELETE_PENDING" and p.row_version == 3
@@ -132,7 +131,7 @@ def test_illegal_transition_rejected(pg_engine):
         store.mark_deleted(s, p)
         s.commit()
         with pytest.raises(store.PendingStateError):
-            store.mark_claimed(s, p)
+            store.transition(s, p, "CLAIMED")
     finally:
         s.close()
 
@@ -157,7 +156,7 @@ def test_optimistic_row_version_mismatch(pg_engine):
         p = store.record_pending(s, order_id=o.id, object_key=_key(o.id))
         s.commit()
         with pytest.raises(store.PendingConcurrencyError):
-            store.mark_claimed(s, p, expected_row_version=99)
+            store.transition(s, p, "CLAIMED", expected_row_version=99)
         assert p.state == "READY"  # 전이 없음
     finally:
         s.close()
@@ -169,7 +168,7 @@ def test_quarantine_preserves_row(pg_engine):
     try:
         o = _make_order(s)
         p = store.record_pending(s, order_id=o.id, object_key=_key(o.id))
-        store.quarantine(s, p)
+        store.transition(s, p, "QUARANTINED")
         s.commit()
         assert p.state == "QUARANTINED"
         assert s.get(DrawingWizardPending, p.id) is not None
@@ -178,45 +177,7 @@ def test_quarantine_preserves_row(pg_engine):
 
 
 # --------------------------------------------------------------------------- #
-# 3. collection ETag
-# --------------------------------------------------------------------------- #
-def test_collection_etag_changes_on_mutation(pg_engine):
-    """빈 order 는 sentinel, record·전이마다 ETag 가 바뀐다."""
-    s = _session(pg_engine)
-    try:
-        o = _make_order(s)
-        assert store.collection_etag(s, o.id) == "empty"
-        p = store.record_pending(s, order_id=o.id, object_key=_key(o.id))
-        s.commit()
-        e1 = store.collection_etag(s, o.id)
-        assert e1 != "empty"
-        store.mark_claimed(s, p)
-        s.commit()
-        assert store.collection_etag(s, o.id) != e1
-    finally:
-        s.close()
-
-
-def test_list_pending_excludes_deleted(pg_engine):
-    """list_pending 기본은 DELETED terminal 제외, include_terminal=True 면 포함."""
-    s = _session(pg_engine)
-    try:
-        o = _make_order(s)
-        p1 = store.record_pending(s, order_id=o.id, object_key=_key(o.id))
-        p2 = store.record_pending(s, order_id=o.id, object_key=_key(o.id))
-        store.mark_delete_pending(s, p2)
-        store.mark_deleted(s, p2)
-        s.commit()
-        active = store.list_pending(s, o.id)
-        assert [p.id for p in active] == [p1.id]
-        allrows = store.list_pending(s, o.id, include_terminal=True)
-        assert {p.id for p in allrows} == {p1.id, p2.id}
-    finally:
-        s.close()
-
-
-# --------------------------------------------------------------------------- #
-# 4. outbox WIZARD_PENDING FK
+# 3. outbox WIZARD_PENDING FK
 # --------------------------------------------------------------------------- #
 def test_outbox_orphan_wizard_pending_rejected(pg_engine):
     """WIZARD_PENDING outbox 는 존재하지 않는 pending 부모를 orphan 으로 거부한다."""
@@ -231,7 +192,7 @@ def test_outbox_orphan_wizard_pending_rejected(pg_engine):
 
 
 # --------------------------------------------------------------------------- #
-# 5. WIZ-DELETE-01 구현 가능성(선행 충족)
+# 4. WIZ-DELETE-01 구현 가능성(선행 충족)
 # --------------------------------------------------------------------------- #
 def test_wiz_delete_flow_on_this_schema(pg_engine):
     """WIZ-DELETE-01 이 이 스키마/서비스 위에 구현 가능함을 증명한다.

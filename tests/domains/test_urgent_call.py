@@ -282,20 +282,19 @@ def test_send_is_atomic_no_partial_on_sidefx_failure(client, db, monkeypatch):
 # --------------------------------------------------------------------------- #
 def test_target_list_unrelated_reader_200(client, db):
     """target list 도 order read scope 만 요구 → 무관 VIEWER 도 200 (P1-25)."""
-    order = _mk_order(manager_name="담당자")
+    _mk_order(manager_name="담당자")
     caller = _mk_user("uc_tl_reader", "무관뷰어", role="VIEWER", team="PRODUCTION")
-    oid = order.id
     _login(client, caller)
     resp = client.get("/erp/api/urgent-targets")
     assert resp.status_code == 200
 
 
 def test_target_list_excludes_inactive_and_self(client, db):
-    order = _mk_order(manager_name="담당자")
+    _mk_order(manager_name="담당자")
     caller = _mk_user("uc_tls_caller", "부르는이", role="ADMIN")
     active = _mk_user("uc_tls_active", "활성동료", role="STAFF", team="CS")
     _mk_user("uc_tls_inactive", "비활성동료", role="STAFF", is_active=False)
-    oid, caller_id, active_id = order.id, caller.id, active.id
+    caller_id, active_id = caller.id, active.id
     _login(client, caller)
     resp = client.get("/erp/api/urgent-targets")
     assert resp.status_code == 200

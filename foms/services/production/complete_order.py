@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import copy
 import datetime
-from typing import Any, Callable, Iterable, Optional
+from typing import Any, Callable, Optional
 
 from flask import jsonify
 from sqlalchemy.orm.attributes import flag_modified

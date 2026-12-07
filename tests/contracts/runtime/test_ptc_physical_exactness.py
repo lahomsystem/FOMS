@@ -23,7 +23,6 @@ _PTC_ROOT_ALLOWLIST: frozenset[str] = frozenset(
         # 2026-11-30 걷어내기 3차: `.cursor` 는 훅 · 규칙 삭제와 스킬 이사로 추적 파일이 없어졌다.
         ".github",
         ".vscode",
-        "Add In Program",
         "data",
         "docs",
         "foms",
@@ -60,6 +59,9 @@ _PTC_ROOT_ALLOWLIST: frozenset[str] = frozenset(
         "railway-cron.toml",
         "railway-domain-sidefx.toml",
         "requirements.txt",
+        # 코드 정리 1단계(2026-12-06): 개발 도구 목록과 ruff 설정
+        "requirements-dev.txt",
+        "ruff.toml",
         "run.py",
         "start.sh",
         "wdcalculator_db.py",
@@ -109,8 +111,6 @@ _PTC_FOMS_SERVICES_COMMON_ALLOWLIST: frozenset[str] = frozenset(
         "erp_shell_http.py",
         # HB-S2a: 프래그먼트 버전 키 + 그림자 관측(렌더 전 304 의 선행 검증)
         "fragment_revalidation.py",
-        # 하트비트 1단계(2026-10-05): 렌더 전 304 버전 키 공용 재료 + 그림자 관측
-        "fragment_prerender.py",
         "geocode_config.py",
         "html_whitespace.py",
         # PERF P3-6: jsonb 투영 공용 조각(네이버 처리 목록·정산 모집단이 같이 쓴다)

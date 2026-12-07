@@ -17,11 +17,9 @@ import json
 import re
 import shutil
 import subprocess
-from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
-from flask import template_rendered
 
 from db import db_session
 from foms.services.brain.browse import CHECKS, SORTS
@@ -29,6 +27,7 @@ from foms.services.brain.constants import BRANDS, CONFIDENCES, GRADES, LAYERS, O
 from foms.services.brain.display import display_table
 from foms.services.graft_flags import FLAGS
 from tests.support.brain_screen_support import world
+from tests.support.template_rendered_recorder import rendered as _rendered
 
 ROOT = Path(__file__).resolve().parents[2]
 VIEW = ROOT / "static/js/brain/ds/ds-search-view.js"
@@ -57,20 +56,6 @@ def _client(app, user_id):
 def _switch(monkeypatch, short, cohort="all"):
     monkeypatch.setenv(f"{FLAGS[short]}_ENABLED", "1")
     monkeypatch.setenv(f"{FLAGS[short]}_COHORT", str(cohort))
-
-
-@contextmanager
-def _rendered(app):
-    names: list[str] = []
-
-    def record(sender, template, context, **extra):
-        names.append(template.name)
-
-    template_rendered.connect(record, app)
-    try:
-        yield names
-    finally:
-        template_rendered.disconnect(record, app)
 
 
 def _get(app, client, path):

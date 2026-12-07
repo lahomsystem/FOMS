@@ -14,16 +14,16 @@ from types import SimpleNamespace
 
 import pytest
 from bs4 import BeautifulSoup
-from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
 import foms.api.drawing.erp_orders_drawing as drawing_routes
-from db import db_session, engine
+from db import db_session
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.production.part_steps_sync import part_steps_after, plan_part_step_changes
 from models import Order, OrderEvent, ProductionPartMark, ProductionRun, User
 from tests.support.drawing_fix_transfer_seed import acked_idents
 from tests.support.production_steps_read import steps_read
+from tests.support.query_count import count_queries as _count
 
 ONE = "/api/production/part-marks"
 BULK = "/api/production/part-marks/basic"
@@ -428,18 +428,6 @@ def test_control_sheet_step_buttons_unchanged(client, url, n, team, role):
 # --------------------------------------------------------------------------- #
 # 칸이 바뀌는 쓰기의 쿼리 수(안 바뀌는 쓰기는 test_production_part_marks_api.py 의 기존 상한 그대로)
 # --------------------------------------------------------------------------- #
-def _count(fn):
-    seen = {"n": 0}
-
-    def _before(conn, cursor, statement, params, context, executemany):
-        seen["n"] += 1
-
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        result = fn()
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
-    return result, seen["n"]
 
 
 #: 실측(2026-11-13, SQLite 레인): 칸을 켜는 한 장 쓰기 = 15 — 안 바뀌는 쓰기 6 + 동기화 9(주문 다시 잠금 · 공정 이벤트 ·

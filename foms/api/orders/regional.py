@@ -36,7 +36,6 @@ from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate
 from foms.services.orders.order_field_change_writer import ledger_text, record_field_changes
 from foms.services.orders.structured_diff import CONTENT_MODIFIED_MARK
 from foms.services.orders.regional_checklist import (
-    REGIONAL_CHECKLIST_EVENT,
     mark_checklist_flag,
 )
 from foms.services.orders.revision import RevisionError, execute_order_mutation
@@ -133,10 +132,6 @@ def _order_or_404(db: Session, order_id: Any) -> Tuple[Optional[Order], Optional
     if not order or (not is_regional and not is_self):
         return None, (jsonify({"success": False, "message": "유효하지 않은 주문입니다."}), 404)
     return order, None
-
-
-def _order_type_label(order: Order) -> str:
-    return "자가실측" if getattr(order, "is_self_measurement", False) else "지방 주문"
 
 
 def update_regional_status_response():

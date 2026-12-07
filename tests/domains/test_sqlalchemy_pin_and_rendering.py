@@ -42,10 +42,3 @@ def test_json_column_paths_render_as_arrow_operators_on_pg17() -> None:
     sql = str(Order.structured_data["a"]["b"].as_string().compile(dialect=_pg17()))
     assert "->" in sql and "->>" in sql, sql
     assert "[" not in sql, sql
-
-
-def test_designer_jsonb_variant_paths_render_as_arrow_operators_on_pg17() -> None:
-    from foms.persistence.designer.models import DesignerAIRun
-
-    sql = str(DesignerAIRun.input_json["a"].as_string().compile(dialect=_pg17()))
-    assert "->>" in sql and "[" not in sql, sql

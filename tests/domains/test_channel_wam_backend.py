@@ -1,6 +1,9 @@
 from db import db_session
 from models import Order, OrderAttachment
-from foms.services.channel_security import generate_wam_session_token, generate_wam_short_link_token
+from tests.support.wam_tokens import (
+    make_session_token,
+    make_short_link_token,
+)
 
 
 def _create_order(**overrides):
@@ -38,7 +41,7 @@ def test_wam_api_missing_token_returns_retired_json(client):
 def test_wam_api_session_cookie_still_returns_retired_json(client, app):
     with app.app_context():
         order = _create_order()
-        token = generate_wam_session_token("wam_viewer", order.id)
+        token = make_session_token("wam_viewer", order.id)
 
     client.set_cookie("wam_session", token, path="/channel/wam")
     response = client.get("/channel/wam/api/bootstrap")
@@ -70,7 +73,7 @@ def test_wam_attachment_routes_are_retired_before_storage_access(client, app):
 def test_short_link_keeps_existing_channel_messages_working(client, app):
     with app.app_context():
         order = _create_order()
-        token = generate_wam_short_link_token(order.id)
+        token = make_short_link_token(order.id)
 
     response = client.get(f"/w/{token}", follow_redirects=False)
 
@@ -82,7 +85,7 @@ def test_short_link_keeps_existing_channel_messages_working(client, app):
 def test_bound_short_link_no_longer_requires_wam_manager_binding(client, app):
     with app.app_context():
         order = _create_order()
-        token = generate_wam_short_link_token(order.id, manager_id="unknown-manager")
+        token = make_short_link_token(order.id, manager_id="unknown-manager")
 
     response = client.get(f"/w/{token}", follow_redirects=False)
 

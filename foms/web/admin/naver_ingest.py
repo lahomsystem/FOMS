@@ -1424,21 +1424,6 @@ def _link_rows(db, *, status: Optional[str], page: int,
             order.id: order
             for order in db.query(Order).filter(Order.id.in_(order_ids)).all()
         }
-    # 같은 네이버 주문번호로 함께 묶일 미생성 건수(사람이 버튼 누르기 전에 알아야 한다).
-    pending_group_counts: dict[str, int] = {}
-    order_nos = [link.external_order_no for link in links
-                 if link.external_order_no and not link.order_id]
-    if order_nos:
-        from sqlalchemy import func as _func
-        rows_group = (
-            db.query(ExternalOrderLink.external_order_no, _func.count(ExternalOrderLink.id))
-            .filter(ExternalOrderLink.channel == "NAVER",
-                    ExternalOrderLink.external_order_no.in_(order_nos),  # perf-ok: 페이지 주문번호 batch
-                    ExternalOrderLink.order_id.is_(None))
-            .group_by(ExternalOrderLink.external_order_no)
-            .all()
-        )
-        pending_group_counts = {no: int(cnt) for no, cnt in rows_group}
 
     members: dict[str, list[dict]] = {}
     order_of_key: list[str] = []
@@ -1667,7 +1652,6 @@ def _triage_pane(db, link: ExternalOrderLink, *,
     from foms.services.integrations.naver_commerce.mapping import (
         build_payment_info,
         extract_claim,
-        extract_place_status,
         extract_shipping_memo,
         unwrap_detail,
     )

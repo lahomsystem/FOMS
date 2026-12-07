@@ -67,34 +67,6 @@ class _FakeOrderAssignment(_FakeModel, table_name="order_assignments"):
     user_id = _FakeColumn("order_assignments", "user_id")
 
 
-class _ScalarResult:
-    def __init__(self, value):
-        self._value = value
-
-    def scalar(self):
-        return self._value
-
-
-class _FakeDDLDb:
-    def __init__(self, *, dialect_name: str, constraint_def=None):
-        self._bind = SimpleNamespace(dialect=SimpleNamespace(name=dialect_name))
-        self.constraint_def = constraint_def
-        self.executed_sql: list[str] = []
-        self.commit_calls = 0
-
-    def get_bind(self):
-        return self._bind
-
-    def execute(self, statement):
-        self.executed_sql.append(str(statement))
-        if len(self.executed_sql) == 1:
-            return _ScalarResult(self.constraint_def)
-        return _ScalarResult(None)
-
-    def commit(self):
-        self.commit_calls += 1
-
-
 class _FakeQuery:
     def __init__(self, target, counts, room_ids, state_ids):
         self.target = target
@@ -425,40 +397,3 @@ def test_anonymized_deactivated_username_respects_length_cap():
 
     assert result.startswith("deleted_12_")
     assert len(result) == user_deletion._DEACTIVATED_USERNAME_MAX_LENGTH
-
-
-def test_ensure_order_attachment_user_fk_set_null_returns_false_outside_postgres():
-    db = _FakeDDLDb(dialect_name="sqlite")
-
-    changed = user_deletion.ensure_order_attachment_user_fk_set_null(db)
-
-    assert changed is False
-    assert db.executed_sql == []
-    assert db.commit_calls == 0
-
-
-def test_ensure_order_attachment_user_fk_set_null_skips_when_constraint_already_normalized():
-    db = _FakeDDLDb(
-        dialect_name="postgresql",
-        constraint_def="FOREIGN KEY (user_id) REFERENCES users(id) on delete set null",
-    )
-
-    changed = user_deletion.ensure_order_attachment_user_fk_set_null(db)
-
-    assert changed is False
-    assert len(db.executed_sql) == 1
-    assert "pg_get_constraintdef" in db.executed_sql[0]
-    assert db.commit_calls == 0
-
-
-def test_ensure_order_attachment_user_fk_set_null_repairs_constraint_when_needed():
-    db = _FakeDDLDb(dialect_name="postgresql", constraint_def=None)
-
-    changed = user_deletion.ensure_order_attachment_user_fk_set_null(db)
-
-    assert changed is True
-    assert len(db.executed_sql) == 3
-    assert "pg_get_constraintdef" in db.executed_sql[0]
-    assert "DROP CONSTRAINT IF EXISTS order_attachments_user_id_fkey" in db.executed_sql[1]
-    assert "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL" in db.executed_sql[2]
-    assert db.commit_calls == 1

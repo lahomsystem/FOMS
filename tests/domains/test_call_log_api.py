@@ -8,31 +8,12 @@
 import re
 from pathlib import Path
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, OrderEvent, User
+from models import Order, OrderEvent
+from tests.support.session_login import login_kw as _login
 
 ROOT = Path(__file__).resolve().parents[2]
-
-
-def _login(client, *, username, role, team):
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username}-name",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    uid = user.id
-    with client.session_transaction() as sess:
-        sess["user_id"] = uid
-        sess["username"] = username
-        sess["role"] = role
-    return uid
 
 
 def _create_order(*, status="RECEIVED", structured_data=None):

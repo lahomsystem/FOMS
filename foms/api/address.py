@@ -6,30 +6,17 @@ Wave 8 (W8-B5): legacy `apps.api.address` direct-import bridge removed; use this
 from __future__ import annotations
 
 import logging
-import re
 
 import requests
 from flask import Blueprint, jsonify, request
 
 from foms.web.auth import login_required
-from foms.services.common.address_query import query_variants, strip_detail
+from foms.services.common.address_query import query_variants
 from foms.services.common.geocode_config import kakao_rest_headers
 
 logger = logging.getLogger(__name__)
 
 address_bp = Blueprint("address", __name__, url_prefix="/api/address")
-
-
-def _strip_detail(q: str) -> str:
-    """검색어에서 동호수·상세주소 노이즈를 제거하고 핵심 부분만 반환.
-
-    전처리 정본은 :mod:`foms.services.common.address_query` (GEO-QUERY-01) — 지오코딩
-    워커와 **같은** 규칙을 쓰기 위한 얇은 위임이다. 여기에 규칙을 다시 쓰지 말 것.
-
-    :param q: 원본 검색어.
-    :return: 상세주소가 제거된 검색어.
-    """
-    return strip_detail(q)
 
 
 def _query_variants(q: str) -> list[str]:

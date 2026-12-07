@@ -17,7 +17,6 @@ __all__ = [
     "drawing_thumb_enabled",
     "pick_row_thumbnail_url",
     "resolve_row_image_list",
-    "resolve_row_thumbnail_url",
 ]
 
 _IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp")
@@ -154,29 +153,6 @@ def pick_row_thumbnail_url(image_files: list[dict[str, str]]) -> str | None:
         return None
     first = image_files[0]
     return first.get("thumb_url") or first.get("view_url") or None
-
-
-def resolve_row_thumbnail_url(
-    order_id: int,
-    drawing_files: list[Any],
-    db: Any,
-    *,
-    mobile_v2_active: bool = False,
-) -> str | None:
-    """Resolve a view URL for the first image drawing file on a workbench row.
-
-    Args:
-        order_id: Order primary key.
-        drawing_files: ``drawing_current_files`` entries from structured_data.
-        db: SQLAlchemy session for optional ``OrderAttachment.thumbnail_key`` lookup.
-        mobile_v2_active: ERP mobile v2 cohort active for current user.
-
-    Returns:
-        View URL string, or None when thumbnails are disabled or no image exists.
-    """
-    return pick_row_thumbnail_url(
-        resolve_row_image_list(order_id, drawing_files, db, mobile_v2_active=mobile_v2_active)
-    )
 
 
 def build_stray_drawing_files(db: Any, order: Any, structured_data: Any, user: Any) -> list[dict[str, Any]]:

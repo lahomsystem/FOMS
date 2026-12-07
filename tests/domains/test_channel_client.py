@@ -15,32 +15,6 @@ class _FakeResponse:
         return self._data
 
 
-def test_format_order_message_uses_mobile_erp_detail_link(monkeypatch):
-    monkeypatch.setattr(channel_client, "FOMS_BASE_URL", "https://example.com")
-
-    message = channel_client.format_order_message(
-        customer_name="테스터",
-        status="MEASURE",
-        address="서울",
-        order_id=2762,
-    )
-
-    assert "https://example.com/erp/orders/2762/mobile" in message
-
-
-def test_format_order_message_keeps_legacy_fallback_for_bad_order_id(monkeypatch):
-    monkeypatch.setattr(channel_client, "FOMS_BASE_URL", "https://example.com")
-
-    message = channel_client.format_order_message(
-        customer_name="테스터",
-        status="MEASURE",
-        address="서울",
-        order_id="bad-id",
-    )
-
-    assert "https://example.com/erp/orders/bad-id" in message
-
-
 def test_build_channel_bot_name_uses_login_display_name() -> None:
     assert channel_client.build_channel_bot_name("강민경") == "FOMS강민경"
 

@@ -118,7 +118,7 @@ def _as_deeplink(order_id: Any) -> str:
 def _cs_quest_missing_teams(sd: dict) -> Optional[list]:
     """CS quest 가 있고 미승인이면 남은 팀 목록, 아니면 None.
 
-    CS quest 자체가 없는 주문은 게이트하지 않는다 — 라우트(cs/complete ``_cs_quest_block``)
+    CS quest 자체가 없는 주문은 게이트하지 않는다 — 라우트(cs/complete)
     가 lock-out 방지로 통과시키는 길과 같아야 한다.
     """
     quests = sd.get("quests")

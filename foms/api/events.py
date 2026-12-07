@@ -512,7 +512,6 @@ def api_my_change_events():
             order_info = orders_map.get(r.order_id, {'customer_name': f'주문 #{r.order_id}', 'order_id': r.order_id})
 
             event_label = translate_event_type_to_korean(r.event_type)
-            action_label = payload.get('action', event_label)
             target = payload.get('target', '')
             before = payload.get('before', '')
             after = payload.get('after', '')

@@ -4,7 +4,6 @@ import requests
 import threading
 import time
 from collections import OrderedDict
-from datetime import datetime
 
 from foms.services.common.address_ai_ops_loader import (
     FOMSAddressLearningSystem,
@@ -17,7 +16,6 @@ from foms.services.common.geocode_config import (
     kakao_rest_headers,
     MAX_LAT,
     MAX_LNG,
-    MAX_RETRIES,
     MIN_LAT,
     MIN_LNG,
 )
@@ -358,7 +356,7 @@ class FOMSAddressConverter:
                 )
                 self._cache_set(cache_key, result[0], result[1], result[2], result[3])
                 return result
-        except Exception as e:
+        except Exception:
             pass  # failopen: intentional: 주소 학습 캐시 매칭 실패 시 폴백 경로로 계속
         
         # 2단계: 상세주소 분리 (동/호수 등 제거 → 핵심 주소만)
@@ -368,7 +366,7 @@ class FOMSAddressConverter:
         try:
             processed_address = self.advanced_processor.process_address(address)
             processed_stripped = self._strip_detail_for_geocoding(processed_address)
-        except Exception as e:
+        except Exception:
             processed_address = address
             processed_stripped = stripped_address
         
@@ -458,39 +456,6 @@ class FOMSAddressConverter:
         print(f"[CONVERTER] 모든 변환 시도 실패 (kind={failure_kind})")
         self._cache_set(cache_key, None, None, final_status, None, failure_kind)
         return None, None, final_status, None, failure_kind
-    
-    def add_learning_data(self, original_address, corrected_address, lat, lng):
-        """학습 데이터 추가"""
-        self.learning_system.add_correction(original_address, corrected_address, lat, lng)
-        self.clear_geocode_cache()
-    
-    def get_address_suggestions(self, address):
-        """주소 교정 제안"""
-        suggestions = []
-        
-        # 학습 시스템 제안
-        learned_suggestion = self.learning_system.suggest_correction(address)
-        if learned_suggestion:
-            suggestions.append({
-                'address': learned_suggestion['suggested_address'],
-                'source': 'learning_system',
-                'confidence': learned_suggestion['confidence']
-            })
-        
-        # 고급 처리기 제안
-        processor_suggestions = self.advanced_processor.suggest_corrections(address)
-        for suggestion in processor_suggestions:
-            suggestions.append({
-                'address': suggestion,
-                'source': 'advanced_processor',
-                'confidence': 0.8
-            })
-        
-        return suggestions
-    
-    def validate_address(self, address):
-        """주소 유효성 검증"""
-        return self.advanced_processor.validate_address_structure(address)
     
     def convert_addresses_batch(self, addresses):
         """여러 주소를 일괄 변환"""

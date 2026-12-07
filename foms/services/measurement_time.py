@@ -33,10 +33,6 @@ AM_MINUTES = 9 * 60
 PM_MINUTES = 13 * 60
 EVENING_MINUTES = 18 * 60
 
-# 시각 미상 주문의 정렬 버킷(항상 마지막).
-_UNKNOWN_BUCKET = 1
-_KNOWN_BUCKET = 0
-
 _AM_MARKERS = ('오전', '새벽', '아침')
 _PM_MARKERS = ('오후', '낮')
 _EVENING_MARKERS = ('저녁', '밤')
@@ -121,66 +117,6 @@ def parse_measurement_time_minutes(value: Any) -> int | None:
             return EVENING_MINUTES
         return PM_MINUTES
     return None
-
-
-def format_minutes_hm(minutes: int | None) -> str | None:
-    """분 정수 → 'HH:MM'. None 이면 None (카운트다운 위젯 계약 형식)."""
-    if minutes is None:
-        return None
-    if minutes < 0 or minutes >= 24 * 60:
-        return None
-    return f"{minutes // 60:02d}:{minutes % 60:02d}"
-
-
-def measurement_time_text(order: Any) -> str | None:
-    """주문의 실측 시각 원문 — `structured_data` 우선, flat 컬럼 폴백.
-
-    flat 컬럼(`Order.measurement_time`)은 ERP 주문에서 비어 있고, 표시 계보
-    (`erp_display.apply_erp_display_fields_to_orders`)가 같은 요청 안에서 ORM
-    인스턴스에 structured_data 값을 덮어쓰기도 한다. 어느 쪽 경로로 들어와도
-    같은 값이 나오도록 여기서 순서를 고정한다.
-
-    Args:
-        order: Order ORM 인스턴스(또는 같은 속성을 가진 객체).
-
-    Returns:
-        공백 제거한 시각 원문 또는 None.
-    """
-    sd = getattr(order, 'structured_data', None)
-    if isinstance(sd, dict):
-        schedule = sd.get('schedule')
-        if isinstance(schedule, dict):
-            measurement = schedule.get('measurement')
-            if isinstance(measurement, dict):
-                raw = measurement.get('time')
-                if isinstance(raw, str) and raw.strip():
-                    return raw.strip()
-    column = getattr(order, 'measurement_time', None)
-    if isinstance(column, str) and column.strip():
-        return column.strip()
-    return None
-
-
-def measurement_time_minutes_of(order: Any) -> int | None:
-    """주문 → 방문시각 분 정수(원문 SSOT 경유). 판정 불가면 None."""
-    return parse_measurement_time_minutes(measurement_time_text(order))
-
-
-def measurement_time_sort_key(order: Any) -> tuple[int, int, int]:
-    """방문 순서 정렬 키 `(버킷, 분, id)` — 시각 미상은 항상 뒤로.
-
-    Args:
-        order: Order ORM 인스턴스.
-
-    Returns:
-        `sorted(key=...)`에 바로 쓰는 튜플. 같은 시각이면 id 오름차순으로 결정론.
-    """
-    order_id = getattr(order, 'id', 0) or 0
-    minutes = measurement_time_minutes_of(order)
-    if minutes is None:
-        return (_UNKNOWN_BUCKET, 0, order_id)
-    return (_KNOWN_BUCKET, minutes, order_id)
-
 
 
 # ── 모바일 '오늘 체크리스트' 묶음 안 정렬 키 ─────────────────────────────────────

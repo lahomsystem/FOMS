@@ -16,8 +16,8 @@
 Railway 프로젝트 이름만 **FOMS**(운영)인지 매번 눈으로 확인한다.
 
 - [x] **① 계정 2개 — 2026-08-25 완료.** 운영에 `naver_ingest_bot`(id 61) ·
-      `naver_unassigned`(id 62) 생성. `python scripts/maintenance/create_naver_ingest_accounts.py`
-      를 `DATABASE_URL=<운영 DATABASE_PUBLIC_URL>` 로 1회(여러 번 돌려도 안전).
+      `naver_unassigned`(id 62) 생성. 옛 스크립트 `create_naver_ingest_accounts.py`(지웠음, 2026-12-06 — git 기록에 남아 있음)
+      를 `DATABASE_URL=<운영 DATABASE_PUBLIC_URL>` 로 1회 돌렸다.
       ⚠️ **이 단계를 건너뛴 채 수집·화면만 켜면** 담당자가 워크벤치에서 `주문 만들기` 를
       누르는 순간 `수집 actor 계정이 없다: naver_ingest_bot (T0 선행 작업)` 로 막힌다 —
       수집·목록은 멀쩡해서 켜는 시점에는 드러나지 않는다(2026-08-25 운영 실사고).
@@ -146,11 +146,7 @@ Railway → 해당 프로젝트 → **worker** 서비스 → **Variables** 탭 �
 수집 주문은 사람이 아직 안 정해졌으므로 **보류함 계정**이 임시 주인이 된다.
 
 - 스테이징(FOMS-DEV): **이미 만들어져 있다** — `naver_ingest_bot`(id 62), `naver_unassigned`(id 63).
-- 운영(FOMS): **아직 없다.** 운영에 넣기로 결정하면 그때 아래 명령을 운영 DB 를 향해 1회 실행한다(여러 번 돌려도 안전).
-
-```bash
-python scripts/maintenance/create_naver_ingest_accounts.py
-```
+- 운영(FOMS): **아직 없다.** 운영에 넣기로 결정하면 그때 옛 스크립트 `create_naver_ingest_accounts.py` 를 git 기록에서 꺼내 운영 DB 를 향해 1회 실행한다(지웠음, 2026-12-06 — 여러 번 돌려도 안전했다).
 
 두 계정 다 사람이 로그인할 수 없게 난수 비밀번호로 잠겨 있다.
 

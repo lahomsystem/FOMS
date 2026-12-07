@@ -64,12 +64,18 @@ if config.config_file_name is not None:
 sys.path.insert(0, os.path.realpath(os.path.join(os.path.dirname(__file__), '..')))
 from db import Base
 from models import Order, User, AccessLog, SecurityLog, OrderDraft
-# Designer AX models must be imported so Alembic sees their tables
-import foms.persistence.designer.models  # noqa: F401
 from foms.services.db_url_resolver import sqlalchemy_url
 target_metadata = Base.metadata
 
 _POSTGRES_ALEMBIC_LOCK_ID = 782364901234567890
+
+
+def _include_name(name, type_, parent_names):
+    # 브레인 디자이너 코드는 2026-12 에 뺐지만 표와 자료는 남겼다. 모델이 없다고
+    # autogenerate 가 designer_ 표를 '지울 표'로 내놓지 않게 견주기에서 뺀다.
+    if type_ == "table" and name and name.startswith("designer_"):
+        return False
+    return True
 
 def _get_database_url() -> str:
     # env 우선, 없으면 alembic.ini 값을 사용. Railway 'postgres://' 표기도 정본 드라이버 URL 로.
@@ -100,6 +106,7 @@ def run_migrations_offline() -> None:
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
+        include_name=_include_name,
     )
 
     with context.begin_transaction():
@@ -142,7 +149,9 @@ def run_migrations_online() -> None:
 
         try:
             context.configure(
-                connection=connection, target_metadata=target_metadata
+                connection=connection,
+                target_metadata=target_metadata,
+                include_name=_include_name,
             )
 
             with context.begin_transaction():

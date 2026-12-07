@@ -33,7 +33,7 @@ from foms.services.orders import as_drawing_notify
 from foms.services.production import defect_board
 from foms.services.sales_commission.links import REL_CREATOR, REL_MANAGER_PRIMARY, REL_ORDERER, clear_snapshot_cache
 from foms.services.sales_commission.settings import load_settings, save_freelancer
-from models import Notification, NotificationUserState, Order, OrderFreelancerLink, PartnerOrg, User
+from models import Notification, NotificationUserState, Order, OrderFreelancerLink, PartnerOrg
 from tests.domains.test_as_drawing_round import _order as _as_order
 from tests.domains.test_as_drawing_round import _put, _sheet_png, _start, storage  # noqa: F401 - storage 는 fixture
 from tests.domains.test_drawing_collab_fixes import _login, _make_order, _make_user

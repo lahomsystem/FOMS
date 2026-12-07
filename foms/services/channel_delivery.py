@@ -16,34 +16,12 @@ from sqlalchemy import func
 from models import ChannelDeliveryLog, ChannelInboundEventLog
 
 __all__ = [
-    "mark_delivery_status",
     "get_delivery_metrics",
     "get_queue_backlog",
     "check_legacy_only_success_after_cutover",
 ]
 
 logger = logging.getLogger(__name__)
-
-
-def mark_delivery_status(
-    db,
-    delivery_id: int,
-    status: str,
-    error_msg: str | None = None,
-    message_id: str | None = None,
-) -> None:
-    """Update a historical ChannelDeliveryLog row (admin/legacy drain only)."""
-    log = db.query(ChannelDeliveryLog).filter(ChannelDeliveryLog.id == delivery_id).first()
-    if not log:
-        return
-    log.status = status
-    log.updated_at = datetime.datetime.now()
-    if error_msg:
-        log.last_error = error_msg
-    if message_id:
-        log.message_id = message_id
-        log.sent_at = log.updated_at
-    db.add(log)
 
 
 def get_delivery_metrics(db) -> Dict[str, Any]:

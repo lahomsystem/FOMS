@@ -1,0 +1,19 @@
+# 코드 정리용 ruff 설정 (설계서 docs/specs/2026-12-06-code-cleanup_SPEC.md 4절 1단계).
+# 죽은 코드 세 가지만 본다: 안 쓰는 import(F401) · 안 쓰는 변수(F841) · 같은 이름 두 번 정의(F811).
+# 글 모양(줄 길이 · 따옴표)은 건드리지 않는다 — `ruff format` 은 쓰지 않는다.
+target-version = "py312"
+
+# 코드가 아니거나 제품 밖 묶음은 검사에서 뺀다.
+extend-exclude = [
+    "docs",
+    "backups",
+]
+
+[lint]
+select = ["F401", "F841", "F811"]
+
+[lint.per-file-ignores]
+# 시험은 fixture 를 import 해서 같은 이름의 인자로 받는다 — 재정의 경고가 전부 틀린 경고다.
+"tests/**" = ["F811"]
+# 루트의 migrations/(alembic 판)는 손대지 않기로 했으므로 경고도 내지 않는다. scripts/migrations 는 해당 없음.
+"migrations/**" = ["F401", "F841", "F811"]

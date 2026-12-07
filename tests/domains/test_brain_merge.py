@@ -135,7 +135,7 @@ def test_a_names_only_merge_card_never_leaks_to_the_names_bin_or_the_cs_manager(
 
 
 def test_the_owner_card_shows_lines_meaning_and_hides_merge_keys(world):
-    card = make_card(db_session)
+    make_card(db_session)
     later = propose_update(db_session, key=KEEP, base_version=1, after={"name": "합성 문 높이 고침"}, reason=REASON,
                            proposer=Proposer.user(world["admin"].id), now=LATER, known="")
     db_session.commit()

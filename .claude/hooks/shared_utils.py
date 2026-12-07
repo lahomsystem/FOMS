@@ -15,7 +15,6 @@ if _TOOLS_HARNESS not in sys.path:
 from hook_log_utils import (  # noqa: E402  # type: ignore[import-not-found]
     HOOK_LOG_MAX_LINES,
     append_with_rotation,
-    is_within_tree,
 )
 
 

@@ -1,6 +1,6 @@
 """ERP 출고 대시보드 (ERP-SLIM-7; canonical, SFC-B11B). /erp/shipment."""
 import time
-from flask import Blueprint, abort, make_response, render_template, request, redirect, url_for, g
+from flask import Blueprint, abort, make_response, render_template, request, url_for, g
 from db import get_db
 from models import Order
 from foms.web.auth import login_required
@@ -429,14 +429,12 @@ def erp_shipment_dashboard():
     current_user = getattr(g, 'current_user', None)
     today_kst = get_today_kst()
     today_date = today_kst.strftime('%Y-%m-%d')
-    today_dt = today_kst
     # Batch 3: request.args 파싱·range/single-day 파생·is_construction/mine_only는
     # parse_shipment_dashboard_filters로 분리(동작 보존). 아래는 다운스트림 호환 로컬 바인딩.
     _sf = parse_shipment_dashboard_filters(request, current_user, today_kst)
     search_q = _sf.search_q
     date_from = _sf.date_from
     date_to = _sf.date_to
-    req_date = _sf.req_date
     is_construction = _sf.is_construction
     mine_only = _sf.mine_only
     use_range = _sf.use_range
@@ -465,7 +463,7 @@ def erp_shipment_dashboard():
     if phone_mine_list:
         date_from, date_to = panel_range_start, panel_range_end
         use_range, use_single_day = True, False
-        selected_date = req_date = today_date
+        selected_date = today_date
 
     partner_org = partner_filter_value(request)
     base_query = db.query(Order).filter(Order.active_filter(), partner_order_clause(partner_org))
@@ -488,7 +486,6 @@ def erp_shipment_dashboard():
         picked = _pick_shipment_search_focus_date(scoped_for_search, today_kst)
         if picked:
             selected_date = picked
-            req_date = picked
             search_auto_date_applied = True
 
     from models import OrderScheduleDate
@@ -637,7 +634,6 @@ def erp_shipment_dashboard():
                 selected_date = min(future_or_today)
             else:
                 selected_date = max(past)
-            req_date = selected_date
 
     _ws_canon = json.dumps(worker_settings, sort_keys=True, ensure_ascii=False, default=str)
     _worker_settings_fp = hashlib.sha256(_ws_canon.encode("utf-8")).hexdigest()[:20]

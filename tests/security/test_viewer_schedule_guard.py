@@ -26,6 +26,7 @@ from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture �
     _user,
     world,
 )
+from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 
 #: 우리 직원 팀 전부(+ 별칭 · 옛 이름 · 팀 없음) — VIEWER 표의 행.
 _ALL_TEAMS = ("CS", "SALES", "ACCOUNTING", "MEASURE", "SHIPMENT", "DRAWING", "PRODUCTION", "CONSTRUCTION", None)
@@ -39,18 +40,6 @@ def guard(request, app):
     prev = app.config.get("AUTH_POLICY_ENABLED", sentinel)
     app.config["AUTH_POLICY_ENABLED"] = request.param
     yield request.param
-    if prev is sentinel:
-        app.config.pop("AUTH_POLICY_ENABLED", None)
-    else:
-        app.config["AUTH_POLICY_ENABLED"] = prev
-
-
-@pytest.fixture
-def policy_on(app):
-    sentinel = object()
-    prev = app.config.get("AUTH_POLICY_ENABLED", sentinel)
-    app.config["AUTH_POLICY_ENABLED"] = True
-    yield
     if prev is sentinel:
         app.config.pop("AUTH_POLICY_ENABLED", None)
     else:

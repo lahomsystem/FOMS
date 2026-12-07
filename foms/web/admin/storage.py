@@ -16,7 +16,7 @@ from sqlalchemy import or_, func, String
 from sqlalchemy.orm import Session
 from db import get_db
 from models import Order, OrderEvent
-from foms.web.auth import login_required, role_required, log_access, get_user_by_id
+from foms.web.auth import login_required, log_access, get_user_by_id
 from foms.services.audit_message_display import describe_order_action
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.orders.status_constants import CABINET_STATUS, STATUS

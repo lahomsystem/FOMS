@@ -35,11 +35,11 @@ from foms.services.orders.item_construction_view import annotate_split_rows, spl
 from foms.services.orders.team_labels import TEAM_LABELS
 # namespace surface 계약(pin): 라우트 본문 미사용이어도 erp_display 재export 유지
 from foms.services.erp_display import (
-    _ensure_dict,
-    _erp_get_stage,
-    _erp_has_media,
-    _erp_alerts,
-    self_measurement_four_checks_done,
+    _ensure_dict,  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
+    _erp_get_stage,  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
+    _erp_has_media,  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
+    _erp_alerts,  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
+    self_measurement_four_checks_done,  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
 )
 from foms.services.construction_dashboard_filters import parse_construction_dashboard_filters
 from foms.services.construction_dashboard_display import (

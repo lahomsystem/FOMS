@@ -15,11 +15,10 @@ from __future__ import annotations
 import datetime
 import json
 import re
-from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
-from flask import g, render_template, template_rendered
+from flask import g, render_template
 from jinja2 import ChoiceLoader, DictLoader
 
 import foms.web.brain as brain_web
@@ -28,6 +27,7 @@ from foms.services.brain.constants import AI_EXPIRE_DAYS
 from foms.services.graft_flags import FLAGS
 from tests.support.brain_screen_support import TODAY, world
 from tests.support.brain_support import NOW
+from tests.support.template_rendered_recorder import rendered as _rendered
 
 VIEWS = ("inbox", "recheck", "releases")
 BIN_NAV = ["names", "content", "decide", "mark", "calc", "rules", "later"]
@@ -58,20 +58,6 @@ def _client(app, user_id):
 def _switch(monkeypatch, short, cohort="all"):
     monkeypatch.setenv(f"{FLAGS[short]}_ENABLED", "1")
     monkeypatch.setenv(f"{FLAGS[short]}_COHORT", str(cohort))
-
-
-@contextmanager
-def _rendered(app):
-    names: list[str] = []
-
-    def record(sender, template, context, **extra):
-        names.append(template.name)
-
-    template_rendered.connect(record, app)
-    try:
-        yield names
-    finally:
-        template_rendered.disconnect(record, app)
 
 
 def _get(app, client, path):

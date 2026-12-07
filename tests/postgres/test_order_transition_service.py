@@ -149,7 +149,6 @@ def test_pg_transition_rolls_back_atomically(pg_engine):
         actor = _make_actor(s)
         order = _make_order(s)
         oid = order.id
-        et = "STAGE_NOTIFICATION"
         result = transition_order(
             s, command_id="REQUEST_MEASUREMENT", order_id=oid,
             actor_user_id=actor.id, expected_from="RECEIVED", target_value="MEASURE",

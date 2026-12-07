@@ -44,12 +44,11 @@ os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 _db_url = os.environ.get("DATABASE_URL", "").strip()
 assert_not_postgresql(_db_url, context="pytest session (tests/conftest.py)")
 os.environ["SECRET_KEY"] = "test-secret-key"
-os.environ["DESIGNER_AI_FAKE"] = "1"
 
 from sqlalchemy import text
 
 from app import app as flask_app
-from db import init_db, db_session, Base, engine
+from db import db_session, Base, engine
 from models import (
     AUTH_RATE_KEY_STATE_SEED_SQL,
     CHANNEL_CREATE_FLAG_SEED_SQL,
@@ -58,9 +57,6 @@ from models import (
     SECURITY_SIGNING_STATE_SEED_SQL,
     User,
 )
-
-# Ensure designer models are registered in Base
-import foms.persistence.designer.models  # noqa: F401
 
 
 # --- CI-SHARD-01: CI 본 스위트를 파일 단위로 N 조각 나눠 동시에 돈다 -----------------

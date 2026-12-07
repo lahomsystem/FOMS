@@ -41,7 +41,7 @@ from __future__ import annotations
 import io
 import re
 import uuid
-from typing import Any, Callable, NamedTuple
+from typing import Any, NamedTuple
 
 from flask import Flask, Request, g, jsonify, request
 from werkzeug.exceptions import RequestEntityTooLarge

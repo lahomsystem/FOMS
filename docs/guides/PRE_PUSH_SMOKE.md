@@ -44,7 +44,7 @@ git add tests/visual/baseline/win32/*.png
 | 검사 | 스크립트 | 의미 |
 |------|----------|------|
 | win32 vs CSS 소스 | `python scripts/ops/visual_baseline_stale.py --check-win32-vs-sources` | visual 소스(`static/css/`, `static/js/`, `templates/`) 최신 커밋이 win32 PNG 커밋보다 **새로우면** stale — CSS만 바꾸고 PNG를 안 갱신한 경우를 잡음 |
-| linux vs win32 (CI seed) | `python scripts/ops/visual_erp_linux_stale.py` | win32 ERP PNG를 커밋한 뒤 linux가 뒤처지면 CI seed 단계 실행 |
+| linux vs win32 (CI seed) | `visual_erp_linux_stale.py` (지웠음, 2026-12-06 — git 기록에 남아 있음) | win32 ERP PNG를 커밋한 뒤 linux가 뒤처지면 CI seed 단계 실행 |
 | pre-push 게이트 | `pre_push_smoke.ps1` (기본) | visual 경로 변경 시 **`test_p1_mockup_*` 구조 테스트**로 게이트 (PNG `-Visual` 필수 아님) |
 
 ## 언제 실행하나

@@ -13,7 +13,6 @@ from foms.services.erp_template_filters import (
     lahom_deposit_gold,
     meas_daypart,
     payment_confirmed_bool,
-    queue_card_schedule_filter,
     register_erp_template_filters,
     schedule_datetime_display,
     spec_w300_filter,

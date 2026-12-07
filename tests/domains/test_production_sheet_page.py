@@ -10,13 +10,13 @@ import datetime
 import re
 from pathlib import Path
 
-from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
-from db import db_session, engine
+from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.production_sheet_view import _format_at_kst, _prod_sheet_drawing_files
 from models import Order, OrderEvent, ProductionRun, User
+from tests.support.query_count import count_queries as _count_queries
 
 ROOT = Path(__file__).resolve().parents[2]
 SHEET_URL = "/erp/production/sheet/{id}"
@@ -80,18 +80,6 @@ def _seed_order(*, with_run: bool = True) -> Order:
     return order
 
 
-def _count_queries(fn):
-    counter = {"n": 0}
-
-    def _before(conn, cursor, statement, params, context, executemany):
-        counter["n"] += 1
-
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        result = fn()
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
-    return result, counter["n"]
 
 
 def test_생산팀은_전체_화면_시트에서_도면_연락처_공정_단추를_본다(client) -> None:

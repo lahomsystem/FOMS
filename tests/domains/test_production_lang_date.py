@@ -16,7 +16,6 @@ import json
 import re
 
 import pytest
-from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from foms.services.datetime_kst import get_today_kst

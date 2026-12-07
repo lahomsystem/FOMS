@@ -40,7 +40,6 @@ from foms.services.security.ops_approval import (  # noqa: E402
 )
 from foms.services.security.ops_approval_manifest import (  # noqa: E402
     load_operations_manifest,
-    OpsManifestError,
 )
 
 

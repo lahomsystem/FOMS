@@ -21,23 +21,11 @@ from foms.services.sales_commission.settings import (
 )
 from models import SecurityLog, SystemSetting, User
 from tests.domains.test_auth_finance import _login, _make_user
+from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 
 API = "/api/admin/sales-freelancers"
 PAGE = "/admin/sales-freelancers"
 _RATE = {"effective_month": "2030-01", "lahom_bp": 111, "haud_bp": 222, "personal_bp": 333}
-
-
-@pytest.fixture
-def policy_on(app):
-    """정책 가드(ADMIN_OPS manifest)를 켠 채로 본다."""
-    sentinel = object()
-    prev = app.config.get("AUTH_POLICY_ENABLED", sentinel)
-    app.config["AUTH_POLICY_ENABLED"] = True
-    yield
-    if prev is sentinel:
-        app.config.pop("AUTH_POLICY_ENABLED", None)
-    else:
-        app.config["AUTH_POLICY_ENABLED"] = prev
 
 
 def _payload(**kw):

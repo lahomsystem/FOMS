@@ -14,14 +14,11 @@ from foms.services.orders.erp_policy_constants import (
     STAGE_NAME_TO_CODE,
     STAGE_SQL_FILTER_MAP,
     STAGES_REQUIRING_TEAM,
-    _POLICY_PATH,
-    _QUEST_TEMPLATES_PATH,
-    _TEMPLATES_PATH,
+    _POLICY_PATH,  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
+    _QUEST_TEMPLATES_PATH,  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
+    _TEMPLATES_PATH,  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
 )
 from foms.services.orders.erp_policy_data_access import (
-    _CACHE,
-    _get_mtime,
-    _safe_read_json,
     get_policy,
     get_quest_templates,
     get_stage,
@@ -45,12 +42,8 @@ from foms.services.orders.erp_policy_quests import (
 )
 from foms.services.orders.erp_policy_tasks import (
     AutoTaskSpec,
-    _business_days_until,
-    _parse_date,
-    _resolve_due_date,
     build_auto_tasks,
     build_stage_template_tasks,
-    get_required_task_keys_for_stage,
 )
 
 __all__ = [
@@ -67,7 +60,6 @@ __all__ = [
     "AutoTaskSpec",
     "build_auto_tasks",
     "build_stage_template_tasks",
-    "get_required_task_keys_for_stage",
     "get_quest_templates",
     "get_quest_template_for_stage",
     "get_required_approval_teams_for_stage",

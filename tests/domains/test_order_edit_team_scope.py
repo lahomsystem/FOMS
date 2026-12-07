@@ -13,6 +13,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, User
+from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 
 _GUARDED = [
     ("PUT", "/api/orders/{oid}/structured", {"structured_data": {}}),
@@ -46,18 +47,6 @@ _ALLOWED = [
     ("STAFF", "ACCOUNTING"),
     ("STAFF", "MEASURE"),
 ]
-
-
-@pytest.fixture
-def policy_on(app):
-    sentinel = object()
-    prev = app.config.get("AUTH_POLICY_ENABLED", sentinel)
-    app.config["AUTH_POLICY_ENABLED"] = True
-    yield
-    if prev is sentinel:
-        app.config.pop("AUTH_POLICY_ENABLED", None)
-    else:
-        app.config["AUTH_POLICY_ENABLED"] = prev
 
 
 _seq = 0

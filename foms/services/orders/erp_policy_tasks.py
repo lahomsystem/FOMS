@@ -280,26 +280,6 @@ def build_stage_template_tasks(sd: Dict[str, Any], now: Optional[datetime.dateti
     return out
 
 
-def get_required_task_keys_for_stage(stage: Optional[str]) -> List[str]:
-    """주어진 단계의 필수 Task 템플릿 key 목록을 반환한다."""
-    if not stage:
-        return []
-
-    template = get_task_templates()
-    stages = (template.get("stages") or {}) if isinstance(template.get("stages"), dict) else {}
-    items = stages.get(stage) or []
-    if not isinstance(items, list):
-        return []
-
-    keys = []
-    for item in items:
-        if isinstance(item, dict):
-            key = (item.get("key") or "").strip()
-            if key:
-                keys.append(key)
-    return keys
-
-
 __all__ = [
     "AutoTaskSpec",
     "_business_days_until",
@@ -307,5 +287,4 @@ __all__ = [
     "_resolve_due_date",
     "build_auto_tasks",
     "build_stage_template_tasks",
-    "get_required_task_keys_for_stage",
 ]

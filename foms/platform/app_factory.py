@@ -255,6 +255,11 @@ def build_app(*, socketio_available: bool) -> AppFactoryResult:
     # 터치(5분마다 세션 쓰기 → 쿠키 재발급)가 대신 유지한다.
     app.config["SESSION_REFRESH_EACH_REQUEST"] = False
 
+    # 주문 저장 덮어쓰기 막기 스위치(기본 꺼짐). 이은 주소: PUT /api/orders/<id>/structured.
+    app.config["REV_IF_MATCH_ENFORCED"] = (
+        os.environ.get("REV_IF_MATCH_ENFORCED", "").strip().lower() in ("1", "true", "yes", "on")
+    )
+
     trust_proxy = os.environ.get("TRUST_PROXY", "").lower() in ("1", "true", "yes")
     if trust_proxy or is_production:
         apply_proxy_fix(app)

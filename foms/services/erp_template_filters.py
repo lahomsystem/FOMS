@@ -19,9 +19,6 @@ from foms.services.production.factory_chip import factory_chips, factory_line_ch
 from foms.services.shipment.packing_entry import packing_prod_entry
 from foms.services.shipment.packing_factory import packing_glance
 from foms.services.measurement_time import (
-    MEAS_AM_END_HOUR,
-    MEAS_AM_START_HOUR,
-    MEAS_HOUR_RE,
     measurement_glance_time_key,
 )
 

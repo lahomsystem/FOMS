@@ -1,6 +1,6 @@
 """W3-2: 생산 대시보드 단계 필터 flat 컬럼(erp_stage_code) 전환 계약 가드.
 
-build_production_orders_query / production_stage_bucket_expr가 JSONB path cast 대신
+build_production_orders_query가 JSONB path cast 대신
 flat 컬럼 ``Order.erp_stage_code``(index=True)로 단계를 필터/버킷한다. erp_stage_code는
 workflow.stage 원문값(JSON 따옴표 없음)이므로 IN 목록에도 따옴표가 붙지 않아야 한다.
 
@@ -19,9 +19,6 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.production_read_model import (
     build_production_orders_query,
-    empty_production_step_stats,
-    fill_production_step_counts,
-    production_stage_bucket_expr,
 )
 from models import Order, ProductionRun, User
 
@@ -113,25 +110,3 @@ def test_f_stage_branch_filters(app):
         assert ids_for("제작대기") == {confirm_id, gcc_id, prod_norun_id}
         assert ids_for("제작중") == {prod_run_id, prod_kr_run_id}
         assert ids_for("제작완료") == {cons_id, cons_kr_id}
-
-
-def test_stage_bucket_expr_labels(app):
-    """production_stage_bucket_expr GROUP BY 카운트가 f_stage 와 같은 규칙(run 축)을 쓴다."""
-    with app.app_context():
-        user = _make_user("prod_stage_bucket")
-        _seed(1, "CONFIRM")
-        _seed(2, "고객컨펌")            # 제작대기
-        _seed(3, "PRODUCTION")          # run 없음 → 제작대기 (총 3)
-        _seed(4, "PRODUCTION", run=True)  # 제작중 (총 1)
-        _seed(5, "CONSTRUCTION")
-        _seed(6, "시공")                # 제작완료 (총 2)
-
-        _q = build_production_orders_query(
-            db_session, user, f_stage="", f_q="", erp_mine_only=False
-        )
-        step_stats = empty_production_step_stats()
-        fill_production_step_counts(_q, production_stage_bucket_expr(), step_stats)
-
-        assert step_stats["제작대기"]["count"] == 3
-        assert step_stats["제작중"]["count"] == 1
-        assert step_stats["제작완료"]["count"] == 2

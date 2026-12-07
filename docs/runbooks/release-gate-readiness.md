@@ -81,13 +81,14 @@ enforcement flag 는 **안전 기본(opt-in)** 상태에서만 배포 게이트�
 
 - **`WRITE_GUARD_ENABLED`** (WRITE-GUARD-01): 미설정 시 기본 `not TESTING` = 프로덕션 ON(secure
   default). 게이트는 well-formed 만 확인. OFF 로 낮추지 않는다.
-- **`REV_IF_MATCH_ENFORCED`** (REV-99): **안전 기본 OFF**. 모든 order/JSONB writer 가
-  version bump + If-Match/idempotency 를 경유하고(REV-99 writer inventory 무경유 0),
-  모든 client 가 If-Match 를 전송하기 시작한 **이후에만** ON 으로 전환한다. writer/consumer
-  마이그레이션 완료 전 ON 전환은 라이브 mutation 을 대량 428 로 파손시킨다.
+- **`REV_IF_MATCH_ENFORCED`** (REV-99): **기본 꺼짐**. 2026-12-06 부터 "이은 주소부터 켠다"로 바꿨다
+  (설계서 `docs/specs/2026-12-06-order-save-conflict-guard_SPEC.md`). 지금 이 스위치를 읽는 주소는
+  `PUT /api/orders/<id>/structured`(주문 편집 저장) 하나뿐이고, 워커 · 웹훅 · 다른 고치기 주소는
+  켜도 달라지지 않는다. 환경 값은 web 서비스에만 넣는다(1 · true · yes · on).
 
-cutover 절차: (1) writer/consumer 마이그레이션 배포·검증 → (2) client If-Match 전송 확인 →
-(3) `REV_IF_MATCH_ENFORCED=1` 을 별도 배포로 전환 → (4) 428 발생률/에러 envelope 모니터.
+켜는 순서: (1) 꺼진 채 배포 → (2) 로그의 `[IF-MATCH-MISSING]`(번호 없이 온 저장)이 하루 넘게 0 인지
+확인 → (3) `REV_IF_MATCH_ENFORCED=1` 을 넣고 web 을 다시 띄움 → (4) 428 · 409 가 얼마나 나는지 지켜봄.
+주소를 더 이을 때는 그 주소를 쓰는 화면이 번호를 보내는지부터 확인한다.
 문제 시 flag 를 OFF 로 되돌린다(코드 롤백 불필요). 단 **보안 취약 경로 재활성화 rollback 금지**.
 
 ## 7. 경계 / 금지

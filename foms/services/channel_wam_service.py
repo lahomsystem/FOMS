@@ -23,8 +23,6 @@ __all__ = [
     "build_wam_page",
     "build_wam_bootstrap",
     "build_legacy_wam_context",
-    "build_legacy_summary",
-    "build_legacy_attachments",
 ]
 
 
@@ -560,79 +558,3 @@ def build_legacy_wam_context(context: WamRequestContext) -> dict[str, Any] | Non
         "attachments": attachments,
         "flags": flags,
     }
-
-
-def build_legacy_summary(page_vm: WamPageVM) -> dict[str, Any]:
-    """Project a WAM page view-model into the legacy summary contract."""
-    header = page_vm.header
-    return {
-        "order_id": page_vm.order_id,
-        "customer_name": header.get("customer_name"),
-        "phone": next(
-            (
-                row.get("value")
-                for section in page_vm.primary_sections
-                if section.key == "customer"
-                for row in section.payload.get("rows", [])
-                if row.get("label") == "연락처"
-            ),
-            "-",
-        ),
-        "address": next(
-            (
-                item.get("value")
-                for item in page_vm.summary_strip.get("items", [])
-                if item.get("key") == "address"
-            ),
-            "-",
-        ),
-        "status_kr": header.get("status_label"),
-        "product": next(
-            (item.get("title") for item in page_vm.get_section("items").payload.get("items", [])[:1]),
-            "-",
-        ) if page_vm.get_section("items") else "-",
-        "measurement_date": next(
-            (
-                item.get("value")
-                for item in page_vm.summary_strip.get("items", [])
-                if item.get("key") == "measurement_date"
-            ),
-            "-",
-        ),
-        "construction_date": next(
-            (
-                item.get("value")
-                for item in page_vm.summary_strip.get("items", [])
-                if item.get("key") == "construction_date"
-            ),
-            "-",
-        ),
-        "manager_name": next(
-            (
-                row.get("value")
-                for section in page_vm.primary_sections
-                if section.key == "customer"
-                for row in section.payload.get("rows", [])
-                if row.get("label") == "담당 매니저"
-            ),
-            "-",
-        ),
-    }
-
-
-def build_legacy_attachments(page_vm: WamPageVM) -> list[dict[str, Any]]:
-    """Project attachment items from the WAM page view-model into the legacy schema."""
-    attachments_section = page_vm.get_section("attachments")
-    if not attachments_section:
-        return []
-
-    return [
-        {
-            "id": item.get("id"),
-            "name": item.get("name"),
-            "type": item.get("file_type"),
-            "url": item.get("open_url"),
-            "category": item.get("category"),
-        }
-        for item in attachments_section.payload.get("items") or []
-    ]

@@ -15,12 +15,12 @@ import re
 from itertools import count
 from pathlib import Path
 
-from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
-from db import db_session, engine
+from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from models import Order, User
+from tests.support.query_count import count_queries as _count
 
 ROOT = Path(__file__).resolve().parents[2]
 HOME = "/erp/production/home"
@@ -138,18 +138,6 @@ def test_상차_작은_글은_한_줄_아래_줄_키는_날짜_칸_안에서() -
     assert ".fph-sd__ld { display: block; white-space: normal; word-break: keep-all; }" in css  # 시공 · 취소가 붙으면 ' · ' 에서만 꺾임
 
 
-def _count(fn):
-    seen = {"n": 0}
-
-    def _before(conn, cursor, statement, params, context, executemany):
-        seen["n"] += 1
-
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        result = fn()
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
-    return result, seen["n"]
 
 
 def test_상차를_떼어_적어도_쿼리_수는_그대로(client) -> None:

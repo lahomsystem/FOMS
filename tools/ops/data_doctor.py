@@ -37,7 +37,7 @@ import argparse
 import json
 import sys
 from datetime import datetime, timezone
-from typing import Any, Iterable
+from typing import Any
 
 try:
     import psycopg

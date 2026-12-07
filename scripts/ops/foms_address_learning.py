@@ -10,7 +10,6 @@ import os
 import re
 from datetime import datetime, timedelta
 from difflib import SequenceMatcher
-from collections import defaultdict
 try:
     import Levenshtein
 except ImportError:

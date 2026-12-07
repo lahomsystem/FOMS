@@ -121,8 +121,11 @@ def test_switches_off_render_exactly_like_today(world, monkeypatch):
     finally:
         monkeypatch.setattr(app.jinja_env, "loader", original)
         app.jinja_env.cache.clear()
+    # 날씨 그림의 '지금' 선은 그리는 시각을 따라 0.1 씩 움직인다 — 두 번 그리는 사이에 넘어가면
+    # 스위치와 상관없이 글자가 달라지므로 그 가로 좌표만 지우고 견준다.
+    clock = re.compile(r'(x1|x2|cx)="\d+\.\d"')
     for key in ("pc", "shell", "queue", "sheet"):
-        assert now[key] == before[key], key
+        assert clock.sub(r'=""', now[key]) == clock.sub(r'=""', before[key]), key
         assert "graft" not in now[key], key
 
 
@@ -466,11 +469,3 @@ def test_chip_never_widens_its_column_or_breaks_the_stage_badge():
         slots = re.findall(r'<span class="foms-graft-chip-slot"><a class="foms-graft-chip" data-graft-slot="\{\{ o.id \}\}" '
                            r'data-graft-cell="(pc|tablet)" hidden></a></span>', source)
         assert slots and len(slots) == source.count("data-graft-slot="), name
-
-
-def test_prerender_key_varies_with_every_switch_the_cells_read():
-    """생산 대시보드 조각은 미리 그려 저장한다 — 빈 자리가 읽는 전역 스위치(칸 셋 → 할 일 → 새 화면 사슬)를 저장 열쇠가 다
-    알아야 켜고 끌 때 옛 조각이 나가지 않는다(11-14 smoke — 폰 칸 스위치가 열쇠 밖이었다)."""
-    from foms.services.common import fragment_prerender as fp
-    for short in ("cell_pc", "cell_tablet", "cell_mobile", "actions", "brain_ui"):
-        assert f"{FLAGS[short]}_ENABLED" in fp.SHELL_ENV, short

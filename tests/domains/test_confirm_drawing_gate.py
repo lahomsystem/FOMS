@@ -305,7 +305,6 @@ _MAIN_RAW_WRITER_FILES = {
     "foms/services/orders/hold_axis_release.py",
     "foms/services/orders/order_create.py",
     "foms/services/orders/order_transition_service.py",
-    "foms/services/orders/repair_order_state_axes.py",
     "foms/services/orders/stage_override.py",
     "foms/services/orders/trash_mirror.py",
     "foms/web/orders/listing.py",

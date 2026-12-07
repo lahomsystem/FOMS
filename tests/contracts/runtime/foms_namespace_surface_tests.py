@@ -19,8 +19,6 @@ PAC-B1+: ``test_pac_b1_*`` — post-audit correction gates per
 (chat blueprint url_for ban, ``partials/http_errors`` ban, ``templates/partials/shared/*.html`` exact allowlist).
 """
 
-import importlib
-import importlib.util
 import inspect
 import re
 from pathlib import Path
@@ -31,7 +29,6 @@ import db as legacy_db
 import models as legacy_models
 
 import foms.services.db_url_resolver as namespaced_db_url_resolver
-import foms.services.db_indexes as namespaced_db_indexes
 import foms.services.as_content_safety as namespaced_as_content_safety
 import foms.services.channel_dispatch as namespaced_channel_dispatch
 import foms.services.channel_delivery as namespaced_channel_delivery
@@ -233,7 +230,6 @@ def test_namespaced_user_deletion_shim_preserves_canonical_contract() -> None:
         "deactivate_user_preserving_audit",
         "detach_user_references_for_deactivate",
         "detach_user_references_for_delete",
-        "ensure_order_attachment_user_fk_set_null",
     ]
 
     assert namespaced_user_deletion.__all__ == expected_public_names
@@ -247,26 +243,6 @@ def test_auth_uses_canonical_user_deletion_import() -> None:
         auth.detach_user_references_for_delete
         is namespaced_user_deletion.detach_user_references_for_delete
     )
-
-
-def test_attachments_api_uses_canonical_user_deletion_import() -> None:
-    """Attachment API should bind the canonical attachment FK repair helper."""
-    from foms.api import attachments
-
-    assert (
-        attachments.ensure_order_attachment_user_fk_set_null
-        is namespaced_user_deletion.ensure_order_attachment_user_fk_set_null
-    )
-
-
-def test_namespaced_db_indexes_shim_preserves_canonical_contract() -> None:
-    """The legacy services path should re-export the canonical DB index helpers."""
-    expected_public_names = [
-        "apply_phase2_indexes",
-        "ensure_erp_date_columns",
-    ]
-
-    assert namespaced_db_indexes.__all__ == expected_public_names
 
 
 def test_namespaced_app_init_shim_preserves_canonical_contract() -> None:
@@ -298,10 +274,8 @@ def test_app_exposes_public_bootstrap_helper_contract() -> None:
 def test_app_init_canonical_module_uses_canonical_persistence_imports() -> None:
     """Canonical app init should bind persistence helpers from the namespace package."""
     module_source = inspect.getsource(namespaced_app_init)
-    backfill_source = inspect.getsource(namespaced_app_init._backfill_erp_flat_columns)
 
     assert "from foms.persistence.main.db import get_db, init_db" in module_source
-    assert "from foms.persistence.main.models import Order" in backfill_source
 
 
 def test_app_init_carries_no_admin_bootstrap_wiring() -> None:
@@ -354,7 +328,6 @@ def test_namespaced_order_date_sync_event_shim_preserves_canonical_contract() ->
     """The legacy services path should re-export the canonical order date sync event stub."""
     expected_public_names = [
         "sync_order_dates",
-        "register_order_date_sync_listener",
     ]
 
     assert namespaced_order_date_sync_event.__all__ == expected_public_names
@@ -371,20 +344,6 @@ def test_app_init_uses_canonical_order_date_sync_lazy_import() -> None:
 def test_order_date_sync_event_uses_canonical_order_date_sync_import() -> None:
     """Legacy order date sync event stub should bind the canonical sync helper."""
     assert namespaced_order_date_sync_event.sync_order_dates is namespaced_order_date_sync.sync_order_dates
-
-
-def test_order_date_sync_event_canonical_module_uses_canonical_persistence_import() -> None:
-    """Canonical order date sync event stub should bind persistence imports from the namespace package."""
-    module_source = inspect.getsource(namespaced_order_date_sync_event)
-
-    assert "from foms.persistence.main.models import Order" in module_source
-
-
-def test_backfill_phase4_dates_uses_canonical_order_date_sync_imports() -> None:
-    """Backfill script should import order date helpers from the canonical namespace."""
-    backfill_source = Path("scripts/maintenance/backfill_phase4_dates.py").read_text(encoding="utf-8")
-    expected_import = "from foms.services.order_date_sync import collect_order_schedule_date_specs, sync_order_dates"
-    assert expected_import in backfill_source
 
 
 def test_namespaced_estimate_service_shim_preserves_canonical_contract() -> None:
@@ -449,7 +408,6 @@ def test_namespaced_channel_identity_shim_preserves_canonical_contract() -> None
     """The legacy services path should re-export the canonical channel identity helpers."""
     expected_public_names = [
         "get_user_by_manager_id",
-        "is_action_allowed_for_manager",
     ]
 
     assert namespaced_channel_identity.__all__ == expected_public_names
@@ -462,12 +420,6 @@ def test_namespaced_channel_security_shim_preserves_canonical_contract() -> None
         "verify_channel_signature",
         "verify_channel_webhook_token",
         "require_channel_signature",
-        "generate_wam_launch_token",
-        "generate_wam_entry_token",
-        "generate_wam_short_link_token",
-        "generate_wam_session_token",
-        "verify_wam_launch_token",
-        "verify_wam_entry_token",
         "verify_wam_short_link_token",
         "verify_wam_session_token",
     ]
@@ -485,9 +437,6 @@ def test_namespaced_channel_client_shim_preserves_canonical_contract() -> None:
         "CHANNEL_GROUP_GENERAL",
         "FOMS_BASE_URL",
         "is_configured",
-        "get_target_group_id",
-        "get_attachment_category_for_status",
-        "format_order_message",
         "build_channel_bot_name",
         "send_group_message",
         "send_user_chat_message",
@@ -507,10 +456,6 @@ def test_namespaced_channel_policy_shim_preserves_canonical_contract() -> None:
         "get_routing_group_id",
         "build_message_template",
         "apply_attachment_policy",
-        "get_policy_version",
-        "resolve_push_policy",
-        "resolve_resend_policy",
-        "resolve_inbound_policy",
     ]
 
     assert namespaced_channel_policy.__all__ == expected_public_names
@@ -530,7 +475,6 @@ def test_namespaced_channel_dispatch_shim_preserves_canonical_contract() -> None
 def test_namespaced_channel_delivery_shim_preserves_canonical_contract() -> None:
     """The legacy services path should re-export the canonical channel delivery helpers."""
     expected_public_names = [
-        "mark_delivery_status",
         "get_delivery_metrics",
         "get_queue_backlog",
         "check_legacy_only_success_after_cutover",
@@ -624,17 +568,6 @@ def test_channel_integration_uses_canonical_channel_client_import() -> None:
     assert channel_integration.is_configured is namespaced_channel_client.is_configured
 
 
-def test_tasks_legacy_push_order_to_channeltalk_drains_without_dispatch() -> None:
-    """Stale auto-push RQ jobs drain safely without reintroducing dispatch_channel_push."""
-    from foms.services.jobs import tasks
-
-    push_source = inspect.getsource(tasks.push_order_to_channeltalk)
-    assert "dispatch_channel_push" not in push_source
-    assert "dispatch_order_event" not in push_source
-    assert "ignored_stale" in push_source
-    assert "from foms.services.channel_delivery import mark_delivery_status" in push_source
-
-
 def test_channel_webhooks_uses_canonical_channel_inbound_lazy_import() -> None:
     """Webhook endpoint should lazy import inbound handlers from the canonical namespace."""
     import foms.api.channel.channel_webhooks as channel_webhooks
@@ -687,10 +620,8 @@ def test_namespaced_jobs_tasks_shim_preserves_canonical_contract() -> None:
         # HEIC-JPEG(2026-11-04): 주문 첨부 아이폰 사진 → JPEG 변환 worker 태스크.
         "convert_heic_attachment",
         "geocode_order_address",
-        "push_order_to_channeltalk",
         "process_channeltalk_inbound",
         "send_push_for_notification_task",
-        "run_notification_escalation_task",
         # NAVER-INGEST-01 §3.1: 수집 실행은 WORKER 의 rq job 이다(web 직접 호출 금지).
         "run_naver_order_sync_task",
         # NAVER-INGEST-BACKFILL: 과거 구간 소급 수집도 같은 이유로 WORKER job 이다.
@@ -917,19 +848,6 @@ def test_order_edit_uses_canonical_jobs_queue_import() -> None:
     assert order_edit.enqueue_geocode_order_address is namespaced_jobs_queue.enqueue_geocode_order_address
 
 
-def test_geocode_backfill_script_uses_canonical_jobs_queue_import() -> None:
-    """Geocode backfill script should resolve the canonical jobs queue module."""
-    path = _REPO_ROOT / "scripts" / "maintenance" / "geocode_backfill.py"
-    spec = importlib.util.spec_from_file_location("geocode_backfill_script", path)
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    module_source = inspect.getsource(module)
-
-    assert "from foms.services.jobs.queue import enqueue_geocode_order_address" in module_source
-    assert 'import_module("foms.services.jobs.queue").get_rq_queue()' in module_source
-
-
 def test_namespaced_channel_wam_attachments_shim_preserves_canonical_contract() -> None:
     """The legacy services path should re-export the canonical WAM attachment helpers."""
     expected_public_names = [
@@ -966,7 +884,6 @@ def test_namespaced_channel_wam_view_models_shim_preserves_canonical_contract() 
     """The legacy services path should re-export the canonical WAM view models."""
     expected_public_names = [
         "WamRequestContext",
-        "WamBadgeVM",
         "WamActionVM",
         "AttachmentItemVM",
         "AttachmentGroupVM",
@@ -989,8 +906,6 @@ def test_namespaced_channel_wam_read_model_shim_preserves_canonical_contract() -
         "WamOrderReadModel",
         "get_order_for_wam",
         "load_wam_order_read_model",
-        "build_order_read_model",
-        "get_recent_events_for_wam",
     ]
 
     assert namespaced_channel_wam_read_model.__all__ == expected_public_names
@@ -1006,8 +921,6 @@ def test_namespaced_channel_wam_service_shim_preserves_canonical_contract() -> N
         "build_wam_page",
         "build_wam_bootstrap",
         "build_legacy_wam_context",
-        "build_legacy_summary",
-        "build_legacy_attachments",
     ]
 
     assert namespaced_channel_wam_service.__all__ == expected_public_names
@@ -1088,9 +1001,6 @@ def test_channel_wam_api_uses_canonical_security_imports() -> None:
     """WAM API should bind WAM token helpers from the canonical namespace."""
     import foms.api.channel.channel_wam as channel_wam_api
 
-    assert channel_wam_api.generate_wam_entry_token is namespaced_channel_security.generate_wam_entry_token
-    assert channel_wam_api.generate_wam_session_token is namespaced_channel_security.generate_wam_session_token
-    assert channel_wam_api.verify_wam_entry_token is namespaced_channel_security.verify_wam_entry_token
     assert channel_wam_api.verify_wam_session_token is namespaced_channel_security.verify_wam_session_token
     assert channel_wam_api.verify_wam_short_link_token is namespaced_channel_security.verify_wam_short_link_token
 
@@ -1417,7 +1327,6 @@ def test_attachments_api_uses_canonical_order_attachment_thumbnail_import() -> N
 def test_namespaced_order_storage_cleanup_shim_preserves_canonical_contract() -> None:
     """The legacy services path should re-export the canonical order storage cleanup helper."""
     expected_public_names = [
-        "delete_storage_files_for_order",
         "storage_targets_for_orders",
         "delete_storage_targets",
     ]
@@ -1456,7 +1365,6 @@ def test_app_and_api_modules_use_canonical_storage_imports() -> None:
 
     module_names = [
         "app",
-        "foms.web.admin.routes",
         "foms.api.attachments",
         "foms.api.channel.channel_integration",
         "foms.api.erp_orders_blueprint",
@@ -1483,7 +1391,7 @@ def test_jobs_tasks_uses_canonical_storage_lazy_import() -> None:
 
 
 # DELETE-TRASH-01: trash 의 web hard-delete(물리 삭제) 경로가 제거되면서 trash.py 는 더 이상
-# delete_storage_files_for_order 를 import 하지 않는다(물리 삭제는 DELETE-RETENTION-01 만 수행).
+# 옛 주문 파일 지우기 함수를 import 하지 않는다(물리 삭제는 DELETE-RETENTION-01 만 수행).
 # 따라서 구 order_trash → 캐노니컬 storage cleanup import 계약 테스트는 폐기한다. namespaced
 # storage cleanup shim 자체의 계약은 test_namespaced_order_storage_cleanup_shim_* 가 계속 고정한다.
 
@@ -1601,8 +1509,6 @@ def test_namespaced_erp_shipment_settings_shim_preserves_canonical_contract() ->
         "SEPARATE_KIND_OUTSOURCE",
         "SEPARATE_INSTALLER_KINDS",
         "normalize_separate_installers",
-        "is_order_assigned_to_user_for_construction",
-        "is_order_mine_for_user",
         "load_erp_shipment_settings",
         "save_erp_shipment_settings",
     ]
@@ -1813,7 +1719,6 @@ def test_namespaced_erp_order_detail_shim_preserves_canonical_contract() -> None
     """The legacy services path should re-export the canonical order detail helpers."""
     expected_public_names = [
         "build_order_detail_payload_map",
-        "attach_order_detail_payloads",
     ]
 
     assert namespaced_erp_order_detail.__all__ == expected_public_names
@@ -2245,11 +2150,9 @@ def test_strict_canonical_src_overlay_directory_removed_sfc_b11d_closeout() -> N
     """SFC-B11D closeout: ambiguous root ``src/`` removed (SF3); prototype sources live under approved non-product home."""
     src_dir = _REPO_ROOT / "src"
     assert not src_dir.exists(), (
-        "root src/ must be removed; non-product TS/RN prototype is under "
-        "Add In Program/WDPlanner/legacy-mobile-prototype/"
+        "root src/ must be removed; the non-product TS/RN prototype was deleted "
+        "together with its old home folder"
     )
-    legacy = _REPO_ROOT / "Add In Program" / "WDPlanner" / "legacy-mobile-prototype"
-    assert legacy.is_dir(), "expected relocated prototype directory to exist"
 
 
 # --- SLG literal-gap closed-set gates (remediation plan §4; freeze SLG-B1) ---

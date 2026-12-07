@@ -519,7 +519,7 @@ def test_locked_row_cannot_be_bulk_selected(client, workbench_on):
 
     body = client.get(TRIAGE_PATH).get_data(as_text=True)
     locked = next(row for row in _rows_html(body) if "잠긴 집" in row)
-    open_row = next(row for row in _rows_html(body) if "열린 집" in row)
+    next(row for row in _rows_html(body) if "열린 집" in row)
 
     assert "wb-row--locked" in locked
     # 체크박스는 줄 링크 밖 형제다(2026-09-30 P1 · N-36) — 줄 상자(체크 label + 링크)에서 잰다.

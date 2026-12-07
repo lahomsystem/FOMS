@@ -40,9 +40,6 @@ from foms.services.orders.stage_override import (
     MAIN_PIPELINE_CODES,
     normalize_main_stage,
 )
-from foms.services.orders.status_constants import (
-    LOGISTICS_STATUS_PRESERVE_WORKFLOW_STAGE,
-)
 
 # --- 축 식별자 ---------------------------------------------------------------
 AXIS_MAIN = "MAIN"
@@ -365,73 +362,6 @@ def is_legacy_display_alias(status: Any) -> bool:
     return str(status or "").strip() in LEGACY_DISPLAY_ALIAS
 
 
-# --- registry canonical target read model(production run / quest / drawing) ---
-def read_current_production_run(order: Any) -> Optional[Dict[str, Any]]:
-    """``production.runs[]``에서 ``current_run_id``가 가리키는 run dict(없으면 None)."""
-    sd = _structured(order)
-    production = sd.get("production")
-    if not isinstance(production, dict):
-        return None
-    runs = production.get("runs")
-    current_id = production.get("current_run_id")
-    if not isinstance(runs, list) or not current_id:
-        return None
-    return next(
-        (r for r in runs if isinstance(r, dict) and r.get("run_id") == current_id),
-        None,
-    )
-
-
-def read_current_quest(order: Any) -> Optional[Dict[str, Any]]:
-    """``quests[]``에서 ``workflow.current_quest_id``가 가리키는 non-terminal quest(없으면 None).
-
-    terminal(SUPERSEDED 등)로 종결된 quest는 current가 아니므로 None을 돌려준다.
-    """
-    sd = _structured(order)
-    quests = sd.get("quests")
-    workflow = sd.get("workflow") if isinstance(sd.get("workflow"), dict) else {}
-    current_id = workflow.get("current_quest_id")
-    if not isinstance(quests, list) or not current_id:
-        return None
-    quest = next(
-        (q for q in quests if isinstance(q, dict) and q.get("quest_id") == current_id),
-        None,
-    )
-    if quest is None:
-        return None
-    transitions = quest.get("transitions")
-    if isinstance(transitions, list) and transitions:
-        last = transitions[-1]
-        if isinstance(last, dict) and str(last.get("to") or "").upper() == "SUPERSEDED":
-            return None
-    return quest
-
-
-def read_drawing_revision_registry(order: Any) -> Dict[str, Any]:
-    """drawing revision registry pointer projection(§2.2.1).
-
-    Returns:
-        canonical pointer ID들(``current_revision_id`` 등)과 현재 revision dict를 담은 dict.
-        drawing 정보가 없으면 모든 pointer가 None.
-    """
-    sd = _structured(order)
-    drawing = sd.get("drawing") if isinstance(sd.get("drawing"), dict) else {}
-    revisions = drawing.get("revisions") if isinstance(drawing.get("revisions"), list) else []
-    current_id = drawing.get("current_revision_id")
-    current = next(
-        (r for r in revisions if isinstance(r, dict) and r.get("revision_id") == current_id),
-        None,
-    )
-    return {
-        "current_revision_id": current_id,
-        "receipt_revision_id": drawing.get("receipt_revision_id"),
-        "customer_confirmed_revision_id": drawing.get("customer_confirmed_revision_id"),
-        "customer_confirmation_quest_id": drawing.get("customer_confirmation_quest_id"),
-        "current_revision_request_id": drawing.get("current_revision_request_id"),
-        "current_revision": current,
-    }
-
-
 __all__ = [
     "AXIS_MAIN",
     "AXIS_LOGISTICS",
@@ -460,7 +390,4 @@ __all__ = [
     "legacy_status_projection",
     "classify_status_to_axes",
     "is_legacy_display_alias",
-    "read_current_production_run",
-    "read_current_quest",
-    "read_drawing_revision_registry",
 ]

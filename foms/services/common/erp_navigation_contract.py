@@ -9,8 +9,6 @@ Do not change values here without a new execution batch + SPEC update.
 
 from __future__ import annotations
 
-from urllib.parse import urlencode
-
 # -----------------------------------------------------------------------------
 # Micro-cache policy (locked: retain read-model slice cache from DMC tranche)
 # -----------------------------------------------------------------------------
@@ -109,25 +107,3 @@ ERP_FRAGMENT_RESPONSE_ACTIVE: str = "1"
 
 # Which shell view mode was honored (fragment | critical | heavy). EPT-B3+.
 ERP_FRAGMENT_VIEW_TIER_HEADER: str = "X-FOMS-ERP-FRAGMENT-TIER"
-
-# -----------------------------------------------------------------------------
-# Browser-side tab cache key (client responsibility; documented contract)
-# -----------------------------------------------------------------------------
-
-
-def normalize_erp_query_for_cache_fingerprint(args) -> str:
-    """Return a stable query string for cache keys (sorted keys, deterministic).
-
-    Args:
-        args: Typically Werkzeug ``request.args`` (supports duplicate keys).
-
-    Returns:
-        Percent-encoded query string without leading ``?``, or empty string.
-    """
-    if not args:
-        return ""
-    try:
-        pairs = sorted(args.items(multi=True))
-    except TypeError:
-        pairs = sorted(args.items())
-    return urlencode(pairs, doseq=True)

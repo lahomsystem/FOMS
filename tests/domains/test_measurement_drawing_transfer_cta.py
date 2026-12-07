@@ -8,18 +8,15 @@ tests/domains/test_measurement_drawing_transfer_button.py 에 있다.
 from __future__ import annotations
 
 import copy
-import re
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import event
 from sqlalchemy.orm.attributes import flag_modified
-from werkzeug.security import generate_password_hash
 
 from db import db_session, engine
 from foms.services.orders.state_axes import read_main_stage
-from models import Order, User
+from models import Order
 CTA_KEYS = {"visible", "enabled", "label", "confirm", "blocked_reason"}
 
 from tests.domains.drawing_transfer_helpers import (

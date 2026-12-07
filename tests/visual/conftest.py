@@ -334,8 +334,6 @@ def _reset_visual_sqlite_file(db_url: str) -> None:
 
     from db import db_session, engine
 
-    import foms.persistence.designer.models  # noqa: F401
-
     db_session.remove()
     engine.dispose()
 

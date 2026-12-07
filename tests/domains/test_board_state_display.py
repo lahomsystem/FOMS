@@ -3,10 +3,9 @@ from __future__ import annotations
 
 import pytest
 from flask import template_rendered
-from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
-from db import db_session, engine
+from db import db_session
 from foms.services import construction_dashboard_display
 from foms.services.erp_display import get_today_kst
 from foms.services.orders import board_state_display
@@ -18,6 +17,7 @@ from foms.services.orders.dashboard_dto import build_orders_row_dtos
 from foms.services.production_dashboard_display import _production_stage_label_from_stage
 from foms.services.production_read_model import _kpi_stage_label_from_erp_stage
 from models import Order, ProductionRun, User
+from tests.support.query_count import count_queries as _count_queries
 
 _KEYS = {"kind", "label", "tone", "title", "link_label", "link_endpoint", "link_params"}
 
@@ -63,18 +63,6 @@ def _mint_run(order_id: int, *, status: str = "IN_PROGRESS", is_current: bool = 
     db_session.commit()
 
 
-def _count_queries(fn):
-    counter = {"n": 0}
-
-    def _before(conn, cursor, statement, params, context, executemany):
-        counter["n"] += 1
-
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        result = fn()
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
-    return result, counter["n"]
 
 
 # ① 단계 표 전수

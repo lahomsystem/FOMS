@@ -33,23 +33,15 @@ if sys.version_info >= (3, 12) and hasattr(_werkzeug_security, '_hash_internal')
     _werkzeug_security._hash_internal = _hash_internal_py312
 
 from foms.platform.app_factory import build_app
-from foms.services.context_processors import register_context_processors
-from foms.services.erp_permissions import can_edit_erp
+from foms.services.context_processors import register_context_processors  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
+from foms.services.erp_permissions import can_edit_erp  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
 from foms.services.erp_policy import (
-    recommend_owner_team,
-    get_required_task_keys_for_stage,
-    STAGE_NAME_TO_CODE,
-    get_quest_templates,
-    get_quest_template_for_stage,
-    get_required_approval_teams_for_stage,
-    get_next_stage_for_completed_quest,
-    get_stage,
-    DEFAULT_OWNER_TEAM_BY_STAGE,
-    can_modify_domain,
-    get_assignee_ids,
+    recommend_owner_team,  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
+    get_stage,  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
+    can_modify_domain,  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
 )
-from foms.services.rate_limit import init_limiter
-from foms.services.storage import get_storage
+from foms.services.rate_limit import init_limiter  # noqa: F401  # 시험이 모듈 속성으로 꺼내 쓴다
+from foms.services.storage import get_storage  # noqa: F401  # 시험이 소스 글과 모듈 속성으로 확인한다
 
 # SocketIO Import (Quest 5)
 _socketio_available: bool = False

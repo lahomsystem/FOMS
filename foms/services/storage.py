@@ -15,7 +15,6 @@ import shutil
 import uuid
 from datetime import datetime
 
-from flask import current_app
 from werkzeug.utils import secure_filename
 from foms.services.error_logging import log_handled_exception
 
@@ -593,10 +592,6 @@ class StorageAdapter:
         if ext in video_exts:
             return "video"
         return "file"
-
-    def _get_file_type(self, filename):
-        """Deprecated: use get_file_type(). Kept for backward compatibility."""
-        return self.get_file_type(filename)
 
     def _get_content_type(self, filename):
         """파일 확장자로 Content-Type 결정"""
