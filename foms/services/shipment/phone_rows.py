@@ -155,6 +155,7 @@ def phone_row(order: Any, *, is_as: bool, as_visit_too: bool, view: Any, ready: 
         'time': time,
         'tone': time_tone(time),
         'product': product_text(items, order),
+        'item_factory': getattr(order, 'shipment_item_factory', None),  # 제품 줄 공장 칩 값(2공장 주문만, 쿼리 0)
         'address': row_address(order),
         'workers': worker_names(order),
         'is_as': is_as,

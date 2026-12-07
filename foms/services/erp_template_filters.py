@@ -15,7 +15,7 @@ from foms.services.orders.partner_push_marks import (
 )
 # 실측 시간 자유 텍스트 판정 경계·정규식 SSOT (동선 정렬 파서와 같은 규약을 써야
 # 오전/오후 판정이 갈리지 않는다). 재노출은 기존 import 경로 호환용.
-from foms.services.production.factory_chip import factory_chips, factory_item_chips, factory_line_chips
+from foms.services.production.factory_chip import factory_chips, factory_item_chips, factory_line_chips, factory_order_chips
 from foms.services.shipment.packing_entry import packing_prod_entry
 from foms.services.shipment.packing_factory import packing_glance
 from foms.services.measurement_time import (
@@ -400,3 +400,4 @@ def register_erp_template_filters(bp):
     bp.add_app_template_filter(factory_line_chips, 'factory_line_chips')
     # 제품 줄 머리 칩 — 그 제품에 묶인 도면의 공장(출고 화면 시안 2). 도면이 안 묶였거나 2공장 장이 없으면 빈 글.
     bp.add_app_template_filter(factory_item_chips, 'factory_item_chips')
+    bp.add_app_template_filter(factory_order_chips, 'factory_order_chips')
