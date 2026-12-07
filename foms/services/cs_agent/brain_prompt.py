@@ -214,7 +214,7 @@ def instructions(brand: str, length: int = LENGTH_DEFAULT, photos: bool = False,
     ``photos`` 면 사진 칸 지시 한 줄(:data:`.brain_photos.PHOTO_RULE` — 패널 '사진 · 그림 읽기'가 '초안에 씀'일 때)을 붙인다."""
     text = INSTRUCTIONS.format(label=ENABLED_BRANDS[brand], length=length_rule(length))
     text = rule_text(text, knowledge)  # 바꿔 묻기 대응 '같은 뜻이면 답하기'(사장님 11-11 — 끄면 그대로)
-    return with_rule(text) if photos else text
+    return with_rule(text, getattr(knowledge, "photo_rule", None)) if photos else text
 
 
 def knowledge_text(knowledge: ApprovedKnowledge) -> str:
