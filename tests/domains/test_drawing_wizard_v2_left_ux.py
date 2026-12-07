@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
 import subprocess
 from pathlib import Path
+from tests.support.node_bin import node_path as _node
 
 ROOT = Path(__file__).resolve().parents[2]
 JS_DIR = ROOT / "static/js/drawing"
@@ -26,12 +26,6 @@ LABELS = ["정면·내부", "정면·도어", "입체·내부", "입체·도어"
 
 def _js(name: str) -> str:
     return (JS_DIR / name).read_text(encoding="utf-8")
-
-
-def _node() -> str:
-    node = shutil.which("node")
-    assert node, "node must be on PATH for JS checks"
-    return node
 
 
 RUNNER = r"""

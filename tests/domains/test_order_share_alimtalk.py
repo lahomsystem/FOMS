@@ -13,14 +13,8 @@ import foms.api.share as share_routes
 from db import db_session
 from foms.services import kakao_alimtalk as ka
 from foms.services import order_share as osvc
-from models import (
-    DomainSideEffectOutbox,
-    Order,
-    OrderEvent,
-    OrderShareToken,
-    SecurityLog,
-    User,
-)
+from models import (DomainSideEffectOutbox, Order, OrderEvent, OrderShareToken,
+                    SecurityLog, User)
 from tests.support.db_fixture import db  # noqa: F401
 
 _SD = {

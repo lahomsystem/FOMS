@@ -22,11 +22,11 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.common import dashboard_cache as dc
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
 from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
 from models import Order, OrderScheduleDate, SystemSetting, User
+from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
 
 ROOT = Path(__file__).resolve().parents[2]
 SEP_JS = ROOT / "static/js/shipment/tablet-ship-assign-sep.js"
@@ -46,14 +46,6 @@ SETTINGS = {
     "separate_installers": [{"name": "가짜부산지사", "kind": "partner"}, {"name": "가짜행거외주", "kind": "outsource"},
                             {"name": "가짜빈외주", "kind": "outsource"}],
 }
-
-
-@pytest.fixture(autouse=True)
-def _reset_cache(monkeypatch):
-    monkeypatch.delenv("REDIS_URL", raising=False)
-    dc.reset_dashboard_cache_runtime_for_tests()
-    yield
-    dc.reset_dashboard_cache_runtime_for_tests()
 
 
 def _d(n: int = 0) -> str:

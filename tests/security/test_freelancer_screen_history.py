@@ -29,8 +29,9 @@ from foms.services.common import dashboard_cache
 from foms.services.sales_commission.links import resync_freelancer_links
 from foms.services.sales_commission.settings import load_settings, save_freelancer
 from models import Order, OrderFreelancerLink
-from tests.domains.test_auth_finance import _login, _make_user
+from tests.domains.test_auth_finance import _make_user
 from tests.support.fragver_fake_redis import FakeRedis
+from tests.support.client_helpers import client_logged_in as _client
 
 MATCH = "가짜이력프리"       # 프리랜서 설정의 맞출 이름(주문 담당 칸과 같으면 저장 훅이 연결)
 USER_NAME = "가짜이력영업"   # 프리랜서 계정 표시 이름 — 이 이름이 담당인 주문은 남의 주문이다
@@ -98,12 +99,6 @@ def world(app):
     _ensure_link(own_id, fl.id)
     other_id = _completed_order(OTHER, manager=USER_NAME)
     return SimpleNamespace(fl=fl, staff=staff, own_id=own_id, other_id=other_id)
-
-
-def _client(app, user):
-    client = app.test_client()
-    _login(client, user)
-    return client
 
 
 def _get(app, user, path: str, *, status: int = 200, headers: dict | None = None) -> str:

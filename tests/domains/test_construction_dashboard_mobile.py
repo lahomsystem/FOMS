@@ -15,26 +15,11 @@ from foms.services.construction_dashboard_display import (
     enrich_construction_mobile_rows,
 )
 from models import Order, OrderAttachment, User
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 
-def _login_as_admin(client):
-    user = User(
-        username="erp_construction_mobile_admin",
-        password=generate_password_hash("admin"),
-        role="ADMIN",
-        team="CONSTRUCTION",
-        name="ERP Construction Mobile Admin",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-
-    return user
+_login_as_admin = partial(login_admin_user, username="erp_construction_mobile_admin", name="ERP Construction Mobile Admin", team="CONSTRUCTION")
 
 
 def _create_construction_order(**kwargs):

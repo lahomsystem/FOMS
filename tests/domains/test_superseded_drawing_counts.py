@@ -12,7 +12,6 @@ raw SQL, 모바일 단건 ``_attachment_count``)은 전체 행을 세서 📎N·
 from __future__ import annotations
 
 from sqlalchemy import event
-from werkzeug.security import generate_password_hash
 
 from db import db_session, engine
 from foms.services import erp_mobile_order_display as mobile
@@ -21,7 +20,9 @@ from foms.services.drawing_confirm_cleanup import (
     superseded_drawing_row_counts,
 )
 from foms.services.orders.dashboard_read_model import compute_orders_attachment_assignee_maps
-from models import Order, OrderAttachment, User
+from models import Order, OrderAttachment
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 
 def _seed(*, old_versions: int = 1) -> tuple[int, dict[str, str]]:
@@ -77,15 +78,7 @@ def _seed_plain() -> int:
     return order.id
 
 
-def _login_admin(client) -> None:
-    user = User(username="r3_count_admin", password=generate_password_hash("pass"), role="ADMIN",
-                team="SALES", name="관리자", is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
+_login_admin = partial(login_admin_user, username="r3_count_admin", name="관리자", team="SALES", password="pass")
 
 
 def _list_count(client, oid: int) -> int:

@@ -9,7 +9,6 @@
 
 import json
 import re
-import shutil
 import subprocess
 from datetime import date
 from pathlib import Path
@@ -20,6 +19,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.api.drawing import wizard as wizard_api
 from models import Order, User
+from tests.support.node_bin import node_path as _node
 
 ROOT = Path(__file__).resolve().parents[2]
 MEMO = ROOT / "static/js/drawing/review-memo.js"
@@ -30,12 +30,6 @@ WIZ = ROOT / "static/js/drawing/wizard.js"
 TPL = ROOT / "templates/drawing/wizard.html"
 CSS = ROOT / "static/css/contexts/drawing/wizard.css"
 _SEQ = [0]
-
-
-def _node():
-    node = shutil.which("node")
-    assert node, "node must be on PATH for JS checks"
-    return node
 
 
 def _run(script, *args):

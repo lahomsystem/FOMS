@@ -26,6 +26,7 @@ from tests.domains.test_brain_ds_inbox_js import NODE, _run, page  # noqa: F401 
 from tests.domains.test_brain_fix_inbox_js import _card
 from tests.support.brain_review_support import review_world
 from tests.support.brain_support import NOW, REASON, agent_judge, values
+from tests.support.client_helpers import client_for_user_id as _client
 
 LATER = NOW + datetime.timedelta(minutes=5)
 SOON = LATER + datetime.timedelta(minutes=1)
@@ -164,11 +165,6 @@ def test_an_edit_changed_again_or_not_mine_blocks_the_whole_undo(world):
 
 
 # ── API ───────────────────────────────────────────────────────────────────
-def _client(app, user_id):
-    client = app.test_client()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user_id
-    return client
 
 
 def test_api_reopens_for_the_decider_and_hides_from_everyone_else(app, world):

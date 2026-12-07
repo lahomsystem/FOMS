@@ -22,6 +22,7 @@ from foms.services.brain.chat_settings import DEFAULTS, FIELDS, STAGES
 from foms.services.brain.display import GRADE_LABELS
 from foms.services.brain.recheck import summary_line
 from tests.support.brain_support import NOW, create, person
+from tests.support.client_helpers import client_for_user_id as _client
 
 HANJA = re.compile("[" + chr(0x3400) + "-" + chr(0x9FFF) + chr(0xF900) + "-" + chr(0xFAFF) + "]")  # 한자(한글은 밖)
 OLD_WORDS = ("제안함", "에이전트", "ADMIN", "MANAGER", "env")
@@ -29,13 +30,6 @@ DECISION_NO = re.compile(r"D\d+")
 #: 사람이 누르는 단추 이름(액션 이름은 저장 값 — 바뀌면 안 된다).
 UI_NAMES = ["propose_edit", "propose_retire", "propose_delete", "item_rollback", "apply", "edit_apply", "reject",
             "bulk_apply", "recheck", "release_rollback"]
-
-
-def _client(app, user_id):
-    client = app.test_client()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user_id
-    return client
 
 
 # ── F1 · F2 서버 글 ─────────────────────────────────────────────────────

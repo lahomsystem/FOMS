@@ -13,10 +13,9 @@ from __future__ import annotations
 
 from urllib.parse import urlparse, parse_qs
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, OrderScheduleDate, User
+from models import Order, OrderScheduleDate
 
 from foms.services.measurement_undated import (
     MEASUREMENT_UNDATED_DISPLAY_CAP,
@@ -27,29 +26,16 @@ from foms.services.measurement_undated import (
     is_measurement_undated,
     resolve_manager_name,
 )
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 UNDATED_API = "/api/erp/measurement/undated"
 
 
 # ---------------------------------------------------------------- 공용 헬퍼
 
-def _login_admin(client):
-    """세션 직접 주입 로그인 (실측 도메인 테스트 공통 관례)."""
-    user = User(
-        username="undated_admin",
-        password=generate_password_hash("admin"),
-        role="ADMIN",
-        team="CS",
-        name="Undated Admin",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
+# 세션 직접 주입 로그인 (실측 도메인 테스트 공통 관례).
+_login_admin = partial(login_admin_user, username="undated_admin", name="Undated Admin")
 
 
 def _mk(**kw) -> Order:

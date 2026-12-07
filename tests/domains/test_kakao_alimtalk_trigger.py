@@ -7,12 +7,13 @@
 import copy
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.api import erp_orders_structured
 from foms.services import kakao_alimtalk
-from models import Order, OrderEvent, User
+from models import Order, OrderEvent
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 _SD = {
     "workflow": {"stage": "RECEIVED"},
@@ -30,22 +31,7 @@ def _sd() -> dict:
     return copy.deepcopy(_SD)
 
 
-def _login_as_admin(client, username: str) -> User:
-    user = User(
-        username=username,
-        password=generate_password_hash("admin"),
-        role="ADMIN",
-        team="CS",
-        name="알림톡 트리거 관리자",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
+_login_as_admin = partial(login_admin_user, name="알림톡 트리거 관리자")
 
 
 def _create_order(structured_data=None) -> Order:

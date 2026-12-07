@@ -8,19 +8,13 @@
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 from pathlib import Path
+from tests.support.node_bin import node_path as _node
 
 ROOT = Path(__file__).resolve().parents[2]
 JS_DIR = ROOT / "static/js/drawing"
 MODULES = ["v2-slots.js", "v2-pack.js", "v2-hero.js", "v2-fill.js", "v2-layout.js", "v2-plan.js"]
-
-
-def _node() -> str:
-    node = shutil.which("node")
-    assert node, "node must be on PATH for JS checks"
-    return node
 
 
 RUNNER = r"""

@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import pytest
-from werkzeug.security import generate_password_hash
 
-from db import db_session
-from models import User
 
 from foms.services.common import dashboard_cache as dc
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 
 @pytest.fixture(autouse=True)
@@ -18,24 +17,7 @@ def _reset_cache_runtime():
     dc.reset_dashboard_cache_runtime_for_tests()
 
 
-def _login_erp_admin(client):
-    user = User(
-        username="dmc_b6_http_admin",
-        password=generate_password_hash("admin"),
-        role="ADMIN",
-        team="CS",
-        name="DMC B6 Admin",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-
-    return user
+_login_erp_admin = partial(login_admin_user, username="dmc_b6_http_admin", name="DMC B6 Admin")
 
 
 def test_erp_dashboard_measurement_shipment_200_without_redis_url(client, monkeypatch):

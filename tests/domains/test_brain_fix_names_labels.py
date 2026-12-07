@@ -35,18 +35,12 @@ from foms.services.cs_agent.quote_brain import DOORS, HANDLES
 from foms.services.orders.erp_policy_constants import STAGE_LABELS
 from tests.support.brain_screen_support import TODAY
 from tests.support.brain_support import create, link, person
+from tests.support.client_helpers import client_for_user_id as _client
 
 #: 단위 칸은 값이 이미 사람 말(mm · 자 · 통 …)이라 이름표가 없다.
 SELF_NAMED = {"payload.unit", "payload.price_unit"}
 HANJA = re.compile(r"[㐀-鿿豈-﫿]")
 CODE = re.compile(r"[a-z]+_[a-z]+")
-
-
-def _client(app, user_id):
-    client = app.test_client()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user_id
-    return client
 
 
 # ── F03 · F11 고르기 값 이름표 ───────────────────────────────────────────

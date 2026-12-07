@@ -28,9 +28,10 @@ from foms.services.auth.freelancer_screens import wdcalculator as screen
 from foms.services.sales_commission.settings import add_rate, load_settings, save_freelancer
 from foms.services.wdcalculator.freelancer_estimates import SESSION_KEY
 from models import Order, OrderFreelancerLink, User
-from tests.domains.test_auth_finance import _login, _make_user
+from tests.domains.test_auth_finance import _make_user
 from wdcalculator_db import init_wdcalculator_db, wd_calculator_session
 from wdcalculator_models import Estimate, EstimateHistory, EstimateOrderMatch, WDCalculatorProductSettings
+from tests.support.client_helpers import client_logged_in as _client
 
 _seq = itertools.count(1)
 _RATE = {"effective_month": "2030-01", "lahom_bp": 400, "haud_bp": 600, "personal_bp": 800}
@@ -108,12 +109,6 @@ def _estimate(name: str, *order_ids: int) -> int:
         wd_calculator_session.add(EstimateOrderMatch(estimate_id=est.id, order_id=oid))
     wd_calculator_session.commit()
     return est.id
-
-
-def _client(app, user: User):
-    client = app.test_client()
-    _login(client, user)
-    return client
 
 
 @pytest.fixture

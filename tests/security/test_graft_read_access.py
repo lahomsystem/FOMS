@@ -24,6 +24,7 @@ from models import PartnerOrg, User
 from tests.support.brain_chat_support import chat_on
 from tests.support.brain_screen_support import world
 from tests.support.brain_support import create
+from tests.support.client_helpers import client_for_user_id_or_anon as _client
 
 NOT_FOUND = {"success": False, "data": None, "error": "찾을 수 없습니다."}
 LONG = "슬라이딩 문 깊이는 얼마예요? " * 6
@@ -39,14 +40,6 @@ def _flags_off(monkeypatch):
 def _on(monkeypatch, short="erp_read", cohort="all"):
     monkeypatch.setenv(f"{FLAGS[short]}_ENABLED", "1")
     monkeypatch.setenv(f"{FLAGS[short]}_COHORT", cohort)
-
-
-def _client(app, user_id):
-    client = app.test_client()
-    if user_id is not None:
-        with client.session_transaction() as sess:
-            sess["user_id"] = user_id
-    return client
 
 
 @pytest.fixture

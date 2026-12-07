@@ -10,19 +10,13 @@
 """
 
 import json
-import shutil
 import subprocess
 from pathlib import Path
+from tests.support.node_bin import node_path as _node
 
 ROOT = Path(__file__).resolve().parents[2]
 SPOT_JS = ROOT / "static/js/drawing/part-badge-spot.js"
 AI_JS = ROOT / "static/js/drawing/part-ai.js"
-
-
-def _node():
-    node = shutil.which("node")
-    assert node, "node must be on PATH for JS checks"
-    return node
 
 
 def _run(script, *args):

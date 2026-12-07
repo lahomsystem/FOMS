@@ -8,9 +8,9 @@
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 from pathlib import Path
+from tests.support.node_bin import node_path as _node
 
 ROOT = Path(__file__).resolve().parents[2]
 WIZARD = ROOT / "static/js/drawing/wizard.js"
@@ -48,12 +48,6 @@ const c = api.buildImage(obj('c'));   // 로드 뒤 다시 그리기 — 캐시�
 process.stdout.write(JSON.stringify({ a: !!a.image(), b: !!b.image(), c: !!c.image(), d: !!other.image(), one: Object.keys(api.cache).length,
   left: img.handlers.length, renders: [renders, emitted.filter(n => n === 'render').length] }));
 """
-
-
-def _node() -> str:
-    node = shutil.which("node")
-    assert node, "node must be on PATH for JS checks"
-    return node
 
 
 def test_two_nodes_of_the_same_picture_both_get_the_image_when_it_loads():

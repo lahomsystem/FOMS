@@ -22,6 +22,7 @@ from foms.services.orders.order_mutation_policy import load_policy_manifest
 from foms.services.request_write_guard import _CSRF_SALT, _CSRF_SESSION_KEY, load_write_guard_manifest
 from models import PartnerOrg, SecurityLog, SystemSetting, User
 from tests.support.brain_screen_support import people
+from tests.support.client_helpers import client_for_user_id_or_anon as _client
 
 BASE = "/api/ai-staff"
 GOOD = {"cap_usd": "4", "past_size": 2, "risk_size": 1, "past_target_pct": 50}
@@ -55,14 +56,6 @@ def queue(monkeypatch):
     monkeypatch.setattr(evals, "get_rq_queue",
                         lambda: type("Q", (), {"enqueue": staticmethod(lambda *a, **k: calls.append((a, k)))})())
     return calls
-
-
-def _client(app, user_id):
-    client = app.test_client()
-    if user_id is not None:
-        with client.session_transaction() as sess:
-            sess["user_id"] = user_id
-    return client
 
 
 def _nothing_written():

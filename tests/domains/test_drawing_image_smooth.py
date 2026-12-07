@@ -10,9 +10,9 @@ Chrome · Safari · Firefox)도 곱게, 반씩 줄인 사다리에서 그릴 크
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 from pathlib import Path
+from tests.support.node_bin import node_path as _node
 
 ROOT = Path(__file__).resolve().parents[2]
 JS_DIR = ROOT / "static/js/drawing"
@@ -50,12 +50,6 @@ IOS_CHROME = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit
 FIREFOX = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:135.0) Gecko/20100101 Firefox/135.0"
 # 그릴 크기(기기 픽셀)마다 고르는 사다리 칸 — 원본 1696 · 1/2 848 · 1/4 424
 SIZES = [["fit", 848], ["small", 424], ["zoom", 1696], ["fit2", 848], ["none", 1696]]
-
-
-def _node() -> str:
-    node = shutil.which("node")
-    assert node, "node must be on PATH for JS checks"
-    return node
 
 
 def _run(ua: str) -> dict:

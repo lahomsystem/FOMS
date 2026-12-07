@@ -15,7 +15,6 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.common import dashboard_cache as dc
 from foms.services.construction import tablet_first as tf
 from foms.services.construction import tablet_view as tv
 from foms.services.construction_read_model import CONSTRUCTION_ACTIVE_STAGE_CODES
@@ -31,19 +30,12 @@ from foms.services.shipment_dashboard_display import (
 from foms.services.shipment_dashboard_helpers import AS_SHIPMENT_STATUSES
 from foms.services.shipment_read_model import compute_shipment_panel_aggregates
 from models import Order, OrderScheduleDate, PartnerOrg, User
+from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
 
 CONS_URL = "/erp/construction/dashboard"
 SHELL = {"X-FOMS-ERP-SHELL": "1"}
 _seq = itertools.count(1)
 WORKERS = [{"name": "가짜기사", "capacity": 40, "off_dates": []}]
-
-
-@pytest.fixture(autouse=True)
-def _reset_cache(monkeypatch):
-    monkeypatch.delenv("REDIS_URL", raising=False)
-    dc.reset_dashboard_cache_runtime_for_tests()
-    yield
-    dc.reset_dashboard_cache_runtime_for_tests()
 
 
 def _d(n: int = 0) -> str:

@@ -17,10 +17,11 @@ import re
 from datetime import date
 from pathlib import Path
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, User
+from models import Order
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 _ROOT = Path(__file__).resolve().parents[2]
 _TODAY = date.today().strftime("%Y-%m-%d")
@@ -28,20 +29,8 @@ _TODAY = date.today().strftime("%Y-%m-%d")
 _ACTION_HOOKS = ("js-as-drift-relink", "js-as-drift-ack", "js-as-drift-unlink")
 
 
-def _login_as_admin(client, username: str = "schedule-link-render-admin") -> None:
-    """관리자 로그인 — 행 액션 버튼은 로그인 사용자 전원에게 보인다(쓰기는 API가 게이트)."""
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role="ADMIN",
-        team="CS",
-        name="매칭 렌더 관리자",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
+# 관리자 로그인 — 행 액션 버튼은 로그인 사용자 전원에게 보인다(쓰기는 API가 게이트).
+_login_as_admin = partial(login_admin_user, username="schedule-link-render-admin", name="매칭 렌더 관리자", password="pw")
 
 
 def _create_ref_order(*, status: str = "CONSTRUCTION", construction_date: str | None) -> int:

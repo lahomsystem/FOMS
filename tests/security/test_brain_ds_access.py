@@ -19,18 +19,11 @@ from foms.services.graft_flags import FLAGS
 from foms.web.brain import _agents_open
 from models import PartnerOrg, User
 from tests.support.brain_screen_support import world
+from tests.support.client_helpers import client_for_user_id_or_anon as _client
 
 PAGES = ("/brain", "/brain?tab=inbox", "/brain?tab=recheck", "/brain?tab=releases", "/brain?tab=table",
          "/brain?tab=map", "/brain?tab=onto", "/brain?tab=agents", "/brain/items/common/door")
 SECRET_NAMES = ("여닫이 문짝", "문짝 재량 규칙", "문짝 맞춤 규칙")
-
-
-def _client(app, user_id):
-    client = app.test_client()
-    if user_id is not None:
-        with client.session_transaction() as sess:
-            sess["user_id"] = user_id
-    return client
 
 
 @pytest.fixture

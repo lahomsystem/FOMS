@@ -24,16 +24,9 @@ from tests.domains.test_brain_change_request import (
     NEW_TEXT, OLD_TEXT, SENTENCE, answer_text, fake_queue, flags_on, run_jobs, upd, world,
 )
 from tests.support.brain_chat_support import FakeClient
+from tests.support.client_helpers import client_for_user_id_or_anon as _client
 
 BASE = "/api/brain/change-requests"
-
-
-def _client(app, user_id):
-    client = app.test_client()
-    if user_id is not None:
-        with client.session_transaction() as sess:
-            sess["user_id"] = user_id
-    return client
 
 
 @pytest.fixture

@@ -21,6 +21,7 @@ from foms.services.brain.scope import viewer_of
 from foms.services.brain.store import current_object
 from tests.support.brain_review_support import items, people, review_world
 from tests.support.brain_support import NOW, REASON, agent_judge
+from tests.support.client_helpers import client_for_user_id as _client
 
 LATER = NOW + datetime.timedelta(minutes=5)
 ROOT_JS = Path(__file__).resolve().parents[2] / "static/js/brain"
@@ -88,13 +89,6 @@ def test_inbox_cards_carry_bin_and_korean_title(app):
     assert "안내 내용과 금액은 바뀌지 않습니다" in cards[labels.id]["main"]["meaning"]
     price = cards[world["changes"]["price"]]
     assert price["bin"] == "content" and price["title"] == price["name"]  # 한글 이름이 없으면 이름(대조군)
-
-
-def _client(app, user_id):
-    client = app.test_client()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user_id
-    return client
 
 
 def test_first_tab_is_inbox_only_when_there_is_something_to_decide(app):

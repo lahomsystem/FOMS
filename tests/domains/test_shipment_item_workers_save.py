@@ -16,11 +16,11 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.api.shipment import settings as settings_api
 from foms.services.audit_message_display import path_label
-from foms.services.common import dashboard_cache as dc
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
 from foms.services.shipment.writer import ALLOWED_SETTINGS_KEYS
 from models import Order, OrderFieldChange, OrderScheduleDate, SecurityLog, SystemSetting, User
+from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
 
 _seq = itertools.count(1)
 U1, U2, U3 = (f"00000000-0000-4000-8000-0000000001{n}0" for n in (1, 2, 3))
@@ -29,14 +29,6 @@ SETTINGS = {
                              {"name": "가짜최동욱", "capacity": 30, "off_dates": []}],
     "separate_installers": [{"name": "가짜행거외주", "kind": "outsource"}],
 }
-
-
-@pytest.fixture(autouse=True)
-def _reset_cache(monkeypatch):
-    monkeypatch.delenv("REDIS_URL", raising=False)
-    dc.reset_dashboard_cache_runtime_for_tests()
-    yield
-    dc.reset_dashboard_cache_runtime_for_tests()
 
 
 def _d(n: int = 0) -> str:

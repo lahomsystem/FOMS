@@ -32,6 +32,7 @@ from db import db_session
 from foms.services.attachment_visibility import INCLUDE_DELETED_OPTION, include_deleted
 from foms.services.order_event_display import translate_event_type_to_korean
 from models import DomainSideEffectOutbox, Order, OrderAttachment, OrderEvent, User
+from tests.support.client_helpers import client_for_user_or_anon as _client
 
 _counter = itertools.count(1)
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -110,14 +111,6 @@ def _make_attachment(order_id: int, *, thumbnail: bool = True) -> OrderAttachmen
     db_session.add(att)
     db_session.commit()
     return att
-
-
-def _client(app, user: User | None):
-    client = app.test_client()
-    if user is not None:
-        with client.session_transaction() as sess:
-            sess["user_id"] = user.id
-    return client
 
 
 def _raw_row_count(attachment_id: int) -> int:

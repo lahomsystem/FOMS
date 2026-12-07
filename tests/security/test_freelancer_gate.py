@@ -34,7 +34,8 @@ from foms.services.auth.freelancer_scope import (
 )
 from foms.services.sales_commission.settings import add_rate, load_settings, save_freelancer
 from models import Order, OrderFreelancerLink, User
-from tests.domains.test_auth_finance import _login, _make_user
+from tests.domains.test_auth_finance import _make_user
+from tests.support.client_helpers import client_logged_in as _client
 
 _match_seq = itertools.count(1)
 _RATE = {"effective_month": "2030-01", "lahom_bp": 400, "haud_bp": 600, "personal_bp": 800}
@@ -87,12 +88,6 @@ def _link(order_id: int, user: User) -> None:
     """주문을 이 프리랜서의 담당 주문으로 만든다(연결 줄 — 겹 2 가 보는 "내 주문")."""
     db_session.add(OrderFreelancerLink(order_id=order_id, user_id=user.id, relation="MANAGER_PRIMARY"))
     db_session.commit()
-
-
-def _client(app, user: User):
-    client = app.test_client()
-    _login(client, user)
-    return client
 
 
 def _sample_path(rule, order_id: int) -> str:

@@ -34,8 +34,9 @@ from foms.services.common import dashboard_cache
 from foms.services.sales_commission.links import resync_freelancer_links
 from foms.services.sales_commission.settings import load_settings, save_freelancer
 from models import Order, OrderFreelancerLink
-from tests.domains.test_auth_finance import _login, _make_user
+from tests.domains.test_auth_finance import _make_user
 from tests.support.fragver_fake_redis import FakeRedis
+from tests.support.client_helpers import client_logged_in as _client
 
 MATCH = "가짜도면프리"        # 프리랜서 맞출 이름 = 계정 이름(이름 판정 함정이 실제로 걸리게)
 PHONE = "02-0000-0000"
@@ -107,12 +108,6 @@ def world(app):
         "done": _order(OTHER["done"], manager="가짜남담당", drawing_status="CONFIRMED"),
     }
     return SimpleNamespace(fl=fl, staff=staff, own=own, other=other)
-
-
-def _client(app, user):
-    client = app.test_client()
-    _login(client, user)
-    return client
 
 
 @contextmanager

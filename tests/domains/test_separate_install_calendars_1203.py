@@ -19,13 +19,11 @@ from __future__ import annotations
 import re
 from types import SimpleNamespace
 
-import pytest
 from sqlalchemy import event
 
 import foms.api.shipment.recommendations as shipment_rec_api
 import foms.web.orders.dashboard as orders_dashboard_web
 from db import db_session, engine
-from foms.services.common import dashboard_cache as dc
 from foms.services.construction.tablet_first import count_houses_by_date, scope_conditions
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
@@ -50,16 +48,9 @@ from tests.domains.test_shipment_separate_install_counts import (
 )
 from tests.security.test_freelancer_lists import _client as _fl_client
 from tests.security.test_freelancer_lists import _designate, _named_user
+from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
 
 URL = "/erp/shipment"
-
-
-@pytest.fixture(autouse=True)
-def _reset_cache(monkeypatch):
-    monkeypatch.delenv("REDIS_URL", raising=False)
-    dc.reset_dashboard_cache_runtime_for_tests()
-    yield
-    dc.reset_dashboard_cache_runtime_for_tests()
 
 
 def _pending(customer: str, workers: list[str], width: str, org_id: int) -> int:

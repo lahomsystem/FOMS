@@ -28,6 +28,7 @@ from foms.services.graft_flags import FLAGS
 from models import User
 from tests.domains.test_brain_change_request import APPLY_AT, answer_text, lvl, start_and_run, upd, world
 from tests.support.brain_chat_support import NOW_KST, chat_on, fixed
+from tests.support.client_helpers import client_for_user_id as _client
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = [ROOT / "static/js/brain/ds" / name for name in ("ds-request.js", "ds-request-start.js", "ds-request-list.js")]
@@ -57,13 +58,6 @@ def who(app, monkeypatch):
     ids = {name: user.id for name, user in world(db_session).items()}
     chat_on(db_session, stage="all")
     return ids
-
-
-def _client(app, user_id):
-    client = app.test_client()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user_id
-    return client
 
 
 def _body(resp) -> str:

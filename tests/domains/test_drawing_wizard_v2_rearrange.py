@@ -11,9 +11,9 @@
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 from pathlib import Path
+from tests.support.node_bin import node_path as _node
 
 ROOT = Path(__file__).resolve().parents[2]
 JS_DIR = ROOT / "static/js/drawing"
@@ -125,12 +125,6 @@ function overlaps() {
 }
 const out = {};
 """
-
-
-def _node() -> str:
-    node = shutil.which("node")
-    assert node, "node must be on PATH for JS checks"
-    return node
 
 
 def _run(body: str) -> dict:
@@ -453,7 +447,6 @@ out.restored = [overlaps().length === out.before, Object.keys(V2.plan().g.fixed)
     assert out["fixed"] == ["i1"] and out["kept"]                 # 큰 쪽(i1)은 그 자리 · 작은 쪽(d1)은 풀어 다시 놓음
     assert out["undo"] == 1 and "서로 겹친 고정 그림 1장은 풀어 다시 놓았어요" in out["toast"], out
     assert out["restored"] == [True, ["d1", "i1"]]
-
 
 
 def test_v1_baseline_is_measured_again_once_pictures_have_loaded():

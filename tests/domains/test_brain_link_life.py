@@ -37,6 +37,7 @@ from foms.services.cs_agent import handoff_learning_link as night
 from models import SecurityLog
 from tests.support.brain_screen_support import people
 from tests.support.brain_support import NOW, REASON, agent_judge, create, link, person, setting, synth_catalog
+from tests.support.client_helpers import client_for_user_id as _client
 
 TODAY = datetime.date(2026, 11, 2)  # NOW = 한국 11-02 10시
 LATER = NOW + datetime.timedelta(hours=1)
@@ -315,11 +316,6 @@ def test_order_retired_then_money_then_changed_grouped_by_source(world):
 
 
 # ── 권한 · 막기 ───────────────────────────────────────────────────────────
-def _client(app, user_id):
-    client = app.test_client()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user_id
-    return client
 
 
 def test_admin_only_rows_counts_and_action(world, app):

@@ -14,9 +14,9 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
 import subprocess
 from pathlib import Path
+from tests.support.node_bin import node_path as _node
 
 ROOT = Path(__file__).resolve().parents[2]
 JS_DIR = ROOT / "static/js/drawing"
@@ -124,12 +124,6 @@ function cards() {   // 왼쪽 칸 카드 → { 칸: 딱지 글자 }
 }
 const out = {};
 """
-
-
-def _node() -> str:
-    node = shutil.which("node")
-    assert node, "node must be on PATH for JS checks"
-    return node
 
 
 def _run(body: str) -> dict:
