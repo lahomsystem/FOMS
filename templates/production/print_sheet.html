@@ -63,14 +63,16 @@
 
       {% set _imgs = order.drawing_files | selectattr('kind', 'equalto', 'image') | list %}
       {% set _files = order.drawing_files | rejectattr('kind', 'equalto', 'image') | list %}
-      <p class="foms-print__dwg-note">도면 {{ _imgs | length }}장{% if _files %} · 파일 {{ _files | map(attribute='label') | join(', ') }}(종이엔 안 나와요){% endif %}</p>
+      {% set _as_imgs = _imgs | selectattr('view_only') | list %}
+      {% if order.is_as and not order.as_drawing_count %}<p class="foms-print__dwg-note" data-foms-print-as>AS 내용 · {{ order.as_content or 'AS 도면도 AS 내용도 아직 없어요' }}</p>{% endif %}
+      <p class="foms-print__dwg-note">도면 {{ (_imgs | length) - (_as_imgs | length) }}장{% if _as_imgs %} · AS 도면 {{ _as_imgs | length }}장{% endif %}{% if _files %} · 파일 {{ _files | map(attribute='label') | join(', ') }}(종이엔 안 나와요){% endif %}</p>
     </section>
 
     {% for f in _imgs %}
     <section class="foms-print__page foms-print__page--drawing">
       <figure class="foms-print__figure">
         <img src="{{ f.view }}" alt="{{ f.label }}" decoding="async">
-        <figcaption>#{{ order.id }} {{ order.customer_name }} · 도면 {{ f.no or loop.index }} / {{ _imgs | length }} · {{ f.label }}</figcaption>
+        <figcaption>#{{ order.id }} {{ order.customer_name }} · {% if f.view_only %}AS 도면 {{ f.as_no }} / {{ _as_imgs | length }}{% else %}도면 {{ f.no or loop.index }} / {{ (_imgs | length) - (_as_imgs | length) }}{% endif %} · {{ f.label }}</figcaption>
       </figure>
     </section>
     {% endfor %}

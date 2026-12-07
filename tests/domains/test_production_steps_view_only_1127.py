@@ -328,7 +328,7 @@ def test_files_contract():
                    ("templates/production/partials/home_scripts.html", 2)):
         assert (ROOT / rel).read_text(encoding="utf-8").count("foms-production-sheet-parts.js') }}?v=20261203s") == n, rel  # 12-02 w: 번호 자료 목록 칸 · 12-02 t: 바뀐 기록 머리 '취소된 도면' · 11-28 d: 바뀐 기록 머리 '도면 없음'
     for rel in ("templates/production/sheet.html",):
-        assert "css/contexts/production/sheet.css') }}?v=20261202q" in (ROOT / rel).read_text(encoding="utf-8"), rel
+        assert "css/contexts/production/sheet.css') }}?v=20261207assheet" in (ROOT / rel).read_text(encoding="utf-8"), rel
     css = (ROOT / "static/css/contexts/production/sheet.css").read_text(encoding="utf-8")
     assert ".foms-prod-page__step small.fpp-note.is-run { color: var(--fpp-brand-dark); }" in css
     assert ".foms-prod-page__step[hidden] { display: none; }" in css

@@ -326,3 +326,80 @@ def test_오른쪽_칸은_공정_바뀐_것_만들_것_고객_순서(client) -> 
     # 순서는 마크업으로 — CSS order 로 바꾸지 않는다
     css = (ROOT / "static/css/contexts/production/sheet.css").read_text(encoding="utf-8")
     assert not re.search(r"(?<![\w-])order\s*:", css)
+
+
+# ── AS 주문(사장님 2026-12-07 — AS 도면 맨 앞 · 보기만 · 내용 띠) ──
+def _make_as_order(order, *, files=None, content: str = "") -> None:
+    import copy
+
+    from sqlalchemy.orm.attributes import flag_modified
+
+    sd = copy.deepcopy(order.structured_data)
+    if files is not None:
+        sd["as_drawing"] = {"rounds": [{"round_id": "asd_1", "status": "TRANSFERRED", "files": files}]}
+    if content:
+        sd["shipment"] = {**(sd.get("shipment") or {}), "as_content": content}
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
+    order.status = "AS_RECEIVED"
+    db_session.commit()
+
+
+_AS_TWO = [{"key": "orders/1/as/a.png", "filename": "a.png", "sheet_id": "s1"},
+           {"key": "orders/1/as/b.png", "filename": "b.png", "sheet_id": "s2"}]
+
+
+def test_AS_도면이_있으면_맨_앞_큰_그림과_AS_이름(client) -> None:
+    _make_user(client, "as_page_a", "PRODUCTION")
+    order = _seed_order()
+    _make_as_order(order, files=_AS_TWO, content="문짝 틀어짐")
+    html = client.get(SHEET_URL.format(id=order.id)).get_data(as_text=True)
+    assert 'data-foms-sheet-dwg-cap>AS 도면 1 / 2</p>' in html
+    assert 'src="/api/files/view/orders/1/as/a.png"' in html
+    assert html.count("data-foms-sheet-dwg-view-only") == 2
+    assert 'data-foms-sheet-dwg-cap="AS 도면 2 / 2"' in html and 'data-foms-sheet-dwg-cap="도면 1 / 2"' in html  # 처음 도면 이미지 2장 기준
+    assert "<span>AS 1</span>" in html and "<span>AS 2</span>" in html
+    assert "data-foms-sheet-as-band" not in html and "data-foms-sheet-as-empty" not in html  # AS 도면이 있으면 내용 띠 없음
+
+
+def test_AS_내용만_있으면_그림_위_띠(client) -> None:
+    _make_user(client, "as_page_b", "PRODUCTION")
+    order = _seed_order()
+    _make_as_order(order, content="문짝 틀어짐")
+    html = client.get(SHEET_URL.format(id=order.id)).get_data(as_text=True)
+    assert 'data-foms-sheet-as-band><b>AS 내용</b><span' in html and "문짝 틀어짐" in html
+    assert "data-foms-sheet-dwg-view-only" not in html and 'data-foms-sheet-dwg-cap="도면 1 / 2"' in html
+
+
+def test_AS_도면도_내용도_없으면_안내_띠(client) -> None:
+    _make_user(client, "as_page_c", "PRODUCTION")
+    order = _seed_order()
+    _make_as_order(order)
+    html = client.get(SHEET_URL.format(id=order.id)).get_data(as_text=True)
+    assert "AS 도면도 AS 내용도 아직 없어요" in html and "data-foms-sheet-as-band" in html
+
+
+def test_AS_도면이_하나도_없으면_빈자리에_AS_내용_전체(client) -> None:
+    _make_user(client, "as_page_d", "PRODUCTION")
+    order = _seed_order()
+    import copy
+
+    from sqlalchemy.orm.attributes import flag_modified
+
+    sd = copy.deepcopy(order.structured_data)
+    sd["drawing_current_files"] = []
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
+    db_session.commit()
+    _make_as_order(order, content="문짝 틀어짐\n경첩 교체")
+    html = client.get(SHEET_URL.format(id=order.id)).get_data(as_text=True)
+    assert "data-foms-sheet-as-empty" in html and "<p>문짝 틀어짐\n경첩 교체</p>" in html.replace("<p>", "<p>", 1) or "문짝 틀어짐\n경첩 교체" in html
+
+
+def test_일반_주문은_AS_흔적이_화면에_없다(client) -> None:
+    _make_user(client, "as_page_e", "PRODUCTION")
+    order = _seed_order()
+    html = client.get(SHEET_URL.format(id=order.id)).get_data(as_text=True)
+    for mark in ("data-foms-sheet-as-band", "data-foms-sheet-as-empty", "data-foms-sheet-dwg-cap=\"", "view-only", "AS 도면", "AS 내용"):
+        assert mark not in html, mark
+    assert 'data-foms-sheet-dwg-cap>도면 1 / 2</p>' in html

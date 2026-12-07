@@ -151,6 +151,8 @@
 .foms-prod-page__dwband b { font-size: calc(18px * var(--foms-fs, 1)); font-weight: 800; }
 .foms-prod-page__dwband span { font-size: calc(16px * var(--foms-fs, 1)); font-weight: 700; color: rgba(255, 255, 255, .85); }
 .foms-prod-page__dwband small { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: rgba(255, 255, 255, .9); }
+.foms-prod-page__dwband.is-as span { flex: 1 1 0; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; text-align: left; color: #fff; }
+.foms-prod-page__nodwg.is-as p { margin: 0; max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; font-size: calc(18px * var(--foms-fs, 1)); font-weight: 700; color: rgba(255, 255, 255, .9); }
 .foms-prod-page__nodwg.is-wait .is-late, .foms-prod-page__dwband .is-late,
 .foms-prod-page__nodwg.is-wait .is-none, .foms-prod-page__dwband .is-none { color: var(--fpp-dw-late-on-dark); font-style: normal; }
 .foms-prod-page__nodwg.is-wait .is-soon, .foms-prod-page__dwband .is-soon { color: var(--fpp-dw-soon-on-dark); }
