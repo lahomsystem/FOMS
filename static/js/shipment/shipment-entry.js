@@ -27,9 +27,9 @@
     // 이름판 '별도 시공' 묶음(설계서 2026-12-03-separate-install-count §8.1) — 아래 이름판이 부른다(그 파일 300줄 래칫으로 뗐다).
     '/static/js/shipment/tablet-ship-assign-sep.js?v=20261204a',
     // 이름판 품목마다 고르기 · 태블릿 접힌 줄 펼치기 · 판 자리 잡기(설계서 2026-12-04-per-item-installer §8.2 · §8.3) — 아래 이름판이 부른다.
-    '/static/js/shipment/ship-item-workers.js?v=20261204a',
+    '/static/js/shipment/ship-item-workers.js?v=20261207a',
     // 태블릿 가로 하루치 출고표 시공자 칸 이름판(설계서 tablet-production-ui §14.3) — 문서 위임 싱글턴.
-    '/static/js/shipment/tablet-ship-assign.js?v=20261204a',
+    '/static/js/shipment/tablet-ship-assign.js?v=20261207a',
     // 태블릿 가로 왼쪽 '날짜별 남은 자수' 띠 여닫기(열림 기억) — 문서 위임 싱글턴.
     '/static/js/shipment/tablet-ship-capstrip.js?v=20261111a',
     // 태블릿 가로 위 줄 날짜 버튼 띠 넘기기 · 돋보기 · [더보기] 여닫기(§14.10 P14-8) — 문서 위임 싱글턴.

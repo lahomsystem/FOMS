@@ -8,7 +8,7 @@
     표면 문지기 · x-ignore 는 지금 카드 화면 section 과 같다(같은 클래스 — foms-shipment-mobile.css 폰 문지기가 보인다).
     모양 = static/css/contexts/shipment/phone-schedule.css(폰 문지기 안). 인라인 style 없음. -#}
 {%- set _sp = ship_phone -%}
-<section class="foms-shell-body foms-mobile-v2-dashboard erp-shipment-mobile-v2 ship-ph{% if _sp.mode == 'search' %} is-search{% endif %}"{% if not wide_viewport_surfaces %} x-ignore{% endif %} aria-label="출고 모바일 대시보드" data-ship-ph>
+<section class="foms-shell-body foms-mobile-v2-dashboard erp-shipment-mobile-v2 ship-ph{% if _sp.mode == 'search' %} is-search{% endif %}"{% if not wide_viewport_surfaces %} x-ignore{% endif %} aria-label="출고 모바일 대시보드" data-ship-people='{{ (_sp.people or [])|tojson }}' data-ship-can-assign="{{ 'true' if (can_edit_shipment|default(false, true)) and not (shipment_freelancer_view|default(false, true)) else 'false' }}" data-ship-ph>
   {% include 'shipment/partials/shipment_phone_head.html' %}
   {% if _sp.mode == 'search' %}{% include 'shipment/partials/shipment_phone_search.html' %}{% elif _sp.mode == 'mine' %}{% include 'shipment/partials/shipment_phone_mine.html' %}{% else %}{% include 'shipment/partials/shipment_phone_day.html' %}{% endif %}
   {#- 떠 있는 주문 만들기 단추(+, foms-shell-fab)는 새 화면에 두지 않는다 — 오른쪽 아래에 걸친 줄의 준비 배지를 가렸다

@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import datetime
+from types import SimpleNamespace
 from typing import Any, Optional
 
 from flask import url_for
@@ -27,9 +28,13 @@ from foms.services.orders.board_state_display import production_run_ids_for
 from foms.services.orders.schedule_row_kind import row_as_visit_too
 from foms.services.partners.payments import unpaid_order_ids
 from foms.services.partners.schedule_request import request_text, wish_day_request
+from foms.services.auth.freelancer_lists import is_list_freelancer
+from foms.services.erp_permissions import can_edit_shipment
+from foms.services.shipment.item_lines import build_item_lines
 from foms.services.shipment.packing_factory import packing_glance
 from foms.services.shipment.phone_rows import day_label, row_time_text, time_tone
 from foms.services.shipment_dashboard_display import enrich_shipment_rows
+from foms.services.shipment_dashboard_helpers import _normalize_worker_name
 
 _DRAWING = frozenset({'drawing'})
 _DRAWING_WORKBENCH = 'erp_drawing_workbench.erp_drawing_workbench_detail'
@@ -183,3 +188,21 @@ def phone_drawings(db, order: Any) -> list[dict[str, str]]:
 
 
 __all__ = ['phone_drawings', 'phone_sheet_context']
+
+
+def phone_assign_view(order: Any, items: list, sheet_sep: Any, sep_map: dict[str, str], user: Any, *, is_as: bool) -> Optional[dict[str, Any]]:
+    """세부 창 [시공자 고르기] 자료 — 지정 권한이 없으면 None(PC 이름판과 같은 기준). 쿼리 0, 이미 읽은 품목 · 판정으로 만든다.
+
+    Returns:
+        ``{'lines', 'json', 'per_item'}`` — ``lines`` = 품목 줄(참조 · 제품 이름 · 자수 · 이름) 또는 None(AS 줄 · 판정 없음),
+        ``json`` = 이름판 체크 목록 자료, ``per_item`` = 품목마다 단추를 둘 주문(품목 둘 이상 · 이미 나눈 주문).
+    """
+    if not can_edit_shipment(user) or is_list_freelancer(user):
+        return None
+    il = None
+    if not is_as:
+        proxy = SimpleNamespace(structured_data=order.structured_data, shipment_visible_items=items)
+        il = build_item_lines(proxy, sheet_sep, lambda n: None, lambda n: sep_map.get(_normalize_worker_name(n), ''))
+    multi = bool(il and len(il['lines']) > 1)
+    return {'lines': il['lines'] if il else [], 'json': il['json'] if il else [], 'multi': multi,
+            'single_ref': (il['lines'][0]['ref'] if il and il['per_item'] and len(il['lines']) == 1 else '')}

@@ -437,9 +437,9 @@ def test_JS_는_300줄_아래_싱글턴_jQuery_없음_entry_핀():
     entry = _read("static/js/shipment/shipment-entry.js")
     assert "'/static/js/shipment/phone-ship-sheet.js?v=20261203a'" in entry
     assert entry.index("pc-ship-sheet.js") < entry.index("phone-ship-sheet.js") < entry.index("foms-packing.js")
-    assert "shipment-entry.js') }}?v=20261203z" in _read("templates/shipment/partials/dashboard_scripts.html")
+    assert "shipment-entry.js') }}?v=20261207a" in _read("templates/shipment/partials/dashboard_scripts.html")
     main = _read("templates/shipment/partials/dashboard_main.html")
-    assert "phone-schedule.css') }}?v=20261203c" in main
+    assert "phone-schedule.css') }}?v=20261207a" in main
 
 
 def test_CSS_는_폰_문지기_안_글자_크기_배율_무채색_배지_없음():
