@@ -6,7 +6,7 @@
    공정·불량·도면 넘기기는 foms-production-sheet-page.js. 금액 없음(D7). 인라인 style·script 없음. #}
 
 {% block styles %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/production/sheet.css') }}?v=20261202q">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/production/sheet.css') }}?v=20261207assheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-reason-sheet.css') }}?v=20261122t">{% if pc_view %}
 {# PC(마우스) — 보기 전용 표 · [고치기] · 주황 띠 · 시공일 D-n(설계서 2026-11-21-production-pc-viewer §5 · §6-3 · §7) #}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/production/pc.css') }}?v=20261207as">{% endif %}{% if order.factory_sheet %}{# 공장 칩(섞인 주문만 — 1공장뿐인 시트는 바이트 그대로) #}<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-factory-chip.css') }}?v=20261124b">{% endif %}{% if flag_pen_record and order.drawing_files | selectattr('note') | list %}{# 펜 기록 딱지(설계서 2026-11-28-production-pen-record §2-2 · §6-4 — 기록 있는 장이 있을 때만, 꺼짐이면 바이트 그대로) #}<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/production/pen-record.css') }}?v=20261129x">{% endif %}{% if can_act and flag_defect_extra %}{# 불량 알리기 창(설계서 2026-12-01 불량 모아 보기 §2-2 — 스위치 FOMS_PRODUCTION_DEFECT_EXTRA, 꺼짐이면 바이트 그대로) #}<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/production/defect-report.css') }}?v=20261201a">{% endif %}
@@ -49,9 +49,15 @@
       {%- endmacro %}
       <div class="foms-prod-page__dwg" data-foms-sheet-dwg>
         {% set _imgs = order.drawing_files | selectattr('kind', 'equalto', 'image') | list %}
+        {#- AS 주문(사장님 2026-12-07): AS 장(view_only)이 맨 앞. 장 이름은 "AS 도면 1 / 2" · 처음 도면은 "도면 1 / 3"(처음 도면 수 기준) — 글은 장마다 data-foms-sheet-dwg-cap 으로 미리 준다. 일반 주문은 이 갈래 전부 건너뛴다. -#}
+        {% set _as_n = _imgs | selectattr('view_only') | list | length %}
+        {% set _first_n = _imgs | length - _as_n %}
+        {% macro dwg_cap_text(f) -%}{% if f.view_only %}{{ T('AS 도면 {i} / {n}', i=f.as_no, n=_as_n) }}{% else %}{{ T('도면 {i} / {n}', i=f.no or 1, n=_first_n) }}{% endif %}{%- endmacro %}
         {% if order.dw_wait and _imgs %}<div class="foms-prod-page__dwband" data-foms-sheet-dwwait>{{ dw_wait_lines(order.dw_wait) }}</div>{% endif %}
+        {% if order.is_as and not order.as_drawing_count and _imgs %}<div class="foms-prod-page__dwband is-as" data-foms-sheet-as-band><b>{{ T('AS 내용') }}</b><span{{ no_tr() }}>{{ order.as_content or T('AS 도면도 AS 내용도 아직 없어요') }}</span></div>{% endif %}
         {% if _imgs %}
-        {% if prod_lang() == 'en' %}<p class="foms-prod-page__cap" data-foms-sheet-dwg-cap>{{ T('도면 {i} / {n}', i=_imgs[0].no or 1, n=_imgs | length) }}{% if _imgs[0].title %} · {{ _imgs[0].title | no_tr }}{% endif %}</p>{% else %}<p class="foms-prod-page__cap" data-foms-sheet-dwg-cap>도면 {{ _imgs[0].no or 1 }} / {{ _imgs | length }}{% if _imgs[0].title %} · {{ _imgs[0].title }}{% endif %}</p>{% endif %}
+        {% if order.is_as %}<p class="foms-prod-page__cap" data-foms-sheet-dwg-cap>{{ dwg_cap_text(_imgs[0]) }}{% if _imgs[0].title %} · {{ _imgs[0].title | no_tr if prod_lang() == 'en' else _imgs[0].title }}{% endif %}</p>
+        {% elif prod_lang() == 'en' %}<p class="foms-prod-page__cap" data-foms-sheet-dwg-cap>{{ T('도면 {i} / {n}', i=_imgs[0].no or 1, n=_imgs | length) }}{% if _imgs[0].title %} · {{ _imgs[0].title | no_tr }}{% endif %}</p>{% else %}<p class="foms-prod-page__cap" data-foms-sheet-dwg-cap>도면 {{ _imgs[0].no or 1 }} / {{ _imgs | length }}{% if _imgs[0].title %} · {{ _imgs[0].title }}{% endif %}</p>{% endif %}
         <button type="button" class="foms-prod-page__main-btn" data-foms-sheet-dwg-open aria-label="{{ T('도면 크게 보기') }}">
           <img class="foms-prod-page__main" data-foms-sheet-dwg-main src="{{ _imgs[0].view }}" alt="{{ _imgs[0].label }}" decoding="async">
         </button>
@@ -59,6 +65,8 @@
         <button type="button" class="foms-prod-page__nav foms-prod-page__nav--prev" data-foms-sheet-dwg-prev aria-label="{{ T('이전 도면') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
         <button type="button" class="foms-prod-page__nav foms-prod-page__nav--next" data-foms-sheet-dwg-next aria-label="{{ T('다음 도면') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
         {% endif %}
+        {% elif order.is_as and (order.as_content or not order.as_drawing_count) %}
+        <div class="foms-prod-page__nodwg is-wait is-as" data-foms-sheet-as-empty>{% if order.dw_wait %}{{ dw_wait_lines(order.dw_wait) }}{% endif %}{% if order.as_content %}<b>{{ T('AS 내용') }}</b><p{{ no_tr() }}>{{ order.as_content }}</p>{% else %}<span>{{ T('AS 도면도 AS 내용도 아직 없어요') }}</span>{% endif %}</div>
         {% elif order.dw_wait %}
         <div class="foms-prod-page__nodwg is-wait" data-foms-sheet-dwwait>{{ dw_wait_lines(order.dw_wait) }}</div>
         {% else %}
@@ -73,12 +81,12 @@
                     data-foms-sheet-dwg-th="{{ _k.i }}"
                     data-foms-erp-attachment-view-url="{{ f.view }}"
                     data-foms-erp-attachment-download-url="{{ f.download }}"
-                    data-foms-erp-attachment-label="{{ f.label }}" data-foms-sheet-dwg-title="{{ f.title }}" data-foms-sheet-dwg-no="{{ f.no or loop.index }}" aria-label="{{ T('도면 {nums}', nums=f.no or loop.index) }} {{ f.title or f.label }}{% if flag_pen_record and f.note %} · {{ T('생산 기록') }}{% endif %}">
-              <img src="{{ f.thumb or f.view }}" alt="" loading="lazy" decoding="async"><span>{{ f.no or loop.index }}</span>{% if f.fac %}<span class="fpp-fac">{{ f.fac | factory_chips }}</span>{% endif %}{% if flag_pen_record and f.note %}<b class="pp-ptag pp-ptag--th">{{ T('생산 기록') }}</b>{% endif %}
+                    data-foms-erp-attachment-label="{{ f.label }}" data-foms-sheet-dwg-title="{{ f.title }}" data-foms-sheet-dwg-no="{{ f.no or loop.index }}"{% if order.is_as %} data-foms-sheet-dwg-cap="{{ dwg_cap_text(f) }}"{% endif %}{% if f.view_only %} data-foms-sheet-dwg-view-only{% endif %} aria-label="{{ T('AS 도면 {nums}', nums=f.as_no) if f.view_only else T('도면 {nums}', nums=f.no or loop.index) }} {{ f.title or f.label }}{% if flag_pen_record and f.note %} · {{ T('생산 기록') }}{% endif %}">
+              <img src="{{ f.thumb or f.view }}" alt="" loading="lazy" decoding="async"><span>{{ f.cap or f.no or loop.index }}</span>{% if f.fac %}<span class="fpp-fac">{{ f.fac | factory_chips }}</span>{% endif %}{% if flag_pen_record and f.note %}<b class="pp-ptag pp-ptag--th">{{ T('생산 기록') }}</b>{% endif %}
             </button>
             {% set _k.i = _k.i + 1 %}
             {% else %}
-            <a class="foms-prod-page__th foms-prod-page__th--file" href="{{ f.view }}" target="_blank" rel="noopener"><span>{{ f.no or loop.index }}</span><small>{{ T('파일 열기') }}</small>{% if f.fac %}<span class="fpp-fac">{{ f.fac | factory_chips }}</span>{% endif %}</a>
+            <a class="foms-prod-page__th foms-prod-page__th--file" href="{{ f.view }}" target="_blank" rel="noopener"><span>{{ f.cap or f.no or loop.index }}</span><small>{{ T('파일 열기') }}</small>{% if f.fac %}<span class="fpp-fac">{{ f.fac | factory_chips }}</span>{% endif %}</a>
             {% endif %}
           {% endfor %}
         </div>

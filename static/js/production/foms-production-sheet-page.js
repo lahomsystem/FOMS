@@ -111,7 +111,7 @@
       mainImg.alt = label;
       thumbs.forEach(function (x, k) { x.classList.toggle('is-on', k === dwgIndex); });
       var title = t.getAttribute('data-foms-sheet-dwg-title') || ''; // 제목 = 품목 이름(파일 이름 아님)
-      if (cap) { cap.textContent = T('도면 {i} / {n}', { i: parseInt(t.getAttribute('data-foms-sheet-dwg-no'), 10) || dwgIndex + 1, n: thumbs.length }) + (title ? ' · ' + title : ''); }
+      if (cap) { cap.textContent = (t.getAttribute('data-foms-sheet-dwg-cap') || T('도면 {i} / {n}', { i: parseInt(t.getAttribute('data-foms-sheet-dwg-no'), 10) || dwgIndex + 1, n: thumbs.length })) + (title ? ' · ' + title : ''); } // AS 주문은 장마다 글을 서버가 준다(AS 도면 1 / 2)
     }
     function openViewer() {
       var viewer = window.GlobalImageViewer;

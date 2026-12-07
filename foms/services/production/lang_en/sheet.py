@@ -13,6 +13,8 @@ from __future__ import annotations
 WORDS: dict[str, object] = {
     # ── 머리 줄 · 도면 칸 ───────────────────────────────────────────────
     "인쇄": "Print", "상세": "Details", "{n}회": "×{n}", "도면이 아직 안 내려왔어요": "The drawing has not come yet",
+    "AS 도면 {i} / {n}": "AS drawing {i} / {n}", "AS 도면 {nums}": "AS drawing {nums}", "AS 내용": "AS details",
+    "AS 도면도 AS 내용도 아직 없어요": "No AS drawing or AS details yet",
     "도면 {i} / {n}": "Drawing {i} / {n}", "이전 도면": "Previous drawing", "다음 도면": "Next drawing",
     "도면 전달본이 아직 없어요.": "No drawing has been sent yet.", "생산 기록": "Production note", "파일 열기": "Open file",
     # ── 공정 · 바뀐 것 · 만들 것 · 고객 ──────────────────────────────────────

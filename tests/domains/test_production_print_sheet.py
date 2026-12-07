@@ -75,3 +75,30 @@ def test_인쇄_템플릿은_인라인_style_script_없음() -> None:
     text = (ROOT / "templates/production/print_sheet.html").read_text(encoding="utf-8")
     assert 'style="' not in text and "<script>" not in text
     assert "@page" in (ROOT / "static/css/contexts/production/print.css").read_text(encoding="utf-8")
+
+
+def test_AS_주문_인쇄는_AS_장이_먼저_내용만이면_AS_내용_줄(client) -> None:
+    from tests.domains.test_production_sheet_page import _AS_TWO, _make_as_order
+
+    _make_user(client, "print_as_a", "PRODUCTION")
+    order = _seed_order()
+    _make_as_order(order, files=_AS_TWO, content="문짝 틀어짐")
+    html = client.get(PRINT_URL.format(id=order.id)).get_data(as_text=True)
+    assert html.index("AS 도면 1 / 2") < html.index("도면 1 / 2 · 거실장")  # AS 장이 종이 앞쪽
+    assert "AS 도면 2장" in html and "data-foms-print-as" not in html
+
+    plain = _seed_order()
+    _make_as_order(plain, content="문짝 틀어짐")
+    html2 = client.get(PRINT_URL.format(id=plain.id)).get_data(as_text=True)
+    assert "AS 내용 · 문짝 틀어짐" in html2 and "AS 도면 1" not in html2
+
+    none = _seed_order()
+    _make_as_order(none)
+    assert "AS 도면도 AS 내용도 아직 없어요" in client.get(PRINT_URL.format(id=none.id)).get_data(as_text=True)
+
+
+def test_일반_주문_인쇄에는_AS_글이_없다(client) -> None:
+    _make_user(client, "print_as_b", "PRODUCTION")
+    order = _seed_order()
+    html = client.get(PRINT_URL.format(id=order.id)).get_data(as_text=True)
+    assert "AS 도면" not in html and "AS 내용" not in html and "도면 2장" in html
