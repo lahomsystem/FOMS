@@ -13,7 +13,7 @@ import re
 
 from db import db_session
 from models import Order
-from tests.domains.test_shipment_phone_schedule import _d, _get, _login, _order, _seed, _sheet
+from tests.domains.test_shipment_phone_schedule import _d, _get, _login, _seed, _sheet
 
 
 def _two_items(oid: int) -> None:
