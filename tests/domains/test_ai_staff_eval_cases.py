@@ -10,7 +10,7 @@ import datetime
 import json
 
 from db import db_session
-from foms.services.cs_agent import brain_prompt, case_material
+from foms.services.cs_agent import case_material
 from foms.services.cs_agent import settings as st
 from foms.services.cs_agent.brain_cases import CASES_HEAD
 from foms.services.datetime_kst import now_utc_naive
