@@ -37,7 +37,7 @@ from foms.services.erp_mobile_order_display import (
     build_mobile_queue_batch_context,
 )
 from foms.services.orders.drawing_confirm_partial import item_ref
-from foms.services.orders.drawing_factory import load_split
+from foms.services.shipment.load_line import load_split_by_item
 from foms.services.orders.drawing_factory_items import factory_by_item
 from foms.services.shipment.day_load import day_places_refs
 from foms.services.shipment.separate_install import as_row_view, judge_order, judge_order_span
@@ -143,9 +143,9 @@ def enrich_shipment_rows(rows: list[Any]) -> None:
         sd = r.structured_data
         r.as_content_text = ""
         r.as_material_text = ""
-        # 상차 줄(설계서 2026-11-23 §4-15) — 2공장 장이 섞인 주문만 "상차 1공장 3장 · 2공장 2장", 그 밖 None(지금 화면 그대로).
+        # 상차 줄(설계서 2026-11-23 §4-15) — 2공장이 섞인 주문만 "상차 1공장 3개 · 2공장 2개"(고른 상차지 기준), 그 밖 None(지금 화면 그대로).
         # 이미 든 주문 JSON 만 읽는다(쿼리 0). PC 표 · 하루치 출고표 · 폰 카드가 이 값 하나를 같이 읽는다.
-        r.shipment_load_text = shipment_load_text(sd)
+        r.shipment_load_text = shipment_load_text(sd, r)
         # 제품 줄 머리 칩(시안 2) — 줄의 그날 품목과 같은 차례. 2공장 장이 없는 주문 · AS 줄은 None(바이트 그대로).
         r.shipment_item_factory = shipment_item_factory(r, sd)
         # 상차지(2026-12-07 상차지 정하기) — 주문이 들르는 상차지 [1] · [2] · [1, 2](AS · 제품 없음은 []) 와 살아 있는 제품 참조 목록.
@@ -234,9 +234,12 @@ def _item_factory_lines(order: Any) -> list[dict[str, Any]] | None:
     ]
 
 
-def shipment_load_text(sd: Any) -> str | None:
-    """상차 줄 글(``drawing_factory.load_split``) — 2공장 장이 없으면 None. 출고 옆 시트 · 시공 첫 화면도 이것을 쓴다."""
-    split = load_split(sd) if isinstance(sd, dict) else None
+def shipment_load_text(sd: Any, order: Any = None) -> str | None:
+    """상차 줄 글 — 제품마다 고른 상차지로 센 "상차 1공장 3개 · 2공장 1개"(``load_line.load_split_by_item``, 시공 첫 화면과 같음).
+
+    2공장이 한 번도 안 나오는 주문 · AS 줄은 None. 출고 옆 시트도 이것을 쓴다.
+    """
+    split = load_split_by_item(order, sd) if isinstance(sd, dict) else None
     return split["text"] if split else None
 
 
