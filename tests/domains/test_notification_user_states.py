@@ -8,6 +8,14 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from db import db_session
+from foms.services.notifications.backfill import (
+    compute_read_and_ambiguous,
+    process_notification,
+)
+from foms.services.notifications.recipients import (
+    ensure_user_states,
+    resolve_recipients_for_notification,
+)
 from models import (
     Notification,
     NotificationEvent,
@@ -16,14 +24,7 @@ from models import (
     NotificationUserState,
     User,
 )
-from foms.services.notifications.recipients import (
-    ensure_user_states,
-    resolve_recipients_for_notification,
-)
-from foms.services.notifications.backfill import (
-    compute_read_and_ambiguous,
-    process_notification,
-)
+from tests.support.db_fixture import db  # noqa: F401
 
 
 def _mk_user(username, name, team=None, role="VIEWER", is_active=True):
@@ -52,12 +53,6 @@ def _mk_notification(**kwargs):
     db_session.flush()
     return notif
 
-
-@pytest.fixture
-def db(app):
-    """conftest `app` 픽스처로 스키마를 만들고 세션을 정리한다."""
-    yield db_session
-    db_session.rollback()
 
 
 # ---------------------------------------------------------------------------

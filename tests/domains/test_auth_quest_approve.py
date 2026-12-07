@@ -20,6 +20,7 @@ from db import db_session
 from foms.services.datetime_kst import now_utc_naive
 from models import Order, OrderAssignment, OrderEvent, User
 from tests.support.confirm_seed import drawing_for_stage
+from tests.support.session_login import login_user as _login
 
 
 def _make_user(*, role: str, team: str, username: str) -> User:
@@ -35,12 +36,6 @@ def _make_user(*, role: str, team: str, username: str) -> User:
     db_session.commit()
     return user
 
-
-def _login(client, user: User) -> None:
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _team_quest(stage_code: str, teams: list[str]) -> dict:

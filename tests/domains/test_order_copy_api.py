@@ -21,6 +21,7 @@ from models import (
     OrderItemIdentity,
     User,
 )
+from tests.support.session_login import login_user as _login
 
 
 def _make_user(username, *, role="ADMIN", team="CS", is_active=True) -> User:
@@ -36,12 +37,6 @@ def _make_user(username, *, role="ADMIN", team="CS", is_active=True) -> User:
     db_session.commit()
     return user
 
-
-def _login(client, user) -> None:
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _create_erp_order() -> Order:

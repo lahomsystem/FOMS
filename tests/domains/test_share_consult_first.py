@@ -9,12 +9,12 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services import channel_client
-from foms.services import channel_inbound
+from foms.services import channel_client, channel_inbound
 from foms.services import kakao_alimtalk as ka
 from foms.services import order_share as osvc
 from foms.services import share_consult as sc
 from models import ChannelInboundEventLog, Order, OrderEvent, OrderShareToken, User
+from tests.support.db_fixture import db  # noqa: F401
 
 _SD = {
     'parties': {'customer': {'name': '임다슬', 'phone': '010-2473-6730'}},
@@ -64,11 +64,6 @@ def _mk_share(order_id, kind='drawing'):
     db_session.commit()
     return row.id, token
 
-
-@pytest.fixture
-def db(app):
-    yield db_session
-    db_session.rollback()
 
 
 @pytest.fixture

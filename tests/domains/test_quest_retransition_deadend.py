@@ -11,6 +11,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from models import Order, OrderEvent, User
 from tests.support.confirm_seed import drawing_for_stage
+from tests.support.session_login import login_user as _login
 
 
 def _make_user(username: str, *, role: str = "ADMIN", team: str | None = "SALES") -> User:
@@ -26,12 +27,6 @@ def _make_user(username: str, *, role: str = "ADMIN", team: str | None = "SALES"
     db_session.commit()
     return user
 
-
-def _login(client, user: User) -> None:
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _create_order(*, stage: str, sd: dict) -> Order:

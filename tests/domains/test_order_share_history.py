@@ -14,15 +14,22 @@ import copy
 import datetime
 
 import pytest
-from werkzeug.security import generate_password_hash
 from sqlalchemy.orm.attributes import flag_modified
+from werkzeug.security import generate_password_hash
 
 import foms.api.share as share_routes
 from db import db_session
 from foms.services import order_share as osvc
 from foms.services import order_share_history as hist
-from models import (Order, OrderAttachment, OrderShareSnapshot, OrderShareToken,
-                    SecurityLog, User)
+from models import (
+    Order,
+    OrderAttachment,
+    OrderShareSnapshot,
+    OrderShareToken,
+    SecurityLog,
+    User,
+)
+from tests.support.db_fixture import db  # noqa: F401
 
 
 class FakeR2Storage:
@@ -47,11 +54,6 @@ _EST_SD = {
     'payment': {'deposit': 100000},
 }
 
-
-@pytest.fixture
-def db(app):
-    yield db_session
-    db_session.rollback()
 
 
 @pytest.fixture

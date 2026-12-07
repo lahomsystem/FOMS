@@ -11,6 +11,7 @@ from db import db_session
 from foms.services import order_share as osvc
 from foms.services.datetime_kst import now_utc_naive
 from models import Order, OrderShareToken
+from tests.support.db_fixture import db  # noqa: F401
 
 
 def _mk_order() -> Order:
@@ -29,11 +30,6 @@ def _mk_order() -> Order:
     db_session.commit()
     return order
 
-
-@pytest.fixture
-def db(app):
-    yield db_session
-    db_session.rollback()
 
 
 @pytest.fixture

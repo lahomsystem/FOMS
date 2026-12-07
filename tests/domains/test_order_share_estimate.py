@@ -12,6 +12,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services import order_share as osvc
 from models import Order, OrderShareToken, User
+from tests.support.db_fixture import db  # noqa: F401
 
 # 브랜드별 계좌 리터럴(estimate_defaults SSOT) — 교차 유출 assert 에 쓴다.
 _HAUD_ACCOUNTS = ('461-082990-04-011', '818737-00-002568')
@@ -50,11 +51,6 @@ def _mk_order(sd=None, **kwargs) -> Order:
     db_session.commit()
     return order
 
-
-@pytest.fixture
-def db(app):
-    yield db_session
-    db_session.rollback()
 
 
 # --- 화이트리스트 (D5) ------------------------------------------------------------
@@ -116,6 +112,7 @@ def test_snapshot_frozen_after_order_mutation(db):
 
     # 주문 가격 변경(deepcopy+flag_modified 패턴)
     import copy
+
     from sqlalchemy.orm.attributes import flag_modified
     sd = copy.deepcopy(order.structured_data or {})
     sd['items'][0]['price'] = 9_999_999

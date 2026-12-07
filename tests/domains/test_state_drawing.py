@@ -26,6 +26,7 @@ from models import (
     User,
 )
 from foms.api.drawing.erp_orders_drawing import perform_drawing_transfer
+from tests.support.session_login import login_user as _login
 
 
 def _make_user(username: str, *, role: str = "STAFF", team: str | None = None) -> User:
@@ -41,12 +42,6 @@ def _make_user(username: str, *, role: str = "STAFF", team: str | None = None) -
     db_session.commit()
     return user
 
-
-def _login(client, user: User) -> None:
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _make_order(*, sd: dict) -> Order:

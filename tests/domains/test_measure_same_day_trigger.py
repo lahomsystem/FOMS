@@ -26,6 +26,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.notifications import measure_same_day as msd
 from models import DomainSideEffectOutbox, Notification, NotificationUserState, Order, OrderEvent, User
+from tests.support.session_login import login_user as _login
 
 TODAY = "2026-09-23"
 TOMORROW = "2026-09-24"
@@ -89,12 +90,6 @@ def _make_user(username: str, *, role: str = "STAFF", team: str | None = None, a
     db_session.commit()
     return user
 
-
-def _login(client, user: User) -> None:
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _erp_sd(measure_date: str = "", *, time: str = "14시", draft: bool = False) -> dict:

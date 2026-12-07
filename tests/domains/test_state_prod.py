@@ -35,6 +35,7 @@ from models import (
 from tests.support.quest_seed import confirm_quest_completed
 from tests.support.confirm_seed import drawing_for_stage
 from tests.support.production_steps_seed import mark_order_inspected, with_inspected_steps
+from tests.support.session_login import login_user as _login
 
 # 2026-09-20 F2: 생산 시작의 CONFIRM 호환 경로는 승인 완료된 CONFIRM quest 를 요구한다.
 _CONFIRM_DONE = {"quests": [confirm_quest_completed()]}
@@ -54,12 +55,6 @@ def _make_user(username: str, *, role: str = "ADMIN", team: str | None = None) -
     db_session.commit()
     return user
 
-
-def _login(client, user: User) -> None:
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _make_order(stage_code: str, *, structured_data: dict | None = None) -> Order:

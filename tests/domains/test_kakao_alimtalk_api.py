@@ -13,6 +13,7 @@ from db import db_session
 from foms.services import kakao_alimtalk as ka
 from tests.support.session_login import login_staff_cs as _login
 from models import Order
+from tests.support.db_fixture import db  # noqa: F401
 
 _PREVIEW = "/api/kakao/alimtalk/preview"
 _SEND = "/api/kakao/alimtalk/send-manual"
@@ -52,11 +53,6 @@ def _history(order_id: int) -> dict:
     order = db_session.get(Order, order_id)
     return (order.structured_data or {}).get("alimtalk_measurement") or {}
 
-
-@pytest.fixture
-def db(app):
-    yield db_session
-    db_session.rollback()
 
 
 @pytest.fixture

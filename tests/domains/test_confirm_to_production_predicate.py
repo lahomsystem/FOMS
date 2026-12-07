@@ -18,6 +18,7 @@ from foms.services.orders.erp_policy_quests import (
 from foms.services.orders.quest_transition_service import _stage_quest_complete
 from models import Order, User
 from tests.support.confirm_seed import drawing_for_stage
+from tests.support.session_login import login_user as _login
 
 _CONFIRM_TEAMS = ["CS", "SALES"]
 
@@ -158,12 +159,6 @@ def _make_user(username: str, *, team: str) -> User:
     db_session.commit()
     return user
 
-
-def _login(client, user: User) -> None:
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _make_order(stage_code: str, quests: list[dict]) -> Order:

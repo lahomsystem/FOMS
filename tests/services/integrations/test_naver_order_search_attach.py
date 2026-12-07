@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import re
 
-import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
@@ -35,6 +34,7 @@ from foms.services.integrations.naver_commerce.order_candidates import (
     search_orders_for_attach,
 )
 from models import ExternalOrderLink, Order, User
+from tests.support.services_helpers import workbench_on  # noqa: F401
 
 TRIAGE_PATH = "/admin/naver-ingest/triage"
 SEARCH_PATH = "/admin/naver-ingest/{link_id}/order-search"
@@ -46,14 +46,6 @@ _SEQ = [0]
 def _uid() -> str:
     _SEQ[0] += 1
     return str(_SEQ[0])
-
-
-@pytest.fixture()
-def workbench_on(monkeypatch):
-    """워크벤치 게이트를 켠다(전역 on + 코호트 all)."""
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_ENABLED", "1")
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_COHORT", "all")
-    yield
 
 
 def _login(client, *, role: str = "ADMIN") -> User:

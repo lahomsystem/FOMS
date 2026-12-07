@@ -23,6 +23,7 @@ from models import Order, OrderEvent, User
 from foms.services.orders.soft_delete import EVENT_SOFT_DELETED
 from foms.services.orders.state_axes import read_state_axes
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
+from tests.support.session_login import login_user as _login
 
 
 # --------------------------------------------------------------------------
@@ -41,12 +42,6 @@ def _make_user(username, *, role="MANAGER", team=None):
     db_session.commit()
     return user
 
-
-def _login(client, user):
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _make_order(status="PRODUCTION", customer_name="홍길동"):

@@ -18,8 +18,7 @@ import pytest
 
 from db import db_session
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.notifications import push_sender
-from foms.services.notifications import realtime_notifications
+from foms.services.notifications import push_sender, realtime_notifications
 from foms.services.notifications.push_sender import _build_payload
 from models import (
     Notification,
@@ -28,6 +27,7 @@ from models import (
     Order,
     User,
 )
+from tests.support.db_fixture import db  # noqa: F401
 
 WRITE_HEADERS = {"X-FOMS-Notification-Write": "1"}
 ENDPOINT = "/erp/api/notifications/pending-urgent"
@@ -69,11 +69,6 @@ def _login(client, info):
 def _info(user):
     return {"id": user.id, "username": user.username, "role": user.role}
 
-
-@pytest.fixture
-def db(app):
-    yield db_session
-    db_session.rollback()
 
 
 @pytest.fixture

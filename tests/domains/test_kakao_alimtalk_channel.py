@@ -16,6 +16,7 @@ from foms.services import kakao_alimtalk as ka
 from foms.services.datetime_kst import now_utc_naive
 from tests.support.session_login import login_staff_cs as _login
 from models import Order, SecurityLog
+from tests.support.db_fixture import db  # noqa: F401
 
 _CONFIRM = "/api/kakao/alimtalk/confirm-channel"
 
@@ -71,11 +72,6 @@ def _history(order_id: int) -> dict:
     order = db_session.get(Order, order_id)
     return (order.structured_data or {}).get("alimtalk_measurement") or {}
 
-
-@pytest.fixture
-def db(app):
-    yield db_session
-    db_session.rollback()
 
 
 @pytest.fixture

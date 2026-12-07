@@ -22,6 +22,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, OrderAttachment, User
+from tests.support.session_login import login_user as _login
 
 
 # --------------------------------------------------------------------------
@@ -83,12 +84,6 @@ def _make_user(role="STAFF", team=None):
     db_session.commit()
     return user
 
-
-def _login(client, user):
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _make_order():

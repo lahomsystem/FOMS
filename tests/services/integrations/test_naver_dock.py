@@ -35,6 +35,7 @@ from foms.services.integrations.naver_commerce.dock import (
 from foms.services.orders.order_create import create_order
 from models import ExternalOrderLink, Order, SecurityLog, User
 from tests.support.asset_urls import asset_url_call
+from tests.support.services_helpers import workbench_on  # noqa: F401
 
 _SEQ = [0]
 
@@ -803,14 +804,6 @@ def test_dock_js_says_repay_separately_and_asset_pin_moved():
 # 내면 STAFF 가 자기가 여는 모든 네이버 주문에서 클릭 두 번으로 불가역 4종 버튼이 무장된
 # pane 에 닿는다 — 계약 §0-3 이 규제하는 것은 권한이 아니라 **통로**다.
 # --------------------------------------------------------------------------- #
-
-@pytest.fixture()
-def workbench_on(monkeypatch):
-    """워크벤치 게이트를 켠다(전역 on + 코호트 all)."""
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_ENABLED", "1")
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_COHORT", "all")
-    yield
-
 
 @pytest.fixture()
 def workbench_off(monkeypatch):
