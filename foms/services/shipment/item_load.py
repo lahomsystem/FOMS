@@ -289,10 +289,7 @@ def apply_item_load(order: Any, changes: Any, by_name: str) -> dict[str, tuple[i
     result = apply_item_load_to_sd(sd, changes, by_name)
     if not result:
         return {}
-    order.structured_data = sd
-    if hasattr(order, '_sa_instance_state'):
-        from sqlalchemy.orm.attributes import flag_modified
-        flag_modified(order, 'structured_data')
+    order.structured_data = sd  # 재대입만 — flag_modified · 버전 올리기는 주문 쓰기 길(execute_order_mutation)이 한다.
     return result
 
 

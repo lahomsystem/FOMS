@@ -119,8 +119,11 @@ def _user_ids(db: Any, notification_id: int) -> tuple[int, ...]:
 def _delete_notification(db: Any, notification: Notification) -> None:
     """알림과 받는 사람 줄 · 이력을 지운다(DB 연쇄 삭제가 없는 SQLite 시험에서도 같게 — 자식 먼저)."""
     nid = int(notification.id)
-    db.query(NotificationEvent).filter(NotificationEvent.notification_id == nid).delete(synchronize_session=False)
-    db.query(NotificationUserState).filter(NotificationUserState.notification_id == nid).delete(synchronize_session=False)
+    # 받는 사람 몇 줄뿐이라 ORM 으로 하나씩 지운다(대량 delete 는 표 버전 신호를 건너뛴다 — test_table_version_counter).
+    for model in (NotificationEvent, NotificationUserState):
+        for row in db.query(model).filter(model.notification_id == nid).all():
+            db.delete(row)
+    db.flush()
     db.delete(notification)
 
 
