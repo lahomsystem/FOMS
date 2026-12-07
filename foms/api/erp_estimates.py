@@ -114,6 +114,20 @@ def _deny_if_not_erp_edit() -> Optional[Any]:
     }), decision.status
 
 
+def parse_if_match_versions(order_id: int) -> Tuple[Optional[dict], Optional[Any]]:
+    """``If-Match`` 헤더를 ``{order_id: 버전}`` 으로 읽는다. ``(expected_versions, error_response)`` 반환.
+
+    헤더가 없으면 ``(None, None)``, 숫자가 아니면 400 응답을 error_response 로 돌려준다.
+    """
+    if_match_raw = (request.headers.get('If-Match') or '').strip().strip('"')
+    if not if_match_raw:
+        return None, None
+    try:
+        return {order_id: int(if_match_raw)}, None
+    except ValueError:
+        return None, (jsonify({'success': False, 'error': 'If-Match 형식이 올바르지 않습니다.'}), 400)
+
+
 def _run_estimate_mutation(
     db,
     order_id: int,
@@ -134,13 +148,9 @@ def _run_estimate_mutation(
     order 를 넘기지 않는다). optional 헤더 ``If-Match``(Order.mutation_version 낙관 잠금)·
     ``Idempotency-Key``(재요청 replay) 를 파싱한다.
     """
-    if_match_raw = (request.headers.get('If-Match') or '').strip().strip('"')
-    expected_versions: Optional[dict] = None
-    if if_match_raw:
-        try:
-            expected_versions = {order_id: int(if_match_raw)}
-        except ValueError:
-            return None, (jsonify({'success': False, 'error': 'If-Match 형식이 올바르지 않습니다.'}), 400)
+    expected_versions, bad_if_match = parse_if_match_versions(order_id)
+    if bad_if_match is not None:
+        return None, bad_if_match
     idempotency_key = (request.headers.get('Idempotency-Key') or '').strip() or None
 
     user_id = session.get('user_id')
