@@ -157,7 +157,8 @@ def _settle(session: Any, verdict: Placement, said: Said, *, raw: dict[str, Any]
         if not numbers:
             return "numbers", None, [], None, None
         held.hold(session, brand=SEND_BRAND, title=title, text=text, chats=said.chats, turns=said.ids,
-                  evidence=card["common"]["evidence"], now=card["now"], vector=vector)
+                  evidence=card["common"]["evidence"], now=card["now"], vector=vector,
+                  item=verdict.target if verdict.verdict == ADDS else None)
         session.commit()
         return "held", None, [], None, None
     merged = _similar_cards(session, text) if pointing else []
@@ -179,13 +180,14 @@ def _repeat(session: Any, verdict: Placement, said: Said, *, pointed: str, cfg: 
     row = held.held_row(session, verdict.target)
     if row is None:  # 판정 사이에 올라감 · 버려짐 — 꼴이 틀린 답처럼
         return DROPPED[UNKNOWN], None, [], None, None
-    held.add_turns(row, chats=said.chats, turns=said.ids, evidence=card["common"]["evidence"], now=card["now"])
+    held.add_turns(row, chats=said.chats, turns=said.ids, evidence=card["common"]["evidence"], now=card["now"],
+                   item=pointed or None)
     session.commit()
     chats = frozenset(row.chat_ids)
     if max(len(chats), said.heard) < held.MIN_CHATS:  # 같은 상담의 되풀이 — 근거만 더하고 기다린다
         return "held", None, [], None, None
     both = Said(tuple(row.turn_ids), chats, said.reasons, said.why, max(len(chats), said.heard))
-    common = {**card["common"], "evidence": list(row.evidence), "reason": _reason(len(chats), said, waited=True)}
+    common = {**card["common"], "evidence": [e for e in row.evidence if not str(e).startswith(held.ITEM_PREFIX)], "reason": _reason(len(chats), said, waited=True)}
     again = place(session, key=pointed or None, title=card["title"], text=card["text"], cfg=cfg, now=card["now"],
                   client=client, vector=ctx["vector"])  # 기다리는 말 없이 — 지금 지식 기준으로만
     session.commit()
@@ -228,7 +230,7 @@ def _placed(session: Any, raw: dict[str, Any], card: dict[str, Any], *, said: Sa
     if dup is not None:
         return dup, None, [], None, None
     vector = learned_vector(session, title=title, text=text, now=now)
-    waiting = held.near(session, brand=SEND_BRAND, text=text, vector=vector)
+    waiting = held.near(session, brand=SEND_BRAND, text=text, vector=vector, item=pointed or None)
     verdict = place(session, key=pointed or None, title=title, text=text, cfg=cfg, now=now, client=client, vector=vector,
                     held=waiting)
     session.commit()  # 판정자 부르기가 연 트랜잭션을 닫는다

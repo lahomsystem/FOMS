@@ -80,7 +80,8 @@ PEOPLE_KINDS: dict[str, str] = {"person": "staff", "user": "staff", "staff": "st
 
 def sources(evidence: Iterable[Any]) -> set[str]:
     """서로 다른 근거 자리(``#`` · ``@`` 뒤 조각 · 앞뒤 공백 · 대소문자는 같은 곳) — 항목 '근거 수'."""
-    return {str(e).split("#", 1)[0].split("@", 1)[0].strip().lower() for e in evidence if isinstance(e, str) and e.strip()}
+    return {str(e).split("#", 1)[0].split("@", 1)[0].strip().lower() for e in evidence
+            if isinstance(e, str) and e.strip() and not e.strip().startswith("item:")}  # item: = 대상 지식 키(근거 아님)
 
 
 def people(evidence: Iterable[Any]) -> set[str]:

@@ -39,7 +39,7 @@ from models import CsAgentLearnHeld
 logger = logging.getLogger(__name__)
 
 __all__ = [
-    "DROPPED", "EXPIRE_DAYS", "KEY_PREFIX", "MAX_NEAR", "MIN_CHATS", "PROMOTED", "STATES", "WAITING", "add_turns", "expire",
+    "DROPPED", "EXPIRE_DAYS", "ITEM_PREFIX", "KEY_PREFIX", "MAX_NEAR", "MIN_CHATS", "PROMOTED", "STATES", "WAITING", "add_turns", "expire",
     "finish", "held_key", "held_row", "hold", "merged_evidence", "near", "twin",
 ]
 
@@ -54,6 +54,8 @@ MAX_NEAR, NEAR_SIMILARITY, NEAR_MEANING, SCAN = 3, 0.35, 0.5, 500
 TWIN_SIMILARITY = 0.7
 _NUMBER = re.compile(r"\d+")
 KEY_PREFIX = "held:"
+#: 놓을 자리 판정이 고른 대상 지식 키를 기다리는 말 근거에 적는 머리(``item:<지식 키>``) — 근거 수에는 세지 않는다.
+ITEM_PREFIX = "item:"
 _T = CsAgentLearnHeld
 
 
@@ -67,6 +69,17 @@ def held_row(session: Any, key: Any) -> Optional[CsAgentLearnHeld]:
     number = key[len(KEY_PREFIX):] if isinstance(key, str) and key.startswith(KEY_PREFIX) else ""
     row = session.get(_T, int(number)) if number.isdigit() else None
     return row if row is not None and row.state == WAITING else None
+
+
+def item_tag(item: Any) -> Optional[str]:
+    """대상 지식 키 → 근거에 적는 글(``item:<키>``). 키가 없거나 held 키(기다리는 말)면 ``None``."""
+    key = item.strip() if isinstance(item, str) else ""
+    return f"{ITEM_PREFIX}{key}" if key and not key.startswith(KEY_PREFIX) else None
+
+
+def _with_item(evidence: Iterable[Any], item: Any) -> list[Any]:
+    tag = item_tag(item)
+    return [*evidence, tag] if tag else list(evidence)
 
 
 def _case_order(item: str) -> tuple[int, str]:
@@ -91,12 +104,13 @@ def _keep_vector(session: Any, row: CsAgentLearnHeld, vector: Optional[list[floa
 
 
 def hold(session: Any, *, brand: str, title: str, text: str, chats: Iterable[str], turns: Iterable[int],
-         evidence: Sequence[str], now: datetime.datetime, vector: Optional[list[float]] = None) -> CsAgentLearnHeld:
+         evidence: Sequence[str], now: datetime.datetime, vector: Optional[list[float]] = None,
+         item: Optional[str] = None) -> CsAgentLearnHeld:
     """한 상담에서만 들은 말을 기다리는 말로 모은다(모듈 설명). ``vector`` 는 놓을 자리 판정에 만든 그 글의 벡터(없으면 글자로만
     찾힌다). 커밋은 부르는 쪽."""
     at = naive_utc(now)
     row = _T(brand=brand, title=title, text=text, chat_ids=sorted({str(c) for c in chats}),
-             turn_ids=sorted({int(t) for t in turns}), evidence=merged_evidence([], evidence), state=WAITING,
+             turn_ids=sorted({int(t) for t in turns}), evidence=merged_evidence([], _with_item(evidence, item)), state=WAITING,
              first_seen=at, last_seen=at)
     session.add(row)
     session.flush()
@@ -105,11 +119,11 @@ def hold(session: Any, *, brand: str, title: str, text: str, chats: Iterable[str
 
 
 def add_turns(row: CsAgentLearnHeld, *, chats: Iterable[str], turns: Iterable[int], evidence: Sequence[str],
-              now: datetime.datetime) -> None:
+              now: datetime.datetime, item: Optional[str] = None) -> None:
     """같은 말이 또 나왔다 — 근거 상담 · 차례 · 근거 글을 합치고 마지막 본 때를 고친다(커밋은 부르는 쪽)."""
     row.chat_ids = sorted({*(str(c) for c in row.chat_ids or []), *(str(c) for c in chats)})
     row.turn_ids = sorted({*(int(t) for t in row.turn_ids or []), *(int(t) for t in turns)})
-    row.evidence = merged_evidence(row.evidence or [], evidence)
+    row.evidence = merged_evidence(row.evidence or [], _with_item(evidence, item))
     row.last_seen = naive_utc(now)
 
 
@@ -142,8 +156,10 @@ def _meaning_ids(session: Any, brand: str, vector: list[float]) -> list[int]:
     return [int(key) for key, score in ranked if score >= NEAR_MEANING and str(key).isdigit()]
 
 
-def near(session: Any, *, brand: str, text: str, vector: Optional[list[float]] = None) -> list[dict[str, Any]]:
-    """그 글과 가까운 기다리는 말(모듈 설명) — ``{"key", "title", "text"}`` 글자 쪽 먼저, 뜻 쪽이 더한 것 뒤."""
+def near(session: Any, *, brand: str, text: str, vector: Optional[list[float]] = None,
+         item: Optional[str] = None) -> list[dict[str, Any]]:
+    """그 글과 가까운 기다리는 말(모듈 설명) — ``{"key", "title", "text"}`` 글자 쪽 먼저, 뜻 쪽이 더한 것, 같은 ``item:`` 지식 키를
+    가진 것(``item`` 을 주면 — 말만 바꿔 되풀이된 것) 뒤."""
     rows = list(session.execute(select(_T).where(_T.brand == brand, _T.state == WAITING)
                                 .order_by(_T.last_seen.desc(), _T.id.desc()).limit(SCAN)).scalars())
     by_id = {row.id: row for row in rows}
@@ -154,6 +170,10 @@ def near(session: Any, *, brand: str, text: str, vector: Optional[list[float]] =
             if row_id not in picked and (row_id in by_id or held_row(session, held_key(row_id)) is not None):
                 picked.append(row_id)
                 by_id.setdefault(row_id, session.get(_T, row_id))
+    tag = item_tag(item)
+    if tag:
+        same_item = [row.id for row in rows if row.id not in picked and tag in (row.evidence or [])]  # rows = 최근 것부터
+        picked.extend(same_item[:MAX_NEAR])
     return [{"key": held_key(row_id), "title": by_id[row_id].title, "text": by_id[row_id].text} for row_id in picked]
 
 
