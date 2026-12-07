@@ -151,6 +151,21 @@
     return '비슷한 사례 ' + similar.count + '건 (' + span + ')';
   }
 
+  /** 받침 상담 글 — '받침 상담 N건 · 처음 날 · 마지막 날'(원본이 지워진 상담은 따로 적는다). 없으면 빈 글. */
+  function backingText(backing) {
+    if (!backing || !backing.count) return '';
+    var parts = ['받침 상담 ' + backing.count + '건'];
+    if (backing.first) parts.push('처음 ' + backing.first);
+    if (backing.last) parts.push('마지막 ' + backing.last);
+    var text = parts.join(' · ');
+    return backing.deleted ? text + ' (지워진 상담 ' + backing.deleted + '건 포함)' : text;
+  }
+
+  /** 기다리는 말 글 — 한 건도 없으면 빈 글(줄을 숨긴다). */
+  function waitingText(waiting) {
+    return waiting ? '이 지식 근처에서 기다리는 말 ' + waiting + '개' : '';
+  }
+
   /** 함께 닿는 항목 글 — '적용 대상: 이름, 이름 … 그 밖 n개'. */
   function touchText(touches, copies, display) {
     var parts = [];
@@ -237,7 +252,7 @@
 
   var api = { valueText: valueText, diffRows: diffRows, summary: summary, gateRows: gateRows, actionsFor: actionsFor,
               editableFields: editableFields, editRows: editRows, editsFrom: editsFrom, applyBody: applyBody, bulkIds: bulkIds,
-              conflictText: conflictText, evidenceHref: evidenceHref, similarText: similarText, touchText: touchText,
+              conflictText: conflictText, evidenceHref: evidenceHref, similarText: similarText, backingText: backingText, waitingText: waitingText, touchText: touchText,
               inboxStatus: inboxStatus, aiLine: aiLine, recheckWhen: recheckWhen, rollbackText: rollbackText,
               elapsed: elapsed, fieldValue: fieldValue, changedAfter: changedAfter, actionLabel: actionLabel,
               actionChoices: actionChoices, EDITABLE: EDITABLE };
