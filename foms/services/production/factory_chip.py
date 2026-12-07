@@ -86,3 +86,20 @@ def factory_item_chips(counts: Any) -> Any:
     else:
         chips = [_CHIP.format(n=f, label=f"{FACTORY_LABELS[f]} {counts[f]}장") for f in present]
     return Markup("").join(chips) + Markup(" ")
+
+
+def factory_order_chips(counts_list: Any) -> Any:
+    """주문 한 건의 접힌 제품 글 머리 칩 — 그 주문 제품들의 공장을 공장별로 한 번씩(사장님 2026-12-07). Jinja 거르개 ``factory_order_chips``.
+
+    Args:
+        counts_list: ``shipment_item_factory`` 값(제품마다 ``{공장: 장수}`` 목록). None · 빈 값(2공장 장이 없는 주문 · AS 줄)은 빈 글.
+
+    Returns:
+        공장 순서대로 칩 하나씩(장 수 없음) + 뒤 띄어쓰기 한 칸. 예: "1공장" "2공장" 둘 다 있으면 둘, 모두 2공장이면 "2공장" 하나.
+    """
+    if not isinstance(counts_list, (list, tuple)):
+        return ""
+    present = [f for f in FACTORIES if any(isinstance(c, dict) and c.get(f) for c in counts_list)]
+    if not present:
+        return ""
+    return Markup("").join(_CHIP.format(n=f, label=FACTORY_LABELS[f]) for f in present) + Markup(" ")

@@ -74,6 +74,11 @@ def _packing_split_any(orders: list) -> bool:
     return any(packing_glance(getattr(o, 'structured_data', None)) for o in orders)
 
 
+def _item_factory_any(orders: Iterable[Any]) -> bool:
+    """제품 줄 공장 칩이 하나라도 있나 — 있으면 공장 칩 모양 파일을 싣는다(2공장 주문이 있는 날만, 쿼리 0)."""
+    return any(getattr(o, 'shipment_item_factory', None) for o in orders)
+
+
 def _day_part(rows: list, *, worker_settings: list, settings: dict, day: Optional[str]) -> dict[str, Any]:
     """하루 출고표 몫 — 라우트가 칸을 붙인 줄로 하루치 출고표 묶음을 만들어 화면 묶음으로 편다(쿼리 0)."""
     sheet = build_tablet_day_sheet(rows, worker_settings, day, as_technicians=settings.get('as_technicians'),
@@ -124,7 +129,7 @@ def build_ship_phone(*, rows: list, search_q: str, selected_date: str, date_rang
     scope = scope or PhoneScope(view=VIEW_ALL, tabs=False, mine_only=mine_user is not None)
     out: dict[str, Any] = {'mode': 'day', 'day': None, 'days': [], 'capped': False, 'tabs': scope.tabs,
                            'view': scope.view, 'keep': dict(scope.keep), 'mine': None,
-                           'label': day_label(selected_date, today), 'range': date_range, 'packing_split': False,
+                           'label': day_label(selected_date, today), 'range': date_range, 'packing_split': False, 'item_factory': False,
                            'people': _settings_people(worker_settings)}
     if search_q and search and preload is not None:
         pairs = search()
@@ -134,18 +139,20 @@ def build_ship_phone(*, rows: list, search_q: str, selected_date: str, date_rang
         orders = list({id(o): o for o, _d in pairs}.values())
         preload(orders)
         out.update(mode='search', days=search_days(pairs, today=today, sep_map=sep_map, known=known),
-                   packing_split=_packing_split_any(orders))
+                   packing_split=_packing_split_any(orders), item_factory=_item_factory_any(orders))
         return out
     if scope.view == VIEW_MINE and date_range:
         mine = mine_days(rows, pending, date_from=date_range[0], date_to=date_range[1], today=today,
                          sep_map=sep_map, known=known)
         out.update(mode='mine', days=mine['days'], mine={'count': mine['count'], 'late': mine['late']},
-                   packing_split=_packing_split_any(rows))
+                   packing_split=_packing_split_any(rows),
+                   item_factory=_item_factory_any([*rows, *(o for o, _d in pending)]))
         return out
     out['day'] = _day_part(rows, worker_settings=worker_settings, settings=settings,
                            day=None if date_range else selected_date)
     out['people'] = out['day']['people']
     out['packing_split'] = _packing_split_any(rows)
+    out['item_factory'] = _item_factory_any(rows)
     return out
 
 

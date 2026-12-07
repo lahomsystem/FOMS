@@ -95,7 +95,7 @@
         <td class="foms-tablet-shipgrid__product">{% for ln in _il.lines %}<div class="ship-iw-line">{{ (r.shipment_item_factory[loop.index0] if r.shipment_item_factory else none) | factory_item_chips }}{{ ln.name }}</div>{% endfor %}{{ sep_item_note(_sepv, ' foms-tablet-shipgrid__flag') }}</td>
         <td class="foms-tablet-shipgrid__spec">{% for ln in _il.lines %}<div class="ship-iw-line">{{ '%.1f'|format(ln.units) if ln.units else '-' }}</div>{% endfor %}</td>
         {%- else %}
-        <td class="foms-tablet-shipgrid__product">{{ (r.shipment_item_factory[0] if r.shipment_item_factory and erp_items|length == 1 else none) | factory_item_chips }}{{ product_text }}{{ sep_item_note(_sepv, ' foms-tablet-shipgrid__flag') }}</td>
+        <td class="foms-tablet-shipgrid__product">{% if erp_items|length == 1 %}{{ (r.shipment_item_factory[0] if r.shipment_item_factory else none) | factory_item_chips }}{% else %}{{ r.shipment_item_factory | factory_order_chips }}{% endif %}{{ product_text }}{{ sep_item_note(_sepv, ' foms-tablet-shipgrid__flag') }}</td>
         <td class="foms-tablet-shipgrid__spec">
           {%- if row.is_as %}<span class="foms-tablet-shipgrid__as-head">{{ as_head.split('\n')[0] if as_head else '-' }}</span>
           {%- elif row.units %}{{ '%.1f'|format(row.units) }}{% else %}-{% endif -%}
