@@ -38,22 +38,12 @@ from foms.services.request_write_guard import (
     _CSRF_SESSION_KEY,
 )
 from tests.support.session_login import login_user as _login
+from tests.support.write_guard_fixture import guard_on  # noqa: F401
 
 
 # --------------------------------------------------------------------------
 # 픽스처 / 헬퍼
 # --------------------------------------------------------------------------
-@pytest.fixture
-def guard_on(app):
-    """이 테스트 동안만 공용 write guard 를 강제 활성화하고 원복한다."""
-    sentinel = object()
-    prev = app.config.get("WRITE_GUARD_ENABLED", sentinel)
-    app.config["WRITE_GUARD_ENABLED"] = True
-    yield
-    if prev is sentinel:
-        app.config.pop("WRITE_GUARD_ENABLED", None)
-    else:
-        app.config["WRITE_GUARD_ENABLED"] = prev
 
 
 def _make_user(username, *, role="ADMIN"):
@@ -67,7 +57,6 @@ def _make_user(username, *, role="ADMIN"):
     db_session.add(user)
     db_session.commit()
     return user
-
 
 
 def _make_order(*, status="PRODUCTION", customer_name="홍길동", deleted_at=None,

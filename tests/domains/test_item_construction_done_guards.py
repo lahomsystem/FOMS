@@ -16,12 +16,13 @@ from db import db_session
 from foms.services.auth.freelancer_order_rights import OWN_ORDER_ENDPOINTS
 from foms.services.orders.item_construction_done import DONE_KEY
 from foms.services.orders.state_axes import read_main_stage
-from models import Order, OrderAttachment, OrderConstructionAttempt, OrderEvent, SecurityLog
+from models import Order, OrderConstructionAttempt, OrderEvent, SecurityLog
 from tests.domains.test_item_construction_done_api import (  # noqa: F401 - visit_history 는 준비물
     FIRST_DAY, UID_A, UID_B, UID_C, _TODAY, _attempts, _events, _fresh, _login, _make_order, _seed_evidence,
     _set_stage, _start, visit_history,
 )
 from tests.security.test_freelancer_own_order_rights import _client, _freelancer, _link, _order
+from tests.support.order_test_helpers import make_construction_attachment as _attachment
 
 _KEY_A = {"Idempotency-Key": "5a1f7a52-2b1e-4b1f-9d1c-1a2b3c4d5e6f"}
 _KEY_B = {"Idempotency-Key": "6b2e8b63-3c2f-4c2e-8e2d-2b3c4d5e6f70"}
@@ -30,14 +31,6 @@ _KEY_B = {"Idempotency-Key": "6b2e8b63-3c2f-4c2e-8e2d-2b3c4d5e6f70"}
 def _post_complete(client, oid, refs, headers=None, **extra):
     body = {"done_item_uids": refs, **extra}
     return client.post(f"/api/orders/{oid}/construction/complete", json=body, headers=headers or {})
-
-
-def _attachment(order_id: int, name: str) -> int:
-    att = OrderAttachment(order_id=order_id, filename=name, file_type="image", category="construction",
-                          file_size=10, storage_key=f"orders/{order_id}/{name}")
-    db_session.add(att)
-    db_session.commit()
-    return att.id
 
 
 def _evidence(client, oid, kind, att_id):

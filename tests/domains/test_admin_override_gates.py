@@ -18,7 +18,6 @@ from datetime import date
 
 import pytest
 from sqlalchemy.orm.attributes import flag_modified
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.orders.cs_complete_service import scope_hash, request_hash
@@ -26,20 +25,14 @@ from foms.services.orders.order_transition_service import (
     StageConflictError,
     transition_order,
 )
-from models import Order, OrderConstructionAttempt, OrderEvent, ProductionRun, User
+from models import Order, OrderConstructionAttempt, ProductionRun
 from tests.support.production_steps_seed import with_inspected_steps
 from tests.support.session_login import login_user as _login
+from tests.support.users import make_user_production_lead as _make_user
+from tests.support.order_queries import admin_override_events as _override_events
+from tests.support.order_seed_helpers import mint_current_run as _mint_run
 
 _REASON = "고객 일정 때문에 관리자가 직접 진행"
-
-
-def _make_user(username: str, *, role: str = "ADMIN", team: str = "PRODUCTION") -> User:
-    user = User(username=username, password=generate_password_hash("pw"), role=role,
-                team=team, name=f"{username} 이름", is_active=True, production_lead=True if team == "PRODUCTION" and role != "ADMIN" else None)  # 생산팀 = 반장(제작 시작 · 완료 · 취소 · 보류 API 는 반장 · 관리자만 — 2026-11-29 답 54)
-    db_session.add(user)
-    db_session.commit()
-    return user
-
 
 
 def _make_order(stage_code: str, *, structured_data: dict | None = None) -> Order:
@@ -59,15 +52,6 @@ def _make_order(stage_code: str, *, structured_data: dict | None = None) -> Orde
 def _saved(order_id: int) -> Order:
     db_session.expire_all()
     return db_session.get(Order, order_id)
-
-
-def _override_events(order_id: int) -> list[OrderEvent]:
-    return (
-        db_session.query(OrderEvent)
-        .filter(OrderEvent.order_id == order_id,
-                OrderEvent.event_type == "ADMIN_OVERRIDE_USED")
-        .all()
-    )
 
 
 def _punch(extra: dict | None = None) -> dict:
@@ -100,14 +84,6 @@ def _active_as_cycle() -> dict:
     """진행 중 AS(RECEIVED) — read_as_status → RECEIVED."""
     return {"as_lifecycle": {"current_cycle_id": "c1",
                              "cycles": [{"cycle_id": "c1", "transitions": []}]}}
-
-
-def _mint_run(order_id: int) -> ProductionRun:
-    run = ProductionRun(order_id=order_id, status="IN_PROGRESS", steps=[], defects=[],
-                        is_current=True)
-    db_session.add(run)
-    db_session.commit()
-    return run
 
 
 def _seed_construction_evidence(order_id: int) -> None:

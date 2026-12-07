@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from tests.support.css_media_blocks import media_blocks as _block
 
 ROOT = Path(__file__).resolve().parents[2]
 CSS = ROOT / "static/css/contexts/production"
@@ -21,19 +22,6 @@ TABLET = "@media (min-width: 992px) and (orientation: landscape) and (pointer: c
 
 def _plain(name: str) -> str:
     return re.sub(r"/\*.*?\*/", "", (CSS / name).read_text(encoding="utf-8"), flags=re.S)
-
-
-def _block(css: str, head: str) -> str:
-    """head 로 여는 @media 덩이들의 몸통(중괄호 짝 맞춤) — 모두 이어 붙인 것."""
-    out, at = [], 0
-    while (i := css.find(head, at)) >= 0:
-        depth, j = 1, i + len(head)
-        while depth:
-            depth += {"{": 1, "}": -1}.get(css[j], 0)
-            j += 1
-        out.append(css[i + len(head):j - 1])
-        at = j
-    return "\n".join(out)
 
 
 def _rule(css: str, selector: str) -> str:

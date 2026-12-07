@@ -22,6 +22,7 @@ from foms.services.integrations.naver_commerce.ghost_orders import (
 from foms.services.integrations.naver_commerce.mapping import group_key_text
 from models import ExternalOrderLink, Order, User
 from tests.support.services_helpers import workbench_on  # noqa: F401
+from tests.support.session_login import login_user
 
 REPAY_PATH = "/admin/naver-ingest/ghost/{}/repay-expected"
 DISCARD_PATH = "/admin/naver-ingest/ghost/{}/discard"
@@ -59,13 +60,9 @@ def _user(*, role: str = "ADMIN") -> User:
     return user
 
 
-def _login(client, *, role: str = "ADMIN") -> User:
-    """세션에 사용자를 심는다(기존 유령 테스트와 같은 모양)."""
+def _login(client, *, role: str = "ADMIN"):
     user = _user(role=role)
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
+    login_user(client, user)
     return user
 
 

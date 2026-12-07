@@ -7,6 +7,8 @@ from types import SimpleNamespace
 from foms.services.orders.board_state_display import build_board_state
 from foms.services.orders.erp_policy_data_access import get_quest_templates
 from foms.services.orders.erp_policy_quests import create_quest_from_template
+from tests.support.web_page_helpers import dashboard_grid_html as _grid_html
+from tests.support.users import make_user as _db_user
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -22,19 +24,6 @@ BOARD_GRIDS = (
 
 def _read(rel: str) -> str:
     return (ROOT / rel).read_text(encoding="utf-8")
-
-
-def _db_user(username: str, *, role: str, team: str | None):
-    from werkzeug.security import generate_password_hash
-
-    from db import db_session
-    from models import User
-
-    user = User(username=username, password=generate_password_hash("pw"), role=role, team=team,
-                name=f"{username} 이름", is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    return user
 
 
 def _db_order(stage_code: str, customer_name: str, history: list | None = None):
@@ -54,16 +43,6 @@ def _db_order(stage_code: str, customer_name: str, history: list | None = None):
     db_session.add(order)
     db_session.commit()
     return order
-
-
-def _grid_html(client, user, stage_label: str) -> str:
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    resp = client.get("/erp/dashboard", query_string={"stage": stage_label})
-    assert resp.status_code == 200
-    return resp.get_data(as_text=True)
 
 
 def _board_cell(html: str, order_id: int):

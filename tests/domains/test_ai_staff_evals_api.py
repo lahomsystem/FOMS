@@ -25,6 +25,7 @@ from foms.services.ai_staff import evals
 from foms.services.graft_flags import FLAGS
 from models import SystemSetting, User
 from tests.support.brain_screen_support import world
+from tests.support.api_envelope import private_envelope as _body
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = "/api/ai-staff"
@@ -75,14 +76,6 @@ def client(app, monkeypatch, queue):
     with test_client.session_transaction() as sess:
         sess["user_id"] = admin.id
     return test_client
-
-
-def _body(resp, status):
-    assert resp.status_code == status, resp.get_data(as_text=True)
-    assert resp.headers["Cache-Control"] == "private, no-store"
-    body = resp.get_json()
-    assert set(body) == {"success", "data", "error"}
-    return body
 
 
 def _evals(client):

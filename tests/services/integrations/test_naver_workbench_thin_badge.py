@@ -20,6 +20,7 @@ import datetime
 from typing import Any
 
 from models import ExternalOrderLink
+from tests.support.naver_workbench_seed import workbench_link as _link
 
 #: 큐에서 빠진(확인 완료) 링크의 확인 시각.
 _REVIEWED_AT = datetime.datetime(2026, 8, 24, 0, 0, 0)
@@ -33,46 +34,6 @@ POPULATION_FIELDS = (
     "dispatch_pending_count",
     "promotable_count", "household_count", "household_place_pending",
 )
-
-
-def _snapshot(*, order_no: str, po_id: str, name: str, tel: str, addr: str,
-              detail: str = "101호", place: str = "NOT_YET",
-              claim: str | None = None, amount: int = 100000) -> dict[str, Any]:
-    """네이버 상품주문 상세 1건(중첩 형태)."""
-    product_order: dict[str, Any] = {
-        "productOrderId": po_id,
-        "productName": f"{name} 상품",
-        "quantity": 1,
-        "totalPaymentAmount": amount,
-        "productOrderStatus": "PAYED",
-        "placeOrderStatus": place,
-        "shippingAddress": {"name": name, "tel1": tel,
-                            "baseAddress": addr, "detailedAddress": detail},
-    }
-    if claim:
-        product_order["claimStatus"] = claim
-    return {"order": {"orderId": order_no, "ordererName": name}, "productOrder": product_order}
-
-
-def _link(db, *, external_id: str, order_no: str, name: str, tel: str, addr: str,
-          detail: str = "101호", status: str = "COLLECTED", place: str = "NOT_YET",
-          claim: str | None = None, reviewed_at=None,
-          triage_state: dict | None = None) -> ExternalOrderLink:
-    """수집 링크 1건을 심는다."""
-    row = ExternalOrderLink(
-        channel="NAVER",
-        external_id=external_id,
-        external_order_no=order_no,
-        sync_status=status,
-        place_order_status=place,
-        reviewed_at=reviewed_at,
-        triage_state=triage_state,
-        raw_snapshot=_snapshot(order_no=order_no, po_id=external_id, name=name, tel=tel,
-                               addr=addr, detail=detail, place=place, claim=claim),
-    )
-    db.add(row)
-    db.commit()
-    return row
 
 
 def _seed_mixed(db) -> None:

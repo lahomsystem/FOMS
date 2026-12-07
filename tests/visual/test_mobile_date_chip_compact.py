@@ -4,21 +4,13 @@ from __future__ import annotations
 
 import pytest
 
-from tests.visual.conftest import VISUAL_ADMIN_PASSWORD, VISUAL_ADMIN_USERNAME
+from tests.support.visual_admin_login import login_as_visual_admin as _login
 
 
 @pytest.fixture(autouse=True)
 def _erp_mobile_v2_flags(monkeypatch: pytest.MonkeyPatch, visual_cohort_user_id: str) -> None:
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", visual_cohort_user_id)
-
-
-def _login(page, base_url: str) -> None:
-    page.goto(f"{base_url}/login", wait_until="networkidle")
-    page.fill('input[name="username"]', VISUAL_ADMIN_USERNAME)
-    page.fill('input[name="password"]', VISUAL_ADMIN_PASSWORD)
-    page.locator('button[type="submit"]').click()
-    page.wait_for_load_state("networkidle")
 
 
 def _date_chip_metrics(page, selector: str) -> dict[str, float | str]:

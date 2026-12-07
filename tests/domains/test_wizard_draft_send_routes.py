@@ -27,6 +27,7 @@ import foms.services.kakao_alimtalk as ka
 from db import db_session
 from foms.services.datetime_kst import now_utc_naive
 from models import OrderDraft, SecurityLog, User
+from tests.support.solapi_fixtures import solapi_env  # noqa: F401
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 _ALIMTALK_SEND = "/api/erp/order-draft/alimtalk/send"
@@ -41,16 +42,6 @@ _PUSH_PREVIEW = "/api/erp/order-draft/channel-push/preview"
 @pytest.fixture
 def wizard_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("FOMS_WIZARD_NEW_ORDER_ENABLED", "true")
-
-
-@pytest.fixture
-def solapi_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    """알림톡 발송 자격을 갖춘 환경(라홈 프로필까지 구성)."""
-    monkeypatch.setenv("SOLAPI_API_KEY", "key")
-    monkeypatch.setenv("SOLAPI_API_SECRET", "secret")
-    monkeypatch.setenv("SOLAPI_SENDER_PHONE", "0212345678")
-    monkeypatch.setenv("SOLAPI_PF_ID_LAHOM", "PF-LAHOM")
-    monkeypatch.setenv("SOLAPI_TEMPLATE_MEASURE_ID_LAHOM", "TPL-LAHOM")
 
 
 @pytest.fixture

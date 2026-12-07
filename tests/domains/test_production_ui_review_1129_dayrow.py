@@ -17,6 +17,7 @@ from pathlib import Path
 
 from tests.domains.test_production_selfclaim_screens import HOME, _get, _login, _mark, _order, _user, cohort  # noqa: F401
 from tests.support.color_contrast import contrast_ratio, hex_rgb
+from tests.support.source_scan_helpers import css_blocks as _blocks
 
 ROOT = Path(__file__).resolve().parents[2]
 CSS = (ROOT / "static/css/contexts/production/home.css").read_text(encoding="utf-8").replace("\r\n", "\n")
@@ -40,18 +41,6 @@ def _rules(css: str, selector: str) -> str:
     found = [m.group(2) for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", css) if selector in [x.strip() for x in m.group(1).split(",")]]
     assert found, selector
     return "\n".join(found)
-
-
-def _blocks(css: str, head: str) -> str:
-    out = []
-    for m in re.finditer(re.escape(head) + r"\s*\{", css):
-        depth, i = 1, m.end()
-        while depth and i < len(css):
-            depth += {"{": 1, "}": -1}.get(css[i], 0)
-            i += 1
-        out.append(css[m.end():i - 1])
-    assert out, head
-    return "\n".join(out)
 
 
 # --------------------------------------------------------------------------- #

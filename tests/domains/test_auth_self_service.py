@@ -28,6 +28,7 @@ from foms.services.security.account_requests import (
     RESET_DONE,
     RESET_PENDING,
 )
+from tests.support.session_login import login_by_user_id as _login
 
 _STRONG_PW = "Abcdef12"
 _WEAK_PW = "abc"
@@ -67,14 +68,6 @@ def _make_user(username, *, role="STAFF", team=None, is_active=True,
     db_session.add(user)
     db_session.commit()
     return user.id
-
-
-def _login(client, user_id):
-    fresh = db_session.get(User, user_id)
-    with client.session_transaction() as sess:
-        sess["user_id"] = fresh.id
-        sess["username"] = fresh.username
-        sess["role"] = fresh.role
 
 
 def _signup(client, username, *, name="신청자", team="", password=_STRONG_PW):

@@ -19,8 +19,6 @@ PC 도면 목록 창 [모두 완료 처리] 없음(도면마다 [완료 처리]�
 from __future__ import annotations
 
 import json
-import shutil
-import subprocess
 from html import unescape
 from pathlib import Path
 
@@ -43,6 +41,7 @@ from tests.support.production_home_step_panel_seed import HOME, TABLET, add_orde
 from tests.support.production_home_step_panel_seed import login as home_login
 from tests.support.production_part_claim_seed import check_step, code, events, finish, fresh, login, make_order, make_user, step
 from tests.support.production_steps_read import steps_read
+from tests.support.node_pure_call import node_html_check
 
 ROOT = Path(__file__).resolve().parents[2]
 NODE_CHECK = ROOT / "tests/support/production_per_sheet_only_node_checks.js"
@@ -173,14 +172,7 @@ def _sheet_parts(page: str) -> dict:
 
 
 def _node(tmp_path, page: str, want: dict) -> None:
-    node = shutil.which("node")
-    if node is None:
-        pytest.skip("node 없음")
-    path = tmp_path / f"{want['mode']}.html"
-    path.write_text(page, encoding="utf-8")
-    proc = subprocess.run([node, str(NODE_CHECK), str(path), json.dumps(want, ensure_ascii=False)], capture_output=True, text=True,
-                          encoding="utf-8", timeout=60, cwd=str(ROOT))
-    assert proc.returncode == 0 and proc.stdout.strip().endswith("OK"), proc.stdout + proc.stderr
+    node_html_check(NODE_CHECK, ROOT, tmp_path, page, want)
 
 
 def test_work_sheet_shows_the_reason_without_dialog_or_request_and_turn_off_is_unchanged(client, cohort, tmp_path):

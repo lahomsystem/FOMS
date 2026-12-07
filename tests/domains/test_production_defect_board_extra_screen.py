@@ -24,6 +24,7 @@ from models import OrderAttachment, ProductionDefect
 from tests.domains.test_production_flow_read import _order, cohort  # noqa: F401
 from tests.support.production_factory_seed import PC, TABLET, factory_user, set_cookies
 from tests.support.production_part_claim_seed import login, make_user
+from tests.support.production_page_get import get_page as _page
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFECTS = "/erp/production/home?tab=defects"
@@ -33,14 +34,6 @@ PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "844"}
 @pytest.fixture(autouse=True)
 def _board_off_by_default(monkeypatch):
     monkeypatch.delenv(SWITCH_ENV, raising=False)
-
-
-def _page(client, who, url: str, cookies: dict = TABLET) -> str:
-    login(client, who)
-    set_cookies(client, cookies)
-    resp = client.get(url)
-    assert resp.status_code == 200, (url, resp.status_code)
-    return resp.get_data(as_text=True)
 
 
 def _node():

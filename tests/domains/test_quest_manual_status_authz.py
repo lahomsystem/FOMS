@@ -6,26 +6,15 @@
 """
 from __future__ import annotations
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, SecurityLog, User
+from models import Order
 from tests.support.session_login import login_user as _login
+from functools import partial
+from tests.support.users import make_user
+from tests.support.order_queries import security_logs as _logs
 
-
-def _make_user(username: str, *, role: str = "ADMIN", team: str | None = "SALES") -> User:
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username} 이름",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
-
+_make_user = partial(make_user, team="SALES")
 
 
 def _create_order(*, stage: str, sd: dict) -> Order:
@@ -68,17 +57,6 @@ def _saved_quest(order_id: int, index: int = 0) -> dict:
 
 def _put_status(client, order_id: int, body: dict):
     return client.put(f"/api/orders/{order_id}/quest/status", json=body)
-
-
-def _logs(action: str, order_id: int) -> list[SecurityLog]:
-    """tests/domains/test_audit_action_coverage.py::_logs 와 같은 조회."""
-    db_session.expire_all()
-    return (
-        db_session.query(SecurityLog)
-        .filter(SecurityLog.action == action, SecurityLog.target_id == order_id)
-        .order_by(SecurityLog.id.asc())
-        .all()
-    )
 
 
 # --------------------------------------------------------------------------- #

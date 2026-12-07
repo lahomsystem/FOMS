@@ -15,7 +15,6 @@
 import json
 import re
 import subprocess
-from datetime import date
 from pathlib import Path
 
 import pytest
@@ -33,8 +32,9 @@ from foms.services.drawing_wizard_bom_rules import (
     update_bom_rules,
     validate_bom_rules,
 )
-from models import Order, SecurityLog, SystemSetting, User
+from models import SecurityLog, SystemSetting, User
 from tests.support.node_bin import node_path as _node
+from tests.support.drawing_memo_order import make_drawing_order_id as _order_id
 
 ROOT = Path(__file__).resolve().parents[2]
 BOM_SCRIPTS = ("bom-calc", "bom-rules", "bom-rules-dialog", "bom-results", "bom-form", "bom-panel")   # 실행 순서
@@ -56,17 +56,6 @@ def _login(client, *, role, team):
         sess["username"] = user.username
         sess["role"] = user.role
     return user
-
-
-def _order_id():
-    order = Order(
-        received_date=date.today().strftime("%Y-%m-%d"), customer_name="시험", phone="010-0000-0000",
-        address="대구", product="붙박이장", status="DRAWING", is_erp_order=True,
-        structured_data={"parties": {"customer": {"name": "시험"}}, "items": [{"product_name": "몰딩 여닫이장"}]},
-    )
-    db_session.add(order)
-    db_session.commit()
-    return order.id   # 요청이 끝나면 세션이 닫혀 객체가 떨어지므로 id 만 들고 간다
 
 
 def _calc(**over):

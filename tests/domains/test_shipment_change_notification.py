@@ -22,7 +22,6 @@ from __future__ import annotations
 from typing import Any
 
 from flask import session as flask_session
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.notifications.push_sender import _DEFAULT_P1_TYPES, _generic_title
@@ -31,25 +30,16 @@ from foms.services.notifications.shipment_change import (
     TARGET_TEAM,
     shipment_change_deep_link,
 )
-from models import Notification, NotificationUserState, Order, User
+from models import Notification, NotificationUserState, Order
+from functools import partial
+from tests.support.users import make_user
+
+_make_user = partial(make_user, role="STAFF")
 
 
 # --------------------------------------------------------------------------- #
 # helpers
 # --------------------------------------------------------------------------- #
-def _make_user(username: str, *, team: str | None, role: str = "STAFF") -> User:
-    """테스트 사용자 1명 생성(커밋 포함)."""
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username} 이름",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
 
 
 def _sd(construction_date: str, customer_name: str = "출고 고객") -> dict[str, Any]:

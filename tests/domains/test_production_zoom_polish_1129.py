@@ -14,6 +14,7 @@ import re
 from pathlib import Path
 
 from tests.support.color_contrast import contrast_ratio, hex_rgb, pair_distances
+from tests.support.source_scan_helpers import css_blocks as _block
 
 ROOT = Path(__file__).resolve().parents[2]
 CSS_DIR = ROOT / "static/css/contexts/production"
@@ -27,18 +28,6 @@ def _rule(css: str, selector: str) -> str:
     bodies = [m.group(1) for m in re.finditer(r"(?:^|\n)\s*" + re.escape(selector) + r"\s*\{([^}]*)\}", css)]
     assert bodies, selector
     return ";".join(bodies)
-
-
-def _block(css: str, head: str) -> str:
-    out = []
-    for m in re.finditer(re.escape(head) + r"\s*\{", css):
-        depth, i = 1, m.end()
-        while depth and i < len(css):
-            depth += {"{": 1, "}": -1}.get(css[i], 0)
-            i += 1
-        out.append(css[m.end():i - 1])
-    assert out, head
-    return "\n".join(out)
 
 
 def _decl(body: str, prop: str) -> str:

@@ -28,9 +28,10 @@ from db import db_session
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.integrations.naver_commerce.constants import CHANNEL
 from foms.services.integrations.naver_commerce.mapping import group_key_text
-from models import ExternalOrderLink, Order, User
+from models import ExternalOrderLink, User
 from tests.services.integrations._markup import has_attribute, is_disabled, open_tag
 from tests.support.services_helpers import workbench_on  # noqa: F401
+from tests.support.order_seed_helpers import attachable_order as _order
 
 TRIAGE_PATH = "/admin/naver-ingest/triage"
 PANE_PATH = "/admin/naver-ingest/triage/pane"
@@ -53,15 +54,6 @@ def _login(client, *, role: str = "ADMIN", team: str = "CS") -> User:
         sess["username"] = user.username
         sess["role"] = user.role
     return user
-
-
-def _order(*, name: str = "이수취", address: str = "서울 강남구 1 101호") -> Order:
-    """붙일 만한 기존 주문 1건."""
-    order = Order(received_date="2026-08-01", customer_name=name, phone="010-3333-4444",
-                  address=address, product="붙박이장", status="RECEIVED")
-    db_session.add(order)
-    db_session.commit()
-    return order
 
 
 def _collected(*, order_no: str, product: str, amount: int = 100000, option: str = "",

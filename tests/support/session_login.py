@@ -131,3 +131,32 @@ def login_admin_form(client, username="channel-admin", password="admin", *, name
     )
     assert response.status_code == 302
     return user
+
+
+def login_cs_user_id(client, username: str, role: str = "ADMIN") -> int:
+    """사용자(기본 ADMIN · CS 팀, 이름은 아이디와 같다)를 만들고 세션에 로그인시킨 뒤 user id 를 돌려준다."""
+    user = User(
+        username=username,
+        password=generate_password_hash("pw"),
+        role=role,
+        team="CS",
+        name=username,
+        is_active=True,
+    )
+    db_session.add(user)
+    db_session.commit()
+    user_id = int(user.id)
+    with client.session_transaction() as sess:
+        sess["user_id"] = user_id
+        sess["username"] = username
+        sess["role"] = role
+    return user_id
+
+
+def login_by_user_id(client, user_id) -> None:
+    """DB 에서 사용자를 다시 읽어 세션에 로그인시킨다(user_id · username · role)."""
+    fresh = db_session.get(User, user_id)
+    with client.session_transaction() as sess:
+        sess["user_id"] = fresh.id
+        sess["username"] = fresh.username
+        sess["role"] = fresh.role

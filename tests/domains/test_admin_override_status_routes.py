@@ -11,72 +11,20 @@
 
 from __future__ import annotations
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, OrderEvent, SecurityLog, User
+from models import Order, SecurityLog
 from foms.services.orders.stage_override import OVERRIDE_BLOCK_MESSAGE
 from foms.services.orders.trash_mirror import soft_delete_with_trash_mirror
-
-
-def _login(client, username: str, role: str = "ADMIN") -> int:
-    """테스트용 사용자를 만들고 세션에 로그인시킨 뒤 user id 를 돌려준다."""
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team="CS",
-        name=username,
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    user_id = int(user.id)
-    with client.session_transaction() as sess:
-        sess["user_id"] = user_id
-        sess["username"] = username
-        sess["role"] = role
-    return user_id
-
-
-def _make_erp(*, status: str, stage: str) -> int:
-    """메인 파이프라인 위에 깨끗이 올라와 있는 ERP 주문 1건을 만들고 id 를 돌려준다.
-
-    id(int)만 들고 다닌다 — 요청 뒤에 ORM 객체를 만지면 세션이 끊겨 있어(DetachedInstance)
-    테스트가 내용과 무관한 이유로 깨진다.
-    """
-    order = Order(
-        received_date="2026-09-01",
-        customer_name="강제진행-고객",
-        phone="010-7777-8888",
-        address="Seoul",
-        product="붙박이장",
-        status=status,
-        manager_name="Mgr",
-        is_erp_order=True,
-        structured_data={"workflow": {"stage": stage}},
-    )
-    db_session.add(order)
-    db_session.commit()
-    return int(order.id)
+from tests.support.session_login import login_cs_user_id as _login
+from tests.support.order_queries import admin_override_events as _override_events
+from tests.support.order_seed_helpers import make_erp_order_id as _make_erp
 
 
 def _reload(order_id: int) -> Order:
     """현재 커밋된 주문 상태를 다시 읽는다."""
     db_session.expire_all()
     return db_session.get(Order, order_id)
-
-
-def _override_events(order_id: int) -> list:
-    """주문에 남은 ``ADMIN_OVERRIDE_USED`` 이벤트 전부."""
-    return (
-        db_session.query(OrderEvent)
-        .filter(
-            OrderEvent.order_id == order_id,
-            OrderEvent.event_type == "ADMIN_OVERRIDE_USED",
-        )
-        .all()
-    )
 
 
 def _denied_logs(order_id: int | None = None) -> list:
@@ -92,7 +40,6 @@ def _denied_logs(order_id: int | None = None) -> list:
     if order_id is not None:
         query = query.filter(SecurityLog.target_id == order_id)
     return query.all()
-
 
 
 # ---------------------------------------------------------------------------

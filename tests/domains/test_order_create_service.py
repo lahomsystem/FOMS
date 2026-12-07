@@ -26,6 +26,7 @@ from models import (
     OrderItemIdentity,
     User,
 )
+from tests.support.order_seed_helpers import erp_order_sd as _erp_sd
 
 _SEQ = [0]
 
@@ -47,14 +48,6 @@ def _user(role="STAFF", team="SALES", is_active=True) -> User:
     db_session.add(u)
     db_session.commit()
     return u
-
-
-def _erp_sd() -> dict:
-    return {
-        "parties": {"customer": {"name": "홍길동", "phone": "010-1234-5678"}},
-        "site": {"address_full": "서울시 강남구 1"},
-        "items": [{"product_name": "붙박이장", "price": 1000000}, {"product_name": "수납장", "price": 500000}],
-    }
 
 
 # --------------------------------------------------------------------------- #

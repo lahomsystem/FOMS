@@ -17,6 +17,7 @@ from foms.services.datetime_kst import now_utc_naive
 from tests.support.session_login import login_staff_cs as _login
 from models import Order, SecurityLog
 from tests.support.db_fixture import db  # noqa: F401
+from tests.support.solapi_fixtures import solapi_env  # noqa: F401
 
 _CONFIRM = "/api/kakao/alimtalk/confirm-channel"
 
@@ -72,15 +73,6 @@ def _history(order_id: int) -> dict:
     order = db_session.get(Order, order_id)
     return (order.structured_data or {}).get("alimtalk_measurement") or {}
 
-
-
-@pytest.fixture
-def solapi_env(monkeypatch):
-    monkeypatch.setenv("SOLAPI_API_KEY", "key")
-    monkeypatch.setenv("SOLAPI_API_SECRET", "secret")
-    monkeypatch.setenv("SOLAPI_SENDER_PHONE", "0212345678")
-    monkeypatch.setenv("SOLAPI_PF_ID_LAHOM", "PF-LAHOM")
-    monkeypatch.setenv("SOLAPI_TEMPLATE_MEASURE_ID_LAHOM", "TPL-LAHOM")
 
 
 @pytest.fixture

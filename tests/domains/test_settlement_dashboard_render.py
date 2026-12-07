@@ -59,6 +59,7 @@ from tests.domains.test_auth_finance import (  # noqa: E402
 
 # --- M1 집계 시드 헬퍼 재사용 ---------------------------------------------------
 from tests.domains.test_settlement_aggregation import _money, _seed_order  # noqa: E402
+from tests.support.source_scan_helpers import repo_pin_scan_sources
 
 _ROOT = Path(__file__).resolve().parents[2]
 
@@ -391,13 +392,7 @@ def _js_function_body(js: str, name: str) -> str:
 
 
 def _repo_pin_scan_sources() -> list[Path]:
-    """핀 일치 검사용 저장소 파일 목록(기존 관례와 동일한 제외 규칙)."""
-    return [
-        p
-        for ext in ("*.html", "*.js", "*.py")
-        for p in _ROOT.glob(f"**/{ext}")
-        if not any(part in _PIN_SCAN_EXCLUDE for part in p.parts)
-    ]
+    return repo_pin_scan_sources(_ROOT, _PIN_SCAN_EXCLUDE)
 
 
 # ==========================================================================

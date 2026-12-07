@@ -6,7 +6,6 @@
 """
 from __future__ import annotations
 
-import copy
 import datetime
 from itertools import count
 from types import SimpleNamespace
@@ -18,6 +17,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from models import Order, OrderConstructionAttempt, ProductionPartMark, User
+from tests.support.order_seed_helpers import patch_structured_data as patch  # noqa: F401
 
 _seq = count(1)
 
@@ -80,16 +80,6 @@ def make_order(n: int = 3, *, stage: str = "PRODUCTION", cdate: Optional[str] = 
     flag_modified(order, "structured_data")
     db_session.commit()
     return oid
-
-
-def patch(oid: int, **fields: Any) -> None:
-    """주문 JSON 최상위 칸을 고친다(deepcopy → 재대입 → flag_modified)."""
-    order = db_session.get(Order, oid)
-    sd = copy.deepcopy(order.structured_data)
-    sd.update(fields)
-    order.structured_data = sd
-    flag_modified(order, "structured_data")
-    db_session.commit()
 
 
 def sd_of(oid: int) -> dict[str, Any]:

@@ -16,8 +16,6 @@ from __future__ import annotations
 import copy
 import json
 import re
-import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -30,6 +28,7 @@ from foms.services.production import pen_record
 from models import Order
 from tests.support.production_factory_seed import PART_NONE, TABLET, set_cookies
 from tests.support.production_part_claim_seed import login, make_order, make_user
+from tests.support.node_check_runners import run_node_check
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production"
@@ -65,6 +64,10 @@ BASE_VIEWER = "\n".join(line.lstrip() for line in BASE_VIEWER.split("\n"))  # �
 BASE_VIEWER_BOTTOM = BASE_VIEWER.split('<div class="pp-vbot">', 1)[1].rsplit("</div>", 1)[0]
 NEW_MARKERS = ("data-note-", "pp-ptag", "pen-record.css", "foms-production-pen", "data-pp-pbar", "pp-view--pen",  # 핀 글자는 보기 · 확대 JS 와 같아 뺀다
                "data-pp-pen", "data-pp-ptext", "data-pp-ptoast", "생산 기록")
+
+
+def _run(page: Path, steps: list[dict], **want) -> list[dict]:
+    return run_node_check(CHECK, page, steps, **want)
 
 
 @pytest.fixture
@@ -273,15 +276,6 @@ def _page(client, monkeypatch, tmp_path: Path, **pen) -> Path:
     page = tmp_path / "board.html"
     page.write_text(_home(client), encoding="utf-8")
     return page
-
-
-def _run(page: Path, steps: list[dict], **want) -> list[dict]:
-    node = shutil.which("node")
-    assert node, "node must be on PATH for JS checks"
-    proc = subprocess.run([node, str(CHECK), str(page), json.dumps({"steps": steps, **want}, ensure_ascii=False)],
-                          capture_output=True, text=True, encoding="utf-8", timeout=60, cwd=str(ROOT))
-    assert proc.returncode == 0, proc.stderr
-    return json.loads(proc.stdout)["out"]
 
 
 def _payload(write: dict) -> dict:

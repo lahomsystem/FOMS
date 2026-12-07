@@ -9,12 +9,9 @@
 """
 from __future__ import annotations
 
-from contextlib import contextmanager
 from datetime import date
 
 import pytest
-from flask import template_rendered
-from werkzeug.security import generate_password_hash
 
 import foms.api.drawing.erp_orders_revision as revision_api
 from db import db_session
@@ -26,7 +23,10 @@ from foms.services.orders.drawing_revision_source import (
     request_rounds,
     revision_source_tag,
 )
-from models import Notification, Order, User
+from models import Notification, Order
+from tests.support.rendered_contexts import captured as _captured
+from functools import partial
+from tests.support.user_factories import make_user_dict
 
 SALES = "영업출처"
 
@@ -36,12 +36,7 @@ def quiet(monkeypatch):
     monkeypatch.setattr(revision_api, "emit_erp_notification_to_users", lambda *a, **k: None)
 
 
-def _user(username, *, role="MANAGER", team="SALES", name=SALES):
-    u = User(username=username, password=generate_password_hash("pw"), role=role, team=team,
-             name=name, is_active=True)
-    db_session.add(u)
-    db_session.commit()
-    return {"id": u.id, "username": u.username, "role": u.role}
+_user = partial(make_user_dict, role="MANAGER", team="SALES", name=SALES)
 
 
 def _login(client, who):
@@ -248,18 +243,6 @@ def test_cancel_keeps_source_in_revision_cancelled(client, quiet):
 
 
 # ── 작업실 화면값 source_tag ─────────────────────────────────────────────────
-@contextmanager
-def _captured(app):
-    recorded = []
-
-    def record(sender, template, context, **extra):
-        recorded.append(context)
-
-    template_rendered.connect(record, app)
-    try:
-        yield recorded
-    finally:
-        template_rendered.disconnect(record, app)
 
 
 def test_workbench_values_carry_source_tag(app, client, quiet):

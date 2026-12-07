@@ -2,33 +2,19 @@
 
 from __future__ import annotations
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, OrderConstructionAttempt, OrderEvent, User
+from models import Order, OrderConstructionAttempt
 from foms.services.orders.status_constants import (
     is_logistics_board_status,
     should_sync_workflow_stage_on_status,
 )
 from foms.services.orders.stage_override import OVERRIDE_BLOCK_MESSAGE
+from functools import partial
+from tests.support.session_login import login_user_cs
+from tests.support.order_queries import admin_override_events as _admin_override_events
 
-
-def _login(client, username: str, role: str = "STAFF") -> User:
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team="CS",
-        name=username,
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
+_login = partial(login_user_cs, role="STAFF")
 
 
 def _make_erp(*, status: str, stage: str) -> Order:
@@ -130,18 +116,6 @@ def test_field_update_blocks_main_pipeline_skip_without_admin_override(client):
     )
     assert resp.status_code == 403
     assert OVERRIDE_BLOCK_MESSAGE in (resp.get_json() or {}).get("message", "")
-
-
-def _admin_override_events(order_id: int) -> list:
-    """주문에 남은 ``ADMIN_OVERRIDE_USED`` 이벤트 전부."""
-    return (
-        db_session.query(OrderEvent)
-        .filter(
-            OrderEvent.order_id == order_id,
-            OrderEvent.event_type == "ADMIN_OVERRIDE_USED",
-        )
-        .all()
-    )
 
 
 def test_field_update_completed_passes_with_admin_override(client):

@@ -14,11 +14,14 @@ from __future__ import annotations
 
 import datetime
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.shipment_change_alerts import collect_shipment_change_alerts
 from models import Order, OrderEvent, User
+from functools import partial
+from tests.support.users import make_user
+
+_make_user = partial(make_user, role="STAFF", team="SHIPMENT")
 
 _T0 = datetime.datetime(2026, 7, 1, 0, 0, 0)
 _CHANGE = "CONSTRUCTION_DATE_CHANGED"
@@ -28,19 +31,6 @@ _ACK = "SHIPMENT_CHANGE_ACK"
 # --------------------------------------------------------------------------- #
 # helpers
 # --------------------------------------------------------------------------- #
-def _make_user(username: str, *, role: str = "STAFF", team: str = "SHIPMENT") -> User:
-    """테스트 사용자 1명 생성(커밋 포함)."""
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username} 이름",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
 
 
 def _creds(user: User) -> tuple[int, str, str]:

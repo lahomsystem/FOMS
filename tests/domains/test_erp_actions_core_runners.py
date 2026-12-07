@@ -30,6 +30,7 @@ from foms.services.orders.order_mutation_policy import policy_id_for_endpoint
 from models import Order, SystemSetting
 from tests.support import graft_char as gc
 from tests.support.confirm_seed import confirmed_drawing_sd
+from tests.support.graft_switches import switches  # noqa: F401
 
 BASE = "/api/erp-actions"
 D1, D2 = "2031-05-06", "2031-05-09"
@@ -48,18 +49,6 @@ BODIES = ("approve_quest_from_payload", "assign_draftsman_from_payload", "update
 def out(monkeypatch):
     """바깥 보내기(푸시 · 화면 알림 · 알림톡)를 가짜로 — 시험은 아무것도 밖으로 보내지 않는다."""
     return gc.install_fakes(monkeypatch)
-
-
-@pytest.fixture
-def switches(monkeypatch):
-    """접목판 스위치를 모두 끈 뒤 회사 지식 새 화면 · 할 일만 모두에게 켠다."""
-    for env in FLAGS.values():
-        monkeypatch.delenv(f"{env}_ENABLED", raising=False)
-        monkeypatch.delenv(f"{env}_COHORT", raising=False)
-    for env in ("FOMS_GRAFT_BRAIN_UI", "FOMS_GRAFT_ACTIONS"):
-        monkeypatch.setenv(f"{env}_ENABLED", "1")
-        monkeypatch.setenv(f"{env}_COHORT", "all")
-    return monkeypatch
 
 
 @pytest.fixture

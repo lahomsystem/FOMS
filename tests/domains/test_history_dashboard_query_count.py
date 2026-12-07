@@ -30,6 +30,7 @@ from tests.support.query_count import count_queries as _count_queries
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache_runtime  # noqa: F401 — autouse fixture
 from functools import partial
 from tests.support.session_login import login_admin_user
+from tests.support.history_search_seed import seed_search_order as _seed_search_order
 
 _SEED_BASE = datetime.datetime(2026, 6, 1, 9, 0, 0)
 
@@ -380,28 +381,6 @@ def test_history_tablet_sheet_document_nav_redirects_to_edit(client):
     )
     assert resp.status_code in (301, 302)
     assert f"/order" in resp.headers.get("Location", "") or "edit" in resp.headers.get("Location", "")
-
-
-def _seed_search_order(name: str, phone: str, *, sd_extra: dict | None = None) -> int:
-    order = Order(
-        received_date="2026-09-01",
-        customer_name=name,
-        phone=phone,
-        address="서울시 검색구 1",
-        product="붙박이장",
-        status="COMPLETED",
-        manager_name="이력담당",
-        is_erp_order=True,
-        erp_stage_code="COMPLETED",
-        structured_data={
-            "workflow": {"stage": "COMPLETED"},
-            "parties": {"customer": {"name": name, "phone": phone}},
-            **(sd_extra or {}),
-        },
-    )
-    db_session.add(order)
-    db_session.commit()
-    return int(order.id)
 
 
 def test_history_search_ignores_hidden_structured_data_text(client):

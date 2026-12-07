@@ -6,7 +6,6 @@
 정본: docs/specs/2026-08-13-order-change-reason_SPEC.md
 """
 
-import copy
 import datetime
 
 from werkzeug.security import generate_password_hash
@@ -17,6 +16,8 @@ from foms.services.audit_writer import SECURITY_DETAIL_LIMIT
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.change_reason import REASON_ATTACH_WINDOW, REASON_CODES
 from models import Order, OrderChangeReason, OrderFieldChange, SecurityLog, User
+from tests.support.order_test_helpers import last_structured_save_log as _last_header
+from tests.support.order_test_helpers import save_structured as _save
 
 
 def _login_as_admin(client, username="reason-admin"):
@@ -60,26 +61,6 @@ def _create_order(items=None) -> Order:
     db_session.add(order)
     db_session.commit()
     return order
-
-
-def _save(client, order_id: int, mutate):
-    order = db_session.get(Order, order_id)
-    sd = copy.deepcopy(order.structured_data)
-    mutate(sd)
-    response = client.put(f"/api/orders/{order_id}/structured",
-                          json={"structured_data": sd, "structured_schema_version": 1})
-    assert response.status_code == 200, response.get_data(as_text=True)[:200]
-    db_session.expire_all()
-    return response
-
-
-def _last_header(order_id: int) -> SecurityLog:
-    return (
-        db_session.query(SecurityLog)
-        .filter(SecurityLog.action == "ORDER_STRUCTURED_SAVED", SecurityLog.target_id == order_id)
-        .order_by(SecurityLog.id.desc())
-        .first()
-    )
 
 
 def test_amount_save_asks_for_reason(client):

@@ -15,12 +15,12 @@ import re
 from pathlib import Path
 
 from bs4 import BeautifulSoup
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.construction_dashboard_display import _url_from_file_entry
 from foms.services.datetime_kst import get_today_kst
-from models import Order, User
+from models import Order
+from tests.support.user_factories import make_user_dict as _user
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIL = "javascript:alert(7331)"
@@ -29,14 +29,6 @@ EVIL_HOST = "evil-7331.example"
 
 def _read(rel):
     return (ROOT / rel).read_text(encoding="utf-8")
-
-
-def _user(username, role, team, name):
-    u = User(username=username, password=generate_password_hash("pw"), role=role, team=team,
-             name=name, is_active=True)
-    db_session.add(u)
-    db_session.commit()
-    return {"id": u.id, "username": u.username, "role": u.role}
 
 
 def _page(client, monkeypatch, who, oid, query=""):

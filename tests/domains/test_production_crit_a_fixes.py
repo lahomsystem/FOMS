@@ -13,8 +13,6 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
-import subprocess
 import time
 from html import unescape
 from pathlib import Path
@@ -41,6 +39,7 @@ from tests.support.production_part_claim_seed import (
 )
 from tests.domains.test_production_home_query_count import _count_queries
 from tests.support.production_steps_read import steps_read
+from tests.support.subprocess_helpers import run_multi_holder_node_check as _node
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECK = ROOT / "tests/support/production_multi_holder_node_checks.js"
@@ -69,15 +68,6 @@ def _row(page: str, oid: int) -> str:
 
 def _pane(page: str, oid: int) -> str:
     return page.split(f'data-foms-step-pane="{oid}"', 1)[1].split("</section>", 1)[0]
-
-
-def _node(page: Path, want: dict) -> dict:
-    node = shutil.which("node")
-    assert node, "node must be on PATH for JS checks"
-    proc = subprocess.run([node, str(CHECK), str(page), json.dumps(want, ensure_ascii=False)], capture_output=True, text=True,
-                          encoding="utf-8", timeout=60, cwd=str(ROOT))
-    assert proc.returncode == 0, proc.stderr
-    return json.loads(proc.stdout)
 
 
 def _synced(client, *oids: int) -> dict:

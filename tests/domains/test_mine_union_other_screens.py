@@ -25,6 +25,7 @@ import foms.web.orders.history as history
 from db import db_session, get_db
 from foms.services.erp_permissions import build_mine_sql_filter, mine_membership_clause
 from models import Order, User
+from tests.support.order_test_helpers import make_mine_order as _order
 
 _OR_MINE_RE = re.compile(r"or_\(\*\w*(mine|conds|conditions)\w*\)")
 
@@ -55,20 +56,6 @@ def _user(name: str, team: str, role: str = "STAFF") -> User:
     db_session.add(user)
     db_session.commit()
     return user
-
-
-def _order(manager: str, status: str, **sd) -> Order:
-    return Order(
-        received_date="2026-10-06",
-        customer_name="C",
-        phone="010-0000-0000",
-        address="A",
-        product="P",
-        status=status,
-        is_erp_order=True,
-        manager_name=manager,
-        structured_data=sd,
-    )
 
 
 def test_unified_search_owner_scope_shape_and_empty(app):

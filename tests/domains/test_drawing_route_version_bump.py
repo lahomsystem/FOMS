@@ -19,12 +19,12 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 import foms.api.drawing.erp_orders_revision as revision_api
 import foms.api.drawing.wizard as wizard_api
 from db import db_session
-from models import Order, User
+from models import Order
+from tests.support.users import make_user_tuple as _user
 
 
 class _Storage:
@@ -47,14 +47,6 @@ def storage(monkeypatch):
     monkeypatch.setattr(wizard_api, "get_storage", lambda: fake)
     monkeypatch.setattr(revision_api, "emit_erp_notification_to_users", lambda *a, **k: None)
     return fake
-
-
-def _user(username, role, team):
-    user = User(username=username, password=generate_password_hash("pw"), role=role,
-                team=team, name=username, is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    return user.id, user.username, user.role
 
 
 def _as(client, user):

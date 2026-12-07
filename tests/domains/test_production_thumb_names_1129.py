@@ -16,6 +16,7 @@ from pathlib import Path
 
 from tests.domains.test_production_flow_read import cohort  # noqa: F401
 from tests.domains.test_production_flow_screen import HOME_CREW, _crew_seed, _page, _screen
+from tests.support.css_media_blocks import media_blocks as _blocks
 
 ROOT = Path(__file__).resolve().parents[2]
 CSS = ROOT / "static/css/contexts/production"
@@ -26,18 +27,6 @@ PIN = "20261201c"  # 12-01 c: '내 공정' 다시 시작 카드 단추 꺾기(�
 
 def _plain(name: str) -> str:
     return re.sub(r"/\*.*?\*/", "", (CSS / name).read_text(encoding="utf-8"), flags=re.S)
-
-
-def _blocks(css: str, head: str) -> str:
-    out, at = [], 0
-    while (i := css.find(head, at)) >= 0:
-        depth, j = 1, i + len(head)
-        while depth:
-            depth += {"{": 1, "}": -1}.get(css[j], 0)
-            j += 1
-        out.append(css[i + len(head):j - 1])
-        at = j
-    return "\n".join(out)
 
 
 def _rule(css: str, selector: str) -> str:

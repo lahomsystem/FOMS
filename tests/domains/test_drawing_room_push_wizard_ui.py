@@ -9,13 +9,11 @@
 from __future__ import annotations
 
 import re
-from datetime import date
 from pathlib import Path
 
-from werkzeug.security import generate_password_hash
 
-from db import db_session
-from models import Order, User
+from tests.support.drawing_wizard_seed import make_wizard_erp_order as _erp_order
+from tests.support.drawing_wizard_seed import login_drawing_admin
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 WIZARD_TPL = REPO_ROOT / "templates" / "drawing" / "wizard.html"
@@ -27,40 +25,7 @@ _ALLOWED_CHANNEL_URLS = {"/api/channel/push-preview", "/api/channel/push-manual"
 
 
 def _login_admin(client, username="wizard-room-push-admin"):
-    """도면팀 관리자로 로그인시킨다(마법사 편집 권한 = can_save True)."""
-    user = User(
-        username=username,
-        password=generate_password_hash("x"),
-        role="ADMIN",
-        team="DRAWING",
-        name="도면관리자",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
-
-
-def _erp_order():
-    """마법사 렌더에 필요한 최소 ERP 주문 1건."""
-    order = Order(
-        received_date=date.today().strftime("%Y-%m-%d"),
-        customer_name="서으뜸",
-        phone="010-1111-2222",
-        address="대구",
-        product="붙박이장",
-        status="DRAWING",
-        manager_name="하우드 김성일",
-        is_erp_order=True,
-        structured_data={"parties": {"customer": {"name": "서으뜸"}}},
-    )
-    db_session.add(order)
-    db_session.commit()
-    return order
+    return login_drawing_admin(client, username, name="도면관리자")
 
 
 def _wizard_body(client):

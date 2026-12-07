@@ -28,6 +28,7 @@ from models import (
     User,
 )
 from tests.support.db_fixture import db  # noqa: F401
+from tests.support.web_page_helpers import pending_items
 
 WRITE_HEADERS = {"X-FOMS-Notification-Write": "1"}
 ENDPOINT = "/erp/api/notifications/pending-urgent"
@@ -199,12 +200,7 @@ def _mk_state(notif, user, **kwargs):
 
 
 def _items(client):
-    res = client.get(ENDPOINT)
-    assert res.status_code == 200, res.get_data(as_text=True)
-    body = res.get_json()
-    assert body["success"] is True
-    assert body["error"] is None
-    return body["data"]["items"]
+    return pending_items(client, ENDPOINT)
 
 
 def test_pending_urgent_returns_only_my_unacked_unarchived_recent_urgent(client, db):

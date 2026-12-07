@@ -16,6 +16,8 @@ from foms.services import order_share as osvc
 from models import (DomainSideEffectOutbox, Order, OrderEvent, OrderShareToken,
                     SecurityLog, User)
 from tests.support.db_fixture import db  # noqa: F401
+from tests.support.kakao_alimtalk_stub import install_ata_stub
+from tests.support.sender_phone_login import login_with_sender_phone as _login
 
 _SD = {
     'parties': {'customer': {'name': '임다슬', 'phone': '010-2473-6730'}},
@@ -47,20 +49,6 @@ def _mk_order(**kwargs) -> Order:
     return order
 
 
-def _login(client, username, role='STAFF', sender_phone=None) -> int:
-    user = User(username=username, password=generate_password_hash('pw'),
-                role=role, team='CS', name=username, is_active=True,
-                sender_phone=sender_phone)
-    db_session.add(user)
-    db_session.commit()
-    uid = user.id
-    with client.session_transaction() as sess:
-        sess['user_id'] = uid
-        sess['username'] = username
-        sess['role'] = role
-    return uid
-
-
 def _mk_share(order_id, kind='drawing'):
     row, token = osvc.create_share_token(db_session, order_id, kind)
     db_session.commit()
@@ -70,20 +58,7 @@ def _mk_share(order_id, kind='drawing'):
 
 @pytest.fixture
 def ata_stub(monkeypatch):
-    """알림톡 성공 스텁 — 호출 인자 수집. 기본 HAUD env 구성."""
-    calls = []
-
-    def _fake(**kwargs):
-        calls.append(kwargs)
-        return 'ATA-1'
-
-    monkeypatch.setattr(ka, '_solapi_send', _fake)
-    for name in _ENV_KEYS:
-        monkeypatch.delenv(name, raising=False)
-    monkeypatch.setenv('SOLAPI_PF_ID_HAUD', 'PF-HAUD')
-    monkeypatch.setenv('SOLAPI_TEMPLATE_SHARE_ID_HAUD', 'TPL-HAUD')
-    monkeypatch.setenv('SOLAPI_SENDER_PHONE_HAUD', '15660703')
-    return calls
+    return install_ata_stub(monkeypatch, ka, _ENV_KEYS)
 
 
 @pytest.fixture

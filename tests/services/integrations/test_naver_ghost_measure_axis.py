@@ -14,7 +14,6 @@
 """
 import datetime
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.integrations.naver_commerce.constants import CHANNEL
@@ -22,6 +21,7 @@ from foms.services.integrations.naver_commerce.ghost_orders import find_ghost_or
 from foms.services.integrations.naver_commerce.mapping import group_key_text
 from models import ExternalOrderLink, Order, OrderScheduleDate, User
 from tests.support.services_helpers import workbench_on  # noqa: F401
+from tests.support.ghost_login import login_ghost_user
 
 TRIAGE_PATH = "/admin/naver-ingest/triage?tab=work"
 
@@ -41,15 +41,7 @@ def _iso(delta_days: int) -> str:
 
 
 def _login(client, *, role: str = "ADMIN") -> User:
-    user = User(username=f"gmeas_{role.lower()}_{_uid()}", password=generate_password_hash("pw"),
-                role=role, team="CS", name=f"{role} 사용자", is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
+    return login_ghost_user(client, _uid(), role=role)
 
 
 def _order(*, tel: str, status: str = "RECEIVED", measurement_date: str | None = None) -> Order:

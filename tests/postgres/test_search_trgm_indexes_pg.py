@@ -46,6 +46,7 @@ from tests.support.search_index_contract import (
     branch_index_names,
     orders_trgm_index_registry,
 )
+from tests.support.sql_probe_helpers import orders_index_definitions as _definitions
 
 mig = SEARCH_TRGM
 NEW_INDEXES = list(mig.SEARCH_TRGM_INDEXES)
@@ -184,14 +185,6 @@ def ac(search_engine: Engine) -> Iterator[Connection]:
     finally:
         mig._apply_upgrade(conn)
         conn.close()
-
-
-def _definitions(conn: Connection) -> dict[str, str]:
-    rows = conn.execute(text(
-        "SELECT c.relname, pg_get_indexdef(i.indexrelid) FROM pg_index i "
-        "JOIN pg_class c ON c.oid = i.indexrelid WHERE i.indrelid = 'orders'::regclass"
-    )).all()
-    return {name: definition for name, definition in rows}
 
 
 # --------------------------------------------------------------------------- #

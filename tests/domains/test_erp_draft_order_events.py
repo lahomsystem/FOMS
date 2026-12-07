@@ -24,6 +24,7 @@ from db import db_session
 from models import Order, OrderEvent
 from tests.support.users import make_user as _make_user
 from tests.support.session_login import login_user as _login
+from tests.support.order_test_helpers import order_events as _events
 
 _DRAFT_CREATED = "ORDER_DRAFT_CREATED"
 _CREATED = "ORDER_CREATED"
@@ -47,17 +48,6 @@ def _erp_sd(**extra: Any) -> dict:
     }
     sd.update(extra)
     return sd
-
-
-def _events(order_id: int, event_type: str) -> list[OrderEvent]:
-    """해당 주문의 이벤트를 생성순으로 반환."""
-    db_session.expire_all()
-    return (
-        db_session.query(OrderEvent)
-        .filter(OrderEvent.order_id == order_id, OrderEvent.event_type == event_type)
-        .order_by(OrderEvent.id.asc())
-        .all()
-    )
 
 
 def _create_draft(client, token: str) -> int:

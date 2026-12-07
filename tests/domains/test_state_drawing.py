@@ -14,7 +14,6 @@ from __future__ import annotations
 import copy
 
 from sqlalchemy.orm.attributes import flag_modified
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import (
@@ -23,25 +22,13 @@ from models import (
     Order,
     OrderAttachment,
     OrderEvent,
-    User,
 )
 from foms.api.drawing.erp_orders_drawing import perform_drawing_transfer
 from tests.support.session_login import login_user as _login
+from functools import partial
+from tests.support.users import make_user
 
-
-def _make_user(username: str, *, role: str = "STAFF", team: str | None = None) -> User:
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username} 이름",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
-
+_make_user = partial(make_user, role="STAFF")
 
 
 def _make_order(*, sd: dict) -> Order:

@@ -8,25 +8,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_permissions import can_view_order_amounts
-from models import Order, User
+from models import Order
+from tests.support.user_factory import login_named_user as _make_user
 
 ROOT = Path(__file__).resolve().parents[2]
-
-
-def _make_user(client, username: str, team: str | None, role: str = "STAFF") -> User:
-    user = User(username=username, password=generate_password_hash("pw"), role=role, team=team, name=username, is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
 
 
 def _enable_v2(monkeypatch, user_id: int) -> None:

@@ -12,11 +12,9 @@
 """
 from __future__ import annotations
 
-import copy
 
 import pytest
 
-from db import db_session
 from foms.services.production.part_access import (
     CANCEL_LEAD_ONLY_MESSAGE,
     COMPLETE_LEAD_ONLY_MESSAGE,
@@ -26,11 +24,11 @@ from foms.services.production.part_access import (
     can_complete_order,
     factory_complete_lead_only_message,
 )
-from models import Order, OrderEvent, ProductionRun
 from tests.support.production_factory_seed import factory_user, mixed_order, put_mark
 from tests.support.production_home_step_panel_seed import HOME, TABLET, add_order, get_html, pane_html, seed_cut_queue, set_cookies
 from tests.support.production_home_step_panel_seed import login as panel_login
 from tests.support.production_part_claim_seed import login, mark
+from tests.support.order_run_event_snapshot import order_snapshot as _snapshot
 
 PARTS = ("cut", "edge", "assemble", "inspect")
 #: 못 하게 된 생산팀 — (이름, role, 파트)
@@ -40,15 +38,6 @@ BLOCKED = (("김재단", "STAFF", "cut"), ("박엣지", "STAFF", "edge"), ("최�
 ALLOWED = (("정관리", "ADMIN", "CS", None, None), ("박반장", "STAFF", "PRODUCTION", None, True),
            ("한검수반장", "STAFF", "PRODUCTION", "inspect", True))
 F2_DONE = "[2공장 제작 완료]는 반장이나 관리자, 검수 담당만 할 수 있어요."
-
-
-def _snapshot(oid: int) -> dict:
-    db_session.expire_all()
-    row = db_session.get(Order, oid)
-    runs = db_session.query(ProductionRun).filter(ProductionRun.order_id == oid).order_by(ProductionRun.id).all()
-    events = db_session.query(OrderEvent).filter(OrderEvent.order_id == oid).order_by(OrderEvent.id).all()
-    return {"stage": (row.erp_stage_code, row.status), "version": row.mutation_version, "sd": copy.deepcopy(row.structured_data),
-            "runs": [(r.id, r.status, r.is_current) for r in runs], "events": [(e.id, e.event_type) for e in events]}
 
 
 def _orders() -> dict[str, int]:

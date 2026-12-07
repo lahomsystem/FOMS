@@ -24,12 +24,9 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
-import foms.api.drawing.erp_orders_drawing as drawing_api
 from db import db_session
 from foms.services.notifications import drawing_notice_target as target_mod
 from foms.services.notifications import production_defect_notice as defect_notice
-from foms.services.notifications import push_sender, realtime_notifications
-from foms.services.orders import as_drawing_notify
 from foms.services.production import defect_board
 from foms.services.sales_commission.links import REL_CREATOR, REL_MANAGER_PRIMARY, REL_ORDERER, clear_snapshot_cache
 from foms.services.sales_commission.settings import load_settings, save_freelancer
@@ -40,6 +37,7 @@ from tests.domains.test_drawing_collab_fixes import _login, _make_order, _make_u
 from tests.support import drawing_deadline_seed as deadline
 from tests.support import production_part_claim_seed as factory
 from tests.support.production_floor_alarm_seed import count_queries
+from tests.support.drawing_notice_no_send import no_outside_send as _no_outside_send  # noqa: F401 — autouse fixture
 
 MATCH = "가짜프리Z"        # 프리랜서 설정의 맞출 이름
 ACCOUNT = "가짜영업Z"      # 같은 프리랜서의 계정 이름(맞출 이름과 다르다) — 이름만 같은 남의 주문 담당 칸에 이 글자가 있다
@@ -47,24 +45,6 @@ STAFF = "보통영업Z"        # 담당 칸으로 맞는 보통 직원
 OTHER = "다른영업Z"        # 같은 영업팀 다른 사람
 NOBODY = "없는사람Z"       # 어떤 계정에도 안 맞는 담당 이름
 PARTNER_NAME = "가짜협력Z"  # 협력사 계정 이름(넓은 길 · 담당 이름 길 모두 협력사 계정은 안 받는다)
-
-
-@pytest.fixture(autouse=True)
-def _no_outside_send(monkeypatch):
-    """폰 · 실시간은 가짜로 — 바깥으로 아무것도 안 나간다. 실시간 받는 사람은 모아 둔다."""
-    sent: list[set[int]] = []
-
-    def no_push(*_a, **_k):
-        return {"enqueued": False}
-
-    def keep_emit(user_ids, *_a, **_k):
-        sent.append({int(u) for u in user_ids})
-
-    monkeypatch.setattr(push_sender, "enqueue_push_for_notification", no_push)
-    monkeypatch.setattr(as_drawing_notify, "enqueue_push_for_notification", no_push)
-    monkeypatch.setattr(realtime_notifications, "emit_erp_notification_to_users", keep_emit)
-    monkeypatch.setattr(drawing_api, "emit_erp_notification_to_users", keep_emit)
-    return sent
 
 
 def _designate(user_id: int, match: str) -> None:

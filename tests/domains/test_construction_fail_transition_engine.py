@@ -16,7 +16,6 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import (
@@ -24,18 +23,12 @@ from models import (
     OrderConstructionAttempt,
     OrderEvent,
     OrderMutationReceipt,
-    User,
 )
 from tests.support.session_login import login_user as _login
+from functools import partial
+from tests.support.users import make_user
 
-
-def _make_user(username: str, *, role: str = "STAFF", team: str = "CONSTRUCTION") -> User:
-    user = User(username=username, password=generate_password_hash("pw"), role=role,
-                team=team, name=f"{username} 이름", is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    return user
-
+_make_user = partial(make_user, role="STAFF", team="CONSTRUCTION")
 
 
 def _make_order(stage: str = "CONSTRUCTION") -> Order:

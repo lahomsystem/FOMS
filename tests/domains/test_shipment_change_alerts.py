@@ -19,16 +19,16 @@ from __future__ import annotations
 
 import datetime
 
-from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
-from db import db_session, engine
+from db import db_session
 from foms.services.shipment_change_alerts import (
     build_shipment_change_banner,
     collect_shipment_change_alerts,
     compute_shipment_ack_window,
 )
 from models import Order, OrderEvent, User
+from tests.support.query_count import count_queries as _count_queries
 
 _T0 = datetime.datetime(2026, 7, 1, 0, 0, 0)
 _UID = 4242  # User row 불필요(정수 비교만) — 개인 ack 가 없는 사용자 대역.
@@ -108,21 +108,6 @@ def _change(order_id: int, from_: str, to: str, days: int) -> None:
 def _cc(order: Order, user_id: int | None) -> dict:
     """collect 반환에서 단일 주문의 ``{'alerts','history'}`` 추출."""
     return collect_shipment_change_alerts(db_session, [order], user_id)[order.id]
-
-
-def _count_queries(fn):
-    """fn 실행 중 발생한 SQL 실행 횟수를 센다(N+1 가드 — 기존 큐 테스트와 동일 패턴)."""
-    counter = {"n": 0}
-
-    def _before(conn, cursor, statement, params, context, executemany):
-        counter["n"] += 1
-
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        result = fn()
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
-    return result, counter["n"]
 
 
 # --------------------------------------------------------------------------- #

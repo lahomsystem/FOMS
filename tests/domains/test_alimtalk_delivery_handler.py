@@ -17,6 +17,7 @@ from foms.services.alimtalk_delivery_handler import (
     handle_alimtalk_send,
 )
 from models import DomainSideEffectOutbox, Order, OrderEvent
+from tests.support.solapi_fixtures import stub_solapi_ok  # noqa: F401
 
 _MEASURE_SD = {
     "parties": {"customer": {"name": "임다슬", "phone": "010-2473-6730"},
@@ -37,18 +38,6 @@ def solapi_env(monkeypatch):
     monkeypatch.setenv("SOLAPI_PF_ID_LAHOM", "PF-LAHOM")
     monkeypatch.setenv("SOLAPI_TEMPLATE_MEASURE_ID_LAHOM", "TPL-LAHOM")
     monkeypatch.setenv("FOMS_ALIMTALK_AUTO_ENABLED", "1")
-
-
-@pytest.fixture
-def stub_solapi_ok(monkeypatch):
-    calls: list[dict] = []
-
-    def _fake(**kwargs) -> str:
-        calls.append(kwargs)
-        return "MSG-1"
-
-    monkeypatch.setattr(ka, "_solapi_send", _fake)
-    return calls
 
 
 def _mk_order() -> Order:

@@ -11,20 +11,13 @@ from __future__ import annotations
 
 from db import db_session
 from models import ExternalOrderLink, Order, SecurityLog
+from tests.support.naver_attach_order import make_order_id as _order
 
 
 def _fresh(link_id: int) -> ExternalOrderLink:
     """요청 뒤 DB 상태를 다시 읽는다."""
     db_session.expire_all()
     return db_session.get(ExternalOrderLink, link_id)
-
-
-def _order(name: str = "김고객", phone: str = "010-1111-2222") -> int:
-    order = Order(received_date="2026-08-01", customer_name=name, phone=phone,
-                  address="서울시 강남구 테헤란로 152", product="붙박이장", status="RECEIVED")
-    db_session.add(order)
-    db_session.commit()
-    return int(order.id)
 
 
 def _link(external_id: str, *, order_no: str = "N-ATT", claim: str = "",

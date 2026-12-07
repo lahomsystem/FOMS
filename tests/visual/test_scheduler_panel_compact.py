@@ -9,15 +9,7 @@ import pytest
 
 from db import db_session
 from models import Order
-from tests.visual.conftest import VISUAL_ADMIN_PASSWORD, VISUAL_ADMIN_USERNAME
-
-
-def _login(page, base_url: str) -> None:
-    page.goto(f"{base_url}/login", wait_until="networkidle")
-    page.fill('input[name="username"]', VISUAL_ADMIN_USERNAME)
-    page.fill('input[name="password"]', VISUAL_ADMIN_PASSWORD)
-    page.locator('button[type="submit"]').click()
-    page.wait_for_load_state("networkidle")
+from tests.support.visual_admin_login import login_as_visual_admin as _login
 
 
 def _scheduler_metrics(page, selector: str) -> dict[str, float]:

@@ -16,6 +16,8 @@ from models import (
 )
 from tests.support.db_fixture import db  # noqa: F401
 from tests.support.session_login import login_user as _login
+from tests.support.notification_seed import mk_user as _mk_user
+from tests.support.notification_seed import mk_notification as _mk_notification
 
 WRITE_HEADERS = {"X-FOMS-Notification-Write": "1"}
 
@@ -23,28 +25,6 @@ WRITE_HEADERS = {"X-FOMS-Notification-Write": "1"}
 # ---------------------------------------------------------------------------
 # helpers
 # ---------------------------------------------------------------------------
-
-def _mk_user(username, name, role="VIEWER", team=None, is_active=True):
-    user = User(
-        username=username,
-        password="x",
-        name=name,
-        team=team,
-        role=role,
-        is_active=is_active,
-    )
-    db_session.add(user)
-    db_session.flush()
-    return user
-
-
-def _mk_notification(**kwargs):
-    defaults = dict(notification_type="ANNOUNCEMENT", target_type="ORDER", title="t")
-    defaults.update(kwargs)
-    notif = Notification(**defaults)
-    db_session.add(notif)
-    db_session.flush()
-    return notif
 
 
 def _mk_state(notif, user, source=NotificationRecipientSource.TARGET_TEAM, **kwargs):

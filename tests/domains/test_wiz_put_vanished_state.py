@@ -28,31 +28,17 @@ import copy
 from datetime import date
 
 from sqlalchemy.orm.attributes import flag_modified
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, SecurityLog, User
+from models import Order, SecurityLog
+from tests.support.drawing_wizard_seed import login_drawing_admin
 
 #: 사고 당시 클라이언트가 들고 있었을 법한 base(서버에서 이미 사라진 상태의 updated_at).
 _VANISHED_BASE = "2026-09-10 00:15:17"
 
 
 def _login_admin(client, username="wiz-vanish-admin"):
-    user = User(
-        username=username,
-        password=generate_password_hash("x"),
-        role="ADMIN",
-        team="DRAWING",
-        name=f"{username}-name",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
+    return login_drawing_admin(client, username)
 
 
 def _erp_order():

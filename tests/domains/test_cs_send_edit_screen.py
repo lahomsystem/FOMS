@@ -10,9 +10,7 @@
 
 from __future__ import annotations
 
-import json
 import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -24,6 +22,7 @@ from tests.domains.test_cs_drafting import DRAFT, channel  # noqa: F401 — chan
 from tests.domains.test_cs_send import FakeSender, fresh, posted, press, token, user
 from tests.domains.test_cs_send_parts import login, ready  # noqa: F401 — ready 는 fixture(화면 읽기도 가짜)
 from tests.support.cs_agent_fakes import at, keys  # noqa: F401 — keys 는 fixture
+from tests.support.node_check_runners import eval_in_node
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "static/js/cs-agent/send-screen.js"
@@ -33,6 +32,12 @@ NOTE_LINES = "더 짧게 써 주세요\n실측 안내를 먼저"
 
 
 # ── ① 까닭은 안 골라도 보낸다(서버) ───────────────────────────────────────
+
+
+def _node(expr: str):
+    return eval_in_node(SCRIPT, expr)
+
+
 @pytest.mark.parametrize("reason", [None, ""])
 def test_an_edit_without_a_reason_is_sent_and_the_reason_is_left_empty(app, ready, reason):
     staff = user()
@@ -131,13 +136,6 @@ def test_the_screen_script_no_longer_demands_a_reason_and_reveals_the_notice():
 
 
 # ── JS 순수 함수(node) ──────────────────────────────────────────────────
-def _node(expr: str):
-    script = ("global.window={};global.document={querySelector(){return null}};"
-              f"require({json.dumps(str(SCRIPT))});"
-              f"process.stdout.write(JSON.stringify({expr}));")
-    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, encoding="utf-8", timeout=60,
-                         check=True).stdout
-    return json.loads(out)
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")

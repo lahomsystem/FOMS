@@ -17,9 +17,6 @@
 from __future__ import annotations
 
 import datetime
-import json
-import shutil
-import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -34,6 +31,7 @@ from foms.services.production.part_mark_rules import MarkSnapshot
 from models import SecurityLog
 from tests.support.production_factory_seed import HOME_NONE, TABLET, set_cookies
 from tests.support.production_part_claim_seed import HISTORY, ONE, code, events, login, make_order, make_user, mark, row
+from tests.support.subprocess_helpers import run_multi_holder_node_check as _node
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECK = ROOT / "tests/support/production_multi_holder_node_checks.js"
@@ -121,15 +119,6 @@ def test_lead_own_finish_is_own_share_then_proxy_finish_still_works(client):
     login(client, lee)  # 파트 계정은 [대신 완료](check)를 못 보낸다 — 지금 문 그대로
     denied = mark(client, order, 0, "cut", "check", "need")
     assert (denied.status_code, code(denied)) == (403, "PART_FORBIDDEN")
-
-
-def _node(page: Path, want: dict) -> dict:
-    node = shutil.which("node")
-    assert node, "node must be on PATH for JS checks"
-    proc = subprocess.run([node, str(CHECK), str(page), json.dumps(want, ensure_ascii=False)], capture_output=True, text=True,
-                          encoding="utf-8", timeout=60, cwd=str(ROOT))
-    assert proc.returncode == 0, proc.stderr
-    return json.loads(proc.stdout)
 
 
 def _card(html: str, key: str) -> str:

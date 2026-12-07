@@ -11,9 +11,9 @@ from pathlib import Path
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.security.session_guard import pin_session
 from foms.services.security.password_policy import set_strong_password
 from models import SecurityLog, User
+from tests.support.session_pin_login import login_pinned
 
 ROOT = Path(__file__).resolve().parents[2]
 _STRONG = "Zx9!session-revoke"
@@ -35,14 +35,8 @@ def _user(uid):
     return db_session.get(User, uid)
 
 
-def _login(client, uid):
-    """로그인 라우트와 같은 세션 값을 심는다(pin_session 포함)."""
-    user = _user(uid)
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-        pin_session(sess, user)
+def _login(client, uid: int) -> None:
+    login_pinned(client, _user(uid))
 
 
 def _clone(app, client):

@@ -20,8 +20,9 @@ import pytest
 from foms.services.production.defect_board import EXTRA_ENV, SWITCH_ENV
 from tests.domains.test_production_flow_read import cohort  # noqa: F401
 from tests.support import production_home_step_panel_seed as sp
-from tests.support.production_factory_seed import PC, TABLET, factory_user, set_cookies
-from tests.support.production_part_claim_seed import login, make_order, make_user
+from tests.support.production_factory_seed import PC, factory_user
+from tests.support.production_part_claim_seed import make_order, make_user
+from tests.support.production_page_get import get_page as _page
 
 ROOT = Path(__file__).resolve().parents[2]
 HOME = "/erp/production/home"
@@ -41,14 +42,6 @@ def _switches_off(monkeypatch):
 @pytest.fixture
 def extra_on(monkeypatch):
     monkeypatch.setenv(EXTRA_ENV, "on")
-
-
-def _page(client, who, url: str, cookies: dict = TABLET) -> str:
-    login(client, who)
-    set_cookies(client, cookies)
-    resp = client.get(url)
-    assert resp.status_code == 200, (url, resp.status_code)
-    return resp.get_data(as_text=True)
 
 
 def _edit(cookies: dict) -> dict:

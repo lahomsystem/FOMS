@@ -13,22 +13,11 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from tests.support.text_slicers import extract_js_function as _extract_function
 
 ROOT = Path(__file__).resolve().parents[2]
 SHARED_JS = ROOT / "static/js/orders/erp-order-shared.js"
 _NODE = shutil.which("node")
-
-
-def _extract_function(src: str, name: str) -> str:
-    start = src.index(f"function {name}(")
-    depth, i = 0, src.index("{", start)
-    while True:
-        ch = src[i]
-        depth += ch == "{"
-        depth -= ch == "}"
-        i += 1
-        if depth == 0:
-            return src[start:i]
 
 
 _HARNESS = r"""

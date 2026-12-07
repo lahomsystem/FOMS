@@ -50,9 +50,8 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
-from sqlalchemy import event
 
-from db import db_session, engine
+from db import db_session
 from foms.services.settlement_rows import (
     NAVER_SETTLE_PENDING,
     NAVER_SETTLE_SETTLED,
@@ -66,6 +65,7 @@ from models import ExternalOrderLink, NaverSettleCase
 # --- 권한 매트릭스·시드 SSOT 재사용(복제 금지) ---------------------------------
 from tests.domains.test_auth_finance import _login, _make_user  # noqa: E402
 from tests.domains.test_settlement_aggregation import _money, _seed_order  # noqa: E402
+from tests.support.query_count import count_queries as _count_queries
 
 ROWS_URL = "/api/settlement/rows"
 
@@ -150,21 +150,6 @@ def _seed_case(order_id: int, *, expect=None, complete=None,
     db_session.add(row)
     db_session.commit()
     return row
-
-
-def _count_queries(fn):
-    """`fn` 실행 중 실제로 나간 SQL 문 수를 센다(ORM lazy load 포함)."""
-    counter = {"n": 0}
-
-    def _before(conn, cursor, statement, params, context, executemany):
-        counter["n"] += 1
-
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        result = fn()
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
-    return result, counter["n"]
 
 
 def _cell_by_order(rows: list[dict], order_id: int) -> dict | None:

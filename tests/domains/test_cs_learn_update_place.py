@@ -15,7 +15,6 @@ import pytest
 from sqlalchemy import select
 
 from db import db_session
-from foms.persistence.brain.vectors import vector_metadata
 from foms.services.brain import ai_gates
 from foms.services.brain import embeddings as emb
 from foms.services.brain.ai_gates import judge_source
@@ -38,6 +37,7 @@ from tests.support.brain_chat_support import axis, chat_on, fake_embedder
 from tests.support.brain_support import NOW as BRAIN_NOW
 from tests.support.brain_support import REASON, create, no_conflict
 from tests.support.cs_agent_fakes import FakeAnthropic, FakePlacer, at, clash_placer, keys, naive  # noqa: F401 — keys 는 fixture
+from tests.support.brain_vector_fixture import vec  # noqa: F401 — fixture
 
 TARGET = "lahom/shelf-depth"
 SAID = "합성 직원 답 — 선반 깊이는 350mm 이고 받침은 두 줄로 넣어 드려요"
@@ -166,15 +166,6 @@ def test_a_rewrite_from_one_chat_waits_as_its_added_sentence_only(admin):
 
 
 # ── 뜻 찾기 후보 ─────────────────────────────────────────────────────────
-@pytest.fixture
-def vec(admin):
-    """회사 지식 물어보기 '의미 찾기' 켬 + SQLite 벡터 표(시험 끝에 지운다)."""
-    engine = db_session.get_bind()
-    vector_metadata.create_all(engine)
-    chat_on(db_session, **{EMBED_FIELD: True, "embed_daily_cap_usd": "1.00"})
-    yield admin
-    db_session.remove()
-    vector_metadata.drop_all(engine)
 
 
 def test_a_vector_brings_in_a_candidate_with_no_shared_words_and_no_vector_keeps_todays_list(vec):

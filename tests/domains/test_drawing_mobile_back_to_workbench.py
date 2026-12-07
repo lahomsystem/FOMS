@@ -21,6 +21,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, User
+from tests.support.drawing_mobile_render import render_full as _render_full
 
 CSS_PATH = "static/css/components/foms-drawing-mobile.css"
 TEMPLATE_PATH = "templates/drawing/partials/workbench_mobile_handoff.html"
@@ -99,15 +100,6 @@ def _order(*, files=1, with_change=True):
     db_session.add(order)
     db_session.commit()
     return order
-
-
-def _render_full(client, order, monkeypatch, user, query=""):
-    """응답 전체(데스크톱 본문 + 모바일 partial)."""
-    monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
-    monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
-    response = client.get(f"/erp/drawing-workbench/{order.id}{query}")
-    assert response.status_code == 200
-    return response.get_data(as_text=True)
 
 
 def _mobile(body):

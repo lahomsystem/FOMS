@@ -16,6 +16,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.web.drawing.workbench import _build_order_change_line
 from models import Order, User
+from tests.support.drawing_mobile_render import render_full as _render_full
 
 CHANGES = [
     {"path": "items.0.spec", "label": "항목1 스펙", "from": "1170", "to": "1165*620*2311"},
@@ -91,15 +92,6 @@ def _order(*, pending=True, acked=False, files=1):
     db_session.add(order)
     db_session.commit()
     return order
-
-
-def _render_full(client, order, monkeypatch, user, query=""):
-    """응답 전체(데스크톱 본문 + 모바일 partial)."""
-    monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
-    monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
-    response = client.get(f"/erp/drawing-workbench/{order.id}{query}")
-    assert response.status_code == 200
-    return response.get_data(as_text=True)
 
 
 def _render(client, order, monkeypatch, user, query=""):

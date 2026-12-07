@@ -22,6 +22,7 @@ from foms.services.production.part_mark_gates import HOLD_LEAD_MESSAGE, HOLD_MES
 from tests.domains.test_production_factory_done import _all_done, _api
 from tests.support.production_factory_seed import TABLET, factory_user, mixed_order, set_cookies
 from tests.support.production_part_claim_seed import code, login, make_order, make_user, mark, patch_sd
+from tests.support.web_page_helpers import tablet_page_html as _page
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 STAFF = "보류 중인 주문이에요. 반장에게 풀어 달라고 해 주세요."
@@ -40,14 +41,6 @@ def _held(n: int = 2):
     seed = make_order(n)
     patch_sd(seed.id, hold={"active": True, "reason": "자재 기다림"})
     return seed
-
-
-def _page(client, who, url: str) -> str:
-    login(client, who)
-    set_cookies(client, TABLET)
-    resp = client.get(url)
-    assert resp.status_code == 200, resp.status_code
-    return resp.get_data(as_text=True)
 
 
 def test_two_texts_and_the_button_name_on_the_sheet(client):

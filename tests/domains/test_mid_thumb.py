@@ -27,8 +27,9 @@ from db import db_session
 from foms.api.files import build_file_thumb_url
 from foms.services.files import list_thumb as lt
 from foms.services.jobs import tasks
-from models import Order, User
+from models import User
 from tests.support.client_helpers import client_for_user_or_anon as _client
+from tests.support.thumb_seed import make_thumb_order as _order
 
 _counter = itertools.count(1)
 _R2 = "https://account.r2.cloudflarestorage.com/"
@@ -132,14 +133,6 @@ def _user(role: str = "STAFF") -> User:
     db_session.add(user)
     db_session.commit()
     return user
-
-
-def _order() -> Order:
-    order = Order(received_date="2026-11-20", customer_name="가짜고객", phone="010-0000-0000",
-                  address="가짜시", product="가짜장", status="RECEIVED")
-    db_session.add(order)
-    db_session.commit()
-    return order
 
 
 def _png(size=(1000, 500), color=(10, 20, 30, 255), mode="RGBA") -> bytes:

@@ -11,15 +11,7 @@ from foms.services.common import erp_navigation_contract as enc
 from foms.services.common import erp_shell_http as esh
 from functools import partial
 from tests.support.session_login import login_admin_user
-
-
-@pytest.fixture(autouse=True)
-def _reset_dashboard_cache_runtime():
-    from foms.services.common import dashboard_cache as dc
-
-    dc.reset_dashboard_cache_runtime_for_tests()
-    yield
-    dc.reset_dashboard_cache_runtime_for_tests()
+from tests.support.dashboard_runtime_reset import reset_dashboard_cache_runtime as _reset_dashboard_cache_runtime  # noqa: F401
 
 
 _login_erp_admin = partial(login_admin_user, username="ept_b1_contract_admin", name="EPT B1 Admin")

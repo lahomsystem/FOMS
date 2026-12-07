@@ -9,6 +9,7 @@ import re
 import pytest
 
 from foms.services import kakao_alimtalk as ka
+from tests.support.solapi_fixtures import solapi_env_lahom_only as solapi_env  # noqa: F401
 
 _MEASURE_SD = {
     "parties": {
@@ -25,20 +26,6 @@ def _sd(**overrides) -> dict:
     sd = copy.deepcopy(_MEASURE_SD)
     sd.update(overrides)
     return sd
-
-
-@pytest.fixture
-def solapi_env(monkeypatch):
-    """LAHOM 브랜드만 발송 가능한 환경(기존 발송 테스트와 같은 조합)."""
-    monkeypatch.setenv("SOLAPI_API_KEY", "key")
-    monkeypatch.setenv("SOLAPI_API_SECRET", "secret")
-    monkeypatch.setenv("SOLAPI_SENDER_PHONE", "0212345678")
-    monkeypatch.setenv("SOLAPI_PF_ID_LAHOM", "PF-LAHOM")
-    monkeypatch.setenv("SOLAPI_TEMPLATE_MEASURE_ID_LAHOM", "TPL-LAHOM")
-    monkeypatch.delenv("SOLAPI_PF_ID_HAUD", raising=False)
-    monkeypatch.delenv("SOLAPI_TEMPLATE_MEASURE_ID_HAUD", raising=False)
-    monkeypatch.delenv("SOLAPI_SENDER_PHONE_LAHOM", raising=False)
-    monkeypatch.delenv("SOLAPI_SENDER_PHONE_HAUD", raising=False)
 
 
 @pytest.fixture

@@ -46,6 +46,7 @@ from tests.support.meta_draft_contract import (
     OLD_FILTERS,
     insert_cases,
 )
+from tests.support.sql_probe_helpers import orders_index_definitions as _definitions
 
 mig = DRAFTIDX
 FILLER_ROWS = 3000
@@ -141,14 +142,6 @@ def ac(draft_engine: tuple[Engine, dict[int, str]]) -> Iterator[Connection]:
     finally:
         mig._apply_upgrade(conn)
         conn.close()
-
-
-def _definitions(conn: Connection) -> dict[str, str]:
-    rows = conn.execute(text(
-        "SELECT c.relname, pg_get_indexdef(i.indexrelid) FROM pg_index i "
-        "JOIN pg_class c ON c.oid = i.indexrelid WHERE i.indrelid = 'orders'::regclass"
-    )).all()
-    return {name: definition for name, definition in rows}
 
 
 # --------------------------------------------------------------------------- #

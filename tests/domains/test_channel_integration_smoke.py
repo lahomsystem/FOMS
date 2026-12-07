@@ -10,36 +10,12 @@ from foms.services.jobs import queue as queue_module
 from werkzeug.security import generate_password_hash
 from functools import partial
 from tests.support.session_login import login_admin_form
+from tests.support.fake_estimate_storage import FakeEstimateStorage as _FakeEstimateStorage
 
 
 class _FakeStorage:
     def get_download_url(self, storage_key, expires_in=3600):
         return f"https://cdn.example.com/{storage_key}?e={expires_in}"
-
-
-class _FakeEstimateStorage:
-    """upload_file + get_download_url를 모두 지원하는 견적서 푸쉬용 fake 스토리지."""
-
-    def __init__(self):
-        self.uploaded = []
-        self.deleted = []
-
-    def upload_file(self, file_obj, filename, folder="uploads"):
-        data = file_obj.read()
-        self.uploaded.append({"filename": filename, "folder": folder, "size": len(data)})
-        return {
-            "success": True,
-            "key": f"{folder}/{filename}",
-            "url": f"https://cdn.example.com/{folder}/{filename}",
-            "filename": filename,
-        }
-
-    def get_download_url(self, storage_key, expires_in=3600):
-        return f"https://cdn.example.com/{storage_key}?e={expires_in}"
-
-    def delete_file(self, storage_key):
-        self.deleted.append(storage_key)
-        return True
 
 
 _login_admin = partial(login_admin_form, username="channel-admin", name="Channel Admin")

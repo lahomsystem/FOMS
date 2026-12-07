@@ -30,50 +30,22 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
-import foms.api.drawing.erp_orders_drawing as drawing_api
 from db import db_session
 from foms.services.notifications import drawing_notice_target as target_mod
-from foms.services.notifications import push_sender, realtime_notifications
-from foms.services.orders import as_drawing_notify
 from foms.services.sales_commission.links import REL_CREATOR, REL_ORDERER, clear_snapshot_cache
-from foms.services.sales_commission.settings import load_settings, save_freelancer
 from models import Notification, NotificationUserState, Order, OrderFreelancerLink, User
 from tests.domains.test_as_drawing_round import _order as _as_order
 from tests.domains.test_as_drawing_round import _put, _sheet_png, _start, storage  # noqa: F401 - storage 는 fixture
 from tests.domains.test_drawing_collab_fixes import _login, _make_order, _make_user
 from tests.support import drawing_deadline_seed as deadline
+from tests.support.drawing_notice_no_send import no_outside_send as _no_outside_send  # noqa: F401 — autouse fixture
+from tests.support.freelancer_designate import designate as _designate
 
 MATCH = "가짜프리O"        # 프리랜서 설정의 맞출 이름 — 발주사 칸에 이 이름이 들어간다
 ACCOUNT = "가짜영업O"      # 같은 프리랜서의 계정 이름(맞출 이름과 다르다)
 STAFF = "보통영업O"        # 담당 칸으로 맞는 보통 직원
 OTHER = "다른영업O"        # 같은 영업팀 다른 사람(담당 아님)
 NOBODY = "없는사람O"       # 어떤 계정에도 안 맞는 담당 이름
-
-
-@pytest.fixture(autouse=True)
-def _no_outside_send(monkeypatch):
-    """폰 · 실시간은 가짜로 — 바깥으로 아무것도 안 나간다. 실시간 받는 사람은 모아 둔다."""
-    sent: list[set[int]] = []
-
-    def no_push(*_a, **_k):
-        return {"enqueued": False}
-
-    def keep_emit(user_ids, *_a, **_k):
-        sent.append({int(u) for u in user_ids})
-
-    monkeypatch.setattr(push_sender, "enqueue_push_for_notification", no_push)
-    monkeypatch.setattr(as_drawing_notify, "enqueue_push_for_notification", no_push)
-    monkeypatch.setattr(realtime_notifications, "emit_erp_notification_to_users", keep_emit)
-    monkeypatch.setattr(drawing_api, "emit_erp_notification_to_users", keep_emit)
-    return sent
-
-
-def _designate(user_id: int, match: str, *, active: bool = True) -> None:
-    save_freelancer(db_session, user_id, {"match_name": match, "start_month": "2020-01", "tax_type": "NONE",
-                                          "active": active},
-                    base_version=load_settings(db_session)[0], actor_user_id=None)
-    db_session.commit()
-    clear_snapshot_cache(db_session)
 
 
 @pytest.fixture()

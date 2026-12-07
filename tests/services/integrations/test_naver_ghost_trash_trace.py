@@ -28,6 +28,7 @@ from foms.services.integrations.naver_commerce.mapping import group_key_text
 from foms.services.orders.soft_delete import soft_delete_order
 from models import ExternalOrderLink, Order, User
 from tests.support.services_helpers import workbench_on  # noqa: F401
+from tests.support.session_login import login_user
 
 PANE_PATH = "/admin/naver-ingest/triage/pane"
 DISCARD_BUTTON = "wb-pane-ghost-discard"
@@ -55,13 +56,9 @@ def _user(*, role: str = "ADMIN") -> User:
     return user
 
 
-def _login(client, *, role: str = "ADMIN") -> User:
-    """pane 을 열 사용자. 휴지통 사유 칸은 ADMIN 에게만 뜬다."""
+def _login(client, *, role: str = "ADMIN"):
     user = _user(role=role)
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
+    login_user(client, user)
     return user
 
 

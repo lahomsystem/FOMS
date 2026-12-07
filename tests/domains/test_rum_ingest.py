@@ -18,6 +18,8 @@ from werkzeug.security import generate_password_hash
 import foms.services.common.dashboard_cache as dashboard_cache
 from db import db_session
 from models import User
+from tests.support.rate_limit_test_env import reset_limiter as _reset_limiter
+from tests.support.rate_limit_test_env import trusted_hops as _trusted_hops
 
 RUM_URL = "/api/foms/rum"
 REPORT_URL = "/api/foms/rum/report"
@@ -36,23 +38,6 @@ def _valid_payload(**overrides):
     }
     body.update(overrides)
     return body
-
-
-def _reset_limiter(app):
-    """Clear all limiter buckets so rate tests do not leak state across tests."""
-    for lim in app.extensions.get("limiter", set()):
-        try:
-            lim.reset()
-        except Exception:  # test-only cleanup; storage may not support reset
-            pass
-
-
-def _trusted_hops():
-    raw = os.environ.get("FOMS_TRUSTED_PROXY_HOPS", "1") or "1"
-    try:
-        return max(1, int(raw))
-    except ValueError:
-        return 1
 
 
 @pytest.fixture

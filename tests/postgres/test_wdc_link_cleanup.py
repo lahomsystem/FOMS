@@ -17,7 +17,6 @@ DSN 은 env 로만 주입한다(비밀번호 커밋 0).
 """
 from __future__ import annotations
 
-import ast
 import datetime
 import inspect
 import os
@@ -49,6 +48,10 @@ from foms.services.orders.audit_wdc_link_cleanup import (
 )
 from tests.postgres._helpers import create_wd_tables as _wd_tables
 from tests.postgres._helpers import add_estimate_match as _add_v1
+from tests.support.wdc_link_seed import make_estimate as _make_estimate
+from tests.support.wdc_link_seed import make_order as _make_order
+from tests.support.wdc_link_seed import code_without_docstrings as _code_without_docstrings
+from tests.support.wdc_link_seed import seed_marker
 
 NOW = datetime.datetime(2026, 7, 26, 12, 0, 0)
 _WINDOWS_ONLY = pytest.mark.skipif(os.name != "nt", reason="DPAPI artifact is Windows-only")
@@ -113,17 +116,6 @@ def test_manifest_mapping_sha_deterministic_and_order_insensitive():
 # --------------------------------------------------------------------------- #
 # 2. 정적 가드 (marker/deploy static guard)
 # --------------------------------------------------------------------------- #
-def _code_without_docstrings(module) -> str:
-    """모듈 소스에서 docstring 을 지운 실행 코드만 반환(정적 불변식 검사용)."""
-    tree = ast.parse(inspect.getsource(module))
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            body = node.body
-            if (body and isinstance(body[0], ast.Expr)
-                    and isinstance(body[0].value, ast.Constant)
-                    and isinstance(body[0].value.value, str)):
-                body[0].value.value = ""
-    return ast.unparse(tree)
 
 
 def test_static_guard_verify_only_no_drop_no_domain_delete():
@@ -285,37 +277,8 @@ def _make_admin(session) -> int:
     return u.id
 
 
-def _make_estimate(session, customer="고객") -> int:
-    from wdcalculator_models import Estimate
-
-    e = Estimate(customer_name=customer, estimate_data={"items": []})
-    session.add(e)
-    session.flush()
-    return e.id
-
-
-def _make_order(session, order_id, sd):
-    from models import Order
-
-    o = Order(
-        id=order_id, received_date="2026-07-26", customer_name="WDCLINK_TEST",
-        phone="010-0000-0000", address="서울", product="침대", structured_data=sd,
-    )
-    session.add(o)
-    session.commit()
-
-
 def _seed_marker(session):
-    uid = _make_admin(session)
-    session.execute(
-        text(
-            "INSERT INTO feature_cutover_markers (family, cutover_sha, cutover_generation, "
-            "minimum_compatibility_generation, readiness_artifact_sha256, ops_approval_id, "
-            "approved_by_admin_user_id) VALUES (:f, :sha, 1, 1, :art, :oid, :uid)"
-        ),
-        {"f": "WDC_LINK", "sha": "0" * 64, "art": "0" * 64, "oid": str(uuid.uuid4()), "uid": uid},
-    )
-    session.commit()
+    seed_marker(session, _make_admin(session))
 
 
 def _activate(s, run):

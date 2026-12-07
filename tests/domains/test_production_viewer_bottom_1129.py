@@ -14,10 +14,7 @@
 from __future__ import annotations
 
 import copy
-import json
 import re
-import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -27,6 +24,7 @@ from db import db_session
 from models import Order
 from tests.support.production_factory_seed import PART_NONE, TABLET, factory_user, mixed_order, set_cookies
 from tests.support.production_part_claim_seed import login, make_user
+from tests.support.node_check_runners import run_node_check
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECK = ROOT / "tests/support/production_viewer_zoom_node_checks.js"
@@ -37,6 +35,10 @@ BOTTOM = re.compile(r'data-pp-v-by></span>\s*'
                     r'<button type="button" class="foms-prod-home__btn pp-vbig" data-pp-v-big aria-pressed="false">크게</button>\s*'
                     r'(<button type="button" class="foms-prod-home__btn pp-vreq" data-pp-v-req hidden>도면 수정 요청</button>\s*)?'
                     r'<span class="pp-vsp"></span>')
+
+
+def _run(page: Path, steps: list[dict], **want) -> list[dict]:
+    return run_node_check(CHECK, page, steps, **want)
 
 
 @pytest.fixture
@@ -80,15 +82,6 @@ def _strip(page: Path, oid: int, no: int) -> Path:
     out = page.with_name("board_stripped.html")
     out.write_text(html.replace(card, re.sub(r'<span class="pp-req" data-pp-req data-pp-req-opts="[^"]*"></span>', "", card)), encoding="utf-8")
     return out
-
-
-def _run(page: Path, steps: list[dict], **want) -> list[dict]:
-    node = shutil.which("node")
-    assert node, "node must be on PATH for JS checks"
-    proc = subprocess.run([node, str(CHECK), str(page), json.dumps({"steps": steps, **want}, ensure_ascii=False)],
-                          capture_output=True, text=True, encoding="utf-8", timeout=60, cwd=str(ROOT))
-    assert proc.returncode == 0, proc.stderr
-    return json.loads(proc.stdout)["out"]
 
 
 # --------------------------------------------------------------------------- #

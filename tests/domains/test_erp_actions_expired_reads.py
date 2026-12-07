@@ -24,12 +24,16 @@ from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.erp_actions import views
 from foms.services.erp_actions.lifecycle import ActionError, approve, expire_due, propose
 from foms.services.erp_actions.runners import SERVICE_RUNNERS
-from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.graft_flags import FLAGS
 from models import Order, User
+from tests.support.synthetic_stage_order import make_stage_order
 
 BASE = "/api/erp-actions"
 _KST = datetime.timedelta(hours=9)
+
+
+def _order(stage: str = "RECEIVED", stage_days: float = 0) -> Order:
+    return make_stage_order(stage, stage_days)
 
 
 def _day(offset: int) -> str:
@@ -55,17 +59,6 @@ def world(app, monkeypatch):
         sess["user_id"] = admin.id
     yield {"admin": admin, "client": client}
     db_session.rollback()
-
-
-def _order(stage: str = "RECEIVED", stage_days: float = 0) -> Order:
-    sd = {"workflow": {"stage": stage,
-                       "stage_updated_at": (now_utc_naive() - datetime.timedelta(days=stage_days)).isoformat()}}
-    order = Order(received_date="2030-01-01", customer_name="합성손님", phone="010-0000-0000", address="합성 주소",
-                  product="합성 품목", status=stage, is_erp_order=True, structured_data=sd)
-    sync_erp_flat_columns(order, sd)
-    db_session.add(order)
-    db_session.commit()
-    return order
 
 
 def _propose(order: Order, days: int = 9) -> ErpActionProposal:

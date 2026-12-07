@@ -33,7 +33,8 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.erp_quest_display import build_current_quest_payload
-from models import Order, OrderEvent, User
+from models import Order, User
+from tests.support.order_queries import order_events as _events
 
 class _Actor:
     """요청 사이에 세션이 닫혀도(teardown) 안전한 사용자 식별값 묶음."""
@@ -98,14 +99,6 @@ def _drawing_stage_order(sales: _Actor, drawer: _Actor) -> Order:
 def _reload(order_id: int) -> Order:
     db_session.expire_all()
     return db_session.get(Order, order_id)
-
-
-def _events(order_id: int, event_type: str) -> list[OrderEvent]:
-    return (
-        db_session.query(OrderEvent)
-        .filter(OrderEvent.order_id == order_id, OrderEvent.event_type == event_type)
-        .all()
-    )
 
 
 def _walk_to_confirmed(client, tag: str) -> tuple[int, _Actor]:

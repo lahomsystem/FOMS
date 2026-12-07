@@ -13,7 +13,7 @@
 from __future__ import annotations
 
 from db import db_session
-from models import ExternalOrderLink, Order
+from models import Order
 
 from foms.services.integrations.naver_commerce.mapping import build_structured_data
 from tools.ops.split_orderer_buyer_axis import (
@@ -21,6 +21,7 @@ from tools.ops.split_orderer_buyer_axis import (
     plan_axis_split,
     run_split,
 )
+from tests.support.naver_seed_helpers import link_naver_order as _link, make_naver_order as _order
 
 _SEQ = [0]
 
@@ -70,29 +71,6 @@ def _legacy_parties(**overrides) -> dict:
     }
     parties["orderer"].update(overrides)
     return parties
-
-
-def _order(parties: dict) -> Order:
-    order = Order(
-        received_date="2026-08-14", customer_name="이수취", phone="010-3333-4444",
-        address="서울 강남구 1 101호", product="붙박이장", status="RECEIVED",
-        is_erp_order=True,
-        structured_data={"source": "NAVER_SMARTSTORE", "parties": parties},
-    )
-    db_session.add(order)
-    db_session.commit()
-    return order
-
-
-def _link(order: Order, snapshot: dict) -> ExternalOrderLink:
-    link = ExternalOrderLink(
-        channel="NAVER", external_id=snapshot["productOrder"]["productOrderId"],
-        order_id=order.id, external_order_no=snapshot["order"]["orderId"],
-        sync_status="LINKED", raw_snapshot=snapshot,
-    )
-    db_session.add(link)
-    db_session.commit()
-    return link
 
 
 # --- 판정표 5행 -------------------------------------------------------------

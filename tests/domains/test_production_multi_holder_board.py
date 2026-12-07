@@ -16,8 +16,6 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
-import subprocess
 from html import unescape
 from pathlib import Path
 from types import SimpleNamespace
@@ -26,8 +24,10 @@ import pytest
 
 from foms.services.production import mark_crew as mc, part_card_crew
 from foms.services.production.part_card_crew import NBSP, crew_view, with_particle
-from tests.support.production_factory_seed import HOME_NONE, PART_NONE, TABLET, factory_user, mixed_order, set_cookies
+from tests.support.production_factory_seed import HOME_NONE, PART_NONE, factory_user, mixed_order
 from tests.support.production_part_claim_seed import HOME_MINE, ONE, login, make_order, make_user, mark
+from tests.support.subprocess_helpers import run_multi_holder_node_check as _node
+from tests.support.web_page_helpers import tablet_page_html
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECK = ROOT / "tests/support/production_multi_holder_node_checks.js"
@@ -73,11 +73,7 @@ def _seed(client) -> SimpleNamespace:
 
 
 def _page(client, who, url: str = PART_NONE) -> str:
-    login(client, who)
-    set_cookies(client, TABLET)
-    resp = client.get(url)
-    assert resp.status_code == 200, resp.status_code
-    return resp.get_data(as_text=True)
+    return tablet_page_html(client, who, url)
 
 
 def _card(html: str, key: str) -> str:
@@ -91,15 +87,6 @@ def _act(card: str) -> str:
 
 def _crew(card: str) -> dict:
     return json.loads(unescape(re.search(r'data-pp-crew="([^"]+)"', card).group(1)))
-
-
-def _node(page: Path, want: dict) -> dict:
-    node = shutil.which("node")
-    assert node, "node must be on PATH for JS checks"
-    proc = subprocess.run([node, str(CHECK), str(page), json.dumps(want, ensure_ascii=False)], capture_output=True, text=True,
-                          encoding="utf-8", timeout=60, cwd=str(ROOT))
-    assert proc.returncode == 0, proc.stderr
-    return json.loads(proc.stdout)
 
 
 def _body(order, j: int, action: str, seen: str, **extra) -> dict:

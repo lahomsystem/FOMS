@@ -7,26 +7,14 @@ ERP 대시보드에서는 완료로 보낼 버튼이 없었다. 승인 라우트
 """
 from __future__ import annotations
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, OrderEvent, User
+from models import Order, OrderEvent
 from tests.support.session_login import login_user as _login
+from functools import partial
+from tests.support.users import make_user
 
-
-def _make_user(username: str, *, role: str = "STAFF", team: str | None = "CS") -> User:
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username} 이름",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
-
+_make_user = partial(make_user, role="STAFF", team="CS")
 
 
 def _cs_quest(status: str = "OPEN") -> dict:

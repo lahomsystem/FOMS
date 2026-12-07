@@ -7,27 +7,15 @@ advance 는 손대지 않고, 나중 단계 quest(CONFIRM 등)는 그대로 둔�
 """
 from __future__ import annotations
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.orders.stage_override import apply_stage_override
-from models import Order, OrderEvent, User
+from models import Order, OrderEvent
 from tests.support.session_login import login_user as _login
+from functools import partial
+from tests.support.users import make_user
 
-
-def _make_user(username: str, *, role: str = "ADMIN", team: str | None = "SALES") -> User:
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username} 이름",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
-
+_make_user = partial(make_user, team="SALES")
 
 
 def _create_order(*, stage: str, sd: dict) -> Order:

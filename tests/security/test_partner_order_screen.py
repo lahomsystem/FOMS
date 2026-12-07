@@ -5,12 +5,10 @@
 """
 from __future__ import annotations
 
-import copy
 import io
 import json
 import uuid
 
-from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from foms.services.orders.item_identity import resolve_active_item_id
@@ -26,6 +24,7 @@ from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture �
     world,
     _send_first_drawing,
 )
+from tests.support.order_sd_patch import patch_sd as _patch_sd
 
 _ITEMS = [
     {"product_name": "안방 붙박이장", "spec_rows": [{"spec_width": "5700(2402+1864+1434)", "spec_depth": "600",
@@ -40,15 +39,6 @@ def _order(app, partner_id) -> int:
     resp = _create(app, partner_id, {**_PAYLOAD, "items": _ITEMS})
     assert resp.status_code == 200, resp.get_json()
     return resp.get_json()["data"]["order_id"]
-
-
-def _patch_sd(order_id, fn) -> None:
-    order = db_session.get(Order, order_id)
-    sd = copy.deepcopy(order.structured_data)
-    fn(sd)
-    order.structured_data = sd
-    flag_modified(order, "structured_data")
-    db_session.commit()
 
 
 def _seed_internal(sd) -> None:

@@ -32,10 +32,10 @@ from models import (
     NotificationRecipientSource,
     NotificationUserState,
     Order,
-    User,
 )
 from tests.support.db_fixture import db  # noqa: F401
 from tests.support.session_login import login_user as _login
+from tests.support.user_factory import make_flushed_user as _mk_user
 
 ROOT = Path(__file__).resolve().parents[2]
 SW = ROOT / "static/sw.js"
@@ -84,14 +84,6 @@ def rec(monkeypatch):
 # ---------------------------------------------------------------------------
 # helpers
 # ---------------------------------------------------------------------------
-
-def _mk_user(username, name, role="STAFF", team=None, is_active=True):
-    user = User(username=username, password="x", name=name, role=role, team=team,
-                is_active=is_active)
-    db_session.add(user)
-    db_session.flush()
-    return user
-
 
 def _mk_notification(ntype, is_urgent=False, **kwargs):
     defaults = dict(

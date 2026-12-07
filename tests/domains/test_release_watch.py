@@ -24,17 +24,9 @@ from foms.services.auth.freelancer_scope import FREELANCER_ALLOWED_ENDPOINTS
 from foms.services.common import fragment_revalidation as fr
 from foms.services.common.release_watch import RELEASE_HEADER, public_release_id
 from models import User
+from tests.support.dashboard_runtime_reset import reset_dashboard_cache_runtime as _reset_dashboard_cache_runtime  # noqa: F401
 
 _SCRIPT_RE = re.compile(r'<script src="[^"]*foms-release-watch\.js\?v=[0-9a-f]+" data-foms-release="([^"]*)" defer>')
-
-
-@pytest.fixture(autouse=True)
-def _reset_dashboard_cache_runtime():
-    from foms.services.common import dashboard_cache as dc
-
-    dc.reset_dashboard_cache_runtime_for_tests()
-    yield
-    dc.reset_dashboard_cache_runtime_for_tests()
 
 
 @pytest.fixture

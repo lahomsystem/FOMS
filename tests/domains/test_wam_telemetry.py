@@ -14,13 +14,14 @@ Covers:
 """
 
 import logging
-import os
 
 import pytest
 
 import foms.api.channel.channel_wam as channel_wam
 from tests.support.wam_tokens import make_session_token
 from foms.services.channel_wam_telemetry import ALLOWED_EVENTS
+from tests.support.rate_limit_test_env import reset_limiter as _reset_limiter
+from tests.support.rate_limit_test_env import trusted_hops as _trusted_hops
 
 TELEMETRY_URL = "/channel/wam/api/telemetry"
 _RATE_LIMIT = 120
@@ -31,23 +32,6 @@ def _mint_token(app, order_id=_ORDER_ID, manager_id="wam_viewer"):
     """Mint a fresh page-scoped WAM session token (distinct nonce each call)."""
     with app.app_context():
         return make_session_token(manager_id, order_id)
-
-
-def _reset_limiter(app):
-    """Clear every limiter bucket so rate tests do not leak across the session."""
-    for lim in app.extensions.get("limiter", set()):
-        try:
-            lim.reset()
-        except Exception:  # test-only cleanup; storage may not support reset
-            pass
-
-
-def _trusted_hops():
-    raw = os.environ.get("FOMS_TRUSTED_PROXY_HOPS", "1") or "1"
-    try:
-        return max(1, int(raw))
-    except ValueError:
-        return 1
 
 
 def _valid_body(**overrides):

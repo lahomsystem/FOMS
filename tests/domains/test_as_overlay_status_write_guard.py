@@ -16,10 +16,10 @@ SCHEDULED/SHIPPED_PENDING)는 status 를 덮지 않는다.
 """
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, User
+from models import Order
+from tests.support.session_login import login_user_cs as _login
 
 
 def _order(**kwargs) -> Order:
@@ -50,18 +50,6 @@ def _open_as(cycle_id: str) -> dict:
             }],
         }],
     }
-
-
-def _login(client, username: str) -> User:
-    user = User(username=username, password=generate_password_hash("pw"), role="ADMIN",
-                team="CS", name=username, is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
 
 
 @pytest.mark.parametrize("target", ["SCHEDULED", "MEASURED", "SHIPPED_PENDING", "REGIONAL_MEASURED"])

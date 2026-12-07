@@ -12,12 +12,13 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 import foms.api.drawing.erp_orders_revision as revision_api
 from db import db_session
 from foms.services.orders.drawing_key_safety import history_referenced_keys
-from models import Notification, Order, User
+from models import Notification, Order
+from functools import partial
+from tests.support.user_factories import make_user_with_name
 
 SALES = "영업고침"
 
@@ -29,12 +30,7 @@ def quiet(monkeypatch):
     return sent
 
 
-def _user(username, *, role="MANAGER", team="SALES", name=SALES):
-    u = User(username=username, password=generate_password_hash("pw"), role=role, team=team,
-             name=name, is_active=True)
-    db_session.add(u)
-    db_session.commit()
-    return u
+_user = partial(make_user_with_name, role="MANAGER", team="SALES", name=SALES)
 
 
 def _login(client, user):

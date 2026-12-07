@@ -25,13 +25,11 @@ pure/estimate CS·SALES/master=로그인 전원 허용)과 정확히 일치함�
 """
 
 import pytest
-from werkzeug.security import generate_password_hash
 
-from db import db_session
-from models import User
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, load_policy_manifest
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 from tests.support.session_login import login_user as _login
+from tests.support.user_factories import make_user_suffixed as _make_user
 
 _MASTER_ROUTE_ENDPOINTS = (
     "wdcalculator.api_wdcalculator_save_product",
@@ -60,18 +58,6 @@ _ESTIMATE_ROUTE_ENDPOINTS = (
 # --------------------------------------------------------------------------
 # 픽스처 / 헬퍼 (test_auth_enforcement.py 관례 재사용)
 # --------------------------------------------------------------------------
-def _make_user(username, *, role="STAFF", team=None):
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username}-name",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
 
 
 

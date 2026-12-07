@@ -11,12 +11,12 @@
 
 from __future__ import annotations
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, User
+from models import Order
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.orders.state_axes import derive_as_axis_status, read_as_status
+from tests.support.session_login import login_user_cs as _login
 
 
 def _order(**kwargs) -> Order:
@@ -31,19 +31,6 @@ def _order(**kwargs) -> Order:
     db_session.add(order)
     db_session.commit()
     return order
-
-
-def _login(client, username: str) -> User:
-    """AS API 호출용 ADMIN 로그인."""
-    user = User(username=username, password=generate_password_hash("pw"), role="ADMIN",
-                team="CS", name=username, is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
 
 
 def test_derive_prefers_as_lifecycle(client):
