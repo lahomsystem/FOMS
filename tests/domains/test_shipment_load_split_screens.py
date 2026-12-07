@@ -263,7 +263,7 @@ def test_item_chips_in_pc_phone_and_grid(client, monkeypatch):
     assert '<span class="ship-iw-pn">신발장</span>' in html  # 도면이 안 묶인 제품은 칩 없이 이름만
     assert f'data-shipment-item-factory>{ITEM_SPLIT}붙박이장</div>' in html  # 폰 카드 제품 줄
     assert f'data-shipment-item-factory>{ITEM_F2}화장대</div><div data-shipment-item-factory>신발장</div>' in html
-    assert '<td class="foms-tablet-shipgrid__product">붙박이장 외 2</td>' in html  # 접힌 "외 N" 줄은 칩 없이 그대로
+    assert f'<td class="foms-tablet-shipgrid__product">{F1}{F2} 붙박이장 외 2</td>' in html  # 접힌 "외 N" 줄 = 공장별 칩 한 번씩
     assert oid and "상차 " in html  # 상차 줄은 그대로
 
 

@@ -18,7 +18,7 @@
 {%- macro ph_day_row(r, day) -%}
 <button type="button" class="ship-ph-row" data-ship-ph-row="{{ r.id }}" data-ship-ph-sheet="{{ ph_sheet_url(r, day) }}"{% if r.ready %} data-ready="{{ r.ready.key }}"{% endif %}>
 <span class="ship-ph-row__l1">{% if r.is_as %}<span class="ship-ph-as">AS 방문</span>{% else %}<span class="ship-ph-row__no">{{ r.id }}</span>{% endif %}{{ ph_time(r) }}<span class="ship-ph-row__cu">{{ r.customer }}</span>{% if r.ready %}{{ ready_badge(r.ready) }}{% endif %}</span>
-<span class="ship-ph-row__l2">{% for k, label in r.badges %}<span class="ship-sep-kb" data-sep-kind="{{ k }}">{{ label }}</span>{% endfor %}<span class="ship-ph-row__pr">{{ r.product }}</span>{% if r.address %}<span class="ship-ph-row__ad">{{ r.address }}</span>{% endif %}</span>
+<span class="ship-ph-row__l2">{% for k, label in r.badges %}<span class="ship-sep-kb" data-sep-kind="{{ k }}">{{ label }}</span>{% endfor %}<span class="ship-ph-row__pr">{{ r.item_factory | factory_order_chips }}{{ r.product }}</span>{% if r.address %}<span class="ship-ph-row__ad">{{ r.address }}</span>{% endif %}</span>
 </button>
 {%- endmacro -%}
 
@@ -26,7 +26,7 @@
 {%- macro ph_find_row(r) -%}
 <button type="button" class="ship-ph-row ship-ph-row--find" data-ship-ph-row="{{ r.id }}" data-ship-ph-sheet="{{ ph_sheet_url(r, r.day) }}"{% if r.ready and r.ready.key == 'late' %} data-ready="late"{% endif %}>
 <span class="ship-ph-row__l1">{{ ph_time(r) }}<span class="ship-ph-row__cu">{{ r.customer }}</span>{% if r.is_as %}<span class="ship-ph-as">AS 방문</span>{% elif r.ready %}{{ ready_badge(r.ready) }}{% endif %}</span>
-<span class="ship-ph-row__l2">{% for k, label in r.badges %}<span class="ship-sep-kb" data-sep-kind="{{ k }}">{{ label }}</span>{% endfor %}<span class="ship-ph-row__pr">{{ r.product }}</span><span class="ship-ph-row__ad">{% if r.workers %}{{ r.workers|join(', ') }}{% else %}<span class="ship-ph-unset">시공자 미정</span>{% endif %}</span></span>
+<span class="ship-ph-row__l2">{% for k, label in r.badges %}<span class="ship-sep-kb" data-sep-kind="{{ k }}">{{ label }}</span>{% endfor %}<span class="ship-ph-row__pr">{{ r.item_factory | factory_order_chips }}{{ r.product }}</span><span class="ship-ph-row__ad">{% if r.workers %}{{ r.workers|join(', ') }}{% else %}<span class="ship-ph-unset">시공자 미정</span>{% endif %}</span></span>
 </button>
 {%- endmacro -%}
 
