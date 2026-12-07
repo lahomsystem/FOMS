@@ -8,7 +8,6 @@ if str(_repo_root) not in sys.path:
 import json
 import os
 import re
-from datetime import datetime, timedelta
 from difflib import SequenceMatcher
 try:
     import Levenshtein
@@ -36,14 +35,6 @@ class FOMSAddressLearningSystem:
                 print(f"학습 데이터 로드 오류: {e}")
                 return {"corrections": [], "patterns": {}}
         return {"corrections": [], "patterns": {}}
-    
-    def _save_learning_data(self):
-        """학습 데이터 저장"""
-        try:
-            with open(self.learning_file, 'w', encoding='utf-8') as f:
-                json.dump(self.learning_data, f, ensure_ascii=False, indent=2)
-        except Exception as e:
-            print(f"학습 데이터 저장 오류: {e}")
     
     def _clean_patterns(self):
         """기존 패턴 데이터 정리"""
@@ -89,39 +80,6 @@ class FOMSAddressLearningSystem:
             return 1 - (Levenshtein.distance(addr1, addr2) / max(len(addr1), len(addr2)))
         else:
             return SequenceMatcher(None, addr1, addr2).ratio()
-    
-    def _update_patterns(self, original, corrected):
-        """패턴 업데이트"""
-        # 간단한 패턴 추출
-        original_words = re.findall(r'\w+', original)
-        corrected_words = re.findall(r'\w+', corrected)
-        
-        for orig_word in original_words:
-            for corr_word in corrected_words:
-                if orig_word != corr_word and len(orig_word) > 1 and len(corr_word) > 1:
-                    similarity = self._calculate_similarity(orig_word, corr_word)
-                    if similarity > 0.7:  # 유사한 단어들만 패턴으로 저장
-                        if orig_word not in self.learning_data["patterns"]:
-                            self.learning_data["patterns"][orig_word] = []
-                        
-                        # 기존 replacement가 있는지 확인
-                        existing_replacement = None
-                        for replacement in self.learning_data["patterns"][orig_word]:
-                            if isinstance(replacement, dict) and replacement.get("replacement") == corr_word:
-                                existing_replacement = replacement
-                                break
-                        
-                        if existing_replacement:
-                            # 기존 항목의 count 증가
-                            existing_replacement["count"] = existing_replacement.get("count", 0) + 1
-                            existing_replacement["confidence"] = max(existing_replacement.get("confidence", 0), similarity)
-                        else:
-                            # 새 항목 추가
-                            self.learning_data["patterns"][orig_word].append({
-                                "replacement": corr_word,
-                                "confidence": similarity,
-                                "count": 1
-                            })
     
     def _extract_patterns(self):
         """저장된 데이터에서 패턴 추출"""
@@ -251,77 +209,3 @@ class FOMSAddressLearningSystem:
         except Exception as e:
             print(f"패턴 적용 오류: {e}")
             return address
-    
-    def get_learning_statistics(self):
-        """학습 통계 정보 반환"""
-        corrections = self.learning_data.get("corrections", [])
-        
-        return {
-            "total_corrections": len(corrections),
-            "total_patterns": len(self.learning_data.get("patterns", {})),
-            "last_updated": corrections[-1]["timestamp"] if corrections else None,
-            "avg_similarity": sum(c.get("similarity", 0) for c in corrections) / len(corrections) if corrections else 0
-        }
-    
-    def clear_old_data(self, days=30):
-        """오래된 학습 데이터 정리"""
-        cutoff_date = datetime.now() - timedelta(days=days)
-        
-        original_count = len(self.learning_data.get("corrections", []))
-        
-        self.learning_data["corrections"] = [
-            correction for correction in self.learning_data.get("corrections", [])
-            if datetime.fromisoformat(correction["timestamp"]) > cutoff_date
-        ]
-        
-        new_count = len(self.learning_data["corrections"])
-        
-        if original_count != new_count:
-            self._save_learning_data()
-            print(f"오래된 데이터 {original_count - new_count}개 정리됨")
-    
-    def export_learning_data(self, filename=None):
-        """학습 데이터 내보내기"""
-        if filename is None:
-            filename = f"foms_learning_export_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
-        
-        try:
-            with open(filename, 'w', encoding='utf-8') as f:
-                json.dump(self.learning_data, f, ensure_ascii=False, indent=2)
-            return filename
-        except Exception as e:
-            print(f"데이터 내보내기 오류: {e}")
-            return None
-    
-    def import_learning_data(self, filename):
-        """외부 학습 데이터 가져오기"""
-        try:
-            with open(filename, 'r', encoding='utf-8') as f:
-                imported_data = json.load(f)
-            
-            # 기존 데이터와 병합
-            existing_corrections = {
-                c["original"]: c for c in self.learning_data.get("corrections", [])
-            }
-            
-            for correction in imported_data.get("corrections", []):
-                original = correction["original"]
-                if original not in existing_corrections:
-                    self.learning_data["corrections"].append(correction)
-            
-            # 패턴 병합
-            for pattern, replacements in imported_data.get("patterns", {}).items():
-                if pattern not in self.learning_data["patterns"]:
-                    self.learning_data["patterns"][pattern] = replacements
-                else:
-                    self.learning_data["patterns"][pattern].extend(replacements)
-            
-            self._save_learning_data()
-            self.patterns = self._extract_patterns()
-            
-            print(f"학습 데이터 가져오기 완료: {filename}")
-            return True
-            
-        except Exception as e:
-            print(f"데이터 가져오기 오류: {e}")
-            return False

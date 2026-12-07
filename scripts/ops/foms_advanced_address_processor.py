@@ -247,19 +247,6 @@ class FOMSAdvancedAddressProcessor:
         
         return address
     
-    def _find_similar_places(self, address: str) -> List[str]:
-        """유사한 지명 찾기"""
-        suggestions = []
-        
-        # 모든 알려진 구/군과 비교
-        for city, districts in self.district_mapping.items():
-            for district in districts:
-                # 부분 문자열이 포함된 경우
-                if any(part in district for part in address.split() if len(part) > 1):
-                    suggestions.append(f"{city} {district}")
-        
-        return suggestions[:5]  # 최대 5개만 반환
-    
     @staticmethod
     def _extract_dong(processed: str) -> Optional[str]:
         """정규화된 주소에서 법정동/행정동 이름을 뽑는다(없으면 None).
