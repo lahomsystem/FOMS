@@ -78,6 +78,9 @@ _NOTICE_IMAGE_CAP = 15 * _MIB + 256 * _KIB
 #   - production pen note         : ``drawing_note_write.py`` ``MAX_INK_BYTES`` 10 MiB 펜 기록 PNG + 기록 원본 글(폼 칸 1 MiB)
 _PEN_NOTE_CAP = 11 * _MIB + 256 * _KIB
 
+#   - orderer logo (출고 설정)    : ``orderer_logos.py`` ``MAX_LOGO_BYTES`` 2 MiB
+_ORDERER_LOGO_CAP = 2 * _MIB + 256 * _KIB
+
 # Global outermost ceiling (replaces the old 500 MiB). Also the MAX_CONTENT_LENGTH.
 GLOBAL_BODY_CAP = 50 * _MIB + 256 * _KIB
 
@@ -123,6 +126,8 @@ _MANIFEST: tuple[BodyCap, ...] = (
         "wizard_image",
     ),
     BodyCap(r"^/api/channel/push-estimate$", _ESTIMATE_IMAGE_CAP, 1, "estimate_image"),
+    # 출고 설정 '발주사 로고' 추가·그림 바꾸기(핸들러 상한 2 MiB). 빠지면 1 MiB 기본 캡에 걸려 2 MiB 안 그림도 413 이다.
+    BodyCap(r"^/api/erp/orderer-logos(/[A-Za-z0-9_-]+)?$", _ORDERER_LOGO_CAP, 1, "orderer_logo"),
     # 신규주문 마법사 첨부(폰 사진·동영상)와 도면창구 업로드 폴백은 레거시 첨부와 같은
     # 성격의 multipart 업로드다(핸들러 자체 상한 20 MiB 이미지 / 동영상).
     BodyCap(r"^/api/erp/order-draft/attachments$", _LEGACY_CAP, _LEGACY_MAX_FILES, "legacy"),

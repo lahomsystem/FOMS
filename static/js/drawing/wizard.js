@@ -263,6 +263,7 @@
   var userPresets = [];                // 도면팀 공유 사용자 프리셋 [{label,text}] (전역 SystemSetting)
   var presetsVersion = 0;              // preset SystemSetting optimistic-lock version (GET 로 갱신, 저장 If-Match)
   var defaults = {};
+  var logoOptions = [];   // 출고 설정 '발주사 로고' 에 등록한 발주사들 [{key:'orderer:<id>', name, src}]
   var PHOTO_DRAG_TYPE = 'application/x-dws-photo';   // 실측 사진 내부 드래그 식별용 dataTransfer 타입
   var PHOTO_MAX_LONG = 480;                          // 실측 사진 삽입 기본 크기(긴 변 px)
   var photoDragMap = {};                             // 사진 key → {photo, cell}(드롭 시 조회)
@@ -770,13 +771,40 @@
       }
       return;
     }
-    // 라홈·베니시모만 그 로고, 그 외('haud'/'none'/빈값/기타)는 하우드 로고
+    if (isOrdererLogo(logo)) { renderOrdererLogo(logo); return; }
+    // 라홈·옛 값 'benissimo'(이미 저장된 시트)만 그 로고, 그 외('haud'/'none'/빈값/기타)는 하우드 로고
     // (하위호환: 기존 저장 'none'도 하우드로 렌더).
     var src = '/static/images/haud-logo.png';
     if (logo === 'lahom') { src = '/static/images/lahom-logo.png'; }
     else if (logo === 'benissimo') { src = '/static/images/benissimo-logo.png'; }
+    els.logoImg.onerror = null;
     els.logoImg.src = src;
     els.logoImg.hidden = false;
+  }
+
+  function isOrdererLogo(v) { return typeof v === 'string' && v.indexOf('orderer:') === 0; }
+
+  /** 등록 발주사 로고 — 앱을 거친 같은 출처 그림(PNG 내보내기에 들어간다). 못 읽으면(지운 로고 등) 숨긴다. */
+  function renderOrdererLogo(key) {
+    var opt = logoOptions.filter(function (o) { return o.key === key; })[0];
+    els.logoImg.onerror = function () { els.logoImg.hidden = true; };
+    els.logoImg.src = opt ? opt.src : '/api/erp/orderer-logos/' + encodeURIComponent(key.slice(8)) + '/image';
+    els.logoImg.hidden = false;
+  }
+
+  /** 로고 팝업의 등록 발주사 버튼들(하우드 · 라홈 뒤). */
+  function renderLogoPopupOrderers() {
+    var box = document.getElementById('dws-logo-popup-orderers');
+    if (!box) { return; }
+    box.textContent = '';
+    logoOptions.forEach(function (o) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'dws-popup-item';
+      b.setAttribute('data-logo', o.key);
+      b.textContent = o.name;
+      box.appendChild(b);
+    });
   }
 
   function syncEditable(el) {
@@ -5294,13 +5322,15 @@
     base.checks = checks;
     // 협력사 주문: 예전에 저장된 'haud'/'lahom' 이 남아 있어도 서버 기본값(협력사 로고/빈칸)을 쓴다.
     if (isPartnerLogoOrder()) { base.logo = d.logo; }
-    // 발주사에 '베니시모'가 있으면 서버 기본값이 benissimo 이다.
-    // 예전 자동값(하우드/없음/빈칸)이 저장돼 있어도 베니시모 로고로 맞춘다. 라홈을 직접 고른 값은 유지한다.
-    else if (d.logo === 'benissimo' && base.logo !== 'lahom') { base.logo = 'benissimo'; }
+    // 등록 발주사(출고 설정 '발주사 로고')가 맞으면 서버 기본값이 'orderer:<id>' 이다.
+    // 예전 자동값(하우드/없음/빈칸/옛 'benissimo')이 저장돼 있어도 그 로고로 맞춘다. 라홈 · 다른 발주사를 직접 고른 값은 유지한다.
+    else if (isOrdererLogo(d.logo) && isAutoLogoValue(base.logo)) { base.logo = d.logo; }
     base.layout = sanitizeLayout(saved.layout);
     base.cell_font = sanitizeCellFont(saved.cell_font);
     return base;
   }
+
+  function isAutoLogoValue(v) { return !v || v === 'haud' || v === 'none' || v === 'benissimo'; }
 
   /** 저장 상태 → 런타임 객체. v1(text/image, rotation 없음)은 기본값 보충해 무손실 로드. */
   function normalizeObjCore(o) {
@@ -5388,6 +5418,8 @@
       var splitIds = 0;
       canSave = !!d.can_save;
       defaults = d.defaults || {};
+      logoOptions = Array.isArray(d.logo_options) ? d.logo_options : [];
+      renderLogoPopupOrderers();
       products = d.products || [];
       measurePhotos = d.measure_photos || [];
       customerName = d.customer_name || customerName;
@@ -6556,8 +6588,10 @@
     }
 
     // 로고 팝업
-    Array.prototype.forEach.call(els.logoPopup.querySelectorAll('[data-logo]'), function (b) {
-      b.addEventListener('click', function (e) { e.stopPropagation(); setLogo(b.getAttribute('data-logo')); hideLogoPopup(); });
+    els.logoPopup.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-logo]') : null;
+      if (!b) { return; }
+      e.stopPropagation(); setLogo(b.getAttribute('data-logo')); hideLogoPopup();
     });
 
     // 버전 이력 다이얼로그

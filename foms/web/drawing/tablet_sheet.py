@@ -42,6 +42,15 @@ from foms.web.drawing.workbench import (
     _resolve_construction_date_display,
 )
 from foms.api.drawing.wizard import _pending_list
+from foms.services.shipment.orderer_logos import LOGO_KEY_PREFIX, load_entries as load_logo_entries
+
+
+def _logo_label(logo: str, db: Any) -> str:
+    """태블릿 시트 자동 채움 칸의 로고 표기 — 협력사 · 등록 발주사는 사람이 읽는 이름으로."""
+    if logo.startswith(LOGO_KEY_PREFIX):
+        entry = next((e for e in load_logo_entries(db) if LOGO_KEY_PREFIX + e['id'] == logo), None)
+        return (entry or {}).get('name') or '-'
+    return {'partner': '협력사', 'none': '-'}.get(logo, logo.upper() or '-')
 
 
 def _to_month_day(normalized_dates: str) -> str:
@@ -209,7 +218,7 @@ def erp_drawing_workbench_tablet_sheet(order_id: int) -> Any:
         'construction_date': defaults.get('construction_date') or '-',
         'spec_w300': defaults.get('spec_w300') or '-',
         # PARTNER-03: 협력사 주문은 'PARTNER'/'NONE' 대신 사람이 읽는 말로.
-        'logo': {'partner': '협력사', 'none': '-'}.get(defaults.get('logo') or '', (defaults.get('logo') or '').upper() or '-'),
+        'logo': _logo_label(defaults.get('logo') or '', db),
     }
 
     # '시트 전달'(마법사 transfer-pending → perform_drawing_transfer)은 서버 전달 권한과 같은
