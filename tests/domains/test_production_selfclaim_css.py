@@ -35,7 +35,7 @@ PARTS_PIN = "20261203c"  # 12-03 c: 영어 카드 시공일 줄 틈(답 262) · 
 PC_PIN = "20261207as"  # 12-03 p: 영어 보기 PC 위 줄 틈 · 12-02 w: 엣지 창 색 이름표(test_production_pc_edge_color_1202) · 12-02 p
 #: 작업 시트 sheet.css(sheet.html — 칸반 본문은 2026-11-27 지움) — 2026-11-24 아래 단추 줄 정렬이 한 번 더 올렸다.
 #: 2026-11-27 m: 도면 밀어 넘기기(touch-action) · u: 도면 있는 주문 공정 보기 줄(사장님 "도면이 주, 작업 시트는 보기" — test_production_steps_view_only_1127).
-SHEET_PIN = "20261202q"  # 12-02 q: 머리 표 '화장대 취소' · '만들 것' 줄 그은 취소 품목(답 204)
+SHEET_PIN = "20261207assheet"  # 12-02 q: 머리 표 '화장대 취소' · '만들 것' 줄 그은 취소 품목(답 204)
 
 
 def _css(name: str) -> str:
