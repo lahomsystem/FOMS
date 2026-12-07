@@ -247,22 +247,6 @@ class FOMSAdvancedAddressProcessor:
         
         return address
     
-    def suggest_corrections(self, address: str) -> List[str]:
-        """주소 교정 제안"""
-        suggestions = []
-        
-        # 원본 처리 결과
-        processed = self.process_address(address)
-        if processed != address:
-            suggestions.append(processed)
-        
-        # 유사한 지명 찾기
-        similar_places = self._find_similar_places(address)
-        suggestions.extend(similar_places)
-        
-        # 중복 제거
-        return list(set(suggestions))
-    
     def _find_similar_places(self, address: str) -> List[str]:
         """유사한 지명 찾기"""
         suggestions = []
@@ -346,42 +330,3 @@ class FOMSAdvancedAddressProcessor:
             components['apartment_info'] = apt_match.group(1)
         
         return components
-    
-    def validate_address_structure(self, address: str) -> Dict[str, any]:
-        """주소 구조 유효성 검사"""
-        components = self.extract_address_components(address)
-        
-        validation = {
-            'is_valid': True,
-            'score': 0,
-            'issues': [],
-            'suggestions': []
-        }
-        
-        # 필수 구성 요소 체크
-        if not components['city']:
-            validation['is_valid'] = False
-            validation['issues'].append('시/도 정보 누락')
-        else:
-            validation['score'] += 20
-        
-        if not components['district']:
-            validation['issues'].append('구/군 정보 누락')
-        else:
-            validation['score'] += 20
-        
-        if not components['dong'] and not components['road']:
-            validation['issues'].append('동 또는 도로명 정보 누락')
-        else:
-            validation['score'] += 20
-        
-        if not components['building_number']:
-            validation['issues'].append('건물 번호 정보 누락')
-        else:
-            validation['score'] += 20
-        
-        # 구조적 완성도 평가
-        if validation['score'] >= 60:
-            validation['is_valid'] = True
-        
-        return validation

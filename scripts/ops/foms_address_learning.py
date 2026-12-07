@@ -83,22 +83,6 @@ class FOMSAddressLearningSystem:
             # 오류 발생 시 패턴 초기화
             self.learning_data["patterns"] = {}
     
-    def add_correction(self, original_address, corrected_address, lat, lng):
-        """사용자 수정 데이터 추가"""
-        correction = {
-            "original": original_address,
-            "corrected": corrected_address,
-            "latitude": lat,
-            "longitude": lng,
-            "timestamp": datetime.now().isoformat(),
-            "similarity": self._calculate_similarity(original_address, corrected_address)
-        }
-        
-        self.learning_data["corrections"].append(correction)
-        self._update_patterns(original_address, corrected_address)
-        self._save_learning_data()
-        print(f"학습 데이터 추가: {original_address} -> {corrected_address}")
-    
     def _calculate_similarity(self, addr1, addr2):
         """두 주소 간의 유사도 계산"""
         if Levenshtein:

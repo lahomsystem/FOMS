@@ -457,25 +457,6 @@ class FOMSAddressConverter:
         self._cache_set(cache_key, None, None, final_status, None, failure_kind)
         return None, None, final_status, None, failure_kind
     
-    def convert_addresses_batch(self, addresses):
-        """여러 주소를 일괄 변환"""
-        results = []
-        
-        for i, address in enumerate(addresses):
-            lat, lng, status = self.convert_address(address)
-            results.append({
-                'original_address': address,
-                'latitude': lat,
-                'longitude': lng,
-                'status': status
-            })
-            
-            # API 호출 제한 준수
-            if i < len(addresses) - 1:
-                time.sleep(DELAY_BETWEEN_REQUESTS)
-        
-        return results
-    
     def calculate_route(self, start_lat, start_lng, end_lat, end_lng, timeout=None):
         """두 좌표 간의 차량 경로 및 소요시간 계산.
 
