@@ -20,6 +20,8 @@
         {% set has_logistics = meta.primary_date or meta.construction_time or meta.site_extra or meta.spec_units or (meta.is_as and meta.as_content_text) %}
         {#- 출고 IA(2026-07-22): 고객(이름·발주사·주소·연락·제품) → 시공 → 배차 → 담당3(영업·도면·시공 항상)
             → W/300 → 첨부 → 패킹. 공용 메타 실측/역할 억제. 담당3은 빈값이어도 '-'로 칸 유지. -#}
+        {#- 제품 줄 칩(시안 2) — 2공장 장이 있는 주문만 제품 칸을 줄마다(칩 + 이름)로 바꾼다. 그 밖은 조각이 비어 칸 그대로. -#}
+        {% set product_slot %}{% for ln in (meta.item_factory_lines or []) %}<div data-shipment-item-factory>{{ ln.counts | factory_item_chips }}{{ ln.name }}</div>{% endfor %}{% endset %}
         {% set detail_slot %}
           <dl class="erp-shipment-mobile-card__detail" data-shipment-mobile-detail>
             {% if meta.partner_payment_pending %}
@@ -145,7 +147,8 @@
             suppress_role_meta=true,
             show_orderer=true,
             defer_product=true,
-            defer_attachments=true
+            defer_attachments=true,
+            product_slot=product_slot
           ) }}
         </div>
       {% endfor %}

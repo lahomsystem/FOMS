@@ -63,3 +63,26 @@ def factory_line_chips(text: Any) -> Any:
             inner += Markup('<wbr><span class="foms-fac-nw">{}</span>').format(tail)
         segs.append(Markup('<span class="foms-fac-seg">{}</span>').format(inner))
     return Markup('<span class="foms-fac-line"><span class="foms-fac-line__in">{}</span></span>').format(Markup("").join(segs))
+
+
+def factory_item_chips(counts: Any) -> Any:
+    """제품 줄 머리 칩 — 그 제품에 묶인 도면의 공장(출고 화면 시안 2, 사장님 2026-12-07). Jinja 거르개 ``factory_item_chips``.
+
+    Args:
+        counts: ``drawing_factory.factory_by_item`` 의 한 제품 몫 ``{공장: 장수}``. None · 빈 값(도면이 안 묶인 제품 ·
+            2공장 장이 없는 주문)은 빈 글 — 바이트 그대로.
+
+    Returns:
+        한 공장뿐이면 칩 하나("2공장", 장 수 없음), 두 공장이면 장 수를 붙인 칩 둘("1공장 1장" "2공장 2장")과 뒤 띄어쓰기 한 칸.
+        제품 이름 앞에 ``{{ counts | factory_item_chips }}{{ 이름 }}`` 꼴로 붙인다.
+    """
+    if not isinstance(counts, dict):
+        return ""
+    present = [f for f in FACTORIES if counts.get(f)]
+    if not present:
+        return ""
+    if len(present) == 1:
+        chips = [_CHIP.format(n=present[0], label=FACTORY_LABELS[present[0]])]
+    else:
+        chips = [_CHIP.format(n=f, label=f"{FACTORY_LABELS[f]} {counts[f]}장") for f in present]
+    return Markup("").join(chips) + Markup(" ")

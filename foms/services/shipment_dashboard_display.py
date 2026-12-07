@@ -36,7 +36,8 @@ from foms.services.erp_mobile_order_display import (
     build_mobile_queue_order_row,
     build_mobile_queue_batch_context,
 )
-from foms.services.orders.drawing_factory import load_split
+from foms.services.orders.drawing_confirm_partial import item_ref
+from foms.services.orders.drawing_factory import factory_by_item, load_split
 from foms.services.shipment.separate_install import as_row_view, judge_order, judge_order_span
 
 __all__ = [
@@ -161,6 +162,8 @@ def enrich_shipment_rows(rows: list[Any]) -> None:
         # 상차 줄(설계서 2026-11-23 §4-15) — 2공장 장이 섞인 주문만 "상차 1공장 3장 · 2공장 2장", 그 밖 None(지금 화면 그대로).
         # 이미 든 주문 JSON 만 읽는다(쿼리 0). PC 표 · 하루치 출고표 · 폰 카드가 이 값 하나를 같이 읽는다.
         r.shipment_load_text = shipment_load_text(sd)
+        # 제품 줄 머리 칩(시안 2) — 줄의 그날 품목과 같은 차례. 2공장 장이 없는 주문 · AS 줄은 None(바이트 그대로).
+        r.shipment_item_factory = shipment_item_factory(r, sd)
 
         if is_as_order(r):
             r.as_content_text = shipment_as_content_text(sd)
@@ -205,6 +208,43 @@ def enrich_shipment_rows(rows: list[Any]) -> None:
                         for team in required_teams
                     )
                     r.is_production_approved = all_approved
+
+
+def shipment_item_factory(order: Any, sd: Any, items: Any = None) -> list[dict[int, int]] | None:
+    """제품 줄마다 묶인 도면의 공장(시안 2) — 줄에 붙은 그날 품목(``shipment_visible_items``)과 같은 차례의 목록.
+
+    칸마다 ``{공장: 장수}``, 도면이 안 묶인 제품은 빈 ``{}``(칩 없음). 2공장 장이 하나도 없거나 AS 줄이면 None — 1공장뿐인 주문 ·
+    AS 줄은 지금 화면 그대로. 쿼리 0(이미 든 주문 JSON). 품목 자리는 ``id()`` 로 찾는다(``item_lines`` 와 같은 방식).
+
+    Args:
+        order: 출고 줄 Order(``shipment_visible_items`` 를 붙인 줄, 또는 ``items`` 를 따로 넘긴다).
+        sd: 주문 ``structured_data``.
+        items: 그날 품목을 직접 넘길 때(옆 시트 라우트). 안 넘기면 줄에 붙은 값.
+    """
+    if not isinstance(sd, dict) or row_is_as(order):
+        return None
+    by_item = factory_by_item(sd)
+    if not by_item:
+        return None
+    raw = sd.get("items") if isinstance(sd.get("items"), list) else []
+    position = {id(it): i for i, it in enumerate(raw)}
+    visible = [it for it in ((items if items is not None else getattr(order, "shipment_visible_items", None)) or [])
+               if isinstance(it, dict)]
+    out = [by_item.get(item_ref(raw, position[id(it)]), {}) if id(it) in position else {} for it in visible]
+    return out if any(out) else None
+
+
+def _item_factory_lines(order: Any) -> list[dict[str, Any]] | None:
+    """폰 카드 제품 칸 줄(``{name, counts}``) — 그날 품목마다. 제품 줄 칩이 없는 주문은 None(카드 그대로)."""
+    counts = getattr(order, "shipment_item_factory", None)
+    if not counts:
+        return None
+    from foms.services.erp_template_filters import strip_product_w_filter  # 늦게 부른다(순환 import 회피)
+    visible = [it for it in (getattr(order, "shipment_visible_items", None) or []) if isinstance(it, dict)]
+    return [
+        {"name": strip_product_w_filter(str(it.get("product_name") or "").strip()) or "-", "counts": c}
+        for it, c in zip(visible, counts)
+    ]
 
 
 def shipment_load_text(sd: Any) -> str | None:
@@ -336,6 +376,9 @@ def build_shipment_mobile_queue_rows(
                 # 상차 줄(§4-15) — enrich_shipment_rows 가 붙인 값. 카드 dl 한 줄은 "상차" 칸 + 뒤 글(load_detail).
                 "load_text": getattr(order, "shipment_load_text", None),
                 "load_detail": (getattr(order, "shipment_load_text", None) or "")[len("상차 "):],
+                # 제품 줄 칩(시안 2) — 카드 제품 칸 줄마다 {공장: 장수}. 2공장 장이 없으면 None(지금 카드 그대로).
+                "item_factory": getattr(order, "shipment_item_factory", None),
+                "item_factory_lines": _item_factory_lines(order),
                 # 별도 시공 — 별도 카드(청록 테두리) · 같이 든 주문 자수 "(우리 9.0 · 별도 7.0)".
                 "separate": bool(_sep is not None and _sep.separate),
                 "split_units": bool(_sep is not None and _sep.split_units),

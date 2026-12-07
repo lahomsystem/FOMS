@@ -92,10 +92,10 @@
         <td class="foms-tablet-shipgrid__no">{{ row.no }}</td>
         <td class="foms-tablet-shipgrid__agency">{% if row.is_as %}<span class="foms-tablet-shipgrid__as">AS</span>{% else %}{{ r.orderer_name or '-' }}{% endif %}</td>
         {%- if _il_open %}
-        <td class="foms-tablet-shipgrid__product">{% for ln in _il.lines %}<div class="ship-iw-line">{{ ln.name }}</div>{% endfor %}{{ sep_item_note(_sepv, ' foms-tablet-shipgrid__flag') }}</td>
+        <td class="foms-tablet-shipgrid__product">{% for ln in _il.lines %}<div class="ship-iw-line">{{ (r.shipment_item_factory[loop.index0] if r.shipment_item_factory else none) | factory_item_chips }}{{ ln.name }}</div>{% endfor %}{{ sep_item_note(_sepv, ' foms-tablet-shipgrid__flag') }}</td>
         <td class="foms-tablet-shipgrid__spec">{% for ln in _il.lines %}<div class="ship-iw-line">{{ '%.1f'|format(ln.units) if ln.units else '-' }}</div>{% endfor %}</td>
         {%- else %}
-        <td class="foms-tablet-shipgrid__product">{{ product_text }}{{ sep_item_note(_sepv, ' foms-tablet-shipgrid__flag') }}</td>
+        <td class="foms-tablet-shipgrid__product">{{ (r.shipment_item_factory[0] if r.shipment_item_factory and erp_items|length == 1 else none) | factory_item_chips }}{{ product_text }}{{ sep_item_note(_sepv, ' foms-tablet-shipgrid__flag') }}</td>
         <td class="foms-tablet-shipgrid__spec">
           {%- if row.is_as %}<span class="foms-tablet-shipgrid__as-head">{{ as_head.split('\n')[0] if as_head else '-' }}</span>
           {%- elif row.units %}{{ '%.1f'|format(row.units) }}{% else %}-{% endif -%}

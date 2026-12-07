@@ -70,7 +70,7 @@
     {%- set _w = it|item_spec_w300 %}
     {%- set _qty = it.get('quantity') %}
     <div class="foms-ship-sheet__item">
-      <span class="foms-ship-sheet__item-name">{{ ((it.get('product_name') or '')|strip_product_w) or '-' }}</span>
+      <span class="foms-ship-sheet__item-name">{{ (item_factory[loop.index0] if item_factory else none) | factory_item_chips }}{{ ((it.get('product_name') or '')|strip_product_w) or '-' }}</span>
       <span class="foms-ship-sheet__item-spec">{% if _spec %}{{ _spec }}{% endif %}{% if _w %}{% if _spec %} · {% endif %}{{ _w }}자{% endif %}{% if _qty and _qty|string not in ('0', '1') %} · {{ _qty }}개{% endif %}</span>
       {%- if item_workers %}
       <div class="ship-iw-sheet">
