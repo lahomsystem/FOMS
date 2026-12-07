@@ -16,19 +16,11 @@ from __future__ import annotations
 
 from db import db_session
 from models import ExternalOrderLink, Order, OrderEvent
+from tests.support.naver_attach_order import make_order_id as _order
 
 ATTACH_LABEL = "네이버 수집분 연결"
 DETACH_LABEL = "네이버 수집분 연결 해제"
 FALLBACK_LABEL = "기타 변경"
-
-
-def _order(name: str, phone: str) -> int:
-    """이력을 붙일 실제 FOMS 주문 1건."""
-    order = Order(received_date="2026-08-01", customer_name=name, phone=phone,
-                  address="서울시 강남구 테헤란로 152", product="붙박이장", status="RECEIVED")
-    db_session.add(order)
-    db_session.commit()
-    return int(order.id)
 
 
 def _link(external_id: str, *, order_no: str, amount: int = 0) -> int:

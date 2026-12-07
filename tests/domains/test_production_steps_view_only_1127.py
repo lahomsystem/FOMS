@@ -17,8 +17,6 @@ from __future__ import annotations
 import datetime
 import json
 import re
-import shutil
-import subprocess
 from html import unescape
 from pathlib import Path
 
@@ -33,6 +31,7 @@ from models import ProductionPartMark, SecurityLog
 from tests.support.production_home_step_panel_seed import HOME, TABLET, add_order, get_html, pane_html, set_cookies
 from tests.support.production_home_step_panel_seed import login as home_login
 from tests.support.production_part_claim_seed import check_step, code, events, fresh, login, make_order, make_user, patch_sd, step
+from tests.support.node_pure_call import node_html_check
 
 ROOT = Path(__file__).resolve().parents[2]
 NODE_CHECK = ROOT / "tests/support/production_per_sheet_only_node_checks.js"
@@ -87,14 +86,7 @@ def _lines(page: str) -> dict[str, dict]:
 
 
 def _node(tmp_path, page: str, want: dict) -> None:
-    node = shutil.which("node")
-    if node is None:
-        pytest.skip("node 없음")
-    path = tmp_path / f"{want['mode']}.html"
-    path.write_text(page, encoding="utf-8")
-    proc = subprocess.run([node, str(NODE_CHECK), str(path), json.dumps(want, ensure_ascii=False)], capture_output=True, text=True,
-                          encoding="utf-8", timeout=60, cwd=str(ROOT))
-    assert proc.returncode == 0 and proc.stdout.strip().endswith("OK"), proc.stdout + proc.stderr
+    node_html_check(NODE_CHECK, ROOT, tmp_path, page, want)
 
 
 # --------------------------------------------------------------------------- #

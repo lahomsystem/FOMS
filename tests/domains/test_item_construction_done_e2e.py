@@ -27,8 +27,9 @@ from foms.services.orders.construction_visit import PARTIAL_VISIT_NOTE_PREFIX
 from foms.services.orders.item_construction_done import DONE_KEY, SOURCE_ADMIN_OVERRIDE, SOURCE_VISIT
 from foms.services.orders.items_construction_gate import ITEMS_CONSTRUCTION_OPEN
 from foms.services.orders.state_axes import read_main_stage
-from models import Order, OrderAttachment, OrderConstructionAttempt, OrderEvent, User
+from models import Order, OrderConstructionAttempt, OrderEvent, User
 from tests.domains.test_item_construction_done_api import visit_history  # noqa: F401 - 준비물
+from tests.support.order_test_helpers import make_construction_attachment as _attachment
 
 FLAG = "FOMS_ITEM_CONSTRUCTION_DONE_ENABLED"
 UID_A, UID_B, UID_C = (str(uuid.uuid4()) for _ in range(3))
@@ -108,14 +109,6 @@ def _attempts(order_id: int) -> list[OrderConstructionAttempt]:
 
 def _events(order_id: int, event_type: str) -> int:
     return db_session.query(OrderEvent).filter_by(order_id=order_id, event_type=event_type).count()
-
-
-def _attachment(order_id: int, name: str) -> int:
-    att = OrderAttachment(order_id=order_id, filename=name, file_type="image", category="construction",
-                          file_size=10, storage_key=f"orders/{order_id}/{name}")
-    db_session.add(att)
-    db_session.commit()
-    return att.id
 
 
 # --------------------------------------------------------------------------- #

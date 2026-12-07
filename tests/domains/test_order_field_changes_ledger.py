@@ -6,7 +6,6 @@
 좁히는가, (d) 원장 쓰기가 실패해도 저장이 살아남는가 네 가지다.
 """
 
-import copy
 
 
 from db import db_session
@@ -16,6 +15,7 @@ from foms.services.orders.structured_diff import MAX_CHANGES
 from models import Order, OrderFieldChange, SecurityLog
 from functools import partial
 from tests.support.session_login import login_admin_user
+from tests.support.order_test_helpers import save_structured as _save
 
 
 # 원장을 남길 ADMIN 세션.
@@ -45,18 +45,6 @@ def _create_order(items=None) -> Order:
     db_session.add(order)
     db_session.commit()
     return order
-
-
-def _save(client, order_id: int, mutate):
-    """구조화 전체 저장 1회(문서를 mutate 로 바꿔서 보낸다)."""
-    order = db_session.get(Order, order_id)
-    sd = copy.deepcopy(order.structured_data)
-    mutate(sd)
-    response = client.put(f"/api/orders/{order_id}/structured",
-                          json={"structured_data": sd, "structured_schema_version": 1})
-    assert response.status_code == 200, response.get_data(as_text=True)[:200]
-    db_session.expire_all()
-    return response
 
 
 def _ledger(order_id: int):

@@ -19,6 +19,7 @@ from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders.drawing_fix import fix_ident
 from models import Order, ProductionPartMark, User
+from tests.support.order_seed_helpers import patch_structured_data as patch  # noqa: F401
 
 _seq = count(1)
 STEP_AT = "2026-11-24T01:30:00+00:00"
@@ -77,16 +78,6 @@ def make_order(n: int = 3, *, stage: str = "PRODUCTION", assignees: Iterable[int
     flag_modified(order, "structured_data")
     db_session.commit()
     return oid
-
-
-def patch(oid: int, **fields: Any) -> None:
-    """주문 JSON 최상위 칸을 고친다(deepcopy → 재대입 → flag_modified)."""
-    order = db_session.get(Order, oid)
-    sd = copy.deepcopy(order.structured_data)
-    sd.update(fields)
-    order.structured_data = sd
-    flag_modified(order, "structured_data")
-    db_session.commit()
 
 
 def sd_of(oid: int) -> dict[str, Any]:

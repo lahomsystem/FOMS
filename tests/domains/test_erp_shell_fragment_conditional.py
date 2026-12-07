@@ -15,21 +15,12 @@ These tests fix:
 
 from __future__ import annotations
 
-import pytest
 
 from db import db_session
 from models import Order
 from functools import partial
 from tests.support.session_login import login_admin_user
-
-
-@pytest.fixture(autouse=True)
-def _reset_dashboard_cache_runtime():
-    from foms.services.common import dashboard_cache as dc
-
-    dc.reset_dashboard_cache_runtime_for_tests()
-    yield
-    dc.reset_dashboard_cache_runtime_for_tests()
+from tests.support.dashboard_runtime_reset import reset_dashboard_cache_runtime as _reset_dashboard_cache_runtime  # noqa: F401
 
 
 _login_erp_admin = partial(login_admin_user, username="wave41_cond_admin", name="Wave41 Admin")

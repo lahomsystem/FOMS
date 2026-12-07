@@ -14,11 +14,11 @@ from datetime import date
 
 import pytest
 from sqlalchemy.orm.attributes import flag_modified
-from werkzeug.security import generate_password_hash
 
 import foms.api.drawing.wizard as wizard_api
 from db import db_session
-from models import Order, User
+from models import Order
+from tests.support.users import make_user_tuple as _user
 
 
 class _Storage:
@@ -43,14 +43,6 @@ def storage(monkeypatch):
     fake = _Storage()
     monkeypatch.setattr(wizard_api, "get_storage", lambda: fake)
     return fake
-
-
-def _user(username, role, team):
-    user = User(username=username, password=generate_password_hash("pw"), role=role,
-                team=team, name=username, is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    return user.id, user.username, user.role
 
 
 def _as(client, user):

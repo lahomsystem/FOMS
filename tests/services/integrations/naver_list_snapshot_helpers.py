@@ -14,6 +14,7 @@ import datetime
 from typing import Any, Optional
 
 from models import ExternalOrderLink
+from tests.support.spec_tree import spec_without  # noqa: F401
 
 _REVIEWED_AT = datetime.datetime(2026, 10, 2, 0, 0, 0)
 
@@ -335,12 +336,3 @@ def uncovered_reads(ops: set, spec: dict) -> set:
             missing.add((path, op))
     return missing
 
-
-def spec_without(spec: dict, path: tuple) -> dict:
-    """``path`` 하나를 뺀 투영 나무 사본 — 음성 대조군용."""
-    clone = copy.deepcopy(spec)
-    node = clone
-    for key in path[:-1]:
-        node = node[key]
-    del node[path[-1]]
-    return clone

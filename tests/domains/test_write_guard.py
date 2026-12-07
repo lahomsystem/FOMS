@@ -12,18 +12,22 @@ import os
 
 import pytest
 from itsdangerous import URLSafeSerializer
-from werkzeug.security import generate_password_hash
 
 from flask import session as flask_session
 
 from db import db_session
-from models import Order, User
+from models import Order
 from foms.services.request_write_guard import (
     _CSRF_SALT,
     _CSRF_SESSION_KEY,
     generate_csrf_token,
     load_write_guard_manifest,
 )
+from functools import partial
+from tests.support.session_login import login_kw
+from tests.support.write_guard_fixture import guard_on  # noqa: F401
+
+_login = partial(login_kw, username="cs-user", role="STAFF", team="CS")
 
 _MUTATION_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
@@ -31,36 +35,6 @@ _MUTATION_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 # --------------------------------------------------------------------------
 # 픽스처 / 헬퍼
 # --------------------------------------------------------------------------
-@pytest.fixture
-def guard_on(app):
-    """이 테스트 동안만 공용 write guard 를 강제 활성화하고 원복한다."""
-    sentinel = object()
-    prev = app.config.get("WRITE_GUARD_ENABLED", sentinel)
-    app.config["WRITE_GUARD_ENABLED"] = True
-    yield
-    if prev is sentinel:
-        app.config.pop("WRITE_GUARD_ENABLED", None)
-    else:
-        app.config["WRITE_GUARD_ENABLED"] = prev
-
-
-def _login(client, *, username="cs-user", role="STAFF", team="CS"):
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username}-name",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    uid = user.id
-    with client.session_transaction() as sess:
-        sess["user_id"] = uid
-        sess["username"] = username
-        sess["role"] = role
-    return uid
 
 
 def _issue_csrf(client, app):

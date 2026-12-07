@@ -28,6 +28,7 @@ from models import (
     OrderMutationReceipt,
     User,
 )
+from tests.support.fake_estimate_storage import FakeEstimateStorage as _FakeEstimateStorage
 
 _PUSH_EVENT_TYPE = "CHANNELTALK_PUSH"
 _PUSH_POLICY_ID = "CHANNEL_PUSH"
@@ -40,29 +41,6 @@ _PUSH_EFFECT_TYPE = "CHANNEL_PUSH_RECORDED"
 class _FakeStorage:
     def get_download_url(self, storage_key, expires_in=3600):
         return f"https://cdn.example.com/{storage_key}?e={expires_in}"
-
-
-class _FakeEstimateStorage:
-    def __init__(self):
-        self.uploaded = []
-        self.deleted = []
-
-    def upload_file(self, file_obj, filename, folder="uploads"):
-        data = file_obj.read()
-        self.uploaded.append({"filename": filename, "folder": folder, "size": len(data)})
-        return {
-            "success": True,
-            "key": f"{folder}/{filename}",
-            "url": f"https://cdn.example.com/{folder}/{filename}",
-            "filename": filename,
-        }
-
-    def get_download_url(self, storage_key, expires_in=3600):
-        return f"https://cdn.example.com/{storage_key}?e={expires_in}"
-
-    def delete_file(self, storage_key):
-        self.deleted.append(storage_key)
-        return True
 
 
 def _login_admin(client, username="cw-admin", password="admin"):

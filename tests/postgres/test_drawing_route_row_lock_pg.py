@@ -39,9 +39,10 @@ from werkzeug.security import generate_password_hash
 import foms.api.drawing.erp_orders_draftsman as draftsman_api
 import foms.api.drawing.erp_orders_drawing as drawing_api
 import foms.api.drawing.erp_orders_revision as revision_api
-import foms.platform.http as platform_http
 from models import Order, User
 from tests.postgres._helpers import pg_session as _session
+from tests.support.pg_row_lock_race import pg_app  # noqa: F401
+from tests.support.pg_row_lock_race import final_state as _final
 
 _HOLD_SECONDS = 1.0
 _SEQ = [0]
@@ -66,25 +67,6 @@ def _arm_plain(monkeypatch, module, mode):
 
     monkeypatch.setattr(module, "lock_order_row", _plain_fetch)
     return a_read
-
-
-@pytest.fixture
-def pg_app(pg_engine, monkeypatch):
-    """전역 db_session 을 PG 엔진에 묶은 Flask 앱(테스트 끝에 원래 엔진으로 되돌린다)."""
-    from app import app as flask_app
-    from db import db_session, engine as default_engine
-
-    db_session.remove()
-    db_session.configure(bind=pg_engine)
-    flask_app.config["TESTING"] = True
-    monkeypatch.setattr(revision_api, "emit_erp_notification_to_users", lambda *a, **k: None)
-    # 마지막 접속 기록은 전역 기본 엔진에 따로 붙어(SQLite, 테이블 없음) 로그만 시끄럽다 — 끈다.
-    monkeypatch.setattr(platform_http, "touch_last_seen", lambda user: False)
-    try:
-        yield flask_app
-    finally:
-        db_session.remove()
-        db_session.configure(bind=default_engine)
 
 
 def _seed(pg_engine, *, stage, drawing_status, history):
@@ -174,15 +156,6 @@ def _call_route(app, user_a, url, body, out):
     resp = client.post(url, json=body)
     out["elapsed"] = time.monotonic() - t0
     out["status"], out["json"] = resp.status_code, resp.get_json()
-
-
-def _final(pg_engine, order_id):
-    s = _session(pg_engine)
-    try:
-        o = s.query(Order).filter(Order.id == order_id).one()
-        return dict(o.structured_data), int(o.mutation_version)
-    finally:
-        s.close()
 
 
 def _actions(sd):

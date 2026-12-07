@@ -12,43 +12,22 @@ from __future__ import annotations
 
 import pytest
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.erp_display import get_today_kst
 from models import Order, User
 from tests.support.confirm_seed import drawing_for_stage
 from tests.support.session_login import login_user as _login
+from functools import partial
+from tests.support.users import make_user
+from tests.support.confirm_quest_sd import open_confirm_quest as _open_confirm_quest
 
-
-def _make_user(username: str, *, team: str = "SALES", role: str = "ADMIN") -> User:
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username} 이름",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
-
+_make_user = partial(make_user, team="SALES")
 
 
 def _enable_mobile_v2(monkeypatch, user: User) -> None:
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
-
-
-def _open_confirm_quest() -> dict:
-    return {
-        "stage": "CONFIRM", "title": "고객 컨펌", "description": "", "owner_team": "SALES",
-        "owner_person": "", "status": "OPEN", "required_approvals": ["CS", "SALES"],
-        "team_approvals": {}, "approval_mode": "assignee",
-        "assignee_approval": {"approved": False, "approved_by": None, "approved_by_name": None, "approved_at": None},
-        "created_at": "2026-09-16T00:00:00", "updated_at": "2026-09-16T00:00:00",
-    }
 
 
 def _done_confirm_quest() -> dict:

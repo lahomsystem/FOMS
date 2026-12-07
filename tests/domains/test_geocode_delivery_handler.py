@@ -16,7 +16,6 @@
 from __future__ import annotations
 
 import datetime
-from types import SimpleNamespace
 
 import pytest
 
@@ -36,6 +35,7 @@ from foms.services.geocode_helpers import (
 )
 from foms.services.order_geocode_outbox import enqueue_order_address_geocode
 from models import DomainSideEffectOutbox, Order
+from tests.support.geocode_stubs import stub_geocode_order, install_fake_converter
 
 _ADDRESS = "서울시 강남구 테헤란로 1"
 _NOW = datetime.datetime(2026, 8, 31, 3, 0, 0)
@@ -55,14 +55,7 @@ class _Converter:
 
 
 def _stub_order(**over):
-    """지오코드 컬럼만 가진 Order 스텁."""
-    base = dict(
-        id=1, address=_ADDRESS, lat=None, lng=None,
-        geocode_status=None, geocoded_at=None, address_hash=None,
-        is_erp_order=False, structured_data=None,
-    )
-    base.update(over)
-    return SimpleNamespace(**base)
+    return stub_geocode_order(_ADDRESS, **over)
 
 
 # --------------------------------------------------------------------------- #
@@ -147,14 +140,7 @@ def _enqueue(order: Order, *, address: str = _ADDRESS) -> DomainSideEffectOutbox
 
 @pytest.fixture
 def converter(monkeypatch):
-    """handler 가 만드는 실 변환기를 가짜로 교체한다(카카오 호출 금지)."""
-    monkeypatch.setenv("KAKAO_REST_API_KEY", "test-key")
-    fake = _Converter()
-    monkeypatch.setattr(
-        "foms.services.common.address_converter.FOMSAddressConverter",
-        lambda *a, **kw: fake,
-    )
-    return fake
+    return install_fake_converter(monkeypatch, _Converter())
 
 
 def test_handler_geocodes_order_and_leaves_commit_to_worker(app, converter):

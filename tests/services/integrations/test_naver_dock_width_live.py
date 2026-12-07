@@ -39,6 +39,7 @@ from tests.services.integrations.test_naver_dock import (
     _snapshot,
     _staff,
 )
+from tests.support.js_source_helpers import extract_function as _extract_function
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 _DOCK_JS = _REPO_ROOT / "static" / "js" / "orders" / "erp-naver-dock.js"
@@ -54,31 +55,6 @@ def _source() -> str:
 def _squash(text: str) -> str:
     """줄바꿈·들여쓰기를 공백 하나로 눌러 소스 문구를 한 줄로 비교한다."""
     return re.sub(r"\s+", " ", text)
-
-
-def _extract_function(source: str, name: str) -> str:
-    """도크 JS 에서 함수 하나를 통째로 뜯어낸다(중괄호 균형으로 끝을 찾는다).
-
-    도크 JS 는 즉시실행 IIFE 라 통째로는 Node 에서 돌지 않는다(``document`` 를 만진다).
-
-    Args:
-        source: 도크 JS 원문.
-        name: 뜯어낼 함수 이름.
-
-    Returns:
-        ``function name(...) { ... }`` 원문.
-    """
-    start = source.index("function " + name + "(")
-    depth = 0
-    for index in range(source.index("{", start), len(source)):
-        char = source[index]
-        if char == "{":
-            depth += 1
-        elif char == "}":
-            depth -= 1
-            if depth == 0:
-                return source[start:index + 1]
-    raise AssertionError(name + " 함수의 끝을 못 찾았다")
 
 
 #: 화면이 그룹을 가르는 술어 — ``buildPanel`` 원문을 그대로 베낀 것이다. 원문과 같음은

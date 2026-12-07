@@ -6,13 +6,13 @@
 """
 import datetime
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services import order_share as osvc
 from foms.services.datetime_kst import now_utc_naive
-from models import Order, OrderShareToken, SecurityLog, User
+from models import Order, OrderShareToken, SecurityLog
 from tests.support.db_fixture import db  # noqa: F401
+from tests.support.session_login import login_staff_cs as _login
 
 _CREATE = '/api/share/create'
 _REVOKE = '/api/share/revoke'
@@ -36,29 +36,9 @@ def _mk_order(**kwargs) -> Order:
     return order
 
 
-def _login(client, username: str, role: str = 'STAFF') -> int:
-    user = User(
-        username=username,
-        password=generate_password_hash('pw'),
-        role=role,
-        team='CS',
-        name=f'{username}-name',
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    uid = user.id
-    with client.session_transaction() as sess:
-        sess['user_id'] = uid
-        sess['username'] = username
-        sess['role'] = role
-    return uid
-
-
 def _security_logs(action: str) -> list[SecurityLog]:
     db_session.expire_all()
     return db_session.query(SecurityLog).filter(SecurityLog.action == action).all()
-
 
 
 # --- create ---------------------------------------------------------------------

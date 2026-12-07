@@ -11,7 +11,6 @@ from datetime import date
 
 import pytest
 from sqlalchemy.orm.attributes import flag_modified
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import (
@@ -20,26 +19,7 @@ from models import (
     Notification,
     Order,
     OrderAttachment,
-    User,
 )
-
-
-def _login(client, *, username, role, team):
-    user = User(
-        username=username,
-        password=generate_password_hash("x"),
-        role=role,
-        team=team,
-        name=f"{username}-name",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
 
 
 def _login_participant_admin(client, username="wizard-admin"):
@@ -1152,6 +1132,7 @@ from foms.services.drawing_wizard_presets import (  # noqa: E402
     MAX_TEXT_LEN,
     sanitize_wizard_presets,
 )
+from tests.support.session_user_seed import login_with_session as _login
 
 PRESETS_ENDPOINT = "/api/orders/drawing-wizard/presets"
 

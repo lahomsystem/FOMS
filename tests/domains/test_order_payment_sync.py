@@ -43,6 +43,7 @@ from db import db_session
 from models import Order, OrderEvent
 from tests.support.users import make_user as _make_user
 from tests.support.session_login import login_user as _login
+from tests.support.order_test_helpers import order_events
 
 _EVENT = "PAYMENT_CHANGED"
 
@@ -88,14 +89,7 @@ def _make_order(*, sd: dict[str, Any] | None = None, is_erp_order: bool = True) 
 
 
 def _events(order_id: int, event_type: str = _EVENT) -> list[OrderEvent]:
-    """해당 주문의 이벤트를 생성순으로 반환."""
-    db_session.expire_all()
-    return (
-        db_session.query(OrderEvent)
-        .filter(OrderEvent.order_id == order_id, OrderEvent.event_type == event_type)
-        .order_by(OrderEvent.id.asc())
-        .all()
-    )
+    return order_events(order_id, event_type)
 
 
 def _changes(order_id: int) -> list[tuple[str, Any, Any]]:

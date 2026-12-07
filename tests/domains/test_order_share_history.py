@@ -15,7 +15,6 @@ import datetime
 
 import pytest
 from sqlalchemy.orm.attributes import flag_modified
-from werkzeug.security import generate_password_hash
 
 import foms.api.share as share_routes
 from db import db_session
@@ -27,9 +26,9 @@ from models import (
     OrderShareSnapshot,
     OrderShareToken,
     SecurityLog,
-    User,
 )
 from tests.support.db_fixture import db  # noqa: F401
+from tests.support.session_login import login_staff_cs as _login
 
 
 class FakeR2Storage:
@@ -53,7 +52,6 @@ _EST_SD = {
                'color': '화이트'}],
     'payment': {'deposit': 100000},
 }
-
 
 
 @pytest.fixture
@@ -116,19 +114,6 @@ def _rows(share_id: int) -> list[OrderShareSnapshot]:
             .filter(OrderShareSnapshot.share_token_id == share_id)
             .order_by(OrderShareSnapshot.id)
             .all())
-
-
-def _login(client, username: str, role: str = 'STAFF') -> int:
-    user = User(username=username, password=generate_password_hash('pw'), role=role,
-                team='CS', name=f'{username}-name', is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    uid = user.id
-    with client.session_transaction() as sess:
-        sess['user_id'] = uid
-        sess['username'] = username
-        sess['role'] = role
-    return uid
 
 
 # --- 적재 규칙 -------------------------------------------------------------------

@@ -24,10 +24,10 @@ from foms.services.erp_actions.lifecycle import ActionError, approve, propose, r
 from foms.services.erp_actions.registry import ACTIONS
 from foms.services.erp_actions.runners import RunOutcome
 from foms.services.erp_sync_columns import sync_erp_flat_columns
-from foms.services.graft_flags import FLAGS
 from models import Order, OrderFreelancerLink, PartnerOrg, SecurityLog, SystemSetting, User
 from tests.support.brain_support import create
 from tests.support.client_helpers import client_for_user_id as _client
+from tests.support.graft_switches import switches  # noqa: F401
 
 BASE = "/api/erp-actions"
 CUSTOMER, PHONE, REASON = "합성손님", "010-0000-0000", "손님이 토요일이 좋다고 적음"
@@ -46,17 +46,6 @@ MATRIX = {
 
 def _day(offset: int) -> str:
     return (get_today_kst() + datetime.timedelta(days=offset)).isoformat()
-
-
-@pytest.fixture
-def switches(monkeypatch):
-    for env in FLAGS.values():
-        monkeypatch.delenv(f"{env}_ENABLED", raising=False)
-        monkeypatch.delenv(f"{env}_COHORT", raising=False)
-    for env in ("FOMS_GRAFT_BRAIN_UI", "FOMS_GRAFT_ACTIONS"):
-        monkeypatch.setenv(f"{env}_ENABLED", "1")
-        monkeypatch.setenv(f"{env}_COHORT", "all")
-    return monkeypatch
 
 
 def _user(name: str, role: str, team=None, **extra) -> User:

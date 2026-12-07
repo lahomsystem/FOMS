@@ -21,7 +21,6 @@ from __future__ import annotations
 
 from datetime import date
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import (
@@ -29,25 +28,12 @@ from models import (
     Order,
     OrderEvent,
     OrderMutationReceipt,
-    User,
 )
 from tests.support.session_login import login_user as _login
+from functools import partial
+from tests.support.users import make_user_production_lead
 
-
-def _make_user(username: str, *, role: str = "STAFF", team: str | None = None) -> User:
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username} 이름",
-        is_active=True,
-        production_lead=True if team == "PRODUCTION" and role != "ADMIN" else None,  # 생산팀 = 반장(제작 시작 · 완료 · 취소 · 보류 API 는 반장 · 관리자만 — 2026-11-29 답 54)
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
-
+_make_user = partial(make_user_production_lead, role="STAFF", team=None)
 
 
 def _make_order() -> Order:

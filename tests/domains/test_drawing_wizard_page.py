@@ -1,47 +1,14 @@
 """도면 마법사 페이지 라우트 계약 테스트 (200 + config JSON 파싱 + 미로그인 redirect)."""
 
 import json
-from datetime import date
 
-from werkzeug.security import generate_password_hash
 
-from db import db_session
-from models import Order, User
+from tests.support.drawing_wizard_seed import make_wizard_erp_order as _erp_order
+from tests.support.drawing_wizard_seed import login_drawing_admin
 
 
 def _login_admin(client, username="wizard-page-admin"):
-    user = User(
-        username=username,
-        password=generate_password_hash("x"),
-        role="ADMIN",
-        team="DRAWING",
-        name="도면관리자",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
-
-
-def _erp_order():
-    order = Order(
-        received_date=date.today().strftime("%Y-%m-%d"),
-        customer_name="서으뜸",
-        phone="010-1111-2222",
-        address="대구",
-        product="붙박이장",
-        status="DRAWING",
-        manager_name="하우드 김성일",
-        is_erp_order=True,
-        structured_data={"parties": {"customer": {"name": "서으뜸"}}},
-    )
-    db_session.add(order)
-    db_session.commit()
-    return order
+    return login_drawing_admin(client, username, name="도면관리자")
 
 
 def test_wizard_page_renders_with_parseable_config(client):

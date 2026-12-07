@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import datetime
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.construction_dashboard_display import (
@@ -20,24 +19,11 @@ from foms.services.construction_dashboard_display import (
     count_preview_attachments,
     enrich_construction_mobile_rows,
 )
-from models import Order, OrderAttachment, User
+from models import Order, OrderAttachment
 from tests.support.query_count import count_queries as _count_queries
+from tests.support.session_user_seed import make_construction_user as _make_user
 
 _SEED_BASE = datetime.datetime(2026, 6, 1, 9, 0, 0)
-
-
-def _make_user(username: str) -> User:
-    user = User(
-        username=username,
-        password=generate_password_hash("x"),
-        role="ADMIN",
-        team="CONSTRUCTION",
-        name="시공담당",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
 
 
 def _seed_construction_order(idx: int) -> int:

@@ -27,11 +27,9 @@ import re
 from pathlib import Path
 
 import pytest
-from werkzeug.security import generate_password_hash
 
-from db import db_session
 from foms.services import feature_flags
-from models import User
+from tests.support.v3_shell_cohort import login_cohort_admin as _login_v2_cohort
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -100,26 +98,6 @@ def test_wants_mobile_width_surfaces_safe_fallbacks() -> None:
 
 
 # --- 2. 대시보드 6곳 렌더 ------------------------------------------------------
-
-
-def _login_v2_cohort(client, monkeypatch, username: str) -> None:
-    """v2 모바일 코호트 ADMIN 으로 로그인한다(FOMS_V3_SHELL_COHORT = v2 코호트 키)."""
-    user = User(
-        username=username,
-        password=generate_password_hash("x"),
-        role="ADMIN",
-        team="CS",
-        name=username,
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
-    monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _set_hints(client, **cookies: str) -> None:

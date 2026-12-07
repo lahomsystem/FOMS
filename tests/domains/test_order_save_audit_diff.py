@@ -13,6 +13,7 @@ from foms.web.admin.audit import _security_log_row
 from models import Order, SecurityLog
 from functools import partial
 from tests.support.session_login import login_admin_user
+from tests.support.order_test_helpers import last_structured_save_log as _latest_save_log
 
 
 # 감사 로그를 남길 ADMIN 세션을 만든다.
@@ -47,16 +48,6 @@ def _create_order() -> Order:
     db_session.add(order)
     db_session.commit()
     return order
-
-
-def _latest_save_log(order_id: int) -> SecurityLog:
-    """해당 주문의 마지막 저장 감사 행."""
-    return (
-        db_session.query(SecurityLog)
-        .filter(SecurityLog.action == "ORDER_STRUCTURED_SAVED", SecurityLog.target_id == order_id)
-        .order_by(SecurityLog.id.desc())
-        .first()
-    )
 
 
 def test_full_save_records_field_level_changes(client):

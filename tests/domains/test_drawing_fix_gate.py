@@ -47,6 +47,7 @@ from models import Order, User
 from tests.support.production_factory_seed import mixed_order, set_factory_done
 from tests.support.production_part_claim_seed import code, fresh, login, make_order, make_user, mark
 from tests.support.production_steps_seed import mark_order_inspected
+from tests.support.order_seed_helpers import patch_structured_data as _patch
 
 FIX = {"no": 2, "by_user_id": None, "by_name": "김도면", "at": "2026-11-25T05:10:00Z"}
 
@@ -76,15 +77,6 @@ def _sd(n: int = 3, *, stage: str = "PRODUCTION", status: str = "CONFIRMED", tar
     if factory2:
         sd["drawing_factory"] = {"sheets": {f"s{j}": 2 for j in factory2}, "files": {}}
     return sd
-
-
-def _patch(oid: int, **top) -> None:
-    order = db_session.get(Order, oid)
-    sd = copy.deepcopy(order.structured_data)
-    sd.update(top)
-    order.structured_data = sd
-    flag_modified(order, "structured_data")
-    db_session.commit()
 
 
 def _fixing(oid: int, *indexes: int) -> None:

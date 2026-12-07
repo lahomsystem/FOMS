@@ -11,7 +11,7 @@
 from __future__ import annotations
 
 from db import db_session
-from models import ExternalOrderLink, Order
+from models import Order
 
 from tools.ops.restore_naver_lost_contacts import (
     apply_parties_restore,
@@ -19,6 +19,7 @@ from tools.ops.restore_naver_lost_contacts import (
     plan_parties_restore,
     run_restore,
 )
+from tests.support.naver_seed_helpers import link_naver_order as _link, make_naver_order as _order
 
 _SEQ = [0]
 
@@ -60,32 +61,6 @@ def _stripped_parties() -> dict:
     return {"customer": {"name": "이수취", "phone": "010-3333-4444"},
             "orderer": {"name": "라홈"},
             "manager": {"name": "담당"}}
-
-
-def _order(parties: dict) -> Order:
-    order = Order(
-        received_date="2026-08-14", customer_name="이수취", phone="010-3333-4444",
-        address="서울 강남구 1 101호", product="붙박이장", status="RECEIVED",
-        is_erp_order=True,
-        structured_data={"source": "NAVER_SMARTSTORE", "parties": parties},
-    )
-    db_session.add(order)
-    db_session.commit()
-    return order
-
-
-def _link(order: Order, snapshot: dict) -> ExternalOrderLink:
-    link = ExternalOrderLink(
-        channel="NAVER",
-        external_id=snapshot["productOrder"]["productOrderId"],
-        order_id=order.id,
-        external_order_no=snapshot["order"]["orderId"],
-        sync_status="LINKED",
-        raw_snapshot=snapshot,
-    )
-    db_session.add(link)
-    db_session.commit()
-    return link
 
 
 # --- 순수 함수 계약 ---------------------------------------------------------

@@ -26,7 +26,8 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.integrations.naver_commerce.dock import build_dock_payload
 from foms.services.orders.order_create import create_order
-from models import ExternalOrderLink, Order, User
+from models import Order, User
+from tests.support.naver_workbench_seed import linked_household as _link
 
 _OLD_NO = "2026082545684381"
 _NEW_NO = "2026082615627581"
@@ -91,22 +92,6 @@ def _naver_order(*, deposit) -> Order:
     flag_modified(order, "structured_data")
     db_session.commit()
     return order
-
-
-def _link(order: Order, snapshot: dict, *, order_no: str,
-          relation: str = "NEW") -> ExternalOrderLink:
-    link = ExternalOrderLink(
-        channel="NAVER",
-        external_id=snapshot["productOrder"]["productOrderId"],
-        order_id=order.id,
-        external_order_no=order_no,
-        sync_status="LINKED",
-        relation=relation,
-        raw_snapshot=snapshot,
-    )
-    db_session.add(link)
-    db_session.commit()
-    return link
 
 
 def _single(*, deposit, amount, claim_status: str = "") -> dict:

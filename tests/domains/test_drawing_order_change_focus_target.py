@@ -19,6 +19,7 @@ import subprocess
 import tempfile
 
 import pytest
+from tests.support.js_source_helpers import extract_function as _extract_function
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 _BANNER_JS = _REPO_ROOT / "static" / "js" / "drawing" / "order-change-banner.js"
@@ -29,32 +30,6 @@ _needs_node = pytest.mark.skipif(not shutil.which("node"), reason="node not on P
 def _source() -> str:
     """배너 JS 원문."""
     return _BANNER_JS.read_text(encoding="utf-8")
-
-
-def _extract_function(source: str, name: str) -> str:
-    """JS 원문에서 함수 하나를 통째로 뜯어낸다(중괄호 균형으로 끝을 찾는다).
-
-    배너 JS 는 즉시실행 IIFE 라 통째로는 Node 에서 돌지 않는다(`document` 를 만진다).
-    도착지 규칙만은 문자열이 아니라 **실제 실행**으로 못박아야 해서 함수만 떼어낸다.
-
-    Args:
-        source: JS 원문.
-        name: 뜯어낼 함수 이름.
-
-    Returns:
-        `function name(...) { ... }` 원문.
-    """
-    start = source.index("function " + name + "(")
-    depth = 0
-    for index in range(source.index("{", start), len(source)):
-        char = source[index]
-        if char == "{":
-            depth += 1
-        elif char == "}":
-            depth -= 1
-            if depth == 0:
-                return source[start:index + 1]
-    raise AssertionError(name + " 함수의 끝을 못 찾았다")
 
 
 # 후보 셀렉터 → 스텁 노드 이름. focusTimeline 이 보는 순서 그대로다.

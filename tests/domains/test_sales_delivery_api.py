@@ -8,28 +8,16 @@ AS 타임라인 system 항목이 4개 액션에서만 생기는지·감사 라�
 
 from datetime import date
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, OrderScheduleDate, User
+from models import Order, OrderScheduleDate
+from functools import partial
+from tests.support.user_factories import make_user_with_id
 
 _TODAY = date.today().strftime("%Y-%m-%d")
 
 
-def _make_user(username: str, *, role: str = "ADMIN", team: str = "CS",
-               name: str = "전달 배정 사용자") -> int:
-    """API 호출자를 만들고 id만 반환(요청 teardown 후 detach 되므로 스칼라만 들고 다닌다)."""
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=name,
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user.id
+_make_user = partial(make_user_with_id, name="전달 배정 사용자")
 
 
 def _login(client, user_id: int) -> None:

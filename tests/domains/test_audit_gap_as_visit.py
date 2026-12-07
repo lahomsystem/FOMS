@@ -16,8 +16,9 @@ ERP 폼으로 한 번 저장할 때마다 ``schedule.as_visit`` 이 통째로 �
 
 
 from db import db_session
-from models import Order, OrderFieldChange
+from models import Order
 from tests.support.session_login import login_admin_cs as _login
+from tests.support.audit_gap_queries import ledger as _ledger
 
 
 # --------------------------------------------------------------------------
@@ -82,14 +83,6 @@ def _create_order(**cols):
 def _fresh(oid):
     db_session.expire_all()
     return db_session.get(Order, oid)
-
-
-def _ledger(oid, path=None):
-    db_session.expire_all()
-    query = db_session.query(OrderFieldChange).filter(OrderFieldChange.order_id == oid)
-    if path is not None:
-        query = query.filter(OrderFieldChange.path == path)
-    return query.order_by(OrderFieldChange.id).all()
 
 
 def _put(client, oid, sd):

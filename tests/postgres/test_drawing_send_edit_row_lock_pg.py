@@ -14,42 +14,25 @@
 """
 from __future__ import annotations
 
-import copy
 import threading
 import time
 
 import pytest
-from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import generate_password_hash
 
 import foms.api.drawing.erp_orders_revision as revision_api
 import foms.api.erp_orders_structured as structured_api
 import foms.api.share as share_api
-import foms.platform.http as platform_http
 from foms.services import kakao_alimtalk as ka
 from foms.services import order_share as osvc
 from models import Order, User
 from tests.postgres._helpers import pg_session as _session
+from tests.support.pg_row_lock_race import pg_app  # noqa: F401
+from tests.support.pg_row_lock_race import final_state as _final
+from tests.support.pg_row_lock_race import hold_and_write as _hold_and_write
 
 _HOLD_SECONDS = 1.0
 _SEQ = [0]
-
-
-@pytest.fixture
-def pg_app(pg_engine, monkeypatch):
-    from app import app as flask_app
-    from db import db_session, engine as default_engine
-
-    db_session.remove()
-    db_session.configure(bind=pg_engine)
-    flask_app.config["TESTING"] = True
-    monkeypatch.setattr(revision_api, "emit_erp_notification_to_users", lambda *a, **k: None)
-    monkeypatch.setattr(platform_http, "touch_last_seen", lambda user: False)
-    try:
-        yield flask_app
-    finally:
-        db_session.remove()
-        db_session.configure(bind=default_engine)
 
 
 def _seed(pg_engine, *, drawing_status, history):
@@ -85,26 +68,6 @@ def _seed(pg_engine, *, drawing_status, history):
         s.close()
 
 
-def _hold_and_write(pg_engine, order_id, mutate, started, a_read):
-    s = _session(pg_engine)
-    try:
-        o = s.query(Order).filter(Order.id == order_id).with_for_update().one()
-        sd = copy.deepcopy(o.structured_data)
-        mutate(sd)
-        o.structured_data = sd
-        flag_modified(o, "structured_data")
-        o.mutation_version = (o.mutation_version or 0) + 1
-        s.flush()
-        started.set()
-        if a_read is not None:
-            assert a_read.wait(10.0), "A 가 읽지 않았다"
-        else:
-            time.sleep(_HOLD_SECONDS)
-        s.commit()
-    finally:
-        s.close()
-
-
 def _call(app, user, url, body, out, method="post"):
     client = app.test_client()
     uid, username, role = user
@@ -128,15 +91,6 @@ def _race(pg_engine, app, order_id, mutate_b, user_a, url, body, a_read=None, me
     tb.join(20.0)
     assert "status" in out, "라우트 A 가 끝나지 않았다"
     return out
-
-
-def _final(pg_engine, order_id):
-    s = _session(pg_engine)
-    try:
-        o = s.query(Order).filter(Order.id == order_id).one()
-        return dict(o.structured_data), int(o.mutation_version)
-    finally:
-        s.close()
 
 
 @pytest.mark.parametrize("mode", ["lock", "plain"])

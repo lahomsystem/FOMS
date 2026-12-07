@@ -23,7 +23,6 @@ import datetime
 import pathlib
 import re
 
-from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from models import ExternalOrderLink, Order
@@ -34,6 +33,7 @@ from tests.services.integrations.test_naver_workbench import (  # noqa: F401
     _row_of,
     workbench_on,
 )
+from tests.support.naver_seed_helpers import mark_dispatched_at
 
 #: pane 프래그먼트 경로 — JS 가 `#wb-pane` 만 갈아 끼울 때 부르는 그 주소.
 PANE_PATH = "/admin/naver-ingest/triage/pane"
@@ -79,22 +79,8 @@ def _link_order(link: ExternalOrderLink, *, spec: bool,
     return order
 
 
-def _mark_dispatched(link: ExternalOrderLink,
-                     stamp: str = "2026-09-09T01:53:00") -> None:
-    """워커가 남기는 **우리 쪽** 발송 표식을 써 넣는다(UTC naive isoformat).
-
-    ``dispatched`` 는 집 전체가 나갔을 때만 True 라, 형제가 있으면 형제에도 찍어야 한다.
-
-    Args:
-        link: 링크 행.
-        stamp: 발송 시각 문자열.
-    """
-    row = db_session.get(ExternalOrderLink, int(link.id))
-    state = dict(row.triage_state or {})
-    state["fulfillment"] = dict(state.get("fulfillment") or {}, dispatched_at=stamp)
-    row.triage_state = state
-    flag_modified(row, "triage_state")
-    db_session.commit()
+def _mark_dispatched(link: ExternalOrderLink, stamp: str = "2026-09-09T01:53:00") -> None:
+    mark_dispatched_at(link, stamp)
 
 
 def _leave_the_queue(link: ExternalOrderLink) -> None:

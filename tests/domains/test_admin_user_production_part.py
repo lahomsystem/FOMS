@@ -10,9 +10,9 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.security.session_guard import pin_session
 from foms.web.auth.routes import _AUDITED_USER_FIELDS, _user_audit_snapshot
 from models import SecurityLog, User
+from tests.support.session_pin_login import login_pinned
 
 _STRONG_PW = "Abcdef12"
 _seq = 0
@@ -44,13 +44,7 @@ def _user(uid: int) -> User:
 
 
 def _login(client, uid: int) -> None:
-    """로그인 라우트와 같은 세션 값을 심는다(pin_session 포함 — 세션 끊기 판정이 실제로 돈다)."""
-    user = _user(uid)
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-        pin_session(sess, user)
+    login_pinned(client, _user(uid))
 
 
 def _admin_client(app):

@@ -27,9 +27,6 @@ import hashlib
 import hmac
 import itertools
 import json
-import os
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -38,6 +35,7 @@ from db import db_session
 from models import ChannelManagerLink, Order, User
 
 import foms.api.channel.channel_functions as cf
+from tests.support.subprocess_helpers import import_app_returncode as _import_app_returncode
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _FIXTURE_DIR = _REPO_ROOT / "tests" / "fixtures" / "channeltalk"
@@ -365,17 +363,6 @@ def test_validate_config_noop_when_disabled(monkeypatch):
     monkeypatch.delenv("CHANNEL_FUNCTION_SIGNING_KEY", raising=False)
     monkeypatch.delenv("CHANNEL_FUNCTION_CHANNEL_ID", raising=False)
     cf.validate_function_config()  # no raise (provider-first)
-
-
-def _import_app_returncode(env_overrides: dict) -> subprocess.CompletedProcess:
-    env = dict(os.environ)
-    env.update(env_overrides)
-    env["DATABASE_URL"] = "sqlite:///:memory:"
-    env.setdefault("SECRET_KEY", "test-secret-key")
-    return subprocess.run(
-        [sys.executable, "-c", "import app"],
-        env=env, cwd=str(_REPO_ROOT), capture_output=True, text=True, timeout=120,
-    )
 
 
 def test_app_fails_to_start_when_enabled_without_key():

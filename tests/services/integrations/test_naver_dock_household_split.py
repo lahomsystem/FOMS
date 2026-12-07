@@ -25,10 +25,11 @@ import re
 from db import db_session
 from foms.services.integrations.naver_commerce.dock import build_dock_payload
 from foms.services.orders.order_create import create_order
-from models import ExternalOrderLink, Order, User
+from models import Order, User
 from werkzeug.security import generate_password_hash
 
 from tests.support.asset_urls import asset_url_call
+from tests.support.naver_workbench_seed import linked_household as _link
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 _DOCK_JS = _REPO_ROOT / "static" / "js" / "orders" / "erp-naver-dock.js"
@@ -92,27 +93,6 @@ def _naver_order(owner: User) -> Order:
     )
     db_session.flush()
     return order
-
-
-def _link(order: Order, snapshot: dict, *, order_no: str,
-          relation: str = "NEW") -> ExternalOrderLink:
-    """집 번호와 **관계**를 직접 찍은 수집 링크 하나.
-
-    ``relation`` 은 붙이기(:func:`promotion.attach_link_to_order`)가 새로 붙는 집의
-    형제 전부에 찍는 값이다 — 원 주문 집은 ``NEW`` 로 남는다.
-    """
-    link = ExternalOrderLink(
-        channel="NAVER",
-        external_id=snapshot["productOrder"]["productOrderId"],
-        order_id=order.id,
-        external_order_no=order_no,
-        sync_status="LINKED",
-        relation=relation,
-        raw_snapshot=snapshot,
-    )
-    db_session.add(link)
-    db_session.commit()
-    return link
 
 
 def _two_households(relation: str) -> Order:

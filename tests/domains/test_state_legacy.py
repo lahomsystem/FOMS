@@ -24,7 +24,6 @@ from __future__ import annotations
 
 from datetime import date
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.orders.order_transition_service import COMMAND_REGISTRY
@@ -35,27 +34,17 @@ from models import (
     Order,
     OrderEvent,
     OrderMutationReceipt,
-    User,
 )
 from tests.support.session_login import login_user as _login
+from functools import partial
+from tests.support.users import make_user
+
+_make_user = partial(make_user, role="STAFF", team="CS")
 
 
 # --------------------------------------------------------------------------- #
 # fixtures
 # --------------------------------------------------------------------------- #
-def _make_user(username: str, *, role: str = "STAFF", team: str | None = "CS") -> User:
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username} 이름",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
-
 
 
 def _make_order(

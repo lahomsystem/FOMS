@@ -10,7 +10,6 @@
 
 from __future__ import annotations
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, User
@@ -20,15 +19,10 @@ from foms.services.orders.complete_path_policy import (
     rejects_completed_field_write,
 )
 from tests.support.session_login import login_user as _login
+from functools import partial
+from tests.support.users import make_user
 
-
-def _make_user(username: str, *, role: str = "STAFF", team: str | None = "CS") -> User:
-    user = User(username=username, password=generate_password_hash("pw"), role=role,
-                team=team, name=f"{username} 이름", is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    return user
-
+_make_user = partial(make_user, role="STAFF", team="CS")
 
 
 def _make_order(stage_code: str, *, status: str | None = None, is_erp: bool = True,

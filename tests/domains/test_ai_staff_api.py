@@ -25,11 +25,16 @@ from foms.services.ai_staff.views import staff_detail
 from foms.services.brain.scope import viewer_of
 from foms.services.cs_agent.settings_field import MODEL_NAMES
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.graft_flags import FLAGS
 from models import CsAgentTurn, Order, User
+from tests.support.api_envelope import private_envelope as _data
+from tests.support.synthetic_stage_order import make_stage_order
 
 BASE = "/api/ai-staff"
+
+
+def _order(stage: str = "DRAWING", stage_days: float = 3) -> Order:
+    return make_stage_order(stage, stage_days)
 
 
 @pytest.fixture
@@ -53,25 +58,6 @@ def client(app, switches):
     with test_client.session_transaction() as sess:
         sess["user_id"] = admin.id
     return test_client
-
-
-def _data(resp, status=200):
-    assert resp.status_code == status, resp.get_data(as_text=True)
-    assert resp.headers["Cache-Control"] == "private, no-store"
-    body = resp.get_json()
-    assert set(body) == {"success", "data", "error"}
-    return body
-
-
-def _order(stage: str = "DRAWING", stage_days: float = 3) -> Order:
-    sd = {"workflow": {"stage": stage,
-                       "stage_updated_at": (now_utc_naive() - datetime.timedelta(days=stage_days)).isoformat()}}
-    order = Order(received_date="2030-01-01", customer_name="합성손님", phone="010-0000-0000", address="합성 주소",
-                  product="합성 품목", status=stage, is_erp_order=True, structured_data=sd)
-    sync_erp_flat_columns(order, sd)
-    db_session.add(order)
-    db_session.commit()
-    return order
 
 
 def _decided(agent: str, action: str, decided: str, *, days_ago: float = 1, status: str = "executed",

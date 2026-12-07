@@ -7,6 +7,7 @@ feature flag(``FOMS_WEB_PUSH_ENABLED``)/VAPID 키는 monkeypatch 로 요청 시�
 from db import db_session
 from models import NotificationPushSubscription, User
 from tests.support.db_fixture import db  # noqa: F401
+from tests.support.user_factory import login_by_user_id as _login
 
 WRITE_HEADERS = {"X-FOMS-Notification-Write": "1"}
 FLAG_ENV = "FOMS_WEB_PUSH_ENABLED"
@@ -31,15 +32,6 @@ def _mk_user(username, name, role="VIEWER", is_active=True):
     db_session.add(user)
     db_session.flush()
     return user.id
-
-
-def _login(client, user_id):
-    """user_id 로 fresh 조회 후 세션에 로그인 상태를 심는다(detach 회피)."""
-    user = db_session.get(User, user_id)
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _subscribe(client, endpoint=EP, p256dh="p", auth="a", **extra):

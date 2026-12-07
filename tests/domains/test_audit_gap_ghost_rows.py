@@ -32,36 +32,18 @@ from db import db_session
 from foms.services.orders import revision as revision_mod
 from models import (
     Order,
-    OrderFieldChange,
     OrderMutationReceipt,
-    SecurityLog,
 )
 from tests.support.session_login import login_admin_cs as _login
 from tests.support.audit_gap_orders import valid_sd as _valid_sd
 from tests.support.audit_gap_orders import create_order as _create_order
+from tests.support.audit_gap_queries import ledger as _ledger
+from tests.support.audit_gap_queries import latest_log as _latest_log
 
 
 # --------------------------------------------------------------------------
 # 픽스처
 # --------------------------------------------------------------------------
-
-
-def _ledger(oid, path=None):
-    db_session.expire_all()
-    query = db_session.query(OrderFieldChange).filter(OrderFieldChange.order_id == oid)
-    if path is not None:
-        query = query.filter(OrderFieldChange.path == path)
-    return query.order_by(OrderFieldChange.id).all()
-
-
-def _latest_log(action):
-    db_session.expire_all()
-    return (
-        db_session.query(SecurityLog)
-        .filter(SecurityLog.action == action)
-        .order_by(SecurityLog.id.desc())
-        .first()
-    )
 
 
 def _reload(oid):

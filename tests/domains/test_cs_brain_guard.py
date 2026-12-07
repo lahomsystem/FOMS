@@ -6,9 +6,7 @@
 
 from __future__ import annotations
 
-import contextlib
 import json
-import logging
 from decimal import Decimal
 
 import anthropic
@@ -20,6 +18,7 @@ from foms.services.cs_agent import brain
 from foms.services.cs_agent import brain_prompt as bp
 from foms.services.cs_agent.knowledge_doc import ApprovedKnowledge
 from tests.domains.test_cs_brain import KNOWLEDGE, NOW, FakeClient, api_error, message, put_spend, request, spend
+from tests.support.log_level import debug_on
 
 _REQUEST = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
 TODAY = "2026-10-28"
@@ -56,17 +55,6 @@ class SnapshotClient(FakeClient):
 
 def call(client, **overrides):
     return brain.draft_reply(request(**overrides), client=client, session=db_session, now=NOW)
-
-
-@contextlib.contextmanager
-def debug_on(name):
-    log = logging.getLogger(name)
-    old = log.level
-    log.setLevel(logging.DEBUG)
-    try:
-        yield
-    finally:
-        log.setLevel(old)
 
 
 # ── R7-3 예약 · 바로잡기 · 다시 보내기 ──────────────────────────────────

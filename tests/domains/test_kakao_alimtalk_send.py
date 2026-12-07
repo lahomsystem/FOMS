@@ -13,6 +13,7 @@ from db import db_session
 from foms.services import kakao_alimtalk as ka
 from models import DomainSideEffectOutbox, Order, OrderEvent, User
 from tests.support.db_fixture import db  # noqa: F401
+from tests.support.solapi_fixtures import solapi_env_lahom_only as solapi_env, stub_solapi_ok  # noqa: F401
 
 _MEASURE_SD = {
     "parties": {"customer": {"name": "임다슬", "phone": "010-2473-6730"},
@@ -77,35 +78,8 @@ def _outbox() -> list[DomainSideEffectOutbox]:
 
 
 @pytest.fixture
-def solapi_env(monkeypatch):
-    """공통 자격증명 + 라홈 프로필만 구성(하우드는 미구성 — D3 단계 가동 재현)."""
-    monkeypatch.setenv("SOLAPI_API_KEY", "key")
-    monkeypatch.setenv("SOLAPI_API_SECRET", "secret")
-    monkeypatch.setenv("SOLAPI_SENDER_PHONE", "0212345678")
-    monkeypatch.setenv("SOLAPI_PF_ID_LAHOM", "PF-LAHOM")
-    monkeypatch.setenv("SOLAPI_TEMPLATE_MEASURE_ID_LAHOM", "TPL-LAHOM")
-    monkeypatch.delenv("SOLAPI_PF_ID_HAUD", raising=False)
-    monkeypatch.delenv("SOLAPI_TEMPLATE_MEASURE_ID_HAUD", raising=False)
-    monkeypatch.delenv("SOLAPI_SENDER_PHONE_LAHOM", raising=False)
-    monkeypatch.delenv("SOLAPI_SENDER_PHONE_HAUD", raising=False)
-
-
-@pytest.fixture
 def auto_on(monkeypatch):
     monkeypatch.setenv("FOMS_ALIMTALK_AUTO_ENABLED", "1")
-
-
-@pytest.fixture
-def stub_solapi_ok(monkeypatch):
-    """성공 스텁 — 호출 인자를 수집한다."""
-    calls: list[dict] = []
-
-    def _fake(**kwargs) -> str:
-        calls.append(kwargs)
-        return "MSG-1"
-
-    monkeypatch.setattr(ka, "_solapi_send", _fake)
-    return calls
 
 
 @pytest.fixture

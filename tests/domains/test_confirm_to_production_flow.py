@@ -10,48 +10,20 @@
 """
 from __future__ import annotations
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.erp_quest_display import resolve_current_quest
 from foms.services.production_dashboard_display import build_production_home_enriched_rows
-from models import Order, OrderEvent, ProductionRun, User
+from models import Order, ProductionRun
 from tests.support.confirm_seed import drawing_for_stage
 from tests.support.session_login import login_user as _login
+from functools import partial
+from tests.support.users import make_user
+from tests.support.confirm_quest_sd import lee_daeun_sd as _lee_daeun_sd
+from tests.support.confirm_quest_sd import open_confirm_quest as _open_confirm_quest
+from tests.support.order_queries import order_events as _events
 
-
-def _make_user(username: str, *, role: str = "ADMIN", team: str = "SALES") -> User:
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username} 이름",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
-
-
-
-def _open_confirm_quest() -> dict:
-    return {
-        "stage": "CONFIRM",
-        "title": "고객 컨펌",
-        "description": "",
-        "owner_team": "SALES",
-        "owner_person": "",
-        "status": "OPEN",
-        "required_approvals": ["CS", "SALES"],
-        "team_approvals": {},
-        "approval_mode": "assignee",
-        "assignee_approval": {
-            "approved": False, "approved_by": None, "approved_by_name": None, "approved_at": None,
-        },
-        "created_at": "2026-09-16T00:00:00",
-        "updated_at": "2026-09-16T00:00:00",
-    }
+_make_user = partial(make_user, team="SALES")
 
 
 def _create_order(*, stage: str, sd: dict) -> Order:
@@ -75,14 +47,6 @@ def _confirm_order(*, quests: list[dict] | None = None) -> Order:
     return _create_order(
         stage="CONFIRM",
         sd={"workflow": {"stage": "CONFIRM"}, "quests": quests if quests is not None else [_open_confirm_quest()]},
-    )
-
-
-def _events(order_id: int, event_type: str) -> list[OrderEvent]:
-    return (
-        db_session.query(OrderEvent)
-        .filter(OrderEvent.order_id == order_id, OrderEvent.event_type == event_type)
-        .all()
     )
 
 
@@ -235,22 +199,6 @@ def test_drawing_approval_still_command_required(client):
 # --------------------------------------------------------------------------- #
 # 5. 이다은 재현 — 계약 C9 dict 그대로
 # --------------------------------------------------------------------------- #
-def _lee_daeun_sd() -> dict:
-    return {
-        "workflow": {"stage": "CONFIRM", "history": [{"stage": "CONFIRM", "note": "도면 수령 확정"}]},
-        "quests": [{
-            "stage": "고객컨펌", "title": "고객 컨펌", "status": "COMPLETED", "approval_mode": "assignee",
-            "required_approvals": ["CS", "SALES"], "team_approvals": {},
-            "assignee_approval": {
-                "approved": True, "approved_by": 12, "approved_by_name": "이다은담당",
-                "approved_at": "2026-09-16T10:00:00",
-            },
-            "completed_at": "2026-09-16T10:00:00", "updated_at": "2026-09-16T10:00:00",
-        }],
-        "blueprint": {
-            "customer_confirmed": True, "confirmed_at": "2026-09-16T10:00:00", "confirmed_by": "이다은담당",
-        },
-    }
 
 
 def test_lee_daeun_reproduction_resolves_via_production_start(client):

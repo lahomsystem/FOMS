@@ -21,12 +21,10 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from sqlalchemy import text
 
 import foms.services.storage_delete_handler as sdh
 from foms.services.files.list_thumb import list_thumb_sibling_keys
 from foms.api.drawing.wizard import _enqueue_pending_export_delete
-from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders import drawing_wizard_pending as store
 from foms.services.sidefx_outbox import enqueue_side_effect
 from foms.services.sidefx_worker import (
@@ -43,6 +41,7 @@ from models import (
 )
 from tests.postgres._helpers import pg_session as _session
 from tests.postgres._helpers import make_plain_order as _make_order
+from tests.support.outbox_quiesce import quiesce_outbox as _quiesce
 
 
 class _RecordingStorage:
@@ -75,21 +74,6 @@ def _handler_registry():
 
 def _key(order_id: int) -> str:
     return f"orders/{order_id}/drawing_wizard/exports/{uuid.uuid4().hex}.png"
-
-
-def _quiesce(pg_engine) -> None:
-    """다른 테스트가 남긴 PENDING/PROCESSING/DEAD outbox 를 recent DONE 으로 중립화한다."""
-    now = now_utc_naive()
-    with pg_engine.begin() as conn:
-        conn.execute(
-            text(
-                "UPDATE domain_side_effect_outbox "
-                "SET status='DONE', completed_at=:now, dead_at=NULL, "
-                "    lease_owner_hash=NULL, lease_token=NULL, lease_expires_at=NULL "
-                "WHERE status IN ('PENDING','PROCESSING','DEAD')"
-            ),
-            {"now": now},
-        )
 
 
 # --------------------------------------------------------------------------- #

@@ -12,12 +12,13 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 import foms.api.drawing.erp_orders_drawing as drawing_routes
 import foms.api.drawing.erp_orders_revision as revision_api
 from db import db_session
-from models import Order, User
+from models import Order
+from functools import partial
+from tests.support.user_factories import make_user_dict
 
 SALES = "영업M5"
 
@@ -43,12 +44,7 @@ def quiet(monkeypatch):
     monkeypatch.setattr(revision_api, "emit_erp_notification_to_users", lambda *a, **k: None)
 
 
-def _user(username, *, role="MANAGER", team="SALES", name=SALES):
-    u = User(username=username, password=generate_password_hash("pw"), role=role, team=team,
-             name=name, is_active=True)
-    db_session.add(u)
-    db_session.commit()
-    return {"id": u.id, "username": u.username, "role": u.role}
+_user = partial(make_user_dict, role="MANAGER", team="SALES", name=SALES)
 
 
 def _login(client, who):

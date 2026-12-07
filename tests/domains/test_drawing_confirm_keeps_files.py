@@ -26,13 +26,13 @@ from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import event
-from werkzeug.security import generate_password_hash
 
 import foms.api.files.order_routes as order_routes
 import foms.services.drawing_confirm_cleanup as cleanup
 import foms.services.storage as storage_module
 from db import db_session
-from models import Order, OrderAttachment, User
+from models import Order, OrderAttachment
+from tests.support.user_factory import make_user_snapshot as _make_user
 
 
 class _RecordingStorage:
@@ -76,15 +76,6 @@ def storage(monkeypatch):
     # 비동기 썸네일 스레드를 띄우지 않는다 — 결정성.
     monkeypatch.setattr(order_routes, "ASYNC_ATTACHMENT_THUMBNAIL", False)
     return fake
-
-
-def _make_user(username: str, *, role: str, team: str) -> SimpleNamespace:
-    """사용자를 만들고 요청 사이 세션 분리에 안전한 값 묶음을 돌려준다."""
-    user = User(username=username, password=generate_password_hash("pass"), role=role,
-                team=team, name=username, is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    return SimpleNamespace(id=user.id, username=user.username, role=user.role, name=user.name)
 
 
 def _act_as(client, user: SimpleNamespace) -> None:

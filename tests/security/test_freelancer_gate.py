@@ -36,6 +36,7 @@ from foms.services.sales_commission.settings import add_rate, load_settings, sav
 from models import Order, OrderFreelancerLink, User
 from tests.domains.test_auth_finance import _make_user
 from tests.support.client_helpers import client_logged_in as _client
+from tests.support.route_sample_path import sample_path as _sample_path
 
 _match_seq = itertools.count(1)
 _RATE = {"effective_month": "2030-01", "lahom_bp": 400, "haud_bp": 600, "personal_bp": 800}
@@ -88,20 +89,6 @@ def _link(order_id: int, user: User) -> None:
     """주문을 이 프리랜서의 담당 주문으로 만든다(연결 줄 — 겹 2 가 보는 "내 주문")."""
     db_session.add(OrderFreelancerLink(order_id=order_id, user_id=user.id, relation="MANAGER_PRIMARY"))
     db_session.commit()
-
-
-def _sample_path(rule, order_id: int) -> str:
-    """규칙에 맞는 임의 URL. 정수 인자는 주문 id(프리랜서와 연결 없는 행)."""
-    values = {}
-    for arg, conv in rule._converters.items():
-        kind = type(conv).__name__
-        if kind == "IntegerConverter":
-            values[arg] = order_id
-        elif kind == "PathConverter":
-            values[arg] = f"orders/{order_id}/attachments/x.jpg"
-        else:
-            values[arg] = "x"
-    return rule.build(values, append_unknown=False)[1]
 
 
 def _is_gate_response(resp) -> bool:

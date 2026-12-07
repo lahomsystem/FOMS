@@ -13,12 +13,15 @@ from datetime import date
 
 import numpy as np
 import pytest
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.persistence.main.models import SystemSetting
 from foms.services import drawing_wizard_part_memory as pm
-from models import DrawingPartMemory, Order, User
+from models import DrawingPartMemory, Order
+from functools import partial
+from tests.support.session_user_seed import login_with_session
+
+_login = partial(login_with_session, username="mem-admin", role="ADMIN", team="DRAWING")
 
 
 @pytest.fixture(autouse=True)
@@ -26,18 +29,6 @@ def _fresh_index():
     pm._INDEX.reset()   # 시험마다 DB 가 새로 만들어지므로 프로세스 캐시도 비운다
     yield
     pm._INDEX.reset()
-
-
-def _login(client, *, username="mem-admin", role="ADMIN", team="DRAWING"):
-    user = User(username=username, password=generate_password_hash("x"), role=role, team=team,
-                name=f"{username}-name", is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
 
 
 def _order():

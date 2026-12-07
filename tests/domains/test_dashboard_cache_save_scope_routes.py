@@ -19,6 +19,7 @@ from db import db_session
 from foms.services.common import dashboard_cache as dc
 from foms.services.datetime_kst import get_today_kst
 from models import Order, User
+from tests.support.approval_quest_seed import assignee_quest as _assignee_quest
 
 ALL = set(dc.ALL_DASHBOARD_FAMILIES)
 
@@ -169,17 +170,6 @@ def _team_quest(stage_code: str, teams: list[str]) -> dict:
         "team_approvals": {t: {"approved": False, "approved_by": None, "approved_at": None}
                            for t in teams},
         "approval_mode": "team", "assignee_approval": None,
-        "created_at": "2026-07-24T00:00:00", "updated_at": "2026-07-24T00:00:00",
-    }
-
-
-def _assignee_quest(stage_code: str) -> dict:
-    return {
-        "stage": stage_code, "title": f"{stage_code} quest", "description": "",
-        "owner_team": "SALES", "owner_person": "", "status": "OPEN",
-        "required_approvals": ["SALES"], "team_approvals": {}, "approval_mode": "assignee",
-        "assignee_approval": {"approved": False, "approved_by": None,
-                              "approved_by_name": None, "approved_at": None},
         "created_at": "2026-07-24T00:00:00", "updated_at": "2026-07-24T00:00:00",
     }
 

@@ -11,27 +11,15 @@ from __future__ import annotations
 
 from datetime import date
 
-from werkzeug.security import generate_password_hash
 
 import foms.web.drawing.workbench as wb
 from db import db_session
-from models import Notification, NotificationUserState, Order, User
+from models import Notification, NotificationUserState, Order
 from tests.support.session_login import login_user as _login
+from functools import partial
+from tests.support.user_factory import make_user_pass
 
-
-def _make_user(username, *, role="ADMIN", team=None, name=None):
-    user = User(
-        username=username,
-        password=generate_password_hash("pass"),
-        role=role,
-        team=team,
-        name=name or username,
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
-
+_make_user = partial(make_user_pass, role="ADMIN", team=None)
 
 
 def _make_order(*, sd, status="DRAWING", manager_name="담당", stage_code="DRAWING", customer="고객"):

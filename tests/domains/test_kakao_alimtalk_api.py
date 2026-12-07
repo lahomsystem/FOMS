@@ -14,6 +14,7 @@ from foms.services import kakao_alimtalk as ka
 from tests.support.session_login import login_staff_cs as _login
 from models import Order
 from tests.support.db_fixture import db  # noqa: F401
+from tests.support.solapi_fixtures import solapi_env, stub_solapi_ok  # noqa: F401
 
 _PREVIEW = "/api/kakao/alimtalk/preview"
 _SEND = "/api/kakao/alimtalk/send-manual"
@@ -53,28 +54,6 @@ def _history(order_id: int) -> dict:
     order = db_session.get(Order, order_id)
     return (order.structured_data or {}).get("alimtalk_measurement") or {}
 
-
-
-@pytest.fixture
-def solapi_env(monkeypatch):
-    """공통 자격증명 + 라홈 발신프로필 구성."""
-    monkeypatch.setenv("SOLAPI_API_KEY", "key")
-    monkeypatch.setenv("SOLAPI_API_SECRET", "secret")
-    monkeypatch.setenv("SOLAPI_SENDER_PHONE", "0212345678")
-    monkeypatch.setenv("SOLAPI_PF_ID_LAHOM", "PF-LAHOM")
-    monkeypatch.setenv("SOLAPI_TEMPLATE_MEASURE_ID_LAHOM", "TPL-LAHOM")
-
-
-@pytest.fixture
-def stub_solapi_ok(monkeypatch):
-    calls: list[dict] = []
-
-    def _fake(**kwargs) -> str:
-        calls.append(kwargs)
-        return "MSG-1"
-
-    monkeypatch.setattr(ka, "_solapi_send", _fake)
-    return calls
 
 
 @pytest.fixture

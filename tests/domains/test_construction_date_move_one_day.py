@@ -11,7 +11,6 @@ from __future__ import annotations
 import datetime
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 import foms.services.orders.construction_schedule as schedule_mod
 from db import db_session
@@ -29,8 +28,9 @@ from foms.services.orders.construction_schedule import (
     revert_to_partner_request,
     visit_order_date,
 )
-from models import Order, User
+from models import Order
 from tests.support.session_login import login_user as _login
+from tests.support.users import make_user as _user
 
 FLAG = "FOMS_ITEM_CONSTRUCTION_DONE_ENABLED"
 
@@ -191,13 +191,6 @@ def test_대시보드_칸_도우미는_스위치가_꺼지거나_여러_날이�
 
 
 # ── DB · API ──────────────────────────────────────────────────────────────
-def _user(username: str, *, role: str = "ADMIN", team: str | None = None) -> User:
-    user = User(username=username, password=generate_password_hash("pw"), role=role, team=team,
-                name=f"{username} 이름", is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    return user
-
 
 
 def _order(order_dates: str, item_dates: list, *, stage: str = "PRODUCTION", partner_org_id=None) -> int:

@@ -18,6 +18,7 @@ from db import db_session, get_db
 from foms.services.dashboard_counts import _apply_mine_filter
 from foms.services.erp_permissions import build_mine_sql_filter
 from models import Order, User
+from tests.support.order_test_helpers import make_mine_order as _order
 
 
 def _user(name: str, team: str) -> User:
@@ -32,20 +33,6 @@ def _user(name: str, team: str) -> User:
     db_session.add(user)
     db_session.commit()
     return user
-
-
-def _order(manager: str, status: str, **sd) -> Order:
-    return Order(
-        received_date="2026-10-06",
-        customer_name="C",
-        phone="010-0000-0000",
-        address="A",
-        product="P",
-        status=status,
-        is_erp_order=True,
-        manager_name=manager,
-        structured_data=sd,
-    )
 
 
 def _base():

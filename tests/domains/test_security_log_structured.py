@@ -28,6 +28,9 @@ from models import Order, SecurityLog, User
 from foms.services import audit_writer
 from foms.web.auth.routes import log_access
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
+from tests.support.write_guard_fixture import guard_on  # noqa: F401
+from tests.support.session_login import login_by_user_id as _login
+from tests.support.users import make_user_id as _make_user
 
 _STRONG_PW = "Abcdef12"
 _RESET_PW = "Zxcvbn99"
@@ -50,42 +53,6 @@ def _reset_rate_limits(app):
     for limiter in app.extensions.get("limiter", set()):
         limiter.reset()
     yield
-
-
-@pytest.fixture
-def guard_on(app):
-    """이 테스트 동안만 공용 CSRF/Origin write guard 를 강제 활성화하고 원복한다."""
-    sentinel = object()
-    prev = app.config.get("WRITE_GUARD_ENABLED", sentinel)
-    app.config["WRITE_GUARD_ENABLED"] = True
-    yield
-    if prev is sentinel:
-        app.config.pop("WRITE_GUARD_ENABLED", None)
-    else:
-        app.config["WRITE_GUARD_ENABLED"] = prev
-
-
-def _make_user(username, *, role="STAFF", team=None, is_active=True, raw_password=_STRONG_PW):
-    """User 를 만들고 정수 id 를 반환한다(요청 teardown 후 detach 대비)."""
-    user = User(
-        username=username,
-        password=generate_password_hash(raw_password),
-        role=role,
-        team=team,
-        name=f"{username}-name",
-        is_active=is_active,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user.id
-
-
-def _login(client, user_id):
-    fresh = db_session.get(User, user_id)
-    with client.session_transaction() as sess:
-        sess["user_id"] = fresh.id
-        sess["username"] = fresh.username
-        sess["role"] = fresh.role
 
 
 def _make_order(status="RECEIVED"):

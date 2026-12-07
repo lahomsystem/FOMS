@@ -42,6 +42,7 @@ from pathlib import Path
 
 import pytest
 from flask import render_template
+from tests.support.source_scan_helpers import repo_pin_scan_sources
 
 _ROOT = Path(__file__).resolve().parents[2]
 
@@ -243,13 +244,7 @@ def _pins_for(asset: str, text: str) -> set[str]:
 
 
 def _repo_pin_scan_sources() -> list[Path]:
-    """핀 일치 검사용 저장소 파일 목록(기존 관례와 동일한 제외 규칙)."""
-    return [
-        p
-        for ext in ("*.html", "*.js", "*.py")
-        for p in _ROOT.glob(f"**/{ext}")
-        if not any(part in _PIN_SCAN_EXCLUDE for part in p.parts)
-    ]
+    return repo_pin_scan_sources(_ROOT, _PIN_SCAN_EXCLUDE)
 
 
 def _shell_is_wired() -> bool:

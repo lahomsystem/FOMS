@@ -35,6 +35,7 @@ from foms.services.construction_read_model import fetch_construction_attachment_
 from foms.services.production_read_model import fetch_production_attachment_counts
 from models import Order, OrderAttachment
 from tests.postgres._helpers import ddl_conn  # noqa: F401
+from tests.support.pg_schema_helpers import table_columns
 
 _MIGRATION_PATH = (
     pathlib.Path(__file__).resolve().parents[2]
@@ -57,12 +58,8 @@ def _sfx() -> str:
     return f"{_SEQ[0]}_{int(time.time() * 1000) % 1000000}"
 
 
-def _columns(conn: Connection) -> set[str]:
-    rows = conn.execute(
-        text("SELECT column_name FROM information_schema.columns WHERE table_name = :t"),
-        {"t": TABLE},
-    ).fetchall()
-    return {r[0] for r in rows}
+def _columns(conn):
+    return table_columns(conn, TABLE)
 
 
 def _indexes(conn: Connection) -> set[str]:

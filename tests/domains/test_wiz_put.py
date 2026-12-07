@@ -14,48 +14,18 @@
 
 import copy
 import uuid
-from datetime import date
 
 from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, OrderMutationReceipt, User
+from tests.support.drawing_wizard_seed import make_wizard_erp_order as _erp_order
+from tests.support.drawing_wizard_seed import login_drawing_admin
 
 
 def _login_admin(client, username="wiz-admin"):
-    user = User(
-        username=username,
-        password=generate_password_hash("x"),
-        role="ADMIN",
-        team="DRAWING",
-        name=f"{username}-name",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
-
-
-def _erp_order():
-    order = Order(
-        received_date=date.today().strftime("%Y-%m-%d"),
-        customer_name="서으뜸",
-        phone="010-1111-2222",
-        address="대구",
-        product="붙박이장",
-        status="DRAWING",
-        manager_name="하우드 김성일",
-        is_erp_order=True,
-        structured_data={"parties": {"customer": {"name": "서으뜸"}}},
-    )
-    db_session.add(order)
-    db_session.commit()
-    return order
+    return login_drawing_admin(client, username)
 
 
 def _state(sheet_name="도면 1"):

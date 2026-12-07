@@ -23,10 +23,9 @@ from alembic.script import ScriptDirectory
 from sqlalchemy import CheckConstraint, create_engine, inspect, select
 
 from db import db_session
-from foms.persistence.brain.vectors import SOURCE_KINDS, brain_embeddings, vector_metadata
+from foms.persistence.brain.vectors import SOURCE_KINDS, brain_embeddings
 from foms.services.brain import embeddings as emb
 from foms.services.brain.ai_gates import judge_source
-from foms.services.brain.chat_settings import EMBED_FIELD
 from foms.services.brain.embeddings import embedder_source
 from foms.services.brain.store import current_object
 from foms.services.cs_agent import handoff_learning as hl
@@ -39,9 +38,10 @@ from models import CsAgentLearnHeld
 from tests.domains.test_cs_drafting import channel  # noqa: F401 — fixture
 from tests.domains.test_cs_handoff_learning import NOW, admin, ask, changes, handed, on  # noqa: F401 — admin 은 fixture
 from tests.domains.test_cs_learn_everything import SAID, TARGET, differs
-from tests.support.brain_chat_support import axis, chat_on, fake_embedder
+from tests.support.brain_chat_support import axis, fake_embedder
 from tests.support.brain_support import no_conflict
 from tests.support.cs_agent_fakes import FakeAnthropic, FakePlacer, at, clash_placer, keys, naive  # noqa: F401 — keys 는 fixture
+from tests.support.brain_vector_fixture import vec  # noqa: F401 — fixture
 
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATION = ROOT / "migrations" / "versions" / "csagent_08_learn_held.py"
@@ -233,17 +233,6 @@ def test_the_held_block_is_labelled_apart_from_knowledge_and_repeat_needs_a_show
     assert place.place(db_session, key=None, title="합성 열림", text=OPEN_AGAIN, cfg=cfg, now=NOW,
                        client=alone).verdict == place.UNKNOWN  # 보이지 않은 기다리는 말은 대상이 못 된다
     assert "[기다리는 말]" not in alone.params[0]["messages"][0]["content"]
-
-
-@pytest.fixture
-def vec(admin):
-    """'의미 찾기' 켬 + SQLite 벡터 표(시험 끝에 지운다)."""
-    engine = db_session.get_bind()
-    vector_metadata.create_all(engine)
-    chat_on(db_session, **{EMBED_FIELD: True, "embed_daily_cap_usd": "1.00"})
-    yield admin
-    db_session.remove()
-    vector_metadata.drop_all(engine)
 
 
 def _held_vectors():

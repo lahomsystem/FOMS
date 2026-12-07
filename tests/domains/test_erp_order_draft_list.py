@@ -15,7 +15,8 @@ import json
 from pathlib import Path
 
 import pytest
-from werkzeug.security import generate_password_hash
+from tests.support.admin_seed_login import seed_admin as _user
+from tests.support.admin_seed_login import login_form as _login
 
 ROOT = Path(__file__).resolve().parents[2]
 LIST_URL = "/api/erp/order-draft/list"
@@ -24,33 +25,6 @@ LIST_URL = "/api/erp/order-draft/list"
 @pytest.fixture
 def wizard_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("FOMS_WIZARD_NEW_ORDER_ENABLED", "true")
-
-
-def _user(app, username: str) -> int:
-    from db import db_session
-    from models import User
-
-    with app.app_context():
-        row = db_session.query(User).filter_by(username=username).first()
-        if row is None:
-            row = User(
-                username=username,
-                password=generate_password_hash("admin"),
-                role="ADMIN",
-                team="CS",
-                name=username,
-            )
-            db_session.add(row)
-            db_session.commit()
-        return int(row.id)
-
-
-def _login(client, username: str) -> None:
-    client.post(
-        "/login",
-        data={"username": username, "password": "admin"},
-        follow_redirects=True,
-    )
 
 
 def _make_draft(

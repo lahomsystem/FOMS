@@ -43,9 +43,11 @@ from foms.services.sidefx_worker import (
     run_retention_once,
     upsert_heartbeat,
 )
-from models import DomainSideEffectOutbox, Order, OrderEvent, SideEffectWorkerHeartbeat
+from models import DomainSideEffectOutbox, SideEffectWorkerHeartbeat
 from tests.postgres._helpers import pg_session as _session
 from tests.postgres._helpers import utc_now as _now
+from tests.support.sidefx_readiness_obs import healthy_obs as _obs
+from tests.support.sidefx_order_event_seed import order_event_id as _order_event_id
 
 
 @pytest.fixture(autouse=True)
@@ -77,22 +79,6 @@ def _quiesce(pg_engine) -> None:
             ),
             {"now": now},
         )
-
-
-def _order_event_id(session) -> int:
-    """order_event_id FK 를 만족할 실 Order+OrderEvent 를 만들어 id 를 반환한다.
-
-    worker mechanics 는 도메인 정체성과 무관하므로(브리프 A급 처방) FK 부모가 실존하는
-    ORDER_EVENT 를 재사용한다(WIZARD_PENDING 은 drawing_wizard_pending 부모 필요).
-    """
-    order = Order(received_date="2026-07-27", customer_name="TR", phone="010-0000-0000",
-                 address="서울", product="테스트")
-    session.add(order)
-    session.flush()
-    event = OrderEvent(order_id=order.id, event_type="TEST_MARKER", payload={})
-    session.add(event)
-    session.flush()
-    return event.id
 
 
 def _pending(pg_engine, effect_type, *, count=1, offset=0, **over):
@@ -297,18 +283,6 @@ def test_heartbeat_upsert_idempotent(pg_engine):
 # --------------------------------------------------------------------------- #
 # 6. readiness — 순수 판정 + 관측 수집 배선
 # --------------------------------------------------------------------------- #
-def _obs(**over):
-    base = {
-        "heartbeats": {
-            WORKER_KIND_DELIVERY: {"age_seconds": 5, "oldest_lag_seconds": 2},
-            WORKER_KIND_EXPIRY_SCAN: {"age_seconds": 5, "oldest_lag_seconds": 30},
-            WORKER_KIND_RETENTION: {"age_seconds": 5, "oldest_lag_seconds": 100},
-        },
-        "oldest_pending_lag": 4,
-        "dead_count": 0,
-    }
-    base.update(over)
-    return base
 
 
 def test_readiness_ready_when_all_healthy():

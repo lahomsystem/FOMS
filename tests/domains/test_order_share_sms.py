@@ -15,6 +15,7 @@ from foms.services import kakao_alimtalk as ka
 from foms.services import order_share as osvc
 from models import DomainSideEffectOutbox, Order, OrderEvent, SecurityLog, User
 from tests.support.db_fixture import db  # noqa: F401
+from tests.support.sender_phone_login import login_with_sender_phone as _login
 
 _SD = {
     'parties': {'customer': {'name': '임다슬', 'phone': '010-2473-6730'}},
@@ -38,20 +39,6 @@ def _mk_order(**kwargs) -> Order:
     db_session.add(order)
     db_session.commit()
     return order
-
-
-def _login(client, username, role='STAFF', sender_phone=None) -> int:
-    user = User(username=username, password=generate_password_hash('pw'),
-                role=role, team='CS', name=username, is_active=True,
-                sender_phone=sender_phone)
-    db_session.add(user)
-    db_session.commit()
-    uid = user.id
-    with client.session_transaction() as sess:
-        sess['user_id'] = uid
-        sess['username'] = username
-        sess['role'] = role
-    return uid
 
 
 def _mk_share(order_id, kind='drawing'):

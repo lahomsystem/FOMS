@@ -23,8 +23,9 @@ import pytest
 
 from db import db_session
 from foms.services.files import list_thumb as lt
-from models import Order, OrderAttachment, User
+from models import OrderAttachment, User
 from tests.support.client_helpers import client_for_user_or_anon as _client
+from tests.support.thumb_seed import attach_file as _attach, make_thumb_order as _order
 
 ROOT = Path(__file__).resolve().parents[2]
 _counter = itertools.count(1)
@@ -44,14 +45,6 @@ def _mid(key: str) -> str:
 
 def _view(key: str) -> str:
     return f"/api/files/view/{key}"
-
-
-def _order() -> Order:
-    order = Order(received_date="2026-11-20", customer_name="가짜고객", phone="010-0000-0000",
-                  address="가짜시", product="가짜장", status="RECEIVED")
-    db_session.add(order)
-    db_session.commit()
-    return order
 
 
 # ----------------------------------------------------------------------- 화면: AS 태블릿 대조 격자
@@ -148,14 +141,6 @@ def test_drawing_gallery_tile_640_phone_card_320_viewer_original(app, monkeypatc
 
 
 # ----------------------------------------------------------------------- 화면: 첨부 직렬화 · PC 첨부 창 카드(N7)
-def _attach(order_id: int, name: str, *, category: str = "measurement", file_type: str = "image",
-            thumbnail_key: str | None = None) -> OrderAttachment:
-    att = OrderAttachment(order_id=order_id, filename=name, file_type=file_type, category=category,
-                          storage_key=f"orders/{order_id}/{category}/{name}", thumbnail_key=thumbnail_key,
-                          file_size=10)
-    db_session.add(att)
-    db_session.commit()
-    return att
 
 
 def test_serialize_attachment_adds_mid_url_and_keeps_old_fields(app):

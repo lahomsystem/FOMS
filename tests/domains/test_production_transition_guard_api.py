@@ -23,6 +23,7 @@ from tests.support.production_steps_seed import mark_order_inspected
 from tests.support.quest_seed import confirm_quest_completed
 from tests.support.users import make_user as _make_user
 from tests.support.session_login import login_user as _login
+from tests.support.order_test_helpers import production_runs as _runs
 
 #: 수정 제작 몸 — 다시 할 공정을 골라야 받는다(사장님 2026-11-28 "다시 할 칸 고르기", 도면 없는 주문). 고른 칸만 꺼진다.
 PICK = {"steps": ["inspect"]}
@@ -111,15 +112,6 @@ def _mint_run(order_id: int) -> ProductionRun:
     db_session.add(run)
     db_session.commit()
     return run
-
-
-def _runs(order_id: int) -> list[ProductionRun]:
-    return (
-        db_session.query(ProductionRun)
-        .filter(ProductionRun.order_id == order_id)
-        .order_by(ProductionRun.created_at.asc())
-        .all()
-    )
 
 
 # --- 완료 가드 -----------------------------------------------------------------

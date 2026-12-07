@@ -15,10 +15,10 @@ from datetime import date
 from pathlib import Path
 
 from foms.web.measurement import dashboard as erp_measurement_dashboard
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, OrderScheduleDate, User
+from models import Order, OrderScheduleDate
+from tests.support.user_factory import login_named_user as _login
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -263,24 +263,6 @@ def test_dashboard_scripts_pin_and_single_script():
 
 
 # ------------------------------------------------------------ E. HTTP 렌더
-
-def _login(client, *, username: str, role: str, team: str) -> User:
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=username,
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
-
 
 def _prepare(client, monkeypatch, *, username="meas_glance_admin", role="ADMIN", team="CS") -> str:
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")

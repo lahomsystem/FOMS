@@ -19,8 +19,9 @@ from datetime import date
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, OrderEvent, OrderMutationReceipt, User
+from models import Order, OrderMutationReceipt, User
 from tests.support.session_login import login_user as _login
+from tests.support.order_queries import order_events as _events
 
 
 def _make_user(username: str, *, role: str = "STAFF", team: str | None = "PRODUCTION") -> User:
@@ -37,7 +38,6 @@ def _make_user(username: str, *, role: str = "STAFF", team: str | None = "PRODUC
     db_session.add(user)
     db_session.commit()
     return user
-
 
 
 def _make_order(stage_code: str = "PRODUCTION", *, deleted_at: str | None = None) -> Order:
@@ -57,14 +57,6 @@ def _make_order(stage_code: str = "PRODUCTION", *, deleted_at: str | None = None
     db_session.add(order)
     db_session.commit()
     return order
-
-
-def _events(order_id: int, event_type: str) -> list[OrderEvent]:
-    return (
-        db_session.query(OrderEvent)
-        .filter(OrderEvent.order_id == order_id, OrderEvent.event_type == event_type)
-        .all()
-    )
 
 
 # --------------------------------------------------------------------------- #

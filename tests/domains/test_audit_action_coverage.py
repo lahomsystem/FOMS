@@ -27,6 +27,7 @@ from models import Order, OrderAttachment, SecurityLog, User
 from tests.support.quest_seed import confirm_quest_completed
 from tests.support.confirm_seed import drawing_for_stage
 from tests.support.production_steps_seed import mark_order_inspected
+from tests.support.order_queries import security_logs as _logs
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 _counter = itertools.count(1)
@@ -62,16 +63,6 @@ def _make_order(*, stage: str = "RECEIVED", customer_name: str = "홍길동",
     db_session.add(order)
     db_session.commit()
     return order
-
-
-def _logs(action: str, order_id: int) -> list[SecurityLog]:
-    db_session.expire_all()
-    return (
-        db_session.query(SecurityLog)
-        .filter(SecurityLog.action == action, SecurityLog.target_id == order_id)
-        .order_by(SecurityLog.id.asc())
-        .all()
-    )
 
 
 def _only_log(action: str, order_id: int) -> SecurityLog:

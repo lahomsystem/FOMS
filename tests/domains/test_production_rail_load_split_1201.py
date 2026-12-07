@@ -19,8 +19,9 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
-from models import Order, User
+from models import User
 from tests.support.query_count import count_queries as _count
+from tests.support.order_test_helpers import make_rail_order as _order
 
 ROOT = Path(__file__).resolve().parents[2]
 HOME = "/erp/production/home"
@@ -40,20 +41,6 @@ def _login(client) -> None:
 
 def _iso(off: int) -> str:
     return (get_today_kst() + datetime.timedelta(days=off)).isoformat()
-
-
-def _order(name: str, build: str, *, regional: bool = False, loading: str | None = None) -> int:
-    sd = {"schedule": {"construction": {"date": build}},
-          "items": [{"product_name": "붙박이장", "spec_width": "1800"}],
-          "workflow": {"stage": "PRODUCTION"},
-          "parties": {"customer": {"name": name, "phone": "010-0000-0000"}, "manager": {"name": "영업가짜"}}}
-    order = Order(received_date=get_today_kst().isoformat(), customer_name=name, phone="010-0000-0000", address="가짜시",
-                  product="붙박이장", status="PRODUCTION", manager_name="영업가짜", is_erp_order=True,
-                  erp_stage_code="PRODUCTION", erp_construction_date=build, is_regional=regional,
-                  shipping_scheduled_date=loading, structured_data=sd)
-    db_session.add(order)
-    db_session.commit()
-    return order.id
 
 
 def _strip_n(html: str, key: str) -> str:

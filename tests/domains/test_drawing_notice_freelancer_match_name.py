@@ -31,14 +31,13 @@ from foms.services.sales_commission.links import clear_snapshot_cache, load_link
 from foms.services.sales_commission.settings import (
     SETTINGS_KEY,
     FreelancerSettingsError,
-    load_settings,
-    save_freelancer,
 )
 from models import Notification, NotificationUserState, Order, OrderFreelancerLink, SystemSetting, User
 from tests.domains.test_as_drawing_round import _order as _as_order
 from tests.domains.test_as_drawing_round import _put, _sheet_png, _start, storage  # noqa: F401 - storage 는 fixture
 from tests.domains.test_drawing_collab_fixes import _login, _make_order, _make_user, _transferred_order
 from tests.support import drawing_deadline_seed as deadline
+from tests.support.freelancer_designate import designate as _designate
 
 MATCH = "가짜프리M"        # 프리랜서 설정의 맞출 이름 — 주문 담당 칸에 이 이름이 들어간다
 ACCOUNT = "가짜영업M"      # 같은 프리랜서의 계정 이름(맞출 이름과 다르다)
@@ -59,14 +58,6 @@ def _no_outside_send(monkeypatch):
     monkeypatch.setattr(as_drawing_notify, "enqueue_push_for_notification", no_push)
     monkeypatch.setattr(realtime_notifications, "emit_erp_notification_to_users", no_emit)
     monkeypatch.setattr(drawing_api, "emit_erp_notification_to_users", no_emit)
-
-
-def _designate(user_id: int, match: str, *, active: bool = True) -> None:
-    save_freelancer(db_session, user_id, {"match_name": match, "start_month": "2020-01", "tax_type": "NONE",
-                                          "active": active},
-                    base_version=load_settings(db_session)[0], actor_user_id=None)
-    db_session.commit()
-    clear_snapshot_cache(db_session)
 
 
 @pytest.fixture()

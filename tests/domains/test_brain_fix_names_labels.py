@@ -14,7 +14,7 @@ import re
 from types import SimpleNamespace
 
 import pytest
-from sqlalchemy import event, update
+from sqlalchemy import update
 
 from db import db_session
 from foms.persistence.brain.models import BrainObject
@@ -36,6 +36,7 @@ from foms.services.orders.erp_policy_constants import STAGE_LABELS
 from tests.support.brain_screen_support import TODAY
 from tests.support.brain_support import create, link, person
 from tests.support.client_helpers import client_for_user_id as _client
+from tests.support.sql_probe_helpers import count_statements as _statements
 
 #: 단위 칸은 값이 이미 사람 말(mm · 자 · 통 …)이라 이름표가 없다.
 SELF_NAMED = {"payload.unit", "payload.price_unit"}
@@ -140,21 +141,6 @@ def test_table_search_recheck_and_around_use_the_korean_name(labelled):
     db_session.execute(update(BrainObject).where(BrainObject.item_type == "term").values(stale_after=TODAY))
     names = {i["key"]: i["name"] for i in recheck_list(db_session, viewer, today=TODAY)["items"]}
     assert names["common/install-date"] == "시공일 확정 시점" and names["common/plain-term"] == "plain-term"
-
-
-def _statements(fn):
-    seen = []
-    engine = db_session.get_bind()
-
-    def count(*_args):
-        seen.append(1)
-
-    event.listen(engine, "before_cursor_execute", count)
-    try:
-        fn()
-    finally:
-        event.remove(engine, "before_cursor_execute", count)
-    return len(seen)
 
 
 def test_list_names_add_no_query_per_row(labelled):

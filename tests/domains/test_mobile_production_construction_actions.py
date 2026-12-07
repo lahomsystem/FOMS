@@ -11,33 +11,14 @@ import re
 from datetime import date
 from pathlib import Path
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.erp_mobile_order_display import stage_badge_label
 from foms.services.orders.erp_policy_constants import STAGE_LABELS
-from models import Order, ProductionRun, User
+from models import Order, ProductionRun
+from tests.support.user_factory import login_named_user as _make_user
 
 ROOT = Path(__file__).resolve().parents[2]
-
-
-def _make_user(client, username: str, team: str | None, role: str = "STAFF") -> User:
-    """주어진 팀·권한으로 사용자를 만들고 세션에 로그인시킨다."""
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=username,
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
 
 
 def _enable_v2(monkeypatch, user_id: int) -> None:

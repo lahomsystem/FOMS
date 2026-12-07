@@ -20,7 +20,6 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from sqlalchemy import text
 
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.geocode_delivery_handler import handle_geocode
@@ -32,6 +31,8 @@ from foms.services.sidefx_worker import (
 )
 from models import DomainSideEffectOutbox, Order
 from tests.postgres._helpers import pg_session as _session
+from tests.support.outbox_quiesce import quiesce_outbox as _quiesce
+from tests.support.geocode_stubs import install_fake_converter
 
 _ADDRESS = "서울시 강남구 테헤란로 1"
 
@@ -51,14 +52,7 @@ class _Converter:
 
 @pytest.fixture
 def converter(monkeypatch):
-    """공용 판정 함수가 만드는 실 변환기를 recording fake 로 교체한다."""
-    monkeypatch.setenv("KAKAO_REST_API_KEY", "test-key")
-    fake = _Converter()
-    monkeypatch.setattr(
-        "foms.services.common.address_converter.FOMSAddressConverter",
-        lambda *a, **kw: fake,
-    )
-    return fake
+    return install_fake_converter(monkeypatch, _Converter())
 
 
 @pytest.fixture
@@ -80,21 +74,6 @@ def _handler_registry():
     register_handler("GEOCODE", handle_geocode, replace=True)
     yield
     clear_handlers()
-
-
-def _quiesce(pg_engine) -> None:
-    """다른 테스트가 남긴 PENDING/PROCESSING/DEAD outbox 를 recent DONE 으로 중립화한다."""
-    now = now_utc_naive()
-    with pg_engine.begin() as conn:
-        conn.execute(
-            text(
-                "UPDATE domain_side_effect_outbox "
-                "SET status='DONE', completed_at=:now, dead_at=NULL, "
-                "    lease_owner_hash=NULL, lease_token=NULL, lease_expires_at=NULL "
-                "WHERE status IN ('PENDING','PROCESSING','DEAD')"
-            ),
-            {"now": now},
-        )
 
 
 def _make_order(session, *, address: str = _ADDRESS, **over) -> Order:

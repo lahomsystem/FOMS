@@ -24,23 +24,9 @@ from models import (
     NotificationEventType,
     NotificationRecipientSource,
     NotificationUserState,
-    User,
 )
 from tests.support.db_fixture import db  # noqa: F401
-
-
-def _mk_user(username, name, role="VIEWER", team=None, is_active=True):
-    user = User(
-        username=username,
-        password="x",
-        name=name,
-        team=team,
-        role=role,
-        is_active=is_active,
-    )
-    db_session.add(user)
-    db_session.flush()
-    return user
+from tests.support.notification_seed import mk_user as _mk_user
 
 
 def _mk_notification(**kwargs):

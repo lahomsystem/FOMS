@@ -28,6 +28,8 @@ import pytest
 
 from functools import partial
 from tests.support.session_login import login_admin_user
+from tests.support.dashboard_runtime_reset import reset_dashboard_cache_runtime as _reset_dashboard_cache_runtime  # noqa: F401
+from tests.support.text_slicers import extract_js_function as _extract_function
 
 ROOT = Path(__file__).resolve().parents[2]
 ATTACH_JS = ROOT / "static/js/orders/dashboard/erp-dashboard-attachments.js"
@@ -37,15 +39,6 @@ SHARED_JS = ROOT / "static/js/orders/erp-order-shared.js"
 MARKER = 'data-attachments-show-superseded="1"'
 _NODE = shutil.which("node")
 needs_node = pytest.mark.skipif(_NODE is None, reason="node 미설치")
-
-
-@pytest.fixture(autouse=True)
-def _reset_dashboard_cache_runtime():
-    from foms.services.common import dashboard_cache as dc
-
-    dc.reset_dashboard_cache_runtime_for_tests()
-    yield
-    dc.reset_dashboard_cache_runtime_for_tests()
 
 
 _login_admin = partial(login_admin_user, username="r4_scope_admin", name="R4 범위", password="x")
@@ -135,19 +128,6 @@ def test_preview_with_page_marker_asks_for_superseded_and_keeps_cache_clean():
     assert out["calls"] == ["/api/orders/7/attachments?include_superseded=1"]
     assert out["drawing"] == [2, 1]
     assert out["cache"] == [2]
-
-
-def _extract_function(src: str, name: str) -> str:
-    """``function <name>(`` 선언을 중괄호 짝으로 잘라 낸다(테스트 전용 소형 추출기)."""
-    start = src.index(f"function {name}(")
-    depth, i = 0, src.index("{", start)
-    while True:
-        ch = src[i]
-        depth += ch == "{"
-        depth -= ch == "}"
-        i += 1
-        if depth == 0:
-            return src[start:i]
 
 
 _VIEWER_HARNESS = r"""

@@ -16,7 +16,6 @@ import datetime
 import json
 import re
 import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -28,6 +27,7 @@ from models import Order
 from tests.support.brain_chat_support import FakeClient, chat_world, reply
 from tests.support.template_rendered_recorder import rendered as _rendered
 from tests.support.client_helpers import client_for_user_id as _client
+from tests.support.node_pure_call import node_eval
 
 ROOT = Path(__file__).resolve().parents[2]
 VIEW = ROOT / "static/js/brain/ds/ds-ask-view.js"
@@ -147,13 +147,7 @@ def test_switch_off_keeps_the_old_screens(app, ids):
 
 # ── 순수 함수(node) ──────────────────────────────────────────────────────
 def _node(expr: str, data: object = None):
-    """node 로 순수 함수를 부른다 — 값은 표준 입력으로(명령 줄 길이 상한을 넘지 않게)."""
-    script = (f"const v = require({json.dumps(str(VIEW))});"
-              "const data = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
-              f"process.stdout.write(JSON.stringify({expr}));")
-    out = subprocess.run(["node", "-e", script], input=json.dumps(data, ensure_ascii=False), capture_output=True,
-                         text=True, encoding="utf-8", timeout=60, check=True).stdout
-    return json.loads(out)
+    return node_eval(VIEW, expr, data)
 
 
 def _order():

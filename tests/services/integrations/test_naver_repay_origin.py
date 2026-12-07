@@ -38,6 +38,7 @@ from foms.services.integrations.naver_commerce.mapping import group_key_text
 from foms.services.integrations.naver_commerce.order_candidates import origin_facts
 from models import ExternalOrderLink, Order, User
 from tests.support.services_helpers import workbench_on  # noqa: F401
+from tests.support.text_slicers import origin_block as _origin_block
 
 TRIAGE_PATH = "/admin/naver-ingest/triage"
 
@@ -114,16 +115,6 @@ def _link(*, order_no: str, tel: str, amount: int, order_id: int,
     db_session.add(link)
     db_session.commit()
     return link
-
-
-def _origin_block(body: str) -> str:
-    """원 주문 줄만 잘라 낸다(다른 블록 문구와 안 섞이게)."""
-    needle = 'data-wb-origin='
-    at = body.find(needle)
-    assert at >= 0, "원 주문 줄이 렌더되지 않았다"
-    start = body.rfind("<div", 0, at)
-    end = body.find("<div class=\"wb-cmp-title\"", at)
-    return body[start:end if end > 0 else len(body)]
 
 
 def _body(client, *, link_id: int) -> str:

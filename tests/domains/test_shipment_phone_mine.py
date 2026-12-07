@@ -19,17 +19,16 @@ import re
 from types import SimpleNamespace
 
 import pytest
-from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
-from db import db_session, engine
-from foms.services.common import dashboard_cache as dc
+from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
 from foms.services.shipment.phone_rows import mine_pairs
 from foms.services.shipment.phone_scope import phone_scope, table_args, team_start
 from models import Order, OrderScheduleDate, SystemSetting, User
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
+from tests.support.sql_capture import statements as capture_statements
 
 URL = "/erp/shipment"
 SHELL = {"X-FOMS-ERP-SHELL": "1"}
@@ -121,18 +120,7 @@ def _get(client, url: str) -> str:
 
 
 def _statements(client, url: str) -> list[str]:
-    seen: list[str] = []
-
-    def _before(conn, cursor, statement, params, context, executemany):
-        seen.append(statement)
-
-    dc.reset_dashboard_cache_runtime_for_tests()
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        assert client.get(url, headers=SHELL).status_code == 200
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
-    return seen
+    return capture_statements(client, url, SHELL)
 
 
 def _section(body: str) -> str:

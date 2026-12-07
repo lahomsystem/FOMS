@@ -10,7 +10,6 @@
 import json
 import re
 import subprocess
-from datetime import date
 from pathlib import Path
 
 import pytest
@@ -18,8 +17,9 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.api.drawing import wizard as wizard_api
-from models import Order, User
+from models import User
 from tests.support.node_bin import node_path as _node
+from tests.support.drawing_memo_order import make_drawing_order_id as _order_id
 
 ROOT = Path(__file__).resolve().parents[2]
 MEMO = ROOT / "static/js/drawing/review-memo.js"
@@ -260,17 +260,6 @@ def _login(client):
         sess["user_id"] = user.id
         sess["username"] = user.username
         sess["role"] = user.role
-
-
-def _order_id():
-    order = Order(
-        received_date=date.today().strftime("%Y-%m-%d"), customer_name="시험", phone="010-0000-0000",
-        address="대구", product="붙박이장", status="DRAWING", is_erp_order=True,
-        structured_data={"parties": {"customer": {"name": "시험"}}, "items": [{"product_name": "몰딩 여닫이장"}]},
-    )
-    db_session.add(order)
-    db_session.commit()
-    return order.id
 
 
 def _state(review):

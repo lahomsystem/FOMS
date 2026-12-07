@@ -11,26 +11,11 @@
 
 from __future__ import annotations
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, User
+from models import Order
 from tests.support.session_login import login_user as _login
-
-
-def _make_user(*, role: str, team: str, username: str) -> User:
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=username,
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
-
+from tests.support.user_factory import make_named_user as _make_user
 
 
 def _team_quest(stage_code: str, teams: list[str], approved: list[str] | None = None) -> dict:

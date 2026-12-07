@@ -14,24 +14,14 @@ compensation** 만 허용하며, 각 compensation 은 만지는 key·효과가 �
 """
 from __future__ import annotations
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, OrderEvent, User
+from models import Order, OrderEvent
+from functools import partial
+from tests.support.user_factories import make_user_suffixed_id
 
 
-def _make_user(*, username: str, role: str = "STAFF", team: str = "DRAWING") -> int:
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username}-name",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user.id
+_make_user = partial(make_user_suffixed_id, team="DRAWING")
 
 
 def _login(client, uid: int, *, username: str, role: str) -> None:

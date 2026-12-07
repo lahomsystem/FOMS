@@ -17,11 +17,9 @@ PC [완료 처리]와 같은 요청)는 [<파트> 시작] 확인 창 안 실행 
 """
 from __future__ import annotations
 
-import copy
 from pathlib import Path
 
 import pytest
-from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from models import Order, User
@@ -42,6 +40,7 @@ from tests.support.production_part_claim_seed import (
     row,
     step,
 )
+from tests.support.order_seed_helpers import patch_structured_data as _set_sd
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production"
@@ -73,15 +72,6 @@ def _admin():
 def _check(client, order, j: int, part: str = "cut"):
     """화면이 보내는 몸 그대로 — 미정 칸 [<파트> 완료](action check · 본 상태 none · 본 내 몫 none)."""
     return mark(client, order, j, part, "check", "none", seen_me="none")
-
-
-def _set_sd(oid: int, **top) -> None:
-    order = db_session.get(Order, oid)
-    sd = copy.deepcopy(order.structured_data)
-    sd.update(top)
-    order.structured_data = sd
-    flag_modified(order, "structured_data")
-    db_session.commit()
 
 
 # --------------------------------------------------------------------------- #

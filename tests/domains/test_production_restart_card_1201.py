@@ -25,6 +25,7 @@ from tests.domains.test_production_flow_read import _capture  # noqa: F401
 from tests.support.drawing_fix_transfer_seed import key, make_order, quiet, send, sd_of, team  # noqa: F401  quiet · team = 준비물
 from tests.support.production_factory_seed import TABLET, set_cookies
 from tests.support.production_part_claim_seed import ONE, events, login, make_user, row
+from tests.support.web_page_helpers import tablet_page_html as _html
 
 HOME = "/erp/production/home"
 MINE = HOME + "?tab=mine"
@@ -60,14 +61,6 @@ def _ctx(client, who, url: str) -> dict:
         resp = client.get(url)
     assert resp.status_code == 200, resp.status_code
     return seen[0]
-
-
-def _html(client, who, url: str) -> str:
-    login(client, who)
-    set_cookies(client, TABLET)
-    resp = client.get(url)
-    assert resp.status_code == 200, resp.status_code
-    return resp.get_data(as_text=True)
 
 
 def _mine_cards(page: dict) -> list[dict]:

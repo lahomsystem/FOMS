@@ -48,6 +48,7 @@ from tests.services.integrations.test_naver_workbench_v3_followup import (
     _modal_of,
     _sibling,
 )
+from tests.support.naver_seed_helpers import mark_dispatched_at
 
 PANE_PATH = "/admin/naver-ingest/triage/pane"
 
@@ -80,20 +81,8 @@ def _naver_sent(link: ExternalOrderLink, send_date: str = NAVER_SENT_RAW) -> Ext
     return row
 
 
-def _mark_dispatched(link: ExternalOrderLink,
-                     stamp: str = "2026-08-25T05:03:00") -> None:
-    """워커가 남기는 **우리 쪽** 발송 표식을 써 넣는다(UTC naive isoformat).
-
-    Args:
-        link: 링크 행.
-        stamp: 우리 표식 시각(기본값은 KST 14:03 = 네이버 원문과 같은 순간).
-    """
-    row = db_session.get(ExternalOrderLink, int(link.id))
-    state = dict(row.triage_state or {})
-    state["fulfillment"] = dict(state.get("fulfillment") or {}, dispatched_at=stamp)
-    row.triage_state = state
-    flag_modified(row, "triage_state")
-    db_session.commit()
+def _mark_dispatched(link: ExternalOrderLink, stamp: str = "2026-08-25T05:03:00") -> None:
+    mark_dispatched_at(link, stamp)
 
 
 def _state(link_id: int) -> dict:
