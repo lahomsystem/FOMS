@@ -663,6 +663,18 @@
       "mode": "guard",
       "rule": "/api/erp/shipment-settings"
     },
+    "erp_shipment.api_orderer_logos_add": {
+      "mode": "guard",
+      "rule": "/api/erp/orderer-logos"
+    },
+    "erp_shipment.api_orderer_logos_delete": {
+      "mode": "guard",
+      "rule": "/api/erp/orderer-logos/<logo_id>"
+    },
+    "erp_shipment.api_orderer_logos_update": {
+      "mode": "guard",
+      "rule": "/api/erp/orderer-logos/<logo_id>"
+    },
     "erp_shipment.api_erp_shipment_update": {
       "mode": "guard",
       "rule": "/api/erp/shipment/update/<int:order_id>"

@@ -5,10 +5,10 @@
 """
 from __future__ import annotations
 
-from flask import Response, jsonify, request
+from flask import Response, jsonify, request, session
 
 from db import get_db
-from foms.api.shipment.settings import _reference_policy_decision, erp_shipment_bp, login_required
+from foms.api.shipment.settings import _reference_policy_decision, erp_shipment_bp, log_access, login_required
 from foms.services.shipment import orderer_logos as svc
 from foms.services.storage import get_storage
 
@@ -29,6 +29,12 @@ def _denied():
 
 def _ok(entries):
     return jsonify({"success": True, "data": {"items": svc.public_view(entries)}, "error": None})
+
+
+def _audit(message: str, action: str, logo_id: str | None, name: str | None = None) -> None:
+    """발주사 로고 바꾼 사람 · 대상을 남긴다(감사 기록)."""
+    log_access(message, session.get("user_id"), action=action,
+               target_type="orderer_logo", target_id=logo_id, detail={"name": name})
 
 
 def _name_and_file():
@@ -56,6 +62,7 @@ def api_orderer_logos_add():
     except svc.OrdererLogoError as exc:
         db.rollback()
         return _fail(str(exc), exc.status)
+    _audit(f"발주사 로고 추가: {name}", "ORDERER_LOGO_ADD", None, name)
     return _ok(svc.load_entries(db))
 
 
@@ -74,6 +81,7 @@ def api_orderer_logos_update(logo_id: str):
     except svc.OrdererLogoError as exc:
         db.rollback()
         return _fail(str(exc), exc.status)
+    _audit(f"발주사 로고 고침: {logo_id}", "ORDERER_LOGO_UPDATE", logo_id, name)
     return _ok(svc.load_entries(db))
 
 
@@ -89,6 +97,7 @@ def api_orderer_logos_delete(logo_id: str):
     except svc.OrdererLogoError as exc:
         db.rollback()
         return _fail(str(exc), exc.status)
+    _audit(f"발주사 로고 지움: {logo_id}", "ORDERER_LOGO_DELETE", logo_id)
     return _ok(svc.load_entries(db))
 
 
