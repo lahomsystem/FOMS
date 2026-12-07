@@ -143,7 +143,7 @@ def test_defaults_logo_lahom_only_else_haud():
 
 
 def test_defaults_logo_benissimo_when_orderer_name_contains_it():
-    """발주사(parties.orderer.name)에 '베니시모'가 있으면 benissimo.
+    """발주사(parties.orderer.name)에 등록 이름(기본 목록의 '베니시모')이 있으면 orderer:benissimo.
 
     지점 표기(베니시모 오산 · 베니시모 오산점)도 포함한다.
     담당자명에 '라홈'이 있어도 발주사가 베니시모면 베니시모 로고가 우선한다.
@@ -175,10 +175,10 @@ def test_defaults_logo_benissimo_when_orderer_name_contains_it():
         _user(),
     )
 
-    assert branch["logo"] == "benissimo"
-    assert store["logo"] == "benissimo"
-    assert exact["logo"] == "benissimo"
-    assert beats_lahom_manager["logo"] == "benissimo"
+    assert branch["logo"] == "orderer:benissimo"
+    assert store["logo"] == "orderer:benissimo"
+    assert exact["logo"] == "orderer:benissimo"
+    assert beats_lahom_manager["logo"] == "orderer:benissimo"
     assert lahom_orderer_keeps_manager_rule["logo"] == "haud"
 
 
@@ -397,7 +397,7 @@ def test_resolve_assignee_drew_en_blank_when_no_assignee(monkeypatch):
 
 
 def test_wizard_wires_benissimo_logo_asset():
-    """도면 마법사가 베니시모 로고 파일·선택 버튼·렌더 분기를 함께 가진다."""
+    """도면 마법사가 옛 베니시모 로고 파일·렌더 분기와 등록 발주사 버튼 자리를 함께 가진다."""
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[2]
@@ -406,6 +406,8 @@ def test_wizard_wires_benissimo_logo_asset():
 
     assert (root / "static/images/benissimo-logo.png").is_file()
     assert "/static/images/benissimo-logo.png" in js
-    assert "d.logo === 'benissimo' && base.logo !== 'lahom'" in js
-    assert 'data-logo="benissimo"' in html
-    assert "베니시모" in html
+    # 옛 저장값 'benissimo' 는 계속 그리고, 새 값은 등록 발주사 'orderer:<id>' 로 그린다(버튼은 서버 logo_options 로 동적).
+    assert "isOrdererLogo(d.logo) && isAutoLogoValue(base.logo)" in js
+    assert "/api/erp/orderer-logos/" in js
+    assert 'data-logo="benissimo"' not in html
+    assert 'id="dws-logo-popup-orderers"' in html

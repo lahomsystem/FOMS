@@ -820,6 +820,21 @@
       "policy_id": "SHIPMENT_REFERENCE",
       "rule": "/api/erp/shipment-settings"
     },
+    "erp_shipment.api_orderer_logos_add": {
+      "mode": "guard",
+      "policy_id": "SHIPMENT_REFERENCE",
+      "rule": "/api/erp/orderer-logos"
+    },
+    "erp_shipment.api_orderer_logos_delete": {
+      "mode": "guard",
+      "policy_id": "SHIPMENT_REFERENCE",
+      "rule": "/api/erp/orderer-logos/<logo_id>"
+    },
+    "erp_shipment.api_orderer_logos_update": {
+      "mode": "guard",
+      "policy_id": "SHIPMENT_REFERENCE",
+      "rule": "/api/erp/orderer-logos/<logo_id>"
+    },
     "erp_shipment.api_erp_shipment_update": {
       "mode": "guard",
       "policy_id": "SHIPMENT_ASSIGN",

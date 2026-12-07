@@ -1,0 +1,22 @@
+{# 출고 설정 '발주사 로고' 탭 — 줄 그리기 · 등록 · 바꾸기 · 지우기는 static/js/shipment/orderer-logos.js, 서버 foms/api/shipment/orderer_logos.py #}
+<div class="row">
+  <div class="col-12 col-lg-8 mb-4">
+    <div class="card shadow-sm" id="orderer-logos-root" data-can-edit="{{ 1 if can_edit_erp else 0 }}">
+      <div class="card-header bg-white fw-bold"><i class="fas fa-image me-2"></i>발주사 로고</div>
+      <div class="card-body">
+        <p class="text-muted small mb-2">주문의 발주사 칸이나 영업 담당자 이름에 이 이름이 들어 있으면 도면에 이 로고가 들어갑니다.</p>
+        <ul class="list-group list-group-flush mb-2" data-ol-list></ul>
+        {% if can_edit_erp %}
+        <form class="d-flex gap-2 align-items-center flex-wrap orderer-logo-add" data-ol-add>
+          <input type="text" name="name" class="form-control form-control-sm orderer-logo-name" maxlength="40" placeholder="발주사 이름" aria-label="새 발주사 이름" required>
+          <input type="file" name="file" class="form-control form-control-sm orderer-logo-file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" aria-label="로고 그림" required>
+          <button type="submit" class="btn btn-sm btn-outline-success"><i class="fas fa-plus me-1"></i>추가</button>
+        </form>
+        {% endif %}
+        <div class="small mt-2 text-muted" data-ol-status role="status"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-orderer-logos.css') }}?v=20261207a">
+<script src="{{ url_for('static', filename='js/shipment/orderer-logos.js') }}?v=20261207a" defer></script>

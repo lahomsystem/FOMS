@@ -57,7 +57,7 @@ def test_popover_markup_sits_with_save_buttons_and_has_no_inline_style():
 
 
 def test_save_send_script_loads_after_wizard_core():
-    assert TPL.index("js/drawing/wizard.js') }}?v=20261129a") < TPL.index("js/drawing/save-send.js') }}?v=20261125b")
+    assert TPL.index("js/drawing/wizard.js') }}?v=20261207a") < TPL.index("js/drawing/save-send.js') }}?v=20261125b")
     # 생산·시공 단계 보내기 전 확인 창(drawing-fix-send.js)은 저장 창보다 먼저 읽힌다(defer 차례).
     assert TPL.index("js/drawing/drawing-fix-send.js") < TPL.index("js/drawing/save-send.js")
 
