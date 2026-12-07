@@ -24,6 +24,7 @@ import pytest
 from db import db_session
 from foms.services.files import list_thumb as lt
 from models import Order, OrderAttachment, User
+from tests.support.client_helpers import client_for_user_or_anon as _client
 
 ROOT = Path(__file__).resolve().parents[2]
 _counter = itertools.count(1)
@@ -51,14 +52,6 @@ def _order() -> Order:
     db_session.add(order)
     db_session.commit()
     return order
-
-
-def _client(app, user: User | None):
-    client = app.test_client()
-    if user is not None:
-        with client.session_transaction() as sess:
-            sess["user_id"] = user.id
-    return client
 
 
 # ----------------------------------------------------------------------- 화면: AS 태블릿 대조 격자

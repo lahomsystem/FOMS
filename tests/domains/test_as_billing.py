@@ -5,32 +5,16 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, User
+from models import Order
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def _login_as_admin(client, username="as-billing-admin"):
-    user = User(
-        username=username,
-        password=generate_password_hash("admin"),
-        role="ADMIN",
-        team="CS",
-        name="AS Billing Admin",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-
-    return user
+_login_as_admin = partial(login_admin_user, username="as-billing-admin", name="AS Billing Admin")
 
 
 def _create_as_order(*, status="AS_RECEIVED", shipment_extra=None, customer_name="AS 빌링 고객"):

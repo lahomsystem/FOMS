@@ -19,38 +19,17 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.common import dashboard_cache as dc
 from foms.services.drawing_workbench_read_model import fetch_drawing_seed_order_ids
 from models import Order, User
+from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache_runtime  # noqa: F401 — autouse fixture
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 _OLD = datetime.datetime(2026, 1, 5, 9, 0, 0)
 _NEW = datetime.datetime(2026, 8, 20, 9, 0, 0)
 
 
-@pytest.fixture(autouse=True)
-def _reset_cache_runtime(monkeypatch):
-    monkeypatch.delenv("REDIS_URL", raising=False)
-    dc.reset_dashboard_cache_runtime_for_tests()
-    yield
-    dc.reset_dashboard_cache_runtime_for_tests()
-
-
-def _login_admin(client) -> User:
-    user = User(
-        username="drawing_seed_admin",
-        password=generate_password_hash("x"),
-        role="ADMIN",
-        team="DRAWING",
-        name="도면담당",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
+_login_admin = partial(login_admin_user, username="drawing_seed_admin", name="도면담당", team="DRAWING", password="x")
 
 
 def _seed_order(

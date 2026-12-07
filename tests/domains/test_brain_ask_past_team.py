@@ -26,6 +26,7 @@ from foms.services.graft_flags import FLAGS
 from models import Notification, User
 from tests.support.brain_chat_support import FakeClient, chat_on, chat_world, reply
 from tests.support.brain_support import person
+from tests.support.client_helpers import client_for_user_id as _client
 
 ROOT = Path(__file__).resolve().parents[2]
 PHONE = "010" + "5550" + "1234"  # 합성 휴대폰(실행 때 만든다)
@@ -47,13 +48,6 @@ def ids(app, monkeypatch):
 def _brain_ui(monkeypatch):
     monkeypatch.setenv(f"{FLAGS['brain_ui']}_ENABLED", "1")
     monkeypatch.setenv(f"{FLAGS['brain_ui']}_COHORT", "all")
-
-
-def _client(app, user_id):
-    client = app.test_client()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user_id
-    return client
 
 
 def _unknown(team="DRAWING"):

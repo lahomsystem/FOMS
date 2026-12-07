@@ -7,10 +7,11 @@ from pathlib import Path
 import pytest
 from werkzeug.security import generate_password_hash
 
-from db import db_session
 from foms.services import feature_flags
 from foms.services.context_processors import inject_foms_flags, inject_status_list
 from models import User
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -23,22 +24,7 @@ ERP_V2_PATHS = (
 )
 
 
-def _login_admin(client) -> User:
-    user = User(
-        username="p0_01_cohort_admin",
-        password=generate_password_hash("admin"),
-        role="ADMIN",
-        team="CS",
-        name="P0-01 Cohort Admin",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
+_login_admin = partial(login_admin_user, username="p0_01_cohort_admin", name="P0-01 Cohort Admin")
 
 
 def test_shell_bridge_css_imported_and_tablet_band_rules() -> None:

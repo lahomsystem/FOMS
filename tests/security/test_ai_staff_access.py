@@ -20,6 +20,7 @@ from foms.services.ai_staff.views import staff_viewer
 from foms.services.graft_flags import FLAGS
 from models import PartnerOrg, SecurityLog, SystemSetting, User
 from tests.support.brain_screen_support import people
+from tests.support.client_helpers import client_for_user_id_or_anon as _client
 
 BASE = "/api/ai-staff"
 READS = (BASE, f"{BASE}/cs", f"{BASE}/ops")
@@ -42,14 +43,6 @@ def who(app, monkeypatch):
     db_session.commit()
     users["partner"] = partner
     return {name: user.id for name, user in users.items()}
-
-
-def _client(app, user_id):
-    client = app.test_client()
-    if user_id is not None:
-        with client.session_transaction() as sess:
-            sess["user_id"] = user_id
-    return client
 
 
 @pytest.mark.parametrize("name", ["admin", "cs_mgr", "dr_mgr", "pr_mgr"])

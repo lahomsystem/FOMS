@@ -9,11 +9,11 @@
 
 import json
 import re
-import shutil
 import subprocess
 from pathlib import Path
 
 from foms.api.drawing import wizard as wizard_api
+from tests.support.node_bin import node_path as _node
 
 ROOT = Path(__file__).resolve().parents[2]
 BADGES_JS = ROOT / "static/js/drawing/part-badges.js"
@@ -23,12 +23,6 @@ PAIR_JS = ROOT / "static/js/drawing/part-pair.js"
 WIZARD_JS = ROOT / "static/js/drawing/wizard.js"
 TEMPLATE = ROOT / "templates/drawing/wizard.html"
 CSS = ROOT / "static/css/contexts/drawing/wizard.css"
-
-
-def _node():
-    node = shutil.which("node")
-    assert node, "node must be on PATH for JS checks"
-    return node
 
 
 def test_part_badges_node_check_and_size():

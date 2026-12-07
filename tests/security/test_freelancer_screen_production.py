@@ -25,7 +25,8 @@ from foms.services.auth.freelancer_scope import FREELANCER_DENIED_MSG, FREELANCE
 from foms.services.datetime_kst import get_today_kst
 from foms.services.sales_commission.settings import load_settings, save_freelancer
 from models import Order
-from tests.domains.test_auth_finance import _login, _make_user
+from tests.domains.test_auth_finance import _make_user
+from tests.support.client_helpers import client_logged_in as _client
 
 MATCH = "가짜생산프리"        # 프리랜서 설정의 맞출 이름(주문 담당 칸과 같으면 연결)
 USER_NAME = "가짜생산영업"    # 프리랜서 계정 표시 이름 — 이 이름이 담당인 주문은 남의 주문이다
@@ -78,12 +79,6 @@ def world(app):
     own = _order(OWN, manager=MATCH)            # 저장 훅이 MANAGER_PRIMARY 연결
     other = _order(OTHER)
     return SimpleNamespace(fl=fl, staff=staff, own_id=own.id, other_id=other.id)
-
-
-def _client(app, user):
-    client = app.test_client()
-    _login(client, user)
-    return client
 
 
 def _get(app, user, path: str, *, status: int = 200) -> str:

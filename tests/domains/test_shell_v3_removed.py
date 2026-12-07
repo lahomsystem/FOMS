@@ -19,10 +19,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from werkzeug.security import generate_password_hash
 
-from db import db_session
-from models import User
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -62,23 +61,8 @@ DOMAIN_V2_SURFACES = [
 ]
 
 
-def _login_admin(client, username: str) -> User:
-    """ADMIN(team=CS) 사용자를 만들고 로그인 세션을 심는다."""
-    user = User(
-        username=username,
-        password=generate_password_hash("admin"),
-        role="ADMIN",
-        team="CS",
-        name="셸 회귀 관리자",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
+# ADMIN(team=CS) 사용자를 만들고 로그인 세션을 심는다.
+_login_admin = partial(login_admin_user, name="셸 회귀 관리자")
 
 
 def _enable_old_v3_conditions(client, monkeypatch, user_id: int) -> None:

@@ -25,10 +25,9 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from werkzeug.security import generate_password_hash
 
-from db import db_session
-from models import User
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 ROOT = Path(__file__).resolve().parents[2]
 ATTACH_JS = ROOT / "static/js/orders/dashboard/erp-dashboard-attachments.js"
@@ -49,15 +48,7 @@ def _reset_dashboard_cache_runtime():
     dc.reset_dashboard_cache_runtime_for_tests()
 
 
-def _login_admin(client) -> None:
-    user = User(username="r4_scope_admin", password=generate_password_hash("x"), role="ADMIN",
-                team="CS", name="R4 범위", is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
+_login_admin = partial(login_admin_user, username="r4_scope_admin", name="R4 범위", password="x")
 
 
 def _page(client, path: str) -> str:

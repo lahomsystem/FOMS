@@ -17,9 +17,9 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.common import dashboard_cache as dc
 from foms.services.datetime_kst import get_today_kst
 from models import Order, ProductionRun, User
+from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL = {"X-FOMS-ERP-SHELL": "1"}
@@ -27,14 +27,6 @@ _seq = itertools.count(1)
 
 REMAIN_ATTR = "data-remaining-construction"
 SPLIT_ATTR = "data-production-split-note"
-
-
-@pytest.fixture(autouse=True)
-def _reset_cache(monkeypatch):
-    monkeypatch.delenv("REDIS_URL", raising=False)
-    dc.reset_dashboard_cache_runtime_for_tests()
-    yield
-    dc.reset_dashboard_cache_runtime_for_tests()
 
 
 def _day(offset: int) -> datetime.date:

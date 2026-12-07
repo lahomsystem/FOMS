@@ -8,9 +8,9 @@ pixelRatio 를 devicePixelRatio × 배율(0.25 단위로 올림, 한도 3, 100% 
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 from pathlib import Path
+from tests.support.node_bin import node_path as _node
 
 ROOT = Path(__file__).resolve().parents[2]
 JS_DIR = ROOT / "static/js/drawing"
@@ -47,12 +47,6 @@ out.target = [[1.1, 1], [0.5, 2], [1, 3.5], [2, 3.5], [1.5, 1.25], [null, null],
 out.consts = [Z.CAP, Z.WAIT];
 process.stdout.write(JSON.stringify(out));
 """
-
-
-def _node() -> str:
-    node = shutil.which("node")
-    assert node, "node must be on PATH for JS checks"
-    return node
 
 
 def _run() -> dict:

@@ -26,6 +26,7 @@ from foms.services.brain.schemas import TYPE_SCHEMAS, schema_problems
 from tests.domains.test_brain_fix_inbox_js import HARNESS, NODE, ROOT
 from tests.support.brain_review_support import DOC, review_world
 from tests.support.brain_support import create
+from tests.support.client_helpers import client_for_user_id as _client
 
 JS = ROOT / "static/js/brain"
 CARD_SCRIPTS = [str(JS / n) for n in ("brain-view.js", "brain-dom.js", "brain-review-view.js", "brain-item-actions.js")]
@@ -41,13 +42,6 @@ CARD_TAG = re.compile(r'<div class="[^"]*\bbrain-card\b[^"]*"([^>]*\sdata-brain-
 ATTR = re.compile(r'([\w-]+)(?:="([^"]*)")?')
 # 화면 글에 남으면 안 되는 것 — 칸 코드(뱀 꼴 · 실음 칸 자리 · 값 칸 이름) · 결정 번호 · 반말 끝 · '항목'
 CODE = re.compile(r"[a-z]+_[a-z_]+|payload|\b(?:name|text|key|reason|after|valid|status)\b|\(D\d|항목")
-
-
-def _client(app, user_id):
-    client = app.test_client()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user_id
-    return client
 
 
 def _node_view(expr: str, data: object):

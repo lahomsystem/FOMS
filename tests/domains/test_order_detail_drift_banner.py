@@ -16,10 +16,11 @@ import re
 from datetime import date
 from pathlib import Path
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, User
+from models import Order
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 _ROOT = Path(__file__).resolve().parents[2]
 _TODAY = date.today().strftime("%Y-%m-%d")
@@ -30,20 +31,8 @@ _BANNER_ASSETS = (
 )
 
 
-def _login_as_admin(client, username: str = "drift-banner-admin") -> None:
-    """관리자 로그인 — /edit/<id> 는 ADMIN/MANAGER/STAFF 만 접근한다."""
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role="ADMIN",
-        team="CS",
-        name="드리프트 배너 관리자",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
+# 관리자 로그인 — /edit/<id> 는 ADMIN/MANAGER/STAFF 만 접근한다.
+_login_as_admin = partial(login_admin_user, username="drift-banner-admin", name="드리프트 배너 관리자", password="pw")
 
 
 def _create_ref_order(*, construction_date: str, customer_name: str = "노현정") -> int:

@@ -1,26 +1,12 @@
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import ChannelDeliveryLog, Order, User
+from models import ChannelDeliveryLog, Order
 import foms.services.channel_policy as channel_policy
+from functools import partial
+from tests.support.session_login import login_admin_form
 
 
-def _login_admin(client, username="channel-admin", password="admin"):
-    user = User(
-        username=username,
-        password=generate_password_hash(password),
-        role="ADMIN",
-        name="Channel Admin",
-    )
-    db_session.add(user)
-    db_session.commit()
-    response = client.post(
-        "/login",
-        data={"username": username, "password": password},
-        follow_redirects=False,
-    )
-    assert response.status_code == 302
-    return user
+_login_admin = partial(login_admin_form, username="channel-admin", name="Channel Admin")
 
 
 def test_build_message_template_renders_manual_push_and_mobile_detail_link(monkeypatch):

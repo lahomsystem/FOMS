@@ -1,31 +1,13 @@
 from pathlib import Path
 
-from werkzeug.security import generate_password_hash
 
-from db import db_session
-from models import User
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def _login_erp_admin(client):
-    user = User(
-        username="notification_badge_admin",
-        password=generate_password_hash("admin"),
-        role="ADMIN",
-        team="CS",
-        name="Notification Badge Admin",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-
-    return user
+_login_erp_admin = partial(login_admin_user, username="notification_badge_admin", name="Notification Badge Admin")
 
 
 def test_erp_pages_use_single_notification_badge_fetch(client):

@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import patch
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.as_dashboard_display import (
@@ -13,27 +12,12 @@ from foms.services.as_dashboard_display import (
     as_thumb_enabled,
     batch_resolve_as_thumbnail_urls,
 )
-from models import Order, OrderAttachment, User
+from models import Order, OrderAttachment
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 
-def _login_as_admin(client):
-    user = User(
-        username="erp_as_mobile_admin",
-        password=generate_password_hash("admin"),
-        role="ADMIN",
-        team="CS",
-        name="ERP AS Mobile Admin",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-
-    return user
+_login_as_admin = partial(login_admin_user, username="erp_as_mobile_admin", name="ERP AS Mobile Admin")
 
 
 def _create_as_order(**kwargs):

@@ -18,7 +18,6 @@ import itertools
 import re
 from pathlib import Path
 
-import pytest
 from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
@@ -28,6 +27,7 @@ from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
 from foms.services.shipment.phone_rows import time_sort_key, time_tone
 from models import Order, OrderScheduleDate, SystemSetting, User
+from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
 
 ROOT = Path(__file__).resolve().parents[2]
 URL = "/erp/shipment"
@@ -40,14 +40,6 @@ SETTINGS = {
     "separate_installers": [{"name": "가짜부산지사", "kind": "partner"}, {"name": "가짜행거외주", "kind": "outsource"}],
 }
 _LAZY_COLUMN = re.compile(r"SELECT orders\.(\w+) AS \w+\s+FROM orders\s+WHERE orders\.id = ")
-
-
-@pytest.fixture(autouse=True)
-def _reset_cache(monkeypatch):
-    monkeypatch.delenv("REDIS_URL", raising=False)
-    dc.reset_dashboard_cache_runtime_for_tests()
-    yield
-    dc.reset_dashboard_cache_runtime_for_tests()
 
 
 def _d(n: int = 0) -> str:

@@ -9,28 +9,17 @@ structured_data에 직접 심는다(§3.1 스키마 고정). 렌더 경로(`appl
 """
 from datetime import date
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, User
+from models import Order
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 _TODAY = date.today().strftime("%Y-%m-%d")
 
 
-def _login_as_admin(client, username: str = "drift-render-admin") -> None:
-    """관리자 로그인 — AS 대시보드는 로그인 사용자 전원에게 보인다(쓰기 아님)."""
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role="ADMIN",
-        team="CS",
-        name="드리프트 렌더 관리자",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
+# 관리자 로그인 — AS 대시보드는 로그인 사용자 전원에게 보인다(쓰기 아님).
+_login_as_admin = partial(login_admin_user, username="drift-render-admin", name="드리프트 렌더 관리자", password="pw")
 
 
 def _create_ref_order(

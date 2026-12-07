@@ -17,11 +17,12 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, User
+from models import Order
 from tests.support.asset_urls import asset_url_call, hashed_asset_ref
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = "static/js/orders/erp-send-trace.js"
@@ -71,22 +72,7 @@ def test_assets_loaded_once_and_old_push_trace_removed() -> None:
     assert not (ROOT / "static/css/orders/erp-channel-push-trace.css").exists()
 
 
-def _login_admin(client, username: str) -> User:
-    user = User(
-        username=username,
-        password=generate_password_hash("admin"),
-        role="ADMIN",
-        team="CS",
-        name="Send Trace Admin",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
+_login_admin = partial(login_admin_user, name="Send Trace Admin")
 
 
 def test_edit_page_renders_send_trace_on_both_surfaces(client, monkeypatch: pytest.MonkeyPatch) -> None:

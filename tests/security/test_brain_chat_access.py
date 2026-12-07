@@ -21,17 +21,10 @@ from foms.services.brain.chat_settings import read_chat_settings
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, load_policy_manifest
 from foms.services.request_write_guard import _CSRF_SALT, _CSRF_SESSION_KEY
 from tests.support.brain_chat_support import FakeClient, chat_on, chat_world, reply
+from tests.support.client_helpers import client_for_user_id_or_anon as _client
 
 WRITES = {"brain_chat_api.brain_chat_ask": "BRAIN_ASK", "brain_chat_api.brain_chat_feedback": "BRAIN_ASK",
           "brain_chat_api.brain_chat_ask_team": "BRAIN_ASK", "brain_chat_api.brain_chat_settings_save": "ADMIN_OPS"}
-
-
-def _client(app, user_id):
-    client = app.test_client()
-    if user_id is not None:
-        with client.session_transaction() as sess:
-            sess["user_id"] = user_id
-    return client
 
 
 @pytest.fixture

@@ -11,31 +11,17 @@ from __future__ import annotations
 import datetime
 from types import SimpleNamespace
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.order_timeline_v3 import STAGE_SEQUENCE, build_order_timeline
-from models import Order, OrderEvent, User
+from models import Order, OrderEvent
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 _BASE = datetime.datetime(2026, 6, 1, 9, 0, 0)
 
 
-def _login_admin(client) -> User:
-    user = User(
-        username="c5_timeline_admin",
-        password=generate_password_hash("admin"),
-        role="ADMIN",
-        team="CS",
-        name="C5 Timeline Admin",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
+_login_admin = partial(login_admin_user, username="c5_timeline_admin", name="C5 Timeline Admin")
 
 
 def _seed_order(stage: str = "CONSTRUCTION", *, is_erp: bool = True) -> int:

@@ -10,10 +10,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from werkzeug.security import generate_password_hash
 
-from db import db_session
-from models import User
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -100,22 +99,7 @@ def test_b7_wave1_writes_use_wrapper() -> None:
     assert "writeFetch('/api/orders/" in call_log
 
 
-def _login_admin(client) -> User:
-    user = User(
-        username="b7_sync_admin",
-        password=generate_password_hash("admin"),
-        role="ADMIN",
-        team="CS",
-        name="B7 Sync Admin",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
+_login_admin = partial(login_admin_user, username="b7_sync_admin", name="B7 Sync Admin")
 
 
 def test_b7_dashboard_renders_sync_badge_and_write_js(

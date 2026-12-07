@@ -9,6 +9,7 @@ import pytest
 import foms.api.partner as partner_api
 from db import db_session
 from models import Order, PartnerOrg, User
+from tests.support.client_helpers import client_for_user_or_anon as _client
 
 _counter = itertools.count(1)
 
@@ -20,14 +21,6 @@ def _user(*, role="STAFF", team="CS", org=None, name=None, is_active=True, conta
     db_session.add(user)
     db_session.commit()
     return user
-
-
-def _client(app, user: User | None):
-    client = app.test_client()
-    if user is not None:
-        with client.session_transaction() as sess:
-            sess["user_id"] = user.id
-    return client
 
 
 @pytest.fixture

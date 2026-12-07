@@ -18,42 +18,19 @@ from __future__ import annotations
 import pathlib
 import re
 
-import pytest
-from werkzeug.security import generate_password_hash
 
-from db import db_session
 from foms.services.common import dashboard_cache as dc
 from foms.web.orders import dashboard as orders_dashboard
-from models import User
+from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache_runtime  # noqa: F401 — autouse fixture
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 READ_MODEL = ROOT / "foms" / "services" / "orders" / "dashboard_read_model.py"
 VIEW = ROOT / "foms" / "web" / "orders" / "dashboard.py"
 
 
-@pytest.fixture(autouse=True)
-def _reset_cache_runtime(monkeypatch):
-    monkeypatch.delenv("REDIS_URL", raising=False)
-    dc.reset_dashboard_cache_runtime_for_tests()
-    yield
-    dc.reset_dashboard_cache_runtime_for_tests()
-
-
-def _login_admin(client) -> None:
-    user = User(
-        username="summary_key_admin",
-        password=generate_password_hash("x"),
-        role="ADMIN",
-        team="SALES",
-        name="summary_key_admin",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
+_login_admin = partial(login_admin_user, username="summary_key_admin", name="summary_key_admin", team="SALES", password="x")
 
 
 def _summary_key(client, monkeypatch, query: str) -> str:

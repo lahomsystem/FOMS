@@ -6,26 +6,11 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, User
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 
-def _login_as_admin(client, username="as-date-admin"):
-    user = User(
-        username=username,
-        password=generate_password_hash("admin"),
-        role="ADMIN",
-        team="CS",
-        name="AS Date Admin",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-
-    return user
+_login_as_admin = partial(login_admin_user, username="as-date-admin", name="AS Date Admin")
 
 
 def _login_as_construction(client, username="as-register-construction"):

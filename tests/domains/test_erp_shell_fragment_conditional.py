@@ -16,10 +16,11 @@ These tests fix:
 from __future__ import annotations
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, User
+from models import Order
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 
 @pytest.fixture(autouse=True)
@@ -31,22 +32,7 @@ def _reset_dashboard_cache_runtime():
     dc.reset_dashboard_cache_runtime_for_tests()
 
 
-def _login_erp_admin(client):
-    user = User(
-        username="wave41_cond_admin",
-        password=generate_password_hash("admin"),
-        role="ADMIN",
-        team="CS",
-        name="Wave41 Admin",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
+_login_erp_admin = partial(login_admin_user, username="wave41_cond_admin", name="Wave41 Admin")
 
 
 def _fragment(client, path="/erp/dashboard", extra_headers=None):

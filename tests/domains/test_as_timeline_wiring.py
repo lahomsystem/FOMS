@@ -19,6 +19,8 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, User
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 _ROOT = Path(__file__).resolve().parents[2]
 
@@ -62,22 +64,7 @@ def _entry_chunks(body: str) -> dict[str, str]:
     return chunks
 
 
-def _login_as_admin(client, username="as_timeline_wiring_admin"):
-    user = User(
-        username=username,
-        password=generate_password_hash("admin"),
-        role="ADMIN",
-        team="CS",
-        name="AS Timeline Wiring Admin",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
+_login_as_admin = partial(login_admin_user, username="as_timeline_wiring_admin", name="AS Timeline Wiring Admin")
 
 
 def _create_as_order(name, *, shipment_extra=None, notes=None):

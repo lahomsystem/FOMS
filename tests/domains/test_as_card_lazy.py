@@ -15,30 +15,16 @@ from __future__ import annotations
 from datetime import date
 from pathlib import Path
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, User
+from models import Order
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 _ROOT = Path(__file__).resolve().parents[2]
 
 
-def _login_as_admin(client, username="as_card_lazy_admin"):
-    user = User(
-        username=username,
-        password=generate_password_hash("admin"),
-        role="ADMIN",
-        team="CS",
-        name="AS Card Lazy Admin",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
+_login_as_admin = partial(login_admin_user, username="as_card_lazy_admin", name="AS Card Lazy Admin")
 
 
 def _create_order(name, *, status="AS_RECEIVED"):

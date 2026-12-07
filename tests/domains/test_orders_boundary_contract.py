@@ -1,32 +1,16 @@
 """Focused contract freezes for the legacy orders blueprint boundary."""
 
-from werkzeug.security import generate_password_hash
 
 import foms.api.orders as orders_api
 from db import db_session
 from foms.api.orders import field_update as field_update_module
-from models import Order, User
+from models import Order
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 
-def _login_as_admin(client, username: str) -> User:
-    """Create an admin user and attach it to the test client session."""
-    user = User(
-        username=username,
-        password=generate_password_hash("admin"),
-        role="ADMIN",
-        team="CS",
-        name="Orders Contract Admin",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-
-    return user
+# Create an admin user and attach it to the test client session.
+_login_as_admin = partial(login_admin_user, name="Orders Contract Admin")
 
 
 def _create_order(**overrides) -> Order:

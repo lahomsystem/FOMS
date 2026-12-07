@@ -29,7 +29,8 @@ from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_display import _ensure_dict
 from foms.services.sales_commission.settings import load_settings, save_freelancer
 from models import Order, OrderFreelancerLink, OrderScheduleDate, User
-from tests.domains.test_auth_finance import _login, _make_user
+from tests.domains.test_auth_finance import _make_user
+from tests.support.client_helpers import client_logged_in as _client
 
 _seq = itertools.count(1)
 PHONE = "02-0000-0000"
@@ -159,12 +160,6 @@ def world(app):
         own_ref=own_ref, other_ref=other_ref, own_meas=own_meas, other_meas=other_meas,
     )
     return SimpleNamespace(fl=fl, staff=staff, ids=ids)
-
-
-def _client(app, user):
-    client = app.test_client()
-    _login(client, user)
-    return client
 
 
 def _get(app, user, path: str, *, status: int = 200) -> str:

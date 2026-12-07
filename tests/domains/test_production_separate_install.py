@@ -19,17 +19,16 @@ import datetime
 import itertools
 import re
 
-import pytest
 from sqlalchemy import event
 from werkzeug.security import generate_password_hash
 
 from db import db_session, engine
-from foms.services.common import dashboard_cache as dc
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
 from foms.services.production import floor_alarm_timed
 from foms.services.production.separate_rows import is_outsource_order, stored_sep_map
 from models import Order, OrderScheduleDate, ProductionRun, SystemSetting, User
+from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
 
 HOME = "/erp/production/home"
 SHIP = "/erp/shipment"
@@ -41,14 +40,6 @@ SETTINGS = {
     "separate_installers": [{"name": "가짜부산지사", "kind": "partner"}, {"name": "가짜행거외주", "kind": "outsource"}],
 }
 KB = '<span class="fph-kb" data-sep-kind="{}">{}</span>'
-
-
-@pytest.fixture(autouse=True)
-def _reset_cache(monkeypatch):
-    monkeypatch.delenv("REDIS_URL", raising=False)
-    dc.reset_dashboard_cache_runtime_for_tests()
-    yield
-    dc.reset_dashboard_cache_runtime_for_tests()
 
 
 def _d(n: int = 0) -> str:

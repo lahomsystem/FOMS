@@ -28,6 +28,7 @@ from foms.services.brain.store import current_object
 from models import SecurityLog
 from tests.support.brain_review_support import DOC, review_world
 from tests.support.brain_support import NOW, REASON, agent_judge, create, link, values
+from tests.support.client_helpers import client_for_user_id as _client
 
 LATER = NOW + datetime.timedelta(minutes=5)
 SOON = LATER + datetime.timedelta(minutes=1)
@@ -212,11 +213,6 @@ def test_calculator_source_and_money_shapes(world):
 
 
 # ── API: 한 트랜잭션 · 권한 ───────────────────────────────────────────────
-def _client(app, user_id):
-    client = app.test_client()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user_id
-    return client
 
 
 def test_api_saves_in_one_call_and_hides_the_card_from_everyone_else(app, world):

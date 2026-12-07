@@ -5,6 +5,8 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import ChannelDeliveryLog, Order, OrderScheduleDate, User
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 
 def _shipment_dashboard_surface():
@@ -21,24 +23,7 @@ def _shipment_dashboard_surface():
     )
 
 
-def _login_erp_admin(client):
-    user = User(
-        username="erp_mobile_layout_admin",
-        password=generate_password_hash("admin"),
-        role="ADMIN",
-        team="CS",
-        name="ERP Mobile Layout Admin",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-
-    return user
+_login_erp_admin = partial(login_admin_user, username="erp_mobile_layout_admin", name="ERP Mobile Layout Admin")
 
 
 def test_erp_pages_mark_body_for_mobile_layout_shell(client, monkeypatch):

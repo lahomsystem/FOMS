@@ -12,7 +12,6 @@ import datetime
 import itertools
 import re
 
-import pytest
 from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import generate_password_hash
 
@@ -23,6 +22,7 @@ from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
 from foms.services.shipment.writer import ALLOWED_SETTINGS_KEYS, apply_shipment_settings
 from models import Order, OrderScheduleDate, SystemSetting, User
+from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
 
 _seq = itertools.count(1)
 UID_OUR = "00000000-0000-4000-8000-0000000000a1"
@@ -31,14 +31,6 @@ SETTINGS = {
     "construction_workers": [{"name": "가짜우리A", "capacity": 20, "off_dates": []}],
     "separate_installers": [{"name": "가짜행거외주", "kind": "outsource"}],
 }
-
-
-@pytest.fixture(autouse=True)
-def _reset_cache(monkeypatch):
-    monkeypatch.delenv("REDIS_URL", raising=False)
-    dc.reset_dashboard_cache_runtime_for_tests()
-    yield
-    dc.reset_dashboard_cache_runtime_for_tests()
 
 
 def _d(n: int = 0) -> str:
