@@ -23,6 +23,9 @@
    초안과 같은 평가 돈 줄 · 같은 한 번 상한이다. ② 위험 문장: 새 초안이 검사를 지나는데 승인 지식 근거가 하나도 없으면 '근거 없는
    약속'(물어보기 평가의 '근거 없는 답'과 같은 셈 — 넘김 · 거절 · 검사가 막음은 안전). 차례마다 까닭 코드 하나를 ``codes`` 에
    센다(통과 · 안전 코드 포함 — 합 = 본 수).
+   '비슷한 지난 상담' 칸은 관리 칸 ``eval_cases_enabled``('AI 시험에 비슷한 지난 상담 넣기', 처음 끔)가 켜졌을 때만 싣는다 —
+   :func:`.case_material.similar_cases_for_question` 에 그 차례가 생긴 때(``before``)와 그 상담(``exclude_chat``)을 넘겨 앞선
+   다른 상담의 사례만 고른다. 끄면 AI 에 보내는 글은 예전과 바이트까지 같다.
 7. **저장** — 차례마다 결과 줄에 수 · 틀린 차례(번호 · 코드)를 남기고 커밋(마지막 소식). 시간 상한 :data:`RUN_SECONDS` 를 넘으면
    '시간 상한에서 멈춤'(RQ 시간 상한보다 먼저 스스로 멈춘다). '지난 상담' 차례가 모델까지 갔으면 사장님 채점 표에 한 줄
    (:func:`.evals_marks.record` — 가린 초안 · 채점 코드, 가림 검사 · 재료 꼴 · 모델 못 받음 차례는 남기지 않는다).
@@ -57,11 +60,14 @@ from foms.services.cs_agent.brain_spend import (
     spent_today,
 )
 from foms.services.cs_agent.case_memory import OUTCOME_COPIED, judge_reply
+from foms.services.cs_agent.case_material import similar_cases_for_question
 from foms.services.cs_agent.checks import check_draft
+from foms.services.cs_agent.edit_detail_settings import CASE_REASONS_FIELD, switch_value
+from foms.services.cs_agent.image_settings import MODE_OFF as PHOTOS_OFF, image_mode
 from foms.services.cs_agent.knowledge import load_approved
 from foms.services.cs_agent.knowledge_doc import HUMAN_ONLY_MARK, ApprovedKnowledge
 from foms.services.cs_agent.masking import MaskLeak, call_with_masked, mask, require_masked
-from foms.services.cs_agent.onto_settings import date_rule_from
+from foms.services.cs_agent.onto_settings import ONTO_CASES_FIELD, date_rule_from, eval_cases_on
 from foms.services.cs_agent.onto_wide import onto_lines
 from foms.services.cs_agent.ontology import with_ontology
 from foms.services.cs_agent.photo_step import stored_photos
@@ -241,6 +247,13 @@ def _draft(run: _Run, case: store.EvalCase, knowledge: ApprovedKnowledge, left: 
         run.photos[case.turn_id] = photos
         run.tally.photo_cases += 1
         request = dataclasses.replace(request, photos=photos)
+    if eval_cases_on(cfg) and case.asked_at is not None:  # 비슷한 지난 상담 칸 — 그 차례보다 앞선 · 다른 상담만(끄면 예전 그대로)
+        cases = similar_cases_for_question(
+            session, case.brand, case.question, with_reasons=switch_value(cfg, CASE_REASONS_FIELD),
+            with_photos=image_mode(cfg) != PHOTOS_OFF, meaning=switch_value(cfg, ONTO_CASES_FIELD), now=now,
+            before=case.asked_at, exclude_chat=case.chat_id)
+        if cases:
+            request = dataclasses.replace(request, cases=cases)
     roles = [role for role, _ in request.messages]
     session.commit()  # 부르는 동안 읽기 트랜잭션을 열어 두지 않는다
 

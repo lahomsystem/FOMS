@@ -31,8 +31,8 @@ from foms.services.cs_agent.settings_field import KIND_BOOL, Field
 __all__ = [
     "GROUP_ONTO", "ONTO_CASES_FIELD", "ONTO_FIELDS", "ONTO_FOLLOW_FIELD", "ONTO_GRAPH_FIELD", "ONTO_LABELS_FIELD",
     "ONTO_LINKS_FIELD", "ONTO_MEANING_FIELD", "ONTO_NUMBERS_FIELD", "ONTO_OFF", "ONTO_ORDER_FIELD", "ONTO_PROMPT_FIELD", "ONTO_WIDE_FIELD",
-    "DATE_RULE_FIELD", "SCHEDULE_FIELD", "OntoFlags", "date_rule_from", "onto_flags", "onto_wide_on", "schedule_on",
-    "onto_follow_on", "onto_graph_on", "onto_meaning_on", "order_lookup_on",
+    "DATE_RULE_FIELD", "EVAL_CASES_FIELD", "SCHEDULE_FIELD", "OntoFlags", "date_rule_from", "onto_flags", "onto_wide_on", "schedule_on",
+    "eval_cases_on", "onto_follow_on", "onto_graph_on", "onto_meaning_on", "order_lookup_on",
 ]
 
 GROUP_ONTO = "바꿔 묻기 대응(온톨로지)"
@@ -48,6 +48,7 @@ SCHEDULE_FIELD = "schedule_read_enabled"
 ONTO_MEANING_FIELD = "onto_meaning_enabled"
 ONTO_CASES_FIELD = "case_meaning_enabled"
 ONTO_LINKS_FIELD = "onto_links_line_enabled"
+EVAL_CASES_FIELD = "eval_cases_enabled"
 
 ONTO_FIELDS: tuple[Field, ...] = (
     Field(ONTO_NUMBERS_FIELD, "숫자 같은 값 알아보기", KIND_BOOL, False, GROUP_ONTO,
@@ -94,6 +95,10 @@ ONTO_FIELDS: tuple[Field, ...] = (
     Field(ONTO_LINKS_FIELD, "이어진 지식 보이기", KIND_BOOL, False, GROUP_ONTO,
           help="켜면 AI 가 읽는 회사 지식 항목마다 이어진 지식 번호를 한 줄 붙여요(더 자세한 지식 · 쓰는 용어 · 꼭 같이 · 같이 못 함). "
                "'다른 말 · 용어 · 규격 싣기'가 켜져 있을 때만 들어요"),
+    Field(EVAL_CASES_FIELD, "AI 시험에 비슷한 지난 상담 넣기", KIND_BOOL, False, GROUP_ONTO,
+          help="켜면 AI 시험이 문제를 풀 때 실제 초안처럼 '비슷한 지난 상담' 칸을 같이 줘요. 그 문제보다 앞선 상담만, 같은 상담의 "
+               "것은 빼고 골라서 답이 미리 새지 않아요. 끄면 예전 시험 그대로예요. 켜고 끄며 번갈아 돌려 보면 지난 상담 칸이 "
+               "점수를 올리는지 알 수 있어요"),
 )
 
 
@@ -149,6 +154,11 @@ def date_rule_from(cfg: Any, today: Any) -> Any:
 def schedule_on(cfg: Any) -> bool:
     """'출고 스케줄 보고 긴급 시공 안내하기' 칸이 켜졌나(참일 때만)."""
     return cfg.get(SCHEDULE_FIELD) is True
+
+
+def eval_cases_on(cfg: Any) -> bool:
+    """'AI 시험에 비슷한 지난 상담 넣기' 칸이 켜졌나(참일 때만)."""
+    return cfg.get(EVAL_CASES_FIELD) is True
 
 
 def onto_meaning_on(cfg: Any) -> bool:
