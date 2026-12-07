@@ -24,7 +24,7 @@ from foms.services.production.factory_home import factory_sheet_view
 from foms.services.production.item_cancel_tag import cancel_names, cancel_tag, cancelled_after_confirm
 from foms.services.production.lang import EN, KO
 from foms.services.production.lang_sheet import localize_sheet
-from foms.services.production.factory_scope import other_factory_note, steps_factory_note
+from foms.services.production.factory_scope import other_factory_note, steps_factory_note, viewer_first
 from foms.services.production.finish_offer import is_inspect_account, steps_all_done
 from foms.services.production_change_alerts import collect_production_change_alerts
 from foms.services.production_dashboard_display import (
@@ -193,20 +193,24 @@ def _rework_pick(sd: dict[str, Any], user: Any) -> dict[str, Any]:
     return {'kind': 'drawings', 'total': len(files), 'rows': rows}
 
 
-def _prod_sheet_drawing_files(sd: dict[str, Any]) -> list[dict[str, str]]:
+def _prod_sheet_drawing_files(sd: dict[str, Any], user: Any = None) -> list[dict[str, Any]]:
     """도면 전달본 **전체**(저장 순서 = 도면 번호). 이미지는 kind 'image', 그 밖(PDF 등)은 'file'.
+
+    한 공장 계정(``user``)이 섞인 주문을 보면 그 공장 장이 앞 — 순서만 바뀌고 ``no``(도면 번호)는 원래 그대로다.
 
     섞인 주문(2공장 장이 있는 주문, 설계서 2026-11-23 §8-3)은 2공장 장에 ``fac`` = "2공장"(목록 칩) — 1공장 장 · 한 공장 주문은 칸 없음.
     """
-    out: list[dict[str, str]] = []
+    out: list[dict[str, Any]] = []
     mixed = has_second_factory(sd)
     refs = _item_refs(sd)
-    for f in resolve_final_drawing_files(sd):
+    numbered = [{**f, '_no': n} for n, f in enumerate(resolve_final_drawing_files(sd), 1)]
+    for f in (viewer_first(sd, numbered, user) if mixed else numbered):
         view = (f.get('view_url') or '').strip()
         if not view:
             continue
         name = f.get('filename') or '도면'
         item = {
+            'no': f['_no'],  # 원래 도면 번호(화면 순서가 바뀌어도 이 번호를 그린다)
             'key': f['key'],  # 펜 기록을 장에 잇는 열쇠(2026-11-28 — 템플릿은 안 그린다)
             'kind': 'image' if name.lower().endswith(_PROD_SHEET_IMG_EXT) else 'file',
             'view': view,  # 큰 그림 · 눌러 크게 보기 = 원본
@@ -249,7 +253,7 @@ def _worker_names(sd: dict[str, Any]) -> list[str]:
 
 
 def _full_sheet_extras(sd: dict[str, Any], items: list[Any], construction_date: Any, stage_label: str,
-                       marks: list[Any], today: datetime.date) -> dict[str, Any]:
+                       marks: list[Any], today: datetime.date, user: Any = None) -> dict[str, Any]:
     customer = (sd.get('parties') or {}).get('customer') or {}
     orderer = (sd.get('parties') or {}).get('orderer') or {}
     site = sd.get('site') or {}
@@ -278,7 +282,7 @@ def _full_sheet_extras(sd: dict[str, Any], items: list[Any], construction_date: 
         'construction_workers': _worker_names(sd),
         'product_label': _production_product_label(all_items or items),
         'material': _production_material(first_item),
-        'drawing_files': _prod_sheet_drawing_files(sd),
+        'drawing_files': _prod_sheet_drawing_files(sd, user),
         'steps': steps,
         'steps_done': sum(1 for s in steps if s['done']),
         # [제작 완료] 를 누를 수 있는지(검수까지 끝남) — 제작 완료 API 와 같은 한 함수(서버 · 화면 같은 규칙, 11-21).
@@ -374,7 +378,7 @@ def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool 
     sheet['has_change_history'] = bool(_sc['history'])
     if full:
         marks = order_marks(db, order.id)
-        sheet.update(_full_sheet_extras(sd, items, construction_date, stage_label, marks, today or get_today_kst()))
+        sheet.update(_full_sheet_extras(sd, items, construction_date, stage_label, marks, today or get_today_kst(), user))
         if notes:
             attach_sheet_notes(db, order, user, sheet['drawing_files'])
         # 2공장(설계서 2026-11-23 §4-14): 섞인 주문만 공장 줄 · 공장 단추(한 공장 주문은 None — 지금 시트 그대로). 같은 표시 줄(쿼리 0)

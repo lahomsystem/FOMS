@@ -111,7 +111,7 @@
       mainImg.alt = label;
       thumbs.forEach(function (x, k) { x.classList.toggle('is-on', k === dwgIndex); });
       var title = t.getAttribute('data-foms-sheet-dwg-title') || ''; // 제목 = 품목 이름(파일 이름 아님)
-      if (cap) { cap.textContent = T('도면 {i} / {n}', { i: dwgIndex + 1, n: thumbs.length }) + (title ? ' · ' + title : ''); }
+      if (cap) { cap.textContent = T('도면 {i} / {n}', { i: parseInt(t.getAttribute('data-foms-sheet-dwg-no'), 10) || dwgIndex + 1, n: thumbs.length }) + (title ? ' · ' + title : ''); }
     }
     function openViewer() {
       var viewer = window.GlobalImageViewer;

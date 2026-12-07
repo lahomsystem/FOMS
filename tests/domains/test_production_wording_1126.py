@@ -134,7 +134,7 @@ def test_sheet_drawing_caption_uses_item_name_not_file_name(monkeypatch):
     out = view._prod_sheet_drawing_files({"items": [{"product_name": "거실장"}]})
     assert [(f["label"], f["title"]) for f in out] == [("가람_도면1.png", "거실장"), ("가람_도면2.png", "")]  # 못 이으면 제목 없음
     sheet = _read(TPL / "sheet.html")
-    assert "도면 1 / {{ _imgs | length }}{% if _imgs[0].title %} · {{ _imgs[0].title }}{% endif %}</p>" in sheet
+    assert "도면 {{ _imgs[0].no or 1 }} / {{ _imgs | length }}{% if _imgs[0].title %} · {{ _imgs[0].title }}{% endif %}</p>" in sheet
     assert 'data-foms-sheet-dwg-title="{{ f.title }}"' in sheet
     page = _read(JS / "foms-production-sheet-page.js")
     assert "(title ? ' · ' + title : '')" in page and "(label ? ' · ' + label : '')" not in page
