@@ -15,8 +15,9 @@ from sqlalchemy.orm.attributes import flag_modified
 from db import get_db
 from models import Order, User, OrderEvent
 from foms.web.auth import log_access, login_required, role_required
-from foms.services.audit_message_display import describe_field_change, describe_order_action
+from foms.services.audit_message_display import describe_field_change
 from foms.services.orders.audit_order_context import order_audit_context
+from foms.services.orders.order_action_audit import build_order_action_audit
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.orders.order_mutation_policy import normalize_team
 from foms.services.orders.quest_approve_cta import display_quest_title
@@ -65,24 +66,9 @@ quest_bp = Blueprint('quest', __name__, url_prefix='/api')
 
 
 def _audit_quest(order, action, user_id, note=None, extra=None) -> None:
-    """퀘스트 행위 1건을 구조화 감사로 남긴다(문장은 표시 SSOT 가 만든다).
-
-    라우트가 뒤에서 ``db.commit()`` 하므로 같은 트랜잭션에 싣는다(``auto_commit=False``).
-
-    :param order: 대상 :class:`~models.Order`.
-    :param action: 행위 코드(``QUEST_CREATED`` 등).
-    :param user_id: 행위자 user id.
-    :param note: 문장 뒤에 붙일 짧은 부연(단계·팀·상태).
-    :param extra: ``detail`` 에 추가로 담을 구조화 값.
-    """
-    context = order_audit_context(order)
-    log_access(
-        describe_order_action(order_id=order.id, action=action, note=note, **context),
-        user_id,
-        auto_commit=False,
-        action=action, target_type="order", target_id=int(order.id),
-        detail={**(extra or {}), **context},
-    )
+    """퀘스트 행위 1건을 구조화 감사로 남긴다(내용은 :func:`build_order_action_audit`)."""
+    message, actor, fields = build_order_action_audit(order, action, user_id, note=note, extra=extra)
+    log_access(message, actor, **fields)
 
 
 @quest_bp.route('/orders/<int:order_id>/quest', methods=['GET'])

@@ -20,6 +20,7 @@ import datetime
 from typing import Any, Callable
 
 from foms.services.as_content_safety import as_content_html_to_text
+from foms.services.datetime_kst import parse_iso_date
 from foms.services.orders.as_availability import as_availability_label
 from foms.services.orders.as_log import (
     _legacy_entries_from_content,
@@ -68,26 +69,15 @@ def _classify_system_entry(text: str) -> str:
     return "other"
 
 
-def _parse_iso_date(value: Any) -> datetime.date | None:
-    """앞 10자를 YYYY-MM-DD 로 관대 파싱. 실패/빈 값은 None."""
-    text = str(value or "").strip()
-    if not text:
-        return None
-    try:
-        return datetime.date.fromisoformat(text[:10])
-    except (ValueError, TypeError):
-        return None
-
-
 def _short_md(value: Any) -> str:
     """'YYYY-MM-DD' → 'M/D'(0 패딩 없음). 파싱 실패면 빈 문자열."""
-    parsed = _parse_iso_date(value)
+    parsed = parse_iso_date(value)
     return f"{parsed.month}/{parsed.day}" if parsed else ""
 
 
 def _dday_fields(visit_date: Any, today: datetime.date) -> dict[str, Any]:
     """방문일 D-day 파생(dday·label·overdue). 미설정이면 전부 공값."""
-    visit = _parse_iso_date(visit_date)
+    visit = parse_iso_date(visit_date)
     if visit is None:
         return {"dday": None, "dday_label": "", "overdue": False}
     dday = (visit - today).days
@@ -182,7 +172,7 @@ def _effective_round_visit(
     """
     if round_visit:
         return round_visit
-    parsed = _parse_iso_date(current_visit)
+    parsed = parse_iso_date(current_visit)
     if parsed is not None and parsed >= today:
         return current_visit
     return ""
@@ -210,7 +200,7 @@ def _build_slots(
     방안/자재/컨택은 그 회차 사람 기록 유형 존재 여부.
     """
     types = {e.get("type") for e in entries}
-    visit = _parse_iso_date(visit_date)
+    visit = parse_iso_date(visit_date)
     done = {
         "plan": "plan" in types,
         "material": "material" in types,

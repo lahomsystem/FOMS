@@ -13,6 +13,7 @@ from foms.services.orders.as_drawing_views import can_request as as_drawing_can_
 from foms.services.orders.as_drawing_views import status_view as as_drawing_status_view
 from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.common.ept_b7_profile import phase, record_phase
+from foms.services.datetime_kst import parse_iso_date
 from foms.services.feature_flags import env_bool_or_mobile_v2
 from foms.services.erp_display import (
     _ensure_dict,
@@ -160,24 +161,6 @@ def _normalize_construction_worker_names(value):
     return workers
 
 
-def _parse_iso_date(value: Any) -> datetime.date | None:
-    """Parse a ``YYYY-MM-DD`` string to a ``date`` (leniently), else return None.
-
-    Args:
-        value: 문자열/None (앞 10자를 ISO date 로 해석).
-
-    Returns:
-        파싱된 date 또는 파싱 실패/빈 값이면 None.
-    """
-    text = str(value or "").strip()
-    if not text:
-        return None
-    try:
-        return datetime.date.fromisoformat(text[:10])
-    except (ValueError, TypeError):
-        return None
-
-
 def _as_visit_dday(as_visit_date: Any, today: datetime.date) -> int | None:
     """Return integer D-day (visit - today) for a ``YYYY-MM-DD`` visit date, else None.
 
@@ -188,7 +171,7 @@ def _as_visit_dday(as_visit_date: Any, today: datetime.date) -> int | None:
     Returns:
         방문일까지 남은 일수(음수=지남). 방문일 미설정/파싱 실패면 None.
     """
-    visit = _parse_iso_date(as_visit_date)
+    visit = parse_iso_date(as_visit_date)
     if visit is None:
         return None
     return (visit - today).days
@@ -245,7 +228,7 @@ def batch_resolve_as_compare_photos(rows, db: Any) -> dict[int, dict[str, list]]
     if not order_ids:
         return result
     completed_map = {
-        r.id: _parse_iso_date(getattr(r, "as_completed_date", None)) for r in rows
+        r.id: parse_iso_date(getattr(r, "as_completed_date", None)) for r in rows
     }
     attachments = (
         db.query(OrderAttachment)
@@ -466,7 +449,7 @@ def _freelancer_ref_reader(viewer: Any) -> Any:
 
 def _short_md(iso_date: Any) -> str:
     """'YYYY-MM-DD' → 'M/D'(0 패딩 없음). 파싱 실패/None 이면 빈 문자열."""
-    parsed = _parse_iso_date(iso_date)
+    parsed = parse_iso_date(iso_date)
     return f"{parsed.month}/{parsed.day}" if parsed else ""
 
 
@@ -628,7 +611,7 @@ def _md_dow(iso_date: Any) -> str:
     Returns:
         'MM-DD(요일)' 문자열, 파싱 실패면 빈 문자열.
     """
-    parsed = _parse_iso_date(iso_date)
+    parsed = parse_iso_date(iso_date)
     if parsed is None:
         return ""
     return f"{parsed.month:02d}-{parsed.day:02d}({_KO_WEEKDAYS[parsed.weekday()]})"
@@ -663,7 +646,7 @@ def build_as_mobile_date_view(
     """
     view: dict[str, Any] = {}
 
-    rec = _parse_iso_date(received)
+    rec = parse_iso_date(received)
     if rec is None:
         view["received_text"] = str(received or "").strip()
     else:
@@ -675,7 +658,7 @@ def build_as_mobile_date_view(
         view["received_text"] = text
 
     for key, raw in (("visit", visit), ("completed", completed)):
-        parsed = _parse_iso_date(raw)
+        parsed = parse_iso_date(raw)
         if parsed is None:
             view[f"{key}_text"] = str(raw or "").strip()
             view[f"{key}_year_tag"] = ""
@@ -683,7 +666,7 @@ def build_as_mobile_date_view(
             view[f"{key}_text"] = _ko_md_dow(parsed)
             view[f"{key}_year_tag"] = f"{parsed.year}년" if parsed.year != today.year else ""
 
-    visit_parsed = _parse_iso_date(visit)
+    visit_parsed = parse_iso_date(visit)
     has_completed = bool(str(completed or "").strip())
     if visit_parsed is not None and visit_parsed < today and not has_completed:
         view["visit_overdue_days"] = (today - visit_parsed).days

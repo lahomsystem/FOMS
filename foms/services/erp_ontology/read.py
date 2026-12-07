@@ -21,9 +21,8 @@ from dataclasses import dataclass
 from typing import Any, Iterable, Optional
 
 from foms.services.cs_agent.brain_cases import QUOTE
-from foms.services.cs_agent.masking import MaskLeak, require_masked
-from foms.services.cs_agent.order_block import AS_LABELS, MAX_PRODUCTS, PRODUCT_LIMIT, TIME_LIMIT, _day
-from foms.services.datetime_kst import format_datetime_kst
+from foms.services.cs_agent.order_block import AS_LABELS, MAX_PRODUCTS, PRODUCT_LIMIT, TIME_LIMIT, quoted_text
+from foms.services.datetime_kst import coerce_date, format_datetime_kst
 from foms.services.erp_display import manager_display_name
 from foms.services.orders.drawing_confirm_partial import drop_cancelled
 from foms.services.orders.erp_policy_constants import STAGE_LABELS
@@ -146,21 +145,10 @@ def _section(data: Any, *path: str) -> dict[str, Any]:
     return node if isinstance(node, dict) else {}
 
 
-def _quoted(value: Any, limit: int) -> str:
-    """ERP 에 사람이 적은 글 한 칸 — 한 줄 · 상한 · 가림 검사를 지난 것만(아니면 빈 글 — 그 칸만 뺀다)."""
-    text = " ".join(str(value or "").split())
-    if not text or len(text) > limit:
-        return ""
-    try:
-        return require_masked(text)
-    except MaskLeak:
-        return ""
-
-
 def _products(data: dict[str, Any]) -> tuple[str, ...]:
     """품목 이름(취소 품목 빼고 · 겹침 빼고 · 가림 검사를 지난 것만 · :data:`MAX_PRODUCTS` 개까지)."""
     items = drop_cancelled(data.get("items") or [])
-    names = (_quoted(item.get("product_name"), PRODUCT_LIMIT) for item in items if isinstance(item, dict))
+    names = (quoted_text(item.get("product_name"), PRODUCT_LIMIT) for item in items if isinstance(item, dict))
     return tuple(dict.fromkeys(name for name in names if name))[:MAX_PRODUCTS]
 
 
@@ -211,13 +199,13 @@ def visits(order: Any) -> list[Visit]:
     stage = _code(order.erp_stage_code, STAGE_LABELS)
     as_state = _code(order.as_axis_status, AS_LABELS)
     found = [
-        ("measurement", _day(order.erp_measurement_date),
-         _quoted(_section(schedule, "measurement").get("time"), TIME_LIMIT), _after(stage, "MEASURE")),
-        ("construction", _day(order.erp_construction_date),
-         _quoted(_section(schedule, "construction").get("time"), TIME_LIMIT), stage in _AFTER_CONSTRUCTION),
-        ("as_visit", _day(_section(schedule, "as_visit").get("date")) if as_state else None, "",
+        ("measurement", coerce_date(order.erp_measurement_date),
+         quoted_text(_section(schedule, "measurement").get("time"), TIME_LIMIT), _after(stage, "MEASURE")),
+        ("construction", coerce_date(order.erp_construction_date),
+         quoted_text(_section(schedule, "construction").get("time"), TIME_LIMIT), stage in _AFTER_CONSTRUCTION),
+        ("as_visit", coerce_date(_section(schedule, "as_visit").get("date")) if as_state else None, "",
          as_state == "COMPLETED"),
-        ("shipping", _day(order.shipping_scheduled_date), "", stage in _AFTER_CONSTRUCTION),
+        ("shipping", coerce_date(order.shipping_scheduled_date), "", stage in _AFTER_CONSTRUCTION),
     ]
     rows = [Visit(kind=kind, day=day, time=time, state="done" if done else "planned")
             for kind, day, time, done in found if day is not None]

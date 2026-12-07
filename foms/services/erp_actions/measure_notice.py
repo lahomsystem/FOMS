@@ -20,8 +20,8 @@ from foms.services import kakao_alimtalk as kakao
 from foms.services.datetime_kst import format_datetime_kst, get_today_kst
 
 __all__ = [
-    "FIELD", "PAST", "SENT", "STEP", "action_key", "check", "deadline", "last_day", "measure_sent", "preview", "ran",
-    "record", "scope", "sent", "steps", "verify",
+    "FIELD", "PAST", "SENT", "STEP", "action_key", "check", "deadline", "last_day", "md_weekday_label", "measure_sent",
+    "preview", "ran", "record", "scope", "sent", "steps", "verify",
 ]
 
 FIELD = "손님 알림톡(실측 예약)"
@@ -38,7 +38,7 @@ def _sd(order: Any) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
-def _label(value: Any) -> str:
+def md_weekday_label(value: Any) -> str:
     """'YYYY-MM-DD…' → '11-20(금)'(못 읽으면 빈 글) — :func:`.preview.date_label` 과 같은 꼴."""
     try:
         day = datetime.date.fromisoformat(str(value or "")[:10])
@@ -105,7 +105,7 @@ def preview(order: Any, _params: Params) -> list[dict[str, str]]:
     """바뀌는 칸 — 손님 알림톡(실측 예약) '<지난 기록>' → '1건 보냄'."""
     value = record(order)
     if sent(value):
-        before = f"{_label(format_datetime_kst(value.get('sent_at'), '%Y-%m-%d')) or '전에'} 보냄"
+        before = f"{md_weekday_label(format_datetime_kst(value.get('sent_at'), '%Y-%m-%d')) or '전에'} 보냄"
     else:
         before = "못 보냄" if value.get("error") else "보낸 적 없음"
     return [{"field": FIELD, "before": before, "after": "1건 보냄"}]

@@ -20,6 +20,9 @@ from foms.services.orders.estimate_defaults import (
 from foms.services.orders.state_axes import open_as_outranks_main_status_write
 from foms.services.orders.items_construction_gate import items_gate_blocks_locked
 from foms.services.orders.status_constants import STATUS
+from foms.services.orders.structured_data_readers import (
+    first_product_name_from_structured_data as _first_product_name_from_structured_data,
+)
 from foms.services.order_display_utils import format_options_for_display, _ensure_dict
 from foms.services.erp_display import manager_display_name
 # 지오코드 enqueue 는 이제 생성자(order_create)가 tx-내 GEOCODE outbox 로 예약한다. 이
@@ -71,19 +74,6 @@ def _extract_orderer_from_options(options_str):
         return m.group(1).strip() if m else None
     except Exception:
         return None
-
-
-def _first_product_name_from_structured_data(structured_data):
-    items = structured_data.get('items') or []
-    if not isinstance(items, list):
-        return ''
-    for item in items:
-        if not isinstance(item, dict):
-            continue
-        product_name = (item.get('product_name') or item.get('name') or '').strip()
-        if product_name:
-            return product_name
-    return ''
 
 
 def _form_owner_user_id(form) -> Optional[int]:

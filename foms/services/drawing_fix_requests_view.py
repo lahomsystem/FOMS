@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from foms.services.datetime_kst import format_datetime_kst
+from foms.services.datetime_kst import md_hm
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.files.list_thumb import list_thumb_url
 from foms.services.orders.drawing_factory import DRAWING_FIX_KEY
@@ -27,16 +27,6 @@ from foms.services.orders.drawing_key_safety import is_own_order_key
 from foms.services.orders.drawing_revision_files import revision_reference_display_rows
 
 _IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".svg", ".heic", ".heif")
-
-
-def md_hm(raw: Any) -> str:
-    """UTC 시각 → KST "11/25 16:02"(앞 0 없음). 못 읽으면 빈 글."""
-    text = format_datetime_kst(raw, "%m/%d %H:%M") if raw else None
-    if not text:
-        return ""
-    month, rest = text.split("/", 1)
-    day, hm = rest.split(" ", 1)
-    return f"{int(month)}/{int(day)} {hm}"
 
 
 def _target_chips(order_id: int, request: dict[str, Any], current: dict[str, tuple[int, dict[str, Any]]]) -> list[dict[str, Any]]:
@@ -116,4 +106,4 @@ def factory_requests_view(order: Any, sd: Any, user: Any) -> list[dict[str, Any]
     return list(reversed(rows))
 
 
-__all__ = ["STAGE_CLOSED_TEXT", "factory_requests_view", "md_hm"]
+__all__ = ["STAGE_CLOSED_TEXT", "factory_requests_view"]

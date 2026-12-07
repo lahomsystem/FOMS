@@ -10,7 +10,11 @@ import json
 from sqlalchemy import or_, and_, inspect
 from sqlalchemy.orm import load_only
 from sqlalchemy.orm.attributes import set_committed_value
-from foms.services.auth.freelancer_lists import freelancer_mine_sql_filter, is_list_freelancer
+from foms.services.auth.freelancer_lists import (
+    freelancer_mine_sql_filter,
+    is_list_freelancer,
+    list_user_visibility_fingerprint as _shipment_user_visibility_fingerprint,
+)
 from foms.services.common.business_calendar import get_holidays_kr
 from foms.services.common.partner_order_filter import partner_filter_value, partner_order_clause
 from foms.services.partners.payments import unpaid_order_ids
@@ -120,21 +124,6 @@ _SHIPMENT_ROW_COLUMNS = (
 erp_shipment_page_bp = Blueprint(
     'erp_shipment_page', __name__, url_prefix='/erp'
 )
-
-
-def _shipment_user_visibility_fingerprint(current_user) -> dict:
-    """출고 대시보드 캐시 키용 사용자 식별. 켜진 프리랜서는 "내 것"이 연결 표라 표시를 하나 더 넣는다."""
-    if not current_user:
-        return {"user_id": None, "role": None, "username": None, "team": None}
-    fingerprint = {
-        "user_id": getattr(current_user, "id", None),
-        "role": getattr(current_user, "role", None),
-        "username": getattr(current_user, "username", None),
-        "team": getattr(current_user, "team", None),
-    }
-    if is_list_freelancer(current_user):
-        fingerprint["freelancer"] = True
-    return fingerprint
 
 
 def _shipment_dashboard_order_scope():

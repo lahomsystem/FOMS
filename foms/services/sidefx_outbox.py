@@ -173,3 +173,15 @@ def purge_retention(
         limit=limit,
     )
     return {"done_purged": done_purged, "dead_purged": dead_purged}
+
+
+def payload_order_id(row: DomainSideEffectOutbox) -> Optional[int]:
+    """outbox payload 에서 ``order_id`` 를 꺼낸다(없거나 정수가 아니면 None)."""
+    payload = row.payload if isinstance(row.payload, dict) else {}
+    raw = payload.get("order_id")
+    if isinstance(raw, bool) or raw is None:
+        return None
+    try:
+        return int(raw)
+    except (TypeError, ValueError):
+        return None

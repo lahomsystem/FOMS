@@ -32,8 +32,8 @@ from flask import Blueprint, jsonify, request, session
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.web.auth import get_user_by_id, log_access, login_required
-from foms.services.audit_message_display import describe_order_action
-from foms.services.orders.audit_order_context import order_audit_context
+from foms.services.orders.order_action_audit import build_order_action_audit
+from foms.services.orders.gate_helpers import idempotency_receipt_exists as _idempotency_receipt_exists
 from foms.services.erp_display import _ensure_dict
 from foms.services.feature_flags import env_bool
 from db import get_db
@@ -62,7 +62,6 @@ from models import (
     OrderAttachment,
     OrderConstructionAttempt,
     OrderEvent,
-    OrderMutationReceipt,
 )
 
 erp_orders_construction_bp = Blueprint("erp_orders_construction", __name__, url_prefix="/api/orders")
@@ -129,24 +128,6 @@ def _request_hash(body: dict[str, Any]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def _idempotency_receipt_exists(
-    db: Any, actor_user_id: Any, policy_id: str, idem_key: Optional[str]
-) -> bool:
-    """(actor, policy, key) receipt 존재 여부. 존재하면 이 요청은 replay(전제 게이트 skip)."""
-    if not idem_key or actor_user_id is None:
-        return False
-    return (
-        db.query(OrderMutationReceipt.read_receipt_id)
-        .filter(
-            OrderMutationReceipt.actor_user_id == actor_user_id,
-            OrderMutationReceipt.policy_id == policy_id,
-            OrderMutationReceipt.idempotency_key == idem_key,
-        )
-        .first()
-        is not None
-    )
-
-
 def _transition_error_response(exc: Exception):
     """전이 엔진/REV helper 예외를 route JSON 오류로 매핑(stage 불일치는 INVALID_STAGE)."""
     code = "INVALID_STAGE" if isinstance(exc, StageConflictError) else getattr(exc, "error_code", "TRANSITION_ERROR")
@@ -190,20 +171,6 @@ def _scheduled_date(sd: dict[str, Any]) -> Optional[str]:
     construction = schedule.get("construction") if isinstance(schedule.get("construction"), dict) else {}
     value = construction.get("date")
     return str(value) if value else None
-
-
-def _punch_or_return(blocked, code: str, override, punched: list):
-    """업무 게이트 판정을 관리자 강제 진행과 합친다.
-
-    막히지 않았으면 None. 막혔는데 override 가 없으면 거부 응답을 그대로 돌려주고,
-    override 가 있으면 건너뛴 게이트 코드를 ``punched`` 에 적고 None 을 돌려준다.
-    """
-    if blocked is None:
-        return None
-    if override is None:
-        return blocked
-    punched.append(code)
-    return None
 
 
 def _evidence_gate_missing(order: Order) -> list[str]:
@@ -335,25 +302,9 @@ def _audit_construction(
     note: str | None = None,
     extra: dict[str, Any] | None = None,
 ) -> None:
-    """시공 행위 1건을 구조화 감사로 남긴다(문장은 표시 SSOT 가 만든다).
-
-    라우트가 뒤에서 ``db.commit()`` 하므로 같은 트랜잭션에 싣는다(``auto_commit=False``) —
-    시공 상태 전이와 감사 기록이 함께 커밋되거나 함께 사라진다.
-
-    :param order: 대상 :class:`~models.Order`.
-    :param action: 행위 코드(``CONSTRUCTION_STARTED`` 등).
-    :param user_id: 행위자 user id.
-    :param note: 문장 뒤에 붙일 짧은 부연(완료 코멘트·재작업 사유 등).
-    :param extra: ``detail`` 에 추가로 담을 구조화 값.
-    """
-    context = order_audit_context(order)
-    log_access(
-        describe_order_action(order_id=order.id, action=action, note=note, **context),
-        user_id,
-        auto_commit=False,
-        action=action, target_type="order", target_id=int(order.id),
-        detail={**(extra or {}), **context},
-    )
+    """시공 행위 1건을 구조화 감사로 남긴다(내용은 :func:`build_order_action_audit`)."""
+    message, actor, fields = build_order_action_audit(order, action, user_id, note=note, extra=extra)
+    log_access(message, actor, **fields)
 
 
 def _apply_complete_side_effects(db: Any, order: Order, user: Any, user_id: Any, completion_note: str,

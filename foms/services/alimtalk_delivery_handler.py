@@ -14,10 +14,10 @@ outbox 행을 소비한다. 수동 발송은 확인 모달이 결과를 기다�
 from __future__ import annotations
 
 import logging
-from typing import Optional
 
 from sqlalchemy.orm import Session
 
+from foms.services.sidefx_outbox import payload_order_id as _order_id
 from foms.services.kakao_alimtalk import (
     is_alimtalk_retryable_error,
     send_alimtalk_in_session,
@@ -31,18 +31,6 @@ ALIMTALK_EFFECT_TYPE = "ALIMTALK_SEND"
 
 class AlimtalkDeliveryError(RuntimeError):
     """알림톡 배달을 이번에 끝내지 못한다(워커가 재시도/DEAD 처리)."""
-
-
-def _order_id(row: DomainSideEffectOutbox) -> Optional[int]:
-    """outbox payload 에서 ``order_id`` 를 꺼낸다(없거나 정수가 아니면 None)."""
-    payload = row.payload if isinstance(row.payload, dict) else {}
-    raw = payload.get("order_id")
-    if isinstance(raw, bool) or raw is None:
-        return None
-    try:
-        return int(raw)
-    except (TypeError, ValueError):
-        return None
 
 
 def handle_alimtalk_send(row: DomainSideEffectOutbox) -> None:

@@ -12,12 +12,12 @@
 
 from __future__ import annotations
 
-import datetime
 from typing import Any, Mapping, Optional
 
 from foms.services import kakao_alimtalk as kakao
 from foms.services import kakao_alimtalk_construction as notice
 from foms.services.datetime_kst import format_datetime_kst, get_today_kst
+from foms.services.erp_actions.measure_notice import md_weekday_label
 from foms.services.erp_actions.registry import NOTIFY_CUSTOMER
 
 __all__ = [
@@ -29,7 +29,6 @@ NOTIFY_PARAM = NOTIFY_CUSTOMER.name
 FIELD = "손님 알림톡(시공일 안내)"
 STEP = "손님 알림톡 1건 — 시공일 안내"
 _AFTER = "1건 보냄"
-_WEEKDAYS = "월화수목금토일"
 #: 나가지 않는 까닭 코드 → 승인 창 말.
 REASONS: dict[str, str] = {
     "order_not_found": "주문을 찾을 수 없어요.", "partner_order": "협력사 주문은 협력사가 손님에게 알려요.",
@@ -44,15 +43,6 @@ Params = Mapping[str, Any]
 def _sd(order: Any) -> dict[str, Any]:
     data = getattr(order, "structured_data", None)
     return data if isinstance(data, dict) else {}
-
-
-def _label(value: Any) -> str:
-    """'YYYY-MM-DD…' → '11-20(금)'(못 읽으면 빈 글) — :func:`.preview.date_label` 과 같은 꼴."""
-    try:
-        day = datetime.date.fromisoformat(str(value or "")[:10])
-    except ValueError:
-        return ""
-    return f"{day:%m-%d}({_WEEKDAYS[day.weekday()]})"
 
 
 def day_of(value: Any) -> Optional[str]:
@@ -70,7 +60,7 @@ def _before(order: Any) -> str:
     """마지막 이력 — '<보낸 날> 보냄' · '못 보냄' · '보낸 적 없음'."""
     record = notice.last_record(_sd(order))
     if record.get("sent_at") and record.get("error") is None and record.get("message_id"):
-        return f"{_label(format_datetime_kst(record.get('sent_at'), '%Y-%m-%d')) or '전에'} 보냄"
+        return f"{md_weekday_label(format_datetime_kst(record.get('sent_at'), '%Y-%m-%d')) or '전에'} 보냄"
     return "못 보냄" if record.get("error") else "보낸 적 없음"
 
 

@@ -43,7 +43,7 @@ BLOCKER_LABELS: dict[str, str] = {
 _WEEKDAY_KO = '월화수목금토일'
 
 
-def _parse_day(value: Any) -> datetime.date | None:
+def parse_day(value: Any) -> datetime.date | None:
     """date · 'YYYY-MM-DD…' 글 → date. 비었거나 못 읽으면 None."""
     if isinstance(value, datetime.date):
         return value
@@ -301,7 +301,7 @@ def sheet_wait_view(sd: Any, construction_date: Any, manager_name: Any, today: d
         도면 마감 알림(§9-6)이 보냈으면 부르는 쪽(``production_sheet_view._drawing_wait``)이 기록 줄을 읽어 채운다.
     """
     sd = sd if isinstance(sd, dict) else {}
-    day = _parse_day(construction_date)
+    day = parse_day(construction_date)
     if day is None:
         head = {**NO_DATE_WAIT_HEAD, 'text': t(NO_DATE_WAIT_HEAD['text'], lang)}
     else:

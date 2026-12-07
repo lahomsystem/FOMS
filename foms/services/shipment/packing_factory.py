@@ -26,10 +26,10 @@
 
 from __future__ import annotations
 
-import datetime
 import re
 from typing import Any, Optional
 
+from foms.services.datetime_kst import parse_iso_as_utc
 from foms.services.orders.drawing_confirm_partial import file_item_uids, item_ref
 from foms.services.orders.drawing_factory import current_factories, has_second_factory
 from foms.services.orders.drawing_fix import Block, blocked, entry_blocked
@@ -151,14 +151,6 @@ def factory_lines(sd: Any) -> list[dict[str, Any]]:
     return out
 
 
-def _when(raw: Any) -> Optional[datetime.datetime]:
-    try:
-        at = datetime.datetime.fromisoformat(str(raw))
-    except (TypeError, ValueError):
-        return None
-    return at if at.tzinfo else at.replace(tzinfo=datetime.timezone.utc)
-
-
 def _loaded_alive(packing: dict[str, Any], factory: int, lines: list[dict[str, Any]], made: bool = True,
                   made_at: Any = None) -> Optional[dict[str, Any]]:
     """그 공장 상차 완료 기록이 살아 있으면 그 기록 — 출발 뒤면 기록만 있으면, 출발 전이면 열쇠 ⊆ 기록 · 줄 모두 체크 · 그 체크가
@@ -175,10 +167,10 @@ def _loaded_alive(packing: dict[str, Any], factory: int, lines: list[dict[str, A
     saved = {str(k) for k in record.get("keys") or [] if isinstance(k, str)}
     if not made or not current or not current <= saved or not all(l["checked"] for l in lines):
         return None
-    loaded_at = _when(record.get("at"))
-    if loaded_at is not None and (_when(made_at) or loaded_at) > loaded_at:
+    loaded_at = parse_iso_as_utc(record.get("at"))
+    if loaded_at is not None and (parse_iso_as_utc(made_at) or loaded_at) > loaded_at:
         return None
-    if loaded_at is not None and any((_when(l.get("at")) or loaded_at) > loaded_at for l in lines):
+    if loaded_at is not None and any((parse_iso_as_utc(l.get("at")) or loaded_at) > loaded_at for l in lines):
         return None
     return record
 
