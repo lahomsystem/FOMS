@@ -213,3 +213,13 @@ def load_structured_data_dict_or_raise(raw_value: Any) -> dict[str, Any]:
             return parsed
         raise ValueError('structured_data가 객체(JSON dict)가 아닙니다.')
     raise ValueError(f'structured_data 형식이 지원되지 않습니다: {type(raw_value).__name__}')
+
+
+def load_order_structured_data_for_update(order: Any) -> dict[str, Any]:
+    """주문 structured_data 를 쓰기 작업용으로 안전하게 불러온다(깨진 값이면 저장을 중단하는 ValueError)."""
+    try:
+        return load_structured_data_dict_or_raise(getattr(order, "structured_data", None))
+    except ValueError as exc:
+        raise ValueError(
+            f"structured_data를 안전하게 불러올 수 없어 저장을 중단했습니다: {exc}"
+        ) from exc

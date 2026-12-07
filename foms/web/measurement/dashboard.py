@@ -79,7 +79,10 @@ from foms.services.erp_dashboard_search import (
 )
 from foms.services.orders.sales_delivery_map import build_sales_delivery_by_ref
 from foms.services.auth.partner_scope import partner_mark_name
-from foms.services.auth.freelancer_lists import is_list_freelancer
+from foms.services.auth.freelancer_lists import (
+    is_list_freelancer,
+    list_user_visibility_fingerprint as _measurement_user_visibility_fingerprint,
+)
 from foms.services.integrations.naver_commerce.constants import SOURCE_MARKER
 from foms.services.orders.manager_names import order_manager_match_names
 from foms.services.feature_flags import (
@@ -105,21 +108,6 @@ def _erp_order_search_filter(query, q):
         return query
     term = f'%{q.strip()}%'
     return query.filter(erp_measurement_main_search_predicate(term))
-
-
-def _measurement_user_visibility_fingerprint(current_user) -> dict:
-    """실측 대시보드 캐시 키용 사용자·팀 식별. 켜진 프리랜서는 "내 것"이 연결 표라 표시를 하나 더 넣는다."""
-    if not current_user:
-        return {"user_id": None, "role": None, "username": None, "team": None}
-    fingerprint = {
-        "user_id": getattr(current_user, "id", None),
-        "role": getattr(current_user, "role", None),
-        "username": getattr(current_user, "username", None),
-        "team": getattr(current_user, "team", None),
-    }
-    if is_list_freelancer(current_user):
-        fingerprint["freelancer"] = True
-    return fingerprint
 
 
 def _naver_dispatch_preview(selected_date: str, today_date: str) -> dict:

@@ -26,6 +26,7 @@ from typing import Any, Iterable, Optional
 
 from sqlalchemy import and_, func, not_, or_, select
 
+from foms.services.datetime_kst import coerce_date
 from foms.services.orders.construction_dates import all_construction_dates
 from foms.services.partners.schedule_request import clean_date, wish_day_request
 from foms.services.production.lang import EN, KO, t
@@ -65,19 +66,6 @@ def loading_day(value: Any) -> Optional[datetime.date]:
         return None
     try:
         return datetime.date.fromisoformat(text)
-    except ValueError:
-        return None
-
-
-def _day(value: Any) -> Optional[datetime.date]:
-    """date · 'YYYY-MM-DD…' 글 → date. 비었거나 못 읽으면 None."""
-    if isinstance(value, datetime.datetime):
-        return value.date()
-    if isinstance(value, datetime.date):
-        return value
-    text = str(value or '').strip()[:10]
-    try:
-        return datetime.date.fromisoformat(text) if len(text) == 10 else None
     except ValueError:
         return None
 
@@ -203,7 +191,7 @@ def row_ship_days(row: dict[str, Any]) -> list[datetime.date]:
     """행의 출고일. 출고 칸을 싣지 않은 행(작업 시트 창 · 시험이 만든 행)은 ``construction_date`` 하나를 출고일로 본다."""
     if 'ship_days' in row:
         return list(row['ship_days'])
-    day = _day(row.get('construction_date'))
+    day = coerce_date(row.get('construction_date'))
     return [day] if day is not None else []
 
 
@@ -211,7 +199,7 @@ def row_due(row: dict[str, Any]) -> Optional[datetime.date]:
     """행의 판정 기준 날(:func:`due_day`) — 출고 칸이 없는 행은 ``construction_date``."""
     if 'ship_due' in row:
         return row['ship_due']
-    return _day(row.get('construction_date'))
+    return coerce_date(row.get('construction_date'))
 
 
 def placed_days(days: Iterable[datetime.date], today: datetime.date) -> list[datetime.date]:

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Optional
 
-from foms.services.datetime_kst import format_datetime_kst, parse_datetime_utc
+from foms.services.datetime_kst import md_hm, parse_datetime_utc
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.drawing_fix_progress import BASIC, DONE, WORKING, drawings_progress, entry_parts, progress_context
 from foms.services.orders.confirm_drawing_gate import effective_drawing_status, last_revision_request
@@ -190,15 +190,6 @@ def attach_progress_lines(db: Any, page_rows: list[dict[str, Any]], sd_by_id: di
 # --------------------------------------------------------------------------- #
 # 상세 '공장 진행' 칸
 # --------------------------------------------------------------------------- #
-def _md_hm(raw: Any) -> str:
-    text = format_datetime_kst(raw, "%m/%d %H:%M") if raw else None
-    if not text:
-        return ""
-    month, rest = text.split("/", 1)
-    day, hm = rest.split(" ", 1)
-    return f"{int(month)}/{int(day)} {hm}"
-
-
 def _cell(part: str, info: dict[str, Any]) -> dict[str, str]:
     """파트 칸 하나(§10) — 완료 초록 · 작업 중 분홍 · 미정 점선(무채색 없음)."""
     label, name, state = PRODUCTION_PART_LABELS[part], str(info.get("name") or "").strip(), info.get("state")
@@ -224,7 +215,7 @@ def _detail_row(sd: Any, row: dict[str, Any], *, entry: dict[str, Any], fixing: 
         "factory": factory, "factory_label": factory_label(factory) if two else "",
         "cells": [] if made else [_cell(part, row["parts"][part]) for part in PRODUCTION_PART_KEYS],
         "made_text": f"{factory_label(factory)} {MADE_TEXT}" if not made and factory_made(sd, factory) else "",
-        "fixing_text": _join(MARK_FIXING, fix["by_name"], _md_hm(fix["at"])) if fix else "",
+        "fixing_text": _join(MARK_FIXING, fix["by_name"], md_hm(fix["at"])) if fix else "",
         "requests": asks, "blocked": bool(fix or asks),
         # [수정 시작]은 생산 단계만(시공 대기 없음 — 지휘 풀이), [수정 취소]는 고치는 중인 도면이면 시공 대기에도(사장님 답 "둘 다")
         "can_start": can_fix and not made and not fix, "can_stop": can_fix and bool(fix),

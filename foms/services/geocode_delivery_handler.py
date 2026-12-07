@@ -33,10 +33,10 @@ from __future__ import annotations
 
 import logging
 import os
-from typing import Optional
 
 from sqlalchemy.orm import Session
 
+from foms.services.sidefx_outbox import payload_order_id as _order_id
 from foms.services.common.geocode_config import GeocodeConfigError
 from foms.services.geocode_helpers import (
     GEOCODE_OUTCOME_FAILED,
@@ -62,18 +62,6 @@ class GeocodeTransientError(GeocodeDeliveryError):
     주소 오류(``address_error``)와 달리 이 실패는 주문 데이터와 무관하다. 예외로 올려야
     outbox 행이 PENDING 으로 남아 다음 배달에서 다시 시도된다.
     """
-
-
-def _order_id(row: DomainSideEffectOutbox) -> Optional[int]:
-    """outbox payload 에서 ``order_id`` 를 꺼낸다(없거나 정수가 아니면 None)."""
-    payload = row.payload if isinstance(row.payload, dict) else {}
-    raw = payload.get("order_id")
-    if isinstance(raw, bool) or raw is None:
-        return None
-    try:
-        return int(raw)
-    except (TypeError, ValueError):
-        return None
 
 
 def handle_geocode(row: DomainSideEffectOutbox) -> None:

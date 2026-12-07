@@ -10,9 +10,12 @@ _KST_TZ = pytz.timezone('Asia/Seoul')
 __all__ = [
     'format_datetime_kst',
     'get_today_kst',
+    'md_hm',
     'now_kst',
     'now_utc_naive',
     'parse_datetime_utc',
+    'parse_iso_as_utc',
+    'parse_iso_date',
     'to_utc_naive',
 ]
 
@@ -85,6 +88,39 @@ def parse_datetime_utc(
     return dt.astimezone(pytz.UTC)
 
 
+def coerce_date(value: object) -> datetime.date | None:
+    """date · datetime · 'YYYY-MM-DD…' 글 → date. 비었거나 못 읽으면 None(시각 값은 시간대 변환 없이 날만 뗀다)."""
+    if isinstance(value, datetime.datetime):
+        return value.date()
+    if isinstance(value, datetime.date):
+        return value
+    text = str(value or '').strip()[:10]
+    try:
+        return datetime.date.fromisoformat(text) if len(text) == 10 else None
+    except ValueError:
+        return None
+
+
+def parse_iso_as_utc(raw: object) -> datetime.datetime | None:
+    """ISO 시각을 그대로 읽는다(``parse_datetime_utc`` 와 달리 UTC 로 바꾸지 않는다). 시간대가 없는 값은 UTC 로 본다. 못 읽으면 None."""
+    try:
+        at = datetime.datetime.fromisoformat(str(raw))
+    except (TypeError, ValueError):
+        return None
+    return at if at.tzinfo else at.replace(tzinfo=datetime.timezone.utc)
+
+
+def parse_iso_date(value: object) -> datetime.date | None:
+    """앞 10자를 YYYY-MM-DD 로 관대하게 읽는다. 비었거나 못 읽으면 None."""
+    text = str(value or '').strip()
+    if not text:
+        return None
+    try:
+        return datetime.date.fromisoformat(text[:10])
+    except (ValueError, TypeError):
+        return None
+
+
 def to_utc_naive(
     value: datetime.datetime | str | None,
     *,
@@ -121,3 +157,13 @@ def format_datetime_kst(
     if dt is None:
         return None
     return dt.astimezone(_KST_TZ).strftime(fmt)
+
+
+def md_hm(raw: object) -> str:
+    """UTC 시각 → KST "11/25 16:02"(앞 0 없음). 못 읽으면 빈 글."""
+    text = format_datetime_kst(raw, '%m/%d %H:%M') if raw else None
+    if not text:
+        return ''
+    month, rest = text.split('/', 1)
+    day, hm = rest.split(' ', 1)
+    return f"{int(month)}/{int(day)} {hm}"

@@ -215,24 +215,6 @@ def _pending_event_state(session: Any) -> dict[tuple[int, str], Any]:
     return state
 
 
-def _discard_pending_event(session: Any, event: Any) -> None:
-    """값이 트랜잭션 origin 으로 되돌아왔을 때 이미 만든 이벤트를 취소한다.
-
-    Args:
-        session: 현재 SQLAlchemy 세션.
-        event: 취소할 ``OrderEvent``(flush 전이면 expunge, 이미 INSERT 됐으면 delete).
-
-    Returns:
-        None.
-    """
-    from sqlalchemy import inspect as sa_inspect
-
-    if sa_inspect(event).persistent:
-        session.delete(event)
-    else:
-        session.expunge(event)
-
-
 # --------------------------------------------------------------------------- #
 # flush 파이프라인
 # --------------------------------------------------------------------------- #
@@ -342,7 +324,7 @@ def _apply_field_change(
 
     if before == after:
         if pending is not None:
-            _discard_pending_event(session, pending)
+            order_date_sync._discard_pending_event(session, pending)
             state.pop(key, None)
         return
 

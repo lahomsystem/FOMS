@@ -44,7 +44,7 @@ __all__ = ["collect_draft_measure_files", "push_measure_room_for_draft"]
 #: 실측방 라우팅 키(PC ``_PUSH_KIND_CONFIG['measure_room']`` 과 같은 값).
 PUSH_KIND_MEASURE_ROOM = "measure_room"
 
-#: 채널톡 dto.files 의 MIME. PC 경로 ``channel_integration._MIME_MAP`` 과 같은 표를 쓴다
+#: 채널톡 dto.files 의 MIME. PC 경로(``channel_integration``)도 이 표와 :func:`_infer_mime` 을 가져다 쓴다
 #: (스토리지의 ``_get_content_type`` 은 문서 확장자까지 다루고 기본값이
 #: ``application/octet-stream`` 이라 이미지/동영상 전용인 이 경로에는 맞지 않는다).
 _MIME_MAP = {
@@ -59,7 +59,7 @@ _SIGNED_URL_TTL_SECONDS = 3600
 
 
 def _infer_mime(filename: str, file_type: str) -> str:
-    """첨부 MIME 추론(PC ``channel_integration._infer_mime`` 미러).
+    """첨부 MIME 추론(PC ``channel_integration`` 도 이 함수를 쓴다).
 
     Args:
         filename: 확장자를 포함한 파일명.

@@ -12,7 +12,8 @@ from __future__ import annotations
 from typing import Any
 
 from foms.services.as_content_safety import as_content_html_to_text
-from foms.services.channel_as_push_cycle import PUSH_HISTORY_KEY, judge_as_push, parse_utc
+from foms.services.channel_as_push_cycle import PUSH_HISTORY_KEY, judge_as_push
+from foms.services.datetime_kst import parse_iso_as_utc
 from foms.services.feature_flags import is_item_construction_done_enabled
 from foms.services.orders.as_cycle_service import AS_IN_PROGRESS, AS_RECEIVED, current_cycle, cycle_status
 from foms.services.orders.as_cycle_view import (
@@ -137,7 +138,7 @@ def push_status(order: Any) -> dict[str, Any]:
     history = sd.get(PUSH_HISTORY_KEY) if isinstance(sd.get(PUSH_HISTORY_KEY), dict) else {}
     pushed = bool(history.get("pushed"))
     entry = current_reception_entry(sd)
-    sent, written = parse_utc(history.get("sent_at")), parse_utc((entry or {}).get("ts"))
+    sent, written = parse_iso_as_utc(history.get("sent_at")), parse_iso_as_utc((entry or {}).get("ts"))
     needs = bool(entry) and (not pushed or (written is not None and (sent is None or written > sent)))
     return {"pushed": pushed, "sent_label": sent_label(history.get("sent_at")) if pushed else "", "needs_push": needs}
 

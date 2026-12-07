@@ -42,7 +42,7 @@ from typing import Any
 
 # _append_line 은 erpAppendConversionTextLine 의 서버 미러다. AS PUSH 조립기가 이미 같은
 # 규칙으로 갖고 있어 두 벌을 두지 않고 재사용한다(드리프트 방지 — 브리프 §8).
-from foms.services.channel_as_message import _append_line, format_schedule_date_korean
+from foms.services.channel_as_message import _append_line, dict_at, format_schedule_date_korean
 from foms.services.orders.balance_payment_method import balance_confirmed_suffix
 from foms.services.orders.drawing_confirm_partial import drop_cancelled
 from foms.services.orders.manager_names import order_manager_label
@@ -70,16 +70,6 @@ _NOTE_KEYS = ("measurement_note", "construction_note", "address_note", "phone_no
 # ---------------------------------------------------------------------------
 # 값 읽기 helper (클라이언트 헬퍼의 서버 미러)
 # ---------------------------------------------------------------------------
-
-
-def _node(container: Any, *keys: str) -> dict:
-    """중첩 dict 를 안전하게 따라간다(중간이 dict 가 아니면 빈 dict)."""
-    node = container if isinstance(container, dict) else {}
-    for key in keys:
-        node = node.get(key) if isinstance(node, dict) else None
-        if not isinstance(node, dict):
-            return {}
-    return node
 
 
 def _text(value: Any) -> str:
@@ -260,12 +250,12 @@ def _header_block(sd: dict) -> str:
         헤더 본문(비어 있으면 빈 문자열).
     """
     notes = _notes_map(sd)
-    measure = _node(sd, "schedule", "measurement")
-    construction = _node(sd, "schedule", "construction")
-    customer = _node(sd, "parties", "customer")
-    site = _node(sd, "site")
+    measure = dict_at(sd, "schedule", "measurement")
+    construction = dict_at(sd, "schedule", "construction")
+    customer = dict_at(sd, "parties", "customer")
+    site = dict_at(sd, "site")
 
-    text = "★★\n" if _bool_flag(_node(sd, "flags").get("factory2")) else ""
+    text = "★★\n" if _bool_flag(dict_at(sd, "flags").get("factory2")) else ""
     text = _append_line(text, "실측일", format_schedule_date_korean(measure.get("date")))
     text = _append_line(text, "시   간", _text(measure.get("time")))
     text = _append_line(text, "실측 특이사항", notes["measurement_note"])
@@ -273,7 +263,7 @@ def _header_block(sd: dict) -> str:
         text += "\n"
     text = _append_line(text, "고객명", _text(customer.get("name")))
     text = _append_line(
-        text, "발주사", _text(_node(sd, "parties", "orderer").get("name")) or _DEFAULT_ORDERER
+        text, "발주사", _text(dict_at(sd, "parties", "orderer").get("name")) or _DEFAULT_ORDERER
     )
     construction_date = format_schedule_date_korean(construction.get("date")) or _NO_CONSTRUCTION_DATE
     text = _append_line(text, "시공일", construction_date)
@@ -410,8 +400,8 @@ def _footer_block(text: str, sd: dict) -> str:
     Returns:
         푸터가 덧붙은 본문.
     """
-    payment = _node(sd, "payment")
-    totals = _node(sd, "totals")
+    payment = dict_at(sd, "payment")
+    totals = dict_at(sd, "totals")
     shipping = _shipping_price(sd, totals)
     deposit = _deposit_amount(sd, totals)
     final_amount = _final_amount(totals, shipping, deposit)

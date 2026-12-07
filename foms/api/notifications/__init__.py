@@ -7,7 +7,6 @@ Phase 0B: 읽음/보관/확인의 SSOT 를 사용자별 `notification_user_state
 """
 import datetime as dt_mod
 from foms.services.error_logging import log_handled_exception
-import json
 import time
 from typing import Any
 from urllib.parse import quote
@@ -19,6 +18,7 @@ from foms.web.auth import log_access, login_required
 from foms.services.audit_message_display import describe_action, describe_order_action
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.datetime_kst import format_datetime_kst, now_utc_naive
+from foms.services.erp_display import _ensure_dict
 from foms.services.integrations.naver_commerce.constants import ACTOR_USERNAME, OWNER_USERNAME
 from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.auth.freelancer_scope import FREELANCER_URGENT_TARGET_MSG, FREELANCER_URGENT_TARGET_TEAMS
@@ -139,20 +139,6 @@ def resolve_notification_recipient_user_ids(
     # MULTI-MGR-01: "김의종, 한용희" = 담당자 여러 명(recipients 와 같은 규칙).
     out |= manager_name_recipient_ids(db, target_manager_name, order_id)
     return out
-
-
-def _ensure_dict(data):
-    """JSONB 필드가 문자열로 오인될 경우를 대비해 딕셔너리로 변환."""
-    if not data:
-        return {}
-    if isinstance(data, dict):
-        return data
-    if isinstance(data, str):
-        try:
-            return json.loads(data)
-        except Exception:
-            return {}
-    return {}
 
 
 def _parse_history_time(value):

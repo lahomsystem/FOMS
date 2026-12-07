@@ -26,12 +26,11 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.web.auth import get_user_by_id, log_access, login_required
-from foms.services.audit_message_display import describe_order_action
-from foms.services.orders.audit_order_context import order_audit_context
+from foms.services.orders.order_action_audit import build_order_action_audit
 from foms.services.orders.structured_put_guards import can_read_ref_order
 from db import get_db
 from foms.services.as_content_safety import (
-    load_structured_data_dict_or_raise,
+    load_order_structured_data_for_update as _load_order_structured_data_for_update,
     sanitize_as_content_html,
 )
 from foms.services.datetime_kst import now_utc_naive
@@ -164,16 +163,6 @@ def _invalidate_shipment_asrec_caches(
         logger.warning("[AS-REC] shipment asrec cache invalidate failed (%s)", reason, exc_info=True)
 
 
-def _load_order_structured_data_for_update(order):
-    """structured_data가 안전할 때만 AS 쓰기 작업 진행."""
-    try:
-        return load_structured_data_dict_or_raise(getattr(order, "structured_data", None))
-    except ValueError as exc:
-        raise ValueError(
-            f"structured_data를 안전하게 불러올 수 없어 저장을 중단했습니다: {exc}"
-        ) from exc
-
-
 def _scope_hash(command_id: str, order_id: int) -> str:
     """전이 scope 의 sha256 hex(REV-00 receipt 저장용)."""
     return hashlib.sha256(f"{command_id}:{order_id}".encode("utf-8")).hexdigest()
@@ -241,25 +230,9 @@ def _audit_as(
     note: str | None = None,
     extra: Dict[str, Any] | None = None,
 ) -> None:
-    """AS 행위 1건을 구조화 감사로 남긴다(문장은 표시 SSOT 가 만든다).
-
-    라우트가 뒤에서 ``db.commit()`` 하므로 같은 트랜잭션에 싣는다(``auto_commit=False``) —
-    AS 상태 변경과 감사 기록이 함께 커밋되거나 함께 사라진다.
-
-    :param order: 대상 :class:`~models.Order`.
-    :param action: 행위 코드(``AS_STARTED`` 등).
-    :param user_id: 행위자 user id.
-    :param note: 문장 뒤에 붙일 짧은 부연(사유·판정값 등). 장문은 표시 SSOT 가 요약한다.
-    :param extra: ``detail`` 에 추가로 담을 구조화 값.
-    """
-    context = order_audit_context(order)
-    log_access(
-        describe_order_action(order_id=order.id, action=action, note=note, **context),
-        user_id,
-        auto_commit=False,
-        action=action, target_type="order", target_id=int(order.id),
-        detail={**(extra or {}), **context},
-    )
+    """AS 행위 1건을 구조화 감사로 남긴다(내용은 :func:`build_order_action_audit`)."""
+    message, actor, fields = build_order_action_audit(order, action, user_id, note=note, extra=extra)
+    log_access(message, actor, **fields)
 
 
 def _as_error_response(db, exc: Exception):

@@ -5,7 +5,6 @@ erp.py에서 분리: map_data, erp users 목록, generate_map, update_address.
 import datetime
 import hashlib
 import json
-import os
 import threading
 
 
@@ -20,7 +19,7 @@ from foms.services.audit_message_display import describe_order_action
 from foms.services.orders.audit_order_context import order_audit_context
 from foms.services.erp_permissions import erp_edit_required
 from foms.services.erp_display import _normalize_for_search
-from foms.services.common.address_converter import FOMSAddressConverter
+from foms.services.common.address_converter import FOMSAddressConverter, _read_int_env
 from foms.services.common.geocode_config import KAKAO_JS_API_KEY
 from foms.services.common.map_generator import FOMSMapGenerator
 from foms.services.datetime_kst import now_utc_naive
@@ -36,14 +35,6 @@ erp_map_bp = Blueprint('erp_map', __name__)
 _converter_instance = None
 _converter_lock = threading.Lock()
 _MAP_MAX_LIMIT_DEFAULT = 500  # measurement 실측일 limit 잘림 완화 (#2662 등, 2026-03-15)
-
-
-def _read_int_env(name, default_value, min_value):
-    try:
-        value = int(os.environ.get(name, str(default_value)) or default_value)
-    except (TypeError, ValueError):
-        value = default_value
-    return max(min_value, value)
 
 
 _MAP_SCAN_MAX_LIMIT = _read_int_env('ERP_MAP_SCAN_MAX_LIMIT', 800, 200)

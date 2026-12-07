@@ -20,7 +20,7 @@ from typing import Any
 from foms.services.common.business_calendar import business_days_between
 from foms.services.production.drawing_arrival import LATE as DEADLINE_LATE
 from foms.services.production.drawing_arrival import SOON as DEADLINE_SOON
-from foms.services.production.drawing_arrival import deadline_state, drawing_deadline, soon_word
+from foms.services.production.drawing_arrival import deadline_state, drawing_deadline, parse_day, soon_word
 from foms.services.production.lang import KO, inner, t
 from foms.services.production.ship_dates import kind_word, row_due, wish_text
 from foms.services.production.steps import PRODUCTION_FINISHED_STAGE
@@ -80,17 +80,6 @@ def late_spot(row: dict[str, Any], lang: str = KO) -> tuple[str | None, str]:
     return None, ''
 
 
-def _parse_day(value: Any) -> datetime.date | None:
-    """date · 'YYYY-MM-DD…' 글 → date. 비었거나 못 읽으면 None."""
-    if isinstance(value, datetime.date):
-        return value
-    text = str(value or '').strip()[:10]
-    try:
-        return datetime.date.fromisoformat(text) if text else None
-    except ValueError:
-        return None
-
-
 def production_late_level(row: dict[str, Any], today: datetime.date, *, due: Any = None) -> str | None:
     """늦음(``'late'``) · 빠듯(``'tight'``) · 없음(None). 쿼리 0.
 
@@ -112,7 +101,7 @@ def production_late_level(row: dict[str, Any], today: datetime.date, *, due: Any
     spot, where = late_spot(row)
     if spot == 'wait':
         return _wait_level(row, today)
-    day = _parse_day(due) if due is not None else row_due(row)
+    day = parse_day(due) if due is not None else row_due(row)
     if day is None or row.get('home_view') == 'done' or row.get('home_stage') == _DONE_STAGE:
         return None
     if day < today:
@@ -178,7 +167,7 @@ def production_late_view(row: dict[str, Any], today: datetime.date, *, due: Any 
     ``lang`` 영어면 ``line`` 을 영어 문장째로("Late — install tomorrow, on hold before start", 설계서 2026-12-03 §4-3). ``tip`` 은 PC
     마우스 글이라 늘 한글이다(PC 는 다음 조각).
     """
-    day = _parse_day(due) if due is not None else row_due(row)
+    day = parse_day(due) if due is not None else row_due(row)
     if day is None:
         return {'level': None, 'line': '', 'tip': ''}
     work = business_days_between(today, day) if day >= today else None

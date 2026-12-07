@@ -5,7 +5,6 @@ from __future__ import annotations
 from foms.services.datetime_kst import now_utc_naive
 import copy
 import datetime
-import re
 from typing import Any
 
 from flask import Blueprint, jsonify, request, session
@@ -14,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from db import get_db
 from models import Order, OrderDraft, OrderEvent
+from foms.services.estimate_service import _parse_money_amount
 from foms.services.feature_flags import wizard_new_order_enabled
 from foms.api.files.routes import build_file_view_url
 from foms.services.order_draft_attachments import (
@@ -67,18 +67,6 @@ def _require_wizard() -> tuple[Any, int] | None:
 def _user_id() -> int | None:
     raw = session.get("user_id")
     return int(raw) if raw is not None else None
-
-
-def _parse_money_amount(value: Any) -> int:
-    """Parse wizard/ERP money fields (digits-only, dict amount/raw, numeric)."""
-    if value is None:
-        return 0
-    if isinstance(value, dict):
-        return _parse_money_amount(value.get("amount") or value.get("raw"))
-    if isinstance(value, (int, float)):
-        return max(0, int(value))
-    digits = re.sub(r"[^0-9]", "", str(value))
-    return int(digits) if digits else 0
 
 
 def _items_total_from_draft_items(items: list[dict[str, Any]]) -> int:

@@ -21,7 +21,7 @@ from __future__ import annotations
 import datetime
 from typing import Any, Optional
 
-from foms.services.datetime_kst import format_datetime_kst
+from foms.services.datetime_kst import coerce_date, format_datetime_kst
 from foms.services.orders.drawing_factory import load_split
 from foms.services.orders.erp_policy_constants import STAGE_LABELS
 from foms.services.orders.schedule_row_kind import row_is_as
@@ -72,19 +72,6 @@ def _sd(order: Any) -> dict[str, Any]:
     return sd if isinstance(sd, dict) else {}
 
 
-def _as_day(value: Any) -> Optional[datetime.date]:
-    """date · 'YYYY-MM-DD…' → date. 비었거나 못 읽으면 None."""
-    if isinstance(value, datetime.datetime):
-        return value.date()
-    if isinstance(value, datetime.date):
-        return value
-    text = str(value or '').strip()[:10]
-    try:
-        return datetime.date.fromisoformat(text) if len(text) == 10 else None
-    except ValueError:
-        return None
-
-
 def stage_rank(order: Any) -> Optional[int]:
     """주문 단계의 차례(``STAGE_FORWARD_RANK`` — 주문접수 0 … 완료 7). ERP 주문이 아니거나 모르는 단계면 None."""
     if not getattr(order, 'is_erp_order', False):
@@ -103,7 +90,7 @@ def _kst_day(raw: str) -> Optional[datetime.date]:
     """보고 시각 글 → 한국 날짜(UTC 글, 시간대 없는 옛 값은 한국 시각 — 시공 태블릿 '출고' 칸과 같은 규칙)."""
     if len(raw) < 10:
         return None
-    return _as_day(format_datetime_kst(raw, '%Y-%m-%d', assume_utc_if_naive=False))
+    return coerce_date(format_datetime_kst(raw, '%Y-%m-%d', assume_utc_if_naive=False))
 
 
 def departed_day(sd: Any) -> Optional[datetime.date]:
@@ -124,10 +111,10 @@ def drawing_late(order: Any, today: datetime.date) -> bool:
 
 def _on_row(day: Optional[datetime.date], row_day: Any, row_day_to: Any) -> bool:
     """``day`` 가 그 줄 날짜인가 — 하루 보기는 그날, 기간 보기(``row_day_to``)는 그 기간 안."""
-    start = _as_day(row_day)
+    start = coerce_date(row_day)
     if day is None or start is None:
         return False
-    end = _as_day(row_day_to)
+    end = coerce_date(row_day_to)
     return start <= day <= end if end is not None else day == start
 
 
@@ -273,7 +260,7 @@ def _ko_time(raw: str, row_day: Any) -> str:
     """'오전 8시 12분' — 그 줄 날짜와 다른 날이면 앞에 'M/D'. 시각이 없는 값은 날만."""
     day = _kst_day(raw)
     hm = format_datetime_kst(raw, '%H:%M', assume_utc_if_naive=False) if len(raw) >= 16 else None
-    head = f"{day.month}/{day.day} " if day is not None and day != _as_day(row_day) else ''
+    head = f"{day.month}/{day.day} " if day is not None and day != coerce_date(row_day) else ''
     if not hm:
         return head.strip()
     hour, minute = int(hm[:2]), int(hm[3:5])

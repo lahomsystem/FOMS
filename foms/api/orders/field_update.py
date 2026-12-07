@@ -18,7 +18,12 @@ from foms.services.orders.status_constants import STATUS, is_logistics_board_sta
 from foms.services.orders.order_mutation_policy import user_can
 from foms.services.production.complete_move import production_complete_move_block
 from db import get_db
-from foms.services.as_content_safety import load_structured_data_dict_or_raise
+from foms.services.as_content_safety import (
+    load_order_structured_data_for_update as _load_order_structured_data_for_update,
+)
+from foms.services.orders.structured_data_readers import (
+    normalize_construction_workers as _normalize_construction_workers_value,
+)
 from foms.services.erp_order_flags import is_erp_order_record
 from foms.services.orders.state_axes import (
     as_overlay_outranks_status_write,
@@ -281,35 +286,6 @@ def _coerce_bool_value(value: Any) -> bool:
     if isinstance(value, (int, float)):
         return value != 0
     return str(value).strip().lower() in ("1", "true", "yes", "y", "on")
-
-
-def _normalize_construction_workers_value(value: Any) -> list[str]:
-    """Normalize comma/newline/list construction worker input into unique names."""
-    if isinstance(value, list):
-        raw_values = value
-    else:
-        raw_values = str(value or "").replace("\n", ",").split(",")
-
-    workers: list[str] = []
-    for item in raw_values:
-        if isinstance(item, dict):
-            raw_name = item.get("name") or item.get("text") or item.get("value") or ""
-        else:
-            raw_name = item
-        name = str(raw_name or "").strip()
-        if name and name not in workers:
-            workers.append(name)
-    return workers
-
-
-def _load_order_structured_data_for_update(order: Order) -> dict[str, Any]:
-    """Load order.structured_data without silently dropping malformed content."""
-    try:
-        return load_structured_data_dict_or_raise(getattr(order, "structured_data", None))
-    except ValueError as exc:
-        raise ValueError(
-            f"structured_data를 안전하게 불러올 수 없어 저장을 중단했습니다: {exc}"
-        ) from exc
 
 
 def _build_order_update_response(
