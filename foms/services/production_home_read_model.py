@@ -21,6 +21,7 @@ from sqlalchemy import and_, not_, or_
 from models import Order
 from foms.services.datetime_kst import get_today_kst
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
+from foms.services.production.as_row import as_row_fields
 from foms.services.production.change_more import attach_change_lines
 from foms.services.production.drawing_arrival import LATE as DEADLINE_LATE
 from foms.services.production.drawing_arrival import arrival_line, attach_drawing_arrival
@@ -446,6 +447,7 @@ def build_production_home(
         attach_change_lines(row, alerts)  # 한 줄 글 · 날짜 줄 앞 글 · [그 외 n건] 뒤 숨은 줄(사장님 2026-12-01, 같은 목록 — 쿼리 0)
         row['by_parts'] = _by_parts(row)
         row['drawing_label'] = f"도면 {drawing_count}장" if drawing_count else '도면 없음'
+        row.update(as_row_fields(order, sd))  # AS 주문: 'AS' 칩 · 도면 칸에 AS 도면 장수 / AS 내용(쿼리 0, 2026-12-07)
         row['search_text'] = ' '.join(
             str(part) for part in (
                 row.get('customer_name'), f"#{row['id']}", row.get('v3_product_label'),

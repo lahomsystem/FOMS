@@ -13,6 +13,7 @@ import re
 from typing import Any
 
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
+from foms.services.production.as_row import as_drawing_label
 from foms.services.production.change_more import change_head, change_more
 from foms.services.production.drawing_arrival import drawing_people
 from foms.services.production.home_day import production_home_day, production_home_day_plain
@@ -47,7 +48,9 @@ def localize_row(row: dict[str, Any], today: datetime.date) -> dict[str, Any]:
     if row.get('has_changes'):
         shown = line_alerts(row, row.get('home_alerts') or [])
         row['change_head'], row['change_more'] = change_head(shown, '', EN), change_more(shown, EN)
-    if 'drawing_label' in row:
+    if row.get('is_as'):  # AS 주문의 도면 칸은 원래 도면 수가 아니라 AS 도면 · AS 내용(as_row)
+        row['drawing_label'] = as_drawing_label(row.get('as_drawing_count') or 0, row.get('as_content') or '', EN)
+    elif 'drawing_label' in row:
         count = len(resolve_final_drawing_files(row.get('structured_data') or {}))
         row['drawing_label'] = t('도면 {n}장', EN, n=count) if count else t('도면 없음', EN)
     if row.get('v3_product_label') == _NO_ITEM:

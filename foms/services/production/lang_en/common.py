@@ -69,6 +69,7 @@ WORDS: dict[str, object] = {
     # ── 담당 머리말 · 품목 · 도면 수 ──────────────────────────────────
     "도면 {names}": "Drawing {names}", "영업 {name}": "Sales {name}", "발주": "Partner", "영업": "Sales",
     "품목 없음": "No item", "도면 {n}장": ("{n} drawing", "{n} drawings"), "도면 없음": "No drawing",
+    "AS 도면 {n}장": ("{n} AS drawing", "{n} AS drawings"), "AS 도면 없음": "No AS drawing",
     "{n}장": ("{n} drawing", "{n} drawings"),
     # ── 품목 취소 표(item_cancel_tag) ────────────────────────────────
     "{name} 취소": "{name} cancelled", "{name} 외 {n} 취소": "{name} +{n} cancelled", "취소 {n}": "Cancelled {n}",

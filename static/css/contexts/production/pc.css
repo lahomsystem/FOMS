@@ -108,6 +108,10 @@
 .fpc-pr { font-size: calc(15px * var(--foms-fs, 1)); color: var(--fpc-text2); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 /* 수정 제작 중인 주문의 품목 칸 맨 앞 작은 표(사장님 2026-12-02 답 201 — 태블릿 · 폰 날짜 줄 home.css .fph-dr__pr em.fph-rwk 와 같은 빨강 값 · 같은 꼴, 글자 크기는 품목 칸 그대로) */
 .fpc-pr em.fph-rwk { padding: 0 5px; border-radius: 5px; background: var(--fpc-danger-50); color: var(--fpc-danger-ink); font-style: normal; font-weight: 800; white-space: nowrap; }
+/* AS 주문 줄(사장님 2026-12-07) — 품목 칸 맨 앞 보라 바탕 흰 글 'AS' 칩(home.css .fph-as 와 같은 값)과 도면 칸 글(세 줄까지, 전체 글은 title). */
+.fpc-pr em.fph-as { padding: 0 6px; border-radius: 5px; background: #7c3aed; color: #fff; font-style: normal; font-weight: 800; white-space: nowrap; }
+.fpc-dw.is-as { white-space: normal; line-height: 1.2; text-align: left; justify-self: end; max-width: 100%; }
+.fpc-dw.is-as .fph-as-tx { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; word-break: keep-all; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: #6d28d9; }
 .fpc-cl { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: var(--fpc-danger-ink); }
 /* 기다림 줄 ③ 칸 안 막힌 까닭 · 담당 한 줄(설계서 2026-11-22-production-drawing-arrival-upgrade §6 — 칸 · 폭 그대로). '담당 없음' 만 빨강 */
 .fpc-why { font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: var(--fpc-text2); }
