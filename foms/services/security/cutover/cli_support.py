@@ -6,24 +6,15 @@ transaction 에 commit 한다.
 """
 from __future__ import annotations
 
-import hashlib
 from pathlib import Path
 from typing import Any, Callable
 
 from sqlalchemy.orm import Session
 
 from foms.services.security.ops_approval import consume_same_db, read_secret_from_token_file
+from foms.services.security.ops_approval_consume import sha256_file  # noqa: F401  옛 이름 재노출
 
 PACKET_ID = "CUTOVER-MODE-01"
-
-
-def sha256_file(path: "str | Path") -> str:
-    """readiness artifact 파일의 sha256 hex(스트리밍)."""
-    h = hashlib.sha256()
-    with open(path, "rb") as fh:
-        for chunk in iter(lambda: fh.read(65536), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 def build_scope(

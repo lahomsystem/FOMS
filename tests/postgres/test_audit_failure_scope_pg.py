@@ -13,7 +13,7 @@ from __future__ import annotations
 from sqlalchemy import text
 
 from models import Order, SecurityLog
-from foms.web.auth import routes as auth_routes
+from foms.services import security_log_writer
 from foms.web.auth.routes import log_access
 
 _ACTION_FAIL = "PGTEST_AUDIT_FAIL"
@@ -42,7 +42,7 @@ def test_audit_failure_keeps_caller_work_on_postgres(pg_session, monkeypatch):
     """감사 flush 가 깨져도 호출자의 주문은 커밋된다(JSONB 직렬화 실패 주입)."""
     order_id = _pending_order(pg_session)
     monkeypatch.setattr(
-        auth_routes, "normalize_security_detail", lambda _detail: {"broken": {1, 2}}
+        security_log_writer, "normalize_security_detail", lambda _detail: {"broken": {1, 2}}
     )
 
     log_access("감사 실패 주입", None, auto_commit=False, action=_ACTION_FAIL, db=pg_session)

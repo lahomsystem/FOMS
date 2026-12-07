@@ -12,19 +12,17 @@ OPS-APPROVAL 토큰 소비(``consume_same_db``)는 CLI 가 이 mutation 을 ``ta
 """
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
 from foms.services.datetime_kst import now_utc_naive
-from models import OpsApprovalRequest, SecuritySigningState
-from foms.services.security.ops_approval import (
-    consume_same_db,
-    nonce_hash_from_secret,
-    read_secret_from_token_file,
+from models import SecuritySigningState
+from foms.services.security.ops_approval_consume import (  # noqa: F401  옛 이름 재노출
+    consume_packet_operation,
+    sha256_file,
 )
 
 PACKET_ID = "SESSION-SIGNING-STATE-00"
@@ -36,15 +34,6 @@ _LEGACY_MODES = ("BRIDGE", "FORCE_REAUTH")
 
 class SigningPrepareError(RuntimeError):
     """prepare 전 조건 위반(호출자는 mutation 0 으로 처리)."""
-
-
-def sha256_file(path: "str | Path") -> str:
-    """artifact 파일의 sha256 hex(스트리밍)."""
-    h = hashlib.sha256()
-    with open(path, "rb") as fh:
-        for chunk in iter(lambda: fh.read(65536), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 def build_scope(
@@ -93,42 +82,7 @@ def read_key_artifact(path: "str | Path") -> "dict[str, Any]":
     return art
 
 
-def consume_prepare_operation(
-    session: Session, *,
-    operation_id: str,
-    control_root: Path,
-    token_path: "str | Path",
-    scope: "dict[str, Any]",
-    mutation_builder: Callable[[Session, Optional[int]], bytes],
-) -> str:
-    """approval 토큰을 소비하며 approver 를 조회해 prepare mutation 을 한 tx 에 적용(미commit).
-
-    ``updated_by_admin_user_id`` 는 CLI 입력이 아니라 소비된 approval row 의
-    ``approved_by_user_id`` 에서 취한다(cutover marker 의 approver 복사와 동일 규약).
-    호출자가 session 을 commit 한다(원자성).
-
-    :param mutation_builder: ``(session, approved_by_admin_user_id) -> bytes`` — 실제 전이.
-    :returns: consume 의 result_sha256.
-    """
-    raw_secret = read_secret_from_token_file(
-        token_path, control_root, expected_operation_id=operation_id
-    )
-    nonce = nonce_hash_from_secret(raw_secret)
-
-    def _mut(s: Session) -> bytes:
-        approval = s.query(OpsApprovalRequest).filter_by(nonce_hash=nonce).one()
-        return mutation_builder(s, approval.approved_by_user_id)
-
-    return consume_same_db(
-        session,
-        operation_id=operation_id,
-        scope_obj=scope,
-        artifact_sha256=scope["artifact_sha256"],
-        expected_version=scope["expected_version"],
-        expected_generation=scope["expected_generation"],
-        raw_secret=raw_secret,
-        target_mutation=_mut,
-    )
+consume_prepare_operation = consume_packet_operation
 
 
 def load_singleton_for_update(session: Session) -> SecuritySigningState:

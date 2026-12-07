@@ -22,6 +22,7 @@ import pytest
 
 from db import db_session
 from models import Order, SecurityLog
+from foms.services import security_log_writer
 from foms.web.auth import routes as auth_routes
 from foms.web.auth.routes import log_access
 
@@ -47,7 +48,7 @@ def _make_pending_order() -> int:
 def _break_audit(monkeypatch) -> None:
     """감사 행 flush 가 깨지게 만든다(set 은 JSON 직렬화가 안 된다)."""
     monkeypatch.setattr(
-        auth_routes, "normalize_security_detail", lambda _detail: {"broken": {1, 2}}
+        security_log_writer, "normalize_security_detail", lambda _detail: {"broken": {1, 2}}
     )
 
 
@@ -101,7 +102,12 @@ def test_caller_owned_transaction_is_never_rolled_back_by_audit() -> None:
     source = (
         pytest.importorskip("pathlib").Path(auth_routes.__file__).read_text(encoding="utf-8")
     )
-    body = source.split("def log_access(")[1].split("\ndef ")[0]
+    access_body = source.split("def log_access(")[1].split("\ndef ")[0]
+    assert "record_security_log(" in access_body, "log_access 가 기록기를 부르지 않는다"
+    writer_source = (
+        pytest.importorskip("pathlib").Path(security_log_writer.__file__).read_text(encoding="utf-8")
+    )
+    body = writer_source.split("def record_security_log(")[1].split("\ndef ")[0]
     assert "begin_nested()" in body, "감사 행을 SAVEPOINT 로 감싸지 않는다"
     assert "savepoint.rollback()" in body
     # 넓은 rollback 은 감사가 트랜잭션을 소유할 때만 남는다.
