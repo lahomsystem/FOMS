@@ -646,7 +646,7 @@
                       {% for it in erp_items %}
                       {% set pn = (it.get('product_name') or '')|string|trim %}
                       {%- set pn_text = (pn or '-')|strip_product_w or '-' %}
-                      <div class="shipment-product-line"{% if _il_multi %} title="{{ pn_text }}"{% endif %}>{% if _il_multi %}<span class="ship-iw-pn">{{ pn_text }}</span>{% else %}{{ pn_text }}{% endif %}</div>
+                      <div class="shipment-product-line"{% if _il_multi %} title="{{ pn_text }}"{% endif %}>{{ (r.shipment_item_factory[loop.index0] if r.shipment_item_factory else none) | factory_item_chips }}{% if _il_multi %}<span class="ship-iw-pn">{{ pn_text }}</span>{% else %}{{ pn_text }}{% endif %}</div>
                       {% endfor %}
                       {% else %}
                       <div class="shipment-product-line">{{ (product_display or '-')|strip_product_w or '-' }}</div>

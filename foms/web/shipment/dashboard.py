@@ -80,6 +80,7 @@ from foms.services.shipment_dashboard_display import (
     shipment_as_content_text,
     sort_shipment_rows,
     build_shipment_mobile_queue_rows,
+    shipment_item_factory,
     shipment_load_text,
 )
 from foms.services.shipment_change_alerts import (
@@ -1105,6 +1106,8 @@ def erp_shipment_tablet_sheet(order_id):
         can_edit_shipment=can_edit_shipment(current_user),
         # 머리 상차 줄(설계서 2026-11-23 §4-15) — 2공장 장이 섞인 주문만, 그 밖 None(지금 머리 그대로). 쿼리 0.
         load_text=shipment_load_text(sd),
+        # 제품 줄 칩(시안 2) — 품목 줄마다 {공장: 장수}, 2공장 장이 없거나 AS 면 None(지금 시트 그대로). 쿼리 0.
+        item_factory=shipment_item_factory(order, sd, sheet_items),
         # PC 세부 창 '준비' 칸(face=pc · 스위치 켠 사람) — 태블릿 서랍 · 끈 사람은 None(지금 서랍 그대로).
         ready_view=_sheet_ready_view(db, order, current_user, target_date, sheet_sep,
                                      run_ids=phone['run_ids'] if phone else None),

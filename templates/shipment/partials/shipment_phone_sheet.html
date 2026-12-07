@@ -38,7 +38,7 @@
       <div><dt>AS 내용</dt><dd class="ship-ph-kv__text">{{ as_content or '적힌 내용이 없어요' }}</dd></div>
       {%- endif %}
       {%- if not is_as %}
-      <div><dt>제품</dt><dd>{{ _p.product or '-' }} · {{ units }}자{% if units_note %} <span class="ship-ph-kv__sub">{{ units_note }}</span>{% endif %}</dd></div>
+      <div><dt>제품</dt><dd>{% if item_factory %}{% for it in items %}<div data-ship-item-factory>{{ item_factory[loop.index0] | factory_item_chips }}{{ ((it.get('product_name') or '')|strip_product_w) or '-' }}</div>{% endfor %}{% else %}{{ _p.product or '-' }}{% endif %} · {{ units }}자{% if units_note %} <span class="ship-ph-kv__sub">{{ units_note }}</span>{% endif %}</dd></div>
       {%- endif %}
       <div><dt>시공시간</dt><dd class="ship-ph-kv__inline">{% if _p.time %}<span class="ship-ph-tm"{% if _p.tone %} data-tone="{{ _p.tone }}"{% endif %}>{{ _p.time }}</span>{% else %}<span class="ship-ph-tm is-none">시간 미정</span>{% endif %}{% if _p.as_visit_too %}<span class="ship-ph-as">AS 방문도</span>{% endif %}</dd></div>
       {%- if _p.site_extra %}

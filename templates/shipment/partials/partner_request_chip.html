@@ -1,9 +1,10 @@
 {# 협력사 희망 판 주문 단추 하나(partner_request_board.html 이 부른다). 값은 data-* 로만 넘긴다.
    판 칸 안에서는 이름만 보이고(낮은 한 줄 판, 사용자 11-04 E-2) 번호 · 제품 · 자수 · 시간은 title 에 둔다.
-   여러 협력사일 때 회사 이름: PC 는 '이름 (회사)' 한 줄 그대로, 태블릿 서랍은 괄호를 숨기고 이름 아래 줄(§14.8). #}
+   여러 협력사일 때 회사 이름: PC 는 '이름 (회사)' 한 줄 그대로, 태블릿 서랍은 괄호를 숨기고 이름 아래 줄(§14.8).
+   2공장 장이 있는 주문만 이름 뒤 칩(p.factory_tag — 장이 모두 2공장이면 '2공장', 두 공장이 섞이면 '2공장 섞임', 사장님 2026-12-07). #}
 {% set _units = (p.units|round|int) %}
 <a class="prb-chip" href="{{ url_for('order_edit.edit_order', order_id=p.id, open='erp-order') }}"
   data-prb-chip="{{ p.id }}" data-name="{{ p.customer_name }}" data-hope="{{ p.date }}" data-time="{{ p.time }}"
   data-units="{{ p.units }}" data-product="{{ p.product }}" data-address="{{ p.address[:24] }}"
   data-partner="{{ p.partner_name }}"{% if can_set_construction_schedule %} draggable="true"{% endif %}
-  title="#{{ p.id }} {{ p.customer_name }} · {{ p.product or '제품' }} {% if _units > 0 %}{{ _units }}자{% else %}자수 모름{% endif %}{% if p.time %} · {{ p.time }}{% endif %}{% if p.address %} · {{ p.address[:24] }}{% endif %}">{% if later_chip %}{% if p.date %}{{ p.date[5:] }} {% endif %}#{{ p.id }} {% endif %}<span class="prb-chip__name">{{ p.customer_name }}</span>{% if p.label_partner %}<span class="prb-chip__co"><span class="prb-chip__paren"> (</span>{{ p.label_partner }}<span class="prb-chip__paren">)</span></span>{% endif %}</a>
+  title="#{{ p.id }} {{ p.customer_name }} · {{ p.product or '제품' }} {% if _units > 0 %}{{ _units }}자{% else %}자수 모름{% endif %}{% if p.time %} · {{ p.time }}{% endif %}{% if p.address %} · {{ p.address[:24] }}{% endif %}">{% if later_chip %}{% if p.date %}{{ p.date[5:] }} {% endif %}#{{ p.id }} {% endif %}<span class="prb-chip__name">{{ p.customer_name }}</span>{% if p.factory_tag %}<em class="foms-fac foms-fac--2" data-prb-factory="{{ p.factory_tag }}">{{ '2공장 섞임' if p.factory_tag == 'mixed' else '2공장' }}</em>{% endif %}{% if p.label_partner %}<span class="prb-chip__co"><span class="prb-chip__paren"> (</span>{{ p.label_partner }}<span class="prb-chip__paren">)</span></span>{% endif %}</a>
