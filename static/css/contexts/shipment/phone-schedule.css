@@ -568,7 +568,7 @@
 
   .ship-ph-kv { margin: 0; border-top: 1px solid var(--ph-rowline); }
   .ship-ph-kv > div { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 4px 0; border-bottom: 1px solid var(--ph-rowline); }
-  .ship-ph-kv dt { flex: 0 0 64px; color: var(--ph-t3); font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; }
+  .ship-ph-kv dt { flex: 0 0 74px; color: var(--ph-t3); font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; }
   .ship-ph-kv dd { flex: 1 1 auto; min-width: 0; margin: 0; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; }
   .ship-ph-kv__text { white-space: pre-line; }
   .ship-ph-kv__sub { color: var(--ph-sep-fg); font-size: calc(14px * var(--foms-fs, 1)); }
@@ -594,6 +594,8 @@
   .ship-ph-kv__top > dt { line-height: 44px; }
   .ship-ph-kv__three { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; }
   .ship-ph-kv__three > span { display: inline-flex; align-items: center; min-height: 44px; color: var(--ph-t3); font-size: calc(14px * var(--foms-fs, 1)); font-weight: 600; }
+  /* 준비 칸 회색 상자(ready-badge.css 의 .ship-rd__line)의 내용 시작점을 위 칸들과 같게 — 위 칸 이름표 74 + 사이 10 = 84 = 상자 안쪽 12 + 이름표 64 + 사이 8. '내가 할 일'이 64 안에 든다. */
+  .ship-ph-drw .ship-rd__line { grid-template-columns: 64px minmax(0, 1fr); gap: 8px; }
   .ship-ph-kv__three b { margin-left: 4px; color: var(--ph-t1); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; }
   .ship-ph-kv__three b a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ph-brand-d); }
   .ship-ph-kv__three b.is-miss { color: var(--ph-danger); }
