@@ -233,9 +233,9 @@
     var ph = document.querySelector('[data-ship-day-load]');
     if (ph) {
       var c = countRows(all('.ship-ph-row__ld[data-load-places]')), html = '상차';
-      if (c.one) html += ' ' + chipsHtml([1]) + ' <b>' + c.one + '집</b>';
+      if (c.one) html += ' ' + chipsHtml([1]) + ' <b>' + c.one + '건</b>';
       if (c.one && c.two) html += '<i aria-hidden="true">·</i>';
-      if (c.two) html += ' ' + chipsHtml([2]) + ' <b>' + c.two + '집</b>';
+      if (c.two) html += ' ' + chipsHtml([2]) + ' <b>' + c.two + '건</b>';
       if (c.both) html += '<i aria-hidden="true">·</i><span class="ship-ph-sum__mix"><span class="ship-ph-sum__dot" aria-hidden="true"></span>두 곳 <b>' + c.both + '</b></span>';
       ph.innerHTML = html;
     }
