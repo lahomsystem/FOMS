@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SHELL = {"X-FOMS-ERP-SHELL": "1"}
 CSS_FILE = "css/components/foms-load-split.css"
 MIXED_TEXT = "상차 1공장 2장 · 2공장 1장"
+CONS_TEXT = "상차 1공장 1개"  # 시공 탭 줄은 제품마다 고른 상차지로 센다 — 이 주문은 제품 1개라 한 곳(2026-12-07)
 #: 화면 글 = 같은 글의 공장 이름만 공장 칩(사장님 2026-11-24 식별성 — 거르개 factory_chips, 모양은 foms-factory-chip.css 를 @import)
 F1 = '<em class="foms-fac foms-fac--1">1공장</em>'
 F2 = '<em class="foms-fac foms-fac--2">2공장</em>'
@@ -148,7 +149,7 @@ def test_construction_first_screen_row_and_css_gate(app):
                                   today=get_today_kst())
     rows = {r["id"]: r for s in first["sections"] for g in s["groups"] for r in g["rows"]}
     assert rows[plain]["load_text"] is None
-    assert [r["load_text"] for r in rows.values() if r["load_text"]] == [MIXED_TEXT]
+    assert [r["load_text"] for r in rows.values() if r["load_text"]] == [CONS_TEXT]
     assert first["has_load_split"] is True
     db_session.query(Order).filter(Order.id != plain).delete()
     db_session.commit()
