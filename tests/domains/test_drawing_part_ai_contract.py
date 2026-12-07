@@ -9,13 +9,13 @@
 
 import json
 import re
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
 
 from foms.api.drawing import wizard as wizard_api
+from tests.support.node_bin import node_path as _node
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = {
@@ -30,12 +30,6 @@ JS = {
 }
 HEAD = ROOT / "static/js/drawing/part-head.json"
 TEMPLATE = ROOT / "templates/drawing/wizard.html"
-
-
-def _node():
-    node = shutil.which("node")
-    assert node, "node must be on PATH for JS checks"
-    return node
 
 
 @pytest.mark.parametrize("name", sorted(JS))
@@ -146,7 +140,6 @@ def test_kitchen_pair_rule_and_hatch_formula():
     assert res["kitchen"] == [True, True, False, False]
     assert abs(res["hatch"] - py_hatch) < 0.02
     # 학습 이름표 화면(이름 딱지·Enter 맞음·여러 장 숫자키·짝 풀림 안내)은 test_drawing_part_badges.py — 500줄 래칫
-
 
 
 FAMILY_RUNNER = r"""

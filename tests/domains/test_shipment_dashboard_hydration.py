@@ -10,30 +10,16 @@ from __future__ import annotations
 
 from sqlalchemy import event
 from sqlalchemy.orm import load_only
-from werkzeug.security import generate_password_hash
 
 from db import db_session, engine
 from foms.services.erp_display import get_today_kst
 from foms.web.shipment.dashboard import _hydrate_structured_data
-from models import Order, OrderScheduleDate, User
+from models import Order, OrderScheduleDate
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 
-def _login_admin(client, username: str) -> User:
-    user = User(
-        username=username,
-        password=generate_password_hash("admin"),
-        role="ADMIN",
-        team="CS",
-        name="출고 하이드레이션 Admin",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
+_login_admin = partial(login_admin_user, name="출고 하이드레이션 Admin")
 
 
 def _seed_construction_order(idx: int, cons_date: str) -> int:

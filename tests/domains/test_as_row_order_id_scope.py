@@ -13,10 +13,11 @@ from __future__ import annotations
 
 import re
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, User
+from models import Order
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 ROW_RE = re.compile(r'<tr id="as-row-(\d+)"[^>]*>(.*?)</tr>', re.S)
 
@@ -25,22 +26,7 @@ ROW_RE = re.compile(r'<tr id="as-row-(\d+)"[^>]*>(.*?)</tr>', re.S)
 ALLOWED_ROOTS = ("as-tl-cell", "as-timeline", "as-rchart", "as-construction-worker-list")
 
 
-def _login_as_admin(client):
-    user = User(
-        username="as_rowscope_admin",
-        password=generate_password_hash("admin"),
-        role="ADMIN",
-        team="CS",
-        name="AS Row Scope Admin",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
+_login_as_admin = partial(login_admin_user, username="as_rowscope_admin", name="AS Row Scope Admin")
 
 
 def _create_as_order():

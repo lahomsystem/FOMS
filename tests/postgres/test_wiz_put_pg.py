@@ -13,20 +13,16 @@ from __future__ import annotations
 import threading
 import time
 
-from sqlalchemy.orm import sessionmaker
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.api.drawing.wizard import _load_structured_data, _project_wizard_state
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.revision import execute_order_mutation
 from models import Order, User
+from tests.postgres._helpers import pg_session as _session
 
 _H = "a" * 64
 _SEQ = [0]
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
 
 
 def _make_user(session):

@@ -14,6 +14,7 @@ from db import db_session
 from foms.services.brain.around import AroundQuery, AroundQueryError, brain_points, parse_around, search_around
 from foms.services.brain.scope import viewer_of
 from tests.support.brain_screen_support import TODAY, world
+from tests.support.client_helpers import client_for_user_id as _client
 
 
 @pytest.fixture
@@ -30,13 +31,6 @@ def who(made):
 @pytest.fixture
 def people(made):
     return made["ids"]  # 요청마다 세션이 닫혀 객체 대신 번호
-
-
-def _client(app, user_id):
-    client = app.test_client()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user_id
-    return client
 
 
 def _around(viewer, key="common/door", **kw):

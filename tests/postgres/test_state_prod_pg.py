@@ -20,7 +20,6 @@ import uuid
 
 import pytest
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import sessionmaker
 
 from foms.api.production.orders import (  # import 시 command registry 등록
     _close_current_production_run,
@@ -36,13 +35,10 @@ from models import (
     User,
 )
 from tests.support.confirm_seed import drawing_for_stage
+from tests.postgres._helpers import pg_session as _session
 
 _H = "a" * 64
 _SEQ = [0]
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
 
 
 def _make_actor(session) -> User:

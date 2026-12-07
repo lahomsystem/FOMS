@@ -23,7 +23,6 @@ from __future__ import annotations
 import importlib.util
 import pathlib
 import time
-from typing import Iterator
 
 import pytest
 from alembic.migration import MigrationContext
@@ -35,6 +34,7 @@ from foms.services.attachment_visibility import include_deleted
 from foms.services.construction_read_model import fetch_construction_attachment_counts
 from foms.services.production_read_model import fetch_production_attachment_counts
 from models import Order, OrderAttachment
+from tests.postgres._helpers import ddl_conn  # noqa: F401
 
 _MIGRATION_PATH = (
     pathlib.Path(__file__).resolve().parents[2]
@@ -70,20 +70,6 @@ def _indexes(conn: Connection) -> set[str]:
         text("SELECT indexname FROM pg_indexes WHERE tablename = :t"), {"t": TABLE}
     ).fetchall()
     return {r[0] for r in rows}
-
-
-@pytest.fixture
-def ddl_conn(pg_engine) -> Iterator[Connection]:
-    """DDL 전용 커넥션 — 트랜잭션 안에서만 돌고 항상 rollback(스키마 무오염)."""
-    connection = pg_engine.connect()
-    trans = connection.begin()
-    connection.execute(text("SET LOCAL lock_timeout = '10s'"))
-    try:
-        yield connection
-    finally:
-        if trans.is_active:
-            trans.rollback()
-        connection.close()
 
 
 def _run(conn: Connection, direction: str) -> None:

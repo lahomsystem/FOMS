@@ -16,7 +16,6 @@ from __future__ import annotations
 import threading
 import time
 
-from sqlalchemy.orm import sessionmaker
 
 from foms.services.orders.as_cycle_service import (
     ASCycleError,
@@ -26,13 +25,10 @@ from foms.services.orders.as_cycle_service import (
 from foms.services.orders.revision import RevisionError
 from foms.services.orders.state_axes import read_as_status
 from models import Order, OrderEvent, User
+from tests.postgres._helpers import pg_session as _session
 
 _H = "a" * 64
 _SEQ = [0]
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
 
 
 def _make_actor(session) -> User:

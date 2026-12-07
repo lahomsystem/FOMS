@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, User
+from models import Order
 
 from foms.services.common import erp_navigation_contract as enc
 from foms.services.common import erp_shell_http as esh
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 
 @pytest.fixture(autouse=True)
@@ -21,24 +22,7 @@ def _reset_dashboard_cache_runtime():
     dc.reset_dashboard_cache_runtime_for_tests()
 
 
-def _login_erp_admin(client):
-    user = User(
-        username="ept_b1_contract_admin",
-        password=generate_password_hash("admin"),
-        role="ADMIN",
-        team="CS",
-        name="EPT B1 Admin",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-
-    return user
+_login_erp_admin = partial(login_admin_user, username="ept_b1_contract_admin", name="EPT B1 Admin")
 
 
 def test_contract_constants_and_paths_frozen():

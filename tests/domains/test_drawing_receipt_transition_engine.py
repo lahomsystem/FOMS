@@ -18,6 +18,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, OrderEvent, OrderMutationReceipt, SecurityLog, User
+from tests.support.session_login import login_user as _login
 
 _TRANSFERRED_SD = {
     "parties": {"customer": {"name": "고객"}, "manager": {"name": "담당"}},
@@ -34,12 +35,6 @@ def _make_user(username: str, *, role: str = "ADMIN", team: str | None = "SALES"
     db_session.commit()
     return user
 
-
-def _login(client, user: User) -> None:
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _make_order(stage: str) -> Order:

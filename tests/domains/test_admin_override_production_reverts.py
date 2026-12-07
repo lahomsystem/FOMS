@@ -16,6 +16,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, OrderEvent, ProductionRun, User
+from tests.support.session_login import login_user as _login
 
 _REASON = "고객 일정 때문에 관리자가 직접 진행"
 
@@ -28,13 +29,6 @@ def _make_user(username: str, *, role: str = "ADMIN", team: str = "PRODUCTION") 
     db_session.commit()
     return user
 
-
-def _login(client, user: User) -> None:
-    """세션에 로그인시킨다."""
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _make_order(stage_code: str) -> Order:

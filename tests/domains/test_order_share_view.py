@@ -21,6 +21,7 @@ from foms.services import audit_writer
 from foms.services import order_share as osvc
 from foms.services.datetime_kst import now_utc_naive
 from models import AccessLog, Order, OrderAttachment, OrderShareToken
+from tests.support.db_fixture import db  # noqa: F401
 
 
 class FakeR2Storage:
@@ -61,11 +62,6 @@ def _audit_isolation():
     yield
     audit_writer.reset_dedupe_cache()
 
-
-@pytest.fixture
-def db(app):
-    yield db_session
-    db_session.rollback()
 
 
 @pytest.fixture
@@ -408,6 +404,7 @@ def test_view_bundle_renders_drawing_and_estimate_together(client, db, r2):
 def test_view_bundle_estimate_side_is_live(client, db, r2):
     """계약서 쪽 규칙은 단독 링크와 같다 — 발급 후 수정이 반영된다(2026-09-01)."""
     import copy as _copy
+
     from sqlalchemy.orm.attributes import flag_modified
 
     order = _mk_order(structured_data=_copy.deepcopy(_EST_SD))
@@ -999,6 +996,7 @@ def test_share_gallery_sizing_is_scoped_to_share_page():
 def test_erp_gallery_keeps_its_own_wording():
     """ERP 화면(share_mode 아님)은 머리줄·안내 문구를 그대로 유지한다."""
     from flask import render_template_string
+
     import app as app_module
 
     tpl = "{% include 'drawing/partials/drawing_mobile_v2_gallery.html' %}"
@@ -1354,6 +1352,7 @@ def test_view_single_image_shows_no_sheet_button(client, db, r2):
 def test_erp_gallery_has_no_card_save_icon():
     """ERP 렌더(share_mode 아님)에는 카드 저장 아이콘이 없다 — 카드 마크업은 공용이다."""
     from flask import render_template_string
+
     import app as app_module
 
     tpl = "{% include 'drawing/partials/drawing_mobile_v2_gallery.html' %}"
@@ -1408,6 +1407,7 @@ def test_contract_number_stays_fixed_while_content_goes_live(client, db, r2):
     """
     import copy as _copy
     import re
+
     from sqlalchemy.orm.attributes import flag_modified
 
     order = _mk_order(structured_data=_copy.deepcopy(_EST_SD))

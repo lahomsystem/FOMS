@@ -40,14 +40,10 @@ from models import (
     OrderAssignment,
     User,
 )
+from tests.support.db_fixture import db  # noqa: F401
 
 _SEQ = [0]
 
-
-@pytest.fixture
-def db(app):
-    yield db_session
-    db_session.rollback()
 
 
 def _uid() -> str:

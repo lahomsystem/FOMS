@@ -28,6 +28,7 @@ from foms.services.orders.order_transition_service import (
 )
 from models import Order, OrderConstructionAttempt, OrderEvent, ProductionRun, User
 from tests.support.production_steps_seed import with_inspected_steps
+from tests.support.session_login import login_user as _login
 
 _REASON = "고객 일정 때문에 관리자가 직접 진행"
 
@@ -39,12 +40,6 @@ def _make_user(username: str, *, role: str = "ADMIN", team: str = "PRODUCTION") 
     db_session.commit()
     return user
 
-
-def _login(client, user: User) -> None:
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _make_order(stage_code: str, *, structured_data: dict | None = None) -> Order:

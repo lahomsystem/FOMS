@@ -22,7 +22,6 @@ from __future__ import annotations
 import importlib.util
 import pathlib
 from datetime import timedelta
-from typing import Iterator
 
 import pytest
 from alembic.migration import MigrationContext
@@ -33,6 +32,7 @@ from sqlalchemy.exc import IntegrityError
 
 from foms.services.datetime_kst import now_utc_naive
 from tools.ops import purge_audit_logs as pal
+from tests.postgres._helpers import ddl_conn  # noqa: F401
 
 _MIGRATION_PATH = (
     pathlib.Path(__file__).resolve().parents[2]
@@ -79,20 +79,6 @@ def _order_id_is_not_null(conn: Connection) -> bool:
              "WHERE table_name = :t AND column_name = 'order_id'"),
         {"t": TABLE},
     ).scalar_one() == "NO"
-
-
-@pytest.fixture
-def ddl_conn(pg_engine) -> Iterator[Connection]:
-    """DDL 전용 커넥션 — 트랜잭션 안에서만 돌고 항상 rollback(스키마 무오염)."""
-    connection = pg_engine.connect()
-    trans = connection.begin()
-    connection.execute(text("SET LOCAL lock_timeout = '10s'"))
-    try:
-        yield connection
-    finally:
-        if trans.is_active:
-            trans.rollback()
-        connection.close()
 
 
 def _run(conn: Connection, direction: str) -> None:

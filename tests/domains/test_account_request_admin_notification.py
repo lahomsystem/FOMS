@@ -15,7 +15,6 @@ row 로 복제돼 왔다(관리자 5명 = 알림 5건). 알림 SSOT 는 공유 N
 """
 from __future__ import annotations
 
-import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
@@ -27,14 +26,10 @@ from foms.services.security.account_requests import (
     notify_admins_account_event,
     submit_password_reset_request,
 )
+from tests.support.db_fixture import db  # noqa: F401
 
 _STRONG_PW = "Abcdef12"
 
-
-@pytest.fixture
-def db(app):
-    yield db_session
-    db_session.rollback()
 
 
 def _mk_user(username, *, role="STAFF", is_active=True):

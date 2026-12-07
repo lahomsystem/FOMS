@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
 import subprocess
 from pathlib import Path
+from tests.support.node_bin import node_path as _node
 
 ROOT = Path(__file__).resolve().parents[2]
 TPL = (ROOT / "templates/drawing/wizard.html").read_text(encoding="utf-8")
@@ -21,12 +21,6 @@ CSS = (ROOT / "static/css/contexts/drawing/wizard.css").read_text(encoding="utf-
 JS = (ROOT / "static/js/drawing/wizard.js").read_text(encoding="utf-8")
 APPBAR = ROOT / "static/js/drawing/wizard-appbar.js"
 APPBAR_SRC = APPBAR.read_text(encoding="utf-8")
-
-
-def _node():
-    node = shutil.which("node")
-    assert node, "node must be on PATH for JS checks"
-    return node
 
 
 def _luminance(hex6: str) -> float:

@@ -17,11 +17,12 @@ from __future__ import annotations
 from datetime import date
 
 from db import db_session
-from models import Order, OrderEvent, ProductionRun, User
+from models import Order, OrderEvent, ProductionRun
 from tests.support.confirm_seed import drawing_for_stage
 from tests.support.production_steps_seed import mark_order_inspected
 from tests.support.quest_seed import confirm_quest_completed
 from tests.support.users import make_user as _make_user
+from tests.support.session_login import login_user as _login
 
 #: 수정 제작 몸 — 다시 할 공정을 골라야 받는다(사장님 2026-11-28 "다시 할 칸 고르기", 도면 없는 주문). 고른 칸만 꺼진다.
 PICK = {"steps": ["inspect"]}
@@ -41,12 +42,6 @@ def _default_quests(stage_code: str, quests: list[dict] | None) -> list[dict] | 
         return [confirm_quest_completed(stage=stage_code)]
     return None
 
-
-def _login(client, user: User) -> None:
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _make_order(stage_code: str, *, quests: list[dict] | None = None) -> Order:

@@ -11,28 +11,14 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, User
+from models import Order
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 
-def _login_as_admin(client):
-    user = User(
-        username="erp_as_date_tile_admin",
-        password=generate_password_hash("admin"),
-        role="ADMIN",
-        team="CS",
-        name="ERP AS Date Tile Admin",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
+_login_as_admin = partial(login_admin_user, username="erp_as_date_tile_admin", name="ERP AS Date Tile Admin")
 
 
 # ── A안 2단 날짜(2026-09-28) ──────────────────────────────────────────────

@@ -22,7 +22,7 @@ from typing import Any, Iterable, Optional
 
 from foms.services.cs_agent.brain_cases import QUOTE
 from foms.services.cs_agent.masking import MaskLeak, require_masked
-from foms.services.cs_agent.order_block import AS_LABELS, MAX_PRODUCTS, PRODUCT_LIMIT, TIME_LIMIT
+from foms.services.cs_agent.order_block import AS_LABELS, MAX_PRODUCTS, PRODUCT_LIMIT, TIME_LIMIT, _day
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.erp_display import manager_display_name
 from foms.services.orders.drawing_confirm_partial import drop_cancelled
@@ -144,19 +144,6 @@ def _section(data: Any, *path: str) -> dict[str, Any]:
     for name in path:
         node = node.get(name) if isinstance(node, dict) else None
     return node if isinstance(node, dict) else {}
-
-
-def _day(value: Any) -> Optional[datetime.date]:
-    """'YYYY-MM-DD…' 글 · 날 · 때 → 날(못 읽으면 ``None``)."""
-    if isinstance(value, datetime.datetime):
-        return value.date()
-    if isinstance(value, datetime.date):
-        return value
-    text = str(value or "").strip()[:10]
-    try:
-        return datetime.date.fromisoformat(text) if len(text) == 10 else None
-    except ValueError:
-        return None
 
 
 def _quoted(value: Any, limit: int) -> str:

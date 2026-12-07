@@ -16,6 +16,7 @@ from foms.services.brain.proposals import Proposer, propose_create, propose_upda
 from foms.services.brain.store import current_object
 from tests.support.brain_review_support import review_world
 from tests.support.brain_support import NOW, REASON, agent_judge, values
+from tests.support.client_helpers import client_for_user_id as _client
 
 NOT_FOUND = {"success": False, "data": None, "error": "찾을 수 없습니다."}
 
@@ -24,13 +25,6 @@ NOT_FOUND = {"success": False, "data": None, "error": "찾을 수 없습니다."
 def _agent_judge():
     with agent_judge():
         yield
-
-
-def _client(app, user_id):
-    client = app.test_client()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user_id
-    return client
 
 
 def _status(change_id):

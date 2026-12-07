@@ -27,6 +27,7 @@ from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.graft_flags import FLAGS
 from models import Order, OrderFreelancerLink, PartnerOrg, SecurityLog, SystemSetting, User
 from tests.support.brain_support import create
+from tests.support.client_helpers import client_for_user_id as _client
 
 BASE = "/api/erp-actions"
 CUSTOMER, PHONE, REASON = "합성손님", "010-0000-0000", "손님이 토요일이 좋다고 적음"
@@ -92,13 +93,6 @@ def world(app, switches):
         "assign_id": _propose(drawing_order, "assign_draftsman", "agent:ops", {}, 1),
         "orders": (schedule_order.id, drawing_order.id),
     }
-
-
-def _client(app, user_id):
-    client = app.test_client()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user_id
-    return client
 
 
 def _routes(pid: int) -> list[tuple[str, str]]:

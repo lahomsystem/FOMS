@@ -26,6 +26,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from foms.services import order_date_sync
 from models import OrderEvent
 
 logger = logging.getLogger(__name__)
@@ -171,30 +172,11 @@ def _is_draft_structured_data(sd: Any) -> bool:
 
 
 # --------------------------------------------------------------------------- #
-# actor·세션 상태 (order_date_sync 동형 — 무접촉 복제)
+# actor·세션 상태 (order_date_sync 의 것을 가져다 쓴다)
 # --------------------------------------------------------------------------- #
 def _resolve_event_actor_and_source() -> tuple[int | None, str]:
-    """이벤트 기록자(actor)와 쓰기 경로 힌트를 구한다.
-
-    요청 컨텍스트가 있으면 세션 사용자 id 와 Flask endpoint 를, 없으면(부팅 백필·스크립트·
-    워커) ``(None, "system")`` 을 돌려준다. 요청 밖 flush 에서 절대 예외를 던지지 않는다.
-
-    Returns:
-        ``(actor_user_id, source)`` — actor 는 미확인 시 ``None``.
-    """
-    try:
-        from flask import has_request_context, request
-        from flask import session as flask_session
-
-        if not has_request_context():
-            return None, "system"
-        raw_user_id = flask_session.get("user_id")
-        actor = int(raw_user_id) if str(raw_user_id or "").strip().isdigit() else None
-        source = str(request.endpoint or request.path or "request")[:80]
-        return actor, source
-    except (RuntimeError, ImportError, ValueError, TypeError) as exc:
-        logger.debug("[PaymentSync] actor resolve skipped outside request: %s", exc)
-        return None, "system"
+    """이벤트 기록자(actor)와 쓰기 경로 힌트 — ``order_date_sync`` 의 것을 머리말만 바꿔 쓴다."""
+    return order_date_sync._resolve_event_actor_and_source("[PaymentSync]", logger)
 
 
 def _origin_state(session: Any) -> dict[int, dict[str, Any]]:

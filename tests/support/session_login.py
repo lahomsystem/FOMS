@@ -85,3 +85,49 @@ def login_user_cs(client, username: str, role: str = "ADMIN") -> User:
         sess["username"] = user.username
         sess["role"] = user.role
     return user
+
+
+def login_user(client, user) -> None:
+    """이미 만든 사용자(user.id · username · role)를 세션에 로그인시킨다."""
+    with client.session_transaction() as sess:
+        sess["user_id"] = user.id
+        sess["username"] = user.username
+        sess["role"] = user.role
+
+
+def login_admin_user(client, username, *, name, team="CS", password="admin") -> User:
+    """ADMIN 사용자를 만들고 세션에 직접 심은 뒤 User 를 돌려준다(값만 다르던 `_login_admin` 복사본 모음)."""
+    user = User(
+        username=username,
+        password=generate_password_hash(password),
+        role="ADMIN",
+        team=team,
+        name=name,
+        is_active=True,
+    )
+    db_session.add(user)
+    db_session.commit()
+    with client.session_transaction() as sess:
+        sess["user_id"] = user.id
+        sess["username"] = user.username
+        sess["role"] = user.role
+    return user
+
+
+def login_admin_form(client, username="channel-admin", password="admin", *, name="Channel Admin") -> User:
+    """ADMIN 사용자를 만들고 /login 폼으로 로그인(302)한 뒤 User 를 돌려준다."""
+    user = User(
+        username=username,
+        password=generate_password_hash(password),
+        role="ADMIN",
+        name=name,
+    )
+    db_session.add(user)
+    db_session.commit()
+    response = client.post(
+        "/login",
+        data={"username": username, "password": password},
+        follow_redirects=False,
+    )
+    assert response.status_code == 302
+    return user

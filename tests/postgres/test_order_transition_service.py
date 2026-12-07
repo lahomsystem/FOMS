@@ -17,7 +17,6 @@ import threading
 import time
 import uuid
 
-from sqlalchemy.orm import sessionmaker
 
 from foms.services.orders.order_transition_service import (
     StageConflictError,
@@ -25,13 +24,10 @@ from foms.services.orders.order_transition_service import (
 )
 from foms.services.orders.revision import RevisionConflictError
 from models import DomainSideEffectOutbox, Order, OrderEvent, OrderMutationReceipt, User
+from tests.postgres._helpers import pg_session as _session
 
 _H = "a" * 64
 _SEQ = [0]
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
 
 
 def _make_actor(session) -> User:

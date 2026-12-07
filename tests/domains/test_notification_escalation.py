@@ -26,14 +26,10 @@ from models import (
 )
 from foms.services.notifications.escalation import escalate_overdue_urgent
 from foms.services.notifications.push_sender import _build_payload
+from tests.support.db_fixture import db  # noqa: F401
 
 NOW = datetime.datetime(2026, 8, 20, 9, 23, 0)
 
-
-@pytest.fixture
-def db(app):
-    yield db_session
-    db_session.rollback()
 
 
 def _mk_user(username, name, role="VIEWER", team=None):

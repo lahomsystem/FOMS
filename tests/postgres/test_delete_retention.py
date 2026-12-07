@@ -21,7 +21,7 @@ from sqlalchemy.orm import sessionmaker
 from werkzeug.security import generate_password_hash
 
 from foms.services.datetime_kst import now_utc_naive
-from models import Order, OrderAttachment, OpsApprovalRequest, SecurityPrincipalVersion, User
+from models import Order, OrderAttachment, OpsApprovalRequest, User
 from foms.services.orders.soft_delete import restore_order, soft_delete_order
 from foms.services.security import ops_control_root as root_store
 from foms.services.security.ops_approval import (
@@ -37,6 +37,8 @@ from foms.services.orders.delete_retention import (
     build_delete_plan,
     select_retention_targets,
 )
+from tests.postgres._helpers import pg_session as _session
+from tests.support.ops_approval_seed import principal_version as _pv
 
 
 # --------------------------------------------------------------------------- #
@@ -56,10 +58,6 @@ def _reset(pg_engine):
         s.close()
 
 
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
-
-
 _SEQ = [0]
 
 
@@ -77,14 +75,6 @@ def _admin(session, *, role="ADMIN", active=True):
     session.add(u)
     session.commit()
     return u
-
-
-def _pv(session, user_id):
-    return (
-        session.query(SecurityPrincipalVersion)
-        .filter(SecurityPrincipalVersion.user_id == user_id)
-        .one()
-    ).version
 
 
 def _order(session, *, customer="홍길동") -> int:

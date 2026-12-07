@@ -25,6 +25,7 @@ import foms.web.brain as brain_web
 from tests.support.brain_review_support import review_world
 from tests.support.brain_screen_support import TODAY
 from tests.support.brain_support import NOW
+from tests.support.client_helpers import client_for_user_id as _client
 
 READS = ("/api/brain/inbox", "/api/brain/inbox/count", "/api/brain/recheck")
 WRITES = {
@@ -44,13 +45,6 @@ WRITES = {
     "brain_review_api.brain_bundle_undo": "ADMIN_OPS",  # 묶음 · 결정 기록 되돌리기(cq-ruler 3단계 5 — ADMIN 만)
     "brain_review_api.brain_pick": "ADMIN_OPS",  # ⑥ 카드 고르기(설계 글 2026-11-29 카드 다듬기 2단계 4 — ADMIN 만)
 }
-
-
-def _client(app, user_id):
-    client = app.test_client()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user_id
-    return client
 
 
 @pytest.fixture

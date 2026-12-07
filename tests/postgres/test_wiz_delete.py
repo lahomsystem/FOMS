@@ -22,7 +22,6 @@ import uuid
 
 import pytest
 from sqlalchemy import text
-from sqlalchemy.orm import sessionmaker
 
 import foms.services.storage_delete_handler as sdh
 from foms.services.files.list_thumb import list_thumb_sibling_keys
@@ -42,6 +41,8 @@ from models import (
     Order,
     OrderEvent,
 )
+from tests.postgres._helpers import pg_session as _session
+from tests.postgres._helpers import make_plain_order as _make_order
 
 
 class _RecordingStorage:
@@ -70,18 +71,6 @@ def _handler_registry():
     register_handler("STORAGE_DELETE", handle_storage_delete, replace=True)
     yield
     clear_handlers()
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
-
-
-def _make_order(session) -> Order:
-    o = Order(received_date="2026-07-24", customer_name="홍길동",
-              phone="010-0000-0000", address="서울", product="침대")
-    session.add(o)
-    session.commit()
-    return o
 
 
 def _key(order_id: int) -> str:

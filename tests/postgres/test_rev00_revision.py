@@ -18,7 +18,6 @@ import uuid
 
 import pytest
 from sqlalchemy import text
-from sqlalchemy.orm import sessionmaker
 
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.revision import (
@@ -32,6 +31,7 @@ from foms.services.orders.revision import (
     execute_order_mutation,
 )
 from models import Order, OrderMutationReadResource, OrderMutationReceipt, User
+from tests.postgres._helpers import pg_session as _session
 
 _H = "a" * 64  # 아무 sha256-hex placeholder
 
@@ -39,11 +39,6 @@ _H = "a" * 64  # 아무 sha256-hex placeholder
 # --------------------------------------------------------------------------- #
 # helpers
 # --------------------------------------------------------------------------- #
-def _session(pg_engine):
-    """pg_engine 기반 독립 연결/세션(동시성 테스트용 다중 커밋)."""
-    return sessionmaker(bind=pg_engine)()
-
-
 _SEQ = [0]
 
 

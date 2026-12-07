@@ -17,12 +17,12 @@ from werkzeug.security import generate_password_hash
 
 import foms.api.drawing.wizard as wizard_api
 from db import db_session
-from foms.services.common import dashboard_cache as dc
 from foms.api.erp_orders_structured import _OPERATIONAL_TOP_LEVEL_KEYS
 from foms.services.orders import as_drawing as asd
 from foms.services.orders.drawing_key_safety import drawing_keys_in_use
 from foms.services.orders.structured_form_projection import lock_server_owned_keys
 from models import Notification, Order, User
+from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache_runtime  # noqa: F401 — autouse fixture
 
 ORIGINAL_FILES = [{"key": "orders/{oid}/drawing_wizard/exports/orig.png", "filename": "orig.png",
                    "sheet_id": "s-1"}]
@@ -34,14 +34,6 @@ class _Storage:
 
     def delete_file(self, key):
         return True
-
-
-@pytest.fixture(autouse=True)
-def _reset_cache_runtime(monkeypatch):
-    monkeypatch.delenv("REDIS_URL", raising=False)
-    dc.reset_dashboard_cache_runtime_for_tests()
-    yield
-    dc.reset_dashboard_cache_runtime_for_tests()
 
 
 @pytest.fixture

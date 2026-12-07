@@ -6,13 +6,13 @@
 """
 import datetime
 
-import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services import order_share as osvc
 from foms.services.datetime_kst import now_utc_naive
 from models import Order, OrderShareToken, SecurityLog, User
+from tests.support.db_fixture import db  # noqa: F401
 
 _CREATE = '/api/share/create'
 _REVOKE = '/api/share/revoke'
@@ -59,11 +59,6 @@ def _security_logs(action: str) -> list[SecurityLog]:
     db_session.expire_all()
     return db_session.query(SecurityLog).filter(SecurityLog.action == action).all()
 
-
-@pytest.fixture
-def db(app):
-    yield db_session
-    db_session.rollback()
 
 
 # --- create ---------------------------------------------------------------------

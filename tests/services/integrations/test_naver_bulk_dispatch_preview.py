@@ -10,10 +10,8 @@
 
 from __future__ import annotations
 
-import pytest
 
 from db import db_session
-from foms.services.datetime_kst import get_today_kst
 from models import ExternalOrderLink, Order, OrderScheduleDate
 
 from tests.services.integrations.test_naver_workbench import (  # noqa: F401 - fixture 재사용
@@ -22,18 +20,9 @@ from tests.services.integrations.test_naver_workbench import (  # noqa: F401 - f
     _uid,
     workbench_on,
 )
+from tests.support.services_helpers import today  # noqa: F401
 
 TRIAGE_PATH = "/admin/naver-ingest/triage"
-
-
-@pytest.fixture()
-def today() -> str:
-    """오늘(KST) — 띠가 세는 날짜와 같은 자리에서 얻는다.
-
-    Returns:
-        ``YYYY-MM-DD``.
-    """
-    return get_today_kst().strftime("%Y-%m-%d")
 
 
 def _order_measured_today(today: str, *, customer: str = "김실측",

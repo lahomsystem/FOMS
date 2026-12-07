@@ -17,7 +17,6 @@ import hashlib
 import uuid
 
 import pytest
-from sqlalchemy.orm import sessionmaker
 from werkzeug.security import generate_password_hash
 
 from foms.services.datetime_kst import now_utc_naive
@@ -26,7 +25,6 @@ from models import (
     MaintenanceBackfillCheckpoint,
     MaintenanceBackfillRun,
     OpsApprovalRequest,
-    SecurityPrincipalVersion,
     User,
 )
 from foms.services.security import ops_control_root as root_store
@@ -36,15 +34,13 @@ from foms.services.security.ops_approval import (
 )
 from foms.services.security.backfill import manifest as bmanifest
 from foms.services.security.backfill import runs
+from tests.postgres._helpers import pg_session as _session
+from tests.support.ops_approval_seed import principal_version as _principal_version
 
 
 # --------------------------------------------------------------------------- #
 # helpers / fixtures
 # --------------------------------------------------------------------------- #
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
-
-
 _SEQ = [0]
 
 
@@ -73,15 +69,6 @@ def _make_admin(session, *, role="ADMIN", active=True):
     session.add(user)
     session.commit()
     return user
-
-
-def _principal_version(session, user_id):
-    return (
-        session.query(SecurityPrincipalVersion)
-        .filter(SecurityPrincipalVersion.user_id == user_id)
-        .one()
-        .version
-    )
 
 
 def _approval_scope(ident, expected_run_row_version=1):

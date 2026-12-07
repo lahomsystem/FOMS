@@ -19,19 +19,15 @@ from __future__ import annotations
 import copy
 import time
 
-from sqlalchemy.orm import sessionmaker
 from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import generate_password_hash
 
 from models import Order, OrderEvent, ProductionRun, User
 from tests.support.production_steps_seed import inspected_steps
 from tests.support.pg_app_fixture import pg_app  # noqa: F401
+from tests.postgres._helpers import pg_session as _session
 
 _SEQ = [0]
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
 
 
 def _seed(pg_engine, *, role: str = "STAFF", team: str | None = "PRODUCTION",

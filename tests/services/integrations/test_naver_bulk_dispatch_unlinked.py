@@ -17,12 +17,10 @@
 
 from __future__ import annotations
 
-import pytest
 
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
-from foms.services.datetime_kst import get_today_kst
 from foms.services.integrations.naver_commerce.bulk_dispatch import (
     build_preview,
     find_unlinked_matches,
@@ -38,20 +36,11 @@ from tests.services.integrations.test_naver_workbench import (  # noqa: F401 - f
     _uid,
     workbench_on,
 )
+from tests.support.services_helpers import today  # noqa: F401
 
 TRIAGE_PATH = "/admin/naver-ingest/triage"
 MEASUREMENT_PATH = "/erp/measurement"
 PHONE = "010-5413-6252"
-
-
-@pytest.fixture()
-def today() -> str:
-    """오늘(KST).
-
-    Returns:
-        ``YYYY-MM-DD``.
-    """
-    return get_today_kst().strftime("%Y-%m-%d")
 
 
 def _order_measured_today(today: str, *, customer: str = "천화진",

@@ -24,6 +24,7 @@ from flask import Blueprint, request, jsonify, session
 
 from db import get_db
 from models import Order, OrderEvent, OrderTask, User
+from foms.api.erp_estimates import parse_if_match_versions
 from foms.web.auth import TEAMS, get_user_by_id, log_access, login_required
 from foms.services.audit_message_display import describe_order_action
 from foms.services.orders.audit_order_context import order_audit_context
@@ -145,13 +146,9 @@ def _run_task_mutation(
     :param audit_note: 감사 문장 뒤에 붙일 부연(업무 제목).
     :param audit_extra: ``detail`` 에 추가로 담을 구조화 값.
     """
-    if_match_raw = (request.headers.get('If-Match') or '').strip().strip('"')
-    expected_versions: Optional[dict] = None
-    if if_match_raw:
-        try:
-            expected_versions = {order_id: int(if_match_raw)}
-        except ValueError:
-            return None, (jsonify({'success': False, 'error': 'If-Match 형식이 올바르지 않습니다.'}), 400)
+    expected_versions, bad_if_match = parse_if_match_versions(order_id)
+    if bad_if_match is not None:
+        return None, bad_if_match
     idempotency_key = (request.headers.get('Idempotency-Key') or '').strip() or None
 
     user_id = session.get('user_id')

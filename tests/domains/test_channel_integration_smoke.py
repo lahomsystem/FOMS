@@ -8,6 +8,8 @@ from db import db_session
 from models import Order, OrderAttachment, User
 from foms.services.jobs import queue as queue_module
 from werkzeug.security import generate_password_hash
+from functools import partial
+from tests.support.session_login import login_admin_form
 
 
 class _FakeStorage:
@@ -40,22 +42,7 @@ class _FakeEstimateStorage:
         return True
 
 
-def _login_admin(client, username="channel-admin", password="admin"):
-    user = User(
-        username=username,
-        password=generate_password_hash(password),
-        role="ADMIN",
-        name="Channel Admin",
-    )
-    db_session.add(user)
-    db_session.commit()
-    response = client.post(
-        "/login",
-        data={"username": username, "password": password},
-        follow_redirects=False,
-    )
-    assert response.status_code == 302
-    return user
+_login_admin = partial(login_admin_form, username="channel-admin", name="Channel Admin")
 
 
 def test_channel_health_endpoint_exists(client):

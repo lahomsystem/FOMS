@@ -25,6 +25,7 @@ import pytest
 import foms.api.files.routes as file_routes
 from db import db_session
 from models import Order, OrderAttachment, User
+from tests.support.client_helpers import client_for_user_or_anon as _client
 
 _counter = itertools.count(1)
 
@@ -92,14 +93,6 @@ def _make_attachment(order_id: int, storage_key: str, thumbnail_key: str | None 
     db_session.add(att)
     db_session.commit()
     return att
-
-
-def _client(app, user: User | None):
-    client = app.test_client()
-    if user is not None:
-        with client.session_transaction() as sess:
-            sess["user_id"] = user.id
-    return client
 
 
 def _is_r2_redirect(resp) -> bool:

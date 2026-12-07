@@ -6,28 +6,13 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, OrderAttachment, OrderScheduleDate, User
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def _login_erp_admin(client):
-    user = User(
-        username="measurement_mobile_admin",
-        password=generate_password_hash("admin"),
-        role="ADMIN",
-        team="CS",
-        name="Measurement Mobile Admin",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-
-    return user
+_login_erp_admin = partial(login_admin_user, username="measurement_mobile_admin", name="Measurement Mobile Admin")
 
 
 def test_measurement_mobile_page_renders_queue_card_attachments(client, monkeypatch):

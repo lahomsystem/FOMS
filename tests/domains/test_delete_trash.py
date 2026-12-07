@@ -37,6 +37,7 @@ from foms.services.request_write_guard import (
     _CSRF_SALT,
     _CSRF_SESSION_KEY,
 )
+from tests.support.session_login import login_user as _login
 
 
 # --------------------------------------------------------------------------
@@ -67,12 +68,6 @@ def _make_user(username, *, role="ADMIN"):
     db_session.commit()
     return user
 
-
-def _login(client, user):
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _make_order(*, status="PRODUCTION", customer_name="홍길동", deleted_at=None,

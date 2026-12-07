@@ -31,6 +31,7 @@ from foms.services.production_home_read_model import (
     production_home_inbox,
 )
 from models import Order, OrderEvent, ProductionRun, User
+from tests.support.session_login import login_user as _login
 
 #: 생산에 들어온 때 — 초 안쪽 0.3초(백만분의 1초까지 적히는 이벤트 시각).
 ENTRY = datetime.datetime(2026, 11, 20, 1, 0, 0, 300000)
@@ -49,12 +50,6 @@ def _user(name: str, *, role: str, team: str) -> User:
     db_session.commit()
     return user
 
-
-def _login(client, user: User) -> None:
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _confirm_order(manager: str, history: list[dict] | None = None) -> Order:

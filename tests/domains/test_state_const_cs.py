@@ -29,16 +29,10 @@ from models import (
     OrderConstructionAttempt,
     OrderEvent,
     OrderMutationReceipt,
-    User,
 )
 from tests.support.users import make_user as _make_user
+from tests.support.session_login import login_user as _login
 
-
-def _login(client, user: User) -> None:
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _make_order(stage_code: str, *, structured_data: dict | None = None) -> Order:

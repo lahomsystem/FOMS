@@ -20,15 +20,10 @@ from foms.services.notifications.production_change import (
     apply_production_change_alert,
     finalize_production_change_alert,
 )
-from models import Notification, NotificationUserState, Order, User
+from models import Notification, NotificationUserState, Order
 from tests.support.users import make_user as _make_user
+from tests.support.session_login import login_user as _login
 
-
-def _login(client, user: User) -> None:
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _make_order(

@@ -25,14 +25,13 @@ from datetime import datetime, timedelta, timezone
 from typing import Iterator
 
 import pytest
-from alembic.migration import MigrationContext
-from alembic.operations import Operations
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-import db as db_module
 from foms.services import audit_writer
 from models import User
+from tests.postgres._helpers import run_migration as _run_migration
+from tests.postgres._helpers import audit_engine_on_lane  # noqa: F401
 
 # --------------------------------------------------------------------------- #
 # load the migration module by path (migrations/versions is not a package)
@@ -58,13 +57,6 @@ def _index_names(conn) -> set[str]:
     return {r[0] for r in rows}
 
 
-def _run_migration(conn, func) -> None:
-    """``op`` 프록시를 이 커넥션에 묶고 마이그레이션 함수를 실행한다(운영 경로 그대로)."""
-    context = MigrationContext.configure(conn)
-    with Operations.context(context):
-        func()
-
-
 @pytest.fixture
 def migration_conn(pg_engine) -> Iterator:
     """인덱스 없는 baseline(create_all) 에서 시작해 teardown 으로 baseline 을 복원한다."""
@@ -77,21 +69,6 @@ def migration_conn(pg_engine) -> Iterator:
         for name in (USER_TIME_INDEX, TIME_INDEX):
             conn.execute(text(f"DROP INDEX IF EXISTS {name}"))
         conn.close()
-
-
-@pytest.fixture
-def audit_engine_on_lane(pg_test_database, monkeypatch) -> Iterator[None]:
-    """감사 헬퍼가 레인 DB 를 보도록 ``db.DB_URL`` 을 갈아끼운다(운영 코드 경로 그대로)."""
-    audit_writer.reset_audit_engine()
-    audit_writer.reset_dedupe_cache()
-    # str(URL)은 비밀번호를 ***로 마스킹한다(SQLAlchemy hide_password 기본) —
-    # CI 레인처럼 비번 있는 DSN에서 인증 실패하므로 원문 렌더가 필수다.
-    monkeypatch.setattr(
-        db_module, "DB_URL", pg_test_database.render_as_string(hide_password=False)
-    )
-    yield
-    audit_writer.reset_audit_engine()
-    audit_writer.reset_dedupe_cache()
 
 
 def _make_lane_user(pg_engine, username: str) -> int:

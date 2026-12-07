@@ -14,7 +14,6 @@
 """
 import datetime
 
-import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
@@ -22,6 +21,7 @@ from foms.services.integrations.naver_commerce.constants import CHANNEL
 from foms.services.integrations.naver_commerce.ghost_orders import find_ghost_orders
 from foms.services.integrations.naver_commerce.mapping import group_key_text
 from models import ExternalOrderLink, Order, OrderScheduleDate, User
+from tests.support.services_helpers import workbench_on  # noqa: F401
 
 TRIAGE_PATH = "/admin/naver-ingest/triage?tab=work"
 
@@ -38,14 +38,6 @@ def _iso(delta_days: int) -> str:
     from foms.services.datetime_kst import get_today_kst
 
     return (get_today_kst() + datetime.timedelta(days=delta_days)).isoformat()
-
-
-@pytest.fixture()
-def workbench_on(monkeypatch):
-    """워크벤치 게이트를 켠다(전역 on + 코호트 all)."""
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_ENABLED", "1")
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_COHORT", "all")
-    yield
 
 
 def _login(client, *, role: str = "ADMIN") -> User:

@@ -13,7 +13,8 @@ import pytest
 from db import db_session
 from foms.services.sales_commission.settings import add_rate, load_settings, save_freelancer
 from models import Order, SalesCommissionInput
-from tests.domains.test_auth_finance import _login, _make_user
+from tests.domains.test_auth_finance import _make_user
+from tests.support.client_helpers import client_logged_in as _client
 
 PAGE = "/erp/my-commission"
 MATCH = "가짜프리"
@@ -82,12 +83,6 @@ def _seed(tax_type: str = "NONE") -> dict:
     _order(customer="예상고객", manager=MATCH, orderer="하우드", stage="PRODUCTION", construction=None,
            measurement="2030-03-05", price=3_000_000, install_cost=1_000_000)
     return {"fl": fl, "other": other}
-
-
-def _client(app, user):
-    client = app.test_client()
-    _login(client, user)
-    return client
 
 
 def _html(client, query: str = "month=2030-03") -> str:

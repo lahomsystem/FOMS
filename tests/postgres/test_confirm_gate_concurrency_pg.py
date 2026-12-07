@@ -23,7 +23,6 @@ import threading
 import time
 
 import pytest
-from sqlalchemy.orm import sessionmaker
 from sqlalchemy.orm.attributes import flag_modified
 from werkzeug.security import generate_password_hash
 
@@ -33,6 +32,7 @@ from models import Order, ProductionRun, User
 from tests.support.confirm_seed import confirmed_drawing_sd
 from tests.support.quest_seed import confirm_quest_open
 from tests.support.pg_app_fixture import pg_app  # noqa: F401
+from tests.postgres._helpers import pg_session as _session
 
 _HOLD_SECONDS = 1.0
 _SEQ = [0]
@@ -41,10 +41,6 @@ _SEQ = [0]
 def _plain_fetch(db, order_id):
     """음성 대조용: 잠그지 않는 일반 조회(예전 라우트의 첫 조회)."""
     return db.query(Order).filter(Order.id == order_id).first()
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
 
 
 def _seed(pg_engine, *, stage, user_team, extra_sd):

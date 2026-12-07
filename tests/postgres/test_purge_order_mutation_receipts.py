@@ -24,11 +24,12 @@ from datetime import timedelta
 
 import pytest
 from sqlalchemy import text
-from sqlalchemy.orm import sessionmaker
 
 from foms.services.datetime_kst import now_utc_naive
 from tools.ops.purge_order_mutation_receipts import ADVISORY_LOCK_KEY, run
-from models import Order, OrderMutationReadResource, OrderMutationReceipt, User
+from models import OrderMutationReadResource, OrderMutationReceipt, User
+from tests.postgres._helpers import pg_session as _session
+from tests.postgres._helpers import make_plain_order as _make_order
 
 _H = "a" * 64  # sha256-hex placeholder
 _SEQ = [0]
@@ -37,11 +38,6 @@ _SEQ = [0]
 # --------------------------------------------------------------------------- #
 # helpers
 # --------------------------------------------------------------------------- #
-def _session(pg_engine):
-    """pg_engine 기반 독립 세션(seed 용, commit)."""
-    return sessionmaker(bind=pg_engine)()
-
-
 def _make_user(session) -> User:
     _SEQ[0] += 1
     u = User(
@@ -55,19 +51,6 @@ def _make_user(session) -> User:
     session.add(u)
     session.commit()
     return u
-
-
-def _make_order(session) -> Order:
-    o = Order(
-        received_date="2026-07-24",
-        customer_name="홍길동",
-        phone="010-0000-0000",
-        address="서울",
-        product="침대",
-    )
-    session.add(o)
-    session.commit()
-    return o
 
 
 def _seed_receipt(session, *, actor_id, order_id, expires_at, with_child=True) -> str:

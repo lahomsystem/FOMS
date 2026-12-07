@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import re
 
-import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
@@ -26,6 +25,7 @@ from foms.services.integrations.naver_commerce.repay_reconcile import (
     attach_reconcile_plans,
 )
 from models import ExternalOrderLink, Order, User
+from tests.support.services_helpers import workbench_on  # noqa: F401
 
 TRIAGE_PATH = "/admin/naver-ingest/triage"
 SEARCH_PATH = "/admin/naver-ingest/{link_id}/order-search"
@@ -41,14 +41,6 @@ _SEQ = [0]
 def _uid() -> str:
     _SEQ[0] += 1
     return f"{_SEQ[0]:04d}"
-
-
-@pytest.fixture()
-def workbench_on(monkeypatch):
-    """워크벤치 게이트를 켠다 — 후보 표는 이 게이트 안에서만 산다."""
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_ENABLED", "1")
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_COHORT", "all")
-    yield
 
 
 def _login(client) -> User:

@@ -17,31 +17,24 @@ import datetime
 import re
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from foms.services.common import dashboard_cache as dc
 from foms.web.drawing.workbench import (
     WORKBENCH_OPEN_BUCKETS,
     _drawing_row_status_label,
     _drawing_wizard_has_saved_work,
     _workbench_bucket,
 )
-from models import Order, User
+from models import Order
+from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache_runtime  # noqa: F401 — autouse fixture
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 _AT = datetime.datetime(2026, 3, 5, 9, 0, 0)
 
 _SHEET_WITH_WORK = {"v": 1, "sheets": [{"id": "s1", "objects": [{"type": "rect"}]}], "pending": {}}
 _SHEET_EMPTY = {"v": 1, "sheets": [{"id": "s1", "objects": []}], "pending": {}}
 _PENDING_ONLY = {"v": 1, "sheets": [], "pending": {"s1": {"key": "orders/1/x.png"}}}
-
-
-@pytest.fixture(autouse=True)
-def _reset_cache_runtime(monkeypatch):
-    monkeypatch.delenv("REDIS_URL", raising=False)
-    dc.reset_dashboard_cache_runtime_for_tests()
-    yield
-    dc.reset_dashboard_cache_runtime_for_tests()
 
 
 # --- 순수 판정 단위 ------------------------------------------------------------
@@ -102,22 +95,7 @@ def test_row_label_follows_bucket():
 # --- 라우트(칸 숫자·필터 목록) -----------------------------------------------
 
 
-def _login_admin(client) -> User:
-    user = User(
-        username="drawing_pipe_admin",
-        password=generate_password_hash("x"),
-        role="ADMIN",
-        team="DRAWING",
-        name="도면관리",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
+_login_admin = partial(login_admin_user, username="drawing_pipe_admin", name="도면관리", team="DRAWING", password="x")
 
 
 def _seed(

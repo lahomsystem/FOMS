@@ -17,7 +17,6 @@ import pytest
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
-from foms.services.datetime_kst import get_today_kst
 from models import ExternalOrderLink, Order, OrderScheduleDate
 
 from tests.services.integrations.test_naver_workbench import (  # noqa: F401 - fixture 재사용
@@ -26,21 +25,12 @@ from tests.services.integrations.test_naver_workbench import (  # noqa: F401 - f
     _uid,
     workbench_on,
 )
+from tests.support.services_helpers import today  # noqa: F401
 
 TRIAGE_PATH = "/admin/naver-ingest/triage"
 MEASUREMENT_PATH = "/erp/measurement"
 STATE_PATH = "/admin/naver-ingest/bulk-dispatch/state"
 _REPO_ROOT = Path(__file__).resolve().parents[3]
-
-
-@pytest.fixture()
-def today() -> str:
-    """오늘(KST).
-
-    Returns:
-        ``YYYY-MM-DD``.
-    """
-    return get_today_kst().strftime("%Y-%m-%d")
 
 
 def _naver_measured_today(today: str, *, customer: str = "김실측",

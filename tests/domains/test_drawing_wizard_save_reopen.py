@@ -12,9 +12,9 @@
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 from pathlib import Path
+from tests.support.node_bin import node_path as _node
 
 ROOT = Path(__file__).resolve().parents[2]
 SS_PATH = ROOT / "static/js/drawing/save-status.js"
@@ -28,12 +28,6 @@ def _fn(name: str) -> str:
     start = JS.index("  function " + name + "(")
     nxt = JS.find(_FN_DECL, start + 3)
     return JS[start:] if nxt < 0 else JS[start:nxt]
-
-
-def _node() -> str:
-    node = shutil.which("node")
-    assert node, "node must be on PATH for JS checks"
-    return node
 
 
 def _run(script: str, *args: str) -> object:

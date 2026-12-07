@@ -5,11 +5,12 @@
 monkeypatch 한다(`test_orders_boundary_contract.py` 방식).
 """
 
-from werkzeug.security import generate_password_hash
 
 import foms.api.orders.nearby as nearby_module
 from db import db_session
-from models import Order, OrderScheduleDate, User
+from models import Order, OrderScheduleDate
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 REF_DATE = "2026-05-10"
 BASE_KEYS = {
@@ -24,25 +25,8 @@ BASE_KEYS = {
 }
 
 
-def _login_as_admin(client, username: str) -> User:
-    """Create an admin user and attach it to the test client session."""
-    user = User(
-        username=username,
-        password=generate_password_hash("admin"),
-        role="ADMIN",
-        team="CS",
-        name="Nearby Measurement Admin",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-
-    return user
+# Create an admin user and attach it to the test client session.
+_login_as_admin = partial(login_admin_user, name="Nearby Measurement Admin")
 
 
 def _create_order_id(measurement_date=None, **overrides) -> int:

@@ -32,9 +32,10 @@ from foms.services.orders.dashboard_control_tower import build_field_ops_for_day
 from foms.services.sales_commission.links import resync_freelancer_links
 from foms.services.sales_commission.settings import load_settings, save_freelancer
 from models import Order, OrderFreelancerLink
-from tests.domains.test_auth_finance import _login, _make_user
+from tests.domains.test_auth_finance import _make_user
 from tests.services.integrations.test_naver_bulk_dispatch_measurement_strip import _naver_measured_today
 from tests.support.fragver_fake_redis import FakeRedis
+from tests.support.client_helpers import client_logged_in as _client
 
 MATCH = "가짜프리A"          # 프리랜서 설정의 맞출 이름(주문 담당 칸과 완전 일치하면 연결)
 USER_NAME = "가짜영업"       # 프리랜서 계정 표시 이름 — 이 이름이 담당인 주문은 남의 주문이다
@@ -108,12 +109,6 @@ def world(app):
     ]
     return SimpleNamespace(fl=fl, staff=staff, admin=admin, own_mgr_id=own_mgr.id, own_creator_id=own_creator.id,
                            other_plain_id=others[3].id)
-
-
-def _client(app, user):
-    client = app.test_client()
-    _login(client, user)
-    return client
 
 
 def _get(app, user, path: str, *, status: int = 200) -> str:

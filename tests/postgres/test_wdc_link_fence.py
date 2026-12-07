@@ -26,7 +26,6 @@ import uuid
 
 import pytest
 from sqlalchemy import text
-from sqlalchemy.orm import sessionmaker
 from werkzeug.security import generate_password_hash
 
 from models import User
@@ -55,6 +54,7 @@ from foms.services.security.cutover.wdc_link_fence import (
     freeze_wdc_link,
     seed_wdc_link_runtime_state,
 )
+from tests.postgres._helpers import pg_session as _session
 
 _FP = "f" * 64          # freeze source fingerprint
 _FP_DRIFT = "9" * 64
@@ -64,10 +64,6 @@ _ROLLOUT = "a" * 64     # consumer rollout artifact sha256
 # --------------------------------------------------------------------------- #
 # helpers
 # --------------------------------------------------------------------------- #
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
-
-
 _UNAME_SEQ = [0]
 
 

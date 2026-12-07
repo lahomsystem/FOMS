@@ -20,7 +20,6 @@ import threading
 import time
 
 import pytest
-from sqlalchemy.orm import sessionmaker
 from werkzeug.security import generate_password_hash
 
 import foms.services.production.part_mark_write as part_mark_write
@@ -28,13 +27,10 @@ from foms.services.datetime_kst import now_utc_naive
 from foms.services.production import mark_crew
 from models import Order, OrderEvent, ProductionPartMark, ProductionRun, User
 from tests.support.pg_app_fixture import pg_app  # noqa: F401
+from tests.postgres._helpers import pg_session as _session
 
 _HOLD_SECONDS = 1.0
 _SEQ = [0]
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
 
 
 def _user(s, name: str, part: str | None, tag: str, *, lead: bool | None = None) -> tuple[int, str, str]:

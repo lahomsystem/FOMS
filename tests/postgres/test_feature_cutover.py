@@ -17,7 +17,6 @@ import uuid
 
 import pytest
 from sqlalchemy import text
-from sqlalchemy.orm import sessionmaker
 from werkzeug.security import generate_password_hash
 
 from foms.services.datetime_kst import now_utc_naive
@@ -52,15 +51,12 @@ from tools.harness.verify_build_compatibility import (
     validate_structure,
     verify_against_merge_base,
 )
+from tests.postgres._helpers import pg_session as _session
 
 
 # --------------------------------------------------------------------------- #
 # helpers
 # --------------------------------------------------------------------------- #
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
-
-
 _UNAME_SEQ = [0]
 
 

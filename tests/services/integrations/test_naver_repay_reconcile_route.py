@@ -32,12 +32,12 @@ from __future__ import annotations
 
 from typing import Optional
 
-import pytest
 
 from db import db_session
 from foms.services.integrations.naver_commerce.constants import CHANNEL
 from foms.services.integrations.naver_commerce.mapping import group_key_text
 from models import ExternalOrderLink, Order, SecurityLog
+from tests.support.services_helpers import workbench_on  # noqa: F401
 
 _SEQ = [0]
 
@@ -48,14 +48,6 @@ def _uid() -> str:
     """테스트끼리 값이 겹치지 않도록 붙이는 일련번호."""
     _SEQ[0] += 1
     return f"{_SEQ[0]:04d}"
-
-
-@pytest.fixture()
-def workbench_on(monkeypatch):
-    """워크벤치 게이트를 켠다(전역 on + 코호트 all). 빼면 라우트가 403 이다."""
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_ENABLED", "1")
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_COHORT", "all")
-    yield
 
 
 def _order(*, tel: str, name: str = "", status: str = "RECEIVED",

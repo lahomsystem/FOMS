@@ -13,7 +13,6 @@
    **관리자가 사유를 적어야** 접힌다(사용자 결정 2026-09-02).
 3. 취소 처리는 **soft delete** 다(휴지통 복구). hard delete 가 아니다.
 """
-import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
@@ -25,6 +24,7 @@ from foms.services.integrations.naver_commerce.ghost_orders import (
 from foms.services.integrations.naver_commerce.mapping import group_key_text
 from models import ExternalOrderLink, Order, User
 from tests.services.integrations._markup import is_disabled
+from tests.support.services_helpers import workbench_on  # noqa: F401
 
 PANE_PATH = "/admin/naver-ingest/triage/pane"
 
@@ -34,14 +34,6 @@ _SEQ = [0]
 def _uid() -> str:
     _SEQ[0] += 1
     return f"{_SEQ[0]:04d}"
-
-
-@pytest.fixture()
-def workbench_on(monkeypatch):
-    """워크벤치 게이트를 켠다(전역 on + 코호트 all)."""
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_ENABLED", "1")
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_COHORT", "all")
-    yield
 
 
 def _login(client, *, role: str = "ADMIN") -> User:

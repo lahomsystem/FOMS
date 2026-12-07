@@ -26,6 +26,7 @@ from models import User
 from tests.domains.test_auth_finance import _make_user
 from tests.security.test_freelancer_edit_guards import _freelancer
 from tests.support.brain_chat_support import chat_on, chat_people
+from tests.support.client_helpers import client_for_user_id_or_anon as _client
 
 NAV_MARK = "data-foms-nav-brain"
 _MOBILE_UA = ("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) "
@@ -40,14 +41,6 @@ EXPECTED = {
     (True, "admin"): {"admin", "cs_mgr", "dr_mgr"},
     (False, "all"): {"admin", "cs_mgr", "dr_mgr"},
 }
-
-
-def _client(app, user_id):
-    client = app.test_client()
-    if user_id is not None:
-        with client.session_transaction() as sess:
-            sess["user_id"] = user_id
-    return client
 
 
 @pytest.fixture

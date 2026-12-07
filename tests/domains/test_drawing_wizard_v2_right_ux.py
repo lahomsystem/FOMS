@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
 import subprocess
 from datetime import date
 from pathlib import Path
@@ -22,6 +21,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, User
+from tests.support.node_bin import node_path as _node
 
 ROOT = Path(__file__).resolve().parents[2]
 JS_DIR = ROOT / "static/js/drawing"
@@ -134,12 +134,6 @@ const cards = () => dom['dws-v2-templates'].children.filter(n => n.className ===
 const backLink = () => dom['dws-v2-templates'].children.find(n => /dws-v2-tpl-back/.test(n.className)) || null;
 const out = {};
 """
-
-
-def _node() -> str:
-    node = shutil.which("node")
-    assert node, "node must be on PATH for JS checks"
-    return node
 
 
 def _run(head: str, body: str, pre: dict | None = None) -> dict:
@@ -316,7 +310,6 @@ def test_old_screen_button_only_on_v2_page(client):
     assert v2.count('data-dws-ui-switch="v1"') == 2 and 'class="dws-btn dws-v2-uiback"' in v2   # 앱바 단추 + ⋯ 메뉴
     assert 'data-v2-for="dws-v2-unpin"' in v2 and 'id="dws-v2-detail-toggle"' in v2
     assert "dws-v2-uiback" not in v1 and 'data-dws-ui-switch="v1"' not in v1
-
 
 
 def test_picture_size_style_is_chosen_per_sheet_with_both_previews():

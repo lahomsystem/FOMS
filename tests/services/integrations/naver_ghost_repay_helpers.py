@@ -10,7 +10,6 @@ from __future__ import annotations
 import pathlib
 import re
 
-import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
@@ -22,6 +21,7 @@ from foms.services.integrations.naver_commerce.ghost_orders import (
 )
 from foms.services.integrations.naver_commerce.mapping import group_key_text
 from models import ExternalOrderLink, Order, User
+from tests.support.services_helpers import workbench_on  # noqa: F401
 
 REPAY_PATH = "/admin/naver-ingest/ghost/{}/repay-expected"
 DISCARD_PATH = "/admin/naver-ingest/ghost/{}/discard"
@@ -47,14 +47,6 @@ def _uid() -> str:
     """테스트 안에서 겹치지 않는 짧은 번호."""
     _SEQ[0] += 1
     return f"{_SEQ[0]:04d}"
-
-
-@pytest.fixture()
-def workbench_on(monkeypatch):
-    """워크벤치 게이트를 켠다(전역 on + 코호트 all) — 게이트가 이 기능의 롤백 경로다."""
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_ENABLED", "1")
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_COHORT", "all")
-    yield
 
 
 def _user(*, role: str = "ADMIN") -> User:

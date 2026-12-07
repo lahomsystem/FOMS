@@ -24,6 +24,7 @@ from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_shipment_settings import ERP_SHIPMENT_SETTINGS_KEY
 from models import Order, OrderScheduleDate, SystemSetting, User
 from tests.support.color_contrast import contrast_ratio, hex_rgb, pair_distances
+from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
 
 ROOT = Path(__file__).resolve().parents[2]
 URL = "/erp/shipment"
@@ -40,14 +41,6 @@ OLD_KEYS = ["detail", "customer", "orderer", "product", "spec", "address", "cons
 
 def _read(rel: str) -> str:
     return (ROOT / rel).read_text(encoding="utf-8")
-
-
-@pytest.fixture(autouse=True)
-def _reset_cache(monkeypatch):
-    monkeypatch.delenv("REDIS_URL", raising=False)
-    dc.reset_dashboard_cache_runtime_for_tests()
-    yield
-    dc.reset_dashboard_cache_runtime_for_tests()
 
 
 def _login(client, monkeypatch, *, on: bool, username: str = "ready_col_admin", team: str = "CS", role: str = "ADMIN"):

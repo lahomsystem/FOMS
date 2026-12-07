@@ -15,8 +15,6 @@ DB fixture 는 tests/conftest.py 의 `app`(in-memory sqlite) + `client` 를 사�
 """
 import datetime
 
-import pytest
-
 from db import db_session
 from models import (
     DomainSideEffectOutbox,
@@ -27,6 +25,8 @@ from models import (
     Order,
     User,
 )
+from tests.support.db_fixture import db  # noqa: F401
+from tests.support.session_login import login_user as _login
 
 WRITE_HEADERS = {"X-FOMS-Notification-Write": "1"}
 
@@ -65,12 +65,6 @@ def _mk_order(manager_name="관련영업", **kwargs):
     return order
 
 
-def _login(client, user):
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-
 
 def _send(client, order_id, target_id, message="확인 부탁", headers=WRITE_HEADERS):
     return client.post(
@@ -79,11 +73,6 @@ def _send(client, order_id, target_id, message="확인 부탁", headers=WRITE_HE
         headers=headers,
     )
 
-
-@pytest.fixture
-def db(app):
-    yield db_session
-    db_session.rollback()
 
 
 # --------------------------------------------------------------------------- #

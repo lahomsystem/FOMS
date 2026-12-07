@@ -25,20 +25,13 @@ from foms.services.construction import tablet_first as tf
 from foms.services.construction import tablet_view as tv
 from foms.services.datetime_kst import get_today_kst
 from models import Order, OrderScheduleDate, User
+from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache  # noqa: F401 — autouse fixture
 
 URL = "/erp/construction/dashboard"
 SHELL = {"X-FOMS-ERP-SHELL": "1"}
 _seq = itertools.count(1)
 STEPS_3 = [{"key": "cut", "done": True}, {"key": "edge", "done": True},
            {"key": "assemble", "done": True}, {"key": "inspect", "done": False}]
-
-
-@pytest.fixture(autouse=True)
-def _reset_cache(monkeypatch):
-    monkeypatch.delenv("REDIS_URL", raising=False)
-    dc.reset_dashboard_cache_runtime_for_tests()
-    yield
-    dc.reset_dashboard_cache_runtime_for_tests()
 
 
 def _d(n: int = 0) -> str:

@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import time
 
-from sqlalchemy.orm import sessionmaker
 
 from foms.services.crew.assignments import active_worker_ids, assign_worker
 from foms.services.orders.as_cycle_service import (
@@ -35,14 +34,11 @@ from foms.services.shipment.as_recommendation import (
     cancel_as_recommendation,
 )
 from models import InstallationWorker, Order, OrderEvent, User
+from tests.postgres._helpers import pg_session as _session
 
 _H = "a" * 64
 _SEQ = [0]
 _SHIP_DATE = "2026-08-01"
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
 
 
 def _make_actor(session) -> User:

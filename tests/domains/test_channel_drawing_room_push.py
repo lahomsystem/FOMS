@@ -9,8 +9,9 @@ category='drawing' 첨부 전량이 아니라 ``structured_data['drawing_current
 import foms.api.channel.channel_integration as channel_integration
 import foms.services.channel_policy as channel_policy
 from db import db_session
-from models import Order, OrderAttachment, User
-from werkzeug.security import generate_password_hash
+from models import Order, OrderAttachment
+from functools import partial
+from tests.support.session_login import login_admin_form
 
 
 class _FakeStorage:
@@ -19,23 +20,8 @@ class _FakeStorage:
         return f"https://cdn.example.com/{storage_key}?e={expires_in}"
 
 
-def _login_admin(client, username="drawing-room-admin", password="admin"):
-    """ADMIN 세션을 만든다(smoke 테스트와 같은 모양)."""
-    user = User(
-        username=username,
-        password=generate_password_hash(password),
-        role="ADMIN",
-        name="Drawing Room Admin",
-    )
-    db_session.add(user)
-    db_session.commit()
-    response = client.post(
-        "/login",
-        data={"username": username, "password": password},
-        follow_redirects=False,
-    )
-    assert response.status_code == 302
-    return user
+# ADMIN 세션을 만든다(smoke 테스트와 같은 모양).
+_login_admin = partial(login_admin_form, username="drawing-room-admin", name="Drawing Room Admin")
 
 
 def _capture_push(monkeypatch):

@@ -42,7 +42,7 @@ from foms.services.channel_quick_actions import _load_readable_order
 from foms.services.orders.order_mutation_policy import user_can_read_order
 from foms.services.sales_commission.settings import add_rate, load_settings, save_freelancer
 from models import Order, OrderEvent, OrderFreelancerLink, PartnerOrg, User
-from tests.domains.test_auth_finance import _login, _make_user
+from tests.domains.test_auth_finance import _make_user
 from tests.support.freelancer_order_scope_tables import (
     HANDLER_CHECKED as _HANDLER_CHECKED,
     NO_ORDER_ID as _NO_ORDER_ID,
@@ -50,6 +50,7 @@ from tests.support.freelancer_order_scope_tables import (
     QUERY_EXEMPT as _QUERY_EXEMPT,
     STAGE_ONLY_HANDLERS as _STAGE_ONLY_HANDLERS,
 )
+from tests.support.client_helpers import client_logged_in as _client
 
 _seq = itertools.count(1)
 _RATE = {"effective_month": "2030-01", "lahom_bp": 400, "haud_bp": 600, "personal_bp": 800}
@@ -97,12 +98,6 @@ def _link(order_id: int, user: User, relation: str = "MANAGER_PRIMARY") -> None:
 def _links(order_id: int, user: User) -> set[str]:
     rows = db_session.query(OrderFreelancerLink.relation).filter_by(order_id=order_id, user_id=user.id).all()
     return {r for (r,) in rows}
-
-
-def _client(app, user: User):
-    client = app.test_client()
-    _login(client, user)
-    return client
 
 
 @pytest.fixture

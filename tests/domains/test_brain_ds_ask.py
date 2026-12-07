@@ -27,6 +27,7 @@ from foms.services.graft_flags import FLAGS
 from models import Order
 from tests.support.brain_chat_support import FakeClient, chat_world, reply
 from tests.support.template_rendered_recorder import rendered as _rendered
+from tests.support.client_helpers import client_for_user_id as _client
 
 ROOT = Path(__file__).resolve().parents[2]
 VIEW = ROOT / "static/js/brain/ds/ds-ask-view.js"
@@ -46,13 +47,6 @@ def ids(app, monkeypatch):
         monkeypatch.delenv(f"{env}_COHORT", raising=False)
     people = chat_world(db_session, stage="all")
     return {name: user.id for name, user in people.items()}
-
-
-def _client(app, user_id):
-    client = app.test_client()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user_id
-    return client
 
 
 def _switch(monkeypatch, short):

@@ -13,7 +13,6 @@
 4. 전부 취소된 주문은 이 띠에 **안 뜬다**(유령 띠 몫, 음성 대조군).
 5. 집 **안에서 일부만** 확정 전 클레임이어도 뜬다(2026-10-12, 운영 #5625).
 """
-import pytest
 from werkzeug.security import generate_password_hash
 
 from db import db_session
@@ -24,6 +23,7 @@ from foms.services.integrations.naver_commerce.ghost_orders import (
 )
 from foms.services.integrations.naver_commerce.mapping import group_key_text
 from models import ExternalOrderLink, Order, User
+from tests.support.services_helpers import workbench_on  # noqa: F401
 
 _SEQ = [0]
 
@@ -31,14 +31,6 @@ _SEQ = [0]
 def _uid() -> str:
     _SEQ[0] += 1
     return f"{_SEQ[0]:04d}"
-
-
-@pytest.fixture()
-def workbench_on(monkeypatch):
-    """워크벤치 게이트를 켠다(전역 on + 코호트 all)."""
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_ENABLED", "1")
-    monkeypatch.setenv("FOMS_NAVER_WORKBENCH_COHORT", "all")
-    yield
 
 
 def _login(client, *, role: str = "ADMIN") -> User:

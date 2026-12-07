@@ -18,6 +18,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from models import Order, User
+from tests.support.session_login import login_user as _login
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -35,12 +36,6 @@ def _make_user(username, *, role, team, name):
     db_session.commit()
     return user
 
-
-def _login(client, user):
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _make_transferred_order(manager_name):

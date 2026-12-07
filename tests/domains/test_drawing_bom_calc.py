@@ -14,7 +14,6 @@
 
 import json
 import re
-import shutil
 import subprocess
 from datetime import date
 from pathlib import Path
@@ -35,6 +34,7 @@ from foms.services.drawing_wizard_bom_rules import (
     validate_bom_rules,
 )
 from models import Order, SecurityLog, SystemSetting, User
+from tests.support.node_bin import node_path as _node
 
 ROOT = Path(__file__).resolve().parents[2]
 BOM_SCRIPTS = ("bom-calc", "bom-rules", "bom-rules-dialog", "bom-results", "bom-form", "bom-panel")   # 실행 순서
@@ -205,10 +205,6 @@ def test_rules_api_permission_and_round_trip(client):
 # --------------------------------------------------------------------------- #
 # 3. 브라우저 계산식(node) — 견본·정리·서버 검증 정합
 # --------------------------------------------------------------------------- #
-def _node():
-    node = shutil.which("node")
-    assert node, "node must be on PATH for JS checks"
-    return node
 
 
 @pytest.mark.parametrize("name", sorted(JS))

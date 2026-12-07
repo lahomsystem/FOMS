@@ -41,6 +41,7 @@ from foms.services.orders.order_mutation_policy import (
     load_policy_manifest,
 )
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
+from tests.support.db_fixture import db  # noqa: F401
 
 WRITE_HEADERS = {"X-FOMS-Notification-Write": "1"}
 
@@ -58,11 +59,6 @@ _EXPECTED_POLICY = {
 # ---------------------------------------------------------------------------
 # fixtures / helpers
 # ---------------------------------------------------------------------------
-@pytest.fixture
-def db(app):
-    """db_session 을 yield 하고 teardown 에서 롤백한다."""
-    yield db_session
-    db_session.rollback()
 
 
 def _mk_user(username, name="U", role="VIEWER", team=None, is_active=True):

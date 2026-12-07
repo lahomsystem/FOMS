@@ -17,6 +17,7 @@ from foms.services.erp_quest_display import resolve_current_quest
 from foms.services.production_dashboard_display import build_production_home_enriched_rows
 from models import Order, OrderEvent, ProductionRun, User
 from tests.support.confirm_seed import drawing_for_stage
+from tests.support.session_login import login_user as _login
 
 
 def _make_user(username: str, *, role: str = "ADMIN", team: str = "SALES") -> User:
@@ -32,12 +33,6 @@ def _make_user(username: str, *, role: str = "ADMIN", team: str = "SALES") -> Us
     db_session.commit()
     return user
 
-
-def _login(client, user: User) -> None:
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _open_confirm_quest() -> dict:

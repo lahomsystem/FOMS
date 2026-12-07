@@ -26,8 +26,9 @@ from foms.services.datetime_kst import get_today_kst
 from foms.services.sales_commission.settings import load_settings, save_freelancer
 from foms.web.shipment import dashboard as shipment_dashboard
 from models import Order, OrderFreelancerLink, OrderScheduleDate, PartnerOrg
-from tests.domains.test_auth_finance import _login, _make_user
+from tests.domains.test_auth_finance import _make_user
 from tests.support.fragver_fake_redis import FakeRedis
+from tests.support.client_helpers import client_logged_in as _client
 
 _seq = itertools.count(1)
 OWN = "출고본인고객"
@@ -107,12 +108,6 @@ def w(app):
         _ensure_link(order_id, fl.id)
     return SimpleNamespace(fl=fl, staff=staff, own=own, own_as=own_as, other=other, far=far, partner=partner,
                            others=(other, far, partner))
-
-
-def _client(app, user):
-    client = app.test_client()
-    _login(client, user)
-    return client
 
 
 def _get(app, user, path: str, *, status: int = 200, headers: dict | None = None) -> str:

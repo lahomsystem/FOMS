@@ -23,9 +23,7 @@ import uuid
 
 import pytest
 from sqlalchemy import text
-from sqlalchemy.orm import sessionmaker
 
-from foms.services.datetime_kst import now_utc_naive
 from foms.services.sidefx_worker import (
     ReadinessThresholds,
     WORKER_KIND_DELIVERY,
@@ -37,19 +35,13 @@ from foms.services.sidefx_worker import (
 )
 from tools.ops.purge_domain_side_effect_outbox import ADVISORY_LOCK_KEY, run
 from models import DomainSideEffectOutbox, Order, OrderEvent
+from tests.postgres._helpers import pg_session as _session
+from tests.postgres._helpers import utc_now as _now
 
 
 # --------------------------------------------------------------------------- #
 # helpers
 # --------------------------------------------------------------------------- #
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
-
-
-def _now():
-    return now_utc_naive()
-
-
 def _marker() -> str:
     return "TR_" + uuid.uuid4().hex
 

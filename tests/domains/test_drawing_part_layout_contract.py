@@ -10,11 +10,11 @@
 
 import json
 import re
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
+from tests.support.node_bin import node_path as _node
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = {
@@ -24,12 +24,6 @@ JS = {
     "part_textsize": ROOT / "static/js/drawing/part-textsize.js",
     "wizard": ROOT / "static/js/drawing/wizard.js",
 }
-
-
-def _node():
-    node = shutil.which("node")
-    assert node, "node must be on PATH for JS checks"
-    return node
 
 
 def _node_json(runner, scripts, payload):

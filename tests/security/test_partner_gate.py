@@ -25,6 +25,7 @@ from foms.services.notifications.recipients import resolve_recipients_for_notifi
 from foms.services.orders.order_mutation_policy import user_can_read_order
 from models import Notification, Order, PartnerOrg, User
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
+from tests.support.client_helpers import client_for_user_or_anon as _client
 
 _counter = itertools.count(1)
 _R2_HOST = "https://account.r2.cloudflarestorage.com/"
@@ -82,14 +83,6 @@ def _order(org: PartnerOrg | None = None) -> Order:
     db_session.add(order)
     db_session.commit()
     return order
-
-
-def _client(app, user: User | None):
-    client = app.test_client()
-    if user is not None:
-        with client.session_transaction() as sess:
-            sess["user_id"] = user.id
-    return client
 
 
 @pytest.fixture

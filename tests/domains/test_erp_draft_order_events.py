@@ -21,8 +21,9 @@ from __future__ import annotations
 from typing import Any
 
 from db import db_session
-from models import Order, OrderEvent, User
+from models import Order, OrderEvent
 from tests.support.users import make_user as _make_user
+from tests.support.session_login import login_user as _login
 
 _DRAFT_CREATED = "ORDER_DRAFT_CREATED"
 _CREATED = "ORDER_CREATED"
@@ -32,12 +33,6 @@ _PAYMENT_CHANGED = "PAYMENT_CHANGED"
 # --------------------------------------------------------------------------- #
 # helpers
 # --------------------------------------------------------------------------- #
-def _login(client, user: User) -> None:
-    """테스트 클라이언트 세션에 로그인 상태를 심는다."""
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
 
 
 def _erp_sd(**extra: Any) -> dict:

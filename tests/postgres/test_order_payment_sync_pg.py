@@ -18,18 +18,13 @@ from __future__ import annotations
 import copy
 import time
 
-from sqlalchemy.orm import sessionmaker
 from sqlalchemy.orm.attributes import flag_modified
 
 from models import Order, OrderEvent
+from tests.postgres._helpers import pg_session as _session
 
 _EVENT = "PAYMENT_CHANGED"
 _SEQ = [0]
-
-
-def _session(pg_engine):
-    """PG 엔진에 바인딩된 실 커밋 세션 1개."""
-    return sessionmaker(bind=pg_engine)()
 
 
 def _sfx() -> str:

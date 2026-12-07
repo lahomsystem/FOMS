@@ -46,6 +46,7 @@ from tests.domains.test_ai_staff_evals import (  # noqa: F401 — world 는 fixt
     ANSWERS, RAW, STAFF, FakeClient, _run, _settings, _turn, _world_turns, world,
 )
 from tests.support.brain_screen_support import people
+from tests.support.client_helpers import client_for_user_id_or_anon as _client
 
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATION = ROOT / "migrations" / "versions" / "aistaff_00_eval_marks.py"
@@ -136,14 +137,6 @@ def who(app, monkeypatch):
     monkeypatch.setenv("FOMS_GRAFT_BRAIN_UI_ENABLED", "1")
     monkeypatch.setenv("FOMS_GRAFT_BRAIN_UI_COHORT", "all")
     return {name: user.id for name, user in people(db_session).items()}
-
-
-def _client(app, user_id):
-    client = app.test_client()
-    if user_id is not None:
-        with client.session_transaction() as sess:
-            sess["user_id"] = user_id
-    return client
 
 
 def _body(resp, status):

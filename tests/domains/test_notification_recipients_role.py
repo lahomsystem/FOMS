@@ -12,9 +12,12 @@
 
 DB fixture 는 tests/conftest.py 의 `app` 픽스처(in-memory sqlite + create_all)를 쓴다.
 """
-import pytest
 
 from db import db_session
+from foms.services.notifications.recipients import (
+    fan_out_new_notification,
+    resolve_recipients_for_notification,
+)
 from models import (
     Notification,
     NotificationEvent,
@@ -23,17 +26,7 @@ from models import (
     NotificationUserState,
     User,
 )
-from foms.services.notifications.recipients import (
-    fan_out_new_notification,
-    resolve_recipients_for_notification,
-)
-
-
-@pytest.fixture
-def db(app):
-    """conftest `app` 픽스처로 스키마를 만들고 세션을 정리한다."""
-    yield db_session
-    db_session.rollback()
+from tests.support.db_fixture import db  # noqa: F401
 
 
 def _mk_user(username, name, role="VIEWER", team=None, is_active=True):

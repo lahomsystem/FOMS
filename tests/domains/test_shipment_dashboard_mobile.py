@@ -5,31 +5,17 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.erp_display import get_today_kst
-from models import Order, OrderScheduleDate, User
+from models import Order, OrderScheduleDate
+from functools import partial
+from tests.support.session_login import login_admin_user
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def _login_admin(client) -> User:
-    user = User(
-        username="shipment_mobile_admin",
-        password=generate_password_hash("admin"),
-        role="ADMIN",
-        team="CS",
-        name="Shipment Mobile Admin",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
+_login_admin = partial(login_admin_user, username="shipment_mobile_admin", name="Shipment Mobile Admin")
 
 
 def test_shipment_mobile_controls_template_contract() -> None:
