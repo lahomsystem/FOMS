@@ -40,7 +40,8 @@ from foms.services.shipment.item_workers import (
 )
 from foms.services.notifications.shipment_load_change import notify_load_change
 from foms.services.auth.freelancer_lists import is_list_freelancer
-from foms.services.shipment.item_load import UnknownItemError, apply_item_load, load_places, resolve_item_load
+from foms.api.notifications import invalidate_badge_cache_for_user_ids  # 받는 사람 종 배지(API 층 캐시)
+from foms.services.shipment.item_load import UnknownItemError, apply_item_load_to_sd, load_places, resolve_item_load
 from foms.services.shipment.separate_install import separate_map
 from foms.services.shipment.writer import (
     CONSTRUCTION_WORKERS_MAX,
@@ -239,8 +240,6 @@ def _workers_sep_map(payload: dict, structured_data: Any) -> Optional[dict[str, 
 def _notify_load_change(db: Any, order: Order, changes: dict, actor_id: Any, actor_name: str) -> list[str]:
     """상차지가 실제로 바뀐 저장의 커밋 **뒤** 시공 담당 알림. 실패는 로그만(저장은 이미 끝났다) — 받은 이름 목록을 돌려준다."""
     try:
-        from foms.api.notifications import invalidate_badge_cache_for_user_ids
-
         return notify_load_change(
             db, order, changes, actor_user_id=actor_id, actor_name=actor_name,
             forget_badges=invalidate_badge_cache_for_user_ids,
@@ -353,14 +352,14 @@ def api_erp_shipment_update(order_id: int):
         # 합친 목록이 10명을 넘으면 막는다(§5.2 — 지금 상한 · AS 추천 이름 복사가 10명에서 자른다). 잠금 안에서 던져 되감는다.
         if is_split(new_sd) and len(order_names(new_sd)) > CONSTRUCTION_WORKERS_MAX:
             raise _ItemWorkersRefused(TOO_MANY_MESSAGE.format(limit=CONSTRUCTION_WORKERS_MAX), "ITEM_WORKERS_TOO_MANY")
-        target.structured_data = new_sd
         if _ITEM_LOAD_KEY in payload:
-            try:  # 제품별 상차지 — 검사 · 반영 · 도장은 서비스가 한다. 바뀐 품목만 돌려받아 커밋 뒤 알림에 쓴다.
-                captured["load"] = apply_item_load(target, payload[_ITEM_LOAD_KEY], actor_name)
+            try:  # 제품별 상차지 — 검사 · 반영 · 도장은 서비스가 새 sd 에 한다. 바뀐 품목만 돌려받아 커밋 뒤 알림에 쓴다.
+                captured["load"] = apply_item_load_to_sd(new_sd, payload[_ITEM_LOAD_KEY], actor_name)
             except UnknownItemError as exc:
                 raise _ItemWorkersRefused(_LOAD_NO_ITEM_MESSAGE, "ITEM_LOAD_UNKNOWN_ITEM") from exc
             except ValueError as exc:
                 raise _ItemWorkersRefused(_LOAD_UNKNOWN_MESSAGE, "ITEM_LOAD_INVALID") from exc
+        target.structured_data = new_sd
         captured["refs"] = minted_refs(old_sd, target.structured_data)
         changes = diff_structured(old_sd, target.structured_data, max_changes=-1).changes
         flag_modified(target, "structured_data")
