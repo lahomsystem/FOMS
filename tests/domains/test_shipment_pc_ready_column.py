@@ -207,7 +207,7 @@ def test_pc_세부_창_js_가_face_pc_를_붙인다():
     pin = re.search(r"'/static/js/shipment/pc-ship-sheet\.js\?v=(\d{8}[a-z])'", entry).group(1)
     assert pin == "20261204a"  # 12-04 세부 창 [별도 시공] 켜기 걷어냄(제품별 시공자 §8.4)
     assert "SHIP_JS_V = '20261207a'" in entry  # 12-04 image-export.js(제품별 시공자 그림)로 올랐다
-    assert "shipment-entry.js') }}?v=20261207b" in _read("templates/shipment/partials/dashboard_scripts.html")
+    assert "shipment-entry.js') }}?v=20261207c" in _read("templates/shipment/partials/dashboard_scripts.html")
 
 
 def test_템플릿은_조각_매크로를_쓰고_인라인_스타일이_없다():
