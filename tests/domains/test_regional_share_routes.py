@@ -170,3 +170,14 @@ def test_send_route_records_failed_event_on_db_error(client, monkeypatch, pushed
     assert recorded == [(order_id, "admin_ask", "send_exception")]
     assert ras.error_label("send_exception") != bundle_send._ERROR_FALLBACK
     assert ras.error_label("snapshot_too_large") != bundle_send._ERROR_FALLBACK
+
+
+def test_send_route_409_while_waiting_for_fixed_drawing(client, monkeypatch, pushed):
+    calls = _fake_send(monkeypatch)
+    order = _mk_order(history=("TRANSFER", "REQUEST_REVISION"))
+    ras.record_ask(db_session, order, "append", 1, 2)
+    order_id = order.id
+    _login(client, "ADMIN")
+    res = client.post(f"/api/regional-share/{order_id}/send", json={})
+    assert res.status_code == 409 and "고쳐지지 않았습니다" in res.get_json()["error"]
+    assert calls == [] and ras.has_open_ask(db_session, order_id)

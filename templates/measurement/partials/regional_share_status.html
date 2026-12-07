@@ -17,14 +17,16 @@
       <span class="erp-rshare__badge erp-rshare__badge--wait">보내는 중</span>
     {%- elif st.state == 'failed' -%}
       <span class="erp-rshare__badge erp-rshare__badge--fail">못 보냄{% if st.error_label %} · {{ st.error_label }}{% endif %}</span>
-      {%- if st.can_act -%}
+      {%- if st.can_act and not st.waiting_fix -%}
       <button type="button" class="btn btn-sm btn-outline-danger erp-rshare__btn js-regional-share-open"
               data-mode="retry" data-order-id="{{ order.id }}" data-customer="{{ order.customer_name or '' }}"
               data-haud="{{ '1' if st.haud else '0' }}" data-phone-tail="{{ tail }}"
               data-reason-label="{{ st.error_label or '' }}">다시 보내기</button>
       {%- endif -%}
     {%- endif -%}
-    {%- if st.ask and st.can_act -%}
+    {%- if st.waiting_fix and st.can_act and (st.ask or st.state == 'failed') -%}
+      <span class="erp-rshare__badge erp-rshare__badge--wait" title="고친 도면이 넘어오면 보낼 수 있습니다">수정 요청 중 · 고친 도면 기다림</span>
+    {%- elif st.ask and st.can_act -%}
       <span class="erp-rshare__badge erp-rshare__badge--wait">{{ st.ask.reason_label }} · 아직 안 보냄</span>
       <button type="button" class="btn btn-sm btn-outline-warning erp-rshare__btn js-regional-share-open"
               data-mode="ask" data-order-id="{{ order.id }}" data-customer="{{ order.customer_name or '' }}"
