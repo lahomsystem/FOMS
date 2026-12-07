@@ -30,7 +30,7 @@ from foms.services.cs_agent.settings_field import KIND_BOOL, Field
 
 __all__ = [
     "GROUP_ONTO", "ONTO_CASES_FIELD", "ONTO_FIELDS", "ONTO_FOLLOW_FIELD", "ONTO_GRAPH_FIELD", "ONTO_LABELS_FIELD",
-    "ONTO_MEANING_FIELD", "ONTO_NUMBERS_FIELD", "ONTO_OFF", "ONTO_ORDER_FIELD", "ONTO_PROMPT_FIELD", "ONTO_WIDE_FIELD",
+    "ONTO_LINKS_FIELD", "ONTO_MEANING_FIELD", "ONTO_NUMBERS_FIELD", "ONTO_OFF", "ONTO_ORDER_FIELD", "ONTO_PROMPT_FIELD", "ONTO_WIDE_FIELD",
     "DATE_RULE_FIELD", "SCHEDULE_FIELD", "OntoFlags", "date_rule_from", "onto_flags", "onto_wide_on", "schedule_on",
     "onto_follow_on", "onto_graph_on", "onto_meaning_on", "order_lookup_on",
 ]
@@ -47,6 +47,7 @@ DATE_RULE_FIELD = "date_rule_enabled"
 SCHEDULE_FIELD = "schedule_read_enabled"
 ONTO_MEANING_FIELD = "onto_meaning_enabled"
 ONTO_CASES_FIELD = "case_meaning_enabled"
+ONTO_LINKS_FIELD = "onto_links_line_enabled"
 
 ONTO_FIELDS: tuple[Field, ...] = (
     Field(ONTO_NUMBERS_FIELD, "숫자 같은 값 알아보기", KIND_BOOL, False, GROUP_ONTO,
@@ -90,6 +91,9 @@ ONTO_FIELDS: tuple[Field, ...] = (
           help="켜면 AI 가 참고할 지난 상담을 고를 때 글자가 비슷한 것에 더해, 개인정보를 가린 손님 글을 Voyage AI 로 보내 뜻이 "
                "가까운 지난 상담도 같이 골라요. 회사 지식 물어보기 설정의 '의미 찾기' · 하루 돈 상한 · '상담 사례 벡터'가 켜져 "
                "있고 지난 상담 벡터를 채운 뒤에 효과가 있어요"),
+    Field(ONTO_LINKS_FIELD, "이어진 지식 보이기", KIND_BOOL, False, GROUP_ONTO,
+          help="켜면 AI 가 읽는 회사 지식 항목마다 이어진 지식 번호를 한 줄 붙여요(더 자세한 지식 · 쓰는 용어 · 꼭 같이 · 같이 못 함). "
+               "'다른 말 · 용어 · 규격 싣기'가 켜져 있을 때만 들어요"),
 )
 
 
@@ -100,6 +104,7 @@ class OntoFlags:
     numbers: bool = False
     labels: bool = False
     prompt: bool = False
+    links: bool = False  # 이어진 지식 줄('싣기'가 켜져 있을 때만 뜻이 있다 — any 에 넣지 않는다)
 
     @property
     def any(self) -> bool:
@@ -112,7 +117,7 @@ ONTO_OFF = OntoFlags()
 def onto_flags(cfg: Any) -> OntoFlags:
     """설정 → 세 칸(참일 때만 켬)."""
     return OntoFlags(numbers=cfg.get(ONTO_NUMBERS_FIELD) is True, labels=cfg.get(ONTO_LABELS_FIELD) is True,
-                     prompt=cfg.get(ONTO_PROMPT_FIELD) is True)
+                     prompt=cfg.get(ONTO_PROMPT_FIELD) is True, links=cfg.get(ONTO_LINKS_FIELD) is True)
 
 
 def order_lookup_on(cfg: Any) -> bool:

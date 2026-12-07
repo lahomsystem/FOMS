@@ -8,10 +8,14 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-__all__ = ["ALIAS_HEAD", "EXTRA_HEAD", "OLD_HEAD", "OLD_RULE", "ONTO_HEAD", "ONTO_RULE", "alias_line", "extra_lines",
-           "head_line", "rule_text"]
+__all__ = ["ALIAS_HEAD", "EXTRA_HEAD", "OLD_HEAD", "OLD_RULE", "ONTO_HEAD", "ONTO_RULE", "LINKS_HEAD", "alias_line",
+           "extra_lines", "head_line", "links_line", "rule_text"]
 
 ALIAS_HEAD = "다른 말:"
+LINKS_HEAD = "이어진 지식:"
+#: 이어진 지식 줄이 하나라도 실릴 때 머리말 끝에 붙는 안내.
+LINKS_NOTE = (" '이어진 지식' 줄이 있는 항목으로 답할 때는 이어진 항목도 함께 읽고, 손님 물음에 닿는 내용이면 같이 "
+              "안내한다.")
 EXTRA_HEAD = "용어 · 규격 · 절차(승인 지식 — 사실로 써도 된다, 근거 id 로는 고르지 않는다):"
 #: 지시문 8번(예전 · 바뀐 글) — :func:`.brain_prompt.instructions` 가 바꿔 낀다(시험이 예전 글이 지시문에 있는지 본다).
 OLD_RULE = "8. 확실하지 않거나 승인 지식에 근거가 없으면 지어내지 말고 사람에게 넘긴다. 틀린 답보다 넘김이 낫다."
@@ -35,8 +39,10 @@ def rule_text(text: str, knowledge: Any) -> str:
 
 
 def head_line(knowledge: Any) -> str:
-    """지식 머리말."""
-    return ONTO_HEAD if _prompt_on(knowledge) else OLD_HEAD
+    """지식 머리말(이어진 지식 줄이 실리면 끝에 안내 한 문장)."""
+    head = ONTO_HEAD if _prompt_on(knowledge) else OLD_HEAD
+    onto = getattr(knowledge, "onto", None)
+    return head + LINKS_NOTE if onto is not None and any(onto.links.values()) else head
 
 
 def alias_line(knowledge: Any, item_id: str, indent: str) -> list[str]:
@@ -44,6 +50,13 @@ def alias_line(knowledge: Any, item_id: str, indent: str) -> list[str]:
     onto = knowledge.onto
     labels = onto.aliases.get(item_id) if onto is not None else None
     return [f"{indent}{ALIAS_HEAD} {' · '.join(labels)}"] if labels else []
+
+
+def links_line(knowledge: Any, item_id: str, indent: str) -> list[str]:
+    """'다른 말' 줄 다음 '이어진 지식' 한 줄(없으면 빈 목록) — id 만 싣는다."""
+    onto = knowledge.onto
+    ids = onto.links.get(item_id) if onto is not None else None
+    return [f"{indent}{LINKS_HEAD} {' · '.join(f'[{i}]' for i in ids)}"] if ids else []
 
 
 def extra_lines(knowledge: Any, block: Callable[[str, str], list[str]]) -> list[str]:
@@ -55,4 +68,5 @@ def extra_lines(knowledge: Any, block: Callable[[str, str], list[str]]) -> list[
     for item in onto.extra:
         tail = f" ({ALIAS_HEAD} {' · '.join(item.aliases)})" if item.aliases else ""
         lines += block(f"[onto:{item.key}] ({item.kind}) {item.name} —", f"{item.text}{tail}")
+        lines += links_line(knowledge, f"onto:{item.key}", "    ")
     return lines

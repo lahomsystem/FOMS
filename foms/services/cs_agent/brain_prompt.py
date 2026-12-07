@@ -37,7 +37,7 @@ from foms.services.cs_agent.brain_media import media_tokens
 from foms.services.cs_agent.brain_photos import photo_block, photo_entries, with_rule
 from foms.services.cs_agent.checks_rules import is_naver_talk
 from foms.services.cs_agent.knowledge_doc import KIND_TEMPLATE, KNOWN_BRANDS, ApprovedKnowledge
-from foms.services.cs_agent.ontology_text import alias_line, extra_lines, head_line, rule_text
+from foms.services.cs_agent.ontology_text import alias_line, extra_lines, head_line, links_line, rule_text
 
 __all__ = [
     "BRAIN_MODELS", "CACHE_CONTROL_DAY", "CACHE_TTLS", "CACHE_TTL_1H", "CACHE_TTL_5M", "ENABLED_BRANDS",
@@ -222,7 +222,8 @@ def knowledge_text(knowledge: ApprovedKnowledge) -> str:
     lines = [head_line(knowledge)]
     for item in knowledge.items:
         kind = f"{item.kind}: {', '.join(item.intents)}" if item.kind == KIND_TEMPLATE else item.kind
-        lines += [*_block(f"[{item.item_id}] ({kind})", item.text), *alias_line(knowledge, item.item_id, _INDENT)]
+        lines += [*_block(f"[{item.item_id}] ({kind})", item.text), *alias_line(knowledge, item.item_id, _INDENT),
+                  *links_line(knowledge, item.item_id, _INDENT)]
     lines += extra_lines(knowledge, _block)  # 바꿔 묻기 대응 '싣기'(용어 · 규격 · 절차 — 끄면 없음)
     lines.append("고를 수 있는 의도 id: " + ", ".join(intent_choices(knowledge)))
     return "\n".join(lines)

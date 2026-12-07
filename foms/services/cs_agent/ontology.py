@@ -27,7 +27,7 @@ from typing import Any, Mapping, Optional
 
 from sqlalchemy import select
 
-from foms.persistence.brain.models import BrainObject
+from foms.persistence.brain.models import BrainLink, BrainObject
 from foms.services.brain.constants import BRAND_COMMON, SCOPE_ALL, STATUS_ACTIVE, TYPE_KINDS
 from foms.services.brain.labels import aliases_of, pref_of
 from foms.services.brain.store import in_force, is_current, started
@@ -49,6 +49,11 @@ __all__ = [
 EXTRA_TYPES: dict[str, str] = {"term": "용어", "spec": "규격", "process_step": "절차", "product_line": "제품 라인",
                                "option": "옵션"}
 MAX_EXTRA, MAX_ALIASES, MAX_ALIAS_CHARS, MAX_ROWS = 200, 8, 40, 2000
+#: 이어진 지식 줄에 쓰는 연결 종류 · 항목당 최대 개수.
+LINK_KINDS = ("refines", "uses", "requires", "excludes", "broader")
+MAX_LINKS = 6
+
+
 @dataclass(frozen=True)
 class OntoItem:
     """지식 문서에 없는 온톨로지 항목 하나(용어 · 규격 · 절차 …)."""
@@ -67,6 +72,7 @@ class Ontology:
     flags: OntoFlags = ONTO_OFF
     aliases: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     extra: tuple[OntoItem, ...] = ()
+    links: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
     def spoken_texts(self) -> tuple[str, ...]:
         """덧붙인 항목 글 가운데 숫자 허용 목록이 되는 것([사람] 표시 글은 뺀다 — [내부]는 싣지 않았다)."""
@@ -86,6 +92,22 @@ def _clean_labels(name: str, payload: Any, *, skip: str = "") -> tuple[str, ...]
     return tuple(out[:MAX_ALIASES])
 
 
+def _read_links(session: Any, shown: Mapping[str, str]) -> dict[str, tuple[str, ...]]:
+    """지금 판 연결 가운데 양 끝이 모두 보이는 항목인 것을 방향 없이 양쪽에 붙인다(항목당 6개 · id 순 · 자기 자신 · 중복 뺌)."""
+    if not shown:
+        return {}
+    stmt = (select(BrainLink.from_key, BrainLink.to_key).where(is_current(BrainLink), BrainLink.kind.in_(LINK_KINDS))
+            .order_by(BrainLink.kind, BrainLink.from_key, BrainLink.to_key).limit(MAX_ROWS))
+    found: dict[str, set[str]] = {}
+    for src, dst in session.execute(stmt):
+        a, b = shown.get(src), shown.get(dst)
+        if a is None or b is None or a == b:
+            continue
+        found.setdefault(a, set()).add(b)
+        found.setdefault(b, set()).add(a)
+    return {k: tuple(sorted(v)[:MAX_LINKS]) for k, v in sorted(found.items())}
+
+
 def load_ontology(session: Any, brand: str, flags: OntoFlags, *, today: Optional[datetime.date] = None) -> Ontology:
     """회사 지식 표에서 다른 말 · 덧붙일 항목을 읽는다(DB 읽기만). '싣기' 칸이 꺼졌으면 빈 재료(세 칸 값만)."""
     if not flags.labels:
@@ -99,6 +121,7 @@ def load_ontology(session: Any, brand: str, flags: OntoFlags, *, today: Optional
             .order_by(BrainObject.item_type, BrainObject.item_key).limit(MAX_ROWS))
     aliases: dict[str, tuple[str, ...]] = {}
     extra: list[OntoItem] = []
+    shown: dict[str, str] = {}  # 보이는 항목의 item_key → 프롬프트에 쓰는 id
     for key, item_type, name, text, payload in session.execute(stmt):
         payload = payload if isinstance(payload, dict) else {}
         body = " ".join(str(text or "").split())
@@ -109,10 +132,14 @@ def load_ontology(session: Any, brand: str, flags: OntoFlags, *, today: Optional
             labels = _clean_labels(name, payload, skip=str(doc_id or ""))
             if isinstance(doc_id, str) and labels:
                 aliases[doc_id] = labels
+            if isinstance(doc_id, str) and doc_id:
+                shown[str(key)] = doc_id
         elif body and len(extra) < MAX_EXTRA:
             extra.append(OntoItem(str(key), EXTRA_TYPES[item_type], pref_of(name, payload), body,
                                   _clean_labels(name, payload, skip=pref_of(name, payload))))
-    return Ontology(flags, aliases, tuple(extra))
+            shown[str(key)] = f"onto:{key}"
+    links = _read_links(session, shown) if flags.links else {}
+    return Ontology(flags, aliases, tuple(extra), links)
 
 
 def with_ontology(session: Any, knowledge: ApprovedKnowledge) -> ApprovedKnowledge:
