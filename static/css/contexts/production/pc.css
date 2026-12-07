@@ -106,6 +106,7 @@
 .fpc-nm b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: inherit; }
 .fpc-nm small { flex-shrink: 0; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: var(--fpc-text3); }
 .fpc-pr { font-size: calc(15px * var(--foms-fs, 1)); color: var(--fpc-text2); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.fpc-pr.is-fac { -webkit-line-clamp: 3; line-clamp: 3; } /* 제품마다 공장 칩이 붙는 줄은 셋째 줄까지(사장님 2026-12-07 — 칩 뒤 크기 · 색상 글이 둘째 줄에서 잘림) */
 /* 수정 제작 중인 주문의 품목 칸 맨 앞 작은 표(사장님 2026-12-02 답 201 — 태블릿 · 폰 날짜 줄 home.css .fph-dr__pr em.fph-rwk 와 같은 빨강 값 · 같은 꼴, 글자 크기는 품목 칸 그대로) */
 .fpc-pr em.fph-rwk { padding: 0 5px; border-radius: 5px; background: var(--fpc-danger-50); color: var(--fpc-danger-ink); font-style: normal; font-weight: 800; white-space: nowrap; }
 /* AS 주문 줄(사장님 2026-12-07) — 품목 칸 맨 앞 보라 바탕 흰 글 'AS' 칩(home.css .fph-as 와 같은 값)과 도면 칸 글(세 줄까지, 전체 글은 title). */
