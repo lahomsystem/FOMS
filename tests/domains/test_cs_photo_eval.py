@@ -53,12 +53,12 @@ def _run():
     return client, json.dumps(drafts[0]["messages"], ensure_ascii=False), drafts
 
 
-def test_draft_gets_photo_block_with_earlier_unanswered_turn_but_not_before_the_staff_reply(world):  # noqa: F811
+def test_draft_gets_photo_block_with_earlier_turns_and_marks_the_ones_before_the_staff_reply(world):  # noqa: F811
     image_switch("draft")
     _world()
     client, text, drafts = _run()
     assert PHOTOS_HEAD in text and OWN in text and NEAR in text  # 같은 상담 앞 차례 사진도 싣는다
-    assert FAR not in text  # 대조군 — 직원 답이 붙은 차례 앞의 사진
+    assert FAR in text and "앞서 받은" in text  # 직원 답 앞 사진도 7일 안이면 '앞서 받은 사진'(12-07 결정)
     assert ev._results()[0]["photo_cases"] == 1
     assert len(drafts) == 1  # 사진 읽기 모델 호출 0번(초안 하나 말고 다른 두뇌 호출 없음)
 
@@ -78,7 +78,7 @@ def test_stored_photos_without_chat_id_is_the_old_one_turn_read(world):  # noqa:
     main = _world()
     cfg = st.read_settings(db_session)
     assert [p.text for p in stored_photos(db_session, main, cfg)] == [f"{OWN}"]
-    assert [p.text for p in stored_photos(db_session, main, cfg, chat_id=CHAT)] == [NEAR, OWN]  # 그림 줄 번호 순
+    assert [p.text for p in stored_photos(db_session, main, cfg, chat_id=CHAT)] == [FAR, NEAR, OWN]  # 앞서 받은 것(오래된 것부터) 뒤에 이 차례 것
 
 
 def test_judge_material_has_photo_description_and_no_photo_means_no_block(world):  # noqa: F811
@@ -87,7 +87,7 @@ def test_judge_material_has_photo_description_and_no_photo_means_no_block(world)
     client, _text, _drafts = _run()
     (judged,) = client.judge_calls
     user = json.dumps(judged["messages"], ensure_ascii=False)
-    assert "[손님 사진 설명]" in user and OWN in user and NEAR in user and FAR not in user
+    assert "[손님 사진 설명]" in user and OWN in user and NEAR in user and FAR in user
     assert "근거 있는 말" in evals_meaning.SYSTEM
     assert evals_meaning._user("질문", "답", "초안", "") .count("[손님 사진 설명]") == 0  # 사진 없으면 칸 없음
 
