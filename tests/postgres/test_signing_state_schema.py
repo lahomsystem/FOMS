@@ -16,7 +16,6 @@ import uuid
 
 import pytest
 from sqlalchemy import text
-from sqlalchemy.orm import sessionmaker
 from werkzeug.security import generate_password_hash
 
 from foms.services.datetime_kst import now_utc_naive
@@ -28,10 +27,7 @@ from foms.services.security.ops_approval import (
     nonce_hash_from_secret,
 )
 from foms.services.security.signing import prepare_ops
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
+from tests.postgres._helpers import pg_session as _session
 
 
 _UNAME_SEQ = [0]

@@ -16,20 +16,16 @@ import copy
 import threading
 import time
 
-from sqlalchemy.orm import sessionmaker
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.services.orders.revision import RevisionConflictError, execute_order_mutation
 from foms.services.orders.structured_form_projection import project_structured_form
 from models import Order, OrderMutationReceipt, User
+from tests.postgres._helpers import pg_session as _session
 
 _H = "b" * 64
 _SEQ = [0]
 _POLICY = "ERP_STRUCTURED_PUT"
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
 
 
 def _make_user(session):

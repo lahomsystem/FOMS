@@ -45,6 +45,8 @@ from foms.services.orders.backfill_estimate_order_links import (
     write_link_artifact,
 )
 from foms.services.security.backfill import crypto, runs
+from tests.postgres._helpers import create_wd_tables as _wd_tables
+from tests.postgres._helpers import add_estimate_match as _add_match
 
 NOW = datetime.datetime(2026, 7, 26, 12, 0, 0)
 _WINDOWS_ONLY = pytest.mark.skipif(os.name != "nt", reason="DPAPI artifact is Windows-only")
@@ -198,13 +200,6 @@ def test_artifact_phase_conflation_rejected(tmp_path):
 # --------------------------------------------------------------------------- #
 # 3. PG 통합
 # --------------------------------------------------------------------------- #
-def _wd_tables(pg_engine):
-    """test DB 에 WDCalculator(V1) 테이블을 생성(public schema — test engine 기본 search_path)."""
-    from wdcalculator_db import WDCalculatorBase
-
-    WDCalculatorBase.metadata.create_all(bind=pg_engine)
-
-
 def _reset(pg_engine):
     with pg_engine.begin() as conn:
         conn.execute(text("DELETE FROM estimate_order_links_v2"))
@@ -232,15 +227,6 @@ def _make_estimate(session, customer):
     session.add(est)
     session.flush()
     return est.id
-
-
-def _add_match(session, estimate_id, order_id):
-    from wdcalculator_models import EstimateOrderMatch
-
-    m = EstimateOrderMatch(estimate_id=estimate_id, order_id=order_id)
-    session.add(m)
-    session.flush()
-    return m.id
 
 
 def _activate(s, run):

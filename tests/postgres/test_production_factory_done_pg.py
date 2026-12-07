@@ -17,19 +17,15 @@ import time
 
 import pytest
 from sqlalchemy import text
-from sqlalchemy.orm import sessionmaker
 from werkzeug.security import generate_password_hash
 
 import foms.services.production.factory_complete as factory_complete
 from models import Order, OrderEvent, ProductionPartMark, ProductionRun, User
 from tests.support.pg_app_fixture import pg_app  # noqa: F401
+from tests.postgres._helpers import pg_session as _session
 
 _SEQ = [0]
 _HOLD_SECONDS = 1.2
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
 
 
 def _user(s, tag: str, name: str, factory: int | None) -> tuple:

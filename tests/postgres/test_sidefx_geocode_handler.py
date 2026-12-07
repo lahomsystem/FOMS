@@ -21,7 +21,6 @@ import uuid
 
 import pytest
 from sqlalchemy import text
-from sqlalchemy.orm import sessionmaker
 
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.geocode_delivery_handler import handle_geocode
@@ -32,6 +31,7 @@ from foms.services.sidefx_worker import (
     run_delivery_once,
 )
 from models import DomainSideEffectOutbox, Order
+from tests.postgres._helpers import pg_session as _session
 
 _ADDRESS = "서울시 강남구 테헤란로 1"
 
@@ -80,10 +80,6 @@ def _handler_registry():
     register_handler("GEOCODE", handle_geocode, replace=True)
     yield
     clear_handlers()
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
 
 
 def _quiesce(pg_engine) -> None:

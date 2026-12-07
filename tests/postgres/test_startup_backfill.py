@@ -20,7 +20,6 @@ import os
 import uuid
 
 import pytest
-from sqlalchemy.orm import sessionmaker
 from werkzeug.security import generate_password_hash
 
 from foms.services.datetime_kst import now_utc_naive
@@ -39,6 +38,7 @@ from foms.services.orders.erp_flat_backfill import (
     resolve_apply_mode,
     run_backfill,
 )
+from tests.postgres._helpers import pg_session as _session
 
 _WINDOWS = os.name == "nt"
 _dpapi_only = pytest.mark.skipif(not _WINDOWS, reason="DPAPI is Windows-only (other OS fail-closed)")
@@ -200,10 +200,6 @@ def test_artifact_tampered_manifest_rejected(tmp_path):
 # --------------------------------------------------------------------------- #
 # PG 통합 helpers
 # --------------------------------------------------------------------------- #
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
-
-
 _SEQ = [0]
 
 

@@ -20,13 +20,12 @@ import os
 import time
 
 from sqlalchemy import text
-from sqlalchemy.orm import sessionmaker
 from werkzeug.security import generate_password_hash
 
 import pytest
 
 from foms.services.datetime_kst import now_utc_naive
-from models import AuthRateKeyState, OpsApprovalRequest, SecurityPrincipalVersion, User
+from models import AuthRateKeyState, OpsApprovalRequest, User
 from foms.services.security import ops_control_root as root_store
 from foms.services.security.ops_approval import (
     ApprovalConsumeError,
@@ -35,6 +34,7 @@ from foms.services.security.ops_approval import (
 )
 from foms.services.security.auth_rate import crypto, key_state, state_ops
 from tests.support.ops_approval_seed import approved as _approved
+from tests.postgres._helpers import pg_session as _session
 
 
 # --------------------------------------------------------------------------- #
@@ -43,10 +43,6 @@ from tests.support.ops_approval_seed import approved as _approved
 _MASTER = base64.urlsafe_b64encode(os.urandom(32)).rstrip(b"=").decode("ascii")
 os.environ[crypto.ENV_MASTER] = _MASTER
 _MASTER_BYTES = crypto.resolve_master_key()
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
 
 
 @pytest.fixture(autouse=True)
@@ -90,15 +86,6 @@ def _make_admin(session, *, role="ADMIN", active=True):
     session.add(user)
     session.commit()
     return user
-
-
-def _pv(session, user_id):
-    return (
-        session.query(SecurityPrincipalVersion)
-        .filter(SecurityPrincipalVersion.user_id == user_id)
-        .one()
-        .version
-    )
 
 
 def _consume(session, approver, operation_id, phase, artifact_sha, mutation_fn):

@@ -25,7 +25,6 @@ import uuid
 
 import pytest
 from sqlalchemy import text
-from sqlalchemy.orm import sessionmaker
 from werkzeug.security import generate_password_hash
 
 from foms.services.datetime_kst import now_utc_naive
@@ -50,10 +49,10 @@ from models import (
     ChannelInboundKeyState,
     Order,
     OpsApprovalRequest,
-    SecurityPrincipalVersion,
     User,
 )
 from tests.support.ops_approval_seed import approved as _approved
+from tests.postgres._helpers import pg_session as _session
 
 # dev master key(env-only, 커밋 비밀 0).
 _MASTER = base64.urlsafe_b64encode(os.urandom(32)).rstrip(b"=").decode("ascii")
@@ -64,10 +63,6 @@ _VALID_TEXT = "고객명: 홍길동\n연락처: 010-1234-5678\n주소: 서울시
 _BAD_TEXT = "고객명: 김철수\n수주제품: 침대"  # 연락처/주소 누락 → parse 실패
 
 _SEQ = [0]
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
 
 
 @pytest.fixture(autouse=True)
@@ -126,13 +121,6 @@ def _make_sales(session, *, active=True):
     session.add(user)
     session.commit()
     return user
-
-
-def _pv(session, user_id):
-    return (
-        session.query(SecurityPrincipalVersion)
-        .filter(SecurityPrincipalVersion.user_id == user_id).one().version
-    )
 
 
 def _consume(session, approver, operation_id, scope, mutation_fn):

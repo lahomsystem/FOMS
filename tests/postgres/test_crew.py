@@ -19,7 +19,6 @@ import time
 import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import sessionmaker
 
 from foms.services.crew import (
     AssignmentCapExceededError,
@@ -43,6 +42,7 @@ from foms.services.crew import (
 )
 from foms.services.orders.assignment import active_assignee_ids
 from models import InstallationWorker, Order, OrderInstallationAssignment, User
+from tests.postgres._helpers import pg_session as _session
 
 _SEQ = [0]
 
@@ -50,11 +50,6 @@ _SEQ = [0]
 # --------------------------------------------------------------------------- #
 # helpers
 # --------------------------------------------------------------------------- #
-def _session(pg_engine):
-    """독립 연결/세션(동시성 테스트용 다중 커밋)."""
-    return sessionmaker(bind=pg_engine)()
-
-
 def _suffix() -> str:
     _SEQ[0] += 1
     return f"{_SEQ[0]}_{int(time.time() * 1000) % 100000}"

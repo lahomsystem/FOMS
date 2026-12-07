@@ -21,16 +21,12 @@ import time
 
 import pytest
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import sessionmaker
 
 from foms.services.sidefx_outbox import enqueue_side_effect
 from models import DomainSideEffectOutbox, Order, OrderEvent, User
+from tests.postgres._helpers import pg_session as _session
 
 _SEQ = [0]
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
 
 
 def _make_order(session) -> Order:

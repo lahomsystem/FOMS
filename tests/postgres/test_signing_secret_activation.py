@@ -19,11 +19,10 @@ import time
 import uuid
 
 from sqlalchemy import text
-from sqlalchemy.orm import sessionmaker
 from werkzeug.security import generate_password_hash
 
 from foms.services.datetime_kst import now_utc_naive
-from models import OpsApprovalRequest, SecurityPrincipalVersion, SecuritySigningState, User
+from models import OpsApprovalRequest, SecuritySigningState, User
 from foms.services.security import ops_control_root as root_store
 from foms.services.security.ops_approval import (
     compute_scope_sha256,
@@ -34,15 +33,13 @@ from foms.services.security.signing import activate_ops
 from foms.services.security.signing.prepare_ops import build_scope
 from foms.services.security.signing.signing_key_format import key_id_from_root
 import pytest
+from tests.postgres._helpers import pg_session as _session
+from tests.support.ops_approval_seed import principal_version as _pv
 
 
 # --------------------------------------------------------------------------- #
 # helpers
 # --------------------------------------------------------------------------- #
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
-
-
 @pytest.fixture(autouse=True)
 def _restore_singleton(pg_engine):
     """각 테스트 뒤 공유 singleton(id=1)을 seed(EMPTY/row_version=1)로 복원하고 nonce 를 비운다.
@@ -85,15 +82,6 @@ def _make_admin(session, *, role="ADMIN", active=True):
     session.add(user)
     session.commit()
     return user
-
-
-def _pv(session, user_id):
-    return (
-        session.query(SecurityPrincipalVersion)
-        .filter(SecurityPrincipalVersion.user_id == user_id)
-        .one()
-        .version
-    )
 
 
 def _reset_state(session, **fields):

@@ -16,7 +16,6 @@ import threading
 import time
 
 import pytest
-from sqlalchemy.orm import sessionmaker
 
 from foms.services.order_copy import OrderCopyError, copy_orders_batch
 from foms.services.order_date_sync import collect_order_schedule_date_specs
@@ -32,12 +31,9 @@ from models import (
     OrderScheduleDate,
     User,
 )
+from tests.postgres._helpers import pg_session as _session
 
 _SEQ = [0]
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
 
 
 def _sfx() -> str:

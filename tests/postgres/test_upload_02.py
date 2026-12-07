@@ -23,7 +23,6 @@ import uuid
 
 import pytest
 from sqlalchemy import text
-from sqlalchemy.orm import sessionmaker
 
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.item_identity import get_or_create_identity
@@ -42,11 +41,13 @@ from foms.services.sidefx_worker import (
 from foms.services.upload_cleanup import run_upload_expiry_scan_once
 from models import (
     DomainSideEffectOutbox,
-    Order,
     OrderAttachment,
     UploadTicket,
     User,
 )
+from tests.postgres._helpers import pg_session as _session
+from tests.postgres._helpers import make_plain_order as _make_order
+from tests.postgres._helpers import utc_now as _now
 
 
 def _retire(session, ident):
@@ -54,14 +55,6 @@ def _retire(session, ident):
     ident.is_active = False
     ident.retired_at = now_utc_naive()
     session.flush()
-
-
-def _session(pg_engine):
-    return sessionmaker(bind=pg_engine)()
-
-
-def _now():
-    return now_utc_naive()
 
 
 def _staff(session) -> User:
@@ -79,14 +72,6 @@ def _viewer(session) -> User:
     session.add(u)
     session.flush()
     return u
-
-
-def _make_order(session) -> Order:
-    o = Order(received_date="2026-07-24", customer_name="홍길동",
-              phone="010-0000-0000", address="서울", product="침대")
-    session.add(o)
-    session.commit()
-    return o
 
 
 # --------------------------------------------------------------------------- #

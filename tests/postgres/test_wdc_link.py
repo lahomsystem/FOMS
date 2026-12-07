@@ -42,6 +42,8 @@ from foms.services.orders.estimate_order_link_runtime import (
     resolve_rollout,
     write_link,
 )
+from tests.postgres._helpers import create_wd_tables as _wd_tables
+from tests.postgres._helpers import add_estimate_match as _add_v1
 
 NOW = datetime.datetime(2026, 7, 26, 12, 0, 0)
 
@@ -123,12 +125,6 @@ def test_writer_code_never_touches_order_meta():
 _MARKER_TRIGGER = "trg_feature_cutover_marker_immutable"
 
 
-def _wd_tables(pg_engine):
-    from wdcalculator_db import WDCalculatorBase
-
-    WDCalculatorBase.metadata.create_all(bind=pg_engine)
-
-
 def _reset(pg_engine):
     with pg_engine.begin() as conn:
         conn.execute(text("DELETE FROM estimate_order_links_v2"))
@@ -177,15 +173,6 @@ def _make_estimate(session, customer="고객") -> int:
     session.add(e)
     session.flush()
     return e.id
-
-
-def _add_v1(session, estimate_id, order_id) -> int:
-    from wdcalculator_models import EstimateOrderMatch
-
-    m = EstimateOrderMatch(estimate_id=estimate_id, order_id=order_id)
-    session.add(m)
-    session.flush()
-    return m.id
 
 
 def _v1_count(session, estimate_id, order_id) -> int:

@@ -23,16 +23,15 @@ from __future__ import annotations
 
 import importlib.util
 import pathlib
-from typing import Iterator
 
-import pytest
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
-import db as db_module
 from foms.services import audit_writer
+from tests.postgres._helpers import ddl_conn  # noqa: F401
+from tests.postgres._helpers import audit_engine_on_lane  # noqa: F401
 
 _MIGRATION_PATH = (
     pathlib.Path(__file__).resolve().parents[2]
@@ -72,40 +71,11 @@ def _column_type(conn: Connection, column: str) -> str:
     ).scalar_one()
 
 
-@pytest.fixture
-def ddl_conn(pg_engine) -> Iterator[Connection]:
-    """DDL 전용 커넥션 — 트랜잭션 안에서만 돌고 항상 rollback(스키마 무오염)."""
-    connection = pg_engine.connect()
-    trans = connection.begin()
-    connection.execute(text("SET LOCAL lock_timeout = '10s'"))
-    try:
-        yield connection
-    finally:
-        if trans.is_active:
-            trans.rollback()
-        connection.close()
-
-
 def _run(conn: Connection, direction: str) -> None:
     """마이그레이션 ``upgrade``/``downgrade`` 를 이 커넥션에 실행한다(alembic op 프록시)."""
     context = MigrationContext.configure(conn)
     with Operations.context(context):
         getattr(mig, direction)()
-
-
-@pytest.fixture
-def audit_engine_on_lane(pg_test_database, monkeypatch) -> Iterator[None]:
-    """감사 헬퍼가 레인 DB 를 보도록 ``db.DB_URL`` 을 갈아끼운다(운영 코드 경로 그대로)."""
-    audit_writer.reset_audit_engine()
-    audit_writer.reset_dedupe_cache()
-    # str(URL)은 비밀번호를 ***로 마스킹한다(SQLAlchemy hide_password 기본) —
-    # CI 레인처럼 비번 있는 DSN에서 인증 실패하므로 원문 렌더가 필수다.
-    monkeypatch.setattr(
-        db_module, "DB_URL", pg_test_database.render_as_string(hide_password=False)
-    )
-    yield
-    audit_writer.reset_audit_engine()
-    audit_writer.reset_dedupe_cache()
 
 
 # --------------------------------------------------------------------------- #
