@@ -44,7 +44,7 @@
       {%- if _p.site_extra %}
       <div><dt>현장추가</dt><dd>{{ _p.site_extra|join(', ') }}</dd></div>
       {%- endif %}
-      <div><dt>담당</dt><dd class="ship-ph-kv__three">
+      <div class="ship-ph-kv__top"><dt>담당</dt><dd class="ship-ph-kv__three">
         <span>영업<b>{% if _p.manager and _p.manager_tel %}<a href="tel:{{ _p.manager_tel }}">{{ _p.manager }}</a>{% else %}{{ _p.manager or '-' }}{% endif %}</b></span>
         <span>도면<b>{{ _p.drawing_managers|join(', ') if _p.drawing_managers else '-' }}</b></span>
         <span>시공<b{% if not _p.workers %} class="is-miss"{% endif %}>{{ _p.workers|join(', ') if _p.workers else '미정' }}</b></span>

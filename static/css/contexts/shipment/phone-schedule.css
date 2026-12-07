@@ -589,8 +589,11 @@
     text-decoration: none;
     white-space: nowrap;
   }
-  .ship-ph-kv__three { display: flex; flex-wrap: wrap; gap: 4px 14px; }
-  .ship-ph-kv__three span { color: var(--ph-t3); font-size: calc(14px * var(--foms-fs, 1)); font-weight: 600; }
+  /* 담당 줄: 아래로 길어지는 칸이라 이름표(dt)를 첫 줄 높이(44px)에 맞춰 위에 붙인다. */
+  .ship-ph-kv > .ship-ph-kv__top { align-items: flex-start; }
+  .ship-ph-kv__top > dt { line-height: 44px; }
+  .ship-ph-kv__three { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; }
+  .ship-ph-kv__three > span { display: inline-flex; align-items: center; min-height: 44px; color: var(--ph-t3); font-size: calc(14px * var(--foms-fs, 1)); font-weight: 600; }
   .ship-ph-kv__three b { margin-left: 4px; color: var(--ph-t1); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; }
   .ship-ph-kv__three b a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ph-brand-d); }
   .ship-ph-kv__three b.is-miss { color: var(--ph-danger); }
