@@ -492,6 +492,228 @@ def update_order_field_response(
     )
 
 
+def _complete_order_by_cs_override(
+    db: Any,
+    order: Order,
+    user: Any,
+    user_id: Any,
+    data: dict[str, Any],
+    override: Any,
+    punched: list[str],
+):
+    """완료 주문 쓰기 거절 갈래 — 뚫기가 없으면 409, 있으면 CS 완료 서비스 한 길로 완료하고 감사행까지 쌓는다.
+
+    ``db.commit()`` 은 부르는 쪽이 한다(감사행은 ``auto_commit=False`` 로 같은 트랜잭션에 실린다).
+    ``punched`` 는 부르는 쪽 목록을 그 자리에서 늘린다.
+
+    Returns:
+        거절 · 실패 응답이면 그 응답, 끝까지 지나갔으면 ``None``(부르는 쪽이 commit 뒤 성공 응답).
+    """
+    if override is None:
+        return jsonify(use_cs_complete_response_body(order, user)), 409
+    # 관리자가 뚫어도 완료는 CS 완료 서비스 한 길만 쓴다(C4) — 시공 attempt
+    # 봉인·이력이 함께 일어난다. 이 라우트가 status 를 직접 덤는 일은 없다.
+    from_stage_for_complete = read_main_stage(order)
+    old_status_for_complete = getattr(order, "status", None)
+    punched.append("USE_CS_COMPLETE")
+    failed = complete_order_as_cs(
+        db, order, actor_user=user, actor_user_id=getattr(user, "id", None), body=data,
+        override=override, punched=punched,
+    )
+    if failed is not None:
+        return failed
+    record_admin_override_event(
+        db, order, override=override, gates=punched,
+        route="orders.update_order_field", axis="MAIN",
+        from_value=from_stage_for_complete, to_value="COMPLETED",
+    )
+    # 평소 필드 변경과 같은 감사행을 남긴다 — 강제 진행 건만 원장에서 빠지면
+    # 감사 화면이 실제 변경보다 적게 센다(아래 평소 분기와 같은 action·같은 문장).
+    complete_audit_context = order_audit_context(order)
+    log_access(
+        describe_field_change(
+            order_id=order.id, field="status", before=old_status_for_complete,
+            after=getattr(order, "status", None), has_before=True,
+            **complete_audit_context,
+        ),
+        user_id,
+        auto_commit=False,
+        action="ORDER_STATUS_CHANGED", target_type="order", target_id=order.id,
+        detail={"field": "status", "before": old_status_for_complete,
+                "after": getattr(order, "status", None),
+                **complete_audit_context},
+    )
+    return None
+
+
+def _apply_field_update_change_alerts(
+    db: Any,
+    order: Order,
+    field: str,
+    old_sd_snapshot: dict[str, Any],
+    structured_data: dict[str, Any],
+    old_value: Any,
+    user: Any,
+    username: Any,
+    prod_cons_change: tuple[Any, Any] | None,
+):
+    """저장 직전 도면팀 · 생산팀 변경 알림을 만든다(실패는 경고만 남기고 이어 간다).
+
+    Returns:
+        ``(drawing_notif, drawing_notif_created, prod_notif, prod_notif_created)`` —
+        commit 뒤 마무리 호출에 그대로 넘긴다.
+    """
+    prod_notif = None
+    prod_notif_created = False
+    drawing_notif = None
+    drawing_notif_created = False
+    if field in ("measurement_date", "scheduled_date", "construction_type") or field == "address":
+        try:
+            from foms.services.notifications.drawing_order_change import (
+                apply_drawing_order_change_alert,
+            )
+            drawing_notif, drawing_notif_created = apply_drawing_order_change_alert(
+                db,
+                order,
+                old_sd_snapshot,
+                structured_data,
+                actor_user_id=getattr(user, "id", None),
+                actor_name=getattr(user, "name", None) or username or "SYSTEM",
+                old_notes=getattr(order, "notes", None),
+                new_notes=getattr(order, "notes", None),
+                old_is_regional=getattr(order, "is_regional", None),
+                new_is_regional=getattr(order, "is_regional", None),
+                old_construction_type=(
+                    old_value if field == "construction_type" else getattr(order, "construction_type", None)
+                ),
+                new_construction_type=getattr(order, "construction_type", None),
+            )
+        except Exception:
+            current_app.logger.warning(
+                "drawing order-change alert failed on field_update",
+                exc_info=True,
+            )
+    if prod_cons_change is not None:
+        try:
+            from foms.services.notifications.production_change import (
+                apply_production_change_alert,
+            )
+            from foms.services.production_change_alerts import _date_to_md
+
+            _pc_from, _pc_to = prod_cons_change
+            prod_notif, prod_notif_created = apply_production_change_alert(
+                db,
+                order,
+                "construction_date",
+                f"{_date_to_md(_pc_from)} → {_date_to_md(_pc_to)}",
+                actor_user_id=getattr(user, "id", None),
+                actor_name=getattr(user, "name", None) or username or "SYSTEM",
+            )
+        except Exception:
+            current_app.logger.warning(
+                "production change alert failed on field_update",
+                exc_info=True,
+            )
+    return drawing_notif, drawing_notif_created, prod_notif, prod_notif_created
+
+
+def _finalize_field_update_alerts(
+    db: Any,
+    drawing_notif: Any,
+    drawing_notif_created: bool,
+    prod_notif: Any,
+    prod_notif_created: bool,
+) -> None:
+    """commit 뒤에 도면팀 · 생산팀 변경 알림을 마무리한다(실패는 경고만 남기고 이어 간다)."""
+    try:
+        from foms.services.notifications.drawing_order_change import (
+            finalize_drawing_order_change_alert,
+        )
+        finalize_drawing_order_change_alert(
+            db, drawing_notif, created_new=drawing_notif_created
+        )
+    except Exception:
+        current_app.logger.warning(
+            "drawing order-change finalize failed on field_update",
+            exc_info=True,
+        )
+    try:
+        from foms.services.notifications.production_change import (
+            finalize_production_change_alert,
+        )
+        finalize_production_change_alert(
+            db, prod_notif, created_new=prod_notif_created
+        )
+    except Exception:
+        current_app.logger.warning(
+            "production change finalize failed on field_update",
+            exc_info=True,
+        )
+
+
+def _invalidate_field_update_caches(order: Order, field: str, status_snapshot: Any) -> None:
+    """칸 하나를 고친 뒤 대시보드 · AS 추천 캐시를 비운다(실패는 경고만 남기고 이어 간다)."""
+    inv_fields = {
+        "as_visit_date",
+        "status",
+        "address",
+        "manager_name",
+        "sales_delivery",
+        "construction_workers",
+        "construction_type",
+        # 날짜 필드: 캐시 DTO가 날짜 기준으로 구성되는 대시보드(실측 main_rows
+        # order_ids, 출고/시공 버킷, 히스토리)가 있어 편집 시 무효화 필수.
+        "measurement_date",
+        "scheduled_date",
+        "shipping_scheduled_date",
+        "completion_date",
+    }
+    # AS 관련 상태에서의 편집은 status_snapshot 기준으로도 무효화가 걸린다.
+    as_context = status_snapshot in ("AS", "AS_RECEIVED", "AS_COMPLETED")
+    if field in inv_fields or as_context:
+        try:
+            from foms.services.common.dashboard_cache import (
+                DASHBOARD_FAMILY_CONSTRUCTION,
+                DASHBOARD_FAMILY_HISTORY,
+                DASHBOARD_FAMILY_MEASUREMENT,
+                DASHBOARD_FAMILY_SHIPMENT,
+                invalidate_all_dashboard_slice_caches,
+                invalidate_order_dashboard_families,
+            )
+            from foms.services.shipment_as_recommendation_cache import (
+                invalidate_shipment_as_recommendation_cache,
+            )
+
+            # Tier C(단일 필드): status 변경/AS 문맥은 탭 이동을 유발할 수 있어 broad.
+            # 그 외 필드는 orders + 주문 현재 단계 family + 필드가 캐시 DTO에
+            # 등장하는 family(extra)만 무효화한다(근거: 각 read-model DTO 정독).
+            if field == "status" or as_context:
+                invalidate_all_dashboard_slice_caches()
+            else:
+                extras_by_field = {
+                    # 출고 대시보드 DTO(aggregates·AS 추천 행)가 읽는 필드
+                    "as_visit_date": (DASHBOARD_FAMILY_SHIPMENT,),
+                    "sales_delivery": (DASHBOARD_FAMILY_SHIPMENT,),
+                    "construction_workers": (DASHBOARD_FAMILY_SHIPMENT,),
+                    # 날짜 필드 → 날짜 기준 DTO를 가진 family
+                    "measurement_date": (DASHBOARD_FAMILY_MEASUREMENT,),
+                    "scheduled_date": (
+                        DASHBOARD_FAMILY_SHIPMENT,
+                        DASHBOARD_FAMILY_CONSTRUCTION,
+                    ),
+                    "shipping_scheduled_date": (DASHBOARD_FAMILY_SHIPMENT,),
+                    "completion_date": (DASHBOARD_FAMILY_HISTORY,),
+                }
+                extra = extras_by_field.get(field, ())
+                invalidate_order_dashboard_families(order, extra=extra)
+            invalidate_shipment_as_recommendation_cache(reason=f"field_update:{field}")
+        except Exception:
+            current_app.logger.warning(
+                "[AS-REC] post field_update cache invalidate failed",
+                exc_info=True,
+            )
+
+
 def update_order_field_from_payload(
     data: Any,
     user_id: Any,
@@ -606,40 +828,9 @@ def update_order_field_from_payload(
     # 삭제 축, stage 판독 불가, 이미 완료도 기존 동작을 유지한다.
     # 403 이 아니라 409 다 — 권한 문제가 아니라 경로·상태 충돌이다.
     if field == "status" and rejects_completed_field_write(order, value):
-        if override is None:
-            return jsonify(use_cs_complete_response_body(order, user)), 409
-        # 관리자가 뚫어도 완료는 CS 완료 서비스 한 길만 쓴다(C4) — 시공 attempt
-        # 봉인·이력이 함께 일어난다. 이 라우트가 status 를 직접 덤는 일은 없다.
-        from_stage_for_complete = read_main_stage(order)
-        old_status_for_complete = getattr(order, "status", None)
-        punched.append("USE_CS_COMPLETE")
-        failed = complete_order_as_cs(
-            db, order, actor_user=user, actor_user_id=getattr(user, "id", None), body=data,
-            override=override, punched=punched,
-        )
-        if failed is not None:
-            return failed
-        record_admin_override_event(
-            db, order, override=override, gates=punched,
-            route="orders.update_order_field", axis="MAIN",
-            from_value=from_stage_for_complete, to_value="COMPLETED",
-        )
-        # 평소 필드 변경과 같은 감사행을 남긴다 — 강제 진행 건만 원장에서 빠지면
-        # 감사 화면이 실제 변경보다 적게 센다(아래 평소 분기와 같은 action·같은 문장).
-        complete_audit_context = order_audit_context(order)
-        log_access(
-            describe_field_change(
-                order_id=order.id, field="status", before=old_status_for_complete,
-                after=getattr(order, "status", None), has_before=True,
-                **complete_audit_context,
-            ),
-            user_id,
-            auto_commit=False,
-            action="ORDER_STATUS_CHANGED", target_type="order", target_id=order.id,
-            detail={"field": "status", "before": old_status_for_complete,
-                    "after": getattr(order, "status", None),
-                    **complete_audit_context},
-        )
+        resp = _complete_order_by_cs_override(db, order, user, user_id, data, override, punched)
+        if resp is not None:
+            return resp
         db.commit()
         return jsonify(_build_order_update_response(
             order, "status", getattr(order, "status", None),
@@ -912,55 +1103,11 @@ def update_order_field_from_payload(
             structured_changed = True
 
         if structured_changed:
-            drawing_notif = None
-            drawing_notif_created = False
-            if field in ("measurement_date", "scheduled_date", "construction_type") or field == "address":
-                try:
-                    from foms.services.notifications.drawing_order_change import (
-                        apply_drawing_order_change_alert,
-                    )
-                    drawing_notif, drawing_notif_created = apply_drawing_order_change_alert(
-                        db,
-                        order,
-                        old_sd_snapshot,
-                        structured_data,
-                        actor_user_id=getattr(user, "id", None),
-                        actor_name=getattr(user, "name", None) or username or "SYSTEM",
-                        old_notes=getattr(order, "notes", None),
-                        new_notes=getattr(order, "notes", None),
-                        old_is_regional=getattr(order, "is_regional", None),
-                        new_is_regional=getattr(order, "is_regional", None),
-                        old_construction_type=(
-                            old_value if field == "construction_type" else getattr(order, "construction_type", None)
-                        ),
-                        new_construction_type=getattr(order, "construction_type", None),
-                    )
-                except Exception:
-                    current_app.logger.warning(
-                        "drawing order-change alert failed on field_update",
-                        exc_info=True,
-                    )
-            if _prod_cons_change is not None:
-                try:
-                    from foms.services.notifications.production_change import (
-                        apply_production_change_alert,
-                    )
-                    from foms.services.production_change_alerts import _date_to_md
-
-                    _pc_from, _pc_to = _prod_cons_change
-                    prod_notif, prod_notif_created = apply_production_change_alert(
-                        db,
-                        order,
-                        "construction_date",
-                        f"{_date_to_md(_pc_from)} → {_date_to_md(_pc_to)}",
-                        actor_user_id=getattr(user, "id", None),
-                        actor_name=getattr(user, "name", None) or username or "SYSTEM",
-                    )
-                except Exception:
-                    current_app.logger.warning(
-                        "production change alert failed on field_update",
-                        exc_info=True,
-                    )
+            (drawing_notif, drawing_notif_created,
+             prod_notif, prod_notif_created) = _apply_field_update_change_alerts(
+                db, order, field, old_sd_snapshot, structured_data, old_value,
+                user, username, _prod_cons_change,
+            )
             setattr(order, "structured_data", structured_data)
             flag_modified(order, "structured_data")
             sync_erp_flat_columns(order, structured_data)
@@ -1038,90 +1185,11 @@ def update_order_field_from_payload(
             notify_partner_as_visit(db, order)
 
         if structured_changed:
-            try:
-                from foms.services.notifications.drawing_order_change import (
-                    finalize_drawing_order_change_alert,
-                )
-                finalize_drawing_order_change_alert(
-                    db, drawing_notif, created_new=drawing_notif_created
-                )
-            except Exception:
-                current_app.logger.warning(
-                    "drawing order-change finalize failed on field_update",
-                    exc_info=True,
-                )
-            try:
-                from foms.services.notifications.production_change import (
-                    finalize_production_change_alert,
-                )
-                finalize_production_change_alert(
-                    db, prod_notif, created_new=prod_notif_created
-                )
-            except Exception:
-                current_app.logger.warning(
-                    "production change finalize failed on field_update",
-                    exc_info=True,
-                )
+            _finalize_field_update_alerts(
+                db, drawing_notif, drawing_notif_created, prod_notif, prod_notif_created,
+            )
 
-        inv_fields = {
-            "as_visit_date",
-            "status",
-            "address",
-            "manager_name",
-            "sales_delivery",
-            "construction_workers",
-            "construction_type",
-            # 날짜 필드: 캐시 DTO가 날짜 기준으로 구성되는 대시보드(실측 main_rows
-            # order_ids, 출고/시공 버킷, 히스토리)가 있어 편집 시 무효화 필수.
-            "measurement_date",
-            "scheduled_date",
-            "shipping_scheduled_date",
-            "completion_date",
-        }
-        # AS 관련 상태에서의 편집은 status_snapshot 기준으로도 무효화가 걸린다.
-        as_context = status_snapshot in ("AS", "AS_RECEIVED", "AS_COMPLETED")
-        if field in inv_fields or as_context:
-            try:
-                from foms.services.common.dashboard_cache import (
-                    DASHBOARD_FAMILY_CONSTRUCTION,
-                    DASHBOARD_FAMILY_HISTORY,
-                    DASHBOARD_FAMILY_MEASUREMENT,
-                    DASHBOARD_FAMILY_SHIPMENT,
-                    invalidate_all_dashboard_slice_caches,
-                    invalidate_order_dashboard_families,
-                )
-                from foms.services.shipment_as_recommendation_cache import (
-                    invalidate_shipment_as_recommendation_cache,
-                )
-
-                # Tier C(단일 필드): status 변경/AS 문맥은 탭 이동을 유발할 수 있어 broad.
-                # 그 외 필드는 orders + 주문 현재 단계 family + 필드가 캐시 DTO에
-                # 등장하는 family(extra)만 무효화한다(근거: 각 read-model DTO 정독).
-                if field == "status" or as_context:
-                    invalidate_all_dashboard_slice_caches()
-                else:
-                    extras_by_field = {
-                        # 출고 대시보드 DTO(aggregates·AS 추천 행)가 읽는 필드
-                        "as_visit_date": (DASHBOARD_FAMILY_SHIPMENT,),
-                        "sales_delivery": (DASHBOARD_FAMILY_SHIPMENT,),
-                        "construction_workers": (DASHBOARD_FAMILY_SHIPMENT,),
-                        # 날짜 필드 → 날짜 기준 DTO를 가진 family
-                        "measurement_date": (DASHBOARD_FAMILY_MEASUREMENT,),
-                        "scheduled_date": (
-                            DASHBOARD_FAMILY_SHIPMENT,
-                            DASHBOARD_FAMILY_CONSTRUCTION,
-                        ),
-                        "shipping_scheduled_date": (DASHBOARD_FAMILY_SHIPMENT,),
-                        "completion_date": (DASHBOARD_FAMILY_HISTORY,),
-                    }
-                    extra = extras_by_field.get(field, ())
-                    invalidate_order_dashboard_families(order, extra=extra)
-                invalidate_shipment_as_recommendation_cache(reason=f"field_update:{field}")
-            except Exception:
-                current_app.logger.warning(
-                    "[AS-REC] post field_update cache invalidate failed",
-                    exc_info=True,
-                )
+        _invalidate_field_update_caches(order, field, status_snapshot)
 
         return jsonify(_build_order_update_response(order, field, value, structured_data))
     except ValueError as exc:

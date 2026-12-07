@@ -159,6 +159,112 @@ def _channel_desk_url() -> str:
     return (os.environ.get('CHANNEL_DESK_URL') or '').strip() or 'https://desk.channel.io/haud'
 
 
+def _filter_dashboard_orders(orders, f_has_alert, f_alert_type, f_team, is_admin, focus_order_id) -> list:
+    """페이징된 주문을 알림 · 팀 · 검색 카드 딥링크 기준으로 거르고 화면 줄 값 목록으로 돌려준다(erp_dashboard 에서 떼어 낸 토막)."""
+    filtered = []
+    for o in orders:
+        sd = _ensure_dict(o.structured_data)
+        stage = _erp_get_stage(o, sd)
+        alerts = _erp_alerts(o, sd, 0)
+
+        # 검색 카드 딥링크 단건은 alert/team 필터와 무관하게 항상 통과시킨다.
+        is_focus_row = bool(focus_order_id and o.id == focus_order_id)
+
+        if f_has_alert == '1' and not is_focus_row:
+            if not (alerts.get('urgent') or alerts.get('drawing_overdue') or alerts.get('measurement_d4') or alerts.get('construction_d3') or alerts.get('production_d2')):
+                continue
+        if f_alert_type and not is_focus_row:
+            if f_alert_type == 'urgent' and not alerts.get('urgent'):
+                continue
+            elif f_alert_type == 'measurement_d4' and not alerts.get('measurement_d4'):
+                continue
+            elif f_alert_type == 'construction_d3' and not alerts.get('construction_d3'):
+                continue
+            elif f_alert_type == 'production_d2' and not alerts.get('production_d2'):
+                continue
+            elif f_alert_type == 'drawing_overdue' and not alerts.get('drawing_overdue'):
+                continue
+
+        # --- C: f_team 인메모리 2차 확인 (CS 오버라이드 보완) ---
+        if f_team and not is_admin and not is_focus_row:
+            stage_code = STAGE_NAME_TO_CODE.get(stage, stage)
+            if stage_code in ('MEASURE', 'CONFIRM'):
+                orderer_name = (((sd or {}).get("parties") or {}).get("orderer") or {}).get("name") or ""
+                is_lahom = "라홈" in orderer_name.strip()
+                if is_lahom:
+                    if f_team not in ('CS', 'MEASURE'):
+                        continue
+                else:
+                    if f_team not in ('SALES', 'MEASURE'):
+                        continue
+
+        filtered.append({
+            '_order': o,
+            '_sd': sd,
+            'stage': stage,
+            'alerts': alerts,
+        })
+    return filtered
+
+
+def _sort_dashboard_rows(filtered, f_sort, f_sort_dir, f_risk) -> list:
+    """페이지 안 표시 순서를 정렬해 돌려준다(erp_dashboard 에서 떼어 낸 토막)."""
+    _header_sort_attr = {
+        'measure_date': 'erp_measurement_date',
+        'construction_date': 'erp_construction_date',
+    }.get(f_sort)
+    if _header_sort_attr:
+        # 컬럼 헤더 정렬(실측일/시공일): 페이지 내 표시 순서를 SQL order_by와 동일하게 맞춘다
+        # (빈 날짜는 항상 뒤, 동률은 최신 주문 먼저).
+        def _header_sort_value(item: dict) -> str:
+            return str(getattr(item['_order'], _header_sort_attr, None) or '')
+
+        filtered.sort(key=lambda item: -item['_order'].id)
+        dated = [item for item in filtered if _header_sort_value(item)]
+        undated = [item for item in filtered if not _header_sort_value(item)]
+        dated.sort(key=_header_sort_value, reverse=(f_sort_dir == 'desc'))
+        filtered = dated + undated
+    elif f_risk:
+        # P1 트리아지: 페이지 내 표시도 마감/정체 오름차순으로 고정(SQL 정렬과 일치).
+        def _risk_triage_key(item: dict):
+            o = item['_order']
+            if f_risk in ('construction_unready', 'balance_due'):
+                return (str(o.erp_construction_date or '9999-99-99'), -o.id)
+            if f_risk == 'measure_unassigned':
+                return (str(o.erp_measurement_date or '9999-99-99'), -o.id)
+            if f_risk == 'drawing_stalled':
+                return ((o.erp_stage_updated_at or datetime.datetime.max).isoformat(), -o.id)
+            return (str(o.id),)
+
+        filtered.sort(key=_risk_triage_key)
+    elif f_sort == 'schedule':
+        def _schedule_sort_key(item: dict) -> str:
+            schedule = (item.get('_sd') or {}).get('schedule') or {}
+            md = (schedule.get('measurement') or {}).get('date') or '9999-99-99'
+            cd = (schedule.get('construction') or {}).get('date') or '9999-99-99'
+            return min(str(md), str(cd))
+
+        filtered.sort(key=_schedule_sort_key)
+    elif f_sort == 'amount':
+        def _amount_sort_key(item: dict) -> int:
+            sd = item.get('_sd') or {}
+            total = 0
+            for it in sd.get('items') or []:
+                if not isinstance(it, dict):
+                    continue
+                raw = it.get('price') or it.get('amount') or 0
+                try:
+                    total += int(str(raw).replace(',', '').strip() or 0)
+                except (TypeError, ValueError):
+                    continue
+            return total
+
+        filtered.sort(key=_amount_sort_key, reverse=True)
+    else:
+        filtered.sort(key=lambda item: item['_order'].id, reverse=True)
+    return filtered
+
+
 @erp_dashboard_bp.route('/dashboard')
 @login_required
 def erp_dashboard():
@@ -253,103 +359,9 @@ def erp_dashboard():
 
     # 페이징된 50건에 대해서만 파이썬 필터(CS 오버라이드 및 정확한 alert 체크) 수행
     # 단, DB 페이지네이션을 썼으므로 필터링 후 50건이 안 될 수 있음.
-    filtered = []
-    for o in orders:
-        sd = _ensure_dict(o.structured_data)
-        stage = _erp_get_stage(o, sd)
-        alerts = _erp_alerts(o, sd, 0)
+    filtered = _filter_dashboard_orders(orders, f_has_alert, f_alert_type, f_team, is_admin, focus_order_id)
 
-        # 검색 카드 딥링크 단건은 alert/team 필터와 무관하게 항상 통과시킨다.
-        is_focus_row = bool(focus_order_id and o.id == focus_order_id)
-
-        if f_has_alert == '1' and not is_focus_row:
-            if not (alerts.get('urgent') or alerts.get('drawing_overdue') or alerts.get('measurement_d4') or alerts.get('construction_d3') or alerts.get('production_d2')):
-                continue
-        if f_alert_type and not is_focus_row:
-            if f_alert_type == 'urgent' and not alerts.get('urgent'):
-                continue
-            elif f_alert_type == 'measurement_d4' and not alerts.get('measurement_d4'):
-                continue
-            elif f_alert_type == 'construction_d3' and not alerts.get('construction_d3'):
-                continue
-            elif f_alert_type == 'production_d2' and not alerts.get('production_d2'):
-                continue
-            elif f_alert_type == 'drawing_overdue' and not alerts.get('drawing_overdue'):
-                continue
-
-        # --- C: f_team 인메모리 2차 확인 (CS 오버라이드 보완) ---
-        if f_team and not is_admin and not is_focus_row:
-            stage_code = STAGE_NAME_TO_CODE.get(stage, stage)
-            if stage_code in ('MEASURE', 'CONFIRM'):
-                orderer_name = (((sd or {}).get("parties") or {}).get("orderer") or {}).get("name") or ""
-                is_lahom = "라홈" in orderer_name.strip()
-                if is_lahom:
-                    if f_team not in ('CS', 'MEASURE'):
-                        continue
-                else:
-                    if f_team not in ('SALES', 'MEASURE'):
-                        continue
-
-        filtered.append({
-            '_order': o,
-            '_sd': sd,
-            'stage': stage,
-            'alerts': alerts,
-        })
-
-    _header_sort_attr = {
-        'measure_date': 'erp_measurement_date',
-        'construction_date': 'erp_construction_date',
-    }.get(f_sort)
-    if _header_sort_attr:
-        # 컬럼 헤더 정렬(실측일/시공일): 페이지 내 표시 순서를 SQL order_by와 동일하게 맞춘다
-        # (빈 날짜는 항상 뒤, 동률은 최신 주문 먼저).
-        def _header_sort_value(item: dict) -> str:
-            return str(getattr(item['_order'], _header_sort_attr, None) or '')
-
-        filtered.sort(key=lambda item: -item['_order'].id)
-        dated = [item for item in filtered if _header_sort_value(item)]
-        undated = [item for item in filtered if not _header_sort_value(item)]
-        dated.sort(key=_header_sort_value, reverse=(f_sort_dir == 'desc'))
-        filtered = dated + undated
-    elif f_risk:
-        # P1 트리아지: 페이지 내 표시도 마감/정체 오름차순으로 고정(SQL 정렬과 일치).
-        def _risk_triage_key(item: dict):
-            o = item['_order']
-            if f_risk in ('construction_unready', 'balance_due'):
-                return (str(o.erp_construction_date or '9999-99-99'), -o.id)
-            if f_risk == 'measure_unassigned':
-                return (str(o.erp_measurement_date or '9999-99-99'), -o.id)
-            if f_risk == 'drawing_stalled':
-                return ((o.erp_stage_updated_at or datetime.datetime.max).isoformat(), -o.id)
-            return (str(o.id),)
-
-        filtered.sort(key=_risk_triage_key)
-    elif f_sort == 'schedule':
-        def _schedule_sort_key(item: dict) -> str:
-            schedule = (item.get('_sd') or {}).get('schedule') or {}
-            md = (schedule.get('measurement') or {}).get('date') or '9999-99-99'
-            cd = (schedule.get('construction') or {}).get('date') or '9999-99-99'
-            return min(str(md), str(cd))
-
-        filtered.sort(key=_schedule_sort_key)
-    elif f_sort == 'amount':
-        def _amount_sort_key(item: dict) -> int:
-            sd = item.get('_sd') or {}
-            total = 0
-            for it in sd.get('items') or []:
-                if not isinstance(it, dict):
-                    continue
-                raw = it.get('price') or it.get('amount') or 0
-                try:
-                    total += int(str(raw).replace(',', '').strip() or 0)
-                except (TypeError, ValueError):
-                    continue
-            return total
-
-        filtered.sort(key=_amount_sort_key, reverse=True)
-    else:
-        filtered.sort(key=lambda item: item['_order'].id, reverse=True)
+    filtered = _sort_dashboard_rows(filtered, f_sort, f_sort_dir, f_risk)
 
     # --- A-0. kpis / step_stats 집계 (limit 무관하게 _q_stats에서 산출) ---
     # 키 = ``_q_stats`` 를 정하는 축 전부(build_orders_dashboard_queries 가 복제 **전에** 거는 필터).

@@ -188,6 +188,103 @@ def _build_panel_delivery_counts(
     return counts
 
 
+def _manager_name_for_sort(order):
+    """정렬·필터에 쓰는 담당자 이름(ERP 주문은 structured_data 의 담당 우선)."""
+    if order.is_erp_order and order.structured_data:
+        sd = order.structured_data
+        erp_manager = normalize_manager_name(
+            (sd.get('parties') or {}).get('manager'),
+            order.manager_name,
+        )
+        if erp_manager:
+            return erp_manager
+    return order.manager_name or ''
+
+
+def _build_measurement_manager_options(_settings) -> list:
+    """출고 설정의 실측 담당 목록을 이름 중복 없이 {name, sort_order} 로 만든다."""
+    measurement_manager_options = []
+    measurement_manager_seen = set()
+    for mm in (_settings.get('measurement_manager') or []):
+        if isinstance(mm, dict):
+            name = str(mm.get('name') or '').strip()
+            sort_order = mm.get('sort_order', 999)
+        else:
+            name = str(mm or '').strip()
+            sort_order = 999
+        if not name:
+            continue
+        key = name.lower()
+        if key in measurement_manager_seen:
+            continue
+        measurement_manager_seen.add(key)
+        measurement_manager_options.append({
+            'name': name,
+            'sort_order': sort_order,
+        })
+    return measurement_manager_options
+
+
+def _sort_rows_by_manager(rows, measurement_manager_options) -> None:
+    """담당 정렬 순서(설정) → 이름 → 주문 id 순으로 rows 를 제자리 정렬한다."""
+    _mm_sort_map = {
+        option['name'].strip().lower(): option.get('sort_order', 999)
+        for option in measurement_manager_options
+    }
+
+    def _manager_sort_key(order):
+        name = _manager_name_for_sort(order)
+        key = (name or '').strip().lower()
+        sort_order = _mm_sort_map.get(key, 999)
+        return (sort_order, name or 'ZZZ', order.id)
+
+    rows.sort(key=_manager_sort_key)
+
+
+def _build_tablet_card_view(rows, today_kst) -> tuple:
+    """태블릿 좌측 큐의 카드별 배지·남은 날 정보와 날짜 구간별 건수를 만든다.
+
+    반환: (tablet_card_view, tablet_bucket_counts)
+    """
+    from foms.services.erp_display import _erp_get_stage
+    from foms.services.erp_mobile_order_display import (
+        stage_badge_label as _stage_badge_label,
+        stage_badge_modifier as _stage_badge_modifier,
+    )
+    tablet_card_view: dict[int, dict] = {}
+    tablet_bucket_counts = {"all": 0, "today": 0, "week": 0, "undated": 0}
+    for _o in rows:
+        _stage = _erp_get_stage(_o, _o.structured_data or {})
+        _mdate_raw = getattr(_o, "measurement_date", None)
+        _days = None
+        if _mdate_raw:
+            try:
+                _d = datetime.datetime.strptime(
+                    str(_mdate_raw).split(",")[0].strip(), "%Y-%m-%d"
+                ).date()
+                _days = (_d - today_kst).days
+            except (ValueError, TypeError):
+                _days = None
+        tablet_card_view[_o.id] = {
+            "stage_modifier": _stage_badge_modifier(_stage),
+            "stage_label": _stage_badge_label(_stage),
+            "days": _days,
+            "completed": bool(
+                getattr(_o, "measurement_completed", False)
+                or getattr(_o, "status", "") in ("COMPLETED", "AS_COMPLETED")
+            ),
+        }
+        tablet_bucket_counts["all"] += 1
+        if _days is None:
+            tablet_bucket_counts["undated"] += 1
+        else:
+            if _days == 0:
+                tablet_bucket_counts["today"] += 1
+            if 0 <= _days <= 6:
+                tablet_bucket_counts["week"] += 1
+    return tablet_card_view, tablet_bucket_counts
+
+
 @erp_measurement_dashboard_bp.route('/measurement')
 @login_required
 def erp_measurement_dashboard():
@@ -375,23 +472,12 @@ def erp_measurement_dashboard():
     # 담당자 필터: rows hydrate 후 Python 적용(담당자 값이 structured_data.parties.manager와
     # Order.manager_name에 분산되고 normalize_manager_name으로 정규화되므로 SQL 필터는 부정확).
     # _pi_fp(order_ids 포함) 계산 전에 적용해야 product_items 캐시 키가 올바르게 좁혀진다.
-    def get_manager_name_for_sort(order):
-        if order.is_erp_order and order.structured_data:
-            sd = order.structured_data
-            erp_manager = normalize_manager_name(
-                (sd.get('parties') or {}).get('manager'),
-                order.manager_name,
-            )
-            if erp_manager:
-                return erp_manager
-        return order.manager_name or ''
-
     if manager_filter:
         _mf_key = manager_filter.strip().lower()
         # MULTI-MGR-01: 대표가 아닌 담당자로 걸러도 그 주문이 나온다(묶음·색은 대표 기준 그대로).
         rows = [
             o for o in rows
-            if (get_manager_name_for_sort(o) or '').strip().lower() == _mf_key
+            if (_manager_name_for_sort(o) or '').strip().lower() == _mf_key
             or _mf_key in order_manager_match_names(o.structured_data, o.manager_name)
         ]
 
@@ -436,44 +522,14 @@ def erp_measurement_dashboard():
         for o in rows:
             o.product_items = _pi_by_id.get(str(o.id), [])
 
-    # get_manager_name_for_sort는 담당자 필터 적용 지점(hydrate 직후)에서 이미 정의됨.
     _settings = load_erp_shipment_settings()
-    measurement_manager_options = []
-    measurement_manager_seen = set()
-    for mm in (_settings.get('measurement_manager') or []):
-        if isinstance(mm, dict):
-            name = str(mm.get('name') or '').strip()
-            sort_order = mm.get('sort_order', 999)
-        else:
-            name = str(mm or '').strip()
-            sort_order = 999
-        if not name:
-            continue
-        key = name.lower()
-        if key in measurement_manager_seen:
-            continue
-        measurement_manager_seen.add(key)
-        measurement_manager_options.append({
-            'name': name,
-            'sort_order': sort_order,
-        })
+    measurement_manager_options = _build_measurement_manager_options(_settings)
 
-    _mm_sort_map = {
-        option['name'].strip().lower(): option.get('sort_order', 999)
-        for option in measurement_manager_options
-    }
-
-    def _manager_sort_key(order):
-        name = get_manager_name_for_sort(order)
-        key = (name or '').strip().lower()
-        sort_order = _mm_sort_map.get(key, 999)
-        return (sort_order, name or 'ZZZ', order.id)
-
-    rows.sort(key=_manager_sort_key)
+    _sort_rows_by_manager(rows, measurement_manager_options)
     measurement_manager_color_map = build_measurement_manager_color_map(
         [
             {
-                'manager_name': get_manager_name_for_sort(order),
+                'manager_name': _manager_name_for_sort(order),
                 'order_id': order.id,
             }
             for order in rows
@@ -552,42 +608,9 @@ def erp_measurement_dashboard():
     # coarse-landscape MQ)와 독립적으로 항상 파생한다 — 코호트 판정이 컨텍스트 프로세서(request
     # 반영)와 라우트(mobile_v2_active)에서 미세하게 갈릴 수 있어, split 이 렌더되면 배지·버킷이
     # 항상 존재하도록 무조건 계산한다. 스테이지 색은 SSOT(stage_badge_modifier) 재사용.
-    from foms.services.erp_display import _erp_get_stage
-    from foms.services.erp_mobile_order_display import (
-        stage_badge_label as _stage_badge_label,
-        stage_badge_modifier as _stage_badge_modifier,
+    tablet_card_view, tablet_bucket_counts = _build_tablet_card_view(
+        rows if wide_rows_wanted else (), today_kst
     )
-    tablet_card_view: dict[int, dict] = {}
-    tablet_bucket_counts = {"all": 0, "today": 0, "week": 0, "undated": 0}
-    for _o in (rows if wide_rows_wanted else ()):
-        _stage = _erp_get_stage(_o, _o.structured_data or {})
-        _mdate_raw = getattr(_o, "measurement_date", None)
-        _days = None
-        if _mdate_raw:
-            try:
-                _d = datetime.datetime.strptime(
-                    str(_mdate_raw).split(",")[0].strip(), "%Y-%m-%d"
-                ).date()
-                _days = (_d - today_kst).days
-            except (ValueError, TypeError):
-                _days = None
-        tablet_card_view[_o.id] = {
-            "stage_modifier": _stage_badge_modifier(_stage),
-            "stage_label": _stage_badge_label(_stage),
-            "days": _days,
-            "completed": bool(
-                getattr(_o, "measurement_completed", False)
-                or getattr(_o, "status", "") in ("COMPLETED", "AS_COMPLETED")
-            ),
-        }
-        tablet_bucket_counts["all"] += 1
-        if _days is None:
-            tablet_bucket_counts["undated"] += 1
-        else:
-            if _days == 0:
-                tablet_bucket_counts["today"] += 1
-            if 0 <= _days <= 6:
-                tablet_bucket_counts["week"] += 1
 
     template_name = (
         'measurement/partials/dashboard_fragment.html'
