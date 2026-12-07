@@ -16,7 +16,7 @@
   if (window.__FOMS_SHIP_LOAD_BOUND) return;
   window.__FOMS_SHIP_LOAD_BOUND = true;
 
-  var ICO = '<svg class="ship-load__ico" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 20.5V10l5 3V10l5 3V10l5 3V3.5h3v17z"/></svg>';
+  var ICO = '<i class="ship-load__ico is-s13" aria-hidden="true"></i>';
   var busy = {};
 
   function newKey() {

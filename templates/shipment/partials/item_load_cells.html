@@ -7,7 +7,7 @@
    저장 방식은 묶음을 감싼 칸의 data-load-mode 로 정한다 — "instant"(PC · 태블릿, 누르면 바로) · "staged"(폰 시트, [data-load-save] 를 눌러야).
    없으면 size 가 phone 일 때만 staged. 판 번호는 가까운 data-version 에서 읽는다(시공자 이름판과 같다). #}
 {%- macro load_icon(px) -%}
-<svg class="ship-load__ico" width="{{ px }}" height="{{ px }}" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 20.5V10l5 3V10l5 3V10l5 3V3.5h3v17z"/></svg>
+<i class="ship-load__ico is-s{{ px }}" aria-hidden="true"></i>
 {%- endmacro -%}
 {%- macro load_pick(order_id, ref, load, size) -%}
 {%- set _px = 13 if size == 'pc' else 17 -%}

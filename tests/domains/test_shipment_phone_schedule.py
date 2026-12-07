@@ -429,7 +429,7 @@ def test_JS_는_300줄_아래_싱글턴_jQuery_없음_entry_핀():
     entry = _read("static/js/shipment/shipment-entry.js")
     assert "'/static/js/shipment/phone-ship-sheet.js?v=20261203a'" in entry
     assert entry.index("pc-ship-sheet.js") < entry.index("phone-ship-sheet.js") < entry.index("foms-packing.js")
-    assert "shipment-entry.js') }}?v=20261207b" in _read("templates/shipment/partials/dashboard_scripts.html")
+    assert "shipment-entry.js') }}?v=20261207c" in _read("templates/shipment/partials/dashboard_scripts.html")
     main = _read("templates/shipment/partials/dashboard_main.html")
     assert "phone-schedule.css') }}?v=20261207d" in main
 

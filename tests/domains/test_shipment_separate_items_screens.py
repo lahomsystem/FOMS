@@ -248,4 +248,4 @@ def test_entry_chain_loads_new_files_with_pins_in_order() -> None:
     assert "ship-sep-items.js" not in pins
     assert entry.index("tablet-ship-assign-sep.js") < entry.index("tablet-ship-assign.js?")
     scripts = (ROOT / "templates/shipment/partials/dashboard_scripts.html").read_text(encoding="utf-8")
-    assert "shipment-entry.js') }}?v=20261207b" in scripts and "SHIP_JS_V = '20261207a'" in entry
+    assert "shipment-entry.js') }}?v=20261207c" in scripts and "SHIP_JS_V = '20261207a'" in entry
