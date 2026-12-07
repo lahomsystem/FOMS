@@ -180,9 +180,21 @@ def record_ask(db: Any, order: Order, reason: str, round: int, transfer_count: i
     order_id = int(order.id)
     # 동시 요청이 같은 물음을 두 번 만들지 않게 주문 행을 잠근 뒤 확인한다(SQLite 는 단일 쓰기라 잠금이 무시된다).
     lock_order_row(db, order_id)
+    open_row = None
     if has_open_ask(db, order_id):
-        db.rollback()  # 잠금을 놓는다
-        return False
+        open_row = _open_ask(_ask_events(db, [order_id]), _share_events(db, [order_id]))
+    if open_row is not None:
+        try:
+            old_round = int(_payload(open_row).get("round") or 0)
+        except (TypeError, ValueError):
+            old_round = 0
+        if old_round >= int(round):
+            db.rollback()  # 잠금을 놓는다
+            return False
+        # 더 새 회차(고친 도면)가 왔다 — 옛 물음을 닫고 새로 물어야 관리자에게 알림이 다시 간다.
+        db.add(OrderEvent(order_id=order_id, event_type=EVENT_ASK_CLOSED, payload={"superseded": True},
+                          created_by_user_id=None))
+        db.flush()
     title = f"고객에게 다시 보낼까요? · {order.customer_name}({order_id})"
     db.add(OrderEvent(
         order_id=order_id, event_type=EVENT_ASK,
@@ -252,6 +264,24 @@ def latest_transfer_is_hotfix(order: Any) -> bool:
         if isinstance(entry, Mapping) and entry.get("action") == "TRANSFER":
             return entry.get("hotfix") is True
     return False
+
+
+def waiting_for_fixed_drawing(order: Any) -> bool:
+    """수정 요청이 걸려 있고 그 뒤로 도면이 다시 넘어오지 않았나(마지막 REQUEST_REVISION 이 마지막 TRANSFER 보다 뒤)."""
+    sd = getattr(order, "structured_data", None)
+    history = sd.get("drawing_transfer_history") if isinstance(sd, Mapping) else None
+    if not isinstance(history, list):
+        return False
+    last_request = last_transfer = -1
+    for index, entry in enumerate(history):
+        if not isinstance(entry, Mapping):
+            continue
+        action = entry.get("action")
+        if action == "REQUEST_REVISION":
+            last_request = index
+        elif action == "TRANSFER":
+            last_transfer = index
+    return last_request >= 0 and last_request > last_transfer
 
 
 def _ever_sent_bundle(db: Any, order_id: int) -> bool:
@@ -370,6 +400,7 @@ def _status_for(order: Any, shares: list[Any], ask_events: list[Any], is_admin: 
         "error_label": error_label(payload.get("error")) if state == "failed" else None,
         "ask": ask,
         "can_act": bool(is_admin),
+        "waiting_fix": waiting_for_fixed_drawing(order),
     }
 
 
@@ -396,5 +427,5 @@ __all__ = [
     "TRANSFER_UPLOAD_FIELD", "after_drawing_transfer", "after_drawing_upload", "build_share_status", "close_ask",
     "current_transfer_marker", "error_label", "has_open_ask", "is_enabled", "is_transfer_upload",
     "latest_bundle_state",
-    "notify_admin_send_failed", "record_ask",
+    "notify_admin_send_failed", "record_ask", "waiting_for_fixed_drawing",
 ]

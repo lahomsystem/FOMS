@@ -66,6 +66,9 @@ def regional_share_send(order_id: int) -> tuple[Any, int]:
     actor_id = int(user.id)
     db = get_db()
     started = False
+    if ras.waiting_for_fixed_drawing(order):
+        db.rollback()
+        return _reply(None, "수정 요청한 도면이 아직 고쳐지지 않았습니다. 고친 도면이 넘어오면 보낼 수 있습니다.", 409)
     try:
         state = ras.latest_bundle_state(db, int(order.id))
         asked = ras.has_open_ask(db, int(order.id))
