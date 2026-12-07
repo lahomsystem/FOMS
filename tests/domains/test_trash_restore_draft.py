@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import json
+from functools import partial
 
 import pytest
 
@@ -29,7 +30,9 @@ from foms.services.orders.draft_guard import (
 )
 from foms.services.orders.soft_delete import EVENT_RESTORED, soft_delete_order
 from models import Order, OrderEvent, SecurityLog
-from tests.support.session_login import login_cs_user_id as _login
+from tests.support.session_login import login_new_user
+
+_login = partial(login_new_user, name_suffix="")
 
 _TRASHED_AT = "2026-10-05 00:22:46"
 

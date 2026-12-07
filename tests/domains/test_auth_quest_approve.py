@@ -21,7 +21,7 @@ from models import Order, OrderAssignment, OrderEvent
 from tests.support.confirm_seed import drawing_for_stage
 from tests.support.session_login import login_user as _login
 from tests.support.approval_quest_seed import assignee_quest as _assignee_quest, team_quest as _team_quest
-from tests.support.user_factory import make_named_user as _make_user
+from tests.support.users import create_user as _make_user
 
 
 def _create_order(*, stage: str, quests: list[dict], status: str | None = None) -> Order:

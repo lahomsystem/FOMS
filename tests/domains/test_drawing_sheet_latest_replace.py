@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import io
 from types import SimpleNamespace
+from functools import partial
 
 import pytest
 
@@ -23,7 +24,9 @@ from foms.services.drawing_confirm_cleanup import (
 from foms.services.orders.drawing_transfer import replace_same_sheet_files, sends_only_other_sheets
 from foms.web.drawing.tablet_sheet import _sheet_transfer_replaced_count
 from models import Order
-from tests.support.user_factories import make_user_self_named as _make_user
+from tests.support.users import create_user
+
+_make_user = partial(create_user, team="DRAWING", role="ADMIN")
 
 
 def _exp(order_id, name):

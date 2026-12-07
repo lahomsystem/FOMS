@@ -15,7 +15,7 @@ from __future__ import annotations
 from db import db_session
 from models import Order
 from tests.support.session_login import login_user as _login
-from tests.support.user_factory import make_named_user as _make_user
+from tests.support.users import create_user as _make_user
 
 
 def _team_quest(stage_code: str, teams: list[str], approved: list[str] | None = None) -> dict:

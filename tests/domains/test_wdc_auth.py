@@ -24,12 +24,16 @@ pure/estimate CS·SALES/master=로그인 전원 허용)과 정확히 일치함�
 픽스처로 명시 활성화한 뒤 원복한다(test_auth_enforcement.py 관례 준용).
 """
 
+from functools import partial
+
 import pytest
 
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, load_policy_manifest
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 from tests.support.session_login import login_user as _login
-from tests.support.user_factories import make_user_suffixed as _make_user
+from tests.support.users import create_user
+
+_make_user = partial(create_user, name_suffix="-name")
 
 _MASTER_ROUTE_ENDPOINTS = (
     "wdcalculator.api_wdcalculator_save_product",

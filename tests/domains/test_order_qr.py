@@ -11,9 +11,9 @@ call_log 테스트와 동일하게 요청 전 정수 id만 확보하고, 요청 
 from db import db_session
 from models import Order
 from functools import partial
-from tests.support.session_login import login_kw
+from tests.support.session_login import login_new_user
 
-_login = partial(login_kw, username="qr-user", role="STAFF", team="CS")
+_login = partial(login_new_user, username="qr-user", role="STAFF", team="CS")
 
 
 def _create_order():

@@ -7,6 +7,7 @@
 """
 import copy
 import datetime
+from functools import partial
 
 import pytest
 from sqlalchemy.orm.attributes import flag_modified
@@ -14,10 +15,12 @@ from sqlalchemy.orm.attributes import flag_modified
 from db import db_session
 from foms.services import kakao_alimtalk as ka
 from foms.services.datetime_kst import now_utc_naive
-from tests.support.session_login import login_staff_cs as _login
+from tests.support.session_login import login_new_user
 from models import Order, SecurityLog
 from tests.support.db_fixture import db  # noqa: F401
 from tests.support.solapi_fixtures import solapi_env  # noqa: F401
+
+_login = partial(login_new_user, role="STAFF")
 
 _CONFIRM = "/api/kakao/alimtalk/confirm-channel"
 

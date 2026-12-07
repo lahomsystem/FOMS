@@ -14,9 +14,9 @@ from foms.services.orders.order_create import create_order
 from models import Order, OrderAssignment, User
 from tests.support.session_login import login_user as _login
 from functools import partial
-from tests.support.user_factory import make_user_pass
+from tests.support.users import create_user
 
-_make_user = partial(make_user_pass, role="STAFF", team="SALES")
+_make_user = partial(create_user, password="pass", role="STAFF", team="SALES")
 
 _DRAWING_SD = {
     "workflow": {"stage": "DRAWING"},

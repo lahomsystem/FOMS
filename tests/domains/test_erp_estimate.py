@@ -8,6 +8,8 @@ parent scope(cross-order 거부)·CS/SALES/Admin 권한(VIEWER 403)·stale If-Ma
 상태에서만 물리 삭제한다.
 """
 
+from functools import partial
+
 import pytest
 
 from db import db_session
@@ -23,7 +25,9 @@ from foms.api.erp_estimates import (
     EVENT_ESTIMATE_CANCELLED,
 )
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
-from tests.support.session_login import login_kw as _login
+from tests.support.session_login import login_new_user
+
+_login = partial(login_new_user, team=None)
 
 
 # --------------------------------------------------------------------------

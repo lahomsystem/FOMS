@@ -25,6 +25,7 @@ test_audit_writer_pg.py`` 가 실 PostgreSQL 전용 engine 으로 증명한다. 
 from __future__ import annotations
 
 import logging
+from functools import partial
 
 import pytest
 
@@ -35,8 +36,10 @@ from foms.services.request_write_guard import enforce_csrf_origin
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 from tests.support.write_guard_fixture import guard_on  # noqa: F401
 from tests.support.session_login import login_by_user_id as _login
-from tests.support.users import make_user_id as _make_user
+from tests.support.users import create_user
 from tests.support.audit_clock_fixture import fake_clock  # noqa: F401
+
+_make_user = partial(create_user, password="Abcdef12", name_suffix="-name", returns="id")
 
 _STRONG_PW = "Abcdef12"
 _RESET_PW = "Zxcvbn99"

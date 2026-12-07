@@ -18,7 +18,10 @@ from sqlalchemy.orm.attributes import flag_modified
 import foms.api.drawing.wizard as wizard_api
 from db import db_session
 from models import Order
-from tests.support.users import make_user_tuple as _user
+from tests.support.users import create_user
+
+def _user(username, role, team):
+    return create_user(username, role=role, team=team, returns="tuple")
 
 
 class _Storage:

@@ -12,13 +12,17 @@
 from __future__ import annotations
 
 
+from functools import partial
+
 from db import db_session
 from models import Order, SecurityLog
 from foms.services.orders.stage_override import OVERRIDE_BLOCK_MESSAGE
 from foms.services.orders.trash_mirror import soft_delete_with_trash_mirror
-from tests.support.session_login import login_cs_user_id as _login
+from tests.support.session_login import login_new_user
 from tests.support.order_queries import admin_override_events as _override_events
 from tests.support.order_seed_helpers import make_erp_order_id as _make_erp
+
+_login = partial(login_new_user, name_suffix="")
 
 
 def _reload(order_id: int) -> Order:

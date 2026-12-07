@@ -34,7 +34,7 @@ from models import (
     Order,
     OrderMutationReceipt,
 )
-from tests.support.session_login import login_admin_cs as _login
+from tests.support.session_login import login_new_user as _login
 from tests.support.audit_gap_orders import valid_sd as _valid_sd
 from tests.support.audit_gap_orders import create_order as _create_order
 from tests.support.audit_gap_queries import ledger as _ledger

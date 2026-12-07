@@ -12,6 +12,7 @@
 """
 import copy
 import datetime
+from functools import partial
 
 import pytest
 from sqlalchemy.orm.attributes import flag_modified
@@ -28,7 +29,9 @@ from models import (
     SecurityLog,
 )
 from tests.support.db_fixture import db  # noqa: F401
-from tests.support.session_login import login_staff_cs as _login
+from tests.support.session_login import login_new_user
+
+_login = partial(login_new_user, role="STAFF")
 
 
 class FakeR2Storage:

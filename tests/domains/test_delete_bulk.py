@@ -24,13 +24,13 @@ from foms.services.orders.state_axes import read_state_axes
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 from tests.support.session_login import login_user as _login
 from functools import partial
-from tests.support.user_factories import make_user_suffixed
+from tests.support.users import create_user
 
 
 # --------------------------------------------------------------------------
 # 픽스처 / 헬퍼
 # --------------------------------------------------------------------------
-_make_user = partial(make_user_suffixed, role="MANAGER")
+_make_user = partial(create_user, name_suffix="-name", role="MANAGER")
 
 
 

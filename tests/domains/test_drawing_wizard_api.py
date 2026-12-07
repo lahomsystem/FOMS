@@ -8,6 +8,7 @@ import copy
 import io
 import json
 from datetime import date
+from functools import partial
 
 import pytest
 from sqlalchemy.orm.attributes import flag_modified
@@ -1132,7 +1133,9 @@ from foms.services.drawing_wizard_presets import (  # noqa: E402
     MAX_TEXT_LEN,
     sanitize_wizard_presets,
 )
-from tests.support.session_user_seed import login_with_session as _login
+from tests.support.session_login import login_new_user
+
+_login = partial(login_new_user, password="x", returns="user")
 
 PRESETS_ENDPOINT = "/api/orders/drawing-wizard/presets"
 

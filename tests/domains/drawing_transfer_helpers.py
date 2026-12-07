@@ -15,7 +15,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from db import db_session
 from models import Order
 from tests.support.session_login import login_user as _login  # noqa: F401
-from tests.support.user_factory import make_named_user as _make_user  # noqa: F401  (다른 시험 파일이 여기서 가져다 쓴다)
+from tests.support.users import create_user as _make_user  # noqa: F401  (다른 시험 파일이 여기서 가져다 쓴다)
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATES = ROOT / "templates"

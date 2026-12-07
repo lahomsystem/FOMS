@@ -34,9 +34,10 @@ from models import (
 )
 from tests.support.db_fixture import db  # noqa: F401
 from functools import partial
-from tests.support.user_factory import login_by_user_id as _login, make_flushed_user
+from tests.support.session_login import login_by_user_id as _login
+from tests.support.users import create_user
 
-_mk_user = partial(make_flushed_user, role="VIEWER")
+_mk_user = partial(create_user, password="x", hash_password=False, commit=False, role="VIEWER")
 
 WRITE_HEADERS = {"X-FOMS-Notification-Write": "1"}
 FLAG_ENV = "FOMS_WEB_PUSH_ENABLED"

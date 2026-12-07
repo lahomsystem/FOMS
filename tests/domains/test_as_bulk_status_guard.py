@@ -14,10 +14,14 @@
 from __future__ import annotations
 
 
+from functools import partial
+
 from db import db_session
-from tests.support.session_login import login_user_cs as _login
+from tests.support.session_login import login_new_user
 from models import Order, OrderEvent, SecurityLog
 from foms.services.orders.stage_override import AS_OVERLAY_STATUSES, as_overlay_status
+
+_login = partial(login_new_user, name_suffix="", returns="user")
 
 
 def _make_order(*, status: str, stage: str = "MEASURE", is_erp: bool = True) -> Order:

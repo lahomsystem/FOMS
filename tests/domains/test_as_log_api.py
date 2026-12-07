@@ -8,10 +8,10 @@ from datetime import date
 from db import db_session
 from models import Order
 from functools import partial
-from tests.support.user_factories import make_user_with_id
+from tests.support.users import create_user
 
 
-_make_user = partial(make_user_with_id, name="AS 로그 사용자")
+_make_user = partial(create_user, role="ADMIN", team="CS", returns="id", name="AS 로그 사용자")
 
 
 def _login(client, user_id: int):

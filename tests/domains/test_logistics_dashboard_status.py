@@ -11,10 +11,10 @@ from foms.services.orders.status_constants import (
 )
 from foms.services.orders.stage_override import OVERRIDE_BLOCK_MESSAGE
 from functools import partial
-from tests.support.session_login import login_user_cs
+from tests.support.session_login import login_new_user
 from tests.support.order_queries import admin_override_events as _admin_override_events
 
-_login = partial(login_user_cs, role="STAFF")
+_login = partial(login_new_user, role="STAFF", name_suffix="", returns="user")
 
 
 def _make_erp(*, status: str, stage: str) -> Order:

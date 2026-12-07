@@ -23,7 +23,7 @@ from foms.services.orders.order_flag_permissions import (
 from foms.services.orders.structured_diff import SCALAR_PATHS
 from tests.support.audit_gap_orders import valid_sd as _valid_sd
 from tests.support.audit_gap_orders import create_order as _create_order
-from tests.support.session_login import login_admin_cs as _login
+from tests.support.session_login import login_new_user as _login
 from tests.support.order_queries import field_change_ledger as _ledger
 
 

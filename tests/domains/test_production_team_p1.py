@@ -7,13 +7,15 @@
 from __future__ import annotations
 
 from pathlib import Path
-
+from functools import partial
 
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_permissions import can_view_order_amounts
 from models import Order
-from tests.support.user_factory import login_named_user as _make_user
+from tests.support.session_login import login_new_user
+
+_make_user = partial(login_new_user, role="STAFF", name_suffix="", returns="user")
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -45,7 +47,7 @@ def _order(stage: str = "PRODUCTION", *, status: str | None = None, price: int =
 # ── F7 ②: 403 문구 + 문서 진입 302 ──
 
 def test_생산팀_컨트롤타워_시트는_403이고_주소창으로_열면_모바일_상세로(client) -> None:
-    _make_user(client, "p1_prod_sheet", "PRODUCTION")
+    _make_user(client, "p1_prod_sheet", team="PRODUCTION")
     order = _order()
     assert client.get(f"/erp/dashboard/tablet-sheet/{order.id}").status_code == 403
     resp = client.get(f"/erp/dashboard/tablet-sheet/{order.id}", headers={"Sec-Fetch-Dest": "document"})
@@ -53,7 +55,7 @@ def test_생산팀_컨트롤타워_시트는_403이고_주소창으로_열면_�
 
 
 def test_관리자는_주소창으로_열면_편집_페이지로(client) -> None:
-    _make_user(client, "p1_admin_sheet", "CS", role="ADMIN")
+    _make_user(client, "p1_admin_sheet", team="CS", role="ADMIN")
     order = _order()
     resp = client.get(f"/erp/dashboard/tablet-sheet/{order.id}", headers={"Sec-Fetch-Dest": "document"})
     assert resp.status_code == 302 and "/edit/" in resp.headers["Location"]
@@ -80,7 +82,7 @@ def _bottom_nav(html: str) -> tuple[list[str], list[str]]:
 
 
 def test_생산팀_세로_하단_탭은_생산이_첫_칸이고_생산_홈으로_간다(client, monkeypatch) -> None:
-    user = _make_user(client, "p1_prod_tabs", "PRODUCTION")
+    user = _make_user(client, "p1_prod_tabs", team="PRODUCTION")
     _enable_v2(monkeypatch, user.id)
     html = client.get("/erp/production/home").get_data(as_text=True)
     ids, hrefs = _bottom_nav(html)
@@ -89,7 +91,7 @@ def test_생산팀_세로_하단_탭은_생산이_첫_칸이고_생산_홈으로
 
 
 def test_CS_세로_하단_탭은_그대로(client, monkeypatch) -> None:
-    user = _make_user(client, "p1_cs_tabs", "CS")
+    user = _make_user(client, "p1_cs_tabs", team="CS")
     _enable_v2(monkeypatch, user.id)
     html = client.get("/erp/shipment").get_data(as_text=True)  # 옛 생산 보드는 2026-11-27 없앴다 — 다른 ERP 화면의 아래 탭으로 본다
     ids, hrefs = _bottom_nav(html)
@@ -113,7 +115,7 @@ def test_금액_술어() -> None:
 
 
 def test_생산팀_모바일_상세에는_금액이_없다(client) -> None:
-    _make_user(client, "p1_prod_detail", "PRODUCTION")
+    _make_user(client, "p1_prod_detail", team="PRODUCTION")
     order = _order()
     html = client.get(f"/erp/orders/{order.id}/mobile").get_data(as_text=True)
     assert "1,234,567" not in html and "1234567" not in html
@@ -122,7 +124,7 @@ def test_생산팀_모바일_상세에는_금액이_없다(client) -> None:
 
 
 def test_CS_모바일_상세에는_금액이_있다(client) -> None:
-    _make_user(client, "p1_cs_detail", "CS")
+    _make_user(client, "p1_cs_detail", team="CS")
     order = _order()
     html = client.get(f"/erp/orders/{order.id}/mobile").get_data(as_text=True)
     assert "1,234,567" in html and "품목 금액" in html and "foms-detail-amount-title" in html
@@ -130,7 +132,7 @@ def test_CS_모바일_상세에는_금액이_있다(client) -> None:
 
 def test_생산팀_완료_보드는_금액_열_없이_CS_는_그대로(client, monkeypatch) -> None:
     _order("COMPLETED", status="COMPLETED")
-    prod = _make_user(client, "p1_prod_done", "PRODUCTION")
+    prod = _make_user(client, "p1_prod_done", team="PRODUCTION")
     _enable_v2(monkeypatch, prod.id)
     client.set_cookie("foms_ptr", "coarse", domain="localhost")
     html = client.get("/erp/completion").get_data(as_text=True)
@@ -140,7 +142,7 @@ def test_생산팀_완료_보드는_금액_열_없이_CS_는_그대로(client, m
     csv_text = client.get("/erp/completion/export.csv").get_data(as_text=True)
     assert "출고가" not in csv_text and "완료일,고객,제품,현금영수증,정산상태" in csv_text
 
-    cs = _make_user(client, "p1_cs_done", "CS")
+    cs = _make_user(client, "p1_cs_done", team="CS")
     _enable_v2(monkeypatch, cs.id)
     html_cs = client.get("/erp/completion").get_data(as_text=True)
     grid_cs = html_cs[html_cs.find("foms-completion-grid"):]
@@ -150,9 +152,9 @@ def test_생산팀_완료_보드는_금액_열_없이_CS_는_그대로(client, m
 
 def test_생산팀_완료_시트에는_금액_절이_없다(client) -> None:
     order = _order("COMPLETED", status="COMPLETED")
-    _make_user(client, "p1_prod_csheet", "PRODUCTION")
+    _make_user(client, "p1_prod_csheet", team="PRODUCTION")
     html = client.get(f"/erp/completion/tablet-sheet/{order.id}").get_data(as_text=True)
     assert "foms-completion-sheet__amounts" not in html and "출고가" not in html
-    _make_user(client, "p1_cs_csheet", "CS")
+    _make_user(client, "p1_cs_csheet", team="CS")
     html_cs = client.get(f"/erp/completion/tablet-sheet/{order.id}").get_data(as_text=True)
     assert "foms-completion-sheet__amounts" in html_cs and "출고가" in html_cs

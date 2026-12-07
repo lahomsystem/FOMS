@@ -6,15 +6,18 @@ Solapi 는 격리 호출부 ``kakao_alimtalk._solapi_send`` 를 monkeypatch 해 
 import copy
 import datetime
 import re
+from functools import partial
 
 import pytest
 
 from db import db_session
 from foms.services import kakao_alimtalk as ka
-from tests.support.session_login import login_staff_cs as _login
+from tests.support.session_login import login_new_user
 from models import Order
 from tests.support.db_fixture import db  # noqa: F401
 from tests.support.solapi_fixtures import solapi_env, stub_solapi_ok  # noqa: F401
+
+_login = partial(login_new_user, role="STAFF")
 
 _PREVIEW = "/api/kakao/alimtalk/preview"
 _SEND = "/api/kakao/alimtalk/send-manual"

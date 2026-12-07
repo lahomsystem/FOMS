@@ -18,10 +18,10 @@ from __future__ import annotations
 from db import db_session
 from models import Order, OrderEvent
 from functools import partial
-from tests.support.user_factories import make_user_suffixed_id
+from tests.support.users import create_user
 
 
-_make_user = partial(make_user_suffixed_id, team="DRAWING")
+_make_user = partial(create_user, name_suffix="-name", returns="id", team="DRAWING")
 
 
 def _login(client, uid: int, *, username: str, role: str) -> None:

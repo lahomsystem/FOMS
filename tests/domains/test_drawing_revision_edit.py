@@ -18,7 +18,7 @@ from db import db_session
 from foms.services.orders.drawing_key_safety import history_referenced_keys
 from models import Notification, Order
 from functools import partial
-from tests.support.user_factories import make_user_with_name
+from tests.support.users import create_user
 
 SALES = "영업고침"
 
@@ -30,7 +30,7 @@ def quiet(monkeypatch):
     return sent
 
 
-_user = partial(make_user_with_name, role="MANAGER", team="SALES", name=SALES)
+_user = partial(create_user, role="MANAGER", team="SALES", name=SALES)
 
 
 def _login(client, user):

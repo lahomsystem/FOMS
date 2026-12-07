@@ -10,13 +10,16 @@
 from __future__ import annotations
 
 from datetime import date
+from functools import partial
 
 
 import foms.api.drawing.erp_orders_revision as revision_api
 from db import db_session
 from models import Order, OrderAttachment
 from tests.support.session_login import login_user as _login
-from tests.support.session_user_seed import make_named_user as _make_user
+from tests.support.users import create_user
+
+_make_user = partial(create_user, password="pass")
 
 
 class _FakeStorage:

@@ -12,11 +12,15 @@
 from __future__ import annotations
 
 
+from functools import partial
+
 from db import db_session
 from models import Order
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.orders.state_axes import derive_as_axis_status, read_as_status
-from tests.support.session_login import login_user_cs as _login
+from tests.support.session_login import login_new_user
+
+_login = partial(login_new_user, name_suffix="", returns="user")
 
 
 def _order(**kwargs) -> Order:

@@ -17,7 +17,7 @@ ERP 폼으로 한 번 저장할 때마다 ``schedule.as_visit`` 이 통째로 �
 
 from db import db_session
 from models import Order
-from tests.support.session_login import login_admin_cs as _login
+from tests.support.session_login import login_new_user as _login
 from tests.support.audit_gap_queries import ledger as _ledger
 
 
