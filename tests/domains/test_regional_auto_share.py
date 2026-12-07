@@ -385,3 +385,25 @@ def test_close_ask_without_commit_rolls_back_with_transaction(pushed):
     assert not ras.has_open_ask(db_session, order_id)
     db_session.rollback()
     assert ras.has_open_ask(db_session, order_id)  # 커밋 전이라 되돌리면 물음이 다시 열린다
+
+
+# ── 수정 요청 대기 · 새 회차 물음 ─────────────────────────────────────────
+def test_waiting_for_fixed_drawing_follows_history(app):
+    assert ras.waiting_for_fixed_drawing(_mk_order(history=("TRANSFER", "REQUEST_REVISION"))) is True
+    assert ras.waiting_for_fixed_drawing(_mk_order(history=("REQUEST_REVISION",))) is True
+    assert ras.waiting_for_fixed_drawing(_mk_order(history=("TRANSFER", "REQUEST_REVISION", "TRANSFER"))) is False
+    assert ras.waiting_for_fixed_drawing(_mk_order(history=("TRANSFER", "REVISION_CANCELLED"))) is False
+    assert ras.waiting_for_fixed_drawing(_mk_order(history=None)) is False
+    assert ras.waiting_for_fixed_drawing(_mk_order(structured_data={"drawing_transfer_history": "x"})) is False
+
+
+def test_record_ask_supersedes_older_round(pushed):
+    order = _mk_order()
+    assert ras.record_ask(db_session, order, "append", 1, 2) is True
+    assert ras.record_ask(db_session, order, "append", 1, 3) is False
+    assert len(pushed) == 1
+    assert ras.record_ask(db_session, order, "revision", 2, 3) is True
+    assert len(pushed) == 2
+    closed = _events(order.id, ras.EVENT_ASK_CLOSED)
+    assert len(closed) == 1 and closed[0].payload == {"superseded": True}
+    assert ras.has_open_ask(db_session, order.id) is True

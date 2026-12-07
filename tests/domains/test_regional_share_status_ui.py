@@ -21,6 +21,7 @@ def _st(**kw) -> dict:
     base = {
         "state": None, "sent_at": None, "auto": True, "trigger_label": "도면팀 넘김",
         "phone_tail": "6789", "haud": False, "error_label": None, "ask": None, "can_act": True,
+        "waiting_fix": False,
     }
     base.update(kw)
     return base
@@ -64,6 +65,19 @@ def test_ask_badge_and_button(client, monkeypatch) -> None:
     assert 'data-mode="ask"' in body and 'data-round="2"' in body
     assert 'data-first-sent="12/01 10:00"' in body and 'data-haud="1"' in body
     assert "regional-share-status.js?v=" in body and 'id="erpRshareModal"' in body
+
+
+def test_waiting_fix_hides_send_buttons(client, monkeypatch) -> None:
+    ask = {"reason_label": "추가 도면 나옴", "round": 1, "first_sent_at": None}
+    body = _body(client, monkeypatch, _st(ask=ask, waiting_fix=True))
+    assert "고친 도면 기다림" in body
+    assert ">보낼까요?</button>" not in body and 'data-mode="' not in body
+    assert "아직 안 보냄" not in body
+
+
+def test_waiting_fix_hides_retry_button(client, monkeypatch) -> None:
+    body = _body(client, monkeypatch, _st(state="failed", error_label="x", waiting_fix=True))
+    assert "고친 도면 기다림" in body and "다시 보내기" not in body and 'data-mode="' not in body
 
 
 def test_non_admin_sees_no_button_or_ask(client, monkeypatch) -> None:
