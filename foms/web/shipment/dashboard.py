@@ -38,7 +38,7 @@ from foms.services.shipment_dashboard_helpers import (
 from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet, pc_card_rows
 from foms.services.shipment.separate_install import KIND_LABELS, as_row_view, judge_order, known_names, separate_map
 from foms.services.shipment.readiness import READY_MAKE, attach_ship_readiness, is_outsourced, ready_detail, ship_readiness
-from foms.web.shipment.phone_sheet import phone_drawings, phone_sheet_context
+from foms.web.shipment.phone_sheet import phone_assign_view, phone_drawings, phone_sheet_context
 from foms.web.shipment.phone_view import build_ship_phone, search_pairs
 from foms.services.shipment.phone_scope import VIEW_MINE, phone_scope, table_args as phone_table_args
 from foms.services.production.part_marks_query import order_marks
@@ -80,6 +80,7 @@ from foms.services.shipment_dashboard_display import (
     shipment_as_content_text,
     sort_shipment_rows,
     build_shipment_mobile_queue_rows,
+    shipment_item_factory,
     shipment_load_text,
 )
 from foms.services.shipment_change_alerts import (
@@ -1081,6 +1082,9 @@ def erp_shipment_tablet_sheet(order_id):
     response = make_response(render_template(
         'shipment/partials/shipment_phone_sheet.html' if phone_face else 'shipment/partials/tablet_sheet.html',
         phone=phone,
+        # 세부 창 [시공자 고르기] — 지정 권한이 없으면 None(이름판 자료는 화면 쪽 data-ship-people 이 싣는다).
+        phone_assign=(phone_assign_view(order, sheet_items, sheet_sep, sheet_sep_map, current_user, is_as=row_is_as(order))
+                      if phone_face else None),
         order=order,
         customer_name=order.customer_name or '-',
         units=f"{sheet_units:.1f}",
@@ -1105,6 +1109,8 @@ def erp_shipment_tablet_sheet(order_id):
         can_edit_shipment=can_edit_shipment(current_user),
         # 머리 상차 줄(설계서 2026-11-23 §4-15) — 2공장 장이 섞인 주문만, 그 밖 None(지금 머리 그대로). 쿼리 0.
         load_text=shipment_load_text(sd),
+        # 제품 줄 칩(시안 2) — 품목 줄마다 {공장: 장수}, 2공장 장이 없거나 AS 면 None(지금 시트 그대로). 쿼리 0.
+        item_factory=shipment_item_factory(order, sd, sheet_items),
         # PC 세부 창 '준비' 칸(face=pc · 스위치 켠 사람) — 태블릿 서랍 · 끈 사람은 None(지금 서랍 그대로).
         ready_view=_sheet_ready_view(db, order, current_user, target_date, sheet_sep,
                                      run_ids=phone['run_ids'] if phone else None),

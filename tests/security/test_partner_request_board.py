@@ -256,3 +256,40 @@ def test_revert_conflicts_and_permissions(app, world):
     plain.partner_org_id = None
     db_session.commit()
     assert _revert(app, world["staff"], plain_id).status_code == 404
+
+
+def _set_factory(order_id: int, second: list[int]) -> None:
+    """도면 세 장(시트 s0~s2) 중 ``second`` 번째 장들을 2공장으로 돌린다(이름은 지어낸 값)."""
+    order = db_session.get(Order, order_id)
+    sd = dict(order.structured_data)
+    sd["drawing_current_files"] = [{"key": f"orders/x/drawing/pb{order_id}_{j}.png", "filename": f"{j}.png",
+                                    "sheet_id": f"pb{order_id}-s{j}"} for j in range(3)]
+    sd["drawing_factory"] = {"sheets": {f"pb{order_id}-s{j}": 2 for j in second}, "files": {}}
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
+    db_session.commit()
+
+
+def test_board_chip_shows_second_factory_tag_only_when_present(app, world):
+    """시안 2 넷째 — 모두 2공장이면 이름 뒤 [2공장], 섞이면 [2공장 섞임], 1공장뿐이면 칩 없음(판 조각 그대로)."""
+    all2 = _order(app, world["partner_a"], hope=_day(2), name="전부이공장")
+    mixed = _order(app, world["partner_a"], hope=_day(2), name="섞인이공장")
+    plain = _order(app, world["partner_a"], hope=_day(30), name="일공장뿐")
+    _set_factory(all2, [0, 1, 2])
+    _set_factory(mixed, [2])
+    staff = _client(app, db_session.get(User, world["staff"]))
+    page = staff.get("/erp/shipment").get_data(as_text=True)
+    import re
+
+    def chip(oid: int) -> str:  # 칩 단추(<a>) 한 개
+        return re.search(rf'data-prb-chip="{oid}".*?</a>', page, re.S).group(0)
+
+    assert 'data-prb-factory="only2">2공장</em>' in chip(all2)
+    assert 'data-prb-factory="mixed">2공장 섞임</em>' in chip(mixed)
+    assert "data-prb-factory" not in chip(plain)
+    assert page.count("foms-factory-chip.css") == 1
+    # 2공장 장이 하나도 없는 판 — 꼬리표 · 공장 칩 모양 파일 모두 없다
+    for oid in (all2, mixed):
+        _set_factory(oid, [])
+    quiet = staff.get("/erp/shipment").get_data(as_text=True)
+    assert "data-prb-factory" not in quiet and "foms-factory-chip.css" not in quiet

@@ -36,7 +36,9 @@ from foms.services.erp_mobile_order_display import (
     build_mobile_queue_order_row,
     build_mobile_queue_batch_context,
 )
+from foms.services.orders.drawing_confirm_partial import item_ref
 from foms.services.orders.drawing_factory import load_split
+from foms.services.orders.drawing_factory_items import factory_by_item
 from foms.services.shipment.separate_install import as_row_view, judge_order, judge_order_span
 
 __all__ = [
@@ -161,6 +163,8 @@ def enrich_shipment_rows(rows: list[Any]) -> None:
         # 상차 줄(설계서 2026-11-23 §4-15) — 2공장 장이 섞인 주문만 "상차 1공장 3장 · 2공장 2장", 그 밖 None(지금 화면 그대로).
         # 이미 든 주문 JSON 만 읽는다(쿼리 0). PC 표 · 하루치 출고표 · 폰 카드가 이 값 하나를 같이 읽는다.
         r.shipment_load_text = shipment_load_text(sd)
+        # 제품 줄 머리 칩(시안 2) — 줄의 그날 품목과 같은 차례. 2공장 장이 없는 주문 · AS 줄은 None(바이트 그대로).
+        r.shipment_item_factory = shipment_item_factory(r, sd)
 
         if is_as_order(r):
             r.as_content_text = shipment_as_content_text(sd)
@@ -207,6 +211,42 @@ def enrich_shipment_rows(rows: list[Any]) -> None:
                     r.is_production_approved = all_approved
 
 
+def shipment_item_factory(order: Any, sd: Any, items: Any = None) -> list[dict[int, int]] | None:
+    """제품 줄마다 묶인 도면의 공장(시안 2) — 줄에 붙은 그날 품목(``shipment_visible_items``)과 같은 차례의 목록.
+
+    칸마다 ``{공장: 장수}``, 도면이 안 묶인 제품은 빈 ``{}``(칩 없음). 2공장 장이 하나도 없거나 AS 줄이면 None — 1공장뿐인 주문 ·
+    AS 줄은 지금 화면 그대로. 쿼리 0(이미 든 주문 JSON). 품목 자리는 ``id()`` 로 찾는다(``item_lines`` 와 같은 방식).
+
+    Args:
+        order: 출고 줄 Order(``shipment_visible_items`` 를 붙인 줄, 또는 ``items`` 를 따로 넘긴다).
+        sd: 주문 ``structured_data``.
+        items: 그날 품목을 직접 넘길 때(옆 시트 라우트). 안 넘기면 줄에 붙은 값.
+    """
+    if not isinstance(sd, dict) or row_is_as(order):
+        return None
+    by_item = factory_by_item(sd)
+    if not by_item:
+        return None
+    raw = sd.get("items") if isinstance(sd.get("items"), list) else []
+    position = {id(it): i for i, it in enumerate(raw)}
+    visible = [it for it in ((items if items is not None else getattr(order, "shipment_visible_items", None)) or [])
+               if isinstance(it, dict)]
+    out = [by_item.get(item_ref(raw, position[id(it)]), {}) if id(it) in position else {} for it in visible]
+    return out if any(out) else None
+
+
+def _item_factory_lines(order: Any) -> list[dict[str, Any]] | None:
+    """폰 카드 제품 칸 줄(``{name, counts}``) — 그날 품목마다. 이름 끝 W 숫자 떼기는 템플릿 ``strip_product_w`` 가 한다. 제품 줄 칩이 없는 주문은 None(카드 그대로)."""
+    counts = getattr(order, "shipment_item_factory", None)
+    if not counts:
+        return None
+    visible = [it for it in (getattr(order, "shipment_visible_items", None) or []) if isinstance(it, dict)]
+    return [
+        {"name": str(it.get("product_name") or "").strip() or "-", "counts": c}
+        for it, c in zip(visible, counts)
+    ]
+
+
 def shipment_load_text(sd: Any) -> str | None:
     """상차 줄 글(``drawing_factory.load_split``) — 2공장 장이 없으면 None. 출고 옆 시트 · 시공 첫 화면도 이것을 쓴다."""
     split = load_split(sd) if isinstance(sd, dict) else None
@@ -243,6 +283,84 @@ def sort_shipment_rows(rows: list[Any]) -> None:
     ))
 
 
+def _shipment_meta(order: Any, sd: dict[str, Any], shipment: Any, sep: Any) -> dict[str, Any]:
+    """모바일 큐 카드 ``shipment_meta`` — 이미 로드된 주문 JSON 과 줄에 붙은 값만 읽는다(쿼리 0)."""
+    drawing_managers = [
+        str(value).strip()
+        for value in (shipment.get("drawing_managers") or [])
+        if str(value or "").strip()
+    ]
+    if not drawing_managers and shipment.get("drawing_manager"):
+        drawing_managers = [str(shipment.get("drawing_manager")).strip()]
+    construction_workers = [
+        str(value).strip()
+        for value in (shipment.get("construction_workers") or [])
+        if str(value or "").strip()
+    ]
+    site_extra = []
+    for value in (shipment.get("site_extra") or []):
+        if isinstance(value, dict):
+            text_value = str(value.get("text") or "").strip()
+        else:
+            text_value = str(value or "").strip()
+        if text_value:
+            site_extra.append(text_value)
+    # D: 패킹 카운터 파생(추가 쿼리 없음 — 이미 로드된 sd.shipment.packing만). 없으면 present=False.
+    _packing = shipment.get("packing")
+    _packing_items = _packing.get("items") if isinstance(_packing, dict) else None
+    _packing_present = isinstance(_packing_items, list) and len(_packing_items) > 0
+    # P6: 출발 보고(상차 완료) 여부 — departed_at 존재 시 카드 라벨을 "출발 보고됨" 배지로 전환.
+    _packing_departed = bool(_packing.get("departed_at")) if isinstance(_packing, dict) else False
+    return {
+        "construction_time": shipment.get("construction_time") or (((sd.get("schedule") or {}).get("construction") or {}).get("time")) or "",
+        "drawing_managers": drawing_managers,
+        "construction_workers": construction_workers,
+        "site_extra": site_extra,
+        # 선택 날짜에 출고되는 품목 기준(라우트가 부착한 shipment_visible_items).
+        # 미부착이면 전 품목 합 — PC 그리드/KPI와 같은 규칙.
+        "spec_units": visible_spec_units(order),
+        # 카드 종류 = 그날 줄 종류(본 흐름이 열린 AS 주문의 시공일 카드는 시공 카드).
+        "is_as": row_is_as(order),
+        "as_visit_too": row_as_visit_too(order),
+        "as_content_text": getattr(order, "as_content_text", "") or "",
+        "recommendation_link": getattr(order, "shipment_as_recommendation_link", None),
+        # 모바일 큐·태블릿 그리드 표시용 파생(추가 쿼리 없음 — 이미 로드된 structured_data/scheduled_date만 사용).
+        # primary_date: 대표 시공일(AS 줄은 as_visit 방문일) → 날짜 그룹 헤더 키. schedule_dates
+        # 지연로딩을 피하려 SSOT(sd.schedule.*) + scheduled_date 컬럼만 읽는다(N+1 가드 준수).
+        "primary_date": (
+            str(((sd.get("schedule") or {}).get("as_visit") or {}).get("date") or "")
+            if row_is_as(order)
+            else (_get_order_construction_date(order) or "")
+        ),
+        # sales_delivery(영업택배): structured_data.shipment.sales_delivery is True 계약(field_update.py와 동일).
+        "sales_delivery": shipment.get("sales_delivery") is True,
+        # D: 패킹 진행 파생(패킹 N/M 라벨·배지 SSOT — v2 큐).
+        "packing_present": _packing_present,
+        "packing_total": len(_packing_items) if _packing_present else 0,
+        "packing_checked": (
+            sum(1 for it in _packing_items if isinstance(it, dict) and it.get("checked"))
+            if _packing_present
+            else 0
+        ),
+        # P6: 출발 보고 완료 여부(카드 라벨을 "출발 보고됨"으로 전환).
+        "packing_departed": _packing_departed,
+        # 패킹 공장마다(설계서 2026-11-23 '승인 때 고친 것' 6) — 2공장 장이 섞인 주문만 {text, present, …}, 그 밖 None(지금 카드 그대로).
+        "packing_split": packing_glance(sd),
+        # 협력사 주문 "입금 대기"(설계서 2026-11-03-partner-statement §5.7) — 라우트가 행에 붙인 값(PC 표 · 태블릿과 같은 값).
+        "partner_payment_pending": bool(getattr(order, "partner_payment_pending", False)),
+        # 상차 줄(§4-15) — enrich_shipment_rows 가 붙인 값. 카드 dl 한 줄은 "상차" 칸 + 뒤 글(load_detail).
+        "load_text": getattr(order, "shipment_load_text", None),
+        "load_detail": (getattr(order, "shipment_load_text", None) or "")[len("상차 "):],
+        # 제품 줄 칩(시안 2) — 카드 제품 칸 줄마다 {공장: 장수}. 2공장 장이 없으면 None(지금 카드 그대로).
+        "item_factory": getattr(order, "shipment_item_factory", None),
+        "item_factory_lines": _item_factory_lines(order),
+        # 별도 시공 — 별도 카드(청록 테두리) · 같이 든 주문 자수 "(우리 9.0 · 별도 7.0)".
+        "separate": bool(sep is not None and sep.separate),
+        "split_units": bool(sep is not None and sep.split_units),
+        "separate_units": (sep.separate_units if sep is not None else 0.0),
+    }
+
+
 def build_shipment_mobile_queue_rows(
     db, rows: list[Any], current_user, *, mobile_v2_active: bool
 ) -> list[dict[str, Any]]:
@@ -257,26 +375,6 @@ def build_shipment_mobile_queue_rows(
             row = build_mobile_queue_order_row(db, order, current_user, batch_ctx=batch_ctx)
             sd = order.structured_data if isinstance(order.structured_data, dict) else {}
             shipment = sd.get("shipment") or {}
-            drawing_managers = [
-                str(value).strip()
-                for value in (shipment.get("drawing_managers") or [])
-                if str(value or "").strip()
-            ]
-            if not drawing_managers and shipment.get("drawing_manager"):
-                drawing_managers = [str(shipment.get("drawing_manager")).strip()]
-            construction_workers = [
-                str(value).strip()
-                for value in (shipment.get("construction_workers") or [])
-                if str(value or "").strip()
-            ]
-            site_extra = []
-            for value in (shipment.get("site_extra") or []):
-                if isinstance(value, dict):
-                    text_value = str(value.get("text") or "").strip()
-                else:
-                    text_value = str(value or "").strip()
-                if text_value:
-                    site_extra.append(text_value)
             row["customer_name"] = row.get("customer_name") or order.customer_name or "-"
             if row["customer_name"] == "-":
                 row["customer_name"] = order.customer_name or "-"
@@ -285,61 +383,11 @@ def build_shipment_mobile_queue_rows(
             row["manager_name"] = row.get("manager_name") if row.get("manager_name") not in (None, "", "-") else (order.manager_name or "-")
             row["orderer_name"] = row.get("orderer_name") or getattr(order, "orderer_name", None)
             row["product_subtitle"] = row.get("product_subtitle") or (getattr(order, "product", None) or "")
-            # D: 패킹 카운터 파생(추가 쿼리 없음 — 이미 로드된 sd.shipment.packing만). 없으면 present=False.
-            _packing = shipment.get("packing")
-            _packing_items = _packing.get("items") if isinstance(_packing, dict) else None
-            _packing_present = isinstance(_packing_items, list) and len(_packing_items) > 0
-            # P6: 출발 보고(상차 완료) 여부 — departed_at 존재 시 카드 라벨을 "출발 보고됨" 배지로 전환.
-            _packing_departed = bool(_packing.get("departed_at")) if isinstance(_packing, dict) else False
             # 별도 시공(설계서 2026-12-03-separate-install-count §8.1 폰 지금 카드) — 라우트가 줄에 붙인 판정만 읽는다.
             # 카드 위 줄 종류 배지는 공용 카드 매크로가 row["separate_badges"] 로 그린다(다른 화면 줄엔 키가 없어 무변경).
             _sep = getattr(order, "shipment_separate", None)
             if _sep is not None and _sep.badges:
                 row["separate_badges"] = [{"k": k, "label": label} for k, label in _sep.badges]
-            row["shipment_meta"] = {
-                "construction_time": shipment.get("construction_time") or (((sd.get("schedule") or {}).get("construction") or {}).get("time")) or "",
-                "drawing_managers": drawing_managers,
-                "construction_workers": construction_workers,
-                "site_extra": site_extra,
-                # 선택 날짜에 출고되는 품목 기준(라우트가 부착한 shipment_visible_items).
-                # 미부착이면 전 품목 합 — PC 그리드/KPI와 같은 규칙.
-                "spec_units": visible_spec_units(order),
-                # 카드 종류 = 그날 줄 종류(본 흐름이 열린 AS 주문의 시공일 카드는 시공 카드).
-                "is_as": row_is_as(order),
-                "as_visit_too": row_as_visit_too(order),
-                "as_content_text": getattr(order, "as_content_text", "") or "",
-                "recommendation_link": getattr(order, "shipment_as_recommendation_link", None),
-                # 모바일 큐·태블릿 그리드 표시용 파생(추가 쿼리 없음 — 이미 로드된 structured_data/scheduled_date만 사용).
-                # primary_date: 대표 시공일(AS 줄은 as_visit 방문일) → 날짜 그룹 헤더 키. schedule_dates
-                # 지연로딩을 피하려 SSOT(sd.schedule.*) + scheduled_date 컬럼만 읽는다(N+1 가드 준수).
-                "primary_date": (
-                    str(((sd.get("schedule") or {}).get("as_visit") or {}).get("date") or "")
-                    if row_is_as(order)
-                    else (_get_order_construction_date(order) or "")
-                ),
-                # sales_delivery(영업택배): structured_data.shipment.sales_delivery is True 계약(field_update.py와 동일).
-                "sales_delivery": shipment.get("sales_delivery") is True,
-                # D: 패킹 진행 파생(패킹 N/M 라벨·배지 SSOT — v2 큐).
-                "packing_present": _packing_present,
-                "packing_total": len(_packing_items) if _packing_present else 0,
-                "packing_checked": (
-                    sum(1 for it in _packing_items if isinstance(it, dict) and it.get("checked"))
-                    if _packing_present
-                    else 0
-                ),
-                # P6: 출발 보고 완료 여부(카드 라벨을 "출발 보고됨"으로 전환).
-                "packing_departed": _packing_departed,
-                # 패킹 공장마다(설계서 2026-11-23 '승인 때 고친 것' 6) — 2공장 장이 섞인 주문만 {text, present, …}, 그 밖 None(지금 카드 그대로).
-                "packing_split": packing_glance(sd),
-                # 협력사 주문 "입금 대기"(설계서 2026-11-03-partner-statement §5.7) — 라우트가 행에 붙인 값(PC 표 · 태블릿과 같은 값).
-                "partner_payment_pending": bool(getattr(order, "partner_payment_pending", False)),
-                # 상차 줄(§4-15) — enrich_shipment_rows 가 붙인 값. 카드 dl 한 줄은 "상차" 칸 + 뒤 글(load_detail).
-                "load_text": getattr(order, "shipment_load_text", None),
-                "load_detail": (getattr(order, "shipment_load_text", None) or "")[len("상차 "):],
-                # 별도 시공 — 별도 카드(청록 테두리) · 같이 든 주문 자수 "(우리 9.0 · 별도 7.0)".
-                "separate": bool(_sep is not None and _sep.separate),
-                "split_units": bool(_sep is not None and _sep.split_units),
-                "separate_units": (_sep.separate_units if _sep is not None else 0.0),
-            }
+            row["shipment_meta"] = _shipment_meta(order, sd, shipment, _sep)
             mobile_queue_rows.append(row)
     return mobile_queue_rows

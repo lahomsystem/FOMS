@@ -645,6 +645,77 @@
   .ship-ph-sheet__foot .ship-ph-btn { min-height: 48px; }
   .ship-ph-btn--open { flex: 1 1 auto; border: 0; background: var(--ph-brand); color: #fff; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; }
 
+  /* --- 시공자 이름판(폰 세부 창 안 [시공자 고르기]) — 문서 끝에 붙는 판을 폰에서는 아래에서 올라오는 시트로.
+     PC · 태블릿 이름판 모양(pc-card-table.css · tablet-day-sheet.css)은 992px 이상에서만 먹어 여기서 같은 모양을 다시 쓴다. --- */
+  .foms-ship-names.is-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1090;
+    max-width: 720px;
+    max-height: calc(80vh / var(--foms-ui-zoom, 1));
+    margin: 0 auto;
+    padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    border-radius: 16px 16px 0 0;
+    background: #fff;
+    box-shadow: 0 -12px 32px rgba(20, 23, 28, .22);
+    color: #14171c;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .foms-ship-names.is-sheet .foms-ship-names__top { display: flex; align-items: flex-start; gap: 8px; }
+  .foms-ship-names.is-sheet .foms-ship-names__head { flex: 1 1 auto; min-width: 0; }
+  .foms-ship-names.is-sheet .foms-ship-names__title { font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; }
+  .foms-ship-names.is-sheet .foms-ship-names__hint { margin: 4px 0 10px; color: #5d6470; font-size: calc(14px * var(--foms-fs, 1)); }
+  .foms-ship-names.is-sheet .foms-ship-names__close {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    font-size: calc(18px * var(--foms-fs, 1));
+  }
+  .foms-ship-names.is-sheet .foms-ship-names__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .foms-ship-names.is-sheet .foms-ship-names__nb {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    min-width: 0;
+    min-height: 56px;
+    padding: 0 10px 0 16px;
+    border: 1px solid #dde1e6;
+    border-radius: 10px;
+    background: #fff;
+    color: inherit;
+    text-align: left;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .foms-ship-names.is-sheet .foms-ship-names__nb::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 6px; background: var(--ship-pc, #e8ebf0); }
+  .foms-ship-names.is-sheet .foms-ship-names__nb.is-on { border: 2px solid #14171c; background: #f7f8fa; }
+  .foms-ship-names.is-sheet .foms-ship-names__nb.is-off { opacity: .4; }
+  .foms-ship-names.is-sheet .foms-ship-names__nb b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: calc(16px * var(--foms-fs, 1)); font-weight: 800; }
+  .foms-ship-names.is-sheet .foms-ship-names__nb small { color: #5d6470; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 600; }
+  .foms-ship-names.is-sheet .foms-ship-names__nb small.is-over { color: #c81e1e; }
+  .foms-ship-names.is-sheet .foms-ship-names__write { display: flex; gap: 8px; margin-top: 10px; }
+  .foms-ship-names.is-sheet .foms-ship-names__write[hidden] { display: none; }
+  .foms-ship-names.is-sheet .foms-ship-names__input { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid #c1c7d0; border-radius: 10px; }
+  .foms-ship-names.is-sheet .foms-ship-names__foot { display: flex; gap: 8px; margin-top: 10px; }
+  .foms-ship-names.is-sheet .foms-ship-names__btn { flex: 1 1 0; min-height: 44px; border: 1px solid #c1c7d0; border-radius: 10px; background: #fff; font-weight: 700; }
+  .foms-ship-names.is-sheet .foms-ship-names__msg { margin-top: 8px; color: #5d6470; font-size: calc(14px * var(--foms-fs, 1)); }
+  .foms-ship-names.is-sheet .foms-ship-names__msg:empty { display: none; }
+  .foms-ship-names.is-sheet.is-busy .foms-ship-names__grid { opacity: .55; pointer-events: none; }
+
+  /* 세부 창 [담당] 줄 시공 — 누르면 이름판 시트. 제품마다 지정하는 주문은 제품 줄마다 단추 */
+  .ship-ph-wk { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; width: 100%; }
+  .ship-ph-wk__row { display: flex; align-items: center; gap: 8px; }
+  .ship-ph-wk__p { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ph-t2); font-size: calc(14px * var(--foms-fs, 1)); font-weight: 600; }
+  .ship-ph-wk__btn { min-height: 44px; padding: 0 14px; border: 1px solid var(--ph-line2); border-radius: 10px; background: #fff; color: var(--ph-brand-d); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; }
+  .ship-ph-wk__btn.is-open { border: 2px solid var(--ph-t1); }
+
   /* 세부 창이 열린 동안 뒤 화면이 같이 밀리지 않게 */
   html.ship-ph-lock,
   html.ship-ph-lock body { overflow: hidden; }

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import datetime
 import itertools
+import uuid
 from pathlib import Path
 
 import pytest
@@ -225,3 +226,65 @@ def test_load_split_cost_is_constant_time_for_plain_rows():
     sd["drawing_current_files"] = None  # 훑으면 깨질 모양이어도
     assert shipment_load_text(sd) is None
     assert datetime.date.fromisoformat(today)
+
+
+# ───────── 제품 줄 공장 칩(시안 2, 사장님 2026-12-07) ─────────
+ITEM_F2 = '<em class="foms-fac foms-fac--2">2공장</em> '
+ITEM_SPLIT = '<em class="foms-fac foms-fac--1">1공장 1장</em><em class="foms-fac foms-fac--2">2공장 1장</em> '
+
+
+def _order_by_item(name: str, *, f2: bool = True) -> int:
+    """제품 셋 — 붙박이장(두 공장으로 갈림) · 화장대(2공장뿐) · 신발장(도면 안 묶임). 시트 id 는 주문마다 다르다."""
+    oid = _order(name, f2=False)
+    o = db_session.get(Order, oid)
+    sd = dict(o.structured_data)
+    code = f"it{oid}"
+    uid = {u: str(uuid.uuid5(uuid.NAMESPACE_URL, f"{code}{u}")) for u in "abc"}  # 품목 uid 는 UUID 모양만 인정한다
+    sd["items"] = [{"uid": uid["a"], "product_name": "붙박이장"}, {"uid": uid["b"], "product_name": "화장대"},
+                   {"uid": uid["c"], "product_name": "신발장"}]
+    sd["drawing_current_files"] = [
+        {"key": f"orders/x/drawing/{code}_{j}.png", "filename": f"{name}-{j}.png", "sheet_id": f"{code}-s{j}",
+         "item_uids": [uid[u]]} for j, u in enumerate("aab")]
+    if f2:
+        sd["drawing_factory"] = {"sheets": {f"{code}-s1": 2, f"{code}-s2": 2}, "files": {}, "at": "2026-12-07T00:00:00+00:00",
+                                 "by_name": "오가람"}
+    o.structured_data = sd
+    db_session.commit()
+    return oid
+
+
+def test_item_chips_in_pc_phone_and_grid(client, monkeypatch):
+    """PC 표 제품 줄 · 하루치 출고표 제품 줄 · 폰 카드 제품 줄 — 도면이 묶인 제품에만 칩, 안 묶인 제품은 이름만."""
+    _login(client, monkeypatch, username="item-fac")
+    oid = _order_by_item("가짜제품칩")
+    html = _fragment(client)
+    assert html.count(ITEM_SPLIT + '<span class="ship-iw-pn">붙박이장</span>') == 1  # PC 표 제품 줄
+    assert html.count(ITEM_F2 + '<span class="ship-iw-pn">화장대</span>') == 1
+    assert '<span class="ship-iw-pn">신발장</span>' in html  # 도면이 안 묶인 제품은 칩 없이 이름만
+    assert f'data-shipment-item-factory>{ITEM_SPLIT}붙박이장</div>' in html  # 폰 카드 제품 줄
+    assert f'data-shipment-item-factory>{ITEM_F2}화장대</div><div data-shipment-item-factory>신발장</div>' in html
+    assert '<td class="foms-tablet-shipgrid__product">붙박이장 외 2</td>' in html  # 접힌 "외 N" 줄은 칩 없이 그대로
+    assert oid and "상차 " in html  # 상차 줄은 그대로
+
+
+def test_item_chips_absent_for_first_factory_only(client, monkeypatch):
+    _login(client, monkeypatch, username="item-fac-none")
+    _order_by_item("가짜제품없음", f2=False)
+    html = _fragment(client)
+    for token in ("foms-fac", "data-shipment-item-factory", "foms-factory-chip.css"):
+        assert token not in html, token
+
+
+def test_item_chips_in_side_sheets(client, monkeypatch):
+    _login(client, monkeypatch, username="item-fac-sheet")
+    monkeypatch.setenv("FOMS_SHIP_PHONE_V2_ENABLED", "true")
+    monkeypatch.setenv("FOMS_SHIP_PHONE_V2_COHORT", "all")
+    oid = _order_by_item("가짜시트제품칩")
+    plain = _order_by_item("가짜시트제품평범", f2=False)
+    tab = client.get(f"/erp/shipment/tablet-sheet/{oid}").get_data(as_text=True)
+    assert ITEM_SPLIT in tab and ITEM_F2 in tab
+    assert "foms-fac" not in client.get(f"/erp/shipment/tablet-sheet/{plain}").get_data(as_text=True)
+    phone = client.get(f"/erp/shipment/tablet-sheet/{oid}?face=phone")
+    assert phone.status_code == 200
+    body = phone.get_data(as_text=True)
+    assert f"data-ship-item-factory>{ITEM_SPLIT}" in body and ITEM_F2 in body

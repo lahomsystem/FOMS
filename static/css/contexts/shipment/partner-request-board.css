@@ -34,6 +34,8 @@
 .prb-chip[draggable="true"] { cursor: grab; }
 .prb-chip:hover { border-color: var(--erp-primary); color: #1d4ed8; }
 .prb-chip.is-saving { opacity: .5; pointer-events: none; }
+/* 2공장 꼬리표 칩(모양은 foms-factory-chip.css) — 이름 뒤 한 칸 띄움만. 글자 크기는 두지 않는다. */
+.prb-chip .foms-fac { margin-left: 4px; }
 .prb-later { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; padding: 4px 10px 10px; font-size: 0.875rem; }
 .prb-later .prb-chip { display: inline-block; }
 

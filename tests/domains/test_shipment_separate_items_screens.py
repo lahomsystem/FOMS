@@ -146,7 +146,7 @@ def test_construction_and_partner_tabs_day_sheet_shape_is_unchanged(app) -> None
     same = build_tablet_day_sheet(orders, SETTINGS["construction_workers"], _d(1),
                                   separate_installers=SETTINGS["separate_installers"])
     assert plain["people"] == same["people"] and all("sep" not in p for p in plain["people"])
-    assert [p["name"] for p in plain["people"]] == ["가짜우리A", "가짜우리B", "가짜부산지사"]
+    assert [p["name"] for p in plain["people"]] == ["가짜부산지사", "가짜우리A", "가짜우리B"]  # 이름판은 가나다순(2026-12-07)
 
 
 def _run_sep_js(expr: str, data: object) -> object:
@@ -251,9 +251,9 @@ def test_new_js_files_stay_small_and_follow_js_rules() -> None:
 def test_entry_chain_loads_new_files_with_pins_in_order() -> None:
     entry = ENTRY_JS.read_text(encoding="utf-8")
     pins = dict(re.findall(r"'/static/js/shipment/([a-z-]+\.js)\?v=(\d{8}[a-z])'", entry))
-    assert pins["tablet-ship-assign-sep.js"] == pins["tablet-ship-assign.js"] == "20261204a"
+    assert pins["tablet-ship-assign-sep.js"] == "20261204a" and pins["tablet-ship-assign.js"] == "20261207a"
     assert pins["pc-ship-sheet.js"] == "20261204a"  # 12-04: 세부 창 켜기 걷어냄(제품별 시공자 §8.4)
     assert "ship-sep-items.js" not in pins
     assert entry.index("tablet-ship-assign-sep.js") < entry.index("tablet-ship-assign.js?")
     scripts = (ROOT / "templates/shipment/partials/dashboard_scripts.html").read_text(encoding="utf-8")
-    assert "shipment-entry.js') }}?v=20261203z" in scripts and "SHIP_JS_V = '20261204a'" in entry
+    assert "shipment-entry.js') }}?v=20261207a" in scripts and "SHIP_JS_V = '20261204a'" in entry

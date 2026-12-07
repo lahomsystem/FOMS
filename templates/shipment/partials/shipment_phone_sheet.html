@@ -38,7 +38,7 @@
       <div><dt>AS 내용</dt><dd class="ship-ph-kv__text">{{ as_content or '적힌 내용이 없어요' }}</dd></div>
       {%- endif %}
       {%- if not is_as %}
-      <div><dt>제품</dt><dd>{{ _p.product or '-' }} · {{ units }}자{% if units_note %} <span class="ship-ph-kv__sub">{{ units_note }}</span>{% endif %}</dd></div>
+      <div><dt>제품</dt><dd>{% if item_factory %}{% for it in items %}<div data-ship-item-factory>{{ item_factory[loop.index0] | factory_item_chips }}{{ ((it.get('product_name') or '')|strip_product_w) or '-' }}</div>{% endfor %}{% else %}{{ _p.product or '-' }}{% endif %} · {{ units }}자{% if units_note %} <span class="ship-ph-kv__sub">{{ units_note }}</span>{% endif %}</dd></div>
       {%- endif %}
       <div><dt>시공시간</dt><dd class="ship-ph-kv__inline">{% if _p.time %}<span class="ship-ph-tm"{% if _p.tone %} data-tone="{{ _p.tone }}"{% endif %}>{{ _p.time }}</span>{% else %}<span class="ship-ph-tm is-none">시간 미정</span>{% endif %}{% if _p.as_visit_too %}<span class="ship-ph-as">AS 방문도</span>{% endif %}</dd></div>
       {%- if _p.site_extra %}
@@ -48,6 +48,19 @@
         <span>영업<b>{% if _p.manager and _p.manager_tel %}<a href="tel:{{ _p.manager_tel }}">{{ _p.manager }}</a>{% else %}{{ _p.manager or '-' }}{% endif %}</b></span>
         <span>도면<b>{{ _p.drawing_managers|join(', ') if _p.drawing_managers else '-' }}</b></span>
         <span>시공<b{% if not _p.workers %} class="is-miss"{% endif %}>{{ _p.workers|join(', ') if _p.workers else '미정' }}</b></span>
+        {%- if phone_assign %}
+        {#- 시공자 고르기 — PC · 태블릿 이름판(tablet-ship-assign.js)을 폰에서는 아래에서 올라오는 시트로. 사람 목록 · 권한은 화면 뿌리(data-ship-people · data-ship-can-assign). 제품이 둘 이상이면 제품마다 단추. -#}
+        {%- set _wk_label = (customer_name ~ ' · 품목 ' ~ (phone_assign.lines|length) ~ '개') if phone_assign.multi else (customer_name ~ ' · ' ~ ((_p.product or '')|strip_product_w)) %}
+        {%- if phone_assign.multi %}
+        <div class="ship-ph-wk" data-items='{{ phone_assign.json|tojson }}' data-order-id="{{ order.id }}" data-version="{{ order.mutation_version if order.mutation_version is not none else '' }}" data-iw-no="" data-iw-label="{{ _wk_label }}">
+          {%- for ln in phone_assign.lines %}
+          <div class="ship-ph-wk__row"><span class="ship-ph-wk__p">{{ ln.name }}</span><button type="button" class="ship-ph-wk__btn" data-ship-worker-cell data-item-index="{{ loop.index0 }}" data-workers='{{ ln.names|tojson }}' data-units="{{ '%.1f'|format(ln.units) }}" data-is-as="0" aria-label="{{ ln.name }} 시공자 고르기">{{ ln.names|join(', ') if ln.names else '시공자 고르기' }}</button></div>
+          {%- endfor %}
+        </div>
+        {%- else %}
+        <div class="ship-ph-wk"><button type="button" class="ship-ph-wk__btn" data-ship-worker-cell data-order-id="{{ order.id }}" data-version="{{ order.mutation_version if order.mutation_version is not none else '' }}" data-units="{{ units }}" data-is-as="{{ '1' if is_as else '0' }}" data-no="" data-label="{{ _wk_label }}" data-workers='{{ _p.workers|tojson }}'{% if phone_assign.single_ref %} data-item-ref="{{ phone_assign.single_ref }}"{% endif %} aria-label="시공자 고르기">{{ '시공자 바꾸기' if _p.workers else '시공자 고르기' }}</button></div>
+        {%- endif %}
+        {%- endif %}
       </dd></div>
     </dl>
     {%- if ready_view %}

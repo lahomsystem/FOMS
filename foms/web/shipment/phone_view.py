@@ -78,7 +78,21 @@ def _day_part(rows: list, *, worker_settings: list, settings: dict, day: Optiona
     """하루 출고표 몫 — 라우트가 칸을 붙인 줄로 하루치 출고표 묶음을 만들어 화면 묶음으로 편다(쿼리 0)."""
     sheet = build_tablet_day_sheet(rows, worker_settings, day, as_technicians=settings.get('as_technicians'),
                                    separate=True)
-    return day_view(sheet)
+    part = day_view(sheet)
+    part['people'] = sheet['people']  # 폰 세부 창 이름판([시공자 고르기])이 읽는다 — 하루치 출고표와 같은 값(쿼리 0)
+    return part
+
+
+def _settings_people(worker_settings: list) -> list[dict[str, Any]]:
+    """하루 출고표가 아닌 화면('내 주문' · 검색)의 이름판 사람 목록 — 설정 시공자를 건수 없이 싣는다(이미 읽은 값, 쿼리 0)."""
+    out = []
+    for i, w in enumerate(worker_settings or []):
+        name = str((w or {}).get('name') or '').strip()
+        if name:
+            cap = (w or {}).get('capacity')
+            out.append({'name': name, 'count': 0, 'units': 0, 'capacity': float(cap) if cap is not None else None,
+                        'over': False, 'off': False, 'color_index': i % 10 + 1, 'in_settings': True})
+    return out
 
 
 def build_ship_phone(*, rows: list, search_q: str, selected_date: str, date_range: Optional[tuple[str, str]],
@@ -86,7 +100,7 @@ def build_ship_phone(*, rows: list, search_q: str, selected_date: str, date_rang
                      search: Optional[Callable[[], list[tuple]]] = None,
                      preload: Optional[Callable[[list], None]] = None, mine_user: Any = None,
                      scope: Optional[PhoneScope] = None, pending: Iterable[tuple] = ()) -> dict[str, Any]:
-    """폰 출고 화면 자료 — ``{mode, day, days, capped, label, range, packing_split, tabs, view, keep, mine}``.
+    """폰 출고 화면 자료 — ``{mode, day, days, capped, label, range, packing_split, people, tabs, view, keep, mine}``.
 
     Args:
         rows: 라우트가 고른 그날(기간) 줄 — 그날 품목 · 줄 종류 · 별도 판정 · 준비 배지가 붙은 것.
@@ -110,7 +124,8 @@ def build_ship_phone(*, rows: list, search_q: str, selected_date: str, date_rang
     scope = scope or PhoneScope(view=VIEW_ALL, tabs=False, mine_only=mine_user is not None)
     out: dict[str, Any] = {'mode': 'day', 'day': None, 'days': [], 'capped': False, 'tabs': scope.tabs,
                            'view': scope.view, 'keep': dict(scope.keep), 'mine': None,
-                           'label': day_label(selected_date, today), 'range': date_range, 'packing_split': False}
+                           'label': day_label(selected_date, today), 'range': date_range, 'packing_split': False,
+                           'people': _settings_people(worker_settings)}
     if search_q and search and preload is not None:
         pairs = search()
         out['capped'] = len(pairs) >= SEARCH_LIMIT
@@ -129,6 +144,7 @@ def build_ship_phone(*, rows: list, search_q: str, selected_date: str, date_rang
         return out
     out['day'] = _day_part(rows, worker_settings=worker_settings, settings=settings,
                            day=None if date_range else selected_date)
+    out['people'] = out['day']['people']
     out['packing_split'] = _packing_split_any(rows)
     return out
 
