@@ -73,7 +73,7 @@ def cohort(monkeypatch):
 
 def _pr(html: str, oid: int) -> str:
     row = html.split(f'data-foms-home-dayrow="{oid}"', 1)[1].split('<span class="fpc-steps', 1)[0]
-    return re.sub(r"</?span[^>]*>", "", row.split('<span class="fpc-pr">', 1)[1])
+    return re.sub(r"</?span[^>]*>", "", row.split('<span class="fpc-pr', 1)[1].split(">", 1)[1])
 
 
 def test_pc_home_shows_chips_per_product_and_tablet_is_unchanged(client, cohort):
@@ -90,6 +90,15 @@ def test_pc_home_shows_chips_per_product_and_tablet_is_unchanged(client, cohort)
     assert text.rstrip().endswith("아일랜드")  # 연결 없는 제품은 칩 없음
     only1 = _pr(html, plain.id)  # 켜진 화면의 한 공장 주문: 모든 제품에 [1공장]
     assert only1.count(F1) == 3 and F2 not in only1
+    # 칩 줄은 셋째 줄까지 보인다(칩 뒤 크기 · 색상 글이 둘째 줄에서 잘리던 것 — 2026-12-07)
+    assert f'data-foms-home-dayrow="{seed.id}"' in html and '<span class="fpc-pr is-fac">' in html
     set_cookies(client, TABLET)
     tablet = client.get("/erp/production/home").get_data(as_text=True)
     assert "fpc-pr" not in tablet
+
+
+def test_chip_row_clamps_at_three_lines_others_stay_two():
+    from pathlib import Path
+    css = (Path(__file__).resolve().parents[2] / "static/css/contexts/production/pc.css").read_text(encoding="utf-8")
+    assert re.search(r"\.fpc-pr \{[^}]*-webkit-line-clamp: 2;", css)
+    assert re.search(r"\.fpc-pr\.is-fac \{[^}]*-webkit-line-clamp: 3; line-clamp: 3;", css)
