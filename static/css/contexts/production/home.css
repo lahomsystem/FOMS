@@ -646,8 +646,8 @@
    도면 칸 글. AS 내용은 길 수 있어 칸 안에서 세 줄까지만 보이고(전체 글은 title) 칸 폭은 그대로. */
 .fph-dr__pr em.fph-as, .fph-qr__who em.fph-as, .foms-prod-home__pr em.fph-as { padding: 0 6px; border-radius: 5px; background: #7c3aed; color: #fff; font-style: normal; font-weight: 800; white-space: nowrap; }
 .fph-dr__dw.is-as { white-space: normal; line-height: 1.2; text-align: left; justify-self: end; max-width: 100%; }
-.fph-as-tx { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; word-break: keep-all; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; color: #6d28d9; }
-.foms-prod-home__dw.is-as b.fph-as-tx { font-size: calc(14px * var(--foms-fs, 1)); text-align: right; color: #6d28d9; }
+.fph-as-tx { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; word-break: keep-all; padding: 4px 8px; border-radius: 6px; background: #7c3aed; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.3; color: #fff; }
+.foms-prod-home__dw.is-as b.fph-as-tx { font-size: calc(15px * var(--foms-fs, 1)); text-align: left; color: #fff; }
 /* 바뀐 글 뒤 [그 외 n건](사장님 2026-12-01 "누르면 바뀐 것이 펼쳐지게" — home_date_macros.fph_more_btn): 바뀐 글 그대로(크기 · 굵기 · 빨강)에
    밑줄만 — 상자 · 칩 · 그림 없음. 단추 상자는 글 크기 그대로(여백 0)이고 누름 칸만 보이지 않는 ::after 로 넓힌다 — 단추에 여백을 주면
    누를 때(포커스) 품목 줄(두 줄로 자르는 overflow: hidden 칸)이 단추 쪽으로 굴러 첫 줄 위가 잘렸다(1280 태블릿 · 390 폰 실측). PC 줄은 이름 링크
