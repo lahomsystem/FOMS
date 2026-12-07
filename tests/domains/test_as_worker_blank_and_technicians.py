@@ -76,7 +76,7 @@ def test_day_sheet_people_mark_as_technicians() -> None:
         as_technicians=["가짜AS기사", "가짜시공자", "가짜떠돌이", " "],
     )
     people = {p["name"]: p for p in sheet["people"]}
-    assert list(people) == ["가짜시공자", "가짜떠돌이", "가짜AS기사"]
+    assert list(people) == ["가짜떠돌이", "가짜시공자", "가짜AS기사"]  # 우리 시공자 가나다순 → AS 기사(2026-12-07)
     # 시공자 설정에도 있는 이름은 시공자다(자수 · 쉬는 날이 붙는다) — AS 기사 표식 없음.
     assert "as_tech" not in people["가짜시공자"] and people["가짜시공자"]["in_settings"] is True
     assert people["가짜떠돌이"]["as_tech"] is True
