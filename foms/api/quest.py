@@ -353,6 +353,170 @@ def _transition_error_response(exc):
     return jsonify({"success": False, "code": code, "message": str(exc)}), status
 
 
+def _advance_after_approve(db, order, user_id, payload, idempotency_header, reason, now, drawing_gate_waived):
+    """quest 완료에 따른 단계 전이를 정본 서비스에 맡긴다. 전이 결과(없으면 None)를 돌려준다."""
+    return advance_stage_on_quest_completion(
+        db,
+        order_id=order.id,
+        actor_user_id=user_id,
+        scope_hash=_scope_hash(_QUEST_APPROVE_COMMAND, order.id),
+        request_hash=_request_hash(payload),
+        idempotency_key=_idempotency_key(payload, idempotency_header),
+        reason=reason,
+        source_screen='erp_dashboard',
+        now=now,
+        drawing_gate_waived=drawing_gate_waived,
+    )
+
+
+def _record_assignee_approval(db, order, current_quest, user_id, username, now, current_stage_code,
+                              current_stage_name, current_stage_norm, emergency_override, override_reason):
+    """담당자 승인 기록을 quest 에 쓰고 승인 이벤트를 더한다. ``(is_complete, missing_teams)`` 를 돌려준다."""
+    domain = None
+    if current_stage_code in ('MEASURE', 'CONFIRM'):
+        domain = 'SALES_DOMAIN'
+    elif current_stage_code == 'DRAWING':
+        domain = 'DRAWING_DOMAIN'
+
+    if "assignee_approval" not in current_quest:
+        current_quest["assignee_approval"] = {}
+
+    current_quest["assignee_approval"] = {
+        "approved": True,
+        "approved_by": user_id,
+        "approved_by_name": username,
+        "approved_at": now.isoformat(),
+    }
+    current_quest["updated_at"] = now.isoformat()
+    if current_quest.get("status") == "OPEN":
+        current_quest["status"] = "IN_PROGRESS"
+
+    is_complete = True
+    missing_teams = []
+
+    quest_event_payload = {
+        'domain': domain or f'{current_stage_code}_DOMAIN',
+        'action': 'QUEST_ASSIGNEE_APPROVED',
+        'target': 'quest.assignee_approval',
+        'stage': current_stage_norm,
+        'before': 'not_approved',
+        'after': 'approved',
+        'change_method': 'API',
+        'source_screen': 'erp_dashboard',
+        'reason': f'{current_stage_name} 담당자 승인 완료',
+        'is_override': emergency_override,
+        'override_reason': override_reason if emergency_override else None,
+    }
+    quest_approval_event = OrderEvent(
+        order_id=order.id,
+        event_type='QUEST_APPROVAL_CHANGED',
+        payload=quest_event_payload,
+        created_by_user_id=user_id
+    )
+    db.add(quest_approval_event)
+    return is_complete, missing_teams
+
+
+def _record_team_approval(db, order, sd, user, user_id, username, now, current_quest, effective_team,
+                          current_stage_code, current_stage_name, current_stage_norm,
+                          emergency_override, override_reason):
+    """팀 승인 기록을 quest 에 쓰고 승인 이벤트를 더한다. ``(is_complete, missing_teams)`` 를 돌려준다."""
+    if not current_quest.get("team_approvals"):
+        current_quest["team_approvals"] = {}
+
+    current_quest["team_approvals"][effective_team] = {
+        "approved": True,
+        "approved_by": user_id,
+        "approved_by_name": username,
+        "approved_at": now.isoformat(),
+        # 슬롯 키는 필수 팀이라 실제로 누른 팀이 지워진다 — 정규화 전 원문을 남긴다.
+        "by_team": (user.team or "").strip().upper(),
+    }
+    current_quest["updated_at"] = now.isoformat()
+    if current_quest.get("status") == "OPEN":
+        current_quest["status"] = "IN_PROGRESS"
+
+    is_complete, missing_teams = check_quest_approvals_complete(sd, current_stage_name)
+
+    quest_event_payload = {
+        'domain': f'{current_stage_code}_DOMAIN',
+        'action': 'QUEST_APPROVAL_CHANGED',
+        'target': f'quest.team_approvals.{effective_team}',
+        'team': effective_team,
+        'stage': current_stage_norm,
+        'before': 'not_approved',
+        'after': 'approved',
+        'change_method': 'API',
+        'source_screen': 'erp_dashboard',
+        'reason': f'{effective_team} 팀 승인 완료',
+        'is_override': emergency_override,
+        'override_reason': override_reason if emergency_override else None,
+    }
+    quest_approval_event = OrderEvent(
+        order_id=order.id,
+        event_type='QUEST_APPROVAL_CHANGED',
+        payload=quest_event_payload,
+        created_by_user_id=user_id
+    )
+    db.add(quest_approval_event)
+    return is_complete, missing_teams
+
+
+def _complete_quest_record(sd, quest_index, current_quest, is_complete, current_stage_norm, username, now):
+    """승인이 끝났으면 quest 를 COMPLETED 로 마킹하고, 고객컨펌이면 blueprint 에 고객 컨펌 사실을 남긴다."""
+    sd["quests"][quest_index] = current_quest
+
+    # 승인 완료 시 quest 를 COMPLETED 로 마킹한다(승인 bookkeeping).
+    if is_complete:
+        current_quest["status"] = "COMPLETED"
+        current_quest["completed_at"] = now.isoformat()
+        sd["quests"][quest_index] = current_quest
+
+    # 고객컨펌 최종 승인 = 고객 컨펌 완료 사실. quest 종결과 같은 tx 로 blueprint 에 남긴다
+    # (도면 revision 감사가 ``blueprint.customer_confirmed`` 를 고객확인 축으로 읽는다).
+    if is_complete and current_stage_norm == 'CONFIRM':
+        blueprint = sd.get("blueprint")
+        if not isinstance(blueprint, dict):
+            blueprint = {}
+        blueprint["customer_confirmed"] = True
+        blueprint["confirmed_at"] = now.isoformat()
+        blueprint["confirmed_by"] = username
+        sd["blueprint"] = blueprint
+
+
+def _mark_measure_done_after_approve(db, order, user_id, auto_transitioned, current_stage_code):
+    """실측→도면 전이가 실제로 일어났으면 실측완료 표시를 켠다. 원장 묶음 번호(없으면 None)를 돌려준다."""
+    checklist_change_set = None
+    if (
+        auto_transitioned
+        and current_stage_code == "MEASURE"
+        and _has_measurement_checklist(order)
+    ):
+        checklist_change_set = str(uuid.uuid4())
+        if not mark_checklist_flag(
+            db, order, _MEASURE_DONE_FIELD, True,
+            actor_user_id=user_id,
+            change_set_id=checklist_change_set,
+        ):
+            # 이미 켜져 있었다 — 원장 행이 없으므로 감사 헤더도 남기지 않는다.
+            checklist_change_set = None
+    return checklist_change_set
+
+
+def _approved_next_stage_name(order, current_stage_name, transition_result, cs_completed):
+    """승인 답에 실을 다음 단계 이름을 돌려준다(없으면 None)."""
+    next_stage_for_response = None
+    CODE_TO_STAGE_NAME = {v: k for k, v in STAGE_NAME_TO_CODE.items()}
+    if transition_result is not None or cs_completed:
+        # 전이가 실제로 일어났으면 엔진이 쓴 현재 stage 가 정답(추정값 금지).
+        next_stage_code = order.erp_stage_code
+    else:
+        next_stage_code = get_next_stage_for_completed_quest(current_stage_name)
+    if next_stage_code:
+        next_stage_for_response = CODE_TO_STAGE_NAME.get(next_stage_code, next_stage_code)
+    return next_stage_for_response
+
+
 @quest_bp.route('/orders/<int:order_id>/quest/approve', methods=['POST'])
 @login_required
 @role_required(['ADMIN', 'MANAGER', 'STAFF'])
@@ -531,17 +695,9 @@ def approve_quest_from_payload(order_id, payload, user_id, username, *, idempote
             _audit_quest(order, 'QUEST_APPROVED', user_id, note='재전이',
                          extra={'team': team, 'retransition': True})
             try:
-                transition_result = advance_stage_on_quest_completion(
-                    db,
-                    order_id=order.id,
-                    actor_user_id=user_id,
-                    scope_hash=_scope_hash(_QUEST_APPROVE_COMMAND, order.id),
-                    request_hash=_request_hash(payload),
-                    idempotency_key=_idempotency_key(payload, idempotency_header),
-                    reason=f'{current_stage_name} 재전이(완료 quest, 강제 단계 변경 뒤)',
-                    source_screen='erp_dashboard',
-                    now=now,
-                    drawing_gate_waived=drawing_gate_waived,
+                transition_result = _advance_after_approve(
+                    db, order, user_id, payload, idempotency_header,
+                    f'{current_stage_name} 재전이(완료 quest, 강제 단계 변경 뒤)', now, drawing_gate_waived,
                 )
             except (TransitionError, RevisionError) as exc:
                 db.rollback()
@@ -584,110 +740,21 @@ def approve_quest_from_payload(order_id, payload, user_id, username, *, idempote
         approval_mode = current_quest.get("approval_mode", "team")
 
         if approval_mode == "assignee":
-            domain = None
-            if current_stage_code in ('MEASURE', 'CONFIRM'):
-                domain = 'SALES_DOMAIN'
-            elif current_stage_code == 'DRAWING':
-                domain = 'DRAWING_DOMAIN'
-
-            if "assignee_approval" not in current_quest:
-                current_quest["assignee_approval"] = {}
-
-            current_quest["assignee_approval"] = {
-                "approved": True,
-                "approved_by": user_id,
-                "approved_by_name": username,
-                "approved_at": now.isoformat(),
-            }
-            current_quest["updated_at"] = now.isoformat()
-            if current_quest.get("status") == "OPEN":
-                current_quest["status"] = "IN_PROGRESS"
-
-            is_complete = True
-            missing_teams = []
-
-            quest_event_payload = {
-                'domain': domain or f'{current_stage_code}_DOMAIN',
-                'action': 'QUEST_ASSIGNEE_APPROVED',
-                'target': 'quest.assignee_approval',
-                'stage': current_stage_norm,
-                'before': 'not_approved',
-                'after': 'approved',
-                'change_method': 'API',
-                'source_screen': 'erp_dashboard',
-                'reason': f'{current_stage_name} 담당자 승인 완료',
-                'is_override': emergency_override,
-                'override_reason': override_reason if emergency_override else None,
-            }
-            quest_approval_event = OrderEvent(
-                order_id=order.id,
-                event_type='QUEST_APPROVAL_CHANGED',
-                payload=quest_event_payload,
-                created_by_user_id=user_id
-            )
-            db.add(quest_approval_event)
+            is_complete, missing_teams = _record_assignee_approval(
+                db, order, current_quest, user_id, username, now, current_stage_code,
+                current_stage_name, current_stage_norm, emergency_override, override_reason)
 
         else:
             if not effective_team:
                 return jsonify({'success': False, 'message': '팀이 지정되지 않았습니다.'}), 400
 
-            if not current_quest.get("team_approvals"):
-                current_quest["team_approvals"] = {}
+            is_complete, missing_teams = _record_team_approval(
+                db, order, sd, user, user_id, username, now, current_quest, effective_team,
+                current_stage_code, current_stage_name, current_stage_norm,
+                emergency_override, override_reason)
 
-            current_quest["team_approvals"][effective_team] = {
-                "approved": True,
-                "approved_by": user_id,
-                "approved_by_name": username,
-                "approved_at": now.isoformat(),
-                # 슬롯 키는 필수 팀이라 실제로 누른 팀이 지워진다 — 정규화 전 원문을 남긴다.
-                "by_team": (user.team or "").strip().upper(),
-            }
-            current_quest["updated_at"] = now.isoformat()
-            if current_quest.get("status") == "OPEN":
-                current_quest["status"] = "IN_PROGRESS"
-
-            is_complete, missing_teams = check_quest_approvals_complete(sd, current_stage_name)
-
-            quest_event_payload = {
-                'domain': f'{current_stage_code}_DOMAIN',
-                'action': 'QUEST_APPROVAL_CHANGED',
-                'target': f'quest.team_approvals.{effective_team}',
-                'team': effective_team,
-                'stage': current_stage_norm,
-                'before': 'not_approved',
-                'after': 'approved',
-                'change_method': 'API',
-                'source_screen': 'erp_dashboard',
-                'reason': f'{effective_team} 팀 승인 완료',
-                'is_override': emergency_override,
-                'override_reason': override_reason if emergency_override else None,
-            }
-            quest_approval_event = OrderEvent(
-                order_id=order.id,
-                event_type='QUEST_APPROVAL_CHANGED',
-                payload=quest_event_payload,
-                created_by_user_id=user_id
-            )
-            db.add(quest_approval_event)
-
-        sd["quests"][quest_index] = current_quest
-
-        # 승인 완료 시 quest 를 COMPLETED 로 마킹한다(승인 bookkeeping).
-        if is_complete:
-            current_quest["status"] = "COMPLETED"
-            current_quest["completed_at"] = now.isoformat()
-            sd["quests"][quest_index] = current_quest
-
-        # 고객컨펌 최종 승인 = 고객 컨펌 완료 사실. quest 종결과 같은 tx 로 blueprint 에 남긴다
-        # (도면 revision 감사가 ``blueprint.customer_confirmed`` 를 고객확인 축으로 읽는다).
-        if is_complete and current_stage_norm == 'CONFIRM':
-            blueprint = sd.get("blueprint")
-            if not isinstance(blueprint, dict):
-                blueprint = {}
-            blueprint["customer_confirmed"] = True
-            blueprint["confirmed_at"] = now.isoformat()
-            blueprint["confirmed_by"] = username
-            sd["blueprint"] = blueprint
+        _complete_quest_record(
+            sd, quest_index, current_quest, is_complete, current_stage_norm, username, now)
 
         order.structured_data = sd
         flag_modified(order, "structured_data")
@@ -704,17 +771,9 @@ def approve_quest_from_payload(order_id, payload, user_id, username, *, idempote
         transition_result = None
         if is_complete:
             try:
-                transition_result = advance_stage_on_quest_completion(
-                    db,
-                    order_id=order.id,
-                    actor_user_id=user_id,
-                    scope_hash=_scope_hash(_QUEST_APPROVE_COMMAND, order.id),
-                    request_hash=_request_hash(payload),
-                    idempotency_key=_idempotency_key(payload, idempotency_header),
-                    reason=f'{current_stage_name} 최종 승인',
-                    source_screen='erp_dashboard',
-                    now=now,
-                    drawing_gate_waived=drawing_gate_waived,
+                transition_result = _advance_after_approve(
+                    db, order, user_id, payload, idempotency_header,
+                    f'{current_stage_name} 최종 승인', now, drawing_gate_waived,
                 )
             except (TransitionError, RevisionError) as exc:
                 db.rollback()
@@ -741,20 +800,8 @@ def approve_quest_from_payload(order_id, payload, user_id, username, *, idempote
         # 체크박스 경로와 **같은 공용 writer** 를 써서 원장 path·OrderEvent 타입이 갈라지지
         # 않게 한다(감사 화면이 한 축으로 읽는다). replay 는 side effect 가 없어야 하므로
         # auto_transitioned(=전이 발생, replay 아님)만 통과시킨다.
-        checklist_change_set = None
-        if (
-            auto_transitioned
-            and current_stage_code == "MEASURE"
-            and _has_measurement_checklist(order)
-        ):
-            checklist_change_set = str(uuid.uuid4())
-            if not mark_checklist_flag(
-                db, order, _MEASURE_DONE_FIELD, True,
-                actor_user_id=user_id,
-                change_set_id=checklist_change_set,
-            ):
-                # 이미 켜져 있었다 — 원장 행이 없으므로 감사 헤더도 남기지 않는다.
-                checklist_change_set = None
+        checklist_change_set = _mark_measure_done_after_approve(
+            db, order, user_id, auto_transitioned, current_stage_code)
 
         db.commit()
         # P1-2: 승인 기록(quests·blueprint.customer_confirmed)은 7 family 캐시 DTO 에 없다 —
@@ -785,14 +832,8 @@ def approve_quest_from_payload(order_id, payload, user_id, username, *, idempote
 
         next_stage_for_response = None
         if is_complete:
-            CODE_TO_STAGE_NAME = {v: k for k, v in STAGE_NAME_TO_CODE.items()}
-            if transition_result is not None or cs_completed:
-                # 전이가 실제로 일어났으면 엔진이 쓴 현재 stage 가 정답(추정값 금지).
-                next_stage_code = order.erp_stage_code
-            else:
-                next_stage_code = get_next_stage_for_completed_quest(current_stage_name)
-            if next_stage_code:
-                next_stage_for_response = CODE_TO_STAGE_NAME.get(next_stage_code, next_stage_code)
+            next_stage_for_response = _approved_next_stage_name(
+                order, current_stage_name, transition_result, cs_completed)
 
         return jsonify({
             'success': True,
