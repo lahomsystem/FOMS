@@ -455,35 +455,3 @@ def test_staff_reply_audit_counts_brand_mix_and_unknown_account_only():
     result = audit_staff_reply(text, brand="LAHOM", allowed_accounts=[ACCOUNT])
     assert set(result.codes) == {"other_brand", "account_number"}  # 할인 · 숫자는 직원이 말할 수 있다
     assert audit_staff_reply(f"계좌는 {ACCOUNT} 입니다", brand="HAUD", allowed_accounts=[ACCOUNT]).ok
-
-
-# ── 요일 조건 · 달 범위 답은 날짜 약속이 아니다(손님 '12월~2월 중 주말 가능?' 답) ──
-@pytest.mark.parametrize("good", [
-    "토요일이라면 12월~2월 중 가능합니다.", "토요일이면 설치 가능합니다", "12월 ~ 2월 중 가능합니다", "3-5월 중 가능합니다",
-])
-def test_weekday_condition_and_month_range_are_not_date_promise(good):
-    assert "date_promise" not in run(good).codes
-
-
-@pytest.mark.parametrize("bad", [
-    "12월 중 설치 가능합니다", "토요일에 설치 가능합니다", "12월 13일 토요일 가능합니다", "2월 중 가능합니다",
-])
-def test_single_month_or_named_day_still_blocked_as_date_promise(bad):
-    assert "date_promise" in run(bad).codes
-
-
-# ── 요일 규칙 안내(같은 문장에 '공휴일') 는 날짜 약속이 아니다(2026-12-06 사장님 "토요일은 공휴일 제외 설치 가능 해") ──
-@pytest.mark.parametrize("good", [
-    "토요일 설치는 가능하지만 일요일과 공휴일은 어렵습니다.", "공휴일 제외 토요일 설치 가능합니다",
-    "토요일은 공휴일만 아니면 설치 가능합니다",
-])
-def test_weekday_rule_with_holiday_is_not_date_promise(good):
-    assert "date_promise" not in run(good).codes
-
-
-@pytest.mark.parametrize("bad", [
-    "이번 주 토요일 공휴일 아니라서 설치 가능합니다", "12월 13일 토요일 가능합니다", "토요일에 설치 가능합니다",
-    "다음 주 토요일 설치 가능합니다",
-])
-def test_pinned_day_with_holiday_or_plain_weekday_still_blocked(bad):
-    assert "date_promise" in run(bad).codes

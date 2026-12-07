@@ -102,7 +102,9 @@ _NEGATED_AFTER = re.compile(
 #: 주말에도 · 토요일 오전에도 · 토요일이면 · 토요일이라면')은 날짜 확답이 아니다(D19 '토 가능' · R6-20). '1/2 가격' 은 분수다.
 #: 2026-12-06 사장님 "토요일은 공휴일 제외 설치 가능 해": 같은 문장에 '공휴일' 이 든 요일 말은 규칙 안내라 세지 않는다(앞에 이번 주 · 다음 주 ·
 #: N일 같은 특정 날 말이 붙으면 그대로 센다, 숫자 날짜는 무관).
+#: 2026-12-06 사장님 두 번째 답 "둘 다 고치기": '일요일과 공휴일은 어렵습니다' 안내 바로 다음 문장의 '토요일 가능' 도 약속이 아니다(그 문장도 날을 정하는 말이 붙으면 센다).
 #: '12월~2월 중 · 3-5월 중' 처럼 ~ · - 로 이어진 달 범위의 뒤쪽 달도 날 말이 아니다(요일 조건 + 여러 달 답). 한 달만 짚은 '12월 중' 은 그대로 막는다.
+#: 문장 부호 뒤 요일도 센다(범위 · 나열 기호 ~ - – · / ( 와 '월, 수, 토요일' 쉼표 나열 뒤만 뺀다, 12-07).
 _DAY_WORD = re.compile(
     r"(?<![\d.])\d{4}\s?[-./]\s?(?P<m4>\d{1,2})\s?[-./]\s?(?P<d4>\d{1,2})(?!\d)"
     r"|(?<!\d)(?:\d{4}\s?년\s?)?(?P<m>\d{1,2})\s?월\s?(?P<d>\d{1,2})\s?일"
@@ -111,7 +113,8 @@ _DAY_WORD = re.compile(
     r"|(?:이틀|사흘|나흘|일주일|한\s?주|보름)\s?(?:뒤|후|안|내)|(?<![\d~\-])(?<![~\-]\s)\d{1,2}\s?월\s?(?:초|초순|중순|하순|말)?\s?(?:에|중|쯤|경)"
     r"|오늘|금일|당일|내일|명일|모레|글피|다음\s?날|익일|이번\s?주|금주|다음\s?주|차주|이번\s?달|이달|금월|다음\s?달|월말|월초|연내"
     r"|올해\s?안|(?:주말|주중)\s?에(?!는|도)"
-    r"|(?<![^\w\s])(?<![^\w\s]\s)(?<!매주)(?<!매주\s)[월화수목금토일]요일"
+    r"|(?<![~\-–·/(])(?<![~\-–·/(]\s)(?<![월화수목금토일],)(?<![월화수목금토일],\s)(?<!요일,)(?<!요일,\s)"
+    r"(?<!매주)(?<!매주\s)[월화수목금토일]요일"
     r"(?!\s?(?:도|은|는|엔|이라면|이면|라면|이나|나|만|및|과|와|부터|까지|마다|에도|에는|[^\w\s]|(?:오전|오후|아침|점심|저녁)\s?(?:에도|에는|도|은|는)))"
 )
 #: 날짜 확답 말(시범: 확정 · 가능합니다 · 가능해요 · 방문드리 · 시공해 드리 · 설치해 드리) + 가능하십니다 · 예정 · 잡아 드리 · 뵙겠 ·
@@ -269,15 +272,32 @@ _SENT_BREAK = re.compile(r"[.!?\n]")
 
 
 def _holiday_rule_day(body: str, m: re.Match[str]) -> bool:
-    """요일 말이 '공휴일' 과 같은 문장에 있고 앞에 특정 날 말이 없으면 요일 규칙 안내다(2026-12-06 '토요일은 공휴일 제외 설치 가능')."""
+    """요일 말이 '공휴일' 과 같은 문장에 있거나, 바로 앞 문장(빈 문장은 건너뜀)이 '공휴일' 과 요일 말이 함께 든 규칙 안내이고
+    앞에 특정 날 말이 없으면 요일 규칙 안내다(2026-12-06 '토요일은 공휴일 제외 설치 가능' · 두 번째 답 '바로 뒤 문장까지')."""
     if not _WEEKDAY_WORD.match(m.group(0)):
         return False
     start = max((b.end() for b in _SENT_BREAK.finditer(body, 0, m.start())), default=0)
     nxt = _SENT_BREAK.search(body, m.end())
     sentence = body[start:nxt.start() if nxt else len(body)]
-    if "공휴일" not in sentence:
+    if "공휴일" not in sentence and not _prev_sentence_is_holiday_rule(body, start):
         return False
     return not _PINNED_BEFORE.search(body[start:m.start()])
+
+
+def _prev_sentence_is_holiday_rule(body: str, start: int) -> bool:
+    """``start`` 앞의 가장 가까운 비어 있지 않은 문장에 '공휴일' 과 요일 말이 함께 들었는가."""
+    end = start
+    while end > 0:
+        breaks = list(_SENT_BREAK.finditer(body, 0, end))
+        if not breaks:
+            prev = body[:end]
+            end = 0
+        else:
+            prev = body[breaks[-1].end():end]
+            end = breaks[-1].start()
+        if prev.strip():
+            return "공휴일" in prev and bool(_WEEKDAY_WORD.search(prev))
+    return False
 
 
 def _date_promise_count(body: str, confirmed: Confirmed, ruled: Confirmed = frozenset(),
