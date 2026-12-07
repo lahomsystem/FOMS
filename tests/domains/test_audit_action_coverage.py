@@ -27,6 +27,7 @@ from models import Order, OrderAttachment, SecurityLog, User
 from tests.support.quest_seed import confirm_quest_completed
 from tests.support.confirm_seed import drawing_for_stage
 from tests.support.production_steps_seed import mark_order_inspected
+from tests.support.order_queries import security_logs as _logs
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 _counter = itertools.count(1)
@@ -62,16 +63,6 @@ def _make_order(*, stage: str = "RECEIVED", customer_name: str = "홍길동",
     db_session.add(order)
     db_session.commit()
     return order
-
-
-def _logs(action: str, order_id: int) -> list[SecurityLog]:
-    db_session.expire_all()
-    return (
-        db_session.query(SecurityLog)
-        .filter(SecurityLog.action == action, SecurityLog.target_id == order_id)
-        .order_by(SecurityLog.id.asc())
-        .all()
-    )
 
 
 def _only_log(action: str, order_id: int) -> SecurityLog:
@@ -329,6 +320,18 @@ _WIRED_PATHS = (
 )
 
 
+#: 시공 · 생산 · AS API 가 같이 쓰는 감사 줄 내용 만들기 — 문장 SSOT · target_type 은 이쪽에 있다.
+_SHARED_AUDIT_BUILDER = "foms/services/orders/order_action_audit.py"
+
+
+def _wired_source(path: str) -> str:
+    """배선 파일 원문. 감사 줄 내용을 공용 조각에서 만드는 파일이면 그 조각 원문을 이어 붙인다."""
+    source = (_REPO_ROOT / path).read_text(encoding="utf-8")
+    if "order_action_audit import" in source:
+        source += (_REPO_ROOT / _SHARED_AUDIT_BUILDER).read_text(encoding="utf-8")
+    return source
+
+
 def test_wired_paths_do_not_write_security_log_directly():
     """``db.add(SecurityLog(...))`` 직접 쓰기 금지 — 구조화 컬럼이 통째로 비게 된다."""
     offenders = [
@@ -342,7 +345,7 @@ def test_wired_paths_build_sentences_with_the_display_ssot():
     """행위 문장은 표시 SSOT 가 만든다(라우트 f-string 조립 금지)."""
     missing = [
         path for path in _WIRED_PATHS
-        if "describe_order_action" not in (_REPO_ROOT / path).read_text(encoding="utf-8")
+        if "describe_order_action" not in _wired_source(path)
     ]
     assert not missing, f"문장 SSOT 를 쓰지 않는 경로: {missing}"
 
@@ -350,7 +353,7 @@ def test_wired_paths_build_sentences_with_the_display_ssot():
 def test_wired_paths_record_structured_target():
     """행위 기록은 대상(``target_type='order'``)을 함께 남긴다."""
     for path in _WIRED_PATHS:
-        source = (_REPO_ROOT / path).read_text(encoding="utf-8")
+        source = _wired_source(path)
         assert 'target_type="order"' in source or "target_type='order'" in source, (
             f"{path}: target_type 미기록"
         )

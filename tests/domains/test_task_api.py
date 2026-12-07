@@ -18,6 +18,8 @@ manual task(팔로업)를 정본 command 로 확정한다:
   upsert(raw SQL 0)·caller tx·활성 (order_id, auto_key) 중복 0.
 """
 
+from functools import partial
+
 import pytest
 from werkzeug.security import generate_password_hash
 
@@ -25,7 +27,9 @@ from db import db_session
 from models import Order, OrderEvent, OrderMutationReceipt, OrderTask, User
 from foms.services.orders.erp_automation import apply_auto_tasks, ensure_auto_task
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
-from tests.support.session_login import login_kw as _login
+from tests.support.session_login import login_new_user
+
+_login = partial(login_new_user, team=None)
 
 CMD_TASK_CREATE = "TASK_CREATE"
 CMD_TASK_UPDATE = "TASK_UPDATE"

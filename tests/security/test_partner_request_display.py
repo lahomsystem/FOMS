@@ -5,17 +5,17 @@
 """
 from __future__ import annotations
 
-from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from foms.services.partners.schedule_request import pending_request_texts, shipment_pending_requests
-from models import Order, User
+from models import User
 from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture 재노출
     _PAYLOAD,
     _client,
     _create,
     world,
 )
+from tests.support.order_sd_patch import confirm_construction as _confirm
 
 _REQ = {"requested_construction_date": "2026-11-03", "requested_construction_time": "오후"}
 
@@ -24,16 +24,6 @@ def _order(app, partner_id, extra=None, name="홍길동") -> int:
     resp = _create(app, partner_id, {**_PAYLOAD, "customer_name": name, **(extra or {})})
     assert resp.status_code == 200, resp.get_json()
     return resp.get_json()["data"]["order_id"]
-
-
-def _confirm(order_id, date):
-    order = db_session.get(Order, order_id)
-    sd = dict(order.structured_data)
-    sd["schedule"] = {"construction": {"date": date, "time": "오전"}}
-    order.structured_data = sd
-    flag_modified(order, "structured_data")
-    order.erp_construction_date = date
-    db_session.commit()
 
 
 def test_pending_request_reads_only_unconfirmed_requests(app, world):

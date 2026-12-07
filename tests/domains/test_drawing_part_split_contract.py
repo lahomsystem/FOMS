@@ -13,6 +13,7 @@ import json
 import shutil
 import subprocess
 from pathlib import Path
+from tests.support.drawing_part_pairs import pairs as _pairs
 
 ROOT = Path(__file__).resolve().parents[2]
 D = ROOT / "static/js/drawing"
@@ -44,14 +45,6 @@ process.stdout.write(JSON.stringify(job.cases.map(c => {
   return { plan: plan, again: window.FomsPartSplit.plan(c.items, job.geo, job.geo, { minText: 8, maxSheets: c.max }), crowded: fit };
 })));
 """
-
-
-def _pairs(n, tx):
-    out = []
-    for i in range(n):
-        out.append({"id": f"in{i}", "nw": 370, "nh": 598, "label": "정면·내부", "order": 2 * i, "tx": tx})
-        out.append({"id": f"dr{i}", "nw": 370, "nh": 598, "label": "정면·도어", "order": 2 * i + 1, "tx": tx})
-    return out
 
 
 def _qa3_twenty():

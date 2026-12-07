@@ -11,12 +11,14 @@ from __future__ import annotations
 
 import copy
 from pathlib import Path
-
+from functools import partial
 
 from db import db_session
-from tests.support.session_login import login_user_cs as _login
+from tests.support.session_login import login_new_user
 from models import Order, OrderEvent
 from sqlalchemy.orm.attributes import flag_modified
+
+_login = partial(login_new_user, name_suffix="", returns="user")
 
 
 def _structured_payload(*, stage: str = "RECEIVED", address: str = "서울 테헤란로 1") -> dict:

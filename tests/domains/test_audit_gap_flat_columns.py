@@ -18,10 +18,11 @@
 
 
 from db import db_session
-from models import Order, OrderFieldChange
-from tests.support.session_login import login_admin_cs as _login
+from models import Order
+from tests.support.session_login import login_new_user as _login
 from tests.support.audit_gap_orders import valid_sd as _valid_sd
 from tests.support.audit_gap_orders import create_order as _create_order
+from tests.support.order_queries import field_change_ledger as _ledger
 
 
 # --------------------------------------------------------------------------
@@ -32,16 +33,6 @@ from tests.support.audit_gap_orders import create_order as _create_order
 def _fresh(oid):
     db_session.expire_all()
     return db_session.get(Order, oid)
-
-
-def _ledger(oid, path):
-    db_session.expire_all()
-    return (
-        db_session.query(OrderFieldChange)
-        .filter(OrderFieldChange.order_id == oid, OrderFieldChange.path == path)
-        .order_by(OrderFieldChange.id)
-        .all()
-    )
 
 
 def _put(client, oid, **payload):

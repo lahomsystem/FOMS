@@ -25,6 +25,10 @@ from foms.services.security.account_requests import (
     submit_password_reset_request,
 )
 from foms.services.audit_writer import normalize_security_detail
+from foms.services.security_log_writer import (
+    merge_audit_detail as _merge_audit_detail,
+    with_impersonator as _with_impersonator,
+)
 from foms.services.auth.freelancer_edit_guards import freelancer_profile_name
 from foms.services.channel_manager_room import normalize_channel_group_id
 from foms.services.user_deletion import (
@@ -182,40 +186,6 @@ def log_access(action_message, user_id=None, additional_data=None, auto_commit=T
                 session_db.rollback()
             except Exception:
                 log_handled_exception("auth log_access rollback")
-
-
-def _with_impersonator(detail: dict | None, user_id: object) -> dict | None:
-    """대리 로그인 세션에서 대상 계정 이름으로 남기는 기록이면 원 관리자 id 를 붙인다.
-
-    전환 중 한 일이 대상 계정으로만 남아 누가 했는지 알 수 없었다(SESSION-REVOKE-01).
-    """
-    if not has_request_context():
-        return detail
-    admin_id = session.get('impersonating_from')
-    if not admin_id or user_id is None or str(user_id) != str(session.get('user_id')):
-        return detail
-    return {**(detail or {}), 'impersonated_by': admin_id}
-
-
-def _merge_audit_detail(additional_data: object, detail: dict | None) -> dict | None:
-    """``additional_data`` 와 ``detail`` 을 하나의 감사 detail dict 으로 합친다.
-
-    T8 이전에 버려지던 ``additional_data`` 를 살리는 지점이다. dict 이 아닌 값(레거시
-    호출부가 문자열/리스트를 넘길 수 있다)은 ``additional_data`` 키에 그대로 담아
-    정보를 잃지 않는다. 충돌 시 명시 인자인 ``detail`` 이 이긴다.
-
-    :param additional_data: 레거시 부가 정보(dict 또는 임의 값, ``None`` 허용).
-    :param detail: 호출부가 명시한 구조화 detail dict(``None`` 허용).
-    :return: 병합 dict, 또는 담을 게 없으면 ``None``.
-    """
-    merged = {}
-    if isinstance(additional_data, dict):
-        merged.update(additional_data)
-    elif additional_data is not None:
-        merged['additional_data'] = additional_data
-    if detail:
-        merged.update(detail)
-    return merged or None
 
 
 # 관리자 사용자 수정에서 from→to 로 감사할 필드(권한·소속·활성·식별자). 생산 파트는 목록 칸 하나로 본다(옛 칸

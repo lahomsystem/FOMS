@@ -14,32 +14,20 @@
 from __future__ import annotations
 
 import pathlib
+from functools import partial
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import SecurityLog, User
+from models import SecurityLog
+from tests.support.session_login import login_by_user_id as _login
+from tests.support.users import create_user
+
+_admin = partial(create_user, role="ADMIN", name_suffix="-name", returns="id")
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 _SECURITY_PATH = "/security_logs"
 _FILE_PATH = "/admin/file-access-logs"
-
-
-def _admin(username: str) -> int:
-    user = User(username=username, password=generate_password_hash("pw"), role="ADMIN",
-                name=f"{username}-name", is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    return user.id
-
-
-def _login(client, user_id: int) -> None:
-    fresh = db_session.get(User, user_id)
-    with client.session_transaction() as sess:
-        sess["user_id"] = fresh.id
-        sess["username"] = fresh.username
-        sess["role"] = fresh.role
 
 
 def _render(app, path: str, username: str) -> str:

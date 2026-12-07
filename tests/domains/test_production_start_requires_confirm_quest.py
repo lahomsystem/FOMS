@@ -10,28 +10,16 @@ run-only(PRODUCTION) 경로와 ``production/complete`` 는 이 변경과 무관�
 """
 from __future__ import annotations
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import Order, OrderEvent, ProductionRun, User
 from tests.support.quest_seed import confirm_quest_completed, confirm_quest_open
 from tests.support.confirm_seed import drawing_for_stage
 from tests.support.production_steps_seed import mark_order_inspected
+from functools import partial
+from tests.support.users import make_user_production_lead
 
-
-def _make_user(username: str, *, role: str = "STAFF", team: str = "PRODUCTION") -> User:
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username} 이름",
-        is_active=True,
-        production_lead=True if team == "PRODUCTION" and role != "ADMIN" else None,  # 생산팀 = 반장(제작 시작 · 완료 · 취소 · 보류 API 는 반장 · 관리자만 — 2026-11-29 답 54)
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
+_make_user = partial(make_user_production_lead, role="STAFF", team="PRODUCTION")
 
 
 def _login(client, user: User) -> None:

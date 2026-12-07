@@ -8,12 +8,9 @@ from __future__ import annotations
 
 import copy
 import datetime
-from contextlib import contextmanager
 
 import pytest
-from flask import template_rendered
 from sqlalchemy import event as sa_event
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services import kakao_alimtalk as ka
@@ -22,6 +19,9 @@ from foms.services.orders.drawing_customer_send_view import (
     can_approve_after_confirm,
 )
 from models import Order, OrderEvent, OrderShareToken, User
+from tests.support.rendered_contexts import captured as _captured
+from functools import partial
+from tests.support.users import create_user
 
 SALES = "영업상태"
 _ENV_KEYS = ('SOLAPI_PF_ID_LAHOM', 'SOLAPI_PF_ID_HAUD',
@@ -34,12 +34,7 @@ R1_AT = "2026-09-20 01:00:00"
 R2_AT = "2026-09-22 01:00:00"
 
 
-def _user(username, *, role="MANAGER", team="SALES", name=SALES):
-    u = User(username=username, password=generate_password_hash("pw"), role=role, team=team,
-             name=name, is_active=True)
-    db_session.add(u)
-    db_session.commit()
-    return u
+_user = partial(create_user, role="MANAGER", team="SALES", name=SALES)
 
 
 def _login(client, user):
@@ -121,20 +116,6 @@ def _send(client, oid, *, kind="drawing", channel="alimtalk", body=None):
     res = client.post(f"/api/share/{path}/{data['share_id']}",
                       json={"token": data["token"], "source_screen": "drawing_tab", **(body or {})})
     return data, res
-
-
-@contextmanager
-def _captured(app):
-    recorded = []
-
-    def record(sender, template, context, **extra):
-        recorded.append(context)
-
-    template_rendered.connect(record, app)
-    try:
-        yield recorded
-    finally:
-        template_rendered.disconnect(record, app)
 
 
 def _ctx(app, client, oid):

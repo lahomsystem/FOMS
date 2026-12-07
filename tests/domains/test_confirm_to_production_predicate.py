@@ -8,7 +8,6 @@
 from __future__ import annotations
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.orders.erp_policy_quests import (
@@ -16,9 +15,10 @@ from foms.services.orders.erp_policy_quests import (
     check_quest_approvals_complete,
 )
 from foms.services.orders.quest_transition_service import _stage_quest_complete
-from models import Order, User
+from models import Order
 from tests.support.confirm_seed import drawing_for_stage
 from tests.support.session_login import login_user as _login
+from tests.support.users import make_user as _make_user
 
 _CONFIRM_TEAMS = ["CS", "SALES"]
 
@@ -146,21 +146,6 @@ def test_transition_service_predicate_agrees():
 # --------------------------------------------------------------------------- #
 # 3. 소비자 2·3 — HTTP 게이트(생산 시작·CS 완료)
 # --------------------------------------------------------------------------- #
-def _make_user(username: str, *, team: str) -> User:
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role="ADMIN",
-        team=team,
-        name=f"{username} 이름",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
-
-
-
 def _make_order(stage_code: str, quests: list[dict]) -> Order:
     order = Order(
         received_date="2026-09-16",

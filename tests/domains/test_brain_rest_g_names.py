@@ -13,7 +13,7 @@ from __future__ import annotations
 import datetime
 
 import pytest
-from sqlalchemy import event, select
+from sqlalchemy import select
 from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.orm import aliased
 
@@ -29,6 +29,7 @@ from foms.services.db_url_resolver import PGDialect_psycopg_plain_binds
 from tests.support.brain_screen_support import TODAY
 from tests.support.brain_support import NOW, REASON, agent_judge, create, link, person
 from tests.domains.test_brain_review_js import NODE, _node
+from tests.support.sql_probe_helpers import count_statements as _statements
 
 LATER = NOW + datetime.timedelta(minutes=5)
 
@@ -37,21 +38,6 @@ LATER = NOW + datetime.timedelta(minutes=5)
 def _agent_judge():
     with agent_judge():
         yield
-
-
-def _statements(fn):
-    seen = []
-    engine = db_session.get_bind()
-
-    def count(*_args):
-        seen.append(1)
-
-    event.listen(engine, "before_cursor_execute", count)
-    try:
-        fn()
-    finally:
-        event.remove(engine, "before_cursor_execute", count)
-    return len(seen)
 
 
 # ── G1 지식 표 '이름 순' ────────────────────────────────────────────────

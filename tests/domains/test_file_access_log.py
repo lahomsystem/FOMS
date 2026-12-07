@@ -36,6 +36,8 @@ import foms.api.files.routes as file_routes
 from db import db_session
 from foms.services import audit_writer
 from models import AccessLog, Order, OrderAttachment, User
+from tests.support.audit_clock_fixture import fake_clock  # noqa: F401
+from tests.support.client_helpers import client_for_user_id_or_anon as _client
 
 _counter = itertools.count(1)
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -98,22 +100,6 @@ def r2_storage(monkeypatch):
     return stub
 
 
-@pytest.fixture
-def fake_clock(monkeypatch):
-    """dedupe 창을 제어하는 가짜 단조 시계(초 단위 수동 전진)."""
-
-    class _Clock:
-        def __init__(self) -> None:
-            self.value = 1000.0
-
-        def advance(self, seconds: float) -> None:
-            self.value += seconds
-
-    clock = _Clock()
-    monkeypatch.setattr(audit_writer, "_monotonic", lambda: clock.value)
-    return clock
-
-
 def _make_user(role: str = "ADMIN") -> int:
     n = next(_counter)
     user = User(
@@ -145,14 +131,6 @@ def _make_attachment(order_id: int) -> OrderAttachment:
     db_session.add(att)
     db_session.commit()
     return att
-
-
-def _client(app, user_id: int | None):
-    client = app.test_client()
-    if user_id is not None:
-        with client.session_transaction() as sess:
-            sess["user_id"] = user_id
-    return client
 
 
 def _get(app, user_id: int, path: str):

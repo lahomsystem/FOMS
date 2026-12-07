@@ -32,6 +32,7 @@ from sqlalchemy.engine import Connection
 from foms.services import audit_writer
 from tests.postgres._helpers import ddl_conn  # noqa: F401
 from tests.postgres._helpers import audit_engine_on_lane  # noqa: F401
+from tests.support.pg_schema_helpers import table_columns
 
 _MIGRATION_PATH = (
     pathlib.Path(__file__).resolve().parents[2]
@@ -48,12 +49,8 @@ STRUCTURED_COLUMNS = {"action", "target_type", "target_id", "detail"}
 TRGM_INDEX = "ix_security_logs_message_trgm"
 
 
-def _columns(conn: Connection) -> set[str]:
-    rows = conn.execute(
-        text("SELECT column_name FROM information_schema.columns WHERE table_name = :t"),
-        {"t": TABLE},
-    ).fetchall()
-    return {r[0] for r in rows}
+def _columns(conn):
+    return table_columns(conn, TABLE)
 
 
 def _indexes(conn: Connection) -> set[str]:

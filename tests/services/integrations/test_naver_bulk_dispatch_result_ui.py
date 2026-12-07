@@ -26,6 +26,7 @@ from tests.services.integrations.test_naver_workbench import (  # noqa: F401 - f
     workbench_on,
 )
 from tests.support.services_helpers import today  # noqa: F401
+from tests.support.naver_seed_helpers import stamp_naver_dispatch as _stamp_naver
 
 TRIAGE_PATH = "/admin/naver-ingest/triage"
 MEASUREMENT_PATH = "/erp/measurement"
@@ -81,21 +82,6 @@ def _stamp_ours(link: ExternalOrderLink) -> None:
                             "dispatched_at": "2026-08-30T22:45:00"}
     row.triage_state = state
     flag_modified(row, "triage_state")
-    db_session.commit()
-
-
-def _stamp_naver(link: ExternalOrderLink) -> None:
-    """판매자센터 수동 발송 기록을 얹는다.
-
-    Args:
-        link: 대상 링크.
-    """
-    row = db_session.get(ExternalOrderLink, int(link.id))
-    snapshot = dict(row.raw_snapshot or {})
-    snapshot["delivery"] = {"deliveryMethod": "DIRECT_DELIVERY",
-                            "sendDate": "2026-08-30T14:03:00.000+09:00"}
-    row.raw_snapshot = snapshot
-    flag_modified(row, "raw_snapshot")
     db_session.commit()
 
 

@@ -19,9 +19,9 @@
 from __future__ import annotations
 
 import json
+from functools import partial
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.orders.draft_guard import (
@@ -29,7 +29,10 @@ from foms.services.orders.draft_guard import (
     DRAFT_NOT_RESTORABLE_LABEL,
 )
 from foms.services.orders.soft_delete import EVENT_RESTORED, soft_delete_order
-from models import Order, OrderEvent, SecurityLog, User
+from models import Order, OrderEvent, SecurityLog
+from tests.support.session_login import login_new_user
+
+_login = partial(login_new_user, name_suffix="")
 
 _TRASHED_AT = "2026-10-05 00:22:46"
 
@@ -37,20 +40,6 @@ _TRASHED_AT = "2026-10-05 00:22:46"
 # --------------------------------------------------------------------------- #
 # helpers
 # --------------------------------------------------------------------------- #
-def _login(client, username: str, *, role: str = "ADMIN") -> int:
-    """사용자를 만들고 세션에 로그인한 뒤 id 를 돌려준다."""
-    user = User(
-        username=username, password=generate_password_hash("pw"), role=role, team="CS",
-        name=username, is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    user_id = int(user.id)
-    with client.session_transaction() as sess:
-        sess["user_id"] = user_id
-        sess["username"] = username
-        sess["role"] = role
-    return user_id
 
 
 def _order(*, name: str, status: str, draft: bool, original_status=None, deleted_at=None,

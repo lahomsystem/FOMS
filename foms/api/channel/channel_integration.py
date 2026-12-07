@@ -45,6 +45,7 @@ from foms.services.files.list_thumb import list_thumb_url
 from foms.services.channel_manager_room import resolve_manager_room
 from foms.services.orders.as_log import decorate_entry
 from foms.services.channel_client import is_configured
+from foms.services.channel_draft_push import _infer_mime
 from foms.services.channel_dispatch import dispatch_order_event
 from foms.services.channel_policy import (
     MAX_MANUAL_ATTACHMENTS,
@@ -149,32 +150,6 @@ _PUSH_KIND_CONFIG = {
 }
 
 channel_integration_bp = Blueprint('channel_integration', __name__, url_prefix='/api/channel')
-
-_MIME_MAP = {
-    'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png',
-    'gif': 'image/gif', 'webp': 'image/webp',
-    'mp4': 'video/mp4', 'mov': 'video/quicktime', 'avi': 'video/avi',
-    'mkv': 'video/x-matroska', 'webm': 'video/webm',
-}
-
-
-def _infer_mime(filename: str, file_type: str) -> str:
-    """
-    첨부파일 MIME 타입 추론.
-
-    Args:
-        filename: 파일명 (확장자 포함)
-        file_type: OrderAttachment.file_type ('image' 또는 'video')
-
-    Returns:
-        MIME 타입 문자열
-    """
-    if filename and '.' in filename:
-        ext = filename.rsplit('.', 1)[-1].lower()
-        if ext in _MIME_MAP:
-            return _MIME_MAP[ext]
-    return 'video/mp4' if file_type == 'video' else 'image/jpeg'
-
 
 def _parse_attachment_ids(raw) -> tuple:
     """전송 확인창이 지정한 첨부 id 목록 파싱 → ``(ids | None, 오류문구 | None)``.

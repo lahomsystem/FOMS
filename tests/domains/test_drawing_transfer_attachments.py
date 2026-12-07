@@ -11,25 +11,15 @@
 """
 from __future__ import annotations
 
-from werkzeug.security import generate_password_hash
+
+from functools import partial
 
 from db import db_session
 from foms.api.drawing.erp_orders_drawing import perform_drawing_transfer
-from models import Order, OrderAttachment, User
+from models import Order, OrderAttachment
+from tests.support.users import create_user
 
-
-def _make_user(username: str, *, team: str = "DRAWING", role: str = "ADMIN") -> User:
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        name=username,
-        role=role,
-        team=team,
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
+_make_user = partial(create_user, team="DRAWING", role="ADMIN")
 
 
 def _make_order(assignee_id: int) -> Order:

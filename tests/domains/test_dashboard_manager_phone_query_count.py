@@ -20,6 +20,7 @@ from foms.services.estimate_service import build_measurement_manager_phone_map
 from foms.services.production_dashboard_display import build_production_home_enriched_rows
 from models import Order, SystemSetting, User
 from tests.support.query_count import count_queries as _count_queries
+from tests.support.order_test_helpers import fresh_orders as _fresh
 
 _MANAGER_NAME = "큐담당"
 _MANAGER_PHONE = "010-1234-5678"
@@ -90,15 +91,6 @@ def _seed_order(idx: int, stage: str) -> int:
     return order.id
 
 
-
-
-def _fresh(order_ids: list[int]) -> list[Order]:
-    return (
-        db_session.query(Order)
-        .filter(Order.id.in_(order_ids))
-        .order_by(Order.id.asc())
-        .all()
-    )
 
 
 def test_construction_row_dtos_no_n_plus_one(app):

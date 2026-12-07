@@ -17,7 +17,6 @@
 from __future__ import annotations
 
 import datetime
-from types import SimpleNamespace
 
 import pytest
 
@@ -38,6 +37,7 @@ from foms.services.geocode_retry import (
     canonicalize_status,
     should_retry_geocode,
 )
+from tests.support.geocode_stubs import stub_geocode_order
 
 _NOW = datetime.datetime(2026, 9, 1, 12, 0, 0)
 _ADDRESS = "서울 강남구 테헤란로 1"
@@ -58,13 +58,7 @@ class _Converter:
 
 
 def _order(**over):
-    base = dict(
-        id=1, address=_ADDRESS, lat=None, lng=None,
-        geocode_status=None, geocoded_at=None, address_hash=None,
-        is_erp_order=False, structured_data=None,
-    )
-    base.update(over)
-    return SimpleNamespace(**base)
+    return stub_geocode_order(_ADDRESS, **over)
 
 
 # --------------------------------------------------------------------------- #

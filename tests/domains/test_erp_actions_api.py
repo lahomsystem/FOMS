@@ -23,26 +23,15 @@ from foms.services.erp_actions import registry
 from foms.services.erp_actions.lifecycle import propose
 from foms.services.erp_actions.runners import RunOutcome
 from foms.services.erp_sync_columns import sync_erp_flat_columns
-from foms.services.graft_flags import FLAGS
 from models import Order, User
+from tests.support.graft_switches import switches  # noqa: F401
+from tests.support.api_envelope import private_envelope as _data
 
 BASE = "/api/erp-actions"
 
 
 def _day(offset: int) -> str:
     return (get_today_kst() + datetime.timedelta(days=offset)).isoformat()
-
-
-@pytest.fixture
-def switches(monkeypatch):
-    """접목판 스위치를 모두 끈 뒤 회사 지식 새 화면 · 할 일만 모두에게 켠다."""
-    for env in FLAGS.values():
-        monkeypatch.delenv(f"{env}_ENABLED", raising=False)
-        monkeypatch.delenv(f"{env}_COHORT", raising=False)
-    for env in ("FOMS_GRAFT_BRAIN_UI", "FOMS_GRAFT_ACTIONS"):
-        monkeypatch.setenv(f"{env}_ENABLED", "1")
-        monkeypatch.setenv(f"{env}_COHORT", "all")
-    return monkeypatch
 
 
 def _order(stage: str, construction=None) -> Order:
@@ -87,14 +76,6 @@ def world(app, switches):
 def _as_link(monkeypatch, name: str = "assign_draftsman") -> None:
     """판 1 끝에는 바로가기 할 일이 없다(D206 · T14) — 바로가기 꼴은 하나를 바꿔 끼워 본다."""
     monkeypatch.setitem(registry.ACTIONS, name, dataclasses.replace(registry.ACTIONS[name], mode=registry.MODE_LINK))
-
-
-def _data(resp, status=200):
-    assert resp.status_code == status, resp.get_data(as_text=True)
-    assert resp.headers["Cache-Control"] == "private, no-store"
-    body = resp.get_json()
-    assert set(body) == {"success", "data", "error"}
-    return body
 
 
 def test_badge_counts_labels_and_switch_state(world):

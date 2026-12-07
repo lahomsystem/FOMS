@@ -32,6 +32,7 @@ from foms.services.integrations.naver_commerce import fulfillment
 from foms.services.integrations.naver_commerce.constants import CHANNEL
 from foms.services.integrations.naver_commerce.mapping import group_key_text
 from models import ExternalOrderLink, Order, OrderEvent, SecurityLog, User
+from tests.support.naver_wire_client import build_wire_client
 
 CANCEL_PATH = "/admin/naver-ingest/{link_id}/cancel-approve"
 RETURN_PATH = "/admin/naver-ingest/{link_id}/return-approve"
@@ -240,21 +241,7 @@ class _Transport:
 
 
 def _wire_client():
-    """전송을 주입한 진짜 클라이언트(서명·토큰은 돌지만 밖으로 안 나간다)."""
-    import bcrypt
-
-    from foms.services.integrations.naver_commerce.client import (
-        MemoryTokenCache,
-        NaverCommerceClient,
-    )
-
-    transport = _Transport()
-    client = NaverCommerceClient("test-client-id",
-                                 bcrypt.gensalt(rounds=4).decode("utf-8"),
-                                 transport=transport,
-                                 token_cache=MemoryTokenCache(),
-                                 sleep=lambda _seconds: None)
-    return client, transport
+    return build_wire_client(_Transport())
 
 
 def test_cancel_approve_sends_exactly_the_documented_request():

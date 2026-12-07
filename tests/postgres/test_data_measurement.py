@@ -7,8 +7,6 @@ measurement/regional 저장의 정본 계약을 실 PostgreSQL 로 고정한다:
 * address/manager/phone projection(raw 보존) + unrelated-path 불변(무관 sd 섹션 불변).
 * geocode outbox — 주소 변경은 GEOCODE side-effect 1 + ADDRESS_CHANGED event 1 을 예약하고
   order.lat 을 즉시 지오코드하지 않는다(postcommit 직접 지오코드 0).
-* address-learning child — audit(누가/언제) child 행 + ADDRESS_LEARNING outbox, rate 창
-  상한 초과 시 거부(무제한 all-STAFF 쓰기 거부).
 * version/receipt/event(REV-00) + If-Match stale 409.
 
 ``FOMS_TEST_DATABASE_URL`` 미설정이면 conftest 가 lane 을 skip 한다(dev DSN env-only,
@@ -21,12 +19,6 @@ import copy
 import pytest
 
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.address_learning_requests import (
-    AddressLearningRateLimited,
-    ADDRESS_LEARNING_APPLY_EFFECT,
-    _RATE_MAX,
-    record_address_learning_request,
-)
 from foms.services.order_geocode import reset_order_geocode_on_address_change
 from foms.services.order_geocode_outbox import (
     ADDRESS_CHANGED_EVENT,
@@ -37,7 +29,6 @@ from foms.services.orders.revision import RevisionConflictError, execute_order_m
 from foms.api.orders.regional import REGIONAL_ALLOWED_FIELDS, _coerce_checklist_bool
 from foms.api.measurement.routes import MEASUREMENT_UPDATE_FIELDS
 from models import (
-    AddressLearningRequest,
     DomainSideEffectOutbox,
     Order,
     OrderEvent,
@@ -195,66 +186,3 @@ def test_if_match_stale_raises_conflict(pg_session):
             scope_hash="s", request_hash="r", mutation=_mutate,
         )
     assert exc.value.status_code == 409
-
-
-# --------------------------------------------------------------------------- #
-# 4. address-learning child policy/rate/audit
-# --------------------------------------------------------------------------- #
-def test_address_learning_child_records_audit_and_outbox(pg_session):
-    """학습 요청은 audit child 행 + ADDRESS_LEARNING outbox 를 만든다."""
-    user = _user(pg_session)
-    row = record_address_learning_request(
-        pg_session,
-        original_address="서울 틀린주소",
-        corrected_address="서울 강남구 테헤란로 1",
-        lat=37.5, lng=127.0,
-        requested_by_user_id=user.id,
-    )
-    pg_session.flush()
-
-    child = pg_session.query(AddressLearningRequest).filter(
-        AddressLearningRequest.id == row.id).one()
-    assert child.requested_by_user_id == user.id  # audit: 누가
-    assert child.created_at is not None            # audit: 언제
-    assert child.corrected_address == "서울 강남구 테헤란로 1"
-
-    outbox = pg_session.query(DomainSideEffectOutbox).filter(
-        DomainSideEffectOutbox.effect_type == ADDRESS_LEARNING_APPLY_EFFECT,
-        DomainSideEffectOutbox.address_learning_request_id == row.id,
-    ).all()
-    assert len(outbox) == 1
-    assert outbox[0].source_domain == "ADDRESS_LEARNING"
-
-
-def test_address_learning_rate_limit_rejects_unbounded_writes(pg_session):
-    """사용자별 rate 창 상한 초과 시 거부(무제한 all-STAFF 쓰기 거부)."""
-    user = _user(pg_session)
-    now = now_utc_naive()
-    # 상한까지 직접 seed(같은 창).
-    for i in range(_RATE_MAX):
-        pg_session.add(AddressLearningRequest(
-            original_address=f"o{i}", corrected_address=f"c{i}",
-            requested_by_user_id=user.id, created_at=now,
-        ))
-    pg_session.flush()
-
-    with pytest.raises(AddressLearningRateLimited):
-        record_address_learning_request(
-            pg_session,
-            original_address="한 건 더",
-            corrected_address="넘침",
-            lat=None, lng=None,
-            requested_by_user_id=user.id,
-            now=now,
-        )
-
-
-def test_address_learning_empty_inputs_rejected(pg_session):
-    """빈 원/교정 주소는 거부."""
-    from foms.services.address_learning_requests import AddressLearningError
-
-    with pytest.raises(AddressLearningError):
-        record_address_learning_request(
-            pg_session, original_address="  ", corrected_address="x",
-            lat=None, lng=None, requested_by_user_id=None,
-        )

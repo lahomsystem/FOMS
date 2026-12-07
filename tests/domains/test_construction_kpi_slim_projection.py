@@ -10,7 +10,8 @@ structured_data 로드 경로의 KPI와 정확히 동일한지(동작 보존)를
 """
 from __future__ import annotations
 
-from werkzeug.security import generate_password_hash
+
+from functools import partial
 
 from db import db_session
 from foms.services.construction_dashboard_display import _display_stage_for_order
@@ -19,21 +20,10 @@ from foms.services.erp_display import (
     _erp_alerts,
     self_measurement_four_checks_done,
 )
-from models import Order, User
+from models import Order
+from tests.support.users import create_user
 
-
-def _make_user(username: str) -> User:
-    user = User(
-        username=username,
-        password=generate_password_hash("x"),
-        role="ADMIN",
-        team="CONSTRUCTION",
-        name="시공담당",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
+_make_user = partial(create_user, role="ADMIN", team="CONSTRUCTION", name="시공담당", password="x")
 
 
 def _big_extra() -> dict:

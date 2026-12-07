@@ -9,25 +9,20 @@
 """
 from __future__ import annotations
 
-from contextlib import contextmanager
 from datetime import date
 
-from flask import template_rendered
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.orders.drawing_customer_send_view import can_approve_after_confirm
-from models import Order, User
+from models import Order
+from tests.support.rendered_contexts import captured as _captured
+from functools import partial
+from tests.support.users import create_user
 
 SALES = "영업확정"
 
 
-def _user(username, *, role="MANAGER", team="SALES", name=SALES):
-    u = User(username=username, password=generate_password_hash("pw"), role=role, team=team,
-             name=name, is_active=True)
-    db_session.add(u)
-    db_session.commit()
-    return u
+_user = partial(create_user, role="MANAGER", team="SALES", name=SALES)
 
 
 def _login(client, user):
@@ -189,18 +184,6 @@ def test_predict_false_for_production_team_user(app):
 
 
 # ── ⑧ 확정만 → 바에 approve_confirm → 승인 → 생산 ──────────────────────────
-@contextmanager
-def _captured(app):
-    recorded = []
-
-    def record(sender, template, context, **extra):
-        recorded.append(context)
-
-    template_rendered.connect(record, app)
-    try:
-        yield recorded
-    finally:
-        template_rendered.disconnect(record, app)
 
 
 def _bar_keys(app, client, oid):

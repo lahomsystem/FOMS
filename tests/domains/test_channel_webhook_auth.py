@@ -22,23 +22,16 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
-import os
-import subprocess
-import sys
 import uuid
 from datetime import timedelta
 from pathlib import Path
 from typing import Iterator
 
 import pytest
-from sqlalchemy import create_engine
-from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session, sessionmaker
-from sqlalchemy.pool import StaticPool
+from sqlalchemy.orm import Session
 
 import app  # noqa: F401  (register every model on Base.metadata)
-from db import Base
 from models import (
     ChannelWebhookConflict,
     ChannelWebhookIntent,
@@ -47,13 +40,8 @@ from models import (
     Order,
 )
 import foms.services.channel_security as cs
-from foms.services.db_url_resolver import PG_SQLALCHEMY_DRIVER
-from tests.postgres.conftest import (
-    _admin_dsn_from_env,
-    _raw_connect,
-    assert_local_admin_url,
-    assert_test_db_name,
-)
+from tests.support.subprocess_helpers import import_app_returncode as _import_app_returncode
+from tests.support.scratch_db_session import session_for
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -107,62 +95,11 @@ def envelope_key(monkeypatch):
     yield
 
 
-def _make_pg_engine() -> tuple[Engine, "callable"]:
-    """throwaway ``foms_test_*`` PG DB 를 만들고 (engine, drop) 반환(local-only·env DSN)."""
-    admin_url = assert_local_admin_url(_admin_dsn_from_env())
-    admin_dbname = admin_url.database or "postgres"
-    db_name = assert_test_db_name(f"foms_test_whauth_{uuid.uuid4().hex[:12]}")
-
-    conn = _raw_connect(admin_url, admin_dbname)
-    conn.autocommit = True
-    try:
-        with conn.cursor() as cur:
-            cur.execute(f'CREATE DATABASE "{db_name}"')
-    finally:
-        conn.close()
-
-    engine = create_engine(
-        admin_url.set(drivername=f"postgresql+{PG_SQLALCHEMY_DRIVER}", database=db_name),
-        connect_args={"client_encoding": "utf8"},
-    )
-
-    def _drop() -> None:
-        engine.dispose()
-        assert_test_db_name(db_name)  # defense in depth before DROP
-        c = _raw_connect(admin_url, admin_dbname)
-        c.autocommit = True
-        try:
-            with c.cursor() as cur:
-                cur.execute(
-                    "SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
-                    "WHERE datname = %s AND pid <> pg_backend_pid()",
-                    (db_name,),
-                )
-                cur.execute(f'DROP DATABASE IF EXISTS "{db_name}"')
-        finally:
-            c.close()
-
-    return engine, _drop
-
-
 @pytest.fixture
 def session() -> Iterator[Session]:
     """acceptance tx 세션. FOMS_TEST_DATABASE_URL 있으면 PG, 없으면 SQLite in-memory."""
-    if _admin_dsn_from_env():
-        engine, drop = _make_pg_engine()
-    else:
-        engine = create_engine(
-            "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
-        )
-        drop = engine.dispose
+    yield from session_for("whauth")
 
-    Base.metadata.create_all(bind=engine)
-    sess = sessionmaker(bind=engine)()
-    try:
-        yield sess
-    finally:
-        sess.close()
-        drop()
 
 
 def _ok_dispatch(log_id: int = 1):
@@ -384,17 +321,6 @@ def test_validate_config_raises_when_enabled_without_envelope_key(monkeypatch):
     monkeypatch.delenv("CHANNEL_WEBHOOK_ENVELOPE_KEY", raising=False)
     with pytest.raises(RuntimeError):
         cs.validate_webhook_config()
-
-
-def _import_app_returncode(env_overrides: dict) -> subprocess.CompletedProcess:
-    env = dict(os.environ)
-    env.update(env_overrides)
-    env["DATABASE_URL"] = "sqlite:///:memory:"
-    env.setdefault("SECRET_KEY", "test-secret-key")
-    return subprocess.run(
-        [sys.executable, "-c", "import app"],
-        env=env, cwd=str(_REPO_ROOT), capture_output=True, text=True, timeout=120,
-    )
 
 
 def test_app_fails_to_start_when_enabled_without_keys():

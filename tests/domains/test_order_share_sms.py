@@ -5,6 +5,7 @@ Solapi 는 ``kakao_alimtalk._solapi_send_text`` 를 monkeypatch 해 스텁한다
 2번째 요청을 IntegrityError→409 로 차단한다(감사 조회식 check-then-act 아님).
 """
 import datetime
+from functools import partial
 
 import pytest
 from werkzeug.security import generate_password_hash
@@ -15,6 +16,9 @@ from foms.services import kakao_alimtalk as ka
 from foms.services import order_share as osvc
 from models import DomainSideEffectOutbox, Order, OrderEvent, SecurityLog, User
 from tests.support.db_fixture import db  # noqa: F401
+from tests.support.session_login import login_new_user
+
+_login = partial(login_new_user, role="STAFF", name_suffix="")
 
 _SD = {
     'parties': {'customer': {'name': '임다슬', 'phone': '010-2473-6730'}},
@@ -38,20 +42,6 @@ def _mk_order(**kwargs) -> Order:
     db_session.add(order)
     db_session.commit()
     return order
-
-
-def _login(client, username, role='STAFF', sender_phone=None) -> int:
-    user = User(username=username, password=generate_password_hash('pw'),
-                role=role, team='CS', name=username, is_active=True,
-                sender_phone=sender_phone)
-    db_session.add(user)
-    db_session.commit()
-    uid = user.id
-    with client.session_transaction() as sess:
-        sess['user_id'] = uid
-        sess['username'] = username
-        sess['role'] = role
-    return uid
 
 
 def _mk_share(order_id, kind='drawing'):

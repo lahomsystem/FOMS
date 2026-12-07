@@ -15,11 +15,15 @@ SCHEDULED/SHIPPED_PENDING)는 status 를 덮지 않는다.
 되고, 체크리스트 저장 자체는 정상 업무이기 때문이다.
 """
 
+from functools import partial
+
 import pytest
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, User
+from models import Order
+from tests.support.session_login import login_new_user
+
+_login = partial(login_new_user, name_suffix="", returns="user")
 
 
 def _order(**kwargs) -> Order:
@@ -50,18 +54,6 @@ def _open_as(cycle_id: str) -> dict:
             }],
         }],
     }
-
-
-def _login(client, username: str) -> User:
-    user = User(username=username, password=generate_password_hash("pw"), role="ADMIN",
-                team="CS", name=username, is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
 
 
 @pytest.mark.parametrize("target", ["SCHEDULED", "MEASURED", "SHIPPED_PENDING", "REGIONAL_MEASURED"])

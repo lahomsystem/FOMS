@@ -33,7 +33,12 @@ import pytest
 from bs4 import BeautifulSoup
 
 from foms.services.datetime_kst import get_today_kst
-from werkzeug.security import generate_password_hash
+from functools import partial
+from tests.support.session_login import login_form
+from tests.support.users import seed_admin
+
+_seed_admin = partial(seed_admin, username="containment_admin")
+_login = partial(login_form, username="containment_admin")
 
 ORDERS_QUEUE_URL = "/erp/dashboard?view=queue"
 ORDERS_TOWER_URL = "/erp/dashboard"
@@ -80,24 +85,6 @@ CROSS_SURFACE_CASES = (
 # ---------------------------------------------------------------------------
 # 시드 / 로그인
 # ---------------------------------------------------------------------------
-def _seed_admin(app, username: str = "containment_admin") -> int:
-    """ADMIN 사용자 1명을 만들고 id 를 돌려준다."""
-    from db import db_session
-    from models import User
-
-    with app.app_context():
-        row = db_session.query(User).filter_by(username=username).first()
-        if row is None:
-            row = User(
-                username=username,
-                password=generate_password_hash("admin"),
-                role="ADMIN",
-                team="CS",
-                name=username,
-            )
-            db_session.add(row)
-            db_session.commit()
-        return int(row.id)
 
 
 def _seed_orders(app, count: int = 3) -> list[int]:
@@ -132,14 +119,6 @@ def _seed_orders(app, count: int = 3) -> list[int]:
             for row in db_session.query(Order).order_by(Order.id.asc()).all()
         ]
     return ids
-
-
-def _login(client, username: str = "containment_admin") -> None:
-    client.post(
-        "/login",
-        data={"username": username, "password": "admin"},
-        follow_redirects=True,
-    )
 
 
 @pytest.fixture

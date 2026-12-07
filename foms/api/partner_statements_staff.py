@@ -20,10 +20,11 @@ from __future__ import annotations
 import logging
 from typing import Any, Optional
 
-from flask import Blueprint, g, jsonify, request
+from flask import Blueprint, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
 
 from db import get_db
+from foms.api.partner_staff_gate import fail as _fail, staff as _staff
 from foms.api.files.routes import build_file_view_url
 from foms.services.files.list_thumb import list_thumb_url
 from foms.services.orders.drawing_confirm_partial import file_item_uids
@@ -34,7 +35,6 @@ from foms.services.partners.statement_partner import answer, questions
 from foms.services.partners.statement_view import issued_rows, pending_rows, statement_json
 from foms.services.partners.statements import (
     StatementError,
-    can_manage_statements,
     discard_draft,
     issue,
     open_draft,
@@ -57,19 +57,6 @@ def _ok(data: Any, status: int = 200):
     response = jsonify({"success": True, "data": data, "error": None})
     response.headers["Cache-Control"] = "private, no-store"
     return response, status
-
-
-def _fail(status: int, error: str):
-    return jsonify({"success": False, "data": None, "error": error}), status
-
-
-def _staff() -> tuple[Optional[Any], Optional[tuple[Any, int]]]:
-    user = getattr(g, "current_user", None)
-    if user is None or getattr(user, "is_active", None) is False:
-        return None, _fail(401, "로그인이 필요합니다.")
-    if not can_manage_statements(user):
-        return None, _fail(403, "CS 팀과 관리자만 쓸 수 있습니다.")
-    return user, None
 
 
 def _body() -> dict[str, Any]:

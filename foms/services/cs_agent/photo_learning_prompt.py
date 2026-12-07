@@ -12,7 +12,6 @@
 
 from __future__ import annotations
 
-import json
 from typing import Any, Optional, Sequence
 
 from sqlalchemy import select
@@ -21,7 +20,6 @@ from foms.persistence.brain.models import BrainObject
 from foms.services.brain.constants import BRAND_COMMON, SCOPE_ALL, STATUS_ACTIVE
 from foms.services.brain.store import is_current, not_group
 from foms.services.cs_agent import brain
-from foms.services.cs_agent import brain_prompt as prompt
 from foms.services.cs_agent.brain_photos import KIND_LABELS
 from foms.services.cs_agent.full_conversation import quote_talk
 from foms.services.cs_agent.masking import leak_counts, require_masked
@@ -29,7 +27,7 @@ from foms.services.cs_agent.settings import PanelSettings
 
 __all__ = [
     "INSTRUCTIONS", "KINDS", "LIST_TYPES", "MAX_CASES", "MAX_KNOWLEDGE", "TALK_HEAD", "build_params", "group_lines",
-    "knowledge_lines", "knowledge_rows", "raw_proposals",
+    "knowledge_lines", "knowledge_rows",
 ]
 
 KINDS: tuple[str, ...] = ("new_situation", "new_build_rule", "update", "alias", "link")
@@ -129,15 +127,3 @@ def build_params(groups: Sequence[Any], knowledge: Sequence[str], *, model: str,
     if cfg.fallback_on(model):
         params.update(betas=[brain.FALLBACK_BETA], fallbacks=brain.FALLBACKS)
     return params
-
-
-def raw_proposals(response: Any) -> list[dict[str, Any]]:
-    """응답 → 안 목록(꼴이 틀리면 빈 목록 — 관문이 다시 본다)."""
-    if getattr(response, "stop_reason", None) not in ("end_turn", "stop_sequence"):
-        return []
-    try:
-        data = json.loads(prompt.answer_text(response))
-    except ValueError:
-        return []
-    items = data.get("proposals") if isinstance(data, dict) else None
-    return [item for item in items if isinstance(item, dict)] if isinstance(items, list) else []

@@ -43,6 +43,10 @@ from foms.services.orders.confirmed_item_removal_guard import guard_confirmed_it
 from foms.services.orders.drawing_factory import strip_client_factory_state
 from foms.services.shipment.packing_factory import strip_client_packing_state
 from foms.services.orders.structured_item_uid import ensure_item_uids
+from foms.services.orders.structured_data_readers import (
+    first_product_name_from_structured_data as _first_product_name_from_structured_data,
+    normalize_construction_workers as _normalize_construction_workers,
+)
 from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, is_split, normalize_item_workers
 from foms.services.orders.order_field_change_writer import record_field_changes
 from foms.services.orders.order_flag_permissions import (
@@ -178,19 +182,6 @@ def _find_existing_draft_by_token(db: Session, draft_token: str) -> Optional[Ord
     return None
 
 
-def _first_product_name_from_structured_data(structured_data: dict) -> str:
-    items = structured_data.get('items') or []
-    if not isinstance(items, list):
-        return ''
-    for item in items:
-        if not isinstance(item, dict):
-            continue
-        product_name = (item.get('product_name') or item.get('name') or '').strip()
-        if product_name:
-            return product_name
-    return ''
-
-
 def _missing_required_structured_fields(structured_data: dict) -> list[str]:
     parties = structured_data.get('parties') or {}
     customer = (parties.get('customer') or {}) if isinstance(parties, dict) else {}
@@ -214,23 +205,6 @@ def _missing_required_structured_fields(structured_data: dict) -> list[str]:
     if not product_name or product_name in _PRODUCT_PLACEHOLDERS:
         missing.append('제품명')
     return missing
-
-
-def _normalize_construction_workers(value: Any) -> list[str]:
-    if isinstance(value, list):
-        raw_values = value
-    else:
-        raw_values = str(value or '').replace('\n', ',').split(',')
-    workers: list[str] = []
-    for item in raw_values:
-        if isinstance(item, dict):
-            raw_name = item.get('name') or item.get('text') or item.get('value') or ''
-        else:
-            raw_name = item
-        name = str(raw_name or '').strip()
-        if name and name not in workers:
-            workers.append(name)
-    return workers
 
 
 def _preserve_or_normalize_construction_workers(old_sd: dict, structured_data: dict) -> None:

@@ -10,34 +10,17 @@ from __future__ import annotations
 import re
 from datetime import date
 from pathlib import Path
-
-from werkzeug.security import generate_password_hash
+from functools import partial
 
 from db import db_session
 from foms.services.erp_mobile_order_display import stage_badge_label
 from foms.services.orders.erp_policy_constants import STAGE_LABELS
-from models import Order, ProductionRun, User
+from models import Order, ProductionRun
+from tests.support.session_login import login_new_user
+
+_make_user = partial(login_new_user, role="STAFF", name_suffix="", returns="user")
 
 ROOT = Path(__file__).resolve().parents[2]
-
-
-def _make_user(client, username: str, team: str | None, role: str = "STAFF") -> User:
-    """주어진 팀·권한으로 사용자를 만들고 세션에 로그인시킨다."""
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=username,
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
 
 
 def _enable_v2(monkeypatch, user_id: int) -> None:
@@ -123,7 +106,7 @@ def _order_ids_for_action(body: str, action: str) -> list[str]:
 
 
 def test_시공팀에게만_시공_불가_버튼이_시공중_카드에_나온다(client, monkeypatch):
-    user = _make_user(client, "mpa_constr_staff", "CONSTRUCTION")
+    user = _make_user(client, "mpa_constr_staff", team="CONSTRUCTION")
     _enable_v2(monkeypatch, user.id)
     running = _add_order(
         "CONSTRUCTION", "시공중 현장", construction_started=True, manager_name=user.name
@@ -140,7 +123,7 @@ def test_시공팀에게만_시공_불가_버튼이_시공중_카드에_나온�
 
 def test_음성_대조군_도면팀에게는_시공_액션_버튼이_없다(client, monkeypatch):
     """음성 대조군 — 서버(erp_construction_edit_required)가 실제로 403 을 주는 팀(도면팀)."""
-    user = _make_user(client, "mpa_drawing_cons", "DRAWING")
+    user = _make_user(client, "mpa_drawing_cons", team="DRAWING")
     _enable_v2(monkeypatch, user.id)
     _add_order("CONSTRUCTION", "시공중 현장2", construction_started=True)
 
@@ -159,7 +142,7 @@ def test_양성_대조군_CS팀도_시공_버튼을_본다(client, monkeypatch):
 
     화면이 시공팀으로만 좁히면 CS·영업팀 담당자는 할 수 있는 일을 못 하게 된다.
     """
-    user = _make_user(client, "mpa_cs_staff", "CS")
+    user = _make_user(client, "mpa_cs_staff", team="CS")
     _enable_v2(monkeypatch, user.id)
     running = _add_order("CONSTRUCTION", "CS 시공중 현장", construction_started=True)
 
@@ -178,7 +161,7 @@ def test_양성_대조군_CS팀도_시공_버튼을_본다(client, monkeypatch):
 
 def test_모바일_세_화면_응답에_window_prompt_가_없다(client, monkeypatch):
     """음성 대조군 — prompt 가 한 번이라도 남으면 패턴 통일이 깨진 것이다."""
-    user = _make_user(client, "mpa_admin_prompt", "CS", role="ADMIN")
+    user = _make_user(client, "mpa_admin_prompt", team="CS", role="ADMIN")
     _enable_v2(monkeypatch, user.id)
     _seed_production_orders()
     _add_order("CONSTRUCTION", "prompt 점검 현장", construction_started=True)

@@ -23,11 +23,10 @@ import re
 from pathlib import Path
 
 import pytest
-from werkzeug.security import generate_password_hash
 
-from db import db_session
 from foms.services import feature_flags
-from models import User
+from tests.support.v3_shell_cohort import login_cohort_admin as _login
+from tests.support.v3_shell_cohort import fragment_body
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL_HEADERS = {"X-FOMS-ERP-SHELL": "1"}
@@ -112,31 +111,8 @@ def test_desktop_queue_omission_implies_mobile_omission() -> None:
 # --- 2·3. 대시보드 렌더 ----------------------------------------------------------
 
 
-def _login(client, monkeypatch, username: str, *, cohort: bool = True) -> None:
-    user = User(
-        username=username,
-        password=generate_password_hash("x"),
-        role="ADMIN",
-        team="CS",
-        name=username,
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
-    monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id) if cohort else "9999999")
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-
-
 def _body(client, path: str, cookies: dict[str, str]) -> str:
-    for name, value in cookies.items():
-        client.set_cookie(name, value, domain="localhost")
-    response = client.get(f"{path}?view=fragment", headers=SHELL_HEADERS)
-    assert response.status_code == 200, f"{path} -> {response.status_code}"
-    return response.get_data(as_text=True)
+    return fragment_body(client, path, cookies, SHELL_HEADERS)
 
 
 def _uname(prefix: str, path: str, tag: str) -> str:

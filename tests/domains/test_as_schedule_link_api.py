@@ -7,28 +7,16 @@ AS 타임라인 system 항목 수를 고정한다.
 
 from datetime import date
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, User
+from models import Order
+from functools import partial
+from tests.support.users import create_user
 
 _TODAY = date.today().strftime("%Y-%m-%d")
 
 
-def _make_user(username: str, *, role: str = "ADMIN", team: str = "CS",
-               name: str = "일정 매칭 사용자") -> int:
-    """API 호출자를 만들고 id만 반환(요청 teardown 후 detach 되므로 스칼라만 들고 다닌다)."""
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=name,
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user.id
+_make_user = partial(create_user, role="ADMIN", team="CS", returns="id", name="일정 매칭 사용자")
 
 
 def _login(client, user_id: int) -> None:

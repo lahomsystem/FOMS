@@ -11,36 +11,15 @@
 
 from __future__ import annotations
 
-from werkzeug.security import generate_password_hash
+
+from functools import partial
 
 from db import db_session
-from models import Order, OrderEvent, SecurityLog, User
+from models import Order, OrderEvent, SecurityLog
+from tests.support.session_login import login_new_user
+from tests.support.order_seed_helpers import make_erp_order_id as _make_erp
 
-
-def _login(client, username: str, role: str = "ADMIN") -> int:
-    """테스트용 사용자를 만들고 세션에 로그인시킨 뒤 user id 를 돌려준다."""
-    user = User(username=username, password=generate_password_hash("pw"), role=role,
-                team="CS", name=username, is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    user_id = int(user.id)
-    with client.session_transaction() as sess:
-        sess["user_id"] = user_id
-        sess["username"] = username
-        sess["role"] = role
-    return user_id
-
-
-def _make_erp(*, status: str, stage: str) -> int:
-    """메인 파이프라인 위에 깨끗이 올라와 있는 ERP 주문 1건의 id."""
-    order = Order(
-        received_date="2026-09-01", customer_name="강제진행-고객", phone="010-7777-8888",
-        address="Seoul", product="붙박이장", status=status, manager_name="Mgr",
-        is_erp_order=True, structured_data={"workflow": {"stage": stage}},
-    )
-    db_session.add(order)
-    db_session.commit()
-    return int(order.id)
+_login = partial(login_new_user, name_suffix="")
 
 
 def _reload(order_id: int) -> Order:

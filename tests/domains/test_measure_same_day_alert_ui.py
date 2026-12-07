@@ -27,6 +27,7 @@ from models import (
     Order,
     User,
 )
+from tests.support.web_page_helpers import pending_items
 
 ROOT = Path(__file__).resolve().parents[2]
 ENDPOINT = "/erp/api/notifications/pending-interrupts"
@@ -126,12 +127,7 @@ def _make_state(notif, user, **kwargs):
 
 
 def _items(client):
-    res = client.get(ENDPOINT)
-    assert res.status_code == 200, res.get_data(as_text=True)
-    body = res.get_json()
-    assert body["success"] is True
-    assert body["error"] is None
-    return body["data"]["items"]
+    return pending_items(client, ENDPOINT)
 
 
 # ---------------------------------------------------------------------------

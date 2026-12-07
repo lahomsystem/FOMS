@@ -13,14 +13,17 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from functools import partial
 
 from bs4 import BeautifulSoup
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.construction_dashboard_display import _url_from_file_entry
 from foms.services.datetime_kst import get_today_kst
-from models import Order, User
+from models import Order
+from tests.support.users import create_user
+
+_user = partial(create_user, returns="dict")
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIL = "javascript:alert(7331)"
@@ -29,14 +32,6 @@ EVIL_HOST = "evil-7331.example"
 
 def _read(rel):
     return (ROOT / rel).read_text(encoding="utf-8")
-
-
-def _user(username, role, team, name):
-    u = User(username=username, password=generate_password_hash("pw"), role=role, team=team,
-             name=name, is_active=True)
-    db_session.add(u)
-    db_session.commit()
-    return {"id": u.id, "username": u.username, "role": u.role}
 
 
 def _page(client, monkeypatch, who, oid, query=""):
@@ -88,7 +83,7 @@ def _poisoned_order(drafter_id):
 
 
 def test_workbench_pc_and_mobile_never_render_stored_urls(client, monkeypatch):
-    drafter = _user("url_dr", "STAFF", "DRAWING", "도면U")
+    drafter = _user("url_dr", role="STAFF", team="DRAWING", name="도면U")
     oid, cur, ref, foreign = _poisoned_order(drafter["id"])
     html = _page(client, monkeypatch, drafter, oid)
     soup = BeautifulSoup(html, "html.parser")
@@ -114,7 +109,7 @@ def test_workbench_pc_and_mobile_never_render_stored_urls(client, monkeypatch):
 
 
 def test_revision_cancelled_is_labelled_on_pc_and_mobile(client, monkeypatch):
-    drafter = _user("url_dr2", "STAFF", "DRAWING", "도면U")
+    drafter = _user("url_dr2", role="STAFF", team="DRAWING", name="도면U")
     oid, cur, *_ = _poisoned_order(drafter["id"])
     # 도면이 여러 장이면 모바일은 목록 화면이라 대화 스레드가 없다 — 한 장을 골라 상세로 연다.
     soup = BeautifulSoup(_page(client, monkeypatch, drafter, oid, f"?drawing_key={cur}"), "html.parser")

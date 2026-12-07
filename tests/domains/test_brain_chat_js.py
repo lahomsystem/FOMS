@@ -7,15 +7,14 @@
 
 from __future__ import annotations
 
-import json
 import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
 
 from foms.services.brain.chat_settings import ChatSettings, DEFAULTS, settings_view
 from foms.services.brain.display import display_table
+from tests.support.js_source_helpers import node_eval
 
 ROOT = Path(__file__).resolve().parents[2]
 VIEW = ROOT / "static/js/brain/brain-ask-view.js"
@@ -23,12 +22,7 @@ NODE = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 
 
 def _node(expr: str, data: object = None):
-    script = (f"const v = require({json.dumps(str(VIEW))});"
-              f"const data = {json.dumps(data, ensure_ascii=False)};"
-              f"process.stdout.write(JSON.stringify({expr}));")
-    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, encoding="utf-8", timeout=60,
-                         check=True).stdout
-    return json.loads(out)
+    return node_eval(VIEW, expr, data)
 
 
 ANSWER = {"id": 7, "answer": "합성 규격 650mm 입니다.", "unknown": False, "confidence": "confirmed", "certainty": "high",

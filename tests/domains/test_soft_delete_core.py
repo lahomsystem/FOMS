@@ -11,18 +11,13 @@ PostgreSQL DB 로 실행된다(+PG green). 비밀번호는 env 로만 주입 —
 from __future__ import annotations
 
 import time
-import uuid
-from typing import Iterator, Tuple
+from typing import Iterator
 
 import pytest
-from sqlalchemy import create_engine
-from sqlalchemy.engine import Engine
-from sqlalchemy.orm import Session, sessionmaker
-from sqlalchemy.pool import StaticPool
+from sqlalchemy.orm import Session
 
 # app import 로 모든 모델을 Base.metadata 에 등록(root conftest 가 이미 import 했으면 no-op).
 import app  # noqa: F401
-from db import Base
 from models import Order, OrderEvent, User
 from foms.services.orders.revision import RevisionConflictError
 from foms.services.orders.soft_delete import (
@@ -31,80 +26,17 @@ from foms.services.orders.soft_delete import (
     restore_order,
     soft_delete_order,
 )
-from foms.services.db_url_resolver import PG_SQLALCHEMY_DRIVER
 from foms.services.orders.state_axes import read_state_axes
-from tests.postgres.conftest import (
-    assert_local_admin_url,
-    assert_test_db_name,
-    _admin_dsn_from_env,
-    _raw_connect,
-)
+from tests.support.scratch_db_session import session_for
 
 _SEQ = [0]
-
-
-def _make_pg_engine() -> Tuple[Engine, "callable"]:
-    """throwaway ``foms_test_*`` PG DB 를 만들고 (engine, drop) 을 돌려준다.
-
-    tests/postgres/conftest 의 안전 helper(local-only host·foms_test_ 접두어 강제·env DSN)
-    를 재사용한다. 커밋 파일에 비밀번호를 넣지 않는다.
-    """
-    admin_url = assert_local_admin_url(_admin_dsn_from_env())
-    admin_dbname = admin_url.database or "postgres"
-    db_name = assert_test_db_name(f"foms_test_delcore_{uuid.uuid4().hex[:12]}")
-
-    conn = _raw_connect(admin_url, admin_dbname)
-    conn.autocommit = True
-    try:
-        with conn.cursor() as cur:
-            cur.execute(f'CREATE DATABASE "{db_name}"')
-    finally:
-        conn.close()
-
-    engine = create_engine(
-        admin_url.set(drivername=f"postgresql+{PG_SQLALCHEMY_DRIVER}", database=db_name),
-        connect_args={"client_encoding": "utf8"},
-    )
-
-    def _drop() -> None:
-        engine.dispose()
-        assert_test_db_name(db_name)  # defense in depth before DROP
-        c = _raw_connect(admin_url, admin_dbname)
-        c.autocommit = True
-        try:
-            with c.cursor() as cur:
-                cur.execute(
-                    "SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
-                    "WHERE datname = %s AND pid <> pg_backend_pid()",
-                    (db_name,),
-                )
-                cur.execute(f'DROP DATABASE IF EXISTS "{db_name}"')
-        finally:
-            c.close()
-
-    return engine, _drop
 
 
 @pytest.fixture
 def session() -> Iterator[Session]:
     """DELETE-CORE 전용 세션. FOMS_TEST_DATABASE_URL 있으면 PG, 없으면 SQLite in-memory."""
-    if _admin_dsn_from_env():
-        engine, drop = _make_pg_engine()
-    else:
-        engine = create_engine(
-            "sqlite://",
-            connect_args={"check_same_thread": False},
-            poolclass=StaticPool,
-        )
-        drop = engine.dispose
+    yield from session_for("delcore")
 
-    Base.metadata.create_all(bind=engine)
-    sess = sessionmaker(bind=engine)()
-    try:
-        yield sess
-    finally:
-        sess.close()
-        drop()
 
 
 def _make_user(session: Session) -> User:

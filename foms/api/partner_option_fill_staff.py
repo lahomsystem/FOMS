@@ -12,15 +12,15 @@ ADMIN, 또는 CS 권한 팀의 STAFF · MANAGER 만(:func:`can_manage_statements
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
-from flask import Blueprint, g, jsonify, request
+from flask import Blueprint, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
 
 from db import get_db
+from foms.api.partner_staff_gate import fail as _fail, staff as _staff
 from foms.services.partners.item_options import ItemOptionsError
 from foms.services.partners.option_fill import fill_options, fill_rows, fill_view
-from foms.services.partners.statements import can_manage_statements
 from models import Order, SecurityLog
 
 logger = logging.getLogger(__name__)
@@ -32,19 +32,6 @@ def _ok(data: Any, status: int = 200):
     response = jsonify({"success": True, "data": data, "error": None})
     response.headers["Cache-Control"] = "private, no-store"
     return response, status
-
-
-def _fail(status: int, error: str):
-    return jsonify({"success": False, "data": None, "error": error}), status
-
-
-def _staff() -> tuple[Optional[Any], Optional[tuple[Any, int]]]:
-    user = getattr(g, "current_user", None)
-    if user is None or getattr(user, "is_active", None) is False:
-        return None, _fail(401, "로그인이 필요합니다.")
-    if not can_manage_statements(user):
-        return None, _fail(403, "CS 팀과 관리자만 쓸 수 있습니다.")
-    return user, None
 
 
 @partner_option_fill_api_bp.route("/fill", methods=["GET"], endpoint="fill_list")

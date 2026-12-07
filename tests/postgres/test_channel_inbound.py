@@ -53,6 +53,7 @@ from models import (
 )
 from tests.support.ops_approval_seed import approved as _approved
 from tests.postgres._helpers import pg_session as _session
+from tests.support.rate_key_mint import mint_key
 
 # dev master key(env-only, 커밋 비밀 0).
 _MASTER = base64.urlsafe_b64encode(os.urandom(32)).rstrip(b"=").decode("ascii")
@@ -142,13 +143,7 @@ def _consume(session, approver, operation_id, scope, mutation_fn):
 
 
 def _mint_key():
-    """새 channel key material + fingerprint + at-rest envelope + artifact sha."""
-    material = crypto.new_key_material()
-    kid = crypto.fingerprint(material)
-    envelope = crypto.encrypt_key_material(material, _MASTER_BYTES, key_id=kid)
-    ct_json = json.dumps(envelope, sort_keys=True, separators=(",", ":"))
-    art_sha = crypto.sha256_hex(ct_json.encode("utf-8"))
-    return material, kid, ct_json, art_sha
+    return mint_key(crypto, _MASTER_BYTES)
 
 
 def _key_state(session):

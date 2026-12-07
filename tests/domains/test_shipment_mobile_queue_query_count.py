@@ -19,6 +19,7 @@ from foms.services.erp_mobile_order_display import (
 )
 from foms.services.shipment_dashboard_display import build_shipment_mobile_queue_rows
 from models import Order, OrderAttachment, OrderEvent, User
+from tests.support.order_test_helpers import fresh_orders as _fresh
 
 _SEED_BASE = datetime.datetime(2026, 6, 1, 9, 0, 0)
 
@@ -86,16 +87,6 @@ def _seed_shipment_order(idx: int) -> int:
     return order.id
 
 
-
-
-def _fresh(order_ids: list[int]) -> list[Order]:
-    """expire_on_commit reload 잡음 제거: 측정 전 1회 쿼리로 행 전체 적재."""
-    return (
-        db_session.query(Order)
-        .filter(Order.id.in_(order_ids))
-        .order_by(Order.id.asc())
-        .all()
-    )
 
 
 def test_shipment_mobile_queue_builder_no_n_plus_one(app):

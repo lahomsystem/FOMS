@@ -24,6 +24,7 @@ from werkzeug.security import generate_password_hash
 from db import db_session
 from foms.services.datetime_kst import now_utc_naive
 from models import DomainSideEffectOutbox, Order, OrderEvent, User
+from tests.support.session_login import login_by_user_id as _login
 
 _PATH = "/admin/alimtalk-failures"
 
@@ -34,14 +35,6 @@ def _user(username: str, role: str = "ADMIN") -> int:
     db_session.add(user)
     db_session.commit()
     return user.id
-
-
-def _login(client, user_id: int) -> None:
-    fresh = db_session.get(User, user_id)
-    with client.session_transaction() as sess:
-        sess["user_id"] = fresh.id
-        sess["username"] = fresh.username
-        sess["role"] = fresh.role
 
 
 def _order(name: str = "임다슬", phone: str = "010-2473-6730") -> Order:

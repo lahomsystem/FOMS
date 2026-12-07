@@ -17,10 +17,10 @@ import os
 import time
 from datetime import datetime
 from types import SimpleNamespace
+from functools import partial
 
 import pytest
 from itsdangerous import URLSafeSerializer
-from werkzeug.security import generate_password_hash
 
 from db import db_session, engine
 from foms.services.orders.order_mutation_policy import (
@@ -30,6 +30,9 @@ from foms.services.orders.order_mutation_policy import (
 )
 from foms.services.request_write_guard import _CSRF_SALT, _CSRF_SESSION_KEY
 from models import Order, User
+from tests.support.users import create_user
+
+_make_user = partial(create_user, team="CS", name_suffix="-name", returns="id")
 
 BADGE_URL = "/erp/api/notifications/badge"  # @login_required 장식 경로
 DRIFT_URL = "/api/foms/ops/drift-audit"  # 핸들러 안에서 g.current_user 만 본다(ADMIN)
@@ -62,21 +65,6 @@ def policy_on(app):
 def guard_on(app):
     """공용 write guard(WRITE-GUARD-01)를 이 테스트 동안만 켠다."""
     yield from _config_toggle(app, "WRITE_GUARD_ENABLED")
-
-
-def _make_user(username, *, role="STAFF", team="CS"):
-    """활성 사용자 1명을 만들고 id 를 돌려준다."""
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username}-name",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user.id
 
 
 def _login(client, uid, *, username="u", role="STAFF"):

@@ -9,9 +9,9 @@ from __future__ import annotations
 
 import io
 from types import SimpleNamespace
+from functools import partial
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 import foms.api.files.order_routes as order_routes
 import foms.services.storage as storage_module
@@ -23,7 +23,10 @@ from foms.services.drawing_confirm_cleanup import (
 )
 from foms.services.orders.drawing_transfer import replace_same_sheet_files, sends_only_other_sheets
 from foms.web.drawing.tablet_sheet import _sheet_transfer_replaced_count
-from models import Order, User
+from models import Order
+from tests.support.users import create_user
+
+_make_user = partial(create_user, team="DRAWING", role="ADMIN")
 
 
 def _exp(order_id, name):
@@ -108,14 +111,6 @@ def test_deleted_sheet_rule_skips_untagged_and_no_wizard():
 # ---------------------------------------------------------------------------
 # 전달 — perform_drawing_transfer
 # ---------------------------------------------------------------------------
-
-
-def _make_user(username, *, team="DRAWING", role="ADMIN"):
-    user = User(username=username, password=generate_password_hash("pw"), name=username,
-                role=role, team=team, is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    return user
 
 
 def _make_order(assignee_id, extra=None):

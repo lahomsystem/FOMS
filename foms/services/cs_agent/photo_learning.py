@@ -53,11 +53,11 @@ from foms.services.cs_agent.knowledge import load_approved
 from foms.services.cs_agent.learning_brain import call_learning, off_reason
 from foms.services.cs_agent.masking import MaskLeak, leak_counts
 from foms.services.cs_agent.photo_learning_prompt import (
-    MAX_CASES, build_params, knowledge_lines, knowledge_rows, raw_proposals,
+    MAX_CASES, build_params, knowledge_lines, knowledge_rows,
 )
 from foms.services.cs_agent.send import SEND_BRAND
 from foms.services.cs_agent.weekly_fix import LOOKBACK, in_window, staff_of, week_id
-from foms.services.cs_agent.weekly_fix_gates import evidence_ok
+from foms.services.cs_agent.weekly_fix_gates import evidence_ids, evidence_ok, raw_proposals
 from models import CsAgentTurn, SystemSetting
 
 logger = logging.getLogger(__name__)
@@ -164,17 +164,6 @@ def _clean(texts: Sequence[str], known: str) -> bool:
     return True
 
 
-def _evidence(raw: dict[str, Any], group: PhotoGroup) -> list[int]:
-    """근거 관문 — 통과면 근거 차례 id(정렬), 아니면 빈 목록."""
-    ids = raw.get("evidence_turn_ids")
-    if not isinstance(ids, list) or not ids or any(isinstance(i, bool) or not isinstance(i, int) for i in ids):
-        return []
-    by_id = {case["turn_id"]: case for case in group.cases}
-    if not set(ids) <= set(by_id):
-        return []
-    return sorted(set(ids)) if evidence_ok(by_id[i] for i in set(ids)) else []
-
-
 def _open(session: Any, op: str, key: Optional[str], after: dict[str, Any], agent: str = AGENT) -> bool:
     """같은 안이 이미 열려 있나(같은 동작 · 키(만들기는 그 에이전트가 낸 것 전부) · 같은 새 값)."""
     stmt = select(BrainChange.fields, BrainChange.link_to).where(BrainChange.status == CHANGE_OPEN, BrainChange.op == op)
@@ -254,7 +243,7 @@ def file_proposals(session: Any, raw: Sequence[dict[str, Any]], groups: Sequence
         elif not _clean([str(item.get(n) or "") for n in ("name", "text", "why")]
                         + [str(a) for a in item.get("aliases") or []], known):
             code = "mask"
-        elif not (ids := _evidence(item, groups[index])):
+        elif not (ids := evidence_ids(item, groups[index])):
             code = "evidence"
         elif counts["filed"] >= MAX_FILED:
             code = "cap"

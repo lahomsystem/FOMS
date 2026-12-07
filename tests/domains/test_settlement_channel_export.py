@@ -37,9 +37,8 @@ import pathlib
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import event
 
-from db import db_session, engine
+from db import db_session
 from foms.services.audit_message_display import ACTION_LABELS
 from foms.services.integrations.naver_commerce import settle_enums
 from foms.services import settlement_channel as kernel
@@ -51,6 +50,7 @@ from models import (
     NaverVatCase,
     NaverVatDaily,
 )
+from tests.support.query_count import count_queries as _count_queries
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -335,21 +335,6 @@ def _row_map(kind: str, **kwargs) -> dict[str, str]:
     rows = _parsed(kind, **kwargs)
     assert len(rows) == 2, f"데이터 행이 1행이 아니다: {len(rows) - 1}"
     return dict(zip(rows[0], rows[1]))
-
-
-def _count_queries(fn):
-    """실제 SQL 실행 횟수를 센다(``before_cursor_execute``)."""
-    counter = {"n": 0}
-
-    def _before(conn, cursor, statement, params, context, executemany):
-        counter["n"] += 1
-
-    event.listen(engine, "before_cursor_execute", _before)
-    try:
-        result = fn()
-    finally:
-        event.remove(engine, "before_cursor_execute", _before)
-    return result, counter["n"]
 
 
 def _module_source() -> str:

@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 from tests.support.node_bin import node_path as _node
+from tests.support.drawing_part_pairs import pairs as _pairs
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = {
@@ -133,14 +134,6 @@ def test_layout_is_deterministic_and_follows_given_order():
     assert a == b == c
     order = [p["id"] for p in a["placed"]]
     assert order.index("m1-in") < order.index("m2-in") < order.index("m3-in")   # 모듈은 고른 순서대로
-
-
-def _pairs(n, tx):
-    out = []
-    for i in range(n):
-        out.append({"id": f"in{i}", "nw": 370, "nh": 598, "label": "정면·내부", "order": 2 * i, "tx": tx})
-        out.append({"id": f"dr{i}", "nw": 370, "nh": 598, "label": "정면·도어", "order": 2 * i + 1, "tx": tx})
-    return out
 
 
 def test_layout_flags_crowded_by_text_size():

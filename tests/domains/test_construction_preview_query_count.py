@@ -9,8 +9,7 @@ count_preview_attachments)했다. 이를 페이지 1회 in_ 배치 조회
 from __future__ import annotations
 
 import datetime
-
-from werkzeug.security import generate_password_hash
+from functools import partial
 
 from db import db_session
 from foms.services.construction_dashboard_display import (
@@ -20,24 +19,13 @@ from foms.services.construction_dashboard_display import (
     count_preview_attachments,
     enrich_construction_mobile_rows,
 )
-from models import Order, OrderAttachment, User
+from models import Order, OrderAttachment
 from tests.support.query_count import count_queries as _count_queries
+from tests.support.users import create_user
+
+_make_user = partial(create_user, role="ADMIN", team="CONSTRUCTION", name="시공담당", password="x")
 
 _SEED_BASE = datetime.datetime(2026, 6, 1, 9, 0, 0)
-
-
-def _make_user(username: str) -> User:
-    user = User(
-        username=username,
-        password=generate_password_hash("x"),
-        role="ADMIN",
-        team="CONSTRUCTION",
-        name="시공담당",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
 
 
 def _seed_construction_order(idx: int) -> int:

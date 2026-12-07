@@ -24,6 +24,7 @@ from models import Order, ProductionDefect
 from tests.domains.test_production_flow_read import _order, cohort  # noqa: F401
 from tests.support.production_factory_seed import PC, TABLET, set_cookies
 from tests.support.production_part_claim_seed import login, make_user
+from tests.support.production_page_get import get_page as _page
 
 HOME = "/erp/production/home"
 DEFECTS = HOME + "?tab=defects"
@@ -52,14 +53,6 @@ def _defect(order_id: int, at: datetime.datetime, reason: str = "파손", **fiel
 
 def _today_at(hour: int, minute: int = 0) -> datetime.datetime:
     return kst_day_start_utc(get_today_kst()) + datetime.timedelta(hours=hour, minutes=minute)
-
-
-def _page(client, who, url: str, cookies: dict = TABLET) -> str:
-    login(client, who)
-    set_cookies(client, cookies)
-    resp = client.get(url)
-    assert resp.status_code == 200, (url, resp.status_code)
-    return resp.get_data(as_text=True)
 
 
 def _nav(html: str) -> str:

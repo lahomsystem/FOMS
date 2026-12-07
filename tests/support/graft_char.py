@@ -26,6 +26,7 @@ from typing import Any, Callable, Iterable
 
 from db import db_session
 from foms.services import audit_writer
+from tests.support.confirm_seed import SeedActor
 from models import (
     DomainSideEffectOutbox,
     Notification,
@@ -375,15 +376,8 @@ def _record_cache_calls(monkeypatch: Any, rec: Outbound) -> None:
                         lambda reason=None: rec.cache.append(("asrec", reason)))
 
 
-class Actor:
+class Actor(SeedActor):
     """요청 사이 세션이 닫혀도 쓰는 사용자 값 묶음."""
-
-    def __init__(self, user: User) -> None:
-        self.id = int(user.id)
-        self.username = user.username
-        self.role = user.role
-        self.team = user.team
-        self.name = user.name
 
 
 def make_user(username: str, *, role: str = "STAFF", team: str | None = "SALES",

@@ -14,7 +14,6 @@
 """
 import datetime
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
@@ -23,6 +22,7 @@ from foms.services.integrations.naver_commerce.mapping import group_key_text
 from models import ExternalOrderLink, Order, User
 from tests.services.integrations._markup import is_disabled
 from tests.support.services_helpers import workbench_on  # noqa: F401
+from tests.support.ghost_login import login_ghost_user
 
 PANE_PATH = "/admin/naver-ingest/triage/pane"
 DISCARD_BUTTON = "wb-pane-ghost-discard"
@@ -41,16 +41,7 @@ def _uid() -> str:
 
 
 def _login(client, *, role: str = "ADMIN") -> User:
-    """pane 을 열 사용자. 휴지통 사유 칸은 ADMIN 에게만 뜬다."""
-    user = User(username=f"gmeas_{role.lower()}_{_uid()}", password=generate_password_hash("pw"),
-                role=role, team="CS", name=f"{role} 사용자", is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
+    return login_ghost_user(client, _uid(), role=role)
 
 
 def _order(*, status: str = "RECEIVED", tel: str, measurement: str | None = None) -> Order:

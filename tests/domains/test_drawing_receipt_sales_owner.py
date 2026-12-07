@@ -8,12 +8,15 @@ OrderAssignment(domain='SALES', source='INITIAL_OWNER') 행에만 남기고
 
 from __future__ import annotations
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.orders.order_create import create_order
 from models import Order, OrderAssignment, User
 from tests.support.session_login import login_user as _login
+from functools import partial
+from tests.support.users import create_user
+
+_make_user = partial(create_user, password="pass", role="STAFF", team="SALES")
 
 _DRAWING_SD = {
     "workflow": {"stage": "DRAWING"},
@@ -21,21 +24,6 @@ _DRAWING_SD = {
     "drawing_current_files": [],
     "drawing_transfer_history": [{"action": "TRANSFER", "files": []}],
 }
-
-
-def _make_user(username, *, role="STAFF", team="SALES", name=None):
-    user = User(
-        username=username,
-        password=generate_password_hash("pass"),
-        role=role,
-        team=team,
-        name=name or username,
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
-
 
 
 def _create_owned_order(owner: User) -> int:

@@ -31,9 +31,13 @@ from models import (
     NotificationRecipientSource,
     NotificationUserState,
     Order,
-    User,
 )
 from tests.support.db_fixture import db  # noqa: F401
+from functools import partial
+from tests.support.session_login import login_by_user_id as _login
+from tests.support.users import create_user
+
+_mk_user = partial(create_user, password="x", hash_password=False, commit=False, role="VIEWER")
 
 WRITE_HEADERS = {"X-FOMS-Notification-Write": "1"}
 FLAG_ENV = "FOMS_WEB_PUSH_ENABLED"
@@ -89,16 +93,6 @@ def _install_pywebpush(monkeypatch, recorder):
 # ---------------------------------------------------------------------------
 # helpers
 # ---------------------------------------------------------------------------
-
-def _mk_user(username, name, role="VIEWER", team=None, is_active=True):
-    user = User(
-        username=username, password="x", name=name, role=role, team=team,
-        is_active=is_active,
-    )
-    db_session.add(user)
-    db_session.flush()
-    return user
-
 
 def _mk_notification(is_urgent=True, ntype="URGENT_MENTION", **kwargs):
     defaults = dict(
@@ -854,14 +848,6 @@ def test_finalize_escalation_delivery_empty_noop(db):
 # ---------------------------------------------------------------------------
 # push/event endpoint
 # ---------------------------------------------------------------------------
-
-def _login(client, user_id):
-    user = db_session.get(User, user_id)
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-
 
 def test_push_event_opened_records(client, db, monkeypatch):
     monkeypatch.setenv(FLAG_ENV, "1")

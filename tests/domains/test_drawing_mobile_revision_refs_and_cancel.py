@@ -20,9 +20,10 @@ M11 ('전달 취소' 가 서버가 거절하는 상태에서도 보인다):
 
 from __future__ import annotations
 
+from functools import partial
+
 import pytest
 from bs4 import BeautifulSoup
-from werkzeug.security import generate_password_hash
 
 import foms.api.drawing.erp_orders_revision as revision_api
 import foms.services.storage as storage_module
@@ -30,7 +31,10 @@ from db import db_session
 from foms.services import audit_writer
 from foms.services.datetime_kst import get_today_kst
 from foms.web.drawing.workbench import _revision_reference_files
-from models import Order, User
+from models import Order
+from tests.support.users import create_user
+
+_user = partial(create_user, returns="dict")
 
 SALES_NAME = "영업담당M12"
 
@@ -49,20 +53,6 @@ class _R2Storage:
     def get_download_url(self, key, expires_in=3600, response_content_disposition=None):
         self.presigned.append(key)
         return f"https://r2.example/{key}?exp={expires_in}"
-
-
-def _user(username: str, *, role: str, team: str, name: str) -> dict:
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=name,
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return {"id": user.id, "username": user.username, "role": user.role}
 
 
 def _login(client, who: dict) -> None:

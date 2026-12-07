@@ -7,7 +7,6 @@ run 의 생애: 시작이 발급, 완료가 COMPLETED 로 닫고, 완료 취소�
 """
 from __future__ import annotations
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.erp_display import get_today_kst
@@ -16,25 +15,15 @@ from foms.services.production_read_model import (
     build_production_orders_query,
     fetch_production_current_run_ids,
 )
-from models import Order, ProductionRun, User
+from models import Order, ProductionRun
 from tests.support.production_home_step_panel_seed import TABLET, set_cookies
 from tests.support.production_steps_seed import mark_order_inspected
 from tests.support.session_login import login_user as _login
+from tests.support.order_test_helpers import production_runs as _runs
+from functools import partial
+from tests.support.users import make_user
 
-
-def _make_user(username: str, *, team: str = "PRODUCTION") -> User:
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role="ADMIN",
-        team=team,
-        name=f"{username} 이름",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
-
+_make_user = partial(make_user, team="PRODUCTION")
 
 
 def _confirm_quest(*, approved: bool) -> dict:
@@ -73,15 +62,6 @@ def _mint_run(order_id: int, *, status: str = "IN_PROGRESS", is_current: bool = 
     db_session.add(run)
     db_session.commit()
     return run
-
-
-def _runs(order_id: int) -> list[ProductionRun]:
-    return (
-        db_session.query(ProductionRun)
-        .filter(ProductionRun.order_id == order_id)
-        .order_by(ProductionRun.created_at.asc())
-        .all()
-    )
 
 
 # --------------------------------------------------------------------------- #

@@ -14,11 +14,14 @@ from __future__ import annotations
 
 from datetime import date
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, OrderEvent, OrderMutationReceipt, SecurityLog, User
+from models import Order, OrderEvent, OrderMutationReceipt, SecurityLog
 from tests.support.session_login import login_user as _login
+from functools import partial
+from tests.support.users import make_user
+
+_make_user = partial(make_user, team="SALES")
 
 _TRANSFERRED_SD = {
     "parties": {"customer": {"name": "고객"}, "manager": {"name": "담당"}},
@@ -26,15 +29,6 @@ _TRANSFERRED_SD = {
     "drawing_current_files": [{"key": "orders/1/final.pdf", "name": "final.pdf"}],
     "drawing_transfer_history": [{"action": "TRANSFER", "files": []}],
 }
-
-
-def _make_user(username: str, *, role: str = "ADMIN", team: str | None = "SALES") -> User:
-    user = User(username=username, password=generate_password_hash("pw"), role=role,
-                team=team, name=f"{username} 이름", is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    return user
-
 
 
 def _make_order(stage: str) -> Order:

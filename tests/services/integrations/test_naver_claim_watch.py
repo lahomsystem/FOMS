@@ -21,6 +21,7 @@ from foms.services.integrations.naver_commerce.claim_watch import (
     refresh_claims,
 )
 from models import ExternalOrderLink, Notification, User
+from tests.support.naver_collected_link import collected_link
 
 _SEQ = [0]
 
@@ -58,12 +59,7 @@ def _detail(external_id: str, *, claim: str = "", amount: int = 500000) -> dict:
 
 
 def _link(external_id: str) -> ExternalOrderLink:
-    link = ExternalOrderLink(channel="NAVER", external_id=external_id,
-                             sync_status="COLLECTED",
-                             raw_snapshot=_detail(external_id))
-    db_session.add(link)
-    db_session.commit()
-    return link
+    return collected_link(external_id, _detail(external_id))
 
 
 class FakeClient:

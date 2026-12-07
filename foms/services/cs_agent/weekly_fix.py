@@ -25,7 +25,6 @@ WORKER 15분 바퀴가 **월요일 새벽(KST :data:`WINDOW_HOURS`)** 에 부르
 from __future__ import annotations
 
 import datetime
-import json
 import logging
 from collections import defaultdict
 from typing import Any, Optional, Sequence
@@ -33,7 +32,6 @@ from typing import Any, Optional, Sequence
 from sqlalchemy import select
 
 from foms.services.cs_agent import brain
-from foms.services.cs_agent import brain_prompt as prompt
 from foms.services.cs_agent.brain_spend import BrainError
 from foms.services.cs_agent.channel_read import naive_utc
 from foms.services.cs_agent.edit_detail_settings import WEEKLY_FIELD, WEEKLY_MODEL_FIELD
@@ -46,7 +44,9 @@ from foms.services.cs_agent.masking import MaskLeak, require_masked
 from foms.services.cs_agent.send import SEND_BRAND
 from foms.services.cs_agent.settings import PanelSettings
 from foms.services.cs_agent.state import KST
-from foms.services.cs_agent.weekly_fix_gates import Group, check_proposals, evidence_ok, judge_params, read_verdicts
+from foms.services.cs_agent.weekly_fix_gates import (
+    Group, check_proposals, evidence_ok, judge_params, raw_proposals, read_verdicts,
+)
 from foms.services.cs_agent.weekly_fix_store import add_proposals, claim_week, rejected_prints
 from models import CsAgentTurn, CsAgentTurnPhoto
 
@@ -194,18 +194,6 @@ def build_params(groups: Sequence[Group], knowledge: Any, *, cfg: PanelSettings)
     return params
 
 
-def _raw_proposals(response: Any) -> list[dict[str, Any]]:
-    """응답 → 안 목록(꼴이 틀리면 빈 목록 — 관문이 다시 본다)."""
-    if getattr(response, "stop_reason", None) not in ("end_turn", "stop_sequence"):
-        return []
-    try:
-        data = json.loads(prompt.answer_text(response))
-    except ValueError:
-        return []
-    items = data.get("proposals") if isinstance(data, dict) else None
-    return [item for item in items if isinstance(item, dict)] if isinstance(items, list) else []
-
-
 def _judge(session: Any, proposals: list[dict[str, Any]], knowledge: Any, *, cfg: PanelSettings,
            now: datetime.datetime, client: Any) -> dict[int, bool]:
     """승인 지식과 부딪침 판정(Haiku) — 차례 → 부딪침. 판정을 못 받으면 빈 dict(모두 미통과)."""
@@ -231,7 +219,7 @@ def _propose(session: Any, groups: list[Group], *, cfg: PanelSettings, now: date
         counts["halted"] = "mask_leak"
         return
     called = call_learning(session, params, cfg=cfg, now=now, timeout_s=TIMEOUT_S, client=client)
-    raw = _raw_proposals(called.response)
+    raw = raw_proposals(called.response)
     counts["proposed"] = len(raw)
     passed, failed = check_proposals(raw, groups, knowledge, rejected=rejected_prints(session),
                                      week=week_id(now), brand=SEND_BRAND, now=now)

@@ -35,6 +35,7 @@ from foms.services.security.ops_approval import (
 from foms.services.security.auth_rate import crypto, key_state, state_ops
 from tests.support.ops_approval_seed import approved as _approved
 from tests.postgres._helpers import pg_session as _session
+from tests.support.rate_key_mint import mint_key
 
 
 # --------------------------------------------------------------------------- #
@@ -110,13 +111,7 @@ def _consume(session, approver, operation_id, phase, artifact_sha, mutation_fn):
 
 
 def _mint_key():
-    """새 rate key material + fingerprint + encrypted envelope + artifact sha 반환."""
-    material = crypto.new_key_material()
-    kid = crypto.fingerprint(material)
-    envelope = crypto.encrypt_key_material(material, _MASTER_BYTES, key_id=kid)
-    ct_json = json.dumps(envelope, sort_keys=True, separators=(",", ":"))
-    art_sha = crypto.sha256_hex(ct_json.encode("utf-8"))
-    return material, kid, ct_json, art_sha
+    return mint_key(crypto, _MASTER_BYTES)
 
 
 def _bootstrap_to_active(session, approver):

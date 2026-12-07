@@ -13,7 +13,6 @@
 from __future__ import annotations
 
 import copy
-import time
 from types import SimpleNamespace
 
 import pytest
@@ -26,11 +25,12 @@ from foms.services.production.part_access import (
     can_override_marks,
     can_revert_completed,
 )
-from foms.services.production.pc_view import EDIT_COOKIE, EDIT_COOKIE_PATH
 from foms.services.production.write_access import PRODUCTION_WRITE_DENIED_MESSAGE
-from models import Order, OrderEvent, ProductionRun
-from tests.support.production_home_step_panel_seed import TABLET, add_order, get_html, set_cookies
+from models import Order
+from tests.support.production_home_step_panel_seed import TABLET, add_order
 from tests.support.production_part_claim_seed import login, make_user
+from tests.support.order_run_event_snapshot import order_snapshot as _snapshot
+from tests.support.production_sheet_get import get_sheet as _sheet
 
 ALL_STEPS = ("cut", "edge", "assemble", "inspect")
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "915"}
@@ -73,28 +73,6 @@ def _done_order(name: str) -> int:
     row.erp_stage_code = row.status = "CONSTRUCTION"
     db_session.commit()
     return oid
-
-
-def _snapshot(oid: int) -> dict:
-    """단계 · 회차 · 이벤트 — 거절 앞뒤로 견줄 값 전부."""
-    db_session.expire_all()
-    row = db_session.get(Order, oid)
-    runs = db_session.query(ProductionRun).filter(ProductionRun.order_id == oid).order_by(ProductionRun.id).all()
-    events = db_session.query(OrderEvent).filter(OrderEvent.order_id == oid).order_by(OrderEvent.id).all()
-    return {
-        "stage": (row.erp_stage_code, row.status), "version": row.mutation_version,
-        "sd": copy.deepcopy(row.structured_data),
-        "runs": [(r.id, r.status, r.is_current) for r in runs],
-        "events": [(e.id, e.event_type) for e in events],
-    }
-
-
-def _sheet(client, oid: int, device: dict, *, edit: bool = False) -> str:
-    set_cookies(client, device)
-    client.delete_cookie(EDIT_COOKIE, domain="localhost", path=EDIT_COOKIE_PATH)
-    if edit:
-        client.set_cookie(EDIT_COOKIE, str(int(time.time())), domain="localhost", path=EDIT_COOKIE_PATH)
-    return get_html(client, f"/erp/production/sheet/{oid}")
 
 
 # --------------------------------------------------------------------------- #

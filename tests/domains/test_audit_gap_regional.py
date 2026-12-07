@@ -23,7 +23,8 @@ import pytest
 from db import db_session
 from foms.api.orders.regional import REGIONAL_ALLOWED_FIELDS
 from models import Order, OrderEvent, OrderFieldChange, SecurityLog
-from tests.support.session_login import login_admin_cs as _login
+from tests.support.session_login import login_new_user as _login
+from tests.support.order_queries import field_change_ledger as _ledger
 
 #: 원장 ``path`` 로 쓰이는 평면 컬럼명. 컬럼명을 바꾸면 과거 원장 행과 이력이 끊기므로
 #: 여기에 **문자열 그대로** 박아 대조한다(레지스트리를 그대로 재사용하면 리네임을 못 잡는다).
@@ -60,16 +61,6 @@ def _create_order(**cols):
 def _fresh(oid):
     db_session.expire_all()
     return db_session.get(Order, oid)
-
-
-def _ledger(oid, path):
-    db_session.expire_all()
-    return (
-        db_session.query(OrderFieldChange)
-        .filter(OrderFieldChange.order_id == oid, OrderFieldChange.path == path)
-        .order_by(OrderFieldChange.id)
-        .all()
-    )
 
 
 def _ledger_all(oid):

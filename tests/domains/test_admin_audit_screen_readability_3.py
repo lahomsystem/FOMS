@@ -14,34 +14,19 @@ from __future__ import annotations
 
 import pathlib
 import re
-
-from werkzeug.security import generate_password_hash
+from functools import partial
 
 from db import db_session
 from foms.services.audit_message_display import ACTION_LABELS, action_label
-from models import AccessLog, SecurityLog, User
+from models import AccessLog, SecurityLog
+from tests.support.users import create_user
+from tests.support.client_helpers import client_logged_in_by_id as _client
+
+_admin = partial(create_user, role="ADMIN", name_suffix="-name", returns="id")
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 _SECURITY_PATH = "/security_logs"
 _FILE_PATH = "/admin/file-access-logs"
-
-
-def _admin(username: str) -> int:
-    user = User(username=username, password=generate_password_hash("pw"), role="ADMIN",
-                name=f"{username}-name", is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    return user.id
-
-
-def _client(app, admin_id: int):
-    client = app.test_client()
-    fresh = db_session.get(User, admin_id)
-    with client.session_transaction() as sess:
-        sess["user_id"] = fresh.id
-        sess["username"] = fresh.username
-        sess["role"] = fresh.role
-    return client
 
 
 def _emitted_action_codes() -> set[str]:

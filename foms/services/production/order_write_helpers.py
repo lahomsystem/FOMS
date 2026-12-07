@@ -15,13 +15,17 @@ from flask import jsonify
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.orders.gate_helpers import (  # noqa: F401  (아래 import 하는 쪽이 이 모듈에서 가져간다)
+    idempotency_receipt_exists as _idempotency_receipt_exists,
+    punch_or_return as _punch_or_return,
+)
 from foms.services.orders.drawing_fix import blocked, complete_blocked, per_drawing_numbers
 from foms.services.orders.erp_policy_quests import check_quest_approvals_complete
 from foms.services.orders.hold_axis_release import release_hold_axis_in_sd
 from foms.services.orders.order_transition_service import StageConflictError, get_command
 from foms.services.production.part_mark_gates import DRAWING_REVISING, REVISING_MESSAGE
 from foms.services.production.part_progress import complete_block_body
-from models import OrderEvent, OrderMutationReceipt, ProductionRun
+from models import OrderEvent, ProductionRun
 
 #: 보류 이력(hold_history) 캡 — 완료 후에도 보존되는 해제된 보류 기록(최근 20건 유지).
 PRODUCTION_HOLD_HISTORY_CAP = 20
@@ -67,26 +71,6 @@ def _request_hash(body: dict[str, Any]) -> str:
     """요청 payload 의 sha256 hex(same-key/different-hash 감지용)."""
     canonical = json.dumps(body, sort_keys=True, ensure_ascii=False, default=str)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-
-
-def _idempotency_receipt_exists(db: Any, actor_user_id: Any, policy_id: str, idem_key: str | None) -> bool:
-    """(actor, policy, key) receipt 존재 여부. 존재하면 이 요청은 replay(전제 게이트 skip).
-
-    same-key transport 재시도는 첫 전이로 stage 가 이미 advance 됐어도 stage 게이트가 아니라
-    전이 엔진의 idempotency replay 로 저장된 성공을 돌려줘야 한다(§E2E "same key replay 200").
-    """
-    if not idem_key or actor_user_id is None:
-        return False
-    return (
-        db.query(OrderMutationReceipt.read_receipt_id)
-        .filter(
-            OrderMutationReceipt.actor_user_id == actor_user_id,
-            OrderMutationReceipt.policy_id == policy_id,
-            OrderMutationReceipt.idempotency_key == idem_key,
-        )
-        .first()
-        is not None
-    )
 
 
 def _replay_from(command_id: str, from_stage: Any, replay: bool) -> Any:
@@ -185,20 +169,6 @@ def _steps_incomplete_block(sd: dict[str, Any], marks: list[Any]):
     """
     body = complete_block_body(sd, marks)
     return None if body is None else (jsonify(body), 409)
-
-
-def _punch_or_return(blocked, code: str, override, punched: list):
-    """업무 게이트 판정을 관리자 강제 진행과 합친다.
-
-    막히지 않았으면 None. 막혔는데 override 가 없으면 거부 응답을 그대로 돌려주고,
-    override 가 있으면 건너뛴 게이트 코드를 ``punched`` 에 적고 None 을 돌려준다.
-    """
-    if blocked is None:
-        return None
-    if override is None:
-        return blocked
-    punched.append(code)
-    return None
 
 
 def _transition_error_response(exc: Exception):

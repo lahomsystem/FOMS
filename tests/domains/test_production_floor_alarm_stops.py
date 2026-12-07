@@ -14,7 +14,6 @@ import copy
 from types import SimpleNamespace
 
 import pytest
-from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from foms.api.drawing import erp_orders_drawing_fix as fix_api
@@ -41,6 +40,7 @@ from tests.support.production_floor_alarm_seed import (
     who,
 )
 from tests.support.production_part_claim_seed import finish, login, make_user, mark
+from tests.support.order_sd_patch import patch_sd as _patch_sd
 
 WHERE = "11/30 시공 · 정하늘"
 
@@ -65,15 +65,6 @@ def floor(client, monkeypatch):
 
 def _texts(uid: int) -> list[tuple[str, str, str]]:
     return [(n.notification_type[len(T.PREFIX):], n.title, n.message) for n in alarms(uid)]
-
-
-def _patch_sd(order_id: int, fn) -> None:
-    order = db_session.get(Order, order_id)
-    sd = copy.deepcopy(order.structured_data)
-    fn(sd)
-    order.structured_data = sd
-    flag_modified(order, "structured_data")
-    db_session.commit()
 
 
 # --------------------------------------------------------------------------- #

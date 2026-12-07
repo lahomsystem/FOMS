@@ -7,29 +7,13 @@ call_log 테스트와 동일하게 요청 전 정수 id만 확보하고, 요청 
 세션을 리셋한다.
 """
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, User
+from models import Order
+from functools import partial
+from tests.support.session_login import login_new_user
 
-
-def _login(client, *, username="qr-user", role="STAFF", team="CS"):
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username}-name",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    uid = user.id
-    with client.session_transaction() as sess:
-        sess["user_id"] = uid
-        sess["username"] = username
-        sess["role"] = role
-    return uid
+_login = partial(login_new_user, username="qr-user", role="STAFF", team="CS")
 
 
 def _create_order():

@@ -16,7 +16,6 @@ import pytest
 from bs4 import BeautifulSoup
 from werkzeug.security import generate_password_hash
 
-import foms.api.drawing.erp_orders_drawing as drawing_routes
 from db import db_session
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.production.part_steps_sync import part_steps_after, plan_part_step_changes
@@ -24,22 +23,13 @@ from models import Order, OrderEvent, ProductionPartMark, ProductionRun, User
 from tests.support.drawing_fix_transfer_seed import acked_idents
 from tests.support.production_steps_read import steps_read
 from tests.support.query_count import count_queries as _count
+from tests.support.drawing_quiet_push import _quiet_push  # noqa: F401 — fixture
 
 ONE = "/api/production/part-marks"
 BULK = "/api/production/part-marks/basic"
 UID_A = "aaaaaaaa-0000-4000-8000-0000000000a1"
 UID_B = "bbbbbbbb-0000-4000-8000-0000000000b2"
 _seq = count(1)
-
-
-@pytest.fixture(autouse=True)
-def _quiet_push(monkeypatch):
-    """도면 쓰기 길의 폰 · 실시간 알림을 끈다(실제 발송 없음)."""
-    monkeypatch.setattr(drawing_routes, "emit_erp_notification_to_users", lambda *a, **k: None)
-    monkeypatch.setattr("foms.services.notifications.realtime_notifications.emit_erp_notification_to_users",
-                        lambda *a, **k: None)
-    monkeypatch.setattr("foms.services.notifications.push_sender.enqueue_push_for_notification",
-                        lambda *a, **k: None)
 
 
 @dataclass(frozen=True)

@@ -26,6 +26,7 @@ from foms.services.orders.drawing_customer_send import (
     share_round_label,
 )
 from models import Order, User
+from tests.support.kakao_alimtalk_stub import install_ata_stub
 
 _ENV_KEYS = ('SOLAPI_PF_ID_LAHOM', 'SOLAPI_PF_ID_HAUD',
              'SOLAPI_TEMPLATE_SHARE_ID_LAHOM', 'SOLAPI_TEMPLATE_SHARE_ID_HAUD',
@@ -133,19 +134,7 @@ def _login(client, username):
 
 @pytest.fixture
 def ata_stub(monkeypatch):
-    calls = []
-
-    def _fake(**kwargs):
-        calls.append(kwargs)
-        return 'ATA-1'
-
-    monkeypatch.setattr(ka, '_solapi_send', _fake)
-    for name in _ENV_KEYS:
-        monkeypatch.delenv(name, raising=False)
-    monkeypatch.setenv('SOLAPI_PF_ID_HAUD', 'PF-HAUD')
-    monkeypatch.setenv('SOLAPI_TEMPLATE_SHARE_ID_HAUD', 'TPL-HAUD')
-    monkeypatch.setenv('SOLAPI_SENDER_PHONE_HAUD', '15660703')
-    return calls
+    return install_ata_stub(monkeypatch, ka, _ENV_KEYS)
 
 
 @pytest.fixture

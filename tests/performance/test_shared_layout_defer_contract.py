@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from tests.support.source_scan_helpers import script_tag_containing
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -19,11 +20,7 @@ def _read(path: Path) -> str:
 
 
 def _script_tag_containing(html: str, needle: str) -> str:
-    for match in SCRIPT_TAG_RE.finditer(html):
-        tag = match.group(0)
-        if needle in tag:
-            return tag
-    raise AssertionError(f"script tag not found: {needle}")
+    return script_tag_containing(html, needle, SCRIPT_TAG_RE)
 
 
 def _assert_deferred(html: str, needle: str) -> None:

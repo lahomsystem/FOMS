@@ -17,10 +17,8 @@
 
 from __future__ import annotations
 
-from contextlib import contextmanager
 from datetime import date
 
-from flask import template_rendered
 from werkzeug.security import generate_password_hash
 
 from db import db_session
@@ -33,6 +31,7 @@ from foms.services.orders.drawing_customer_send import (
     empty_customer_send_view,
 )
 from models import Order, User
+from tests.support.rendered_contexts import captured as _captured
 
 
 def _t(at: str, mode: str = "REPLACE") -> dict:
@@ -199,18 +198,6 @@ def test_bar_contract_names():
 
 
 # ── 상세 ctx 배선 ────────────────────────────────────────────────────────────
-@contextmanager
-def _captured(app):
-    recorded = []
-
-    def record(sender, template, context, **extra):
-        recorded.append(context)
-
-    template_rendered.connect(record, app)
-    try:
-        yield recorded
-    finally:
-        template_rendered.disconnect(record, app)
 
 
 def _seed_transferred_order() -> tuple[int, User]:

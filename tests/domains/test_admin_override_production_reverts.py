@@ -12,23 +12,18 @@ from __future__ import annotations
 
 from datetime import date
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, OrderEvent, ProductionRun, User
+from models import Order, ProductionRun
 from tests.support.session_login import login_user as _login
+from functools import partial
+from tests.support.users import make_user
+from tests.support.order_queries import admin_override_events as _override_events
+from tests.support.order_seed_helpers import mint_current_run as _mint_run
+
+_make_user = partial(make_user, team="PRODUCTION")
 
 _REASON = "고객 일정 때문에 관리자가 직접 진행"
-
-
-def _make_user(username: str, *, role: str = "ADMIN", team: str = "PRODUCTION") -> User:
-    """테스트 사용자 1명을 만든다."""
-    user = User(username=username, password=generate_password_hash("pw"), role=role,
-                team=team, name=f"{username} 이름", is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    return user
-
 
 
 def _make_order(stage_code: str) -> Order:
@@ -49,28 +44,9 @@ def _saved(order_id: int) -> Order:
     return db_session.get(Order, order_id)
 
 
-def _override_events(order_id: int) -> list:
-    """주문에 남은 ``ADMIN_OVERRIDE_USED`` 이벤트 전부."""
-    return (
-        db_session.query(OrderEvent)
-        .filter(OrderEvent.order_id == order_id,
-                OrderEvent.event_type == "ADMIN_OVERRIDE_USED")
-        .all()
-    )
-
-
 def _punch() -> dict:
     """관리자 강제 진행 본문(공통 모양)."""
     return {"admin_override": True, "override_reason": _REASON}
-
-
-def _mint_run(order_id: int) -> ProductionRun:
-    """현재 진행 중인 제작 run 1건을 연다."""
-    run = ProductionRun(order_id=order_id, status="IN_PROGRESS", steps=[], defects=[],
-                        is_current=True)
-    db_session.add(run)
-    db_session.commit()
-    return run
 
 
 def test_수정_제작은_제작완료가_아니면_평소처럼_막힌다(client):

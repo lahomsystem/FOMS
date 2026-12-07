@@ -16,8 +16,9 @@ import subprocess
 from pathlib import Path
 
 from tests.domains.test_production_flow_read import _done, _join, _order, _take, cohort  # noqa: F401
-from tests.support.production_factory_seed import PC, TABLET, set_cookies
+from tests.support.production_factory_seed import PC, TABLET
 from tests.support.production_part_claim_seed import HOME_MINE, ONE, Person, login, make_user
+from tests.support.production_page_get import get_page
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECK = ROOT / "tests/support/production_flow_node_checks.js"
@@ -29,11 +30,7 @@ FLOW_JS = ROOT / "static/js/production/foms-production-flow.js"
 
 
 def _page(client, who: Person, url: str = HOME, cookies: dict = TABLET) -> str:
-    login(client, who)
-    set_cookies(client, cookies)
-    resp = client.get(url)
-    assert resp.status_code == 200, (url, resp.status_code)
-    return resp.get_data(as_text=True)
+    return get_page(client, who, url, cookies)
 
 
 def _nav(html: str) -> str:

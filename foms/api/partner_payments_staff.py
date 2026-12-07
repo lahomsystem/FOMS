@@ -13,13 +13,14 @@ from __future__ import annotations
 import logging
 from typing import Any, Optional
 
-from flask import Blueprint, Response, g, jsonify, request
+from flask import Blueprint, Response, jsonify, request
 from sqlalchemy.exc import SQLAlchemyError
 
 from db import get_db
+from foms.api.partner_staff_gate import fail as _fail, staff as _staff
 from foms.services.partners.payments import allocate, payment_rows, record_payment, void_payment
 from foms.services.partners.statement_partner import ledger_csv, partner_ledger
-from foms.services.partners.statements import ISSUED, StatementError, balance, can_manage_statements
+from foms.services.partners.statements import ISSUED, StatementError, balance
 from models import PartnerOrg, PartnerStatement, SecurityLog
 
 logger = logging.getLogger(__name__)
@@ -27,19 +28,6 @@ logger = logging.getLogger(__name__)
 partner_payments_staff_api_bp = Blueprint("partner_payments_staff_api", __name__, url_prefix="/api/partner-payments")
 
 _FAILED = "저장하지 못했습니다. 잠시 뒤 다시 해 주세요."
-
-
-def _fail(status: int, error: str):
-    return jsonify({"success": False, "data": None, "error": error}), status
-
-
-def _staff() -> tuple[Optional[Any], Optional[tuple[Any, int]]]:
-    user = getattr(g, "current_user", None)
-    if user is None or getattr(user, "is_active", None) is False:
-        return None, _fail(401, "로그인이 필요합니다.")
-    if not can_manage_statements(user):
-        return None, _fail(403, "CS 팀과 관리자만 쓸 수 있습니다.")
-    return user, None
 
 
 def _org_id(db, value: Any) -> Optional[int]:

@@ -4,29 +4,14 @@
 
 from datetime import date
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, User
+from models import Order
+from functools import partial
+from tests.support.users import create_user
 
 
-def _make_user(username, *, role="ADMIN", team="CS", name="AS 로그 사용자") -> int:
-    """AS 로그 API 호출자(관리자/일반 CS 팀원)를 만들고 id만 반환.
-
-    요청 teardown이 세션을 remove 하면 ORM 인스턴스가 detached 되므로
-    테스트는 항상 스칼라 id만 들고 다닌다(test_as_billing과 동일한 함정).
-    """
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=name,
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user.id
+_make_user = partial(create_user, role="ADMIN", team="CS", returns="id", name="AS 로그 사용자")
 
 
 def _login(client, user_id: int):

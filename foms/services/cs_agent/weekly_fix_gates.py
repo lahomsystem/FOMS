@@ -30,7 +30,7 @@ from foms.services.cs_agent.weekly_fix_store import fingerprint
 
 __all__ = [
     "JUDGE_INSTRUCTIONS", "MAX_TEXT", "MAX_WHY", "MIN_CUSTOMERS", "MIN_STAFF", "Group", "check_proposals",
-    "evidence_ok", "judge_params", "read_verdicts",
+    "evidence_ids", "evidence_ok", "judge_params", "raw_proposals", "read_verdicts",
 ]
 
 MIN_CUSTOMERS = MIN_STAFF = 2
@@ -92,8 +92,8 @@ def _masked(raw: dict[str, Any], known: str) -> bool:
     return _numbers_known(raw["proposed_text"], known)
 
 
-def _evidence(raw: dict[str, Any], group: Group) -> list[int]:
-    """근거 관문 — 통과면 근거 차례 id(정렬), 아니면 빈 목록."""
+def evidence_ids(raw: dict[str, Any], group: Any) -> list[int]:
+    """근거 관문(``group`` 은 ``cases`` 를 가진 묶음) — 통과면 근거 차례 id(정렬), 아니면 빈 목록."""
     ids = raw.get("evidence_turn_ids")
     if not isinstance(ids, list) or not ids or any(isinstance(i, bool) or not isinstance(i, int) for i in ids):
         return []
@@ -101,6 +101,18 @@ def _evidence(raw: dict[str, Any], group: Group) -> list[int]:
     if not set(ids) <= set(by_id):
         return []
     return sorted(set(ids)) if evidence_ok(by_id[i] for i in set(ids)) else []
+
+
+def raw_proposals(response: Any) -> list[dict[str, Any]]:
+    """응답 → 안 목록(꼴이 틀리면 빈 목록 — 관문이 다시 본다)."""
+    if getattr(response, "stop_reason", None) not in ("end_turn", "stop_sequence"):
+        return []
+    try:
+        data = json.loads(prompt.answer_text(response))
+    except ValueError:
+        return []
+    items = data.get("proposals") if isinstance(data, dict) else None
+    return [item for item in items if isinstance(item, dict)] if isinstance(items, list) else []
 
 
 def _proposal(raw: dict[str, Any], group: Group, evidence: list[int], *, number: int, week: str, brand: str,
@@ -128,7 +140,7 @@ def check_proposals(raw: Sequence[dict[str, Any]], groups: Sequence[Group], know
             gate = "form"
         elif not _masked(item, known):
             gate = "mask"
-        elif not (evidence := _evidence(item, groups[item["group"]])):
+        elif not (evidence := evidence_ids(item, groups[item["group"]])):
             gate = "evidence"
         elif fingerprint(item["item_id"], item["proposed_text"].strip()) in prints:
             gate = "rejected"

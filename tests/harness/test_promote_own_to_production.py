@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import Any
+from tests.support.promote_repo_fixture import git as _git, head_sha as _sha, setup_promote_repo as _setup
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -22,42 +23,6 @@ def _load():
     sys.modules[name] = mod
     spec.loader.exec_module(mod)
     return mod
-
-
-def _git(cwd: Path, *args: str) -> None:
-    subprocess.run(
-        ["git", *args], cwd=cwd, check=True, capture_output=True, text=True
-    )
-
-
-def _sha(cwd: Path) -> str:
-    return subprocess.check_output(
-        ["git", "rev-parse", "HEAD"], cwd=cwd, text=True
-    ).strip()
-
-
-def _setup(tmp_path: Path) -> tuple[Path, Path, str, str]:
-    bare = tmp_path / "remote.git"
-    local = tmp_path / "local"
-    _git(tmp_path, "init", "--bare", str(bare))
-    _git(tmp_path, "clone", str(bare), str(local))
-    _git(local, "checkout", "-b", "production")
-    (local / "shared.txt").write_text("base\n", encoding="utf-8")
-    _git(local, "add", "shared.txt")
-    _git(local, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-m", "base")
-    _git(local, "push", "-u", "origin", "production")
-
-    _git(local, "checkout", "-b", "deploy")
-    (local / "shared.txt").write_text("dep\n", encoding="utf-8")
-    _git(local, "add", "shared.txt")
-    _git(local, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-m", "dep")
-    dep = _sha(local)
-    (local / "shared.txt").write_text("feat\n", encoding="utf-8")
-    _git(local, "add", "shared.txt")
-    _git(local, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-m", "feat")
-    feat = _sha(local)
-    _git(local, "push", "-u", "origin", "deploy")
-    return local, bare, dep, feat
 
 
 def test_incomplete_blocks_without_allow(tmp_path: Path) -> None:

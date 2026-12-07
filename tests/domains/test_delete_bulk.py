@@ -16,31 +16,21 @@ Python 수준이라 그대로 성립한다(test_soft_delete_core 와 동일 lane
 
 from unittest.mock import patch
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, OrderEvent, User
+from models import Order, OrderEvent
 from foms.services.orders.soft_delete import EVENT_SOFT_DELETED
 from foms.services.orders.state_axes import read_state_axes
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 from tests.support.session_login import login_user as _login
+from functools import partial
+from tests.support.users import create_user
 
 
 # --------------------------------------------------------------------------
 # 픽스처 / 헬퍼
 # --------------------------------------------------------------------------
-def _make_user(username, *, role="MANAGER", team=None):
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username}-name",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
+_make_user = partial(create_user, name_suffix="-name", role="MANAGER")
 
 
 

@@ -22,12 +22,13 @@ from typing import Any, Optional
 from foms.services.cs_agent.brain_cases import QUOTE
 from foms.services.cs_agent.masking import MaskLeak, require_masked
 from foms.services.cs_agent.order_find import is_open
+from foms.services.datetime_kst import coerce_date
 from foms.services.orders.drawing_confirm_partial import drop_cancelled
 from foms.services.orders.erp_policy_constants import STAGE_LABELS
 
 __all__ = [
     "AS_LABELS", "BASIS_LABELS", "FIELDS", "MAX_PRODUCTS", "ORDER_HEAD", "ORDER_RULES", "OrderFacts", "order_block",
-    "order_facts",
+    "order_facts", "quoted_text",
 ]
 
 #: 확정 근거 코드 → 칸 머리말 말(설계서 5.5 본인 잇기 1 · 2 · 3 · 5.6 의 2).
@@ -90,20 +91,7 @@ class OrderFacts:
         return f"주문 확인: ERP 주문 #{self.order_id}({BASIS_LABELS[self.basis]}){team}"
 
 
-def _day(value: Any) -> Optional[datetime.date]:
-    """'YYYY-MM-DD…' 글 · 날 · 때 → 날(못 읽으면 ``None``)."""
-    if isinstance(value, datetime.datetime):
-        return value.date()
-    if isinstance(value, datetime.date):
-        return value
-    text = str(value or "").strip()[:10]
-    try:
-        return datetime.date.fromisoformat(text) if len(text) == 10 else None
-    except ValueError:
-        return None
-
-
-def _quoted(value: Any, limit: int) -> str:
+def quoted_text(value: Any, limit: int) -> str:
     """ERP 에 사람이 적은 글 한 칸 — 한 줄 · 상한 · 가림 검사를 지난 것만(아니면 빈 글 — 그 칸만 뺀다)."""
     text = " ".join(str(value or "").split())
     if not text or len(text) > limit:
@@ -123,7 +111,7 @@ def _schedule(data: Any) -> dict[str, Any]:
 def _products(data: Any) -> tuple[str, ...]:
     """품목 이름(취소 품목 빼고 · 겹침 빼고 · :data:`MAX_PRODUCTS` 개까지)."""
     items = drop_cancelled(data.get("items") or []) if isinstance(data, dict) else []
-    names = (_quoted(item.get("product_name"), PRODUCT_LIMIT) for item in items if isinstance(item, dict))
+    names = (quoted_text(item.get("product_name"), PRODUCT_LIMIT) for item in items if isinstance(item, dict))
     return tuple(dict.fromkeys(name for name in names if name))[:MAX_PRODUCTS]
 
 
@@ -144,12 +132,12 @@ def order_facts(order: Any, basis: str) -> OrderFacts:
     live = is_open(order)
     return OrderFacts(
         basis=basis, order_id=int(order.id), stage=STAGE_LABELS.get(order.erp_stage_code or "", ""),
-        stage_since=_day(order.erp_stage_updated_at), measurement=_day(order.erp_measurement_date) if live else None,
-        measurement_time=_quoted(measurement.get("time") or order.measurement_time, TIME_LIMIT) if live else "",
-        self_measure=live and bool(order.is_self_measurement), construction=_day(order.erp_construction_date),
-        shipping=_day(order.shipping_scheduled_date) if live else None, regional=bool(order.is_regional),
+        stage_since=coerce_date(order.erp_stage_updated_at), measurement=coerce_date(order.erp_measurement_date) if live else None,
+        measurement_time=quoted_text(measurement.get("time") or order.measurement_time, TIME_LIMIT) if live else "",
+        self_measure=live and bool(order.is_self_measurement), construction=coerce_date(order.erp_construction_date),
+        shipping=coerce_date(order.shipping_scheduled_date) if live else None, regional=bool(order.is_regional),
         products=_products(data),
-        as_state=as_state, as_visit=_day(as_visit.get("date")) if as_state else None,
+        as_state=as_state, as_visit=coerce_date(as_visit.get("date")) if as_state else None,
         team=str(order.erp_owner_team_code or "")[:20])
 
 

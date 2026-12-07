@@ -9,14 +9,13 @@
 
 from __future__ import annotations
 
-import json
 import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
 
 from foms.services.brain.display import display_table
+from tests.support.subprocess_helpers import run_review_expr
 
 ROOT = Path(__file__).resolve().parents[2]
 REVIEW = ROOT / "static/js/brain/brain-review-view.js"
@@ -24,12 +23,7 @@ NODE = pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
 
 
 def _node(expr: str, data: object = None):
-    script = (f"const r = require({json.dumps(str(REVIEW))});"
-              f"const data = {json.dumps(data, ensure_ascii=False)};"
-              f"process.stdout.write(JSON.stringify({expr}));")
-    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, encoding="utf-8", timeout=60,
-                         check=True).stdout
-    return json.loads(out)
+    return run_review_expr(REVIEW, expr, data)
 
 
 def _prop(**extra):

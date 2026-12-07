@@ -12,10 +12,7 @@
 from __future__ import annotations
 
 import copy
-import json
 import re
-import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -25,6 +22,7 @@ from db import db_session
 from models import Order
 from tests.support.production_factory_seed import PART_NONE, TABLET, set_cookies
 from tests.support.production_part_claim_seed import login, make_order, make_user
+from tests.support.node_check_runners import run_node_check
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECK = ROOT / "tests/support/production_viewer_zoom_node_checks.js"
@@ -32,6 +30,10 @@ JS = ROOT / "static/js/production"
 VIEWER_JS = JS / "foms-production-parts-viewer.js"
 ZOOM_JS = JS / "foms-production-parts-zoom.js"
 PIN = "20261129v"  # 11-29 v: 펜 입력 손날 문 · 11-29 e: 아래 줄 [크게](G9) — 보기 JS 도 같은 핀(펜 켬 · 꺼짐 한 핀)
+
+
+def _run(page: Path, steps: list[dict], **want) -> list[dict]:
+    return run_node_check(CHECK, page, steps, **want)
 
 
 @pytest.fixture
@@ -62,15 +64,6 @@ def _page(client, tmp_path: Path) -> Path:
     page = tmp_path / "board.html"
     page.write_text(html, encoding="utf-8")
     return page
-
-
-def _run(page: Path, steps: list[dict], **want) -> list[dict]:
-    node = shutil.which("node")
-    assert node, "node must be on PATH for JS checks"
-    proc = subprocess.run([node, str(CHECK), str(page), json.dumps({"steps": steps, **want}, ensure_ascii=False)],
-                          capture_output=True, text=True, encoding="utf-8", timeout=60, cwd=str(ROOT))
-    assert proc.returncode == 0, proc.stderr
-    return json.loads(proc.stdout)["out"]
 
 
 def _pinch(a: list[list[int]], b: list[list[int]]) -> list[dict]:

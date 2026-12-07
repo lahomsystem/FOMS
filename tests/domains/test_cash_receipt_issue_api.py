@@ -12,27 +12,15 @@ from __future__ import annotations
 
 from datetime import date
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.web.cs.completion_dashboard import _cash_receipt_issued, _cash_receipt_state
-from models import Order, OrderEvent, User
+from models import Order, OrderEvent
 from tests.support.session_login import login_user as _login
+from functools import partial
+from tests.support.users import make_user
 
-
-def _make_user(username: str, *, role: str = "STAFF", team: str | None = None) -> User:
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username} 이름",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
-
+_make_user = partial(make_user, role="STAFF")
 
 
 def _make_order(status: str = "COMPLETED", *, cash_receipt_text: str = "현금영수증 010-1111-2222") -> Order:

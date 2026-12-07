@@ -31,6 +31,7 @@ from tests.domains.test_cs_drafting import (  # noqa: F401 — channel · keys �
     set_switch, turn, turn_count,
 )
 from tests.support.cs_agent_fakes import FakeAnthropic, FakeClock, api_message, at, make_reader, weekdays_only
+from tests.support.log_level import debug_on
 
 _REQUEST = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
 
@@ -49,17 +50,6 @@ def notes(kind):
 
 def switch_value():
     return db_session.get(SystemSetting, turns.SWITCH_KEY, populate_existing=True).setting_value
-
-
-@contextlib.contextmanager
-def debug_on(name):
-    log = logging.getLogger(name)
-    old = log.level
-    log.setLevel(logging.DEBUG)
-    try:
-        yield
-    finally:
-        log.setLevel(old)
 
 
 # ── R7-1 · R7-2 메모 막는 장치 ──────────────────────────────────────────

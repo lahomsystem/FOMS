@@ -7,7 +7,6 @@ import datetime
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from db import db_session
 from foms.services.notifications.backfill import (
     compute_read_and_ambiguous,
     process_notification,
@@ -17,42 +16,14 @@ from foms.services.notifications.recipients import (
     resolve_recipients_for_notification,
 )
 from models import (
-    Notification,
     NotificationEvent,
     NotificationEventType,
     NotificationRecipientSource,
     NotificationUserState,
-    User,
 )
 from tests.support.db_fixture import db  # noqa: F401
-
-
-def _mk_user(username, name, team=None, role="VIEWER", is_active=True):
-    user = User(
-        username=username,
-        password="x",
-        name=name,
-        team=team,
-        role=role,
-        is_active=is_active,
-    )
-    db_session.add(user)
-    db_session.flush()
-    return user
-
-
-def _mk_notification(**kwargs):
-    defaults = dict(
-        notification_type="ANNOUNCEMENT",
-        target_type="ORDER",
-        title="t",
-    )
-    defaults.update(kwargs)
-    notif = Notification(**defaults)
-    db_session.add(notif)
-    db_session.flush()
-    return notif
-
+from tests.support.notification_seed import mk_user as _mk_user
+from tests.support.notification_seed import mk_notification as _mk_notification
 
 
 # ---------------------------------------------------------------------------

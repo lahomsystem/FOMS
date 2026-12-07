@@ -8,7 +8,6 @@ JS 규칙(300줄 · innerHTML · jQuery 없음 · fetch 검사 · 세 길 · 보
 from __future__ import annotations
 
 import io
-import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -17,12 +16,17 @@ import pytest
 
 from foms.platform.request_limits import resolve_body_cap
 from tools.cron.nightly import NIGHTLY_STEPS
+from tests.support.node_check_runners import eval_in_node
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "static/js/cs-agent/edit-detail.js"
 SEND_SCRIPT = ROOT / "static/js/cs-agent/send-screen.js"
 TEMPLATE = ROOT / "templates/cs/cs_agent_send.html"
 _MIB = 1024 * 1024
+
+
+def _node(expr: str):
+    return eval_in_node(SCRIPT, expr)
 
 
 def test_the_photo_route_has_its_own_body_cap_above_one_mib():
@@ -74,15 +78,6 @@ def test_the_script_follows_the_frontend_rules_and_uploads_only_after_send():
 def test_node_check_passes_for_both_scripts():
     for path in (SCRIPT, SEND_SCRIPT):
         subprocess.run(["node", "--check", str(path)], check=True, capture_output=True, timeout=60)
-
-
-def _node(expr: str):
-    script = ("global.window={};global.document={querySelector(){return null}};"
-              f"require({json.dumps(str(SCRIPT))});"
-              f"process.stdout.write(JSON.stringify({expr}));")
-    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, encoding="utf-8", timeout=60,
-                         check=True).stdout
-    return json.loads(out)
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")

@@ -10,32 +10,20 @@ from __future__ import annotations
 
 from datetime import date
 from pathlib import Path
+from functools import partial
 
-from werkzeug.security import generate_password_hash
 
 import foms.api.drawing.erp_orders_revision as revision_api
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
-from models import Order, User
+from models import Order
 from tests.support.session_login import login_user as _login
+from tests.support.users import create_user
+
+_make_user = partial(create_user, password="pass")
 
 ROOT = Path(__file__).resolve().parents[2]
-
-
-def _make_user(username, *, role, team, name):
-    user = User(
-        username=username,
-        password=generate_password_hash("pass"),
-        role=role,
-        team=team,
-        name=name,
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
-
 
 
 def _make_transferred_order(manager_name):

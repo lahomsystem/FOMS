@@ -23,6 +23,7 @@ from tests.security.partner_fixtures import (  # noqa: F401 — pytest fixture �
     _create,
     world,
 )
+from tests.support.order_sd_patch import confirm_construction as _confirm
 
 _TODAY = datetime.date(2026, 11, 1)
 
@@ -38,16 +39,6 @@ def _order(app, partner_id, date="", name="희망고객") -> int:
     resp = _create(app, partner_id, {**_PAYLOAD, "customer_name": name, **extra})
     assert resp.status_code == 200, resp.get_json()
     return resp.get_json()["data"]["order_id"]
-
-
-def _confirm(order_id, date):
-    order = db_session.get(Order, order_id)
-    sd = dict(order.structured_data)
-    sd["schedule"] = {"construction": {"date": date, "time": "오전"}}
-    order.structured_data = sd
-    flag_modified(order, "structured_data")
-    order.erp_construction_date = date
-    db_session.commit()
 
 
 def _cell(cal, iso):

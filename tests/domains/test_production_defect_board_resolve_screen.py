@@ -22,8 +22,9 @@ from foms.services.production.defect_board import SWITCH_ENV
 from foms.services.production.defect_board_read import kst_day_start_utc
 from tests.domains.test_production_defect_board_resolve import _defect
 from tests.domains.test_production_flow_read import _order, cohort  # noqa: F401
-from tests.support.production_factory_seed import PC, TABLET, factory_user, set_cookies
-from tests.support.production_part_claim_seed import login, make_user
+from tests.support.production_factory_seed import PC, TABLET, factory_user
+from tests.support.production_part_claim_seed import make_user
+from tests.support.production_page_get import get_page
 
 ROOT = Path(__file__).resolve().parents[2]
 SWITCH = SWITCH_ENV
@@ -34,6 +35,10 @@ JS_PIN = "20261203s"
 CSS_PIN = "20261201c"
 
 
+def _page(client, who, url: str = DEFECTS, cookies: dict = TABLET) -> str:
+    return get_page(client, who, url, cookies)
+
+
 @pytest.fixture(autouse=True)
 def _switch_on(monkeypatch):
     monkeypatch.setenv(SWITCH, "on")
@@ -42,12 +47,6 @@ def _switch_on(monkeypatch):
 # --------------------------------------------------------------------------- #
 # 화면 — 단추는 반장 · 관리자 + 쓰기 단추 기기(§2-1-6), 처리된 줄 흐림 · 처리 글 · [처리 취소](§2-1-5)
 # --------------------------------------------------------------------------- #
-def _page(client, who, url: str = DEFECTS, cookies: dict = TABLET) -> str:
-    login(client, who)
-    set_cookies(client, cookies)
-    resp = client.get(url)
-    assert resp.status_code == 200, (url, resp.status_code)
-    return resp.get_data(as_text=True)
 
 
 def _line(html: str, defect_id: int) -> str:

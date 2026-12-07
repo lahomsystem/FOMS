@@ -6,26 +6,20 @@
 
 from __future__ import annotations
 
+from functools import partial
+
 from bs4 import BeautifulSoup
-from werkzeug.security import generate_password_hash
 
 import foms.web.drawing.workbench as workbench_module
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
 from foms.services.orders import drawing_customer_send as cs_module
-from models import Order, User
+from models import Order
+from tests.support.users import create_user
 
 SALES_NAME = "영업담당S2"
 
-
-def _user(username: str, *, role: str, team: str, name: str) -> dict:
-    user = User(
-        username=username, password=generate_password_hash("pw"), role=role, team=team,
-        name=name, is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return {"id": user.id, "username": user.username, "role": user.role}
+_user = partial(create_user, returns="dict")
 
 
 def _login(client, who: dict) -> None:

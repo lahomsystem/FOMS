@@ -20,7 +20,6 @@ from itertools import count
 import pytest
 from werkzeug.security import generate_password_hash
 
-import foms.api.drawing.erp_orders_drawing as drawing_routes
 import foms.api.orders.field_update as field_update_mod
 import foms.api.orders.status as status_mod
 import foms.api.production.orders as prod_api
@@ -41,6 +40,7 @@ from foms.services.production.steps import (
 from foms.services.production_home_read_model import production_home_stage, production_home_steps
 from models import Order, OrderEvent, ProductionRun, User
 from tests.support.production_steps_seed import inspected_steps, mark_order_inspected, with_inspected_steps
+from tests.support.drawing_quiet_push import _quiet_push  # noqa: F401 — fixture
 
 _seq = count(1)
 _ROOT = __import__("pathlib").Path(__file__).resolve().parents[2]
@@ -319,13 +319,6 @@ def test_단계_강제_변경_길은_검수_판정을_부르지_않는다() -> N
 # --------------------------------------------------------------------------- #
 # 4. 파트 계정 동기화로 켜진 칸
 # --------------------------------------------------------------------------- #
-@pytest.fixture
-def _quiet_push(monkeypatch):
-    monkeypatch.setattr(drawing_routes, "emit_erp_notification_to_users", lambda *a, **k: None)
-    monkeypatch.setattr("foms.services.notifications.realtime_notifications.emit_erp_notification_to_users",
-                        lambda *a, **k: None)
-    monkeypatch.setattr("foms.services.notifications.push_sender.enqueue_push_for_notification",
-                        lambda *a, **k: None)
 
 
 def _part_order() -> tuple[int, str]:

@@ -47,6 +47,7 @@ from tests.domains.test_ai_staff_evals import (  # noqa: F401 — world 는 fixt
 )
 from tests.support.brain_screen_support import people
 from tests.support.client_helpers import client_for_user_id_or_anon as _client
+from tests.support.api_envelope import private_envelope as _body
 
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATION = ROOT / "migrations" / "versions" / "aistaff_00_eval_marks.py"
@@ -137,14 +138,6 @@ def who(app, monkeypatch):
     monkeypatch.setenv("FOMS_GRAFT_BRAIN_UI_ENABLED", "1")
     monkeypatch.setenv("FOMS_GRAFT_BRAIN_UI_COHORT", "all")
     return {name: user.id for name, user in people(db_session).items()}
-
-
-def _body(resp, status):
-    assert resp.status_code == status, resp.get_data(as_text=True)
-    assert resp.headers["Cache-Control"] == "private, no-store"
-    body = resp.get_json()
-    assert set(body) == {"success", "data", "error"}
-    return body
 
 
 def _mark(run_id, code, n, *, days=0, reason=None, answer=None, by=None, turn=True):

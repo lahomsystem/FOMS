@@ -11,11 +11,11 @@ import copy
 from pathlib import Path
 
 from sqlalchemy.orm.attributes import flag_modified
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, User
+from models import Order
 from tests.support.session_login import login_user as _login  # noqa: F401
+from tests.support.users import create_user as _make_user  # noqa: F401  (다른 시험 파일이 여기서 가져다 쓴다)
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATES = ROOT / "templates"
@@ -29,22 +29,6 @@ ASSET_PIN = "?v=20260923a"
 # --------------------------------------------------------------------------- #
 # 공용 헬퍼
 # --------------------------------------------------------------------------- #
-def _make_user(*, role: str, team: str, username: str) -> User:
-    """대시보드/라우트 테스트용 사용자 1명."""
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=username,
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    return user
-
-
-
 def _measure_assignee_quest(stage: str = "MEASURE") -> dict:
     """MEASURE 정본 quest(담당자 1인 승인 = 전이가 실제로 일어나는 모드)."""
     return {

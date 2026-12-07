@@ -26,6 +26,7 @@ from foms.services.orders.order_mutation_policy import user_can_read_order
 from models import Notification, Order, PartnerOrg, User
 from tests.support.policy_fixtures import policy_on  # noqa: F401 — fixture
 from tests.support.client_helpers import client_for_user_or_anon as _client
+from tests.support.route_sample_path import sample_path as _sample_path
 
 _counter = itertools.count(1)
 _R2_HOST = "https://account.r2.cloudflarestorage.com/"
@@ -100,20 +101,6 @@ def world(app):
         "order_ours": _order(None),
     }
     return {k: v.id for k, v in world.items()}
-
-
-def _sample_path(rule, order_id: int) -> str:
-    """규칙에 맞는 임의 URL. 정수 인자는 **우리 주문** id(협력사가 못 봐야 하는 행)."""
-    values = {}
-    for arg, conv in rule._converters.items():
-        kind = type(conv).__name__
-        if kind == "IntegerConverter":
-            values[arg] = order_id
-        elif kind == "PathConverter":
-            values[arg] = f"orders/{order_id}/attachments/x.jpg"
-        else:
-            values[arg] = "x"
-    return rule.build(values, append_unknown=False)[1]
 
 
 # --------------------------------------------------------------------------

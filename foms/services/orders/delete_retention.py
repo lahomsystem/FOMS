@@ -33,7 +33,6 @@ NOT NULL`` 재확인), 승인 없이 하드삭제 금지, 검증 미통과 삭�
 from __future__ import annotations
 
 import datetime
-import decimal
 import hashlib
 import json
 from dataclasses import dataclass
@@ -44,6 +43,7 @@ from sqlalchemy.orm import Session
 
 from db import Base
 from foms.services.common.table_version_counter import mark_tables_dirty
+from foms.services.orders.json_default import json_default
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.order_storage_cleanup import storage_targets_for_orders
 from foms.services.security.ops_approval import consume_same_db
@@ -115,21 +115,10 @@ class DeleteRetentionResult:
 # --------------------------------------------------------------------------- #
 # canonical hashing (float 포함 임의 structured_data 를 결정적으로 해시)
 # --------------------------------------------------------------------------- #
-def _json_default(obj: Any) -> str:
-    """datetime/date/Decimal/bytes 등 비-JSON 값을 결정적 문자열로."""
-    if isinstance(obj, (datetime.datetime, datetime.date)):
-        return obj.isoformat()
-    if isinstance(obj, decimal.Decimal):
-        return format(obj, "f")
-    if isinstance(obj, (bytes, bytearray)):
-        return bytes(obj).hex()
-    return str(obj)
-
-
 def _canonical_bytes(obj: Any) -> bytes:
     """sorted-key compact JSON UTF-8 bytes(결정적). float 는 DB 값 그대로 직렬화."""
     return json.dumps(
-        obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=_json_default,
+        obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=json_default,
     ).encode("utf-8")
 
 

@@ -7,59 +7,12 @@
 
 from __future__ import annotations
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, OrderEvent, User
+from models import Order, OrderEvent
 from tests.support.session_login import login_user as _login
-
-
-def _make_user(*, role: str, team: str, username: str) -> User:
-    user = User(username=username, password=generate_password_hash("pw"), role=role,
-                team=team, name=username, is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    return user
-
-
-
-def _team_quest(stage_code: str, teams: list[str]) -> dict:
-    return {
-        "stage": stage_code,
-        "title": f"{stage_code} quest",
-        "description": "",
-        "owner_team": teams[0] if teams else "",
-        "owner_person": "",
-        "status": "OPEN",
-        "required_approvals": list(teams),
-        "team_approvals": {
-            t: {"approved": False, "approved_by": None, "approved_at": None} for t in teams
-        },
-        "approval_mode": "team",
-        "assignee_approval": None,
-        "created_at": "2026-07-24T00:00:00",
-        "updated_at": "2026-07-24T00:00:00",
-    }
-
-
-def _assignee_quest(stage_code: str) -> dict:
-    return {
-        "stage": stage_code,
-        "title": f"{stage_code} quest",
-        "description": "",
-        "owner_team": "SALES",
-        "owner_person": "",
-        "status": "OPEN",
-        "required_approvals": ["SALES"],
-        "team_approvals": {},
-        "approval_mode": "assignee",
-        "assignee_approval": {
-            "approved": False, "approved_by": None,
-            "approved_by_name": None, "approved_at": None,
-        },
-        "created_at": "2026-07-24T00:00:00",
-        "updated_at": "2026-07-24T00:00:00",
-    }
+from tests.support.approval_quest_seed import assignee_quest as _assignee_quest, team_quest as _team_quest
+from tests.support.users import create_user as _make_user
 
 
 def _create_order(*, stage: str, quests: list[dict]) -> Order:

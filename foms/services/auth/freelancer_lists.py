@@ -100,10 +100,26 @@ def freelancer_order_related(user: Any, order: Any) -> bool:
     return order_id is not None and order_id in freelancer_order_ids(user)
 
 
+def list_user_visibility_fingerprint(current_user: Any) -> dict[str, Any]:
+    """대시보드 캐시 키용 사용자 · 팀 식별. 켜진 프리랜서는 "내 것"이 연결 표라 표시를 하나 더 넣는다."""
+    if not current_user:
+        return {"user_id": None, "role": None, "username": None, "team": None}
+    fingerprint = {
+        "user_id": getattr(current_user, "id", None),
+        "role": getattr(current_user, "role", None),
+        "username": getattr(current_user, "username", None),
+        "team": getattr(current_user, "team", None),
+    }
+    if is_list_freelancer(current_user):
+        fingerprint["freelancer"] = True
+    return fingerprint
+
+
 __all__ = [
     "current_user_is_list_freelancer",
     "freelancer_mine_sql_filter",
     "freelancer_order_ids",
     "freelancer_order_related",
     "is_list_freelancer",
+    "list_user_visibility_fingerprint",
 ]

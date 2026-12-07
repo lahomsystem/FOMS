@@ -12,16 +12,14 @@
 """
 from __future__ import annotations
 
-import json
 import re
-import shutil
-import subprocess
 from pathlib import Path
 
 import pytest
 
 from tests.support.production_factory_seed import HOME_NONE, PART_NONE, TABLET, set_cookies
 from tests.support.production_part_claim_seed import BULK, HOME_MINE, ONE, login, make_order, make_user, mark, patch_sd
+from tests.support.subprocess_helpers import run_multi_holder_node_check as _node
 
 ROOT = Path(__file__).resolve().parents[2]
 CHECK = ROOT / "tests/support/production_multi_holder_node_checks.js"
@@ -50,15 +48,6 @@ def _page(client, who, url: str, tmp_path: Path, name: str) -> Path:
     page = tmp_path / f"{name}.html"
     page.write_text(resp.get_data(as_text=True), encoding="utf-8")
     return page
-
-
-def _node(page: Path, want: dict) -> dict:
-    node = shutil.which("node")
-    assert node, "node must be on PATH for JS checks"
-    proc = subprocess.run([node, str(CHECK), str(page), json.dumps(want, ensure_ascii=False)], capture_output=True, text=True,
-                          encoding="utf-8", timeout=60, cwd=str(ROOT))
-    assert proc.returncode == 0, proc.stderr
-    return json.loads(proc.stdout)
 
 
 def _ok(resp) -> dict:

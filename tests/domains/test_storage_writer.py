@@ -10,12 +10,15 @@ main/logistics/settlement 축은 **완전 불변**임을 증명한다.
 """
 
 import copy
+from functools import partial
 
 import pytest
 
 from db import db_session
 from models import Order, OrderEvent, OrderMutationReceipt
-from tests.support.session_login import login_kw as _login
+from tests.support.session_login import login_new_user
+
+_login = partial(login_new_user, team=None)
 
 CABINET_POLICY_ID = "CABINET_STATUS_CHANGED"
 SHIPPING_POLICY_ID = "SHIPPING_FEE_CHANGED"

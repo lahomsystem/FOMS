@@ -15,6 +15,7 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from models import SecurityLog, User
+from tests.support.session_login import login_by_user_id as _login
 
 _STRONG_PW = "Abcdef12"
 
@@ -25,14 +26,6 @@ def _make_user(username, *, role="STAFF", team=None):
     db_session.add(user)
     db_session.commit()
     return user.id
-
-
-def _login(client, user_id):
-    fresh = db_session.get(User, user_id)
-    with client.session_transaction() as sess:
-        sess["user_id"] = fresh.id
-        sess["username"] = fresh.username
-        sess["role"] = fresh.role
 
 
 def _save(client, target_id, *, role="STAFF", team=""):

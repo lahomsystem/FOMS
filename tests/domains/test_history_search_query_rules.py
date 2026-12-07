@@ -15,31 +15,10 @@ from models import Order, User
 from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_cache_runtime  # noqa: F401 — autouse fixture
 from functools import partial
 from tests.support.session_login import login_admin_user
+from tests.support.history_search_seed import seed_search_order as _seed_search_order
 
 
 _login_admin = partial(login_admin_user, username="history_search_rules_admin", name="검색규칙", password="x")
-
-
-def _seed_search_order(name: str, phone: str, *, sd_extra: dict | None = None) -> int:
-    order = Order(
-        received_date="2026-09-01",
-        customer_name=name,
-        phone=phone,
-        address="서울시 검색구 1",
-        product="붙박이장",
-        status="COMPLETED",
-        manager_name="이력담당",
-        is_erp_order=True,
-        erp_stage_code="COMPLETED",
-        structured_data={
-            "workflow": {"stage": "COMPLETED"},
-            "parties": {"customer": {"name": name, "phone": phone}},
-            **(sd_extra or {}),
-        },
-    )
-    db_session.add(order)
-    db_session.commit()
-    return int(order.id)
 
 
 def test_history_search_words_match_in_any_order(client):

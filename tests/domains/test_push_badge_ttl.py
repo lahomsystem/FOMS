@@ -12,6 +12,7 @@ import re
 import sys
 import types
 from pathlib import Path
+from functools import partial
 
 import pytest
 
@@ -32,10 +33,12 @@ from models import (
     NotificationRecipientSource,
     NotificationUserState,
     Order,
-    User,
 )
 from tests.support.db_fixture import db  # noqa: F401
 from tests.support.session_login import login_user as _login
+from tests.support.users import create_user
+
+_mk_user = partial(create_user, password="x", hash_password=False, commit=False)
 
 ROOT = Path(__file__).resolve().parents[2]
 SW = ROOT / "static/sw.js"
@@ -84,14 +87,6 @@ def rec(monkeypatch):
 # ---------------------------------------------------------------------------
 # helpers
 # ---------------------------------------------------------------------------
-
-def _mk_user(username, name, role="STAFF", team=None, is_active=True):
-    user = User(username=username, password="x", name=name, role=role, team=team,
-                is_active=is_active)
-    db_session.add(user)
-    db_session.flush()
-    return user
-
 
 def _mk_notification(ntype, is_urgent=False, **kwargs):
     defaults = dict(

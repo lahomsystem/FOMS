@@ -99,7 +99,7 @@ def _append_line(text: str, label: str, value: Any) -> str:
     return out
 
 
-def _dict_at(container: Any, *keys: str) -> dict:
+def dict_at(container: Any, *keys: str) -> dict:
     """중첩 dict 를 안전하게 따라간다(중간이 dict 가 아니면 빈 dict)."""
     node = container if isinstance(container, dict) else {}
     for key in keys:
@@ -224,7 +224,7 @@ def _paid_billing_label(sd: dict) -> str:
 
     무상·미정은 줄 자체를 생략한다(사용자 요청: 유상일 때만 표기).
     """
-    billing = _dict_at(sd, "shipment").get("as_billing")
+    billing = dict_at(sd, "shipment").get("as_billing")
     if not isinstance(billing, dict) or billing.get("type") != "paid":
         return ""
     amount = billing.get("amount")
@@ -253,15 +253,15 @@ def build_as_push_text(order: Any) -> str:
     # 현재 건 접수 원문이 정본 — 기록을 고치면 as_content 가 낡아 있어도 PUSH 는 고친 문구를 보낸다.
     reception = current_reception_entry(sd)
     as_content = as_content_html_to_text(reception.get("text"), already_sanitized=True).strip() if reception else ""
-    as_content = as_content or str(_dict_at(sd, "shipment").get("as_content") or "").strip()
+    as_content = as_content or str(dict_at(sd, "shipment").get("as_content") or "").strip()
     if not as_content:
         return ""
 
-    parties = _dict_at(sd, "parties")
+    parties = dict_at(sd, "parties")
     customer = parties.get("customer") if isinstance(parties.get("customer"), dict) else {}
     orderer = parties.get("orderer") if isinstance(parties.get("orderer"), dict) else {}
-    site = _dict_at(sd, "site")
-    construction = _dict_at(sd, "schedule", "construction")
+    site = dict_at(sd, "site")
+    construction = dict_at(sd, "schedule", "construction")
 
     customer_name = str(customer.get("name") or "").strip() or (getattr(order, "customer_name", "") or "")
     orderer_name = str(orderer.get("name") or "").strip() or _DEFAULT_ORDERER

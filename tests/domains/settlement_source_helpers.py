@@ -18,6 +18,7 @@ from foms.services import settlement_aggregation, settlement_rows
 from foms.services.erp_display import _ensure_dict, erp_shipping_price_from_structured
 from foms.services.settlement_source import ARRAY_ITEMS
 from models import Order
+from tests.support.spec_tree import spec_without  # noqa: F401
 
 #: 정산이 안 읽는 큰 갈래 — 투영이 떨어뜨려야 할 것들.
 _UNREAD = {
@@ -202,12 +203,3 @@ def uncovered_reads(ops: set, spec: dict) -> set:
                 missing.add((path, op))
     return missing
 
-
-def spec_without(spec: dict, path: tuple) -> dict:
-    """``path`` 하나를 뺀 투영 나무 사본 — 음성 대조군용."""
-    clone = copy.deepcopy(spec)
-    node = clone
-    for key in path[:-1]:
-        node = node[key]
-    del node[path[-1]]
-    return clone

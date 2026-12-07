@@ -26,7 +26,8 @@ from werkzeug.security import generate_password_hash
 
 from db import db_session
 from foms.services.files.list_thumb import is_list_thumb_source
-from models import Order, OrderAttachment, User
+from models import Order, User
+from tests.support.thumb_seed import attach_file as _attach, make_thumb_order as _order
 
 ROOT = Path(__file__).resolve().parents[2]
 PIN = "20261119s"
@@ -65,16 +66,6 @@ def _order(sd: dict | None = None, *, stage: str = "COMPLETED") -> Order:
     db_session.add(order)
     db_session.commit()
     return order
-
-
-def _attach(order_id: int, name: str, *, category: str = "measurement", file_type: str = "image",
-            thumbnail_key: str | None = None) -> OrderAttachment:
-    att = OrderAttachment(order_id=order_id, filename=name, file_type=file_type, category=category,
-                          storage_key=f"orders/{order_id}/{category}/{name}", thumbnail_key=thumbnail_key,
-                          file_size=10)
-    db_session.add(att)
-    db_session.commit()
-    return att
 
 
 # ----------------------------------------------------------------------- Node 로 JS 돌리기

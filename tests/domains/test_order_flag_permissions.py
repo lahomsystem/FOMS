@@ -12,10 +12,9 @@
 """
 
 
-from werkzeug.security import generate_password_hash
 
 from db import db_session
-from models import Order, OrderFieldChange, User
+from models import Order
 from foms.services.audit_message_display import PATH_LABELS, path_label
 from foms.services.orders.order_flag_permissions import (
     can_toggle_factory2_flag,
@@ -24,6 +23,8 @@ from foms.services.orders.order_flag_permissions import (
 from foms.services.orders.structured_diff import SCALAR_PATHS
 from tests.support.audit_gap_orders import valid_sd as _valid_sd
 from tests.support.audit_gap_orders import create_order as _create_order
+from tests.support.session_login import login_new_user as _login
+from tests.support.order_queries import field_change_ledger as _ledger
 
 
 # --------------------------------------------------------------------------
@@ -35,37 +36,9 @@ class _FakeUser:
         self.team = team
 
 
-def _login(client, username, role, team):
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=f"{username}-name",
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = username
-        sess["role"] = role
-    return user.id
-
-
 def _fresh(oid):
     db_session.expire_all()
     return db_session.get(Order, oid)
-
-
-def _ledger(oid, path):
-    db_session.expire_all()
-    return (
-        db_session.query(OrderFieldChange)
-        .filter(OrderFieldChange.order_id == oid, OrderFieldChange.path == path)
-        .order_by(OrderFieldChange.id)
-        .all()
-    )
 
 
 def _put(client, oid, **payload):

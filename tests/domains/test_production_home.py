@@ -7,8 +7,7 @@
 from __future__ import annotations
 
 import datetime
-
-from werkzeug.security import generate_password_hash
+from functools import partial
 
 from db import db_session
 from foms.api.production.orders import _PRODUCTION_STEP_DEFS
@@ -22,28 +21,12 @@ from foms.services.production_home_read_model import (
     production_home_stage,
     production_home_steps,
 )
-from models import Order, ProductionRun, User
+from models import Order, ProductionRun
+from tests.support.session_login import login_new_user
+
+_make_user = partial(login_new_user, role="STAFF", name_suffix="", returns="user")
 
 HOME_URL = "/erp/production/home"
-
-
-def _make_user(client, username: str, team: str | None, role: str = "STAFF") -> User:
-    """주어진 팀·권한으로 사용자를 만들고 세션에 로그인시킨다."""
-    user = User(
-        username=username,
-        password=generate_password_hash("pw"),
-        role=role,
-        team=team,
-        name=username,
-        is_active=True,
-    )
-    db_session.add(user)
-    db_session.commit()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["username"] = user.username
-        sess["role"] = user.role
-    return user
 
 
 def _add_order(
@@ -93,7 +76,7 @@ def _iso(days: int) -> str:
 
 
 def test_생산팀_첫_화면은_도면부터_시공까지_시공일_순으로_그린다(client) -> None:
-    _make_user(client, "home_prod_staff", "PRODUCTION")
+    _make_user(client, "home_prod_staff", team="PRODUCTION")
     _add_order("DRAWING", "서지호", _iso(11))
     _add_order("PRODUCTION", "김하늘", _iso(3), steps_done=("cut", "edge"), with_run=True)
     _add_order("PRODUCTION", "박서준", _iso(3))
@@ -136,13 +119,13 @@ def test_도면팀과_시공팀도_생산_첫_화면을_본다_팀_없으면_보
 
     팀 없는 직원은 2026-11-27 부터 보기만(설계서 옛 생산 보드 없애기 §4) — 200 이고 쓰기 · [확인했어요] 단추는 없다
     (자세한 시험은 ``test_production_teamless_view.py``)."""
-    _make_user(client, "home_drawing_staff", "DRAWING")
+    _make_user(client, "home_drawing_staff", team="DRAWING")
     assert client.get(HOME_URL).status_code == 200
-    _make_user(client, "home_construction_staff", "CONSTRUCTION")
+    _make_user(client, "home_construction_staff", team="CONSTRUCTION")
     assert client.get(HOME_URL).status_code == 200
     # 시공팀이라도 옛 보드는 그대로 출고 화면으로 돌려보낸다(이동 제한은 보기 화면만 연다)
     assert client.get("/erp/production/dashboard").status_code == 302
-    _make_user(client, "home_noteam_staff", None)
+    _make_user(client, "home_noteam_staff", team=None)
     for tab in ("", "?tab=steps", "?tab=changes", "?tab=all"):
         resp = client.get(HOME_URL + tab)
         assert resp.status_code == 200, tab
@@ -150,14 +133,14 @@ def test_도면팀과_시공팀도_생산_첫_화면을_본다_팀_없으면_보
         for mark in ("data-tablet-sheet-action", "data-foms-home-step-done", 'data-kanban-action="change-ack"'):
             assert mark not in html, (tab, mark)
     # 음성 대조 — 목록 밖 팀 글자는 넓히지 않는다
-    _make_user(client, "home_other_team_staff", "WAREHOUSE")
+    _make_user(client, "home_other_team_staff", team="WAREHOUSE")
     assert client.get(HOME_URL).status_code == 403
 
 
 def test_관리자와_CS_는_생산_첫_화면을_본다(client) -> None:
-    _make_user(client, "home_admin", None, role="ADMIN")
+    _make_user(client, "home_admin", team=None, role="ADMIN")
     assert client.get(HOME_URL).status_code == 200
-    _make_user(client, "home_cs", "CS")
+    _make_user(client, "home_cs", team="CS")
     assert client.get(HOME_URL).status_code == 200
 
 
@@ -231,7 +214,7 @@ def test_일주일_넘게_지난_시공일은_맨_아래_한_묶음으로() -> N
 def test_캡은_지난_주문만_오래된_것부터_자른다(client, monkeypatch) -> None:
     """운영 실측(11-09): 옛 주문 300+ 에 시공일 오름차순 캡 → 최근·앞날이 잘려 이번 주·내 공정 탭이 0.
     고침: 7일 안·앞날·미정은 전부, 지난 것은 최근부터 남는 자리만, 밀린 수는 지난 묶음 머리줄에."""
-    user = _make_user(client, "home_cap_staff", "PRODUCTION")
+    user = _make_user(client, "home_cap_staff", team="PRODUCTION")
     _add_order("PRODUCTION", "옛주문", _iso(-60))
     _add_order("PRODUCTION", "덜옛주문", _iso(-30))
     _add_order("PRODUCTION", "조금옛", _iso(-9))
@@ -289,7 +272,7 @@ def test_바뀐_것은_생산_단계_주문만_도면_기다림과_제작_완료
     """D20(11-10 "만들 주문만"): 도면 기다림·제작 완료 주문의 변경은 숫자·받은함·테두리·찾기 거르기에 안 잡힌다."""
     import re
 
-    _make_user(client, "home_prod_d20", "PRODUCTION")
+    _make_user(client, "home_prod_d20", team="PRODUCTION")
     for stage, name, run in (("DRAWING", "도면바뀜", False), ("PRODUCTION", "생산바뀜", True), ("CONSTRUCTION", "완료바뀜", False)):
         _add_drawing_transfer(_add_order(stage, name, _iso(2), with_run=run))
     day = _iso(2)

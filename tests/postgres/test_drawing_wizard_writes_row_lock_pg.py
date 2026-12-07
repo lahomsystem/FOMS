@@ -34,6 +34,7 @@ import foms.api.drawing.wizard as wizard_api
 import foms.platform.http as platform_http
 from models import Order, User
 from tests.postgres._helpers import pg_session as _session
+from tests.support.pg_row_lock_race import hold_and_write as _hold_and_write
 
 _HOLD_SECONDS = 1.0
 _SEQ = [0]
@@ -132,26 +133,6 @@ def _b_revision(sd):
     sd["drawing_status"] = "RETURNED"
     sd["drawing_transfer_history"].append(
         {"action": "REQUEST_REVISION", "at": "2026-09-30 10:00:00", "note": "B", "files": []})
-
-
-def _hold_and_write(pg_engine, order_id, mutate, started, a_read):
-    s = _session(pg_engine)
-    try:
-        o = s.query(Order).filter(Order.id == order_id).with_for_update().one()
-        sd = copy.deepcopy(o.structured_data)
-        mutate(sd)
-        o.structured_data = sd
-        flag_modified(o, "structured_data")
-        o.mutation_version = (o.mutation_version or 0) + 1
-        s.flush()
-        started.set()
-        if a_read is not None:
-            assert a_read.wait(10.0), "A 가 읽지 않았다"
-        else:
-            time.sleep(_HOLD_SECONDS)
-        s.commit()
-    finally:
-        s.close()
 
 
 def _call(app, user, method, url, kwargs_factory, out):

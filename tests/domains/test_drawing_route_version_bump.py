@@ -17,14 +17,17 @@
 from __future__ import annotations
 
 from datetime import date
+from functools import partial
 
 import pytest
-from werkzeug.security import generate_password_hash
 
 import foms.api.drawing.erp_orders_revision as revision_api
 import foms.api.drawing.wizard as wizard_api
 from db import db_session
-from models import Order, User
+from models import Order
+from tests.support.users import create_user
+
+_user = partial(create_user, returns="tuple")
 
 
 class _Storage:
@@ -47,14 +50,6 @@ def storage(monkeypatch):
     monkeypatch.setattr(wizard_api, "get_storage", lambda: fake)
     monkeypatch.setattr(revision_api, "emit_erp_notification_to_users", lambda *a, **k: None)
     return fake
-
-
-def _user(username, role, team):
-    user = User(username=username, password=generate_password_hash("pw"), role=role,
-                team=team, name=username, is_active=True)
-    db_session.add(user)
-    db_session.commit()
-    return user.id, user.username, user.role
 
 
 def _as(client, user):
@@ -111,9 +106,9 @@ def _assert_bumped_and_stale_put_conflicts(client, admin, oid, before, resp):
 
 def test_transfer_cancel_revision_check_cancel_each_bump_version(client, storage):
     """전달 → 전달 취소 → 재전달 → 수정요청 → 반영 체크 → 수정요청 취소: 매번 +1·오래된 폼 409."""
-    admin = _user("vb_admin", "ADMIN", "CS")
-    sales = _user("vb_sales", "STAFF", "SALES")
-    drafter = _user("vb_draw", "STAFF", "DRAWING")
+    admin = _user("vb_admin", role="ADMIN", team="CS")
+    sales = _user("vb_sales", role="STAFF", team="SALES")
+    drafter = _user("vb_draw", role="STAFF", team="DRAWING")
     oid = _order(sales[0], drafter[0], stage="CONFIRM", drawing_status="PENDING")
 
     # 1) 전달
@@ -165,9 +160,9 @@ def test_transfer_cancel_revision_check_cancel_each_bump_version(client, storage
 
 def test_cancel_transfer_without_new_files_still_bumps(client, storage):
     """새 파일 없이 한 전달(기존 현재본 유지)을 취소해도 버전이 오른다(예전엔 outbox 경로만 올렸다)."""
-    admin = _user("vb2_admin", "ADMIN", "CS")
-    sales = _user("vb2_sales", "STAFF", "SALES")
-    drafter = _user("vb2_draw", "STAFF", "DRAWING")
+    admin = _user("vb2_admin", role="ADMIN", team="CS")
+    sales = _user("vb2_sales", role="STAFF", team="SALES")
+    drafter = _user("vb2_draw", role="STAFF", team="DRAWING")
     current = [{"key": _key(0, "old.png"), "filename": "old.png"}]
     oid = _order(sales[0], drafter[0], stage="CONFIRM", drawing_status="PENDING",
                  extra={"drawing_current_files": current})
@@ -183,9 +178,9 @@ def test_cancel_transfer_without_new_files_still_bumps(client, storage):
 
 def test_receipt_stage_kept_bumps_once(client, storage):
     """단계 밖(CONFIRM)에서 확정 = 단계 유지 경로 — 전이 엔진 없이도 +1."""
-    admin = _user("vb3_admin", "ADMIN", "CS")
-    sales = _user("vb3_sales", "STAFF", "SALES")
-    drafter = _user("vb3_draw", "STAFF", "DRAWING")
+    admin = _user("vb3_admin", role="ADMIN", team="CS")
+    sales = _user("vb3_sales", role="STAFF", team="SALES")
+    drafter = _user("vb3_draw", role="STAFF", team="DRAWING")
     oid = _order(sales[0], drafter[0], stage="CONFIRM")
     _as(client, drafter)
     assert client.post(f"/api/orders/{oid}/transfer-drawing",
@@ -203,9 +198,9 @@ def test_receipt_stage_kept_bumps_once(client, storage):
 
 def test_receipt_stage_moving_bumps_exactly_once(client, storage):
     """도면 단계에서 확정 = 전이 엔진이 버전을 올린다 — 라우트가 한 번 더 올리지 않는다."""
-    admin = _user("vb4_admin", "ADMIN", "CS")
-    sales = _user("vb4_sales", "STAFF", "SALES")
-    drafter = _user("vb4_draw", "STAFF", "DRAWING")
+    admin = _user("vb4_admin", role="ADMIN", team="CS")
+    sales = _user("vb4_sales", role="STAFF", team="SALES")
+    drafter = _user("vb4_draw", role="STAFF", team="DRAWING")
     oid = _order(sales[0], drafter[0], stage="DRAWING")
     _as(client, drafter)
     assert client.post(f"/api/orders/{oid}/transfer-drawing",
@@ -222,9 +217,9 @@ def test_receipt_stage_moving_bumps_exactly_once(client, storage):
 
 def test_wizard_transfer_pending_bumps_version(client, storage):
     """작업실 대기 도면 전달(transfer-pending)도 공용 전달 처리를 타서 +1."""
-    admin = _user("vb5_admin", "ADMIN", "CS")
-    sales = _user("vb5_sales", "STAFF", "SALES")
-    drafter = _user("vb5_draw", "STAFF", "DRAWING")
+    admin = _user("vb5_admin", role="ADMIN", team="CS")
+    sales = _user("vb5_sales", role="STAFF", team="SALES")
+    drafter = _user("vb5_draw", role="STAFF", team="DRAWING")
     oid = _order(sales[0], drafter[0], stage="CONFIRM")
     _as(client, admin)
     order = db_session.get(Order, oid)
@@ -270,9 +265,9 @@ def test_transfer_pending_snapshot_is_part_of_transfer_write(client, storage, mo
     를 통째로 되써서, 그 사이 커밋된 남의 쓰기를 지웠다. 업로드 순간 주문이 아직 전달 전
     상태(PENDING)여야 스냅샷과 전달이 한 트랜잭션 한 번의 +1 이다.
     """
-    admin = _user("vb6_admin", "ADMIN", "CS")
-    sales = _user("vb6_sales", "STAFF", "SALES")
-    drafter = _user("vb6_draw", "STAFF", "DRAWING")
+    admin = _user("vb6_admin", role="ADMIN", team="CS")
+    sales = _user("vb6_sales", role="STAFF", team="SALES")
+    drafter = _user("vb6_draw", role="STAFF", team="DRAWING")
     oid = _order(sales[0], drafter[0], stage="CONFIRM", drawing_status="PENDING")
     _seed_wizard_pending(oid)
     seen = []
@@ -297,8 +292,8 @@ def test_transfer_pending_snapshot_is_part_of_transfer_write(client, storage, mo
 
 def test_transfer_pending_prunes_stale_version_files_after_commit(client, storage, monkeypatch):
     """버전 30개 초과분의 R2 삭제는 커밋 **뒤**에 한다(롤백되면 포인터만 남고 파일이 사라지지 않게)."""
-    sales = _user("vb7_sales", "STAFF", "SALES")
-    drafter = _user("vb7_draw", "STAFF", "DRAWING")
+    sales = _user("vb7_sales", role="STAFF", team="SALES")
+    drafter = _user("vb7_draw", role="STAFF", team="DRAWING")
     oid = _order(sales[0], drafter[0], stage="CONFIRM", drawing_status="PENDING")
     old = [{"v": i, "sheet_id": "s-1", "sheet_name": "시트1",
             "key": f"orders/{oid}/drawing_wizard/versions/v{i}_s-1.json"} for i in range(1, 31)]
@@ -324,9 +319,9 @@ def test_transfer_pending_prunes_stale_version_files_after_commit(client, storag
 
 def test_ack_order_change_bumps_version_once(client, storage):
     """리뷰 P3 — 주문 변경 확인(ack)도 도면 축 쓰기다: +1·오래된 폼 409, 다시 누르면 불변."""
-    admin = _user("vb8_admin", "ADMIN", "CS")
-    sales = _user("vb8_sales", "STAFF", "SALES")
-    drafter = _user("vb8_draw", "STAFF", "DRAWING")
+    admin = _user("vb8_admin", role="ADMIN", team="CS")
+    sales = _user("vb8_sales", role="STAFF", team="SALES")
+    drafter = _user("vb8_draw", role="STAFF", team="DRAWING")
     oid = _order(sales[0], drafter[0], stage="DRAWING", drawing_status="IN_PROGRESS", extra={
         "drawing": {"order_change_pending": True},
         "drawing_transfer_history": [{"action": "ERP_ORDER_CHANGED", "at": "2026-09-28 10:00:00",
@@ -365,9 +360,9 @@ def _post_png(client, oid, name="sheet.png", sheet_id="s-1"):
 
 def test_wizard_sheet_png_bumps_version(client, storage):
     """시트 PNG 대기 등록(첫 저장·재저장 모두) → 매번 +1·오래된 폼 409."""
-    admin = _user("vb9_admin", "ADMIN", "CS")
-    sales = _user("vb9_sales", "STAFF", "SALES")
-    drafter = _user("vb9_draw", "STAFF", "DRAWING")
+    admin = _user("vb9_admin", role="ADMIN", team="CS")
+    sales = _user("vb9_sales", role="STAFF", team="SALES")
+    drafter = _user("vb9_draw", role="STAFF", team="DRAWING")
     oid = _order(sales[0], drafter[0], stage="DRAWING", drawing_status="IN_PROGRESS")
 
     before, _ = _state(oid)
@@ -385,9 +380,9 @@ def test_wizard_sheet_png_bumps_version(client, storage):
 
 def test_wizard_pending_delete_bumps_version(client, storage):
     """대기 도면 삭제 → +1·오래된 폼 409, pending 에서 빠진다."""
-    admin = _user("vb10_admin", "ADMIN", "CS")
-    sales = _user("vb10_sales", "STAFF", "SALES")
-    drafter = _user("vb10_draw", "STAFF", "DRAWING")
+    admin = _user("vb10_admin", role="ADMIN", team="CS")
+    sales = _user("vb10_sales", role="STAFF", team="SALES")
+    drafter = _user("vb10_draw", role="STAFF", team="DRAWING")
     oid = _order(sales[0], drafter[0], stage="DRAWING", drawing_status="IN_PROGRESS")
     _seed_wizard_pending(oid)
 
@@ -401,9 +396,9 @@ def test_wizard_pending_delete_bumps_version(client, storage):
 
 def test_wizard_version_snapshot_bumps_version(client, storage):
     """버전 스냅샷 → +1·오래된 폼 409, 포인터가 한 개 붙는다."""
-    admin = _user("vb11_admin", "ADMIN", "CS")
-    sales = _user("vb11_sales", "STAFF", "SALES")
-    drafter = _user("vb11_draw", "STAFF", "DRAWING")
+    admin = _user("vb11_admin", role="ADMIN", team="CS")
+    sales = _user("vb11_sales", role="STAFF", team="SALES")
+    drafter = _user("vb11_draw", role="STAFF", team="DRAWING")
     oid = _order(sales[0], drafter[0], stage="DRAWING", drawing_status="IN_PROGRESS")
 
     before, _ = _state(oid)
@@ -417,8 +412,8 @@ def test_wizard_version_snapshot_bumps_version(client, storage):
 
 def test_wizard_routes_forbidden_non_participant_no_bump(client, storage):
     """참여자가 아닌 영업 담당 → 세 라우트 모두 403, 버전·sd 불변, 업로드·삭제 없음."""
-    sales = _user("vb12_sales", "STAFF", "SALES")
-    drafter = _user("vb12_draw", "STAFF", "DRAWING")
+    sales = _user("vb12_sales", role="STAFF", team="SALES")
+    drafter = _user("vb12_draw", role="STAFF", team="DRAWING")
     oid = _order(sales[0], drafter[0], stage="DRAWING", drawing_status="IN_PROGRESS")
     _seed_wizard_pending(oid)
     before, sd_before = _state(oid)
@@ -441,8 +436,8 @@ def test_wizard_sheet_png_forbidden_after_upload_deletes_orphan(client, storage,
     라우트는 업로드 전에 한 번, 잠근 뒤에 한 번 권한을 본다. 두 판정 사이에 담당이 빠지는
     경합을 ``_can_save_wizard`` 가 두 번째 호출에서 False 를 내도록 흉내 낸다.
     """
-    sales = _user("vb13_sales", "STAFF", "SALES")
-    drafter = _user("vb13_draw", "STAFF", "DRAWING")
+    sales = _user("vb13_sales", role="STAFF", team="SALES")
+    drafter = _user("vb13_draw", role="STAFF", team="DRAWING")
     oid = _order(sales[0], drafter[0], stage="DRAWING", drawing_status="IN_PROGRESS")
     before, sd_before = _state(oid)
     calls = []

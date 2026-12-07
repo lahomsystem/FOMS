@@ -18,15 +18,14 @@ import json
 import re
 import shutil
 import subprocess
-import time
 from pathlib import Path
 
 import pytest
 
-from foms.services.production.pc_view import EDIT_COOKIE, EDIT_COOKIE_PATH
 from tests.support.production_factory_seed import factory_user, mixed_order
 from tests.support.production_home_step_panel_seed import TABLET, add_order, get_html, set_cookies
 from tests.support.production_part_claim_seed import login, make_user
+from tests.support.production_sheet_get import get_sheet as _sheet
 
 ROOT = Path(__file__).resolve().parents[2]
 HOME = "/erp/production/home"
@@ -61,14 +60,6 @@ def cohort(monkeypatch):
 
 def _read(rel: str) -> str:
     return (ROOT / rel).read_text(encoding="utf-8")
-
-
-def _sheet(client, oid: int, device: dict, *, edit: bool = False) -> str:
-    set_cookies(client, device)
-    client.delete_cookie(EDIT_COOKIE, domain="localhost", path=EDIT_COOKIE_PATH)
-    if edit:
-        client.set_cookie(EDIT_COOKIE, str(int(time.time())), domain="localhost", path=EDIT_COOKIE_PATH)
-    return get_html(client, f"/erp/production/sheet/{oid}")
 
 
 def _foot(page: str) -> str:
