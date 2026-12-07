@@ -269,16 +269,6 @@
     line-height: normal;
     overflow: visible;
   }
-  /* 펼친 줄 — 주소 자리에 제품마다 "N공장에서 만듦"(작은 글). 접힌 줄은 주소 그대로. */
-  body.erp-mobile-v2-layout .ship-ld__mades { display: none; }
-  body.erp-mobile-v2-layout .is-items .ship-ld__addr { display: none; }
-  body.erp-mobile-v2-layout .is-items .ship-ld__mades { display: block; }
-  body.erp-mobile-v2-layout .ship-ld__mades .ship-iw-line {
-    font-size: calc(13px * var(--foms-fs, 1));
-    font-weight: 500;
-    color: var(--ship-text3);
-  }
-
   /* --- 제품명 단추(제품이 여럿인 접힌 줄) — 누르면 제품 줄이 열린다. 줄을 눌러 시트를 여는 일과 겹치지 않게 <button> 이다. --- */
   body.erp-mobile-v2-layout .foms-tablet-shipgrid__pname {
     display: flex;

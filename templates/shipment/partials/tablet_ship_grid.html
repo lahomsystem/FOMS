@@ -44,7 +44,7 @@
 {%- endmacro %}
 {% set _sheet = tablet_day_sheet if tablet_day_sheet is defined and tablet_day_sheet else {'groups': [], 'people': [], 'total': 0, 'unassigned': 0} %}
 {% set _can_assign = (can_edit_shipment|default(false, true)) and not (shipment_freelancer_view|default(false, true)) %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-pick.css') }}?v=20261207b">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-pick.css') }}?v=20261208a">
 <div class="foms-tablet-shipgrid-wrap foms-tablet-workqueue-wrap" aria-label="하루치 출고표"
   data-ship-people='{{ _sheet.people|tojson }}' data-ship-can-assign="{{ 'true' if _can_assign else 'false' }}">
   <table class="foms-tablet-shipgrid foms-tablet-shipgrid__head" aria-hidden="true">
@@ -130,10 +130,9 @@
           </div>
           {%- endif %}
         </td>
-        {#- 현장주소 — 제품 줄이 열리면(is-items) 주소 자리에 제품마다 "N공장에서 만듦"을 보인다(만든 공장은 출고에서 중요하지 않아 작은 글 한 줄). -#}
+        {#- 현장주소 — 제품 줄이 열려도 주소만 보인다(PC 와 같다. 만든 공장은 출고에서 쓰지 않는다 — 12-08 사장님). -#}
         <td class="foms-tablet-shipgrid__addr">
-          {%- if _ld_on and _il_multi %}<span class="ship-ld__addr">{{ r.address or '-' }}</span><div class="ship-ld__mades">{% for ln in _il.lines %}<div class="ship-iw-line ship-ld__made">{{ ln.made }}공장에서 만듦</div>{% endfor %}</div>
-          {%- else %}{{ r.address or '-' }}{% endif -%}
+          {{- r.address or '-' -}}
         </td>
         <td class="foms-tablet-shipgrid__customer">
           <span class="foms-tablet-shipgrid__customer-name">{{ r.customer_name or '-' }}</span>

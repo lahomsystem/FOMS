@@ -1,15 +1,9 @@
 /**
- * 출고 탭 상차지 고르기 — 제품마다 [1][2](PC · 태블릿 · 폰 시트 공용). 마크업 = templates/shipment/partials/item_load_cells.html,
- * 모양 = static/css/components/foms-load-pick.css. 문서 위임 싱글턴(window.__FOMS_SHIP_LOAD_BOUND).
- * - 묶음을 감싼 칸의 data-load-mode: "instant"(PC · 태블릿) 누르면 바로 저장 · "staged"(폰 시트) 화면만 바꾸고 [data-load-save] 에서 저장
- *   (바뀐 제품만 보낸다 · 안 되면 단추를 처음 값으로 되돌린다 · 되면 안내를 띄우고 시트를 닫는다). 없으면 phone 묶음만 staged.
- * - 저장 = POST /api/erp/shipment/update/<주문> { item_load: {참조: 1|2}, settings_version } + Idempotency-Key
- *   (판 번호는 가까운 data-version, 응답 data.version 으로 같은 주문 칸을 모두 맞춘다. CSRF 머리글은 csrf_bootstrap 이 싣는다).
- * - 성공 응답(item_load · load_places · item_refs · version)으로 같은 주문의 단추 · [data-load-chips] 칩을 다시 칠하고
- *   'foms:ship-load-saved'({orderId, data})를 올린다. 요약 숫자는 recount().
- * - 글 자리: 같은 묶음 안 [data-load-msg](폰 시트, hidden 을 푼다). 없으면(PC · 태블릿) 공용 토스트 window.fomsShowToast.
- * - 참조 바뀜: 응답 item_refs(idx:N → uid)가 오면 'foms:ship-refs-changed'({orderId, refs})를 올리고, 시공자 칸(ship-item-workers.js)이
- *   올린 같은 이벤트도 들어 상차 단추 참조를 고친다(서로 직접 부르지 않는다).
+ * 출고 탭 상차지 고르기 — 제품마다 [1][2](PC · 태블릿 · 폰 시트 공용). 마크업 item_load_cells.html · 모양 foms-load-pick.css · 문서 위임 싱글턴.
+ * - data-load-mode: "instant"(PC · 태블릿) 누르면 바로 저장 · "staged"(폰 시트) [data-load-save] 에서 바뀐 제품만 저장(안 되면 되돌림).
+ * - 저장 = POST /api/erp/shipment/update/<주문> { item_load: {참조: 1|2}, settings_version } + Idempotency-Key. 저장 중 누른 것은 모아 이어 보낸다.
+ * - 응답으로 같은 주문 단추 · 칩을 그날 제품(data-load-refs) 기준으로 다시 칠하고 'foms:ship-load-saved' 를 올린다. 요약 숫자는 recount().
+ * - 글: 묶음 안 [data-load-msg](폰 시트), 없으면 window.fomsShowToast. 참조 바뀜은 'foms:ship-refs-changed' 로 시공자 칸과 주고받는다.
  */
 (function () {
   'use strict';
@@ -17,7 +11,7 @@
   window.__FOMS_SHIP_LOAD_BOUND = true;
 
   var ICO = '<i class="ship-load__ico is-s13" aria-hidden="true"></i>';
-  var busy = {};
+  var busy = {}, later = {};
 
   function newKey() {
     return window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : 'load-' + Date.now() + '-' + Math.random().toString(16).slice(2);
@@ -57,9 +51,20 @@
 
   function fixRefs(csv, moved) { return (csv || '').split(',').map(function (r) { return moved[r] || r; }).join(','); }
 
+  /** 참조 목록이 들르는 상차지 — 화면은 그날 나가는 제품만 들고 있다(응답 load_places 는 다른 날 제품까지 센 주문 전체 값). */
+  function placesOf(refs, map, fallback) {
+    var seen = {};
+    refs.forEach(function (r) { if (map[r] != null) seen[Number(map[r])] = true; });
+    var out = [1, 2].filter(function (p) { return seen[p]; });
+    return out.length ? out : fallback;
+  }
+
   /** 응답으로 같은 주문의 단추 · 칩을 다시 칠한다(참조가 uid 로 바뀐 품목은 먼저 고친다). */
   function repaint(id, d) {
     var moved = d.item_refs || {}, map = d.item_load || {}, places = d.load_places || [];
+    var allBtn = document.querySelector(sel(id, '[data-load-all]'));
+    var dayRefs = allBtn ? fixRefs(allBtn.getAttribute('data-load-refs'), moved).split(',').filter(Boolean) : Object.keys(map);
+    places = placesOf(dayRefs, map, places);
     all(sel(id, '[data-load-pick]')).forEach(function (b) {
       var ref = moved[b.getAttribute('data-load-ref')] || b.getAttribute('data-load-ref');
       b.setAttribute('data-load-ref', ref);
@@ -73,27 +78,27 @@
     all(sel(id, '[data-load-chips]')).forEach(function (el) { el.innerHTML = chipsHtml(places); });
     all(sel(id)).forEach(function (el) {
       if (d.version != null && el.hasAttribute('data-version')) el.setAttribute('data-version', String(d.version));
-      if (el.hasAttribute('data-load-places')) {
-        el.setAttribute('data-load-places', places.join(','));
-        if (el.hasAttribute('data-load-n')) el.setAttribute('data-load-n', String(Object.keys(map).length));
-      }
+      if (el.hasAttribute('data-load-places')) el.setAttribute('data-load-places', places.join(','));
+      if (el.hasAttribute('data-load-n')) el.setAttribute('data-load-n', String(dayRefs.length));
     });
     all('[data-load-note]').forEach(function (n) { if (n.closest(sel(id))) n.hidden = true; });
   }
 
-  /** 저장 한 번 — 성공하면 응답 data, 아니면 null. */
+  /** 저장 한 번 — 성공하면 응답 data, 아니면 null(앞 저장 중이면 모아 두고 끝난 뒤 보낸다 — 빨리 두 번 누르면 두 번째가 사라지던 일). */
   function post(id, from, changes) {
-    if (busy[id]) return Promise.resolve(null);
+    if (busy[id]) {
+      var q = later[id] = later[id] || { changes: {} };
+      Object.keys(changes).forEach(function (k) { q.changes[k] = changes[k]; });
+      q.from = from; return Promise.resolve(null);
+    }
     var body = { item_load: changes }, v = versionOf(from, id);
     if (v != null) body.settings_version = v;
     busy[id] = true;
     all(sel(id, '[data-load-pick]') + ', ' + sel(id, '[data-load-all]')).forEach(function (b) { b.classList.add('is-busy'); });
     say(from, '');
     return fetch('/api/erp/shipment/update/' + encodeURIComponent(id), {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'Idempotency-Key': newKey() },
-      body: JSON.stringify(body)
+      method: 'POST', credentials: 'same-origin', body: JSON.stringify(body),
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'Idempotency-Key': newKey() }
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) { return { status: res.status, data: data || {} }; });
     }).then(function (r) {
@@ -102,9 +107,7 @@
       if (!r.data.success) { say(from, '저장하지 못했어요. ' + (r.data.message || '잠시 뒤 다시 해 주세요.')); return null; }
       var d = r.data.data || {};
       repaint(id, d);
-      if (d.item_refs && Object.keys(d.item_refs).length) {
-        document.dispatchEvent(new CustomEvent('foms:ship-refs-changed', { detail: { orderId: id, refs: d.item_refs } }));
-      }
+      if (d.item_refs && Object.keys(d.item_refs).length) document.dispatchEvent(new CustomEvent('foms:ship-refs-changed', { detail: { orderId: id, refs: d.item_refs } }));
       document.dispatchEvent(new CustomEvent('foms:ship-load-saved', { detail: { orderId: id, data: d } }));
       return d;
     }).catch(function (err) {
@@ -114,6 +117,8 @@
     }).then(function (d) {
       busy[id] = false;
       all(sel(id, '.is-busy')).forEach(function (b) { b.classList.remove('is-busy'); });
+      var q = later[id]; delete later[id];
+      if (q && d) post(id, q.from, q.changes);
       return d;
     });
   }
@@ -244,13 +249,9 @@
     var id = e.detail && e.detail.orderId, moved = (e.detail && e.detail.refs) || {};
     if (id == null) return;
     all(sel(id, '[data-load-pick]')).forEach(function (b) { b.setAttribute('data-load-ref', fixRefs(b.getAttribute('data-load-ref'), moved)); });
-    all(sel(id, '[data-load-all]')).forEach(function (b) {
-      b.setAttribute('data-load-refs', fixRefs(b.getAttribute('data-load-refs'), moved));
-    });
+    all(sel(id, '[data-load-all]')).forEach(function (b) { b.setAttribute('data-load-refs', fixRefs(b.getAttribute('data-load-refs'), moved)); });
   });
-  document.addEventListener('foms:ship-load-saved', function (e) {
-    if (e.detail && e.detail.data) recount();
-  });
+  document.addEventListener('foms:ship-load-saved', function (e) { if (e.detail && e.detail.data) recount(); });
 
   /* 태블릿 제품명 단추(button[data-ship-expand]) — 누르면 시공자 칸과 같은 펼침(ship-item-workers.js expand), 펼친 뒤 제품명 칸 전체가
      다시 누르는 단추가 되어(줄 누름이 시트를 여는 것을 피하려고 <button>) 한 번 더 누르면 접는다(close(false) 가 처음 HTML 을 되돌린다). */

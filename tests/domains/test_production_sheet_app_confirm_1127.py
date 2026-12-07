@@ -200,7 +200,7 @@ def test_핀은_싣는_곳마다_같다() -> None:
     for rel in ("templates/production/partials/home_body.html", "templates/production/sheet.html"):
         assert f"tablet-domain-sheets.js') }}}}?v={SHEETS_PIN}" in read(rel), rel
     assert f"'/static/js/foms/tablet-domain-sheets.js?v={SHEETS_PIN}'" in read("static/js/shipment/shipment-entry.js")
-    assert "shipment-entry.js') }}?v=20261208a" in read("templates/shipment/partials/dashboard_scripts.html")
+    assert "shipment-entry.js') }}?v=20261208b" in read("templates/shipment/partials/dashboard_scripts.html")
     assert read("templates/production/partials/home_scripts.html").count(f"foms-production-sheet-parts.js') }}}}?v={SHEET_PARTS_PIN}") == 2
     for rel in ("templates/production/sheet.html",):
         assert f"foms-production-sheet-parts.js') }}}}?v={SHEET_PARTS_PIN}" in read(rel), rel

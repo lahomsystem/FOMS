@@ -23,7 +23,7 @@
   transition: background 120ms ease, color 120ms ease;
 }
 .ship-load__btn:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }
-.ship-load__btn.is-busy { opacity: 0.55; pointer-events: none; }
+.ship-load__btn.is-busy { opacity: 0.55; }
 .ship-load__btn.is-f1[aria-pressed='true'] {
   background: #fdf4ff;
   color: #a21caf;

@@ -32,7 +32,7 @@
   {%- if _ld.one or _ld.two %}
   <span class="ship-ph-sum__ld" data-ship-day-load>상차{% if _ld.one %} {{ load_chip(1) }} <b>{{ _ld.one }}건</b>{% endif %}{% if _ld.one and _ld.two %}<i aria-hidden="true">·</i>{% endif %}{% if _ld.two %} {{ load_chip(2) }} <b>{{ _ld.two }}건</b>{% endif %}{% if _ld.both %}<i aria-hidden="true">·</i><span class="ship-ph-sum__mix"><span class="ship-ph-sum__dot" aria-hidden="true"></span>두 곳 <b>{{ _ld.both }}</b></span>{% endif %}</span>
   {%- endif %}
-</p>{% if _dv.groups %}<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-pick.css') }}?v=20261207b">{% endif %}
+</p>{% if _dv.groups %}<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-pick.css') }}?v=20261208a">{% endif %}
 <div class="ship-ph-list">
   {%- if not _dv.groups %}
   <p class="ship-ph-empty">이 날은 출고가 없어요</p>
