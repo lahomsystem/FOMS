@@ -156,6 +156,23 @@ def _separate_people(separate_installers: list | None) -> dict[str, tuple[str, s
     return out
 
 
+_OUTSOURCE_NAME = '외주'
+
+
+def _people_order(crew_norms, tech_only, sep_people, settings_by_norm, display_name):
+    """이름판 차례(사장님 2026-12-07): 우리 시공자는 가나다순 · '외주'는 그 끝 → AS 기사 → 별도 시공.
+
+    표 묶음 차례는 설정 차례 그대로이고 이 차례는 이름판(people)에만 쓴다. 정렬은 파이썬 문자열 비교라 한글 음절이 곧 가나다순이다.
+    """
+    def _key(norm):
+        name = settings_by_norm[norm]['name'] if norm in settings_by_norm else display_name.get(norm, norm)
+        return (1 if name.strip() == _OUTSOURCE_NAME else 0, name)
+
+    crew = sorted((n for n in crew_norms if n not in sep_people), key=_key)
+    techs = [n for n in tech_only if n not in sep_people]
+    return crew + techs + list(sep_people)
+
+
 def build_tablet_day_sheet(
     rows: list, worker_settings: list, target_date: str | None, as_technicians: list | None = None,
     separate: bool = False, separate_installers: list | None = None,
@@ -306,7 +323,7 @@ def build_tablet_day_sheet(
             groups[-1]['elsewhere'] = elsewhere.get(key_norm, [])
 
     people: list[dict] = []
-    people_norms = [n for n in settings_order + extra_norms + tech_only if n not in sep_people] + list(sep_people)
+    people_norms = _people_order(settings_order + extra_norms, tech_only, sep_people, settings_by_norm, display_name)
     for norm in people_norms:
         setting = settings_by_norm.get(norm)
         units = round(units_by_norm.get(norm, 0.0), 4)

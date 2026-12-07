@@ -255,3 +255,13 @@ def test_remaining_units_single_worker_unchanged(monkeypatch):
     )
 
     assert remaining["김팀"] == pytest.approx(3.5)
+
+
+def test_people_order_is_ganada_with_outsource_last():
+    """이름판 차례(사장님 2026-12-07): 우리 시공자 가나다순 · '외주' 끝 → AS 기사 → 별도 시공."""
+    from foms.services.shipment.tablet_day_sheet import _people_order
+
+    settings = {n: {"name": n} for n in ["최장규", "외주", "고동일", "민경덕"]}
+    got = _people_order(["최장규", "외주", "고동일", "민경덕", "강민수"], ["가짜AS기사"], ["위드제이"],
+                        settings, {"강민수": "강민수", "가짜AS기사": "가짜AS기사", "위드제이": "위드제이"})
+    assert got == ["강민수", "고동일", "민경덕", "최장규", "외주", "가짜AS기사", "위드제이"]

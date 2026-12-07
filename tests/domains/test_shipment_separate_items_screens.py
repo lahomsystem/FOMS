@@ -146,7 +146,7 @@ def test_construction_and_partner_tabs_day_sheet_shape_is_unchanged(app) -> None
     same = build_tablet_day_sheet(orders, SETTINGS["construction_workers"], _d(1),
                                   separate_installers=SETTINGS["separate_installers"])
     assert plain["people"] == same["people"] and all("sep" not in p for p in plain["people"])
-    assert [p["name"] for p in plain["people"]] == ["가짜우리A", "가짜우리B", "가짜부산지사"]
+    assert [p["name"] for p in plain["people"]] == ["가짜부산지사", "가짜우리A", "가짜우리B"]  # 이름판은 가나다순(2026-12-07)
 
 
 def _run_sep_js(expr: str, data: object) -> object:
