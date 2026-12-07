@@ -180,12 +180,12 @@
     changed = false;
     var hold = btn.closest('[data-items]'), pre = hold ? 'data-iw-' : 'data-', head = hold || btn; // 품목 칸은 감싼 칸이 번호 · 제목
     pop = document.createElement('div');
-    pop.className = 'foms-ship-names';
+    pop.className = 'foms-ship-names' + (btn.closest('[data-ship-ph]') ? ' is-sheet' : ''); // 폰 세부 창에서 열면 아래에서 올라오는 시트
     pop.setAttribute('role', 'dialog');
     pop.setAttribute('aria-label', '시공자 고르기');
     pop.innerHTML =
       '<div class="foms-ship-names__top"><div class="foms-ship-names__head">' +
-      '<div class="foms-ship-names__title">' + esc(circled(Number(head.getAttribute(pre + 'no')) || 0)) + '번 · ' +
+      '<div class="foms-ship-names__title">' + (Number(head.getAttribute(pre + 'no')) ? esc(circled(Number(head.getAttribute(pre + 'no')))) + '번 · ' : '') +
       esc(head.getAttribute(pre + 'label') || '') + '</div>' +
       '<p class="foms-ship-names__hint">누르면 바로 저장돼요 · 한 명 더 누르면 함께 가요</p></div>' +
       '<button type="button" class="foms-ship-names__close" data-ship-act="close" aria-label="닫기">✕</button></div>' +
@@ -204,6 +204,7 @@
     place();
   }
   function refreshDay() {
+    if (document.querySelector('[data-ship-ph].is-drawer')) { document.dispatchEvent(new CustomEvent('foms:ship-phone-edit-saved')); return; } // 폰: 세부 창 닫고 화면 다시 받기(phone-ship-sheet.js)
     var shell = window.FOMS_ERP_SHELL;
     if (shell && typeof shell.navigateByShell === 'function') {
       shell.navigateByShell(window.location.pathname + window.location.search + window.location.hash, { bypassCache: true });

@@ -267,6 +267,7 @@
   }
   /** 칸 왼쪽에 판을 둔다. 자리가 모자라면 오른쪽, 위아래는 화면 안으로 당긴다(본체에서 옮겼다). */
   function place(pop, cell) {
+    if (pop.classList.contains('is-sheet')) return; // 폰 시트는 CSS 가 아래에 붙인다
     var z = uiZoom(), r = cell.getBoundingClientRect();
     var w = pop.offsetWidth * z, h = pop.offsetHeight * z;
     var left = r.left - w - 12;
