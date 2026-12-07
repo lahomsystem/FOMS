@@ -236,14 +236,13 @@ def shipment_item_factory(order: Any, sd: Any, items: Any = None) -> list[dict[i
 
 
 def _item_factory_lines(order: Any) -> list[dict[str, Any]] | None:
-    """폰 카드 제품 칸 줄(``{name, counts}``) — 그날 품목마다. 제품 줄 칩이 없는 주문은 None(카드 그대로)."""
+    """폰 카드 제품 칸 줄(``{name, counts}``) — 그날 품목마다. 이름 끝 W 숫자 떼기는 템플릿 ``strip_product_w`` 가 한다. 제품 줄 칩이 없는 주문은 None(카드 그대로)."""
     counts = getattr(order, "shipment_item_factory", None)
     if not counts:
         return None
-    from foms.services.erp_template_filters import strip_product_w_filter  # 늦게 부른다(순환 import 회피)
     visible = [it for it in (getattr(order, "shipment_visible_items", None) or []) if isinstance(it, dict)]
     return [
-        {"name": strip_product_w_filter(str(it.get("product_name") or "").strip()) or "-", "counts": c}
+        {"name": str(it.get("product_name") or "").strip() or "-", "counts": c}
         for it, c in zip(visible, counts)
     ]
 
