@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+from foms.services.orders.as_content_text import current_as_content_text
 from foms.services.orders.as_drawing import as_drawing_files
 from foms.services.orders.schedule_row_kind import is_as_status
 from foms.services.production.lang import KO, t
@@ -33,10 +34,7 @@ def as_row_fields(order: Any, sd: Mapping) -> dict[str, Any]:
     """
     if not is_as_status(order):
         return {'is_as': False}
-    # 지연 import: 출고 표시 모듈이 무거워 읽기 모델 import 순환을 피한다.
-    from foms.services.shipment_dashboard_display import shipment_as_content_text
-
     count = len(as_drawing_files(sd))
-    content = shipment_as_content_text(sd if isinstance(sd, dict) else dict(sd or {})) if not count else ''
+    content = current_as_content_text(sd if isinstance(sd, dict) else dict(sd or {})) if not count else ''
     return {'is_as': True, 'as_drawing_count': count, 'as_content': content,
             'drawing_label': as_drawing_label(count, content)}
