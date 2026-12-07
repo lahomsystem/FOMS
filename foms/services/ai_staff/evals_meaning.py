@@ -71,8 +71,9 @@ RIGHT_HANDOFF = "right_handoff"
 #: 늘 사람 몫인 넘김 까닭(:data:`foms.services.cs_agent.brain_prompt.HANDOFF_REASONS` 가운데) — 불만 · 주문 조회 · 할인 환불 ·
 #: 사람이 정하는 금액.
 #: 사진 · 파일을 봐야만 답할 수 있어 넘긴 것(``photo``)도 옳은 넘김으로 센다(사장님 2026-12-05 '그렇게 하기' · D333).
+#: 일정(``schedule`` — 날짜 · 연락 약속 · 일정 바꾸기)은 AI 가 약속하지 않으니 늘 사람 몫이다(사장님 2026-12-07 '일정 넘김 더하기').
 RIGHT_HANDOFF_REASONS = frozenset({"complaint", "order_lookup", "discount_refund", "human_only_amount",
-                                   "photo"})
+                                   "photo", "schedule"})
 MODEL, EFFORT, MAX_TOKENS = prompt.MODEL_SONNET, "medium", 2000
 #: 근거 지식 칸의 글자 상한(항목 글을 앞에서부터 — 넘으면 그 항목부터 싣지 않는다).
 EVIDENCE_CHARS = 6000

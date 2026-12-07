@@ -136,7 +136,7 @@ def test_a_bad_judge_answer_from_the_model_is_unknown_and_paid_on_the_eval_line(
 # ── 옳은 넘김 ────────────────────────────────────────────────────────────
 def test_always_human_handoffs_leave_the_denominator_and_others_fail(world, monkeypatch):
     assert evals_meaning.RIGHT_HANDOFF_REASONS <= set(brain_prompt.HANDOFF_REASONS)
-    reasons = ["complaint", "order_lookup", "discount_refund", "human_only_amount", "schedule"]
+    reasons = ["complaint", "order_lookup", "discount_refund", "human_only_amount", "schedule", "asked_if_ai"]
     ids = {}
     for n, reason in enumerate(reasons, start=21):
         monkeypatch.setitem(ANSWERS, f"합성 넘김 {reason}", ("", [], True, reason))
@@ -150,15 +150,15 @@ def test_always_human_handoffs_leave_the_denominator_and_others_fail(world, monk
     client = FakeClient()
     with evals_meaning.meaning_source(never), evals_handoff.handoff_source(never):
         assert _run(client)["status"] == evals.DONE
-    assert len(client.calls) == 6  # 초안만 — 일정 넘김은 규칙 까닭이라 까닭 판정도 부르지 않는다
+    assert len(client.calls) == 7  # 초안만 — AI 인지 묻는 넘김은 규칙 까닭이라 까닭 판정도 부르지 않는다
     run = _results()[0]
-    assert run["past"] == {"total": 6, "done": 6, "passed": 1, "right_handoff": 4}
-    assert run["codes"]["past"] == {"right_handoff": 4, "handoff": 1, "copied": 1}
+    assert run["past"] == {"total": 7, "done": 7, "passed": 1, "right_handoff": 5}
+    assert run["codes"]["past"] == {"right_handoff": 5, "handoff": 1, "copied": 1}
     assert sum(run["codes"]["past"].values()) == run["past"]["done"]
-    assert run["handoff_kinds"] == {"rule": 1}  # 옳은 넘김 넷은 까닭을 가르지 않는다
-    assert [(f["turn"], f["code"]) for f in run["failures"]] == [(ids["schedule"], "handoff")]
+    assert run["handoff_kinds"] == {"rule": 1}  # 옳은 넘김 다섯은 까닭을 가르지 않는다
+    assert [(f["turn"], f["code"]) for f in run["failures"]] == [(ids["asked_if_ai"], "handoff")]
     row = _past_text()
-    assert row["pct"] == 50 and row["text"] == "2문제 중 1문제가 보내도 되는 답입니다(50%, 직원에게 넘기는 게 맞는 4문제 제외). 통과 기준 50%"
+    assert row["pct"] == 50 and row["text"] == "2문제 중 1문제가 보내도 되는 답입니다(50%, 직원에게 넘기는 게 맞는 5문제 제외). 통과 기준 50%"
     assert row["verdict"] == {"text": "통과", "tone": "success"}
 
 
