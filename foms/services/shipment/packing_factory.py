@@ -35,7 +35,7 @@ from foms.services.orders.drawing_factory import current_factories, has_second_f
 from foms.services.orders.drawing_fix import Block, blocked, entry_blocked
 from foms.services.orders.drawing_transfer import clean_sheet_id
 from foms.services.production.part_mark_gates import DRAWING_REVISING, REVISING_MESSAGE
-from foms.services.production.factory_constants import DEFAULT_FACTORY, FACTORIES, factory_label, normalize_factory
+from foms.services.production.factory_constants import DEFAULT_FACTORY, FACTORIES, FACTORY_2, factory_label, normalize_factory
 from foms.services.shipment.item_load import item_load_map
 from foms.services.shipment.packing_access import FACTORY_FORBIDDEN_CODE, factory_forbidden_message
 from foms.services.shipment.packing_load import group_made, moved_loads, second_load_chosen, sheet_load_factory
@@ -74,10 +74,16 @@ def stored_packing(sd: Any) -> Optional[dict[str, Any]]:
 
 
 def is_factory_layout(sd: Any) -> bool:
-    """공장 꼴인가 — 지금 2공장 장이 있거나 공장 꼴로 저장한 적이 있다. 아니면 지금 목록 그대로."""
+    """공장 꼴인가 — 지금 2공장 장이 있거나, 고른 상차지 때문에 2공장 묶음에 드는 장이 있거나, 공장 꼴로 저장한 적이 있다.
+
+    상차지만 2공장으로 골랐고 그리로 갈 확정 도면 장이 없으면(도면 없는 주문 등) 지금 목록 그대로 — 공장 꼴로 바꾸면 제품 줄이
+    사라지고 철물 한 줄만 남는다(스테이징 확인 2026-12-07, 사용자 결정 '도면 없으면 예전처럼').
+    """
     if not isinstance(sd, dict):
         return False
-    if has_second_factory(sd) or second_load_chosen(sd):
+    if has_second_factory(sd):
+        return True
+    if second_load_chosen(sd) and any(f == FACTORY_2 for _k, _e, f, _m in _doc_rows(sd)):
         return True
     packing = stored_packing(sd)
     return bool(packing and packing.get(LAYOUT_KEY) == LAYOUT_FACTORY)
