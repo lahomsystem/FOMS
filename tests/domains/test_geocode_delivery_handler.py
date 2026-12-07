@@ -21,6 +21,7 @@ from types import SimpleNamespace
 import pytest
 
 from db import db_session
+from foms.services.common.geocode_config import GeocodeConfigError
 from foms.services.geocode_delivery_handler import (
     GeocodeDeliveryError,
     handle_geocode,
@@ -147,6 +148,7 @@ def _enqueue(order: Order, *, address: str = _ADDRESS) -> DomainSideEffectOutbox
 @pytest.fixture
 def converter(monkeypatch):
     """handler 가 만드는 실 변환기를 가짜로 교체한다(카카오 호출 금지)."""
+    monkeypatch.setenv("KAKAO_REST_API_KEY", "test-key")
     fake = _Converter()
     monkeypatch.setattr(
         "foms.services.common.address_converter.FOMSAddressConverter",
@@ -207,6 +209,7 @@ def test_handler_skips_payload_without_order_id(app, converter):
 
 def test_handler_marks_address_error_when_address_not_found(app, monkeypatch):
     """주소 오류는 예외가 아니라 address_error 기록(같은 주소 10회 재호출 방지)."""
+    monkeypatch.setenv("KAKAO_REST_API_KEY", "test-key")
     fake = _Converter(lat=None, lng=None)
     monkeypatch.setattr(
         "foms.services.common.address_converter.FOMSAddressConverter",
@@ -220,6 +223,28 @@ def test_handler_marks_address_error_when_address_not_found(app, monkeypatch):
 
     assert fake.calls == [_ADDRESS]
     assert db_session.get(Order, order.id).geocode_status == "address_error"
+
+
+def test_handler_raises_clear_error_without_kakao_key(app, converter, monkeypatch):
+    """열쇠가 없으면 분명한 예외로 실패하고, 주문은 address_error 로 바뀌지 않는다."""
+    order = _make_order()
+    row = _enqueue(order)
+    monkeypatch.delenv("KAKAO_REST_API_KEY", raising=False)
+
+    with pytest.raises(GeocodeConfigError, match="KAKAO_REST_API_KEY 없음"):
+        handle_geocode(row)
+
+    assert converter.calls == []
+    assert order.geocode_status != "address_error"
+
+
+def test_converter_does_not_swallow_missing_key(monkeypatch):
+    """변환기가 열쇠 없음 오류를 잠깐 실패로 바꿔 삼키지 않는다."""
+    from foms.services.common.address_converter import FOMSAddressConverter
+
+    monkeypatch.delenv("KAKAO_REST_API_KEY", raising=False)
+    with pytest.raises(GeocodeConfigError):
+        FOMSAddressConverter()._try_address_api("서울 광진구 능동로 1")
 
 
 def test_handler_fails_closed_when_row_detached(app, converter):

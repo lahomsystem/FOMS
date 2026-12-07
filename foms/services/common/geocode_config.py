@@ -7,15 +7,22 @@ import os
 KAKAO_REST_API_KEY = os.environ.get("KAKAO_REST_API_KEY")
 
 
+class GeocodeConfigError(RuntimeError):
+    """지오코딩 설정(카카오 열쇠)이 빠져 있다 — 주소 문제도 잠깐 실패도 아니다.
+
+    ``RuntimeError`` 를 이어받아 옛 ``except RuntimeError`` 호출처는 그대로 동작한다.
+    """
+
+
 def require_kakao_rest_key() -> str:
     """설정된 Kakao REST 키를 반환하고, 없으면 명확히 실패한다.
 
     :return: `KAKAO_REST_API_KEY` env 값.
-    :raises RuntimeError: env 미설정 시(지오코딩 기능 fail-fast).
+    :raises GeocodeConfigError: env 미설정 시(지오코딩 기능 fail-fast).
     """
     key = os.environ.get("KAKAO_REST_API_KEY")
     if not key:
-        raise RuntimeError(
+        raise GeocodeConfigError(
             "KAKAO_REST_API_KEY 환경변수가 설정되지 않았습니다. "
             "지오코딩/주소 검색 기능은 이 키가 필요합니다(하드코딩 금지)."
         )
