@@ -784,6 +784,45 @@ def _diff_item_workers(old_sd: Any, new_sd: Any) -> Iterable[dict[str, Any]]:
                           item=_item_name(item), uid=item_uid_of(item))
 
 
+#: 상차지 원장 경로 꼬리(``items.<n>.load`` — 제품별 상차지, 2026-12-07). 값은 품목 밖 서버 소유 칸(``shipment.item_load``)에 있다.
+ITEM_LOAD_FIELD = "load"
+
+
+def _diff_item_load(old_sd: Any, new_sd: Any) -> Iterable[dict[str, Any]]:
+    """품목 상차지 변경(``items.<n>.load``)을 낸다 — 풀어낸 값(만든 공장 기본값 포함)이 앞뒤로 다른 품목만.
+
+    ``shipment.item_load`` 는 만든 공장과 다를 때만 적으므로 칸만 견주면 "2공장 → (없음)" 처럼 읽힌다 — 풀어낸 값끼리 견준다.
+    품목 짝은 품목 변경(:func:`_diff_items`)과 같게 맞춘다 — 양쪽 품목이 모두 uid 를 가지면 uid 로(주문 폼에서 품목을 중간에 끼워도
+    하지 않은 상차지 변경이 찍히지 않는다), 하나라도 없으면 자리로(uid 를 새로 달아도 같은 품목). 두 문서에 칸이 없으면 가벼운
+    모듈 규칙대로 아무것도 안 부른다.
+
+    :param old_sd: 이전 ``structured_data``.
+    :param new_sd: 이후 ``structured_data``.
+    :yield: 변경 dict(품목 이름 · uid 를 같이 싣는다).
+    """
+    def _has(doc: Any) -> bool:
+        shipment = doc.get("shipment") if isinstance(doc, dict) and isinstance(doc.get("shipment"), dict) else {}
+        return bool(shipment.get("item_load"))
+
+    if not (_has(old_sd) or _has(new_sd)):
+        return
+    from foms.services.shipment.item_load import loads_by_position  # 늦게 부른다 — 이 모듈은 일찍 읽힌다.
+    before_map, after_map = loads_by_position(old_sd), loads_by_position(new_sd)
+    old_items, items = _items_of(old_sd), _items_of(new_sd)
+    if _all_have_uid(old_items) and _all_have_uid(items):
+        old_by_uid = {item_uid_of(it): before_map[i] for i, it in enumerate(old_items) if i in before_map}
+        before_of = {i: old_by_uid.get(item_uid_of(it)) for i, it in enumerate(items)}
+    else:
+        before_of = {i: before_map.get(i) for i in range(len(items))}
+    for index in sorted(after_map):
+        before, after = before_of.get(index), after_map[index]
+        if before is None or before == after or index >= len(items):
+            continue
+        item = items[index]
+        yield _change(f"items.{index}.{ITEM_LOAD_FIELD}", f"{before}공장", f"{after}공장",
+                      item=_item_name(item), uid=item_uid_of(item))
+
+
 def _all_have_uid(items: list[dict[str, Any]]) -> bool:
     """목록의 모든 품목이 uid 를 갖고 있는지(빈 목록은 참).
 
@@ -826,6 +865,7 @@ def diff_structured(
     collected.extend(_diff_site_extra(old_doc, new_doc))
     collected.extend(_diff_items(old_doc, new_doc))
     collected.extend(_diff_item_workers(old_doc, new_doc))
+    collected.extend(_diff_item_load(old_doc, new_doc))
 
     total = len(collected)
     if max_changes >= 0 and total > max_changes:

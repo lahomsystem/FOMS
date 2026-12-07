@@ -144,7 +144,8 @@ def build_ship_phone(*, rows: list, search_q: str, selected_date: str, date_rang
     if scope.view == VIEW_MINE and date_range:
         mine = mine_days(rows, pending, date_from=date_range[0], date_to=date_range[1], today=today,
                          sep_map=sep_map, known=known)
-        out.update(mode='mine', days=mine['days'], mine={'count': mine['count'], 'late': mine['late']},
+        out.update(mode='mine', days=mine['days'], mine={'count': mine['count'], 'late': mine['late'], 'load_plan': mine['load_plan'],
+                             'load_notices': mine['load_notices']},
                    packing_split=_packing_split_any(rows),
                    item_factory=_item_factory_any([*rows, *(o for o, _d in pending)]))
         return out

@@ -36,6 +36,7 @@ from foms.services.shipment_dashboard_helpers import (
     visible_spec_units,
 )
 from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet, pc_card_rows
+from foms.services.shipment.item_load import item_load_lines, load_places
 from foms.services.shipment.separate_install import KIND_LABELS, as_row_view, judge_order, known_names, separate_map
 from foms.services.shipment.readiness import READY_MAKE, attach_ship_readiness, is_outsourced, ready_detail, ship_readiness
 from foms.web.shipment.phone_sheet import phone_assign_view, phone_drawings, phone_sheet_context
@@ -1079,9 +1080,17 @@ def erp_shipment_tablet_sheet(order_id):
             can_edit_order=bool(can_edit_erp(current_user)) and getattr(current_user, 'team', None) != 'CONSTRUCTION',
         )
 
+    # 상차지 — 주문 줄과 같은 값(load_places · load_refs). AS 줄 · 제품 없는 주문은 빈 목록. 이미 읽은 structured_data 만 본다(쿼리 0).
+    sheet_load_places = [] if row_is_as(order) else load_places(order)
+    sheet_load_refs = [ln['ref'] for ln in item_load_lines(order)] if sheet_load_places else []
+    order.load_places = sheet_load_places
+    order.load_refs = sheet_load_refs
+
     response = make_response(render_template(
         'shipment/partials/shipment_phone_sheet.html' if phone_face else 'shipment/partials/tablet_sheet.html',
         phone=phone,
+        load_places=sheet_load_places,
+        load_refs=sheet_load_refs,
         # 세부 창 [시공자 고르기] — 지정 권한이 없으면 None(이름판 자료는 화면 쪽 data-ship-people 이 싣는다).
         phone_assign=(phone_assign_view(order, sheet_items, sheet_sep, sheet_sep_map, current_user, is_as=row_is_as(order))
                       if phone_face else None),

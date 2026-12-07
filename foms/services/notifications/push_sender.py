@@ -143,6 +143,9 @@ _DEFAULT_P1_TYPES = frozenset(
         # 시공일 이동은 상차·차량·팀 배정을 즉시 무효로 만든다 — 화면을 안 보고 있어도 알린다.
         # (미등록이면 enqueue 해도 조용히 no-op 된다 — 등록 누락 = 무음 push 의 유일한 기전.)
         "SHIPMENT_ORDER_CHANGED",
+        # 제품 상차지(1 · 2공장)가 바뀜 — 시공 담당이 엉뚱한 공장에 들르지 않게(글은 shipment_load_change.NOTIFICATION_TYPE 과 같다).
+        # 폰은 시공일이 오늘 · 내일인 주문만 울린다(알림을 만드는 쪽이 enqueue 를 가른다). 빠지면 enqueue 해도 조용히 안 나간다.
+        "SHIPMENT_LOAD_CHANGED",
         # 생산 진행 중 주문의 시공일·도면 변경/취소도 같은 성질이다(재작업·자재 낭비 직결).
         "PRODUCTION_ORDER_CHANGED",
         # 발송은 했는데 주문 등록이 안 된 마법사 초안 — 화면을 떠난 뒤라 폰으로만 닿는다.
@@ -318,6 +321,9 @@ def _deep_link(notif: Notification) -> str:
             # 날짜는 붙이지 않는다 — Notification 모델에 날짜 컬럼이 없다. 대시보드는 오늘로 열리며, 정확한 날짜 링크는 벨 목록 API
             # (`_resolve_notification_deep_link`)가 주문 현재 시공일에서 파생해 준다.
             return "/erp/shipment"
+        if ntype == "SHIPMENT_LOAD_CHANGED":
+            # 상차 순서를 보는 곳 = 출고 탭(오늘로 열린다).
+            return "/erp/shipment"
         if ntype == "PRODUCTION_ORDER_CHANGED":
             # 생산 첫 화면의 '바뀐 것' 탭이 이 알림의 작업 화면이다(주문 상세가 아니라, 설계서
             # 2026-11-21-production-pc-viewer §9-6). 받는 팀(CS · 영업 · 생산)은 모두 첫 화면을 본다 — 프리랜서는 팀 알림을 안 받는다.
@@ -356,6 +362,8 @@ def _generic_title(urgent: bool, ntype: str) -> str:
         return "도면 마감 알림"
     if ntype == "SHIPMENT_ORDER_CHANGED":
         return "출고 일정 변경"
+    if ntype == "SHIPMENT_LOAD_CHANGED":
+        return "상차지 변경"
     if ntype == "PRODUCTION_ORDER_CHANGED":
         # 시공일/도면/취소 세 종류를 묶는 제목 — 사유는 넣지 않는다(고객 이름은 뒤에 붙는다).
         return "생산 주문 변경"
@@ -405,6 +413,9 @@ def _generic_body(urgent: bool, ntype: str) -> str:
     if ntype == NOTIFY_DRAFT_READY:
         # 손님 글 · 초안은 싣지 않는다(잠금화면) — 눌러서 보내기 화면을 연다.
         return "새 상담 초안이 떴어요 — 눌러서 보내기 화면을 여세요"
+    if ntype == "SHIPMENT_LOAD_CHANGED":
+        # 어느 제품이 몇 공장으로 바뀌었는지는 싣지 않는다 — 눌러서 출고 탭에서 본다. 고객 이름을 알면 _order_bound_text 가 앞에 붙인다.
+        return "상차지가 바뀌었어요"
     if ntype == "SALES_COMMISSION_DEDUCTION":
         # 금액 · 사유는 잠금 화면에 싣지 않는다 — 눌러서 내 수수료 화면에서 본다.
         return "수수료 차감이 바뀌었어요 — 눌러서 확인해 주세요"

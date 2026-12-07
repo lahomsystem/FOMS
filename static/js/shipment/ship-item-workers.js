@@ -238,16 +238,9 @@
     folded = null;
   }
 
-  /**
-   * 저장 뒤 — 같은 주문 칸 모두(PC 표 · 태블릿 표)의 판 번호를 응답 값으로 맞추고(안 하면 다음 저장이 409), uid 를 새로 단 옛 품목의
-   * 참조(idx:n → uid, 응답 item_refs)를 고친다.
-   * @param {HTMLElement} btn 저장한 칸 단추
-   * @param {Object} d 응답 data
-   */
-  function synced(btn, d) {
-    var id = (btn.closest('[data-order-id]') || btn).getAttribute('data-order-id'), moved = d.item_refs || {};
+  /** 같은 주문의 시공자 칸 참조를 고친다(idx:n → uid) — 품목 단추 · 감싼 칸 자료 · 열린 판. */
+  function fixRefs(id, moved) {
     document.querySelectorAll('[data-order-id="' + id + '"]').forEach(function (el) {
-      if (d.version != null && el.hasAttribute('data-version')) el.setAttribute('data-version', String(d.version));
       var ref = el.getAttribute('data-item-ref');
       if (ref && moved[ref]) el.setAttribute('data-item-ref', moved[ref]);
       if (el.hasAttribute('data-items')) {
@@ -258,6 +251,23 @@
       }
     });
     if (S) S.items.forEach(function (x) { if (moved[x.ref]) x.ref = moved[x.ref]; });
+  }
+  // 상차지 저장(ship-item-load.js)이 참조를 바꿨다고 알리면 같은 주문 칸 참조를 따라 고친다.
+  if (document.addEventListener) { // node 규칙 시험의 가짜 document 에는 없다
+    document.addEventListener('foms:ship-refs-changed', function (e) { if (e.detail && e.detail.orderId != null) fixRefs(e.detail.orderId, e.detail.refs || {}); });
+  }
+
+  /**
+   * 저장 뒤 — 같은 주문 칸 모두(PC 표 · 태블릿 표)의 판 번호를 응답 값으로 맞추고(안 하면 다음 저장이 409), uid 를 새로 단 옛 품목의
+   * 참조(idx:n → uid, 응답 item_refs)를 고친 뒤 'foms:ship-refs-changed' 로 상차 단추에도 알린다.
+   * @param {HTMLElement} btn 저장한 칸 단추
+   * @param {Object} d 응답 data
+   */
+  function synced(btn, d) {
+    var id = (btn.closest('[data-order-id]') || btn).getAttribute('data-order-id'), moved = d.item_refs || {};
+    document.querySelectorAll('[data-order-id="' + id + '"][data-version]').forEach(function (el) { if (d.version != null) el.setAttribute('data-version', String(d.version)); });
+    fixRefs(id, moved);
+    if (Object.keys(moved).length) document.dispatchEvent(new CustomEvent('foms:ship-refs-changed', { detail: { orderId: id, refs: moved } }));
   }
 
   // 화면 크기(--foms-ui-zoom)가 붙으면 rect · scroll · innerWidth 는 보이는 px, style 은 배율 전 px 다.

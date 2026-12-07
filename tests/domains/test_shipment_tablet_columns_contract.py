@@ -165,11 +165,11 @@ def test_day_sheet_assets_pinned_where_shipment_css_loads() -> None:
 
 
 def test_day_sheet_header_nine_columns_in_order() -> None:
-    """머리 한 줄 = 출고일지 9칸, 이 순서."""
+    """머리 한 줄 = 출고일지 10칸, 이 순서(상차 칸은 제목 매크로 load_head — 2026-12-07 상차지)."""
     html = _read(TABLET_GRID)
     head = html[html.index("<thead>"):html.index("</thead>")]
     labels = re.findall(r"<th[^>]*>([^<]+)</th>", head)
-    assert labels == ["번호", "대리점", "제품명", "규격", "현장주소", "고객", "시공시간", "영업 담당", "시공자"]
+    assert labels == ["번호", "대리점", "제품명", "규격", "{{ load_head() }}", "현장주소", "고객", "시공시간", "영업 담당", "시공자"]
 
 
 def test_day_sheet_row_sheet_tap_contract() -> None:

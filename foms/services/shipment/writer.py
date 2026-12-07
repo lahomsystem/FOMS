@@ -32,6 +32,7 @@ from __future__ import annotations
 import copy
 from typing import Any, Dict, List, Optional
 
+from foms.services.shipment.item_load import ITEM_LOAD_KEY
 from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, apply_order_workers, set_item_workers
 
 #: site_extra color 고정 enum (report §2.2). 이 밖의 값은 저장 전 기본색으로 정규화한다.
@@ -48,8 +49,9 @@ SETTINGS_STRING_MAX = 200
 CONSTRUCTION_WORKERS_MAX = 10
 
 #: 이 command 가 쓰는 exact 스키마 키(``separate_items`` 는 ② 단계에서 뺐다 — 모듈 설명).
+#: ``item_load``(제품별 상차지)는 요청 열쇠로 허용만 한다 — 검사 · 반영 · 도장은 ``item_load.apply_item_load`` 가 한다(저장 API 가 부른다).
 ALLOWED_SETTINGS_KEYS: tuple[str, ...] = (
-    "site_extra", "construction_time", "construction_workers", ITEM_WORKERS_KEY,
+    "site_extra", "construction_time", "construction_workers", ITEM_WORKERS_KEY, ITEM_LOAD_KEY,
 )
 
 #: 이 command 가 쓰지 않는 auth assignment 담당자 키(direct write 금지 대상).

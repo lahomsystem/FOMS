@@ -22,6 +22,7 @@ from typing import Any, Iterable, Optional
 
 from foms.services.erp_template_filters import strip_product_w_filter
 from foms.services.orders.schedule_row_kind import row_as_visit_too, row_is_as
+from foms.services.shipment.item_load import item_load_lines, load_places, today_load_plan
 from foms.services.shipment.readiness import READY_LABELS, is_outsourced, ship_readiness
 from foms.services.shipment.separate_install import as_row_view, judge_order
 from foms.services.shipment_dashboard_display import attach_shipment_row_kinds
@@ -145,7 +146,7 @@ def phone_row(order: Any, *, is_as: bool, as_visit_too: bool, view: Any, ready: 
         items: 그날 품목.
 
     Returns:
-        ``{id, customer, time, tone, product, address, workers, is_as, as_visit_too, ready, badges, separate, units}``.
+        ``{id, customer, time, tone, product, load, address, workers, is_as, as_visit_too, ready, badges, separate, units}``.
     """
     time = row_time_text(order)
     badges = list(getattr(view, 'badges', ()) or ()) if view is not None else []
@@ -155,7 +156,7 @@ def phone_row(order: Any, *, is_as: bool, as_visit_too: bool, view: Any, ready: 
         'time': time,
         'tone': time_tone(time),
         'product': product_text(items, order),
-        'item_factory': getattr(order, 'shipment_item_factory', None),  # 제품 줄 공장 칩 값(2공장 주문만, 쿼리 0)
+        'load': [] if is_as else load_places(order),  # 상차지 [1] · [2] · [1, 2](제품 없음 · AS 는 [], 쿼리 0)
         'address': row_address(order),
         'workers': worker_names(order),
         'is_as': is_as,
@@ -310,19 +311,62 @@ def mine_days(rows: Iterable[Any], pending: Iterable[tuple[Any, str]], *, date_f
         known: 설정이 아는 이름.
 
     Returns:
-        ``{days: [{day, label, rows}], count, late}``.
+        ``{days: [{day, label, rows}], count, late, load_plan, load_notices}``.
     """
-    days = search_days(mine_pairs(rows, pending, date_from=date_from, date_to=date_to),
-                       today=today, sep_map=sep_map, known=known)
+    pairs = mine_pairs(rows, pending, date_from=date_from, date_to=date_to)
+    days = search_days(pairs, today=today, sep_map=sep_map, known=known)
     flat = [r for d in days for r in d['rows']]
     return {
         'days': days,
         'count': sum(1 for r in flat if not r['is_as'] and not r['separate']),
         'late': sum(1 for r in flat if (r.get('ready') or {}).get('key') == 'late'),
+        **today_load_card(pairs, today),
     }
 
 
+def _josa_ga(word: str) -> str:
+    """'가' · '이' — 끝 글자 받침 여부(한글이 아니면 '가')."""
+    last = (word or '')[-1:]
+    if '가' <= last <= '힣' and (ord(last) - 0xAC00) % 28:
+        return '이'
+    return '가'
+
+
+def load_change_notices(orders: Iterable[Any]) -> list[str]:
+    """오늘 주문의 상차지 바뀜 도장(``shipment.load_changed``) → 한 줄 글 목록(쿼리 0). 예: '이○○ 아일랜드가 2공장으로 바뀌었어요'."""
+    out: list[str] = []
+    for order in orders:
+        stamp = (_sd(order).get('shipment') or {}).get('load_changed') if isinstance(_sd(order).get('shipment'), dict) else None
+        raw = stamp.get('items') if isinstance(stamp, dict) else None
+        if not isinstance(raw, dict) or not raw:
+            continue
+        names = {ln['ref']: ln['name'] for ln in item_load_lines(order)}
+        customer = str(getattr(order, 'customer_name', None) or '').strip() or '-'
+        for ref, pair in raw.items():
+            if ref in names and isinstance(pair, list) and len(pair) == 2:
+                out.append(f"{customer} {names[ref]}{_josa_ga(names[ref])} {pair[1]}공장으로 바뀌었어요")
+    return out
+
+
+def today_load_card(pairs: Iterable[tuple[Any, str]], today: datetime.date) -> dict[str, Any]:
+    """'내 주문' 맨 위 상차 순서 카드 자료 — 오늘(KST) 줄만, 새 쿼리 없음.
+
+    Returns:
+        ``{load_plan: [{place, stops}], load_notices: [글]}`` — 오늘 줄이 없으면 둘 다 빈 목록(카드를 안 낸다).
+    """
+    day = today.isoformat()
+    orders: list[Any] = []
+    for order, d in pairs:
+        if d != day:
+            continue
+        # 줄 만들 때 다른 날로 덮였을 수 있어 오늘 기준으로 다시 붙인다.
+        order.shipment_visible_items = visible_items_for_dates(order, target_date=day)
+        attach_shipment_row_kinds([order], target_date=day)
+        orders.append(order)
+    return {'load_plan': today_load_plan(orders), 'load_notices': load_change_notices(orders) if orders else []}
+
+
 __all__ = [
-    'SEARCH_LIMIT', 'SUMMARY_ORDER', 'day_label', 'day_view', 'mine_days', 'mine_pairs', 'phone_row', 'product_text',
-    'ready_summary', 'row_address', 'row_time_text', 'search_days', 'time_sort_key', 'time_tone', 'worker_names',
+    'SEARCH_LIMIT', 'SUMMARY_ORDER', 'today_load_card', 'day_label', 'day_view', 'mine_days', 'mine_pairs', 'phone_row', 'product_text',
+    'load_change_notices', 'ready_summary', 'row_address', 'row_time_text', 'search_days', 'time_sort_key', 'time_tone', 'worker_names',
 ]

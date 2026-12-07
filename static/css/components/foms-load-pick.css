@@ -1,0 +1,107 @@
+/* 상차지 고르기(출고 탭 PC · 태블릿 · 폰 시트) — 설계 시안 PC · Tablet · PhoneSheet. 마크업 = templates/shipment/partials/item_load_cells.html,
+   동작 = static/js/shipment/ship-item-load.js. 1 = 자주 · 2 = 청록(공장 칩과 같은 계열 — foms-factory-chip.css 는 이 화면에 안 실려 값을 직접 둔다).
+   글자 크기는 calc(Npx * var(--foms-fs, 1)) — PC 80% 배율 · 글자 크기 설정을 따른다. */
+.ship-load {
+  display: inline-flex;
+  gap: 1px;
+  padding: 2px;
+  border-radius: 9px;
+  background: #f1f3f7;
+  vertical-align: middle;
+}
+.ship-load__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 0;
+  background: transparent;
+  color: #a3acba;
+  font-family: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+.ship-load__btn:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }
+.ship-load__btn.is-busy { opacity: 0.55; pointer-events: none; }
+.ship-load__btn.is-f1[aria-pressed='true'] {
+  background: #fdf4ff;
+  color: #a21caf;
+  box-shadow: inset 0 0 0 1.5px #f0abfc, 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+.ship-load__btn.is-f2[aria-pressed='true'] {
+  background: #ecfeff;
+  color: #0e7490;
+  box-shadow: inset 0 0 0 1.5px #67e8f9, 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+.ship-load__all-txt { font-weight: 500; font-size: calc(14px * var(--foms-fs, 1)); }
+.ship-load__ico { flex: none; }
+
+/* PC — 단추 높이 30 · 칸 78px */
+.ship-load--pc { min-width: 78px; box-sizing: border-box; }
+.ship-load--pc .ship-load__btn {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 30px;
+  padding: 0 5px;
+  border-radius: 8px;
+  font-size: calc(14px * var(--foms-fs, 1));
+}
+/* 태블릿 — 단추 36 × 44 · 칸 80px(숫자만) */
+.ship-load--tab { min-width: 80px; box-sizing: border-box; padding: 3px; gap: 2px; border-radius: 13px; }
+.ship-load--tab .ship-load__btn {
+  flex: 1 1 0;
+  min-width: 36px;
+  height: 44px;
+  padding: 0;
+  border-radius: 11px;
+  font-size: calc(17px * var(--foms-fs, 1));
+}
+.ship-load--tab .ship-load__btn.is-f1[aria-pressed='true'] { box-shadow: inset 0 0 0 2px #f0abfc, 0 1px 3px rgba(15, 23, 42, 0.1); }
+.ship-load--tab .ship-load__btn.is-f2[aria-pressed='true'] { box-shadow: inset 0 0 0 2px #67e8f9, 0 1px 3px rgba(15, 23, 42, 0.1); }
+/* 폰 시트 — 단추 높이 44 · 최소 폭 60 */
+.ship-load--phone { gap: 3px; padding: 3px; border-radius: 13px; }
+.ship-load--phone .ship-load__btn {
+  height: 44px;
+  min-width: 60px;
+  padding: 0 10px;
+  gap: 4px;
+  border-radius: 10px;
+  font-size: calc(16px * var(--foms-fs, 1));
+}
+/* 폰 시트 "전부" 묶음 — 가로 한 줄 꽉 채우고 더 큼 */
+.ship-load--all.ship-load--phone { display: flex; width: 100%; box-sizing: border-box; gap: 4px; padding: 4px; border-radius: 16px; }
+.ship-load--all.ship-load--phone .ship-load__btn {
+  flex: 1;
+  height: 50px;
+  border-radius: 12px;
+  font-size: calc(17px * var(--foms-fs, 1));
+}
+.ship-load--all.ship-load--phone .ship-load__btn.is-f1[aria-pressed='true'] { box-shadow: inset 0 0 0 2px #f0abfc, 0 1px 3px rgba(15, 23, 42, 0.1); }
+.ship-load--all.ship-load--phone .ship-load__btn.is-f2[aria-pressed='true'] { box-shadow: inset 0 0 0 2px #67e8f9, 0 1px 3px rgba(15, 23, 42, 0.1); }
+
+/* 읽기 칩 — 폰 목록 줄 · 요약 */
+.ship-load-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 7px;
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-weight: 800;
+  vertical-align: middle;
+}
+.ship-load-chip.is-f1 { background: #fdf4ff; color: #a21caf; box-shadow: inset 0 0 0 1.5px #f0abfc; }
+.ship-load-chip.is-f2 { background: #ecfeff; color: #0e7490; box-shadow: inset 0 0 0 1.5px #67e8f9; }
+/* 두 곳을 들르는 집 점 */
+.ship-load-mix {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #f0abfc 50%, #67e8f9 50%);
+  vertical-align: middle;
+}
+/* 칸 제목 */
+.ship-load-head { display: inline-flex; align-items: center; gap: 3px; font-weight: 800; }

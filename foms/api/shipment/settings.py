@@ -38,6 +38,9 @@ from foms.services.shipment.item_workers import (
     mixed_lists,
     order_names,
 )
+from foms.services.notifications.shipment_load_change import notify_load_change
+from foms.services.auth.freelancer_lists import is_list_freelancer
+from foms.services.shipment.item_load import UnknownItemError, apply_item_load, load_places, resolve_item_load
 from foms.services.shipment.separate_install import separate_map
 from foms.services.shipment.writer import (
     CONSTRUCTION_WORKERS_MAX,
@@ -204,8 +207,16 @@ def _invalidate_shipment_after_workers(order: Order) -> None:
         logger.warning("[ERP_SHIPMENT] shipment cache invalidate failed", exc_info=True)
 
 
+#: 제품별 상차지 본문 열쇠(``{참조: 1|2}`` — 설계서 2026-12-07 상차지 정하기).
+_ITEM_LOAD_KEY = "item_load"
+_LOAD_SHAPE_MESSAGE = "상차지 값이 올바르지 않아요"
+_LOAD_UNKNOWN_MESSAGE = "상차지는 1공장이나 2공장만 고를 수 있어요"
+_LOAD_NO_ITEM_MESSAGE = "없는 제품이에요. 새로 고친 뒤 다시 골라 주세요"
+_LOAD_FREELANCER_MESSAGE = "프리랜서는 상차지를 바꿀 수 없어요"
+
+
 class _ItemWorkersRefused(Exception):
-    """품목 시공자 저장을 막는다(제품별 시공자 §5.2 — 합쳐서 10명 넘음). 엔진 안에서 던져 쓰기째 되감는다."""
+    """품목 칸 저장을 막는다(제품별 시공자 §5.2 — 합쳐서 10명 넘음 · 상차지 값 틀림). 엔진 안에서 던져 쓰기째 되감는다."""
 
     def __init__(self, message: str, code: str) -> None:
         super().__init__(message)
@@ -223,6 +234,21 @@ def _workers_sep_map(payload: dict, structured_data: Any) -> Optional[dict[str, 
     if ITEM_WORKERS_KEY in payload or ("construction_workers" in payload and is_split(structured_data)):
         return separate_map(load_erp_shipment_settings())
     return None
+
+
+def _notify_load_change(db: Any, order: Order, changes: dict, actor_id: Any, actor_name: str) -> list[str]:
+    """상차지가 실제로 바뀐 저장의 커밋 **뒤** 시공 담당 알림. 실패는 로그만(저장은 이미 끝났다) — 받은 이름 목록을 돌려준다."""
+    try:
+        from foms.api.notifications import invalidate_badge_cache_for_user_ids
+
+        return notify_load_change(
+            db, order, changes, actor_user_id=actor_id, actor_name=actor_name,
+            forget_badges=invalidate_badge_cache_for_user_ids,
+        )
+    except Exception:  # noqa: BLE001 - 알림 실패가 이미 커밋된 저장을 되돌릴 수는 없다
+        db.rollback()
+        logger.warning("[ERP_SHIPMENT] 상차지 변경 알림 실패 order=%s", getattr(order, "id", None), exc_info=True)
+        return []
 
 
 def _shipment_edit_decision() -> tuple[Any, Any]:
@@ -258,11 +284,16 @@ def api_erp_shipment_update(order_id: int):
     (참조 = 품목 uid 또는 ``idx:<자리>``, 받은 품목만 바뀐다 — 이름판에서 품목 여럿을 체크해도 요청 · 판 번호 · 감사 묶음 하나).
     ``construction_workers`` 와 같이 오면 400, 한 품목에 우리 시공자와 외주 · 협력사가 같이 오면 422, 합친 목록이 10명을 넘으면 422.
 
+    ``item_load``(제품별 상차지 — 설계서 2026-12-07 상차지 정하기)는 ``{참조: 1|2}`` 로 고치는 제품만 받는다(참조 규칙은 ``item_workers`` 와 같다).
+    모르는 참조나 1 · 2 가 아닌 값은 422, 사전이 아니면 400. 커밋 **뒤** 풀어낸 상차지가 실제로 바뀐 저장이면 그 주문 시공 담당에게 알린다
+    (``shipment_load_change`` — 오늘 · 내일 시공이면 폰까지, 60초 안 연속 변경은 한 줄로 합침). 같은 ``Idempotency-Key`` 다시 보냄은 알림이 없다.
+
     Args:
         order_id: 대상 주문 id.
 
     Returns:
-        성공 시 ``{success, data:{version, mutation_receipt}}`` — 시공자를 보낸 저장이면 ``construction_workers``(합친 목록)와,
+        성공 시 ``{success, data:{version, mutation_receipt}}`` — ``item_load`` 를 보낸 저장이면 ``item_load``(살아 있는 제품 전부
+        ``{참조: 1|2}``) · ``load_places``(``[1]`` · ``[2]`` · ``[1, 2]``) · ``load_notified``(알림 받은 이름)도 싣고, 시공자를 보낸 저장이면 ``construction_workers``(합친 목록)와,
         품목 칸을 쓰는 주문이면 ``item_workers``(살아 있는 품목 전부 ``{참조: [이름]}``)를 더 싣는다. 저장하며 uid 를 새로 단
         옛 품목이 있으면 ``item_refs``(``{'idx:<자리>': uid}`` — 화면이 같은 주문 칸의 참조를 고친다)도 싣는다. 권한/충돌/부재는
         403/409/404 JSON, 품목 칸 거절은 400/422.
@@ -278,6 +309,9 @@ def api_erp_shipment_update(order_id: int):
         }), decision.status
 
     payload = request.get_json(silent=True) or {}
+    # 프리랜서는 시공자 고르기 창과 같은 기준(is_list_freelancer)으로 상차지도 못 바꾼다 — 화면이 단추를 숨겨도 서버가 막는다.
+    if isinstance(payload, dict) and _ITEM_LOAD_KEY in payload and is_list_freelancer(user):
+        return _refuse(403, _LOAD_FREELANCER_MESSAGE, "ITEM_LOAD_FREELANCER")
     if_match = _if_match_from_request(payload)
     idempotency_key = (request.headers.get("Idempotency-Key") or "").strip() or None
     # 제품별 시공자(설계서 2026-12-04-per-item-installer §5.3) — 품목 칸과 주문 칸을 같이 보내면 400, 한 품목에 우리 시공자와
@@ -289,12 +323,16 @@ def api_erp_shipment_update(order_id: int):
         if mixed_lists(requested, separate_map(load_erp_shipment_settings())):
             return _refuse(422, MIXED_ITEM_MESSAGE, "ITEM_WORKERS_MIXED")
 
+    if _ITEM_LOAD_KEY in payload and not isinstance(payload.get(_ITEM_LOAD_KEY), dict):
+        return _refuse(400, _LOAD_SHAPE_MESSAGE, "ITEM_LOAD_INVALID")
+
     db = get_db()
     order = db.query(Order).filter(Order.id == order_id, Order.active_filter()).first()
     if not order:
         return jsonify({"success": False, "message": "주문을 찾을 수 없습니다."}), 404
 
     actor_id = getattr(user, "id", None)
+    actor_name = str(getattr(user, "name", "") or "").strip()
 
     # AUDIT-GAP-01: 이 저장은 ``shipment.construction_time``·``construction_workers`` 처럼
     # 이미 감사 대상인 sd 값을 바꾸는데도 원장에는 **필드 이름만** 남았다. 쓰기 전 sd 를 떠서
@@ -316,7 +354,14 @@ def api_erp_shipment_update(order_id: int):
         if is_split(new_sd) and len(order_names(new_sd)) > CONSTRUCTION_WORKERS_MAX:
             raise _ItemWorkersRefused(TOO_MANY_MESSAGE.format(limit=CONSTRUCTION_WORKERS_MAX), "ITEM_WORKERS_TOO_MANY")
         target.structured_data = new_sd
-        captured["refs"] = minted_refs(old_sd, new_sd)
+        if _ITEM_LOAD_KEY in payload:
+            try:  # 제품별 상차지 — 검사 · 반영 · 도장은 서비스가 한다. 바뀐 품목만 돌려받아 커밋 뒤 알림에 쓴다.
+                captured["load"] = apply_item_load(target, payload[_ITEM_LOAD_KEY], actor_name)
+            except UnknownItemError as exc:
+                raise _ItemWorkersRefused(_LOAD_NO_ITEM_MESSAGE, "ITEM_LOAD_UNKNOWN_ITEM") from exc
+            except ValueError as exc:
+                raise _ItemWorkersRefused(_LOAD_UNKNOWN_MESSAGE, "ITEM_LOAD_INVALID") from exc
+        captured["refs"] = minted_refs(old_sd, target.structured_data)
         changes = diff_structured(old_sd, target.structured_data, max_changes=-1).changes
         flag_modified(target, "structured_data")
         target.structured_updated_at = now_utc_naive()
@@ -384,7 +429,8 @@ def api_erp_shipment_update(order_id: int):
         return jsonify({"success": False, "message": str(exc)}), 500
 
     worker_keys = {"construction_workers", ITEM_WORKERS_KEY} & set(payload)
-    if not result.replayed and worker_keys:
+    load_changes = captured.get("load") or {}
+    if not result.replayed and (worker_keys or load_changes):
         _invalidate_shipment_after_workers(order)
     resource = (result.body.get("resources") or [{}])[0]
     data: dict[str, Any] = {
@@ -399,6 +445,10 @@ def api_erp_shipment_update(order_id: int):
         data[ITEM_WORKERS_KEY] = item_workers_view(saved_sd, separate_map(load_erp_shipment_settings()))
     if captured.get("refs"):
         data["item_refs"] = captured["refs"]
+    if _ITEM_LOAD_KEY in payload:
+        # 같은 주문의 상차지 단추 · 칩을 다시 칠하게 — 살아 있는 제품 전부 {참조: 1|2} · 들르는 공장 · 알림 받은 이름(같은 요청 다시 보냄 = 알림 없음).
+        notified = [] if result.replayed or not load_changes else _notify_load_change(db, order, load_changes, actor_id, actor_name)
+        data.update(item_load=resolve_item_load(order), load_places=load_places(order), load_notified=notified)
     resp = jsonify({"success": True, "data": data})
     resp.headers["Cache-Control"] = "private, no-store"
     return resp

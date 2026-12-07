@@ -1,7 +1,7 @@
 {# 태블릿 가로 출고 탭 — 하루치 출고표(설계서 2026-11-09-tablet-production-ui_SPEC §14.3, 시안 안 17 · 결정 D29 · D30).
    ─────────────────────────────────────────────────────────────────────────────
    모양: 머리 한 줄(카드 밖) + 시공자 묶음마다 흰 카드. 시공자 없음 묶음이 맨 위(옅은 빨간 테두리 +
-   위에 "시공자 없음 n건"). 칸 9개 = 번호 · 대리점 · 제품명 · 규격 · 현장주소 · 고객 · 시공시간 ·
+   위에 "시공자 없음 n건"). 칸 10개 = 번호 · 대리점 · 제품명 · 규격 · 상차 · 현장주소 · 고객 · 시공시간 ·
    영업 담당 · 시공자. 모든 카드가 같은 colgroup + table-layout:fixed 라 칸 폭이 같다.
    본문 칠은 없다(AS 줄도 흰 줄 — 대리점 칸의 검은 AS 딱지 하나). 남는 색은 시공자 칸의 사람 색뿐.
    금액은 싣지 않는다(D7).
@@ -15,6 +15,10 @@
      [data-order-id][data-foms-sheet-url] — tablet-side-sheet.js(수정 금지)의 ROW_SELECTOR 가 이것으로
      줄 누름 → 오른쪽 시트를 연다. 줄 id shipment-tgrid-row-<id> = 시공일 변경 배너 점프 착지점
      (PC 행 shipment-row-<id> 와 같은 문서에 있어 접두어가 다르다).
+   - 상차 칸(설계서 2026-12-07 출고 탭 상차지 정하기) = 주문 줄 [1][2] 단추(load_all — 제품 전부를 그 공장에서 싣기)와, 제품이 여럿인
+     주문은 제품마다 [1][2](load_pick)를 한 번 더 싣는다. 제품명(button[data-ship-expand])을 누르면 시공자 칸과 같은 is-items 펼침(ship-item-workers.js
+     expand)으로 제품 줄이 열리고, CSS 가 .is-items 일 때만 제품별 단추를 보인다(줄 단추는 감춘다). 누르는 것은 모두 <button> —
+     줄 안의 button 은 시트 대상에서 빠진다(아래 INTERACTIVE 가드). 저장은 static/js/shipment/ship-item-load.js(data-load-mode="instant").
    - 시공자 칸 단추(button[data-ship-worker-cell])는 tablet-side-sheet.js 가 줄 안의 button 누름을
      시트 대상에서 빼므로(INTERACTIVE 가드) 눌러도 시트가 열리지 않는다. 이름판은
      static/js/shipment/tablet-ship-assign.js 가 문서 위임으로 연다(조각이 바뀌어도 다시 붙일 것 없음).
@@ -29,15 +33,18 @@
    제품 · 규격 · 시공자 칸을 그날 품목 줄로 펼친다(tr 하나 안에서 쌓는다 — 줄 누름 세부 창 · 줄 id 약속 그대로). 한 줄로 접힌
    주문(품목 여럿 · 같은 사람)은 시공자 칸에 품목 자료(data-items)만 싣고, 칸을 누르면 ship-item-workers.js 가 그 자리에서 펼친다. #}
 {% from 'shipment/partials/item_worker_cells.html' import iw_attrs, iw_stack %}
+{# 상차지 — 단추 묶음 · 읽기 칩 · 칸 제목(공용 매크로, PC · 폰과 같은 모양). #}
+{% from 'shipment/partials/item_load_cells.html' import load_pick, load_all, load_chip, load_head %}
 {%- macro _ship_cols() -%}
 <colgroup>
   <col class="foms-tablet-shipgrid__col-no"><col class="foms-tablet-shipgrid__col-agency"><col class="foms-tablet-shipgrid__col-product">
-  <col class="foms-tablet-shipgrid__col-spec"><col class="foms-tablet-shipgrid__col-addr"><col class="foms-tablet-shipgrid__col-customer">
+  <col class="foms-tablet-shipgrid__col-spec"><col class="foms-tablet-shipgrid__col-load"><col class="foms-tablet-shipgrid__col-addr"><col class="foms-tablet-shipgrid__col-customer">
   <col class="foms-tablet-shipgrid__col-time"><col class="foms-tablet-shipgrid__col-sales"><col class="foms-tablet-shipgrid__col-worker">
 </colgroup>
 {%- endmacro %}
 {% set _sheet = tablet_day_sheet if tablet_day_sheet is defined and tablet_day_sheet else {'groups': [], 'people': [], 'total': 0, 'unassigned': 0} %}
 {% set _can_assign = (can_edit_shipment|default(false, true)) and not (shipment_freelancer_view|default(false, true)) %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-pick.css') }}?v=20261207a">
 <div class="foms-tablet-shipgrid-wrap foms-tablet-workqueue-wrap" aria-label="하루치 출고표"
   data-ship-people='{{ _sheet.people|tojson }}' data-ship-can-assign="{{ 'true' if _can_assign else 'false' }}">
   <table class="foms-tablet-shipgrid foms-tablet-shipgrid__head" aria-hidden="true">
@@ -48,6 +55,7 @@
         <th scope="col">대리점</th>
         <th scope="col">제품명</th>
         <th scope="col">규격</th>
+        <th scope="col" class="foms-tablet-shipgrid__loadh">{{ load_head() }}</th>
         <th scope="col">현장주소</th>
         <th scope="col">고객</th>
         <th scope="col">시공시간</th>
@@ -87,29 +95,52 @@
       {%- set _il_multi = (_il is not none) and _il.lines|length > 1 %}
       {%- set _il_open = _il_multi and _il.split %}
       {%- set _marks = sep_marks(_sepv, item_note=false, badges=not _il_open) %}
-      <tr id="shipment-tgrid-row-{{ r.id }}" class="erp-main-row foms-tablet-shipgrid__row{% if _marks and not _il_open %} has-sep-marks{% endif %}{% if _il_open %} is-items{% endif %}" data-order-id="{{ r.id }}"
+      {#- 상차지 — 값은 라우트가 order 에 붙인다(load_places · load_refs). AS 줄 · 제품 없는 주문은 칸이 비어 있다. 누르는 단추는 시공자 칸과 같은 권한(_can_assign)만, 나머지는 읽기 칩. -#}
+      {%- set _ld_refs = (r.load_refs if r.load_refs is defined and r.load_refs else []) %}
+      {%- set _ld_places = (r.load_places if r.load_places is defined and r.load_places else []) %}
+      {%- set _ld_on = (not row.is_as) and (_ld_refs|length > 0) %}
+      <tr id="shipment-tgrid-row-{{ r.id }}" class="erp-main-row foms-tablet-shipgrid__row{% if _marks and not _il_open %} has-sep-marks{% endif %}{% if _ld_on %} has-load{% endif %}{% if _il_open %} is-items{% endif %}" data-order-id="{{ r.id }}" data-version="{{ r.mutation_version if r.mutation_version is not none else '' }}" data-load-places="{{ _ld_places|join(',') }}" data-load-n="{{ _ld_refs|length }}"
         data-foms-sheet-url="{{ url_for('erp_shipment_page.erp_shipment_tablet_sheet', order_id=r.id) }}">
         <td class="foms-tablet-shipgrid__no">{{ row.no }}</td>
         <td class="foms-tablet-shipgrid__agency">{% if row.is_as %}<span class="foms-tablet-shipgrid__as">AS</span>{% else %}{{ r.orderer_name or '-' }}{% endif %}</td>
         {%- if _il_open %}
-        <td class="foms-tablet-shipgrid__product">{% for ln in _il.lines %}<div class="ship-iw-line">{{ (r.shipment_item_factory[loop.index0] if r.shipment_item_factory else none) | factory_item_chips }}{{ ln.name }}</div>{% endfor %}{{ sep_item_note(_sepv, ' foms-tablet-shipgrid__flag') }}</td>
+        <td class="foms-tablet-shipgrid__product">{% for ln in _il.lines %}<div class="ship-iw-line">{{ ln.name }}</div>{% endfor %}{{ sep_item_note(_sepv, ' foms-tablet-shipgrid__flag') }}</td>
         <td class="foms-tablet-shipgrid__spec">{% for ln in _il.lines %}<div class="ship-iw-line">{{ '%.1f'|format(ln.units) if ln.units else '-' }}</div>{% endfor %}</td>
         {%- else %}
-        <td class="foms-tablet-shipgrid__product">{% if erp_items|length == 1 %}{{ (r.shipment_item_factory[0] if r.shipment_item_factory else none) | factory_item_chips }}{% else %}{{ r.shipment_item_factory | factory_order_chips }}{% endif %}{{ product_text }}{{ sep_item_note(_sepv, ' foms-tablet-shipgrid__flag') }}</td>
+        <td class="foms-tablet-shipgrid__product">{% if _il_multi and _can_assign %}<button type="button" class="foms-tablet-shipgrid__pname" data-ship-expand aria-expanded="false" aria-label="{{ product_text }} — 제품별로 보기"><span class="foms-tablet-shipgrid__pname-t">{{ product_text }}</span><span class="foms-tablet-shipgrid__caret" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button>{% else %}{{ product_text }}{% endif %}{{ sep_item_note(_sepv, ' foms-tablet-shipgrid__flag') }}</td>
         <td class="foms-tablet-shipgrid__spec">
           {%- if row.is_as %}<span class="foms-tablet-shipgrid__as-head">{{ as_head.split('\n')[0] if as_head else '-' }}</span>
           {%- elif row.units %}{{ '%.1f'|format(row.units) }}{% else %}-{% endif -%}
         </td>
         {%- endif %}
-        <td class="foms-tablet-shipgrid__addr">{{ r.address or '-' }}</td>
+        <td class="foms-tablet-shipgrid__load">
+          {%- if _ld_on and _can_assign %}
+          <div class="ship-ld" data-load-mode="instant">
+            <div class="ship-ld__all">{{ load_all(r.id, _ld_places, _ld_refs, 'tab') }}</div>
+            {%- if _il_multi %}
+            <div class="ship-ld__items">{% for ln in _il.lines %}<div class="ship-iw-line ship-ld__line">{{ load_pick(r.id, ln.ref, ln.load, 'tab') }}</div>{% endfor %}</div>
+            {%- endif %}
+          </div>
+          {%- elif _ld_on %}
+          <div class="ship-ld" data-load-chips data-order-id="{{ r.id }}">
+            <div class="ship-ld__all">{% for p in _ld_places %}{{ load_chip(p) }}{% endfor %}</div>
+            {%- if _il_multi %}
+            <div class="ship-ld__items">{% for ln in _il.lines %}<div class="ship-iw-line ship-ld__line">{{ load_chip(ln.load) }}</div>{% endfor %}</div>
+            {%- endif %}
+          </div>
+          {%- endif %}
+        </td>
+        {#- 현장주소 — 제품 줄이 열리면(is-items) 주소 자리에 제품마다 "N공장에서 만듦"을 보인다(만든 공장은 출고에서 중요하지 않아 작은 글 한 줄). -#}
+        <td class="foms-tablet-shipgrid__addr">
+          {%- if _ld_on and _il_multi %}<span class="ship-ld__addr">{{ r.address or '-' }}</span><div class="ship-ld__mades">{% for ln in _il.lines %}<div class="ship-iw-line ship-ld__made">{{ ln.made }}공장에서 만듦</div>{% endfor %}</div>
+          {%- else %}{{ r.address or '-' }}{% endif -%}
+        </td>
         <td class="foms-tablet-shipgrid__customer">
           <span class="foms-tablet-shipgrid__customer-name">{{ r.customer_name or '-' }}</span>
           {#- 시공 줄인데 같은 날 AS 방문도 있다(schedule_row_kind) — 고객 칸 표식 한 마디. 시공시간 칸은 폭이 좁아 말줄임된다. -#}
           {%- if row.as_visit_too %}<span class="foms-tablet-shipgrid__flag" data-ship-as-too>AS 방문도</span>{% endif %}
           {%- if r.partner_request_text is defined and r.partner_request_text %}<span class="foms-tablet-shipgrid__flag" data-shipment-partner-request>협력사 희망 · 확정 대기</span>{% endif %}
           {%- if r.partner_payment_pending is defined and r.partner_payment_pending %}<span class="foms-tablet-shipgrid__flag foms-tablet-shipgrid__flag--danger" data-shipment-partner-unpaid>입금 대기</span>{% endif %}
-          {#- 상차 줄(설계서 2026-11-23 §4-15) — 2공장 장이 섞인 주문만. 없으면 한 글자도 안 나온다(공백 제어 — 출고 조각 바이트 예산). -#}
-          {%- if r.shipment_load_text is defined and r.shipment_load_text %}<span class="foms-tablet-shipgrid__flag foms-load-split" data-ship-load>{{ r.shipment_load_text | factory_line_chips }}</span>{% endif %}
           {{- render_shipment_change_badge(r.id, r.shipment_change_alerts if r.shipment_change_alerts is defined else [], can_edit_order_here|default(false, true)) -}}
         </td>
         <td class="foms-tablet-shipgrid__time">{% if time_text %}{{ time_text }}{% elif plan_time %}<span class="foms-tablet-shipgrid__dim">{{ plan_time }}</span>{% endif %}</td>

@@ -19,6 +19,8 @@
     orderer:              { defaultWidth: 110, minWidth: 80,  resizable: true },
     product:              { defaultWidth: 100, minWidth: 60,  resizable: true },
     spec:                 { defaultWidth: 106, minWidth: 70,  resizable: true },
+    // '상차' 칸 — 제품마다 [1][2] 상차지 단추(설계서 출고 탭 상차지). 단추 묶음이 한 줄로 들어가는 폭.
+    load:                 { defaultWidth: 78,  minWidth: 70,  resizable: false },
     address:              { defaultWidth: 278, minWidth: 180, resizable: true, flexible: true },
     construction_time:    { defaultWidth: 150, minWidth: 140, resizable: true },
     // '준비' 칸 — 스위치(FOMS_SHIP_PHONE_V2)를 켠 사람의 표에만 있다(설계서 2026-12-03-mobile-shipment §4.4). 저장 폭은 칸 열쇠로 읽어

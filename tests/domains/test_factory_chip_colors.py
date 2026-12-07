@@ -185,7 +185,9 @@ def test_line_filter_keeps_text_and_makes_one_chunk_per_factory():
                  ".foms-fac-seg + .foms-fac-seg { padding-left: 1em; text-indent: -1em; }",
                  ".foms-fac-sep { display: inline-block; width: 1em; text-align: center; text-indent: 0; }"):
         assert rule in css, rule
-    for rel in ("templates/shipment/partials/tablet_ship_grid.html", "templates/shipment/partials/dashboard_main.html",
-                "templates/shipment/partials/shipment_mobile_queue.html", "templates/shipment/partials/tablet_sheet.html",
+    # 태블릿 하루치 출고표(tablet_ship_grid.html)는 상차지 단추로 바뀌어 칩 거르개를 더 쓰지 않는다(2026-12-07).
+    # PC 표(dashboard_main.html)도 같다 — 고객 칸 공장 칩이 상차 칸으로 바뀜(2026-12-07).
+    assert "factory_line_chips" not in (ROOT / "templates/shipment/partials/dashboard_main.html").read_text(encoding="utf-8")
+    for rel in ("templates/shipment/partials/shipment_mobile_queue.html", "templates/shipment/partials/tablet_sheet.html",
                 "templates/construction/partials/tablet_first_body.html"):
         assert "| factory_line_chips }}" in (ROOT / rel).read_text(encoding="utf-8"), rel
