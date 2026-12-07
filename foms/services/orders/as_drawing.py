@@ -78,6 +78,24 @@ def rounds(sd: Mapping) -> list[dict]:
     return [r for r in items if isinstance(r, dict)] if isinstance(items, list) else []
 
 
+def as_drawing_files(sd: Mapping) -> list[dict]:
+    """AS 도면 파일 목록 — 그만둔 차수를 빼고, 파일이 있는 가장 최근 차수의 ``files``. 없으면 빈 목록.
+
+    Args:
+        sd: 주문 structured_data(읽기만 한다).
+
+    Returns:
+        ``key`` 가 있는 파일 항목(원래 도면 항목과 같은 꼴: ``key`` · ``sheet_id`` · ``filename`` …).
+    """
+    for rnd in reversed(rounds(sd)):
+        if rnd.get("status") == STATUS_CANCELLED:
+            continue
+        files = [f for f in (rnd.get("files") or []) if isinstance(f, dict) and str(f.get("key") or "").strip()]
+        if files:
+            return files
+    return []
+
+
 def current_round(sd: Mapping) -> Optional[dict]:
     """열린 차수(WAITING·IN_PROGRESS·TRANSFERRED·RETURNED). 없으면 None."""
     block = _block(sd)
@@ -454,7 +472,7 @@ __all__ = [
     "STATUS_WAITING", "STATUS_IN_PROGRESS", "STATUS_TRANSFERRED", "STATUS_RETURNED",
     "STATUS_CONFIRMED", "STATUS_CANCELLED", "OPEN_STATUSES",
     "SOURCE_AS_REQUEST", "SOURCE_DRAWING_FIRST", "ASDrawingError",
-    "is_as_drawing_stage", "rounds", "current_round", "round_no", "open_as_cycle_id", "open_round",
+    "is_as_drawing_stage", "rounds", "as_drawing_files", "current_round", "round_no", "open_as_cycle_id", "open_round",
     "round_sheet_ids", "as_sheet_ids", "apply_sheet_lock", "sheet_png_block_reason",
     "drawing_starter_may_upload_as_photo", "transfer_round", "confirm_round",
     "request_revision", "cancel_round", "as_drawing_keys", "round_view",
