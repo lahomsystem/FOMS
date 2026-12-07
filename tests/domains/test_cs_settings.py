@@ -119,6 +119,7 @@ def test_defaults_equal_todays_constants_and_no_row_reads_them(app):
         "onto_meaning_enabled": False,  # 뜻으로도 물건 찾기(D197 ② — 처음 끔)
         "case_meaning_enabled": False,  # 뜻으로도 비슷한 상담 찾기(D197 ③ — 처음 끔)
         "onto_links_line_enabled": False,  # 이어진 지식 보이기(2026-12-07 — 처음 끔)
+        "eval_cases_enabled": False,  # AI 시험에 비슷한 지난 상담 넣기(2026-12-08 — 처음 끔)
         # 접목판 근거 줄 · 할 일 제안(설계서 2026-11-14-foms-graft 3.9) — 둘 다 처음 끔
         "graft_evidence_enabled": False, "graft_actions_enabled": False,
         "held_out_percent": 10,  # 시험용으로 떼어 둘 상담(D219) — 처음 10 %

@@ -171,7 +171,7 @@ def _one(session: Any, card: tuple[int, str, str, str, list[Any]], ctx: dict[str
         return "evidence"
     title = _title(change, body)
     vector = learned_vector(session, title=title, text=body, now=now)
-    waiting = held.near(session, brand=SEND_BRAND, text=body, vector=vector)
+    waiting = held.near(session, brand=SEND_BRAND, text=body, vector=vector, item=target_key)
     verdict = place(session, key=target_key, title=title, text=body, cfg=ctx["cfg"], now=now, vector=vector, held=waiting)
     session.commit()  # 판정자 부르기가 연 트랜잭션을 닫는다
     if verdict.verdict == UNAVAILABLE:

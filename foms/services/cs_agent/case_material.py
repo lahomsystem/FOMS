@@ -56,7 +56,7 @@ logger = logging.getLogger(__name__)
 
 __all__ = [
     "CASE_MIN_SIMILARITY", "CASE_QUESTION_LIMIT", "CASE_TEXT_LIMIT", "TRGM_BLIND", "case_only_names", "case_pair",
-    "current_question", "similar_cases", "trim_answer", "trigram_similarity",
+    "current_question", "similar_cases", "similar_cases_for_question", "trim_answer", "trigram_similarity",
 ]
 
 #: 비슷한 사례로 보는 가장 낮은 trgm 비슷함 — 한국어 짧은 문의는 같은 뜻이어도 0.2~0.3 이라 pg_trgm 처음 값(0.3)보다 낮춘다.
@@ -156,11 +156,22 @@ def case_only_names(cases: Sequence[Any], known: Iterable[str]) -> tuple[str, ..
 
 
 # ── 고르기 ───────────────────────────────────────────────────────────────
-def _usable(brand: str) -> tuple[Any, ...]:
-    """재료가 되는 사례 줄 — 같은 브랜드 · 그대로 · 고침 · 직접 답 · 떼어 두지 않음 · 질문과 사람 답이 있음."""
+def _usable(brand: str, before: Optional[datetime.datetime] = None, exclude_chat: Optional[str] = None) -> tuple[Any, ...]:
+    """재료가 되는 사례 줄 — 같은 브랜드 · 그대로 · 고침 · 직접 답 · 떼어 두지 않음 · 질문과 사람 답이 있음.
+
+    ``before`` 가 있으면 그 시각보다 앞서 생긴 차례만, ``exclude_chat`` 이 있으면 그 상담의 차례는 뺀다(AI 시험 — 답이 새지
+    않게). 둘 다 없으면 예전 조건 그대로다."""
     turn = CsAgentTurn
-    return (turn.brand == brand, turn.outcome.in_(LEARNING_OUTCOMES), turn.held_out.is_(False),
+    base = (turn.brand == brand, turn.outcome.in_(LEARNING_OUTCOMES), turn.held_out.is_(False),
             turn.masked_question.isnot(None), turn.staff_reply_masked.isnot(None))
+    extra: tuple[Any, ...] = ()
+    if before is not None:
+        if before.tzinfo is not None:  # 차례 시각 칸은 UTC 맨몸 시각이다
+            before = before.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+        extra += (turn.created_at < before,)
+    if exclude_chat is not None:
+        extra += (turn.chat_id != exclude_chat,)
+    return base + extra
 
 
 _COLUMNS = (CsAgentTurn.id, CsAgentTurn.masked_question, CsAgentTurn.staff_reply_masked, CsAgentTurn.outcome,
@@ -169,11 +180,12 @@ _COLUMNS = (CsAgentTurn.id, CsAgentTurn.masked_question, CsAgentTurn.staff_reply
 CONTEXT_OUTCOMES = (OUTCOME_EDITED, OUTCOME_DIRECT)
 
 
-def _pg_statement(brand: str, query: str, limit: int) -> Any:
+def _pg_statement(brand: str, query: str, limit: int, before: Optional[datetime.datetime] = None,
+                  exclude_chat: Optional[str] = None) -> Any:
     """PostgreSQL 사례 질의 — ``%``(trgm 문턱 — GIN 색인을 탄다)로 거르고 ``similarity`` 높은 것 · 새 사례부터."""
     score = func.similarity(CsAgentTurn.masked_question, query)
     return (select(*_COLUMNS)
-            .where(*_usable(brand), CsAgentTurn.masked_question.bool_op("%")(query))
+            .where(*_usable(brand, before, exclude_chat), CsAgentTurn.masked_question.bool_op("%")(query))
             .order_by(score.desc(), CsAgentTurn.id.desc()).limit(limit))
 
 
@@ -187,17 +199,19 @@ def warn_if_trgm_blind(session: Any) -> None:
                        TRGM_BLIND)
 
 
-def _pg_cases(session: Any, brand: str, query: str, limit: int) -> list[Any]:
+def _pg_cases(session: Any, brand: str, query: str, limit: int, before: Optional[datetime.datetime] = None,
+              exclude_chat: Optional[str] = None) -> list[Any]:
     """PostgreSQL — 이 트랜잭션만 trgm 문턱을 :data:`CASE_MIN_SIMILARITY` 로 두고 :func:`_pg_statement` 로 읽는다."""
     warn_if_trgm_blind(session)
     session.execute(text("SELECT set_config('pg_trgm.similarity_threshold', :value, true)"),
                     {"value": str(CASE_MIN_SIMILARITY)})
-    return list(session.execute(_pg_statement(brand, query, limit)))
+    return list(session.execute(_pg_statement(brand, query, limit, before, exclude_chat)))
 
 
-def _py_cases(session: Any, brand: str, query: str, limit: int) -> list[Any]:
+def _py_cases(session: Any, brand: str, query: str, limit: int, before: Optional[datetime.datetime] = None,
+              exclude_chat: Optional[str] = None) -> list[Any]:
     """SQLite 시험 레인 — 최근 :data:`CASE_POOL` 사례를 :func:`trigram_similarity` 로 재서 같은 문턱 · 같은 순서."""
-    stmt = select(*_COLUMNS).where(*_usable(brand)).order_by(CsAgentTurn.id.desc()).limit(CASE_POOL)
+    stmt = select(*_COLUMNS).where(*_usable(brand, before, exclude_chat)).order_by(CsAgentTurn.id.desc()).limit(CASE_POOL)
     scored = [(trigram_similarity(row.masked_question, query), row.id, row) for row in session.execute(stmt)]
     scored = sorted((item for item in scored if item[0] >= CASE_MIN_SIMILARITY), key=lambda item: (-item[0], -item[1]))
     return [row for _, _, row in scored[:limit]]
@@ -304,7 +318,8 @@ def _with_photos(session: Any, items: Sequence[Any], rows: Sequence[Any]) -> tup
 
 
 def _with_meaning(session: Any, brand: str, query: str, rows: list[Any], limit: int,
-                  now: datetime.datetime) -> list[Any]:
+                  now: datetime.datetime, before: Optional[datetime.datetime] = None,
+                  exclude_chat: Optional[str] = None) -> list[Any]:
     """③ 뜻으로 찾은 사례를 글자 순위와 섞는다(:mod:`.case_meaning` — 못 쓰면 글자 순위 그대로). 새로 든 사례는 한 번에 읽는다."""
     ids = meaning_case_ids(session, query, usable=_usable(brand), now=now, limit=limit * 2)
     if not ids:
@@ -313,13 +328,14 @@ def _with_meaning(session: Any, brand: str, query: str, rows: list[Any], limit: 
     missing = [turn_id for turn_id in ids if turn_id not in by_id]
     if missing:
         by_id.update({row.id: row for row in session.execute(
-            select(*_COLUMNS).where(CsAgentTurn.id.in_(missing), *_usable(brand)))})
+            select(*_COLUMNS).where(CsAgentTurn.id.in_(missing), *_usable(brand, before, exclude_chat)))})
     return [by_id[turn_id] for turn_id in merge_ranks([row.id for row in rows], ids, limit) if turn_id in by_id]
 
 
 def similar_cases(session: Any, brand: str, lines: Sequence[ChatLine], *, limit: int = MAX_CASES,
                   with_reasons: bool = False, with_photos: bool = False, meaning: bool = False,
-                  now: Optional[datetime.datetime] = None) -> tuple[Any, ...]:
+                  now: Optional[datetime.datetime] = None, before: Optional[datetime.datetime] = None,
+                  exclude_chat: Optional[str] = None) -> tuple[Any, ...]:
     """다음 초안 재료 — 같은 브랜드 비슷한 지난 사례 (가린 질문, 사람이 보낸 가린 답), 비슷한 것부터 ``limit`` 개까지.
 
     지금 손님 글(:func:`current_question`)이 없으면 빈 튜플. 다듬기(모듈 설명)를 지나 남은 사례만 돌려준다(두뇌가 실을 때
@@ -327,15 +343,27 @@ def similar_cases(session: Any, brand: str, lines: Sequence[ChatLine], *, limit:
     ``with_reasons`` 면 '고침' 사례를 :class:`~.brain_cases.CaseItem` 으로 넓힌다(모듈 설명). 앞 대화가 적힌 '고침' · '직접
     답' 사례는 스위치와 상관없이 앞 대화를 붙인다(설계서 17.2.2). ``with_photos`` 면 그 두 꼴 사례에 손님 사진 설명 줄(17.11.1).
     ``meaning`` 이고 ``now`` 가 있으면 뜻이 가까운 사례도 섞는다(:func:`_with_meaning` — 온톨로지 10절 15, 처음 끔).
+    ``before`` · ``exclude_chat`` 은 AI 시험만 넘긴다 — 그 시각보다 앞선 사례만 · 그 상담(chat)의 사례는 뺀다(둘 다 비우면 예전 그대로).
     """
-    query = current_question(lines)
+    return similar_cases_for_question(session, brand, current_question(lines), limit=limit, with_reasons=with_reasons,
+                                      with_photos=with_photos, meaning=meaning, now=now, before=before,
+                                      exclude_chat=exclude_chat)
+
+
+def similar_cases_for_question(session: Any, brand: str, query: Optional[str], *, limit: int = MAX_CASES,
+                               with_reasons: bool = False, with_photos: bool = False, meaning: bool = False,
+                               now: Optional[datetime.datetime] = None, before: Optional[datetime.datetime] = None,
+                               exclude_chat: Optional[str] = None) -> tuple[Any, ...]:
+    """:func:`similar_cases` 의 몸체 — 이미 가린 손님 글(``query``)로 바로 고른다(AI 시험이 차례의 가린 질문을 그대로 넘긴다).
+    ``query`` 가 비면 빈 튜플. 나머지 뜻은 :func:`similar_cases` 와 같다."""
     if not query:
         return ()
+    query = query[:QUERY_TEXT_LIMIT]
     pick = _pg_cases if session.get_bind().dialect.name == "postgresql" else _py_cases
     try:
-        rows = pick(session, brand, query, int(limit))
+        rows = pick(session, brand, query, int(limit), before, exclude_chat)
         if meaning and now is not None:
-            rows = _with_meaning(session, brand, query, rows, int(limit), now)
+            rows = _with_meaning(session, brand, query, rows, int(limit), now, before, exclude_chat)
         chosen = [(pair, row) for row in rows
                   if (pair := _trimmed(row.masked_question, row.staff_reply_masked)) is not None]
         items = _enriched(session, chosen) if with_reasons else tuple(pair for pair, _row in chosen)
