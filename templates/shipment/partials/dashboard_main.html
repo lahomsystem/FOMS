@@ -407,11 +407,11 @@
           {% set _ls = load_summary if load_summary is defined and load_summary else ((tablet_day_sheet or {}).get('load_summary') if _pc_rows else none) %}
           {% if _ls and _ls.homes %}
           <div class="shipment-load-summary" data-load-summary aria-label="오늘 상차 요약">
-            <div class="shipment-load-summary__title"><span class="shipment-load-summary__day">{{ (selected_date or today_date)[5:7]|int }}월 {{ (selected_date or today_date)[8:10]|int }}일 · 상차</span><strong><span data-ls="homes">{{ _ls.homes }}</span>집 · 제품 <span data-ls="items">{{ _ls['items'] }}</span>개</strong></div>
+            <div class="shipment-load-summary__title"><span class="shipment-load-summary__day">{{ (selected_date or today_date)[5:7]|int }}월 {{ (selected_date or today_date)[8:10]|int }}일 · 상차</span><strong><span data-ls="homes">{{ _ls.homes }}</span>건 · 제품 <span data-ls="items">{{ _ls['items'] }}</span>개</strong></div>
             <span class="shipment-load-summary__sep" aria-hidden="true"></span>
-            <span class="shipment-load-summary__grp">{{ load_chip(1) }}<strong><span data-ls="one">{{ _ls.one }}</span>집</strong></span>
-            <span class="shipment-load-summary__grp">{{ load_chip(2) }}<strong><span data-ls="two">{{ _ls.two }}</span>집</strong></span>
-            <span class="shipment-load-summary__both"><span class="ship-load-mix" aria-hidden="true"></span>두 곳 들르는 집 <strong data-ls="both">{{ _ls.both }}</strong></span>
+            <span class="shipment-load-summary__grp">{{ load_chip(1) }}<strong><span data-ls="one">{{ _ls.one }}</span>건</strong></span>
+            <span class="shipment-load-summary__grp">{{ load_chip(2) }}<strong><span data-ls="two">{{ _ls.two }}</span>건</strong></span>
+            <span class="shipment-load-summary__both"><span class="ship-load-mix" aria-hidden="true"></span>두 곳 들르는 건 <strong data-ls="both">{{ _ls.both }}</strong></span>
             <span class="shipment-load-summary__hint">처음엔 만든 공장으로 정해져 있어요</span>
           </div>
           {% endif %}
