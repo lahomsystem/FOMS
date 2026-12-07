@@ -43,7 +43,7 @@
       <span class="foms-prod-home__stage"><b>{{ r.stage_text or r.stage_none or r.home_stage }}</b><span>{{ r.home_stage_sub }}</span></span>
       <span class="foms-prod-home__who">
         <span class="foms-prod-home__name"><b{{ no_tr() }}>{{ r.customer_name }}</b> <small>#{{ r.id }}</small>{{ fph_due(r, ship=False) }}</span>
-        <span class="foms-prod-home__pr">{{ fph_ship(r) }}{% if r.item_cancel_tag %}<em class="fph-rwk"{{ no_tr() }}>{{ r.item_cancel_tag }}</em> {% endif %}<b{{ no_tr(r.v3_product_label) }}>{{ r.v3_product_label or T('품목 없음') }}</b>{% if r.v3_spec_display %} · {{ r.v3_spec_display | no_tr }}{% endif %}{% if r.v3_material %} · {{ r.v3_material | no_tr }}{% endif %}</span>
+        <span class="foms-prod-home__pr">{{ fph_ship(r) }}{% if r.is_as %}<em class="fph-as">AS</em> {% endif %}{% if r.item_cancel_tag %}<em class="fph-rwk"{{ no_tr() }}>{{ r.item_cancel_tag }}</em> {% endif %}<b{{ no_tr(r.v3_product_label) }}>{{ r.v3_product_label or T('품목 없음') }}</b>{% if r.v3_spec_display %} · {{ r.v3_spec_display | no_tr }}{% endif %}{% if r.v3_material %} · {{ r.v3_material | no_tr }}{% endif %}</span>
         {% if r.has_changes and r.change_line %}
         <span class="foms-prod-home__chg"{{ no_tr() }}>{{ r.change_line }}</span>
         {% elif r.home_view == 'wait' and r.dw_blocker %}
@@ -57,7 +57,7 @@
         <span class="foms-prod-home__st{% if s.done %} is-done{% elif s.now %} is-now{% endif %}"><i>{% if s.done %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>{% endif %}</i>{{ T(s.label) }}</span>
         {% endfor %}
       </span>
-      <span class="foms-prod-home__dw"><b>{{ r.drawing_label }}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span>
+      <span class="foms-prod-home__dw{% if r.is_as %} is-as{% endif %}"{% if r.is_as %} title="{{ r.drawing_label }}"{% endif %}><b{% if r.is_as %} class="fph-as-tx"{% endif %}>{{ r.drawing_label }}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span>
     </a>
     {% endfor %}
     </div>
