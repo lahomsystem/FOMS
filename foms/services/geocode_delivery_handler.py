@@ -32,10 +32,12 @@ Order row 를 ``FOR UPDATE`` 로 잠그지 않는다 — 외부 HTTP 호출 구�
 from __future__ import annotations
 
 import logging
+import os
 from typing import Optional
 
 from sqlalchemy.orm import Session
 
+from foms.services.common.geocode_config import GeocodeConfigError
 from foms.services.geocode_helpers import (
     GEOCODE_OUTCOME_FAILED,
     GEOCODE_OUTCOME_NO_ADDRESS,
@@ -89,6 +91,15 @@ def handle_geocode(row: DomainSideEffectOutbox) -> None:
     session = Session.object_session(row)
     if session is None:  # dispatch 는 항상 attach 된 row 를 준다 — 방어적 fail-closed.
         raise GeocodeDeliveryError(f"outbox row {row.id} is not attached to a session")
+
+    # 열쇠 없음은 주소 오류도 잠깐 실패도 아니다. 주문을 건드리기 전에 걸러, 주문은 pending
+    # 그대로 두고 outbox last_error 에 진짜 원인이 남게 한다(열쇠를 넣고 다시 돌리면 풀린다).
+    if not os.environ.get("KAKAO_REST_API_KEY"):
+        _LOGGER.error(
+            "[geocode] KAKAO_REST_API_KEY 없음 — 이 서비스에 열쇠를 넣어야 한다 (id=%s)",
+            row.id)
+        raise GeocodeConfigError(
+            "KAKAO_REST_API_KEY 없음 — GEOCODE 를 처리할 수 없다(이 서비스 환경변수 확인)")
 
     order_id = _order_id(row)
     if order_id is None:
