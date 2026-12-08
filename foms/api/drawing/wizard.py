@@ -1372,6 +1372,21 @@ def _pending_list(sd: dict) -> list[dict]:
     return out
 
 
+def _alive_pending_list(sd: dict) -> list[dict]:
+    """``_pending_list`` 에서 지금 마법사에 남아 있는 시트의 것만 남긴다.
+
+    탭 ×로 지운 시트의 대기 그림이 ``pending`` 에 남아 작업실 전달에 다시 실렸다(운영 6102, 2026-12-08).
+    ``sheets`` 가 목록이 아니면(옛 자료) 거르지 않고 그대로 돌려준다.
+    """
+    items = _pending_list(sd)
+    dw = sd.get('drawing_wizard') if isinstance(sd, dict) else None
+    sheets = dw.get('sheets') if isinstance(dw, dict) else None
+    if not isinstance(sheets, list):
+        return items
+    alive = {sh.get('id') for sh in sheets if isinstance(sh, dict)}
+    return [p for p in items if p['sheet_id'] in alive]
+
+
 def _append_sheet_version(storage, order_id: int, sheet: dict, sheet_id: str,
                           sheet_name: str, versions: list, current_user,
                           stale_keys: list | None = None) -> int | None:
@@ -1744,7 +1759,7 @@ def api_post_drawing_wizard_transfer_pending(order_id):
         if mode not in ('APPEND', 'REPLACE_ALL'):
             mode = ''
 
-        pending_items = _pending_list(_load_structured_data(order))
+        pending_items = _alive_pending_list(_load_structured_data(order))
         if not pending_items:
             return jsonify({'success': False, 'message': '전달할 대기 도면이 없습니다.'}), 400
 
