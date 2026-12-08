@@ -144,6 +144,19 @@ def _norm_day(value: Any) -> str:
     return str(_normalize_date_str(raw) or raw).strip() if raw else ""
 
 
+def _screen_visit_date(as_order: Order, proj: Dict[str, Any]) -> str:
+    """매칭 전 방문일 = 화면이 보는 값(schedule.as_visit.date).
+
+    AS 표 날짜 칸 저장은 회차 값을 안 건드려 회차 값이 옛 날짜로 남을 수 있다. 그래서 되돌릴
+    날짜와 충돌 판정은 화면 값을 따른다. as_visit 칸 자체가 없을 때만 회차 값을 쓴다.
+    """
+    sd = as_order.structured_data if isinstance(as_order.structured_data, dict) else {}
+    av = (sd.get("schedule") or {}).get("as_visit") if isinstance(sd.get("schedule"), dict) else None
+    if not isinstance(av, dict):
+        return _norm_day(proj["visit_date"])
+    return _norm_day(read_as_visit_date(sd))
+
+
 def _require_open_cycle(as_order: Order, cycle_id: Optional[str]) -> Dict[str, Any]:
     """AS 현재 cycle projection 을 돌려주되 완료/부재/cycle 불일치면 409."""
     proj = project_current_as_cycle(as_order)
@@ -301,7 +314,7 @@ def apply_as_recommendation(
     proj = _require_open_cycle(as_order, cycle_id)
     cycle_id_eff = proj["cycle_id"]
 
-    prev_visit_date = str(proj["visit_date"] or "")
+    prev_visit_date = _screen_visit_date(as_order, proj)
     prev_visit_time = str(proj["visit_time"] or "")
     if prev_visit_date and prev_visit_date != ship_date and not force:
         raise ASRecommendationError(
