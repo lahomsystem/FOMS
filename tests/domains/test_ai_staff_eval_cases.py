@@ -93,3 +93,18 @@ def test_eval_gets_cases_only_when_the_switch_is_on_and_off_is_byte_identical(wo
     _run(off_again)
     assert json.dumps(off_again.calls, ensure_ascii=False) == off_text
     assert _results()[0]["status"] == "done"
+
+
+def test_result_line_records_case_switch_knowledge_versions_and_case_turn_count(world):
+    """결과 줄에 사례 칸 켬 여부 · 브랜드별 승인 지식 판 번호 · 사례가 실린 차례 수가 남는다(판이 다른 시험을 섞어 견주지 않게)."""
+    _world_turns()
+    _settings(target=50)
+    _case("c-old", "m1", "합성 옛 답 하나입니다", ago=5)
+    _run(FakeClient())
+    off = _results()[0]
+    assert off["eval_cases_enabled"] is False and off["case_turns"] == 0
+    assert set(off["knowledge_versions"]) >= {"LAHOM"} and all(isinstance(v, int) for v in off["knowledge_versions"].values())
+    _switch(True)
+    _run(FakeClient())
+    on = _results()[0]
+    assert on["eval_cases_enabled"] is True and on["case_turns"] >= 1
