@@ -66,8 +66,8 @@ class OntoHit:
 
 
 def visible(model: Any, brand: str, day: datetime.date) -> tuple[Any, ...]:
-    """상담 에이전트가 보는 줄 — 지금 판 · 반영 · 보기 범위 모두 · 그 브랜드와 공통 · 유효 기간 안 · 묶음 옵션 아님(묶음을 AI 가
-    쓰게 할지는 나중에 따로 정한다 — 설계 글 2026-11-29-brain-cq-ruler 3단계)."""
+    """상담 에이전트가 보는 줄 — 지금 판 · 반영 · 보기 범위 모두 · 그 브랜드와 공통 · 유효 기간 안 · 묶음 아님(묶음 이름으로는 찾지
+    않는다 — 설계 글 2026-11-29-brain-cq-ruler 3단계. 상황 묶음 '상담 전체 공통'은 :mod:`.onto_common` 이 따로 늘 싣는다)."""
     return (is_current(model), model.status == STATUS_ACTIVE, model.visibility == SCOPE_ALL,
             model.brand.in_((brand, BRAND_COMMON)), in_force(model, day), not_group(model))
 

@@ -124,6 +124,18 @@ def test_choices_skip_linked_retired_open(world):
     assert choices() == []
 
 
+def test_choices_pool_leaves_out_situation_group(world):
+    from foms.services.brain.card_evidence import _pool
+
+    admin = world["admin"]
+    create(db_session, admin, "situation/group-cs-common", item_type="situation", layer="cs", name="합성 전체 공통",
+           text="합성 묶음 글.")
+    create(db_session, admin, "situation/cs-plain", item_type="situation", layer="cs", name="합성 보통 상황", text="합성 상황 글.")
+    db_session.commit()
+    keys = {row.item_key for row in _pool(db_session, LATER.date())}
+    assert "situation/group-cs-common" not in keys and "situation/cs-plain" in keys  # 대조군: 보통 상황은 후보
+
+
 def test_inbox_evidence_batch_query_count(world):
     turn = case_turn(db_session, staff=CASE_LINE)
     first = [rule_link(db_session, "applies_to", RULE, SLIDE, evidence=[f"case:{turn}"])]
