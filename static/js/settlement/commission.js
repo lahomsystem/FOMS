@@ -26,7 +26,7 @@
   var mounts = C.mounts = C.mounts || [];
 
   /** 조각 6개가 다 실렸는지 — 스왑 재실행 순서가 흔들려도 덜 실린 채 마운트하지 않는다. */
-  function partsReady() { return !!(C.core && C.table && C.edit && C.deduct && C.closing && C.peek); }
+  function partsReady() { return !!(C.core && C.table && C.edit && C.deduct && C.closing && C.closingDetail && C.peek); }
 
   function collectEls(root) {
     var q = function (sel) { return root.querySelector(sel); };
