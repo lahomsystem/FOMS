@@ -194,7 +194,7 @@
     box.appendChild(detail);
     var failed = kit.gates(prop, c);
     if (failed) box.appendChild(failed);
-    if (prop.confirm && !(prop.base && prop.base.changed)) box.appendChild(kit.confirmBox(prop, c));
+    if (prop.confirm && !asked && !(prop.base && prop.base.changed)) box.appendChild(kit.confirmBox(prop, c));
     box.appendChild(asked ? ask.block(prop, card, c) : pick ? pick.actions(prop, c) : ask.actions(prop, c));
     box.appendChild(kit.statusLine());
     box.addEventListener('change', function (e) { if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-ds-confirm')) syncGate(box); });
