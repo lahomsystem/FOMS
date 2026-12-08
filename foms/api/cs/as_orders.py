@@ -70,7 +70,7 @@ from foms.services.orders.as_drawing_notify import enqueue_as_drawing_push, noti
 from foms.services.shipment.as_recommendation import ASRecommendationError
 from foms.services.shipment.as_recommendation_commit import (
     apply_as_recommendation_and_commit,
-    cancel_as_recommendation_and_commit,
+    cancel_or_detach_as_recommendation_and_commit,
     detach_as_recommendation_and_commit,
     has_as_recommendation_snapshot,
 )
@@ -1707,15 +1707,6 @@ _LINK_ERROR_TEXT = {
     "AS_COMPLETED": "완료된 AS 는 일정을 매칭할 수 없습니다.",
 }
 # 연결 해제 때 방문일 · 담당을 되돌릴 수 없는 사정(수동 변경 등) — 이때는 연결만 풀고 날짜는 그대로 둔다.
-_UNLINK_LINK_ONLY_MESSAGES = {
-    "MANUAL_VISIT_CHANGE": "방문일을 직접 바꾸셨기 때문에 방문일과 담당은 그대로 두고 연결만 풀었습니다.",
-    "MANUAL_CREW_CHANGE": "담당 시공자를 직접 바꾸셨기 때문에 방문일과 담당은 그대로 두고 연결만 풀었습니다.",
-    "AS_COMPLETED": "완료된 AS 라 방문일과 담당은 그대로 두고 연결만 풀었습니다.",
-    "NO_AS_CYCLE": "접수된 AS 가 없어 방문일과 담당은 그대로 두고 연결만 풀었습니다.",
-    "AS_CYCLE_MISMATCH": "현재 AS 회차와 맞지 않아 방문일과 담당은 그대로 두고 연결만 풀었습니다.",
-}
-
-
 def _safe_int(value: object) -> Optional[int]:
     """느슨한 int 변환(실패 시 None)."""
     try:
@@ -1824,7 +1815,7 @@ def _schedule_unlink(db: Session, order: Order, existing: Dict[str, Any], data: 
                      user_id: Any):
     """[연결 해제] — 출고 [넣기]로 만든 연결이면 출고 [취소]와 같은 서비스로 방문일 · 담당을 되돌린다.
 
-    * 출고 snapshot 이 있으면 :func:`cancel_as_recommendation_and_commit` (방문일 · 담당 복원 + 연결 해제).
+    * 출고 snapshot 이 있으면 :func:`cancel_or_detach_as_recommendation_and_commit` (방문일 · 담당 복원 + 연결 해제).
     * 그 뒤 손으로 방문일 · 담당을 바꿨으면(409) 방문일은 두고 연결만 풀며 안내 문구를 돌려준다.
     * 옛 가까운 일정 연결(snapshot 없음)은 지금처럼 연결만 푼다.
     """
@@ -1834,34 +1825,23 @@ def _schedule_unlink(db: Session, order: Order, existing: Dict[str, Any], data: 
             or not has_as_recommendation_snapshot(ship, order.id)):
         return _schedule_unlink_link_only(db, order, data, user_id)
     try:
-        cancel_as_recommendation_and_commit(
+        result = cancel_or_detach_as_recommendation_and_commit(
             db, shipment_order_id=ref_id, as_order_id=order.id, actor_user_id=user_id,
             system_log_text="기준 일정 매칭 해제 (방문일 · 담당을 매칭 전으로 되돌림)",
             audit_label="AS 탭 기준 일정 매칭 해제", cache_reason="api_as_schedule_link",
+            detach_system_log_text="기준 일정 매칭 해제 (방문일 · 담당은 그대로 둠)",
         )
     except ASRecommendationError as err:
-        guide = _UNLINK_LINK_ONLY_MESSAGES.get(err.error_code)
-        if guide is None:
-            return jsonify({"success": False, "code": err.error_code, "message": str(err)}), err.status_code
-        try:
-            # 방문일 · 담당은 두고 연결(출고 snapshot + 기준 일정 링크)만 푼다.
-            detach_as_recommendation_and_commit(
-                db, shipment_order_id=ref_id, as_order_id=order.id, actor_user_id=user_id,
-                system_log_text="기준 일정 매칭 해제 (방문일 · 담당은 그대로 둠)",
-            )
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("[AS-LINK] 연결만 해제 실패 as=%s ship=%s", order.id, ref_id, exc_info=True)
-            return _as_error_response(db, exc)
-        _audit_as(order, "AS_SCHEDULE_LINK_CHANGED", user_id, note=_SCHEDULE_LINK_ACTION_LABELS["unlink"],
-                  extra={"link_action": "unlink", "ref_order_id": ref_id, "ref_date": None})
-        db.commit()
-        return jsonify(_link_response_for_order(order, action="unlink", restored=False, message=guide))
+        return jsonify({"success": False, "code": err.error_code, "message": str(err)}), err.status_code
     except Exception as exc:  # noqa: BLE001
         logger.warning("[AS-LINK] 매칭 해제 실패 as=%s ship=%s", order.id, ref_id, exc_info=True)
         return _as_error_response(db, exc)
     _audit_as(order, "AS_SCHEDULE_LINK_CHANGED", user_id, note=_SCHEDULE_LINK_ACTION_LABELS["unlink"],
               extra={"link_action": "unlink", "ref_order_id": ref_id, "ref_date": None})
     db.commit()
+    if not result["restored"]:
+        return jsonify(_link_response_for_order(
+            order, action="unlink", restored=False, message=result["message"]))
     payload = _link_response_for_order(order, action="unlink", restored=True)
     payload["cleared"] = True
     return jsonify(payload)

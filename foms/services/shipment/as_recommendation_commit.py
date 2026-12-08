@@ -18,6 +18,7 @@ from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.as_log import append_system_log
 from foms.services.orders.as_schedule_link import SOURCE_SHIPMENT, clear_link, read_link
 from foms.services.shipment.as_recommendation import (
+    ASRecommendationError,
     _lock_pair,
     _read_snapshots,
     _safe_int,
@@ -185,7 +186,59 @@ def cancel_as_recommendation_and_commit(
     return result
 
 
+#: 취소가 이 사유로 거절되면 방문일 · 담당은 두고 연결만 푼다(AS 탭 [연결 해제]와 출고 [×]가 같은 글을 쓴다).
+LINK_ONLY_GUIDE_MESSAGES: Dict[str, str] = {
+    "MANUAL_VISIT_CHANGE": "방문일을 직접 바꾸셨기 때문에 방문일과 담당은 그대로 두고 연결만 풀었습니다.",
+    "MANUAL_CREW_CHANGE": "담당 시공자를 직접 바꾸셨기 때문에 방문일과 담당은 그대로 두고 연결만 풀었습니다.",
+    "AS_COMPLETED": "완료된 AS 라 방문일과 담당은 그대로 두고 연결만 풀었습니다.",
+    "NO_AS_CYCLE": "접수된 AS 가 없어 방문일과 담당은 그대로 두고 연결만 풀었습니다.",
+    "AS_CYCLE_MISMATCH": "현재 AS 회차와 맞지 않아 방문일과 담당은 그대로 두고 연결만 풀었습니다.",
+}
+
+
+def cancel_or_detach_as_recommendation_and_commit(
+    session: Session, *, shipment_order_id: int, as_order_id: int, actor_user_id: int,
+    detach_system_log_text: Optional[str] = None, **cancel_kwargs: Any,
+) -> Dict[str, Any]:
+    """취소를 먼저 시도하고, 수동 변경 · 완료 등으로 거절되면 연결 · 출고 기록만 풀고 물러난다.
+
+    출고 [×]와 AS 탭 [연결 해제]가 같이 부른다. 복원에 성공하면 ``restored=True``, 연결만 풀었으면
+    ``restored=False`` 와 한글 안내 ``message`` 를 돌려준다. 그 밖의 거절(예: 추천 정보 불일치)은
+    :class:`ASRecommendationError` 를 그대로 올린다. 실패하면 롤백한다.
+
+    Args:
+        session: DB 세션.
+        shipment_order_id: 기준 출고 주문 id.
+        as_order_id: AS 주문 id.
+        actor_user_id: 실행한 사용자 id.
+        detach_system_log_text: 연결만 풀 때 AS 타임라인에 남길 글.
+        **cancel_kwargs: :func:`cancel_as_recommendation_and_commit` 에 그대로 넘길 인자.
+
+    Returns:
+        취소 결과 dict + ``restored``(bool) (+ 연결만 풀었으면 ``message``).
+    """
+    try:
+        result = cancel_as_recommendation_and_commit(
+            session, shipment_order_id=shipment_order_id, as_order_id=as_order_id,
+            actor_user_id=actor_user_id, **cancel_kwargs,
+        )
+    except ASRecommendationError as err:
+        guide = LINK_ONLY_GUIDE_MESSAGES.get(err.error_code)
+        if guide is None:
+            raise
+        result = detach_as_recommendation_and_commit(
+            session, shipment_order_id=shipment_order_id, as_order_id=as_order_id,
+            actor_user_id=actor_user_id, system_log_text=detach_system_log_text,
+        )
+        result["restored"] = False
+        result["message"] = guide
+        return result
+    result["restored"] = True
+    return result
+
+
 __all__ = [
+    "LINK_ONLY_GUIDE_MESSAGES", "cancel_or_detach_as_recommendation_and_commit",
     "apply_as_recommendation_and_commit", "cancel_as_recommendation_and_commit",
     "detach_as_recommendation", "detach_as_recommendation_and_commit",
     "has_as_recommendation_snapshot",

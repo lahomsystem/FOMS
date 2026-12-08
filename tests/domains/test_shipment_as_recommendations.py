@@ -740,7 +740,8 @@ def test_cancel_wrong_shipment_returns_409(client) -> None:
     assert "추천" in response.get_json().get("message", "")
 
 
-def test_cancel_after_manual_date_change_returns_409(client) -> None:
+def test_cancel_after_manual_date_change_detaches_only(client) -> None:
+    """수동 변경 뒤 취소는 409 대신 연결만 풀고 restored false(AS 탭 [연결 해제]와 같은 동작)."""
     user = _login_cs_staff(client, "shipment-rec-cancel-manual")
     user_id = user.id
     ship_id, _, _ = _make_ship_with_crew(["철수"])
@@ -761,8 +762,9 @@ def test_cancel_after_manual_date_change_returns_409(client) -> None:
         "/api/erp/shipment/as-recommendations/cancel",
         json={"shipment_order_id": ship_id, "as_order_id": as_id},
     )
-    assert response.status_code == 409
-    assert "수동" in response.get_json().get("message", "")
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body["restored"] is False and "연결만 풀었습니다" in body["message"]
 
 
 def _as_schedule_link(as_id: int):

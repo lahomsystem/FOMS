@@ -17,6 +17,7 @@ from sqlalchemy.orm import load_only
 from foms.services.as_content_safety import combined_as_content_text, sanitize_as_content_html
 from foms.services.common.dashboard_cache import get_dashboard_redis
 from foms.services.geocode_helpers import get_order_display_address
+from foms.services.orders.as_schedule_link import SOURCE_SHIPMENT, read_link
 from foms.services.schedule_recommendations import get_order_display_customer_name
 from models import Order
 
@@ -161,17 +162,36 @@ def _shipment_rec_meta(sd: dict[str, Any]) -> dict[str, Any] | None:
     return meta if isinstance(meta, dict) else None
 
 
+def _linked_shipment_id(sd: dict[str, Any], *, source_value: str) -> int | None:
+    """이 AS 가 연결된 출고 주문 id. 옛 칸(source 가 ``source_value``)이 먼저, 없으면 기준 일정 링크.
+
+    Args:
+        sd: AS 주문 structured_data.
+        source_value: 옛 칸 ``shipment_recommendation.source`` 와 견줄 값.
+
+    Returns:
+        출고 주문 id 또는 None. 옛 칸이 있으면(source 가 달라도) 링크는 보지 않는다.
+    """
+    meta = _shipment_rec_meta(sd)
+    if meta:
+        if meta.get("source") != source_value:
+            return None
+        raw = meta.get("shipment_order_id")
+    else:
+        link = read_link(sd)
+        if not link or link.get("source") != SOURCE_SHIPMENT:
+            return None
+        raw = link.get("ref_order_id")
+    try:
+        return int(raw) if raw is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
 def _order_candidate_fingerprint(order: Order, sd: dict[str, Any], *, source_value: str) -> dict[str, Any]:
     addr = get_order_display_address(order)
     meta = _shipment_rec_meta(sd) or {}
-    linked = None
-    if meta.get("source") == source_value:
-        sid = meta.get("shipment_order_id")
-        if sid is not None:
-            try:
-                linked = int(sid)
-            except (TypeError, ValueError):
-                linked = None
+    linked = _linked_shipment_id(sd, source_value=source_value)
     open_entries = _open_as_entries(sd)
     as_info_fp = build_hash(
         [
@@ -259,14 +279,9 @@ def _build_candidate_pool_payload(
         if not addr.strip():
             continue
         fingerprints.append(_order_candidate_fingerprint(order, sd, source_value=source_value))
-        meta = _shipment_rec_meta(sd)
-        if meta and meta.get("source") == source_value:
-            sid = meta.get("shipment_order_id")
-            if sid is not None:
-                try:
-                    link_as_to_shipment[order.id] = int(sid)
-                except (TypeError, ValueError):
-                    pass
+        linked_sid = _linked_shipment_id(sd, source_value=source_value)
+        if linked_sid is not None:
+            link_as_to_shipment[order.id] = linked_sid
         info_id, ambiguous = _candidate_as_info_id(sd)
         row: dict[str, Any] = {
             "order_id": order.id,
