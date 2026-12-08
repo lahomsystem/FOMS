@@ -39,18 +39,107 @@
     return input;
   }
 
-  function editBox(prop, c) {
-    var box = el('div', { cls: 'f-col fb-edit', attrs: { 'data-ds-edit-box': '1' } });
-    box.hidden = true;
-    var labels = {};
-    var rows = review.editRows(prop);  // 바꾼 칸 + 바꾸지 않은 내용 칸(D177)
-    review.diffRows(rows, c.display).forEach(function (r) { labels[r.field] = r.label; });
-    rows.forEach(function (row) {
-      box.appendChild(el('label', { cls: 'f-field', children: [
-        el('span', { cls: 'f-label', text: '수정할 ' + labels[row.field] + (row.unit ? '(' + row.unit + ')' : '') }),
-        editInput(row, c.display)] }));
+  var EDIT_LABEL = '고친 값으로 승인';
+
+  /** 바뀔 글 칸의 글 — 바뀐 낱말만 색(빠지는 글 빨강 · 들어가는 글 초록, 회색 아님). 글이 아니거나 한쪽이 비면 통째로. */
+  function afterCell(row) {
+    var cell = el('div', { cls: 'fb-side__view', attrs: { 'data-ds-side-view': '1' } });
+    var iv = window.FOMS_DS_INBOX_VIEW;
+    if (iv && iv.textDiff && !kit.isEmpty(row.before) && row.before !== row.after) {
+      iv.textDiff(row.before, row.after).forEach(function (part) {
+        if (part.kind === 'del') return;  // 빠지는 글은 왼쪽 칸에 있다
+        cell.appendChild(el(part.kind === 'add' ? 'ins' : 'span', { cls: part.kind === 'add' ? 'fb-change__add' : null, text: part.text }));
+      });
+    } else {
+      cell.appendChild(el('span', { cls: row.before === row.after ? null : 'fb-change__add', text: row.after }));
+    }
+    return cell;
+  }
+
+  function beforeCell(row) {
+    var cell = el('div');
+    var iv = window.FOMS_DS_INBOX_VIEW;
+    if (iv && iv.textDiff && !kit.isEmpty(row.before) && !kit.isEmpty(row.after) && row.before !== row.after) {
+      iv.textDiff(row.before, row.after).forEach(function (part) {
+        if (part.kind === 'add') return;
+        cell.appendChild(el(part.kind === 'del' ? 'del' : 'span', { cls: part.kind === 'del' ? 'fb-change__del' : null, text: part.text }));
+      });
+    } else {
+      cell.appendChild(el('span', { text: row.before }));
+    }
+    return cell;
+  }
+
+  /** 자세히 보기 안 표 — 항목 · 지금 글 · 바뀔 글(지금 글이 모두 비면 '새로 생김' 한 칸). 고칠 수 있는 칸은 바뀔 글 칸에 입력이 숨어 있다가
+   *  [수정 후 승인]을 누르면 그 자리에서 열린다. 고치지 않은 내용 칸(edit_extra)도 그때만 줄이 생긴다. */
+  function sideTable(prop, c, canEdit) {
+    var shown = kit.shownFields(prop);
+    var rows = review.diffRows(shown, c.display);
+    var extra = canEdit ? (prop.edit_extra || []).filter(function (r) { return r.editable !== false; }) : [];
+    if (!rows.length && !extra.length) return null;
+    var withBefore = shown.some(function (row) { return !kit.isEmpty(row.before); });
+    var table = el('table', { cls: 'f-table f-table-compact fb-diff fb-side', attrs: { 'data-ds-side': '1' } });
+    table.appendChild(el('caption', { cls: 'f-sr', text: '바뀌는 항목' }));
+    var titles = withBefore ? ['항목', '지금 글', '바뀔 글'] : ['항목', '새로 생김'];
+    table.appendChild(el('thead', { children: [el('tr', { children: titles.map(function (t) { return el('th', { text: t, attrs: { scope: 'col' } }); }) })] }));
+    var body = el('tbody');
+    var editable = {};
+    review.editRows(prop).forEach(function (r) { editable[r.field] = r; });
+    function addRow(row, label, hidden) {
+      var cell = el('td', { cls: 'f-strong fb-diff__after' });
+      var shownRow = { before: row.before || '', after: row.after || '' };
+      cell.appendChild(afterCell(shownRow));
+      var tds = [el('th', { cls: 'f-muted', text: label, attrs: { scope: 'row' } })];
+      if (withBefore) tds.push(el('td', { children: [beforeCell(shownRow)] }));
+      if (canEdit && editable[row.field]) {
+        var input = editInput(editable[row.field], c.display);
+        input.hidden = true;
+        input.setAttribute('aria-label', '수정할 ' + label);
+        cell.appendChild(input);
+      }
+      tds.push(cell);
+      var tr = el('tr', { children: tds });
+      if (hidden) { tr.hidden = true; tr.setAttribute('data-ds-extra', '1'); }
+      body.appendChild(tr);
+    }
+    rows.forEach(function (r) { addRow({ field: r.field, before: r.before, after: r.after }, r.label, false); });
+    var shownNames = rows.map(function (r) { return r.field; });
+    var extraRows = review.diffRows(extra, c.display);
+    extra.forEach(function (row, i) {
+      if (shownNames.indexOf(row.field) >= 0) return;
+      addRow({ field: row.field, before: extraRows[i].after, after: extraRows[i].after }, extraRows[i].label, true);
     });
-    return box;
+    table.appendChild(body);
+    return el('div', { cls: 'f-section fb-diff-wrap', children: [table] });
+  }
+
+  /** 고친 값 — 입력 칸이 처음 제안과 다르면 그 값들, 아니면 null. */
+  function editsOf(box, prop) {
+    var values = {};
+    Array.prototype.slice.call(box.querySelectorAll('[data-ds-edit]')).forEach(function (input) {
+      values[input.getAttribute('data-ds-edit')] = input.value;
+    });
+    return review.editsFrom(prop, values);
+  }
+
+  /** [승인] 한 단추 — 고친 값이 있으면 이름이 '고친 값으로 승인'. */
+  function syncApply(box, prop) {
+    var button = box.querySelector('[data-ds-act="apply"]');
+    if (!button) return;
+    if (!button.hasAttribute('data-ds-label')) button.setAttribute('data-ds-label', button.textContent);
+    var text = editsOf(box, prop) ? EDIT_LABEL : button.getAttribute('data-ds-label');
+    var tail = button.childNodes[button.childNodes.length - 1];
+    if (tail && tail.nodeType === 3) tail.data = text;
+  }
+
+  /** 확인이 필요한 제안은 확인란에 체크해야 [승인]이 눌린다. */
+  function syncGate(box) {
+    var need = box.querySelector('[data-ds-confirm]');
+    var button = box.querySelector('[data-ds-act="apply"]');
+    if (!need || !button) return;
+    button.disabled = !need.checked;
+    if (need.checked) button.removeAttribute('title');
+    else button.setAttribute('title', '바뀌는 값을 확인하고 확인란에 체크하면 눌러집니다.');
   }
 
   /** 거절 보내기가 켜지는가 — 칩이 있으면 하나 골랐고, 한 줄을 MIN_NOTE 자 넘게(서버와 같은 2자) 적었을 때. */
@@ -116,11 +205,7 @@
     var bar = el('div', { cls: 'f-actions' });
     if (allowed.apply) bar.appendChild(kit.button(review.actionLabel(c.actions, 'apply'), 'apply', 'f-btn-primary', 'tick'));
     if (allowed.edit) {
-      var start = kit.button(review.actionLabel(c.actions, 'edit_apply'), 'edit', '', 'edit');
-      bar.appendChild(start);
-      var save = kit.button('수정한 값으로 승인', 'edit-apply', 'f-btn-primary', 'tick');
-      save.hidden = true;
-      bar.appendChild(save);
+      bar.appendChild(kit.button(review.actionLabel(c.actions, 'edit_apply'), 'edit', '', 'edit'));
     }
     if (allowed.reject) bar.appendChild(kit.button(review.actionLabel(c.actions, 'reject'), 'reject', 'f-btn-minimal', 'cross'));
     if (allowed.later) bar.appendChild(kit.button('보류', 'later', 'f-btn-minimal', 'time'));
@@ -174,15 +259,18 @@
     if (proof) box.appendChild(proof);
     var detail = el('details', { cls: 'fb-drawer' });
     detail.appendChild(el('summary', { cls: 'f-small', text: '자세히 보기' }));
-    if (sentence || (pick && (prop.fields || []).length)) detail.appendChild(kit.diffTable(prop, c));
+    var side = pick ? ((prop.fields || []).length ? kit.diffTable(prop, c) : null) : sideTable(prop, c, review.actionsFor(prop, false).edit);
+    if (side) detail.appendChild(side);
     detail.appendChild(kit.detailBits(prop, card, c, primary));
     box.appendChild(detail);
     var failed = kit.gates(prop, c);
     if (failed) box.appendChild(failed);
     if (prop.confirm && !(prop.base && prop.base.changed)) box.appendChild(kit.confirmBox(prop, c));
-    if (!pick) box.appendChild(editBox(prop, c));
     box.appendChild(pick ? pick.actions(prop, c) : actions(prop, c));
     box.appendChild(kit.statusLine());
+    box.addEventListener('change', function (e) { if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-ds-confirm')) syncGate(box); });
+    box.addEventListener('input', function (e) { if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-ds-edit')) syncApply(box, prop); });
+    syncGate(box);
     var drawer = kit.adminDrawer(prop, card);
     if (drawer) box.appendChild(drawer);
     return box;
@@ -202,5 +290,6 @@
     return li;
   }
 
-  window.FOMS_DS_INBOX_CARD = { build: build, rejectBox: rejectBox, rejectReady: rejectReady, pickChip: pickChip };
+  window.FOMS_DS_INBOX_CARD = { build: build, rejectBox: rejectBox, rejectReady: rejectReady, pickChip: pickChip,
+                                 syncGate: syncGate, syncApply: syncApply, editsOf: editsOf };
 })();

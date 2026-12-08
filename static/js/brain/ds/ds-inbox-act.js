@@ -39,6 +39,7 @@
 
     function busy(box, on) {
       Array.prototype.slice.call(box.querySelectorAll('[data-ds-act]')).forEach(function (b) { b.disabled = on; });
+      if (!on && cardKit && cardKit.syncGate) cardKit.syncGate(box);  // 확인이 필요한 카드는 체크 전까지 [승인] 잠금
     }
 
     async function send(box, url, body, undo) {
@@ -119,21 +120,25 @@
       send(box, deps.urls.proposals + '/' + prop.id + '/apply', body, owner ? { id: prop.id, title: head ? head.textContent : '', merge: !!prop.merge, bundle: !!prop.bundle } : null);
     }
 
-    /** '고쳐서 승인' 열고 닫기(F08). */
+    /** [수정 후 승인] — 자세히 보기 표의 바뀔 글 칸을 그 자리에서 입력 칸으로 열고 닫는다(F08). */
     function toggleEdit(box, start) {
-      var editor = box.querySelector('[data-ds-edit-box]');
-      var save = box.querySelector('[data-ds-act="edit-apply"]');
-      var open = !!editor && editor.hidden;
+      var table = box.querySelector('[data-ds-side]');
+      if (!table) return;
+      var open = !start.hasAttribute('data-ds-editing');
       if (!start.hasAttribute('data-ds-label')) start.setAttribute('data-ds-label', start.textContent);
-      if (editor) editor.hidden = !open;
-      if (save) save.hidden = !open;
+      var drawer = table.closest('details');
+      if (open && drawer) drawer.open = true;
+      Array.prototype.slice.call(table.querySelectorAll('[data-ds-edit]')).forEach(function (input) { input.hidden = !open; });
+      Array.prototype.slice.call(table.querySelectorAll('[data-ds-side-view]')).forEach(function (view) {
+        view.hidden = open && !!view.parentNode.querySelector('[data-ds-edit]');
+      });
+      Array.prototype.slice.call(table.querySelectorAll('[data-ds-extra]')).forEach(function (row) { row.hidden = !open; });
       start.removeChild(start.childNodes[start.childNodes.length - 1]);  // 아이콘은 두고 글만 바꾼다
       start.appendChild(document.createTextNode(open ? '수정 닫기' : start.getAttribute('data-ds-label')));
       start.setAttribute('aria-expanded', open ? 'true' : 'false');
-      if (open) {
-        var first = editor.querySelector('[data-ds-edit]');
-        if (first) first.focus();
-      }
+      if (open) start.setAttribute('data-ds-editing', '1'); else start.removeAttribute('data-ds-editing');
+      var first = open ? table.querySelector('[data-ds-edit]') : null;
+      if (first) first.focus();
     }
 
     function onAct(button) {
@@ -141,13 +146,9 @@
       var prop = box && deps.findView(box.getAttribute('data-change-id'));
       if (!prop) return;
       var act = button.getAttribute('data-ds-act');
-      if (act === 'apply') apply(box, prop, null);
+      if (act === 'apply') apply(box, prop, readEdits(box, prop));
       else if (act === 'edit') toggleEdit(box, button);
-      else if (act === 'edit-apply') {
-        var edits = readEdits(box, prop);
-        if (!edits) { propStatus(box, '수정한 값이 처음 제안과 같습니다. 그대로 승인하려면 승인을 눌러 주세요.', 'error'); return; }
-        apply(box, prop, edits);
-      } else if (act === 'reject' || act === 'pick-both') {
+      else if (act === 'reject' || act === 'pick-both') {
         var open = box.querySelector(act === 'reject' ? '[data-ds-reject-box]' : '[data-ds-pick-both-box]');
         if (open) open.hidden = !open.hidden;
         button.setAttribute('aria-expanded', open && !open.hidden ? 'true' : 'false');

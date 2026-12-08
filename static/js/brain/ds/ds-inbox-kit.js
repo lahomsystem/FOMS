@@ -213,6 +213,6 @@
 
   window.FOMS_DS_INBOX_KIT = { adminDrawer: adminDrawer, ctx: ctx, icon: icon, button: button, statusLine: statusLine, typeTag: typeTag,
                                headOf: headOf, diffTable: diffTable, reasonLine: reasonLine, reasonText: reasonText,
-                               proofLine: proofLine, RECHECK: RECHECK,
+                               proofLine: proofLine, RECHECK: RECHECK, shownFields: shownFields, isEmpty: isEmpty,
                                detailBits: detailBits, gates: gates, confirmBox: confirmBox, MACHINE_REF: MACHINE_REF };
 })();
