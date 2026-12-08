@@ -1,9 +1,9 @@
 """감사 원장(``security_logs``)에 본 세션으로 한 줄 남기는 서비스 층 기록기.
 
-``foms.web.auth.log_access`` 와 같은 규칙(SAVEPOINT 로 감사 행만 되감기 · 실패는 로그만 · 대리 로그인
-표시)이다. 서비스 층(워커 발송 등)은 ``foms.web`` 을 import 할 수 없어(레이어 래칫) 따로 둔다.
-``log_access`` 본문은 감사 시험(test_audit_failure_scope)이 직접 읽어 지키므로 그쪽은 그대로 두었다 —
-규칙을 바꾸면 두 곳을 같이 고친다.
+규칙은 SAVEPOINT 로 감사 행만 되감기 · 실패는 로그만 남기기 · 대리 로그인 표시다. 서비스 층(워커 발송 등)은
+``foms.web`` 을 import 할 수 없어(레이어 래칫) 기록 본문을 여기 둔다. ``foms.web.auth.log_access`` 는
+서명과 설명글만 두고 이 함수를 그대로 부른다 — 규칙은 이 파일 한 곳에서만 고친다. 감사 시험
+(test_audit_failure_scope)은 이 함수의 본문을 직접 읽어 지킨다.
 """
 
 from __future__ import annotations
