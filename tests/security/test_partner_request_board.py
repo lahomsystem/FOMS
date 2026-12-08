@@ -166,7 +166,7 @@ def test_shipment_page_renders_board_and_history(app, world):
     page = _client(app, db_session.get(User, world["staff"])).get("/erp/shipment").get_data(as_text=True)
     assert "data-prb" in page and 'data-can-set="1"' in page
     assert f'data-prb-cell="{_day(2)}"' in page and f'data-prb-chip="{order_id}"' in page
-    assert f'data-prb-chip="{later_id}"' in page   # 판 밖 줄
+    assert f'data-prb-chip="{later_id}"' not in page and '판 밖 · 날짜 없음' not in page   # 판 밖 줄은 뺐다(12-08 사장님)
     assert "최근 정한 기록" in page and "정한고객" in page and "옮김" in page
     assert 'draggable="true"' in page
     # 시공팀은 보기만(끌기 없음 · 정하기 권한 없음)
@@ -274,7 +274,7 @@ def test_board_chip_shows_second_factory_tag_only_when_present(app, world):
     """시안 2 넷째 — 모두 2공장이면 이름 뒤 [2공장], 섞이면 [2공장 섞임], 1공장뿐이면 칩 없음(판 조각 그대로)."""
     all2 = _order(app, world["partner_a"], hope=_day(2), name="전부이공장")
     mixed = _order(app, world["partner_a"], hope=_day(2), name="섞인이공장")
-    plain = _order(app, world["partner_a"], hope=_day(30), name="일공장뿐")
+    plain = _order(app, world["partner_a"], hope=_day(3), name="일공장뿐")  # 판 밖 줄은 뺐다(12-08) — 판 안 날로
     _set_factory(all2, [0, 1, 2])
     _set_factory(mixed, [2])
     staff = _client(app, db_session.get(User, world["staff"]))
