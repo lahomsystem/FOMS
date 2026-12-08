@@ -69,3 +69,12 @@
   .f-app .fb-evals-form .f-btn { height: 44px; line-height: 44px; }  /* 누르는 것 44px 이상(설계서 5.5) */
   .f-app .fb-evals-mark-acts .f-btn { min-height: 44px; }
 }
+
+/* 점검 질문 줄 — 숫자는 굵게 · '지식 부족 N개'는 누르면 모자란 질문 목록이 펼쳐진다(새 칩 · 상자 없음). */
+.fb-evals-num { font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; }
+.fb-evals-meaning { margin-top: 4px; }
+.fb-evals-short-btn { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; }
+.fb-evals-short { list-style: none; margin: 8px 0 0; padding: 0; max-height: 320px; overflow-y: auto; }
+.fb-evals-short[hidden] { display: none; }
+.fb-evals-short-item { padding-bottom: 8px; box-shadow: inset 0 -1px 0 var(--divider); }
+.fb-evals-text .fb-block { display: block; }

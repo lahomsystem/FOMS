@@ -13,7 +13,7 @@
   'use strict';
 
   var KINDS = ['type', 'erp', 'links', 'actions', 'erp_actions', 'cq'];
-  var DATATYPES = { text: '문자', int: '정수', number: '숫자', date: '날짜', datetime: '날짜와 시간', enum: '하나 선택', list: '목록' };
+  var DATATYPES = { text: '문자', int: '숫자', number: '숫자', date: '날짜', datetime: '날짜와 시간', enum: '하나 선택', list: '목록' };
   var BASIS = { rule: '규칙', calculator: '견적 계산기', order_data: '주문 정보', photo: '사진', human_judgment: '담당자 판단' };
   var STAGES = { propose: '제안', decide: '결정' };
   /** 읽기 · 쓰기 갈래 → 꼬리표 색(읽기만은 옅은 회색 — 상태 배지가 아니라 갈래 표). */
@@ -76,7 +76,7 @@
   /** 지식 종류 상세 머리 아래 줄 — '3개 · 표준 schema:Product · 층 공통 · 능력 질문 4개가 필요'. */
   function typeSub(data) {
     var d = data || {};
-    var parts = ['지식 ' + (d.count || 0) + '개', '표준 이름 ' + text(d.standard)];
+    var parts = ['지식 ' + (d.count || 0) + '개'];
     if ((d.layers || []).length) parts.push('쓰는 곳 ' + d.layers.join(', '));
     parts.push('이 종류가 필요한 점검 질문 ' + (d.cq || []).length + '개');
     return parts.join(' · ');
@@ -151,7 +151,7 @@
 
   /** 연결 칩 글 — '「필요」 연결 2줄' · '「필요」 연결 아직 없음'(이름을 꺾쇠로 묶어 '필요 없다'로 읽히지 않게). */
   function linkChip(link) {
-    var head = "'" + text(link && link.label) + "' 연결 ";
+    var head = "'" + text(link && link.label) + "'(으)로 이어진 것 ";
     return link && link.have ? head + (Number(link.count) || 0) + '건' : head + '아직 없음';
   }
 
@@ -193,7 +193,7 @@
       var missing = (row.needs || []).filter(function (x) { return !x.have; })
         .map(function (x) { return { label: text(x.label), erp: !!x.erp }; })
         .concat((row.links || []).filter(function (x) { return !x.have; })
-          .map(function (x) { return { label: "'" + text(x.label) + "' 연결", erp: false }; }));
+          .map(function (x) { return { label: "'" + text(x.label) + "'로 이어진 것", erp: false }; }));
       if (!missing.length) missing = [{ label: examLine(row), erp: false }];
       return { id: text(row.id), question: text(row.question), missing: missing,
                erpFix: missing.length > 0 && missing.every(function (x) { return x.erp; }) };

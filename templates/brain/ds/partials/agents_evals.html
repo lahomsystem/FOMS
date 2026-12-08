@@ -9,7 +9,7 @@
     인라인 스크립트 · 스타일 없음. -#}
 {% import "brain/ds/_macros.html" as ds %}
 <link rel="stylesheet" href="{{ asset_url('css/contexts/brain/ds/brain-ds-agents-evals.css') }}">
-<div class="f-col f-gap12 fb-evals" data-ds-evals data-detail-url="{{ url_for('ai_staff_api.ai_staff_detail', key='cs') }}"
+<div class="f-col f-gap12 fb-evals" data-ds-evals data-detail-url="{{ url_for('ai_staff_api.ai_staff_detail', key='cs') }}" data-fill-url="{{ url_for('brain_web.index', tab='inbox') }}"
      {%- if is_admin %} data-run-url="{{ url_for('ai_staff_api.ai_staff_evals_run') }}" data-settings-url="{{ url_for('ai_staff_api.ai_staff_evals_settings') }}"{% endif %}>
   <p class="f-small f-muted" data-ds-evals-note role="status" aria-live="polite">불러오는 중입니다…</p>
   <div class="f-col f-gap12" data-ds-evals-rows hidden></div>
@@ -29,6 +29,7 @@
   {%- endif %}
   <hr class="f-divider">
 </div>
+<script src="{{ asset_url('js/brain/ds/ds-agents-short.js') }}" defer></script>
 <script src="{{ asset_url('js/brain/ds/ds-agents-evals.js') }}" defer></script>
 {%- if is_admin %}
 <script src="{{ asset_url('js/brain/ds/ds-agents-marks.js') }}" defer></script>
