@@ -401,3 +401,46 @@ def test_푸시_유형이_등록돼_있고_잠금_화면_글에_사유가_없다
     assert "DRAWING_FILE_REMOVED" in ps._DEFAULT_P1_TYPES
     assert ps._generic_title(False, "DRAWING_FILE_REMOVED") == "도면 한 장 빠짐"
     assert "사유" not in ps._generic_body(False, "DRAWING_FILE_REMOVED")
+
+
+@pytest.fixture
+def freelancer(monkeypatch):
+    """켜진 프리랜서 영업 한 명 — 프리랜서 설정 대신 판정 함수만 이 사람에게 참을 돌려준다."""
+    import foms.services.orders.order_mutation_policy as policy
+
+    uid = _user("STAFF", "SALES").id
+    real = policy._is_active_freelancer
+    monkeypatch.setattr(policy, "_is_active_freelancer",
+                        lambda u, role: getattr(u, "id", None) == uid or real(u, role))
+    return uid
+
+
+def test_프리랜서는_남의_주문에서_뺄_수_없고_단추도_안_보인다(client, sent, freelancer):
+    oid, keys = _order()
+    _login(client, db_session.get(User, freelancer))
+    res = _remove(client, oid, keys[0])
+    assert res.status_code == 403
+    assert res.get_json()["code"] == "DRAWING_REMOVE_NOT_MY_ORDER"
+    assert len(_sd(oid)["drawing_current_files"]) == 2
+    assert can_remove_drawing_before_confirm(db_session.get(User, freelancer), db_session.get(Order, oid)) is False
+
+
+def test_프리랜서는_자기_주문에서는_뺄_수_있다(client, sent, freelancer):
+    from models import OrderFreelancerLink
+
+    oid, keys = _order()
+    db_session.add(OrderFreelancerLink(order_id=oid, user_id=freelancer, relation="CREATOR"))
+    db_session.commit()
+    assert can_remove_drawing_before_confirm(db_session.get(User, freelancer), db_session.get(Order, oid)) is True
+    _login(client, db_session.get(User, freelancer))
+    res = _remove(client, oid, keys[0])
+    assert res.status_code == 200, res.get_json()
+    assert [f["key"] for f in _sd(oid)["drawing_current_files"]] == [keys[1]]
+
+
+def test_작업실_기록_줄에_뺀_사람과_사유가_실린다(client, sent):
+    oid, keys = _order()
+    _login(client, _user())
+    assert _remove(client, oid, keys[0]).status_code == 200
+    row = _sd(oid)["drawing_transfer_history"][-1]
+    assert row["by_user_name"] and REASON in row["note"] and "1.png" in row["note"]

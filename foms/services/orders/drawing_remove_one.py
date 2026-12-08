@@ -19,7 +19,7 @@ from typing import Any, Iterable
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.confirm_drawing_gate import effective_drawing_status
 from foms.services.orders.drawing_transfer import clean_sheet_id
-from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
+from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy, user_can_read_order
 
 #: 정책 번호(``order_mutation_policy.POLICY_REGISTRY``).
 DRAWING_REMOVE_ONE_POLICY_ID = "DRAWING_REMOVE_ONE"
@@ -38,6 +38,7 @@ MSG_NOT_FOUND = "빼려는 도면을 찾을 수 없어요. 화면을 새로고�
 MSG_LAST_ONE = "마지막 한 장은 뺄 수 없어요. 도면을 모두 거둘 때는 '전달 취소'를 써 주세요."
 MSG_REASON_REQUIRED = "도면을 빼는 사유를 적어 주세요."
 MSG_KEY_REQUIRED = "빼려는 도면을 알려 주세요."
+MSG_NOT_MY_ORDER = "내 주문의 도면만 뺄 수 있어요."
 
 #: 확정 이후 — 생산 · 시공 단계도 도면 상태는 ``CONFIRMED`` 로 남는다.
 _POST_CONFIRM_STATUSES = frozenset({"CONFIRMED"})
@@ -69,6 +70,8 @@ def clean_reason(value: Any) -> str:
 def can_remove_drawing_before_confirm(user: Any, order: Any) -> bool:
     """[빼기] 단추를 보일지 — 허용 상태이고, 지금 도면이 2장 이상이며, 이 사람이 뺄 수 있다.
 
+    프리랜서 영업은 영업팀이라 정책은 통과하지만, 자기 주문(:func:`user_can_read_order`)에서만 뺀다(2026-12-08 사장님).
+
     화면(주문 화면 첨부 '도면' 칸 · 도면 작업실 도면 목록)은 이 한 함수로 단추를 가른다. 서버 라우트도 같은 세 가지를
     다시 판정하므로(상태 · 0장 · 권한) 화면이 틀려도 서버가 막는다.
     """
@@ -79,7 +82,9 @@ def can_remove_drawing_before_confirm(user: Any, order: Any) -> bool:
         return False
     if len(_current_files(sd)) < 2:
         return False
-    return bool(evaluate_policy(POLICY_REGISTRY[DRAWING_REMOVE_ONE_POLICY_ID], user).allowed)
+    if not evaluate_policy(POLICY_REGISTRY[DRAWING_REMOVE_ONE_POLICY_ID], user).allowed:
+        return False
+    return user_can_read_order(user, order)
 
 
 def removed_keys_since_latest_transfer(history: Any) -> set[str]:
