@@ -21,6 +21,7 @@ from sqlalchemy.orm import load_only
 from models import Order, OrderScheduleDate
 from foms.services.erp_dashboard_search import SHIPMENT_SEARCH_FOCUS_SCHEDULE_HALF_RANGE_DAYS
 from foms.services.erp_permissions import is_order_related_to_user
+from foms.services.erp_shipment_settings import normalize_separate_installers
 from foms.services.shipment.packing_factory import packing_glance
 from foms.services.shipment.phone_rows import SEARCH_LIMIT, day_label, day_view, mine_days, search_days
 from foms.services.shipment.phone_scope import VIEW_ALL, VIEW_MINE, PhoneScope
@@ -81,22 +82,35 @@ def _item_factory_any(orders: Iterable[Any]) -> bool:
 
 def _day_part(rows: list, *, worker_settings: list, settings: dict, day: Optional[str]) -> dict[str, Any]:
     """하루 출고표 몫 — 라우트가 칸을 붙인 줄로 하루치 출고표 묶음을 만들어 화면 묶음으로 편다(쿼리 0)."""
+    # 이름판 '별도 시공' 묶음(설계서 2026-12-03-separate-install-count §8.1) — PC · 태블릿처럼 별도 상자 이름을 넘겨야
+    # 폰 세부 창 이름판에도 별도 이름이 sep 표식과 함께 실린다(빠지면 폰에서 별도 시공을 고를 수 없다).
     sheet = build_tablet_day_sheet(rows, worker_settings, day, as_technicians=settings.get('as_technicians'),
-                                   separate=True)
+                                   separate=True,
+                                   separate_installers=normalize_separate_installers(settings.get('separate_installers')))
     part = day_view(sheet)
     part['people'] = sheet['people']  # 폰 세부 창 이름판([시공자 고르기])이 읽는다 — 하루치 출고표와 같은 값(쿼리 0)
     return part
 
 
-def _settings_people(worker_settings: list) -> list[dict[str, Any]]:
-    """하루 출고표가 아닌 화면('내 주문' · 검색)의 이름판 사람 목록 — 설정 시공자를 건수 없이 싣는다(이미 읽은 값, 쿼리 0)."""
+def _settings_people(worker_settings: list, separate_installers: list | None = None) -> list[dict[str, Any]]:
+    """하루 출고표가 아닌 화면('내 주문' · 검색)의 이름판 사람 목록 — 설정 시공자를 건수 없이 싣고, 맨 끝에 별도 시공
+    이름을 종류 표식(sep)과 함께 싣는다(이미 읽은 값, 쿼리 0)."""
     out = []
+    seen = set()
     for i, w in enumerate(worker_settings or []):
         name = str((w or {}).get('name') or '').strip()
         if name:
             cap = (w or {}).get('capacity')
+            seen.add(name)
             out.append({'name': name, 'count': 0, 'units': 0, 'capacity': float(cap) if cap is not None else None,
                         'over': False, 'off': False, 'color_index': i % 10 + 1, 'in_settings': True})
+    for entry in normalize_separate_installers(separate_installers):
+        name = entry['name']
+        if name in seen:
+            out = [p for p in out if p['name'] != name]
+        seen.add(name)
+        out.append({'name': name, 'count': 0, 'units': 0, 'capacity': None, 'over': False, 'off': False,
+                    'color_index': len(out) % 10 + 1, 'in_settings': True, 'sep': entry['kind']})
     return out
 
 
@@ -130,7 +144,7 @@ def build_ship_phone(*, rows: list, search_q: str, selected_date: str, date_rang
     out: dict[str, Any] = {'mode': 'day', 'day': None, 'days': [], 'capped': False, 'tabs': scope.tabs,
                            'view': scope.view, 'keep': dict(scope.keep), 'mine': None,
                            'label': day_label(selected_date, today), 'range': date_range, 'packing_split': False, 'item_factory': False,
-                           'people': _settings_people(worker_settings)}
+                           'people': _settings_people(worker_settings, settings.get('separate_installers'))}
     if search_q and search and preload is not None:
         pairs = search()
         out['capped'] = len(pairs) >= SEARCH_LIMIT
