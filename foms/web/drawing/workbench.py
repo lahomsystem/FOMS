@@ -630,6 +630,7 @@ def _build_handoff_thread(
         'CANCEL_TRANSFER': '전달 취소',
         'CONFIRM_RECEIPT': '수령 확정',
         'ERP_ORDER_CHANGED': '주문 변경',
+        'REMOVE': '도면 빼기',
     }
     for _event_index, event in newest_first:
         action = (event.get('action') or '').upper()
@@ -811,6 +812,7 @@ def _row_latest_fields(
         'REVISION_CANCELLED': '수정요청 취소',
         'CANCEL_TRANSFER': '전달 취소', 'CONFIRM_RECEIPT': '수령 확정',
         'ERP_ORDER_CHANGED': '주문 변경',
+        'REMOVE': '도면 빼기',
     }.get(h_action, h_action or '-')
     # 최근 이벤트 note 는 write-time 고정본이라 2026-07-16 이전 엔트리에 raw JSON 이 박제돼 있다.
     # 실행판(상세)과 동일하게 렌더마다 changes 를 재변환해 표시 문자열을 만든다(추가 쿼리 없음).
@@ -1473,6 +1475,7 @@ def _build_detail_history(order_id, history_raw, drawing_files):
                 'CANCEL_TRANSFER': '전달 취소',
                 'CONFIRM_RECEIPT': '수령 확정',
                 'ERP_ORDER_CHANGED': '주문 변경',
+                'REMOVE': '도면 빼기',
             }.get(h_action, h_action or '-'),
             'at_text': _history_event_at_text(h),
             'by_text': h.get('by_user_name') or '-',

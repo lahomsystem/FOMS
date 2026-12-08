@@ -4658,7 +4658,7 @@ style="height: 220px;">
                     <i class="fas fa-download"></i>
                 </a>
                 ${erpCanRemoveDrawingAttachment(a) ? `
-                <button class="btn btn-outline-warning" type="button" title="이 도면을 지금 도면 목록에서 뺍니다"
+                <button class="btn btn-outline-warning text-nowrap" type="button" title="이 도면을 지금 도면 목록에서 뺍니다"
                     data-dw-remove-one data-order-id="${ORDER_ID}" data-key="${escapeHtml(String(a.storage_key || ''))}"
                     data-filename="${name}">빼기</button>` : ''}
                 ${erpCanDeleteAttachment(a) ? `
