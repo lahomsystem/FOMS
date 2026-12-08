@@ -108,3 +108,28 @@ def test_cancel_api_after_as_table_date_edit_detaches_only(client):
     assert res.get_json()["restored"] is False
     assert _sd(as_id)["schedule"]["as_visit"]["date"] == "2099-07-07"
     assert _link(as_id) is None and _ship_recs(ref_id) == []
+
+
+def test_cancel_restores_screen_date_set_before_match(client):
+    """매칭 전에 AS 표 날짜 칸으로 넣은 날짜(회차는 옛 값)가 있으면, 풀 때 그 날짜로 돌아간다."""
+    user_id = _login_as_admin(client, "ship-cancel-prematch-admin")
+    as_id = _create_as_order(user_id, visit_date="2099-01-01")  # 회차 · 화면 모두 01-01
+    ref_id = _ship_with_crew(["철수"])
+    order = db_session.get(Order, as_id)
+    sd = copy.deepcopy(order.structured_data or {})
+    sd["schedule"]["as_visit"]["date"] = "2099-03-03"  # AS 표 날짜 칸 — 회차는 01-01 그대로
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
+    db_session.commit()
+
+    res = _post(client, as_id, {"action": "link", "ref_order_id": ref_id})
+    assert res.status_code == 409 and res.get_json()["existing_visit_date"] == "2099-03-03"
+    assert _post(client, as_id, {"action": "link", "ref_order_id": ref_id, "force": True}).status_code == 200
+
+    res = client.post("/api/erp/shipment/as-recommendations/cancel",
+                      json={"shipment_order_id": ref_id, "as_order_id": as_id})
+
+    assert res.status_code == 200, res.get_data(as_text=True)
+    assert res.get_json()["restored"] is True
+    assert _visit_date(as_id) == "2099-03-03"
+    assert _link(as_id) is None and _ship_recs(ref_id) == []
