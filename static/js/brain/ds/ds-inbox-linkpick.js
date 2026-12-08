@@ -47,6 +47,7 @@
   function question(prop) {
     var e = ends(prop);
     var ask = "'" + e.from + "'" + josa(e.from, 'eul') + " '" + e.to + "'" + josa(e.to, 'wa');
+    if (prop.action !== kit.RECHECK && prop.link && prop.link.question) return el('p', { cls: 'f-h6', text: prop.link.question });  // 종류 뜻이 드러나는 물음
     var text = ask + (prop.action === kit.RECHECK ? ' 연결한 것이 맞습니까?' : ' 연결할까요?');
     return el('p', { cls: 'f-h6', text: text });
   }
@@ -89,7 +90,9 @@
       bar.appendChild(kit.button(review.actionLabel(c.actions, 'reject'), 'reject', 'f-btn-minimal', 'cross'));
     }
     bar.appendChild(kit.button('보류', 'later', 'f-btn-minimal', 'time'));
-    var wrap = el('div', { cls: 'f-col', children: [bar] });
+    var hint = !recheck && choices.length ? [el('p', { cls: 'f-small f-muted', text: '어느 것과 이을까요? 맞는 것을 하나 누르세요. 다 아니면 [' +
+      review.actionLabel(c.actions, 'reject') + ']를 누르세요.' })] : [];
+    var wrap = el('div', { cls: 'f-col', children: hint.concat([bar]) });
     if (!recheck && ok && choices.length === 1) wrap.appendChild(bothBox(prop, choices[0]));
     var cardKit = window.FOMS_DS_INBOX_CARD;
     if (cardKit) wrap.appendChild(cardKit.rejectBox(c, prop));

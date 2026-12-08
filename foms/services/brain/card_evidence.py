@@ -7,7 +7,9 @@
   꼴)이 든 문장 하나. 연결이 아닌 카드는 제안 글과 낱말이 가장 많이 겹치는 문장(둘 넘게 겹칠 때만).
 - ㉯ ``item`` — (연결) 시작 지식 글, 그다음 제안 근거에 적힌 지식 글(``item:<키>`` — 설계 글 2026-11-29-brain-cq-ruler 3단계 6)에서
   대상 이름이 든 문장 하나.
-- ㉰ ``none`` — (연결) 둘 다 없으면 "지식 글에 「끝 이름」 이름은 없어요."(이름 없는 잇기가 더 위험하다는 표시).
+- ㉰ ``none`` — (연결) 둘 다 없으면 "「시작」 글에는 「끝」 이야기가 없습니다…"(:data:`NAMELESS_KINDS` 는 줄 없음 · 두 글이
+  다 있어 ``glance`` 로 나란히 보이면 줄 없음).
+- ``glance`` — (연결) 두 지식 글 앞 :data:`GLANCE_MAX` 자(``{"from", "to"}``).
 - :data:`PROOF_MAX` 자에서 자르고 이름 앞뒤를 남긴다. 보이기 직전에 가림 · 한자 관문을 한 번 더 — 걸린 문장은 고르지 않는다.
   바깥 자리(계산기 · 설정) 끝은 줄이 없다.
 
@@ -42,6 +44,9 @@ __all__ = ["Bits", "MAX_CHOICES", "PROOF_MAX", "card_bits", "link_choices", "pic
 
 PROOF_MAX, MAX_CHOICES, MAX_CASES, MIN_OVERLAP, MIN_NAME = 80, 2, 5, 2, 2
 CASE_REF, RECHECK_REF, ITEM_REF = "case:", "recheck_of:", "item:"
+#: 시작 글에 끝 이름이 나올 까닭이 없는 연결 종류(문구 → 상황 · 단계 · 결정 · 관찰 · 새 결정).
+NAMELESS_KINDS = frozenset({"answers", "at_step", "decided_by", "about", "evidence_of", "supersedes"})
+GLANCE_MAX = 60
 _SENTENCES = re.compile(r"(?<=[.!?])\s+|\n+")
 _WORD = re.compile(r"[0-9A-Za-z가-힣]{2,}")
 
@@ -133,9 +138,12 @@ def proof_of(change: Any, start: Any, target: Any, cases: Sequence[str],
     found = _naming(_sentences([start.text if start is not None else "", *items]), names)
     if found:
         return {"from": "item", "text": found}
+    if change.link_kind in NAMELESS_KINDS:  # 이름이 글에 나올 까닭이 없는 연결은 '이름 없음' 경고가 헛경고다
+        return None
     name = pref_of(target.name or '', target.payload)
-    tail = "이라는" if "가" <= name[-1:] <= "힣" and (ord(name[-1]) - ord("가")) % 28 else "라는"  # 받침 있으면 '이라는'
-    line = _clean(f"이 지식의 내용에는 '{name}'{tail} 말이 나오지 않습니다.")
+    mine = pref_of(start.name or '', start.payload) if start is not None else ""
+    head = f"「{mine}」 글에는" if mine else "이 지식의 글에는"
+    line = _clean(f"{head} 「{name}」 이야기가 없습니다. 둘이 정말 관계가 있는지 봐 주세요.")
     return {"from": "none", "text": line} if line else None
 
 
@@ -253,6 +261,20 @@ def _recheck_days(session: Any, changes: Sequence[Any]) -> dict[int, datetime.da
     return {cid: kst_day(found[i]) for cid, i in refs.items() if found.get(i) is not None}
 
 
+def _front(row: Any) -> str:
+    """지식 글 앞 :data:`GLANCE_MAX` 자(보일 수 없는 글 · 바깥 자리는 빈 글)."""
+    line = _clean(getattr(row, "text", None) or "") if row is not None else None
+    if not line:
+        return ""
+    return line if len(line) <= GLANCE_MAX else line[:GLANCE_MAX - 1].rstrip() + "…"
+
+
+def _glance(start: Any, target: Any) -> Optional[dict[str, str]]:
+    """연결 카드 '두 지식 글 나란히 보기' 재료 — ``{"from", "to"}``(둘 다 비면 ``None``)."""
+    pair = {"from": _front(start), "to": _front(target)}
+    return pair if pair["from"] or pair["to"] else None
+
+
 def card_bits(session: Any, viewer: Any, rows: Sequence[tuple[Any, Any]], now: datetime.datetime) -> Bits:
     """카드 모두의 재료 — ``rows`` 는 (제안, 그 항목 지금 줄). 사장님에게만 고를 곳을 센다(고르기는 사장님만)."""
     changes = [change for change, _cur in rows]
@@ -268,7 +290,10 @@ def card_bits(session: Any, viewer: Any, rows: Sequence[tuple[Any, Any]], now: d
         bits: dict[str, Any] = {}
         proof = proof_of(change, cur, ends.get(change.link_to) if change.op in LINK_OPS else None,
                          cases.get(change.id, []), items.get(change.id, []))
-        if proof:
+        glance = _glance(cur, ends.get(change.link_to)) if change.op in LINK_OPS else None
+        if glance:
+            bits["glance"] = glance
+        if proof and not (proof["from"] == "none" and glance and glance["from"] and glance["to"]):  # 나란히 보기가 대신한다
             bits["proof"] = proof
         if (change, cur) in picks:
             bits["choices"] = _choices(change, cur, named, taken, items.get(change.id, []))
