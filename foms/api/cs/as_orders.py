@@ -67,8 +67,8 @@ from foms.services.orders.as_drawing import (
     round_view as drawing_round_view,
 )
 from foms.services.orders.as_drawing_notify import enqueue_as_drawing_push, notify_as_drawing
-from foms.services.shipment.as_recommendation import (
-    ASRecommendationError,
+from foms.services.shipment.as_recommendation import ASRecommendationError
+from foms.services.shipment.as_recommendation_commit import (
     apply_as_recommendation_and_commit,
     cancel_as_recommendation_and_commit,
     detach_as_recommendation_and_commit,
@@ -1765,6 +1765,7 @@ def _schedule_link_via_shipment_apply(db: Session, order: Order, ref_id: int, re
             body["message"] = "이미 다른 방문일이 있습니다. 기준 일정으로 바꿀지 확인이 필요합니다."
         return jsonify(body), err.status_code
     except Exception as exc:  # noqa: BLE001
+        logger.warning("[AS-LINK] 기준 일정 매칭 실패 as=%s ship=%s", order.id, ref_id, exc_info=True)
         return _as_error_response(db, exc)
     _audit_as(order, "AS_SCHEDULE_LINK_CHANGED", user_id, note=_SCHEDULE_LINK_ACTION_LABELS["link"],
               extra={"link_action": "link", "ref_order_id": ref_id, "ref_date": ref_date})
@@ -1806,6 +1807,7 @@ def _schedule_unlink_link_only(db: Session, order: Order, data: Dict[str, Any], 
                 sd, action="unlink", ref_date=None)),
         )
     except Exception as exc:  # noqa: BLE001
+        logger.warning("[AS-LINK] 연결만 해제 실패 as=%s", order.id, exc_info=True)
         return _as_error_response(db, exc)
     _audit_as(order, "AS_SCHEDULE_LINK_CHANGED", user_id, note=_SCHEDULE_LINK_ACTION_LABELS["unlink"],
               extra={"link_action": "unlink", "ref_order_id": None, "ref_date": None})
@@ -1848,12 +1850,14 @@ def _schedule_unlink(db: Session, order: Order, existing: Dict[str, Any], data: 
                 system_log_text="기준 일정 매칭 해제 (방문일 · 담당은 그대로 둠)",
             )
         except Exception as exc:  # noqa: BLE001
+            logger.warning("[AS-LINK] 연결만 해제 실패 as=%s ship=%s", order.id, ref_id, exc_info=True)
             return _as_error_response(db, exc)
         _audit_as(order, "AS_SCHEDULE_LINK_CHANGED", user_id, note=_SCHEDULE_LINK_ACTION_LABELS["unlink"],
                   extra={"link_action": "unlink", "ref_order_id": ref_id, "ref_date": None})
         db.commit()
         return jsonify(_link_response_for_order(order, action="unlink", restored=False, message=guide))
     except Exception as exc:  # noqa: BLE001
+        logger.warning("[AS-LINK] 매칭 해제 실패 as=%s ship=%s", order.id, ref_id, exc_info=True)
         return _as_error_response(db, exc)
     _audit_as(order, "AS_SCHEDULE_LINK_CHANGED", user_id, note=_SCHEDULE_LINK_ACTION_LABELS["unlink"],
               extra={"link_action": "unlink", "ref_order_id": ref_id, "ref_date": None})

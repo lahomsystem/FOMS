@@ -305,6 +305,11 @@ _AS_LOG_WRITE_CALL_SITES = {
     # 첨부 업로드 앵커(주차 메모). 본문은 서버 고정 상수 AS_UPLOAD_PARK_TEXT 라
     # 사용자 입력이 섞이지 않는다 — append_client_log 의 sanitize 를 그대로 탄다.
     ("foms/services/orders/as_upload_anchor.py", "append_client_log"),
+    # AS 탭 기준 일정 매칭 · 해제 한 줄(출고 [넣기] · [취소]와 같은 서비스). 본문은 서버 고정 머리말 +
+    # 주문 번호 · 날짜라 사용자 입력이 섞이지 않고, append_system_log 가 escape + 절단도 한다.
+    ("foms/services/shipment/as_recommendation.py", "append_system_log"),  # 취소
+    ("foms/services/shipment/as_recommendation_parts.py", "append_system_log"),  # 넣기
+    ("foms/services/shipment/as_recommendation_commit.py", "append_system_log"),  # 연결만 해제
 }
 
 
