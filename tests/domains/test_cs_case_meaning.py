@@ -96,3 +96,21 @@ def test_the_draft_passes_the_panel_switch_and_its_clock(channel, monkeypatch, o
     run(channel, brain_fn=FakeBrain(result()))
     (kw,) = seen
     assert kw["meaning"] is on and kw["now"] is not None
+
+
+def test_marks_and_greetings_do_not_count_as_similarity(app):
+    """첨부 · 가림 표시와 인사말만 겹친 사례는 비슷하지 않다 — 표시를 빼고 재며, 남는 글이 너무 짧으면 사례를 싣지 않는다."""
+    from foms.services.cs_agent.drafting_read import FILE_NOTE
+    _case("c-marks", f"안녕하세요 [이름]님 {FILE_NOTE} [전화] 선반 깊이 문의")
+    pick = case_material.similar_cases_for_question
+    assert case_material.comparable_text(f"안녕하세요 [이름] {FILE_NOTE} [링크:a.com] 선반").split() == ["선반"]
+    assert pick(db_session, "LAHOM", f"안녕하세요 [이름]님 {FILE_NOTE} [전화] 옷장 색상 어때요") == ()  # 표시 말고는 겹치는 것이 없다
+    assert pick(db_session, "LAHOM", f"안녕하세요 [이름] {FILE_NOTE}") == ()  # 알맹이가 없는 글
+    assert _answers(pick(db_session, "LAHOM", "선반 깊이 문의드려요")) == ["합성 답 c-marks"]  # 진짜로 비슷하면 그대로 싣는다
+
+
+def test_meaning_alone_does_not_add_cases_when_text_found_none(cases):
+    """글자로 고른 사례가 0건이면 뜻으로 가까운 사례가 있어도 싣지 않는다."""
+    with embedder_source(fake_embedder(MEANING)):
+        found = case_material.similar_cases(db_session, "LAHOM", said("옷 붙박이장 어떤가요"), meaning=True, now=NOW_KST)
+    assert found == ()

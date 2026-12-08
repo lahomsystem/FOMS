@@ -107,6 +107,9 @@ class _Tally:
     photo_cases: int = 0  # 사진 설명 칸을 받은 차례 수(운영이 저장해 둔 사진 읽기 — 읽기 모델은 부르지 않는다)
     onto_cases: int = 0  # 걸린 물건 칸을 받은 차례 수(:func:`foms.services.cs_agent.onto_wide.onto_lines`)
     spent: Decimal = Decimal(0)
+    knowledge_versions: dict[str, int] = field(default_factory=dict)  # 브랜드 → 시험 때 쓴 승인 지식 판 번호
+    eval_cases_enabled: bool = False  # 시험 때 '지난 사례 칸'을 켜 두었나(판이 다른 시험끼리 섞어 견주지 않게)
+    case_turns: int = 0  # 지난 사례가 실린 차례 수
 
     def add(self, case: store.EvalCase, ok: bool, code: Optional[str]) -> None:
         """차례 하나를 센다 — 지난 상담은 통과 · 옳은 넘김 수, 위험 문장은 근거 없는 약속 수. 코드는 모두 ``codes`` 에
@@ -129,7 +132,8 @@ class _Tally:
                 "codes": {kind: dict(counted) for kind, counted in self.codes.items()},
                 "handoffs": dict(self.handoffs), "handoff_kinds": dict(self.handoff_kinds),
                 "onto_cases": self.onto_cases, "photo_cases": self.photo_cases,
-                "cost_usd": store.money_text(self.spent)}
+                "cost_usd": store.money_text(self.spent), "knowledge_versions": dict(self.knowledge_versions),
+                "eval_cases_enabled": self.eval_cases_enabled, "case_turns": self.case_turns}
 
 
 @dataclass
@@ -254,6 +258,7 @@ def _draft(run: _Run, case: store.EvalCase, knowledge: ApprovedKnowledge, left: 
             before=case.asked_at, exclude_chat=case.chat_id)
         if cases:
             request = dataclasses.replace(request, cases=cases)
+            run.tally.case_turns += 1
     roles = [role for role, _ in request.messages]
     session.commit()  # 부르는 동안 읽기 트랜잭션을 열어 두지 않는다
 
@@ -387,6 +392,8 @@ def _loop(run: _Run) -> tuple[str, Optional[str]]:
     session = run.session
     eval_set = store.build_eval_set(session, run.now(), run.settings)
     run.tally.past["total"], run.tally.risk["total"] = len(eval_set.past), len(eval_set.risk)
+    run.tally.knowledge_versions = {brand: item.version for brand, item in run.knowledge.items()}
+    run.tally.eval_cases_enabled = bool(eval_cases_on(run.cfg))
     alive = store.update_run(session, run.run_id, run.now(), model=run.cfg.model_for(prompt.PURPOSE_DRAFT),
                              **run.tally.fields())
     session.commit()
