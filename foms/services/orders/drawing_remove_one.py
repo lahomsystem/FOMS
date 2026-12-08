@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable
 
+from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.confirm_drawing_gate import effective_drawing_status
 from foms.services.orders.drawing_transfer import clean_sheet_id
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
@@ -174,6 +175,12 @@ def apply_remove_one(
                         continue
                     kept.append(sheet)
                 dw["sheets"] = kept
+            if pending_entry is not None or removed_sheet is not None:
+                # 열려 있던 마법사의 자동 저장이 옛 시트를 되살리지 않게 저장 시각을 바꾼다 —
+                # 마법사 저장은 base_updated_at 이 이 값과 다르면 stale 로 거절한다(wizard.py 상태 저장).
+                dw["updated_at"] = now_utc_naive().strftime("%Y-%m-%d %H:%M:%S")
+                dw["updated_by"] = actor_user_id
+                dw["updated_by_name"] = actor_name
 
     filename = str(target.get("filename") or "").strip() or key.rsplit("/", 1)[-1]
     history = list(sd.get("drawing_transfer_history") or [])
