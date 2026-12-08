@@ -209,6 +209,8 @@ ACTION_LABELS: dict[str, str] = {
     "DRAWING_FIX_STOPPED": "도면 수정 취소",
     # 도면 확정 뒤 품목 하나 취소(설계서 2026-10-12 §10 — 보안 기록 줄은 사장님 2026-12-02 답 244 (가)). 도면 작업실 빠진 도면 표와 같은 말.
     "ITEM_CANCELLED_AFTER_CONFIRM": "확정 뒤 제품 취소",
+    # 컨펌 전 도면 한 장 빼기(설계서 2026-12-08)
+    "DRAWING_FILE_REMOVED": "도면 한 장 빼기",
     "PRODUCTION_DEFECT_REPORTED": "생산 불량 보고",
     # '불량' 탭 [처리했어요] · [처리 취소](설계서 2026-12-01 불량 모아 보기 §4-1 ②)
     "PRODUCTION_DEFECT_RESOLVED": "생산 불량 처리",

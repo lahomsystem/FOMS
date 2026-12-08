@@ -4235,7 +4235,7 @@ function erpBuildAttachmentTile(a, options = {}) {
     const itemIndex = erpParseAttachmentItemIndex(a.item_index);
     const badge = options.showItemBadge && itemIndex !== null ? `<span class="erp-attachment-tile__badge">항목 ${itemIndex + 1}</span>` : '';
     const superseded = a.is_superseded ? ' erp-attachment-tile--superseded' : '';
-    return `
+    const tile = `
 <button type="button" class="erp-attachment-tile${superseded}" data-erp-attachment-id="${escapeHtml(String(a.id))}"
     title="${name}" onclick="erpOpenAttachmentPreview('${a.id}')">
     ${erpBuildAttachmentMediaTile(a)}
@@ -4244,6 +4244,13 @@ function erpBuildAttachmentTile(a, options = {}) {
     ${erpSupersededBadgeHtml(a)}
     ${erpDrawingFinalBadgeHtml(a)}
 </button>`;
+    if (!erpCanRemoveDrawingAttachment(a)) return tile;
+    // 컨펌 전 도면 [빼기](2026-12-08) — 단추 안에 단추를 둘 수 없어 타일 밖 같은 칸에 둔다(미리보기가 같이 열리지 않는다).
+    return `<div class="erp-attachment-tile-cell">${tile}
+<button class="btn btn-outline-warning btn-sm text-nowrap erp-attachment-tile-remove" type="button" title="이 도면을 지금 도면 목록에서 뺍니다"
+    data-dw-remove-one data-order-id="${ORDER_ID}" data-key="${escapeHtml(String(a.storage_key || ''))}"
+    data-filename="${name}">빼기</button>
+</div>`;
 }
 
 // R4: 새 도면으로 교체된 옛 도면 표시(목록 API include_superseded 가 is_superseded 를 싣는다).
@@ -4284,6 +4291,13 @@ function erpApplyAttachmentPermissionsFromBootstrap(data) {
         isAdmin: !!perms.is_admin,
         isOrderManager: !!perms.is_order_manager,
     };
+}
+
+// 컨펌 전 도면 한 장 [빼기](2026-12-08) — 서버가 판정한 값(템플릿 data-can-remove-drawing-file)이 켜져 있고 지금 도면(최종 N)인 카드만.
+function erpCanRemoveDrawingAttachment(a) {
+    const wrap = document.getElementById('erp-attachments-gallery');
+    return !!(wrap && wrap.dataset.canRemoveDrawingFile && a && !a.is_superseded
+        && a.drawing_final_rank && a.storage_key && ORDER_ID);
 }
 
 function erpCanDeleteAttachment(attachment) {
@@ -4650,6 +4664,10 @@ style="height: 220px;">
                     rel="noopener">
                     <i class="fas fa-download"></i>
                 </a>
+                ${erpCanRemoveDrawingAttachment(a) ? `
+                <button class="btn btn-outline-warning text-nowrap" type="button" title="이 도면을 지금 도면 목록에서 뺍니다"
+                    data-dw-remove-one data-order-id="${ORDER_ID}" data-key="${escapeHtml(String(a.storage_key || ''))}"
+                    data-filename="${name}">빼기</button>` : ''}
                 ${erpCanDeleteAttachment(a) ? `
                 <button class="btn btn-outline-danger" type="button" title="삭제"
                     onclick="erpDeleteAttachment('${a.id}')">

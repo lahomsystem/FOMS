@@ -228,6 +228,9 @@ POLICY_REGISTRY: dict[str, Policy] = {
     # 제품 하나와 그 도면을 바로 뺄 수 있게 CS·SALES 에 DRAWING 을 더한다(팀 전체, 배정 확인 없음).
     "ITEM_CANCEL": _p("ITEM_CANCEL", teams=("CS", "SALES", "DRAWING"),
                       description="확정 뒤 제품 취소(items/<uid>/cancel) — CS/SALES/DRAWING team-wide(2026-11-11)."),
+    # 컨펌 전 도면 한 장 빼기(설계서 2026-12-08-drawing-remove-one-before-confirm, 사장님 승인): 도면팀 · 영업 · 관리자(ADMIN · MANAGER).
+    "DRAWING_REMOVE_ONE": _p("DRAWING_REMOVE_ONE", teams=("DRAWING", "SALES"),
+                             description="컨펌 전 도면 한 장 빼기(drawing/files/remove) — DRAWING/SALES team-wide + ADMIN/MANAGER(2026-12-08)."),
 
     # --- 출고/물류 (§2.1 line 165, STAFF/SHIPMENT) --------------------------
     "SHIPMENT_EDIT": _p("SHIPMENT_EDIT", teams=("CS", "SALES", "SHIPMENT"),

@@ -611,7 +611,7 @@ ERP Order Tab Pane (shared between add_order and edit_order)
                     {% if order is defined and order and order.id %}
                     <section class="dw-as-card d-none" id="erp-as-drawing-panel" data-order-id="{{ order.id }}" aria-label="AS 도면"></section>
                     {% endif %}
-                    <div class="row g-2 mt-2" id="erp-attachments-gallery"></div>
+                    <div class="row g-2 mt-2" id="erp-attachments-gallery" data-can-remove-drawing-file="{{ '1' if can_remove_drawing_file|default(false) else '' }}"></div>
                 </div>
 
                 {% if not erp_estimate_in_outer_tab %}

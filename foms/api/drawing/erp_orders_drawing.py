@@ -64,6 +64,7 @@ from foms.services.orders.drawing_fix_transfer import (
 )
 from foms.services.orders.drawing_transfer_plan import changed_detail, changed_numbers, plan_transfer_files
 from foms.services.orders.drawing_key_safety import history_referenced_keys, split_deletable_keys
+from foms.services.orders.drawing_remove_one import drop_removed, removed_keys_since_latest_transfer
 from foms.services.orders.drawing_revision_files import is_revision_reference_key
 from foms.services.orders.revision import execute_single_order_write, lock_order_row
 from foms.services.production import floor_alarm
@@ -772,6 +773,9 @@ def api_order_cancel_transfer(order_id):
             ]
         else:
             restored_files = []
+        # 그 전달 뒤에 [빼기]로 뺀 도면은 되살리지 않는다(설계서 2026-12-08 컨펌 전 도면 한 장 빼기).
+        restored_before_drop = bool(restored_files)
+        restored_files = drop_removed(restored_files, removed_keys_since_latest_transfer(history))
 
         # ── 4. 히스토리에서 최신 TRANSFER 제거 ──────────────────────────────────
         removed_transfer = False
@@ -801,6 +805,12 @@ def api_order_cancel_transfer(order_id):
                 restore_status = 'TRANSFERRED'
                 restored_transfer = h
                 break
+
+        # 빼기로 걸러 낸 뒤 도면이 0장인데 도면이 있는 상태(전달됨·돌려보냄·확정)로 돌아가면
+        # 도면 없는 TRANSFERRED 가 남는다 — 아무것도 바꾸지 않고 거절한다(위에서 바꾼 것은 지역 사본뿐).
+        if restored_before_drop and not restored_files and restore_status != 'PENDING':
+            db.rollback()
+            return jsonify({'success': False, 'message': '전달을 취소하면 남는 도면이 없어요. 전달 취소 대신 고친 도면을 다시 보내 주세요.'}), 409
 
         s_data['drawing_status'] = restore_status
         s_data['drawing_transferred'] = (restore_status == 'TRANSFERRED')

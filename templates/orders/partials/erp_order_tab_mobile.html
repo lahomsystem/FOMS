@@ -360,7 +360,7 @@ ERP Order mobile-v2 tab pane.
                     {% if order is defined and order and order.id %}
                     <section class="dw-as-card d-none" id="erp-as-drawing-panel" data-order-id="{{ order.id }}" aria-label="AS 도면"></section>
                     {% endif %}
-                        <div class="row g-2 mt-2" id="erp-attachments-gallery"></div>
+                        <div class="row g-2 mt-2" id="erp-attachments-gallery" data-can-remove-drawing-file="{{ '1' if can_remove_drawing_file|default(false) else '' }}"></div>
                         <textarea class="visually-hidden" id="erp-conversion-text" rows="8" readonly aria-hidden="true" tabindex="-1"></textarea>
                         </div>
                     </section>
