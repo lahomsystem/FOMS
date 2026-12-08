@@ -1469,8 +1469,8 @@ def erp_drawing_workbench_detail(order_id):
 
     s_data = _ensure_dict(order.structured_data)
     # 도면 마법사 [저장]본(전달 대기) 목록 — 상세 상단 패널·전달 모달 카드에서 사용.
-    from foms.api.drawing.wizard import _pending_list
-    drawing_pending = _pending_list(s_data)
+    from foms.api.drawing.wizard import _alive_pending_list
+    drawing_pending = _alive_pending_list(s_data)
     stage = _erp_get_stage(order, s_data)
     drawing_status = effective_drawing_status(s_data, default='PENDING')  # 판정 정본(2a-2)
     drawing_files = list(s_data.get('drawing_current_files', []) or [])
