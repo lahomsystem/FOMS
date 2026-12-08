@@ -15,6 +15,7 @@ from foms.services.as_content_safety import as_content_html_to_text
 from foms.services.shipment.packing_factory import packing_glance
 from foms.services.orders.as_content_text import current_as_content_text as shipment_as_content_text
 from foms.services.orders.as_log import latest_client_log_text
+from foms.services.orders.as_schedule_link import SOURCE_SHIPMENT, read_link
 from foms.services.orders.schedule_row_kind import (
     ROW_AS_VISIT_TOO_ATTR,
     ROW_IS_AS_ATTR,
@@ -129,15 +130,58 @@ def attach_shipment_separate(
         r.shipment_separate = as_row_view(view) if row_is_as(r) else view
 
 
+def _as_recommendation_link(r: Any, sd: Any) -> dict[str, Any] | None:
+    """AS 줄의 추천 연결(출고 [×] 단추 재료). 옛 칸 우선, 없으면 기준 일정 링크(출고 [넣기] · AS 탭 매칭).
+
+    Args:
+        r: AS 주문 줄.
+        sd: 주문 structured_data(dict).
+
+    Returns:
+        ``{shipment_order_id, as_order_id, as_info_id, applied_date}`` 또는 None.
+    """
+    # lazy import: api 레이어 상수(services→api 순환 회피, 원본 패턴 유지)
+    from foms.api.shipment.recommendations import SHREC_SOURCE
+
+    sched = sd.get("schedule") if isinstance(sd, dict) else None
+    av = sched.get("as_visit") if isinstance(sched, dict) else None
+    av = av if isinstance(av, dict) else {}
+    sr = av.get("shipment_recommendation")
+    if isinstance(sr, dict) and sr.get("source") == SHREC_SOURCE:
+        sid_int = _opt_int(sr.get("shipment_order_id"))
+        return {
+            "shipment_order_id": sid_int,
+            "as_order_id": r.id,
+            "as_info_id": _opt_int(sr.get("as_info_id")),
+            "applied_date": str(sr.get("applied_date") or av.get("date") or ""),
+        }
+    link = read_link(sd) if isinstance(sd, dict) else None
+    if link and link.get("source") == SOURCE_SHIPMENT:
+        sid_int = _opt_int(link.get("ref_order_id"))
+        if sid_int is not None:
+            return {
+                "shipment_order_id": sid_int,
+                "as_order_id": r.id,
+                "as_info_id": None,
+                "applied_date": str(av.get("date") or ""),
+            }
+    return None
+
+
+def _opt_int(raw: Any) -> int | None:
+    """느슨한 int 변환(실패 · None 은 None)."""
+    try:
+        return int(raw) if raw is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
 def enrich_shipment_rows(rows: list[Any]) -> None:
     """목록 rows에 표시용 파생 필드를 in-place 보강한다.
 
     shipment_as_recommendation_link / as_content_text / as_material_text /
     is_production_approved를 설정한다.
     """
-    # lazy import: api 레이어 상수(services→api 순환 회피, 원본 패턴 유지)
-    from foms.api.shipment.recommendations import SHREC_SOURCE
-
     for r in rows:
         r.shipment_as_recommendation_link = None
         r.structured_data = _ensure_dict(r.structured_data)  # type: ignore[assignment]
@@ -164,26 +208,7 @@ def enrich_shipment_rows(rows: list[Any]) -> None:
             r.as_material_text = as_content_html_to_text(
                 latest_client_log_text(sd, log_type="material"), already_sanitized=True
             )
-            sched = (sd.get("schedule") or {}) if isinstance(sd, dict) else {}
-            av = sched.get("as_visit") if isinstance(sched, dict) else {}
-            sr = av.get("shipment_recommendation") if isinstance(av, dict) else None
-            if isinstance(sr, dict) and sr.get("source") == SHREC_SOURCE:
-                sid_raw = sr.get("shipment_order_id")
-                try:
-                    sid_int = int(sid_raw) if sid_raw is not None else None
-                except (TypeError, ValueError):
-                    sid_int = None
-                info_raw = sr.get("as_info_id")
-                try:
-                    info_int = int(info_raw) if info_raw is not None else None
-                except (TypeError, ValueError):
-                    info_int = None
-                r.shipment_as_recommendation_link = {
-                    "shipment_order_id": sid_int,
-                    "as_order_id": r.id,
-                    "as_info_id": info_int,
-                    "applied_date": str(sr.get("applied_date") or av.get("date") or ""),
-                }
+            r.shipment_as_recommendation_link = _as_recommendation_link(r, sd)
 
         r.is_production_approved = False
         quests = sd.get('quests') or []

@@ -47,7 +47,9 @@ from foms.services.orders.as_cycle_service import (
     unschedule_as_cycle,
 )
 from foms.services.orders.as_log import append_system_log
-from foms.services.orders.as_schedule_link import SOURCE_SHIPMENT, clear_link, read_link
+from foms.services.orders.as_schedule_link import (
+    SOURCE_SHIPMENT, clear_link, read_as_visit_date, read_link,
+)
 from foms.services.orders.order_field_change_writer import record_field_changes
 from foms.services.orders.revision import execute_order_mutation
 from foms.services.orders.structured_diff import diff_structured
@@ -134,6 +136,25 @@ def _require_ship_date(ship: Order) -> str:
     if not norm:
         raise ASRecommendationError("기준 출고건의 시공일을 찾을 수 없습니다.", 409, "NO_SHIP_DATE")
     return norm
+
+
+def _norm_day(value: Any) -> str:
+    """방문일 견줌용 ``YYYY-MM-DD`` 정규화(빈 값은 빈 문자열)."""
+    raw = str(value or "").strip()
+    return str(_normalize_date_str(raw) or raw).strip() if raw else ""
+
+
+def _screen_visit_date(as_order: Order, proj: Dict[str, Any]) -> str:
+    """매칭 전 방문일 = 화면이 보는 값(schedule.as_visit.date).
+
+    AS 표 날짜 칸 저장은 회차 값을 안 건드려 회차 값이 옛 날짜로 남을 수 있다. 그래서 되돌릴
+    날짜와 충돌 판정은 화면 값을 따른다. as_visit 칸 자체가 없을 때만 회차 값을 쓴다.
+    """
+    sd = as_order.structured_data if isinstance(as_order.structured_data, dict) else {}
+    av = (sd.get("schedule") or {}).get("as_visit") if isinstance(sd.get("schedule"), dict) else None
+    if not isinstance(av, dict):
+        return _norm_day(proj["visit_date"])
+    return _norm_day(read_as_visit_date(sd))
 
 
 def _require_open_cycle(as_order: Order, cycle_id: Optional[str]) -> Dict[str, Any]:
@@ -293,7 +314,7 @@ def apply_as_recommendation(
     proj = _require_open_cycle(as_order, cycle_id)
     cycle_id_eff = proj["cycle_id"]
 
-    prev_visit_date = str(proj["visit_date"] or "")
+    prev_visit_date = _screen_visit_date(as_order, proj)
     prev_visit_time = str(proj["visit_time"] or "")
     if prev_visit_date and prev_visit_date != ship_date and not force:
         raise ASRecommendationError(
@@ -388,7 +409,10 @@ def cancel_as_recommendation(
 
     proj = _require_open_cycle(as_order, cycle_id)
     applied_date = str(rec.get("applied_visit_date") or "")
-    if str(proj["visit_date"] or "") != applied_date:
+    # 화면이 보는 방문일(schedule.as_visit.date)도 견준다 — AS 표 날짜 칸 저장은 회차를 안 건드린다.
+    screen_date = read_as_visit_date(as_order.structured_data)
+    if (_norm_day(proj["visit_date"]) != _norm_day(applied_date)
+            or (screen_date is not None and _norm_day(screen_date) != _norm_day(applied_date))):
         raise ASRecommendationError(
             "방문일이 수동으로 변경되어 취소할 수 없습니다.", 409, "MANUAL_VISIT_CHANGE")
     applied_crew = sorted(int(x) for x in (rec.get("applied_crew_ids") or []))
