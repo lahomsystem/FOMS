@@ -302,7 +302,8 @@ def _apply_link(session: Any, change: BrainChange, actor: Any, *, now: datetime.
     ends = [source.visibility, _link_end_visibility(session, change.link_to)]
     if auto is not None and any(v not in (None, SCOPE_ALL) for v in ends):
         raise BrainPermissionError("바로 반영은 모두가 보는 지식끼리만 잇는다")
-    if auto is not None and {source.item_type, to_type} & AUTO_LINK_HELD_ENDS:
+    held_ends = AUTO_LINK_HELD_ENDS | {"price_rule"} if auto is not None and auto.lane else AUTO_LINK_HELD_ENDS  # 자동 길은 가격 규칙도 막는다(이중)
+    if auto is not None and {source.item_type, to_type} & held_ends:
         raise BrainPermissionError("바로 반영은 사장님 결정 · 기준 답에 잇지 않는다 — 사람이 잇는다")
     actor_id = auto.on_behalf if auto is not None else check_permission(
         actor, op=change.op, layer=source.layer, types=[source.item_type, to_type], visibilities=ends)
@@ -446,6 +447,7 @@ def apply_change(session: Any, change_id: int, *, actor: Any, now: Optional[date
     _flag_siblings(session, change, now)
     _audit(session, actor_id, change, "APPLY", {"version": version, "release": release_no,
                                                 "action": change.decided_action, **({"docs": docs} if docs else {}),
+                                                **({"lane": 1} if auto is not None and auto.lane else {}),
                                                 **closed, **dict(detail or {})}, now)
     session.flush()
     return ApplyResult(change.id, change.op, change.item_key, version, release_no)

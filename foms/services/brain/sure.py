@@ -9,9 +9,9 @@
 1. 연결 더하기가 아니거나 다시 보기 카드이거나, ⑥ 규칙 잇기 · ④ 같은 값 표시가 아니면 한 장씩(``single``) — 이름표 ① · 글 ② ·
    사장님 결정 ③ · 계산기 ⑤ · 연결 끊기가 여기에 든다.
 2. 종류가 금액 · 수량 · 필요 · 제외 · 대체 · 값 · 수량 표 이면 한 장씩.
-3. 시작이나 끝이 가격 규칙 · 사장님 결정 · 틀(template) 이면 한 장씩.
+3. 시작이나 끝이 가격 규칙 · 사장님 결정 · 틀(template) · 정책이면 한 장씩.
 4. 고를 곳(``choices``)이 있거나, 고를 곳을 세야 하는 카드인데 못 센 경우(사장님이 아닌 사람이 봄)면 한 장씩.
-5. 근거 한 줄이 '없음'(``proof.from == "none"``)이면 한 장씩. 근거 줄이 아예 없으면(나란히 보기가 대신하는 카드) 여기서 걸리지 않는다.
+5. 근거 한 줄이 '없음'(``proof.from == "none"`` 이거나 화면에서 지웠어도 ``no_name`` 표지가 있으면)이면 한 장씩. 근거 줄이 아예 없으면(나란히 보기가 대신하는 카드) 여기서 걸리지 않는다.
 6. 적용 · 쓰기 · 자세히 풂 연결이고, 두 끝 상표가 같거나(한쪽이 공통이어도) 근거가 사례나 지식 글이고, 고를 곳이 없고, 같은 짝이
    거절된 적이 없으면 저절로(``auto``) — **여기서는 값만 정한다. 실제로 저절로 넣는 일은 이 모듈 몫이 아니다(:mod:`.auto_lane`).**
    다만 한 주 다시 확인에서 '아니요'가 많아 끈 종류(``auto_off``)는 저절로가 아니라 묶음이다(D362).
@@ -25,6 +25,7 @@ from typing import Any, Mapping
 from foms.services.brain.card_evidence import pickable
 from foms.services.brain.constants import BRAND_COMMON, OP_LINK_ADD, RECHECK_ACTION
 from foms.services.brain.inbox_bins import BIN_MARK, BIN_RULES, card_bin, change_ends
+from foms.services.brain.reject_notes import is_unsure
 
 __all__ = ["AUTO", "AUTO_KINDS", "GROUP", "SINGLE", "SINGLE_KINDS", "SINGLE_TYPES", "lane_of"]
 
@@ -32,8 +33,8 @@ AUTO, GROUP, SINGLE = "auto", "group", "single"
 #: 한 장씩 보는 연결 종류 — 금액 · 수량 · 같이 있어야 함 · 같이 못 씀 · 대신함 · 값을 가져옴 · 수량 표.
 SINGLE_KINDS: frozenset[str] = frozenset({"amount", "quantity", "requires", "excludes", "supersedes", "value_from",
                                           "quantity_from"})
-#: 시작이나 끝이 이 종류의 지식이면 한 장씩 본다(가격 규칙 · 사장님 결정 · 틀).
-SINGLE_TYPES: frozenset[str] = frozenset({"price_rule", "owner_decision", "template"})
+#: 시작이나 끝이 이 종류의 지식이면 한 장씩 본다(가격 규칙 · 사장님 결정 · 틀 · 정책 — 정책은 사장님만 반영, constants.OWNER_ONLY_TYPES).
+SINGLE_TYPES: frozenset[str] = frozenset({"price_rule", "owner_decision", "template", "policy"})
 #: 저절로 넣을 수 있는 연결 종류.
 AUTO_KINDS: frozenset[str] = frozenset({"applies_to", "uses", "refines"})
 _PROOF_OK = ("case", "item")
@@ -58,6 +59,8 @@ def lane_of(change: Any, bits: Mapping[str, Any]) -> str:
     bin_ = card_bin(change.op, change.item_type, change.fields, change.link_kind, **ends)
     if change.op != OP_LINK_ADD or change.action == RECHECK_ACTION or bin_ not in (BIN_RULES, BIN_MARK):
         return SINGLE
+    if is_unsure(getattr(change, "gates", None)):  # [모르겠음] 누른 카드는 사람이 다시 볼 때까지 저절로 넣지도 묶지도 않는다(D363)
+        return SINGLE
     kind = change.link_kind
     if kind in SINGLE_KINDS or bits.get("recheck"):
         return SINGLE
@@ -67,7 +70,7 @@ def lane_of(change: Any, bits: Mapping[str, Any]) -> str:
     if choices or (choices is None and pickable(change)):
         return SINGLE
     proof = bits.get("proof") or {}
-    if proof.get("from") == "none":
+    if proof.get("from") == "none" or bits.get("no_name"):  # no_name = 화면에서 지운 '근거 없음' 표지(card_evidence)
         return SINGLE
     if (kind in AUTO_KINDS and kind not in (bits.get("auto_off") or ())
             and _same_brand(bits.get("start_brand"), bits.get("end_brand"))

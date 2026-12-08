@@ -20,6 +20,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.services.brain.apply import AutoLearn, apply_change
+from foms.services.brain.auto_recheck import turn_off_many
 from foms.services.brain.card_evidence import card_bits
 from foms.services.brain.constants import AUTO_WHY
 from foms.services.brain.errors import BrainError
@@ -80,10 +81,11 @@ def run_auto(session: Any, *, now: datetime.datetime, limit: int = LIMIT, apply:
     viewer = admin_viewer(session)
     if viewer is None:
         return {"applied": False, "auto_cards": 0, "put": 0, "skipped": 0, "left": 0, "by_kind": {}, "no_admin": True}
-    todo = plan(session, viewer, now)
-    put, skipped, by_kind = 0, 0, {}
+    put, skipped, by_kind, todo = 0, 0, {}, []
     outer = session.begin_nested()
     try:
+        turn_off_many(session, now)  # 끄기 판정을 밤 작업 앞에서도 돌린다 — 끈 종류는 이 밤에 바로 묶음으로 간다(주 1회면 늦다)
+        todo = plan(session, viewer, now)
         for change, why in todo:
             if put >= max(0, limit):
                 break

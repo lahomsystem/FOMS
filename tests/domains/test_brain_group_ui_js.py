@@ -110,16 +110,28 @@ def test_no_marks_wrong_rows_then_saves_without_them(page, tmp_path):
 
 
 @NODE
-def test_unsure_folds_group_in_browser_only(page, tmp_path):
-    """[모르겠음] = 서버 호출 없이 이 브라우저에서만 맨 뒤(보류한 항목)로 접는다."""
+def test_unsure_posts_each_card_to_server_and_reloads_without_session_storage(page, tmp_path):
+    """[모르겠음] = 묶음 안 카드마다 /unsure 를 서버에 부르고 목록을 다시 읽는다(브라우저 보류 칸으로 접지 않는다)."""
     body = """
+      const gets = () => Number(api.root.parentNode.getAttribute('data-gets'));
+      const before = gets();
       await api.click(api.q('[data-ds-group] [data-ds-group-act="unsure"]'));
-      const later = api.q('[data-ds-inbox-later]');
-      return { posts: api.posts.length, open: api.qa('[data-ds-inbox-cards] [data-ds-group]').length,
-               folded: later.querySelectorAll('[data-ds-group]').length, box: api.shown(api.q('[data-ds-inbox-later-box]')),
-               title: api.text(api.q('[data-ds-inbox-later-title]')) };"""
+      return { posts: api.posts.slice(), gets: gets() - before, folded: api.qa('[data-ds-inbox-later] [data-ds-group]').length };"""
     got = _run(page("/brain?tab=inbox&bin=rules"), body, cards=[_rule_card(5)], tmp=tmp_path)
-    assert got == {"posts": 0, "open": 0, "folded": 1, "box": True, "title": "보류한 항목 1건"}
+    assert [p["url"] for p in got["posts"]] == [f"/api/brain/proposals/{i}/unsure" for i in (10, 20, 30)]
+    assert got["gets"] == 1 and got["folded"] == 0
+
+
+@NODE
+def test_no_mode_without_any_mark_does_not_save(page, tmp_path):
+    """[아니요] 뒤 틀림 표시 없이 [표시한 것만 빼고 저장] = 안내만, 저장 호출 0(전부 승인되는 일을 막는다)."""
+    body = """
+      const card = api.q('[data-ds-group]');
+      await api.click(card.querySelectorAll('[data-ds-group-act="no"]')[0]);
+      await api.click(card.querySelectorAll('[data-ds-group-act="save"]')[0]);
+      return { posts: api.posts.length, status: api.text(card.querySelector('[data-ds-group-status]')) };"""
+    got = _run(page("/brain?tab=inbox&bin=rules"), body, cards=[], tmp=tmp_path)
+    assert got == {"posts": 0, "status": "틀린 줄을 하나 이상 눌러 주세요."}
 
 
 @NODE
@@ -155,5 +167,5 @@ def test_phone_card_shows_question_yes_and_unsure_and_keeps_groups_on_pc(page, t
       return out;"""
     got = _run(page(), body, cards=[_phone_card()], phone=True, tmp=tmp_path)
     assert got["q"] == "이 글을 지식으로 저장할까요?" and got["yes"] == "예" and got["unsure"] == "모르겠음"
-    assert got["inPhone"] == 0 and got["inPc"] == 1 and got["buttons"] == 0
+    assert got["inPhone"] == 0 and got["inPc"] == 1 and got["buttons"] == 2  # PC에서 보기 · 모르겠음(승인 단추는 없다)
     assert got["posts"] == [{"url": "/api/brain/proposals/10/unsure", "body": {}}]

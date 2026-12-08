@@ -28,7 +28,7 @@ from foms.services.brain.link_recheck import Candidate, _carded, _file, is_auto_
 from foms.services.brain.store import kst_day
 from models import SecurityLog
 
-__all__ = ["WEEK_DAYS", "WEEK_PICKS", "picks", "run_weekly", "wrong_counts"]
+__all__ = ["WEEK_DAYS", "WEEK_PICKS", "picks", "run_weekly", "turn_off_many", "wrong_counts"]
 
 WEEK_DAYS, WEEK_PICKS = 7, 5
 
@@ -72,7 +72,7 @@ def picks(session: Any, now: datetime.datetime, *, size: int = WEEK_PICKS) -> li
     return out
 
 
-def _turn_off_many(session: Any, now: datetime.datetime) -> dict[str, int]:
+def turn_off_many(session: Any, now: datetime.datetime) -> dict[str, int]:
     """'아니요'가 :data:`.auto_switch.WRONG_MAX` 를 넘은 종류 가운데 아직 켜진 것을 끈다 — 종류 → 센 수."""
     already = off_kinds(session)
     turned = {kind: n for kind, n in sorted(wrong_counts(session).items()) if n > WRONG_MAX and kind not in already}
@@ -89,7 +89,7 @@ def run_weekly(session: Any, *, now: datetime.datetime, apply: bool = False, siz
     room = max(0, RECHECK_PER_DAY - posted_today(session, now))
     outer = session.begin_nested()
     try:
-        turned = _turn_off_many(session, now)
+        turned = turn_off_many(session, now)
         chosen = picks(session, now, size=min(size, room))
         made = 0
         for cand in chosen:

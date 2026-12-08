@@ -3,7 +3,8 @@
  *
  * 서버가 data.groups 로 내려 준 묶음(같은 끝 · 같은 시작의 ⑥ 규칙 잇기 · ④ 같은 값 표시 연결)을 그 묶음의 맨 앞 카드로 그린다.
  * 카드 하나: 서버 질문 · 줄마다 이름과 글 앞머리 · [예, 모두 맞습니다] [아니요, 틀린 것이 있습니다] [모르겠음].
- * 아니요 → 줄마다 '틀림' 표시 → [표시한 것만 빼고 저장]. 모르겠음은 이 브라우저에서만 맨 뒤(보류한 항목)로 접는다(서버 호출 없음).
+ * 아니요 → 줄마다 '틀림' 표시 → [표시한 것만 빼고 저장](표시가 하나도 없으면 저장하지 않고 안내만).
+ * 모르겠음 = 묶음 안 카드마다 POST …/<번호>/unsure 로 서버에 남기고 목록을 다시 읽는다(서버는 모르겠음 카드를 묶지 않아 낱장 맨 뒤로 간다).
  * 본 시간(seen_ms)은 묶음 카드가 처음 그려진 때부터 센다. 저장은 POST /api/brain/proposals/group — 끝나면 목록을 다시 읽는다.
  * 목록 꾸러미(data.cards)에는 묶음마다 '자리표 카드' 하나를 맨 앞에 넣어(merge) 수 · 묶음 줄 · 폰 나누기가 그대로 돌게 한다.
  * 글은 textContent 만 · 인라인 스타일 없음 · fetch 는 brain-dom.js 한 곳(try/catch + success 검사).
@@ -93,11 +94,17 @@
     return rest;
   }
 
-  /** 폰 — 묶음은 폰에서 승인하지 않는다('PC에서 처리할 항목' 칸에 안내 한 줄). */
+  /** 폰 — 묶음은 폰에서 승인하지 않는다('PC에서 처리할 항목' 칸에 안내 · [PC에서 보기] 안내 단추 · [모르겠음]). */
   function stub(card) {
-    var li = el('li', { cls: 'f-card f-card-e1 f-col fb-phone-card', attrs: { 'data-card-id': card.id } });
+    var li = el('li', { cls: 'f-card f-card-e1 f-col fb-phone-card', attrs: { 'data-card-id': card.id, 'data-ds-group-phone': card.id } });
     li.appendChild(el('p', { cls: 'f-strong', text: card.group.question || '' }));
     li.appendChild(el('p', { cls: 'f-help', text: '같은 종류의 제안 ' + card.group.count + '건을 한 번에 확인하는 묶음입니다. PC에서 처리해 주세요.' }));
+    var pc = kit.button('PC에서 보기', null, 'f-btn-small', null);
+    pc.setAttribute('data-ds-group-act', 'pc');
+    var unsure = kit.button('모르겠음', null, 'f-btn-small f-btn-minimal', null);
+    unsure.setAttribute('data-ds-group-act', 'unsure');
+    li.appendChild(el('div', { cls: 'f-actions fb-ask-row', children: [pc, unsure] }));
+    li.appendChild(el('p', { cls: 'fb-status', attrs: { role: 'status', 'aria-live': 'polite', 'data-ds-group-status': '1' } }));
     return li;
   }
 
@@ -116,6 +123,34 @@
   function wrongIds(card) {
     return Array.prototype.slice.call(card.querySelectorAll('[data-ds-group-wrong][aria-pressed="true"]'))
       .map(function (b) { return Number(b.getAttribute('data-ds-group-wrong')); });
+  }
+
+  function idOf(card) {
+    return card.getAttribute('data-ds-group') || card.getAttribute('data-ds-group-phone');
+  }
+
+  /** [모르겠음] — 묶음 안 카드마다 서버에 남기고 목록을 다시 읽는다(브라우저에만 남기지 않는다). 하나라도 막히면 거기서 멈추고 알린다. */
+  async function unsure(card) {
+    var id = idOf(card);
+    var group = known[id];
+    var c = kit.ctx();
+    if (!group || !c || busy[id]) return;
+    busy[id] = true;
+    var buttons = Array.prototype.slice.call(card.querySelectorAll('button'));
+    buttons.forEach(function (b) { b.disabled = true; });
+    setStatus(card, '모르겠음으로 남기는 중…');
+    for (var i = 0; i < group.ids.length; i += 1) {
+      var res = await dom.postJson(c.urls.proposals + '/' + group.ids[i] + '/unsure', {});
+      if (!res.ok) {
+        busy[id] = false;
+        buttons.forEach(function (b) { b.disabled = false; });
+        setStatus(card, res.error, 'error');
+        return;
+      }
+    }
+    busy[id] = false;
+    var inbox = window.FOMS_DS_INBOX;
+    if (inbox && inbox.reload) await inbox.reload();
   }
 
   /** 저장 — 보낸 뒤 목록을 다시 읽고, 결과 글(막힌 줄 수 포함)을 화면 위 알림 줄에 남긴다. */
@@ -151,14 +186,19 @@
     (document.body || document).addEventListener('click', function (event) {
       var target = event.target;
       var button = target && target.closest ? target.closest('[data-ds-group-act], [data-ds-group-wrong]') : null;
-      var card = button && button.closest('[data-ds-group]');
+      var card = button && button.closest('[data-ds-group], [data-ds-group-phone]');
       if (!card) return;
       var act = button.getAttribute('data-ds-group-act');
       if (!act) { button.setAttribute('aria-pressed', button.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); return; }
       if (act === 'yes') save(card, []);
-      else if (act === 'save') save(card, wrongIds(card));
+      else if (act === 'save') {
+        var marked = wrongIds(card);
+        if (!marked.length) setStatus(card, '틀린 줄을 하나 이상 눌러 주세요.', 'error');  // 표시 없이 저장하면 전부 승인돼 버린다
+        else save(card, marked);
+      }
+      else if (act === 'pc') setStatus(card, '이 묶음은 PC 화면의 승인 대기에서 확인해 주세요.');
       else if (act === 'no' || act === 'back') mode(card, act === 'no');
-      else if (act === 'unsure' && window.FOMS_DS_INBOX && window.FOMS_DS_INBOX.defer) window.FOMS_DS_INBOX.defer(card.getAttribute('data-ds-group'));
+      else if (act === 'unsure') unsure(card);
     });
   }
 
