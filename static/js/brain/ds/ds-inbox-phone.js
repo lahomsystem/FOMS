@@ -109,6 +109,10 @@
     var change = changeRow(prop, c);
     if (change) box.appendChild(change);
     if (canApply && prop.confirm && !ask) box.appendChild(kit.confirmBox(prop, c));  // 질문 카드는 [예] 한 번이 확인
+    if (canApply && prop.confirm && ask && !change) {  // 확인란 대신 무엇이 바뀌는지만 글로('결정 번호'가 'D8'로 바뀝니다.)
+      var what = kit.confirmBox(prop, c).textContent.replace(/\.?\s*확인했습니다$/, '');
+      if (/다$/.test(what)) box.appendChild(el('p', { cls: 'f-small fb-ask-change', text: what + '.' }));
+    }
     var foot = el('div', { cls: 'f-row-nw' });
     var chip = evidenceChip(card);
     if (chip) foot.appendChild(chip);
