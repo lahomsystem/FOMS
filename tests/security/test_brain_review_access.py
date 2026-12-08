@@ -35,6 +35,7 @@ WRITES = {
     "brain_review_api.brain_unsure": "MANAGER_MUTATION",  # 모르겠음 — 열어 둔 채 맨 뒤로(설계 글 2026-12-08 D363)
     "brain_review_api.brain_reopen": "MANAGER_MUTATION",  # 방금 정한 것 되돌리기(사장님 2026-11-20)
     "brain_review_api.brain_answer": "MANAGER_MUTATION",  # ③ 답 한 번에 저장 — 사장님만은 서비스가 본다(2026-11-26)
+    "brain_review_api.brain_group": "MANAGER_MUTATION",  # 묶음 결정 — 한 번에 승인 · 틀린 줄만 거절(설계 글 2026-12-08 일 3)
     "brain_review_api.brain_bulk_apply": "MANAGER_MUTATION",
     "brain_review_api.brain_recheck_confirm": "MANAGER_MUTATION",
     "brain_review_api.brain_recheck_link": "MANAGER_MUTATION",  # 연결 다시 보기 — 사장님만은 서비스가 본다(연결 수명 11-29)

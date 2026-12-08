@@ -119,8 +119,9 @@
   };
 
   /** 표 한 장 + 안내 + '체크한 줄 승인' — 카드가 없으면 아무것도 안 그린다(F27). */
-  function render(list, cards, bin) {
+  function render(list, cards, bin, deferred, later) {
     dom.clear(list);
+    if (window.FOMS_DS_INBOX_GROUP) cards = window.FOMS_DS_INBOX_GROUP.place(list, later, cards, deferred);  // 묶음 카드는 표 위
     if (!cards || !cards.length) return;
     var shape = SHAPES[bin] || SHAPES.mark;
     var ready = cards.filter(function (card) { return usable(card.main); }).length;

@@ -97,6 +97,9 @@ class AutoLearn:
     바뀌었는지는 살펴보기 목록(:mod:`.learned`)이 제안 줄로 보여 준다."""
 
     on_behalf: int
+    #: 제안함 가르기가 '저절로'로 가른 연결 더하기(:mod:`.auto_lane`) — 만든 이가 학습 에이전트가 아니어도 받는다(연결 더하기만 ·
+    #: 합치기 · 묶음 · 다시 보기 카드는 안 받는다). 나머지 막기(종류 · 끝 유형 · 보기 범위)는 그대로다.
+    lane: bool = False
 
 
 @dataclass(frozen=True)
@@ -299,7 +302,8 @@ def _apply_link(session: Any, change: BrainChange, actor: Any, *, now: datetime.
     ends = [source.visibility, _link_end_visibility(session, change.link_to)]
     if auto is not None and any(v not in (None, SCOPE_ALL) for v in ends):
         raise BrainPermissionError("바로 반영은 모두가 보는 지식끼리만 잇는다")
-    if auto is not None and {source.item_type, to_type} & AUTO_LINK_HELD_ENDS:
+    held_ends = AUTO_LINK_HELD_ENDS | {"price_rule"} if auto is not None and auto.lane else AUTO_LINK_HELD_ENDS  # 자동 길은 가격 규칙도 막는다(이중)
+    if auto is not None and {source.item_type, to_type} & held_ends:
         raise BrainPermissionError("바로 반영은 사장님 결정 · 기준 답에 잇지 않는다 — 사람이 잇는다")
     actor_id = auto.on_behalf if auto is not None else check_permission(
         actor, op=change.op, layer=source.layer, types=[source.item_type, to_type], visibilities=ends)
@@ -422,7 +426,10 @@ def apply_change(session: Any, change_id: int, *, actor: Any, now: Optional[date
     change = _open_change(session, change_id)
     if as_import and change.proposed_by != IMPORT_PROPOSER.name:
         raise BrainTargetError("옮기기 반영은 옮기기 제안만 받는다")
-    if auto is not None and (as_import or change.proposed_by not in AUTO_PROPOSERS or change.op not in AUTO_OPS):
+    if auto is not None and auto.lane and (change.op != OP_LINK_ADD or change.action in OWNER_CARD_ACTIONS):
+        raise BrainPermissionError("가르기 저절로 넣기는 보통 연결 더하기만 받는다")
+    if auto is not None and (as_import or change.op not in AUTO_OPS
+                             or (change.proposed_by not in AUTO_PROPOSERS and not auto.lane)):
         raise BrainPermissionError("바로 반영은 학습 에이전트의 새로 만들기 · 고치기 · 링크 더하기만 받는다")
     run = _apply_object if change.op in OBJECT_OPS else _apply_link
     if change.action == MERGE_ACTION:  # 합치기 카드 — 은퇴 · 연결 옮기기 · 남길 지식 고침을 아래 저장점 하나에서
@@ -440,6 +447,7 @@ def apply_change(session: Any, change_id: int, *, actor: Any, now: Optional[date
     _flag_siblings(session, change, now)
     _audit(session, actor_id, change, "APPLY", {"version": version, "release": release_no,
                                                 "action": change.decided_action, **({"docs": docs} if docs else {}),
+                                                **({"lane": 1} if auto is not None and auto.lane else {}),
                                                 **closed, **dict(detail or {})}, now)
     session.flush()
     return ApplyResult(change.id, change.op, change.item_key, version, release_no)

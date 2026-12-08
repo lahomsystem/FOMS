@@ -27,7 +27,7 @@ from foms.persistence.brain.models import BrainChange, BrainLink, BrainObject
 from foms.services.brain.card_evidence import _names
 from foms.services.brain.card_rank import rank, risk
 from foms.services.brain.constants import (
-    BRAND_COMMON, CHANGE_APPLIED, CHANGE_EXPIRED, CHANGE_OPEN, GRADE_B, OP_LINK_ADD, OP_LINK_REMOVE, RECHECK_ACTION,
+    AUTO_RECHECK_TAG, BRAND_COMMON, CHANGE_APPLIED, CHANGE_EXPIRED, CHANGE_OPEN, GRADE_B, OP_LINK_ADD, OP_LINK_REMOVE, RECHECK_ACTION,
     RECHECK_PER_DAY, STATUS_ACTIVE,
 )
 from foms.services.brain.inbox_bins import BIN_RULES, card_bin, change_ends
@@ -37,8 +37,8 @@ from foms.services.brain.reject_notes import decision_of
 from foms.services.brain.store import LINK_FIELDS, is_current, kst_day, values_of
 from models import SecurityLog
 
-__all__ = ["KINDS", "PROPOSER", "RECHECK_DAY", "SAMPLE_SIZE", "candidates", "pair_group", "report", "run_recheck",
-           "sample", "wilson_low", "withdraw"]
+__all__ = ["KINDS", "PROPOSER", "RECHECK_DAY", "SAMPLE_SIZE", "candidates", "is_auto_card", "pair_group", "report",
+           "run_recheck", "sample", "wilson_low", "withdraw"]
 
 RECHECK_DAY = datetime.date(2026, 11, 13)
 KINDS: tuple[str, ...] = ("applies_to", "at_step")
@@ -158,10 +158,16 @@ def sample(cands: Sequence[Candidate], *, size: int = SAMPLE_SIZE, named: int = 
     return out
 
 
+def is_auto_card(evidence: Any) -> bool:
+    """'저절로 넣은 연결 한 주 다시 확인' 카드인가(:mod:`.auto_recheck` — 11-13 표본 재는 값에는 안 섞는다)."""
+    return AUTO_RECHECK_TAG in (evidence or [])
+
+
 def _wrong_groups(session: Any) -> set[str]:
     """틀림(빼기 · 옮기기)이 :data:`WIDEN_AFTER` 넘은 짝 묶음."""
-    cards = session.execute(select(BrainChange.link_kind, BrainChange.item_type, BrainChange.link_to).where(
-        BrainChange.action == RECHECK_ACTION, BrainChange.status == CHANGE_APPLIED)).all()
+    cards = [(k, t, e) for k, t, e, ev in session.execute(select(
+        BrainChange.link_kind, BrainChange.item_type, BrainChange.link_to, BrainChange.evidence).where(
+        BrainChange.action == RECHECK_ACTION, BrainChange.status == CHANGE_APPLIED)).all() if not is_auto_card(ev)]
     ends = dict(session.execute(select(BrainObject.item_key, BrainObject.item_type).where(
         is_current(BrainObject), BrainObject.item_key.in_(sorted({c.link_to for c in cards})))).all()) if cards else {}
     counts: dict[str, int] = {}
@@ -178,8 +184,11 @@ def posted_today(session: Any, now: datetime.datetime) -> int:
         BrainChange.action == RECHECK_ACTION, BrainChange.created_at >= start)).scalar() or 0)
 
 
-def _file(session: Any, cand: Candidate, now: datetime.datetime) -> bool:
-    """카드 한 장(빼기 제안) — 연결이 사라졌거나 같은 연결 빼기 제안이 열려 있으면 만들지 않는다."""
+def _file(session: Any, cand: Candidate, now: datetime.datetime, *, reason: str = REASON,
+          tag: Optional[str] = None) -> bool:
+    """카드 한 장(빼기 제안) — 연결이 사라졌거나 같은 연결 빼기 제안이 열려 있으면 만들지 않는다.
+
+    ``reason`` · ``tag`` 는 저절로 넣은 연결 다시 확인(:mod:`.auto_recheck`)이 자기 까닭 글 · 표시를 넣는 자리."""
     link = session.scalars(select(BrainLink).where(is_current(BrainLink), BrainLink.kind == cand.kind,
                                                    BrainLink.from_key == cand.from_key, BrainLink.to_key == cand.to_key)).first()
     start = session.scalars(select(BrainObject).where(is_current(BrainObject), BrainObject.item_key == cand.from_key)).first()
@@ -191,7 +200,7 @@ def _file(session: Any, cand: Candidate, now: datetime.datetime) -> bool:
     _insert(session, now=now, op=OP_LINK_REMOVE, item_key=cand.from_key, link_kind=cand.kind, link_from=cand.from_key,
             link_to=cand.to_key, brand=start.brand, layer=start.layer, item_type=start.item_type, base_version=link.version,
             fields={n: {"before": v, "after": None} for n, v in values_of(link, LINK_FIELDS).items() if v is not None},
-            reason=REASON, evidence=[f"{REF}{cand.change_id}"], gates={"form": "pass", **_NOT_RUN}, grade=GRADE_B,
+            reason=reason, evidence=[f"{REF}{cand.change_id}", *([tag] if tag else [])], gates={"form": "pass", **_NOT_RUN}, grade=GRADE_B,
             proposed_by=PROPOSER, action=RECHECK_ACTION, allow_rejected=True)
     return True
 
@@ -249,8 +258,9 @@ def wilson_low(good: int, total: int, z: float = 1.96) -> Optional[float]:
 
 def report(session: Any) -> dict[str, Any]:
     """다시 보기 카드 결과 — 맞음 · 틀림(빼기) · 옮김 · 열림 · 거둠 수와 윌슨 아래 끝."""
-    rows = session.execute(select(BrainChange.status, BrainChange.decided_action, BrainChange.gates).where(
-        BrainChange.action == RECHECK_ACTION)).all()
+    rows = [(s, a, g) for s, a, g, ev in session.execute(select(
+        BrainChange.status, BrainChange.decided_action, BrainChange.gates, BrainChange.evidence).where(
+        BrainChange.action == RECHECK_ACTION)).all() if not is_auto_card(ev)]
     keep = sum(1 for status, action, _g in rows if action == "recheck_keep")
     moved = sum(1 for status, _a, g in rows if status == CHANGE_APPLIED and decision_of(g).get("pick") == "other")
     dropped = sum(1 for status, _a, _g in rows if status == CHANGE_APPLIED) - moved

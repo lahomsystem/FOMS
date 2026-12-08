@@ -239,6 +239,11 @@ UNCAPPED_AI_ACTIONS: tuple[str, ...] = ("photo_relearn", "propose_merge", "link_
 MERGE_ACTION = "propose_merge"
 #: 11-13 연결 다시 보기 카드(설계 글 2026-11-29 카드 다듬기 3단계 — 연결 빼기 제안 하나 · ⑥ · 주 상한 밖) · 사장님만 정하는 카드.
 RECHECK_ACTION = "link_recheck"
+#: 저절로 넣은 제안 줄 ``gates`` 의 칸 이름 — "왜 바로 넣었나" 한 줄(:mod:`.auto_lane`).
+AUTO_WHY = "auto_why"
+#: 저절로 넣은 연결을 한 주에 다섯 장씩 다시 묻는 카드의 표시(근거 칸에 남긴다 — :mod:`.auto_recheck`) · 그 카드의 '승인의 뜻' 한 줄.
+AUTO_RECHECK_TAG = "auto_lane"
+AUTO_RECHECK_MEANING = "AI가 사람 확인 없이 바로 넣은 연결입니다. 맞는 연결인지 확인해 주세요."
 #: 묶음 카드(설계 글 2026-11-29-brain-cq-ruler 3단계 — 새 항목 하나 + 그 항목에 닿는 연결 여럿, 한 저장점). 묶음(위 항목 — 옵션 갈래
 #: ``group``) · 정한 결정 기록(사장님 결정). 동작은 ``create`` 그대로 · 이 액션 이름으로 가른다(마이그레이션 없음).
 GROUP_ACTION, DECISION_ACTION = "propose_group", "propose_decision"

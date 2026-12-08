@@ -30,8 +30,8 @@ from sqlalchemy import select
 
 from foms.persistence.brain.models import BrainChange, BrainLink, BrainObject
 from foms.services.brain.constants import (
-    BRAND_COMMON, CHANGE_OPEN, CQ_PROPOSER, IDENTITY_TYPES, LINK_OPS, OP_LINK_ADD, RECHECK_ACTION, STATUS_ACTIVE,
-    link_allowed,
+    AUTO_RECHECK_MEANING, AUTO_RECHECK_TAG, BRAND_COMMON, CHANGE_OPEN, CQ_PROPOSER, IDENTITY_TYPES, LINK_OPS, OP_LINK_ADD,
+    RECHECK_ACTION, STATUS_ACTIVE, link_allowed,
 )
 from foms.services.brain.gates import FAIL, text_gates
 from foms.services.brain.inbox_bins import BIN_RULES, card_bin, change_ends
@@ -293,12 +293,15 @@ def card_bits(session: Any, viewer: Any, rows: Sequence[tuple[Any, Any]], now: d
         glance = _glance(cur, ends.get(change.link_to)) if change.op in LINK_OPS else None
         if glance:
             bits["glance"] = glance
+        if proof and proof["from"] == "none":  # 화면에선 나란히 보기가 대신해 지워도, 가르기(:mod:`.sure`)는 '이름 없음'을 안다
+            bits["no_name"] = True
         if proof and not (proof["from"] == "none" and glance and glance["from"] and glance["to"]):  # 나란히 보기가 대신한다
             bits["proof"] = proof
         if (change, cur) in picks:
             bits["choices"] = _choices(change, cur, named, taken, items.get(change.id, []))
         if change.id in days:
-            bits.update(recheck={"approved_on": days[change.id].isoformat()}, meaning=recheck_meaning(days[change.id]))
+            meaning = AUTO_RECHECK_MEANING if AUTO_RECHECK_TAG in (change.evidence or []) else recheck_meaning(days[change.id])
+            bits.update(recheck={"approved_on": days[change.id].isoformat()}, meaning=meaning)
         if bits:
             out.view[change.id] = bits
     return out

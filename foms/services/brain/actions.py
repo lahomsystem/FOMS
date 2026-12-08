@@ -30,8 +30,8 @@ from foms.services.brain.errors import BrainShapeError
 
 #: 매개변수 꼴 — ``body`` 는 지식 글 길이까지의 글(③ 답의 사장님 글), ``flag`` 는 참 · 거짓, ``line`` 은 사람이 적은 한 줄
 #: (거절 까닭 · '둘 다' 조건 — 빈 글도 받고 2 ~ 80자 · 관문은 서비스가 본다, :func:`.reject_notes.clean_line`).
-KINDS: tuple[str, ...] = ("key", "int", "int_or_null", "text", "choice", "fields", "confirm", "ids", "ms", "body", "flag",
-                          "line")
+KINDS: tuple[str, ...] = ("key", "int", "int_or_null", "text", "choice", "fields", "confirm", "ids", "id_list", "ms", "body",
+                          "flag", "line")
 _LINE_MAX = 200
 
 
@@ -72,6 +72,7 @@ FAILURES: dict[str, str] = {
     "BRAIN_REJECTED_BEFORE": "같은 내용의 제안이 이미 거절되었습니다. 다시 등록할 수 없습니다.",
     "BRAIN_OPEN_PROPOSAL": "이 지식에 승인 대기 중인 제안이 있습니다. 승인 대기에서 그 제안을 먼저 처리해 주세요.",
     "BRAIN_ROLLBACK_BLOCKED": "이후 반영에서 같은 지식이 다시 수정되어 이 반영 전체를 되돌릴 수 없습니다. 지식마다 하나씩 되돌려 주세요.",
+    "BRAIN_GROUP": "묶음이 바뀌었습니다. 화면을 새로고침한 뒤 다시 확인해 주세요.",
     "BRAIN_SHAPE": "입력한 값이 올바르지 않습니다. 입력란을 확인해 주세요.",
     "BRAIN_TARGET": "지금 상태에서는 처리할 수 없습니다. 이미 처리되었거나 바뀐 내용이 없습니다. 화면을 새로고침해 주세요.",
     "BRAIN_GATE": "내용 검사를 통과하지 못했습니다. 개인정보, 한자, 출처 없는 숫자가 들어 있는지 확인해 주세요.",
@@ -146,6 +147,13 @@ ACTIONS: dict[str, ActionType] = {a.name: a for a in (
     ActionType("unsure", "모르겠음", "카드를 닫지 않고 맨 뒤로 미뤄 둡니다. 창을 닫아도 '모르겠다고 한 것'으로 남습니다.", "decide",
                "brain_review_api.brain_unsure", (_CHANGE, _MS), _DECIDE, ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET"),
                "맨 뒤로 미뤄 두었습니다.", ui=False),
+    # 묶음 결정 — 같은 물음의 카드 묶음을 한 번에 승인하고 틀린 줄만 거절한다(설계 글 2026-12-08 일 3 — :mod:`.group_decide`). ui=False.
+    ActionType("group_decide", "묶음 결정", "같은 물음으로 묶인 카드를 한 번에 맞다고 승인하고, 틀리다고 표시한 줄만 거절합니다. 줄마다 따로 저장해 "
+               "한 줄이 막혀도 나머지는 그대로 갑니다.", "decide", "brain_review_api.brain_group",
+               (Param("ids", "ids", "묶음의 제안 번호들"), Param("wrong", "id_list", "틀리다고 표시한 제안 번호들", required=False),
+                Param("seen_ms", "ms", "묶음을 보는 데 걸린 밀리초", required=False)),
+               (*_DECIDE, "보낸 카드가 서버가 다시 센 묶음 한 개 안에 있음"),
+               ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_GROUP"), "처리했습니다.", ui=False),
     ActionType("reopen", "방금 처리한 항목 되돌리기",
                "방금 내가 거절한 제안을 다시 엽니다. 질문 답으로 반영한 지식 수정은 이전 내용으로 되돌리고, 연결 대상을 고르며 추가한 "
                "연결은 해제합니다.", "decide", "brain_review_api.brain_reopen",
@@ -282,6 +290,7 @@ def _ok(param: Param, value: Any) -> bool:
         "fields": _fields_ok,
         "confirm": lambda v: isinstance(v, dict) and isinstance(v.get("field"), str) and isinstance(v.get("value"), str),
         "ids": lambda v: isinstance(v, list) and 0 < len(v) <= BULK_MAX and all(_int(i) for i in v),
+        "id_list": lambda v: isinstance(v, list) and len(v) <= BULK_MAX and all(_int(i) for i in v),
         "ms": lambda v: _int(v) and 0 <= v <= 86_400_000,
         "body": lambda v: isinstance(v, str) and bool(v.strip()) and len(v) <= MAX_TEXT,
         "flag": lambda v: isinstance(v, bool),
@@ -344,6 +353,7 @@ _JSON_TYPES = {"key": {"type": "string"}, "int": {"type": "integer"}, "int_or_nu
                "text": {"type": "string", "maxLength": MAX_REASON}, "fields": {"type": "object"},
                "confirm": {"type": "object", "properties": {"field": {"type": "string"}, "value": {"type": "string"}}},
                "ids": {"type": "array", "items": {"type": "integer"}, "maxItems": BULK_MAX},
+               "id_list": {"type": "array", "items": {"type": "integer"}, "maxItems": BULK_MAX},
                "ms": {"type": "integer", "minimum": 0}, "body": {"type": "string", "maxLength": MAX_TEXT},
                "flag": {"type": "boolean"}, "line": {"type": "string", "maxLength": _LINE_MAX}}
 

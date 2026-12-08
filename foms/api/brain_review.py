@@ -6,7 +6,7 @@
 - ``POST /proposals`` ``{"action": "propose_edit" | "propose_retire" | "propose_delete" | "item_rollback", …}`` 사람 제안
   (그 항목을 볼 수 있는 사람 누구나).
 - ``POST /proposals/<id>/apply`` 넣기(``apply``) · 고쳐 넣기(``edit_apply`` — 본문에 ``edits`` 가 있을 때) ·
-  ``POST /proposals/<id>/reject`` 거절 · ``POST /proposals/<id>/unsure`` 모르겠음(열어 둔 채 맨 뒤로) · ``POST /proposals/bulk-apply`` 등급 A 모두 넣기 ·
+  ``POST /proposals/<id>/reject`` 거절 · ``POST /proposals/<id>/unsure`` 모르겠음(열어 둔 채 맨 뒤로) · ``POST /proposals/group`` 묶음 결정(한 번에 승인 · 틀린 줄만 거절) · ``POST /proposals/bulk-apply`` 등급 A 모두 넣기 ·
   ``POST /proposals/<id>/reopen`` 방금 정한 것 되돌리기(내가 하루 안에 거절한 제안을 다시 연다 — 본문 ``undo_edit`` 는 그 답으로
   넣은 지식 고침 번호, 사장님 2026-11-20).
 - ``POST /recheck/confirm`` 아직 맞음 · ``POST /releases/<번호>/rollback`` 판 되돌리기(ADMIN 만).
@@ -40,8 +40,8 @@ from foms.services.brain import actions
 from foms.services.brain.access import screen_viewer
 from foms.services.brain.action_runner import perform
 from foms.services.brain.errors import (
-    BrainConfirmError, BrainConflictError, BrainDocSyncError, BrainError, BrainPermissionError, BrainRejectedError,
-    BrainRollbackBlockedError, BrainShapeError,
+    BrainConfirmError, BrainConflictError, BrainDocSyncError, BrainError, BrainGroupError, BrainPermissionError,
+    BrainRejectedError, BrainRollbackBlockedError, BrainShapeError,
 )
 from foms.services.brain.inbox import inbox, inbox_counts
 from foms.services.brain.learned import learned_list
@@ -101,6 +101,8 @@ def _error_reply(exc: BrainError) -> tuple[Any, int]:
         data["brand"], data["reason"] = exc.brand, exc.reason
     elif isinstance(exc, BrainShapeError):
         data["problems"], status = list(exc.problems), 400
+    elif isinstance(exc, BrainGroupError):
+        status = 422
     return _reply(status, data, actions.message(data["code"]))
 
 
@@ -217,6 +219,12 @@ def brain_unsure(change_id: int) -> tuple[Any, int]:
 def brain_reopen(change_id: int) -> tuple[Any, int]:
     """방금 정한 것 되돌리기(내가 거절한 제안을 다시 연다 · 같이 넣은 지식 고침은 앞 글로)."""
     return _act(lambda: "reopen", {**_body(), "change_id": change_id}, routed("brain_review_api.brain_reopen"))
+
+
+@brain_review_api_bp.route("/proposals/group", methods=["POST"])
+def brain_group() -> tuple[Any, int]:
+    """묶음 결정 — 서버가 다시 센 묶음 안의 카드를 한 번에 승인하고 틀린 줄만 거절(권한은 한 장씩 승인과 같다)."""
+    return _act(lambda: "group_decide", _body(), routed("brain_review_api.brain_group"))
 
 
 @brain_review_api_bp.route("/proposals/bulk-apply", methods=["POST"])
