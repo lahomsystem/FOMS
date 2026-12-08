@@ -97,3 +97,13 @@ def test_judge_version_is_the_constant(world):  # noqa: F811
     _world()
     _run()
     assert ev._results()[0]["judge"] == evals.JUDGE_VERSION
+
+
+def test_stored_outcome_is_a_database_only_batch_result_for_the_quote_drawing_hook(world):  # noqa: F811
+    from foms.services.cs_agent.photo_step import stored_outcome
+
+    image_switch("draft")
+    main = _world()
+    got = stored_outcome(db_session, main)
+    assert got is not None and got.reused is True and got.images == 1 and got.usage is None  # 모델 0번 · 읽어 둔 줄 그대로
+    assert stored_outcome(db_session, main + 1000) is None  # 읽어 둔 줄이 없으면 결과 없음

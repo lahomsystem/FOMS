@@ -52,3 +52,65 @@ def test_eval_draft_unchanged_when_quote_step_is_off_or_not_a_quote(monkeypatch)
     request, allowed = _request(), {}
     assert evals_quote.with_quote("s", "api", None, request, datetime.datetime(2026, 12, 8), allowed, 1) is request
     assert allowed == {} and dataclasses.is_dataclass(request)
+
+
+def _talk(*pairs: tuple[str, str]) -> prompt.DraftRequest:
+    return dataclasses.replace(_request(), messages=list(pairs))
+
+
+def test_eval_decides_quote_inquiry_from_the_last_customer_turn_only(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(evals_quote, "prepare", lambda **kwargs: seen.update(kwargs))
+    now = datetime.datetime(2026, 12, 8, 10, 0)
+    talk = _talk((prompt.ROLE_USER, "안방 가로 2400 견적 부탁드려요"), (prompt.ROLE_MANAGER, "확인해 보겠습니다"),
+                 (prompt.ROLE_USER, "그럼 배송은 언제쯤 되나요"))
+    evals_quote.with_quote("s", "api", None, talk, now, {}, 1)
+    assert seen["texts"] == ["그럼 배송은 언제쯤 되나요"]  # 앞 차례의 크기 말은 견적 문의 판정에 쓰지 않는다
+    talk = _talk((prompt.ROLE_USER, "안방이에요"), (prompt.ROLE_MANAGER, "네"), (prompt.ROLE_USER, "가로 2400"),
+                 (prompt.ROLE_USER, "견적 부탁드려요"))
+    evals_quote.with_quote("s", "api", None, talk, now, {}, 1)
+    assert seen["texts"] == ["가로 2400", "견적 부탁드려요"]  # 마지막 차례는 이어진 손님 글 전부
+
+
+def test_eval_with_dimensions_only_in_earlier_turns_adds_no_calculator_line_and_calls_no_model():
+    calls = []
+
+    class Api:  # 뽑기 두뇌가 불리면 안 된다 — 불리면 기록하고 터뜨린다
+        def __getattr__(self, name):
+            calls.append(name)
+            raise AssertionError("뽑기 두뇌를 불렀다")
+
+    talk = _talk((prompt.ROLE_USER, "안방 가로 2400 견적 부탁드려요"), (prompt.ROLE_MANAGER, "확인해 보겠습니다"),
+                 (prompt.ROLE_USER, "그럼 배송은 언제쯤 되나요"))
+    out = evals_quote.with_quote("s", Api(), None, talk, datetime.datetime(2026, 12, 8, 10, 0), {}, 1)
+    assert out is talk and calls == [] and not out.calculator_lines
+
+
+def test_eval_passes_the_stored_drawing_hook_like_production(monkeypatch):
+    seen, made = {}, []
+    hook = object()
+    monkeypatch.setattr(evals_quote, "prepare", lambda **kwargs: seen.update(kwargs))
+    monkeypatch.setattr(evals_quote, "stored_hook", lambda *args: made.append(args) or hook)
+    evals_quote.with_quote("세션", "api", None, _request(), datetime.datetime(2026, 12, 8, 10, 0), {}, 7)
+    assert seen["drawing"] is hook and made == [("세션", 7, "c1")]
+
+
+def test_stored_drawing_hook_reads_only_stored_rows_and_never_calls_the_model(monkeypatch):
+    from foms.services.cs_agent import image_step
+    from foms.services.cs_agent.image_read import BatchOutcome
+    from foms.services.cs_agent.image_settings import MODE_DRAFT, MODE_FIELD, MODE_OFF
+    from foms.services.cs_agent.quote_brain import QuoteAsk
+
+    def forbidden(*_a, **_kw):
+        raise AssertionError("그림 읽기 모델 · 파일 받기를 불렀다")
+
+    cfg = {MODE_FIELD: MODE_OFF}
+    monkeypatch.setattr(image_step, "read_settings", lambda *_a, **_kw: cfg)
+    monkeypatch.setattr(image_step, "turn_read", forbidden)
+    monkeypatch.setattr(image_step, "stored_outcome", lambda session, turn_id, chat_id: BatchOutcome(codes=("no_file",)))
+    quote = QuoteAsk(quote_request=True, brand="LAHOM", spaces=())
+    run = image_step.stored_hook("s", 7, "c1")
+    assert run(quote) == image_step.DrawingUse()  # 끔이면 빈 쓰임(운영 turn_hook 과 같다)
+    cfg[MODE_FIELD] = MODE_DRAFT
+    use = run(quote)
+    assert use.usage is None and use.ask is None and "읽지 못함" in use.note  # 읽어 둔 결과가 없으면 참고 줄만
