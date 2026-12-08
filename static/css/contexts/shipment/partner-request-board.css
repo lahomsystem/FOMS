@@ -36,8 +36,6 @@
 .prb-chip.is-saving { opacity: .5; pointer-events: none; }
 /* 2공장 꼬리표 칩(모양은 foms-factory-chip.css) — 이름 뒤 한 칸 띄움만. 글자 크기는 두지 않는다. */
 .prb-chip .foms-fac { margin-left: 4px; }
-.prb-later { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; padding: 4px 10px 10px; font-size: 0.875rem; }
-.prb-later .prb-chip { display: inline-block; }
 
 /* 기록 — 평소 마지막 1줄, [N건 보기]로 펼침 */
 .prb-log { border-top: 1px solid var(--erp-border-light); padding: 5px 10px; font-size: 0.875rem; }
@@ -178,9 +176,7 @@
   }
   body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-chip__paren { display: none; }
 
-  /* 판 밖 · 날짜 없음 줄 · 최근 정한 기록 — PC 와 같은 순서, 누름 칸 44px */
-  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-later { gap: 8px 12px; padding: 0 16px 8px; font-size: calc(14px * var(--foms-fs, 1)); }
-  body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-later .prb-chip { display: inline-flex; flex-direction: row; align-items: center; gap: 10px; min-height: 44px; }
+  /* 최근 정한 기록 — 누름 칸 44px (판 밖 · 날짜 없음 줄은 12-08 사장님 지시로 뺌) */
   body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-log { padding: 0 6px 0 16px; font-size: calc(14px * var(--foms-fs, 1)); }
   body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-log__row { align-items: center; min-height: 44px; }
   body.erp-mobile-v2-layout .erp-dashboard-shipment .prb-textbtn { min-height: 44px; padding: 0 10px; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; }
