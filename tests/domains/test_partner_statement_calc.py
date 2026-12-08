@@ -10,7 +10,8 @@ import copy
 
 import pytest
 
-from foms.services.partners.statement_calc import calc_item, parse_mm, summarize
+from foms.services.partners.statement_edits import _carry_edits, _set_price
+from foms.services.partners.statement_calc import apply_width_minus, calc_item, line_width, parse_mm, summarize, width_qty
 
 
 def _item(key, name, price, **meta):
@@ -164,3 +165,99 @@ def test_supply_and_vat_add_up_to_total(total, supply, vat):
     summary = summarize([group])
     assert (summary["total"], summary["supply"], summary["vat"]) == (total, supply, vat)
     assert summary["supply"] + summary["vat"] == summary["total"]
+
+
+# ── 가로에서 폭 빼기(설계서 docs/specs/2026-12-08-partner-statement-width-adjust_SPEC.md §3.1 · §3.2) ──────────
+def test_width_qty_minus_text_and_rounding_edge():
+    qty, basis = width_qty(300, 1, 3420, 680, "스타일러 5벌")
+    assert (str(qty), basis) == ("9.1", "가로 3,420 − 680(스타일러 5벌) = 2,740 ÷ 300 = 9.13 → 9.1")
+    assert width_qty(300, 1, 3420, 680)[1] == "가로 3,420 − 680 = 2,740 ÷ 300 = 9.13 → 9.1"  # 이유가 없으면 괄호도 없다
+    assert width_qty(300, 1, 3420)[1] == "가로 3,420 ÷ 300 = 11.40 → 11.4"  # 빼지 않으면 예전 글 그대로
+    assert str(width_qty(300, 1, 4000, 295)[0]) == "12.4"  # 계산 가로 3,705 → 12.35 → 12.4(0.5 는 위로)
+
+
+def test_base_lines_carry_width_and_row_and_spec_is_untouched():
+    group = _calc(spec_rows=[{"width": "3420", "depth": "640", "height": "2405"}, {"width": "1800"}])
+    assert [(l["spec"], l["width"], l["row"]) for l in group["lines"]] == [("3420*640*2405", 3420, 0), ("1800", 1800, 1)]
+    assert group["lines"][0]["basis"] == "가로 3,420 ÷ 300 = 11.40 → 11.4"  # 빼지 않은 줄의 글은 그대로
+    meter = _calc(width="2450", base_key="r2")["lines"][0]
+    assert (meter["width"], meter["row"], line_width(meter)) == (2450, 0, None)  # m 줄은 가로 고치기 대상이 아니다
+
+
+def test_line_width_new_field_old_basis_and_non_ja_lines():
+    line = _calc(width="3420")["lines"][0]
+    assert line_width(line) == 3420
+    old = {k: v for k, v in line.items() if k not in ("width", "row")}
+    assert line_width(old) == 3420  # 옛 줄은 근거 글 맨 앞 "가로 3,420 ÷ 300" 에서 읽는다
+    assert line_width({**old, "basis": "고른 옵션"}) is None
+    band = _calc(width="601", base_key="r3")["lines"][0]
+    assert line_width(band) is None and line_width(_calc(customs=[{"text": "선반"}])["lines"][-1]) is None
+    assert line_width(_calc(lines=[{"key": "r12", "qty": 1}])["lines"][1]) is None
+
+
+def test_apply_width_minus_edited_price_zero_restores_and_band_is_control():
+    line = _calc(width="3420")["lines"][0]
+    before = copy.deepcopy(line)
+    apply_width_minus(line, 680, "  스타일러   5벌 ", {"ja_decimals": 1})
+    assert (line["qty"], line["amount"], line["width_minus"], line["width_reason"]) == ("9.1", 910000, 680, "스타일러 5벌")
+    assert line["spec"] == before["spec"] and line["source"] == "auto"
+    line.update(unit_price=90000, source="edited")  # 단가까지 고친 줄 — 금액 = 새 자수 × 고친 단가
+    apply_width_minus(line, 680, "스타일러 5벌")
+    assert (line["amount"], line["source"]) == (819000, "edited")
+    apply_width_minus(line, 0, "무시됨")
+    assert (line["qty"], line["basis"], "width_minus" in line, "width_reason" in line) == ("11.4", before["basis"], False, False)
+    assert line["amount"] == 1026000
+    with pytest.raises(ValueError):
+        apply_width_minus(line, 3420, "")  # 도면 가로 이상
+    with pytest.raises(ValueError):
+        apply_width_minus(_calc(width="601", base_key="r3")["lines"][0], 100, "")  # 크기 구간 줄은 그대로(대조군)
+
+
+def test_apply_width_minus_uses_rules_decimals_and_reason_limit():
+    line = _calc(width="3420")["lines"][0]
+    apply_width_minus(line, 680, "가" * 60, {"ja_decimals": 2})
+    assert line["qty"] == "9.13" and len(line["width_reason"]) == 40
+
+
+def _carried(old_rows, new_rows, old_edit):
+    old = _calc(spec_rows=old_rows)
+    old["item_uid"] = "u1"
+    old_edit(old["lines"])
+    fresh = _calc(spec_rows=new_rows)
+    fresh["item_uid"] = "u1"
+    lost = _carry_edits([fresh], [old])
+    return [(l["spec"], l.get("width_minus"), l["qty"], l["unit_price"], l["source"]) for l in fresh["lines"]], lost
+
+
+def test_recalc_pairs_original_line_first_when_spec_rows_are_inserted_or_reordered():
+    def edit(lines):
+        apply_width_minus(lines[0], 680, "스타일러 5벌")
+        _set_price(lines[0], 90000, "협의")  # 가로도 단가도 고친 줄 — 둘이 같은 줄로 가야 한다
+    old_rows = [{"width": "3420"}, {"width": "1800"}]
+    inserted, lost = _carried(old_rows, [{"width": "2000"}, {"width": "3420"}, {"width": "1800"}], edit)
+    assert inserted == [("2000", None, "6.7", 100000, "auto"), ("3420", 680, "9.1", 90000, "edited"),
+                        ("1800", None, "6.0", 100000, "auto")] and lost == []
+    swapped, lost = _carried(old_rows, [{"width": "1800"}, {"width": "3420"}], edit)
+    assert swapped == [("1800", None, "6.0", 100000, "auto"), ("3420", 680, "9.1", 90000, "edited")] and lost == []
+
+
+def test_recalc_loose_pair_only_for_leftover_lines_and_says_it_moved():
+    def edit(lines):
+        apply_width_minus(lines[0], 680, "스타일러")
+    # 가로만 바뀐 줄(남은 줄 하나뿐) → 옮겨 붙이고 알린다
+    moved, lost = _carried([{"width": "3420"}, {"width": "1800"}], [{"width": "3500"}, {"width": "1800"}], edit)
+    assert moved[0][:3] == ("3500", 680, "9.4") and moved[1][1] is None
+    assert lost == ["슬라이딩 3420: 가로 −680(스타일러) 그대로 3500 줄에 옮겨 붙였습니다"]
+    # 원래 있던 줄(1800)은 느슨한 짝 후보가 아니다 — 3420 줄이 없어지면 뺀 폭은 풀리고, 1800 줄에 붙지 않는다(대조군)
+    gone, lost = _carried([{"width": "3420"}, {"width": "1800"}], [{"width": "1800"}], edit)
+    assert gone[0][:3] == ("1800", None, "6.0") and lost == ["슬라이딩 3420: 가로 −680(스타일러)"]
+
+
+def test_recalc_lists_only_edited_lines_when_same_spec_lines_are_unmatched():
+    def edit(lines):
+        _set_price(lines[1], 80000, "협의")  # 규격 글이 같은 두 줄 중 뒤 줄만 고쳤다
+    same = [{"width": "3420"}, {"width": "3420"}]
+    kept, lost = _carried(same, same, edit)
+    assert [k[3:] for k in kept] == [(100000, "auto"), (80000, "edited")] and lost == []  # 고친 줄 번호대로 붙는다
+    gone, lost = _carried(same, [{"width": "2000"}], edit)
+    assert lost == ["슬라이딩 3420: 고친 단가 80,000원"]  # 고치지 않은 앞 줄은 싣지 않는다

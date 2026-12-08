@@ -117,3 +117,20 @@ def test_final_drawings_show_as_thumbnails(app, priced):
     issued = cs.post(f"{API}/{data['id']}/issue", json={"version": data["version"]}).get_json()["data"]
     page = _partner(app, priced).get(f"/partner/statements/{issued['id']}").get_data(as_text=True)
     assert 'class="pp-sv__thumb"' in page and 'alt="1번 · final.png"' in page and "2번 · final.pdf" in page
+
+
+def test_printed_form_shows_width_minus_in_note_and_keeps_drawing_width(app, priced):
+    """가로를 뺀 줄 — 규격 칸은 도면 가로 그대로, 비고에 근거(자동 줄) · "가로 −680(이유)"(단가까지 고친 줄)."""
+    from tests.security.test_partner_statements import _wide
+
+    cs = _cs(app)
+    oid = _confirmed_order(app, priced, [_wide([3420, 3420], lines=[{"key": "r4", "qty": 1}])])
+    data = _draft(cs, oid)
+    edits = [{"ref": "1-1", "width_minus": 680, "width_reason": "스타일러 5벌"},
+             {"ref": "1-2", "width_minus": 680, "width_reason": "스타일러 5벌", "unit_price": 90000, "reason": "협의 단가"}]
+    saved = cs.post(f"{API}/{data['id']}/save", json={"version": data["version"], "edits": edits}).get_json()["data"]
+    issued = cs.post(f"{API}/{data['id']}/issue", json={"version": saved["version"]}).get_json()["data"]
+    page = _partner(app, priced).get(f"/partner/statements/{issued['id']}/print").get_data(as_text=True)
+    assert "3420*640*2405" in page and "가로 3,420 − 680(스타일러 5벌) = 2,740 ÷ 300 = 9.13 → 9.1" in page
+    assert "가로 −680(스타일러 5벌) · 협의 단가" in page
+    assert "<td>3420*640*2405</td>" in page and "3420*640*2405 (가로" not in page  # 규격 칸에 배지 없음

@@ -390,6 +390,7 @@ ACTION_LABELS: dict[str, str] = {
     "PARTNER_STATEMENT_ACKED": "협력사가 명세서 확인",
     "PARTNER_STATEMENT_QUESTION": "협력사 명세서 금액 문의",
     "PARTNER_STATEMENT_ANSWERED": "협력사 명세서 문의 답",
+    "PARTNER_WIDTH_PRESETS_SAVED": "협력사 명세서 빼는 폭 단추 저장",
     "PARTNER_PAYMENT_RECORDED": "협력사 입금 기록",
     "PARTNER_OPTIONS_FILLED": "협력사 주문 옵션 CS 채움",
     "PARTNER_OPTIONS_CORRECTED": "협력사 확정 옵션 고침",

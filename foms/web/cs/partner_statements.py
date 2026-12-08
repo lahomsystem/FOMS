@@ -4,6 +4,7 @@
 - ``GET /erp/partner-statements/<id>`` 명세서 한 장 고치기 · 발행(초안) / 보기 · 수정본 · 취소(발행본).
 - ``GET /erp/partner-statements/<id>/print`` 양식(공급받는자용 · 공급자용 2장) — 브라우저 인쇄 · PDF.
 - ``GET /erp/partner-statements/orders/<order_id>/options`` 단가표 전 주문 옵션 채우기(결정 12).
+- ``GET /erp/partner-statements/width-presets?org=<id>`` 빼는 폭 단추 관리(설계서 2026-12-08-partner-statement-width-adjust §6.2).
 
 GET 은 쓰기 정책 가드에 닿지 않아 핸들러가 :func:`can_manage_statements` 로 직접 본다(정산 화면과 같은 관례).
 값은 화면에서 ``/api/partner-statements`` 로 가져간다. 이 모듈은 읽기 전용이다.
@@ -17,7 +18,7 @@ from foms.services.common.erp_shell_http import apply_erp_shell_fragment_headers
 from foms.services.partners.statement_view import form_context
 from foms.services.partners.statements import can_manage_statements
 from foms.web.auth import login_required
-from models import Order, PartnerStatement
+from models import Order, PartnerOrg, PartnerStatement
 
 erp_partner_statements_page_bp = Blueprint("erp_partner_statements_page", __name__, url_prefix="/erp")
 
@@ -78,6 +79,20 @@ def erp_partner_option_fill(order_id: int):
     if order is None:
         abort(404)
     response = make_response(render_template("cs/partner_option_fill.html", order_id=order_id,
+                                             erp_sub_nav_active="partner_statements"))
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+@erp_partner_statements_page_bp.route("/partner-statements/width-presets")
+@login_required
+def erp_partner_width_presets():
+    """빼는 폭 단추 관리 — 협력사를 고르고 단추를 더하거나 지운다(값은 JS 가 API 로 읽고 쓴다)."""
+    _guard()
+    orgs = get_db().query(PartnerOrg.id, PartnerOrg.name).order_by(PartnerOrg.name).all()
+    wanted = request.args.get("org", type=int)
+    current = next((o.id for o in orgs if o.id == wanted), orgs[0].id if orgs else None)
+    response = make_response(render_template("cs/partner_width_presets.html", orgs=orgs, current_org=current,
                                              erp_sub_nav_active="partner_statements"))
     response.headers["Cache-Control"] = "private, no-store"
     return response

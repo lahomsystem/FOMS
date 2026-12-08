@@ -76,6 +76,63 @@ def _line(info: dict[str, Any], qty: Decimal, *, spec: str = "", basis: str = ""
             "unit_price": price, "amount": amount, "source": "auto", "basis": basis}
 
 
+_WIDTH_BASIS_RE = re.compile(r"^가로 ([\d,]+) ÷ 300 = ")
+_REASON_MAX = 40
+
+
+def width_qty(per: int, places: int, width: int, minus: int = 0, reason: str = "") -> tuple[Decimal, str]:
+    """도면 가로(mm)에서 ``minus`` 를 빼고 ``per`` 로 나눈 수량 → ``(수량, 근거 글)``. 자 · m 수량 식은 여기 한 곳뿐이다.
+
+    빼지 않으면 근거 글이 예전과 한 글자도 다르지 않다. 뺐으면 "가로 3,420 − 680(이유) = 2,740 ÷ 300 = 9.13 → 9.1".
+    """
+    exact = Decimal(width - minus) / Decimal(per)
+    qty = round_half_up(exact, places)
+    tail = f"{per:,} = {round_half_up(exact, places + 1)} → {qty}"
+    if not minus:
+        return qty, f"가로 {width:,} ÷ {tail}"
+    why = f"({reason})" if reason else ""
+    return qty, f"가로 {width:,} − {minus:,}{why} = {width - minus:,} ÷ {tail}"
+
+
+def line_width(line: dict[str, Any]) -> Optional[int]:
+    """자 단가 줄의 도면 가로(mm). 새 줄은 ``width`` 칸, 옛 줄은 근거 글 맨 앞 "가로 N ÷ 300"에서 읽는다. 자 줄이 아니면 None."""
+    if not isinstance(line, dict) or line.get("source") == "custom" or line.get("unit") != "자":
+        return None
+    raw = line.get("width")
+    if isinstance(raw, int) and not isinstance(raw, bool):
+        return raw if raw > 0 else None
+    match = _WIDTH_BASIS_RE.match(str(line.get("basis") or ""))
+    return int(match.group(1).replace(",", "")) if match else None
+
+
+def clean_width_reason(value: Any) -> str:
+    """가로를 뺀 이유 — 공백을 정리하고 40자까지."""
+    return re.sub(r"\s+", " ", str(value or "")).strip()[:_REASON_MAX]
+
+
+def apply_width_minus(line: dict[str, Any], minus: int, reason: Any, rules: Optional[dict[str, Any]] = None) -> None:
+    """자 단가 줄 하나에 뺀 폭을 적고 ``qty`` · ``basis`` · ``amount`` 를 다시 센다(in-place). 0 이면 처음 값으로 돌린다.
+
+    금액 = 새 자수 × 지금 단가(고친 단가 포함). 자 줄이 아니거나 뺀 폭이 도면 가로 이상이면 ``ValueError``.
+    """
+    width = line_width(line)
+    if width is None:
+        raise ValueError("가로를 고칠 수 없는 줄입니다")
+    if minus < 0 or minus >= width:
+        raise ValueError(f"뺀 폭이 도면 가로 {width:,} 보다 작아야 합니다")
+    places = int({**DEFAULT_RULES, **(rules or {})}.get("ja_decimals", 1))
+    reason = clean_width_reason(reason) if minus else ""
+    qty, basis = width_qty(300, places, width, minus, reason)
+    line.update(width=width, qty=format(qty, "f"), basis=basis)
+    if minus:
+        line.update(width_minus=minus, width_reason=reason)
+    else:
+        line.pop("width_minus", None)
+        line.pop("width_reason", None)
+    price = line.get("unit_price")
+    line["amount"] = int(round_half_up(qty * price)) if price is not None else None
+
+
 def _spec_text(row: dict[str, Any]) -> str:
     return "*".join(str(row.get(k) or "").strip() for k in ("width", "depth", "height") if str(row.get(k) or "").strip())
 
@@ -86,7 +143,7 @@ def _base_lines(index, info, item, rules, needs):
     title = str(item.get("title") or "").strip()
     rows = item.get("spec_rows") or [{}]
     lines: list[dict[str, Any]] = []
-    for row in rows:
+    for row_no, row in enumerate(rows):
         width, depth = parse_mm(row.get("width")), parse_mm(row.get("depth"))
         spec = _spec_text(row)
         if kind in ("ja", "meter"):
@@ -94,10 +151,9 @@ def _base_lines(index, info, item, rules, needs):
                 needs.append(f"{item.get('title') or info['name']}: 가로 치수가 없습니다")
                 continue
             per, places = (300, int(rules.get("ja_decimals", 1))) if kind == "ja" else (1000, int(rules.get("meter_decimals", 1)))
-            exact = Decimal(width) / Decimal(per)
-            qty = round_half_up(exact, places)
-            basis = f"가로 {width:,} ÷ {per:,} = {round_half_up(exact, places + 1)} → {qty}"
-            lines.append(_line(info, qty, spec=spec, basis=basis, unit="자" if kind == "ja" else "m", name=title))
+            qty, basis = width_qty(per, places, width)
+            line = _line(info, qty, spec=spec, basis=basis, unit="자" if kind == "ja" else "m", name=title)
+            lines.append({**line, "width": width, "row": row_no})
         elif kind == "band":
             by_depth = (info.get("cond") or {}).get("dim") == "depth"
             dim = depth if by_depth else width
