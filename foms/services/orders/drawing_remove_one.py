@@ -191,7 +191,9 @@ def apply_remove_one(
         "filename": filename,
         "reason": reason,
         "by": actor_name,
+        "by_user_name": actor_name,
         "by_user_id": actor_user_id,
+        "note": f"{filename} 뺌 · 사유: {reason}",
         "at": at_iso,
         "previous_current_files": previous,
     })
