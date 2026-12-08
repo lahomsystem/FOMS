@@ -4,7 +4,8 @@
  * - 단추는 액션 이름을 단다(data-brain-propose-open="propose_edit" | "propose_retire" | "propose_delete").
  * - '고칠 말 제안': 이름 · 글 · 유효 기간 · 그 유형 속성 틀 칸(data-brain-field · data-datatype — 서버가 틀에서 그림)을 지금 값
  *   (data-current JSON → safeJsonParse)으로 채우고, 바꾼 칸만 자료형 값으로
- *   POST /api/brain/proposals {action: 'propose_edit', key, base_version, after, reason} 로 보낸다(제안함으로 — 바로 안 바뀜).
+ *   POST /api/brain/proposals {action: 'propose_edit', key, base_version, after, reason, direct: true} 로 보낸다(직원 · AI 는 제안함으로 — 사장님은
+ *   서버가 같은 승인 함수로 바로 반영하고 '저장했습니다'를 돌려준다).
  * - '은퇴 제안' · '지우기 제안': 까닭만 받아 {action: 'propose_retire' | 'propose_delete'}.
  * - 이력의 되돌리기 단추: 옛 값을 새 제안으로 {action: 'item_rollback', to_version}.
  * 쓰기는 brain-dom.js postJson 한 곳(try/catch + data.success, CSRF 는 공용 부트스트랩). 글은 textContent · value 로만.
@@ -80,6 +81,12 @@
       return false;
     }
     dom.clear(box);
+    if (res.data.applied) {  // 사장님 저장 — 바로 반영됐으니 새 글을 보이게 다시 연다
+      box.appendChild(document.createTextNode(res.data.message));
+      if (typeof setTimeout === 'function') setTimeout(function () { window.location.reload(); }, 600);
+      else window.location.reload();
+      return true;
+    }
     box.appendChild(document.createTextNode(res.data.message + ' '));
     box.appendChild(dom.el('a', { text: '승인 대기에서 보기', attrs: { href: inboxPage } }));
     return true;
@@ -104,6 +111,7 @@
         return;
       }
     }
+    if (action === 'propose_edit') body.direct = true;  // 사장님(ADMIN)이면 서버가 바로 반영 — 그 밖은 그대로 승인 대기
     var submitButton = form.querySelector('[data-brain-propose-submit]');
     submitButton.disabled = true;
     dom.setStatus(status, '보내는 중…');

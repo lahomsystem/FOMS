@@ -120,7 +120,7 @@ def test_aside_is_the_proposal_root_with_server_named_actions(app, ids, monkeypa
     assert "이전 버전으로 되돌리기 제안" in aside and "data-ds-item-rollback hidden" in aside
     assert re.findall(r'data-brain-rollback-to="(\d+)">([^<]+)<', aside) == [("1", labels["item_rollback"] + ": 버전 1")]
     assert re.findall(r'<span class="f-strong">버전 (\d+)</span>', aside) == ["2", "1"]
-    assert "어느 버튼을 눌러도 바로 바뀌지 않습니다" in aside
+    assert "사장님이 고친 글은 저장하면 바로 바뀝니다" in aside
     fields = re.findall(r'data-brain-field="([\w.]+)"', aside)
     assert fields[:4] == ["name", "text", "valid_from", "valid_to"] and len(fields) > 4  # + 그 유형 속성 틀 칸
 

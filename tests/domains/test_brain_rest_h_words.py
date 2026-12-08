@@ -37,7 +37,8 @@ REPLY_HARNESS = HARNESS.replace(OK_REPLY, (
     "  if (method !== 'GET' && (input.replies || []).length) {\n"
     "    const r = input.replies.shift();\n"
     "    return { status: r.status, json: async () => r.json };\n"
-    "  }\n" + OK_REPLY))
+    "  }\n" + OK_REPLY)).replace("location: { search: input.search || '' },",
+                              "location: { search: input.search || '', reload() {} },")
 CARD_TAG = re.compile(r'<div class="[^"]*\bbrain-card\b[^"]*"([^>]*\sdata-brain-card[\s>][^>]*)>')
 ATTR = re.compile(r'([\w-]+)(?:="([^"]*)")?')
 # 화면 글에 남으면 안 되는 것 — 칸 코드(뱀 꼴 · 실음 칸 자리 · 값 칸 이름) · 결정 번호 · 반말 끝 · '항목'
@@ -87,7 +88,7 @@ def _drive_card(attrs: dict, html: str, cases: list[dict], replies: list[dict]) 
 def _post(client, attrs: dict, after: dict) -> tuple[dict, dict]:
     """화면이 보낼 본문 그대로 실제 API 로 — (본문, {status, json})."""
     body = {"action": "propose_edit", "key": attrs["data-brain-key"], "base_version": int(attrs["data-brain-version"]),
-            "reason": "합성 시험 까닭", "after": after}
+            "reason": "합성 시험 까닭", "after": after, "direct": True}
     res = client.post("/api/brain/proposals", json=body)
     return body, {"status": res.status_code, "json": res.get_json()}
 
@@ -115,8 +116,7 @@ def test_card_propose_failure_line_uses_field_names_and_polite_endings(app):
     assert door[1][1]["json"]["data"]["problems"] == ["valid_from: valid_to 보다 늦다"]
     assert got["out"][0] == {"text": f"{SHAPE} (제작 기간: 1 ~ 180일 안이어야 합니다)", "error": True}
     assert got["out"][1] == {"text": f"{SHAPE} (유효 시작: 유효 끝보다 늦습니다)", "error": True}
-    assert door[2][1]["status"] == 200 and got["out"][2] == {"text": "승인 대기에 등록했습니다. 승인 대기에서 보기",
-                                                             "error": False}
+    assert door[2][1]["status"] == 200 and got["out"][2] == {"text": "저장했습니다.", "error": False}  # 사장님 저장 = 바로 반영
 
     sale_attrs, sale_html = _card_page(client, "common/policy/sale")
     sale = _post(client, sale_attrs, {"payload.policy_kind": "promotion"})
@@ -207,7 +207,7 @@ def test_failure_line_keeps_the_fixed_message_and_param_names_follow_the_action_
     got = _node_view("[data.p.map(p => v.problemText(p, data.d)), v.problemLine('막혔어요.', null, data.d),"
                      " v.problemLine('막혔어요.', [], data.d), v.problemLine('막혔어요.', data.p.slice(0, 2), data.d)]",
                      {"p": problems, "d": display_table()})
-    assert names == ["after", "base_version", "key", "reason", "to_version"]
+    assert names == ["after", "base_version", "direct", "key", "reason", "to_version"]
     assert got[0] == [f"{params[n]}: 꼭 있어야 합니다".replace("항목", "지식") for n in names]  # 액션 목록 이름표와 같다
     assert got[1] == got[2] == "막혔어요."  # 문제 글이 없으면 정한 말만
     assert got[3] == "막혔어요. (수정 내용: 꼭 있어야 합니다, 기준 버전: 꼭 있어야 합니다)"
