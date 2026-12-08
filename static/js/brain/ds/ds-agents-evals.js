@@ -81,7 +81,8 @@
       el('span', { cls: 'f-strong', text: item.label }),
       el('progress', { cls: 'fb-evals-bar is-' + tone,
                        attrs: { max: '100', value: String(item.pct === null ? 0 : item.pct), 'aria-label': item.label } }),
-      el('span', { cls: 'f-small', text: item.text }),
+      window.FOMS_DS_AGENTS_SHORT && item.key === 'cq' ? window.FOMS_DS_AGENTS_SHORT.textNode(item, root().getAttribute('data-fill-url'))
+        : el('span', { cls: 'f-small', text: item.text }),
       el('span', { cls: 'f-tag f-tag-minimal f-tag-' + tone + ' fb-evals-tag', text: item.verdict.text })] });
   }
 

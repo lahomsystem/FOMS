@@ -12,14 +12,17 @@ import datetime
 from typing import Any, Callable, Mapping, Optional
 
 from foms.services.brain.actions import ActionType, parse
+from foms.services.brain.constants import DIRECT_ACTION
 from foms.services.brain.decide import (
     apply_decision, bulk_apply, record_proposal, reject_decision, reopen_decision,
 )
+from foms.services.brain.direct_save import save_directly
 from foms.services.brain.errors import BrainPermissionError, BrainShapeError
 from foms.services.brain import apply as engine, bundle_apply, learned, link_pick, merge_apply
 from foms.services.brain.chat_reports import build_conflict_proposal
 from foms.services.brain.link_life_act import decide_link
 from foms.services.brain.question_answer import answer_question
+from foms.services.brain.unsure import mark_unsure
 from foms.services.brain.proposals import (
     Proposer, propose_create, propose_delete, propose_retire, propose_rollback, propose_update,
 )
@@ -69,10 +72,16 @@ def _proposed(session: Any, viewer: Viewer, change: Any, now: datetime.datetime)
 
 def _propose_edit(session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
     viewer, item = _seen_item(session, actor, p["key"])
-    change = propose_update(session, key=p["key"], base_version=p["base_version"], after=expand_after(item, p["after"]),
-                            reason=p["reason"], proposer=Proposer.user(int(viewer.user_id or 0)), now=now,
-                            action="propose_edit")
-    return _proposed(session, viewer, change, now)
+    direct = bool(p.get("direct")) and viewer.is_admin  # 사장님이 아니면 direct 는 무시 — 승인 대기로 간다
+
+    def make() -> Any:
+        return propose_update(session, key=p["key"], base_version=p["base_version"], after=expand_after(item, p["after"]),
+                              reason=p["reason"], proposer=Proposer.user(int(viewer.user_id or 0)), now=now,
+                              action=DIRECT_ACTION if direct else "propose_edit")
+
+    if direct:  # 글 관문에 걸리면 반영하지 않고 까닭을 돌려준다(:mod:`.direct_save`)
+        return save_directly(session, actor, make, ack=bool(p.get("ack")), now=now)
+    return _proposed(session, viewer, make(), now)
 
 
 def _propose_end(maker: Callable[..., Any], name: str) -> Handler:
@@ -103,6 +112,10 @@ def _reject(session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime)
     change = reject_decision(session, p["change_id"], actor=actor, code=p["code"], view_ms=p["view_ms"], now=now,
                              note=p.get("note"))
     return {"change_id": change.id, "code": change.reject_code}
+
+
+def _unsure(session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
+    return mark_unsure(session, p["change_id"], actor=actor, view_ms=p.get("view_ms"), now=now)
 
 
 def _reopen(session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
@@ -143,7 +156,7 @@ _propose_delete = _propose_end(propose_delete, "propose_delete")
 HANDLED: frozenset[str] = frozenset({"propose_edit", "propose_retire", "propose_delete", "item_rollback", "apply",
                                      "edit_apply", "reject", "reopen", "answer_question", "bulk_apply", "recheck",
                                      "release_rollback", "learned_seen", "learned_fix", "learned_undo", "merge_undo",
-                                     "recheck_link", "link_pick", "bundle_undo"})
+                                     "recheck_link", "link_pick", "bundle_undo", "unsure"})
 
 
 def _dispatch(name: str, session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
@@ -160,6 +173,8 @@ def _dispatch(name: str, session: Any, actor: Any, p: dict[str, Any], now: datet
         return _apply(session, actor, p, now)
     if name == "reject":
         return _reject(session, actor, p, now)
+    if name == "unsure":  # 모르겠음 — 열린 채 맨 뒤로(결정 아님)
+        return _unsure(session, actor, p, now)
     if name == "reopen":
         return _reopen(session, actor, p, now)
     if name == "answer_question":

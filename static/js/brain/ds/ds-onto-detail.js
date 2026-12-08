@@ -15,14 +15,15 @@
   var dom = window.FOMS_BRAIN_DOM;
   var ov = window.FOMS_DS_ONTO_VIEW;
   var kit = window.FOMS_DS_ONTO_KIT;
-  if (!dom || !ov || !kit) return;
+  var words = window.FOMS_DS_WORDS;
+  if (!dom || !ov || !kit || !words) return;
   var el = dom.el;
   var cell = kit.cell;
   var NEW = function () { return kit.tag('신규', 'primary'); };
 
   /** 흰 칸에 담기(표 · 빈 줄 · 목록). */
-  function boxed(node) {
-    return el('section', { cls: 'f-section', children: [node] });
+  function boxed(node, more) {
+    return el('section', { cls: 'f-section', children: [node, more || null] });
   }
 
   function tr(cells, attrs) {
@@ -81,19 +82,19 @@
 
   function typePropsTable(data) {
     if (!data.props.length) return kit.emptyLine('이 종류에는 아직 정해진 속성이 없습니다. 형식만 검사합니다.');
-    return kit.table(['속성', '자료형', '필수', '단위와 범위', '선택할 수 있는 값', '표준 이름', '입력 현황'], data.props.map(function (p) {
+    return kit.table(['속성', '값의 종류', '필수', '단위와 범위', '선택할 수 있는 값', '뜻', '입력 현황'], data.props.map(function (p) {
       return tr([cell(p.label, 'f-td-nw f-strong'), cell(ov.DATATYPES[p.datatype] || p.datatype, 'f-td-nw'),
                  cell(ov.requiredText(p), 'f-td-nw'), cell(ov.rangeText(p)),
-                 cell(p.choices.map(function (c) { return c.label; }).join(', ')), cell(kit.code(p.standard)), fill(p)]);
+                 cell(p.choices.map(function (c) { return c.label; }).join(', ')), cell(words.plain(p.standard)), fill(p)]);
     }));
   }
 
   function typeLinksTable(ctx, data) {
     if (!data.links.length) return kit.emptyLine('이 종류에 허용된 연결이 없습니다.');
-    return kit.table(['방향', '연결', '상대 종류', '허용 개수', '현재 수', '표준 이름'], data.links.map(function (link) {
+    return kit.table(['방향', '연결', '상대 종류', '허용 개수', '현재 수'], data.links.map(function (link) {
       return tr([cell(link.direction === 'out' ? '나가는 연결' : '들어오는 연결', 'f-td-nw'), cell(link.label + ' (' + link.phrase + ')'),
                  cell(ov.endsText(ctx.display, ctx.summary.group_labels, link.ends)), cell(ov.cardinalityText(link)),
-                 cell(String(link.count), 'f-td-num'), cell(kit.code(link.standard))]);
+                 cell(String(link.count), 'f-td-num')]);
     }));
   }
 
@@ -110,9 +111,12 @@
     var open = el('a', { cls: 'f-btn f-btn-small', attrs: { href: ctx.pageUrl + '?tab=table&type=' + encodeURIComponent(data.type) },
                          children: [kit.icon('th'), document.createTextNode('지식 목록에서 보기')] });
     var head = el('header', { cls: 'f-col', children: [
-      kit.header({ typeText: '지식 유형', typeIcon: 'lightbulb', title: data.label, code: data.type,
-                   tags: [kit.tag('표준 이름 ' + data.standard, ''), el('span', { cls: 'f-push', children: [open] })] }),
-      el('div', { cls: 'f-row f-small f-muted', text: ov.typeSub(data) })] });
+      kit.header({ typeText: '지식 종류', typeIcon: 'lightbulb', title: data.label,
+                   tags: [kit.tag(words.plain(data.standard), ''), el('span', { cls: 'f-push', children: [open] })].filter(function (t, i) { return i > 0 || words.plain(data.standard) !== '—'; }) }),
+      el('div', { cls: 'f-row f-small f-muted', text: ov.typeSub(data) }),
+      words.details([['지식 종류 이름', data.type], ['표준 이름', data.standard]].concat(
+        data.props.map(function (p) { return ['속성 ' + p.label, p.standard]; }),
+        data.links.map(function (l) { return ['연결 ' + l.label, l.standard]; })))] });
     return [crumbs('지식 유형', data.label), head].concat(kit.tabs([
       { key: 'props', label: '속성 ' + data.props.length, nodes: [boxed(typePropsTable(data))] },
       { key: 'links', label: '연결 ' + data.links.length, nodes: [boxed(typeLinksTable(ctx, data))] },
@@ -121,16 +125,17 @@
   }
 
   function erpPropsSection(detail) {
-    var body = detail.props.length ? kit.table(['속성 이름', '저장 위치', '값 형식', '읽기와 쓰기'], detail.props.map(function (p) {
-      return tr([cell(p.name, 'f-td-nw f-strong'), cell(kit.code(p.column)), cell(el('span', { cls: 'f-small', text: p.shape }), 'f-td-nw'),
+    var body = detail.props.length ? kit.table(['속성 이름', '값 형식', '읽기와 쓰기'], detail.props.map(function (p) {
+      return tr([cell(p.name, 'f-td-nw f-strong'), cell(el('span', { cls: 'f-small', text: p.shape }), 'f-td-nw'),
                  el('td', { children: [
                    el('span', { cls: 'f-row-nw f-gap4', children: [kit.tag(p.access_label, ov.accessTone(p.access)),
                                                                    p.via ? kit.small(p.via) : null] }),
                    p.note ? kit.small(p.note, 'fb-block') : null] })],
         { 'data-onto-prop': p.key });
-    })) : el('div', { cls: 'f-section-body', children: [kit.emptyLine('지금은 속성 표 없이 원본 위치만 보여 줍니다. 원본 위치: ' +
-                                                                       ((detail.source || {}).text || ''))] });
-    return kit.section('속성과 저장 위치', [el('span', { cls: 'f-section-sub', text: '지금 FOMS에 있는 항목에 이름만 붙여 읽습니다' })], body);
+    })) : el('div', { cls: 'f-section-body', children: [kit.emptyLine('지금은 속성 표 없이 원본 위치만 보여 줍니다. 원본 위치는 아래 자세히(관리용)에서 볼 수 있습니다.'),
+                                                              words.details([['원본 위치', (detail.source || {}).text]])] });
+    var more = words.details(detail.props.map(function (p) { return [p.name, p.column]; }));
+    return kit.section('속성', [el('span', { cls: 'f-section-sub', text: '지금 FOMS에 있는 항목에 이름만 붙여 읽습니다' })], body, more);
   }
 
   function erpActionRows(actions, withTarget) {
@@ -138,8 +143,7 @@
       var cells = [cell(a.label, 'f-strong')];  // 긴 이름은 낱말 단위로 줄을 바꾼다(110 ~ 130% 에서도 네 칸이 다 보이게)
       if (withTarget) cells.push(cell(a.target_label));
       return tr(cells.concat([
-        el('td', { children: [el('span', { cls: 'fb-block', text: a.wraps_label || a.label }),
-                              a.wraps_code ? kit.code(a.wraps_code, 'f-muted fb-block') : null] }),
+        el('td', { children: [el('span', { cls: 'fb-block', text: a.wraps_label || a.label })] }),
         cell(kit.tag(a.level_label, ov.levelTone(a)), 'f-td-nw'),
         el('td', { children: [el('span', { cls: 'f-row-nw f-small', children: [
           kit.icon(ov.whereIcon(a.where), 'f-i-muted'), el('span', { text: a.where })] })] })]));
@@ -152,7 +156,7 @@
     var heads = ['업무'].concat(withTarget ? ['대상'] : [], ['사용하는 기존 기능', 'AI 자율 수준', '승인 방법']);
     var body = actions.length ? kit.table(heads, erpActionRows(actions, withTarget))
                               : el('div', { cls: 'f-section-body', children: [kit.emptyLine('이 정보에 연결된 업무가 없습니다.')] });
-    return kit.section('업무 종류', legend, body);
+    return kit.section('업무 종류', legend, body, words.details(actions.map(function (a) { return [a.label, a.wraps_code]; })));
   }
 
   function erpLinksTable(detail) {
@@ -165,7 +169,7 @@
   }
 
   function erpHead(ctx, detail) {
-    var tags = [NEW(), kit.tag('원본: FOMS ' + (detail.source || {}).table + ' 표', '', { icon: 'th' })];
+    var tags = [NEW(), kit.tag('원본: FOMS에 이미 있는 정보', '', { icon: 'th' })];
     if (detail.actions.length) tags.push(kit.tag('변경은 업무로만', 'warning', { icon: 'lock' }));
     if (detail.hidden) tags.push(kit.tag('AI에게 보내지 않음', 'warning', { icon: 'eye-off' }));
     var meta = el('div', { cls: 'f-row f-small f-muted' });
@@ -173,7 +177,6 @@
       if (i) meta.appendChild(el('span', { text: '·', attrs: { 'aria-hidden': 'true' } }));
       meta.appendChild(el('span', { text: part }));
     });
-    meta.appendChild(el('span', { text: '· 읽기 도구 ' + detail.read_note }));
     var types = {};
     ((ctx.summary.erp || {}).types || []).forEach(function (t) { types[t.type] = String(t.icon || '').replace(/^i-/, ''); });
     var chips = detail.links.map(function (l) {
@@ -181,7 +184,8 @@
                             children: [kit.icon(types[l.type] || 'cube'), document.createTextNode(l.label)] });
     });
     var rows = [kit.header({ typeText: 'ERP 정보 종류', typeIcon: detail.icon.replace(/^i-/, '') || 'cube', title: detail.label,
-                             code: detail.type, tags: tags }), meta];
+                             tags: tags }), meta, words.details([['정보 종류 이름', detail.type], ['원본 표', (detail.source || {}).table],
+                                                                                    ['읽는 방법', detail.read_note]])];
     var known = (detail.knowledge || []).map(function (k) {
       return el('button', { cls: 'f-chip fb-onto-chip', attrs: { type: 'button', 'data-onto-kind': 'type', 'data-onto-id': k.type },
                             children: [kit.icon('lightbulb'), document.createTextNode(k.label)] });
@@ -210,12 +214,11 @@
     var s = ctx.summary;
     if (kind === 'links') {
       return [kit.crumbs([{ text: '온톨로지', kind: 'home' }, { text: '연결 종류' }]), plainHead('연결 종류', '지식과 지식을 연결하는 방법입니다. 정해진 종류끼리만 연결할 수 있습니다.'),
-              boxed(kit.table(['연결', '시작 종류', '끝 종류', '현재 수', '표준 이름'], s.links.map(function (link) {
+              boxed(kit.table(['연결', '시작 종류', '끝 종류', '현재 수'], s.links.map(function (link) {
                 return tr([cell(link.label + (link.open ? '' : ' (허용된 종류 없음)'), 'f-strong'),
                            cell(ov.endsText(ctx.display, s.group_labels, link.from)),
-                           cell(ov.endsText(ctx.display, s.group_labels, link.to)), cell(String(link.count), 'f-td-num'),
-                           cell(kit.code(link.standard))], { 'data-onto-link': link.kind });
-              })))];
+                           cell(ov.endsText(ctx.display, s.group_labels, link.to)), cell(String(link.count), 'f-td-num')], { 'data-onto-link': link.kind });
+              })), words.details(s.links.map(function (link) { return [link.label, link.standard]; })))];
     }
     if (kind === 'erp_actions' && s.erp) {
       return [kit.crumbs([{ text: '온톨로지', kind: 'home' }, { text: '업무 종류' }]), plainHead('업무 종류', '주문 정보를 바꾸는 일은 여기 있는 업무로만 합니다.'),

@@ -23,12 +23,14 @@ from sqlalchemy import and_, case, false, func, literal, not_, or_, select, true
 from sqlalchemy.orm import aliased
 
 from foms.persistence.brain.models import BrainChange, BrainLink, BrainObject
-from foms.services.brain.about_fresh import RECORDED, about_view
+from foms.services.brain.about_fresh import about_view
+from foms.services.brain.about_items import ABOUT_REF, GUESS_PREFIX, about_items, card_title_of
 from foms.services.brain.access import approval_problem, approver_layers, name_approver, wide_bins
 from foms.services.brain.browse import name_order, pref_name
 from foms.services.brain.card import actor_label, people_names
 from foms.services.brain.case_backrefs import backing_cases, waiting_near
 from foms.services.brain.card_evidence import card_bits
+from foms.services.brain.card_ask import ask_of, push_unsure_last
 from foms.services.brain.card_rank import order_key, rank_sql
 from foms.services.brain.constants import (
     AGENT_WORK_TYPES, AI_WEEKLY_CAP, UNCAPPED_AI_ACTIONS, UNCAPPED_AI_PROPOSERS, CHANGE_APPLIED, CHANGE_OPEN, CHANGE_REJECTED, EXTERNAL_PREFIXES,
@@ -38,13 +40,15 @@ from foms.services.brain.constants import (
 from foms.services.brain.display import GATE_LABELS, approval_meaning, visibility_label
 from foms.services.brain.external import ref_cards
 from foms.services.brain.inbox_bins import BIN_RULES, card_bin, change_ends, label_only_change, ref_label
+from foms.services.brain.link_words import link_question, link_sentence
 from foms.services.brain.link_life import delete_lines
 from foms.services.brain.merge_view import merge_bits, merge_items
 from foms.services.brain.metrics import bin_estimates
+from foms.services.brain.reject_notes import is_unsure
 from foms.services.brain.review_rules import AGENT_PREFIX, ai_cutoff, confirm_value, is_agent, phone_ok, week_start
 from foms.services.brain.schemas import diff_rows, edit_prop, edit_props
 from foms.services.brain.scope import Viewer, allowed_scopes
-from foms.services.brain.store import LINK_FIELDS, OBJECT_FIELDS, current_object, is_current
+from foms.services.brain.store import LINK_FIELDS, OBJECT_FIELDS, is_current
 from foms.services.brain.usage import usage_of
 from foms.services.datetime_kst import format_datetime_kst
 
@@ -336,7 +340,7 @@ def _base_changed(change: BrainChange, cur: Optional[BrainObject], links: dict[t
     return {"changed": current != change.base_version or flagged, "current": current, "flagged_at": stamp}
 
 
-CALC_REF, ABOUT_REF = "calc:", "about:"
+CALC_REF = "calc:"
 
 
 def _sentence(change: BrainChange, cur: Optional[BrainObject]) -> str:
@@ -362,19 +366,15 @@ def price_cards(session: Any, viewer: Viewer, changes: Iterable[BrainChange]) ->
     return {card["ref"]: card for card in ref_cards(session, viewer, chips)}
 
 
-def about_items(session: Any, viewer: Viewer, changes: Iterable[BrainChange]) -> dict[str, dict[str, Any]]:
-    """엇갈림 · 질문 제안 근거의 다루는 항목(``about:<키>``) → 이름 · 지금 글 · 판(볼 수 있는 것만 — ③ 질문 카드). 지금 판 기록
-    시각은 속 칸(:data:`.about_fresh.RECORDED`)으로 — 카드마다 '생긴 뒤 바뀜' 판정에만 쓰고 화면에는 빼고 보낸다."""
-    keys = sorted({e[len(ABOUT_REF):] for c in changes for e in (c.evidence or [])
-                   if isinstance(e, str) and e.startswith(ABOUT_REF)})
-    scopes = allowed_scopes(viewer)
-    out = {}
-    for key in keys:
-        row = current_object(session, key)
-        if row is not None and (scopes is None or row.visibility in scopes):
-            out[key] = {"key": key, "title": card_title_of(row), "text": row.text or "", "version": row.version,
-                        RECORDED: row.recorded_at}
-    return out
+def _link_view(change: BrainChange, cur: Optional[BrainObject], end_name: Optional[str]) -> Optional[dict[str, Any]]:
+    """연결 제안의 두 끝(이름 · 키)과 맨 위 한 문장(``sentence`` — :mod:`.link_words`). 연결이 아니면 ``None``."""
+    if change.op not in LINK_OPS:
+        return None
+    start = card_title_of(cur) if cur is not None else ref_label(change.link_from)
+    end = end_name or ref_label(change.link_to)
+    return {"kind": change.link_kind, "from": change.link_from, "to": change.link_to, "from_label": start,
+            "to_label": end, "sentence": link_sentence(change.op, change.link_kind, start, end),
+            "question": link_question(change.link_kind, start, end)}
 
 
 def change_view(change: BrainChange, cur: Optional[BrainObject], names: dict[int, str],
@@ -405,16 +405,14 @@ def change_view(change: BrainChange, cur: Optional[BrainObject], names: dict[int
         "confirm": ({"field": field, "value": value} if change.grade == GRADE_B and bin_ not in {*wide, BIN_RULES} else None),
         "phone_ok": phone_ok(change.op, change.fields, change.action),
         "bulk_ok": bin_ != BIN_RULES and (change.grade == GRADE_A or bin_ in wide),
-        "rollback_of": change.rollback_of_version, "link": ({
-            "kind": change.link_kind, "from": change.link_from, "to": change.link_to,
-            "from_label": card_title_of(cur) if cur is not None else ref_label(change.link_from),
-            "to_label": end_name or ref_label(change.link_to)} if change.op in LINK_OPS else None),
+        "rollback_of": change.rollback_of_version, "link": _link_view(change, cur, end_name),
         "created_at": format_datetime_kst(change.created_at, "%Y-%m-%d %H:%M") if change.created_at else None,
         "sentence": _sentence(change, cur), "visible_to": _visible_to(change, cur),
         "prices": [{"label": p["label"], "value": p["value"], "hidden": p["value_hidden"], "exists": p["exists"]}
                    for p in ((prices or {}).get(e) for e in evidence) if p is not None],
         "about": [about_view(change, a) for a in ((about or {}).get(e[len(ABOUT_REF):]) for e in evidence
-                                                  if e.startswith(ABOUT_REF)) if a is not None],
+                                                  if e.startswith(ABOUT_REF)) if a is not None]
+                 or [about_view(change, a) for a in (about or {}).get(f"{GUESS_PREFIX}{change.id}", [])],  # 옛 카드 — 찾아 낸 지식
         **merge_bits(change, merges),  # 합치기 카드 — 줄 재료 · 승인의 뜻 · 근거 서랍(설계 글 2026-11-29 3절)
         **((bits or {}).get(change.id) or {}),  # 근거 한 줄 · 고를 곳 · 다시 보기(카드 다듬기 2단계 2 · 3 · 3단계 3)
     }
@@ -425,12 +423,6 @@ def _group_key(change: BrainChange) -> tuple:
     if change.op in LINK_OPS:
         return ("link", change.link_kind, change.link_from, change.link_to)
     return ("item", change.item_key)
-
-
-def card_title_of(row: BrainObject) -> str:
-    """지금 항목의 한글 대표 이름(없으면 이름)."""
-    label = (row.payload or {}).get("pref_label") if isinstance(row.payload, dict) else None
-    return label.strip() if isinstance(label, str) and label.strip() else row.name
 
 
 def card_title(change: BrainChange, cur: Optional[BrainObject], name: str) -> str:
@@ -465,6 +457,8 @@ def _card(group: list[tuple[BrainChange, Optional[BrainObject]]], extra: dict[st
         "touches": extra["touches"].get(key, {"total": 0, "items": []}),
         "backing": extra["backing"].get(key, {"count": 0, "deleted": 0, "first": None, "last": None}),
         "waiting": extra["waiting"].get(key, 0),
+        "ask": ask_of(change, views[main_index], name),  # 질문 하나 · 예 / 아니요 / 모르겠음(:mod:`.card_ask`)
+        "unsure": any(is_unsure(c.gates) for c, _r in group),  # [모르겠음]으로 미룬 카드(:mod:`.unsure`)
     }
 
 
@@ -488,6 +482,7 @@ def inbox(session: Any, viewer: Viewer, *, now: datetime.datetime) -> dict[str, 
              "ends": {change.id: end for change, _cur, end in picked if end},
              "merges": merge_items(session, viewer, [c for c, _r in rows], now), "bits": card_bits(session, viewer, rows, now)}
     cards = sorted((_card(group, extra) for group in groups.values()), key=lambda c: order_key(c, extra["bits"].end_types))
+    cards = push_unsure_last(cards)  # 모르겠음 카드는 맨 뒤
     delete_lines(session, viewer, cards)  # 지우기 카드 — 함께 닫힐 연결 수 한 줄(연결 수명 설계 글 단계 5)
     return {"cards": cards, "counts": inbox_counts(session, viewer, now), "ai": ai_week(session, now, viewer),
             "est_secs": bin_estimates(session, now)}

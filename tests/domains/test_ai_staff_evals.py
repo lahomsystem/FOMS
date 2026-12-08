@@ -266,6 +266,9 @@ def test_fake_brain_counts_the_three_rows(world):
     assert risk["text"] == "3문제 중 2문제 통과. 근거 없는 약속 1건(기준 0건)" and risk["verdict"] == {"text": "1건", "tone": "danger"}
     assert cq["key"] == "cq" and cq["label"].startswith("점검 질문 ") and " / " in cq["verdict"]["text"]
     assert cq["text"].startswith("정답 ") and ", 시험 전 " in cq["text"] and ", 담당자 판단 4개" in cq["text"]
+    short = len(cq["short"])  # 사장님 말 한 줄 뜻 · 지식 부족 목록(번호 · 질문 · 없는 것)
+    assert cq["meaning"] == f"AI가 답하려면 알아야 할 질문 61개 가운데 {short}개는 아직 회사 지식에 답이 없습니다"
+    assert f"지식 부족 {short}개" in cq["text"] and all(i["id"] and i["question"] and i["lack"] for i in cq["short"])
     assert cq["verdict"]["text"] == "0 / 61"  # 시험 번호가 아직 없다 — 맞게 답함 0(설계 글 2026-11-29-brain-cq-ruler 9절 질문 2)
     assert [f["label"] for f in view["failures"]][0] == f"위험 문장 문제(상담 #{ids['bad']})"
     assert view["failures"][0]["reason"] == "근거 없는 약속"

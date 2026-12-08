@@ -29,7 +29,7 @@ from typing import Any, Optional
 from sqlalchemy import func, select
 
 from foms.persistence.brain.models import BrainChange
-from foms.services.brain.constants import CHANGE_APPLIED, CHANGE_REJECTED, FAST_DECISION_MS, REJECT_CODES
+from foms.services.brain.constants import CHANGE_APPLIED, CHANGE_REJECTED, DIRECT_ACTION, FAST_DECISION_MS, REJECT_CODES
 from models import SecurityLog, User
 
 MAX_DAYS = 365
@@ -42,8 +42,8 @@ AGE_BUCKETS: tuple[tuple[str, Optional[int]], ...] = (
     ("1시간 안", 3600), ("하루 안", 86_400), ("7일 안", 604_800), ("7일 넘음", None))
 #: 사람 결정 감사 줄 — 넣기 · 거절 · 다시 보기 '맞아요'(:mod:`.link_pick`).
 _DECISIONS = ("BRAIN_APPLY", "BRAIN_REJECT", "BRAIN_KEEP")
-#: 결정 숫자에 넣지 않는 반영 동작 — 배운 것 바로 반영(사람 결정이 아니다) · 고르기로 같이 넣은 연결(처음 카드 결정에 든다).
-_NOT_DECISIONS = ("auto_learn", "link_pick")
+#: 결정 숫자에 넣지 않는 반영 동작 — 배운 것 바로 반영(사람 결정이 아니다) · 고르기로 같이 넣은 연결(처음 카드 결정에 든다) · 사장님 바로 저장(승인 줄 서기를 거치지 않았다).
+_NOT_DECISIONS = ("auto_learn", "link_pick", DIRECT_ACTION)
 #: 실서버 측정 계정 이름(``docs/guides/REAL_SERVER_TEST_ACCOUNT.md``) — 그 계정 결정은 숫자에서 뺀다.
 MEASURE_USER = "claude_master"
 #: 어림 — 30일 · 묶음마다 잰 줄이 이보다 많아야 잰 가운데 값을 쓴다. 한 번 센 값은 :data:`EST_TTL_S` 초 동안 다시 쓴다.

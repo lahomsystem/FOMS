@@ -81,10 +81,10 @@
   }
 
   /** 칸 — 머리(제목 · 덧붙일 것) + 몸. */
-  function section(title, extras, body) {
+  function section(title, extras, body, more) {
     var head = el('div', { cls: 'f-section-head', children: [el('span', { cls: 'f-section-title', text: title })]
       .concat(extras || []) });
-    return el('section', { cls: 'f-section', children: [head, body] });
+    return el('section', { cls: 'f-section', children: [head, body, more || null] });
   }
 
   function emptyLine(text) {
@@ -131,7 +131,7 @@
   function header(h) {
     return el('div', { cls: 'f-row', children: [
       el('span', { cls: 'f-type', children: [icon(h.typeIcon), document.createTextNode(h.typeText)] }),
-      el('h1', { cls: 'f-h3', text: h.title }), el('span', { cls: 'f-mono f-muted', text: h.code })].concat(h.tags || []) });
+      el('h1', { cls: 'f-h3', text: h.title })].concat(h.tags || []) });
   }
 
   function pickButton(kind, id, children, cls) {
@@ -240,13 +240,6 @@
     box.appendChild(list);
   }
 
-  /** 읽는 길 — 'erp.order.get · 가림 뒤' 의 도구 이름만 코드 글로. 도구가 없으면 읽기 도구 칸 글(선언만 · 없음). */
-  function readPath(path, note) {
-    var parts = String(path || '').split(' · ');
-    if (!/^[a-z][a-z_.]*$/.test(parts[0] || '')) return path || note || '';
-    return el('span', { children: [code(parts[0])].concat(parts.length > 1 ? [document.createTextNode(' · ' + parts.slice(1).join(' · '))] : []) });
-  }
-
   /** 정본 자리(ERP 물건을 고를 때만) — detail = GET /api/brain/ontology/erp/<종류>. null 이면 숨긴다. */
   function renderSource(box, detail) {
     if (!box) return;
@@ -255,14 +248,16 @@
     if (!detail) return;
     var src = detail.source || {};
     var kv = el('dl', { cls: 'f-kv f-small' });
-    [['값', '지금 FOMS 표를 그대로 씁니다. 새로 만든 표는 없습니다.'], ['원본', code(src.text)], ['읽는 방법', readPath(src.read_path, detail.read_note)],
-     ['쓰는 방법', detail.actions.length ? '업무 ' + detail.actions.length + '개(지금 있는 기능을 그대로 씀)' : '없음'],
-     ['변경 이력', src.history ? code(src.history) : '']].forEach(function (row) {
+    [['값', '지금 FOMS 표를 그대로 씁니다. 새로 만든 표는 없습니다.'],
+     ['쓰는 방법', detail.actions.length ? '업무 ' + detail.actions.length + '개(지금 있는 기능을 그대로 씀)' : '없음']].forEach(function (row) {
       kv.appendChild(el('dt', { text: row[0] }));
-      kv.appendChild(row[1] && row[1].nodeType ? el('dd', { children: [row[1]] }) : el('dd', { text: row[1] || '—' }));
+      kv.appendChild(el('dd', { text: row[1] || '—' }));
     });
+    var more = window.FOMS_DS_WORDS && window.FOMS_DS_WORDS.details([['원본', src.text],
+      ['읽는 방법', src.read_path || detail.read_note], ['변경 이력', src.history]]);
     box.appendChild(el('h2', { cls: 'f-h6', text: '원본 위치: ' + detail.label }));
     box.appendChild(kv);
+    if (more) box.appendChild(more);
   }
 
   window.FOMS_DS_ONTO_KIT = { icon: icon, tag: tag, small: small, code: code, cell: cell, table: table, section: section,

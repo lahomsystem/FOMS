@@ -356,7 +356,8 @@ def test_proof_reads_evidence_item_sentence(tong):
     plain = propose_cq_link(db_session, kind="requires", start="option/bc-aitch", end="option/bc-gee", evidence=[],
                             reason=REASON, now=NOW)  # 대조군: 근거 지식 줄이 없으면 지금처럼 '이름은 없어요'
     bits = card_bits(db_session, viewer_of(tong["admin"]), [(plain, current_object(db_session, "option/bc-aitch"))], NOW)
-    assert bits.view[plain.id]["proof"]["from"] == "none"
+    view = bits.view[plain.id]  # 두 글이 다 있어 나란히 보기(glance)가 '이름은 없어요' 줄을 대신한다
+    assert "proof" not in view and view["glance"]["from"] and view["glance"]["to"]
 
 
 def test_choices_for_cq_link_cards_from_evidence_text(tong):

@@ -24,10 +24,12 @@ from foms.services.brain.errors import BrainGateError, BrainShapeError
 from foms.services.brain.gates import FAIL, text_gates
 from foms.services.cs_agent.masking import leak_counts
 
-__all__ = ["DECISION", "MAX_LINE", "MAX_NOTES", "MIN_LINE", "clean_line", "decision_of", "drop_decision", "keep_decision",
-           "note_lines", "notes_about"]
+__all__ = ["DECISION", "MAX_LINE", "MAX_NOTES", "MIN_LINE", "UNSURE", "clean_line", "decision_of", "drop_decision",
+           "drop_unsure", "is_unsure", "keep_decision", "note_lines", "notes_about"]
 
 DECISION = "decision"
+#: [모르겠음](:mod:`.unsure`) — 열린 제안에 남기는 결정 표시 ``{"pick": "unsure"}``.
+UNSURE = "unsure"
 MIN_LINE, MAX_LINE, MAX_NOTES = 2, 80, 10
 
 
@@ -73,6 +75,17 @@ def drop_decision(change: BrainChange) -> None:
     gates.pop(DECISION, None)
     change.gates = gates
     flag_modified(change, "gates")
+
+
+def is_unsure(gates: Any) -> bool:
+    """제안 줄 ``gates`` 에 [모르겠음] 표시(:data:`UNSURE`)가 있나."""
+    return decision_of(gates).get("pick") == UNSURE
+
+
+def drop_unsure(change: BrainChange) -> None:
+    """[모르겠음] 표시만 뺀다 — 넣거나 거절한 카드에 남지 않게(다른 결정 · 까닭은 그대로). flush 는 부르는 쪽."""
+    if is_unsure(change.gates):
+        drop_decision(change)
 
 
 def notes_about(session: Any, keys: Sequence[str], *, links: Optional[bool] = None) -> list[dict[str, Any]]:

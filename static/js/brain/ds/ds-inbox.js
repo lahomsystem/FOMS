@@ -30,6 +30,7 @@
   var tableKit = window.FOMS_DS_INBOX_TABLE;
   var questionKit = window.FOMS_DS_INBOX_QUESTION;
   var phoneKit = window.FOMS_DS_INBOX_PHONE;
+  var askKit = window.FOMS_DS_INBOX_ASK;  // 모르겠다고 한 카드는 서버가 알려 준다 — 접은 줄(맨 뒤)로
   var phoneQuery = window.matchMedia((window.FOMS_DS_SHELL && window.FOMS_DS_SHELL.PHONE_QUERY) || '(max-width: 991.98px)');
   var q = function (sel) { return root.querySelector(sel); };
   var parts = { status: q('[data-ds-inbox-status]'), bins: q('[data-ds-inbox-bins]'), open: q('[data-ds-inbox-open]'),
@@ -176,7 +177,7 @@
       if (!later && deferred[card.id]) { parts.later.appendChild(node); folded += 1; } else { parts.cards.appendChild(node); }
     });
     parts.laterBox.hidden = !folded;
-    parts.laterTitle.textContent = '보류한 항목 ' + folded + '건';
+    parts.laterTitle.textContent = askKit ? askKit.laterTitle(cards, deferred) : '보류한 항목 ' + folded + '건';
   }
 
   function renderPc(all) {
@@ -222,7 +223,7 @@
       status(res.error, 'error');
       return;
     }
-    data = res.data; iv.setEst(data && data.est_secs);  // 묶음 어림 초 — 잰 값이 쌓인 묶음만(카드 다듬기 4단계 4)
+    data = res.data; if (askKit) askKit.syncUnsure(allCards(), deferred); iv.setEst(data && data.est_secs);  // 묶음 어림 초 — 잰 값이 쌓인 묶음만(카드 다듬기 4단계 4)
     status('');
     render();
   }

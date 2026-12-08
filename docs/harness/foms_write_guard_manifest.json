@@ -1194,6 +1194,10 @@
       "mode": "guard",
       "rule": "/api/brain/proposals/<int:change_id>/reject"
     },
+    "brain_review_api.brain_unsure": {
+      "mode": "guard",
+      "rule": "/api/brain/proposals/<int:change_id>/unsure"
+    },
     "brain_review_api.brain_reopen": {
       "mode": "guard",
       "rule": "/api/brain/proposals/<int:change_id>/reopen"

@@ -15,6 +15,7 @@
   var iv = window.FOMS_DS_INBOX_VIEW;
   if (!dom || !review || !iv) return;
   var el = dom.el;
+  var plain = window.FOMS_DS_INBOX_PLAIN || null;  // 쉬운 말 부품(없으면 글을 그대로 둔다)
   var memo = null;
   /** 11-13 연결 다시 보기 카드의 액션 이름(서버 constants.RECHECK_ACTION). */
   var RECHECK = 'link_recheck';
@@ -64,7 +65,9 @@
     var head = el('div', { cls: 'f-row f-gap4' });
     var href = card.exists ? view.itemHref(c.urls.itemBase, card.key) : null;
     head.appendChild(typeTag(c, card, href));
-    head.appendChild(el(href ? 'a' : 'span', { cls: 'f-strong', text: card.title || card.name, attrs: { href: href } }));
+    var shown = String(plain ? plain.titleOf(card) : (card.title || card.name) || ''), tag = iv.typeLabel(c.display, card.type);
+    if (tag && shown.length > tag.length + 1 && shown.slice(-(tag.length + 1)) === ' ' + tag) shown = shown.slice(0, -(tag.length + 1));  // 종류 이름이 또 붙으면 한 번만
+    head.appendChild(el(href ? 'a' : 'span', { cls: 'f-strong', text: shown, attrs: { href: href } }));
     var recheck = card.main.action === RECHECK;  // 다시 보기 카드는 뜻 줄이 누가 승인했는지 말한다
     if (card.main.ai && !recheck) head.appendChild(el('span', { cls: 'f-ai-mark', text: 'AI 제안' }));
     if (card.main.rollback_of !== null && card.main.rollback_of !== undefined) {
@@ -114,14 +117,41 @@
 
   /** 이유 글 — 앞의 기계 머리('자료 계획 —' · '밤 배우기 이어 붙이기 —' · '쌓인 지식 잇기(되채우기) —')와 끝의 기록용 꼬리
    *  ('(… 결정 D…)')는 화면에서 뺀다(데이터에는 남음 — 카드 다듬기 6절). */
-  function reasonText(prop) {
+  function rawReason(prop) {
     return String(prop.reason || '').replace(/^(?:자료 계획|밤 배우기 이어 붙이기|쌓인 지식 잇기\(되채우기\)) — /, '')
       .replace(/\s*\((?:[^()]*결정[^()]*|D\d+(?:\s*·\s*D\d+)*)\)\s*$/, '');
+  }
+
+  function reasonText(prop) {
+    var raw = rawReason(prop);
+    return plain ? plain.scrub(raw) : raw;
   }
 
   function reasonLine(prop) {
     return el('p', { children: [el('span', { cls: 'f-strong', text: prop.ai ? 'AI가 제안한 이유: ' : '이유: ' }),
                                  el('span', { text: reasonText(prop) })] });
+  }
+
+  /** 연결 카드 맨 위 — 무엇을 어디에 잇는지 한 문장(서버 link.sentence) + 두 지식 글 앞부분 나란히(prop.glance).
+   *  asked 면 물음 줄(link.question)이 문장을 대신하니 문장은 뺀다. 연결이 아니면 빈 목록. */
+  function glanceRow(label, text) {
+    return el('p', { cls: 'f-small', children: [el('span', { cls: 'f-strong', text: '「' + label + '」 글: ' }),
+                                                 el('span', { cls: 'f-muted', text: text || '(보일 글이 없습니다)' })] });
+  }
+
+  function linkLines(prop, asked) {
+    var link = prop.link, out = [], g = prop.glance;
+    if (!link || !link.sentence) return out;
+    if (!asked) out.push(el('p', { cls: 'f-strong', text: link.sentence }));
+    if (g && (g.from || g.to)) out.push(el('div', { cls: 'f-col f-gap4 fb-glance', children: [glanceRow(link.from_label, g.from), glanceRow(link.to_label, g.to)] }));
+    return out;
+  }
+
+  /** 연결 카드의 이유 줄을 보일까 — 문장이 있는 카드에서 토막 말('…이어요' · '…자세히 풂')은 문장이 대신한다. */
+  function reasonShown(prop) {
+    if (!prop.link || !prop.link.sentence) return true;
+    var text = reasonText(prop).trim();
+    return /(?:[다요까]|[.!?])$/.test(text) && !/이어요$/.test(text);
   }
 
   /** 근거 한 줄(카드 다듬기 2단계 2) — 상담 글 · 지식 글은 굵은 머리 + 「글」, 이름 없음은 서버 글 그대로. 없으면 null. */
@@ -179,7 +209,7 @@
     if (!failed.length) return null;
     var row = el('div', { cls: 'f-row f-gap4', attrs: { role: 'list', 'aria-label': '자동 검사에서 문제가 나온 항목' } });
     failed.forEach(function (gate) {
-      row.appendChild(el('span', { cls: 'f-tag f-tag-minimal f-tag-danger', text: gate.label + ' ' + gate.text,
+      row.appendChild(el('span', { cls: 'f-tag f-tag-minimal f-tag-danger', text: plain ? plain.gateText(gate) : gate.label + ' ' + gate.text,
                                    attrs: { role: 'listitem' } }));
     });
     return row;
@@ -191,12 +221,26 @@
     var label = (row && row.label) || (c.display.fields || {})[prop.confirm.field] || '바뀌는 값';
     var shown = review.valueText(prop.confirm.field, prop.confirm.value, c.display);
     var isLong = prop.confirm.field === 'text' || String(shown).length > 40, pick = window.FOMS_DS_INBOX_LINKPICK;  // 조사 고르기
+    var said = plain && pick ? plain.confirmText(label, shown, isLong, pick.josa) :
+      label + (pick ? pick.josa(label, 'eul') : '을(를)') + ' 확인했습니다' + (isLong ? '' : ': ' + shown);
+    if (MACHINE_FIELDS.indexOf(prop.confirm.field) >= 0) {  // 근거 칸은 화면에 안 보이니 그 카드에서 실제로 확인할 일을 말한다
+      said = prop.link ? '두 지식이 이어지는 게 맞는지 확인했습니다' : '근거 내용이 맞는지 확인했습니다';
+    }
     return el('label', { cls: 'f-check fb-confirm', children: [el('input', { attrs: { type: 'checkbox', 'data-ds-confirm': '1' } }),
-      el('span', { text: label + (pick ? pick.josa(label, 'eul') : '을(를)') + ' 확인했습니다' + (isLong ? '' : ': ' + shown) })] });
+      el('span', { text: said })] });
   }
 
-  window.FOMS_DS_INBOX_KIT = { ctx: ctx, icon: icon, button: button, statusLine: statusLine, typeTag: typeTag,
+  /** 카드 맨 아래 접힌 '자세히(관리용)' — 걷어 낸 결정 번호 · 영어 키 · 원래 이유 글. 바뀐 게 없으면 null. */
+  function adminDrawer(prop, card) {
+    if (!plain) return null;
+    var raw = rawReason(prop), rows = [];
+    if (raw && plain.scrub(raw) !== raw) rows.push('원래 이유 글: ' + String(prop.reason || ''));
+    if (card.key) rows.push('지식 키: ' + card.key);
+    return plain.admin(rows);
+  }
+
+  window.FOMS_DS_INBOX_KIT = { adminDrawer: adminDrawer, ctx: ctx, icon: icon, button: button, statusLine: statusLine, typeTag: typeTag,
                                headOf: headOf, diffTable: diffTable, reasonLine: reasonLine, reasonText: reasonText,
-                               proofLine: proofLine, RECHECK: RECHECK,
+                               proofLine: proofLine, linkLines: linkLines, reasonShown: reasonShown, RECHECK: RECHECK, shownFields: shownFields, isEmpty: isEmpty,
                                detailBits: detailBits, gates: gates, confirmBox: confirmBox, MACHINE_REF: MACHINE_REF };
 })();

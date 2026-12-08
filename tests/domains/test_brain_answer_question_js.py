@@ -88,3 +88,57 @@ def test_old_screen_question_card_saves_in_one_call_too():
     assert got["first"] == [{"url": url, "body": {"code": "both_right", "view_ms": 0, "text": "벽이 약하면 한 줄",
                                                   "base_version": 3}}]
     assert got["all"][1:] == [{"url": url, "body": {"code": "knowledge_right", "view_ms": 0}}]
+
+
+@NODE
+def test_card_without_related_knowledge_still_has_direct_write_box(page, tmp_path):
+    card = _question_card(1)
+    card["main"]["about"] = []
+    body = """
+      const box = api.q('[data-ds-inbox-cards] [data-card-id="c1"]');
+      const labels = Array.from(box.querySelectorAll('button')).map((b) => api.text(b));
+      await api.click(box.querySelector('[data-ds-answer="direct"]'));
+      box.querySelector('[data-ds-answer-text="direct"]').value = '합성 맞는 말';
+      await api.click(box.querySelector('[data-ds-answer="direct-save"]'));
+      return { labels: labels, posts: api.posts };"""
+    got = _run(page("/brain?tab=inbox&bin=decide"), body, cards=[card], search="?tab=inbox&bin=decide", tmp=tmp_path)
+    assert "맞는 말 직접 쓰기" in got["labels"] and "보류" in got["labels"]
+    assert "왼쪽이 맞음" not in got["labels"] and "오른쪽이 맞음" not in got["labels"]  # 찾은 지식이 없으면 왼쪽 · 오른쪽도 없다
+    assert got["posts"][0]["body"]["code"] == "outside_right" and got["posts"][0]["body"]["text"] == "합성 맞는 말"
+
+
+def _real_card(title: str, about: list) -> dict:
+    card = _question_card(1)
+    card["title"] = card["name"] = title
+    card["main"]["sentence"] = title
+    card["main"]["about"] = about
+    return card
+
+
+@NODE
+def test_card_without_found_knowledge_draws_no_fake_sides_and_only_two_buttons(page, tmp_path):
+    body = """
+      const box = api.q('[data-ds-inbox-cards] [data-card-id="c1"]');
+      const buttons = Array.from(box.querySelector('.f-actions').querySelectorAll('button')).map((b) => api.text(b));
+      return { buttons: buttons, text: api.text(box), pair: !!box.querySelector('.fb-pair') };"""
+    title = "무몰딩 천고 한도를 네 항목이 글로 되풀이한다 — 새 규격 항목 하나를 정본으로 두고 가리킨다(새 4)."
+    got = _run(page("/brain?tab=inbox&bin=decide"), body, cards=[_real_card(title, [])], search="?tab=inbox&bin=decide",
+               before=CLOCK, tmp=tmp_path)
+    assert got["pair"] is False and "왼쪽" not in got["text"] and "오른쪽" not in got["text"]
+    assert got["buttons"][:2] == ["맞는 말 직접 쓰기", "보류"] and len(got["buttons"]) == 2
+    assert "정본" not in got["text"].split("자세히")[0] and "(새 4)" not in got["text"].split("자세히")[0]
+    assert got["text"].count("무몰딩 천고 한도를") == 2  # 위 제목 한 번 + 접힌 '자세히(관리용)' 원문 한 번
+
+
+@NODE
+def test_card_with_found_knowledge_keeps_four_buttons_and_plain_words(page, tmp_path):
+    body = """
+      const box = api.q('[data-ds-inbox-cards] [data-card-id="c1"]');
+      return { buttons: Array.from(box.querySelector('.f-actions').querySelectorAll('button')).map((b) => api.text(b)),
+               text: api.text(box) };"""
+    title = "배송 · 시공 기간: 스토어 상세 '2주 이내'와 '5~7일'(D84 ③) — 기준 단계가 다르다."
+    about = [{"key": "common/ship", "title": "배송 · 시공 기간", "text": "합성 기간 글", "version": 3}]
+    got = _run(page("/brain?tab=inbox&bin=decide"), body, cards=[_real_card(title, about)], search="?tab=inbox&bin=decide",
+               before=CLOCK, tmp=tmp_path)
+    assert got["buttons"][:5] == ["왼쪽이 맞음", "오른쪽이 맞음", "맞는 말 직접 쓰기", "둘 다 맞음", "보류"]
+    assert "왼쪽: 회사 지식 '배송 · 시공 기간'" in got["text"] and "기준으로 삼는 단계가 서로 다릅니다" in got["text"]
