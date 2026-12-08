@@ -28,7 +28,20 @@ from foms.services.orders.drawing_confirm_partial import is_item_cancelled
 from foms.services.orders.drawing_customer_send import drawing_round_info
 from foms.services.orders.order_mutation_policy import team_has_capability
 from foms.services.partners.drawing_confirm import final_drawings_for_partner
-from foms.services.partners.statement_calc import calc_item, round_half_up, summarize
+from foms.services.partners.statement_calc import (
+    apply_width_minus,
+    calc_item,
+    line_width,
+    summarize,
+)
+from foms.services.partners.statement_edits import (  # noqa: F401  (옛 이름 그대로 부를 수 있게)
+    _carry_edits,
+    _line_id,
+    _notes,
+    _set_price,
+    _subtotal,
+    take_notes,
+)
 from foms.services.partners.statement_profile import doc_prefix_for, load_profile
 from foms.services.shipment_dashboard_helpers import _get_order_construction_date
 from models import OrderItemOption, PartnerOrg, PartnerPayment, PartnerPriceList, PartnerStatement
@@ -108,43 +121,6 @@ def compute(db, order: Any, price_list: Optional[PartnerPriceList] = None) -> di
             "drawing_keys": [f.get("key") for f in final_drawings_for_partner(order) if f.get("key")]}
 
 
-def _line_id(group: dict[str, Any], line: dict[str, Any]) -> tuple:
-    return (group.get("item_uid"), line.get("source") if line.get("source") != "edited" else "auto",
-            line.get("key"), line.get("name"), line.get("spec"))
-
-
-def _carry_edits(fresh: list[dict[str, Any]], old: list[dict[str, Any]]) -> None:
-    """다시 계산 — CS 가 넣은 커스텀 금액 · 고친 단가를 같은 줄(품목 · 열쇠 · 이름 · 규격)에 다시 붙인다(in-place)."""
-    kept = {_line_id(g, line): line for g in old for line in g.get("lines") or []
-            if line.get("source") == "edited" or (line.get("source") == "custom" and line.get("amount") is not None)}
-    for group in fresh:
-        for line in group.get("lines") or []:
-            prev = kept.get(_line_id(group, line))
-            if prev is None:
-                continue
-            if line.get("source") == "custom":
-                line.update(amount=prev.get("amount"), unit_price=prev.get("unit_price"), reason=prev.get("reason"))
-            else:
-                _set_price(line, prev.get("unit_price"), prev.get("reason"))
-        _subtotal(group)
-
-
-def _subtotal(group: dict[str, Any]) -> None:
-    group["subtotal"] = sum(line["amount"] for line in group.get("lines") or [] if line.get("amount") is not None)
-
-
-def _set_price(line: dict[str, Any], unit_price: Any, reason: Any) -> None:
-    original = line.get("orig_unit_price", line.get("unit_price"))
-    line["unit_price"] = unit_price
-    line["amount"] = int(round_half_up(Decimal(str(line.get("qty") or 1)) * unit_price)) if unit_price is not None else None
-    if unit_price == original:
-        line.pop("orig_unit_price", None)
-        line.pop("reason", None)
-        line["source"] = "auto"
-    else:
-        line.update(orig_unit_price=original, reason=reason, source="edited")
-
-
 def _apply(stmt: PartnerStatement, data: dict[str, Any]) -> None:
     stmt.groups = data["groups"]
     totals = summarize(stmt.groups)
@@ -201,11 +177,18 @@ def refresh_draft(db, order: Any, stmt: PartnerStatement) -> PartnerStatement:
     data = compute(db, order, price_list)
     if stmt.revision_of:
         data["statement_date"] = stmt.statement_date
-    _carry_edits(data["groups"], stmt.groups or [])
+    lost = _carry_edits(data["groups"], stmt.groups or [], _rules_of(db, data["price_list_id"]))
     _apply(stmt, data)
     stmt.version = int(stmt.version or 1) + 1
+    _notes(stmt)["lost_edits"] = lost
     db.flush()
     return stmt
+
+
+def _rules_of(db, price_list_id: Optional[int]) -> dict[str, Any]:
+    """그 명세서가 쓰는 단가표 판의 규칙(자수 반올림 자리 등). 판이 없으면 빈 값(기본 규칙)."""
+    found = db.get(PartnerPriceList, price_list_id) if price_list_id else None
+    return dict(found.rules or {}) if found is not None else {}
 
 
 def _money(value: Any, where: str) -> Optional[int]:
@@ -220,40 +203,81 @@ def _money(value: Any, where: str) -> Optional[int]:
     return amount
 
 
+def _width_minus(value: Any, where: str) -> int:
+    """뺀 폭(mm) — 0 이상 정수. 빈 값은 0(빼지 않음)."""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return 0
+    if isinstance(value, bool) or (isinstance(value, float) and not value.is_integer()):
+        raise StatementError(f"{where}: 뺀 폭은 0 이상 정수(mm)로 넣어 주세요.")
+    text = str(int(value)) if isinstance(value, (int, float)) else str(value).replace(",", "").strip()
+    if not re.fullmatch(r"\d{1,7}", text):
+        raise StatementError(f"{where}: 뺀 폭은 0 이상 정수(mm)로 넣어 주세요.")
+    return int(text)
+
+
+def _edit_width(line: dict[str, Any], edit: dict[str, Any], where: str, rules: dict[str, Any]) -> dict[str, Any]:
+    """줄 하나의 뺀 폭을 고친다(자 단가 줄만) → 감사 기록용 ``{minus, reason}``."""
+    if line.get("source") == "custom" or line.get("unit") != "자":
+        raise StatementError(f"{where}: 가로를 고칠 수 없는 줄입니다.")
+    width = line_width(line)
+    if width is None:
+        raise StatementError(f"{where}: 이 줄은 가로를 고칠 수 없습니다. [다시 계산]을 먼저 눌러 주세요.")
+    minus = _width_minus(edit.get("width_minus"), where)
+    if minus >= width:
+        raise StatementError(f"{where}: 뺀 폭이 도면 가로 {width:,} 보다 작아야 합니다.")
+    apply_width_minus(line, minus, edit.get("width_reason"), rules)
+    return {"minus": minus, "reason": line.get("width_reason", "")}
+
+
+def _edit_price(line: dict[str, Any], edit: dict[str, Any], where: str, reason: str) -> None:
+    price = _money(edit.get("unit_price"), where)
+    if price is None:
+        raise StatementError(f"{where}: 단가를 비울 수 없습니다.")
+    if price != line.get("orig_unit_price", line.get("unit_price")) and not reason:
+        raise StatementError(f"{where}: 단가를 바꾼 이유를 적어 주세요. 협력사에게 보입니다.")
+    _set_price(line, price, reason)
+
+
+def _find_line(groups: list[dict[str, Any]], ref: Any) -> tuple[dict[str, Any], dict[str, Any]]:
+    match = re.fullmatch(r"(\d+)-(\d+)", str(ref or ""))
+    if not match or not (0 < int(match.group(1)) <= len(groups)):
+        raise StatementError("고칠 줄을 찾지 못했습니다. 화면을 새로 고친 뒤 다시 해 주세요.", 409)
+    group = groups[int(match.group(1)) - 1]
+    lines = group.get("lines") or []
+    if not 0 < int(match.group(2)) <= len(lines):
+        raise StatementError("고칠 줄을 찾지 못했습니다. 화면을 새로 고친 뒤 다시 해 주세요.", 409)
+    return group, lines[int(match.group(2)) - 1]
+
+
 def save_draft(db, statement_id: int, edits: Any, base_version: Any) -> PartnerStatement:
-    """CS 가 넣은 값 저장. ``edits`` = ``[{ref: "묶음-줄"(1부터), amount?(커스텀), unit_price?(자동 줄), reason?}]``.
+    """CS 가 넣은 값 저장. ``edits`` = ``[{ref: "묶음-줄"(1부터), amount?(커스텀), unit_price?(자동 줄), reason?,
+    width_minus?(자 단가 줄 — 도면 가로에서 뺄 mm, 0 = 빼지 않음), width_reason?}]``.
 
     자동 줄 단가를 바꾸면 이유가 꼭 있어야 하고 원래 단가가 남는다(``edited``). 같은 값으로 되돌리면 자동 줄로 돌아간다.
+    가로를 빼면 자수 · 금액을 서버가 다시 센다. 가로와 단가가 같이 오면 가로 먼저, 단가 다음.
     """
     stmt = locked_draft(db, statement_id, base_version)
     groups = copy.deepcopy(stmt.groups or [])
+    rules, width_edits = _rules_of(db, stmt.price_list_id), []
     for edit in edits if isinstance(edits, list) else []:
         edit = edit if isinstance(edit, dict) else {}
-        match = re.fullmatch(r"(\d+)-(\d+)", str(edit.get("ref") or ""))
-        if not match or not (0 < int(match.group(1)) <= len(groups)):
-            raise StatementError("고칠 줄을 찾지 못했습니다. 화면을 새로 고친 뒤 다시 해 주세요.", 409)
-        group = groups[int(match.group(1)) - 1]
-        lines = group.get("lines") or []
-        if not 0 < int(match.group(2)) <= len(lines):
-            raise StatementError("고칠 줄을 찾지 못했습니다. 화면을 새로 고친 뒤 다시 해 주세요.", 409)
-        line = lines[int(match.group(2)) - 1]
+        group, line = _find_line(groups, edit.get("ref"))
         where = f"{group.get('title') or '제품'} · {line.get('name') or '줄'}"
         reason = re.sub(r"\s+", " ", str(edit.get("reason") or "")).strip()[:_REASON_LIMIT]
+        has_width = "width_minus" in edit
+        if has_width:
+            width_edits.append({"ref": str(edit["ref"]), **_edit_width(line, edit, where, rules)})
         if line.get("source") == "custom":
             amount = _money(edit.get("amount"), where)
             line.update(amount=amount, unit_price=amount, reason=reason or None)
-        else:
-            price = _money(edit.get("unit_price"), where)
-            if price is None:
-                raise StatementError(f"{where}: 단가를 비울 수 없습니다.")
-            if price != line.get("orig_unit_price", line.get("unit_price")) and not reason:
-                raise StatementError(f"{where}: 단가를 바꾼 이유를 적어 주세요. 협력사에게 보입니다.")
-            _set_price(line, price, reason)
+        elif "unit_price" in edit or not has_width:
+            _edit_price(line, edit, where, reason)
         _subtotal(group)
     stmt.groups = groups
     totals = summarize(groups)
     stmt.total, stmt.supply, stmt.vat = totals["total"], totals["supply"], totals["vat"]
     stmt.version = int(stmt.version or 1) + 1
+    _notes(stmt)["width_edits"] = width_edits
     flag_modified(stmt, "groups")
     db.flush()
     return stmt

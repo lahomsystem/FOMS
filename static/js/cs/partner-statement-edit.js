@@ -2,8 +2,8 @@
  * 협력사 거래명세서 한 장 — 우리 CS(설계서 docs/specs/2026-11-03-partner-statement_SPEC.md §5.5).
  *
  * - GET {api}/<id> 로 묶음 · 줄 · 합계를 그린다. 금액은 서버 값 그대로(저장하면 서버가 다시 낸다).
- * - 초안: 커스텀 줄만 금액 칸, 자동 줄은 "단가 고치기"(이유 필수 — 협력사에게 보인다). 저장 · 다시 계산 · 발행 · 지우기.
- *   묶음마다 "옵션 고치기"(확정 옵션 고치기 — partner-statement-options.js, 설계서 2026-11-11-partner-confirmed-option-fix).
+ * - 초안: 커스텀 줄만 금액 칸, 자동 줄은 연필 아이콘 "단가 고치기"(이유 필수 — 협력사에게 보인다). 저장 · 다시 계산 · 발행 · 지우기.
+ *   묶음마다 연필 "옵션 고치기"(partner-statement-options.js), 자 단가 줄마다 자 "가로 고치기"(partner-statement-width.js).
  * - 발행본: 인쇄 · 수정본 만들기 · 취소(이유 필수). 취소본: 인쇄만. 글은 textContent 로만 넣는다.
  */
 (function () {
@@ -17,6 +17,8 @@
   var edits = {};
   var pick = 0;
   var bigAt = 0;
+  var W = window.FomsStatementWidth.bind({ root: root, id: id, call: call, status: status, stmt: function () { return stmt; },
+    set: function (d) { stmt = d; draw(); }, redraw: function () { draw(); } });
 
   function el(tag, className, text) {
     var node = document.createElement(tag);
@@ -65,13 +67,10 @@
       if (line.source === 'custom') return;
       if (line.source === 'edited') td.appendChild(el('div', 'foms-pse__orig', '원래 ' + won(line.orig_unit_price) + ' · ' + (line.reason || '')));
       if (stmt.status !== 'DRAFT') return;
-      var fix = el('button', 'foms-ps__btn foms-ps__btn--link', '단가 고치기');
-      fix.type = 'button';
-      fix.addEventListener('click', function () {
+      td.appendChild(W.icon('pen', '단가 고치기', function () {
         edits[line.ref] = { ref: line.ref, unit_price: line.unit_price, reason: line.reason || '' };
         draw();
-      });
-      td.appendChild(fix);
+      }));
       return;
     }
     var price = input('foms-pse__amount', edit.unit_price, line.name + ' 단가');
@@ -156,10 +155,10 @@
       card.hidden = !!uids && uids.indexOf(group.item_uid) < 0;
       card.appendChild(el('h2', 'foms-pse__group-title', group.ref + '. ' + group.title + ' · 소계 ' + won(group.subtotal) + '원'));
       if (stmt.status === 'DRAFT' && group.item_uid && window.FomsStatementOptions) {
-        card.appendChild(button('옵션 고치기', 'foms-ps__btn--link', async function () {
+        card.appendChild(W.icon('pen', '옵션 고치기', async function () {
           if (editList().length) { status('고친 값을 먼저 저장해 주세요.'); return; }
           await window.FomsStatementOptions.open({ card: card, api: api, id: id, uid: group.item_uid, version: stmt.version,
-            status: status, onSaved: function (d) { edits = {}; stmt = d; draw(); } });
+            status: status, onSaved: function (d) { edits = {}; stmt = d; draw(); W.lost(d); } });
         }));
       }
       var t = card.appendChild(el('table', 'foms-ps__table'));
@@ -169,11 +168,13 @@
       group.lines.forEach(function (line) {
         var tr = body.appendChild(el('tr', line.source === 'custom' ? 'foms-pse__custom' : null));
         tr.appendChild(el('td', null, line.name));
-        tr.appendChild(el('td', null, line.spec || ''));
-        tr.appendChild(el('td', 'foms-ps__num', line.qty + ' ' + (line.unit || '')));
+        var spec = tr.appendChild(el('td', null, line.spec || ''));
+        var qty = tr.appendChild(el('td', 'foms-ps__num', line.qty + ' ' + (line.unit || '')));
         priceCell(line, tr.appendChild(el('td', 'foms-ps__num')));
         tr.appendChild(el('td', 'foms-ps__num', won(line.amount)));
         tr.appendChild(el('td', 'small text-muted', [line.note, line.source === 'custom' ? '' : line.basis].filter(Boolean).join(' · ')));
+        var adj = W.decorate(line, spec, qty);
+        if (adj) body.appendChild(adj);
       });
     });
   }
@@ -213,6 +214,7 @@
     edits = {};
     stmt = res.data;
     draw();
+    W.lost(stmt);
     return res.data;
   }
 

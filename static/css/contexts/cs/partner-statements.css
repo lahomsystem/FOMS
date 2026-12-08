@@ -137,3 +137,37 @@
 /* 도면 고르기 칸의 이름은 두 줄까지(긴 제품 이름이 칸을 길게 늘이던 것). 전체 이름은 칸의 title. */
 .foms-pse__dthumb span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
+/* 빼는 폭 단추 관리 화면(설계서 2026-12-08-partner-statement-width-adjust §6.2) */
+.foms-pwp__table { max-width: 760px; }
+.foms-pwp__table td .foms-pse__input { width: 100%; }
+.foms-pwp__table td .foms-pse__amount { width: 110px; }
+
+/* 아이콘 단추 · 가로 고치기(설계서 2026-12-08-partner-statement-width-adjust §7) — 연필 = 단가 · 옵션, 자 = 가로. PC 28px, 폰 · 태블릿 44px. */
+.foms-pse__ico { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: 4px; padding: 0; border: 0; border-radius: 4px; background: none; color: #1f4fd1; font-size: calc(14px * var(--foms-fs, 1)); vertical-align: middle; cursor: pointer; text-decoration: none; }
+.foms-pse__ico:hover { background: #eef4ff; }
+.foms-pse__ico:disabled { opacity: 0.6; cursor: default; }
+.foms-pse__ico.is-on { background: #eef4ff; color: #1f4fb0; box-shadow: inset 0 0 0 1px #bfd2f7; }
+.foms-pse__group-title { display: inline-block; }
+.foms-pse__badge { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 3px; background: #fff7e6; color: #9a5b00; font-size: calc(12px * var(--foms-fs, 1)); font-weight: 600; white-space: nowrap; }
+.foms-pse .foms-pse__adj td { padding: 10px 12px; background: #eef4ff; }
+.foms-pse__adjbox { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.foms-pse__wf { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--erp-text-muted, #6b7280); font-size: calc(12px * var(--foms-fs, 1)); }
+.foms-pse__wnum { width: 90px; text-align: right; }
+.foms-pse__wtxt { width: 170px; }
+.foms-pse__wcalc { color: #1f4fb0; font-weight: 700; }
+.foms-pse__chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.foms-pse__chip { padding: 4px 10px; border: 1px solid var(--erp-border, #d1d5db); border-radius: 999px; background: var(--erp-surface, #fff); color: inherit; font: inherit; font-size: calc(12px * var(--foms-fs, 1)); cursor: pointer; }
+.foms-pse__chip:hover { border-color: #1f4fd1; }
+.foms-pse__chip.is-on { border-color: #1f4fd1; color: #1f4fb0; font-weight: 600; }
+.foms-pse__grow { flex: 1 1 0; }
+@media (min-width: 1200px) {
+  .foms-pse .foms-ps__table td:nth-child(3) { white-space: normal; }
+}
+@media (pointer: coarse), (max-width: 860px) {
+  .foms-pse__ico { width: 44px; height: 44px; }
+}
+@media (max-width: 600px) {
+  .foms-pse .foms-ps__table .foms-pse__adj { display: block; padding: 0; }
+  .foms-pse .foms-ps__table .foms-pse__adj td { display: block; flex: none; width: 100%; padding: 8px; }
+  .foms-pse__wtxt { width: 100%; }
+}
