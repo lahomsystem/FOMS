@@ -265,6 +265,8 @@
     color: var(--ph-t2);
     font-size: calc(14px * var(--foms-fs, 1));
     white-space: nowrap;
+    flex-wrap: wrap; /* 상차 요약까지 한 줄에 안 들어가면 상차 묶음이 다음 줄로 내려간다(오른쪽이 잘리지 않게) */
+    row-gap: 2px;
   }
   .ship-ph-sum__ld { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding-left: 8px; flex: 0 0 auto; }
   .ship-ph-sum__mix { display: inline-flex; align-items: center; gap: 4px; }
