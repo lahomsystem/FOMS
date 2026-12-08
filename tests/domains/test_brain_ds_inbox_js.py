@@ -339,8 +339,10 @@ def test_card_edit_reject_later_and_grade_b_confirm(page):
     body = """
       const one = api.q('[data-ds-inbox-cards] [data-card-id="c1"]');
       const start = one.querySelector('[data-ds-act="edit"]');
-      const look = () => ({ editor: api.shown(one.querySelector('[data-ds-edit-box]')),
-                            save: api.shown(one.querySelector('[data-ds-act="edit-apply"]')), label: api.text(start),
+      const inputs = () => one.querySelectorAll('[data-ds-edit]');
+      const look = () => ({ editor: inputs().length > 0 && inputs().every(i => api.shown(i)),
+                            columns: one.querySelectorAll('[data-ds-side] thead th').map(th => api.text(th)),
+                            apply: api.text(one.querySelector('[data-ds-act="apply"]')), label: api.text(start),
                             expanded: start.getAttribute('aria-expanded') });
       const before = look();
       await api.click(start);
@@ -352,8 +354,10 @@ def test_card_edit_reject_later_and_grade_b_confirm(page):
       const chips = one.querySelectorAll('[data-reject-code]').map(b => b.getAttribute('data-reject-code'));
       const two = api.q('[data-card-id="c2"]');
       await api.click(two.querySelector('[data-ds-act="apply"]'));
-      const blocked = { posts: api.posts.length, status: api.text(two.querySelector('[data-ds-prop-status]')) };
+      const blocked = { posts: api.posts.length, locked: two.querySelector('[data-ds-act="apply"]').disabled };
       two.querySelector('[data-ds-confirm]').checked = true;
+      two.querySelector('[data-ds-confirm]').dispatchEvent(new CustomEvent('change'));
+      blocked.open = !two.querySelector('[data-ds-act="apply"]').disabled;
       await api.click(two.querySelector('[data-ds-act="apply"]'));
       const applied = api.posts[api.posts.length - 1];
       await api.click(api.q('[data-card-id="c1"] [data-ds-act="later"]'));
@@ -366,17 +370,42 @@ def test_card_edit_reject_later_and_grade_b_confirm(page):
       return { before: before, opened: opened, closed: closed, sent: sent, chips: chips, blocked: blocked, applied: applied,
                later: later };"""
     got = _run(page("/brain?tab=inbox&bin=content"), body, cards=cards, search="?tab=inbox&bin=content")
-    assert got["before"] == {"editor": False, "save": False, "label": "수정 후 승인", "expanded": None}
-    assert got["opened"] == {"editor": True, "save": True, "label": "수정 닫기", "expanded": "true"}
-    assert got["closed"] == {"editor": False, "save": False, "label": "수정 후 승인", "expanded": "false"}
+    cols = ["항목", "지금 글", "바뀔 글"]
+    assert got["before"] == {"editor": False, "columns": cols, "apply": "승인", "label": "수정 후 승인", "expanded": None}
+    assert got["opened"] == {"editor": True, "columns": cols, "apply": "승인", "label": "수정 닫기", "expanded": "true"}
+    assert got["closed"] == {"editor": False, "columns": cols, "apply": "승인", "label": "수정 후 승인", "expanded": "false"}
     assert got["sent"] == 0
     assert got["chips"] and not {"knowledge_right", "outside_right", "both_right"} & set(got["chips"])
-    assert got["blocked"] == {"posts": 0, "status": "중요한 값이 바뀌는 제안입니다. 바뀌는 값을 확인하고 확인란에 체크해 주세요."}
+    assert got["blocked"] == {"posts": 0, "locked": True, "open": True}  # 체크 전에는 [승인]이 잠겨 있다
     assert got["applied"] == {"url": "/api/brain/proposals/20/apply",
                               "body": {"base_version": 1, "confirm": {"field": "name", "value": "새 이름"}}}
     assert got["later"]["cards"] == ["c2"] and got["later"]["folded"] == ["c1"] and got["later"]["title"] == "보류한 항목 1건"
     assert got["later"]["nav"] == "1"
     assert got["later"]["view"] == {"title": "보류한 항목", "cards": ["c1"], "url": "/brain?tab=inbox&bin=later"}
+
+
+@NODE
+def test_edit_in_place_makes_one_approve_button_and_new_knowledge_shows_one_column(page):
+    """수정 후 승인 — 바뀔 글 칸이 그 자리에서 입력이 되고, 고치면 [승인]이 '고친 값으로 승인'이 되어 고친 값을 보낸다.
+    지금 글이 없는 새 지식은 '새로 생김' 한 칸만 보인다."""
+    cards = [_card(1, "content"), _card(2, "content", fields=[{"field": "name", "before": None, "after": "새 지식 이름"}])]
+    body = """
+      const one = api.q('[data-ds-inbox-cards] [data-card-id="c1"]');
+      const two = api.q('[data-card-id="c2"]');
+      const apply = one.querySelector('[data-ds-act="apply"]');
+      await api.click(one.querySelector('[data-ds-act="edit"]'));
+      const input = one.querySelector('[data-ds-edit="name"]');
+      const same = api.text(apply);
+      input.value = '고친 이름';
+      input.dispatchEvent(new CustomEvent('input'));
+      const edited = api.text(apply);
+      await api.click(apply);
+      return { same: same, edited: edited, body: api.posts[api.posts.length - 1].body,
+               created: two.querySelectorAll('[data-ds-side] thead th').map(th => api.text(th)) };"""
+    got = _run(page("/brain?tab=inbox&bin=content"), body, cards=cards, search="?tab=inbox&bin=content")
+    assert got["same"] == "승인" and got["edited"] == "고친 값으로 승인"
+    assert got["body"]["edits"] == {"name": "고친 이름"}
+    assert got["created"] == ["항목", "새로 생김"]
 
 
 @NODE
