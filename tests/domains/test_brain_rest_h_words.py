@@ -207,10 +207,10 @@ def test_failure_line_keeps_the_fixed_message_and_param_names_follow_the_action_
     got = _node_view("[data.p.map(p => v.problemText(p, data.d)), v.problemLine('막혔어요.', null, data.d),"
                      " v.problemLine('막혔어요.', [], data.d), v.problemLine('막혔어요.', data.p.slice(0, 2), data.d)]",
                      {"p": problems, "d": display_table()})
-    assert names == ["after", "base_version", "direct", "key", "reason", "to_version"]
+    assert names == ["ack", "after", "base_version", "direct", "key", "reason", "to_version"]
     assert got[0] == [f"{params[n]}: 꼭 있어야 합니다".replace("항목", "지식") for n in names]  # 액션 목록 이름표와 같다
     assert got[1] == got[2] == "막혔어요."  # 문제 글이 없으면 정한 말만
-    assert got[3] == "막혔어요. (수정 내용: 꼭 있어야 합니다, 기준 버전: 꼭 있어야 합니다)"
+    assert got[3] == "막혔어요. (경고를 보고 그대로 저장: 꼭 있어야 합니다, 수정 내용: 꼭 있어야 합니다)"
 
 
 # ── H2 어려운 낱말 ───────────────────────────────────────────────────────

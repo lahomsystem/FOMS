@@ -27,7 +27,7 @@ from foms.services.brain.access import approval_problem, wide_bins
 from foms.services.brain.answers import drop_answer
 from foms.services.brain.apply import ApplyResult, apply_change, reject_change
 from foms.services.brain.constants import (
-    BULK_MAX, CHANGE_APPLIED, CHANGE_EXPIRED, CHANGE_OPEN, CHANGE_REJECTED, GRADE_A, GRADE_B, HUMAN_EDIT_FIELDS, LINK_OPS,
+    BULK_MAX, CHANGE_APPLIED, DIRECT_ACTION, CHANGE_EXPIRED, CHANGE_OPEN, CHANGE_REJECTED, GRADE_A, GRADE_B, HUMAN_EDIT_FIELDS, LINK_OPS,
     BUNDLE_ACTIONS, MERGE_ACTION, OP_CREATE, OP_LINK_ADD, OP_LINK_REMOVE, OP_UPDATE, OWNER_CARD_ACTIONS, RECHECK_ACTION,
 )
 from foms.services.brain.errors import (
@@ -224,10 +224,10 @@ def apply_decision(session: Any, change_id: Any, *, actor: Any, base_version: An
                    confirm: Optional[Mapping[str, Any]] = None, edits: Optional[Mapping[str, Any]] = None,
                    view_ms: Any = None, now: Optional[datetime.datetime] = None,
                    bulk: bool = False, ms_share: Optional[int] = None, pick: Optional[str] = None,
-                   noted: bool = False, via_pick: bool = False) -> ApplyResult:
+                   noted: bool = False, via_pick: bool = False, direct: bool = False) -> ApplyResult:
     """넣기 · 고쳐 넣기 — 권한 · 보기 범위 · 기준 판 · (고친 값) · 등급 B 확인을 다시 본 뒤 반영 동작 한 곳으로.
 
-    ``ms_share`` 는 한꺼번에 승인의 표 시간 ÷ 줄 수, ``pick`` · ``noted`` · ``via_pick`` 은 ⑥ 카드 고르기(:mod:`.link_pick`).
+    ``ms_share`` 는 한꺼번에 승인의 표 시간 ÷ 줄 수, ``pick`` · ``noted`` · ``via_pick`` 은 ⑥ 카드 고르기(:mod:`.link_pick`), ``direct`` 는 사장님 바로 저장(:data:`DIRECT_ACTION` 로 남긴다).
 
     Raises:
         BrainTargetError · BrainPermissionError · BrainShapeError · BrainConflictError · BrainConfirmError.
@@ -247,7 +247,7 @@ def apply_decision(session: Any, change_id: Any, *, actor: Any, base_version: An
         # ① 이름표만 · ④ 사본 링크만 · ⑤ 계산기 항목 · ⑥ · 고르기 연결(끝 이름이 적힌 단추가 확인)은 확인할 핵심 값(글 · 금액)이 없다
         _check_confirm(change, confirm, edits)
     detail = _timing(change, view_ms, now, pick, edited=bool(edits), bulk=bulk, ms_share=ms_share or 0, noted=noted)
-    action = "bulk_apply" if bulk else ("edit_apply" if edits else "apply")
+    action = DIRECT_ACTION if direct else "bulk_apply" if bulk else ("edit_apply" if edits else "apply")
     return apply_change(session, change.id, actor=actor, now=now, detail=detail, action=action)
 
 
