@@ -21,6 +21,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from db import get_db
 from foms.api.drawing.erp_orders_drawing import log_access
 from foms.api.drawing.wizard import _enqueue_attachment_delete, _enqueue_pending_export_delete
+from foms.api.notifications import invalidate_badge_cache_for_user_ids
 from foms.services.audit_message_display import describe_order_action
 from foms.services.common.dashboard_cache import (
     DASHBOARD_FAMILY_CONSTRUCTION,
@@ -144,7 +145,8 @@ def api_drawing_remove_one(order_id: int):
 
     # 커밋 뒤 — 푸시 · 배지 · 실시간, 채널톡 도면방 · 담당자 방. 어느 하나가 실패해도 빼기 결과는 그대로다.
     try:
-        finalize_drawing_file_removed_alert(db, captured.get("notifications"))
+        finalize_drawing_file_removed_alert(
+            db, captured.get("notifications"), invalidate_badges=invalidate_badge_cache_for_user_ids)
     except Exception:  # noqa: BLE001
         logger.warning("[DRAWING_FILE_REMOVED] finalize failed", exc_info=True)
     order = db.get(Order, order_id)
