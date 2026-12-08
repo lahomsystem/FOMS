@@ -81,3 +81,12 @@ def test_run_step_launches_a_real_child_and_returns_its_exit_code() -> None:
     assert nightly.run_step(NightlyStep("probe", "tools/cron/__init__.py", ())) == 0
     missing = NightlyStep("missing", "tools/cron/does_not_exist.py", ())
     assert nightly.run_step(missing) != 0
+
+
+def test_brain_auto_lane_runs_nightly_and_weekly_only_on_monday() -> None:
+    """회사 지식 저절로 넣기(12-08 사장님 결정): 밤마다 --apply, 주 1회 다시 확인은 월요일(한국)만. 운영 승인 표시도 붙어 있다."""
+    steps = {step.name: step for step in NIGHTLY_STEPS}
+    nightly_step, weekly_step = steps["brain_auto_lane"], steps["brain_auto_lane_weekly"]
+    assert nightly_step.script == weekly_step.script == "scripts/maintenance/brain_auto_lane.py"
+    assert nightly_step.args == ("--apply", "--i-have-owner-approval")
+    assert weekly_step.args == ("--weekly", "--apply", "--only-weekday", "0", "--i-have-owner-approval")
