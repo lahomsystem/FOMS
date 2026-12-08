@@ -63,6 +63,22 @@ def places_of_load(value: Any) -> list[int]:
     return list(FACTORIES) if place == LOAD_BOTH else [place]
 
 
+#: 두 곳에서 나눠 싣는 값의 글(알림 · 폰 안내 · 감사 글이 같이 쓴다 — "12공장" 으로 읽지 않게 여기서만 푼다).
+BOTH_TEXT = "1 · 2공장 나눠 싣기"
+
+
+def load_label(value: Any) -> str:
+    """``1`` → ``1공장``, ``2`` → ``2공장``, ``12`` → ``1 · 2공장 나눠 싣기``. 모르는 값은 받은 글 그대로."""
+    places = places_of_load(value)
+    if len(places) == 2:
+        return BOTH_TEXT
+    return f"{places[0]}공장" if places else str(value)
+
+
+def is_both(value: Any) -> bool:
+    """두 곳에서 나눠 싣는 값인가."""
+    return len(places_of_load(value)) == 2
+
 def _sd_of(order: Any) -> dict[str, Any]:
     sd = getattr(order, 'structured_data', None)
     return sd if isinstance(sd, dict) else {}
