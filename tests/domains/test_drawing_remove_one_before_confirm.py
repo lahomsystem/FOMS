@@ -200,6 +200,7 @@ def _wizard(oid, keys, *, pending_key_for_s1=None, attachment_id=None):
     if attachment_id:
         sheet1["attachment_id"] = attachment_id
     return {"drawing_wizard": {
+        "updated_at": "2026-01-01 00:00:00",
         "sheets": [sheet1, {"id": "s2", "name": "2"}],
         "pending": {"s1": {"key": pending_key_for_s1 or keys[0], "filename": "1.png"},
                     "s2": {"key": keys[1], "filename": "2.png"}},
@@ -223,6 +224,8 @@ def test_시트와_대기_그림을_함께_지우고_빠진_도면_자기_파일
     dw = _sd(oid)["drawing_wizard"]
     assert [s["id"] for s in dw["sheets"]] == ["s2"]
     assert list(dw["pending"]) == ["s2"]
+    # 열려 있던 마법사의 옛 자동 저장이 stale 로 막히도록 저장 시각이 바뀌어야 한다.
+    assert dw["updated_at"] != "2026-01-01 00:00:00"
     assert keys[0] not in _outbox_keys(), "전달 이력이 가리키는 빠진 도면 자기 파일을 삭제 예약했다"
 
 
