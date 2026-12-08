@@ -19,6 +19,7 @@
   var kit = window.FOMS_DS_INBOX_KIT;
   var cardKit = window.FOMS_DS_INBOX_CARD;
   var questionKit = window.FOMS_DS_INBOX_QUESTION;
+  var askKit = window.FOMS_DS_INBOX_ASK;
   if (!dom || !review || !iv || !kit || !cardKit) return;
   var el = dom.el;
   var FIRST = 3;
@@ -78,7 +79,10 @@
     box.appendChild(kit.detailBits(prop, card, c, true));
     var failed = kit.gates(prop, c);
     if (failed) box.appendChild(failed);
-    if (review.actionsFor(prop, false).reject && prop.action !== kit.RECHECK) {
+    var asked = !canApply && prop.link && askKit && askKit.askOf(prop, card);  // ⑥ 질문 카드 — [예] 없이 아니요 · 모르겠음 · PC에서 보기
+    if (asked) {
+      box.appendChild(askKit.phone(prop, card, c));
+    } else if (review.actionsFor(prop, false).reject && prop.action !== kit.RECHECK) {
       var reject = cardKit.rejectBox(c, prop);
       reject.hidden = false;
       box.appendChild(reject);

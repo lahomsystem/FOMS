@@ -96,6 +96,8 @@
         ? function (data) { return { id: prop.id, link: data.added, title: title }; } : null);
     }
 
+    var asker = window.FOMS_DS_INBOX_ASK ? window.FOMS_DS_INBOX_ASK.create(deps, { sendReject: sendReject, propStatus: propStatus }) : null;  // 질문 카드(되묻기 · 까닭 문장 · 모르겠음)
+
     function confirmed(box) {
       var input = box.querySelector('[data-ds-confirm]');
       return !!(input && input.checked);
@@ -146,6 +148,7 @@
       var prop = box && deps.findView(box.getAttribute('data-change-id'));
       if (!prop) return;
       var act = button.getAttribute('data-ds-act');
+      if (asker && asker.onAct(act, button, box, prop)) return;
       if (act === 'apply') apply(box, prop, readEdits(box, prop));
       else if (act === 'edit') toggleEdit(box, button);
       else if (act === 'reject' || act === 'pick-both') {
