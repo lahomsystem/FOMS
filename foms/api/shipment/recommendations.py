@@ -37,7 +37,7 @@ from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate
 from foms.services.shipment.as_recommendation import ASRecommendationError
 from foms.services.shipment.as_recommendation_commit import (
     apply_as_recommendation_and_commit,
-    cancel_as_recommendation_and_commit,
+    cancel_or_detach_as_recommendation_and_commit,
 )
 from foms.services.shipment.separate_install import judge_order, separate_map
 from foms.web.auth import get_user_by_id, login_required, role_required
@@ -724,7 +724,8 @@ def api_shipment_as_recommendations_cancel():
 
     권한(SHIPMENT_ASSIGN)·시공팀 차단 후 :func:`cancel_as_recommendation` 오케스트레이터에
     위임한다: 출고 snapshot 을 찾아 후속 수동 변경이 없을 때만 typed compensation
-    (as_cycle_service + crew replace)으로 복원하고 snapshot 을 제거한다.
+    (as_cycle_service + crew replace)으로 복원하고 snapshot 을 제거한다. 수동 변경 · 완료 등으로
+    복원이 거절되면 AS 탭 [연결 해제]처럼 연결 · 출고 기록만 풀고 ``restored=false`` 로 답한다.
     """
     blocked = _construction_team_forbidden()
     if blocked:
@@ -741,7 +742,7 @@ def api_shipment_as_recommendations_cancel():
 
     db = get_db()
     try:
-        result = cancel_as_recommendation_and_commit(
+        result = cancel_or_detach_as_recommendation_and_commit(
             db, shipment_order_id=shipment_order_id, as_order_id=as_order_id,
             actor_user_id=session.get("user_id"), cycle_id=(data.get("cycle_id") or None),
             recommendation_transition_id=_opt_int(data.get("recommendation_transition_id")),
@@ -754,4 +755,5 @@ def api_shipment_as_recommendations_cancel():
         logger.exception("[AS-REC] cancel 실패: %s", exc)
         return jsonify({"success": False, "message": str(exc)}), 500
 
+    # 연결만 풀었으면 result 의 message(한글 안내)가 기본 글을 덮는다.
     return jsonify({"success": True, "message": "AS 일정이 출고 일정에서 삭제되었습니다.", **result})
