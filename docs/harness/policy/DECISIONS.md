@@ -10,6 +10,13 @@
 
 ---
 
+### [2026-12-08] 작업 폴더 직접 만들기(`git worktree add`)는 막는다 — 7월 "선택 표준, 강제 아님"에서 바뀜
+- **결정**: Bash 에서 FOMS 저장소에 `git worktree add` 를 치면 가드가 묻지 않고 deny 하고, `python tools/harness/session_worktree.py create --name <이름>` 으로 안내한다. 통과: 승격 가지(`-b`/`-B promote/…`) · `.claude/worktrees/` 폴더 · FOMS 가 아닌 저장소 · `list`/`remove`/`prune` · 글자뿐인 명령(`echo`). 판정 `tools/harness/worktree_add_policy.py`.
+- **왜**: 12-08 한 세션이 직접 만든 폴더에서 푸시하다 "레저 없음" 물음 앞에서 1시간 55분을 기다렸다. 직접 만든 폴더는 `foms-s-` 이름이 아니라 개발 서버 · DB 보호와 `cleanup` 이 못 본다. 7월(2026-07-27)에는 "도구를 권하되 강제는 아님"이었다.
+- **사장님 결정(글자 그대로)**: "막기" — 묻게 하면 사람이 자리에 없을 때 또 기다린다.
+- **남는 한계**: python 안에서 git 을 부르거나 PowerShell 도구로 치면 못 막는다(안내이지 안전장치가 아님). 안전은 같은 설계의 F1~F3(원장 읽기 · 이어 적기 · 내용 짝 찾기)이 맡는다.
+- **키워드**: worktree add, worktree_add_policy, session_worktree, guard_policy · 설계서 `docs/specs/2026-12-08-push-guard-rebase-ledger_SPEC.md`
+
 ### [2026-12-06] 모델 자동 배정 — 메인 Opus medium 지휘 · 어려운 설계는 planner(Fable xhigh) 일꾼
 - **결정**: 메인은 `opus` medium. 어려운 설계 · 큰 계획은 총괄이 판단해 `.claude/agents/planner.md`(fable · xhigh · 읽기 도구 · maxTurns 40)에 맡긴다. 고치기 fixer(Sonnet) · 검토 reviewer(Opus), effort 는 일마다 총괄이 정한다. 모델은 별칭(opus · fable · sonnet)이라 새 모델이 나오면 저절로 따라간다.
 - **왜**: 사장님 "어려운 설계인지 아닌지를 내가 판단을 잘 못하겠어" — 메인 창은 스스로 모델을 못 바꾸니, Fable 은 생각하는 일꾼으로 잠깐만 쓴다(창 전체 Fable 보다 싸다). 사장님 "그렇게 바꾸고 운영까지".

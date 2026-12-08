@@ -8,7 +8,7 @@
 ## 프로젝트 사실 (저장소에서 유도 불가)
 - FOMS 가구 주문 관리 ERP. Flask + SQLAlchemy 2.0 + PostgreSQL(JSONB) + Jinja2 + Vanilla JS. 코드는 `foms/`(api·services·web·persistence·platform), 모델 `models.py`, 템플릿 `templates/`, 정적 `static/`. 새 라우트는 `foms/api/`(JSON·API·webhook)·`foms/web/`(HTML) Blueprint, 등록 정본 `foms/platform/blueprints.py`. 상수는 도메인 모듈 옆에 둔다(예 `foms/services/orders/erp_policy_constants.py`) — 루트 단일 상수 모듈은 없다.
 - 배포 Railway + Cloudflare R2. 브랜치 `deploy`(스테이징) → `production`(운영). Railway 서비스는 web·WORKER·FOMS-cron·SIDEFX 4종이고 환경변수가 서비스마다 다르다.
-- 여러 창이 같은 워킹트리와 `deploy` 를 공유한다. 동시 2+창 코드 편집이면 `python tools/harness/session_worktree.py create`(핫파일 예외·함정은 AGENTS.md).
+- 여러 창이 같은 워킹트리와 `deploy` 를 공유한다. 동시 2+창 코드 편집이면 `python tools/harness/session_worktree.py create`(핫파일 예외·함정은 AGENTS.md). 작업 폴더를 `git worktree add` 로 직접 만들면 가드가 막는다(2026-12-08).
 - Windows 11. Claude Code 셸은 Git Bash, `python` 은 PATH. 한글 출력은 UTF-8 강제(계약 PS-ENC-01, AGENTS.md).
 - 실서버 측정 계정 `claude_master`: staging 은 자유, production 은 사용자 명시 요청 1건당 1회·측정만·기본 잠금·실데이터 불가침(가상 주문 `CLAUDE-TEST-`, 정본 `docs/guides/REAL_SERVER_TEST_ACCOUNT.md`).
 - 브라우저: 화면 확인 · 재현 · QA · 디자인 검수 = Playwright 로 직접 띄워 화면을 찍어 본다(절차 AGENTS.md).

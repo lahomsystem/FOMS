@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
+import tempfile
 from datetime import datetime, timezone
 from typing import Any
 
@@ -49,14 +51,22 @@ def load_ledger(project_root: str) -> dict[str, Any]:
 
 
 def save_ledger(project_root: str, data: dict[str, Any]) -> None:
-    """레저를 원자적으로 저장한다."""
+    """레저를 원자적으로 저장한다. 임시 파일은 같은 폴더에 고유한 이름으로 만들고, 실패하면 지운다."""
     path = ledger_path(project_root)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = f"{path}.tmp"
-    with open(tmp, "w", encoding="utf-8") as handle:
-        json.dump(data, handle, ensure_ascii=False, indent=2)
-        handle.write("\n")
-    os.replace(tmp, path)
+    folder = os.path.dirname(path)
+    os.makedirs(folder, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=folder, prefix=f"{LEDGER_FILENAME}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(data, handle, ensure_ascii=False, indent=2)
+            handle.write(chr(10))
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
 
 
 def normalize_session_id(session_id: str | None) -> str:
@@ -215,3 +225,65 @@ def set_session_shas(project_root: str, session_id: str | None, shas: list[str])
         "updated_at": _now_iso(),
     }
     save_ledger(project_root, data)
+
+
+def owner_of(ledger: dict[str, Any], sha: str) -> tuple[str, str] | None:
+    """원장 한 벌에서 sha 의 주인을 찾는다 — `(세션 id, 칸)`. 칸은 `shas`(만든 것) 또는 `imported`(들여온 것).
+
+    파라미터:
+        ledger: `load_ledger` 가 돌려준 dict.
+        sha: 찾을 커밋(abbrev 허용).
+    반환:
+        주인이 있으면 `(sid, "shas" | "imported")`, 없으면 None. 같은 커밋이 두 칸에 있으면 `shas` 가 먼저다.
+    """
+    for field in ("shas", "imported"):
+        for sid, entry in ledger.get("sessions", {}).items():
+            if isinstance(entry, dict) and sha_in_list(sha, [str(s) for s in (entry.get(field) or []) if s]):
+                return sid, field
+    return None
+
+
+def session_known_shas(project_root: str, session_id: str | None) -> list[str]:
+    """세션이 만든 것 + 들여온 것(푸시 판정에서 "이 세션 몫"으로 치는 전부)."""
+    return session_shas(project_root, session_id) + session_imported_shas(project_root, session_id)
+
+
+def worktree_roots(project_root: str) -> list[str]:
+    """이 저장소에 딸린 모든 작업 폴더 경로(`git worktree list --porcelain`, 주 작업 폴더가 맨 앞).
+
+    파라미터:
+        project_root: 저장소(또는 작업 폴더) 경로.
+    반환:
+        경로 목록. git 이 실패하거나 시간이 넘으면 빈 목록(부르는 쪽이 자기 폴더만 보도록 한다).
+        bare 저장소의 첫 칸은 작업 폴더가 아니라서 뺀다.
+    """
+    try:
+        proc = subprocess.run(
+            ["git", "worktree", "list", "--porcelain"], cwd=project_root, capture_output=True,
+            text=True, encoding="utf-8", errors="replace", timeout=15,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return []
+    if proc.returncode != 0:
+        return []
+    roots: list[str] = []
+    for line in (proc.stdout or "").splitlines():
+        line = line.strip()
+        if line.startswith("worktree "):
+            roots.append(line[len("worktree "):].strip())
+        elif line == "bare" and roots:
+            roots.pop()  # bare 저장소 자체는 작업 폴더가 아니다
+    return roots
+
+
+def ledger_roots(project_root: str, extra_roots: tuple[str, ...] | list[str] = ()) -> list[str]:
+    """푸시 판정이 원장을 읽을 폴더들 — 명령이 도는 폴더 + 더 볼 폴더 + 메인 체크아웃(중복 없이, 이 순서).
+
+    메인 체크아웃 = 공통 git dir 의 주 작업 폴더. 커밋 훅은 커밋한 폴더와 메인 두 곳에 적으므로 읽는 쪽도 둘을 본다.
+    """
+    main = worktree_roots(project_root)[:1]
+    seen: dict[str, str] = {}
+    for root in [project_root, *extra_roots, *main]:
+        if root:
+            seen.setdefault(os.path.normcase(os.path.abspath(root)), root)
+    return list(seen.values())
