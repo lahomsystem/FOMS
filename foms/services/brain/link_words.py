@@ -30,7 +30,7 @@ LINK_SENTENCES: dict[str, str] = {
     "part_of": "{a}(은/는) {b} 제품의 한 부분이라고 정합니다.",
     "quantity_from": "{a}의 수량은 {b} 표를 따라 정합니다.",
 }
-FALLBACK = "{a}(와/과) {b}(을/를) 서로 이어 둡니다."
+FALLBACK = "{a}(과/와) {b}(을/를) 서로 이어 둡니다."
 #: 종류 → ⑥ 지식 연결 카드의 물음(같은 뜻을 '맞습니까?' 로 묻는다).
 LINK_QUESTIONS: dict[str, str] = {
     "answers": "손님이 {b}(을/를) 물으면 {a} 문구를 참고해 답하는 게 맞습니까?",
@@ -52,7 +52,7 @@ LINK_QUESTIONS: dict[str, str] = {
     "part_of": "{a}(은/는) {b} 제품의 한 부분이 맞습니까?",
     "quantity_from": "{a}의 수량을 {b} 표에 따라 정하는 게 맞습니까?",
 }
-FALLBACK_QUESTION = "{a}(와/과) {b}(을/를) 이어도 맞습니까?"
+FALLBACK_QUESTION = "{a}(과/와) {b}(을/를) 이어도 맞습니까?"
 _BATCHIM_DIGITS = frozenset("013678")  # 영 · 일 · 삼 · 육 · 칠 · 팔 — 숫자 끝 이름의 받침
 
 
