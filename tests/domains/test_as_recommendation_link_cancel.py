@@ -2,7 +2,13 @@
 
 도우미는 test_as_schedule_link_api.py · test_as_schedule_link_apply_api.py 것을 그대로 쓴다.
 """
+import copy
 from types import SimpleNamespace
+
+from sqlalchemy.orm.attributes import flag_modified
+
+from db import db_session
+from models import Order
 
 from foms.services.shipment_dashboard_display import enrich_shipment_rows
 from tests.domains.test_as_schedule_link_api import (  # noqa: F401
@@ -10,6 +16,7 @@ from tests.domains.test_as_schedule_link_api import (  # noqa: F401
     _link,
     _login_as_admin,
     _post,
+    _sd,
     _schedule_visit,
     _ship_recs,
     _visit_date,
@@ -78,4 +85,26 @@ def test_cancel_api_without_manual_change_restores(client):
     assert res.status_code == 200, res.get_data(as_text=True)
     assert res.get_json()["restored"] is True
     assert _visit_date(as_id) == "2099-12-31"
+    assert _link(as_id) is None and _ship_recs(ref_id) == []
+
+
+def test_cancel_api_after_as_table_date_edit_detaches_only(client):
+    """AS 표 날짜 칸(update_order_field)으로 방문일을 바꾸면 회차는 그대로여도 [×]는 연결만 푼다."""
+    user_id = _login_as_admin(client, "ship-cancel-field-admin")
+    as_id = _create_as_order(user_id)
+    ref_id = _ship_with_crew(["철수"])
+    assert _post(client, as_id, {"action": "link", "ref_order_id": ref_id}).status_code == 200
+    order = db_session.get(Order, as_id)
+    sd = copy.deepcopy(order.structured_data or {})
+    sd["schedule"]["as_visit"]["date"] = "2099-07-07"  # 회차는 그대로, 화면 값만 바뀜
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
+    db_session.commit()
+
+    res = client.post("/api/erp/shipment/as-recommendations/cancel",
+                      json={"shipment_order_id": ref_id, "as_order_id": as_id})
+
+    assert res.status_code == 200, res.get_data(as_text=True)
+    assert res.get_json()["restored"] is False
+    assert _sd(as_id)["schedule"]["as_visit"]["date"] == "2099-07-07"
     assert _link(as_id) is None and _ship_recs(ref_id) == []
