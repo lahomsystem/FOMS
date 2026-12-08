@@ -648,7 +648,7 @@ def erp_dashboard():
         foms_split_enabled=split_enabled,
         master_cards=build_split_master_cards(
             paginated_orders,
-            active_order_id=int(request.args.get('order') or 0) or None,
+            active_order_id=request.args.get('order', type=int) or None,
         ) if split_enabled else [],
         side_items=build_split_side_items(current_user) if split_enabled else [],
     )
