@@ -24,7 +24,9 @@ from sqlalchemy import func, select
 
 from foms.persistence.brain.models import BrainChange
 from foms.services.brain.apply import AUTO_ACTION, apply_change
-from foms.services.brain.constants import CHANGE_APPLIED, OBJECT_OPS, OP_CREATE, OP_LINK_ADD, OP_LINK_REMOVE, OP_UPDATE
+from foms.services.brain.constants import (
+    AUTO_WHY, CHANGE_APPLIED, OBJECT_OPS, OP_CREATE, OP_LINK_ADD, OP_LINK_REMOVE, OP_UPDATE,
+)
 from foms.services.brain.errors import BrainHumanLinkError, BrainPermissionError, BrainShapeError, BrainTargetError
 from foms.services.brain.inbox import card_title, card_title_of
 from foms.services.brain.link_life import touching
@@ -104,8 +106,8 @@ def _row(session: Any, change: BrainChange) -> dict[str, Any]:
     values = after_values(change.fields)
     before = {name: (entry or {}).get("before") for name, entry in (change.fields or {}).items()}
     base = {"id": change.id, "op": change.op, "kind": KIND_WORDS.get(change.op, change.op), "type": change.item_type,
-            "why": change.reason or "", "at": format_datetime_kst(change.decided_at, "%m-%d %H:%M") or "",
-            "seen": change.decided_action == SEEN}
+            "why": (change.gates or {}).get(AUTO_WHY) or change.reason or "",
+            "at": format_datetime_kst(change.decided_at, "%m-%d %H:%M") or "", "seen": change.decided_action == SEEN}
     if change.op not in OBJECT_OPS:
         link = current_link(session, change.link_kind, change.link_from, change.link_to)
         ends = [current_object(session, key) for key in (change.link_from, change.link_to)]

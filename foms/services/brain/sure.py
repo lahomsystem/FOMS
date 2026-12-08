@@ -13,7 +13,8 @@
 4. 고를 곳(``choices``)이 있거나, 고를 곳을 세야 하는 카드인데 못 센 경우(사장님이 아닌 사람이 봄)면 한 장씩.
 5. 근거 한 줄이 '없음'(``proof.from == "none"``)이면 한 장씩. 근거 줄이 아예 없으면(나란히 보기가 대신하는 카드) 여기서 걸리지 않는다.
 6. 적용 · 쓰기 · 자세히 풂 연결이고, 두 끝 상표가 같거나(한쪽이 공통이어도) 근거가 사례나 지식 글이고, 고를 곳이 없고, 같은 짝이
-   거절된 적이 없으면 저절로(``auto``) — **여기서는 값만 정한다. 실제로 저절로 넣는 일은 이 모듈 몫이 아니다.**
+   거절된 적이 없으면 저절로(``auto``) — **여기서는 값만 정한다. 실제로 저절로 넣는 일은 이 모듈 몫이 아니다(:mod:`.auto_lane`).**
+   다만 한 주 다시 확인에서 '아니요'가 많아 끈 종류(``auto_off``)는 저절로가 아니라 묶음이다(D362).
 7. 나머지(다른 지식 글에서 옮긴 연결 · 공정 단계 · 같은 값 표시 …)는 묶음(``group``).
 """
 
@@ -50,7 +51,8 @@ def lane_of(change: Any, bits: Mapping[str, Any]) -> str:
 
     ``change`` 는 제안 줄(``op`` · ``action`` · ``link_kind`` · ``item_type`` · ``fields`` · ``proposed_by`` …), ``bits`` 는 재료 dict —
     ``proof``(``{"from": "case" | "item" | "none", …}``) · ``choices``(센 고를 곳 목록, 못 셌으면 칸 없음) · ``start_type`` ·
-    ``end_type`` · ``start_brand`` · ``end_brand`` · ``rejected_before``(같은 짝이 앞서 거절됨) · ``recheck``.
+    ``end_type`` · ``start_brand`` · ``end_brand`` · ``rejected_before``(같은 짝이 앞서 거절됨) · ``recheck`` ·
+    ``auto_off``(저절로 넣기를 끈 연결 종류 — :mod:`.auto_switch`, 이 종류는 ``auto`` 대신 ``group``).
     """
     ends = change_ends(change)
     bin_ = card_bin(change.op, change.item_type, change.fields, change.link_kind, **ends)
@@ -67,7 +69,8 @@ def lane_of(change: Any, bits: Mapping[str, Any]) -> str:
     proof = bits.get("proof") or {}
     if proof.get("from") == "none":
         return SINGLE
-    if (kind in AUTO_KINDS and _same_brand(bits.get("start_brand"), bits.get("end_brand"))
+    if (kind in AUTO_KINDS and kind not in (bits.get("auto_off") or ())
+            and _same_brand(bits.get("start_brand"), bits.get("end_brand"))
             and proof.get("from") in _PROOF_OK and not bits.get("rejected_before")):
         return AUTO
     return GROUP

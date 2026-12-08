@@ -30,8 +30,8 @@ from sqlalchemy import select
 
 from foms.persistence.brain.models import BrainChange, BrainLink, BrainObject
 from foms.services.brain.constants import (
-    BRAND_COMMON, CHANGE_OPEN, CQ_PROPOSER, IDENTITY_TYPES, LINK_OPS, OP_LINK_ADD, RECHECK_ACTION, STATUS_ACTIVE,
-    link_allowed,
+    AUTO_RECHECK_MEANING, AUTO_RECHECK_TAG, BRAND_COMMON, CHANGE_OPEN, CQ_PROPOSER, IDENTITY_TYPES, LINK_OPS, OP_LINK_ADD,
+    RECHECK_ACTION, STATUS_ACTIVE, link_allowed,
 )
 from foms.services.brain.gates import FAIL, text_gates
 from foms.services.brain.inbox_bins import BIN_RULES, card_bin, change_ends
@@ -298,7 +298,8 @@ def card_bits(session: Any, viewer: Any, rows: Sequence[tuple[Any, Any]], now: d
         if (change, cur) in picks:
             bits["choices"] = _choices(change, cur, named, taken, items.get(change.id, []))
         if change.id in days:
-            bits.update(recheck={"approved_on": days[change.id].isoformat()}, meaning=recheck_meaning(days[change.id]))
+            meaning = AUTO_RECHECK_MEANING if AUTO_RECHECK_TAG in (change.evidence or []) else recheck_meaning(days[change.id])
+            bits.update(recheck={"approved_on": days[change.id].isoformat()}, meaning=meaning)
         if bits:
             out.view[change.id] = bits
     return out
