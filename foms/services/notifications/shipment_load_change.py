@@ -31,6 +31,7 @@ from foms.services.orders.drawing_confirm_partial import active_items
 from foms.services.orders.manager_names import MANAGER_NAMES_SEPARATOR
 from foms.services.shipment.item_load import item_load_lines, load_chain_age_seconds, load_chain_moves
 from foms.services.shipment.item_workers import order_names
+from foms.services.shipment.load_text import is_both, load_label
 from foms.services.shipment_change_alerts import _chip_customer_name
 from models import Notification, NotificationEvent, NotificationUserState
 
@@ -45,6 +46,13 @@ DEBOUNCE_SECONDS = 60
 def title_text(customer_name: str) -> str:
     """종 제목(``[출고] 상차지 변경 — 이○○``)."""
     return f"[출고] 상차지 변경 — {customer_name}"
+
+
+def _move_text(before: int, after: int) -> str:
+    """``1 → 2``. 두 곳 나눠 싣기(12)가 끼면 ``1공장 → 1 · 2공장 나눠 싣기`` 로 풀어 쓴다."""
+    if is_both(before) or is_both(after):
+        return f"{load_label(before)} → {load_label(after)}"
+    return f"{int(before)} → {int(after)}"
 
 
 def message_text(order_id: int, customer_name: str, moves: Iterable[tuple[str, int, int]]) -> str:
@@ -63,7 +71,7 @@ def message_text(order_id: int, customer_name: str, moves: Iterable[tuple[str, i
     groups: dict[tuple[int, int], list[str]] = {}
     for name, a, b in moves:
         groups.setdefault((int(a), int(b)), []).append(name)
-    parts = [f"{names[0]}{f' 외 {len(names) - 1}개' if len(names) > 1 else ''} 상차지 {a} → {b}"
+    parts = [f"{names[0]}{f' 외 {len(names) - 1}개' if len(names) > 1 else ''} 상차지 {_move_text(a, b)}"
              for (a, b), names in groups.items()]
     return f"주문 #{int(order_id)} {customer_name} — {MANAGER_NAMES_SEPARATOR.join(parts)}"
 

@@ -2,8 +2,10 @@
    (foms/services/shipment/item_load.py — 제품 줄마다 참조 · 상차지). 누르기 · 저장 · 다시 칠하기 = static/js/shipment/ship-item-load.js,
    모양 = static/css/components/foms-load-pick.css(화면 템플릿이 <link> 로 싣는다).
    - load_pick(order_id, ref, load, size)  제품 하나의 [1][2] 묶음. size = 'pc' | 'tab' | 'phone'. 단추 글은 숫자만(PC · 폰은 공장 그림이 앞에, 태블릿은 숫자만).
+     load 는 1 | 2 | 12(두 곳에서 나눠 싣기) — 12 면 [1][2] 둘 다 켜진 모양이다.
+   - load_both(order_id, ref, load, made, size)  "두 곳에서 나눠 싣기" 단추. **세부 창에서만** 둔다(표 줄에는 없다). load 가 12 면 켜짐.
    - load_all(order_id, places, refs, size) 주문 줄 "전부 여기서 싣기" 묶음. places 에 든 곳은 켜짐(섞이면 둘 다 켜지고 개수는 안 보인다). refs = 그 주문 품목 참조 목록.
-   - load_chip(place)  읽기 칩(공장 그림 + 숫자).   - load_head()  칸 제목 "상차".
+   - load_chip(place)  읽기 칩(공장 그림 + 숫자). place 가 12 면 칩 두 개(1, 2).   - load_head()  칸 제목 "상차".
    저장 방식은 묶음을 감싼 칸의 data-load-mode 로 정한다 — "instant"(PC · 태블릿, 누르면 바로) · "staged"(폰 시트, [data-load-save] 를 눌러야).
    없으면 size 가 phone 일 때만 staged. 판 번호는 가까운 data-version 에서 읽는다(시공자 이름판과 같다). #}
 {%- macro load_icon(px) -%}
@@ -13,10 +15,13 @@
 {%- set _px = 13 if size == 'pc' else 17 -%}
 <span class="ship-load ship-load--{{ size }}" role="group" aria-label="상차지" data-load-size="{{ size }}">
 {%- for p in (1, 2) -%}
-<button type="button" class="ship-load__btn is-f{{ p }}" aria-pressed="{{ 'true' if load == p else 'false' }}" aria-label="{{ p }}공장에서 싣기" data-load-pick data-order-id="{{ order_id }}" data-load-ref="{{ ref }}" data-load-val="{{ p }}">
+<button type="button" class="ship-load__btn is-f{{ p }}" aria-pressed="{{ 'true' if (load == p or load == 12) else 'false' }}" aria-label="{{ p }}공장에서 싣기" data-load-pick data-order-id="{{ order_id }}" data-load-ref="{{ ref }}" data-load-val="{{ p }}">
 {%- if size != 'tab' %}{{ load_icon(_px) }}{% endif %}{{ p }}</button>
 {%- endfor -%}
 </span>
+{%- endmacro -%}
+{%- macro load_both(order_id, ref, load, made, size) -%}
+<button type="button" class="ship-load__both ship-load__both--{{ size }}" data-load-both data-order-id="{{ order_id }}" data-load-ref="{{ ref }}" data-load-made="{{ made }}" aria-pressed="{{ 'true' if load == 12 else 'false' }}">두 곳에서 나눠 싣기</button>
 {%- endmacro -%}
 {%- macro load_all(order_id, places, refs, size) -%}
 {%- set _px = 13 if size == 'pc' else (20 if size == 'phone' else 15) -%}
@@ -27,8 +32,11 @@
 {%- endfor -%}
 </span>
 {%- endmacro -%}
-{%- macro load_chip(place) -%}
+{%- macro _load_chip_one(place) -%}
 <span class="ship-load-chip is-f{{ place }}" data-load-chip data-load-place="{{ place }}" title="{{ place }}공장에서 싣기">{{ load_icon(13) }}{{ place }}</span>
+{%- endmacro -%}
+{%- macro load_chip(place) -%}
+{%- if place == 12 -%}{{ _load_chip_one(1) }}{{ _load_chip_one(2) }}{%- else -%}{{ _load_chip_one(place) }}{%- endif -%}
 {%- endmacro -%}
 {%- macro load_head() -%}
 <span class="ship-load-head">{{ load_icon(14) }}상차</span>

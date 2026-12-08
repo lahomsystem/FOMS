@@ -44,7 +44,7 @@
 {%- endmacro %}
 {% set _sheet = tablet_day_sheet if tablet_day_sheet is defined and tablet_day_sheet else {'groups': [], 'people': [], 'total': 0, 'unassigned': 0} %}
 {% set _can_assign = (can_edit_shipment|default(false, true)) and not (shipment_freelancer_view|default(false, true)) %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-pick.css') }}?v=20261208a">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-pick.css') }}?v=20261208b">
 <div class="foms-tablet-shipgrid-wrap foms-tablet-workqueue-wrap" aria-label="하루치 출고표"
   data-ship-people='{{ _sheet.people|tojson }}' data-ship-can-assign="{{ 'true' if _can_assign else 'false' }}">
   <table class="foms-tablet-shipgrid foms-tablet-shipgrid__head" aria-hidden="true">

@@ -211,7 +211,7 @@ def _invalidate_shipment_after_workers(order: Order) -> None:
 #: 제품별 상차지 본문 열쇠(``{참조: 1|2}`` — 설계서 2026-12-07 상차지 정하기).
 _ITEM_LOAD_KEY = "item_load"
 _LOAD_SHAPE_MESSAGE = "상차지 값이 올바르지 않아요"
-_LOAD_UNKNOWN_MESSAGE = "상차지는 1공장이나 2공장만 고를 수 있어요"
+_LOAD_UNKNOWN_MESSAGE = "상차지는 1공장 · 2공장 · 두 곳 중 하나예요"
 _LOAD_NO_ITEM_MESSAGE = "없는 제품이에요. 새로 고친 뒤 다시 골라 주세요"
 _LOAD_FREELANCER_MESSAGE = "프리랜서는 상차지를 바꿀 수 없어요"
 
@@ -283,8 +283,8 @@ def api_erp_shipment_update(order_id: int):
     (참조 = 품목 uid 또는 ``idx:<자리>``, 받은 품목만 바뀐다 — 이름판에서 품목 여럿을 체크해도 요청 · 판 번호 · 감사 묶음 하나).
     ``construction_workers`` 와 같이 오면 400, 한 품목에 우리 시공자와 외주 · 협력사가 같이 오면 422, 합친 목록이 10명을 넘으면 422.
 
-    ``item_load``(제품별 상차지 — 설계서 2026-12-07 상차지 정하기)는 ``{참조: 1|2}`` 로 고치는 제품만 받는다(참조 규칙은 ``item_workers`` 와 같다).
-    모르는 참조나 1 · 2 가 아닌 값은 422, 사전이 아니면 400. 커밋 **뒤** 풀어낸 상차지가 실제로 바뀐 저장이면 그 주문 시공 담당에게 알린다
+    ``item_load``(제품별 상차지 — 설계서 2026-12-07 상차지 정하기)는 ``{참조: 1|2|12}`` 로 고치는 제품만 받는다(12 = 두 곳, 참조 규칙은 ``item_workers`` 와 같다).
+    모르는 참조나 1 · 2 · 12 가 아닌 값은 422, 사전이 아니면 400. 커밋 **뒤** 풀어낸 상차지가 실제로 바뀐 저장이면 그 주문 시공 담당에게 알린다
     (``shipment_load_change`` — 오늘 · 내일 시공이면 폰까지, 60초 안 연속 변경은 한 줄로 합침). 같은 ``Idempotency-Key`` 다시 보냄은 알림이 없다.
 
     Args:
@@ -292,7 +292,7 @@ def api_erp_shipment_update(order_id: int):
 
     Returns:
         성공 시 ``{success, data:{version, mutation_receipt}}`` — ``item_load`` 를 보낸 저장이면 ``item_load``(살아 있는 제품 전부
-        ``{참조: 1|2}``) · ``load_places``(``[1]`` · ``[2]`` · ``[1, 2]``) · ``load_notified``(알림 받은 이름)도 싣고, 시공자를 보낸 저장이면 ``construction_workers``(합친 목록)와,
+        ``{참조: 1|2|12}``) · ``load_places``(``[1]`` · ``[2]`` · ``[1, 2]``) · ``load_notified``(알림 받은 이름)도 싣고, 시공자를 보낸 저장이면 ``construction_workers``(합친 목록)와,
         품목 칸을 쓰는 주문이면 ``item_workers``(살아 있는 품목 전부 ``{참조: [이름]}``)를 더 싣는다. 저장하며 uid 를 새로 단
         옛 품목이 있으면 ``item_refs``(``{'idx:<자리>': uid}`` — 화면이 같은 주문 칸의 참조를 고친다)도 싣는다. 권한/충돌/부재는
         403/409/404 JSON, 품목 칸 거절은 400/422.

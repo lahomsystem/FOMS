@@ -1,7 +1,9 @@
 /**
  * 출고 탭 상차지 고르기 — 제품마다 [1][2](PC · 태블릿 · 폰 시트 공용). 마크업 item_load_cells.html · 모양 foms-load-pick.css · 문서 위임 싱글턴.
  * - data-load-mode: "instant"(PC · 태블릿) 누르면 바로 저장 · "staged"(폰 시트) [data-load-save] 에서 바뀐 제품만 저장(안 되면 되돌림).
- * - 저장 = POST /api/erp/shipment/update/<주문> { item_load: {참조: 1|2}, settings_version } + Idempotency-Key. 저장 중 누른 것은 모아 이어 보낸다.
+ * - 저장 = POST /api/erp/shipment/update/<주문> { item_load: {참조: 1|2|12}, settings_version } + Idempotency-Key. 저장 중 누른 것은 모아 이어 보낸다.
+ * - 값 12 = 두 곳에서 나눠 싣기: 제품의 [1][2] 가 둘 다 켜진 모양. [1] 이나 [2] 를 누르면 그 한 곳으로 바뀐다. 두 곳 켜기 단추는 ship-item-load-both.js 가 맡고
+ *   저장 · 다시 칠하기는 window.FomsShipLoad 로 나눠 쓴다.
  * - 응답으로 같은 주문 단추 · 칩을 그날 제품(data-load-refs) 기준으로 다시 칠하고 'foms:ship-load-saved' 를 올린다. 요약 숫자는 recount().
  * - 글: 묶음 안 [data-load-msg](폰 시트), 없으면 window.fomsShowToast. 참조 바뀜은 'foms:ship-refs-changed' 로 시공자 칸과 주고받는다.
  */
@@ -54,9 +56,33 @@
   /** 참조 목록이 들르는 상차지 — 화면은 그날 나가는 제품만 들고 있다(응답 load_places 는 다른 날 제품까지 센 주문 전체 값). */
   function placesOf(refs, map, fallback) {
     var seen = {};
-    refs.forEach(function (r) { if (map[r] != null) seen[Number(map[r])] = true; });
+    refs.forEach(function (r) {
+      if (map[r] == null) return;
+      if (Number(map[r]) === 12) { seen[1] = seen[2] = true; } else seen[Number(map[r])] = true;
+    });
     var out = [1, 2].filter(function (p) { return seen[p]; });
     return out.length ? out : fallback;
+  }
+
+  /** 제품 값(1|2|12)에 맞춰 단추 하나를 켠다 — 12 면 [1][2] 둘 다 · 두 곳 켜기 단추. */
+  function paint(b, v) {
+    var on = b.hasAttribute('data-load-both') ? v === 12 : (v === 12 || Number(b.getAttribute('data-load-val')) === v);
+    b.setAttribute('aria-pressed', String(on));
+  }
+  /** 칸 안에서 제품 하나(참조)의 [1][2] · 두 곳 켜기 단추를 값(1|2|12)대로 칠한다. */
+  function paintItem(box, ref, v) {
+    all('[data-load-pick], [data-load-both]', box).forEach(function (b) { if (b.getAttribute('data-load-ref') === ref) paint(b, v); });
+  }
+  /** 칸 안 제품마다 지금 값 {참조: 1|2|12} — 한 묶음([1][2])의 켜진 단추로 센다(둘 다 켜지면 12). id 를 주면 그 주문 것만. */
+  function valsOf(root, id) {
+    var m = {}, g = {};
+    all('[data-load-pick]', root).forEach(function (b) {
+      var r = b.getAttribute('data-load-ref'), grp = b.closest('.ship-load') || b.parentNode;
+      if (id != null && b.getAttribute('data-order-id') !== String(id)) return;
+      if (!g[r]) { g[r] = grp; m[r] = 0; }
+      if (g[r] === grp && isOn(b)) m[r] = m[r] ? 12 : Number(b.getAttribute('data-load-val'));
+    });
+    return m;
   }
 
   /** 응답으로 같은 주문의 단추 · 칩을 다시 칠한다(참조가 uid 로 바뀐 품목은 먼저 고친다). */
@@ -65,10 +91,10 @@
     var allBtn = document.querySelector(sel(id, '[data-load-all]'));
     var dayRefs = allBtn ? fixRefs(allBtn.getAttribute('data-load-refs'), moved).split(',').filter(Boolean) : Object.keys(map);
     places = placesOf(dayRefs, map, places);
-    all(sel(id, '[data-load-pick]')).forEach(function (b) {
+    all(sel(id, '[data-load-pick]') + ', ' + sel(id, '[data-load-both]')).forEach(function (b) {
       var ref = moved[b.getAttribute('data-load-ref')] || b.getAttribute('data-load-ref');
       b.setAttribute('data-load-ref', ref);
-      if (map[ref] != null) b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-load-val')) === Number(map[ref])));
+      if (map[ref] != null) paint(b, Number(map[ref]));
       b.removeAttribute('data-load-orig');
     });
     all(sel(id, '[data-load-all]')).forEach(function (b) {
@@ -94,7 +120,7 @@
     var body = { item_load: changes }, v = versionOf(from, id);
     if (v != null) body.settings_version = v;
     busy[id] = true;
-    all(sel(id, '[data-load-pick]') + ', ' + sel(id, '[data-load-all]')).forEach(function (b) { b.classList.add('is-busy'); });
+    all(sel(id, '[data-load-pick]') + ', ' + sel(id, '[data-load-both]') + ', ' + sel(id, '[data-load-all]')).forEach(function (b) { b.classList.add('is-busy'); });
     say(from, '');
     return fetch('/api/erp/shipment/update/' + encodeURIComponent(id), {
       method: 'POST', credentials: 'same-origin', body: JSON.stringify(body),
@@ -123,32 +149,31 @@
     });
   }
 
-  /** 폰 시트 — 처음 바꾸기 전 값을 제품의 두 단추 모두에 적어 둔다(켜진 쪽이 바뀌어도 저장 때 달라진 품목만 보낸다). */
+  /** 폰 시트 — 처음 바꾸기 전 제품 값(1|2|12)을 제품의 단추마다 적어 둔다(바뀐 뒤에도 저장 때 달라진 품목만 보낸다). */
   function remember(box) {
-    all('[data-load-pick][aria-pressed="true"]', box).forEach(function (b) {
-      if (b.hasAttribute('data-load-orig')) return;
-      var ref = b.getAttribute('data-load-ref'), v = b.getAttribute('data-load-val');
-      all('[data-load-pick]', box).forEach(function (o) { if (o.getAttribute('data-load-ref') === ref) o.setAttribute('data-load-orig', v); });
+    var m = valsOf(box);
+    all('[data-load-pick]', box).forEach(function (b) {
+      var v = m[b.getAttribute('data-load-ref')];
+      if (v && !b.hasAttribute('data-load-orig')) b.setAttribute('data-load-orig', String(v));
     });
   }
   /** 저장이 안 되면 단추를 처음 값으로 되돌린다. */
   function revert(box) {
-    all('[data-load-pick][data-load-orig]', box).forEach(function (b) {
-      b.setAttribute('aria-pressed', String(b.getAttribute('data-load-orig') === b.getAttribute('data-load-val')));
-    });
+    all('[data-load-pick][data-load-orig]', box).forEach(function (b) { paintItem(box, b.getAttribute('data-load-ref'), Number(b.getAttribute('data-load-orig'))); });
     stagedSync(box);
   }
-  function stagedSet(box, ref, val) {
-    all('[data-load-pick]', box).forEach(function (b) {
-      if (b.getAttribute('data-load-ref') === ref) b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-load-val')) === val));
+  /** 폰 시트 — 바뀐 제품 {참조: 값} 만 모은다. */
+  function changedIn(box) {
+    var m = valsOf(box), ch = {};
+    all('[data-load-pick][data-load-orig]', box).forEach(function (b) {
+      var r = b.getAttribute('data-load-ref');
+      if (m[r] && String(m[r]) !== b.getAttribute('data-load-orig')) ch[r] = m[r];
     });
+    return ch;
   }
   function stagedSync(box) {
-    var seen = {}, dirty = false;
-    all('[data-load-pick][aria-pressed="true"]', box).forEach(function (b) {
-      seen[b.getAttribute('data-load-val')] = true;
-      if (b.getAttribute('data-load-orig') !== b.getAttribute('data-load-val')) dirty = true;
-    });
+    var seen = {}, m = valsOf(box), dirty = Object.keys(changedIn(box)).length > 0;
+    Object.keys(m).forEach(function (r) { if (m[r] === 12) { seen[1] = seen[2] = true; } else if (m[r]) seen[m[r]] = true; });
     all('[data-load-all]', box).forEach(function (b) { b.setAttribute('aria-pressed', String(!!seen[b.getAttribute('data-load-val')])); });
     all('[data-load-note]', box).forEach(function (n) { n.hidden = !dirty; });
     all('[data-load-sum]', box).forEach(function (n) {
@@ -158,11 +183,12 @@
 
   function onPick(btn) {
     var id = btn.getAttribute('data-order-id'), ref = btn.getAttribute('data-load-ref'), val = Number(btn.getAttribute('data-load-val'));
-    if (isOn(btn)) return;
+    var grp = btn.closest('.ship-load') || btn.parentNode;
+    if (isOn(btn) && all('[data-load-pick][aria-pressed="false"]', grp).length) return; // 두 곳(12)이면 누른 한 곳으로 바꾼다
     if (modeOf(btn) === 'staged') {
       var box = boxOf(btn);
       remember(box);
-      stagedSet(box, ref, val);
+      paintItem(box, ref, val);
       stagedSync(box);
       return;
     }
@@ -177,27 +203,19 @@
     if (modeOf(btn) === 'staged') {
       var box = boxOf(btn);
       remember(box);
-      refs.forEach(function (r) { stagedSet(box, r, val); });
+      refs.forEach(function (r) { paintItem(box, r, val); });
       stagedSync(box);
       return;
     }
-    var ch = {};
-    refs.forEach(function (r) {
-      var cur = document.querySelector(sel(id, '[data-load-pick][data-load-ref="' + r + '"][aria-pressed="true"]'));
-      if (!cur || Number(cur.getAttribute('data-load-val')) !== val) ch[r] = val;
-    });
+    var ch = {}, cur = valsOf(document, id);
+    refs.forEach(function (r) { if (cur[r] !== val) ch[r] = val; });
     if (!Object.keys(ch).length) return;
     post(id, btn, ch);
   }
 
   function onSave(btn) {
     var box = boxOf(btn), id = btn.getAttribute('data-order-id') || (box.getAttribute && box.getAttribute('data-order-id'));
-    var ch = {};
-    all('[data-load-pick][aria-pressed="true"]', box).forEach(function (b) {
-      if (b.hasAttribute('data-load-orig') && b.getAttribute('data-load-orig') !== b.getAttribute('data-load-val')) {
-        ch[b.getAttribute('data-load-ref')] = Number(b.getAttribute('data-load-val'));
-      }
-    });
+    var ch = changedIn(box);
     if (!id || busy[id]) return;
     if (!Object.keys(ch).length) { closeSheet(box); return; }
     post(id, btn, ch).then(function (d) {
@@ -248,50 +266,18 @@
   document.addEventListener('foms:ship-refs-changed', function (e) {
     var id = e.detail && e.detail.orderId, moved = (e.detail && e.detail.refs) || {};
     if (id == null) return;
-    all(sel(id, '[data-load-pick]')).forEach(function (b) { b.setAttribute('data-load-ref', fixRefs(b.getAttribute('data-load-ref'), moved)); });
+    all(sel(id, '[data-load-pick]') + ', ' + sel(id, '[data-load-both]')).forEach(function (b) { b.setAttribute('data-load-ref', fixRefs(b.getAttribute('data-load-ref'), moved)); });
     all(sel(id, '[data-load-all]')).forEach(function (b) { b.setAttribute('data-load-refs', fixRefs(b.getAttribute('data-load-refs'), moved)); });
   });
   document.addEventListener('foms:ship-load-saved', function (e) { if (e.detail && e.detail.data) recount(); });
 
-  /* 태블릿 제품명 단추(button[data-ship-expand]) — 누르면 시공자 칸과 같은 펼침(ship-item-workers.js expand), 펼친 뒤 제품명 칸 전체가
-     다시 누르는 단추가 되어(줄 누름이 시트를 여는 것을 피하려고 <button>) 한 번 더 누르면 접는다(close(false) 가 처음 HTML 을 되돌린다). */
-  function personOf(row) {
-    var wrap = row.closest('[data-ship-people]'), list = [];
-    try { list = JSON.parse((wrap && wrap.getAttribute('data-ship-people')) || '[]') || []; } catch (err) { list = []; }
-    return function (name) {
-      var key = String(name).trim();
-      for (var i = 0; i < list.length; i++) if (String(list[i].name).trim() === key) return list[i];
-      return { name: key, color_index: 0 };
-    };
-  }
-  function collapse() { if (window.FomsShipItems) window.FomsShipItems.close(false); }
-  function onExpand(btn) {
-    var I = window.FomsShipItems, tr = btn.closest('tr'), cell = tr && tr.querySelector('td[data-items] [data-ship-worker-cell]');
-    if (!I || !tr || !cell) return;
-    collapse();
-    I.expand(cell, { person: personOf(tr) });
-    if (!tr.classList.contains('is-items')) return;
-    var prod = tr.querySelector('.foms-tablet-shipgrid__product'), back = prod && document.createElement('button');
-    if (!prod) return;
-    back.type = 'button';
-    back.className = 'foms-tablet-shipgrid__pname is-open';
-    back.setAttribute('data-ship-collapse', '');
-    back.setAttribute('aria-expanded', 'true');
-    back.setAttribute('aria-label', '제품 줄 접기');
-    while (prod.firstChild) back.appendChild(prod.firstChild);
-    prod.appendChild(back);
-  }
-
   document.addEventListener('click', function (e) {
-    var x = e.target && e.target.closest ? e.target.closest('[data-ship-expand], [data-ship-collapse]') : null;
-    if (x) {
-      if (x.hasAttribute('data-ship-expand')) onExpand(x); else collapse();
-      return;
-    }
     var t = e.target && e.target.closest ? e.target.closest('[data-load-pick], [data-load-all], [data-load-save]') : null;
     if (!t) return;
     if (t.hasAttribute('data-load-pick')) onPick(t);
     else if (t.hasAttribute('data-load-all')) onAll(t);
     else onSave(t);
   });
+
+  window.FomsShipLoad = { post: post, repaint: repaint, remember: remember, paintItem: paintItem, stagedSync: stagedSync, modeOf: modeOf, boxOf: boxOf };
 })();

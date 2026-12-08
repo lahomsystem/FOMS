@@ -40,6 +40,7 @@ from foms.services.shipment_dashboard_helpers import (
     visible_spec_units,
 )
 from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet, pc_card_rows
+from foms.services.shipment.day_load import day_load_lines
 from foms.services.shipment.item_load import item_load_lines, load_places
 from foms.services.shipment.separate_install import KIND_LABELS, as_row_view, judge_order, known_names, separate_map
 from foms.services.shipment.readiness import READY_MAKE, attach_ship_readiness, is_outsourced, ready_detail, ship_readiness
@@ -1074,12 +1075,19 @@ def erp_shipment_tablet_sheet(order_id):
     sheet_load_refs = [ln['ref'] for ln in item_load_lines(order)] if sheet_load_places else []
     order.load_places = sheet_load_places
     order.load_refs = sheet_load_refs
+    # 상차 칸(PC · 태블릿 세부 창) — 그날 나가는 제품만(표와 같은 ``day_load_lines``). 고칠 권한은 표의 단추와 같다(출고 수정 권한 · 프리랜서 아님).
+    # 위 판정 길에서 structured_data 가 새 사본으로 바뀔 수 있어 — 품목 참조는 지금 사본에서 다시 골라 붙인다(객체 동일성으로 맞춘다).
+    order.shipment_visible_items = visible_items_for_dates(order, target_date=target_date or None)
+    sheet_load_lines = day_load_lines(order)
 
     response = make_response(render_template(
         'shipment/partials/shipment_phone_sheet.html' if phone_face else 'shipment/partials/tablet_sheet.html',
         phone=phone,
         load_places=sheet_load_places,
         load_refs=sheet_load_refs,
+        load_lines=sheet_load_lines,
+        load_edit=bool(can_edit_shipment(current_user)) and not is_list_freelancer(current_user),
+        load_size='pc' if request.args.get('face') == 'pc' and is_ship_phone_v2_enabled(getattr(current_user, 'id', None)) else 'tab',  # 스위치 끈 사람의 PC 창 = 지금 서랍 그대로
         # 세부 창 [시공자 고르기] — 지정 권한이 없으면 None(이름판 자료는 화면 쪽 data-ship-people 이 싣는다).
         phone_assign=(phone_assign_view(order, sheet_items, sheet_sep, sheet_sep_map, current_user, is_as=row_is_as(order))
                       if phone_face else None),
