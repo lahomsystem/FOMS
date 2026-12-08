@@ -180,24 +180,26 @@ def test_schedule_link_marking_is_a_single_shared_path():
     js = (_ROOT / "static/js/cs/as-dashboard.js").read_text(encoding="utf-8")
 
     assert js.count("function markScheduleLinkApplied(") == 1
-    assert js.count("markScheduleLinkApplied(") == 3  # 정의 1 + 호출 2(초기 렌더·매칭 직후)
+    # 정의 1 + 호출 3(초기 렌더 · 매칭 직후 · 매칭 해제 직후)
+    assert js.count("markScheduleLinkApplied(") == 4
     assert "_searchState.linkedRefId" in js
     assert "btn.dataset.linkedRefOrderId" in js
 
 
-def test_match_writes_as_visit_date_through_existing_save_path():
-    """매칭 성공 후 방문일 자동 기록이 기존 날짜 저장 경로를 그대로 탄다(Defect 2)."""
+def test_match_goes_through_server_apply_with_force_confirm_and_unlink():
+    """매칭은 서버가 방문일 · 담당까지 쓰고(출고 [넣기] 와 같은 길), 화면은 확인만 받아 force 로 다시 보낸다."""
     js = (_ROOT / "static/js/cs/as-dashboard.js").read_text(encoding="utf-8")
 
-    assert "writeAsVisitDateFromLink(" in js
-    # 새 날짜 쓰기 fetch 를 만들지 않고 기존 헬퍼 체인을 재사용한다.
-    assert "await applyRefDateToAsVisit(asOrderId, refDate)" in js
-    assert "getDateInputsForOrder(asOrderId, 'as_visit_date')[0]" in js
-    # 기존 값이 다를 때만 확인, 입력이 없으면 링크는 유지하고 안내만 남긴다(무음 실패 금지).
-    assert "window.confirm('AS 방문일이 '" in js
-    assert "매칭은 저장됐습니다." in js
-    # 서버가 재조회한 기준일을 쓴다(클라 stale 금지, 스펙 §6).
-    assert "res.data.link && res.data.link.ref_date" in js
+    # 화면이 방문일을 따로 저장하던 길은 없어졌다 — 서버가 한 번에 쓴다.
+    assert "writeAsVisitDateFromLink" not in js
+    # 방문일이 다르면 서버가 409 AS_VISIT_CONFLICT 로 알리고, 확인 뒤 force 로 다시 보낸다.
+    assert "AS_VISIT_CONFLICT" in js and "force = true" in js
+    assert "res.data.existing_visit_date" in js and "res.data.ref_date" in js
+    assert "방문일을 바꾸지 않아 매칭하지 않았습니다." in js
+    # 매칭됨 단추는 라벨을 지키되 눌러서 해제할 수 있다.
+    assert "js-as-schedule-unlink" in js
+    assert "눌러서 매칭을 해제합니다" in js
+    assert "action: 'unlink'" in js
 
 
 def test_nearby_modal_match_button_hook_exists():
@@ -233,3 +235,17 @@ def test_touched_asset_cache_pins_are_in_sync():
             for pin in pattern.findall(path.read_text(encoding="utf-8", errors="ignore"))
         }
         assert len(pins) == 1, f"{asset}: 핀 불일치/부재 {sorted(pins)}"
+
+
+def test_healthy_linked_row_renders_unlink_only(client):
+    """맞음(ok) 상태의 연결된 행에도 '연결 해제'만 보인다(재적용 · 무시는 날짜가 어긋날 때만)."""
+    _login_as_admin(client)
+    ref_id = _create_ref_order(construction_date="2026-08-05")
+    _create_as_order(visit_date="2026-08-05", ref_order_id=ref_id, ref_date="2026-08-05")
+
+    resp = client.get("/erp/as?tab=incomplete")
+
+    assert resp.status_code == 200
+    body = resp.get_data(as_text=True)
+    assert "js-as-drift-unlink" in body and "연결 해제" in body
+    assert "js-as-drift-relink" not in body and "js-as-drift-ack" not in body

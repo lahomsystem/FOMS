@@ -46,11 +46,18 @@ from foms.services.orders.as_cycle_service import (
     schedule_as_cycle,
     unschedule_as_cycle,
 )
-from foms.services.orders.as_schedule_link import SOURCE_SHIPMENT, clear_link, read_link, write_link
+from foms.services.orders.as_log import append_system_log
+from foms.services.orders.as_schedule_link import SOURCE_SHIPMENT, clear_link, read_link
 from foms.services.orders.order_field_change_writer import record_field_changes
 from foms.services.orders.revision import execute_order_mutation
 from foms.services.orders.structured_diff import diff_structured
-from foms.services.shipment.writer import apply_shipment_settings, build_shipment_settings_patch
+from foms.services.shipment.as_recommendation_parts import (
+    _build_apply_snapshot,
+    _make_apply_mutator,
+    _normalized_ship_names,
+    _shipment_names,
+    _write_as_names,
+)
 from models import InstallationWorker, Order, OrderEvent
 
 _AS_ROW_STATUSES = ("AS", "AS_RECEIVED", "AS_COMPLETED")
@@ -169,36 +176,6 @@ def _last_transition_seq(as_order: Order) -> Optional[int]:
     return trs[-1]["seq"] if trs else None
 
 
-def _shipment_names(order: Order) -> Optional[List[Any]]:
-    """주문의 시공자 이름 배열(``sd.shipment.construction_workers``) 원본. 키가 없으면 None."""
-    sd = getattr(order, "structured_data", None) or {}
-    shipment = sd.get("shipment") if isinstance(sd, dict) else None
-    if not isinstance(shipment, dict) or "construction_workers" not in shipment:
-        return None
-    raw = shipment.get("construction_workers")
-    return copy.deepcopy(raw) if isinstance(raw, list) else None
-
-
-def _normalized_ship_names(ship: Order) -> List[str]:
-    """출고 줄 시공자 이름을 출고 설정 writer 의 정규화 그대로 돌려준다(없으면 빈 목록)."""
-    patch = build_shipment_settings_patch({"construction_workers": _shipment_names(ship) or []})
-    return list(patch.get("construction_workers") or [])
-
-
-def _write_as_names(sd: dict, names: Optional[List[Any]]) -> None:
-    """AS structured_data(이미 deepcopy 된 것)의 시공자 이름 배열을 바꾼다(제자리 변형).
-
-    ``names`` 가 None 이면 키를 지우고, 목록이면 출고 설정 정본 :func:`apply_shipment_settings`
-    로 기록한다(다른 shipment 키 보존).
-    """
-    if names is None:
-        shipment = sd.get("shipment")
-        if isinstance(shipment, dict):
-            shipment.pop("construction_workers", None)
-        return
-    sd["shipment"] = apply_shipment_settings(sd, {"construction_workers": list(names)})["shipment"]
-
-
 def _write_ship_recommendations(
     session: Session, ship_id: int, as_id: int, snapshot: Optional[Dict[str, Any]],
     *, actor_user_id: int, event_type: str, payload: Dict[str, Any],
@@ -286,7 +263,7 @@ def apply_as_recommendation(
     cycle_id: Optional[str] = None, shipment_version: Optional[int] = None,
     as_version: Optional[int] = None, force: bool = False,
     source_screen: Optional[str] = None, now: Optional[datetime.datetime] = None,
-    change_set_id: Optional[str] = None,
+    change_set_id: Optional[str] = None, system_log_text: Optional[str] = None,
 ) -> Dict[str, Any]:
     """출고 시공일/작업자를 AS 건에 canonical command 로 반영한다(한 tx).
 
@@ -296,7 +273,8 @@ def apply_as_recommendation(
     바꾼다(§14.9 — 비어 있으면 AS 이름은 그대로). 이전 값 snapshot(``previous_names`` ·
     ``applied_names`` 포함)은 출고 Order 에 보존한다(cancel 복원용). 기존 수동 방문일이
     다르고 ``force`` 가 아니면 409. AS 이름이 실제로 바뀌면 ``change_set_id``(없으면 새로
-    만든다)로 AS 주문 변경 원장 행을 남긴다(D35-b).
+    만든다)로 AS 주문 변경 원장 행을 남긴다(D35-b). ``system_log_text`` 가 있으면 같은 AS 쓰기
+    안에서 AS 타임라인에 시스템 항목 한 줄을 남긴다(AS 탭 [가까운 일정 찾기] 매칭 문구).
 
     Returns:
         ``{as_order_id, applied_date, applied_workers, applied_worker_ids, as_visit_date,
@@ -339,24 +317,14 @@ def apply_as_recommendation(
         reason="AS 추천 적용", actor_user_id=actor_user_id, now=now,
     )
 
-    snapshot = {
-        "as_order_id": as_order.id, "as_cycle_id": cycle_id_eff,
-        "applied_visit_date": ship_date, "applied_visit_time": prev_visit_time,
-        "previous_visit_date": prev_visit_date, "previous_visit_time": prev_visit_time,
-        "previous_crew_ids": list(prev_crew_ids), "applied_crew_ids": list(ship_crew_ids),
-        "previous_names": prev_names, "applied_names": applied_names,
-        "recommendation_transition_id": rec_transition_id,
-        "forced": bool(force and prev_visit_date and prev_visit_date != ship_date),
-        "applied_by_user_id": actor_user_id, "applied_at": now.isoformat(),
-    }
-
-    def _apply_as_mutator(sd: dict) -> None:
-        write_link(
-            sd, ref_order_id=ship.id, ref_date=ship_date, source=SOURCE_SHIPMENT,
-            user_id=actor_user_id, user_name="", now=now,
-        )
-        if applied_names:
-            _write_as_names(sd, applied_names)
+    snapshot = _build_apply_snapshot(
+        as_order.id, cycle_id_eff, ship_date, prev_visit_date, prev_visit_time,
+        prev_crew_ids, ship_crew_ids, prev_names, applied_names, rec_transition_id,
+        forced=bool(force and prev_visit_date and prev_visit_date != ship_date),
+        actor_user_id=actor_user_id, now=now,
+    )
+    _apply_as_mutator = _make_apply_mutator(
+        ship.id, ship_date, applied_names, system_log_text, actor_user_id, now)
 
     change_count = _write_ship_recommendations(
         session, ship.id, as_order.id, snapshot, actor_user_id=actor_user_id,
@@ -386,6 +354,7 @@ def cancel_as_recommendation(
     cycle_id: Optional[str] = None, recommendation_transition_id: Optional[int] = None,
     shipment_version: Optional[int] = None, as_version: Optional[int] = None,
     now: Optional[datetime.datetime] = None, change_set_id: Optional[str] = None,
+    system_log_text: Optional[str] = None,
 ) -> Dict[str, Any]:
     """추천으로 반영한 AS 방문일/작업자를 이전 snapshot 으로 복원한다(한 tx).
 
@@ -397,6 +366,7 @@ def cancel_as_recommendation(
     삭제). 그 사이 손으로 바꿨으면 이름은 두고 취소는 계속한다(이름 때문에 409 없음,
     §14.9). ``applied_names`` 키가 없는 옛 snapshot 은 이름을 건드리지 않는다. 이름을
     되돌리면 ``change_set_id``(없으면 새로 만든다)로 AS 주문 변경 원장 행을 남긴다(D35-b).
+    ``system_log_text`` 가 있으면 같은 AS 쓰기 안에서 AS 타임라인에 시스템 항목 한 줄을 남긴다.
 
     Returns:
         ``{as_order_id, cleared_visit_date, restored_visit_date, shipment_version,
@@ -466,6 +436,8 @@ def cancel_as_recommendation(
             clear_link(sd)
         if restore_names:
             _write_as_names(sd, prev_names)
+        if system_log_text:
+            append_system_log(sd, text=system_log_text)
 
     change_count = _write_ship_recommendations(
         session, ship.id, as_order.id, None, actor_user_id=actor_user_id,
@@ -477,7 +449,8 @@ def cancel_as_recommendation(
             "source_screen": "erp_shipment_dashboard",
         },
         now=now,
-        as_sd_mutator=_cancel_as_mutator if (owns_link or restore_names) else None,
+        as_sd_mutator=(_cancel_as_mutator
+                       if (owns_link or restore_names or system_log_text) else None),
         change_set_id=change_set_id,
     )
     return {

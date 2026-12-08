@@ -67,6 +67,13 @@ from foms.services.orders.as_drawing import (
     round_view as drawing_round_view,
 )
 from foms.services.orders.as_drawing_notify import enqueue_as_drawing_push, notify_as_drawing
+from foms.services.shipment.as_recommendation import ASRecommendationError
+from foms.services.shipment.as_recommendation_commit import (
+    apply_as_recommendation_and_commit,
+    cancel_as_recommendation_and_commit,
+    detach_as_recommendation_and_commit,
+    has_as_recommendation_snapshot,
+)
 from foms.services.shipment.item_workers import pop_item_workers
 from foms.services.orders.as_log import (
     AS_LOG_TEXT_MAX,
@@ -89,14 +96,13 @@ from foms.services.orders.as_upload_anchor import (
     promote_parked_as_attachments,
 )
 from foms.services.orders.as_schedule_link import (
-    SOURCE_NEARBY,
+    SOURCE_SHIPMENT,
     ack_link,
     clear_link,
     evaluate_drift,
     read_as_visit_date,
     read_link,
     relink,
-    write_link,
 )
 from foms.services.orders import sales_delivery_link as sdl
 from foms.services.orders.order_field_change_writer import record_field_changes
@@ -1635,20 +1641,20 @@ def _plan_schedule_link(db: Session, order: Order, data: Dict[str, Any]):
 
 
 def _apply_schedule_link(
-    sd: Dict[str, Any], *, action: str, ref_order_id: Optional[int], ref_date: Optional[str],
-    user_id: Optional[int], user_name: str,
+    sd: Dict[str, Any], *, action: str, ref_date: Optional[str], unlink_log: str = "기준 일정 매칭 해제",
 ) -> Dict[str, Any]:
-    """잠긴 sd 에 링크 액션을 적용한다(``_run_sd_mutation`` 의 apply 본체).
+    """잠긴 sd 에 링크 액션(``relink``/``ack``/링크만 해제)을 적용한다(``_run_sd_mutation`` 의 apply 본체).
 
-    ``link``/``unlink`` 만 AS 타임라인에 system 항목을 남긴다 — ``relink``/``ack`` 은
-    날짜 자체를 바꾸지 않고(방문일 쓰기는 update_order_field 소관) 노이즈만 늘린다.
+    ``link``(매칭)는 여기를 타지 않는다 — 출고 [넣기]와 같은 서비스
+    (:func:`apply_as_recommendation_and_commit`)로 간다. ``unlink`` 만 AS 타임라인에 system 항목을
+    남긴다 — ``relink``/``ack`` 은 날짜 자체를 바꾸지 않고(방문일 쓰기는 update_order_field 소관)
+    노이즈만 늘린다.
 
     Args:
         sd: 잠긴 주문 structured_data 사본.
-        action: ``link``|``relink``|``ack``|``unlink``.
-        ref_order_id: 기준 주문 id(unlink 는 None).
+        action: ``relink``|``ack``|``unlink``.
         ref_date: 서버가 재조회한 기준 주문 현재 시공일(unlink 는 None).
-        user_id: 링크에 남길 actor id. user_name: 링크에 남길 actor 표시명.
+        unlink_log: 링크만 해제할 때 타임라인에 남길 문구.
 
     Returns:
         ``{'link': 갱신된 링크 or None, 'cleared': bool, 'as_visit_date': str|None}``.
@@ -1657,11 +1663,7 @@ def _apply_schedule_link(
         ValueError: relink/ack 인데 잠근 뒤 링크가 사라진 경우(경쟁) → 호출부에서 409.
     """
     cleared = False
-    if action == "link":
-        write_link(sd, ref_order_id=ref_order_id, ref_date=ref_date, source=SOURCE_NEARBY,
-                   user_id=user_id, user_name=user_name, now=now_utc_naive())
-        append_system_log(sd, text=f"기준 일정 매칭: 주문 #{ref_order_id} ({ref_date})")
-    elif action == "relink":
+    if action == "relink":
         if not relink(sd, ref_date):
             raise ValueError("연결된 기준 일정이 없습니다.")
     elif action == "ack":
@@ -1670,7 +1672,7 @@ def _apply_schedule_link(
     else:
         cleared = clear_link(sd)
         if cleared:
-            append_system_log(sd, text="기준 일정 매칭 해제")
+            append_system_log(sd, text=unlink_log)
     return {"link": read_link(sd), "cleared": cleared, "as_visit_date": read_as_visit_date(sd)}
 
 
@@ -1698,21 +1700,194 @@ def _schedule_link_payload(
     return payload
 
 
+_LINK_ERROR_TEXT = {
+    "INVALID_SHIPMENT": "AS 건이나 삭제된 주문은 기준 일정으로 매칭할 수 없습니다.",
+    "NO_SHIP_DATE": "기준 주문에 시공일이 없어 일정을 매칭할 수 없습니다.",
+    "NO_AS_CYCLE": "접수된 AS 가 없어 일정을 매칭할 수 없습니다.",
+    "AS_COMPLETED": "완료된 AS 는 일정을 매칭할 수 없습니다.",
+}
+# 연결 해제 때 방문일 · 담당을 되돌릴 수 없는 사정(수동 변경 등) — 이때는 연결만 풀고 날짜는 그대로 둔다.
+_UNLINK_LINK_ONLY_MESSAGES = {
+    "MANUAL_VISIT_CHANGE": "방문일을 직접 바꾸셨기 때문에 방문일과 담당은 그대로 두고 연결만 풀었습니다.",
+    "MANUAL_CREW_CHANGE": "담당 시공자를 직접 바꾸셨기 때문에 방문일과 담당은 그대로 두고 연결만 풀었습니다.",
+    "AS_COMPLETED": "완료된 AS 라 방문일과 담당은 그대로 두고 연결만 풀었습니다.",
+    "NO_AS_CYCLE": "접수된 AS 가 없어 방문일과 담당은 그대로 두고 연결만 풀었습니다.",
+    "AS_CYCLE_MISMATCH": "현재 AS 회차와 맞지 않아 방문일과 담당은 그대로 두고 연결만 풀었습니다.",
+}
+
+
+def _safe_int(value: object) -> Optional[int]:
+    """느슨한 int 변환(실패 시 None)."""
+    try:
+        return int(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return None
+
+
+def _link_response_for_order(order: Order, *, action: str, restored: Optional[bool] = None,
+                             message: Optional[str] = None) -> Dict[str, Any]:
+    """커밋 뒤 AS 주문의 현재 링크 · 방문일로 성공 응답을 만든다(기준일은 링크에 적힌 값)."""
+    sd = order.structured_data or {}
+    link = read_link(sd)
+    payload = _schedule_link_payload(
+        action=action, link=link, cleared=(link is None),
+        ref_date=(link or {}).get("ref_date"), as_visit_date=read_as_visit_date(sd))
+    if restored is not None:
+        payload["restored"] = restored
+    if message:
+        payload["message"] = message
+    return payload
+
+
+def _schedule_link_via_shipment_apply(db: Session, order: Order, ref_id: int, ref_date: str,
+                                      data: Dict[str, Any], user_id: Any,
+                                      previous: Optional[Dict[str, Any]] = None):
+    """AS 탭 [매칭] — 출고 [넣기]와 같은 서비스로 방문일 · 담당 · 연결 기록을 한 번에 쓴다.
+
+    기존 AS 방문일이 기준 시공일과 다르면 409 + ``code='AS_VISIT_CONFLICT'`` 로 돌려준다 —
+    화면이 확인을 받은 뒤 ``force=true`` 로 다시 보낸다.
+    """
+    try:
+        apply_as_recommendation_and_commit(
+            db, shipment_order_id=ref_id, as_order_id=order.id, actor_user_id=user_id,
+            force=bool(data.get("force")), source_screen="as_dashboard_schedule_link",
+            system_log_text=f"기준 일정 매칭: 주문 #{ref_id} ({ref_date})",
+            audit_label="AS 탭 기준 일정 매칭", cache_reason="api_as_schedule_link",
+        )
+    except ASRecommendationError as err:
+        body: Dict[str, Any] = {
+            "success": False, "code": err.error_code,
+            "message": _LINK_ERROR_TEXT.get(err.error_code, str(err)),
+        }
+        if err.error_code == "AS_VISIT_CONFLICT":
+            body["existing_visit_date"] = read_as_visit_date(order.structured_data)
+            body["ref_date"] = ref_date
+            body["message"] = "이미 다른 방문일이 있습니다. 기준 일정으로 바꿀지 확인이 필요합니다."
+        return jsonify(body), err.status_code
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("[AS-LINK] 기준 일정 매칭 실패 as=%s ship=%s", order.id, ref_id, exc_info=True)
+        return _as_error_response(db, exc)
+    _audit_as(order, "AS_SCHEDULE_LINK_CHANGED", user_id, note=_SCHEDULE_LINK_ACTION_LABELS["link"],
+              extra={"link_action": "link", "ref_order_id": ref_id, "ref_date": ref_date})
+    db.commit()
+    _detach_previous_shipment_link(db, order, previous, ref_id, user_id)
+    return jsonify(_link_response_for_order(order, action="link"))
+
+
+def _detach_previous_shipment_link(db: Session, order: Order, previous: Optional[Dict[str, Any]],
+                                   new_ref_id: int, user_id: Any) -> None:
+    """다른 시공 주문으로 매칭을 옮겼으면 옛 출고 주문에 남은 넣기 기록만 지운다(방문일 · 담당은 새 매칭 그대로).
+
+    새 매칭이 이미 커밋된 뒤라 실패해도 응답은 성공이다 — 옛 기록은 출고 화면 [취소] 단추로도 지울 수 있다.
+    """
+    old_ref = _safe_int((previous or {}).get("ref_order_id"))
+    if not old_ref or old_ref == int(new_ref_id) or (previous or {}).get("source") != SOURCE_SHIPMENT:
+        return
+    old_ship = db.get(Order, old_ref)
+    if old_ship is None or not has_as_recommendation_snapshot(old_ship, order.id):
+        return
+    try:
+        detach_as_recommendation_and_commit(
+            db, shipment_order_id=old_ref, as_order_id=order.id, actor_user_id=user_id,
+            audit_label="AS 탭 기준 일정 옮김 — 옛 출고 기록 지움",
+        )
+    except Exception:  # noqa: BLE001
+        db.rollback()
+        logger.exception("[AS-LINK] 옛 출고 넣기 기록 지우기 실패 as=%s ship=%s", order.id, old_ref)
+
+
+def _schedule_unlink_link_only(db: Session, order: Order, data: Dict[str, Any], user_id: Any):
+    """링크만 지운다(방문일 · 담당은 그대로). 출고 snapshot 이 없는 옛 가까운 일정 연결이 쓴다."""
+    captured: Dict[str, Any] = {}
+    try:
+        _run_sd_mutation(
+            db, order_id=order.id, actor_user_id=user_id,
+            policy_id=POLICY_AS_SCHEDULE_LINK, command_id="AS_SCHEDULE_LINK", body=data,
+            apply=lambda sd, _order: captured.update(_apply_schedule_link(
+                sd, action="unlink", ref_date=None)),
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("[AS-LINK] 연결만 해제 실패 as=%s", order.id, exc_info=True)
+        return _as_error_response(db, exc)
+    _audit_as(order, "AS_SCHEDULE_LINK_CHANGED", user_id, note=_SCHEDULE_LINK_ACTION_LABELS["unlink"],
+              extra={"link_action": "unlink", "ref_order_id": None, "ref_date": None})
+    db.commit()
+    _invalidate_shipment_asrec_caches("api_as_schedule_link", record_only=True)
+    payload = _schedule_link_payload(
+        action="unlink", link=captured["link"], cleared=captured["cleared"],
+        ref_date=None, as_visit_date=captured["as_visit_date"])
+    payload["restored"] = False
+    return jsonify(payload)
+
+
+def _schedule_unlink(db: Session, order: Order, existing: Dict[str, Any], data: Dict[str, Any],
+                     user_id: Any):
+    """[연결 해제] — 출고 [넣기]로 만든 연결이면 출고 [취소]와 같은 서비스로 방문일 · 담당을 되돌린다.
+
+    * 출고 snapshot 이 있으면 :func:`cancel_as_recommendation_and_commit` (방문일 · 담당 복원 + 연결 해제).
+    * 그 뒤 손으로 방문일 · 담당을 바꿨으면(409) 방문일은 두고 연결만 풀며 안내 문구를 돌려준다.
+    * 옛 가까운 일정 연결(snapshot 없음)은 지금처럼 연결만 푼다.
+    """
+    ref_id = _safe_int(existing.get("ref_order_id"))
+    ship = db.get(Order, ref_id) if ref_id else None
+    if (ship is None or existing.get("source") != SOURCE_SHIPMENT
+            or not has_as_recommendation_snapshot(ship, order.id)):
+        return _schedule_unlink_link_only(db, order, data, user_id)
+    try:
+        cancel_as_recommendation_and_commit(
+            db, shipment_order_id=ref_id, as_order_id=order.id, actor_user_id=user_id,
+            system_log_text="기준 일정 매칭 해제 (방문일 · 담당을 매칭 전으로 되돌림)",
+            audit_label="AS 탭 기준 일정 매칭 해제", cache_reason="api_as_schedule_link",
+        )
+    except ASRecommendationError as err:
+        guide = _UNLINK_LINK_ONLY_MESSAGES.get(err.error_code)
+        if guide is None:
+            return jsonify({"success": False, "code": err.error_code, "message": str(err)}), err.status_code
+        try:
+            # 방문일 · 담당은 두고 연결(출고 snapshot + 기준 일정 링크)만 푼다.
+            detach_as_recommendation_and_commit(
+                db, shipment_order_id=ref_id, as_order_id=order.id, actor_user_id=user_id,
+                system_log_text="기준 일정 매칭 해제 (방문일 · 담당은 그대로 둠)",
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[AS-LINK] 연결만 해제 실패 as=%s ship=%s", order.id, ref_id, exc_info=True)
+            return _as_error_response(db, exc)
+        _audit_as(order, "AS_SCHEDULE_LINK_CHANGED", user_id, note=_SCHEDULE_LINK_ACTION_LABELS["unlink"],
+                  extra={"link_action": "unlink", "ref_order_id": ref_id, "ref_date": None})
+        db.commit()
+        return jsonify(_link_response_for_order(order, action="unlink", restored=False, message=guide))
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("[AS-LINK] 매칭 해제 실패 as=%s ship=%s", order.id, ref_id, exc_info=True)
+        return _as_error_response(db, exc)
+    _audit_as(order, "AS_SCHEDULE_LINK_CHANGED", user_id, note=_SCHEDULE_LINK_ACTION_LABELS["unlink"],
+              extra={"link_action": "unlink", "ref_order_id": ref_id, "ref_date": None})
+    db.commit()
+    payload = _link_response_for_order(order, action="unlink", restored=True)
+    payload["cleared"] = True
+    return jsonify(payload)
+
+
 @erp_orders_as_bp.route("/<int:order_id>/as/schedule-link", methods=["POST"])
 @login_required
 @erp_edit_required
 def api_as_schedule_link(order_id: int):
-    """AS 기준 일정 링크 쓰기. body ``{action, ref_order_id?, ref_date?}``.
+    """AS 기준 일정 링크 쓰기. body ``{action, ref_order_id?, force?}``.
 
     기준일(D0)은 서버가 기준 주문에서 다시 읽는다 — 클라이언트 ``ref_date`` 는 참고도
     하지 않는다(스펙 §6, stale 방지).
+
+    * ``link``: 출고 탭 [넣기]와 같은 길(:func:`apply_as_recommendation_and_commit`) — 기준 시공일을
+      방문일로, 기준 주문의 시공자를 담당으로 쓰고 출고 쪽에 추천 기록을 남긴다. 기존 방문일이 다르면
+      409 ``AS_VISIT_CONFLICT``, ``force=true`` 로 덮는다.
+    * ``unlink``: 출고 [넣기]로 만든 연결이면 [취소]와 같은 길로 방문일 · 담당을 되돌린다. 수동 변경이
+      있으면 연결만 풀고 ``message`` 로 알린다. 옛 가까운 일정 연결은 연결만 푼다.
 
     Args:
         order_id: 대상 AS 주문 PK.
 
     Returns:
-        200 ``{'success', 'link', 'drift'}`` (unlink 는 ``'cleared'`` 포함) /
-        400 검증 실패 / 404 기준 주문 없음·삭제됨 / 409 링크 없음·무결성.
+        200 ``{'success', 'link', 'drift'}`` (unlink 는 ``'cleared'``, ``'restored'``, 선택 ``'message'``) /
+        400 검증 실패 / 404 기준 주문 없음·삭제됨 / 409 링크 없음·무결성·방문일 충돌.
     """
     db = get_db()
     order, err = _load_active_order(db, order_id)
@@ -1723,22 +1898,25 @@ def api_as_schedule_link(order_id: int):
     if plan_err:
         return plan_err
     action, ref_id, ref_date, existing = plan
-    if action == "unlink" and existing is None:
-        # 멱등: 이미 해제된 링크의 재요청에 REV bump·receipt·system 로그를 남기지 않는다
-        # (as/log delete 선례 — 무변경에 mutation 을 돌리지 않는다).
-        return jsonify(_schedule_link_payload(
-            action=action, link=None, cleared=False, ref_date=None,
-            as_visit_date=read_as_visit_date(order.structured_data)))
     user_id = session.get("user_id")
-    user = get_user_by_id(user_id)
+    if action == "link":
+        return _schedule_link_via_shipment_apply(db, order, ref_id, ref_date, data, user_id,
+                                                previous=dict(existing) if existing else None)
+    if action == "unlink":
+        if existing is None:
+            # 멱등: 이미 해제된 링크의 재요청에 REV bump·receipt·system 로그를 남기지 않는다
+            # (as/log delete 선례 — 무변경에 mutation 을 돌리지 않는다).
+            return jsonify(_schedule_link_payload(
+                action=action, link=None, cleared=False, ref_date=None,
+                as_visit_date=read_as_visit_date(order.structured_data)))
+        return _schedule_unlink(db, order, existing, data, user_id)
     captured: Dict[str, Any] = {}
     try:
         _run_sd_mutation(
             db, order_id=order_id, actor_user_id=user_id,
             policy_id=POLICY_AS_SCHEDULE_LINK, command_id="AS_SCHEDULE_LINK", body=data,
             apply=lambda sd, _order: captured.update(_apply_schedule_link(
-                sd, action=action, ref_order_id=ref_id, ref_date=ref_date,
-                user_id=user_id, user_name=(user.name if user else ""))),
+                sd, action=action, ref_date=ref_date)),
         )
     except Exception as exc:  # noqa: BLE001
         return _as_error_response(db, exc)
