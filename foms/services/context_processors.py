@@ -22,7 +22,6 @@ from foms.services.feature_flags import (
 )
 from foms.services.asset_urls import asset_url
 from foms.services.datetime_kst import format_datetime_kst
-from foms.services.dashboard_counts import get_nav_badge_counts
 from foms.services.integrations.naver_commerce.triage_count import get_triage_pending_count
 from foms.services.common.ept_b7_profile import phase, template_mark
 from foms.services.common.erp_mine_filter import erp_mine_only_from_request
@@ -46,7 +45,6 @@ __all__ = [
     "utility_processor",
     "inject_menu",
     "inject_foms_flags",
-    "inject_foms_nav_badges",
     "inject_foms_stage_catalog",
     "register_context_processors",
 ]
@@ -398,20 +396,6 @@ def inject_foms_flags() -> dict[str, Any]:
     }
 
 
-def inject_foms_nav_badges() -> dict[str, Any]:
-    """Inject bottom-nav stage badge counts (P1-01, ERP mobile v2 cohort only)."""
-    current_user = getattr(g, "current_user", None)
-    if not is_mobile_v2_shell(_current_shell_variant()):
-        return {"foms_nav_badges": {}}
-    request_mine = erp_mine_only_from_request(request)
-    return {
-        "foms_nav_badges": get_nav_badge_counts(
-            current_user,
-            mine_only=True if request_mine else None,
-        )
-    }
-
-
 _FOMS_STAGE_CATALOG: list[dict[str, str]] | None = None
 
 
@@ -493,6 +477,5 @@ def register_context_processors(app) -> None:
     app.context_processor(utility_processor)
     app.context_processor(inject_menu)
     app.context_processor(inject_foms_flags)
-    app.context_processor(inject_foms_nav_badges)
     app.context_processor(inject_foms_stage_catalog)
     app.context_processor(inject_tablet_rail_helper)

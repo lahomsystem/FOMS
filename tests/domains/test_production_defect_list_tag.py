@@ -23,7 +23,6 @@ import pytest
 from sqlalchemy import event
 
 from db import db_session, engine
-from foms.services import dashboard_counts
 from foms.services.common import dashboard_cache as dc
 from foms.services.datetime_kst import get_today_kst
 from foms.services.production import defect_board, defect_board_read
@@ -57,14 +56,8 @@ def _env(monkeypatch):
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", "all")
     monkeypatch.setenv(BOARD_ENV, "on")
     monkeypatch.setenv(TAG_ENV, "on")
-    _clear_counts()
     yield
     dc.reset_dashboard_cache_runtime_for_tests()
-
-
-def _clear_counts() -> None:
-    with dashboard_counts._cache_lock:
-        dashboard_counts._cache.clear()
 
 
 def _tomorrow() -> str:
@@ -219,7 +212,6 @@ def _queries(client, name: str) -> int:
     url, cookies, headers, _ = _COUNTED[name]
     url = url.replace("{tomorrow}", _tomorrow())
     _get(client, url, cookies, headers)  # 예열(처음 한 번만 도는 쿼리 빼기)
-    _clear_counts()
     return _count(lambda: _get(client, url, cookies, headers))
 
 

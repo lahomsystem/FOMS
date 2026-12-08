@@ -18,7 +18,6 @@ from sqlalchemy import or_
 from sqlalchemy.dialects import postgresql
 from werkzeug.security import generate_password_hash
 
-import foms.services.dashboard_counts as dashboard_counts
 import foms.services.measurement_read_model as read_model
 import foms.services.measurement_undated as undated
 import foms.web.measurement.dashboard as meas_dashboard
@@ -49,7 +48,6 @@ def test_measurement_paths_use_membership_clause():
         src = inspect.getsource(mod)
         assert not _OR_MINE_RE.search(src), f"{mod.__name__}: or_(*mine) 꼴이 남았다"
         assert "mine_membership_clause(build_mine_sql_filter(" in src, mod.__name__
-    assert "mine_membership_clause(" in inspect.getsource(dashboard_counts._apply_mine_filter)
 
 
 def test_membership_clause_shape_on_postgresql(app):
