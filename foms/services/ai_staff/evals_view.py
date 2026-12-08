@@ -166,8 +166,8 @@ def _cq_row(session: Any, viewer: Viewer, erp: bool) -> dict[str, Any]:
     row = _row("cq", f"점검 질문 {total}개", _pct(answered, total), text,
                (f"{answered} / {total}", "success" if total and answered == total else "warning"))
     short = int(cq["short"])
-    row["meaning"] = (f"AI 가 답하려면 알아야 할 질문 {total}개 가운데 {short}개는 아직 회사 지식에 답이 없습니다" if short
-                      else f"AI 가 답하려면 알아야 할 질문 {total}개 가운데 회사 지식에 답이 없는 것은 없습니다")
+    row["meaning"] = (f"AI가 답하려면 알아야 할 질문 {total}개 가운데 {short}개는 아직 회사 지식에 답이 없습니다" if short
+                      else f"AI가 답하려면 알아야 할 질문 {total}개 가운데 회사 지식에 답이 없는 것은 없습니다")
     row["short"] = [{"id": str(item["id"]), "question": str(item["question"]), "lack": _lack(item)}
                     for item in cq.get("rows", ()) if item.get("state") == "short"]
     return row

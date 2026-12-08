@@ -30,6 +30,14 @@ def test_scrub_removes_codes_and_keys():
     assert _run("p.scrub('some-unknown-key 값')") == "값"
 
 
+def test_scrub_turns_maker_words_into_plain_words():
+    got = _run("p.scrub('예약 기준 답이 정본 값(예약금 · 계좌)을 글로 박았다.')")
+    assert got == "예약 기준 답이 기준 값(예약금 · 계좌)을 글에 그대로 적어 두었습니다."
+    got = _run("p.scrub('무몰딩 천고 한도를 네 항목이 글로 되풀이한다 — 새 규격 항목 하나를 정본으로 두고 가리킨다.')")
+    assert "한 곳에만 적고 나머지는 그곳을 가리키게 합니다" in got and "정본" not in got
+    assert "(새 5)" not in _run("p.scrub('승인 항목(새 5).')")
+
+
 def test_gate_text_is_action_sentence():
     got = _run("p.gateText({label:'숫자 출처', text:'실패'})")
     assert "어디서 왔는지" in got and "실패" not in got

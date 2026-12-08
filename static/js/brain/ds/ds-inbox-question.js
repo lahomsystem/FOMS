@@ -91,23 +91,39 @@
     return box;
   }
 
-  /** 질문 카드 하나 — li(data-card-id · data-change-id 는 ds-inbox-act.js 가 찾는 꼴 그대로). 왼쪽 = 회사 지식, 오른쪽 = 다른 곳 내용. */
+  /** 사장님 말로 바꾼 글(없으면 그대로) — 걷어 낸 원래 글은 admin 목록에 모은다. */
+  function plainText(text, originals) {
+    var P = window.FOMS_DS_INBOX_PLAIN;
+    var out = P ? P.scrub(text) || text : text;
+    if (out !== text && text) originals.push(text);
+    return out;
+  }
+
+  /** 질문 카드 하나 — li(data-card-id · data-change-id 는 ds-inbox-act.js 가 찾는 꼴 그대로). 왼쪽 = 회사 지식, 오른쪽 = 다른 곳 내용.
+   *  관련 지식을 못 찾으면 가짜 왼쪽 · 오른쪽을 그리지 않고 질문 글 한 번 + [맞는 말 직접 쓰기][보류] 만 둔다. */
   function build(card) {
     var view = card.main;
     var about = (view.about || [])[0] || null;
+    var originals = [];
     var li = el('li', { cls: 'f-card f-card-compact f-col fb-icard', attrs: { 'data-card-id': card.id } });
     var box = el('div', { cls: 'f-col fb-prop', attrs: { 'data-change-id': view.id,
                                                          'data-shown-at': Math.round(window.performance.now()) } });
-    var title = card.title || card.name || '';
+    var rawTitle = card.title || card.name || '';
+    var title = plainText(rawTitle, originals);
     box.appendChild(el('span', { cls: 'f-strong', text: title }));
-    box.appendChild(el('p', { cls: 'f-h6', text: card.type === 'conflict' ? '어느 쪽이 맞습니까?' : '이렇게 정리해도 될까요?' }));
-    var other = view.sentence && view.sentence.indexOf(title.replace(/…$/, '')) !== 0 ? view.sentence : '';
-    box.appendChild(el('div', { cls: 'fb-pair', children: [
-      side(about ? "왼쪽: 회사 지식 '" + about.title + "'" : '왼쪽: 회사 지식', about ? about.text : '관련 지식을 찾지 못했습니다.'),
-      side('오른쪽: 다른 곳에 적힌 내용', other || (view.sentence || ''))] }));
+    if (about) {
+      box.appendChild(el('p', { cls: 'f-h6', text: card.type === 'conflict' ? '어느 쪽이 맞습니까?' : '이렇게 정리해도 될까요?' }));
+      box.appendChild(el('div', { cls: 'fb-pair', children: [
+        side("왼쪽: 회사 지식 '" + about.title + "'", about.text),
+        side('오른쪽: 다른 곳에 적힌 내용', plainText(view.sentence || '', originals))] }));
+    } else {
+      box.appendChild(el('p', { cls: 'f-help', text: '이어진 회사 지식을 찾지 못했습니다. 맞는 말을 직접 쓰거나, 보류해 두고 지식 화면에서 고쳐 주세요.' }));
+    }
     var bar = el('div', { cls: 'f-actions' });
-    bar.appendChild(answerButton('왼쪽이 맞음', 'knowledge'));
-    if (about) bar.appendChild(answerButton('오른쪽이 맞음', 'outside'));
+    if (about) {
+      bar.appendChild(answerButton('왼쪽이 맞음', 'knowledge'));
+      bar.appendChild(answerButton('오른쪽이 맞음', 'outside'));
+    }
     bar.appendChild(answerButton('맞는 말 직접 쓰기', 'direct'));
     if (about) bar.appendChild(answerButton('둘 다 맞음', 'both'));
     bar.appendChild(kit.button('보류', 'later', 'f-btn-minimal', 'time'));
@@ -115,7 +131,9 @@
     if (about) box.appendChild(editor('outside', about, view.sentence));
     if (about) box.appendChild(editor('both', about));
     box.appendChild(editor('direct', about));
-    if (!about) box.appendChild(el('p', { cls: 'f-help', text: '이어진 회사 지식을 찾지 못했습니다. 맞는 말을 직접 쓰거나, 보류해 두고 지식 화면에서 고쳐 주세요.' }));
+    var P = window.FOMS_DS_INBOX_PLAIN;
+    var more = P ? P.admin(originals) : null;
+    if (more) box.appendChild(more);
     box.appendChild(kit.statusLine());
     li.appendChild(box);
     return li;

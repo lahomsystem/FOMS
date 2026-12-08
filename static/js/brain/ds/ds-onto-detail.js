@@ -112,7 +112,7 @@
                          children: [kit.icon('th'), document.createTextNode('지식 목록에서 보기')] });
     var head = el('header', { cls: 'f-col', children: [
       kit.header({ typeText: '지식 종류', typeIcon: 'lightbulb', title: data.label,
-                   tags: [kit.tag(words.plain(data.standard), ''), el('span', { cls: 'f-push', children: [open] })] }),
+                   tags: [kit.tag(words.plain(data.standard), ''), el('span', { cls: 'f-push', children: [open] })].filter(function (t, i) { return i > 0 || words.plain(data.standard) !== '—'; }) }),
       el('div', { cls: 'f-row f-small f-muted', text: ov.typeSub(data) }),
       words.details([['지식 종류 이름', data.type], ['표준 이름', data.standard]].concat(
         data.props.map(function (p) { return ['속성 ' + p.label, p.standard]; }),

@@ -29,6 +29,11 @@ def test_dictionary_turns_developer_words_into_owner_words():
     assert got == ["회사 지식 찾아보기", "상담 글 읽기", "제품 묶음", "뜻풀이", "값을 가져온 곳", "필요한 것", "관리용 이름"]
 
 
+def test_unlisted_company_name_has_no_meaning_dash_not_a_repeated_label():
+    got = _words("['foms:neverListedName','^foms:neverListedToo','zzz:unknown'].map(w.plain)")
+    assert got == ["—", "—", "관리용 이름"]
+
+
 def test_dictionary_covers_every_standard_and_tool_name():
     """서버가 내는 표준 이름 · 도구 이름이 새로 늘면 사전에도 넣어야 한다(빠지면 '관리용 이름'으로 보인다)."""
     from foms.services.ai_staff.registry import TOOLS
