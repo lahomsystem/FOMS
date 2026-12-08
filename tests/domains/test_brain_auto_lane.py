@@ -160,6 +160,8 @@ def test_lane_of_sends_danger_to_single_even_with_proof():
     for kind_type in ("price_rule", "owner_decision", "template"):
         assert lane_of(change(), {**base, "start_type": kind_type}) == SINGLE
         assert lane_of(change(), {**base, "end_type": kind_type}) == SINGLE
+    for side in ("start_type", "end_type"):  # 정책은 12-08 사장님 결정으로 저절로 길에 든다
+        assert lane_of(change(), {**base, side: "policy"}) == AUTO
     assert lane_of(change(), {**base, "auto_off": frozenset({"applies_to"})}) == GROUP  # 끈 종류는 묶음
 
 
@@ -290,3 +292,34 @@ def test_off_kind_becomes_group_and_turn_on_counts_again(world):
     db_session.commit()
     assert off_kinds(db_session) == frozenset() and wrong_counts(db_session) == {}  # 켠 뒤 답만 센다
     assert run_auto(db_session, now=DAY2, apply=True)["put"] == 5 and admin is not None
+
+
+def test_policy_link_is_put_in_at_night_but_policy_edit_is_not(world):
+    """정책 연결 더하기는 밤에 들어가고(권한 확인 없이 — 자동 길은 켜진 ADMIN 대신), 정책 내용 고치기는 자동 길이 받지 않는다."""
+    admin = world["admin"]
+    create(db_session, admin, "lahom/al-policy", item_type="policy", brand="LAHOM", name="합성 라홈 정책",
+           text="합성 라홈 붙박이장 정책 글입니다.", payload={"doc_id": "al_policy", **DOC})
+    _fact(db_session, admin, "lahom/al-fact-pol", text="합성 라홈 정책에 따라 처리합니다.")  # 글에 정책 이름이 나온다(근거)
+    link = _open("refines", "lahom/al-fact-pol", "lahom/al-policy").id
+    edit = propose_update(db_session, key="lahom/al-policy", base_version=1, after={"text": "합성 고친 정책 글입니다."}, reason=REASON,
+                          proposer=IMPORT_PROPOSER, now=NOW).id
+    db_session.commit()
+    todo = {c.id for c, _why in plan(db_session, viewer_of(world["admin"]), LATER)}
+    assert link in todo and edit not in todo
+    run_auto(db_session, now=LATER, apply=True)
+    assert _status(link).status == "applied" and _status(link).decided_action == "auto_learn"
+    assert _status(edit).status == "open"
+    with pytest.raises(BrainPermissionError):
+        apply_change(db_session, edit, actor=None, now=LATER, auto=AutoLearn(admin.id, lane=True))
+    db_session.rollback()
+
+
+def test_only_weekday_skips_other_days_without_touching_anything(world, capsys, monkeypatch):
+    """밤 러너의 주 1회용 --only-weekday: 한국 요일이 다르면 쓰기 0 · 정상 종료, 맞으면 평소대로 돈다."""
+    module = _load()
+    monkeypatch.setattr(module, "get_today_kst", lambda: __import__("datetime").date(2026, 12, 9))  # 수요일
+    assert module.run(["--weekly", "--apply", "--only-weekday", "0"]) == 0
+    assert json.loads(capsys.readouterr().out)["skipped"] == "weekday"
+    monkeypatch.setattr(module, "get_today_kst", lambda: __import__("datetime").date(2026, 12, 7))  # 월요일
+    assert module.run(["--weekly", "--only-weekday", "0"]) == 0
+    assert "skipped" not in json.loads(capsys.readouterr().out)

@@ -33,8 +33,9 @@ AUTO, GROUP, SINGLE = "auto", "group", "single"
 #: 한 장씩 보는 연결 종류 — 금액 · 수량 · 같이 있어야 함 · 같이 못 씀 · 대신함 · 값을 가져옴 · 수량 표.
 SINGLE_KINDS: frozenset[str] = frozenset({"amount", "quantity", "requires", "excludes", "supersedes", "value_from",
                                           "quantity_from"})
-#: 시작이나 끝이 이 종류의 지식이면 한 장씩 본다(가격 규칙 · 사장님 결정 · 틀 · 정책 — 정책은 사장님만 반영, constants.OWNER_ONLY_TYPES).
-SINGLE_TYPES: frozenset[str] = frozenset({"price_rule", "owner_decision", "template", "policy"})
+#: 시작이나 끝이 이 종류의 지식이면 한 장씩 본다(가격 규칙 · 사장님 결정 · 틀). 정책은 12-08 사장님 결정으로 뺐다 — 정책 연결도 저절로 · 묶음으로
+#: 간다(정책 내용 고치기는 여전히 사장님만 — constants.OWNER_ONLY_TYPES 는 그대로, 저절로 넣는 길은 연결 더하기만 받는다).
+SINGLE_TYPES: frozenset[str] = frozenset({"price_rule", "owner_decision", "template"})
 #: 저절로 넣을 수 있는 연결 종류.
 AUTO_KINDS: frozenset[str] = frozenset({"applies_to", "uses", "refines"})
 _PROOF_OK = ("case", "item")

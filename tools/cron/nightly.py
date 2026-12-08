@@ -63,6 +63,17 @@ NIGHTLY_STEPS: tuple[NightlyStep, ...] = (
     # 회사 지식 AI 제안 4주 '기간 끝남' 닫기 · 기준 판 바뀐 열린 제안 표시(설계서 2026-11-02-haud-master-brain 7.7 · D103 · D104).
     # 사람 제안은 닫지 않는다. 닫을 것이 없으면 아무것도 쓰지 않고 exit 0.
     NightlyStep("expire_brain_proposals", "tools/cron/expire_brain_proposals.py", ("--apply",)),
+    # 회사 지식 제안함 '저절로' 카드 넣기(12-08 사장님 결정, 설계서 2026-12-08-brain-inbox-ask-redesign 일 5). 가르기가 auto 로 가른
+    # 열린 연결 더하기만 30장까지 넣는다(금액 · 수량 · 가격 규칙 · 사장님 결정 · 답 틀은 안 넣음). 운영은 승인 표시가 있어야 써서
+    # --i-have-owner-approval 을 붙였다. 한국 02:00 에 돈다(이 cron 의 시각 — 03:00 이 필요하면 cron 을 따로 만들어야 한다).
+    NightlyStep("brain_auto_lane", "scripts/maintenance/brain_auto_lane.py", ("--apply", "--i-have-owner-approval")),
+    # 위의 주 1회 다시 확인(지난 7일 저절로 넣은 연결 5장 다시 묻기 · '아니요'가 많은 종류 끄기). 월요일(한국) 밤에만 돌고 다른 요일엔
+    # 아무것도 안 하고 exit 0.
+    NightlyStep(
+        "brain_auto_lane_weekly",
+        "scripts/maintenance/brain_auto_lane.py",
+        ("--weekly", "--apply", "--only-weekday", "0", "--i-have-owner-approval"),
+    ),
     # 회사 지식 물어보기 기록 1년 지우기(설계서 2026-11-02-haud-master-brain 10.3). 지울 것이 없으면 exit 0.
     NightlyStep("purge_brain_questions", "tools/cron/purge_brain_questions.py", ("--apply",)),
     # 회사 지식 빈 지식 목록 주 1회(10.3 — 설정 '빈 지식 묶기'가 꺼져 있으면(처음 값) 아무것도 안 하고 exit 0,

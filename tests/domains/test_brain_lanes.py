@@ -96,15 +96,15 @@ def test_lane_auto_needs_every_condition():
     assert lane_of(_change("at_step"), _bits(end_type="process_step")) == GROUP  # 저절로 넣는 종류가 아님
 
 
-def test_lane_single_when_no_name_mark_unsure_or_policy_end():
-    """화면에서 근거 칸을 지웠어도 '이름 없음' 표지면 한 장씩 · [모르겠음] 누른 카드 · 정책 끝/시작도 한 장씩."""
+def test_lane_single_when_no_name_mark_or_unsure_and_policy_link_is_auto():
+    """화면에서 근거 칸을 지웠어도 '이름 없음' 표지면 한 장씩 · [모르겠음] 누른 카드도 한 장씩 · 정책 끝/시작은 이제 저절로(12-08 결정)."""
     no_proof = {k: v for k, v in _bits().items() if k != "proof"}
     assert lane_of(_change(), {**no_proof, "no_name": True}) == SINGLE
     assert lane_of(_change(), no_proof) == GROUP  # 표지가 없고 근거 줄도 없으면(나란히 보기 카드) 걸리지 않는다
     assert lane_of(_change(gates={"decision": {"pick": "unsure"}}), _bits()) == SINGLE
     assert lane_of(_change(gates={}), _bits()) == AUTO
-    assert lane_of(_change(), _bits(end_type="policy")) == SINGLE
-    assert lane_of(_change(item_type="policy"), _bits(start_type="policy")) == SINGLE
+    assert lane_of(_change(), _bits(end_type="policy")) == AUTO
+    assert lane_of(_change(item_type="policy"), _bits(start_type="policy")) == AUTO
 
 
 def test_lane_single_by_kind_type_and_choices():
