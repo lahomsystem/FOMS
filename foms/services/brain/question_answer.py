@@ -36,7 +36,7 @@ from foms.services.brain.decide import (
     _locked_open, apply_decision, expire_ai_proposals, record_proposal, reject_decision,
 )
 from foms.services.brain.errors import BrainConflictError, BrainShapeError, BrainTargetError
-from foms.services.brain.inbox import ABOUT_REF, about_items
+from foms.services.brain.about_items import ABOUT_REF, GUESS_PREFIX, about_items
 from foms.services.brain.inbox_bins import CALC_REF, VALUE_LINK, owner_decides
 from foms.services.brain.proposals import Proposer, propose_update
 from foms.services.brain.review_rules import confirm_value
@@ -79,7 +79,8 @@ def _about(session: Any, viewer: Viewer, card: BrainChange) -> Optional[dict[str
         key = ref[len(ABOUT_REF):] if isinstance(ref, str) and ref.startswith(ABOUT_REF) else None
         if key in found:
             return found[key]
-    return None
+    guessed = found.get(f"{GUESS_PREFIX}{card.id}")  # 옛 카드 — 근거에 about 이 없어 카드 글에서 찾아 낸 지식
+    return guessed[0] if guessed else None
 
 
 def _rewrite(session: Any, card: BrainChange, row: BrainObject, text: str, code: str, *, actor: Any,
@@ -129,7 +130,7 @@ def answer_question(session: Any, card_id: Any, *, actor: Any, code: str, text: 
             raise BrainShapeError(["text: 고칠 글이 있어야 한다"])
         row = current_object(session, about["key"]) if about is not None else None
         if row is None:
-            raise BrainTargetError("다루는 지식을 찾지 못했다")
+            raise BrainTargetError("이 질문과 이어진 회사 지식을 찾지 못해 글을 고칠 수 없습니다. 보류해 두고 지식 화면에서 직접 고쳐 주세요.")
         if base_version != row.version:
             raise BrainConflictError(row.version)
         after = typed if code == OUTSIDE_RIGHT else f"{(row.text or '').rstrip()}\n{typed}"

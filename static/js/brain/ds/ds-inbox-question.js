@@ -22,8 +22,9 @@
   var iv = window.FOMS_DS_INBOX_VIEW;
   if (!dom || !kit || !iv) return;
   var el = dom.el;
-  var CODES = { knowledge: 'knowledge_right', 'outside-save': 'outside_right', 'both-save': 'both_right' };
-  var SAID = { knowledge: '회사 지식이 맞는 것으로', 'outside-save': '다른 곳의 내용이 맞는 것으로', 'both-save': '둘 다 맞는 것으로' };
+  var CODES = { knowledge: 'knowledge_right', 'outside-save': 'outside_right', 'direct-save': 'outside_right', 'both-save': 'both_right' };
+  var SAID = { knowledge: '회사 지식이 맞는 것으로', 'outside-save': '다른 곳의 내용이 맞는 것으로', 'both-save': '둘 다 맞는 것으로',
+              'direct-save': '직접 쓴 말로 고친 것으로' };
   var STALE_HELP = '이 제안이 만들어진 뒤 지식이 수정되었습니다. 현재 내용을 확인하고 바꿀 부분만 수정해 주세요.';
 
   function answerButton(text, answer, cls) {
@@ -60,25 +61,27 @@
     out.appendChild(line);
   }
 
-  function editor(kind, about, sentence) {
+  function editor(kind, about, sentence) {  // kind: outside(오른쪽이 맞음) · direct(맞는 말 직접 쓰기) · both
     var box = el('div', { cls: 'f-col fb-edit', attrs: { 'data-ds-answer-box': kind } });
     box.hidden = true;
-    var outside = kind === 'outside';
+    var outside = kind !== 'both';
+    var direct = kind === 'direct';
     var input = el(outside ? 'textarea' : 'input', { cls: 'f-input', attrs: {
       'data-ds-answer-text': kind, rows: outside ? 3 : null, type: outside ? null : 'text', maxlength: outside ? null : 200,
-      'aria-label': outside ? '새 회사 지식 내용' : '어떤 경우인지 한 줄 입력' } });
+      'aria-label': direct ? '맞는 말 직접 쓰기' : outside ? '새 회사 지식 내용' : '어떤 경우인지 한 줄 입력' } });
     // 카드가 생긴 뒤 지식이 바뀌었으면(서버 about.changed_since) 그 밤의 바깥 글을 붙이지 않는다 — 걷어낸 옛 내용이 다시 들어간다(11-27)
-    var stale = outside && about.changed_since === true;
-    var draft = !outside ? { text: '', mixed: false } : stale ? { text: about.text, mixed: false }
+    var stale = outside && !direct && !!about && about.changed_since === true;
+    var draft = !outside || (direct && !about) ? { text: '', mixed: false }
+      : direct || stale ? { text: about.text, mixed: false }
       : iv.outsideDraft(sentence, about.text);
     input.value = draft.text;
     box.appendChild(el('label', { cls: 'f-field', children: [el('span', { cls: 'f-label', text: outside
-      ? '새 내용(AI와 직원이 이 내용으로 안내합니다)' : '고객에게 안내할 문장으로 적어 주세요. 지식 내용 끝에 덧붙여집니다.' }), input] }));
+      ? (direct ? '맞는 말을 직접 적어 주세요(AI와 직원이 이 내용으로 안내합니다)' : '새 내용(AI와 직원이 이 내용으로 안내합니다)') : '고객에게 안내할 문장으로 적어 주세요. 지식 내용 끝에 덧붙여집니다.' }), input] }));
     var help = stale ? STALE_HELP : draft.mixed ? '현재 내용 뒤에 다른 곳의 내용을 붙였습니다. 틀린 예전 문장은 지워 주세요.' : '';
     if (help) box.appendChild(el('p', { cls: 'f-help', text: help }));
     box.appendChild(el('div', { cls: 'f-col f-gap4 fb-change', attrs: { 'data-ds-answer-change': kind, 'aria-live': 'polite' } }));
     box.appendChild(el('div', { cls: 'f-actions', children: [
-      answerButton(outside ? '이 내용으로 수정' : '덧붙이기', kind + '-save', 'f-btn-primary')] }));
+      answerButton(outside ? (direct ? '이 말로 저장' : '이 내용으로 수정') : '덧붙이기', kind + '-save', 'f-btn-primary')] }));
     showChange(kind, box, about);
     var timer = 0;
     input.addEventListener('input', function () {  // 적는 동안 잠깐 멈출 때마다 다시 그린다
@@ -88,7 +91,7 @@
     return box;
   }
 
-  /** 질문 카드 하나 — li(data-card-id · data-change-id 는 ds-inbox-act.js 가 찾는 꼴 그대로). */
+  /** 질문 카드 하나 — li(data-card-id · data-change-id 는 ds-inbox-act.js 가 찾는 꼴 그대로). 왼쪽 = 회사 지식, 오른쪽 = 다른 곳 내용. */
   function build(card) {
     var view = card.main;
     var about = (view.about || [])[0] || null;
@@ -97,23 +100,22 @@
                                                          'data-shown-at': Math.round(window.performance.now()) } });
     var title = card.title || card.name || '';
     box.appendChild(el('span', { cls: 'f-strong', text: title }));
-    box.appendChild(el('p', { cls: 'f-h6', text: '어느 쪽이 맞습니까?' }));
-    if (view.sentence && view.sentence.indexOf(title.replace(/…$/, '')) !== 0) box.appendChild(side('다른 곳에 적힌 내용', view.sentence));
-    if (about) box.appendChild(side("회사 지식 '" + about.title + "'", about.text));
+    box.appendChild(el('p', { cls: 'f-h6', text: card.type === 'conflict' ? '어느 쪽이 맞습니까?' : '이렇게 정리해도 될까요?' }));
+    var other = view.sentence && view.sentence.indexOf(title.replace(/…$/, '')) !== 0 ? view.sentence : '';
+    box.appendChild(el('div', { cls: 'fb-pair', children: [
+      side(about ? "왼쪽: 회사 지식 '" + about.title + "'" : '왼쪽: 회사 지식', about ? about.text : '관련 지식을 찾지 못했습니다.'),
+      side('오른쪽: 다른 곳에 적힌 내용', other || (view.sentence || ''))] }));
     var bar = el('div', { cls: 'f-actions' });
-    bar.appendChild(answerButton('회사 지식이 맞음 (다른 곳의 내용이 틀림)', 'knowledge'));
-    if (about) {
-      bar.appendChild(answerButton('다른 곳의 내용이 맞음 (회사 지식 수정)', 'outside'));
-      bar.appendChild(answerButton('둘 다 맞음 (경우를 나눠 적기)', 'both'));
-    }
+    bar.appendChild(answerButton('왼쪽이 맞음', 'knowledge'));
+    if (about) bar.appendChild(answerButton('오른쪽이 맞음', 'outside'));
+    bar.appendChild(answerButton('맞는 말 직접 쓰기', 'direct'));
+    if (about) bar.appendChild(answerButton('둘 다 맞음', 'both'));
     bar.appendChild(kit.button('보류', 'later', 'f-btn-minimal', 'time'));
     box.appendChild(bar);
-    if (about) {
-      box.appendChild(editor('outside', about, view.sentence));
-      box.appendChild(editor('both', about));
-    } else {
-      box.appendChild(el('p', { cls: 'f-help', text: "관련 지식을 찾지 못해 '회사 지식이 맞음'만 고를 수 있습니다." }));
-    }
+    if (about) box.appendChild(editor('outside', about, view.sentence));
+    if (about) box.appendChild(editor('both', about));
+    box.appendChild(editor('direct', about));
+    if (!about) box.appendChild(el('p', { cls: 'f-help', text: '이어진 회사 지식을 찾지 못했습니다. 맞는 말을 직접 쓰거나, 보류해 두고 지식 화면에서 고쳐 주세요.' }));
     box.appendChild(kit.statusLine());
     li.appendChild(box);
     return li;
@@ -121,7 +123,7 @@
 
   /** 사장님이 적은 글(앞뒤 빈칸 뺌) — 서버에 보내는 글. */
   function typedText(kind, box) {
-    var input = box.querySelector('[data-ds-answer-text="' + (kind === 'outside-save' ? 'outside' : 'both') + '"]');
+    var input = box.querySelector('[data-ds-answer-text="' + kind.replace('-save', '') + '"]');
     return input ? input.value.trim() : '';
   }
 
@@ -129,7 +131,7 @@
   function newText(kind, box, about) {
     var value = typedText(kind, box);
     if (!value) return '';
-    return kind === 'outside-save' ? value : about.text.replace(/\s+$/, '') + '\n' + value;
+    return kind === 'both-save' ? about.text.replace(/\s+$/, '') + '\n' + value : value;
   }
 
   function viewMs(box) {
@@ -149,10 +151,10 @@
   function answerBody(kind, box, about) {
     var body = { code: CODES[kind], view_ms: viewMs(box) };
     if (kind === 'knowledge') return { problem: '', body: body };
-    var after = about ? newText(kind, box, about) : '';
-    if (!after || after === about.text) return { problem: '바뀐 내용이 없습니다. 내용을 적어 주세요.' };
+    var after = about ? newText(kind, box, about) : typedText(kind, box);
+    if (!after || (about && after === about.text)) return { problem: '바뀐 내용이 없습니다. 내용을 적어 주세요.' };
     body.text = typedText(kind, box);
-    body.base_version = about.version;
+    if (about) body.base_version = about.version;
     if (box.getAttribute('data-ds-money-ok') === body.text) body.money_ok = true;  // 금액 알림을 본 뒤 같은 글로 다시 누름
     return { problem: '', body: body };
   }
@@ -164,7 +166,7 @@
     if (!view) return;
     var kind = button.getAttribute('data-ds-answer');
     var status = box.querySelector('[data-ds-prop-status]');
-    if (kind === 'outside' || kind === 'both') {
+    if (kind === 'outside' || kind === 'direct' || kind === 'both') {
       Array.prototype.slice.call(box.querySelectorAll('[data-ds-answer-box]')).forEach(function (b) {
         b.hidden = b.getAttribute('data-ds-answer-box') !== kind;
       });

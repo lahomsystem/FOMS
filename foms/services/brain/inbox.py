@@ -23,7 +23,8 @@ from sqlalchemy import and_, case, false, func, literal, not_, or_, select, true
 from sqlalchemy.orm import aliased
 
 from foms.persistence.brain.models import BrainChange, BrainLink, BrainObject
-from foms.services.brain.about_fresh import RECORDED, about_view
+from foms.services.brain.about_fresh import about_view
+from foms.services.brain.about_items import ABOUT_REF, GUESS_PREFIX, about_items, card_title_of
 from foms.services.brain.access import approval_problem, approver_layers, name_approver, wide_bins
 from foms.services.brain.browse import name_order, pref_name
 from foms.services.brain.card import actor_label, people_names
@@ -44,7 +45,7 @@ from foms.services.brain.metrics import bin_estimates
 from foms.services.brain.review_rules import AGENT_PREFIX, ai_cutoff, confirm_value, is_agent, phone_ok, week_start
 from foms.services.brain.schemas import diff_rows, edit_prop, edit_props
 from foms.services.brain.scope import Viewer, allowed_scopes
-from foms.services.brain.store import LINK_FIELDS, OBJECT_FIELDS, current_object, is_current
+from foms.services.brain.store import LINK_FIELDS, OBJECT_FIELDS, is_current
 from foms.services.brain.usage import usage_of
 from foms.services.datetime_kst import format_datetime_kst
 
@@ -336,7 +337,7 @@ def _base_changed(change: BrainChange, cur: Optional[BrainObject], links: dict[t
     return {"changed": current != change.base_version or flagged, "current": current, "flagged_at": stamp}
 
 
-CALC_REF, ABOUT_REF = "calc:", "about:"
+CALC_REF = "calc:"
 
 
 def _sentence(change: BrainChange, cur: Optional[BrainObject]) -> str:
@@ -360,21 +361,6 @@ def price_cards(session: Any, viewer: Viewer, changes: Iterable[BrainChange]) ->
         return {}
     chips = [{"ref": r, "kind": "value_from", "ext_type": external_type(r)} for r in refs]
     return {card["ref"]: card for card in ref_cards(session, viewer, chips)}
-
-
-def about_items(session: Any, viewer: Viewer, changes: Iterable[BrainChange]) -> dict[str, dict[str, Any]]:
-    """엇갈림 · 질문 제안 근거의 다루는 항목(``about:<키>``) → 이름 · 지금 글 · 판(볼 수 있는 것만 — ③ 질문 카드). 지금 판 기록
-    시각은 속 칸(:data:`.about_fresh.RECORDED`)으로 — 카드마다 '생긴 뒤 바뀜' 판정에만 쓰고 화면에는 빼고 보낸다."""
-    keys = sorted({e[len(ABOUT_REF):] for c in changes for e in (c.evidence or [])
-                   if isinstance(e, str) and e.startswith(ABOUT_REF)})
-    scopes = allowed_scopes(viewer)
-    out = {}
-    for key in keys:
-        row = current_object(session, key)
-        if row is not None and (scopes is None or row.visibility in scopes):
-            out[key] = {"key": key, "title": card_title_of(row), "text": row.text or "", "version": row.version,
-                        RECORDED: row.recorded_at}
-    return out
 
 
 def change_view(change: BrainChange, cur: Optional[BrainObject], names: dict[int, str],
@@ -414,7 +400,8 @@ def change_view(change: BrainChange, cur: Optional[BrainObject], names: dict[int
         "prices": [{"label": p["label"], "value": p["value"], "hidden": p["value_hidden"], "exists": p["exists"]}
                    for p in ((prices or {}).get(e) for e in evidence) if p is not None],
         "about": [about_view(change, a) for a in ((about or {}).get(e[len(ABOUT_REF):]) for e in evidence
-                                                  if e.startswith(ABOUT_REF)) if a is not None],
+                                                  if e.startswith(ABOUT_REF)) if a is not None]
+                 or [about_view(change, a) for a in (about or {}).get(f"{GUESS_PREFIX}{change.id}", [])],  # 옛 카드 — 찾아 낸 지식
         **merge_bits(change, merges),  # 합치기 카드 — 줄 재료 · 승인의 뜻 · 근거 서랍(설계 글 2026-11-29 3절)
         **((bits or {}).get(change.id) or {}),  # 근거 한 줄 · 고를 곳 · 다시 보기(카드 다듬기 2단계 2 · 3 · 3단계 3)
     }
@@ -425,12 +412,6 @@ def _group_key(change: BrainChange) -> tuple:
     if change.op in LINK_OPS:
         return ("link", change.link_kind, change.link_from, change.link_to)
     return ("item", change.item_key)
-
-
-def card_title_of(row: BrainObject) -> str:
-    """지금 항목의 한글 대표 이름(없으면 이름)."""
-    label = (row.payload or {}).get("pref_label") if isinstance(row.payload, dict) else None
-    return label.strip() if isinstance(label, str) and label.strip() else row.name
 
 
 def card_title(change: BrainChange, cur: Optional[BrainObject], name: str) -> str:

@@ -88,3 +88,20 @@ def test_old_screen_question_card_saves_in_one_call_too():
     assert got["first"] == [{"url": url, "body": {"code": "both_right", "view_ms": 0, "text": "벽이 약하면 한 줄",
                                                   "base_version": 3}}]
     assert got["all"][1:] == [{"url": url, "body": {"code": "knowledge_right", "view_ms": 0}}]
+
+
+@NODE
+def test_card_without_related_knowledge_still_has_direct_write_box(page, tmp_path):
+    card = _question_card(1)
+    card["main"]["about"] = []
+    body = """
+      const box = api.q('[data-ds-inbox-cards] [data-card-id="c1"]');
+      const labels = Array.from(box.querySelectorAll('button')).map((b) => api.text(b));
+      await api.click(box.querySelector('[data-ds-answer="direct"]'));
+      box.querySelector('[data-ds-answer-text="direct"]').value = '합성 맞는 말';
+      await api.click(box.querySelector('[data-ds-answer="direct-save"]'));
+      return { labels: labels, posts: api.posts };"""
+    got = _run(page("/brain?tab=inbox&bin=decide"), body, cards=[card], search="?tab=inbox&bin=decide", tmp=tmp_path)
+    assert "왼쪽이 맞음" in got["labels"] and "맞는 말 직접 쓰기" in got["labels"] and "보류" in got["labels"]
+    assert "오른쪽이 맞음" not in got["labels"]
+    assert got["posts"][0]["body"]["code"] == "outside_right" and got["posts"][0]["body"]["text"] == "합성 맞는 말"
