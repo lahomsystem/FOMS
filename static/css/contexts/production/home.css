@@ -601,6 +601,10 @@
 .fph-dr.is-elsewhere:has(.foms-fac--2) { border-color: var(--foms-fac2-line); }
 .fph-dr.is-elsewhere .fph-dr__sg { color: var(--fph-text2); }
 .fph-dr.is-elsewhere.is-chg { border-style: solid; border-color: var(--fph-danger); }
+/* 사장님 2026-12-08: 만들 것 뒤 '지방 상차'(갈색 — 출고 화면 상차 배지 색) · 'AS 제작'(보라 — AS 칩과 같은 값) 작은 머리 */
+.fph-pane__g.is-load, .fph-pane__g.is-asmake { margin-top: 10px; padding-top: 8px; border-top: 2px solid; }
+.fph-pane__g.is-load, .fph-pane__g.is-load small { color: #6b3a14; border-top-color: #c9a27a; }
+.fph-pane__g.is-asmake, .fph-pane__g.is-asmake small { color: #7c3aed; border-top-color: #7c3aed; }
 .fph-pane__g.is-elsewhere { margin-top: 10px; padding-top: 10px; border-top: 2px dashed var(--fph-text3); color: var(--fph-text); }
 .fph-pane__g.is-elsewhere:has(.foms-fac--1) { border-top-color: var(--foms-fac1-line); }
 .fph-pane__g.is-elsewhere:has(.foms-fac--2) { border-top-color: var(--foms-fac2-line); }

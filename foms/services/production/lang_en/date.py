@@ -30,6 +30,7 @@ WORDS: dict[str, object] = {
     "마감 {md}": "Deadline {md}", "마감 {md} 지났어요": "Deadline {md} passed", "마감 {when} {md}": "Deadline {when} {md}",
     "출고일이 없어 마감이 없어요": "No ship date, so no deadline",
     "작업": "work", "{n}건": ("{n} order", "{n} orders"), "시공 대기": "Waiting for install",
+    "지방 상차": "Loading", "AS 제작": "AS jobs",
     "시공만": "Install only", "만들지 않아요": "Do not make",
     # ── 줄 · 칸 ─────────────────────────────────────────────────────
     # 시공일이 없는 주문(날짜 줄 표 · 카드 · PC 시공일 칸 · 작업 시트 머리) — 사장님 답 261 "\"Install: not set\"" (다른 '미정' = To do 그대로)
