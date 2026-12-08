@@ -50,7 +50,7 @@
   {% include 'partials/shared/erp_sub_nav.html' %}
   {% if as_drawing and as_drawing.show %}{% include 'drawing/partials/workbench_as_card.html' %}{% endif %}
 
-  {% macro render_gateway_file_gallery(files, group_key, sf=none) -%}
+  {% macro render_gateway_file_gallery(files, group_key, sf=none, removable=false) -%}
   {% if files %}
   <div class="d-flex flex-wrap mt-1">
     {% for f in files %}
@@ -92,6 +92,13 @@
       <a href="{{ download_url }}" target="_blank" rel="noopener" class="small text-muted">
         <i class="fas fa-download"></i>
       </a>
+      {% endif %}
+      {# 컨펌 전 도면 한 장 빼기(설계서 2026-12-08) — 현재 도면 목록에서만, 서버가 허용한 사람 · 상태 · 2장 이상일 때만. #}
+      {% if removable and fkey %}
+      <button type="button" class="btn btn-outline-warning btn-sm py-0 ms-1" data-dw-remove-one
+        data-order-id="{{ order.id }}" data-key="{{ fkey }}" data-filename="{{ fname }}"
+        data-mutation-version="{{ order.mutation_version|default('', true) }}"
+        title="이 도면을 지금 도면 목록에서 뺍니다">빼기</button>
       {% endif %}
     </div>
     {% endfor %}
@@ -1550,7 +1557,7 @@
           {% if drawing_files %}
           <div class="small text-muted mb-1">최신 전달본(번호순)
           {%- if sheet_factory %}<span class="dsf-split" data-dsf-split{% if not sheet_factory.split_text %} hidden{% endif %}> · {{ sheet_factory.split_text | factory_chips }}</span>{% endif %}</div>
-          {{ render_gateway_file_gallery(drawing_files, 'current_' ~ order.id, sheet_factory) }}
+          {{ render_gateway_file_gallery(drawing_files, 'current_' ~ order.id, sheet_factory, can_remove_drawing_file|default(false)) }}
           {% else %}
           <div class="small text-muted mb-2">등록된 도면이 없습니다.</div>
           {% endif %}
@@ -3361,6 +3368,7 @@
 <script src="{{ url_for('static', filename='js/foms/drawing-customer-send-self-sms.js') }}?v=20261025a" defer></script>
 <script src="{{ url_for('static', filename='js/foms/drawing-ok-scope.js') }}?v=20261119s" defer></script>
 <script src="{{ url_for('static', filename='js/foms/drawing-item-cancel.js') }}?v=20261204a" defer></script>
+<script src="{{ url_for('static', filename='js/foms/drawing-remove-one.js') }}?v=20261208a" defer></script>
 <script src="{{ url_for('static', filename='js/foms/drawing-stray-files.js') }}?v=20261027b" defer></script>
 <script src="{{ url_for('static', filename='js/drawing/as-room-push.js') }}?v=20261111a" defer></script>
 <script src="{{ url_for('static', filename='js/drawing/workbench-as.js') }}?v=20261112b" defer></script>

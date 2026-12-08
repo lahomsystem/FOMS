@@ -4286,6 +4286,13 @@ function erpApplyAttachmentPermissionsFromBootstrap(data) {
     };
 }
 
+// 컨펌 전 도면 한 장 [빼기](2026-12-08) — 서버가 판정한 값(템플릿 data-can-remove-drawing-file)이 켜져 있고 지금 도면(최종 N)인 카드만.
+function erpCanRemoveDrawingAttachment(a) {
+    const wrap = document.getElementById('erp-attachments-gallery');
+    return !!(wrap && wrap.dataset.canRemoveDrawingFile && a && !a.is_superseded
+        && a.drawing_final_rank && a.storage_key && ORDER_ID);
+}
+
 function erpCanDeleteAttachment(attachment) {
     if (!attachment) return false;
     if (typeof attachment.can_delete === 'boolean') return attachment.can_delete;
@@ -4650,6 +4657,10 @@ style="height: 220px;">
                     rel="noopener">
                     <i class="fas fa-download"></i>
                 </a>
+                ${erpCanRemoveDrawingAttachment(a) ? `
+                <button class="btn btn-outline-warning" type="button" title="이 도면을 지금 도면 목록에서 뺍니다"
+                    data-dw-remove-one data-order-id="${ORDER_ID}" data-key="${escapeHtml(String(a.storage_key || ''))}"
+                    data-filename="${name}">빼기</button>` : ''}
                 ${erpCanDeleteAttachment(a) ? `
                 <button class="btn btn-outline-danger" type="button" title="삭제"
                     onclick="erpDeleteAttachment('${a.id}')">
