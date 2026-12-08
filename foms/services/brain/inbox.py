@@ -30,6 +30,7 @@ from foms.services.brain.browse import name_order, pref_name
 from foms.services.brain.card import actor_label, people_names
 from foms.services.brain.case_backrefs import backing_cases, waiting_near
 from foms.services.brain.card_evidence import card_bits
+from foms.services.brain.card_ask import ask_of, push_unsure_last
 from foms.services.brain.card_rank import order_key, rank_sql
 from foms.services.brain.constants import (
     AGENT_WORK_TYPES, AI_WEEKLY_CAP, UNCAPPED_AI_ACTIONS, UNCAPPED_AI_PROPOSERS, CHANGE_APPLIED, CHANGE_OPEN, CHANGE_REJECTED, EXTERNAL_PREFIXES,
@@ -43,6 +44,7 @@ from foms.services.brain.link_words import link_question, link_sentence
 from foms.services.brain.link_life import delete_lines
 from foms.services.brain.merge_view import merge_bits, merge_items
 from foms.services.brain.metrics import bin_estimates
+from foms.services.brain.reject_notes import is_unsure
 from foms.services.brain.review_rules import AGENT_PREFIX, ai_cutoff, confirm_value, is_agent, phone_ok, week_start
 from foms.services.brain.schemas import diff_rows, edit_prop, edit_props
 from foms.services.brain.scope import Viewer, allowed_scopes
@@ -455,6 +457,8 @@ def _card(group: list[tuple[BrainChange, Optional[BrainObject]]], extra: dict[st
         "touches": extra["touches"].get(key, {"total": 0, "items": []}),
         "backing": extra["backing"].get(key, {"count": 0, "deleted": 0, "first": None, "last": None}),
         "waiting": extra["waiting"].get(key, 0),
+        "ask": ask_of(change, views[main_index], name),  # 질문 하나 · 예 / 아니요 / 모르겠음(:mod:`.card_ask`)
+        "unsure": any(is_unsure(c.gates) for c, _r in group),  # [모르겠음]으로 미룬 카드(:mod:`.unsure`)
     }
 
 
@@ -478,6 +482,7 @@ def inbox(session: Any, viewer: Viewer, *, now: datetime.datetime) -> dict[str, 
              "ends": {change.id: end for change, _cur, end in picked if end},
              "merges": merge_items(session, viewer, [c for c, _r in rows], now), "bits": card_bits(session, viewer, rows, now)}
     cards = sorted((_card(group, extra) for group in groups.values()), key=lambda c: order_key(c, extra["bits"].end_types))
+    cards = push_unsure_last(cards)  # 모르겠음 카드는 맨 뒤
     delete_lines(session, viewer, cards)  # 지우기 카드 — 함께 닫힐 연결 수 한 줄(연결 수명 설계 글 단계 5)
     return {"cards": cards, "counts": inbox_counts(session, viewer, now), "ai": ai_week(session, now, viewer),
             "est_secs": bin_estimates(session, now)}

@@ -142,6 +142,10 @@ ACTIONS: dict[str, ActionType] = {a.name: a for a in (
                (_CHANGE, Param("code", "choice", "거절 사유", choices=REJECT_CODES),
                 Param("note", "line", "거절 사유 한 줄", required=False), _MS), _DECIDE,
                ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET", "BRAIN_GATE"), "거절했습니다. 같은 제안은 다시 올라오지 않습니다."),
+    # [모르겠음] — 카드를 닫지 않고 맨 뒤로 미룬다(설계 글 2026-12-08 D363 — :mod:`.unsure`). 새 질문 카드 단추만 쓴다(ui=False).
+    ActionType("unsure", "모르겠음", "카드를 닫지 않고 맨 뒤로 미뤄 둡니다. 창을 닫아도 '모르겠다고 한 것'으로 남습니다.", "decide",
+               "brain_review_api.brain_unsure", (_CHANGE, _MS), _DECIDE, ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET"),
+               "맨 뒤로 미뤄 두었습니다.", ui=False),
     ActionType("reopen", "방금 처리한 항목 되돌리기",
                "방금 내가 거절한 제안을 다시 엽니다. 질문 답으로 반영한 지식 수정은 이전 내용으로 되돌리고, 연결 대상을 고르며 추가한 "
                "연결은 해제합니다.", "decide", "brain_review_api.brain_reopen",
