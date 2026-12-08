@@ -87,7 +87,7 @@ def test_recheck_and_releases_views_fill_the_same_agent_counts(app, people, monk
     body = re.sub(r"<script\b[\s\S]*?</script>|<link\b[^>]*>", "", body).replace("&#34;", "&quot;")
     root = Path(BASE_SCRIPTS[0]).parent
     scripts = [str(root / name) for name in ("brain-view.js", "brain-dom.js", "brain-review-view.js", "ds/ds-inbox-view.js",
-                                             "ds/ds-inbox-kit.js", "ds/ds-inbox-erp-nav.js", "ds/ds-inbox.js")]
+                                             "ds/ds-inbox-plain.js", "ds/ds-inbox-kit.js", "ds/ds-inbox-erp-nav.js", "ds/ds-inbox.js")]
     routes = [{"method": "GET", "url": "/api/brain/recheck", "replies": [_ok({"items": [], "total": 0})]},
               {"method": "GET", "url": "/api/brain/releases", "replies": [_ok({"items": [], "page": 1, "pages": 1})]},
               {"method": "GET", "url": "/api/brain/inbox", "replies": [_ok({"cards": [], "counts": {"ai_waiting": 0}})]},

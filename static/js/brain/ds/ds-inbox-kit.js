@@ -15,6 +15,7 @@
   var iv = window.FOMS_DS_INBOX_VIEW;
   if (!dom || !review || !iv) return;
   var el = dom.el;
+  var plain = window.FOMS_DS_INBOX_PLAIN || null;  // 쉬운 말 부품(없으면 글을 그대로 둔다)
   var memo = null;
   /** 11-13 연결 다시 보기 카드의 액션 이름(서버 constants.RECHECK_ACTION). */
   var RECHECK = 'link_recheck';
@@ -64,7 +65,7 @@
     var head = el('div', { cls: 'f-row f-gap4' });
     var href = card.exists ? view.itemHref(c.urls.itemBase, card.key) : null;
     head.appendChild(typeTag(c, card, href));
-    head.appendChild(el(href ? 'a' : 'span', { cls: 'f-strong', text: card.title || card.name, attrs: { href: href } }));
+    head.appendChild(el(href ? 'a' : 'span', { cls: 'f-strong', text: plain ? plain.titleOf(card) : (card.title || card.name), attrs: { href: href } }));
     var recheck = card.main.action === RECHECK;  // 다시 보기 카드는 뜻 줄이 누가 승인했는지 말한다
     if (card.main.ai && !recheck) head.appendChild(el('span', { cls: 'f-ai-mark', text: 'AI 제안' }));
     if (card.main.rollback_of !== null && card.main.rollback_of !== undefined) {
@@ -114,9 +115,14 @@
 
   /** 이유 글 — 앞의 기계 머리('자료 계획 —' · '밤 배우기 이어 붙이기 —' · '쌓인 지식 잇기(되채우기) —')와 끝의 기록용 꼬리
    *  ('(… 결정 D…)')는 화면에서 뺀다(데이터에는 남음 — 카드 다듬기 6절). */
-  function reasonText(prop) {
+  function rawReason(prop) {
     return String(prop.reason || '').replace(/^(?:자료 계획|밤 배우기 이어 붙이기|쌓인 지식 잇기\(되채우기\)) — /, '')
       .replace(/\s*\((?:[^()]*결정[^()]*|D\d+(?:\s*·\s*D\d+)*)\)\s*$/, '');
+  }
+
+  function reasonText(prop) {
+    var raw = rawReason(prop);
+    return plain ? plain.scrub(raw) : raw;
   }
 
   function reasonLine(prop) {
@@ -179,7 +185,7 @@
     if (!failed.length) return null;
     var row = el('div', { cls: 'f-row f-gap4', attrs: { role: 'list', 'aria-label': '자동 검사에서 문제가 나온 항목' } });
     failed.forEach(function (gate) {
-      row.appendChild(el('span', { cls: 'f-tag f-tag-minimal f-tag-danger', text: gate.label + ' ' + gate.text,
+      row.appendChild(el('span', { cls: 'f-tag f-tag-minimal f-tag-danger', text: plain ? plain.gateText(gate) : gate.label + ' ' + gate.text,
                                    attrs: { role: 'listitem' } }));
     });
     return row;
@@ -192,10 +198,20 @@
     var shown = review.valueText(prop.confirm.field, prop.confirm.value, c.display);
     var isLong = prop.confirm.field === 'text' || String(shown).length > 40, pick = window.FOMS_DS_INBOX_LINKPICK;  // 조사 고르기
     return el('label', { cls: 'f-check fb-confirm', children: [el('input', { attrs: { type: 'checkbox', 'data-ds-confirm': '1' } }),
-      el('span', { text: label + (pick ? pick.josa(label, 'eul') : '을(를)') + ' 확인했습니다' + (isLong ? '' : ': ' + shown) })] });
+      el('span', { text: plain && pick ? plain.confirmText(label, shown, isLong, pick.josa) :
+        label + (pick ? pick.josa(label, 'eul') : '을(를)') + ' 확인했습니다' + (isLong ? '' : ': ' + shown) })] });
   }
 
-  window.FOMS_DS_INBOX_KIT = { ctx: ctx, icon: icon, button: button, statusLine: statusLine, typeTag: typeTag,
+  /** 카드 맨 아래 접힌 '자세히(관리용)' — 걷어 낸 결정 번호 · 영어 키 · 원래 이유 글. 바뀐 게 없으면 null. */
+  function adminDrawer(prop, card) {
+    if (!plain) return null;
+    var raw = rawReason(prop), rows = [];
+    if (raw && plain.scrub(raw) !== raw) rows.push('원래 이유 글: ' + String(prop.reason || ''));
+    if (card.key) rows.push('지식 키: ' + card.key);
+    return plain.admin(rows);
+  }
+
+  window.FOMS_DS_INBOX_KIT = { adminDrawer: adminDrawer, ctx: ctx, icon: icon, button: button, statusLine: statusLine, typeTag: typeTag,
                                headOf: headOf, diffTable: diffTable, reasonLine: reasonLine, reasonText: reasonText,
                                proofLine: proofLine, RECHECK: RECHECK,
                                detailBits: detailBits, gates: gates, confirmBox: confirmBox, MACHINE_REF: MACHINE_REF };

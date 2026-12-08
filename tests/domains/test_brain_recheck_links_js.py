@@ -18,7 +18,7 @@ from tests.domains.test_brain_ds_inbox_js import NODE, _run, page  # noqa: F401 
 ROOT = Path(__file__).resolve().parents[2]
 RECHECK_JS = ROOT / "static/js/brain/ds/ds-inbox-recheck.js"
 SCRIPTS = [str(ROOT / "static/js/brain" / name) for name in (
-    "brain-view.js", "brain-dom.js", "brain-review-view.js", "ds/ds-inbox-view.js", "ds/ds-inbox-kit.js",
+    "brain-view.js", "brain-dom.js", "brain-review-view.js", "ds/ds-inbox-view.js", "ds/ds-inbox-plain.js", "ds/ds-inbox-kit.js",
     "ds/ds-inbox-recheck.js")]
 TEXT_ROW = {"kind": "applies_to", "from": "common/test-rule", "to": "common/test-door", "version": 1, "reason": "from_text",
             "from_name": "합성 문 규칙", "to_name": "합성 여닫이문", "kind_label": "적용",

@@ -183,6 +183,8 @@
     if (!pick) box.appendChild(editBox(prop, c));
     box.appendChild(pick ? pick.actions(prop, c) : actions(prop, c));
     box.appendChild(kit.statusLine());
+    var drawer = kit.adminDrawer(prop, card);
+    if (drawer) box.appendChild(drawer);
     return box;
   }
 
