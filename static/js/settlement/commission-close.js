@@ -5,7 +5,7 @@
  *   (T12 §8.2) · 합계 · 세금 · 실지급, 시공비 · 요율을 기다리는 줄은 다음 마감으로 넘어간다는 말과 조정하지 않는
  *   주문(지워짐 · 단계 되돌림 · 시공비 빈칸) 한 줄). 서버가 `can_close: false` 면
  *   `block_reason` 을 보이고 [마감하기]를 끈다. [마감하기] → `POST /closings` → 표(마감된 줄이 빠진다)와 기록을 다시 읽는다.
- * - 마감 기록(표 아래): 달 · 줄 수 · 합계 · 실지급 · 상태 · [내려받기](CSV 링크) · [지급 완료](마감만, 확인 창) ·
+ * - 마감 기록(표 아래): 달 · 줄 수 · 합계 · 실지급 · 상태 · [세부](commission-closing-detail.js) · [내려받기](CSV 링크) · [지급 완료](마감만, 확인 창) ·
  *   [마감 취소](가장 최근 마감이 아직 마감 상태일 때만, 이유 입력). 끝나면 기록을 다시 읽는다.
  * 서버 문자열은 textContent 로만 넣는다. 쓰기 요청의 CSRF 헤더는 공용 fetch 래퍼가 싣는다(WRITE-GUARD-01).
  */
@@ -168,6 +168,7 @@
     if (paid && item.paid_at) state.appendChild(C.el('span', 's-cm-dim', ' ' + C.shortDay(item.paid_at)));
     tr.appendChild(state);
     var actions = C.el('td', 's-cm-closing-actions');
+    if (typeof C.closingDetailButton === 'function') actions.appendChild(C.closingDetailButton(item));
     var link = C.el('a', 's-ops-btn s-ops-btn--xs', '내려받기');
     link.href = ctx.urls.exportCsv + '?' + new URLSearchParams({ user_id: String(item.user_id), month: item.month });
     link.setAttribute('download', '');
@@ -248,6 +249,8 @@
       if (t.closest('[data-settlement-cm-close-open]')) { openDialog(ctx); return; }
       if (t.closest('[data-settlement-cm-close-cancel]')) { closeDialog(ctx); return; }
       if (t.closest('[data-settlement-cm-close-confirm]')) { confirmClose(ctx); return; }
+      var detail = t.closest('[data-settlement-cm-closing-detail]');
+      if (detail) { C.toggleClosingDetail(ctx, detail); return; }
       var paid = t.closest('[data-settlement-cm-closing-paid]');
       if (paid) { markPaid(ctx, paid.getAttribute('data-settlement-cm-closing-paid')); return; }
       var cancel = t.closest('[data-settlement-cm-closing-cancel]');

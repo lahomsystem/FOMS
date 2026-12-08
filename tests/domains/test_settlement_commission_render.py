@@ -48,6 +48,7 @@ JS_ASSETS = (
     "js/settlement/commission-edit.js",
     "js/settlement/commission-deduct.js",
     "js/settlement/commission-close.js",
+    "js/settlement/commission-closing-detail.js",
     "js/settlement/commission-peek.js",
     "js/settlement/commission.js",
 )
