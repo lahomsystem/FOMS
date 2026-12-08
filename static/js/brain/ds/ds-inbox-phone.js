@@ -104,13 +104,16 @@
       el('span', { cls: 'f-small f-muted f-num', text: iv.whenText(prop.created_at, today()) })] }));
     box.appendChild(el('button', { cls: 'fb-phone-card__title f-strong', text: titleText(card, c),
                                    attrs: { type: 'button', 'aria-expanded': 'false', 'data-ds-phone-toggle': '1' } }));
+    var ask = canApply && askKit ? askKit.askOf(prop, card) : null;  // 질문 한 줄 · [예] [모르겠음](설계 글 2026-12-08 일 2)
+    if (ask) box.appendChild(el('p', { cls: 'f-small fb-ask-q', text: ask.question }));
     var change = changeRow(prop, c);
     if (change) box.appendChild(change);
     if (canApply && prop.confirm) box.appendChild(kit.confirmBox(prop, c));
     var foot = el('div', { cls: 'f-row-nw' });
     var chip = evidenceChip(card);
     if (chip) foot.appendChild(chip);
-    if (canApply) foot.appendChild(kit.button(review.actionLabel(c.actions, 'apply'), 'apply', 'f-btn-primary f-push fb-phone-approve', 'tick'));
+    if (canApply) foot.appendChild(kit.button(ask ? '예' : review.actionLabel(c.actions, 'apply'), 'apply', 'f-btn-primary f-push fb-phone-approve', 'tick'));
+    if (ask && ask.unsure !== false) foot.appendChild(kit.button('모르겠음', 'ask-unsure', 'f-btn-minimal', 'time'));
     if (foot.firstChild) box.appendChild(foot);
     box.appendChild(moreBox(card, c, canApply));
     box.appendChild(kit.statusLine());
@@ -156,6 +159,7 @@
 
   /** 카드 하나 — ③ 은 질문 카드(폰에서도 답한다), 그 밖은 폰 카드. 이 파일이 넣은 표시(data-ds-inbox-own)를 붙인다. */
   function node(card, c, canApply) {
+    if (card.group && window.FOMS_DS_INBOX_GROUP) return window.FOMS_DS_INBOX_GROUP.stub(card);  // 묶음은 PC 에서만
     var out = iv.binOf(card) === 'decide' && questionKit ? questionKit.build(card) : build(card, c, canApply);
     out.setAttribute('data-ds-inbox-own', '1');
     return out;

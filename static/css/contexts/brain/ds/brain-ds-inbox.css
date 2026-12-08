@@ -70,6 +70,13 @@
 .fb-ask-reasons > .f-btn { white-space: normal; max-width: 100%; justify-content: flex-start; text-align: left; }
 .fb-ask-q { overflow-wrap: anywhere; }
 
+/* 묶음 카드(설계 글 2026-12-08 일 3) — 줄마다 이름 · 글 앞머리 · (아니요 뒤) 틀림 단추. 글자 크기는 그대로. */
+.fb-group-rows { list-style: none; margin: 0; padding: 0; }
+.fb-group-row { gap: 8px; align-items: baseline; }
+.fb-group-row > .f-ellipsis { min-width: 0; }
+.fb-group-row > .f-btn { margin-left: auto; flex: none; }
+.fb-group-row > .f-btn[aria-pressed="true"] { background: rgba(205,66,70,.15); color: var(--red2, #ac2f33); box-shadow: inset 0 0 0 2px var(--red3, #cd4246); }
+
 /* 다시 확인 · 판 */
 .fb-late { color: var(--orange2); }
 .fb-recheck.is-late { box-shadow: inset 3px 0 0 var(--orange3), var(--shadow-0); }

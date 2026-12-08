@@ -207,6 +207,7 @@
 
   /** 카드 하나 — li(data-card-id). */
   function build(card, c) {
+    if (card.group && window.FOMS_DS_INBOX_GROUP) return window.FOMS_DS_INBOX_GROUP.build(card);  // 묶음 카드
     var li = el('li', { cls: 'f-card f-card-compact f-col fb-icard', attrs: { 'data-card-id': card.id } });
     li.appendChild(kit.headOf(card, c));
     li.appendChild(proposal(card.main, card, c, true));
