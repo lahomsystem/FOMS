@@ -163,8 +163,21 @@ def _cq_row(session: Any, viewer: Viewer, erp: bool) -> dict[str, Any]:
     cq = ontology_summary(session, viewer, today=get_today_kst(), erp=erp, exam=cq_exam(session))["cq"]
     answered, total = int(cq["answered"]), int(cq["total"])
     text = f"정답 {answered}개, 시험 전 {cq['untested']}개, 지식 부족 {cq['short']}개, 담당자 판단 {cq['human']}개"
-    return _row("cq", f"점검 질문 {total}개", _pct(answered, total), text,
-                (f"{answered} / {total}", "success" if total and answered == total else "warning"))
+    row = _row("cq", f"점검 질문 {total}개", _pct(answered, total), text,
+               (f"{answered} / {total}", "success" if total and answered == total else "warning"))
+    short = int(cq["short"])
+    row["meaning"] = (f"AI 가 답하려면 알아야 할 질문 {total}개 가운데 {short}개는 아직 회사 지식에 답이 없습니다" if short
+                      else f"AI 가 답하려면 알아야 할 질문 {total}개 가운데 회사 지식에 답이 없는 것은 없습니다")
+    row["short"] = [{"id": str(item["id"]), "question": str(item["question"]), "lack": _lack(item)}
+                    for item in cq.get("rows", ()) if item.get("state") == "short"]
+    return row
+
+
+def _lack(item: Mapping[str, Any]) -> str:
+    """모자란 질문 하나에 없는 재료 · 연결 이름(쉼표로) — 없으면 시험 결과가 모자라다는 말."""
+    names = [str(n["label"]) for n in item.get("needs", ()) if not n.get("have")]
+    names += [f"'{n['label']}' 연결" for n in item.get("links", ()) if not n.get("have")]
+    return ", ".join(names) or "시험에서 맞게 답하지 못함"
 
 
 def _failures(run: Optional[Mapping[str, Any]]) -> list[dict[str, Any]]:

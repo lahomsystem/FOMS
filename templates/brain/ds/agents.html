@@ -9,7 +9,8 @@
 {% import "brain/ds/_macros.html" as ds %}
 {% block title %}AI 직원{% endblock %}
 {% block page_title %}AI 직원{% endblock %}
-{% block page_styles %}<link rel="stylesheet" href="{{ asset_url('css/contexts/brain/ds/brain-ds-agents.css') }}">{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ asset_url('css/contexts/brain/ds/brain-ds-agents.css') }}">
+<link rel="stylesheet" href="{{ asset_url('css/contexts/brain/ds/brain-ds-words.css') }}">{% endblock %}
 {% block side %}{% include "brain/ds/partials/agents_side.html" %}{% endblock %}
 {% block main %}
 <div class="fb-agents f-col" data-ds-agents data-list-url="{{ url_for('ai_staff_api.ai_staff_list') }}"
@@ -69,6 +70,7 @@
 {% endblock %}
 {% block aside %}{% include "brain/ds/partials/agents_aside.html" %}{% endblock %}
 {% block scripts %}
+<script src="{{ asset_url('js/brain/ds/ds-words.js') }}" defer></script>
 <script src="{{ asset_url('js/brain/ds/ds-agents-kit.js') }}" defer></script>
 <script src="{{ asset_url('js/brain/ds/ds-agents.js') }}" defer></script>
 {% endblock %}

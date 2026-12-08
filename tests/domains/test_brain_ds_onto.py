@@ -57,7 +57,7 @@ def _scripts(body: str) -> list[str]:
     return re.findall(r'<script src="/static/js/brain/(?:ds/)?([\w-]+\.js)\?v=[0-9a-f]{12}" defer></script>', body)
 
 
-BASE = ["brain-view.js", "brain-dom.js", "ds-shell.js", "ds-onto-view.js", "ds-onto-kit.js"]
+BASE = ["brain-view.js", "brain-dom.js", "ds-shell.js", "ds-words.js", "ds-onto-view.js", "ds-onto-kit.js"]
 
 
 def test_switch_on_draws_the_onto_view_in_its_places(app, ids, monkeypatch):
@@ -171,7 +171,7 @@ def test_state_chips_and_lines_read_the_right_way(summaries):
     assert [s["text"] for s in states] == ["정답", "시험 전", "지식 부족", "담당자 판단", "지식 부족"]
     assert [s["tone"] for s in states[:4]] == ["success", "warning", "danger", "primary"]  # 넷 다 다름 · 빈 색 없음
     assert (half, none, human) == ("시험 2문제 중 1문제 정답", "시험 문제 없음", "AI가 담당자에게 넘기면 정답")
-    assert (have, empty) == ("'필요' 연결 2건", "'필요' 연결 아직 없음")
+    assert (have, empty) == ("'필요'(으)로 이어진 것 2건", "'필요'(으)로 이어진 것 아직 없음")
     assert head == "정답 1, 시험 전 2, 지식 부족 3, 담당자 판단 4. 점검 질문 번호가 정해지지 않은 시험 문제는 5개입니다."
     assert blank.startswith("정답 0, ") and missing == [{"label": "시험 3문제 중 1문제 정답", "erp": False}]
     labels = _node("data.rows.flatMap(r => (r.links || []).map(v.linkChip))", summaries["off"]["cq"])
@@ -212,7 +212,7 @@ def test_pick_in_the_address_and_nav_filter():
     assert got[2] is None and got[3] is None and got[4] is None
     assert got[5] == "tab=onto&kind=erp&id=erp%3Aorder" and got[6] == "tab=onto&kind=cq"
     assert got[7:10] == [True, False, True]
-    assert got[10] == "지식 3개 · 표준 이름 schema:Product · 쓰는 곳 공통 · 이 종류가 필요한 점검 질문 2개"
+    assert got[10] == "지식 3개 · 쓰는 곳 공통 · 이 종류가 필요한 점검 질문 2개"
     assert got[11] == "0 ~ 여러 개" and got[12] == "" and got[13] == "mm, 10 이상"
     assert got[14] == "규격, 공통 전체"
 
