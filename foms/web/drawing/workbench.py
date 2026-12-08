@@ -41,6 +41,7 @@ from foms.services.erp_product_items import build_product_items_for_order
 from foms.services.orders.confirm_drawing_gate import effective_drawing_status
 from foms.services.orders.drawing_customer_send import drawing_round_info, round_text
 from foms.services.orders.drawing_customer_send_view import build_customer_send_view
+from foms.services.orders.drawing_remove_one import can_remove_drawing_before_confirm
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
 from foms.services.orders.drawing_confirm_partial import active_items
 from foms.services.orders.drawing_confirm_partial_view import build_confirm_result_view, build_ok_scope
@@ -1933,6 +1934,8 @@ def erp_drawing_workbench_detail(order_id):
         ok_scope=build_ok_scope(s_data),
         confirm_result=build_confirm_result_view(s_data),
         can_cancel_items=evaluate_policy(POLICY_REGISTRY['ITEM_CANCEL'], current_user).allowed if current_user else False,
+        # 컨펌 전 도면 한 장 [빼기] 단추(설계서 2026-12-08) — 허용 상태 · 2장 이상 · 권한. 서버 라우트가 같은 세 가지를 다시 막는다.
+        can_remove_drawing_file=can_remove_drawing_before_confirm(current_user, order),
         # 도면 탭 고객 보내기 화면값(설계서 2026-09-29 §4.5) — 모든 키가 늘 있다. 조회 2번(발송 이벤트·링크).
         customer_send=build_customer_send_view(
             db, order, s_data, current_user, drawing_status=drawing_status,

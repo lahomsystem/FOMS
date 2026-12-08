@@ -133,6 +133,8 @@ _DEFAULT_P1_TYPES = frozenset(
         "DRAWING_REVISION",
         # 전달 취소도 영업 휴대폰에 알린다 — 받은 도면을 그대로 들고 고객에게 가면 안 된다.
         "DRAWING_TRANSFER_CANCELLED",
+        # 컨펌 전 도면 한 장 빼기(설계서 2026-12-08) — 영업이 들고 있는 도면에서 한 장이 빠졌다. 사유는 알림 목록에서 본다.
+        "DRAWING_FILE_REMOVED",
         # 완료 주문 AS 도면(설계서 2026-11-11-as-drawing-after-completion) — 도면팀 부탁 · 영업에게 도착 ·
         # 도면팀에 수정 요청. 접수(CS 팀 전체)와 확인은 유형 AS_DRAWING 이라 벨만 간다.
         "AS_DRAWING_REQUEST",
@@ -356,6 +358,8 @@ def _generic_title(urgent: bool, ntype: str) -> str:
         return "도면 알림"
     if ntype == "DRAWING_TRANSFER_CANCELLED":
         return "도면 전달 취소"
+    if ntype == "DRAWING_FILE_REMOVED":
+        return "도면 한 장 빠짐"
     if ntype in ("AS_DRAWING_REQUEST", "AS_DRAWING_TRANSFERRED", "AS_DRAWING_REVISION"):
         return "AS 도면 알림"
     if ntype == DRAWING_DEADLINE_DUE:
@@ -403,6 +407,9 @@ def _generic_body(urgent: bool, ntype: str) -> str:
         return "긴급 확인이 필요한 알림이 있습니다."
     if ntype == "URGENT_ESCALATION":
         return "미확인 긴급 알림이 에스컬레이션되었습니다."
+    if ntype == "DRAWING_FILE_REMOVED":
+        # 사유 · 파일 이름은 잠금 화면에 싣지 않는다 — 눌러서 알림 목록에서 본다.
+        return "도면 한 장이 빠졌어요 — 눌러서 확인해 주세요"
     if ntype == "MEASURE_SAME_DAY_ADDED":
         # 주소·시간은 넣지 않는다. 고객 이름을 알면 _order_bound_text 가 대신 쓴다.
         return "오늘 실측이 긴급 추가됐어요"

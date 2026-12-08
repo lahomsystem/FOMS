@@ -737,7 +737,8 @@ def api_order_attachments_delete(order_id, attachment_id):
                 "code": "DRAWING_IN_USE",
                 "error": "DRAWING_IN_USE",
                 "message": "지금 전달된 도면이라 첨부 탭에서 지울 수 없습니다. "
-                           "도면 작업실에서 교체하거나 전달을 취소해 주세요.",
+                           "한 장만 빼려면 도면 카드의 [빼기]를 쓰세요. "
+                           "모두 거두려면 도면 작업실에서 전달을 취소해 주세요.",
             }), 409
 
         # 공통 판정: 이력에만 남은 교체된 옛 도면·참고사진 등은 행만 휴지통으로, 파일은 남긴다.
