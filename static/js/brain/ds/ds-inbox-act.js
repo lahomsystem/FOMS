@@ -100,7 +100,8 @@
 
     function confirmed(box) {
       var input = box.querySelector('[data-ds-confirm]');
-      return !!(input && input.checked);
+      if (!input) return !!box.querySelector('[data-ds-ask-yes]');  // 질문 카드는 확인란이 없다 — [예] 를 누른 것이 확인
+      return !!input.checked;
     }
 
     function readEdits(box, prop) {
