@@ -17,7 +17,7 @@ from typing import Any, Callable, Optional
 
 from foms.services.erp_template_filters import item_spec_w300_value, strip_product_w_filter
 from foms.services.orders.drawing_confirm_partial import is_item_cancelled, item_ref
-from foms.services.shipment.item_load import item_load_map
+from foms.services.shipment.item_load import item_load_map, places_of_load
 from foms.services.shipment.item_workers import is_split, norm_name
 from foms.services.shipment.separate_install import KIND_LABELS
 
@@ -62,7 +62,8 @@ def build_item_lines(order: Any, view: Any, color_of: Callable[[str], Optional[i
         load, made = loads.get(ref, (1, 1))
         lines.append({
             'ref': ref,
-            'load': load,
+            'load': load,  # 1 | 2 | 12(두 곳)
+            'places': places_of_load(load),
             'made': made,
             'name': name,
             'units': round(float(item_spec_w300_value(item) or 0.0), 1),

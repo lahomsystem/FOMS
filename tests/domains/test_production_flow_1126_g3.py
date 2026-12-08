@@ -99,7 +99,7 @@ def test_스크립트_핀은_싣는_곳_전부_같이_올랐다() -> None:
     for rel in ("templates/production/partials/home_body.html", "templates/production/sheet.html"):
         assert f"tablet-domain-sheets.js') }}}}?v={PIN}" in (ROOT / rel).read_text(encoding="utf-8"), rel
     assert f"'/static/js/foms/tablet-domain-sheets.js?v={PIN}'" in (ROOT / "static/js/shipment/shipment-entry.js").read_text(encoding="utf-8")
-    assert "shipment-entry.js') }}?v=20261208b" in (ROOT / "templates/shipment/partials/dashboard_scripts.html").read_text(encoding="utf-8")
+    assert "shipment-entry.js') }}?v=20261208c" in (ROOT / "templates/shipment/partials/dashboard_scripts.html").read_text(encoding="utf-8")
 
 
 def test_확인했어요_동작은_Node_로_돈다_줄_삭제_숫자_빈_글_다른_화면은_다시_읽기() -> None:

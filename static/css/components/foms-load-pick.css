@@ -118,3 +118,50 @@
 }
 /* 칸 제목 */
 .ship-load-head { display: inline-flex; align-items: center; gap: 3px; font-weight: 800; }
+
+/* 두 곳에서 나눠 싣기 — 세부 창에서만. 켜지면 1공장(자주) · 2공장(청록) 두 색을 한 단추에 함께 쓴다. 높이 44 이상 */
+.ship-load__both {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: #f1f3f7;
+  color: #64748b;
+  font-family: inherit;
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 800;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+.ship-load__both:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }
+.ship-load__both.is-busy { opacity: 0.55; }
+.ship-load__both[aria-pressed='true'] {
+  background: linear-gradient(90deg, #fdf4ff, #ecfeff) padding-box, linear-gradient(90deg, #f0abfc, #67e8f9) border-box;
+  color: #334155;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+}
+
+/* PC · 태블릿 세부 창 상차 칸 — 제품마다 한 줄(이름 · 규격 / 단추들). 좁으면 단추가 아래로 내려간다. */
+.ship-sheet-load__list { display: flex; flex-direction: column; }
+.ship-sheet-load__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #eef1f5;
+}
+.ship-sheet-load__row:last-child { border-bottom: 0; }
+.ship-sheet-load__nm { display: flex; flex: 1 1 140px; flex-direction: column; min-width: 0; }
+.ship-sheet-load__nm strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; }
+.ship-sheet-load__nm span { color: #7b8494; font-size: calc(13px * var(--foms-fs, 1)); }
+.ship-sheet-load__ctl { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* 폰 세부 창 — 제품 줄 단추 묶음 아래에 한 줄로 꽉 채운다 */
+.ship-ph-load .ship-ph-load__row { flex-wrap: wrap; }
+.ship-ph-load .ship-ph-load__row .ship-load__both { flex: 1 1 100%; }

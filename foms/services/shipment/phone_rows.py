@@ -23,6 +23,7 @@ from typing import Any, Iterable, Optional
 from foms.services.erp_template_filters import strip_product_w_filter
 from foms.services.orders.schedule_row_kind import row_as_visit_too, row_is_as
 from foms.services.shipment.item_load import item_load_lines, load_places, today_load_plan
+from foms.services.shipment.load_text import is_both, load_label
 from foms.services.shipment.readiness import READY_LABELS, is_outsourced, ship_readiness
 from foms.services.shipment.separate_install import as_row_view, judge_order
 from foms.services.shipment_dashboard_display import attach_shipment_row_kinds
@@ -344,7 +345,9 @@ def load_change_notices(orders: Iterable[Any]) -> list[str]:
         customer = str(getattr(order, 'customer_name', None) or '').strip() or '-'
         for ref, pair in raw.items():
             if ref in names and isinstance(pair, list) and len(pair) == 2:
-                out.append(f"{customer} {names[ref]}{_josa_ga(names[ref])} {pair[1]}공장으로 바뀌었어요")
+                after = load_label(pair[1])
+                tail = f"{after}{'로' if is_both(pair[1]) else '으로'} 바뀌었어요"
+                out.append(f"{customer} {names[ref]}{_josa_ga(names[ref])} {tail}")
     return out
 
 

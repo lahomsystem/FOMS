@@ -7,7 +7,7 @@
    시간 단추 · AS 탭 기록 불러 붙이기 = static/js/shipment/tablet-ship-sheet.js. 금액은 싣지 않는다(D7).
    레이아웃 extends 없는 순수 본문 fragment, 인라인 style 없음. #}
 {# 시공일 변경 스트립 — PC 행·태블릿 그리드 행과 **같은 매크로**(생산 시트 선례와 같은 자리). #}
-{% from 'shipment/partials/shipment_change_macros.html' import render_shipment_change_badge %}{% from 'shipment/partials/ready_marks.html' import ready_section %}
+{% from 'shipment/partials/shipment_change_macros.html' import render_shipment_change_badge %}{% from 'shipment/partials/ready_marks.html' import ready_section %}{% from 'shipment/partials/item_load_cells.html' import load_pick, load_both, load_chip, load_head %}
 {# 입력은 라우트가 넘기는 can_edit_shipment(관리자 · CS · 출고팀, D31)일 때만 연다 — 그 밖은 읽기만. #}
 {% set _sheet_edit = can_edit_shipment|default(false, true) %}
 {% set _addr = order.address or '' %}
@@ -83,6 +83,35 @@
     {% endfor %}
     {% if our_units %}<p class="ship-sep-sum" data-ship-sep-sum>남은 자수에서 빼는 자수: {{ our_units }}자 (우리 품목만)</p>{% endif %}
   </section>
+
+  {# 상차 칸 — 제품마다 어느 공장에서 싣는지(1 · 2 · 두 곳에서 나눠 싣기). 그날 나가는 제품만(라우트 load_lines = 표와 같은 기준 day_load_lines).
+     두 곳 고르기는 이 창에서만 한다(표 줄에는 없다). 누르면 바로 저장(data-load-mode="instant" — static/js/shipment/ship-item-load.js).
+     고칠 수 없는 사람(load_edit 아님)은 칩만. AS · 제품 없는 주문은 load_lines 가 비어 칸이 없다. 모양 = foms-load-pick.css. #}
+  {%- if load_lines %}
+  <section class="foms-ship-sheet__card ship-sheet-load" aria-label="상차">
+    <div class="foms-ship-sheet__card-title">{{ load_head() }}</div>
+    {%- if load_edit %}
+    <div class="ship-sheet-load__list" data-load-mode="instant" data-order-id="{{ order.id }}" data-version="{{ order.mutation_version if order.mutation_version is not none else '' }}">
+      {%- for ln in load_lines %}
+      <div class="ship-sheet-load__row">
+        <div class="ship-sheet-load__nm"><strong>{{ ln.name }}</strong>{% if ln.spec %}<span>{{ ln.spec }}</span>{% endif %}</div>
+        <div class="ship-sheet-load__ctl">{{ load_pick(order.id, ln.ref, ln.load, load_size) }}{{ load_both(order.id, ln.ref, ln.load, ln.made, load_size) }}</div>
+      </div>
+      {%- endfor %}
+    </div>
+    {%- else %}
+    <div class="ship-sheet-load__list" data-load-chips data-order-id="{{ order.id }}">
+      {%- for ln in load_lines %}
+      <div class="ship-sheet-load__row">
+        <div class="ship-sheet-load__nm"><strong>{{ ln.name }}</strong>{% if ln.spec %}<span>{{ ln.spec }}</span>{% endif %}</div>
+        <div class="ship-sheet-load__ctl">{{ load_chip(ln.load) }}</div>
+      </div>
+      {%- endfor %}
+    </div>
+    {%- endif %}
+  </section>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-pick.css') }}?v=20261208b">
+  {%- endif %}
 
   {# 시공 — 시공자는 읽기만(표의 이름판에서 고른다), 시공시간은 고칠 수 있다. #}
   <section class="foms-ship-sheet__card" aria-label="시공">

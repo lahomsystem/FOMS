@@ -12,7 +12,7 @@ from foms.services.orders.drawing_factory import factory_made, has_second_factor
 from foms.services.orders.schedule_row_kind import row_is_as
 from foms.services.orders.stage_override import STAGE_FORWARD_RANK
 from foms.services.production.factory_constants import FACTORIES, FACTORY_2, factory_label
-from foms.services.shipment.item_load import item_load_map
+from foms.services.shipment.item_load import item_load_map, places_of_load
 
 _PRODUCTION_RANK = STAGE_FORWARD_RANK["PRODUCTION"]
 
@@ -22,13 +22,13 @@ def load_split_by_item(order: Any, sd: Any) -> Optional[dict[str, Any]]:
     if not isinstance(sd, dict) or (order is not None and row_is_as(order)):
         return None
     table = item_load_map(sd)
-    if not table or not (has_second_factory(sd) or any(load == FACTORY_2 for load, _made in table.values())):
+    if not table or not (has_second_factory(sd) or any(FACTORY_2 in places_of_load(load) for load, _made in table.values())):
         return None
     workflow = sd.get('workflow') if isinstance(sd.get('workflow'), dict) else {}
     in_production = STAGE_FORWARD_RANK.get(str(workflow.get('stage') or '')) == _PRODUCTION_RANK
     factories = []
     for place in FACTORIES:
-        mine = [made for load, made in table.values() if load == place]
+        mine = [made for load, made in table.values() if place in places_of_load(load)]  # 두 곳(12) 제품은 양쪽에 한 개씩
         if mine:
             factories.append({'factory': place, 'items': len(mine), 'done': all(factory_made(sd, m) for m in set(mine))})
     text = ' · '.join(f"{factory_label(f['factory'])} {f['items']}개" + ('(제작 중)' if in_production and not f['done'] else '')
