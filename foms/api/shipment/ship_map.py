@@ -13,6 +13,8 @@ from sqlalchemy import and_, or_
 
 from db import get_db
 from models import Order, OrderScheduleDate
+from foms.services.datetime_kst import now_utc_naive
+from foms.services.jobs.queue import enqueue_geocode_order_address
 from foms.services.shipment_dashboard_helpers import AS_SHIPMENT_STATUSES, shipment_dashboard_order_scope
 
 #: 한 번에 찍는 주문 수 상한(출고 표 300줄과 같은 크기).
@@ -78,17 +80,18 @@ def decorate_ship_items(items: list[dict], orders_by_id: dict[int, Any], marks: 
         item["manager_bg_color"], item["manager_text_color"], item["manager_bg_source"] = bg, text, "palette"
 
 
-def shipment_map_data_response(*, date_filter: str | None, marks_raw: str | None, manager_filter: str,
-                               search_query: str, enqueue: bool, limit: int):
-    """``/api/map_data?dashboard=shipment`` 응답 — 지도 점은 번호 차례로 정렬한다."""
-    from foms.api.erp_map import _build_map_payload
+def shipment_map_data_response(build_payload: Any, *, date_filter: str | None, marks_raw: str | None,
+                               manager_filter: str, search_query: str, enqueue: bool, limit: int):
+    """``/api/map_data?dashboard=shipment`` 응답 — 지도 점은 번호 차례로 정렬한다.
 
+    ``build_payload`` = ``erp_map._build_map_payload``(부르는 쪽이 넘긴다 — 두 모듈이 서로 import 하지 않게).
+    """
     db = get_db()
     marks = parse_ship_marks(marks_raw)
     orders = _query_day_orders(db, date_filter, marks)
     if marks:
         orders.sort(key=lambda o: marks.get(o.id, (9999, False))[0])
-    payload = _build_map_payload(orders, manager_filter=manager_filter, search_query=search_query,
+    payload = build_payload(orders, manager_filter=manager_filter, search_query=search_query,
                                  enqueue_missing=enqueue, result_limit=limit)
     if enqueue and payload.get("to_geocode"):
         # 일반 지도의 동기 폴백은 실측 · 일반 쿼리로 다시 읽어 출고 집이 바뀐다 — 큐에 넣기만 하고 지금 목록을 그대로 쓴다.
@@ -108,9 +111,6 @@ def shipment_map_data_response(*, date_filter: str | None, marks_raw: str | None
 
 def _queue_geocodes(db: Any, payload: dict) -> dict:
     """좌표 없는 집을 지오코딩 큐에 넣는다(큐가 안 되면 넘어간다 — 다음 새로 고침 때 다시 넣는다)."""
-    from foms.services.datetime_kst import now_utc_naive
-    from foms.services.jobs.queue import enqueue_geocode_order_address
-
     queued = False
     for order in payload.get("to_geocode") or []:
         if enqueue_geocode_order_address(order.id):
