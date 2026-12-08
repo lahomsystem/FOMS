@@ -5,6 +5,7 @@
  * 카드 하나: 서버 질문 · 줄마다 이름과 글 앞머리 · [예, 모두 맞습니다] [아니요, 틀린 것이 있습니다] [모르겠음].
  * 아니요 → 줄마다 '틀림' 표시 → [표시한 것만 빼고 저장](표시가 하나도 없으면 저장하지 않고 안내만).
  * 모르겠음 = 묶음 안 카드마다 POST …/<번호>/unsure 로 서버에 남기고 목록을 다시 읽는다(서버는 모르겠음 카드를 묶지 않아 낱장 맨 뒤로 간다).
+ * 저장 뒤 승인한 줄이 있으면 방금 정한 줄(FOMS_DS_INBOX_UNDO)에 [묶음 되돌리기]를 놓는다(POST …/proposals/group/undo).
  * 본 시간(seen_ms)은 묶음 카드가 처음 그려진 때부터 센다. 저장은 POST /api/brain/proposals/group — 끝나면 목록을 다시 읽는다.
  * 목록 꾸러미(data.cards)에는 묶음마다 '자리표 카드' 하나를 맨 앞에 넣어(merge) 수 · 묶음 줄 · 폰 나누기가 그대로 돌게 한다.
  * 글은 textContent 만 · 인라인 스타일 없음 · fetch 는 brain-dom.js 한 곳(try/catch + success 검사).
@@ -179,6 +180,8 @@
     var inbox = window.FOMS_DS_INBOX;
     if (inbox && inbox.reload) await inbox.reload();
     dom.setStatus(document.querySelector('[data-ds-inbox-status]'), text, failed ? 'error' : '');
+    var first = (data.applied || [])[0];  // 승인한 줄이 있으면 방금 정한 줄에 [묶음 되돌리기]를 놓는다(거절만 한 묶음은 줄마다 되돌린다)
+    if (first && data.group && window.FOMS_DS_INBOX_UNDO) window.FOMS_DS_INBOX_UNDO.offer({ id: first.id, group: data.group, title: group.label || '' });
   }
 
   if (!window.__FOMS_DS_INBOX_GROUP_BOUND) {

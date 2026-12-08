@@ -1500,6 +1500,11 @@
       "policy_id": "MANAGER_MUTATION",
       "rule": "/api/brain/proposals/group"
     },
+    "brain_review_api.brain_group_undo": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/api/brain/proposals/group/undo"
+    },
     "brain_review_api.brain_bulk_apply": {
       "mode": "guard",
       "policy_id": "MANAGER_MUTATION",
