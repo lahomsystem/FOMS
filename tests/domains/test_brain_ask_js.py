@@ -3,7 +3,6 @@
 서버 몫(card.ask 를 내려 주는 일)과 따로, 가짜 카드로 화면만 시험한다. 가짜 DOM + 실제 새 템플릿 + 실제 JS."""
 from __future__ import annotations
 
-import pytest
 
 from tests.domains.test_brain_card_polish_js import ADDED, _link_card
 from tests.domains.test_brain_ds_inbox_js import NODE, page  # noqa: F401  (page 는 fixture)
