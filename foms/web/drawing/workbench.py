@@ -1008,7 +1008,7 @@ def erp_drawing_workbench_dashboard():
     assignee_filter_raw = (request.args.get('assignee') or '').strip()
     assignee_filter = assignee_filter_raw.lower()
     sort_by = (request.args.get('sort') or '').strip().lower()
-    page = max(1, int(request.args.get('page') or '1'))
+    page = max(1, request.args.get('page', type=int) or 1)
     per_page = 25
     mine_scope = resolve_mine_scope_for_user(current_user)
     mobile_v2_active = is_mobile_v2_shell(
