@@ -1495,6 +1495,11 @@
       "policy_id": "MANAGER_MUTATION",
       "rule": "/api/brain/proposals/<int:change_id>/answer"
     },
+    "brain_review_api.brain_group": {
+      "mode": "guard",
+      "policy_id": "MANAGER_MUTATION",
+      "rule": "/api/brain/proposals/group"
+    },
     "brain_review_api.brain_bulk_apply": {
       "mode": "guard",
       "policy_id": "MANAGER_MUTATION",

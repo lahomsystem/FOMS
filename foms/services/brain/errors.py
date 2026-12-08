@@ -61,6 +61,12 @@ class BrainRejectedError(BrainTargetError):
         self.reject_code = reject_code
 
 
+class BrainGroupError(BrainTargetError):
+    """보낸 카드들이 서버가 다시 센 묶음 한 개 안에 들지 않는다 — 화면이 낡았거나 묶음을 꾸며 보냈다(묶음 결정 — 422)."""
+
+    code = "BRAIN_GROUP"
+
+
 class BrainLinkKeepError(BrainTargetError):
     """그대로 두려는 연결이 지금 규칙(허용 짝 · 좁힘 · 링크 제약 · 연결 개수 · 바깥 자리)을 못 지난다 — 닫아야 한다(연결 수명 3.4)."""
 
