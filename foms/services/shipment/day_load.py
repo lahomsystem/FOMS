@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable
 
-from foms.services.shipment.item_load import _visible_refs, item_load_lines
+from foms.services.shipment.item_load import _visible_refs, item_load_lines, places_of_load
 from foms.services.orders.schedule_row_kind import row_is_as
 
 
@@ -24,7 +24,7 @@ def day_load_lines(order: Any) -> list[dict[str, Any]]:
 def day_places_refs(order: Any) -> tuple[list[int], list[str]]:
     """``(들르는 상차지 정렬 목록, 그날 품목 참조 목록)``."""
     lines = day_load_lines(order)
-    return sorted({ln['load'] for ln in lines}), [ln['ref'] for ln in lines]
+    return sorted({p for ln in lines for p in places_of_load(ln['load'])}), [ln['ref'] for ln in lines]
 
 
 def day_summary(orders: Iterable[Any]) -> dict[str, int]:
@@ -34,9 +34,9 @@ def day_summary(orders: Iterable[Any]) -> dict[str, int]:
         lines = day_load_lines(order)
         if not lines:
             continue
-        places = {ln['load'] for ln in lines}
+        places = {p for ln in lines for p in places_of_load(ln['load'])}
         homes += 1
-        items += len(lines)
+        items += len(lines)  # 두 곳 제품도 한 번만 센다.
         one += 1 if 1 in places else 0
         two += 1 if 2 in places else 0
         both += 1 if len(places) == 2 else 0

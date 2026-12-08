@@ -806,7 +806,7 @@ def _diff_item_load(old_sd: Any, new_sd: Any) -> Iterable[dict[str, Any]]:
 
     if not (_has(old_sd) or _has(new_sd)):
         return
-    from foms.services.shipment.item_load import loads_by_position  # 늦게 부른다 — 이 모듈은 일찍 읽힌다.
+    from foms.services.shipment.item_load import load_label, loads_by_position  # 늦게 부른다 — 이 모듈은 일찍 읽힌다.
     before_map, after_map = loads_by_position(old_sd), loads_by_position(new_sd)
     old_items, items = _items_of(old_sd), _items_of(new_sd)
     if _all_have_uid(old_items) and _all_have_uid(items):
@@ -819,7 +819,7 @@ def _diff_item_load(old_sd: Any, new_sd: Any) -> Iterable[dict[str, Any]]:
         if before is None or before == after or index >= len(items):
             continue
         item = items[index]
-        yield _change(f"items.{index}.{ITEM_LOAD_FIELD}", f"{before}공장", f"{after}공장",
+        yield _change(f"items.{index}.{ITEM_LOAD_FIELD}", load_label(before), load_label(after),
                       item=_item_name(item), uid=item_uid_of(item))
 
 

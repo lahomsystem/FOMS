@@ -8,7 +8,7 @@
     자료 = phone(foms/web/shipment/phone_sheet.py) + 태블릿 서랍과 같은 칸. 인라인 style 없음. -#}
 {%- from 'shipment/partials/shipment_change_macros.html' import render_shipment_change_badge -%}
 {%- from 'shipment/partials/ready_marks.html' import ready_section -%}
-{%- from 'shipment/partials/item_load_cells.html' import load_pick, load_all, load_chip, load_head -%}
+{%- from 'shipment/partials/item_load_cells.html' import load_pick, load_both, load_all, load_chip, load_head -%}
 {%- set _p = phone -%}
 {%- set _edit = can_edit_shipment|default(false, true) -%}
 {%- set _addr = order.address or '' -%}
@@ -82,6 +82,7 @@
         <div class="ship-ph-load__row">
           <div class="ship-ph-load__nm"><strong>{{ ln.name }}</strong><span>{% if ln.spec %}{{ ln.spec }} · {% endif %}{{ ln.made }}공장에서 만듦</span></div>
           {{ load_pick(order.id, ln.ref, ln.load, 'phone') }}
+          {{ load_both(order.id, ln.ref, ln.load, ln.made, 'phone') }}
         </div>
         {%- endfor %}
       </div>
@@ -100,7 +101,7 @@
         {%- endfor %}
       </div>
       {%- endif %}
-    </section><link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-pick.css') }}?v=20261208a">
+    </section><link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-load-pick.css') }}?v=20261208b">
     {%- endif %}
     {%- if _p.todo %}
     <div class="ship-ph-todo">

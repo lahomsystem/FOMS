@@ -2,7 +2,8 @@
 
 설계서: 출고 탭 상차지 정하기(2026-12-07, 사장님 핫픽스). 출고 탭에서 "만든 공장"은 중요하지 않다 — 싣는 곳(상차지)이 중요하다.
 
-저장 모양 — ``structured_data.shipment.item_load = {"<품목 참조>": 1|2}``. **만든 공장과 다를 때만** 적고, 같아지면 열쇠를 지운다.
+저장 모양 — ``structured_data.shipment.item_load = {"<품목 참조>": 1|2|12}``. **만든 공장과 다를 때만** 적고, 같아지면 열쇠를 지운다.
+12 = 그 제품을 1공장 · 2공장 두 곳에서 나눠 싣는다(``LOAD_BOTH`` — 만든 공장과 늘 다르니 늘 적는다). 풀이는 :func:`places_of_load`.
 기본 상차지(만든 공장)는 그 제품에 묶인 도면의 공장이다(``drawing_factory_items.factory_by_item``) — 한 제품 도면이 두 공장에
 나뉘면 장 수가 많은 쪽, 같으면 1, 묶인 도면이 없으면 1. 품목 참조는 제품별 시공자(``item_workers``)와 같은 규칙이다
 (uid, 없으면 ``idx:<자리>`` — 쓸 때 uid 를 새로 단다).
@@ -32,9 +33,51 @@ ITEM_LOAD_KEY = 'item_load'
 LOAD_CHANGED_KEY = 'load_changed'
 #: 알림 합치기용 사슬 칸 이름 — ``{"at": 사슬 시작 시각, "from": {uid: 사슬 처음의 상차지}}``. 도장과 달리 몇 초 뒤면 새로 시작한다.
 LOAD_CHAIN_KEY = 'load_chain'
+#: 두 곳(1공장 · 2공장에서 나눠 싣기) 값 — 저장 · 화면 · 알림이 같이 쓰는 한 글자. 읽을 때는 :func:`places_of_load` 로 푼다.
+LOAD_BOTH = 12
+#: 받을 수 있는 상차지 값(1 · 2 · 12).
+LOAD_VALUES: tuple[int, ...] = (*FACTORIES, LOAD_BOTH)
 #: 연속 변경을 한 알림으로 합치는 창(초) — ``shipment_load_change.DEBOUNCE_SECONDS`` 가 같은 값을 쓴다.
 CHAIN_SECONDS = 60
 
+
+def _place_of(value: Any) -> Optional[int]:
+    """받은 값 하나를 상차지 값(1 · 2 · 12)으로 — 비면 None, 그 밖은 ``ValueError``(``normalize_factory`` 는 12 를 모른다)."""
+    if isinstance(value, str):
+        text = value.strip()
+        if text == str(LOAD_BOTH):
+            return LOAD_BOTH
+    elif isinstance(value, int) and not isinstance(value, bool) and value == LOAD_BOTH:
+        return LOAD_BOTH
+    return normalize_factory(value)
+
+
+def places_of_load(value: Any) -> list[int]:
+    """상차지 값을 들르는 공장 목록으로 푼다 — 1 → ``[1]``, 2 → ``[2]``, 12 → ``[1, 2]``. 그 밖(빈 값 · 모르는 값)은 ``[]``."""
+    try:
+        place = _place_of(value)
+    except ValueError:
+        return []
+    if place is None:
+        return []
+    return list(FACTORIES) if place == LOAD_BOTH else [place]
+
+
+#: 두 곳에서 나눠 싣는 값의 글(알림 · 폰 안내 · 감사 글이 같이 쓴다 — "12공장" 으로 읽지 않게 여기서만 푼다).
+BOTH_TEXT = "1 · 2공장 나눠 싣기"
+
+
+def load_label(value: Any) -> str:
+    """``1`` → ``1공장``, ``2`` → ``2공장``, ``12`` → ``1 · 2공장 나눠 싣기``. 모르는 값은 받은 글 그대로."""
+    places = places_of_load(value)
+    if len(places) == 2:
+        return BOTH_TEXT
+    return f"{places[0]}공장" if places else str(value)
+
+
+def is_both(value: Any) -> bool:
+    """두 곳에서 나눠 싣는 값인가."""
+    return len(places_of_load(value)) == 2
 
 def _sd_of(order: Any) -> dict[str, Any]:
     sd = getattr(order, 'structured_data', None)
@@ -56,12 +99,12 @@ def _made_of(counts: Any) -> int:
 
 
 def _stored_of(sd: dict[str, Any]) -> dict[str, int]:
-    """저장된 상차지(읽기 — 1 · 2 가 아닌 값은 없는 것으로 본다)."""
+    """저장된 상차지(읽기 — 1 · 2 · 12 가 아닌 값은 없는 것으로 본다)."""
     raw = _shipment(sd).get(ITEM_LOAD_KEY)
     out: dict[str, int] = {}
     for ref, value in (raw.items() if isinstance(raw, dict) else []):
         try:
-            place = normalize_factory(value)
+            place = _place_of(value)
         except ValueError:
             continue
         if place is not None and isinstance(ref, str):
@@ -95,7 +138,7 @@ def loads_by_position(sd: Any) -> dict[int, int]:
 
 
 def resolve_item_load(order: Any) -> dict[str, int]:
-    """살아 있는(취소 아닌) 제품 전부 — ``{참조: 풀어낸 상차지(1|2)}``."""
+    """살아 있는(취소 아닌) 제품 전부 — ``{참조: 풀어낸 상차지(1|2|12)}``."""
     return {ref: load for ref, (load, _made) in item_load_map(_sd_of(order)).items()}
 
 
@@ -103,11 +146,11 @@ def load_places(order: Any) -> list[int]:
     """그 주문이 들르는 상차지 — 정렬된 ``[1]`` · ``[2]`` · ``[1, 2]``. AS 주문 · 제품 없음이면 ``[]``."""
     if row_is_as(order):
         return []
-    return sorted(set(resolve_item_load(order).values()))
+    return sorted({place for load in resolve_item_load(order).values() for place in places_of_load(load)})
 
 
 def item_load_lines(order: Any) -> list[dict[str, Any]]:
-    """제품마다 ``{"ref", "name", "spec", "load", "made"}`` — 살아 있는 제품 차례."""
+    """제품마다 ``{"ref", "name", "spec", "load", "places", "made"}`` — 살아 있는 제품 차례. ``load`` 는 1|2|12, ``places`` 는 풀어낸 ``[1]`` · ``[2]`` · ``[1, 2]``."""
     # 이름 · 규격 글 도우미는 무거운 화면 모듈(``erp_template_filters`` → 로그인 · 앱)을 끌어와 새 프로세스에서 순환 import 가
     # 난다 — 이 모듈은 저장 길(``writer`` · 감사 diff)이 일찍 부르므로 쓸 때만 늦게 부른다.
     from foms.services.erp_template_filters import item_spec_w300_display, strip_product_w_filter
@@ -120,6 +163,7 @@ def item_load_lines(order: Any) -> list[dict[str, Any]]:
             'name': strip_product_w_filter(str(item.get('product_name') or '').strip()) or '-',
             'spec': str(item_spec_w300_display(item) or ''),
             'load': row['load'],
+            'places': places_of_load(row['load']),
             'made': row['made'],
         })
     return out
@@ -130,13 +174,13 @@ class UnknownItemError(ValueError):
 
 
 def _requested(changes: Any, by_ref: dict[str, dict[str, Any]], aliases: dict[str, str]) -> dict[str, int]:
-    """받은 바꿈 검사 — 사전이어야 하고, 참조는 살아 있는 제품이어야 하고, 값은 1 · 2 여야 한다(아니면 ``ValueError``).
+    """받은 바꿈 검사 — 사전이어야 하고, 참조는 살아 있는 제품이어야 하고, 값은 1 · 2 · 12 여야 한다(아니면 ``ValueError``).
 
     이미 uid 가 붙은 제품을 가리키는 옛 ``idx:<자리>`` 참조는 그 uid 로 풀어 받는다(:func:`ref_aliases`) — 시공자 저장이 먼저 uid 를 달았어도
     화면의 단추가 옛 참조를 들고 있을 수 있다.
     """
     if not isinstance(changes, dict):
-        raise ValueError('상차지는 제품마다 1 또는 2 로 보내 주세요.')
+        raise ValueError('상차지는 제품마다 1 · 2 · 12 중 하나로 보내 주세요.')
     out: dict[str, int] = {}
     explicit: set[str] = set()  # 같은 품목을 uid 와 옛 참조로 같이 보내면 uid 쪽 값이 이긴다(JSON 열쇠 차례에 기대지 않는다).
     for ref, value in changes.items():
@@ -144,9 +188,12 @@ def _requested(changes: Any, by_ref: dict[str, dict[str, Any]], aliases: dict[st
         key = aliases.get(raw, raw)
         if key not in by_ref:
             raise UnknownItemError('알 수 없는 제품이에요.')
-        place = normalize_factory(value)
+        try:
+            place = _place_of(value)
+        except ValueError:
+            place = None
         if place is None:
-            raise ValueError('상차지는 1공장 또는 2공장이에요.')
+            raise ValueError('상차지는 1공장 · 2공장 · 두 곳 중 하나예요.')
         if key == raw:
             explicit.add(key)
         elif key in explicit:
@@ -163,7 +210,7 @@ def apply_item_load_to_sd(sd: dict[str, Any], changes: Any, by_name: str = '',
         풀어낸 상차지가 실제로 바뀐 제품만 ``{제품 uid: (앞, 뒤)}``(받은 ``idx:<자리>`` 참조도 달고 난 uid 로 돌려준다). 바뀐 것이 없으면 ``{}`` 이고 ``sd`` 는 그대로다.
 
     Raises:
-        ValueError: 사전이 아니거나 모르는 참조 · 1 과 2 가 아닌 값(아무것도 안 바꾼다).
+        ValueError: 사전이 아니거나 모르는 참조 · 1 · 2 · 12 가 아닌 값(아무것도 안 바꾼다).
     """
     rows = _live_rows(sd)
     by_ref = {r['ref']: r for r in rows}
@@ -246,7 +293,7 @@ def _chain(shipment: dict[str, Any], changed: dict[str, tuple[int, int]], live_u
     except TypeError:  # 시각대가 있는 값과 없는 값을 견줄 수 없다 — 새로 시작한다.
         fresh = False
     raw = old.get('from') if fresh and isinstance(old.get('from'), dict) else {}
-    base = {uid: place for uid, place in raw.items() if uid in live_uids and place in FACTORIES}
+    base = {uid: place for uid, place in raw.items() if uid in live_uids and place in LOAD_VALUES}
     for uid, (before, _after) in changed.items():
         base.setdefault(uid, before)
     shipment[LOAD_CHAIN_KEY] = {'at': old.get('at') if fresh else now_text, 'from': base}
@@ -274,12 +321,12 @@ def load_chain_age_seconds(order: Any) -> Optional[float]:
 def apply_item_load(order: Any, changes: Any, by_name: str) -> dict[str, tuple[int, int]]:
     """상차지를 바꿔 주문 ``structured_data`` 에 반영한다 — 커밋은 안 한다(부르는 쪽이 한다).
 
-    검사(1 · 2 · 알려진 참조 — 아니면 ``ValueError``) 뒤 deepcopy → 수정 → 재대입 → ``flag_modified`` 순서로 쓰고
+    검사(1 · 2 · 12 · 알려진 참조 — 아니면 ``ValueError``) 뒤 deepcopy → 수정 → 재대입 → ``flag_modified`` 순서로 쓰고
     ``shipment.load_changed`` 도장도 같이 남긴다. 만든 공장과 같아진 제품은 ``item_load`` 에서 열쇠를 지운다.
 
     Args:
         order: 주문(``structured_data`` 를 가진 것).
-        changes: ``{참조: 1|2}``(고치는 제품만).
+        changes: ``{참조: 1|2|12}``(고치는 제품만).
         by_name: 바꾼 사람 이름(도장).
 
     Returns:
@@ -304,7 +351,7 @@ def day_load_summary(orders: Iterable[Any]) -> dict[str, int]:
         if not places:
             continue
         homes += 1
-        items += len(resolve_item_load(order))
+        items += len(resolve_item_load(order))  # 두 곳 제품도 한 번만 센다.
         one += 1 if 1 in places else 0
         two += 1 if 2 in places else 0
         both += 1 if len(places) == 2 else 0
@@ -325,7 +372,7 @@ def _visible_refs(order: Any) -> Optional[set[str]]:
 def today_load_plan(orders: Iterable[Any]) -> list[dict[str, Any]]:
     """오늘 상차 순서 — ``[{"place": 1, "stops": [{"name": 고객 이름, "count": 제품 수}, …]}, {"place": 2, …}]``, 1 먼저.
 
-    그 곳에서 싣을 제품이 없는 곳은 뺀다. 줄이 그날 보이는 품목(``shipment_visible_items``)을 달고 있으면 그 품목만 센다.
+    두 곳(12) 제품은 1 · 2 양쪽 들름에 한 개씩 들어간다. 그 곳에서 싣을 제품이 없는 곳은 뺀다. 줄이 그날 보이는 품목(``shipment_visible_items``)을 달고 있으면 그 품목만 센다.
     AS 주문은 세지 않는다. 고객 이름은 실제 이름 그대로(없으면 ``-``).
     """
     stops: dict[int, list[dict[str, Any]]] = {1: [], 2: []}
@@ -336,14 +383,15 @@ def today_load_plan(orders: Iterable[Any]) -> list[dict[str, Any]]:
         counts: dict[int, int] = {}
         for ref, load in resolve_item_load(order).items():
             if visible is None or ref in visible:
-                counts[load] = counts.get(load, 0) + 1
+                for place in places_of_load(load):
+                    counts[place] = counts.get(place, 0) + 1
         name = str(getattr(order, 'customer_name', None) or '').strip() or '-'
-        for place, count in counts.items():
+        for place, count in sorted(counts.items()):
             stops[place].append({'name': name, 'count': count})
     return [{'place': place, 'stops': stops[place]} for place in (1, 2) if stops[place]]
 
 
 __all__ = [
-    'CHAIN_SECONDS', 'ITEM_LOAD_KEY', 'LOAD_CHAIN_KEY', 'LOAD_CHANGED_KEY', 'UnknownItemError', 'apply_item_load', 'apply_item_load_to_sd', 'day_load_summary',
-    'item_load_lines', 'item_load_map', 'load_chain_age_seconds', 'load_chain_moves', 'load_places', 'loads_by_position', 'resolve_item_load', 'today_load_plan',
+    'CHAIN_SECONDS', 'ITEM_LOAD_KEY', 'LOAD_BOTH', 'LOAD_CHAIN_KEY', 'LOAD_CHANGED_KEY', 'UnknownItemError', 'apply_item_load', 'apply_item_load_to_sd', 'day_load_summary',
+    'item_load_lines', 'item_load_map', 'load_chain_age_seconds', 'load_chain_moves', 'load_places', 'loads_by_position', 'places_of_load', 'resolve_item_load', 'today_load_plan',
 ]

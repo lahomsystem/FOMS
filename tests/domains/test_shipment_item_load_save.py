@@ -152,8 +152,8 @@ def test_same_idempotency_key_replays_without_second_notification(app, client, _
 
 
 @pytest.mark.parametrize("body, code, message", [
-    ({U1: 3}, "ITEM_LOAD_INVALID", "상차지는 1공장이나 2공장만 고를 수 있어요"),
-    ({U1: 0}, "ITEM_LOAD_INVALID", "상차지는 1공장이나 2공장만 고를 수 있어요"),
+    ({U1: 3}, "ITEM_LOAD_INVALID", "상차지는 1공장 · 2공장 · 두 곳 중 하나예요"),
+    ({U1: 0}, "ITEM_LOAD_INVALID", "상차지는 1공장 · 2공장 · 두 곳 중 하나예요"),
     ({"idx:99": 2}, "ITEM_LOAD_UNKNOWN_ITEM", "없는 제품이에요. 새로 고친 뒤 다시 골라 주세요"),
     ({"없는참조": 1}, "ITEM_LOAD_UNKNOWN_ITEM", "없는 제품이에요. 새로 고친 뒤 다시 골라 주세요"),
 ])

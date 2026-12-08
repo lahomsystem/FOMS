@@ -11,13 +11,16 @@ from typing import Any, Iterable, Optional
 
 from foms.services.orders.drawing_confirm_partial import file_item_uids
 from foms.services.orders.drawing_factory import factory_done_entry, factory_made
-from foms.services.production.factory_constants import FACTORY_2
+from foms.services.production.factory_constants import FACTORIES, FACTORY_2
 from foms.services.shipment.item_load import item_load_map
 
 
 def moved_loads(sd: Any) -> dict[str, int]:
-    """상차지가 만든 공장과 다른 제품만 ``{품목 참조: 상차지}`` — 고른 것이 없으면 빈 사전."""
-    return {ref: load for ref, (load, made) in item_load_map(sd).items() if load != made}
+    """상차지가 만든 공장과 다른 제품만 ``{품목 참조: 상차지}`` — 고른 것이 없으면 빈 사전.
+
+    두 곳에서 나눠 싣는 제품(12)은 옮긴 것이 아니다(사장님 결정 12-08) — 도면 줄은 만든 공장 묶음에 그대로 둔다.
+    """
+    return {ref: load for ref, (load, made) in item_load_map(sd).items() if load != made and load in FACTORIES}
 
 
 def second_load_chosen(sd: Any) -> bool:
@@ -35,7 +38,8 @@ def sheet_load_factory(sd: Any, entry: dict[str, Any], own: int, loads: dict[str
         return own
     counts: dict[int, int] = {}
     for ref in refs:
-        counts[loads[ref][0]] = counts.get(loads[ref][0], 0) + 1
+        place = loads[ref][0] if ref in moved or loads[ref][0] == loads[ref][1] else loads[ref][1]  # 두 곳(12)은 만든 공장으로 센다
+        counts[place] = counts.get(place, 0) + 1
     best = max(counts.values())
     top = sorted(f for f, n in counts.items() if n == best)
     return top[0] if len(top) == 1 else (own if own in top else top[0])
