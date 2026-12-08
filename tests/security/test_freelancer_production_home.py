@@ -27,7 +27,6 @@ import foms.services.auth.freelancer_scope as scope
 import foms.services.production_home_read_model as home_read_model
 import foms.web.production.home as home_page
 from db import db_session, engine
-from foms.services import dashboard_counts
 from foms.services.auth.freelancer_order_rights import CLOSED_ORDER_ENDPOINTS, OWN_ORDER_ENDPOINTS
 from foms.services.auth.freelancer_scope import (
     FREELANCER_ALLOWED_ENDPOINTS,
@@ -67,8 +66,6 @@ _WRITE_MARKERS = ("data-tablet-sheet-action", "data-foms-home-step-done", "data-
 def world(app, monkeypatch):
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", "all")
-    with dashboard_counts._cache_lock:
-        dashboard_counts._cache.clear()
     return seed_world()
 
 

@@ -20,7 +20,6 @@ from types import SimpleNamespace
 import pytest
 
 from db import db_session
-from foms.services import dashboard_counts
 from foms.services.auth.freelancer_scope import FREELANCER_DENIED_MSG, FREELANCER_ORDER_NOT_FOUND_MSG
 from foms.services.datetime_kst import get_today_kst
 from foms.services.sales_commission.settings import load_settings, save_freelancer
@@ -69,8 +68,6 @@ def _named_user(role: str, team: str, name: str) -> SimpleNamespace:
 @pytest.fixture()
 def world(app):
     """프리랜서 1 · 대조군 영업 직원 1 + 내 주문 1(담당 연결) · 남의 주문 1."""
-    with dashboard_counts._cache_lock:
-        dashboard_counts._cache.clear()
     fl = _named_user("STAFF", "SALES", USER_NAME)
     save_freelancer(db_session, fl.id, {"match_name": MATCH, "start_month": "2020-01", "tax_type": "NONE", "active": True},
                     base_version=load_settings(db_session)[0], actor_user_id=None)

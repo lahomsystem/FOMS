@@ -24,7 +24,6 @@ from flask import g
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
-from foms.services import dashboard_counts
 from foms.services.common import dashboard_cache
 from foms.services.datetime_kst import get_today_kst
 from foms.services.erp_permissions import build_mine_sql_filter, is_order_related_to_user, mine_membership_clause
@@ -89,8 +88,6 @@ def _named_user(role: str, team: str, name: str) -> SimpleNamespace:
 @pytest.fixture()
 def world(app):
     """프리랜서 1 · 대조군(영업 직원 · 관리자) + 내 주문 3 · 남의 주문 5(이름 · 배정 id · 퀘스트 · 일반 · 미정)."""
-    with dashboard_counts._cache_lock:
-        dashboard_counts._cache.clear()  # 프로세스 캐시 — 앞 시험의 같은 id 배지가 남아 있을 수 있다
     fl = _named_user("STAFF", "SALES", USER_NAME)
     _designate(fl, MATCH)
     staff = _named_user("STAFF", "SALES", "다른영업")
@@ -326,16 +323,11 @@ def test_predicates_use_link_table_only_and_follow_unassignment(world, app):
 # --------------------------------------------------------------------------
 # 하단 배지 · 캐시 층
 # --------------------------------------------------------------------------
-def test_nav_badges_count_only_linked_orders_and_cache_is_per_user(world, app, monkeypatch):
-    """배지 메모리 캐시(사용자 id 열쇠): 직원이 먼저 채워도 프리랜서는 내 수만, mine_only=False 를 넘겨도 내 수만."""
-    with app.test_request_context("/"):
-        assert dashboard_counts.get_nav_badge_counts(world.admin, mine_only=False)["measurement"] == 8
-        assert dashboard_counts.get_nav_badge_counts(world.fl, mine_only=False)["measurement"] == 3
-        assert dashboard_counts.get_nav_badge_counts(world.fl)["measurement"] == 3
-        assert dashboard_counts.get_nav_badge_counts(world.admin, mine_only=False)["measurement"] == 8
+def test_bottom_nav_has_no_count_badge(world, app, monkeypatch):
+    """아래 메뉴에는 숫자 배지를 그리지 않는다(2026-12-08 사장님 결정)."""
     _v2(monkeypatch, world.fl)
     body = _get(app, world.fl, "/erp/dashboard?view=queue&mine=0")
-    assert 'aria-label="미처리 3건"' in body and 'aria-label="미처리 8건"' not in body
+    assert "erp-mobile-bottom-nav__badge" not in body
 
 
 @pytest.fixture()
