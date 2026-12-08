@@ -38,6 +38,20 @@ def as_note_text(sd: Any) -> str:
     return text if note.get("cycle_id") == cycle_id else ""
 
 
+def _drop_contained(items: list[dict[str, str]]) -> list[dict[str, str]]:
+    """다른 고르기 글 안에 통째로 들어 있는 글은 뺀다(같은 글이면 새것 하나만 남긴다)."""
+    keys = [" ".join(it["text"].split()) for it in items]
+    keep = []
+    for i, it in enumerate(items):
+        covered = any(
+            j != i and keys[i] in keys[j] and (len(keys[j]) > len(keys[i]) or j < i)
+            for j in range(len(items))
+        )
+        if not covered:
+            keep.append(it)
+    return keep
+
+
 def as_note_choices(sd: Any) -> list[dict[str, str]]:
     """[입력] 창 아래에 보일 AS 탭 기록 — ``[{"label": "12/04 메모", "text": 평문}]`` 새것부터 최대 6개."""
     if not isinstance(sd, dict):
@@ -57,8 +71,7 @@ def as_note_choices(sd: Any) -> list[dict[str, str]]:
                 continue
             day = f"{ts[5:7]}/{ts[8:10]}" if len(ts) >= 10 else ""
             out.append({"label": f"{day} {_CHOICE_TYPES[e['type']]}".strip(), "text": text})
-            if len(out) >= AS_NOTE_CHOICES_MAX:
-                break
+        out = _drop_contained(out)[:AS_NOTE_CHOICES_MAX]
     if not out:
         legacy = as_content_html_to_text((sd.get("shipment") or {}).get("as_content")).strip()
         if legacy:
