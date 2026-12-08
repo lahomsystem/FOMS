@@ -89,7 +89,7 @@
   var PROBLEM_ENDS = [[/(어|여)야 한다$/, '$1야 합니다'], [/않는다$/, '않습니다'], [/늦다$/, '늦습니다'], [/크다$/, '큽니다'],
                       [/아니다$/, '아닙니다'], [/이다$/, '입니다'], [/둔다$/, '둡니다'], [/한다$/, '합니다']];
   /** 액션 매개변수 칸 이름(foms/services/brain/actions.py Param 이름표 — 시험이 맞춘다). 값 칸은 display.fields. */
-  var PARAM_LABELS = { key: '지식 코드', base_version: '기준 버전', after: '수정 내용', reason: '사유', to_version: '되돌릴 버전' };
+  var PARAM_LABELS = { key: '지식 코드', base_version: '기준 버전', after: '수정 내용', reason: '사유', to_version: '되돌릴 버전', direct: '바로 반영' };
 
   function own(map, name) {
     return map && Object.prototype.hasOwnProperty.call(map, name) ? map[name] : null;

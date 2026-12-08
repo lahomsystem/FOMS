@@ -24,6 +24,7 @@ from foms.services.brain.proposals import (
     Proposer, propose_create, propose_delete, propose_retire, propose_rollback, propose_update,
 )
 from foms.services.brain.read import current_item, item_history
+from foms.services.brain.review_rules import confirm_value
 from foms.services.brain.recheck import confirm_still_true
 from foms.services.brain.rollback import rollback_release
 from foms.services.brain.schemas import PAYLOAD, payload_props
@@ -72,7 +73,21 @@ def _propose_edit(session: Any, actor: Any, p: dict[str, Any], now: datetime.dat
     change = propose_update(session, key=p["key"], base_version=p["base_version"], after=expand_after(item, p["after"]),
                             reason=p["reason"], proposer=Proposer.user(int(viewer.user_id or 0)), now=now,
                             action="propose_edit")
-    return _proposed(session, viewer, change, now)
+    out = _proposed(session, viewer, change, now)
+    if p.get("direct") and viewer.is_admin:
+        out.update(_apply_own(session, actor, change, now))
+    return out
+
+
+def _apply_own(session: Any, actor: Any, change: Any, now: datetime.datetime) -> dict[str, Any]:
+    """사장님이 낸 글 고침은 만든 즉시 승인과 같은 길(:func:`apply_decision`)로 반영한다 — 권한 · 기준 판 · 등급 B 확인을 그대로 거친다.
+
+    확인 값은 사장님이 저장 화면에서 직접 적어 보낸 새 값이다(:func:`confirm_value`). 기록은 승인 때와 같이 제안 줄 · 감사 줄 · 판 이력에 남는다.
+    """
+    field, value = confirm_value(change.op, change.fields, change.item_type)
+    result = apply_decision(session, change.id, actor=actor, base_version=change.base_version,
+                            confirm={"field": field, "value": value}, now=now)
+    return {"applied": True, "version": result.version, "release": result.release_no, "message": "저장했습니다."}
 
 
 def _propose_end(maker: Callable[..., Any], name: str) -> Handler:

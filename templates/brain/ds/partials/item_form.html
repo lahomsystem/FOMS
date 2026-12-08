@@ -36,7 +36,7 @@
   <label class="f-field"><span class="f-label">사유(필수). 이름, 전화번호, 주소는 적지 말아 주세요</span>
     <textarea class="f-input" name="reason" rows="2" maxlength="500" required></textarea></label>
   <div class="f-row">
-    <button type="submit" class="f-btn f-btn-primary" data-brain-propose-submit>승인 요청</button>
+    <button type="submit" class="f-btn f-btn-primary" data-brain-propose-submit>{{ '저장' if is_admin else '승인 요청' }}</button>
     <button type="button" class="f-btn" data-brain-propose-cancel>취소</button>
   </div>
 </form>

@@ -374,6 +374,7 @@ def item(key: str):
                  "change_on": _change_on()}  # '연결 없음' 줄을 '문장으로 잇기' 링크로(쓸 수 있는 사람만)
     return render_template(
         template, **extra, card=card, current=current, display=display_table(), props=props, propose=propose,
+        is_admin=viewer.is_admin,
         rollback_label=actions.ACTIONS["item_rollback"].label,
         type_display=TYPE_DISPLAY, link_display=LINK_DISPLAY,
         layer_labels=LAYER_LABELS, brand_labels=BRAND_LABELS, status_labels=STATUS_LABELS,

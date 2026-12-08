@@ -115,7 +115,8 @@ _PROPOSALS = "brain_review_api.brain_propose"
 
 ACTIONS: dict[str, ActionType] = {a.name: a for a in (
     ActionType("propose_edit", "수정 제안", "수정할 내용을 승인 대기에 등록합니다. 승인되면 반영됩니다.", "propose",
-               _PROPOSALS, (_KEY, _BASE, Param("after", "fields", "수정 내용"), _REASON),
+               _PROPOSALS, (_KEY, _BASE, Param("after", "fields", "수정 내용"), _REASON,
+                            Param("direct", "flag", "바로 반영", required=False)),
                (_SEE, "기준 판 = 지금 판", "같은 제안이 거절된 적 없음", "속성 틀(7.7)"), _PROPOSE_FAIL,
                "승인 대기에 등록했습니다."),
     ActionType("propose_retire", "사용 중지 제안", "승인되면 AI가 이 지식을 더 이상 쓰지 않습니다.", "propose",
