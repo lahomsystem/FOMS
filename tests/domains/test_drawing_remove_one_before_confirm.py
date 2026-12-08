@@ -79,7 +79,7 @@ def sent(monkeypatch):
     calls = {"room": [], "finalize": []}
     monkeypatch.setattr(remove_api, "send_drawing_room_message", lambda db, order, text: calls["room"].append(text) or 1)
     monkeypatch.setattr(remove_api, "finalize_drawing_file_removed_alert",
-                        lambda db, rows: calls["finalize"].append([r.id for r in rows or []]))
+                        lambda db, rows, **_kw: calls["finalize"].append([r.id for r in rows or []]))
     return calls
 
 

@@ -14,6 +14,17 @@ from __future__ import annotations
 import logging
 from typing import Any, List
 
+from foms.services import channel_client
+from foms.services.auth.partner_scope import is_partner_sd
+from foms.services.channel_manager_room import resolve_manager_room
+from foms.services.channel_policy import build_message_blocks, get_routing_group_id
+from foms.services.cs_agent.memo import is_production
+from foms.services.notifications.drawing_notice_target import drawing_notice_target
+from foms.services.notifications.push_sender import enqueue_push_for_notification
+from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
+from foms.services.notifications.recipients import fan_out_new_notification, resolve_recipients_for_notification
+from foms.services.orders.erp_policy_permissions import get_assignee_ids
+from foms.services.orders.manager_names import order_manager_label
 from models import Notification
 
 logger = logging.getLogger(__name__)
@@ -48,11 +59,6 @@ def apply_drawing_file_removed_alert(
     받는 사람: 도면 담당자(``assignments.drawing_assignee_user_ids`` — 지은 사람 본인은 뺀다. 담당이 없으면 도면팀 전체) ·
     주문 담당 영업(협력사 주문은 CS 팀). 실패해도 빼기를 막지 않게 호출자가 try 로 감싼다.
     """
-    from foms.services.auth.partner_scope import is_partner_sd
-    from foms.services.notifications.drawing_notice_target import drawing_notice_target
-    from foms.services.notifications.recipients import fan_out_new_notification
-    from foms.services.orders.erp_policy_permissions import get_assignee_ids
-    from foms.services.orders.manager_names import order_manager_label
 
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
     message = build_message(_customer_name(order), filename, reason, actor_name)
@@ -80,20 +86,21 @@ def apply_drawing_file_removed_alert(
     return rows
 
 
-def finalize_drawing_file_removed_alert(db: Any, notifications: List[Notification] | None) -> None:
-    """커밋 뒤: 푸시 · 배지 무효화 · 실시간. 줄마다 따로 감싸 한 줄이 실패해도 나머지는 보낸다."""
+def finalize_drawing_file_removed_alert(db: Any, notifications: List[Notification] | None, *,
+                                       invalidate_badges: Any = None) -> None:
+    """커밋 뒤: 푸시 · 배지 무효화 · 실시간. 줄마다 따로 감싸 한 줄이 실패해도 나머지는 보낸다.
+
+    배지 캐시 지우기는 API 층 함수라 부르는 라우트가 ``invalidate_badges`` 로 넘긴다(서비스 → API 의존 금지).
+    """
     if not notifications:
         return
-    from foms.api.notifications import invalidate_badge_cache_for_user_ids
-    from foms.services.notifications.push_sender import enqueue_push_for_notification
-    from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
-    from foms.services.notifications.recipients import resolve_recipients_for_notification
 
     for notif in notifications:
         try:
             enqueue_push_for_notification(notif.id, db=db)
             user_ids = {uid for uid, _source in resolve_recipients_for_notification(db, notif)}
-            invalidate_badge_cache_for_user_ids(user_ids)
+            if invalidate_badges is not None:
+                invalidate_badges(user_ids)
             emit_erp_notification_to_users(user_ids, {
                 "notification_id": notif.id, "order_id": notif.order_id,
                 "notification_type": NOTIFICATION_TYPE, "title": notif.title, "message": notif.message,
@@ -106,10 +113,6 @@ def finalize_drawing_file_removed_alert(db: Any, notifications: List[Notificatio
 def send_drawing_room_message(db: Any, order: Any, text: str) -> int:
     """채널톡 도면방과 담당자 개인방에 글 한 줄을 보낸다. 운영에서만. 보낸 방 수를 돌려준다(못 보내면 0)."""
     try:
-        from foms.services import channel_client
-        from foms.services.channel_manager_room import resolve_manager_room
-        from foms.services.channel_policy import build_message_blocks, get_routing_group_id
-        from foms.services.cs_agent.memo import is_production
 
         if not is_production() or not channel_client.is_configured():
             return 0
