@@ -50,13 +50,13 @@ from foms.services.cs_agent.case_meaning import meaning_case_ids, merge_ranks
 from foms.services.cs_agent.case_memory import LEARNING_OUTCOMES, OUTCOME_DIRECT, OUTCOME_EDITED, masked_join
 from foms.services.cs_agent.drafting_read import FILE_NOTE, ChatLine
 from foms.services.cs_agent.image_summaries import summaries_by_turn
-from foms.services.cs_agent.masking import leak_counts, looks_like_name
+from foms.services.cs_agent.masking import MASK_TOKENS, leak_counts, looks_like_name
 
 logger = logging.getLogger(__name__)
 
 __all__ = [
-    "CASE_MIN_SIMILARITY", "CASE_QUESTION_LIMIT", "CASE_TEXT_LIMIT", "TRGM_BLIND", "case_only_names", "case_pair",
-    "current_question", "similar_cases", "similar_cases_for_question", "trim_answer", "trigram_similarity",
+    "CASE_MIN_SIMILARITY", "CASE_QUERY_MIN_CHARS", "CASE_QUESTION_LIMIT", "CASE_TEXT_LIMIT", "TRGM_BLIND", "case_only_names", "case_pair",
+    "comparable_text", "current_question", "similar_cases", "similar_cases_for_question", "trim_answer", "trigram_similarity",
 ]
 
 #: 비슷한 사례로 보는 가장 낮은 trgm 비슷함 — 한국어 짧은 문의는 같은 뜻이어도 0.2~0.3 이라 pg_trgm 처음 값(0.3)보다 낮춘다.
@@ -64,6 +64,9 @@ CASE_MIN_SIMILARITY = 0.2
 CASE_TEXT_LIMIT = 500  # 두뇌에 싣는 사람 답 하나의 글자 상한
 CASE_QUESTION_LIMIT = 200  # 두뇌에 싣는 사례 질문 하나의 글자 상한(짧게 — R14-4)
 QUERY_TEXT_LIMIT = 1000  # 비슷함을 재는 지금 손님 글의 글자 상한
+#: 표시 · 인사말을 뺀 지금 손님 글의 글자(빈칸 뺀) 최소 수 — 이보다 짧으면 비슷함을 잴 알맹이가 없어(첨부만 · 인사만 보낸 글)
+#: 아무 사례나 걸리므로 사례를 싣지 않는다. 기존 최소 길이 상수가 없어 새로 둔다(한글 낱말 하나는 보통 2~3 자, 둘 이상이 문의다).
+CASE_QUERY_MIN_CHARS = 4
 CASE_POOL = 2000  # SQLite 레인이 비슷함을 재는 최근 사례 수
 TRGM_PROBE = "선반 깊이"  # 한글 묶음 확인 글
 TRGM_BLIND = "trgm_no_hangul"  # pg_trgm 이 한글을 못 묶는다(경고 코드)
@@ -87,6 +90,19 @@ def trigram_similarity(left: str, right: str) -> float:
     """pg_trgm ``similarity`` 의 파이썬 대체 — 겹친 세 글자 묶음 수 ÷ 합친 묶음 수(0~1). 묶음이 없으면 0."""
     a, b = _trigrams(left or ""), _trigrams(right or "")
     return len(a & b) / len(a | b) if a and b else 0.0
+
+
+#: 비슷함을 잴 때 뺄 것 — 첨부 표시 · 가림 표시(``[이름]`` · ``[전화]`` · ``[링크:도메인]`` 꼴, :data:`.masking.MASK_TOKENS`) · 인사말.
+#: 이런 말은 사례 내용과 상관없이 거의 모든 글에 있어 겹치기만 해도 문턱을 넘는다.
+_NOISE = re.compile("|".join([re.escape(FILE_NOTE),
+                              *(r"\[" + re.escape(tok[1:-1] if tok.endswith("]") else tok[1:]) + r"[^\]]*\]"
+                                for tok in MASK_TOKENS),
+                              r"안녕하세요|안녕하십니까|반갑습니다"]))
+
+
+def comparable_text(value: str) -> str:
+    """비슷함을 재기 전 글 — 첨부 표시 · 가림 표시 · 인사말을 뺀다(:data:`_NOISE`)."""
+    return _NOISE.sub(" ", value or "")
 
 
 def current_question(lines: Sequence[ChatLine]) -> Optional[str]:
@@ -205,14 +221,19 @@ def _pg_cases(session: Any, brand: str, query: str, limit: int, before: Optional
     warn_if_trgm_blind(session)
     session.execute(text("SELECT set_config('pg_trgm.similarity_threshold', :value, true)"),
                     {"value": str(CASE_MIN_SIMILARITY)})
-    return list(session.execute(_pg_statement(brand, query, limit, before, exclude_chat)))
+    rows = session.execute(_pg_statement(brand, query, limit * 2, before, exclude_chat))
+    # 색인은 원문 비슷함으로 거르므로, 표시 · 인사말을 뺀 글로 다시 재서 문턱 아래는 버린다(SQLite 길과 같은 셈).
+    kept = [row for row in rows
+            if trigram_similarity(comparable_text(row.masked_question), query) >= CASE_MIN_SIMILARITY]
+    return kept[:limit]
 
 
 def _py_cases(session: Any, brand: str, query: str, limit: int, before: Optional[datetime.datetime] = None,
               exclude_chat: Optional[str] = None) -> list[Any]:
     """SQLite 시험 레인 — 최근 :data:`CASE_POOL` 사례를 :func:`trigram_similarity` 로 재서 같은 문턱 · 같은 순서."""
     stmt = select(*_COLUMNS).where(*_usable(brand, before, exclude_chat)).order_by(CsAgentTurn.id.desc()).limit(CASE_POOL)
-    scored = [(trigram_similarity(row.masked_question, query), row.id, row) for row in session.execute(stmt)]
+    scored = [(trigram_similarity(comparable_text(row.masked_question), query), row.id, row)
+              for row in session.execute(stmt)]
     scored = sorted((item for item in scored if item[0] >= CASE_MIN_SIMILARITY), key=lambda item: (-item[0], -item[1]))
     return [row for _, _, row in scored[:limit]]
 
@@ -359,10 +380,13 @@ def similar_cases_for_question(session: Any, brand: str, query: Optional[str], *
     if not query:
         return ()
     query = query[:QUERY_TEXT_LIMIT]
+    plain = comparable_text(query)
+    if len("".join(plain.split())) < CASE_QUERY_MIN_CHARS:  # 첨부 · 인사만 남은 글 — 잴 알맹이가 없다
+        return ()
     pick = _pg_cases if session.get_bind().dialect.name == "postgresql" else _py_cases
     try:
-        rows = pick(session, brand, query, int(limit), before, exclude_chat)
-        if meaning and now is not None:
+        rows = pick(session, brand, plain, int(limit), before, exclude_chat)
+        if meaning and now is not None and rows:  # 글자로 고른 사례가 없으면 뜻만으로는 싣지 않는다(문턱 0.5 를 겨우 넘는 엉뚱한 1건)
             rows = _with_meaning(session, brand, query, rows, int(limit), now, before, exclude_chat)
         chosen = [(pair, row) for row in rows
                   if (pair := _trimmed(row.masked_question, row.staff_reply_masked)) is not None]

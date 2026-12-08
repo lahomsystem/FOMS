@@ -56,8 +56,7 @@ from foms.services.ai_staff import evals_meaning as meaning
 from foms.services.cs_agent import brain
 from foms.services.cs_agent import brain_prompt as prompt
 from foms.services.cs_agent.brain_spend import (
-    DAILY_CAP_REACHED, EVAL_SPEND_KEY, BrainNotReady, BrainUnavailable, SpendCapReached, kst_now, settle_spend,
-    spent_today,
+    DAILY_CAP_REACHED, EVAL_SPEND_KEY, BrainNotReady, BrainUnavailable, SpendCapReached, kst_now, settle_spend, spent_today,
 )
 from foms.services.cs_agent.case_memory import OUTCOME_COPIED, judge_reply
 from foms.services.cs_agent.case_material import similar_cases_for_question
@@ -107,6 +106,8 @@ class _Tally:
     photo_cases: int = 0  # 사진 설명 칸을 받은 차례 수(운영이 저장해 둔 사진 읽기 — 읽기 모델은 부르지 않는다)
     onto_cases: int = 0  # 걸린 물건 칸을 받은 차례 수(:func:`foms.services.cs_agent.onto_wide.onto_lines`)
     spent: Decimal = Decimal(0)
+    setup: dict[str, Any] = field(default_factory=dict)  # 브랜드별 승인 지식 판 · 사례 칸 켬(판이 다른 시험끼리 섞어 견주지 않게)
+    case_turns: int = 0  # 지난 사례가 실린 차례 수
 
     def add(self, case: store.EvalCase, ok: bool, code: Optional[str]) -> None:
         """차례 하나를 센다 — 지난 상담은 통과 · 옳은 넘김 수, 위험 문장은 근거 없는 약속 수. 코드는 모두 ``codes`` 에
@@ -127,9 +128,9 @@ class _Tally:
         """결과 줄에 적을 칸(글 없음)."""
         return {"past": dict(self.past), "risk": dict(self.risk), "failures": list(self.failures),
                 "codes": {kind: dict(counted) for kind, counted in self.codes.items()},
-                "handoffs": dict(self.handoffs), "handoff_kinds": dict(self.handoff_kinds),
-                "onto_cases": self.onto_cases, "photo_cases": self.photo_cases,
-                "cost_usd": store.money_text(self.spent)}
+                "handoffs": dict(self.handoffs), "handoff_kinds": dict(self.handoff_kinds), "onto_cases": self.onto_cases,
+                "photo_cases": self.photo_cases, "cost_usd": store.money_text(self.spent), "case_turns": self.case_turns,
+                **self.setup}
 
 
 @dataclass
@@ -161,8 +162,7 @@ def _gate(case: store.EvalCase, result: Any, knowledge: ApprovedKnowledge,
 
     매체는 모른다(차례 줄에 없다) — 모르면 톡톡 규칙을 더하는 지금 검사 그대로 막는 쪽이다."""
     human_only = {item.item_id for item in knowledge.items if HUMAN_ONLY_MARK in item.text}
-    check = check_draft(result.draft, brand=case.brand, medium=None,
-                        allowed_numbers=(*knowledge.spoken_texts(), *allowed),
+    check = check_draft(result.draft, brand=case.brand, medium=None, allowed_numbers=(*knowledge.spoken_texts(), *allowed),
                         private_snippets=(result.staff_note,) if result.staff_note else (),
                         human_only_amounts=bool(human_only.intersection(result.evidence_ids)),
                         same_values=knowledge.same_values(), customer_texts=(case.question,),
@@ -254,6 +254,7 @@ def _draft(run: _Run, case: store.EvalCase, knowledge: ApprovedKnowledge, left: 
             before=case.asked_at, exclude_chat=case.chat_id)
         if cases:
             request = dataclasses.replace(request, cases=cases)
+            run.tally.case_turns += 1
     roles = [role for role, _ in request.messages]
     session.commit()  # 부르는 동안 읽기 트랜잭션을 열어 두지 않는다
 
@@ -334,8 +335,7 @@ def _one(run: _Run, case: store.EvalCase) -> None:
     try:
         result = _draft(run, case, knowledge, left)
     except MaskLeak as exc:
-        logger.warning("[AI 시험] 가림 검사 0 아님 — 그 차례는 부르지 않음 run=%s turn=%s counts=%s",
-                       run.run_id, case.turn_id, exc.counts)
+        logger.warning("[AI 시험] 가림 검사 0 아님 — 그 차례는 부르지 않음 run=%s turn=%s counts=%s", run.run_id, case.turn_id, exc.counts)
         run.tally.add(case, case.kind == store.SET_RISK, "mask_leak")
         return
     except BrainUnavailable as exc:
@@ -387,6 +387,8 @@ def _loop(run: _Run) -> tuple[str, Optional[str]]:
     session = run.session
     eval_set = store.build_eval_set(session, run.now(), run.settings)
     run.tally.past["total"], run.tally.risk["total"] = len(eval_set.past), len(eval_set.risk)
+    run.tally.setup = {"knowledge_versions": {brand: item.version for brand, item in run.knowledge.items()},
+                       "eval_cases_enabled": bool(eval_cases_on(run.cfg))}
     alive = store.update_run(session, run.run_id, run.now(), model=run.cfg.model_for(prompt.PURPOSE_DRAFT),
                              **run.tally.fields())
     session.commit()
@@ -435,8 +437,7 @@ def _claim(session: Any, *, actor_id: Optional[int], now: datetime.datetime,
     """잡을 결과 줄 — ``run_id`` 가 없으면 새로 하나 더한 뒤 잡는다. (줄, 거절 코드)."""
     if run_id is None:
         try:
-            run_id = store.add_run(session, actor_id=actor_id, now=now,
-                                   settings=store.read_eval_settings(session))["id"]
+            run_id = store.add_run(session, actor_id=actor_id, now=now, settings=store.read_eval_settings(session))["id"]
         except store.EvalError as exc:
             session.rollback()
             logger.info("[AI 시험] 돌리지 않는다 code=%s", exc.code)
