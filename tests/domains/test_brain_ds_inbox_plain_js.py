@@ -45,3 +45,21 @@ def test_confirm_shows_changing_value():
 def test_title_prefers_hangul_for_english_key():
     assert _run("p.titleOf({title:'price-discretion'})") == "가격 재량"
     assert _run("p.titleOf({title:'설치 가능 요일'})") == "설치 가능 요일"
+
+
+def _josa(word: str, kind: str) -> str:
+    lp = Path(__file__).resolve().parents[2] / "static" / "js" / "brain" / "ds" / "ds-inbox-linkpick.js"
+    code = ("global.window={FOMS_BRAIN_DOM:{el:()=>null},FOMS_BRAIN_REVIEW:{},FOMS_DS_INBOX_KIT:{}};require(" + json.dumps(str(lp)) + ");"
+            "process.stdout.write(window.FOMS_DS_INBOX_LINKPICK.josa(" + json.dumps(word) + "," + json.dumps(kind) + "));")
+    return subprocess.run(["node", "-e", code], capture_output=True, text=True, encoding="utf-8", check=True).stdout
+
+
+def test_josa_skips_non_letter_tail_and_handles_digits():
+    assert _josa("월~토", "ro") == "로"
+    assert _josa("월~토'", "ro") == "로"
+    assert _josa("설치 가능 요일)", "i") == "이"
+    assert _josa("김치 (", "eul") == "를"
+    assert _josa("3", "ro") == "으로"      # 삼
+    assert _josa("6'", "ro") == "으로"     # 육
+    assert _josa("8", "ro") == "로"        # 팔(ㄹ)
+    assert _josa("5", "i") == "가"

@@ -20,10 +20,13 @@
   var el = dom.el;
   var WHEN_HEAD = '어떤 경우에 어느 쪽이 해당하는지 한 줄로 적어 주세요. 비워 두어도 됩니다.';
 
-  /** 끝 글자 받침 — 없으면 0, ㄹ 은 8, 한글이 아니면 -1. */
+  var DIGIT_FINAL = [21, 8, 0, 16, 0, 0, 1, 8, 8, 0];   // 영 일 이 삼 사 오 육 칠 팔 구 의 받침(영=ㅇ 21 · 일 · 칠 · 팔=ㄹ 8)
+
+  /** 끝 글자 받침 — 없으면 0, ㄹ 은 8, 한글 · 숫자가 아니면 -1. 따옴표 · 물결 같은 글자가 아닌 끝은 건너뛴다. */
   function final(word) {
-    var text = String(word || '');
+    var text = String(word || '').replace(/[^0-9A-Za-z가-힣]+$/, '');
     var code = text.charCodeAt(text.length - 1);
+    if (code >= 0x30 && code <= 0x39) return DIGIT_FINAL[code - 0x30];
     return code >= 0xAC00 && code <= 0xD7A3 ? (code - 0xAC00) % 28 : -1;
   }
 
