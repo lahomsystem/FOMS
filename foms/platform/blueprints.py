@@ -67,6 +67,7 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     from foms.api.drawing import (
         erp_orders_as_drawing_bp,
         erp_orders_drawing_bp,
+        erp_orders_drawing_remove_bp,
         erp_orders_draftsman_bp,
         erp_orders_item_cancel_bp,
         erp_orders_revision_bp,
@@ -138,6 +139,7 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     app.register_blueprint(erp_orders_revision_bp)
     app.register_blueprint(erp_orders_draftsman_bp)
     app.register_blueprint(erp_orders_item_cancel_bp)
+    app.register_blueprint(erp_orders_drawing_remove_bp)  # 컨펌 전 도면 한 장 빼기(설계서 2026-12-08, DRAWING_REMOVE_ONE)
     app.register_blueprint(erp_orders_sheet_factory_bp)  # 도면 장의 공장 지정(설계서 2026-11-23 §7, DRAWING_TEAM)
     app.register_blueprint(erp_orders_drawing_fix_bp)  # [수정 시작] · [수정 취소](설계서 2026-11-25 N1 · N2, DRAWING_TEAM)
     app.register_blueprint(erp_orders_as_drawing_bp)

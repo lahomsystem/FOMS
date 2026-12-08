@@ -660,6 +660,11 @@
       "policy_id": "ITEM_CANCEL",
       "rule": "/api/orders/<int:order_id>/items/<uid>/cancel"
     },
+    "erp_orders_drawing_remove.api_drawing_remove_one": {
+      "mode": "guard",
+      "policy_id": "DRAWING_REMOVE_ONE",
+      "rule": "/api/orders/<int:order_id>/drawing/files/remove"
+    },
     "erp_orders_drawing_fix.api_drawing_fix_start": {
       "mode": "guard",
       "policy_id": "DRAWING_TEAM",
