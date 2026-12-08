@@ -789,8 +789,10 @@
 
   function buildPill(m, opts) {
     var theme = markerTheme(m);
-    var name = String(m.customer_name || '정보없음');
+    // 출고 지도: 번호(pin_prefix)는 글자 수에 넣지 않고 이름만 줄인다.
+    var name = String((m.pin_prefix ? m.pin_name : m.customer_name) || '정보없음');
     var display = name.length > NAME_MAX_LEN ? name.slice(0, NAME_MAX_LEN) + '…' : name;
+    if (m.pin_prefix) display = m.pin_prefix + ' ' + display;
 
     var pill = document.createElement('div');
     pill.className = 'foms-kmap-pill';

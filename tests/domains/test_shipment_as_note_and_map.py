@@ -44,6 +44,20 @@ def test_as_note_choices_current_cycle_newest_first_plain_text():
     ]
 
 
+def test_as_note_choices_drop_text_already_inside_another():
+    sd = _as_sd(as_log=[
+        {"type": "reception", "ts": "2026-12-07T10:00:00", "text": "22년 시공\n도어 개폐 불량\n유상 AS 안내 완료", "cycle_id": "c2"},
+        {"type": "reception", "ts": "2026-12-07T09:00:00", "text": "도어 개폐 불량\n유상 AS 안내 완료", "cycle_id": "c2"},
+        {"type": "memo", "ts": "2026-12-06T09:00:00", "text": "도어  개폐 불량", "cycle_id": "c2"},
+        {"type": "memo", "ts": "2026-12-05T09:00:00", "text": "같은 글", "cycle_id": "c2"},
+        {"type": "memo", "ts": "2026-12-04T09:00:00", "text": "같은 글", "cycle_id": "c2"},
+    ])
+    assert as_note_choices(sd) == [
+        {"label": "12/07 접수", "text": "22년 시공\n도어 개폐 불량\n유상 AS 안내 완료"},
+        {"label": "12/05 메모", "text": "같은 글"},
+    ]
+
+
 # ── AS 순서 ──────────────────────────────────────────────────────
 def test_as_seq_accepts_only_valid_shape():
     sd = apply_shipment_settings(_as_sd(), {"as_seq": {"date": "2026-12-09", "n": "2"}})
@@ -91,6 +105,13 @@ def test_decorate_labels_numbers_and_pin_colors():
     assert items[1]["customer_name"] == "AS 2 김AS" and items[1]["ship_as"] is True
     assert (items[1]["manager_bg_color"], items[1]["manager_text_color"]) == AS_PIN
     assert items[1]["manager_bg_source"] == "palette"
+    assert (items[1]["pin_prefix"], items[1]["pin_name"]) == ("AS 2", "김AS")
+
+
+def test_map_pin_counts_only_name_toward_length_limit():
+    js = (ROOT / "static/js/measurement/map-view-kakao.js").read_text(encoding="utf-8")
+    assert "m.pin_prefix ? m.pin_name : m.customer_name" in js
+    assert "map-view-kakao.js') }}?v=20261208a" in (ROOT / "templates/measurement/map_view.html").read_text(encoding="utf-8")
 
 
 def test_dashboard_wires_map_button_as_note_and_seq():
