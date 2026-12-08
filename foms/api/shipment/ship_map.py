@@ -72,6 +72,7 @@ def decorate_ship_items(items: list[dict], orders_by_id: dict[int, Any], marks: 
         name = str(item.get("customer_name") or "-")
         label = (f"AS {no}" if is_as else str(no)) if no else ("AS" if is_as else "")
         item["customer_name"] = f"{label} {name}".strip()
+        item["pin_prefix"], item["pin_name"] = label, name  # 지도 핀은 이름만 8글자로 센다(번호에 밀려 잘리지 않게)
         item["ship_no"] = no
         item["ship_as"] = is_as
         if order is not None:
