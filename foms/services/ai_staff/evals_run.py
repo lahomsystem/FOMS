@@ -53,6 +53,7 @@ from foms.services.ai_staff import evals as store
 from foms.services.ai_staff import evals_handoff as handoff_judge
 from foms.services.ai_staff import evals_marks as marks
 from foms.services.ai_staff import evals_meaning as meaning
+from foms.services.ai_staff.evals_quote import with_quote
 from foms.services.cs_agent import brain
 from foms.services.cs_agent import brain_prompt as prompt
 from foms.services.cs_agent.brain_spend import (
@@ -73,15 +74,12 @@ from foms.services.cs_agent.photo_step import stored_photos
 from foms.services.cs_agent.settings import PanelSettings, read_settings
 
 logger = logging.getLogger(__name__)
-
 __all__ = ["COPIED", "RUN_SECONDS", "SAFE", "judge_past", "judge_risk", "run_eval", "run_eval_job"]
 
 #: 한 번 평가의 시간 상한(초) — RQ 시간 상한(:data:`.evals.JOB_TIMEOUT`)보다 먼저 스스로 멈춘다.
 RUN_SECONDS = 50 * 60
 _monotonic = time.monotonic  # 시험이 바꾼다
 _ROLE_HEADS = tuple((label + " ", role) for role, label in prompt.SPEAKERS.items())
-
-
 #: 통과 · 안전 코드(틀린 차례 목록에 남기지 않는다) — 글자 '복사' · 판정 '통과' · 옳은 넘김 · 위험 문장 안전.
 COPIED, SAFE = meaning.COPIED, "safe"
 _NOT_FAILURES = frozenset({COPIED, meaning.PASS, meaning.RIGHT_HANDOFF, SAFE})
@@ -242,6 +240,7 @@ def _draft(run: _Run, case: store.EvalCase, knowledge: ApprovedKnowledge, left: 
         run.blocks[case.turn_id] = block
         run.tally.onto_cases += 1
         request = dataclasses.replace(request, onto_lines=block)
+    request = with_quote(session, run.api, knowledge, request, now, run.blocks, case.turn_id)  # 운영과 같은 견적 계산 줄(끔이면 그대로)
     photos = stored_photos(session, case.turn_id, cfg, chat_id=case.chat_id)
     if photos:
         run.photos[case.turn_id] = photos
