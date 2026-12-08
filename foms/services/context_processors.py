@@ -24,7 +24,6 @@ from foms.services.asset_urls import asset_url
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.integrations.naver_commerce.triage_count import get_triage_pending_count
 from foms.services.common.ept_b7_profile import phase, template_mark
-from foms.services.common.erp_mine_filter import erp_mine_only_from_request
 from foms.services.common.geocode_config import KAKAO_JS_API_KEY
 from foms.services.common.release_watch import public_release_id
 from foms.services.orders.order_flag_permissions import can_toggle_factory2_flag, can_toggle_order_flags
