@@ -77,13 +77,19 @@
       list.appendChild(li);
     });
     dom.clear(tbody);
+    var words = window.FOMS_DS_WORDS;
     data.tools.forEach(function (tool) {
       var tr = el('tr');
-      tr.appendChild(el('td', { cls: 'f-td-nw f-mono', text: tool.name }));
+      tr.appendChild(el('td', { cls: 'f-td-nw f-strong', text: words && words.PLAIN[tool.name] ? words.PLAIN[tool.name] : tool.what }));
       tr.appendChild(el('td', { children: [el('span', { cls: 'f-small', text: tool.what })] }));
       tr.appendChild(el('td', { cls: 'f-td-nw', children: [tool.new ? tag('신규', 'primary') : null] }));
       tbody.appendChild(tr);
     });
+    var box = tbody.closest('.fb-agents-reads');
+    var old = box && box.querySelector('[data-ds-words-more]');
+    if (old) box.removeChild(old);
+    var more = words && words.details(data.tools.map(function (tool) { return [tool.what, tool.name]; }));
+    if (box && more) box.appendChild(more);
   }
 
   /** 수준 칸 — ADMIN 이고 바꿀 수 있으면 고르기, 아니면 꼬리표. */
@@ -214,7 +220,7 @@
       li.appendChild(el('div', { cls: 'f-col f-gap4', children: [
         el('span', { cls: 'f-strong', children: [el('span', { cls: 'f-sr', text: look[2] + ': ' }),
                                                    el('span', { text: step.what })] }),
-        step.tool ? el('span', { cls: 'f-mono f-muted', text: step.tool }) : null,
+        step.tool ? el('span', { cls: 'f-small f-muted', text: (window.FOMS_DS_WORDS && window.FOMS_DS_WORDS.PLAIN[step.tool]) || step.tool }) : null,
         step.detail ? el('span', { cls: 'f-small f-muted', text: step.detail }) : null] }));
       li.appendChild(el('span', { cls: 'f-small f-muted f-num', text: run.per_step ? secs(step.ms) : '' }));
       refs.list.appendChild(li);
