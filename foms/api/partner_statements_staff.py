@@ -4,7 +4,8 @@
 
 - ``GET /pending`` 발행 대기(도면 · 옵션 확정, 발행 명세서 없음) · ``GET /issued`` 최근 발행 · 취소.
 - ``POST /orders/<order_id>/draft`` 주문 초안 열기(없으면 확정 옵션으로 만든다) · ``GET /<id>`` 명세서 하나.
-- ``POST /<id>/save`` CS 가 넣은 값 ``{version, edits}`` · ``/recalc`` 다시 계산 · ``/issue`` 발행 ``{version, date?}`` ·
+- ``POST /<id>/save`` CS 가 넣은 값 ``{version, edits}``(줄마다 ``ref`` + ``amount`` | ``unit_price``+``reason`` |
+  ``width_minus``+``width_reason``) · ``/recalc`` 다시 계산(응답 ``lost_edits`` = 다시 붙이지 못해 풀린 값 글 목록) · ``/issue`` 발행 ``{version, date?}`` ·
   ``/revise`` 수정본 ``{reason}`` · ``/void`` 취소 ``{reason}`` · ``/discard`` 초안 지우기 ``{version}``.
 - ``GET/POST /<id>/options`` 확정한 옵션 고치기(초안 · 수정본 초안만) ``{version, items: {uid: {state, lines, customs, reason}}}`` —
   저장하면 같은 트랜잭션에서 초안을 다시 센다(설계서 docs/specs/2026-11-11-partner-confirmed-option-fix_SPEC.md).
@@ -41,9 +42,11 @@ from foms.services.partners.statements import (
     recalc_draft,
     save_draft,
     start_revision,
+    take_notes,
     void,
 )
-from models import Order, PartnerStatement, SecurityLog
+from foms.services.partners.width_presets import PresetError, load_presets, product_names, save_presets
+from models import Order, PartnerOrg, PartnerStatement, SecurityLog
 
 logger = logging.getLogger(__name__)
 
@@ -80,7 +83,8 @@ def _full(db, stmt: PartnerStatement) -> dict[str, Any]:
     # 도면마다 묶인 품목 uid(마법사 제품 시트 · 명시 연결) — 화면이 고른 도면의 묶음만 보인다. 모르면 빈 목록 = 전체.
     drawings = [{**drawing_card(f["no"], f), "no": f["no"], "uids": file_item_uids(sd, f)}
                 for f in (final_drawings_for_partner(order) if order else []) if f.get("key")]
-    return {**statement_json(db, stmt), "drawings": drawings, "questions": questions(db, stmt)}
+    return {**statement_json(db, stmt), "drawings": drawings, "questions": questions(db, stmt),
+            "partner_org_id": stmt.partner_org_id, "width_presets": load_presets(db, stmt.partner_org_id)["presets"]}
 
 
 def drawing_card(no: int, f: dict) -> dict[str, Any]:
@@ -161,7 +165,7 @@ def api_open_draft(order_id: int):
 
 @partner_statements_staff_api_bp.route("/<int:statement_id>/save", methods=["POST"], endpoint="save")
 def api_save(statement_id: int):
-    """CS 가 넣은 값(커스텀 금액 · 고친 단가 + 이유) 저장."""
+    """CS 가 넣은 값(커스텀 금액 · 고친 단가 + 이유 · 가로에서 뺄 폭 + 이유) 저장. 가로를 고친 줄은 감사 기록에도 남긴다."""
     actor, denied = _staff()
     if denied:
         return denied
@@ -169,8 +173,10 @@ def api_save(statement_id: int):
 
     def work(db):
         stmt = save_draft(db, statement_id, body.get("edits"), body.get("version"))
+        width_edits = take_notes(stmt)["width_edits"]
+        extra = {"width_edits": width_edits} if width_edits else {}
         _log(db, actor, "PARTNER_STATEMENT_DRAFT_SAVED", stmt, f"협력사 명세서 초안 저장: 주문 {stmt.order_id}",
-             edits=len(body.get("edits") or []))
+             edits=len(body.get("edits") or []), **extra)
         return _full(db, stmt)
     return _run(work)
 
@@ -189,8 +195,10 @@ def api_recalc(statement_id: int):
         if order is None:
             raise StatementError("명세서를 찾을 수 없습니다.", 404)
         stmt = recalc_draft(db, order, statement_id, body.get("version"))
-        _log(db, actor, "PARTNER_STATEMENT_DRAFT_SAVED", stmt, f"협력사 명세서 다시 계산: 주문 {stmt.order_id}")
-        return _full(db, stmt)
+        lost = take_notes(stmt)["lost_edits"]
+        _log(db, actor, "PARTNER_STATEMENT_DRAFT_SAVED", stmt, f"협력사 명세서 다시 계산: 주문 {stmt.order_id}",
+             **({"lost_edits": lost} if lost else {}))
+        return {**_full(db, stmt), "lost_edits": lost}
     return _run(work)
 
 
@@ -221,8 +229,10 @@ def api_correct_options(statement_id: int):
 
     def work(db):
         stmt, detail = correct_options(db, statement_id, body.get("items"), body.get("version"), actor.id)
-        _log(db, actor, "PARTNER_OPTIONS_CORRECTED", stmt, f"협력사 확정 옵션 고치기: 주문 {stmt.order_id}", **detail)
-        return _full(db, stmt)
+        lost = take_notes(stmt)["lost_edits"]
+        _log(db, actor, "PARTNER_OPTIONS_CORRECTED", stmt, f"협력사 확정 옵션 고치기: 주문 {stmt.order_id}",
+             **detail, **({"lost_edits": lost} if lost else {}))
+        return {**_full(db, stmt), "lost_edits": lost}
     return _run(work)
 
 
@@ -332,3 +342,47 @@ def api_answer(statement_id: int, question_id: int):
         _log(db, actor, "PARTNER_STATEMENT_ANSWERED", stmt, f"협력사 명세서 문의 답: {stmt.doc_no}", question_id=question_id)
         return _full(db, stmt)
     return _run(work)
+
+
+def _presets_payload(db, org: PartnerOrg) -> dict[str, Any]:
+    return {"org": {"id": org.id, "name": org.name}, **load_presets(db, org.id), "product_names": product_names(db, org.id)}
+
+
+@partner_statements_staff_api_bp.route("/width-presets/<int:org_id>", methods=["GET"], endpoint="get_width_presets")
+def api_get_width_presets(org_id: int):
+    """빼는 폭 단추 목록 읽기(+ 단가표 자 단가 제품 이름)."""
+    _actor, denied = _staff()
+    if denied:
+        return denied
+    db = get_db()
+    org = db.get(PartnerOrg, org_id)
+    if org is None:
+        return _fail(404, "협력사를 찾을 수 없습니다.")
+    return _ok(_presets_payload(db, org))
+
+
+@partner_statements_staff_api_bp.route("/width-presets/<int:org_id>", methods=["POST"], endpoint="save_width_presets")
+def api_save_width_presets(org_id: int):
+    """빼는 폭 단추 목록 저장 ``{presets, version}`` — 감사 한 줄(바뀐 단추 이름)."""
+    actor, denied = _staff()
+    if denied:
+        return denied
+    body = _body()
+    db = get_db()
+    org = db.get(PartnerOrg, org_id)
+    if org is None:
+        return _fail(404, "협력사를 찾을 수 없습니다.")
+    try:
+        version, changed = save_presets(db, org_id, body.get("presets"), base_version=body.get("version"))
+        db.add(SecurityLog(user_id=actor.id, action="PARTNER_WIDTH_PRESETS_SAVED", target_type="partner_org",
+                           target_id=org_id, message=f"협력사 명세서 빼는 폭 단추 저장: {org.name}",
+                           detail={"partner_org_id": org_id, "version": version, "changed": changed}))
+        db.commit()
+    except PresetError as exc:
+        db.rollback()
+        return _fail(exc.status, str(exc))
+    except SQLAlchemyError:
+        db.rollback()
+        logger.exception("[PARTNER_STATEMENT] 빼는 폭 단추 저장 실패 org=%s", org_id)
+        return _fail(500, _FAILED)
+    return _ok(_presets_payload(db, org))

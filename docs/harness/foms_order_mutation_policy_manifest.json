@@ -1645,6 +1645,11 @@
       "policy_id": "PARTNER_STATEMENT",
       "rule": "/api/partner-statements/issue-complete"
     },
+    "partner_statements_staff_api.save_width_presets": {
+      "mode": "guard",
+      "policy_id": "PARTNER_STATEMENT",
+      "rule": "/api/partner-statements/width-presets/<int:org_id>"
+    },
     "partner_price_list_api.save_statement_profile": {
       "mode": "guard",
       "policy_id": "ADMIN_OPS",

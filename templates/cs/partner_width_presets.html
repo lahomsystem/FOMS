@@ -1,0 +1,36 @@
+{% extends "cs/layout.html" %}
+{% block content %}
+{#- 빼는 폭 단추 관리(설계서 2026-12-08-partner-statement-width-adjust §6.2). 명세서 권한이 있으면 누구나 고친다.
+    값은 static/js/cs/partner-width-presets.js 가 /api/partner-statements/width-presets/<협력사> 로 읽고 쓴다. -#}
+<link rel="stylesheet" href="{{ asset_url('css/contexts/cs/partner-statements.css') }}">
+<div class="container-fluid erp-dashboard erp-pro foms-ps foms-pwp" data-pwp-root data-api="/api/partner-statements/width-presets"
+  data-page="{{ url_for('erp_partner_statements_page.erp_partner_width_presets') }}">
+  <header class="erp-pro-header">
+    <h1 class="erp-pro-header__title"><i class="fas fa-ruler-horizontal"></i><span>빼는 폭 단추</span></h1>
+    <div class="erp-pro-header__actions">
+      <a class="erp-pro-btn erp-pro-btn--secondary" href="{{ url_for('erp_partner_statements_page.erp_partner_statements') }}">명세서 목록</a>
+    </div>
+  </header>
+  <p class="foms-pse__meta small">명세서 줄에서 단추를 누르면 여기 적은 폭이 그 줄의 가로에서 빠지고, 단추 이름이 이유로 적힙니다. 단추를 고치거나 지워도 이미 만든 명세서는 바뀌지 않습니다.</p>
+  <div class="foms-ps__bar">
+    <label for="pwp-org" class="small">협력사</label>
+    <select class="foms-pse__input" id="pwp-org" data-pwp-org>
+      {% for org in orgs %}<option value="{{ org.id }}"{{ ' selected' if org.id == current_org else '' }}>{{ org.name }}</option>{% endfor %}
+    </select>
+  </div>
+  {% if current_org %}
+  <table class="foms-ps__table foms-pwp__table">
+    <thead><tr><th>이름</th><th class="foms-ps__num">빼는 폭(mm)</th><th>어느 품목에</th><th><span class="visually-hidden">지우기</span></th></tr></thead>
+    <tbody data-pwp-rows><tr><td colspan="4" class="text-muted small">불러오는 중…</td></tr></tbody>
+  </table>
+  <div class="foms-pse__actions">
+    <button type="button" class="foms-ps__btn" data-pwp-add><i class="fas fa-plus" aria-hidden="true"></i>단추 더하기</button>
+    <button type="button" class="foms-ps__btn foms-ps__btn--primary" data-pwp-save>저장</button>
+  </div>
+  {% else %}
+  <p class="text-muted small">등록된 협력사가 없습니다.</p>
+  {% endif %}
+  <p class="foms-ps__status small" data-pwp-status role="status" aria-live="polite"></p>
+</div>
+<script src="{{ asset_url('js/cs/partner-width-presets.js') }}" defer></script>
+{% endblock %}

@@ -13,6 +13,7 @@
   <header class="erp-pro-header">
     <h1 class="erp-pro-header__title"><i class="fas fa-file-invoice"></i><span>협력사 명세서</span></h1>
     <div class="erp-pro-header__actions">
+      <a class="erp-pro-btn erp-pro-btn--secondary" href="{{ url_for('erp_partner_statements_page.erp_partner_width_presets') }}"><i class="fas fa-ruler-horizontal" aria-hidden="true"></i> 빼는 폭 단추</a>
       {# 탭별 글자 크기(2026-11-09 사용자) #}
       {% include 'partials/shared/foms_font_scale_control.html' %}
     </div>

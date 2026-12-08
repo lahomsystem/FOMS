@@ -189,8 +189,8 @@
       var res = await call(opts.api + '/' + opts.id + '/options', { version: opts.version, items: out.data });
       save.disabled = false;
       if (!res.ok) { opts.status(res.error); return; }
-      opts.onSaved(res.data);
       opts.status('옵션을 고치고 다시 계산했습니다.');
+      opts.onSaved(res.data); // 풀린 값 안내가 이 글을 덮어쓰도록 나중에
     });
     opts.card.appendChild(self.box);
     self.draw();
