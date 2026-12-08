@@ -16,9 +16,12 @@
   <h3 class="fph-pane__g">도면·컨펌 기다림 {{ d.wait_rows | length }} <small>{{ fph_wait_head(d.wait_head) }}도면이 오면 아래로 내려가요</small></h3>
   {% for r in d.wait_rows %}{{ pc_mini(r, deadline=d.show_day, cancel=True) }}{% endfor %}
   {% endif %}
-  {% if d.make_rows %}
+  {% if d.make_rows %}{% set _as = d.make_rows | selectattr('is_as') | list %}{% set _ld = d.make_rows | rejectattr('is_as') | selectattr('ship_kind', 'equalto', '상차') | list %}{% set _mk = d.make_rows | rejectattr('is_as') | rejectattr('ship_kind', 'equalto', '상차') | list %}{# 사장님 2026-12-08: 지방 상차 · AS 줄은 만들 것 줄 뒤 작은 머리 아래로 #}
   <h3 class="fph-pane__g">만들 것 {{ d.make }}</h3>
-  {% for r in d.make_rows %}{{ pc_row(r, sheet=(parts_read is not defined or parts_read), rework=True) }}{% endfor %}
+  {% for r in _mk %}{{ pc_row(r, sheet=(parts_read is not defined or parts_read), rework=True) }}{% endfor %}
+  {% if _ld %}<h3 class="fph-pane__g is-load">지방 상차 <small>{{ _ld | length }}건</small></h3>
+  {% for r in _ld %}{{ pc_row(r, sheet=(parts_read is not defined or parts_read), rework=True) }}{% endfor %}{% endif %}{% if _as %}<h3 class="fph-pane__g is-asmake">AS 제작 <small>{{ _as | length }}건</small></h3>
+  {% for r in _as %}{{ pc_row(r, sheet=(parts_read is not defined or parts_read), rework=True) }}{% endfor %}{% endif %}
   {% endif %}
   {% if d.done_rows %}
   <h3 class="fph-pane__g">제작 완료 {{ d.done_rows | length }} <small>시공 대기</small></h3>

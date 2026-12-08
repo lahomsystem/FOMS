@@ -189,7 +189,10 @@ def test_partner_and_started_outsource_rows_stay_in_make_with_badges(app, client
     pane = _pane(client, _d(3))
     make = pane.split("만들 것 5</h3>", 1)[1].split("<h3", 1)[0]
     rows = re.findall(r'data-foms-home-dayrow="(\d+)"', make)
-    assert {int(i) for i in rows} == {ids["our1"], ids["mixed"], ids["partner"], ids["out_run"], ids["load_same"]}
+    assert {int(i) for i in rows} == {ids["our1"], ids["mixed"], ids["partner"], ids["out_run"]}
+    load = pane.split("지방 상차 <small>1건</small></h3>", 1)[1].split("<h3", 1)[0]  # 상차 줄은 '지방 상차' 작은 머리 아래(12-08)
+    assert re.findall(r'data-foms-home-dayrow="(\d+)"', load) == [str(ids["load_same"])]
+    make += load
 
     def row(oid: int) -> str:
         return make.split(f'data-foms-home-dayrow="{oid}"', 1)[1].split("</a>", 1)[0]
