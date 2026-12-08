@@ -459,6 +459,11 @@ def api_map_data():
                 avail_time=(request.args.get('avail_time') or '').strip(),
             )
 
+        if dashboard == 'shipment':  # 출고 지도 — 표 번호 그대로, AS 따로(2026-12-08 ship_map.py)
+            from foms.api.shipment.ship_map import shipment_map_data_response
+            return shipment_map_data_response(date_filter=date_filter, marks_raw=request.args.get('o'), limit=limit,
+                                              manager_filter=manager_filter, search_query=search_query, enqueue=enqueue)
+
         # measurement 모드: map_snapshot 사용, 전체 주문 반환 (2026-03-15)
         if dashboard == 'measurement' and date_filter:
             from foms.api.measurement.map import measurement_map_data_response

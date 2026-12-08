@@ -429,7 +429,9 @@ def api_erp_shipment_update(order_id: int):
 
     worker_keys = {"construction_workers", ITEM_WORKERS_KEY} & set(payload)
     load_changes = captured.get("load") or {}
-    if not result.replayed and (worker_keys or load_changes):
+    # AS 내용 · AS 순서(2026-12-08)도 출고 표에 바로 보여야 한다 — 출고 캐시(최대 300초)를 같이 비운다.
+    as_keys = {"as_note", "as_seq"} & set(payload)
+    if not result.replayed and (worker_keys or load_changes or as_keys):
         _invalidate_shipment_after_workers(order)
     resource = (result.body.get("resources") or [{}])[0]
     data: dict[str, Any] = {

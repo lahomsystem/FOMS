@@ -405,7 +405,8 @@ def test_pc_shipment_table_draws_construction_row_and_note(app, client, monkeypa
     assert '<span class="badge bg-danger mb-1">AS</span>' not in _tr(prod_as)
     assert "data-shipment-as-too>AS 방문도</small>" in _tr(prod_as)
     assert 'data-as="1"' in _tr(done_as) and '<span class="badge bg-danger mb-1">AS</span>' in _tr(done_as)  # 대조군
-    assert "가짜 문짝 처짐" in _tr(done_as) and "AS 방문도" not in _tr(done_as)
+    # 12-08: AS 내용 칸은 처음엔 빈칸(출고팀이 [입력] 창으로 적는다) — 접수 글을 그대로 찍지 않는다.
+    assert "가짜 문짝 처짐" not in _tr(done_as).split('data-as-note-choices', 1)[0] and "AS 방문도" not in _tr(done_as)
     assert 'data-as="0"' in _tr(plain) and "AS 방문도" not in _tr(plain)
     assert html.index(f'id="shipment-row-{prod_as}"') < html.index(f'id="shipment-row-{done_as}"')
     # 날짜 띠: 그날 시공 2건(생산 + AS · 일반), 완료 + AS 는 안 센다.
@@ -433,3 +434,21 @@ def test_partner_shipment_tab_follows_the_same_row_kind(app) -> None:
     board = partner_shipment_board(db_session, org.id, _d(1), get_today_kst())
     rows = {r["id"]: r for g in board["groups"] for r in g["rows"]}
     assert rows[prod_as]["is_as"] is False and rows[done_as]["is_as"] is True
+
+
+def test_shipment_map_data_numbers_and_as_pins(app, client, monkeypatch) -> None:
+    """출고 지도(2026-12-08): 표가 보낸 번호 · AS 표시 그대로, 번호 차례로 돌려준다."""
+    done_as = _order("가짜지도AS", stage="COMPLETED", status="AS_RECEIVED", cons=_d(1))
+    plain = _order("가짜지도일반", stage="CONSTRUCTION", cons=_d(1))
+    _login(client, monkeypatch)
+    resp = client.get(f"/api/map_data?dashboard=shipment&date={_d(1)}&o={done_as}-2a,{plain}-1&enqueue=0")
+    assert resp.status_code == 200
+    body = resp.get_json()
+    assert body["success"] is True
+    rows = {r["id"]: r for r in body["orders"]}
+    assert rows[plain]["customer_name"].startswith("1 ") and rows[plain]["ship_as"] is False
+    assert rows[done_as]["customer_name"].startswith("AS 2 ") and rows[done_as]["manager_bg_color"] == "#B42318"
+    assert [r["id"] for r in body["orders"]] == [plain, done_as]
+    # 번호 없이 연 지도도 그날 집을 찾는다.
+    bare = client.get(f"/api/map_data?dashboard=shipment&date={_d(1)}&enqueue=0").get_json()
+    assert {plain, done_as} <= {r["id"] for r in bare["orders"]}
