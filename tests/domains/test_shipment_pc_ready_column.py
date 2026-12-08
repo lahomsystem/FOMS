@@ -170,7 +170,7 @@ def test_이미지_저장_그림에는_준비_칸이_없다():
     js = _read("static/js/shipment/image-export.js")
     block = js[js.index("var COLUMNS = ["):js.index("];", js.index("var COLUMNS = ["))]
     keys = re.findall(r"key: '(\w+)'", block)
-    assert keys == ["no", "customer", "orderer", "product", "spec", "address", "construction_time", "drawing_managers",
+    assert keys == ["no", "customer", "orderer", "product", "spec", "load", "address", "construction_time", "drawing_managers",
                     "construction_workers", "manager"]
     assert "준비" not in block and not re.search(r"""['"]ready['"]|col-key="ready"|data-ready""", js)
     extract = js[js.index("function extractRow(tr)"):js.index("function collectRows(")]
@@ -206,8 +206,8 @@ def test_pc_세부_창_js_가_face_pc_를_붙인다():
     entry = _read("static/js/shipment/shipment-entry.js")
     pin = re.search(r"'/static/js/shipment/pc-ship-sheet\.js\?v=(\d{8}[a-z])'", entry).group(1)
     assert pin == "20261204a"  # 12-04 세부 창 [별도 시공] 켜기 걷어냄(제품별 시공자 §8.4)
-    assert "SHIP_JS_V = '20261207a'" in entry  # 12-04 image-export.js(제품별 시공자 그림)로 올랐다
-    assert "shipment-entry.js') }}?v=20261208c" in _read("templates/shipment/partials/dashboard_scripts.html")
+    assert "SHIP_JS_V = '20261208a'" in entry  # 12-04 image-export.js(제품별 시공자 그림)로 올랐다
+    assert "shipment-entry.js') }}?v=20261208d" in _read("templates/shipment/partials/dashboard_scripts.html")
 
 
 def test_템플릿은_조각_매크로를_쓰고_인라인_스타일이_없다():

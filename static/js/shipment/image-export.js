@@ -25,7 +25,7 @@
     var GROUP_HEADER_BG = '#eef2ff';
     var ADDRESS_MIN_WIDTH = 360;
 
-    // 컬럼 정의: 화면 컬럼에서 '상세'(버튼 전용)를 제외하고 '번호'를 추가한 10컬럼.
+    // 컬럼 정의: 화면 컬럼에서 '상세'(버튼 전용)를 제외하고 '번호'를 추가한 11컬럼(상차 포함).
     // 주소는 잔여폭을 차지하는 가변 컬럼.
     var COLUMNS = [
         { key: 'no', label: '번호', width: 70, align: 'center' },
@@ -33,12 +33,19 @@
         { key: 'orderer', label: '대리점', width: 150, align: 'center' },
         { key: 'product', label: '제품', width: 240, align: 'left' },
         { key: 'spec', label: '규격(W/300)', width: 110, align: 'center' },
+        { key: 'load', label: '상차', width: 70, align: 'center' },
         { key: 'address', label: '현장주소', width: 0, align: 'left', flex: true },
         { key: 'construction_time', label: '시공시간', width: 120, align: 'center' },
         { key: 'drawing_managers', label: '도면담당', width: 130, align: 'center' },
         { key: 'construction_workers', label: '시공자', width: 130, align: 'center' },
         { key: 'manager', label: '담당자', width: 120, align: 'center' }
     ];
+
+    // 상차 공장 칩 색 — static/css/components/foms-load-pick.css 의 .ship-load-chip.is-f1 / .is-f2 와 같은 값.
+    var LOAD_CHIP_STYLE = {
+        1: { bg: '#fdf4ff', fg: '#a21caf', ring: '#f0abfc' },
+        2: { bg: '#ecfeff', fg: '#0e7490', ring: '#67e8f9' }
+    };
 
     var HTML2CANVAS_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
     var _html2canvasPromise = null;
@@ -236,6 +243,78 @@
     }
 
     /**
+     * 상차 셀: 제품 줄마다 상차 공장 목록(1 · 2, 두 곳이면 둘 다). 글을 긁지 않고 칩의 data-load-place /
+     * 고르기 단추의 눌림(aria-pressed + data-load-val)에서 읽는다. AS 행 · 값 없는 줄은 빈 목록.
+     * @param {HTMLTableCellElement|null} td
+     * @param {boolean} isAs
+     * @returns {Array<Array<number>>}
+     */
+    function loadPlaces(td, isAs) {
+        var out = [];
+        if (!td || isAs) return out;
+        Array.prototype.forEach.call(td.querySelectorAll('.shipment-load-line'), function (line) {
+            var places = [];
+            Array.prototype.forEach.call(line.querySelectorAll('[data-load-chip]'), function (chip) {
+                places.push(parseInt(chip.getAttribute('data-load-place'), 10));
+            });
+            Array.prototype.forEach.call(line.querySelectorAll('[data-load-pick][aria-pressed="true"]'), function (btn) {
+                places.push(parseInt(btn.getAttribute('data-load-val'), 10));
+            });
+            out.push([1, 2].filter(function (p) { return places.indexOf(p) >= 0; }));
+        });
+        return out;
+    }
+
+    /**
+     * 화면 상차 요약 한 줄(.shipment-load-summary 의 data-ls 숫자). 없으면 ''.
+     * @returns {string}
+     */
+    function loadSummaryText() {
+        var box = document.querySelector('[data-load-summary]');
+        if (!box) return '';
+        function n(k) {
+            var el = box.querySelector('[data-ls="' + k + '"]');
+            return el ? String(el.textContent || '').trim() : '';
+        }
+        var homes = n('homes');
+        if (!homes) return '';
+        return '상차 ' + homes + '건 · 제품 ' + n('items') + '개 · ① ' + n('one') + '건 · ② ' + n('two')
+            + '건 · 두 곳 들르는 건 ' + n('both');
+    }
+
+    /**
+     * 상차 셀 채우기: 제품 줄마다 한 줄, 공장 칩(화면 칩과 같은 색).
+     * @param {Document} doc
+     * @param {HTMLTableCellElement} td
+     * @param {Array<Array<number>>} lines
+     */
+    function fillLoadCell(doc, td, lines) {
+        lines.forEach(function (places) {
+            var div = doc.createElement('div');
+            div.style.minHeight = '27px';
+            places.forEach(function (p) {
+                var st = LOAD_CHIP_STYLE[p];
+                if (!st) return;
+                var chip = doc.createElement('span');
+                chip.textContent = String(p);
+                chip.style.display = 'inline-block';
+                chip.style.minWidth = '26px';
+                chip.style.margin = '0 2px';
+                chip.style.padding = '0 6px';
+                chip.style.borderRadius = '7px';
+                chip.style.backgroundColor = st.bg;
+                chip.style.color = st.fg;
+                chip.style.border = '2px solid ' + st.ring;
+                chip.style.fontSize = '17px';
+                chip.style.fontWeight = '800';
+                chip.style.lineHeight = '1.3';
+                div.appendChild(chip);
+            });
+            td.appendChild(div);
+        });
+    }
+
+    /**
      * 현장주소 셀 라인: 기본 주소 + 시공 특이사항(※) + 추가 주소 라인.
      * (.shipment-address-text 의 title 은 '기본 주소' 라벨이라 값이 아니므로 텍스트를 쓴다.)
      * @param {HTMLTableCellElement|null} td
@@ -290,6 +369,7 @@
             orderer: cellLines(tr.querySelector('td[data-label="대리점(발주사)"]')),
             product: productLines(tr.querySelector('td[data-label="제품"]'), isAs),
             spec: specLines(tr.querySelector('td[data-col-key="spec"]'), isAs),
+            load: loadPlaces(tr.querySelector('td[data-col-key="load"]'), isAs),
             address: addressLines(tr.querySelector('td[data-col-key="address"]')),
             construction_time: cellLines(tr.querySelector('td[data-label="시공시간"]')),
             drawing_managers: cellLines(tr.querySelector('td[data-label="도면담당자"]')),
@@ -503,7 +583,7 @@
      * @param {string} titleText
      * @returns {HTMLTableElement}
      */
-    function buildExportTable(doc, items, titleText) {
+    function buildExportTable(doc, items, titleText, summaryText) {
         var widths = computeWidths();
 
         var table = doc.createElement('table');
@@ -543,6 +623,24 @@
         titleRow.appendChild(titleCell);
         thead.appendChild(titleRow);
 
+        if (summaryText) {
+            var sumRow = doc.createElement('tr');
+            var sumCell = doc.createElement('th');
+            sumCell.colSpan = COLUMNS.length;
+            sumCell.textContent = summaryText;
+            sumCell.style.padding = '8px 14px 14px';
+            sumCell.style.fontSize = '22px';
+            sumCell.style.fontWeight = '800';
+            sumCell.style.textAlign = 'center';
+            sumCell.style.color = LINE_COLOR;
+            sumCell.style.backgroundColor = '#ffffff';
+            sumCell.style.border = '2px solid ' + LINE_COLOR;
+            sumCell.style.borderTop = '0';
+            sumCell.style.borderBottom = '0';
+            sumRow.appendChild(sumCell);
+            thead.appendChild(sumRow);
+        }
+
         var headerRow = doc.createElement('tr');
         COLUMNS.forEach(function (c) {
             var th = doc.createElement('th');
@@ -577,7 +675,9 @@
             for (var k = 0; k < lines; k++) {
                 var tr = doc.createElement('tr');
                 COLUMNS.forEach(function (c, idx) {
-                    var perItem = split && (c.key === 'product' || c.key === 'spec' || c.key === 'construction_workers');
+                    var loadPer = split && (item.load || []).length === lines;
+                    var perItem = split && (c.key === 'product' || c.key === 'spec' || c.key === 'construction_workers' ||
+                        (c.key === 'load' && loadPer));
                     if (split && !perItem && k > 0) return;
                     if (split && c.key === 'construction_workers' && k > 0 && split[k] === split[k - 1]) return;
                     var td = doc.createElement('td');
@@ -593,6 +693,8 @@
                         while (k + run < lines && split[k + run] === split[k]) run += 1;
                         if (run > 1) td.rowSpan = run;
                         fillLinesCell(doc, td, split[k] ? [split[k]] : []);
+                    } else if (c.key === 'load') {
+                        fillLoadCell(doc, td, split && loadPer ? [item.load[k]] : (item.load || []));
                     } else if (split) {
                         fillLinesCell(doc, td, [(item[c.key] || [])[k] || '']);
                     } else if (c.key === 'product') {
@@ -673,7 +775,7 @@
 
                 var dateInput = document.querySelector('input[name="date"]');
                 var dateStr = (dateInput && dateInput.value) ? dateInput.value : localDateIso();
-                var table = buildExportTable(document, items, dateStr + ' 시공 일정');
+                var table = buildExportTable(document, items, dateStr + ' 시공 일정', loadSummaryText());
 
                 // 오프스크린 컨테이너에 붙여 렌더 후 캡처(라이브 DOM 무변형, finally 에서 제거).
                 container = document.createElement('div');
