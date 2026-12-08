@@ -42,10 +42,11 @@ from foms.services.orders.drawing_key_safety import history_referenced_keys
 from foms.services.orders.drawing_remove_one import (
     DRAWING_REMOVE_ONE_POLICY_ID,
     DrawingRemoveError,
+    MSG_NOT_MY_ORDER,
     apply_remove_one,
     clean_reason,
 )
-from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
+from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy, user_can_read_order
 from foms.services.orders.revision import RevisionError, execute_order_mutation
 from models import Order, OrderAttachment, OrderEvent
 
@@ -96,6 +97,9 @@ def api_drawing_remove_one(order_id: int):
 
     def _mutate(sess, locked):
         order = locked[0]
+        # 프리랜서 영업은 자기 주문에서만 뺀다 — 정책(팀)만으로는 남의 주문도 통과한다.
+        if not user_can_read_order(user, order):
+            raise DrawingRemoveError(MSG_NOT_MY_ORDER, status=403, code="DRAWING_REMOVE_NOT_MY_ORDER")
         sd = copy.deepcopy(order.structured_data if isinstance(order.structured_data, dict) else {})
         # 이력이 가리키는 key(빠진 도면 자기 파일 포함)는 저장소에서 지우지 않는다 — 바꾸기 전 사본으로 잰다.
         protected = history_referenced_keys(sd)
