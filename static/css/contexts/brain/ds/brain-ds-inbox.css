@@ -64,6 +64,12 @@
 /* 고를 곳 단추 — 끝 이름이 길면 단추 안에서 줄을 바꾼다(폰 390 에서 넘치지 않게). */
 .fb-pick > .f-btn { white-space: normal; max-width: 100%; }
 
+/* 질문 카드(설계 글 2026-12-08 일 2) — 예 · 아니요 · 모르겠음 한 줄, 까닭 문장은 한 줄씩 쌓는다. 글자 크기 · 단추 높이는 그대로. */
+.fb-ask-row { flex-wrap: wrap; gap: 8px; }
+.fb-ask-row > .f-btn { white-space: normal; max-width: 100%; }
+.fb-ask-reasons > .f-btn { white-space: normal; max-width: 100%; justify-content: flex-start; text-align: left; }
+.fb-ask-q { overflow-wrap: anywhere; }
+
 /* 다시 확인 · 판 */
 .fb-late { color: var(--orange2); }
 .fb-recheck.is-late { box-shadow: inset 3px 0 0 var(--orange3), var(--shadow-0); }
