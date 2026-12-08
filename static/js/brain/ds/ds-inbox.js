@@ -29,7 +29,7 @@
   var cardKit = window.FOMS_DS_INBOX_CARD;
   var tableKit = window.FOMS_DS_INBOX_TABLE;
   var questionKit = window.FOMS_DS_INBOX_QUESTION;
-  var phoneKit = window.FOMS_DS_INBOX_PHONE;
+  var phoneKit = window.FOMS_DS_INBOX_PHONE; var groupKit = window.FOMS_DS_INBOX_GROUP;  // 묶음 카드(자리표 카드를 목록 맨 앞에)
   var askKit = window.FOMS_DS_INBOX_ASK;  // 모르겠다고 한 카드는 서버가 알려 준다 — 접은 줄(맨 뒤)로
   var phoneQuery = window.matchMedia((window.FOMS_DS_SHELL && window.FOMS_DS_SHELL.PHONE_QUERY) || '(max-width: 991.98px)');
   var q = function (sel) { return root.querySelector(sel); };
@@ -164,8 +164,8 @@
     var later = openBin === iv.LATER;
     var cards = later ? all.filter(function (card) { return deferred[card.id]; }) : iv.inBin(all, openBin);
     if (c.wideBins.indexOf(openBin) >= 0 && tableKit) {
-      tableKit.render(parts.cards, cards, openBin);
-      parts.laterBox.hidden = true;
+      tableKit.render(parts.cards, cards, openBin, deferred, parts.later);
+      parts.laterBox.hidden = !parts.later.firstChild; parts.laterTitle.textContent = '보류한 항목 ' + parts.later.children.length + '건';
       return;
     }
     var folded = 0;
@@ -223,7 +223,7 @@
       status(res.error, 'error');
       return;
     }
-    data = res.data; if (askKit) askKit.syncUnsure(allCards(), deferred); iv.setEst(data && data.est_secs);  // 묶음 어림 초 — 잰 값이 쌓인 묶음만(카드 다듬기 4단계 4)
+    data = res.data; if (groupKit) groupKit.merge(data); if (askKit) askKit.syncUnsure(allCards(), deferred); iv.setEst(data && data.est_secs);  // 묶음 어림 초 — 잰 값이 쌓인 묶음만(카드 다듬기 4단계 4)
     status('');
     render();
   }
@@ -290,7 +290,7 @@
     if (event.key === 'Escape' && aside && !aside.hidden) closeAside();
   });
 
-  window.FOMS_DS_INBOX = { setCount: setCount, openAside: openAside, closeAside: closeAside, isPhone: isPhone, reload: load };
+  window.FOMS_DS_INBOX = { setCount: setCount, openAside: openAside, closeAside: closeAside, isPhone: isPhone, reload: load, defer: defer };
   if (phoneKit) phoneKit.watch();
   if (c.urls.inbox) load(); else refreshCounts();
   root.setAttribute('data-ds-inbox-ready', '1');

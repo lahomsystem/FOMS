@@ -94,6 +94,7 @@
   /** 첫 장 미리 보기 — 연결은 '시작의 연결 이름(display.links out): 끝', 그 밖은 '유형: 제목'(새로 만들면 '(새 지식)'). */
   function peekText(card, display) {
     if (!card) return '';
+    if (card.group) return card.group.question;  // 묶음 자리표 카드
     var main = card.main || {}, out = main.link && ((display && display.links) || {})[main.link.kind];
     if (main.link) return linkText(card, 'from') + '의 ' + ((out && (out.out || out.label)) || '연결 대상') + ': ' + linkText(card, 'to');
     return typeLabel(display, card.type) + ': ' + (card.title || card.name || '') + (main.op === 'create' ? ' (새 지식)' : '');
