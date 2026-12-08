@@ -303,3 +303,11 @@ def test_as_room_retry_button_only_for_round_of_current_cycle(client):
     # 건 번호가 없는 옛 차수는 가를 수 없다 — 지금처럼 보인다.
     _mutate(lambda sd: sd["as_drawing"]["rounds"][-1].update(cycle_id=None))
     assert "채널톡 AS방에 접수 올리기" in _detail(client, oid)
+
+
+def test_workbench_non_numeric_page_arg_does_not_500(client):
+    """주소의 page 자리에 숫자가 아닌 글이 와도 첫 쪽으로 본다(전에는 500)."""
+    drafter = _user("asd_draw_page")
+    _as(client, drafter)
+    _workbench(client, "&page=abc")
+    _workbench(client, "&page=-3")
