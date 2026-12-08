@@ -40,6 +40,8 @@ from foms.services.brain.constants import (
 from foms.services.brain.display import GATE_LABELS, approval_meaning, visibility_label
 from foms.services.brain.external import ref_cards
 from foms.services.brain.inbox_bins import BIN_RULES, card_bin, change_ends, label_only_change, ref_label
+from foms.services.brain.inbox_groups import split_groups
+from foms.services.brain.lane_facts import lanes_of
 from foms.services.brain.link_words import link_question, link_sentence
 from foms.services.brain.link_life import delete_lines
 from foms.services.brain.merge_view import merge_bits, merge_items
@@ -459,6 +461,7 @@ def _card(group: list[tuple[BrainChange, Optional[BrainObject]]], extra: dict[st
         "waiting": extra["waiting"].get(key, 0),
         "ask": ask_of(change, views[main_index], name),  # 질문 하나 · 예 / 아니요 / 모르겠음(:mod:`.card_ask`)
         "unsure": any(is_unsure(c.gates) for c, _r in group),  # [모르겠음]으로 미룬 카드(:mod:`.unsure`)
+        "lane": extra["lanes"].get(change.id, "single"),  # 저절로 · 묶음 · 한 장씩(:mod:`.sure`)
     }
 
 
@@ -481,8 +484,10 @@ def inbox(session: Any, viewer: Viewer, *, now: datetime.datetime) -> dict[str, 
              "about": about_items(session, viewer, [c for c, _r in rows]),
              "ends": {change.id: end for change, _cur, end in picked if end},
              "merges": merge_items(session, viewer, [c for c, _r in rows], now), "bits": card_bits(session, viewer, rows, now)}
+    extra["lanes"] = lanes_of(session, [c for c, _r in rows], extra["bits"].view)
     cards = sorted((_card(group, extra) for group in groups.values()), key=lambda c: order_key(c, extra["bits"].end_types))
     cards = push_unsure_last(cards)  # 모르겠음 카드는 맨 뒤
     delete_lines(session, viewer, cards)  # 지우기 카드 — 함께 닫힐 연결 수 한 줄(연결 수명 설계 글 단계 5)
-    return {"cards": cards, "counts": inbox_counts(session, viewer, now), "ai": ai_week(session, now, viewer),
+    box, cards = split_groups(cards)  # 묶음 — 묶인 카드는 한 장씩 목록에서 빠진다(:mod:`.inbox_groups`)
+    return {"cards": cards, "groups": box, "counts": inbox_counts(session, viewer, now), "ai": ai_week(session, now, viewer),
             "est_secs": bin_estimates(session, now)}

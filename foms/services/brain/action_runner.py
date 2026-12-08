@@ -22,6 +22,7 @@ from foms.services.brain import apply as engine, bundle_apply, learned, link_pic
 from foms.services.brain.chat_reports import build_conflict_proposal
 from foms.services.brain.link_life_act import decide_link
 from foms.services.brain.question_answer import answer_question
+from foms.services.brain.group_decide import decide_group
 from foms.services.brain.unsure import mark_unsure
 from foms.services.brain.proposals import (
     Proposer, propose_create, propose_delete, propose_retire, propose_rollback, propose_update,
@@ -139,6 +140,10 @@ def _bulk(session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -
     return bulk_apply(session, p["ids"], actor=actor, now=now, view_ms=p.get("view_ms"))
 
 
+def _group(session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
+    return decide_group(session, actor, p["ids"], p.get("wrong"), p.get("seen_ms"), now=now)
+
+
 def _recheck(session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
     result = confirm_still_true(session, p["key"], actor=actor, version=p["version"], view_ms=p["view_ms"], now=now)
     if result is None:
@@ -156,7 +161,8 @@ _propose_delete = _propose_end(propose_delete, "propose_delete")
 HANDLED: frozenset[str] = frozenset({"propose_edit", "propose_retire", "propose_delete", "item_rollback", "apply",
                                      "edit_apply", "reject", "reopen", "answer_question", "bulk_apply", "recheck",
                                      "release_rollback", "learned_seen", "learned_fix", "learned_undo", "merge_undo",
-                                     "recheck_link", "link_pick", "bundle_undo", "unsure"})
+                                     "recheck_link", "link_pick", "bundle_undo", "unsure",
+                                     "group_decide"})
 
 
 def _dispatch(name: str, session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
@@ -181,6 +187,8 @@ def _dispatch(name: str, session: Any, actor: Any, p: dict[str, Any], now: datet
         return _answer(session, actor, p, now)
     if name == "bulk_apply":
         return _bulk(session, actor, p, now)
+    if name == "group_decide":  # 묶음 결정 — 묶음 한 번에 승인 · 틀린 줄만 거절(일 3)
+        return _group(session, actor, p, now)
     if name == "recheck":
         return _recheck(session, actor, p, now)
     if name == "release_rollback":

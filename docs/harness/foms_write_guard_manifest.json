@@ -1206,6 +1206,10 @@
       "mode": "guard",
       "rule": "/api/brain/proposals/<int:change_id>/answer"
     },
+    "brain_review_api.brain_group": {
+      "mode": "guard",
+      "rule": "/api/brain/proposals/group"
+    },
     "brain_review_api.brain_bulk_apply": {
       "mode": "guard",
       "rule": "/api/brain/proposals/bulk-apply"
