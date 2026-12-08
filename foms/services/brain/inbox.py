@@ -39,6 +39,7 @@ from foms.services.brain.constants import (
 from foms.services.brain.display import GATE_LABELS, approval_meaning, visibility_label
 from foms.services.brain.external import ref_cards
 from foms.services.brain.inbox_bins import BIN_RULES, card_bin, change_ends, label_only_change, ref_label
+from foms.services.brain.link_words import link_question, link_sentence
 from foms.services.brain.link_life import delete_lines
 from foms.services.brain.merge_view import merge_bits, merge_items
 from foms.services.brain.metrics import bin_estimates
@@ -363,6 +364,17 @@ def price_cards(session: Any, viewer: Viewer, changes: Iterable[BrainChange]) ->
     return {card["ref"]: card for card in ref_cards(session, viewer, chips)}
 
 
+def _link_view(change: BrainChange, cur: Optional[BrainObject], end_name: Optional[str]) -> Optional[dict[str, Any]]:
+    """연결 제안의 두 끝(이름 · 키)과 맨 위 한 문장(``sentence`` — :mod:`.link_words`). 연결이 아니면 ``None``."""
+    if change.op not in LINK_OPS:
+        return None
+    start = card_title_of(cur) if cur is not None else ref_label(change.link_from)
+    end = end_name or ref_label(change.link_to)
+    return {"kind": change.link_kind, "from": change.link_from, "to": change.link_to, "from_label": start,
+            "to_label": end, "sentence": link_sentence(change.op, change.link_kind, start, end),
+            "question": link_question(change.link_kind, start, end)}
+
+
 def change_view(change: BrainChange, cur: Optional[BrainObject], names: dict[int, str],
                 links: dict[tuple[str, str, str], int], wide: frozenset[str] = frozenset(),
                 prices: Optional[dict[str, dict[str, Any]]] = None,
@@ -391,10 +403,7 @@ def change_view(change: BrainChange, cur: Optional[BrainObject], names: dict[int
         "confirm": ({"field": field, "value": value} if change.grade == GRADE_B and bin_ not in {*wide, BIN_RULES} else None),
         "phone_ok": phone_ok(change.op, change.fields, change.action),
         "bulk_ok": bin_ != BIN_RULES and (change.grade == GRADE_A or bin_ in wide),
-        "rollback_of": change.rollback_of_version, "link": ({
-            "kind": change.link_kind, "from": change.link_from, "to": change.link_to,
-            "from_label": card_title_of(cur) if cur is not None else ref_label(change.link_from),
-            "to_label": end_name or ref_label(change.link_to)} if change.op in LINK_OPS else None),
+        "rollback_of": change.rollback_of_version, "link": _link_view(change, cur, end_name),
         "created_at": format_datetime_kst(change.created_at, "%Y-%m-%d %H:%M") if change.created_at else None,
         "sentence": _sentence(change, cur), "visible_to": _visible_to(change, cur),
         "prices": [{"label": p["label"], "value": p["value"], "hidden": p["value_hidden"], "exists": p["exists"]}

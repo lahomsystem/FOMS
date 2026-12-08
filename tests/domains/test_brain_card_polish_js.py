@@ -243,3 +243,34 @@ def test_new_files_under_300_lines():
     sizes = {path.name: len(path.read_text(encoding="utf-8").splitlines()) for path in CHANGED}
     assert all(n < 300 for n in sizes.values()), sizes
     assert sizes["ds-inbox-clock.js"] <= 135 and sizes["ds-inbox-linkpick.js"] <= 120
+
+
+@NODE
+def test_link_card_says_what_it_links(page, tmp_path):
+    """연결 카드 — 맨 위 한 문장 · 두 지식 글 나란히 · 토막 이유 숨김 · 고를 곳 안내 · 확인 칸 글 · 겹친 종류 이름 한 번."""
+    link = {"kind": "answers", "from": "lahom/t", "to": "lahom/s", "from_label": "도면 요청", "to_label": "맞춤 견적 문의",
+            "sentence": "손님이 「맞춤 견적 문의」를 물으면 AI가 「도면 요청」 문구를 참고해 답합니다.",
+            "question": "손님이 「맞춤 견적 문의」를 물으면 「도면 요청」 문구를 참고해 답하는 게 맞습니까?"}
+    glance = {"from": "도면과 현장 사진을 보내 주세요", "to": ""}
+    plain = _link_card(1, proof=None)
+    plain["main"].update(link=link, glance=glance, reason="같은 주제의 가격 · 규격 규칙을 자세히 풂",
+                         confirm={"field": "evidence_ref", "value": "x"}, base={"changed": False})
+    plain["title"] = plain["name"] = "도면 요청 " + "상용구"
+    plain["type"] = "template"
+    plain["bin"] = "content"
+    picked = _link_card(2, choices=[{"key": "lahom/w", "label": "합성 여닫이장", "type": "product_line"}])
+    picked["main"].update(link=link, glance=glance)
+    picked["bin"] = "content"
+    body = """
+      return { c1: api.qa('[data-card-id="c1"] .fb-prop p').map(api.text),
+               glance: api.qa('[data-card-id="c1"] .fb-glance p').map(api.text),
+               confirm: api.qa('[data-card-id="c1"] .fb-confirm').map(api.text),
+               head: api.qa('[data-card-id="c1"] .f-strong').map(api.text).slice(0, 1),
+               c2: api.qa('[data-card-id="c2"] .fb-prop p').map(api.text).slice(0, 4) };"""
+    got = _run(page("/brain?tab=inbox"), body, cards=[plain, picked], search="?tab=inbox&bin=content", before="",
+               tmp=tmp_path)
+    assert got["c1"][0] == link["sentence"] and not any("자세히 풂" in t for t in got["c1"])
+    assert got["glance"] == ["「도면 요청」 글: 도면과 현장 사진을 보내 주세요", "「맞춤 견적 문의」 글: (보일 글이 없습니다)"]
+    assert got["confirm"] == ["두 지식이 이어지는 게 맞는지 확인했습니다"]
+    assert any(h == "도면 요청" for h in got["head"]) or got["head"] == []  # 끝에 또 붙은 종류 이름은 뺀다
+    assert link["question"] in got["c2"] and link["sentence"] not in got["c2"]

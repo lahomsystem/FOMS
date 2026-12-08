@@ -60,10 +60,10 @@ def test_proof_falls_back_to_source_sentence(world):
     assert _main(world, card)["proof"] == {"from": "item", "text": "합성 여닫이장은 따로 봐요."}
 
 
-def test_proof_says_name_missing(world):
-    card = rule_link(db_session, "at_step", POLICY, STEP).id
+def test_proof_hidden_for_kind_without_name_reason(world):
+    card = rule_link(db_session, "at_step", POLICY, STEP).id  # 단계 이름이 글에 나올 까닭이 없다 — 헛경고를 내지 않는다
     db_session.commit()
-    assert _main(world, card)["proof"] == {"from": "none", "text": "이 지식의 내용에는 '합성 시공'이라는 말이 나오지 않습니다."}
+    assert "proof" not in _main(world, card)
 
 
 def test_proof_hidden_when_gate_fails(world):
@@ -71,14 +71,14 @@ def test_proof_hidden_when_gate_fails(world):
     card = rule_link(db_session, "applies_to", RULE, SLIDE, evidence=[f"case:{turn}"]).id
     db_session.commit()
     assert _main(world, card)["proof"]["from"] == "item"  # 걸린 상담 문장은 고르지 않고 지식 글로
-    link = types.SimpleNamespace(op="link_add", fields={})
+    link = types.SimpleNamespace(op="link_add", fields={}, link_kind="applies_to")
     hanja = "합성 슬라이딩장은 " + chr(0x5B57) + " 이에요."
     got = proof_of(link, _obj("규칙", hanja), _obj("합성 슬라이딩장"), [])
-    assert got == {"from": "none", "text": "이 지식의 내용에는 '합성 슬라이딩장'이라는 말이 나오지 않습니다."}
+    assert got == {"from": "none", "text": "「규칙」 글에는 「합성 슬라이딩장」 이야기가 없습니다. 둘이 정말 관계가 있는지 봐 주세요."}
 
 
 def test_proof_cut_to_80_keeps_name():
-    link = types.SimpleNamespace(op="link_add", fields={})
+    link = types.SimpleNamespace(op="link_add", fields={}, link_kind="applies_to")
     long = "합성 앞 글이 아주 길게 이어져요 " * 4 + "합성 슬라이딩장 은 높이 추가가 붙어요 " + "합성 뒤 글도 길어요 " * 4 + "끝."
     got = proof_of(link, _obj("규칙", long), _obj("합성 슬라이딩장"), [])
     assert got["from"] == "item" and len(got["text"]) <= PROOF_MAX and "합성 슬라이딩장" in got["text"]

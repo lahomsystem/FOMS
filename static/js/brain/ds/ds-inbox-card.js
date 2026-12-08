@@ -244,6 +244,7 @@
     var pick = window.FOMS_DS_INBOX_LINKPICK;
     pick = primary && (card.bin === 'rules' || (prop.choices || []).length) && prop.link && pick ? pick : null;  // ⑥ · 고를 곳이 있는 ② 연결
     if (!primary) box.appendChild(el('p', { cls: 'f-strong', text: review.summary({ main: prop, type: card.type, name: card.name }, c.display) }));
+    kit.linkLines(prop, !!pick && prop.action !== kit.RECHECK).forEach(function (n) { box.appendChild(n); });  // 무엇을 어디에 잇는지
     if (primary && prop.meaning) box.appendChild(el('p', { cls: 'f-small f-muted', text: prop.meaning }));
     if (pick) box.appendChild(pick.question(prop));
     var warn = review.conflictText(prop);
@@ -254,7 +255,7 @@
     var sentence = primary && card.bin === 'content';  // ② 문장 카드
     var names = primary && (card.bin === 'names' || card.bin === 'mark');  // 묶음 줄이 이유를 대신한다
     if (!pick) box.appendChild(sentence ? sentenceBlock(prop) : kit.diffTable(prop, c));
-    if (!names && prop.action !== kit.RECHECK) box.appendChild(kit.reasonLine(prop));  // 다시 보기는 뜻 줄과 같은 말
+    if (!names && prop.action !== kit.RECHECK && kit.reasonShown(prop)) box.appendChild(kit.reasonLine(prop));  // 다시 보기는 뜻 줄과 같은 말
     var proof = kit.proofLine(prop);
     if (proof) box.appendChild(proof);
     var detail = el('details', { cls: 'fb-drawer' });
