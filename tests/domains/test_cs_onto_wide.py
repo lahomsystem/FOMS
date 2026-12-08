@@ -177,3 +177,24 @@ def test_the_exam_draft_gets_the_same_block_as_the_real_draft(eval_world):  # no
     got = [text for text in drafts if ONTO_BLOCK_HEAD in text]
     assert len(got) == 1 and "합성 질문 같음" in got[0] and "사장님 결정 [od-door]:" in got[0]
     assert ev._results()[0]["onto_cases"] == 1
+
+
+def test_exam_counts_only_turns_that_got_an_item_block_not_the_common_one(eval_world):  # noqa: F811
+    from tests.domains.test_cs_onto_common import GROUP, _group, _situation  # noqa: PLC0415
+    admin = person(db_session, "onto_wide_exam_common_admin")
+    _base(admin)
+    _wide_world(admin)
+    _group(admin)
+    _situation(admin, "first", "합성 첫인사", answers=[("tpl-greet", "합성 첫인사 기준 답")])
+    db_session.commit()
+    assert GROUP
+    ev._turn(1, "합성 질문 같음 합성장 문의", held_out=True, reply=ev.STAFF)
+    ev._turn(2, "합성 질문 다름", held_out=True, reply="합성 직원 답 둘입니다")
+    ev._settings(past=2, risk=0)
+    _settings(**{ONTO_GRAPH_FIELD: True, ONTO_WIDE_FIELD: True})
+    client = ev.FakeClient()
+    assert ev._run(client)["status"] == evals.DONE
+    drafts = [json.dumps(call["messages"], ensure_ascii=False) for call in client.calls
+              if call not in client.judge_calls and call not in client.cause_calls]
+    assert len([text for text in drafts if "합성 첫인사 기준 답" in text]) == 2  # 공통 칸은 두 차례 모두 받는다
+    assert ev._results()[0]["onto_cases"] == 1  # 걸린 물건 칸은 이름이 맞은 한 차례만 센다

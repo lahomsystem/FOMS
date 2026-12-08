@@ -19,6 +19,9 @@ D194, 2026-11-13 빈 재료 채우기 B · D203).
   - ``at_step`` · ``answers``(빈 재료 채우기 3판 D — 상황 → 공정 단계 · 기준 답 → 상황, 허용 짝 틀 그대로)는 새 상황 항목의 연결이다.
     상황은 그 상황의 ``applies_to`` 또는 ``at_step`` 이 이 칸에 있어야 만든다(외톨이 상황 0 — :func:`situation_ends`).
     ``at_step`` 은 옮기기 묶음이라 ⑥ 규칙 잇기(D202), ``answers`` 는 ② 다.
+  - ``broader``(상황 → 묶음 상황 「상담 전체 공통」, 설계서 2026-12-09)는 **시작이 상황이고 끝이 묶음 상황
+    (:data:`.constants.SITUATION_GROUP_HEAD`)일 때만** 받는다. 묶음에서 나가는 줄 · 묶음으로 오는 다른 종류 · 그 밖의
+    ``broader`` 는 ``not_allowed``. 묶음이 이미 있거나 같은 계획에서 만들어지면 새 상황이 외톨이가 아니다(:func:`group_parents`).
 
 '원문에 두 번 이상 그대로 나온 말만'(지어낸 말 막기)은 계획을 만드는 로컬 도구가 원문을 가진 자리에서 본다 — 서버는 원문이 없다.
 세는 까닭은 영어 짧은 코드, 글 · 이름은 세지도 싣지도 않는다.
@@ -28,7 +31,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Mapping
 
-from foms.services.brain.constants import KEY_RE, OP_UPDATE
+from foms.services.brain.constants import KEY_RE, OP_UPDATE, SITUATION_GROUP_HEAD
 from foms.services.brain.constants import OPPOSED_KINDS
 from foms.services.brain.plan_links import (
     HOLD_KEYS, TO_TYPES, Link, Run, decisions_in, end_type, file_one, held, missing_end, open_changes, reason,
@@ -38,9 +41,9 @@ from foms.services.brain.store import current_object
 from foms.services.cs_agent.masking import leak_counts
 
 __all__ = ["LINK_KINDS", "MAX_ALIAS", "MAX_ALIASES", "SITUATION_LINKS", "TO_TYPES", "file_labels", "file_rule_links",
-           "situation_ends"]
+           "group_parents", "situation_ends"]
 
-LINK_KINDS: tuple[str, ...] = ("applies_to", "requires", "excludes", "at_step", "answers")
+LINK_KINDS: tuple[str, ...] = ("applies_to", "requires", "excludes", "at_step", "answers", "broader")
 #: 상황이 외톨이가 아니게 하는 연결(설계서 6절 내용 기준 — 상황마다 ``applies_to`` 또는 ``at_step`` 1 이상).
 SITUATION_LINKS: tuple[str, ...] = ("applies_to", "at_step")
 #: 종류마다 까닭에 붙는 사장님 결정 번호(꼭 같이 · 같이 못 함 D203 · 공정 단계 잇기 D117).
@@ -107,6 +110,29 @@ def _clashing_pairs(rows: list[Any]) -> set[frozenset[str]]:
     return {pair for pair, found in kinds.items() if len(found) > 1}
 
 
+def _group_blocked(run: Run, kind: str, from_key: str, to_key: str) -> bool:
+    """묶음 상황 규칙(모듈 설명) 위반인가 — 묶음에서 나가는 줄 · 묶음으로 오는 ``broader`` 밖의 줄 · 묶음이 아닌 곳으로 가는
+    ``broader`` · 상황이 아닌 시작의 ``broader``. 시작 유형을 아직 모르면(없는 항목) 막지 않는다(없음은 다른 길이 센다)."""
+    if from_key.startswith(SITUATION_GROUP_HEAD):
+        return True
+    if to_key.startswith(SITUATION_GROUP_HEAD):
+        return kind != "broader" or end_type(run, from_key) not in (None, "situation")
+    return kind == "broader"
+
+
+def group_parents(rows: Iterable[Any]) -> dict[str, frozenset[str]]:
+    """``links[]`` 의 ``broader`` 줄 가운데 묶음 상황으로 가는 것 → ``{시작 키: {묶음 키 …}}``(보류 · 꼴 틀린 줄 · 묶음 시작은 뺀다).
+    그 묶음이 있는지는 부른 쪽이 본다."""
+    found: dict[str, set[str]] = {}
+    for row in rows:
+        if isinstance(row, Mapping) and not any(row.get(name) for name in HOLD_KEYS):
+            kind, from_key, to_key = _row_ends(row)
+            if (kind == "broader" and KEY_RE.fullmatch(from_key) and KEY_RE.fullmatch(to_key)
+                    and to_key.startswith(SITUATION_GROUP_HEAD) and not from_key.startswith(SITUATION_GROUP_HEAD)):
+                found.setdefault(from_key, set()).add(to_key)
+    return {key: frozenset(ends) for key, ends in found.items()}
+
+
 def file_rule_links(run: Run, rows: Iterable[Any]) -> None:
     """``links[]`` — 규칙 → 제품 ``applies_to`` · 꼭 같이 · 같이 못 함을 링크 목록에 모은다(넣기는 :func:`.plan_links.file_link`)."""
     rows = list(rows)
@@ -123,6 +149,9 @@ def file_rule_links(run: Run, rows: Iterable[Any]) -> None:
             continue
         if kind in OPPOSED_KINDS and frozenset((from_key, to_key)) in clashing:
             run.skipped["opposed_in_plan"] += 1
+            continue
+        if _group_blocked(run, kind, from_key, to_key):
+            run.skipped["not_allowed"] += 1
             continue
         source = current_object(run.session, from_key)
         if source is None:

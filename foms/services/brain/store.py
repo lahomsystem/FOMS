@@ -6,7 +6,7 @@ import copy
 import datetime
 from typing import Any, Mapping, Optional
 
-from sqlalchemy import or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.sql.elements import ColumnElement
 
 from foms.persistence.brain.models import BrainLink, BrainObject
@@ -22,6 +22,8 @@ LINK_FIELDS: tuple[str, ...] = ("confidence", "valid_from", "valid_to", "evidenc
 _KST = datetime.timedelta(hours=9)  # 한국은 일광 절약 시간이 없다
 #: 묶음 옵션 키 꼴(:data:`.constants.GROUP_KEY_HEAD` + ``%`` — 시험이 맞춘다. 이 모듈은 상수 모듈을 불러오지 않는다).
 GROUP_KEY_LIKE = "option/group-%"
+#: 묶음 상황 키 꼴(:data:`.constants.SITUATION_GROUP_HEAD` + ``%`` — 시험이 맞춘다).
+SITUATION_GROUP_LIKE = "situation/group-%"
 
 
 def is_current(model: Any) -> ColumnElement[bool]:
@@ -30,9 +32,11 @@ def is_current(model: Any) -> ColumnElement[bool]:
 
 
 def not_group(model: Any) -> ColumnElement[bool]:
-    """묶음 옵션(위 항목 — 키 머리 ``option/group-``)이 아닌 줄 조건 — 상담 AI 길 · 이름 찾기 · 고를 곳에서 묶음을 뺀다(설계 글
-    2026-11-29-brain-cq-ruler 3단계 — 묶음을 AI 가 쓰게 할지는 나중에 따로 정한다)."""
-    return model.item_key.notlike(GROUP_KEY_LIKE)
+    """묶음(위 항목 — 키 머리 ``option/group-`` 인 옵션 묶음 · ``situation/group-`` 인 상황 묶음)이 아닌 줄 조건 — 상담 AI 길 ·
+    이름 찾기 · 고를 곳에서 묶음을 뺀다(설계 글 2026-11-29-brain-cq-ruler 3단계). 상황 묶음 '상담 전체 공통'은 이름 찾기에서는
+    빠지지만, 상담 AI 가 :mod:`foms.services.cs_agent.onto_common` 으로 따로 읽어 답마다 싣는다(설계 글
+    2026-12-09-brain-common-situation-group)."""
+    return and_(model.item_key.notlike(GROUP_KEY_LIKE), model.item_key.notlike(SITUATION_GROUP_LIKE))
 
 
 def in_force(model: Any, today: datetime.date) -> ColumnElement[bool]:

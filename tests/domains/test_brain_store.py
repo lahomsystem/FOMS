@@ -39,6 +39,22 @@ def _agent_judge():
         yield
 
 
+def test_not_group_leaves_out_situation_group_and_option_group(app):
+    from foms.services.brain.store import GROUP_KEY_LIKE, SITUATION_GROUP_LIKE, not_group
+
+    admin = person(db_session, "store_group_admin")
+    create(db_session, admin, "situation/group-cs-common", item_type="situation", layer="cs", name="합성 묶음 상황")
+    create(db_session, admin, "situation/cs-plain", item_type="situation", layer="cs", name="합성 보통 상황")
+    create(db_session, admin, "option/group-9", item_type="option", name="합성 묶음 옵션")
+    create(db_session, admin, "option/9-1", item_type="option", name="합성 보통 옵션")
+    db_session.commit()
+    got = set(db_session.scalars(select(BrainObject.item_key).where(not_group(BrainObject))))
+    assert not got & {"situation/group-cs-common", "option/group-9"}
+    assert {"situation/cs-plain", "option/9-1"} <= got  # 대조군
+    assert GROUP_KEY_LIKE == c.GROUP_KEY_HEAD + "%"
+    assert SITUATION_GROUP_LIKE == c.SITUATION_GROUP_HEAD + "%"
+
+
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATION = ROOT / "migrations" / "versions" / "brain_00_master_brain_tables.py"
 MIGRATION_01 = ROOT / "migrations" / "versions" / "brain_01_change_actions.py"

@@ -23,7 +23,9 @@
 - **새 상황**(``new_items[].type == "situation"`` — 빈 재료 채우기 3판 D): 상담 층 · 보기 범위 모두. 글은 **일반화한 한두 문장만**
   (한 줄 :data:`SITUATION_CHARS` 자 · 문장 :data:`SITUATION_SENTENCES` 개까지 — 아니면 ``situation_text``). 이름 · 다른 이름 · 글에
   가림 검사(:func:`foms.services.cs_agent.masking.leak_counts`)가 0 이 아닌 것이 있으면 넣지 않는다(``masked``). ``links[]`` 에
-  그 상황의 ``applies_to`` 또는 ``at_step`` 이 없으면 외톨이라 넣지 않는다(``orphan_situation``). 상담 두뇌는 '공정 단계 · 제약 ·
+  그 상황의 ``applies_to`` 또는 ``at_step``(또는 이미 있거나 같은 계획에서 만드는 묶음 상황으로 가는 ``broader``)이 없으면
+  외톨이라 넣지 않는다(``orphan_situation``). 키가 ``situation/group-`` 으로 시작하는 묶음 상황(「상담 전체 공통」)은 걸 곳이
+  없어도 만든다. 상담 두뇌는 '공정 단계 · 제약 ·
   상황도 따라가기' 칸을 켜기 전까지 상황을 읽지 않는다(:mod:`foms.services.cs_agent.onto_follow`).
 - 정책 속 제작 조건 문장 옮기기(``rules[]``) · 속성 칸 고침(``props[]``)은 :mod:`.plan_rules`(빈 재료 채우기 2판 C · G — D201).
 - ``unsure`` · ``waiting`` 이 달린 묶음(항목 · 가격 규칙 · 사실 나눔 · 나눈 자식 · 새 항목 · 엇갈림 · 이름 · 링크 · 옮기기 ·
@@ -46,10 +48,10 @@ from sqlalchemy import select, update
 from foms.persistence.brain.models import BrainChange, BrainObject
 from foms.services.brain.constants import (
     BRAND_COMMON, BRANDS, CHANGE_EXPIRED, CHANGE_OPEN, DOC_TYPES, KEY_RE, KIND_TYPES, LAYER_COMMON, LAYER_CS, MAX_TEXT,
-    OP_UPDATE, PRICE_BASES, PRICE_RULE_TYPE, SCOPE_ADMIN, SCOPE_ALL, TYPE_KINDS,
+    OP_UPDATE, PRICE_BASES, PRICE_RULE_TYPE, SCOPE_ADMIN, SCOPE_ALL, SITUATION_GROUP_HEAD, STATUS_ACTIVE, TYPE_KINDS,
 )
 from foms.services.brain.errors import BrainShapeError
-from foms.services.brain.plan_labels import file_labels, file_rule_links, situation_ends
+from foms.services.brain.plan_labels import file_labels, file_rule_links, group_parents, situation_ends
 from foms.services.brain.plan_links import (
     DOC_ID, LABEL_KEYS, RETYPE_NAMES, Link, Run, copy_links, create_item, decided_links, decisions_in, file_link,
     file_one, file_retire, held, is_decision_no, labels_for, one_line, open_changes, plan_problems, reason, source_name,
@@ -246,19 +248,37 @@ def situation_text(value: Any) -> Optional[str]:
 
 def _situation_problem(key: str, label: str, payload: Mapping[str, Any], text: Optional[str],
                        linked: frozenset[str]) -> Optional[str]:
-    """새 상황을 넣지 않을 까닭(모듈 설명 — 글 · 가림 · 외톨이), 없으면 ``None``."""
+    """새 상황을 넣지 않을 까닭(모듈 설명 — 글 · 가림 · 외톨이), 없으면 ``None``. 묶음 상황은 걸 곳이 없어도 만든다."""
     if text is None:
         return "situation_text"
     words = [label, text, *(word for name in ("aliases", "hidden_labels") for word in payload.get(name) or [])]
     if any(any(leak_counts(word).values()) for word in words if isinstance(word, str)):
         return "masked"
-    return None if key in linked else "orphan_situation"
+    return None if key in linked or key.startswith(SITUATION_GROUP_HEAD) else "orphan_situation"
 
 
-def _new_items(run: Run, rows: Iterable[Any], linked: frozenset[str] = frozenset()) -> None:
+def _group_exists(run: Run, key: str, made: set[str]) -> bool:
+    """묶음 상황이 이미 살아 있거나(은퇴 · 사용 중지가 아닌 지금 판) 같은 계획에서 만들어지나 — 상담 AI 가 읽는 조건과 같다."""
+    row = None if key in made else current_object(run.session, key)
+    return key in made or (row is not None and row.item_type == SITUATION and row.status == STATUS_ACTIVE)
+
+
+def _ordered(rows: Iterable[Any]) -> list[Any]:
+    """새 항목 줄 — 묶음 상황을 앞으로(그 아래 상황이 묶음을 알아보게). 나머지 차례는 그대로."""
+    def is_group(new: Any) -> bool:
+        return isinstance(new, Mapping) and new.get("type") == SITUATION and str(new.get("key") or "").lower().startswith(
+            SITUATION_GROUP_HEAD)
+    rows = list(rows)
+    return [n for n in rows if is_group(n)] + [n for n in rows if not is_group(n)]
+
+
+def _new_items(run: Run, rows: Iterable[Any], linked: frozenset[str] = frozenset(),
+               grouped: Optional[Mapping[str, frozenset[str]]] = None) -> None:
     """새 항목(공정 단계 · 규격 · 용어 · 제품 라인 · 옵션 — 공통 층, 상황 — 상담 층) + 정본 링크(반영 뒤 다음 차례). 브랜드는
-    계획 칸 ``brand``(라홈 · 하우드 — 제품 라인), 없으면 공통. ``linked`` = ``links[]`` 에 연결이 있는 상황 키."""
-    for new in rows:
+    계획 칸 ``brand``(라홈 · 하우드 — 제품 라인), 없으면 공통. ``linked`` = ``links[]`` 에 연결이 있는 상황 키, ``grouped`` =
+    묶음 상황으로 가는 ``broader`` 가 있는 상황 키 → 묶음 키들(그 묶음이 있어야 외톨이가 아니다)."""
+    made: set[str] = set()
+    for new in _ordered(rows):
         if not isinstance(new, Mapping) or held(run, new):
             continue
         item_type, key = new.get("type"), str(new.get("key") or "").lower()
@@ -291,10 +311,13 @@ def _new_items(run: Run, rows: Iterable[Any], linked: frozenset[str] = frozenset
         text = one_line(new.get("text"), MAX_TEXT) or (label if item_type in _LABEL_TEXT else None)
         if item_type == SITUATION:
             text = situation_text(new.get("text"))
-            problem = _situation_problem(key, label, payload, text, linked)
+            under = any(_group_exists(run, head, made) for head in (grouped or {}).get(key, ()))
+            problem = _situation_problem(key, label, payload, text, linked | {key} if under else linked)
             if problem:
                 run.skipped[problem] += 1
                 continue
+            if key.startswith(SITUATION_GROUP_HEAD):
+                made.add(key)
         create_item(run, key=key, brand=brand, layer=NEW_LAYERS.get(item_type, LAYER_COMMON), item_type=item_type,
                     ref_id=key, values={"name": label, "visibility": SCOPE_ALL, "payload": payload or None, "text": text},
                     why=reason(f"새로 정리한 {NEW_TYPES[item_type]}이에요", decisions_in(new.get("why"))))
@@ -361,7 +384,8 @@ def file_plan(session: Any, plan: Mapping[str, Any], *, brand: str, apply: bool,
     savepoint = session.begin_nested()
     try:
         _items(run, plan.get("items") or [])
-        _new_items(run, plan.get("new_items") or [], situation_ends(plan.get("links") or []))
+        _new_items(run, plan.get("new_items") or [], situation_ends(plan.get("links") or []),
+                   group_parents(plan.get("links") or []))
         _conflicts(run, plan.get("conflicts") or [])
         file_labels(run, plan.get("labels") or [])  # 다른 이름 · 규칙 → 제품 잇기(온톨로지 4.2 — D193 · D194)
         file_rule_links(run, plan.get("links") or [])

@@ -144,18 +144,19 @@ def _follow_block(hits: Sequence[Any], limit: int = MAX_CHARS) -> list[str]:
     return lines if added else []
 
 
-def onto_block(hits: Sequence[Any], *, follow: bool = False, wide: bool = False) -> list[str]:
+def onto_block(hits: Sequence[Any], *, follow: bool = False, wide: bool = False, reserve: int = 0) -> list[str]:
     """찾은 물건 → 칸 줄(머리말 + 규칙 + 물건마다). 물건이 없으면 빈 목록(칸 자체가 없다). ``follow`` = 따라가기 넓힘 칸,
-    ``wide`` = 넓혀 읽기 칸(:mod:`.onto_wide` — 한 걸음 더 줄 · 글자 상한 :data:`WIDE_CHARS`). 둘 다 끄면 지금 길 그대로다."""
+    ``wide`` = 넓혀 읽기 칸(:mod:`.onto_wide` — 한 걸음 더 줄 · 글자 상한 :data:`WIDE_CHARS`). 둘 다 끄면 지금 길 그대로다.
+    ``reserve`` = 같은 칸에 먼저 실린 줄(:mod:`.onto_common` — 상담 전체 공통 상황)이 차지한 글자 수 — 상한에서 뺀다(0 이면 그대로)."""
     if wide:
-        return _follow_block(hits, WIDE_CHARS)
+        return _follow_block(hits, WIDE_CHARS - reserve)
     if follow:
-        return _follow_block(hits)
+        return _follow_block(hits, MAX_CHARS - reserve)
     lines = [ONTO_BLOCK_HEAD, *ONTO_BLOCK_RULES]
     added = 0
     for hit in hits:
         part = _hit_lines(hit)
-        if part and sum(len(line) + 1 for line in (*lines, *part)) <= MAX_CHARS:
+        if part and sum(len(line) + 1 for line in (*lines, *part)) <= MAX_CHARS - reserve:
             lines += part
             added += 1
     return lines if added else []
