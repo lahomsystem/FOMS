@@ -194,6 +194,8 @@ OP_LINK_ADD, OP_LINK_REMOVE = "link_add", "link_remove"
 OBJECT_OPS: tuple[str, ...] = (OP_CREATE, OP_UPDATE, OP_RETIRE, OP_DELETE)
 LINK_OPS: tuple[str, ...] = (OP_LINK_ADD, OP_LINK_REMOVE)
 CHANGE_OPEN, CHANGE_APPLIED, CHANGE_REJECTED, CHANGE_EXPIRED = "open", "applied", "rejected", "expired"
+#: 사장님이 지식 카드에서 고쳐 바로 저장한 것의 이름(제안 줄 ``action`` · ``decided_action`` · 감사 줄) — 승인 결정이 아니라 결정 숫자에서 뺀다.
+DIRECT_ACTION = "direct_edit"
 #: 거절 까닭 칩(7.5 승인 흐름 — 남겨서 같은 제안이 다시 오지 않게).
 REJECT_CODES: tuple[str, ...] = ("wrong_number", "one_customer", "not_policy", "needs_photo", "other",
                                  *("knowledge_right", "outside_right", "both_right"))

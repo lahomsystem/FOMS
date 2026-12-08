@@ -5,7 +5,8 @@
  * - '고칠 말 제안': 이름 · 글 · 유효 기간 · 그 유형 속성 틀 칸(data-brain-field · data-datatype — 서버가 틀에서 그림)을 지금 값
  *   (data-current JSON → safeJsonParse)으로 채우고, 바꾼 칸만 자료형 값으로
  *   POST /api/brain/proposals {action: 'propose_edit', key, base_version, after, reason, direct: true} 로 보낸다(직원 · AI 는 제안함으로 — 사장님은
- *   서버가 같은 승인 함수로 바로 반영하고 '저장했습니다'를 돌려준다).
+ *   서버가 같은 승인 함수로 바로 반영하고 '저장했습니다'를 돌려준다. 글 관문에 걸리면 저장하지 않고 경고를 돌려주니, 화면이 그것을 보이고
+ *   [그래도 저장]으로 같은 고침을 ack: true 와 함께 다시 보낸다). 단추 글은 글 고침만 [저장], 나머지는 [승인 요청].
  * - '은퇴 제안' · '지우기 제안': 까닭만 받아 {action: 'propose_retire' | 'propose_delete'}.
  * - 이력의 되돌리기 단추: 옛 값을 새 제안으로 {action: 'item_rollback', to_version}.
  * 쓰기는 brain-dom.js postJson 한 곳(try/catch + data.success, CSRF 는 공용 부트스트랩). 글은 textContent · value 로만.
@@ -38,7 +39,25 @@
                  propose_retire: '승인되면 AI가 이 지식을 더 이상 쓰지 않습니다.',
                  propose_delete: '승인되면 AI와 직원 모두 이 지식을 더 이상 쓸 수 없습니다. 연결도 해제되고, 변경 이력은 남습니다.' };
   var action = 'propose_edit';
+  var ackFor = null;  // 경고를 보인 바로 그 고침(JSON) — 같은 고침으로 다시 누르면 [그래도 저장]으로 보낸다
   if (!form) return;
+
+  /** 단추 글 — 글 고침은 사장님 [저장] · 그 밖(사용 중지 · 삭제)은 늘 [승인 요청]. 경고를 본 뒤엔 [그래도 저장]. */
+  function setSubmitLabel() {
+    var button = form.querySelector('[data-brain-propose-submit]');
+    var saveLabel = button && button.getAttribute('data-save-label');
+    if (!saveLabel) return;
+    button.textContent = ackFor ? '그래도 저장' : (action === 'propose_edit' ? saveLabel : '승인 요청');
+  }
+
+  function showWarnings(data) {
+    dom.clear(status);
+    status.classList.remove('is-error');
+    status.appendChild(document.createTextNode(data.message));
+    status.appendChild(dom.el('ul', { children: (data.warnings || []).map(function (line) {
+      return dom.el('li', { text: line });
+    }) }));
+  }
 
   function inputs() {
     return Array.prototype.slice.call(form.querySelectorAll('[data-brain-field]'));
@@ -56,6 +75,8 @@
 
   function open(name) {
     action = name;
+    ackFor = null;
+    setSubmitLabel();
     fill();
     fields.hidden = name !== 'propose_edit';
     title.textContent = TITLES[name] || '';
@@ -111,12 +132,21 @@
         return;
       }
     }
-    if (action === 'propose_edit') body.direct = true;  // 사장님(ADMIN)이면 서버가 바로 반영 — 그 밖은 그대로 승인 대기
+    if (action === 'propose_edit') {
+      body.direct = true;  // 사장님(ADMIN)이면 서버가 바로 반영 — 그 밖은 그대로 승인 대기
+      if (ackFor !== null && ackFor === JSON.stringify(body.after)) body.ack = true;
+    }
     var submitButton = form.querySelector('[data-brain-propose-submit]');
     submitButton.disabled = true;
     dom.setStatus(status, '보내는 중…');
     var res = await dom.postJson(url, body);
     submitButton.disabled = false;
+    if (res.ok && res.data && res.data.ask) {  // 글 관문에 걸림 — 아직 저장 안 됨. 경고를 보이고 같은 고침으로 한 번 더 누르게
+      ackFor = JSON.stringify(body.after);
+      showWarnings(res.data);
+      setSubmitLabel();
+      return;
+    }
     if (done(res, status)) form.hidden = true;
   }
 

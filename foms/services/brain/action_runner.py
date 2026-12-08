@@ -12,9 +12,11 @@ import datetime
 from typing import Any, Callable, Mapping, Optional
 
 from foms.services.brain.actions import ActionType, parse
+from foms.services.brain.constants import DIRECT_ACTION
 from foms.services.brain.decide import (
     apply_decision, bulk_apply, record_proposal, reject_decision, reopen_decision,
 )
+from foms.services.brain.direct_save import save_directly
 from foms.services.brain.errors import BrainPermissionError, BrainShapeError
 from foms.services.brain import apply as engine, bundle_apply, learned, link_pick, merge_apply
 from foms.services.brain.chat_reports import build_conflict_proposal
@@ -24,7 +26,6 @@ from foms.services.brain.proposals import (
     Proposer, propose_create, propose_delete, propose_retire, propose_rollback, propose_update,
 )
 from foms.services.brain.read import current_item, item_history
-from foms.services.brain.review_rules import confirm_value
 from foms.services.brain.recheck import confirm_still_true
 from foms.services.brain.rollback import rollback_release
 from foms.services.brain.schemas import PAYLOAD, payload_props
@@ -70,24 +71,16 @@ def _proposed(session: Any, viewer: Viewer, change: Any, now: datetime.datetime)
 
 def _propose_edit(session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
     viewer, item = _seen_item(session, actor, p["key"])
-    change = propose_update(session, key=p["key"], base_version=p["base_version"], after=expand_after(item, p["after"]),
-                            reason=p["reason"], proposer=Proposer.user(int(viewer.user_id or 0)), now=now,
-                            action="propose_edit")
-    out = _proposed(session, viewer, change, now)
-    if p.get("direct") and viewer.is_admin:
-        out.update(_apply_own(session, actor, change, now))
-    return out
+    direct = bool(p.get("direct")) and viewer.is_admin  # 사장님이 아니면 direct 는 무시 — 승인 대기로 간다
 
+    def make() -> Any:
+        return propose_update(session, key=p["key"], base_version=p["base_version"], after=expand_after(item, p["after"]),
+                              reason=p["reason"], proposer=Proposer.user(int(viewer.user_id or 0)), now=now,
+                              action=DIRECT_ACTION if direct else "propose_edit")
 
-def _apply_own(session: Any, actor: Any, change: Any, now: datetime.datetime) -> dict[str, Any]:
-    """사장님이 낸 글 고침은 만든 즉시 승인과 같은 길(:func:`apply_decision`)로 반영한다 — 권한 · 기준 판 · 등급 B 확인을 그대로 거친다.
-
-    확인 값은 사장님이 저장 화면에서 직접 적어 보낸 새 값이다(:func:`confirm_value`). 기록은 승인 때와 같이 제안 줄 · 감사 줄 · 판 이력에 남는다.
-    """
-    field, value = confirm_value(change.op, change.fields, change.item_type)
-    result = apply_decision(session, change.id, actor=actor, base_version=change.base_version,
-                            confirm={"field": field, "value": value}, now=now)
-    return {"applied": True, "version": result.version, "release": result.release_no, "message": "저장했습니다."}
+    if direct:  # 글 관문에 걸리면 반영하지 않고 까닭을 돌려준다(:mod:`.direct_save`)
+        return save_directly(session, actor, make, ack=bool(p.get("ack")), now=now)
+    return _proposed(session, viewer, make(), now)
 
 
 def _propose_end(maker: Callable[..., Any], name: str) -> Handler:
