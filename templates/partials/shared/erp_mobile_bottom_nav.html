@@ -7,12 +7,6 @@
       aria-current="{% if _active == item.id %}page{% else %}false{% endif %}">
       <i class="{{ item.icon }}" aria-hidden="true"></i>
       <span>{{ item.label }}</span>
-      {% set _nav_badge = (foms_nav_badges or {}).get(item.id, 0) %}
-      {% if _nav_badge > 0 %}
-        <span class="erp-mobile-bottom-nav__badge" aria-label="미처리 {{ _nav_badge }}건">
-          {{ _nav_badge if _nav_badge < 100 else '99+' }}
-        </span>
-      {% endif %}
     </a>
   {% endfor %}
   {% if not _construction_only %}

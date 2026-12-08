@@ -1,7 +1,7 @@
 """수집 확인 대기 건수 — nav 뱃지용 (NAVER-INGEST-01 잔여).
 
 nav 는 **모든 페이지**에서 렌더되므로 요청마다 COUNT 를 새로 내면 안 된다. 30초 TTL
-캐시를 둔다(``dashboard_counts`` 의 nav 뱃지와 같은 규약). 캐시가 비어도
+캐시를 둔다(예전 아래 탭 배지와 같은 규약). 캐시가 비어도
 쿼리는 부분 인덱스 ``(channel, created_at) WHERE reviewed_at IS NULL`` 로 풀린다.
 
 **캐시는 Redis 공유가 기본이다**(2026-10-02, 성능 원장 P2-2). 프로세스 메모리 캐시만 있던
@@ -33,7 +33,7 @@ from foms.services.integrations.naver_commerce.constants import CHANNEL
 
 logger = logging.getLogger(__name__)
 
-#: nav 뱃지 캐시 수명(초). dashboard_counts.NAV_BADGE_CACHE_TTL_SEC 와 같은 값.
+#: nav 뱃지 캐시 수명(초). 30초.
 TRIAGE_COUNT_CACHE_TTL_SEC = 30
 
 #: 공유 캐시 키 머리. 대시보드 슬라이스 캐시 접두사(``foms:dashcache:v1:``) **밖에** 둔다 —

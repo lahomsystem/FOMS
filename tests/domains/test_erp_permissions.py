@@ -609,7 +609,6 @@ def test_all_erp_dashboard_mine_paths_use_shared_role_scope_contract() -> None:
         "history": root / "foms/web/orders/history.py",
         "completion": root / "foms/api/cs/dashboard.py",
         "measurement_api": root / "foms/api/measurement/routes.py",
-        "nav_badges": root / "foms/services/dashboard_counts.py",
     }
     sources = {name: path.read_text(encoding="utf-8") for name, path in route_sources.items()}
     # Batch 2a-2: orders mine SQL filter가 dashboard_read_model로 이전됨 → 두 파일 합쳐 검사
@@ -632,8 +631,6 @@ def test_all_erp_dashboard_mine_paths_use_shared_role_scope_contract() -> None:
     assert "build_mine_sql_filter(user)" in sources["production"]
     assert "build_mine_sql_filter(current_user)" in sources["as"]
     assert "erp_mine_only_for_construction(request, user)" in sources["completion"]
-    # 배지만 관리자 역할도 소속 팀 범위(사용자 결정 2026-10-12, 도면 문서 전체 갈래 제외).
-    assert "build_mine_sql_filter(user, scope=_badge_mine_scope(user))" in sources["nav_badges"]
 
 
 def test_construction_dashboard_applies_mine_filter_for_construction_team(app, client) -> None:

@@ -190,10 +190,8 @@ def _forget_timed_caches() -> None:
     둘 다 프로세스 전역이고 사용자 번호가 시험마다 같아 앞 시험의 칸을 그대로 맞는다. 그 칸이 작은 쪽을 잰 뒤 큰 쪽을 재기 전에
     끝나면 큰 쪽에만 쿼리가 하나 붙어 절대 상한을 넘는다(11-14 · 11-17 CI 빨강 — [first] 11 > 10 · [detail] 9 > 8).
     """
-    from foms.services import context_processors, dashboard_counts
+    from foms.services import context_processors
 
-    with dashboard_counts._cache_lock:
-        dashboard_counts._cache.clear()
     context_processors._ADMIN_SWITCH_USERS_CACHE["ts"] = 0.0
 
 
