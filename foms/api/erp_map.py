@@ -31,6 +31,7 @@ from foms.services.orders.revision import RevisionError, execute_order_mutation
 from foms.services.erp_display import normalize_manager_name
 from foms.services.measurement_read_model import apply_measurement_dashboard_order_scope
 from foms.services.orders.manager_names import order_manager_label
+from foms.api.shipment.ship_map import shipment_map_data_response
 erp_map_bp = Blueprint('erp_map', __name__)
 _converter_instance = None
 _converter_lock = threading.Lock()
@@ -458,6 +459,10 @@ def api_map_data():
                 avail_days=(request.args.get('avail_days') or '').strip(),
                 avail_time=(request.args.get('avail_time') or '').strip(),
             )
+
+        if dashboard == 'shipment':  # 출고 지도 — 표 번호 그대로, AS 따로(2026-12-08 ship_map.py)
+            return shipment_map_data_response(_build_map_payload, date_filter=date_filter, marks_raw=request.args.get('o'), limit=limit,
+                                              manager_filter=manager_filter, search_query=search_query, enqueue=enqueue)
 
         # measurement 모드: map_snapshot 사용, 전체 주문 반환 (2026-03-15)
         if dashboard == 'measurement' and date_filter:

@@ -14,6 +14,8 @@
 """
 from __future__ import annotations
 
+import json
+
 import re
 from pathlib import Path
 
@@ -151,11 +153,15 @@ def test_shipment_list_and_sheets_show_latest_as_memo(client, monkeypatch) -> No
     response = client.get(f"/erp/shipment{date_query}")
     assert response.status_code == 200
     desktop = response.get_data(as_text=True)
-    assert "준비 자재" in desktop
+    # PC 표 AS 내용 칸(2026-12-08 사장님): 처음엔 [입력]만 — 접수 · 자재 글을 바로 찍지 않고, 창의 고르기 목록으로만 준다.
+    row = desktop.split(f'id="shipment-row-{order.id}"', 1)[1].split("</tr>", 1)[0]
+    assert "data-as-note-open" in row and ">입력</button>" in row
+    assert json.dumps("준비 자재") in row.split("data-as-note-choices=", 1)[1]  # tojson 은 한글을 \u 로 적는다
+    assert "준비 자재" not in row.split("data-as-note-choices=", 1)[0]
     tablet = _sheet(client, order.id, date_query)
     monkeypatch.setattr("foms.web.shipment.dashboard.is_ship_phone_v2_enabled", lambda _: True)
     phone = _sheet(client, order.id, f"{date_query}&face=phone")
-    for html in (desktop, tablet, phone):
+    for html in (tablet, phone):
         assert "레일 교체\n원형봉 교체" in html
         assert "최초 접수 내역" not in html
         assert "앞선 메모" not in html
