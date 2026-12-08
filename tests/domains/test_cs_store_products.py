@@ -161,11 +161,11 @@ def test_option_only_products_add_the_option_to_every_space_and_keep_products():
     assert (vanity.options, vanity.lines, vanity.allowed) == ((("1:1", 1),), (sp.VANITY_LINE,), (sp.VANITY_ALLOWED,))
 
 
-def test_an_option_only_inquiry_without_a_product_still_asks_for_the_product(channel):
+def test_an_option_only_inquiry_without_a_product_is_priced_on_default_products_not_asked(channel):
     switch()
     customer(channel, text=QUOTE_TEXT, more=[bot("라홈 거울 EP 옵션")])
     quoter = FakeQuoter(ask(space(None), unknown=("product",)))
     summary = run(channel, brain_fn=FakeBrain(result()), pass_type=quoting(quoter))
     (sent,) = quoter.calls
     assert ROLE_STORE not in [role for role, _ in sent.messages]  # 뽑기가 '거울 EP 옵션'으로 제품을 짐작하지 않는다
-    assert summary.quotes == {"ask": 1} and turn().quote_lines["code"] == "product"
+    assert "ask" not in summary.quotes and summary.quotes == {"needs_check": 1}  # 제품을 되묻지 않는다(사장님 12-06) — 기본 제품 값으로

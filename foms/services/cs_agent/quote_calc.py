@@ -7,8 +7,9 @@
 - **ok** — 계산기 줄(두뇌 ``calculator_lines`` 재료)과 같은 줄을 금액 허용 목록에 더한다. 머리 줄(확인 날)은 넣지 않는다.
 - **needs_check** — 확인 날(:mod:`.quote_check` — 값이 바뀐 때 · 버튼을 누른 때 가운데 늦은 것) 뒤 14일이 지났거나 확인 날이
   없다. 두뇌 재료에는 금액 없이 '금액 확인 필요 — 금액을 쓰지 말 것' 한 줄만, 금액은 코드가 쓰는 직원 참고 줄에만(R17-4).
-- **ask** — 계산에 꼭 필요한 칸(제품 · 가로, 제작 조건이 보는 높이 · 문 방식)을 모른다. 한 가지만 묻게 한다(제품 → 가로 →
-  높이 → 문 방식 차례).
+- **ask** — 계산에 꼭 필요한 칸(가로, 제작 조건이 보는 높이)을 모른다. 한 가지만 묻게 한다(가로 → 높이 차례). 제품 · 몰딩 ·
+  문 방식은 되묻지 않는다(사장님 12-06 — 지시문 8번): 제품을 모르면 기본 제품(:data:`DEFAULT_PRODUCTS`)의 값을 모두 계산해
+  '제품에 따라 달라진다'고 안내하게 하고(:data:`DEFAULT_LINE`), 문 방식을 모르면 제작 조건의 문 방식 검사를 건너뛴다.
 - **size_in_drawing** — 가로를 모르지만 손님이 규격 모름 · 도면 참고라 했고 손님 첨부가 있다(``size_in_attachment`` — 설계서
   17.4 의 5). 가로를 묻지 않는다: 두뇌 재료엔 :data:`DRAWING_LINE` 한 줄(금액 없음), 직원 참고 줄엔 :data:`DRAWING_NOTE`,
   까닭 코드 :data:`SIZE_IN_DRAWING`, 허용 목록엔 아무것도 더하지 않는다. 초안 두뇌는 부른다 — 같은 글의 다른 물음은 답하고
@@ -24,6 +25,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import datetime
 import math
 import re
@@ -39,7 +41,8 @@ from foms.services.wdcalculator.catalog import Catalog
 from foms.services.wdcalculator.pricing import BRAND_HAUD, PRICING_TYPES, find_product, option_rows
 
 __all__ = [
-    "ASK_ORDER", "CHECK_LINE", "DRAWING_LINE", "DRAWING_NOTE", "KIND_BUILD_RULE", "SIZE_IN_DRAWING", "STATUS_ASK",
+    "ASK_ORDER", "CHECK_LINE", "DEFAULT_CHECK_LINE", "DEFAULT_LINE", "DEFAULT_PRODUCTS", "DRAWING_LINE", "DRAWING_NOTE",
+    "KIND_BUILD_RULE", "SIZE_IN_DRAWING", "STATUS_ASK",
     "STATUS_CHECK", "STATUS_DRAWING", "STATUS_HUMAN", "STATUS_OK", "BuildRule", "QuoteOutcome", "RuleUnreadable",
     "build_rules", "evaluate",
 ]
@@ -57,13 +60,20 @@ SIZE_IN_DRAWING = "quote_size_in_drawing"
 DRAWING_LINE = ("손님이 보낸 도면 · 사진에서 크기를 확인해 안내한다 — 가로 길이를 다시 묻지 말 것. 금액은 쓰지 않는다"
                 "(보내 주신 도면을 보고 확인해 견적을 안내한다고만 쓴다).")
 DRAWING_NOTE = "[견적 계산] 손님 도면 · 사진에서 가로 확인 → 계산기"
-#: 모르면 묻는 차례와 손님께 물을 말(두뇌 재료 — 한 가지만 묻는다).
+#: 모르면 묻는 차례와 손님께 물을 말(두뇌 재료 — 한 가지만 묻는다). 제품 · 몰딩 · 문 방식은 없다 — 되묻지 않는다(사장님 12-06).
 ASK_ORDER: dict[str, str] = {
-    "product": "어떤 가구(제품 · 문 방식)를 원하시는지",
     "width": "설치하실 벽의 가로 길이(mm)",
     "height": "천장 높이(mm)",
-    "door": "문 방식(여닫이 · 슬라이딩)",
 }
+#: 손님이 제품을 안 정했을 때 값을 보여 줄 기본 제품 — 문 방식별 계산기 제품 id(몰딩 푸쉬 2 · 무몰딩 푸쉬 5 · 슬라이딩 7 —
+#: 스토어 상품 짝 :mod:`.store_products` 의 몰딩 · 무몰딩 · 슬라이딩 대표 제품과 같다). 계산기에 없는 id 는 건너뛴다.
+DEFAULT_PRODUCTS: dict[str, tuple[int, ...]] = {"hinged": (2, 5), "sliding": (7,), "unknown": (2, 5, 7)}
+#: 제품을 안 정한 손님의 두뇌 재료 한 줄(금액 없음) — 되묻지 않고 기본 제품 값을 안내한다.
+DEFAULT_LINE = ("손님이 제품 · 몰딩 · 문 방식을 정하지 않았다 — 되묻지 말 것. 기본 제품을 기준으로 가견적을 안내하고, 제품에 따라 "
+                "금액이 달라진다고 쓴다(금액은 계산기 줄이 있을 때만, 줄마다 제품 이름과 함께). 원하는 제품을 알려 주시면 그 값으로 "
+                "다시 안내한다고 쓴다.")
+#: 같은 경우인데 확인 날이 지나 금액을 못 쓸 때의 한 줄 — 되묻지는 않고 금액만 안 쓴다.
+DEFAULT_CHECK_LINE = "손님이 제품 · 몰딩 · 문 방식을 정하지 않았다 — 되묻지 말 것. 금액은 쓰지 않는다."
 _RULE_LINE = re.compile(r"^\s*검사\s*:\s*(.*)$")
 _RULE_KEYS = frozenset({"product", "min_width", "max_width", "max_height", "door"})
 
@@ -139,16 +149,9 @@ def build_rules(items: Iterable[Any]) -> tuple[BuildRule, ...]:
 
 
 def _rule_gaps(space: QuoteSpace, rules: Sequence[BuildRule]) -> list[str]:
-    """규칙이 보는데 모르는 칸(높이 · 문 방식)."""
-    gaps = []
-    for rule in rules:
-        if not any(rule.applies(pid) for pid in space.product_ids):
-            continue
-        if rule.max_height and not space.height_mm:
-            gaps.append("height")
-        if rule.doors and space.door == "unknown":
-            gaps.append("door")
-    return gaps
+    """규칙이 보는데 모르는 칸(높이). 문 방식은 되묻지 않는다 — 모르면 문 방식 검사를 건너뛴다(:func:`_breaks`)."""
+    return ["height"] if not space.height_mm and any(
+        rule.max_height and rule.applies(pid) for rule in rules for pid in space.product_ids) else []
 
 
 def _breaks(space: QuoteSpace, rules: Sequence[BuildRule]) -> bool:
@@ -164,24 +167,36 @@ def _breaks(space: QuoteSpace, rules: Sequence[BuildRule]) -> bool:
                 return True
             if rule.max_height and space.height_mm > rule.max_height:
                 return True
-            if rule.doors and space.door not in rule.doors:
+            if rule.doors and space.door != "unknown" and space.door not in rule.doors:  # 문 방식을 모르면 보지 않는다
                 return True
     return False
 
 
 # ── 계산 ─────────────────────────────────────────────────────────────────
 def _gaps(ask: QuoteAsk, rules: Sequence[BuildRule]) -> set[str]:
-    """모르는 칸 이름들(:data:`ASK_ORDER` 의 열쇠)."""
+    """모르는 칸 이름들(:data:`ASK_ORDER` 의 열쇠). 제품은 여기서 보지 않는다 — :func:`_with_default_products` 가 채운다."""
     gaps: set[str] = set()
     if not ask.spaces:
-        gaps.add("product")
+        gaps.add("width")  # 공간이 하나도 없으면 크기부터 묻는다
     for space in ask.spaces:
-        if not space.product_ids or "product" in ask.unknown:
-            gaps.add("product")
         if not space.width_mm or "width" in ask.unknown:
             gaps.add("width")
         gaps.update(_rule_gaps(space, rules))
     return gaps
+
+
+def _with_default_products(ask: QuoteAsk, catalog: Catalog) -> tuple[QuoteAsk, bool]:
+    """제품을 안 정한 공간에 기본 제품(:data:`DEFAULT_PRODUCTS` — 문 방식을 알면 그 방식 것만)을 채운다 → (고친 재료, 채웠나)."""
+    lahom, filled = catalog.products_of(), False
+    spaces = []
+    for space in ask.spaces:
+        if not space.product_ids:
+            wanted = [str(pid) for pid in DEFAULT_PRODUCTS.get(space.door, DEFAULT_PRODUCTS["unknown"])]
+            found = {str(p.get("id")): p.get("id") for p in lahom}
+            space = dataclasses.replace(space, product_ids=tuple(found[pid] for pid in wanted if pid in found))
+            filled = filled or bool(space.product_ids)
+        spaces.append(space)
+    return dataclasses.replace(ask, spaces=tuple(spaces)), filled
 
 
 def _option_rows(space: QuoteSpace, catalog: Catalog) -> list[dict[str, Any]]:
@@ -246,6 +261,7 @@ def evaluate(ask: QuoteAsk, catalog: Catalog, rules: Sequence[BuildRule], *, che
     반통 기준(설정 ``cs_quote_rules`` — :func:`.rule_settings.quote_limits`, 처음 값은 코드 상수와 같다)."""
     if ask.brand == BRAND_HAUD:
         return QuoteOutcome(STATUS_HUMAN, code=HUMAN_BRAND)
+    ask, defaulted = _with_default_products(ask, catalog)
     gaps = _gaps(ask, rules)
     if "width" in gaps and ask.size_in_attachment:  # 가로는 손님이 보낸 그림에 있다 — 묻지 않고 직원이 본다(17.4 의 5)
         return QuoteOutcome(STATUS_DRAWING, lines=(DRAWING_LINE,), note=DRAWING_NOTE, code=SIZE_IN_DRAWING)
@@ -254,6 +270,8 @@ def evaluate(ask: QuoteAsk, catalog: Catalog, rules: Sequence[BuildRule], *, che
         line = (f"견적 계산 전 — 모르는 칸: {ASK_ORDER[missing]}. 손님께 이 한 가지만 묻는다(다른 것은 묻지 않는다). "
                 "금액은 쓰지 않는다.")
         return QuoteOutcome(STATUS_ASK, lines=(line,), note=f"[견적 계산] 모르는 칸 — {ASK_ORDER[missing]}", code=missing)
+    if any(not space.product_ids for space in ask.spaces):  # 계산기에 기본 제품이 하나도 없다 — 틀린 금액 대신 사람에게
+        return QuoteOutcome(STATUS_HUMAN, code=HUMAN_FAILED)
     if any(_breaks(space, rules) for space in ask.spaces):
         return QuoteOutcome(STATUS_HUMAN, code=HUMAN_RULE)
     priced = _priced(ask, catalog, limits)
@@ -264,9 +282,9 @@ def evaluate(ask: QuoteAsk, catalog: Catalog, rules: Sequence[BuildRule], *, che
         lines.append(f"합계(공간 {len(ask.spaces)}곳) {total:,}원")
     day = check.day()
     if check.needs_check(now):
-        return QuoteOutcome(STATUS_CHECK, lines=(CHECK_LINE,),
+        return QuoteOutcome(STATUS_CHECK, lines=(CHECK_LINE, *((DEFAULT_CHECK_LINE,) if defaulted else ())),
                             note=f"[견적 계산 · 확인 필요 — 확인 날 {day}] " + " / ".join(lines))
     head = (f"라홈 견적 계산기 값(직원 계산기 화면 계산 + 스토어 최소 길이 · mm 올림 규칙 · 쿠폰 · 운임 빼고 · 실측 전 값, "
             f"계산기 값 확인 날 {day}) — 금액은 이 줄의 값만 쓴다:")
-    return QuoteOutcome(STATUS_OK, lines=(head, *lines), allowed=tuple(lines),
+    return QuoteOutcome(STATUS_OK, lines=(head, *lines, *((DEFAULT_LINE,) if defaulted else ())), allowed=tuple(lines),
                         note=f"[견적 계산 — 확인 날 {day}] " + " / ".join(lines))
