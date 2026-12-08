@@ -7,7 +7,10 @@ stdin으로 `old_sha new_sha [extra-info]` 쌍(줄당 1쌍, git post-rewrite 규
 접기 때문에, 줄 단위로 처리하면 소유한 첫 줄만 보고 승계해 나머지 old(타
 세션·미보유)의 내용이 내 커밋으로 세탁된다 — 그룹 판정이 그 경로를 막는다.
 
-승계하지 않은 그룹은 사유를 harness 런타임 로그에 남긴다. 조용히 무시하면
+승계는 이 저장소의 **모든 작업 폴더 원장**(`git worktree list`)에서 옛 SHA 가 적힌 곳마다 한다 — 직접 만든 폴더에서
+rebase 해도 메인 원장에 새 SHA 가 이어진다(설계서 2026-12-08). `imported`(들여온) 칸도 주인으로 본다.
+
+승계하지 않은 그룹은 사유를 **메인 체크아웃**의 harness 런타임 로그에 남긴다. 조용히 무시하면
 나중에 `sync`/push가 refuse했을 때 원인을 추적할 수 없다(FOMS 훅 규칙).
 
 이 스크립트는 훅에서 `|| exit 0`로 감싸 실행되므로 항상 fail-open이지만,
@@ -21,6 +24,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -37,24 +41,6 @@ def _project_root() -> str:
     )
     top = (proc.stdout or "").strip()
     return top if proc.returncode == 0 and top else os.getcwd()
-
-
-def _owning_session(ledger: dict, old_sha: str) -> str | None:
-    """old_sha를 보유한 세션 id를 찾는다. 없으면 None.
-
-    파라미터:
-        ledger: `session_commit_ledger.load_ledger`가 반환한 원본 dict.
-        old_sha: post-rewrite가 알려준 재작성 전 SHA.
-    반환:
-        세션 id, 또는 어느 세션도 보유하지 않으면 None.
-    """
-    for sid, entry in ledger.get("sessions", {}).items():
-        if not isinstance(entry, dict):
-            continue
-        shas = [str(s) for s in (entry.get("shas") or []) if s]
-        if scl.sha_in_list(old_sha, shas):
-            return sid
-    return None
 
 
 def _group_by_new_sha(lines: list[str]) -> list[tuple[str, list[str]]]:
@@ -85,40 +71,62 @@ def _log_failure(project_root: str, msg: str) -> None:
         pass
 
 
-def process_rewrite(project_root: str, lines: list[str]) -> int:
-    """post-rewrite stdin 라인들을 처리해 ledger를 승계한다.
+def _carry_in_ledger(root: str, new_sha: str, olds: list[str]) -> str:
+    """원장 한 벌(root)에 new_sha 를 이어 적는다. 결과는 `done` · `none`(이 원장에 주인 없음) · `mixed`(소유가 갈림).
 
-    new_sha 그룹의 old_sha가 **전부 같은 한 세션 소유**일 때만 승계한다.
-    하나라도 미보유이거나 소유 세션이 갈리면 승계하지 않고 사유를 로그에 남긴다
-    (squash 승계 세탁 차단).
+    그룹의 old 가 이 원장에서 **전부 같은 한 세션 것**일 때만 적는다. 옛 SHA 가 전부 `shas` 면 `shas` 에, 하나라도
+    `imported`(들여온 것)면 `imported` 에 적는다 — 남의 내용이 섞인 커밋이 "만든 커밋"으로 올라서지 않게.
+    """
+    ledger = scl.load_ledger(root)
+    owners = [scl.owner_of(ledger, old) for old in olds]
+    found = [owner for owner in owners if owner is not None]
+    if not found:
+        return "none"
+    if len(found) < len(owners) or len({sid for sid, _field in found}) > 1:
+        return "mixed"
+    sid = found[0][0]
+    if any(field == "imported" for _sid, field in found):
+        scl.append_imported(root, sid, new_sha)
+    else:
+        scl.append_commit(root, sid, new_sha)
+    return "done"
+
+
+def process_rewrite(project_root: str, lines: list[str]) -> int:
+    """post-rewrite stdin 라인들을 처리해 이 저장소의 모든 작업 폴더 원장에 승계한다.
+
+    원장 한 벌마다 new_sha 그룹의 old_sha 가 **전부 같은 한 세션 소유**일 때만 승계한다(squash 승계 세탁 차단).
+    원장이 없는 폴더는 건너뛰고 새로 만들지 않는다. 어느 원장에서도 주인을 못 찾았거나 소유가 갈려 거부한 그룹은
+    **메인 체크아웃** 로그에 rebase 한 폴더 경로와 함께 남긴다(폴더를 지워도 흔적이 남게).
 
     파라미터:
-        project_root: ledger가 위치한 저장소(워크트리) 루트.
+        project_root: rebase 가 일어난 저장소(작업 폴더) 루트.
         lines: `old_sha new_sha [extra-info]` 형식의 줄 목록.
     반환:
-        실제로 승계(append)한 new_sha 수.
+        어느 원장에든 실제로 승계(append)한 new_sha 수.
     """
-    ledger = scl.load_ledger(project_root)
+    roots = scl.worktree_roots(project_root) or [project_root]
+    roots = list(dict.fromkeys([*roots, project_root]))
+    log_root = roots[0]
     handled = 0
     for new_sha, olds in _group_by_new_sha(lines):
-        owners = {_owning_session(ledger, old) for old in olds}
-        if owners == {None}:
-            _log_failure(
-                project_root,
-                f"[skip] {new_sha[:10]} 승계 안 함 — old {len(olds)}개 전부 ledger 미보유"
-                " (타 워크트리/외부 커밋 재작성)",
-            )
+        results = [_carry_in_ledger(root, new_sha, olds) for root in roots]
+        if "done" in results:
+            handled += 1
             continue
-        if len(owners) > 1:
-            preview = ", ".join(sorted(str(o) for o in owners))
+        where = f"[폴더 {project_root}, {datetime.now().isoformat(timespec='seconds')}]"
+        if "mixed" in results:
             _log_failure(
-                project_root,
+                log_root,
                 f"[refuse] {new_sha[:10]} 승계 거부 — old {len(olds)}개의 소유가 단일하지 않음"
-                f" (squash 세탁 차단, 소유: {preview})",
+                f" (squash 세탁 차단) {where}",
             )
-            continue
-        scl.append_commit(project_root, owners.pop(), new_sha)
-        handled += 1
+        else:
+            _log_failure(
+                log_root,
+                f"[skip] {new_sha[:10]} 승계 안 함 — old {len(olds)}개 전부 어느 작업 폴더 ledger 에도 없음"
+                f" (타 저장소/외부 커밋 재작성) {where}",
+            )
     return handled
 
 

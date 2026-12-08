@@ -254,7 +254,7 @@ def promote_own_commits(
                 "옛 승격 도구입니다(이 폴더가 origin/deploy 보다 뒤처졌거나 도구 파일이 바뀜): "
                 + ", ".join(stale)
                 + "\n최신 기준 작업 폴더에서 다시 실행하세요: "
-                "git worktree add c:/tmp/foms-promote origin/deploy\n"
+                "python tools/harness/session_worktree.py create --name promote\n"
                 "도구 자체를 고치는 중일 때만 --allow-stale-tool 로 우회.",
                 file=sys.stderr,
             )

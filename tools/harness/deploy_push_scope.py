@@ -7,6 +7,9 @@
 세션 worktree(basename `foms-s-*`)는 예외로 **전 세션 union** 을 기준으로
 판정한다. worktree-로컬 ledger 에는 이 창에서 만든 커밋만 쌓이므로
 세션 키가 여러 개 쌓여도 union 이면 전부 이 창 계보 = own 이다.
+
+"이 세션 몫"은 명령이 도는 폴더의 원장과 메인 체크아웃의 원장에서 **같은 세션 id** 로 적힌 커밋(만든 것 + 들여온 것)이다.
+커밋 훅이 커밋한 폴더와 메인 두 곳에 적기 때문이다(설계서 2026-12-08). 다른 세션 id 로 적힌 커밋은 읽지 않는다.
 """
 from __future__ import annotations
 
@@ -17,16 +20,11 @@ from typing import Literal
 
 from session_commit_ledger import (
     all_known_shas,
+    ledger_roots,
     normalize_session_id,
-    session_shas,
+    session_known_shas,
     sha_in_list,
 )
-
-try:  # 메인 체크아웃이 뒤처져 원장 모듈이 옛 것이면 들여온 커밋 없이 판정한다
-    from session_commit_ledger import session_imported_shas
-except ImportError:  # pragma: no cover
-    def session_imported_shas(project_root: str, session_id: str | None) -> list[str]:
-        return []
 
 #: 확인 창을 띄우기 전에 원격 deploy 를 한 번 받아 오는 제한 시간(초). 넘기면 받아 오지 않은 것으로 치고 묻는다.
 REFRESH_TIMEOUT_SECONDS = 15
@@ -124,25 +122,46 @@ def _refresh_origin_deploy(project_root: str) -> bool:
 def classify_deploy_scope(
     project_root: str,
     session_id: str | None,
+    extra_ledger_roots: tuple[str, ...] = (),
 ) -> ScopeResult:
-    """현재 세션 기준 deploy push 범위를 분류한다. 물어야 하는 결과면 원격 deploy 를 한 번 받아 와 다시 센다."""
-    result = _classify_once(project_root, session_id)
+    """현재 세션 기준 deploy push 범위를 분류한다. 물어야 하는 결과면 원격 deploy 를 한 번 받아 와 다시 센다.
+
+    extra_ledger_roots: 이 세션 몫을 더 찾아볼 원장 폴더(훅이 도는 메인 체크아웃 등). 메인 체크아웃은 늘 같이 본다.
+    """
+    result = _classify_once(project_root, session_id, extra_ledger_roots)
     if result.kind in ("empty", "own") or not result.shas:
         return result
-    if not _refresh_origin_deploy(project_root):
+    if _refresh_origin_deploy(project_root):
+        result = _classify_once(project_root, session_id, extra_ledger_roots)
+    if result.kind != "foreign" or not result.foreign_shas:
         return result
-    return _classify_once(project_root, session_id)
+    # 그래도 남의 커밋으로 남았으면 내용 · 글쓴 시각으로 한 번 더 본다(설계서 F3). 통과할 푸시는 여기까지 오지 않는다.
+    from push_scope_content_match import content_match_all
+
+    if content_match_all(project_root, session_id, extra_ledger_roots, result.shas, result.foreign_shas):
+        return ScopeResult("own", result.shas, (), "")
+    return result
+
+
+def _session_known(project_root: str, session_id: str | None, extra_roots: tuple[str, ...]) -> list[str]:
+    """이 세션 몫(만든 것 + 들여온 것) — 명령이 도는 폴더와 메인 체크아웃 원장에서 같은 세션 id 로 적힌 것."""
+    known: list[str] = []
+    for root in ledger_roots(project_root, extra_roots):
+        known.extend(session_known_shas(root, session_id))
+    return known
 
 
 def _classify_once(
     project_root: str,
     session_id: str | None,
+    extra_ledger_roots: tuple[str, ...] = (),
 ) -> ScopeResult:
     """현재 세션 기준 deploy push 범위를 분류한다(받아 오지 않고 로컬 기억으로).
 
     파라미터:
         project_root: 저장소 루트.
         session_id: 현재 에이전트 세션 id (없으면 unknown 취급).
+        extra_ledger_roots: 이 세션 몫을 더 찾아볼 원장 폴더.
     반환:
         ScopeResult (empty/own/foreign/unknown).
     """
@@ -159,6 +178,10 @@ def _classify_once(
         union = all_known_shas(project_root)
         if union:
             foreign = tuple(s for s in shas if not sha_in_list(s, union))
+            sid_wt = normalize_session_id(session_id)
+            if foreign and sid_wt != "unknown":  # 이 세션이 들여온 자기 커밋은 둘째로 한 번 더 본다
+                mine = _session_known(project_root, sid_wt, extra_ledger_roots)
+                foreign = tuple(s for s in foreign if not sha_in_list(s, mine))
             if not foreign:
                 return ScopeResult("own", shas, (), "")
             preview = ", ".join(s[:8] for s in foreign[:5])
@@ -183,7 +206,7 @@ def _classify_once(
             f"deploy 푸시 세션 불명({len(shas)}커밋: {preview})",
         )
 
-    known = session_shas(project_root, sid) + session_imported_shas(project_root, sid)
+    known = _session_known(project_root, sid, extra_ledger_roots)
     if not known:
         preview = ", ".join(s[:8] for s in shas[:5])
         return ScopeResult(

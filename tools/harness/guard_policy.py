@@ -327,7 +327,8 @@ def _classify_deploy_push_scope(
             sys.path.insert(0, harness_dir)
         from deploy_push_scope import classify_deploy_scope  # type: ignore[import-not-found]
 
-        result = classify_deploy_scope(project_root, session_id)
+        extra = (_ctx_project_root,) if _ctx_project_root else ()  # 커밋 훅이 메인 원장에도 적는다 — 읽는 쪽도 같이
+        result = classify_deploy_scope(project_root, session_id, extra)
     except Exception as exc:  # noqa: BLE001 - 판정 실패는 ask 격상
         return "ask", f"deploy 푸시 범위 판정 실패({type(exc).__name__})"
     if result.kind in ("empty", "own"):
@@ -553,6 +554,16 @@ def _classify_git_add(tokens: list[str], add_idx: int) -> tuple[str, str]:
     return "allow", ""
 
 
+def _classify_git_worktree(tokens: list[str], idx: int) -> tuple[str, str]:
+    """`git worktree add` 직접 호출은 막고 도구로 안내(설계서 2026-12-08 F4, 판정은 worktree_add_policy)."""
+    harness_dir = os.path.dirname(os.path.abspath(__file__))
+    if harness_dir not in sys.path:
+        sys.path.insert(0, harness_dir)
+    from worktree_add_policy import classify_worktree  # type: ignore[import-not-found]
+
+    return classify_worktree(tokens, idx, repo_root=_push_scope_root(tokens))
+
+
 def _classify_git(tokens: list[str]) -> tuple[str, str]:
     """git 명령 디스패처."""
     idx = _git_subcommand_index(tokens)
@@ -574,6 +585,8 @@ def _classify_git(tokens: list[str]) -> tuple[str, str]:
         return _classify_git_clean(tokens, idx)
     if sub == "checkout":
         return _classify_git_checkout(tokens, idx)
+    if sub == "worktree":
+        return _classify_git_worktree(tokens, idx)
     return "allow", ""
 
 
