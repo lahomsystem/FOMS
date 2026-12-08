@@ -33,11 +33,11 @@
     'drawing.digest': '도면 학습 요약 읽기'
   };
 
-  /** 쉬운 말 — 사전에 없으면 '관리용 이름'(원래 말은 자세히 칸에서 본다). */
+  /** 쉬운 말 — 사전에 없으면 '관리용 이름', 우리 회사 전용 이름(foms:)은 뜻이 없으니 '—'(원래 말은 자세히 칸에서 본다). */
   function plain(name) {
     var key = String(name === null || name === undefined ? '' : name);
     if (PLAIN[key]) return PLAIN[key];
-    return /^\^?foms:/.test(key) ? '우리 회사 전용 이름' : '관리용 이름';
+    return /^\^?foms:/.test(key) ? '—' : '관리용 이름';
   }
 
   /** 닫혀 있는 '자세히(관리용)' 칸 — rows = [[이름, 원래 말]…]. 비면 null. 기본은 닫힘. */
