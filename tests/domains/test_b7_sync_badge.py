@@ -118,3 +118,16 @@ def test_b7_dashboard_renders_sync_badge_and_write_js(
     assert "data-foms-sync-badge" in html
     assert "js/foms/foms-write.js" in html
     assert "css/components/foms-sync-badge.css" in html
+
+
+def test_dashboard_non_numeric_order_arg_does_not_500(
+    client,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """주소의 order 자리에 숫자가 아닌 글이 와도 현황판은 그대로 뜬다(고른 주문 없음으로 본다)."""
+    user = _login_admin(client)
+    monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
+    monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
+
+    resp = client.get("/erp/dashboard?order=desc")
+    assert resp.status_code == 200
