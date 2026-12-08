@@ -238,3 +238,58 @@ def test_phone_link_card_has_no_yes(page):
     got = _run(page(), body, cards=cards, phone=True, search="?tab=inbox")
     assert got["link"] == ["아니요", "모르겠음", "PC에서 보기"] and got["recheck"] == ["모르겠음", "PC에서 보기"]
     assert got["yes"] == 0 and got["posts"] == 0
+
+
+def _confirm_card(n):
+    """등급 B 확인이 필요한 ② 문장 카드 + 질문(yes = 승인)."""
+    card = _text_card(n, _ask(question="이렇게 고칠까요?", yes={"act": "apply", "pick": None, "label": "예"}))
+    card["main"]["confirm"] = {"field": "text", "value": "새 글"}
+    return card
+
+
+@NODE
+def test_phone_ask_card_has_no_confirm_checkbox_and_yes_carries_confirm(page):
+    """폰: 질문 카드는 확인란이 없고 [예] 한 번이 확인 — 보내는 값에 confirm 이 실린다."""
+    body = """
+      const card = api.q('[data-ds-phone-list] [data-card-id="c1"]');
+      const out = { boxes: card.querySelectorAll('[data-ds-confirm]').length, q: api.text(card.querySelector('.fb-ask-q')) };
+      await api.click(card.querySelector('[data-ds-act="apply"]'));
+      out.posts = api.posts.slice();
+      return out;"""
+    got = _run(page(), body, cards=[_confirm_card(1)], phone=True, search="?tab=inbox&bin=content")
+    assert got["boxes"] == 0 and got["q"] == "이렇게 고칠까요?"
+    assert got["posts"] == [{"url": "/api/brain/proposals/10/apply",
+                             "body": {"base_version": 1, "confirm": {"field": "text", "value": "새 글"}}}]
+
+
+@NODE
+def test_pc_ask_card_has_no_confirm_checkbox_and_yes_carries_confirm(page):
+    """PC: 질문 카드도 같다. 질문 없는 카드는 확인란이 그대로 있다."""
+    plain = _card(2, "content", fields=[{"field": "text", "before": "옛 글", "after": "새 글"}])
+    plain["main"]["confirm"] = {"field": "text", "value": "새 글"}
+    body = """
+      const card = api.q('[data-ds-inbox-cards] [data-card-id="c1"]');
+      const out = { boxes: card.querySelectorAll('[data-ds-confirm]').length,
+                    plain: api.qa('[data-ds-inbox-cards] [data-card-id="c2"] [data-ds-confirm]').length };
+      await api.click(card.querySelector('[data-ds-ask-yes]'));
+      out.posts = api.posts.slice();
+      return out;"""
+    got = _run(page("/brain?tab=inbox&bin=content"), body, cards=[_confirm_card(1), plain])
+    assert got["boxes"] == 0 and got["plain"] == 1
+    assert got["posts"] == [{"url": "/api/brain/proposals/10/apply",
+                             "body": {"base_version": 1, "confirm": {"field": "text", "value": "새 글"}}}]
+
+
+@NODE
+def test_phone_ask_card_keeps_what_changes_as_text(page):
+    """폰: 확인란을 뺀 질문 카드도 무엇이 바뀌는지는 글 한 줄로 남는다('…로 바뀝니다.')."""
+    card = _confirm_card(1)
+    card["main"]["confirm"] = {"field": "title", "value": "D8"}
+    card["main"]["fields"].append({"field": "title", "before": "D7", "after": "D8"})  # 바뀐 칸 둘 — 바뀜 한 줄(changeRow)이 안 나오는 카드
+    body = """
+      const card = api.q('[data-ds-phone-list] [data-card-id="c1"]');
+      const line = card.querySelector('.fb-ask-change');
+      return { boxes: card.querySelectorAll('[data-ds-confirm]').length, line: line ? api.text(line) : null };"""
+    got = _run(page(), body, cards=[card], phone=True, search="?tab=inbox&bin=content")
+    assert got["boxes"] == 0
+    assert got["line"] and got["line"].endswith("바뀝니다.") and "D8" in got["line"] and "확인했습니다" not in got["line"]

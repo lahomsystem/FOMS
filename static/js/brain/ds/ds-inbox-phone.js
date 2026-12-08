@@ -108,11 +108,19 @@
     if (ask) box.appendChild(el('p', { cls: 'f-small fb-ask-q', text: ask.question }));
     var change = changeRow(prop, c);
     if (change) box.appendChild(change);
-    if (canApply && prop.confirm) box.appendChild(kit.confirmBox(prop, c));
+    if (canApply && prop.confirm && !ask) box.appendChild(kit.confirmBox(prop, c));  // 질문 카드는 [예] 한 번이 확인
+    if (canApply && prop.confirm && ask && !change) {  // 확인란 대신 무엇이 바뀌는지만 글로('결정 번호'가 'D8'로 바뀝니다.)
+      var what = kit.confirmBox(prop, c).textContent.replace(/\.?\s*확인했습니다$/, '');
+      if (/다$/.test(what)) box.appendChild(el('p', { cls: 'f-small fb-ask-change', text: what + '.' }));
+    }
     var foot = el('div', { cls: 'f-row-nw' });
     var chip = evidenceChip(card);
     if (chip) foot.appendChild(chip);
-    if (canApply) foot.appendChild(kit.button(ask ? '예' : review.actionLabel(c.actions, 'apply'), 'apply', 'f-btn-primary f-push fb-phone-approve', 'tick'));
+    if (canApply) {
+      var yes = kit.button(ask ? '예' : review.actionLabel(c.actions, 'apply'), 'apply', 'f-btn-primary f-push fb-phone-approve', 'tick');
+      if (ask) yes.setAttribute('data-ds-ask-yes', '1');  // 확인란 대신 — ds-inbox-act.js 가 확인한 것으로 보낸다
+      foot.appendChild(yes);
+    }
     if (ask && ask.unsure !== false) foot.appendChild(kit.button('모르겠음', 'ask-unsure', 'f-btn-minimal', 'time'));
     if (foot.firstChild) box.appendChild(foot);
     box.appendChild(moreBox(card, c, canApply));
