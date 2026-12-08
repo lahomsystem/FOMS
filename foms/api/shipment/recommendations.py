@@ -34,8 +34,8 @@ from foms.services.shipment_as_recommendation_cache import (
 from foms.services.orders.as_cycle_service import ASCycleError
 from foms.services.orders.as_log import build_as_timeline_view
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
-from foms.services.shipment.as_recommendation import (
-    ASRecommendationError,
+from foms.services.shipment.as_recommendation import ASRecommendationError
+from foms.services.shipment.as_recommendation_commit import (
     apply_as_recommendation_and_commit,
     cancel_as_recommendation_and_commit,
 )
