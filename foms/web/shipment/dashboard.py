@@ -781,7 +781,7 @@ def erp_shipment_dashboard():
 
     apply_erp_display_fields_to_orders(rows)
 
-    sort_shipment_rows(rows)
+    sort_shipment_rows(rows, target_date=selected_date if use_single_day else None)
 
     # 폰(모바일 셸 · 터치 + 992 미만 창)엔 PC 출고 표면(.erp-shipment-desktop-shell 안 필터 · 날짜 패널 · 변경 배너 ·
     # 협력사 판 · PC 표)을 그리지 않는다 — 셸 CSS(foms-shipment-mobile.css 의 max-width 991.98px)가 그 표면째 숨겨

@@ -131,6 +131,12 @@
           <button type="submit" class="foms-ship-pcbar__filter-go" aria-label="조회"><i class="fas fa-search" aria-hidden="true"></i></button>
         </form>
       </div>
+      {% if selected_date %}
+      <button type="button" class="foms-ship-pcbar__btn" data-ship-map-open data-date="{{ selected_date }}"><i class="fas fa-map-marked-alt" aria-hidden="true"></i><span>지도</span></button>
+      {% endif %}
+      {% if can_edit_shipment and not shipment_freelancer_view and selected_date %}
+      <button type="button" class="foms-ship-pcbar__btn" data-as-seq-fast data-date="{{ selected_date }}" title="AS 를 시공 시간 빠른 순으로"><i class="far fa-clock" aria-hidden="true"></i><span>AS 빠른 순</span></button>
+      {% endif %}
       {% if can_edit_shipment and not shipment_freelancer_view %}
       <button type="button" class="foms-ship-pcbar__btn" data-shipment-as-recommend-open
               title="현재 표시된 출고 건 기준 인근 AS 일정 추천">
@@ -180,6 +186,12 @@
             <i class="fas fa-search"></i>
             <span>조회</span>
           </button>
+          {% if selected_date %}
+          <button type="button" class="erp-pro-btn erp-pro-btn--secondary ms-2" data-ship-map-open data-date="{{ selected_date }}"><i class="fas fa-map-marked-alt"></i><span>지도</span></button>
+          {% endif %}
+          {% if can_edit_shipment and not shipment_freelancer_view and selected_date %}
+          <button type="button" class="erp-pro-btn erp-pro-btn--secondary ms-2" data-as-seq-fast data-date="{{ selected_date }}" title="AS 를 시공 시간 빠른 순으로"><i class="far fa-clock"></i><span>AS 빠른 순</span></button>
+          {% endif %}
           {% if can_edit_shipment and not shipment_freelancer_view %}
           <button type="button" id="shipment-as-recommend-btn" class="erp-pro-btn erp-pro-btn--secondary ms-2" title="현재 표시된 출고 건 기준 인근 AS 일정 추천">
             <i class="fas fa-magic"></i>
@@ -416,7 +428,7 @@
           </div>
           {% endif %}
           <div class="table-responsive shipment-table-wrapper"{% if _pc_rows %} data-ship-people='{{ ((tablet_day_sheet or {}).get('people') or [])|tojson }}' data-ship-can-assign="{{ 'true' if _pc_assign else 'false' }}"{% endif %}>
-            <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/dashboard-table-extras.css') }}?v=20261202a">
+            <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/dashboard-table-extras.css') }}?v=20261208a">
             <table class="table table-sm table-hover align-middle shipment-table erp-mobile-card-table" id="shipment-dashboard-table"{% if _pc_rows %} data-ship-card="1"{% endif %}>
               <colgroup>
                 <col data-col-key="detail">
@@ -595,7 +607,7 @@
                 <tr id="shipment-row-{{ r.id }}" data-order-id="{{ r.id }}" class="shipment-row{% if _sep_row %} shipment-row--sep{% endif %}" data-load-places="{{ (r.load_places or [])|join(',') }}" data-load-n="{{ (r.load_refs or [])|length }}"
                   {% if _pc %}data-card="{{ 'first ' if _pc.first }}{{ 'last ' if _pc.last }}{{ 'miss' if _pc.miss }}{{ 'sep' if _sep_row }}"{% endif %}
                   data-foms-sheet-url="{{ url_for('erp_shipment_page.erp_shipment_tablet_sheet', order_id=r.id) }}"
-                  data-as="{{ _as_int }}"
+                  data-as="{{ _as_int }}" data-as-grp="{{ _gcomposite }}" data-ship-time="{{ construction_time }}"
                   data-team-color-index="{{ ns.worker_index }}"
                   data-manager="{{ (r.manager_name or '')|e }}"{% if _ready_col and r.ship_ready %} data-ready="{{ r.ship_ready.key }}"{% endif %}{% if _il_multi %} data-item-lines="{{ _il.lines|length }}"{% endif %}>
                   <td data-col-key="detail" data-label="상세">
@@ -643,16 +655,13 @@
                   </td>
                   <td class="cell-wrap shipment-product-cell" data-label="제품">
                     {% if _row_as %}
-                    <div class="small bg-light-danger p-2 rounded border border-danger-subtle cell-wrap">
-                      {# 자재(as_log material)가 있으면 자재만 표시(접수/이전 기록 숨김 — 출고팀은 최신 자재가 정보원). 없으면 기존 AS 내용 폴백. #}
-                      {% if r.as_content_text or not r.as_material_text %}
-                      <div style="white-space: pre-wrap;">{{ r.as_content_text if r.as_content_text else 'AS 내용 없음' }}</div>
-                      {% endif %}
-                      {% if r.as_material_text %}
-                      <div><span class="badge bg-secondary">자재</span></div>
-                      <div class="shipment-as-material-line">{{ r.as_material_text }}</div>
-                      {% endif %}
-                    </div>
+                    {#- AS 내용 칸(2026-12-08) — 출고팀이 적은 글만. 비면 [입력], 누르면 창(직접 쓰기 · 이번 AS 기록 고르기 — shipment-as-note.js). -#}
+                    {% if _pc_assign %}
+                    <button type="button" class="ship-as-note{% if r.as_note_text %} has-text{% endif %}" data-as-note-open data-order-id="{{ r.id }}"
+                      data-customer="{{ customer or '' }}" data-as-note-text="{{ r.as_note_text or '' }}" data-as-note-choices='{{ (r.as_note_choices or [])|tojson }}'>{{ r.as_note_text or '입력' }}</button>
+                    {% elif r.as_note_text %}
+                    <div class="ship-as-note-text">{{ r.as_note_text }}</div>
+                    {% endif %}
                     {% else %}
                     <div class="d-flex flex-column gap-1 shipment-product-list">
                       {% set is_erp_order = r.is_erp_order %}
@@ -671,6 +680,9 @@
                   <td class="cell-wrap" data-col-key="spec" data-label="규격(W/300)">
                     {% if _row_as %}
                     <span class="badge bg-danger mb-1">AS</span>
+                    {% if _pc_assign and selected_date %}
+                    <span class="ship-as-seq" aria-label="AS 순서"><button type="button" class="ship-as-seq__btn" data-as-seq-move="-1" aria-label="위로">▲</button><button type="button" class="ship-as-seq__btn" data-as-seq-move="1" aria-label="아래로">▼</button></span>
+                    {% endif %}
                     {% else %}
                     <div class="d-flex flex-column gap-1 shipment-spec-list">
                       {% if is_erp_order and erp_items %}
@@ -888,6 +900,8 @@
      순서 의존은 없지만, 프래그먼트 경로에서도 함께 실려야 지도 버튼이 죽지 않는다. #}
   <script src="{{ url_for('static', filename='js/common/foms-schedule-map.js') }}?v=20260730g" defer></script>
   <script src="{{ url_for('static', filename='js/shipment/shipment-dashboard.js') }}?v=20261202b" defer></script>
+  {# 출고 지도 단추 · AS 내용 창 · AS 순서(2026-12-08) — 문서 위임 + 싱글턴이라 스왑 재실행이 무해하다. #}
+  <script data-foms-run-once src="{{ url_for('static', filename='js/shipment/shipment-as-note.js') }}?v=20261208a" defer></script>
   {# 시공일 변경 [확인](ack) 클라이언트 — 여기(dashboard_main)에 두는 이유: 인접
      dashboard_scripts.html 은 entry 1개만 두는 자리라 거기 얹으면 perf_scan 의
      fragment-multi-script 가 deploy veto 를 낸다. 이 블록은 같은

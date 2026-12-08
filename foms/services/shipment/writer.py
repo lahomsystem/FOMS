@@ -32,6 +32,7 @@ from __future__ import annotations
 import copy
 from typing import Any, Dict, List, Optional
 
+from foms.services.orders.as_cycle_service import current_cycle
 from foms.services.shipment.item_load import ITEM_LOAD_KEY
 from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, apply_order_workers, set_item_workers
 
@@ -52,7 +53,14 @@ CONSTRUCTION_WORKERS_MAX = 10
 #: ``item_load``(제품별 상차지)는 요청 열쇠로 허용만 한다 — 검사 · 반영 · 도장은 ``item_load.apply_item_load`` 가 한다(저장 API 가 부른다).
 ALLOWED_SETTINGS_KEYS: tuple[str, ...] = (
     "site_extra", "construction_time", "construction_workers", ITEM_WORKERS_KEY, ITEM_LOAD_KEY,
+    "as_note", "as_seq",
 )
+
+#: 출고 표 AS 내용 칸(사장님 2026-12-08) — 출고팀이 직접 적거나 AS 탭 기록에서 골라 넣는 글. 처음엔 빈칸.
+#: ``shipment.as_note = {"text", "cycle_id"}`` — 그 AS 건(cycle)에서만 보인다(새 AS 건이면 다시 빈칸).
+AS_NOTE_MAX = 2000
+#: 출고 표 AS 들르는 순서 — ``shipment.as_seq = {"date": "YYYY-MM-DD", "n": 정수}``. 그날 표에서만 쓴다.
+AS_SEQ_MAX = 999
 
 #: 이 command 가 쓰지 않는 auth assignment 담당자 키(direct write 금지 대상).
 #: payload 에 있어도 저장하지 않는다(auth via ASSIGNMENT command).
@@ -201,7 +209,36 @@ def apply_shipment_settings(structured_data: Any, payload: Any,
         shipment[key] = value
     if isinstance(payload, dict) and ITEM_WORKERS_KEY in payload:
         set_item_workers(sd, normalize_item_workers_payload(payload.get(ITEM_WORKERS_KEY)), sep_map)
+    if isinstance(payload, dict) and "as_note" in payload:
+        text = str(payload.get("as_note") or "").replace("\r\n", "\n").strip()[:AS_NOTE_MAX]
+        if text:
+            cycle = current_cycle(sd) or {}
+            shipment["as_note"] = {"text": text, "cycle_id": cycle.get("cycle_id")}
+        else:
+            shipment.pop("as_note", None)
+    if isinstance(payload, dict) and "as_seq" in payload:
+        seq = _normalize_as_seq(payload.get("as_seq"))
+        if seq:
+            shipment["as_seq"] = seq
+        else:
+            shipment.pop("as_seq", None)
     return sd
+
+
+def _normalize_as_seq(raw: Any) -> Optional[Dict[str, Any]]:
+    """``{"date": "YYYY-MM-DD", "n": 1..AS_SEQ_MAX}`` 만 받는다. 모양이 틀리면 None(= 지움)."""
+    if not isinstance(raw, dict):
+        return None
+    day = str(raw.get("date") or "").strip()
+    try:
+        n = int(raw.get("n"))
+    except (TypeError, ValueError):
+        return None
+    if len(day) != 10 or day[4] != "-" or day[7] != "-" or not day.replace("-", "").isdigit():
+        return None
+    if not 1 <= n <= AS_SEQ_MAX:
+        return None
+    return {"date": day, "n": n}
 
 
 __all__ = [

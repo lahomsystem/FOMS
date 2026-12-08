@@ -95,6 +95,8 @@
                 if (q) params.set('q', q);
                 if (dashboard) params.set('dashboard', dashboard);
                 if (mine) params.set('mine', mine);
+                // 출고 지도: 출고 표 번호(o)는 표에서 연 그 날짜일 때만 싣는다(아래 loadMapKakao 와 같은 순서).
+                if (dashboard === 'shipment' && qs.get('o')) params.set('o', qs.get('o'));
 
                 var url = '/api/map_data?' + params;
                 var promise = fetch(url).then(function (r) { return r.json(); });
@@ -1622,6 +1624,12 @@
         const initialMine = urlParams.get('mine') || '';
         // AS 미완료 지도(dashboard=as): 날짜 무관 전체 표시 + 버킷 필터
         const isAsMap = dashboardParam === 'as';
+        // 출고 지도(dashboard=shipment, 2026-12-08): 출고 표 번호(o)를 그 날짜에만 실어 같은 번호 · AS 빨간 핀으로 찍는다.
+        const isShipMap = dashboardParam === 'shipment';
+        const shipMarks = isShipMap ? (urlParams.get('o') || '') : '';
+        function applyShipMarks(params, dateFilter) {
+            if (isShipMap && shipMarks && dateFilter === initialDate) params.set('o', shipMarks);
+        }
         const initialBucket = isAsMap ? (urlParams.get('bucket') || '') : '';
         // as 모드 팝업 [주문 상세 보기] → AS 대시보드 focus_order (새 탭, 지도 유지)
         const asDetailHandler = isAsMap ? function (orderId) {
@@ -1654,7 +1662,7 @@
         document.getElementById('status-filter').value = initialStatus;
         const statusFilterGroup = document.getElementById('status-filter-group');
         if (statusFilterGroup) {
-            statusFilterGroup.style.display = (dashboardParam === 'measurement' || isAsMap) ? 'none' : '';
+            statusFilterGroup.style.display = (dashboardParam === 'measurement' || isAsMap || isShipMap) ? 'none' : '';
         }
         // as 모드: 날짜 필터 숨김(미완료 전체가 대상) + 버킷 필터 표시
         const dateFilterGroup = document.getElementById('date-filter-group');
@@ -1907,6 +1915,7 @@
                 if (searchQuery) pollParams.set('q', searchQuery);
                 if (dashboardParam) pollParams.set('dashboard', dashboardParam);
                 if (initialMine) pollParams.set('mine', initialMine);
+                applyShipMarks(pollParams, dateFilter);
                 const pendingBefore = new Set(
                     currentOrders
                         .filter(function (o) { return o.conversion_status === 'pending'; })
@@ -2035,6 +2044,7 @@
             if (searchQuery) params.set('q', searchQuery);
             if (dashboardParam) params.set('dashboard', dashboardParam);
             if (initialMine) params.set('mine', initialMine);
+            applyShipMarks(params, dateFilter);
 
             // head 조기 부팅이 **같은 URL**로 이미 쏜 요청이 있으면 그것을 소비(1회 한정).
             // 다르면(필터 변경 등) 평소대로 새로 요청 — 조기 응답이 필터를 앞지를 수 없다.
@@ -2165,6 +2175,13 @@
                 `;
                 return;
             }
+            if (isShipMap) {
+                headerTitle.innerHTML = `
+                <i class="fas fa-map-marked-alt"></i>
+                ${escapeHtml(date)} 출고 위치 지도${managerText}${searchText}
+            `;
+                return;
+            }
             headerTitle.innerHTML = `
                 <i class="fas fa-map-marked-alt"></i>
                 ${date} - ${statusName} 주문 지도${managerText}${searchText}
@@ -2281,7 +2298,7 @@
                                 <span class="order-info-value">${escapeHtml(order.phone || '-')}</span>
                             </div>
                             <div class="order-info-row">
-                                <span class="order-info-label">실측 시간:</span>
+                                <span class="order-info-label">${isShipMap ? '시공 시간:' : '실측 시간:'}</span>
                                 <span class="order-info-value fw-bold text-primary">${escapeHtml(order.measurement_time || '-')}</span>
                             </div>
                             <div class="order-info-row">
@@ -2527,7 +2544,9 @@
             const urlParams = new URLSearchParams(window.location.search);
             const date = urlParams.get('date');
 
-            if (date) {
+            if (date && isShipMap) {
+                window.location.href = `/erp/shipment?date=${encodeURIComponent(date)}`;
+            } else if (date) {
                 // 실측 대시보드로 이동
                 window.location.href = `/erp/measurement?date=${date}`;
             } else {

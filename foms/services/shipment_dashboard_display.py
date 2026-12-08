@@ -38,6 +38,7 @@ from foms.services.erp_mobile_order_display import (
 )
 from foms.services.orders.drawing_confirm_partial import item_ref
 from foms.services.shipment.load_line import load_split_by_item
+from foms.services.shipment.as_note import as_note_choices, as_note_text
 from foms.services.orders.drawing_factory_items import factory_by_item
 from foms.services.shipment.day_load import day_places_refs
 from foms.services.shipment.separate_install import as_row_view, judge_order, judge_order_span
@@ -153,7 +154,12 @@ def enrich_shipment_rows(rows: list[Any]) -> None:
         # 줄에 그날 품목(shipment_visible_items)이 붙어 있으면 그 품목만 센다 — 시공일이 나뉜 주문에서 다른 날 제품을 건드리지 않게.
         r.load_places, r.load_refs = day_places_refs(r)
 
+        r.as_note_text = ""
+        r.as_note_choices = []
         if is_as_order(r):
+            # 출고 화면 AS 내용 칸(2026-12-08) — 출고팀이 적은 글만 보인다(비면 [입력]). 고르기 목록 = 이번 AS 기록.
+            r.as_note_text = as_note_text(sd)
+            r.as_note_choices = as_note_choices(sd)
             r.as_content_text = shipment_as_content_text(sd)
             r.as_material_text = as_content_html_to_text(
                 latest_client_log_text(sd, log_type="material"), already_sanitized=True
@@ -243,8 +249,25 @@ def shipment_load_text(sd: Any, order: Any = None) -> str | None:
     return split["text"] if split else None
 
 
-def sort_shipment_rows(rows: list[Any]) -> None:
-    """목록 rows를 AS 줄 여부→시공자→담당자→id 순으로 in-place 정렬한다(AS 줄 = 줄에 붙은 그날 줄 종류)."""
+def _as_seq_for_sort(order: Any, target_date: str | None) -> int:
+    """AS 줄 순서(출고 화면에서 정한 ``shipment.as_seq``) — 그 날짜에 정한 값만, 없으면 맨 뒤(999+1)."""
+    if not target_date or not row_is_as(order):
+        return 1000
+    sd = order.structured_data if isinstance(getattr(order, "structured_data", None), dict) else {}
+    seq = (sd.get("shipment") or {}).get("as_seq") if isinstance(sd.get("shipment"), dict) else None
+    if isinstance(seq, dict) and seq.get("date") == target_date:
+        try:
+            return int(seq.get("n"))
+        except (TypeError, ValueError):
+            return 1000
+    return 1000
+
+
+def sort_shipment_rows(rows: list[Any], target_date: str | None = None) -> None:
+    """목록 rows를 AS 줄 여부→시공자→(AS 순서)→담당자→id 순으로 in-place 정렬한다(AS 줄 = 줄에 붙은 그날 줄 종류).
+
+    ``target_date`` 를 주면 AS 줄은 같은 시공자 묶음 안에서 그날 정한 AS 순서(``shipment.as_seq``)를 먼저 따른다.
+    """
     def get_manager_name_for_sort(order):
         if order.is_erp_order and order.structured_data:
             sd = order.structured_data
@@ -268,6 +291,7 @@ def sort_shipment_rows(rows: list[Any]) -> None:
     rows.sort(key=lambda o: (
         1 if row_is_as(o) else 0,
         get_construction_worker_key_for_sort(o) or 'ZZZ',
+        _as_seq_for_sort(o, target_date),
         get_manager_name_for_sort(o) or 'ZZZ',
         o.id
     ))
