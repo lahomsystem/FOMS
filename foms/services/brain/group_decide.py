@@ -6,7 +6,8 @@
 - 틀림 표시가 없는 줄 → 기존 승인 길(:func:`.decide.apply_decision`) — 권한 · 보기 범위 · 기준 판 · 반영 동작을 줄마다 다시 본다.
 - 틀림 표시가 있는 줄 → 기존 거절 길(:func:`.decide.reject_decision`), 까닭 칩 ``other`` · 한 줄 :data:`WRONG_NOTE`.
 - 묶음 보는 시간은 줄 수로 나눠(``ms_share``) 줄마다 감사 줄에 남긴다 — 한꺼번에 승인과 같은 방식. 감사 줄의 ``group`` 칸에 묶음 번호를
-  남겨 어느 묶음에서 나온 결정인지 찾는다(**승인을 되돌리는 길은 아직 없다** — 거절만 :func:`.decide.reopen_decision` 으로 되돌린다).
+  남겨 어느 묶음에서 나온 결정인지 찾는다. 되돌리기: 승인한 줄은 :func:`.group_undo.undo_group` 이 그 묶음 번호로 찾아 하루 안에 되돌리고, 거절한 줄은
+  :func:`.decide.reopen_decision` 으로 줄마다 되돌린다.
 
 커밋은 호출자 몫이다.
 """

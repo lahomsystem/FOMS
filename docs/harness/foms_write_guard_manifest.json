@@ -1210,6 +1210,10 @@
       "mode": "guard",
       "rule": "/api/brain/proposals/group"
     },
+    "brain_review_api.brain_group_undo": {
+      "mode": "guard",
+      "rule": "/api/brain/proposals/group/undo"
+    },
     "brain_review_api.brain_bulk_apply": {
       "mode": "guard",
       "rule": "/api/brain/proposals/bulk-apply"

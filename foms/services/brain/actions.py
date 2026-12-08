@@ -154,6 +154,12 @@ ACTIONS: dict[str, ActionType] = {a.name: a for a in (
                 Param("seen_ms", "ms", "묶음을 보는 데 걸린 밀리초", required=False)),
                (*_DECIDE, "보낸 카드가 서버가 다시 센 묶음 한 개 안에 있음"),
                ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_GROUP"), "처리했습니다.", ui=False),
+    # 묶음 승인 되돌리기 — 묶음 결정으로 넣은 연결을 도로 빼고 그 제안을 다시 연다(:mod:`.group_undo`). 결과 알림줄 단추만 쓴다(ui=False).
+    ActionType("group_undo", "묶음 승인 되돌리기", "묶음으로 한꺼번에 승인한 줄의 연결을 도로 빼고 그 제안을 승인 대기로 다시 올립니다. 거절한 줄은 "
+               "그대로 두고, 한 줄이 막혀도 나머지는 되돌립니다.", "decide", "brain_review_api.brain_group_undo",
+               (Param("group", "text", "묶음 번호"),),
+               ("묶음을 승인한 사람이나 사장님(ADMIN)", _SEE, "승인한 지 하루 안", "그 뒤에 연결이 또 바뀌지 않음"),
+               ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET"), "되돌렸습니다. 승인 대기에서 다시 처리해 주세요.", ui=False),
     ActionType("reopen", "방금 처리한 항목 되돌리기",
                "방금 내가 거절한 제안을 다시 엽니다. 질문 답으로 반영한 지식 수정은 이전 내용으로 되돌리고, 연결 대상을 고르며 추가한 "
                "연결은 해제합니다.", "decide", "brain_review_api.brain_reopen",
