@@ -26,28 +26,22 @@ from foms.services.shipment_as_recommendation_cache import (
     build_target_cache_key,
     get_cached_target,
     get_or_compute_candidate_pool,
-    invalidate_shipment_as_recommendation_cache,
     make_route_provider,
     release_target_lock,
     set_cached_target,
     try_acquire_target_lock,
-)
-from foms.services.common.dashboard_cache import (
-    DASHBOARD_FAMILY_ORDERS,
-    DASHBOARD_FAMILY_SHIPMENT,
-    invalidate_dashboard_families,
 )
 from foms.services.orders.as_cycle_service import ASCycleError
 from foms.services.orders.as_log import build_as_timeline_view
 from foms.services.orders.order_mutation_policy import POLICY_REGISTRY, evaluate_policy
 from foms.services.shipment.as_recommendation import (
     ASRecommendationError,
-    apply_as_recommendation,
-    cancel_as_recommendation,
+    apply_as_recommendation_and_commit,
+    cancel_as_recommendation_and_commit,
 )
 from foms.services.shipment.separate_install import judge_order, separate_map
 from foms.web.auth import get_user_by_id, login_required, role_required
-from models import InstallationWorker, Order, SecurityLog
+from models import InstallationWorker, Order
 
 logger = logging.getLogger(__name__)
 
@@ -56,24 +50,6 @@ AS_STATUSES = ("AS", "AS_RECEIVED")
 SHIPMENT_AS_ROW_STATUSES = ("AS", "AS_RECEIVED", "AS_COMPLETED")
 
 RULE_VERSION = "shipment_asrec_target_v3:duration30:limit2:route10:unscheduled-only:map-coords"
-
-
-def _invalidate_asrec_after_commit(reason: str) -> None:
-    """Best-effort AS recommendation cache bust after DB writes."""
-    try:
-        invalidate_shipment_as_recommendation_cache(reason=reason)
-    except Exception:
-        logger.warning("[AS-REC] shipment recommendation cache invalidate failed", exc_info=True)
-
-
-def _invalidate_dashboard_after_commit() -> None:
-    # 도메인-스코프: AS 추천 적용/취소는 schedule.as_visit.shipment_recommendation만
-    # 기록하고 workflow.stage는 바꾸지 않는다 → 출고 대시보드(추천 행)와 주문 목록만
-    # 무효화한다.
-    try:
-        invalidate_dashboard_families(DASHBOARD_FAMILY_SHIPMENT, DASHBOARD_FAMILY_ORDERS)
-    except Exception:
-        logger.warning("[AS-REC] dashboard slice cache invalidate failed", exc_info=True)
 
 
 def _build_targets_for_order_ids(db, order_ids: list[int]) -> list[dict[str, Any]]:
@@ -722,40 +698,20 @@ def api_shipment_as_recommendations_apply():
 
     db = get_db()
     try:
-        result = apply_as_recommendation(
+        # AS 탭 [가까운 일정 찾기] 매칭도 같은 함수를 부른다(적용 · 감사 로그 · 커밋 · 캐시 무효화 한 벌).
+        result = apply_as_recommendation_and_commit(
             db, shipment_order_id=shipment_order_id, as_order_id=as_order_id,
             actor_user_id=session.get("user_id"), cycle_id=(data.get("cycle_id") or None),
             shipment_version=_opt_int(data.get("shipment_version")),
             as_version=_opt_int(data.get("as_version")), force=bool(data.get("force")),
             source_screen="erp_shipment_dashboard",
         )
-        # D35-b: AS 이름이 바뀌면 서비스가 같은 mutation 안에서 AS 주문 변경 원장 행을 싣는다.
-        # 감사 헤더 ``detail['change_set']`` 이 그 행과 잇는 열쇠다(이름판 저장
-        # ``settings.py`` 와 같은 규약 — 행이 0이어도 열쇠는 늘 넣는다). 응답 모양은 그대로.
-        change_set = result.pop("change_set", None)
-        change_count = result.pop("change_count", 0)
-        db.add(SecurityLog(
-            user_id=session.get("user_id"),
-            message=(
-                f"출고 대시보드 AS 추천 적용: 출고 #{shipment_order_id} → "
-                f"AS #{as_order_id} ({result['applied_date']})"
-            ),
-            detail={
-                "change_set": change_set, "change_count": change_count,
-                "shipment_order_id": shipment_order_id, "as_order_id": as_order_id,
-            },
-        ))
-        db.commit()
     except (ASRecommendationError, ASCycleError) as err:
-        db.rollback()
         return jsonify({"success": False, "message": str(err)}), getattr(err, "status_code", 409)
     except Exception as exc:
-        db.rollback()
         logger.exception("[AS-REC] apply 실패: %s", exc)
         return jsonify({"success": False, "message": str(exc)}), 500
 
-    _invalidate_dashboard_after_commit()
-    _invalidate_asrec_after_commit("shipment_as_recommendations_apply")
     return jsonify({"success": True, "message": "AS 일정이 출고 일정에 추가되었습니다.", **result})
 
 
@@ -785,32 +741,17 @@ def api_shipment_as_recommendations_cancel():
 
     db = get_db()
     try:
-        result = cancel_as_recommendation(
+        result = cancel_as_recommendation_and_commit(
             db, shipment_order_id=shipment_order_id, as_order_id=as_order_id,
             actor_user_id=session.get("user_id"), cycle_id=(data.get("cycle_id") or None),
             recommendation_transition_id=_opt_int(data.get("recommendation_transition_id")),
             shipment_version=_opt_int(data.get("shipment_version")),
             as_version=_opt_int(data.get("as_version")),
         )
-        change_set = result.pop("change_set", None)
-        change_count = result.pop("change_count", 0)
-        db.add(SecurityLog(
-            user_id=session.get("user_id"),
-            message=f"출고 대시보드 AS 추천 취소: 출고 #{shipment_order_id} → AS #{as_order_id}",
-            detail={
-                "change_set": change_set, "change_count": change_count,
-                "shipment_order_id": shipment_order_id, "as_order_id": as_order_id,
-            },
-        ))
-        db.commit()
     except (ASRecommendationError, ASCycleError) as err:
-        db.rollback()
         return jsonify({"success": False, "message": str(err)}), getattr(err, "status_code", 409)
     except Exception as exc:
-        db.rollback()
         logger.exception("[AS-REC] cancel 실패: %s", exc)
         return jsonify({"success": False, "message": str(exc)}), 500
 
-    _invalidate_dashboard_after_commit()
-    _invalidate_asrec_after_commit("shipment_as_recommendations_cancel")
     return jsonify({"success": True, "message": "AS 일정이 출고 일정에서 삭제되었습니다.", **result})

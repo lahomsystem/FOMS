@@ -31,12 +31,15 @@ from __future__ import annotations
 import copy
 import datetime
 import hashlib
+import logging
 import uuid
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.services import shipment_as_recommendation_cache as _asrec
+from foms.services.common import dashboard_cache as _dc
 from foms.services.crew.assignments import active_worker_ids, replace_workers
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.order_date_sync import _normalize_date_str
@@ -46,12 +49,15 @@ from foms.services.orders.as_cycle_service import (
     schedule_as_cycle,
     unschedule_as_cycle,
 )
+from foms.services.orders.as_log import append_system_log
 from foms.services.orders.as_schedule_link import SOURCE_SHIPMENT, clear_link, read_link, write_link
 from foms.services.orders.order_field_change_writer import record_field_changes
 from foms.services.orders.revision import execute_order_mutation
 from foms.services.orders.structured_diff import diff_structured
 from foms.services.shipment.writer import apply_shipment_settings, build_shipment_settings_patch
-from models import InstallationWorker, Order, OrderEvent
+from models import InstallationWorker, Order, OrderEvent, SecurityLog
+
+logger = logging.getLogger(__name__)
 
 _AS_ROW_STATUSES = ("AS", "AS_RECEIVED", "AS_COMPLETED")
 
@@ -286,7 +292,7 @@ def apply_as_recommendation(
     cycle_id: Optional[str] = None, shipment_version: Optional[int] = None,
     as_version: Optional[int] = None, force: bool = False,
     source_screen: Optional[str] = None, now: Optional[datetime.datetime] = None,
-    change_set_id: Optional[str] = None,
+    change_set_id: Optional[str] = None, system_log_text: Optional[str] = None,
 ) -> Dict[str, Any]:
     """출고 시공일/작업자를 AS 건에 canonical command 로 반영한다(한 tx).
 
@@ -296,7 +302,8 @@ def apply_as_recommendation(
     바꾼다(§14.9 — 비어 있으면 AS 이름은 그대로). 이전 값 snapshot(``previous_names`` ·
     ``applied_names`` 포함)은 출고 Order 에 보존한다(cancel 복원용). 기존 수동 방문일이
     다르고 ``force`` 가 아니면 409. AS 이름이 실제로 바뀌면 ``change_set_id``(없으면 새로
-    만든다)로 AS 주문 변경 원장 행을 남긴다(D35-b).
+    만든다)로 AS 주문 변경 원장 행을 남긴다(D35-b). ``system_log_text`` 가 있으면 같은 AS 쓰기
+    안에서 AS 타임라인에 시스템 항목 한 줄을 남긴다(AS 탭 [가까운 일정 찾기] 매칭 문구).
 
     Returns:
         ``{as_order_id, applied_date, applied_workers, applied_worker_ids, as_visit_date,
@@ -357,6 +364,8 @@ def apply_as_recommendation(
         )
         if applied_names:
             _write_as_names(sd, applied_names)
+        if system_log_text:
+            append_system_log(sd, text=system_log_text)
 
     change_count = _write_ship_recommendations(
         session, ship.id, as_order.id, snapshot, actor_user_id=actor_user_id,
@@ -386,6 +395,7 @@ def cancel_as_recommendation(
     cycle_id: Optional[str] = None, recommendation_transition_id: Optional[int] = None,
     shipment_version: Optional[int] = None, as_version: Optional[int] = None,
     now: Optional[datetime.datetime] = None, change_set_id: Optional[str] = None,
+    system_log_text: Optional[str] = None,
 ) -> Dict[str, Any]:
     """추천으로 반영한 AS 방문일/작업자를 이전 snapshot 으로 복원한다(한 tx).
 
@@ -397,6 +407,7 @@ def cancel_as_recommendation(
     삭제). 그 사이 손으로 바꿨으면 이름은 두고 취소는 계속한다(이름 때문에 409 없음,
     §14.9). ``applied_names`` 키가 없는 옛 snapshot 은 이름을 건드리지 않는다. 이름을
     되돌리면 ``change_set_id``(없으면 새로 만든다)로 AS 주문 변경 원장 행을 남긴다(D35-b).
+    ``system_log_text`` 가 있으면 같은 AS 쓰기 안에서 AS 타임라인에 시스템 항목 한 줄을 남긴다.
 
     Returns:
         ``{as_order_id, cleared_visit_date, restored_visit_date, shipment_version,
@@ -466,6 +477,8 @@ def cancel_as_recommendation(
             clear_link(sd)
         if restore_names:
             _write_as_names(sd, prev_names)
+        if system_log_text:
+            append_system_log(sd, text=system_log_text)
 
     change_count = _write_ship_recommendations(
         session, ship.id, as_order.id, None, actor_user_id=actor_user_id,
@@ -477,7 +490,8 @@ def cancel_as_recommendation(
             "source_screen": "erp_shipment_dashboard",
         },
         now=now,
-        as_sd_mutator=_cancel_as_mutator if (owns_link or restore_names) else None,
+        as_sd_mutator=(_cancel_as_mutator
+                       if (owns_link or restore_names or system_log_text) else None),
         change_set_id=change_set_id,
     )
     return {
@@ -488,4 +502,164 @@ def cancel_as_recommendation(
     }
 
 
-__all__ = ["ASRecommendationError", "apply_as_recommendation", "cancel_as_recommendation"]
+def detach_as_recommendation(
+    session: Session, *, shipment_order_id: int, as_order_id: int, actor_user_id: int,
+    now: Optional[datetime.datetime] = None, system_log_text: Optional[str] = None,
+) -> Dict[str, Any]:
+    """추천 연결만 끊는다 — 출고 snapshot 과 AS 기준 일정 링크를 지우고 **방문일 · 담당은 그대로** 둔다.
+
+    :func:`cancel_as_recommendation` 이 수동 변경 때문에 409 를 낼 때, AS 탭 [연결 해제]가 방문일을
+    건드리지 않고 연결만 풀기 위해 쓴다(snapshot 이 남아 출고 화면에 '연결됨' 으로 보이는 것을 막는다).
+    링크는 이 출고건이 만든 것일 때만 지운다(다른 기준에 손으로 재매칭한 링크는 보존).
+    """
+    now = now or now_utc_naive()
+    ship, as_order = _lock_pair(session, shipment_order_id, as_order_id)
+    as_link = read_link(as_order.structured_data or {})
+    owns_link = (
+        as_link is not None and _safe_int(as_link.get("ref_order_id")) == ship.id
+        and as_link.get("source") == SOURCE_SHIPMENT
+    )
+
+    def _detach_as_mutator(sd: dict) -> None:
+        if owns_link:
+            clear_link(sd)
+        if system_log_text:
+            append_system_log(sd, text=system_log_text)
+
+    _write_ship_recommendations(
+        session, ship.id, as_order.id, None, actor_user_id=actor_user_id,
+        event_type="AS_RECOMMENDATION_DETACHED",
+        payload={
+            "domain": "SHIPMENT_DOMAIN", "action": "AS_RECOMMENDATION_DETACHED",
+            "shipment_order_id": ship.id, "as_order_id": as_order.id,
+            "change_method": "API", "source_screen": "as_dashboard_schedule_link",
+        },
+        now=now, as_sd_mutator=_detach_as_mutator,
+    )
+    return {"as_order_id": as_order.id, "shipment_version": ship.mutation_version,
+            "as_version": as_order.mutation_version, "change_set": None, "change_count": 0}
+
+
+def detach_as_recommendation_and_commit(
+    session: Session, *, shipment_order_id: int, as_order_id: int, actor_user_id: int,
+    audit_label: str = "AS 탭 기준 일정 연결만 해제", cache_reason: str = "api_as_schedule_link",
+    **kwargs: Any,
+) -> Dict[str, Any]:
+    """:func:`detach_as_recommendation` + 감사 로그 + 커밋 + 캐시 무효화 한 벌."""
+    try:
+        result = detach_as_recommendation(
+            session, shipment_order_id=shipment_order_id, as_order_id=as_order_id,
+            actor_user_id=actor_user_id, **kwargs,
+        )
+        _commit_with_audit(
+            session, result, actor_user_id=actor_user_id,
+            message=f"{audit_label}: 출고 #{shipment_order_id} → AS #{as_order_id}",
+            shipment_order_id=shipment_order_id, as_order_id=as_order_id,
+        )
+    except Exception:
+        session.rollback()
+        raise
+    _invalidate_after_commit(cache_reason)
+    return result
+
+
+def has_as_recommendation_snapshot(ship: Order, as_order_id: int) -> bool:
+    """출고 Order 에 이 AS 건의 추천 snapshot 이 남아 있는가(넣기로 만든 연결인지 판별)."""
+    return any(int(r.get("as_order_id") or 0) == int(as_order_id) for r in _read_snapshots(ship))
+
+
+def _invalidate_after_commit(reason: str) -> None:
+    """커밋 뒤 출고·주문 목록 캐시와 AS 추천 캐시를 비운다(best-effort, 실패해도 응답은 성공).
+
+    AS 추천 적용/취소는 출고 줄의 AS 소속과 방문일을 바꾸고 workflow.stage 는 바꾸지 않는다 →
+    출고 대시보드(추천 행)와 주문 목록만 무효화한다. 모듈 속성으로 불러 시험이 바꿔치기할 수 있다.
+    """
+    try:
+        _dc.invalidate_dashboard_families(_dc.DASHBOARD_FAMILY_SHIPMENT, _dc.DASHBOARD_FAMILY_ORDERS)
+    except Exception:  # noqa: BLE001 - 캐시 실패가 이미 커밋된 쓰기를 실패로 만들면 안 된다
+        logger.warning("[AS-REC] dashboard slice cache invalidate failed", exc_info=True)
+    try:
+        _asrec.invalidate_shipment_as_recommendation_cache(reason=reason)
+    except Exception:  # noqa: BLE001
+        logger.warning("[AS-REC] shipment recommendation cache invalidate failed", exc_info=True)
+
+
+def _commit_with_audit(
+    session: Session, result: Dict[str, Any], *, actor_user_id: int, message: str,
+    shipment_order_id: int, as_order_id: int,
+) -> None:
+    """감사 로그(SecurityLog)를 더하고 커밋한다. ``result`` 에서 change_set·change_count 를 뺀다.
+
+    D35-b: 감사 헤더 ``detail['change_set']`` 이 AS 주문 변경 원장 행과 잇는 열쇠다 — 행이 0이어도
+    열쇠는 늘 넣는다. 커밋이 실패하면 롤백하고 예외를 그대로 올린다.
+    """
+    change_set = result.pop("change_set", None)
+    change_count = result.pop("change_count", 0)
+    session.add(SecurityLog(
+        user_id=actor_user_id, message=message,
+        detail={
+            "change_set": change_set, "change_count": change_count,
+            "shipment_order_id": shipment_order_id, "as_order_id": as_order_id,
+        },
+    ))
+    session.commit()
+
+
+def apply_as_recommendation_and_commit(
+    session: Session, *, shipment_order_id: int, as_order_id: int, actor_user_id: int,
+    audit_label: str = "출고 대시보드 AS 추천 적용", cache_reason: str = "shipment_as_recommendations_apply",
+    **kwargs: Any,
+) -> Dict[str, Any]:
+    """출고 [넣기]와 AS 탭 [매칭]이 **같이 부르는** 넣기 한 벌(적용 + 감사 로그 + 커밋 + 캐시 무효화).
+
+    :func:`apply_as_recommendation` 의 인자(``cycle_id``·``force``·``system_log_text`` 등)를 그대로
+    받는다. 실패하면 롤백하고 예외(:class:`ASRecommendationError`·``ASCycleError`` 등)를 올린다 —
+    HTTP 변환은 호출자 몫이다.
+    """
+    try:
+        result = apply_as_recommendation(
+            session, shipment_order_id=shipment_order_id, as_order_id=as_order_id,
+            actor_user_id=actor_user_id, **kwargs,
+        )
+        _commit_with_audit(
+            session, result, actor_user_id=actor_user_id,
+            message=(f"{audit_label}: 출고 #{shipment_order_id} → "
+                     f"AS #{as_order_id} ({result['applied_date']})"),
+            shipment_order_id=shipment_order_id, as_order_id=as_order_id,
+        )
+    except Exception:
+        session.rollback()
+        raise
+    _invalidate_after_commit(cache_reason)
+    return result
+
+
+def cancel_as_recommendation_and_commit(
+    session: Session, *, shipment_order_id: int, as_order_id: int, actor_user_id: int,
+    audit_label: str = "출고 대시보드 AS 추천 취소", cache_reason: str = "shipment_as_recommendations_cancel",
+    **kwargs: Any,
+) -> Dict[str, Any]:
+    """출고 [취소]와 AS 탭 [매칭됨 → 해제]가 같이 부르는 취소 한 벌(복원 + 감사 로그 + 커밋 + 캐시)."""
+    try:
+        result = cancel_as_recommendation(
+            session, shipment_order_id=shipment_order_id, as_order_id=as_order_id,
+            actor_user_id=actor_user_id, **kwargs,
+        )
+        _commit_with_audit(
+            session, result, actor_user_id=actor_user_id,
+            message=f"{audit_label}: 출고 #{shipment_order_id} → AS #{as_order_id}",
+            shipment_order_id=shipment_order_id, as_order_id=as_order_id,
+        )
+    except Exception:
+        session.rollback()
+        raise
+    _invalidate_after_commit(cache_reason)
+    return result
+
+
+__all__ = [
+    "ASRecommendationError", "apply_as_recommendation", "cancel_as_recommendation",
+    "apply_as_recommendation_and_commit", "cancel_as_recommendation_and_commit",
+    "detach_as_recommendation", "detach_as_recommendation_and_commit",
+    "has_as_recommendation_snapshot",
+]

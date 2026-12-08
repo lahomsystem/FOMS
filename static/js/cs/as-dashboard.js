@@ -2356,7 +2356,7 @@
       const refCurrentDate = btn.dataset.refCurrentDate || '';
       const isRelink = btn.classList.contains('js-as-drift-relink');
       const isUnlink = btn.classList.contains('js-as-drift-unlink');
-      if (isUnlink && !window.confirm('기준 일정 연결을 해제할까요? AS 방문일은 그대로 둡니다.')) return;
+      if (isUnlink && !window.confirm('기준 일정 연결을 해제할까요? 출고 일정에 넣어 바뀐 방문일과 담당은 매칭 전으로 되돌립니다(그 뒤 직접 바꾼 값은 그대로 둡니다).')) return;
       // both_moved = 방문일도 손으로 따로 바뀐 상태 — 재적용은 그 값을 덮어쓴다(스펙 §4).
       if (isRelink && btn.dataset.driftState === 'both_moved'
         && !window.confirm('AS 방문일이 따로 변경돼 있습니다. 기준 주문의 새 일정(' + refCurrentDate + ')으로 덮어쓸까요?')) return;
@@ -2371,6 +2371,8 @@
         if (!res.ok || res.data.success !== true) {
           throw new Error(scheduleLinkErrorText(res, '기준 일정 처리에 실패했습니다.'));
         }
+        // 연결만 풀고 방문일은 둔 경우(직접 바꾼 값이 있을 때) 서버가 안내 문구를 준다 — 이동 전에 보여 준다.
+        if (isUnlink && res.data.message) window.alert(res.data.message);
         window.location.href = buildAsDashboardUrl({ focus_order: orderId });
       } catch (err) {
         btn.disabled = false;
@@ -2624,9 +2626,10 @@
       }
 
       /**
-       * 매칭 상태 표시의 단일 경로 — 누른/이미 걸린 버튼은 '매칭됨'(비활성),
-       * 나머지는 '매칭 변경'(1 AS = 1 링크). 매칭 직후와 모달 최초 렌더가 이 함수를
-       * 공유한다(renderResults 말미 호출). activeBtn=null 이면 전부 '매칭 변경'.
+       * 매칭 상태 표시의 단일 경로 — 걸린 버튼은 '매칭됨'(눌러서 해제), 나머지는 '매칭 변경'
+       * (1 AS = 1 링크). 매칭 직후와 모달 최초 렌더가 이 함수를 공유한다(renderResults 말미 호출).
+       * activeBtn=null 이면 전부 '매칭 변경'. '매칭됨' 버튼은 글자는 그대로 두고 누르면 해제 확인이
+       * 뜬다(js-as-schedule-unlink — 마우스를 올리면 안내 말풍선).
        */
       function markScheduleLinkApplied(activeBtn) {
         const resList = document.getElementById('scheduleSearchResults');
@@ -2634,47 +2637,21 @@
         resList.querySelectorAll('.js-as-schedule-link').forEach(function (b) {
           const isActive = b === activeBtn;
           b.textContent = isActive ? '매칭됨' : '매칭 변경';
-          b.disabled = isActive;
+          b.disabled = false;
           b.classList.toggle('btn-outline-primary', !isActive);
           b.classList.toggle('btn-success', isActive);
+          b.classList.toggle('js-as-schedule-unlink', isActive);
+          if (isActive) b.title = '눌러서 매칭을 해제합니다';
+          else b.removeAttribute('title');
         });
-      }
-
-      /**
-       * 매칭 직후 AS 방문일을 기준 주문 시공일로 채운다(기존 날짜 저장 경로 재사용).
-       *
-       * 링크는 이미 저장된 뒤에 호출된다 — 여기서 실패해도 매칭 자체는 유효하므로
-       * 버튼 상태를 되돌리지 않고 안내만 남긴다(무음 실패 금지).
-       *
-       * @param {string} asOrderId 대상 AS 주문 id.
-       * @param {string} refDate 서버가 확정한 기준 주문 시공일(link.ref_date).
-       * @param {(text: string) => void} notify 사용자에게 보이는 안내 출력.
-       * @returns {Promise<boolean>} 목록 재조회로 진행해도 되는지(안내만 남겼으면 false).
-       */
-      async function writeAsVisitDateFromLink(asOrderId, refDate, notify) {
-        if (!refDate) {
-          notify('매칭은 저장됐지만 기준 일정 날짜가 비어 있어 방문일을 채우지 못했습니다.');
-          return false;
-        }
-        // 방문일 입력은 모달 뒤 대시보드 DOM에 있다. 없으면(다른 표면에서 연 모달 등)
-        // 링크만 남기고 사람이 직접 넣도록 안내한다 — 액션 전체를 실패시키지 않는다.
-        const input = getDateInputsForOrder(asOrderId, 'as_visit_date')[0];
-        if (!input) {
-          notify('매칭은 저장됐습니다. 다만 방문일 입력을 찾지 못해 ' + refDate + ' 자동 입력에 실패했습니다 — 새로고침 후 직접 입력해주세요.');
-          return false;
-        }
-        const current = input.value || '';
-        if (current && current !== refDate
-          && !window.confirm('AS 방문일이 ' + current + '로 지정돼 있습니다. 기준 일정(' + refDate + ')으로 바꿀까요?')) {
-          return true;
-        }
-        // 같은 날짜면 saveDateField 가 skipped 로 no-op 한다(요청 자체가 안 나간다).
-        await applyRefDateToAsVisit(asOrderId, refDate);
-        return true;
       }
 
       // 결과 행 전체가 <a href="/edit/...">라 stopPropagation+preventDefault가 첫 줄이어야 한다
       // (지도 버튼 선례). 없으면 요청은 날아가지만 화면이 편집 페이지로 이탈해 결과를 못 본다.
+      //
+      // 매칭 = 출고 탭 [넣기]와 같은 길(서버가 방문일 · 담당 · 연결 기록을 한 번에 쓴다) — 화면이 방문일을
+      // 따로 저장하지 않는다. 방문일이 이미 다르면 서버가 409(AS_VISIT_CONFLICT)로 알려 주고,
+      // 확인을 받으면 force 로 다시 보낸다.
       addAsDashboardListener(document.body, 'click', async function (e) {
         const btn = e.target.closest('.js-as-schedule-link');
         if (!btn) return;
@@ -2689,37 +2666,48 @@
           else showFeedback(text, true);
         }
         if (msgEl) msgEl.textContent = '';
+        const isUnlink = btn.classList.contains('js-as-schedule-unlink');
+        if (isUnlink && !window.confirm('이 기준 일정 매칭을 해제할까요? 출고 일정에 넣어 바뀐 방문일과 담당은 매칭 전으로 되돌립니다(그 뒤 직접 바꾼 값은 그대로 둡니다).')) return;
         btn.disabled = true;
-        let refDate = '';
         try {
-          const res = await postScheduleLink(asOrderId, {
-            action: 'link',
-            ref_order_id: parseInt(btn.dataset.refOrderId, 10),
-            ref_date: btn.dataset.refDate || '',
-          });
-          if (!res.ok || res.data.success !== true) {
-            throw new Error(scheduleLinkErrorText(res, '매칭에 실패했습니다.'));
+          let res;
+          if (isUnlink) {
+            res = await postScheduleLink(asOrderId, { action: 'unlink' });
+          } else {
+            const body = { action: 'link', ref_order_id: parseInt(btn.dataset.refOrderId, 10) };
+            res = await postScheduleLink(asOrderId, body);
+            if (!res.ok && res.data && res.data.code === 'AS_VISIT_CONFLICT') {
+              const current = res.data.existing_visit_date || '';
+              const refDate = res.data.ref_date || btn.dataset.refDate || '';
+              if (!window.confirm('AS 방문일이 ' + current + '로 지정돼 있습니다. 기준 일정(' + refDate + ')으로 바꿀까요?')) {
+                btn.disabled = false;
+                notify('방문일을 바꾸지 않아 매칭하지 않았습니다.');
+                return;
+              }
+              body.force = true;
+              res = await postScheduleLink(asOrderId, body);
+            }
           }
-          // 서버가 기준 주문에서 다시 읽은 값이 정본(스펙 §6, 모달 stale 방지).
-          refDate = String((res.data.link && res.data.link.ref_date) || '');
+          if (!res.ok || res.data.success !== true) {
+            throw new Error(scheduleLinkErrorText(res, isUnlink ? '매칭 해제에 실패했습니다.' : '매칭에 실패했습니다.'));
+          }
+          // 연결만 풀고 방문일은 둔 경우(직접 바꾼 값이 있을 때) 서버가 안내 문구를 준다 — 이동 전에 보여 준다.
+          if (isUnlink && res.data.message) window.alert(res.data.message);
         } catch (err) {
           // 라벨은 손대지 않는다 — 실패 시 되돌리면 아이콘(<i>)까지 지워진다.
           btn.disabled = false;
-          notify(String((err && err.message) || err || '매칭 중 오류가 발생했습니다.'));
+          notify(String((err && err.message) || err || (isUnlink ? '매칭 해제 중 오류가 발생했습니다.' : '매칭 중 오류가 발생했습니다.')));
           return;
         }
-        // 여기부터 링크는 저장 완료 — 이후 실패는 '매칭됨' 표시를 되돌리지 않는다.
-        _searchState.linkedRefId = String(btn.dataset.refOrderId || '');
-        markScheduleLinkApplied(btn);
-        try {
-          if (!await writeAsVisitDateFromLink(asOrderId, refDate, notify)) return;
-        } catch (err) {
-          notify('매칭은 저장됐지만 방문일 저장에 실패했습니다: '
-            + String((err && err.message) || err || '알 수 없는 오류'));
-          return;
+        if (isUnlink) {
+          _searchState.linkedRefId = '';
+          markScheduleLinkApplied(null);
+        } else {
+          _searchState.linkedRefId = String(btn.dataset.refOrderId || '');
+          markScheduleLinkApplied(btn);
         }
         // 배지·배너 문구의 SSOT 는 서버(as_dashboard_display) — 행 액션과 같은 방식으로
-        // 목록을 다시 받아 재계산시킨다. 모달 작업(링크+방문일)이 끝난 뒤에만 이동한다.
+        // 목록을 다시 받아 재계산시킨다.
         window.location.href = buildAsDashboardUrl({ focus_order: asOrderId });
       });
 
