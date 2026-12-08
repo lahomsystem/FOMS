@@ -37,7 +37,7 @@ from foms.services.brain.gates import merge_gates, payload_gates, text_gates
 from foms.services.brain.inbox import capped_clause, current_join, link_versions, visible_clause
 from foms.services.brain.inbox_bins import BIN_RULES, bulk_ok_any_grade, card_bin, change_ends, label_only_change
 from foms.services.brain.proposals import Proposer, known_text, link_target_type, propose_link, propose_rollback
-from foms.services.brain.reject_notes import clean_line, drop_decision, keep_decision
+from foms.services.brain.reject_notes import clean_line, drop_decision, drop_unsure, is_unsure, keep_decision
 from foms.services.brain.review_rules import ai_cutoff, clamp_ms, confirm_value
 from foms.services.brain.schemas import PAYLOAD, edit_props
 from foms.services.brain.scope import viewer_of
@@ -248,7 +248,11 @@ def apply_decision(session: Any, change_id: Any, *, actor: Any, base_version: An
         _check_confirm(change, confirm, edits)
     detail = _timing(change, view_ms, now, pick, edited=bool(edits), bulk=bulk, ms_share=ms_share or 0, noted=noted)
     action = DIRECT_ACTION if direct else "bulk_apply" if bulk else ("edit_apply" if edits else "apply")
-    return apply_change(session, change.id, actor=actor, now=now, detail=detail, action=action)
+    result = apply_change(session, change.id, actor=actor, now=now, detail=detail, action=action)
+    if is_unsure(change.gates):  # 모르겠음으로 미뤄 둔 카드 — 넣었으니 표시를 지운다
+        drop_unsure(change)
+        session.flush()
+    return result
 
 
 def reject_decision(session: Any, change_id: Any, *, actor: Any, code: str, view_ms: Any = None,
@@ -267,7 +271,9 @@ def reject_decision(session: Any, change_id: Any, *, actor: Any, code: str, view
                         detail=_timing(change, view_ms, now, pick, noted=line is not None))
     if line is not None or pick:
         keep_decision(out, pick=pick or "reject", note=line)
-        session.flush()
+    else:
+        drop_unsure(out)  # 모르겠음으로 미뤄 둔 카드 — 거절했으니 표시를 지운다
+    session.flush()
     return out
 
 

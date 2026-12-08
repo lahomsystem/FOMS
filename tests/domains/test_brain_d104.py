@@ -53,7 +53,8 @@ UI_BUTTONS = {"propose_edit", "propose_retire", "propose_delete", "item_rollback
               "merge_undo",  # 합치기 되돌리기(설계 글 2026-11-29 6절 — ADMIN 만)
               "bundle_undo",  # 묶음 · 결정 기록 카드 되돌리기(설계 글 2026-11-29-brain-cq-ruler 3단계 5 — ADMIN 만)
               "recheck_link",  # 연결 다시 보기 — 그대로 두기 · 닫기(연결 수명 설계 글 2026-11-29 — ADMIN 만 · 폰 됨)
-              "link_pick"}  # ⑥ 카드 고르기(설계 글 2026-11-29 카드 다듬기 2단계 4 — ADMIN 만)
+              "link_pick",  # ⑥ 카드 고르기(설계 글 2026-11-29 카드 다듬기 2단계 4 — ADMIN 만)
+              "unsure"}  # 모르겠음 — 열어 둔 채 맨 뒤로(설계 글 2026-12-08 D363)
 
 
 @pytest.fixture

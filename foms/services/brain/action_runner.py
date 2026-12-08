@@ -22,6 +22,7 @@ from foms.services.brain import apply as engine, bundle_apply, learned, link_pic
 from foms.services.brain.chat_reports import build_conflict_proposal
 from foms.services.brain.link_life_act import decide_link
 from foms.services.brain.question_answer import answer_question
+from foms.services.brain.unsure import mark_unsure
 from foms.services.brain.proposals import (
     Proposer, propose_create, propose_delete, propose_retire, propose_rollback, propose_update,
 )
@@ -113,6 +114,10 @@ def _reject(session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime)
     return {"change_id": change.id, "code": change.reject_code}
 
 
+def _unsure(session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
+    return mark_unsure(session, p["change_id"], actor=actor, view_ms=p.get("view_ms"), now=now)
+
+
 def _reopen(session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
     change = reopen_decision(session, p["change_id"], actor=actor, undo_edit=p.get("undo_edit"), now=now,
                              undo_link=p.get("undo_link"))
@@ -151,7 +156,7 @@ _propose_delete = _propose_end(propose_delete, "propose_delete")
 HANDLED: frozenset[str] = frozenset({"propose_edit", "propose_retire", "propose_delete", "item_rollback", "apply",
                                      "edit_apply", "reject", "reopen", "answer_question", "bulk_apply", "recheck",
                                      "release_rollback", "learned_seen", "learned_fix", "learned_undo", "merge_undo",
-                                     "recheck_link", "link_pick", "bundle_undo"})
+                                     "recheck_link", "link_pick", "bundle_undo", "unsure"})
 
 
 def _dispatch(name: str, session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
@@ -168,6 +173,8 @@ def _dispatch(name: str, session: Any, actor: Any, p: dict[str, Any], now: datet
         return _apply(session, actor, p, now)
     if name == "reject":
         return _reject(session, actor, p, now)
+    if name == "unsure":  # 모르겠음 — 열린 채 맨 뒤로(결정 아님)
+        return _unsure(session, actor, p, now)
     if name == "reopen":
         return _reopen(session, actor, p, now)
     if name == "answer_question":

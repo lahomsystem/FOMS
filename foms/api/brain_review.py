@@ -6,7 +6,7 @@
 - ``POST /proposals`` ``{"action": "propose_edit" | "propose_retire" | "propose_delete" | "item_rollback", …}`` 사람 제안
   (그 항목을 볼 수 있는 사람 누구나).
 - ``POST /proposals/<id>/apply`` 넣기(``apply``) · 고쳐 넣기(``edit_apply`` — 본문에 ``edits`` 가 있을 때) ·
-  ``POST /proposals/<id>/reject`` 거절 · ``POST /proposals/bulk-apply`` 등급 A 모두 넣기 ·
+  ``POST /proposals/<id>/reject`` 거절 · ``POST /proposals/<id>/unsure`` 모르겠음(열어 둔 채 맨 뒤로) · ``POST /proposals/bulk-apply`` 등급 A 모두 넣기 ·
   ``POST /proposals/<id>/reopen`` 방금 정한 것 되돌리기(내가 하루 안에 거절한 제안을 다시 연다 — 본문 ``undo_edit`` 는 그 답으로
   넣은 지식 고침 번호, 사장님 2026-11-20).
 - ``POST /recheck/confirm`` 아직 맞음 · ``POST /releases/<번호>/rollback`` 판 되돌리기(ADMIN 만).
@@ -205,6 +205,12 @@ def brain_apply(change_id: int) -> tuple[Any, int]:
 def brain_reject(change_id: int) -> tuple[Any, int]:
     """거절(까닭 칩)."""
     return _act(lambda: "reject", {**_body(), "change_id": change_id}, routed("brain_review_api.brain_reject"))
+
+
+@brain_review_api_bp.route("/proposals/<int:change_id>/unsure", methods=["POST"])
+def brain_unsure(change_id: int) -> tuple[Any, int]:
+    """모르겠음(카드는 열어 둔 채 맨 뒤로 — 권한 · 보기 범위는 거절과 같다)."""
+    return _act(lambda: "unsure", {**_body(), "change_id": change_id}, routed("brain_review_api.brain_unsure"))
 
 
 @brain_review_api_bp.route("/proposals/<int:change_id>/reopen", methods=["POST"])
