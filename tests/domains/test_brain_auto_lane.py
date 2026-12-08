@@ -19,15 +19,18 @@ from sqlalchemy import func, select
 
 from db import db_session
 from foms.persistence.brain.models import BrainChange
+from foms.services.brain.apply import AutoLearn, apply_change
 from foms.services.brain.auto_lane import plan, run_auto, why_line
 from foms.services.brain.auto_recheck import WEEK_PICKS, picks, run_weekly, wrong_counts
 from foms.services.brain.auto_switch import KEY, off_kinds, turn_on
 from foms.services.brain.inbox import inbox
+from foms.services.brain.errors import BrainPermissionError
 from foms.services.brain.learned import learned_list
 from foms.services.brain.link_pick import pick
 from foms.services.brain.link_recheck import report
 from foms.services.brain.proposals import IMPORT_PROPOSER, Proposer, propose_link, propose_update
 from foms.services.brain.scope import viewer_of
+from foms.services.brain.unsure import mark_unsure
 from foms.services.brain.sure import AUTO, GROUP, SINGLE, lane_of
 from models import SecurityLog, SystemSetting
 from tests.support.brain_screen_support import people
@@ -175,6 +178,52 @@ def test_script_modes_and_production_block(world, capsys, monkeypatch):
     assert _status(world["made"][0]).status == "open"
     monkeypatch.setattr(module, "resolve_environment", lambda: "local")
     assert module.run(["--apply", "--limit", "2"]) == 0 and json.loads(capsys.readouterr().out)["put"] == 2
+
+
+def test_unsure_card_is_not_put_in_at_night(world):
+    """[모르겠음] 누른 카드는 밤에 저절로 넣지 않는다(D363) — 나머지는 그대로 들어간다."""
+    mark_unsure(db_session, world["made"][0], actor=world["admin"], now=LATER)
+    db_session.commit()
+    viewer = viewer_of(world["admin"])
+    assert world["made"][0] not in {c.id for c, _why in plan(db_session, viewer, LATER)}
+    out = run_auto(db_session, now=LATER, apply=True)
+    assert out["put"] == 7 and _status(world["made"][0]).status == "open"
+
+
+def test_card_whose_text_has_no_name_is_single_not_group(world):
+    """두 글이 다 있어도 글에 제품 이름이 없으면 한 장씩 — 묶음으로 새지 않는다."""
+    _fact(db_session, world["admin"], "lahom/al-fact-zz", text="합성 이름이 전혀 없는 말입니다.")
+    odd = _open("applies_to", "lahom/al-fact-zz").id
+    db_session.commit()
+    cards = {c["id"]: c for c in inbox(db_session, viewer_of(world["admin"]), now=LATER)["cards"]}
+    assert cards[odd]["lane"] == SINGLE
+    assert odd not in {c.id for c, _why in plan(db_session, viewer_of(world["admin"]), LATER)}
+
+
+def test_lane_path_also_holds_price_rule_end_and_marks_audit(world):
+    """자동 길은 가격 규칙 끝도 한 번 더 막고, 넣은 감사 줄에는 lane 표시가 붙는다."""
+    admin = world["admin"]
+    create(db_session, admin, "lahom/al-price2", item_type="price_rule", brand="LAHOM", name="합성 가격",
+           checked_at="2026-10-20", visibility="price", payload={"doc_id": "al_price2", **DOC})
+    held = _open("refines", world["facts"][0], "lahom/al-price2").id
+    db_session.commit()
+    with pytest.raises(BrainPermissionError):
+        apply_change(db_session, held, actor=None, now=LATER, auto=AutoLearn(admin.id, lane=True))
+    db_session.rollback()
+    run_auto(db_session, now=LATER, limit=1, apply=True)
+    detail = db_session.scalars(select(SecurityLog.detail).where(SecurityLog.action == "BRAIN_APPLY")
+                                .order_by(SecurityLog.id.desc())).first()
+    assert detail["lane"] == 1 and detail["action"] == "auto_learn"
+
+
+def test_night_run_turns_kind_off_without_waiting_for_the_week(world):
+    run_auto(db_session, now=LATER, limit=3, apply=True)
+    run_weekly(db_session, now=DAY2, apply=True)
+    for card in _week_cards()[:3]:
+        _answer_no(world, card, DAY2.replace(hour=5))
+    assert off_kinds(db_session) == frozenset()
+    assert run_auto(db_session, now=DAY2.replace(hour=6), apply=True)["put"] == 0  # 주 작업 없이 밤 작업만으로
+    assert off_kinds(db_session) == frozenset({"applies_to"})
 
 
 # ── 한 주 다시 확인 ───────────────────────────────────────────────────────

@@ -293,6 +293,8 @@ def card_bits(session: Any, viewer: Any, rows: Sequence[tuple[Any, Any]], now: d
         glance = _glance(cur, ends.get(change.link_to)) if change.op in LINK_OPS else None
         if glance:
             bits["glance"] = glance
+        if proof and proof["from"] == "none":  # 화면에선 나란히 보기가 대신해 지워도, 가르기(:mod:`.sure`)는 '이름 없음'을 안다
+            bits["no_name"] = True
         if proof and not (proof["from"] == "none" and glance and glance["from"] and glance["to"]):  # 나란히 보기가 대신한다
             bits["proof"] = proof
         if (change, cur) in picks:
