@@ -19,7 +19,6 @@ from typing import Any, Optional
 
 from sqlalchemy import select
 
-from foms.persistence.brain.models import BrainChange
 from foms.services.brain.apply import apply_change
 from foms.services.brain.constants import CHANGE_APPLIED, CHANGE_OPEN, OP_LINK_ADD, OP_LINK_REMOVE
 from foms.services.brain.decide import REOPEN_WINDOW, _locked
