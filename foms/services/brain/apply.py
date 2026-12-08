@@ -97,6 +97,9 @@ class AutoLearn:
     바뀌었는지는 살펴보기 목록(:mod:`.learned`)이 제안 줄로 보여 준다."""
 
     on_behalf: int
+    #: 제안함 가르기가 '저절로'로 가른 연결 더하기(:mod:`.auto_lane`) — 만든 이가 학습 에이전트가 아니어도 받는다(연결 더하기만 ·
+    #: 합치기 · 묶음 · 다시 보기 카드는 안 받는다). 나머지 막기(종류 · 끝 유형 · 보기 범위)는 그대로다.
+    lane: bool = False
 
 
 @dataclass(frozen=True)
@@ -422,7 +425,10 @@ def apply_change(session: Any, change_id: int, *, actor: Any, now: Optional[date
     change = _open_change(session, change_id)
     if as_import and change.proposed_by != IMPORT_PROPOSER.name:
         raise BrainTargetError("옮기기 반영은 옮기기 제안만 받는다")
-    if auto is not None and (as_import or change.proposed_by not in AUTO_PROPOSERS or change.op not in AUTO_OPS):
+    if auto is not None and auto.lane and (change.op != OP_LINK_ADD or change.action in OWNER_CARD_ACTIONS):
+        raise BrainPermissionError("가르기 저절로 넣기는 보통 연결 더하기만 받는다")
+    if auto is not None and (as_import or change.op not in AUTO_OPS
+                             or (change.proposed_by not in AUTO_PROPOSERS and not auto.lane)):
         raise BrainPermissionError("바로 반영은 학습 에이전트의 새로 만들기 · 고치기 · 링크 더하기만 받는다")
     run = _apply_object if change.op in OBJECT_OPS else _apply_link
     if change.action == MERGE_ACTION:  # 합치기 카드 — 은퇴 · 연결 옮기기 · 남길 지식 고침을 아래 저장점 하나에서
