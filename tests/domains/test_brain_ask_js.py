@@ -278,3 +278,18 @@ def test_pc_ask_card_has_no_confirm_checkbox_and_yes_carries_confirm(page):
     assert got["boxes"] == 0 and got["plain"] == 1
     assert got["posts"] == [{"url": "/api/brain/proposals/10/apply",
                              "body": {"base_version": 1, "confirm": {"field": "text", "value": "새 글"}}}]
+
+
+@NODE
+def test_phone_ask_card_keeps_what_changes_as_text(page):
+    """폰: 확인란을 뺀 질문 카드도 무엇이 바뀌는지는 글 한 줄로 남는다('…로 바뀝니다.')."""
+    card = _confirm_card(1)
+    card["main"]["confirm"] = {"field": "title", "value": "D8"}
+    card["main"]["fields"].append({"field": "title", "before": "D7", "after": "D8"})  # 바뀐 칸 둘 — 바뀜 한 줄(changeRow)이 안 나오는 카드
+    body = """
+      const card = api.q('[data-ds-phone-list] [data-card-id="c1"]');
+      const line = card.querySelector('.fb-ask-change');
+      return { boxes: card.querySelectorAll('[data-ds-confirm]').length, line: line ? api.text(line) : null };"""
+    got = _run(page(), body, cards=[card], phone=True, search="?tab=inbox&bin=content")
+    assert got["boxes"] == 0
+    assert got["line"] and got["line"].endswith("바뀝니다.") and "D8" in got["line"] and "확인했습니다" not in got["line"]
