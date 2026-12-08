@@ -1453,30 +1453,8 @@ def _sort_workbench_rows(rows: list[dict[str, Any]], sort_by: str, production_ta
         rows.sort(key=production_sort_key)
 
 
-@erp_drawing_workbench_bp.route('/drawing-workbench/<int:order_id>')
-@login_required
-def erp_drawing_workbench_detail(order_id):
-    """도면 작업실 상세: 도면팀↔주문담당 협업 실행판."""
-    db = get_db()
-    current_user = getattr(g, 'current_user', None)
-    mobile_v2_active = is_mobile_v2_shell(
-        resolve_shell_variant_cached(current_user.id if current_user else None)
-    )
-    order = db.query(Order).filter(Order.id == order_id, Order.active_filter(), Order.is_erp_order.is_(True)).first()
-    if not order:
-        flash('주문을 찾을 수 없습니다.', 'warning')
-        return redirect(url_for('erp_drawing_workbench.erp_drawing_workbench_dashboard'))
-
-    s_data = _ensure_dict(order.structured_data)
-    # 도면 마법사 [저장]본(전달 대기) 목록 — 상세 상단 패널·전달 모달 카드에서 사용.
-    from foms.api.drawing.wizard import _alive_pending_list
-    drawing_pending = _alive_pending_list(s_data)
-    stage = _erp_get_stage(order, s_data)
-    drawing_status = effective_drawing_status(s_data, default='PENDING')  # 판정 정본(2a-2)
-    drawing_files = list(s_data.get('drawing_current_files', []) or [])
-    history_raw = list(s_data.get('drawing_transfer_history', []) or [])
-    requested_drawing_key = (request.args.get('drawing_key') or '').strip()
-
+def _build_detail_history(order_id, history_raw, drawing_files):
+    """상세 화면 이력 줄 — 저장된 전달 이력을 줄마다 화면용 dict 로 만든다(읽기 전용)."""
     history_names = _history_file_names(history_raw)
     history = []
     for idx, h in enumerate(history_raw):
@@ -1511,6 +1489,217 @@ def erp_drawing_workbench_detail(order_id):
         if h_action == 'REVISION_CANCELLED':
             entry.update(_cancelled_revision_fields(h))
         history.append(entry)
+    return history
+
+
+def _detail_button_permissions(current_user, order, s_data, drawing_status, latest_transfer):
+    """상세 화면 단추 권한 판정 — 값만 읽어 11개를 한 묶음(튜플)으로 돌려준다."""
+    current_user_id = current_user.id if current_user else None
+    is_drawing_participant = bool(
+        current_user and is_drawing_workbench_participant(current_user, order)
+    )
+    # 액션바 4버튼 상호배타 노출: 전달/전달취소=도면팀+관리자, 수정요청/수령확정=영업측+관리자(도면팀 제외).
+    # is_drawing_team(정확히 team=='DRAWING' 리터럴 비교)은 is_drawing_workbench_participant
+    # (워크벤치 접근 참여자 판정, 배정된 비도면팀 직원도 True인 더 넓은 개념)와 별개 축이다.
+    is_admin = bool(current_user and current_user.role == 'ADMIN')
+    is_drawing_team = bool(
+        current_user and (getattr(current_user, 'team', None) or '').strip() == 'DRAWING'
+    )
+    # 전달 버튼 = 서버 전달 권한과 같은 술어(관리자 · 지정 도면 담당, M14-a 화면 == 서버).
+    # 담당 아닌 도면팀은 버튼 대신 "담당자만 전달할 수 있어요" 한 줄.
+    # 생산·시공 단계는 도면팀 누구나 · 관리자(설계서 2026-11-25 §4-1 — 전달 API 와 같은 술어).
+    can_transfer = can_transfer_drawing(current_user, order) or can_fix_production_drawing(current_user, order)
+    # 전달 취소 표시는 도면팀+관리자로 한정(아래 최종 게이트) — 전달 버튼과 별개 축.
+    is_transfer_authorized_team = bool(is_admin or is_drawing_team)
+    show_transfer_assignee_only_hint = bool(is_drawing_team and not is_admin and not can_transfer)
+    transfer_gated_by_revision_checklist = bool(
+        drawing_status == 'RETURNED'
+        and has_pending_unchecked_drawing_revision_requests(s_data)
+    )
+    can_open_transfer = bool(can_transfer and not transfer_gated_by_revision_checklist)
+    can_toggle_revision_check = is_drawing_participant
+    can_sales_domain = _can_modify_sales_domain(current_user, order, s_data, False, None)
+    # 수정요청/수령확정=영업측 전용(도면팀에는 안 보임). 관리자는 예외로 무조건 통과.
+    can_request_revision = bool(is_admin or (can_sales_domain and not is_drawing_team))
+    can_confirm_receipt = bool(
+        (is_admin or (can_sales_domain and not is_drawing_team))
+        and drawing_status == 'TRANSFERRED'
+    )
+    # 수정요청 취소=영업측 전용(전달취소의 대칭축). 상태 게이트(RETURNED)는 템플릿에서 처리.
+    can_cancel_revision_request = bool(is_admin or (can_sales_domain and not is_drawing_team))
+    can_cancel_transfer = False
+    if latest_transfer:
+        if current_user is not None and current_user.role == 'ADMIN':
+            can_cancel_transfer = True
+        elif can_transfer:
+            can_cancel_transfer = True
+        else:
+            try:
+                by_user_raw = latest_transfer.get('by_user_id')
+                can_cancel_transfer = (
+                    by_user_raw is not None
+                    and current_user_id is not None
+                    and int(by_user_raw) == int(current_user_id)
+                )
+            except Exception:
+                pass  # failopen: intentional: 전달취소 권한 파싱 실패 시 False 유지
+    # 전달취소는 표시상 도면팀+관리자로 한정 — self-cancel 레거시 분기(by_user_id 일치)가
+    # 팀 무관하게 통과시키던 문제를 최종 게이트로 봉합(과거 데이터 호환은 위 분기가 유지).
+    # 서버(cancel-transfer)는 TRANSFERRED 에서만 받는다 — 수정요청(RETURNED)·확정(CONFIRMED)
+    # 에서 버튼을 그리면 누르는 순간 400 이다(원장 M11). PC·모바일 두 표면이 이 값 하나만 본다.
+    can_cancel_transfer = bool(
+        can_cancel_transfer and is_transfer_authorized_team and drawing_status == 'TRANSFERRED'
+    )
+    return (
+        is_drawing_participant, is_admin, can_transfer, show_transfer_assignee_only_hint,
+        transfer_gated_by_revision_checklist, can_open_transfer, can_toggle_revision_check,
+        can_request_revision, can_confirm_receipt, can_cancel_revision_request, can_cancel_transfer,
+    )
+
+
+def _pick_handoff_drawing(
+    order, drawing_files, history, revision_requests, requested_drawing_key,
+    highlight_event_id, highlight_target_no, requests_tab_landing,
+):
+    """모바일 스레드에서 열 도면 고르기와 앞뒤 주소 — 7개 값을 튜플로 돌려준다."""
+    file_keys = [_drawing_file_key(f, idx) for idx, f in enumerate(drawing_files)]
+    handoff_invalid_drawing_key = ''
+    selected_key = requested_drawing_key if requested_drawing_key in file_keys else ''
+    # 모바일 스레드는 상세 보기에만 있다 — 요청 탭 착지도 딥링크로 봐야 여러 장 주문에서 스레드가 보인다.
+    deep_link_requested = bool(highlight_event_id or highlight_target_no or requests_tab_landing)
+    if requested_drawing_key and requested_drawing_key not in file_keys:
+        handoff_invalid_drawing_key = '선택한 도면을 찾을 수 없습니다.'
+    if not selected_key and highlight_target_no and 1 <= highlight_target_no <= len(file_keys):
+        selected_key = file_keys[highlight_target_no - 1]
+    # 강조된 수정요청(요청 탭 착지의 최근 미체크 · event_id)이 가리키는 도면을 연다 — 1번 도면 고정이 아니라(2d 리뷰).
+    highlighted_request = next((h for h in revision_requests if h.get('is_highlight')), None)
+    try:
+        highlighted_target_no = int((highlighted_request or {}).get('target_no') or 0)
+    except (TypeError, ValueError):
+        highlighted_target_no = 0
+    if not selected_key and 1 <= highlighted_target_no <= len(file_keys):
+        selected_key = file_keys[highlighted_target_no - 1]
+    if not selected_key and (len(file_keys) == 1 or deep_link_requested):
+        selected_key = file_keys[0] if file_keys else ''
+    handoff_view = 'detail' if (len(file_keys) <= 1 or selected_key or deep_link_requested) else 'list'
+    if handoff_invalid_drawing_key and len(file_keys) > 1 and not deep_link_requested:
+        handoff_view = 'list'
+    handoff_files = _build_handoff_files(order.id, drawing_files, history, selected_key)
+    selected_file = next((f for f in handoff_files if f.get('is_selected')), None)
+    if not selected_file and handoff_files and handoff_view == 'detail':
+        selected_file = handoff_files[0]
+        selected_file['is_selected'] = True
+    selected_index = handoff_files.index(selected_file) if selected_file in handoff_files else -1
+    handoff_prev_url = handoff_files[selected_index - 1]['detail_url'] if selected_index > 0 else ''
+    handoff_next_url = handoff_files[selected_index + 1]['detail_url'] if 0 <= selected_index < len(handoff_files) - 1 else ''
+    return (
+        handoff_invalid_drawing_key, handoff_view, handoff_files, selected_file,
+        selected_index, handoff_prev_url, handoff_next_url,
+    )
+
+
+def _collect_order_change_events(history):
+    """주문 변경 이벤트(최신 먼저)와 가장 최근 변경 요약 — (이벤트 목록, 요약 글)."""
+    latest_order_change_note = ''
+    order_change_events = []
+    for _idx, h in sorted(
+        [(i, x) for i, x in enumerate(history) if x.get('action') == 'ERP_ORDER_CHANGED'],
+        key=lambda pair: pair[0],
+        reverse=True,
+    ):
+        # 그 이벤트 시점에 도면이 실제로 전달됐는지로 '항목N 추가' 표시 여부를 가른다.
+        _keep_adds = drawing_work_started(
+            {'drawing_transfer_history': history}, before_index=_idx
+        )
+        if isinstance(h, dict) and h.get('changes'):
+            h['changes'] = humanize_order_change_changes(
+                h.get('changes'), keep_item_add_rows=_keep_adds
+            )
+            if not h['changes']:
+                continue
+        order_change_events.append(h)
+        if not latest_order_change_note:
+            latest_order_change_note = (
+                summarize_changes(h.get('changes')) if h.get('changes')
+                else str(h.get('note') or '').strip()
+            )
+    return order_change_events, latest_order_change_note
+
+
+def _mark_order_change_ack_targets(order_change_events, handoff_thread):
+    """확인 단추를 붙일 이벤트에 is_ack_target 표시(같은 dict 를 제자리에서 고친다)."""
+    for change_event in order_change_events:
+        if not bool(change_event.get('acked')):
+            change_event['is_ack_target'] = True
+            break
+    else:
+        if order_change_events:
+            order_change_events[0]['is_ack_target'] = True
+    # 모바일 타임라인도 같은 규칙 — 값이 있는 말풍선 바로 아래 한 개.
+    fallback_ack_event = None
+    for thread_event in handoff_thread:
+        if (thread_event.get('action') or '').upper() != 'ERP_ORDER_CHANGED':
+            continue
+        if fallback_ack_event is None:
+            fallback_ack_event = thread_event
+        if not bool(thread_event.get('acked')):
+            thread_event['is_ack_target'] = True
+            break
+    else:
+        if fallback_ack_event is not None:
+            fallback_ack_event['is_ack_target'] = True
+
+
+def _common_measure_photos(db, order_id, product_items):
+    """도면 상세 전용: 공통 실측 이미지(항목에 매핑되지 않은 첨부) 수집 — 쿼리 1번."""
+    common_measure_photos = []
+    for att in db.query(OrderAttachment).filter(
+        OrderAttachment.order_id == order_id,
+        OrderAttachment.category.in_(['measurement', 'measure_photo', 'photo'])
+    ).order_by(OrderAttachment.created_at.desc()).all():
+        item_index_raw = getattr(att, 'item_index', None)
+        try:
+            item_index = int(item_index_raw) if item_index_raw is not None else None
+            if item_index is not None and item_index < 0:
+                item_index = None
+        except (TypeError, ValueError):
+            item_index = None
+        if item_index is None or item_index < 0 or item_index >= len(product_items):
+            common_measure_photos.append({
+                'filename': att.filename,
+                'view_url': f'/api/files/view/{att.storage_key}',
+                'download_url': f'/api/files/download/{att.storage_key}',
+                'key': att.storage_key,
+                'item_index': item_index,
+            })
+    return common_measure_photos
+
+
+@erp_drawing_workbench_bp.route('/drawing-workbench/<int:order_id>')
+@login_required
+def erp_drawing_workbench_detail(order_id):
+    """도면 작업실 상세: 도면팀↔주문담당 협업 실행판."""
+    db = get_db()
+    current_user = getattr(g, 'current_user', None)
+    mobile_v2_active = is_mobile_v2_shell(
+        resolve_shell_variant_cached(current_user.id if current_user else None)
+    )
+    order = db.query(Order).filter(Order.id == order_id, Order.active_filter(), Order.is_erp_order.is_(True)).first()
+    if not order:
+        flash('주문을 찾을 수 없습니다.', 'warning')
+        return redirect(url_for('erp_drawing_workbench.erp_drawing_workbench_dashboard'))
+
+    s_data = _ensure_dict(order.structured_data)
+    # 도면 마법사 [저장]본(전달 대기) 목록 — 상세 상단 패널·전달 모달 카드에서 사용.
+    from foms.api.drawing.wizard import _alive_pending_list
+    drawing_pending = _alive_pending_list(s_data)
+    stage = _erp_get_stage(order, s_data)
+    drawing_status = effective_drawing_status(s_data, default='PENDING')  # 판정 정본(2a-2)
+    drawing_files = list(s_data.get('drawing_current_files', []) or [])
+    history_raw = list(s_data.get('drawing_transfer_history', []) or [])
+    requested_drawing_key = (request.args.get('drawing_key') or '').strip()
+
+    history = _build_detail_history(order_id, history_raw, drawing_files)
 
     # 요청사항 카드·타임라인 배지 "고객 요청 · 1차 · 카톡 답장"(revision_requests 는 같은 dict 를 공유한다).
     request_round_by_index = request_rounds(history)
@@ -1570,62 +1759,11 @@ def erp_drawing_workbench_detail(order_id):
 
     draw_assignee_ids = get_assignee_ids(order, 'DRAWING_DOMAIN')
     has_assignee = bool(draw_assignee_ids)
-    current_user_id = current_user.id if current_user else None
-    is_drawing_participant = bool(
-        current_user and is_drawing_workbench_participant(current_user, order)
-    )
-    # 액션바 4버튼 상호배타 노출: 전달/전달취소=도면팀+관리자, 수정요청/수령확정=영업측+관리자(도면팀 제외).
-    # is_drawing_team(정확히 team=='DRAWING' 리터럴 비교)은 is_drawing_workbench_participant
-    # (워크벤치 접근 참여자 판정, 배정된 비도면팀 직원도 True인 더 넓은 개념)와 별개 축이다.
-    is_admin = bool(current_user and current_user.role == 'ADMIN')
-    is_drawing_team = bool(
-        current_user and (getattr(current_user, 'team', None) or '').strip() == 'DRAWING'
-    )
-    # 전달 버튼 = 서버 전달 권한과 같은 술어(관리자 · 지정 도면 담당, M14-a 화면 == 서버).
-    # 담당 아닌 도면팀은 버튼 대신 "담당자만 전달할 수 있어요" 한 줄.
-    # 생산·시공 단계는 도면팀 누구나 · 관리자(설계서 2026-11-25 §4-1 — 전달 API 와 같은 술어).
-    can_transfer = can_transfer_drawing(current_user, order) or can_fix_production_drawing(current_user, order)
-    # 전달 취소 표시는 도면팀+관리자로 한정(아래 최종 게이트) — 전달 버튼과 별개 축.
-    is_transfer_authorized_team = bool(is_admin or is_drawing_team)
-    show_transfer_assignee_only_hint = bool(is_drawing_team and not is_admin and not can_transfer)
-    transfer_gated_by_revision_checklist = bool(
-        drawing_status == 'RETURNED'
-        and has_pending_unchecked_drawing_revision_requests(s_data)
-    )
-    can_open_transfer = bool(can_transfer and not transfer_gated_by_revision_checklist)
-    can_toggle_revision_check = is_drawing_participant
-    can_sales_domain = _can_modify_sales_domain(current_user, order, s_data, False, None)
-    # 수정요청/수령확정=영업측 전용(도면팀에는 안 보임). 관리자는 예외로 무조건 통과.
-    can_request_revision = bool(is_admin or (can_sales_domain and not is_drawing_team))
-    can_confirm_receipt = bool(
-        (is_admin or (can_sales_domain and not is_drawing_team))
-        and drawing_status == 'TRANSFERRED'
-    )
-    # 수정요청 취소=영업측 전용(전달취소의 대칭축). 상태 게이트(RETURNED)는 템플릿에서 처리.
-    can_cancel_revision_request = bool(is_admin or (can_sales_domain and not is_drawing_team))
-    can_cancel_transfer = False
-    if latest_transfer:
-        if current_user is not None and current_user.role == 'ADMIN':
-            can_cancel_transfer = True
-        elif can_transfer:
-            can_cancel_transfer = True
-        else:
-            try:
-                by_user_raw = latest_transfer.get('by_user_id')
-                can_cancel_transfer = (
-                    by_user_raw is not None
-                    and current_user_id is not None
-                    and int(by_user_raw) == int(current_user_id)
-                )
-            except Exception:
-                pass  # failopen: intentional: 전달취소 권한 파싱 실패 시 False 유지
-    # 전달취소는 표시상 도면팀+관리자로 한정 — self-cancel 레거시 분기(by_user_id 일치)가
-    # 팀 무관하게 통과시키던 문제를 최종 게이트로 봉합(과거 데이터 호환은 위 분기가 유지).
-    # 서버(cancel-transfer)는 TRANSFERRED 에서만 받는다 — 수정요청(RETURNED)·확정(CONFIRMED)
-    # 에서 버튼을 그리면 누르는 순간 400 이다(원장 M11). PC·모바일 두 표면이 이 값 하나만 본다.
-    can_cancel_transfer = bool(
-        can_cancel_transfer and is_transfer_authorized_team and drawing_status == 'TRANSFERRED'
-    )
+    (
+        is_drawing_participant, is_admin, can_transfer, show_transfer_assignee_only_hint,
+        transfer_gated_by_revision_checklist, can_open_transfer, can_toggle_revision_check,
+        can_request_revision, can_confirm_receipt, can_cancel_revision_request, can_cancel_transfer,
+    ) = _detail_button_permissions(current_user, order, s_data, drawing_status, latest_transfer)
 
     customer_name = (((s_data.get('parties') or {}).get('customer') or {}).get('name')) or '-'
     manager_name = manager_label_from_parties(s_data.get('parties')) or (order.manager_name or '-') or '-'
@@ -1646,36 +1784,13 @@ def erp_drawing_workbench_detail(order_id):
         {'label': '요청사항 확인', 'ok': unread_count == 0},
     ]
     transfer_round = drawing_round_info(s_data).round  # 회차(Q2)
-    file_keys = [_drawing_file_key(f, idx) for idx, f in enumerate(drawing_files)]
-    handoff_invalid_drawing_key = ''
-    selected_key = requested_drawing_key if requested_drawing_key in file_keys else ''
-    # 모바일 스레드는 상세 보기에만 있다 — 요청 탭 착지도 딥링크로 봐야 여러 장 주문에서 스레드가 보인다.
-    deep_link_requested = bool(highlight_event_id or highlight_target_no or requests_tab_landing)
-    if requested_drawing_key and requested_drawing_key not in file_keys:
-        handoff_invalid_drawing_key = '선택한 도면을 찾을 수 없습니다.'
-    if not selected_key and highlight_target_no and 1 <= highlight_target_no <= len(file_keys):
-        selected_key = file_keys[highlight_target_no - 1]
-    # 강조된 수정요청(요청 탭 착지의 최근 미체크 · event_id)이 가리키는 도면을 연다 — 1번 도면 고정이 아니라(2d 리뷰).
-    highlighted_request = next((h for h in revision_requests if h.get('is_highlight')), None)
-    try:
-        highlighted_target_no = int((highlighted_request or {}).get('target_no') or 0)
-    except (TypeError, ValueError):
-        highlighted_target_no = 0
-    if not selected_key and 1 <= highlighted_target_no <= len(file_keys):
-        selected_key = file_keys[highlighted_target_no - 1]
-    if not selected_key and (len(file_keys) == 1 or deep_link_requested):
-        selected_key = file_keys[0] if file_keys else ''
-    handoff_view = 'detail' if (len(file_keys) <= 1 or selected_key or deep_link_requested) else 'list'
-    if handoff_invalid_drawing_key and len(file_keys) > 1 and not deep_link_requested:
-        handoff_view = 'list'
-    handoff_files = _build_handoff_files(order.id, drawing_files, history, selected_key)
-    selected_file = next((f for f in handoff_files if f.get('is_selected')), None)
-    if not selected_file and handoff_files and handoff_view == 'detail':
-        selected_file = handoff_files[0]
-        selected_file['is_selected'] = True
-    selected_index = handoff_files.index(selected_file) if selected_file in handoff_files else -1
-    handoff_prev_url = handoff_files[selected_index - 1]['detail_url'] if selected_index > 0 else ''
-    handoff_next_url = handoff_files[selected_index + 1]['detail_url'] if 0 <= selected_index < len(handoff_files) - 1 else ''
+    (
+        handoff_invalid_drawing_key, handoff_view, handoff_files, selected_file,
+        selected_index, handoff_prev_url, handoff_next_url,
+    ) = _pick_handoff_drawing(
+        order, drawing_files, history, revision_requests, requested_drawing_key,
+        highlight_event_id, highlight_target_no, requests_tab_landing,
+    )
     handoff_turn = _build_drawing_turn(
         drawing_status,
         has_assignee,
@@ -1689,57 +1804,16 @@ def erp_drawing_workbench_detail(order_id):
 
     product_items = build_product_items_for_order(db, order)
     order_change_pending = is_order_change_pending(s_data)
-    latest_order_change_note = ''
     # 최초 입력 줄(빈칸·'상담' → 첫 값)은 humanize 단계에서 걷힌다. 걷고 나서 남는 줄이 없는
     # 이벤트는 통째로 소음이므로 피드에서 뺀다(과거에 쌓인 이력도 읽기 시점에 함께 정리된다).
-    order_change_events = []
-    for _idx, h in sorted(
-        [(i, x) for i, x in enumerate(history) if x.get('action') == 'ERP_ORDER_CHANGED'],
-        key=lambda pair: pair[0],
-        reverse=True,
-    ):
-        # 그 이벤트 시점에 도면이 실제로 전달됐는지로 '항목N 추가' 표시 여부를 가른다.
-        _keep_adds = drawing_work_started(
-            {'drawing_transfer_history': history}, before_index=_idx
-        )
-        if isinstance(h, dict) and h.get('changes'):
-            h['changes'] = humanize_order_change_changes(
-                h.get('changes'), keep_item_add_rows=_keep_adds
-            )
-            if not h['changes']:
-                continue
-        order_change_events.append(h)
-        if not latest_order_change_note:
-            latest_order_change_note = (
-                summarize_changes(h.get('changes')) if h.get('changes')
-                else str(h.get('note') or '').strip()
-            )
+    order_change_events, latest_order_change_note = _collect_order_change_events(history)
     order_change_line = _build_order_change_line(order_change_events)
     # 확인(ack) 권한은 API 게이트와 같은 축이다(도면 작업 참여자 + 관리자). 권한이 없는
     # 영업 시점에는 버튼을 아예 그리지 않는다 — 옛 배너는 그려 놓고 403 을 만들었다.
     can_ack_order_change = bool(is_drawing_participant or is_admin)
     if order_change_pending and can_ack_order_change:
         # 확인은 주문 단위다. 데스크톱 변경 이력 카드에서도 가장 최근 미확인 건 하나에만 버튼을 붙인다.
-        for change_event in order_change_events:
-            if not bool(change_event.get('acked')):
-                change_event['is_ack_target'] = True
-                break
-        else:
-            if order_change_events:
-                order_change_events[0]['is_ack_target'] = True
-        # 모바일 타임라인도 같은 규칙 — 값이 있는 말풍선 바로 아래 한 개.
-        fallback_ack_event = None
-        for thread_event in handoff_thread:
-            if (thread_event.get('action') or '').upper() != 'ERP_ORDER_CHANGED':
-                continue
-            if fallback_ack_event is None:
-                fallback_ack_event = thread_event
-            if not bool(thread_event.get('acked')):
-                thread_event['is_ack_target'] = True
-                break
-        else:
-            if fallback_ack_event is not None:
-                fallback_ack_event['is_ack_target'] = True
+        _mark_order_change_ack_targets(order_change_events, handoff_thread)
     # 주문 변경 이력은 도면 쪽(도면 작업 참여자 + 관리자)만 본다 — 영업 아이디는 자기가 바꾼
     # 주문을 도면 화면에서 다시 읽을 까닭이 없다(2026-09-30 사용자 결정). 확인 권한과 같은 축.
     history_for_view = history
@@ -1761,26 +1835,7 @@ def erp_drawing_workbench_detail(order_id):
         order_change_line = _build_order_change_line([])
 
     # 도면 상세 전용: 공통 실측 이미지(항목에 매핑되지 않은 첨부) 수집
-    common_measure_photos = []
-    for att in db.query(OrderAttachment).filter(
-        OrderAttachment.order_id == order_id,
-        OrderAttachment.category.in_(['measurement', 'measure_photo', 'photo'])
-    ).order_by(OrderAttachment.created_at.desc()).all():
-        item_index_raw = getattr(att, 'item_index', None)
-        try:
-            item_index = int(item_index_raw) if item_index_raw is not None else None
-            if item_index is not None and item_index < 0:
-                item_index = None
-        except (TypeError, ValueError):
-            item_index = None
-        if item_index is None or item_index < 0 or item_index >= len(product_items):
-            common_measure_photos.append({
-                'filename': att.filename,
-                'view_url': f'/api/files/view/{att.storage_key}',
-                'download_url': f'/api/files/download/{att.storage_key}',
-                'key': att.storage_key,
-                'item_index': item_index,
-            })
+    common_measure_photos = _common_measure_photos(db, order_id, product_items)
     measure_photos = []  # 템플릿 호환용 (미사용)
     # 완료 주문 AS 도면 카드(설계서 §4.4 2판): 값은 조회 0, 사진 · 동영상은 카드가 보일 때만 조회 1번.
     as_drawing_detail = build_as_drawing_detail(order, s_data, current_user)
