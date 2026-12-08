@@ -420,6 +420,7 @@ ACTION_LABELS: dict[str, str] = {
     "BRAIN_WITHDRAW": "회사 지식 자료 계획 제안 거둠",
     "BRAIN_MERGE_UNDO": "회사 지식 합치기 되돌리기",
     "BRAIN_BUNDLE_UNDO": "회사 지식 묶음 · 결정 기록 카드 되돌리기",
+    "BRAIN_GROUP_UNDO": "회사 지식 묶음 승인 되돌리기(넣은 연결을 빼고 제안을 다시 엶)",
     "AI_STAFF_EVAL_CQ_TAGS": "AI 시험 문제에 능력 질문 번호 넣음(사장님 확인)",
     "BRAIN_UNSURE": "회사 지식 카드 모르겠음(열어 둔 채 맨 뒤로 미룸)",
     "BRAIN_KEEP": "회사 지식 연결 다시 보기 — 맞아요(그대로 둠)",

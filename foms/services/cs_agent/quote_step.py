@@ -59,7 +59,7 @@ from foms.services.wdcalculator.catalog import Catalog, read_catalog
 logger = logging.getLogger("foms.services.cs_agent.drafting")
 
 __all__ = [
-    "QUOTE_CUE", "SETTING", "STATUS_NOT_QUOTE", "QuoteStep", "customer_sent_file", "looks_like_quote", "merge_usage",
+    "QUOTE_CUE", "SETTING", "STATUS_NOT_QUOTE", "QuoteStep", "customer_sent_file", "last_customer_turn", "looks_like_quote", "merge_usage",
     "prepare",
 ]
 
@@ -89,6 +89,18 @@ class QuoteStep:
     def record(self) -> dict[str, Any]:
         """차례 줄 ``quote_lines`` 에 남길 값(:mod:`.quote_record`)."""
         return record_value(self.status, lines=self.lines, allowed=self.allowed, code=self.human or self.code)
+
+
+def last_customer_turn(messages: Iterable[tuple[str, str]]) -> list[str]:
+    """대화 줄(역할, 글) 맨 끝의 이어진 손님 글들 — 마지막 손님 차례. 앞 차례의 크기 말은 계산 재료로는 남지만(두뇌가 대화 전체를
+    본다) 견적 문의인지 가르는 데는 쓰지 않는다. 운영은 마지막 공개 직원 글 뒤 손님 글(``pending_customer_lines``)만 넘기므로 같은
+    범위다; 'AI 시험'은 대화 전체가 손님 글이라 이 함수로 자른다."""
+    turn: list[str] = []
+    for role, text in reversed(list(messages)):
+        if role != ROLE_USER:
+            break
+        turn.append(text)
+    return turn[::-1]
 
 
 def looks_like_quote(texts: Iterable[str]) -> bool:

@@ -49,6 +49,7 @@ LATER = NOW + datetime.timedelta(minutes=5)
 UI_BUTTONS = {"propose_edit", "propose_retire", "propose_delete", "item_rollback", "apply", "edit_apply", "reject",
               "bulk_apply", "recheck", "release_rollback", "reopen",  # 방금 정한 것 되돌리기(사장님 2026-11-20)
               "group_decide",  # 제안함 묶음 한 번에 결정(설계 글 2026-12-08 일 3 — 사장님만 · 서버가 묶음을 다시 센다)
+              "group_undo",  # 묶음 승인 되돌리기(묶음 결과 알림줄 단추 — 승인한 줄만 연결을 빼고 다시 연다)
               "answer_question",  # ③ 질문 카드 답 한 번에 저장(설계서 2026-11-26 온톨로지 잇기 3.2)
               "learned_seen", "learned_fix", "learned_undo",  # AI 가 배운 것 살펴보기(사장님 2026-11-19 — ADMIN 만)
               "merge_undo",  # 합치기 되돌리기(설계 글 2026-11-29 6절 — ADMIN 만)

@@ -26,11 +26,11 @@ from foms.services.cs_agent.image_brain import BrainRead
 from foms.services.cs_agent.image_read import BatchOutcome
 from foms.services.cs_agent.image_rules import CONFIDENCES, HUMAN_REASONS, ImageRead
 from foms.services.cs_agent.image_settings import MODE_DRAFT, MODE_NOTE, MODE_OFF, image_mode
-from foms.services.cs_agent.photo_step import turn_read
+from foms.services.cs_agent.photo_step import stored_outcome, turn_read
 from foms.services.cs_agent.quote_brain import QuoteAsk, QuoteSpace
 from foms.services.cs_agent.settings import read_settings
 
-__all__ = ["DRAWING_HEAD", "DrawingUse", "note_line", "turn_hook", "use_reading"]
+__all__ = ["DRAWING_HEAD", "DrawingUse", "note_line", "stored_hook", "turn_hook", "use_reading"]
 
 #: 계산기 머리 줄 뒤에 더하는 두뇌 재료 한 줄(17.11 (d) '계산기 줄 · 허용 목록').
 DRAWING_HEAD = ("가로는 손님 도면에서 읽은 범위다(벽 포함 치수면 벽 쪽마다 150mm 뺌 — D90). 금액은 아래 계산기 줄 값만 범위로 "
@@ -172,6 +172,20 @@ def turn_hook(ctx: Any, row: Any, request: Any, lines: Sequence[Any]) -> Callabl
         if mode == MODE_OFF:
             return DrawingUse()
         outcome = turn_read(ctx, row, lines, cfg)
+        return use_reading(ask, outcome, mode=mode, min_confidence=str(cfg.get("image_use_confidence")))
+
+    return run
+
+
+def stored_hook(session: Any, turn_id: int, chat_id: Optional[str]) -> Callable[[QuoteAsk], DrawingUse]:
+    """'AI 시험'의 그림 읽기 함수 — :func:`turn_hook` 과 같은 갈림(끔이면 빈 쓰임 · 아니면 :func:`use_reading`)인데 그림은 **이미
+    읽어 둔 결과**(DB 줄)만 쓴다: 파일을 받지도 모델을 부르지도 않는다(돈 0). 읽어 둔 결과가 없으면 '읽지 못함' 참고 줄만 남는다."""
+    def run(ask: QuoteAsk) -> DrawingUse:
+        cfg = read_settings(session, log=False)
+        mode = image_mode(cfg)
+        if mode == MODE_OFF:
+            return DrawingUse()
+        outcome = stored_outcome(session, turn_id, chat_id)
         return use_reading(ask, outcome, mode=mode, min_confidence=str(cfg.get("image_use_confidence")))
 
     return run

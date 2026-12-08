@@ -6,7 +6,7 @@
 - ``POST /proposals`` ``{"action": "propose_edit" | "propose_retire" | "propose_delete" | "item_rollback", …}`` 사람 제안
   (그 항목을 볼 수 있는 사람 누구나).
 - ``POST /proposals/<id>/apply`` 넣기(``apply``) · 고쳐 넣기(``edit_apply`` — 본문에 ``edits`` 가 있을 때) ·
-  ``POST /proposals/<id>/reject`` 거절 · ``POST /proposals/<id>/unsure`` 모르겠음(열어 둔 채 맨 뒤로) · ``POST /proposals/group`` 묶음 결정(한 번에 승인 · 틀린 줄만 거절) · ``POST /proposals/bulk-apply`` 등급 A 모두 넣기 ·
+  ``POST /proposals/<id>/reject`` 거절 · ``POST /proposals/<id>/unsure`` 모르겠음(열어 둔 채 맨 뒤로) · ``POST /proposals/group`` 묶음 결정(한 번에 승인 · 틀린 줄만 거절) · ``POST /proposals/group/undo`` 묶음 승인 되돌리기(승인한 줄만 도로 빼고 다시 연다) · ``POST /proposals/bulk-apply`` 등급 A 모두 넣기 ·
   ``POST /proposals/<id>/reopen`` 방금 정한 것 되돌리기(내가 하루 안에 거절한 제안을 다시 연다 — 본문 ``undo_edit`` 는 그 답으로
   넣은 지식 고침 번호, 사장님 2026-11-20).
 - ``POST /recheck/confirm`` 아직 맞음 · ``POST /releases/<번호>/rollback`` 판 되돌리기(ADMIN 만).
@@ -225,6 +225,12 @@ def brain_reopen(change_id: int) -> tuple[Any, int]:
 def brain_group() -> tuple[Any, int]:
     """묶음 결정 — 서버가 다시 센 묶음 안의 카드를 한 번에 승인하고 틀린 줄만 거절(권한은 한 장씩 승인과 같다)."""
     return _act(lambda: "group_decide", _body(), routed("brain_review_api.brain_group"))
+
+
+@brain_review_api_bp.route("/proposals/group/undo", methods=["POST"])
+def brain_group_undo() -> tuple[Any, int]:
+    """묶음 승인 되돌리기 — 그 묶음으로 승인한 줄의 연결을 빼고 제안을 다시 연다(승인한 사람이나 사장님만, 하루 안)."""
+    return _act(lambda: "group_undo", _body(), routed("brain_review_api.brain_group_undo"))
 
 
 @brain_review_api_bp.route("/proposals/bulk-apply", methods=["POST"])

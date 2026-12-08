@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import dataclasses
 import datetime
+import re
 from decimal import Decimal
 from types import SimpleNamespace
 
@@ -89,14 +90,15 @@ def test_zero_unknown_pricing_type_failure_and_haud_go_to_a_human():
 
 
 def test_unknown_fields_ask_exactly_one_thing_in_order():
+    """꼭 필요한 칸(가로 · 제작 조건이 보는 높이)만 한 가지씩 묻는다. 제품 · 문 방식은 묻지 않는다(사장님 12-06)."""
     rules = qc.build_rules([rule_item(f"검사: product={MOLD['id']} max_height=2400 door=hinged")])
     order = [
-        (ask(space(None, 0)), (), "product"),
+        (ask(space(None, 0)), (), "width"),  # 제품도 가로도 모르면 가로만 묻는다
         (ask(space(width=0)), (), "width"),
         (ask(space(), unknown=("width",)), (), "width"),
         (ask(space(), unknown=("height", "door")), (), None),  # 규칙이 안 보는 칸은 묻지 않는다
         (ask(space()), rules, "height"),
-        (ask(space(height_mm=2300)), rules, "door"),
+        (ask(space(height_mm=2300)), rules, None),  # 문 방식을 몰라도 묻지 않는다 — 문 방식 검사는 건너뛴다
     ]
     for quote, rules_, field in order:
         outcome = evaluate(quote, rules=rules_)
@@ -106,6 +108,42 @@ def test_unknown_fields_ask_exactly_one_thing_in_order():
         assert (outcome.status, outcome.code, outcome.allowed) == (qc.STATUS_ASK, field, ()), field
         (line,) = outcome.lines
         assert qc.ASK_ORDER[field] in line and line.count("모르는 칸") == 1 and "원" not in line.replace("원하", "")
+    assert set(qc.ASK_ORDER) == {"width", "height"}
+
+
+def test_a_known_wrong_door_still_stops_at_the_build_rule_but_an_unknown_door_does_not():
+    rules = qc.build_rules([rule_item(f"검사: product={MOLD['id']} door=hinged")])
+    assert evaluate(ask(space(door="sliding")), rules=rules).code == qc.HUMAN_RULE
+    assert evaluate(ask(space(door="unknown")), rules=rules).status == qc.STATUS_OK
+
+
+def test_unknown_product_is_priced_on_default_products_and_never_asked():
+    """제품만 모르면(가로는 앎) 되묻지 않고 기본 제품 값을 줄마다 낸다 — 제품 이름은 계산 줄에 있고 안내 한 줄이 붙는다."""
+    outcome = evaluate(ask(space(None)))
+    assert outcome.status == qc.STATUS_OK and outcome.code is None
+    assert outcome.lines[-1] == qc.DEFAULT_LINE and "되묻지 말 것" in qc.DEFAULT_LINE
+    amounts = {f"{won(pid, 2400):,}원" for pid in qc.DEFAULT_PRODUCTS["unknown"]}
+    joined = "|".join(outcome.allowed)
+    assert all(amount in joined for amount in amounts) and len(outcome.allowed) == len(qc.DEFAULT_PRODUCTS["unknown"])
+    assert qc.DEFAULT_LINE not in outcome.allowed and all(qc.DEFAULT_LINE != line for line in outcome.allowed)
+    for door, pids in (("hinged", qc.DEFAULT_PRODUCTS["hinged"]), ("sliding", qc.DEFAULT_PRODUCTS["sliding"])):
+        got = evaluate(ask(space(None, door=door)))  # 문 방식을 알면 그 방식의 기본 제품만
+        assert got.status == qc.STATUS_OK and len(got.allowed) == len(pids), door
+        assert all(f"{won(pid, 2400):,}원" in "|".join(got.allowed) for pid in pids), door
+    named = evaluate(ask(space()))  # 제품을 말했으면 안내 줄이 없다
+    assert qc.DEFAULT_LINE not in named.lines
+
+
+def test_unknown_product_with_no_default_in_the_catalog_goes_to_a_person_not_to_a_question():
+    only_haud = catalog(products=[HAUD])
+    outcome = evaluate(ask(space(None)), only_haud)
+    assert outcome.status == qc.STATUS_HUMAN and outcome.code == qc.HUMAN_FAILED
+
+
+def test_unknown_product_after_the_check_day_gives_no_amount_but_still_no_question():
+    outcome = evaluate(ask(space(None)), check=checked(20))
+    assert outcome.status == qc.STATUS_CHECK and outcome.allowed == () and qc.DEFAULT_CHECK_LINE in outcome.lines
+    assert not re.search(r"\d[\d,]*원", "".join(outcome.lines))
 
 
 def test_build_rules_block_configurations_that_cannot_be_made():

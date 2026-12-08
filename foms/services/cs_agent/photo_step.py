@@ -34,6 +34,7 @@ from foms.services.cs_agent.full_conversation import picture_talk
 from foms.services.cs_agent.image_fetch import pending_files
 from foms.services.cs_agent.image_prep import SKIP_CAP, SKIP_FACE, SKIP_FORMAT, SKIP_PDF, SKIP_SIZE
 from foms.services.cs_agent.image_read import BatchOutcome, current, read_batch
+from foms.services.cs_agent.image_read import _from_result as from_result, _same_batch as same_batch
 from foms.services.cs_agent.image_settings import MODE_DRAFT, MODE_OFF, image_mode
 from foms.services.cs_agent.image_store import DISCARDED, DONE, SKIP_NOT_PREREAD, SKIP_SWITCH, ensure_rows
 from foms.services.cs_agent.image_summaries import row_note
@@ -211,6 +212,31 @@ def read_photos(ctx: Any, row: Any, lines: Sequence[Any]) -> Optional[PhotoRead]
     return photo
 
 
+def _window_rows(session: Any, turn_id: int, chat_id: Optional[str]) -> tuple[list[Any], int]:
+    """이 차례가 읽은 그림 줄(``chat_id`` 를 주면 직원 답이 붙은 마지막 차례 뒤부터 — :func:`stored_photos` 설명) → (줄들, 그 앞 차례 번호)."""
+    turn_ids: Any = CsAgentImageRead.turn_id == turn_id
+    since = 0
+    if chat_id is not None:
+        answered = (select(func.max(CsAgentTurn.id))
+                    .where(CsAgentTurn.chat_id == chat_id, CsAgentTurn.id < turn_id)
+                    .where(or_(CsAgentTurn.staff_reply_masked.is_not(None), CsAgentTurn.outcome.is_not(None))))
+        since = session.scalar(answered) or 0
+        turn_ids = CsAgentImageRead.turn_id.in_(
+            select(CsAgentTurn.id).where(CsAgentTurn.chat_id == chat_id, CsAgentTurn.id > since, CsAgentTurn.id <= turn_id))
+    stmt = select(CsAgentImageRead).where(turn_ids).order_by(CsAgentImageRead.id).limit(MAX_FILES)
+    return list(session.scalars(stmt)), since
+
+
+def stored_outcome(session: Any, turn_id: int, chat_id: Optional[str] = None) -> Optional[BatchOutcome]:
+    """이 차례가 이미 읽어 둔 그림 묶음 결과(DB 줄만 본다 — 파일 · 모델 0번). 줄이 없거나 한 묶음이 아니면 ``None``.
+    'AI 시험'(:mod:`foms.services.ai_staff.evals_quote`)이 운영 그림 읽기 갈림(:func:`.image_step.turn_hook`)을 같은 규칙으로 따르려고 쓴다."""
+    rows, _since = _window_rows(session, turn_id, chat_id)
+    done = same_batch(rows)
+    if done is None:
+        return None
+    return from_result(done.result, codes=(), images=len(rows), reused=True, discarded=done.state == DISCARDED)
+
+
 def stored_photos(session: Any, turn_id: int, cfg: Any, chat_id: Optional[str] = None) -> tuple[PhotoEntry, ...]:
     """[수정하기] 다시 쓰기(:mod:`.rewrite`)의 사진 칸 — 그 차례가 읽은 그림 줄(``turn_id``)로 다시 만든다('초안에 씀'일 때만,
     읽기 · 모델 0번). 차례당 상한을 넘어 줄이 없던 사진은 빠진다.
@@ -220,16 +246,8 @@ def stored_photos(session: Any, turn_id: int, cfg: Any, chat_id: Optional[str] =
     이 차례 기준 7일 안 것은 '앞서 받은 사진'으로 앞에 더한다(합쳐 :data:`MAX_FILES` 장 — 넘치면 오래된 앞 사진부터 뺀다)."""
     if image_mode(cfg) != MODE_DRAFT:
         return ()
-    turn_ids: Any = CsAgentImageRead.turn_id == turn_id
-    if chat_id is not None:
-        answered = (select(func.max(CsAgentTurn.id))
-                    .where(CsAgentTurn.chat_id == chat_id, CsAgentTurn.id < turn_id)
-                    .where(or_(CsAgentTurn.staff_reply_masked.is_not(None), CsAgentTurn.outcome.is_not(None))))
-        since = session.scalar(answered) or 0
-        turn_ids = CsAgentImageRead.turn_id.in_(
-            select(CsAgentTurn.id).where(CsAgentTurn.chat_id == chat_id, CsAgentTurn.id > since, CsAgentTurn.id <= turn_id))
-    stmt = select(CsAgentImageRead).where(turn_ids).order_by(CsAgentImageRead.id).limit(MAX_FILES)
-    current = tuple(_entry(number, row) for number, row in enumerate(session.scalars(stmt), start=1))
+    rows, since = _window_rows(session, turn_id, chat_id)
+    current = tuple(_entry(number, row) for number, row in enumerate(rows, start=1))
     if chat_id is None:
         return current
     base = session.scalar(select(CsAgentTurn.created_at).where(CsAgentTurn.id == turn_id))

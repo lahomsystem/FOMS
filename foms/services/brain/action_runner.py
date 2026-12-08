@@ -23,6 +23,7 @@ from foms.services.brain.chat_reports import build_conflict_proposal
 from foms.services.brain.link_life_act import decide_link
 from foms.services.brain.question_answer import answer_question
 from foms.services.brain.group_decide import decide_group
+from foms.services.brain.group_undo import undo_group
 from foms.services.brain.unsure import mark_unsure
 from foms.services.brain.proposals import (
     Proposer, propose_create, propose_delete, propose_retire, propose_rollback, propose_update,
@@ -144,6 +145,18 @@ def _group(session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) 
     return decide_group(session, actor, p["ids"], p.get("wrong"), p.get("seen_ms"), now=now)
 
 
+def _group_undo(session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
+    out = undo_group(session, actor, p["group"], now=now)
+    n, left = len(out["undone"]), len(out["blocked"])
+    if not n:
+        message = "되돌릴 수 있는 줄이 없습니다."
+    else:
+        message = f"{n}건을 되돌렸습니다. 승인 대기에서 다시 처리해 주세요."
+    if left:
+        message += f" 되돌리지 못한 것이 {left}건 있습니다."
+    return {**out, "message": message}
+
+
 def _recheck(session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
     result = confirm_still_true(session, p["key"], actor=actor, version=p["version"], view_ms=p["view_ms"], now=now)
     if result is None:
@@ -162,7 +175,7 @@ HANDLED: frozenset[str] = frozenset({"propose_edit", "propose_retire", "propose_
                                      "edit_apply", "reject", "reopen", "answer_question", "bulk_apply", "recheck",
                                      "release_rollback", "learned_seen", "learned_fix", "learned_undo", "merge_undo",
                                      "recheck_link", "link_pick", "bundle_undo", "unsure",
-                                     "group_decide"})
+                                     "group_decide", "group_undo"})
 
 
 def _dispatch(name: str, session: Any, actor: Any, p: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
@@ -189,6 +202,8 @@ def _dispatch(name: str, session: Any, actor: Any, p: dict[str, Any], now: datet
         return _bulk(session, actor, p, now)
     if name == "group_decide":  # 묶음 결정 — 묶음 한 번에 승인 · 틀린 줄만 거절(일 3)
         return _group(session, actor, p, now)
+    if name == "group_undo":  # 묶음 승인 되돌리기 — 묶음 승인 줄만 빼고 다시 연다
+        return _group_undo(session, actor, p, now)
     if name == "recheck":
         return _recheck(session, actor, p, now)
     if name == "release_rollback":
