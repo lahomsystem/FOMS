@@ -54,7 +54,8 @@ def test_erp_dashboard_and_shipment_show_pending_request(app, world):
     dash = admin.get("/erp/dashboard?q=희망고객&from_dashboard=1").get_data(as_text=True)
     assert "협력사 희망 2026-11-03 오후 · 확정 대기" in dash
     ship = admin.get("/erp/shipment").get_data(as_text=True)
-    assert "data-partner-pending-requests" in ship and f"/edit/{asked}" in ship
+    # 지난 희망일 건은 판 14칸 밖 — 판 밖 · 날짜 없음 줄은 뺐다(12-08 사장님). 판(건수)은 그대로 나온다.
+    assert "data-partner-pending-requests" in ship and f"/edit/{asked}" not in ship
     _confirm(asked, "2026-11-05")
     assert "협력사 희망 2026-11-03" not in admin.get("/erp/dashboard?q=희망고객&from_dashboard=1").get_data(as_text=True)
     assert "data-partner-pending-requests" not in admin.get("/erp/shipment").get_data(as_text=True)
