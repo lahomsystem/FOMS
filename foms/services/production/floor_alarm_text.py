@@ -47,12 +47,19 @@ NOTICE_FIX_REJECTED = PREFIX + "NOTICE_FIX_REJECTED"
 NOTICE_FIX_APPLIED = PREFIX + "NOTICE_FIX_APPLIED"
 NOTICE_UNBLOCKED = PREFIX + "NOTICE_UNBLOCKED"
 NOTICE_DUE_TODAY = PREFIX + "NOTICE_DUE_TODAY"
+#: 시공일 당겨짐(#12) 전체 화면 — 2026-12-09 사장님 결정으로 띠(``NOTICE_DATE``)에서 올림. 옛 띠 이름은 이미 쌓인 줄 때문에 남긴다.
+STOP_DATE = PREFIX + "STOP_DATE"
 
-URGENT_TYPES: tuple[str, ...] = (NEW_GIVEN, STOP_TAKEN, STOP_DRAWING, STOP_REVISING, STOP_HOLD, STOP_CANCELLED, STOP_FACTORY)
+URGENT_TYPES: tuple[str, ...] = (NEW_GIVEN, STOP_TAKEN, STOP_DRAWING, STOP_REVISING, STOP_HOLD, STOP_CANCELLED, STOP_FACTORY,
+                                 STOP_DATE)
 NOTICE_TYPES: tuple[str, ...] = (
     NOTICE_START_CANCELLED, NOTICE_DONE_CANCELLED, NOTICE_DRAWING, NOTICE_HOLD_RELEASED, NOTICE_DATE, NOTICE_DEFECT,
     NOTICE_REWORK, NOTICE_FIX_REJECTED, NOTICE_FIX_APPLIED, NOTICE_UNBLOCKED, NOTICE_DUE_TODAY)
 ALL_TYPES: tuple[str, ...] = URGENT_TYPES + NOTICE_TYPES
+
+#: 멈춤 알람을 받는 사람 몫(2026-12-09 사장님 결정) — 작업 중인 사람 · 그 도면을 완료한 사람 · 그 주문 공장 반장. 작업 중인 사람만
+#: "멈추세요"로 시작하고, 완료한 사람 · 반장은 같은 일을 자기 자리에 맞는 말로 받는다.
+WORKER, DONE, LEAD = "worker", "done", "lead"
 
 TITLE_MAX = 200
 #: 여러 장을 합친 제목 꼬리("… — 도면 3장") 앞 글 — 60초 합치기가 이 앞머리로 같은 알람을 찾는다.
@@ -229,58 +236,80 @@ def taken(scene: Scene, *, to_name: str, self_take: bool, lang: str = KO) -> tup
     return _sheets_tail(head, scene), " · ".join(p for p in (_where(scene), "하던 작업은 멈춰 주세요.") if p)
 
 
-def stop_drawing(scene: Scene, *, drawing_team: bool = True, lang: str = KO) -> tuple[str, str]:
-    """#5 작업 중인 도면이 새 도면으로 바뀜."""
+def _said(sentence: str, name: str, lang: str, **slots: Any) -> str:
+    """"{name}이 …" 꼴 문장 — 한글은 이름에 이/가를 붙이고, 영어는 표 글에 이름을 넣는다."""
     if lang == EN:
-        sent = t("{name}이 새 도면을 보냈어요. 새 도면을 보고 다시 시작해 주세요.", EN, name=_team_en(scene.actor, drawing_team))
-        return t("멈추세요 — 도면이 바뀌었어요", EN), f"{_where_en(scene)}\n{sent}"
-    who = _who(f"도면팀 {scene.actor}".strip() if drawing_team else scene.actor)
-    return "멈추세요 — 도면이 바뀌었어요", f"{_where(scene)}\n{who} 새 도면을 보냈어요. 새 도면을 보고 다시 시작해 주세요."
+        return t(sentence, EN, name=name, **slots)
+    return t(sentence.replace("{name}이", _who(name)), KO, **slots)
 
 
-def stop_revising(scene: Scene, *, drawing_team: bool = True, lang: str = KO) -> tuple[str, str]:
+_DRAWING = {
+    WORKER: ("멈추세요 — 도면이 바뀌었어요", "{name}이 새 도면을 보냈어요. 새 도면을 보고 다시 시작해 주세요."),
+    DONE: ("완료한 도면이 바뀌었어요", "{name}이 새 도면을 보냈어요. 만든 것이 새 도면과 맞는지 확인해 주세요."),
+    LEAD: ("도면이 바뀌었어요", "{name}이 새 도면을 보냈어요. 새 도면으로 작업하도록 챙겨 주세요."),
+}
+_REVISING = {WORKER: "멈추세요 — 도면을 고치는 중이에요", DONE: "완료한 도면을 고치는 중이에요", LEAD: "도면을 고치는 중이에요"}
+_HOLD = {WORKER: "멈추세요 — 보류됐어요", DONE: "주문이 보류됐어요", LEAD: "주문이 보류됐어요"}
+_CANCELLED = {
+    (WORKER, False): ("멈추세요 — 주문이 취소됐어요", "더 만들지 말고 반장에게 알려 주세요."),
+    (DONE, False): ("주문이 취소됐어요", "이미 만든 것은 반장에게 알려 주세요."),
+    (LEAD, False): ("주문이 취소됐어요", "더 만들지 않도록 챙겨 주세요."),
+    (WORKER, True): ("멈추세요 — 품목이 취소됐어요", "어느 품목인지 반장에게 확인해 주세요."),
+    (DONE, True): ("품목이 취소됐어요", "어느 품목인지 반장에게 확인해 주세요."),
+    (LEAD, True): ("품목이 취소됐어요", "어느 품목인지 주문 화면에서 확인해 주세요."),
+}
+
+
+def stop_drawing(scene: Scene, *, drawing_team: bool = True, role: str = WORKER, lang: str = KO) -> tuple[str, str]:
+    """#5 · #6 도면이 새 도면으로 바뀜 — 작업 중인 사람 "멈추세요", 완료한 사람 · 반장은 자기 몫 말(2026-12-09)."""
+    title, sentence = _DRAWING.get(role, _DRAWING[WORKER])
+    if lang == EN:
+        return t(title, EN), f"{_where_en(scene)}\n{_said(sentence, _team_en(scene.actor, drawing_team), EN)}"
+    name = f"도면팀 {scene.actor}".strip() if drawing_team else scene.actor
+    return title, f"{_where(scene)}\n{_said(sentence, name, KO)}"
+
+
+def stop_revising(scene: Scene, *, drawing_team: bool = True, role: str = WORKER, lang: str = KO) -> tuple[str, str]:
     """#7 도면 수정 중 — 도면팀이 고치는 중이면 "고치고 있어요", 그 밖(공장 · 영업 수정 요청)은 "도면 수정을 요청했어요"."""
+    title = _REVISING.get(role, _REVISING[WORKER])
     if lang == EN:
         why = (t("{name}이 고치고 있어요.", EN, name=_team_en(scene.actor, True)) if drawing_team
                else t("{name}이 도면 수정을 요청했어요.", EN, name=_name_en(scene.actor)))
-        return t("멈추세요 — 도면을 고치는 중이에요", EN), f"{_where_en(scene)}\n{why} {t('새 도면이 오면 알려 드려요.', EN)}"
+        return t(title, EN), f"{_where_en(scene)}\n{why} {t('새 도면이 오면 알려 드려요.', EN)}"
     if drawing_team:
         why = f"{_who(f'도면팀 {scene.actor}'.strip())} 고치고 있어요."
     else:
         why = f"{_who(scene.actor)} 도면 수정을 요청했어요."
-    return "멈추세요 — 도면을 고치는 중이에요", f"{_where(scene)}\n{why} 새 도면이 오면 알려 드려요."
+    return title, f"{_where(scene)}\n{why} 새 도면이 오면 알려 드려요."
 
 
-def stop_hold(scene: Scene, *, reason: str = "", lang: str = KO) -> tuple[str, str]:
+def stop_hold(scene: Scene, *, reason: str = "", role: str = WORKER, lang: str = KO) -> tuple[str, str]:
     """#8 보류."""
+    title = _HOLD.get(role, _HOLD[WORKER])
     if lang == EN:
         why = t("{name}이 보류했어요.", EN, name=_name_en(scene.actor))
         why += f" {t('사유: {reason}', EN, reason=reason.strip())}" if (reason or "").strip() else ""
-        return t("멈추세요 — 보류됐어요", EN), f"{_where_en(scene, numbers=False)}\n{why}"
+        return t(title, EN), f"{_where_en(scene, numbers=False)}\n{why}"
     why = f"{_who(scene.actor)} 보류했어요." + (f" 사유: {reason.strip()}" if (reason or "").strip() else "")
-    return "멈추세요 — 보류됐어요", f"{_where(scene, numbers=False)}\n{why}"
+    return title, f"{_where(scene, numbers=False)}\n{why}"
 
 
-def stop_cancelled(scene: Scene, *, item: bool = False, lang: str = KO) -> tuple[str, str]:
+def stop_cancelled(scene: Scene, *, item: bool = False, role: str = WORKER, lang: str = KO) -> tuple[str, str]:
     """#10 주문 취소 · 품목 취소(품목 취소는 빠지는 도면을 작업하던 사람 · 모르면 주문 단위 — 설계서 §4-9 의 3, 답 217 ①)."""
+    title, ask = _CANCELLED.get((role, bool(item)), _CANCELLED[(WORKER, bool(item))])
     if lang == EN:
-        where = _where_en(scene, numbers=False)
-        if item:
-            return t("멈추세요 — 품목이 취소됐어요", EN), f"{where}\n{t('어느 품목인지 반장에게 확인해 주세요.', EN)}"
-        return t("멈추세요 — 주문이 취소됐어요", EN), f"{where}\n{t('더 만들지 말고 반장에게 알려 주세요.', EN)}"
-    where = _where(scene, numbers=False)
-    if item:
-        return "멈추세요 — 품목이 취소됐어요", f"{where}\n어느 품목인지 반장에게 확인해 주세요."
-    return "멈추세요 — 주문이 취소됐어요", f"{where}\n더 만들지 말고 반장에게 알려 주세요."
+        return t(title, EN), f"{_where_en(scene, numbers=False)}\n{t(ask, EN)}"
+    return title, f"{_where(scene, numbers=False)}\n{ask}"
 
 
-def stop_factory(scene: Scene, *, factory: Any, lang: str = KO) -> tuple[str, str]:
+def stop_factory(scene: Scene, *, factory: Any, role: str = WORKER, lang: str = KO) -> tuple[str, str]:
     """#11 다른 공장으로 옮겨짐."""
+    head = "멈추세요 — {factory}로 옮겨졌어요" if role == WORKER else "{factory}로 옮겨졌어요"
     if lang == EN:  # 공장 이름은 영어 생산 화면과 같은 글('Factory 2' — 사장님 답 274 "Factory 2"로 맞추기)
         label = tr_text(factory_label(factory), EN)
-        return t("멈추세요 — {factory}로 옮겨졌어요", EN, factory=label), f"{_where_en(scene)}\n{t('{factory}에서 작업하는 도면이에요.', EN, factory=label)}"
+        return t(head, EN, factory=label), f"{_where_en(scene)}\n{t('{factory}에서 작업하는 도면이에요.', EN, factory=label)}"
     label = factory_label(factory)
-    return f"멈추세요 — {toward_particle(label)} 옮겨졌어요", f"{_where(scene)}\n{label}에서 작업하는 도면이에요."
+    return head.replace("{factory}로", toward_particle(label)), f"{_where(scene)}\n{label}에서 작업하는 도면이에요."
 
 
 def start_cancelled(scene: Scene, lang: str = KO) -> tuple[str, str]:
@@ -313,7 +342,8 @@ def hold_released(scene: Scene, lang: str = KO) -> tuple[str, str]:
 
 
 def date_changed(scene: Scene, *, detail: str, left_parts: Iterable[str] = (), lang: str = KO) -> tuple[str, str]:
-    """#12 시공일 임박 — "시공일이 당겨졌어요 — 12/2 → 11/30" · "정하늘 · 남은 공정: 조립 · 검수"."""
+    """#12 시공일 임박 — "시공일이 당겨졌어요 — 12/2 → 11/30" · "정하늘 · 남은 공정: 조립 · 검수"(2026-12-09 부터 전체 화면
+    ``STOP_DATE`` 로 나간다 — 받는 사람 셋 모두 같은 글)."""
     if lang == EN:
         left = _parts_en(left_parts)
         tail = t("남은 공정: {steps}", EN, steps=" · ".join(left)) if left else ""
