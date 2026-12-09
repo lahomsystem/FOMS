@@ -20,7 +20,7 @@ from types import SimpleNamespace
 
 from db import db_session
 from foms.services.installer_pay import entries as entries_mod
-from foms.services.installer_pay.days import DayOverride, Extra
+from foms.services.installer_pay.days import DayOverride
 from foms.services.installer_pay.entry_inputs import entries_to_inputs
 from foms.services.installer_pay.lines import REASON_AS_CHECK, REASON_ORPHAN_OVERRIDE, AsConfirm, LineOverride, OrderIn
 from models import Order

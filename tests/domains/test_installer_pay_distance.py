@@ -245,7 +245,7 @@ def test_nightly_measures_only_empty_retry_and_refresh(app):
 
 
 def test_nightly_order_is_refresh_then_new_then_retry(app):
-    new = _order("가짜시 새로 1", lat=31.1)
+    _order("가짜시 새로 1", lat=31.1)
     retry = _order("가짜시 재시도로 2", lat=31.2)
     refresh = _order("가짜시 새로고침로 3", lat=31.3)
     _row(retry.address_hash, "RETRY")
