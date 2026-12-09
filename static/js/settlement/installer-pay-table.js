@@ -17,10 +17,10 @@
   var TAB_KEY = 'installer-pay';
   var GROUP_ORDER = ['WITHHOLD_3_3', 'VAT_10', 'NONE', 'UNSET'];
   var GROUP_NOTES = { WITHHOLD_3_3: '합계에서 3.3%를 떼고 드립니다', VAT_10: '부가세 10%를 더해 세금계산서를 받습니다' };
-  var COLS = 9;
+  var COLS = 10;
   var mounts = P.mounts = P.mounts || [];
 
-  function partsReady() { return !!(P.core && P.rules && P.settings && P.extra && P.override && P.issues && P.detail); }
+  function partsReady() { return !!(P.core && P.rules && P.settings && P.extra && P.override && P.issues && P.detail && P.close && P.adjust && P.charts); }
 
   function collectEls(root) {
     var q = function (sel) { return root.querySelector(sel); };
@@ -96,7 +96,7 @@
 
   function textCell(cls, text) { return el('td', cls, text); }
 
-  function personRow(p) {
+  function personRow(p, ctx) {
     var tr = el('tr', 's-ip-person');
     tr.setAttribute('data-settlement-ip-row', p.worker_key);
     var days = p.days || [];
@@ -118,12 +118,13 @@
     add(tr, nameTd, pay, textCell('s-ops-num', p.days ? days.length + '일' : '—'),
       textCell('s-ops-num', p.days ? units.toFixed(1) + '자' : '—'),
       textCell('s-ops-num', won(p.construction)), textCell('s-ops-num', won(p.freight)), extra, total, net);
+    if (P.decoratePerson) P.decoratePerson(ctx, p, tr, nameTd);   // ③ 확인 끝 · 돈 드림 칸(installer-pay-close.js)
     return tr;
   }
 
   function sumRow(label, total, pay, cls) {
     var tr = el('tr', cls);
-    var first = el('td', '', label); first.colSpan = 7;
+    var first = el('td', '', label); first.colSpan = 8;
     add(tr, first, el('td', 's-ops-num', won(total)), el('td', 's-ops-num', won(pay)));
     return tr;
   }
@@ -146,7 +147,7 @@
       head.colSpan = COLS;
       if (GROUP_NOTES[key]) add(head, el('span', 's-ip-gsub', GROUP_NOTES[key]));
       add(rows, add(el('tr', 's-ip-ghead'), head));
-      g.forEach(function (p) { st.order.push(p.worker_key); rows.appendChild(personRow(p)); });
+      g.forEach(function (p) { st.order.push(p.worker_key); rows.appendChild(personRow(p, ctx)); });
       var sum = data.summary && data.summary.groups && data.summary.groups[key];
       if (sum && !filtered) rows.appendChild(sumRow(P.TAX_LABELS[key] + ' 소계 (' + sum.people + '명)', sum.total, sum.pay, 's-ip-subt'));
     });
@@ -166,6 +167,7 @@
     if (st.data.closed) ctx.els.msg.textContent = '마감한 달입니다. 마감 때 굳힌 금액을 보여 드립니다.';
     renderKpis(ctx);
     renderRows(ctx);
+    if (P.renderClose) P.renderClose(ctx);
     if (st.panelKey) P.renderPanel(ctx);
   }
 
@@ -219,7 +221,7 @@
       var open = e.target.closest('[data-settlement-ip-open]');
       if (open) { P.openPanel(ctx, open.getAttribute('data-settlement-ip-open')); return; }
       var row = e.target.closest('tr[data-settlement-ip-row]');
-      if (row && !e.target.closest('button, a')) { P.openPanel(ctx, row.getAttribute('data-settlement-ip-row')); return; }
+      if (row && !e.target.closest('button, a, input, label')) { P.openPanel(ctx, row.getAttribute('data-settlement-ip-row')); return; }
       if (e.target.closest('[data-settlement-ip-checks]')) { ctx.state.onlyChecks = !ctx.state.onlyChecks; renderAll(ctx); return; }
     });
     P.bindDetail(ctx);
