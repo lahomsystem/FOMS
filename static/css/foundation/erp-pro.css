@@ -1142,3 +1142,6 @@ a.foms-defect-tag::after {
 .erp-rshare-modal__note { margin: 10px 0 0; padding: 8px 10px; border-radius: 6px; background: #fff8e1; }
 .erp-rshare-modal__error { margin: 8px 0 0; color: #c62828; font-weight: 600; }
 .erp-rshare-modal__foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+/* 사용자 관리(/admin/users) 팀 묶음 머리 줄 */
+.erp-userlist-teamhead > th { padding: 8px 12px; background: #e8f1fb; color: #1f4e79; font-weight: 700; font-size: calc(14px * var(--foms-fs, 1)); border-top: 2px solid #b9d3ee; }

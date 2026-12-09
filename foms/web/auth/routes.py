@@ -900,7 +900,19 @@ def user_list():
 
     # ACCOUNT-SELF-01: 가입 승인 대기·비밀번호 재설정 요청 큐.
     pending_users = [u for u in users if (u.approval_status or APPROVAL_ACTIVE) == APPROVAL_PENDING]
-    users = [u for u in users if u.id not in {p.id for p in pending_users}]
+    pending_ids = {p.id for p in pending_users}
+    # 아래 사용자 표에는 쓰는 중인 계정(is_active)만 넣는다. 탈퇴 처리로 익명화된 계정은 보이지 않는다.
+    users = [u for u in users if u.id not in pending_ids and u.is_active]
+    # 팀별 묶음: TEAMS 순서대로 (팀키, 팀이름, 사람들). 사람이 없는 팀은 건너뛰고, 팀 없는 계정은 맨 끝 '팀 없음'.
+    # users 는 이미 팀 순서 · 이름 · 아이디 순이라 묶어도 팀 안 순서가 그대로다.
+    user_groups = []
+    for team_key, team_name in TEAMS.items():
+        members = [u for u in users if u.team == team_key]
+        if members:
+            user_groups.append((team_key, team_name, members))
+    no_team = [u for u in users if u.team not in TEAMS]
+    if no_team:
+        user_groups.append(('', '팀 없음', no_team))
     reset_requests = (
         db.query(PasswordResetRequest)
         .filter(PasswordResetRequest.status == RESET_PENDING)
@@ -911,6 +923,7 @@ def user_list():
     return render_template(
         'auth/user_list.html',
         users=users,
+        user_groups=user_groups,
         pending_users=pending_users,
         reset_requests=reset_requests,
         count_admin=count_admin,
