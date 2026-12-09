@@ -5,6 +5,9 @@
 
 1. 종류도 끝도 같은 카드가 3장 이상이면 한 묶음(``by = "end"`` — 끝 하나에 시작 여럿).
 2. 남은 카드 가운데 종류도 시작도 같은 카드가 3장 이상이면 한 묶음(``by = "start"`` — 시작 하나에 끝 여럿).
+3. 그래도 남은 카드 가운데 종류만 같은 카드가 3장 이상이면 한 묶음(``by = "kind"`` — 끝도 시작도 제각각인 같은 종류.
+   2026-12-10 사장님 결정 "같은 종류끼리 10장씩 묶기"). 줄마다 "시작 이름 → 끝 이름"이 함께 보인다. 묶음 이름표(``label``)는
+   그 종류를 사람이 읽는 말(적용 · 사본 · 대체 …), ``key`` 는 종류 이름이다.
 
 카드 한 장은 묶음 하나에만 든다. 묶음은 최대 10장 — 10장씩 자르고, 남은 장수가 3장 미만이면 묶지 않고 남겨 둔다(다음 차례나 한 장씩).
 붙은 제안(``attached``)이 있는 카드 · 이미 [모르겠음]으로 미뤄 둔 카드는 묶지 않는다(한 장씩 본다).
@@ -14,7 +17,7 @@
 
 묶음 한 개의 꼴::
 
-    {"id": "g-<10자>", "kind": "applies_to", "by": "end" | "start", "key": "<묶는 끝 · 시작 키>", "label": "<그 이름>",
+    {"id": "g-<10자>", "kind": "applies_to", "by": "end" | "start" | "kind", "key": "<묶는 끝 · 시작 키 · 종류 이름>", "label": "<그 이름>",
      "question": "아래 7가지가 모두 「붙박이장」에 적용하는 규칙이 맞습니까?", "count": 7, "ids": [카드 번호…],
      "rows": [{"n": 1, "id": 카드 번호, "name": "줄 이름", "front": "글 머리(없으면 빈 글)"}…]}
 """
@@ -24,6 +27,7 @@ from __future__ import annotations
 import hashlib
 from typing import Any, Optional
 
+from foms.services.brain.display import LINK_DISPLAY
 from foms.services.brain.inbox_bins import BIN_MARK, BIN_RULES
 from foms.services.brain.link_words import _fill
 from foms.services.brain.sure import GROUP
@@ -66,6 +70,28 @@ _START_QUESTIONS: dict[str, str] = {
     "part_of": "{a}(은/는) 아래 {n}가지 제품에 모두 속하는 부분이 맞습니까?",
 }
 _START_FALLBACK = "{a}(과/와) 아래 {n}가지를 모두 이어도 맞습니까?"
+#: 종류만 같은 묶음의 물음 틀(끝도 시작도 제각각이라 이름 없이 종류 뜻만 묻는다).
+_KIND_QUESTIONS: dict[str, str] = {
+    "applies_to": "아래 {n}줄 모두, 화살표 왼쪽 규칙을 오른쪽에 적용하는 게 맞습니까?",
+    "uses": "아래 {n}줄 모두, 화살표 왼쪽 글이 오른쪽을 가져다 쓰는 게 맞습니까?",
+    "refines": "아래 {n}줄 모두, 화살표 왼쪽이 오른쪽을 더 자세히 풀어 쓴 글이 맞습니까?",
+    "at_step": "아래 {n}줄 모두, 화살표 왼쪽 지식을 오른쪽 단계에서 쓰는 게 맞습니까?",
+    "copy_in": "아래 {n}줄 모두, 화살표 왼쪽 내용이 오른쪽에도 똑같이 적혀 있는 게 맞습니까?",
+    "answers": "아래 {n}줄 모두, 손님이 화살표 오른쪽을 물으면 왼쪽 문구를 참고해 답하는 게 맞습니까?",
+    "about": "아래 {n}줄 모두, 화살표 왼쪽이 오른쪽에 대한 내용이 맞습니까?",
+    "decided_by": "아래 {n}줄 모두, 화살표 왼쪽이 오른쪽 결정에서 나온 것이 맞습니까?",
+    "evidence_of": "아래 {n}줄 모두, 화살표 왼쪽 기록이 오른쪽의 근거가 맞습니까?",
+    "caused_by": "아래 {n}줄 모두, 화살표 왼쪽이 오른쪽 때문에 생긴 것이 맞습니까?",
+    "fixed_by": "아래 {n}줄 모두, 화살표 왼쪽을 오른쪽 방법으로 고치는 게 맞습니까?",
+    "broader": "아래 {n}줄 모두, 화살표 왼쪽이 오른쪽에 속하는 더 좁은 지식이 맞습니까?",
+    "part_of": "아래 {n}줄 모두, 화살표 왼쪽이 오른쪽 제품의 한 부분이 맞습니까?",
+    "value_from": "아래 {n}줄 모두, 화살표 왼쪽의 값을 오른쪽에서 가져오는 게 맞습니까?",
+    "requires": "아래 {n}줄 모두, 화살표 왼쪽에 오른쪽이 꼭 함께 있어야 합니까?",
+    "excludes": "아래 {n}줄 모두, 화살표 왼쪽과 오른쪽을 함께 쓸 수 없는 게 맞습니까?",
+    "supersedes": "아래 {n}줄 모두, 화살표 왼쪽 새 결정이 오른쪽 앞 지식을 대신하는 게 맞습니까?",
+    "quantity_from": "아래 {n}줄 모두, 화살표 왼쪽의 수량을 오른쪽 표에 따라 정하는 게 맞습니까?",
+}
+_KIND_FALLBACK = "아래 {n}줄 모두, 화살표 왼쪽과 오른쪽을 이어도 맞습니까?"
 
 
 def group_id(ids: Any) -> str:
@@ -86,6 +112,8 @@ def _groupable(card: dict[str, Any]) -> bool:
 
 
 def _question(kind: str, by: str, label: str, count: int) -> str:
+    if by == "kind":
+        return _KIND_QUESTIONS.get(kind, _KIND_FALLBACK).replace("{n}", str(count))
     table, fallback = (_END_QUESTIONS, _END_FALLBACK) if by == "end" else (_START_QUESTIONS, _START_FALLBACK)
     template = table.get(kind, fallback).replace("{n}", str(count))
     name = label or "이름 없음"
@@ -96,8 +124,11 @@ def _row(n: int, card: dict[str, Any], by: str) -> dict[str, Any]:
     """묶음의 한 줄 — 번호 · 카드 번호 · 이름(끝 묶음은 시작 이름, 시작 묶음은 끝 이름) · 글 머리(나란히 보기의 그쪽 글)."""
     main, link = card.get("main") or {}, _link(card) or {}
     glance = main.get("glance") or {}
-    name = (link.get("from_label") or card.get("title") or "") if by == "end" else (link.get("to_label") or "")
-    front = glance.get("from" if by == "end" else "to") or ""
+    if by == "kind":
+        name = f"{link.get('from_label') or card.get('title') or ''} → {link.get('to_label') or ''}"
+    else:
+        name = (link.get("from_label") or card.get("title") or "") if by == "end" else (link.get("to_label") or "")
+    front = glance.get("to" if by == "start" else "from") or ""
     return {"n": n, "id": card["id"], "name": name, "front": front if isinstance(front, str) else ""}
 
 
@@ -108,12 +139,12 @@ def _chunks(cards: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
 
 
 def _collect(pool: list[dict[str, Any]], by: str) -> list[list[dict[str, Any]]]:
-    """같은 종류 · 같은 끝(또는 시작) 카드를 모아 3장 이상인 덩어리(10장씩 자름)만."""
-    field = "to" if by == "end" else "from"
+    """같은 종류 · 같은 끝(또는 시작 · 종류만) 카드를 모아 3장 이상인 덩어리(10장씩 자름)만."""
+    field = {"end": "to", "start": "from"}.get(by)
     buckets: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for card in pool:
         link = _link(card) or {}
-        buckets.setdefault((link.get("kind") or "", link.get(field) or ""), []).append(card)
+        buckets.setdefault((link.get("kind") or "", (link.get(field) or "") if field else ""), []).append(card)
     out: list[list[dict[str, Any]]] = []
     for cards in buckets.values():
         if len(cards) >= GROUP_MIN:
@@ -126,7 +157,7 @@ def build_groups(cards: list[dict[str, Any]]) -> list[dict[str, Any]]:
     pool = [card for card in cards if _groupable(card)]
     taken: set[int] = set()
     found: list[tuple[str, list[dict[str, Any]]]] = []
-    for by in ("end", "start"):
+    for by in ("end", "start", "kind"):
         for chunk in _collect([c for c in pool if c["id"] not in taken], by):
             found.append((by, chunk))
             taken.update(c["id"] for c in chunk)
@@ -136,9 +167,13 @@ def build_groups(cards: list[dict[str, Any]]) -> list[dict[str, Any]]:
     for by, chunk in found:
         link = _link(chunk[0]) or {}
         kind = link.get("kind") or ""
-        label = (link.get("to_label") if by == "end" else link.get("from_label")) or ""
+        if by == "kind":
+            label, key = LINK_DISPLAY.get(kind, (kind or "연결",))[0], kind
+        else:
+            label = (link.get("to_label") if by == "end" else link.get("from_label")) or ""
+            key = (link.get("to") if by == "end" else link.get("from")) or ""
         ids = [c["id"] for c in chunk]
-        groups.append({"id": group_id(ids), "kind": kind, "by": by, "key": (link.get("to") if by == "end" else link.get("from")) or "",
+        groups.append({"id": group_id(ids), "kind": kind, "by": by, "key": key,
                        "label": label, "question": _question(kind, by, label, len(chunk)), "count": len(chunk), "ids": ids,
                        "rows": [_row(i + 1, c, by) for i, c in enumerate(chunk)]})
     return groups
