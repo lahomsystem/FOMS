@@ -22,7 +22,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-products.css') }}?v=20261116w">
 {% if can_view_channel_settlement %}<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-channel.css') }}?v=20261109a">{% endif %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-commission.css') }}?v=20261208cd">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-installer-pay.css') }}?v=20261209ip">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-installer-pay.css') }}?v=20261209ip2">
 <div class="container-fluid erp-dashboard erp-pro erp-settlement erp-mobile-shell"
   data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
   {% if erp_mobile_v2_enabled %}
@@ -528,9 +528,12 @@
 <script src="{{ url_for('static', filename='js/settlement/commission-closing-detail.js') }}?v=20261208cd" defer></script>
 <script src="{{ url_for('static', filename='js/settlement/commission-peek.js') }}?v=20261208cd" defer></script>
 <script src="{{ url_for('static', filename='js/settlement/commission.js') }}?v=20261208cd" defer></script>
-{# 설치 시공비 탭 — 조각 5개(파일당 300줄 래칫). 진입점은 installer-pay-table.js, 마지막에 싣는다. #}
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-core.js') }}?v=20261209ip" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-settings-rules.js') }}?v=20261209ip" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-settings.js') }}?v=20261209ip" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-detail.js') }}?v=20261209ip" defer></script>
-<script src="{{ url_for('static', filename='js/settlement/installer-pay-table.js') }}?v=20261209ip" defer></script>
+{# 설치 시공비 탭 — 조각 8개(파일당 300줄 래칫). 진입점은 installer-pay-table.js, 마지막에 싣는다. #}
+<script src="{{ url_for('static', filename='js/settlement/installer-pay-core.js') }}?v=20261209ip2" defer></script>
+<script src="{{ url_for('static', filename='js/settlement/installer-pay-settings-rules.js') }}?v=20261209ip2" defer></script>
+<script src="{{ url_for('static', filename='js/settlement/installer-pay-settings.js') }}?v=20261209ip2" defer></script>
+<script src="{{ url_for('static', filename='js/settlement/installer-pay-extra.js') }}?v=20261209ip2" defer></script>
+<script src="{{ url_for('static', filename='js/settlement/installer-pay-override.js') }}?v=20261209ip2" defer></script>
+<script src="{{ url_for('static', filename='js/settlement/installer-pay-issues.js') }}?v=20261209ip2" defer></script>
+<script src="{{ url_for('static', filename='js/settlement/installer-pay-detail.js') }}?v=20261209ip2" defer></script>
+<script src="{{ url_for('static', filename='js/settlement/installer-pay-table.js') }}?v=20261209ip2" defer></script>

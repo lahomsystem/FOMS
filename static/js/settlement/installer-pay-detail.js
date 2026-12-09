@@ -1,7 +1,7 @@
 /**
  * 정산 대시보드 · 탭 "설치 시공비" — 오른쪽 내역 창(설계서 §5.4 · 시안 .panel).
  *
- * 한 사람의 날짜 · 제품별 내역을 보여 준다. 보기 전용이다(금액 고치기 · 추가 · 확인 끝은 ②③).
+ * 한 사람의 날짜 · 제품별 내역을 보여 준다. 마감하지 않은 달은 줄마다 [고치기] · 하루 운임 · 채움 고치기 · [추가 금액] · AS 확인이 붙는다(②).
  * 닫기: [×] · Esc · 창 밖의 빈 곳 누르기. 단추 · 링크 · 입력 칸 · 표의 사람 줄을 누르면 닫지 않는다.
  * 돈 셈은 하지 않는다 — 서버가 준 숫자를 그대로 그린다.
  */
@@ -11,7 +11,7 @@
   var P = window.FomsSettleInstallerPay = window.FomsSettleInstallerPay || {};
   var el = P.el, add = P.add, won = P.won;
 
-  var KEEP_OPEN = '[data-settlement-ip-panel], [data-settlement-ip-sbackdrop], tr[data-settlement-ip-row], '
+  var KEEP_OPEN = '[data-settlement-ip-panel], [data-settlement-ip-sbackdrop], [data-settlement-ip-dbackdrop], tr[data-settlement-ip-row], '
     + 'button, a, input, select, textarea, label, option';
 
   function figure(label, value, big) {
@@ -39,7 +39,7 @@
     return out;
   }
 
-  function lineRow(l) {
+  function lineRow(l, ctx, p, d) {
     var tr = el('tr', l.checks && l.checks.length ? 's-ip-line s-ip-line--warn' : 's-ip-line');
     var oid = el('td', 's-ip-oid', '#' + l.order_id);
     var prod = el('td', 's-ip-prod');
@@ -58,29 +58,36 @@
     var amt = el('td', 's-ops-num s-ip-amt');
     add(amt, el('div', '', won(l.amount)));
     if (l.overridden) {
-      add(amt, el('div', 's-ip-small', '원래 ' + won(l.auto_amount) + '원'), P.chip('직접 고침', 'vio'));
+      add(amt, el('div', 's-ip-small', l.auto_amount == null ? '원래 금액 없음' : '원래 ' + won(l.auto_amount) + '원'), P.chip('직접 고침', 'vio'));
     }
+    if (P.canWrite(ctx)) amt.appendChild(P.lineFixButton(ctx, p, d.day, l));
     var chk = el('td', 's-ip-chkcell');
     (l.checks || []).forEach(function (r) { add(chk, P.chip(r, 'warn')); });
     add(tr, oid, prod, units, rate, amt, chk);
     return tr;
   }
 
-  function asRow(a) {
+  function asRow(a, ctx, d) {
     var tr = el('tr', 's-ip-line');
-    var note = a.confirmed ? P.chip('확인함', 'ok') : P.chip('기사님 확인 전', 'warn');
+    var note = a.absent ? P.chip('안 갔음 · 0원', 'org') : (a.confirmed ? P.chip('확인함', 'ok') : P.chip('기사님 확인 전', 'warn'));
     var name = el('td', 's-ip-prod');
     add(name, add(el('div', 's-ip-tags'), P.chip('AS 방문', 'asv')));
     if (a.slot_worker) add(name, el('div', 's-ip-small', '슬롯 담당 ' + a.slot_worker));
     var chk = el('td', 's-ip-chkcell');
     add(chk, note);
     (a.checks || []).forEach(function (r) { add(chk, P.chip(r, 'warn')); });
+    if (P.canWrite(ctx)) {
+      var ab = el('button', 's-ops-btn s-ops-btn--xs', 'AS 확인');
+      ab.type = 'button';
+      ab.addEventListener('click', function () { P.openAsConfirm(ctx, { day: d.day, order_id: a.order_id, slot: a.slot_worker || '', who: a.worker, entryId: a.entry_id }); });
+      chk.appendChild(ab);
+    }
     add(tr, el('td', 's-ip-oid', '#' + a.order_id), name, el('td', 's-ops-num', '—'), el('td', 's-ops-num', '—'),
       el('td', 's-ops-num s-ip-amt', won(a.amount)), chk);
     return tr;
   }
 
-  function dayHead(d) {
+  function dayHead(d, ctx, p) {
     var head = el('div', 's-ip-dayhead');
     add(head, el('b', 's-ip-dayname', P.shortDay(d.day) + ' (' + P.weekday(d.day) + ')'), el('span', 's-ip-dayunits', P.units(d.units) + '자'));
     var line = el('span', 's-ip-dayfig');
@@ -89,12 +96,14 @@
       var fill = el('span', 's-ip-dayfill');
       if (d.fill_held) add(fill, P.chip('5자 채움 보류', 'warn', '금액을 모르는 줄이 있어 채움을 미뤘습니다.'));
       else add(fill, P.chip('5자까지 + ' + won(d.fill) + '원', 'warn'));
-      if (d.fill_overridden) add(fill, P.chip('직접 고침', 'vio'));
+      if (d.fill_overridden) add(fill, P.chip('직접 고침', 'vio', '자동 셈은 ' + won(d.fill_auto) + '원'));
+      if (P.canWrite(ctx)) fill.appendChild(P.dayFixButton(ctx, p, d, 'FILL'));
       line.appendChild(fill);
     }
     var fr = d.freight_held ? '운임 보류' : '운임 ' + won(d.freight) + '원' + (d.far_km ? ' (' + d.far_km + 'km)' : '');
     add(line, ' · ' + fr);
-    if (d.freight_overridden) add(line, ' ', P.chip('직접 고침', 'vio'));
+    if (d.freight_overridden) add(line, ' ', P.chip('직접 고침', 'vio', '자동 셈은 ' + won(d.freight_auto) + '원'));
+    if (P.canWrite(ctx)) add(line, ' ', P.dayFixButton(ctx, p, d, 'FREIGHT'));
     if (Number(d.extras_total)) add(line, ' · 추가 ' + won(d.extras_total) + '원');
     head.appendChild(line);
     var sites = P.sitesText(d.sites);
@@ -102,9 +111,10 @@
     return head;
   }
 
-  function dayBlock(d) {
+  function dayBlock(d, ctx, p) {
     var box = el('section', 's-ip-day');
-    box.appendChild(dayHead(d));
+    box.appendChild(dayHead(d, ctx, p));
+    if (P.canWrite(ctx)) box.appendChild(P.extraBlock(ctx, p, d));
     if (!(d.lines || []).length && !(d.as_lines || []).length) return box;
     var tbl = el('table', 's-ops-grid s-ip-det');
     var th = el('tr');
@@ -113,8 +123,8 @@
     });
     add(tbl, add(el('thead'), th));
     var body = el('tbody');
-    (d.lines || []).forEach(function (l) { body.appendChild(lineRow(l)); });
-    (d.as_lines || []).forEach(function (a) { body.appendChild(asRow(a)); });
+    (d.lines || []).forEach(function (l) { body.appendChild(lineRow(l, ctx, p, d)); });
+    (d.as_lines || []).forEach(function (a) { body.appendChild(asRow(a, ctx, d)); });
     tbl.appendChild(body);
     box.appendChild(tbl);
     return box;
@@ -174,7 +184,7 @@
         add(body, el('div', 's-ip-help', '확인이 필요한 곳이 있습니다. 고치기 전에는 합계에 넣지 않는 줄이 있을 수 있습니다.'), checkList(p.checks));
       }
       if (!days.length) add(body, el('p', 's-ip-help', ctx.state.day ? '고른 날에는 시공 내역이 없습니다.' : '이 달에는 시공 내역이 없습니다.'));
-      days.forEach(function (d) { body.appendChild(dayBlock(d)); });
+      days.forEach(function (d) { body.appendChild(dayBlock(d, ctx, p)); });
     }
     add(panel, head, body);
     panel.setAttribute('data-who', key);
@@ -233,7 +243,7 @@
     };
     var onKey = function (e) {
       if (e.key !== 'Escape' || !ctx.state.panelKey) return;
-      if (ctx.els.sbackdrop && !ctx.els.sbackdrop.hidden) return;   // 설정 창이 열려 있으면 그쪽이 먼저 닫힌다
+      if (ctx.root.querySelector('[data-settlement-ip-sbackdrop]:not([hidden]), [data-settlement-ip-dbackdrop]:not([hidden])')) return;   // 창이 열려 있으면 그쪽이 먼저 닫힌다
       P.closePanel(ctx);
     };
     document.addEventListener('click', onDoc);
