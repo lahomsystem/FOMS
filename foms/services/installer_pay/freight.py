@@ -29,7 +29,7 @@ def km_from_meters(meters: Any) -> int:
     """
     m = int(meters)
     if m < 0:
-        raise ValueError("거리는 0 보다 작을 수 없어요")
+        raise ValueError("거리는 0 보다 작을 수 없습니다")
     return (m + 500) // 1000
 
 
@@ -40,7 +40,7 @@ def normalize_freight_rule(rule: Optional[Mapping[str, Any]]) -> dict[str, int]:
         if isinstance(rule, Mapping) and rule.get(key) is not None:
             out[key] = int(rule[key])
     if out["step_km"] <= 0:
-        raise ValueError("운임 규칙의 끊는 거리(step_km)는 1 이상이어야 해요")
+        raise ValueError("운임 규칙의 끊는 거리(step_km)는 1 이상이어야 합니다")
     return out
 
 

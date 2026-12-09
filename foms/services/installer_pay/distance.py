@@ -27,7 +27,10 @@ from typing import Any, Callable, Iterable, Mapping, Optional
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 
+from foms.services.common.address_converter import FOMSAddressConverter
+from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.geocode_helpers import STATUS_SUCCESS, compute_address_hash, extract_address_from_order
+from foms.services.shipment_dashboard_helpers import shipment_dashboard_order_scope
 from models import InstallerPayDistance, InstallerPayStatement, Order, OrderScheduleDate
 
 logger = logging.getLogger(__name__)
@@ -238,8 +241,6 @@ def measure_window(db: Any, today: date) -> tuple[str, str]:
 
 
 def _candidate_orders(db: Any, today: date) -> list[Order]:
-    from foms.services.shipment_dashboard_helpers import shipment_dashboard_order_scope
-
     first, last = measure_window(db, today)
     ids = db.query(OrderScheduleDate.order_id).filter(
         OrderScheduleDate.kind.in_(_MEASURE_KINDS),
@@ -328,7 +329,7 @@ def measure_target(
             origin_lat, origin_lng, target.lat, target.lng, priority=ROUTE_PRIORITY)
     except Exception as exc:  # 변환기는 예외를 결과로 돌려주지만, 대역 · 새 코드가 던져도 밤 전체를 죽이지 않는다
         result = {"status": "error", "message": f"길 찾기 예외: {exc}", "failure_kind": "TRANSIENT"}
-    result = result if isinstance(result, Mapping) else {"status": "error", "message": "길 찾기 답이 비었어요"}
+    result = result if isinstance(result, Mapping) else {"status": "error", "message": "길 찾기 답이 비었습니다"}
 
     row = (
         db.query(InstallerPayDistance)
@@ -351,7 +352,7 @@ def measure_target(
         row.last_error = None
     elif result.get("status") == "success":
         outcome = "ROUTE_FAIL"
-        row.last_error = "카카오가 거리를 주지 않았어요"
+        row.last_error = "카카오가 거리를 주지 않았습니다"
     elif result.get("failure_kind") == "NO_ROUTE":
         outcome = "ROUTE_FAIL"
         row.last_error = _short(result.get("message"))
@@ -389,8 +390,6 @@ def run_nightly(
     본사 좌표가 설정에 없으면 아무것도 하지 않고 ``{"status": "no_origin"}`` 만 돌려준다.
     ``apply`` 가 거짓이면 잴 수만 세고 카카오를 부르지 않으며 아무것도 쓰지 않는다.
     """
-    from foms.services.datetime_kst import get_today_kst, now_utc_naive
-
     origin = origin_from_settings(settings)
     if origin is None:
         return {"status": "no_origin", "pending": 0, "measured": 0}
@@ -401,8 +400,6 @@ def run_nightly(
     if not apply or not targets:
         return summary
     if converter is None:
-        from foms.services.common.address_converter import FOMSAddressConverter
-
         converter = FOMSAddressConverter()
     started = clock()
     for target in targets:

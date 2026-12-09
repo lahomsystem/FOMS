@@ -1738,7 +1738,8 @@ class InstallerPayStatement(Base):
 
     (달, 기사님)마다 한 행. 마감하면 줄(``lines`` — 그때 뜬 사본)과 합계 · 세금 · 받을 돈 · 폰 명세서 계정(``user_id``) · 설정
     버전(``settings_version``)을 굳히고, 마감된 달은 이 사본만 읽는다. 주문을 FK 로 잡지 않는다 — 주문이 지워져도 지급한
-    기록은 남아야 한다(:class:`SalesCommissionClosing` 과 같은 까닭). 마감 풀기 기록은 ``reopen_log`` 에 쌓고 지우지 않는다.
+    기록은 남아야 한다(:class:`SalesCommissionClosing` 과 같은 까닭). 마감 풀기 기록은 ``reopen_log`` 에, 돈 드림 ·
+    되돌리기 기록은 ``paid_log`` 에 쌓고 지우지 않는다.
     """
     __tablename__ = 'installer_pay_statements'
 
@@ -1755,6 +1756,7 @@ class InstallerPayStatement(Base):
     closed_by_user_id = Column(Integer, ForeignKey('users.id'), nullable=True)
     paid_at = Column(DateTime, nullable=True)
     paid_by_user_id = Column(Integer, ForeignKey('users.id'), nullable=True)
+    paid_log = Column(JSONColumn, nullable=False, default=list, server_default=text("'[]'"))
     reopen_log = Column(JSONColumn, nullable=False, default=list, server_default=text("'[]'"))
     gross = Column(BigInteger, nullable=False, default=0, server_default=text('0'))
     tax_income = Column(BigInteger, nullable=False, default=0, server_default=text('0'))

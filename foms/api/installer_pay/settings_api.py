@@ -25,8 +25,8 @@ logger = logging.getLogger(__name__)
 
 KM_MAX = 10_000
 REFRESH_MAX = 200
-_SAVE_FAILED = "저장하지 못했어요. 잠시 뒤 다시 해 주세요."
-_STALE = "그사이 다른 사람이 설치 시공비 설정을 저장했어요. 화면을 새로 고친 뒤 다시 해 주세요."
+_SAVE_FAILED = "저장하지 못했습니다. 잠시 뒤 다시 해 주세요."
+_STALE = "그사이 다른 사람이 설치 시공비 설정을 저장했습니다. 화면을 새로 고친 뒤 다시 해 주세요."
 
 
 def _body() -> dict:

@@ -42,7 +42,7 @@ def api_month():
     except SQLAlchemyError:
         db.rollback()
         logger.exception("[INSTALLER_PAY] 달 자료 읽기 실패 month=%s", month)
-        return fail(500, "자료를 읽지 못했어요. 잠시 뒤 다시 해 주세요.")
+        return fail(500, "자료를 읽지 못했습니다. 잠시 뒤 다시 해 주세요.")
     db.rollback()
     return ok(data)
 
@@ -62,6 +62,6 @@ def api_issues():
     except SQLAlchemyError:
         db.rollback()
         logger.exception("[INSTALLER_PAY] 확인 필요 읽기 실패 month=%s", month)
-        return fail(500, "자료를 읽지 못했어요. 잠시 뒤 다시 해 주세요.")
+        return fail(500, "자료를 읽지 못했습니다. 잠시 뒤 다시 해 주세요.")
     db.rollback()
     return ok(data)

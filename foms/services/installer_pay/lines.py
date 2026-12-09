@@ -142,19 +142,19 @@ def _apply_override(ov: Optional[LineOverride], share: Fraction, price: Optional
     if ov.amount is not None:
         amount = int(ov.amount)
         if amount < 0:
-            raise ValueError("직접 넣는 금액은 0 보다 작을 수 없어요")
+            raise ValueError("직접 넣는 금액은 0 보다 작을 수 없습니다")
         return share, price, amount, [c for c in checks if c not in PRICE_REASONS], False
     line_units, changed = share, False
     if ov.units is not None:
         given = to_fraction(ov.units)
         if given < 0:
-            raise ValueError("자수는 0 보다 작을 수 없어요")
+            raise ValueError("자수는 0 보다 작을 수 없습니다")
         if not _same_units(given, share):
             line_units, changed = given, True
     if ov.unit_price is not None:
         price = int(ov.unit_price)
         if price < 0:
-            raise ValueError("단가는 0 보다 작을 수 없어요")
+            raise ValueError("단가는 0 보다 작을 수 없습니다")
         checks = [c for c in checks if c not in PRICE_REASONS]
     return line_units, price, (round_won(line_units * price) if price is not None else None), checks, changed
 
@@ -391,7 +391,7 @@ class _Builder:
         if amount is None or not worker:
             checks = (REASON_AS_CHECK,)
         elif int(amount) < 0:
-            raise ValueError("AS 금액은 0 보다 작을 수 없어요")
+            raise ValueError("AS 금액은 0 보다 작을 수 없습니다")
         return AsLine(worker=worker, day=c.day, order_id=int(c.order_id), slot_worker=slot,
                       amount=int(amount or 0), confirmed=not checks, checks=checks, entry_id=c.entry_id)
 

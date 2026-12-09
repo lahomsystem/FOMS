@@ -13,17 +13,20 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Any, Callable, Mapping, Optional
 
+from foms.services.erp_template_filters import item_spec_w300_value
 from foms.services.installer_pay.line_types import Roster
+from foms.services.installer_pay.lines import to_fraction
 from foms.services.installer_pay.names import aliases_from_settings, norm_name
+from foms.services.orders.item_construction_done import item_lines
 from models import InstallerPayEntry, Order
 
 __all__ = ["DOUBLE_TAP_SECONDS", "canon_values", "check_as_slot", "check_extra_double", "check_zero_units_amount"]
 
 DOUBLE_TAP_SECONDS = 10
 
-_AS_SLOT_MSG = "이 AS 줄은 이미 확정돼 있어요. 바꾸려면 그 확정을 고쳐 주세요(화면을 새로 고친 뒤 다시 해 주세요)."
-_DOUBLE_MSG = "방금 똑같은 추가 금액을 넣었어요. 두 번 눌린 것 같아 한 번만 넣었어요. 하나 더 넣으려면 10초 뒤에 다시 해 주세요."
-_ZERO_MSG = "자수가 0 인 품목은 금액만으로 고칠 수 없어요. 단가 · 자수로 고쳐 주세요(자수는 0 보다 크게)."
+_AS_SLOT_MSG = "이 AS 줄은 이미 확정돼 있습니다. 바꾸려면 그 확정을 고쳐 주세요(화면을 새로 고친 뒤 다시 해 주세요)."
+_DOUBLE_MSG = "방금 똑같은 추가 금액을 넣었습니다. 두 번 눌린 것 같아 한 번만 넣었습니다. 하나 더 넣으려면 10초 뒤에 다시 해 주세요."
+_ZERO_MSG = "자수가 0 인 품목은 금액만으로 고칠 수 없습니다. 단가 · 자수로 고쳐 주세요(자수는 0 보다 크게)."
 
 
 def canon_values(values: dict[str, Any], settings: Optional[Mapping[str, Any]]) -> Callable[[str], str]:
@@ -87,10 +90,6 @@ def check_extra_double(db, values: dict[str, Any], *, actor_user_id: int, now: d
 
 def item_units_of(order: Any, item_ref: str) -> Optional[Any]:
     """주문의 품목(``ref``)의 자수. 그 품목을 못 찾으면 None(서버가 알 수 없음 — 막지 않는다)."""
-    from foms.services.erp_template_filters import item_spec_w300_value
-    from foms.services.installer_pay.lines import to_fraction
-    from foms.services.orders.item_construction_done import item_lines
-
     sd = order.structured_data if isinstance(getattr(order, "structured_data", None), dict) else {}
     raw = sd.get("items") if isinstance(sd.get("items"), list) else []
     for line in item_lines(sd):
