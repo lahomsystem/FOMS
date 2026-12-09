@@ -112,7 +112,7 @@ finding은 네가 직접 재검증한 뒤 설계에 반영해.
 사장님 말 맨 앞이 `핫픽스` 면(`**A` 등 마커와 같이 와도 된다) 아래 순서를 쉬지 않고 이어 한다. 이 길은 사용량 절약 규칙(일꾼 모델 · 창 크기 · 동시 수, `docs/specs/2026-12-06-claude-token-diet_SPEC.md`)에서 빠진다.
 
 1. 일꾼 없이 총괄이 직접 고친다. 모델은 지금 창 그대로(평소 Opus 5.5, 원인이 어려우면 사장님께 Fable 로 바꿔 달라고 한 줄 부탁). 원인 확인은 `diagnosing-bugs` 스킬, 근본 원인만 고친다(AGENTS.md 문제 수정 정책).
-2. 바뀐 파일에 닿는 시험만 돌린 뒤 `pre_push_smoke.ps1 && git push origin HEAD:deploy` — 이 창에서 만든 커밋만(공유 트리면 `push_own_session_commits.py`).
+2. 바뀐 파일에 닿는 시험만 돌린 뒤 `python tools/harness/deploy_push.py` (가벼운 smoke 뒤 올림, exit 0 이 완료) — 이 창에서 만든 커밋만(남의 커밋이 섞이면 exit 3 으로 멈추니 그때 `push_own_session_commits.py`).
 3. `ci_watch.py` 로 deploy CI 초록을 보고(약 4분), 스테이징에서 고친 화면 · 호출을 직접 확인한다.
 4. **`핫픽스` 라는 말이 운영 승격 요청을 겸한다.** 스테이징 확인이 끝나면 `promote_own_to_production.py --shas <핫픽스 커밋>` 로 운영 PR 을 만들고, PR CI 가 초록이면 병합한다. 병합 때 가드가 한 번 묻는 창이 사장님의 마지막 확인이다(가드는 그대로 둔다).
 5. 운영 반영 뒤 `check_deploy_drift.py` 로 실제 배포를 확인하고 한 번에 보고한다. 중간 보고는 막혔을 때만.
