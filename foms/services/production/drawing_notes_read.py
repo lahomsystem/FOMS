@@ -18,6 +18,7 @@ from __future__ import annotations
 import datetime
 from typing import Any, Iterable, Optional
 
+from foms.services.datetime_kst import md_hm
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.production import pen_record
 from models import OrderAttachment, ProductionDrawingNote
@@ -25,8 +26,6 @@ from models import OrderAttachment, ProductionDrawingNote
 #: 주문 첨부 목록에서 바뀌기 전 생산 기록 그림에 붙이는 글(§5-3).
 OLD_LABEL = "생산 · 바뀌기 전"
 PRODUCTION_CATEGORY = "production"
-_KST = datetime.timezone(datetime.timedelta(hours=9))
-
 NoteIndex = dict[int, list[Any]]
 
 
@@ -40,9 +39,7 @@ def note_at(value: Any) -> str:
     """저장 시각(UTC naive) → 'M/D HH:MM'(KST, 생산 화면 공정 칸과 같은 꼴). 없으면 빈 글."""
     if not isinstance(value, datetime.datetime):
         return ""
-    stamp = value if value.tzinfo is not None else value.replace(tzinfo=datetime.timezone.utc)
-    local = stamp.astimezone(_KST)
-    return f"{local.month}/{local.day} {local.hour:02d}:{local.minute:02d}"
+    return md_hm(value)
 
 
 def note_view(head: Any) -> dict[str, Any]:

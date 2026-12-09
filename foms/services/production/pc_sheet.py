@@ -28,7 +28,7 @@ from __future__ import annotations
 import datetime
 from typing import Any, Optional
 
-from foms.services.datetime_kst import parse_datetime_utc
+from foms.services.datetime_kst import md_hm, parse_datetime_utc
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.orders.drawing_factory import has_second_factory, sheet_factory
 from foms.services.orders.drawing_fix import blocked
@@ -50,7 +50,6 @@ from foms.services.production_dashboard_display import (
     _production_product_label,
     _production_spec_display,
 )
-from foms.services.production_home_read_model import format_step_at_kst
 
 #: 줄 단추 — 미완료 장을 완료로 처리 · 완료한 장 완료 취소.
 ACT_CHECK = "check"
@@ -64,8 +63,7 @@ UNDO_RELEASE_WINDOW = datetime.timedelta(minutes=2)
 
 def stamp(value: Any) -> str:
     """DB UTC 시각(naive · ISO 글) → 'M/D HH:MM'(KST). 없거나 못 읽으면 빈 글."""
-    aware = parse_datetime_utc(value) if value is not None else None
-    return format_step_at_kst(aware.isoformat()) if aware is not None else ""
+    return md_hm(value)
 
 
 def _who(head: str, name: Optional[str], at: Any) -> str:

@@ -28,7 +28,7 @@ from typing import Any
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.orders.drawing_fix import blocked_left_numbers, fixing_label, per_drawing_numbers
 from foms.services.production.factory_scope import order_elsewhere
-from foms.services.production.part_card_state import BLOCK_REVISE
+from foms.services.production.part_card_state import BLOCK_REVISE, _hold_reason
 from foms.services.production.part_mark_gates import (
     DRAWING_REVISING,
     PART_USES_CARDS,
@@ -122,13 +122,6 @@ def _latest_defect(sd: dict[str, Any]) -> dict[str, str] | None:
         return None
     meta = ' '.join(p for p in (str(latest.get('by_name') or '').strip(), _format_at_kst(latest.get('at'))) if p)
     return {'reason': str(latest.get('reason') or ''), 'meta': meta}
-
-
-def _hold_reason(sd: dict[str, Any]) -> str:
-    prod = sd.get('production') if isinstance(sd.get('production'), dict) else {}
-    hold = prod.get('hold') if isinstance(prod.get('hold'), dict) else {}
-    reason = hold.get('reason')
-    return reason.strip() if isinstance(reason, str) else ''
 
 
 def production_home_step_panel(row: dict[str, Any], key: str, next_row: dict[str, Any] | None,

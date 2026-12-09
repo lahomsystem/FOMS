@@ -98,8 +98,18 @@ def ship_dates(sd: Any, *, regional: bool, loading_date: Any, partner_org_id: An
         → ``[(그 날, '희망일')]``
         ④ 그 밖 ``[]``(출고일 없음).
     """
-    builds = [datetime.date.fromisoformat(day) for day in all_construction_dates(sd)]
-    loading = loading_day(loading_date) if regional else None
+    builds = _build_days(sd)
+    return _ship_dates(sd, builds, loading_day(loading_date) if regional else None, partner_org_id, stage_code)
+
+
+def _build_days(sd: Any) -> list[datetime.date]:
+    """시공일 전부(:func:`all_construction_dates` 를 날로) — 한 줄에서 한 번만 읽게 :func:`ship_fields` 가 같이 쓴다."""
+    return [datetime.date.fromisoformat(day) for day in all_construction_dates(sd)]
+
+
+def _ship_dates(sd: Any, builds: list[datetime.date], loading: Optional[datetime.date], partner_org_id: Any,
+                stage_code: Any) -> list[tuple[datetime.date, str]]:
+    """:func:`ship_dates` 몸통 — 시공일 · 상차일을 이미 읽은 값으로 받는다."""
     if on_loading(builds, loading):
         return [(loading, SHIP_LOAD)]
     if builds:
@@ -173,18 +183,18 @@ def ship_fields(order: Any, today: datetime.date) -> dict[str, Any]:
     희망일로 놓인 협력사 주문. 그 밖은 None(줄의 "시공 11/28" 표가 이미 그 날이다). ``build_day`` = 그 표의 진짜 시공일.
     ``build_only_days`` = 상차일에 놓인 지방 주문의 시공만 하는 날(:func:`build_only_days` — 그 날 장의 알림 줄).
     """
-    ship = order_ship_dates(order)
-    days = [day for day, _kind in ship]
-    kind = ship[0][1] if ship else ''
+    sd = order.structured_data if isinstance(getattr(order, 'structured_data', None), dict) else {}
+    builds = _build_days(sd)  # 시공일은 한 번만 읽는다(출고일 · 지방 상차 시공일 · 시공 표가 같이 쓴다)
     # 상차 표 = 적힌 상차 예정일(시공일보다 뒤라 시공일에 놓였어도 보인다 — 어긋남을 알게), 희망일 표 = 희망일로 놓인 주문
     loading = loading_day(getattr(order, 'shipping_scheduled_date', None)) if getattr(order, 'is_regional', False) else None
+    ship = _ship_dates(sd, builds, loading, getattr(order, 'partner_org_id', None), getattr(order, 'erp_stage_code', None))
+    days = [day for day, _kind in ship]
+    kind = ship[0][1] if ship else ''
     marked = (SHIP_LOAD, loading) if loading is not None else ((SHIP_WISH, days[0]) if kind == SHIP_WISH else None)
     mark = {'k': marked[0], 'md': f"{marked[1].month}/{marked[1].day}"} if marked else None
-    sd = order.structured_data if isinstance(getattr(order, 'structured_data', None), dict) else {}
-    only = build_only_days(sd, regional=bool(getattr(order, 'is_regional', False)),
-                           loading_date=getattr(order, 'shipping_scheduled_date', None))
+    only = [day for day in builds if day != loading] if on_loading(builds, loading) else []  # = build_only_days
     return {'ship_days': days, 'ship_kind': kind, 'ship_due': due_day(days, today), 'ship_mark': mark,
-            'build_day': build_day(sd, today), 'build_only_days': only}
+            'build_day': due_day(builds, today), 'build_only_days': only}
 
 
 def row_ship_days(row: dict[str, Any]) -> list[datetime.date]:

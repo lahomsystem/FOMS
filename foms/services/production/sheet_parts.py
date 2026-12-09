@@ -12,7 +12,7 @@ from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.production.item_cancel_tag import cancelled_drawing_keys
 from foms.services.production.part_constants import PRODUCTION_PART_KEYS
 from foms.services.production.part_progress import complete_block_body, marks_by_part, part_progress, sheet_keys
-from foms.services.production_home_read_model import format_step_at_kst
+from foms.services.datetime_kst import md_hm
 
 
 def _last_finisher(rows: list[Any]) -> tuple[str, str]:
@@ -21,7 +21,7 @@ def _last_finisher(rows: list[Any]) -> tuple[str, str]:
     if not done:
         return "", ""
     last = max(done, key=lambda r: r.done_at)
-    return str(last.done_by_name or "").strip(), format_step_at_kst(last.done_at.isoformat() + "+00:00")
+    return str(last.done_by_name or "").strip(), md_hm(last.done_at)
 
 
 def step_note(sd: Any, marks: list[Any], part: str) -> dict[str, str] | None:
