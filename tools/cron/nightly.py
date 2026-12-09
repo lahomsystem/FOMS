@@ -89,8 +89,11 @@ NIGHTLY_STEPS: tuple[NightlyStep, ...] = (
     # (처음 값) 아무것도 안 하고 exit 0. 기간 끝남 닫기 뒤에 돈다 — 훑기 제안의 7일은 7일째 0시(한국)에 끝나 그 밤 닫기가 닫고 이 단계가
     # 같은 밤 다시 만든다.
     NightlyStep("ai_staff_sweep", "tools/cron/ai_staff_sweep.py", ("--apply",)),
-    # 시공일이 어제까지인 미완료 ERP 주문 완료(설계서 2026-11-23-daily-backlog-auto-complete). 대상이 200건을 넘거나
-    # FOMS_AUTO_COMPLETE_ACTOR_ID 가 없으면 아무것도 안 바꾸고 exit 3. AS 주문은 stage 만.
+    # 공장이 ERP 를 안 쓰는 동안 시공일이 이틀 안(지난 날짜 포함)인 생산 주문을 시공 대기로(설계서 2026-12-09-construction-team-
+    # flow-without-production). 스위치 env FOMS_AUTO_ADVANCE_PRODUCTION 이 없으면 세기만 하고 exit 0. 자동 완료보다 먼저 돈다.
+    NightlyStep("auto_advance_production", "tools/cron/auto_advance_production.py", ("--apply",)),
+    # 시공일이 여유 날짜(env FOMS_AUTO_COMPLETE_GRACE_DAYS, 처음 값 7) 넘게 지난 미완료 ERP 주문 완료(설계서 2026-11-23-daily-backlog-
+    # auto-complete · 2026-12-09 여유). 대상이 200건을 넘거나 FOMS_AUTO_COMPLETE_ACTOR_ID 가 없으면 아무것도 안 바꾸고 exit 3. AS 주문은 stage 만.
     NightlyStep("auto_complete_past_construction", "tools/cron/auto_complete_past_construction.py", ("--apply",)),
 )
 

@@ -80,6 +80,7 @@ def dsn(pg_engine) -> str:
 
 
 def _run(dsn: str, **kwargs):
+    kwargs.setdefault("grace", 0)  # 이 파일은 여유 0(시공일 < 오늘) 계약 — 여유 날짜는 test_grace_days_hold_recent_orders 가 잰다
     conn = auto._connect(dsn, readonly=False)
     try:
         return auto.run(conn, **kwargs)
@@ -96,6 +97,14 @@ def test_guards_write_nothing(pg_engine, dsn):
     code, out = _run(dsn, apply=True, actor=ACTOR, max_rows=1)
     assert code == auto.GUARD_EXIT and out["applied"] == 0
     assert _state(pg_engine) == before
+
+
+def test_grace_days_hold_recent_orders(pg_engine, dsn):
+    """여유 7일(처음 값): 시공일이 3일 전인 주문은 아직 완료 대상이 아니다. 여유 2일이면 대상이다(2026-12-09)."""
+    code, out = _run(dsn, apply=True, actor=ACTOR, max_rows=200, grace=7)
+    assert code == 0 and out["planned"] == 0 and out["applied"] == 0 and out["grace_days"] == 7
+    code, out = _run(dsn, apply=False, actor=ACTOR, max_rows=200, grace=2)
+    assert code == 0 and out["planned"] == 2 and out["applied"] == 0
 
 
 def test_apply_is_idempotent_and_rolls_back_from_events(pg_engine, dsn):

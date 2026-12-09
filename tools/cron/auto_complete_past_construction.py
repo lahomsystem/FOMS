@@ -1,7 +1,8 @@
-"""매일 밤 — 시공일이 어제까지인 미완료 ERP 주문을 완료로 (설계서 docs/specs/2026-11-23-daily-backlog-auto-complete_SPEC.md).
+"""매일 밤 — 시공일이 여유 날짜 넘게 지난 미완료 ERP 주문을 완료로 (설계서 docs/specs/2026-11-23-daily-backlog-auto-complete_SPEC.md).
 
 판정·쓰기는 손 도구 ``tools/ops/bulk_complete_past_construction.py`` 와 같은 core 함수다
-(``--cutoff-days 0``: 시공일 < 오늘 KST). AS 주문은 stage 만 바꾸고 status·AS 칸은 그대로다.
+(``--cutoff-days`` = env ``FOMS_AUTO_COMPLETE_GRACE_DAYS``, 처음 값 7: 시공일 < 오늘 − 7일 KST — 그 사이엔 시공팀이 직접
+[시공 완료]를 누른다, 2026-12-09 설계서 construction-team-flow-without-production). AS 주문은 stage 만 바꾸고 status·AS 칸은 그대로다.
 
 * ``--apply`` 가 없으면 대상만 세어 한 줄 찍고 아무것도 안 바꾼다(다른 밤 단계와 같은 계약).
 * 대상이 ``--max-rows`` 를 넘으면 하나도 안 바꾸고 exit 3 — 시공일 일괄 오입력 같은 사고를 사람이 보게.
@@ -41,7 +42,10 @@ from bulk_complete_past_construction_core import (  # noqa: E402
 
 ACTOR_ENV = "FOMS_AUTO_COMPLETE_ACTOR_ID"
 DEFAULT_MAX_ROWS = 200
-REASON = "매일 자동 완료(시공일이 어제까지)"
+REASON = "매일 자동 완료(시공일이 여유 날짜 넘게 지남)"
+GRACE_ENV = "FOMS_AUTO_COMPLETE_GRACE_DAYS"
+DEFAULT_GRACE_DAYS = 7
+MAX_GRACE_DAYS = 60
 GUARD_EXIT = 3
 MAX_REOPEN = 50
 
@@ -80,6 +84,12 @@ def batch_name(today_iso: str) -> str:
     return f"auto-{today_iso}"
 
 
+def grace_days(environ: dict[str, str] | None = None) -> int:
+    """자동 완료 여유 날짜(0~60, 없거나 이상하면 처음 값 7)."""
+    raw = str((environ if environ is not None else os.environ).get(GRACE_ENV) or "").strip()
+    return int(raw) if raw.isdigit() and int(raw) <= MAX_GRACE_DAYS else DEFAULT_GRACE_DAYS
+
+
 def actor_from_env(environ: dict[str, str] | None = None) -> int | None:
     """행위자 user id(없거나 숫자가 아니면 None)."""
     raw = str((environ if environ is not None else os.environ).get(ACTOR_ENV) or "").strip()
@@ -103,14 +113,15 @@ def env_label(conn) -> str:
 
 
 def run(conn, *, apply: bool, actor: int | None, max_rows: int,
-        now: datetime | None = None) -> tuple[int, dict[str, Any]]:
+        now: datetime | None = None, grace: int | None = None) -> tuple[int, dict[str, Any]]:
     """plan → (상한·행위자 검사) → apply. ``(exit code, 요약)`` 을 돌려준다. 호출부가 conn 을 닫는다."""
     today = today_kst().isoformat()
-    cutoff = cutoff_iso(today_kst(), 0)
-    plan = build_plan(fetch_candidates(conn, cutoff=cutoff), cutoff=cutoff, today=today, cutoff_days=0)
+    grace = grace_days() if grace is None else grace
+    cutoff = cutoff_iso(today_kst(), grace)
+    plan = build_plan(fetch_candidates(conn, cutoff=cutoff), cutoff=cutoff, today=today, cutoff_days=grace)
     conn.rollback()  # 읽기 트랜잭션을 닫는다
     s = plan["summary"]
-    out: dict[str, Any] = {"env": env_label(conn), "today": today, "cutoff": cutoff,
+    out: dict[str, Any] = {"env": env_label(conn), "today": today, "cutoff": cutoff, "grace_days": grace,
                            "planned": s["items"], "main": s["main"], "as_stage_only": s["as_stage_only"],
                            "skipped": s["skipped"], "applied": 0, "other": {}}
     conn.rollback()
