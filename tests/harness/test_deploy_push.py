@@ -52,6 +52,9 @@ def commit(repo: Path, name: str, text: str, msg: str = "c") -> str:
 
 def clone(origin: Path, dest: Path) -> Path:
     subprocess.run(["git", "clone", "-q", "-b", "deploy", str(origin), str(dest)], check=True)
+    # CI 기계에는 git 이름 · 메일이 없다 — deploy_push 안의 rebase 가 "empty ident" 로 멈추지 않게 저장소에 적는다
+    git(dest, "config", "user.email", "t@t")
+    git(dest, "config", "user.name", "t")
     return dest
 
 
