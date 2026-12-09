@@ -24,6 +24,7 @@ from foms.services.brain.store import current_object
 from tests.domains.test_brain_catalog_plan import CATALOG, synth
 from tests.support.brain_support import NOW, create, person
 
+DOC = {"approved_by": "합성", "approved_at": "2026-10-20"}
 PHONE = "01" + "0" + "5550" + "1234"  # 합성(실행 때 만든다)
 
 
@@ -92,6 +93,20 @@ def test_rule_links_go_to_bin_six_and_only_the_owner_bulk_approves(world):
             .scalars()}
     assert ends == {("common/spec-depth", "product_line/lahom-1"), ("common/spec-depth", "option/3-5")}
     assert run(plan)["filed_total"] == 0 and current_object(db_session, "common/spec-depth") is not None
+
+
+def test_refines_links_follow_the_allowed_type_pairs(world):
+    admin, _ = world
+    create(db_session, admin, "lahom/fact-refine", item_type="fact", brand="LAHOM", name="합성 사실",
+           text="합성 라홈 사실 글입니다.", payload={"doc_id": "refine_fact", **DOC})
+    create(db_session, admin, "lahom/rule-refine", item_type="price_rule", brand="LAHOM", name="합성 가격 규칙",
+           checked_at="2026-10-20", visibility="price", payload={"doc_id": "refine_rule", **DOC})
+    db_session.commit()
+    out = run({"links": [
+        {"from": "lahom/fact-refine", "to": "lahom/rule-refine", "kind": "refines"},  # 사실 → 가격 규칙: 허용
+        {"from": "lahom/fact-refine", "to": "product_line/lahom-1", "kind": "refines"}]})  # 사실 → 제품 라인: 허용 밖
+    assert out["filed"] == {"link_add:refines": 1}
+    assert out["skipped"] == {"not_allowed": 1}
 
 
 def test_links_wait_for_the_product_to_be_approved(app):
