@@ -9,8 +9,8 @@
   // ── 생산 알람 소리 표(§3-1, 사장님이 들으신 시안 값): 줄 = [Hz, 초](Hz 0 = 쉼), cycle = 한 마디(뒤 쉼 포함) ──
   var SOUNDS = {
     'new': { wave: 'square', cycle: 2.6, notes: [[880, 0.22], [1320, 0.3], [0, 0.15], [880, 0.22], [1320, 0.3]] },
-    stop: { wave: 'square', cycle: 1.5,
-      notes: [[1760, 0.12], [0, 0.08], [1760, 0.12], [0, 0.08], [1760, 0.12], [0, 0.08], [1760, 0.12]] },
+    // 멈춤 = 긴급 호출과 같은 사이렌(사장님 2026-12-09 "삐비빅 말고 사이렌") — 크기만 생산 크기. 마디 표 대신 tone() 을 쓴다.
+    stop: { siren: true, min: 6 },
     band: { wave: 'triangle', cycle: 0.5, notes: [[660, 0.5]] }
   };
   var FLOOR_GAIN = 0.9; // 생산 소리는 낼 수 있는 큰 크기 — 실제 크기는 기기 미디어 음량(§3-4). 사이렌 0.12 는 그대로.
@@ -71,7 +71,8 @@
     }
     return values;
   }
-  function tone(seconds, isTest) {
+  function tone(seconds, isTest, level) {
+    var peak = level || 0.12;
     release();
     if (!ctx || ctx.state !== 'running') return;
     // 정규화된 배음으로 전자 사이렌 스피커의 날카로운 질감. 외부 음원·타이머 없음.
@@ -83,8 +84,8 @@
     osc.setPeriodicWave(wave);
     osc.frequency.setValueCurveAtTime(frequencyCurve(seconds, isTest), now, seconds);
     gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(0.12, now + 0.08);
-    gain.gain.setValueAtTime(0.12, now + seconds - 0.15);
+    gain.gain.linearRampToValueAtTime(peak, now + 0.08);
+    gain.gain.setValueAtTime(peak, now + seconds - 0.15);
     gain.gain.linearRampToValueAtTime(0, now + seconds);
     voice = { osc: osc, gain: gain };
     osc.onended = function () {
@@ -103,6 +104,7 @@
     var s = SOUNDS[name], span = 0, len = 0;
     release();
     if (!s || muted || !running()) return;
+    if (s.siren) { tone(Math.max(seconds, s.min), false, FLOOR_GAIN); return; }
     var osc = ctx.createOscillator(), gain = ctx.createGain(), now = ctx.currentTime;
     s.notes.forEach(function (n) { span += n[1]; });
     osc.connect(gain);
