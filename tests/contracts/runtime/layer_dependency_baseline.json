@@ -232,6 +232,7 @@
     "foms/platform/blueprints.py::foms.web.cs_agent_send",
     "foms/platform/blueprints.py::foms.web.cs_draft_wam",
     "foms/platform/blueprints.py::foms.web.drawing",
+    "foms/platform/blueprints.py::foms.web.installer_pay",
     "foms/platform/blueprints.py::foms.web.measurement",
     "foms/platform/blueprints.py::foms.web.notices",
     "foms/platform/blueprints.py::foms.web.orders",

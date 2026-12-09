@@ -75,6 +75,13 @@
   {% set _ = _all_items.append({'id': 'my_commission', 'label': '내 수수료', 'icon': 'fas fa-coins', 'href': url_for('sales_commission_web.my_commission')}) %}
   {% set _ = _allowed_ids.append('my_commission') %}
 {% endif %}
+{# 기사님 "내 시공비"(설치 시공비 폰 명세서, 설계서 2026-12-09-installer-pay §5.6.4 ④) — 시공비 설정 기사님 줄에 계정이
+    붙은 사람에게만. 판정은 foms/web/installer_pay.py 템플릿 전역 함수(요청당 한 번 읽음). 끝 빼기 기호는 다른 사용자
+    출력을 한 글자도 바꾸지 않게 한다. -#}
+{% if not _sales_freelancer and is_linked_installer() -%}
+  {% set _ = _all_items.append({'id': 'my_installer_pay', 'label': '내 시공비', 'icon': 'fas fa-receipt', 'href': url_for('installer_pay_web.my_installer_pay')}) -%}
+  {% set _ = _allowed_ids.append('my_installer_pay') -%}
+{% endif -%}
 {% set _drawer_items = [] %}
 {% set _current = namespace(item=None) %}
 {% for item in _all_items %}

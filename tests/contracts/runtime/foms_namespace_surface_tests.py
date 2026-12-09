@@ -2167,6 +2167,8 @@ _SLG_TEMPLATES_TOP_LEVEL_ALLOWED = frozenset(
         "construction",
         "cs",
         "drawing",
+        # 설치 시공비 기사님 폰 명세서 /erp/my-installer-pay(설계서 2026-12-09-installer-pay §5.6.4 ④).
+        "installer_pay",
         "macros",
         "measurement",
         # FOMS 공지사항(설계서 2026-11-02-foms-notices §5): 본사 직원 공지 목록 /notices.
@@ -2208,6 +2210,8 @@ _SLG_FOMS_API_TOP_LEVEL_ALLOWED = frozenset(
         "cs",
         "drawing",
         "files",
+        # 설치 시공비 정산(설계서 2026-12-09-installer-pay) — 기사님 시공비 계산 · 마감 · 엑셀.
+        "installer_pay",
         "kakao",
         "measurement",
         # FOMS 공지사항 JSON API(설계서 2026-11-02-foms-notices §4) — 긴급 알림(notifications)과 따로 둔다.
@@ -2243,6 +2247,8 @@ _SLG_FOMS_SERVICES_TOP_LEVEL_ALLOWED = frozenset(
         # GRAFT T1: 접목판 ERP 물건 목록 · 읽기 도구(설계서 2026-11-14-foms-graft 3.2) — 지금 표를 읽기만.
         "erp_ontology",
         "files",
+        # 설치 시공비 정산(설계서 2026-12-09-installer-pay) — 기사님 시공비 계산 · 마감 · 엑셀.
+        "installer_pay",
         # NAVER-INGEST-01 §3.2: 외부 판매채널 API 클라이언트 경계(네이버 커머스API 등).
         # 도메인 규칙이 아니라 인증·전송·재시도만 담는 자리라 orders/ 와 분리한다.
         "integrations",
