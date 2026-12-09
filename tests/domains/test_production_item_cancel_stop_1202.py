@@ -120,7 +120,9 @@ def test_같이_작업하면_아직인_몫만_닫고_끝낸_몫은_그대로(cli
     assert closed.state == "DONE"
     assert _crew(closed) == [("김재단가짜", "김재단가짜", True), ("이재단가짜", "이재단가짜", None)]  # 끝낸 몫에는 멈춤 표지를 안 붙인다
     assert _history(client, crew["lead"], oid, keys[2])[-1] == ("done", "김재단가짜", STOP_WORD)  # 이름 = 이번에 닫힌 몫 사람만
-    assert _stops(kim.id) == [STOP] and kinds(lee.id) == []  # 자기 몫을 끝낸 사람은 작업 중이 아니다(지금 규칙 그대로)
+    assert _stops(kim.id) == [STOP]
+    # 자기 몫을 끝낸 사람은 작업 중이 아니지만 그 도면을 작업한 사람이라 완료한 사람 몫 글로 받는다(2026-12-09 사장님 결정)
+    assert _stops(lee.id) == [("품목이 취소됐어요", "어느 품목인지 반장에게 확인해 주세요.")]
 
 
 # --------------------------------------------------------------------------- #
