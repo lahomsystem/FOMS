@@ -91,9 +91,9 @@ def test_group_is_always_loaded_even_when_no_label_matches_and_the_guide_is_in(a
     block = _lines(HELLO)  # 이름표로 찾은 물건은 하나도 없다
     assert block[0] == COMMON_HEAD and block[1:3] == COMMON_RULES
     text = "\n".join(block)
-    assert f"공통 상황:\n{QUOTE}합성 상담 시간 밖 — 합성 상황 글.\n걸린 기준 답 [tpl-closed]:\n{QUOTE}합성 시간 밖 기준 답" in text
-    assert f"{QUOTE}합성 첫인사 — 대화가 막 시작됐다.\n걸린 기준 답 [tpl-greet]:" in text
-    assert "대화의 처음과 끝" in text and "지금(KST)" in text and "스스로 알아챈다" in text
+    assert f"{QUOTE}합성 상담 시간 밖 — 합성 상황 글. → 기준 답 [tpl-closed] 합성 시간 밖 기준 답" in text
+    assert f"{QUOTE}합성 첫인사 — 대화가 막 시작됐다. → 기준 답 [tpl-greet] 합성 첫인사 기준 답" in text
+    assert "대화의 처음과 끝" in text and "지금(KST)" in text and "알아챈다" in text
     assert ONTO_BLOCK_HEAD not in text and "합성 상담 전체 공통" not in text  # 묶음 이름은 싣지 않는다
     assert not any(head in text for head in ("situation/", "cs/", "common/", "product_line/"))  # 키 없음
 
@@ -141,8 +141,8 @@ def test_over_the_cap_cuts_later_situations_then_later_answers_first(admin):
     text = "\n".join(block)
     assert sum(len(line) + 1 for line in block) <= COMMON_CHARS
     assert "합성 상황 00" in text and "합성 상황 0" + str(MAX_SITUATIONS + 1) not in text  # 앞 상황이 남고 뒤 상황이 빠진다
-    assert text.count("공통 상황:") < MAX_SITUATIONS  # 상한 글자 때문에 상황 수 상한보다 먼저 잘린다
-    assert "[a00-0]" in text and "[a00-1]" not in text  # 기준 답은 상황마다 하나까지, 뒤에서부터 빠진다
+    assert sum(line.startswith(QUOTE) for line in block) < MAX_SITUATIONS  # 상한 글자 때문에 상황 수 상한보다 먼저 잘린다
+    assert "[a00-0]" in text and "[a00-1]" not in text  # 기준 답은 상황마다 하나까지
     assert max(line.count("글") for line in block) <= TEXT_CHARS  # 상황 글은 100자까지만
     assert sum(len(line) + 1 for line in _lines(ASK)) <= MAX_CHARS
 
@@ -152,7 +152,7 @@ def test_fits_when_short_and_keeps_answers_in_order(admin):
     _situation(admin, "a", "합성 짧은 상황", answers=[("tpl-x", "합성 가"), ("tpl-y", "합성 나"), ("tpl-z", "합성 다")])
     db_session.commit()
     text = "\n".join(common_lines(db_session, brand="LAHOM", day=DAY))
-    assert text.count("걸린 기준 답 [") == MAX_ANSWERS  # 상황마다 둘까지
+    assert text.count("기준 답 [") == MAX_ANSWERS  # 상황마다 하나까지
 
 
 def test_out_of_sight_lines_are_not_loaded(admin):
@@ -209,7 +209,19 @@ def test_the_real_draft_request_carries_the_common_lines(channel):
 
 def test_common_texts_are_short_and_the_cap_is_500():
     assert COMMON_CHARS == 500 and MAX_ANSWERS == 1 and MAX_SITUATIONS == 6
-    assert len(COMMON_HEAD) + sum(len(rule) for rule in COMMON_RULES) < 300
+    assert len(COMMON_HEAD) + sum(len(rule) for rule in COMMON_RULES) < 200
+
+
+def test_five_real_sized_situations_all_fit_in_the_cap(admin):
+    _group(admin)
+    sizes = [(30, 11), (23, 14), (27, 7), (29, 8), (34, 23)]  # 운영 12-09 실제 다섯 상황 — (상황 글 자, 기준 답 id 자)
+    for i, (text_len, id_len) in enumerate(sizes):
+        doc_id = f"{i}" + "d" * (id_len - 1)
+        _situation(admin, f"r{i}", f"합성 상황 {i}", text="글" * text_len, answers=[(doc_id, doc_id)])
+    db_session.commit()
+    block = common_lines(db_session, brand="LAHOM", day=DAY)
+    assert sum(len(line) + 1 for line in block) <= COMMON_CHARS
+    assert sum(line.startswith(QUOTE) for line in block) == 5 and sum("→ 기준 답 [" in line for line in block) == 5
 
 
 def test_a_situation_in_the_common_block_is_not_loaded_again_by_name(admin):
