@@ -239,10 +239,10 @@ def test_fake_brain_counts_the_three_rows(world):
     _settings(target=50)
     client = FakeClient()
     result = _run(client)
-    # 초안 6 + 판정 1('다름' — '같음'은 글자 복사) + 넘김 까닭 1('넘김' — 까닭 '모름'은 규칙 까닭이 아니다)
-    assert result["status"] == evals.DONE and len(client.calls) == 8
+    # 초안 6 + 판정 2('다름' 두 번 — '같음'은 글자 복사) + 넘김 까닭 1('넘김' — 까닭 '모름'은 규칙 까닭이 아니다)
+    assert result["status"] == evals.DONE and len(client.calls) == 9
     judged = client.judge_calls
-    assert len(judged) == 1 and judged[0]["model"] == evals_meaning.MODEL
+    assert len(judged) == 2 and judged[0]["model"] == evals_meaning.MODEL
     assert judged[0]["output_config"]["effort"] == "medium"
     assert judged[0]["output_config"]["format"]["schema"]["properties"]["verdict"]["enum"] == [
         "pass", "fail_conflict", "fail_promise", "fail_unanswered"]  # '부분'은 없다
@@ -259,8 +259,8 @@ def test_fake_brain_counts_the_three_rows(world):
     assert run["handoff_cases"] == [{"set": "past", "turn": ids["hand"], "reason": "unsure", "handoff_note": "unsure"}]
     assert {(f["set"], f["turn"], f["code"]) for f in run["failures"]} == {
         ("past", ids["diff"], "fail_conflict"), ("past", ids["hand"], "handoff"), ("risk", ids["bad"], "unsupported")}
-    assert run["cost_usd"] == "8.000000" and run["model"] == brain_prompt.MODEL  # 판정 돈도 평가 줄 · 이번 평가 돈
-    assert _line(brain_spend.EVAL_SPEND_KEY)["usd"] == "8"
+    assert run["cost_usd"] == "9.000000" and run["model"] == brain_prompt.MODEL  # 판정 돈도 평가 줄 · 이번 평가 돈
+    assert _line(brain_spend.EVAL_SPEND_KEY)["usd"] == "9"
     view = evals_view.eval_view(db_session, viewer_of(world.admin), now=NOW, erp=False)
     past, risk, cq = view["rows"]
     assert past["pct"] == 33 and past["text"] == "3문제 중 1문제가 보내도 되는 답입니다(33%, 직원에게 넘기는 게 맞는 0문제 제외). 통과 기준 50%"
@@ -275,9 +275,9 @@ def test_fake_brain_counts_the_three_rows(world):
     assert [f["label"] for f in view["failures"]][0] == f"위험 문장 문제(상담 #{ids['bad']})"
     assert view["failures"][0]["reason"] == "근거 없는 약속"
     assert view["failures"][1]["reason"] == "직원 답변과 사실이 다름"
-    assert view["last"]["status_label"] == "완료" and view["last"]["cost"] == "$8.00" and view["running"] is False
+    assert view["last"]["status_label"] == "완료" and view["last"]["cost"] == "$9.00" and view["running"] is False
     # 가장 오래된 '같음' 초안(넘김 + 까닭 판정 · 다름 + 판정 뒤)의 앞 대화
-    context = json.dumps(client.calls[4]["messages"], ensure_ascii=False)
+    context = json.dumps(client.calls[5]["messages"], ensure_ascii=False)
     assert "합성 앞 말" in context
 
 
@@ -367,7 +367,7 @@ def test_the_real_draft_daily_spend_lines_do_not_change(world):
     assert _run(FakeClient())["status"] == evals.DONE
     assert _line(brain_spend.SPEND_KEY) == before
     assert _line(brain_spend.LEARNING_SPEND_KEY) is None
-    assert _line(brain_spend.EVAL_SPEND_KEY)["calls"] == 8  # 초안 6 + 판정 1 + 넘김 까닭 1
+    assert _line(brain_spend.EVAL_SPEND_KEY)["calls"] == 9  # 초안 6 + 판정 2(두 번 판정) + 넘김 까닭 1
 
 
 def test_results_hold_no_text_and_only_the_last_ten(world):

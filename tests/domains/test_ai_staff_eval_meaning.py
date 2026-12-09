@@ -77,9 +77,9 @@ def test_the_judge_counts_pass_three_fails_and_unknown(world, monkeypatch):
     with evals_meaning.meaning_source(fake):
         assert _run(client)["status"] == evals.DONE
     assert len(client.calls) == 9 and client.judge_calls == []  # 합성 판정자 — 모델을 부르지 않는다
-    assert len(seen) == 8 and all(question.startswith(ASKED) for question, *_rest in seen)
+    assert len(seen) == 16 and all(question.startswith(ASKED) for question, *_rest in seen)  # 차례마다 두 번 판정
     assert {staff for _q, staff, *_rest in seen} >= {f"합성 직원 답 {n}번입니다" for n in range(11, 18)}
-    assert [context for question, _s, _d, context in seen if "앞말" in question] == ["[손님] 합성 앞 대화 한 줄"]
+    assert [context for question, _s, _d, context in seen if "앞말" in question] == ["[손님] 합성 앞 대화 한 줄"] * 2
     run = _results()[0]
     assert run["past"] == {"total": 9, "done": 9, "passed": 3, "right_handoff": 0}  # '부분' 칸 없음
     assert run["codes"]["past"] == {"copied": 1, "pass": 2, "fail_conflict": 1, "fail_promise": 1, "fail_unanswered": 1,
@@ -123,13 +123,13 @@ def test_a_bad_judge_answer_from_the_model_is_unknown_and_paid_on_the_eval_line(
     _settings(past=10, risk=0)
     client = FakeClient()
     assert _run(client)["status"] == evals.DONE
-    assert len(client.judge_calls) == 1
+    assert len(client.judge_calls) == 2  # 두 번 판정(둘 다 꼴 틀림 → 같은 값이라 멈춤)
     sent = client.judge_calls[0]
     assert sent["model"] == evals_meaning.MODEL and sent["system"][0]["text"] == evals_meaning.SYSTEM
     run = _results()[0]
     assert run["codes"]["past"] == {"judge_unknown": 1} and run["past"]["passed"] == 0
-    assert run["cost_usd"] == "2.000000" and db_session.get(SystemSetting, brain_spend.EVAL_SPEND_KEY).setting_value[
-        "calls"] == 2
+    assert run["cost_usd"] == "3.000000" and db_session.get(SystemSetting, brain_spend.EVAL_SPEND_KEY).setting_value[
+        "calls"] == 3
     assert db_session.get(SystemSetting, brain_spend.SPEND_KEY) is None  # 상담 초안 하루 돈 줄은 그대로
 
 

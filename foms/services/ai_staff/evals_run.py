@@ -296,9 +296,9 @@ def _meaning(run: _Run, case: store.EvalCase, draft: str, result: Any = None) ->
     """보내도 되나 판정 한 번(:mod:`.evals_meaning` — 가린 앞 대화 · 질문 · 직원 답 · 초안 + 초안이 근거로 든 승인 지식 글)."""
     cited = set(getattr(result, "evidence_ids", None) or ())
     evidence = [item.text for item in run.knowledge[case.brand].items if item.item_id in cited]
-    return _judged(run, lambda now, cap: meaning.meaning_verdict(
+    return _judged(run, lambda now, cap: meaning.steady_verdict(
         run.session, run.api, cfg=run.cfg, now=now, cap=cap, question=case.question, staff_reply=case.staff_reply,
-        draft=draft, context=case.context, evidence=evidence, photos=run.photos.get(case.turn_id, ())))
+        draft=draft, context=case.context, evidence=evidence, photos=run.photos.get(case.turn_id, ()), figures=run.blocks.get(case.turn_id, ())))
 
 
 def _handoff_kind(run: _Run, case: store.EvalCase, result: Any, knowledge: ApprovedKnowledge) -> str:
