@@ -1,0 +1,18 @@
+{# 설치 시공비 설정 창 (설계서 §5.6.1 1-E · 시안의 설정 화면을 창으로).
+   빈 틀만 낸다 — 칸은 installer-pay-settings.js · installer-pay-settings-rules.js 가 서버 설정으로 채운다.
+   저장은 PUT /api/installer-pay/settings (base_version 이 어긋나면 409 — 화면을 새로 불러온 뒤 다시 하게 한다). #}
+<div class="s-ip-backdrop" data-settlement-ip-sbackdrop hidden>
+  <div class="s-ip-modal" role="dialog" aria-modal="true" aria-labelledby="foms-settle-ip-settings-title">
+    <header class="s-ip-modal-head">
+      <h3 id="foms-settle-ip-settings-title">시공비 설정</h3>
+      <span class="s-ip-modal-sub">바꾸면 새 버전으로 저장되고, 이미 마감한 달은 그때 단가를 그대로 씁니다.</span>
+      <button type="button" class="s-ip-x" data-settlement-ip-settings-close aria-label="설정 창 닫기">×</button>
+    </header>
+    <div class="s-ip-modal-body" data-settlement-ip-settings-body></div>
+    <footer class="s-ip-modal-foot">
+      <span class="s-ip-modal-msg" data-settlement-ip-settings-msg role="status" aria-live="polite"></span>
+      <button type="button" class="s-ops-btn" data-settlement-ip-settings-cancel>닫기</button>
+      <button type="button" class="s-ops-btn s-ops-btn--primary" data-settlement-ip-settings-save>새 버전으로 저장</button>
+    </footer>
+  </div>
+</div>

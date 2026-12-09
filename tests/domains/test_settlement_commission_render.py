@@ -138,8 +138,9 @@ def test_accounting_user_sees_commission_tab_and_pane(client, app):
 
     tabs = _tab_buttons(html)
     keys = [_attr(tag, "data-settlement-tab") for tag, _ in tabs]
-    assert keys[-1] == "commission", keys
-    tag, inner = tabs[-1]
+    # 설치 시공비 탭(12-09)이 일곱째로 붙어, 수수료 탭은 그 바로 앞이다.
+    assert keys[-2:] == ["commission", "installer-pay"], keys
+    tag, inner = tabs[-2]
     assert _attr(tag, "id") == TAB_ID
     assert _attr(tag, "aria-controls") == PANE_ID
     assert _attr(tag, "aria-selected") == "false"

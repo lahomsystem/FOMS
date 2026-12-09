@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-products.css') }}?v=20261116w">
 {% if can_view_channel_settlement %}<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-channel.css') }}?v=20261109a">{% endif %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-commission.css') }}?v=20261208cd">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/settlement/settlement-installer-pay.css') }}?v=20261209ip">
 <div class="container-fluid erp-dashboard erp-pro erp-settlement erp-mobile-shell"
   data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
   {% if erp_mobile_v2_enabled %}
@@ -119,6 +120,12 @@
         id="foms-settle-tab-commission" data-settlement-tab="commission"
         aria-controls="foms-settle-pane-commission" aria-selected="false" tabindex="-1">
         <span class="s-tab-name">영업 수수료</span>
+      </button>
+      {# 탭 · 설치 시공비(설계서 docs/specs/2026-12-09-installer-pay_SPEC.md §5.4). 내용은 settlement_installer_pay_body.html. #}
+      <button type="button" class="s-tab" role="tab"
+        id="foms-settle-tab-installer-pay" data-settlement-tab="installer-pay"
+        aria-controls="foms-settle-pane-installer-pay" aria-selected="false" tabindex="-1">
+        <span class="s-tab-name">설치 시공비</span>
       </button>
       </div>
       {# 집중 모드 토글 — role=tab 이 아니고 data-settlement-tab 도 없다(탭 순회·activateTab 대상 아님).
@@ -493,6 +500,14 @@
       </div>
     </div>
 
+    {# 설치 시공비 pane — 내용물은 별도 파셜, 동작은 installer-pay-*.js. 기간 바는 CSS 로 감춘다(달 하나 단위). #}
+    <div class="s-pane" role="tabpanel" id="foms-settle-pane-installer-pay"
+      data-settlement-pane="installer-pay" aria-labelledby="foms-settle-tab-installer-pay" tabindex="0" hidden>
+      <div class="s-pane-mount" id="foms-settle-installer-pay-mount">
+        {% include 'cs/partials/settlement_installer_pay_body.html' %}
+      </div>
+    </div>
+
     {# 툴팁은 pane 밖 루트 직속이다 — `position: fixed` 라 어느 탭에서든 같은 노드를 쓴다. #}
     <div class="s-tt" id="foms-settle-tooltip" role="tooltip"></div>
   </div>
@@ -513,3 +528,9 @@
 <script src="{{ url_for('static', filename='js/settlement/commission-closing-detail.js') }}?v=20261208cd" defer></script>
 <script src="{{ url_for('static', filename='js/settlement/commission-peek.js') }}?v=20261208cd" defer></script>
 <script src="{{ url_for('static', filename='js/settlement/commission.js') }}?v=20261208cd" defer></script>
+{# 설치 시공비 탭 — 조각 5개(파일당 300줄 래칫). 진입점은 installer-pay-table.js, 마지막에 싣는다. #}
+<script src="{{ url_for('static', filename='js/settlement/installer-pay-core.js') }}?v=20261209ip" defer></script>
+<script src="{{ url_for('static', filename='js/settlement/installer-pay-settings-rules.js') }}?v=20261209ip" defer></script>
+<script src="{{ url_for('static', filename='js/settlement/installer-pay-settings.js') }}?v=20261209ip" defer></script>
+<script src="{{ url_for('static', filename='js/settlement/installer-pay-detail.js') }}?v=20261209ip" defer></script>
+<script src="{{ url_for('static', filename='js/settlement/installer-pay-table.js') }}?v=20261209ip" defer></script>
