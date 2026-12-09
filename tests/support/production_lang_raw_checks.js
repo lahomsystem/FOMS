@@ -1,4 +1,4 @@
-// 영어 보기 — 사람이 적은 글 칸(translate="no") 건너뛰기를 작은 가짜 화면에서 돌린다(static/js/production/foms-production-stylus-tap.js 맨 위).
+// 영어 보기 — 사람이 적은 글 칸(translate="no") 건너뛰기를 작은 가짜 화면에서 돌린다(static/js/production/foms-production-lang.js 맨 위).
 // tests/domains/test_production_lang_raw.py 가 부른다. 표준 입력 = {words: 영어 표(JSON 글 — 없으면 한글 화면)}.
 // 결과 stdout JSON {first: 처음 훑은 뒤 글, observed: 지켜보기 기록을 흘린 뒤 글, raw_attr: L.raw 뒤 translate, name: L.name 결과, text: L.text 결과}.
 'use strict';
@@ -39,7 +39,7 @@ const win = { document: doc, location: { search: '' }, addEventListener() {}, re
 win.window = win;
 win.MutationObserver = function (cb) { observe = cb; this.observe = function () {}; this.disconnect = function () {}; };
 const ctx = vm.createContext(Object.assign(win, { Date, JSON, Math, String, Number, Object, Array, RegExp }));
-vm.runInContext(fs.readFileSync(path.join(root, 'static/js/production/foms-production-stylus-tap.js'), 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(path.join(root, 'static/js/production/foms-production-lang.js'), 'utf8'), ctx);
 const L = ctx.FomsProdLang;
 
 const texts = () => ({ name: nameText.data, mid: nameB.nextSibling.data, state: stateText.data, item: itemText.data, tail: tailText.data,

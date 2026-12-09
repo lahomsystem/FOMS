@@ -22,8 +22,9 @@ from tests.support.production_part_claim_seed import login, make_order, make_use
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production/foms-production-stylus-tap.js"
 CHECK = ROOT / "tests/support/production_stylus_tap_checks.js"
-PIN = "20261203t"
+PIN = "20261209a"
 TAG = f'<script src="/static/js/production/foms-production-stylus-tap.js?v={PIN}" defer></script>'
+LANG_TAG = '<script src="/static/js/production/foms-production-lang.js?v=20261209a" defer></script>'  # 영어 보기 글 바꾸기 — 펜 파일 · home.js 보다 먼저
 
 
 def _run(cases: list[dict], *, load: bool = True, search: str = "") -> dict:
@@ -135,6 +136,7 @@ def test_원문_계약():
     assert "fetch(" not in src and "XMLHttpRequest" not in src  # 요청 0
     assert "e.pointerType !== 'pen'" in src and "[data-pp-v-zoom]" in src and "e.defaultPrevented" in src
     assert "window.addEventListener('click', onClick, true)" in src  # 잡기 단계 — 다른 click 듣는 곳보다 먼저 막는다
+    assert "FomsProdLang" not in src  # 영어 보기 글 바꾸기는 foms-production-lang.js 몫(펜 파일은 펜만)
 
 
 @pytest.fixture
@@ -153,7 +155,8 @@ def test_생산_첫_화면은_펜_기록_스위치와_무관하게_같은_줄(cl
     login(client, make_user("김재단", part="cut"))
     set_cookies(client, TABLET)
     html = client.get(HOME_NONE).get_data(as_text=True)
-    assert html.count(TAG) == 1
+    assert html.count(TAG) == 1 and html.count(LANG_TAG) == 1
+    assert html.index(LANG_TAG) < html.index(TAG) < html.index("foms-production-home.js")
 
 
 def test_작업_시트도_같은_줄(client, cohort, monkeypatch, app) -> None:
@@ -163,7 +166,8 @@ def test_작업_시트도_같은_줄(client, cohort, monkeypatch, app) -> None:
     set_cookies(client, TABLET)
     with app.test_request_context():
         url = url_for("erp_production_page.erp_production_sheet_page", order_id=seed.id)
-    assert client.get(url).get_data(as_text=True).count(TAG) == 1
+    html = client.get(url).get_data(as_text=True)
+    assert html.count(TAG) == 1 and html.count(LANG_TAG) == 1 and html.index(LANG_TAG) < html.index(TAG)
 
 
 def test_공장_태블릿_펜_꼴_뗀_뒤_약한_필압으로_멀어져도_찍힌다():

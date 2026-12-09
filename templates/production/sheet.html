@@ -276,7 +276,8 @@
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/production/foms-production-sheet-parts.js') }}?v=20261203s" defer></script>
 <script src="{{ url_for('static', filename='js/production/foms-production-sheet-page.js') }}?v=20261207f" defer></script>
-<script src="{{ url_for('static', filename='js/production/foms-production-stylus-tap.js') }}?v=20261203t" defer></script>{# 펜으로 찍기 — 첫 화면과 같은 파일(펜만) #}
+<script src="{{ url_for('static', filename='js/production/foms-production-lang.js') }}?v=20261209a" defer></script>
+<script src="{{ url_for('static', filename='js/production/foms-production-stylus-tap.js') }}?v=20261209a" defer></script>{# 펜으로 찍기 — 첫 화면과 같은 파일(펜만) #}
 <script src="{{ url_for('static', filename='js/production/foms-production-sheet-swipe.js') }}?v=20261127m" defer></script>{% if can_act and (order.can_revert or order.can_finish) %}{# 단추 뒤 결과 글(done · 다시 받은 화면 상태 줄)도 이 파일 — [제작 완료]를 누를 수 있는 사람이면 싣는다(검수 직원 포함, 사장님 2026-11-29 R1). [수정 제작] 단추 · 고르기 창은 그대로 반장 · 관리자만(can_revert · rework_pick) #}
 <script src="{{ url_for('static', filename='js/production/foms-production-sheet-rework.js') }}?v=20261203p" defer></script>{% endif %}{% if can_act and order.factory_sheet %}
 <script src="{{ url_for('static', filename='js/production/foms-production-sheet-factory.js') }}?v=20261203s" defer></script>{% endif %}{% if pc_view and order.final_sheet_count %}
