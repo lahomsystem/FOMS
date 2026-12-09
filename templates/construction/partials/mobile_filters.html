@@ -32,7 +32,13 @@
   {% set _ct_keep = [] %}
   {% if filters.get('q') %}{% set _ = _ct_keep.append('q=' ~ filters.get('q')|urlencode) %}{% endif %}
   {% if erp_mine_only %}{% set _ = _ct_keep.append('mine=1') %}{% endif %}
-  {% set _ct_keep_qs = _ct_keep|join('&') %}
+  {# 폰 옛 목록(?view=list)의 칩 링크는 view=list 와 정렬(sort · dir)을 품는다 — 빠지면 칩을 눌러 새 첫 화면으로 튕긴다. #}
+  {% if request.args.get('view') == 'list' %}
+    {% set _ = _ct_keep.append('view=list') %}
+    {% if request.args.get('sort') %}{% set _ = _ct_keep.append('sort=' ~ request.args.get('sort')|urlencode) %}{% endif %}
+    {% if request.args.get('dir') %}{% set _ = _ct_keep.append('dir=' ~ request.args.get('dir')|urlencode) %}{% endif %}
+  {% endif %}
+  {% set _ct_keep_qs =_ct_keep|join('&') %}
   {% set _ct_stage = filters.get('stage') or '' %}
   {% set _ct_ctx = [] %}
   {% if filters.get('q') %}{% set _ = _ct_ctx.append('q=' ~ filters.get('q')|urlencode) %}{% endif %}

@@ -220,11 +220,22 @@ def test_plain_day_has_no_factory_packing_trace(client, monkeypatch):
 def test_construction_hero_and_tablet_text(client, monkeypatch):
     _login(client, monkeypatch, role="STAFF", team="CONSTRUCTION")
     oid = _order("pc", f2=True, packing=_checked_f1("pc"))
-    html = client.get("/erp/construction/dashboard?view=fragment", headers=SHELL).get_data(as_text=True)
+    html = client.get("/erp/construction/dashboard?view=list", headers=SHELL).get_data(as_text=True)  # 폰 옛 목록
     hero = html.split('aria-label="오늘 배차 첫 현장"', 1)[1].split("현장 상세", 1)[0]
     assert "data-foms-pf-trigger" in hero and f'data-order-id="{oid}"' in hero
     assert html.count("foms-packing-factory.js?v=") == 1
     assert _packing_fields(db_session.get(Order, oid).structured_data) == ("포장 1공장 1/4 · 2공장 0/3", "split")
+
+
+def test_construction_phone_home_has_packing_trigger(client, monkeypatch):
+    """폰 새 첫 화면 — 1공장 포장이 끝난 2공장 주문 카드에 포장 단추(data-foms-pf-trigger)가 있고 스크립트는 한 번만 실린다."""
+    _login(client, monkeypatch, role="STAFF", team="CONSTRUCTION")
+    oid = _order("pc", f2=True, packing=_checked_f1("pc"))
+    html = client.get("/erp/construction/dashboard", headers=SHELL).get_data(as_text=True)
+    assert "fld-card" in html and "foms-queue-card-v2" not in html  # 새 첫 화면이다
+    assert f'data-order-id="{oid}"' in html
+    assert "data-foms-pf-trigger" in html, "새 첫 화면 카드에 포장 단추가 없다"
+    assert html.count("foms-packing-factory.js?v=") == 1
 
 
 # --------------------------------------------------------------------------- #

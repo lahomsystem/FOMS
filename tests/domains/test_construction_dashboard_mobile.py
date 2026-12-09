@@ -577,7 +577,7 @@ def test_construction_shell_fragment_includes_page_local_css(client, monkeypatch
     for token in (
         "foms-construction-mobile-card.css') }}?v=20261119b",
         "foms-v2-domain-heroes.css') }}?v=20261109f",
-        "foms-complete-gate.css') }}?v=20261122t",
+        "foms-complete-gate.css') }}?v=20261209b",
         "foms-packing.css') }}?v=20261109f",
     ):
         assert token in dash
@@ -599,10 +599,13 @@ def test_construction_shell_fragment_includes_page_local_css(client, monkeypatch
     assert "foms-complete-gate.css" in frag
     assert "foms-packing.css" in frag
     assert "foms-construction-mobile-card.css" in frag
-    assert "v=20261122t" in frag  # 화면 크기 배율 보정(2026-11-09)으로 complete-gate · packing 핀을 함께 올렸다
+    assert "v=20261209a" in frag  # 화면 크기 배율 보정(2026-11-09)으로 complete-gate · packing 핀을 함께 올렸다
     # 화면 밖 카드 미루기(2026-11-19)로 카드 CSS 에 첫 핀을 달았다 — 기기 캐시의 옛 CSS 를 끊는다.
     assert "foms-construction-mobile-card.css?v=20261119b" in full
     assert "foms-construction-mobile-card.css?v=20261119b" in frag
+    # 폰 첫 화면 · 현장 상세 CSS — 카드 단계 클래스 · 자재 확인 단추를 더해 핀을 올렸다(기기 캐시의 옛 CSS 를 끊는다).
+    assert "foms-field-construction.css?v=20261209b" in full
+    assert "foms-field-construction.css?v=20261209b" in frag
     assert "<html" not in frag.lower()
 
 
@@ -638,11 +641,13 @@ def _cons_setup(client, monkeypatch, cookies: dict[str, str]) -> None:
         client.set_cookie(name, value, domain="localhost")
 
 
-def _cons_render(client, fragment: bool) -> str:
+def _cons_render(client, fragment: bool, list_view: bool = False) -> str:
+    """list_view=True 는 폰의 옛 목록(?view=list) — 폰 기본 화면은 새 홈이다."""
+    suffix = "?view=list" if list_view else ""
     if fragment:
-        resp = client.get("/erp/construction/dashboard?view=fragment", headers={"X-FOMS-ERP-SHELL": "1"})
+        resp = client.get("/erp/construction/dashboard" + (suffix or "?view=fragment"), headers={"X-FOMS-ERP-SHELL": "1"})
     else:
-        resp = client.get("/erp/construction/dashboard")
+        resp = client.get("/erp/construction/dashboard" + suffix)
     assert resp.status_code == 200
     return resp.get_data(as_text=True)
 
@@ -702,7 +707,7 @@ def test_construction_x_ignore_is_on_mobile_surface_not_on_screen_root(client, m
     import re
 
     _cons_setup(client, monkeypatch, _CONS_PHONE)
-    body = _cons_render(client, fragment=True)
+    body = _cons_render(client, fragment=True, list_view=True)
     assert body.count("x-ignore") == 1
     assert _CONS_SECTION + " x-ignore" in body, "폰 시공 모바일 표면에 x-ignore 가 없다"
     start, end = _cons_section_span(body)
@@ -714,6 +719,40 @@ def test_construction_x_ignore_is_on_mobile_surface_not_on_screen_root(client, m
     if 'id="foms-alpine-toast-root"' in body:
         toast = body.index('id="foms-alpine-toast-root"')
         assert not (start <= toast < end), "토스트 호스트가 x-ignore 표면 안에 있다"
+
+
+def test_construction_phone_home_x_ignore_is_on_surface_not_on_screen_root(client, monkeypatch) -> None:
+    """폰 새 첫 화면(기본)도 같은 약속: x-ignore 는 모바일 표면 section 하나에만, 그 안에는 Alpine 지시어가 없고, 화면 뿌리 · 토스트 호스트는 밖."""
+    import re
+
+    from foms.services.datetime_kst import get_today_kst
+    from models import OrderScheduleDate
+    from sqlalchemy.orm.attributes import flag_modified
+
+    _cons_setup(client, monkeypatch, _CONS_PHONE)
+    today = get_today_kst().isoformat()
+    for oid, in db_session.query(Order.id).all():  # 새 첫 화면은 오늘 시공일인 집만 카드로 그린다
+        db_session.add(OrderScheduleDate(order_id=oid, kind="construction", date=today, source="beta_schedule"))
+        order = db_session.get(Order, oid)
+        sd = dict(order.structured_data or {})
+        sd["schedule"] = {"construction": {"date": today}}
+        order.structured_data = sd
+        flag_modified(order, "structured_data")
+    db_session.commit()
+    for fragment in (True, False):
+        body = _cons_render(client, fragment=fragment)
+        assert "fld-card" in body and "foms-queue-card-v2" not in body, fragment  # 새 첫 화면이다
+        assert body.count("x-ignore") == 1, fragment
+        assert _CONS_SECTION + " x-ignore" in body, fragment
+        start, end = _cons_section_span(body)
+        assert "fld-card" in body[start:end], fragment
+        inside = [m.group(0) for m in re.finditer(_ALPINE_RE, body[start:end])]
+        assert inside == [], f"x-ignore 표면 안에 Alpine 지시어가 있다: {inside[:5]}"
+        root = re.search(r'<div class="erp-pro[^"]*"[^>]*>', body)
+        assert root and "x-ignore" not in root.group(0), fragment
+        if 'id="foms-alpine-toast-root"' in body:
+            toast = body.index('id="foms-alpine-toast-root"')
+            assert not (start <= toast < end), "토스트 호스트가 x-ignore 표면 안에 있다"
 
 
 @pytest.mark.parametrize(("tag", "cookies"), _CONS_VIEWS[1:], ids=[v[0] for v in _CONS_VIEWS[1:]])

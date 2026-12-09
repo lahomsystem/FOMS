@@ -1,0 +1,191 @@
+{#- 폰 시공 탭 현장 상세(시안 사, 설계서 2026-12-09 §1). 첫 화면 카드 몸통 → ?focus_order=<id>&date=… 로 들어온다.
+    받는 값(dashboard.py 폰 갈래가 넘김):
+      site          = foms/services/construction/phone_home.py build_day_cards 카드 하나
+      site_drawings = [{url, thumb, title}] 전달본 도면
+      can_edit_erp  = 주문 수정 권한(시공 단추는 can_act_construction 이 있으면 그것을 먼저 본다 — mobile_queue.html 과 같은 술어)
+    처음 탭은 ?tab=drawing|info|done(없거나 틀리면 drawing). 탭은 링크라 스크립트 없이도 넘어가고,
+    foms-field-home.js 가 그 자리에서 바꾸고 주소 ?tab 만 맞춘다.
+    단추는 .erp-construction-action + data-order-id + data-action 계약(static/js/construction/dashboard.js 문서 위임) 그대로.
+    도면 크게 보기는 숨긴 갤러리(data-foms-erp-attachment-preview-gallery)를 erp-attachment-preview-open.js 가 묶어
+    GlobalImageViewer 로 연다(태블릿 작업 모드 .foms-cwork-drawings 와 같은 재사용).
+    사진 장수 · 서명 표시는 data-fld-photos / data-fld-signed / data-fld-left="<주문 id>" 훅 — 완료 창이 'foms:cgate-evidence' 를
+    내보내면 foms-field-home.js 가 첫 화면 카드와 함께 고친다. Alpine 지시어 · 인라인 스타일 금지(x-ignore 구역).
+    뿌리 data-remaining-construction · data-visit-date = 완료 창이 읽는 서버 글(첫 화면 카드와 같은 이름).
+    정보 탭 [자재 확인] = 옛 오늘 배차 히어로와 같은 속성(시공대기 · 시공중만). 패킹 시트 · 공장 자산은 이 파일 끝에서 한 번만 싣는다. -#}
+{%- set _id = site.id -%}
+{%- set _day = (site.day or '')|string -%}
+{%- set _tab = request.args.get('tab', '') if request else '' -%}
+{%- if _tab not in ['drawing', 'info', 'done'] %}{% set _tab = 'drawing' %}{% endif -%}
+{%- set _can = can_act_construction|default(can_edit_erp|default(false)) -%}
+{%- set _phase = site.phase or 'wait' -%}
+{%- set _badge_mod = 'alert' if site.as_visit else {'wait': 'wait', 'doing': 'doing', 'done': 'done', 'production': 'prod'}.get(_phase, 'wait') -%}
+{%- set _badge_icon = 'fas fa-screwdriver-wrench' if site.as_visit else {'wait': 'fas fa-hourglass-half', 'doing': 'fas fa-hammer', 'done': 'fas fa-check', 'production': 'fas fa-industry'}.get(_phase, 'fas fa-hourglass-half') -%}
+{%- set _day_label = site.day_label|default('') -%}
+{%- if not _day_label and _day|length >= 10 %}{% set _day_label = _day[5:7]|int ~ '월 ' ~ _day[8:10]|int ~ '일' %}{% endif -%}
+{%- set _tel = (site.phone or '')|replace('-', '')|replace(' ', '') -%}
+{%- set _map = site.map_query or '' -%}
+{%- set _need = (site.photos_after or 0) + (site.photos_after_left or 0) -%}
+{%- if _need < 2 %}{% set _need = 2 %}{% endif -%}
+{%- set _drawings = site_drawings or [] -%}
+{%- set _pack = _phase in ['wait', 'doing'] -%}
+{%- set _home = url_for('erp_construction_page.erp_construction_dashboard', date=_day) if _day else url_for('erp_construction_page.erp_construction_dashboard') -%}
+<article class="fld-detail" data-fld-detail data-order-id="{{ _id }}" data-fld-tab="{{ _tab }}" aria-label="{{ site.customer }} 현장 상세"{% if site.remaining_construction_note %} data-remaining-construction="{{ site.remaining_construction_note }}"{% endif %}{% if site.item_done_visit_date %} data-visit-date="{{ site.item_done_visit_date }}"{% endif %}>
+  <header class="fld-card__head">
+    <a class="fld-week__nav" href="{{ _home }}" aria-label="첫 화면으로 돌아가기"><i class="fas fa-chevron-left" aria-hidden="true"></i></a>
+    <h2 class="fld-card__name">{{ site.customer }}</h2>
+    <span class="fld-card__no">#{{ _id }}</span>
+  </header>
+  <div class="fld-detail__state">
+    <span class="fld-badge fld-badge--{{ _badge_mod }}"><i class="{{ _badge_icon }}" aria-hidden="true"></i>{{ site.phase_label }}</span>
+    <span><i class="far fa-clock" aria-hidden="true"></i> {{ _day_label }} {{ site.time_text }}{% if site.time_plan %} (예정){% endif %}</span>
+  </div>
+  {%- if site.address %}
+  <p class="fld-card__addr">{{ site.address }}</p>
+  {%- endif %}
+
+  <nav class="fld-detail__tabs" role="tablist" aria-label="현장 상세 나누기">
+    {%- for key, label in [('drawing', '도면'), ('info', '정보'), ('done', '완료')] %}
+    <a class="fld-detail__tab{% if _tab == key %} fld-detail__tab--active{% endif %}" role="tab"
+      id="fld-tab-{{ key }}-{{ _id }}" href="{{ url_for('erp_construction_page.erp_construction_dashboard', focus_order=_id, date=_day or None, tab=key) }}" data-fld-tab-key="{{ key }}"
+      aria-controls="fld-panel-{{ key }}-{{ _id }}" aria-selected="{{ 'true' if _tab == key else 'false' }}">{{ label }}{% if key == 'drawing' and _drawings %} {{ _drawings|length }}{% endif %}</a>
+    {%- endfor %}
+  </nav>
+
+  {#- 도면 -#}
+  <section class="fld-detail__panel" id="fld-panel-drawing-{{ _id }}" role="tabpanel" aria-labelledby="fld-tab-drawing-{{ _id }}" data-fld-panel="drawing"{% if _tab != 'drawing' %} hidden{% endif %}>
+    {%- if _drawings %}
+    <a class="fld-detail__drawing" href="{{ _drawings[0].url }}" target="_blank" rel="noopener"
+      data-fld-drawing-stage data-fld-index="0" aria-label="도면 크게 보기">
+      <img src="{{ _drawings[0].url }}" alt="{{ _drawings[0].title|default('도면') }}" decoding="async" data-fld-drawing-img>
+      <span class="fld-detail__count" data-fld-drawing-count>1 / {{ _drawings|length }}</span>
+    </a>
+    {%- if _drawings|length > 1 %}
+    <div class="fld-detail__thumbs" role="group" aria-label="도면 고르기">
+      {%- for d in _drawings %}
+      <button type="button" class="fld-detail__thumb{% if loop.first %} fld-detail__thumb--selected{% endif %}"
+        data-fld-thumb="{{ loop.index0 }}" data-fld-src="{{ d.url }}" data-fld-title="{{ d.title|default('도면') }}"
+        aria-pressed="{{ 'true' if loop.first else 'false' }}" aria-label="도면 {{ loop.index }}{% if d.title %} {{ d.title }}{% endif %}">
+        <img src="{{ d.thumb or d.url }}" alt="" loading="lazy" decoding="async">
+      </button>
+      {%- endfor %}
+    </div>
+    {%- endif %}
+    <div data-fld-gallery data-foms-erp-attachment-preview-gallery data-foms-erp-attachment-preview-readonly="true" aria-hidden="true" hidden>
+      {%- for d in _drawings %}
+      <span data-foms-erp-attachment-view-url="{{ d.url }}" data-foms-erp-attachment-download-url="{{ d.url }}" data-foms-erp-attachment-label="{{ d.title|default('도면') }}"></span>
+      {%- endfor %}
+    </div>
+    {%- else %}
+    <div class="fld-detail__drawing">
+      <i class="fas fa-drafting-compass" aria-hidden="true"></i>
+      <p class="fld-detail__label">아직 받은 도면이 없습니다.</p>
+    </div>
+    {%- endif %}
+  </section>
+
+  {#- 정보 -#}
+  <section class="fld-detail__panel" id="fld-panel-info-{{ _id }}" role="tabpanel" aria-labelledby="fld-tab-info-{{ _id }}" data-fld-panel="info"{% if _tab != 'info' %} hidden{% endif %}>
+    <ul class="fld-detail__info">
+      <li class="fld-detail__row">
+        <div><small>연락처</small><b>{{ site.phone or '없음' }}</b></div>
+        {%- if _tel %}<a class="fld-btn fld-btn--soft" href="tel:{{ _tel }}"><i class="fas fa-phone" aria-hidden="true"></i>전화</a>{% endif %}
+      </li>
+      <li class="fld-detail__row">
+        <div><small>주소</small><b>{{ site.address or '없음' }}</b></div>
+        {%- if _map %}<a class="fld-btn fld-btn--soft" href="https://map.kakao.com/?q={{ _map|urlencode }}" target="_blank" rel="noopener"><i class="fas fa-location-arrow" aria-hidden="true"></i>길찾기</a>{% endif %}
+      </li>
+      <li class="fld-detail__row">
+        <div><small>시공 일정</small><b>{{ _day_label }} {{ site.time_text }}{% if site.time_plan %} (예정){% endif %}</b></div>
+      </li>
+      <li class="fld-detail__row">
+        <div><small>투입 인원{% if site.worker_count %} {{ site.worker_count }}명{% endif %}</small><b>{{ (site.workers or [])|join(' · ') or '아직 정하지 않았습니다' }}</b></div>
+      </li>
+      {%- if site.product %}
+      <li class="fld-detail__row">
+        <div><small>제품</small><b>{{ site.product }}</b></div>
+      </li>
+      {%- endif %}
+      {%- if site.agency %}
+      <li class="fld-detail__row">
+        <div><small>발주처</small><b>{{ site.agency }}</b></div>
+      </li>
+      {%- endif %}
+      {%- if site.packing_text %}
+      <li class="fld-detail__row">
+        <div><small>출고</small><b>{{ site.packing_text }}{% if site.load_text %} · {{ site.load_text }}{% endif %}</b></div>
+      </li>
+      {%- endif %}
+      {%- if _pack %}
+      <li class="fld-detail__row">
+        <div><small>자재</small><b>출발 전에 확인합니다</b></div>
+        <button type="button" class="fld-btn fld-btn--soft" {% if site.packing_split %}data-foms-pf-trigger{% else %}data-foms-packing-trigger{% endif %} data-foms-packing-open="{{ _id }}" data-order-id="{{ _id }}" aria-label="{{ site.customer }} 자재 확인"><i class="fas fa-box-open" aria-hidden="true"></i>자재 확인</button>
+      </li>
+      {%- endif %}
+      {%- if site.memo %}
+      <li class="fld-detail__row">
+        <div><small>메모</small><b>{{ site.memo }}</b></div>
+      </li>
+      {%- endif %}
+    </ul>
+  </section>
+
+  {#- 완료 — 요약만. 사진 · 서명 입력은 완료 창 하나(태블릿과 한 벌). -#}
+  <section class="fld-detail__panel" id="fld-panel-done-{{ _id }}" role="tabpanel" aria-labelledby="fld-tab-done-{{ _id }}" data-fld-panel="done"{% if _tab != 'done' %} hidden{% endif %}>
+    <div class="fld-detail__done-summary">
+      <div><span class="fld-detail__label">시공 후 사진</span>
+        <b data-fld-photos="{{ _id }}" data-fld-photos-need="{{ _need }}" data-fld-ok="{{ '1' if (site.photos_after_left or 0) == 0 else '0' }}">{{ site.photos_after or 0 }}/{{ _need }}장</b></div>
+      <div><span class="fld-detail__label">고객 서명</span>
+        <b data-fld-signed="{{ _id }}" data-fld-signed-yes="받았습니다" data-fld-signed-no="받기 전" data-fld-ok="{{ '1' if site.signed else '0' }}">{{ '받았습니다' if site.signed else '받기 전' }}</b></div>
+      {%- if _phase == 'done' %}
+      <small>시공을 마친 현장입니다.</small>
+      {%- elif _phase == 'production' %}
+      <small>아직 생산 중인 현장입니다. 시공은 생산이 끝난 뒤에 시작할 수 있습니다.</small>
+      {%- elif _phase == 'wait' %}
+      <small>시공을 시작하면 사진과 서명을 남길 수 있습니다.</small>
+      {%- else %}
+      <small data-fld-left="{{ _id }}" data-fld-photos-need="{{ _need }}">
+        {%- if site.evidence_ready %}완료할 준비가 끝났습니다.
+        {%- else %}남은 일: {% if site.photos_after_left %}시공 후 사진 {{ site.photos_after_left }}장{% endif %}{% if site.photos_after_left and not site.signed %} · {% endif %}{% if not site.signed %}고객 서명{% endif %}{% endif -%}
+      </small>
+      {%- endif %}
+    </div>
+  </section>
+
+  {#- 작은 글자 단추 — 시공중이면 [시공 불가](서버가 시공중만 받는다), 시공완료면 [AS 접수]. -#}
+  {%- if _phase == 'doing' and _can and not site.as_visit %}
+  <button type="button" class="fld-btn fld-btn--ghost erp-construction-action" data-order-id="{{ _id }}" data-action="constructionFail">
+    <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>시공 불가
+  </button>
+  {%- elif _phase == 'done' and not site.as_visit %}
+  <button type="button" class="fld-btn fld-btn--ghost erp-construction-action" data-order-id="{{ _id }}" data-action="{{ 'openAsReuploadModal' if site.as_received_done else 'openAsAcceptModal' }}">
+    <i class="fas fa-tools" aria-hidden="true"></i>{{ 'AS 사진 다시 올리기' if site.as_received_done else 'AS 접수' }}
+  </button>
+  {%- endif %}
+
+  <div class="fld-detail__bar">
+    {%- if _tel %}
+    <a class="fld-btn fld-btn--soft" href="tel:{{ _tel }}"><i class="fas fa-phone" aria-hidden="true"></i>전화</a>
+    {%- endif %}
+    {%- if _map %}
+    <a class="fld-btn fld-btn--soft" href="https://map.kakao.com/?q={{ _map|urlencode }}" target="_blank" rel="noopener"><i class="fas fa-location-arrow" aria-hidden="true"></i>길찾기</a>
+    {%- endif %}
+    {%- if site.as_visit %}
+    {%- elif _phase == 'wait' and _can and not site.start_blocked %}
+    <button type="button" class="fld-btn fld-btn--primary erp-construction-action" data-order-id="{{ _id }}" data-action="startConstruction">
+      <i class="fas fa-play" aria-hidden="true"></i>시공 시작
+    </button>
+    {%- elif _phase == 'doing' and _can %}
+    <button type="button" class="fld-btn fld-btn--primary erp-construction-action" data-order-id="{{ _id }}" data-action="openCompleteGate">
+      <i class="fas fa-clipboard-check" aria-hidden="true"></i>완료 준비
+    </button>
+    {%- elif _phase == 'done' %}
+    <button type="button" class="fld-btn fld-btn--primary erp-construction-action" data-order-id="{{ _id }}" data-action="reuploadConstructionPhotos">
+      <i class="fas fa-camera" aria-hidden="true"></i>사진 다시 올리기
+    </button>
+    {%- endif %}
+  </div>
+</article>
+{#- 출발 전 자재 확인 — 옛 목록(mobile_queue.html)과 같은 패킹 시트. 새 첫 화면 · 옛 목록과는 갈래가 달라 한 화면에 한 번만 실린다. -#}
+{%- if _pack %}
+{% include 'shipment/partials/packing_sheet.html' %}{% if site.packing_split %}{% include 'shipment/partials/packing_factory_assets.html' %}{% endif %}
+{%- endif %}

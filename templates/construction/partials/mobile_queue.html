@@ -5,7 +5,13 @@
 {% if filters and filters.get('q') %}{% set _ = _mq_ctx.append('q=' ~ filters.get('q')|urlencode) %}{% endif %}
 {% if filters and filters.get('stage') %}{% set _ = _mq_ctx.append('stage=' ~ filters.get('stage')|urlencode) %}{% endif %}
 {% if erp_mine_only %}{% set _ = _mq_ctx.append('mine=1') %}{% endif %}
-{% set _mq_loaded = [page * per_page, total_orders] | min %}
+{# 폰 옛 목록(?view=list)의 쪽 넘김은 view=list 와 정렬(sort · dir)을 품는다 — 빠지면 2쪽에서 새 첫 화면으로 튕긴다. #}
+{% if request.args.get('view') == 'list' %}
+  {% set _ = _mq_ctx.append('view=list') %}
+  {% if request.args.get('sort') %}{% set _ = _mq_ctx.append('sort=' ~ request.args.get('sort')|urlencode) %}{% endif %}
+  {% if request.args.get('dir') %}{% set _ = _mq_ctx.append('dir=' ~ request.args.get('dir')|urlencode) %}{% endif %}
+{% endif %}
+{% set _mq_loaded =[page * per_page, total_orders] | min %}
 
 {# A6: 오늘 배차 히어로 — 오늘(today_iso) 시공 첫 건을 로드된 orders에서 파생(신규 쿼리 없음). #}
 {% set _c_today = today_iso | default('', true) %}

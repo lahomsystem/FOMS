@@ -141,10 +141,21 @@ def test_construction_phone_card_carries_remaining_note(client, monkeypatch):
     _login(client, monkeypatch, v2=True)
     two, one = _seed_construction()
     _hints(client, **PHONE)
-    html = _get(client, "/erp/construction/dashboard")
+    html = _get(client, "/erp/construction/dashboard?view=list")  # 폰 첫 화면은 새 홈 — 옛 목록은 ?view=list
     _assert_hint(html, marker="foms-queue-card-v2", attr=REMAIN_ATTR, text=REMAIN_TEXT, with_hint=two, control=one)
     assert "data-foms-cgate-remaining" in html
     assert 'id="erp-cons-complete-remaining"' in html   # 폰의 [시공 완료]는 PC 와 같은 창이다
+
+
+def test_construction_phone_home_card_carries_remaining_note(client, monkeypatch):
+    """폰 새 첫 화면 — 완료 준비 시트(foms-complete-gate.js)가 카드 뿌리의 data-remaining-construction 을 읽으므로 새 카드도 같은 글을 실어야 한다."""
+    _login(client, monkeypatch, v2=True)
+    two, one = _seed_construction()
+    _hints(client, **PHONE)
+    html = _get(client, "/erp/construction/dashboard")
+    assert "foms-queue-card-v2" not in html and "fld-card" in html   # 새 첫 화면이다
+    _assert_hint(html, marker='<article class="fld-card', attr=REMAIN_ATTR, text=REMAIN_TEXT, with_hint=two, control=one)
+    assert "data-foms-cgate-remaining" in html
 
 
 def test_construction_tablet_workmode_card_carries_remaining_note(client, monkeypatch):
