@@ -6,10 +6,10 @@ gh · git 은 실호출하지 않는다(run_gh · list_runs · is_ancestor 를 m
 from __future__ import annotations
 
 import importlib.util
+import re
 from pathlib import Path
 
 import pytest
-import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 _SINK = lambda *_a, **_k: None  # noqa: E731
@@ -102,9 +102,18 @@ def test_watch_once_waits_then_green(mod, monkeypatch) -> None:
 @pytest.mark.parametrize("name", ["ci", "harness-ci", "postgres-lane"])
 def test_deploy_push_ci_is_not_cancelled_by_next_push(name) -> None:
     """deploy 가지 push 는 sha 가 묶음에 들어가 서로 취소하지 않고, 그 밖은 ref 만으로 묶인다."""
-    wf = yaml.safe_load((REPO_ROOT / ".github/workflows" / f"{name}.yml").read_text(encoding="utf-8"))
-    conc = wf["concurrency"]
-    group = conc["group"]
+    # harness CI 에는 PyYAML 이 없다 — 맨 윗단 concurrency 덩어리를 글자로 읽는다.
+    src = (REPO_ROOT / ".github/workflows" / f"{name}.yml").read_text(encoding="utf-8")
+    lines = src.splitlines()
+    start = lines.index("concurrency:")
+    body = []
+    for line in lines[start + 1:]:
+        if line and not line.startswith((" ", "#")):
+            break
+        body.append(line)
+    block = chr(10).join(body)
+    group = re.search(r"^\s+group:\s*(.+)$", block, re.M).group(1)
+    cancel = re.search(r"^\s+cancel-in-progress:\s*(\S+)", block, re.M).group(1)
     assert "github.ref }}" in group
     assert "github.ref == 'refs/heads/deploy' && github.sha" in group
-    assert conc["cancel-in-progress"] is True  # PR · 다른 가지는 새 것이 옛 것을 취소
+    assert cancel == "true"  # PR · 다른 가지는 새 것이 옛 것을 취소
