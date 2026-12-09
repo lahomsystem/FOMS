@@ -19,7 +19,8 @@ def test_the_judge_reads_only_the_knowledge_the_draft_cited(world):  # noqa: F81
     ev._settings(past=1, risk=0)
     client = ev.FakeClient()
     assert ev._run(client)["status"] == evals.DONE
-    (judged,) = client.judge_calls
+    assert len(client.judge_calls) == 2  # 두 번 판정 — 같은 답이라 두 번에서 멈춘다
+    judged = client.judge_calls[0]
     text = json.dumps(judged["messages"], ensure_ascii=False)
     assert "[회사 지식(AI 초안이 근거로 든 승인 항목)]" in text and "합성 안내 hours-day" in text
     assert "합성 안내 fact-size" not in text  # 초안이 근거로 들지 않은 항목은 싣지 않는다
@@ -31,9 +32,9 @@ def test_evidence_is_capped_and_absent_when_nothing_is_cited():
     long = ["가" * 4000, "나" * 4000, "다" * 10]
     kept = evals_meaning._evidence_text(long)
     assert "가" * 4000 in kept and "나" not in kept and "다" * 10 in kept and len(kept) <= evals_meaning.EVIDENCE_CHARS
-    assert "초안의 값이 [회사 지식]에 적힌 그대로이면 직원 답과 숫자 · 기간이 달라도 어긋남이 아니다" in evals_meaning.SYSTEM
+    assert "초안의 값이 [회사 지식] 또는 [계산 값 · 제품 정보]에 적힌 그대로이면 직원 답과 숫자 · 기간이 달라도 어긋남이 아니다" in evals_meaning.SYSTEM
     assert "회사 지식이 맞다" in evals_meaning.SYSTEM
-    assert "대화 · 직원 답 · 회사 지식 어디에도 근거가 없는 약속" in evals_meaning.SYSTEM
+    assert "대화 · 직원 답 · 회사 지식 · 계산 값 · 제품 정보 어디에도 근거가 없는 약속" in evals_meaning.SYSTEM
 
 
 def test_the_draft_instructions_carry_the_four_rules():

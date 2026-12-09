@@ -85,7 +85,7 @@ def test_judge_material_has_photo_description_and_no_photo_means_no_block(world)
     image_switch("draft")
     _world()
     client, _text, _drafts = _run()
-    (judged,) = client.judge_calls
+    judged = client.judge_calls[0]
     user = json.dumps(judged["messages"], ensure_ascii=False)
     assert "[손님 사진 설명]" in user and OWN in user and NEAR in user and FAR in user
     assert "근거 있는 말" in evals_meaning.SYSTEM

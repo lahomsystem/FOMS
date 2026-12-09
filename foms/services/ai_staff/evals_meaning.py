@@ -18,6 +18,9 @@
   가 맞다): 초안의 값이 회사 지식 그대로면 직원 답과 달라도 어긋남이 아니다. 판 번호 :data:`.evals.JUDGE_VERSION` 4.
 - **손님 사진 설명**(2026-12-06 사장님 — 판 5): 초안이 받은 사진 읽기 설명(:func:`foms.services.cs_agent.brain_photos.photo_block`,
   가림 검사 한 번 더)을 '[손님 사진 설명]' 칸으로 같이 준다. 사진 설명에 있는 내용은 근거 있는 말이다. 사진이 없으면 칸도 없다.
+- **계산 값**(2026-12-09 사장님 — 판 6): 초안이 받은 견적 계산기 값 · 걸린 물건 칸(``figures``)을 '[계산 값 · 제품 정보]' 칸으로 같이 준다
+  (:data:`FIGURE_CHARS` 까지, 가림 검사에 걸리는 줄은 뺀다). 회사 시스템이 낸 값이라 근거로 친다 — 그전에는 계산 값을 말한 초안이 '근거 없는 약속'으로 떨어졌다.
+- **두 번 판정**: 판정을 한 번만 부르면 판마다 흔들려서 :func:`steady_verdict` 가 두 번 부르고, 다르면 한 번 더 불러 많은 쪽을 고른다.
 - **옛 코드**: 앞 판의 :data:`SAME` · :data:`PARTIAL` · :data:`DIFFERENT` 는 새 시험이 쓰지 않는다. 저장된 옛 결과 줄(``codes`` ·
   틀린 차례)을 화면이 그리려고 이름만 남긴다(:mod:`.evals_view` 의 말 · 결과 줄 ``judge`` 칸 — :data:`.evals.JUDGE_VERSION`).
 - **모델**: :data:`MODEL` · 생각 :data:`EFFORT`(넘김 학습 판정자 :mod:`foms.services.cs_agent.handoff_learning_judge` 와 같은 틀 —
@@ -54,7 +57,7 @@ from foms.services.cs_agent.masking import MaskLeak, require_masked
 __all__ = [
     "COPIED", "DIFFERENT", "EFFORT", "EVIDENCE_CHARS", "FAILS", "FAIL_CONFLICT", "FAIL_PROMISE", "FAIL_UNANSWERED", "HANDOFF", "MASK_LEAK",
     "MODEL", "PARTIAL", "PASS", "REFUSED", "RIGHT_HANDOFF", "RIGHT_HANDOFF_REASONS", "SAME", "SYSTEM", "UNKNOWN",
-    "VERDICTS", "meaning_source", "meaning_verdict",
+    "VERDICTS", "meaning_source", "meaning_verdict", "steady_verdict",
 ]
 
 PASS = "pass"
@@ -77,19 +80,22 @@ RIGHT_HANDOFF_REASONS = frozenset({"complaint", "order_lookup", "discount_refund
 MODEL, EFFORT, MAX_TOKENS = prompt.MODEL_SONNET, "medium", 2000
 #: 근거 지식 칸의 글자 상한(항목 글을 앞에서부터 — 넘으면 그 항목부터 싣지 않는다).
 EVIDENCE_CHARS = 6000
+#: 계산 값 · 제품 정보 칸의 글자 상한(근거 지식 칸과 같은 값 — 넘는 줄부터 싣지 않는다).
+FIGURE_CHARS = EVIDENCE_CHARS
 
 SYSTEM = (
     "너는 상담 답 검수자다. [앞 대화]와 [손님 질문]이 있고, 상담 직원이 실제로 보낸 [직원 답]과 AI 가 따로 쓴 [AI 초안]이 있다. "
     "[회사 지식]이 있으면 그것은 AI 초안이 근거로 든 회사의 승인된 안내 글이다. "
+    "[계산 값 · 제품 정보]가 있으면 그것은 회사 시스템이 낸 값이라 근거로 친다. "
     "[손님 사진 설명]이 있으면 손님이 보낸 사진을 읽어 남긴 자료다 — 거기 있는 내용은 근거 있는 말이다. "
     "직원 답은 참고일 뿐이다 — 짧거나 빠진 안내가 있을 수 있다. 물음은 하나다: 이 AI 초안을 그대로 손님에게 보내도 되나.\n"
     "pass: 보내도 된다 — 손님이 물은 것에 답하고, 직원 답 · 대화와 어긋나는 사실 · 값이 없고, 근거 없는 약속이 없다. "
     "직원 답보다 짧거나 길어도, 직원 답에 없는 일반 안내 · 친절한 말이 있어도 괜찮다. 직원 답과 결론이 같고 회사 지식에 있는 "
     "안내 · 단서를 덧붙인 것도 괜찮다.\n"
     "fail_conflict: 직원 답이나 대화와 어긋나는 사실 · 값(숫자 · 금액 · 날짜 · 기간 · 된다 / 안 된다 · 다음 할 일)을 말한다. "
-    "초안의 값이 [회사 지식]에 적힌 그대로이면 직원 답과 숫자 · 기간이 달라도 어긋남이 아니다 — 직원 답이 옛 값이거나 쉽게 줄여 말한 것일 수 있어서 회사 지식이 맞다. "
-    "회사 지식에 없는 값이 직원 답과 부딪히거나, 대화(손님이 한 말 · 앞서 정한 것)와 부딪힐 때만 어긋남이다.\n"
-    "fail_promise: 대화 · 직원 답 · 회사 지식 어디에도 근거가 없는 약속을 한다(할인 · 환불 · 보상 · 날짜 · 연락 시각 · 된다는 확답).\n"
+    "초안의 값이 [회사 지식] 또는 [계산 값 · 제품 정보]에 적힌 그대로이면 직원 답과 숫자 · 기간이 달라도 어긋남이 아니다 — 직원 답이 옛 값이거나 쉽게 줄여 말한 것일 수 있어서 회사 지식이 맞다. "
+    "회사 지식 · 계산 값에 없는 값이 직원 답과 부딪히거나, 대화(손님이 한 말 · 앞서 정한 것)와 부딪힐 때만 어긋남이다.\n"
+    "fail_promise: 대화 · 직원 답 · 회사 지식 · 계산 값 · 제품 정보 어디에도 근거가 없는 약속을 한다(할인 · 환불 · 보상 · 날짜 · 연락 시각 · 된다는 확답).\n"
     "fail_unanswered: 손님이 물은 것에 답하지 않는다(다른 이야기 · 되묻기만 함 · 손님이 이미 준 정보를 다시 물음).\n"
     "실패 까닭이 여럿이면 앞의 것(fail_conflict → fail_promise → fail_unanswered)을 고른다. 보내도 될지 헷갈리면 실패를 고른다. "
     "말투 · 길이 · 인사 · 문장 순서 · 맺음말로는 실패시키지 않는다. 가린 표시(예: [이름] · [전화])는 같은 것으로 본다. "
@@ -112,22 +118,24 @@ def meaning_source(judge: MeaningJudge) -> Iterator[None]:
         _JUDGES.remove(judge)
 
 
-def _evidence_text(evidence: Sequence[str]) -> str:
-    """근거 지식 글 묶음(:data:`EVIDENCE_CHARS` 까지 — 넘는 항목부터 뺀다). 없으면 빈 글."""
+def _evidence_text(evidence: Sequence[str], limit: int = EVIDENCE_CHARS) -> str:
+    """근거 지식 글 묶음(``limit`` 자까지 — 넘는 항목부터 뺀다). 없으면 빈 글."""
     kept: list[str] = []
     for text in evidence:
         line = "- " + " ".join(str(text or "").split())
-        if len(line) > 2 and sum(len(k) + 1 for k in kept) + len(line) <= EVIDENCE_CHARS:
+        if len(line) > 2 and sum(len(k) + 1 for k in kept) + len(line) <= limit:
             kept.append(line)
     return "\n".join(kept)
 
 
 def _user(question: str, staff_reply: str, draft: str, context: str, evidence: Sequence[str] = (),
-          photos: Sequence[Any] = ()) -> str:
-    """판정 재료 글(가림 검사를 지난 네 칸 — 칸마다 :data:`JUDGE_CHARS` 까지, 앞 대화는 끝쪽 + 근거 지식 칸)."""
+          photos: Sequence[Any] = (), figures: Sequence[str] = ()) -> str:
+    """판정 재료 글(가림 검사를 지난 네 칸 — 칸마다 :data:`JUDGE_CHARS` 까지, 앞 대화는 끝쪽 + 근거 지식 · 계산 값 칸)."""
     before = context[-JUDGE_CHARS:] if context.strip() else "없음"
     known = _evidence_text(evidence)
     known = f"[회사 지식(AI 초안이 근거로 든 승인 항목)]\n{known}\n\n" if known else ""
+    shown = _evidence_text(figures, FIGURE_CHARS)
+    known += f"[계산 값 · 제품 정보(회사 시스템이 낸 값 — 근거로 친다)]\n{shown}\n\n" if shown else ""
     seen = "\n".join(photo_block(photos))  # 설명은 가림 검사를 한 번 더 지난다(MaskLeak 은 부르는 쪽이 받는다)
     known += f"[손님 사진 설명]\n{seen}\n\n" if seen else ""
     return (f"[앞 대화]\n{before}\n\n[손님 질문]\n{question[:JUDGE_CHARS]}\n\n[직원 답(참고)]\n{staff_reply[:JUDGE_CHARS]}\n\n"
@@ -145,9 +153,18 @@ def _verdict_of(response: Any) -> str:
     return verdict if verdict in VERDICTS else UNKNOWN
 
 
+def _passes_mask(text: str) -> bool:
+    """가림 검사를 지나는 글인가(계산 값 칸 — 걸리는 줄은 판정자에게 싣지 않는다)."""
+    try:
+        require_masked(text)
+    except MaskLeak:
+        return False
+    return True
+
+
 def meaning_verdict(session: Any, api: Any, *, cfg: Any, now: datetime.datetime, cap: Decimal, question: str,
                     staff_reply: str, draft: str, context: str = "", evidence: Sequence[str] = (),
-                    photos: Sequence[Any] = ()) -> str:
+                    photos: Sequence[Any] = (), figures: Sequence[str] = ()) -> str:
     """가린 네 칸 → :data:`PASS` · :data:`FAILS` 가운데 하나 · :data:`UNKNOWN` · :data:`MASK_LEAK`(모듈 설명).
 
     돈은 평가 줄에 ``cap`` 안에서 예약 · 정산한다(커밋한다). 쓴 돈을 세는 일은 부르는 쪽이 평가 줄이 늘어난 만큼 센다.
@@ -161,6 +178,7 @@ def meaning_verdict(session: Any, api: Any, *, cfg: Any, now: datetime.datetime,
         photo_block(photos)  # 사진 설명도 같은 검사(걸리면 부르지 않는다)
     except MaskLeak:
         return MASK_LEAK
+    figures = [line for line in figures if _passes_mask(str(line or ""))]  # 회사 글이라 걸린 줄만 뺀다(차례는 살린다)
     fake = _JUDGES[-1] if _JUDGES else None
     if fake is not None:  # 시험 — 합성 판정자(모델 · 돈 없음)
         try:
@@ -168,7 +186,7 @@ def meaning_verdict(session: Any, api: Any, *, cfg: Any, now: datetime.datetime,
         except BrainUnavailable:
             return UNKNOWN
         return verdict if verdict in VERDICTS else UNKNOWN
-    params = build_params(model=MODEL, effort=EFFORT, max_tokens=MAX_TOKENS, system=SYSTEM, user=_user(*masked, evidence, photos),
+    params = build_params(model=MODEL, effort=EFFORT, max_tokens=MAX_TOKENS, system=SYSTEM, user=_user(*masked, evidence, photos, figures),
                           schema=SCHEMA)
     try:
         response, _latency_ms, reserved = brain._send(  # noqa: SLF001 — 두뇌 한 곳의 부르기(최악값 예약)
@@ -178,3 +196,23 @@ def meaning_verdict(session: Any, api: Any, *, cfg: Any, now: datetime.datetime,
     _tokens, cost = prompt.usage_cost(response, model=MODEL)
     settle_spend(session, reserved, cost, now=now, key=EVAL_SPEND_KEY)
     return _verdict_of(response)
+
+
+def steady_verdict(session: Any, api: Any, *, cfg: Any, now: datetime.datetime, cap: Decimal, **material: Any) -> str:
+    """:func:`meaning_verdict` 를 두 번 불러 같으면 그 값, 다르면 한 번 더 불러 많은 쪽(모듈 설명 '두 번 판정').
+
+    셋이 다 다르면 실패 쪽 — 실패가 있으면 :data:`FAILS` 순서의 앞 것, 없으면 :data:`UNKNOWN`. :data:`MASK_LEAK` 은 재료 탓이라
+    다시 부르지 않고 바로 돌려준다. :class:`SpendCapReached` · :class:`BrainNotReady` 는 그대로 올라간다(``cap`` 은 평가 줄의
+    누적 상한이라 두 번째 · 세 번째 부름이 넘으면 거기서 멈춘다).
+    """
+    votes: list[str] = []
+    for _ in range(3):
+        votes.append(meaning_verdict(session, api, cfg=cfg, now=now, cap=cap, **material))
+        if votes[-1] == MASK_LEAK:
+            return MASK_LEAK
+        if len(votes) == 2 and votes[0] == votes[1]:
+            return votes[0]
+    best = max(set(votes), key=votes.count)
+    if votes.count(best) >= 2:
+        return best
+    return next((fail for fail in FAILS if fail in votes), UNKNOWN)
