@@ -251,7 +251,7 @@ def _day_dict(d: DayResult, plines: list, alines: list, info: Mapping[int, Mappi
         "freight_held": d.freight_held, "freight_entry_id": d.freight_entry_id, "far_km": d.far_km,
         "sites": list(d.sites), "extras_total": d.extras_total,
         "extras": [_extra_dict(extra, amount) for extra, amount in d.extras],
-        "lines": [_line_dict(x, info) for x in plines], "as_lines": [_as_dict(x, info) for x in alines],
+        "lines": [_line_dict(x, info) for x in plines], "as_lines": [_as_dict(x, info) for x in alines], "min_units": _num(d.min_units, "0.1"),
     }
 
 

@@ -8,7 +8,7 @@
 - :func:`apply_state` · :func:`closing_block` — 달 화면 사전에 명세 상태(확인 끝 · 돈 드림)와 마감 가능 여부를 붙인다.
 - :func:`snapshot_payload` — 마감된 달은 사본만 읽는다. 마감 때 굳힌 사람 사전을 열린 달과 **같은 모양**으로 돌려준다
   (달 화면 · 엑셀이 같은 입구 :func:`~foms.services.installer_pay.month_view.month_view` 로 받는다).
-- :func:`add_filled_units` — 화면의 '자수(최소 5자 포함)' 칸. 하루 · 사람마다 ``units_filled`` 를 붙인다. 지문에는 넣지 않으므로
+- :func:`add_filled_units` — 화면의 '자수(최소 자수 포함)' 칸. 하루 · 사람마다 ``units_filled`` 를 붙인다. 지문에는 넣지 않으므로
   열린 달 · 마감 사본 모두 돌려줄 때 이 함수로 다시 채운다(옛 사본에 칸이 없어도 같은 값).
 
 DB 를 읽는 것은 :func:`is_month_closed` 하나뿐이고 나머지는 사전만 다룬다. 쓰기는 :mod:`closing` 이 한다.
@@ -177,18 +177,19 @@ def _one_decimal(value: Decimal) -> float:
     return float(value.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
 
 
-def add_filled_units(person: dict[str, Any], min_units: int = DEFAULT_MIN_DAY_UNITS) -> None:
-    """'자수(최소 5자 포함)' — 하루마다 ``units_filled`` · 사람에 그 합 ``units_filled`` 를 붙인다(2026-12-09 사장님).
+def add_filled_units(person: dict[str, Any], min_units: Any = DEFAULT_MIN_DAY_UNITS) -> None:
+    """'자수(최소 자수 포함)' — 하루마다 ``units_filled`` · 사람에 그 합 ``units_filled`` 를 붙인다(2026-12-09 사장님).
 
-    5자 채움 금액이 실제로 붙은 날(``fill`` > 0)만 그날 자수를 5자로 세고, 채움이 보류됐거나(``None``) 0원으로 고친 날은
-    원래 자수 그대로 센다. 줄 · 하루의 ``units`` 는 바꾸지 않는다(지문에 들어간다). 하루 사전은 새로 만들어 바꿔 끼운다 —
-    마감 사본(명세 행의 JSON)을 제자리에서 고치지 않으려고.
+    채움 금액이 실제로 붙은 날(``fill`` > 0)만 그날 자수를 그날 최소 자수로 세고, 채움이 보류됐거나(``None``) 0원으로 고친
+    날은 원래 자수 그대로 센다. 그날 최소 자수는 하루 사전의 ``min_units``(그날 단가표 판 값)이고, 그 칸이 없는 옛 사본은
+    ``min_units`` 인자(처음 값 5)를 쓴다. 줄 · 하루의 ``units`` 는 바꾸지 않는다(지문에 들어간다). 하루 사전은 새로 만들어
+    바꿔 끼운다 — 마감 사본(명세 행의 JSON)을 제자리에서 고치지 않으려고.
     """
-    floor = Decimal(min_units)
     total = Decimal(0)
     days = []
     for d in person.get("days") or []:
         units = _units(d.get("units"))
+        floor = _units(d.get("min_units")) if d.get("min_units") not in (None, "") else _units(min_units)
         filled = max(units, floor) if int(d.get("fill") or 0) > 0 else units
         total += filled
         days.append({**d, "units_filled": _one_decimal(filled)})

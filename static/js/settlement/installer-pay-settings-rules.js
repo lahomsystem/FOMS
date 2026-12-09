@@ -13,8 +13,8 @@
   var P = window.FomsSettleInstallerPay = window.FomsSettleInstallerPay || {};
   var el = P.el, add = P.add;
   var NOT_PAY = '시공비 아님';
-  // 하루 최소 자수는 아직 설정에 없다(서버 days.py DEFAULT_MIN_DAY_UNITS) — 바꾸는 칸 없이 글로만 보여 준다.
-  var MIN_DAY_UNITS = '5';
+  // 하루 최소 자수 · 추가 항목 단위를 비워 두면 서버가 넣는 값(settings.py — days.DEFAULT_MIN_DAY_UNITS · DEFAULT_EXTRA_UNIT).
+  var MIN_DAY_UNITS = 5, EXTRA_UNIT = '건';
 
   /* ═══════════════ 설정 화면 공용 조각(extra 파일도 쓴다) ═══════════════ */
 
@@ -83,9 +83,10 @@
     date.setAttribute('data-ip-original', v.effective_date || '');
     var ver = el('span', 's-ip-set-ver', '표 버전 ');
     add(ver, versions.length ? P.chip('제' + v.effective_date + '판', 'ok') : P.chip('아직 없음', 'warn'));
-    var min = el('span', 's-ip-set-ro');
-    add(min, el('b', '', '하루 최소 자수 '), MIN_DAY_UNITS + '자');
-    add(meta, add(el('label', ''), el('b', '', '적용 시작일 '), date), ver, min);
+    var minIn = S.inp('num', v.min_day_units == null ? MIN_DAY_UNITS : v.min_day_units, 'data-ip-min', '하루 최소 자수');
+    minIn.type = 'number'; minIn.step = '0.5'; minIn.min = '0.5'; minIn.max = '20'; minIn.inputMode = 'decimal';
+    minIn.classList.add('s-ip-set-in--min');
+    add(meta, add(el('label', ''), el('b', '', '적용 시작일 '), date), ver, add(el('label', ''), el('b', '', '하루 최소 자수 '), minIn, '자'));
     var t = S.table(['분류', '#1자 단가(원)', ''], 'data-ip-rates');
     Object.keys(cats).forEach(function (c) { t.body.appendChild(rateRow(c, (v.rates || {})[c], false)); });
     var hist = el('div', 's-ip-set-hist'); hist.setAttribute('data-ip-history-box', '1'); hist.hidden = true;
@@ -105,13 +106,15 @@
     var chk = el('label', 's-ip-set-chk'), cb = el('input');
     cb.type = 'checkbox'; cb.checked = !!x.free_amount; cb.setAttribute('data-ip-free', '1');
     add(chk, cb, '금액은 그때 적음');
+    var unit = S.inp('text', x.unit || (isNew ? '' : EXTRA_UNIT), 'data-ip-unit', (x.label || '새 항목') + ' 단위', EXTRA_UNIT);
+    unit.maxLength = 10; unit.classList.add('s-ip-set-in--unit');
     return add(tr, td('', nameCell), td('num', S.inp('num', x.unit_price, 'data-ip-price', (x.label || '새 항목') + ' 단가', '원'), from),
-      td('s-ip-set-tools', chk, S.btn('지우기', 'data-ip-del', 'sm', true)));
+      td('s-ip-set-unit', unit, '당'), td('s-ip-set-tools', chk, S.btn('지우기', 'data-ip-del', 'sm', true)));
   }
 
   function extraBox(v) {
     var box = S.box('② 추가 항목표', '정산 담당자가 줄마다 넣을 수 있는 항목입니다.');
-    var t = S.table(['항목', '#단가(원)', ''], 'data-ip-extras');
+    var t = S.table(['항목', '#단가(원)', '단위', ''], 'data-ip-extras');
     (v.extras || []).forEach(function (x) { t.body.appendChild(extraRow(x, false)); });
     return add(box, t.table, S.acts(S.btn('+ 항목 추가', 'data-ip-add-extra', '', true)));
   }
@@ -217,16 +220,18 @@
       var label = r.getAttribute('data-ip-label-name') || val(r, 'data-ip-label');
       if (!label) throw new Error('추가 항목 이름을 적어 주세요.');
       var free = r.querySelector('[data-ip-free]').checked, price = money(val(r, 'data-ip-price'), "'" + label + "' 단가");
-      return { key: r.getAttribute('data-ip-key'), label: label, unit_price: free ? (price || 0) : price === null ? NaN : price, free_amount: free };
+      return { key: r.getAttribute('data-ip-key'), label: label, unit_price: free ? (price || 0) : price === null ? NaN : price,
+        unit: val(r, 'data-ip-unit') || EXTRA_UNIT, free_amount: free };
     });
     var x = P.collectSettingsExtra(body, settings);
     [extras, x.as_items].forEach(function (l) { l.forEach(function (it) { if (Number.isNaN(it.unit_price) || Number.isNaN(it.amount)) throw new Error("'" + it.label + "' 금액을 적어 주세요."); }); });
-    var date = val(body, 'data-ip-date');
+    var date = val(body, 'data-ip-date'), minText = val(body, 'data-ip-min'), minDay = minText === '' ? MIN_DAY_UNITS : Number(minText);
+    if (!(minDay > 0 && minDay <= 20 && minDay * 2 === Math.round(minDay * 2))) throw new Error('하루 최소 자수는 0.5자부터 20자까지, 0.5자 단위로 적어 주세요.');
     var versions = (settings.price_versions || []).filter(function (v) { return v.effective_date !== date; });
     var hadVersion = (settings.price_versions || []).length > 0;
     if (hadVersion || Object.keys(rates).length || extras.length || x.as_items.length) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('① 단가표의 적용 시작일을 골라 주세요.');
-      var ver = { effective_date: date, rates: rates, extras: extras, as_items: x.as_items };
+      var ver = { effective_date: date, min_day_units: minDay, rates: rates, extras: extras, as_items: x.as_items };
       if (Object.keys(x.freight).length) ver.freight = x.freight;
       versions.push(ver);
     }

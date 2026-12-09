@@ -12,7 +12,7 @@
 - 마감 전 달은 숫자 없이 "아직 마감 전입니다" 만 보인다.
 - 협력사 계정은 403.
 
-화면에 보이는 것: 달 · 지급 방식 · 합계(시공비 · AS · 하루 5자 채움 · 운임 · 추가 · 지난달 조정) · 세금(3.3% 는 소득세 ·
+화면에 보이는 것: 달 · 지급 방식 · 합계(시공비 · AS · 하루 최소 자수 채움 · 운임 · 추가 · 지난달 조정) · 세금(3.3% 는 소득세 ·
 지방소득세, 세금계산서는 부가세) · 받을 돈 · 돈 드림 여부와 날 · 날짜별 줄(주문 번호 · 제품 · 자수 × 1자 단가 · 금액).
 보이지 않는 것: 손님 이름 · 주소 · 전화(사본에도 없고 주문도 읽지 않는다), 직접 고침 표시와 자동 값(시안 ⑤ 와 같다).
 
@@ -32,6 +32,7 @@ from db import get_db
 from foms.services import datetime_kst
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.installer_pay.classify import match_key
+from foms.services.installer_pay.days import DEFAULT_MIN_DAY_UNITS
 from foms.services.installer_pay.names import aliases_from_settings
 from foms.services.installer_pay.settings import SETTINGS_KEY
 from foms.services.installer_pay.statements import CLOSED_STATUSES, STATUS_PAID, add_filled_units, is_month_closed
@@ -48,7 +49,7 @@ _WEEKDAYS = "월화수목금토일"
 
 TAX_WITHHOLD, TAX_VAT, TAX_NONE = "WITHHOLD_3_3", "VAT_10", "NONE"
 _TAX_LABELS = {TAX_WITHHOLD: "3.3% 지급", TAX_VAT: "세금계산서", TAX_NONE: "세금 없음"}   # 시안 ⑤ 머리 띠 글 그대로
-_ADJ_WHAT = {"item": "시공", "as": "AS 방문", "day": "그날 5자 채움 · 운임 · 추가"}
+_ADJ_WHAT = {"item": "시공", "as": "AS 방문", "day": "그날 최소 자수 채움 · 운임 · 추가"}
 _KIND_CARRY = "carry"
 
 NOTICE_UNLINKED = "이 아이디가 아직 기사님 명세서와 연결되지 않았습니다. 사무실에 말씀해 주세요."
@@ -248,9 +249,10 @@ def _day_view(day: Mapping[str, Any]) -> Optional[dict[str, Any]]:
         if isinstance(line, Mapping) and _counted(line) and not line.get("absent") and line.get("worker"):
             rows.append({"name": "AS 방문", "meta": _order_no(line.get("order_id")), "won": _won(line.get("amount"))})
             total += _int(line.get("amount"))
-    jobs = len(rows)   # 시안 ⑤ 날짜 줄 "2건 · 12.6자" — 건수는 제품 · AS 방문 줄만(5자 채움 · 운임 · 추가 금액 줄은 뺀다)
+    jobs = len(rows)   # 시안 ⑤ 날짜 줄 "2건 · 12.6자" — 건수는 제품 · AS 방문 줄만(채움 · 운임 · 추가 금액 줄은 뺀다)
     if _int(day.get("fill")):
-        rows.append({"name": "5자까지 채움", "meta": "5자에 모자란 만큼", "won": _won(day.get("fill"))})
+        floor = _units(day.get("min_units") or DEFAULT_MIN_DAY_UNITS)   # 그날 단가표 판의 최소 자수(옛 사본은 5자)
+        rows.append({"name": f"{floor}까지 채움", "meta": f"{floor}에 모자란 만큼", "won": _won(day.get("fill"))})
         total += _int(day.get("fill"))
     if _int(day.get("freight")):
         km = day.get("far_km")
@@ -262,7 +264,7 @@ def _day_view(day: Mapping[str, Any]) -> Optional[dict[str, Any]]:
             total += _int(extra.get("amount"))
     if not rows:
         return None
-    # 하루 자수는 "최소 5자 포함" 값(5자 채움이 붙은 날만 5자, 2026-12-09 사장님) — AS 방문만 있는 날은 자수 칸 없음
+    # 하루 자수는 "최소 자수 포함" 값(채움이 붙은 날만 그날 최소 자수, 2026-12-09 사장님) — AS 방문만 있는 날은 자수 칸 없음
     filled = day.get("units_filled", day.get("units"))
     units = _units(filled) if _positive(filled) else ""
     return {"label": _day_label(day.get("day")), "jobs": f"{jobs}건" if jobs else "", "units": units,
@@ -301,8 +303,10 @@ def _statement_view(row: Any) -> dict[str, Any]:
     as_total = sum(_int(a.get("amount")) for d in days for a in d.get("as_lines") or []
                    if isinstance(a, Mapping) and _counted(a) and not a.get("absent") and a.get("worker"))
     construction = _int(person.get("construction"))
+    floors = {_units(d.get("min_units") or DEFAULT_MIN_DAY_UNITS) for d in days if _int(d.get("fill"))}
+    fill_name = f"{floors.pop()}까지 채움" if len(floors) == 1 else "최소 자수까지 채움"   # 판마다 다르면 숫자 없이
     parts = [("시공비", construction - fill - as_total, False), ("AS 방문", as_total, False),
-             ("5자까지 채움", fill, False), ("운임", _int(person.get("freight")), False),
+             (fill_name, fill, False), ("운임", _int(person.get("freight")), False),
              ("추가", _int(person.get("extras")), False), ("지난달 조정", _int(person.get("adjustment")), True)]
     summary = [{"name": name, "won": _signed_won(value) if signed else _won(value)}
                for index, (name, value, signed) in enumerate(parts) if value or index == 0]

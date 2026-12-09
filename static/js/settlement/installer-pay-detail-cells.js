@@ -15,7 +15,7 @@
   var el = P.el, add = P.add, won = P.won;
 
   var COLS = [['날짜', 0], ['주문 · 고객', 0], ['제품', 0], ['자수', 1], ['시공비', 1], ['추가', 0], ['운임', 1], ['합계', 1]];
-  var DAY_MIN_UNITS = 5;   // 기사님 하루 기준 자수(서버 days.DEFAULT_MIN_DAY_UNITS) — "+n자" 글에만 쓴다
+  var DAY_MIN_UNITS = 5;   // 서버가 그날 최소 자수(d.min_units)를 안 준 옛 자료에만 쓰는 대체값(서버 days.DEFAULT_MIN_DAY_UNITS)
   var SVG = 'http://www.w3.org/2000/svg';
 
   function td(cls) { return el('td', cls || ''); }
@@ -130,23 +130,28 @@
     return c;
   }
 
+  /** 그날 하루 최소 자수(그날 단가표 판 값) — 숫자. 서버 값이 없으면 5. */
+  function dayMin(d) { var n = Number(d && d.min_units); return n > 0 ? n : DAY_MIN_UNITS; }
+  /** "5자" · "4.5자" — 채움 글에 쓴다(override.js 도 부른다). */
+  P.dayMinText = function (d) { return String(Math.round(dayMin(d) * 10) / 10) + '자'; };
+
   function shortUnits(d) {
-    var n = Math.round((DAY_MIN_UNITS - Number(d.units || 0)) * 10) / 10;
+    var n = Math.round((dayMin(d) - Number(d.units || 0)) * 10) / 10;
     return n > 0 ? n.toFixed(1) : '0.0';
   }
 
-  /** 첫 줄 시공비 칸 아래 5자 채움(채울 날 · 보류 · 직접 고침일 때만). */
+  /** 첫 줄 시공비 칸 아래 최소 자수 채움(채울 날 · 보류 · 직접 고침일 때만). */
   function fillBox(ctx, p, d) {
     if (d.fill_auto == null && !d.fill_held && !d.fill_overridden) return null;
-    var box = el('div', 's-ipp-fillbox');
+    var box = el('div', 's-ipp-fillbox'), min = P.dayMinText(d);
     var make = function () { return P.dayFixButton(ctx, p, d, 'FILL'); };
     if (d.fill_held) {
-      box.appendChild(chipButton(ctx, make, '5자 채움 보류', (typeof d.fill_held === 'string' ? d.fill_held + ' ' : '') + '금액을 모르는 줄이 있어 채움을 미뤘습니다.'));
+      box.appendChild(chipButton(ctx, make, min + ' 채움 보류', (typeof d.fill_held === 'string' ? d.fill_held + ' ' : '') + '금액을 모르는 줄이 있어 채움을 미뤘습니다.'));
       return box;
     }
-    add(box, chipButton(ctx, make, '5자까지 +' + shortUnits(d) + '자', '눌러서 5자 채움 금액을 고칩니다'),
+    add(box, chipButton(ctx, make, min + '까지 +' + shortUnits(d) + '자', '눌러서 ' + min + ' 채움 금액을 고칩니다'),
       small('+ ' + won(d.fill) + '원' + (d.fill_overridden ? '' : ' · 그날 평균 단가')));
-    if (d.fill_overridden) box.appendChild(overridden(ctx, p, d.day, d.fill_auto, d.fill_entry_id, '5자 채움'));
+    if (d.fill_overridden) box.appendChild(overridden(ctx, p, d.day, d.fill_auto, d.fill_entry_id, min + ' 채움'));
     return box;
   }
 

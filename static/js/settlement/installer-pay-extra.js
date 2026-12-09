@@ -38,13 +38,13 @@
   function logText(x, cat) {
     var m = (cat.extras || []).filter(function (e) { return e.label === x.label; })[0];
     var md = String(x.created_at || '').slice(5, 10).replace('-', '/');
-    return (x.label ? x.label + (x.qty != null ? ' ' + x.qty + ((m && m.unit) || '개') : '') + ' · ' : '') + won(x.amount) + '원'
+    return (x.label ? x.label + (x.qty != null ? ' ' + x.qty + ((m && m.unit) || '건') : '') + ' · ' : '') + won(x.amount) + '원'
       + (md ? ' — ' + (x.created_by ? x.created_by + ' ' : '') + md + ' 넣음' : '');
   }
 
   function optionText(x) {
     if (x.free_amount) return x.label + ' — 금액을 그때 적음';
-    return x.label + ' — ' + won(x.unit_price) + '원 / ' + (x.unit || '개') + '당';
+    return x.label + ' — ' + won(x.unit_price) + '원 / ' + (x.unit || '건') + '당';
   }
 
   /** [−] 개수 [+] (시안 .stepper). 1 아래로는 내려가지 않는다. 바꾸면 input 이벤트를 내 창 미리 보기가 따라온다. */
@@ -78,10 +78,10 @@
       var x = picked(), fixed = !!x && !x.free_amount;
       f.rows.qty.hidden = !fixed;
       f.rows.amount.hidden = fixed;
-      f.unit.textContent = fixed ? (x.unit || '개') : '';
+      f.unit.textContent = fixed ? (x.unit || '건') : '';
       if (fixed) {
         var q = P.parseNum(f.qty.value), ok = q !== null && !Number.isNaN(q);
-        f.calc.textContent = won(x.unit_price) + '원 × ' + (ok ? q : '—') + (x.unit || '개');
+        f.calc.textContent = won(x.unit_price) + '원 × ' + (ok ? q : '—') + (x.unit || '건');
         f.total.textContent = ok ? won(Math.round(Number(x.unit_price || 0) * Number(q))) + '원' : '—';
       } else {
         var a = P.parseWon(f.amount.value);
