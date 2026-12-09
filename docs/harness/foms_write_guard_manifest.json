@@ -3,7 +3,7 @@
   "guard": "CSRF_TOKEN+ORIGIN",
   "description": "WRITE-GUARD-01 정본: 모든 cookie-auth state-changing route 의 write_guard metadata. mode=guard 는 공용 CSRF+Origin before_request 가드(enforce_csrf_origin) 적용, mode=exempt 는 자기 정책(서명/ingest/anon)으로 명시 우회. url_map 의 모든 POST/PUT/PATCH/DELETE endpoint 가 여기 등재되어야 하며 누락은 static gate fail(fail-safe: 미등재 endpoint 는 런타임에서 guard).",
   "exempt_count": 9,
-  "guard_count": 249,
+  "guard_count": 252,
   "routes": {
     "admin.discard_sent_unregistered_draft": {
       "mode": "guard",
@@ -949,6 +949,18 @@
     "quest.api_order_quest_update_status": {
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/quest/status"
+    },
+    "installer_pay_api.freight_preview": {
+      "mode": "guard",
+      "rule": "/api/installer-pay/settings/freight-preview"
+    },
+    "installer_pay_api.refresh_distances": {
+      "mode": "guard",
+      "rule": "/api/installer-pay/distances/refresh"
+    },
+    "installer_pay_api.save_settings": {
+      "mode": "guard",
+      "rule": "/api/installer-pay/settings"
     },
     "sales_commission_api.cancel_closing": {
       "mode": "guard",

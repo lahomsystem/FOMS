@@ -1,0 +1,369 @@
+"""설치 시공비 — 달 모으기(설계서 ``docs/specs/2026-12-09-installer-pay_SPEC.md`` §5.3.2 · §5.5.1).
+
+한 달 자료를 DB 에서 한 번에 읽어 순수 계산(:mod:`lines` · :mod:`days`)에 넘기고, 화면이 받을 사전을 만든다.
+
+쿼리(사람 · 주문 수가 늘어도 그대로):
+
+1. 시공비 설정  2. 출고 설정(요청 안 캐시)  3. 그 달 명세 행 — 마감된 달이면 여기서 끝(사본을 그대로)
+4. 그 달 주문(날짜 찾기 표 → 주문, 휴지통 · 초안 · 취소 빼기를 같은 쿼리에)  5. 그 달 줄 입력  6. 거리 기억
+
+``structured_data`` 는 읽기만 한다. 거리 읽기는 ``distance_reader`` 인자로 바꿔 끼울 수 있다(기본은
+:func:`foms.services.installer_pay.distance.read_distances` — 카카오를 부르지 않고 행을 쓰지 않는다).
+"""
+from __future__ import annotations
+
+import calendar
+from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
+from fractions import Fraction
+from typing import Any, Callable, Iterable, Mapping, Optional
+
+from sqlalchemy import or_
+
+from foms.services.installer_pay.days import (
+    TAX_TYPES,
+    DayOverride,
+    DayResult,
+    Extra,
+    compute_days,
+    person_totals,
+)
+from foms.services.installer_pay.freight import km_from_meters
+from foms.services.installer_pay.lines import (
+    CANCELLED_STATUSES,
+    AsConfirm,
+    Check,
+    Dismissal,
+    LineOverride,
+    LinesResult,
+    OrderIn,
+    Roster,
+    build_lines,
+    order_from_structured,
+)
+from foms.services.installer_pay.names import norm_name
+from foms.services.installer_pay.settings import load_settings
+from models import InstallerPayEntry, InstallerPayStatement, Order, OrderScheduleDate
+
+__all__ = ["CLOSED_STATUSES", "DistanceReader", "month_bounds", "month_view", "orders_from_rows"]
+
+#: 사본을 그대로 돌려주는 명세 상태(설계서 §5.2.4).
+CLOSED_STATUSES = frozenset({"CLOSED", "PAID"})
+#: 달 화면이 보는 날짜 찾기 표 종류 — 본 시공일과 AS 방문일.
+_SCHEDULE_KINDS = ("construction", "as_visit")
+_GROUP_UNSET = "UNSET"
+
+#: ``(db, orders, origin_key) -> {order.id: 읽기}`` — 읽기는 ``meters`` · ``source`` · ``reason`` · ``previous_m`` 을 가진다.
+DistanceReader = Callable[[Any, list, Optional[str]], Mapping[int, Any]]
+
+
+# --------------------------------------------------------------------------- #
+# 작은 도우미
+# --------------------------------------------------------------------------- #
+def month_bounds(month: str) -> tuple[date, date]:
+    """``'YYYY-MM'`` → (첫날, 끝날)."""
+    year, mon = int(month[:4]), int(month[5:7])
+    return date(year, mon, 1), date(year, mon, calendar.monthrange(year, mon)[1])
+
+
+def _num(value: Any, places: str = "0.01") -> Optional[float]:
+    """Fraction · Decimal → 소수(사사오입). None 은 그대로."""
+    if value is None:
+        return None
+    if isinstance(value, Fraction):
+        value = Decimal(value.numerator) / Decimal(value.denominator)
+    return float(Decimal(str(value)).quantize(Decimal(places), rounding=ROUND_HALF_UP))
+
+
+def _default_distance_reader(db: Any, orders: list, origin_key: Optional[str]) -> Mapping[int, Any]:
+    from foms.services.installer_pay.distance import read_distances
+
+    return read_distances(db, orders, origin_key)
+
+
+def _origin_key(settings: Mapping[str, Any]) -> Optional[str]:
+    from foms.services.installer_pay.distance import origin_from_settings
+
+    found = origin_from_settings(settings)
+    return found[0] if found else None
+
+
+def _default_shipment_settings() -> Mapping[str, Any]:
+    from foms.services.erp_shipment_settings import load_erp_shipment_settings
+
+    return load_erp_shipment_settings() or {}
+
+
+# --------------------------------------------------------------------------- #
+# 설정 → 명단
+# --------------------------------------------------------------------------- #
+def roster_from_settings(shipment: Mapping[str, Any], pay: Mapping[str, Any]) -> Roster:
+    """출고 설정(시공자 · AS 기사 · 별도 시공 상자) + 시공비 설정(기사님 옛 이름)으로 명단을 만든다."""
+    from foms.services.shipment.item_workers import clean_names
+    from foms.services.shipment.separate_install import separate_map
+
+    names = tuple(clean_names(shipment.get("construction_workers")))
+    as_tech = tuple(clean_names(shipment.get("as_technicians")))
+    aliases: dict[str, str] = {}
+    for w in pay.get("workers") or []:
+        if not isinstance(w, Mapping) or not str(w.get("name") or "").strip():
+            continue
+        for alias in w.get("aliases") or []:
+            if str(alias or "").strip():
+                aliases[str(alias).strip()] = str(w["name"]).strip()
+    return Roster(names=names, separate=separate_map(shipment), as_technicians=as_tech, aliases=aliases)
+
+
+# --------------------------------------------------------------------------- #
+# 주문 행 → 순수 입력
+# --------------------------------------------------------------------------- #
+def _order_in(order: Any, sep_map: Mapping[str, str]) -> OrderIn:
+    from foms.services.erp_template_filters import item_spec_w300_value
+    from foms.services.orders.drawing_confirm_partial import is_item_cancelled
+    from foms.services.production.ship_dates import loaded_build_days
+    from foms.services.shipment.item_workers import day_item_names, order_names, stored_map
+
+    sd = order.structured_data if isinstance(order.structured_data, dict) else {}
+    raw = sd.get("items") if isinstance(sd.get("items"), list) else []
+    live = [it for it in raw if isinstance(it, dict) and not is_item_cancelled(it)]
+    # 품목 시공자는 살아 있는 품목 전체를 한 번에 읽는다(출고 화면은 그날 보이는 품목 묶음으로 읽는다 — '표시 옮겨 읽기'가
+    # 날마다 다를 수 있는 드문 주문은 어림이다).
+    per_item = day_item_names(sd, live, dict(sep_map))
+    names_by_id = {id(it): names for it, names in zip(live, per_item)}
+    from_order = stored_map(sd) is None
+
+    def workers_of(item: dict) -> tuple[list[str], bool]:
+        return names_by_id.get(id(item), []), from_order
+
+    regional = [d.isoformat() for d in loaded_build_days(
+        sd, regional=bool(order.is_regional), loading_date=order.shipping_scheduled_date)]
+    return order_from_structured(order.id, sd, status=str(order.status or ""), units_of=item_spec_w300_value,
+                                 workers_of=workers_of, regional_days=regional, as_workers=order_names(sd))
+
+
+def orders_from_rows(orders: Iterable[Any], sep_map: Mapping[str, str]) -> list[OrderIn]:
+    """주문 행들 → :class:`OrderIn` 목록(쿼리 없음)."""
+    return [_order_in(o, sep_map) for o in orders]
+
+
+def _entries_to_inputs(entries: Iterable[InstallerPayEntry]) -> dict[str, list]:
+    """살아 있는 줄 입력 → 순수 계산 입력(설계서 §5.2.3)."""
+    out: dict[str, list] = {"overrides": [], "day_overrides": [], "dismissals": [], "as_confirms": [], "extras": []}
+    for e in entries:
+        day = e.work_date.isoformat()
+        worker = str(e.worker_name or "").strip()
+        snap = e.snapshot if isinstance(e.snapshot, dict) else {}
+        if e.kind == "OVERRIDE" and e.override_target == "ITEM":
+            if e.override_mode == "RATE_UNITS":
+                out["overrides"].append(LineOverride(day, worker, int(e.order_id), str(e.item_ref),
+                                                     units=e.override_units, unit_price=e.override_rate))
+            else:
+                out["overrides"].append(LineOverride(day, worker, int(e.order_id), str(e.item_ref), amount=int(e.amount)))
+        elif e.kind == "OVERRIDE" and e.override_target in ("FILL", "FREIGHT"):
+            out["day_overrides"].append(DayOverride(day, worker, e.override_target.lower(), int(e.amount)))
+        elif e.kind == "DISMISS" and e.order_id is not None:
+            out["dismissals"].append(Dismissal(day, int(e.order_id), str(e.item_ref or ""), str(e.issue_kind or ""),
+                                               str(snap.get("item_name") or ""), snap.get("item_units")))
+        elif e.kind == "AS_VISIT" and e.order_id is not None:
+            slot = str(snap.get("slot_worker") or worker)
+            out["as_confirms"].append(AsConfirm(day, int(e.order_id), slot, worker,
+                                                amount=None if e.as_item_key else int(e.amount),
+                                                as_item_key=e.as_item_key))
+        elif e.kind == "EXTRA":
+            # 넣을 때 정한 금액을 그대로 쓴다(뒤에 단가표가 바뀌어도 이미 넣은 추가 금액은 그대로).
+            out["extras"].append(Extra(day, worker, e.order_id, e.item_ref, amount=int(e.amount)))
+    return out
+
+
+# --------------------------------------------------------------------------- #
+# 응답 꼴
+# --------------------------------------------------------------------------- #
+def _check_dict(c: Check) -> dict[str, Any]:
+    return {"reason": c.reason, "day": c.day, "order_id": c.order_id, "item_ref": c.item_ref,
+            "worker": c.worker, "item_name": c.item_name}
+
+
+def _line_dict(line: Any) -> dict[str, Any]:
+    return {
+        "order_id": line.order_id, "item_ref": line.item_ref, "item_uid": line.item_uid, "item_name": line.item_name,
+        "item_units": _num(line.item_units), "share": _num(line.share), "units": _num(line.units),
+        "category": line.category, "unit_price": line.unit_price, "auto_amount": line.auto_amount,
+        "amount": line.amount, "checks": list(line.checks), "done": line.done, "with_outsource": line.with_outsource,
+        "regional": line.regional, "name_split": line.name_split, "name_sources": list(line.name_sources),
+        "overridden": line.overridden,
+    }
+
+
+def _as_dict(line: Any) -> dict[str, Any]:
+    return {"order_id": line.order_id, "slot_worker": line.slot_worker, "amount": line.amount,
+            "confirmed": line.confirmed, "checks": list(line.checks)}
+
+
+def _day_dict(d: DayResult, plines: list, alines: list) -> dict[str, Any]:
+    return {
+        "day": d.day, "units": _num(d.units_display, "0.1"), "product_amount": d.product_amount,
+        "fill": d.fill, "fill_auto": d.fill_auto, "fill_overridden": d.fill_overridden, "fill_held": d.fill_held,
+        "freight": d.freight, "freight_auto": d.freight_auto, "freight_overridden": d.freight_overridden,
+        "freight_held": d.freight_held, "far_km": d.far_km, "sites": list(d.sites), "extras_total": d.extras_total,
+        "lines": [_line_dict(x) for x in plines], "as_lines": [_as_dict(x) for x in alines],
+    }
+
+
+def _all_checks(lines: LinesResult, day_checks: list[Check]) -> list[dict[str, Any]]:
+    """확인 필요 전부 — 줄에 걸린 것 · 줄 없는 것 · 하루 값에 걸린 것(이름 없는 AS 줄 포함)."""
+    out: list[dict[str, Any]] = []
+    for line in lines.product_lines:
+        for reason in line.checks:
+            out.append({"reason": reason, "day": line.day, "order_id": line.order_id, "item_ref": line.item_ref,
+                        "worker": line.worker, "item_name": line.item_name})
+    for line in lines.as_lines:
+        for reason in line.checks:
+            out.append({"reason": reason, "day": line.day, "order_id": line.order_id, "item_ref": None,
+                        "worker": line.worker, "item_name": None})
+    out.extend(_check_dict(c) for c in lines.checks)
+    out.extend(_check_dict(c) for c in day_checks)
+    return out
+
+
+def _group_summary(people: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
+    """지급 방식 묶음마다 사람 수 · 합계 · 받을 돈(설계서 §5.3.2 '두 묶음 · 묶음 합계')."""
+    groups = {key: {"people": 0, "total": 0, "pay": 0} for key in (*TAX_TYPES, _GROUP_UNSET)}
+    for p in people:
+        g = groups[p["tax_type"] if p["tax_type"] in TAX_TYPES else _GROUP_UNSET]
+        g["people"] += 1
+        g["total"] += int(p["total"] or 0)
+        g["pay"] += int(p["pay"] or 0)
+    return groups
+
+
+def _closed_payload(month: str, statements: list[InstallerPayStatement], settings_version: int) -> dict[str, Any]:
+    """마감된 달 — 사본(명세 행)을 그대로."""
+    people = [{
+        "worker": s.worker_name, "worker_key": s.worker_key, "status": s.status, "total": int(s.gross or 0),
+        "tax_type": s.tax_type, "tax": {"income": int(s.tax_income or 0), "local": int(s.tax_local or 0),
+                                        "vat": int(s.vat or 0), "net": int(s.net or 0)},
+        "pay": int(s.net or 0), "checked": s.checked_at is not None, "lines": s.lines or [],
+        "settings_version": s.settings_version,
+    } for s in sorted(statements, key=lambda s: s.worker_name)]
+    return {"month": month, "closed": True, "settings_version": settings_version,
+            "summary": {"total": sum(p["total"] for p in people), "pay": sum(p["pay"] for p in people),
+                        "groups": _group_summary(people), "people": len(people), "checks": 0},
+            "people": people, "checks": [], "distances": {}}
+
+
+# --------------------------------------------------------------------------- #
+# 달 모으기
+# --------------------------------------------------------------------------- #
+def _people_rows(lines: LinesResult, day_results: list[DayResult], totals: list,
+                 statements: list[InstallerPayStatement]) -> list[dict[str, Any]]:
+    """사람마다 합계 · 명세 상태 · 날마다 줄."""
+    by_statement = {s.worker_key: s for s in statements}
+    plines_by: dict[tuple[str, str], list] = {}
+    for line in lines.product_lines:
+        plines_by.setdefault((norm_name(line.worker), line.day), []).append(line)
+    alines_by: dict[tuple[str, str], list] = {}
+    for line in lines.as_lines:
+        alines_by.setdefault((norm_name(line.worker), line.day), []).append(line)
+    days_by: dict[str, list[DayResult]] = {}
+    for d in day_results:
+        days_by.setdefault(d.worker_key, []).append(d)
+
+    people: list[dict[str, Any]] = []
+    for p in totals:
+        st = by_statement.get(p.worker_key)
+        keys = sorted({d.day for d in days_by.get(p.worker_key, [])}
+                      | {k[1] for k in alines_by if k[0] == p.worker_key})
+        day_map = {d.day: d for d in days_by.get(p.worker_key, [])}
+        day_rows = []
+        for one in keys:
+            d = day_map.get(one) or DayResult(worker=p.worker, worker_key=p.worker_key, day=one)
+            day_rows.append(_day_dict(d, plines_by.get((p.worker_key, one), []), alines_by.get((p.worker_key, one), [])))
+        people.append({
+            "worker": p.worker, "worker_key": p.worker_key, "construction": p.construction, "extras": p.extras,
+            "freight": p.freight, "adjustment": p.adjustment, "total": p.total, "tax_type": p.tax_type,
+            "tax": p.tax, "pay": p.pay, "checks": list(p.checks),
+            "status": st.status if st is not None else "OPEN", "checked": bool(st is not None and st.checked_at),
+            "days": day_rows,
+        })
+    return people
+
+
+def _month_orders(db: Any, first: date, last: date) -> list[Order]:
+    from foms.services.shipment_dashboard_helpers import shipment_dashboard_order_scope
+
+    ids = db.query(OrderScheduleDate.order_id).filter(
+        OrderScheduleDate.kind.in_(_SCHEDULE_KINDS),
+        OrderScheduleDate.date >= first.isoformat(),
+        OrderScheduleDate.date <= last.isoformat(),
+    )
+    return (
+        db.query(Order)
+        .filter(
+            Order.id.in_(ids),
+            Order.active_filter(),
+            shipment_dashboard_order_scope(),
+            or_(Order.status.is_(None), Order.status.notin_(tuple(CANCELLED_STATUSES))),
+        )
+        .order_by(Order.id)
+        .all()
+    )
+
+
+def month_view(db: Any, month: str, *, worker: Optional[str] = None, day: Optional[str] = None,
+               distance_reader: Optional[DistanceReader] = None,
+               shipment_settings_loader: Optional[Callable[[], Mapping[str, Any]]] = None) -> dict[str, Any]:
+    """그 달(``'YYYY-MM'``) 화면 자료. 읽기만 한다(커밋 · 쓰기 없음).
+
+    Args:
+        worker · day: 응답에서 그 기사님 · 그날만 남긴다. 셈은 달 전체로 한 뒤 거른다(합계 · 묶음 숫자는 달 전체).
+        distance_reader: 거리 읽기(시험에서 가짜로 바꿔 끼운다).
+        shipment_settings_loader: 출고 설정 읽기(시험에서 바꿔 끼운다).
+    """
+    first, last = month_bounds(month)
+    version, settings = load_settings(db)                                        # 1
+    shipment = (shipment_settings_loader or _default_shipment_settings)() or {}  # 2
+    statements = db.query(InstallerPayStatement).filter(InstallerPayStatement.month == month).all()  # 3
+    if statements and all(s.status in CLOSED_STATUSES for s in statements):
+        return _closed_payload(month, statements, version)
+
+    roster = roster_from_settings(shipment, settings)
+    orders = _month_orders(db, first, last)                                      # 4
+    entries = db.query(InstallerPayEntry).filter(                                # 5
+        InstallerPayEntry.voided_at.is_(None),
+        InstallerPayEntry.work_date >= first,
+        InstallerPayEntry.work_date <= last,
+    ).all()
+    readings = (distance_reader or _default_distance_reader)(db, orders, _origin_key(settings))  # 6
+
+    inputs = _entries_to_inputs(entries)
+    lines = build_lines(month, orders_from_rows(orders, roster.separate), roster=roster, config=settings,
+                        overrides=inputs["overrides"], dismissals=inputs["dismissals"],
+                        as_confirms=inputs["as_confirms"])
+    distances_m = {oid: getattr(r, "meters", None) for oid, r in readings.items()}
+    day_results, day_checks = compute_days(lines, config=settings, distances_m=distances_m,
+                                           day_overrides=inputs["day_overrides"], extras=inputs["extras"])
+    totals = person_totals(lines, day_results, workers=settings.get("workers") or [])
+
+    people = _people_rows(lines, day_results, totals, statements)
+
+    checks = _all_checks(lines, day_checks)
+    summary = {"total": sum(p["total"] for p in people), "pay": sum(int(p["pay"] or 0) for p in people),
+               "groups": _group_summary(people), "people": len(people), "checks": len(checks)}
+    distances = {
+        str(oid): {"km": None if getattr(r, "meters", None) is None else km_from_meters(r.meters),
+                   "source": getattr(r, "source", "") or "", "reason": getattr(r, "reason", "") or "",
+                   "previous_km": None if getattr(r, "previous_m", None) is None else km_from_meters(r.previous_m)}
+        for oid, r in readings.items()
+    }
+
+    if worker:
+        key = norm_name(roster.canon(worker))
+        people = [p for p in people if p["worker_key"] == key]
+        checks = [c for c in checks if norm_name(roster.canon(c.get("worker") or "")) == key]
+    if day:
+        for p in people:
+            p["days"] = [d for d in p["days"] if d["day"] == day]
+        checks = [c for c in checks if c.get("day") == day]
+
+    return {"month": month, "closed": False, "settings_version": version, "summary": summary,
+            "people": people, "checks": checks, "distances": distances}
