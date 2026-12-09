@@ -60,28 +60,21 @@ def process(payload: dict) -> None:
 
         # 커밋은 `cd <워크트리> && git commit` 처럼 메인 밖에서 돈다 — 그 저장소의 HEAD 를
         # 적어야 한다(설계서 2026-11-02 push-guard-effective-repo F2). 해석 불가면 기록 안 함.
-        repo_root = project_root
-        try:
-            from effective_repo import resolve_repo_root  # type: ignore[import-not-found]
-            from guard_policy import git_command_dir  # type: ignore[import-not-found]
-        except ImportError:  # 메인 체크아웃이 뒤처져 도우미가 없으면 예전처럼 메인 기준
-            resolve_repo_root = None
-        if resolve_repo_root is not None:
-            payload_cwd = payload.get("cwd") if isinstance(payload.get("cwd"), str) else None
-            repo_root = resolve_repo_root(
-                git_command_dir(command, actions[0]),
-                base=payload_cwd or project_root,
-                reference_root=project_root,
-            )
-            if repo_root is None:
-                hook_log("record_commit_ledger: 커밋 저장소 판정 불가 — 기록 생략", tag="commit_ledger")
-                return
+        # 안전장치 훅(guard_shell)이 같은 함수로 같은 저장소를 찾아 돌기 전 HEAD 를 적어 둔다(설계서 2026-12-09 F3).
+        from pre_command_head import command_repo, take_pre_head  # type: ignore[import-not-found]
+
+        payload_cwd = payload.get("cwd") if isinstance(payload.get("cwd"), str) else None
+        repo_root = command_repo(command, actions, payload_cwd, project_root)
+        if repo_root is None:
+            hook_log("record_commit_ledger: 커밋 저장소 판정 불가 — 기록 생략", tag="commit_ledger")
+            return
         record_head_commit(
             repo_root,
             session_id,
             command,
             _response_text(payload.get("tool_response")),
             main_root=project_root,
+            pre_head=take_pre_head(project_root, session_id, repo_root, command),
         )
     except Exception as exc:  # noqa: BLE001
         hook_log(

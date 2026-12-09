@@ -56,6 +56,23 @@ def _load_guard_log(project_root: str):
     return guard_log
 
 
+def _note_pre_head(project_root: str, session_id: str, command: str, payload_cwd: str | None) -> None:
+    """커밋을 만드는 git 명령이면 돌기 전 HEAD 를 적어 둔다(설계서 2026-12-09 F3). 판정은 건드리지 않는다.
+
+    PostToolUse 기록 훅(record_commit_ledger)이 그 뒤에 생긴 reflog 줄만 이 세션 커밋으로 적는다.
+    실패는 안전장치 판정과 무관하므로 삼키되 기록으로 남긴다(묵시적 삼킴 금지).
+    """
+    try:
+        harness_dir = os.path.join(project_root, "tools", "harness")
+        if harness_dir not in sys.path:
+            sys.path.insert(0, harness_dir)
+        from pre_command_head import note_command_start  # type: ignore[import-not-found]
+
+        note_command_start(project_root, session_id, command, payload_cwd)
+    except Exception as exc:  # noqa: BLE001 - fail-open, 단 반드시 기록
+        hook_log(f"pre_head 기록 실패(판정 영향 없음): {type(exc).__name__}: {exc}", tag="guard_shell")
+
+
 def _log_command(project_root: str, decision: str, label: str, command: str) -> None:
     """ask/deny 판정을 SHELL_GUARD_LOG.md 에 1행 기록(공용 writer, 3,000행 캡 + 월별 보관).
 
@@ -102,10 +119,11 @@ def main() -> None:
             ["session_id", "sessionId", "conversation_id", "conversationId", "id"],
             default="unknown",
         )
-        classify_command = _load_classifier(project_root)
         # 훅은 메인 체크아웃에서 돌지만 명령은 워크트리에서 돌 수 있다 — payload cwd 를 넘겨
         # push 범위를 실제 저장소로 판정한다(설계서 2026-11-02 push-guard-effective-repo F1).
         payload_cwd = payload.get("cwd") if isinstance(payload.get("cwd"), str) else None
+        _note_pre_head(project_root, session_id, command, payload_cwd)
+        classify_command = _load_classifier(project_root)
         try:
             decision, label = classify_command(
                 command, project_root=project_root, session_id=session_id, cwd=payload_cwd

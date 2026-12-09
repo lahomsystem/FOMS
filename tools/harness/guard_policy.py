@@ -18,9 +18,26 @@ from __future__ import annotations
 
 import os
 import re
-import shlex
 import subprocess
 import sys
+
+# 셸 겉모양 읽기(토막 · 명령 안의 명령 · 앞말)는 shell_shape — 같은 폴더에서 불러온다.
+_HARNESS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _HARNESS_DIR not in sys.path:
+    sys.path.insert(0, _HARNESS_DIR)
+from shell_shape import (  # noqa: E402  (sys.path 준비 뒤에 불러와야 한다)
+    ENV_ASSIGN_RE as _ENV_ASSIGN_RE,
+    clean_word as _clean_word,
+    command_name as _command_name,
+    extract_substitutions as _extract_substitutions,
+    reduce_wrappers as _reduce_wrappers,
+    shape_tokens as _shape_tokens,
+    split_segments as _split_segments,
+    strip_quotes as _strip_quotes,
+    strip_shell_grouping as _strip_shell_grouping,
+    tokenize as _tokenize,
+)
+from shell_payload import shell_c_payload as _shell_c_payload  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # 상수: 보호 브랜치 · 안전 명령 집합
@@ -70,23 +87,6 @@ _ctx_session_id: str | None = None
 _ctx_cwd_hint: str | None = None
 #: 훅 입력 JSON 의 `cwd` — 명령에 cd·-C 가 없을 때 push 실효 저장소의 기준(설계서 2026-11-02 F1).
 _ctx_payload_cwd: str | None = None
-
-#: 선행 환경변수 할당 토큰(`KEY=VAL`) 패턴 — 실제 명령 앞에서 스킵한다.
-_ENV_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
-
-#: timeout 지속시간 인자(`60`, `1.5s`, `2m`, `1h` 등) 패턴.
-_DURATION_RE = re.compile(r"^\d+(?:\.\d+)?[smhd]?$", re.IGNORECASE)
-
-#: 다음 토큰(들)을 그대로 실행하는 단순 래퍼 — 실제 명령까지 토큰을 전진시킨다.
-_SIMPLE_WRAPPERS: frozenset[str] = frozenset({"nohup", "xargs"})
-
-#: `-c`/`-lc`/`-Command` 뒤 문자열을 하위 셸로 실행하는 인터프리터.
-_SHELL_INTERPRETERS: frozenset[str] = frozenset(
-    {"bash", "sh", "zsh", "dash", "ash", "ksh", "pwsh", "powershell"}
-)
-
-#: 인터프리터의 "다음 인자를 명령 문자열로 실행" 플래그(소문자 비교).
-_SHELL_C_FLAGS: frozenset[str] = frozenset({"-c", "-lc", "-lic", "-ic", "-command"})
 
 #: 래퍼/서브셸/`shell -c` 재귀 언랩 최대 깊이 (무한 재귀 방지).
 _MAX_UNWRAP_DEPTH = 5
@@ -149,101 +149,6 @@ def _strip_heredoc_bodies(command: str) -> str:
     return "\n".join(out)
 
 
-def _split_segments(command: str) -> list[str]:
-    """복합 셸 명령을 연산자(`&&`,`||`,`;`,`|`) 및 개행(`\\n`) 경계로 분해한다.
-
-    개행은 `;` 와 동급의 세그먼트 경계다(다줄 명령의 2번째 줄부터 위험 명령이
-    첫 명령의 인자로 흡수되는 우회를 차단). 따옴표 내부의 연산자/개행은
-    분해하지 않는다.
-
-    파라미터:
-        command: 원본 명령 문자열(호출자가 `\\r\\n`/`\\r`→`\\n` 정규화 후 전달).
-    반환: 공백 정리된 비어있지 않은 세그먼트 리스트.
-    """
-    segments: list[str] = []
-    buf: list[str] = []
-    in_single = in_double = False
-    i, n = 0, len(command)
-    while i < n:
-        ch = command[i]
-        if in_single:
-            buf.append(ch)
-            if ch == "'":
-                in_single = False
-            i += 1
-            continue
-        if in_double:
-            buf.append(ch)
-            if ch == '"':
-                in_double = False
-            i += 1
-            continue
-        if ch == "'":
-            in_single = True
-            buf.append(ch)
-            i += 1
-            continue
-        if ch == '"':
-            in_double = True
-            buf.append(ch)
-            i += 1
-            continue
-        if ch == ";" or ch == "\n":
-            segments.append("".join(buf))
-            buf = []
-            i += 1
-            continue
-        if ch == "&" and i + 1 < n and command[i + 1] == "&":
-            segments.append("".join(buf))
-            buf = []
-            i += 2
-            continue
-        if ch == "|" and i + 1 < n and command[i + 1] == "|":
-            segments.append("".join(buf))
-            buf = []
-            i += 2
-            continue
-        if ch == "|":
-            segments.append("".join(buf))
-            buf = []
-            i += 1
-            continue
-        buf.append(ch)
-        i += 1
-    segments.append("".join(buf))
-    return [s.strip() for s in segments if s.strip()]
-
-
-def _tokenize(segment: str) -> list[str]:
-    """세그먼트를 argv 토큰으로 분해한다 (Windows 경로 보존 위해 posix=False).
-
-    posix=False 는 백슬래시를 이스케이프로 취급하지 않아 `C:\\path` 가 보존된다.
-    파싱 실패(따옴표 불균형 등) 시 단순 공백 분해로 폴백한다.
-    """
-    try:
-        return shlex.split(segment, posix=False)
-    except ValueError:
-        return segment.split()
-
-
-def _strip_quotes(token: str) -> str:
-    """토큰을 감싼 짝맞는 따옴표 한 겹을 제거한다."""
-    if len(token) >= 2 and token[0] == token[-1] and token[0] in ("'", '"'):
-        return token[1:-1]
-    return token
-
-
-def _command_name(tokens: list[str]) -> str:
-    """첫 토큰에서 실행 파일 이름(경로/확장자 제거, 소문자)을 추출한다."""
-    if not tokens:
-        return ""
-    first = _strip_quotes(tokens[0]).replace("\\", "/")
-    base = first.rsplit("/", 1)[-1]
-    if base.lower().endswith(".exe"):
-        base = base[:-4]
-    return base.lower()
-
-
 def _git_subcommand_index(tokens: list[str]) -> int | None:
     """전역 옵션(`-C dir` 등)을 건너뛰고 git subcommand 토큰 인덱스를 반환."""
     i = 1
@@ -257,8 +162,8 @@ def _git_subcommand_index(tokens: list[str]) -> int | None:
 
 
 def _refspec_dest(refspec: str) -> str:
-    """push refspec(`src:dst`/`dst`/`+dst`/`refs/heads/dst`)에서 목적지 브랜치명 추출."""
-    ref = refspec.lstrip("+")
+    """push refspec(`src:dst`/`dst`/`+dst`/`refs/heads/dst`)에서 목적지 브랜치명 추출(따옴표 · 리다이렉션은 뗀다)."""
+    ref = _clean_word(refspec).lstrip("+")
     dst = ref.split(":", 1)[1] if ":" in ref else ref
     if dst.startswith("refs/heads/"):
         dst = dst[len("refs/heads/"):]
@@ -382,6 +287,9 @@ def _classify_git_push(
 
     if dry_run:
         return "allow", ""
+
+    if any(c in r for r in refspecs for c in "$`"):
+        return "ask", "푸시 대상을 읽을 수 없음"
 
     targets_lower = {t.lower() for t in targets if t}
     if "deploy" in targets_lower:
@@ -712,8 +620,6 @@ _SCRIPT_VALUE_OPTS: frozenset[str] = frozenset({
 })
 _SCRIPT_INLINE_OPTS: frozenset[str] = frozenset({"-c", "-e", "--eval", "-p", "--print", "-"})
 _SCRIPT_SCAN_MAX_BYTES = 256 * 1024
-#: `uv run …` 처럼 뒤 명령을 실행하는 패키지 관리자 래퍼(하위 명령 run).
-_RUN_WRAPPERS: frozenset[str] = frozenset({"uv", "pipenv", "poetry"})
 
 
 def _has_railway_mutation(text: str) -> bool:
@@ -841,125 +747,6 @@ def _classify_db_sql(segment_lower: str) -> tuple[str, str]:
 # 세그먼트 · 최상위 판정
 # ---------------------------------------------------------------------------
 
-def _strip_shell_grouping(segment: str) -> str | None:
-    """서브셸 `(...)`·명령치환 `$(...)`·백틱 그룹 문자를 세그먼트 선두/말미에서 제거한다.
-
-    제거가 발생하면 내부 명령 문자열을, 아니면 None 을 반환한다. 그룹 안의
-    위험 명령(`(git push --force origin production)` 등)이 첫 토큰 디스패치를
-    우회하지 못하도록 재귀 판정 대상으로 되돌린다.
-    """
-    inner = segment
-    changed = False
-    while inner.startswith("$("):
-        inner, changed = inner[2:], True
-    while inner and inner[0] in "(`":
-        inner, changed = inner[1:], True
-    while inner and inner[-1] in ")`":
-        inner, changed = inner[:-1], True
-    inner = inner.strip()
-    return inner if (changed and inner) else None
-
-
-def _skip_env_opts(tokens: list[str], i: int) -> int:
-    """`env` 의 옵션(`-i`, `-u NAME` 등)을 건너뛴 다음 토큰 인덱스를 반환한다.
-
-    파라미터:
-        tokens: argv 토큰(따옴표 포함 원본).
-        i: `env` 다음 토큰의 시작 인덱스.
-    반환: 옵션을 소비한 뒤의 인덱스(후속 KEY=VAL 은 상위 루프가 처리).
-    """
-    n = len(tokens)
-    while i < n:
-        tok = _strip_quotes(tokens[i]).lower()
-        if tok in ("-u", "--unset"):
-            i += 2
-            continue
-        if tok.startswith("-"):
-            i += 1
-            continue
-        break
-    return i
-
-
-def _skip_timeout_opts(tokens: list[str], i: int) -> int:
-    """`timeout` 의 옵션(`-s SIG`, `-k DUR`, `--preserve-status`)과 지속시간 인자를 건너뛴다.
-
-    파라미터:
-        tokens: argv 토큰(따옴표 포함 원본).
-        i: `timeout` 다음 토큰의 시작 인덱스.
-    반환: 옵션·지속시간을 소비한 뒤의 실제 명령 시작 인덱스.
-    """
-    n = len(tokens)
-    while i < n:
-        tok = _strip_quotes(tokens[i]).lower()
-        if tok in ("-s", "--signal", "-k", "--kill-after"):
-            i += 2
-            continue
-        if tok.startswith("-"):
-            i += 1
-            continue
-        if _DURATION_RE.match(tok):
-            i += 1
-            continue
-        break
-    return i
-
-
-def _reduce_wrappers(tokens_raw: list[str]) -> list[str] | None:
-    """선행 `KEY=VAL` 할당과 실행 래퍼(`env`/`nohup`/`timeout`/`xargs`)를 벗긴다.
-
-    벗겨낸 뒤 남은 '실제 실행 명령' 토큰 리스트를 반환한다. 벗길 래핑이
-    없으면(일반 명령) None 을 반환해 호출자가 정상 디스패치하도록 한다.
-    """
-    i, n, changed = 0, len(tokens_raw), False
-    while i < n:
-        tok = _strip_quotes(tokens_raw[i])
-        if _ENV_ASSIGN_RE.match(tok):
-            i, changed = i + 1, True
-            continue
-        name = _command_name([tokens_raw[i]])
-        if name == "env":
-            i, changed = _skip_env_opts(tokens_raw, i + 1), True
-            continue
-        if name == "timeout":
-            i, changed = _skip_timeout_opts(tokens_raw, i + 1), True
-            continue
-        if name in _SIMPLE_WRAPPERS:
-            i, changed = i + 1, True
-            continue
-        if (name in _RUN_WRAPPERS and i + 1 < n
-                and _strip_quotes(tokens_raw[i + 1]).lower() == "run"):
-            i, changed = i + 2, True
-            while i < n and _strip_quotes(tokens_raw[i]).startswith("-"):
-                i += 1
-            if i < n and _strip_quotes(tokens_raw[i]).lower().endswith(".py"):
-                return ["python", *tokens_raw[i:]]  # `uv run x.py` 는 python 실행
-            continue
-        break
-    if changed and 0 < i < n:
-        return tokens_raw[i:]
-    return None
-
-
-def _shell_c_payload(tokens_raw: list[str]) -> str | None:
-    """`bash|sh|zsh|pwsh|powershell -c/-lc/-Command "<문자열>"` 의 내부 명령 문자열을 반환한다.
-
-    해당 패턴이 아니거나 뒤따르는 문자열이 없으면 None 을 반환한다. 내부
-    문자열은 재귀 분류 대상이 되어 하위 셸에 숨은 위험 명령을 드러낸다.
-    """
-    if not tokens_raw:
-        return None
-    if _command_name([tokens_raw[0]]) not in _SHELL_INTERPRETERS:
-        return None
-    for j in range(1, len(tokens_raw)):
-        tok = _strip_quotes(tokens_raw[j])
-        if tok.lower() in _SHELL_C_FLAGS:
-            return _strip_quotes(tokens_raw[j + 1]) if j + 1 < len(tokens_raw) else None
-        if not tok.startswith("-"):
-            return None
-    return None
-
-
 def _unwrap_segment(segment: str, depth: int) -> tuple[str, str] | None:
     """서브셸/명령치환/실행 래퍼/`shell -c` 를 벗겨 내부 명령을 재귀 판정한다.
 
@@ -1034,6 +821,27 @@ def _classify_segment(segment: str, depth: int = 0) -> tuple[str, str]:
     if name in ("python", "python3", "py") and "-c" in tokens and _SQL_WRITE_RE.search(segment_lower):
         return "ask", "DB 쓰기 SQL(python -c)"
 
+    return _net_hidden_git(tokens_raw)
+
+
+def _net_hidden_git(tokens_raw: list[str]) -> tuple[str, str]:
+    """읽어 내지 못한 앞말(`sudo` 등) 뒤에 따옴표 없이 선 `git push` · `git worktree add` 를 건져 판정한다.
+
+    첫 낱말이 모르는 명령이면 지금까지는 통째로 통과였다. 앞말 뒤 `git` 낱말부터를 git 명령으로 다시 읽는다.
+    push 는 판정이 통과여도 한 번 묻는다(`--dry-run` 만 통과) — 사장님 결정(2026-12-09).
+    """
+    for i in range(1, len(tokens_raw)):
+        if _command_name([tokens_raw[i]]) != "git":
+            continue
+        sub_tokens = [_strip_quotes(t) for t in tokens_raw[i:]]
+        idx = _git_subcommand_index(sub_tokens)
+        sub = sub_tokens[idx].lower() if idx is not None else ""
+        if sub not in ("push", "worktree"):
+            continue
+        decision, label = _classify_git(sub_tokens)
+        if sub == "push" and decision == "allow" and not _git_push_info(sub_tokens, idx)["dry_run"]:
+            return "ask", "읽지 못한 앞말 뒤의 git push"
+        return decision, label
     return "allow", ""
 
 
@@ -1062,17 +870,21 @@ def _classify_command(command: str, depth: int) -> tuple[str, str]:
     outer_hint = _ctx_cwd_hint
     try:
         for raw_segment in _split_segments(unified):
-            segment = re.sub(r"\s+", " ", raw_segment).strip()
-            if not segment:
-                continue
-            cd_tokens = _tokenize(segment)
-            if cd_tokens and _command_name(cd_tokens) in ("cd", "pushd", "popd"):
-                _ctx_cwd_hint = _cd_hint(cd_tokens)
-            decision, label = _classify_segment(segment, depth)
-            if _RISK_ORDER[decision] > _RISK_ORDER[best_decision]:
-                best_decision, best_label = decision, label
-                if best_decision == "deny":
-                    break
+            outer, inners = _extract_substitutions(raw_segment)  # `$( )` · 백틱 안은 따로 판정
+            segment = re.sub(r"\s+", " ", outer).strip()
+            tokens = _tokenize(segment)
+            shaped = _shape_tokens(tokens)  # 맨 앞 `if`·`then`·`do`·`!` 와 `2>&1` 을 벗긴다
+            if shaped is not tokens:
+                tokens, segment = shaped, " ".join(shaped)
+            if tokens and _command_name(tokens) in ("cd", "pushd", "popd"):
+                _ctx_cwd_hint = _cd_hint(tokens)
+            results = [_classify_segment(segment, depth)] if segment else []
+            results += [_classify_command(inner, depth + 1) for inner in inners]
+            for decision, label in results:
+                if _RISK_ORDER[decision] > _RISK_ORDER[best_decision]:
+                    best_decision, best_label = decision, label
+            if best_decision == "deny":
+                break
     finally:
         if depth > 0:
             _ctx_cwd_hint = outer_hint
@@ -1169,15 +981,29 @@ def find_push_segments(command: str) -> list[dict]:
         각 push 세그먼트별 {"kind","targets","dry_run"} 딕셔너리 리스트.
         push 세그먼트가 없으면 빈 리스트.
     """
-    if not command or not isinstance(command, str):
-        return []
-    unified = command.replace("\r\n", "\n").replace("\r", "\n")
     results: list[dict] = []
-    for raw_segment in _split_segments(unified):
-        segment = re.sub(r"\s+", " ", raw_segment).strip()
-        if not segment:
-            continue
-        info = _segment_push_info(_tokenize(segment))
+    if command and isinstance(command, str):
+        _collect_push_infos(command.replace("\r\n", "\n").replace("\r", "\n"), 0, results)
+    return results
+
+
+def _collect_push_infos(command: str, depth: int, results: list[dict]) -> None:
+    """`classify_command` 와 같은 모양 읽기로 push 세그먼트를 모은다 — 앞말·제어 낱말·`$( )`·`bash -c` 안까지."""
+    if depth > _MAX_UNWRAP_DEPTH:
+        return
+    for raw_segment in _split_segments(command):
+        outer, inners = _extract_substitutions(raw_segment)
+        for inner in inners:
+            _collect_push_infos(inner, depth + 1, results)
+        segment = re.sub(r"\s+", " ", outer).strip()
+        tokens = _shape_tokens(_tokenize(segment))
+        info = _segment_push_info(tokens)
         if info is not None:
             results.append(info)
-    return results
+            continue
+        grouped = _strip_shell_grouping(" ".join(tokens))
+        reduced = _reduce_wrappers(tokens)
+        payload = _shell_c_payload(tokens)
+        inner_text = grouped if grouped is not None else (" ".join(reduced) if reduced else payload)
+        if inner_text:
+            _collect_push_infos(inner_text, depth + 1, results)

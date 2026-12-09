@@ -10,6 +10,13 @@
 
 ---
 
+### [2026-12-09] 남이 고쳐 쓴 커밋은 아무 것도 아니다 — 올릴 때 한 번 묻는다
+- **결정**: post-rewrite 훅(`tools/harness/record_rewrite_ledger.py`)이 git 이 주는 첫 인자(`amend`·`rebase`)와 환경 변수 `CLAUDE_CODE_SESSION_ID`(돌린 세션)를 읽는다. amend 는 돌린 세션 = 옛 주인일 때만, rebase 는 내용이 같으면(`git diff-tree -U0` → `git patch-id --verbatim`) 누가 돌렸든 옛 주인에게, 달라졌으면 돌린 세션 = 옛 주인일 때만 새 번호를 이어 적는다. 그 밖에는 어느 원장에도 적지 않고 `record_rewrite_ledger.log` 에 `[skip]` 한 줄(새·옛 번호, 돌린 세션, 옛 주인, 폴더)을 남긴다. `git commit --amend` 를 보는 기록 훅(`record_git_commit_ledger.py`)도 고치기 전 커밋이 돌린 세션 것일 때만 적는다.
+- **왜**: 세션 B 가 세션 A 의 커밋에 자기 파일을 넣어 amend 하거나 충돌을 다르게 풀어도 새 번호가 A 것으로 적혀, B 의 내용이 묻지 않고 A 의 push 에 같이 올라갔다.
+- **사장님 결정(글자 그대로)**: 2026-12-09 "①②③ 한꺼번에" · 고친 커밋 = 아무 것도 아님.
+- **남는 한계**: 돌린 세션을 모르면 "남"으로 쳐 묻는 쪽으로 기운다. 내용 지문을 못 구하면 "달라졌다"로 친다.
+- **키워드**: record_rewrite_ledger, patch-id, CLAUDE_CODE_SESSION_ID, post-rewrite · 설계서 `docs/specs/2026-12-09-guard-wrapper-and-ledger-attribution_SPEC.md`
+
 ### [2026-12-08] 작업 폴더 직접 만들기(`git worktree add`)는 막는다 — 7월 "선택 표준, 강제 아님"에서 바뀜
 - **결정**: Bash 에서 FOMS 저장소에 `git worktree add` 를 치면 가드가 묻지 않고 deny 하고, `python tools/harness/session_worktree.py create --name <이름>` 으로 안내한다. 통과: 승격 가지(`-b`/`-B promote/…`) · `.claude/worktrees/` 폴더 · FOMS 가 아닌 저장소 · `list`/`remove`/`prune` · 글자뿐인 명령(`echo`). 판정 `tools/harness/worktree_add_policy.py`.
 - **왜**: 12-08 한 세션이 직접 만든 폴더에서 푸시하다 "레저 없음" 물음 앞에서 1시간 55분을 기다렸다. 직접 만든 폴더는 `foms-s-` 이름이 아니라 개발 서버 · DB 보호와 `cleanup` 이 못 본다. 7월(2026-07-27)에는 "도구를 권하되 강제는 아님"이었다.

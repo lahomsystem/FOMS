@@ -102,6 +102,7 @@ docs/harness/runtime/.ctx_gate_state.json
 docs/harness/runtime/concurrent_notice_state.json
 docs/harness/runtime/session_commit_ledger.json
 docs/harness/runtime/session_commit_ledger.json.tmp
+docs/harness/runtime/pre_head_*.json
 docs/harness/runtime/session_worktree_usage.log
 # 로그 원자 저장(tmp+os.replace)·파일락 부산물
 docs/harness/runtime/*.lock
