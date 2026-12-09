@@ -191,5 +191,7 @@ def test_hold_alarm_reaches_the_order_card_worker(client, cohort):
     edge = db_session.query(ProductionPartMark).filter_by(order_id=oid, drawing_key=KEY, part="edge").one()
     reads = Reads(db_session, now_utc_naive(), get_today_kst())
     result = plan(reads, {"kind": "hold", "order_id": oid, "by": lead.id, "by_name": "박반장", "m": {"reason": "자재 기다림"}})
-    assert [(a.user_id, a.ntype) for a in result.alarms] == [(edge.picked_by_user_id, T.STOP_HOLD)]
-    assert kim.id != edge.picked_by_user_id  # 끝낸 김재단은 안 받는다(작업 중인 사람만)
+    assert kim.id != edge.picked_by_user_id
+    # 작업 중인 박엣지는 "멈추세요", 끝낸 김재단은 완료한 사람 몫 글(2026-12-09 사장님 결정 — 그 도면을 작업한 사람도 받는다)
+    assert [(a.user_id, a.ntype, a.title) for a in result.alarms] == [
+        (edge.picked_by_user_id, T.STOP_HOLD, "멈추세요 — 보류됐어요"), (kim.id, T.STOP_HOLD, "주문이 보류됐어요")]

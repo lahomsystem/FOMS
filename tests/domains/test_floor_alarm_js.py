@@ -30,6 +30,7 @@ TYPE_TABLE = {
     "PRODUCTION_FLOOR_STOP_HOLD": ("red", "stop"),
     "PRODUCTION_FLOOR_STOP_CANCELLED": ("red", "stop"),
     "PRODUCTION_FLOOR_STOP_FACTORY": ("red", "stop"),
+    "PRODUCTION_FLOOR_STOP_DATE": ("red", "stop"),  # 2026-12-09 시공일 당겨짐도 전체 화면
     **{f"PRODUCTION_FLOOR_NOTICE_{s}": ("band", "band") for s in (
         "START_CANCELLED", "DONE_CANCELLED", "DRAWING", "HOLD_RELEASED", "DATE", "DEFECT", "REWORK",
         "FIX_REJECTED", "FIX_APPLIED", "UNBLOCKED", "DUE_TODAY")},

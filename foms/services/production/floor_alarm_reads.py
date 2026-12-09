@@ -90,6 +90,8 @@ class Reads:
         self._marks: dict[int, list[Any]] = {}
         self._recent: dict[int, list[tuple[Any, Any]]] = {}
         self._leads: Optional[list[Any]] = None
+        #: 이 ``flush`` 에서 이미 보낸 멈춤 ``(주문, 사람, 종류)`` — 한 번 누름에 사건이 여럿 적혀도 한 사람에게 하나만(2026-12-09).
+        self.told: set[tuple[int, int, str]] = set()
 
     def order(self, order_id: int) -> Any:
         if order_id not in self._orders:

@@ -164,8 +164,12 @@ def _mutation(user: Any, items: list[dict[str, Any]], captured: dict[str, Any], 
         sess.add(OrderEvent(order_id=order.id, event_type=SHEET_FACTORY_EVENT, created_by_user_id=user.id,
                             payload={"changes": rows, "by_name": _actor_name(user), "stage": stage}))
         _audit(sess, user, order, SHEET_FACTORY_EVENT, change_note(rows), {"changes": rows})
-        for change in changes:  # 생산 현장 알람 — 옮겨진 도면을 작업 중인 사람에게 멈춤(지금은 일이 시작된 도면 옮김을 위에서 막아 받는 사람이 없다)
-            floor_alarm.note(sess, "factory_moved", order.id, user, drawing_keys=list(change.keys), to_factory=change.after)
+        # 생산 현장 알람 — 옮겨 간 공장마다 하나(옮겨진 도면 · 옮기기 전 공장을 모아서). 받는 사람은 그 도면을 작업한 사람 + 옮기기 전 · 뒤
+        # 공장 반장(2026-12-09 사장님 결정). 지금은 일이 시작된 도면 옮김을 위에서 막아 실제로는 반장만 받는다.
+        for after in sorted({change.after for change in changes}):
+            mine = [change for change in changes if change.after == after]
+            floor_alarm.note(sess, "factory_moved", order.id, user, drawing_keys=[k for change in mine for k in change.keys],
+                             to_factory=after, from_factories=sorted({change.before for change in mine if change.before}))
         captured["data"] = {"factory_by_sheet": factory_by_sheet(sd), "factory_by_key": factory_by_key(sd), "changed": rows}
         return {order.id: [f"ORDER_DETAIL:{order.id}", "ORDERS_INDEX"]}
 
