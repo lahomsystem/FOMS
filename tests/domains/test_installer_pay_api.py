@@ -279,3 +279,13 @@ def test_refresh_distances_marks_rows_only(app):
     row = db_session.query(InstallerPayDistance).filter_by(address_hash="h" * 64).one()
     assert (row.status, row.prev_distance_m, row.distance_m, row.attempts) == ("REFRESH", 12_000, 12_000, 0)
     assert client.post(f"{URL}/distances/refresh", json={"order_ids": []}).status_code == 400
+    # 손으로 넣은 거리(MANUAL)는 다시 재기로 지우지 않고 skipped 로 돌려준다.
+    manual = _order("손 입력 곳", address_hash="m" * 64)
+    db_session.add(InstallerPayDistance(origin_key=key, address_hash="m" * 64, status="MANUAL", manual_km=7))
+    db_session.commit()
+    manual_id = manual.id
+    resp = client.post(f"{URL}/distances/refresh", json={"order_ids": [manual_id]})
+    assert resp.get_json()["data"] == {"refreshed": 0, "not_measured_yet": [], "skipped": [manual_id]}
+    db_session.expire_all()
+    row = db_session.query(InstallerPayDistance).filter_by(address_hash="m" * 64).one()
+    assert (row.status, row.manual_km) == ("MANUAL", 7)

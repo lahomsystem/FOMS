@@ -4,8 +4,9 @@
 
 * **읽기** :func:`read_distances` — 화면 요청이 부른다. 거리 기억 표(``installer_pay_distances``)를 한 번만 읽고, 카카오를
   부르지 않고, 행을 쓰지 않는다. 기억에 없는 주소는 '아직 안 잼'으로만 알린다(셈하면서 저장하지 않는다).
-* **재기** :func:`run_nightly` — 밤 일꾼(FOMS-cron, ``tools/cron/installer_pay_distances.py``)만 부른다. 지난달 · 이번 달 ·
-  다음 달에 시공일이 든 주문의 주소 가운데 기억이 없거나 ``RETRY`` · ``REFRESH`` 인 것만 잰다. 밤 한 번에 잴 수 · 시간에 상한이 있다.
+* **재기** :func:`run_nightly` — 밤 일꾼(FOMS-cron, ``tools/cron/installer_pay_distances.py``)만 부른다. 지난달(그 앞
+  여섯 달 안에 마감 안 한 달이 있으면 그 달부터) ~ 다음 달에 시공일 · AS 방문일이 든 주문의 주소 가운데 기억이 없거나
+  ``RETRY`` · ``REFRESH`` 인 것만 잰다. 밤 한 번에 잴 수 · 시간에 상한이 있다.
 
 기억한 거리는 **지금 주소가 기억할 때 주소와 같을 때만** 쓴다(§5.1.5). 곧 지금 주소의 지문이 ``Order.address_hash`` 와 같고
 ``geocode_status`` 가 'success' 일 때만 찾는다. 주소를 고친 뒤 좌표 채우기가 잠깐 실패하면 상태만 'pending' 이 되고 지문 · 좌표는
@@ -27,7 +28,7 @@ from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 
 from foms.services.geocode_helpers import STATUS_SUCCESS, compute_address_hash, extract_address_from_order
-from models import InstallerPayDistance, Order, OrderScheduleDate
+from models import InstallerPayDistance, InstallerPayStatement, Order, OrderScheduleDate
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +39,7 @@ __all__ = [
     "MeasureTarget",
     "ROUTE_PRIORITY",
     "measure_target",
+    "measure_window",
     "month_window",
     "origin_from_settings",
     "origin_key_for",
@@ -52,6 +54,12 @@ ROUTE_PRIORITY = "RECOMMEND"
 DEFAULT_MAX_PER_NIGHT = 150
 #: 밤 한 번에 쓸 시간(초). 길 찾기 한 번의 기다림 한도가 10초이고, 밤 단계 한 개의 제한이 20분이라 그 안에 끝낸다.
 DEFAULT_TIME_BUDGET_SECONDS = 15 * 60
+#: 밤 재기가 거슬러 올라가 보는 마감 안 한 달의 상한(이번 달 앞 몇 달까지).
+OPEN_MONTHS_BACK = 6
+#: 마감으로 보는 명세 상태(``month_view.CLOSED_STATUSES`` 와 같다 — 순환 불러오기를 피해 여기 둔다).
+_CLOSED_STATEMENT = ("CLOSED", "PAID")
+#: 밤 재기가 보는 날짜 찾기 표 종류 — 본 시공일과 AS 방문일(AS 방문 줄도 운임 현장이다).
+_MEASURE_KINDS = ("construction", "as_visit")
 #: 셈에서 빼는 주문 상태 글자(설계서 §5.1.1 주의 3).
 _CANCELLED = ("CANCELLED", "CANCELED")
 
@@ -206,12 +214,35 @@ def month_window(today: date) -> tuple[str, str]:
     return first.isoformat(), last.isoformat()
 
 
+def _month_start(today: date, back: int) -> date:
+    index = today.year * 12 + (today.month - 1) - back
+    return date(index // 12, index % 12 + 1, 1)
+
+
+def measure_window(db: Any, today: date) -> tuple[str, str]:
+    """밤에 잴 날짜 범위. 끝은 다음 달 말일, 처음은 지난달 1일이다.
+
+    이번 달 앞 :data:`OPEN_MONTHS_BACK` 달 안에 아직 마감 안 한 달(명세가 없거나 하나라도 마감 · 지급이 아님)이 있으면
+    그 가운데 가장 이른 달 1일부터 잰다 — 지난 달을 뒤늦게 셈할 때 운임이 '아직 안 잼'으로 묶이지 않게(§5.2.5).
+    """
+    first, last = month_window(today)
+    months = [_month_start(today, back).strftime("%Y-%m") for back in range(OPEN_MONTHS_BACK, 1, -1)]
+    closed: dict[str, bool] = {}
+    for month, status in db.query(InstallerPayStatement.month, InstallerPayStatement.status).filter(
+            InstallerPayStatement.month.in_(months)):
+        closed[month] = closed.get(month, True) and status in _CLOSED_STATEMENT
+    for month in months:   # 이른 달부터
+        if not closed.get(month, False):
+            return f"{month}-01", last
+    return first, last
+
+
 def _candidate_orders(db: Any, today: date) -> list[Order]:
     from foms.services.shipment_dashboard_helpers import shipment_dashboard_order_scope
 
-    first, last = month_window(today)
+    first, last = measure_window(db, today)
     ids = db.query(OrderScheduleDate.order_id).filter(
-        OrderScheduleDate.kind == "construction",
+        OrderScheduleDate.kind.in_(_MEASURE_KINDS),
         OrderScheduleDate.date >= first,
         OrderScheduleDate.date <= last,
     )
@@ -239,7 +270,7 @@ _KIND_ORDER = {"REFRESH": 0, "NEW": 1, "RETRY": 2}
 def pick_targets(db: Any, origin_key: str, today: date, limit: Optional[int] = None) -> tuple[list[MeasureTarget], int]:
     """밤에 잴 주소를 고른다 → ``(잴 것 앞에서 limit 개, 잴 것 전체 수)``.
 
-    조건: 지난달 · 이번 달 · 다음 달에 시공일이 든 주문(휴지통 · 초안 · 취소 뺌)이고, 좌표 채우기가 success 이며 지금 주소의
+    조건: :func:`measure_window` 안에 시공일 · AS 방문일이 든 주문(휴지통 · 초안 · 취소 뺌)이고, 좌표 채우기가 success 이며 지금 주소의
     지문이 기억한 지문과 같은 것 가운데, ``(origin_key, address_hash)`` 행이 없거나 ``RETRY`` · ``REFRESH`` 인 것.
     같은 주소의 주문은 한 번만 센다. 차례는 다시 재기를 누른 것 → 처음 재는 것 → 잠깐 실패한 것(같은 무리 안은 주문 번호순).
     """

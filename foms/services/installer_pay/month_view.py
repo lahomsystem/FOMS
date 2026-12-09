@@ -138,7 +138,8 @@ def _order_in(order: Any, sep_map: Mapping[str, str]) -> OrderIn:
     regional = [d.isoformat() for d in loaded_build_days(
         sd, regional=bool(order.is_regional), loading_date=order.shipping_scheduled_date)]
     return order_from_structured(order.id, sd, status=str(order.status or ""), units_of=item_spec_w300_value,
-                                 workers_of=workers_of, regional_days=regional, as_workers=order_names(sd))
+                                 workers_of=workers_of, regional_days=regional, as_workers=order_names(sd),
+                                 scheduled_date=order.scheduled_date)
 
 
 def orders_from_rows(orders: Iterable[Any], sep_map: Mapping[str, str]) -> list[OrderIn]:
@@ -190,7 +191,7 @@ def _line_dict(line: Any) -> dict[str, Any]:
         "category": line.category, "unit_price": line.unit_price, "auto_amount": line.auto_amount,
         "amount": line.amount, "checks": list(line.checks), "done": line.done, "with_outsource": line.with_outsource,
         "regional": line.regional, "name_split": line.name_split, "name_sources": list(line.name_sources),
-        "overridden": line.overridden,
+        "overridden": line.overridden, "date_fallback": line.date_fallback,
     }
 
 

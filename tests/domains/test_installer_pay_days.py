@@ -31,6 +31,7 @@ from foms.services.installer_pay.lines import (
 from foms.services.installer_pay.names import names_for_item, split_name
 from tests.domains._installer_pay_support import (
     AS_DAY,
+    CONFIG,
     _as_order,
     D,
     calc,
@@ -193,3 +194,16 @@ def test_split_names_flow_into_lines():
 
     bad = calc([od(1, *(it(f"r{i}", 5, ("고동일145",)) for i in range(3)))], roster=roster)
     assert lines_of(bad) and all(REASON_NAME_SPLIT_FAILED in ln.checks for ln in lines_of(bad))
+
+
+def test_tax_type_uses_same_name_rule_as_person_key():
+    # 사람 열쇠(norm_name)와 지급 방식 찾기가 같은 규칙 — 가운데 띄어쓰기가 다르면 다른 이름이다.
+    roster = Roster(names=("김 일",))
+    workers = [{"name": "김일", "aliases": [], "tax_type": TAX_WITHHOLD_3_3}]
+    p = person(calc([od(1, it("a", 5, ("김 일",)))], roster=roster,
+                    config={**CONFIG, "workers": workers}), "김 일")
+    assert p.tax_type is None and p.pay is None and REASON_NO_TAX_TYPE in p.checks
+    workers = [{"name": "김일", "aliases": ["김 일"], "tax_type": TAX_WITHHOLD_3_3}]
+    p = person(calc([od(1, it("a", 5, ("김 일",)))], roster=roster,
+                    config={**CONFIG, "workers": workers}), "김 일")
+    assert p.tax_type == TAX_WITHHOLD_3_3 and REASON_NO_TAX_TYPE not in p.checks

@@ -22,11 +22,15 @@ REASON_NAME_SPLIT_FAILED = "이름을 나누지 못함"
 REASON_AS_NAME_ON_MAIN = "AS 기사님 이름이 본 시공에 적힘"
 REASON_AS_CHECK = "AS 금액 · 기사님 확인"
 REASON_ORPHAN_OVERRIDE = "짝을 잃은 고침"
+REASON_NO_DATE = "시공일 없음"          # 같은 주문 다른 품목은 이 달에 시공하는데 이 품목만 날이 없다
+REASON_NO_ITEMS = "품목 없음"           # 이 달 시공일이 있는데 살아 있는 품목이 하나도 없다
+REASON_WORKERS_CHANGED = "시공자 바뀜"  # AS 접수 전 시공자와 지금 시공자 칸이 다르다(본 시공 줄을 지금 이름으로 못 센다)
 
 #: 단가 · 금액을 직접 넣으면 풀리는 까닭(§5.1.3 · §5.1.7).
 PRICE_REASONS = frozenset({REASON_NO_CATEGORY, REASON_NO_RATE, REASON_NOT_INSTALL})
 #: 누가 갔는지가 흔들리는 까닭 — 이런 줄이 든 날은 운임도 보류한다(days 참고).
-NAME_REASONS = frozenset({REASON_UNKNOWN_NAME, REASON_NAME_SPLIT_FAILED, REASON_AS_NAME_ON_MAIN, REASON_AS_CHECK})
+NAME_REASONS = frozenset({REASON_UNKNOWN_NAME, REASON_NAME_SPLIT_FAILED, REASON_AS_NAME_ON_MAIN, REASON_AS_CHECK,
+                          REASON_WORKERS_CHANGED})
 
 #: 출고 화면이 AS 방문을 싣는 상태(``shipment_dashboard_helpers.py:22``).
 AS_STATUSES = frozenset({"AS", "AS_RECEIVED", "AS_COMPLETED"})
@@ -86,6 +90,7 @@ class ItemIn:
     uid: Optional[str] = None
     workers_from_order: bool = True
     done: bool = False
+    date_fallback: bool = False   # 품목 · 주문 칸 날이 없어 출고 화면처럼 ``order.scheduled_date`` 를 쓴 날
 
 
 @dataclass(frozen=True)
@@ -98,6 +103,8 @@ class OrderIn:
     regional_days: frozenset[str] = frozenset()   # 출고 화면이 지방 상차로 '별도' 처리하는 날(표시만)
     as_visit_date: Optional[str] = None             # ``schedule.as_visit.date``
     as_workers: tuple[str, ...] = ()                # AS 때 ``shipment.construction_workers``
+    order_dates: tuple[str, ...] = ()               # 주문 시공일(주문 칸, 없으면 ``order.scheduled_date``)
+    workers_changed: bool = False                   # AS 접수 전 시공자와 지금 시공자 칸이 다르다
 
 
 @dataclass(frozen=True)
@@ -174,6 +181,7 @@ class ProductLine:
     name_split: bool = False       # 이름 나눔
     name_sources: tuple[str, ...] = ()
     overridden: bool = False
+    date_fallback: bool = False    # 시공일을 ``order.scheduled_date`` 에서 가져왔다(출고 화면 규칙)
 
     @property
     def countable(self) -> bool:
