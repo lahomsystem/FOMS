@@ -61,7 +61,9 @@ def test_advance_cron_imports_from_cold_process() -> None:
     """밤 cron 은 앱 없이 새 프로세스로 돈다 — 시험 환경처럼 앱이 미리 읽힌 상태가 아니다.
 
     12-09 운영에서 auto_advance 를 처음 부르자 foms.web.auth 순환 import 로 죽었다.
-    빈 프로세스에서 run() 이 import 를 넘어 세션 사용까지 가는지 본다(세션 None → AttributeError).
+    전이 명령 PRODUCTION_COMPLETE 도 API 모듈을 읽어야 등록되는데, 앱이 없으면 빠져서 죽었다.
+    빈 프로세스에서 run() 이 import 를 넘어 세션 사용까지 가는지(세션 None → AttributeError),
+    그 뒤 명령이 등록돼 있는지 본다.
     """
     import subprocess
     import sys
@@ -69,11 +71,15 @@ def test_advance_cron_imports_from_cold_process() -> None:
     root = Path(__file__).resolve().parents[2]
     code = (
         "from tools.cron.auto_advance_production import run\n"
+        "from foms.services.orders.order_transition_service import get_command\n"
         "try:\n"
         "    run(None, apply=False, environ={})\n"
         "except AttributeError:\n"
         "    print('REACHED_SESSION')\n"
+        "get_command('PRODUCTION_COMPLETE')\n"
+        "print('COMMAND_OK')\n"
     )
     proc = subprocess.run([sys.executable, "-c", code], cwd=root, capture_output=True,
                           text=True, encoding="utf-8", errors="replace", timeout=120)
     assert "REACHED_SESSION" in proc.stdout, proc.stderr[-2000:]
+    assert "COMMAND_OK" in proc.stdout, proc.stderr[-2000:]
