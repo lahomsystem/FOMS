@@ -167,11 +167,14 @@
 
   /* ═══════════════ 그리기 ═══════════════ */
 
+  var MAIN_CATS = ['붙박이장', '하프장', '상부장', '주문가구', '냉장고장', '부엌가구', '아일랜드'];
+
   P.buildSettingsForm = function (ctx, body, settings, names) {
     var versions = settings.price_versions || [];
     var v = versions.length ? versions[versions.length - 1] : { effective_date: '', rates: {}, extras: [], as_items: [], freight: {} };
     var rules = settings.category_rules || [];
     var cats = {};
+    MAIN_CATS.forEach(function (k) { cats[k] = 1; });   // 시안 1203 — 큰 분류를 이 차례로 먼저
     Object.keys(v.rates || {}).forEach(function (k) { cats[k] = 1; });
     rules.forEach(function (r) { if (r.category) cats[r.category] = 1; });
     delete cats[NOT_PAY];

@@ -143,7 +143,8 @@
     (v.as_items || []).forEach(function (x) { t.body.appendChild(asRow(x)); });
     asEmpty(t.body);
     var notes = el('ul', 's-ip-set-notes');
-    AS_NOTES.forEach(function (n) { notes.appendChild(el('li', '', n)); });
+    var min = v.min_day_units || 5;   // 그 판의 하루 최소 자수(시안 글은 5자)
+    AS_NOTES.forEach(function (n) { notes.appendChild(el('li', '', n.replace('5자', min + '자'))); });
     var left = add(el('div', ''), t.table, s.acts(s.btn('+ 항목 추가', 'data-ip-add-as', '', true), s.btn('저장', 'data-ip-save', 'pri')));
     return add(box, add(el('div', 's-ip-set-aswrap'), left, notes));
   };
