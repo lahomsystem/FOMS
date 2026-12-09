@@ -132,7 +132,7 @@ def test_an_obvious_link_goes_in_at_once_shows_in_learned_and_undo_takes_it_out(
     assert tied is not None and tied.created_by == f"agent:{AGENT}" and tied.human_approver_id is None
     line = next(r.getMessage() for r in caplog.records if r.getMessage().startswith("[CS 붙이기]"))
     assert line == ("[CS 붙이기] day=2026-11-11 items=1 calls=1 ai=1 matched=1 auto=1 proposed=0 dropped={} same=0 "
-                    "clash=0 halted=None cache_read=0 cache_write=0 refused_lines=0 back=0 back_held=0")  # 숫자 · 코드만(키 · 글 없음)
+                    "clash=0 halted=None cache_read=0 cache_write=0 refused_lines=0 back=0 back_held=0 orphan=0 orphan_held=0")  # 숫자 · 코드만(키 · 글 없음)
     rows = learned.learned_list(db_session, viewer_of(world))["items"]
     assert [(r["id"], r["kind"], r["state"]) for r in rows if r["id"] == change.id] == [(change.id, "연결", "live")]
     learned.undo(db_session, change.id, actor=world, now=naive(NIGHT))
@@ -211,13 +211,13 @@ def test_the_code_drops_bad_targets_and_counts_each_reason(world):
     db_session.commit()
     on(**{LINK_FIELD: True, AUTO_FIELD: True})
     raw = answer((FACT, ln("applies_to", "common/none"), ln("applies_to", FACT), ln("applies_to", "common/synth-old"),
-                  ln("uses", TERM), ln("applies_to", TERM), ln("broader", DOOR), ln("at_step", STEP),
+                  ln("uses", TERM), ln("applies_to", TERM), ln("broader", DOOR), ln("foo", DOOR), ln("at_step", STEP),
                   ln("at_step", STEP), ln("applies_to", DOOR, why="합성 연락처 " + "010-" + "1234-" + "5678")),
                  (rule.item_key, ln("requires", DOOR)), ("lahom/not-tonight", ln("applies_to", DOOR)))
     counts = night(FakeAnthropic(raw))["link"]
-    assert counts["dropped"] == {"exists": 1, "form": 1, "mask": 1, "not_allowed": 1, "repeat": 1, "retired": 1,
-                                 "rule": 1, "self": 1, "source": 1, "unknown": 1}
-    assert (counts["ai"], counts["proposed"], counts["auto"]) == (10, 1, 0)  # 공정 단계 잇기 하나만(AI 말만 — 제안)
+    assert counts["dropped"] == {"exists": 1, "form": 1, "mask": 1, "not_allowed": 2, "repeat": 1,
+                                 "retired": 1, "rule": 1, "self": 1, "source": 1, "unknown": 1}
+    assert (counts["ai"], counts["proposed"], counts["auto"]) == (11, 1, 0)  # 공정 단계 잇기 하나만(AI 말만 — 제안)
     assert [(c.link_kind, c.link_to, c.status) for c in filed()] == [("at_step", STEP, "open")]
 
 
