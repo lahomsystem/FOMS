@@ -198,6 +198,68 @@ def _site_km(order_id: int, distances_m: Mapping[int, Optional[int]], manual_km:
     return None if meters is None else km_from_meters(meters)
 
 
+def _day_overrides_map(day_overrides: Iterable[DayOverride]) -> dict[tuple[str, str, str], DayOverride]:
+    """하루 고침을 ``(기사 열쇠, 날, 종류)`` 로 모은다. 모르는 종류 · 0 보다 작은 금액은 거절한다."""
+    overrides: dict[tuple[str, str, str], DayOverride] = {}
+    for ov in day_overrides or ():
+        if ov.kind not in (KIND_FREIGHT, KIND_FILL):
+            raise ValueError(f"모르는 하루 고침이에요: {ov.kind!r}")
+        if int(ov.amount) < 0:
+            raise ValueError("직접 넣는 금액은 0 보다 작을 수 없어요")
+        overrides[(norm_name(ov.worker), ov.day, ov.kind)] = ov
+    return overrides
+
+
+def _apply_fill(res: DayResult, k: tuple[str, str], plines: list, min_units: int,
+                overrides: dict[tuple[str, str, str], DayOverride], used: set[tuple[str, str, str]],
+                checks: list[Check]) -> None:
+    """하루 하나의 5자 채움(자동 · 보류 · 직접 고침)을 ``res`` 에 채운다."""
+    if plines and 0 < res.units < min_units:
+        if all(line.countable for line in plines):
+            res.fill_auto = round_won(Fraction(res.product_amount) * (min_units - res.units) / res.units)
+            res.fill = res.fill_auto
+        else:
+            res.fill_held = REASON_FILL_HELD
+    ov = overrides.get((k[0], k[1], KIND_FILL))
+    if ov is not None:
+        used.add((k[0], k[1], KIND_FILL))
+        res.fill, res.fill_overridden, res.fill_held = int(ov.amount), True, None
+    if res.fill_held:
+        checks.append(Check(res.fill_held, res.day, worker=res.worker))
+
+
+def _apply_freight(res: DayResult, k: tuple[str, str], lines: LinesResult, plines: list,
+                   distances_m: Mapping[int, Optional[int]], manual_km: Mapping[int, int],
+                   config: Optional[Mapping[str, Any]],
+                   overrides: dict[tuple[str, str, str], DayOverride], used: set[tuple[str, str, str]],
+                   checks: list[Check]) -> None:
+    """하루 하나의 운임(자동 · 보류 · 직접 고침)을 ``res`` 에 채운다."""
+    site_reasons: dict[int, set[str]] = {}
+    for line in plines:
+        site_reasons.setdefault(line.order_id, set()).update(set(line.checks) & NAME_REASONS)
+    for order_id, reasons in lines.visits.get(k, {}).items():
+        site_reasons.setdefault(order_id, set()).update(set(reasons) & NAME_REASONS)
+    res.sites = tuple(sorted(site_reasons))
+    if res.sites:
+        kms = [_site_km(o, distances_m, manual_km) for o in res.sites]
+        rule = price_version(config, res.day).get("freight")
+        if any(km is None for km in kms):
+            res.freight_held = REASON_NO_DISTANCE
+        else:
+            res.far_km = max(kms)  # type: ignore[type-var]
+            res.freight_auto = freight_for_km(res.far_km, rule)
+            if any(site_reasons.values()):
+                res.freight_held = REASON_FREIGHT_HELD
+            else:
+                res.freight = res.freight_auto
+    ov = overrides.get((k[0], k[1], KIND_FREIGHT))
+    if ov is not None:
+        used.add((k[0], k[1], KIND_FREIGHT))
+        res.freight, res.freight_overridden, res.freight_held = int(ov.amount), True, None
+    if res.freight_held:
+        checks.append(Check(res.freight_held, res.day, worker=res.worker))
+
+
 def compute_days(lines: LinesResult, *, config: Optional[Mapping[str, Any]] = None,
                  distances_m: Optional[Mapping[int, Optional[int]]] = None,
                  manual_km: Optional[Mapping[int, int]] = None,
@@ -244,13 +306,7 @@ def compute_days(lines: LinesResult, *, config: Optional[Mapping[str, Any]] = No
         extras_by_group[k] = extras_by_group.get(k, 0) + _extra_amount(extra, config)
         group(*k)
 
-    overrides: dict[tuple[str, str, str], DayOverride] = {}
-    for ov in day_overrides or ():
-        if ov.kind not in (KIND_FREIGHT, KIND_FILL):
-            raise ValueError(f"모르는 하루 고침이에요: {ov.kind!r}")
-        if int(ov.amount) < 0:
-            raise ValueError("직접 넣는 금액은 0 보다 작을 수 없어요")
-        overrides[(norm_name(ov.worker), ov.day, ov.kind)] = ov
+    overrides = _day_overrides_map(day_overrides)
     used: set[tuple[str, str, str]] = set()
 
     checks: list[Check] = []
@@ -260,44 +316,8 @@ def compute_days(lines: LinesResult, *, config: Optional[Mapping[str, Any]] = No
         res.has_product = bool(plines)
         res.units = sum((line.units for line in plines), Fraction(0))
         res.product_amount = sum(line.amount for line in plines if line.countable)
-        # ── 5자 채움 ──
-        if plines and 0 < res.units < min_units:
-            if all(line.countable for line in plines):
-                res.fill_auto = round_won(Fraction(res.product_amount) * (min_units - res.units) / res.units)
-                res.fill = res.fill_auto
-            else:
-                res.fill_held = REASON_FILL_HELD
-        ov = overrides.get((k[0], k[1], KIND_FILL))
-        if ov is not None:
-            used.add((k[0], k[1], KIND_FILL))
-            res.fill, res.fill_overridden, res.fill_held = int(ov.amount), True, None
-        if res.fill_held:
-            checks.append(Check(res.fill_held, res.day, worker=res.worker))
-        # ── 운임 ──
-        site_reasons: dict[int, set[str]] = {}
-        for line in plines:
-            site_reasons.setdefault(line.order_id, set()).update(set(line.checks) & NAME_REASONS)
-        for order_id, reasons in lines.visits.get(k, {}).items():
-            site_reasons.setdefault(order_id, set()).update(set(reasons) & NAME_REASONS)
-        res.sites = tuple(sorted(site_reasons))
-        if res.sites:
-            kms = [_site_km(o, distances_m, manual_km) for o in res.sites]
-            rule = price_version(config, res.day).get("freight")
-            if any(km is None for km in kms):
-                res.freight_held = REASON_NO_DISTANCE
-            else:
-                res.far_km = max(kms)  # type: ignore[type-var]
-                res.freight_auto = freight_for_km(res.far_km, rule)
-                if any(site_reasons.values()):
-                    res.freight_held = REASON_FREIGHT_HELD
-                else:
-                    res.freight = res.freight_auto
-        ov = overrides.get((k[0], k[1], KIND_FREIGHT))
-        if ov is not None:
-            used.add((k[0], k[1], KIND_FREIGHT))
-            res.freight, res.freight_overridden, res.freight_held = int(ov.amount), True, None
-        if res.freight_held:
-            checks.append(Check(res.freight_held, res.day, worker=res.worker))
+        _apply_fill(res, k, plines, min_units, overrides, used, checks)
+        _apply_freight(res, k, lines, plines, distances_m, manual_km, config, overrides, used, checks)
         res.extras_total = extras_by_group.get(k, 0)
     for key, ov in overrides.items():
         if key not in used and str(ov.day)[:7] == month:
