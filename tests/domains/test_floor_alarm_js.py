@@ -101,22 +101,21 @@ def test_되풀이_시간표_20초_뒤_1분마다_6초_5분부터_그침() -> No
     ]
 
 
-def test_멈춤_소리_빠른_네_번_20초_울리고_타이머_넷_뒤_6초씩_확인하면_전부_멈춤() -> None:
+def test_멈춤_소리_사이렌_20초_울리고_타이머_넷_뒤_6초씩_확인하면_전부_멈춤() -> None:
+    # 사장님 2026-12-09 "삐비빅 말고 사이렌" — 멈춤 알람은 긴급 호출과 같은 사이렌(음높이 곡선)을 생산 크기로 운다. 시간표는 그대로.
     r = _sound(r"""
 loadSources(); await unlock();
 const S = window.FOMSUrgentSound;
 S.start('PRODUCTION_FLOOR_STOP_HOLD');
-const first = last(), delays = live();
+const v1 = stats.voices[stats.voices.length - 1], first = {wave: !!v1.wave, curve: v1.frequency.curve}, delays = live();
 timers[0].fn();
-const again = last();
+const v2 = stats.voices[stats.voices.length - 1], again = {wave: !!v2.wave, curve: v2.frequency.curve};
 S.stop();
 out({first, delays, again, after: live(), stopped: stats.voices[stats.voices.length - 1].stops});
 """)
-    # 1,760Hz 네모파 · 한 마디 1.5초(소리 0.12 · 쉼 0.08 네 번) → 20초 안 13마디(0 ~ 18초 시작), 6초 안 4마디
-    assert r["first"]["type"] == "square" and r["first"]["freqs"] == [1760]
-    assert r["first"]["notes"] == 13 * 4 and r["first"]["len"] == 18.72
+    assert r["first"]["wave"] is True and r["first"]["curve"]["duration"] == 20
     assert r["delays"] == [60000, 120000, 180000, 240000]
-    assert r["again"]["notes"] == 4 * 4 and r["again"]["len"] == 5.22
+    assert r["again"]["wave"] is True and r["again"]["curve"]["duration"] == 6
     assert r["after"] == [] and r["stopped"][-1] == "now"
 
 
@@ -161,11 +160,12 @@ S.start('PRODUCTION_FLOOR_STOP_DRAWING');
 const lockedVoices = stats.voices.length, lockedTimers = live();
 clock += 30000;                    // 30초 뒤(첫 20초가 지난 쉬는 틈)에 창을 누름
 windowEvents.click({target: inside}); await flush();
-out({sirenContexts, lockedVoices, lockedTimers, v: last(), delays: live(), state: S.state()});
+const sv = stats.voices[stats.voices.length - 1];
+out({sirenContexts, lockedVoices, lockedTimers, v: {wave: !!sv.wave, curve: sv.frequency.curve}, delays: live(), state: S.state()});
 """)
     assert r["sirenContexts"] == 0
     assert r["lockedVoices"] == 0 and r["lockedTimers"] == []
-    assert r["v"]["freqs"] == [1760] and r["v"]["notes"] == 16  # 바로 6초
+    assert r["v"]["wave"] is True and r["v"]["curve"]["duration"] == 6  # 바로 6초 사이렌
     assert r["delays"] == [30000, 90000, 150000, 210000]  # 1분 · 2분 · 3분 · 4분 자리 그대로
     assert r["state"] == "on"
 

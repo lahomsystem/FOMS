@@ -24,9 +24,11 @@ def _sound(body: str, *, allowed: bool) -> dict:
 
 def test_허락하는_브라우저면_안_누른_화면에서도_멈춤_알람이_운다() -> None:
     r = _sound("loadSources(); window.FOMSUrgentSound.start('PRODUCTION_FLOOR_STOP_HOLD');"
-               "out({contexts: stats.contexts, v: last(), state: window.FOMSUrgentSound.state()});", allowed=True)
+               "const sv = stats.voices[stats.voices.length - 1];"
+               "out({contexts: stats.contexts, v: {wave: !!sv.wave, curve: sv.frequency.curve}, state: window.FOMSUrgentSound.state()});",
+               allowed=True)
     assert r["contexts"] == 1 and r["state"] == "on"
-    assert r["v"]["type"] == "square" and r["v"]["freqs"] == [1760]
+    assert r["v"]["wave"] is True and r["v"]["curve"]["duration"] == 20  # 12-09 부터 멈춤 = 사이렌
 
 
 def test_허락하는_브라우저면_안_누른_화면에서도_띠_소리가_난다() -> None:
