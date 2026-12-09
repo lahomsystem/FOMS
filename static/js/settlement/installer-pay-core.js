@@ -1,10 +1,13 @@
 /**
  * 정산 대시보드 · 탭 "설치 시공비" — 공용 조각(표기 · DOM · fetch) (설계서 §5.4 · 1-E).
  *
- * 이 탭의 스크립트는 5개로 나뉜다(파일당 300줄 래칫 — tests/harness/test_file_size_ratchet.py):
- *   installer-pay-core.js            표기 · DOM 만들기 · fetch 도우미(이 파일)
+ * 이 탭의 스크립트는 8개로 나뉜다(파일당 300줄 래칫 — tests/harness/test_file_size_ratchet.py):
+ *   installer-pay-core.js            표기 · DOM 만들기 · fetch 도우미 · 작은 입력 창(이 파일)
  *   installer-pay-settings-rules.js  설정 창의 칸(단가 · 추가 · AS · 운임 · 분류 규칙 · 기사님)
  *   installer-pay-settings.js        설정 창 열기 · 닫기 · 불러오기 · 저장
+ *   installer-pay-extra.js           ② 추가 금액 창 · 하루 추가 금액 빼기
+ *   installer-pay-override.js        ② 시공비 고치기 창(품목 줄 · 운임 · 5자 채움) · 자동으로 되돌리기
+ *   installer-pay-issues.js          ② 확인 필요 모아 보기 · 시공비 없음 확정 · AS 확인 · 거리 · 짝 잃은 고침
  *   installer-pay-detail.js          오른쪽 내역 창(날짜 · 제품별) · 다음 사람 · 바깥 클릭 · Esc
  *   installer-pay-table.js           마운트 · 조회 · 위 줄 · 합계 카드 · 사람별 표(진입점)
  * 서로는 전역 이름공간 `window.FomsSettleInstallerPay` 하나로만 만난다.
@@ -141,6 +144,93 @@
       throw err;
     }
     return body;
+  };
+
+  /* ═══════════════ 입력 칸 · 작은 입력 창(② 추가 금액 · 고치기 · 확인 필요가 같이 쓴다) ═══════════════ */
+
+  /** 입력 칸. type: 'num'(숫자 글자) · 'text' · 'date'. */
+  P.input = function (type, value, ph) {
+    var i = P.el('input', 's-ip-in s-ip-in--' + type);
+    i.type = type === 'num' ? 'text' : type;
+    if (type === 'num') i.inputMode = 'numeric';
+    i.value = value == null ? '' : String(value);
+    if (ph) i.placeholder = ph;
+    return i;
+  };
+  /** 이름표 + 칸 + 단위가 한 줄인 입력 줄. */
+  P.field = function (label, node, unit) {
+    return P.add(P.el('div', 's-ip-srow'), P.el('span', 's-ip-lbl s-ip-lbl--dlg', label), node, unit ? P.el('span', 's-ip-unit', unit) : null);
+  };
+  /** 소수 글자 → 보낼 글자. 빈칸은 null, 숫자가 아니면 NaN(셈은 서버가 한다). */
+  P.parseNum = function (text) {
+    var t = String(text == null ? '' : text).replace(/[\s,]/g, '');
+    if (!t) return null;
+    return /^\d+(\.\d+)?$/.test(t) ? t : NaN;
+  };
+  P.canWrite = function (ctx) { return !!(ctx.state.data && !ctx.state.data.closed); };
+
+  /**
+   * 작은 입력 창 하나(루트 안 `data-settlement-ip-dbackdrop`). o = { title, sub, build(body), okText, altText, onOk, onAlt }.
+   * onOk · onAlt 는 async — 틀린 값이면 한글 안내를 단 Error 를 던진다(창에 그대로 보인다). 성공하면 창을 닫고 달 화면을 다시 읽는다.
+   * 단추 · 키 연결은 on* 속성에 덮어 써서 여러 번 열어도 리스너가 쌓이지 않는다.
+   */
+  P.openDialog = function (ctx, o) {
+    var bd = ctx.root.querySelector('[data-settlement-ip-dbackdrop]');
+    if (!bd) return;
+    var q = function (k) { return bd.querySelector('[data-settlement-ip-d' + k + ']'); };
+    var body = q('body'), msg = q('msg'), ok = q('ok'), alt = q('alt'), busy = false;
+    q('title').textContent = o.title || '';
+    q('sub').textContent = o.sub || '';
+    body.textContent = '';
+    o.build(body);
+    ok.textContent = o.okText || '저장';
+    alt.textContent = o.altText || '';
+    alt.hidden = !o.altText;
+    function say(text, bad) { msg.textContent = text || ''; msg.classList.toggle('is-bad', !!bad); }
+    function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+    function close() { bd.hidden = true; document.removeEventListener('keydown', onKey, true); }
+    async function run(fn) {
+      if (busy || !fn) return;
+      busy = true; ok.disabled = true; alt.disabled = true; say('저장하는 중입니다…');
+      try {
+        await fn();
+        close();
+        await ctx.reload();
+      } catch (err) {
+        say(err.message, true);
+      } finally {
+        busy = false; ok.disabled = false; alt.disabled = false;
+      }
+    }
+    ok.onclick = function () { run(o.onOk); };
+    alt.onclick = function () { run(o.onAlt); };
+    q('cancel').onclick = close;
+    q('close').onclick = close;
+    bd.onmousedown = function (e) { if (e.target === bd) close(); };
+    say('');
+    bd.hidden = false;
+    document.addEventListener('keydown', onKey, true);
+    var first = body.querySelector('input, select');
+    if (first) first.focus();
+  };
+
+  /** 까닭 한 줄만 받는 창. run(까닭) 이 서버에 보낸다. */
+  P.askReason = function (ctx, o) {
+    var box;
+    P.openDialog(ctx, {
+      title: o.title, sub: o.sub, okText: o.okText,
+      build: function (body) {
+        if (o.line) body.appendChild(P.el('p', 's-ip-hint', o.line));
+        box = P.input('text', '', '까닭');
+        box.classList.add('s-ip-in--wide');
+        body.appendChild(P.field('까닭(꼭 적어 주세요)', box));
+      },
+      onOk: function () {
+        var r = box.value.trim();
+        if (!r) throw new Error('까닭을 적어 주세요.');
+        return o.run(r);
+      },
+    });
   };
 
   P.core = true;

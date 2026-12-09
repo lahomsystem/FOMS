@@ -20,7 +20,7 @@
   var COLS = 9;
   var mounts = P.mounts = P.mounts || [];
 
-  function partsReady() { return !!(P.core && P.rules && P.settings && P.detail); }
+  function partsReady() { return !!(P.core && P.rules && P.settings && P.extra && P.override && P.issues && P.detail); }
 
   function collectEls(root) {
     var q = function (sel) { return root.querySelector(sel); };
@@ -29,7 +29,7 @@
       msg: q('[data-settlement-ip-msg]'), loading: q('[data-settlement-ip-loading]'), empty: q('[data-settlement-ip-empty]'),
       content: q('[data-settlement-ip-content]'), kpis: q('[data-settlement-ip-kpis]'), rows: q('[data-settlement-ip-rows]'),
       foot: q('[data-settlement-ip-foot]'), panel: q('[data-settlement-ip-panel]'), sbackdrop: q('[data-settlement-ip-sbackdrop]'),
-      sbody: q('[data-settlement-ip-settings-body]'), smsg: q('[data-settlement-ip-settings-msg]'),
+      sbody: q('[data-settlement-ip-settings-body]'), smsg: q('[data-settlement-ip-settings-msg]'), issues: q('[data-settlement-ip-issues]'),
     };
   }
 
@@ -191,6 +191,7 @@
       if (!(st.data.people || []).length && !st.day && !st.worker) { showState(ctx, 'empty', '이 달에는 시공 내역이 없습니다.'); P.closePanel(ctx); return; }
       showState(ctx, 'table');
       renderAll(ctx);
+      P.loadIssues(ctx);
     } catch (err) {
       if (seq !== st.seq) return;
       st.data = null; st.loaded = false;   // 다음에 탭을 열 때 다시 시도한다
@@ -245,6 +246,9 @@
         month: root.getAttribute('data-settlement-ip-month-api'),
         settings: root.getAttribute('data-settlement-ip-settings-api'),
         freight: root.getAttribute('data-settlement-ip-freight-api'),
+        entries: root.getAttribute('data-settlement-ip-entries-api'),
+        issues: root.getAttribute('data-settlement-ip-issues-api'),
+        distances: root.getAttribute('data-settlement-ip-distances-api'),
       },
       state: { month: P.defaultMonth(), day: '', worker: '', data: null, names: [], order: [], panelKey: null, onlyChecks: false, seq: 0, loaded: false },
     };
