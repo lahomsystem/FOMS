@@ -885,6 +885,12 @@ function openPanel(name, keepView) {
   S.panel = name; renderList();
 }
 function closePanel() { if (!S.panel) return; S.panel = null; renderList(); }
+// 상세 창 바깥 빈 곳을 누르면 닫는다(다른 기사님 줄 · 단추 · 입력 칸 · 창은 그대로)
+document.addEventListener('click', (e) => {
+  if (!S.panel || !e.target.isConnected) return;
+  if (e.target.closest('.panel, .backdrop, tr.grp, button, a, input, select, textarea, label, .toast')) return;
+  closePanel();
+});
 function stepPanel(d) {
   const i = TBL_ORDER.indexOf(S.panel); const j = i < 0 ? (d > 0 ? 0 : TBL_ORDER.length - 1) : i + d;
   if (j < 0 || j >= TBL_ORDER.length) return;
