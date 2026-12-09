@@ -28,6 +28,7 @@ RUN_WRAPPERS: frozenset[str] = frozenset({"uv", "pipenv", "poetry"})
 
 #: 뒤 명령을 그대로 실행하는 앞말 → 그 앞말이 값을 따로 받는 옵션.
 PREFIX_WORDS: dict[str, frozenset[str]] = {
+    "env": frozenset({"-u", "--unset"}),
     "time": frozenset({"-f", "--format", "-o", "--output"}),
     "command": frozenset(),
     "builtin": frozenset(),
@@ -166,9 +167,8 @@ def _paren_end(text: str, i: int) -> int | None:
 # 토막 나누기
 # ---------------------------------------------------------------------------
 
-def _is_standalone_brace(text: str, i: int, buf: list[str]) -> bool:
-    """`{` · `}` 가 낱말 하나로 홀로 서 있는지(`stash@{0}` · `{}` · `${x}` 는 아님)."""
-    prev = "".join(buf)[-1:]
+def _is_standalone_brace(text: str, i: int, prev: str) -> bool:
+    """`{` · `}` 가 낱말 하나로 홀로 서 있는지(`stash@{0}` · `{}` · `${x}` 는 아님). `prev` 는 바로 앞 글자."""
     if prev and not prev.isspace():
         return False
     nxt = text[i + 1] if i + 1 < len(text) else ""
@@ -191,7 +191,8 @@ def _boundary_len(text: str, i: int, buf: list[str]) -> int:
     if ch == "|":
         return 2 if nxt in ("|", "&") else 1
     if ch in "{}":
-        return 1 if _is_standalone_brace(text, i, buf) else 0
+        prev = buf[-1][-1:] if buf else ""  # buf 조각은 비어 있지 않아 마지막 조각의 끝 글자가 앞 글자
+        return 1 if _is_standalone_brace(text, i, prev) else 0
     return 0
 
 
@@ -216,7 +217,8 @@ def join_line_continuations(text: str) -> str:
             out.append(text[i:stop])
             i = stop
             continue
-        in_dq = in_dq != (ch == '"')
+        if ch == '"':
+            in_dq = not in_dq
         out.append(ch)
         i += 1
     return "".join(out)
@@ -265,16 +267,12 @@ def split_segments(command: str) -> list[str]:
 def _substitution_span(text: str, i: int, in_dq: bool) -> tuple[str, int] | None:
     """`text[i]` 가 `$( )` · 백틱 · `<( )` · `>( )` 의 시작이면 (안쪽 글, 끝 위치). `$(( ))` 는 셈식이라 제외."""
     ch = text[i]
-    if ch == "`":
-        end = _backtick_end(text, i)
-        return (text[i + 1:end - 1], end) if end else None
-    if ch == "$" and text.startswith("(", i + 1) and not text.startswith("((", i + 1):
-        end = _paren_end(text, i + 1)
-        return (text[i + 2:end - 1], end) if end else None
-    if ch in "<>" and not in_dq and text.startswith("(", i + 1):
-        end = _paren_end(text, i + 1)
-        return (text[i + 2:end - 1], end) if end else None
-    return None
+    if (ch == "$" and text.startswith("((", i + 1)) or (ch in "<>" and in_dq):
+        return None
+    end = region_end(text, i) if ch in "`$<>" else None
+    if not end:
+        return None
+    return (text[i + 1:end - 1] if ch == "`" else text[i + 2:end - 1], end)
 
 
 def extract_substitutions(text: str) -> tuple[str, list[str]]:
@@ -288,8 +286,7 @@ def extract_substitutions(text: str) -> tuple[str, list[str]]:
     i, n, in_dq = 0, len(text), False
     while i < n:
         ch = text[i]
-        nxt = text[i + 1:i + 2]
-        if ch == "\\" and i + 1 < n and nxt in (_DQ_ESCAPES if in_dq else _ESCAPABLE):
+        if ch == "\\" and i + 1 < n and text[i + 1] in (_DQ_ESCAPES if in_dq else _ESCAPABLE):
             out.append(text[i:i + 2])
             i += 2
             continue
@@ -347,21 +344,6 @@ def strip_shell_grouping(segment: str) -> str | None:
     return inner if (changed and inner) else None
 
 
-def _skip_env_opts(tokens: list[str], i: int) -> int:
-    """`env` 의 옵션(`-i`, `-u NAME` 등)을 건너뛴 다음 토큰 인덱스를 반환한다."""
-    n = len(tokens)
-    while i < n:
-        tok = strip_quotes(tokens[i]).lower()
-        if tok in ("-u", "--unset"):
-            i += 2
-            continue
-        if tok.startswith("-"):
-            i += 1
-            continue
-        break
-    return i
-
-
 def _skip_timeout_opts(tokens: list[str], i: int) -> int:
     """`timeout` 의 옵션(`-s SIG`, `-k DUR`, `--preserve-status`)과 지속시간 인자를 건너뛴다."""
     n = len(tokens)
@@ -407,9 +389,6 @@ def reduce_wrappers(tokens_raw: list[str]) -> list[str] | None:
             i, changed = i + 1, True
             continue
         name = command_name([tokens_raw[i]])
-        if name == "env":
-            i, changed = _skip_env_opts(tokens_raw, i + 1), True
-            continue
         if name == "timeout":
             i, changed = _skip_timeout_opts(tokens_raw, i + 1), True
             continue

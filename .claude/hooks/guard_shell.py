@@ -26,6 +26,14 @@ from shared_utils import (  # type: ignore[import-not-found]  # noqa: E402
     write_stdout_json,
 )
 
+
+def _use_harness_dir(project_root: str) -> None:
+    """tools/harness 를 import 경로에 한 번만 넣는다."""
+    harness_dir = os.path.join(project_root, "tools", "harness")
+    if harness_dir not in sys.path:
+        sys.path.insert(0, harness_dir)
+
+
 def _load_classifier(project_root: str):
     """tools/harness 의 guard_policy.classify_command 를 로드한다.
 
@@ -33,9 +41,7 @@ def _load_classifier(project_root: str):
         project_root: 저장소 루트 절대 경로.
     반환: classify_command 콜러블.
     """
-    harness_dir = os.path.join(project_root, "tools", "harness")
-    if harness_dir not in sys.path:
-        sys.path.insert(0, harness_dir)
+    _use_harness_dir(project_root)
     from guard_policy import classify_command  # type: ignore[import-not-found]
 
     return classify_command
@@ -48,9 +54,7 @@ def _load_guard_log(project_root: str):
         project_root: 저장소 루트 절대 경로.
     반환: guard_log 모듈.
     """
-    harness_dir = os.path.join(project_root, "tools", "harness")
-    if harness_dir not in sys.path:
-        sys.path.insert(0, harness_dir)
+    _use_harness_dir(project_root)
     import guard_log  # type: ignore[import-not-found]
 
     return guard_log
@@ -62,10 +66,10 @@ def _note_pre_head(project_root: str, session_id: str, command: str, payload_cwd
     PostToolUse 기록 훅(record_commit_ledger)이 그 뒤에 생긴 reflog 줄만 이 세션 커밋으로 적는다.
     실패는 안전장치 판정과 무관하므로 삼키되 기록으로 남긴다(묵시적 삼킴 금지).
     """
+    if "git" not in command.lower():  # git 명령이 아니면 pre_command_head 를 불러오지도 않는다
+        return
     try:
-        harness_dir = os.path.join(project_root, "tools", "harness")
-        if harness_dir not in sys.path:
-            sys.path.insert(0, harness_dir)
+        _use_harness_dir(project_root)
         from pre_command_head import note_command_start  # type: ignore[import-not-found]
 
         note_command_start(project_root, session_id, command, payload_cwd)

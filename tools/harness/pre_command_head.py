@@ -11,12 +11,12 @@
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import os
-import subprocess
+import tempfile
 import time
 
+from effective_repo import _git, resolve_repo_root
 from paths import HARNESS_RUNTIME_DIR
 from record_git_commit_ledger import recorded_git_actions
 
@@ -27,25 +27,12 @@ PRE_HEAD_MAX_AGE_SECONDS = 24 * 3600
 PRE_HEAD_MAX_USE_SECONDS = 600
 
 
-def _git(repo_root: str, *args: str) -> subprocess.CompletedProcess | None:
-    try:
-        return subprocess.run(
-            ["git", "-C", repo_root, *args],
-            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return None
-
-
 def head_of(repo_root: str) -> str | None:
     """저장소의 HEAD 전체 SHA. 아직 커밋이 없는 저장소는 빈 글자, 저장소가 아니거나 못 읽으면 None."""
-    proc = _git(repo_root, "rev-parse", "--verify", "--quiet", "HEAD")
-    if proc is None:
-        return None
-    if proc.returncode == 0:
-        return (proc.stdout or "").strip() or None
-    probe = _git(repo_root, "rev-parse", "--git-dir")
-    return "" if probe is not None and probe.returncode == 0 else None
+    head = _git(repo_root, "rev-parse", "--verify", "--quiet", "HEAD")
+    if head is not None:
+        return head
+    return "" if _git(repo_root, "rev-parse", "--git-dir") is not None else None
 
 
 def command_repo(command: str, actions: tuple[str, ...], payload_cwd: str | None, project_root: str) -> str | None:
@@ -53,18 +40,18 @@ def command_repo(command: str, actions: tuple[str, ...], payload_cwd: str | None
 
     안전장치 훅과 기록 훅이 같은 길로 찾아야 같은 파일을 가리킨다 — 둘 다 이 함수를 쓴다.
     """
-    try:
-        from effective_repo import resolve_repo_root  # type: ignore[import-not-found]
-        from guard_policy import git_command_dir  # type: ignore[import-not-found]
-    except ImportError:  # 메인 체크아웃이 뒤처져 도우미가 없으면 예전처럼 메인 기준
-        return project_root
+    from guard_policy import git_command_dir  # type: ignore[import-not-found]
+
     return resolve_repo_root(
         git_command_dir(command, actions[0]), base=payload_cwd or project_root, reference_root=project_root
     )
 
 
-def _state_path(project_root: str, session_id: str | None, repo_root: str, command: str) -> str:
-    raw = "\0".join((session_id or "", os.path.normcase(os.path.abspath(repo_root)), command or ""))
+def _state_path(project_root: str, session_id: str | None, command: str) -> str:
+    """상태 파일 경로 — 열쇠는 (세션, 명령 글)뿐이다. 저장소는 파일 안에 적어 뒤 훅이 다시 찾지 않게 한다."""
+    import hashlib
+
+    raw = "\x00".join((session_id or "", command or ""))
     digest = hashlib.sha1(raw.encode("utf-8", "replace")).hexdigest()[:24]
     return os.path.join(project_root, HARNESS_RUNTIME_DIR, f"{PRE_HEAD_PREFIX}{digest}.json")
 
@@ -106,31 +93,44 @@ def note_command_start(
     head = head_of(repo_root)
     if head is None:
         return False
-    path = _state_path(project_root, session_id, repo_root, command)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    _prune(os.path.dirname(path), time.time() if now is None else now)
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as handle:
-        json.dump({"head": head, "repo": repo_root}, handle)
-    os.replace(tmp, path)
+    path = _state_path(project_root, session_id, command)
+    folder = os.path.dirname(path)
+    os.makedirs(folder, exist_ok=True)
+    _prune(folder, time.time() if now is None else now)
+    fd, tmp = tempfile.mkstemp(dir=folder, prefix=PRE_HEAD_PREFIX, suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump({"head": head, "repo": repo_root}, handle)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
     return True
 
 
-def take_pre_head(
-    project_root: str, session_id: str | None, repo_root: str, command: str, *, now: float | None = None
-) -> str | None:
-    """적어 둔 HEAD 를 읽고 파일을 지운다. 없거나 깨졌거나 10분이 넘었으면 None, 아직 커밋이 없던 저장소는 빈 글자."""
-    path = _state_path(project_root, session_id, repo_root, command)
+def take_pre_state(
+    project_root: str, session_id: str | None, command: str, *, now: float | None = None
+) -> tuple[str, str | None] | None:
+    """적어 둔 ``(돌기 전 HEAD, 저장소 루트)`` 를 읽고 파일을 지운다. 없거나 깨졌거나 10분이 넘었으면 None.
+
+    HEAD 가 빈 글자면 그때 아직 커밋이 없던 저장소다. 저장소 루트는 앞 훅이 찾아 적어 둔 것이라 뒤 훅이 다시 찾지 않아도 된다.
+    """
+    path = _state_path(project_root, session_id, command)
+    state: tuple[str, str | None] | None = None
     try:
         age = (time.time() if now is None else now) - os.path.getmtime(path)
         with open(path, encoding="utf-8") as handle:
-            head = json.load(handle).get("head")
-        if age > PRE_HEAD_MAX_USE_SECONDS:
-            head = None
+            data = json.load(handle)
+        head, repo = data.get("head"), data.get("repo")
+        if age <= PRE_HEAD_MAX_USE_SECONDS and isinstance(head, str):
+            state = (head, repo if isinstance(repo, str) and repo else None)
     except (OSError, ValueError, AttributeError):
-        head = None
+        state = None
     try:
         os.remove(path)
     except OSError:
         pass
-    return head if isinstance(head, str) else None
+    return state
