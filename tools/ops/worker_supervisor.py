@@ -61,6 +61,9 @@ DEFAULT_DEFER_LOOPS_SECONDS = 30.0
 #: 둔다(같은 글자임을 tests/contracts/runtime/test_worker_boot_order.py 가 지킨다).
 RQ_READY_FILE_ENV = "FOMS_RQ_READY_FILE"
 DEFAULT_STOP_GRACE_SECONDS = 25
+#: 컨테이너 시작 때 한 번 돌리는 '끊긴 상담 AI 시험 풀기'(큐 소비자를 켜기 전) — 스크립트 경로 · 기다릴 최대 초.
+RELEASE_EVALS_SCRIPT = "tools/ops/release_interrupted_evals.py"
+RELEASE_EVALS_TIMEOUT_SECONDS = 30
 TICK_SECONDS = 0.5
 
 
@@ -380,6 +383,23 @@ def prepare_ready_file(env: Any) -> str:
     return path
 
 
+def release_interrupted_evals(python: str = sys.executable, run: Callable[..., Any] = subprocess.run) -> bool:
+    """컨테이너가 켜질 때 한 번, 큐 소비자를 켜기 **전에** 끊긴 상담 AI 시험 줄을 '멈춤'으로 바꾼다.
+
+    별도 프로세스로 돌려 감독자가 앱을 import 하지 않게 한다. 실패 · 시간 초과여도 워커는 떠야 하므로 로그 한 줄만 남기고 거짓을 낸다
+    (로그에는 예외 종류만 — 접속 주소 · 비밀 없음). :func:`main` 에서만 부른다 — 감독자의 자식 재시작 길(``Supervisor.step``)에는 없다.
+
+    Returns:
+        스크립트가 0 으로 끝났으면 참.
+    """
+    try:
+        done = run([python, RELEASE_EVALS_SCRIPT], cwd=str(REPO_ROOT), timeout=RELEASE_EVALS_TIMEOUT_SECONDS)
+        return getattr(done, "returncode", 1) == 0
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(f"[supervisor] release_interrupted_evals skipped: {type(exc).__name__}", flush=True)
+        return False
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     """CLI 진입점. ``--print-jobs`` 는 켤 작업 목록만 출력한다(확인용)."""
     parser = argparse.ArgumentParser(description="WORKER background job supervisor")
@@ -399,6 +419,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     # 자식은 Popen 기본값대로 이 프로세스의 env 를 물려받는다.
     os.environ.setdefault(TEMPLATE_WARM_SKIP_ENV, "1")
     ready_file = prepare_ready_file(os.environ)
+    release_interrupted_evals()  # 컨테이너 시작 때 한 번 — 큐 소비자가 아직 없어 끊긴 시험 줄만 남아 있다
     supervisor = Supervisor(jobs, stop_grace=grace, defer_seconds=defer,
                             ready_probe=lambda: os.path.exists(ready_file))
     signal.signal(signal.SIGTERM, supervisor.request_stop)

@@ -68,6 +68,7 @@ JOB_TIMEOUT = "1h"
 QUEUED, RUNNING, DONE = "queued", "running", "done"
 CAP_STOPPED, TIME_STOPPED, NOT_READY, FAILED, STALE = "cap_stopped", "time_stopped", "not_ready", "failed", "stale"
 ACTIVE = (QUEUED, RUNNING)
+RESTART_CODE = "worker_restart"  # WORKER 가 다시 켜져 끊긴 줄의 까닭 코드(:func:`.evals_restart.release_for_restart`)
 SCORED = (DONE, CAP_STOPPED, TIME_STOPPED, RUNNING)
 SET_PAST, SET_RISK = "past", "risk"
 UNSUPPORTED = "unsupported"

@@ -201,6 +201,7 @@ def test_main_reads_the_defer_env_and_probes_the_ready_file(monkeypatch, tmp_pat
     else:
         monkeypatch.setenv(mod.DEFER_LOOPS_ENV, raw)
     seen = {}
+    monkeypatch.setattr(mod, "release_interrupted_evals", lambda *a, **k: True)  # 진짜 DB 를 건드리지 않는다
     monkeypatch.setattr(mod.signal, "signal", lambda *a: None)
     monkeypatch.setattr(mod.Supervisor, "run", lambda self: seen.setdefault("sup", self) and 0)
     assert mod.main([]) == 0
