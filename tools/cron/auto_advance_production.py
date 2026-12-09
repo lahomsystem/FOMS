@@ -58,6 +58,10 @@ def actor_id(environ: dict[str, str] | None = None) -> int | None:
 def run(session: Any, *, apply: bool, environ: dict[str, str] | None = None,
         max_rows: int = DEFAULT_MAX_ROWS, today=None) -> tuple[int, dict[str, Any]]:
     """대상 세기 → (스위치 · 상한 · 행위자 검사) → 주문마다 넘기기. ``(exit code, 요약)``."""
+    # 앱 없이 처음 부르면 auto_advance → complete_order → … → foms.web.auth → context_processors
+    # 가 다시 foms.web.auth 를 부르는 고리에 걸린다(12-09 운영에서 확인). foms.platform 을
+    # 먼저 읽으면 고리가 바른 순서로 풀린다. 앱을 만들지는 않는다.
+    import foms.platform  # noqa: F401
     from foms.services.production.auto_advance import ADVANCED, advance_one, batch_name, candidate_ids
     from models import User
 
