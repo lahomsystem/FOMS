@@ -124,7 +124,7 @@ def test_the_kind_list_schema_and_words_have_no_hanja_and_cover_the_auto_kinds()
     assert lp.schema()["properties"]["items"]["items"]["properties"]["links"]["items"]["properties"]["kind"]["enum"] == list(
         lp.KINDS)
     assert AUTO_LINK_KINDS <= set(lp.KINDS) and set(lp.KINDS) == AUTO_LINK_KINDS | {"quantity_from", "value_from",
-                                                                                      "requires", "excludes", "at_step"}
+                                                                                      "requires", "excludes", "at_step", "broader"}
     words = [lp.INSTRUCTIONS, lp.OVERRIDE, *lp.LIST_HEADS, lp.TARGET_HEAD, lp.SOURCE_HEAD, link.REASON_HEAD,
              link.GLYPH_REASON, *(f.label + f.help for f in HANDOFF_LEARN_FIELDS)]
     assert not [w for w in words if HANJA.search(w)]

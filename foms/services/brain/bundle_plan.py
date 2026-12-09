@@ -242,8 +242,8 @@ def propose_decision(session: Any, *, key: str, name: str, said: str, decision_n
         raise BrainShapeError(["text: 결정 기록 글에 금액을 두지 않는다 — 금액 자리는 〔금액〕"])
     keys = [k for k in dict.fromkeys(links or []) if isinstance(k, str) and k]
     values = {"name": " ".join(str(name or "").split())[:200], "text": text, "status": STATUS_ACTIVE,
-              "visibility": SCOPE_ADMIN, "valid_from": decided_on, "evidence_ref": decision_no,
-              "payload": {"decision_no": decision_no, "decided_on": decided_on}}
+              "visibility": SCOPE_ADMIN, "valid_from": decided_on, "evidence_kind": "decision",
+              "evidence_ref": decision_no, "payload": {"decision_no": decision_no, "decided_on": decided_on}}
     return _card(session, action=DECISION_ACTION, key=key, brand="LAHOM", item_type="owner_decision", values=values,
                  evidence=[f"{LINK_REF}{DECIDED}:{k}" for k in keys], reason=reason, now=now)
 

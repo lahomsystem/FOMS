@@ -129,5 +129,5 @@ def test_log_line_has_back_counts(world, caplog):
     caplog.set_level(logging.INFO, logger=link.logger.name)
     night(FakeAnthropic({"items": []}))
     line = next(r.getMessage() for r in caplog.records if r.getMessage().startswith("[CS 붙이기]"))
-    assert line.endswith(" back=1 back_held=0")
+    assert line.endswith(" back=1 back_held=0 orphan=0 orphan_held=0")
     assert OLD not in line and NEW not in line and "합성" not in line  # 숫자 · 코드만(글 · 키 없음)

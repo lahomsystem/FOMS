@@ -10,7 +10,7 @@
 
 줄마다(버리면 까닭 코드별로 센다):
 
-1. **꼴** — 키 둘 · 종류(:data:`.handoff_learning_link_prompt.KINDS`) · 확신 · 근거 한 줄(:func:`why_reason` — 가림 · 한자 0).
+1. **꼴** — 키 둘 · 종류(:data:`.handoff_learning_link_prompt.KINDS` — 같은 유형 넓힘 ``broader`` 도 받아 제안으로 올린다, 바로 반영은 :func:`auto_block` 이 막는다) · 확신 · 근거 한 줄(:func:`why_reason` — 가림 · 한자 0).
    같은 (시작, 종류, 대상)이 다시 나오면 ``repeat``.
 2. **시작 항목** — 지금 판이 살아 있나(없음 · 은퇴 · 기간 끝남은 ``source``).
 3. **대상 거르기** — :func:`check_target`(모르는 키 · 은퇴 · 자기 자신 · 허용 짝 밖 · 이미 있는 잇기 · 열린 같은 안 · 사장님이
