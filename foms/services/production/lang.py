@@ -185,7 +185,7 @@ def script_words(lang: str) -> Optional[dict[str, Any]]:
 # 도면 판 틀(home_parts · overlays · crew · mine)은 기존 시험 27곳이 한글 원문을 글자째 단언해, 글마다 T() 로 감싸면 같은 꼴을 두 번 적어야 했다.
 # 그래서 그 틀은 원문을 그대로 두고 그린 HTML 의 글 조각(태그 사이 글 · 읽기 글 칸)을 표로 통째 바꾼다(영어일 때만 — 한글은 받은 HTML 그대로).
 # 열쇠는 같은 표(WORDS · SCRIPT) — 꼭 같은 글이면 그대로, 자리 {…} 가 든 열쇠는 자리 종류마다 받는 글(:data:`SLOT_PATTERNS`)로 맞춰 본다.
-# 스크립트가 그린 조각은 같은 규칙의 JS(foms-production-stylus-tap.js FomsProdLang.tree)가 바꾼다.
+# 스크립트가 그린 조각은 같은 규칙의 JS(foms-production-lang.js FomsProdLang.tree)가 바꾼다.
 HANGUL_RE = re.compile(r"[가-힣]")
 _PART = "(?:재단|엣지|조립|검수)"
 #: 공정 이름 줄 한 칸 — 한글 이름, 또는 스크립트가 영어 카드에서 읽어 이은 영어 이름(카드 줄은 줄인 이름 — 답 262)
