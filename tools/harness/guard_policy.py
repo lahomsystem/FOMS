@@ -747,32 +747,28 @@ def _classify_db_sql(segment_lower: str) -> tuple[str, str]:
 # 세그먼트 · 최상위 판정
 # ---------------------------------------------------------------------------
 
-def _unwrap_segment(segment: str, depth: int) -> tuple[str, str] | None:
-    """서브셸/명령치환/실행 래퍼/`shell -c` 를 벗겨 내부 명령을 재귀 판정한다.
+def _unwrapped_text(segment: str, tokens: list[str]) -> str | None:
+    """서브셸/명령치환/실행 래퍼/`shell -c` 를 벗긴 안쪽 명령 글. 벗길 겉옷이 없으면 None.
 
-    벗길 래핑이 있으면 (decision, label) 을, 없으면 None(일반 디스패치)을 반환한다.
+    `segment` 는 그룹 문자 벗기기에, `tokens` 는 래퍼 · `shell -c` 벗기기에 쓴다.
     """
     grouped = _strip_shell_grouping(segment)
     if grouped is not None:
-        return _classify_command(grouped, depth + 1)
-    tokens_raw = _tokenize(segment)
-    if not tokens_raw:
+        return grouped
+    if not tokens:
         return None
-    reduced = _reduce_wrappers(tokens_raw)
+    reduced = _reduce_wrappers(tokens)
     if reduced is not None:
-        return _classify_command(" ".join(reduced), depth + 1)
-    payload = _shell_c_payload(tokens_raw)
-    if payload is not None:
-        return _classify_command(payload, depth + 1)
-    return None
+        return " ".join(reduced)
+    return _shell_c_payload(tokens)
 
 
 def _classify_segment(segment: str, depth: int = 0) -> tuple[str, str]:
     """단일 명령 세그먼트의 위험도를 판정한다(래퍼/서브셸/`shell -c` 언랩 포함)."""
-    unwrapped = _unwrap_segment(segment, depth)
-    if unwrapped is not None:
-        return unwrapped
     tokens_raw = _tokenize(segment)
+    inner = _unwrapped_text(segment, tokens_raw)
+    if inner is not None:
+        return _classify_command(inner, depth + 1)
     if not tokens_raw:
         return "allow", ""
     tokens = [_strip_quotes(t) for t in tokens_raw]
@@ -1001,9 +997,6 @@ def _collect_push_infos(command: str, depth: int, results: list[dict]) -> None:
         if info is not None:
             results.append(info)
             continue
-        grouped = _strip_shell_grouping(" ".join(tokens))
-        reduced = _reduce_wrappers(tokens)
-        payload = _shell_c_payload(tokens)
-        inner_text = grouped if grouped is not None else (" ".join(reduced) if reduced else payload)
+        inner_text = _unwrapped_text(" ".join(tokens), tokens)
         if inner_text:
             _collect_push_infos(inner_text, depth + 1, results)

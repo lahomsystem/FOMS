@@ -20,6 +20,7 @@ import session_commit_ledger as scl  # noqa: E402
 
 SID, OTHER = "sess-mine", "sess-other"
 OLD1, OLD2, NEW = "a" * 40, "b" * 40, "c" * 40
+OWNER_RUN = rrl.RewriteContext("rebase", SID)  # 돌린 세션 = 옛 주인
 
 
 def _git(cwd: Path, *args: str) -> None:
@@ -59,7 +60,7 @@ def _main_log(folders: dict[str, Path]) -> str:
 
 def test_old_sha_only_in_main_ledger_is_carried_when_rebased_in_other_folder(folders) -> None:
     scl.append_commit(str(folders["main"]), SID, OLD1)
-    assert rrl.process_rewrite(str(folders["wa"]), [f"{OLD1} {NEW}"]) == 1
+    assert rrl.process_rewrite(str(folders["wa"]), [f"{OLD1} {NEW}"], OWNER_RUN) == 1
     assert scl.sha_in_list(NEW, _shas(folders["main"]))
     assert not Path(scl.ledger_path(str(folders["wa"]))).exists()  # 원장이 없던 폴더에 파일을 새로 만들지 않는다
 
@@ -67,13 +68,13 @@ def test_old_sha_only_in_main_ledger_is_carried_when_rebased_in_other_folder(fol
 def test_every_ledger_that_holds_the_old_sha_gets_the_new_one(folders) -> None:
     scl.append_commit(str(folders["main"]), SID, OLD1)
     scl.append_commit(str(folders["wb"]), SID, OLD1)
-    assert rrl.process_rewrite(str(folders["wa"]), [f"{OLD1} {NEW}"]) == 1
+    assert rrl.process_rewrite(str(folders["wa"]), [f"{OLD1} {NEW}"], OWNER_RUN) == 1
     assert scl.sha_in_list(NEW, _shas(folders["main"]))
     assert scl.sha_in_list(NEW, _shas(folders["wb"]))
 
 
 def test_unowned_commit_is_skipped_and_logged_in_main_with_folder_path(folders) -> None:
-    assert rrl.process_rewrite(str(folders["wa"]), [f"{OLD1} {NEW}"]) == 0
+    assert rrl.process_rewrite(str(folders["wa"]), [f"{OLD1} {NEW}"], OWNER_RUN) == 0
     log = _main_log(folders)
     assert "[skip]" in log and NEW[:10] in log and "wa" in log
     assert not Path(scl.ledger_path(str(folders["main"]))).exists()
@@ -81,14 +82,14 @@ def test_unowned_commit_is_skipped_and_logged_in_main_with_folder_path(folders) 
 
 
 def test_skip_note_survives_removing_the_rebased_folder(folders) -> None:
-    rrl.process_rewrite(str(folders["wa"]), [f"{OLD1} {NEW}"])
+    rrl.process_rewrite(str(folders["wa"]), [f"{OLD1} {NEW}"], OWNER_RUN)
     assert "[skip]" in _main_log(folders)
     assert not (folders["wa"] / rrl.REWRITE_LOG).exists()  # 그 폴더에는 기록을 남기지 않는다
 
 
 def test_imported_old_sha_is_carried_into_imported_not_shas(folders) -> None:
     scl.append_imported(str(folders["main"]), SID, OLD1)
-    assert rrl.process_rewrite(str(folders["wa"]), [f"{OLD1} {NEW}"]) == 1
+    assert rrl.process_rewrite(str(folders["wa"]), [f"{OLD1} {NEW}"], OWNER_RUN) == 1
     assert scl.sha_in_list(NEW, _imported(folders["main"]))
     assert not scl.sha_in_list(NEW, _shas(folders["main"]))
 
@@ -96,7 +97,7 @@ def test_imported_old_sha_is_carried_into_imported_not_shas(folders) -> None:
 def test_squash_of_mine_and_imported_goes_to_imported(folders) -> None:
     scl.append_commit(str(folders["main"]), SID, OLD1)
     scl.append_imported(str(folders["main"]), SID, OLD2)
-    assert rrl.process_rewrite(str(folders["wa"]), [f"{OLD1} {NEW}", f"{OLD2} {NEW}"]) == 1
+    assert rrl.process_rewrite(str(folders["wa"]), [f"{OLD1} {NEW}", f"{OLD2} {NEW}"], OWNER_RUN) == 1
     assert scl.sha_in_list(NEW, _imported(folders["main"]))
     assert not scl.sha_in_list(NEW, _shas(folders["main"]))
 
@@ -104,12 +105,12 @@ def test_squash_of_mine_and_imported_goes_to_imported(folders) -> None:
 def test_squash_of_mine_and_someone_elses_is_refused(folders) -> None:
     scl.append_commit(str(folders["main"]), SID, OLD1)
     scl.append_commit(str(folders["main"]), OTHER, OLD2)
-    assert rrl.process_rewrite(str(folders["wa"]), [f"{OLD1} {NEW}", f"{OLD2} {NEW}"]) == 0
+    assert rrl.process_rewrite(str(folders["wa"]), [f"{OLD1} {NEW}", f"{OLD2} {NEW}"], OWNER_RUN) == 0
     assert not scl.sha_in_list(NEW, _shas(folders["main"]) + _shas(folders["main"], OTHER))
     assert "[refuse]" in _main_log(folders)
 
 
 def test_squash_of_mine_and_unrecorded_is_refused(folders) -> None:
     scl.append_commit(str(folders["main"]), SID, OLD1)
-    assert rrl.process_rewrite(str(folders["wa"]), [f"{OLD1} {NEW}", f"{OLD2} {NEW}"]) == 0
+    assert rrl.process_rewrite(str(folders["wa"]), [f"{OLD1} {NEW}", f"{OLD2} {NEW}"], OWNER_RUN) == 0
     assert not scl.sha_in_list(NEW, _shas(folders["main"]))

@@ -482,7 +482,7 @@ def test_record_rewrite_ledger_succeeds_for_owning_session(tmp_path: Path) -> No
     old_sha, new_sha = "a" * 40, "b" * 40
     scl.append_commit(root, "sid1", old_sha)
 
-    handled = rrl.process_rewrite(root, [f"{old_sha} {new_sha}"])
+    handled = rrl.process_rewrite(root, [f"{old_sha} {new_sha}"], rrl.RewriteContext("rebase", "sid1"))
 
     assert handled == 1
     assert scl.sha_in_list(new_sha, scl.session_shas(root, "sid1"))
@@ -492,7 +492,7 @@ def test_record_rewrite_ledger_ignores_unowned_old_sha(tmp_path: Path) -> None:
     """old_sha가 어느 세션에도 없으면 무시(handled=0), 예외 없음."""
     import record_rewrite_ledger as rrl
 
-    handled = rrl.process_rewrite(str(tmp_path), [f"{'c' * 40} {'d' * 40}"])
+    handled = rrl.process_rewrite(str(tmp_path), [f"{'c' * 40} {'d' * 40}"], rrl.RewriteContext("rebase", "sid1"))
 
     assert handled == 0
 
@@ -506,7 +506,7 @@ def test_record_rewrite_ledger_tolerates_malformed_lines(tmp_path: Path) -> None
     old_sha, new_sha = "e" * 40, "f" * 40
     scl.append_commit(root, "sid1", old_sha)  # 3토큰 줄이 진짜 파싱·승계되는지 실증하려면 소유 세션 필요
 
-    handled = rrl.process_rewrite(root, ["", "onlyonetoken", f"{old_sha} {new_sha} rebase-extra-info"])
+    handled = rrl.process_rewrite(root, ["", "onlyonetoken", f"{old_sha} {new_sha} rebase-extra-info"], rrl.RewriteContext("rebase", "sid1"))
 
     assert handled == 1
     assert scl.sha_in_list(new_sha, scl.session_shas(root, "sid1"))
@@ -521,7 +521,7 @@ def test_record_rewrite_ledger_survives_corrupt_ledger_file(tmp_path: Path) -> N
     ledger_path.parent.mkdir(parents=True, exist_ok=True)
     ledger_path.write_text("{not valid json", encoding="utf-8")
 
-    handled = rrl.process_rewrite(str(tmp_path), [f"{'a' * 40} {'b' * 40}"])
+    handled = rrl.process_rewrite(str(tmp_path), [f"{'a' * 40} {'b' * 40}"], rrl.RewriteContext("rebase", "sid1"))
 
     assert handled == 0
 
@@ -561,7 +561,7 @@ def test_record_rewrite_ledger_refuses_squash_with_unowned_old(tmp_path: Path) -
     mine, foreign, new = "a" * 40, "b" * 40, "c" * 40
     scl.append_commit(root, "sid1", mine)
 
-    handled = rrl.process_rewrite(root, [f"{mine} {new}", f"{foreign} {new}"])
+    handled = rrl.process_rewrite(root, [f"{mine} {new}", f"{foreign} {new}"], rrl.RewriteContext("rebase", "sid1"))
 
     assert handled == 0
     assert not scl.sha_in_list(new, scl.session_shas(root, "sid1"))
@@ -579,7 +579,7 @@ def test_record_rewrite_ledger_refuses_squash_across_sessions(tmp_path: Path) ->
     scl.append_commit(root, "sid-a", a)
     scl.append_commit(root, "sid-b", b)
 
-    handled = rrl.process_rewrite(root, [f"{a} {new}", f"{b} {new}"])
+    handled = rrl.process_rewrite(root, [f"{a} {new}", f"{b} {new}"], rrl.RewriteContext("rebase", "sid1"))
 
     assert handled == 0
     assert not scl.sha_in_list(new, scl.session_shas(root, "sid-a"))
@@ -596,7 +596,7 @@ def test_record_rewrite_ledger_inherits_single_session_squash(tmp_path: Path) ->
     scl.append_commit(root, "sid1", a)
     scl.append_commit(root, "sid1", b)
 
-    handled = rrl.process_rewrite(root, [f"{a} {new}", f"{b} {new}"])
+    handled = rrl.process_rewrite(root, [f"{a} {new}", f"{b} {new}"], rrl.RewriteContext("rebase", "sid1"))
 
     assert handled == 1
     assert scl.sha_in_list(new, scl.session_shas(root, "sid1"))
