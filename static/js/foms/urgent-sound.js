@@ -204,7 +204,8 @@
         if (ctx !== audio || ticket !== generation) return;
         if (ctx.state !== 'running') { report('소리가 차단됐어요. 브라우저 소리 권한을 확인해 주세요.'); return; }
         if (muted) return;
-        if (test === 'floor') ring('new', 0);
+        // 알람 창이 떠 있으면 시험 소리 대신 그 알람 소리를 잇는다 — 전에는 멈춤 알람 중에 눌러도 새 일 삐비빅만 났다(12-09 태블릿).
+        if (test === 'floor') { if (active && kind) { if (!voice && !timers.length) schedule(true); } else ring('new', 0); }
         else if (!test && active && kind) { if (!voice && !timers.length) schedule(true); }
         else if (test || (active && !voice)) tone(test ? 2 : 8, test);
         else if (!voice) report('사이렌 준비됨 · 탭 음소거와 기기 음량을 확인해 주세요.');
