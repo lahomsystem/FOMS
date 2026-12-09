@@ -29,6 +29,7 @@ from __future__ import annotations
 import contextlib
 import datetime
 import json
+import re
 from decimal import Decimal
 from typing import Any, Callable, Iterator
 
@@ -137,6 +138,19 @@ def handoff_kind(session: Any, api: Any, *, cfg: Any, now: datetime.datetime, ca
     return _kind_of(response)
 
 
+#: 남기는 글 전용 주소 마무리 — 가림 표시(단지명 · 동호수 · 도로명 · 지번)를 [주소] 하나로 합치고, 가림이 놓친 '○○단지 D동' 조각을 가린다.
+_ADDR_TOKENS = re.compile(r"\[(?:단지명|동호수|도로명주소|지번주소)\]")
+_COMPLEX_DONG = re.compile(r"[가-힣○A-Za-z0-9]+단지\s?(?:[A-Za-z0-9]{1,4}동)?|\[주소\]\s?[A-Za-z0-9]{1,4}동")
+_ADDR_RUN = re.compile(r"(?:[가-힣]{1,8}동\s?)?\[주소\](?:\s?\[주소\])*")
+
+
+def _mask_address_bits(text: str) -> str:
+    """handoff_note 에만 쓰는 주소 가림 — masking.mask() 결과 위에서 단지 · 동 · 호 · 도로명 조각을 [주소] 로 합친다."""
+    text = _ADDR_TOKENS.sub("[주소]", text)
+    text = _COMPLEX_DONG.sub("[주소]", text)
+    return _ADDR_RUN.sub("[주소]", text)
+
+
 def note_case(cases: list[dict[str, Any]], case: Any, result: Any) -> list[dict[str, Any]]:
     """넘긴 차례(거절 아님)의 한 줄 까닭 — ``handoff_note`` 는 모델의 직원 참고 글(가림 검사를 지난 것만), 없거나 걸리면 넘김 까닭 코드.
     넘기지 않은 차례는 ``cases`` 그대로. 마지막 :data:`CASE_LIMIT` 개만 둔 새 목록."""
@@ -144,7 +158,7 @@ def note_case(cases: list[dict[str, Any]], case: Any, result: Any) -> list[dict[
         return cases
     reason = str(result.handoff_reason or prompt.HANDOFF_NONE)
     try:
-        note = require_masked(mask(str(result.staff_note or ""))).strip()
+        note = _mask_address_bits(require_masked(mask(str(result.staff_note or ""))).strip())
     except MaskLeak:
         note = ""
     entry = {"set": case.kind, "turn": case.turn_id, "reason": reason[:48], "handoff_note": (note or reason)[:NOTE_CHARS]}
