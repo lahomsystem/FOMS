@@ -92,6 +92,7 @@ class ItemIn:
     workers_from_order: bool = True
     done: bool = False
     date_fallback: bool = False   # 품목 · 주문 칸 날이 없어 출고 화면처럼 ``order.scheduled_date`` 를 쓴 날
+    height_mm: Optional[int] = None   # 규격 높이(mm) 가장 큰 값 — 읽을 수 없으면 없음(분류 높이 조건, classify.height_category)
 
 
 @dataclass(frozen=True)

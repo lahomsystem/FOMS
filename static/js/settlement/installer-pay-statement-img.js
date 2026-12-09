@@ -47,7 +47,8 @@
       if (counted(a) && !a.absent && a.worker) rows.push({ name: 'AS 방문', meta: orderNo(a.order_id), won: a.amount });
     });
     var jobs = rows.length;
-    if (n(d.fill)) rows.push({ name: '5자까지 채움', meta: '5자에 모자란 만큼', won: d.fill });
+    var min = P.dayMinText ? P.dayMinText(d) : '5자';   // 그날 하루 최소 자수(서버 min_units, 없으면 5자)
+    if (n(d.fill)) rows.push({ name: min + '까지 채움', meta: min + '에 모자란 만큼', won: d.fill });
     if (n(d.freight)) rows.push({ name: '운임', meta: d.far_km ? '가장 먼 곳 ' + d.far_km + 'km' : '', won: d.freight });
     (d.extras || []).forEach(function (x) { if (n(x.amount)) rows.push({ name: '추가', meta: orderNo(x.order_id), won: x.amount }); });
     if (!rows.length) return null;

@@ -68,12 +68,24 @@
 
   /* ═══════════════ ① 단가표 ═══════════════ */
 
+  // 높이 조건 칸(읽기만) — 설정의 height_rules 로 글을 만든다. 아일랜드는 시안 글 그대로.
+  function heightText(name) {
+    var out = [];
+    ((S.settings && S.settings.height_rules) || []).forEach(function (r) {
+      if (r.from === name) out.push('높이 ' + r.max_height + ' 초과 또는 높이 조건 없음');
+      else if (r.to === name) out.push(r.from + ' 중 높이 ' + r.max_height + ' 이하');
+    });
+    if (!out.length && name === '아일랜드') out.push('부엌가구 중 아일랜드');
+    return out.join(' · ') || '없음';
+  }
+
   function rateRow(name, price, isNew) {
     var tr = el('tr'); tr.setAttribute('data-ip-rate-row', '1');
     if (!isNew) tr.setAttribute('data-ip-cat-name', name);
     var nameCell = isNew ? S.inp('text', name, 'data-ip-cat', '새 분류 이름', '분류 이름') : el('b', '', name);
     var priceIn = S.inp('num', price, 'data-ip-rate', (name || '새 분류') + ' 1자 단가', '원');
-    return add(tr, td('', nameCell), td('num', priceIn), td('', isNew ? S.btn('지우기', 'data-ip-del', 'sm', true) : null));
+    return add(tr, td('', nameCell), td('num', priceIn),
+      td('s-ip-set-height', isNew ? S.btn('지우기', 'data-ip-del', 'sm', true) : heightText(name)));
   }
 
   function rateBox(versions, v, cats) {
@@ -87,7 +99,7 @@
     minIn.type = 'number'; minIn.step = '0.5'; minIn.min = '0.5'; minIn.max = '20'; minIn.inputMode = 'decimal';
     minIn.classList.add('s-ip-set-in--min');
     add(meta, add(el('label', ''), el('b', '', '적용 시작일 '), date), ver, add(el('label', ''), el('b', '', '하루 최소 자수 '), minIn, '자'));
-    var t = S.table(['분류', '#1자 단가(원)', ''], 'data-ip-rates');
+    var t = S.table(['분류', '#1자 단가(원)', '높이 조건'], 'data-ip-rates');
     Object.keys(cats).forEach(function (c) { t.body.appendChild(rateRow(c, (v.rates || {})[c], false)); });
     var hist = el('div', 's-ip-set-hist'); hist.setAttribute('data-ip-history-box', '1'); hist.hidden = true;
     return add(box, meta, t.table,
@@ -240,7 +252,8 @@
       if (!c || !cat) throw new Error('분류 규칙의 글자와 분류를 모두 넣어 주세요.');
       return { contains: c, category: cat };
     });
-    return { price_versions: versions, category_rules: rules, workers: x.workers, origin: x.origin };
+    // 높이 조건은 화면에서 고치지 않는다 — 읽은 값을 그대로 돌려보낸다(없으면 JSON 에서 빠져 서버 처음 값).
+    return { price_versions: versions, category_rules: rules, height_rules: settings.height_rules, workers: x.workers, origin: x.origin };
   };
 
   P.rules = true;

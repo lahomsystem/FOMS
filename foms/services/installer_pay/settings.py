@@ -7,6 +7,7 @@
                          "rates": {분류: 원}, "extras": [{"key", "label", "unit_price", "unit", "free_amount"}],
                          "freight": {...}, "as_items": [{"key", "label", "amount"}], "by_user_id": int, "at": iso}],
      "category_rules": [{"contains": 글자, "category": 분류}],      # 차례가 곧 먼저 맞는 차례
+     "height_rules": [{"from": 분류, "to": 분류, "max_height": mm}],  # 이름 분류가 from 이고 높이 ≤ max_height 면 to
      "workers": [{"name", "aliases": [...], "tax_type": "WITHHOLD_3_3" | "VAT_10" | "NONE" | None, "user_id": int | None}],
      "origin": {"address": str, "lat": float | None, "lng": float | None}}
 
@@ -24,7 +25,7 @@ from typing import Any, Optional
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.services.datetime_kst import now_kst
-from foms.services.installer_pay.classify import DEFAULT_CATEGORY_RULES, match_key
+from foms.services.installer_pay.classify import DEFAULT_CATEGORY_RULES, DEFAULT_HEIGHT_RULES, HEIGHT_MAX_MM, match_key
 from foms.services.installer_pay.days import DEFAULT_MIN_DAY_UNITS
 from foms.services.installer_pay.freight import normalize_freight_rule
 from models import SystemSetting, User
@@ -70,6 +71,7 @@ def default_settings() -> dict[str, Any]:
     return {
         "price_versions": [],
         "category_rules": [dict(rule) for rule in DEFAULT_CATEGORY_RULES],
+        "height_rules": [dict(rule) for rule in DEFAULT_HEIGHT_RULES],
         "workers": [],
         "origin": {"address": "", "lat": None, "lng": None},
     }
@@ -245,6 +247,30 @@ def _clean_rules(raw: Any) -> list[dict[str, str]]:
     return out
 
 
+def _clean_height_rules(raw: Any) -> list[dict[str, Any]]:
+    """높이 조건 — ``from`` 분류가 높이 ``max_height``(mm, 1~5000 정수) 이하면 ``to`` 분류로 바꾼다."""
+    if not isinstance(raw, list):
+        raise InstallerPaySettingsError("높이 조건 모양이 맞지 않아요.")
+    out, seen = [], set()
+    for item in raw:
+        if not isinstance(item, dict):
+            raise InstallerPaySettingsError("높이 조건 모양이 맞지 않아요.")
+        source = _text(item.get("from"), "높이 조건의 바꿀 분류")
+        target = _text(item.get("to"), "높이 조건의 바뀔 분류")
+        limit = item.get("max_height")
+        if isinstance(limit, str) and limit.strip().isdigit():
+            limit = int(limit.strip())
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= HEIGHT_MAX_MM:
+            raise InstallerPaySettingsError(f"높이 조건의 높이는 1~{HEIGHT_MAX_MM}mm 사이 정수로 적어 주세요.")
+        if source == target:
+            raise InstallerPaySettingsError(f"높이 조건의 '{source}' 가 같은 분류로 바뀝니다.")
+        if source in seen:   # 앞 조건만 쓰이므로 뒤의 같은 분류는 실수로 보고 거절
+            raise InstallerPaySettingsError(f"높이 조건에 '{source}' 가 두 번 있습니다.")
+        seen.add(source)
+        out.append({"from": source, "to": target, "max_height": limit})
+    return out
+
+
 def _clean_workers(db, raw: Any) -> list[dict[str, Any]]:
     if not isinstance(raw, list):
         raise InstallerPaySettingsError("기사님 목록 모양이 맞지 않아요.")
@@ -359,6 +385,8 @@ def normalize_settings(db, payload: Any, *, previous: Optional[dict[str, Any]] =
         "price_versions": versions,
         "category_rules": _clean_rules(payload.get("category_rules") if "category_rules" in payload
                                        else default_settings()["category_rules"]),
+        "height_rules": _clean_height_rules(payload.get("height_rules") if "height_rules" in payload
+                                            else default_settings()["height_rules"]),
         "workers": _clean_workers(db, payload.get("workers") if payload.get("workers") is not None else []),
         "origin": _clean_origin(payload.get("origin")),
     }
