@@ -348,6 +348,72 @@ def test_push_target_reading_keeps_ordinary_pushes_quiet(own) -> None:
     assert GUARD.find_push_segments("git push origin HEAD:deploy>/dev/null")[0]["targets"] == ["deploy"]
 
 
+# ---------------------------------------------------------------------------
+# 따옴표 조각을 섞어 쓴 낱말(2026-12-09) — 셸은 한 낱말로 합쳐 읽는다, 안전장치도 같아야 한다
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    ("command", "expected"),
+    [
+        ('git push origin "prod"uction', "ask"),
+        ("git push origin 'prod'uction", "ask"),
+        ('git push origin HEAD:"prod"uction', "ask"),
+        ('git push origin HEAD:prod"uc"tion', "ask"),
+        ('git push origin ""production', "ask"),
+        ("git p''ush --force origin production", "deny"),
+        ('g"it" push -f origin production', "deny"),
+        ("git \"push\" -f origin production", "deny"),
+        ('git push -"f" origin production', "deny"),
+        ("git push --for''ce origin production", "deny"),
+        ('git push origin +"production"', "deny"),
+        ("git work\"\"tree add ../x", "deny"),
+        ("git wor''ktree add ../x", "deny"),
+        ('"git" work"tree" add ../x', "deny"),
+        ("bash -c \"git p''ush origin production\"", "ask"),
+        ("time g'it' push origin HEAD:\"prod\"uction", "ask"),
+    ],
+)
+def test_quote_pieces_glued_into_one_word_are_read_like_the_shell(command: str, expected: str, foreign) -> None:
+    decision, label = _verdict(command, foreign)
+    assert decision == expected, (command, decision, label)
+
+
+def test_tokenize_joins_quote_pieces_and_keeps_plain_words() -> None:
+    tok = GUARD._tokenize
+    assert tok('git push origin "prod"uction') == ["git", "push", "origin", "production"]
+    assert tok("p''ush a") == ["push", "a"]
+    assert tok("echo \"a b\" 'c d'") == ["echo", '"a b"', "'c d'"]  # 통째 따옴표 하나는 원문 그대로
+    assert tok('-m"x y"') == ["'-mx y'"]  # 공백이 든 합친 값은 한 낱말로 다시 감싼다
+    assert tok(r"C:\dir\f.txt 'a'b") == [r"C:\dir\f.txt", "ab"]
+    assert tok("echo 'oops") == ["echo", "'oops"]  # 안 닫히면 공백 분해
+    assert [GUARD._strip_quotes(t) for t in tok("x \"'a'\"'b'")] == ["x", "'a'b"]
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "echo \"it's git push origin production\"",
+        'grep -n "git push" x',
+        "git commit -F m.txt",
+        'gh pr create --title "t" --body "git push origin production 와 git worktree add"',
+        'echo "git p""ush origin production"',
+        "echo 'g'\"it\" push origin production",
+        'git commit -m "fix: g\\"it\\" push -f origin production"',
+        "git status --short",
+        'git log --format="%h %s" -3',
+        'git push --dry-run origin "de"ploy',
+    ],
+)
+def test_quote_piece_merging_keeps_text_only_commands_allowed(command: str, foreign) -> None:
+    assert _verdict(command, foreign)[0] == "allow", command
+
+
+def test_find_push_segments_reads_glued_quote_pieces() -> None:
+    found = GUARD.find_push_segments("g\"it\" pu'sh' origin HEAD:\"prod\"uction")
+    assert [f["targets"] for f in found] == [["production"]], found
+    assert GUARD.find_push_segments('echo "g"it push origin production') == []
+
+
 def test_size_ratchets_for_guard_and_shape_modules() -> None:
     """guard_policy.py 는 늘지 않고, 새 모듈은 500줄 · 함수 100줄 안이다."""
     guard = (HARNESS / "guard_policy.py").read_text(encoding="utf-8").splitlines()
