@@ -130,7 +130,7 @@ def reason_for_issue_kind(value: Any) -> str:
 
 
 def _item(check: Mapping[str, Any], kind: Optional[IssueKind]) -> dict[str, Any]:
-    out = {key: check.get(key) for key in ("day", "worker", "order_id", "item_ref", "item_name", "entry_id",
+    out = {key: check.get(key) for key in ("day", "worker", "order_id", "item_ref", "item_name", "item_units", "entry_id",
                                            "target", "source")}
     out["dismissable"] = bool(kind and kind.dismissable and check.get("source") == SOURCE_ITEM)
     return out

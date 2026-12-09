@@ -14,9 +14,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Iterable
+from typing import Any, Iterable, Mapping
 
-__all__ = ["ItemNames", "NamePart", "SplitResult", "names_for_item", "norm_name", "split_name"]
+__all__ = ["ItemNames", "NamePart", "SplitResult", "aliases_from_settings", "names_for_item", "norm_name", "split_name"]
 
 #: 이름 사이에서 건너뛰는 글자 — 쉼표 · 띄어쓰기 · 괄호만(설계서 글자 그대로). 다른 글자는 남는 글자로 본다.
 _SKIP = frozenset(" \t\r\n,()，（）")
@@ -25,6 +25,23 @@ _SKIP = frozenset(" \t\r\n,()，（）")
 def norm_name(name: Any) -> str:
     """이름 견줄 열쇠 — 앞뒤 공백 빼고 소문자(출고 화면 시공자 견주기 ``item_workers.norm_name`` 과 같은 규칙)."""
     return str(name or "").strip().lower()
+
+
+def aliases_from_settings(pay: Any) -> dict[str, str]:
+    """시공비 설정 기사님 줄의 옛 이름 → 지금 이름 ``{옛 이름: 지금 이름}``.
+
+    달 계산(명단 ``Roster.aliases``)과 줄 입력 저장(저장 전에 지금 이름으로 바꾸기)이 같이 쓴다 — 둘이 다르게 묶으면
+    옛 이름으로 저장한 입력이 다른 사람으로 서거나 같은 자리에 두 번 저장된다.
+    """
+    aliases: dict[str, str] = {}
+    workers = pay.get("workers") if isinstance(pay, Mapping) else None
+    for w in workers if isinstance(workers, list) else []:
+        if not isinstance(w, Mapping) or not str(w.get("name") or "").strip():
+            continue
+        for alias in w.get("aliases") or []:
+            if str(alias or "").strip():
+                aliases[str(alias).strip()] = str(w["name"]).strip()
+    return aliases
 
 
 def _lower_same_len(text: str) -> str:
