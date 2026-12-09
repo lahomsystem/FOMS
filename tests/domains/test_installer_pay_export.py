@@ -119,7 +119,7 @@ def test_person_sheet_numbers_are_number_cells_and_match_data():
     sheets = _read(build_export(_view()))
     rows = sheets["김기사"]
     assert _find(rows, "이름")[1] == "김기사" and _find(rows, "달")[1] == MONTH
-    assert _find(rows, "지급 방식")[1] == "3.3% 떼고 드림"
+    assert _find(rows, "지급 방식")[1] == "3.3% 공제 드림"
     assert _find(rows, "시공비 합")[6] == 30_000.0 and _find(rows, "운임 합")[6] == 4_000.0
     assert _find(rows, "추가 합")[6] == 2_000.0 and _find(rows, "합계")[6] == 36_000.0
     assert _find(rows, "소득세")[6] == 1_080.0 and _find(rows, "지방세")[6] == 100.0

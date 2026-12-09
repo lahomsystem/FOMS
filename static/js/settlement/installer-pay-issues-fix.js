@@ -182,6 +182,10 @@
     if (P.ipPickWorker) P.ipPickWorker(ctx, kind, it, side, done);
     add(side, row(dismissButton(ctx, kind, it, done)));
   };
+  /* 사장님 답(12-10): AS 접수가 시공자 칸을 비운 품목(시공자 바뀜 · 이름 없음)도 고른 사람 몫으로 — 서버는 칸이 빌 때만 정해 둔 시공자를 쓴다 */
+  FIX.WORKERS_CHANGED = function (ctx, kind, it, side, done) {
+    if (!it.worker && P.ipPickWorker) P.ipPickWorker(ctx, kind, it, side, done);
+  };
   FIX.UNKNOWN_NAME = function (ctx, kind, it, side, done) {
     var sel = pick('설정에 있는 이름 고르기', '누구로 바꿀까요', (settings(ctx).workers || []).map(function (w) { return { value: w.name, text: w.name }; }));
     add(side, row(sel, btn('이름 바꾸기', true, function () {
