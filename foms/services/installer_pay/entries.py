@@ -1,0 +1,412 @@
+"""설치 시공비 — 줄 입력 저장(설계서 §5.2.3 · §5.3.2): 추가 금액 · 직접 고침 · 시공비 없음 확정 · AS 방문 확정, 거리 직접 넣기.
+
+행은 고쳐 쓰지 않는다. 바꾸려면 앞 행을 무효로 돌리고(``voided_at``) 새 행을 넣는다 — ``replaces=<id>`` 를 같이 받으면 둘을 한
+트랜잭션에서 한다. 이 파일은 **커밋하지 않는다**(부르는 쪽이 커밋 · 실패하면 롤백). 넣기와 무효로 돌리기는 둘 다 설정 줄을
+``FOR UPDATE`` 로 먼저 잡고(마감이 잡는 것과 같은 줄, 줄 순서) 그 안에서 그 달이 마감됐는지를 다시 본다.
+
+모양 규칙(어기면 :class:`EntryError`, ``status`` 는 HTTP 코드):
+
+- 금액은 0 이상의 정수 원만 받는다(빼는 금액은 없다).
+- 직접 고침과 시공비 없음 확정은 까닭이 꼭 있어야 한다. 무효로 돌리기도 까닭이 꼭 있다(까닭은 감사 기록에 남는다).
+- 운임 · 5자 채움 고침(``FREIGHT`` · ``FILL``)은 하루 값이라 주문 · 품목이 없고 금액(``AMOUNT``)만 받는다.
+- 살아 있는 같은 자리 고침 · 확정이 이미 있으면 409(부분 유일 색인이 마지막으로 막는다).
+- 마감된 달이면 409. 마감 표시는 ``installer_pay_statements.status`` 가 ``CLOSED``/``PAID`` 인 것(:func:`is_month_closed` 한 곳).
+"""
+from __future__ import annotations
+
+import re
+from datetime import date
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from typing import Any, Optional
+
+from sqlalchemy.exc import IntegrityError
+
+from foms.services.datetime_kst import now_utc_naive
+from foms.services.installer_pay.distance import origin_from_settings
+from foms.services.installer_pay.line_types import REASON_NO_WORKER, REASON_ZERO_UNITS
+from foms.services.installer_pay.names import norm_name
+from foms.services.installer_pay.settings import MONEY_MAX, load_settings_locked
+from models import InstallerPayDistance, InstallerPayEntry, InstallerPayStatement, Order
+
+__all__ = [
+    "EntryError",
+    "KINDS",
+    "create_entry",
+    "entry_dict",
+    "is_month_closed",
+    "set_manual_distance",
+    "void_entry",
+]
+
+KINDS = ("EXTRA", "OVERRIDE", "DISMISS", "AS_VISIT")
+OVERRIDE_TARGETS = ("ITEM", "FILL", "FREIGHT")
+OVERRIDE_MODES = ("AMOUNT", "RATE_UNITS")
+DISMISS_REASONS = (REASON_NO_WORKER, REASON_ZERO_UNITS)
+CLOSED_STATUSES = ("CLOSED", "PAID")
+REASON_MAX = 500
+NAME_MAX = 80
+REF_MAX = 64
+UNITS_MAX = Decimal("9999")
+KM_MAX = Decimal("10000")
+_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+_CLOSED_MSG = "이미 마감한 달이라 바꿀 수 없어요. 먼저 마감을 풀어 주세요."
+_DUP_MSG = "같은 자리에 살아 있는 입력이 이미 있어요. 화면을 새로 고친 뒤 다시 해 주세요."
+
+
+class EntryError(ValueError):
+    """화면에 그대로 보일 수 있는 거부 이유. ``status`` 는 HTTP 코드(409 = 겹침 · 마감 · 이미 무효)."""
+
+    def __init__(self, message: str, status: int = 400):
+        super().__init__(message)
+        self.status = status
+
+
+# --------------------------------------------------------------------------
+# 값 검사
+# --------------------------------------------------------------------------
+def _text(value: Any, label: str, *, max_len: int, required: bool = False) -> Optional[str]:
+    text = str(value if value is not None else "").strip()
+    if not text:
+        if required:
+            raise EntryError(f"{label}을 적어 주세요.")
+        return None
+    if len(text) > max_len:
+        raise EntryError(f"{label}은 {max_len}자까지 적을 수 있어요.")
+    return text
+
+
+def _money(value: Any, label: str) -> int:
+    """0 이상의 정수(원). 글자 · 음수 · 소수 · 너무 큰 값은 거절한다."""
+    if isinstance(value, bool) or value is None or value == "":
+        raise EntryError(f"{label}을 숫자로 적어 주세요.")
+    try:
+        number = Decimal(str(value).strip().replace(",", ""))
+    except InvalidOperation:
+        raise EntryError(f"{label}을 숫자로 적어 주세요.") from None
+    if not number.is_finite() or number != number.to_integral_value():
+        raise EntryError(f"{label}은 원 단위 정수로 적어 주세요.")
+    if number < 0:
+        raise EntryError(f"{label}은 0원 이상으로 적어 주세요.")
+    if number > MONEY_MAX:
+        raise EntryError(f"{label}이 너무 커요.")
+    return int(number)
+
+
+def _units(value: Any, label: str) -> Decimal:
+    """0 이상 소수 둘째 자리까지의 수(자수 · 수량)."""
+    if isinstance(value, bool) or value is None or value == "":
+        raise EntryError(f"{label}을 숫자로 적어 주세요.")
+    try:
+        number = Decimal(str(value).strip())
+    except InvalidOperation:
+        raise EntryError(f"{label}을 숫자로 적어 주세요.") from None
+    if not number.is_finite() or number < 0:
+        raise EntryError(f"{label}은 0 이상으로 적어 주세요.")
+    if number > UNITS_MAX:
+        raise EntryError(f"{label}이 너무 커요.")
+    return number.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def _work_date(value: Any) -> date:
+    text = str(value or "").strip()
+    try:
+        if not _DATE_RE.match(text):
+            raise ValueError(text)
+        return date.fromisoformat(text)
+    except ValueError:
+        raise EntryError("날짜는 2026-12-05 처럼 연-월-일로 적어 주세요.") from None
+
+
+def _order_id(value: Any, *, required: bool) -> Optional[int]:
+    if value in (None, ""):
+        if required:
+            raise EntryError("주문을 골라 주세요.")
+        return None
+    if isinstance(value, bool) or not str(value).strip().isdigit():
+        raise EntryError("주문 번호를 다시 확인해 주세요.")
+    return int(str(value).strip())
+
+
+# --------------------------------------------------------------------------
+# 종류별 값 만들기 — 칸 이름 → 값 사전(행은 아직 만들지 않는다)
+# --------------------------------------------------------------------------
+def _person(payload: dict, *, required: bool = True) -> dict[str, Any]:
+    name = _text(payload.get("worker_name"), "기사님 이름", max_len=NAME_MAX, required=required)
+    return {"worker_name": name, "worker_key": norm_name(name) if name else None}
+
+
+def _item_part(payload: dict, *, required_ref: bool) -> dict[str, Any]:
+    ref = _text(payload.get("item_ref"), "품목", max_len=REF_MAX, required=required_ref)
+    return {"order_id": _order_id(payload.get("order_id"), required=required_ref), "item_ref": ref}
+
+
+def _auto_amount(payload: dict) -> Optional[int]:
+    raw = payload.get("auto_amount")
+    return None if raw in (None, "") else _money(raw, "자동 금액")
+
+
+def _extra_values(payload: dict) -> dict[str, Any]:
+    out = {**_person(payload), **_item_part(payload, required_ref=False)}
+    if out["item_ref"] and out["order_id"] is None:
+        raise EntryError("품목을 적으려면 주문도 골라 주세요.")
+    qty = None if payload.get("qty") in (None, "") else _units(payload.get("qty"), "수량")
+    price = None if payload.get("unit_price") in (None, "") else _money(payload.get("unit_price"), "단가")
+    if payload.get("amount") not in (None, ""):
+        amount = _money(payload.get("amount"), "금액")
+    elif qty is not None and price is not None:
+        amount = int((qty * price).to_integral_value(rounding=ROUND_HALF_UP))
+    else:
+        raise EntryError("금액을 적어 주세요.")
+    out.update(extra_key=_text(payload.get("extra_key"), "추가 항목", max_len=REF_MAX), qty=qty, unit_price=price,
+               amount=amount)
+    return out
+
+
+def _item_snapshot(payload: dict) -> dict[str, Any]:
+    """넣을 때의 품목 이름 · 자수. 뒤에 품목이 바뀌면 계산이 이것과 견주어 고침 · 확정을 풀어 확인 필요로 올린다."""
+    snap = payload.get("snapshot") if isinstance(payload.get("snapshot"), dict) else {}
+    name = _text(snap.get("item_name"), "품목 이름", max_len=NAME_MAX)
+    units = None if snap.get("item_units") in (None, "") else str(_units(snap.get("item_units"), "품목 자수"))
+    return {"item_name": name or "", "item_units": units}
+
+
+def _override_values(payload: dict, reason: Optional[str]) -> dict[str, Any]:
+    if not reason:
+        raise EntryError("직접 고친 까닭을 적어 주세요.")
+    target = str(payload.get("override_target") or "").strip().upper()
+    if target not in OVERRIDE_TARGETS:
+        raise EntryError("고칠 것을 다시 골라 주세요.")
+    mode = str(payload.get("override_mode") or "AMOUNT").strip().upper()
+    if mode not in OVERRIDE_MODES:
+        raise EntryError("고치는 방식을 다시 골라 주세요.")
+    out: dict[str, Any] = {**_person(payload), "override_target": target, "override_mode": mode,
+                           "auto_amount": _auto_amount(payload)}
+    if target != "ITEM":
+        if mode != "AMOUNT":
+            raise EntryError("운임과 5자 채움은 금액으로만 고칠 수 있어요.")
+        out.update(order_id=None, item_ref=None, amount=_money(payload.get("amount"), "금액"))
+        return out
+    out.update(_item_part(payload, required_ref=True), snapshot=_item_snapshot(payload))
+    if mode == "AMOUNT":
+        out["amount"] = _money(payload.get("amount"), "금액")
+        return out
+    units, rate = _units(payload.get("override_units"), "자수"), _money(payload.get("override_rate"), "단가")
+    out.update(override_units=units, override_rate=rate,
+               amount=int((units * rate).to_integral_value(rounding=ROUND_HALF_UP)))
+    return out
+
+
+def _dismiss_values(payload: dict, reason: Optional[str]) -> dict[str, Any]:
+    if not reason:
+        raise EntryError("시공비 없음으로 확정하는 까닭을 적어 주세요.")
+    issue = str(payload.get("issue_kind") or "").strip()
+    if issue not in DISMISS_REASONS:
+        raise EntryError("확정할 확인 필요 종류를 다시 골라 주세요.")
+    out = {**_person(payload, required=False), **_item_part(payload, required_ref=True), "issue_kind": issue,
+           "snapshot": _item_snapshot(payload), "amount": 0}
+    return out
+
+
+def _as_values(payload: dict) -> dict[str, Any]:
+    out = {**_person(payload), **_item_part(payload, required_ref=False)}
+    if out["order_id"] is None:
+        raise EntryError("AS 주문을 골라 주세요.")
+    out["item_ref"] = None
+    slot = _text(payload.get("slot_worker"), "AS 줄의 기사님", max_len=NAME_MAX) or out["worker_name"]
+    out["snapshot"] = {"slot_worker": slot}
+    item_key = _text(payload.get("as_item_key"), "AS 항목", max_len=REF_MAX)
+    if item_key:  # 항목을 골랐으면 셈은 단가표의 AS 항목 금액을 쓴다 — 칸의 금액은 참고로 남기는 값
+        blank = payload.get("amount") in (None, "")
+        out.update(as_item_key=item_key, amount=0 if blank else _money(payload.get("amount"), "금액"))
+    else:
+        out.update(as_item_key=None, amount=_money(payload.get("amount"), "금액"))
+    return out
+
+
+def parse_entry(payload: Any) -> dict[str, Any]:
+    """화면에서 온 줄 입력 한 건을 검사해 칸 값 사전으로 만든다. 틀리면 :class:`EntryError`."""
+    if not isinstance(payload, dict):
+        raise EntryError("입력 모양이 맞지 않아요.")
+    kind = str(payload.get("kind") or "").strip().upper()
+    if kind not in KINDS:
+        raise EntryError("입력 종류를 다시 골라 주세요.")
+    reason = _text(payload.get("reason"), "까닭", max_len=REASON_MAX)
+    if kind == "EXTRA":
+        values = _extra_values(payload)
+    elif kind == "OVERRIDE":
+        values = _override_values(payload, reason)
+    elif kind == "DISMISS":
+        values = _dismiss_values(payload, reason)
+    else:
+        values = _as_values(payload)
+    values.update(kind=kind, work_date=_work_date(payload.get("work_date")), reason=reason)
+    return values
+
+
+# --------------------------------------------------------------------------
+# 잠금 · 마감 확인
+# --------------------------------------------------------------------------
+def is_month_closed(db, month: str) -> bool:
+    """그 달(``YYYY-MM``)에 마감된 명세가 하나라도 있으면 True — 마감은 달 단위로 한꺼번에 하므로 하나면 닫힌 달이다.
+
+    마감(3-A)이 별도 표지를 두면 이 한 곳만 바꾼다.
+    """
+    row = (db.query(InstallerPayStatement.id)
+           .filter(InstallerPayStatement.month == month, InstallerPayStatement.status.in_(CLOSED_STATUSES))
+           .first())
+    return row is not None
+
+
+def _lock_then_check_month(db, work_date: date) -> None:
+    """설정 줄을 먼저 잠그고, 잠근 뒤에 그 달이 마감됐는지 본다(마감과 같은 잠금 · 같은 차례).
+
+    설정 줄이 아직 없으면 잠글 것이 없다 — 그때는 단가표가 없어 마감도 할 수 없다.
+    """
+    load_settings_locked(db)
+    if is_month_closed(db, work_date.strftime("%Y-%m")):
+        raise EntryError(_CLOSED_MSG, 409)
+
+
+def _check_order_exists(db, order_id: Optional[int]) -> None:
+    if order_id is not None and db.get(Order, order_id) is None:
+        raise EntryError("그 주문을 찾을 수 없어요.", 404)
+
+
+# --------------------------------------------------------------------------
+# 넣기 · 무효로 돌리기
+# --------------------------------------------------------------------------
+def _replaced_row(db, replaces: Any, values: dict[str, Any]) -> InstallerPayEntry:
+    if isinstance(replaces, bool) or not str(replaces).strip().isdigit():
+        raise EntryError("바꾸려는 앞 입력 번호를 다시 확인해 주세요.")
+    entry_id = int(str(replaces).strip())
+    old = db.query(InstallerPayEntry).filter(InstallerPayEntry.id == entry_id).with_for_update().first()
+    if old is None:
+        raise EntryError("바꾸려는 앞 입력을 찾을 수 없어요.", 404)
+    if old.voided_at is not None:
+        raise EntryError("바꾸려는 앞 입력이 이미 무효예요. 화면을 새로 고친 뒤 다시 해 주세요.", 409)
+    if old.kind != values["kind"]:
+        raise EntryError("다른 종류의 입력으로는 바꿀 수 없어요.")
+    if is_month_closed(db, old.work_date.strftime("%Y-%m")):
+        raise EntryError(_CLOSED_MSG, 409)
+    return old
+
+
+def create_entry(db, payload: Any, *, actor_user_id: int) -> tuple[InstallerPayEntry, Optional[InstallerPayEntry]]:
+    """줄 입력 한 건을 넣는다 → ``(새 행, 무효로 돌린 앞 행 또는 None)``. 커밋은 부르는 쪽.
+
+    ``payload["replaces"]`` 가 있으면 그 행을 무효로 돌린 뒤 새 행을 넣는다. 둘은 같은 트랜잭션이라 새 행이 거절되면(겹침 ·
+    마감 등) 부르는 쪽이 롤백해 앞 행이 그대로 산다. 잠금 · 마감 확인은 맨 앞에서 한다.
+    """
+    values = parse_entry(payload)
+    _lock_then_check_month(db, values["work_date"])
+    _check_order_exists(db, values.get("order_id"))
+    now = now_utc_naive()
+    old = None
+    if payload.get("replaces") not in (None, ""):
+        old = _replaced_row(db, payload.get("replaces"), values)
+        old.voided_by_user_id, old.voided_at = int(actor_user_id), now
+        db.flush()  # 앞 행이 먼저 비어야 같은 자리의 새 행이 유일 색인에 걸리지 않는다
+    entry = InstallerPayEntry(created_by_user_id=int(actor_user_id), created_at=now, **values)
+    db.add(entry)
+    try:
+        db.flush()
+    except IntegrityError:
+        raise EntryError(_DUP_MSG, 409) from None
+    return entry, old
+
+
+def void_entry(db, entry_id: int, *, reason: Any, actor_user_id: int) -> InstallerPayEntry:
+    """줄 입력을 무효로 돌린다(까닭 필수). 이미 무효면 409, 마감된 달이면 409. 커밋은 부르는 쪽."""
+    _text(reason, "무효로 돌리는 까닭", max_len=REASON_MAX, required=True)  # 까닭은 감사 기록(부르는 쪽)에 남는다
+    load_settings_locked(db)
+    entry = db.query(InstallerPayEntry).filter(InstallerPayEntry.id == int(entry_id)).with_for_update().first()
+    if entry is None:
+        raise EntryError("그 입력을 찾을 수 없어요.", 404)
+    if is_month_closed(db, entry.work_date.strftime("%Y-%m")):
+        raise EntryError(_CLOSED_MSG, 409)
+    if entry.voided_at is not None:
+        raise EntryError("이미 무효로 돌린 입력이에요.", 409)
+    entry.voided_by_user_id, entry.voided_at = int(actor_user_id), now_utc_naive()
+    db.flush()
+    return entry
+
+
+def entry_dict(entry: InstallerPayEntry) -> dict[str, Any]:
+    """응답 꼴(금액은 정수, 날짜는 ISO 글)."""
+    def _num(value):
+        return None if value is None else str(value)
+
+    return {
+        "id": entry.id, "kind": entry.kind, "override_target": entry.override_target, "override_mode": entry.override_mode,
+        "as_item_key": entry.as_item_key, "issue_kind": entry.issue_kind, "snapshot": entry.snapshot,
+        "work_date": entry.work_date.isoformat(), "worker_key": entry.worker_key, "worker_name": entry.worker_name,
+        "order_id": entry.order_id, "item_ref": entry.item_ref, "extra_key": entry.extra_key, "qty": _num(entry.qty),
+        "unit_price": entry.unit_price, "override_rate": entry.override_rate, "override_units": _num(entry.override_units),
+        "amount": int(entry.amount or 0), "auto_amount": entry.auto_amount, "reason": entry.reason,
+        "created_by_user_id": entry.created_by_user_id, "voided_by_user_id": entry.voided_by_user_id,
+        "voided": entry.voided_at is not None,
+    }
+
+
+# --------------------------------------------------------------------------
+# 거리 직접 넣기
+# --------------------------------------------------------------------------
+def _previous_meters(row: InstallerPayDistance) -> Optional[int]:
+    """바꾸기 전에 셈에 쓰이던 값(미터). 직접 넣은 값이었으면 그 값, 아니면 잰 값."""
+    if row.status == "MANUAL" and row.manual_km is not None:
+        return int((Decimal(str(row.manual_km)) * 1000).to_integral_value(rounding=ROUND_HALF_UP))
+    return row.distance_m if row.distance_m is not None else row.prev_distance_m
+
+
+def _parse_km(value: Any) -> Decimal:
+    if isinstance(value, bool) or value in (None, ""):
+        raise EntryError("거리(km)를 숫자로 넣어 주세요.")
+    try:
+        km = Decimal(str(value).strip())
+    except InvalidOperation:
+        raise EntryError("거리(km)를 숫자로 넣어 주세요.") from None
+    if not km.is_finite() or not 0 <= km <= KM_MAX:
+        raise EntryError(f"거리는 0 ~ {int(KM_MAX):,}km 사이로 넣어 주세요.")
+    return km.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+
+
+def set_manual_distance(db, payload: Any, *, actor_user_id: int) -> dict[str, Any]:
+    """주문의 현장 주소 거리를 담당자가 직접 넣는다(까닭 필수 · 앞 값은 ``prev_distance_m`` 에 남김). 커밋은 부르는 쪽.
+
+    열쇠는 (본사 좌표 지문, 주문의 주소 지문)이다 — 같은 주소의 다른 주문도 이 값을 같이 쓴다. 밤 재기는 ``MANUAL`` 줄을
+    덮지 않는다.
+    """
+    if not isinstance(payload, dict):
+        raise EntryError("입력 모양이 맞지 않아요.")
+    reason = _text(payload.get("reason"), "직접 넣는 까닭", max_len=REASON_MAX, required=True)
+    km = _parse_km(payload.get("km"))
+    order = db.get(Order, _order_id(payload.get("order_id"), required=True))
+    if order is None:
+        raise EntryError("그 주문을 찾을 수 없어요.", 404)
+    if not getattr(order, "address_hash", None):
+        raise EntryError("이 주문은 주소 지문이 없어 거리를 넣을 수 없어요. 주소를 먼저 확인해 주세요.")
+    _version, settings = load_settings_locked(db)
+    origin = origin_from_settings(settings)
+    if origin is None:
+        raise EntryError("본사 주소의 좌표를 설정에 먼저 넣어 주세요.")
+    row = (db.query(InstallerPayDistance)
+           .filter(InstallerPayDistance.origin_key == origin[0], InstallerPayDistance.address_hash == order.address_hash)
+           .with_for_update().first())
+    previous = None
+    if row is None:
+        row = InstallerPayDistance(origin_key=origin[0], address_hash=order.address_hash)
+        db.add(row)
+    else:
+        previous = _previous_meters(row)
+    row.status, row.manual_km, row.manual_reason = "MANUAL", km, reason
+    row.manual_by_user_id = int(actor_user_id)
+    if previous is not None:
+        row.prev_distance_m = previous
+    row.last_error = None
+    try:
+        db.flush()
+    except IntegrityError:  # 같은 주소를 동시에 처음 넣은 두 사람 — 나중 것은 낡은 화면이다
+        raise EntryError(_DUP_MSG, 409) from None
+    return {"order_id": int(order.id), "km": str(km), "previous_km": None if previous is None else str(
+        (Decimal(previous) / 1000).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))}

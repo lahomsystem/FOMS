@@ -1,4 +1,5 @@
-"""설치 시공비 — 달 화면 읽기(``GET /api/installer-pay/month?month=YYYY-MM[&worker=&day=]``, 설계서 §5.3.2).
+"""설치 시공비 — 달 화면 읽기(``GET /api/installer-pay/month?month=YYYY-MM[&worker=&day=]``, 설계서 §5.3.2)와
+확인 필요 모아 보기(``GET /api/installer-pay/issues?month=YYYY-MM``, §5.7.3).
 
 카카오를 부르지 않고 행을 쓰지 않는다(거리는 기억 표에서 읽기만). 마감된 달이면 사본을 그대로 준다.
 """
@@ -13,7 +14,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from db import get_db
 from foms.api.installer_pay import accounting_user, fail, installer_pay_api_bp, ok
 from foms.services.datetime_kst import get_today_kst
-from foms.services.installer_pay.month_view import month_view
+from foms.services.installer_pay.month_view import month_issues, month_view
 
 logger = logging.getLogger(__name__)
 
@@ -41,6 +42,26 @@ def api_month():
     except SQLAlchemyError:
         db.rollback()
         logger.exception("[INSTALLER_PAY] 달 자료 읽기 실패 month=%s", month)
+        return fail(500, "자료를 읽지 못했어요. 잠시 뒤 다시 해 주세요.")
+    db.rollback()
+    return ok(data)
+
+
+@installer_pay_api_bp.route("/issues", methods=["GET"], endpoint="issues")
+def api_issues():
+    """그 달 확인 필요를 종류마다 — 몇 건인지 · 합계에서 무엇이 빠지는지 · 어떻게 푸는지 · 한 건 한 건."""
+    _actor, denied = accounting_user()
+    if denied:
+        return denied
+    month = (request.args.get("month") or "").strip() or get_today_kst().strftime("%Y-%m")
+    if not MONTH_RE.match(month):
+        return fail(400, "달은 2026-11 처럼 연도-월로 적어 주세요.")
+    db = get_db()
+    try:
+        data = month_issues(db, month)
+    except SQLAlchemyError:
+        db.rollback()
+        logger.exception("[INSTALLER_PAY] 확인 필요 읽기 실패 month=%s", month)
         return fail(500, "자료를 읽지 못했어요. 잠시 뒤 다시 해 주세요.")
     db.rollback()
     return ok(data)

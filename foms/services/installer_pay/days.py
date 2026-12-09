@@ -3,6 +3,10 @@
 - 하루 자수는 그날 제품 줄 자수(분수)의 합 그대로 견준다. ``0 < 하루 자수 < 5`` 이면 그날 평균 단가로 모자란 자수를 채운다:
   채움 = 사사오입(그날 시공비 × (5 − 하루 자수) ÷ 하루 자수). 제품 줄이 없는 날(앞날 · AS 방문만 한 날)은 채우지 않는다.
   그날 금액을 모르는 줄(확인 필요)이 있으면 채움도 보류한다.
+- '시공비 아님' 줄(철거비 같은 비용 줄)은 하루 자수에도, 채움 바탕 금액에도, 채움 보류 판정에도 넣지 않는다
+  (2026-12-09 사장님 "빼고 계산" — :attr:`ProductLine.counts_for_day`). 그 줄 자체는 확인 필요로 따로 뜬다.
+- 운임 · 채움 직접 고침은 고친 금액을 그대로 쓰고, 옆에 보일 원래 금액(``*_auto``)만 지금 km · 자수로 다시 셈한다.
+  고침이 붙을 자리가 없어지면(채움 — 그날 셀 제품 줄이 없음, 운임 — 그날 간 현장이 없음) 쓰지 않고 '짝을 잃은 고침'으로 올린다.
 - 운임은 기사님 · 하루에 한 번, 그날 간 현장 가운데 가장 먼 곳 기준. 거리를 모르는 현장이 하나라도 있으면 보류한다.
 - 세금: 3.3% 는 소득세 3% 와 지방소득세(소득세의 10%)를 따로 셈해 각각 10원 아래를 버린다. 세금계산서는 드리는 돈 전부에
   부가세 10%(원 아래 버림). 셈은 영업 수수료 ``sales_commission.calc.tax_breakdown`` 과 같다 — 그 모듈은 ``models`` 를 끌어오므로
@@ -115,6 +119,7 @@ class DayOverride:
     worker: str
     kind: str          # KIND_FREIGHT | KIND_FILL
     amount: int
+    entry_id: Optional[int] = None
 
 
 @dataclass(frozen=True)
@@ -131,6 +136,7 @@ class Extra:
     amount: Optional[int] = None
     extra_key: Optional[str] = None
     qty: int = 1
+    entry_id: Optional[int] = None
 
 
 @dataclass
@@ -140,20 +146,23 @@ class DayResult:
     worker: str
     worker_key: str
     day: str
-    units: Fraction = Fraction(0)              # 하루 자수(반올림 전)
+    units: Fraction = Fraction(0)              # 하루 자수(반올림 전) — '시공비 아님' 줄은 빼고
     product_amount: int = 0                    # 합계에 드는 제품 줄 금액의 합
     has_product: bool = False
     fill_auto: Optional[int] = None            # 자동 채움(원래 금액). 채울 날이 아니면 None
     fill: Optional[int] = None                 # 쓰는 채움. 보류면 None
     fill_overridden: bool = False
     fill_held: Optional[str] = None
+    fill_entry_id: Optional[int] = None
     sites: tuple[int, ...] = ()
     far_km: Optional[int] = None
     freight_auto: Optional[int] = None
     freight: Optional[int] = None              # 쓰는 운임. 보류면 None
     freight_overridden: bool = False
     freight_held: Optional[str] = None
+    freight_entry_id: Optional[int] = None
     extras_total: int = 0
+    extras: list = field(default_factory=list)   # [(Extra, 금액)] — 화면이 줄마다 보이고 [지우기]에 entry_id 를 쓴다
 
     @property
     def units_display(self) -> Decimal:
@@ -213,17 +222,19 @@ def _day_overrides_map(day_overrides: Iterable[DayOverride]) -> dict[tuple[str, 
 def _apply_fill(res: DayResult, k: tuple[str, str], plines: list, min_units: int,
                 overrides: dict[tuple[str, str, str], DayOverride], used: set[tuple[str, str, str]],
                 checks: list[Check]) -> None:
-    """하루 하나의 5자 채움(자동 · 보류 · 직접 고침)을 ``res`` 에 채운다."""
+    """하루 하나의 5자 채움(자동 · 보류 · 직접 고침)을 ``res`` 에 채운다. ``plines`` 는 하루 자수에 드는 줄만."""
     if plines and 0 < res.units < min_units:
         if all(line.countable for line in plines):
-            res.fill_auto = round_won(Fraction(res.product_amount) * (min_units - res.units) / res.units)
+            base = sum(int(line.amount) for line in plines)
+            res.fill_auto = round_won(Fraction(base) * (min_units - res.units) / res.units)
             res.fill = res.fill_auto
         else:
             res.fill_held = REASON_FILL_HELD
     ov = overrides.get((k[0], k[1], KIND_FILL))
-    if ov is not None:
+    if ov is not None and plines:   # 셀 제품 줄이 없는 날의 채움 고침은 붙을 자리가 없다 → 짝을 잃은 고침
         used.add((k[0], k[1], KIND_FILL))
         res.fill, res.fill_overridden, res.fill_held = int(ov.amount), True, None
+        res.fill_entry_id = ov.entry_id
     if res.fill_held:
         checks.append(Check(res.fill_held, res.day, worker=res.worker))
 
@@ -253,9 +264,10 @@ def _apply_freight(res: DayResult, k: tuple[str, str], lines: LinesResult, pline
             else:
                 res.freight = res.freight_auto
     ov = overrides.get((k[0], k[1], KIND_FREIGHT))
-    if ov is not None:
+    if ov is not None and res.sites:   # 간 현장이 없는 날의 운임 고침은 붙을 자리가 없다 → 짝을 잃은 고침
         used.add((k[0], k[1], KIND_FREIGHT))
         res.freight, res.freight_overridden, res.freight_held = int(ov.amount), True, None
+        res.freight_entry_id = ov.entry_id
     if res.freight_held:
         checks.append(Check(res.freight_held, res.day, worker=res.worker))
 
@@ -297,13 +309,13 @@ def compute_days(lines: LinesResult, *, config: Optional[Mapping[str, Any]] = No
         group(*k)
     for k in lines.visits:
         group(*k)
-    extras_by_group: dict[tuple[str, str], int] = {}
+    extras_by_group: dict[tuple[str, str], list] = {}
     for extra in extras or ():
         if str(extra.day)[:7] != month:
             continue
         k = (norm_name(extra.worker), extra.day)
         lines.names.setdefault(k[0], str(extra.worker).strip())
-        extras_by_group[k] = extras_by_group.get(k, 0) + _extra_amount(extra, config)
+        extras_by_group.setdefault(k, []).append((extra, _extra_amount(extra, config)))
         group(*k)
 
     overrides = _day_overrides_map(day_overrides)
@@ -313,15 +325,18 @@ def compute_days(lines: LinesResult, *, config: Optional[Mapping[str, Any]] = No
     for k in sorted(groups, key=lambda x: (x[1], x[0])):
         res = groups[k]
         plines = by_group_lines.get(k, [])
-        res.has_product = bool(plines)
-        res.units = sum((line.units for line in plines), Fraction(0))
+        day_lines = [line for line in plines if line.counts_for_day]
+        res.has_product = bool(day_lines)
+        res.units = sum((line.units for line in day_lines), Fraction(0))
         res.product_amount = sum(line.amount for line in plines if line.countable)
-        _apply_fill(res, k, plines, min_units, overrides, used, checks)
+        _apply_fill(res, k, day_lines, min_units, overrides, used, checks)
         _apply_freight(res, k, lines, plines, distances_m, manual_km, config, overrides, used, checks)
-        res.extras_total = extras_by_group.get(k, 0)
+        res.extras = extras_by_group.get(k, [])
+        res.extras_total = sum(amount for _extra, amount in res.extras)
     for key, ov in overrides.items():
         if key not in used and str(ov.day)[:7] == month:
-            checks.append(Check(REASON_ORPHAN_OVERRIDE, ov.day, worker=ov.worker))
+            checks.append(Check(REASON_ORPHAN_OVERRIDE, ov.day, worker=ov.worker, entry_id=ov.entry_id,
+                                target=ov.kind.upper()))
     return [groups[k] for k in sorted(groups, key=lambda x: (x[1], x[0]))], checks
 
 

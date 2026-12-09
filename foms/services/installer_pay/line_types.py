@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from typing import Any, Mapping, Optional
 
+from foms.services.installer_pay.classify import CATEGORY_NOT_INSTALL
 from foms.services.installer_pay.names import norm_name
 
 # ── 확인 필요 까닭(화면 글) ───────────────────────────────
@@ -109,7 +110,11 @@ class OrderIn:
 
 @dataclass(frozen=True)
 class LineOverride:
-    """품목 줄 직접 고침(§5.1.7). ``amount`` 가 있으면 '금액 직접', 없으면 ``units`` · ``unit_price`` 로 다시 셈한다."""
+    """품목 줄 직접 고침(§5.1.7). ``amount`` 가 있으면 '금액 직접', 없으면 ``units`` · ``unit_price`` 로 다시 셈한다.
+
+    ``item_name`` · ``item_units`` 는 고칠 때 적어 둔 품목 이름 · 자수(§5.6.6 끝 줄). 적어 두었는데 지금 품목과 다르면 고침을
+    덮지 않고 그 줄을 '짝을 잃은 고침'으로 올린다(엉뚱한 품목에 붙지 않게). 안 적었으면(None) 견주지 않는다.
+    """
 
     day: str
     worker: str
@@ -118,6 +123,13 @@ class LineOverride:
     amount: Optional[int] = None
     units: Any = None
     unit_price: Optional[int] = None
+    entry_id: Optional[int] = None
+    item_name: Optional[str] = None
+    item_units: Any = None
+
+    @property
+    def mode(self) -> str:
+        return "AMOUNT" if self.amount is not None else "RATE_UNITS"
 
 
 @dataclass(frozen=True)
@@ -130,6 +142,7 @@ class Dismissal:
     reason: str
     item_name: str
     item_units: Any
+    entry_id: Optional[int] = None
 
 
 @dataclass(frozen=True)
@@ -142,6 +155,7 @@ class AsConfirm:
     worker: str
     amount: Optional[int] = None
     as_item_key: Optional[str] = None
+    entry_id: Optional[int] = None
 
 
 # ── 나오는 자료 ───────────────────────────────────────────
@@ -155,6 +169,8 @@ class Check:
     item_ref: Optional[str] = None
     worker: Optional[str] = None
     item_name: Optional[str] = None
+    entry_id: Optional[int] = None   # 짝을 잃은 고침이면 그 줄 입력 행 — 화면이 [지우기]에 쓴다
+    target: Optional[str] = None     # 짝을 잃은 하루 고침이면 'FILL' | 'FREIGHT'
 
 
 @dataclass(frozen=True)
@@ -182,11 +198,22 @@ class ProductLine:
     name_sources: tuple[str, ...] = ()
     overridden: bool = False
     date_fallback: bool = False    # 시공일을 ``order.scheduled_date`` 에서 가져왔다(출고 화면 규칙)
+    override_entry_id: Optional[int] = None   # 이 줄에 걸린 직접 고침 행(짝을 잃었어도 실어 [지우기]에 쓴다)
+    override_mode: Optional[str] = None       # 'AMOUNT' | 'RATE_UNITS' — 덮었을 때만
+    units_overridden: bool = False            # 자수를 고쳤다(하루 자수 합도 고친 자수로)
 
     @property
     def countable(self) -> bool:
         """합계에 드는가 — 확인 필요가 없고 금액을 안다."""
         return not self.checks and self.amount is not None
+
+    @property
+    def counts_for_day(self) -> bool:
+        """하루 5자 판정 · 채움 바탕에 드는가 — '시공비 아님'(철거비 같은 비용 줄)은 뺀다(2026-12-09 사장님 "빼고 계산").
+
+        담당자가 그 줄 자수를 직접 고쳤으면 시공한 자수로 본다(넣은 자수가 곧 판정 값이다).
+        """
+        return self.category != CATEGORY_NOT_INSTALL or self.units_overridden
 
 
 @dataclass(frozen=True)
@@ -200,6 +227,7 @@ class AsLine:
     amount: int = 0
     confirmed: bool = False
     checks: tuple[str, ...] = ()
+    entry_id: Optional[int] = None   # 확정 행(``kind='AS_VISIT'``)
 
     @property
     def countable(self) -> bool:
