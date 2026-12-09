@@ -1,0 +1,134 @@
+{% extends "orders/layout.html" %}
+{#- 기사님 폰 명세서 /erp/my-installer-pay — 설계서 2026-12-09-installer-pay §5.6.4 ④ · 시안 ⑤
+    (docs/design/mockups/settlement-installer-pay.html). 서버가 다 그린다. 글은 foms/web/installer_pay.py 가 만든다:
+    state(closed · open · empty · unlinked) · notice · worker_name · month_label · prev_url · next_url ·
+    recent(label · net · status · paid · url · active) · sheet(tax_label · closed_text · paid · paid_text · summary ·
+    gross · taxes · net_label · net · short_note · day_count · unit_total · days · adjustments).
+    손님 이름 · 주소 · 전화는 싣지 않는다(주문 번호만). 날짜 줄은 <details> 로 펼친다 — 스크립트 없음. -#}
+{% block head %}<title>내 시공비 - 가구 주문 관리 시스템</title>{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ asset_url('css/contexts/installer_pay/my-statement.css') }}">{% endblock %}
+{% block content %}
+<div class="erp-dashboard erp-pro erp-mobile-shell foms-ip-page"
+  data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
+  {% set erp_sub_nav_active = 'my_installer_pay' %}
+  {# 계정이 안 이어진 사람은 서랍에 이 칸이 없어 머리 제목이 첫 칸(출고)으로 떨어진다 — 제목을 직접 박는다. #}
+  {% set mobile_shell_title = '내 시공비' %}
+  {% if erp_mobile_v2_enabled %}
+    {% include 'partials/shared/erp_mobile_shell.html' %}
+  {% endif %}
+  <div class="foms-shell-desktop-only">
+  <header class="erp-pro-header">
+    <h1 class="erp-pro-header__title"><i class="fas fa-receipt"></i><span>내 시공비</span></h1>
+  </header>
+  {% include 'partials/shared/erp_sub_nav.html' %}
+  </div>
+<div class="foms-ip">
+  {% if state == 'unlinked' %}
+    <section class="foms-ip__notice is-unlinked" aria-label="안내">
+      <i class="fas fa-user-plus foms-ip__notice-icon" aria-hidden="true"></i>
+      <p class="foms-ip__notice-text">{{ notice }}</p>
+    </section>
+  {% else %}
+    <header class="foms-ip__head">
+      {% if worker_name %}<p class="foms-ip__who">{{ worker_name }} 기사님{% if sheet %} · {{ sheet.tax_label }}{% endif %}</p>{% endif %}
+      <h2 class="foms-ip__title">{{ month_label }} 설치 시공비 명세서</h2>
+    </header>
+
+    <nav class="foms-ip__month" aria-label="달 바꾸기">
+      <a class="foms-ip__step" href="{{ prev_url }}" aria-label="이전 달"><i class="fas fa-chevron-left" aria-hidden="true"></i></a>
+      <span class="foms-ip__month-label">{{ month_label }}</span>
+      {% if next_url %}<a class="foms-ip__step" href="{{ next_url }}" aria-label="다음 달"><i class="fas fa-chevron-right" aria-hidden="true"></i></a>{% else %}<span class="foms-ip__step is-off" aria-hidden="true"></span>{% endif %}
+    </nav>
+
+    {% if sheet %}
+    <section class="foms-ip__card" aria-label="이 달 합계">
+      <div class="foms-ip__badges">
+        <span class="foms-ip__badge is-closed">{{ sheet.closed_text }}</span>
+        <span class="foms-ip__badge{% if sheet.paid %} is-paid{% else %} is-waiting{% endif %}">{{ sheet.paid_text }}</span>
+      </div>
+      <ul class="foms-ip__sum" aria-label="합계 내역">
+        {% for s in sheet.summary %}
+        <li class="foms-ip__sum-row"><span>{{ s.name }}</span><span class="foms-ip__won">{{ s.won }}</span></li>
+        {% endfor %}
+        <li class="foms-ip__sum-row is-total"><span>합계</span><span class="foms-ip__won">{{ sheet.gross }}</span></li>
+        {% for t in sheet.taxes %}
+        <li class="foms-ip__sum-row is-tax"><span>{{ t.name }}</span><span class="foms-ip__won">{{ t.won }}</span></li>
+        {% endfor %}
+        <li class="foms-ip__sum-row is-net"><span>{{ sheet.net_label }}</span><span class="foms-ip__won">{{ sheet.net }}</span></li>
+      </ul>
+      {% if sheet.short_note %}<p class="foms-ip__short">{{ sheet.short_note }}</p>{% endif %}
+    </section>
+
+    <h3 class="foms-ip__section">날짜별 내역 · {{ sheet.day_count }}일 · {{ sheet.unit_total }}</h3>
+    {% if sheet.days %}
+    <ul class="foms-ip__days">
+      {% for d in sheet.days %}
+      <li class="foms-ip__day">
+        <details>
+          <summary class="foms-ip__day-sum">
+            <span class="foms-ip__day-main">
+              <span class="foms-ip__day-label">{{ d.label }}</span>
+              {% if d.units %}<span class="foms-ip__day-units">{{ d.units }}</span>{% endif %}
+            </span>
+            <span class="foms-ip__day-won">{{ d.won }}</span>
+            <i class="fas fa-chevron-down foms-ip__day-caret" aria-hidden="true"></i>
+          </summary>
+          <ul class="foms-ip__lines">
+            {% for r in d.rows %}
+            <li class="foms-ip__line">
+              <span class="foms-ip__line-main">
+                <span class="foms-ip__line-name">{{ r.name }}</span>
+                {% if r.meta %}<span class="foms-ip__line-meta">{{ r.meta }}</span>{% endif %}
+              </span>
+              <span class="foms-ip__won">{{ r.won }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+        </details>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="foms-ip__empty">이 달에는 날짜별 내역이 없습니다.</p>
+    {% endif %}
+
+    {% if sheet.adjustments %}
+    <h3 class="foms-ip__section">지난달 조정</h3>
+    <ul class="foms-ip__lines is-box">
+      {% for r in sheet.adjustments %}
+      <li class="foms-ip__line">
+        <span class="foms-ip__line-main">
+          <span class="foms-ip__line-name">{{ r.name }}</span>
+          {% if r.meta %}<span class="foms-ip__line-meta">{{ r.meta }}</span>{% endif %}
+        </span>
+        <span class="foms-ip__won">{{ r.won }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% else %}
+    <section class="foms-ip__notice{% if state == 'open' %} is-open{% else %} is-empty{% endif %}" aria-label="안내">
+      <i class="fas {% if state == 'open' %}fa-hourglass-half{% else %}fa-inbox{% endif %} foms-ip__notice-icon" aria-hidden="true"></i>
+      <p class="foms-ip__notice-text">{{ notice }}</p>
+      {% if notice_sub %}<p class="foms-ip__notice-sub">{{ notice_sub }}</p>{% endif %}
+    </section>
+    {% endif %}
+
+    {% if recent %}
+    <section class="foms-ip__recent" aria-labelledby="foms-ip-recent-title">
+      <h3 class="foms-ip__section" id="foms-ip-recent-title">지난 명세서</h3>
+      <ul class="foms-ip__recent-list">
+        {% for c in recent %}
+        <li class="foms-ip__recent-row{% if c.active %} is-active{% endif %}">
+          <a class="foms-ip__recent-month" href="{{ c.url }}"{% if c.active %} aria-current="page"{% endif %}>{{ c.label }}</a>
+          <span class="foms-ip__recent-net">{{ c.net }}</span>
+          <span class="foms-ip__badge{% if c.paid %} is-paid{% else %} is-waiting{% endif %}">{{ c.status }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  {% endif %}
+</div>
+</div>
+{% endblock %}

@@ -320,6 +320,10 @@ def _reset_db_derived_process_caches() -> None:
     clear_sync_cache()
     # 초기화 함수를 앱 파일에 두지 않는다 — context_processors.py 가 500줄 상한(파일 크기 래칫)에 붙어 있다.
     context_processors._ADMIN_SWITCH_USERS_CACHE.update(ts=0.0, users=[])
+    # 서랍 '내 시공비' 링크의 계정 짝 표(60초, 열쇠 사용자 id) — 위 관리자 목록과 같은 까닭으로 비운다.
+    from foms.web.installer_pay import reset_linked_cache_for_tests
+
+    reset_linked_cache_for_tests()
 
 
 @pytest.fixture(scope="session")

@@ -302,6 +302,9 @@ def register_http_bootstrap(
             or path.startswith("/erp/construction")
             or path.startswith("/erp/completion")
             or path.startswith("/erp/history")
+            # 기사님 폰 명세서(설계서 2026-12-09-installer-pay §5.6.4 ④) — 기사님 계정은 시공팀이라 이 문을 지나야 본다.
+            # 화면이 본인(시공비 설정에 붙은 계정) · 마감한 달만 따로 가린다.
+            or path.startswith("/erp/my-installer-pay")
             # 생산 보기 화면(첫 화면 · 작업 시트 · 인쇄 · 카드 그림) — 시공팀도 보기만(설계서 2026-11-21-production-pc-viewer
             # §9-1 · §13 결정 5). 그 화면 문지기(can_view_production_home)가 따로 본다. 옛 보드 주소는 라우트째 지웠다
             # (2026-11-27) — 이 목록 밖 /erp/ 주소라 시공팀은 아래에서 출고로 간다(없는 주소와 같은 답).
