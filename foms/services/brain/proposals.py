@@ -41,6 +41,7 @@ from foms.services.brain.gates import (
     FAIL, end_key_problems, key_problems, link_problems, merge_gates, object_problems, payload_gates, text_gates,
 )
 from foms.services.brain.link_rules import check_link_rules
+from foms.services.brain.retired_guard import require_not_retired
 from foms.services.brain.store import (
     LINK_FIELDS, OBJECT_FIELDS, current_link, current_object, is_current, kst_day, object_version, values_of,
 )
@@ -223,6 +224,8 @@ def propose_update(session: Any, *, key: str, base_version: int, after: Mapping[
     if problems:
         raise BrainShapeError(problems)
     current = _target(session, key, base_version)
+    if rollback_of is None and not _trusted(proposer):  # 은퇴 항목은 되살리는 길(판 되돌리기) · 옮기기만 건드린다
+        require_not_retired(session, current)
     before = values_of(current)
     new = {**before, **{name: after[name] for name in after}}
     changed = [name for name in OBJECT_FIELDS if name in after and before[name] != new[name]]
@@ -302,9 +305,11 @@ def propose_link(session: Any, *, op: str, kind: str, from_key: str, to_key: str
                  base_version: Optional[int] = None, values: Optional[Mapping[str, Any]] = None,
                  evidence: Iterable[str] = (), grade: Optional[str] = None,
                  now: Optional[datetime.datetime] = None, rollback_of: Optional[int] = None,
-                 action: str = "propose_link", allow_rejected: bool = False) -> BrainChange:
+                 action: str = "propose_link", allow_rejected: bool = False,
+                 allow_retired: bool = False) -> BrainChange:
     """링크 더하기 · 빼기 제안. 허용 짝(:data:`.constants.ALLOWED_LINKS`) 밖이면 대상 오류. ``rollback_of`` 는 판 되돌리기
-    표시(되돌린 링크 판 · 없던 링크는 0), ``allow_rejected`` 는 :func:`_insert`."""
+    표시(되돌린 링크 판 · 없던 링크는 0), ``allow_rejected`` 는 :func:`_insert`. 더하기는 양 끝 가운데 은퇴 항목이 있으면
+    :class:`.errors.BrainRetiredError`(:mod:`.retired_guard`) — 빼기 · 판 되돌리기 · 옮기기 · ``allow_retired``(합치기 되돌리기)는 예외."""
     evidence = list(evidence)
     full = {**dict.fromkeys(LINK_FIELDS), **(values or {})}
     if not _trusted(proposer):
@@ -320,6 +325,9 @@ def propose_link(session: Any, *, op: str, kind: str, from_key: str, to_key: str
     adding = op == OP_LINK_ADD
     if source is None or to_type is None or (adding and not link_allowed(source.item_type, kind, to_type)):
         raise BrainTargetError(f"허용하지 않는 링크 짝이다: {kind}")
+    if adding and rollback_of is None and not allow_retired:  # 계획 실행기(import 이름)도 막는다
+        require_not_retired(session, source)
+        require_not_retired(session, current_object(session, to_key) if external_type(to_key) is None else None)
     link = current_link(session, kind, from_key, to_key)
     # 연결 다시 보기 '그대로 두기'(:mod:`.link_life_act`)만 지금 연결의 새 판을 더한다 — 기준 판이 지금 연결 판일 때
     if adding and link is not None and not (action == LINK_KEEP_ACTION and base_version == link.version):

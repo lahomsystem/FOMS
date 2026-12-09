@@ -41,7 +41,7 @@ from foms.services.brain.access import screen_viewer
 from foms.services.brain.action_runner import perform
 from foms.services.brain.errors import (
     BrainConfirmError, BrainConflictError, BrainDocSyncError, BrainError, BrainGroupError, BrainPermissionError,
-    BrainRejectedError, BrainRollbackBlockedError, BrainShapeError,
+    BrainRejectedError, BrainRetiredError, BrainRollbackBlockedError, BrainShapeError,
 )
 from foms.services.brain.inbox import inbox, inbox_counts
 from foms.services.brain.learned import learned_list
@@ -103,6 +103,9 @@ def _error_reply(exc: BrainError) -> tuple[Any, int]:
         data["problems"], status = list(exc.problems), 400
     elif isinstance(exc, BrainGroupError):
         status = 422
+    elif isinstance(exc, BrainRetiredError):
+        data["merged_into"] = exc.merged_into
+        return _reply(status, data, exc.screen_message)
     return _reply(status, data, actions.message(data["code"]))
 
 

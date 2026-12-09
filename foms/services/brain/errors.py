@@ -61,6 +61,27 @@ class BrainRejectedError(BrainTargetError):
         self.reject_code = reject_code
 
 
+class BrainRetiredError(BrainTargetError):
+    """은퇴한(AI 에게 안 닿는) 항목에 글 고침 · 연결 더하기 제안을 올렸다. ``merged_into`` 는 합친 곳 키(모르면 ``None``)."""
+
+    code = "BRAIN_RETIRED"
+
+    def __init__(self, key: str, merged_into: str | None = None, merged_name: str | None = None) -> None:
+        """은퇴한 키와 합친 곳 키 · 이름을 싣는다."""
+        super().__init__(f"은퇴한 항목이다: {key}")
+        self.key = key
+        self.merged_into = merged_into
+        self.merged_name = merged_name
+
+    @property
+    def screen_message(self) -> str:
+        """화면에 그대로 뜨는 사장님용 말."""
+        if self.merged_into:
+            where = f"'{self.merged_name}'" if self.merged_name else self.merged_into
+            return f"이 지식은 {where} 지식에 합쳐져 지금은 쓰지 않습니다. 합친 지식을 고쳐 주세요."
+        return "이 지식은 지금 쓰지 않아서 고칠 수 없습니다."
+
+
 class BrainGroupError(BrainTargetError):
     """보낸 카드들이 서버가 다시 센 묶음 한 개 안에 들지 않는다 — 화면이 낡았거나 묶음을 꾸며 보냈다(묶음 결정 — 422)."""
 

@@ -74,6 +74,7 @@ FAILURES: dict[str, str] = {
     "BRAIN_ROLLBACK_BLOCKED": "이후 반영에서 같은 지식이 다시 수정되어 이 반영 전체를 되돌릴 수 없습니다. 지식마다 하나씩 되돌려 주세요.",
     "BRAIN_GROUP": "묶음이 바뀌었습니다. 화면을 새로고침한 뒤 다시 확인해 주세요.",
     "BRAIN_SHAPE": "입력한 값이 올바르지 않습니다. 입력란을 확인해 주세요.",
+    "BRAIN_RETIRED": "이 지식은 지금 쓰지 않아서 고칠 수 없습니다.",
     "BRAIN_TARGET": "지금 상태에서는 처리할 수 없습니다. 이미 처리되었거나 바뀐 내용이 없습니다. 화면을 새로고침해 주세요.",
     "BRAIN_GATE": "내용 검사를 통과하지 못했습니다. 개인정보, 한자, 출처 없는 숫자가 들어 있는지 확인해 주세요.",
     "BRAIN_LINK_LIMIT": "이 종류의 연결은 더 추가할 수 없습니다(연결 개수 한도 초과). 기존 연결을 먼저 해제해 주세요.",
@@ -108,7 +109,8 @@ _MS = Param("view_ms", "ms", "결정까지 걸린 밀리초", required=False)
 _CONFIRM = Param("confirm", "confirm", "중요한 값 확인", required=False)
 _SEE = "볼 수 있는 항목(보기 범위)"
 _DECIDE = ("결정 권한(층 승인자 · 사장님 몫 — D101)", _SEE, "열린 제안")
-_PROPOSE_FAIL = ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_BASE_CHANGED", "BRAIN_REJECTED_BEFORE", "BRAIN_TARGET")
+_PROPOSE_FAIL = ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_BASE_CHANGED", "BRAIN_REJECTED_BEFORE", "BRAIN_TARGET",
+                 "BRAIN_RETIRED")  # 은퇴 항목은 글 고침 · 연결 더하기를 받지 않는다
 _DECIDE_FAIL = ("BRAIN_FORBIDDEN", "BRAIN_SHAPE", "BRAIN_TARGET", "BRAIN_BASE_CHANGED", "BRAIN_CONFIRM",
                 "BRAIN_LINK_LIMIT", "BRAIN_EXTERNAL_MISSING",  # 링크 더하기 — 연결 개수 상한 · 바깥 정본 실재(D105)
                 "BRAIN_DOC_SYNC")  # 지식 문서 유형 — 상담 지식 문서를 같이 다시 쓴다(7.5)
