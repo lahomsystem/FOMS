@@ -27,6 +27,7 @@ if _HARNESS_DIR not in sys.path:
     sys.path.insert(0, _HARNESS_DIR)
 from shell_shape import (  # noqa: E402  (sys.path 준비 뒤에 불러와야 한다)
     ENV_ASSIGN_RE as _ENV_ASSIGN_RE,
+    REDIRECT_RE as _REDIRECT_RE,
     clean_word as _clean_word,
     command_name as _command_name,
     extract_substitutions as _extract_substitutions,
@@ -710,8 +711,68 @@ def _script_has_railway_mutation(tokens: list[str]) -> bool:
         return False
 
 
-def _classify_railway(tokens: list[str]) -> tuple[str, str]:
-    """Railway CLI — 조회(status·logs·link·variables 조회)는 통과, 변경·운영 접속은 ask."""
+#: 읽기 전용 확인 도구 호출 — 운영 서버에서 이 스크립트 한 가지만 묻지 않고 통과시킨다.
+#: 확인 도구 뒤에 붙어도 되는 넘겨쓰기(표준 오류 합치기 · 버리기) — 그 밖은 파일에 쓰는 일이라 묻는다.
+_PROBE_SAFE_REDIRECTS: frozenset[str] = frozenset({"2>&1", ">&2", "2>/dev/null"})
+_PROBE_PYTHONS: frozenset[str] = frozenset({"python", "python3"})
+_PROBE_SCRIPT = "scripts/maintenance/readonly_probe.py"
+_PROBE_OPTION_VALUE_RE = re.compile(r"[\w.\-]+")
+_PROBE_BARE_SQL_RE = re.compile(r"[\w.,\-]+")
+#: 물음 글자 안에 있으면 원격 셸이 명령으로 읽을 수 있는 것들(줄바꿈 포함).
+_PROBE_SQL_FORBIDDEN = frozenset("$`\\;\r\n|><&")
+
+
+def _probe_sql_token_ok(token: str) -> bool:
+    """`--sql` 뒤 토큰 하나가 따옴표 한 겹(또는 안전한 맨 글자)이고 셸 특수 글자가 없는지."""
+    if len(token) >= 2 and token[0] == token[-1] and token[0] in ("'", '"'):
+        body = token[1:-1]
+        return bool(body) and token[0] not in body and not (_PROBE_SQL_FORBIDDEN & set(body))
+    return bool(_PROBE_BARE_SQL_RE.fullmatch(token))
+
+
+def _is_readonly_probe(tokens: list[str]) -> bool:
+    """`railway ssh [-s|-e|-p 값] -- python scripts/maintenance/readonly_probe.py --sql <한 토큰>` 과 정확히 맞는지.
+
+    따옴표를 벗기지 않은 낱말 목록을 받는다. 옵션은 `ssh` 앞뒤 어디든 올 수 있고,
+    `--` 뒤는 `python`(`python3`) · 스크립트 · `--sql` · 물음 한 토큰으로 딱 끝나야 한다.
+    """
+    if not tokens or _command_name(tokens) != "railway":
+        return False
+    seen_ssh, i, n = False, 1, len(tokens)
+    while i < n:
+        tok = tokens[i]
+        if tok in _RAILWAY_VALUE_FLAGS:
+            if i + 1 >= n or not _PROBE_OPTION_VALUE_RE.fullmatch(tokens[i + 1]):
+                return False
+            i += 2
+        elif tok == "ssh" and not seen_ssh:
+            seen_ssh, i = True, i + 1
+        elif tok == "--" and seen_ssh:
+            i += 1
+            break
+        else:
+            return False
+    else:
+        return False
+    rest = tokens[i:]
+    return (
+        len(rest) == 4
+        and rest[0] in _PROBE_PYTHONS
+        and rest[1] == _PROBE_SCRIPT
+        and rest[2] == "--sql"
+        and _probe_sql_token_ok(rest[3])
+    )
+
+
+def _classify_railway(tokens: list[str], raw_tokens: list[str] | None = None) -> tuple[str, str]:
+    """Railway CLI — 조회(status·logs·link·variables 조회)는 통과, 변경·운영 접속은 ask.
+
+    단 읽기 전용 확인 도구 호출 한 모양(`_is_readonly_probe`)만 `ssh` 여도 통과
+    (설계서 docs/specs/2026-12-09-prod-readonly-probe_SPEC.md).
+    `raw_tokens` 는 따옴표를 벗기지 않은 낱말 목록이다(없으면 tokens 를 그대로 쓴다).
+    """
+    if _is_readonly_probe(raw_tokens if raw_tokens is not None else tokens):
+        return "allow", ""
     args = [t.lower() for t in tokens[1:]]
     sub, skip = "", False
     for t in args:  # 값을 받는 전역 옵션(`railway -s web redeploy`)의 값은 하위 명령이 아니다.
@@ -789,7 +850,7 @@ def _classify_segment(segment: str, depth: int = 0) -> tuple[str, str]:
         return _classify_windows_delete(tokens)
 
     if name == "railway":
-        return _classify_railway(tokens)
+        return _classify_railway(tokens, tokens_raw)
 
     # Railway 공개 GraphQL 로 보내는 변경 요청 — 명령 글자(R1)와 실행 스크립트 파일(R2).
     if name in _RAILWAY_API_SENDERS and _has_railway_mutation(segment):
@@ -864,16 +925,22 @@ def _classify_command(command: str, depth: int) -> tuple[str, str]:
         best_decision, best_label = "ask", _RAILWAY_API_LABEL
     # 언랩한 하위 명령(서브셸·`bash -c`)의 cd 는 바깥 셸 위치를 바꾸지 않는다 — 끝나면 되돌린다.
     outer_hint = _ctx_cwd_hint
+    probe_seen = probe_dirty = False
     try:
-        for raw_segment in _split_segments(unified):
+        segments = _split_segments(unified)
+        for raw_segment in segments:
             outer, inners = _extract_substitutions(raw_segment)  # `$( )` · 백틱 안은 따로 판정
             segment = re.sub(r"\s+", " ", outer).strip()
             tokens = _tokenize(segment)
             shaped = _shape_tokens(tokens)  # 맨 앞 `if`·`then`·`do`·`!` 와 `2>&1` 을 벗긴다
             if shaped is not tokens:
+                # 벗겨진 넘겨쓰기(`>out`)가 확인 도구에 붙었으면 한 덩어리 전체가 그 모양이 아니다.
+                if any(_REDIRECT_RE.match(t) and t not in _PROBE_SAFE_REDIRECTS for t in tokens):
+                    probe_dirty = probe_dirty or _is_readonly_probe(shaped)
                 tokens, segment = shaped, " ".join(shaped)
             if tokens and _command_name(tokens) in ("cd", "pushd", "popd"):
                 _ctx_cwd_hint = _cd_hint(tokens)
+            probe_seen = probe_seen or _is_readonly_probe(tokens)
             results = [_classify_segment(segment, depth)] if segment else []
             results += [_classify_command(inner, depth + 1) for inner in inners]
             for decision, label in results:
@@ -881,6 +948,11 @@ def _classify_command(command: str, depth: int) -> tuple[str, str]:
                     best_decision, best_label = decision, label
             if best_decision == "deny":
                 break
+        # 읽기 전용 확인 도구는 명령 한 덩어리 전체가 그 모양일 때만 통과다 — 앞뒤에 다른 명령이나
+        # 줄바꿈이 붙으면 묻는다(다른 덩어리가 더 높은 판정이면 그 판정이 이긴다).
+        if best_decision == "allow" and (probe_dirty or (
+                probe_seen and (len(segments) > 1 or "\n" in normalized.strip()))):
+            best_decision, best_label = "ask", "읽기 전용 확인 명령에 다른 명령이 붙음"
     finally:
         if depth > 0:
             _ctx_cwd_hint = outer_hint

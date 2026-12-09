@@ -399,3 +399,79 @@ def test_session_start_drift_tool_only_queries_railway() -> None:
     """세션 시작 훅이 부르는 drift 도구는 Railway GraphQL 조회만 한다(mutation 0)."""
     source = (Path(REPO_ROOT) / "tools" / "ops" / "check_deploy_drift.py").read_text(encoding="utf-8")
     assert "mutation" not in source.lower()
+
+
+# ---------------------------------------------------------------------------
+# 읽기 전용 확인 도구(readonly_probe) 호출만 `railway ssh` 여도 통과 — 설계서 2026-12-09
+# ---------------------------------------------------------------------------
+
+_PROBE = "python scripts/maintenance/readonly_probe.py"
+_SELECT_1 = '--sql "SELECT 1"'
+
+PROBE_CASES: list[tuple[str, str]] = [
+    # 통과: 서비스·환경 옵션 있음/없음, python3, 홑따옴표 물음, 표준 오류 합치기
+    ("allow", f'railway ssh -- {_PROBE} --sql "SELECT count(*) FROM orders"'),
+    ("allow", f"railway ssh -s web -e production -- {_PROBE} {_SELECT_1}"),
+    ("allow", f"railway -s web ssh --project FOMS -- python3 scripts/maintenance/readonly_probe.py {_SELECT_1}"),
+    ("allow", f"railway ssh -- {_PROBE} --sql 'SELECT id FROM orders WHERE name = \"x\"'"),
+    ("allow", f"railway ssh -- {_PROBE} {_SELECT_1} 2>&1"),
+    # 묻기: 앞뒤에 다른 명령이 붙음
+    ("ask", f"railway ssh -- {_PROBE} {_SELECT_1} && echo x"),
+    ("ask", f"railway ssh -- {_PROBE} {_SELECT_1} | cat"),
+    ("ask", f"railway ssh -- {_PROBE} {_SELECT_1} > out.txt"),
+    ("ask", f"railway ssh -- {_PROBE} {_SELECT_1}; echo x"),
+    ("ask", f"cd /c/DEV/FOMS && railway ssh -- {_PROBE} {_SELECT_1}"),
+    ("ask", f"railway ssh -- {_PROBE} {_SELECT_1}\necho x"),
+    ("ask", f'railway ssh -- {_PROBE} --sql "SELECT\n1"'),
+    # 묻기: 다른 모양
+    ("ask", f"railway ssh -- python scripts/maintenance/other_script.py {_SELECT_1}"),
+    ("ask", 'railway ssh -- python -c "print(1)"'),
+    ("ask", f"railway ssh {_PROBE} {_SELECT_1}"),
+    ("ask", f"railway ssh -- bash {_PROBE} {_SELECT_1}"),
+    ("ask", f"railway ssh -- {_PROBE} {_SELECT_1} --extra"),
+    ("ask", f"railway ssh -- {_PROBE} --sql SELECT 1"),
+    ("ask", f"railway ssh -- {_PROBE}"),
+    ("ask", f"railway ssh -- {_PROBE} --sql"),
+    ("ask", "railway ssh"),
+    ("ask", f"railway ssh -x y -- {_PROBE} {_SELECT_1}"),
+    ("ask", f"railway ssh -s -- {_PROBE} {_SELECT_1}"),
+    # 묻기: 물음 안의 셸 특수 글자
+    ("ask", f'railway ssh -- {_PROBE} --sql "SELECT $HOME"'),
+    ("ask", f'railway ssh -- {_PROBE} --sql "SELECT 1;"'),
+    ("ask", f'railway ssh -- {_PROBE} --sql "SELECT 1; SELECT 2"'),
+    ("ask", f'railway ssh -- {_PROBE} --sql "SELECT `id`"'),
+    ("ask", f'railway ssh -- {_PROBE} --sql "SELECT \\1"'),
+    ("ask", f'railway ssh -- {_PROBE} --sql "SELECT 1 | cat"'),
+    ("ask", f'railway ssh -- {_PROBE} --sql "SELECT 1 > 0"'),
+    ("ask", f'railway ssh -- {_PROBE} --sql "SELECT 1 < 2"'),
+    ("ask", f'railway ssh -- {_PROBE} --sql "SELECT 1 & 2"'),
+    ("ask", f'railway ssh -- {_PROBE} --sql "$(id)"'),
+    ("ask", f'railway ssh -- {_PROBE} --sql "SELECT 1">out'),
+]
+
+_PROBE_IDS = [f"{dec}:{cmd}".replace("\n", "\\n") for dec, cmd in PROBE_CASES]
+
+
+@pytest.mark.parametrize("expected,command", PROBE_CASES, ids=_PROBE_IDS)
+def test_readonly_probe_shape(expected: str, command: str) -> None:
+    """읽기 전용 확인 도구 호출은 정확히 그 모양일 때만 통과하고, 나머지 railway ssh 는 묻는다."""
+    policy = _load_policy()
+    decision, _label = policy.classify_command(command)
+    assert decision == expected, f"{command!r} → {decision} (기대: {expected})"
+
+
+def test_readonly_probe_labels() -> None:
+    """통과일 때 라벨은 비어 있고, 다른 railway ssh 의 라벨은 그대로다."""
+    policy = _load_policy()
+    assert policy.classify_command(f"railway ssh -- {_PROBE} {_SELECT_1}") == ("allow", "")
+    assert policy.classify_command("railway ssh") == ("ask", "Railway 배포·설정·운영 접속(railway ssh)")
+
+
+def test_readonly_probe_other_chunk_decision_wins() -> None:
+    """확인 도구 덩어리 옆에 더 위험한 덩어리가 있으면 그 덩어리 판정이 이긴다."""
+    policy = _load_policy()
+    probe = f"railway ssh -- {_PROBE} {_SELECT_1}"
+    assert policy.classify_command(f"{probe} && git push origin production")[0] == "ask"
+    assert policy.classify_command(f"{probe} && railway redeploy -s web")[0] == "ask"
+    assert policy.classify_command(f"{probe} && git push --force origin production")[0] == "deny"
+    assert policy.classify_command(f"git push --force origin production && {probe}")[0] == "deny"
