@@ -203,6 +203,8 @@
 .foms-settle .s-ip-issue-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
 .foms-settle .s-ip-issue-item { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 5px 0; border-top: 1px solid var(--s-line-soft); font-size: calc(12.5px * var(--s-fs, 1)); }
 .foms-settle .s-ip-issue-what { flex: 1; min-width: 200px; }
+.foms-settle .s-ip-issue-item[hidden] { display: none; }
+.foms-settle .s-ip-issue-more { margin-top: 6px; }
 
 /* ── ③ 확인 끝 · 마감 줄 ───────────────────────────────────────── */
 .foms-settle .s-ip-closebar {

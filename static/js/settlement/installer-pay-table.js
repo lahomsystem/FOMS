@@ -190,7 +190,7 @@
         st.names = (st.data.people || []).map(function (p) { return p.worker; });
         fillWorkers(ctx);
       }
-      if (!(st.data.people || []).length && !st.day && !st.worker) { showState(ctx, 'empty', '이 달에는 시공 내역이 없습니다.'); P.closePanel(ctx); return; }
+      if (!(st.data.people || []).length && !st.day && !st.worker) { showState(ctx, 'empty', st.data.settings_version === 0 ? '시공비 설정을 아직 저장하지 않았습니다. 오른쪽 위 [시공비 설정]에서 단가와 기사님을 먼저 넣어 주세요.' : '이 달에는 시공 내역이 없습니다.'); P.closePanel(ctx); return; }
       showState(ctx, 'table');
       renderAll(ctx);
       P.loadIssues(ctx);
