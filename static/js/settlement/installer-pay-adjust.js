@@ -13,7 +13,7 @@
   var P = window.FomsSettleInstallerPay = window.FomsSettleInstallerPay || {};
   var el = P.el, add = P.add, won = P.won;
 
-  var KIND_TEXT = { as: 'AS 방문', day: '그날 5자 채움 · 운임 · 추가', carry: '지난달 남은 금액' };
+  var KIND_TEXT = { as: 'AS 방문', day: '그날 최소 자수 채움 · 운임 · 추가', carry: '지난달 남은 금액' };
 
   function adjustTable(list) {
     var tbl = el('table', 's-ipp-det s-ipp-adjtbl');

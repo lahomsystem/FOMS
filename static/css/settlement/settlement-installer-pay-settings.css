@@ -54,6 +54,9 @@
 .foms-settle .s-ip-set .s-ip-in--num.s-ip-set-in { width: 110px; text-align: right; }
 .foms-settle .s-ip-set .s-ip-in--num.s-ip-set-in--km { width: 90px; }
 .foms-settle .s-ip-set .s-ip-in--date.s-ip-set-in { width: 170px; }
+.foms-settle .s-ip-set .s-ip-in--num.s-ip-set-in--min { width: 80px; }   /* 시안 1208 — 하루 최소 자수 */
+.foms-settle .s-ip-set .s-ip-in--text.s-ip-set-in--unit { width: 70px; margin-right: 4px; }   /* ② 단위 칸 + "당" */
+.foms-settle .s-ip-set-unit { white-space: nowrap; }
 .foms-settle .s-ip-set-tools { white-space: nowrap; text-align: right; }
 .foms-settle .s-ip-set-tools > * + * { margin-left: 6px; }
 .foms-settle .s-ip-set-from { font-size: calc(14px * var(--s-fs, 1)); color: var(--ip-text2); }
@@ -89,7 +92,6 @@
 /* ── 기사님별 지급 방식(시안 259~261) ── */
 .foms-settle .s-ip-set-tbl td.nm { font-weight: 800; }
 .foms-settle .s-ip-set-tbl td.nm .s-ip-chip { margin-left: 8px; font-weight: 700; }
-.foms-settle .s-ip-set-tbl td.nm .s-ip-set-in { display: block; margin-top: 6px; max-width: 260px; font-weight: 400; }
 .foms-settle .s-ip-set-radios { display: inline-flex; flex-wrap: wrap; gap: 0 18px; }
 .foms-settle .s-ip-set-radios label { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; cursor: pointer; }
 .foms-settle .s-ip-set-radios input { width: 18px; height: 18px; margin: 0; }

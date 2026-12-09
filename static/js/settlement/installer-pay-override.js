@@ -186,7 +186,7 @@
     var fr = target === 'FREIGHT';
     return fixButton(fr ? '운임 고치기' : '채움 고치기', function () {
       var note = fr ? (d.far_km != null ? '가장 먼 현장 ' + d.far_km + 'km → 운임표대로 =' : '운임표대로 =')
-        : '그날 ' + P.units(d.units) + '자 → 5자까지 채움 =';
+        : '그날 ' + P.units(d.units) + '자 → ' + (P.dayMinText ? P.dayMinText(d) : '5자') + '까지 채움 =';
       openFix(ctx, { target: target, person: person, day: d.day, auto: fr ? d.freight_auto : d.fill_auto,
         current: fr ? d.freight : d.fill, entryId: fr ? d.freight_entry_id : d.fill_entry_id, mode: 'AMOUNT', autoNote: note });
     });

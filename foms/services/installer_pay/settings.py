@@ -3,8 +3,9 @@
 저장소가 공개라 단가 숫자는 코드에 두지 않는다. 설정은 SystemSetting 한 줄(:data:`SETTINGS_KEY`)에 두고, 첫 단가표는
 배포 뒤 화면에서 넣는다. 그래서 처음 값(:func:`default_settings`)의 ``price_versions`` 는 비어 있다. 모양::
 
-    {"price_versions": [{"effective_date": "YYYY-MM-DD", "rates": {분류: 원}, "extras": [...], "freight": {...},
-                         "as_items": [{"key", "label", "amount"}], "by_user_id": int, "at": iso}],
+    {"price_versions": [{"effective_date": "YYYY-MM-DD", "min_day_units": 자수(0.5 단위, 비면 5),
+                         "rates": {분류: 원}, "extras": [{"key", "label", "unit_price", "unit", "free_amount"}],
+                         "freight": {...}, "as_items": [{"key", "label", "amount"}], "by_user_id": int, "at": iso}],
      "category_rules": [{"contains": 글자, "category": 분류}],      # 차례가 곧 먼저 맞는 차례
      "workers": [{"name", "aliases": [...], "tax_type": "WITHHOLD_3_3" | "VAT_10" | "NONE" | None, "user_id": int | None}],
      "origin": {"address": str, "lat": float | None, "lng": float | None}}
@@ -24,6 +25,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from foms.services.datetime_kst import now_kst
 from foms.services.installer_pay.classify import DEFAULT_CATEGORY_RULES, match_key
+from foms.services.installer_pay.days import DEFAULT_MIN_DAY_UNITS
 from foms.services.installer_pay.freight import normalize_freight_rule
 from models import SystemSetting, User
 
@@ -44,6 +46,11 @@ TAX_TYPES: tuple[str, ...] = ("WITHHOLD_3_3", "VAT_10", "NONE")
 NAME_MAX = 40
 KEY_MAX = 40
 MONEY_MAX = 100_000_000
+UNIT_MAX = 10
+#: 추가 항목 단위가 비었을 때 쓰는 글자("{단위}당").
+DEFAULT_EXTRA_UNIT = "건"
+#: 하루 최소 자수 — 비면 :data:`DEFAULT_MIN_DAY_UNITS`(5), 0 초과 이 값 이하, 0.5 단위.
+MIN_DAY_UNITS_MAX = 20
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -123,6 +130,22 @@ def _date(value: Any) -> str:
     return text
 
 
+def _min_day_units(value: Any) -> float | int:
+    """하루 최소 자수 — 비면 5. 0 보다 크고 20 이하, 0.5 단위만 받는다. 참 · 거짓 값과 글자는 거절한다."""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return DEFAULT_MIN_DAY_UNITS
+    message = f"하루 최소 자수는 0.5자부터 {MIN_DAY_UNITS_MAX}자까지, 0.5자 단위로 적어 주세요."
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        raise InstallerPaySettingsError(message)
+    try:
+        number = float(str(value).strip())
+    except ValueError:
+        raise InstallerPaySettingsError(message) from None
+    if not 0 < number <= MIN_DAY_UNITS_MAX or not (number * 2).is_integer():
+        raise InstallerPaySettingsError(message)
+    return int(number) if number.is_integer() else number
+
+
 def _clean_rates(raw: Any) -> dict[str, int]:
     if raw is None:
         return {}
@@ -151,9 +174,12 @@ def _clean_extras(raw: Any) -> list[dict[str, Any]]:
             raise InstallerPaySettingsError(f"추가 항목 '{key}' 가 두 번 있습니다.")
         seen.add(key)
         label = _text(item.get("label"), "추가 항목 이름")
+        unit = str(item.get("unit") if item.get("unit") is not None else "").strip() or DEFAULT_EXTRA_UNIT
+        if len(unit) > UNIT_MAX:
+            raise InstallerPaySettingsError(f"'{label}' 의 단위는 {UNIT_MAX}자까지 적을 수 있습니다.")
         free = bool(item.get("free_amount"))
         price = 0 if free and item.get("unit_price") in (None, "") else _money(item.get("unit_price"), f"'{label}' 단가")
-        out.append({"key": key, "label": label, "unit_price": price, "free_amount": free})
+        out.append({"key": key, "label": label, "unit_price": price, "unit": unit, "free_amount": free})
     return out
 
 
@@ -180,6 +206,7 @@ def _clean_version(raw: Any) -> dict[str, Any]:
         raise InstallerPaySettingsError("단가 묶음 모양이 맞지 않아요.")
     out: dict[str, Any] = {
         "effective_date": _date(raw.get("effective_date")),
+        "min_day_units": _min_day_units(raw.get("min_day_units")),
         "rates": _clean_rates(raw.get("rates")),
         "extras": _clean_extras(raw.get("extras")),
         "as_items": _clean_as_items(raw.get("as_items")),
@@ -280,6 +307,20 @@ def _clean_origin(raw: Any) -> dict[str, Any]:
     return out
 
 
+def _with_defaults(old: dict[str, Any]) -> dict[str, Any]:
+    """저장돼 있던 묶음에 나중에 생긴 칸(하루 최소 자수 · 추가 항목 단위)의 처음 값을 채운 사본 — 판 바뀜 견주기용.
+
+    그 칸이 생기기 전에 저장한 묶음을 그대로 다시 저장해도 '바뀐 묶음'으로 보지 않게 한다.
+    """
+    out = dict(old)
+    if out.get("min_day_units") in (None, ""):
+        out["min_day_units"] = DEFAULT_MIN_DAY_UNITS
+    if isinstance(out.get("extras"), list):
+        out["extras"] = [{**x, "unit": x.get("unit") or DEFAULT_EXTRA_UNIT} if isinstance(x, dict) else x
+                         for x in out["extras"]]
+    return out
+
+
 def normalize_settings(db, payload: Any, *, previous: Optional[dict[str, Any]] = None,
                        actor_user_id: Any = None) -> dict[str, Any]:
     """화면에서 온 설정 전체를 검사하고 정리한다. 틀리면 :class:`InstallerPaySettingsError`.
@@ -307,7 +348,8 @@ def normalize_settings(db, payload: Any, *, previous: Optional[dict[str, Any]] =
     stamp_at = now_kst().isoformat()
     for version in versions:
         old = old_by_date.get(version["effective_date"])
-        same = old is not None and all(old.get(k) == version.get(k) for k in ("rates", "extras", "as_items", "freight"))
+        same = old is not None and all(_with_defaults(old).get(k) == version.get(k)
+                                       for k in ("min_day_units", "rates", "extras", "as_items", "freight"))
         if same:
             version["by_user_id"], version["at"] = _int_or_none(old.get("by_user_id")), str(old.get("at") or "")
         else:

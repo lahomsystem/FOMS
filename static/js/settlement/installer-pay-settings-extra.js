@@ -159,7 +159,6 @@
     if (w.user_id != null) tr.setAttribute('data-ip-uid', String(w.user_id));
     if (w.known) tr.setAttribute('data-ip-known', '1');
     var name = add(el('td', 'nm'), el('b', '', w.name), w.user_id != null ? P.chip('계정 연결됨', 'ok') : null);
-    name.appendChild(s.inp('text', (w.aliases || []).join(', '), 'data-ip-alias', w.name + ' 옛 이름', '옛 이름(쉼표로 나눔)'));
     var radios = el('span', 's-ip-set-radios'), group = 'foms-settle-ip-pay-' + (radioSeq += 1);
     PAY_CHOICES.forEach(function (c) {
       var l = el('label', ''), rd = el('input');
@@ -231,10 +230,12 @@
       var amount = s.money(s.val(r, 'data-ip-price'), "'" + label + "' 금액");
       return { key: r.getAttribute('data-ip-key'), label: label, amount: amount === null ? NaN : amount };
     });
-    var workers = [];
+    // 옛 이름 칸은 화면에서 뺐다(시안) — 저장된 옛 이름은 그대로 다시 보내 잃지 않는다.
+    var workers = [], saved = {};
+    (settings.workers || []).forEach(function (w) { if (w && w.name) saved[w.name] = w.aliases || []; });
     q('[data-ip-worker]').forEach(function (r) {
       var name = r.getAttribute('data-ip-worker'), pick = r.querySelector('input[type=radio]:checked');
-      var aliases = s.val(r, 'data-ip-alias').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+      var aliases = (saved[name] || []).slice();
       var uid = r.getAttribute('data-ip-uid');
       if (!r.hasAttribute('data-ip-known') && !(pick && pick.value) && !aliases.length) return;   // 건드리지 않은 새 이름은 저장하지 않는다
       workers.push({ name: name, aliases: aliases, tax_type: pick && pick.value ? pick.value : null, user_id: uid ? parseInt(uid, 10) : null });

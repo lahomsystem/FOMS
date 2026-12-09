@@ -1,7 +1,8 @@
-"""설치 시공비 — 기사님 · 하루 묶음(5자 채움 · 운임 · 추가 금액)과 사람 합계 · 세금(설계서 §5.1.2 '나' · '다', §5.1.4~5.1.8).
+"""설치 시공비 — 기사님 · 하루 묶음(최소 자수 채움 · 운임 · 추가 금액)과 사람 합계 · 세금(설계서 §5.1.2 '나' · '다', §5.1.4~5.1.8).
 
-- 하루 자수는 그날 제품 줄 자수(분수)의 합 그대로 견준다. ``0 < 하루 자수 < 5`` 이면 그날 평균 단가로 모자란 자수를 채운다:
-  채움 = 사사오입(그날 시공비 × (5 − 하루 자수) ÷ 하루 자수). 제품 줄이 없는 날(앞날 · AS 방문만 한 날)은 채우지 않는다.
+- 하루 자수는 그날 제품 줄 자수(분수)의 합 그대로 견준다. ``0 < 하루 자수 < 최소 자수`` 이면 그날 평균 단가로 모자란 자수를
+  채운다: 채움 = 사사오입(그날 시공비 × (최소 자수 − 하루 자수) ÷ 하루 자수). 최소 자수는 그날 쓰는 단가표 판의
+  ``min_day_units``(비면 5자 — :func:`day_min_units`). 제품 줄이 없는 날(앞날 · AS 방문만 한 날)은 채우지 않는다.
   그날 금액을 모르는 줄(확인 필요)이 있으면 채움도 보류한다.
 - '시공비 아님' 줄(철거비 같은 비용 줄)은 하루 자수에도, 채움 바탕 금액에도, 채움 보류 판정에도 넣지 않는다
   (2026-12-09 사장님 "빼고 계산" — :attr:`ProductLine.counts_for_day`). 그 줄 자체는 확인 필요로 따로 뜬다.
@@ -49,12 +50,13 @@ __all__ = [
     "TAX_VAT_10",
     "TAX_WITHHOLD_3_3",
     "compute_days",
+    "day_min_units",
     "person_totals",
     "tax_breakdown",
     "usable_distance_m",
 ]
 
-#: 기사님 하루 기준 자수(정본 §2 "기사님 하루에 5자").
+#: 기사님 하루 기준 자수(정본 §2 "기사님 하루에 5자") — 단가표 판에 ``min_day_units`` 가 없을 때 쓴다.
 DEFAULT_MIN_DAY_UNITS = 5
 
 KIND_FREIGHT = "freight"
@@ -95,6 +97,18 @@ def tax_breakdown(gross: int, tax_type: str) -> dict[str, int]:
     else:
         result["net"] = gross
     return result
+
+
+def day_min_units(config: Optional[Mapping[str, Any]], day: str) -> Fraction:
+    """그날 하루 최소 자수 — 그날 쓰는 단가표 판의 ``min_day_units``. 판이 없거나 값이 비었으면 :data:`DEFAULT_MIN_DAY_UNITS`."""
+    value = price_version(config, day).get("min_day_units")
+    if value in (None, "") or isinstance(value, bool):
+        return Fraction(DEFAULT_MIN_DAY_UNITS)
+    try:
+        found = Fraction(str(value))
+    except (TypeError, ValueError, ZeroDivisionError):
+        return Fraction(DEFAULT_MIN_DAY_UNITS)
+    return found if found > 0 else Fraction(DEFAULT_MIN_DAY_UNITS)
 
 
 def usable_distance_m(*, current_hash: Any, stored_hash: Any, geocode_status: Any,
@@ -149,6 +163,7 @@ class DayResult:
     units: Fraction = Fraction(0)              # 하루 자수(반올림 전) — '시공비 아님' 줄은 빼고
     product_amount: int = 0                    # 합계에 드는 제품 줄 금액의 합
     has_product: bool = False
+    min_units: Fraction = Fraction(DEFAULT_MIN_DAY_UNITS)   # 그날 하루 최소 자수(그날 단가표 판 값)
     fill_auto: Optional[int] = None            # 자동 채움(원래 금액). 채울 날이 아니면 None
     fill: Optional[int] = None                 # 쓰는 채움. 보류면 None
     fill_overridden: bool = False
@@ -172,7 +187,7 @@ class DayResult:
 
     @property
     def needs_fill(self) -> bool:
-        return self.has_product and 0 < self.units < DEFAULT_MIN_DAY_UNITS
+        return self.has_product and 0 < self.units < self.min_units
 
 
 def _extra_amount(extra: Extra, config: Optional[Mapping[str, Any]]) -> int:
@@ -242,10 +257,14 @@ def _hold_clash(res: DayResult, kind: str) -> None:
         res.freight, res.freight_overridden, res.freight_held = None, False, REASON_ORPHAN_OVERRIDE
 
 
-def _apply_fill(res: DayResult, k: tuple[str, str], plines: list, min_units: int,
+def _apply_fill(res: DayResult, k: tuple[str, str], plines: list,
                 overrides: dict[tuple[str, str, str], DayOverride], used: set[tuple[str, str, str]],
                 checks: list[Check]) -> None:
-    """하루 하나의 5자 채움(자동 · 보류 · 직접 고침)을 ``res`` 에 채운다. ``plines`` 는 하루 자수에 드는 줄만."""
+    """하루 하나의 최소 자수 채움(자동 · 보류 · 직접 고침)을 ``res`` 에 채운다. ``plines`` 는 하루 자수에 드는 줄만.
+
+    최소 자수는 ``res.min_units``(그날 단가표 판 값 — :func:`compute_days` 가 넣는다).
+    """
+    min_units = res.min_units
     if plines and 0 < res.units < min_units:
         if all(line.countable for line in plines):
             base = sum(int(line.amount) for line in plines)
@@ -299,8 +318,8 @@ def compute_days(lines: LinesResult, *, config: Optional[Mapping[str, Any]] = No
                  distances_m: Optional[Mapping[int, Optional[int]]] = None,
                  manual_km: Optional[Mapping[int, int]] = None,
                  day_overrides: Iterable[DayOverride] = (), extras: Iterable[Extra] = (),
-                 min_units: int = DEFAULT_MIN_DAY_UNITS) -> tuple[list[DayResult], list[Check]]:
-    """기사님 · 하루마다 묶어 5자 채움 · 운임 · 추가 금액을 낸다(§5.1.2 '나').
+                 min_units: Any = None) -> tuple[list[DayResult], list[Check]]:
+    """기사님 · 하루마다 묶어 최소 자수 채움 · 운임 · 추가 금액을 낸다(§5.1.2 '나').
 
     Args:
         lines: :func:`~foms.services.installer_pay.lines.build_lines` 결과.
@@ -308,6 +327,7 @@ def compute_days(lines: LinesResult, *, config: Optional[Mapping[str, Any]] = No
         manual_km: 담당자가 직접 넣은 km(``{주문 번호: km}``) — 있으면 잰 거리보다 먼저.
         day_overrides: 운임 · 채움 직접 고침.
         extras: 추가 금액.
+        min_units: 하루 최소 자수를 모든 날에 한 값으로 못박을 때(시험 등). 비우면 날마다 :func:`day_min_units`.
 
     Returns:
         ``(하루 묶음들, 확인 필요들)`` — 확인 필요는 채움 보류 · 운임 보류 · 짝을 잃은 하루 고침.
@@ -350,9 +370,10 @@ def compute_days(lines: LinesResult, *, config: Optional[Mapping[str, Any]] = No
         plines = by_group_lines.get(k, [])
         day_lines = [line for line in plines if line.counts_for_day]
         res.has_product = bool(day_lines)
+        res.min_units = Fraction(str(min_units)) if min_units is not None else day_min_units(config, res.day)
         res.units = sum((line.units for line in day_lines), Fraction(0))
         res.product_amount = sum(line.amount for line in plines if line.countable)
-        _apply_fill(res, k, day_lines, min_units, overrides, used, checks)
+        _apply_fill(res, k, day_lines, overrides, used, checks)
         _apply_freight(res, k, lines, plines, distances_m, manual_km, config, overrides, used, checks)
         res.extras = extras_by_group.get(k, [])
         res.extras_total = sum(amount for _extra, amount in res.extras)

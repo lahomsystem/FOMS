@@ -2,7 +2,7 @@
  * 정산 대시보드 · 탭 "설치 시공비" — ③ 진행 막대 · 마감 알약 · 표 아래 마감 띠 · 알림 목록 · 엑셀 · 토스트(시안 866~883, 993).
  *
  * - 표 머리: "20명 중 n명 확인 끝" + 진행 막대(`--done`), 오른쪽 알약(마감 전 / 마감함 · 돈 드림)과
- *   [마감 풀기](관리자만, 돈을 드린 사람이 있으면 못 누름) · [돈 드림 표시](남은 기사님 모두).
+ *   [마감 풀기](관리자만, 돈을 드린 사람이 있으면 못 누름) · [돈 드림 표시](남은 기사님 모두, 정산 보는 사람 모두).
  * - 표 아래 띠: 남은 사람 안내(막힌 까닭은 지금 문구 그대로) · [마감](44px) · [기사별 명세서 내려받기], 그 아래 알림 목록.
  * - 연 보기에서는 이 모두를 숨긴다(사장님 답 1). 단추가 하는 일은 installer-pay-close.js 가 받는다(data-settlement-ip-act).
  */
@@ -116,15 +116,15 @@
     var people = Number(c.people) || 0, paid = Number(c.paid) || 0, allPaid = people > 0 && paid >= people;
     add(bar, P.chip(label + ' 마감함 · 기사님 폰에서 볼 수 있습니다', 'ok'));   // 시안 873 — 마감한 날짜는 붙이지 않는다
     if (paid) bar.appendChild(P.chip(allPaid ? '돈 드림 · ' + lastPaidDay(ctx) : won(people) + '명 중 ' + won(paid) + '명 돈 드림', 'info'));
-    if (P.isAdmin(ctx)) {   // 시안 875 — 두 단추와 안내 글은 관리자에게만
+    var pb = button(allPaid ? '돈 드림 표시함' : '돈 드림 표시', 'paid-all');   // 사장님 답(12-10) — 정산 보는 사람 모두
+    pb.disabled = allPaid || !P.unpaidPeople(ctx).length;
+    if (P.isAdmin(ctx)) {   // 시안 875 — 마감 풀기는 관리자에게만
       var rb = button('마감 풀기', 'reopen');
       rb.disabled = !c.can_reopen;
       if (!c.can_reopen) rb.title = '돈을 드린 기사님이 있어 마감을 풀 수 없습니다.';
-      var pb = button(allPaid ? '돈 드림 표시함' : '돈 드림 표시', 'paid-all');
-      pb.disabled = allPaid || !P.unpaidPeople(ctx).length;
-      add(bar, rb, pb, el('span', 's-ip-who2', '관리자에게만 보입니다'));
+      add(bar, rb, pb, el('span', 's-ip-who2', '마감 풀기는 관리자에게만 보입니다'));
     } else {
-      bar.appendChild(el('span', 's-ip-who2', '마감 풀기와 돈 드림 표시는 관리자만 할 수 있습니다'));
+      add(bar, pb, el('span', 's-ip-who2', '마감 풀기는 관리자만 할 수 있습니다'));
     }
     if (paid) bar.appendChild(el('span', 's-ip-paidnote', '고칠 것은 다음 달 조정 줄로 들어갑니다'));
     box.appendChild(bar);
