@@ -5,133 +5,43 @@
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
 from decimal import Decimal
 from fractions import Fraction
 
 import pytest
 
+from decimal import Decimal
+from fractions import Fraction
 from foms.services.installer_pay.classify import find_category
 from foms.services.installer_pay.days import (
-    KIND_FILL,
-    KIND_FREIGHT,
-    REASON_FILL_HELD,
     REASON_FREIGHT_HELD,
     REASON_NO_DISTANCE,
-    REASON_NO_TAX_TYPE,
-    TAX_NONE,
-    TAX_VAT_10,
     TAX_WITHHOLD_3_3,
-    DayOverride,
-    Extra,
-    compute_days,
-    person_totals,
-    tax_breakdown,
     usable_distance_m,
 )
 from foms.services.installer_pay.freight import freight_for_km, freight_for_meters
 from foms.services.installer_pay.lines import (
     REASON_AS_CHECK,
     REASON_AS_NAME_ON_MAIN,
-    REASON_NAME_SPLIT_FAILED,
     REASON_NO_CATEGORY,
-    REASON_NO_WORKER,
-    REASON_ORPHAN_OVERRIDE,
-    REASON_UNKNOWN_NAME,
-    REASON_ZERO_UNITS,
     AsConfirm,
-    Dismissal,
-    ItemIn,
     LineOverride,
-    OrderIn,
-    Roster,
-    build_lines,
     order_from_structured,
     to_fraction,
 )
-from foms.services.installer_pay.names import names_for_item, split_name
-
-M = "2026-12"
-D = "2026-12-03"
-
-CONFIG = {
-    "category_rules": [
-        {"contains": "철거", "category": "시공비 아님"},
-        {"contains": "붙박이", "category": "붙박이장"},
-        {"contains": "하프", "category": "하프장"},
-    ],
-    "price_versions": [{
-        "effective_date": "2026-01-01",
-        "rates": {"붙박이장": 10_000, "하프장": 12_000},
-        "extras": [
-            {"key": "ladder", "label": "사다리차", "unit_price": 5_000},
-            {"key": "etc", "label": "기타", "free_amount": True},
-        ],
-        "as_items": [{"key": "as_basic", "label": "AS 방문", "amount": 7_000}],
-    }],
-    "workers": [
-        {"name": "김일", "aliases": ["김하나"], "tax_type": TAX_WITHHOLD_3_3},
-        {"name": "이이", "aliases": [], "tax_type": TAX_VAT_10},
-        {"name": "박삼", "aliases": [], "tax_type": TAX_NONE},
-    ],
-}
-
-ROSTER = Roster(
-    names=("김일", "이이", "박삼", "최사"),
-    separate={"외주팀": "outsource", "협력사": "partner"},
-    as_technicians=("최에이",),
-    aliases={"김하나": "김일"},
+from tests.domains._installer_pay_support import (
+    AS_DAY,
+    _as_order,
+    D,
+    CONFIG,
+    calc,
+    it,
+    od,
+    day_of,
+    person,
+    lines_of,
+    _load_app_or_skip,
 )
-
-
-@dataclass
-class Calc:
-    lines: object
-    days: list
-    day_checks: list
-    people: list
-
-
-def calc(orders, *, config=CONFIG, month=M, roster=ROSTER, overrides=(), dismissals=(), as_confirms=(),
-         distances=None, manual_km=None, day_overrides=(), extras=(), adjustments=None) -> Calc:
-    orders = list(orders)
-    lines = build_lines(month, orders, roster=roster, config=config, overrides=overrides, dismissals=dismissals,
-                        as_confirms=as_confirms)
-    if distances is None:
-        distances = {o.order_id: 10_000 for o in orders}   # 10km — 운임 0원
-    days, checks = compute_days(lines, config=config, distances_m=distances, manual_km=manual_km,
-                                day_overrides=day_overrides, extras=extras)
-    people = person_totals(lines, days, workers=config.get("workers", ()), adjustments=adjustments)
-    return Calc(lines, days, checks, people)
-
-
-def it(ref, units, workers=("김일",), *, name="붙박이장", dates=(D,), **kw) -> ItemIn:
-    return ItemIn(ref=ref, name=name, dates=tuple(dates), units=units, workers=tuple(workers), **kw)
-
-
-def od(order_id, *items, **kw) -> OrderIn:
-    return OrderIn(order_id=order_id, items=tuple(items), **kw)
-
-
-def day_of(c: Calc, worker, day=D):
-    return next(x for x in c.days if x.worker == worker and x.day == day)
-
-
-def person(c: Calc, worker):
-    return next(p for p in c.people if p.worker == worker)
-
-
-def lines_of(c: Calc, worker=None):
-    return [ln for ln in c.lines.product_lines if worker is None or ln.worker == worker]
-
-
-def _load_app_or_skip():
-    """출고 화면 함수 · 영업 수수료 셈은 앱을 먼저 읽어야 순환 import 가 안 난다."""
-    try:
-        import app  # noqa: F401
-    except Exception as exc:  # pragma: no cover - 환경 탓
-        pytest.skip(f"앱을 읽지 못해 대조 시험을 건너뜀: {exc}")
-
 
 # ── §5.7.1 운임 ─────────────────────────────────────────
 @pytest.mark.parametrize("meters, km, won", [
@@ -398,13 +308,6 @@ def test_alias_merges_into_one_person():
 
 
 # ── AS 방문 줄 ─────────────────────────────────────────
-AS_DAY = "2026-12-10"
-
-
-def _as_order(**kw):
-    base = dict(status="AS_RECEIVED", as_visit_date=AS_DAY, as_workers=("김일", "이이"))
-    base.update(kw)
-    return od(9, **base)
 
 
 def test_as_visit_lines_are_zero_and_checked_until_confirmed():
@@ -441,156 +344,3 @@ def test_as_order_without_workers_gets_one_blank_line():
 def test_as_technician_name_on_main_job_is_checked():
     c = calc([od(1, it("a", 5, ("최에이",)), status="AS")])
     assert REASON_AS_NAME_ON_MAIN in lines_of(c)[0].checks
-
-
-# ── 하루 고침 · 추가 금액 ───────────────────────────────
-def test_day_overrides_use_amount_and_keep_auto():
-    ov = [DayOverride(D, "김일", KIND_FILL, 12_000), DayOverride(D, "김일", KIND_FREIGHT, 5_000)]
-    c = calc([od(1, it("a", 4))], distances={1: 120_000}, day_overrides=ov)
-    day = day_of(c, "김일")
-    assert (day.fill, day.fill_auto, day.fill_overridden) == (12_000, 10_000, True)
-    assert (day.freight, day.freight_auto, day.freight_overridden) == (5_000, 70_000, True)
-
-
-def test_orphan_day_override_and_negative_values():
-    c = calc([od(1, it("a", 5))], day_overrides=[DayOverride("2026-12-20", "김일", KIND_FILL, 1_000)])
-    assert any(ch.reason == REASON_ORPHAN_OVERRIDE for ch in c.day_checks)
-    with pytest.raises(ValueError):
-        calc([od(1, it("a", 5))], extras=[Extra(D, "김일", amount=-1_000)])
-    with pytest.raises(ValueError):
-        calc([od(1, it("a", 5))], day_overrides=[DayOverride(D, "김일", KIND_FREIGHT, -1)])
-    with pytest.raises(ValueError):
-        calc([od(1, it("a", 5))], extras=[Extra(D, "김일", extra_key="없는항목")])
-
-
-def test_extras_by_item_and_free_amount():
-    extras = [Extra(D, "김일", 1, extra_key="ladder", qty=2), Extra(D, "김일", 1, extra_key="etc", amount=3_333)]
-    c = calc([od(1, it("a", 5))], extras=extras)
-    assert day_of(c, "김일").extras_total == 13_333
-    assert person(c, "김일").extras == 13_333
-
-
-# ── 지급 셈 ─────────────────────────────────────────────
-def test_tax_breakdown_values():
-    assert tax_breakdown(123_457, TAX_WITHHOLD_3_3) == {
-        "gross": 123_457, "tax_income": 3_700, "tax_local": 370, "vat": 0, "net": 119_387}
-    assert tax_breakdown(123_457, TAX_VAT_10) == {
-        "gross": 123_457, "tax_income": 0, "tax_local": 0, "vat": 12_345, "net": 135_802}
-    assert tax_breakdown(0, TAX_VAT_10)["net"] == 0
-    with pytest.raises(ValueError):
-        tax_breakdown(1_000, "WHAT")
-
-
-def test_tax_matches_sales_commission():
-    _load_app_or_skip()
-    from foms.services.sales_commission.calc import tax_breakdown as sales_tax
-
-    for gross in (-5, 0, 1, 9, 10, 333, 33_333, 123_457, 1_000_001, 9_876_543):
-        for tax_type in (TAX_WITHHOLD_3_3, TAX_VAT_10, TAX_NONE):
-            assert tax_breakdown(gross, tax_type) == sales_tax(gross, tax_type), (gross, tax_type)
-
-
-def test_vat_applies_to_everything_paid():
-    orders = [od(1, it("a", 4, ("이이",))), _as_order(as_workers=("이이",))]
-    c = calc(orders, distances={1: 120_000, 9: 10_000},
-             as_confirms=[AsConfirm(AS_DAY, 9, "이이", "이이", amount=7_000)],
-             extras=[Extra(D, "이이", 1, extra_key="ladder", qty=2)],
-             adjustments={"이이": -3_000})
-    p = person(c, "이이")
-    assert p.checks == []
-    assert (p.construction, p.extras, p.freight, p.adjustment) == (57_000, 10_000, 70_000, -3_000)
-    assert p.total == 134_000
-    assert p.tax["vat"] == 13_400 and p.pay == 147_400
-
-
-def test_withholding_person_pay():
-    p = person(calc([od(1, it("a", 5))]), "김일")
-    assert p.total == 50_000
-    assert (p.tax["tax_income"], p.tax["tax_local"], p.pay) == (1_500, 150, 48_350)
-
-
-# ── §5.7.3 확인 필요는 합계에서 빠진다 ────────────────────
-def test_checks_are_left_out_of_totals():
-    order = od(1,
-               it("a", 4),
-               it("b", 0.5, name="액자"),                # 분류를 못 찾음
-               it("c", 5, ()),                          # 시공자 없음
-               it("d", 0),                              # 자수 0
-               it("e", 5, ("모르는분",)))               # 설정에 없는 이름
-    c = calc([order], overrides=[LineOverride("2026-12-25", "김일", 1, "zz", amount=1)])
-    reasons = {ch.reason for ch in c.lines.checks}
-    assert {REASON_NO_WORKER, REASON_ZERO_UNITS, REASON_ORPHAN_OVERRIDE} <= reasons
-    kim = person(c, "김일")
-    assert kim.construction == 40_000                    # a 만. b 가 금액을 몰라 채움도 보류
-    assert REASON_FILL_HELD in kim.checks and REASON_NO_CATEGORY in kim.checks
-    stranger = person(c, "모르는분")
-    assert stranger.construction == 0 and stranger.pay is None
-    assert REASON_UNKNOWN_NAME in stranger.checks and REASON_NO_TAX_TYPE in stranger.checks
-    assert day_of(c, "모르는분").freight_held == REASON_FREIGHT_HELD
-
-
-def test_worker_without_tax_type_is_checked():
-    p = person(calc([od(1, it("a", 5, ("최사",)))]), "최사")
-    assert p.total == 50_000 and p.pay is None and REASON_NO_TAX_TYPE in p.checks
-
-
-def test_dismissal_closes_and_reopens_when_item_changes():
-    def run(units, name="붙박이장"):
-        dismissal = Dismissal(D, 1, "c", REASON_NO_WORKER, "붙박이장", 5)
-        return calc([od(1, it("c", units, (), name=name))], dismissals=[dismissal])
-
-    assert not run(5).lines.checks
-    assert [ch.reason for ch in run(6).lines.checks] == [REASON_NO_WORKER]
-    assert [ch.reason for ch in run(5, name="붙박이장 큰 것").lines.checks] == [REASON_NO_WORKER]
-
-    zero = calc([od(1, it("d", 0))], dismissals=[Dismissal(D, 1, "d", REASON_ZERO_UNITS, "붙박이장", 0)])
-    assert not zero.lines.checks
-
-
-def test_zero_unit_item_with_units_override_builds_line():
-    c = calc([od(1, it("d", 0))], overrides=[LineOverride(D, "김일", 1, "d", units=3)])
-    assert not c.lines.checks
-    assert [(ln.units, ln.amount) for ln in lines_of(c)] == [(3, 30_000)]
-
-
-# ── §5.10 붙여 쓴 이름 나누기 ────────────────────────────
-NAMES = ["장동준", "김우일", "이교득", "고동일", "정창훈", "이기복", "최장규"]
-
-
-def test_split_names_with_item_numbers():
-    result = split_name("장동준(12)김우일(3)이교득(45)", NAMES)
-    assert result.split and result.ok
-    assert [(p.name, p.items) for p in result.parts] == [("장동준", (1, 2)), ("김우일", (3,)), ("이교득", (4, 5))]
-    assert names_for_item(["장동준(12)김우일(3)이교득(45)"], 3, 5, NAMES).names == ("김우일",)
-    assert names_for_item(["장동준(12)김우일(3)이교득(45)"], 5, 5, NAMES).names == ("이교득",)
-
-
-def test_split_digits_without_brackets_and_plain_names():
-    result = split_name("고동일145", NAMES)
-    assert [(p.name, p.items) for p in result.parts] == [("고동일", (1, 4, 5))]
-    assert names_for_item(["고동일145", "정창훈"], 2, 5, NAMES).names == ("정창훈",)
-    assert names_for_item(["고동일145", "정창훈"], 4, 5, NAMES).names == ("고동일", "정창훈")
-    plain = split_name("정창훈이기복최장규", NAMES)
-    assert [(p.name, p.items) for p in plain.parts] == [("정창훈", ()), ("이기복", ()), ("최장규", ())]
-
-
-def test_split_failures_and_no_split_cases():
-    assert names_for_item(["고동일145"], 1, 3, NAMES).failed          # 품목이 셋뿐인데 4 · 5번
-    leftover = split_name("정창훈x이기복", NAMES)
-    assert leftover.leftover == "x" and not leftover.ok
-    assert split_name("정창훈", NAMES).split is False
-    stranger = split_name("홍길동", NAMES)
-    assert stranger.split is False and [p.name for p in stranger.parts] == ["홍길동"]
-
-
-def test_split_names_flow_into_lines():
-    roster = Roster(names=tuple(NAMES))
-    cell = ("장동준(12)김우일(3)이교득(45)",)
-    c = calc([od(1, *(it(f"r{i}", 5, cell) for i in range(5)))], roster=roster)
-    by_ref = {ln.item_ref: ln for ln in lines_of(c)}
-    assert by_ref["r2"].worker == "김우일" and by_ref["r2"].share == 5
-    assert by_ref["r2"].name_split and by_ref["r2"].name_sources == cell
-    assert not by_ref["r2"].checks
-
-    bad = calc([od(1, *(it(f"r{i}", 5, ("고동일145",)) for i in range(3)))], roster=roster)
-    assert lines_of(bad) and all(REASON_NAME_SPLIT_FAILED in ln.checks for ln in lines_of(bad))

@@ -1,0 +1,210 @@
+"""설치 시공비 — 줄 만들기가 쓰는 까닭 글 · 상태 모음 · 넣는 자료 · 나오는 자료(``lines.py`` 에서 떼어 냄).
+
+바깥에서는 계속 ``foms.services.installer_pay.lines`` 에서 불러 쓴다(거기서 다시 내보낸다).
+순수 자료만 둔다(DB · Flask 없음).
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from fractions import Fraction
+from typing import Any, Mapping, Optional
+
+from foms.services.installer_pay.names import norm_name
+
+# ── 확인 필요 까닭(화면 글) ───────────────────────────────
+REASON_NO_WORKER = "시공자 없음"
+REASON_ZERO_UNITS = "자수 0"
+REASON_NO_CATEGORY = "분류를 못 찾음"
+REASON_NO_RATE = "단가 없음"
+REASON_NOT_INSTALL = "시공비 아님"
+REASON_UNKNOWN_NAME = "설정에 없는 이름"
+REASON_NAME_SPLIT_FAILED = "이름을 나누지 못함"
+REASON_AS_NAME_ON_MAIN = "AS 기사님 이름이 본 시공에 적힘"
+REASON_AS_CHECK = "AS 금액 · 기사님 확인"
+REASON_ORPHAN_OVERRIDE = "짝을 잃은 고침"
+
+#: 단가 · 금액을 직접 넣으면 풀리는 까닭(§5.1.3 · §5.1.7).
+PRICE_REASONS = frozenset({REASON_NO_CATEGORY, REASON_NO_RATE, REASON_NOT_INSTALL})
+#: 누가 갔는지가 흔들리는 까닭 — 이런 줄이 든 날은 운임도 보류한다(days 참고).
+NAME_REASONS = frozenset({REASON_UNKNOWN_NAME, REASON_NAME_SPLIT_FAILED, REASON_AS_NAME_ON_MAIN, REASON_AS_CHECK})
+
+#: 출고 화면이 AS 방문을 싣는 상태(``shipment_dashboard_helpers.py:22``).
+AS_STATUSES = frozenset({"AS", "AS_RECEIVED", "AS_COMPLETED"})
+#: 옛 자료에 남았을 수 있는 취소 상태 글자(§5.1.1 주의 3).
+CANCELLED_STATUSES = frozenset({"CANCELLED", "CANCELED"})
+
+
+# ── 넣는 자료 ─────────────────────────────────────────────
+@dataclass(frozen=True)
+class Roster:
+    """설정이 아는 이름.
+
+    Args 뜻:
+        names: 출고 설정 시공자 · AS 기사 · 별도 시공 상자 이름(보여 줄 글자).
+        separate: 별도 시공 상자 ``{정규화 이름: 'partner' | 'outsource'}``(``separate_install.separate_map`` 결과).
+        as_technicians: AS 기사 이름.
+        aliases: 시공비 설정 기사님 줄의 옛 이름 ``{옛 이름: 지금 이름}`` — 한 사람으로 합친다(§5.2.6).
+    """
+
+    names: tuple[str, ...] = ()
+    separate: Mapping[str, str] = field(default_factory=dict)
+    as_technicians: tuple[str, ...] = ()
+    aliases: Mapping[str, str] = field(default_factory=dict)
+
+    def all_names(self) -> list[str]:
+        """나누기에 쓰는 명단 — 아는 이름 전부와 옛 이름."""
+        return [*self.names, *self.as_technicians, *self.separate.keys(), *self.aliases.keys()]
+
+    def canon(self, name: str) -> str:
+        """옛 이름이면 지금 이름으로."""
+        alias = {norm_name(k): v for k, v in self.aliases.items()}
+        return str(alias.get(norm_name(name), name)).strip()
+
+    def is_separate(self, name: str) -> bool:
+        return norm_name(name) in {norm_name(k) for k in self.separate}
+
+    def is_known(self, name: str) -> bool:
+        return norm_name(name) in {norm_name(n) for n in self.all_names()}
+
+    def is_as_technician(self, name: str) -> bool:
+        return norm_name(name) in {norm_name(n) for n in self.as_technicians}
+
+
+@dataclass(frozen=True)
+class ItemIn:
+    """살아 있는 품목 하나(취소 품목은 넣지 않는다, 화면 차례).
+
+    ``units`` 는 출고 화면 값(``item_spec_w300_value``) 그대로. ``workers_from_order`` 는 품목별 시공자 칸이 없어 주문
+    시공자 칸을 물려받았는가 — 모르면 참(AS 기사님 이름 걸러 보기가 켜지는 보수 쪽).
+    """
+
+    ref: str
+    name: str
+    dates: tuple[str, ...]
+    units: Any
+    workers: tuple[str, ...]
+    uid: Optional[str] = None
+    workers_from_order: bool = True
+    done: bool = False
+
+
+@dataclass(frozen=True)
+class OrderIn:
+    """그 달 셈에 드는 주문 하나."""
+
+    order_id: int
+    items: tuple[ItemIn, ...]
+    status: str = ""
+    regional_days: frozenset[str] = frozenset()   # 출고 화면이 지방 상차로 '별도' 처리하는 날(표시만)
+    as_visit_date: Optional[str] = None             # ``schedule.as_visit.date``
+    as_workers: tuple[str, ...] = ()                # AS 때 ``shipment.construction_workers``
+
+
+@dataclass(frozen=True)
+class LineOverride:
+    """품목 줄 직접 고침(§5.1.7). ``amount`` 가 있으면 '금액 직접', 없으면 ``units`` · ``unit_price`` 로 다시 셈한다."""
+
+    day: str
+    worker: str
+    order_id: int
+    item_ref: str
+    amount: Optional[int] = None
+    units: Any = None
+    unit_price: Optional[int] = None
+
+
+@dataclass(frozen=True)
+class Dismissal:
+    """[시공비 없음으로 확정](§5.1.9). 확정 때의 품목 이름 · 자수와 지금 값이 다르면 풀린다."""
+
+    day: str
+    order_id: int
+    item_ref: str
+    reason: str
+    item_name: str
+    item_units: Any
+
+
+@dataclass(frozen=True)
+class AsConfirm:
+    """AS 줄 확정(``kind='AS_VISIT'``, §5.1.10). ``slot_worker`` 는 자동 줄에 미리 채운 이름(빈 줄이면 "")."""
+
+    day: str
+    order_id: int
+    slot_worker: str
+    worker: str
+    amount: Optional[int] = None
+    as_item_key: Optional[str] = None
+
+
+# ── 나오는 자료 ───────────────────────────────────────────
+@dataclass(frozen=True)
+class Check:
+    """확인 필요 한 건(줄이 없는 것 · 짝을 잃은 고침 같은 것)."""
+
+    reason: str
+    day: str
+    order_id: Optional[int] = None
+    item_ref: Optional[str] = None
+    worker: Optional[str] = None
+    item_name: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class ProductLine:
+    """제품 시공 줄(기사님 · 날 · 주문 · 품목)."""
+
+    worker: str
+    day: str
+    order_id: int
+    item_ref: str
+    item_uid: Optional[str]
+    item_name: str
+    item_units: Fraction           # 품목 자수(출고 화면 값)
+    share: Fraction                # 자동 몫 자수(1/n)
+    units: Fraction                # 하루 자수에 드는 자수 — 자수를 고쳤으면 고친 값
+    category: Optional[str]
+    unit_price: Optional[int]
+    auto_amount: Optional[int]     # 자동 금액(고침 옆에 보일 '원래 금액')
+    amount: Optional[int]          # 쓰는 금액. 모르면 None
+    checks: tuple[str, ...] = ()
+    done: bool = False             # '시공 끝' 아이콘
+    with_outsource: bool = False   # 외주와 같이 한 품목
+    regional: bool = False         # 지방 상차
+    name_split: bool = False       # 이름 나눔
+    name_sources: tuple[str, ...] = ()
+    overridden: bool = False
+
+    @property
+    def countable(self) -> bool:
+        """합계에 드는가 — 확인 필요가 없고 금액을 안다."""
+        return not self.checks and self.amount is not None
+
+
+@dataclass(frozen=True)
+class AsLine:
+    """AS 방문 줄. 확정 전에는 0원 · 늘 확인 필요."""
+
+    worker: str
+    day: str
+    order_id: int
+    slot_worker: str
+    amount: int = 0
+    confirmed: bool = False
+    checks: tuple[str, ...] = ()
+
+    @property
+    def countable(self) -> bool:
+        return not self.checks
+
+
+@dataclass
+class LinesResult:
+    """줄 만들기 결과. ``visits`` 는 운임만 셈하는 다녀온 날 ``{(기사 열쇠, 날): {주문 번호: 걸린 까닭들}}``."""
+
+    month: str
+    product_lines: list[ProductLine] = field(default_factory=list)
+    as_lines: list[AsLine] = field(default_factory=list)
+    visits: dict[tuple[str, str], dict[int, frozenset[str]]] = field(default_factory=dict)
+    checks: list[Check] = field(default_factory=list)
+    names: dict[str, str] = field(default_factory=dict)   # 기사 열쇠 → 보여 줄 이름(처음 나온 것)
