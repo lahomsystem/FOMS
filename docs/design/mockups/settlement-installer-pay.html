@@ -1,0 +1,1393 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>정산 · 설치 시공비 탭 시안</title>
+<link rel="stylesheet" href="_tokens.css">
+<style>
+  /* =============================================================
+     정산 화면 — '설치 시공비' 탭 시안 (2026-12-09)
+     정본: docs/specs/2026-12-09-installer-pay_SPEC.md (사장님이 정한 규칙)
+     위쪽 탭으로 번갈아 본다: ① PC 설치 시공비 탭 ② 추가 금액 넣기 ③ 확인 필요 ④ 설정 ⑤ 기사님 폰 명세서 ⑥ 시공비 고치기
+     모양 · 변수 = shipment-item-installer-c-rows.html 머리 주석 · :root 값. 바깥 라이브러리 없음, 차트는 인라인 SVG.
+     이름 · 주소 · 주문번호 · 숫자는 모두 꾸민 값이다. 숫자는 아래 자료에서 규칙대로 계산한다.
+     차트 색 = dataviz palette.md 기본 범주 순서 1~3칸(validate_palette.js 통과).
+     ============================================================= */
+  :root {
+    --text: var(--foms-color-neutral-900); --text2: var(--foms-color-neutral-600); --text3: #5f6672;
+    --line: var(--foms-color-neutral-200); --line2: var(--foms-color-neutral-300); --rowline: #e8ebf0;
+    --base: var(--foms-color-neutral-0); --raised: var(--foms-color-neutral-50); --page: #f1f3f6;
+    --danger: #dc3545; --danger50: #f8d7da; --primary: #0d6efd; --muted: #6c757d;
+    --ok-bg: #d9f2e3; --ok-fg: #14532d; --ok-line: #8fd1a9;
+    --warn-bg: #ffe9c2; --warn-fg: #7a4100; --warn-line: #f0b865;
+    --bad-bg: #fbd5d5; --bad-fg: #8e1b1b; --bad-line: #ee9a9a;
+    --info-bg: #d8e8ff; --info-fg: #1b4a9c; --info-line: #9ec1f5;
+    --vio-bg: #e9defd; --vio-fg: #4c1d95; --vio-line: #b9a5f5;
+    --org-bg: #ffe0cc; --org-fg: #8f3a0a; --org-line: #f2a77a;
+    /* 차트 — 기본 범주 1~3칸 */
+    --series-1: #257de0; --series-2: #f47230; --series-3: #00b894;
+    --viz-text: #191919; --viz-text2: #666666; --viz-grid: #e6e8ec; --viz-surface: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 16px; }
+  body { margin: 0; background: var(--page); color: var(--text); font-family: var(--foms-font-sans); font-variant-numeric: tabular-nums; word-break: keep-all; font-size: 15px; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .num { text-align: right; white-space: nowrap; }
+
+  /* ── 시안 위쪽 탭(화면 밖) ── */
+  .mocknav { position: sticky; top: 0; z-index: 150; background: #1f2649; padding: 10px 24px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .mocknav b { color: #fff; font-size: 16px; margin-right: 8px; }
+  .mocknav button { min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid #5a67d8; background: transparent; color: #dfe3ff; font-weight: 700; font-size: 15px; cursor: pointer; }
+  .mocknav button[aria-selected="true"] { background: #fff; color: #1f2649; border-color: #fff; }
+  .mocknote { max-width: 1440px; margin: 0 auto; padding: 14px 24px 0; font-size: 15px; color: var(--text2); }
+  .stage { max-width: 1440px; margin: 0 auto; padding: 12px 24px 48px; }
+
+  /* ── 정산 화면 틀 ── */
+  .app { background: var(--base); border: 1px solid var(--line); border-radius: 12px; overflow: visible; }
+  .apphead { display: flex; align-items: center; gap: 16px; padding: 14px 20px 0; }
+  .apphead h2 { margin: 0; font-size: 22px; }
+  .apphead .who { margin-left: auto; font-size: 14px; color: var(--text2); }
+  .subtabs { display: flex; align-items: flex-end; gap: 4px; padding: 8px 20px 0; border-bottom: 1px solid var(--line); }
+  .subtabs .t { min-height: 44px; padding: 0 20px; display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 700; color: var(--text2); border-bottom: 3px solid transparent; background: none; border-top: 0; border-left: 0; border-right: 0; cursor: default; }
+  .subtabs .t.on { color: var(--foms-color-brand-700); border-bottom-color: var(--foms-color-brand-500); }
+  .subtabs .gear { margin-left: auto; margin-bottom: 4px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 8px; background: var(--base); font-weight: 700; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .subtabs .gear.on { background: var(--foms-color-brand-50); border-color: var(--foms-color-brand-500); color: var(--foms-color-brand-700); }
+  .body { padding: 16px 20px 22px; }
+
+  /* 거르기 줄 */
+  .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 12px; background: var(--raised); border: 1px solid var(--line); border-radius: 10px; }
+  .seg { display: inline-flex; border: 1px solid var(--line2); border-radius: 8px; overflow: hidden; background: var(--base); }
+  .seg button { min-height: 40px; padding: 0 16px; border: 0; background: var(--base); font-weight: 700; cursor: pointer; border-right: 1px solid var(--line2); }
+  .seg button:last-child { border-right: 0; }
+  .seg button[aria-pressed="true"] { background: var(--foms-color-brand-500); color: #fff; }
+  .fl { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+  .sel { min-height: 40px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 8px; background: var(--base); font-size: 15px; }
+  .btn { min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--line2); background: var(--base); font-weight: 700; font-size: 15px; cursor: pointer; }
+  .btn:hover { background: var(--raised); }
+  .btn.pri { background: var(--foms-color-brand-500); border-color: var(--foms-color-brand-500); color: #fff; }
+  .btn.pri:hover { background: var(--foms-color-brand-600); }
+  .btn.sm { min-height: 36px; padding: 0 12px; }
+  .btn.q[aria-pressed="true"] { background: var(--foms-color-brand-50); border-color: var(--foms-color-brand-500); color: var(--foms-color-brand-700); }
+  details.multi { position: relative; }
+  details.multi summary { list-style: none; min-height: 40px; padding: 0 14px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line2); border-radius: 8px; background: var(--base); font-weight: 700; cursor: pointer; }
+  details.multi summary::-webkit-details-marker { display: none; }
+  details.multi .pop { position: absolute; z-index: 20; top: 46px; left: 0; min-width: 220px; padding: 8px; background: var(--base); border: 1px solid var(--line2); border-radius: 10px; box-shadow: var(--foms-shadow-lg); }
+  details.multi label { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 8px; border-radius: 6px; cursor: pointer; font-size: 15px; }
+  details.multi label:hover { background: var(--raised); }
+  details.multi input { width: 18px; height: 18px; }
+
+  /* 숫자 칸 */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; }
+  .kpi { border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; background: var(--base); }
+  .kpi .k { font-size: 15px; color: var(--text2); font-weight: 700; }
+  .kpi .v { font-size: 28px; font-weight: 800; margin-top: 2px; letter-spacing: -.01em; }
+  .kpi .v small { font-size: 16px; font-weight: 700; margin-left: 2px; }
+  .kpi .s { font-size: 14px; color: var(--text2); margin-top: 2px; }
+  .kpi.main { border-color: var(--foms-color-brand-300); background: var(--foms-color-brand-50); }
+  .kpi.alert { border-color: var(--warn-line); background: #fff8e8; cursor: pointer; text-align: left; font: inherit; width: 100%; }
+  .kpi.alert .v { color: var(--warn-fg); }
+
+  /* 차트 */
+  .charts { display: grid; grid-template-columns: 1fr 1.6fr; gap: 12px; margin-top: 12px; }
+  .charts .c1 { grid-row: span 2; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 10px; background: var(--viz-surface); min-width: 0; position: relative; }
+  .card h3 { margin: 0; font-size: 16px; }
+  .card .sub { font-size: 14px; color: var(--viz-text2); margin: 2px 0 6px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 4px; font-size: 14px; color: var(--viz-text2); }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .chartbox { width: 100%; }
+  .chartbox svg { display: block; }
+  .chartbox text { font-family: var(--foms-font-sans); fill: var(--viz-text2); font-size: 14px; }
+  .chartbox text.val { fill: var(--viz-text); font-weight: 700; }
+  .chartbox .grid { stroke: var(--viz-grid); stroke-width: 1; }
+  .chartbox g[data-tip]:hover rect, .chartbox g[data-tip]:hover path, .chartbox g[data-tip]:focus rect, .chartbox g[data-tip]:focus path { filter: brightness(.9); }
+  .chartbox g[data-tip]:focus { outline: none; }
+  .empty { padding: 28px 8px; text-align: center; color: var(--text2); font-size: 15px; }
+  .tip { position: fixed; z-index: 200; pointer-events: none; background: #191919; color: #fff; padding: 8px 12px; border-radius: 8px; font-size: 14px; line-height: 1.5; box-shadow: var(--foms-shadow-lg); max-width: 280px; }
+  .tip b { display: block; margin-bottom: 2px; }
+  .tip i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+
+  /* 본 표 */
+  .tblhead { display: flex; align-items: center; gap: 12px; margin: 16px 0 8px; flex-wrap: wrap; }
+  .tblhead h3 { margin: 0; font-size: 18px; }
+  .tblhead .hint { font-size: 14px; color: var(--text2); }
+  .progt { font-size: 17px; white-space: nowrap; }
+  .tools .bar { flex: 0 0 200px; height: 8px; border-radius: 4px; background: #e3e7ee; overflow: hidden; }
+  .tools .bar i { display: block; height: 100%; background: #1f9d55; border-radius: 4px; transition: width .15s; }
+  .tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; margin: 0 0 10px; }
+  .srch { position: relative; display: inline-block; }
+  .srch input { min-height: 40px; width: 220px; padding: 0 12px 0 36px; border: 1px solid var(--line2); border-radius: 8px; background: var(--base); font-size: 15px; }
+  .srch svg { position: absolute; left: 11px; top: 11px; width: 18px; height: 18px; color: var(--text2); pointer-events: none; }
+  .tools .push { margin-left: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  .main-tbl { border: 1px solid var(--line); }
+  .main-tbl th { position: sticky; top: var(--navh, 60px); z-index: 4; background: var(--raised); text-align: left; font-size: 14px; color: var(--text2); padding: 8px 10px; box-shadow: inset 0 -1px 0 var(--line2); white-space: nowrap; font-weight: 700; }
+  .main-tbl th.num { text-align: right; }
+  .main-tbl th.ck, .main-tbl td.ck { width: 64px; text-align: center; padding: 0; }
+  .main-tbl td { padding: 7px 10px; border-bottom: 1px solid var(--rowline); font-size: 15px; vertical-align: middle; }
+  .ckl { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 44px; cursor: pointer; }
+  .ckl input { width: 20px; height: 20px; accent-color: #1f9d55; cursor: pointer; }
+  .main-tbl tr.grp { cursor: pointer; background: var(--base); scroll-margin-top: 110px; scroll-margin-bottom: 70px; }
+  .main-tbl tr.grp.checked { background: #f4fbf7; }
+  .main-tbl tr.grp:hover { background: #f1f5ff; }
+  .main-tbl tr.grp.open { background: #dbe8ff; }
+  .main-tbl tr.grp.open td:first-child { box-shadow: inset 4px 0 0 var(--foms-color-brand-500); }
+  .main-tbl tr.grp td.nm { font-weight: 800; font-size: 16px; }
+  .nmbtn { border: 0; background: none; padding: 6px 2px; font: inherit; font-weight: 800; color: inherit; cursor: pointer; text-align: left; border-bottom: 1px dashed transparent; }
+  .main-tbl tr.grp:hover .nmbtn { border-bottom-color: var(--foms-color-brand-500); }
+  .main-tbl .sub2 { display: block; font-size: 13px; color: var(--text2); }
+  .main-tbl tr.ghead td { background: #eaeffb; font-weight: 800; font-size: 15px; padding: 9px 12px; border-top: 2px solid var(--line2); border-bottom: 1px solid var(--line2); }
+  .main-tbl tr.ghead .gsub { margin-left: 12px; font-weight: 400; font-size: 14px; color: var(--text2); }
+  .main-tbl tr.subt td { font-weight: 800; background: #f6f7fa; border-bottom: 1px solid var(--line2); }
+  .main-tbl tr.grand td { position: sticky; bottom: 0; z-index: 3; font-weight: 800; font-size: 16px; background: #e1eafb; box-shadow: inset 0 2px 0 var(--line2); border-bottom: 0; }
+  .det { width: 100%; table-layout: fixed; }
+  .det th { position: sticky; top: 0; z-index: 2; font-size: 13px; color: var(--text2); text-align: left; padding: 6px 6px; background: var(--base); box-shadow: inset 0 -1px 0 var(--line2); white-space: nowrap; }
+  .det th.num { text-align: right; }
+  .det td { padding: 8px 6px; border-bottom: 1px solid var(--rowline); font-size: 14px; vertical-align: top; line-height: 1.4; }
+  .det tr.dstart td { border-top: 2px solid var(--line2); }
+  .det tr.dstart:first-child td { border-top: 0; }
+  .det tr.hl td { background: #fff6dc; }
+  .det .small { display: block; font-size: 13px; color: var(--text2); white-space: normal; word-break: keep-all; }
+  .det .oid { display: block; font-size: 14px; white-space: nowrap; font-weight: 700; }
+  .det .amt { font-weight: 700; }
+  .det .tot { font-weight: 800; font-size: 15px; }
+  .det .done-ic { width: 18px; height: 18px; vertical-align: middle; margin-left: 4px; }
+  .det .done-ic svg { width: 11px; height: 11px; }
+  .det .addbtn { white-space: normal; text-align: left; line-height: 1.3; padding: 4px 8px; }
+  .det .xline { font-size: 13px; line-height: 1.35; margin-bottom: 2px; }
+  .chip { display: inline-flex; align-items: center; min-height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid; font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .chip.cat { background: var(--info-bg); color: var(--info-fg); border-color: var(--info-line); }
+  .chip.ok { background: var(--ok-bg); color: var(--ok-fg); border-color: var(--ok-line); }
+  .chip.warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-line); }
+  .chip.bad { background: var(--bad-bg); color: var(--bad-fg); border-color: var(--bad-line); }
+  .chip.vio { background: var(--vio-bg); color: var(--vio-fg); border-color: var(--vio-line); }
+  .chip.org { background: var(--org-bg); color: var(--org-fg); border-color: var(--org-line); }
+  .chip.info { background: #d3f4ee; color: #115e59; border-color: #7dd3c4; }
+  .chip.tax { background: var(--vio-bg); color: var(--vio-fg); border-color: var(--vio-line); }
+  .chip.fee { background: var(--info-bg); color: var(--info-fg); border-color: var(--info-line); }
+  .done-ic { display: inline-flex; width: 24px; height: 24px; border-radius: 50%; background: var(--ok-bg); border: 1px solid var(--ok-line); align-items: center; justify-content: center; }
+  .done-ic svg { width: 14px; height: 14px; }
+  .addbtn { min-height: 32px; padding: 0 10px; border-radius: 6px; border: 1px dashed var(--foms-color-brand-400); background: var(--foms-color-brand-50); color: var(--foms-color-brand-700); font-weight: 700; font-size: 14px; cursor: pointer; margin-top: 4px; }
+  .addbtn:hover { background: var(--foms-color-brand-100); }
+  .xline { display: block; font-size: 14px; }
+  .foot { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); }
+  .foot .msg { font-size: 15px; color: var(--text2); margin-right: auto; }
+  .foot .btn { min-height: 44px; }
+
+  /* 시공비 직접 고치기 */
+  .chip.edit { background: #fde4f1; color: #9d174d; border-color: #f4a3cb; cursor: help; }
+  .amtlink { border: 0; background: none; padding: 2px 0; font-weight: 700; font-size: 14px; cursor: pointer; border-bottom: 1px dashed var(--foms-color-brand-500); color: inherit; }
+  .amtlink:hover { background: var(--foms-color-brand-50); }
+  .det s { color: var(--text2); }
+  .det .ovrrow { display: block; margin-top: 4px; }
+  .modes { display: grid; gap: 8px; }
+  .modes label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 15px; }
+  .modes label:has(input:checked) { border-color: var(--foms-color-brand-500); background: var(--foms-color-brand-50); color: var(--foms-color-brand-700); }
+  .modes input { width: 18px; height: 18px; }
+  .field .col { flex: 1; min-width: 0; }
+  .field .col label { display: block; font-weight: 700; margin-bottom: 6px; font-size: 15px; }
+  .autobox { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 8px; display: flex; align-items: baseline; gap: 8px; font-size: 15px; }
+  .autobox .a { margin-left: auto; font-size: 18px; font-weight: 800; }
+  .difrow { margin-top: 8px; font-size: 15px; }
+  .difrow b { font-size: 16px; }
+  .field .help.need { color: var(--bad-fg); font-weight: 700; }
+  .modal footer .btn[disabled] { opacity: .45; cursor: not-allowed; }
+
+  /* 작은 창 */
+  .backdrop { position: fixed; inset: 0; background: rgba(15,17,21,.45); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .modal { background: var(--base); border-radius: 14px; box-shadow: var(--foms-shadow-xl); width: 560px; max-width: 100%; max-height: 92vh; overflow-y: auto; }
+  .modal header { display: flex; align-items: center; padding: 16px 20px 10px; }
+  .modal header h3 { margin: 0; font-size: 20px; }
+  .modal header .x { margin-left: auto; min-height: 40px; min-width: 40px; border: 0; background: none; font-size: 22px; cursor: pointer; border-radius: 8px; }
+  .modal .mb { padding: 0 20px 6px; }
+  .ctx { padding: 10px 12px; border-radius: 8px; background: var(--raised); border: 1px solid var(--line); font-size: 15px; line-height: 1.5; }
+  .field { margin-top: 14px; }
+  .field > label, .field > .lb { display: block; font-weight: 700; margin-bottom: 6px; font-size: 15px; }
+  .field input[type=text], .field input[type=number], .field select, .field textarea { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line2); border-radius: 8px; background: var(--base); font-size: 16px; }
+  .field textarea { min-height: 76px; resize: vertical; }
+  .field .row { display: flex; gap: 10px; align-items: center; }
+  .field .help { font-size: 14px; color: var(--text2); margin-top: 4px; }
+  .stepper { display: inline-flex; border: 1px solid var(--line2); border-radius: 8px; overflow: hidden; }
+  .stepper button { width: 44px; min-height: 44px; border: 0; background: var(--raised); font-size: 20px; font-weight: 700; cursor: pointer; }
+  .stepper input { width: 64px; text-align: center; border: 0; border-left: 1px solid var(--line2); border-right: 1px solid var(--line2); font-size: 18px; font-weight: 700; }
+  .amtbox { margin-top: 14px; padding: 12px 14px; background: var(--foms-color-brand-50); border: 1px solid var(--foms-color-brand-200); border-radius: 10px; display: flex; align-items: baseline; gap: 8px; }
+  .amtbox .l { font-weight: 700; }
+  .amtbox .a { margin-left: auto; font-size: 26px; font-weight: 800; }
+  .logbox { margin-top: 14px; font-size: 14px; color: var(--text2); border-top: 1px solid var(--line); padding-top: 10px; }
+  .logbox li { margin: 3px 0; }
+  .modal footer { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px 18px; }
+  .modal footer .btn { min-height: 44px; min-width: 96px; }
+
+  /* 확인 필요 */
+  .chkhead { display: flex; align-items: center; gap: 12px; margin: 14px 0 6px; }
+  .chkhead h3 { margin: 0; font-size: 20px; }
+  .chklead { margin: 0 0 12px; color: var(--text2); font-size: 15px; }
+  .chk { display: grid; grid-template-columns: 170px 1fr 380px; gap: 14px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; background: var(--base); }
+  .chk.fixed { background: #f2fbf6; border-color: var(--ok-line); }
+  .chk .what b { display: block; font-size: 16px; }
+  .chk .what span { font-size: 14px; color: var(--text2); }
+  .chk .why { font-size: 15px; margin-top: 2px; }
+  .chk .fix { display: flex; gap: 8px; align-items: center; }
+  .chk .fix select, .chk .fix input[type=text], .chk .fix input[type=number] { flex: 1; min-height: 40px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 8px; min-width: 0; font-size: 15px; background: var(--base); }
+  .chk .fix .btn { white-space: nowrap; }
+  .chk .rule { grid-column: 3; font-size: 14px; color: var(--text2); display: flex; gap: 8px; align-items: center; margin-top: -4px; }
+  .chk .rule input { width: 18px; height: 18px; }
+
+  /* 설정 */
+  .setgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .sbox { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 16px; background: var(--base); min-width: 0; }
+  .sbox h3 { margin: 0 0 2px; font-size: 18px; }
+  .sbox .lead { margin: 0 0 10px; color: var(--text2); font-size: 14px; }
+  .sbox table th { text-align: left; font-size: 14px; color: var(--text2); padding: 6px 8px; border-bottom: 1px solid var(--line2); font-weight: 700; white-space: nowrap; }
+  .sbox table th.num { text-align: right; }
+  .sbox table td { padding: 5px 8px; border-bottom: 1px solid var(--rowline); font-size: 15px; }
+  .sbox input[type=text], .sbox input[type=number], .sbox input[type=date], .sbox select { min-height: 38px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 8px; font-size: 15px; background: var(--base); width: 100%; }
+  .sbox td input.r { text-align: right; width: 110px; }
+  .sbox .meta { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 10px; font-size: 15px; }
+  .sbox .meta label { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+  .sbox .meta input[type=date] { width: 170px; }
+  .calc { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: var(--foms-color-brand-50); border: 1px solid var(--foms-color-brand-200); }
+  .calc h4 { margin: 0 0 8px; font-size: 16px; }
+  .calc .cr { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .calc input[type=number] { width: 130px; }
+  .calc .out { margin-top: 10px; font-size: 15px; line-height: 1.6; }
+  .calc .out b.big { font-size: 24px; font-weight: 800; margin-left: 4px; }
+  .paytbl td.nm { font-weight: 800; }
+  .radios { display: inline-flex; gap: 18px; }
+  .radios label { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; cursor: pointer; }
+  .radios input { width: 18px; height: 18px; }
+  .ver { display: inline-flex; gap: 8px; align-items: center; }
+
+  /* 폰 명세서 */
+  .phonewrap { display: flex; gap: 36px; align-items: flex-start; flex-wrap: wrap; justify-content: center; padding-top: 6px; }
+  .phone { width: 418px; padding: 14px; border-radius: 44px; background: #1b1d22; box-shadow: var(--foms-shadow-xl); }
+  .screen { width: 390px; height: 800px; border-radius: 32px; overflow-y: auto; background: #f3f5f9; position: relative; }
+  .pbar { position: sticky; top: 0; z-index: 3; background: var(--foms-color-brand-700); color: #fff; padding: 14px 18px 12px; }
+  .pbar .t { font-size: 14px; opacity: .9; }
+  .pbar h4 { margin: 2px 0 0; font-size: 20px; }
+  .pbody { padding: 14px 14px 28px; }
+  .pcard { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+  .pcard .rw { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0; font-size: 16px; }
+  .pcard .rw.sub { font-size: 15px; color: var(--text2); }
+  .pcard .rw.big { border-top: 2px solid var(--line2); margin-top: 6px; padding-top: 10px; font-weight: 800; font-size: 17px; }
+  .pcard .rw.big .v { font-size: 26px; color: var(--foms-color-brand-700); }
+  .pcard .rw .v { font-weight: 700; }
+  .pday { background: #fff; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; overflow: hidden; }
+  .pday > button { width: 100%; min-height: 56px; padding: 8px 14px; border: 0; background: #fff; display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer; font-size: 16px; }
+  .pday > button .d { font-weight: 800; }
+  .pday > button .j { font-size: 14px; color: var(--text2); }
+  .pday > button .m { margin-left: auto; font-weight: 800; }
+  .pday > button .car { color: var(--text2); transition: transform .12s; }
+  .pday.open > button .car { transform: rotate(90deg); }
+  .pday .in { padding: 4px 14px 12px; border-top: 1px solid var(--rowline); }
+  .pday .it { padding: 8px 0; border-bottom: 1px solid var(--rowline); font-size: 15px; }
+  .pday .it:last-child { border-bottom: 0; }
+  .pday .it .a { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
+  .pday .it .b { font-size: 14px; color: var(--text2); margin-top: 2px; }
+  .sidecol { max-width: 440px; font-size: 15px; line-height: 1.6; color: var(--text2); }
+  .sidecol h3 { margin: 0 0 6px; font-size: 18px; color: var(--text); }
+  .sidecol ul { padding-left: 20px; margin: 6px 0 14px; }
+  .sidecol .btn { margin-right: 8px; margin-bottom: 8px; }
+  /* 확인 끝 · 오른쪽 내역 창 · 접힌 그래프 (v3, 시공자 18명) */
+  details.multi .pop { max-height: 360px; overflow-y: auto; }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; }
+  .foot .msg b { color: var(--warn-fg); }
+  .chartbar { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+  .chartbar .btn { min-height: 44px; }
+  .chartbar .hint { font-size: 14px; color: var(--text2); }
+  .panel { position: fixed; top: var(--navh, 60px); right: 0; bottom: 0; width: 880px; max-width: 100vw; z-index: 90; background: var(--base); border-left: 1px solid var(--line2); box-shadow: -10px 0 28px rgba(15,17,21,.18); display: flex; flex-direction: column; transform: translateX(104%); visibility: hidden; transition: transform .18s ease-out, visibility 0s linear .18s; }
+  .panel.on { transform: none; visibility: visible; transition: transform .18s ease-out, visibility 0s; }
+  .ph { padding: 12px 16px 10px; border-bottom: 1px solid var(--line2); background: var(--raised); }
+  .ph1 { display: flex; align-items: center; gap: 10px; }
+  .ph1 h3 { margin: 0; font-size: 22px; }
+  .ph1 .meta { font-size: 14px; color: var(--text2); }
+  .ph1 .x { margin-left: auto; min-width: 40px; min-height: 40px; border: 0; background: none; font-size: 24px; cursor: pointer; border-radius: 8px; }
+  .ph1 .x:hover { background: #e3e7ee; }
+  .ph2 { display: flex; gap: 8px 24px; align-items: baseline; margin-top: 4px; flex-wrap: wrap; }
+  .ph2 .k { font-size: 14px; color: var(--text2); margin-right: 6px; }
+  .ph2 b { font-size: 18px; }
+  .ph2 b.big { font-size: 24px; color: var(--foms-color-brand-700); }
+  .ph3 { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .ph3 .phint { font-size: 14px; color: var(--text2); }
+  .ph3 .push { margin-left: auto; display: inline-flex; gap: 8px; }
+  .okchk { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 8px; background: var(--base); font-weight: 700; cursor: pointer; }
+  .okchk:has(input:checked) { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok-fg); }
+  .okchk input { width: 20px; height: 20px; accent-color: #1f9d55; }
+  .panelbody { flex: 1; overflow: auto; padding: 0 12px 28px; }
+  .panelbody .phelp { margin: 10px 2px 6px; font-size: 14px; color: var(--text2); }
+  /* v4 (12-09 저녁) — AS · 지방 상차 · 외주 표시, 운임/5자 고치기 단추, 마감 뒤 단추 */
+  .det .undo, .det .addbtn.undo { white-space: nowrap; font-size: 13px; padding: 0 5px; letter-spacing: -.02em; }
+  .chip.asv { background: #ecf6c8; color: #3f5a0a; border-color: #b7d36a; }
+  button.chip { cursor: pointer; font-family: inherit; }
+  button.chip:hover { filter: brightness(.94); }
+  .chip.sm { white-space: normal; line-height: 1.25; padding: 2px 6px; min-height: 0; font-size: 13px; text-align: left; }
+  .mockbar { display: flex; gap: 8px; align-items: center; padding: 8px 20px; border-bottom: 1px solid var(--line); background: #f4f2ff; font-size: 14px; font-weight: 700; color: #3b3a86; }
+  .det .fillbox { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--line); }
+  .det .chiprow { display: block; margin-top: 4px; }
+  .chk .fix.wrap { flex-wrap: wrap; }
+  .chk .fix.wrap select { flex: 1 1 100%; }
+  .chk .fix.wrap input[type=number] { flex: 1 1 140px; min-width: 140px; }
+  .sbox.wide { grid-column: 1 / -1; }
+  .aswrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .asnotes { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.7; color: var(--text2); }
+  .sbox .help { font-size: 14px; color: var(--text2); margin-top: 8px; }
+  .rolesw { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; color: #dfe3ff; font-size: 14px; font-weight: 700; }
+  .mocknav .rolesw button { min-height: 34px; padding: 0 12px; font-size: 14px; }
+  .mocknav .rolesw button[aria-pressed="true"] { background: #fff; color: #1f2649; border-color: #fff; }
+  .mocknote .demo { display: inline-flex; gap: 6px; margin-left: 10px; vertical-align: middle; flex-wrap: wrap; }
+  .closebar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+  .closebar .paidnote { font-size: 14px; font-weight: 700; color: var(--info-fg); }
+  .closebar .who2 { font-size: 13px; color: var(--text2); }
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 180; background: #191919; color: #fff; padding: 12px 20px; border-radius: 10px; font-size: 15px; box-shadow: var(--foms-shadow-lg); max-width: 90vw; }
+</style>
+</head>
+<body>
+
+<nav class="mocknav" role="tablist" aria-label="시안 화면 고르기">
+  <b>설치 시공비 탭 시안</b>
+  <button role="tab" data-tab="1" aria-selected="true">① 설치 시공비 탭 (PC)</button>
+  <button role="tab" data-tab="2" aria-selected="false">② 추가 금액 넣기</button>
+  <button role="tab" data-tab="3" aria-selected="false">③ 확인 필요</button>
+  <button role="tab" data-tab="4" aria-selected="false">④ 설정 창</button>
+  <button role="tab" data-tab="5" aria-selected="false">⑤ 기사님 폰 명세서</button>
+  <button role="tab" data-tab="6" aria-selected="false">⑥ 시공비 고치기</button>
+  <span class="rolesw" role="group" aria-label="이 시안을 보는 사람">보는 사람
+    <button type="button" data-role="admin" aria-pressed="true">관리자</button><button type="button" data-role="acct" aria-pressed="false">회계</button></span>
+</nav>
+
+<div class="mocknote" id="mocknote"></div>
+
+<div class="stage">
+  <!-- ① ② 공통 바탕 -->
+  <section id="v1" data-views="1 2 6"></section>
+  <!-- ③ -->
+  <section id="v3" hidden></section>
+  <!-- ④ -->
+  <section id="v4" hidden></section>
+  <!-- ⑤ -->
+  <section id="v5" hidden>
+    <div class="phonewrap">
+      <div class="phone"><div class="screen" id="phoneScreen"></div></div>
+      <div class="sidecol">
+        <h3>기사님이 폰에서 보는 명세서</h3>
+        <ul>
+          <li>마감한 뒤의 모습을 보여 주는 예시입니다. 마감 전에는 "아직 마감 전입니다"라고만 나옵니다.</li>
+          <li>기사님 본인 것만 보입니다. 다른 기사님 금액은 볼 수 없습니다.</li>
+          <li>날짜 줄을 누르면 그날 제품이 펼쳐집니다.</li>
+          <li>정산 담당이 시공비를 직접 고친 줄은 새 금액만 보입니다. '직접 고침' 같은 표시나 원래 금액은 기사님 폰에 나오지 않습니다. 보람 기사님 11/27 줄에서 볼 수 있습니다.</li>
+        </ul>
+        <div>기사님을 바꿔 보기</div>
+        <div style="margin-top:6px">
+          <button class="btn q" data-phone="마루" aria-pressed="true">마루 기사님 (3.3%)</button>
+          <button class="btn q" data-phone="나래" aria-pressed="false">나래 기사님 (세금계산서)</button>
+          <button class="btn q" data-phone="보람" aria-pressed="false">보람 기사님 (3.3%)</button>
+        </div>
+        <div style="margin-top:6px"><label for="phoneSel" style="font-weight:700;margin-right:8px">다른 기사님</label><select class="sel" id="phoneSel" aria-label="기사님 고르기"></select></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- 추가 금액 창 -->
+<div class="backdrop" id="addModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+    <header><h3 id="addTitle">추가 금액 넣기</h3><button class="x" aria-label="닫기" data-close>×</button></header>
+    <div class="mb">
+      <div class="ctx" id="addCtx"></div>
+      <div class="field">
+        <label for="addItem">항목</label>
+        <select id="addItem"></select>
+      </div>
+      <div class="field">
+        <div class="lb">개수</div>
+        <div class="row">
+          <span class="stepper"><button type="button" id="qMinus" aria-label="하나 줄이기">−</button><input type="number" id="addQty" value="1" min="1" aria-label="개수"><button type="button" id="qPlus" aria-label="하나 늘리기">+</button></span>
+          <span id="addUnit" style="font-size:15px;color:var(--text2)"></span>
+        </div>
+      </div>
+      <div class="amtbox"><span class="l">금액</span><span class="sub" id="addCalcTxt" style="font-size:14px;color:var(--text2)"></span><span class="a" id="addAmt">0원</span></div>
+      <div class="field" id="addFreeWrap" hidden>
+        <label for="addFree">금액 직접 넣기</label>
+        <input type="number" id="addFree" value="50000" step="10000" min="50000">
+        <div class="help">고급 하드웨어는 5만 원부터이고, 제품에 따라 금액이 달라 직접 넣습니다.</div>
+      </div>
+      <div class="field">
+        <label for="addMemo">메모</label>
+        <textarea id="addMemo" placeholder="예) 현장에서 콘센트 2개 더 달았음"></textarea>
+      </div>
+      <ul class="logbox" id="addLog" style="list-style:none;margin-bottom:0"></ul>
+    </div>
+    <footer><button class="btn" data-close>취소</button><button class="btn pri" id="addOk">추가 금액 넣기</button></footer>
+  </div>
+</div>
+
+<!-- 시공비 직접 고치기 창 (추가 금액 창과 같은 틀) -->
+<div class="backdrop" id="ovrModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ovrTitle">
+    <header><h3 id="ovrTitle">시공비 직접 고치기</h3><button class="x" aria-label="닫기" data-close>×</button></header>
+    <div class="mockbar" id="ovrDemo" hidden><span>시안에서 바꿔 보기</span><button class="btn sm" type="button" data-demo="work">시공비</button><button class="btn sm" type="button" data-demo="fr">운임</button><button class="btn sm" type="button" data-demo="fill">5자 채움</button></div>
+    <div class="mb">
+      <div class="ctx" id="ovrCtx"></div>
+      <div class="autobox"><span><b>자동 계산</b></span><span id="ovrAutoTxt"></span><span class="a" id="ovrAutoAmt"></span></div>
+      <div class="field" id="ovrModeWrap">
+        <div class="lb">고치는 방법</div>
+        <div class="modes">
+          <label><input type="radio" name="ovrMode" value="rate" checked>단가 · 자수 바꾸기</label>
+          <label><input type="radio" name="ovrMode" value="amount">금액 직접 넣기</label>
+        </div>
+      </div>
+      <div class="field" id="ovrRateWrap">
+        <div class="row">
+          <div class="col"><label for="ovrRate">1자 단가 (원)</label><input type="number" id="ovrRate" step="1000" min="0"></div>
+          <div class="col"><label for="ovrJa">자수</label><input type="number" id="ovrJa" step="0.1" min="0"></div>
+        </div>
+        <div class="help" id="ovrCalcTxt"></div>
+      </div>
+      <div class="field" id="ovrAmtWrap" hidden>
+        <label for="ovrAmtIn">금액 (원)</label>
+        <input type="number" id="ovrAmtIn" step="10000" min="0">
+      </div>
+      <div class="field">
+        <label for="ovrReason">고친 까닭 (꼭 적어야 저장됩니다)</label>
+        <textarea id="ovrReason" placeholder="예) 계단이 좁아 2시간 더 걸림 — 기사님과 통화 확인"></textarea>
+        <div class="help need" id="ovrMsg"></div>
+      </div>
+      <div class="amtbox"><span class="l">새 금액</span><span class="a" id="ovrNew">0원</span></div>
+      <div class="difrow">원래 금액 <b id="ovrOrig"></b> · 차이 <b id="ovrDiff"></b></div>
+      <div class="logbox" id="ovrLog" hidden></div>
+    </div>
+    <footer><button class="btn" data-close>취소</button><button class="btn pri" id="ovrOk">저장</button></footer>
+  </div>
+</div>
+
+<div class="tip" id="tip" hidden></div>
+<aside class="panel" id="panel" aria-hidden="true" aria-label="시공자 내역"></aside>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<template id="chromeT">
+  <div class="app">
+    <div class="apphead"><h2>정산</h2><span class="who">관리자와 회계만 볼 수 있는 화면입니다</span></div>
+    <div class="subtabs">
+      <button class="t" type="button">요약</button>
+      <button class="t" type="button">실무</button>
+      <button class="t" type="button">분석</button>
+      <button class="t on" type="button" aria-current="page">설치 시공비</button>
+      <button class="gear" type="button" data-gear aria-label="설치 시공비 설정 열기">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        설정
+      </button>
+    </div>
+    <div class="body" data-body></div>
+  </div>
+</template>
+
+<script>
+/* =========================================================
+   자료 — 모두 꾸민 값. 칸: [번호, 날짜, 시공자, 시공 끝, 주문번호, 고객, 주소(시·군까지), 거리km, 제품, 분류, 제품 자수, 시공 인원, 추가[[이름, 개수, 단가]], (14번째) 표시 {local 지방 상차 · outsource 외주와 같이 한 품목 · as AS 방문}]
+   ========================================================= */
+const RATE = { '붙박이장': 20000, '하프장': 15000, '상부장': 18000, '주문가구': 25000, '냉장고장': 25000, '부엌가구': 28000, '아일랜드': 15000 };
+const MIN_JA = 5;
+const INST = { '마루': 'p33', '나래': 'tax', '보람': 'p33', '다온': 'p33', '새봄': 'tax', '하늘': 'p33', '바다': 'p33', '으뜸': 'p33', '소담': 'p33', '한결': 'p33', '도담': 'p33', '이슬': 'p33', '가온': 'p33', '한솔': 'p33', '나리': 'tax', '아름': 'tax', '미르': 'tax', '해든': 'tax' };
+const EXTRA_ITEMS = [
+  { name: '데코 EP', unit: '건', price: 10000 },
+  { name: '도어 교체', unit: '짝', price: 10000 },
+  { name: '콘센트 · 스위치', unit: '개', price: 10000 },
+  { name: '시건장치', unit: '개', price: 5000 },
+  { name: '헤펠레 LED', unit: '개', price: 5000 },
+  { name: '장내림', unit: '통', price: 20000 },
+  { name: '양중비', unit: '건', price: 60000 },
+  { name: '회차비', unit: '건', price: 100000 },
+  { name: '침니후드', unit: '건', price: 80000 },
+  { name: '고급 하드웨어', unit: '건', price: 50000, free: true }
+];
+/* AS 항목 — ④ 설정 ⑤에서 고치고, ③ 확인 필요의 AS 줄에서 고른다 */
+const AS_ITEMS = [{ name: '도어 조정', price: 30000 }, { name: '경첩 교체', price: 20000 }, { name: '서랍 레일 교체', price: 40000 }];
+const X = {
+  콘센트: n => ['콘센트 · 스위치', n, 10000], 데코: n => ['데코 EP', n, 10000], 도어: n => ['도어 교체', n, 10000],
+  시건: n => ['시건장치', n, 5000], 장내림: n => ['장내림', n, 20000], 양중: n => ['양중비', n, 60000],
+  회차: n => ['회차비', n, 100000], 침니: n => ['침니후드', n, 80000], 고급: n => ['고급 하드웨어', n, 50000]
+};
+const RAW = [
+  // 마루
+  [1, '2026-11-03', '마루', true, 'FO-261103-011', '한○○', '김포시', 14.2, '붙박이장 여닫이 3000', '붙박이장', 9.0, 1, []],
+  [2, '2026-11-03', '마루', true, 'FO-261103-019', '서○○', '인천 서구', 31.0, '주문 화장대 1500', '주문가구', 3.6, 1, []],
+  [3, '2026-11-10', '마루', true, 'FO-261110-004', '오○○', '수원시', 78.8, '냉장고장 900', '냉장고장', 4.5, 1, []],
+  [4, '2026-11-12', '마루', true, 'FO-261112-015', '신○○', '가평군', 118.0, '상부장 1800', '상부장', 3.0, 1, []],
+  [5, '2026-11-12', '마루', true, 'FO-261112-008', '문○○', '춘천시', 148.4, '붙박이장 슬라이딩 2250', '붙박이장', 7.5, 1, []],
+  [6, '2026-11-17', '마루', true, 'FO-261117-021', '정○○', '서울 강서구', 25.6, '하프장 높이 1400', '하프장', 5.1, 1, []],
+  [7, '2026-11-24', '마루', true, 'FO-261124-006', '임○○', '안산시', 52.7, '부엌가구 ㄱ자', '부엌가구', 6.6, 1, [X.콘센트(2)]],
+  [8, '2026-11-24', '마루', true, 'FO-261124-006', '임○○', '안산시', 52.7, '아일랜드 1200', '아일랜드', 2.4, 1, []],
+  // 나래
+  [9, '2026-11-02', '나래', true, 'FO-261102-003', '박○○', '고양시', 35.1, '붙박이장 여닫이 1800', '붙박이장', 6.0, 1, []],
+  [10, '2026-11-05', '나래', true, 'FO-261105-010', '황○○', '평택시', 85.6, '주문 신발장 1620', '주문가구', 5.4, 1, [X.데코(1)]],
+  [11, '2026-11-13', '나래', true, 'FO-261113-009', '노○○', '서울 마포구', 29.3, '상부장 900', '상부장', 3.0, 1, []],
+  [12, '2026-11-13', '나래', true, 'FO-261113-002', '류○○', '천안시', 132.0, '붙박이장 여닫이 2520 (공동)', '붙박이장', 8.4, 2, []],
+  [13, '2026-11-19', '나래', true, 'FO-261119-014', '안○○', '용인시', 71.2, '부엌가구 ㄷ자', '부엌가구', 8.1, 1, [X.침니(1), X.양중(1)]],
+  [14, '2026-11-26', '나래', false, 'FO-261126-005', '구○○', '김포시', 9.8, '붙박이장 여닫이 2160', '붙박이장', 7.2, 1, []],
+  // 보람
+  [15, '2026-11-05', '보람', true, 'FO-261105-022', '곽○○', '부천시', 24.0, '하프장 높이 1200', '하프장', 2.4, 1, []],
+  [16, '2026-11-11', '보람', true, 'FO-261111-001', '변○○', '오산시', 95.4, '붙박이장 여닫이 3060', '붙박이장', 10.2, 1, []],
+  [17, '2026-11-13', '보람', true, 'FO-261113-002', '류○○', '천안시', 132.0, '붙박이장 여닫이 2520 (공동)', '붙박이장', 8.4, 2, []],
+  [18, '2026-11-20', '보람', true, 'FO-261120-007', '남○○', '인천 연수구', 41.5, '냉장고장 1260', '냉장고장', 4.2, 1, []],
+  [19, '2026-11-20', '보람', true, 'FO-261120-013', '도○○', '안양시', 55.0, '상부장 1260', '상부장', 4.2, 1, []],
+  [20, '2026-11-27', '보람', true, 'FO-261127-012', '차○○', '원주시', 140.9, '붙박이장 슬라이딩 2700', '붙박이장', 9.0, 1, [X.고급(1)]],
+  // 다온
+  [21, '2026-11-04', '다온', true, 'FO-261104-017', '엄○○', '성남시', 70.4, '주문 서재장 1890', '주문가구', 6.3, 1, []],
+  [22, '2026-11-09', '다온', true, 'FO-261109-005', '육○○', '김포시', 3.1, '붙박이장 여닫이 1530', '붙박이장', 5.1, 1, [X.시건(3)]],
+  [23, '2026-11-16', '다온', true, 'FO-261116-011', '길○○', '강릉시', 262.6, '붙박이장 여닫이 3600', '붙박이장', 12.0, 1, [X.양중(1), X.회차(1)]],
+  [24, '2026-11-23', '다온', true, 'FO-261123-020', '마○○', '청주시', 125.6, '부엌가구 일자 1620', '부엌가구', 5.4, 1, []],
+  [25, '2026-11-30', '다온', false, 'FO-261130-003', '편○○', '서울 송파구', 61.2, '하프장 높이 1300', '하프장', 4.8, 1, []],
+  [26, '2026-11-30', '다온', false, 'FO-261130-008', '사○○', '인천 서구', 29.9, '주문 베란다장 720', '주문가구', 2.4, 1, [X.장내림(2)]],
+  // 새봄
+  [27, '2026-11-06', '새봄', true, 'FO-261106-009', '탁○○', '하남시', 79.6, '냉장고장 1500', '냉장고장', 5.0, 1, []],
+  [28, '2026-11-06', '새봄', true, 'FO-261106-016', '하○○', '구리시', 70.0, '상부장 900', '상부장', 3.0, 1, []],
+  [29, '2026-11-18', '새봄', true, 'FO-261118-004', '봉○○', '화성시', 82.3, '아일랜드 900', '아일랜드', 3.0, 1, []],
+  [30, '2026-11-18', '새봄', true, 'FO-261118-004', '봉○○', '화성시', 82.3, '부엌가구 ㄱ자', '부엌가구', 6.0, 1, [X.콘센트(3)]],
+  [31, '2026-11-25', '새봄', true, 'FO-261125-009', '사○○', '서울 은평구', 22.0, '붙박이장 여닫이 1980', '붙박이장', 6.6, 1, []],
+  [32, '2026-11-27', '새봄', true, 'FO-261127-020', '고○○', '파주시', 40.0, '주문 책장 1080', '주문가구', 3.6, 1, [X.도어(2)]]
+];
+/* 시공자 13명 더 — 이름 · 고객 · 주소 · 주문번호 모두 꾸민 값. 3.3% 9명 · 세금계산서 4명. 하늘 · 바다는 11/16 공동 시공 */
+const RAW2 = [ // [날짜, 시공자, 시공 끝, 주문번호, 고객, 주소, 거리km, 제품, 분류, 제품 자수, 시공 인원, 추가]
+  ['2026-11-02', '하늘', true, 'FO-261102-021', '조○○', '고양시', 33.4, '붙박이장 여닫이 2700', '붙박이장', 9.0, 1, []],
+  ['2026-11-04', '하늘', true, 'FO-261104-008', '권○○', '파주시', 41.0, '주문 책장 1440', '주문가구', 4.8, 1, [X.도어(1)]],
+  ['2026-11-09', '하늘', true, 'FO-261109-012', '민○○', '서울 은평구', 21.5, '상부장 1200', '상부장', 4.0, 1, []],
+  ['2026-11-09', '하늘', true, 'FO-261109-014', '민○○', '서울 은평구', 21.5, '하프장 높이 1200', '하프장', 3.0, 1, []],
+  ['2026-11-16', '하늘', true, 'FO-261116-006', '허○○', '대전시', 188.0, '붙박이장 슬라이딩 3000 (공동)', '붙박이장', 10.0, 2, []],
+  ['2026-11-23', '하늘', true, 'FO-261123-013', '백○○', '서울 영등포구', 22.8, '냉장고장 1200', '냉장고장', 4.0, 1, []],
+  ['2026-11-30', '하늘', false, 'FO-261130-015', '유○○', '부천시', 24.6, '부엌가구 일자 1800', '부엌가구', 6.0, 1, []],
+  ['2026-11-03', '바다', true, 'FO-261103-024', '송○○', '인천 서구', 30.2, '붙박이장 여닫이 2100', '붙박이장', 7.0, 1, [X.콘센트(1)]],
+  ['2026-11-03', '바다', true, 'FO-261103-030', '송○○', '인천 서구', 30.2, '상부장 1500', '상부장', 5.0, 1, []],
+  ['2026-11-11', '바다', true, 'FO-261111-019', '현○○', '평택시', 86.4, '부엌가구 ㄷ자', '부엌가구', 9.0, 1, []],
+  ['2026-11-16', '바다', true, 'FO-261116-006', '허○○', '대전시', 188.0, '붙박이장 슬라이딩 3000 (공동)', '붙박이장', 10.0, 2, []],
+  ['2026-11-05', '으뜸', true, 'FO-261105-031', '곽○○', '시흥시', 33.0, '하프장 높이 1300', '하프장', 3.9, 1, []],
+  ['2026-11-12', '으뜸', true, 'FO-261112-025', '석○○', '수원시', 79.4, '주문 장식장 1200', '주문가구', 4.0, 1, []],
+  ['2026-11-18', '으뜸', true, 'FO-261118-022', '나○○', '안성시', 112.5, '붙박이장 여닫이 2400', '붙박이장', 8.0, 1, [X.시건(2)]],
+  ['2026-11-25', '으뜸', true, 'FO-261125-017', '고○○', '서울 송파구', 61.0, '냉장고장 1500', '냉장고장', 5.0, 1, []],
+  ['2026-11-02', '소담', true, 'FO-261102-009', '윤○○', '김포시', 5.8, '붙박이장 여닫이 1950', '붙박이장', 6.5, 1, []],
+  ['2026-11-06', '소담', true, 'FO-261106-012', '장○○', '부천시', 25.0, '주문 화장대 1200', '주문가구', 3.0, 1, [X.콘센트(1)]],
+  ['2026-11-06', '소담', true, 'FO-261106-020', '장○○', '부천시', 25.0, '상부장 1800', '상부장', 6.0, 1, []],
+  ['2026-11-13', '소담', true, 'FO-261113-018', '추○○', '서울 마포구', 29.0, '하프장 높이 1400', '하프장', 4.2, 1, []],
+  ['2026-11-20', '소담', true, 'FO-261120-025', '맹○○', '인천 계양구', 20.1, '붙박이장 슬라이딩 2400', '붙박이장', 8.0, 1, [X.도어(2)]],
+  ['2026-11-26', '소담', true, 'FO-261126-019', '팽○○', '고양시', 36.0, '부엌가구 ㄱ자', '부엌가구', 6.9, 1, []],
+  ['2026-11-04', '한결', true, 'FO-261104-033', '설○○', '춘천시', 150.2, '부엌가구 일자 2100', '부엌가구', 7.0, 1, [X.장내림(2)]],
+  ['2026-11-10', '한결', true, 'FO-261110-022', '감○○', '서울 구로구', 28.0, '냉장고장 900', '냉장고장', 3.0, 1, []],
+  ['2026-11-10', '한결', true, 'FO-261110-029', '감○○', '서울 구로구', 28.0, '붙박이장 여닫이 1800', '붙박이장', 6.0, 1, []],
+  ['2026-11-24', '한결', true, 'FO-261124-023', '두○○', '하남시', 68.0, '주문 서재장 2160', '주문가구', 7.2, 1, []],
+  ['2026-11-09', '도담', true, 'FO-261109-026', '어○○', '여주시', 108.0, '붙박이장 슬라이딩 3300', '붙박이장', 11.0, 1, []],
+  ['2026-11-17', '도담', true, 'FO-261117-030', '라○○', '안산시', 52.0, '하프장 높이 1500', '하프장', 5.0, 1, []],
+  ['2026-11-17', '도담', true, 'FO-261117-033', '라○○', '안산시', 52.0, '아일랜드 1500', '아일랜드', 5.0, 1, [X.콘센트(2)]],
+  ['2026-11-19', '도담', true, 'FO-261119-021', '왕○○', '용인시', 71.0, '상부장 2100', '상부장', 7.0, 1, []],
+  ['2026-11-27', '도담', false, 'FO-261127-025', '구○○', '파주시', 42.0, '주문 신발장 1080', '주문가구', 3.6, 1, []],
+  ['2026-11-12', '이슬', true, 'FO-261112-031', '서○○', '서울 강서구', 24.0, '상부장 900', '상부장', 3.0, 1, []],
+  ['2026-11-19', '이슬', true, 'FO-261119-036', '진○○', '서울 양천구', 27.0, '붙박이장 슬라이딩 2100', '붙박이장', 7.0, 1, []],
+  ['2026-11-26', '이슬', true, 'FO-261126-023', '편○○', '인천 남동구', 40.0, '하프장 높이 1200', '하프장', 2.4, 1, []],
+  ['2026-11-03', '가온', true, 'FO-261103-041', '지○○', '의정부시', 49.0, '붙박이장 여닫이 2250', '붙박이장', 7.5, 1, []],
+  ['2026-11-10', '가온', true, 'FO-261110-036', '편○○', '청주시', 127.0, '부엌가구 ㄷ자', '부엌가구', 10.2, 1, [X.침니(1)]],
+  ['2026-11-18', '가온', true, 'FO-261118-038', '곽○○', '평택시', 85.0, '냉장고장 1200', '냉장고장', 4.0, 1, []],
+  ['2026-11-18', '가온', true, 'FO-261118-040', '곽○○', '평택시', 85.0, '상부장 1500', '상부장', 5.0, 1, []],
+  ['2026-11-30', '가온', true, 'FO-261130-028', '방○○', '서울 성북구', 33.0, '붙박이장 슬라이딩 2100', '붙박이장', 7.0, 1, []],
+  ['2026-11-02', '한솔', true, 'FO-261102-044', '민○○', '인천 부평구', 18.0, '붙박이장 여닫이 1800', '붙박이장', 6.0, 1, []],
+  ['2026-11-04', '한솔', true, 'FO-261104-046', '봉○○', '서울 노원구', 38.0, '주문 책장 1620', '주문가구', 5.4, 1, []],
+  ['2026-11-09', '한솔', true, 'FO-261109-041', '탁○○', '안양시', 56.0, '부엌가구 ㄱ자', '부엌가구', 6.3, 1, [X.콘센트(1)]],
+  ['2026-11-13', '한솔', true, 'FO-261113-047', '하○○', '서울 강동구', 44.0, '냉장고장 1500', '냉장고장', 5.0, 1, []],
+  ['2026-11-19', '한솔', true, 'FO-261119-044', '남○○', '성남시', 66.0, '하프장 높이 1300', '하프장', 4.2, 1, []],
+  ['2026-11-27', '한솔', true, 'FO-261127-040', '차○○', '구리시', 61.0, '붙박이장 슬라이딩 2700', '붙박이장', 9.0, 1, [X.데코(2)]],
+  ['2026-11-03', '나리', true, 'FO-261103-052', '성○○', '천안시', 133.0, '붙박이장 여닫이 3000', '붙박이장', 10.0, 1, [X.양중(1)]],
+  ['2026-11-11', '나리', true, 'FO-261111-055', '채○○', '서울 서초구', 35.0, '상부장 1800', '상부장', 6.0, 1, []],
+  ['2026-11-11', '나리', true, 'FO-261111-058', '채○○', '서울 서초구', 35.0, '주문 화장대 1500', '주문가구', 3.6, 1, []],
+  ['2026-11-23', '나리', true, 'FO-261123-049', '소○○', '화성시', 84.0, '부엌가구 ㄷ자', '부엌가구', 9.0, 1, []],
+  ['2026-11-25', '나리', true, 'FO-261125-053', '마○○', '고양시', 31.0, '붙박이장 슬라이딩 2400', '붙박이장', 8.0, 1, []],
+  ['2026-11-05', '아름', true, 'FO-261105-061', '염○○', '수원시', 74.0, '붙박이장 여닫이 1950', '붙박이장', 6.5, 1, []],
+  ['2026-11-12', '아름', true, 'FO-261112-063', '용○○', '이천시', 99.0, '냉장고장 1500', '냉장고장', 5.0, 1, [X.시건(1)]],
+  ['2026-11-19', '아름', true, 'FO-261119-060', '피○○', '서울 동작구', 32.0, '하프장 높이 1200', '하프장', 2.4, 1, []],
+  ['2026-11-26', '아름', true, 'FO-261126-064', '기○○', '군포시', 54.0, '주문 장식장 1440', '주문가구', 4.8, 1, []],
+  ['2026-11-02', '미르', true, 'FO-261102-070', '천○○', '강릉시', 262.0, '붙박이장 여닫이 3600', '붙박이장', 12.0, 1, [X.회차(1), X.고급(1)]],
+  ['2026-11-09', '미르', true, 'FO-261109-072', '제○○', '부천시', 24.0, '부엌가구 일자 1800', '부엌가구', 6.0, 1, []],
+  ['2026-11-12', '미르', true, 'FO-261112-074', '연○○', '파주시', 44.0, '아일랜드 1500', '아일랜드', 5.0, 1, []],
+  ['2026-11-17', '미르', true, 'FO-261117-071', '은○○', '서울 광진구', 40.0, '붙박이장 슬라이딩 3000', '붙박이장', 10.0, 1, []],
+  ['2026-11-24', '미르', true, 'FO-261124-073', '국○○', '인천 연수구', 41.0, '주문 서재장 1890', '주문가구', 6.3, 1, []],
+  ['2026-11-30', '미르', false, 'FO-261130-075', '맹○○', '김포시', 8.0, '상부장 1200', '상부장', 4.0, 1, []],
+  ['2026-11-06', '해든', true, 'FO-261106-080', '옥○○', '원주시', 141.0, '붙박이장 슬라이딩 2700', '붙박이장', 9.0, 1, []],
+  ['2026-11-20', '해든', true, 'FO-261120-082', '국○○', '서울 관악구', 29.0, '냉장고장 900', '냉장고장', 3.0, 1, []],
+  ['2026-11-20', '해든', true, 'FO-261120-084', '국○○', '서울 관악구', 29.0, '상부장 1500', '상부장', 5.0, 1, [X.콘센트(2)]],
+  ['2026-11-27', '해든', true, 'FO-261127-081', '복○○', '광주시', 76.0, '하프장 높이 1400', '하프장', 4.2, 1, []]
+];
+RAW2.forEach(r => RAW.push([RAW.length + 1].concat(r)));
+/* 12-09 저녁에 더한 예시 줄 3개 — 지방 상차 · 외주와 같이 한 품목 · AS 방문(도어 조정 30,000원) */
+RAW.push([RAW.length + 1, '2026-11-05', '이슬', true, 'FO-261105-093', '금○○', '원주시', 141.0, '붙박이장 슬라이딩 2400', '붙박이장', 8.0, 1, [], { local: true }]);
+RAW.push([RAW.length + 1, '2026-11-26', '소담', true, 'FO-261126-094', '엄○○', '김포시', 5.8, '붙박이장 여닫이 2400', '붙박이장', 8.0, 1, [], { outsource: true }]);
+RAW.push([RAW.length + 1, '2026-11-26', '아름', true, 'FO-261126-095', '방○○', '양평군', 90.0, 'AS 방문 — 도어 조정', 'AS 방문', 0, 1, [], { as: true, asName: '도어 조정', asAmt: 30000 }]);
+const OVR_BY = '정산 담당 김○○';
+const LINES = RAW.map(r => Object.assign({ id: r[0], date: r[1], inst: r[2], done: r[3], order: r[4], cust: r[5], addr: r[6], km: r[7], prod: r[8], cat: r[9], w: r[10], n: r[11], extras: r[12].map(e => ({ name: e[0], qty: e[1], price: e[2] })) }, r[13] || {}));
+/* 처음 열면 보람 기사님 11/27 줄은 이미 직접 고친 상태 (18만 → 20만) */
+LINES.find(l => l.id === 20).ovr = { mode: 'amount', amt: 200000, rate: 20000, ja: 9, reason: '계단 좁아 2시간 더 걸림 — 기사님과 통화 확인', by: OVR_BY, at: '12/02 10:14' };
+
+/* 확인 필요 — 합계에 넣지 않는다. kind: cat 분류 / km 거리 / none 시공자 빈 / name 설정에 없는 이름 / zero 자수 0 */
+const CHECKS = [
+  { id: 'c1', kind: 'cat', date: '2026-11-18', order: 'FO-261118-011', cust: '곽○○', prod: '원목 수납벤치', addr: '인천 남동구', inst: '마루', why: '이름에 맞는 분류 규칙이 없어 1자 단가를 정하지 못했습니다.' },
+  { id: 'c2', kind: 'cat', date: '2026-11-26', order: 'FO-261126-012', cust: '배○○', prod: '코너 수납장', addr: '시흥시', inst: '보람', why: '이름에 맞는 분류 규칙이 없어 1자 단가를 정하지 못했습니다.' },
+  { id: 'c3', kind: 'km', date: '2026-11-20', order: 'FO-261120-031', cust: '전○○', prod: '붙박이장 여닫이 1800', addr: '가평군 설악면 (번지 없음)', inst: '다온', why: '주소를 찾지 못해 거리를 재지 못했습니다. 운임을 정할 수 없습니다.' },
+  { id: 'c4', kind: 'none', date: '2026-11-23', order: 'FO-261123-007', cust: '심○○', prod: '붙박이장 슬라이딩 2400', addr: '광명시', inst: '', why: '시공자가 비어 있어 누구 몫인지 알 수 없습니다.' },
+  { id: 'c5', kind: 'name', date: '2026-11-10', order: 'FO-261110-018', cust: '추○○', prod: '주문 장식장 1200', addr: '서울 구로구', inst: '하람', why: '시공자 이름 "하람"이 출고 설정에 없습니다. 이름이 바뀌었거나 그만두신 분일 수 있습니다.' },
+  { id: 'c6', kind: 'zero', date: '2026-11-24', order: 'FO-261124-015', cust: '석○○', prod: '시스템 선반', addr: '부천시', inst: '보람', why: '자수가 0으로 들어와 있어 시공비가 0원이 됩니다.' },
+  { id: 'c7', kind: 'as', date: '2026-11-24', order: 'FO-261124-031', cust: '육○○', prod: 'AS 방문 — 서랍이 삐걱거림', addr: '김포시', inst: '다온', why: 'AS 방문은 금액이 0원으로 떠 있습니다. 항목을 고르거나 금액을 넣어 주세요. 이 방문 장소도 그날 가장 먼 곳 운임 계산에 들어갑니다(운임은 하루 한 번).' }
+];
+const KIND_LABEL = { cat: ['분류를 못 찾음', 'warn'], km: ['거리를 못 잼', 'info'], none: ['시공자 없음', 'bad'], name: ['설정에 없는 이름', 'vio'], zero: ['자수 0', 'org'], as: ['AS 금액 없음', 'asv'] };
+
+/* =========================================================
+   계산 — 설계서 §2 · §4 규칙
+   ========================================================= */
+const FREIGHT = { free: 80, base: 30000, step: 10, stepPay: 10000, up: 6 };
+function freight(kmRaw, p) {
+  p = p || FREIGHT; const km = Math.round(kmRaw);
+  if (km < p.free) return 0;
+  const over = km - p.free;
+  return p.base + Math.floor(over / p.step) * p.stepPay + ((over % p.step) >= p.up ? p.stepPay : 0);
+}
+const f = n => Math.round(n).toLocaleString('ko-KR');
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+function dlabel(d) { const x = new Date(d + 'T00:00:00'); return String(x.getMonth() + 1).padStart(2, '0') + '/' + String(x.getDate()).padStart(2, '0') + '(' + WD[x.getDay()] + ')'; }
+function round1(x) { return Math.round(x * 10) / 10; }
+
+/** 날짜 단위로 직접 고친 운임 · 5자 채움. 키 = '시공자|날짜'. 값 = { fr: 고침, fill: 고침 } */
+const DOVR = {};
+/** 줄 목록을 받아 시공자 · 날짜별로 계산한다.
+ *  - 5자 채움 = 그날 시공비 합 × 5 ÷ 그날 자수 (원 단위 반올림) − 그날 시공비 합. 곧 그날 평균 1자 단가로 모자란 자수만큼 더한다.
+ *  - 운임 = 그날 가장 먼 현장 기준 하루 한 번. AS 방문 줄의 장소도 가장 먼 곳 비교에 들어간다.
+ *  - AS 줄은 5자 채움 자수에 넣지 않는다(0자). */
+function compute(lines) {
+  const out = []; const byInst = {};
+  lines.forEach(l => { (byInst[l.inst] = byInst[l.inst] || []).push(l); });
+  Object.keys(byInst).forEach(name => {
+    const days = {};
+    byInst[name].forEach(l => { (days[l.date] = days[l.date] || []).push(l); });
+    Object.keys(days).sort().forEach(d => {
+      const ls = days[d].slice().sort((a, b) => (a.as ? 1 : 0) - (b.as ? 1 : 0));
+      const key = name + '|' + d; const dv = DOVR[key] || {};
+      const prod = ls.filter(l => !l.as);
+      const sumJa = round1(prod.reduce((s, l) => s + l.w / l.n, 0));
+      const short = prod.length && sumJa < MIN_JA ? round1(MIN_JA - sumJa) : 0;
+      const dayWork = prod.reduce((s, l) => s + (l.ovr ? l.ovr.amt : Math.round(l.w / l.n * RATE[l.cat])), 0);
+      const avg = sumJa ? dayWork / sumJa : 0;
+      const fillAuto = short ? Math.round(dayWork * MIN_JA / sumJa) - dayWork : 0;
+      let far = ls[0]; ls.forEach(l => { if (Math.round(l.km) > Math.round(far.km)) far = l; });
+      const frAuto = freight(far.km);
+      ls.forEach((l, i) => {
+        const first = i === 0;
+        const ja = l.as ? 0 : l.w / l.n; const rate = l.as ? 0 : RATE[l.cat];
+        const base = l.as ? l.asAmt : Math.round(ja * rate);
+        const sig = l.ovr ? l.ovr.amt : base;
+        const fill = first ? (dv.fill ? dv.fill.amt : fillAuto) : 0;
+        const fr = first ? (dv.fr ? dv.fr.amt : frAuto) : 0;
+        const extra = l.extras.reduce((s, e) => s + e.qty * e.price, 0);
+        const work = sig + fill;
+        out.push(Object.assign({}, l, { key, ja, rate, base, sig, fill, minAdd: fill, fillAuto: first ? fillAuto : 0, fillOvr: first ? (dv.fill || null) : null, short: first ? short : 0, avg: first ? avg : 0, dayWork, extra, fr, frAuto: first ? frAuto : 0, frOvr: first ? (dv.fr || null) : null, frKm: first ? Math.round(far.km) : null, frPlace: first ? far.addr : '', first, dayJa: sumJa, autoWork: base, work, total: work + extra + fr }));
+      });
+    });
+  });
+  return out;
+}
+/** 3.3% = 소득세 3% 와 지방소득세 0.3% 를 따로 10원 단위로 내려서 더한다(영업 수수료 tax_breakdown 과 같은 방식).
+ *  세금계산서 = 시공비 · 5자 채움 · 운임 · 추가를 모두 합친 금액에 부가세 10%. */
+function payOf(total, kind) {
+  if (kind === 'p33') {
+    const inc = Math.floor(Math.floor(total * 3 / 100) / 10) * 10;
+    const loc = Math.floor(Math.floor(inc / 10) / 10) * 10;
+    const tax = inc + loc; return { inc, loc, tax, net: total - tax, vat: 0 };
+  }
+  const vat = Math.floor(total * 10 / 100); return { inc: 0, loc: 0, tax: 0, vat, net: total + vat };
+}
+function groupByInst(calc) {
+  const g = {};
+  calc.forEach(l => {
+    const o = g[l.inst] = g[l.inst] || { name: l.inst, kind: INST[l.inst], lines: [], days: new Set(), ja: 0, work: 0, fill: 0, fr: 0, extra: 0, total: 0 };
+    o.lines.push(l); o.days.add(l.date); o.work += l.work; o.fill += l.fill; o.fr += l.fr; o.extra += l.extra; o.total += l.total;
+    o.ja += l.ja + (l.short || 0);
+  });
+  return Object.values(g).map(o => Object.assign(o, { ja: round1(o.ja), dayCount: o.days.size }, payOf(o.total, o.kind)));
+}
+window.__calc = () => {
+  const calc = compute(LINES); const g = groupByInst(calc);
+  return { lines: calc.map(l => ({ id: l.id, inst: l.inst, date: l.date, sig: l.sig, fill: l.fill, work: l.work, fr: l.fr, extra: l.extra, total: l.total, short: l.short })), insts: g.map(o => ({ name: o.name, kind: o.kind, work: o.work, fr: o.fr, extra: o.extra, total: o.total, inc: o.inc, loc: o.loc, tax: o.tax, vat: o.vat, net: o.net, days: o.dayCount, ja: o.ja })), raw: RAW, freightSamples: [79, 80, 85, 86, 95, 96, 200].map(k => [k, freight(k)]) };
+};
+
+/* =========================================================
+   화면 상태
+   ========================================================= */
+const ALL = Object.keys(INST);
+/* 처음에는 18명 중 11명이 확인 끝. 보람은 11/27 줄을 직접 고친 뒤라 아직 확인 전 */
+const S = { mode: 'month', ym: '2026-11', day: '2026-11-24', insts: new Set(ALL), status: 'all', closed: false, paid: false, role: 'admin', fixed: new Set(), phone: '마루',
+  checked: new Set(['마루', '나래', '다온', '새봄', '하늘', '바다', '으뜸', '소담', '한결', '도담', '이슬']), panel: null, q: '', view: 'all', chartsOpen: false };
+let LAST = { calc: [], groups: [] }; let TBL_ORDER = [];
+const DOT = 'M3 8.5 6.5 12 13 4.5';
+const doneSvg = '<span class="done-ic" title="기사님이 시공 끝을 눌렀습니다"><svg viewBox="0 0 16 16" fill="none" stroke="#14532d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + DOT + '"/></svg><span class="sr">시공 끝</span></span>';
+
+function visibleLines() {
+  return LINES.filter(l => {
+    if (!S.insts.has(l.inst)) return false;
+    if (S.mode === 'year' && l.date.slice(0, 4) !== '2026') return false;
+    if (S.mode === 'month' && l.date.slice(0, 7) !== S.ym) return false;
+    if (S.mode === 'day' && l.date !== S.day) return false;
+    if (S.status === 'done' && !l.done) return false;
+    if (S.status === 'notdone' && l.done) return false;
+    return true;
+  });
+}
+
+/* ── 차트 ── */
+const SERIES = [{ k: 'work', name: '시공비', c: 'var(--series-1)' }, { k: 'fr', name: '운임', c: 'var(--series-2)' }, { k: 'extra', name: '추가', c: 'var(--series-3)' }];
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+/** 데이터 끝만 둥근 막대. dir 'h' = 가로(오른쪽 끝), 'v' = 세로(위쪽 끝) */
+function barPath(x, y, w, h, r, dir, round) {
+  r = round ? Math.min(r, (dir === 'h' ? h : w) / 2, (dir === 'h' ? w : h)) : 0;
+  if (!r) return `M${x},${y}h${w}v${h}h${-w}z`;
+  if (dir === 'h') return `M${x},${y}h${w - r}a${r},${r} 0 0 1 ${r},${r}v${h - 2 * r}a${r},${r} 0 0 1 ${-r},${r}h${-(w - r)}z`;
+  return `M${x},${y + h}v${-(h - r)}a${r},${r} 0 0 1 ${r},${-r}h${w - 2 * r}a${r},${r} 0 0 1 ${r},${r}v${h - r}z`;
+}
+function legendHtml(series) { return '<div class="legend">' + series.map(s => `<span><i style="background:${s.c}"></i>${s.name}</span>`).join('') + '</div>'; }
+function tipHtml(title, parts) { return `<b>${esc(title)}</b>` + parts.map(p => `<div>${p.c ? `<i style="background:${p.c}"></i>` : ''}${esc(p.n)} ${f(p.v)}원${p.pct ? ' · ' + p.pct : ''}</div>`).join(''); }
+
+function hbar(el, rows, series, labelW, endFmt, opt) {
+  const o = Object.assign({ pitch: 40, thick: 22, endW: 74 }, opt || {});
+  const W = el.clientWidth || 380; const pitch = o.pitch, thick = o.thick, top = 4;
+  const H = rows.length * pitch + 8; const endW = o.endW; const plotW = W - labelW - endW;
+  const max = Math.max(1, ...rows.map(r => r.segs.reduce((s, x) => s + x.v, 0)));
+  let g = '';
+  rows.forEach((r, i) => {
+    const y = top + i * pitch + (pitch - thick) / 2; let x = labelW; const tot = r.segs.reduce((s, a) => s + a.v, 0);
+    const live = r.segs.map((s, k) => ({ s, k })).filter(o => o.s.v > 0);
+    let inner = '';
+    live.forEach((o, idx) => {
+      const w = o.s.v / max * plotW; const last = idx === live.length - 1;
+      const gap = idx > 0 ? 2 : 0;
+      inner += `<path d="${barPath(x + gap, y, Math.max(1, w - gap), thick, 4, 'h', last)}" fill="${series[o.k].c}"/>`; x += w;
+    });
+    g += `<g data-tip="${esc(tipHtml(r.label, r.tip))}" tabindex="0"><rect x="0" y="${y - (pitch - thick) / 2}" width="${W}" height="${pitch}" fill="transparent"/><text x="${labelW - 10}" y="${y + thick / 2 + 5}" text-anchor="end" style="fill:var(--viz-text)">${esc(r.label)}</text>${inner}<text class="val" x="${labelW + tot / max * plotW + 8}" y="${y + thick / 2 + 5}">${endFmt(r, tot)}</text></g>`;
+  });
+  el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="가로 막대 그래프">${g}</svg>`;
+}
+function vbar(el, cols, series, unit) {
+  const W = el.clientWidth || 600; const H = 230; const left = 54, bottom = 26, top = 10, right = 6;
+  const plotW = W - left - right, plotH = H - bottom - top;
+  const rawMax = Math.max(1, ...cols.map(c => c.segs.reduce((s, x) => s + x.v, 0)));
+  const stepV = rawMax > 2000000 ? 1000000 : rawMax > 800000 ? 500000 : 200000; const max = Math.ceil(rawMax / stepV) * stepV;
+  let g = '';
+  for (let v = 0; v <= max; v += stepV) { const y = top + plotH - v / max * plotH; g += `<line class="grid" x1="${left}" x2="${W - right}" y1="${y}" y2="${y}"/><text x="${left - 8}" y="${y + 5}" text-anchor="end">${v === 0 ? '0' : (v / 10000) + '만'}</text>`; }
+  const slot = plotW / cols.length; const bw = Math.min(24, slot - 2);
+  cols.forEach((c, i) => {
+    const x = left + i * slot + (slot - bw) / 2; let yb = top + plotH; const live = c.segs.map((s, k) => ({ s, k })).filter(o => o.s.v > 0);
+    let inner = '';
+    live.forEach((o, idx) => {
+      const h = o.s.v / max * plotH; const last = idx === live.length - 1; const gap = idx > 0 ? 2 : 0;
+      inner += `<path d="${barPath(x, yb - h, bw, Math.max(1, h - gap), 4, 'v', last)}" fill="${series[o.k].c}"/>`; yb -= h;
+    });
+    if (i % c.every === 0 || c.every === 1) g += `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${c.tick}</text>`;
+    g += `<g data-tip="${esc(c.live ? tipHtml(c.title, c.tip) : '<b>' + esc(c.title) + '</b><div>시공 없음</div>')}" tabindex="0"><rect x="${left + i * slot}" y="${top}" width="${slot}" height="${plotH}" fill="transparent"/>${inner}</g>`;
+  });
+  el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="세로 막대 그래프">${g}</svg>`;
+}
+
+function renderCharts(calc, groups) {
+  const c1 = document.getElementById('ch1'), c2 = document.getElementById('ch2'), c3 = document.getElementById('ch3');
+  if (!calc.length) { [c1, c2, c3].forEach(c => c.innerHTML = '<div class="empty">이 기간에는 시공 내역이 없습니다.</div>'); return; }
+  // 1 시공자별
+  const rows1 = groups.slice().sort((a, b) => b.total - a.total).map(o => ({ label: o.name, segs: [{ v: o.total }], tip: SERIES.map(s => ({ n: s.name, v: o[s.k], c: s.c })).concat([{ n: '합계', v: o.total }]) }));
+  hbar(c1, rows1, [{ c: 'var(--series-1)' }], 46, (r, t) => f(t), { pitch: 28, thick: 16, endW: 88 });
+  // 2 날짜별
+  const byD = {}; calc.forEach(l => { const k = S.mode === 'year' ? l.date.slice(0, 7) : l.date; const o = byD[k] = byD[k] || { work: 0, fr: 0, extra: 0 }; o.work += l.work; o.fr += l.fr; o.extra += l.extra; });
+  let cols = [];
+  if (S.mode === 'year') {
+    for (let m = 1; m <= 12; m++) { const k = '2026-' + String(m).padStart(2, '0'); const o = byD[k] || { work: 0, fr: 0, extra: 0 }; const t = o.work + o.fr + o.extra; cols.push({ tick: m + '월', every: 1, title: '2026년 ' + m + '월', live: t > 0, segs: SERIES.map(s => ({ v: o[s.k] })), tip: SERIES.map(s => ({ n: s.name, v: o[s.k], c: s.c })).concat([{ n: '합계', v: t }]) }); }
+  } else {
+    const ym = S.mode === 'day' ? S.day.slice(0, 7) : S.ym; const dim = new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate();
+    for (let d = 1; d <= dim; d++) { const k = ym + '-' + String(d).padStart(2, '0'); const o = byD[k] || { work: 0, fr: 0, extra: 0 }; const t = o.work + o.fr + o.extra; cols.push({ tick: d, every: 3, title: dlabel(k), live: t > 0, segs: SERIES.map(s => ({ v: o[s.k] })), tip: SERIES.map(s => ({ n: s.name, v: o[s.k], c: s.c })).concat([{ n: '합계', v: t }]) }); }
+  }
+  vbar(c2, cols, SERIES);
+  // 3 분류별 비중(시공비 기준)
+  const byC = {}; calc.forEach(l => { byC[l.cat] = (byC[l.cat] || 0) + l.work; });
+  const totW = Object.values(byC).reduce((a, b) => a + b, 0) || 1;
+  const rows3 = Object.keys(byC).sort((a, b) => byC[b] - byC[a]).map(k => ({ label: k, v: byC[k], segs: [{ v: byC[k] }], tip: [{ n: '시공비', v: byC[k], c: 'var(--series-1)', pct: (byC[k] / totW * 100).toFixed(1) + '%' }] }));
+  hbar(c3, rows3, [{ c: 'var(--series-1)' }], 78, (r) => Math.round(r.v / totW * 100) + '%');
+}
+
+/* ── 본 표 ── */
+function sumCell(v) { return '<td class="num">' + f(v) + '</td>'; }
+const GROUPS = [['p33', '3.3% 떼고 지급', '합계에서 3.3%를 뺀 금액을 지급합니다', '공제'], ['tax', '세금계산서', '합계(시공비 · 5자 채움 · 운임 · 추가 모두)에 부가세 10%를 더한 금액을 받습니다', '부가세']];
+function netSub(o) { return o.kind === 'p33' ? '공제 ' + f(o.tax) : '부가세 ' + f(o.vat) + ' 포함'; }
+function rowHtml(o) {
+  const open = S.panel === o.name, ck = S.checked.has(o.name);
+  const pay = o.kind === 'p33' ? '<span class="chip tax">3.3%</span>' : '<span class="chip fee">세금계산서</span>';
+  return `<tr class="grp${open ? ' open' : ''}${ck ? ' checked' : ''}" data-inst="${esc(o.name)}"><td class="ck"><label class="ckl"><input type="checkbox" data-chk="${esc(o.name)}" ${ck ? 'checked' : ''} aria-label="${esc(o.name)} 확인 끝"></label></td><td class="nm"><button type="button" class="nmbtn" aria-label="${esc(o.name)} 내역 열기">${esc(o.name)}</button></td><td>${pay}</td><td class="num">${o.dayCount}일</td><td class="num">${o.ja.toFixed(1)}자</td>${sumCell(o.work)}${sumCell(o.fr)}${sumCell(o.extra)}<td class="num"><b>${f(o.total)}</b></td><td class="num"><b>${f(o.net)}</b><span class="sub2">${netSub(o)}</span></td></tr>`;
+}
+function renderTable(calc, groups) {
+  const tb = gv('tbl'), tf = gv('tblFoot'); if (!tb) return;
+  const q = S.q.trim();
+  const shown = groups.filter(o => (!q || o.name.includes(q)) && (S.view === 'all' || !S.checked.has(o.name) || o.name === S.panel));
+  TBL_ORDER = [];
+  if (!shown.length) { tb.innerHTML = '<tr><td colspan="10" class="empty">' + (groups.length ? '조건에 맞는 시공자가 없습니다.' : '이 기간에는 시공 내역이 없습니다.') + '</td></tr>'; tf.innerHTML = ''; return; }
+  const T = (arr, k) => arr.reduce((s, o) => s + o[k], 0);
+  let h = '';
+  GROUPS.forEach(([k, lab, note]) => {
+    const g = shown.filter(o => o.kind === k).sort((a, b) => b.total - a.total); if (!g.length) return;
+    const all = groups.filter(o => o.kind === k); const done = all.filter(o => S.checked.has(o.name)).length;
+    h += `<tr class="ghead"><td colspan="10">${lab} (${g.length}명)<span class="gsub">${note} · 확인 끝 ${done}/${all.length}명</span></td></tr>`;
+    g.forEach(o => { TBL_ORDER.push(o.name); h += rowHtml(o); });
+    const sub = k === 'p33' ? '공제 ' + f(T(g, 'tax')) : '부가세 ' + f(T(g, 'vat')) + ' 포함';
+    h += `<tr class="subt"><td></td><td colspan="3">${lab} 소계 (${g.length}명)</td><td class="num">${round1(T(g, 'ja')).toFixed(1)}자</td>${sumCell(T(g, 'work'))}${sumCell(T(g, 'fr'))}${sumCell(T(g, 'extra'))}${sumCell(T(g, 'total'))}<td class="num"><b>${f(T(g, 'net'))}</b><span class="sub2">${sub}</span></td></tr>`;
+  });
+  tb.innerHTML = h;
+  tf.innerHTML = `<tr class="grand"><td colspan="4">전체 (${shown.length}명)</td><td class="num">${round1(T(shown, 'ja')).toFixed(1)}자</td>${sumCell(T(shown, 'work'))}${sumCell(T(shown, 'fr'))}${sumCell(T(shown, 'extra'))}${sumCell(T(shown, 'total'))}${sumCell(T(shown, 'net'))}</tr>`;
+}
+
+/* ── 확인 끝 · 오른쪽 내역 창 ── */
+let toastT = 0;
+function toast(msg) { const t = gv('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 4200); }
+/** 고치거나 추가하면 그 사람의 확인 끝을 풀어, 다시 확인하게 한다 */
+function clearCheck(name) {
+  if (!S.checked.has(name)) return;
+  S.checked.delete(name); S.closed = false;
+  toast(name + ' 기사님의 확인 끝이 풀렸습니다. 고친 금액을 다시 확인해 주세요.');
+}
+function setChecked(name, on) {
+  if (S.paid || (S.closed && !on)) { toast(lockMsg()); renderList(); return; }
+  if (on) S.checked.add(name); else { S.checked.delete(name); S.closed = false; }
+  renderList();
+}
+/** 마감했거나 돈을 드린 달은 금액을 고칠 수 없다. 막히면 안내 글을 돌려준다 */
+function lockMsg() {
+  if (S.paid) return '돈을 드린 달은 고칠 수 없습니다. 고칠 것은 다음 달 조정 줄로 넣어 주세요.';
+  if (S.closed) return '마감한 달입니다. 관리자가 [마감 풀기]를 눌러야 고칠 수 있습니다.';
+  return '';
+}
+function renderProgress() {
+  const N = ALL.length, n = ALL.filter(x => S.checked.has(x)).length, left = N - n;
+  gv('progTxt').textContent = N + '명 중 ' + n + '명 확인 끝';
+  gv('progBar').style.width = (n / N * 100) + '%';
+  let cb;
+  if (!S.closed) cb = '<span class="chip warn">11월 마감 전</span>';
+  else {
+    cb = '<span class="closebar"><span class="chip ok">11월 마감함 · 기사님 폰에서 볼 수 있습니다</span>';
+    if (S.paid) cb += '<span class="chip info">돈 드림 · 12/09</span>';
+    if (S.role === 'admin') cb += `<button class="btn sm" type="button" data-reopen ${S.paid ? 'disabled' : ''}>마감 풀기</button><button class="btn sm" type="button" data-paid ${S.paid ? 'disabled' : ''}>${S.paid ? '돈 드림 표시함' : '돈 드림 표시'}</button><span class="who2">관리자에게만 보입니다</span>`;
+    else cb += '<span class="who2">마감 풀기와 돈 드림 표시는 관리자만 할 수 있습니다</span>';
+    if (S.paid) cb += '<span class="paidnote">고칠 것은 다음 달 조정 줄로 들어갑니다</span>';
+    cb += '</span>';
+  }
+  gv('closeBadge').innerHTML = cb;
+  gv('footMsg').innerHTML = S.paid ? '돈을 드린 달입니다. 고칠 것은 다음 달 조정 줄로 들어갑니다.' : S.closed ? '마감했습니다. 돈을 드리기 전이면 관리자가 마감을 풀고 고친 뒤 다시 마감할 수 있습니다.' : left ? '<b>아직 ' + left + '명 남았습니다</b> 모두 확인해야 마감할 수 있습니다.' : '모두 확인했습니다. 마감하면 금액을 더 고칠 수 없고, 기사님 폰에 명세서가 열립니다.';
+  const b = gv('btnClose'); b.textContent = '마감'; b.hidden = S.closed; b.disabled = !S.closed && left > 0;
+}
+function openPanel(name, keepView) {
+  S.panel = name; renderList();
+}
+function closePanel() { if (!S.panel) return; S.panel = null; renderList(); }
+function stepPanel(d) {
+  const i = TBL_ORDER.indexOf(S.panel); const j = i < 0 ? (d > 0 ? 0 : TBL_ORDER.length - 1) : i + d;
+  if (j < 0 || j >= TBL_ORDER.length) return;
+  openPanel(TBL_ORDER[j]);
+  const tr = document.querySelector('tr.grp.open'); if (tr) tr.scrollIntoView({ block: 'nearest' });
+}
+function panelFocusLine(id) {
+  const body = document.querySelector('#panel .panelbody'), tr = body && body.querySelector('tr[data-line="' + id + '"]'); if (!tr) return;
+  tr.classList.add('hl'); body.scrollTop += tr.getBoundingClientRect().top - body.getBoundingClientRect().top - body.clientHeight / 2;
+}
+function renderPanel() {
+  const el = gv('panel'); const o = S.panel ? LAST.groups.find(g => g.name === S.panel) : null;
+  if (!o) { S.panel = null; el.classList.remove('on'); el.setAttribute('aria-hidden', 'true'); el.dataset.who = ''; el.innerHTML = ''; return; }
+  const old = el.querySelector('.panelbody'); const keep = el.dataset.who === o.name && old ? old.scrollTop : 0;
+  const i = TBL_ORDER.indexOf(o.name); const first = i === 0, last = i === TBL_ORDER.length - 1; const ck = S.checked.has(o.name);
+  const pay = o.kind === 'p33' ? '<span class="chip tax">3.3%</span>' : '<span class="chip fee">세금계산서</span>';
+  const taxTxt = o.kind === 'p33' ? `<span data-tip="<b>3.3% 공제</b><div>소득세 3% ${f(o.inc)}원</div><div>지방소득세 0.3% ${f(o.loc)}원</div><div>각각 10원 단위로 내려서 더합니다.</div>" tabindex="0"><span class="k">3.3% 공제</span><b>− ${f(o.tax)}원</b></span>` : `<span><span class="k">부가세 10%</span><b>+ ${f(o.vat)}원</b></span>`;
+  el.innerHTML = `<div class="ph">
+    <div class="ph1"><h3>${esc(o.name)}</h3>${pay}<span class="meta">${o.dayCount}일 · ${o.ja.toFixed(1)}자 · ${o.lines.length}건</span><button class="x" type="button" data-pclose aria-label="내역 닫기 (Esc)">×</button></div>
+    <div class="ph2"><span><span class="k">합계</span><b>${f(o.total)}원</b></span>${taxTxt}<span><span class="k">실지급액</span><b class="big">${f(o.net)}원</b></span></div>
+    <div class="ph3"><label class="okchk"><input type="checkbox" data-pchk ${ck ? 'checked' : ''}>확인 끝</label><span class="phint">${ck ? '확인했습니다.' : '금액을 보고 눌러 주세요.'}</span><span class="push"><button class="btn sm" type="button" data-pstep="-1" ${first ? 'disabled' : ''}>← 이전 사람</button><button class="btn sm" type="button" data-pstep="1" ${last ? 'disabled' : ''}>다음 사람 →</button></span></div>
+  </div><div class="panelbody"><div class="phelp">시공비 · 운임 금액이나 [5자까지] 표시를 누르면 고치는 창이 열립니다. 고치거나 추가하면 이 기사님의 확인 끝이 풀립니다.</div>${detailHtml(o)}</div>`;
+  el.dataset.who = o.name; el.classList.add('on'); el.setAttribute('aria-hidden', 'false');
+  el.querySelector('.panelbody').scrollTop = keep;
+}
+function ovrTip(o, auto) {
+  const d = o.amt - auto;
+  return '<b>직접 고침</b><div>고친 사람 ' + esc(o.by) + '</div><div>고친 때 ' + esc(o.at) + '</div><div>원래 ' + f(auto) + '원 → ' + f(o.amt) + '원 (' + (d >= 0 ? '+' : '−') + f(Math.abs(d)) + '원)</div><div>까닭 ' + esc(o.reason) + '</div>';
+}
+/** 직접 고친 금액 밑에 붙는 표시 · 원래 금액 · 되돌리기 (시공비 · 운임 · 5자 채움 같은 모양) */
+function ovrExtra(o, auto, id, kind) {
+  return `<span class="small"><s>${f(auto)}</s> 원래 금액</span><span class="ovrrow"><span class="chip edit" tabindex="0" data-tip="${esc(ovrTip(o, auto))}">직접 고침</span></span><button class="addbtn undo" type="button" data-undo="${id}" data-kind="${kind}">자동으로 되돌리기</button>`;
+}
+function workCell(l) {
+  let h = `<button type="button" class="amtlink amt" data-ovr="${l.id}" aria-label="시공비 직접 고치기">${f(l.sig)}</button>`;
+  if (l.ovr) h += ovrExtra(l.ovr, l.autoWork, l.id, 'work');
+  if (l.first && l.short) {
+    h += `<div class="fillbox"><button type="button" class="chip warn sm" data-ovr-fill="${l.id}" aria-label="5자 채움 금액 직접 고치기" title="눌러서 5자 채움 금액을 고칩니다">5자까지 +${l.short.toFixed(1)}자</button><span class="small">+ ${f(l.fill)}원${l.fillOvr ? '' : ' · 그날 평균 단가'}</span>${l.fillOvr ? ovrExtra(l.fillOvr, l.fillAuto, l.id, 'fill') : ''}</div>`;
+  }
+  return h;
+}
+function frCell(l) {
+  if (!l.first) return '';
+  let h = `<button type="button" class="amtlink amt" data-ovr-fr="${l.id}" aria-label="운임 직접 고치기">${f(l.fr)}</button><span class="small">${l.frKm}km${l.frPlace ? ' · ' + esc(l.frPlace) : ''}${l.fr === 0 && !l.frOvr ? ' · 80km 미만' : ''}</span>`;
+  if (l.frOvr) h += ovrExtra(l.frOvr, l.frAuto, l.id, 'fr');
+  return h;
+}
+function prodCell(l) {
+  let h = esc(l.prod) + `<div style="margin-top:4px"><span class="chip ${l.as ? 'asv' : 'cat'}">${l.as ? 'AS 방문' : l.cat}</span>`;
+  if (l.local) h += ' <span class="chip org sm" tabindex="0" data-tip="<b>지방 상차</b><div>지방 상차 주문도 시공비에 넣습니다.</div>">지방 상차</span>';
+  h += '</div>';
+  if (l.outsource) h += '<div class="chiprow"><span class="chip vio sm" tabindex="0" data-tip="<b>외주와 같이 한 품목</b><div>외주 기사님과 함께 한 품목입니다. 금액은 우리 기사님이 전부 나눕니다.</div>">외주와 같이 한 품목</span><span class="small">금액을 우리 기사님이 전부 나눕니다</span></div>';
+  if (l.as) h += `<span class="small">AS 항목 ${esc(l.asName)}</span>`;
+  return h;
+}
+function detailHtml(o) {
+  let h = '<table class="det"><colgroup><col style="width:60px"><col style="width:112px"><col style="width:128px"><col style="width:56px"><col style="width:146px"><col style="width:92px"><col style="width:140px"><col style="width:82px"></colgroup><thead><tr><th>날짜</th><th>주문 · 고객</th><th>제품</th><th class="num">자수</th><th class="num">시공비</th><th>추가</th><th class="num">운임</th><th class="num">합계</th></tr></thead><tbody>';
+  o.lines.forEach(l => {
+    const frac = l.as ? '—' : (l.n > 1 ? `½ · ${l.ja.toFixed(1)}자` : l.ja.toFixed(1) + '자') + `<span class="small">× ${f(l.rate)}</span>`;
+    const ex = l.extras.map(e => `<span class="xline">${esc(e.name)} ${e.qty}개 · ${f(e.qty * e.price)}</span>`).join('');
+    const dl = dlabel(l.date);
+    h += `<tr data-line="${l.id}" class="${l.first ? 'dstart' : ''}"><td>${l.first ? '<b>' + dl.slice(0, 5) + '</b><span class="small">' + dl.slice(5) + '</span><span class="small">그날 ' + l.dayJa.toFixed(1) + '자</span>' : ''}</td><td><span class="oid">${l.order}</span><span class="small">${esc(l.cust)}${l.done ? doneSvg : ''}</span><span class="small">${esc(l.addr)}</span></td><td>${prodCell(l)}</td><td class="num">${frac}</td><td class="num">${workCell(l)}</td><td>${ex}<button class="addbtn" type="button" data-add="${l.id}">+ 추가</button></td><td class="num">${frCell(l)}</td><td class="num tot">${f(l.total)}</td></tr>`;
+  });
+  return h + '</tbody></table>';
+}
+function renderKpi(calc) {
+  const w = calc.reduce((s, l) => s + l.work, 0), fr = calc.reduce((s, l) => s + l.fr, 0), ex = calc.reduce((s, l) => s + l.extra, 0);
+  const left = CHECKS.filter(c => !S.fixed.has(c.id)).length;
+  document.getElementById('kpis').innerHTML = `
+    <div class="kpi main"><div class="k">지급할 합계</div><div class="v">${f(w + fr + ex)}<small>원</small></div><div class="s">부가세 별도 · 시공비 + 운임 + 추가</div></div>
+    <div class="kpi"><div class="k">시공비</div><div class="v">${f(w)}<small>원</small></div><div class="s">추가 ${f(ex)}원은 따로 셉니다</div></div>
+    <div class="kpi"><div class="k">운임비</div><div class="v">${f(fr)}<small>원</small></div><div class="s">기사님 하루 한 번</div></div>
+    <button class="kpi alert" type="button" data-goto="3"><div class="k">확인 필요</div><div class="v">${left}<small>건</small></div><div class="s">${left ? '고치기 전에는 합계에 넣지 않습니다 · 눌러서 보기' : '모두 고쳤습니다'}</div></button>`;
+}
+
+/* ── ① 화면 ── */
+function baseHtml() {
+  return `
+  <div class="filters">
+    <span class="fl">기간</span>
+    <span class="seg" role="group" aria-label="기간 단위"><button type="button" data-mode="year" aria-pressed="false">연</button><button type="button" data-mode="month" aria-pressed="true">월</button><button type="button" data-mode="day" aria-pressed="false">일</button></span>
+    <select class="sel" id="selYm" aria-label="월 고르기"><option value="2026-12">2026년 12월</option><option value="2026-11" selected>2026년 11월</option><option value="2026-10">2026년 10월</option></select>
+    <select class="sel" id="selDay" aria-label="날짜 고르기" hidden></select>
+    <button class="btn q" type="button" data-quick="2026-12" aria-pressed="false">이번 달</button>
+    <button class="btn q" type="button" data-quick="2026-11" aria-pressed="true">지난달</button>
+    <span class="fl" style="margin-left:8px">시공자</span>
+    <details class="multi" id="multiInst"><summary><span id="multiTxt">18명 모두</span> <span aria-hidden="true">▾</span></summary><div class="pop" id="multiPop"></div></details>
+    <span class="fl" style="margin-left:8px">시공 끝</span>
+    <select class="sel" id="selStatus" aria-label="시공 끝 여부"><option value="all">전체</option><option value="done">끝남만</option><option value="notdone">끝 누르지 않음만</option></select>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="tblhead"><h3>시공자별 시공비</h3><span class="hint">이름 옆 칸을 눌러 확인하고, 이름을 누르면 오른쪽에 날짜 · 제품별 내역이 열립니다. 금액은 부가세 별도, 단위는 원입니다.</span><span id="closeBadge" style="margin-left:auto"></span></div>
+  <div class="tools">
+    <b id="progTxt" class="progt"></b><div class="bar"><i id="progBar"></i></div>
+    <label class="srch"><span class="sr">시공자 이름 찾기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="qName" placeholder="이름으로 찾기" autocomplete="off"></label>
+    <span class="seg" id="viewSeg" role="group" aria-label="보기"><button type="button" data-view="all" aria-pressed="true">전체</button><button type="button" data-view="unchecked" aria-pressed="false">확인 안 한 사람만</button></span>
+    <button class="btn push" type="button" id="btnXls">엑셀 내려받기(사람마다 한 장)</button>
+  </div>
+  <table class="main-tbl"><thead><tr><th class="ck">확인 끝</th><th>시공자</th><th>지급 방식</th><th class="num">일한 날</th><th class="num">자수(최소 5자 포함)</th><th class="num">시공비</th><th class="num">운임</th><th class="num">추가</th><th class="num">합계</th><th class="num">실지급액</th></tr></thead><tbody id="tbl"></tbody><tfoot id="tblFoot"></tfoot></table>
+  <div class="foot"><span class="msg" id="footMsg"></span><button class="btn pri" type="button" id="btnClose">마감</button><button class="btn" type="button" id="btnDl">기사별 명세서 내려받기</button></div>
+  <div class="chartbar"><button class="btn" type="button" id="btnCharts" aria-expanded="false" aria-controls="chartsBox">그래프 보기 ▾</button><span class="hint">시공자별 · 날짜별 · 제품 분류별 금액을 그래프로 봅니다</span></div>
+  <div class="charts" id="chartsBox" hidden>
+    <div class="card c1"><h3>시공자별 금액</h3><div class="sub">시공비 + 운임 + 추가 · 많은 순 · 줄에 올리면 나눠서 보입니다</div><div class="chartbox" id="ch1"></div></div>
+    <div class="card"><h3 id="ch2t">날짜별 금액</h3><div class="sub" id="ch2s">하루씩 보여 줍니다</div>${legendHtmlStatic()}<div class="chartbox" id="ch2"></div></div>
+    <div class="card"><h3>제품 분류별 비중</h3><div class="sub">시공비 기준 · 줄에 올리면 금액이 나옵니다</div><div class="chartbox" id="ch3" style="margin-top:6px"></div></div>
+  </div>`;
+}
+function legendHtmlStatic() { return legendHtml(SERIES); }
+function mountChrome(host, inner) {
+  host.innerHTML = ''; host.appendChild(document.getElementById('chromeT').content.cloneNode(true));
+  host.querySelector('[data-body]').innerHTML = inner;
+  host.querySelector('[data-gear]').addEventListener('click', () => showTab(4));
+}
+function render1() {
+  const calc = compute(visibleLines()); const groups = groupByInst(calc);
+  LAST = { calc, groups };
+  renderKpi(calc);
+  if (S.chartsOpen) renderCharts(calc, groups);
+  const t = gv('ch2t'), s = gv('ch2s');
+  t.textContent = S.mode === 'year' ? '월별 금액' : '날짜별 금액'; s.textContent = S.mode === 'year' ? '한 달씩 보여 줍니다' : (S.mode === 'day' ? '고른 날만 채워집니다' : '월 보기는 하루씩 보여 줍니다');
+  renderList();
+}
+function renderList() { renderTable(LAST.calc, LAST.groups); renderProgress(); renderPanel(); }
+function toggleCharts() {
+  S.chartsOpen = !S.chartsOpen; gv('chartsBox').hidden = !S.chartsOpen;
+  const b = gv('btnCharts'); b.setAttribute('aria-expanded', String(S.chartsOpen)); b.textContent = S.chartsOpen ? '그래프 접기 ▴' : '그래프 보기 ▾';
+  if (S.chartsOpen) renderCharts(LAST.calc, LAST.groups);
+}
+function syncFilters() {
+  document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === S.mode)));
+  document.querySelectorAll('[data-quick]').forEach(b => b.setAttribute('aria-pressed', String(S.mode === 'month' && b.dataset.quick === S.ym)));
+  const ym = document.getElementById('selYm'), dy = document.getElementById('selDay');
+  ym.value = S.ym; ym.hidden = S.mode !== 'month'; dy.hidden = S.mode !== 'day';
+  const n = S.insts.size; gv('multiTxt').textContent = n === ALL.length ? ALL.length + '명 모두' : n === 0 ? '고른 사람 없음' : n <= 3 ? [...S.insts].join(' · ') : n + '명';
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === S.view)));
+}
+/** 내역 안의 [+ 추가] · 시공비 금액 · [자동으로 되돌리기] — 오른쪽 창에서 쓴다 */
+function rowActions(e) {
+  const a = e.target.closest('[data-add]'); if (a) { openAdd(+a.dataset.add); return true; }
+  const ov = e.target.closest('[data-ovr]'); if (ov) { openOvr(+ov.dataset.ovr); return true; }
+  const of = e.target.closest('[data-ovr-fr]'); if (of) { openOvr(+of.dataset.ovrFr, false, 'fr'); return true; }
+  const ol = e.target.closest('[data-ovr-fill]'); if (ol) { openOvr(+ol.dataset.ovrFill, false, 'fill'); return true; }
+  const un = e.target.closest('[data-undo]');
+  if (un) {
+    const lk = lockMsg(); if (lk) { toast(lk); return true; }
+    const l = LINES.find(x => x.id === +un.dataset.undo); const kind = un.dataset.kind || 'work';
+    if (kind === 'work') l.ovr = null; else { const k = l.inst + '|' + l.date; if (DOVR[k]) { delete DOVR[k][kind]; if (!DOVR[k].fr && !DOVR[k].fill) delete DOVR[k]; } }
+    clearCheck(l.inst); refreshAll(); return true;
+  }
+  return false;
+}
+function wireBase(root) {
+  const dy = root.querySelector('#selDay');
+  dy.innerHTML = [...new Set(LINES.map(l => l.date))].sort().map(d => `<option value="${d}">${dlabel(d)}</option>`).join(''); dy.value = S.day;
+  root.querySelector('#multiPop').innerHTML = ALL.map(n => `<label><input type="checkbox" data-inst-cb="${n}" ${S.insts.has(n) ? 'checked' : ''}>${n}</label>`).join('');
+  root.addEventListener('click', e => {
+    const m = e.target.closest('[data-mode]'); if (m) { S.mode = m.dataset.mode; syncFilters(); render1(); return; }
+    const q = e.target.closest('[data-quick]'); if (q) { S.mode = 'month'; S.ym = q.dataset.quick; syncFilters(); render1(); return; }
+    if (e.target.closest('.ck')) return;
+    const g = e.target.closest('[data-goto]'); if (g) { showTab(+g.dataset.goto); return; }
+    const vw = e.target.closest('[data-view]'); if (vw) { S.view = vw.dataset.view; syncFilters(); renderList(); return; }
+    const row = e.target.closest('tr.grp'); if (row) { openPanel(row.dataset.inst); return; }
+    if (e.target.closest('#btnClose')) { if (!gv('btnClose').disabled && !S.closed) { S.closed = true; renderList(); } return; }
+    if (e.target.closest('[data-reopen]')) { if (S.role === 'admin' && !S.paid) { S.closed = false; toast('마감을 풀었습니다. 고친 뒤 다시 마감해 주세요.'); renderList(); } return; }
+    if (e.target.closest('[data-paid]')) { if (S.role === 'admin' && !S.paid) { S.paid = true; toast('돈 드림으로 표시했습니다. 이제 마감을 풀 수 없습니다.'); renderList(); if (cur === 5) renderPhone(); } return; }
+    if (e.target.closest('#btnXls')) { toast('사람마다 한 장씩, 맨 앞 장은 모아 보기'); return; }
+    if (e.target.closest('#btnDl')) { toast('시안입니다. 실제 화면에서는 시공자마다 명세서 파일이 내려받아집니다.'); return; }
+    if (e.target.closest('#btnCharts')) toggleCharts();
+  });
+  root.addEventListener('input', e => { if (e.target.id === 'qName') { S.q = e.target.value; renderList(); } });
+  root.addEventListener('change', e => {
+    if (e.target.id === 'selYm') { S.ym = e.target.value; syncFilters(); render1(); }
+    if (e.target.id === 'selDay') { S.day = e.target.value; render1(); }
+    if (e.target.id === 'selStatus') { S.status = e.target.value; render1(); }
+    if (e.target.dataset.chk) setChecked(e.target.dataset.chk, e.target.checked);
+    if (e.target.dataset.instCb) { e.target.checked ? S.insts.add(e.target.dataset.instCb) : S.insts.delete(e.target.dataset.instCb); syncFilters(); render1(); }
+  });
+}
+
+/* ── ② 추가 금액 창 ── */
+let addLine = null;
+function openAdd(id, keepScroll) {
+  { const lk = lockMsg(); if (lk) { toast(lk); return; } }
+  addLine = compute(LINES).find(l => l.id === id);
+  const l = addLine;
+  document.getElementById('addCtx').innerHTML = `<b>${dlabel(l.date)}</b> · ${l.order} · ${esc(l.cust)} · ${esc(l.prod)}<br>시공자 ${esc(l.inst)}`;
+  const sel = document.getElementById('addItem');
+  sel.innerHTML = EXTRA_ITEMS.map((e, i) => `<option value="${i}">${e.name} — ${f(e.price)}원${e.free ? '부터' : ''} / ${e.unit}당</option>`).join('');
+  document.getElementById('addQty').value = 1; document.getElementById('addMemo').value = '';
+  const logs = l.extras.map(e => `<li>${esc(e.name)} ${e.qty}${EXTRA_ITEMS.find(x => x.name === e.name).unit} · ${f(e.qty * e.price)}원 — 정산 담당자가 ${dlabel(l.date).slice(0, 5)} 넣음</li>`);
+  document.getElementById('addLog').innerHTML = '<li style="font-weight:700;color:var(--text)">이 줄에 이미 넣은 것</li>' + (logs.length ? logs.join('') : '<li>아직 없습니다.</li>') + '<li style="margin-top:8px">새로 넣으면 넣은 사람과 시각이 함께 남습니다.</li>';
+  updAdd(); document.getElementById('addModal').hidden = false;
+}
+function updAdd() {
+  const it = EXTRA_ITEMS[+document.getElementById('addItem').value]; const q = Math.max(1, +document.getElementById('addQty').value || 1);
+  document.getElementById('addUnit').textContent = it.unit;
+  document.getElementById('addFreeWrap').hidden = !it.free;
+  const amt = it.free ? Math.max(50000, +document.getElementById('addFree').value || 50000) * q : it.price * q;
+  document.getElementById('addCalcTxt').textContent = it.free ? '직접 넣은 금액 × ' + q : f(it.price) + '원 × ' + q + it.unit;
+  document.getElementById('addAmt').textContent = f(amt) + '원';
+}
+function closeAdd() { document.getElementById('addModal').hidden = true; }
+
+/* ── ⑥ 시공비 직접 고치기 창 ── */
+let ovrLine = null, ovrKind = 'work', ovrAuto = 0;
+const gv = id => document.getElementById(id);
+function ovrMode() { return document.querySelector('input[name="ovrMode"]:checked').value; }
+function ovrAmount() { return ovrMode() === 'rate' ? Math.round((+gv('ovrJa').value || 0) * (+gv('ovrRate').value || 0)) : Math.round(+gv('ovrAmtIn').value || 0); }
+function refreshAll() { render1(); if (gv('phoneScreen').children.length || cur === 5) renderPhone(); }
+/** 고치는 창 하나로 시공비 · 운임 · 5자 채움을 모두 고친다. kind = work | fr | fill */
+function openOvr(id, demo, kind) {
+  const lk = lockMsg(); if (lk) { toast(lk); return; }
+  kind = kind || 'work';
+  const l = compute(LINES).find(x => x.id === id); ovrLine = l; ovrKind = kind;
+  const o = kind === 'work' ? l.ovr : kind === 'fr' ? l.frOvr : l.fillOvr;
+  const title = { work: '시공비 직접 고치기', fr: '운임 직접 고치기', fill: '5자 채움 직접 고치기' }[kind];
+  let auto, txt;
+  if (kind === 'work') { auto = l.autoWork; txt = l.as ? 'AS 항목 ' + l.asName + ' =' : round1(l.ja).toFixed(1) + '자 × ' + f(l.rate) + '원 ='; }
+  else if (kind === 'fr') { auto = l.frAuto; txt = l.frKm + 'km · ' + l.frPlace + ' → 운임표대로 ='; }
+  else { auto = l.fillAuto; txt = '그날 시공비 ' + f(l.dayWork) + '원 × 5 ÷ ' + l.dayJa.toFixed(1) + '자 − ' + f(l.dayWork) + '원 (평균 1자 ' + f(l.avg) + '원 × ' + l.short.toFixed(1) + '자) ='; }
+  ovrAuto = auto;
+  gv('ovrTitle').textContent = title;
+  gv('ovrCtx').innerHTML = `<b>${dlabel(l.date)}</b> · ${l.order} · ${esc(l.cust)} · ${esc(l.prod)}<br>시공자 ${esc(l.inst)}` + (kind === 'work' ? '' : ' · 이 금액은 그날 하루에 한 번 붙습니다');
+  gv('ovrAutoTxt').textContent = txt; gv('ovrAutoAmt').textContent = f(auto) + '원';
+  const amountOnly = kind !== 'work' || l.as;
+  gv('ovrModeWrap').hidden = amountOnly;
+  const mode = amountOnly ? 'amount' : (o ? o.mode : 'rate');
+  document.querySelector('input[name="ovrMode"][value="' + mode + '"]').checked = true;
+  gv('ovrRate').value = o && o.mode === 'rate' ? o.rate : l.rate;
+  gv('ovrJa').value = o && o.mode === 'rate' ? o.ja : round1(l.ja);
+  gv('ovrAmtIn').value = o ? o.amt : auto;
+  gv('ovrReason').value = o ? o.reason : '';
+  if (demo) { if (amountOnly) gv('ovrAmtIn').value = auto + 20000; else gv('ovrRate').value = l.rate + 2000; }
+  const lg = gv('ovrLog');
+  lg.hidden = !o; if (o) lg.innerHTML = '이미 고친 기록 · ' + esc(o.by) + ' · ' + esc(o.at) + ' · 까닭: ' + esc(o.reason) + '<br>새로 저장하면 이 기록을 바꿉니다.';
+  updOvr(); gv('ovrModal').hidden = false;
+}
+function updOvr() {
+  const l = ovrLine; if (!l) return; const rate = ovrMode() === 'rate';
+  gv('ovrRateWrap').hidden = !rate; gv('ovrAmtWrap').hidden = rate;
+  const amt = ovrAmount(); const d = amt - ovrAuto; const reason = gv('ovrReason').value.trim();
+  gv('ovrCalcTxt').textContent = (+gv('ovrJa').value || 0) + '자 × ' + f(+gv('ovrRate').value || 0) + '원 = ' + f(amt) + '원';
+  gv('ovrNew').textContent = f(amt) + '원'; gv('ovrOrig').textContent = f(ovrAuto) + '원';
+  gv('ovrDiff').textContent = (d > 0 ? '+' : d < 0 ? '−' : '') + f(Math.abs(d)) + '원';
+  let msg = '';
+  if (!reason) msg = '고친 까닭을 한 줄 적어 주세요. 까닭이 있어야 저장할 수 있습니다.';
+  else if (amt < 0 || !isFinite(amt)) msg = '금액을 0원 이상으로 넣어 주세요.';
+  else if (d === 0) msg = '원래 금액과 같습니다. 자동 계산으로 돌리려면 줄의 [자동으로 되돌리기]를 누르세요.';
+  gv('ovrMsg').textContent = msg; gv('ovrOk').disabled = !!msg;
+}
+function closeOvr() { gv('ovrModal').hidden = true; }
+function saveOvr() {
+  if (gv('ovrOk').disabled) return;
+  const now = new Date(); const hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  const l = LINES.find(x => x.id === ovrLine.id);
+  const rec = { mode: ovrMode(), amt: ovrAmount(), rate: +gv('ovrRate').value || 0, ja: +gv('ovrJa').value || 0, reason: gv('ovrReason').value.trim(), by: OVR_BY, at: '12/09 ' + hm };
+  if (ovrKind === 'work') l.ovr = rec; else { const k = l.inst + '|' + l.date; (DOVR[k] = DOVR[k] || {})[ovrKind] = rec; }
+  clearCheck(l.inst); closeOvr(); refreshAll();
+}
+/** [추가 금액 넣기] — 줄에 추가 항목을 더하고, 그 사람의 확인 끝을 푼다 */
+function addExtra() {
+  const l = LINES.find(x => x.id === addLine.id); const it = EXTRA_ITEMS[+gv('addItem').value]; const q = Math.max(1, +gv('addQty').value || 1);
+  const price = it.free ? Math.max(50000, +gv('addFree').value || 50000) : it.price;
+  l.extras.push({ name: it.name, qty: q, price });
+  clearCheck(l.inst); closeAdd(); refreshAll();
+}
+
+/* ── ③ 확인 필요 ── */
+function catOptions(sel) { return Object.keys(RATE).map(c => `<option ${c === sel ? 'selected' : ''}>${c}</option>`).join(''); }
+function render3() {
+  const left = CHECKS.filter(c => !S.fixed.has(c.id)).length;
+  const body = `<div class="chkhead"><h3>확인 필요 <span id="chkN">${left}</span>건</h3><button class="btn" type="button" data-goto="1">← 설치 시공비 탭으로 돌아가기</button></div>
+  <p class="chklead">아래 줄은 고치기 전까지 합계에 넣지 않습니다. 고치면 바로 계산에 들어갑니다.</p>
+  <div id="chkList">${CHECKS.map(chkRow).join('')}</div>`;
+  mountChrome(document.getElementById('v3'), body);
+  const host = document.getElementById('v3');
+  if (host.dataset.wired3) return; host.dataset.wired3 = '1'; /* 탭을 다시 열 때마다 겹쳐 붙지 않게 한 번만 */
+  host.addEventListener('change', e => {
+    const sel = e.target.closest('[data-asp]'); if (sel) { const row = sel.closest('.fix'); row.querySelector('[data-asamt]').value = sel.value; }
+  });
+  host.addEventListener('click', e => {
+    const g = e.target.closest('[data-goto]'); if (g) { showTab(+g.dataset.goto); return; }
+    const fx = e.target.closest('[data-fix]'); if (fx) {
+      const row = fx.closest('.chk'); let msg = '고쳤습니다 · 합계에 들어갑니다';
+      if (CHECKS.find(c => c.id === fx.dataset.fix).kind === 'as') {
+        const amt = Math.round(+row.querySelector('[data-asamt]').value || 0);
+        if (amt <= 0) { toast('AS 항목을 고르거나 금액을 넣어 주세요.'); return; }
+        msg = '고쳤습니다 · 금액 ' + f(amt) + '원이 시공비에 들어갑니다';
+      }
+      S.fixed.add(fx.dataset.fix); row.classList.add('fixed'); row.querySelector('.fix').innerHTML = '<span class="chip ok">' + msg + '</span>'; const rl = row.querySelector('.rule'); if (rl) rl.remove(); document.getElementById('chkN').textContent = CHECKS.filter(c => !S.fixed.has(c.id)).length;
+    }
+  });
+}
+function chkRow(c) {
+  const [lab, cls] = KIND_LABEL[c.kind]; const done = S.fixed.has(c.id);
+  let fix = '', rule = '';
+  if (c.kind === 'cat') { fix = `<select aria-label="분류 고르기"><option>분류 고르기</option>${catOptions('')}</select><button class="btn pri sm" type="button" data-fix="${c.id}">분류 정하기</button>`; rule = `<label class="rule" style="cursor:pointer"><input type="checkbox" checked>다음부터 "${esc(c.prod.split(' ')[0])}"는 이 분류로 자동 처리</label>`; }
+  if (c.kind === 'km') { fix = `<input type="text" aria-label="주소 고치기" value="경기도 가평군 설악면 " ><button class="btn pri sm" type="button" data-fix="${c.id}">다시 재기</button>`; }
+  if (c.kind === 'none') { fix = `<select aria-label="시공자 고르기"><option>시공자 고르기</option>${Object.keys(INST).map(n => `<option>${n}</option>`).join('')}</select><button class="btn pri sm" type="button" data-fix="${c.id}">시공자 정하기</button>`; }
+  if (c.kind === 'name') { fix = `<select aria-label="설정에 있는 이름 고르기"><option>누구로 바꿀까요</option>${Object.keys(INST).map(n => `<option>${n}</option>`).join('')}</select><button class="btn pri sm" type="button" data-fix="${c.id}">이름 바꾸기</button>`; }
+  if (c.kind === 'as') { fix = `<select aria-label="AS 항목 고르기" data-asp><option value="">AS 항목 고르기</option>${AS_ITEMS.map(a => `<option value="${a.price}">${esc(a.name)} · ${f(a.price)}원</option>`).join('')}</select><input type="number" data-asamt min="0" step="10000" placeholder="또는 금액(원)" aria-label="AS 금액 직접 넣기"><button class="btn pri sm" type="button" data-fix="${c.id}">금액 정하기</button>`; }
+  if (c.kind === 'zero') { fix = `<input type="number" aria-label="자수 넣기" step="0.1" min="0.1" placeholder="자수 (예: 2.4)"><button class="btn pri sm" type="button" data-fix="${c.id}">자수 넣기</button>`; }
+  return `<div class="chk ${done ? 'fixed' : ''}"><div class="what"><span class="chip ${cls}">${lab}</span><div style="margin-top:6px;font-size:14px;color:var(--text2)">${dlabel(c.date)}</div></div>
+    <div><b style="font-size:16px">${esc(c.prod)}</b><span style="color:var(--text2)"> · ${c.order} · ${esc(c.cust)} · ${esc(c.addr)}${c.inst ? ' · 시공자 ' + esc(c.inst) : ''}</span><div class="why">${c.why}</div></div>
+    <div class="fix${c.kind === 'as' ? ' wrap' : ''}">${fix}</div>${rule}</div>`;
+}
+
+/* ── ④ 설정 ── */
+function render4() {
+  const rates = [['붙박이장', 20000, '높이 1500 초과 또는 높이 조건 없음'], ['하프장', 15000, '붙박이장 중 높이 1500 이하'], ['상부장', 18000, ''], ['주문가구', 25000, ''], ['냉장고장', 25000, ''], ['부엌가구', 28000, ''], ['아일랜드', 15000, '부엌가구 중 아일랜드']];
+  const body = `
+  <div style="display:flex;align-items:center;gap:12px;margin:14px 0 0"><h3 style="margin:0;font-size:20px">설치 시공비 설정</h3><span style="color:var(--text2);font-size:15px">바꾸면 새 버전으로 저장되고, 이미 마감한 달은 그때 단가를 그대로 씁니다.</span><button class="btn" type="button" data-goto="1" style="margin-left:auto">← 설치 시공비 탭으로 돌아가기</button></div>
+  <div class="setgrid">
+    <section class="sbox"><h3>① 단가표</h3><p class="lead">1자(30cm) 단가입니다. 부가세 별도.</p>
+      <div class="meta"><label>적용 시작일 <input type="date" value="2026-11-02"></label><span class="ver">표 버전 <span class="chip ok">제2026-11-02판</span></span><label>하루 최소 자수 <input type="number" value="5" step="0.5" style="width:80px">자</label></div>
+      <table><thead><tr><th>분류</th><th class="num">1자 단가(원)</th><th>높이 조건</th></tr></thead><tbody>
+      ${rates.map(r => `<tr><td><b>${r[0]}</b></td><td class="num"><input class="r" type="number" value="${r[1]}" step="1000" aria-label="${r[0]} 1자 단가"></td><td style="color:var(--text2);font-size:14px">${r[2] || '없음'}</td></tr>`).join('')}
+      </tbody></table>
+      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn pri" type="button">새 버전으로 저장</button><button class="btn" type="button">지난 버전 보기</button></div>
+    </section>
+    <section class="sbox"><h3>② 추가 항목표</h3><p class="lead">정산 담당자가 줄마다 넣을 수 있는 항목입니다.</p>
+      <table><thead><tr><th>항목</th><th class="num">단가(원)</th><th>단위</th></tr></thead><tbody>
+      ${EXTRA_ITEMS.map(e => `<tr><td><b>${e.name}</b></td><td class="num"><input class="r" type="number" value="${e.price}" step="5000" aria-label="${e.name} 단가">${e.free ? '<span style="font-size:14px;color:var(--text2)"> 부터</span>' : ''}</td><td>${e.unit}당</td></tr>`).join('')}
+      </tbody></table>
+      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" type="button">+ 항목 추가</button></div>
+    </section>
+    <section class="sbox"><h3>③ 운임표</h3><p class="lead">기준 주소에서 현장까지 자동차 길 거리(편도)로 셉니다. 하루에 한 번, 그날 가장 먼 현장 기준입니다.</p>
+      <div class="field" style="margin-top:0"><label for="baseAddr">기준 주소</label><input id="baseAddr" type="text" value="경기도 김포시 대곶면 오니산로153번길 82"></div>
+      <table style="margin-top:10px"><tbody>
+        <tr><td>이 거리 미만은 운임 없음</td><td class="num"><input class="r" id="fFree" type="number" value="80" style="width:90px"> km</td></tr>
+        <tr><td>그 거리부터 기본 운임</td><td class="num"><input class="r" id="fBase" type="number" value="30000" step="10000"> 원</td></tr>
+        <tr><td>넘은 거리 몇 km마다 더할지</td><td class="num"><input class="r" id="fStep" type="number" value="10" style="width:90px"> km</td></tr>
+        <tr><td>한 번에 더하는 금액</td><td class="num"><input class="r" id="fPay" type="number" value="10000" step="10000"> 원</td></tr>
+        <tr><td>남은 거리가 이만큼 이상이면 한 번 더</td><td class="num"><input class="r" id="fUp" type="number" value="6" style="width:90px"> km</td></tr>
+        <tr><td>거리 소수점</td><td class="num"><span class="chip cat">반올림해서 km로 셉니다</span></td></tr>
+      </tbody></table>
+      <div class="calc"><h4>바로 계산해 보기</h4>
+        <div class="cr"><label for="cKm" style="font-weight:700">거리</label><input type="number" id="cKm" value="85.6" step="0.1" min="0"> km
+          <button class="btn sm" type="button" data-km="79.4">79.4</button><button class="btn sm" type="button" data-km="85.6">85.6</button><button class="btn sm" type="button" data-km="95">95</button><button class="btn sm" type="button" data-km="96">96</button><button class="btn sm" type="button" data-km="200">200</button></div>
+        <div class="out" id="cOut"></div></div>
+    </section>
+    <section class="sbox"><h3>④ 제품 이름 → 분류 규칙</h3><p class="lead">제품 이름에 이 글자가 들어 있으면 그 분류로 셉니다. 위에서부터 먼저 맞는 규칙을 씁니다.</p>
+      <table><thead><tr><th>들어 있는 글자</th><th>분류</th><th></th></tr></thead><tbody>
+      ${[['하프장', '하프장'], ['여닫이', '붙박이장'], ['슬라이딩', '붙박이장'], ['붙박이', '붙박이장'], ['아일랜드', '아일랜드'], ['부엌 · 싱크', '부엌가구'], ['냉장고', '냉장고장'], ['상부장', '상부장'], ['주문', '주문가구']].map(r => `<tr><td><input type="text" value="${r[0]}" aria-label="들어 있는 글자"></td><td><select aria-label="분류">${catOptions(r[1])}</select></td><td><button class="btn sm" type="button">지우기</button></td></tr>`).join('')}
+      </tbody></table>
+      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" type="button">+ 규칙 추가</button></div>
+    </section>
+    <section class="sbox wide"><h3>⑤ AS 항목</h3><p class="lead">AS 방문 줄에서 고를 수 있는 항목과 금액입니다. 부가세 별도.</p>
+      <div class="aswrap"><div>
+        <table><thead><tr><th>항목 이름</th><th class="num">금액(원)</th><th></th></tr></thead><tbody id="asBody"></tbody></table>
+        <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" type="button" data-as-add>+ 항목 추가</button><button class="btn pri" type="button" data-as-save>저장</button></div>
+      </div>
+      <ul class="asnotes"><li>AS 방문 줄은 자수가 아니라 이 금액이 그 줄의 시공비가 됩니다.</li><li>AS 줄은 5자까지 채우는 자수에 넣지 않습니다.</li><li>이 방문 장소도 그날 가장 먼 곳 운임 계산에 들어갑니다. 운임은 하루에 한 번만 붙습니다.</li><li>목록에 없는 금액은 확인 필요의 AS 줄에서 직접 넣을 수 있습니다.</li></ul></div>
+    </section>
+  </div>
+  <section class="sbox paytbl" style="margin-top:14px"><h3>기사님별 지급 방식</h3><p class="lead">기사님 이름은 출고 설정에서 가져옵니다. 여기서는 지급 방식만 고릅니다. 출고 설정에 없는 이름은 확인 필요로 나옵니다.</p>
+    <table><thead><tr><th>기사님</th><th>지급 방식</th><th>계산</th></tr></thead><tbody>
+    ${Object.keys(INST).map(n => `<tr><td class="nm">${n}</td><td><span class="radios"><label><input type="radio" name="pay-${n}" ${INST[n] === 'p33' ? 'checked' : ''}>3.3% 떼고 지급</label><label><input type="radio" name="pay-${n}" ${INST[n] === 'tax' ? 'checked' : ''}>세금계산서</label></span></td><td style="font-size:14px;color:var(--text2)">${INST[n] === 'p33' ? '합계에서 3.3%를 뺀 금액을 지급합니다. 소득세 3%와 지방소득세 0.3%를 따로 10원 단위로 내려서 더합니다.' : '시공비 · 5자 채움 · 운임 · 추가를 모두 합친 금액에 부가세 10%를 더해 세금계산서로 받습니다.'}</td></tr>`).join('')}
+    </tbody></table></section>`;
+  mountChrome(document.getElementById('v4'), body);
+  const host = document.getElementById('v4'); host.querySelector('[data-gear]').classList.add('on');
+  calcOut(); asRows();
+  if (host.dataset.wired4) return; host.dataset.wired4 = '1'; /* 탭을 다시 열 때마다 겹쳐 붙지 않게 한 번만 */
+  host.addEventListener('click', e => {
+    const g = e.target.closest('[data-goto]'); if (g) { showTab(+g.dataset.goto); return; }
+    const k = e.target.closest('[data-km]'); if (k) { host.querySelector('#cKm').value = k.dataset.km; calcOut(); return; }
+    if (e.target.closest('[data-as-add]')) { AS_ITEMS.push({ name: '', price: 0 }); asRows(true); return; }
+    const dl = e.target.closest('[data-as-del]'); if (dl) { AS_ITEMS.splice(+dl.dataset.asDel, 1); asRows(); return; }
+    if (e.target.closest('[data-as-save]')) toast('AS 항목을 저장했습니다. 이미 정한 AS 줄 금액은 그대로입니다.');
+  });
+  host.addEventListener('input', e => {
+    if (e.target.closest('.calc') || /^f(Free|Base|Step|Pay|Up)$/.test(e.target.id)) calcOut();
+    if (e.target.dataset.asName !== undefined) AS_ITEMS[+e.target.dataset.asName].name = e.target.value;
+    if (e.target.dataset.asPrice !== undefined) AS_ITEMS[+e.target.dataset.asPrice].price = Math.max(0, Math.round(+e.target.value || 0));
+  });
+}
+function asRows(focusLast) {
+  const b = document.getElementById('asBody'); if (!b) return;
+  b.innerHTML = AS_ITEMS.map((a, i) => `<tr><td><input type="text" value="${esc(a.name)}" data-as-name="${i}" aria-label="AS 항목 이름" placeholder="항목 이름"></td><td class="num"><input class="r" type="number" value="${a.price}" step="5000" min="0" data-as-price="${i}" aria-label="${esc(a.name) || '새 항목'} 금액"></td><td><button class="btn sm" type="button" data-as-del="${i}">지우기</button></td></tr>`).join('') || '<tr><td colspan="3" style="color:var(--text2)">항목이 없습니다. [+ 항목 추가]를 눌러 주세요.</td></tr>';
+  if (focusLast) { const t = b.querySelectorAll('input[type=text]'); if (t.length) t[t.length - 1].focus(); }
+}
+function calcOut() {
+  const g = id => +document.getElementById(id).value;
+  const p = { free: g('fFree'), base: g('fBase'), step: Math.max(1, g('fStep')), stepPay: g('fPay'), up: g('fUp') };
+  const raw = g('cKm'); const km = Math.round(raw); const fee = freight(raw, p);
+  const o = document.getElementById('cOut');
+  if (km < p.free) { o.innerHTML = `${raw}km는 반올림해 <b>${km}km</b>이고, ${p.free}km보다 가까워서 운임이 없습니다.<br>운임 <b class="big">0원</b>`; return; }
+  const over = km - p.free; const q = Math.floor(over / p.step); const rem = over % p.step;
+  o.innerHTML = `${raw}km → 반올림 <b>${km}km</b><br>기본 ${f(p.base)}원 + (${p.free}km를 넘은 ${over}km를 ${p.step}km씩 끊어 ${q}번 × ${f(p.stepPay)}원) + (남은 ${rem}km는 ${p.up}km ${rem >= p.up ? '이상이라 1번 더 ' + f(p.stepPay) + '원' : '미만이라 더하지 않음'})<br>운임 <b class="big">${f(fee)}원</b>`;
+}
+
+/* ── ⑤ 폰 명세서 ── */
+function renderPhone() {
+  const calc = compute(LINES.filter(l => l.inst === S.phone)); const o = groupByInst(calc)[0]; const sc = document.getElementById('phoneScreen');
+  const kind = o.kind;
+  /* 폰 명세서는 마감을 끝낸 달의 예시라, 시안 ①의 마감 여부와 상관없이 늘 마감한 모습으로 보여 준다 */
+  const days = {}; calc.forEach(l => { (days[l.date] = days[l.date] || []).push(l); });
+  const dk = Object.keys(days).sort();
+  const openD = S.phoneOpen || (S.phoneOpen = {});
+  dk.forEach((d, i) => { if (openD[d] === undefined) openD[d] = i === 0; });
+  const tailRows = kind === 'p33'
+    ? `<div class="rw sub"><span>소득세 3%</span><span class="v">− ${f(o.inc)}원</span></div><div class="rw sub"><span>지방소득세 0.3%</span><span class="v">− ${f(o.loc)}원</span></div><div class="rw big"><span>받을 금액</span><span class="v">${f(o.net)}원</span></div>`
+    : `<div class="rw sub"><span>공급가액</span><span class="v">${f(o.total)}원</span></div><div class="rw sub"><span>부가세 10%</span><span class="v">+ ${f(o.vat)}원</span></div><div class="rw big"><span>세금계산서 금액</span><span class="v">${f(o.net)}원</span></div>`;
+  let h = `<div class="pbar"><div class="t">${esc(S.phone)} 기사님 · ${kind === 'p33' ? '3.3% 지급' : '세금계산서'}</div><h4>2026년 11월 설치 시공비 명세서</h4></div><div class="pbody">
+    <div class="pcard"><div style="margin-bottom:8px"><span class="chip ok">12/01 마감함</span></div>
+    <div class="rw"><span>시공비</span><span class="v">${f(o.work - o.fill)}원</span></div>${o.fill ? `<div class="rw"><span>5자까지 채움</span><span class="v">${f(o.fill)}원</span></div>` : ''}<div class="rw"><span>운임</span><span class="v">${f(o.fr)}원</span></div><div class="rw"><span>추가</span><span class="v">${f(o.extra)}원</span></div>
+    <div class="rw" style="border-top:1px solid var(--line);margin-top:4px;padding-top:8px"><b>합계</b><span class="v">${f(o.total)}원</span></div>${tailRows}</div>
+    <div style="margin:4px 4px 8px;font-weight:800;font-size:16px">날짜별 내역 <span style="font-weight:400;color:var(--text2);font-size:14px">· ${o.dayCount}일 · ${o.ja.toFixed(1)}자</span></div>`;
+  dk.forEach((d, i) => {
+    const ls = days[d]; const tot = ls.reduce((s, l) => s + l.total, 0); const ja = ls[0].dayJa; const open = openD[d];
+    h += `<div class="pday ${open ? 'open' : ''}"><button type="button" data-pd="${d}" aria-expanded="${open}"><span class="car">▸</span><span><span class="d">${dlabel(d)}</span><br><span class="j">${ls.length}건 · ${ja.toFixed(1)}자</span></span><span class="m">${f(tot)}원</span></button>`;
+    if (open) h += '<div class="in">' + ls.map(l => {
+      const mk = (l.local ? ' <span class="chip org sm">지방 상차</span>' : '') + (l.outsource ? ' <span class="chip vio sm">외주와 같이 한 품목</span>' : '') + (l.as ? ' <span class="chip asv sm">AS 방문</span>' : '');
+      const how = l.ovr ? '' : ' · ' + (l.as ? 'AS 항목 ' + esc(l.asName) : (l.n > 1 ? '½ · ' : '') + l.ja.toFixed(1) + '자 × ' + f(l.rate) + '원');
+      const fillTxt = l.short ? `<div class="b" style="color:var(--warn-fg)">${l.fillOvr ? '그날 5자까지 채움' : '그날 5자보다 적어 ' + l.short.toFixed(1) + '자 더 셉니다 (그날 평균 단가)'} +${f(l.fill)}원</div>` : '';
+      return `<div class="it"><div class="a"><span>${esc(l.prod)}${mk}</span><span>${f(l.sig)}원</span></div><div class="b">${esc(l.cust)} · ${esc(l.addr)}${how}</div>${fillTxt}${l.extras.map(e => `<div class="b">${esc(e.name)} ${e.qty}개 +${f(e.qty * e.price)}원</div>`).join('')}${l.first && l.fr ? `<div class="b">운임 ${l.frKm}km · ${esc(l.frPlace)} +${f(l.fr)}원</div>` : ''}</div>`;
+    }).join('') + '</div>';
+    h += '</div>';
+  });
+  sc.innerHTML = h + '</div>';
+}
+
+/* ── 탭 전환 ── */
+const NOTES = {
+  1: '① 정산 화면 탭 줄에서 "설치 시공비"를 고른 모습입니다. 거르기 줄 · 숫자 칸 4개 · 시공자 18명 표 순서입니다. 이름 옆 칸으로 "확인 끝"을 표시하고, 모두 확인해야 [마감]이 켜집니다. 마감하면 달 표시 옆에 관리자만 [마감 풀기] · [돈 드림 표시]가 보이고, 돈 드림 뒤에는 마감을 풀 수 없습니다(위 "보는 사람"을 회계로 바꿔 보세요). 이름을 누르면 오른쪽에서 날짜 · 제품별 내역이 열립니다. 이슬 11/05 줄은 지방 상차, 소담 11/26 줄은 외주와 같이 한 품목, 아름 11/26 줄에는 AS 방문이 들어 있습니다.',
+  2: '② 오른쪽 내역의 [+ 추가]를 누르면 뜨는 작은 창입니다(뒤에 보람 기사님 내역이 열려 있습니다). 항목을 고르면 금액이 자동으로 나오고, 넣은 사람과 시각이 함께 남습니다. 추가 금액을 넣으면 그 기사님의 확인 끝이 풀려 다시 확인해야 합니다. 세금계산서 기사님은 추가 금액에도 부가세 10%가 붙습니다.',
+  3: '③ 숫자 칸의 "확인 필요"를 누르면 나옵니다. 줄마다 바로 고치는 단추가 있고, 고치면 합계에 들어갑니다. 맨 아래 "AS 방문" 줄은 항목을 고르거나 금액을 넣어 정합니다.',
+  4: '④ 탭 오른쪽 위 톱니를 누르면 나오는 설정입니다. 운임표의 "바로 계산해 보기"는 실제로 계산합니다. 맨 아래 "⑤ AS 항목"에서 항목 이름과 금액을 더하고 지울 수 있습니다. 기사님별 지급 방식 표에 18명이 모두 나옵니다.',
+  5: '⑤ 기사님 폰에서 보는 명세서입니다. 폭 390px 틀 안이고, 마감한 달의 모습을 보여 주는 예시입니다. 오른쪽 단추 · 목록으로 기사님을 바꿔 볼 수 있습니다. 3.3% 기사님은 소득세와 지방소득세가 따로 보입니다. 직접 고친 줄은 새 금액만 보이고 \'직접 고침\' 표시는 없습니다(보람 기사님 11/27). 아름 기사님 11/26에서 AS 방문 줄과 운임을 볼 수 있습니다.',
+  6: '⑥ 오른쪽 내역에서 시공비 · 운임 금액이나 [5자까지] 표시를 누르면 뜨는 같은 모양의 작은 창입니다(뒤에 보람 기사님 내역이 열려 있습니다). 고친 까닭이 비어 있으면 저장되지 않습니다. 저장하면 줄에 \'직접 고침\' 표시와 원래 금액이 남고, 합계 · 숫자 칸 · 그래프 · 실지급액이 새 금액으로 다시 계산되며, 그 기사님의 확인 끝은 풀립니다. 창 위쪽 [시공비] [운임] [5자 채움]으로 세 가지 창을 바꿔 볼 수 있습니다.'
+};
+const DEMOS = {
+  1: [['모두 확인 끝으로 하고 마감해 보기', () => { S.checked = new Set(ALL); S.closed = true; S.paid = false; renderList(); }]],
+};
+const DEMO_OVR = { work: [18, true], fr: [20, false], fill: [15, false] };
+let cur = 1;
+function showTab(n) {
+  cur = n; closeAdd(); closeOvr(); S.panel = null; renderPanel();
+  document.querySelectorAll('.mocknav [data-tab]').forEach(b => b.setAttribute('aria-selected', String(+b.dataset.tab === n)));
+  if (n === 2 || n === 6) { S.closed = false; S.paid = false; }
+  const mn = document.getElementById('mocknote'); mn.textContent = NOTES[n];
+  gv('ovrDemo').hidden = n !== 6;
+  if (DEMOS[n]) { const w = document.createElement('span'); w.className = 'demo'; DEMOS[n].forEach(d => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.textContent = d[0]; b.addEventListener('click', d[1]); w.appendChild(b); }); mn.appendChild(w); }
+  document.getElementById('v1').hidden = !(n === 1 || n === 2 || n === 6);
+  document.getElementById('v3').hidden = n !== 3; document.getElementById('v4').hidden = n !== 4; document.getElementById('v5').hidden = n !== 5;
+  if (n === 3) render3(); if (n === 4) render4(); if (n === 5) renderPhone();
+  window.scrollTo(0, 0); if (n === 1 || n === 2 || n === 6) { render1(); }
+  if (n === 2 || n === 6) {
+    const id = n === 2 ? 20 : 18; openPanel(LINES.find(l => l.id === id).inst); panelFocusLine(id);
+    if (n === 2) openAdd(id); else openOvr(id, true);
+    const t = document.getElementById('tbl'); if (t) window.scrollTo(0, t.getBoundingClientRect().top + window.scrollY - 140);
+  }
+}
+
+/* ── 시작 ── */
+(function init() {
+  mountChrome(gv('v1'), baseHtml());
+  const root = gv('v1'); wireBase(root); syncFilters();
+  const nav = document.querySelector('.mocknav');
+  const setNav = () => document.documentElement.style.setProperty('--navh', nav.offsetHeight + 'px');
+  setNav();
+  document.querySelectorAll('.mocknav [data-tab]').forEach(b => b.addEventListener('click', () => showTab(+b.dataset.tab)));
+  document.querySelectorAll('.rolesw [data-role]').forEach(b => b.addEventListener('click', () => { S.role = b.dataset.role; document.querySelectorAll('.rolesw [data-role]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderProgress(); }));
+  // 폰 명세서 — 기사님 바꾸기
+  const psel = gv('phoneSel'); psel.innerHTML = ALL.map(n => `<option value="${n}">${n} (${INST[n] === 'p33' ? '3.3%' : '세금계산서'})</option>`).join('');
+  const setPhone = n => { S.phone = n; S.phoneOpen = {}; psel.value = n; document.querySelectorAll('[data-phone]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.phone === n))); renderPhone(); };
+  document.querySelectorAll('[data-phone]').forEach(b => b.addEventListener('click', () => setPhone(b.dataset.phone)));
+  psel.addEventListener('change', () => setPhone(psel.value)); psel.value = S.phone;
+  gv('phoneScreen').addEventListener('click', e => { const b = e.target.closest('[data-pd]'); if (!b) return; S.phoneOpen[b.dataset.pd] = !S.phoneOpen[b.dataset.pd]; renderPhone(); });
+  // 오른쪽 내역 창
+  const pn = gv('panel');
+  pn.addEventListener('click', e => {
+    if (e.target.closest('[data-pclose]')) { closePanel(); return; }
+    const st = e.target.closest('[data-pstep]'); if (st) { stepPanel(+st.dataset.pstep); return; }
+    rowActions(e);
+  });
+  pn.addEventListener('change', e => { if (e.target.dataset.pchk !== undefined) setChecked(S.panel, e.target.checked); });
+  // 추가 창
+  const m = gv('addModal');
+  m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) closeAdd(); });
+  gv('addItem').addEventListener('change', updAdd);
+  ['addQty', 'addFree'].forEach(id => gv(id).addEventListener('input', updAdd));
+  gv('qMinus').addEventListener('click', () => { const q = gv('addQty'); q.value = Math.max(1, (+q.value || 1) - 1); updAdd(); });
+  gv('qPlus').addEventListener('click', () => { const q = gv('addQty'); q.value = (+q.value || 1) + 1; updAdd(); });
+  gv('addOk').addEventListener('click', addExtra);
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (!gv('addModal').hidden || !gv('ovrModal').hidden) { closeAdd(); closeOvr(); } else closePanel();
+  });
+  const om = gv('ovrModal');
+  om.addEventListener('click', e => { if (e.target === om || e.target.closest('[data-close]')) closeOvr(); });
+  om.addEventListener('input', updOvr); om.addEventListener('change', updOvr);
+  gv('ovrOk').addEventListener('click', saveOvr);
+  gv('ovrDemo').addEventListener('click', e => { const d = e.target.closest('[data-demo]'); if (!d) return; const a = DEMO_OVR[d.dataset.demo]; openOvr(a[0], a[1], d.dataset.demo); });
+  // 호버 설명
+  const tip = document.getElementById('tip');
+  function showTip(g, x, y) { tip.innerHTML = g.getAttribute('data-tip'); tip.hidden = false; const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.min(window.innerWidth - w - 8, x + 14) + 'px'; tip.style.top = Math.max(8, Math.min(window.innerHeight - h - 8, y + 14)) + 'px'; }
+  document.addEventListener('mousemove', e => { const g = e.target.closest && e.target.closest('[data-tip]'); if (g) showTip(g, e.clientX, e.clientY); else tip.hidden = true; });
+  document.addEventListener('focusin', e => { const g = e.target.closest && e.target.closest('[data-tip]'); if (g) { const r = g.getBoundingClientRect(); showTip(g, r.right, r.top); } });
+  document.addEventListener('focusout', () => { tip.hidden = true; });
+  window.addEventListener('resize', () => { setNav(); if (cur === 1 || cur === 2 || cur === 6) render1(); });
+  showTab(1);
+})();
+</script>
+</body>
+</html>
