@@ -8,7 +8,7 @@ D194, 2026-11-13 빈 재료 채우기 B · D203).
   고침 제안(이름표만 바뀜 → 제안함 ① 표). 이미 있는 이름 · 대표 이름 · 이름과 같은 말은 뺀다. 이름 하나는 한 줄 :data:`MAX_ALIAS`
   자까지, 가림 검사(:func:`foms.services.cs_agent.masking.leak_counts`)가 0 이 아닌 말(이름 · 전화 꼴)은 뺀다. 항목이 아직 없고
   만들기 제안이 열려 있으면 다음 차례(``awaiting_create``).
-- ``links[]`` = ``{"from": 시작 키, "to": 끝 키, "kind"?: "applies_to" | "requires" | "excludes", "why"?}`` → 링크 더하기 제안
+- ``links[]`` = ``{"from": 시작 키, "to": 끝 키, "kind"?: "applies_to" | "requires" | "excludes" | …(아래), "why"?}`` → 링크 더하기 제안
   (그 밖 종류는 ``not_allowed``). 허용 짝 · 양 끝 · 이미 있음 · 열린 제안 · 맞섬은 :func:`.plan_links.file_link` 가 본다(끝이 승인
   대기면 다음 차례). 끝 유형은 지금 항목(없으면 열린 만들기 제안 · 키 머리)에서 안다.
 
@@ -19,6 +19,8 @@ D194, 2026-11-13 빈 재료 채우기 B · D203).
   - ``at_step`` · ``answers``(빈 재료 채우기 3판 D — 상황 → 공정 단계 · 기준 답 → 상황, 허용 짝 틀 그대로)는 새 상황 항목의 연결이다.
     상황은 그 상황의 ``applies_to`` 또는 ``at_step`` 이 이 칸에 있어야 만든다(외톨이 상황 0 — :func:`situation_ends`).
     ``at_step`` 은 옮기기 묶음이라 ⑥ 규칙 잇기(D202), ``answers`` 는 ② 다.
+  - ``refines``(사실 · 정책 · 교훈 → 더 자세히 풀어 쓴 규칙 — 좁힘 :data:`.constants.NARROW_ENDS`, 예 사실 → 가격 규칙)는 허용 짝이면
+    ② 한 장씩 오르고, 아닌 짝(예 사실 → 제품 라인)은 :func:`.plan_links.file_link` 가 ``not_allowed`` 로 넘긴다.
   - ``broader``(상황 → 묶음 상황 「상담 전체 공통」, 설계서 2026-12-09)는 **시작이 상황이고 끝이 묶음 상황
     (:data:`.constants.SITUATION_GROUP_HEAD`)일 때만** 받는다. 묶음에서 나가는 줄 · 묶음으로 오는 다른 종류 · 그 밖의
     ``broader`` 는 ``not_allowed``. 묶음이 이미 있거나 같은 계획에서 만들어지면 새 상황이 외톨이가 아니다(:func:`group_parents`).
@@ -43,7 +45,8 @@ from foms.services.cs_agent.masking import leak_counts
 __all__ = ["LINK_KINDS", "MAX_ALIAS", "MAX_ALIASES", "SITUATION_LINKS", "TO_TYPES", "file_labels", "file_rule_links",
            "group_parents", "situation_ends"]
 
-LINK_KINDS: tuple[str, ...] = ("applies_to", "requires", "excludes", "at_step", "answers", "broader")
+LINK_KINDS: tuple[str, ...] = ("applies_to", "requires", "excludes", "at_step", "answers", "broader",
+                                "refines")
 #: 상황이 외톨이가 아니게 하는 연결(설계서 6절 내용 기준 — 상황마다 ``applies_to`` 또는 ``at_step`` 1 이상).
 SITUATION_LINKS: tuple[str, ...] = ("applies_to", "at_step")
 #: 종류마다 까닭에 붙는 사장님 결정 번호(꼭 같이 · 같이 못 함 D203 · 공정 단계 잇기 D117).

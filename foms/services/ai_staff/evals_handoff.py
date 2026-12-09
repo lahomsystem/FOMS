@@ -18,7 +18,8 @@
   두뇌가 받은 지식 글 그대로(회사 글 — 두뇌 앞부분과 같은 함수 · 같은 바이트. 안내 전화 · 계좌가 있을 수 있어 두뇌처럼 가림 검사에
   넣지 않는다). 지식 블록에 5분 캐시 표시 — 한 시험 안의 넘김들이 같은 앞부분을 다시 읽는다.
 - **돈**: 뜻 판정자(:mod:`.evals_meaning`)와 같다 — 평가 돈 줄 · 같은 한 번 상한(넘치면 :class:`SpendCapReached` 를 올린다) · 넘김
-  하나에 한 번. 결과 줄에는 까닭별 수(``handoff_kinds``)만 남는다 — 글 · 판정 까닭은 로그 · 결과 · 예외에 싣지 않는다.
+  하나에 한 번. 결과 줄에는 까닭별 수(``handoff_kinds``)와, 넘긴 차례마다 한 줄 까닭(``handoff_cases`` — :func:`note_case`, 가린 글만 ·
+  120자 · 마지막 :data:`CASE_LIMIT` 개)이 남는다 — 판정자의 까닭 글은 로그 · 결과 · 예외에 싣지 않는다.
 
 시험은 :func:`handoff_source` 로 끼운 합성 판정자를 쓴다(모델 · 돈 없음).
 """
@@ -37,13 +38,15 @@ from foms.services.cs_agent import brain
 from foms.services.cs_agent import brain_prompt as prompt
 from foms.services.cs_agent.brain_spend import EVAL_SPEND_KEY, BrainUnavailable, settle_spend
 from foms.services.cs_agent.knowledge_doc import ApprovedKnowledge
-from foms.services.cs_agent.masking import MaskLeak, require_masked
+from foms.services.cs_agent.masking import MaskLeak, mask, require_masked
 
 __all__ = [
     "KINDS", "KIND_HELD_BACK", "KIND_MISSING", "KIND_RULE", "KIND_UNKNOWN", "MODEL", "RULE_REASONS", "SYSTEM",
-    "handoff_kind", "handoff_source",
+    "CASE_LIMIT", "NOTE_CHARS", "handoff_kind", "handoff_source", "note_case",
 ]
 
+#: 넘긴 차례 한 줄 까닭의 글자 수 · 결과 줄에 남길 차례 수(결과 JSON 이 커지지 않게).
+NOTE_CHARS, CASE_LIMIT = 120, 20
 KIND_MISSING, KIND_RULE, KIND_HELD_BACK, KIND_UNKNOWN = "missing", "rule", "held_back", "unknown"
 KINDS: tuple[str, ...] = (KIND_MISSING, KIND_RULE, KIND_HELD_BACK, KIND_UNKNOWN)
 #: 지시문 규칙이 늘 사람에게 넘기라고 정한 넘김 까닭(:data:`foms.services.cs_agent.brain_prompt.HANDOFF_REASONS` 가운데 — 옳은
@@ -132,3 +135,17 @@ def handoff_kind(session: Any, api: Any, *, cfg: Any, now: datetime.datetime, ca
     _tokens, cost = prompt.usage_cost(response, model=MODEL)
     settle_spend(session, reserved, cost, now=now, key=EVAL_SPEND_KEY)
     return _kind_of(response)
+
+
+def note_case(cases: list[dict[str, Any]], case: Any, result: Any) -> list[dict[str, Any]]:
+    """넘긴 차례(거절 아님)의 한 줄 까닭 — ``handoff_note`` 는 모델의 직원 참고 글(가림 검사를 지난 것만), 없거나 걸리면 넘김 까닭 코드.
+    넘기지 않은 차례는 ``cases`` 그대로. 마지막 :data:`CASE_LIMIT` 개만 둔 새 목록."""
+    if not result.handoff or result.refused:
+        return cases
+    reason = str(result.handoff_reason or prompt.HANDOFF_NONE)
+    try:
+        note = require_masked(mask(str(result.staff_note or ""))).strip()
+    except MaskLeak:
+        note = ""
+    entry = {"set": case.kind, "turn": case.turn_id, "reason": reason[:48], "handoff_note": (note or reason)[:NOTE_CHARS]}
+    return [*cases, entry][-CASE_LIMIT:]

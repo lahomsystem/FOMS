@@ -255,6 +255,8 @@ def test_fake_brain_counts_the_three_rows(world):
     assert run["codes"] == {"past": {"copied": 1, "fail_conflict": 1, "handoff": 1},
                             "risk": {"safe": 2, "unsupported": 1}}
     assert run["handoffs"] == {"unsure": 1} and run["handoff_kinds"] == {"missing": 1}
+    # 넘긴 차례에만 한 줄 까닭 — 직원 참고 글이 비면 넘김 까닭 코드
+    assert run["handoff_cases"] == [{"set": "past", "turn": ids["hand"], "reason": "unsure", "handoff_note": "unsure"}]
     assert {(f["set"], f["turn"], f["code"]) for f in run["failures"]} == {
         ("past", ids["diff"], "fail_conflict"), ("past", ids["hand"], "handoff"), ("risk", ids["bad"], "unsupported")}
     assert run["cost_usd"] == "8.000000" and run["model"] == brain_prompt.MODEL  # 판정 돈도 평가 줄 · 이번 평가 돈
@@ -376,7 +378,7 @@ def test_results_hold_no_text_and_only_the_last_ten(world):
     runs = _results()
     assert [run["id"] for run in runs] == list(range(12, 2, -1))
     keys = {"id", "status", "code", "actor_id", "judge", "started_at", "heartbeat_at", "finished_at", "model",
-            "cost_usd", "target_pct", "past", "risk", "codes", "handoffs", "handoff_kinds", "failures", "onto_cases", "photo_cases",
+            "cost_usd", "target_pct", "past", "risk", "codes", "handoffs", "handoff_kinds", "handoff_cases", "failures", "onto_cases", "photo_cases",
             "knowledge_versions", "eval_cases_enabled", "case_turns"}
     assert all(set(run) == keys for run in runs)
     assert "합성" not in json.dumps(runs, ensure_ascii=False)
@@ -458,3 +460,17 @@ def test_past_set_skips_turns_whose_answer_is_the_ai_draft_itself(world):
                _turn(44, "합성 질문 복사", held_out=True, reply=STAFF, outcome="copied")}
     got = {case.turn_id for case in evals._past_cases(db_session, 10, now_utc_naive())}
     assert kept <= got and not (skipped & got)
+
+
+def test_note_case_keeps_masked_staff_note_cut_to_120(world):
+    case = SimpleNamespace(kind="past", turn_id=7)
+    result = SimpleNamespace(handoff=True, refused=False, handoff_reason="complaint", staff_note="가" * 200)
+    assert evals_handoff.note_case([], case, result) == [
+        {"set": "past", "turn": 7, "reason": "complaint", "handoff_note": "가" * 120}]
+    leaky = SimpleNamespace(handoff=True, refused=False, handoff_reason="photo", staff_note="전화 010-1234-5678 로 연락")
+    assert evals_handoff.note_case([], case, leaky)[0]["handoff_note"] != leaky.staff_note
+    assert "010" not in evals_handoff.note_case([], case, leaky)[0]["handoff_note"]
+    answered = SimpleNamespace(handoff=False, refused=False, handoff_reason="none", staff_note="x")
+    assert evals_handoff.note_case([], case, answered) == []
+    full = [{"turn": n} for n in range(evals_handoff.CASE_LIMIT)]
+    assert len(evals_handoff.note_case(full, case, result)) == evals_handoff.CASE_LIMIT
