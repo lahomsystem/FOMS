@@ -10,6 +10,12 @@
 
 ---
 
+### [2026-12-09] 설치 시공비 엑셀은 사람마다 한 장인 xlsx — 영업 수수료 J2(CSV 만) 를 이 화면에 한해 바꿈
+- **결정**: 정산 > 설치 시공비의 내려받기는 기사님마다 시트 한 장인 xlsx 로 만든다. 새 꾸러미 없이 파이썬 표준 `zipfile` + XML 로 직접 쓴다(`foms/services/installer_pay/export.py`). 영업 수수료와 다른 내려받기는 그대로 J2(엑셀에서 열리는 CSV, BOM · CRLF)를 따른다.
+- **왜**: 사장님이 "엑셀은 사람마다 한 장"이라고 직접 답하셨고, CSV 로는 한 파일에 여러 장을 담을 수 없다. `foms/` 안 pandas · openpyxl · xlsxwriter import 금지 계약(`tests/domains/test_settlement_channel_export.py`)은 그대로 지킨다.
+- **영향**: `docs/specs/2026-12-09-installer-pay_SPEC.md` §5.6.3 · `docs/specs/2026-11-06-freelancer-sales-commission_SPEC.md` J2(바뀌지 않음, 예외 하나)
+- **키워드**: installer_pay export, xlsx, zipfile, J2
+
 ### [2026-12-09] 남이 고쳐 쓴 커밋은 아무 것도 아니다 — 올릴 때 한 번 묻는다
 - **결정**: post-rewrite 훅(`tools/harness/record_rewrite_ledger.py`)이 git 이 주는 첫 인자(`amend`·`rebase`)와 환경 변수 `CLAUDE_CODE_SESSION_ID`(돌린 세션)를 읽는다. amend 는 돌린 세션 = 옛 주인일 때만, rebase 는 내용이 같으면(`git diff-tree -U0` → `git patch-id --verbatim`) 누가 돌렸든 옛 주인에게, 달라졌으면 돌린 세션 = 옛 주인일 때만 새 번호를 이어 적는다. 그 밖에는 어느 원장에도 적지 않고 `record_rewrite_ledger.log` 에 `[skip]` 한 줄(새·옛 번호, 돌린 세션, 옛 주인, 폴더)을 남긴다. `git commit --amend` 를 보는 기록 훅(`record_git_commit_ledger.py`)도 고치기 전 커밋이 돌린 세션 것일 때만 적는다.
 - **왜**: 세션 B 가 세션 A 의 커밋에 자기 파일을 넣어 amend 하거나 충돌을 다르게 풀어도 새 번호가 A 것으로 적혀, B 의 내용이 묻지 않고 A 의 push 에 같이 올라갔다.
