@@ -274,6 +274,7 @@ km   = (거리_미터 + 500) // 1000              # km 반올림 — 정수 셈�
 - 출고 화면에서 시공자를 넣는다(→ 다음 셈에서 저절로 풀림).
 - 자수를 직접 넣는다(자수 0 일 때, §5.1.7 ㉡ — 이 경우는 줄을 새로 세운다).
 - **[시공비 없음으로 확정]** — 까닭을 꼭 적고 `kind='DISMISS'` 한 줄을 남긴다(§5.2.3). 열쇠는 (날짜 · 주문 · 품목 · 걸린 까닭)이고, 확정할 때의 품목 이름과 자수를 같이 적어 둔다. 뒤에 그 품목 이름이나 자수가 바뀌면 확정이 풀리고 다시 확인 필요에 뜬다.
+- **[시공자 정하기] · [분류 정하기]**(2026-12-09 사장님 승인) — 주문 원본은 건드리지 않고 이 품목 하나만 정해 `kind='WORKER'`(기사님 1~6명) · `kind='CATEGORY'`(그날 단가표에 있는 분류) 한 줄을 남긴다(금액 0, §5.2.3). 시공자는 품목 시공자 칸이 비었을 때만 그 자리에 넣어 기존 몫 셈(자수 / 우리 기사님 수)을 그대로 타고, 분류는 규칙으로 못 찾았을 때만 쓴다. 정할 때 적어 둔 품목 이름 · 자수가 지금과 다르면 쓰지 않고 카드가 다시 뜨며, 그 카드의 `entry_id` 가 옛 줄이라 `replaces` 로 다시 정한다. 되돌리기는 기존 void.
 
 ### 5.1.10 AS 방문
 
@@ -335,7 +336,7 @@ km   = (거리_미터 + 500) // 1000              # km 반올림 — 정수 셈�
 | 칸 | 뜻 |
 |---|---|
 | `id` | |
-| `kind` | `EXTRA`(추가 금액) · `OVERRIDE`(직접 고침) · `DISMISS`(시공비 없음으로 확정, §5.1.9) · `AS_VISIT`(AS 방문 줄 확정, §5.1.10) |
+| `kind` | `EXTRA`(추가 금액) · `OVERRIDE`(직접 고침) · `DISMISS`(시공비 없음으로 확정, §5.1.9) · `AS_VISIT`(AS 방문 줄 확정, §5.1.10) · `WORKER`(시공자 정하기, `snapshot.workers`) · `CATEGORY`(분류 정하기, `snapshot.category`) — 둘 다 §5.1.9, 주문 · 품목 필수, 금액 0 |
 | `override_target` | 직접 고침일 때 고친 것 — `ITEM`(제품 줄) · `FILL`(5자 채움) · `FREIGHT`(운임). `FILL` · `FREIGHT` 는 하루 값이라 `order_id` · `item_ref` 를 비운다 |
 | `as_item_key` | AS 확정일 때 고른 AS 항목. 금액을 직접 넣었으면 비운다 |
 | `issue_kind` · `snapshot` | `DISMISS` 일 때 — 걸린 까닭('시공자 없음' · '자수 0') · 확정할 때의 품목 이름과 자수 |
@@ -350,7 +351,7 @@ km   = (거리_미터 + 500) // 1000              # km 반올림 — 정수 셈�
 
 - **행은 고쳐 쓰지 않는다.** 값을 바꾸려면 앞 행을 무효로 돌리고 새 행을 넣는다(한 트랜잭션). 그래서 고쳐 쓰는 길(PUT)도, 행마다 버전 칸도 두지 않는다. 누가 언제 무엇을 무엇으로 바꿨는지가 행 그대로 남는다.
 - 줄을 넣거나 무효로 돌릴 때는 마감과 **같은 잠금**(설정 줄 `FOR UPDATE`, §5.2.4)을 잡고, 잠근 뒤에 그 달이 마감됐는지를 다시 본다. 잠그기 전에만 보면 마감과 동시에 들어온 줄이 마감 사본에 빠진 채 남는다.
-- 직접 고침은 한 줄에 살아 있는 것이 하나뿐이어야 한다 → `(work_date, worker_key, order_id, item_ref)` 에 '`kind='OVERRIDE'` · `override_target='ITEM'` 이고 무효가 아닌 것'만 거는 부분 유일 색인. 운임 · 채움 고침은 `(work_date, worker_key, override_target)` 에 하나, `DISMISS` 는 `(work_date, order_id, item_ref, issue_kind)` 에 하나, `AS_VISIT` 은 `(work_date, order_id, worker_key)` 에 하나.
+- 직접 고침은 한 줄에 살아 있는 것이 하나뿐이어야 한다 → `(work_date, worker_key, order_id, item_ref)` 에 '`kind='OVERRIDE'` · `override_target='ITEM'` 이고 무효가 아닌 것'만 거는 부분 유일 색인. 운임 · 채움 고침은 `(work_date, worker_key, override_target)` 에 하나, `DISMISS` 는 `(work_date, order_id, item_ref, issue_kind)` 에 하나, `AS_VISIT` 은 `(work_date, order_id, worker_key)` 에 하나, `WORKER` · `CATEGORY` 는 종류마다 `(work_date, order_id, item_ref)` 에 하나(마이그레이션 `instpay_01`).
 - 달 화면이 읽는 길을 위해 `work_date` 색인 하나.
 - 주문이 지워지면 이 행도 같이 지워지게 둔다(`ondelete='CASCADE'`, `SalesCommissionInput` 과 같다). 지급 기록을 지키는 일은 마감 사본(§5.2.4)이 맡는다.
 
@@ -447,7 +448,8 @@ km   = (거리_미터 + 500) // 1000              # km 반올림 — 정수 셈�
 
 | 메서드 · 주소 | 하는 일 | 단계 |
 |---|---|---|
-| `GET /api/installer-pay/month?month=YYYY-MM` | 그 달 전부 — 숫자 칸, 기사님 표(두 묶음 · 묶음 합계), 사람마다 줄, 확인 필요 수, 마감 상태. 마감된 달이면 사본을 그대로 준다 | ① |
+| `GET /api/installer-pay/month?month=YYYY-MM[&status=all\|done\|notdone]` | 그 달 전부 — 숫자 칸, 기사님 표(두 묶음 · 묶음 합계), 사람마다 줄, 확인 필요 수, 마감 상태. 마감된 달이면 사본을 그대로 준다. 더한 칸: 날 · 사람 · 묶음 · 합계의 `units_filled`(자수, 최소 5자 채움이 실제로 붙은 날만 5), 묶음 · 합계의 시공비 · 운임 · 추가 합, 줄마다 `customer_name` · `address`(사무실 내역 창 전용), 줄 · 날 `total`(그날 첫 줄이 채움 · 운임을 맡음) · 줄 `extra_entry_ids` · `override_record`, 날 `fill_override_record` · `freight_override_record`(`{reason, created_by, created_at}`), `extras[]` 의 `label` · `qty` · `created_by` · `created_at`(옛 사본은 돌려줄 때 채움, `month_extras.py`). `status` 는 줄의 `done` 으로 줄만 거르고 숫자 칸은 달 전체 그대로 | ① |
+| `GET /api/installer-pay/year?year=YYYY` | 연 보기(2026-12-09 사장님 결정) — 열두 달의 사람별 합계만, 확인 끝 · 마감 · 돈 드림은 없음. `months[]` 마다 `closed` · `total` · `net` · 시공비 · 운임 · 추가 · 조정 · `units_filled`, `people[]` 마다 `name` · `pay_type` · `total` · `net` · `units_filled` · `months{"YYYY-MM": total}`, 연 `summary`. 마감한 달은 사본, 안 한 달은 달 화면과 같은 지금 셈, 앞으로 올 달 · 설정이 없을 때는 빈 달. 권한은 달 읽기와 같다. 쿼리는 주문 수와 상관없이 같다(안 한 달마다 달 셈 한 번) | 연 |
 | `GET /api/installer-pay/settings` · `PUT …/settings` | 설정 읽기 · 저장(`SystemSetting.version` 다르면 409, 한 계정을 두 기사님에게 붙이면 거절) | ① |
 | `POST /api/installer-pay/settings/freight-preview` | [바로 계산해 보기] — km 와 운임 규칙을 받아 운임을 돌려준다. 운임 셈은 서버 한 곳에만 둔다(쓰는 것은 없지만 POST 라 쓰기 가드 목록에 오른다) | ① |
 | `POST /api/installer-pay/distances/refresh` | 고른 주소를 다음 밤에 다시 재도록 표시(바로 돌아옴, §5.2.5) | ① |

@@ -7,6 +7,8 @@
 - 몫 자수는 ``Fraction(자수) / 우리 기사님 수`` 로 반올림하지 않고 들고 간다. 돈으로 바꿀 때만 원 단위 사사오입 한 번.
 - 외주 · 협력사(별도 시공 상자) 이름은 빼고 우리 기사님끼리 다 나눈다. 우리 이름이 하나도 없는 품목은 줄이 없다.
 - 확인 필요가 걸린 줄은 합계에 넣지 않는다(:attr:`ProductLine.countable`).
+- 시공자 칸이 빈 품목은 담당자가 정해 둔 시공자(:class:`~item_picks.WorkerPick`)를, 규칙으로 분류를 못 찾은 품목은 정해 둔
+  분류(:class:`~item_picks.CategoryPick`)를 쓴다 — 정할 때 적어 둔 품목 이름 · 자수가 지금과 같을 때만.
 
 순수 함수만 둔다(DB · Flask 없음).
 """
@@ -18,6 +20,7 @@ from fractions import Fraction
 from typing import Any, Iterable, Mapping, Optional
 
 from foms.services.installer_pay.classify import CATEGORY_NOT_INSTALL, find_category, price_version, unit_price
+from foms.services.installer_pay.item_picks import CategoryPick, PickIndex, WorkerPick
 from foms.services.installer_pay.names import names_for_item, norm_name, split_name
 from foms.services.installer_pay.line_types import (  # noqa: F401  (바깥에서 lines 이름으로 부른다)
     AS_STATUSES,
@@ -161,7 +164,9 @@ def _apply_override(ov: Optional[LineOverride], share: Fraction, price: Optional
 
 class _Builder:
     def __init__(self, month: str, roster: Roster, config: Optional[Mapping[str, Any]],
-                 overrides: Iterable[LineOverride], dismissals: Iterable[Dismissal]):
+                 overrides: Iterable[LineOverride], dismissals: Iterable[Dismissal],
+                 worker_picks: Optional[Iterable[WorkerPick]] = None,
+                 category_picks: Optional[Iterable[CategoryPick]] = None):
         self.month = month
         self.roster = roster
         self.config = config if isinstance(config, Mapping) else {}
@@ -179,6 +184,8 @@ class _Builder:
                 self.overrides[k] = ov
         self.used_overrides: set[tuple[str, str, int, str]] = set()
         self.dismissals = list(dismissals or ())
+        self.worker_picks = PickIndex(worker_picks)
+        self.category_picks = PickIndex(category_picks)
 
     # 이름 열쇠 ------------------------------------------------
     def key(self, name: str) -> str:
@@ -236,12 +243,18 @@ class _Builder:
             return
         picked = names_for_item(item.workers, position, count, self.roster.all_names())
         names = [self.roster.canon(n) for n in picked.names]
+        wpick, stale = None, None
+        if not names:   # 시공자 칸이 비었다 — 담당자가 이 품목에 정해 둔 시공자가 있으면 그 자리에 넣는다
+            wpick, stale = self.worker_picks.find(day, order.order_id, item.ref, lambda p: self.same_item(p, item))
+            if wpick is not None:
+                names = [self.roster.canon(n) for n in wpick.workers]
+                picked = replace(picked, names=tuple(names), failed=False)
         if not names:
             # AS 접수가 시공자 칸을 비운 주문이면 '없음'이 아니라 '바뀜'이다(본 시공은 접수 전 사람이 했다).
             why = REASON_WORKERS_CHANGED if order.workers_changed else REASON_NO_WORKER
-            if not self.dismissed(day, order.order_id, item, why):
+            if not self.dismissed(day, order.order_id, item, why):   # 못 쓴 시공자 정하기는 그 번호를 싣는다
                 self.result.checks.append(Check(why, day, order.order_id, item.ref, item_name=item.name,
-                                                item_units=units_text(item.units)))
+                                                item_units=units_text(item.units), entry_id=stale))
             return
         ours = [n for n in names if not self.roster.is_separate(n)]
         if not ours:
@@ -255,9 +268,9 @@ class _Builder:
                 reasons.append(REASON_NAME_SPLIT_FAILED)
             if not self.roster.is_known(n):
                 reasons.append(REASON_UNKNOWN_NAME)
-            if as_order and item.workers_from_order and self.roster.is_as_technician(n):
+            if wpick is None and as_order and item.workers_from_order and self.roster.is_as_technician(n):
                 reasons.append(REASON_AS_NAME_ON_MAIN)
-            if order.workers_changed:
+            if wpick is None and order.workers_changed:   # 정해 둔 시공자는 담당자가 고른 이름이다
                 reasons.append(REASON_WORKERS_CHANGED)
             name_reasons[n] = tuple(reasons)
         for d in front:
@@ -277,7 +290,8 @@ class _Builder:
                 if (ov is not None and ov.units is not None and to_fraction(ov.units) > 0
                         and self.same_item(ov, item)):
                     self.used_overrides.add(ov_key)
-                    self.add_line(order, item, day, n, units, Fraction(0), name_reasons[n], picked, with_outsource, ov)
+                    self.add_line(order, item, day, n, units, Fraction(0), name_reasons[n], picked, with_outsource, ov,
+                                  wpick)
                     built = True
             # 자수를 넣은 분만 줄을 세운다. 넣지 않은 분이 있으면 '자수 0' 은 그대로 뜬다(보수 쪽).
             missing = any((day, norm_name(n), order.order_id, item.ref) not in self.used_overrides for n in ours)
@@ -291,12 +305,16 @@ class _Builder:
             ov = self.overrides.get(ov_key)
             if ov is not None:
                 self.used_overrides.add(ov_key)
-            self.add_line(order, item, day, n, units, share, name_reasons[n], picked, with_outsource, ov)
+            self.add_line(order, item, day, n, units, share, name_reasons[n], picked, with_outsource, ov, wpick)
 
     def add_line(self, order: OrderIn, item: ItemIn, day: str, name: str, units: Fraction, share: Fraction,
                  name_reasons: tuple[str, ...], picked: Any, with_outsource: bool,
-                 ov: Optional[LineOverride]) -> None:
+                 ov: Optional[LineOverride], wpick: Optional[WorkerPick] = None) -> None:
         category = find_category(item.name, self.rules)
+        cpick, cstale = None, None
+        if category is None:   # 규칙으로 못 찾았다 — 담당자가 이 품목에 정해 둔 분류가 있으면 그것을 쓴다
+            cpick, cstale = self.category_picks.find(day, order.order_id, item.ref, lambda p: self.same_item(p, item))
+            category = cpick.category if cpick is not None else None
         checks: list[str] = []
         price: Optional[int] = None
         auto: Optional[int] = None
@@ -330,6 +348,9 @@ class _Builder:
             date_fallback=item.date_fallback, override_entry_id=ov.entry_id if ov is not None else None,
             override_mode=ov.mode if applied else None,
             units_overridden=units_changed,
+            workers_picked=wpick is not None, worker_pick_entry_id=wpick.entry_id if wpick is not None else None,
+            category_picked=cpick is not None,
+            category_pick_entry_id=cpick.entry_id if cpick is not None else cstale,
         ))
 
     # AS 줄 ----------------------------------------------------
@@ -415,14 +436,16 @@ class _Builder:
 def build_lines(month: str, orders: Iterable[OrderIn], *, roster: Roster,
                 config: Optional[Mapping[str, Any]] = None,
                 overrides: Iterable[LineOverride] = (), dismissals: Iterable[Dismissal] = (),
-                as_confirms: Iterable[AsConfirm] = ()) -> LinesResult:
+                as_confirms: Iterable[AsConfirm] = (), worker_picks: Optional[Iterable[WorkerPick]] = None,
+                category_picks: Optional[Iterable[CategoryPick]] = None) -> LinesResult:
     """그 달(``'YYYY-MM'``) 품목 줄 · AS 줄 · 다녀온 날 · 줄 없는 확인 필요를 만든다(§5.1.2 '가' · '가-2').
 
     Args:
         config: 시공비 설정(``price_versions`` · ``category_rules``). 분류 규칙이 없으면 첫 분류표를 쓴다.
+        worker_picks · category_picks: 담당자가 품목 하나에 정해 둔 시공자 · 분류(:mod:`item_picks`, 없으면 안 씀).
     """
     orders = list(orders or ())
-    builder = _Builder(month, roster, config, overrides, dismissals)
+    builder = _Builder(month, roster, config, overrides, dismissals, worker_picks, category_picks)
     for order in orders:
         builder.add_order(order)
     builder.add_as(orders, as_confirms)

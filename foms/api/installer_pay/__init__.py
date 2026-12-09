@@ -3,6 +3,7 @@
 Blueprint ``installer_pay_api_bp`` · 앞머리 ``/api/installer-pay``. 파일은 하는 일마다 나눈다(파일마다 500줄 아래):
 
 - :mod:`.read` — ``GET /month`` (달 화면 자료).
+- :mod:`.year_api` — ``GET /year`` (연 보기 — 열두 달 사람별 합계, 읽기만).
 - :mod:`.settings_api` — ``GET · PUT /settings`` · ``POST /settings/freight-preview`` · ``POST /distances/refresh``.
 - :mod:`.entries_api` — ``POST /entries`` · ``POST /entries/<id>/void`` · ``POST /distances/manual`` (줄 입력 저장).
 - :mod:`.closing_api` — ``PUT /checks`` · ``GET /closings/preview`` · ``POST /closings`` · ``POST /closings/<month>/reopen`` ·
@@ -46,6 +47,7 @@ def accounting_user() -> tuple[Optional[Any], Optional[tuple[Any, int]]]:
 
 # 라우트를 붙인다(파일 끝 — 위 도우미를 먼저 만든 뒤).
 from foms.api.installer_pay import read as _read  # noqa: E402,F401
+from foms.api.installer_pay import year_api as _year_api  # noqa: E402,F401
 from foms.api.installer_pay import settings_api as _settings_api  # noqa: E402,F401
 from foms.api.installer_pay import entries_api as _entries_api  # noqa: E402,F401
 from foms.api.installer_pay import closing_api as _closing_api  # noqa: E402,F401

@@ -1,16 +1,19 @@
-{# 설치 시공비 ② 작은 입력 창 — 추가 금액 · 시공비 고치기 · 확인 필요 처리가 한 틀을 같이 쓴다.
-   빈 틀만 낸다. 제목 · 칸 · 단추 글은 installer-pay-core.js 의 openDialog 가 열 때마다 채운다. #}
+{# 설치 시공비 ② 작은 입력 창 — 추가 금액 · 시공비 고치기 · 확인 필요 처리가 한 틀을 같이 쓴다(시안 settlement-installer-pay.html 396~465줄).
+   빈 틀만 낸다. 제목 · 현장 상자 · 칸 · 단추 글은 installer-pay-core.js 의 openDialog 가 열 때마다 채운다.
+   모양은 settlement-installer-pay-dialogs.css(.s-ip-dlg) — 이름표는 칸 위, 입력 칸 높이 44px. #}
 <div class="s-ip-backdrop" data-settlement-ip-dbackdrop hidden>
-  <div class="s-ip-modal s-ip-modal--sm" role="dialog" aria-modal="true" aria-labelledby="foms-settle-ip-dialog-title">
+  <div class="s-ip-modal s-ip-modal--sm s-ip-dlg" role="dialog" aria-modal="true" aria-labelledby="foms-settle-ip-dialog-title">
     <header class="s-ip-modal-head">
       <h3 id="foms-settle-ip-dialog-title" data-settlement-ip-dtitle></h3>
-      <span class="s-ip-modal-sub" data-settlement-ip-dsub></span>
       <button type="button" class="s-ip-x" data-settlement-ip-dclose aria-label="창 닫기">×</button>
     </header>
-    <div class="s-ip-modal-body" data-settlement-ip-dbody></div>
+    <div class="s-ip-modal-body">
+      <div class="s-ip-dctx" data-settlement-ip-dsub hidden></div>
+      <div class="s-ip-dbody" data-settlement-ip-dbody></div>
+    </div>
     <footer class="s-ip-modal-foot">
       <span class="s-ip-modal-msg" data-settlement-ip-dmsg role="status" aria-live="polite"></span>
-      <button type="button" class="s-ops-btn" data-settlement-ip-dcancel>닫기</button>
+      <button type="button" class="s-ops-btn" data-settlement-ip-dcancel>취소</button>
       <button type="button" class="s-ops-btn" data-settlement-ip-dalt hidden></button>
       <button type="button" class="s-ops-btn s-ops-btn--primary" data-settlement-ip-dok>저장</button>
     </footer>

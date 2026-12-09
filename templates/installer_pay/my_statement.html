@@ -3,8 +3,9 @@
     (docs/design/mockups/settlement-installer-pay.html). 서버가 다 그린다. 글은 foms/web/installer_pay.py 가 만든다:
     state(closed · open · empty · unlinked) · notice · worker_name · month_label · prev_url · next_url ·
     recent(label · net · status · paid · url · active) · sheet(tax_label · closed_text · paid · paid_text · summary ·
-    gross · taxes · net_label · net · short_note · day_count · unit_total · days · adjustments).
-    손님 이름 · 주소 · 전화는 싣지 않는다(주문 번호만). 날짜 줄은 <details> 로 펼친다 — 스크립트 없음. -#}
+    gross · taxes · net_label · net · short_note · day_count · unit_total · days(label · jobs · units · won · rows) · adjustments).
+    손님 이름 · 주소 · 전화는 싣지 않는다(주문 번호만). 날짜 줄은 <details> 로 펼친다(첫 날만 펼친 채, 시안과 같다) — 스크립트 없음.
+    모양은 시안 ⑤ 폰 화면(진한 파랑 머리 띠 · 흰 카드 · 날짜 카드)을 그대로 따른다. 달 넘기기 · 지난 명세서는 실제에만 있는 칸이라 같은 모양 안에 둔다. -#}
 {% block head %}<title>내 시공비 - 가구 주문 관리 시스템</title>{% endblock %}
 {% block styles %}<link rel="stylesheet" href="{{ asset_url('css/contexts/installer_pay/my-statement.css') }}">{% endblock %}
 {% block content %}
@@ -24,20 +25,25 @@
   </div>
 <div class="foms-ip">
   {% if state == 'unlinked' %}
-    <section class="foms-ip__notice is-unlinked" aria-label="안내">
-      <i class="fas fa-user-plus foms-ip__notice-icon" aria-hidden="true"></i>
-      <p class="foms-ip__notice-text">{{ notice }}</p>
-    </section>
+    <header class="foms-ip__bar">
+      <h2 class="foms-ip__title">설치 시공비 명세서</h2>
+    </header>
+    <div class="foms-ip__body">
+      <section class="foms-ip__notice is-unlinked" aria-label="안내">
+        <i class="fas fa-user-plus foms-ip__notice-icon" aria-hidden="true"></i>
+        <p class="foms-ip__notice-text">{{ notice }}</p>
+      </section>
+    </div>
   {% else %}
-    <header class="foms-ip__head">
+    <header class="foms-ip__bar">
       {% if worker_name %}<p class="foms-ip__who">{{ worker_name }} 기사님{% if sheet %} · {{ sheet.tax_label }}{% endif %}</p>{% endif %}
       <h2 class="foms-ip__title">{{ month_label }} 설치 시공비 명세서</h2>
     </header>
-
+    <div class="foms-ip__body">
     <nav class="foms-ip__month" aria-label="달 바꾸기">
-      <a class="foms-ip__step" href="{{ prev_url }}" aria-label="이전 달"><i class="fas fa-chevron-left" aria-hidden="true"></i></a>
+      <a class="foms-ip__step" href="{{ prev_url }}"><i class="fas fa-chevron-left" aria-hidden="true"></i><span>이전 달</span></a>
       <span class="foms-ip__month-label">{{ month_label }}</span>
-      {% if next_url %}<a class="foms-ip__step" href="{{ next_url }}" aria-label="다음 달"><i class="fas fa-chevron-right" aria-hidden="true"></i></a>{% else %}<span class="foms-ip__step is-off" aria-hidden="true"></span>{% endif %}
+      {% if next_url %}<a class="foms-ip__step" href="{{ next_url }}"><span>다음 달</span><i class="fas fa-chevron-right" aria-hidden="true"></i></a>{% else %}<span class="foms-ip__step is-off" aria-hidden="true"></span>{% endif %}
     </nav>
 
     {% if sheet %}
@@ -50,7 +56,7 @@
         {% for s in sheet.summary %}
         <li class="foms-ip__sum-row"><span>{{ s.name }}</span><span class="foms-ip__won">{{ s.won }}</span></li>
         {% endfor %}
-        <li class="foms-ip__sum-row is-total"><span>합계</span><span class="foms-ip__won">{{ sheet.gross }}</span></li>
+        <li class="foms-ip__sum-row is-total"><b>합계</b><span class="foms-ip__won">{{ sheet.gross }}</span></li>
         {% for t in sheet.taxes %}
         <li class="foms-ip__sum-row is-tax"><span>{{ t.name }}</span><span class="foms-ip__won">{{ t.won }}</span></li>
         {% endfor %}
@@ -59,28 +65,28 @@
       {% if sheet.short_note %}<p class="foms-ip__short">{{ sheet.short_note }}</p>{% endif %}
     </section>
 
-    <h3 class="foms-ip__section">날짜별 내역 · {{ sheet.day_count }}일 · {{ sheet.unit_total }}</h3>
+    <h3 class="foms-ip__section">날짜별 내역 <span class="foms-ip__section-sub">· {{ sheet.day_count }}일 · {{ sheet.unit_total }}</span></h3>
     {% if sheet.days %}
     <ul class="foms-ip__days">
       {% for d in sheet.days %}
       <li class="foms-ip__day">
-        <details>
+        <details{% if loop.first %} open{% endif %}>
           <summary class="foms-ip__day-sum">
+            <span class="foms-ip__day-caret" aria-hidden="true">&#9656;</span>
             <span class="foms-ip__day-main">
               <span class="foms-ip__day-label">{{ d.label }}</span>
-              {% if d.units %}<span class="foms-ip__day-units">{{ d.units }}</span>{% endif %}
+              {% if d.jobs or d.units %}<span class="foms-ip__day-sub">{{ d.jobs }}{% if d.jobs and d.units %} · {% endif %}{% if d.units %}<span class="foms-ip__day-units">{{ d.units }}</span>{% endif %}</span>{% endif %}
             </span>
             <span class="foms-ip__day-won">{{ d.won }}</span>
-            <i class="fas fa-chevron-down foms-ip__day-caret" aria-hidden="true"></i>
           </summary>
           <ul class="foms-ip__lines">
             {% for r in d.rows %}
             <li class="foms-ip__line">
-              <span class="foms-ip__line-main">
+              <span class="foms-ip__line-top">
                 <span class="foms-ip__line-name">{{ r.name }}</span>
-                {% if r.meta %}<span class="foms-ip__line-meta">{{ r.meta }}</span>{% endif %}
+                <span class="foms-ip__won">{{ r.won }}</span>
               </span>
-              <span class="foms-ip__won">{{ r.won }}</span>
+              {% if r.meta %}<span class="foms-ip__line-meta">{{ r.meta }}</span>{% endif %}
             </li>
             {% endfor %}
           </ul>
@@ -97,11 +103,11 @@
     <ul class="foms-ip__lines is-box">
       {% for r in sheet.adjustments %}
       <li class="foms-ip__line">
-        <span class="foms-ip__line-main">
+        <span class="foms-ip__line-top">
           <span class="foms-ip__line-name">{{ r.name }}</span>
-          {% if r.meta %}<span class="foms-ip__line-meta">{{ r.meta }}</span>{% endif %}
+          <span class="foms-ip__won">{{ r.won }}</span>
         </span>
-        <span class="foms-ip__won">{{ r.won }}</span>
+        {% if r.meta %}<span class="foms-ip__line-meta">{{ r.meta }}</span>{% endif %}
       </li>
       {% endfor %}
     </ul>
@@ -128,6 +134,7 @@
       </ul>
     </section>
     {% endif %}
+    </div>
   {% endif %}
 </div>
 </div>

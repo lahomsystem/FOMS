@@ -294,6 +294,37 @@ def test_numbers_stay_after_rates_and_orders_change(ctx):
     assert [p["worker_key"] for p in only["people"]] == ["가가"] and only["closed"] is True
 
 
+def test_old_snapshot_gets_filled_units_and_customer(ctx):
+    """새 칸이 없던 때 굳힌 사본도 돌려줄 때 자수(최소 5자 포함) · 고객 칸 · 합계 · 기록 칸을 채워 준다."""
+    assert _extra(ctx.client, "가가", 700).status_code == 201
+    open_view = _view(ctx.client)
+    _closed_month(ctx)
+    db_session.expire_all()
+    day_keys = ("units_filled", "total", "fill_override_record", "freight_override_record")
+    line_keys = ("customer_name", "address", "total", "extra_entry_ids", "override_record")
+    extra_keys = ("label", "qty", "created_by", "created_at")
+
+    def bare(items, keys):
+        return [{k: v for k, v in x.items() if k not in keys} for x in items or []]
+
+    for row in db_session.query(InstallerPayStatement).filter_by(month=MONTH).all():
+        old = {k: v for k, v in row.lines.items() if k != "units_filled"}
+        old["days"] = [{**{k: v for k, v in d.items() if k not in day_keys},
+                        "lines": bare(d.get("lines"), line_keys), "as_lines": bare(d.get("as_lines"), line_keys),
+                        "extras": bare(d.get("extras"), extra_keys)} for d in row.lines.get("days") or []]
+        row.lines = old
+    db_session.commit()
+    closed = _view(ctx.client)
+    for p in open_view["people"]:
+        q = _person(closed, p["worker_key"])
+        assert q["units_filled"] == p["units_filled"] and q["days"] == p["days"]
+    first = _person(closed, "가가")["days"][0]["lines"][0]
+    assert (first["customer_name"], first["address"]) == ("하나", "서울 어딘가 1")
+    assert closed["summary"]["units_filled"] == open_view["summary"]["units_filled"]
+    extra = _person(closed, "가가")["days"][0]["extras"][0]
+    assert (extra["label"], extra["amount"]) == ("기타", 700) and extra["created_by"]
+
+
 def test_entries_refused_in_closed_month(ctx):
     _closed_month(ctx)
     resp = _extra(ctx.client, "가가", 700)

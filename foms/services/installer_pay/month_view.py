@@ -16,7 +16,8 @@
 (이번 달 앞 마지막 마감 달의 합계 0 밑 행 + 석 달보다 앞 달의 안 드린 행).
 
 마감된 달은 사본만 읽는다 — 달 화면 API 와 엑셀이 모두 이 :func:`month_view` 를 입구로 쓰므로 둘 다 ``closed: true`` 인
-사본을 열린 달과 같은 모양으로 받는다.
+사본을 열린 달과 같은 모양으로 받는다. 내역 창 · 거르기용 덧칸(고객 · 줄 합계 · 고친 기록)과 옛 사본 채우기,
+시공 끝 거르기는 :mod:`month_extras` 가 한다.
 
 ``structured_data`` 는 읽기만 한다. 거리 읽기는 ``distance_reader`` 인자로 바꿔 끼울 수 있다(기본은
 :func:`foms.services.installer_pay.distance.read_distances` — 카카오를 부르지 않고 행을 쓰지 않는다).
@@ -52,6 +53,7 @@ from foms.services.installer_pay.entry_inputs import entries_to_inputs
 from foms.services.installer_pay.freight import km_from_meters
 from foms.services.installer_pay.lines import (
     CANCELLED_STATUSES,
+    REASON_NO_CATEGORY,
     REASON_ORPHAN_OVERRIDE,
     Check,
     LinesResult,
@@ -70,9 +72,20 @@ from foms.services.installer_pay.issues import (
     collect_issues,
 )
 from foms.services.installer_pay.adjust import WINDOW_MONTHS, basis_of, month_adjustments, months_around, shift_month
+from foms.services.installer_pay.month_extras import (
+    NO_CUSTOMER,
+    STATUS_FILTERS,
+    decorate_people,
+    entries_with_names,
+    entry_meta,
+    fill_snapshot,
+    order_info,
+    status_filter, with_order_info,
+)
 from foms.services.installer_pay.names import aliases_from_settings, norm_name
 from foms.services.installer_pay.settings import load_settings
 from foms.services.installer_pay.statements import (
+    add_filled_units,
     apply_state,
     closing_block,
     snapshot_payload,
@@ -81,8 +94,8 @@ from foms.services.installer_pay.statements import (
 from foms.services.installer_pay.statements import CLOSED_STATUSES as _CLOSED
 from models import InstallerPayEntry, InstallerPayStatement, Order, OrderScheduleDate
 
-__all__ = ["CLOSED_STATUSES", "DistanceReader", "calc_basis", "month_bounds", "month_issues", "month_view",
-           "orders_from_rows"]
+__all__ = ["CLOSED_STATUSES", "DistanceReader", "STATUS_FILTERS", "calc_basis", "month_bounds", "month_issues",
+           "month_view", "orders_from_rows"]
 
 #: 사본을 그대로 돌려주는 명세 상태(설계서 §5.2.4).
 CLOSED_STATUSES = frozenset(_CLOSED)
@@ -200,7 +213,7 @@ def _check_dict(c: Check, source: str) -> dict[str, Any]:
                   item_name=c.item_name, entry_id=c.entry_id, target=c.target, item_units=c.item_units)
 
 
-def _line_dict(line: Any) -> dict[str, Any]:
+def _line_dict(line: Any, info: Mapping[int, Mapping[str, str]]) -> dict[str, Any]:
     return {
         "order_id": line.order_id, "item_ref": line.item_ref, "item_uid": line.item_uid, "item_name": line.item_name,
         "item_units": _num(line.item_units), "share": _num(line.share), "units": _num(line.units),
@@ -212,20 +225,24 @@ def _line_dict(line: Any) -> dict[str, Any]:
         "auto_units": _num(line.share), "override_entry_id": line.override_entry_id,
         "override_mode": line.override_mode, "units_overridden": line.units_overridden,
         "counts_for_day": line.counts_for_day,
+        # 이 한 건만 정한 시공자 · 분류(줄 입력 WORKER · CATEGORY) — 되돌리기는 그 번호를 void 한다.
+        "workers_picked": line.workers_picked, "worker_pick_entry_id": line.worker_pick_entry_id,
+        "category_picked": line.category_picked, "category_pick_entry_id": line.category_pick_entry_id,
+        **info.get(line.order_id, NO_CUSTOMER),
     }
 
 
-def _as_dict(line: Any) -> dict[str, Any]:
+def _as_dict(line: Any, info: Mapping[int, Mapping[str, str]]) -> dict[str, Any]:
     return {"order_id": line.order_id, "worker": line.worker, "slot_worker": line.slot_worker,
             "amount": line.amount, "confirmed": line.confirmed, "absent": line.absent, "checks": list(line.checks),
-            "entry_id": line.entry_id}
+            "entry_id": line.entry_id, **info.get(line.order_id, NO_CUSTOMER)}
 
 
 def _extra_dict(extra: Any, amount: int) -> dict[str, Any]:
     return {"entry_id": extra.entry_id, "order_id": extra.order_id, "item_ref": extra.item_ref, "amount": int(amount)}
 
 
-def _day_dict(d: DayResult, plines: list, alines: list) -> dict[str, Any]:
+def _day_dict(d: DayResult, plines: list, alines: list, info: Mapping[int, Mapping[str, str]]) -> dict[str, Any]:
     return {
         "day": d.day, "units": _num(d.units_display, "0.1"), "product_amount": d.product_amount,
         "fill": d.fill, "fill_auto": d.fill_auto, "fill_overridden": d.fill_overridden, "fill_held": d.fill_held,
@@ -234,7 +251,7 @@ def _day_dict(d: DayResult, plines: list, alines: list) -> dict[str, Any]:
         "freight_held": d.freight_held, "freight_entry_id": d.freight_entry_id, "far_km": d.far_km,
         "sites": list(d.sites), "extras_total": d.extras_total,
         "extras": [_extra_dict(extra, amount) for extra, amount in d.extras],
-        "lines": [_line_dict(x) for x in plines], "as_lines": [_as_dict(x) for x in alines],
+        "lines": [_line_dict(x, info) for x in plines], "as_lines": [_as_dict(x, info) for x in alines],
     }
 
 
@@ -243,7 +260,9 @@ def _all_checks(lines: LinesResult, day_checks: list[Check], totals: list) -> li
     out: list[dict[str, Any]] = []
     for line in lines.product_lines:
         for reason in line.checks:
-            entry = line.override_entry_id if reason == REASON_ORPHAN_OVERRIDE else None
+            # 짝 잃은 고침 · 못 쓴 분류 정하기는 그 줄 입력 번호를 실어 화면이 [지우기] · replaces 에 쓴다
+            entry = {REASON_ORPHAN_OVERRIDE: line.override_entry_id,
+                     REASON_NO_CATEGORY: line.category_pick_entry_id}.get(reason)
             out.append(_issue(reason, line.day, source=SOURCE_LINE, order_id=line.order_id, item_ref=line.item_ref,
                               worker=line.worker, item_name=line.item_name, entry_id=entry,
                               item_units=units_text(line.item_units)))
@@ -262,8 +281,10 @@ def _all_checks(lines: LinesResult, day_checks: list[Check], totals: list) -> li
 # --------------------------------------------------------------------------- #
 # 달 모으기
 # --------------------------------------------------------------------------- #
-def _people_rows(lines: LinesResult, day_results: list[DayResult], totals: list) -> list[dict[str, Any]]:
-    """사람마다 합계 · 날마다 줄(명세 상태는 :func:`statements.apply_state` 가 붙인다)."""
+def _people_rows(lines: LinesResult, day_results: list[DayResult], totals: list,
+                 info: Optional[Mapping[int, Mapping[str, str]]] = None) -> list[dict[str, Any]]:
+    """사람마다 합계 · 날마다 줄(명세 상태는 :func:`statements.apply_state` 가 붙인다). ``info`` 는 주문마다 고객 칸."""
+    info = info or {}
     plines_by: dict[tuple[str, str], list] = {}
     for line in lines.product_lines:
         plines_by.setdefault((norm_name(line.worker), line.day), []).append(line)
@@ -282,7 +303,8 @@ def _people_rows(lines: LinesResult, day_results: list[DayResult], totals: list)
         day_rows = []
         for one in keys:
             d = day_map.get(one) or DayResult(worker=p.worker, worker_key=p.worker_key, day=one)
-            day_rows.append(_day_dict(d, plines_by.get((p.worker_key, one), []), alines_by.get((p.worker_key, one), [])))
+            day_rows.append(_day_dict(d, plines_by.get((p.worker_key, one), []),
+                                      alines_by.get((p.worker_key, one), []), info))
         people.append({
             "worker": p.worker, "worker_key": p.worker_key, "construction": p.construction, "extras": p.extras,
             "freight": p.freight, "adjustment": p.adjustment, "total": p.total, "tax_type": p.tax_type,
@@ -323,22 +345,25 @@ def _compute(db: Any, month: str, *, settings: Mapping[str, Any], roster: Roster
     """그 달을 지금 값으로 셈한다 → ``(사람 사전들, 확인 필요들, 거리 읽기)``. 쿼리는 주문 · 줄 입력 · 거리 셋."""
     first, last = month_bounds(month)
     orders = _month_orders(db, first, last)                                      # 4
-    entries = db.query(InstallerPayEntry).filter(                                # 5
+    entries, names = entries_with_names(db.query(InstallerPayEntry).filter(      # 5(누른 사람 이름 같이)
         InstallerPayEntry.voided_at.is_(None),
         InstallerPayEntry.work_date >= first,
         InstallerPayEntry.work_date <= last,
-    ).order_by(InstallerPayEntry.id).all()
+    ).order_by(InstallerPayEntry.id))
     readings = reader(db, orders, _origin_key(settings))                         # 6
 
     inputs = entries_to_inputs(entries, canon=roster.canon)
     lines = build_lines(month, orders_from_rows(orders, roster.separate), roster=roster, config=settings,
                         overrides=inputs["overrides"], dismissals=inputs["dismissals"],
-                        as_confirms=inputs["as_confirms"])
+                        as_confirms=inputs["as_confirms"], worker_picks=inputs["worker_picks"],
+                        category_picks=inputs["category_picks"])
     distances_m = {oid: getattr(r, "meters", None) for oid, r in readings.items()}
     day_results, day_checks = compute_days(lines, config=settings, distances_m=distances_m,
                                            day_overrides=inputs["day_overrides"], extras=inputs["extras"])
     totals = person_totals(lines, day_results, workers=settings.get("workers") or [], adjustments=adjustments)
-    return _people_rows(lines, day_results, totals), _all_checks(lines, day_checks, totals), readings
+    people = _people_rows(lines, day_results, totals, {o.id: order_info(o) for o in orders})
+    decorate_people(people, entry_meta(entries, names, settings))
+    return people, _all_checks(lines, day_checks, totals), readings
 
 
 def _statements_by_month(db: Any, month: str) -> dict[str, list[InstallerPayStatement]]:
@@ -405,18 +430,21 @@ def _worker_match(worker: Optional[str], roster: Roster) -> Optional[Callable[[M
 
 
 def month_view(db: Any, month: str, *, worker: Optional[str] = None, day: Optional[str] = None,
-               distance_reader: Optional[DistanceReader] = None,
+               status: Optional[str] = None, distance_reader: Optional[DistanceReader] = None,
                shipment_settings_loader: Optional[Callable[[], Mapping[str, Any]]] = None,
                today: Optional[date] = None, with_basis: bool = False) -> dict[str, Any]:
     """그 달(``'YYYY-MM'``) 화면 자료. 읽기만 한다(커밋 · 쓰기 없음). 마감된 달이면 사본(``closed: true``).
 
     Args:
         worker · day: 응답에서 그 기사님 · 그날만 남긴다. 셈은 달 전체로 한 뒤 거른다(합계 · 묶음 숫자는 달 전체).
+        status: 시공 끝 거르기(:func:`month_extras.status_filter`). 숫자 칸 · 마감 칸은 달 전체 그대로.
         distance_reader: 거리 읽기(시험에서 가짜로 바꿔 끼운다).
         shipment_settings_loader: 출고 설정 읽기(시험에서 바꿔 끼운다).
         today: 오늘(마감은 그 달이 다 지난 뒤에만 — 시험에서 바꿔 끼운다). 없으면 한국 시각 오늘.
         with_basis: 열린 달이면 셈에 쓴 설정(:func:`calc_basis`)을 ``basis`` 로 같이 돌려준다(마감이 사본에 굳힌다).
     """
+    if status not in (None, *STATUS_FILTERS):
+        raise ValueError(f"unknown status filter: {status!r}")
     today = today or datetime_kst.get_today_kst()
     version, settings = load_settings(db)                                        # 1
     shipment = (shipment_settings_loader or _default_shipment_settings)() or {}  # 2
@@ -424,10 +452,15 @@ def month_view(db: Any, month: str, *, worker: Optional[str] = None, day: Option
     statements = by_month.get(month) or []
     roster = roster_from_settings(shipment, settings)
     if any(s.status in CLOSED_STATUSES for s in statements):
-        return snapshot_payload(month, statements, version, today=today, match=_worker_match(worker, roster), day=day)
+        out = snapshot_payload(month, statements, version, today=today, match=_worker_match(worker, roster), day=day)
+        fill_snapshot(db, out["people"], settings)
+        out["people"] = status_filter(out["people"], status)
+        return out
 
     people, checks, readings, notices = _adjusted(db, month, by_month, settings=settings, roster=roster,
                                                   reader=distance_reader or _default_distance_reader)
+    for p in people:
+        add_filled_units(p)
     apply_state(people, statements, checks, canon=roster.canon)
     summary = summary_of(people, len(checks))
     closing = closing_block(month=month, closed=False, people=people, checks_count=len(checks),
@@ -447,6 +480,7 @@ def month_view(db: Any, month: str, *, worker: Optional[str] = None, day: Option
         for p in people:
             p["days"] = [d for d in p["days"] if d["day"] == day]
         checks = [c for c in checks if c.get("day") == day]
+    people = status_filter(people, status)
 
     out = {"month": month, "closed": False, "settings_version": version, "summary": summary,
            "closing": closing, "people": people, "checks": checks, "distances": distances}
@@ -461,4 +495,5 @@ def month_issues(db: Any, month: str, **kwargs: Any) -> dict[str, Any]:
     마감된 달은 사본을 그대로 보이므로 확인 필요가 없다(여덟 가지가 모두 0 건).
     """
     view = month_view(db, month, **kwargs)
-    return {"month": month, "closed": bool(view.get("closed")), **collect_issues(view.get("checks") or [])}
+    found = with_order_info(db, collect_issues(view.get("checks") or []))
+    return {"month": month, "closed": bool(view.get("closed")), **found}

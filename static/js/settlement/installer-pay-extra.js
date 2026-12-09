@@ -1,9 +1,10 @@
 /**
- * 정산 대시보드 · 탭 "설치 시공비" — ② 추가 금액 창(설계서 §5.1.5 · §5.6.2 2-C).
+ * 정산 대시보드 · 탭 "설치 시공비" — ② 추가 금액 창(설계서 §5.1.5 · §5.6.2 2-C · 시안 396~426줄 · 1073~1095줄).
  *
- * 하루 · 한 사람에게 더 드릴 돈을 넣는다. 설정의 '추가 항목'을 고르면 수량 × 단가를 서버가 셈하고,
+ * 하루 · 한 사람에게 더 드릴 돈을 넣는다. 설정의 '추가 항목'을 고르면 개수 × 단가를 서버가 셈하고,
  * '금액을 그때그때 적음' 항목이나 '직접 적기'면 금액을 적는다. 넣은 줄은 [빼기]로 무효로 돌린다(까닭 필수).
- * 돈 셈은 서버가 한다 — 여기서는 칸을 모아 보낼 뿐이다.
+ * 돈 셈은 서버가 한다 — 금액 상자는 보여 주기만 하는 미리 보기고, 여기서는 칸을 모아 보낼 뿐이다.
+ * 두 번 눌러도 한 번만 들어간다: 저장하는 동안 단추를 막고(openDialog), 서버가 같은 값이라며 409 를 주면 화면만 새로 읽는다.
  */
 (function () {
   'use strict';
@@ -21,46 +22,111 @@
     return { extras: (pick && pick.extras) || [], as_items: (pick && pick.as_items) || [] };
   };
 
-  function hideRow(node, hidden) { node.hidden = !!hidden; }
+  /** 그 사람 그날 이미 넣은 추가 금액(달 화면에서 찾는다). */
+  function dayExtras(person, day) {
+    var d = (person.days || []).filter(function (x) { return x.day === day; })[0];
+    return (d && d.extras) || [];
+  }
 
-  P.openExtra = async function (ctx, person, day) {
-    var cat;
+  /** 줄에서 열었으면 그 줄(주문 · 품목이 맞는 것)에 붙은 추가만, 아니면 그날 것 전부. */
+  function lineExtras(list, at) {
+    if (!at.order_id) return list;
+    return list.filter(function (x) { return x.order_id === at.order_id && (!at.item_ref || !x.item_ref || x.item_ref === at.item_ref); });
+  }
+
+  /** 시안 로그 한 줄 — "고급 하드웨어 1건 · 50,000원 — 정산 담당자가 11/27 넣음". */
+  function logText(x, cat) {
+    var m = (cat.extras || []).filter(function (e) { return e.label === x.label; })[0];
+    var md = String(x.created_at || '').slice(5, 10).replace('-', '/');
+    return (x.label ? x.label + (x.qty != null ? ' ' + x.qty + ((m && m.unit) || '개') : '') + ' · ' : '') + won(x.amount) + '원'
+      + (md ? ' — ' + (x.created_by ? x.created_by + ' ' : '') + md + ' 넣음' : '');
+  }
+
+  function optionText(x) {
+    if (x.free_amount) return x.label + ' — 금액을 그때 적음';
+    return x.label + ' — ' + won(x.unit_price) + '원 / ' + (x.unit || '개') + '당';
+  }
+
+  /** [−] 개수 [+] (시안 .stepper). 1 아래로는 내려가지 않는다. 바꾸면 input 이벤트를 내 창 미리 보기가 따라온다. */
+  function stepper(input) {
+    function step(n) {
+      var v = Math.max(1, (parseInt(input.value, 10) || 1) + n);
+      input.value = String(v);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    var minus = el('button', 's-ip-step-btn', '−'), plus = el('button', 's-ip-step-btn', '+');
+    minus.type = 'button'; plus.type = 'button';
+    minus.setAttribute('aria-label', '하나 줄이기'); plus.setAttribute('aria-label', '하나 늘리기');
+    minus.addEventListener('click', function () { step(-1); });
+    plus.addEventListener('click', function () { step(1); });
+    input.classList.add('s-ip-step-in');
+    input.setAttribute('aria-label', '개수');
+    return add(el('span', 's-ip-stepper'), minus, input, plus);
+  }
+
+  /** target(선택) = {order_id, item_ref, item_name} — 내역 표의 줄에서 열면 그 주문 · 품목을 싣는다. */
+  P.openExtra = async function (ctx, person, day, target) {
+    var at = target || {}, cat;
     try {
       cat = await P.loadCatalog(ctx, day);
     } catch (err) {
       cat = { extras: [], as_items: [] };   // 설정을 못 읽어도 '직접 적기'는 된다
     }
-    var f = {};
+    var f = {}, done = lineExtras(dayExtras(person, day), at);
+    function picked() { return f.item.value === 'own' ? null : cat.extras[Number(f.item.value)]; }
+    function sync() {
+      var x = picked(), fixed = !!x && !x.free_amount;
+      f.rows.qty.hidden = !fixed;
+      f.rows.amount.hidden = fixed;
+      f.unit.textContent = fixed ? (x.unit || '개') : '';
+      if (fixed) {
+        var q = P.parseNum(f.qty.value), ok = q !== null && !Number.isNaN(q);
+        f.calc.textContent = won(x.unit_price) + '원 × ' + (ok ? q : '—') + (x.unit || '개');
+        f.total.textContent = ok ? won(Math.round(Number(x.unit_price || 0) * Number(q))) + '원' : '—';
+      } else {
+        var a = P.parseWon(f.amount.value);
+        f.calc.textContent = '직접 넣은 금액';
+        f.total.textContent = a === null || Number.isNaN(a) ? '0원' : won(a) + '원';
+      }
+    }
     P.openDialog(ctx, {
       title: '추가 금액 넣기',
-      sub: person.worker + ' · ' + P.shortDay(day) + ' (' + P.weekday(day) + ')',
-      okText: '추가 금액 저장',
+      sub: [{ b: P.shortDay(day) + '(' + P.weekday(day) + ')', t: at.order_id ? [' #' + at.order_id, at.customer_name, at.item_name].filter(Boolean).join(' · ').replace(/^ #/, ' · #') : '' }, '시공자 ' + person.worker],
+      okText: '추가 금액 넣기',
       build: function (body) {
         f.item = el('select', 's-ip-in s-ip-in--text');
-        cat.extras.forEach(function (x, i) { var o = el('option', '', x.label + (x.free_amount ? ' (금액을 그때 적음)' : ' (' + won(x.unit_price) + '원)')); o.value = String(i); f.item.appendChild(o); });
-        var own = el('option', '', '직접 적기'); own.value = 'own'; f.item.appendChild(own);
-        f.qty = P.input('num', '1', ''); f.amount = P.input('num', '', ''); f.order = P.input('num', '', '주문 번호'); f.memo = P.input('text', '', '메모');
-        f.rows = { qty: P.field('수량', f.qty, '개'), amount: P.field('금액', f.amount, '원') };
-        add(body, P.field('항목', f.item), f.rows.qty, f.rows.amount, P.field('주문 번호(선택)', f.order), P.field('메모(선택)', f.memo),
-          el('p', 's-ip-hint', '설정의 항목을 고르면 수량 × 단가를 저장할 때 서버가 계산합니다. 빼는 금액은 넣을 수 없습니다.'));
-        function sync() {
-          var x = f.item.value === 'own' ? null : cat.extras[Number(f.item.value)];
-          hideRow(f.rows.qty, !x || x.free_amount);
-          hideRow(f.rows.amount, !!x && !x.free_amount);
-        }
-        f.item.addEventListener('change', sync);
+        cat.extras.forEach(function (x, i) { var o = el('option', '', optionText(x)); o.value = String(i); f.item.appendChild(o); });
+        var own = el('option', '', '직접 적기 — 금액을 적음'); own.value = 'own'; f.item.appendChild(own);
         f.item.value = cat.extras.length ? '0' : 'own';
-        sync();
+        f.qty = P.input('num', '1', ''); f.amount = P.input('num', '', ''); f.order = P.input('num', at.order_id ? String(at.order_id) : '', '주문 번호');
+        f.memo = P.textarea('', '예) 현장에서 콘센트 2개 더 달았음');
+        f.unit = el('span', 's-ip-unit');
+        f.rows = {
+          qty: add(el('div', 's-ip-fld'), el('div', 's-ip-fld-lb', '개수'), add(el('div', 's-ip-fld-row'), stepper(f.qty), f.unit)),
+          amount: add(P.field('금액 직접 넣기', f.amount, '원'), P.fieldHelp('제품에 따라 금액이 달라 직접 넣습니다. 빼는 금액은 넣을 수 없습니다.')),
+        };
+        f.calc = el('span', 's-ip-amtbox-sub'); f.total = el('span', 's-ip-amtbox-a', '0원');
+        var log = add(el('ul', 's-ip-logbox'), el('li', 's-ip-logbox-h', at.order_id ? '이 줄에 이미 넣은 것' : '이 날 이미 넣은 것'));
+        if (!done.length) log.appendChild(el('li', '', '아직 없습니다.'));
+        done.forEach(function (x) { log.appendChild(el('li', '', logText(x, cat))); });
+        log.appendChild(el('li', 's-ip-logbox-gap', '새로 넣으면 넣은 사람과 시각이 함께 남습니다.'));
+        f.orderRow = P.field('주문 번호 (선택)', f.order);
+        f.orderRow.hidden = !!at.order_id;   // 줄에서 열면 주문이 이미 정해져 있다
+        add(body, P.field('항목', f.item), f.rows.qty,
+          add(el('div', 's-ip-amtbox'), el('span', 's-ip-amtbox-l', '금액'), f.calc, f.total),
+          f.rows.amount, f.orderRow, P.field('메모', f.memo), log);
       },
+      onInput: sync,
       onOk: async function () {
-        var x = f.item.value === 'own' ? null : cat.extras[Number(f.item.value)];
+        var x = picked();
         var payload = { kind: 'EXTRA', work_date: day, worker_name: person.worker, reason: f.memo.value.trim() || null };
         var oid = P.parseWon(f.order.value);
         if (Number.isNaN(oid)) throw new Error('주문 번호는 숫자로 적어 주세요.');
         if (oid !== null) payload.order_id = oid;
+        if (at.item_ref && oid !== null && oid === Number(at.order_id)) payload.item_ref = at.item_ref;   // 주문을 바꾸면 품목은 싣지 않는다
         if (x && !x.free_amount) {
           var qty = P.parseNum(f.qty.value);
-          if (qty === null || Number.isNaN(qty)) throw new Error('수량을 숫자로 적어 주세요.');
+          if (qty === null || Number.isNaN(qty)) throw new Error('개수를 숫자로 적어 주세요.');
           Object.assign(payload, { extra_key: x.key, qty: qty, unit_price: x.unit_price });
         } else {
           var amount = P.parseWon(f.amount.value);

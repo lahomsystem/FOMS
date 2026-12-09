@@ -71,11 +71,12 @@ class IssueKind:
 #: 화면에 늘어놓는 차례 — §5.7.3 여덟 가지가 먼저.
 ISSUE_KINDS: tuple[IssueKind, ...] = (
     IssueKind("NO_CATEGORY", REASON_NO_CATEGORY, "LINE",
-              "설정에서 분류 규칙을 더하거나, 이 줄 단가를 직접 넣어 주세요."),
+              "[분류 정하기]로 이 품목 분류를 정하거나, 설정에서 분류 규칙을 더하거나, 이 줄 단가를 직접 넣어 주세요."),
     IssueKind("NO_DISTANCE", REASON_NO_DISTANCE, "FREIGHT",
               "[거리 다시 재기]를 누르거나 km 를 직접 넣어 주세요."),
     IssueKind("NO_WORKER", REASON_NO_WORKER, "ITEM",
-              "출고 화면에서 시공자를 넣거나, 시공비를 드리지 않을 품목이면 [시공비 없음으로 확정]을 눌러 주세요.", True),
+              "[시공자 정하기]로 이 품목 시공자를 정하거나, 출고 화면에서 시공자를 넣거나, "
+              "시공비를 드리지 않을 품목이면 [시공비 없음으로 확정]을 눌러 주세요.", True),
     IssueKind("UNKNOWN_NAME", REASON_UNKNOWN_NAME, "LINE",
               "출고 설정 시공자 명단에 이름을 넣거나, 시공비 설정에서 옛 이름으로 이어 주세요."),
     IssueKind("ZERO_UNITS", REASON_ZERO_UNITS, "ITEM",
@@ -83,7 +84,7 @@ ISSUE_KINDS: tuple[IssueKind, ...] = (
     IssueKind("ORPHAN_OVERRIDE", REASON_ORPHAN_OVERRIDE, "OVERRIDE",
               "고친 뒤에 품목 · 시공자 · 시공일이 바뀌었습니다. 고친 것을 지우거나 맞는 줄에 다시 넣어 주세요."),
     IssueKind("NO_TAX_TYPE", REASON_NO_TAX_TYPE, "PAY",
-              "시공비 설정에서 이 기사님 지급 방식(3.3% 떼기 · 세금계산서)을 골라 주세요."),
+              "시공비 설정에서 이 기사님 지급 방식(3.3% 떼고 지급 · 세금계산서 · 세금 없이 지급)을 골라 주세요."),
     IssueKind("AS_CHECK", REASON_AS_CHECK, "LINE",
               "AS 항목이나 금액을 넣고, 다녀온 기사님이 맞는지 확인해 주세요."),
     IssueKind("NO_RATE", REASON_NO_RATE, "LINE",

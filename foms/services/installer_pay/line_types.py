@@ -206,6 +206,11 @@ class ProductLine:
     override_entry_id: Optional[int] = None   # 이 줄에 걸린 직접 고침 행(짝을 잃었어도 실어 [지우기]에 쓴다)
     override_mode: Optional[str] = None       # 'AMOUNT' | 'RATE_UNITS' — 덮었을 때만
     units_overridden: bool = False            # 자수를 고쳤다(하루 자수 합도 고친 자수로)
+    # 시공자 · 분류 정하기(:mod:`item_picks`) — 정한 값을 썼으면 ``*_picked``, 입력 행은 못 썼어도 싣는다([되돌리기]용).
+    workers_picked: bool = False
+    worker_pick_entry_id: Optional[int] = None
+    category_picked: bool = False
+    category_pick_entry_id: Optional[int] = None
 
     @property
     def countable(self) -> bool:

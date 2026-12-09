@@ -1,10 +1,11 @@
 /**
- * 정산 대시보드 · 탭 "설치 시공비" — ② 시공비 고치기 창(설계서 §5.1.7 · §5.1.8 · §5.6.2 2-C).
+ * 정산 대시보드 · 탭 "설치 시공비" — ② 시공비 직접 고치기 창(설계서 §5.1.7 · §5.1.8 · §5.6.2 2-C · 시안 429~465줄 · 1097~1152줄).
  *
- * 품목 줄은 금액으로 직접 고치거나 자수 × 1자 단가로 고친다. 운임 · 5자 채움은 금액으로만 고친다.
+ * 품목 줄은 '단가 · 자수 바꾸기'(자수 × 1자 단가) 또는 '금액 직접 넣기'로 고친다. 운임 · 5자 채움은 금액으로만 고친다.
  * 고치면 그 줄에 '직접 고침' 표시와 원래 금액이 남고, [자동으로 되돌리기]는 고친 입력을 무효로 돌린다.
- * 까닭은 꼭 적는다. 이미 고친 줄을 다시 고치면 앞 입력을 같이 무효로 돌린다(replaces — 한 번에 처리).
+ * 까닭은 꼭 적는다 — 까닭이 비면 [저장]이 막힌다. 이미 고친 줄을 다시 고치면 앞 입력을 같이 무효로 돌린다(replaces — 한 번에 처리).
  * 품목 줄 · 확정은 넣을 때의 품목 이름 · 자수(snapshot)를 같이 보낸다 — 뒤에 품목이 바뀌면 서버가 '짝 잃은 고침'으로 올린다.
+ * 새 금액 · 차이는 보여 주기만 하는 미리 보기다. 저장되는 금액은 서버가 셈한다.
  */
 (function () {
   'use strict';
@@ -12,12 +13,12 @@
   var P = window.FomsSettleInstallerPay = window.FomsSettleInstallerPay || {};
   var el = P.el, add = P.add, won = P.won;
 
-  var TARGET_NAMES = { ITEM: '이 줄 시공비', FREIGHT: '하루 운임', FILL: '5자 채움' };
+  var TITLES = { ITEM: '시공비 직접 고치기', FREIGHT: '운임 직접 고치기', FILL: '5자 채움 직접 고치기' };
 
   function radio(name, value, text, checked) {
-    var l = el('label', 's-ip-chk'), r = el('input');
+    var l = el('label', 's-ip-mode'), r = el('input');
     r.type = 'radio'; r.name = name; r.value = value; r.checked = !!checked;
-    return add(l, r, ' ' + text);
+    return add(l, r, el('span', '', text));
   }
 
   function needMoney(text, label) {
@@ -26,42 +27,118 @@
     return v;
   }
 
+  /** 자수를 소수 둘째 자리까지(4.65 → "4.65", 5 → "5.0"). 첫째 자리로 줄이면 "4.7자 × 10,000원 = 46,500원"처럼 곱이 안 맞아 보인다. */
+  P.unitsExact = function (v) {
+    var n = Number(v);
+    if (v === null || v === undefined || v === '' || !isFinite(n)) return '—';
+    var t = n.toFixed(2);
+    return t.charAt(t.length - 1) === '0' ? t.slice(0, -1) : t;
+  };
+
+  function signed(n) { return (n > 0 ? '+' : n < 0 ? '−' : '') + won(Math.abs(n)) + '원'; }
+
+  /** 창 위 현장 상자 두 줄 — 날짜 · 주문 · 고객 · 품목 / 시공자. */
+  function contextLines(o) {
+    var line = o.line, head = P.shortDay(o.day) + '(' + P.weekday(o.day) + ')', rest = [];
+    if (line) {
+      rest.push('주문 #' + line.order_id);
+      if (line.customer_name) rest.push(line.customer_name);   // 사무실 화면에만 오는 칸(없으면 건너뜀)
+      rest.push(line.item_name || '품목');
+    }
+    return [{ b: head, t: rest.length ? ' · ' + rest.join(' · ') : '' },
+      '시공자 ' + o.person.worker + (line ? '' : ' · 이 금액은 그날 하루에 한 번 붙습니다')];
+  }
+
+  /** 자동 계산 상자의 셈 글(보여 주기만). 고친 줄은 단가가 바뀌었을 수 있어 셈 글을 빼고 금액만 둔다. */
+  function autoText(o) {
+    var line = o.line;
+    if (o.target !== 'ITEM') return o.autoNote || '';
+    if (line.overridden || line.units == null || line.unit_price == null) return '';
+    return P.unitsExact(line.units) + '자 × ' + won(line.unit_price) + '원 =';
+  }
+
   /**
-   * 고치기 창. o = { target, person, day, line?, auto, current, entryId, mode } — line 은 품목 줄(target 'ITEM')일 때만.
+   * 고치기 창. o = { target, person, day, line?, auto, current, entryId, mode, autoNote? } — line 은 품목 줄(target 'ITEM')일 때만.
    * entryId 가 있으면 이미 고친 것이다(고치면 앞 입력을 replaces 로, 되돌리기는 그 입력을 무효로).
    */
   function openFix(ctx, o) {
     var f = {}, line = o.line, isItem = o.target === 'ITEM';
     var zeroUnits = isItem && Number(line.units) === 0;   // 자수 0 인 줄은 금액 고치기를 보이지 않는다(자수 · 단가로만)
-    var what = isItem ? (line.item_name || '품목') + ' (주문 #' + line.order_id + ')' : TARGET_NAMES[o.target];
+    var hasAuto = o.auto !== null && o.auto !== undefined && o.auto !== '';
+    function mode() {
+      if (!isItem) return 'AMOUNT';
+      if (zeroUnits) return 'RATE_UNITS';
+      var r = f.modes ? f.modes.querySelector('input:checked') : null;
+      return r ? r.value : 'RATE_UNITS';
+    }
+    /** 미리 보기 금액. 칸이 비었거나 숫자가 아니면 NaN. */
+    function preview() {
+      if (mode() === 'RATE_UNITS') {
+        var u = P.parseNum(f.units.value), r = P.parseWon(f.rate.value);
+        if (u === null || r === null || Number.isNaN(u) || Number.isNaN(r)) return NaN;
+        return Math.round(Number(u) * r);
+      }
+      var a = P.parseWon(f.amount.value);
+      return a === null ? NaN : a;
+    }
+    function blockText(amt) {
+      if (!f.reason.value.trim()) return '고친 까닭을 한 줄 적어 주세요. 까닭이 있어야 저장할 수 있습니다.';
+      if (!isFinite(amt)) return mode() === 'RATE_UNITS' ? '1자 단가와 자수를 0 이상의 숫자로 넣어 주세요.' : '금액을 0원 이상으로 넣어 주세요.';
+      if (mode() === 'AMOUNT' && hasAuto && amt === Number(o.auto)) {
+        return o.entryId ? '원래 금액과 같습니다. 자동 계산으로 돌리려면 [자동으로 되돌리기]를 누르세요.' : '원래 금액과 같습니다. 바꿀 금액을 넣어 주세요.';
+      }
+      return '';
+    }
+    function refresh() {
+      var rate = mode() === 'RATE_UNITS', amt = preview();
+      if (f.rateWrap) f.rateWrap.hidden = !rate;
+      f.amountWrap.hidden = rate;
+      if (f.calc) f.calc.textContent = (f.units.value.trim() || '0') + '자 × ' + won(P.parseWon(f.rate.value) || 0) + '원 = ' + (isFinite(amt) ? won(amt) + '원' : '—');
+      f.newAmt.textContent = isFinite(amt) ? won(amt) + '원' : '—';
+      f.diff.textContent = isFinite(amt) && hasAuto ? signed(amt - Number(o.auto)) : '—';
+      var m = blockText(amt);
+      f.need.textContent = m;
+      return m;
+    }
     P.openDialog(ctx, {
-      title: TARGET_NAMES[o.target] + ' 고치기',
-      sub: o.person.worker + ' · ' + P.shortDay(o.day) + ' · ' + what,
-      okText: '고친 금액 저장',
+      title: TITLES[o.target],
+      sub: contextLines(o),
+      okText: '저장',
       altText: o.entryId ? '자동으로 되돌리기' : '',
       build: function (body) {
-        add(body, el('p', 's-ip-hint', '자동으로 셈한 금액은 ' + (o.auto == null ? '없음' : won(o.auto) + '원') + '입니다.'
-          + (o.current == null ? '' : ' 지금 보이는 금액은 ' + won(o.current) + '원입니다.')));
-        f.amount = P.input('num', o.current, '');
-        f.amountRow = P.field('고칠 금액', f.amount, '원');
-        if (isItem) {
-          f.units = P.input('num', line.units, ''); f.rate = P.input('num', line.unit_price, '');
-          f.rateRow = add(el('div', 's-ip-srow'), el('span', 's-ip-lbl s-ip-lbl--dlg', '자수 × 1자 단가'), f.units, el('span', 's-ip-unit', '자 ×'), f.rate, el('span', 's-ip-unit', '원'));
-          if (zeroUnits) {
-            add(body, el('p', 's-ip-hint', '자수가 0이라 금액으로 바로 고칠 수 없습니다. 자수와 1자 단가를 적어 주세요.'));
-          } else {
-            var modes = add(el('div', 's-ip-srow'), el('span', 's-ip-lbl s-ip-lbl--dlg', '고치는 방식'),
-              radio('ip-ov-mode', 'AMOUNT', '금액으로 직접', o.mode !== 'RATE_UNITS'), radio('ip-ov-mode', 'RATE_UNITS', '자수 × 단가로', o.mode === 'RATE_UNITS'));
-            body.appendChild(modes);
-            modes.addEventListener('change', sync);
-          }
+        add(body, add(el('div', 's-ip-autobox'), el('b', '', '자동 계산'), el('span', 's-ip-autobox-t', autoText(o)),
+          el('span', 's-ip-autobox-a', hasAuto ? won(o.auto) + '원' : '없음')));
+        if (zeroUnits) add(body, el('p', 's-ip-hint', '자수가 0이라 금액으로 바로 고칠 수 없습니다. 1자 단가와 자수를 적어 주세요.'));
+        if (isItem && !zeroUnits) {
+          var m0 = o.mode === 'AMOUNT' ? 'AMOUNT' : 'RATE_UNITS';
+          f.modes = add(el('div', 's-ip-modes'), radio('ip-ov-mode', 'RATE_UNITS', '단가 · 자수 바꾸기', m0 === 'RATE_UNITS'),
+            radio('ip-ov-mode', 'AMOUNT', '금액 직접 넣기', m0 === 'AMOUNT'));
+          add(body, P.field('고치는 방법', f.modes));
         }
-        f.reason = P.input('text', '', '꼭 적어 주세요');
-        f.reason.classList.add('s-ip-in--wide');
-        add(body, f.amountRow, f.rateRow, P.field('까닭', f.reason),
-          el('p', 's-ip-hint', '고친 금액은 이 줄에 \'직접 고침\'으로 남고, 원래 금액도 같이 보입니다.'));
-        sync();
+        if (isItem) {
+          f.rate = P.input('num', line.unit_price, ''); f.units = P.input('num', line.units, '');
+          f.calc = P.fieldHelp('');
+          f.rateWrap = add(el('div', 's-ip-fld s-ip-fld--pair'),
+            add(el('div', 's-ip-fld-cols'), P.field('1자 단가 (원)', f.rate), P.field('자수', f.units)), f.calc);
+          body.appendChild(f.rateWrap);
+        }
+        f.amount = P.input('num', o.current, '');
+        f.amountWrap = P.field('금액 (원)', f.amount);
+        f.reason = P.textarea('', '예) 계단이 좁아 2시간 더 걸림 — 기사님과 통화 확인');
+        f.need = P.fieldHelp('', true);
+        var reasonWrap = P.field('고친 까닭 (꼭 적어야 저장됩니다)', f.reason);
+        reasonWrap.appendChild(f.need);
+        f.newAmt = el('span', 's-ip-amtbox-a', '—');
+        f.diff = el('b', '', '—');
+        add(body, f.amountWrap, reasonWrap,
+          add(el('div', 's-ip-amtbox'), el('span', 's-ip-amtbox-l', '새 금액'), f.newAmt),
+          add(el('div', 's-ip-difrow'), '원래 금액 ', el('b', '', hasAuto ? won(o.auto) + '원' : '없음'), ' · 차이 ', f.diff),
+          add(el('div', 's-ip-logbox'),
+            o.entryId ? el('p', '', '이미 고친 줄입니다. 새로 저장하면 앞에 고친 것을 바꿉니다.') : null,
+            el('p', '', '고친 금액은 이 줄에 \'직접 고침\'으로 남고, 원래 금액도 같이 보입니다.')));
       },
+      onInput: refresh,
+      check: refresh,
       onOk: async function () {
         var reason = f.reason.value.trim();
         if (!reason) throw new Error('고친 까닭을 적어 주세요.');
@@ -87,16 +164,6 @@
         await P.request('POST', ctx.urls.entries + '/' + o.entryId + '/void', { reason: reason });
       },
     });
-    function mode() {
-      if (zeroUnits) return 'RATE_UNITS';
-      var r = isItem ? document.querySelector('[data-settlement-ip-dbackdrop] input[name="ip-ov-mode"]:checked') : null;
-      return r ? r.value : 'AMOUNT';
-    }
-    function sync() {
-      var rate = mode() === 'RATE_UNITS';
-      f.amountRow.hidden = rate;
-      if (f.rateRow) f.rateRow.hidden = !rate;
-    }
   }
 
   function fixButton(text, handler, cls) {
@@ -118,10 +185,15 @@
   P.dayFixButton = function (ctx, person, d, target) {
     var fr = target === 'FREIGHT';
     return fixButton(fr ? '운임 고치기' : '채움 고치기', function () {
+      var note = fr ? (d.far_km != null ? '가장 먼 현장 ' + d.far_km + 'km → 운임표대로 =' : '운임표대로 =')
+        : '그날 ' + P.units(d.units) + '자 → 5자까지 채움 =';
       openFix(ctx, { target: target, person: person, day: d.day, auto: fr ? d.freight_auto : d.fill_auto,
-        current: fr ? d.freight : d.fill, entryId: fr ? d.freight_entry_id : d.fill_entry_id, mode: 'AMOUNT' });
+        current: fr ? d.freight : d.fill, entryId: fr ? d.freight_entry_id : d.fill_entry_id, mode: 'AMOUNT', autoNote: note });
     });
   };
+
+  /** 다른 창(내역 창 금액 누르기 · 확인 필요 카드)이 단추 없이 바로 여는 길. o 는 openFix 와 같다. */
+  P.openFix = openFix;
 
   P.override = true;
   if (typeof P.mountAll === 'function') P.mountAll();

@@ -323,6 +323,8 @@ def test_orphan_override_shows_in_issues(app, fakes):
     assert [k["code"] for k in data["kinds"][:8]] == list(CORE_CODES)
     assert by["ORPHAN_OVERRIDE"]["count"] == 1 and by["ORPHAN_OVERRIDE"]["items"][0]["entry_id"] == orphan_id
     assert by["ORPHAN_OVERRIDE"]["left_out"] == "OVERRIDE"
+    assert by["ORPHAN_OVERRIDE"]["items"][0]["customer_name"] == "한 곳"   # 카드 머리 줄 — 고객 · 주소
+    assert "address" in by["ORPHAN_OVERRIDE"]["items"][0]
     assert by["NO_TAX_TYPE"]["count"] == 0                     # 가가는 지급 방식이 있다
     assert _gaga(_month(client))["construction"] == 11_110       # 엉뚱한 줄에 붙지 않는다
 

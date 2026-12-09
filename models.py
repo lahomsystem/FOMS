@@ -1666,7 +1666,8 @@ class SalesCommissionClosing(Base):
 
 
 class InstallerPayEntry(Base):
-    """설치 시공비: 줄 입력 — 추가 금액 · 직접 고침 · 시공비 없음 확정 · AS 방문 확정(설계서 2026-12-09-installer-pay §5.2.3).
+    """설치 시공비: 줄 입력 — 추가 금액 · 직접 고침 · 시공비 없음 확정 · AS 방문 확정 · 시공자 정하기(``WORKER``) ·
+    분류 정하기(``CATEGORY``)(설계서 2026-12-09-installer-pay §5.2.3). 정한 시공자 · 분류는 ``snapshot`` 에 둔다.
 
     행은 고쳐 쓰지 않는다 — 값을 바꾸려면 앞 행을 무효로 돌리고(``voided_at``) 새 행을 넣는다(한 트랜잭션). 금액은 0 이상만
     받는다(빼는 금액은 만들지 않는다). 한 줄에 살아 있는(무효가 아닌) 고침 · 확정은 하나뿐이어야 해서 부분 유일 색인 넷을 둔다
@@ -1702,7 +1703,8 @@ class InstallerPayEntry(Base):
     voided_at = Column(DateTime, nullable=True)
 
     __table_args__ = (
-        CheckConstraint("kind IN ('EXTRA','OVERRIDE','DISMISS','AS_VISIT')", name='ck_installer_pay_entries_kind'),
+        CheckConstraint("kind IN ('EXTRA','OVERRIDE','DISMISS','AS_VISIT','WORKER','CATEGORY')",
+                        name='ck_installer_pay_entries_kind'),
         CheckConstraint("override_target IS NULL OR override_target IN ('ITEM','FILL','FREIGHT')",
                         name='ck_installer_pay_entries_target'),
         CheckConstraint("override_mode IS NULL OR override_mode IN ('AMOUNT','RATE_UNITS')",
@@ -1716,6 +1718,9 @@ class InstallerPayEntry(Base):
                         name='ck_installer_pay_entries_day_worker'),
         CheckConstraint("kind <> 'DISMISS' OR (order_id IS NOT NULL AND item_ref IS NOT NULL)",
                         name='ck_installer_pay_entries_dismiss_ref'),
+        # 시공자 · 분류 정하기(instpay_01)는 품목 하나에 걸린다 — 주문 · 품목이 비면 유일 색인을 비껴간다.
+        CheckConstraint("kind NOT IN ('WORKER','CATEGORY') OR (order_id IS NOT NULL AND item_ref IS NOT NULL)",
+                        name='ck_installer_pay_entries_pick_ref'),
         Index('ix_installer_pay_entries_work_date', 'work_date'),
         Index('ix_installer_pay_entries_order_id', 'order_id'),
         Index('uq_installer_pay_entries_item_override', 'work_date', 'worker_key', 'order_id', 'item_ref', unique=True,
@@ -1730,6 +1735,12 @@ class InstallerPayEntry(Base):
         Index('uq_installer_pay_entries_as_visit', 'work_date', 'order_id', 'worker_key', unique=True,
               postgresql_where=text("kind = 'AS_VISIT' AND voided_at IS NULL"),
               sqlite_where=text("kind = 'AS_VISIT' AND voided_at IS NULL")),
+        Index('uq_installer_pay_entries_worker_pick', 'work_date', 'order_id', 'item_ref', unique=True,
+              postgresql_where=text("kind = 'WORKER' AND voided_at IS NULL"),
+              sqlite_where=text("kind = 'WORKER' AND voided_at IS NULL")),
+        Index('uq_installer_pay_entries_category_pick', 'work_date', 'order_id', 'item_ref', unique=True,
+              postgresql_where=text("kind = 'CATEGORY' AND voided_at IS NULL"),
+              sqlite_where=text("kind = 'CATEGORY' AND voided_at IS NULL")),
     )
 
 

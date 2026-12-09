@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+import uuid
 from datetime import datetime
 
 import pytest
@@ -17,6 +18,7 @@ import pytest
 from db import db_session
 from foms.services.installer_pay import month_view as mv
 from foms.services.installer_pay.line_types import REASON_AS_CHECK
+from foms.services.installer_pay.statements import add_filled_units, person_fingerprint
 from models import InstallerPayDistance, Order, SecurityLog
 from tests.domains.test_auth_finance import _login, _make_user
 from tests.support.query_count import count_queries
@@ -194,6 +196,187 @@ def test_worker_and_day_filters_keep_month_summary(app, fakes):
     assert only["summary"] == whole["summary"]
     one_day = client.get(f"{URL}/month?month={MONTH}&day=2031-03-06").get_json()["data"]
     assert all(d["day"] == "2031-03-06" for p in one_day["people"] for d in p["days"])
+
+
+# --------------------------------------------------------------------------- #
+# 화면 칸: 채운 뒤 자수 · 묶음 합 · 고객 이름과 주소 · 시공 끝 거르기
+# --------------------------------------------------------------------------- #
+_NEW_DAY_KEYS = ("units_filled", "total", "fill_override_record", "freight_override_record")
+_NEW_PERSON_KEYS = ("units_filled",)
+_NEW_LINE_KEYS = ("customer_name", "address", "total", "extra_entry_ids", "override_record")
+
+
+def _pure_person(fill, units=3):
+    return {"worker_key": "가가", "tax_type": "NONE", "adjustments": [], "days": [{
+        "day": DAY, "units": units, "fill": fill, "freight": 0, "far_km": 5, "extras_total": 0, "as_lines": [],
+        "extras": [], "lines": [{"order_id": 1, "item_ref": "u1", "item_name": "장", "units": units,
+                                 "unit_price": 1, "amount": 3, "checks": []}]}]}
+
+
+def _without_new_keys(person):
+    """새로 더한 칸만 걷어 낸 사람 사전(지문 견주기용)."""
+    out = {k: v for k, v in person.items() if k not in _NEW_PERSON_KEYS}
+    out["days"] = [{**{k: v for k, v in d.items() if k not in _NEW_DAY_KEYS},
+                    "lines": [{k: v for k, v in ln.items() if k not in _NEW_LINE_KEYS} for ln in d.get("lines") or []],
+                    "as_lines": [{k: v for k, v in a.items() if k not in _NEW_LINE_KEYS}
+                                 for a in d.get("as_lines") or []]}
+                   for d in person.get("days") or []]
+    return out
+
+
+def test_new_fields_leave_fingerprint_alone(app, fakes):
+    """채운 뒤 자수 · 고객 이름 · 주소를 더해도 확인 끝 지문은 그대로다(맨 먼저 지킬 것)."""
+    person = _pure_person(fill=7)
+    before = person_fingerprint(person)
+    add_filled_units(person)
+    person["days"][0]["lines"][0].update(customer_name="아무개", address="어딘가")
+    assert person["units_filled"] == 5.0
+    assert person_fingerprint(person) == before
+
+    client, _ = _client(app)
+    _save_settings(client)
+    _order("지문 손님", width="900")
+    db_session.commit()
+    data = client.get(f"{URL}/month?month={MONTH}").get_json()["data"]
+    gaga = next(p for p in data["people"] if p["worker"] == "가가")
+    assert gaga["days"][0]["units_filled"] == 5.0 and gaga["days"][0]["lines"][0]["customer_name"] == "지문 손님"
+    assert person_fingerprint(_without_new_keys(gaga)) == gaga["fingerprint"]
+    assert person_fingerprint(gaga) == gaga["fingerprint"]
+
+
+@pytest.mark.parametrize("fill, units, day_filled", [(7, 3, 5.0), (None, 3, 3.0), (0, 3, 3.0), (7, 6, 6.0),
+                                                     (None, 0, 0.0)])
+def test_units_filled_counts_five_only_when_fill_is_paid(fill, units, day_filled):
+    """채움이 실제로 붙은 날만 5자로 센다 — 보류(None) · 0원으로 고친 날 · 5자 넘는 날은 원래 자수."""
+    person = _pure_person(fill=fill, units=units)
+    add_filled_units(person)
+    assert person["days"][0]["units_filled"] == day_filled
+    assert person["units_filled"] == day_filled
+    assert "units_filled" not in _pure_person(fill)["days"][0]   # 원래 사전은 건드리지 않는다
+
+
+def test_month_view_carries_filled_units_group_sums_and_customer(app, fakes):
+    client, _ = _client(app)
+    _save_settings(client)
+    short = _order("짧은 날 손님", width="900")                       # 3자 → 채움이 붙는다
+    long = _order("긴 날 손님", width="3000", day="2031-03-06")       # 10자
+    db_session.commit()
+    short_id, long_id = short.id, long.id
+
+    data = client.get(f"{URL}/month?month={MONTH}").get_json()["data"]
+    gaga = next(p for p in data["people"] if p["worker"] == "가가")
+    days = {d["day"]: d for d in gaga["days"]}
+    assert days[DAY]["fill"] > 0 and days[DAY]["units"] == 3.0 and days[DAY]["units_filled"] == 5.0
+    assert days["2031-03-06"]["units_filled"] == 10.0
+    assert gaga["units_filled"] == 15.0
+    line = days[DAY]["lines"][0]
+    assert line["units"] == 3.0   # 줄 자수는 그대로
+    assert (line["order_id"], line["customer_name"], line["address"]) == (short_id, "짧은 날 손님", "서울 어딘가 1")
+    assert days["2031-03-06"]["lines"][0]["order_id"] == long_id
+
+    summary = data["summary"]
+    group = summary["groups"]["NONE"]
+    assert group["people"] == 1 and group["units_filled"] == 15.0
+    assert (group["construction"], group["freight"], group["extras"], group["adjustment"]) == \
+           (gaga["construction"], gaga["freight"], gaga["extras"], gaga["adjustment"])
+    assert (group["tax"], group["vat"]) == (0, 0)
+    assert summary["units_filled"] == 15.0 and summary["construction"] == gaga["construction"]
+    assert summary["groups"]["UNSET"]["units_filled"] == 0.0
+
+
+def test_status_filter_keeps_done_or_not_done_lines(app, fakes):
+    client, _ = _client(app)
+    _save_settings(client)
+    uid = str(uuid.uuid4())
+    _order("끝난 손님", sd_extra={"items": [{"product_name": "붙박이장", "spec_width": "3000", "uid": uid}],
+                                 "item_construction_done": {uid: {"date": DAY}}})
+    _order("안 끝난 손님", workers=("나나",), day="2031-03-06")
+    db_session.commit()
+
+    whole = client.get(f"{URL}/month?month={MONTH}").get_json()["data"]
+    only_done = client.get(f"{URL}/month?month={MONTH}&status=done").get_json()["data"]
+    not_done = client.get(f"{URL}/month?month={MONTH}&status=notdone").get_json()["data"]
+    names = lambda v: {(p["worker"], ln["customer_name"], ln["done"])  # noqa: E731
+                       for p in v["people"] for d in p["days"] for ln in d["lines"]}
+    assert names(only_done) == {("가가", "끝난 손님", True)}
+    assert names(not_done) == {("나나", "안 끝난 손님", False)}
+    assert only_done["summary"] == whole["summary"]   # 숫자 칸은 달 전체 그대로
+    assert client.get(f"{URL}/month?month={MONTH}&status=all").get_json()["data"]["people"] == whole["people"]
+    assert client.get(f"{URL}/month?month={MONTH}&status=maybe").status_code == 400
+
+
+def test_status_filter_retotals_a_mixed_day(app, fakes):
+    """한 날에 끝난 줄과 안 끝난 줄이 섞이면 날 합계 · 추가는 남은 줄 것만 — 사람 합계 · summary 는 달 값 그대로."""
+    client, _ = _client(app)
+    _save_settings(client)
+    uid = str(uuid.uuid4())
+    _order("끝난 손님", sd_extra={"items": [{"product_name": "붙박이장", "spec_width": "900", "uid": uid}],
+                                 "item_construction_done": {uid: {"date": DAY}}})
+    _order("안 끝난 손님", width="600")
+    db_session.commit()
+    first_look = client.get(f"{URL}/month?month={MONTH}").get_json()["data"]
+    open_line = next(ln for p in first_look["people"] for d in p["days"] for ln in d["lines"] if not ln["done"])
+    base = {"kind": "EXTRA", "work_date": DAY, "worker_name": "가가", "reason": "계단", "extra_key": "기타"}
+    on_open = client.post(f"{URL}/entries", json={**base, "order_id": open_line["order_id"],
+                                                  "item_ref": open_line["item_ref"], "amount": 1_111})
+    floating = client.post(f"{URL}/entries", json={**base, "amount": 2_222})
+    assert {on_open.status_code, floating.status_code} == {201}, on_open.get_json()
+    on_open_id, floating_id = (r.get_json()["data"]["entry"]["id"] for r in (on_open, floating))
+
+    whole = client.get(f"{URL}/month?month={MONTH}").get_json()["data"]
+    whole_gaga = next(p for p in whole["people"] if p["worker"] == "가가")
+    assert whole_gaga["days"][0]["extras_total"] == 3_333
+    for status, done, extra_ids in (("done", True, {floating_id}), ("notdone", False, {floating_id, on_open_id})):
+        view = client.get(f"{URL}/month?month={MONTH}&status={status}").get_json()["data"]
+        assert view["summary"] == whole["summary"]
+        gaga = next(p for p in view["people"] if p["worker"] == "가가")
+        assert {k: gaga[k] for k in ("construction", "extras", "freight")} == \
+               {k: whole_gaga[k] for k in ("construction", "extras", "freight")}
+        day = gaga["days"][0]
+        assert [ln["done"] for ln in day["lines"]] == [done] and day["as_lines"] == []
+        kept = day["lines"][0]
+        assert {x["entry_id"] for x in day["extras"]} == extra_ids == set(kept["extra_entry_ids"])
+        assert day["extras_total"] == (3_333 if not done else 2_222)
+        assert kept["total"] == kept["amount"] + (day["fill"] or 0) + (day["freight"] or 0) + day["extras_total"]
+        assert day["total"] == kept["total"] < whole_gaga["days"][0]["total"]
+
+
+def test_detail_cells_carry_totals_and_records(app, fakes):
+    """내역 창 8칸 — 줄 · 날 합계(서버 셈), 추가 기록의 이름 · 수량 · 누른 사람 · 때, 운임 고친 기록."""
+    client, user = _client(app)
+    user_name = user.name
+    settings = {**PAY_SETTINGS, "price_versions": [{**PAY_SETTINGS["price_versions"][0],
+                                                     "extras": [{"key": "stair", "label": "계단 짐", "unit_price": 1_111}]}]}
+    assert _save_settings(client, settings).status_code == 200
+    _order("가 손님", width="900")
+    _order("나 손님", width="300")   # 하루 4자 → 5자 채움이 붙는다
+    db_session.commit()
+    before = client.get(f"{URL}/month?month={MONTH}").get_json()["data"]
+    line = before["people"][0]["days"][0]["lines"][-1]
+    base = {"kind": "EXTRA", "work_date": DAY, "worker_name": "가가", "reason": "계단"}
+    item_extra = client.post(f"{URL}/entries", json={**base, "order_id": line["order_id"], "item_ref": line["item_ref"],
+                                                     "extra_key": "stair", "qty": 2, "unit_price": 1_111})
+    day_extra = client.post(f"{URL}/entries", json={**base, "extra_key": "기타", "amount": 500})
+    freight = client.post(f"{URL}/entries", json={"kind": "OVERRIDE", "override_target": "FREIGHT", "work_date": DAY,
+                                                  "worker_name": "가가", "amount": 2_000, "reason": "길 막힘"})
+    assert {item_extra.status_code, day_extra.status_code, freight.status_code} == {201}, item_extra.get_json()
+    item_id, day_id = item_extra.get_json()["data"]["entry"]["id"], day_extra.get_json()["data"]["entry"]["id"]
+
+    gaga = client.get(f"{URL}/month?month={MONTH}").get_json()["data"]["people"][0]
+    day = gaga["days"][0]
+    assert day["total"] == sum(ln["total"] for ln in day["lines"] + day["as_lines"])
+    assert sum(d["total"] for d in gaga["days"]) == gaga["construction"] + gaga["extras"] + gaga["freight"]
+    first, target = day["lines"][0], next(ln for ln in day["lines"] if ln["order_id"] == line["order_id"])
+    assert item_id in target["extra_entry_ids"] and day_id in first["extra_entry_ids"]
+    assert day["fill"] > 0 and first["total"] - first["amount"] >= day["fill"] + day["freight"] + 500
+    extras = {x["entry_id"]: x for x in day["extras"]}
+    assert (extras[item_id]["label"], extras[item_id]["qty"], extras[item_id]["amount"]) == ("계단 짐", 2.0, 2_222)
+    assert (extras[day_id]["label"], extras[day_id]["qty"]) == ("기타", None)
+    assert {x["created_by"] for x in extras.values()} == {user_name}
+    assert all(len(x["created_at"]) == 16 for x in extras.values())   # 한국 시각 YYYY-MM-DD HH:MM
+    record = day["freight_override_record"]
+    assert (day["freight"], record["reason"], record["created_by"]) == (2_000, "길 막힘", user_name)
+    assert day["fill_override_record"] is None and target["override_record"] is None
 
 
 def _queries_for(app, n, month, version):

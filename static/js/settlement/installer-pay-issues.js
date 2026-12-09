@@ -1,10 +1,9 @@
 /**
- * 정산 대시보드 · 탭 "설치 시공비" — ② 확인 필요 목록(설계서 §5.1.7 · §5.1.9 · §5.6.2 2-C).
+ * 정산 대시보드 · 탭 "설치 시공비" — ③ 확인 필요 화면(시안 render3 · chkRow, 설계서 §5.1.7 · §5.1.9 · §5.6.2 2-C).
  *
- * 서버가 준 '셈에서 빠진 것'을 종류별로 묶어 보이고, 종류에 맞는 처리 단추를 단다.
- *   · 시공비 없음으로 확정(dismissable 인 줄만 · 까닭 필수) · 짝 잃은 고침 지우기 · AS 줄 확인(안 갔음 포함)
- *   · 거리 못 잰 곳은 km 를 직접 넣거나 다음 밤에 다시 재기.
- * 돈 셈 · 판정은 서버가 한다 — 여기서는 서버가 준 글과 값을 그리고, 입력은 그대로 보낸다.
+ * 숫자 칸 "확인 필요"를 누르면 P.showIssues 로 몸통이 이 화면으로 바뀌고, [돌아가기]로 P.hideIssues 한다.
+ * 서버가 준 '셈에서 빠진 것'을 종류별로 한 줄 카드(종류 | 무엇 · 왜 | 그 자리에서 고치기)로 그린다.
+ * 오른쪽 고치기 칸은 installer-pay-issues-fix.js(P.ipFixCell). 돈 셈 · 판정은 서버가 한다.
  */
 (function () {
   'use strict';
@@ -14,33 +13,19 @@
 
   var LEFT_OUT = { LINE: '이 줄이 빠졌습니다', ITEM: '이 품목이 빠졌습니다', FILL: '5자 채움이 빠졌습니다', FREIGHT: '운임이 빠졌습니다',
     OVERRIDE: '고친 금액이 빠졌습니다', PAY: '지급액에서 빠졌습니다' };
-
-  function btn(text, handler, cls, title) {
-    var b = el('button', 's-ops-btn s-ops-btn--xs ' + (cls || ''), text);
-    b.type = 'button';
-    if (title) b.title = title;
-    b.addEventListener('click', handler);
-    return b;
-  }
-
-  /** 시공비 없음으로 확정. 서버가 준 품목 이름 · 자수(글)를 그대로 snapshot 으로 보낸다(자수가 없으면 단추를 막는다). */
-  function dismiss(ctx, kind, it) {
-    var units = it.item_units != null && it.item_units !== '' ? it.item_units : null;
-    var b = btn('시공비 없음으로 확정', function () {
-      P.askReason(ctx, {
-        title: '시공비 없음으로 확정', sub: P.shortDay(it.day) + ' · ' + (it.item_name || '품목') + ' (주문 #' + it.order_id + ')', okText: '확정',
-        line: '이 품목은 시공비를 드리지 않는 것으로 확정합니다. 품목 이름이나 자수가 바뀌면 다시 확인 필요로 올라옵니다.',
-        run: function (reason) {
-          var payload = { kind: 'DISMISS', work_date: it.day, issue_kind: kind.reason, order_id: it.order_id, item_ref: it.item_ref,
-            snapshot: { item_name: it.item_name, item_units: units }, reason: reason };
-          if (it.worker) payload.worker_name = it.worker;
-          return P.request('POST', ctx.urls.entries, payload);
-        },
-      });
-    });
-    if (units == null) { b.disabled = true; b.title = '자수를 알 수 없어 지금은 확정할 수 없습니다.'; }
-    return b;
-  }
+  /** 종류 알약 색(시안 KIND_LABEL · 상태 배지에 무채색 금지). */
+  var TONE = { NO_CATEGORY: 'warn', NO_DISTANCE: 'teal', NO_WORKER: 'bad', UNKNOWN_NAME: 'vio', ZERO_UNITS: 'org', AS_CHECK: 'asv',
+    ORPHAN_OVERRIDE: 'edit', NO_TAX_TYPE: 'vio', NO_RATE: 'warn', NOT_INSTALL: 'org', NAME_SPLIT_FAILED: 'vio', AS_NAME_ON_MAIN: 'vio',
+    WORKERS_CHANGED: 'bad', NO_DATE: 'bad', NO_ITEMS: 'bad', FILL_HELD: 'warn', FREIGHT_HELD: 'warn', OTHER: 'info' };
+  /** 카드 가운데 '왜' 줄(시안 CHECKS.why). 없는 종류는 서버의 how 글을 쓴다. */
+  var WHY = {
+    NO_CATEGORY: '이름에 맞는 분류 규칙이 없어 1자 단가를 정하지 못했습니다.',
+    NO_DISTANCE: '주소를 찾지 못해 거리를 재지 못했습니다. 운임을 정할 수 없습니다.',
+    NO_WORKER: '시공자가 비어 있어 누구 몫인지 알 수 없습니다.',
+    UNKNOWN_NAME: function (it) { return '시공자 이름 "' + (it.worker || '') + '"이 출고 설정에 없습니다. 이름이 바뀌었거나 그만두신 분일 수 있습니다.'; },
+    ZERO_UNITS: '자수가 0으로 들어와 있어 시공비가 0원이 됩니다.',
+    AS_CHECK: 'AS 방문 금액이나 실제로 간 기사님이 정해지지 않았습니다. 항목을 고르거나 금액을 넣어 주세요. 이 방문 장소도 그날 가장 먼 곳 운임 계산에 들어갑니다(운임은 하루 한 번).',
+  };
 
   /** AS 줄 확인 창. o = { day, order_id, slot, entryId }. 실제 간 기사님과 AS 항목(또는 금액)을 적거나 '안 갔음'으로 확정한다. */
   P.openAsConfirm = async function (ctx, o) {
@@ -86,109 +71,150 @@
     });
   };
 
-  /** 거리 못 잰 하루의 현장 번호들. 이슈 줄에 주문 번호가 없으면 달 화면의 그날 현장에서 찾는다. */
-  function orderIdsFor(ctx, it) {
-    var ids = [], d = ctx.state.data || {}, dist = d.distances || {};
-    if (it.order_id) ids.push(it.order_id);
-    (d.people || []).forEach(function (p) {
-      if (it.worker && p.worker !== it.worker) return;
-      (p.days || []).forEach(function (x) {
-        if (x.day !== it.day) return;
-        (x.sites || []).forEach(function (s) { var id = s && typeof s === 'object' ? s.order_id : s; if (id != null && ids.indexOf(id) < 0) ids.push(id); });
-      });
-    });
-    var open = ids.filter(function (id) { var r = dist[id]; return !r || r.km == null; });
-    return open.length ? open : ids;
-  }
+  /* ── 카드 ── */
+  function keyOf(k, it) { return [k.code, k.reason, it.day, it.worker, it.order_id, it.item_ref, it.entry_id].join('|'); }
+  function dayLabel(day) { return day ? P.shortDay(day) + '(' + P.weekday(day) + ')' : '이 달 전체'; }
 
-  function openDistance(ctx, it) {
-    var ids = orderIdsFor(ctx, it), f = { km: {} };
-    P.openDialog(ctx, {
-      title: '거리 확인', sub: P.shortDay(it.day) + (it.worker ? ' · ' + it.worker : ''), okText: 'km 직접 넣기', altText: '다음 밤에 다시 재기',
-      build: function (body) {
-        if (!ids.length) add(body, el('p', 's-ip-hint', '이 날의 현장 번호를 찾지 못했습니다. 위의 날짜 · 시공자 거르기를 풀고 다시 열어 주세요.'));
-        ids.forEach(function (id) { f.km[id] = P.input('num', '', ''); add(body, P.field('주문 #' + id, f.km[id], 'km')); });
-        f.reason = P.input('text', '', '까닭(km 를 직접 넣을 때 꼭)'); f.reason.classList.add('s-ip-in--wide');
-        add(body, P.field('까닭', f.reason), el('p', 's-ip-hint', '비워 둔 현장은 건너뜁니다. 다시 재기는 다음 밤 자동 계산에 맡깁니다.'));
-      },
-      onOk: async function () {
-        var reason = f.reason.value.trim(), sent = 0;
-        if (!reason) throw new Error('km 를 직접 넣는 까닭을 적어 주세요.');
-        for (var i = 0; i < ids.length; i += 1) {
-          var v = P.parseNum(f.km[ids[i]].value);
-          if (v === null) continue;
-          if (Number.isNaN(v)) throw new Error('주문 #' + ids[i] + ' 의 km 를 숫자로 적어 주세요.');
-          await P.request('POST', ctx.urls.distances + '/manual', { order_id: ids[i], km: v, reason: reason });
-          sent += 1;
-        }
-        if (!sent) throw new Error('넣을 km 를 한 곳 이상 적어 주세요.');
-      },
-      onAlt: function () { return P.request('POST', ctx.urls.distances + '/refresh', { order_ids: ids }); },
-    });
-  }
-
-  function actions(ctx, kind, it) {
-    var out = [];
-    if (it.dismissable === true) out.push(dismiss(ctx, kind, it));
-    if (kind.code === 'ORPHAN_OVERRIDE' && it.entry_id) {
-      out.push(btn('고친 것 지우기', function () {
-        P.askReason(ctx, { title: '짝 잃은 고침 지우기', sub: P.shortDay(it.day) + ' · ' + (it.item_name || ''), okText: '지우기',
-          line: '품목이 바뀌어 맞지 않는 고침입니다. 지워도 기록은 남습니다.',
-          run: function (r) { return P.request('POST', ctx.urls.entries + '/' + it.entry_id + '/void', { reason: r }); } });
-      }));
+  /** 카드 가운데 '왜' 줄. 종류별 글이 없으면 서버의 how 글을 쓴다(그때는 오른쪽 칸에 같은 글을 또 쓰지 않는다 — P.ipFixCell). */
+  function whyOf(k, it) { return typeof WHY[k.code] === 'function' ? WHY[k.code](it) : (WHY[k.code] || k.how || LEFT_OUT[k.left_out] || ''); }
+  P.ipWhy = whyOf;
+  /** 머리 줄의 고객 · 주소. 확인 필요 칸에 있으면 그것, 없으면 달 화면의 그 주문 줄(같은 날 → 다른 날) — 고객 · 주소는 주문 것이다. */
+  function place(ctx, it) {
+    var f = P.ipFindLine ? P.ipFindLine(ctx, it) : null, l = f ? f.line : {};
+    if (!l.customer_name && !l.address && it.order_id) {
+      ((ctx.state.data || {}).people || []).forEach(function (p) { (p.days || []).forEach(function (d) {
+        (d.lines || []).concat(d.as_lines || []).forEach(function (x) { if (!l.customer_name && !l.address && x.order_id === it.order_id) l = x; });
+      }); });
     }
-    if (kind.code === 'AS_CHECK') out.push(btn('AS 확인', function () { P.openAsConfirm(ctx, { day: it.day, order_id: it.order_id, slot: it.worker || '', entryId: it.entry_id }); }));
-    if (kind.code === 'NO_DISTANCE') out.push(btn('거리 넣기', function () { openDistance(ctx, it); }));
-    return out;
+    return [it.customer_name || l.customer_name, it.address || l.address].filter(Boolean);
   }
 
-  function itemRow(ctx, kind, it) {
-    var r = el('div', 's-ip-issue-item');
-    add(r, el('span', 's-ip-issue-what', [P.shortDay(it.day), it.worker, it.order_id ? '주문 #' + it.order_id : '', it.item_name].filter(Boolean).join(' · ')));
-    if (P.canWrite(ctx)) actions(ctx, kind, it).forEach(function (b) { r.appendChild(b); });
-    return r;
+  /** 카드 = 종류 · 날짜 | 품목 · 주문 · 고객 · 주소 · 시공자 + 왜 | 고치기(시안 chkRow). */
+  function card(ctx, k, it, mark) {
+    var c = el('div', 's-ipi-card' + (mark && !mark.keep ? ' is-fixed' : ''));
+    if (it.worker) c.dataset.worker = it.worker;
+    var tip = [LEFT_OUT[k.left_out], k.how].filter(Boolean).join(' · ');
+    add(c, add(el('div', 's-ipi-kind'), P.chip(k.reason, TONE[k.code] || 'info', tip), el('div', 's-ipi-day', dayLabel(it.day))));
+    var info = [it.order_id ? (it.order_no || '주문 #' + it.order_id) : ''].concat(place(ctx, it), it.worker && it.item_name ? '시공자 ' + it.worker : '').filter(Boolean);
+    add(c, add(el('div', 's-ipi-what'), el('b', '', it.item_name || it.worker || '하루 전체'), info.length ? el('span', '', ' · ' + info.join(' · ')) : null, el('div', 's-ipi-why', whyOf(k, it))));
+    var side = el('div', 's-ipi-side');
+    if (mark && !mark.keep) side.appendChild(P.chip(mark.msg, 'ok'));
+    else {
+      if (P.canWrite(ctx) && P.ipFixCell) P.ipFixCell(ctx, k, it, side, function (msg, keep, dialogReloads) { fixed(ctx, k, it, msg, keep, dialogReloads); });
+      if (mark) side.appendChild(P.chip(mark.msg, 'ok'));
+    }
+    c.appendChild(side);
+    return c;
   }
 
-  /** 한 종류가 길면 앞 FOLD 줄만 보이고 나머지는 [나머지 N건 더 보기]로 펼친다(다시 그리면 접힌 채로 돌아온다). */
+  /** 고친 카드를 기억해 두고(다시 읽어도 초록으로 남게) 바로 다시 그린다. 서버에서 빠지는 고침이면 달 화면을 다시 읽는다. */
+  function fixed(ctx, k, it, msg, keep, dialogReloads) {
+    var st = ctx.state;
+    (st.ipDone = st.ipDone || {})[keyOf(k, it)] = { msg: msg, keep: !!keep, kind: k, it: it };
+    if (st.ipLast) render(ctx, st.ipLast);
+    if (!keep && !dialogReloads) ctx.reload();
+  }
+
+  /** 한 종류가 길면 앞 FOLD 장만 보이고 나머지는 [나머지 N건 더 보기]로 펼친다. */
   var FOLD = 5;
   function moreButton(rest) {
     var more = '나머지 ' + rest.length + '건 더 보기';
-    var b = btn(more, function () {
+    var b = el('button', 's-ops-btn s-ipi-btn s-ipi-more', more);
+    b.type = 'button';
+    b.setAttribute('aria-expanded', 'false');
+    b.addEventListener('click', function () {
       var open = b.getAttribute('aria-expanded') !== 'true';
       rest.forEach(function (r) { r.hidden = !open; });
       b.setAttribute('aria-expanded', String(open));
       b.textContent = open ? '접기' : more;
-    }, 's-ip-issue-more');
-    b.setAttribute('aria-expanded', 'false');
+    });
     return b;
   }
 
+  function head(ctx, n) {
+    var back = el('button', 's-ops-btn s-ipi-btn', '← 설치 시공비 탭으로 돌아가기');
+    back.type = 'button';
+    back.addEventListener('click', function () { P.hideIssues(ctx); });
+    return add(el('div', 's-ipi-head'), el('h3', '', '확인 필요 ' + n + '건'), back);
+  }
+  function lead(text) { return el('p', 's-ipi-lead', text); }
+
   function render(ctx, data) {
-    var box = ctx.els.issues, kinds = (data.kinds || []).filter(function (k) { return k.count > 0; });
-    box.textContent = '';
-    if (!kinds.length) { box.hidden = true; return; }
-    add(box, el('h3', 's-ip-issues-title', '확인 필요 ' + data.total + '건'));
-    kinds.forEach(function (k) {
-      var sec = el('div', 's-ip-issue');
-      add(sec, add(el('div', 's-ip-issue-head'), P.chip(k.reason + ' ' + k.count + '건', k.core ? 'bad' : 'warn'),
-        el('span', 's-ip-small', ' ' + (LEFT_OUT[k.left_out] || '') + (k.how ? ' · ' + k.how : ''))));
-      var rows = (k.items || []).map(function (it, i) { var r = itemRow(ctx, k, it); r.hidden = i >= FOLD; sec.appendChild(r); return r; });
-      if (rows.length > FOLD) sec.appendChild(moreButton(rows.slice(FOLD)));
-      box.appendChild(sec);
+    var box = ctx.els.issues, st = ctx.state, done = st.ipDone || {}, seen = {}, left = 0, list = el('div', 's-ipi-list');
+    st.ipLast = data;
+    (data.kinds || []).forEach(function (k) {
+      var green = [], live = [];
+      (k.items || []).forEach(function (it) {
+        var m = done[keyOf(k, it)]; seen[keyOf(k, it)] = 1;
+        if (m && !m.keep) green.push(card(ctx, k, it, m)); else { live.push(card(ctx, k, it, m)); left += 1; }
+      });
+      Object.keys(done).forEach(function (key) { var m = done[key]; if (!seen[key] && !m.keep && m.kind.code === k.code && m.kind.reason === k.reason) green.push(card(ctx, k, m.it, m)); });
+      left += Math.max(0, (k.count || 0) - (k.items || []).length);
+      live.forEach(function (c, i) { c.hidden = i >= FOLD; });
+      green.concat(live).forEach(function (c) { list.appendChild(c); });
+      if (live.length > FOLD) list.appendChild(moreButton(live.slice(FOLD)));
     });
-    box.hidden = false;
+    box.textContent = '';
+    add(box, head(ctx, left), lead('아래 줄은 고치기 전까지 합계에 넣지 않습니다. 고치면 바로 계산에 들어갑니다.'));
+    if (!list.childNodes.length) box.appendChild(lead('확인할 것이 없습니다. 모두 고쳤습니다.'));
+    box.appendChild(list);
+    focus(ctx);
   }
 
-  /** 달 화면을 그린 뒤 부른다. 마감한 달 · 읽기 실패면 목록을 감춘다(달 화면은 그대로). */
+  /** 이름 옆 '확인 n건'에서 들어오면 그 사람 첫 카드로 데려간다(한 번만). */
+  function focus(ctx) {
+    var who = ctx.state.ipFocus, box = ctx.els.issues, hit = null;
+    if (!who) return;
+    box.querySelectorAll('.s-ipi-card[data-worker]').forEach(function (c) { if (!hit && c.dataset.worker === who) hit = c; });
+    ctx.state.ipFocus = null;
+    if (!hit) return;
+    for (var b = hit; hit.hidden && b; b = b.nextElementSibling) if (b.classList.contains('s-ipi-more')) { b.click(); break; }
+    hit.classList.add('is-focus');
+    hit.scrollIntoView({ block: 'center' });
+  }
+
+  function view(ctx, open) {
+    var box = ctx.els.issues;
+    ctx.root.classList.toggle('is-ip-issues', open);
+    box.classList.add('s-ipi-page');
+    box.hidden = !open;
+    if (typeof P.onIssuesView === 'function') P.onIssuesView(ctx, open);
+  }
+  /** 확인 필요 화면 열기. opt.worker 가 있으면 그 사람 카드로 내려간다. */
+  P.showIssues = function (ctx, opt) {
+    if (!ctx.els.issues) return;
+    ctx.state.ipOpen = true;
+    ctx.state.ipFocus = (opt && opt.worker) || null;
+    view(ctx, true);
+    return P.loadIssues(ctx);
+  };
+  P.hideIssues = function (ctx) {
+    if (!ctx.els.issues) return;
+    ctx.state.ipOpen = false; ctx.state.ipDone = {}; ctx.state.ipLast = null;
+    view(ctx, false);
+    ctx.els.issues.textContent = '';
+  };
+
+  /** 달 화면을 다시 읽을 때마다 부른다. 화면이 닫혀 있으면 아무것도 읽지 않는다. */
   P.loadIssues = async function (ctx) {
     var box = ctx.els.issues, st = ctx.state, seq = (st.issueSeq = (st.issueSeq || 0) + 1);
     if (!box) return;
-    if (!P.canWrite(ctx) || !ctx.urls.issues) { box.hidden = true; return; }
+    if (st.ipMonth !== st.month) { st.ipDone = {}; st.ipLast = null; st.ipMonth = st.month; }
+    if (!st.ipOpen) { box.hidden = true; return; }
+    box.hidden = false;
+    if (!P.canWrite(ctx) || !ctx.urls.issues) {
+      box.textContent = '';
+      add(box, head(ctx, 0), lead(st.data && st.data.closed ? '마감한 달이라 여기서는 고칠 수 없습니다. 고치려면 먼저 마감을 풀어 주세요.' : '달 자료를 읽은 뒤에 볼 수 있습니다.'));
+      return;
+    }
     try {
-      var body = await P.request('GET', ctx.urls.issues + '?month=' + encodeURIComponent(st.month));
-      if (seq === st.issueSeq && P.canWrite(ctx)) render(ctx, body.data || {});
+      var got = await Promise.all([P.request('GET', ctx.urls.issues + '?month=' + encodeURIComponent(st.month)),
+        P.ipSettings ? P.ipSettings(ctx, true).catch(function () { return null; }) : null]);
+      if (seq === st.issueSeq && st.ipOpen) render(ctx, got[0].data || {});
     } catch (err) {
-      if (seq === st.issueSeq) box.hidden = true;
+      if (seq !== st.issueSeq) return;
+      box.textContent = '';
+      add(box, head(ctx, 0), lead('확인 필요 목록을 읽지 못했습니다. ' + err.message));
     }
   };
 

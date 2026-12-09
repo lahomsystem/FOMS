@@ -160,10 +160,31 @@
     if (ph) i.placeholder = ph;
     return i;
   };
-  /** 이름표 + 칸 + 단위가 한 줄인 입력 줄. */
-  P.field = function (label, node, unit) {
-    return P.add(P.el('div', 's-ip-srow'), P.el('span', 's-ip-lbl s-ip-lbl--dlg', label), node, unit ? P.el('span', 's-ip-unit', unit) : null);
+  /** 여러 줄 글 칸(까닭 · 메모). */
+  P.textarea = function (value, ph) {
+    var t = P.el('textarea', 's-ip-in s-ip-in--area');
+    t.rows = 3;
+    t.value = value == null ? '' : String(value);
+    if (ph) t.placeholder = ph;
+    return t;
   };
+  var fieldSeq = 0;
+  /**
+   * 입력 칸 하나(시안 .field) — 이름표가 칸 위에, 그 아래 칸 + 단위. 통째로 숨길 수 있게 한 덩어리로 돌려준다.
+   * 칸이 input · select · textarea 면 이름표를 눌러도 그 칸으로 간다(for).
+   */
+  P.field = function (label, node, unit) {
+    var form = /^(INPUT|SELECT|TEXTAREA)$/.test(node.tagName);
+    var lb = P.el(form ? 'label' : 'div', 's-ip-fld-lb', label);
+    if (form) {
+      if (!node.id) { fieldSeq += 1; node.id = 'foms-settle-ip-f' + fieldSeq; }
+      lb.htmlFor = node.id;
+    }
+    var row = P.add(P.el('div', 's-ip-fld-row'), node, unit ? P.el('span', 's-ip-unit', unit) : null);
+    return P.add(P.el('div', 's-ip-fld'), lb, row);
+  };
+  /** 칸 아래 작은 설명. need 면 빨간 글(막힌 까닭). */
+  P.fieldHelp = function (text, need) { return P.el('p', 's-ip-fld-help' + (need ? ' is-need' : ''), text || ''); };
   /** 소수 글자 → 보낼 글자. 빈칸은 null, 숫자가 아니면 NaN(셈은 서버가 한다). */
   P.parseNum = function (text) {
     var t = String(text == null ? '' : text).replace(/[\s,]/g, '');
@@ -172,9 +193,24 @@
   };
   P.canWrite = function (ctx) { return !!(ctx.state.data && !ctx.state.data.closed); };
 
+  /** 창 위 현장 상자(시안 .ctx). sub = 글 · 또는 줄 목록(줄은 글이나 { b: 굵은 앞글, t: 뒷글 }). */
+  function fillContext(box, sub) {
+    box.textContent = '';
+    [].concat(sub || []).forEach(function (s) {
+      if (!s) return;
+      var row = P.el('div', 's-ip-dctx-line');
+      if (typeof s === 'object') P.add(row, P.el('b', '', s.b || ''), s.t || '');
+      else row.textContent = String(s);
+      box.appendChild(row);
+    });
+    box.hidden = !box.childNodes.length;
+  }
+
   /**
-   * 작은 입력 창 하나(루트 안 `data-settlement-ip-dbackdrop`). o = { title, sub, build(body), okText, altText, onOk, onAlt }.
+   * 작은 입력 창 하나(루트 안 `data-settlement-ip-dbackdrop`). o = { title, sub, build(body), okText, altText, onOk, onAlt, onInput, check }.
    * onOk · onAlt 는 async — 틀린 값이면 한글 안내를 단 Error 를 던진다(창에 그대로 보인다). 성공하면 창을 닫고 달 화면을 다시 읽는다.
+   * onInput 은 창 안 칸이 바뀔 때마다 불린다(미리 보기). check 가 글을 돌려주면 [저장](ok)을 막는다 — [대신](alt)은 막지 않는다.
+   * 저장하는 동안(busy)은 두 단추를 다 막아 두 번 눌러도 한 번만 보낸다.
    * 단추 · 키 연결은 on* 속성에 덮어 써서 여러 번 열어도 리스너가 쌓이지 않는다.
    */
   P.openDialog = function (ctx, o) {
@@ -183,17 +219,19 @@
     var q = function (k) { return bd.querySelector('[data-settlement-ip-d' + k + ']'); };
     var body = q('body'), msg = q('msg'), ok = q('ok'), alt = q('alt'), busy = false;
     q('title').textContent = o.title || '';
-    q('sub').textContent = o.sub || '';
+    fillContext(q('sub'), o.sub);
     body.textContent = '';
     o.build(body);
     ok.textContent = o.okText || '저장';
     alt.textContent = o.altText || '';
     alt.hidden = !o.altText;
     function say(text, bad) { msg.textContent = text || ''; msg.classList.toggle('is-bad', !!bad); }
+    function blocked() { return o.check ? o.check() : ''; }
+    function gate() { ok.disabled = busy || !!blocked(); }
     function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
     function close() { bd.hidden = true; document.removeEventListener('keydown', onKey, true); }
-    async function run(fn) {
-      if (busy || !fn) return;
+    async function run(fn, gated) {
+      if (busy || !fn || (gated && blocked())) return;
       busy = true; ok.disabled = true; alt.disabled = true; say('저장하는 중입니다…');
       try {
         await fn();
@@ -202,31 +240,34 @@
       } catch (err) {
         say(err.message, true);
       } finally {
-        busy = false; ok.disabled = false; alt.disabled = false;
+        busy = false; alt.disabled = false; gate();
       }
     }
-    ok.onclick = function () { run(o.onOk); };
-    alt.onclick = function () { run(o.onAlt); };
+    ok.onclick = function () { run(o.onOk, true); };
+    alt.onclick = function () { run(o.onAlt, false); };
     q('cancel').onclick = close;
     q('close').onclick = close;
     bd.onmousedown = function (e) { if (e.target === bd) close(); };
+    bd.oninput = bd.onchange = function () { if (o.onInput) o.onInput(); gate(); };
     say('');
+    if (o.onInput) o.onInput();
+    gate();
     bd.hidden = false;
     document.addEventListener('keydown', onKey, true);
-    var first = body.querySelector('input, select');
+    var first = body.querySelector('input:not([type="radio"]):not([type="checkbox"]), select, textarea');
     if (first) first.focus();
   };
 
-  /** 까닭 한 줄만 받는 창. run(까닭) 이 서버에 보낸다. */
+  /** 까닭만 받는 창. run(까닭) 이 서버에 보낸다. */
   P.askReason = function (ctx, o) {
     var box;
     P.openDialog(ctx, {
       title: o.title, sub: o.sub, okText: o.okText,
+      check: function () { return box && !box.value.trim() ? '까닭을 적어 주세요.' : ''; },   // 까닭을 쓰기 전엔 확인 단추가 꺼져 있다
       build: function (body) {
         if (o.line) body.appendChild(P.el('p', 's-ip-hint', o.line));
-        box = P.input('text', '', '까닭');
-        box.classList.add('s-ip-in--wide');
-        body.appendChild(P.field('까닭(꼭 적어 주세요)', box));
+        box = P.textarea('', '까닭');
+        body.appendChild(P.field('까닭 (꼭 적어 주세요)', box));
       },
       onOk: function () {
         var r = box.value.trim();
