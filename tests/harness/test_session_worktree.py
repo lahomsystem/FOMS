@@ -219,12 +219,13 @@ def test_cleanup_force_path_mismatch_refuses(repo: Path, tmp_path: Path) -> None
     assert r.returncode == 2
 
 
-def test_sync_conflict_then_ledger_only_recovers_and_scope_is_own(repo: Path, tmp_path: Path) -> None:
+def test_sync_conflict_then_ledger_only_recovers_and_scope_is_own(repo: Path, tmp_path: Path, monkeypatch) -> None:
     """F1 회귀: rebase 충돌 → 해결 → `rebase --continue`가 post-rewrite 훅을 발화시켜
     ledger를 승계하므로 `sync --ledger-only`가 own 판정을 유지한다."""
     import session_commit_ledger as scl
     from deploy_push_scope import classify_deploy_scope
 
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "sid1")  # 이 창(sid1)이 직접 충돌을 푼다 — 훅이 돌린 세션을 읽는다(2026-12-09)
     wt = _make_wt(repo, tmp_path, "t14")
     (wt / "a.txt").write_text("session-side", encoding="utf-8")
     _git(wt, "add", "a.txt")
@@ -389,7 +390,7 @@ def test_sync_ledger_only_refuses_after_continue_then_cherry_pick_foreign(repo: 
     assert r2.returncode == 2, r2.stdout + r2.stderr
 
 
-def test_sync_ledger_only_recovers_when_resolution_rewrites_patch_content(repo: Path, tmp_path: Path) -> None:
+def test_sync_ledger_only_recovers_when_resolution_rewrites_patch_content(repo: Path, tmp_path: Path, monkeypatch) -> None:
     """F1-v3 필수: 충돌 해결로 patch 내용 자체가 바뀐 커밋도 exit 0 + own으로 복구된다.
 
     엄격 포함관계(post의 모든 patch-id가 pre 집합의 부분집합)였다면 이 케이스가
@@ -400,6 +401,7 @@ def test_sync_ledger_only_recovers_when_resolution_rewrites_patch_content(repo: 
     import session_commit_ledger as scl
     from deploy_push_scope import classify_deploy_scope
 
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "sid1")  # 이 창(sid1)이 직접 충돌을 푼다 — 훅이 돌린 세션을 읽는다(2026-12-09)
     wt = _make_wt(repo, tmp_path, "t22")
     (wt / "a.txt").write_text("session-side", encoding="utf-8")
     _git(wt, "add", "a.txt")
