@@ -192,6 +192,23 @@ out({seq, test, mutedVoices, reloaded: window.FOMSUrgentSound.state(), events: s
     assert r["reloaded"] == "locked" and r["events"] > 0
 
 
+def test_멈춤_알람이_떠_있을_때_소리_단추를_누르면_새_일_소리_말고_사이렌() -> None:
+    # 12-09 태블릿 실측: 잠긴 채 멈춤 알람이 오고 소리 단추를 누르면 시험 소리(새 일 삐비빅)만 났다.
+    r = _sound(r"""
+loadSources();
+const S = window.FOMSUrgentSound;
+const btn = makeEl({}); btn._closest['[data-foms-urgent-sound-toggle]'] = btn;
+S.start('PRODUCTION_FLOOR_STOP_DATE');
+clock += 5000;
+fire('click', btn); await flush();
+const v = stats.voices[stats.voices.length - 1];
+out({count: stats.voices.length, wave: !!v.wave, type: v.type, curve: v.frequency.curve, state: S.state()});
+""")
+    assert r["count"] == 1 and r["wave"] is True and r["type"] != "square"
+    assert r["curve"]["duration"] == 15  # 첫 20초 가운데 남은 15초를 사이렌으로
+    assert r["state"] == "on"
+
+
 # ---------------------------------------------------------------------------
 # foms-floor-alarm.js — 긴급 창 · 소리 모듈은 가짜로 두고 이 파일의 일만 본다
 # ---------------------------------------------------------------------------
