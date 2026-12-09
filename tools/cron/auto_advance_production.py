@@ -55,13 +55,23 @@ def actor_id(environ: dict[str, str] | None = None) -> int | None:
     return int(raw) if raw.isdigit() and int(raw) > 0 else None
 
 
+def load_service_modules() -> None:
+    """앱 없이 도는 새 프로세스에서 넘기기에 필요한 모듈을 바른 순서로 읽는다(앱은 만들지 않는다).
+
+    12-09 운영에서 확인한 함정 둘:
+    - auto_advance 를 먼저 읽으면 … → foms.web.auth → context_processors → foms.web.auth 순환
+      import 로 죽는다. foms.platform 을 먼저 읽으면 풀린다.
+    - 전이 명령 ``PRODUCTION_COMPLETE`` 는 ``foms.api.production.orders`` 를 읽을 때 등록된다.
+      앱이 없으면 아무도 안 읽어서 ``UnknownTransitionCommandError`` 가 난다.
+    """
+    import foms.platform  # noqa: F401
+    import foms.api.production.orders  # noqa: F401  (PRODUCTION_COMPLETE 명령 등록)
+
+
 def run(session: Any, *, apply: bool, environ: dict[str, str] | None = None,
         max_rows: int = DEFAULT_MAX_ROWS, today=None) -> tuple[int, dict[str, Any]]:
     """대상 세기 → (스위치 · 상한 · 행위자 검사) → 주문마다 넘기기. ``(exit code, 요약)``."""
-    # 앱 없이 처음 부르면 auto_advance → complete_order → … → foms.web.auth → context_processors
-    # 가 다시 foms.web.auth 를 부르는 고리에 걸린다(12-09 운영에서 확인). foms.platform 을
-    # 먼저 읽으면 고리가 바른 순서로 풀린다. 앱을 만들지는 않는다.
-    import foms.platform  # noqa: F401
+    load_service_modules()
     from foms.services.production.auto_advance import ADVANCED, advance_one, batch_name, candidate_ids
     from models import User
 
