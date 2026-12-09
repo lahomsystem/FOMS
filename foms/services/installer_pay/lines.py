@@ -19,7 +19,13 @@ from decimal import ROUND_HALF_UP, Decimal
 from fractions import Fraction
 from typing import Any, Iterable, Mapping, Optional
 
-from foms.services.installer_pay.classify import CATEGORY_NOT_INSTALL, find_category, price_version, unit_price
+from foms.services.installer_pay.classify import (
+    CATEGORY_NOT_INSTALL,
+    find_category,
+    height_category,
+    price_version,
+    unit_price,
+)
 from foms.services.installer_pay.item_picks import CategoryPick, PickIndex, WorkerPick
 from foms.services.installer_pay.names import names_for_item, norm_name, split_name
 from foms.services.installer_pay.line_types import (  # noqa: F401  (바깥에서 lines 이름으로 부른다)
@@ -172,6 +178,8 @@ class _Builder:
         self.config = config if isinstance(config, Mapping) else {}
         rules = self.config.get("category_rules")
         self.rules = rules if isinstance(rules, list) else None
+        height_rules = self.config.get("height_rules")   # 없으면 classify 기본(붙박이장 높이 조건)
+        self.height_rules = height_rules if isinstance(height_rules, list) else None
         self.result = LinesResult(month=month)
         self.overrides: dict[tuple[str, str, int, str], LineOverride] = {}
         # 같은 줄에 살아 있는 고침이 둘 이상(옛 이름 · 지금 이름으로 따로 저장된 것 등) — 하나를 고르지 않는다.
@@ -310,7 +318,8 @@ class _Builder:
     def add_line(self, order: OrderIn, item: ItemIn, day: str, name: str, units: Fraction, share: Fraction,
                  name_reasons: tuple[str, ...], picked: Any, with_outsource: bool,
                  ov: Optional[LineOverride], wpick: Optional[WorkerPick] = None) -> None:
-        category = find_category(item.name, self.rules)
+        # 이름 규칙 결과에만 높이 조건을 붙인다(담당자가 정한 분류는 그대로 — 아래 cpick).
+        category = height_category(find_category(item.name, self.rules), item.height_mm, self.height_rules)
         cpick, cstale = None, None
         if category is None:   # 규칙으로 못 찾았다 — 담당자가 이 품목에 정해 둔 분류가 있으면 그것을 쓴다
             cpick, cstale = self.category_picks.find(day, order.order_id, item.ref, lambda p: self.same_item(p, item))

@@ -4,7 +4,8 @@
  * 한 사람이 한 줄이고, 지급 방식으로 묶는다. 묶음마다 머리(확인 끝 n/m명) · 사람 줄 · 소계, 맨 아래 전체 합계.
  * - 금액은 서버 값만 쓴다. 모두 보일 때는 서버 `summary`(묶음 소계 · 전체)를 그대로 쓰고, 시공자 · 이름 · 보기 ·
  *   날짜 · 시공 끝으로 줄이 줄면 **보이는 줄의 서버 값을 더하기만** 한다(세금은 셈하지 않고 사람마다 서버가 준 값을 더한다).
- * - 자수 칸은 '자수(최소 5자 포함)' — 서버 `units_filled`(채움 붙은 날은 5자로 셈).
+ * - 자수 칸은 '자수(최소 N자 포함)' — 서버 `units_filled`(채움 붙은 날은 그날 하루 최소 자수로 셈). N 은 날마다
+ *   서버 `min_units`(P.dayMinText) — 한 달에 값이 여럿이거나 연 보기면 '최소 자수'라고만 쓴다.
  * - 맨 앞 칸(확인 끝 · 돈 드림)과 이름 옆 알약은 installer-pay-close.js 의 P.decoratePerson 이 붙인다.
  */
 (function () {
@@ -181,6 +182,8 @@
     var st = ctx.state, data = st.data, rows = ctx.els.rows, foot = ctx.els.foot;
     var all = data.people || [], list = P.visiblePeople(ctx, all), full = whole(ctx) && data.summary;
     swapHead(ctx, null);
+    var uh = ctx.els.grid && ctx.els.grid.querySelector('[data-settlement-ip-units-head]');
+    if (uh) uh.textContent = unitsHead(all);
     rows.textContent = ''; foot.textContent = ''; st.order = [];
     if (!list.length) { emptyRow(rows, all.length ? '조건에 맞는 시공자가 없습니다.' : '이 기간에는 시공 내역이 없습니다.', MONTH_COLS); return; }
     var groups = (full && data.summary.groups) || {};
@@ -198,6 +201,13 @@
     foot.appendChild(sumRow('전체 (' + list.length + '명)', tot, 's-ip-grand', '', true));
     P.markOpenRow(ctx);
   };
+
+  function unitsHead(people) {
+    var seen = {};
+    people.forEach(function (p) { (p.days || []).forEach(function (d) { seen[P.dayMinText(d)] = 1; }); });
+    var keys = Object.keys(seen);
+    return '자수(최소 ' + (keys.length > 1 ? '자수' : keys[0] || P.dayMinText(null)) + ' 포함)';
+  }
 
   P.markOpenRow = function (ctx) {
     ctx.els.rows.querySelectorAll('tr[data-settlement-ip-row]').forEach(function (tr) {
@@ -222,7 +232,7 @@
     if (!yd) { if (thead.rows[0] !== ctx.monthHead) thead.replaceChild(ctx.monthHead, thead.rows[0]); return; }
     var closed = {};
     (yd.months || []).forEach(function (m) { closed[m.month] = !!m.closed; });
-    var tr = add(el('tr'), el('th', '', '시공자'), el('th', '', '지급 방식'), el('th', 's-ops-num', '자수(최소 5자 포함)'));
+    var tr = add(el('tr'), el('th', '', '시공자'), el('th', '', '지급 방식'), el('th', 's-ops-num', '자수(최소 자수 포함)'));
     monthKeys(yd.year).forEach(function (k, i) {
       var th = el('th', 's-ops-num', (i + 1) + '월');
       if (closed[k]) add(th, el('span', 's-ip-mclosed', '마감'));

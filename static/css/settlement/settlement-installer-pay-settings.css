@@ -60,6 +60,7 @@
 .foms-settle .s-ip-set-tools { white-space: nowrap; text-align: right; }
 .foms-settle .s-ip-set-tools > * + * { margin-left: 6px; }
 .foms-settle .s-ip-set-from { font-size: calc(14px * var(--s-fs, 1)); color: var(--ip-text2); }
+.foms-settle .s-ip-set-height { font-size: calc(14px * var(--s-fs, 1)); color: var(--ip-text2); }   /* 시안 1210 — ① 높이 조건(읽기만) */
 .foms-settle .s-ip-set-chk { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: calc(14px * var(--s-fs, 1)); cursor: pointer; }
 .foms-settle .s-ip-set-chk input { width: 18px; height: 18px; margin: 0; }
 

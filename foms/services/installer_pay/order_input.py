@@ -13,7 +13,7 @@ from foms.services.orders.construction_dates import split_date_text
 from foms.services.orders.item_construction_done import item_lines, order_construction_dates
 from foms.services.shipment.item_workers import clean_names, order_names, stored_map
 
-__all__ = ["as_workers_changed", "order_from_structured"]
+__all__ = ["as_workers_changed", "item_height_mm", "order_from_structured"]
 
 
 def _worker_keys(raw: Any) -> frozenset[str]:
@@ -50,6 +50,37 @@ def as_workers_changed(structured_data: Any) -> bool:
     return False
 
 
+def _height_value(raw: Any) -> Optional[int]:
+    """규격 높이 칸 하나 → mm 정수. 숫자(또는 숫자만 적힌 글, 천 단위 쉼표 허용)만 읽고 그 밖은 없음."""
+    if isinstance(raw, bool):
+        return None
+    if isinstance(raw, (int, float)):
+        value = float(raw)
+    else:
+        text = str(raw or "").strip().replace(",", "")
+        try:
+            value = float(text) if text else 0.0
+        except ValueError:
+            return None
+    return int(round(value)) if value > 0 and value == value and value != float("inf") else None
+
+
+def item_height_mm(item: Any) -> Optional[int]:
+    """품목 규격 높이(mm) — ``spec_rows[]`` 의 ``spec_height``(없으면 ``h``) 가운데 가장 큰 값, 줄에서 못 읽으면 품목 ``spec_height``.
+
+    빈칸 · 숫자가 아닌 글만 있으면 없음(``None``) — 그러면 분류는 이름 규칙 그대로 간다.
+    """
+    if not isinstance(item, dict):
+        return None
+    rows = item.get("spec_rows") if isinstance(item.get("spec_rows"), list) else []
+    values = [_height_value(r.get("spec_height") if r.get("spec_height") not in (None, "") else r.get("h"))
+              for r in rows if isinstance(r, dict)]
+    found = [v for v in values if v is not None]
+    if found:
+        return max(found)
+    return _height_value(item.get("spec_height"))
+
+
 def order_from_structured(order_id: int, structured_data: Any, *, status: str = "",
                           units_of: Callable[[dict], Any],
                           workers_of: Callable[[dict], tuple[Iterable[str], bool]],
@@ -76,7 +107,7 @@ def order_from_structured(order_id: int, structured_data: Any, *, status: str = 
         items.append(ItemIn(ref=line.ref, uid=line.uid, name=line.name, dates=dates or tuple(sorted(set(fallback))),
                             units=units_of(item), workers=tuple(workers or ()),
                             workers_from_order=bool(from_order), done=line.is_done,
-                            date_fallback=not dates and bool(fallback)))
+                            date_fallback=not dates and bool(fallback), height_mm=item_height_mm(item)))
     schedule = sd.get("schedule") if isinstance(sd.get("schedule"), dict) else {}
     as_visit = schedule.get("as_visit") if isinstance(schedule.get("as_visit"), dict) else {}
     as_date = str(as_visit.get("date") or "").strip()[:10] or None

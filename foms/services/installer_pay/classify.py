@@ -1,7 +1,10 @@
-"""설치 시공비 — 제품 이름으로 분류 찾기 · 날짜에 맞는 단가 찾기(설계서 §5.1.3 · §5.2.2 · §5.10 '첫 분류표 초안').
+"""설치 시공비 — 제품 이름 · 높이로 분류 찾기 · 날짜에 맞는 단가 찾기(설계서 §5.1.3 · §5.2.2 · §5.10 '첫 분류표 초안').
 
 분류 규칙은 '이름에 이 글자가 들어 있으면 이 분류'의 목록이고, 위에서부터 먼저 맞는 규칙이 이긴다. 견줄 때는 빈칸을 모두
 빼고 영문은 소문자로 맞춘다('몰딩여닫이' · '몰딩 여닫이'가 같은 이름).
+
+이름으로 찾은 분류에 높이 규칙(:data:`DEFAULT_HEIGHT_RULES`, 2026-12-10 사장님 "이름+높이도 추가")을 한 번 더 댄다 —
+붙박이장인데 높이가 1500 이하면 하프장. 높이를 모르면 이름 결과 그대로('높이 조건 없음').
 
 설정에 규칙이 없을 때 쓰는 처음 규칙은 :data:`DEFAULT_CATEGORY_RULES`(1-0 첫 분류표 초안 그대로, 사장님이 설정 창에서 고치신다).
 '시공비 아님'(철거비 · 운임 · 배송비처럼 품목 칸에 적힌 비용 줄)은 0원으로 두고 확인 필요로 보낸다.
@@ -15,7 +18,10 @@ from typing import Any, Iterable, Mapping, Optional
 __all__ = [
     "CATEGORY_NOT_INSTALL",
     "DEFAULT_CATEGORY_RULES",
+    "DEFAULT_HEIGHT_RULES",
+    "HEIGHT_MAX_MM",
     "find_category",
+    "height_category",
     "match_key",
     "price_version",
     "unit_price",
@@ -78,6 +84,12 @@ DEFAULT_CATEGORY_RULES: tuple[dict[str, str], ...] = tuple(
     )
 )
 
+#: 높이 규칙 처음 값 — 이름으로 ``from`` 분류가 나왔는데 높이(mm)가 ``max_height`` 이하면 ``to`` 분류로 센다.
+#: 단가가 아니라 분류를 가르는 기준이라 코드에 둔다(설정 ``height_rules`` 가 있으면 그것을 쓴다).
+DEFAULT_HEIGHT_RULES: tuple[dict[str, Any], ...] = ({"from": "붙박이장", "to": "하프장", "max_height": 1500},)
+#: 높이 규칙 기준으로 받는 가장 큰 값(mm).
+HEIGHT_MAX_MM = 5000
+
 # 단가 숫자는 코드에 두지 않는다(저장소 공개, §5.2.1). 단가는 늘 설정의 ``price_versions[].rates`` 에서 읽는다.
 
 _SPACE_RE = re.compile(r"\s+")
@@ -104,6 +116,23 @@ def find_category(name: Any, rules: Optional[Iterable[Mapping[str, Any]]] = None
         if needle and category and needle in key:
             return category
     return None
+
+
+def height_category(category: Optional[str], height_mm: Optional[int],
+                    rules: Optional[Iterable[Mapping[str, Any]]] = None) -> Optional[str]:
+    """이름으로 찾은 분류에 높이 규칙을 댄다. ``from`` 이 같고 높이가 ``max_height`` 이하인 첫 규칙의 ``to``.
+
+    높이를 모르면(None · 0 이하) 분류 그대로다. ``rules`` 를 안 넘기면(None) 처음 규칙을 쓰고, 빈 목록이면 아무것도 안 바꾼다.
+    """
+    if not category or height_mm is None or height_mm <= 0:
+        return category
+    for rule in DEFAULT_HEIGHT_RULES if rules is None else rules:
+        if not isinstance(rule, Mapping) or str(rule.get("from") or "").strip() != category:
+            continue
+        limit, to = rule.get("max_height"), str(rule.get("to") or "").strip()
+        if to and isinstance(limit, int) and not isinstance(limit, bool) and height_mm <= limit:
+            return to
+    return category
 
 
 def price_version(config: Optional[Mapping[str, Any]], day: str) -> dict[str, Any]:
