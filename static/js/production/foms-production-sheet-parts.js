@@ -74,7 +74,7 @@
     text.hidden = !o.body;
     var no = box.querySelector('[data-foms-sheet-confirm-no].foms-btn');
     if (no) { no.textContent = o.no || '취소'; }
-    if (no && document.querySelector('[data-foms-prod-words]')) { no.textContent = T(o.no || '닫기'); } // 영어 갈래(한글 원문은 위 그대로)
+    if (no && EN()) { no.textContent = T(o.no || '닫기'); } // 영어 갈래(한글 원문은 위 그대로)
     box.hidden = false;
     box.setAttribute('aria-hidden', 'false');
     if (no) { no.focus(); }
@@ -139,7 +139,7 @@
       return notDone.length ? T('검수까지 끝나야 제작 완료할 수 있어요. (남은 공정: {steps})', { steps: notDone.map(function (k) { return T(LABELS[k]); }).join(' · ') }) : null;
     }
     var left = notDone.map(function (k) { return LABELS[k] + ' ' + info.parts[k].left_n + '장'; });
-    if (left.length && document.querySelector('[data-foms-prod-words]')) { return T('미완료가 있어요 — {left}', { left: notDone.map(function (k) { return T('{part} {n}장', { part: T(LABELS[k]), n: info.parts[k].left_n }); }).join(' · ') }); }
+    if (left.length && EN()) { return T('미완료가 있어요 — {left}', { left: notDone.map(function (k) { return T('{part} {n}장', { part: T(LABELS[k]), n: info.parts[k].left_n }); }).join(' · ') }); }
     return left.length ? '미완료가 있어요 — ' + left.join(' · ') : null;
   }
   function showWhy(statusEl, text) {

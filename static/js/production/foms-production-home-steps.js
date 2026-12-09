@@ -33,7 +33,7 @@
   function toArr(list) { return [].slice.call(list || []); }
   // 영어 보기(설계서 2026-12-03 §4-4): 표는 foms-production-home.js 가 읽는다(이 파일이 먼저 돌아 부를 때 찾는다) · 없으면 받은 글 그대로
   function T(s, v) { var L = window.FomsProdLang; return L && L.t ? L.t(s, v) : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; }); }
-  function EN() { return !!document.querySelector('[data-foms-prod-words]'); } // 영어 계정 화면(표가 실린 화면)
+  function EN() { var L = window.FomsProdLang; return !!(L && L.on && L.on()); } // 영어 계정 화면(표가 실린 화면 — foms-production-lang.js)
   function attr(node, name) { return (node && node.getAttribute(name)) || ''; }
   function textOf(scope, sel) { var n = scope && scope.querySelector(sel); return n ? String(n.textContent || '').trim() : ''; }
   function parseList(text) {
