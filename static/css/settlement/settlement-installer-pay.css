@@ -12,9 +12,9 @@
 
 .foms-settle .s-ip [hidden] { display: none; }
 
-/* 색 토큰(시안 17~27줄). 실무 탭 버튼 색(.s-ops-btn--primary)이 .s-ops 안에만 있어 이 탭에도 둔다. */
+/* 색 토큰(시안 17~27줄). 실무 탭 단추(.s-ops-btn--primary)를 빌려 쓰되, 색은 시안 .btn.pri(71줄)처럼 브랜드 남색으로 바꿔 둔다. */
 .foms-settle .s-ip {
-  --s-ops-blue: #2563eb;
+  --s-ops-blue: var(--ip-b500);
   --s-ops-blue-soft: #eaf1ff;
   --s-ops-red-soft: #fdeaea;
   --ip-text: var(--foms-color-neutral-900, #14171c);
@@ -319,6 +319,7 @@
   display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 10px 18px; border-top: 1px solid var(--s-line);
 }
 .foms-settle .s-ip-modal-foot .s-ops-btn[hidden] { display: none; }
+.foms-settle .s-ip .s-ops-btn--primary:hover { background: var(--ip-b600); border-color: var(--ip-b600); }
 .foms-settle .s-ip-modal-msg { margin-right: auto; font-size: calc(12.5px * var(--s-fs, 1)); color: var(--s-muted); font-weight: 600; }
 .foms-settle .s-ip-modal-msg.is-bad { color: var(--s-bad); }
 
