@@ -215,7 +215,7 @@ def test_the_code_drops_bad_lines_and_counts_each_reason(world):
     db_session.commit()
     phone = "010-" + "1234-" + "5678"
     out = backfill(
-        {"from": FACT, "kind": "broader", "to": DOOR, "sure": "high", "why": WHY}, ln(FACT, "applies_to", DOOR, sure="low"),
+        {"from": FACT, "kind": "foo", "to": DOOR, "sure": "high", "why": WHY}, ln(FACT, "applies_to", DOOR, sure="low"),
         "합성 꼴 아닌 줄", ln(FACT, "applies_to", DOOR, why=f"합성 연락처 {phone}"), ln("lahom/none", "applies_to", DOOR),
         ln(FACT, "applies_to", FACT), ln(FACT, "applies_to", "common/none"), ln(FACT, "applies_to", "common/bf-old"),
         ln(FACT, "applies_to", TERM), ln(FACT, "uses", TERM), ln("lahom/bf-rule", "requires", DOOR),

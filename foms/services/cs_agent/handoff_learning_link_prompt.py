@@ -40,8 +40,10 @@ __all__ = [
     "raw_items", "schema", "source_lines", "target_lines", "target_rows",
 ]
 
-#: 고르는 잇기 종류(구조 출력 고르기 목록) — 바로 넣을 수 있는 넷 + 늘 사장님께 여쭙는 넷(금액 · 수량 정본 · 꼭 같이 · 같이 안 됨).
-KINDS: tuple[str, ...] = ("applies_to", "at_step", "uses", "refines", "quantity_from", "value_from", "requires", "excludes")
+#: 고르는 잇기 종류(구조 출력 고르기 목록) — 바로 넣을 수 있는 넷 + 늘 사장님께 여쭙는 넷(금액 · 수량 정본 · 꼭 같이 · 같이 안 됨)
+#: + 같은 유형끼리 좁은 → 넓은 ``broader``(늘 사장님께 — 같은 유형 · 고리 금지는 제안 · 반영 길이 막는다).
+KINDS: tuple[str, ...] = ("applies_to", "at_step", "uses", "refines", "quantity_from", "value_from", "requires", "excludes",
+                         "broader")
 #: 밤 배우기 목록에 없는 잇기 끝 유형(이 목록을 사용자 글에 따로 싣는다).
 TARGET_TYPES: tuple[str, ...] = ("term", "spec", "price_rule", "process_step")
 TYPE_WORDS: dict[str, str] = {"fact": "사실", "policy": "정책", "situation": "상황", "build_rule": "제작 조건",
@@ -61,6 +63,7 @@ INSTRUCTIONS = """\
 - value_from: 이 값은 저 계산기 · 설정 값이 정본이다.
 - requires: 이것은 저것이 꼭 같이 있어야 된다.
 - excludes: 이것은 저것과 같이 안 된다.
+- broader: 이 지식은 저 지식에 속하는 더 좁은 지식이다(같은 유형끼리만 — 정책은 정책, 상황은 상황. 좁은 쪽 → 넓은 쪽, 서로 거꾸로 잇거나 고리를 만들지 않는다).
 
 꼭 지킬 것
 1. 이을 지식 글에 근거가 있는 잇기만 낸다. 글에 없는 것을 짐작으로 잇지 않는다. 확신이 없으면 내지 않는다.

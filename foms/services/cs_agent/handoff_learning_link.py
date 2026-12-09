@@ -44,7 +44,7 @@ from foms.services.brain import quality
 from foms.services.brain.apply import AUTO_LINK_KINDS
 from foms.services.brain.constants import (
     BRAND_COMMON, CHANGE_APPLIED, CHANGE_OPEN, CHANGE_REJECTED, IDENTITY_TYPES, MAX_EVIDENCE, OP_LINK_ADD, RECHECK_ACTION,
-    SCOPE_ALL, STATUS_ACTIVE, external_type, link_allowed,
+    SAME_TYPE_KINDS, SCOPE_ALL, STATUS_ACTIVE, external_type, link_allowed,
 )
 from foms.services.brain.constants import LINK_CLOSE_ACTION, OP_LINK_REMOVE
 from foms.services.brain.errors import BrainError as BrainStoreError
@@ -57,6 +57,7 @@ from foms.services.brain.reject_notes import note_lines, notes_about
 from foms.services.brain.store import current_link, current_object, in_force, is_current, kst_day, not_group
 from foms.services.cs_agent import handoff_learning_back as back
 from foms.services.cs_agent import handoff_learning_link_prompt as lp
+from foms.services.cs_agent import handoff_learning_orphans as orphans
 from foms.services.cs_agent import handoff_learning_prompt as hp
 from foms.services.cs_agent import photo_learning
 from foms.services.cs_agent import photo_learning_prompt as onto_prompt
@@ -274,7 +275,7 @@ def check_target(session: Any, source: Any, kind: str, key: str, today: datetime
 
 def _only_kind(source: Any, target: Any) -> Optional[str]:
     """글자 맞춤만 있는 짝의 잇기 종류 — 고르기 목록에서 허용 짝이 하나뿐일 때만(아니면 ``None`` — 사장님께도 올리지 않는다)."""
-    kinds = [kind for kind in lp.KINDS if link_allowed(source.item_type, kind, target.item_type)]
+    kinds = [kind for kind in lp.KINDS if kind not in SAME_TYPE_KINDS and link_allowed(source.item_type, kind, target.item_type)]
     return kinds[0] if len(kinds) == 1 else None
 
 
@@ -454,6 +455,7 @@ def run_link(session: Any, day: str, *, now: datetime.datetime, cfg: Any, host: 
         return {"off": "night_done" if not _leased(doc, now) else "busy"}
     picked = night_sources(session, day, frozenset(doc["sent"]))
     picked, back_counts = back.extend(session, day, picked, cfg=cfg, sent=frozenset(doc["sent"]), host=_SELF)  # 밤 뒷길
+    picked, orphan_counts = orphans.extend(session, day, picked, cfg=cfg, sent=frozenset(doc["sent"]), host=_SELF)  # 외톨이
     if not picked:
         session.rollback()
         return {"off": "no_items"}
@@ -463,19 +465,21 @@ def run_link(session: Any, day: str, *, now: datetime.datetime, cfg: Any, host: 
         return {"off": "busy"}
     counts: dict[str, Any] = {"day": day, "items": 0, "calls": calls, "ai": 0, "matched": 0, "auto": 0, "proposed": 0,
                               "dropped": {}, "same": 0, "clash": 0, "halted": None, "cache_read": 0, "cache_write": 0,
-                              "refused_lines": 0, **back_counts}
+                              "refused_lines": 0, **back_counts, **orphan_counts}
     try:
         _attach(session, picked, cfg=cfg, day=day, now=now, client=client, counts=counts, hl=host)
     except BrainError as exc:  # 돈 상한 · 부르기 실패 — 넣지 않고 그 밤 붙이기를 닫는다(까닭은 로그에)
         session.rollback()
         counts["halted"] = exc.code
     _finish(session, day, marks if counts["halted"] is None else [], done=counts["halted"] is not None)
+    if counts["halted"] is None and counts["orphan"]:
+        orphans.remember(session, picked[len(picked) - counts["orphan"]:], day)  # 물은 날(14일에 한 번)
     counts["dropped"] = dict(sorted(counts["dropped"].items()))
     logger.info("[CS 붙이기] day=%s items=%d calls=%d ai=%d matched=%d auto=%d proposed=%d dropped=%s same=%d clash=%d "
-                "halted=%s cache_read=%d cache_write=%d refused_lines=%d back=%d back_held=%d", day, counts["items"],
+                "halted=%s cache_read=%d cache_write=%d refused_lines=%d back=%d back_held=%d orphan=%d orphan_held=%d", day, counts["items"],
                 counts["calls"], counts["ai"], counts["matched"], counts["auto"], counts["proposed"], counts["dropped"],
                 counts["same"], counts["clash"], counts["halted"], counts["cache_read"], counts["cache_write"],
-                counts["refused_lines"], counts["back"], counts["back_held"])
+                counts["refused_lines"], counts["back"], counts["back_held"], counts["orphan"], counts["orphan_held"])
     return counts
 
 
