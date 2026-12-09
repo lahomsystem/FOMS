@@ -157,6 +157,13 @@ POLICY_REGISTRY: dict[str, Policy] = {
                                  gate="foms.services.settlement_channel_access:is_accounting_or_admin",
                                  description="영업 수수료 시공비 · 요율 지정 · 차감 취소 · 마감 — ADMIN, 또는 team=ACCOUNTING 인 MANAGER/STAFF. CS/SALES · 프리랜서 · VIEWER deny(FCOMM-01)."),
 
+    # 설치 시공비 쓰기(설계서 2026-12-09-installer-pay §5.3.3): 설정 저장 · 줄 입력 · 확인 끝 · 마감 · 돈 드림.
+    # 탭을 보는 사람과 같은 집합(회계팀 + ADMIN). MANAGER 가 팀 검사보다 먼저 통과하므로 게이트 함수가 판정한다.
+    # 마감 풀기 · 돈 드림 되돌리기는 관리자만 — 핸들러가 한 번 더 본다.
+    "INSTALLER_PAY_WRITE": _p("INSTALLER_PAY_WRITE", teams=("ACCOUNTING",),
+                              gate="foms.services.settlement_channel_access:is_accounting_or_admin",
+                              description="설치 시공비 설정 · 줄 입력 · 확인 끝 · 마감 · 돈 드림 — ADMIN, 또는 team=ACCOUNTING 인 MANAGER/STAFF. CS/SALES · 시공팀 · 협력사 · VIEWER deny(설치 시공비 §5.3.3)."),
+
     # --- 주문 form/estimate/일반 (CS/SALES team-wide) -----------------------
     "ERP_EDIT": _p("ERP_EDIT", teams=("CS", "SALES"),
                    description="주문 form(구조화 폼·편집 폼·담당자·상태 — §2.1 '일반 structured form' 은 CS/SALES 만, 2026-10-20)·finance-외 CS·SALES command(call-log/cs-complete/confirm/AS/estimate/measurement/address/gateway). MEASURE→SALES, ACCOUNTING→CS capability(2026-09-03)."),
