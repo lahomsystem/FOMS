@@ -11,7 +11,6 @@
 from __future__ import annotations
 
 import re
-import shlex
 from functools import lru_cache
 
 #: 선행 환경변수 할당 토큰(`KEY=VAL`) 패턴.
@@ -62,15 +61,50 @@ _PLACEHOLDER = "$SUBST"
 # ---------------------------------------------------------------------------
 
 def tokenize(segment: str) -> list[str]:
-    """세그먼트를 argv 토큰으로 분해한다 (Windows 경로 보존 위해 posix=False).
+    """세그먼트를 argv 토큰으로 분해한다 (Windows 경로 보존 위해 백슬래시는 글자 그대로).
 
-    posix=False 는 백슬래시를 이스케이프로 취급하지 않아 `C:\\path` 가 보존된다.
-    파싱 실패(따옴표 불균형 등) 시 단순 공백 분해로 폴백한다.
+    공백 없이 붙은 따옴표 조각은 셸처럼 한 낱말로 합친다(`"prod"uction` · `g"it"` · `p''ush` · `-"f"`).
+    통째로 따옴표 하나이거나 따옴표가 없는 낱말은 원문 그대로 두고(호출부가 `strip_quotes` 로 벗긴다),
+    조각이 섞인 낱말만 따옴표를 벗긴 값으로 돌려준다 — 판정이 겉 따옴표 모양에 속지 않게.
+    따옴표가 안 닫히면 단순 공백 분해로 폴백한다.
     """
-    try:
-        return shlex.split(segment, posix=False)
-    except ValueError:
-        return segment.split()
+    words: list[str] = []
+    pieces: list[str] = []
+    i, n = 0, len(segment)
+    while i < n:
+        ch = segment[i]
+        if ch.isspace():
+            if pieces:
+                words.append(_join_word(pieces))
+                pieces = []
+            i += 1
+            continue
+        if ch in "'\"":
+            j = segment.find(ch, i + 1)
+            if j < 0:
+                return segment.split()
+            pieces.append(segment[i:j + 1])
+            i = j + 1
+            continue
+        j = i
+        while j < n and not segment[j].isspace() and segment[j] not in "'\"":
+            j += 1
+        pieces.append(segment[i:j])
+        i = j
+    if pieces:
+        words.append(_join_word(pieces))
+    return words
+
+
+def _join_word(pieces: list[str]) -> str:
+    """붙은 조각들을 한 낱말로 합친다. 조각이 하나뿐이면 원문 그대로(따옴표도 그대로)."""
+    if len(pieces) == 1:
+        return pieces[0]
+    value = "".join(p[1:-1] if p[0] in "'\"" and len(p) >= 2 else p for p in pieces)
+    # `strip_quotes` 가 또 벗겨 값이 달라지거나, 공백이 있어 두 낱말로 읽힐 값은 다시 감싼다.
+    if any(c.isspace() for c in value) or (len(value) >= 2 and value[0] == value[-1] and value[0] in "'\""):
+        return f"'{value}'" if "'" not in value else f'"{value}"'
+    return value
 
 
 def strip_quotes(token: str) -> str:
@@ -413,19 +447,5 @@ def reduce_wrappers(tokens_raw: list[str]) -> list[str] | None:
 
 
 def clean_word(token: str) -> str:
-    """낱말에서 따옴표를 벗기고(`prod''uction` → `production`) 따옴표 밖 리다이렉션(`>/dev/null`)을 뗀다."""
-    out: list[str] = []
-    quote = ""
-    for ch in token:
-        if quote:
-            if ch == quote:
-                quote = ""
-            else:
-                out.append(ch)
-        elif ch in "'\"":
-            quote = ch
-        elif ch in "<>":
-            break
-        else:
-            out.append(ch)
-    return "".join(out)
+    """낱말에서 붙은 리다이렉션(`production>/dev/null`)을 뗀다. 따옴표는 `tokenize` · `strip_quotes` 가 이미 벗겼다."""
+    return re.split(r"[<>]", token, maxsplit=1)[0]
