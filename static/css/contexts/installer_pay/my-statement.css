@@ -1,63 +1,83 @@
-/* 기사님 폰 명세서(/erp/my-installer-pay, 설계서 2026-12-09-installer-pay §5.6.4 ④ · 시안 ⑤) — 390px 폭 먼저,
-   PC 에서는 가운데 좁은 칸. 시공팀은 실내에서 맨손으로 본다 — 햇빛 · 장갑 전제 없이 파스텔로 화사하게(12-09).
-   상태 표는 무채색을 쓰지 않는다(마감함 = 하늘색, 돈 드림 = 연두, 돈 드리기 전 = 살구). 바탕을 흰색으로 고정하는
-   상자는 글자색도 함께 고정한다(어두운 테마에서 글자만 밝아져 묻히지 않게 — 내 수수료 화면과 같은 까닭). */
-.foms-ip{max-width:640px;margin:0 auto;padding:16px}
-.foms-ip__head{margin-bottom:10px}
-.foms-ip__who{margin:0;font-size:calc(15.2px * var(--foms-fs, 1));font-weight:600;color:#5b4b8a}
-.foms-ip__title{margin:2px 0 0;font-size:calc(19.2px * var(--foms-fs, 1));font-weight:700;color:inherit}
+/* 기사님 폰 명세서(/erp/my-installer-pay, 설계서 2026-12-09-installer-pay §5.6.4 ④) — 시안 ⑤ 폰 화면
+   (docs/design/mockups/settlement-installer-pay.html 265~294줄 .pbar · .pbody · .pcard · .pday)을 그대로 옮겼다.
+   색 · 크기 · 여백은 시안 값 그대로이고, 시안 토큰은 같은 값의 색 글자로 박았다(brand-700 #3a4490 · neutral-200 #dde1e6 ·
+   neutral-300 #c1c7d0 · neutral-600 #4b525d · neutral-900 #14171c · 시안 --rowline #e8ebf0 · 폰 바탕 #f3f5f9).
+   바탕을 고정하는 상자는 글자색도 함께 고정한다(어두운 테마에서 글자만 밝아져 묻히지 않게 — 내 수수료 화면과 같은 까닭).
+   상태 표는 무채색을 쓰지 않는다(마감함 = 연두 · 시안 chip.ok, 돈 드림 = 하늘색 · 시안 chip.info 계열, 돈 드리기 전 = 살구 · 시안 chip.warn).
+   시안에 없는 칸(달 넘기기 · 지난 명세서 · 마감 전 안내)은 같은 흰 카드 모양으로 맞췄다. */
+.foms-ip{max-width:640px;margin:0 auto;padding:0;background:#f3f5f9;color:#14171c;font-variant-numeric:tabular-nums;word-break:keep-all}
+
+/* 머리 띠 — 시안 .pbar */
+.foms-ip__bar{background:#3a4490;color:#fff;padding:14px 18px 12px}
+.foms-ip__who{margin:0;font-size:calc(14px * var(--foms-fs, 1));font-weight:400;color:#fff;opacity:.9}
+.foms-ip__title{margin:2px 0 0;font-size:calc(20px * var(--foms-fs, 1));font-weight:700;color:#fff}
+
+/* 본문 — 시안 .pbody */
+.foms-ip__body{padding:14px 14px 28px}
+
+/* 달 넘기기(실제에만 있는 칸) — 흰 카드 줄 */
 .foms-ip__month{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
-.foms-ip__month-label{font-weight:600}
-.foms-ip__step{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid #c9d8f5;border-radius:999px;background:#f2f7ff;color:#2d4f8f;text-decoration:none}
+.foms-ip__month-label{font-size:calc(16px * var(--foms-fs, 1));font-weight:800}
+.foms-ip__step{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:0 12px;border:1px solid #dde1e6;border-radius:12px;background:#fff;color:#3a4490;font-size:calc(15px * var(--foms-fs, 1));font-weight:700;text-decoration:none}
 .foms-ip__step.is-off{visibility:hidden}
 
-.foms-ip__card{background:#fff;color:#1f2937;border:1px solid #cfe9dc;border-top:4px solid #9ad8b8;border-radius:14px;padding:14px 16px;margin-bottom:16px}
-.foms-ip__badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.foms-ip__badge{display:inline-flex;align-items:center;min-height:28px;padding:2px 10px;border-radius:999px;font-size:calc(13.6px * var(--foms-fs, 1));font-weight:600;white-space:nowrap}
-.foms-ip__badge.is-closed{background:#e3efff;color:#1f4f9c}
-.foms-ip__badge.is-paid{background:#d9f5e5;color:#17663a}
-.foms-ip__badge.is-waiting{background:#ffeedd;color:#8f4a12}
-.foms-ip__sum{margin:0;padding:0;list-style:none;font-variant-numeric:tabular-nums}
-.foms-ip__sum-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:calc(16px * var(--foms-fs, 1))}
-.foms-ip__sum-row.is-total{margin-top:4px;padding-top:10px;border-top:1px dashed #cdd9e6;font-weight:700}
-.foms-ip__sum-row.is-tax{color:#7a4b9c}
-.foms-ip__sum-row.is-net{margin-top:6px;padding:10px 12px;border-radius:10px;background:#e4f7ec;color:#14532d;font-size:calc(18.4px * var(--foms-fs, 1));font-weight:800}
-.foms-ip__won{flex:0 0 auto;white-space:nowrap;font-variant-numeric:tabular-nums}
-.foms-ip__short{margin:10px 0 0;padding:8px 10px;border-radius:8px;background:#fff3e3;color:#8f4a12;font-size:calc(14.72px * var(--foms-fs, 1))}
+/* 합계 카드 — 시안 .pcard */
+.foms-ip__card{background:#fff;color:#14171c;border:1px solid #dde1e6;border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.foms-ip__badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.foms-ip__badge{display:inline-flex;align-items:center;min-height:24px;padding:0 8px;border:1px solid;border-radius:6px;font-size:calc(14px * var(--foms-fs, 1));font-weight:700;white-space:nowrap}
+.foms-ip__badge.is-closed{background:#d9f2e3;color:#14532d;border-color:#8fd1a9}
+.foms-ip__badge.is-paid{background:#d8e8ff;color:#1b4a9c;border-color:#9ec1f5}
+.foms-ip__badge.is-waiting{background:#ffe9c2;color:#7a4100;border-color:#f0b865}
+.foms-ip__sum{margin:0;padding:0;list-style:none}
+.foms-ip__sum-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:5px 0;font-size:calc(16px * var(--foms-fs, 1))}
+.foms-ip__sum-row .foms-ip__won{font-weight:700}
+.foms-ip__sum-row.is-total{margin-top:4px;padding-top:8px;border-top:1px solid #dde1e6}
+.foms-ip__sum-row.is-tax{font-size:calc(15px * var(--foms-fs, 1));color:#4b525d}
+.foms-ip__sum-row.is-net{margin-top:6px;padding-top:10px;border-top:2px solid #c1c7d0;font-size:calc(17px * var(--foms-fs, 1));font-weight:800}
+.foms-ip__sum-row.is-net .foms-ip__won{font-size:calc(26px * var(--foms-fs, 1));color:#3a4490}
+.foms-ip__won{flex:0 0 auto;white-space:nowrap}
+.foms-ip__short{margin:10px 0 0;padding:8px 10px;border:1px solid #f0b865;border-radius:8px;background:#ffe9c2;color:#7a4100;font-size:calc(14px * var(--foms-fs, 1))}
 
-.foms-ip__section{margin:18px 0 8px;font-size:calc(16px * var(--foms-fs, 1));font-weight:700;color:inherit}
-.foms-ip__days{margin:0;padding:0;list-style:none;border:1px solid #dbe6f3;border-radius:12px;background:#fff;color:#1f2937;overflow:hidden}
-.foms-ip__day+.foms-ip__day{border-top:1px solid #e8eef6}
-.foms-ip__day-sum{display:flex;align-items:center;gap:10px;min-height:52px;padding:10px 14px;cursor:pointer;list-style:none}
+/* 칸 제목 — 시안 "날짜별 내역 · 5일 · 42.2자" */
+.foms-ip__section{margin:4px 4px 8px;font-size:calc(16px * var(--foms-fs, 1));font-weight:800;color:inherit}
+.foms-ip__section-sub{font-size:calc(14px * var(--foms-fs, 1));font-weight:400;color:#4b525d}
+
+/* 날짜 카드 — 시안 .pday */
+.foms-ip__days{margin:0;padding:0;list-style:none}
+.foms-ip__day{margin-bottom:8px;border:1px solid #dde1e6;border-radius:12px;background:#fff;color:#14171c;overflow:hidden}
+.foms-ip__day-sum{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 14px;background:#fff;font-size:calc(16px * var(--foms-fs, 1));cursor:pointer;list-style:none}
 .foms-ip__day-sum::-webkit-details-marker{display:none}
-.foms-ip__day-main{flex:1 1 auto;display:flex;align-items:baseline;gap:8px;min-width:0}
-.foms-ip__day-label{font-weight:600}
-.foms-ip__day-units{display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;background:#efe9ff;color:#5b3fa3;font-size:calc(13.6px * var(--foms-fs, 1));font-weight:600}
-.foms-ip__day-won{flex:0 0 auto;font-weight:700;font-variant-numeric:tabular-nums}
-.foms-ip__day-caret{flex:0 0 auto;color:#7d93b8;transition:transform .15s}
-.foms-ip__day details[open] .foms-ip__day-caret{transform:rotate(180deg)}
-.foms-ip__day details[open] .foms-ip__day-sum{background:#f5f9ff}
-.foms-ip__lines{margin:0;padding:4px 14px 10px;list-style:none;font-variant-numeric:tabular-nums}
-.foms-ip__lines.is-box{border:1px solid #dbe6f3;border-radius:12px;background:#fff;color:#1f2937;padding:4px 14px}
-.foms-ip__line{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0}
-.foms-ip__line+.foms-ip__line{border-top:1px dashed #e3eaf3}
-.foms-ip__line-main{display:flex;flex-direction:column;min-width:0}
-.foms-ip__line-name{font-weight:600;overflow-wrap:anywhere}
-.foms-ip__line-meta{font-size:calc(14.08px * var(--foms-fs, 1));color:#5a6f8c;overflow-wrap:anywhere}
-.foms-ip__empty{margin:12px 0;color:#5a6f8c;text-align:center}
+.foms-ip__day-caret{flex:0 0 auto;color:#4b525d;transition:transform .12s}
+.foms-ip__day details[open] .foms-ip__day-caret{transform:rotate(90deg)}
+.foms-ip__day-main{flex:1 1 auto;display:flex;flex-direction:column;min-width:0}
+.foms-ip__day-label{font-weight:800}
+.foms-ip__day-sub{font-size:calc(14px * var(--foms-fs, 1));color:#4b525d}
+.foms-ip__day-won{flex:0 0 auto;margin-left:auto;font-weight:800;white-space:nowrap}
 
-.foms-ip__notice{display:flex;flex-direction:column;align-items:center;gap:6px;margin:24px 0 8px;padding:28px 18px;border-radius:16px;text-align:center}
-.foms-ip__notice-icon{font-size:calc(28.8px * var(--foms-fs, 1))}
-.foms-ip__notice-text{margin:0;font-size:calc(17.6px * var(--foms-fs, 1));font-weight:700;overflow-wrap:anywhere}
-.foms-ip__notice-sub{margin:0;font-size:calc(15.2px * var(--foms-fs, 1))}
-.foms-ip__notice.is-open{background:#fff3dc;color:#7c4a03}
-.foms-ip__notice.is-empty{background:#e6f2ff;color:#1f4f9c}
-.foms-ip__notice.is-unlinked{background:#ffe9f0;color:#8a2450}
+/* 날짜 안 줄 — 시안 .pday .in · .it */
+.foms-ip__lines{margin:0;padding:4px 14px 12px;border-top:1px solid #e8ebf0;list-style:none}
+.foms-ip__lines.is-box{margin-bottom:8px;border:1px solid #dde1e6;border-radius:12px;background:#fff;color:#14171c}
+.foms-ip__line{padding:8px 0;border-bottom:1px solid #e8ebf0;font-size:calc(15px * var(--foms-fs, 1))}
+.foms-ip__line:last-child{border-bottom:0}
+.foms-ip__line-top{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.foms-ip__line-name{min-width:0;overflow-wrap:anywhere}
+.foms-ip__line-meta{display:block;margin-top:2px;font-size:calc(14px * var(--foms-fs, 1));color:#4b525d;overflow-wrap:anywhere}
+.foms-ip__empty{margin:12px 0;color:#4b525d;text-align:center}
 
-.foms-ip__recent{margin-top:22px}
-.foms-ip__recent-list{margin:0;padding:0;list-style:none;border:1px solid #dbe6f3;border-radius:12px;background:#fff;color:#1f2937;overflow:hidden}
-.foms-ip__recent-row{display:flex;align-items:center;gap:10px;padding:8px 14px}
-.foms-ip__recent-row+.foms-ip__recent-row{border-top:1px solid #e8eef6}
-.foms-ip__recent-row.is-active{background:#f2f7ff}
-.foms-ip__recent-month{flex:1 1 auto;display:inline-flex;align-items:center;min-height:40px;color:#2d4f8f;font-weight:600;text-decoration:none}
-.foms-ip__recent-net{font-weight:600;font-variant-numeric:tabular-nums}
+/* 안내(마감 전 · 내역 없음 · 계정 안 이어짐) — 실제에만 있는 칸 */
+.foms-ip__notice{display:flex;flex-direction:column;align-items:center;gap:6px;margin:0 0 12px;padding:28px 18px;border:1px solid;border-radius:14px;text-align:center}
+.foms-ip__notice-icon{font-size:calc(28px * var(--foms-fs, 1))}
+.foms-ip__notice-text{margin:0;font-size:calc(17px * var(--foms-fs, 1));font-weight:800;overflow-wrap:anywhere}
+.foms-ip__notice-sub{margin:0;font-size:calc(15px * var(--foms-fs, 1))}
+.foms-ip__notice.is-open{background:#ffe9c2;color:#7a4100;border-color:#f0b865}
+.foms-ip__notice.is-empty{background:#d8e8ff;color:#1b4a9c;border-color:#9ec1f5}
+.foms-ip__notice.is-unlinked{background:#fde4f1;color:#9d174d;border-color:#f4a3cb}
+
+/* 지난 명세서 — 실제에만 있는 칸, 날짜 카드와 같은 모양 */
+.foms-ip__recent{margin-top:16px}
+.foms-ip__recent-list{margin:0;padding:0;list-style:none;border:1px solid #dde1e6;border-radius:12px;background:#fff;color:#14171c;overflow:hidden}
+.foms-ip__recent-row{display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 14px;font-size:calc(16px * var(--foms-fs, 1))}
+.foms-ip__recent-row+.foms-ip__recent-row{border-top:1px solid #e8ebf0}
+.foms-ip__recent-row.is-active{background:#f3f4ff;box-shadow:inset 4px 0 0 #3a4490}
+.foms-ip__recent-month{flex:1 1 auto;display:inline-flex;align-items:center;min-height:44px;color:#3a4490;font-weight:800;text-decoration:none}
+.foms-ip__recent-net{font-weight:700;white-space:nowrap}

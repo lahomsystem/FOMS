@@ -8,6 +8,8 @@
 - :func:`apply_state` · :func:`closing_block` — 달 화면 사전에 명세 상태(확인 끝 · 돈 드림)와 마감 가능 여부를 붙인다.
 - :func:`snapshot_payload` — 마감된 달은 사본만 읽는다. 마감 때 굳힌 사람 사전을 열린 달과 **같은 모양**으로 돌려준다
   (달 화면 · 엑셀이 같은 입구 :func:`~foms.services.installer_pay.month_view.month_view` 로 받는다).
+- :func:`add_filled_units` — 화면의 '자수(최소 5자 포함)' 칸. 하루 · 사람마다 ``units_filled`` 를 붙인다. 지문에는 넣지 않으므로
+  열린 달 · 마감 사본 모두 돌려줄 때 이 함수로 다시 채운다(옛 사본에 칸이 없어도 같은 값).
 
 DB 를 읽는 것은 :func:`is_month_closed` 하나뿐이고 나머지는 사전만 다룬다. 쓰기는 :mod:`closing` 이 한다.
 """
@@ -16,8 +18,10 @@ from __future__ import annotations
 import hashlib
 import json
 from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Callable, Iterable, Mapping, Optional
 
+from foms.services.installer_pay.days import DEFAULT_MIN_DAY_UNITS
 from foms.services.installer_pay.names import norm_name
 from models import InstallerPayStatement
 
@@ -26,6 +30,7 @@ __all__ = [
     "STATUS_CLOSED",
     "STATUS_OPEN",
     "STATUS_PAID",
+    "add_filled_units",
     "apply_state",
     "closing_block",
     "is_month_closed",
@@ -164,17 +169,63 @@ def closing_block(*, month: str, closed: bool, people: list[Mapping[str, Any]], 
             "can_reopen": closed and paid == 0, "blocked": blocked, "notices": list(notices or [])}
 
 
+def _units(value: Any) -> Decimal:
+    return Decimal(str(value)) if value not in (None, "") else Decimal(0)
+
+
+def _one_decimal(value: Decimal) -> float:
+    return float(value.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
+
+
+def add_filled_units(person: dict[str, Any], min_units: int = DEFAULT_MIN_DAY_UNITS) -> None:
+    """'자수(최소 5자 포함)' — 하루마다 ``units_filled`` · 사람에 그 합 ``units_filled`` 를 붙인다(2026-12-09 사장님).
+
+    5자 채움 금액이 실제로 붙은 날(``fill`` > 0)만 그날 자수를 5자로 세고, 채움이 보류됐거나(``None``) 0원으로 고친 날은
+    원래 자수 그대로 센다. 줄 · 하루의 ``units`` 는 바꾸지 않는다(지문에 들어간다). 하루 사전은 새로 만들어 바꿔 끼운다 —
+    마감 사본(명세 행의 JSON)을 제자리에서 고치지 않으려고.
+    """
+    floor = Decimal(min_units)
+    total = Decimal(0)
+    days = []
+    for d in person.get("days") or []:
+        units = _units(d.get("units"))
+        filled = max(units, floor) if int(d.get("fill") or 0) > 0 else units
+        total += filled
+        days.append({**d, "units_filled": _one_decimal(filled)})
+    person["days"] = days
+    person["units_filled"] = _one_decimal(total)
+
+
+def _tax_part(person: Mapping[str, Any], *keys: str) -> int:
+    tax = person.get("tax") if isinstance(person.get("tax"), Mapping) else {}
+    return sum(int(tax.get(k) or 0) for k in keys)
+
+
+_SUM_KEYS = ("total", "pay", "construction", "freight", "extras", "adjustment")
+
+
 def summary_of(people: list[Mapping[str, Any]], checks_count: int) -> dict[str, Any]:
-    """숫자 칸 — 합계 · 받을 돈 · 지급 방식 묶음(두 묶음 · 묶음 합계)."""
-    groups = {key: {"people": 0, "total": 0, "pay": 0} for key in (*_TAX_TYPES, _GROUP_UNSET)}
+    """숫자 칸 — 합계 · 받을 돈 · 지급 방식 묶음(두 묶음 · 묶음 합계).
+
+    묶음마다 시공비(``construction`` — 채움 · AS 포함) · 운임 · 추가 · 지난달 조정 · 채운 뒤 자수(``units_filled``) ·
+    떼는 세금(``tax`` — 소득세 + 지방소득세) · 부가세(``vat``)도 더한다(표의 묶음 소계 · 전체 합계 줄).
+    """
+    groups = {key: {"people": 0, **{k: 0 for k in _SUM_KEYS}, "tax": 0, "vat": 0, "units_filled": Decimal(0)}
+              for key in (*_TAX_TYPES, _GROUP_UNSET)}
     for p in people:
         g = groups[p.get("tax_type") if p.get("tax_type") in _TAX_TYPES else _GROUP_UNSET]
         g["people"] += 1
-        g["total"] += int(p.get("total") or 0)
-        g["pay"] += int(p.get("pay") or 0)
-    return {"total": sum(int(p.get("total") or 0) for p in people),
-            "pay": sum(int(p.get("pay") or 0) for p in people),
-            "groups": groups, "people": len(people), "checks": int(checks_count)}
+        for k in _SUM_KEYS:
+            g[k] += int(p.get(k) or 0)
+        g["tax"] += _tax_part(p, "tax_income", "tax_local")
+        g["vat"] += _tax_part(p, "vat")
+        g["units_filled"] += _units(p.get("units_filled"))
+    out: dict[str, Any] = {k: sum(int(g[k]) for g in groups.values()) for k in _SUM_KEYS}
+    out["units_filled"] = _one_decimal(sum((g["units_filled"] for g in groups.values()), Decimal(0)))
+    for g in groups.values():
+        g["units_filled"] = _one_decimal(g["units_filled"])
+    out.update(groups=groups, people=len(people), checks=int(checks_count))
+    return out
 
 
 # --------------------------------------------------------------------------- #
@@ -192,6 +243,7 @@ def _snapshot_person(st: InstallerPayStatement) -> dict[str, Any]:
                   tax=tax, pay=int(st.net or 0), checks=[], checked=True, check_stale=False, can_check=False,
                   fingerprint=st.checked_fingerprint, user_id=st.user_id, settings_version=st.settings_version)
     person.update(_statement_fields(st))
+    add_filled_units(person)   # 옛 사본에는 이 칸이 없다 — 열린 달과 같은 함수로 다시 채운다
     return person
 
 

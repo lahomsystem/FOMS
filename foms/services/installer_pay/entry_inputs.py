@@ -10,6 +10,7 @@ from typing import Any, Callable, Iterable, Optional
 
 from foms.services.installer_pay.days import DayOverride, Extra
 from foms.services.installer_pay.issues import reason_for_issue_kind
+from foms.services.installer_pay.item_picks import category_pick, worker_pick
 from foms.services.installer_pay.line_types import AsConfirm, Dismissal, LineOverride
 
 __all__ = ["entries_to_inputs"]
@@ -47,7 +48,8 @@ def _as_confirm(e: Any, day: str, worker: str, snap: dict) -> AsConfirm:
 
 
 def entries_to_inputs(entries: Iterable[Any], *, canon: Optional[Callable[[str], str]] = None) -> dict[str, list]:
-    """살아 있는 줄 입력 → ``{"overrides", "day_overrides", "dismissals", "as_confirms", "extras"}``.
+    """살아 있는 줄 입력 → ``{"overrides", "day_overrides", "dismissals", "as_confirms", "extras", "worker_picks",
+    "category_picks"}``.
 
     - ``OVERRIDE`` ``ITEM`` — 금액 직접(``AMOUNT``)이면 금액, ``RATE_UNITS`` 면 자수 · 단가로 다시 셈한다. 고칠 때 적어 둔
       품목 이름 · 자수(``snapshot``)가 있으면 실어 보낸다(지금 품목과 다르면 '짝을 잃은 고침').
@@ -56,11 +58,13 @@ def entries_to_inputs(entries: Iterable[Any], *, canon: Optional[Callable[[str],
     - ``AS_VISIT`` — AS 항목을 골랐으면 금액은 단가표 값(행 금액은 참고), 안 골랐으면 행 금액.
     - ``AS_VISIT`` 에 ``absent`` 가 있으면 안 간 것으로 닫는다(0원 · 운임에 안 듦).
     - ``EXTRA`` — 넣을 때 정한 금액 그대로(뒤에 단가표가 바뀌어도 이미 넣은 추가 금액은 그대로).
+    - ``WORKER`` · ``CATEGORY`` — 품목 하나에 정해 둔 시공자 · 분류(:mod:`item_picks`). 이름은 :mod:`lines` 가 대표 이름으로 바꾼다.
 
     ``canon`` (별명 → 대표 이름)을 주면 기사님 이름을 대표 이름으로 바꿔 싣는다 — 별명을 나중에 붙여도 하루 묶음
     (채움 · 운임 고침, 추가 금액)이 같은 사람으로 모인다.
     """
-    out: dict[str, list] = {"overrides": [], "day_overrides": [], "dismissals": [], "as_confirms": [], "extras": []}
+    out: dict[str, list] = {"overrides": [], "day_overrides": [], "dismissals": [], "as_confirms": [], "extras": [],
+                            "worker_picks": [], "category_picks": []}
     for e in entries or ():
         if getattr(e, "voided_at", None) is not None:
             continue
@@ -84,4 +88,8 @@ def entries_to_inputs(entries: Iterable[Any], *, canon: Optional[Callable[[str],
         elif kind == "EXTRA":
             out["extras"].append(Extra(day, worker, e.order_id, e.item_ref, amount=int(e.amount or 0),
                                        entry_id=e.id))
+        elif kind in ("WORKER", "CATEGORY"):
+            pick = worker_pick(e) if kind == "WORKER" else category_pick(e)
+            if pick is not None:
+                out["worker_picks" if kind == "WORKER" else "category_picks"].append(pick)
     return out

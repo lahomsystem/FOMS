@@ -154,15 +154,17 @@ def test_owner_sees_closed_month_statement(app, today):
     resp = _get(_client(app, me), f"?month={MONTH}")
     assert resp.status_code == 200
     body = _page_body(resp.get_data(as_text=True))
-    assert "가가 기사님 · 3.3% 떼고 드림" in body and "2031년 3월 설치 시공비 명세서" in body
-    assert "4월 1일 마감함" in body and "돈 드리기 전" in body
-    # 합계: 시공비 3,000 · AS 7,000 · 5자 채움 2,000 · 운임 10,000 · 추가 500 · 지난달 조정 −1,000 = 21,500
-    for text in ("시공비", "3,000원", "AS 방문", "7,000원", "하루 5자 채움", "2,000원", "운임", "10,000원",
-                 "추가 금액", "500원", "−1,000원", "21,500원", "소득세 3%", "−640원", "지방소득세 0.3%", "−60원",
-                 "받을 돈", "20,800원"):
+    assert "가가 기사님 · 3.3% 지급" in body and "2031년 3월 설치 시공비 명세서" in body
+    assert "04/01 마감함" in body and "돈 드리기 전" in body
+    # 합계: 시공비 3,000 · AS 7,000 · 5자 채움 2,000 · 운임 10,000 · 추가 500 · 지난달 조정 −1,000 = 21,500 (글은 시안 ⑤ 그대로)
+    for text in ("시공비", "3,000원", "AS 방문", "7,000원", "5자까지 채움", "2,000원", "운임", "10,000원",
+                 "추가", "500원", "−1,000원", "21,500원", "소득세 3%", "− 640원", "지방소득세 0.3%", "− 60원",
+                 "받을 금액", "20,800원"):
         assert text in body, text
-    # 날짜별 줄: 주문 번호 · 자수 × 1자 단가 · 가장 먼 곳 km
-    assert "3월 5일 (수)" in body and f"주문 {order_id} · 3자 × 1,000원" in body and "가장 먼 곳 60km" in body
+    # 날짜별 줄: 시안 날짜 꼴 · 주문 번호 · 자수 × 1자 단가 · 가장 먼 곳 km. 하루 자수는 최소 5자 포함(3자 + 5자 채움 → 5자)
+    assert "03/05(수)" in body and "2건 · " in body and "날짜별 내역 <span" in body and "· 1일 · 5자" in body
+    assert "3자</span>" not in body and '<span class="foms-ip__day-units">5자</span>' in body
+    assert "03/05(수)" in body and f"주문 {order_id} · 3자 × 1,000원" in body and "가장 먼 곳 60km" in body
     # 지난달 조정 · 지난달 남은 금액
     assert "지난달 조정 · 붙박이장" in body and "전에 2,000원 → 지금 3,000원" in body
     assert "지난달 남은 금액" in body and "2월에 모자랐던 돈" in body and "−2,000원" in body
@@ -173,7 +175,7 @@ def test_paid_month_shows_paid_day(app, today):
     _settings([_worker("가가", me)])
     _statement(me, status="PAID", paid_at=datetime(2031, 4, 9, 16, 0))   # UTC 16시 = KST 4월 10일 1시
     body = _page_body(_get(_client(app, me), f"?month={MONTH}").get_data(as_text=True))
-    assert "돈 드림 · 4월 10일" in body and "foms-ip__badge is-paid" in body
+    assert "돈 드림 · 04/10" in body and "foms-ip__badge is-paid" in body
 
 
 def test_default_month_is_my_latest_closed_month(app, today):
@@ -257,7 +259,7 @@ def test_negative_total_uses_minus_sign_and_hides_zero_tax(app, today):
     _statement(me, gross=-3_000, net=0, tax_income=0, tax_local=0)
     body = _page_body(_get(_client(app, me), f"?month={MONTH}").get_data(as_text=True))
     assert "−3,000원" in body and "-3,000" not in body
-    assert "소득세" not in body and "−0원" not in body
+    assert "소득세" not in body and "−0원" not in body and "− 0원" not in body
 
 
 def test_as_only_day_has_no_zero_units_badge(app, today):

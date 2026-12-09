@@ -1,4 +1,5 @@
-"""설치 시공비 — 줄 입력 저장(설계서 §5.2.3 · §5.3.2): 추가 금액 · 직접 고침 · 시공비 없음 확정 · AS 방문 확정, 거리 직접 넣기.
+"""설치 시공비 — 줄 입력 저장(설계서 §5.2.3 · §5.3.2): 추가 금액 · 직접 고침 · 시공비 없음 확정 · AS 방문 확정 ·
+시공자 정하기 · 분류 정하기, 거리 직접 넣기.
 
 행은 고쳐 쓰지 않는다. 바꾸려면 앞 행을 무효로 돌리고(``voided_at``) 새 행을 넣는다 — ``replaces=<id>`` 를 같이 받으면 둘을 한
 트랜잭션에서 한다. 이 파일은 **커밋하지 않는다**(부르는 쪽이 커밋 · 실패하면 롤백). 넣기와 무효로 돌리기는 둘 다 설정 줄을
@@ -10,6 +11,8 @@
 - 직접 고침과 시공비 없음 확정은 까닭이 꼭 있어야 한다. 무효로 돌리기도 까닭이 꼭 있다(까닭은 감사 기록에 남는다).
 - 운임 · 5자 채움 고침(``FREIGHT`` · ``FILL``)은 하루 값이라 주문 · 품목이 없고 금액(``AMOUNT``)만 받는다.
 - 품목 고침(``ITEM``)과 시공비 없음 확정은 넣을 때의 품목 이름 · 자수(``snapshot``)가 꼭 있어야 한다.
+- 시공자 정하기(``WORKER``)와 분류 정하기(``CATEGORY``)는 품목 하나에 걸리고 금액이 늘 0 이다(:mod:`item_picks`).
+  시공자는 1~6명, 설정에 있는 기사님만(외주 · 협력사는 안 됨). 분류는 그날 단가표에 있는 것(또는 '시공비 아님')만.
 - 살아 있는 같은 자리 고침 · 확정이 이미 있으면 409(부분 유일 색인이 마지막으로 막는다). AS 확정은 같은 줄(날 · 주문 ·
   줄의 기사 칸)에 하나만, 추가 금액은 같은 사람이 10초 안에 똑같이 또 넣으면 409(:mod:`entry_guards`).
 - 기사님 이름은 계산과 같은 규칙(설정의 옛 이름 → 지금 이름)으로 바꿔 저장한다.
@@ -26,7 +29,7 @@ from sqlalchemy.exc import IntegrityError
 
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.installer_pay.distance import origin_from_settings
-from foms.services.installer_pay.entry_guards import (canon_values, check_as_slot, check_extra_double,
+from foms.services.installer_pay.entry_guards import (canon_values, check_as_slot, check_extra_double, check_pick,
                                                       check_zero_units_amount)
 from foms.services.installer_pay.issues import reason_for_issue_kind
 from foms.services.installer_pay.line_types import REASON_NO_WORKER, REASON_ZERO_UNITS
@@ -46,7 +49,8 @@ __all__ = [
     "void_entry",
 ]
 
-KINDS = ("EXTRA", "OVERRIDE", "DISMISS", "AS_VISIT")
+KINDS = ("EXTRA", "OVERRIDE", "DISMISS", "AS_VISIT", "WORKER", "CATEGORY")
+WORKERS_MAX = 6
 OVERRIDE_TARGETS = ("ITEM", "FILL", "FREIGHT")
 OVERRIDE_MODES = ("AMOUNT", "RATE_UNITS")
 DISMISS_REASONS = (REASON_NO_WORKER, REASON_ZERO_UNITS)
@@ -242,6 +246,29 @@ def _as_values(payload: dict) -> dict[str, Any]:
     return out
 
 
+def _worker_pick_values(payload: dict) -> dict[str, Any]:
+    """시공자 정하기 — 이름 1~6명(겹친 이름은 하나로). 지금 이름으로 바꾸기 · 명단 확인은 잠금 안에서(:mod:`entry_guards`)."""
+    raw = payload.get("workers")
+    names: list[str] = []
+    for value in raw if isinstance(raw, list) else []:
+        name = _text(value, "시공자 이름", max_len=NAME_MAX)
+        if name and name not in names:
+            names.append(name)
+    if not names:
+        raise EntryError("시공자를 한 명 이상 골라 주세요.")
+    if len(names) > WORKERS_MAX:
+        raise EntryError(f"시공자는 {WORKERS_MAX}명까지 고를 수 있습니다.")
+    return {**_item_part(payload, required_ref=True), "worker_name": None, "worker_key": None,
+            "snapshot": {"workers": names, **_item_snapshot(payload)}, "amount": 0}
+
+
+def _category_pick_values(payload: dict) -> dict[str, Any]:
+    """분류 정하기 — 분류 이름 하나. 그날 단가표에 있는지는 잠금 안에서(:mod:`entry_guards`)."""
+    category = _text(payload.get("category"), "분류", max_len=NAME_MAX, required=True)
+    return {**_item_part(payload, required_ref=True), "worker_name": None, "worker_key": None,
+            "snapshot": {"category": category, **_item_snapshot(payload)}, "amount": 0}
+
+
 def parse_entry(payload: Any) -> dict[str, Any]:
     """화면에서 온 줄 입력 한 건을 검사해 칸 값 사전으로 만든다. 틀리면 :class:`EntryError`."""
     if not isinstance(payload, dict):
@@ -256,6 +283,10 @@ def parse_entry(payload: Any) -> dict[str, Any]:
         values = _override_values(payload, reason)
     elif kind == "DISMISS":
         values = _dismiss_values(payload, reason)
+    elif kind == "WORKER":
+        values = _worker_pick_values(payload)
+    elif kind == "CATEGORY":
+        values = _category_pick_values(payload)
     else:
         values = _as_values(payload)
     values.update(kind=kind, work_date=_work_date(payload.get("work_date")), reason=reason)
@@ -310,7 +341,7 @@ def create_entry(db, payload: Any, *, actor_user_id: int) -> tuple[InstallerPayE
     settings = _lock_then_check_month(db, values["work_date"])
     _check_order_exists(db, values.get("order_id"))  # 없는 주문은 여기서 404 — 아래 IntegrityError 는 겹침뿐
     canon = canon_values(values, settings)
-    zero = check_zero_units_amount(db, values)
+    zero = check_pick(values, settings, canon) or check_zero_units_amount(db, values)
     if zero:
         raise EntryError(zero)
     now = now_utc_naive()

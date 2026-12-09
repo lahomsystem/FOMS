@@ -7,6 +7,7 @@
 - :func:`check_as_slot` — 한 AS 줄(날 · 주문 · 줄의 기사 칸)에 살아 있는 확정은 하나만.
 - :func:`check_extra_double` — 같은 사람이 10초 안에 똑같은 추가 금액을 또 넣으면(두 번 눌림) 막는다.
 - :func:`check_zero_units_amount` — 자수가 0 인 품목은 금액만으로 고칠 수 없다(계산이 그 고침을 쓰지 않는다).
+- :func:`check_pick` — 시공자 정하기는 설정에 있는 기사님만(지금 이름으로 바꿔 저장), 분류 정하기는 그날 단가표의 분류만.
 """
 from __future__ import annotations
 
@@ -14,19 +15,25 @@ from datetime import datetime, timedelta
 from typing import Any, Callable, Mapping, Optional
 
 from foms.services.erp_template_filters import item_spec_w300_value
+from foms.services.installer_pay import month_view as mv   # 출고 설정 읽기 — 시험이 mv 쪽을 바꿔 끼운다
+from foms.services.installer_pay.classify import CATEGORY_NOT_INSTALL, price_version
 from foms.services.installer_pay.line_types import Roster
 from foms.services.installer_pay.lines import to_fraction
 from foms.services.installer_pay.names import aliases_from_settings, norm_name
 from foms.services.orders.item_construction_done import item_lines
 from models import InstallerPayEntry, Order
 
-__all__ = ["DOUBLE_TAP_SECONDS", "canon_values", "check_as_slot", "check_extra_double", "check_zero_units_amount"]
+__all__ = ["DOUBLE_TAP_SECONDS", "canon_values", "check_as_slot", "check_extra_double", "check_pick",
+           "check_zero_units_amount"]
 
 DOUBLE_TAP_SECONDS = 10
 
 _AS_SLOT_MSG = "이 AS 줄은 이미 확정돼 있습니다. 바꾸려면 그 확정을 고쳐 주세요(화면을 새로 고친 뒤 다시 해 주세요)."
 _DOUBLE_MSG = "방금 똑같은 추가 금액을 넣었습니다. 두 번 눌린 것 같아 한 번만 넣었습니다. 하나 더 넣으려면 10초 뒤에 다시 해 주세요."
 _ZERO_MSG = "자수가 0 인 품목은 금액만으로 고칠 수 없습니다. 단가 · 자수로 고쳐 주세요(자수는 0 보다 크게)."
+_WORKER_MSG = "'{name}' 님은 설정에 없는 기사님입니다. 설정에 있는 기사님으로 골라 주세요."
+_SEPARATE_MSG = "'{name}' 은(는) 외주 · 협력사라 시공비를 드리지 않습니다. 우리 기사님으로 골라 주세요."
+_CATEGORY_MSG = "'{name}' 은(는) 그날 단가표에 없는 분류입니다. 단가표에 있는 분류로 골라 주세요."
 
 
 def canon_values(values: dict[str, Any], settings: Optional[Mapping[str, Any]]) -> Callable[[str], str]:
@@ -109,3 +116,44 @@ def check_zero_units_amount(db, values: dict[str, Any]) -> Optional[str]:
     order = db.get(Order, values["order_id"])
     units = None if order is None else item_units_of(order, values.get("item_ref") or "")
     return _ZERO_MSG if units is not None and units == 0 else None
+
+
+def _shipment_roster(settings: Mapping[str, Any]) -> Roster:
+    """출고 설정 + 시공비 설정으로 만든 명단(달 화면과 같은 읽기 — 시험이 ``month_view`` 의 출고 설정 읽기를 바꿔 끼운다)."""
+    return mv.roster_from_settings(mv._default_shipment_settings() or {}, settings)
+
+
+def check_pick(values: dict[str, Any], settings: Optional[Mapping[str, Any]],
+               canon: Callable[[str], str]) -> Optional[str]:
+    """시공자 · 분류 정하기를 넣기 전에 본다 → 400 글(괜찮으면 None).
+
+    - ``WORKER``: 이름을 지금 이름으로 바꾸고 겹친 것은 하나로 줄여 ``snapshot.workers`` 에 다시 넣는다. 출고 설정 시공자 ·
+      AS 기사, 시공비 설정 기사님 줄에 있는 이름만 받는다. 외주 · 협력사(별도 시공 상자)는 거절한다.
+    - ``CATEGORY``: 그날 단가표(``rates``)에 있는 분류이거나 '시공비 아님'이어야 한다.
+    """
+    kind = values.get("kind")
+    snap = dict(values.get("snapshot") or {})
+    settings = settings or {}
+    if kind == "CATEGORY":
+        rates = price_version(settings, values["work_date"].isoformat()).get("rates")
+        category = str(snap.get("category") or "")
+        if category != CATEGORY_NOT_INSTALL and (not isinstance(rates, Mapping) or category not in rates):
+            return _CATEGORY_MSG.format(name=category)
+        return None
+    if kind != "WORKER":
+        return None
+    roster = _shipment_roster(settings)
+    workers = settings.get("workers") if isinstance(settings.get("workers"), list) else []
+    known = {norm_name(n) for n in (*roster.names, *roster.as_technicians)}
+    known |= {norm_name(w.get("name")) for w in workers if isinstance(w, Mapping) and w.get("name")}
+    names: list[str] = []
+    for raw in snap.get("workers") or []:
+        name = canon(raw)
+        if roster.is_separate(name):
+            return _SEPARATE_MSG.format(name=raw)
+        if norm_name(name) not in known:
+            return _WORKER_MSG.format(name=raw)
+        if norm_name(name) not in {norm_name(n) for n in names}:
+            names.append(name)
+    values["snapshot"] = {**snap, "workers": names}
+    return None

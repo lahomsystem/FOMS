@@ -35,6 +35,16 @@ def _body() -> dict:
     return body if isinstance(body, dict) else {}
 
 
+def _picked(entry) -> dict:
+    """시공자 · 분류 정하기면 정한 값(감사 기록에 남긴다). 다른 종류는 빈 사전."""
+    snap = entry.snapshot if isinstance(entry.snapshot, dict) else {}
+    if entry.kind == "WORKER":
+        return {"workers": list(snap.get("workers") or [])}
+    if entry.kind == "CATEGORY":
+        return {"category": snap.get("category")}
+    return {}
+
+
 def _log(db, actor, action: str, target_id, message: str, detail: dict) -> None:
     db.add(SecurityLog(user_id=int(actor.id), action=action, target_type="installer_pay_entry",
                        target_id=target_id, message=message, detail=detail))
@@ -42,7 +52,8 @@ def _log(db, actor, action: str, target_id, message: str, detail: dict) -> None:
 
 @installer_pay_api_bp.route("/entries", methods=["POST"], endpoint="create_entry")
 def api_create_entry():
-    """줄 입력 한 건 넣기(추가 금액 · 직접 고침 · 시공비 없음 확정 · AS 방문 확정). 앞 행을 바꾸는 것이면 ``replaces``."""
+    """줄 입력 한 건 넣기(추가 금액 · 직접 고침 · 시공비 없음 확정 · AS 방문 확정 · 시공자 · 분류 정하기).
+    앞 행을 바꾸는 것이면 ``replaces``."""
     actor, denied = accounting_user()
     if denied:
         return denied
@@ -54,7 +65,7 @@ def api_create_entry():
              f"설치 시공비 줄 입력: {entry.kind} {entry.work_date.isoformat()}",
              {"kind": entry.kind, "work_date": entry.work_date.isoformat(), "worker": entry.worker_name,
               "order_id": entry.order_id, "item_ref": entry.item_ref, "amount": int(entry.amount or 0),
-              "replaces": old.id if old is not None else None, "reason": entry.reason})
+              "replaces": old.id if old is not None else None, "reason": entry.reason, **_picked(entry)})
         db.commit()
     except EntryError as exc:
         db.rollback()
@@ -79,7 +90,8 @@ def api_void_entry(entry_id: int):
         _log(db, actor, "INSTALLER_PAY_ENTRY_VOIDED", entry.id,
              f"설치 시공비 줄 입력 무효: {entry.kind} {entry.work_date.isoformat()}",
              {"kind": entry.kind, "work_date": entry.work_date.isoformat(), "worker": entry.worker_name,
-              "order_id": entry.order_id, "item_ref": entry.item_ref, "reason": str(reason).strip()})
+              "order_id": entry.order_id, "item_ref": entry.item_ref, "reason": str(reason).strip(),
+              **_picked(entry)})
         db.commit()
     except EntryError as exc:
         db.rollback()

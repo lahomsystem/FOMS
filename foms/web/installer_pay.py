@@ -34,7 +34,7 @@ from foms.services.datetime_kst import format_datetime_kst
 from foms.services.installer_pay.classify import match_key
 from foms.services.installer_pay.names import aliases_from_settings
 from foms.services.installer_pay.settings import SETTINGS_KEY
-from foms.services.installer_pay.statements import CLOSED_STATUSES, STATUS_PAID, is_month_closed
+from foms.services.installer_pay.statements import CLOSED_STATUSES, STATUS_PAID, add_filled_units, is_month_closed
 from foms.web.auth import login_required
 from models import InstallerPayStatement, SystemSetting
 
@@ -47,7 +47,7 @@ _G_LINKED_ATTR = "_installer_pay_linked_worker"
 _WEEKDAYS = "월화수목금토일"
 
 TAX_WITHHOLD, TAX_VAT, TAX_NONE = "WITHHOLD_3_3", "VAT_10", "NONE"
-_TAX_LABELS = {TAX_WITHHOLD: "3.3% 떼고 드림", TAX_VAT: "세금계산서(부가세 10%)", TAX_NONE: "세금 없음"}
+_TAX_LABELS = {TAX_WITHHOLD: "3.3% 지급", TAX_VAT: "세금계산서", TAX_NONE: "세금 없음"}   # 시안 ⑤ 머리 띠 글 그대로
 _ADJ_WHAT = {"item": "시공", "as": "AS 방문", "day": "그날 5자 채움 · 운임 · 추가"}
 _KIND_CARRY = "carry"
 
@@ -176,7 +176,7 @@ def _month_word(month: Any) -> str:
 
 
 def _day_label(day: Any) -> str:
-    """``"2031-03-05"`` → ``"3월 5일 (수)"``. 못 읽으면 글 그대로."""
+    """``"2031-03-05"`` → ``"03/05(수)"`` (시안 ⑤ 날짜 꼴). 못 읽으면 글 그대로."""
     text = str(day or "")
     found = _DAY_RE.match(text)
     if not found:
@@ -185,7 +185,7 @@ def _day_label(day: Any) -> str:
         weekday = _WEEKDAYS[date(int(found.group(1)), int(found.group(2)), int(found.group(3))).weekday()]
     except ValueError:
         return text
-    return f"{int(found.group(2))}월 {int(found.group(3))}일 ({weekday})"
+    return f"{found.group(2)}/{found.group(3)}({weekday})"
 
 
 def _units(value: Any) -> str:
@@ -212,12 +212,12 @@ def _order_no(order_id: Any) -> str:
 
 
 def _kst_md(value: Any) -> str:
-    """UTC 시각 → KST "3월 5일". 없으면 빈 글."""
+    """UTC 시각 → KST "03/05" (시안 ⑤ "12/01 마감함" 꼴). 없으면 빈 글."""
     text = format_datetime_kst(value, "%m-%d") if value else None
     if not text:
         return ""
     month, day = text.split("-")
-    return f"{int(month)}월 {int(day)}일"
+    return f"{month}/{day}"
 
 
 def _counted(line: Mapping[str, Any]) -> bool:
@@ -248,8 +248,9 @@ def _day_view(day: Mapping[str, Any]) -> Optional[dict[str, Any]]:
         if isinstance(line, Mapping) and _counted(line) and not line.get("absent") and line.get("worker"):
             rows.append({"name": "AS 방문", "meta": _order_no(line.get("order_id")), "won": _won(line.get("amount"))})
             total += _int(line.get("amount"))
+    jobs = len(rows)   # 시안 ⑤ 날짜 줄 "2건 · 12.6자" — 건수는 제품 · AS 방문 줄만(5자 채움 · 운임 · 추가 금액 줄은 뺀다)
     if _int(day.get("fill")):
-        rows.append({"name": "하루 5자 채움", "meta": "5자에 모자란 만큼", "won": _won(day.get("fill"))})
+        rows.append({"name": "5자까지 채움", "meta": "5자에 모자란 만큼", "won": _won(day.get("fill"))})
         total += _int(day.get("fill"))
     if _int(day.get("freight")):
         km = day.get("far_km")
@@ -257,12 +258,15 @@ def _day_view(day: Mapping[str, Any]) -> Optional[dict[str, Any]]:
         total += _int(day.get("freight"))
     for extra in day.get("extras") or []:
         if isinstance(extra, Mapping) and _int(extra.get("amount")):
-            rows.append({"name": "추가 금액", "meta": _order_no(extra.get("order_id")), "won": _won(extra.get("amount"))})
+            rows.append({"name": "추가", "meta": _order_no(extra.get("order_id")), "won": _won(extra.get("amount"))})
             total += _int(extra.get("amount"))
     if not rows:
         return None
-    units = _units(day.get("units")) if _positive(day.get("units")) else ""   # AS 방문만 있는 날은 자수 배지 없음
-    return {"label": _day_label(day.get("day")), "units": units, "won": _won(total), "rows": rows}
+    # 하루 자수는 "최소 5자 포함" 값(5자 채움이 붙은 날만 5자, 2026-12-09 사장님) — AS 방문만 있는 날은 자수 칸 없음
+    filled = day.get("units_filled", day.get("units"))
+    units = _units(filled) if _positive(filled) else ""
+    return {"label": _day_label(day.get("day")), "jobs": f"{jobs}건" if jobs else "", "units": units,
+            "won": _won(total), "rows": rows}
 
 
 def _adjust_view(adjustments: Iterable[Any]) -> list[dict[str, str]]:
@@ -286,8 +290,10 @@ def _adjust_view(adjustments: Iterable[Any]) -> list[dict[str, str]]:
 
 def _statement_view(row: Any) -> dict[str, Any]:
     """명세 행 하나 → 화면 칸. 돈 칸(합계 · 세금 · 받을 돈)은 행에 굳힌 값을 그대로 쓴다(엑셀 · PC 탭과 같은 숫자)."""
-    person = row.lines if isinstance(row.lines, Mapping) else {}
-    days = [d for d in person.get("days") or [] if isinstance(d, Mapping) and "day" in d]
+    person = dict(row.lines) if isinstance(row.lines, Mapping) else {}   # 얕은 사본 — 행의 JSON 을 고치지 않는다
+    person["days"] = [d for d in person.get("days") or [] if isinstance(d, Mapping) and "day" in d]
+    add_filled_units(person)   # 옛 사본에는 units_filled 가 없다 — PC 탭과 같은 함수로 다시 센다
+    days = person["days"]
     gross, net = _int(row.gross), _int(row.net)
     tax_type = row.tax_type if row.tax_type in _TAX_LABELS else TAX_NONE
 
@@ -296,8 +302,8 @@ def _statement_view(row: Any) -> dict[str, Any]:
                    if isinstance(a, Mapping) and _counted(a) and not a.get("absent") and a.get("worker"))
     construction = _int(person.get("construction"))
     parts = [("시공비", construction - fill - as_total, False), ("AS 방문", as_total, False),
-             ("하루 5자 채움", fill, False), ("운임", _int(person.get("freight")), False),
-             ("추가 금액", _int(person.get("extras")), False), ("지난달 조정", _int(person.get("adjustment")), True)]
+             ("5자까지 채움", fill, False), ("운임", _int(person.get("freight")), False),
+             ("추가", _int(person.get("extras")), False), ("지난달 조정", _int(person.get("adjustment")), True)]
     summary = [{"name": name, "won": _signed_won(value) if signed else _won(value)}
                for index, (name, value, signed) in enumerate(parts) if value or index == 0]
 
@@ -305,10 +311,10 @@ def _statement_view(row: Any) -> dict[str, Any]:
     if gross <= 0:
         taxes = []   # 합계가 0 이하면 뗄 세금이 없다 — "소득세 −0원" 줄을 만들지 않는다
     elif tax_type == TAX_WITHHOLD:
-        taxes = [{"name": "소득세 3%", "won": f"−{_int(row.tax_income):,}원"},
-                 {"name": "지방소득세 0.3%", "won": f"−{_int(row.tax_local):,}원"}]
+        taxes = [{"name": "소득세 3%", "won": f"− {_int(row.tax_income):,}원"},   # 시안 ⑤ "− 30,480원" — 기호 뒤 한 칸
+                 {"name": "지방소득세 0.3%", "won": f"− {_int(row.tax_local):,}원"}]
     elif tax_type == TAX_VAT:
-        taxes = [{"name": "부가세 10%", "won": f"+{_int(row.vat):,}원"}]
+        taxes = [{"name": "부가세 10%", "won": f"+ {_int(row.vat):,}원"}]
 
     paid = row.status == STATUS_PAID
     paid_day = _kst_md(row.paid_at) if paid else ""
@@ -320,12 +326,12 @@ def _statement_view(row: Any) -> dict[str, Any]:
         "summary": summary,
         "gross": _won(gross),
         "taxes": taxes,
-        "net_label": "세금계산서 금액" if tax_type == TAX_VAT else "받을 돈",
+        "net_label": "세금계산서 금액" if tax_type == TAX_VAT else "받을 금액",
         "net": _won(net),
-        "short_note": (f"이번 달은 받을 돈이 없습니다. 모자란 {abs(gross):,}원은 다음 달 시공비에서 뺍니다."
+        "short_note": (f"이번 달은 받을 금액이 없습니다. 모자란 {abs(gross):,}원은 다음 달 시공비에서 뺍니다."
                        if gross < 0 else ""),
         "day_count": len(days),
-        "unit_total": _units(sum(float(d.get("units") or 0) for d in days)) or "0자",
+        "unit_total": _units(person.get("units_filled")) or "0자",
         "days": [v for v in (_day_view(d) for d in days) if v],
         "adjustments": _adjust_view(person.get("adjustments") or []),
     }

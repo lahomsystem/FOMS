@@ -1,36 +1,36 @@
 /**
- * 정산 대시보드 · 탭 "설치 시공비" — 진입점(마운트 · 조회 · 위 줄 · 합계 카드 · 사람별 표) (설계서 §5.4).
+ * 정산 대시보드 · 탭 "설치 시공비" — 진입점(마운트 · 조회 · 다시 그리기) (설계서 §5.4, 시안 settlement-installer-pay.html).
  *
- * 한 사람이 한 줄이다. 사람은 지급 방식(3.3% / 세금계산서)으로 묶어 보여 주고, 줄을 누르면 오른쪽에 내역 창이 열린다.
+ * 한 사람이 한 줄이다. 줄을 누르면 오른쪽에 내역 창이 열린다. 거르기 줄은 installer-pay-filters.js,
+ * 숫자 칸은 installer-pay-kpis.js, 표 줄은 installer-pay-rows.js 가 그린다. 이 파일은 맨 마지막에 싣는다.
  * - 첫 조회는 **탭이 열릴 때**다. 루트 속성 `data-settlement-active-tab` 을 관찰한다(commission.js 와 같은 방식).
- * - 셸의 기간 바는 따르지 않는다 — 시공비는 달 하나 단위라 위 줄의 달 칸이 그 일을 한다(CSS 가 기간 바를 감춘다).
- * - 숫자는 전부 서버가 준 것이다. 묶음 소계 · 전체 합계도 서버 `summary` 를 그대로 쓴다.
- * - 리스너는 이 탭 루트 안 위임이다. 전역 리스너는 스왑 재마운트용 3개를 싱글톤 뒤에서 한 번만 단다.
+ * - 월 · 일 보기는 GET /month, 연 보기는 GET /year(사람별 열두 달 합계만 — 확인 끝 · 마감 · 돈 드림은 숨김, 사장님 답 1).
+ * - 숫자는 전부 서버가 준 것이다. 리스너는 이 탭 루트 안 위임이고, 전역 리스너는 스왑 재마운트용 3개를 싱글톤 뒤에서 한 번만 단다.
  */
 (function () {
   'use strict';
 
   var P = window.FomsSettleInstallerPay = window.FomsSettleInstallerPay || {};
-  var el = P.el, add = P.add, won = P.won;
 
   var ROOT_SELECTOR = '[data-foms-settlement-installer-pay]';
   var TAB_KEY = 'installer-pay';
-  var GROUP_ORDER = ['WITHHOLD_3_3', 'VAT_10', 'NONE', 'UNSET'];
-  var GROUP_NOTES = { WITHHOLD_3_3: '합계에서 3.3%를 떼고 드립니다', VAT_10: '부가세 10%를 더해 세금계산서를 받습니다' };
-  var COLS = 10;
+  var OPTIONAL = ['settingsExtra', 'footbar', 'statementImg'];   // 있으면 기다리고, 늦으면 없이 뜬다
+  var GRACE_MS = 2500;
   var mounts = P.mounts = P.mounts || [];
 
-  function partsReady() { return !!(P.core && P.rules && P.settings && P.extra && P.override && P.issues && P.detail && P.close && P.adjust && P.charts); }
+  function needed() {
+    return !!(P.core && P.rules && P.settings && P.extra && P.override && P.issues && P.detail && P.close && P.adjust &&
+      P.charts && P.detailCells && P.issuesFix && P.filters && P.kpis && P.rows);
+  }
+  function optionalReady() { return OPTIONAL.every(function (k) { return !!P[k]; }); }
 
   function collectEls(root) {
-    var q = function (sel) { return root.querySelector(sel); };
-    return {
-      month: q('[data-settlement-ip-month]'), day: q('[data-settlement-ip-day]'), worker: q('[data-settlement-ip-worker]'),
-      msg: q('[data-settlement-ip-msg]'), loading: q('[data-settlement-ip-loading]'), empty: q('[data-settlement-ip-empty]'),
-      content: q('[data-settlement-ip-content]'), kpis: q('[data-settlement-ip-kpis]'), rows: q('[data-settlement-ip-rows]'),
-      foot: q('[data-settlement-ip-foot]'), panel: q('[data-settlement-ip-panel]'), sbackdrop: q('[data-settlement-ip-sbackdrop]'),
-      sbody: q('[data-settlement-ip-settings-body]'), smsg: q('[data-settlement-ip-settings-msg]'), issues: q('[data-settlement-ip-issues]'),
+    var q = function (name) { return root.querySelector('[data-settlement-ip-' + name + ']'); };
+    var els = {
+      msg: q('msg'), loading: q('loading'), empty: q('empty'), content: q('content'), kpis: q('kpis'),
+      grid: q('grid'), rows: q('rows'), foot: q('foot'), panel: q('panel'), issues: q('issues'),
     };
+    return Object.assign(els, P.ipFilterHooks({ root: root }));
   }
 
   function showState(ctx, kind, text) {
@@ -40,167 +40,117 @@
     if (kind === 'empty') ctx.els.empty.textContent = text || '';
   }
 
-  /* ═══════════════ 위 줄 ═══════════════ */
-
-  function fillDays(ctx) {
-    var sel = ctx.els.day, n = P.daysInMonth(ctx.state.month);
-    sel.textContent = '';
-    var all = el('option', '', '달 전체'); all.value = ''; sel.appendChild(all);
-    for (var d = 1; d <= n; d += 1) {
-      var o = el('option', '', d + '일'); o.value = ctx.state.month + '-' + String(d).padStart(2, '0'); sel.appendChild(o);
-    }
-    sel.value = ctx.state.day;
-  }
-
-  function fillWorkers(ctx) {
-    var sel = ctx.els.worker;
-    sel.textContent = '';
-    var all = el('option', '', '모두'); all.value = ''; sel.appendChild(all);
-    ctx.state.names.forEach(function (name) { var o = el('option', '', name); o.value = name; sel.appendChild(o); });
-    sel.value = ctx.state.worker;
-  }
+  /** 다른 조각이 읽는 거르기 상태(약속 모양). workers 가 빈 배열이면 '모두'. */
+  P.filterState = function (ctx) {
+    var st = ctx.state;
+    return {
+      mode: st.mode, year: String(st.year), month: st.month, day: st.mode === 'day' ? st.day : '',
+      workers: st.picked ? st.picked.slice() : [], status: st.status, query: st.query, view: st.view,
+    };
+  };
 
   /* ═══════════════ 그리기 ═══════════════ */
 
-  function kpi(label, value, sub, cls, tag) {
-    var k = el(tag || 'div', 's-ip-kpi' + (cls ? ' ' + cls : ''));
-    if (tag === 'button') k.type = 'button';
-    add(k, el('div', 's-ip-kpi-k', label), el('div', 's-ip-kpi-v', value), el('div', 's-ip-kpi-s', sub));
-    return k;
-  }
-
-  function renderKpis(ctx) {
-    var s = ctx.state.data.summary || {}, box = ctx.els.kpis;
-    box.textContent = '';
-    var left = Number(s.checks || 0);
-    var alert = kpi('확인 필요', won(left) + '건', left ? (ctx.state.onlyChecks ? '눌러서 전체 보기' : '눌러서 해당 시공자만 보기') : '모두 고쳤습니다', 's-ip-kpi--alert', 'button');
-    alert.setAttribute('data-settlement-ip-checks', '1');
-    alert.setAttribute('aria-pressed', String(ctx.state.onlyChecks));
-    alert.disabled = !left && !ctx.state.onlyChecks;
-    add(box, kpi('지급할 합계', won(s.total) + '원', '시공비 + 5자 채움 + 운임 + 추가 · 달 전체', 's-ip-kpi--main'),
-      kpi('실지급액 합계', won(s.pay) + '원', '세금을 반영한 금액 · 달 전체'),
-      kpi('시공자', won(s.people) + '명', '이 달에 일한 기사님'), alert);
-  }
-
-  function groupKey(p) { return GROUP_ORDER.indexOf(p.tax_type) >= 0 ? p.tax_type : 'UNSET'; }
-
-  function visiblePeople(ctx) {
-    var st = ctx.state;
-    return (st.data.people || []).filter(function (p) {
-      if (st.data.closed) return true;
-      if (st.day && !(p.days || []).length) return false;
-      if (st.onlyChecks && !(p.checks || []).length) return false;
-      return true;
-    });
-  }
-
-  function textCell(cls, text) { return el('td', cls, text); }
-
-  function personRow(p, ctx) {
-    var tr = el('tr', 's-ip-person');
-    tr.setAttribute('data-settlement-ip-row', p.worker_key);
-    var days = p.days || [];
-    var units = days.reduce(function (s, d) { return s + Number(d.units || 0); }, 0);   // 보이는 합(돈 셈 아님)
-    var nameTd = el('td', 's-ip-name');
-    var btn = el('button', 's-ip-namebtn', p.worker);
-    btn.type = 'button'; btn.setAttribute('data-settlement-ip-open', p.worker_key);
-    add(nameTd, btn);
-    if ((p.checks || []).length) add(nameTd, ' ', P.chip('확인 ' + p.checks.length + '건', 'warn', p.checks.join(' · ')));
-    var tax = groupKey(p);
-    var pay = el('td', '');
-    pay.appendChild(P.chip(P.TAX_CHIPS[tax], tax === 'UNSET' ? 'warn' : 'info'));
-    var extra = el('td', 's-ops-num', p.extras == null ? '—' : won(p.extras));
-    if (Number(p.adjustment)) add(extra, el('span', 's-ip-small', '조정 ' + won(p.adjustment)));
-    var total = el('td', 's-ops-num s-ip-total');
-    add(total, el('b', '', won(p.total)));
-    var net = el('td', 's-ops-num');
-    add(net, el('b', '', p.pay == null ? '—' : won(p.pay)));
-    add(tr, nameTd, pay, textCell('s-ops-num', p.days ? days.length + '일' : '—'),
-      textCell('s-ops-num', p.days ? units.toFixed(1) + '자' : '—'),
-      textCell('s-ops-num', won(p.construction)), textCell('s-ops-num', won(p.freight)), extra, total, net);
-    if (P.decoratePerson) P.decoratePerson(ctx, p, tr, nameTd);   // ③ 확인 끝 · 돈 드림 칸(installer-pay-close.js)
-    return tr;
-  }
-
-  function sumRow(label, total, pay, cls) {
-    var tr = el('tr', cls);
-    var first = el('td', '', label); first.colSpan = 8;
-    add(tr, first, el('td', 's-ops-num', won(total)), el('td', 's-ops-num', won(pay)));
-    return tr;
-  }
-
-  function renderRows(ctx) {
-    var st = ctx.state, rows = ctx.els.rows, foot = ctx.els.foot, data = st.data;
-    var filtered = !!(st.day || st.worker || st.onlyChecks);
-    var list = visiblePeople(ctx);
-    rows.textContent = ''; foot.textContent = ''; st.order = [];
-    if (!list.length) {
-      var td = el('td', 's-empty', st.onlyChecks ? '확인이 필요한 시공자가 없습니다.' : '조건에 맞는 시공자가 없습니다.');
-      td.colSpan = COLS; add(rows, add(el('tr'), td));
-      return;
+  function sayMsg(ctx) {
+    var st = ctx.state, d = st.data || {}, parts = [];
+    if (st.mode !== 'year') {
+      if (d.closed) parts.push('마감한 달입니다. 마감 때 굳힌 금액을 보여 드립니다.');
     }
-    GROUP_ORDER.forEach(function (key) {
-      var g = list.filter(function (p) { return groupKey(p) === key; })
-        .sort(function (a, b) { return Number(b.total || 0) - Number(a.total || 0); });
-      if (!g.length) return;
-      var head = el('td', '', P.TAX_LABELS[key] + ' (' + g.length + '명)');
-      head.colSpan = COLS;
-      if (GROUP_NOTES[key]) add(head, el('span', 's-ip-gsub', GROUP_NOTES[key]));
-      add(rows, add(el('tr', 's-ip-ghead'), head));
-      g.forEach(function (p) { st.order.push(p.worker_key); rows.appendChild(personRow(p, ctx)); });
-      var sum = data.summary && data.summary.groups && data.summary.groups[key];
-      if (sum && !filtered) rows.appendChild(sumRow(P.TAX_LABELS[key] + ' 소계 (' + sum.people + '명)', sum.total, sum.pay, 's-ip-subt'));
-    });
-    if (!filtered && data.summary) foot.appendChild(sumRow('전체 (' + data.summary.people + '명)', data.summary.total, data.summary.pay, 's-ip-grand'));
-    P.markOpenRow(ctx);
+    ctx.els.msg.textContent = parts.join(' ');
+    ctx.els.msg.hidden = !parts.length;
   }
 
-  P.markOpenRow = function (ctx) {
-    ctx.els.rows.querySelectorAll('tr[data-settlement-ip-row]').forEach(function (tr) {
-      tr.classList.toggle('is-open', tr.getAttribute('data-settlement-ip-row') === ctx.state.panelKey);
-    });
+  /** 표만 다시(이름 찾기 · 보기). */
+  P.redrawList = function (ctx) {
+    if (!ctx.state.shown) return;
+    if (ctx.state.mode === 'year') P.renderYearRows(ctx); else P.renderRows(ctx);
   };
 
-  function renderAll(ctx) {
-    var st = ctx.state;
-    ctx.els.msg.hidden = !st.data.closed;
-    if (st.data.closed) ctx.els.msg.textContent = '마감한 달입니다. 마감 때 굳힌 금액을 보여 드립니다.';
-    renderKpis(ctx);
-    renderRows(ctx);
-    if (P.renderClose) P.renderClose(ctx);
-    if (st.panelKey) P.renderPanel(ctx);
-  }
+  /** 숫자 칸 · 표 · 마감 띠 · 그래프 · 내역 창까지 다시(시공자 고르기 · 조회 뒤). */
+  P.redraw = function (ctx) {
+    var st = ctx.state, year = st.mode === 'year';
+    if (!st.shown) return;
+    ctx.root.classList.toggle('is-ip-year', year);
+    ctx.root.querySelectorAll('[data-settlement-ip-view], [data-settlement-ip-act="excel"]').forEach(function (b) {
+      var box = b.closest('.s-ip-seg') || b;
+      box.hidden = year;
+    });
+    sayMsg(ctx);
+    P.renderKpis(ctx);
+    P.redrawList(ctx);
+    if (P.renderClose) P.renderClose(ctx);   // 연 보기면 확인 끝 · 마감 띠를 숨기고 그래프를 그린다
+    if (!year && st.panelKey) P.renderPanel(ctx);
+  };
 
   /* ═══════════════ 조회 ═══════════════ */
 
+  function prunePicked(st) {
+    if (!st.picked) return;
+    st.picked = st.picked.filter(function (n) { return st.names.indexOf(n) >= 0; });
+    if (st.picked.length === st.names.length) st.picked = null;
+  }
+
+  function learnMonth(st) {
+    var people = st.data.people || [];
+    if (!(st.mode === 'month' && st.status === 'all') && st.names.length) return;
+    st.names = people.map(function (p) { return p.worker; });
+    var days = {};
+    people.forEach(function (p) { (p.days || []).forEach(function (d) { days[d.day] = true; }); });
+    st.workDays = Object.keys(days).sort();
+  }
+
+  async function loadYear(ctx, seq) {
+    var st = ctx.state, url = ctx.urls.year + '?' + new URLSearchParams({ year: String(st.year) }).toString();
+    var body = await P.request('GET', url);
+    if (seq !== st.seq) return;
+    ctx.year = { year: String(st.year), data: body.data || {} };
+    st.names = (ctx.year.data.people || []).map(function (p) { return p.name; });
+    prunePicked(st);
+    st.shown = true;
+    showState(ctx, 'table');
+    P.syncFilters(ctx);
+    P.redraw(ctx);
+  }
+
+  async function loadMonth(ctx, seq) {
+    var st = ctx.state, q = new URLSearchParams({ month: st.month });
+    if (st.mode === 'day' && st.day) q.set('day', st.day);
+    if (st.status !== 'all') q.set('status', st.status);
+    var body = await P.request('GET', ctx.urls.month + '?' + q.toString());
+    if (seq !== st.seq) return;
+    st.data = body.data || {};
+    learnMonth(st);
+    prunePicked(st);
+    P.syncFilters(ctx);
+    if (!(st.data.people || []).length && st.mode === 'month' && st.status === 'all') {
+      st.shown = false;
+      showState(ctx, 'empty', st.data.settings_version === 0
+        ? '시공비 설정을 아직 저장하지 않았습니다. 오른쪽 위 [설정]에서 단가와 기사님을 먼저 넣어 주세요.'
+        : '이 달에는 시공 내역이 없습니다.');
+      P.closePanel(ctx);
+      return;
+    }
+    st.shown = true;
+    showState(ctx, 'table');
+    P.redraw(ctx);
+    P.loadIssues(ctx);
+  }
+
   /** 늦게 온 옛 응답은 버린다(seq). */
   async function load(ctx) {
-    var st = ctx.state;
-    if (!P.monthOk(st.month)) return;
-    var seq = ++st.seq;
-    if (!st.data) showState(ctx, 'loading');
-    var q = new URLSearchParams({ month: st.month });
-    if (st.day) q.set('day', st.day);
-    if (st.worker) q.set('worker', st.worker);
+    var st = ctx.state, seq = ++st.seq;
+    if (st.mode !== 'year' && !P.monthOk(st.month)) return;
+    if (!st.shown) showState(ctx, 'loading');
     try {
-      var body = await P.request('GET', ctx.urls.month + '?' + q.toString());
-      if (seq !== st.seq) return;
-      st.data = body.data || {};
-      if (!st.day && !st.worker) {
-        st.names = (st.data.people || []).map(function (p) { return p.worker; });
-        fillWorkers(ctx);
-      }
-      if (!(st.data.people || []).length && !st.day && !st.worker) { showState(ctx, 'empty', st.data.settings_version === 0 ? '시공비 설정을 아직 저장하지 않았습니다. 오른쪽 위 [시공비 설정]에서 단가와 기사님을 먼저 넣어 주세요.' : '이 달에는 시공 내역이 없습니다.'); P.closePanel(ctx); return; }
-      showState(ctx, 'table');
-      renderAll(ctx);
-      P.loadIssues(ctx);
+      if (st.mode === 'year') await loadYear(ctx, seq); else await loadMonth(ctx, seq);
     } catch (err) {
       if (seq !== st.seq) return;
-      st.data = null; st.loaded = false;   // 다음에 탭을 열 때 다시 시도한다
+      st.data = null; st.shown = false; st.loaded = false;   // 다음에 탭을 열 때 다시 시도한다
       P.closePanel(ctx);
       showState(ctx, 'empty', err.message);
     }
   }
+  P.reload = function (ctx) { return load(ctx); };
 
   function ensureLoaded(ctx) {
     if (ctx.state.loaded) return;
@@ -208,24 +158,23 @@
     load(ctx);
   }
 
+  /** 표 줄 · 숫자 칸 누르기(시안 1052~1055). 맨 앞 확인 끝 칸 안에서는 내역 창을 열지 않는다. */
   function bind(ctx) {
-    var els = ctx.els;
-    els.month.addEventListener('change', function () {
-      if (!P.monthOk(els.month.value)) return;
-      Object.assign(ctx.state, { month: els.month.value, day: '', worker: '', onlyChecks: false, data: null, names: [] });
-      P.closePanel(ctx); fillDays(ctx); fillWorkers(ctx); load(ctx);
-    });
-    els.day.addEventListener('change', function () { ctx.state.day = els.day.value; load(ctx); });
-    els.worker.addEventListener('change', function () { ctx.state.worker = els.worker.value; load(ctx); });
+    var st = ctx.state;
     ctx.root.addEventListener('click', function (e) {
+      var who = e.target.closest('[data-settlement-ip-issues-for]');
+      if (who) { P.showIssues(ctx, { worker: who.getAttribute('data-settlement-ip-issues-for') }); return; }
+      if (e.target.closest('[data-settlement-ip-checks]')) { if (st.mode !== 'year') P.showIssues(ctx); return; }
+      if (st.mode === 'year' || !ctx.els.rows.contains(e.target)) return;
+      if (e.target.closest('td.s-ip-ckcell')) return;
       var open = e.target.closest('[data-settlement-ip-open]');
       if (open) { P.openPanel(ctx, open.getAttribute('data-settlement-ip-open')); return; }
       var row = e.target.closest('tr[data-settlement-ip-row]');
-      if (row && !e.target.closest('button, a, input, label')) { P.openPanel(ctx, row.getAttribute('data-settlement-ip-row')); return; }
-      if (e.target.closest('[data-settlement-ip-checks]')) { ctx.state.onlyChecks = !ctx.state.onlyChecks; renderAll(ctx); return; }
+      if (row && !e.target.closest('button, a, input, label, select')) P.openPanel(ctx, row.getAttribute('data-settlement-ip-row'));
     });
+    P.bindFilters(ctx);
     P.bindDetail(ctx);
-    P.bindSettings(ctx);
+    if (P.bindSettings) P.bindSettings(ctx);
   }
 
   function watchTabActivation(ctx) {
@@ -241,30 +190,38 @@
 
   function mount(root) {
     if (!root || root.dataset.settlementIpMounted === '1') return;
-    root.dataset.settlementIpMounted = '1';
+    var month = P.defaultMonth();
     var ctx = {
-      root: root, els: collectEls(root), observer: null,
+      root: root, els: collectEls(root), observer: null, year: null,
       urls: {
         month: root.getAttribute('data-settlement-ip-month-api'),
+        year: root.getAttribute('data-settlement-ip-year-api') || '/api/installer-pay/year',
         settings: root.getAttribute('data-settlement-ip-settings-api'),
         freight: root.getAttribute('data-settlement-ip-freight-api'),
         entries: root.getAttribute('data-settlement-ip-entries-api'),
         issues: root.getAttribute('data-settlement-ip-issues-api'),
         distances: root.getAttribute('data-settlement-ip-distances-api'),
       },
-      state: { month: P.defaultMonth(), day: '', worker: '', data: null, names: [], order: [], panelKey: null, onlyChecks: false, seq: 0, loaded: false },
+      state: {
+        mode: 'month', year: month.slice(0, 4), month: month, day: '', picked: null, status: 'all', query: '', view: 'all',
+        data: null, names: [], workDays: [], order: [], panelKey: null, seq: 0, loaded: false, shown: false,
+      },
     };
-    if (!ctx.els.month || !ctx.els.rows || !ctx.els.panel) return;
+    if (!ctx.els.month || !ctx.els.rows || !ctx.els.panel || !ctx.els.kpis) return;
+    root.dataset.settlementIpMounted = '1';
     ctx.reload = function () { return load(ctx); };
     mounts.push(ctx);
-    ctx.els.month.value = ctx.state.month;
-    fillDays(ctx);
     bind(ctx);
     watchTabActivation(ctx);
   }
 
+  var graceTimer = null, graceOver = false;
   function mountAll() {
-    if (!partsReady()) return;
+    if (!needed()) return;
+    if (!optionalReady() && !graceOver) {   // 늦게 실리는 선택 조각은 잠깐 기다린다
+      if (!graceTimer) graceTimer = setTimeout(function () { graceOver = true; mountAll(); }, GRACE_MS);
+      return;
+    }
     for (var i = mounts.length - 1; i >= 0; i -= 1) {   // 스왑으로 사라진 화면의 옵저버를 남기지 않는다
       if (mounts[i].root.isConnected) continue;
       if (mounts[i].observer) mounts[i].observer.disconnect();
