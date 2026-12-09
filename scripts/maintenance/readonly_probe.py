@@ -1,6 +1,9 @@
 """운영 DB 읽기 전용 확인 도구 (설계서 docs/specs/2026-12-09-prod-readonly-probe_SPEC.md).
 
-사용: ``railway ssh -- python scripts/maintenance/readonly_probe.py --sql "SELECT ..."``
+사용(railway ssh 는 따옴표를 한 겹 벗겨 원격 셸에 넘긴다 — 원격용 따옴표를 한 겹 더 싼다):
+    ``railway ssh -- python scripts/maintenance/readonly_probe.py --sql "'SELECT count(*) FROM orders'"``
+글자 값('완료' 같은 홑따옴표)이 든 물음은 base64 로 바꿔 보낸다:
+    ``railway ssh -- python scripts/maintenance/readonly_probe.py --sql-b64 <base64>``
 
 - 받는 물음은 SELECT · WITH · EXPLAIN(ANALYZE 없이) 으로 시작하는 한 문장뿐이다.
 - 물음을 돌리기 전에 글자를 검사하고(``validate_sql``), 돌릴 때는 DB 쪽 안전장치를 겹겹이 건다.
@@ -12,6 +15,8 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import binascii
 import os
 import re
 import sys
@@ -131,12 +136,20 @@ def run_probe(sql: str, url: str) -> int:
 def main(argv: list[str] | None = None) -> int:
     """인자를 읽고 물음을 검사한 뒤 돌린다."""
     parser = argparse.ArgumentParser(description="운영 DB 읽기 전용 확인(SELECT · WITH · EXPLAIN 한 문장)")
-    parser.add_argument("--sql", required=True, help="돌릴 물음 한 문장")
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--sql", help="돌릴 물음 한 문장")
+    source.add_argument("--sql-b64", help="돌릴 물음 한 문장을 UTF-8 base64 로 바꾼 것(글자 값이 든 물음용)")
     args = parser.parse_args(argv)
 
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
 
+    if args.sql_b64 is not None:
+        try:
+            args.sql = base64.b64decode(args.sql_b64, validate=True).decode("utf-8")
+        except (binascii.Error, UnicodeDecodeError):
+            print("거절: --sql-b64 값을 풀 수 없습니다(UTF-8 base64 여야 합니다).")
+            return 2
     reason = validate_sql(args.sql)
     if reason:
         print(f"거절: {reason}")

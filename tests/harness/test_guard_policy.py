@@ -415,6 +415,11 @@ PROBE_CASES: list[tuple[str, str]] = [
     ("allow", f"railway -s web ssh --project FOMS -- python3 scripts/maintenance/readonly_probe.py {_SELECT_1}"),
     ("allow", f"railway ssh -- {_PROBE} --sql 'SELECT id FROM orders WHERE name = \"x\"'"),
     ("allow", f"railway ssh -- {_PROBE} {_SELECT_1} 2>&1"),
+    ("allow", f"railway ssh -p 65ffbdc5-9bdf -e production -s FOMS -- {_PROBE} --sql \"'SELECT count(*) FROM orders'\""),
+    ("allow", f"railway ssh -- {_PROBE} --sql-b64 U0VMRUNUIDEgV0hFUkUgJ2EnPSdhJw=="),
+    ("ask", f"railway ssh -- {_PROBE} --sql-b64 'U0VMRUNU$(id)'"),
+    ("ask", f"railway ssh -- {_PROBE} --sql-b64 U0VM;id"),
+    ("ask", f"railway ssh -- {_PROBE} --sql-b64"),
     # 묻기: 앞뒤에 다른 명령이 붙음
     ("ask", f"railway ssh -- {_PROBE} {_SELECT_1} && echo x"),
     ("ask", f"railway ssh -- {_PROBE} {_SELECT_1} | cat"),

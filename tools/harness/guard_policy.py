@@ -718,6 +718,8 @@ _PROBE_PYTHONS: frozenset[str] = frozenset({"python", "python3"})
 _PROBE_SCRIPT = "scripts/maintenance/readonly_probe.py"
 _PROBE_OPTION_VALUE_RE = re.compile(r"[\w.\-]+")
 _PROBE_BARE_SQL_RE = re.compile(r"[\w.,\-]+")
+#: `--sql-b64` 값 — base64 글자만(원격 셸이 그대로 넘긴다). 글자 값이 든 물음은 이 길로 보낸다.
+_PROBE_B64_RE = re.compile(r"[A-Za-z0-9+/]+={0,2}")
 #: 물음 글자 안에 있으면 원격 셸이 명령으로 읽을 수 있는 것들(줄바꿈 포함).
 _PROBE_SQL_FORBIDDEN = frozenset("$`\\;\r\n|><&")
 
@@ -759,8 +761,10 @@ def _is_readonly_probe(tokens: list[str]) -> bool:
         len(rest) == 4
         and rest[0] in _PROBE_PYTHONS
         and rest[1] == _PROBE_SCRIPT
-        and rest[2] == "--sql"
-        and _probe_sql_token_ok(rest[3])
+        and (
+            (rest[2] == "--sql" and _probe_sql_token_ok(rest[3]))
+            or (rest[2] == "--sql-b64" and bool(_PROBE_B64_RE.fullmatch(rest[3])))
+        )
     )
 
 

@@ -28,7 +28,8 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO foms_ro;
 
 ### 2.2 확인 도구 `scripts/maintenance/readonly_probe.py`
 
-- 받는 것은 `--sql "<물음 한 개>"` 하나뿐이다.
+- 받는 것은 `--sql "<물음 한 개>"` 또는 같은 물음을 UTF-8 base64 로 바꾼 `--sql-b64 <값>` 하나다.
+- 12-09 스테이징에서 해 보니 `railway ssh` 는 따옴표를 한 겹 벗겨 원격 셸에 넘긴다. 그래서 `--sql` 은 원격용 따옴표를 한 겹 더 싸서 `--sql "'SELECT count(*) FROM orders'"` 처럼 쓴다. 이렇게 싸면 물음 안에 홑따옴표(글자 값)를 넣을 수 없으므로, 글자 값이 든 물음은 `--sql-b64` 로 보낸다(사장님 승인, 12-09). 풀어낸 물음도 똑같이 검사한다.
 - 받아 주는 물음은 `SELECT` · `WITH ... SELECT` · `EXPLAIN`(ANALYZE 없이)으로 시작하는 한 문장이다. 그 밖은 실행하지 않고 끝낸다.
 - 돌리는 순서: `BEGIN READ ONLY` → `SET LOCAL ROLE foms_ro` → `SET LOCAL statement_timeout = '15s'` → 물음 → `ROLLBACK`.
   - 읽기 전용 거래라 표에 쓰는 일은 DB 가 거절한다. 거래가 시작된 뒤에는 읽기 · 쓰기 방식을 바꿀 수 없다.
@@ -48,6 +49,7 @@ railway ssh [-s <서비스>] [-e <환경>] [-p <프로젝트>] -- python scripts
 
 - 명령 한 덩어리 전체가 이 모양이어야 한다. 앞뒤에 `&&` · `;` · `|` · 넘겨쓰기(`>`)가 붙으면 지금처럼 묻는다.
 - 물음 글자 안에 `$` · 역따옴표 · 역슬래시 · `;` · 줄바꿈이 있으면 묻는다. 운영 서버 셸이 이 글자를 명령으로 읽을 수 있어서다.
+- `--sql` 대신 `--sql-b64 <값>` 도 같은 모양으로 통과한다. 값은 base64 글자(영문 · 숫자 · `+` · `/` · 끝의 `=`)만 된다.
 - 다른 스크립트, `python -c`, 대화형 `railway ssh` 는 지금처럼 묻는다.
 
 ## 3. 시험

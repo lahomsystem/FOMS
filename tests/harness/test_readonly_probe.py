@@ -145,3 +145,20 @@ def test_script_does_not_import_the_app() -> None:
     for line in source.splitlines():
         stripped = line.strip()
         assert not stripped.startswith(("import app", "from app", "import foms", "from foms")), line
+
+
+def test_sql_b64_is_decoded_and_checked(capsys: pytest.CaptureFixture[str]) -> None:
+    """--sql-b64 는 풀어서 --sql 과 똑같이 검사한다 — 잘못된 값 · 쓰기 물음은 거절."""
+    import base64
+
+    assert PROBE.main(["--sql-b64", "@@@"]) == 2
+    assert "풀 수 없습니다" in capsys.readouterr().out
+    bad = base64.b64encode("DELETE FROM orders".encode()).decode()
+    assert PROBE.main(["--sql-b64", bad]) == 2
+    assert "거절" in capsys.readouterr().out
+
+
+def test_sql_and_sql_b64_are_exclusive() -> None:
+    """--sql 과 --sql-b64 는 함께 쓸 수 없다."""
+    with pytest.raises(SystemExit):
+        PROBE.main(["--sql", "SELECT 1", "--sql-b64", "U0VMRUNUIDE="])
