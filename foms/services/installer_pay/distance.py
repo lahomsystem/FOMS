@@ -328,6 +328,7 @@ def measure_target(
         result = converter.calculate_route(
             origin_lat, origin_lng, target.lat, target.lng, priority=ROUTE_PRIORITY)
     except Exception as exc:  # 변환기는 예외를 결과로 돌려주지만, 대역 · 새 코드가 던져도 밤 전체를 죽이지 않는다
+        logger.warning("[INSTALLER_PAY] 길 찾기 예외 — 다음 밤에 다시 잼", exc_info=True)
         result = {"status": "error", "message": f"길 찾기 예외: {exc}", "failure_kind": "TRANSIENT"}
     result = result if isinstance(result, Mapping) else {"status": "error", "message": "길 찾기 답이 비었습니다"}
 

@@ -149,6 +149,10 @@
     {
       "key": "foms/api/partner_price_list.py::api_import_price_list",
       "reason": "협력사 단가표 HTML 불러오기 — 파일을 읽어 화면에 띄울 판 초안만 돌려주고 아무것도 저장하지 않는다(조회성 POST). 판 저장은 save_price_list 가 PARTNER_PRICE_LIST_SAVED 로 감사 원장에 남긴다."
+    },
+    {
+      "key": "foms/api/installer_pay/settings_api.py::api_freight_preview",
+      "reason": "설정 창 [바로 계산해 보기] — km 와 운임 규칙으로 운임만 셈해 돌려준다. DB 를 바꾸지 않는다(POST 인 이유는 규칙 본문)."
     }
   ]
 }
