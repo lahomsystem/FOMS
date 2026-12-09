@@ -320,7 +320,7 @@ def test_phone_queue_card_says_split_production(client, monkeypatch) -> None:
     _cookies(client, _PHONE)
     split = _order(_split_sd(), "PRODUCTION", [_d(-3), _d(5)])
     plain = _order(_plain_sd(), "PRODUCTION", [_d(1), _d(2)])
-    body = client.get(URL, headers=_PHONE_UA).get_data(as_text=True)
+    body = client.get(URL + "?view=list", headers=_PHONE_UA).get_data(as_text=True)  # 폰 옛 목록
     card = body[body.index(f'data-order-id="{split}" data-workflow-stage'):]
     card = card[:card.index("</article>")]
     assert "생산 · 부분 시공" in card and 'data-action="startConstruction"' in card

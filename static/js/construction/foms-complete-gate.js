@@ -8,6 +8,8 @@
  * - document 위임 + __FOMS_CGATE_BOUND 싱글톤 → 셸 프래그먼트 재실행에도 중복 바인딩 없음(G4).
  * - 나눠 시공(2단계): 서명 칸 아래 "오늘 끝낸 제품" 체크 목록(foms-visit-items.js) · 단추 글 · done_item_uids.
  *   나눠 시공하는 주문이 아니면 목록이 없고 창이 지금과 같다.
+ * - 3칸 진행 줄(사진 · 서명 · 완료)과 단추 위 한 문장(무엇이 남았는지)을 paintGate 가 그린다(2026-12-09).
+ * - 증빙이 바뀌면 document 에 'foms:cgate-evidence' {orderId, afterCount, signed} — 폰 카드가 장수를 고친다.
  */
 (function () {
   'use strict';
@@ -31,6 +33,38 @@
     btn.textContent = api ? api.buttonLabel(sheet, BASE_LABEL) : BASE_LABEL;
     // 보내는 중(data-busy)이면 켜지 않는다 — 늦게 온 목록 · 사진 응답이 단추를 다시 켜 두 번 보내지 않게.
     btn.disabled = btn.hasAttribute('data-busy') || !sheet.__cgateEvidenceOk || !!(api && api.blocked(sheet));
+    paintGate(sheet, !!(api && api.blocked(sheet)));
+  }
+
+  // 무엇이 남았는지 한 문장 + 진행 줄. 서명을 그렸는데 저장 안 했으면(canvas.__cgateDirty) 저장을 먼저 부탁한다.
+  function gateMessage(left, signed, drawn, itemsBlocked) {
+    var photo = '시공 후 사진 ' + left + '장';
+    if (left && !signed) return photo + '을 더 올리고 ' + (drawn ? '서명 저장을 눌러 주세요.' : '고객 서명을 받아 주세요.');
+    if (left) return photo + ' 더 올려 주세요.';
+    if (!signed) return drawn ? '서명 저장을 눌러 주세요.' : '고객 서명을 받아 주세요.';
+    return itemsBlocked ? '오늘 끝낸 제품을 골라 주세요.' : '다 됐습니다. 시공 완료를 눌러 주세요.';
+  }
+
+  function paintGate(sheet, itemsBlocked) {
+    var after = sheet.__cgateAfter || 0;
+    var signed = !!sheet.__cgateSigned;
+    var canvas = sheet.querySelector('[data-foms-cgate-canvas]');
+    var drawn = !!(canvas && canvas.__cgateDirty);
+    var on = { photo: after >= 2, sign: signed, done: after >= 2 && signed && !itemsBlocked };
+    Object.keys(on).forEach(function (k) {
+      var step = sheet.querySelector('[data-foms-cgate-step="' + k + '"]');
+      if (step) step.classList.toggle('is-on', on[k]);
+    });
+    var status = sheet.querySelector('[data-foms-cgate-status]');
+    if (status) {
+      status.textContent = gateMessage(Math.max(0, 2 - after), signed, drawn, itemsBlocked);
+      status.classList.toggle('is-ok', on.done);
+    }
+    var state = sheet.querySelector('[data-foms-cgate-sign-state]');
+    if (state) {
+      state.textContent = signed ? '받음' : (drawn ? '저장 전' : '받기 전');
+      state.classList.toggle('is-signed', signed);
+    }
   }
 
   function mountVisitItems(sheet, orderId) {
@@ -64,23 +98,15 @@
   function setCount(sheet, kind, n) {
     var el = sheet.querySelector('[data-foms-cgate-count="' + kind + '"]');
     if (el) {
-      el.textContent = n + '장';
-    }
-  }
-
-  function setSignState(sheet, signed) {
-    var el = sheet.querySelector('[data-foms-cgate-sign-state]');
-    if (el) {
-      el.textContent = signed ? '서명 완료' : '미서명';
-      el.classList.toggle('is-signed', !!signed);
+      var short = kind === 'after' && n < 2;
+      el.textContent = short ? n + '장 · ' + (2 - n) + '장 더' : n + '장';
+      el.classList.toggle('is-ok', kind === 'after' && !short);
     }
   }
 
   function updateGate(sheet, after, signed) {
-    var status = sheet.querySelector('[data-foms-cgate-status]');
-    if (status) {
-      status.textContent = '완료까지: 시공 후 ' + after + '/2 · 서명 ' + (signed ? 'O' : 'X');
-    }
+    sheet.__cgateAfter = after;
+    sheet.__cgateSigned = !!signed;
     var btn = sheet.querySelector('[data-foms-cgate-complete]');
     sheet.__cgateEvidenceOk = after >= 2 && signed;
     if (btn) {
@@ -95,8 +121,10 @@
     setCount(sheet, 'before', (ev.before || []).length);
     setCount(sheet, 'after', after);
     var signed = !!ev.signature_att_id;
-    setSignState(sheet, signed);
     updateGate(sheet, after, signed);
+    document.dispatchEvent(new CustomEvent('foms:cgate-evidence', {
+      detail: { orderId: sheet.getAttribute('data-order-id'), afterCount: after, signed: signed }
+    }));
   }
 
   function clearCanvas(sheet) {
@@ -105,6 +133,7 @@
       var ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       canvas.__cgateDirty = false;
+      refreshLabel(sheet);
     }
   }
 
@@ -123,10 +152,9 @@
     if (note) {
       note.value = '';
     }
-    setSignState(sheet, false);
-    updateGate(sheet, 0, false);
     setError(sheet, '');
     clearCanvas(sheet);
+    updateGate(sheet, 0, false);
   }
 
   function openSheet(orderId) {
@@ -138,10 +166,10 @@
     resetSheet(sheet);
     var cust = sheet.querySelector('[data-foms-cgate-customer]');
     if (cust) {
-      // 모바일 큐 카드가 없으면(광폭 마우스 PC 는 모바일 표면을 서버가 생략한다 — 2026-09-28)
-      // PC 표의 '고객' 칸에서, 태블릿 가로(모바일 카드 · PC 표 둘 다 생략 — 2026-11-14)는 작업 모드
-      // 타임라인 카드에서 이름을 읽는다. 셋 다 없을 때만 #번호.
-      var titleEl = document.querySelector('.foms-queue-card-v2[data-order-id="' + orderId + '"] .foms-queue-card-v2__title')
+      // 이름은 폰 새 화면(카드 · 현장 상세) → 모바일 큐 카드 → PC 표 '고객' 칸 → 작업 모드 카드(태블릿 가로) 차례로 찾고, 없을 때만 #번호.
+      var titleEl = document.querySelector('.fld-card[data-order-id="' + orderId + '"] .fld-card__name')
+        || document.querySelector('.fld-detail[data-order-id="' + orderId + '"] .fld-card__name')
+        || document.querySelector('.foms-queue-card-v2[data-order-id="' + orderId + '"] .foms-queue-card-v2__title')
         || document.querySelector('tr.erp-main-row[data-order-id="' + orderId + '"] td[data-label="고객"] span')
         || document.querySelector('.foms-cwork-card[data-order-id="' + orderId + '"] .foms-cwork-card__name');
       cust.textContent = (titleEl ? titleEl.textContent.trim() : '') || ('#' + orderId);
@@ -249,7 +277,7 @@
     if (thumbs) {
       img = document.createElement('img');
       img.className = 'foms-cgate-thumb';
-      img.alt = kind + ' 사진';
+      img.alt = (kind === 'after' ? '시공 후' : '시공 전') + ' 사진';
       try {
         img.src = URL.createObjectURL(file);
       } catch (_) { /* preview 실패는 무시 */ }
@@ -367,7 +395,10 @@
     var pt = canvasPoint(canvas, ev);
     activeCtx.beginPath();
     activeCtx.moveTo(pt.x, pt.y);
+    var firstStroke = !canvas.__cgateDirty;
     canvas.__cgateDirty = true;
+    var sheet = canvas.closest(SHEET_SEL);
+    if (firstStroke && sheet) refreshLabel(sheet);  // '받기 전' → '저장 전', 안내 글도 '서명 저장을 눌러 주세요.'
     if (canvas.setPointerCapture) {
       try { canvas.setPointerCapture(ev.pointerId); } catch (_) { /* noop */ }
     }

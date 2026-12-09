@@ -1,0 +1,1058 @@
+/**
+ * 시공팀 폰 화면 새 모양(2026-12-09 사장님이 고른 시안 가 · 다 · 라 · 바 · 사).
+ *
+ * - 색 · 크기 · 간격 값(--fld-*)은 .erp-construction-dashboard 뿌리에 둔다. 완료 창(.foms-cgate-sheet)은
+ *   모바일 구역(.erp-construction-mobile-v2) 밖 형제라서, 뿌리에 두어야 두 곳 모두에 닿는다.
+ * - 모양 규칙은 폰 구간(max-width: 991.98px) 안에서 .erp-construction-mobile-v2 아래로만 건다
+ *   (단추 · 배지는 완료 창 .foms-cgate-sheet 아래도). PC · 태블릿 가로는 그대로다.
+ * - 글자 크기는 calc(Npx * var(--foms-fs, 1)). 외부 글꼴 · 어두운 화면 값은 두지 않는다.
+ * - 완료 창 안 폰 모양 규칙은 foms-complete-gate.css 몫이다. 여기서는 값만 닿게 한다.
+ * - 새 클래스 이름은 fld- 로 시작한다. 끝에 있는 안내(클래스 약속)를 템플릿 쓰는 쪽이 따른다.
+ */
+
+/* ── 값(토큰) ── */
+.erp-construction-dashboard {
+  /* 바탕 · 면 · 선 */
+  --fld-bg: #fbf8f4;
+  --fld-surface: #ffffff;
+  --fld-surface-2: #f5f2fb;
+  --fld-line: #e7e2ee;
+  --fld-line-strong: #8f88ad;
+  /* 글 */
+  --fld-ink: #2e2a44;
+  --fld-ink-2: #565170;
+  --fld-ink-3: #6c6686;
+  /* 주색(페리윙클): 색을 채운 단추와 고른 것 표시에만 쓴다 */
+  --fld-action: #6c5ce7;
+  --fld-on-action: #ffffff;
+  --fld-action-soft: #f1eeff;
+  --fld-action-text: #5443cf;
+  /* 상태: 옅은 면(-soft) + 같은 계열 진한 글자(-text) + 점 · 고리에 쓰는 중간 색 */
+  --fld-wait: #6fa3ee;
+  --fld-wait-soft: #c7d9fb;
+  --fld-wait-text: #1c58ad;
+  --fld-doing: #ffb84d;
+  --fld-doing-soft: #ffe9be;
+  --fld-doing-text: #8a5a00;
+  --fld-done: #3dd3ae;
+  --fld-done-soft: #d2f8ea;
+  --fld-done-text: #027a51;
+  --fld-alert: #ee6a86;
+  --fld-alert-soft: #ffc4ce;
+  --fld-alert-text: #9e1a60;
+  /* 생산중: 연보라(난초색). 위 넷과 정상 · 색약 눈 모두 ΔE2000 10 · 6 이상 떨어지게 잰 값 */
+  --fld-prod: #a24fe0;
+  --fld-prod-soft: #c07aee;
+  --fld-prod-text: #3a0f6b;
+  --fld-on-state: #2e2a44;
+  --fld-scrim: rgba(46, 42, 68, 0.36);
+  --fld-shadow-card: 0 1px 2px rgba(76, 62, 140, 0.06), 0 6px 18px rgba(76, 62, 140, 0.07);
+  --fld-shadow-action: 0 6px 14px rgba(108, 92, 231, 0.26);
+  --fld-shadow-bar: 0 -6px 20px rgba(76, 62, 140, 0.08);
+  --fld-shadow-sheet: 0 -12px 36px rgba(46, 42, 68, 0.16);
+  --fld-focus: #6c5ce7;
+  /* 간격(4 배수) · 모서리 · 누르는 크기 */
+  --fld-s1: 4px;
+  --fld-s2: 8px;
+  --fld-s3: 12px;
+  --fld-s4: 16px;
+  --fld-s5: 20px;
+  --fld-s6: 24px;
+  --fld-r-s: 8px;
+  --fld-r-m: 12px;
+  --fld-r-l: 16px;
+  --fld-r-xl: 24px;
+  --fld-r-pill: 999px;
+  --fld-touch: 44px;
+  --fld-touch-lg: 48px;
+}
+
+@media (max-width: 991.98px) {
+  /* ── 바탕 틀 ── */
+  .erp-construction-mobile-v2 .fld-home,
+  .erp-construction-mobile-v2 .fld-detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--fld-s3);
+    align-content: start;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: var(--fld-s2) var(--fld-s3) var(--fld-s5);
+    background: var(--fld-bg);
+    color: var(--fld-ink);
+    font-size: calc(15px * var(--foms-fs, 1));
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+
+  .erp-construction-mobile-v2 .fld-home *,
+  .erp-construction-mobile-v2 .fld-detail * {
+    box-sizing: border-box;
+  }
+
+  /* ── 주간 띠(라) ── */
+  .erp-construction-mobile-v2 .fld-week__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--fld-s2);
+    padding: 0 2px;
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: var(--fld-ink);
+  }
+
+  .erp-construction-mobile-v2 .fld-week__head small,
+  .erp-construction-mobile-v2 .fld-week__label {
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 500;
+    color: var(--fld-ink-3);
+  }
+
+  .erp-construction-mobile-v2 .fld-week {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(40px, 1fr));
+    gap: 2px;
+    padding: 4px;
+    border-radius: var(--fld-r-xl);
+    background: var(--fld-surface);
+    box-shadow: var(--fld-shadow-card);
+  }
+
+  .erp-construction-mobile-v2 .fld-week__nav {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: var(--fld-touch);
+    height: var(--fld-touch);
+    padding: 0;
+    border: 1px solid var(--fld-line);
+    border-radius: 50%;
+    background: var(--fld-surface);
+    color: var(--fld-ink-2);
+    font-size: calc(15px * var(--foms-fs, 1));
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .erp-construction-mobile-v2 .fld-week__nav[aria-disabled="true"],
+  .erp-construction-mobile-v2 .fld-week__nav:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .erp-construction-mobile-v2 .fld-week__day {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 3px;
+    min-width: 40px;
+    min-height: 68px;
+    padding: 6px 0;
+    border: 0;
+    border-radius: var(--fld-r-l);
+    background: none;
+    color: var(--fld-ink-2);
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .erp-construction-mobile-v2 .fld-week__wd,
+  .erp-construction-mobile-v2 .fld-week__day > span:first-child {
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 500;
+    line-height: 1.25;
+  }
+
+  .erp-construction-mobile-v2 .fld-week__num,
+  .erp-construction-mobile-v2 .fld-week__day > b {
+    font-size: calc(17px * var(--foms-fs, 1));
+    font-weight: 700;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .erp-construction-mobile-v2 .fld-week__dots {
+    display: flex;
+    justify-content: center;
+    gap: 3px;
+    height: 7px;
+  }
+
+  .erp-construction-mobile-v2 .fld-week__dot--done,
+  .erp-construction-mobile-v2 .fld-week__dot--left {
+    display: block;
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+
+  .erp-construction-mobile-v2 .fld-week__dot--done {
+    background: var(--fld-done);
+  }
+
+  .erp-construction-mobile-v2 .fld-week__dot--left {
+    background: var(--fld-wait);
+  }
+
+  .erp-construction-mobile-v2 .fld-week__day--today {
+    background: var(--fld-action-soft);
+    color: var(--fld-action-text);
+  }
+
+  .erp-construction-mobile-v2 .fld-week__day--selected {
+    background: var(--fld-action);
+    color: var(--fld-on-action);
+    box-shadow: var(--fld-shadow-action);
+  }
+
+  .erp-construction-mobile-v2 .fld-week__day--selected .fld-week__dot--done,
+  .erp-construction-mobile-v2 .fld-week__day--selected .fld-week__dot--left {
+    box-shadow: 0 0 0 1.5px var(--fld-on-action);
+  }
+
+  /* ── 오늘 진행 고리(바) ── */
+  .erp-construction-mobile-v2 .fld-ring {
+    display: flex;
+    align-items: center;
+    gap: var(--fld-s4);
+    min-width: 0;
+    padding: var(--fld-s4);
+    border-radius: var(--fld-r-xl);
+    background: var(--fld-action-soft);
+  }
+
+  .erp-construction-mobile-v2 .fld-ring__chart {
+    position: relative;
+    flex: none;
+    width: 92px;
+    height: 92px;
+  }
+
+  .erp-construction-mobile-v2 .fld-ring__svg {
+    display: block;
+    width: 92px;
+    height: 92px;
+    transform: rotate(-90deg);
+  }
+
+  .erp-construction-mobile-v2 .fld-ring__svg circle {
+    fill: none;
+    stroke-width: 9;
+    stroke-linecap: round;
+  }
+
+  .erp-construction-mobile-v2 .fld-ring__arc--done {
+    stroke: var(--fld-done);
+  }
+
+  .erp-construction-mobile-v2 .fld-ring__arc--doing {
+    stroke: var(--fld-doing);
+  }
+
+  .erp-construction-mobile-v2 .fld-ring__arc--wait {
+    stroke: var(--fld-wait);
+  }
+
+  /* 생산중(시공일이 잡힌 생산 단계 집, 사장님 결정 2026-12-09) — 색은 .fld-badge--prod 와 같은 보라 */
+  .erp-construction-mobile-v2 .fld-ring__arc--production {
+    stroke: var(--fld-prod);
+  }
+
+  .erp-construction-mobile-v2 .fld-ring__center {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 2px;
+  }
+
+  .erp-construction-mobile-v2 .fld-ring__num {
+    font-size: calc(20px * var(--foms-fs, 1));
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .erp-construction-mobile-v2 .fld-ring__cap {
+    font-size: calc(13px * var(--foms-fs, 1));
+    line-height: 1;
+    color: var(--fld-ink-2);
+  }
+
+  .erp-construction-mobile-v2 .fld-ring__body {
+    display: grid;
+    flex: 1;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .erp-construction-mobile-v2 .fld-ring__date {
+    font-size: calc(13px * var(--foms-fs, 1));
+    line-height: 1.4;
+    color: var(--fld-ink-2);
+  }
+
+  .erp-construction-mobile-v2 .fld-ring__title {
+    font-size: calc(20px * var(--foms-fs, 1));
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .erp-construction-mobile-v2 .fld-ring__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: calc(13px * var(--foms-fs, 1));
+    line-height: 1.5;
+    color: var(--fld-ink-2);
+  }
+
+  .erp-construction-mobile-v2 .fld-ring__legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .erp-construction-mobile-v2 .fld-ring__legend b {
+    color: var(--fld-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .erp-construction-mobile-v2 .fld-ring__dot--done,
+  .erp-construction-mobile-v2 .fld-ring__dot--doing,
+  .erp-construction-mobile-v2 .fld-ring__dot--wait {
+    display: inline-block;
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+
+  .erp-construction-mobile-v2 .fld-ring__dot--done {
+    background: var(--fld-done);
+  }
+
+  .erp-construction-mobile-v2 .fld-ring__dot--doing {
+    background: var(--fld-doing);
+  }
+
+  .erp-construction-mobile-v2 .fld-ring__dot--wait {
+    background: var(--fld-wait);
+  }
+
+  .erp-construction-mobile-v2 .fld-ring__dot--production {
+    display: inline-block;
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--fld-prod);
+  }
+
+  /* ── 날짜 머리 줄 · 다른 날 한 줄 제목 ── */
+  .erp-construction-mobile-v2 .fld-dayline {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 2px var(--fld-s2);
+    padding: 6px 2px 0;
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--fld-ink);
+  }
+
+  .erp-construction-mobile-v2 .fld-dayline span,
+  .erp-construction-mobile-v2 .fld-dayline small {
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 500;
+    color: var(--fld-ink-3);
+  }
+
+  /* ── 현장 카드(가) ── */
+  .erp-construction-mobile-v2 .fld-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--fld-s3);
+    min-width: 0;
+    padding: 14px;
+    border-radius: var(--fld-r-l);
+    background: var(--fld-surface);
+    box-shadow: var(--fld-shadow-card);
+    color: var(--fld-ink);
+  }
+
+  /* 윗변 색 띠 4px — 단계는 카드 뿌리의 단계 클래스(fld-card--wait · doing · done · production, AS 방문은 alert)를 따라간다 */
+  .erp-construction-mobile-v2 .fld-card {
+    position: relative;
+  }
+
+  .erp-construction-mobile-v2 .fld-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    border-radius: var(--fld-r-l) var(--fld-r-l) 0 0;
+    background: var(--fld-line);
+    pointer-events: none;
+  }
+
+  .erp-construction-mobile-v2 .fld-card--wait::before {
+    background: var(--fld-wait);
+  }
+
+  .erp-construction-mobile-v2 .fld-card--doing::before {
+    background: var(--fld-doing);
+  }
+
+  .erp-construction-mobile-v2 .fld-card--done::before {
+    background: var(--fld-done);
+  }
+
+  .erp-construction-mobile-v2 .fld-card--production::before {
+    background: var(--fld-prod);
+  }
+
+  .erp-construction-mobile-v2 .fld-card--alert::before {
+    background: var(--fld-alert);
+  }
+
+  .erp-construction-mobile-v2 .fld-card--doing {
+    box-shadow: 0 0 0 1.5px var(--fld-action), var(--fld-shadow-card);
+  }
+
+  .erp-construction-mobile-v2 .fld-card--compact {
+    gap: var(--fld-s2);
+    padding: var(--fld-s3) 14px;
+  }
+
+  .erp-construction-mobile-v2 .fld-card--compact .fld-card__name {
+    font-size: calc(17px * var(--foms-fs, 1));
+    line-height: 1.4;
+  }
+
+  .erp-construction-mobile-v2 .fld-card__head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px var(--fld-s2);
+    min-width: 0;
+  }
+
+  .erp-construction-mobile-v2 .fld-card__time {
+    font-size: calc(17px * var(--foms-fs, 1));
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+    color: var(--fld-ink);
+  }
+
+  .erp-construction-mobile-v2 .fld-card__no {
+    margin-left: auto;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 500;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    color: var(--fld-ink-3);
+  }
+
+  .erp-construction-mobile-v2 .fld-card__name {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--fld-touch);
+    margin: 0;
+    text-decoration: none;
+    font-size: calc(20px * var(--foms-fs, 1));
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: -0.02em;
+    color: var(--fld-ink);
+  }
+
+  .erp-construction-mobile-v2 .fld-card__addr {
+    margin: 0;
+    font-size: calc(15px * var(--foms-fs, 1));
+    line-height: 1.45;
+    color: var(--fld-ink-2);
+  }
+
+  .erp-construction-mobile-v2 .fld-card__crew {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: calc(14px * var(--foms-fs, 1));
+    line-height: 1.45;
+    color: var(--fld-ink-2);
+  }
+
+  .erp-construction-mobile-v2 .fld-card__crew > i,
+  .erp-construction-mobile-v2 .fld-card__crew > svg {
+    flex: none;
+    color: var(--fld-ink-3);
+  }
+
+  .erp-construction-mobile-v2 .fld-card__quick {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--fld-s2);
+  }
+
+  .erp-construction-mobile-v2 .fld-card__quick .fld-btn {
+    padding: 0 4px;
+    gap: 5px;
+  }
+
+  .erp-construction-mobile-v2 .fld-card__main {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    min-height: var(--fld-touch-lg);
+    padding: 0 var(--fld-s4);
+    border: 0;
+    border-radius: var(--fld-r-m);
+    background: var(--fld-action);
+    color: var(--fld-on-action);
+    font-family: inherit;
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    box-shadow: var(--fld-shadow-action);
+    cursor: pointer;
+  }
+
+  .erp-construction-mobile-v2 .fld-card__main:disabled,
+  .erp-construction-mobile-v2 .fld-card__main[aria-disabled="true"] {
+    background: var(--fld-surface-2);
+    color: var(--fld-ink-3);
+    box-shadow: none;
+    cursor: default;
+  }
+
+  .erp-construction-mobile-v2 .fld-card__sub {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0 20px;
+    margin: -4px 0 -6px;
+  }
+
+  .erp-construction-mobile-v2 .fld-card__sub a,
+  .erp-construction-mobile-v2 .fld-card__sub button {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--fld-touch);
+    padding: 0 6px;
+    border: 0;
+    background: none;
+    color: var(--fld-ink-3);
+    font-family: inherit;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 500;
+    line-height: 1.2;
+    gap: 6px;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  /* 상세 쪽 단추(아이콘 + 글)와 같은 모양 — 아이콘은 템플릿에 없어 글머리 그림 글자로 붙인다 */
+  .erp-construction-mobile-v2 .fld-card__sub button::before {
+    content: "\f7d9";
+    flex: none;
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+    font-size: calc(13px * var(--foms-fs, 1));
+    color: var(--fld-ink-3);
+  }
+
+  .erp-construction-mobile-v2 .fld-card__sub button[data-foms-packing-open]::before {
+    content: "\f49e";
+  }
+
+  .erp-construction-mobile-v2 .fld-card__sub button[data-action="constructionFail"]::before {
+    content: "\f071";
+  }
+
+  /* ── 배지 ── */
+  .erp-construction-mobile-v2 .fld-badge,
+  .foms-cgate-sheet .fld-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 26px;
+    padding: 0 10px 0 8px;
+    border-radius: var(--fld-r-pill);
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .erp-construction-mobile-v2 .fld-badge > i,
+  .erp-construction-mobile-v2 .fld-badge > svg,
+  .foms-cgate-sheet .fld-badge > i,
+  .foms-cgate-sheet .fld-badge > svg {
+    flex: none;
+    font-size: calc(12px * var(--foms-fs, 1));
+  }
+
+  .erp-construction-mobile-v2 .fld-badge--wait,
+  .foms-cgate-sheet .fld-badge--wait {
+    background: var(--fld-wait-soft);
+    color: var(--fld-wait-text);
+  }
+
+  .erp-construction-mobile-v2 .fld-badge--doing,
+  .foms-cgate-sheet .fld-badge--doing {
+    background: var(--fld-doing-soft);
+    color: var(--fld-doing-text);
+  }
+
+  .erp-construction-mobile-v2 .fld-badge--done,
+  .foms-cgate-sheet .fld-badge--done {
+    background: var(--fld-done-soft);
+    color: var(--fld-done-text);
+  }
+
+  .erp-construction-mobile-v2 .fld-badge--alert,
+  .foms-cgate-sheet .fld-badge--alert {
+    background: var(--fld-alert-soft);
+    color: var(--fld-alert-text);
+  }
+
+  .erp-construction-mobile-v2 .fld-badge--prod,
+  .foms-cgate-sheet .fld-badge--prod {
+    background: var(--fld-prod-soft);
+    color: var(--fld-prod-text);
+  }
+
+  /* ── 단추 ── */
+  .erp-construction-mobile-v2 .fld-btn,
+  .foms-cgate-sheet .fld-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: var(--fld-touch);
+    padding: 0 14px;
+    border: 1px solid var(--fld-line);
+    border-radius: var(--fld-r-m);
+    background: var(--fld-surface);
+    color: var(--fld-ink);
+    font-family: inherit;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .erp-construction-mobile-v2 .fld-btn > i,
+  .erp-construction-mobile-v2 .fld-btn > svg,
+  .foms-cgate-sheet .fld-btn > i,
+  .foms-cgate-sheet .fld-btn > svg {
+    flex: none;
+    color: var(--fld-action);
+  }
+
+  .erp-construction-mobile-v2 .fld-btn--primary,
+  .foms-cgate-sheet .fld-btn--primary {
+    min-height: var(--fld-touch-lg);
+    border-color: transparent;
+    background: var(--fld-action);
+    color: var(--fld-on-action);
+    font-size: calc(15px * var(--foms-fs, 1));
+    box-shadow: var(--fld-shadow-action);
+  }
+
+  .erp-construction-mobile-v2 .fld-btn--soft,
+  .foms-cgate-sheet .fld-btn--soft {
+    border-color: transparent;
+    background: var(--fld-action-soft);
+    color: var(--fld-action-text);
+  }
+
+  .erp-construction-mobile-v2 .fld-btn--ghost,
+  .foms-cgate-sheet .fld-btn--ghost {
+    border-color: transparent;
+    background: none;
+    color: var(--fld-ink-2);
+  }
+
+  .erp-construction-mobile-v2 .fld-btn--primary > i,
+  .erp-construction-mobile-v2 .fld-btn--primary > svg,
+  .erp-construction-mobile-v2 .fld-btn--soft > i,
+  .erp-construction-mobile-v2 .fld-btn--soft > svg,
+  .foms-cgate-sheet .fld-btn--primary > i,
+  .foms-cgate-sheet .fld-btn--primary > svg,
+  .foms-cgate-sheet .fld-btn--soft > i,
+  .foms-cgate-sheet .fld-btn--soft > svg {
+    color: inherit;
+  }
+
+  .erp-construction-mobile-v2 .fld-btn:disabled,
+  .erp-construction-mobile-v2 .fld-btn[aria-disabled="true"],
+  .foms-cgate-sheet .fld-btn:disabled,
+  .foms-cgate-sheet .fld-btn[aria-disabled="true"] {
+    border-color: transparent;
+    background: var(--fld-surface-2);
+    color: var(--fld-ink-3);
+    box-shadow: none;
+    cursor: default;
+  }
+
+  /* ── 다음 일정 · 더 있음 · 전체 목록 ── */
+  .erp-construction-mobile-v2 .fld-next {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 56px;
+    padding: var(--fld-s2) var(--fld-s3) var(--fld-s2) 14px;
+    border-radius: var(--fld-r-l);
+    background: var(--fld-action-soft);
+    color: var(--fld-ink);
+    text-align: left;
+    text-decoration: none;
+  }
+
+  .erp-construction-mobile-v2 .fld-next__k {
+    flex: none;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--fld-action-text);
+  }
+
+  .erp-construction-mobile-v2 .fld-next__v {
+    flex: 1;
+    min-width: 0;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 500;
+    line-height: 1.45;
+  }
+
+  .erp-construction-mobile-v2 .fld-next > i,
+  .erp-construction-mobile-v2 .fld-next > svg {
+    flex: none;
+    color: var(--fld-action-text);
+  }
+
+  .erp-construction-mobile-v2 .fld-more {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: var(--fld-touch);
+    padding: 0 var(--fld-s3);
+    border: 1px dashed var(--fld-line-strong);
+    border-radius: var(--fld-r-m);
+    background: none;
+    color: var(--fld-ink-2);
+    font-family: inherit;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 500;
+    line-height: 1.3;
+    text-align: center;
+    text-decoration: none;
+  }
+
+  .erp-construction-mobile-v2 .fld-listlink {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: var(--fld-touch-lg);
+    padding: 0 var(--fld-s4);
+    border: 1px solid var(--fld-line);
+    border-radius: var(--fld-r-m);
+    background: var(--fld-surface);
+    color: var(--fld-ink-2);
+    font-family: inherit;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+  }
+
+  /* ── 현장 상세(사) ── */
+  .erp-construction-mobile-v2 .fld-detail {
+    padding-bottom: calc(var(--fld-touch-lg) + 40px + var(--foms-shell-bottom-nav-h, 60px) + var(--foms-safe-area-bottom, 0px));
+  }
+
+  /* 상세 머리: 이름은 줄바꿈, #번호는 오른쪽 위에 고정 */
+  .erp-construction-mobile-v2 .fld-detail > .fld-card__head {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail > .fld-card__head .fld-week__nav {
+    flex: none;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail > .fld-card__head .fld-card__name {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: var(--fld-touch);
+    overflow-wrap: anywhere;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail > .fld-card__head .fld-card__no {
+    flex: none;
+    flex-shrink: 0;
+    margin-left: auto;
+    padding-top: 6px;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__state {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--fld-s2) 10px;
+    font-size: calc(14px * var(--foms-fs, 1));
+    line-height: 1.4;
+    color: var(--fld-ink-2);
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--fld-s1);
+    padding: var(--fld-s1);
+    border-radius: 14px;
+    background: var(--fld-surface-2);
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__tab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--fld-touch);
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--fld-ink-2);
+    font-family: inherit;
+    font-size: calc(14px * var(--foms-fs, 1));
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__tab--active {
+    background: var(--fld-surface);
+    color: var(--fld-action-text);
+    box-shadow: var(--fld-shadow-card);
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--fld-s3);
+    min-width: 0;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__drawing {
+    position: relative;
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 20px 14px;
+    border: 0;
+    border-radius: var(--fld-r-l);
+    background: var(--fld-surface);
+    box-shadow: var(--fld-shadow-card);
+    color: var(--fld-ink-2);
+    text-align: center;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__drawing img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__count {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 4px 10px;
+    border-radius: var(--fld-r-pill);
+    background: var(--fld-surface-2);
+    color: var(--fld-ink-2);
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 600;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__thumbs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--fld-s2);
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__thumb {
+    min-width: 0;
+    padding: var(--fld-s2);
+    border: 1.5px solid transparent;
+    border-radius: var(--fld-r-m);
+    background: var(--fld-surface);
+    box-shadow: var(--fld-shadow-card);
+    cursor: pointer;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__thumb img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__thumb--selected,
+  .erp-construction-mobile-v2 .fld-detail__thumb[aria-pressed="true"] {
+    border-color: var(--fld-action);
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__info {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-radius: var(--fld-r-l);
+    background: var(--fld-surface);
+    box-shadow: var(--fld-shadow-card);
+    overflow: hidden;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__row {
+    display: flex;
+    align-items: center;
+    gap: var(--fld-s3);
+    min-height: 56px;
+    padding: var(--fld-s2) var(--fld-s3) var(--fld-s2) 14px;
+    border-top: 1px solid var(--fld-line);
+    color: var(--fld-ink);
+    text-decoration: none;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__row:first-child {
+    border-top: 0;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__row > div,
+  .erp-construction-mobile-v2 .fld-detail__row > span {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__row small,
+  .erp-construction-mobile-v2 .fld-detail__label {
+    display: block;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--fld-ink-3);
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__row b,
+  .erp-construction-mobile-v2 .fld-detail__value {
+    display: block;
+    font-size: calc(15px * var(--foms-fs, 1));
+    font-weight: 500;
+    line-height: 1.45;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__row > i,
+  .erp-construction-mobile-v2 .fld-detail__row > svg {
+    flex: none;
+    color: var(--fld-ink-3);
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__done-summary {
+    display: grid;
+    gap: var(--fld-s2);
+    padding: var(--fld-s4) 14px;
+    border-radius: var(--fld-r-l);
+    background: var(--fld-surface);
+    box-shadow: var(--fld-shadow-card);
+    font-size: calc(15px * var(--foms-fs, 1));
+    line-height: 1.5;
+    color: var(--fld-ink);
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__done-summary small,
+  .erp-construction-mobile-v2 .fld-detail__done-summary .fld-detail__label {
+    font-size: calc(13px * var(--foms-fs, 1));
+    color: var(--fld-ink-3);
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--foms-shell-bottom-nav-h, 60px) + var(--foms-safe-area-bottom, 0px));
+    z-index: var(--foms-z-action-bar, 20);
+    display: flex;
+    align-items: center;
+    gap: var(--fld-s2);
+    padding: 10px var(--fld-s4);
+    background: #ffffff;
+    border-top: 1px solid var(--fld-line);
+    box-shadow: none;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__bar .fld-btn {
+    flex: none;
+  }
+
+  .erp-construction-mobile-v2 .fld-detail__bar .fld-btn--primary,
+  .erp-construction-mobile-v2 .fld-detail__bar .fld-card__main {
+    flex: 1;
+    width: auto;
+  }
+
+  /* ── 보이기 · 누름 · 눈 맞춤 ── */
+  .erp-construction-mobile-v2 .fld-btn:focus-visible,
+  .erp-construction-mobile-v2 .fld-card__main:focus-visible,
+  .erp-construction-mobile-v2 .fld-card__sub a:focus-visible,
+  .erp-construction-mobile-v2 .fld-card__sub button:focus-visible,
+  .erp-construction-mobile-v2 .fld-week__day:focus-visible,
+  .erp-construction-mobile-v2 .fld-week__nav:focus-visible,
+  .erp-construction-mobile-v2 .fld-detail__tab:focus-visible,
+  .erp-construction-mobile-v2 .fld-detail__thumb:focus-visible,
+  .erp-construction-mobile-v2 .fld-next:focus-visible,
+  .erp-construction-mobile-v2 .fld-more:focus-visible,
+  .erp-construction-mobile-v2 .fld-listlink:focus-visible,
+  .foms-cgate-sheet .fld-btn:focus-visible {
+    outline: 3px solid var(--fld-focus);
+    outline-offset: 2px;
+  }
+
+  .erp-construction-mobile-v2 .fld-home [hidden],
+  .erp-construction-mobile-v2 .fld-detail [hidden],
+  .foms-cgate-sheet .fld-btn[hidden],
+  .foms-cgate-sheet .fld-badge[hidden] {
+    display: none;
+  }
+}

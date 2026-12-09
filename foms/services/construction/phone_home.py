@@ -1,0 +1,287 @@
+"""폰 시공 탭 첫 화면 읽기 모델 — 주간 띠 · 오늘 진행 고리 · 고른 날 시간순 카드 · 다음 일정.
+
+설계서: 2026-12-09 시공팀 모바일 "시공" 화면 새 디자인 §1 · §3 S1 · S4 · §6. 읽기만 한다(쓰기 없음).
+
+태블릿 첫 화면(``tablet_first``)과 같은 범위 · 같은 줄을 쓴다 — 주문 조건 ``scope_conditions``, 그날 줄
+``fetch_day_orders``, 시간 글 ``_time_fields``, 줄 칸 ``build_row_view``. 시공일이 잡힌 생산 단계 집도 들고
+단계 ``production``(생산중)으로 보인다(시공 시작을 못 누르게 하는 표시용).
+
+쿼리는 많아야 셋이다.
+
+* **주간 수(늘 1번)**: 고른 날이 든 주(월 ~ 일) 7일의 날짜마다 집 수와 그 가운데 끝난 집 수. 구조 자료(JSONB)를
+  읽지 않는다. 끝남 = 시공 줄이고 주문 단계가 완료 쪽(``CONSTRUCTION_DONE_STAGE_CODES``).
+* **고른 날 줄(그날 집이 있을 때만 1번)**: ``fetch_day_orders`` 로 ``DAY_ROWS_LIMIT`` 까지.
+* **다음 일정(고른 날 뒤 그 주 안에 집이 없을 때만 1번)**: 그 주 일요일 뒤 가장 가까운 날과 그날 집 수.
+
+끝남을 세는 법이 둘이다. 주간 띠는 주문 단계만 본다(SQL). 고른 날은 줄을 읽었으니 나눠 시공 집의
+"그날 몫 끝남"(그날 제품이 모두 '시공 끝')까지 끝남으로 센다 — 고른 날 띠 칸도 이 값으로 맞춘다.
+"""
+from __future__ import annotations
+
+import datetime
+from typing import Any
+
+from sqlalchemy import and_, case, distinct, func, select
+
+from foms.services.common.business_calendar import get_holidays_kr
+from foms.services.construction.tablet_first import (
+    _KINDS,
+    _day_pairs,
+    _time_fields,
+    build_row_view,
+    fetch_day_orders,
+    parse_day,
+    scope_conditions,
+)
+from foms.services.construction_read_model import CONSTRUCTION_DONE_STAGE_CODES
+from foms.services.datetime_kst import get_today_kst
+from foms.services.orders.construction_dates import attach_remaining_construction_notes
+from foms.services.orders.item_construction_view import annotate_split_rows, done_item_uids
+from foms.services.orders.schedule_row_kind import kind_pair_case
+from foms.services.orders.structured_item_uid import item_uid_of
+from foms.services.shipment.packing_factory import packing_glance
+from foms.services.shipment.tablet_day_sheet import _row_workers
+from models import Order, OrderScheduleDate
+
+__all__ = [
+    "AFTER_PHOTOS_REQUIRED",
+    "COMPACT_OVER",
+    "DAY_ROWS_LIMIT",
+    "PHASE_LABELS",
+    "build_day_cards",
+    "build_phone_home",
+    "count_week",
+    "date_label",
+    "find_next_day",
+    "week_dates",
+]
+
+#: 하루 집이 이보다 많으면 작은 줄로 그린다(관리자 · 영업이 폰으로 열 때).
+COMPACT_OVER = 7
+#: 고른 날 카드 상한 — 넘으면 ``more`` 를 켜고 남은 수를 ``hidden`` 에 싣는다.
+DAY_ROWS_LIMIT = 60
+#: 완료 창 문지기와 같은 조건(시공 후 사진 2장 + 서명 — ``api/construction/orders.py`` ``_evidence_gate_missing``).
+AFTER_PHOTOS_REQUIRED = 2
+#: 카드 단계 열쇠 → 배지 글. 열쇠는 CSS 배지(.fld-badge--wait/--doing/--done)와 고리 조각 이름에 그대로 쓴다.
+PHASE_LABELS: dict[str, str] = {"wait": "시공대기", "doing": "시공중", "done": "시공완료", "production": "생산중"}
+_STAGE_TO_PHASE = {"시공중": "doing", "시공완료": "done", "생산중": "production"}
+_WEEKDAYS = ("월", "화", "수", "목", "금", "토", "일")
+#: 고리 조각 사이 틈(pathLength 100 기준).
+_RING_GAP = 4
+
+
+def date_label(day: str) -> str:
+    """``2026-12-09`` → ``12월 9일(수)``."""
+    d = datetime.date.fromisoformat(day)
+    return f"{d.month}월 {d.day}일({_WEEKDAYS[d.weekday()]})"
+
+
+def week_dates(day: datetime.date) -> list[str]:
+    """그 날이 든 주의 월요일부터 일요일까지 7일."""
+    monday = day - datetime.timedelta(days=day.weekday())
+    return [(monday + datetime.timedelta(days=i)).isoformat() for i in range(7)]
+
+
+def count_week(db: Any, conds: list[Any], days: list[str]) -> dict[str, dict[str, int]]:
+    """날짜마다 ``{'total', 'done'}`` — 쿼리 1번(구조 자료를 읽지 않는다).
+
+    집 세기는 ``count_houses_by_date`` 와 같은 (주문, 날짜) 묶음이다. 끝남은 시공 줄(AS 방문 줄만인 집은 늘 남음)이고
+    주문 단계가 완료 쪽일 때.
+    """
+    if not days:
+        return {}
+    pairs = _day_pairs(sorted(set(days)), with_kinds=True)
+    done_id = case((and_(Order.erp_stage_code.in_(CONSTRUCTION_DONE_STAGE_CODES), pairs.c.has_cons == 1), Order.id))
+    stmt = (
+        select(pairs.c.day, func.count(distinct(Order.id)), func.count(distinct(done_id)))
+        .select_from(pairs)
+        .join(Order, Order.id == pairs.c.oid)
+        .where(*conds)
+        .group_by(pairs.c.day)
+    )
+    return {str(d): {"total": int(n), "done": int(k)} for d, n, k in db.execute(stmt).all()}
+
+
+def find_next_day(db: Any, conds: list[Any], after: str) -> tuple[str | None, int]:
+    """``after`` 뒤 집이 있는 가장 가까운 날과 그날 집 수 — 쿼리 1번. 없으면 ``(None, 0)``."""
+    stmt = (
+        select(OrderScheduleDate.date, func.count(distinct(Order.id)))
+        .join(Order, Order.id == OrderScheduleDate.order_id)
+        .where(OrderScheduleDate.kind.in_(_KINDS), OrderScheduleDate.date > after,
+               kind_pair_case(OrderScheduleDate.kind, Order), *conds)
+        .group_by(OrderScheduleDate.date)
+        .order_by(OrderScheduleDate.date.asc())
+        .limit(1)
+    )
+    row = db.execute(stmt).first()
+    return (str(row[0]), int(row[1])) if row else (None, 0)
+
+
+def _evidence(sd: dict) -> dict:
+    cons = sd.get("construction") if isinstance(sd.get("construction"), dict) else {}
+    ev = cons.get("evidence")
+    return ev if isinstance(ev, dict) else {}
+
+
+def _day_items_done(row: Any, sd: dict) -> bool:
+    """나눠 시공 집의 그날 몫이 끝났나 — 그날 제품이 하나 이상이고 모두 '시공 끝' 기록이 있다."""
+    done = done_item_uids(sd)
+    if not done:
+        return False
+    items = [it for it in (getattr(row, "shipment_visible_items", None) or []) if isinstance(it, dict)]
+    return bool(items) and all(item_uid_of(it) in done for it in items)
+
+
+def _raw_card(row: Any) -> dict:
+    """카드 하나의 값 — ``build_row_view`` 칸 전부 + 폰 카드 칸. 단계는 ``build_day_cards`` 가 마저 정한다.
+
+    AS 접수 여부는 그날 줄을 읽을 때 함께 온 주문 칸(``as_received_date``)에서 꺼낸다(쿼리를 더 내지 않는다).
+    ``packing_split`` = 공장 꼴 주문(2공장 장이 섞임 — ``packing_glance``)이라 포장 단추가 공장마다 시트를 연다.
+    """
+    sd = row.structured_data if isinstance(getattr(row, "structured_data", None), dict) else {}
+    view = build_row_view(row)
+    ev = _evidence(sd)
+    after = len(ev.get("after") or [])
+    signed = bool(ev.get("signature_att_id"))
+    missing = (["after"] if after < AFTER_PHOTOS_REQUIRED else []) + ([] if signed else ["signature"])
+    workers = _row_workers(row)
+    customer = (sd.get("parties") or {}).get("customer") or {}
+    phone = str(customer.get("phone") or getattr(row, "phone", "") or "").strip()
+    return {
+        **view,
+        "phone": phone if phone and phone != "-" else "",
+        "workers": workers,
+        "worker_count": len(workers),
+        "photos_after": after,
+        "photos_before": len(ev.get("before") or []),
+        "photos_after_left": max(0, AFTER_PHOTOS_REQUIRED - after),
+        "signed": signed,
+        "evidence_missing": missing,
+        "evidence_ready": not missing,
+        "map_query": view["address"].strip(),
+        "day_label": date_label(row.day) if getattr(row, "day", "") else "",
+        "as_received_done": bool(str(getattr(row, "as_received_date", None) or "").strip()),
+        "packing_split": bool(packing_glance(sd)),
+        "day_done": False,
+        "structured_data": sd,
+        "_day_items_done": _day_items_done(row, sd),
+    }
+
+
+def _settle_phase(card: dict) -> None:
+    """``annotate_split_rows`` 뒤 표시 단계를 단계 열쇠로 — 그날 몫이 끝난 나눠 시공 집은 완료로 센다."""
+    stage = card.get("stage") or ""
+    if stage == "AS 방문":
+        phase = "wait"
+    else:
+        phase = _STAGE_TO_PHASE.get(stage, "wait")
+    day_done = card.pop("_day_items_done", False) and phase != "done" and stage != "AS 방문"
+    if day_done:
+        phase = "done"
+    card["day_done"] = bool(day_done)
+    card["phase"] = phase
+    card["phase_label"] = "AS 방문" if stage == "AS 방문" else PHASE_LABELS[phase]
+    card["start_blocked"] = phase == "production"
+    card["is_now"] = phase == "doing"
+    card.pop("structured_data", None)
+
+
+def build_day_cards(rows: list[Any], *, day: str, today: datetime.date | None = None) -> list[dict]:
+    """그날 줄(``fetch_day_orders`` 결과) → 시간순 카드 목록. 쿼리 없음.
+
+    시간순 = 시각 글 → 오전 → 오후 → 종일 → 미정, 같으면 주문 번호. 나눠 시공 표시(``annotate_split_rows`` —
+    생산 단계 집의 표시 단계 · ``stage_text`` · 완료 창이 고를 날 ``item_done_visit_date``)와 [시공 완료] 확인 창의
+    "남은 시공" 한 줄(``remaining_construction_note``)을 단 뒤 단계 열쇠를 정한다. 두 값은 옛 목록 카드와 같은 이름이다
+    (완료 준비 시트가 카드 뿌리의 ``data-visit-date`` · ``data-remaining-construction`` 으로 읽는다). 단계를 정하면서
+    구조 자료를 지우므로 그 앞에서 단다. ``today`` 는 시험용(기본 ``get_today_kst()``).
+    """
+    ordered = sorted(rows, key=lambda r: (_time_fields(r.structured_data if isinstance(r.structured_data, dict) else {})[2], r.id))
+    cards = [_raw_card(r) for r in ordered]
+    annotate_split_rows(cards, visit_date=day)
+    attach_remaining_construction_notes(cards, today=today)
+    for card in cards:
+        _settle_phase(card)
+    return cards
+
+
+def _ring(counts: dict[str, int], total: int) -> dict:
+    """고리 숫자와 SVG 조각(pathLength 100) — 조각은 끝남 · 시공중 · 대기 · 생산중 순, 수가 0 인 조각은 뺀다."""
+    order = ("done", "doing", "wait", "production")
+    live = [(k, counts.get(k, 0)) for k in order if counts.get(k, 0) > 0]
+    gap = _RING_GAP if len(live) > 1 else 0
+    segments, start = [], 0.0
+    for key, n in live:
+        share = 100.0 * n / total if total else 0.0
+        length = max(share - gap, 0.5)
+        segments.append({"phase": key, "dash": f"{length:g} {100 - length:g}", "offset": f"{-(start + gap / 2):g}"})
+        start += share
+    return {"total": total, "done": counts.get("done", 0), "doing": counts.get("doing", 0),
+            "wait": counts.get("wait", 0), "production": counts.get("production", 0),
+            "split_done": counts.get("split_done", 0),
+            "percent": round(100 * counts.get("done", 0) / total) if total else 0, "segments": segments}
+
+
+def build_phone_home(db: Any, *, user: Any, mine_only: bool, partner_org: str = "", worker: str = "",
+                     selected: str | None = None, today: datetime.date | None = None) -> dict:
+    """폰 첫 화면 자료 한 묶음(쿼리 1 ~ 3번).
+
+    Args:
+        db: 세션. user: 로그인 사용자. mine_only: 라우트 판정(시공팀은 늘 True).
+        partner_org: 협력사 칸('' = 전부). worker: 시공자 이름('' = 전체).
+        selected: ``?date=``(틀리면 오늘). today: 시험용(기본 ``get_today_kst()``).
+    """
+    base = today or get_today_kst()
+    today_iso = base.isoformat()
+    sel = parse_day(selected) or today_iso
+    sel_date = datetime.date.fromisoformat(sel)
+    days = week_dates(sel_date)
+    conds = scope_conditions(user=user, mine_only=mine_only, partner_org=partner_org, worker=worker)
+    week = count_week(db, conds, days)
+    total = week.get(sel, {}).get("total", 0)
+
+    cards: list[dict] = []
+    if total:
+        cards = build_day_cards(fetch_day_orders(db, conds, [sel], cap=DAY_ROWS_LIMIT), day=sel, today=base)
+    more = total > len(cards)
+
+    counts = {k: sum(1 for c in cards if c["phase"] == k) for k in PHASE_LABELS}
+    counts["split_done"] = sum(1 for c in cards if c["day_done"])
+    if more:  # 줄을 다 읽지 않았으면 고리는 SQL 수로(나눠 시공 몫은 셀 수 없다)
+        done = week.get(sel, {}).get("done", 0)
+        counts = {"done": done, "wait": total - done}
+    elif total:
+        week[sel] = {"total": total, "done": counts["done"]}  # 고른 날 띠 칸을 카드와 같은 수로
+
+    holidays: set[str] = set()
+    for year in {int(days[0][:4]), int(days[-1][:4])}:
+        holidays |= get_holidays_kr(year)
+    strip = []
+    for d in days:
+        c = week.get(d, {"total": 0, "done": 0})
+        dd = datetime.date.fromisoformat(d)
+        strip.append({"date": d, "day_num": dd.day, "weekday_label": _WEEKDAYS[dd.weekday()],
+                      "total": c["total"], "done": c["done"], "remaining": c["total"] - c["done"],
+                      "is_today": d == today_iso, "is_selected": d == sel,
+                      "is_weekend": dd.weekday() >= 5, "is_holiday": d in holidays})
+
+    next_date = next((d for d in days if d > sel and week.get(d, {}).get("total", 0) > 0), None)
+    next_count = week.get(next_date, {}).get("total", 0) if next_date else 0
+    if next_date is None:
+        next_date, next_count = find_next_day(db, conds, days[-1])
+
+    monday, sunday = datetime.date.fromisoformat(days[0]), datetime.date.fromisoformat(days[-1])
+    this_monday = base - datetime.timedelta(days=base.weekday())
+    week_label = {0: "이번 주", -7: "지난 주", 7: "다음 주"}.get((monday - this_monday).days, "")
+    range_text = (f"{monday.month}월 {monday.day}일 ~ {sunday.day}일" if monday.month == sunday.month
+                  else f"{monday.month}월 {monday.day}일 ~ {sunday.month}월 {sunday.day}일")
+    return {
+        "today": today_iso, "selected": sel, "selected_label": date_label(sel), "is_today": sel == today_iso,
+        "week": {"days": strip, "range_text": range_text, "label": week_label,
+                 "prev": (monday - datetime.timedelta(days=7)).isoformat(),
+                 "next": (monday + datetime.timedelta(days=7)).isoformat()},
+        "count": total, "cards": cards, "compact": total > COMPACT_OVER,
+        "has_packing_split": any(c["packing_split"] for c in cards),  # 포장 공장 시트 자산을 실을지
+        "more": more, "hidden": max(0, total - len(cards)), "limit": DAY_ROWS_LIMIT,
+        "ring": _ring(counts, total) if sel == today_iso and total else None,
+        "next": {"date": next_date, "label": date_label(next_date), "count": next_count} if next_date else None,
+    }

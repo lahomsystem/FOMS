@@ -133,11 +133,22 @@
      Alpine 토스트 호스트(#foms-alpine-toast-root)가 있어 뿌리에 걸면 토스트가 죽는다(AS 2026-11-18 사고). #}
   {% if erp_mobile_v2_enabled and mobile_width_surfaces %}
     <section class="foms-shell-body foms-mobile-v2-dashboard erp-construction-mobile-v2"{% if not wide_viewport_surfaces %} x-ignore{% endif %} aria-label="시공 모바일 대시보드">
-      {% include 'construction/partials/mobile_filters.html' %}
-      {% include 'construction/partials/mobile_queue.html' %}
+      {# 폰 시공 탭(설계서 2026-12-09 §1): 라우트가 폰(터치 + 좁은 창)으로 확인했을 때만 cons_phone.mode 가 선다 —
+         'home' 첫 화면(주간 띠 · 오늘 고리 · 시간순 카드) · 'site' 현장 상세. 그 밖(PC · 쿠키 없음 · ?view=list · 찾기 · 단계 칩)은 옛 목록 그대로. #}
+      {% if cons_phone and cons_phone.mode == 'site' and site %}
+        {% include 'construction/partials/mobile_site_detail.html' %}
+      {% elif cons_phone and cons_phone.mode == 'home' and cons_phone.home %}
+        {% include 'construction/partials/mobile_home.html' %}
+      {% else %}
+        {% include 'construction/partials/mobile_filters.html' %}
+        {% include 'construction/partials/mobile_queue.html' %}
+      {% endif %}
+      {# 떠 있는 주문 만들기(+)는 시공팀에게 숨긴다 — 시공팀은 주문을 만들지 않고, 카드 아래 단추를 가렸다(사장님 결정 2026-12-09). #}
+      {% if not (cons_phone and cons_phone.hide_fab) %}
       <a class="foms-shell-fab" href="{{ url_for('order_pages.add_order', open='erp-order', wizard=1) }}" aria-label="주문 생성">
         <i class="fas fa-plus" aria-hidden="true"></i>
       </a>
+      {% endif %}
     </section>
   {% elif erp_mobile_v2_enabled %}
     {% include 'partials/shared/mobile_surface_omitted_marker.html' %}
@@ -198,7 +209,9 @@
   {# 나눠 시공(2단계) "오늘 끝낸 제품" 체크 목록 — 태블릿 · 폰 완료 준비 창(foms-complete-gate.js)과 PC 완료 창(dashboard.js)이 함께 쓴다.
      나눠 시공하는 주문이 아니면 아무것도 그리지 않는다. #}
   <script data-foms-run-once src="{{ url_for('static', filename='js/construction/foms-visit-items.js') }}?v=20261121p" defer></script>
-  <script data-foms-run-once src="{{ url_for('static', filename='js/construction/foms-complete-gate.js') }}?v=20261121p" defer></script>
+  <script data-foms-run-once src="{{ url_for('static', filename='js/construction/foms-complete-gate.js') }}?v=20261209a" defer></script>
+  {# 폰 시공 탭 첫 화면 · 현장 상세(상세 탭 · 도면 고르기 · 카드 사진 장수 고치기) — 문서 위임 싱글턴(__FOMS_FLD_HOME_BOUND). #}
+  <script data-foms-run-once src="{{ url_for('static', filename='js/construction/foms-field-home.js') }}?v=20261209a" defer></script>
   <script data-foms-run-once src="{{ url_for('static', filename='js/foms/tablet-construction-workmode.js') }}?v=20261119a" defer></script>
   <script data-foms-run-once src="{{ url_for('static', filename='js/shipment/foms-packing.js') }}?v=20261203q" defer></script>
 </div>
