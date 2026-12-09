@@ -177,15 +177,12 @@
     var head = el('div', 's-ip-ph');
     add(head, h1, h2, h3);
     var body = el('div', 's-ip-panelbody');
-    if (ctx.state.data.closed) {
-      add(body, el('p', 's-ip-help', '마감한 달입니다. 마감 때 굳힌 금액이라 날짜별 내역은 이 화면에서 보여 드리지 않습니다.'));
-    } else {
-      if ((p.checks || []).length) {
-        add(body, el('div', 's-ip-help', '확인이 필요한 곳이 있습니다. 고치기 전에는 합계에 넣지 않는 줄이 있을 수 있습니다.'), checkList(p.checks));
-      }
-      if (!days.length) add(body, el('p', 's-ip-help', ctx.state.day ? '고른 날에는 시공 내역이 없습니다.' : '이 달에는 시공 내역이 없습니다.'));
-      days.forEach(function (d) { body.appendChild(dayBlock(d, ctx, p)); });
+    if (P.panelExtras) P.panelExtras(ctx, p, body);   // ③ 상태 · 엑셀 · 알림 · 지난달 조정(installer-pay-adjust.js)
+    if (!ctx.state.data.closed && (p.checks || []).length) {
+      add(body, el('div', 's-ip-help', '확인이 필요한 곳이 있습니다. 고치기 전에는 합계에 넣지 않는 줄이 있을 수 있습니다.'), checkList(p.checks));
     }
+    if (!days.length) add(body, el('p', 's-ip-help', ctx.state.day ? '고른 날에는 시공 내역이 없습니다.' : '이 달에는 시공 내역이 없습니다.'));
+    days.forEach(function (d) { body.appendChild(dayBlock(d, ctx, p)); });   // 마감한 달은 굳힌 내역을 읽기 전용으로(canWrite)
     add(panel, head, body);
     panel.setAttribute('data-who', key);
     panel.classList.add('is-on');
@@ -216,17 +213,20 @@
     P.openPanel(ctx, order[j]);
   };
 
-  /** 창의 위쪽 자리 — 사이트 맨 위 줄 바로 밑. 줄이 고정이 아니면 0. */
+  /** 창의 위쪽 자리 — 사이트 맨 위 줄 바로 밑. 줄이 고정이 아니면 0.
+   *  `--s-ip-stick` 은 표 머리가 붙을 자리 — 스크롤해서 붙는(sticky) 줄까지 모두 쌓인 밑이다(스크롤 위치와 무관). */
   P.syncPanelTop = function (ctx) {
-    var top = 0;
+    var top = 0, stick = 0, zoom = parseFloat(window.getComputedStyle(document.body).zoom) || 1;
     document.querySelectorAll('header, .navbar, nav').forEach(function (n) {
       var cs = window.getComputedStyle(n);
       if (cs.position !== 'fixed' && cs.position !== 'sticky') return;
-      var r = n.getBoundingClientRect();
-      if (r.height > 0 && r.top <= 1) top = Math.max(top, r.bottom);
+      var r = n.getBoundingClientRect(), at = cs.position === 'sticky' ? parseFloat(cs.top) * zoom : r.top;
+      if (!(r.height > 0)) return;
+      if (r.top <= 1) top = Math.max(top, r.bottom);
+      if (!isNaN(at) && at <= 240) stick = Math.max(stick, at + r.height);
     });
-    var zoom = parseFloat(window.getComputedStyle(document.body).zoom) || 1;
-    ctx.els.panel.style.setProperty('--s-ip-top', Math.round(top / zoom) + 'px');
+    ctx.root.style.setProperty('--s-ip-top', Math.round(top / zoom) + 'px');
+    ctx.root.style.setProperty('--s-ip-stick', Math.round(stick / zoom) + 'px');
   };
 
   P.bindDetail = function (ctx) {

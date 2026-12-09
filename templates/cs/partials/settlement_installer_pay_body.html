@@ -3,7 +3,8 @@
    정산 대시보드 셸(`settlement_dashboard_body.html`)의 "설치 시공비" pane 안쪽만 채운다 — pane 자체와 role/aria/hidden 배선은
    셸 소유다. 화면 전체가 이미 회계팀 · 관리자 전용이라 탭에 따로 게이트를 두지 않는다.
 
-   **②까지 열렸다.** 추가 금액 · 시공비 고치기 · 확인 필요 처리가 있다(마감 · 엑셀 · 그래프는 ③ 몫). 쓰는 단추는 마감한 달엔 숨는다.
+   **③까지 열렸다.** 추가 금액 · 시공비 고치기 · 확인 필요 처리(②), 사람별 확인 끝 · 마감 · 돈 드림 · 엑셀 · 그래프(③)가 있다.
+   쓰는 단추는 마감한 달엔 숨는다. 마감 풀기와 돈 드림 되돌리기는 관리자만 보인다(`data-settlement-ip-admin` — 서버도 다시 막는다).
    **이 파일은 빈 틀만 낸다.** 값은 `data-settlement-ip-*-api` 의 JSON API(`foms/api/installer_pay/`)를 fetch 로 읽어 채운다.
    첫 조회는 탭이 열릴 때다(installer-pay-table.js 가 루트의 `data-settlement-active-tab` 을 관찰).
 
@@ -16,7 +17,12 @@
   data-settlement-ip-freight-api="/api/installer-pay/settings/freight-preview"
   data-settlement-ip-entries-api="/api/installer-pay/entries"
   data-settlement-ip-issues-api="/api/installer-pay/issues"
-  data-settlement-ip-distances-api="/api/installer-pay/distances">
+  data-settlement-ip-distances-api="/api/installer-pay/distances"
+  data-settlement-ip-checks-api="/api/installer-pay/checks"
+  data-settlement-ip-closings-api="/api/installer-pay/closings"
+  data-settlement-ip-statements-api="/api/installer-pay/statements"
+  data-settlement-ip-export-api="/api/installer-pay/export"
+  data-settlement-ip-admin="{{ '1' if current_user and (current_user.role or '')|upper == 'ADMIN' else '0' }}">
 
   <section class="s-ops-panel">
     <div class="s-ops-head s-ip-bar">
@@ -46,14 +52,45 @@
 
     <div data-settlement-ip-content hidden>
       <div class="s-ip-kpis" data-settlement-ip-kpis></div>
+      <div class="s-ip-closebar">
+        <div class="s-ip-closeinfo" data-settlement-ip-closeinfo></div>
+        <span class="s-ops-spacer"></span>
+        <button type="button" class="s-ops-btn" data-settlement-ip-act="excel">엑셀 받기</button>
+        <button type="button" class="s-ops-btn" data-settlement-ip-charts-toggle aria-expanded="false" aria-controls="foms-settle-ip-charts">그래프 보기 ▾</button>
+      </div>
+      <p class="s-ip-closemsg" data-settlement-ip-closemsg role="status" aria-live="polite" hidden></p>
+      <ul class="s-ip-notices" data-settlement-ip-notices hidden></ul>
+      <section class="s-ip-charts" id="foms-settle-ip-charts" data-settlement-ip-charts hidden>
+        <div class="s-ip-ccard s-ip-ccard--wide">
+          <h4 class="s-ip-ctitle">날짜별 금액</h4>
+          <ul class="s-ip-legend">
+            <li><i class="s-ip-sw s-ip-sw--1"></i>시공비</li>
+            <li><i class="s-ip-sw s-ip-sw--2"></i>운임</li>
+            <li><i class="s-ip-sw s-ip-sw--3"></i>추가</li>
+          </ul>
+          <div class="s-ip-chartbox" data-settlement-ip-chart="days"></div>
+        </div>
+        <div class="s-ip-ccard">
+          <h4 class="s-ip-ctitle">기사님별 금액 <span class="s-ip-csub">합계 많은 순</span></h4>
+          <div class="s-ip-chartbox" data-settlement-ip-chart="people"></div>
+        </div>
+        <div class="s-ip-ccard">
+          <h4 class="s-ip-ctitle">제품 분류별 시공비 <span class="s-ip-csub">시공비 가운데 차지하는 몫</span></h4>
+          <div class="s-ip-chartbox" data-settlement-ip-chart="cats"></div>
+        </div>
+        <div class="s-ip-ctip" data-settlement-ip-ctip role="tooltip" hidden></div>
+      </section>
       <p class="s-ip-hint" data-settlement-ip-hint>
         이름을 누르면 오른쪽에 날짜 · 제품별 내역이 열립니다. 금액은 부가세 별도, 단위는 원입니다.
-        내역 창에서 시공비를 고치거나 추가 금액을 넣을 수 있고, 아래 '확인 필요'에서 빠진 것을 처리합니다.
+        <span data-settlement-ip-hint-open>내역 창에서 시공비를 고치거나 추가 금액을 넣을 수 있고, 아래 '확인 필요'에서 빠진 것을 처리합니다.
+        다 맞으면 맨 앞 칸의 '확인 끝'을 눌러 주세요. 모두 확인 끝이 되면 [마감]을 누를 수 있습니다.</span>
+        <span data-settlement-ip-hint-closed hidden>마감한 달이라 금액은 고칠 수 없습니다. 기사님께 돈을 보낸 뒤 맨 앞 칸의 [돈 드림]을 눌러 주세요.</span>
       </p>
       <div class="s-ip-gridwrap">
         <table class="s-ops-grid s-ip-grid">
           <thead>
             <tr>
+              <th class="s-ip-ckcol" data-settlement-ip-ckhead>확인 끝</th>
               <th>시공자</th>
               <th>지급 방식</th>
               <th class="s-ops-num">일한 날</th>

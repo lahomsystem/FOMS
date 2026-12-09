@@ -1,7 +1,7 @@
 /**
  * 정산 대시보드 · 탭 "설치 시공비" — 공용 조각(표기 · DOM · fetch) (설계서 §5.4 · 1-E).
  *
- * 이 탭의 스크립트는 8개로 나뉜다(파일당 300줄 래칫 — tests/harness/test_file_size_ratchet.py):
+ * 이 탭의 스크립트는 11개로 나뉜다(파일당 300줄 래칫 — tests/harness/test_file_size_ratchet.py):
  *   installer-pay-core.js            표기 · DOM 만들기 · fetch 도우미 · 작은 입력 창(이 파일)
  *   installer-pay-settings-rules.js  설정 창의 칸(단가 · 추가 · AS · 운임 · 분류 규칙 · 기사님)
  *   installer-pay-settings.js        설정 창 열기 · 닫기 · 불러오기 · 저장
@@ -9,6 +9,9 @@
  *   installer-pay-override.js        ② 시공비 고치기 창(품목 줄 · 운임 · 5자 채움) · 자동으로 되돌리기
  *   installer-pay-issues.js          ② 확인 필요 모아 보기 · 시공비 없음 확정 · AS 확인 · 거리 · 짝 잃은 고침
  *   installer-pay-detail.js          오른쪽 내역 창(날짜 · 제품별) · 다음 사람 · 바깥 클릭 · Esc
+ *   installer-pay-close.js           ③ 확인 끝 · 마감 · 마감 풀기 · 돈 드림 · 엑셀 받기
+ *   installer-pay-adjust.js          ③ 내역 창 위쪽(상태 · 이 기사님 엑셀 · 알림 · 지난달 조정)
+ *   installer-pay-charts.js          ③ [그래프 보기] 그래프 셋(SVG)
  *   installer-pay-table.js           마운트 · 조회 · 위 줄 · 합계 카드 · 사람별 표(진입점)
  * 서로는 전역 이름공간 `window.FomsSettleInstallerPay` 하나로만 만난다.
  *
