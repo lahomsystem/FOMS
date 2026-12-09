@@ -22,6 +22,23 @@ def test_actor_env_must_be_a_positive_id() -> None:
     assert auto.actor_from_env({auto.ACTOR_ENV: " 57 "}) == 57
 
 
+def test_grace_days_env_defaults_to_seven() -> None:
+    assert auto.grace_days({}) == 7
+    assert auto.grace_days({auto.GRACE_ENV: "abc"}) == 7
+    assert auto.grace_days({auto.GRACE_ENV: "61"}) == 7
+    assert auto.grace_days({auto.GRACE_ENV: " 3 "}) == 3
+    assert auto.grace_days({auto.GRACE_ENV: "0"}) == 0
+
+
+def test_advance_step_runs_right_before_auto_complete() -> None:
+    from tools.cron import auto_advance_production as adv
+
+    scripts = [s.script for s in NIGHTLY_STEPS]
+    assert scripts[-2:] == ["tools/cron/auto_advance_production.py", "tools/cron/auto_complete_past_construction.py"]
+    assert adv.switch_on({}) is False and adv.switch_on({adv.SWITCH_ENV: "1"}) is True
+    assert adv.days_ahead({}) == 2 and adv.days_ahead({adv.DAYS_ENV: "15"}) == 2 and adv.days_ahead({adv.DAYS_ENV: "3"}) == 3
+
+
 def test_batch_name_is_per_day() -> None:
     assert auto.batch_name("2026-11-24") == "auto-2026-11-24"
 
