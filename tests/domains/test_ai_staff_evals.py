@@ -462,6 +462,21 @@ def test_past_set_skips_turns_whose_answer_is_the_ai_draft_itself(world):
     assert kept <= got and not (skipped & got)
 
 
+def test_note_case_masks_address_bits_but_keeps_sizes_and_dates(world):
+    case = SimpleNamespace(kind="past", turn_id=7)
+
+    def note(text):
+        result = SimpleNamespace(handoff=True, refused=False, handoff_reason="x", staff_note=text)
+        return evals_handoff.note_case([], case, result)[0]["handoff_note"]
+
+    got = note("서울 가상동 행복아파트 101동 202호로 와 주세요")
+    assert "[주소]" in got and "행복아파트" not in got and "101" not in got and "202" not in got
+    got = note("여의도 가상단지 D동 앞")
+    assert "[주소]" in got and "가상단지" not in got and "D동" not in got
+    assert "[주소]" in note("가상로 12 도착") and "가상로" not in note("가상로 12 도착")
+    assert note("650 깊이 30cm 12/4(목) 방문") == "650 깊이 30cm 12/4(목) 방문"
+
+
 def test_note_case_keeps_masked_staff_note_cut_to_120(world):
     case = SimpleNamespace(kind="past", turn_id=7)
     result = SimpleNamespace(handoff=True, refused=False, handoff_reason="complaint", staff_note="가" * 200)
