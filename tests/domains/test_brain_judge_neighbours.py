@@ -16,8 +16,10 @@ from sqlalchemy import event
 
 from db import db_session
 from foms.services.brain import judge_neighbours as jn
+from foms.services.brain.apply import apply_change
 from foms.services.brain.ai_gates import judge_source
 from foms.services.brain.external import catalog_source
+from foms.services.brain.proposals import Proposer, propose_retire
 from foms.services.cs_agent import handoff_learning_judge as judge
 from foms.services.cs_agent import handoff_learning_place as place
 from tests.support.brain_support import SYNTH_CATALOG, create, link, person
@@ -70,9 +72,12 @@ def test_only_live_visible_ends_and_none_without_links(linked):
     create(db_session, linked, "common/synth-alone", item_type="fact", name="합성 홀로", text="합성 홀로 사실.",
            checked_at="2026-11-01", payload={"doc_id": "synth-alone", **DOC})
     create(db_session, linked, "common/synth-held", item_type="option", name="합성 관리 옵션", visibility="admin")
-    create(db_session, linked, "common/synth-gone", item_type="option", name="합성 은퇴 옵션", status="retired")
+    create(db_session, linked, "common/synth-gone", item_type="option", name="합성 은퇴 옵션")
     for to in ("common/synth-held", "common/synth-gone"):
         link(db_session, linked, "applies_to", RULE, to)
+    retire = propose_retire(db_session, key="common/synth-gone", base_version=1, reason="합성 은퇴",
+                            proposer=Proposer.user(linked.id), now=NOW)  # 연결을 건 뒤 은퇴(은퇴 끝에는 새 연결을 못 건다)
+    apply_change(db_session, retire.id, actor=linked, now=NOW)
     db_session.commit()
     got = _lines({RULE: "price_rule", "common/synth-alone": "fact", "no/such": None})
     assert list(got) == [RULE]  # 잇기 없는 후보 · 없는 키는 줄이 없다

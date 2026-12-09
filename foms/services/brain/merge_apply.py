@@ -143,7 +143,7 @@ def _undo_steps(session: Any, host: Any, card: BrainChange, kids: list[BrainChan
         if row is None:
             raise BrainTargetError(CHANGED_AFTER)
         made = propose_link(session, op=OP_LINK_ADD, kind=row.kind, from_key=row.from_key, to_key=row.to_key,
-                            values=link_values(row), allow_rejected=True, **common)
+                            values=link_values(row), allow_rejected=True, allow_retired=True, **common)
         _child(session, host, made, actor, now, UNDO_ACTION)
         steps += 1
     targets = [(kid.item_key, kid.base_version) for kid in kids if kid.op == OP_RETIRE]
