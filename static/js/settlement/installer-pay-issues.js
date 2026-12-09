@@ -149,6 +149,20 @@
     return r;
   }
 
+  /** 한 종류가 길면 앞 FOLD 줄만 보이고 나머지는 [나머지 N건 더 보기]로 펼친다(다시 그리면 접힌 채로 돌아온다). */
+  var FOLD = 5;
+  function moreButton(rest) {
+    var more = '나머지 ' + rest.length + '건 더 보기';
+    var b = btn(more, function () {
+      var open = b.getAttribute('aria-expanded') !== 'true';
+      rest.forEach(function (r) { r.hidden = !open; });
+      b.setAttribute('aria-expanded', String(open));
+      b.textContent = open ? '접기' : more;
+    }, 's-ip-issue-more');
+    b.setAttribute('aria-expanded', 'false');
+    return b;
+  }
+
   function render(ctx, data) {
     var box = ctx.els.issues, kinds = (data.kinds || []).filter(function (k) { return k.count > 0; });
     box.textContent = '';
@@ -158,7 +172,8 @@
       var sec = el('div', 's-ip-issue');
       add(sec, add(el('div', 's-ip-issue-head'), P.chip(k.reason + ' ' + k.count + '건', k.core ? 'bad' : 'warn'),
         el('span', 's-ip-small', ' ' + (LEFT_OUT[k.left_out] || '') + (k.how ? ' · ' + k.how : ''))));
-      (k.items || []).forEach(function (it) { sec.appendChild(itemRow(ctx, k, it)); });
+      var rows = (k.items || []).map(function (it, i) { var r = itemRow(ctx, k, it); r.hidden = i >= FOLD; sec.appendChild(r); return r; });
+      if (rows.length > FOLD) sec.appendChild(moreButton(rows.slice(FOLD)));
       box.appendChild(sec);
     });
     box.hidden = false;

@@ -122,7 +122,7 @@
     Object.keys(cats).forEach(function (c) { rl.appendChild(rateRow(c, (v.rates || {})[c])); });
     add(s1, rl, button('+ 분류 추가', 'data-ip-add-rate'));
 
-    var s2 = section('② 추가 항목표', '이름 · 단가를 정해 두면 날마다 골라 넣을 수 있습니다.(넣는 화면은 다음 단계)');
+    var s2 = section('② 추가 항목표', '이름 · 단가를 정해 두면 날마다 골라 넣을 수 있습니다.');
     var xl = list('data-ip-extras'); (v.extras || []).forEach(function (x) { xl.appendChild(extraRow(x)); });
     add(s2, xl, button('+ 추가 항목', 'data-ip-add-extra'));
 
