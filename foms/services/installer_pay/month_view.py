@@ -41,6 +41,7 @@ from foms.services.installer_pay.lines import (
     Roster,
     build_lines,
     order_from_structured,
+    units_text,
 )
 from foms.services.installer_pay.issues import (
     SOURCE_DAY,
@@ -50,7 +51,7 @@ from foms.services.installer_pay.issues import (
     code_for_reason,
     collect_issues,
 )
-from foms.services.installer_pay.names import norm_name
+from foms.services.installer_pay.names import aliases_from_settings, norm_name
 from foms.services.installer_pay.settings import load_settings
 from models import InstallerPayEntry, InstallerPayStatement, Order, OrderScheduleDate
 
@@ -113,14 +114,8 @@ def roster_from_settings(shipment: Mapping[str, Any], pay: Mapping[str, Any]) ->
 
     names = tuple(clean_names(shipment.get("construction_workers")))
     as_tech = tuple(clean_names(shipment.get("as_technicians")))
-    aliases: dict[str, str] = {}
-    for w in pay.get("workers") or []:
-        if not isinstance(w, Mapping) or not str(w.get("name") or "").strip():
-            continue
-        for alias in w.get("aliases") or []:
-            if str(alias or "").strip():
-                aliases[str(alias).strip()] = str(w["name"]).strip()
-    return Roster(names=names, separate=separate_map(shipment), as_technicians=as_tech, aliases=aliases)
+    return Roster(names=names, separate=separate_map(shipment), as_technicians=as_tech,
+                  aliases=aliases_from_settings(pay))
 
 
 # --------------------------------------------------------------------------- #
@@ -161,16 +156,18 @@ def orders_from_rows(orders: Iterable[Any], sep_map: Mapping[str, str]) -> list[
 # --------------------------------------------------------------------------- #
 def _issue(reason: str, day: Optional[str], *, source: str, order_id: Optional[int] = None,
            item_ref: Optional[str] = None, worker: Optional[str] = None, item_name: Optional[str] = None,
-           entry_id: Optional[int] = None, target: Optional[str] = None) -> dict[str, Any]:
-    """확인 필요 한 건(화면 · :mod:`issues` 가 받는 꼴). ``code`` 는 바뀌지 않는 영문 열쇠(모르는 글이면 None)."""
+           entry_id: Optional[int] = None, target: Optional[str] = None,
+           item_units: Optional[str] = None) -> dict[str, Any]:
+    """확인 필요 한 건(화면 · :mod:`issues` 가 받는 꼴). ``code`` 는 바뀌지 않는 영문 열쇠(모르는 글이면 None).
+    ``item_units`` 는 그 품목의 지금 자수(글) — 시공비 없음 확정을 보낼 때 snapshot 에 그대로 쓴다."""
     return {"reason": reason, "code": code_for_reason(reason), "day": day, "order_id": order_id,
-            "item_ref": item_ref, "worker": worker, "item_name": item_name, "entry_id": entry_id,
-            "target": target, "source": source}
+            "item_ref": item_ref, "worker": worker, "item_name": item_name, "item_units": item_units,
+            "entry_id": entry_id, "target": target, "source": source}
 
 
 def _check_dict(c: Check, source: str) -> dict[str, Any]:
     return _issue(c.reason, c.day, source=source, order_id=c.order_id, item_ref=c.item_ref, worker=c.worker,
-                  item_name=c.item_name, entry_id=c.entry_id, target=c.target)
+                  item_name=c.item_name, entry_id=c.entry_id, target=c.target, item_units=c.item_units)
 
 
 def _line_dict(line: Any) -> dict[str, Any]:
@@ -190,7 +187,8 @@ def _line_dict(line: Any) -> dict[str, Any]:
 
 def _as_dict(line: Any) -> dict[str, Any]:
     return {"order_id": line.order_id, "worker": line.worker, "slot_worker": line.slot_worker,
-            "amount": line.amount, "confirmed": line.confirmed, "checks": list(line.checks), "entry_id": line.entry_id}
+            "amount": line.amount, "confirmed": line.confirmed, "absent": line.absent, "checks": list(line.checks),
+            "entry_id": line.entry_id}
 
 
 def _extra_dict(extra: Any, amount: int) -> dict[str, Any]:
@@ -217,7 +215,8 @@ def _all_checks(lines: LinesResult, day_checks: list[Check], totals: list) -> li
         for reason in line.checks:
             entry = line.override_entry_id if reason == REASON_ORPHAN_OVERRIDE else None
             out.append(_issue(reason, line.day, source=SOURCE_LINE, order_id=line.order_id, item_ref=line.item_ref,
-                              worker=line.worker, item_name=line.item_name, entry_id=entry))
+                              worker=line.worker, item_name=line.item_name, entry_id=entry,
+                              item_units=units_text(line.item_units)))
     for line in lines.as_lines:
         for reason in line.checks:
             out.append(_issue(reason, line.day, source=SOURCE_LINE, order_id=line.order_id, worker=line.worker,
@@ -345,10 +344,10 @@ def month_view(db: Any, month: str, *, worker: Optional[str] = None, day: Option
         InstallerPayEntry.voided_at.is_(None),
         InstallerPayEntry.work_date >= first,
         InstallerPayEntry.work_date <= last,
-    ).all()
+    ).order_by(InstallerPayEntry.id).all()
     readings = (distance_reader or _default_distance_reader)(db, orders, _origin_key(settings))  # 6
 
-    inputs = entries_to_inputs(entries)
+    inputs = entries_to_inputs(entries, canon=roster.canon)
     lines = build_lines(month, orders_from_rows(orders, roster.separate), roster=roster, config=settings,
                         overrides=inputs["overrides"], dismissals=inputs["dismissals"],
                         as_confirms=inputs["as_confirms"])

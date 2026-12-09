@@ -9,7 +9,10 @@
 - 금액은 0 이상의 정수 원만 받는다(빼는 금액은 없다).
 - 직접 고침과 시공비 없음 확정은 까닭이 꼭 있어야 한다. 무효로 돌리기도 까닭이 꼭 있다(까닭은 감사 기록에 남는다).
 - 운임 · 5자 채움 고침(``FREIGHT`` · ``FILL``)은 하루 값이라 주문 · 품목이 없고 금액(``AMOUNT``)만 받는다.
-- 살아 있는 같은 자리 고침 · 확정이 이미 있으면 409(부분 유일 색인이 마지막으로 막는다).
+- 품목 고침(``ITEM``)과 시공비 없음 확정은 넣을 때의 품목 이름 · 자수(``snapshot``)가 꼭 있어야 한다.
+- 살아 있는 같은 자리 고침 · 확정이 이미 있으면 409(부분 유일 색인이 마지막으로 막는다). AS 확정은 같은 줄(날 · 주문 ·
+  줄의 기사 칸)에 하나만, 추가 금액은 같은 사람이 10초 안에 똑같이 또 넣으면 409(:mod:`entry_guards`).
+- 기사님 이름은 계산과 같은 규칙(설정의 옛 이름 → 지금 이름)으로 바꿔 저장한다.
 - 마감된 달이면 409. 마감 표시는 ``installer_pay_statements.status`` 가 ``CLOSED``/``PAID`` 인 것(:func:`is_month_closed` 한 곳).
 """
 from __future__ import annotations
@@ -23,6 +26,9 @@ from sqlalchemy.exc import IntegrityError
 
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.installer_pay.distance import origin_from_settings
+from foms.services.installer_pay.entry_guards import (canon_values, check_as_slot, check_extra_double,
+                                                      check_zero_units_amount)
+from foms.services.installer_pay.issues import reason_for_issue_kind
 from foms.services.installer_pay.line_types import REASON_NO_WORKER, REASON_ZERO_UNITS
 from foms.services.installer_pay.names import norm_name
 from foms.services.installer_pay.settings import MONEY_MAX, load_settings_locked
@@ -164,11 +170,13 @@ def _extra_values(payload: dict) -> dict[str, Any]:
 
 
 def _item_snapshot(payload: dict) -> dict[str, Any]:
-    """넣을 때의 품목 이름 · 자수. 뒤에 품목이 바뀌면 계산이 이것과 견주어 고침 · 확정을 풀어 확인 필요로 올린다."""
+    """넣을 때의 품목 이름 · 자수(둘 다 꼭). 뒤에 품목이 바뀌면 계산이 이것과 견주어 고침 · 확정을 풀어 확인 필요로
+    올린다 — 빠지면 바뀐 것을 알아챌 수 없어 엉뚱한 품목에 덮일 수 있다."""
     snap = payload.get("snapshot") if isinstance(payload.get("snapshot"), dict) else {}
-    name = _text(snap.get("item_name"), "품목 이름", max_len=NAME_MAX)
-    units = None if snap.get("item_units") in (None, "") else str(_units(snap.get("item_units"), "품목 자수"))
-    return {"item_name": name or "", "item_units": units}
+    name = _text(snap.get("item_name"), "품목 이름(snapshot.item_name)", max_len=NAME_MAX, required=True)
+    if snap.get("item_units") in (None, ""):
+        raise EntryError("품목 자수(snapshot.item_units)를 같이 보내 주세요.")
+    return {"item_name": name, "item_units": str(_units(snap.get("item_units"), "품목 자수"))}
 
 
 def _override_values(payload: dict, reason: Optional[str]) -> dict[str, Any]:
@@ -200,7 +208,8 @@ def _override_values(payload: dict, reason: Optional[str]) -> dict[str, Any]:
 def _dismiss_values(payload: dict, reason: Optional[str]) -> dict[str, Any]:
     if not reason:
         raise EntryError("시공비 없음으로 확정하는 까닭을 적어 주세요.")
-    issue = str(payload.get("issue_kind") or "").strip()
+    # 영문 열쇠(NO_WORKER)로 와도 화면 글('시공자 없음') 하나로 저장한다 — 계산 · 유일 색인이 같은 값을 본다.
+    issue = reason_for_issue_kind(payload.get("issue_kind"))
     if issue not in DISMISS_REASONS:
         raise EntryError("확정할 확인 필요 종류를 다시 골라 주세요.")
     out = {**_person(payload, required=False), **_item_part(payload, required_ref=True), "issue_kind": issue,
@@ -213,10 +222,18 @@ def _as_values(payload: dict) -> dict[str, Any]:
     if out["order_id"] is None:
         raise EntryError("AS 주문을 골라 주세요.")
     out["item_ref"] = None
-    slot = _text(payload.get("slot_worker"), "AS 줄의 기사님", max_len=NAME_MAX) or out["worker_name"]
+    # 줄의 기사 칸이 빈 AS 줄이면 빈 칸 그대로 둔다(기사님 이름으로 채우면 다른 줄이 돼 그 줄이 안 닫힌다).
+    # 칸을 아예 안 보낸 옛 화면만 기사님 이름을 줄로 본다.
+    if "slot_worker" in payload:
+        slot = _text(payload.get("slot_worker"), "AS 줄의 기사님", max_len=NAME_MAX) or ""
+    else:
+        slot = out["worker_name"]
     out["snapshot"] = {"slot_worker": slot}
     item_key = _text(payload.get("as_item_key"), "AS 항목", max_len=REF_MAX)
-    if item_key:  # 항목을 골랐으면 셈은 단가표의 AS 항목 금액을 쓴다 — 칸의 금액은 참고로 남기는 값
+    if payload.get("absent") is True:  # 줄에 적혔지만 실제로 안 간 기사님 — 0원으로 닫고 운임에도 안 넣는다
+        out["snapshot"]["absent"] = True
+        out.update(as_item_key=None, amount=0)
+    elif item_key:  # 항목을 골랐으면 셈은 단가표의 AS 항목 금액을 쓴다 — 칸의 금액은 참고로 남기는 값
         blank = payload.get("amount") in (None, "")
         out.update(as_item_key=item_key, amount=0 if blank else _money(payload.get("amount"), "금액"))
     else:
@@ -258,14 +275,15 @@ def is_month_closed(db, month: str) -> bool:
     return row is not None
 
 
-def _lock_then_check_month(db, work_date: date) -> None:
-    """설정 줄을 먼저 잠그고, 잠근 뒤에 그 달이 마감됐는지 본다(마감과 같은 잠금 · 같은 차례).
+def _lock_then_check_month(db, work_date: date) -> dict[str, Any]:
+    """설정 줄을 먼저 잠그고, 잠근 뒤에 그 달이 마감됐는지 본다(마감과 같은 잠금 · 같은 차례) → 잠근 설정.
 
     설정 줄이 아직 없으면 잠글 것이 없다 — 그때는 단가표가 없어 마감도 할 수 없다.
     """
-    load_settings_locked(db)
+    _version, settings = load_settings_locked(db)
     if is_month_closed(db, work_date.strftime("%Y-%m")):
         raise EntryError(_CLOSED_MSG, 409)
+    return settings
 
 
 def _check_order_exists(db, order_id: Optional[int]) -> None:
@@ -299,14 +317,21 @@ def create_entry(db, payload: Any, *, actor_user_id: int) -> tuple[InstallerPayE
     마감 등) 부르는 쪽이 롤백해 앞 행이 그대로 산다. 잠금 · 마감 확인은 맨 앞에서 한다.
     """
     values = parse_entry(payload)
-    _lock_then_check_month(db, values["work_date"])
-    _check_order_exists(db, values.get("order_id"))
+    settings = _lock_then_check_month(db, values["work_date"])
+    _check_order_exists(db, values.get("order_id"))  # 없는 주문은 여기서 404 — 아래 IntegrityError 는 겹침뿐
+    canon = canon_values(values, settings)
+    zero = check_zero_units_amount(db, values)
+    if zero:
+        raise EntryError(zero)
     now = now_utc_naive()
     old = None
     if payload.get("replaces") not in (None, ""):
         old = _replaced_row(db, payload.get("replaces"), values)
         old.voided_by_user_id, old.voided_at = int(actor_user_id), now
         db.flush()  # 앞 행이 먼저 비어야 같은 자리의 새 행이 유일 색인에 걸리지 않는다
+    clash = check_as_slot(db, values, canon) or check_extra_double(db, values, actor_user_id=actor_user_id, now=now)
+    if clash:
+        raise EntryError(clash, 409)
     entry = InstallerPayEntry(created_by_user_id=int(actor_user_id), created_at=now, **values)
     db.add(entry)
     try:

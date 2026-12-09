@@ -53,13 +53,29 @@ def test_not_install_line_is_left_out_of_day_units():
     assert only_tear.units == 0 and not only_tear.has_product and only_tear.fill_auto is None
 
 
-def test_units_override_on_not_install_line_counts_for_day():
+def test_units_override_on_not_install_line_never_counts_for_day():
+    """'시공비 아님' 줄은 단가 · 자수로 고쳐도 돈만 준다 — 하루 5자에는 넣지 않는다(검토 결함 1-a)."""
     ov = LineOverride(D, "김일", 1, "b", units=1, unit_price=10_000, entry_id=7)
     c = calc([od(1, it("a", 4), it("b", 3, name="철거"))], overrides=[ov])
     tear = next(ln for ln in lines_of(c) if ln.item_ref == "b")
-    assert tear.counts_for_day and tear.units_overridden and tear.amount == 10_000 and not tear.checks
+    assert not tear.counts_for_day and tear.units_overridden and tear.amount == 10_000 and not tear.checks
     day = day_of(c, "김일")
-    assert day.units == 5 and day.fill_auto is None
+    assert day.units == 4 and day.fill_auto == 10_000          # 붙박이 4자 40,000 × 1/4 채움은 그대로
+    assert person(c, "김일").construction == 60_000              # 40,000 + 철거 10,000 + 채움 10,000
+
+
+def test_rate_only_override_keeps_units_as_they_were():
+    """단가만 바꾸고 보이던 자수를 그대로 보내면 자수를 고친 것이 아니다(검토 결함 1-b)."""
+    for shown in (4, "4.00"):
+        c = calc([od(1, it("a", 4))], overrides=[LineOverride(D, "김일", 1, "a", units=shown, unit_price=11_000)])
+        line = lines_of(c)[0]
+        assert (line.units_overridden, line.amount) == (False, 44_000)
+        assert day_of(c, "김일").fill_auto == 11_000                # 5자 채움은 그대로 남는다
+    # 셋이 나눈 몫(10/3 = 3.333…)을 화면은 3.33 으로 보인다 — 그 값을 그대로 보내도 몫 그대로
+    c = calc([od(1, it("a", 10, workers=("김일", "이이", "박삼")))],
+             overrides=[LineOverride(D, "김일", 1, "a", units="3.33", unit_price=12_000)])
+    line = next(ln for ln in lines_of(c) if ln.worker == "김일")
+    assert not line.units_overridden and line.amount == 40_000      # 12,000 × 10/3
 
 
 def test_units_override_changes_fill_but_amount_override_does_not():
@@ -152,7 +168,8 @@ def test_entry_inputs_skip_voided_and_read_codes():
     assert (ov.mode, ov.units, ov.unit_price, ov.entry_id) == ("RATE_UNITS", 5, 10_000, 4)
     assert got["day_overrides"][0] == DayOverride("2026-12-03", "김일", KIND_FILL, 700, entry_id=5)
     as_ok = got["as_confirms"][0]
-    assert (as_ok.amount, as_ok.as_item_key, as_ok.slot_worker, as_ok.entry_id) == (None, "as_basic", "김일", 6)
+    # 줄의 기사 칸이 빈 AS 줄의 확정은 빈 칸 그대로(기사님 이름으로 채우면 그 줄이 안 닫힌다)
+    assert (as_ok.amount, as_ok.as_item_key, as_ok.slot_worker, as_ok.entry_id) == (None, "as_basic", "", 6)
 
 
 def test_collect_issues_keeps_eight_kinds_and_marks_dismissable():

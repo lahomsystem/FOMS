@@ -147,7 +147,10 @@ class Dismissal:
 
 @dataclass(frozen=True)
 class AsConfirm:
-    """AS 줄 확정(``kind='AS_VISIT'``, §5.1.10). ``slot_worker`` 는 자동 줄에 미리 채운 이름(빈 줄이면 "")."""
+    """AS 줄 확정(``kind='AS_VISIT'``, §5.1.10). ``slot_worker`` 는 자동 줄에 미리 채운 이름(빈 줄이면 "").
+
+    ``absent`` 는 '이 기사님은 실제로 안 갔다' — 그 줄을 0원으로 닫고 그날 그분의 다녀온 곳(운임)에 넣지 않는다.
+    """
 
     day: str
     order_id: int
@@ -156,6 +159,7 @@ class AsConfirm:
     amount: Optional[int] = None
     as_item_key: Optional[str] = None
     entry_id: Optional[int] = None
+    absent: bool = False
 
 
 # ── 나오는 자료 ───────────────────────────────────────────
@@ -171,6 +175,7 @@ class Check:
     item_name: Optional[str] = None
     entry_id: Optional[int] = None   # 짝을 잃은 고침이면 그 줄 입력 행 — 화면이 [지우기]에 쓴다
     target: Optional[str] = None     # 짝을 잃은 하루 고침이면 'FILL' | 'FREIGHT'
+    item_units: Optional[str] = None  # 그 품목의 지금 자수(글, 예 '3' · '2.5') — 시공비 없음 확정의 snapshot 에 그대로
 
 
 @dataclass(frozen=True)
@@ -211,9 +216,9 @@ class ProductLine:
     def counts_for_day(self) -> bool:
         """하루 5자 판정 · 채움 바탕에 드는가 — '시공비 아님'(철거비 같은 비용 줄)은 뺀다(2026-12-09 사장님 "빼고 계산").
 
-        담당자가 그 줄 자수를 직접 고쳤으면 시공한 자수로 본다(넣은 자수가 곧 판정 값이다).
+        그 줄을 직접 고쳐도(단가 · 자수 · 금액 모두) 하루 자수에는 넣지 않는다 — 고친 돈만 드린다.
         """
-        return self.category != CATEGORY_NOT_INSTALL or self.units_overridden
+        return self.category != CATEGORY_NOT_INSTALL
 
 
 @dataclass(frozen=True)
@@ -228,6 +233,7 @@ class AsLine:
     confirmed: bool = False
     checks: tuple[str, ...] = ()
     entry_id: Optional[int] = None   # 확정 행(``kind='AS_VISIT'``)
+    absent: bool = False             # 안 간 것으로 닫은 줄(0원 · 운임에 안 듦)
 
     @property
     def countable(self) -> bool:

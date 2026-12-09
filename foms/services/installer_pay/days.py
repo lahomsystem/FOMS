@@ -207,16 +207,39 @@ def _site_km(order_id: int, distances_m: Mapping[int, Optional[int]], manual_km:
     return None if meters is None else km_from_meters(meters)
 
 
-def _day_overrides_map(day_overrides: Iterable[DayOverride]) -> dict[tuple[str, str, str], DayOverride]:
-    """하루 고침을 ``(기사 열쇠, 날, 종류)`` 로 모은다. 모르는 종류 · 0 보다 작은 금액은 거절한다."""
-    overrides: dict[tuple[str, str, str], DayOverride] = {}
+_DayKey = tuple[str, str, str]
+
+
+def _day_overrides_map(day_overrides: Iterable[DayOverride]
+                       ) -> tuple[dict[_DayKey, DayOverride], dict[_DayKey, list[DayOverride]]]:
+    """하루 고침을 ``(기사 열쇠, 날, 종류)`` 로 모은다 → ``(하나뿐인 고침, 둘 이상 겹친 고침)``.
+
+    모르는 종류 · 0 보다 작은 금액은 거절한다. 한 자리에 고침이 둘 이상이면(옛 이름 · 지금 이름으로 따로 저장된 것 등)
+    하나를 고르지 않고 따로 돌려준다 — 그날 값은 확인 필요로 막힌다.
+    """
+    overrides: dict[_DayKey, DayOverride] = {}
+    clashes: dict[_DayKey, list[DayOverride]] = {}
     for ov in day_overrides or ():
         if ov.kind not in (KIND_FREIGHT, KIND_FILL):
             raise ValueError(f"모르는 하루 고침이에요: {ov.kind!r}")
         if int(ov.amount) < 0:
             raise ValueError("직접 넣는 금액은 0 보다 작을 수 없어요")
-        overrides[(norm_name(ov.worker), ov.day, ov.kind)] = ov
-    return overrides
+        key = (norm_name(ov.worker), ov.day, ov.kind)
+        if key in clashes:
+            clashes[key].append(ov)
+        elif key in overrides:
+            clashes[key] = [overrides.pop(key), ov]
+        else:
+            overrides[key] = ov
+    return overrides, clashes
+
+
+def _hold_clash(res: DayResult, kind: str) -> None:
+    """겹친 고침이 있는 날 값을 막는다(자동 값도 넣지 않는다 — 사람이 고치려던 자리다)."""
+    if kind == KIND_FILL:
+        res.fill, res.fill_overridden, res.fill_held = None, False, REASON_ORPHAN_OVERRIDE
+    else:
+        res.freight, res.freight_overridden, res.freight_held = None, False, REASON_ORPHAN_OVERRIDE
 
 
 def _apply_fill(res: DayResult, k: tuple[str, str], plines: list, min_units: int,
@@ -318,7 +341,7 @@ def compute_days(lines: LinesResult, *, config: Optional[Mapping[str, Any]] = No
         extras_by_group.setdefault(k, []).append((extra, _extra_amount(extra, config)))
         group(*k)
 
-    overrides = _day_overrides_map(day_overrides)
+    overrides, clashes = _day_overrides_map(day_overrides)
     used: set[tuple[str, str, str]] = set()
 
     checks: list[Check] = []
@@ -333,8 +356,12 @@ def compute_days(lines: LinesResult, *, config: Optional[Mapping[str, Any]] = No
         _apply_freight(res, k, lines, plines, distances_m, manual_km, config, overrides, used, checks)
         res.extras = extras_by_group.get(k, [])
         res.extras_total = sum(amount for _extra, amount in res.extras)
-    for key, ov in overrides.items():
-        if key not in used and str(ov.day)[:7] == month:
+    for key in clashes:
+        if (key[0], key[1]) in groups:
+            _hold_clash(groups[(key[0], key[1])], key[2])
+    orphans = [ov for key, ov in overrides.items() if key not in used]
+    for ov in orphans + [ov for group_ovs in clashes.values() for ov in group_ovs]:
+        if str(ov.day)[:7] == month:
             checks.append(Check(REASON_ORPHAN_OVERRIDE, ov.day, worker=ov.worker, entry_id=ov.entry_id,
                                 target=ov.kind.upper()))
     return [groups[k] for k in sorted(groups, key=lambda x: (x[1], x[0]))], checks
@@ -394,7 +421,7 @@ def person_totals(lines: LinesResult, days: Iterable[DayResult], *,
         else:
             p.checks.extend(line.checks)
     for line in lines.as_lines:
-        if not line.worker:
+        if not line.worker or (line.absent and not line.checks):   # 안 간 것으로 닫은 줄은 그 사람 돈에 안 든다
             continue
         p = person(line.worker)
         if line.countable:

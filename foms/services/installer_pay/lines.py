@@ -12,10 +12,10 @@
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from decimal import Decimal
+from dataclasses import replace
+from decimal import ROUND_HALF_UP, Decimal
 from fractions import Fraction
-from typing import Any, Callable, Iterable, Mapping, Optional
+from typing import Any, Iterable, Mapping, Optional
 
 from foms.services.installer_pay.classify import CATEGORY_NOT_INSTALL, find_category, price_version, unit_price
 from foms.services.installer_pay.names import names_for_item, norm_name, split_name
@@ -48,9 +48,7 @@ from foms.services.installer_pay.line_types import (  # noqa: F401  (바깥에�
     REASON_ZERO_UNITS,
     Roster,
 )
-from foms.services.orders.construction_dates import split_date_text
-from foms.services.orders.item_construction_done import item_lines, order_construction_dates
-from foms.services.shipment.item_workers import clean_names, order_names, stored_map
+from foms.services.installer_pay.order_input import as_workers_changed, order_from_structured
 
 __all__ = [
     "AS_STATUSES",
@@ -67,6 +65,7 @@ __all__ = [
     "PRICE_REASONS",
     "ProductLine",
     "REASON_AS_CHECK",
+    "units_text",
     "REASON_AS_NAME_ON_MAIN",
     "REASON_NAME_SPLIT_FAILED",
     "REASON_NOT_INSTALL",
@@ -101,6 +100,13 @@ def to_fraction(value: Any) -> Fraction:
     return Fraction(Decimal(text)) if text else Fraction(0)
 
 
+def units_text(value: Any) -> str:
+    """자수를 글로(``'3'`` · ``'2.5'``) — 확인 필요 항목에 실어 화면이 시공비 없음 확정 snapshot 에 그대로 보낸다.
+    계산이 견주는 값(:func:`to_fraction`)과 똑같은 수라 그 확정이 바로 맞는다."""
+    fr = to_fraction(value)
+    return format((Decimal(fr.numerator) / Decimal(fr.denominator)).normalize(), "f")
+
+
 def round_won(value: Any) -> int:
     """원 단위 사사오입(``ROUND_HALF_UP`` — 0.5 는 늘 위로, 음수는 0 에서 멀어지게). 파이썬 ``round()`` 는 쓰지 않는다."""
     fr = value if isinstance(value, Fraction) else to_fraction(value)
@@ -113,103 +119,44 @@ def _in_month(day: Optional[str], month: str) -> bool:
     return bool(day) and str(day)[:7] == month
 
 
-def _worker_keys(raw: Any) -> frozenset[str]:
-    return frozenset(norm_name(n) for n in clean_names(raw))
-
-
-def _item_map_keys(raw: Any) -> Optional[dict[str, frozenset[str]]]:
-    if not isinstance(raw, dict) or not raw:
-        return None
-    return {str(uid): _worker_keys(names) for uid, names in raw.items()}
-
-
-def as_workers_changed(structured_data: Any) -> bool:
-    """AS 접수가 비우기 전 시공자(``as_lifecycle.cycles[].pre_register``)와 지금 시공자 칸이 다른가.
-
-    본 시공을 한 사람은 처음 시공자 칸을 비운 회차의 '전' 값이다(``as_cycle_service`` 접수 · 접수 취소가 남기는 모양).
-    주문 칸 이름 묶음이 다르거나, 품목마다 나눈 지도가 달라졌으면 참이다(이름 견주기는 출고 화면 규칙).
-    """
-    sd = structured_data if isinstance(structured_data, dict) else {}
-    lifecycle = sd.get("as_lifecycle") if isinstance(sd.get("as_lifecycle"), dict) else {}
-    cycles = lifecycle.get("cycles") if isinstance(lifecycle.get("cycles"), list) else []
-    for cycle in cycles:
-        prior = cycle.get("pre_register") if isinstance(cycle, dict) else None
-        if not isinstance(prior, dict) or not isinstance(prior.get("construction_workers"), dict):
-            continue
-        before = _worker_keys(prior["construction_workers"].get("before"))
-        if not before:
-            continue
-        if before != frozenset(norm_name(n) for n in order_names(sd)):
-            return True
-        items_before = prior.get("item_workers")
-        before_map = _item_map_keys(items_before.get("before")) if isinstance(items_before, dict) else None
-        return before_map is not None and before_map != _item_map_keys(stored_map(sd))
-    return False
-
-
-def order_from_structured(order_id: int, structured_data: Any, *, status: str = "",
-                          units_of: Callable[[dict], Any],
-                          workers_of: Callable[[dict], tuple[Iterable[str], bool]],
-                          regional_days: Iterable[str] = (),
-                          as_workers: Iterable[str] = (),
-                          scheduled_date: Any = None) -> OrderIn:
-    """주문 ``structured_data`` 를 :class:`OrderIn` 으로(취소 품목 빼기 · 날짜 물려받기는 ``item_lines`` 그대로).
-
-    Args:
-        units_of: 품목 사전 → 자수(부르는 쪽이 ``item_spec_w300_value`` 를 넘긴다).
-        workers_of: 품목 사전 → ``(시공자 이름들, 주문 칸을 물려받았는가)``(부르는 쪽이 ``item_workers`` 로 읽어 넘긴다).
-        scheduled_date: ``order.scheduled_date``. 품목 · 주문 칸 날이 모두 비면 출고 화면처럼 이 날을 쓰고
-            그 줄에 ``date_fallback`` 표시를 붙인다(``shipment_dashboard_helpers._get_order_construction_date``).
-    """
-    sd = structured_data if isinstance(structured_data, dict) else {}
-    raw = sd.get("items") if isinstance(sd.get("items"), list) else []
-    order_dates = tuple(order_construction_dates(sd))
-    fallback = () if order_dates else tuple(split_date_text(scheduled_date))
-    items: list[ItemIn] = []
-    for line in item_lines(sd):
-        item = raw[line.index]
-        workers, from_order = workers_of(item)
-        dates = tuple(sorted(set(d for d in line.dates if d)))
-        items.append(ItemIn(ref=line.ref, uid=line.uid, name=line.name, dates=dates or tuple(sorted(set(fallback))),
-                            units=units_of(item), workers=tuple(workers or ()),
-                            workers_from_order=bool(from_order), done=line.is_done,
-                            date_fallback=not dates and bool(fallback)))
-    schedule = sd.get("schedule") if isinstance(sd.get("schedule"), dict) else {}
-    as_visit = schedule.get("as_visit") if isinstance(schedule.get("as_visit"), dict) else {}
-    as_date = str(as_visit.get("date") or "").strip()[:10] or None
-    return OrderIn(order_id=order_id, items=tuple(items), status=str(status or ""),
-                   regional_days=frozenset(regional_days or ()), as_visit_date=as_date,
-                   as_workers=tuple(as_workers or ()), order_dates=order_dates or fallback,
-                   workers_changed=as_workers_changed(sd))
+def _same_units(given: Fraction, share: Fraction) -> bool:
+    """넣은 자수가 자동 몫 자수와 같은가. 화면은 몫을 소수 둘째 자리까지 보이므로(달 화면 ``_num``) 그 자리로
+    사사오입한 몫과 같아도 같은 것으로 본다 — 단가만 바꾸면서 보이던 자수를 그대로 보낸 경우다."""
+    if given == share:
+        return True
+    shown = (Decimal(share.numerator) / Decimal(share.denominator)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return given == Fraction(shown)
 
 
 def _apply_override(ov: Optional[LineOverride], share: Fraction, price: Optional[int], auto: Optional[int],
-                    checks: list[str]) -> tuple[Fraction, Optional[int], Optional[int], list[str]]:
-    """품목 줄에 직접 고침을 덮는다(§5.1.7) → ``(하루 자수에 드는 자수, 단가, 쓰는 금액, 걸린 까닭)``.
+                    checks: list[str]) -> tuple[Fraction, Optional[int], Optional[int], list[str], bool]:
+    """품목 줄에 직접 고침을 덮는다(§5.1.7) → ``(줄 자수, 단가, 쓰는 금액, 걸린 까닭, 자수를 바꿨는가)``.
 
     - 금액 직접: 금액만 바뀐다. 자수는 그대로라 하루 5자 판정도 그대로다.
-    - 단가 · 자수: 고친 자수가 하루 자수에도 든다. 단가를 모르면(분류 없음 · 단가 없음 · 시공비 아님에 단가를 안 넣음)
-      금액도 모른다(None — 합계에서 빠진다).
+    - 단가 · 자수: 고친 자수가 자동 몫과 다를 때만 자수를 바꾼 것으로 친다(같으면 단가만 고친 것 — 몫 그대로).
+      단가를 모르면(분류 없음 · 단가 없음 · 시공비 아님에 단가를 안 넣음) 금액도 모른다(None — 합계에서 빠진다).
     - 단가 · 금액을 넣으면 단가 쪽 까닭(:data:`PRICE_REASONS`)이 풀린다. 이름 쪽 까닭은 그대로 남는다.
     """
     if ov is None:
-        return share, price, auto, checks
+        return share, price, auto, checks, False
     if ov.amount is not None:
         amount = int(ov.amount)
         if amount < 0:
             raise ValueError("직접 넣는 금액은 0 보다 작을 수 없어요")
-        return share, price, amount, [c for c in checks if c not in PRICE_REASONS]
-    line_units = share
+        return share, price, amount, [c for c in checks if c not in PRICE_REASONS], False
+    line_units, changed = share, False
     if ov.units is not None:
-        line_units = to_fraction(ov.units)
-        if line_units < 0:
+        given = to_fraction(ov.units)
+        if given < 0:
             raise ValueError("자수는 0 보다 작을 수 없어요")
+        if not _same_units(given, share):
+            line_units, changed = given, True
     if ov.unit_price is not None:
         price = int(ov.unit_price)
         if price < 0:
             raise ValueError("단가는 0 보다 작을 수 없어요")
         checks = [c for c in checks if c not in PRICE_REASONS]
-    return line_units, price, (round_won(line_units * price) if price is not None else None), checks
+    return line_units, price, (round_won(line_units * price) if price is not None else None), checks, changed
 
 
 class _Builder:
@@ -222,8 +169,14 @@ class _Builder:
         self.rules = rules if isinstance(rules, list) else None
         self.result = LinesResult(month=month)
         self.overrides: dict[tuple[str, str, int, str], LineOverride] = {}
+        # 같은 줄에 살아 있는 고침이 둘 이상(옛 이름 · 지금 이름으로 따로 저장된 것 등) — 하나를 고르지 않는다.
+        self.override_clash: dict[tuple[str, str, int, str], list[LineOverride]] = {}
         for ov in overrides or ():
-            self.overrides[(ov.day, norm_name(roster.canon(ov.worker)), int(ov.order_id), str(ov.item_ref))] = ov
+            k = (ov.day, norm_name(roster.canon(ov.worker)), int(ov.order_id), str(ov.item_ref))
+            if k in self.overrides:
+                self.override_clash.setdefault(k, [self.overrides[k]]).append(ov)
+            else:
+                self.overrides[k] = ov
         self.used_overrides: set[tuple[str, str, int, str]] = set()
         self.dismissals = list(dismissals or ())
 
@@ -287,7 +240,8 @@ class _Builder:
             # AS 접수가 시공자 칸을 비운 주문이면 '없음'이 아니라 '바뀜'이다(본 시공은 접수 전 사람이 했다).
             why = REASON_WORKERS_CHANGED if order.workers_changed else REASON_NO_WORKER
             if not self.dismissed(day, order.order_id, item, why):
-                self.result.checks.append(Check(why, day, order.order_id, item.ref, item_name=item.name))
+                self.result.checks.append(Check(why, day, order.order_id, item.ref, item_name=item.name,
+                                                item_units=units_text(item.units)))
             return
         ours = [n for n in names if not self.roster.is_separate(n)]
         if not ours:
@@ -328,7 +282,8 @@ class _Builder:
             # 자수를 넣은 분만 줄을 세운다. 넣지 않은 분이 있으면 '자수 0' 은 그대로 뜬다(보수 쪽).
             missing = any((day, norm_name(n), order.order_id, item.ref) not in self.used_overrides for n in ours)
             if (missing or not built) and not self.dismissed(day, order.order_id, item, REASON_ZERO_UNITS):
-                self.result.checks.append(Check(REASON_ZERO_UNITS, day, order.order_id, item.ref, item_name=item.name))
+                self.result.checks.append(Check(REASON_ZERO_UNITS, day, order.order_id, item.ref, item_name=item.name,
+                                                item_units=units_text(item.units)))
             return
         share = units / len(ours)
         for n in ours:
@@ -357,11 +312,14 @@ class _Builder:
             else:
                 auto = round_won(share * price)
         checks.extend(name_reasons)
-        applied = ov is not None and self.same_item(ov, item)
+        clash = (day, norm_name(name), order.order_id, item.ref) in self.override_clash
+        applied = ov is not None and not clash and self.same_item(ov, item)
         if ov is not None and not applied:
-            # 고친 뒤 품목 이름 · 자수가 바뀌었다 — 엉뚱한 품목에 덮지 않고 줄째 확인 필요로(자동 금액도 합계에서 뺀다).
+            # 고친 뒤 품목 이름 · 자수가 바뀌었거나 같은 줄에 고침이 둘이다 — 엉뚱한 값을 덮지 않고 줄째 확인 필요로
+            # (자동 금액도 합계에서 뺀다).
             checks.append(REASON_ORPHAN_OVERRIDE)
-        line_units, price, amount, checks = _apply_override(ov if applied else None, share, price, auto, checks)
+        line_units, price, amount, checks, units_changed = _apply_override(ov if applied else None, share, price,
+                                                                           auto, checks)
         self.key(name)
         self.result.product_lines.append(ProductLine(
             worker=self.roster.canon(name), day=day, order_id=order.order_id, item_ref=item.ref, item_uid=item.uid,
@@ -371,7 +329,7 @@ class _Builder:
             name_split=picked.split, name_sources=picked.sources, overridden=applied,
             date_fallback=item.date_fallback, override_entry_id=ov.entry_id if ov is not None else None,
             override_mode=ov.mode if applied else None,
-            units_overridden=bool(applied and ov.amount is None and ov.units is not None),
+            units_overridden=units_changed,
         ))
 
     # AS 줄 ----------------------------------------------------
@@ -392,22 +350,30 @@ class _Builder:
             for n in names or [""]:
                 auto.append(AsLine(worker=n, day=str(order.as_visit_date), order_id=order.order_id, slot_worker=n,
                                    checks=(REASON_AS_CHECK,)))
-        confirmed: dict[tuple[str, int, str], AsConfirm] = {}
+        confirmed: dict[tuple[str, int, str], list[AsConfirm]] = {}
         for c in confirms or ():
             if _in_month(c.day, self.month):
-                confirmed[(c.day, int(c.order_id), norm_name(self.roster.canon(c.slot_worker)))] = c
+                confirmed.setdefault((c.day, int(c.order_id), norm_name(self.roster.canon(c.slot_worker))), []).append(c)
         used: set[tuple[str, int, str]] = set()
         for line in auto:
             k = (line.day, line.order_id, norm_name(line.slot_worker))
             if k in confirmed:
                 used.add(k)
-                self.push_as(self.confirmed_line(confirmed[k], line.slot_worker))
+                self.push_confirmed(confirmed[k], line.slot_worker)
             else:
                 self.push_as(line)
         # 회차가 바뀌어 방문일 칸이 지워져도 확정한 줄은 그 행으로 그대로 세운다(§5.1.10).
-        for k, c in confirmed.items():
+        for k, group in confirmed.items():
             if k not in used:
-                self.push_as(self.confirmed_line(c, c.slot_worker))
+                self.push_confirmed(group, group[0].slot_worker)
+
+    def push_confirmed(self, group: list[AsConfirm], slot: str) -> None:
+        """한 AS 줄의 확정들. 둘 이상이면 하나를 고르지 않고 모두 확인 필요로 둔다(담당자가 하나를 지우면 풀린다)."""
+        for c in group:
+            line = self.confirmed_line(c, slot)
+            if len(group) > 1:
+                line = replace(line, confirmed=False, checks=(REASON_AS_CHECK,))
+            self.push_as(line)
 
     def confirmed_line(self, c: AsConfirm, slot: str) -> AsLine:
         amount = c.amount
@@ -419,6 +385,9 @@ class _Builder:
                     amount = int(it.get("amount") or 0)
                     break
         worker = self.roster.canon(c.worker)
+        if c.absent:   # 줄에 적혔지만 실제로 안 간 기사님 — 0원으로 닫는다(운임에도 안 든다, push_as)
+            return AsLine(worker=worker, day=c.day, order_id=int(c.order_id), slot_worker=slot, amount=0,
+                          confirmed=True, entry_id=c.entry_id, absent=True)
         if amount is None or not worker:
             checks = (REASON_AS_CHECK,)
         elif int(amount) < 0:
@@ -428,12 +397,15 @@ class _Builder:
 
     def push_as(self, line: AsLine) -> None:
         self.result.as_lines.append(line)
+        if line.absent and not line.checks:   # 안 간 곳은 그날 다녀온 곳이 아니다
+            return
         if line.worker:
             self.visit(self.key(line.worker), line.day, line.order_id,
                        frozenset(line.checks) if line.checks else frozenset())
 
     def finish(self) -> LinesResult:
-        for k, ov in self.overrides.items():
+        extra = [ov for group in self.override_clash.values() for ov in group[1:]]   # 줄에 실리지 못한 둘째 고침부터
+        for k, ov in [*self.overrides.items(), *((None, ov) for ov in extra)]:
             if k not in self.used_overrides and _in_month(ov.day, self.month):
                 self.result.checks.append(Check(REASON_ORPHAN_OVERRIDE, ov.day, int(ov.order_id), str(ov.item_ref),
                                                 worker=ov.worker, entry_id=ov.entry_id))

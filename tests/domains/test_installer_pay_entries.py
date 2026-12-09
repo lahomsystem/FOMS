@@ -33,6 +33,7 @@ PAY_SETTINGS = {
     "workers": [{"name": "가가", "aliases": [], "tax_type": "NONE"}],
     "origin": ORIGIN,
 }
+SNAP = {"item_name": "붙박이장", "item_units": "3"}   # 넣을 때의 품목 이름 · 자수(품목 고침 · 시공비 없음 확정에 꼭)
 ALLOWED = [("ADMIN", None), ("MANAGER", "ACCOUNTING"), ("STAFF", "ACCOUNTING")]
 DENIED = [("VIEWER", None), ("MANAGER", "CS"), ("STAFF", "SALES"), ("STAFF", "CONSTRUCTION")]
 
@@ -60,7 +61,8 @@ def ctx(app):
 
 def _item_override(order_id, amount=3_000, **kw):
     body = {"kind": "OVERRIDE", "override_target": "ITEM", "override_mode": "AMOUNT", "work_date": DAY,
-            "worker_name": "가가", "order_id": order_id, "item_ref": "uid-1", "amount": amount, "reason": "현장 협의"}
+            "worker_name": "가가", "order_id": order_id, "item_ref": "uid-1", "amount": amount, "reason": "현장 협의",
+            "snapshot": dict(SNAP)}
     body.update(kw)
     return body
 
@@ -194,6 +196,8 @@ def test_as_visit_dismiss_and_extra_are_saved(ctx):
     assert _post(client, as_visit).status_code == 201
     assert _post(client, as_visit).status_code == 409
     direct = dict(as_visit, worker_name="다다", as_item_key=None, amount=4_000)
+    assert _post(client, direct).status_code == 409    # 같은 AS 줄('나나')은 기사님 이름이 달라도 확정 하나뿐
+    direct["slot_worker"] = "마마"
     assert _post(client, direct).status_code == 201
     assert _post(client, dict(direct, worker_name="라라", amount=None)).status_code == 400   # 금액도 항목도 없음
     rows = {r.worker_key: r for r in _live(kind="AS_VISIT")}
