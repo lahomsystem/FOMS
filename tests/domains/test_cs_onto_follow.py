@@ -125,6 +125,25 @@ def test_follow_reads_steps_situations_and_ties_but_no_keys_or_amounts(world):
     assert follow_items(db_session, [""], brand="LAHOM", day=DAY) == []
 
 
+def test_situation_group_is_not_found_but_its_member_is_and_keeps_answer_line(world):
+    admin = world
+    create(db_session, admin, "situation/group-cs-common", item_type="situation", layer="cs", name="합성 전체 공통",
+           text="합성 묶음 글.")
+    create(db_session, admin, "cs/situation/call", item_type="situation", layer="cs", name="합성 전화 요청",
+           text="합성 상황 글.", payload={"aliases": ["합성 통화 가능"]})
+    link(db_session, admin, "broader", "cs/situation/call", "situation/group-cs-common")
+    create(db_session, admin, "cs/tpl-call", item_type="template", layer="cs", name="합성 전화 기준 답",
+           payload={**_doc("tpl-call"), "intents": ["hours"]})
+    link(db_session, admin, "answers", "cs/tpl-call", "cs/situation/call")
+    db_session.commit()
+    hits = follow_items(db_session, ["합성 전체 공통 합성 통화 가능한가요"], brand="LAHOM", day=DAY)
+    assert "situation/group-cs-common" not in [h.key for h in hits]  # 묶음 이름이 글에 있어도 안 실림
+    assert "cs/situation/call" in [h.key for h in hits]
+    assert "합성 전체 공통" not in _text(hits)
+    assert "걸린 기준 답 [tpl-call]:" in _text(hits)
+    assert "situation/group-cs-common" not in [h.key for h in find_items(db_session, ["합성 전체 공통"], brand="LAHOM", day=DAY)]
+
+
 def test_excludes_has_no_direction_and_only_a_chosen_pair_clashes(world):
     hits = follow_items(db_session, [BOTH], brand="LAHOM", day=DAY)
     assert [h.key for h in hits] == ["option/3-5", "option/3-7"]

@@ -219,9 +219,10 @@ LINK_KEEP_ACTION, LINK_CLOSE_ACTION = "link_keep", "link_close"
 LINK_RECHECK_PER_DAY = 10
 LINK_RECHECK_ANSWERS: tuple[str, ...] = ("keep", "close")
 #: 가리키는 쪽 글만 바뀌어도 띄우지 않는 (종류, 끝 유형)(12절 Q2) — 제품 · 옵션을 가리키는 '적용' · 공정 단계를 가리키는 '공정 단계'는
-#: 끝 설명이 바뀌어도 연결 뜻이 같다.
+#: 끝 설명이 바뀌어도 연결 뜻이 같다. 상황이 묶음 상황(상담 전체 공통)을 가리키는 '넓은 항목'도 묶음 글만 고치면 아래 연결 전부가 오르므로 뺀다.
 TO_TEXT_SKIP: frozenset[tuple[str, str]] = frozenset({("applies_to", "product_line"), ("applies_to", "option"),
-                                                       ("at_step", "process_step")})
+                                                       ("at_step", "process_step"),
+                                                       ("broader", "situation")})
 
 # ── 제안함 · 결정(7.5 승인 흐름 · 사장님 D103 — 13절 13 · 14) ───────────────
 #: AI(에이전트) 제안은 한 주(한국 월요일 시작)에 **층마다** 이만큼만 제안함에 보인다(사장님 D106 — 회사 한 묶음이 아니라 공통 ·
@@ -348,6 +349,10 @@ def is_group_option(item_type: Optional[str], key: Optional[str], payload: Any =
     """묶음 옵션(위 항목)인가 — 키 머리 :data:`GROUP_KEY_HEAD` 또는 옵션 갈래 ``group``(상담 AI 길 · 고를 곳 밖)."""
     kind = payload.get("option_kind") if isinstance(payload, Mapping) else None
     return item_type == "option" and (str(key or "").startswith(GROUP_KEY_HEAD) or kind == "group")
+
+
+#: 묶음 상황 키 머리(``situation/group-<이름>`` — 「상담 전체 공통」처럼 아래 상황을 ``broader`` 로 모으는 상황, 설계서 2026-12-09).
+SITUATION_GROUP_HEAD = "situation/group-"
 
 
 def is_doc_item(item_type: Optional[str], payload: Any) -> bool:

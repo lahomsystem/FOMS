@@ -151,6 +151,22 @@ def test_to_side_change_skipped_for_thing_ends(world):
     assert rows(admin) == [("requires", RULE, SLIDE, "to_text")]  # 적용 → 제품 · 공정 단계 → 공정 단계는 끝 설명만(Q2)
 
 
+def test_group_situation_text_edit_does_not_raise_every_child_link(world):
+    admin = world["admin"]
+    group, child = "situation/group-test-common", "cs/test-situation-hello"
+    create(db_session, admin, group, item_type="situation", layer="cs", name="합성 상담 전체 공통", text="합성 묶음 글")
+    create(db_session, admin, child, item_type="situation", layer="cs", name="합성 첫인사", text="합성 첫인사 글")
+    link(db_session, admin, "broader", child, group)
+    db_session.commit()
+    edit(admin, group, text="합성 묶음 글 고침")
+    assert rows(admin) == []  # 묶음 글만 고친 것은 아래 상황 연결을 다시 보기에 올리지 않는다
+    edit(admin, child, text="합성 첫인사 글 고침")
+    assert rows(admin) == [("broader", child, group, "from_text")]  # 대조군: 아래 상황 쪽 글은 그대로 오른다
+    retire(admin, group)
+    got = {(r["from"], r["to"]): r for r in recheck_rows(db_session, viewer_of(admin), today=TODAY)}
+    assert got[(child, group)]["reason"] == "to_retired"  # 묶음이 은퇴하면 다시 보기에 오른다(닫기만)
+
+
 def test_auto_link_still_named_not_raised(world):
     admin = world["admin"]
     create(db_session, admin, "common/test-rule-b", item_type="build_rule", name="합성 둘째 규칙", text="합성 미닫이문은 바퀴로 연다")

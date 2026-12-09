@@ -14,6 +14,9 @@
   :data:`KEEP_WIDE` 줄은 넓힘 유형 몫으로 먼저 잡는다 · 꼭 같이 · 같이 못 함 줄은 빼지 않는다) + 한 걸음 더 줄을 합쳐
   :data:`WIDE_RULES`. 금액 · 키 · 지식 글은 싣지 않는다.
 - 보기 조건(지금 판 · 반영 · 보기 범위 모두 · 그 브랜드와 공통 · 유효 기간 안)은 :func:`.onto_find.visible` 그대로다.
+- **상담 전체 공통**(설계서 2026-12-09-brain-common-situation-group — 사장님 12-09 "상황에 맞게 파악해 대응해"): 이름표로 찾은 물건과
+  따로, '상담 전체 공통' 묶음 상황 아래 상황과 기준 답을 칸 맨 앞에 늘 싣는다(:mod:`.onto_common`). 묶음이 없으면 이 줄은 비어
+  칸이 지금 그대로다. 걸린 물건 칸은 이 줄이 차지한 글자를 뺀 나머지 안에서 자른다.
 
 :func:`onto_lines` 는 운영 초안 바퀴(:mod:`.drafting_pass`)와 'AI 시험'(:mod:`foms.services.ai_staff.evals_run`)이 같이 부르는 한
 곳이다 — 시험이 운영과 같은 칸을 받아야 연결의 효과를 잴 수 있다(설계서 2.1).
@@ -27,6 +30,7 @@ from typing import Any, Iterable, Sequence
 
 from foms.persistence.brain.models import BrainLink
 from foms.services.cs_agent.onto_block import onto_block
+from foms.services.cs_agent.onto_common import common_block
 from foms.services.cs_agent.onto_find import ITEM_TYPES, MAX_RULES, RULE_TYPES, OntoHit, OntoRule, find_items
 from foms.services.cs_agent.onto_follow import _linked, clashes, follow_items
 from foms.services.cs_agent.onto_meaning import find_by_meaning
@@ -116,6 +120,9 @@ def onto_lines(session: Any, cfg: Any, texts: Sequence[str], *, brand: str, day:
     if not any(hit.item_type in ITEM_TYPES for hit in hits) and onto_meaning_on(cfg):  # 이름표로 제품 · 옵션을 못 찾으면
         hits = [*hits, *find_by_meaning(session, texts, brand=brand, day=day, now=now,  # 뜻으로(D197 ②)
                                         customer_names=customer_names, staff_names=staff_names)]
+    common, shown = common_block(session, brand=brand, day=day)  # 묶음이 없으면 빈 줄 — 아래는 지금 그대로
+    hits = [hit for hit in hits if hit.key not in shown]  # 공통 칸에 실린 상황은 걸린 물건 칸에서 또 싣지 않는다
     if wide:
         hits = widen(session, hits, brand=brand, day=day)
-    return tuple(onto_block(hits, follow=follow, wide=wide)), clash
+    reserve = sum(len(line) + 1 for line in common)
+    return (*common, *onto_block(hits, follow=follow, wide=wide, reserve=reserve)), clash

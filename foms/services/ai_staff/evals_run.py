@@ -10,7 +10,7 @@
    — 최악값 예약 · 시간 초과는 다시 보내지 않음), 결과 읽기(:func:`.brain._result`), 가림(:func:`.masking.call_with_masked` ·
    :func:`.masking.require_masked`). 지시문을 따로 만들지 않는다. 걸린 물건 칸도 운영 초안과 같은 한 곳
    (:func:`foms.services.cs_agent.onto_wide.onto_lines` — 관리 칸 값 그대로, 가린 손님 글로 찾는다)에서 받는다 — 이어 둔 지식의
-   효과를 시험이 잴 수 있게(설계서 2026-12-05-draft-reads-links 2.1). 칸을 받은 차례 수는 결과 줄 ``onto_cases``. 사진 칸도
+   효과를 시험이 잴 수 있게(설계서 2026-12-05-draft-reads-links 2.1). 칸을 받은 차례 수는 결과 줄 ``onto_cases``(늘 실리는 공통 칸만 받은 차례는 세지 않는다). 사진 칸도
    운영이 저장해 둔 읽기 결과로 같이 싣는다(:func:`.photo_step.stored_photos` — 모델 0번, 결과 줄 ``photo_cases``, 판정자에게도 같이 준다).
    :func:`.brain.draft_reply` 를 그대로 부르지 않는 까닭은 하나 —
    그 함수는 상담 초안 하루 돈 줄(``SPEND_KEY``)에 예약 · 정산한다. 평가 돈은 평가 줄(:data:`EVAL_SPEND_KEY`)에만 적는다.
@@ -68,6 +68,7 @@ from foms.services.cs_agent.knowledge import load_approved
 from foms.services.cs_agent.knowledge_doc import HUMAN_ONLY_MARK, ApprovedKnowledge
 from foms.services.cs_agent.masking import MaskLeak, call_with_masked, mask, require_masked
 from foms.services.cs_agent.onto_settings import ONTO_CASES_FIELD, date_rule_from, eval_cases_on
+from foms.services.cs_agent.onto_common import common_lines
 from foms.services.cs_agent.onto_wide import onto_lines
 from foms.services.cs_agent.ontology import with_ontology
 from foms.services.cs_agent.photo_step import stored_photos
@@ -237,8 +238,8 @@ def _draft(run: _Run, case: store.EvalCase, knowledge: ApprovedKnowledge, left: 
     asked = [text for role, text in request.messages if role == prompt.ROLE_USER]
     block, _clash = onto_lines(session, cfg, asked, brand=case.brand, day=asked_at.date(), now=now)
     if block:
-        run.blocks[case.turn_id] = block
-        run.tally.onto_cases += 1
+        run.blocks[case.turn_id] = block  # 아래: 공통 칸만 있는 차례는 세지 않는다
+        run.tally.onto_cases += len(block) > len(common_lines(session, brand=case.brand, day=asked_at.date()))
         request = dataclasses.replace(request, onto_lines=block)
     request = with_quote(session, run.api, knowledge, request, now, run.blocks, case.turn_id)  # 운영과 같은 견적 계산 줄(끔이면 그대로)
     photos = stored_photos(session, case.turn_id, cfg, chat_id=case.chat_id)
