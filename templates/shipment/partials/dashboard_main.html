@@ -101,7 +101,8 @@
   {# 폰(터치 + 992 미만 창)엔 이 위 줄과 아래 하루치 출고표를 안 그린다 — 둘 다 base-hidden 이고 표시는 코호트 가로(≥992) 식뿐이다
      (판정 feature_flags.wants_wide_viewport_surfaces, 표식 wide_surface_omitted_marker.html 한 개: 창이 992 이상이 되면
      foms-wide-surface-recover.js 가 다시 받는다). PC 표면(.erp-shipment-desktop-shell)은 폰엔 껍데기 · 추천 창 · 지도 창만
-     남기고 속은 자리표로 바꾼다(아래 ship_omit_pc_table). #}{% if erp_mobile_v2_enabled and not wide_viewport_surfaces %}{% include 'partials/shared/wide_surface_omitted_marker.html' %}{% endif %}{% if wide_viewport_surfaces or not erp_mobile_v2_enabled %}<div class="foms-ship-pcbar" aria-label="출고 대시보드 요약" data-ship-datebar>
+     남기고 속은 자리표로 바꾼다(아래 ship_omit_pc_table). 마우스 PC(coarse_pointer_surfaces 거짓)에도 이 위 줄 · 잔여 자수 띠 ·
+     하루치 출고표를 안 그린다 — 셋 다 (pointer: coarse) 식에서만 보여 PC 화면엔 안 나오고 조각 크기만 키웠다(2026-12-10). #}{% if erp_mobile_v2_enabled and not wide_viewport_surfaces %}{% include 'partials/shared/wide_surface_omitted_marker.html' %}{% endif %}{% if coarse_pointer_surfaces and (wide_viewport_surfaces or not erp_mobile_v2_enabled) %}<div class="foms-ship-pcbar" aria-label="출고 대시보드 요약" data-ship-datebar>
     <div class="foms-ship-pcbar__lead">
       <div class="foms-ship-days{% if _ship_has_as %} has-as{% endif %}{% if _ship_has_sep %} has-sep{% endif %}" role="group" aria-label="출고 날짜 고르기">
         <button type="button" class="foms-ship-days__nav" data-ship-days-nav="-1" aria-label="앞 7일">&#9664;</button>
@@ -374,7 +375,7 @@
            코호트에서 은닉하고 이 클린 스트립이 대체한다. remaining_panel_dates(서버 기존
            집계, 신규 쿼리 없음) 재소비: 프로그레스 = used/total, ok/warn/off 색은
            is_weekend·holiday·alert_capacity 로 파생. base-hidden → 코호트 가로에서만 표시. #}
-        {% if not shipment_freelancer_view %}<aside class="foms-ship-cap-strip" id="foms-ship-cap-strip" aria-label="잔여 자수 용량">
+        {% if coarse_pointer_surfaces and not shipment_freelancer_view %}<aside class="foms-ship-cap-strip" id="foms-ship-cap-strip" aria-label="잔여 자수 용량">
           <div class="foms-ship-cap-strip__head">
             {% set _cm = (selected_date or today_date)[5:7]|int %}
             {% set _cd = (selected_date or today_date)[8:10]|int %}
@@ -410,7 +411,7 @@
           {# 태블릿 가로 클린 그리드(목업 06) — base-hidden, 코호트에서만 표시하며 아래 PC 테이블
              래퍼(.shipment-table-wrapper)를 코호트에서 은닉한다. 자체 .cap 힌트를 포함하므로
              기존 별도 .foms-ship-grid-hint 는 제거(중복 제거). #}
-          {% if wide_viewport_surfaces or not erp_mobile_v2_enabled %}{% include 'shipment/partials/tablet_ship_grid.html' %}{% endif %}
+          {% if coarse_pointer_surfaces and (wide_viewport_surfaces or not erp_mobile_v2_enabled) %}{% include 'shipment/partials/tablet_ship_grid.html' %}{% endif %}
           {# PC 카드 모양(설계서 2026-11-23-pc-shipment-card-table): 줄 순서 · 번호 · 사람 색은 라우트가 붙인 r.pc_card
              (foms/services/shipment/tablet_day_sheet.py pc_card_rows — 태블릿 하루치 출고표와 같은 값)를 그리기만 한다.
              이름판(tablet-ship-assign.js)은 이 div 의 data-ship-people 을 읽는다. #}
