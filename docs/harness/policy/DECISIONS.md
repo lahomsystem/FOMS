@@ -10,6 +10,13 @@
 
 ---
 
+### [2026-12-09] 푸시 전 smoke 를 바뀐 파일로 고르는 가벼운 방식으로 되돌리고, 올리기에 줄을 세운다 — 09-22 "타깃 목록 없앰"을 뒤집음
+- **결정**: ① `pre_push_smoke.ps1` 기본을 바뀐 파일 이름이 나오는 시험만 고르는 방식(`tools/harness/smoke_select.py`)으로 바꾼다. 넓게 닿는 파일이거나 고를 수 없으면 전체로 돈다. ruff 를 새로 넣었다. `-Full` · `FOMS_SMOKE_FULL=1` 이면 예전 전체다. ② 새 명령 `python tools/harness/deploy_push.py` 가 받기 · 맞추기 · 섞임 검사 · push 만 잠금 안에서 한 창씩 하고, 거절되면 두 번 다시 시도한다. ③ ci · harness-ci · postgres-lane 은 deploy 에서 커밋마다 끝까지 돈다(묶음에 sha). perf-gate 취소는 `ci_watch` 가 뒤 커밋 것으로 대신 본다.
+- **왜**: 여러 창이 deploy 에 올리며 거절당하고 CI 가 취소돼 한 번 올리는 데 11~20분이 걸렸다. 09-22 에 목록을 없앤 까닭은 손으로 고른 목록이 낡아서 못 잡았기 때문인데, 이번에는 바뀐 파일에서 기계가 고른다. 지난 빨간불 30건에 견줘 보니 커밋이 직접 낸 빨간불 16건을 모두 잡았고, 놓친 4건은 날짜 · 흔들림 시험이었다.
+- **되돌리기**: `FOMS_SMOKE_FULL=1`(smoke 만), `FOMS_PUSH_NO_LOCK=1`(줄 서기만), 커밋 revert 한 번(전부).
+- **영향**: `scripts/ops/pre_push_smoke.ps1`, `tools/harness/{deploy_push,push_lock,smoke_select,ci_watch,push_own_session_commits}.py`, `.github/workflows/{ci,harness-ci,postgres-lane}.yml`, `AGENTS.md`, `CLAUDE.md`, `docs/guides/PRE_PUSH_SMOKE.md` · 설계서 `docs/specs/2026-12-09-push-queue-lean-smoke_SPEC.md`
+- **키워드**: pre-push, smoke, smoke_select, deploy_push, push_lock, ci-cancel, ruff
+
 ### [2026-12-09] 설치 시공비 엑셀은 사람마다 한 장인 xlsx — 영업 수수료 J2(CSV 만) 를 이 화면에 한해 바꿈
 - **결정**: 정산 > 설치 시공비의 내려받기는 기사님마다 시트 한 장인 xlsx 로 만든다. 새 꾸러미 없이 파이썬 표준 `zipfile` + XML 로 직접 쓴다(`foms/services/installer_pay/export.py`). 영업 수수료와 다른 내려받기는 그대로 J2(엑셀에서 열리는 CSV, BOM · CRLF)를 따른다.
 - **왜**: 사장님이 "엑셀은 사람마다 한 장"이라고 직접 답하셨고, CSV 로는 한 파일에 여러 장을 담을 수 없다. `foms/` 안 pandas · openpyxl · xlsxwriter import 금지 계약(`tests/domains/test_settlement_channel_export.py`)은 그대로 지킨다.

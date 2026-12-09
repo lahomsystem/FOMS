@@ -59,20 +59,62 @@ def test_docs_reading_tests_are_found_not_listed_by_hand() -> None:
     assert len(found) < len(every)  # 전체가 아니라 고른 것
 
 
-def test_smoke_keeps_the_full_suite_and_adds_the_fast_path_only_for_docs() -> None:
-    src = (ROOT / "scripts/ops/pre_push_smoke.ps1").read_text(encoding="utf-8-sig")
-    assert "tools/harness/smoke_docs_only.py --since-ref origin/deploy" in src
-    assert "-not $Full -and -not $Visual" in src
+def _smoke_src() -> str:
+    return (ROOT / "scripts/ops/pre_push_smoke.ps1").read_text(encoding="utf-8-sig")
+
+
+def _full_path(src: str) -> str:
+    return src.split('Invoke-SmokeStep -Name "Pytest 전체 스위트', 1)[1].split("if ($Visual) {", 1)[0]
+
+
+def test_smoke_default_asks_smoke_select_and_falls_back_to_the_old_full_commands() -> None:
+    """2026-12-09(설계서 docs/specs/2026-12-09-push-queue-lean-smoke_SPEC.md §2): 기본 길은 smoke_select 가 고른 시험만,
+    -Full · FOMS_SMOKE_FULL=1 · -Visual · FULL 신호면 옛 전체 명령을 글자 그대로 돈다(문서만 바뀐 빠른 길도 smoke_select 가 흡수)."""
+    src = _smoke_src()
+    assert "tools/harness/smoke_select.py --since-ref origin/deploy" in src
+    assert "smoke_docs_only.py" not in src  # 빠른 길은 smoke_select 안으로 들어갔다(문서만 판정은 거기서 재사용)
+    assert "$forceFull = ($Full -or $env:FOMS_SMOKE_FULL -eq '1')" in src
+    assert "if ($forceFull) {" in src and "} elseif ($Visual) {" in src
+    assert 'StartsWith("FULL:")' in src  # FULL 신호를 읽는다
+    assert "if (-not $fullReason) {" in src  # 고른 길과 전체 길의 갈림
+    assert '-m pytest -q -p no:playwright -n auto --dist loadfile " + ($pickedTests -join " ")' in src
+    # 전체 길은 옛 명령 그대로
     assert "-m pytest -q --ignore=tests/visual --ignore=tests/harness -p no:playwright -n auto --dist loadfile" in src
     assert "-m pytest -q tests/visual -p no:playwright -n auto --dist loadfile" in src
+    assert "-m pytest -q tests/harness -p no:playwright -n auto --dist loadfile" in src
+    # 무엇을 왜 골랐는지(되돌아간 이유 포함) 한 줄
+    assert "[시험 고르기] 전체로 돈다 — $fullReason" in src
+    assert "[시험 고르기] 고른 시험 $($pickedTests.Count)개 파일만 돈다" in src
+
+
+def test_smoke_select_stderr_stays_out_of_the_picked_list() -> None:
+    """2026-12-09 검토: `2>&1` 로 stderr 를 목록에 섞으면 경고 글이 시험 경로가 된다 — stdout 만 받고, 시험 경로 꼴 줄만 쓴다."""
+    src = _smoke_src()
+    call = src.split("$selectOut = @(", 1)[1].splitlines()[0]
+    assert "smoke_select.py" in call and "2>&1" not in call
+    assert "$_ -match '^tests/.+\\.py$'" in src  # 시험 경로 꼴 줄만
+    assert 'StartsWith("FULL:")' in src and '$_.StartsWith("#")' in src
+    assert 'where-object { -not $_.StartsWith("#") }' not in src.lower()
+
+
+def test_smoke_runs_ruff_like_ci_before_pytest() -> None:
+    src = _smoke_src()
+    ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    assert "python -m ruff check ." in ci  # CI 의 명령
+    assert 'Invoke-PythonCommand "-m ruff check ."' in src  # smoke 가 같은 명령 · 같은 범위
+    assert src.index("APP import (APP_OK)") < src.index('Invoke-PythonCommand "-m ruff check ."')
+    assert src.index('Invoke-PythonCommand "-m ruff check ."') < src.index("smoke_select.py --since-ref")
 
 
 def test_smoke_runs_harness_by_default_with_eight_workers() -> None:
     """2026-11-29(설계서 docs/specs/2026-11-29-push-speed_SPEC.md): 하네스가 -Full 에만 있어 AI_STATUS 예산 ·
-    500줄 래칫이 CI 에서야 깨졌다 — 이제 기본 길에서 돈다. 일꾼은 8(262 → 203초), FOMS_SMOKE_WORKERS 로 낮춘다."""
-    src = (ROOT / "scripts/ops/pre_push_smoke.ps1").read_text(encoding="utf-8-sig")
-    full_path = src.split('Invoke-SmokeStep -Name "Pytest 전체 스위트', 1)[1].split("if ($Visual) {", 1)[0]
+    500줄 래칫이 CI 에서야 깨졌다 — 전체 길에서도, 고른 길에서도 돈다(smoke_select 가 늘 넣는다). 일꾼은 8(262 → 203초),
+    FOMS_SMOKE_WORKERS 로 낮춘다."""
+    src = _smoke_src()
+    full_path = _full_path(src)
     assert "-m pytest -q tests/harness -p no:playwright -n auto --dist loadfile" in full_path
     assert "if ($Full) {" not in full_path  # 예전: 하네스는 -Full 에만
     assert '$smokeWorkers = if ($env:FOMS_SMOKE_WORKERS) { $env:FOMS_SMOKE_WORKERS } else { "8" }' in src
     assert src.index("$env:PYTEST_XDIST_AUTO_NUM_WORKERS = $smokeWorkers") < src.index("Pytest 전체 스위트")
+    select_src = (ROOT / "tools/harness/smoke_select.py").read_text(encoding="utf-8")
+    assert 'ALWAYS_DIRS = ("tests/harness/", "tests/performance/")' in select_src
