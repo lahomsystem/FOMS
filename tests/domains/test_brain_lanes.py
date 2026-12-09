@@ -218,6 +218,23 @@ def test_build_groups_is_pure_and_leaves_cards_alone():
     assert out[0]["rows"][0] == {"n": 1, "id": 1, "name": "시작1", "front": "앞1"}
 
 
+def test_kind_pass_groups_leftovers_of_one_kind_and_skips_taken_cards():
+    def card(i, start, end, kind="applies_to"):
+        link = {"kind": kind, "from": start, "to": end, "from_label": f"시작{i}", "to_label": f"끝{i}"}
+        return {"id": i, "bin": "rules", "lane": GROUP, "title": f"시작{i}", "main": {"link": link, "glance": {"from": f"앞{i}", "to": f"뒤{i}"}}}
+    loose = [card(i, f"s{i}", f"e{i}") for i in range(1, 13)]  # 끝 · 시작이 모두 다른 같은 종류 12장
+    other = [card(20 + i, f"x{i}", f"y{i}", "uses") for i in range(2)]  # 다른 종류 2장은 3장 미만이라 안 묶임
+    taken = [card(30 + i, f"t{i}", "same") for i in range(3)]  # 끝이 같아 앞 차례가 먼저 가져감
+    out = build_groups(loose + other + taken)
+    by = {g["by"]: g for g in out}
+    assert sorted(by) == ["end", "kind"] and by["end"]["ids"] == [30, 31, 32]
+    kind = by["kind"]
+    assert kind["count"] == GROUP_MAX and kind["ids"] == list(range(1, 11)) and kind["key"] == "applies_to" and kind["label"] == "적용"
+    assert kind["question"] == "아래 10줄 모두, 화살표 왼쪽 규칙을 오른쪽에 적용하는 게 맞습니까?"
+    assert kind["rows"][0] == {"n": 1, "id": 1, "name": "시작1 → 끝1", "front": "앞1"}
+    assert not {11, 12, 20, 21} & {i for g in out for i in g["ids"]}
+
+
 def test_inbox_keeps_old_fields_and_adds_lane_and_groups(world):
     _links("applies_to", world["facts"][:3], WIDE)
     board = _board(world["admin"])
