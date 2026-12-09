@@ -24,8 +24,15 @@ from foms.services.installer_pay.lines import (
     REASON_AS_CHECK,
     REASON_AS_NAME_ON_MAIN,
     REASON_NO_CATEGORY,
+    REASON_NO_DATE,
+    REASON_NO_ITEMS,
+    REASON_NO_WORKER,
+    REASON_WORKERS_CHANGED,
+    REASON_ZERO_UNITS,
     AsConfirm,
+    Dismissal,
     LineOverride,
+    as_workers_changed,
     order_from_structured,
     to_fraction,
 )
@@ -344,3 +351,85 @@ def test_as_order_without_workers_gets_one_blank_line():
 def test_as_technician_name_on_main_job_is_checked():
     c = calc([od(1, it("a", 5, ("최에이",)), status="AS")])
     assert REASON_AS_NAME_ON_MAIN in lines_of(c)[0].checks
+
+
+# ── 0자 현장 운임 · 날 없음 · 품목 없음 · AS 뒤 시공자 바뀜 ─────────────
+
+
+def test_zero_unit_site_still_counts_for_farthest_freight():
+    # 같은 날 X(4자 · 30km)와 Y(폭 빈칸 0자 · 120km) — 운임은 0원이 아니라 120km 기준.
+    c = calc([od(1, it("x", 4)), od(2, it("y", 0))], distances={1: 30_000, 2: 120_000})
+    day = day_of(c, "김일")
+    assert day.sites == (1, 2) and day.far_km == 120 and day.freight == 70_000
+    assert any(ch.reason == REASON_ZERO_UNITS and ch.order_id == 2 for ch in c.lines.checks)
+
+
+def _structured(sd, order_id=1, **kw):
+    names = (sd.get("shipment") or {}).get("construction_workers") or []
+    return order_from_structured(order_id, sd, units_of=lambda item: item.get("u", 5),
+                                 workers_of=lambda item: (names, True), **kw)
+
+
+def test_scheduled_date_fills_blank_dates_like_shipment_screen():
+    blank = {"items": [{"product_name": "붙박이장 A"}], "shipment": {"construction_workers": ["김일"]}}
+    [line] = lines_of(calc([_structured(blank, scheduled_date="2026-12-05")]))
+    assert (line.day, line.date_fallback) == ("2026-12-05", True)
+    # 주문 칸 날이 있으면 그 날이 먼저다(표시 없음).
+    dated = dict(blank, schedule={"construction": {"date": "2026-12-06"}})
+    [line] = lines_of(calc([_structured(dated, scheduled_date="2026-12-05")]))
+    assert (line.day, line.date_fallback) == ("2026-12-06", False)
+
+
+def test_item_without_any_date_is_checked_on_order_day():
+    sd = {"items": [{"product_name": "붙박이장 A", "construction_date": "2026-12-07"},
+                    {"product_name": "붙박이장 B"}],
+          "shipment": {"construction_workers": ["김일"]}}
+    order = _structured(sd)
+    c = calc([order])
+    assert [ln.item_name for ln in lines_of(c)] == ["붙박이장 A"]
+    [check] = [ch for ch in c.lines.checks if ch.reason == REASON_NO_DATE]
+    assert (check.day, check.order_id, check.item_name) == ("2026-12-07", 1, "붙박이장 B")
+    item = order.items[1]
+    gone = Dismissal("2026-12-07", 1, item.ref, REASON_NO_DATE, item.name, item.units)
+    assert not [ch for ch in calc([order], dismissals=[gone]).lines.checks if ch.reason == REASON_NO_DATE]
+
+
+def test_order_with_month_date_but_no_live_items_is_checked():
+    sd = {"schedule": {"construction": {"date": "2026-12-05"}},
+          "items": [{"product_name": "붙박이장", "cancel": {"at": "2026-12-01"}}]}
+    c = calc([_structured(sd)])
+    assert [(ch.reason, ch.day, ch.order_id) for ch in c.lines.checks] == [(REASON_NO_ITEMS, "2026-12-05", 1)]
+    # 다른 달 시공 · AS 방문만 걸린 주문은 띄우지 않는다.
+    assert not calc([_structured(sd)], month="2027-01").lines.checks
+    assert not [ch for ch in calc([_as_order()]).lines.checks if ch.reason == REASON_NO_ITEMS]
+
+
+def _as_registered(before, now, **extra):
+    prior = {"construction_workers": {"before": before, "after": []}, **extra}
+    return {"schedule": {"construction": {"date": D}}, "items": [{"product_name": "붙박이장"}],
+            "shipment": {"construction_workers": now},
+            "as_lifecycle": {"cycles": [{"cycle_id": "c1", "pre_register": prior}]}}
+
+
+def test_main_job_is_not_counted_under_new_name_after_as_register():
+    sd = _as_registered(["김일"], ["이이"])
+    assert as_workers_changed(sd) is True
+    c = calc([_structured(sd, status="AS_RECEIVED")], distances={1: 120_000})
+    [line] = lines_of(c)
+    assert line.worker == "이이" and REASON_WORKERS_CHANGED in line.checks and not line.countable
+    assert day_of(c, "이이").freight is None   # 누가 갔는지 흔들리면 운임도 보류
+    # 접수가 비운 채로 두면 '없음'이 아니라 '바뀜'으로 뜬다.
+    empty = calc([_structured(_as_registered(["김일"], []), status="AS_RECEIVED")])
+    assert [ch.reason for ch in empty.lines.checks] == [REASON_WORKERS_CHANGED]
+    assert REASON_NO_WORKER not in [ch.reason for ch in empty.lines.checks]
+
+
+def test_same_workers_after_as_register_is_not_flagged():
+    assert as_workers_changed(_as_registered(["김일 "], ["김일"])) is False
+    assert as_workers_changed({"shipment": {"construction_workers": ["이이"]}}) is False
+    split_before = {"item_workers": {"before": {"u1": ["김일"], "u2": ["이이"]}, "after": None}}
+    moved = _as_registered(["김일", "이이"], ["김일", "이이"], **split_before)
+    moved["shipment"]["item_workers"] = {"u1": ["이이"], "u2": ["김일"]}
+    assert as_workers_changed(moved) is True
+    moved["shipment"]["item_workers"] = {"u1": ["김일"], "u2": ["이이"]}
+    assert as_workers_changed(moved) is False

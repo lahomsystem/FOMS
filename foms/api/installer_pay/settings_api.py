@@ -138,7 +138,12 @@ def api_refresh_distances():
             InstallerPayDistance.address_hash.in_(list(by_hash) or [""]),
         ).all() if by_hash else []
         refreshed = 0
+        manual: list[int] = []
         for row in rows:
+            if row.status == "MANUAL":
+                # 사람이 직접 넣은 거리는 밤 재기가 덮지 않는다 — 건너뛴 것으로 알린다.
+                manual.extend(by_hash.get(row.address_hash, []))
+                continue
             if row.status != "REFRESH":
                 if row.distance_m is not None:
                     row.prev_distance_m = row.distance_m
@@ -148,7 +153,7 @@ def api_refresh_distances():
             refreshed += 1
         seen = {r.address_hash for r in rows}
         waiting = sorted(oid for h, oids in by_hash.items() if h not in seen for oid in oids)
-        skipped = sorted(set(ids) - {oid for oids in by_hash.values() for oid in oids})
+        skipped = sorted((set(ids) - {oid for oids in by_hash.values() for oid in oids}) | set(manual))
         db.add(SecurityLog(
             user_id=int(actor.id), action="INSTALLER_PAY_DISTANCE_REFRESH", target_type="installer_pay_distance",
             target_id=None, message=f"설치 시공비 거리 다시 재기 표시: 주소 {refreshed}곳",

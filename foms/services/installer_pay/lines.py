@@ -38,14 +38,19 @@ from foms.services.installer_pay.line_types import (  # noqa: F401  (바깥에�
     REASON_NAME_SPLIT_FAILED,
     REASON_NOT_INSTALL,
     REASON_NO_CATEGORY,
+    REASON_NO_DATE,
+    REASON_NO_ITEMS,
     REASON_NO_RATE,
     REASON_NO_WORKER,
     REASON_ORPHAN_OVERRIDE,
     REASON_UNKNOWN_NAME,
+    REASON_WORKERS_CHANGED,
     REASON_ZERO_UNITS,
     Roster,
 )
-from foms.services.orders.item_construction_done import item_lines
+from foms.services.orders.construction_dates import split_date_text
+from foms.services.orders.item_construction_done import item_lines, order_construction_dates
+from foms.services.shipment.item_workers import clean_names, order_names, stored_map
 
 __all__ = [
     "AS_STATUSES",
@@ -66,12 +71,16 @@ __all__ = [
     "REASON_NAME_SPLIT_FAILED",
     "REASON_NOT_INSTALL",
     "REASON_NO_CATEGORY",
+    "REASON_NO_DATE",
+    "REASON_NO_ITEMS",
     "REASON_NO_RATE",
     "REASON_NO_WORKER",
     "REASON_ORPHAN_OVERRIDE",
     "REASON_UNKNOWN_NAME",
+    "REASON_WORKERS_CHANGED",
     "REASON_ZERO_UNITS",
     "Roster",
+    "as_workers_changed",
     "build_lines",
     "order_from_structured",
     "round_won",
@@ -100,37 +109,78 @@ def round_won(value: Any) -> int:
     return sign * ((2 * fr.numerator + fr.denominator) // (2 * fr.denominator))
 
 
-
 def _in_month(day: Optional[str], month: str) -> bool:
     return bool(day) and str(day)[:7] == month
+
+
+def _worker_keys(raw: Any) -> frozenset[str]:
+    return frozenset(norm_name(n) for n in clean_names(raw))
+
+
+def _item_map_keys(raw: Any) -> Optional[dict[str, frozenset[str]]]:
+    if not isinstance(raw, dict) or not raw:
+        return None
+    return {str(uid): _worker_keys(names) for uid, names in raw.items()}
+
+
+def as_workers_changed(structured_data: Any) -> bool:
+    """AS 접수가 비우기 전 시공자(``as_lifecycle.cycles[].pre_register``)와 지금 시공자 칸이 다른가.
+
+    본 시공을 한 사람은 처음 시공자 칸을 비운 회차의 '전' 값이다(``as_cycle_service`` 접수 · 접수 취소가 남기는 모양).
+    주문 칸 이름 묶음이 다르거나, 품목마다 나눈 지도가 달라졌으면 참이다(이름 견주기는 출고 화면 규칙).
+    """
+    sd = structured_data if isinstance(structured_data, dict) else {}
+    lifecycle = sd.get("as_lifecycle") if isinstance(sd.get("as_lifecycle"), dict) else {}
+    cycles = lifecycle.get("cycles") if isinstance(lifecycle.get("cycles"), list) else []
+    for cycle in cycles:
+        prior = cycle.get("pre_register") if isinstance(cycle, dict) else None
+        if not isinstance(prior, dict) or not isinstance(prior.get("construction_workers"), dict):
+            continue
+        before = _worker_keys(prior["construction_workers"].get("before"))
+        if not before:
+            continue
+        if before != frozenset(norm_name(n) for n in order_names(sd)):
+            return True
+        items_before = prior.get("item_workers")
+        before_map = _item_map_keys(items_before.get("before")) if isinstance(items_before, dict) else None
+        return before_map is not None and before_map != _item_map_keys(stored_map(sd))
+    return False
 
 
 def order_from_structured(order_id: int, structured_data: Any, *, status: str = "",
                           units_of: Callable[[dict], Any],
                           workers_of: Callable[[dict], tuple[Iterable[str], bool]],
                           regional_days: Iterable[str] = (),
-                          as_workers: Iterable[str] = ()) -> OrderIn:
+                          as_workers: Iterable[str] = (),
+                          scheduled_date: Any = None) -> OrderIn:
     """주문 ``structured_data`` 를 :class:`OrderIn` 으로(취소 품목 빼기 · 날짜 물려받기는 ``item_lines`` 그대로).
 
     Args:
         units_of: 품목 사전 → 자수(부르는 쪽이 ``item_spec_w300_value`` 를 넘긴다).
         workers_of: 품목 사전 → ``(시공자 이름들, 주문 칸을 물려받았는가)``(부르는 쪽이 ``item_workers`` 로 읽어 넘긴다).
+        scheduled_date: ``order.scheduled_date``. 품목 · 주문 칸 날이 모두 비면 출고 화면처럼 이 날을 쓰고
+            그 줄에 ``date_fallback`` 표시를 붙인다(``shipment_dashboard_helpers._get_order_construction_date``).
     """
     sd = structured_data if isinstance(structured_data, dict) else {}
     raw = sd.get("items") if isinstance(sd.get("items"), list) else []
+    order_dates = tuple(order_construction_dates(sd))
+    fallback = () if order_dates else tuple(split_date_text(scheduled_date))
     items: list[ItemIn] = []
     for line in item_lines(sd):
         item = raw[line.index]
         workers, from_order = workers_of(item)
-        items.append(ItemIn(ref=line.ref, uid=line.uid, name=line.name, dates=tuple(sorted(set(line.dates))),
+        dates = tuple(sorted(set(d for d in line.dates if d)))
+        items.append(ItemIn(ref=line.ref, uid=line.uid, name=line.name, dates=dates or tuple(sorted(set(fallback))),
                             units=units_of(item), workers=tuple(workers or ()),
-                            workers_from_order=bool(from_order), done=line.is_done))
+                            workers_from_order=bool(from_order), done=line.is_done,
+                            date_fallback=not dates and bool(fallback)))
     schedule = sd.get("schedule") if isinstance(sd.get("schedule"), dict) else {}
     as_visit = schedule.get("as_visit") if isinstance(schedule.get("as_visit"), dict) else {}
     as_date = str(as_visit.get("date") or "").strip()[:10] or None
     return OrderIn(order_id=order_id, items=tuple(items), status=str(status or ""),
                    regional_days=frozenset(regional_days or ()), as_visit_date=as_date,
-                   as_workers=tuple(as_workers or ()))
+                   as_workers=tuple(as_workers or ()), order_dates=order_dates or fallback,
+                   workers_changed=as_workers_changed(sd))
 
 
 class _Builder:
@@ -171,8 +221,20 @@ class _Builder:
     def add_order(self, order: OrderIn) -> None:
         if str(order.status or "").upper() in CANCELLED_STATUSES:
             return
+        if not order.items:
+            days = sorted(d for d in order.order_dates if _in_month(d, self.month))
+            if days:   # 이 달에 시공일이 있는데 셀 품목이 없다 — 조용히 0원으로 두지 않는다
+                self.result.checks.append(Check(REASON_NO_ITEMS, days[-1], order.order_id))
+            return
+        month_days = sorted(d for it in order.items for d in it.dates if _in_month(d, self.month))
         count = len(order.items)
         for position, item in enumerate(order.items, start=1):
+            if not any(item.dates) and month_days:
+                # 같은 주문 다른 품목은 이 달에 시공하는데 이 품목만 날이 없다(주문 칸 · scheduled_date 도 빔).
+                if not self.dismissed(month_days[0], order.order_id, item, REASON_NO_DATE):
+                    self.result.checks.append(Check(REASON_NO_DATE, month_days[0], order.order_id, item.ref,
+                                                    item_name=item.name))
+                continue
             self.add_item(order, item, position, count)
 
     def add_item(self, order: OrderIn, item: ItemIn, position: int, count: int) -> None:
@@ -186,8 +248,10 @@ class _Builder:
         picked = names_for_item(item.workers, position, count, self.roster.all_names())
         names = [self.roster.canon(n) for n in picked.names]
         if not names:
-            if not self.dismissed(day, order.order_id, item, REASON_NO_WORKER):
-                self.result.checks.append(Check(REASON_NO_WORKER, day, order.order_id, item.ref, item_name=item.name))
+            # AS 접수가 시공자 칸을 비운 주문이면 '없음'이 아니라 '바뀜'이다(본 시공은 접수 전 사람이 했다).
+            why = REASON_WORKERS_CHANGED if order.workers_changed else REASON_NO_WORKER
+            if not self.dismissed(day, order.order_id, item, why):
+                self.result.checks.append(Check(why, day, order.order_id, item.ref, item_name=item.name))
             return
         ours = [n for n in names if not self.roster.is_separate(n)]
         if not ours:
@@ -203,6 +267,8 @@ class _Builder:
                 reasons.append(REASON_UNKNOWN_NAME)
             if as_order and item.workers_from_order and self.roster.is_as_technician(n):
                 reasons.append(REASON_AS_NAME_ON_MAIN)
+            if order.workers_changed:
+                reasons.append(REASON_WORKERS_CHANGED)
             name_reasons[n] = tuple(reasons)
         for d in front:
             for n in ours:
@@ -211,6 +277,9 @@ class _Builder:
             return
         units = to_fraction(item.units)
         if units == 0:
+            # 자수가 0 이어도 그날 그 현장에 다녀왔다 — 운임 후보(가장 먼 곳)에서 빠지지 않게 다녀온 날로 남긴다.
+            for n in ours:
+                self.visit(self.key(n), day, order.order_id, frozenset(name_reasons[n]))
             built = False
             for n in ours:
                 ov_key = (day, norm_name(n), order.order_id, item.ref)
@@ -278,6 +347,7 @@ class _Builder:
             unit_price=price, auto_amount=auto, amount=amount, checks=tuple(dict.fromkeys(checks)),
             done=item.done, with_outsource=with_outsource, regional=day in order.regional_days,
             name_split=picked.split, name_sources=picked.sources, overridden=ov is not None,
+            date_fallback=item.date_fallback,
         ))
 
     # AS 줄 ----------------------------------------------------

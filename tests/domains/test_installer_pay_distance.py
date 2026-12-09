@@ -21,7 +21,7 @@ from foms.services.common import address_converter as ac
 from foms.services.geocode_helpers import compute_address_hash
 from foms.services.installer_pay import distance as dist
 from foms.services.installer_pay.freight import km_from_meters
-from models import InstallerPayDistance, Order, OrderScheduleDate
+from models import InstallerPayDistance, InstallerPayStatement, Order, OrderScheduleDate
 
 TODAY = date(2026, 12, 9)
 ORIGIN_LAT, ORIGIN_LNG = 37.5, 127.0
@@ -173,6 +173,45 @@ def test_month_window_spans_previous_to_next_month_end():
     assert dist.month_window(date(2026, 12, 9)) == ("2026-11-01", "2027-01-31")
     assert dist.month_window(date(2026, 1, 31)) == ("2025-12-01", "2026-02-28")
     assert dist.month_window(date(2026, 6, 1)) == ("2026-05-01", "2026-07-31")
+
+
+def _statements(month, *statuses):
+    for n, status in enumerate(statuses):
+        db_session.add(InstallerPayStatement(month=month, worker_key=f"기사{n}", worker_name=f"기사{n}", status=status))
+    db_session.commit()
+
+
+def test_measure_window_reaches_back_to_earliest_open_month(app):
+    # 명세가 하나도 없으면 6달 앞(6월)까지 열려 있다.
+    assert dist.measure_window(db_session, TODAY) == ("2026-06-01", "2027-01-31")
+    for month in ("2026-06", "2026-07", "2026-09", "2026-10"):
+        _statements(month, "CLOSED", "PAID")
+    _statements("2026-08", "CLOSED", "OPEN")       # 한 사람이라도 안 끝났으면 열린 달
+    assert dist.measure_window(db_session, TODAY) == ("2026-08-01", "2027-01-31")
+    db_session.query(InstallerPayStatement).filter_by(status="OPEN").update({"status": "PAID"})
+    db_session.commit()
+    assert dist.measure_window(db_session, TODAY) == dist.month_window(TODAY)  # 다 끝났으면 지난달부터
+
+
+def test_nightly_measures_as_visits_and_open_past_months(app):
+    as_only = _order("가짜시 에이에스로 1", lat=35.1, construction=None)
+    db_session.add(OrderScheduleDate(order_id=as_only.id, kind="as_visit", date="2026-12-20", source="test"))
+    _order("가짜시 넉달전로 2", lat=35.2, construction="2026-08-15")
+    _order("가짜시 일곱달전로 3", lat=35.3, construction="2026-05-20")   # 6달 상한 밖
+    other = _order("가짜시 실측로 4", lat=35.4, construction=None)
+    db_session.add(OrderScheduleDate(order_id=other.id, kind="measurement", date="2026-12-20", source="test"))
+    db_session.commit()
+    converter = FakeConverter()
+    dist.run_nightly(db_session, settings=SETTINGS, converter=converter, today=TODAY)
+    assert sorted(c[2] for c in converter.calls) == [35.1, 35.2]
+    # 그 달을 마감했으면 더는 잡지 않는다.
+    for month in ("2026-06", "2026-07", "2026-08", "2026-09", "2026-10"):
+        _statements(month, "CLOSED")
+    db_session.query(InstallerPayDistance).delete()
+    db_session.commit()
+    converter = FakeConverter()
+    dist.run_nightly(db_session, settings=SETTINGS, converter=converter, today=TODAY)
+    assert [c[2] for c in converter.calls] == [35.1]
 
 
 # --------------------------------------------------------------------------- #

@@ -17,7 +17,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from fractions import Fraction
 from typing import Any, Iterable, Mapping, Optional
 
-from foms.services.installer_pay.classify import match_key, price_version
+from foms.services.installer_pay.classify import price_version
 from foms.services.installer_pay.freight import freight_for_km, km_from_meters
 from foms.services.installer_pay.lines import (
     NAME_REASONS,
@@ -349,8 +349,9 @@ def _tax_types(workers: Iterable[Mapping[str, Any]]) -> dict[str, Optional[str]]
             continue
         tax = w.get("tax_type")
         for label in [w.get("name"), *(w.get("aliases") or [])]:
-            if match_key(label):
-                out[match_key(label)] = str(tax).strip().upper() if tax not in (None, "") else None
+            # 사람 열쇠와 같은 규칙(norm_name — 가운데 띄어쓰기는 다른 이름)으로 견준다.
+            if norm_name(label):
+                out[norm_name(label)] = str(tax).strip().upper() if tax not in (None, "") else None
     return out
 
 
@@ -401,7 +402,7 @@ def person_totals(lines: LinesResult, days: Iterable[DayResult], *,
     taxes = _tax_types(workers)
     for p in people.values():
         p.total = p.construction + p.extras + p.freight + p.adjustment
-        p.tax_type = taxes.get(match_key(p.worker))
+        p.tax_type = taxes.get(p.worker_key)
         if p.tax_type is None:
             p.checks.append(REASON_NO_TAX_TYPE)
         else:
