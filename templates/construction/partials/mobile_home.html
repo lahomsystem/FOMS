@@ -1,0 +1,86 @@
+{#- 폰 시공 탭 첫 화면(설계서 2026-12-09 §1 — 주간 띠 · 오늘 고리 · 현장 카드 · 다음 일정).
+    자료 = cons_phone.home(foms/services/construction/phone_home.py build_phone_home). 라우트가 폰이고 ?focus_order · ?q · ?stage ·
+    ?view=list 가 없을 때만 그린다. 날짜를 바꾸는 것은 모두 ?date= 링크(새로 읽기) — 화면 안 JS 상태 없음.
+    Alpine 지시어 · 인라인 스타일 금지(SVG 그림 속성만 예외). -#}
+{%- from 'construction/partials/mobile_site_card.html' import site_card with context -%}
+{%- set _h = cons_phone.home -%}
+{%- set _can = can_act_construction if can_act_construction is defined else can_edit_erp -%}
+{%- set _self = 'erp_construction_page.erp_construction_dashboard' -%}
+<section class="fld-home" aria-label="시공 일정">
+  <div class="fld-week__head">
+    <a class="fld-week__nav" href="{{ url_for(_self, date=_h.week.prev) }}" aria-label="지난 주 보기"><i class="fas fa-chevron-left" aria-hidden="true"></i></a>
+    <span>{{ _h.week.range_text }}{% if _h.week.label %} <span class="fld-week__label">{{ _h.week.label }}</span>{% endif %}</span>
+    <a class="fld-week__nav" href="{{ url_for(_self, date=_h.week.next) }}" aria-label="다음 주 보기"><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
+  </div>
+  <nav class="fld-week" aria-label="요일 고르기">
+    {%- for d in _h.week.days %}
+    <a class="fld-week__day{% if d.is_today %} fld-week__day--today{% endif %}{% if d.is_selected %} fld-week__day--selected{% endif %}"
+       href="{{ url_for(_self, date=d.date) }}"{% if d.is_selected %} aria-current="date"{% endif %}
+       aria-label="{{ d.day_num }}일 {{ d.weekday_label }}요일, 시공 {{ d.total }}곳{% if d.total %}, 끝난 곳 {{ d.done }}곳{% endif %}">
+      <span class="fld-week__wd">{{ d.weekday_label }}</span>
+      <b class="fld-week__num">{{ d.day_num }}</b>
+      <span class="fld-week__dots" aria-hidden="true">
+        {%- if d.done %}<i class="fld-week__dot--done"></i>{% endif %}
+        {%- if d.remaining %}<i class="fld-week__dot--left"></i>{% endif %}
+      </span>
+    </a>
+    {%- endfor %}
+  </nav>
+
+  {%- if _h.ring %}
+  {%- set r = _h.ring %}
+  <div class="fld-ring">
+    <div class="fld-ring__chart">
+      <svg class="fld-ring__svg" viewBox="0 0 92 92" aria-hidden="true" focusable="false">
+        {%- for s in r.segments %}
+        <circle class="fld-ring__arc--{{ s.phase }}" cx="46" cy="46" r="38" pathLength="100" stroke-dasharray="{{ s.dash }}" stroke-dashoffset="{{ s.offset }}"/>
+        {%- endfor %}
+      </svg>
+      <div class="fld-ring__center">
+        <b class="fld-ring__num">{{ r.done }}/{{ r.total }}</b>
+        <span class="fld-ring__cap">끝남</span>
+      </div>
+    </div>
+    <div class="fld-ring__body">
+      <span class="fld-ring__date">오늘 · {{ _h.selected_label }}</span>
+      <strong class="fld-ring__title">{% if r.done >= r.total %}오늘 시공을 모두 마쳤습니다{% else %}오늘 시공 {{ r.total }}곳 가운데 {{ r.total - r.done }}곳이 남았습니다{% endif %}</strong>
+      <ul class="fld-ring__legend">
+        <li><i class="fld-ring__dot--done" aria-hidden="true"></i>끝남 <b>{{ r.done }}</b></li>
+        <li><i class="fld-ring__dot--doing" aria-hidden="true"></i>시공중 <b>{{ r.doing }}</b></li>
+        <li><i class="fld-ring__dot--wait" aria-hidden="true"></i>대기 <b>{{ r.wait }}</b></li>
+        {%- if r.production %}
+        <li><i class="fld-ring__dot--production" aria-hidden="true"></i>생산중 <b>{{ r.production }}</b></li>
+        {%- endif %}
+      </ul>
+    </div>
+  </div>
+  {%- else %}
+  <h2 class="fld-dayline">{% if _h.is_today %}오늘 · {% endif %}{{ _h.selected_label }} <span>{% if _h.count %}시공 {{ _h.count }}곳{% else %}시공 없음{% endif %}</span></h2>
+  {%- endif %}
+
+  {%- if _h.cards %}
+    {%- for card in _h.cards %}
+  {{ site_card(card, can=_can, compact=_h.compact) }}
+    {%- endfor %}
+  {%- else %}
+  <p class="fld-dayline"><span>이 날은 시공이 없습니다.</span></p>
+  {%- endif %}
+
+  {%- if _h.more %}
+  <a class="fld-more" href="{{ url_for(_self, view='list', sort='construction_date') }}">이 날 시공이 {{ _h.hidden }}곳 더 있습니다. 전체 목록에서 보세요</a>
+  {%- endif %}
+
+  {%- if _h.next %}
+  <a class="fld-next" href="{{ url_for(_self, date=_h.next.date) }}">
+    <span class="fld-next__k">다음 일정</span>
+    <span class="fld-next__v">{{ _h.next.label }} · 시공 {{ _h.next.count }}곳</span>
+    <i class="fas fa-chevron-right" aria-hidden="true"></i>
+  </a>
+  {%- endif %}
+
+  <a class="fld-listlink" href="{{ url_for(_self, view='list', sort='construction_date') }}"><i class="fas fa-list" aria-hidden="true"></i>전체 목록으로 보기</a>
+</section>
+
+{#- 출발 전 자재 확인 — 카드의 [자재 확인]이 여는 패킹 시트(옛 목록 mobile_queue.html 과 같은 것). 이 첫 화면 갈래에서만 한 번 싣고,
+    공장 둘로 나뉜 주문이 있는 날만 공장 자산(모양 · 움직임)을 더한다. 스크립트 foms-packing.js 는 dashboard_body.html 이 이미 싣는다. -#}
+{% include 'shipment/partials/packing_sheet.html' %}{% if _h.has_packing_split %}{% include 'shipment/partials/packing_factory_assets.html' %}{% endif %}

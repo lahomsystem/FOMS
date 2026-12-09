@@ -1,0 +1,79 @@
+{#- 폰 시공 탭 첫 화면 카드 하나(시안 가, 설계서 2026-12-09 §1 ③). mobile_home.html 이 import 해 부른다.
+    card = foms/services/construction/phone_home.py build_day_cards 카드 하나(as_received_done · day_label · packing_split 도 build_day_cards 가 단다).
+    카드 뿌리 data-remaining-construction · data-visit-date = 완료 창(foms-complete-gate.js · foms-visit-items.js)이 읽는 서버 글 — 옛 카드와 같은 이름.
+    자재 확인 단추 = 옛 오늘 배차 히어로(mobile_queue.html)와 같은 속성. 시트 · 스크립트는 mobile_home.html 이 한 번만 싣는다.
+    카드 뿌리 단계 클래스 fld-card--{wait|doing|done|production}(+ AS 방문이면 fld-card--alert) — 윗변 색 띠가 이 클래스를 읽는다.
+    도면 단추는 장수를 적지 않는다 — 장수는 첨부 쿼리를 하나 더 내야 하고 현장 상세 도면 탭(구조 파일 + 첨부)과 수가 어긋날 수 있다.
+    can  = 시공 단추 권한(can_act_construction 이 있으면 그것, 없으면 can_edit_erp — mobile_site_detail.html 과 같은 기준).
+    compact = 집이 많은 날(관리자 · 영업) — 시간 · 배지 · 이름 · 주소만 그리는 작은 줄. 누르면 현장 상세로 간다.
+    단추는 .erp-construction-action + data-order-id + data-action 계약(static/js/construction/dashboard.js 문서 위임) 그대로.
+    사진 장수 · 서명 글은 data-fld-photos / data-fld-signed / data-fld-left 훅 — 완료 창이 증빙을 바꾸면 foms-field-home.js 가 고친다.
+    Alpine 지시어 · 인라인 스타일 금지(x-ignore 구역). -#}
+{%- macro site_card(card, can=false, compact=false) -%}
+{%- set _id = card.id -%}
+{%- set _phase = card.phase or 'wait' -%}
+{%- set _badge_mod = 'alert' if card.as_visit else {'wait': 'wait', 'doing': 'doing', 'done': 'done', 'production': 'prod'}.get(_phase, 'wait') -%}
+{%- set _badge_icon = 'fas fa-screwdriver-wrench' if card.as_visit else {'wait': 'fas fa-hourglass-half', 'doing': 'fas fa-hammer', 'done': 'fas fa-check', 'production': 'fas fa-industry'}.get(_phase, 'fas fa-hourglass-half') -%}
+{%- set _href = url_for('erp_construction_page.erp_construction_dashboard', focus_order=_id, date=card.day or None) -%}
+{%- set _drawing_href = url_for('erp_construction_page.erp_construction_dashboard', focus_order=_id, date=card.day or None, tab='drawing') -%}
+{%- set _tel = (card.phone or '')|replace('-', '')|replace(' ', '') -%}
+{%- set _map = card.map_query or '' -%}
+{%- set _need = (card.photos_after or 0) + (card.photos_after_left or 0) -%}
+{%- set _pack = (not compact) and _phase in ['wait', 'doing'] -%}
+{%- set _can_main = can and not card.as_visit -%}
+<article class="fld-card fld-card--{{ _phase }}{% if card.as_visit %} fld-card--alert{% endif %}{% if compact %} fld-card--compact{% endif %}" data-order-id="{{ _id }}"{% if card.remaining_construction_note %} data-remaining-construction="{{ card.remaining_construction_note }}"{% endif %}{% if card.item_done_visit_date %} data-visit-date="{{ card.item_done_visit_date }}"{% endif %}>
+  <div class="fld-card__head">
+    <span class="fld-card__time">{{ card.time_text or '시간 미정' }}</span>
+    <span class="fld-badge fld-badge--{{ _badge_mod }}"><i class="{{ _badge_icon }}" aria-hidden="true"></i>{{ card.phase_label }}</span>
+    <span class="fld-card__no">#{{ _id }}</span>
+  </div>
+  <a class="fld-card__name" href="{{ _href }}" aria-label="{{ card.customer }} 현장 자세히 보기">{{ card.customer }}</a>
+  {%- if card.address %}
+  <p class="fld-card__addr">{{ card.address }}</p>
+  {%- endif %}
+  {%- if not compact %}
+  <p class="fld-card__crew"><i class="fas fa-users" aria-hidden="true"></i>
+    {%- if card.worker_count %}<span>{{ card.worker_count }}명 · {{ card.workers|join(', ') }}</span>{% else %}<span>시공자가 아직 정해지지 않았습니다</span>{% endif %}
+  </p>
+  {%- if _phase == 'doing' %}
+  <p class="fld-card__crew"><i class="fas fa-camera" aria-hidden="true"></i>
+    <span>완료 사진 <b data-fld-photos="{{ _id }}" data-fld-photos-need="{{ _need }}">{{ card.photos_after or 0 }}/{{ _need }}장</b> · 서명 <b data-fld-signed="{{ _id }}" data-fld-signed-yes="받았습니다" data-fld-signed-no="받기 전">{{ '받았습니다' if card.signed else '받기 전' }}</b></span>
+  </p>
+  {%- endif %}
+  <div class="fld-card__quick">
+    {%- if _tel and _tel != '-' %}
+    <a class="fld-btn" href="tel:{{ _tel }}"><i class="fas fa-phone" aria-hidden="true"></i>전화</a>
+    {%- else %}
+    <span class="fld-btn" aria-disabled="true"><i class="fas fa-phone" aria-hidden="true"></i>전화</span>
+    {%- endif %}
+    {%- if _map %}
+    <a class="fld-btn" href="https://map.kakao.com/?q={{ _map|urlencode }}" target="_blank" rel="noopener"><i class="fas fa-location-arrow" aria-hidden="true"></i>길찾기</a>
+    {%- else %}
+    <span class="fld-btn" aria-disabled="true"><i class="fas fa-location-arrow" aria-hidden="true"></i>길찾기</span>
+    {%- endif %}
+    <a class="fld-btn" href="{{ _drawing_href }}"><i class="fas fa-file-image" aria-hidden="true"></i>{% if card.drawing_missing %}도면 없음{% else %}도면{% endif %}</a>
+  </div>
+  {%- if _can_main %}
+    {%- if _phase == 'wait' and not card.start_blocked %}
+  <button type="button" class="fld-card__main erp-construction-action" data-order-id="{{ _id }}" data-action="startConstruction"><i class="fas fa-play" aria-hidden="true"></i>시공 시작</button>
+    {%- elif _phase == 'doing' %}
+  <button type="button" class="fld-card__main erp-construction-action" data-order-id="{{ _id }}" data-action="openCompleteGate"><i class="fas fa-clipboard-check" aria-hidden="true"></i>완료 준비</button>
+    {%- elif _phase == 'done' %}
+  <button type="button" class="fld-card__main erp-construction-action" data-order-id="{{ _id }}" data-action="reuploadConstructionPhotos"><i class="fas fa-redo" aria-hidden="true"></i>사진 다시 올리기</button>
+    {%- endif %}
+  {%- endif %}
+  {%- if _pack or (_can_main and _phase in ['doing', 'done']) %}
+  <div class="fld-card__sub">
+    {%- if _pack %}
+    <button type="button" class="fld-card__pack" {% if card.packing_split %}data-foms-pf-trigger{% else %}data-foms-packing-trigger{% endif %} data-foms-packing-open="{{ _id }}" data-order-id="{{ _id }}" aria-label="{{ card.customer }} 자재 확인">자재 확인</button>
+    {%- endif %}
+    {%- if _can_main and _phase == 'doing' %}
+    <button type="button" class="erp-construction-action" data-order-id="{{ _id }}" data-action="constructionFail">시공 불가</button>
+    {%- elif _can_main and _phase == 'done' %}
+    <button type="button" class="erp-construction-action" data-order-id="{{ _id }}" data-action="{{ 'openAsReuploadModal' if card.as_received_done else 'openAsAcceptModal' }}">{{ 'AS 사진 다시 올리기' if card.as_received_done else 'AS 접수' }}</button>
+    {%- endif %}
+  </div>
+  {%- endif %}
+  {%- endif %}
+</article>
+{%- endmacro -%}

@@ -32,6 +32,7 @@ from foms.services.erp_permissions import (
 from foms.services.erp_policy import STAGE_LABELS
 from foms.services.orders.construction_dates import attach_remaining_construction_notes
 from foms.services.orders.item_construction_view import annotate_split_rows, split_production_candidate_ids
+from foms.services.orders.schedule_row_kind import as_hides_main_flow, is_as_status
 from foms.services.orders.team_labels import TEAM_LABELS
 # namespace surface 계약(pin): 라우트 본문 미사용이어도 erp_display 재export 유지
 from foms.services.erp_display import (
@@ -57,13 +58,22 @@ from foms.services.construction_read_model import (
     fetch_construction_attachment_counts,
     paginate_construction_orders,
 )
-from foms.services.construction.tablet_first import build_tablet_first
-from foms.services.construction.tablet_view import annotate_rows, build_detail, build_undated, day_label, tablet_mode
+from foms.services.construction.phone_home import build_day_cards, build_phone_home
+from foms.services.construction.tablet_first import _DayRow, build_tablet_first, parse_day
+from foms.services.construction.tablet_view import (
+    annotate_rows,
+    build_detail,
+    build_undated,
+    day_label,
+    resolve_focus_day,
+    tablet_mode,
+)
 from foms.services.feature_flags import (
     is_mobile_v2_shell,
     resolve_shell_variant_cached,
     wants_coarse_pointer_surfaces,
     wants_wide_only_surfaces,
+    wants_wide_viewport_surfaces,
 )
 from foms.services.datetime_kst import get_today_kst
 from models import Order
@@ -75,10 +85,38 @@ erp_construction_page_bp = Blueprint("erp_construction_page", __name__, url_pref
 _SPLIT_STAGE_CHIPS = ("", "시공대기", "시공중")
 
 
-def _split_ids(query: Any, cons_tablet: dict[str, Any], focus_order_id: Any) -> list[int]:
+def _phone_mode(*, phone: bool, focus_order_id: Any, q: str, stage: str, view: str) -> str:
+    """폰 시공 탭 화면(설계서 2026-12-09 §1 · §3 S2 · S3): ``home`` 첫 화면 · ``site`` 현장 상세 · ``''`` 옛 목록.
+
+    폰(모바일 셸 + 터치 + 992 미만 창)이 아니거나 ``?view=list`` 면 늘 옛 목록이다. 찾기(``q``) · 단계 칩도 옛 목록.
+    """
+    if not phone or view == "list":
+        return ""
+    if focus_order_id:
+        return "site"
+    if (q or "").strip() or stage:
+        return ""
+    return "home"
+
+
+def _phone_site(db: Any, focus: Any, date_arg: Any) -> dict | None:
+    """현장 상세 카드 하나 — 첫 화면 카드와 같은 ``build_day_cards`` 값(날짜 없는 옛 링크는 그 집 시공일, 쿼리 많아야 1번).
+
+    AS 접수 여부 · 날짜 글(``day_label``)도 카드가 이미 든다. 시공 단계가 아닌 주문(접수 · 도면 등 — 카드 단계가 빈 글)은
+    None — 상세를 그리지 않고 옛 목록의 빈 화면으로 간다('시공대기' 배지와 [시공 시작] 이 잘못 보이지 않게).
+    """
+    day = parse_day(date_arg) or resolve_focus_day(db, focus.id, is_as=as_hides_main_flow(focus),
+                                                   as_status=is_as_status(focus)) or ""
+    as_only = as_hides_main_flow(focus)
+    site = build_day_cards([_DayRow(focus, day, has_cons=not as_only, has_as=as_only)], day=day)[0]
+    return site if site.get("stage") else None
+
+
+def _split_ids(query: Any, cons_tablet: dict[str, Any], focus_order_id: Any, phone_mode: str = "") -> list[int]:
     """PC · 폰 목록 · 숫자판에 더할 나눠 시공 생산 단계 주문 번호(2단계, 쿼리 1번). 태블릿 가로 화면은 첫 화면 ·
-    상세가 생산 단계 집을 따로 실으므로(``keep_production``), 한 집 보기(``focus_order``)는 목록을 안 읽으므로 묻지 않는다."""
-    if cons_tablet.get("mode") or focus_order_id:
+    상세가 생산 단계 집을 따로 실으므로(``keep_production``), 한 집 보기(``focus_order``)는 목록을 안 읽으므로 묻지 않는다.
+    폰 첫 화면(``phone_mode``)도 50줄 목록을 읽지 않으므로 묻지 않는다."""
+    if cons_tablet.get("mode") or focus_order_id or phone_mode:
         return []
     return split_production_candidate_ids(query)
 
@@ -116,9 +154,16 @@ def erp_construction_dashboard():
     cons_tablet: dict[str, Any] = {"mode": tablet_mode(
         mobile_v2=mobile_v2_active, coarse=wants_coarse_pointer_surfaces(), wide=wants_wide_only_surfaces(),
         focus_order_id=focus_order_id, q=f_q, undated=request.args.get("undated") == "1")}
+    # 폰 시공 탭(설계서 2026-12-09): 첫 화면 = 주간 띠 · 오늘 고리 · 시간순 카드, ?focus_order= = 현장 상세, ?view=list = 옛 목록.
+    # 폰(터치 + 좁은 창)으로 확인될 때만 — 쿠키가 없거나 PC · 태블릿 가로면 '' 라 응답이 지금 그대로다.
+    phone_mode = _phone_mode(phone=mobile_v2_active and not wants_wide_viewport_surfaces(), focus_order_id=focus_order_id,
+                             q=f_q, stage=f_stage, view=(request.args.get("view") or "").strip())
+    if phone_mode:  # 태블릿 세로(좁은 창)도 폰 화면을 그린다 — 태블릿 가로 화면은 좁은 창에서 그리지 않는다
+        cons_tablet["mode"] = ""
+    cons_phone: dict[str, Any] = {"mode": phone_mode, "hide_fab": bool(_cf.is_construction)}
 
     # 나눠 시공하는 생산 단계 주문(남은 제품 · 오늘 이후 시공일) — 숫자판 · 목록(단계 미선택 · 시공대기 · 시공중 칩)에 같이 든다.
-    split_ids = _split_ids(query, cons_tablet, focus_order_id)
+    split_ids = _split_ids(query, cons_tablet, focus_order_id, phone_mode)
 
     # 요약(KPI/step_stats)은 위 ``query`` 만 읽는다. 그 query 는 mine_only 일 때만 사용자
     # 조건을 얹으므로, 공용(mine=False) 결과는 누가 열어도 값이 같다. 그런데도 키에 uid/role 을
@@ -197,6 +242,8 @@ def erp_construction_dashboard():
                 sort=_cf.sort,
                 sort_dir=_cf.sort_dir,
             )
+    elif phone_mode == "home":  # 폰 첫 화면은 50줄 목록 대신 그날 카드만 읽는다(아래 build_phone_home)
+        pass
     elif cons_tablet["mode"] != "undated":  # 날짜 미정(§13.10 a51)은 아래에서 목록을 그 집들로 바꾸므로 50건 목록을 받지 않는다
         # 브라우즈 기본 뷰: 단계 미선택 시 전 시공 단계(대기+중+완료)로 SQL 선스코프 →
         # 페이지네이션이 시공 주문 위에서 동작(전체 60일 활성 리스트 newest-N에 시공 주문이
@@ -229,6 +276,13 @@ def erp_construction_dashboard():
                                               date_arg=request.args.get("date"), worker_arg=request.args.get("worker"))
         orders = cons_tablet["detail"]["orders"]
         total_orders = len(orders)
+    elif phone_mode == "home":
+        with phase("phone_home"):
+            cons_phone["home"] = build_phone_home(db, user=user, mine_only=mine_only, partner_org=partner_org,
+                                                  selected=request.args.get("date"))
+    elif phone_mode == "site" and orders:
+        with phase("phone_site"):
+            cons_phone["site"] = _phone_site(db, orders[0], request.args.get("date"))
 
     # 첨부 개수는 주문 id 집합에만 의존한다(fetch_construction_attachment_counts 는 ids 로만
     # 집계). uid/mine/stage/q/page 는 그 ids 를 **고르는** 축일 뿐이라 키에 함께 넣으면
@@ -257,7 +311,7 @@ def erp_construction_dashboard():
         # 단계 칩 + 나눠 시공 줄: 생산 단계 줄의 표시 단계는 annotate_split_rows 뒤에 정해지므로 칩 거르기를 그 뒤로 미룬다.
         _late_chip = bool(split_ids) and f_stage in _SPLIT_STAGE_CHIPS[1:]
         enriched = build_construction_row_dtos(orders, att_counts, "" if _late_chip else f_stage,
-                                               keep_production=bool(cons_tablet["mode"]))
+                                               keep_production=bool(cons_tablet["mode"]) or phone_mode == "site")
         annotate_rows(enriched)
         # 나눠 시공 줄(2단계): 생산 단계 줄 단추 · "생산 · 부분 시공" · "부분 시공 · 남은 11/17" · 완료 창이 고를 날.
         annotate_split_rows(enriched, visit_date=(cons_tablet.get("detail") or {}).get("date") or None)
@@ -288,6 +342,10 @@ def erp_construction_dashboard():
             mobile_v2_active=mobile_v2_active,
             drawing_only=True,
         )
+    if cons_phone.get("site"):  # 현장 상세 도면 탭 — 위에서 실은 전달본 도면 미리보기(시공팀은 도면만)
+        _focus_row = next((r for r in enriched if r.get("id") == cons_phone["site"]["id"]), {})
+        cons_phone["site_drawings"] = [{"url": it["view"], "thumb": it["thumb"], "title": it["label"]}
+                                       for it in (_focus_row.get("attachment_preview_items") or [])]
     # detail_payload eager 조립 제거: 템플릿 preload가 lazy fetch(/api/orders/<id>/
     # detail-payload)로 전환되어 이 서버측 계산은 미사용이다(매 요청 50행 낭비 + fragment 174KB).
 
@@ -320,6 +378,9 @@ def erp_construction_dashboard():
             today_iso=get_today_kst().isoformat(),
             cons_tablet=cons_tablet,
             cons_day_label=day_label,
+            cons_phone=cons_phone,
+            site=cons_phone.get("site"),
+            site_drawings=cons_phone.get("site_drawings") or [],
         )
     )
     apply_ept_b7_render_headers(
