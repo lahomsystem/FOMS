@@ -1665,6 +1665,141 @@ class SalesCommissionClosing(Base):
     )
 
 
+class InstallerPayEntry(Base):
+    """설치 시공비: 줄 입력 — 추가 금액 · 직접 고침 · 시공비 없음 확정 · AS 방문 확정(설계서 2026-12-09-installer-pay §5.2.3).
+
+    행은 고쳐 쓰지 않는다 — 값을 바꾸려면 앞 행을 무효로 돌리고(``voided_at``) 새 행을 넣는다(한 트랜잭션). 금액은 0 이상만
+    받는다(빼는 금액은 만들지 않는다). 한 줄에 살아 있는(무효가 아닌) 고침 · 확정은 하나뿐이어야 해서 부분 유일 색인 넷을 둔다
+    (SQLite · PostgreSQL 모두 부분 색인을 지원한다). 운임 · 5자 채움 고침(``FREIGHT`` · ``FILL``)은 하루 값이라 ``order_id`` ·
+    ``item_ref`` 가 비어 있다. 주문이 하드 삭제되면 같이 지워진다(``ondelete='CASCADE'``) — 지급 기록은 마감 사본
+    (:class:`InstallerPayStatement`)이 지킨다.
+    """
+    __tablename__ = 'installer_pay_entries'
+
+    id = Column(Integer, primary_key=True)
+    kind = Column(String(12), nullable=False)
+    override_target = Column(String(8), nullable=True)
+    as_item_key = Column(String(64), nullable=True)
+    issue_kind = Column(String(32), nullable=True)
+    snapshot = Column(JSONColumn, nullable=True)
+    work_date = Column(Date, nullable=False)
+    worker_key = Column(String(80), nullable=True)
+    worker_name = Column(String(80), nullable=True)
+    order_id = Column(Integer, ForeignKey('orders.id', ondelete='CASCADE'), nullable=True)
+    item_ref = Column(String(64), nullable=True)
+    extra_key = Column(String(64), nullable=True)
+    qty = Column(Numeric(10, 2), nullable=True)
+    unit_price = Column(BigInteger, nullable=True)
+    override_mode = Column(String(12), nullable=True)
+    override_rate = Column(BigInteger, nullable=True)
+    override_units = Column(Numeric(10, 2), nullable=True)
+    amount = Column(BigInteger, nullable=False, default=0, server_default=text('0'))
+    auto_amount = Column(BigInteger, nullable=True)
+    reason = Column(Text, nullable=True)
+    created_by_user_id = Column(Integer, ForeignKey('users.id'), nullable=False)
+    created_at = Column(DateTime, nullable=False, default=now_utc_naive, server_default=func.now())
+    voided_by_user_id = Column(Integer, ForeignKey('users.id'), nullable=True)
+    voided_at = Column(DateTime, nullable=True)
+
+    __table_args__ = (
+        CheckConstraint("kind IN ('EXTRA','OVERRIDE','DISMISS','AS_VISIT')", name='ck_installer_pay_entries_kind'),
+        CheckConstraint("override_target IS NULL OR override_target IN ('ITEM','FILL','FREIGHT')",
+                        name='ck_installer_pay_entries_target'),
+        CheckConstraint("override_mode IS NULL OR override_mode IN ('AMOUNT','RATE_UNITS')",
+                        name='ck_installer_pay_entries_mode'),
+        CheckConstraint("kind <> 'OVERRIDE' OR override_target IS NOT NULL", name='ck_installer_pay_entries_override_target'),
+        CheckConstraint("override_target IS NULL OR override_target = 'ITEM' OR (order_id IS NULL AND item_ref IS NULL)",
+                        name='ck_installer_pay_entries_day_value'),
+        CheckConstraint('amount >= 0', name='ck_installer_pay_entries_amount'),
+        Index('ix_installer_pay_entries_work_date', 'work_date'),
+        Index('ix_installer_pay_entries_order_id', 'order_id'),
+        Index('uq_installer_pay_entries_item_override', 'work_date', 'worker_key', 'order_id', 'item_ref', unique=True,
+              postgresql_where=text("kind = 'OVERRIDE' AND override_target = 'ITEM' AND voided_at IS NULL"),
+              sqlite_where=text("kind = 'OVERRIDE' AND override_target = 'ITEM' AND voided_at IS NULL")),
+        Index('uq_installer_pay_entries_day_override', 'work_date', 'worker_key', 'override_target', unique=True,
+              postgresql_where=text("kind = 'OVERRIDE' AND override_target IN ('FILL','FREIGHT') AND voided_at IS NULL"),
+              sqlite_where=text("kind = 'OVERRIDE' AND override_target IN ('FILL','FREIGHT') AND voided_at IS NULL")),
+        Index('uq_installer_pay_entries_dismiss', 'work_date', 'order_id', 'item_ref', 'issue_kind', unique=True,
+              postgresql_where=text("kind = 'DISMISS' AND voided_at IS NULL"),
+              sqlite_where=text("kind = 'DISMISS' AND voided_at IS NULL")),
+        Index('uq_installer_pay_entries_as_visit', 'work_date', 'order_id', 'worker_key', unique=True,
+              postgresql_where=text("kind = 'AS_VISIT' AND voided_at IS NULL"),
+              sqlite_where=text("kind = 'AS_VISIT' AND voided_at IS NULL")),
+    )
+
+
+class InstallerPayStatement(Base):
+    """설치 시공비: 사람별 달 명세 — '확인 끝'과 마감 사본(설계서 2026-12-09-installer-pay §5.2.4).
+
+    (달, 기사님)마다 한 행. 마감하면 줄(``lines`` — 그때 뜬 사본)과 합계 · 세금 · 받을 돈 · 폰 명세서 계정(``user_id``) · 설정
+    버전(``settings_version``)을 굳히고, 마감된 달은 이 사본만 읽는다. 주문을 FK 로 잡지 않는다 — 주문이 지워져도 지급한
+    기록은 남아야 한다(:class:`SalesCommissionClosing` 과 같은 까닭). 마감 풀기 기록은 ``reopen_log`` 에 쌓고 지우지 않는다.
+    """
+    __tablename__ = 'installer_pay_statements'
+
+    id = Column(Integer, primary_key=True)
+    month = Column(String(7), nullable=False)
+    worker_key = Column(String(80), nullable=False)
+    worker_name = Column(String(80), nullable=False)
+    checked_at = Column(DateTime, nullable=True)
+    checked_by_user_id = Column(Integer, ForeignKey('users.id'), nullable=True)
+    checked_fingerprint = Column(String(64), nullable=True)
+    user_id = Column(Integer, ForeignKey('users.id'), nullable=True)
+    status = Column(String(8), nullable=False, default='OPEN', server_default='OPEN')
+    closed_at = Column(DateTime, nullable=True)
+    closed_by_user_id = Column(Integer, ForeignKey('users.id'), nullable=True)
+    paid_at = Column(DateTime, nullable=True)
+    paid_by_user_id = Column(Integer, ForeignKey('users.id'), nullable=True)
+    reopen_log = Column(JSONColumn, nullable=False, default=list, server_default=text("'[]'"))
+    gross = Column(BigInteger, nullable=False, default=0, server_default=text('0'))
+    tax_income = Column(BigInteger, nullable=False, default=0, server_default=text('0'))
+    tax_local = Column(BigInteger, nullable=False, default=0, server_default=text('0'))
+    vat = Column(BigInteger, nullable=False, default=0, server_default=text('0'))
+    net = Column(BigInteger, nullable=False, default=0, server_default=text('0'))
+    tax_type = Column(String(16), nullable=True)
+    lines = Column(JSONColumn, nullable=False, default=list, server_default=text("'[]'"))
+    settings_version = Column(Integer, nullable=True)
+    updated_at = Column(DateTime, nullable=False, default=now_utc_naive, onupdate=now_utc_naive,
+                        server_default=func.now())
+
+    __table_args__ = (
+        CheckConstraint("status IN ('OPEN','CLOSED','PAID')", name='ck_installer_pay_statements_status'),
+        UniqueConstraint('month', 'worker_key', name='uq_installer_pay_statements_month_worker'),
+    )
+
+
+class InstallerPayDistance(Base):
+    """설치 시공비: 거리 기억 — 본사 좌표 지문 · 현장 주소 지문마다 잰 길(설계서 2026-12-09-installer-pay §5.2.5).
+
+    열쇠를 주문 번호가 아니라 주소 지문(:attr:`Order.address_hash`)으로 둬서, 주소가 바뀌면 새 지문이 이 표에 없어 저절로
+    다시 잰다. ``status`` 가 잰 결과 · 실패 종류를 겸한다 — ``OK`` · ``ROUTE_FAIL``(길 없음) · ``RETRY``(잠깐 실패, 다음 밤에
+    다시) · ``MANUAL``(담당자가 km 를 직접 넣음) · ``REFRESH``(다시 재기를 눌러 다음 밤을 기다림). 화면 요청은 읽기만 하고,
+    쓰는 쪽은 밤 일꾼과 담당자 입력뿐이다.
+    """
+    __tablename__ = 'installer_pay_distances'
+
+    id = Column(Integer, primary_key=True)
+    origin_key = Column(String(64), nullable=False)
+    address_hash = Column(String(64), nullable=False)
+    distance_m = Column(Integer, nullable=True)
+    status = Column(String(12), nullable=False, default='OK', server_default='OK')
+    manual_km = Column(Numeric(7, 1), nullable=True)
+    manual_by_user_id = Column(Integer, ForeignKey('users.id'), nullable=True)
+    manual_reason = Column(Text, nullable=True)
+    prev_distance_m = Column(Integer, nullable=True)
+    priority = Column(String(16), nullable=False, default='RECOMMEND', server_default='RECOMMEND')
+    measured_at = Column(DateTime, nullable=True)
+    attempts = Column(Integer, nullable=False, default=0, server_default=text('0'))
+    last_error = Column(Text, nullable=True)
+
+    __table_args__ = (
+        CheckConstraint("status IN ('OK','ROUTE_FAIL','RETRY','MANUAL','REFRESH')", name='ck_installer_pay_distances_status'),
+        CheckConstraint('distance_m IS NULL OR distance_m >= 0', name='ck_installer_pay_distances_distance'),
+        CheckConstraint('manual_km IS NULL OR manual_km >= 0', name='ck_installer_pay_distances_manual_km'),
+        UniqueConstraint('origin_key', 'address_hash', name='uq_installer_pay_distances_origin_address'),
+    )
+
+
 class OrderFreelancerLink(Base):
     """FCOMM-01 3단계: 주문 ↔ 프리랜서 계정 연결(설계서 docs/specs/2026-11-06-freelancer-sales-commission_SPEC.md §4.4 · §5).
 
