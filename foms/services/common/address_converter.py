@@ -57,6 +57,24 @@ _TRANSIENT_STATUS_CODES = frozenset({401, 403, 408, 429})
 #: 쥔 채 카카오 응답을 끝없이 기다릴 수 있었다(2026-10-01 전체 성능 검사). 주소 변환과 같은 10초.
 DEFAULT_ROUTE_TIMEOUT_SECONDS = 10
 
+#: 길찾기 기본 길 종류(카카오 ``priority``). 지금 쓰는 곳 모두 '추천 길'이라 기본값으로 둔다.
+DEFAULT_ROUTE_PRIORITY = 'RECOMMEND'
+
+#: 길찾기 실패 종류(``calculate_route`` 결과의 ``failure_kind``). 설치 시공비 거리 기억이 다시 잴지 말지를 가른다.
+#: 잠깐 실패(끊김 · 시간 초과 · 열쇠 · 한도 · 카카오 장애)는 주소 탓이 아니라 다시 재면 되고, 길 없음은 다시 재도 같다.
+ROUTE_FAILURE_TRANSIENT = 'TRANSIENT'
+ROUTE_FAILURE_NO_ROUTE = 'NO_ROUTE'
+
+#: 길 없음으로 볼 HTTP 상태코드(요청 값이 카카오에 받아들여지지 않음). 나머지 비200 은 모두 잠깐 실패다.
+_ROUTE_NO_ROUTE_STATUS_CODES = frozenset({400, 404})
+
+
+def _exact_meters(value):
+    """카카오가 준 거리를 정수 미터로. 숫자가 아니면(길이 없는 결과 코드) None."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return int(round(value))
+
 
 class FOMSAddressConverter:
     """FOMS 시스템용 주소 변환 클래스"""
@@ -457,12 +475,18 @@ class FOMSAddressConverter:
         self._cache_set(cache_key, None, None, final_status, None, failure_kind)
         return None, None, final_status, None, failure_kind
     
-    def calculate_route(self, start_lat, start_lng, end_lat, end_lng, timeout=None):
+    def calculate_route(self, start_lat, start_lng, end_lat, end_lng, timeout=None,
+                        priority=DEFAULT_ROUTE_PRIORITY):
         """두 좌표 간의 차량 경로 및 소요시간 계산.
 
         Args:
             timeout: HTTP 요청 상한(초). 생략하거나 None 이면
                 ``DEFAULT_ROUTE_TIMEOUT_SECONDS`` — 무한 대기는 없다.
+            priority: 길 종류(카카오 ``priority``). 기본 'RECOMMEND'(추천 길).
+
+        Returns:
+            success 는 ``distance_km`` 외에 ``distance_m``(정수 미터, 없으면 None) — 돈 셈은 이 값에서 바로 낸다.
+            error 는 ``message`` 와 ``failure_kind``(``ROUTE_FAILURE_TRANSIENT`` · ``ROUTE_FAILURE_NO_ROUTE``).
         """
         try:
             # 카카오 내비게이션 API 사용
@@ -470,7 +494,7 @@ class FOMSAddressConverter:
             params = {
                 'origin': f"{start_lng},{start_lat}",  # 경도,위도 순서
                 'destination': f"{end_lng},{end_lat}",
-                'priority': 'RECOMMEND',  # 추천 경로
+                'priority': priority,  # 기본 추천 경로
                 'car_fuel': 'GASOLINE',
                 'car_hipass': 'false',
                 'alternatives': 'false'
@@ -493,6 +517,7 @@ class FOMSAddressConverter:
                     # 거리 (미터) -> 킬로미터로 변환
                     distance_m = summary.get('distance', 0)
                     distance_km = round(distance_m / 1000, 1)
+                    exact_m = _exact_meters(summary.get('distance'))  # 돈이 걸린 셈용 정수 미터
                     
                     # 소요시간 (초) -> 분으로 변환
                     duration_s = summary.get('duration', 0)
@@ -520,6 +545,7 @@ class FOMSAddressConverter:
                     return {
                         'status': 'success',
                         'distance_km': distance_km,
+                        'distance_m': exact_m,
                         'duration_min': duration_min,
                         'toll': toll,
                         'route_coords': route_coords,
@@ -532,16 +558,20 @@ class FOMSAddressConverter:
                 else:
                     return {
                         'status': 'error',
-                        'message': '경로를 찾을 수 없습니다.'
+                        'message': '경로를 찾을 수 없습니다.',
+                        'failure_kind': ROUTE_FAILURE_NO_ROUTE,
                     }
             else:
                 return {
                     'status': 'error', 
-                    'message': f'API 요청 실패: {response.status_code}'
+                    'message': f'API 요청 실패: {response.status_code}',
+                    'failure_kind': (ROUTE_FAILURE_NO_ROUTE if response.status_code in _ROUTE_NO_ROUTE_STATUS_CODES
+                                     else ROUTE_FAILURE_TRANSIENT),
                 }
                 
         except Exception as e:
             return {
                 'status': 'error',
-                'message': f'경로 계산 중 오류 발생: {str(e)}'
+                'message': f'경로 계산 중 오류 발생: {str(e)}',
+                'failure_kind': ROUTE_FAILURE_TRANSIENT,
             }
