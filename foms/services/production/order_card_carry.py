@@ -37,7 +37,7 @@ from typing import Any, Iterable, Optional
 
 from sqlalchemy import insert, update
 
-from foms.services.datetime_kst import now_utc_naive, parse_datetime_utc
+from foms.services.datetime_kst import now_utc_naive
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.orders.confirm_drawing_gate import normalize_stage_code
 from foms.services.orders.drawing_factory import sheet_factory
@@ -117,11 +117,6 @@ def _clear(order: Any, src: Any, part: str, keys: list[str], user: Any, now: dat
     return write
 
 
-def _naive_utc(raw: Any) -> Optional[datetime.datetime]:
-    aware = parse_datetime_utc(raw) if raw else None
-    return aware.replace(tzinfo=None) if aware is not None else None
-
-
 def _hand_parts(db: Any, order: Any, sd: dict[str, Any], marks: list[Any], user: Any, now: datetime.datetime,
                 before_keys: Iterable[str]) -> list[str]:
     """손으로 체크한 파트를 지금 도면 key 마다 완료로 풀어 적는다 — 칸을 켠 사람 · 칸 시각(35번 답).
@@ -140,7 +135,7 @@ def _hand_parts(db: Any, order: Any, sd: dict[str, Any], marks: list[Any], user:
     for part in (p for p in PRODUCTION_PART_KEYS if done_map.get(p) and p not in used):
         step = steps.get(part) or {}
         expand_hand_step(db, order, sd, marks, part, exclude_keys=(), user=user, done_by_name=str(step.get("by_name") or "").strip(),
-                         done_at=_naive_utc(step.get("at")) or now)
+                         done_at=mc.from_iso(step.get("at")) or now)
         done.append(part)
     return done
 

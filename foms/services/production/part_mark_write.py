@@ -46,7 +46,7 @@ from foms.services.production.part_constants import (
     PRODUCTION_PART_LABELS,
 )
 from foms.services.production.part_mark_decide import decide_mark
-from foms.services.production.part_mark_gates import Gate, hand_step_gate, inspect_gate, order_gate
+from foms.services.production.part_mark_gates import Gate, _hold_active, hand_step_gate, inspect_gate, order_gate
 from foms.services.production.part_mark_notes import actor_name, event_payload, gave_body, holders_before, mark_note
 from foms.services.production.part_mark_rules import (
     ACTION_BASIC,
@@ -323,12 +323,6 @@ def apply_order_changes(db: Any, orders: list[Order], marks: dict[int, list[Any]
 def mark_body(row: Any, order_id: int, key: str, part: str) -> dict[str, Any]:
     """응답 표시 한 장(``mark_payload`` + 자리)."""
     return {**mark_payload(row), "order_id": order_id, "drawing_key": key, "part": part}
-
-
-def _hold_active(sd: Any) -> bool:
-    production = sd.get("production") if isinstance(sd, dict) else None
-    hold = production.get("hold") if isinstance(production, dict) else None
-    return bool(isinstance(hold, dict) and hold.get("active"))
 
 
 def _complete_blocked(sd: Any) -> bool:
