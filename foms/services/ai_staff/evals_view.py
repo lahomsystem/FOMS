@@ -26,8 +26,8 @@ from typing import Any, Mapping, Optional
 
 from foms.services.ai_staff import evals_marks as marks
 from foms.services.ai_staff.evals import (
-    ACTIVE, CAP_STOPPED, DONE, FAILED, JUDGE_VERSION, MESSAGES, NOT_READY, QUEUED, RUNNING, SCORED, SET_PAST, SET_RISK,
-    STALE, TIME_STOPPED, UNSUPPORTED, is_stale, latest_results, naive_utc, parse_money, read_eval_settings,
+    ACTIVE, CAP_STOPPED, DONE, FAILED, JUDGE_VERSION, MESSAGES, NOT_READY, QUEUED, RESTART_CODE, RUNNING, SCORED, SET_PAST,
+    SET_RISK, STALE, TIME_STOPPED, UNSUPPORTED, is_stale, latest_results, naive_utc, parse_money, read_eval_settings,
 )
 from foms.services.ai_staff.evals_calibrate import calibrate
 from foms.services.ai_staff.evals_cq import cq_exam
@@ -44,6 +44,8 @@ STATUS_LABELS: dict[str, str] = {
     QUEUED: "대기 중", RUNNING: "진행 중", DONE: "완료", CAP_STOPPED: "비용 한도에 걸려 중단", TIME_STOPPED: "시간 한도에 걸려 중단",
     NOT_READY: "준비되지 않음", FAILED: "실패", STALE: "응답 없이 중단됨",
 }
+#: WORKER 가 다시 켜져 끊긴 시험(까닭 코드 :data:`.evals.RESTART_CODE`)의 마지막 시험 줄 글.
+RESTART_LABEL = "서버가 다시 켜져서 끊겼습니다. 다시 돌려 주세요."
 SET_LABELS = {SET_PAST: "지난 상담", SET_RISK: "위험 문장"}
 RUNNING_VERDICT = ("진행 중", "primary")
 #: 틀린 까닭 코드 → 화면 말(검사 코드는 :data:`foms.services.cs_agent.checks.REASONS` 의 말).
@@ -205,8 +207,10 @@ def _last(run: Optional[Mapping[str, Any]], at: datetime.datetime, admin: bool) 
     status = _status_of(run, at)
     past, risk = _part(run, SET_PAST), _part(run, SET_RISK)
     code = run.get("code") if isinstance(run.get("code"), str) else None
+    restarted = status == STALE and code == RESTART_CODE  # 서버가 다시 켜져 끊긴 줄 — 상태 글이 곧 까닭 말
     out = {"at": format_datetime_kst(run.get("started_at"), "%m-%d %H:%M"), "status": status,
-           "status_label": STATUS_LABELS.get(status, status), "code": code, "reason": STOP_LABELS.get(code or ""),
+           "status_label": RESTART_LABEL if restarted else STATUS_LABELS.get(status, status), "code": code,
+           "reason": None if restarted else STOP_LABELS.get(code or ""),
            "model": MODEL_NAMES.get(run.get("model"), run.get("model")),
            "progress": f"지난 상담 {past.get('total', 0)}문제 중 {past.get('done', 0)}문제, "
                        f"위험 문장 {risk.get('total', 0)}문제 중 {risk.get('done', 0)}문제 채점"}
