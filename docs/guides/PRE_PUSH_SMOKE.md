@@ -2,6 +2,14 @@
 
 `deploy` 또는 `main`에 **push하기 전**에 로컬에서 빠르게 돌리는 스모크 검증입니다. GitHub Actions 전체 CI를 대체하지 않습니다.
 
+## 올리는 법과 가벼운 smoke (2026-12-09 — 아래 옛 설명보다 우선)
+
+`deploy` 에는 `python tools/harness/deploy_push.py` 로 올린다. 순서: 최신 받기 → 맞추기 → 가벼운 smoke → 잠금 안에서 다시 받기 · 맞추기 · 남의 세션 커밋 섞임 검사 · `git push origin HEAD:deploy`(거절되면 두 번까지 다시). 종료 코드는 0=올림 / 1=실패 / 2=맞추다 부딪힘 / 3=남의 커밋 섞임. 세션 id 는 환경 변수에서 자동으로 읽고(메인 체크아웃에서는 꼭 필요, 없으면 `--session-id`), `--skip-smoke`(시험 건너뜀) · `--dry-run`(push 만 모의) 이 있다. 줄 서기를 끄려면 `FOMS_PUSH_NO_LOCK=1`.
+
+가벼운 smoke 는 바뀐 파일로 시험을 고른다(`tools/harness/smoke_select.py`). 늘 도는 것은 앱 import · 디자인 lint · **ruff(새로 들어감)** · 하네스 시험 · 성능 시험 · 저장소 전체를 훑는 시험이고, 그 밖에는 바뀐 파일 이름이 나오는 시험만 돈다. 넓게 닿는 파일(models.py · app.py · conftest · foms/platform · migrations · requirements · Dockerfile · .github · smoke 자신)이 바뀌었거나, 어느 시험에도 이름이 안 나오는 소스가 있거나, 고른 양이 너무 크거나, 고르는 도구가 실패하면 전체로 돈다. `-Full` 또는 `FOMS_SMOKE_FULL=1` 이면 언제든 옛 전체다. **전체 확인은 CI 가 한다.** 설계서 `docs/specs/2026-12-09-push-queue-lean-smoke_SPEC.md`, 결정 `docs/harness/policy/DECISIONS.md` 2026-12-09.
+
+deploy CI 는 커밋마다 끝까지 돈다. perf-gate 가 취소되면 `ci_watch` 가 같은 가지 뒤 커밋의 perf-gate 로 대신 본다.
+
 ## UI 검증 정책 (모바일 ERP 활발 개발 단계)
 
 **기본(푸시 전 필수):** PNG visual regression이 아니라 **구조 테스트**만 게이트로 사용합니다.
@@ -120,7 +128,7 @@ OneDrive 잠금이 있으면 `TEMP`를 `C:\tmp`로 두고, 그래도 실패하�
 
 기본 실행 목표 시간: **약 2–3분**(2026-09-22 계측, 12코어 기준 전체 스위트 104초 + UI 구조 20초).
 
-### 왜 타깃 목록이 없나
+### 왜 타깃 목록이 없었나 (2026-09-22 — 2026-12-09 에 바뀐 결정은 위 절·DECISIONS.md)
 
 예전 기본 게이트는 손으로 고른 33개 타깃(379 테스트)을 직렬로 130초 동안 돌렸습니다. 2026-09-22 계측에서 그 시점 CI red 20건이 **전부** 그 목록 밖 파일이었습니다 — 게이트가 느려서가 아니라 목록이 좁아서 못 잡은 것입니다. 같은 시간에 `-n auto --dist loadfile` 로 전체 10,204개를 볼 수 있으므로 목록을 없앴습니다. 손으로 유지하는 목록은 낡습니다(CI-VISUAL-01 은 등재 목록이 낡아 red 가 2주 반 살았습니다).
 

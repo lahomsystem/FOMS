@@ -3,21 +3,24 @@
   Fast local smoke checks before pushing to deploy/main (mirrors CI test job subset).
 
 .DESCRIPTION
-  Target runtime: ~2-3 minutes. Sets in-memory SQLite test env and runs import,
-  harness verify, design SSOT lint, inventory regeneration, the FULL pytest
-  suite and tests/harness in parallel (8 workers). There is no curated target list —
-  curated lists go stale. Does NOT run on git push automatically — run manually.
+  Sets in-memory SQLite test env and runs import, design SSOT lint, ruff (same command as CI),
+  then pytest. 2026-12-09 (docs/specs/2026-12-09-push-queue-lean-smoke_SPEC.md): the default run picks
+  only the test files whose names match the changed files (tools/harness/smoke_select.py: always
+  tests/harness + tests/performance + repo-scanning tests, plus name matches). When the picker says
+  FULL (broad files changed, too many files, a source no test names, tool failure) it falls back to
+  the whole suite + tests/harness in parallel (8 workers) as before. The list is computed each run,
+  never curated by hand. Does NOT run on git push automatically — run manually.
 
 .PARAMETER Full
-  Skips the docs-only fast path. tests/harness now runs in the default run too
-  (2026-11-29 — CI red from AI_STATUS budget and file-size ratchets slipped past).
+  Old behaviour, byte for byte: whole suite + tests/visual + tests/harness, no picking.
+  Same as env FOMS_SMOKE_FULL=1. Use it when a lean run looks too thin for the change.
 
 .PARAMETER Visual
   Local-only Playwright visual regression (tests/visual, win32 baselines).
   Requires `pip install playwright; playwright install chromium`. Skipped with a
   notice when playwright is missing. CI is unaffected (CI ignores tests/visual);
   baselines are platform-specific so do not regenerate linux baselines here.
-  Combine with the default run or -Full.
+  Combine with the default run or -Full. -Visual also turns off the picking (whole suite).
 
 .EXAMPLE
   powershell -NoProfile -File scripts/ops/pre_push_smoke.ps1
@@ -125,7 +128,8 @@ function Invoke-PythonCommand {
 
 Write-Host "FOMS pre-push smoke" -ForegroundColor Cyan
 Write-Host "Root: $root"
-Write-Host "Mode: $(if ($Full) { 'Full (+harness)' } else { 'Default (full suite, no harness)' })$(if ($Visual) { ' + Visual regression' })$(if ($PerfGate) { ' + Staging perf gate' })"
+$forceFull = ($Full -or $env:FOMS_SMOKE_FULL -eq '1')
+Write-Host "Mode: $(if ($forceFull) { 'Full (whole suite + harness, no picking)' } else { 'Default (picked tests; whole suite when the picker says FULL)' })$(if ($Visual) { ' + Visual regression' })$(if ($PerfGate) { ' + Staging perf gate' })"
 
 $visualStaleScript = Join-Path $root "scripts\ops\visual_baseline_stale.py"
 $visualGateRequired = $false
@@ -198,19 +202,53 @@ if (Test-Path $ssotPath) {
     Write-StepSkip "tools/design/ssot_lint.py not found"
 }
 
-# 문서만 바뀐 푸시의 빠른 길(2026-11-07, docs/specs/2026-11-07-test-run-speed_SPEC.md §2.2).
-# docs/**/*.md 만 바뀌었으면 전체 스위트 대신 docs 를 읽는 시험 파일만 돈다(목록은 도구가 매번 찾는다).
-# -Full · -Visual 이면 쓰지 않는다. 푸시 뒤 CI 는 여전히 전체를 돈다.
-$docsOnlyTests = @()
-$docsOnlyScript = Join-Path $root "tools\harness\smoke_docs_only.py"
-if (-not $Full -and -not $Visual -and (Test-Path $docsOnlyScript)) {
+# ruff(2026-12-09) — CI(.github/workflows/ci.yml 의 "Run ruff" 스텝)와 같은 명령 · 같은 범위(`python -m ruff check .`, 설정 ruff.toml).
+# 판은 requirements-dev.txt 에 고정돼 있다. 없으면 `pip install -r requirements-dev.txt`.
+Invoke-SmokeStep -Name "ruff (안 쓰는 import · 변수, CI 와 같은 명령)" -Action {
+    try {
+        Invoke-PythonCommand "-m ruff --version"
+    } catch {
+        throw "ruff 가 없다 — pip install -r requirements-dev.txt"
+    }
+    Invoke-PythonCommand "-m ruff check ."
+}
+
+# 시험 고르기(2026-12-09, 설계서 docs/specs/2026-12-09-push-queue-lean-smoke_SPEC.md §2).
+# tools/harness/smoke_select.py 가 바뀐 파일(origin/deploy 이후 + 커밋 안 한 것)에 이름이 나오는 시험만 고른다.
+# 늘 도는 것: tests/harness · tests/performance · 저장소를 훑는 시험. 문서만 바뀌면 문서를 읽는 시험만(옛 빠른 길 흡수).
+# 출력 규약: exit 0 + `#` 아닌 줄 = 시험 파일 경로 / exit 1 + `FULL: <이유>` = 전체로 되돌아감.
+# -Full · FOMS_SMOKE_FULL=1 · -Visual 이면 고르지 않고 옛 전체 길을 그대로 돈다. 푸시 뒤 CI 는 여전히 전체를 돈다.
+$pickedTests = @()
+$fullReason = ""
+$selectScript = Join-Path $root "tools\harness\smoke_select.py"
+if ($forceFull) {
+    $fullReason = if ($Full) { "-Full" } else { "FOMS_SMOKE_FULL=1" }
+} elseif ($Visual) {
+    $fullReason = "-Visual"
+} elseif (-not (Test-Path $selectScript)) {
+    $fullReason = "tools/harness/smoke_select.py 없음"
+} else {
     $prevErrorAction = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
-    $docsOnlyOut = & python tools/harness/smoke_docs_only.py --since-ref origin/deploy 2>$null
-    if ($LASTEXITCODE -eq 0 -and $docsOnlyOut) {
-        $docsOnlyTests = @($docsOnlyOut | Where-Object { $_ })
-    }
+    # stdout 만 받는다 — stderr(파이썬 경고 · 오류 글)는 목록에 섞이지 않고 화면에 그대로 보인다.
+    $selectOut = @(& python tools/harness/smoke_select.py --since-ref origin/deploy)
+    $selectExit = $LASTEXITCODE
     $ErrorActionPreference = $prevErrorAction
+    $selectLines = @($selectOut | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
+    if ($selectExit -eq 0) {
+        # 시험 경로 꼴(tests/....py)인 줄만 시험이다. `#` 줄은 설명이라 출력만 한다.
+        $pickedTests = @($selectLines | Where-Object { $_ -match '^tests/.+\.py$' })
+        $selectLines | Where-Object { $_.StartsWith("#") } | ForEach-Object { Write-Host "  $_" -ForegroundColor DarkGray }
+        if ($pickedTests.Count -eq 0) { $fullReason = "smoke_select 가 시험을 하나도 안 골랐다" }
+    } else {
+        $fullLine = $selectLines | Where-Object { $_.StartsWith("FULL:") } | Select-Object -First 1
+        $fullReason = if ($fullLine) { $fullLine.Substring(5).Trim() } else { "smoke_select 실패(exit $selectExit): " + (($selectLines | Select-Object -First 2) -join " / ") }
+    }
+}
+if ($fullReason) {
+    Write-Host "  [시험 고르기] 전체로 돈다 — $fullReason" -ForegroundColor Yellow
+} else {
+    Write-Host "  [시험 고르기] 고른 시험 $($pickedTests.Count)개 파일만 돈다(전체는 푸시 뒤 CI 가 돈다)" -ForegroundColor Cyan
 }
 
 # 게이트 범위: 타깃 배열을 없애고 전체 스위트를 돌린다.
@@ -243,9 +281,9 @@ if (Test-Path $bigRunInfo) {
     } catch {}
 }
 
-if ($docsOnlyTests.Count -gt 0) {
-    Invoke-SmokeStep -Name "[FAST] 문서만 바뀜 — 문서를 읽는 시험 $($docsOnlyTests.Count)개 파일만" -Action {
-        Invoke-PythonCommand ("-m pytest -q -p no:playwright -n auto --dist loadfile " + ($docsOnlyTests -join " "))
+if (-not $fullReason) {
+    Invoke-SmokeStep -Name "[LEAN] 고른 시험 $($pickedTests.Count)개 파일만 (smoke_select)" -Action {
+        Invoke-PythonCommand ("-m pytest -q -p no:playwright -n auto --dist loadfile " + ($pickedTests -join " "))
     }
 } else {
     Invoke-SmokeStep -Name "Pytest 전체 스위트 (visual·harness 제외, -n auto)" -Action {
@@ -261,7 +299,7 @@ if ($docsOnlyTests.Count -gt 0) {
 
     # tests/harness 도 기본으로 돈다(2026-11-29 — 예전엔 118초라 -Full 에만 있었다. 지금 약 50초).
     # 빠진 동안 AI_STATUS 4,000자 예산 · 500줄 래칫이 CI 에서야 깨져 올림을 한 번 더 했다(설계서 §2).
-    # 문서만 바뀐 빠른 길은 문서를 읽는 하네스 시험을 이미 고른다(smoke_docs_only.py).
+    # 이 전체 길은 -Full · FOMS_SMOKE_FULL=1 · -Visual · smoke_select 가 FULL 을 낸 경우다(옛 명령 그대로).
     Invoke-SmokeStep -Name "Pytest 하네스 (tests/harness)" -Action {
         Invoke-PythonCommand "-m pytest -q tests/harness -p no:playwright -n auto --dist loadfile"
     }

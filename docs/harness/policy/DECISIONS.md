@@ -10,6 +10,19 @@
 
 ---
 
+### [2026-12-09] 푸시 전 smoke 를 바뀐 파일로 고르는 가벼운 방식으로 되돌리고, 올리기에 줄을 세운다 — 09-22 "타깃 목록 없앰"을 뒤집음
+- **결정**: ① `pre_push_smoke.ps1` 기본을 바뀐 파일 이름이 나오는 시험만 고르는 방식(`tools/harness/smoke_select.py`)으로 바꾼다. 넓게 닿는 파일이거나 고를 수 없으면 전체로 돈다. ruff 를 새로 넣었다. `-Full` · `FOMS_SMOKE_FULL=1` 이면 예전 전체다. ② 새 명령 `python tools/harness/deploy_push.py` 가 받기 · 맞추기 · 섞임 검사 · push 만 잠금 안에서 한 창씩 하고, 거절되면 두 번 다시 시도한다. ③ ci · harness-ci · postgres-lane 은 deploy 에서 커밋마다 끝까지 돈다(묶음에 sha). perf-gate 취소는 `ci_watch` 가 뒤 커밋 것으로 대신 본다.
+- **왜**: 여러 창이 deploy 에 올리며 거절당하고 CI 가 취소돼 한 번 올리는 데 11~20분이 걸렸다. 09-22 에 목록을 없앤 까닭은 손으로 고른 목록이 낡아서 못 잡았기 때문인데, 이번에는 바뀐 파일에서 기계가 고른다. 지난 빨간불 30건에 견줘 보니 커밋이 직접 낸 빨간불 16건을 모두 잡았고, 놓친 4건은 날짜 · 흔들림 시험이었다.
+- **되돌리기**: `FOMS_SMOKE_FULL=1`(smoke 만), `FOMS_PUSH_NO_LOCK=1`(줄 서기만), 커밋 revert 한 번(전부).
+- **영향**: `scripts/ops/pre_push_smoke.ps1`, `tools/harness/{deploy_push,push_lock,smoke_select,ci_watch,push_own_session_commits}.py`, `.github/workflows/{ci,harness-ci,postgres-lane}.yml`, `AGENTS.md`, `CLAUDE.md`, `docs/guides/PRE_PUSH_SMOKE.md` · 설계서 `docs/specs/2026-12-09-push-queue-lean-smoke_SPEC.md`
+- **키워드**: pre-push, smoke, smoke_select, deploy_push, push_lock, ci-cancel, ruff
+
+### [2026-12-09] 설치 시공비 엑셀은 사람마다 한 장인 xlsx — 영업 수수료 J2(CSV 만) 를 이 화면에 한해 바꿈
+- **결정**: 정산 > 설치 시공비의 내려받기는 기사님마다 시트 한 장인 xlsx 로 만든다. 새 꾸러미 없이 파이썬 표준 `zipfile` + XML 로 직접 쓴다(`foms/services/installer_pay/export.py`). 영업 수수료와 다른 내려받기는 그대로 J2(엑셀에서 열리는 CSV, BOM · CRLF)를 따른다.
+- **왜**: 사장님이 "엑셀은 사람마다 한 장"이라고 직접 답하셨고, CSV 로는 한 파일에 여러 장을 담을 수 없다. `foms/` 안 pandas · openpyxl · xlsxwriter import 금지 계약(`tests/domains/test_settlement_channel_export.py`)은 그대로 지킨다.
+- **영향**: `docs/specs/2026-12-09-installer-pay_SPEC.md` §5.6.3 · `docs/specs/2026-11-06-freelancer-sales-commission_SPEC.md` J2(바뀌지 않음, 예외 하나)
+- **키워드**: installer_pay export, xlsx, zipfile, J2
+
 ### [2026-12-09] 남이 고쳐 쓴 커밋은 아무 것도 아니다 — 올릴 때 한 번 묻는다
 - **결정**: post-rewrite 훅(`tools/harness/record_rewrite_ledger.py`)이 git 이 주는 첫 인자(`amend`·`rebase`)와 환경 변수 `CLAUDE_CODE_SESSION_ID`(돌린 세션)를 읽는다. amend 는 돌린 세션 = 옛 주인일 때만, rebase 는 내용이 같으면(`git diff-tree -U0` → `git patch-id --verbatim`) 누가 돌렸든 옛 주인에게, 달라졌으면 돌린 세션 = 옛 주인일 때만 새 번호를 이어 적는다. 그 밖에는 어느 원장에도 적지 않고 `record_rewrite_ledger.log` 에 `[skip]` 한 줄(새·옛 번호, 돌린 세션, 옛 주인, 폴더)을 남긴다. `git commit --amend` 를 보는 기록 훅(`record_git_commit_ledger.py`)도 고치기 전 커밋이 돌린 세션 것일 때만 적는다.
 - **왜**: 세션 B 가 세션 A 의 커밋에 자기 파일을 넣어 amend 하거나 충돌을 다르게 풀어도 새 번호가 A 것으로 적혀, B 의 내용이 묻지 않고 A 의 push 에 같이 올라갔다.

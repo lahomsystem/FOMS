@@ -19,7 +19,7 @@
 ## Git (절대 규칙 — 코드 가드가 함께 강제)
 - 기본 push 대상은 `deploy`. **production push 는 사용자가 명시 요청할 때만.** "deploy 푸쉬" 는 절대 production 을 포함하지 않는다. 예외 하나: 사용자 말 맨 앞이 `핫픽스` 면 그 수정의 운영 승격 요청을 겸한다(절차 `docs/guides/LONG_TASK_PROMPTS.md` ⑤, 2026-12-06).
 - production 승격 = 이 세션이 만든 커밋만 cherry-pick + PR(`python tools/harness/promote_own_to_production.py --session-id <id>`). deploy 전체 merge 는 "전체 푸쉬" 명시 시에만. cherry-pick 충돌 = 타 세션 의존 신호, 임의 해결 금지.
-- push 직전 `scripts/ops/pre_push_smoke.ps1` exit 0 — 전체 시험은 이 한 번뿐(그 전엔 바뀐 파일에 닿는 시험만, 승격 가지는 PR CI 몫). push 뒤 CI green 까지가 완료(훅이 안내). 세션 격리 훅이 ask 하면 "전체 포함" 승인 또는 자기 몫만(`push_own_session_commits.py`).
+- deploy 는 `python tools/harness/deploy_push.py` 로 올린다(가벼운 smoke · 줄 서기 · 거절 시 재시도 · exit 0 이 완료 조건; `-Full`/`FOMS_SMOKE_FULL=1` 은 옛 전체, 전체 확인은 CI, 승격 가지는 PR CI 몫). push 뒤 CI green 까지가 완료(훅이 안내). 세션 격리 훅이 ask 하면 "전체 포함" 승인 또는 자기 몫만(`push_own_session_commits.py`).
 - 절차 전문·헬퍼·워크트리 함정: `AGENTS.md` §브랜치·푸시.
 
 ## 코딩 규약 (프로젝트 고유)
@@ -29,7 +29,7 @@
 
 ## 작업 방식
 - 프롬프트 맨 앞 `**A`~`**D` 는 사용자의 등급 선언이다(뜻과 절차 정본 `docs/guides/LONG_TASK_PROMPTS.md`). 코어 변경(DB/Auth/API·배포·하네스)은 Spec → 승인 → 구현. 단순 UI·타이포는 바로 코딩. 스킬은 온디맨드로만 부르고, git 관련 스킬보다 위 Git 규칙이 우선한다.
-- 모델 배정(2026-12-06 사장님 "그렇게 바꾸고 운영까지"): 메인은 `opus`(별칭 — 새 모델 자동 반영) medium 으로 지휘만 한다. 전체 구성 · 어려운 설계 · 큰 계획은 내가 판단해 `planner`(Fable) 일꾼에게 맡기고, 고치기는 `fixer`(Sonnet) · 검토 · 원인은 `reviewer`(Opus) · 찾기는 `Explore`. 모델과 effort 는 Fable 까지 포함해 전부 난이도에 따라 내가 일마다 정해 넣는다 — 무조건 xhigh 금지(사장님 12-06 "뭐든지 난이도에따라 가변형으로", max 는 사장님이 말할 때만). 사장님께 모델을 바꿔 달라고 하지 않는다. 동시 4명까지 — 전문 `docs/guides/LONG_TASK_PROMPTS.md` '큰 작업 규칙'.
+- 일꾼 배정(모델 · effort · 올리기 · 동시 수)은 전역 `~/.claude/CLAUDE.md` 한 줄이 정본이다. 이 저장소 일꾼 이름: 설계 · 큰 계획 `planner`(Fable) · 고치기 `fixer`(Sonnet) · 검토 · 원인 `reviewer`(Opus) · 찾기 `Explore`.
 
 # Compact instructions
 압축 시 보존 우선순위: 작업 브랜치·HEAD SHA, 검증 명령과 마지막 결과 원문, 미해결 실패, 편집 파일 경로, 사용자 승인·결정. 탐색성 read/grep 출력은 버린다.

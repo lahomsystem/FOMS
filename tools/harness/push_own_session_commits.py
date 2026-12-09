@@ -18,6 +18,7 @@ import sys
 import time
 from typing import Sequence
 
+from push_lock import push_lock
 from session_commit_ledger import session_shas, sha_in_list
 
 
@@ -72,6 +73,17 @@ def push_own_commits(
         print("푸시할 자기 세션 커밋이 없습니다.", file=sys.stderr)
         return 2
 
+    with push_lock(cwd=project_root):  # 받기 → cherry-pick → 올리기 순간을 한 창씩(설계서 2026-12-09)
+        return _fetch_pick_push(project_root, shas, worktree_parent, keep_on_error)
+
+
+def _fetch_pick_push(
+    project_root: str,
+    shas: Sequence[str],
+    worktree_parent: str | None,
+    keep_on_error: bool,
+) -> int:
+    """fetch → 임시 worktree 에 cherry-pick → push. 잠금은 호출부가 쥐고 있다."""
     fetch = _run(project_root, "git", "fetch", "origin", "deploy", check=False)
     if fetch.returncode != 0:
         print(fetch.stderr or "git fetch failed", file=sys.stderr)

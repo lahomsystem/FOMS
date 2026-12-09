@@ -237,6 +237,75 @@ def failures(runs: list[dict]) -> list[dict]:
     return out
 
 
+def is_ancestor(older: str, newer: str) -> bool:
+    """`git merge-base --is-ancestor` 로 older 가 newer 의 조상(자기 자신 제외)인지 본다. 실패는 False."""
+    if newer.startswith(older) or older.startswith(newer):
+        return False
+    try:
+        proc = subprocess.run(
+            ["git", "merge-base", "--is-ancestor", older, newer],
+            capture_output=True, text=True, timeout=15,
+        )
+        return proc.returncode == 0
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return False
+
+
+def list_branch_runs(branch: str) -> list[dict] | None:
+    """대상 SHA 로 거르지 않은 브랜치 최근 run 목록(조회 실패는 None)."""
+    rc, out, _err = run_gh(
+        ["run", "list", "--branch", branch, "--limit", "40",
+         "--json", "headSha,status,conclusion,databaseId,workflowName,createdAt,event"]
+    )
+    if rc != 0 or not out.strip():
+        return None
+    try:
+        data = json.loads(out)
+    except ValueError:
+        return None
+    return data if isinstance(data, list) else None
+
+
+def adopt_later_perf_gate(
+    runs: list[dict], branch: str, sha_short: str, printer: Callable[[str], None] = print
+) -> list[dict]:
+    """취소된 perf-gate 를 같은 가지 뒤(자손) 커밋의 perf-gate 로 갈아탄다.
+
+    perf-gate 는 스테이징 하나를 재므로 연달아 push 하면 앞 커밋의 런이 취소된다. 뒤 커밋의
+    perf-gate 가 success 면 그것으로 대신 보고, 아직 도는 중이면 그것을 기다리는 대상으로 삼는다.
+    못 찾으면 그대로 둔다(취소 = 실패, fail-closed). 다른 워크플로의 취소는 건드리지 않는다.
+    """
+    def _is_cancelled_pg(r: dict) -> bool:
+        return r.get("conclusion") == "cancelled" and "perf-gate" in str(r.get("workflowName", "")).lower()
+
+    if not any(_is_cancelled_pg(r) for r in runs):
+        return runs
+    pool = list_branch_runs(branch)
+    if not pool:
+        return runs
+    later = [
+        r for r in pool
+        if "perf-gate" in str(r.get("workflowName", "")).lower()
+        and r.get("event") == "push"  # 손으로 돌린(workflow_dispatch) seed 모드 런은 받지 않는다
+        and is_ancestor(sha_short, str(r.get("headSha", "")))
+    ]
+    later.sort(key=lambda r: str(r.get("createdAt", "")))
+    result = []
+    for r in runs:
+        if not _is_cancelled_pg(r):
+            result.append(r)
+            continue
+        pick = next((x for x in later if x.get("conclusion") == "success"), None) or next(
+            (x for x in later if x.get("status") != "completed"), None
+        )
+        if pick is None:
+            result.append(r)
+            continue
+        printer(f"[ci-watch] 뒤 커밋 {str(pick.get('headSha', ''))[:7]} 의 perf-gate 로 대신 봄")
+        result.append(pick)
+    return result
+
+
 def poll_completion(
     branch: str,
     sha_short: str,
@@ -246,6 +315,7 @@ def poll_completion(
     max_polls: int = MAX_POLLS,
     register_retry_interval: int = REGISTER_RETRY_INTERVAL_SEC,
     register_max_wait: int = REGISTER_MAX_WAIT_SEC,
+    printer: Callable[[str], None] = print,
 ) -> list[dict] | None:
     """워크플로가 전부 completed 될 때까지 폴링하고 최종 run 목록을 반환한다.
 
@@ -258,17 +328,31 @@ def poll_completion(
     등록 뒤 중간 조회가 실패하거나 목록에서 run 이 사라지면(있던 run 은 사라지지 않는다)
     직전 결과를 유지하고 계속 폴링한다.
     """
-    runs = list_runs(branch, sha_short)
+    noted: set = set()
+
+    def _fetch() -> list[dict] | None:
+        got = list_runs(branch, sha_short)
+        if not got:
+            return got
+
+        def _once(msg: str) -> None:
+            if msg not in noted:
+                noted.add(msg)
+                printer(msg)
+
+        return adopt_later_perf_gate(got, branch, sha_short, _once)
+
+    runs = _fetch()
     waited = 0
     while not runs and waited < register_max_wait:
         sleep_fn(register_retry_interval)
         waited += register_retry_interval
-        runs = list_runs(branch, sha_short)
+        runs = _fetch()
     for _ in range(max_polls):
         if not runs or all_completed(runs):
             break
         sleep_fn(interval)
-        latest = list_runs(branch, sha_short)
+        latest = _fetch()
         if latest:
             runs = latest
     return runs
@@ -427,7 +511,7 @@ def watch_once(
     """
     sha_short = sha[:8]
     printer(f"[ci-watch] target={sha_short} branch={branch}")
-    runs = poll_completion(branch, sha_short, sleep_fn=sleep_fn)
+    runs = poll_completion(branch, sha_short, sleep_fn=sleep_fn, printer=printer)
     if runs is None:
         printer("[ci-watch] gh run 조회 실패 — 판정 불가(green 아님), 재시도 필요")
         return 4
@@ -548,6 +632,8 @@ def watch_quick(
     sha_short = sha[:8]
     printer(f"[ci-watch:quick] target={sha_short} branch={branch}")
     runs = list_runs(branch, sha_short)
+    if runs:
+        runs = adopt_later_perf_gate(runs, branch, sha_short, printer)
     if runs is None:
         printer("[ci-watch:quick] gh run 조회 실패 — 판정 불가(green 아님), 다시 확인")
         return 4
