@@ -18,7 +18,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from db import db_session
 from foms.services import datetime_kst
 from foms.services.installer_pay import month_view as mv
-from foms.services.installer_pay.line_types import REASON_NO_CATEGORY, REASON_NO_WORKER
+from foms.services.installer_pay.line_types import REASON_NO_CATEGORY, REASON_NO_WORKER, REASON_WORKERS_CHANGED
 from models import InstallerPayEntry, Order, SecurityLog
 from tests.domains.test_auth_finance import _login, _make_user
 
@@ -121,6 +121,26 @@ def test_one_worker_fills_the_empty_item(admin):
     assert (row.amount, row.worker_name, row.snapshot["workers"]) == (0, None, ["가가"])
     log = db_session.query(SecurityLog).filter_by(action="INSTALLER_PAY_ENTRY_CREATED", target_id=entry_id).one()
     assert log.detail["workers"] == ["가가"]
+
+
+def test_pick_fills_item_whose_workers_were_cleared_by_as(admin):
+    """사장님 답(12-10): AS 접수가 시공자 칸을 비운 품목(시공자 바뀜)도 고른 사람 몫으로 들어간다."""
+    order_id = _order("에이에스")
+    order = db_session.get(Order, order_id)
+    sd = copy.deepcopy(order.structured_data)
+    sd["as_lifecycle"] = {"cycles": [{"cycle_id": "c1", "pre_register": {
+        "construction_workers": {"before": ["가가"], "after": []}}}]}
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
+    db_session.commit()
+    card = _card(_view(admin), REASON_WORKERS_CHANGED, order_id)
+    assert card is not None and not card.get("worker")
+    _entry_id(_pick(admin, card, kind="WORKER", workers=["나나"], reason="본 시공은 나나"))
+
+    view = _view(admin)
+    assert _card(view, REASON_WORKERS_CHANGED, order_id) is None
+    line = _lines(view, order_id)["나나"]
+    assert line["workers_picked"] is True and line["checks"] == []
 
 
 def test_two_workers_split_the_item_in_half(admin):
