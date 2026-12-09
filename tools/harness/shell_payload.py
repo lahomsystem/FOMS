@@ -8,9 +8,12 @@ import re
 
 from shell_shape import command_name, strip_quotes
 
+#: powershell 계열 인터프리터 이름.
+_PWSH_NAMES: tuple[str, ...] = ("pwsh", "powershell")
+
 #: `-c`/`-lc`/`-Command` 뒤 문자열을 하위 셸로 실행하는 인터프리터.
 SHELL_INTERPRETERS: frozenset[str] = frozenset(
-    {"bash", "sh", "zsh", "dash", "ash", "ksh", "pwsh", "powershell"}
+    {"bash", "sh", "zsh", "dash", "ash", "ksh", *_PWSH_NAMES}
 )
 
 #: 인터프리터의 "다음 인자를 명령 문자열로 실행" 플래그(소문자 비교).
@@ -47,14 +50,14 @@ def _is_command_flag(shell: str, tok: str) -> bool:
     low = tok.lower()
     if low in SHELL_C_FLAGS:
         return True
-    if shell in ("pwsh", "powershell"):
+    if shell in _PWSH_NAMES:
         return low in _PWSH_COMMAND_FLAGS
     return bool(_POSIX_C_BUNDLE_RE.fullmatch(tok))
 
 
 def _takes_value(shell: str, tok: str) -> bool:
     """`tok` 가 값을 하나 더 먹는 옵션인가(그 값은 명령 글이 아니다)."""
-    if shell in ("pwsh", "powershell"):
+    if shell in _PWSH_NAMES:
         opt = tok.lstrip("-").lower()
         return opt in _PWSH_VALUE_ALIASES or (len(opt) >= 2 and any(n.startswith(opt) for n in _PWSH_VALUE_NAMES))
     return tok in _POSIX_VALUE_OPTS
@@ -84,9 +87,9 @@ def shell_c_payload(tokens_raw: list[str]) -> str | None:
         tok = strip_quotes(tokens_raw[j])
         if _is_command_flag(name, tok):
             rest = tokens_raw[j + 1:]
-            if not rest:
-                return None
-            return _payload_text(rest) if name in ("pwsh", "powershell") else strip_quotes(rest[0])
+            if name in _PWSH_NAMES:
+                return _payload_text(rest)
+            return strip_quotes(rest[0]) if rest else None
         if not tok.startswith(("-", "+")):
             return None
         j += 2 if _takes_value(name, tok) else 1

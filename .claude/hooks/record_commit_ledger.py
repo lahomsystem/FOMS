@@ -58,13 +58,16 @@ def process(payload: dict) -> None:
         if not actions:
             return
 
-        # 커밋은 `cd <워크트리> && git commit` 처럼 메인 밖에서 돈다 — 그 저장소의 HEAD 를
-        # 적어야 한다(설계서 2026-11-02 push-guard-effective-repo F2). 해석 불가면 기록 안 함.
-        # 안전장치 훅(guard_shell)이 같은 함수로 같은 저장소를 찾아 돌기 전 HEAD 를 적어 둔다(설계서 2026-12-09 F3).
-        from pre_command_head import command_repo, take_pre_head  # type: ignore[import-not-found]
+        # 커밋은 `cd <워크트리> && git commit` 처럼 메인 밖에서 돈다 — 그 저장소의 HEAD 를 적어야 한다
+        # (설계서 2026-11-02 push-guard-effective-repo F2). 안전장치 훅(guard_shell)이 돌기 전에 저장소와 HEAD 를
+        # 적어 두므로(설계서 2026-12-09 F3) 그 저장소를 그대로 쓴다. 적어 둔 것이 없을 때만 지금 찾는다. 해석 불가면 기록 안 함.
+        from pre_command_head import command_repo, take_pre_state  # type: ignore[import-not-found]
 
-        payload_cwd = payload.get("cwd") if isinstance(payload.get("cwd"), str) else None
-        repo_root = command_repo(command, actions, payload_cwd, project_root)
+        state = take_pre_state(project_root, session_id, command)
+        pre_head, repo_root = state if state is not None else (None, None)
+        if repo_root is None:
+            payload_cwd = payload.get("cwd") if isinstance(payload.get("cwd"), str) else None
+            repo_root = command_repo(command, actions, payload_cwd, project_root)
         if repo_root is None:
             hook_log("record_commit_ledger: 커밋 저장소 판정 불가 — 기록 생략", tag="commit_ledger")
             return
@@ -74,7 +77,7 @@ def process(payload: dict) -> None:
             command,
             _response_text(payload.get("tool_response")),
             main_root=project_root,
-            pre_head=take_pre_head(project_root, session_id, repo_root, command),
+            pre_head=pre_head,
         )
     except Exception as exc:  # noqa: BLE001
         hook_log(

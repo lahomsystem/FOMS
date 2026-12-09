@@ -300,11 +300,17 @@ def test_non_commit_command_writes_nothing(repo) -> None:
     assert _pre_files(repo) == []
 
 
+def _taken(repo, command: str) -> str | None:
+    """적어 둔 HEAD(없으면 None)."""
+    state = PRE.take_pre_state(str(repo), SID, command)
+    return None if state is None else state[0]
+
+
 def test_take_reads_once_and_removes_file(repo) -> None:
     assert PRE.note_command_start(str(repo), SID, "git commit -m x", str(repo))
     head = _git(repo, "rev-parse", "HEAD").stdout.strip()
-    assert PRE.take_pre_head(str(repo), SID, str(repo), "git commit -m x") == head
-    assert PRE.take_pre_head(str(repo), SID, str(repo), "git commit -m x") is None
+    assert _taken(repo, "git commit -m x") == head
+    assert _taken(repo, "git commit -m x") is None
     assert _pre_files(repo) == []
 
 
@@ -362,7 +368,7 @@ def test_stale_pre_head_is_not_used_but_is_removed(repo) -> None:
     path = repo / "docs" / "harness" / "runtime" / name
     old = path.stat().st_mtime - PRE.PRE_HEAD_MAX_USE_SECONDS - 60
     os.utime(path, (old, old))
-    assert PRE.take_pre_head(str(repo), SID, str(repo), "git commit -m x") is None
+    assert _taken(repo, "git commit -m x") is None
     assert _pre_files(repo) == []
 
 
@@ -372,7 +378,7 @@ def test_fresh_pre_head_is_used(repo) -> None:
     path = repo / "docs" / "harness" / "runtime" / name
     recent = path.stat().st_mtime - PRE.PRE_HEAD_MAX_USE_SECONDS + 60
     os.utime(path, (recent, recent))
-    assert PRE.take_pre_head(str(repo), SID, str(repo), "git commit -m x") == _git(repo, "rev-parse", "HEAD").stdout.strip()
+    assert _taken(repo, "git commit -m x") == _git(repo, "rev-parse", "HEAD").stdout.strip()
 
 
 def test_blocked_command_leftover_is_overwritten_by_next_run(repo) -> None:
@@ -382,4 +388,4 @@ def test_blocked_command_leftover_is_overwritten_by_next_run(repo) -> None:
     new = _commit(repo, "later.txt")
     assert PRE.note_command_start(str(repo), SID, command, str(repo))
     assert len(_pre_files(repo)) == 1
-    assert PRE.take_pre_head(str(repo), SID, str(repo), command) == new
+    assert _taken(repo, command) == new

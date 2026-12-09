@@ -58,9 +58,9 @@ class _Meta:
 class _Git:
     """통틀어 10초 안에서 git 을 부르는 도우미. 실패 · 시간 초과는 `_GiveUp`."""
 
-    def __init__(self, root: str) -> None:
+    def __init__(self, root: str, seconds: float | None = None) -> None:
         self.root = root
-        self.deadline = time.monotonic() + TOTAL_SECONDS
+        self.deadline = time.monotonic() + (TOTAL_SECONDS if seconds is None else seconds)
 
     def run(self, args: list[str], data: bytes | None = None, ok_codes: tuple[int, ...] = (0,)) -> tuple[int, bytes]:
         """git 한 번 실행. (종료 코드, 표준 출력 바이트). ok_codes 밖의 종료 코드 · 시간 초과 · 실행 실패는 `_GiveUp`."""
@@ -152,9 +152,15 @@ def _keyed_candidates(
     return result
 
 
-def _patch_ids(git: _Git, shas: list[str]) -> dict[str, str]:
-    """`git patch-id --verbatim` 값. 변경이 없는(빈) 커밋은 값이 없어 결과에 안 든다."""
-    diff = git.run(["diff-tree", "--stdin", "-p", "--no-ext-diff", "--no-color"], ("\n".join(shas) + "\n").encode())[1]
+def _patch_ids(git: _Git, shas: list[str], context: int | None = None) -> dict[str, str]:
+    """`git patch-id --verbatim` 값. 변경이 없는(빈) 커밋은 값이 없어 결과에 안 든다.
+
+    ``context`` 가 있으면 주변 줄 수(`-U<n>`)를 그 값으로 한다(0 이면 주변 줄 없이 잰다). None 이면 git 기본값.
+    """
+    args = ["diff-tree", "--stdin", "-p", "--no-ext-diff", "--no-color"]
+    if context is not None:
+        args.append(f"-U{context}")
+    diff = git.run(args, (chr(10).join(shas) + chr(10)).encode())[1]
     out = git.text(["patch-id", "--verbatim"], diff)
     ids: dict[str, str] = {}
     for line in out.splitlines():
@@ -162,6 +168,16 @@ def _patch_ids(git: _Git, shas: list[str]) -> dict[str, str]:
         if len(parts) == 2:
             ids[parts[1]] = parts[0]
     return ids
+
+
+def patch_ids_or_empty(project_root: str, shas: list[str], *, context: int | None, seconds: float) -> dict[str, str]:
+    """`_patch_ids` 를 ``seconds`` 초 안에서 부른다. git 이 실패하거나 시간이 넘으면 빈 dict(부르는 쪽이 "다르다"로 친다)."""
+    if not shas:
+        return {}
+    try:
+        return _patch_ids(_Git(project_root, seconds), shas, context)
+    except _GiveUp:
+        return {}
 
 
 def _deploy_copies(git: _Git, olds: list[str], meta: dict[str, _Meta], ids: dict[str, str]) -> set[str]:
