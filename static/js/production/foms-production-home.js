@@ -17,8 +17,8 @@
   if (!root || root.getAttribute('data-foms-home-bound') === '1') { return; }
   root.setAttribute('data-foms-home-bound', '1');
   var G = window.__FOMS_PROD_HOME = window.__FOMS_PROD_HOME || {};
-  // 영어 보기 글 바꾸기 — window.FomsProdLang.t 는 foms-production-stylus-tap.js 맨 위(첫 화면 · 작업 시트가 다 싣는 파일, 이 파일보다 먼저)
-  function T(s, v) { var L = window.FomsProdLang; return L ? L.t(s, v) : s; }
+  // 영어 보기 글 바꾸기 — window.FomsProdLang.t 는 foms-production-lang.js(이 파일보다 먼저 싣는다)
+  function T(s, v) { var L = window.FomsProdLang; return L && L.t ? L.t(s, v) : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; }); }
 
   var OFFLINE_TEXT = T('연결이 끊겼어요. 다시 연결되면 한 번 더 눌러 주세요.');
   var STEP_TAB_KEY = 'foms-prod-step-tab';

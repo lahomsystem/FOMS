@@ -104,7 +104,7 @@ def test_photo_js_loads_for_everyone_only_when_a_photo_is_there(client, cohort, 
     sales = make_user("서하나", team="SALES")
     order = _order("정하늘", 1)
     _defect(order.id, 2)
-    tag = "js/production/foms-production-defects.js?v=20261203s"
+    tag = "js/production/foms-production-defects.js?v=20261209b"
     assert tag not in _page(client, sales, DEFECTS, PHONE)  # 단추도 사진도 없으면 그대로 안 실림
     photo, key = _photo(order.id, make_user("박반장", lead=True).id)
     _defect(order.id, 3, attachment_id=photo)

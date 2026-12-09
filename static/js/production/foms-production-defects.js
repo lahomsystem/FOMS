@@ -24,7 +24,7 @@
 
   function toArr(x) { return [].slice.call(x || []); }
   function T(s, v) { var L = window.FomsProdLang; return L && L.t ? L.t(s, v) : String(s).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? String(v[k]) : m; }); } // 영어 보기(설계서 2026-12-03 §4-4) — 표 없으면 받은 글 그대로
-  var EN = !!document.querySelector('[data-foms-prod-words]');
+  function EN() { var L = window.FomsProdLang; return !!(L && L.on && L.on()); }
   function el(tag, cls, text) {
     var node = document.createElement(tag);
     if (cls) { node.className = cls; }
@@ -68,7 +68,7 @@
     row.classList.toggle('is-done', !!state);
     if (state) {
       var ok = el('span', 'fdf-ok');
-      ok.appendChild(el('b', '', EN ? (state.by ? T('{name} 처리', { name: state.by }) : T('처리')) : (state.by ? state.by + ' ' : '') + '처리'));
+      ok.appendChild(el('b', '', EN() ? (state.by ? T('{name} 처리', { name: state.by }) : T('처리')) : (state.by ? state.by + ' ' : '') + '처리'));
       ok.appendChild(el('small', '', state.at || ''));
       end.appendChild(ok);
     }
