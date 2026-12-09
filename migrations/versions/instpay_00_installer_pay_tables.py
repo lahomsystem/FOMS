@@ -79,6 +79,10 @@ def _create_entries() -> None:
         sa.CheckConstraint("override_target IS NULL OR override_target = 'ITEM' OR (order_id IS NULL AND item_ref IS NULL)",
                            name='ck_installer_pay_entries_day_value'),
         sa.CheckConstraint('amount >= 0', name='ck_installer_pay_entries_amount'),
+        sa.CheckConstraint("kind <> 'OVERRIDE' OR override_target = 'ITEM' OR worker_key IS NOT NULL",
+                           name='ck_installer_pay_entries_day_worker'),
+        sa.CheckConstraint("kind <> 'DISMISS' OR (order_id IS NOT NULL AND item_ref IS NOT NULL)",
+                           name='ck_installer_pay_entries_dismiss_ref'),
     )
     op.create_index('ix_installer_pay_entries_work_date', 'installer_pay_entries', ['work_date'])
     op.create_index('ix_installer_pay_entries_order_id', 'installer_pay_entries', ['order_id'])

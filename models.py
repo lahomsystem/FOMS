@@ -1711,6 +1711,11 @@ class InstallerPayEntry(Base):
         CheckConstraint("override_target IS NULL OR override_target = 'ITEM' OR (order_id IS NULL AND item_ref IS NULL)",
                         name='ck_installer_pay_entries_day_value'),
         CheckConstraint('amount >= 0', name='ck_installer_pay_entries_amount'),
+        # 빈 칸(NULL)은 부분 유일 색인을 비껴가므로, 색인 열쇠가 비면 안 되는 줄은 칸 규칙으로 막는다.
+        CheckConstraint("kind <> 'OVERRIDE' OR override_target = 'ITEM' OR worker_key IS NOT NULL",
+                        name='ck_installer_pay_entries_day_worker'),
+        CheckConstraint("kind <> 'DISMISS' OR (order_id IS NOT NULL AND item_ref IS NOT NULL)",
+                        name='ck_installer_pay_entries_dismiss_ref'),
         Index('ix_installer_pay_entries_work_date', 'work_date'),
         Index('ix_installer_pay_entries_order_id', 'order_id'),
         Index('uq_installer_pay_entries_item_override', 'work_date', 'worker_key', 'order_id', 'item_ref', unique=True,

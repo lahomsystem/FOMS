@@ -5,7 +5,10 @@
 쿼리(사람 · 주문 수가 늘어도 그대로):
 
 1. 시공비 설정  2. 출고 설정(요청 안 캐시)  3. 그 달 명세 행 — 마감된 달이면 여기서 끝(사본을 그대로)
-4. 그 달 주문(날짜 찾기 표 → 주문, 휴지통 · 초안 · 취소 빼기를 같은 쿼리에)  5. 그 달 줄 입력  6. 거리 기억
+4. 그 달 주문(날짜 찾기 표 → 주문, 휴지통 · 초안 · 취소 빼기를 같은 쿼리에 — 그 달 AS 방문 확정 행이 있는 주문도
+   같이: 회차가 바뀌어 방문일 칸이 지워져도 확정 줄의 운임 거리를 읽는다)  5. 그 달 줄 입력(무효 행 빼고)  6. 거리 기억
+
+줄 입력은 :mod:`entry_inputs` 가 순수 입력으로 바꾸고, 확인 필요 묶기는 :mod:`issues` 가 한다(:func:`month_issues`).
 
 ``structured_data`` 는 읽기만 한다. 거리 읽기는 ``distance_reader`` 인자로 바꿔 끼울 수 있다(기본은
 :func:`foms.services.installer_pay.distance.read_distances` — 카카오를 부르지 않고 행을 쓰지 않는다).
@@ -21,31 +24,37 @@ from typing import Any, Callable, Iterable, Mapping, Optional
 from sqlalchemy import or_
 
 from foms.services.installer_pay.days import (
+    REASON_NO_TAX_TYPE,
     TAX_TYPES,
-    DayOverride,
     DayResult,
-    Extra,
     compute_days,
     person_totals,
 )
+from foms.services.installer_pay.entry_inputs import entries_to_inputs
 from foms.services.installer_pay.freight import km_from_meters
 from foms.services.installer_pay.lines import (
     CANCELLED_STATUSES,
-    AsConfirm,
+    REASON_ORPHAN_OVERRIDE,
     Check,
-    Dismissal,
-    LineOverride,
     LinesResult,
     OrderIn,
     Roster,
     build_lines,
     order_from_structured,
 )
+from foms.services.installer_pay.issues import (
+    SOURCE_DAY,
+    SOURCE_ITEM,
+    SOURCE_LINE,
+    SOURCE_PERSON,
+    code_for_reason,
+    collect_issues,
+)
 from foms.services.installer_pay.names import norm_name
 from foms.services.installer_pay.settings import load_settings
 from models import InstallerPayEntry, InstallerPayStatement, Order, OrderScheduleDate
 
-__all__ = ["CLOSED_STATUSES", "DistanceReader", "month_bounds", "month_view", "orders_from_rows"]
+__all__ = ["CLOSED_STATUSES", "DistanceReader", "month_bounds", "month_issues", "month_view", "orders_from_rows"]
 
 #: 사본을 그대로 돌려주는 명세 상태(설계서 §5.2.4).
 CLOSED_STATUSES = frozenset({"CLOSED", "PAID"})
@@ -147,41 +156,21 @@ def orders_from_rows(orders: Iterable[Any], sep_map: Mapping[str, str]) -> list[
     return [_order_in(o, sep_map) for o in orders]
 
 
-def _entries_to_inputs(entries: Iterable[InstallerPayEntry]) -> dict[str, list]:
-    """살아 있는 줄 입력 → 순수 계산 입력(설계서 §5.2.3)."""
-    out: dict[str, list] = {"overrides": [], "day_overrides": [], "dismissals": [], "as_confirms": [], "extras": []}
-    for e in entries:
-        day = e.work_date.isoformat()
-        worker = str(e.worker_name or "").strip()
-        snap = e.snapshot if isinstance(e.snapshot, dict) else {}
-        if e.kind == "OVERRIDE" and e.override_target == "ITEM":
-            if e.override_mode == "RATE_UNITS":
-                out["overrides"].append(LineOverride(day, worker, int(e.order_id), str(e.item_ref),
-                                                     units=e.override_units, unit_price=e.override_rate))
-            else:
-                out["overrides"].append(LineOverride(day, worker, int(e.order_id), str(e.item_ref), amount=int(e.amount)))
-        elif e.kind == "OVERRIDE" and e.override_target in ("FILL", "FREIGHT"):
-            out["day_overrides"].append(DayOverride(day, worker, e.override_target.lower(), int(e.amount)))
-        elif e.kind == "DISMISS" and e.order_id is not None:
-            out["dismissals"].append(Dismissal(day, int(e.order_id), str(e.item_ref or ""), str(e.issue_kind or ""),
-                                               str(snap.get("item_name") or ""), snap.get("item_units")))
-        elif e.kind == "AS_VISIT" and e.order_id is not None:
-            slot = str(snap.get("slot_worker") or worker)
-            out["as_confirms"].append(AsConfirm(day, int(e.order_id), slot, worker,
-                                                amount=None if e.as_item_key else int(e.amount),
-                                                as_item_key=e.as_item_key))
-        elif e.kind == "EXTRA":
-            # 넣을 때 정한 금액을 그대로 쓴다(뒤에 단가표가 바뀌어도 이미 넣은 추가 금액은 그대로).
-            out["extras"].append(Extra(day, worker, e.order_id, e.item_ref, amount=int(e.amount)))
-    return out
-
-
 # --------------------------------------------------------------------------- #
 # 응답 꼴
 # --------------------------------------------------------------------------- #
-def _check_dict(c: Check) -> dict[str, Any]:
-    return {"reason": c.reason, "day": c.day, "order_id": c.order_id, "item_ref": c.item_ref,
-            "worker": c.worker, "item_name": c.item_name}
+def _issue(reason: str, day: Optional[str], *, source: str, order_id: Optional[int] = None,
+           item_ref: Optional[str] = None, worker: Optional[str] = None, item_name: Optional[str] = None,
+           entry_id: Optional[int] = None, target: Optional[str] = None) -> dict[str, Any]:
+    """확인 필요 한 건(화면 · :mod:`issues` 가 받는 꼴). ``code`` 는 바뀌지 않는 영문 열쇠(모르는 글이면 None)."""
+    return {"reason": reason, "code": code_for_reason(reason), "day": day, "order_id": order_id,
+            "item_ref": item_ref, "worker": worker, "item_name": item_name, "entry_id": entry_id,
+            "target": target, "source": source}
+
+
+def _check_dict(c: Check, source: str) -> dict[str, Any]:
+    return _issue(c.reason, c.day, source=source, order_id=c.order_id, item_ref=c.item_ref, worker=c.worker,
+                  item_name=c.item_name, entry_id=c.entry_id, target=c.target)
 
 
 def _line_dict(line: Any) -> dict[str, Any]:
@@ -192,37 +181,52 @@ def _line_dict(line: Any) -> dict[str, Any]:
         "amount": line.amount, "checks": list(line.checks), "done": line.done, "with_outsource": line.with_outsource,
         "regional": line.regional, "name_split": line.name_split, "name_sources": list(line.name_sources),
         "overridden": line.overridden, "date_fallback": line.date_fallback,
+        # 직접 고침 — 자동 값(auto_*) 옆에 고친 값을 보이고, [자동으로 되돌리기]는 override_entry_id 행을 무효로 돌린다.
+        "auto_units": _num(line.share), "override_entry_id": line.override_entry_id,
+        "override_mode": line.override_mode, "units_overridden": line.units_overridden,
+        "counts_for_day": line.counts_for_day,
     }
 
 
 def _as_dict(line: Any) -> dict[str, Any]:
-    return {"order_id": line.order_id, "slot_worker": line.slot_worker, "amount": line.amount,
-            "confirmed": line.confirmed, "checks": list(line.checks)}
+    return {"order_id": line.order_id, "worker": line.worker, "slot_worker": line.slot_worker,
+            "amount": line.amount, "confirmed": line.confirmed, "checks": list(line.checks), "entry_id": line.entry_id}
+
+
+def _extra_dict(extra: Any, amount: int) -> dict[str, Any]:
+    return {"entry_id": extra.entry_id, "order_id": extra.order_id, "item_ref": extra.item_ref, "amount": int(amount)}
 
 
 def _day_dict(d: DayResult, plines: list, alines: list) -> dict[str, Any]:
     return {
         "day": d.day, "units": _num(d.units_display, "0.1"), "product_amount": d.product_amount,
         "fill": d.fill, "fill_auto": d.fill_auto, "fill_overridden": d.fill_overridden, "fill_held": d.fill_held,
+        "fill_entry_id": d.fill_entry_id,
         "freight": d.freight, "freight_auto": d.freight_auto, "freight_overridden": d.freight_overridden,
-        "freight_held": d.freight_held, "far_km": d.far_km, "sites": list(d.sites), "extras_total": d.extras_total,
+        "freight_held": d.freight_held, "freight_entry_id": d.freight_entry_id, "far_km": d.far_km,
+        "sites": list(d.sites), "extras_total": d.extras_total,
+        "extras": [_extra_dict(extra, amount) for extra, amount in d.extras],
         "lines": [_line_dict(x) for x in plines], "as_lines": [_as_dict(x) for x in alines],
     }
 
 
-def _all_checks(lines: LinesResult, day_checks: list[Check]) -> list[dict[str, Any]]:
-    """확인 필요 전부 — 줄에 걸린 것 · 줄 없는 것 · 하루 값에 걸린 것(이름 없는 AS 줄 포함)."""
+def _all_checks(lines: LinesResult, day_checks: list[Check], totals: list) -> list[dict[str, Any]]:
+    """확인 필요 전부 — 줄에 걸린 것 · 줄 없는 것 · 하루 값에 걸린 것(이름 없는 AS 줄 포함) · 지급 방식 없는 사람."""
     out: list[dict[str, Any]] = []
     for line in lines.product_lines:
         for reason in line.checks:
-            out.append({"reason": reason, "day": line.day, "order_id": line.order_id, "item_ref": line.item_ref,
-                        "worker": line.worker, "item_name": line.item_name})
+            entry = line.override_entry_id if reason == REASON_ORPHAN_OVERRIDE else None
+            out.append(_issue(reason, line.day, source=SOURCE_LINE, order_id=line.order_id, item_ref=line.item_ref,
+                              worker=line.worker, item_name=line.item_name, entry_id=entry))
     for line in lines.as_lines:
         for reason in line.checks:
-            out.append({"reason": reason, "day": line.day, "order_id": line.order_id, "item_ref": None,
-                        "worker": line.worker, "item_name": None})
-    out.extend(_check_dict(c) for c in lines.checks)
-    out.extend(_check_dict(c) for c in day_checks)
+            out.append(_issue(reason, line.day, source=SOURCE_LINE, order_id=line.order_id, worker=line.worker,
+                              entry_id=line.entry_id))
+    out.extend(_check_dict(c, SOURCE_ITEM) for c in lines.checks)
+    out.extend(_check_dict(c, SOURCE_DAY) for c in day_checks)
+    for p in totals:   # 합계는 내지만 받을 돈(세금 뗀 돈)을 못 센다
+        if REASON_NO_TAX_TYPE in p.checks:
+            out.append(_issue(REASON_NO_TAX_TYPE, None, source=SOURCE_PERSON, worker=p.worker))
     return out
 
 
@@ -297,10 +301,18 @@ def _month_orders(db: Any, first: date, last: date) -> list[Order]:
         OrderScheduleDate.date >= first.isoformat(),
         OrderScheduleDate.date <= last.isoformat(),
     )
+    # 확정한 AS 줄은 방문일 칸이 지워져도 남는다 — 그 주문도 읽어야 운임 거리를 잰다(같은 쿼리 안 하위 쿼리).
+    as_ids = db.query(InstallerPayEntry.order_id).filter(
+        InstallerPayEntry.kind == "AS_VISIT",
+        InstallerPayEntry.voided_at.is_(None),
+        InstallerPayEntry.order_id.isnot(None),
+        InstallerPayEntry.work_date >= first,
+        InstallerPayEntry.work_date <= last,
+    )
     return (
         db.query(Order)
         .filter(
-            Order.id.in_(ids),
+            or_(Order.id.in_(ids), Order.id.in_(as_ids)),
             Order.active_filter(),
             shipment_dashboard_order_scope(),
             or_(Order.status.is_(None), Order.status.notin_(tuple(CANCELLED_STATUSES))),
@@ -336,7 +348,7 @@ def month_view(db: Any, month: str, *, worker: Optional[str] = None, day: Option
     ).all()
     readings = (distance_reader or _default_distance_reader)(db, orders, _origin_key(settings))  # 6
 
-    inputs = _entries_to_inputs(entries)
+    inputs = entries_to_inputs(entries)
     lines = build_lines(month, orders_from_rows(orders, roster.separate), roster=roster, config=settings,
                         overrides=inputs["overrides"], dismissals=inputs["dismissals"],
                         as_confirms=inputs["as_confirms"])
@@ -347,7 +359,7 @@ def month_view(db: Any, month: str, *, worker: Optional[str] = None, day: Option
 
     people = _people_rows(lines, day_results, totals, statements)
 
-    checks = _all_checks(lines, day_checks)
+    checks = _all_checks(lines, day_checks, totals)
     summary = {"total": sum(p["total"] for p in people), "pay": sum(int(p["pay"] or 0) for p in people),
                "groups": _group_summary(people), "people": len(people), "checks": len(checks)}
     distances = {
@@ -368,3 +380,12 @@ def month_view(db: Any, month: str, *, worker: Optional[str] = None, day: Option
 
     return {"month": month, "closed": False, "settings_version": version, "summary": summary,
             "people": people, "checks": checks, "distances": distances}
+
+
+def month_issues(db: Any, month: str, **kwargs: Any) -> dict[str, Any]:
+    """그 달 확인 필요를 종류마다 묶어서(:func:`issues.collect_issues`). 인자는 :func:`month_view` 와 같다.
+
+    마감된 달은 사본을 그대로 보이므로 확인 필요가 없다(여덟 가지가 모두 0 건).
+    """
+    view = month_view(db, month, **kwargs)
+    return {"month": month, "closed": bool(view.get("closed")), **collect_issues(view.get("checks") or [])}

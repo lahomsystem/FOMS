@@ -183,6 +183,35 @@ def order_from_structured(order_id: int, structured_data: Any, *, status: str = 
                    workers_changed=as_workers_changed(sd))
 
 
+def _apply_override(ov: Optional[LineOverride], share: Fraction, price: Optional[int], auto: Optional[int],
+                    checks: list[str]) -> tuple[Fraction, Optional[int], Optional[int], list[str]]:
+    """품목 줄에 직접 고침을 덮는다(§5.1.7) → ``(하루 자수에 드는 자수, 단가, 쓰는 금액, 걸린 까닭)``.
+
+    - 금액 직접: 금액만 바뀐다. 자수는 그대로라 하루 5자 판정도 그대로다.
+    - 단가 · 자수: 고친 자수가 하루 자수에도 든다. 단가를 모르면(분류 없음 · 단가 없음 · 시공비 아님에 단가를 안 넣음)
+      금액도 모른다(None — 합계에서 빠진다).
+    - 단가 · 금액을 넣으면 단가 쪽 까닭(:data:`PRICE_REASONS`)이 풀린다. 이름 쪽 까닭은 그대로 남는다.
+    """
+    if ov is None:
+        return share, price, auto, checks
+    if ov.amount is not None:
+        amount = int(ov.amount)
+        if amount < 0:
+            raise ValueError("직접 넣는 금액은 0 보다 작을 수 없어요")
+        return share, price, amount, [c for c in checks if c not in PRICE_REASONS]
+    line_units = share
+    if ov.units is not None:
+        line_units = to_fraction(ov.units)
+        if line_units < 0:
+            raise ValueError("자수는 0 보다 작을 수 없어요")
+    if ov.unit_price is not None:
+        price = int(ov.unit_price)
+        if price < 0:
+            raise ValueError("단가는 0 보다 작을 수 없어요")
+        checks = [c for c in checks if c not in PRICE_REASONS]
+    return line_units, price, (round_won(line_units * price) if price is not None else None), checks
+
+
 class _Builder:
     def __init__(self, month: str, roster: Roster, config: Optional[Mapping[str, Any]],
                  overrides: Iterable[LineOverride], dismissals: Iterable[Dismissal]):
@@ -212,6 +241,13 @@ class _Builder:
                     and str(d.item_name) == item.name and to_fraction(d.item_units) == units):
                 return True
         return False
+
+    @staticmethod
+    def same_item(ov: LineOverride, item: ItemIn) -> bool:
+        """고칠 때 적어 둔 품목 이름 · 자수가 지금과 같은가(적어 두지 않았으면 같은 것으로 본다)."""
+        if ov.item_name is not None and str(ov.item_name) != item.name:
+            return False
+        return ov.item_units is None or to_fraction(ov.item_units) == to_fraction(item.units)
 
     def visit(self, worker_key: str, day: str, order_id: int, reasons: frozenset[str]) -> None:
         slot = self.result.visits.setdefault((worker_key, day), {})
@@ -284,7 +320,8 @@ class _Builder:
             for n in ours:
                 ov_key = (day, norm_name(n), order.order_id, item.ref)
                 ov = self.overrides.get(ov_key)
-                if ov is not None and ov.units is not None and to_fraction(ov.units) > 0:
+                if (ov is not None and ov.units is not None and to_fraction(ov.units) > 0
+                        and self.same_item(ov, item)):
                     self.used_overrides.add(ov_key)
                     self.add_line(order, item, day, n, units, Fraction(0), name_reasons[n], picked, with_outsource, ov)
                     built = True
@@ -320,34 +357,21 @@ class _Builder:
             else:
                 auto = round_won(share * price)
         checks.extend(name_reasons)
-        line_units = share
-        amount = auto
-        if ov is not None:
-            if ov.amount is not None:
-                amount = int(ov.amount)
-                if amount < 0:
-                    raise ValueError("직접 넣는 금액은 0 보다 작을 수 없어요")
-                checks = [c for c in checks if c not in PRICE_REASONS]
-            else:
-                if ov.units is not None:
-                    line_units = to_fraction(ov.units)
-                    if line_units < 0:
-                        raise ValueError("자수는 0 보다 작을 수 없어요")
-                if ov.unit_price is not None:
-                    price = int(ov.unit_price)
-                    if price < 0:
-                        raise ValueError("단가는 0 보다 작을 수 없어요")
-                    checks = [c for c in checks if c not in PRICE_REASONS]
-                # 단가를 모르면(분류 없음 · 단가 없음 · 시공비 아님에 단가를 안 넣음) 금액도 모른다.
-                amount = round_won(line_units * price) if price is not None else None
+        applied = ov is not None and self.same_item(ov, item)
+        if ov is not None and not applied:
+            # 고친 뒤 품목 이름 · 자수가 바뀌었다 — 엉뚱한 품목에 덮지 않고 줄째 확인 필요로(자동 금액도 합계에서 뺀다).
+            checks.append(REASON_ORPHAN_OVERRIDE)
+        line_units, price, amount, checks = _apply_override(ov if applied else None, share, price, auto, checks)
         self.key(name)
         self.result.product_lines.append(ProductLine(
             worker=self.roster.canon(name), day=day, order_id=order.order_id, item_ref=item.ref, item_uid=item.uid,
             item_name=item.name, item_units=units, share=share, units=line_units, category=category,
             unit_price=price, auto_amount=auto, amount=amount, checks=tuple(dict.fromkeys(checks)),
             done=item.done, with_outsource=with_outsource, regional=day in order.regional_days,
-            name_split=picked.split, name_sources=picked.sources, overridden=ov is not None,
-            date_fallback=item.date_fallback,
+            name_split=picked.split, name_sources=picked.sources, overridden=applied,
+            date_fallback=item.date_fallback, override_entry_id=ov.entry_id if ov is not None else None,
+            override_mode=ov.mode if applied else None,
+            units_overridden=bool(applied and ov.amount is None and ov.units is not None),
         ))
 
     # AS 줄 ----------------------------------------------------
@@ -400,7 +424,7 @@ class _Builder:
         elif int(amount) < 0:
             raise ValueError("AS 금액은 0 보다 작을 수 없어요")
         return AsLine(worker=worker, day=c.day, order_id=int(c.order_id), slot_worker=slot,
-                      amount=int(amount or 0), confirmed=not checks, checks=checks)
+                      amount=int(amount or 0), confirmed=not checks, checks=checks, entry_id=c.entry_id)
 
     def push_as(self, line: AsLine) -> None:
         self.result.as_lines.append(line)
@@ -412,7 +436,7 @@ class _Builder:
         for k, ov in self.overrides.items():
             if k not in self.used_overrides and _in_month(ov.day, self.month):
                 self.result.checks.append(Check(REASON_ORPHAN_OVERRIDE, ov.day, int(ov.order_id), str(ov.item_ref),
-                                                worker=ov.worker))
+                                                worker=ov.worker, entry_id=ov.entry_id))
         return self.result
 
 
