@@ -178,16 +178,16 @@ class DayResult:
 def _extra_amount(extra: Extra, config: Optional[Mapping[str, Any]]) -> int:
     qty = int(extra.qty)
     if qty < 0:
-        raise ValueError("추가 금액 수량은 0 보다 작을 수 없어요")
+        raise ValueError("추가 금액 수량은 0 보다 작을 수 없습니다")
     if extra.extra_key:
         items = price_version(config, extra.day).get("extras")
         found = next((it for it in items if isinstance(it, Mapping) and str(it.get("key")) == str(extra.extra_key)),
                      None) if isinstance(items, list) else None
         if found is None:
-            raise ValueError(f"그날 단가표에 없는 추가 항목이에요: {extra.extra_key}")
+            raise ValueError(f"그날 단가표에 없는 추가 항목입니다: {extra.extra_key}")
         if found.get("free_amount"):
             if extra.amount is None:
-                raise ValueError("금액을 직접 넣는 추가 항목이에요")
+                raise ValueError("금액을 직접 넣는 추가 항목입니다")
             amount = int(extra.amount)
         else:
             amount = int(found.get("unit_price") or 0) * qty
@@ -196,7 +196,7 @@ def _extra_amount(extra: Extra, config: Optional[Mapping[str, Any]]) -> int:
             raise ValueError("추가 금액을 넣어 주세요")
         amount = int(extra.amount)
     if amount < 0:
-        raise ValueError("빼는 추가 금액은 넣을 수 없어요 — 줄 금액을 직접 고쳐 주세요")
+        raise ValueError("빼는 추가 금액은 넣을 수 없습니다 — 줄 금액을 직접 고쳐 주세요")
     return amount
 
 
@@ -221,9 +221,9 @@ def _day_overrides_map(day_overrides: Iterable[DayOverride]
     clashes: dict[_DayKey, list[DayOverride]] = {}
     for ov in day_overrides or ():
         if ov.kind not in (KIND_FREIGHT, KIND_FILL):
-            raise ValueError(f"모르는 하루 고침이에요: {ov.kind!r}")
+            raise ValueError(f"모르는 하루 고침입니다: {ov.kind!r}")
         if int(ov.amount) < 0:
-            raise ValueError("직접 넣는 금액은 0 보다 작을 수 없어요")
+            raise ValueError("직접 넣는 금액은 0 보다 작을 수 없습니다")
         key = (norm_name(ov.worker), ov.day, ov.kind)
         if key in clashes:
             clashes[key].append(ov)

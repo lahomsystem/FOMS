@@ -76,7 +76,7 @@ def _text(value: Any, label: str, *, max_len: int = NAME_MAX, required: bool = T
     if required and not text:
         raise InstallerPaySettingsError(f"{label}을 적어 주세요.")
     if len(text) > max_len:
-        raise InstallerPaySettingsError(f"{label}은 {max_len}자까지 적을 수 있어요.")
+        raise InstallerPaySettingsError(f"{label}은 {max_len}자까지 적을 수 있습니다.")
     return text
 
 
@@ -132,7 +132,7 @@ def _clean_rates(raw: Any) -> dict[str, int]:
     for key, value in raw.items():
         name = _text(key, "분류 이름", max_len=KEY_MAX)
         if name in out:
-            raise InstallerPaySettingsError(f"단가표에 '{name}' 분류가 두 번 있어요.")
+            raise InstallerPaySettingsError(f"단가표에 '{name}' 분류가 두 번 있습니다.")
         out[name] = _money(value, f"'{name}' 단가")
     return out
 
@@ -148,7 +148,7 @@ def _clean_extras(raw: Any) -> list[dict[str, Any]]:
             raise InstallerPaySettingsError("추가 항목 모양이 맞지 않아요.")
         key = _text(item.get("key"), "추가 항목 열쇠", max_len=KEY_MAX)
         if key in seen:
-            raise InstallerPaySettingsError(f"추가 항목 '{key}' 가 두 번 있어요.")
+            raise InstallerPaySettingsError(f"추가 항목 '{key}' 가 두 번 있습니다.")
         seen.add(key)
         label = _text(item.get("label"), "추가 항목 이름")
         free = bool(item.get("free_amount"))
@@ -168,7 +168,7 @@ def _clean_as_items(raw: Any) -> list[dict[str, Any]]:
             raise InstallerPaySettingsError("AS 항목 모양이 맞지 않아요.")
         key = _text(item.get("key"), "AS 항목 열쇠", max_len=KEY_MAX)
         if key in seen:
-            raise InstallerPaySettingsError(f"AS 항목 '{key}' 가 두 번 있어요.")
+            raise InstallerPaySettingsError(f"AS 항목 '{key}' 가 두 번 있습니다.")
         seen.add(key)
         label = _text(item.get("label"), "AS 항목 이름")
         out.append({"key": key, "label": label, "amount": _money(item.get("amount"), f"'{label}' 금액")})
@@ -212,7 +212,7 @@ def _clean_rules(raw: Any) -> list[dict[str, str]]:
         if not key:
             raise InstallerPaySettingsError("분류 규칙의 글자를 적어 주세요.")
         if key in seen:  # 앞 규칙이 늘 먼저 이기므로 뒤의 같은 글자는 쓰이지 않는다 — 실수로 보고 거절
-            raise InstallerPaySettingsError(f"분류 규칙에 '{contains}' 가 두 번 있어요.")
+            raise InstallerPaySettingsError(f"분류 규칙에 '{contains}' 가 두 번 있습니다.")
         seen.add(key)
         out.append({"contains": contains, "category": category})
     return out
@@ -239,9 +239,9 @@ def _clean_workers(db, raw: Any) -> list[dict[str, Any]]:
         for label in [name, *aliases]:
             key = match_key(label)
             if key in names and names[key] != name:
-                raise InstallerPaySettingsError(f"'{label}' 이름을 '{names[key]}' 기사님과 '{name}' 기사님이 같이 쓰고 있어요.")
+                raise InstallerPaySettingsError(f"'{label}' 이름을 '{names[key]}' 기사님과 '{name}' 기사님이 같이 쓰고 있습니다.")
             if key in names and label == name:
-                raise InstallerPaySettingsError(f"기사님 '{name}' 이 두 번 있어요.")
+                raise InstallerPaySettingsError(f"기사님 '{name}' 이 두 번 있습니다.")
             names[key] = name
         tax_raw = item.get("tax_type")
         tax_type = str(tax_raw).strip().upper() if tax_raw not in (None, "") else None
@@ -254,9 +254,9 @@ def _clean_workers(db, raw: Any) -> list[dict[str, Any]]:
                 raise InstallerPaySettingsError(f"'{name}' 에 붙인 계정을 다시 골라 주세요.")
             if user_id in owners:
                 raise InstallerPaySettingsError(
-                    f"같은 계정을 '{owners[user_id]}' 기사님과 '{name}' 기사님에게 함께 붙일 수 없어요.")
+                    f"같은 계정을 '{owners[user_id]}' 기사님과 '{name}' 기사님에게 함께 붙일 수 없습니다.")
             if db.get(User, user_id) is None:
-                raise InstallerPaySettingsError(f"'{name}' 에 붙인 계정을 찾을 수 없어요.")
+                raise InstallerPaySettingsError(f"'{name}' 에 붙인 계정을 찾을 수 없습니다.")
             owners[user_id] = name
         out.append({"name": name, "aliases": aliases, "tax_type": tax_type, "user_id": user_id})
     return out
@@ -297,7 +297,7 @@ def normalize_settings(db, payload: Any, *, previous: Optional[dict[str, Any]] =
     versions = [_clean_version(v) for v in raw_versions]
     dates = [v["effective_date"] for v in versions]
     if len(set(dates)) != len(dates):
-        raise InstallerPaySettingsError("같은 적용 시작일의 단가 묶음이 두 개 있어요.")
+        raise InstallerPaySettingsError("같은 적용 시작일의 단가 묶음이 두 개 있습니다.")
     versions.sort(key=lambda v: v["effective_date"])
 
     old_by_date = {}
@@ -368,7 +368,7 @@ def save_settings(db, payload: Any, *, base_version: Any, actor_user_id: Any) ->
     current = _version(row)
     base = _int_or_none(base_version)
     if base is None or base != current:
-        raise InstallerPaySettingsError("그사이 다른 사람이 설치 시공비 설정을 저장했어요. 화면을 새로 고친 뒤 다시 해 주세요.", 409)
+        raise InstallerPaySettingsError("그사이 다른 사람이 설치 시공비 설정을 저장했습니다. 화면을 새로 고친 뒤 다시 해 주세요.", 409)
     cleaned = normalize_settings(db, payload, previous=_value_from_row(row), actor_user_id=actor_user_id)
     if row is None:
         row = SystemSetting(setting_key=SETTINGS_KEY, description="설치 시공비 설정", version=1)

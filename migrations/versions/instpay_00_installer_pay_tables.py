@@ -109,6 +109,7 @@ def _create_statements() -> None:
         sa.Column('closed_by_user_id', sa.Integer(), sa.ForeignKey('users.id'), nullable=True),
         sa.Column('paid_at', sa.DateTime(), nullable=True),
         sa.Column('paid_by_user_id', sa.Integer(), sa.ForeignKey('users.id'), nullable=True),
+        sa.Column('paid_log', _JSON, nullable=False, server_default=sa.text("'[]'")),
         sa.Column('reopen_log', _JSON, nullable=False, server_default=sa.text("'[]'")),
         sa.Column('gross', sa.BigInteger(), nullable=False, server_default=sa.text('0')),
         sa.Column('tax_income', sa.BigInteger(), nullable=False, server_default=sa.text('0')),

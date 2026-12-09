@@ -9,6 +9,14 @@
    같이: 회차가 바뀌어 방문일 칸이 지워져도 확정 줄의 운임 거리를 읽는다)  5. 그 달 줄 입력(무효 행 빼고)  6. 거리 기억
 
 줄 입력은 :mod:`entry_inputs` 가 순수 입력으로 바꾸고, 확인 필요 묶기는 :mod:`issues` 가 한다(:func:`month_issues`).
+명세 상태(확인 끝 지문 · 돈 드림) · 마감 칸 · 마감 사본 읽기는 :mod:`statements`, 지난달 조정은 :mod:`adjust` 가 한다.
+3 의 명세 행은 앞뒤 석 달까지 한 번에 읽고, 앞 석 달 가운데 마감한 달은 4 · 5 · 6 을 그 달로 한 번 더 돌려 다시 셈한다
+(조정 줄 — 주문 수와 상관없이 달마다 같은 쿼리 수). 다시 셈은 그 달 사본에 굳힌 셈 설정(:func:`calc_basis`)으로 한다 —
+설정만 바뀐 것은 조정이 되지 않고 주문이 바뀐 것만 남는다. 열린 달이면 7. 넘김 · 오래된 안 드림 명세 행을 한 번 더 읽는다
+(이번 달 앞 마지막 마감 달의 합계 0 밑 행 + 석 달보다 앞 달의 안 드린 행).
+
+마감된 달은 사본만 읽는다 — 달 화면 API 와 엑셀이 모두 이 :func:`month_view` 를 입구로 쓰므로 둘 다 ``closed: true`` 인
+사본을 열린 달과 같은 모양으로 받는다.
 
 ``structured_data`` 는 읽기만 한다. 거리 읽기는 ``distance_reader`` 인자로 바꿔 끼울 수 있다(기본은
 :func:`foms.services.installer_pay.distance.read_distances` — 카카오를 부르지 않고 행을 쓰지 않는다).
@@ -19,13 +27,23 @@ import calendar
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from fractions import Fraction
+import copy
+from dataclasses import replace
 from typing import Any, Callable, Iterable, Mapping, Optional
 
-from sqlalchemy import or_
+from sqlalchemy import and_, func, or_
 
+from foms.services import datetime_kst
+from foms.services.erp_shipment_settings import load_erp_shipment_settings
+from foms.services.erp_template_filters import item_spec_w300_value
+from foms.services.orders.drawing_confirm_partial import is_item_cancelled
+from foms.services.production.ship_dates import loaded_build_days
+from foms.services.shipment.item_workers import clean_names, day_item_names, order_names, stored_map
+from foms.services.shipment.separate_install import separate_map
+from foms.services.shipment_dashboard_helpers import shipment_dashboard_order_scope
+from foms.services.installer_pay.distance import origin_from_settings, read_distances
 from foms.services.installer_pay.days import (
     REASON_NO_TAX_TYPE,
-    TAX_TYPES,
     DayResult,
     compute_days,
     person_totals,
@@ -51,17 +69,28 @@ from foms.services.installer_pay.issues import (
     code_for_reason,
     collect_issues,
 )
+from foms.services.installer_pay.adjust import WINDOW_MONTHS, basis_of, month_adjustments, months_around, shift_month
 from foms.services.installer_pay.names import aliases_from_settings, norm_name
 from foms.services.installer_pay.settings import load_settings
+from foms.services.installer_pay.statements import (
+    apply_state,
+    closing_block,
+    snapshot_payload,
+    summary_of,
+)
+from foms.services.installer_pay.statements import CLOSED_STATUSES as _CLOSED
 from models import InstallerPayEntry, InstallerPayStatement, Order, OrderScheduleDate
 
-__all__ = ["CLOSED_STATUSES", "DistanceReader", "month_bounds", "month_issues", "month_view", "orders_from_rows"]
+__all__ = ["CLOSED_STATUSES", "DistanceReader", "calc_basis", "month_bounds", "month_issues", "month_view",
+           "orders_from_rows"]
 
 #: 사본을 그대로 돌려주는 명세 상태(설계서 §5.2.4).
-CLOSED_STATUSES = frozenset({"CLOSED", "PAID"})
+CLOSED_STATUSES = frozenset(_CLOSED)
 #: 달 화면이 보는 날짜 찾기 표 종류 — 본 시공일과 AS 방문일.
 _SCHEDULE_KINDS = ("construction", "as_visit")
-_GROUP_UNSET = "UNSET"
+NOTICE_NEGATIVE = "NEGATIVE_TOTAL"
+#: 마감 사본에 굳히는 출고 설정 칸 — 시공자 명단 · AS 기사 · 별도 시공 상자(:func:`roster_from_settings` 가 읽는 것 전부).
+_SHIPMENT_BASIS_KEYS = ("construction_workers", "as_technicians", "separate_installers")
 
 #: ``(db, orders, origin_key) -> {order.id: 읽기}`` — 읽기는 ``meters`` · ``source`` · ``reason`` · ``previous_m`` 을 가진다.
 DistanceReader = Callable[[Any, list, Optional[str]], Mapping[int, Any]]
@@ -86,21 +115,15 @@ def _num(value: Any, places: str = "0.01") -> Optional[float]:
 
 
 def _default_distance_reader(db: Any, orders: list, origin_key: Optional[str]) -> Mapping[int, Any]:
-    from foms.services.installer_pay.distance import read_distances
-
     return read_distances(db, orders, origin_key)
 
 
 def _origin_key(settings: Mapping[str, Any]) -> Optional[str]:
-    from foms.services.installer_pay.distance import origin_from_settings
-
     found = origin_from_settings(settings)
     return found[0] if found else None
 
 
 def _default_shipment_settings() -> Mapping[str, Any]:
-    from foms.services.erp_shipment_settings import load_erp_shipment_settings
-
     return load_erp_shipment_settings() or {}
 
 
@@ -109,24 +132,31 @@ def _default_shipment_settings() -> Mapping[str, Any]:
 # --------------------------------------------------------------------------- #
 def roster_from_settings(shipment: Mapping[str, Any], pay: Mapping[str, Any]) -> Roster:
     """출고 설정(시공자 · AS 기사 · 별도 시공 상자) + 시공비 설정(기사님 옛 이름)으로 명단을 만든다."""
-    from foms.services.shipment.item_workers import clean_names
-    from foms.services.shipment.separate_install import separate_map
-
     names = tuple(clean_names(shipment.get("construction_workers")))
     as_tech = tuple(clean_names(shipment.get("as_technicians")))
     return Roster(names=names, separate=separate_map(shipment), as_technicians=as_tech,
                   aliases=aliases_from_settings(pay))
 
 
+def calc_basis(pay: Mapping[str, Any], shipment: Mapping[str, Any]) -> dict[str, Any]:
+    """그 달 셈에 쓴 설정 — 마감 사본에 굳힌다. 시공비 설정 전부(단가표 · 운임 규칙 · 추가 · AS 항목 · 분류 규칙 · 기사님
+    옛 이름 · 본사 좌표)와 출고 설정의 시공자 명단 · AS 기사 · 별도 시공 상자."""
+    return {"pay": copy.deepcopy(dict(pay)),
+            "shipment": {k: copy.deepcopy(shipment.get(k)) for k in _SHIPMENT_BASIS_KEYS if k in shipment}}
+
+
+def _basis_roster(basis: Mapping[str, Any], current: Roster) -> Roster:
+    """굳힌 명단. 마감 뒤 새로 온 기사님 이름만 지금 명단에서 더한다 — 드린 달 줄을 새 기사님에게 옮겨도 셈이 된다
+    (이름을 더 아는 것은 이미 다 확인한 그 달 금액을 바꾸지 않는다. 외주 · AS 기사 · 옛 이름은 굳힌 그대로)."""
+    frozen = roster_from_settings(basis["shipment"], basis["pay"])
+    extra = tuple(n for n in current.names if not frozen.is_known(n))
+    return replace(frozen, names=(*frozen.names, *extra))
+
+
 # --------------------------------------------------------------------------- #
 # 주문 행 → 순수 입력
 # --------------------------------------------------------------------------- #
 def _order_in(order: Any, sep_map: Mapping[str, str]) -> OrderIn:
-    from foms.services.erp_template_filters import item_spec_w300_value
-    from foms.services.orders.drawing_confirm_partial import is_item_cancelled
-    from foms.services.production.ship_dates import loaded_build_days
-    from foms.services.shipment.item_workers import day_item_names, order_names, stored_map
-
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
     raw = sd.get("items") if isinstance(sd.get("items"), list) else []
     live = [it for it in raw if isinstance(it, dict) and not is_item_cancelled(it)]
@@ -229,39 +259,11 @@ def _all_checks(lines: LinesResult, day_checks: list[Check], totals: list) -> li
     return out
 
 
-def _group_summary(people: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
-    """지급 방식 묶음마다 사람 수 · 합계 · 받을 돈(설계서 §5.3.2 '두 묶음 · 묶음 합계')."""
-    groups = {key: {"people": 0, "total": 0, "pay": 0} for key in (*TAX_TYPES, _GROUP_UNSET)}
-    for p in people:
-        g = groups[p["tax_type"] if p["tax_type"] in TAX_TYPES else _GROUP_UNSET]
-        g["people"] += 1
-        g["total"] += int(p["total"] or 0)
-        g["pay"] += int(p["pay"] or 0)
-    return groups
-
-
-def _closed_payload(month: str, statements: list[InstallerPayStatement], settings_version: int) -> dict[str, Any]:
-    """마감된 달 — 사본(명세 행)을 그대로."""
-    people = [{
-        "worker": s.worker_name, "worker_key": s.worker_key, "status": s.status, "total": int(s.gross or 0),
-        "tax_type": s.tax_type, "tax": {"income": int(s.tax_income or 0), "local": int(s.tax_local or 0),
-                                        "vat": int(s.vat or 0), "net": int(s.net or 0)},
-        "pay": int(s.net or 0), "checked": s.checked_at is not None, "lines": s.lines or [],
-        "settings_version": s.settings_version,
-    } for s in sorted(statements, key=lambda s: s.worker_name)]
-    return {"month": month, "closed": True, "settings_version": settings_version,
-            "summary": {"total": sum(p["total"] for p in people), "pay": sum(p["pay"] for p in people),
-                        "groups": _group_summary(people), "people": len(people), "checks": 0},
-            "people": people, "checks": [], "distances": {}}
-
-
 # --------------------------------------------------------------------------- #
 # 달 모으기
 # --------------------------------------------------------------------------- #
-def _people_rows(lines: LinesResult, day_results: list[DayResult], totals: list,
-                 statements: list[InstallerPayStatement]) -> list[dict[str, Any]]:
-    """사람마다 합계 · 명세 상태 · 날마다 줄."""
-    by_statement = {s.worker_key: s for s in statements}
+def _people_rows(lines: LinesResult, day_results: list[DayResult], totals: list) -> list[dict[str, Any]]:
+    """사람마다 합계 · 날마다 줄(명세 상태는 :func:`statements.apply_state` 가 붙인다)."""
     plines_by: dict[tuple[str, str], list] = {}
     for line in lines.product_lines:
         plines_by.setdefault((norm_name(line.worker), line.day), []).append(line)
@@ -274,7 +276,6 @@ def _people_rows(lines: LinesResult, day_results: list[DayResult], totals: list,
 
     people: list[dict[str, Any]] = []
     for p in totals:
-        st = by_statement.get(p.worker_key)
         keys = sorted({d.day for d in days_by.get(p.worker_key, [])}
                       | {k[1] for k in alines_by if k[0] == p.worker_key})
         day_map = {d.day: d for d in days_by.get(p.worker_key, [])}
@@ -285,16 +286,12 @@ def _people_rows(lines: LinesResult, day_results: list[DayResult], totals: list,
         people.append({
             "worker": p.worker, "worker_key": p.worker_key, "construction": p.construction, "extras": p.extras,
             "freight": p.freight, "adjustment": p.adjustment, "total": p.total, "tax_type": p.tax_type,
-            "tax": p.tax, "pay": p.pay, "checks": list(p.checks),
-            "status": st.status if st is not None else "OPEN", "checked": bool(st is not None and st.checked_at),
-            "days": day_rows,
+            "tax": p.tax, "pay": p.pay, "checks": list(p.checks), "days": day_rows, "adjustments": [],
         })
     return people
 
 
 def _month_orders(db: Any, first: date, last: date) -> list[Order]:
-    from foms.services.shipment_dashboard_helpers import shipment_dashboard_order_scope
-
     ids = db.query(OrderScheduleDate.order_id).filter(
         OrderScheduleDate.kind.in_(_SCHEDULE_KINDS),
         OrderScheduleDate.date >= first.isoformat(),
@@ -321,31 +318,17 @@ def _month_orders(db: Any, first: date, last: date) -> list[Order]:
     )
 
 
-def month_view(db: Any, month: str, *, worker: Optional[str] = None, day: Optional[str] = None,
-               distance_reader: Optional[DistanceReader] = None,
-               shipment_settings_loader: Optional[Callable[[], Mapping[str, Any]]] = None) -> dict[str, Any]:
-    """그 달(``'YYYY-MM'``) 화면 자료. 읽기만 한다(커밋 · 쓰기 없음).
-
-    Args:
-        worker · day: 응답에서 그 기사님 · 그날만 남긴다. 셈은 달 전체로 한 뒤 거른다(합계 · 묶음 숫자는 달 전체).
-        distance_reader: 거리 읽기(시험에서 가짜로 바꿔 끼운다).
-        shipment_settings_loader: 출고 설정 읽기(시험에서 바꿔 끼운다).
-    """
+def _compute(db: Any, month: str, *, settings: Mapping[str, Any], roster: Roster, reader: DistanceReader,
+             adjustments: Optional[Mapping[str, int]] = None) -> tuple[list, list, Mapping[int, Any]]:
+    """그 달을 지금 값으로 셈한다 → ``(사람 사전들, 확인 필요들, 거리 읽기)``. 쿼리는 주문 · 줄 입력 · 거리 셋."""
     first, last = month_bounds(month)
-    version, settings = load_settings(db)                                        # 1
-    shipment = (shipment_settings_loader or _default_shipment_settings)() or {}  # 2
-    statements = db.query(InstallerPayStatement).filter(InstallerPayStatement.month == month).all()  # 3
-    if statements and all(s.status in CLOSED_STATUSES for s in statements):
-        return _closed_payload(month, statements, version)
-
-    roster = roster_from_settings(shipment, settings)
     orders = _month_orders(db, first, last)                                      # 4
     entries = db.query(InstallerPayEntry).filter(                                # 5
         InstallerPayEntry.voided_at.is_(None),
         InstallerPayEntry.work_date >= first,
         InstallerPayEntry.work_date <= last,
     ).order_by(InstallerPayEntry.id).all()
-    readings = (distance_reader or _default_distance_reader)(db, orders, _origin_key(settings))  # 6
+    readings = reader(db, orders, _origin_key(settings))                         # 6
 
     inputs = entries_to_inputs(entries, canon=roster.canon)
     lines = build_lines(month, orders_from_rows(orders, roster.separate), roster=roster, config=settings,
@@ -354,13 +337,101 @@ def month_view(db: Any, month: str, *, worker: Optional[str] = None, day: Option
     distances_m = {oid: getattr(r, "meters", None) for oid, r in readings.items()}
     day_results, day_checks = compute_days(lines, config=settings, distances_m=distances_m,
                                            day_overrides=inputs["day_overrides"], extras=inputs["extras"])
-    totals = person_totals(lines, day_results, workers=settings.get("workers") or [])
+    totals = person_totals(lines, day_results, workers=settings.get("workers") or [], adjustments=adjustments)
+    return _people_rows(lines, day_results, totals), _all_checks(lines, day_checks, totals), readings
 
-    people = _people_rows(lines, day_results, totals, statements)
 
-    checks = _all_checks(lines, day_checks, totals)
-    summary = {"total": sum(p["total"] for p in people), "pay": sum(int(p["pay"] or 0) for p in people),
-               "groups": _group_summary(people), "people": len(people), "checks": len(checks)}
+def _statements_by_month(db: Any, month: str) -> dict[str, list[InstallerPayStatement]]:
+    rows = db.query(InstallerPayStatement).filter(InstallerPayStatement.month.in_(months_around(month))).all()  # 3
+    out: dict[str, list[InstallerPayStatement]] = {}
+    for row in rows:
+        out.setdefault(row.month, []).append(row)
+    return out
+
+
+def _earlier_rows(db: Any, month: str) -> tuple[list, list]:
+    """(이번 달 앞 마지막 마감 달의 합계 0 밑 행, 석 달보다 앞 달의 안 드린 행) — 쿼리 하나(7)."""
+    Stmt = InstallerPayStatement
+    latest = (db.query(func.max(Stmt.month))
+              .filter(Stmt.month < month, Stmt.status.in_(tuple(CLOSED_STATUSES))).scalar_subquery())
+    window_start = shift_month(month, -WINDOW_MONTHS)
+    rows = db.query(Stmt).filter(or_(
+        and_(Stmt.month == latest, Stmt.status.in_(tuple(CLOSED_STATUSES)), Stmt.gross < 0),
+        and_(Stmt.month < window_start, Stmt.status == "CLOSED"),
+    )).order_by(Stmt.month, Stmt.id).all()
+    negative = [r for r in rows if int(r.gross or 0) < 0 and r.status in CLOSED_STATUSES]
+    old_unpaid = [r for r in rows if r.month < window_start and r.status == "CLOSED"]
+    return negative, old_unpaid
+
+
+def _negative_notice(month: str, p: Mapping[str, Any]) -> dict[str, Any]:
+    short = -int(p["total"])
+    return {"code": NOTICE_NEGATIVE, "month": month, "worker": p["worker"], "amount": p["total"],
+            "message": f"{p['worker']} 님은 지난달 조정을 넣으니 합계가 {p['total']:,}원으로 0원보다 적습니다."
+                       f" 이번 달은 0원을 드리고, 모자란 {short:,}원은 다음 달 시공비에서 '지난달 남은 금액'으로 뺍니다."}
+
+
+def _adjusted(db: Any, month: str, by_month: Mapping[str, list], *, settings: Mapping[str, Any], roster: Roster,
+              reader: DistanceReader) -> tuple[list, list, Mapping[int, Any], list]:
+    """지난달 조정 · 넘김을 넣어 그 달을 셈한다 → ``(사람들, 확인 필요들, 거리 읽기, 알림들)``."""
+    def canon_key(name: str) -> str:
+        return norm_name(roster.canon(name))
+
+    def recompute(source: str) -> Optional[list]:
+        basis = basis_of(by_month.get(source) or [])
+        if basis is None:
+            return None
+        return _compute(db, source, settings=basis["pay"], roster=_basis_roster(basis, roster), reader=reader)[0]
+
+    latest_rows, old_unpaid = _earlier_rows(db, month)
+    adjust, notices = month_adjustments(month, statements_by_month=by_month, recompute=recompute,
+                                        canon_key=canon_key, latest_rows=latest_rows, old_unpaid=old_unpaid)
+    amounts = {roster.canon(a["worker"]): sum(x["amount"] for x in a["lines"]) for a in adjust.values()}
+    people, checks, readings = _compute(db, month, settings=settings, roster=roster, reader=reader,
+                                        adjustments=amounts or None)
+    for p in people:
+        p["adjustments"] = list((adjust.get(p["worker_key"]) or {}).get("lines") or [])
+        if int(p.get("total") or 0) < 0:
+            notices.append(_negative_notice(month, p))
+    return people, checks, readings, notices
+
+
+def _worker_match(worker: Optional[str], roster: Roster) -> Optional[Callable[[Mapping[str, Any]], bool]]:
+    """마감 사본 거르기 — 사본 열쇠와 지금 이름 둘 다로 찾는다(마감 뒤 이름을 바꾸고 옛 이름을 별명으로 넣어도)."""
+    if not worker:
+        return None
+    wanted = {norm_name(worker), norm_name(roster.canon(worker))}
+    return lambda p: p.get("worker_key") in wanted or norm_name(roster.canon(p.get("worker") or "")) in wanted
+
+
+def month_view(db: Any, month: str, *, worker: Optional[str] = None, day: Optional[str] = None,
+               distance_reader: Optional[DistanceReader] = None,
+               shipment_settings_loader: Optional[Callable[[], Mapping[str, Any]]] = None,
+               today: Optional[date] = None, with_basis: bool = False) -> dict[str, Any]:
+    """그 달(``'YYYY-MM'``) 화면 자료. 읽기만 한다(커밋 · 쓰기 없음). 마감된 달이면 사본(``closed: true``).
+
+    Args:
+        worker · day: 응답에서 그 기사님 · 그날만 남긴다. 셈은 달 전체로 한 뒤 거른다(합계 · 묶음 숫자는 달 전체).
+        distance_reader: 거리 읽기(시험에서 가짜로 바꿔 끼운다).
+        shipment_settings_loader: 출고 설정 읽기(시험에서 바꿔 끼운다).
+        today: 오늘(마감은 그 달이 다 지난 뒤에만 — 시험에서 바꿔 끼운다). 없으면 한국 시각 오늘.
+        with_basis: 열린 달이면 셈에 쓴 설정(:func:`calc_basis`)을 ``basis`` 로 같이 돌려준다(마감이 사본에 굳힌다).
+    """
+    today = today or datetime_kst.get_today_kst()
+    version, settings = load_settings(db)                                        # 1
+    shipment = (shipment_settings_loader or _default_shipment_settings)() or {}  # 2
+    by_month = _statements_by_month(db, month)                                   # 3
+    statements = by_month.get(month) or []
+    roster = roster_from_settings(shipment, settings)
+    if any(s.status in CLOSED_STATUSES for s in statements):
+        return snapshot_payload(month, statements, version, today=today, match=_worker_match(worker, roster), day=day)
+
+    people, checks, readings, notices = _adjusted(db, month, by_month, settings=settings, roster=roster,
+                                                  reader=distance_reader or _default_distance_reader)
+    apply_state(people, statements, checks, canon=roster.canon)
+    summary = summary_of(people, len(checks))
+    closing = closing_block(month=month, closed=False, people=people, checks_count=len(checks),
+                            settings_version=version, today=today, notices=notices)
     distances = {
         str(oid): {"km": None if getattr(r, "meters", None) is None else km_from_meters(r.meters),
                    "source": getattr(r, "source", "") or "", "reason": getattr(r, "reason", "") or "",
@@ -377,8 +448,11 @@ def month_view(db: Any, month: str, *, worker: Optional[str] = None, day: Option
             p["days"] = [d for d in p["days"] if d["day"] == day]
         checks = [c for c in checks if c.get("day") == day]
 
-    return {"month": month, "closed": False, "settings_version": version, "summary": summary,
-            "people": people, "checks": checks, "distances": distances}
+    out = {"month": month, "closed": False, "settings_version": version, "summary": summary,
+           "closing": closing, "people": people, "checks": checks, "distances": distances}
+    if with_basis:
+        out["basis"] = calc_basis(settings, shipment)
+    return out
 
 
 def month_issues(db: Any, month: str, **kwargs: Any) -> dict[str, Any]:

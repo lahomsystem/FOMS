@@ -32,7 +32,9 @@ from foms.services.installer_pay.issues import reason_for_issue_kind
 from foms.services.installer_pay.line_types import REASON_NO_WORKER, REASON_ZERO_UNITS
 from foms.services.installer_pay.names import norm_name
 from foms.services.installer_pay.settings import MONEY_MAX, load_settings_locked
-from models import InstallerPayDistance, InstallerPayEntry, InstallerPayStatement, Order
+# 마감 표지는 한 곳(statements) — 이 모듈 이름으로도 다시 내보낸다(시험이 이 이름을 바꿔 끼운다).
+from foms.services.installer_pay.statements import is_month_closed
+from models import InstallerPayDistance, InstallerPayEntry, Order
 
 __all__ = [
     "EntryError",
@@ -48,7 +50,6 @@ KINDS = ("EXTRA", "OVERRIDE", "DISMISS", "AS_VISIT")
 OVERRIDE_TARGETS = ("ITEM", "FILL", "FREIGHT")
 OVERRIDE_MODES = ("AMOUNT", "RATE_UNITS")
 DISMISS_REASONS = (REASON_NO_WORKER, REASON_ZERO_UNITS)
-CLOSED_STATUSES = ("CLOSED", "PAID")
 REASON_MAX = 500
 NAME_MAX = 80
 REF_MAX = 64
@@ -56,8 +57,8 @@ UNITS_MAX = Decimal("9999")
 KM_MAX = Decimal("10000")
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
-_CLOSED_MSG = "이미 마감한 달이라 바꿀 수 없어요. 먼저 마감을 풀어 주세요."
-_DUP_MSG = "같은 자리에 살아 있는 입력이 이미 있어요. 화면을 새로 고친 뒤 다시 해 주세요."
+_CLOSED_MSG = "이미 마감한 달이라 바꿀 수 없습니다. 먼저 마감을 풀어 주세요."
+_DUP_MSG = "같은 자리에 살아 있는 입력이 이미 있습니다. 화면을 새로 고친 뒤 다시 해 주세요."
 
 
 class EntryError(ValueError):
@@ -78,7 +79,7 @@ def _text(value: Any, label: str, *, max_len: int, required: bool = False) -> Op
             raise EntryError(f"{label}을 적어 주세요.")
         return None
     if len(text) > max_len:
-        raise EntryError(f"{label}은 {max_len}자까지 적을 수 있어요.")
+        raise EntryError(f"{label}은 {max_len}자까지 적을 수 있습니다.")
     return text
 
 
@@ -192,7 +193,7 @@ def _override_values(payload: dict, reason: Optional[str]) -> dict[str, Any]:
                            "auto_amount": _auto_amount(payload)}
     if target != "ITEM":
         if mode != "AMOUNT":
-            raise EntryError("운임과 5자 채움은 금액으로만 고칠 수 있어요.")
+            raise EntryError("운임과 5자 채움은 금액으로만 고칠 수 있습니다.")
         out.update(order_id=None, item_ref=None, amount=_money(payload.get("amount"), "금액"))
         return out
     out.update(_item_part(payload, required_ref=True), snapshot=_item_snapshot(payload))
@@ -264,17 +265,6 @@ def parse_entry(payload: Any) -> dict[str, Any]:
 # --------------------------------------------------------------------------
 # 잠금 · 마감 확인
 # --------------------------------------------------------------------------
-def is_month_closed(db, month: str) -> bool:
-    """그 달(``YYYY-MM``)에 마감된 명세가 하나라도 있으면 True — 마감은 달 단위로 한꺼번에 하므로 하나면 닫힌 달이다.
-
-    마감(3-A)이 별도 표지를 두면 이 한 곳만 바꾼다.
-    """
-    row = (db.query(InstallerPayStatement.id)
-           .filter(InstallerPayStatement.month == month, InstallerPayStatement.status.in_(CLOSED_STATUSES))
-           .first())
-    return row is not None
-
-
 def _lock_then_check_month(db, work_date: date) -> dict[str, Any]:
     """설정 줄을 먼저 잠그고, 잠근 뒤에 그 달이 마감됐는지 본다(마감과 같은 잠금 · 같은 차례) → 잠근 설정.
 
@@ -288,7 +278,7 @@ def _lock_then_check_month(db, work_date: date) -> dict[str, Any]:
 
 def _check_order_exists(db, order_id: Optional[int]) -> None:
     if order_id is not None and db.get(Order, order_id) is None:
-        raise EntryError("그 주문을 찾을 수 없어요.", 404)
+        raise EntryError("그 주문을 찾을 수 없습니다.", 404)
 
 
 # --------------------------------------------------------------------------
@@ -300,11 +290,11 @@ def _replaced_row(db, replaces: Any, values: dict[str, Any]) -> InstallerPayEntr
     entry_id = int(str(replaces).strip())
     old = db.query(InstallerPayEntry).filter(InstallerPayEntry.id == entry_id).with_for_update().first()
     if old is None:
-        raise EntryError("바꾸려는 앞 입력을 찾을 수 없어요.", 404)
+        raise EntryError("바꾸려는 앞 입력을 찾을 수 없습니다.", 404)
     if old.voided_at is not None:
-        raise EntryError("바꾸려는 앞 입력이 이미 무효예요. 화면을 새로 고친 뒤 다시 해 주세요.", 409)
+        raise EntryError("바꾸려는 앞 입력이 이미 무효입니다. 화면을 새로 고친 뒤 다시 해 주세요.", 409)
     if old.kind != values["kind"]:
-        raise EntryError("다른 종류의 입력으로는 바꿀 수 없어요.")
+        raise EntryError("다른 종류의 입력으로는 바꿀 수 없습니다.")
     if is_month_closed(db, old.work_date.strftime("%Y-%m")):
         raise EntryError(_CLOSED_MSG, 409)
     return old
@@ -347,11 +337,11 @@ def void_entry(db, entry_id: int, *, reason: Any, actor_user_id: int) -> Install
     load_settings_locked(db)
     entry = db.query(InstallerPayEntry).filter(InstallerPayEntry.id == int(entry_id)).with_for_update().first()
     if entry is None:
-        raise EntryError("그 입력을 찾을 수 없어요.", 404)
+        raise EntryError("그 입력을 찾을 수 없습니다.", 404)
     if is_month_closed(db, entry.work_date.strftime("%Y-%m")):
         raise EntryError(_CLOSED_MSG, 409)
     if entry.voided_at is not None:
-        raise EntryError("이미 무효로 돌린 입력이에요.", 409)
+        raise EntryError("이미 무효로 돌린 입력입니다.", 409)
     entry.voided_by_user_id, entry.voided_at = int(actor_user_id), now_utc_naive()
     db.flush()
     return entry
@@ -408,9 +398,9 @@ def set_manual_distance(db, payload: Any, *, actor_user_id: int) -> dict[str, An
     km = _parse_km(payload.get("km"))
     order = db.get(Order, _order_id(payload.get("order_id"), required=True))
     if order is None:
-        raise EntryError("그 주문을 찾을 수 없어요.", 404)
+        raise EntryError("그 주문을 찾을 수 없습니다.", 404)
     if not getattr(order, "address_hash", None):
-        raise EntryError("이 주문은 주소 지문이 없어 거리를 넣을 수 없어요. 주소를 먼저 확인해 주세요.")
+        raise EntryError("이 주문은 주소 지문이 없어 거리를 넣을 수 없습니다. 주소를 먼저 확인해 주세요.")
     _version, settings = load_settings_locked(db)
     origin = origin_from_settings(settings)
     if origin is None:

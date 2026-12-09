@@ -5,6 +5,9 @@ Blueprint ``installer_pay_api_bp`` · 앞머리 ``/api/installer-pay``. 파일�
 - :mod:`.read` — ``GET /month`` (달 화면 자료).
 - :mod:`.settings_api` — ``GET · PUT /settings`` · ``POST /settings/freight-preview`` · ``POST /distances/refresh``.
 - :mod:`.entries_api` — ``POST /entries`` · ``POST /entries/<id>/void`` · ``POST /distances/manual`` (줄 입력 저장).
+- :mod:`.closing_api` — ``PUT /checks`` · ``GET /closings/preview`` · ``POST /closings`` · ``POST /closings/<month>/reopen`` ·
+  ``POST /statements/<id>/paid`` · ``…/paid/undo`` (확인 끝 · 마감 · 마감 풀기 · 돈 드림).
+- :mod:`.export_api` — ``GET /export`` (엑셀 내려받기, 기사님마다 장 한 장).
 
 권한은 관리자 · 회계만(:func:`~foms.services.settlement_channel_access.is_accounting_or_admin`, 협력사 계정은 따로 막음).
 읽기(GET)는 공통 쓰기 가드에 닿지 않으므로 핸들러마다 직접 판정한다. 쓰기는 공용 CSRF · Origin 가드와 정책
@@ -35,9 +38,9 @@ def accounting_user() -> tuple[Optional[Any], Optional[tuple[Any, int]]]:
     """관리자 · 회계만(정산 화면과 같은 게이트). 협력사 계정은 role 과 무관하게 거부."""
     user = getattr(g, "current_user", None)
     if user is None or getattr(user, "is_active", None) is False:
-        return None, fail(401, "로그인이 필요해요.")
+        return None, fail(401, "로그인이 필요합니다.")
     if not is_accounting_or_admin(user) or getattr(user, "partner_org_id", None) is not None:
-        return None, fail(403, "회계팀과 관리자만 볼 수 있어요.")
+        return None, fail(403, "회계팀과 관리자만 볼 수 있습니다.")
     return user, None
 
 
@@ -45,3 +48,5 @@ def accounting_user() -> tuple[Optional[Any], Optional[tuple[Any, int]]]:
 from foms.api.installer_pay import read as _read  # noqa: E402,F401
 from foms.api.installer_pay import settings_api as _settings_api  # noqa: E402,F401
 from foms.api.installer_pay import entries_api as _entries_api  # noqa: E402,F401
+from foms.api.installer_pay import closing_api as _closing_api  # noqa: E402,F401
+from foms.api.installer_pay import export_api as _export_api  # noqa: E402,F401

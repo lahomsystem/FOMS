@@ -27,7 +27,7 @@ from models import SecurityLog
 
 logger = logging.getLogger(__name__)
 
-_SAVE_FAILED = "저장하지 못했어요. 잠시 뒤 다시 해 주세요."
+_SAVE_FAILED = "저장하지 못했습니다. 잠시 뒤 다시 해 주세요."
 
 
 def _body() -> dict:

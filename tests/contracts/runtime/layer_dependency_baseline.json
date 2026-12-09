@@ -197,6 +197,7 @@
     "foms/platform/blueprints.py::foms.api.foms_search",
     "foms/platform/blueprints.py::foms.api.fragment",
     "foms/platform/blueprints.py::foms.api.health",
+    "foms/platform/blueprints.py::foms.api.installer_pay",
     "foms/platform/blueprints.py::foms.api.kakao",
     "foms/platform/blueprints.py::foms.api.measurement",
     "foms/platform/blueprints.py::foms.api.notices",
