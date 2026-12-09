@@ -1,0 +1,76 @@
+{# 설치 시공비 탭 body (설계서 docs/specs/2026-12-09-installer-pay_SPEC.md §5.4 · 승인 시안 docs/design/mockups/settlement-installer-pay.html).
+
+   정산 대시보드 셸(`settlement_dashboard_body.html`)의 "설치 시공비" pane 안쪽만 채운다 — pane 자체와 role/aria/hidden 배선은
+   셸 소유다. 화면 전체가 이미 회계팀 · 관리자 전용이라 탭에 따로 게이트를 두지 않는다.
+
+   **1단계(①)는 보기 전용이다.** 금액 고치기 · 추가 · 마감 · 엑셀 · 그래프 · 확인 끝은 이 화면에 없다(②③ 몫). 설정 창만 저장된다.
+   **이 파일은 빈 틀만 낸다.** 값은 `data-settlement-ip-*-api` 의 JSON API(`foms/api/installer_pay/`)를 fetch 로 읽어 채운다.
+   첫 조회는 탭이 열릴 때다(installer-pay-table.js 가 루트의 `data-settlement-active-tab` 을 관찰).
+
+   **이름 접두어**: 훅 속성 `data-settlement-ip-*`, CSS 클래스 `.s-ip-*`, id `foms-settle-ip-*`. 여러 탭이 한 루트 안에 살고
+   요약 탭 JS 가 루트 전체를 훑기 때문에 접두어가 겹치면 서로의 노드를 잡는다. 기간 바는 settlement-installer-pay.css 가 감춘다. #}
+<section class="s-ip" id="foms-settle-ip-root"
+  data-foms-settlement-installer-pay="1"
+  data-settlement-ip-month-api="/api/installer-pay/month"
+  data-settlement-ip-settings-api="/api/installer-pay/settings"
+  data-settlement-ip-freight-api="/api/installer-pay/settings/freight-preview">
+
+  <section class="s-ops-panel">
+    <div class="s-ops-head s-ip-bar">
+      <label class="s-ip-field">
+        <span class="s-ip-field-name">달</span>
+        <input type="month" class="s-cm-month" data-settlement-ip-month>
+      </label>
+      <label class="s-ip-field">
+        <span class="s-ip-field-name">날짜</span>
+        <select class="s-cm-select" data-settlement-ip-day aria-label="날짜 고르기">
+          <option value="">달 전체</option>
+        </select>
+      </label>
+      <label class="s-ip-field">
+        <span class="s-ip-field-name">시공자</span>
+        <select class="s-cm-select" data-settlement-ip-worker aria-label="시공자 고르기">
+          <option value="">모두</option>
+        </select>
+      </label>
+      <span class="s-ops-spacer"></span>
+      <button type="button" class="s-ops-btn" data-settlement-ip-settings-open>시공비 설정</button>
+    </div>
+
+    <p class="s-ip-msg" data-settlement-ip-msg role="status" aria-live="polite" hidden></p>
+    <p class="s-ip-state" data-settlement-ip-loading hidden>불러오는 중입니다.</p>
+    <div class="s-empty" data-settlement-ip-empty hidden></div>
+
+    <div data-settlement-ip-content hidden>
+      <div class="s-ip-kpis" data-settlement-ip-kpis></div>
+      <p class="s-ip-hint" data-settlement-ip-hint>
+        이름을 누르면 오른쪽에 날짜 · 제품별 내역이 열립니다. 금액은 부가세 별도, 단위는 원입니다.
+        지금은 보기만 할 수 있고, 금액 고치기와 확인 끝은 다음 단계에서 열립니다.
+      </p>
+      <div class="s-ip-gridwrap">
+        <table class="s-ops-grid s-ip-grid">
+          <thead>
+            <tr>
+              <th>시공자</th>
+              <th>지급 방식</th>
+              <th class="s-ops-num">일한 날</th>
+              <th class="s-ops-num">자수(5자 채움 전)</th>
+              <th class="s-ops-num">시공비</th>
+              <th class="s-ops-num">운임</th>
+              <th class="s-ops-num">추가</th>
+              <th class="s-ops-num">합계</th>
+              <th class="s-ops-num">실지급액</th>
+            </tr>
+          </thead>
+          <tbody data-settlement-ip-rows></tbody>
+          <tfoot data-settlement-ip-foot></tfoot>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  {# 오른쪽 내역 창 — 비어 있는 곳을 누르거나 Esc 를 누르면 닫힌다(installer-pay-detail.js). #}
+  <aside class="s-ip-panel" data-settlement-ip-panel role="dialog" aria-label="시공자 내역" aria-hidden="true"></aside>
+
+  {% include 'cs/partials/settlement_installer_pay_settings.html' %}
+</section>
