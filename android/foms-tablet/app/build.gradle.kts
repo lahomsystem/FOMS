@@ -10,8 +10,8 @@ android {
         applicationId = "kr.foms.tablet"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0-pen-diag"
+        versionCode = 2
+        versionName = "0.2.0-shell"
 
         // 잉크 라이브러리의 네이티브 조각은 ABI 마다 붙는다 — 태블릿에 맞는 것만 넣어 APK 를 줄인다.
         ndk {
@@ -38,5 +38,6 @@ dependencies {
     implementation(libs.androidx.ink.rendering)
     implementation(libs.androidx.ink.strokes)
     implementation(libs.androidx.input.motionprediction)
+    implementation(libs.androidx.webkit)
     testImplementation(libs.junit)
 }

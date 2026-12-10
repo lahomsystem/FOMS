@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="pen" path="pen/" />
+    <!-- ERP 껍데기에서 사진을 찍어 올릴 때 카메라 앱이 쓰는 임시 파일 -->
+    <cache-path name="shell_photo" path="shell/" />
 </paths>
