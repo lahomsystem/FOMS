@@ -84,7 +84,7 @@ ISSUE_KINDS: tuple[IssueKind, ...] = (
     IssueKind("ORPHAN_OVERRIDE", REASON_ORPHAN_OVERRIDE, "OVERRIDE",
               "고친 뒤에 품목 · 시공자 · 시공일이 바뀌었습니다. 고친 것을 지우거나 맞는 줄에 다시 넣어 주세요."),
     IssueKind("NO_TAX_TYPE", REASON_NO_TAX_TYPE, "PAY",
-              "시공비 설정에서 이 기사님 지급 방식(3.3% 떼고 지급 · 세금계산서 · 세금 없이 지급)을 골라 주세요."),
+              "시공비 설정에서 이 기사님 지급 방식(3.3% 공제 지급 · 세금계산서 · 세금 없이 지급)을 골라 주세요."),
     IssueKind("AS_CHECK", REASON_AS_CHECK, "LINE",
               "AS 항목이나 금액을 넣고, 다녀온 기사님이 맞는지 확인해 주세요."),
     IssueKind("NO_RATE", REASON_NO_RATE, "LINE",
