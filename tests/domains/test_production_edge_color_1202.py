@@ -26,7 +26,7 @@ from foms.services.production.part_board import sort_cards
 from foms.services.production.part_color import GROUP_NONE, GROUP_TWO, card_color, color_rank, color_runs, is_common
 from models import Order, ProductionRun
 from tests.domains.test_production_flow_read import Seed, cohort  # noqa: F401
-from tests.domains.test_production_flow_screen import HOME, _body, _node, _page, _post
+from tests.domains.test_production_flow_screen import HOME, _node, _page
 from tests.domains.test_production_home_query_count import _count_queries_and_marks
 from tests.support.production_factory_seed import TABLET, put_mark, set_cookies
 from tests.support.production_part_claim_seed import HOME_MINE, login, make_user, mark
