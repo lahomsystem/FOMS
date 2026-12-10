@@ -18,6 +18,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from db import get_db
 from foms.api.installer_pay import accounting_user, fail, installer_pay_api_bp, ok
+from foms.services.common.address_converter import FOMSAddressConverter
 from foms.services.installer_pay.distance import origin_from_settings
 from foms.services.installer_pay.freight import freight_for_km
 from foms.services.installer_pay.settings import InstallerPaySettingsError, load_settings, save_settings
@@ -35,7 +36,6 @@ _ORIGIN_LOOKUP_FAILED = "기준 주소의 위치를 지금 찾을 수 없습니�
 
 def _geocode(address: str):
     """주소 → ``(lat, lng)``. 못 찾으면 ``(None, None)``. 시험에서 바꿔 끼울 수 있게 따로 둔다."""
-    from foms.services.common.address_converter import FOMSAddressConverter
     lat, lng, _status, _kind = FOMSAddressConverter().convert_address_with_reason(address)
     return lat, lng
 
