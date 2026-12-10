@@ -192,13 +192,14 @@ def test_unsure_card_is_not_put_in_at_night(world):
     assert out["put"] == 7 and _status(world["made"][0]).status == "open"
 
 
-def test_card_whose_text_has_no_name_is_single_not_group(world):
-    """두 글이 다 있어도 글에 제품 이름이 없으면 한 장씩 — 묶음으로 새지 않는다."""
+def test_card_whose_text_has_no_name_is_group_not_auto(world):
+    """두 글이 다 있어도 글에 제품 이름이 없으면 저절로는 안 가고 묶음으로 간다 — 두 글 머리를 나란히 보고 판단(12-10 '걸러 낸 뒤 묶기')."""
     _fact(db_session, world["admin"], "lahom/al-fact-zz", text="합성 이름이 전혀 없는 말입니다.")
     odd = _open("applies_to", "lahom/al-fact-zz").id
     db_session.commit()
     cards = {c["id"]: c for c in inbox(db_session, viewer_of(world["admin"]), now=LATER)["cards"]}
-    assert cards[odd]["lane"] == SINGLE
+    assert cards[odd]["lane"] == GROUP
+    assert cards[odd]["main"]["glance"]["from"] and cards[odd]["main"]["glance"]["to"]
     assert odd not in {c.id for c, _why in plan(db_session, viewer_of(world["admin"]), LATER)}
 
 

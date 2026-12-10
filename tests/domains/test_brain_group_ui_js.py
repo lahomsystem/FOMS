@@ -169,3 +169,22 @@ def test_phone_card_shows_question_yes_and_unsure_and_keeps_groups_on_pc(page, t
     assert got["q"] == "이 글을 지식으로 저장할까요?" and got["yes"] == "예" and got["unsure"] == "모르겠음"
     assert got["inPhone"] == 0 and got["inPc"] == 1 and got["buttons"] == 2  # PC에서 보기 · 모르겠음(승인 단추는 없다)
     assert got["posts"] == [{"url": "/api/brain/proposals/10/unsure", "body": {}}]
+
+
+@NODE
+def test_nameless_row_shows_both_front_texts_and_named_row_keeps_one(page, tmp_path):
+    """이름 없음 줄은 시작 글 · 끝 글 머리를 나란히(위아래) 보이고, 이름 있는 줄은 옛 꼴(글 머리 한 칸) 그대로다."""
+    rows = [{"n": 1, "id": 10, "name": "규칙 1 → 끝 1", "front": "시작 앞머리", "front_from": "시작 앞머리", "front_to": "끝 앞머리"},
+            {"n": 2, "id": 20, "name": "규칙 2 → 끝 2", "front": "그냥 앞머리"},
+            {"n": 3, "id": 30, "name": "규칙 3 → 끝 3", "front": "", "front_from": "", "front_to": "끝 3 머리"}]
+    group = dict(GROUP, by="kind", rows=rows)
+    body = """
+      const card = api.q('[data-ds-group]');
+      const list = card.querySelectorAll('.fb-group-row');
+      return { pairs: card.querySelectorAll('.fb-group-pair').map(api.text), pairRows: card.querySelectorAll('.fb-group-row-pair').length,
+               first: api.text(list[0]), second: api.text(list[1]) };"""
+    got = _run(page("/brain?tab=inbox&bin=rules"), body, cards=[], tmp=tmp_path, groups=[group])
+    assert got["pairRows"] == 2 and len(got["pairs"]) == 2
+    assert "시작 글" in got["pairs"][0] and "시작 앞머리" in got["pairs"][0] and "끝 글" in got["pairs"][0] and "끝 앞머리" in got["pairs"][0]
+    assert "(글 없음)" in got["pairs"][1] and "끝 3 머리" in got["pairs"][1]
+    assert got["second"] == "2규칙 2 → 끝 2그냥 앞머리틀림"

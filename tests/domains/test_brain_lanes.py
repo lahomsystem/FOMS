@@ -122,6 +122,23 @@ def test_lane_single_by_kind_type_and_choices():
     assert lane_of(_change(), _bits(recheck={"approved_on": "2026-11-13"})) == SINGLE
 
 
+def test_nameless_card_with_both_glances_is_group_never_auto():
+    """사장님 12-10 '걸러 낸 뒤 묶기' — 이름 없음 + 두 글 머리 둘 다 있으면 묶음, 없으면 한 장씩, 저절로는 어떤 경우에도 아니다."""
+    both = {"from": "시작 글 앞", "to": "끝 글 앞"}
+    none = {"from": "none", "text": "x"}
+    assert lane_of(_change(), _bits(proof=none, glance=both)) == GROUP  # (a)
+    assert lane_of(_change(), {**_bits(glance=both), "proof": None, "no_name": True}) == GROUP  # 화면에서 지운 표지만 남은 꼴
+    assert lane_of(_change(), _bits(proof=none)) == SINGLE  # (b) 글 머리 없음
+    assert lane_of(_change(), _bits(proof=none, glance={"from": "시작 글 앞", "to": ""})) == SINGLE  # 한쪽이 빔
+    assert lane_of(_change(), _bits(proof=none, glance={"from": "", "to": "끝 글 앞"})) == SINGLE
+    for bits in (_bits(proof=none, glance=both), _bits(proof=None, no_name=True, glance=both)):  # (c) 같은 상표여도 저절로 아님
+        assert lane_of(_change(), bits) != AUTO
+    assert lane_of(_change("amount"), _bits(proof=none, glance=both)) == SINGLE  # 다른 한 장씩 조건이 먼저
+    assert lane_of(_change(), _bits(proof=none, glance=both, choices=[{"key": "k", "label": "l"}])) == SINGLE
+    assert lane_of(_change(), _bits(proof=none, glance=both, recheck={"approved_on": "2026-11-13"})) == SINGLE
+    assert lane_of(_change(gates={"decision": {"pick": "unsure"}}), _bits(proof=none, glance=both)) == SINGLE
+
+
 def test_lane_single_for_other_bins_and_ops():
     assert lane_of(_change(op="link_remove"), _bits()) == SINGLE
     assert lane_of(_change(action="link_recheck"), _bits()) == SINGLE
@@ -216,6 +233,21 @@ def test_build_groups_is_pure_and_leaves_cards_alone():
     out = build_groups(cards)
     assert cards == before and [g["ids"] for g in out] == [[1, 2, 3]]
     assert out[0]["rows"][0] == {"n": 1, "id": 1, "name": "시작1", "front": "앞1"}
+
+
+def test_nameless_rows_carry_both_front_texts_and_named_rows_do_not():
+    def card(i, **main_over):
+        link = {"kind": "applies_to", "from": f"s{i}", "to": "z", "from_label": f"시작{i}", "to_label": "끝"}
+        return {"id": i, "bin": "rules", "lane": GROUP, "title": f"시작{i}",
+                "main": {"link": link, "glance": {"from": f"앞{i}", "to": f"뒤{i}"}, **main_over}}
+    out = build_groups([card(1, no_name=True), card(2), card(3, no_name=True)])
+    rows = out[0]["rows"]
+    assert rows[0] == {"n": 1, "id": 1, "name": "시작1", "front": "앞1", "front_from": "앞1", "front_to": "뒤1"}  # (d)
+    assert rows[1] == {"n": 2, "id": 2, "name": "시작2", "front": "앞2"}  # 이름 있는 줄은 옛 꼴 그대로
+    assert rows[2]["front_to"] == "뒤3"
+    start = build_groups([{**card(i, no_name=True), "main": {**card(i, no_name=True)["main"], "link": {
+        "kind": "applies_to", "from": "same", "to": f"e{i}", "from_label": "같은 시작", "to_label": f"끝{i}"}}} for i in (1, 2, 3)])
+    assert start[0]["by"] == "start" and start[0]["rows"][0]["front"] == "뒤1" and start[0]["rows"][0]["front_from"] == "앞1"
 
 
 def test_kind_pass_groups_leftovers_of_one_kind_and_skips_taken_cards():
