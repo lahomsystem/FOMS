@@ -42,17 +42,19 @@ class Alarm:
     message: str
     numbers: tuple[int, ...] = ()
     render: Optional[Callable[[tuple[int, ...]], tuple[str, str]]] = field(default=None, compare=False)
+    #: 공장 전체로 넓혀서 받는 사람(작업 · 완료 · 반장이 아닌 그 공장 생산팀) — 태블릿 화면에서만 울리고 폰 알림은 안 건다(2026-12-10).
+    quiet: bool = False
 
 
 def make_alarm(user: Any, uid: int, ntype: str, text: Callable[..., tuple[str, str]], numbers: Iterable[int] = (),
-               render: Optional[Callable[..., tuple[str, str]]] = None) -> Alarm:
+               render: Optional[Callable[..., tuple[str, str]]] = None, quiet: bool = False) -> Alarm:
     """받는 사람(이미 읽은 사용자 행) 언어로 글을 지은 알람 — ``text(lang=…)`` 가 (제목, 본문), ``render(번호들, lang)`` 은 60초 합치기
     때 같은 언어로 다시 짓는다. 언어 판정은 영어 보기 규칙 그대로(:func:`~foms.services.production.lang.user_lang` — 칸이 'en' 이고
     스위치가 켜졌을 때만 영어)."""
     lang = user_lang(user)
     title, message = text(lang=lang)
     bound = None if render is None else (lambda nums, _r=render, _lang=lang: _r(nums, _lang))
-    return Alarm(uid, ntype, title, message, tuple(sorted(set(numbers))), bound)
+    return Alarm(uid, ntype, title, message, tuple(sorted(set(numbers))), bound, quiet)
 
 
 @dataclass
@@ -90,6 +92,7 @@ class Reads:
         self._marks: dict[int, list[Any]] = {}
         self._recent: dict[int, list[tuple[Any, Any]]] = {}
         self._leads: Optional[list[Any]] = None
+        self._staff: Optional[list[Any]] = None
         #: 이 ``flush`` 에서 이미 보낸 멈춤 ``(주문, 사람, 종류)`` — 한 번 누름에 사건이 여럿 적혀도 한 사람에게 하나만(2026-12-09).
         self.told: set[tuple[int, int, str]] = set()
 
@@ -114,6 +117,14 @@ class Reads:
             self._users.update({int(u.id): u for u in rows})
             self._leads = [u for u in rows if can_receive(u)]
         return self._leads
+
+    def factory_staff(self) -> list[Any]:
+        """켜진 생산팀 계정 모두(받는 사람 문을 지난 사람만) — 멈춤 알람을 그 공장 생산팀 모두로 넓힐 때(설계서 2026-12-10). 쿼리 1."""
+        if self._staff is None:
+            rows = self.db.query(User).filter(User.is_active.is_(True), User.partner_org_id.is_(None)).all()
+            self._users.update({int(u.id): u for u in rows})
+            self._staff = [u for u in rows if account_production_factory(u) is not None and can_receive(u)]
+        return self._staff
 
     def marks(self, order_id: int) -> list[Any]:
         if order_id not in self._marks:
