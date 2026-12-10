@@ -30,7 +30,8 @@ from foms.services.production_home_read_model import _day_count, production_home
 
 ROOT = Path(__file__).resolve().parents[2]
 TPL_CALL = re.compile(r"""\bT\(\s*(['"])((?:\\.|(?!\1).)*)\1""")
-PY_CALL = re.compile(r"""(?<![\w.])t\(\s*(['"])((?:\\.|(?!\1).)*)\1\s*,""")
+#: ``t('…', lang)`` · 현장 알람 글의 ``_say('…', lang)``(토씨 자리 든 열쇠 — floor_alarm_text) 둘 다 모은다.
+PY_CALL = re.compile(r"""(?<![\w.])(?:t|_say)\(\s*(['"])((?:\\.|(?!\1).)*)\1\s*,""")
 #: 표 · 함수 모듈은 설명 글에 예시 호출이 있어 뺀다.
 PY_SKIP = ("foms/services/production/lang.py", "foms/services/production/lang_en/")
 JS_FILES = [*sorted((ROOT / "static/js/production").glob("*.js")), ROOT / "static/js/foms/foms-floor-alarm.js"]
