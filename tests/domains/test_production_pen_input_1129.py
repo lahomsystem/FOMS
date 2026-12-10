@@ -7,7 +7,8 @@
 * 손날 문(같은 파일 · parts-zoom.js usable): 쓰는 화면에서 펜이 쓰는 중 · 펜 사건(뜸 포함)이 0.6초 안에 왔음 · 닿은 반지름 40px 넘음 —
   셋 중 하나면 그 손(손 사건 묶음 전체, 다 뗄 때까지)은 손짓으로 받지 않는다. 펜이 멀어진 뒤 손가락 끌기 · 두 손가락 키우기는 지금처럼.
   보기 화면(쓰기 아님) 손짓은 지금 그대로.
-* 진단 띠(?pendebug=1): 쓰기 화면에서만 사건 줄 · 세는 수, 서버로 안 보낸다.
+* 진단 띠(?pendebug=1): 쓰기 화면에서만 사건 줄 · 세는 수. 같은 주소에서만 획 요약을 펜 진단 로그(POST /api/production/pen-log)로 보낸다
+  (12-10 사장님 "서버에서 실시간 확인" — pen-touch.js 는 모으기만, 보내기는 pen.js). 주소에 없으면 요청 0.
 도우미(_page · _run)는 test_production_pen_record_screen 것을 쓴다. 이름은 모두 지어낸 값이다.
 """
 from __future__ import annotations
@@ -155,12 +156,13 @@ def test_보기_화면_손짓은_펜_뜸_넓은_손에도_지금처럼(client, c
     assert zoomed2["zoom"]["scale"] == 2 and (dragged2["zoom"]["tx"], dragged2["zoom"]["ty"]) == (-60, -20)
 
 
-def test_진단_띠는_pendebug_주소에서_쓰기_화면만_서버로_안_보낸다(client, cohort, monkeypatch, tmp_path) -> None:
+def test_진단_띠는_pendebug_주소에서_쓰기_화면만_획_요약만_로그로_보낸다(client, cohort, monkeypatch, tmp_path) -> None:
     page = _page(client, monkeypatch, tmp_path)
     steps = OPEN + [ev(_p("move", 300, 300, b=0, p=0), _p("down", 100, 100, p=0.4), _p("move", 200, 100, p=0.4), _p("up", 200, 100, b=0, p=0),
                        _t("start", [[5, 700, 500, 60]], [[5, 700, 500, 60]]), _t("end", [], [[5, 700, 500, 60]]))]
     plain = _run(page, steps)
     assert all(s["dbg"] is None for s in plain)  # 주소에 없으면 글자 하나 안 그린다
+    assert all(s["writes"] == [] for s in plain)  # 주소에 없으면 진단 로그도 안 보낸다
     out = _run(page, steps + [{"do": "btn", "v": "cancel"}, {"do": "btn", "v": "drop"}], search="?day=2026-12-01&pendebug=1")
     edit, inked, asked, left = out[1:]
     assert edit["dbg"] is not None and edit["dbg"]["hidden"] is False
@@ -168,7 +170,29 @@ def test_진단_띠는_pendebug_주소에서_쓰기_화면만_서버로_안_보�
     for word in ("pointerdown pen", "b1", "p0.40", "닿음", "touchstart", "손바닥", "버림", "펜 닿음 2", "펜 뜸", "손 받음 0 · 버림 1"):
         assert word in text, (word, text)
     assert left["editing"] is False and left["dbg"]["hidden"] is True
-    assert [w["method"] for w in left["writes"]] == [] and len(left["gets"]) == 1  # 진단은 요청 0(열 때 GET 하나뿐)
+    assert [(w["method"], w["url"]) for w in left["writes"]] == [("POST", "/api/production/pen-log")] and len(left["gets"]) == 1
+    log = left["writes"][0]["json"]
+    assert set(log) == {"dev", "strokes"} and len(log["strokes"]) == 1 and log["dev"]["pon"] == 50
+    one = log["strokes"][0]  # 눌러(0.40) 100px 긋고 뗌 — 처음 표본은 닿은 자리 0,0 · 마지막 표본은 뗀 사건(필압 0 · 안 닿음)
+    assert (one["st"], one["end"], one["n"], one["plo"], one["phi"], one["len"]) == ("down", "up", 2, 400, 400, 100)
+    assert one["hd"][:6] == [0, 400, 1, 0, 0, 1] and one["tl"][-5:] == [0, 0, 0, 0, 0]
+
+
+
+def test_펜_진단_로그는_뜬_채_눌린_펜이_선을_끊고_다시_닿은_새_선을_가른다(client, cohort, monkeypatch, tmp_path) -> None:
+    """12-10 사장님 "닿지도 않았는데 그려져" · "끝 부분에 달라 붙고" — 획 끝 까닭(lift = 필압 문턱 아래로 떠서 끊김) · 새 선 시작 까닭(late =
+    pointerdown 없이 다시 닿음) · 그 사이 뜬 채 눌린 사건 수(hv)가 로그에 남아야 서버에서 가른다."""
+    page = _page(client, monkeypatch, tmp_path)
+    steps = OPEN + [ev(_p("down", 100, 100, p=0.4), _p("move", 200, 100, p=0.4), _p("move", 250, 100, p=0.02), _p("move", 300, 100, p=0.02),
+                       _p("move", 400, 100, p=0.4), _p("move", 450, 100, p=0.4), _p("up", 450, 100, b=0, p=0)),
+                    {"do": "btn", "v": "cancel"}, {"do": "btn", "v": "drop"}]
+    out = _run(page, steps, search="?day=2026-12-01&pendebug=1")
+    strokes = [one for w in out[-1]["writes"] for one in w["json"]["strokes"]]
+    assert [(one["st"], one["end"]) for one in strokes] == [("down", "lift"), ("late", "up")]
+    first, second = strokes
+    assert (first["n"], first["phi"], first["len"]) == (2, 400, 100) and first["gon"] == 50 and first["gkeep"] == 35
+    assert second["hv"] >= 1 and second["gap"] >= 0 and second["dist"] > 0  # 끊긴 자리에서 다시 닿은 자리까지(틈 · 거리)
+    assert len(first["tl"]) % 6 == 0 and len(first["tl"]) <= 48 and len(second["hd"]) <= 24
 
 
 def test_원문_계약_새_파일() -> None:
@@ -177,7 +201,7 @@ def test_원문_계약_새_파일() -> None:
     assert "innerHTML" not in src and "=>" not in src and not re.search(r"(?<![\w.])(const|let)\s", src)  # ES5 꼴
     assert "style=\"" not in src and ".style." not in src  # 띠 꼴은 pen-record.css
     for word in ("fetch", "XMLHttpRequest", "sendBeacon", "WebSocket"):
-        assert word not in src, word  # 진단은 서버로 안 보낸다
+        assert word not in src, word  # 이 파일은 서버로 안 보낸다(획 요약은 drain() 으로 내주고 pen.js 가 보낸다)
     assert "pendebug" in src and "NEAR_MS = 600" in src and "PALM_R = 40" in src
     ink = (JS / "foms-production-pen-ink.js").read_text(encoding="utf-8")
     assert "lostpointercapture: up" in ink and "gate('down', e) !== 'ok'" in ink and "gate('move', e, a)" in ink

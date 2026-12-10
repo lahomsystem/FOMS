@@ -1160,6 +1160,11 @@
       "policy_id": "PRODUCTION_PART_MARK",
       "rule": "/api/production/part-marks/basic"
     },
+    "production_pen_log.api_production_pen_log": {
+      "mode": "guard",
+      "policy_id": "ACCOUNT_SELF",
+      "rule": "/api/production/pen-log"
+    },
     "quest.api_order_quest_approve": {
       "mode": "guard",
       "policy_id": "STAFF_MUTATION",
