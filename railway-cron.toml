@@ -20,4 +20,4 @@ builder = "nixpacks"
 
 [deploy]
 startCommand = "python tools/cron/nightly.py"
-cronSchedule = "0 17 * * *"  # UTC 17:00 = KST 02:00
+cronSchedule = "0 15 * * *"  # UTC 15:00 = KST 00:00 — 날짜가 바뀌는 자정(2026-12-10 사장님: 시공 넘기기를 자정 기준으로)

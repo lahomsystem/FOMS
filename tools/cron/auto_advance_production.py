@@ -5,7 +5,7 @@
 
 * 스위치 env ``FOMS_AUTO_ADVANCE_PRODUCTION=1`` 이 없으면 대상만 세고 exit 0(공장이 ERP 를 쓰기 시작하면 이 env 만 지운다).
 * ``--apply`` 가 없어도 대상만 센다(다른 밤 단계와 같은 계약).
-* 며칠 앞까지 넘길지 env ``FOMS_AUTO_ADVANCE_DAYS``(처음 값 2, 0~14). 시공일이 지난 생산 주문도 넘긴다.
+* 며칠 앞까지 넘길지 env ``FOMS_AUTO_ADVANCE_DAYS``(처음 값 0 = 자정에 그날 시공분만, 0~14 — 2026-12-10 사장님). 시공일이 지난 생산 주문도 넘긴다.
 * 대상이 ``--max-rows``(200)를 넘으면 하나도 안 바꾸고 exit 3. 행위자 env ``FOMS_AUTO_COMPLETE_ACTOR_ID`` 가 없어도 exit 3.
 * 주문마다 따로 커밋한다 — 한 건이 실패해도 나머지는 넘어간다(실패 수가 있으면 exit 1).
 * Flask 앱은 불러오지 않는다(앱 초기화가 Railway Heartbeat 시간 초과를 부른다 — expire_brain_proposals.py 와 같은 길).
@@ -31,7 +31,7 @@ from tools.cron.expire_brain_proposals import _make_session  # noqa: E402
 SWITCH_ENV = "FOMS_AUTO_ADVANCE_PRODUCTION"
 DAYS_ENV = "FOMS_AUTO_ADVANCE_DAYS"
 ACTOR_ENV = "FOMS_AUTO_COMPLETE_ACTOR_ID"
-DEFAULT_DAYS = 2
+DEFAULT_DAYS = 0
 MAX_DAYS = 14
 DEFAULT_MAX_ROWS = 200
 GUARD_EXIT = 3
@@ -44,7 +44,7 @@ def switch_on(environ: dict[str, str] | None = None) -> bool:
 
 
 def days_ahead(environ: dict[str, str] | None = None) -> int:
-    """며칠 앞까지 넘길지(이상한 값이면 처음 값 2)."""
+    """며칠 앞까지 넘길지(이상한 값이면 처음 값 0)."""
     raw = str((environ if environ is not None else os.environ).get(DAYS_ENV) or "").strip()
     return int(raw) if raw.isdigit() and int(raw) <= MAX_DAYS else DEFAULT_DAYS
 
