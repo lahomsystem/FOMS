@@ -223,7 +223,8 @@
                                            sc.change ? tag(sc.change, 'success', { extra: 'f-push' }) : null] }),
       el('progress', { cls: 'fb-onto-progress', attrs: { max: Math.max(sc.total, 1), value: sc.answered,
                                                          'aria-label': sc.total + '개 중 ' + sc.answered + '개 정답' } }),
-      el('span', { cls: 'f-help', text: sc.help + '.' })] }));
+      el('span', { cls: 'f-help', text: sc.help + '.' }),
+      ov.healthText(summary) ? el('span', { cls: 'f-help', attrs: { 'data-onto-health': '1' }, text: ov.healthText(summary) }) : null] }));
     if (summary.erp) {
       box.appendChild(el('div', { cls: 'f-callout f-callout-primary', attrs: { 'data-onto-erp-note': '1' }, children: [
         icon('data-lineage'), el('div', { cls: 'f-small', children: [

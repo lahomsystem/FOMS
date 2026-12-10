@@ -185,6 +185,13 @@
     return pct === undefined || pct === null || isNaN(Number(pct)) ? '' : ', 다른 지식과 연결된 지식 ' + Number(pct) + '%';
   }
 
+  /** 점검 줄 — '안 이어진 지식 3개 · 규칙 어긋남 2개'(summary.health). 값이 없으면 빈 글. */
+  function healthText(summary) {
+    var h = summary && summary.health;
+    if (!h) return '';
+    return '안 이어진 지식 ' + (Number(h.unlinked) || 0) + '개 · 규칙 어긋남 ' + (Number(h.violations_total) || 0) + '개';
+  }
+
   /** 아직 못 푸는 질문(상태 '모자람'만) — 앞 n 개 {id, question, missing: [{label, erp}], erpFix} + 모두 수. 모자란 것은 재료 ·
    *  연결('「필요」 연결'), 재료가 다 있으면 시험 한 줄('시험 3문제 중 1 맞음'). */
   function fails(cq, n) {
@@ -219,7 +226,7 @@
   var api = { pickFromQuery: pickFromQuery, pickQuery: pickQuery, defaultPick: defaultPick, navModel: navModel,
               matches: matches, typeSub: typeSub, rangeText: rangeText, requiredText: requiredText,
               cardinalityText: cardinalityText, endsText: endsText, erpMeta: erpMeta, accessTone: accessTone,
-              levelTone: levelTone, whereIcon: whereIcon, score: score, linkedText: linkedText, fails: fails,
+              levelTone: levelTone, whereIcon: whereIcon, score: score, linkedText: linkedText, healthText: healthText, fails: fails,
               fillable: fillable, fillHref: fillHref, stateOf: stateOf, examLine: examLine, linkChip: linkChip,
               stateSummary: stateSummary, DATATYPES: DATATYPES, BASIS: BASIS, STAGES: STAGES, STATES: STATES };
   root.FOMS_DS_ONTO_VIEW = api;
