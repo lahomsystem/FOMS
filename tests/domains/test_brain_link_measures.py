@@ -168,11 +168,13 @@ def test_rules_sort_by_real_usage_not_the_dead_column(app):
 
 
 def test_ontology_summary_carries_unlinked_and_violation_counts(who):
-    from foms.services.brain.interfaces import violations
+    from foms.services.brain.interfaces import INTERFACES, violations
 
     health = ontology_summary(db_session, who["admin"], today=TODAY)["health"]
     assert health["unlinked"] == link_measures(db_session, who["admin"], today=TODAY)["unlinked"] == 5  # 외톨이 5, 이어진 6
     broken = {name: len(keys) for name, keys in violations(db_session, today=TODAY).items()}
-    assert health["violations"] == broken and health["violations_total"] == sum(broken.values())
+    assert health["violations"] == broken and health["violations_total"] == sum(broken[i.name] for i in INTERFACES if i.enforced)
+    # '단계 없음'(Staged)은 강제가 아니라 위반 합계에 넣지 않는다
+    assert any(not i.enforced for i in INTERFACES)
     cs = ontology_summary(db_session, who["cs_mgr"], today=TODAY)["health"]["unlinked"]
     assert cs == 6  # 보는 사람 범위를 따른다
