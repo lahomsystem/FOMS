@@ -55,17 +55,17 @@ def test_english_account_sees_english_steps_tab(client, seeded, monkeypatch):
     lead, ids = seeded
     _set_lang(lead.id, "en")
     html = _get(client, lead, url=STEPS)
-    for text in ('aria-label="Steps"', ">Cutting <small>", ">Edging <small>", "Coming next", "Not started — tap [Start production]",
-                 "Cutting 0/3 · 3 left", "mark done in [View drawings].", "Color", "Previous step", "Next step", ">Edging</dd>",
-                 "Production started", "3 drawings", "Tap to enlarge", "No orders at Assembly.", ">On hold</span>",
+    for text in ('aria-label="Steps"', ">Cutting <small>", ">Assembly <small>", "Coming next", "Not started — tap [Start production]",
+                 "Cutting 0/3 · 3 left", "mark done in [View drawings].", "Color", "Previous step", "Next step", ">Assembly</dd>",
+                 "Production started", "3 drawings", "Tap to enlarge", "No orders at Inspection.", ">On hold</span>",
                  "Report a defect", "Put on hold"):
         assert text in html, text
     assert _visible(html) == set()
     # 판 하나 조각(다른 줄을 누를 때 받는 판)도 영어
     login(client, lead)
     set_cookies(client, TABLET)
-    pane = client.get(f"{STEPS}&view=panel&step=edge&order={ids['edge']}").get_data(as_text=True)
-    assert "Cutting done" in pane and "Next step" in pane and ">Assembly</dd>" in pane
+    pane = client.get(f"{STEPS}&view=panel&step=assemble&order={ids['asm']}").get_data(as_text=True)
+    assert "Cutting done" in pane and "Next step" in pane and ">Inspection</dd>" in pane
     text = re.sub(r"<[^>]+>", " ", re.sub(r"<script.*?</script>", " ", pane, flags=re.S))
     assert set(HANGUL.findall(text)) - STEP_HUMAN == set()
 
@@ -89,9 +89,9 @@ def _row(**kw):
 
 
 def test_step_panel_words_take_lang_and_korean_is_unchanged():
-    ko = production_home_step_panel(_row(), "edge", None)
-    en = production_home_step_panel(_row(), "edge", None, "en")
-    assert (ko["prev"], ko["color"], ko["pic"]["label"], ko["next_step"]) == ("재단 완료 · 박반장", "화이트 · 손잡이 블랙", "도면 없음", "조립")
+    ko = production_home_step_panel(_row(), "assemble", None)
+    en = production_home_step_panel(_row(), "assemble", None, "en")
+    assert (ko["prev"], ko["color"], ko["pic"]["label"], ko["next_step"]) == ("재단 완료 · 박반장", "화이트 · 손잡이 블랙", "도면 없음", "검수")
     assert (en["prev"], en["color"], en["pic"]["label"]) == ("Cutting done · 박반장", "화이트 · Handle 블랙", "No drawing")
     assert en["sub"] == ko["sub"] == "붙박이장 · W2400"  # 품목 · 규격은 사람이 적은 글
     first = production_home_step_panel(_row(v3_product_label=""), "cut", None, "en")

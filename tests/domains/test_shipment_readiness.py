@@ -279,16 +279,15 @@ def test_내가_할_일은_그_주문_영업에게만():
 def test_제작_중_세부_창_공정_보류_공장():
     from foms.services.production_home_read_model import production_home_stage, production_home_steps
 
-    steps = [{"key": "cut", "done": True}, {"key": "edge", "done": False}]
+    steps = [{"key": "cut", "done": True}, {"key": "assemble", "done": False}]
     order = _order("PRODUCTION", production={"steps": steps, "hold": {"active": True, "reason": "가짜 자재 대기"}})
     ready = ship_readiness(order, day=None, today=TODAY)
     assert ready["key"] == "make"  # 보류여도 '제작 중' 그대로(답 10)
     view = ready_detail(order, [], True, today=TODAY, ready=ready)
-    assert [(p["label"], p["word"]) for p in view["proc"]] == [("재단", "완료"), ("엣지", "작업 중"), ("조립", "미완료"),
-                                                              ("검수", "미완료")]
+    assert [(p["label"], p["word"]) for p in view["proc"]] == [("재단", "완료"), ("조립", "작업 중"), ("검수", "미완료")]
     lines = {ln["k"]: ln for ln in view["lines"]}
     big = production_home_stage("PRODUCTION", True, production_home_steps(order.structured_data, mark_now=True), False)[0]
-    assert lines["생산"]["v"] == big == "엣지 작업 중"
+    assert lines["생산"]["v"] == big == "조립 작업 중"
     assert lines["보류"] == {"k": "보류", "v": "가짜 자재 대기", "mod": "hold"}
     # 생산 회차가 없으면 생산 첫 화면 '제작 대기', 작업 중 칸 없음
     idle = ready_detail(order, [], False, today=TODAY, ready=ready)

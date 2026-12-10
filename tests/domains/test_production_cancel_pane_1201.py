@@ -95,7 +95,7 @@ def test_취소_주문은_그날_장_맨_아래_묶음에_서고_숫자에_안_�
     _login(client)
     _order("보통하나가짜", _iso(3))
     _order("보통둘가짜", _iso(3), done=("cut",))
-    gone = _order("취소된가짜", _iso(3), done=("cut", "edge"), gone_hours=5)
+    gone = _order("취소된가짜", _iso(3), done=("cut", "assemble"), gone_hours=5)
     html = client.get(HOME).get_data(as_text=True)
     assert _strip_n(html, _iso(3)) == "<b>2</b><small> / 2</small>" + CX.format(1)  # 만들 것 · 뒤 숫자 = 살아 있는 둘
     pane = _pane(client, _iso(3))
@@ -107,7 +107,7 @@ def test_취소_주문은_그날_장_맨_아래_묶음에_서고_숫자에_안_�
     assert '<em class="fph-cx">주문 취소</em><b class="fph-wi__nm">취소된가짜</b>' in line and f"<small>#{gone} · 붙박이장</small>" in line
     deleted = (now_utc_naive() - datetime.timedelta(hours=5)).replace(tzinfo=datetime.timezone.utc)
     kst = deleted.astimezone(datetime.timezone(datetime.timedelta(hours=9))).date()
-    assert f'<span class="fph-wi__why"><span>{_md(kst)} 취소</span> · <span>엣지까지 함</span></span>' in line  # 지운 때는 한국 시각 날
+    assert f'<span class="fph-wi__why"><span>{_md(kst)} 취소</span> · <span>조립까지 함</span></span>' in line  # 지운 때는 한국 시각 날
     assert "href" not in line and "fph-dr__st" not in line  # 누를 수 없고 공정 칸 없음
     assert f'data-foms-home-dayrow="{gone}"' not in pane and f"/sheet/{gone}" not in pane
 
@@ -214,7 +214,7 @@ def test_바뀐_것에서_확인해도_날짜_장에는_14일_남는다(client) 
 def test_PC_장도_같은_묶음(client) -> None:
     _login(client)
     _order("PC보통가짜", _iso(2))
-    gone = _order("PC취소가짜", _iso(2), stage="CONSTRUCTION", done=("cut", "edge", "assemble", "inspect"), gone_hours=3)
+    gone = _order("PC취소가짜", _iso(2), stage="CONSTRUCTION", done=("cut", "assemble", "inspect"), gone_hours=3)
     for k, v in PC.items():
         client.set_cookie(k, v, domain="localhost")
     html = client.get(HOME + f"?day={_iso(2)}").get_data(as_text=True)
@@ -232,7 +232,8 @@ def test_취소_때_어디까지_만들었나() -> None:
 
     def sd(*done):
         return {"production": {"steps": [{"key": k, "done": k in done} for k in ("cut", "edge", "assemble", "inspect")]}}
-    assert made_to("PRODUCTION", sd("cut", "edge")) == "엣지까지 함"
+    assert made_to("PRODUCTION", sd("cut", "assemble")) == "조립까지 함"
+    assert made_to("PRODUCTION", sd("cut", "edge")) == "재단까지 함"  # 엣지는 보기만(2026-12-10) — 옛 엣지 체크는 세지 않는다
     assert made_to("생산", sd("cut", "edge", "assemble", "inspect")) == "검수까지 함"
     assert made_to("PRODUCTION", sd("edge")) == ""  # 앞에서부터 끝난 데까지만(재단이 안 끝났으면 안 적는다)
     assert made_to("PRODUCTION", sd()) == ""

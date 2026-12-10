@@ -72,7 +72,9 @@ def test_카드_자료에_표시_색이_둘이면_이은_글로() -> None:
     short = card_color({"items": [{"product_name": "장", "color": "화이트"}]}, {"key": "b.png", "item_uids": ["idx:0"]}, "", "edge")
     assert short["cw"] == 0
     assert card_color({"items": []}, {"key": "c.png"}, "", "edge")["cw"] == 0  # 색 모름 = 안내 글(표시 없음)
-    assert card_color({"items": []}, {"key": "c.png"}, L18, "cut") is None  # 엣지만
+    assert card_color({"items": []}, {"key": "c.png"}, L18, "cut") is not None  # 재단도 이름표(2026-12-10)
+    assert card_color({"items": []}, {"key": "c.png"}, L18, "assemble") is None  # 조립 · 검수는 이름표 없음
+    assert card_color({"items": []}, {"key": "c.png"}, L18, "inspect") is None
 
 
 # --------------------------------------------------------------------------- #
@@ -97,17 +99,17 @@ def test_엣지_판_긴_이름만_표시_짧은_이름_바이트_그대로(clien
 
 
 def test_내_공정_작업_중_남의_공장_카드도_같은_표시(client, cohort) -> None:
-    edge, lead = make_user("박엣지", part="edge"), make_user("박반장", lead=True)
+    cut, lead = make_user("박재단", part="cut"), make_user("박반장", lead=True)  # 엣지는 보기만이라 눌러 담을 수 없다 — 재단 카드도 같은 이름표
     o = _long_seed()
-    login(client, edge)
-    assert mark(client, o["long"], 0, "edge", "take", "none").status_code == 200
-    mine = _page(client, edge, HOME_MINE)
+    login(client, cut)
+    assert mark(client, o["long"], 0, "cut", "take", "none").status_code == 200
+    mine = _page(client, cut, HOME_MINE)
     assert f'<span class="pp-colorhd" data-pp-cw="13"><b><span class="is-rare">{L18}</span></b></span>' in mine
-    crew = _page(client, lead, HOME_CREW + "&part=edge")
+    crew = _page(client, lead, HOME_CREW + "&part=cut")
     assert f'<span class="pp-colorhd" data-pp-cw="13"><b><span class="is-rare">{L18}</span></b></span>' in crew
     away = _seed("남공장", [[0]], ["바탕 포그그레이, 홈바 티크 우드"])
     _second(away, [0])
-    html = _page(client, lead, HOME + "?tab=parts&part=edge" + DAY)
+    html = _page(client, lead, HOME + "?tab=parts&part=cut" + DAY)
     section = html[html.index('<section class="pp-elsewhere"'):]
     assert '<span class="pp-colorhd" data-pp-cw="13"><b><span class="is-rare">바탕 포그그레이, 홈바 티크 우드</span></b></span>' in section  # 묶음 글 없음
 

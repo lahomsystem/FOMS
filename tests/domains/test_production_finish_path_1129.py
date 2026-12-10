@@ -26,14 +26,14 @@ from tests.support.production_factory_seed import HOME_NONE, PART_NONE, TABLET, 
 from tests.support.production_home_step_panel_seed import add_order, get_html
 from tests.support.production_part_claim_seed import HOME_MINE, login, mark
 
-PARTS = ("cut", "edge", "assemble", "inspect")
+PARTS = ("cut", "assemble", "inspect")  # 엣지는 보기 전용(2026-12-10) — 공정 칸 · 완료 판정에 안 든다
 FINISH = 'data-pp-act="finish"'
 SHEET_DONE = 'data-tablet-sheet-action="production-complete"'
 
 
 def _all_done(seed, sheets, who, *, inspect=True) -> None:
     for j in sheets:
-        for part in PARTS if inspect else PARTS[:3]:
+        for part in PARTS if inspect else PARTS[:2]:
             put_mark(seed, j, part, "DONE", who)
 
 
@@ -53,7 +53,7 @@ def _hold(oid: int) -> None:
 
 
 # --------------------------------------------------------------------------- #
-# 도면 카드 — 검수 파트 계정만, 공정 넷이 다 끝난 생산 주문만
+# 도면 카드 — 검수 파트 계정만, 공정 셋(재단 · 조립 · 검수)이 다 끝난 생산 주문만
 # --------------------------------------------------------------------------- #
 def test_검수_카드에_제작_완료가_보이고_다른_사람에게는_없다(client, cohort, tmp_path) -> None:  # noqa: F811
     han, oh = factory_user("한검수", part="inspect"), factory_user("오검수", part="inspect")
@@ -140,7 +140,7 @@ def test_2공장_검수_카드는_자기_공장_제작_완료만(client, cohort,
 def test_다른_공장이_공정을_다_끝냈으면_제작_완료_전이라고_말한다(client) -> None:
     one, two = factory_user("한검수", part="inspect"), factory_user("강검수", factory=2, part="inspect")
     seed = mixed_order(3, f2=(2,))
-    _all_done(seed, (0, 1), one)  # 1공장 공정 넷 끝 — [1공장 제작 완료]만 안 누름
+    _all_done(seed, (0, 1), one)  # 1공장 공정 셋 끝 — [1공장 제작 완료]만 안 누름
     _all_done(seed, (2,), two, inspect=False)
     login(client, two)
     assert mark(client, seed, 2, "inspect", "take", "none").status_code == 200
@@ -205,11 +205,11 @@ def test_공정_0_4_제작_완료_물음_글(client) -> None:
     body = js.split("function productionComplete(orderId, btn) {", 1)[1].split("\n  }\n", 1)[0]
     assert '"공정이 하나도 완료되지 않았어요. 그래도 제작 완료할까요?"' in body and '"제작을 완료할까요?"' in body
     assert 'querySelector("[data-foms-sheet-steps-count]")' in body and "/^0\\//.test(" in body and "confirm(" not in body
-    # 서버는 막지 않는다(11-21 결정) — 도면 없는 · 있는 주문 둘 다 0/4 시트 "공정 0/4" 그대로 · 제작 완료 200
+    # 서버는 막지 않는다(11-21 결정) — 도면 없는 · 있는 주문 둘 다 0/4 시트 "공정 0/3" 그대로(엣지는 보기 전용이라 칸이 셋) · 제작 완료 200
     login(client, factory_user("박반장", lead=True))
     for pngs in (0, 2):
         oid = add_order(f"강단비{pngs}", 2, pngs=pngs).id
         set_cookies(client, TABLET)
         page = get_html(client, f"/erp/production/sheet/{oid}")
-        assert "<small data-foms-sheet-steps-count>0/4</small>" in page and SHEET_DONE in page, pngs
+        assert "<small data-foms-sheet-steps-count>0/3</small>" in page and SHEET_DONE in page, pngs
         assert client.post(f"/api/orders/{oid}/production/complete", json={}).status_code == 200, pngs

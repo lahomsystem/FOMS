@@ -35,10 +35,10 @@ def test_labels_come_from_the_one_part_name_source():
     assert tuple(PRODUCTION_PART_LABELS.items()) == PARTS  # 새 상수 없이 완료 단추와 같은 원본
 
 
-@pytest.mark.parametrize("part,label", PARTS)
+@pytest.mark.parametrize("part,label", [(p, lb) for p, lb in PARTS if p != "edge"])
 def test_part_account_board_says_part_start(client, cohort, part, label):
-    # 검수는 앞 파트가 모두 끝나야 열린다(검수 전 칸) — 앞 세 칸을 켜 둔 주문으로 잰다
-    order = make_order(2, steps_done=("cut", "edge", "assemble") if part == "inspect" else ())
+    # 검수는 재단 · 조립이 끝나야 열린다(검수 전 칸 — 엣지는 2026-12-10 부터 보기만이라 안 본다) — 앞 두 칸을 켜 둔 주문으로 잰다
+    order = make_order(2, steps_done=("cut", "assemble") if part == "inspect" else ())
     act = _act(_card(_page(client, make_user(f"가짜{label}", part=part)), order.keys[0]))
     assert f'data-pp-act="take">{label} 시작</button>' in act
     assert ">작업 시작<" not in act  # 옛 글 없음
@@ -46,11 +46,20 @@ def test_part_account_board_says_part_start(client, cohort, part, label):
     assert not any(f">{lb} 시작<" in act for lb in others)  # 음성 대조 — 다른 파트 이름을 쓰지 않는다
 
 
+def test_edge_board_has_no_start_button(client, cohort):
+    """엣지 판 = 보기만(사장님 2026-12-10) — 파트 계정 · 반장 · 관리자 누구에게도 [엣지 시작]이 없다."""
+    order = make_order(2)
+    for who in (make_user("박엣지", part="edge"), make_user("박반장", lead=True), make_user("관리", team="CS", role="ADMIN")):
+        page = _page(client, who, HOME_NONE + "&tab=parts&part=edge")
+        act = _act(_card(page, order.keys[0]))
+        assert "<button" not in act and "엣지 시작" not in page, who.name
+
+
 def test_lead_and_admin_boards_say_picked_part_start(client, cohort):
     order = make_order(2)
     lead = make_user("박반장", lead=True)
-    edge = _act(_card(_page(client, lead, HOME_NONE + "&tab=parts&part=edge"), order.keys[0]))
-    assert 'data-pp-act="take">엣지 시작</button>' in edge and 'data-pp-act="check"' not in edge  # 11-28 흐름: 미정 칸 시작만
+    asm = _act(_card(_page(client, lead, HOME_NONE + "&tab=parts&part=assemble"), order.keys[0]))
+    assert 'data-pp-act="take">조립 시작</button>' in asm and 'data-pp-act="check"' not in asm  # 11-28 흐름: 미정 칸 시작만
     cut = _act(_card(_page(client, make_user("관리", team="CS", role="ADMIN"), HOME_NONE + "&tab=parts&part=cut"), order.keys[0]))
     assert 'data-pp-act="basic">기본</button>' in cut and 'data-pp-act="take">재단 시작</button>' in cut  # [기본]은 그대로
     view = _act(_card(_page(client, make_user("상담", team="CS"), HOME_NONE + "&tab=parts&part=cut"), order.keys[0]))
@@ -59,22 +68,22 @@ def test_lead_and_admin_boards_say_picked_part_start(client, cohort):
 
 def test_js_redraw_window_and_notice_use_the_same_word(client, cohort, tmp_path):
     order = make_order(3, run=False)  # 첫 카드 = 제작 시작도 같이
-    me = make_user("박엣지", part="edge")
-    page = tmp_path / "edge.html"
+    me = make_user("박조립", part="assemble")
+    page = tmp_path / "assemble.html"
     page.write_text(_page(client, me), encoding="utf-8")
-    took = _post(client, me, {"order_id": order.id, "drawing_key": order.keys[0], "part": "edge", "action": "take",
+    took = _post(client, me, {"order_id": order.id, "drawing_key": order.keys[0], "part": "assemble", "action": "take",
                               "seen": "none", "seen_me": "none"})
     assert took["success"] is True and took["data"]["run_started"] is True
     res = _node(page, {"posts": [took], "steps": [
         {"do": "parity"}, {"do": "click", "key": order.keys[0], "act": "take"}, {"do": "run"}, {"do": "card", "key": order.keys[1]}]})
     out = res["out"]
-    assert out[0]["cards"] == 3 and out[0]["diffs"] == []  # 서버 칸 = JS 가 다시 그린 칸([엣지 시작] 포함)
+    assert out[0]["cards"] == 3 and out[0]["diffs"] == []  # 서버 칸 = JS 가 다시 그린 칸([조립 시작] 포함)
     w = out[1]["modal"]
-    assert (w["title"], w["run"]["text"], w["line"]) == ("엣지 시작할까요?", "엣지 시작", "미정 → 작업 중 · 박엣지")  # 11-27 앞말 미정
+    assert (w["title"], w["run"]["text"], w["line"]) == ("조립 시작할까요?", "조립 시작", "미정 → 작업 중 · 박조립")  # 11-27 앞말 미정
     assert w["body"] == "이 주문 첫 도면이라 제작 시작도 같이 돼요."  # 제작 시작 한 줄은 그대로
-    assert out[2]["status"] == "엣지 시작했어요 · 제작 시작도 같이 됐어요" and out[2]["modal"]["hidden"] is True
+    assert out[2]["status"] == "조립 시작했어요 · 제작 시작도 같이 됐어요" and out[2]["modal"]["hidden"] is True
     act = out[3]["card"]["act"]
-    assert act == [{"tag": "button", "cls": "foms-prod-home__btn foms-prod-home__btn--pri pp-act", "act": "take", "text": "엣지 시작", "kids": []}]
+    assert [(a["tag"], a["act"], a["text"]) for a in act[0]["kids"]] == [("button", "basic", "조립 없음"), ("button", "take", "조립 시작")]
 
 
 def test_source_contract_start_words_and_untouched_words():
@@ -263,4 +272,4 @@ def test_source_contract_written_event_and_script_order():
     assert "window.FOMS_ERP_SHELL.invalidateFragmentCache = invalidateFragmentCache;" in shell  # 쓰는 셸 문은 이미 있는 것
     tpl = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
     assert tpl.index("foms-production-parts-sync.js") < tpl.index("foms-production-parts-fresh.js') }}?v=20261202f")
-    assert "foms-production-parts.js') }}?v=20261203k" in tpl  # 12-03 k: 영어 보기 — 알림 글을 띄우기 전에 바꾼다 · 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195) · 11-28 r: 반장 시작 창 사람 고르기 · 11-27 [<파트> 같이 작업] 알림 · 11-28 [시작 취소] 창 한 줄 · "창에 보인 대로만 된다"로 한 번씩 더
+    assert "foms-production-parts.js') }}?v=20261210ev" in tpl  # 12-03 k: 영어 보기 — 알림 글을 띄우기 전에 바꾼다 · 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195) · 11-28 r: 반장 시작 창 사람 고르기 · 11-27 [<파트> 같이 작업] 알림 · 11-28 [시작 취소] 창 한 줄 · "창에 보인 대로만 된다"로 한 번씩 더

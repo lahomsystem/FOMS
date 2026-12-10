@@ -20,7 +20,7 @@ from typing import Any, Iterable, Optional
 from foms.services.orders.drawing_factory import factory_done_entry, has_second_factory, present_factories
 from foms.services.production.factory_home import factory_finished, factory_offer
 from foms.services.production.part_access import VIEW_PART, can_finish_factory, part_account_parts, part_view_mode
-from foms.services.production.part_constants import PART_INSPECT, PRODUCTION_PART_KEYS
+from foms.services.production.part_constants import PART_INSPECT, WORK_PART_KEYS
 from foms.services.production.part_progress import part_done, sheet_keys
 
 
@@ -30,9 +30,9 @@ def is_inspect_account(user: Any) -> bool:
 
 
 def steps_all_done(sd: Any, marks: Iterable[Any], *, factory: Optional[int] = None) -> bool:
-    """공정 넷이 실제로 모두 완료인지(카드 · 손 체크 섞여도 된다). 아무 공정도 안 끝난 0/4 주문은 거짓."""
+    """일을 막는 공정(재단 · 조립 · 검수 — 엣지는 보기만)이 실제로 모두 완료인지(카드 · 손 체크 섞여도 된다). 아무 공정도 안 끝난 주문은 거짓."""
     marks = list(marks)
-    return all(part_done(sd, marks, part, factory=factory) for part in PRODUCTION_PART_KEYS)
+    return all(part_done(sd, marks, part, factory=factory) for part in WORK_PART_KEYS)
 
 
 def card_finish(sd: Any, marks: Iterable[Any], user: Any, *, order_id: int) -> Optional[dict[str, Any]]:

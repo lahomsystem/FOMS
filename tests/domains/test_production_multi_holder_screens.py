@@ -53,9 +53,9 @@ def _like(lines: list[str], heads: list[str]) -> bool:
 
 
 def _seed():
-    """도면 5장 재단(엣지는 손 체크) — 1 둘이 모두 완료 · 2 이시영만 완료(1/2) · 3 이시영 작업 중(김재단은 반장이 시작 취소) ·
+    """도면 5장 재단(검수는 손 체크 — 엣지는 보기만이라 손 체크 대상이 아니다) — 1 둘이 모두 완료 · 2 이시영만 완료(1/2) · 3 이시영 작업 중(김재단은 반장이 시작 취소) ·
     4 아무도 안 시작(김재단이 시작했다가 시작 취소) · 5 반장이 PC [완료 처리](빈 장 = 시작 + 완료)."""
-    order = _order("가람", 5, done=("edge",))
+    order = _order("가람", 5, done=("inspect",))
     oid, name = order.id, order.customer_name
     lee, kim = make_user("이시영", part="cut"), make_user("김재단", part="cut")
     boss = make_user("박반장", lead=True)
@@ -129,7 +129,7 @@ def test_pc_window_js_sends_one_check_and_server_finishes_the_rest(client, cohor
     _edit(client)
     page = tmp_path / "pc.html"
     page.write_text(client.get(f"{HOME}?day={_order_day(oid)}").get_data(as_text=True), encoding="utf-8")
-    sheets = {part: _sheet(client, oid, part) for part in ("cut", "edge", "assemble")}
+    sheets = {part: _sheet(client, oid, part) for part in ("cut", "assemble", "inspect")}
     history = client.get(HISTORY, query_string={"order_id": oid, "part": "cut"}).get_json()["data"]["items"]
     me = sheets["cut"]["me"]
     held = {"success": True, "data": {"changed": True, "mark": {"state": "need", "holders": [
@@ -154,7 +154,7 @@ def test_pc_window_js_sends_one_check_and_server_finishes_the_rest(client, cohor
     # 1장 주문의 [모두 완료 처리] 확인 창은 test_production_per_sheet_only_1127)
     assert out["allTools"] == [] and out["confirmOpen"] is False
     assert out["postsAfterCancel"] == 4
-    assert out["handTools"] == ["모두 완료 취소"] and {r["word"] for r in out["handRows"]} == {"엣지 완료 · 박반장"}
+    assert out["handTools"] == ["모두 완료 취소"] and {r["word"] for r in out["handRows"]} == {"검수 완료 · 박반장"}
     # 바뀐 기록 낱말(§8-2 24 · §8-1) — 도면마다 한 줄
     log = out["log"]
     assert re.fullmatch(rf"재단 도면 1/5: 이시영 시작 {STAMP} → 김재단 같이 작업 [0-9:]+ → 이시영 완료 [0-9:]+ → 김재단 완료 [0-9:]+",
@@ -196,23 +196,23 @@ def test_date_rows_count_coworkers_in_more_n(client, cohort) -> None:
     order = _order("나래", 2)
     oid, name = order.id, order.customer_name
     lee, kim = make_user("이시영", part="cut"), make_user("김재단", part="cut")
-    choi = make_user("최엣지", part="edge")
+    choi = make_user("최조립", part="assemble")
     _press(client, lee, oid, _key(name, 0), "take", "none")
     _press(client, kim, oid, _key(name, 0), "take", "none")  # 같은 도면을 같이 작업
-    _press(client, choi, oid, _key(name, 1), "take", "none", part="edge")  # 대조 — 혼자 작업하는 파트
+    _press(client, choi, oid, _key(name, 1), "take", "none", part="assemble")  # 대조 — 혼자 작업하는 파트
     viewer = make_user("관리", role="ADMIN", team="CS")
     day = _order_day(oid)
     _login(client, viewer)
     pc = client.get(f"{HOME}?day={day}").get_data(as_text=True).split(f'data-foms-home-dayrow="{oid}"', 1)[1].split('<div class="fpc-r', 1)[0]
-    cut = pc.split('data-foms-pc-sheet="cut"', 1)[1].split('data-foms-pc-sheet="edge"', 1)[0]
+    cut = pc.split('data-foms-pc-sheet="cut"', 1)[1].split('data-foms-pc-sheet="assemble"', 1)[0]
     assert '<span class="fpc-s__m"><b>이시영</b><span>외 1</span>' in cut
     assert re.search(r'data-tip="재단 0/2 · 2장 미완료 · 이시영 작업 중 · 함께 하는 사람 김재단"', pc)
-    edge = pc.split('data-foms-pc-sheet="edge"', 1)[1].split('data-foms-pc-sheet="assemble"', 1)[0]
-    assert "<b>최엣지</b></span>" in edge and "외 " not in edge  # 혼자면 "외 n" 없음
+    asm = pc.split('data-foms-pc-sheet="assemble"', 1)[1].split('data-foms-pc-sheet="inspect"', 1)[0]
+    assert "<b>최조립</b></span>" in asm and "외 " not in asm  # 혼자면 "외 n" 없음
     _login(client, viewer, TABLET)
     tab = client.get(f"{HOME}?day={day}").get_data(as_text=True).split(f'data-foms-home-dayrow="{oid}"', 1)[1].split("</a>", 1)[0]
     assert '<small class="fph-dr__hd" aria-hidden="true"><b>이시영</b><span>외 1</span></small>' in tab
-    assert '<small class="fph-dr__hd" aria-hidden="true"><b>최엣지</b></small>' in tab
+    assert '<small class="fph-dr__hd" aria-hidden="true"><b>최조립</b></small>' in tab
 
 
 # --------------------------------------------------------------------------- #
@@ -222,7 +222,7 @@ def test_finished_stage_word_is_one_constant_in_five_places(app) -> None:
     """단계 큰 글자 "검수 완료"(K4) — 만드는 곳이 그린 값을 견주는 다섯 곳이 모두 '끝난 줄'로 읽는다(그린 값으로 잰다, 11-25 검토 10)."""
     assert PRODUCTION_FINISHED_STAGE == "검수 완료"
     steps = [{"key": k, "label": label, "done": True, "now": False}
-             for k, label in (("cut", "재단"), ("edge", "엣지"), ("assemble", "조립"), ("inspect", "검수"))]
+             for k, label in (("cut", "재단"), ("assemble", "조립"), ("inspect", "검수"))]
     stage, _sub, view = production_home_stage("PRODUCTION", True, steps, False)  # 만드는 곳
     assert (stage, view) == ("검수 완료", "prod")
     row = {"id": 7, "home_stage": stage, "home_view": view, "home_steps": steps, "hold_active": False, "home_has_run": True}
@@ -265,7 +265,7 @@ def test_moving_words_stay_and_my_steps_status_says_done_rendered(client, cohort
 
 
 def test_finished_rows_say_inspect_done_and_my_steps_button_says_done(client, cohort) -> None:
-    full = _order("다솜", 2, done=("cut", "edge", "assemble", "inspect"))
+    full = _order("다솜", 2, done=("cut", "assemble", "inspect"))
     cutting = _order("라온", 0)  # 도면 0장(도면 있는 줄은 [재단 완료] 자리가 막힌다 — 사장님 2026-11-27 "도면이 주, 작업 시트는 보기")
     fid, cid, day = full.id, cutting.id, full.erp_construction_date
     boss = make_user("박반장", lead=True)

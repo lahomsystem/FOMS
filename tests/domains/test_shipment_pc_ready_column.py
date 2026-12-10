@@ -187,7 +187,7 @@ def test_세부_창_준비_칸은_face_pc_와_스위치_켠_사람만(client, mo
     sheet = f"{URL}/tablet-sheet/{ids['make']}?date={day}"
     pc = client.get(sheet + "&face=pc").get_data(as_text=True)
     assert 'data-ship-ready="make"' in pc and '<div class="foms-ship-sheet__card-title">준비</div>' in pc
-    assert pc.count('class="ship-steps__i') == 5 and pc.count('class="ship-proc__i') == 4
+    assert pc.count('class="ship-steps__i') == 5 and pc.count('class="ship-proc__i') == 3  # 공정 칸 = 재단 · 조립 · 검수(엣지는 보기 전용)
     assert re.search(r'<span class="ship-rd__k">생산</span><span class="ship-rd__v">제작 대기</span>', pc)  # 회차 없음
     tablet_on = client.get(sheet).get_data(as_text=True)
     assert "ship-rd" not in tablet_on  # 태블릿 서랍(face 없음)은 그대로

@@ -26,7 +26,7 @@ from typing import Any, Callable, Optional
 
 from foms.services.orders.drawing_confirm_partial import file_item_uids, item_ref
 from foms.services.production.part_card_state import FINISHED_STATES
-from foms.services.production.part_constants import EDGE_COMMON_COLORS, PART_EDGE
+from foms.services.production.part_constants import COLOR_LABEL_PARTS, EDGE_COMMON_COLORS, PART_EDGE
 from foms.services.production_dashboard_display import _production_material
 
 #: 색이 둘 이상인 장 · 색을 모르는 장의 묶음 열쇠(색 열쇠는 띄어쓰기를 뺀 글이라 ``#`` 로 시작하지 않는다).
@@ -145,11 +145,11 @@ def card_color(sd: dict[str, Any], entry: dict[str, Any], first: str, part: str)
         part: 카드 파트.
 
     Returns:
-        엣지면 ``{segs: [{text, rare}], text, group, run, n, cw}`` — ``text`` = 색들을 " · "로 이은 글(품목 줄 · 확인 창 · 크게 보기가 베낀다),
+        엣지 · 재단(:data:`~.part_constants.COLOR_LABEL_PARTS`)이면 ``{segs: [{text, rare}], text, group, run, n, cw}`` — ``text`` = 색들을 " · "로 이은 글(품목 줄 · 확인 창 · 크게 보기가 베낀다),
         ``run`` · ``n`` = "같은 색 N장" 묶음 번호 · 장 수(:func:`color_runs` 가 채운다, 처음엔 빈 글 · 0), ``cw`` = 긴 이름 표시
         (:func:`shrink_mark` — 짧으면 0). 다른 파트는 None.
     """
-    if part != PART_EDGE:
+    if part not in COLOR_LABEL_PARTS:
         return None
     linked, names = linked_items(sd, entry)
     found = [_production_material(it) for it in linked] if names else [first]

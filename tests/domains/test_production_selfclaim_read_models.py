@@ -173,14 +173,14 @@ def test_보류_도면_고치는_중_검수_전은_막힌_칸(app) -> None:
     fixing = _order("고침집", 1, status="RETURNED")
     pre = _order("검수집", 2)
     cut = _user("김재단", "cut")
-    for part in ("cut", "edge", "assemble"):
+    for part in ("cut", "assemble"):  # 엣지는 보기만이라 검수 앞 조건이 아니다
         _mark(pre, 0, part, "DONE" if part != "cut" else "BASIC", cut)
     pane = _pane(me)
     assert _card(pane, "보류집", 0)["block"] == {"kind": "hold", "text": "보류 · 자재 기다림", "why": HOLD_MESSAGE, "code": "HOLD_ACTIVE"}
     assert _card(pane, "고침집", 0)["block"]["kind"] == "revise" and _card(pane, "고침집", 0)["block"]["why"] == REVISING_MESSAGE
     ready, waiting = _card(pane, "검수집", 0), _card(pane, "검수집", 1)
     assert ready["block"] is None  # 앞 셋이 완료(재단 기본도 완료)된 장은 열림
-    assert waiting["block"]["text"] == "재단 · 엣지 · 조립 미완료"
+    assert waiting["block"]["text"] == "재단 · 조립 미완료"
     marks = db_session.query(ProductionPartMark).filter_by(order_id=pre.id).all()
     assert waiting["block"]["why"] == inspect_gate(pre.structured_data, marks, "검수집/d1.png", "inspect", "take").message
     keys = [c["key"] for c in pane["cards"]]
@@ -189,12 +189,12 @@ def test_보류_도면_고치는_중_검수_전은_막힌_칸(app) -> None:
 
 
 def test_내_담당_한_층_꼬리_남의_담당_둘째_줄_첫_카드(app) -> None:
-    me, park = _user("김민준", "edge"), _user("박엣지", "edge")
+    me, park = _user("김민준", "assemble"), _user("박조립", "assemble")
     yesterday = now_utc_naive() - datetime.timedelta(days=1)
     order = _order("한빛", 3)
     fresh = _order("새집", 1, run=False)
-    _mark(order, 0, "edge", "NEED", me, picked_at=yesterday)
-    _mark(order, 1, "edge", "NEED", park, handed="최가은")
+    _mark(order, 0, "assemble", "NEED", me, picked_at=yesterday)
+    _mark(order, 1, "assemble", "NEED", park, handed="최가은")
     pane = _pane(me)
     # 내 카드(d0)는 판에서 빠져 '내 공정' 탭 재료로(2026-11-28 흐름) — 같은 build_card dict
     assert pane["mine_out"] == 1 and all(c["key"] != "한빛/d0.png" for c in pane["cards"])

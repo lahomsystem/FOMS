@@ -74,9 +74,9 @@ def test_second_factory_lead_is_blocked_on_first_factory_sheet_and_admin_writes_
     seed = mixed_order(3, f2=(2,))
     boss2 = factory_user("강반장", factory=2, lead=True)
     login(client, boss2)
-    res = mark(client, seed, 0, "edge", "take", "none")
+    res = mark(client, seed, 0, "assemble", "take", "none")
     assert res.status_code == 403 and res.get_json()["error"] == "1공장에서 작업하는 도면이에요. [다시 받기]를 눌러 주세요."
-    assert mark(client, seed, 2, "edge", "take", "none").status_code == 200
+    assert mark(client, seed, 2, "assemble", "take", "none").status_code == 200
     admin = factory_user("정관리", role="ADMIN", team="CS")
     login(client, admin)
     assert mark(client, seed, 0, "assemble", "take", "none").status_code == 200
@@ -85,8 +85,8 @@ def test_second_factory_lead_is_blocked_on_first_factory_sheet_and_admin_writes_
 
 def test_own_old_claim_can_be_released_after_the_sheet_moved(client):
     seed = mixed_order(2, f2=())
-    edge1 = factory_user("박엣지", part="edge")
-    put_mark(seed, 1, "edge", "NEED", edge1)
+    asm1 = factory_user("박조립", part="assemble")
+    put_mark(seed, 1, "assemble", "NEED", asm1)
     mixed = mixed_order(1, f2=())  # 다른 주문(쓰지 않음) — 순서 흔들기
     assert mixed.id != seed.id
     order = db_session.get(Order, seed.id)  # 맡은 뒤 장이 2공장으로 옮겨짐(옛 담당 — 막힘 없이 맡기 취소만)
@@ -94,10 +94,10 @@ def test_own_old_claim_can_be_released_after_the_sheet_moved(client):
     sd["drawing_factory"] = {"sheets": {sd["drawing_current_files"][1]["sheet_id"]: 2}}
     order.structured_data = sd
     db_session.commit()
-    login(client, edge1)
-    assert mark(client, seed, 1, "edge", "done", "need", seen_by=edge1.id).status_code == 403
-    assert mark(client, seed, 1, "edge", "release", "need", seen_by=edge1.id).status_code == 200
-    assert row(seed.id, seed.keys[1], "edge").state == "NONE"
+    login(client, asm1)
+    assert mark(client, seed, 1, "assemble", "done", "need", seen_by=asm1.id).status_code == 403
+    assert mark(client, seed, 1, "assemble", "release", "need", seen_by=asm1.id).status_code == 200
+    assert row(seed.id, seed.keys[1], "assemble").state == "NONE"
 
 
 def test_bulk_basic_skips_other_factory_sheets(client):

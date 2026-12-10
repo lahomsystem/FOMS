@@ -131,9 +131,9 @@ def test_날짜_탭은_2주_띠와_고른_날_한_장을_그린다(client) -> No
     pane = _pane(html, first_key)
     # 제목 작은 글 끝 = 도면 x/n 내려옴(띠와 같은 색 — 내일 시공 도면 주문은 마감이 지나 빨강, 설계서 2026-11-22 §5-2)
     assert '출고 2건 · 만들 것 1 · <span class="fph-dwst is-late">도면 1/2 내려옴</span>' in pane
-    # 엣지에 담당이 아무도 없어 큰 글 "엣지 미정"(UI 평가 B2, 2026-11-28 — 옛 "엣지 작업 중")
-    assert "내일엣지" in pane and '<span class="fph-dr__sg">엣지 미정' in pane and "엣지 작업 중" not in pane and "내일도면" in pane
-    assert pane.count("fph-dr__st is-done") == 1 and pane.count("fph-dr__st is-now") == 1  # 재단 끝 · 엣지 지금
+    # 조립에 담당이 아무도 없어 큰 글 "조립 미정"(UI 평가 B2, 2026-11-28 — 옛 "조립 작업 중"). 엣지는 보기 전용이라 재단 다음이 곧 조립(2026-12-10)
+    assert "내일엣지" in pane and '<span class="fph-dr__sg">조립 미정' in pane and "조립 작업 중" not in pane and "내일도면" in pane
+    assert pane.count("fph-dr__st is-done") == 1 and pane.count("fph-dr__st is-now") == 1  # 재단 끝 · 조립 지금
     # 순서 = 기다림(안 내려옴) → 만들 것(내려옴) → 제작 완료, 그날 주문만(미리 보기 · 밀린 것 없음)
     assert pane.index(">도면·컨펌 기다림 1 <small>") < pane.index(">만들 것 1</h3>")
     assert "미리 보기" not in pane and "사흘뒤대기" not in pane and "사흘전대기" not in pane and "모레완료" not in pane
@@ -205,20 +205,21 @@ def test_내_공정_탭은_첫_미완_공정으로_줄을_세우고_보류는_�
     html = client.get(HOME + "?tab=steps").get_data(as_text=True)
     assert 'data-foms-home-tab="steps"' in html
     assert 'data-foms-home-steptab="cut" aria-selected="true" aria-controls="fph-q-cut">재단 <small>2</small>' in html
-    assert 'data-foms-home-steptab="edge" aria-selected="false" aria-controls="fph-q-edge">엣지 <small>1</small>' in html
-    assert ">조립 <small>0</small>" in html and "도장" not in html
-    # 줄: 재단 칸에 재단차례(단추) + 보류중(단추 없이 보류), 엣지 칸에 엣지차례
-    cut_q = html.split('data-foms-home-stepq="cut"')[1].split('data-foms-home-stepq="edge"')[0]
+    # 엣지는 보기 전용 공정이라 '남은 공정' 탭이 재단 · 조립 · 검수 셋이다(2026-12-10)
+    assert 'data-foms-home-steptab="assemble" aria-selected="false" aria-controls="fph-q-assemble">조립 <small>1</small>' in html
+    assert 'data-foms-home-steptab="edge"' not in html and ">검수 <small>0</small>" in html and "도장" not in html
+    # 줄: 재단 칸에 재단차례(단추) + 보류중(단추 없이 보류), 조립 칸에 엣지차례(재단만 끝난 주문)
+    cut_q = html.split('data-foms-home-stepq="cut"')[1].split('data-foms-home-stepq="assemble"')[0]
     assert "재단차례" in cut_q and "보류중" in cut_q and "엣지차례" not in cut_q
     assert cut_q.count("data-foms-home-step-done") == 1 and ">재단 완료<" in cut_q and ">보류<" in cut_q  # 옛 [재단 끝](2026-11-25 지휘 판결)
-    edge_q = html.split('data-foms-home-stepq="edge"')[1].split('data-foms-home-stepq="assemble"')[0]
-    assert "엣지차례" in edge_q and 'data-step-key="edge"' in edge_q
-    # 곧 올 것(사용자 11-10 ② 빈 화면 없이): 재단 = 제작 대기, 엣지 = 재단 중(보류는 빼고), 조립 = 엣지 중
-    assert "곧 올 것 <b>1</b><small>제작 대기 — 작업 시트에서 [제작 시작]</small>" in cut_q and "아직대기" in cut_q
-    edge_next = edge_q.split("fph-q__nextlist")[1]
-    assert "곧 올 것 <b>1</b><small>재단 중</small>" in edge_q and "재단차례" in edge_next and "보류중" not in edge_next
     assemble_q = html.split('data-foms-home-stepq="assemble"')[1].split('data-foms-home-stepq="inspect"')[0]
-    assert "조립에 와 있는 주문이 없어요." in assemble_q and "엣지차례" in assemble_q.split("fph-q__nextlist")[1]
+    assert "엣지차례" in assemble_q and 'data-step-key="assemble"' in assemble_q
+    # 곧 올 것(사용자 11-10 ② 빈 화면 없이): 재단 = 제작 대기, 조립 = 재단 중(보류는 빼고), 검수 = 조립 중
+    assert "곧 올 것 <b>1</b><small>제작 대기 — 작업 시트에서 [제작 시작]</small>" in cut_q and "아직대기" in cut_q
+    assemble_next = assemble_q.split("fph-q__nextlist")[1]
+    assert "곧 올 것 <b>1</b><small>재단 중</small>" in assemble_q and "재단차례" in assemble_next and "보류중" not in assemble_next
+    inspect_q = html.split('data-foms-home-stepq="inspect"')[1]
+    assert "검수에 와 있는 주문이 없어요." in inspect_q and "엣지차례" in inspect_q.split("fph-q__nextlist")[1]
     # 줄 밖 숫자: 제작 대기 1 · 검수 완료 1. 도면 주문은 아예 없음
     # 가운데 '도면 마감 지난 집'(2026-11-22 §5-4) — 도면중은 시공 8일 뒤라 마감 전
     assert "fph-stepnote" not in html  # 태블릿 '남은 공정' 맨 위 안내 줄은 뺐다(사장님 2026-11-26)
@@ -318,12 +319,12 @@ def test_날짜_띠_규칙() -> None:
 
 def test_받은함과_공정_줄_규칙() -> None:
     rows = [
-        {"id": 1, "customer_name": "가", "v3_product_label": "거실장", "home_stage": "엣지 중", "day_label": "11/12 (목)",
+        {"id": 1, "customer_name": "가", "v3_product_label": "거실장", "home_stage": "조립 중", "day_label": "11/12 (목)",
          "home_alerts": [{"kind": "construction_date", "label": "시공일 변경", "detail": "11/10 → 11/12", "from_md": "11/10", "to_md": "11/12"}],
-         "home_view": "prod", "home_steps": [{"key": "cut", "done": True, "now": False}, {"key": "edge", "done": False, "now": True}]},
+         "home_view": "prod", "home_steps": [{"key": "cut", "done": True, "now": False}, {"key": "assemble", "done": False, "now": True}]},
         {"id": 2, "customer_name": "나", "home_alerts": [], "home_view": "prod", "home_stage": "제작 대기", "home_steps": [{"key": "cut", "done": False, "now": False}]},
         {"id": 3, "customer_name": "다", "home_alerts": [], "home_view": "prod", "home_stage": "보류", "hold_active": True,
-         "home_steps": [{"key": "cut", "done": True, "now": False}, {"key": "edge", "done": False, "now": False}]},
+         "home_steps": [{"key": "cut", "done": True, "now": False}, {"key": "assemble", "done": False, "now": False}]},
         {"id": 4, "customer_name": "라", "home_alerts": [], "home_view": "wait", "home_stage": "도면 기다림", "home_steps": []},
     ]
     inbox = production_home_inbox(rows, [{"id": 9, "customer_name": "마", "deleted_md": "11/8", "product_label": "신발장"}])
@@ -331,12 +332,13 @@ def test_받은함과_공정_줄_규칙() -> None:
     assert inbox[0]["alerts"][0]["to_md"] == "11/12" and inbox[1]["day_label"] == "취소 11/8"
     queues = production_home_step_queues(rows)
     by_key = {q["key"]: q for q in queues["queues"]}
-    assert by_key["edge"]["count"] == 2 and {r["id"] for r in by_key["edge"]["rows"]} == {1, 3}
+    assert "edge" not in by_key  # 엣지는 보기 전용 — 남은 공정 줄이 없다(2026-12-10)
+    assert by_key["assemble"]["count"] == 2 and {r["id"] for r in by_key["assemble"]["rows"]} == {1, 3}
     assert by_key["cut"]["count"] == 0 and queues["waiting"] == 1 and queues["finished"] == 0
-    # 곧 올 것: 재단 = 제작 대기 줄, 엣지 = 재단 줄(없음), 조립 = 엣지 줄에서 보류를 뺀 것
+    # 곧 올 것: 재단 = 제작 대기 줄, 조립 = 재단 줄(없음), 검수 = 조립 줄에서 보류를 뺀 것
     assert [r["id"] for r in by_key["cut"]["incoming"]] == [2] and by_key["cut"]["incoming_label"] == "제작 대기"
-    assert by_key["edge"]["incoming"] == [] and by_key["edge"]["incoming_label"] == "재단 중"
-    assert [r["id"] for r in by_key["assemble"]["incoming"]] == [1] and by_key["assemble"]["incoming_label"] == "엣지 중"
+    assert by_key["assemble"]["incoming"] == [] and by_key["assemble"]["incoming_label"] == "재단 중"
+    assert [r["id"] for r in by_key["inspect"]["incoming"]] == [1] and by_key["inspect"]["incoming_label"] == "조립 중"
 
 
 def test_액션_JS_게이트와_핀이_같다() -> None:

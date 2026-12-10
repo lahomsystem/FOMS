@@ -1,6 +1,6 @@
 """생산 태블릿 두 가지 작은 고침(사장님 2026-11-27 질문 창 답).
 
-일 1 "재단처럼 진하게": 엣지 · 조립 · 검수 계정 자기 판의 미정 칸 [<파트> 시작]이 재단 계정 [재단 시작]처럼 진한 남색
+일 1 "재단처럼 진하게": 조립 · 검수 계정 자기 판의 미정 칸 [<파트> 시작]이 재단 계정 [재단 시작]처럼 진한 남색
   (``foms-prod-home__btn--pri``). 반장 · 관리자 칸은 그대로 옅게(비평 C59 — 2026-11-28 흐름부터 미정 칸은 시작만, 바로 완료는 시작 창 안).
   서버(home_parts.html pp_act)와 JS(crew.render) 그림이 같은 클래스 — 크게 보기는 카드 단추를 복사하므로 따라 진해진다.
 일 2 "둘 다 고치기" → "단추는 그대로, 글만 더하기"(사장님 11-27 두 번째 답, 지휘 마무리 고침): 완료된 도면의 카드에 완료 줄
@@ -38,12 +38,18 @@ def _press(client, who, order, j, action, seen, part="cut"):
 # --------------------------------------------------------------------------- #
 # 일 1 — [<파트> 시작] 진하게
 # --------------------------------------------------------------------------- #
-@pytest.mark.parametrize("part,label", (("edge", "엣지"), ("inspect", "검수")))  # 조립은 11-28 부터 재단 꼴([조립 없음][조립 시작])
+@pytest.mark.parametrize("part,label", (("inspect", "검수"),))  # 조립은 11-28 부터 재단 꼴([조립 없음][조립 시작]) · 엣지는 12-10 부터 보기만(단추 없음)
 def test_part_account_start_is_strong_like_cut(client, cohort, part, label):
-    order = make_order(2, steps_done=("cut", "edge", "assemble") if part == "inspect" else ())
+    order = make_order(2, steps_done=("cut", "assemble") if part == "inspect" else ())
     act = _act(_card(_page(client, make_user(f"가짜{label}", part=part)), order.keys[0]))
     assert f'<button type="button" class="{PRI} pp-act" data-pp-act="take">{label} 시작</button>' in act
     assert act.count("btn--pri") == 1  # 진한 단추는 한 칸에 하나
+
+
+def test_edge_account_board_has_no_start_button(client, cohort):
+    order = make_order(2)
+    act = _act(_card(_page(client, make_user("가짜엣지", part="edge")), order.keys[0]))
+    assert "<button" not in act and "시작" not in act  # 엣지는 보기만 — 맡기는 단추가 없다
 
 
 def test_cut_account_and_lead_boards_are_unchanged(client, cohort):
@@ -51,33 +57,35 @@ def test_cut_account_and_lead_boards_are_unchanged(client, cohort):
     cut = _act(_card(_page(client, make_user("김재단", part="cut")), order.keys[0]))
     assert f'<button type="button" class="{PRI}" data-pp-act="take">재단 시작</button>' in cut  # 본보기 = 그대로
     lead = make_user("박반장", lead=True)
-    for part, label in (("cut", "재단"), ("edge", "엣지"), ("assemble", "조립")):
+    for part, label in (("cut", "재단"), ("assemble", "조립")):
         act = _act(_card(_page(client, lead, HOME_NONE + "&tab=parts&part=" + part), order.keys[0]))
         assert f'data-pp-act="take">{label} 시작</button>' in act and "btn--pri" not in act  # 반장 칸 [<파트> 시작]은 옅게 그대로
         assert 'data-pp-act="check"' not in act  # 11-28 흐름: 미정 칸에 [<파트> 완료] 없음(시작 창 안 바로 완료)
-    admin = _act(_card(_page(client, make_user("관리", team="CS", role="ADMIN"), HOME_NONE + "&tab=parts&part=edge"),
+    edge = _act(_card(_page(client, lead, HOME_NONE + "&tab=parts&part=edge"), order.keys[0]))
+    assert "<button" not in edge  # 엣지 판은 반장 칸에도 단추가 없다(보기만)
+    admin = _act(_card(_page(client, make_user("관리", team="CS", role="ADMIN"), HOME_NONE + "&tab=parts&part=assemble"),
                        order.keys[0]))
-    assert '<button type="button" class="foms-prod-home__btn pp-act" data-pp-act="take">엣지 시작</button>' in admin
-    view = _act(_card(_page(client, make_user("상담", team="CS"), HOME_NONE + "&tab=parts&part=edge"), order.keys[0]))
+    assert '<button type="button" class="foms-prod-home__btn" data-pp-act="take">조립 시작</button>' in admin and "btn--pri" not in admin  # 조립 = [조립 없음][조립 시작] 한 줄
+    view = _act(_card(_page(client, make_user("상담", team="CS"), HOME_NONE + "&tab=parts&part=assemble"), order.keys[0]))
     assert "<button" not in view  # 보기만 = 단추 없음
 
 
 def test_js_redraw_draws_the_same_strong_start(client, cohort, tmp_path):
-    order = make_order(3)
-    me = make_user("박엣지", part="edge")
-    page = tmp_path / "edge.html"
+    order = make_order(3, steps_done=("cut", "assemble"))
+    me = make_user("박검수", part="inspect")
+    page = tmp_path / "inspect.html"
     page.write_text(_page(client, me), encoding="utf-8")
-    took = _post(client, me, {"order_id": order.id, "drawing_key": order.keys[0], "part": "edge", "action": "take",
+    took = _post(client, me, {"order_id": order.id, "drawing_key": order.keys[0], "part": "inspect", "action": "take",
                               "seen": "none", "seen_me": "none"})
     assert took["success"] is True
     out = _node(page, {"posts": [took], "steps": [{"do": "parity"}, {"do": "card", "key": order.keys[1]}]})["out"]
     assert out[0]["cards"] == 3 and out[0]["diffs"] == []  # 서버 칸 = JS 가 다시 그린 칸
-    assert out[1]["card"]["act"] == [{"tag": "button", "cls": PRI + " pp-act", "act": "take", "text": "엣지 시작", "kids": []}]
+    assert out[1]["card"]["act"] == [{"tag": "button", "cls": PRI + " pp-act", "act": "take", "text": "검수 시작", "kids": []}]
     lead = tmp_path / "lead.html"
-    lead.write_text(_page(client, make_user("박반장", lead=True), HOME_NONE + "&tab=parts&part=edge"), encoding="utf-8")
+    lead.write_text(_page(client, make_user("박반장", lead=True), HOME_NONE + "&tab=parts&part=inspect"), encoding="utf-8")
     res = _node(lead, {"posts": [], "steps": [{"do": "parity"}, {"do": "card", "key": order.keys[1]}]})["out"]
     assert res[0]["diffs"] == []
-    assert res[1]["card"]["act"] == [{"tag": "button", "cls": "foms-prod-home__btn pp-act", "act": "take", "text": "엣지 시작", "kids": []}]  # 반장 = 옅게 · 시작만
+    assert res[1]["card"]["act"] == [{"tag": "button", "cls": "foms-prod-home__btn pp-act", "act": "take", "text": "검수 시작", "kids": []}]  # 반장 = 옅게 · 시작만
 
 
 def test_source_contract_strong_start_and_viewer_width():

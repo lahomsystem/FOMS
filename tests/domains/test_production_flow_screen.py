@@ -4,8 +4,8 @@
 서버가 그린 진짜 화면(템플릿)과 판 JS(viewer · claim · modal · cancel · crew · give · parts · sync · flow)를 같은 표시 줄 위에서 본다
 (표시 줄은 진짜 쓰기 API 로, JS 에 주는 서버 답도 진짜 API 응답 · 진짜 화면 HTML).
 되돌리면 실패: PC · 폰 탭 줄이 바뀜 · 파트 계정 '내 작업' 칩이 남음 · '오늘 끝낸 것'에 [완료 취소] · 같이 작업 카드 id 겹침 ·
-담아도 카드가 판에 남음 · 반장 판 카드가 빠짐 · 섞인 화면에서 엣지 카드 요청이 재단(part=cut)으로 나감 · 받아 오기가 다른 파트 줄을 이 카드에 덮음.
-이름은 모두 지어낸 값이다(김재단 · 오재단 · 박엣지 · 박반장 · 고객 정하늘 · 윤봄 · 서가을).
+담아도 카드가 판에 남음 · 반장 판 카드가 빠짐 · 섞인 화면에서 조립 카드 요청이 재단(part=cut)으로 나감 · 받아 오기가 다른 파트 줄을 이 카드에 덮음.
+이름은 모두 지어낸 값이다(김재단 · 오재단 · 박조립 · 박반장 · 고객 정하늘 · 윤봄 · 서가을).
 """
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ def _body(order, j: int, action: str, seen: str, part: str = "cut", **extra) -> 
 
 
 def _people():
-    return (make_user("김재단", part="cut"), make_user("오재단", part="cut"), make_user("박엣지", part="edge"),
+    return (make_user("김재단", part="cut"), make_user("오재단", part="cut"), make_user("박조립", part="assemble"),
             make_user("박반장", lead=True))
 
 
@@ -82,11 +82,11 @@ def _people():
 # 탭 줄
 # --------------------------------------------------------------------------- #
 def test_tab_rows_part_four_lead_admin_readonly_five_with_counts(client, cohort):
-    kim, oh, edge, lead = _people()
+    kim, oh, asm, lead = _people()
     order = _order("정하늘", 3)
     _take(client, kim, order, 0)
     _take(client, kim, order, 1)
-    _take(client, edge, order, 0, "edge")
+    _take(client, asm, order, 0, "assemble")
     assert _tabs(_page(client, kim)) == ["날짜", "내 공정 2", "바뀐 것 0", "찾기"]
     assert _tabs(_page(client, kim, HOME_MINE)) == ["날짜", "내 공정 2", "바뀐 것 0", "찾기"]
     admin, ro = make_user("관리자", team="CS", role="ADMIN"), make_user("상담", team="CS")
@@ -104,7 +104,7 @@ def test_tab_rows_part_four_lead_admin_readonly_five_with_counts(client, cohort)
 
 def test_pc_and_phone_tab_row_is_byte_for_byte_the_old_one(client, cohort):
     """문 밖(PC 마우스 · 폰)은 flow 가 None — 탭 줄 · 스크립트 · CSS 가 바탕 커밋과 한 글자도 같다(답 28 "PC · 폰은 그대로")."""
-    kim, _oh, _edge, lead = _people()
+    kim, _oh, _asm, lead = _people()
     order = _order("정하늘", 2)
     _take(client, kim, order, 0)
     old = ('\n\n<a class="foms-prod-home__navtab is-on" href="/erp/production/home" aria-current="page">날짜</a>\n'
@@ -124,7 +124,7 @@ def test_pc_and_phone_tab_row_is_byte_for_byte_the_old_one(client, cohort):
 # 도면 보기 칩 · 아침 칩 · 판에서 빠진 주문(받아 오기)
 # --------------------------------------------------------------------------- #
 def test_chips_two_for_part_three_for_lead_and_board_lists_dropped_orders(client, cohort):
-    kim, _oh, _edge, lead = _people()
+    kim, _oh, _asm, lead = _people()
     order = _order("정하늘", 3, day=None)
     _take(client, kim, order, 0)
     part = _page(client, kim, HOME + "?tab=parts&day=none")
@@ -157,7 +157,7 @@ def test_morning_chip_view_goes_to_my_steps_tab(client, cohort):
 # '내 공정' 탭
 # --------------------------------------------------------------------------- #
 def test_my_steps_strip_groups_done_words_and_no_undo_for_part_staff(client, cohort):
-    kim, oh, _edge, _lead = _people()
+    kim, oh, _asm, _lead = _people()
     a, b, c = _order("정하늘", 2, day=1), _order("윤봄", 1, day=3), _order("서가을", 1, day=None)
     _take(client, kim, a, 0)
     _take(client, kim, a, 1)
@@ -228,36 +228,36 @@ def test_my_steps_order_groups_sit_in_three_columns_like_crew(client, cohort):
 # '작업 중' 탭
 # --------------------------------------------------------------------------- #
 def _crew_seed(client):
-    kim, oh, edge, lead = _people()
+    kim, oh, asm, lead = _people()
     order = _order("정하늘", 4)
     _take(client, kim, order, 0)
     _take(client, kim, order, 1)
     _join(client, oh, order, 1)
-    _take(client, edge, order, 0, "edge")
-    return kim, oh, edge, lead, order
+    _take(client, asm, order, 0, "assemble")
+    return kim, oh, asm, lead, order
 
 
 def test_crew_people_groups_ids_parts_none_buttons_and_readonly(client, cohort):
-    kim, oh, edge, lead, order = _crew_seed(client)
+    kim, oh, asm, lead, order = _crew_seed(client)
     k = order.keys
     scr = _screen(_page(client, lead, HOME_CREW))
     heads = [re.sub(r"<[^>]+>", "", h).strip() for h in re.findall(r'<h3 class="fpf-g">(.*?)</h3>', scr)]
-    assert heads == ["김재단 · 재단 2장", "오재단 · 재단 1장", "박엣지 · 엣지 1장", "미정"]
+    assert heads == ["김재단 · 재단 2장", "오재단 · 재단 1장", "박조립 · 조립 1장", "미정"]
     assert scr.count(f'data-key="{k[1]}"') == 2  # 같이 작업 카드는 두 사람 묶음에 모두(답 32)
     ids = re.findall(r'id="(pp-why-[^"]+)"', scr)
     assert len(ids) == len(set(ids)) == scr.count("data-pp-card ")  # 같은 장이 두 번 · 두 파트로 서도 말풍선 id 가 안 겹친다
     for ref in re.findall(r'aria-describedby="(pp-why-[^"]+)"', scr):
         assert ref in ids
-    assert re.findall(r'data-part="(\w+)" data-part-label="(\w+)"', scr) == [("cut", "재단")] * 3 + [("edge", "엣지")]
-    edge_card = _card(scr, k[0], scr.index("박엣지"))
-    assert 'data-pp-act="check">엣지 완료</button>' in edge_card and "재단 완료" not in edge_card  # 카드마다 그 파트 글
+    assert re.findall(r'data-part="(\w+)" data-part-label="(\w+)"', scr) == [("cut", "재단")] * 3 + [("assemble", "조립")]
+    asm_card = _card(scr, k[0], scr.index("박조립"))
+    assert 'data-pp-act="check">조립 완료</button>' in asm_card and "재단 완료" not in asm_card  # 카드마다 그 파트 글
     chips = re.findall(r'<a class="pp-part( is-on)?" href="([^"]+)"[^>]*>(\w+)</a>', scr)
-    assert [(on, t) for on, _h, t in chips] == [(" is-on", "전체"), ("", "재단"), ("", "엣지"), ("", "조립"), ("", "검수")]
+    assert [(on, t) for on, _h, t in chips] == [(" is-on", "전체"), ("", "재단"), ("", "조립"), ("", "검수")]  # 엣지는 보기만이라 칩 · 미정 단추가 없다(2026-12-10)
     buttons = re.findall(r'<a class="foms-prod-home__btn fpf-none__btn" href="([^"]+)">(\w+) 미정 (\d+)장 ›</a>', scr)
-    assert [(t, n) for _h, t, n in buttons] == [("재단", "2"), ("엣지", "3"), ("조립", "4"), ("검수", "4")]
+    assert [(t, n) for _h, t, n in buttons] == [("재단", "2"), ("조립", "3"), ("검수", "4")]
     assert [h for h, _t, _n in buttons] == [h for _on, h, _t in chips[1:]]  # 단추 = 그 파트 칩 주소
     for _h, label, n in buttons:  # 파트를 고르면 미정 카드가 펼쳐진다 — 숫자 = 카드 수
-        key = {"재단": "cut", "엣지": "edge", "조립": "assemble", "검수": "inspect"}[label]
+        key = {"재단": "cut", "조립": "assemble", "검수": "inspect"}[label]
         picked = _screen(_page(client, lead, HOME_CREW + "&part=" + key))
         none = picked[picked.index('class="fpf-none'):]
         assert f">미정 <small>· {label} {n}장</small></h3>" in none and none.count("data-pp-card ") == int(n), label
@@ -301,7 +301,7 @@ def test_screen_words_are_the_spec_words_and_files_keep_their_limits():
 # JS — 담으면 빠지기 · 반장은 그대로 · 띠 거르기 · 받아 오기 다시 받기 · 섞인 화면 카드 파트
 # --------------------------------------------------------------------------- #
 def test_js_take_and_join_leave_the_board_with_count_and_words(client, cohort, tmp_path):
-    kim, oh, _edge, _lead = _people()
+    kim, oh, _asm, _lead = _people()
     order = _order("정하늘", 2, day=None)
     _take(client, oh, order, 1)
     html = _page(client, kim, HOME + "?tab=parts&day=none")
@@ -322,7 +322,7 @@ def test_js_take_and_join_leave_the_board_with_count_and_words(client, cohort, t
 
 
 def test_js_lead_board_keeps_cards_and_refreshes_the_crew_count(client, cohort, tmp_path):
-    _kim, _oh, _edge, lead = _people()
+    _kim, _oh, _asm, lead = _people()
     order = _order("정하늘", 2, day=None)
     html = _page(client, lead, HOME + "?day=none&tab=parts&part=cut")
     took = _post(client, lead, _body(order, 0, "take", "none"))
@@ -356,7 +356,7 @@ def test_js_my_steps_strip_filters_cards_groups_and_done(client, cohort, tmp_pat
 
 
 def test_js_sync_mine_now_and_not_mine_reload_the_day_pane(client, cohort, tmp_path):
-    kim, oh, _edge, lead = _people()
+    kim, oh, _asm, lead = _people()
     order = _order("정하늘", 3, day=None)
     _take(client, oh, order, 1)
     _take(client, kim, order, 2)
@@ -381,7 +381,7 @@ def test_js_sync_mine_now_and_not_mine_reload_the_day_pane(client, cohort, tmp_p
 
 
 def test_js_my_steps_done_and_sync_reload_the_screen(client, cohort, tmp_path):
-    kim, oh, _edge, lead = _people()
+    kim, oh, _asm, lead = _people()
     order = _order("정하늘", 2, day=1)
     _take(client, kim, order, 0)
     _take(client, kim, order, 1)
@@ -406,39 +406,39 @@ def test_js_my_steps_done_and_sync_reload_the_screen(client, cohort, tmp_path):
 
 
 def test_js_crew_mixed_parts_write_and_sync_follow_the_card_part(client, cohort, tmp_path):
-    """'작업 중' 전체(파트 섞임): 엣지 카드 [엣지 완료] = 요청 part edge · 창 글 엣지, 같은 장 재단 카드는 그대로. 받아 오기도 장 + 파트로."""
-    kim, _oh, edge, lead = _people()
+    """'작업 중' 전체(파트 섞임): 조립 카드 [조립 완료] = 요청 part asm · 창 글 조립, 같은 장 재단 카드는 그대로. 받아 오기도 장 + 파트로."""
+    kim, _oh, asm, lead = _people()
     order = _order("정하늘", 2)
     _take(client, kim, order, 0)
-    _take(client, edge, order, 0, "edge")
+    _take(client, asm, order, 0, "assemble")
     html = _page(client, lead, HOME_CREW)
     since = re.search(r'data-pp-since="([^"]+)"', html).group(1)
-    checked = _post(client, lead, _body(order, 0, "check", "need", part="edge", seen_by=edge.id))
+    checked = _post(client, lead, _body(order, 0, "check", "need", part="assemble", seen_by=asm.id))
     after = _page(client, lead, HOME_CREW)
     res = _node(html, tmp_path, {"href": HOME_CREW, "posts": [checked], "gets": [{"match": HOME_CREW, "html": after}], "steps": [
         {"do": "card", "key": order.keys[0], "part": "cut"},
-        {"do": "click", "key": order.keys[0], "part": "edge", "act": "check"}, {"do": "run"},
+        {"do": "click", "key": order.keys[0], "part": "assemble", "act": "check"}, {"do": "run"},
         {"do": "card", "key": order.keys[0], "part": "cut"}]})
     out, calls = res["out"], res["calls"]
-    assert out[1]["modal"]["title"] == "엣지 완료할까요?" and out[1]["modal"]["run"] == "엣지 완료"  # 머리 파트(재단) 글이 아니다
-    assert [c["body"]["part"] for c in calls if c["method"] == "POST"] == ["edge"]  # 남의 줄(재단)을 고치지 않는다
+    assert out[1]["modal"]["title"] == "조립 완료할까요?" and out[1]["modal"]["run"] == "조립 완료"  # 머리 파트(재단) 글이 아니다
+    assert [c["body"]["part"] for c in calls if c["method"] == "POST"] == ["assemble"]  # 남의 줄(재단)을 고치지 않는다
     same = ("state", "acts", "text", "part")
     assert {k: out[3]["card"][k] for k in same} == {k: out[0]["card"][k] for k in same} and out[0]["card"]["state"] == "need"  # 같은 장 재단 카드 = 그대로
-    assert out[2]["screen"]["cards"] == [f"{order.keys[0]}@cut"] and res["left"] == []  # 다시 받은 화면 — 엣지 카드는 끝나 빠짐
+    assert out[2]["screen"]["cards"] == [f"{order.keys[0]}@cut"] and res["left"] == []  # 다시 받은 화면 — 조립 카드는 끝나 빠짐
 
-    # 받아 오기: 엣지 줄의 변화는 엣지 카드에만, 같은 장 재단 카드에는 다른 파트 낱말로만(장 key + 카드 파트로 맞춘다)
-    _take(client, edge, order, 1, "edge")
+    # 받아 오기: 조립 줄의 변화는 조립 카드에만, 같은 장 재단 카드에는 다른 파트 낱말로만(장 key + 카드 파트로 맞춘다)
+    _take(client, asm, order, 1, "assemble")
     _take(client, kim, order, 1)
     page = _page(client, lead, HOME_CREW)
     since = re.search(r'data-pp-since="([^"]+)"', page).group(1)
-    _post(client, lead, _body(order, 1, "check", "need", part="edge", seen_by=edge.id))
+    _post(client, lead, _body(order, 1, "check", "need", part="assemble", seen_by=asm.id))
     login(client, lead)
     synced = client.get(f"/api/production/part-marks?order_ids={order.id}&since={since}").get_json()
     res = _node(page, tmp_path, {"href": HOME_CREW, "gets": [{"match": "/api/production/part-marks?", "json": synced}], "steps": [
         {"do": "card", "key": order.keys[1], "part": "cut"}, {"do": "sync"},
-        {"do": "card", "key": order.keys[1], "part": "cut"}, {"do": "card", "key": order.keys[1], "part": "edge"}]})
-    cut0, cut1, edge1 = res["out"][0]["card"], res["out"][2]["card"], res["out"][3]["card"]
-    assert edge1["state"] == "done" and edge1["text"].startswith("엣지 완료 · 박반장")  # 다시 그린 글도 카드 파트 이름(반장 대신 완료)
+        {"do": "card", "key": order.keys[1], "part": "cut"}, {"do": "card", "key": order.keys[1], "part": "assemble"}]})
+    cut0, cut1, asm1 = res["out"][0]["card"], res["out"][2]["card"], res["out"][3]["card"]
+    assert asm1["state"] == "done" and asm1["text"].startswith("조립 완료 · 박반장")  # 다시 그린 글도 카드 파트 이름(반장 대신 완료)
     assert {k: cut1[k] for k in same} == {k: cut0[k] for k in same} and cut1["state"] == "need"  # 재단 카드 상태 · 단추 그대로
-    assert "edge:fph-by pp-w-done" in cut1["others"] and "edge:fph-by pp-w-done" not in cut0["others"]  # 다른 파트 낱말만 바뀜
+    assert "assemble:fph-by pp-w-done" in cut1["others"] and "assemble:fph-by pp-w-done" not in cut0["others"]  # 다른 파트 낱말만 바뀜
     assert any(c["method"] == "GET" and c["url"].endswith(HOME_CREW) for c in res["calls"])  # 카드가 바뀌면 화면 다시 받기(사람 묶음 · 숫자)

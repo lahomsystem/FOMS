@@ -31,6 +31,7 @@ from foms.services.production.part_access import (
 )
 from foms.services.production.part_constants import (
     PRODUCTION_PART_KEYS,
+    WORK_PART_KEYS,
     account_production_part,
     account_production_parts,
     normalize_production_parts,
@@ -145,7 +146,9 @@ ALL = PRODUCTION_PART_KEYS
 def test_view_modes_and_write_rules_follow_the_permission_table(who, mode, parts, override, locked):
     person = _ns(**who)
     assert part_view_mode(person) == mode
-    assert writable_parts(person) == parts and can_override_marks(person) is override and steps_locked_for(person) is locked
+    # 엣지는 보기만(사장님 2026-12-10) — 계정 파트 · 고르기에는 남지만 쓸 수 있는 파트에서는 빠진다(관리자 · 반장 · 엣지 계정 모두)
+    assert writable_parts(person) == tuple(p for p in parts if p in WORK_PART_KEYS)
+    assert can_override_marks(person) is override and steps_locked_for(person) is locked
     assert own_parts(person) == (parts if mode == "part" else ())
 
 
@@ -154,53 +157,65 @@ def test_view_modes_and_write_rules_follow_the_permission_table(who, mode, parts
 # --------------------------------------------------------------------------- #
 def test_two_part_account_writes_both_parts_but_not_a_third_and_steps_stay_locked(client):
     order = make_order(2)
-    login(client, _user("김두파", parts=["cut", "edge"]))
+    login(client, _user("김두파", parts=["cut", "assemble"]))
     assert mark(client, order, 0, "cut", "take", "none").status_code == 200
-    assert mark(client, order, 0, "edge", "take", "none").status_code == 200
-    bad = mark(client, order, 0, "assemble", "take", "none")
+    assert mark(client, order, 0, "assemble", "take", "none").status_code == 200
+    bad = mark(client, order, 0, "inspect", "take", "none")
     assert bad.status_code == 403 and code(bad) == "PART_FORBIDDEN" and bad.get_json()["error"] == "자기 파트만 작업할 수 있어요."
-    assert row(order.id, order.keys[0], "assemble") is None
+    assert row(order.id, order.keys[0], "inspect") is None
     locked = check_step(client, make_order(1).id, "cut", True)  # 공정 칸 직접 쓰기 = 카드로만(파트 계정)
     assert locked.status_code == 403 and code(locked) == "PART_ACCOUNT_USE_CARDS"
 
 
-def test_two_part_account_takes_over_on_edge_but_not_on_assemble_or_releases_others(client):
-    """사진 5 와 같은 경우 — 엣지 판에서 남이 맡은 장 [담당 바꾸기] = 됨, 조립 장은 안 됨(내 파트 밖), 남의 장 맡기 취소는 안 됨(§5)."""
+def test_edge_is_view_only_for_every_kind_of_account_even_with_edge_in_the_account_parts(client):
+    """엣지는 보기만(사장님 2026-12-10) — 엣지가 계정 파트에 있어도 · 반장 · 관리자여도 엣지 표시 쓰기는 403 PART_VIEW_ONLY, 줄도 안 남는다."""
+    order = make_order(1)
+    for who in (_user("김두파", parts=["cut", "edge"]), _user("박엣지", parts=["edge"]), _user("박반장", lead=True),
+                _user("관리자", team="CS", role="ADMIN")):
+        login(client, who)
+        refused = mark(client, order, 0, "edge", "take", "none")
+        assert refused.status_code == 403 and code(refused) == "PART_VIEW_ONLY", who
+        assert row(order.id, order.keys[0], "edge") is None
+
+
+def test_two_part_account_takes_over_on_cut_but_not_on_assemble_or_releases_others(client):
+    """사진 5 와 같은 경우 — 내 파트 판에서 남이 맡은 장 [담당 바꾸기] = 됨, 내 파트 밖(조립) 장은 안 됨, 남의 장 맡기 취소는 안 됨(§5)."""
     order = make_order(2)
-    edge, asm = _user("박엣지", parts=["edge"]), _user("이조립", parts=["assemble"])
-    login(client, edge)
-    assert mark(client, order, 0, "edge", "take", "none").status_code == 200
-    assert mark(client, order, 1, "edge", "take", "none").status_code == 200
+    cutter, asm = _user("박재단", parts=["cut"]), _user("이조립", parts=["assemble"])
+    login(client, cutter)
+    assert mark(client, order, 0, "cut", "take", "none").status_code == 200
+    assert mark(client, order, 1, "cut", "take", "none").status_code == 200
     login(client, asm)
     assert mark(client, order, 0, "assemble", "take", "none").status_code == 200
     me = _user("김두파", parts=["cut", "edge"])
     login(client, me)
-    ok = mark(client, order, 0, "edge", "takeover", "need", seen_by=edge.id)
+    ok = mark(client, order, 0, "cut", "takeover", "need", seen_by=cutter.id)
     assert ok.status_code == 200, ok.get_json()
-    taken = row(order.id, order.keys[0], "edge")
-    assert (taken.picked_by_user_id, taken.picked_by_name, taken.handed_from_name) == (me.id, "김두파", "박엣지")
+    taken = row(order.id, order.keys[0], "cut")
+    assert (taken.picked_by_user_id, taken.picked_by_name, taken.handed_from_name) == (me.id, "김두파", "박재단")
     no = mark(client, order, 0, "assemble", "takeover", "need", seen_by=asm.id)
     assert no.status_code == 403 and code(no) == "PART_FORBIDDEN"
     assert row(order.id, order.keys[0], "assemble").picked_by_name == "이조립"
-    release = mark(client, order, 1, "edge", "release", "need")
+    release = mark(client, order, 1, "cut", "release", "need")
     assert release.status_code == 403 and code(release) == "RELEASE_NOT_HOLDER"
 
 
 @pytest.mark.parametrize("role", ["STAFF", "MANAGER"])
 def test_sub_mode_writes_any_part_finishes_and_releases_others_and_hand_checks(client, policy_on, role):
     order = make_order(2)
-    holder = _user("박엣지", parts=["edge"])
+    holder = _user("박재단", parts=["cut"])
     login(client, holder)
-    assert mark(client, order, 0, "edge", "take", "none").status_code == 200
-    assert mark(client, order, 1, "edge", "take", "none").status_code == 200
+    assert mark(client, order, 0, "cut", "take", "none").status_code == 200
+    assert mark(client, order, 1, "cut", "take", "none").status_code == 200
     login(client, _user("박반장", role=role, lead=True))  # 반장 = 대신
-    assert mark(client, order, 1, "assemble", "take", "none").status_code == 200  # 아무 파트나(앞문도 지남)
-    done = mark(client, order, 0, "edge", "done", "need")  # 남이 맡은 장 대신 완료
+    assert mark(client, order, 1, "assemble", "take", "none").status_code == 200  # 아무 파트나(앞문도 지남) — 엣지만 빼고(보기만)
+    assert code(mark(client, order, 1, "edge", "take", "none")) == "PART_VIEW_ONLY"
+    done = mark(client, order, 0, "cut", "done", "need")  # 남이 맡은 장 대신 완료
     assert done.status_code == 200, done.get_json()
-    finished = row(order.id, order.keys[0], "edge")
-    assert (finished.state, finished.picked_by_name, finished.done_by_name) == ("DONE", "박엣지", "박반장")
-    assert mark(client, order, 1, "edge", "release", "need").status_code == 200  # 남의 장 맡기 취소
-    assert row(order.id, order.keys[1], "edge").state == "NONE"
+    finished = row(order.id, order.keys[0], "cut")
+    assert (finished.state, finished.picked_by_name, finished.done_by_name) == ("DONE", "박재단", "박반장")
+    assert mark(client, order, 1, "cut", "release", "need").status_code == 200  # 남의 장 맡기 취소
+    assert row(order.id, order.keys[1], "cut").state == "NONE"
     db_session.expire_all()
     logs = [r.message for r in db_session.query(SecurityLog).filter(SecurityLog.message.like("%대신 처리%"))]
     assert len(logs) == 2 and not any("관리자 덮어쓰기" in m for m in logs), logs
@@ -239,13 +254,15 @@ def test_board_picks_only_my_parts_and_falls_back_to_my_first(app):
     assert (board["mode"], board["part"], board["pick"], board["url_part"]) == ("part", "cut", True, "cut")
     assert [p["key"] for p in board["parts"]] == ["cut", "edge"]
     edge = _board(me, part="edge")
-    assert (edge["part"], edge["writable"], edge["url_part"]) == ("edge", True, "edge")
+    assert (edge["part"], edge["writable"], edge["url_part"], edge["view_only"]) == ("edge", False, "edge", True)  # 엣지 판 = 보기만
     assert _board(me, part="assemble")["part"] == "cut" and _board(me, part="paint")["part"] == "cut"  # 내 파트 밖 → 첫 파트
     assert _board(_db_user("이조검", parts=["inspect", "assemble"]))["part"] == "assemble"
     single = _board(_db_user("박재단", parts=["cut"]), part="edge")  # 대조군: 파트 하나 = 지금 그대로
     assert (single["part"], single["pick"], single["url_part"]) == ("cut", False, None)
-    sub = _board(_db_user("박반장", lead=True), part="edge")
-    assert (sub["mode"], sub["part"], sub["writable"], sub["pick"], sub["url_part"]) == ("sub", "edge", True, False, "edge")
+    sub = _board(_db_user("박반장", lead=True), part="assemble")
+    assert (sub["mode"], sub["part"], sub["writable"], sub["pick"], sub["url_part"]) == ("sub", "assemble", True, False, "assemble")
+    sub_edge = _board(_db_user("박반장2", lead=True), part="edge")  # 반장도 엣지 판은 보기만
+    assert (sub_edge["mode"], sub_edge["part"], sub_edge["writable"], sub_edge["view_only"]) == ("sub", "edge", False, True)
     assert len(sub["parts"]) == 4 and _today(sub)["cards"] and not _today(sub)["cards"][0]["badge"]
     lead_two = _board(_db_user("반장두파", parts=["cut", "edge"], lead=True), part="inspect")  # 반장이 이긴다 — 네 파트 고르기
     assert (lead_two["mode"], lead_two["part"], lead_two["writable"], lead_two["pick"]) == ("sub", "inspect", True, False)
@@ -255,35 +272,36 @@ def test_board_picks_only_my_parts_and_falls_back_to_my_first(app):
 
 
 def test_other_part_line_says_mine_only_for_my_second_part(app):
-    me = _db_user("김두파", parts=["cut", "edge"])
+    me = _db_user("김두파", parts=["cut", "assemble"])
     single = _db_user("박재단", parts=["cut"])
     admin = _db_user("관리자", team="CS", role="ADMIN")
     order = _order("한빛", _files("mo", 2))
-    _mark(order, "mo/d0.png", "edge", "NEED", picked=me)
-    _mark(order, "mo/d1.png", "edge", "NEED", picked=single)
+    _mark(order, "mo/d0.png", "assemble", "NEED", picked=me)
+    _mark(order, "mo/d1.png", "assemble", "NEED", picked=single)
 
     def words(user):
         return {c["key"]: {o["part"]: (o["word"], o["tone"]) for o in c["others"]} for c in _today(_board(user))["cards"]}
 
     mine = words(me)
-    assert mine["mo/d0.png"]["edge"] == ("내 작업", "mine") and mine["mo/d1.png"]["edge"] == ("작업 중", "need")
+    assert mine["mo/d0.png"]["assemble"] == ("내 작업", "mine") and mine["mo/d1.png"]["assemble"] == ("작업 중", "need")
+    assert all("edge" not in other for other in mine.values())  # 엣지는 보기만 — 다른 파트 한 줄에 안 낀다(2026-12-10)
     for viewer in (single, admin):  # 대조군: 그 파트가 내 파트가 아니면 지금 낱말(단 하나 파트 계정은 자기가 맡았어도)
         got = words(viewer)
-        assert got["mo/d0.png"]["edge"] == ("작업 중", "need") and got["mo/d1.png"]["edge"] == ("작업 중", "need")
+        assert got["mo/d0.png"]["assemble"] == ("작업 중", "need") and got["mo/d1.png"]["assemble"] == ("작업 중", "need")
 
 
 def test_sync_words_follow_the_viewer_like_the_board(client):
     order = make_order(1)
-    me = _user("김두파", parts=["cut", "edge"])
+    me = _user("김두파", parts=["cut", "assemble"])
     login(client, me)
-    assert mark(client, order, 0, "edge", "take", "none").status_code == 200
+    assert mark(client, order, 0, "assemble", "take", "none").status_code == 200
     since = (now_utc_naive() - datetime.timedelta(days=3)).isoformat()
     url = f"/api/production/part-marks?order_ids={order.id}&since={since}"
-    edge = next(m for m in client.get(url).get_json()["data"]["marks"] if m["part"] == "edge")
-    assert (edge["word"], edge["tone"]) == ("내 작업", "mine")
+    asm = next(m for m in client.get(url).get_json()["data"]["marks"] if m["part"] == "assemble")
+    assert (asm["word"], asm["tone"]) == ("내 작업", "mine")
     login(client, _user("박재단", parts=["cut"]))
-    edge = next(m for m in client.get(url).get_json()["data"]["marks"] if m["part"] == "edge")
-    assert (edge["word"], edge["tone"]) == ("작업 중", "need")
+    asm = next(m for m in client.get(url).get_json()["data"]["marks"] if m["part"] == "assemble")
+    assert (asm["word"], asm["tone"]) == ("작업 중", "need")
 
 
 # --------------------------------------------------------------------------- #
@@ -327,7 +345,7 @@ def test_two_part_account_head_picks_parts_keeps_day_and_titles_both(client, coh
     assert _day_hrefs(html) and all("part=cut" in href for href in _day_hrefs(html))  # 날을 바꿔도 고른 파트
     assert 'data-pp-act="take">재단 시작<' in pane and 'class="pp-parts"' not in pane  # 관리자 네 파트 고르기는 없다
     edge = _pane(_get(client, PARTS + "&part=edge"))
-    assert 'data-pp-pick="edge" aria-current="page">엣지</a>' in edge and 'data-pp-act="take">엣지 시작<' in edge
+    assert 'data-pp-pick="edge" aria-current="page">엣지</a>' in edge and 'data-pp-act="' not in edge  # 엣지 판 = 보기만, 단추 없음(2026-12-10)
     assert "pp-bulk" not in edge and "출고 1건 · 도면 나온 1건" in edge  # 엣지 판 머리 글(날짜 묶음 말 = 출고, 사장님 2026-11-25)
     assert 'data-pp-pick="cut" aria-current="page">' in _pane(_get(client, PARTS + "&part=inspect"))  # 내 파트 밖 → 첫 파트
 
@@ -426,9 +444,9 @@ def test_query_counts_stay_for_two_part_date_tab_and_sub_cards_tab(client, cohor
     assert "data-pp-pick" in html and big == MEASURED["date_part"], big  # 파트 하나인 계정과 같다(11)
     boss = _user("박반장", lead=True)
     _tablet(client, boss)
-    url = HOME + "?tab=parts&part=edge"
+    url = HOME + "?tab=parts&part=cut"  # 엣지는 보기만이라 단추가 없다(2026-12-10) — 재단 판으로 잰다
     _small, sub, html = _measure(client, url, boss, (3200, 3300))
-    assert "data-pp-card " in html and 'data-pp-act="take"' in html
+    assert "data-pp-card " in html and 'data-pp-act="check"' in html  # 남이 맡은 장 대신 완료 단추(시드에 빈 재단 장은 없다)
     # 대조: 같은 사람을 예전 보기 모드(읽기 전용)로 — 대신이 더한 쿼리는 0. 생산팀 사람은 관리자보다 늘 하나 더 읽는다(설정 한 줄 —
     # P2 와 무관, 관리자 '도면 카드' 실측 MEASURED["parts_tab"] = 9 · 생산팀 10)
     monkeypatch.setattr("foms.services.production.part_access.can_write_production", lambda user: False)

@@ -184,7 +184,7 @@ def test_row_values_marks_next_action_stage_progress_and_targets(client, drawer)
     waiting = make_order(2, stage="CONSTRUCTION", cdate=day(10), customer="한여름")
     for name in ("s0", "s1", "s2"):
         put_mark(factory, key(factory, name), "cut", "DONE")
-    put_mark(factory, key(factory, "s0"), "edge", "NEED", name="박엣지")
+    put_mark(factory, key(factory, "s0"), "assemble", "NEED", name="박조립")
     put_mark(sales, key(sales, "s0"), "cut", "DONE")
     login(client, drawer)
     html = _page(client)
@@ -194,7 +194,7 @@ def test_row_values_marks_next_action_stage_progress_and_targets(client, drawer)
     assert "dw-req-row is-factory" in row and '<span class="dw-event-chip is-order-change">수정 요청 · 공장</span>' in row
     assert "공장 수정 요청 · 박반장 · 도면 3" in row and '<span class="dw-fix-target">도면 3</span>' in row
     assert '<span class="dw-stage-word">생산</span>' in row
-    assert "재단 <b>3/3</b> · 엣지 0/3 · 조립 0/3 · 검수 0/3" in row        # 맡음(작업 중)은 완료로 안 셈
+    assert "재단 <b>3/3</b> · 조립 0/3 · 검수 0/3" in row        # 맡음(작업 중)은 완료로 안 셈
 
     row = _row(html, sales)
     assert '<span class="dw-event-chip is-revision">수정 요청 · 영업</span>' in row and "영업 수정 요청 · 이영업" in row
@@ -207,7 +207,7 @@ def test_row_values_marks_next_action_stage_progress_and_targets(client, drawer)
     row = _row(html, plain)
     assert "dw-prod-marks" not in row and "dw-fix-target" not in row
     assert '<td class="small dw-next-action is-assign">도면 담당자 지정 필요</td>' in row      # 표시 없는 줄은 지금 글 그대로
-    assert "재단 0/3 · 엣지 0/3" in row and "dw-req-row" not in row
+    assert "재단 0/3 · 조립 0/3" in row and "dw-req-row" not in row
 
     row = _row(html, waiting)
     assert '<span class="dw-stage-word">시공 대기</span>' in row and "<b>제작 완료</b>" in row
@@ -238,14 +238,14 @@ def test_detail_shows_factory_progress_only_for_production_and_waiting(client, d
         "sheet:s1": {"no": 2, "by_user_id": None, "by_name": "김도면", "at": "2026-11-25T05:10:00Z"}},
         "requests": [factory_request(_ago(2), ["sheet:s0"], [1])]}})
     put_mark(produce, key(produce, "s0"), "cut", "DONE")
-    put_mark(produce, key(produce, "s1"), "edge", "NEED", name="박엣지")
+    put_mark(produce, key(produce, "s1"), "assemble", "NEED", name="박조립")
     put_mark(produce, key(produce, "s2"), "cut", "BASIC")
     waiting = make_order(2, stage="CONSTRUCTION", cdate=day(5))
     drawing = make_order(stage="DRAWING", status="PENDING")
     login(client, drawer)
     html = client.get(f"/erp/drawing-workbench/{produce}").get_data(as_text=True)
     assert "공장 진행" in html and "생산 작업 시트 열기" in html and f'href="/erp/production/sheet/{produce}"' in html
-    assert "재단 완료 · 김재단" in html and "엣지 작업 중 · 박엣지" in html and "재단 기본" in html and "조립 미정" in html
+    assert "재단 완료 · 김재단" in html and "조립 작업 중 · 박조립" in html and "재단 기본" in html and "조립 미정" in html
     assert "도면 고치는 중 · 김도면 · 11/25 14:10" in html and "수정 요청 · 공장" in html
     assert html.count('data-dwp-act="start"') == 2 and html.count('data-dwp-act="stop"') == 1
     assert 'data-confirm="도면 1을 고치는 중으로 표시할까요? 공장에서 도면 1만 작업이 막혀요."' in html
@@ -286,7 +286,7 @@ def test_factory_made_shows_at_row_end_and_counts_as_done(client, drawer):
     assert '<span class="dwp-made"><em class="foms-fac foms-fac--2">2공장</em> 제작 완료</span>' in detail
     assert detail.count("dwp-made") == 1
     row = _row(_page(client), oid)
-    assert ('<em class="foms-fac foms-fac--2">2공장</em>재단 <b>1/1</b> · 엣지 <b>1/1</b> · 조립 <b>1/1</b> · 검수 <b>1/1</b>'
+    assert ('<em class="foms-fac foms-fac--2">2공장</em>재단 <b>1/1</b> · 조립 <b>1/1</b> · 검수 <b>1/1</b>'
             in row)
     assert '<em class="foms-fac foms-fac--1">1공장</em>재단 0/2' in row
 

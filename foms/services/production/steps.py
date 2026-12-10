@@ -28,6 +28,14 @@ PRODUCTION_STEP_DEFS: tuple[tuple[str, str], ...] = (
 )
 PRODUCTION_STEP_KEYS = frozenset(k for k, _ in PRODUCTION_STEP_DEFS)
 PRODUCTION_STEP_LABELS: dict[str, str] = dict(PRODUCTION_STEP_DEFS)
+#: 보기만 하는 공정(사장님 2026-12-10 "엣지 과정은 필요가 없다 — 화면에 보여주기만, 단추 없애고 보기만") — 칸 · 카드 · 색 이름표는
+#: 화면에 남지만 단추가 없고, 검수 앞 조건 · 제작 완료 · 남은 공정 · 늦음 자리 · 공장 완료 어디에서도 세지 않는다.
+#: 저장된 칸 · 표시 줄은 지우지 않는다(옛 기록 그대로, 읽을 때 안 센다).
+VIEW_ONLY_STEP_KEYS: frozenset[str] = frozenset({"edge"})
+#: 일을 막는 공정(정의 순서) — 끝나야 다음으로 가는 공정. 막는 규칙은 모두 이것만 본다.
+PRODUCTION_WORK_STEP_DEFS: tuple[tuple[str, str], ...] = tuple(
+    (k, label) for k, label in PRODUCTION_STEP_DEFS if k not in VIEW_ONLY_STEP_KEYS)
+PRODUCTION_WORK_STEP_KEYS: tuple[str, ...] = tuple(k for k, _ in PRODUCTION_WORK_STEP_DEFS)
 
 
 def _blank_step(key: str) -> dict[str, Any]:
@@ -115,15 +123,15 @@ def production_steps_missing(sd: Any) -> list[dict[str, str]]:
 
     **공정 칸을 하나도 안 켠 주문은 막지 않는다(빈 목록)** — 사용자 결정 2026-11-21 "공정 칸을 쓴 주문만 막기".
     운영 생산팀이 아직 공정 칸을 안 쓴다(11-12 실측: 생산 중 4집 모두 기록 없음). 한 칸이라도 켜면 그 주문은
-    4칸을 다 켜야 완료된다. 칸을 모두 다시 끄면 안 쓴 주문으로 돌아간다.
+    일을 막는 칸(:data:`PRODUCTION_WORK_STEP_DEFS` — 보기만 하는 엣지는 빼고)을 다 켜야 완료된다. 칸을 모두 다시 끄면 안 쓴 주문으로 돌아간다.
 
     다시 할 공정을 골라 수정 제작 중인 주문(:func:`rework_pick` — 사장님 2026-11-28 "다시 할 칸 고르기")은 이 예외를 쓰지 않는다 —
     넷을 다 골라 넷이 다 꺼진 주문도 넷을 다시 완료해야 한다.
     """
     done = step_done_map(sd)
-    if not any(done.values()) and not rework_pick(sd, REWORK_STEPS):
+    if not any(done.get(key) for key in PRODUCTION_WORK_STEP_KEYS) and not rework_pick(sd, REWORK_STEPS):
         return []
-    return [{"key": key, "label": label} for key, label in PRODUCTION_STEP_DEFS if not done.get(key)]
+    return [{"key": key, "label": label} for key, label in PRODUCTION_WORK_STEP_DEFS if not done.get(key)]
 
 
 def production_complete_ready(sd: Any) -> bool:

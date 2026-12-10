@@ -95,7 +95,7 @@ def test_marker_helpers_are_empty_in_korean_and_same_text():
 @pytest.mark.parametrize("word", WORDS)
 def test_name_slots_keep_table_words(word):
     assert tr_text(f"{word} 작업 중", "en") == f"{word} · In progress"
-    assert tr_text(f"담당을 {word}에서 박엣지로 바꿀까요?", "en") == f"Change owner from {word} to 박엣지?"
+    assert tr_text(f"담당을 {word}에서 박조립로 바꿀까요?", "en") == f"Change owner from {word} to 박조립?"
     assert tr_text(f"보류 · {word}", "en") == f"On hold · {word}"  # 보류 사유
     if word != "기본":  # '기본 취소'는 우리 단추 글과 글자까지 같다 — 카드 품목 취소 표가 '기본' 품목일 때만 못 가른다(보고의 '못 단 자리')
         assert tr_text(f"{word} 취소", "en") == f"{word} cancelled"  # 품목 취소 표(품목 이름)
@@ -159,21 +159,21 @@ def _order(name: str, product: str, color: str, manager: str, *, hold: str = "")
 @pytest.fixture
 def human_words(client, cohort):  # noqa: F811
     lead = make_user("박반장", lead=True)
-    edge = make_user("기타", part="edge")  # 직원 이름도 표 낱말
+    asm = make_user("기타", part="assemble")  # 직원 이름도 표 낱말
     plain = _order("취소", "기본", "보류", "완료")
     held = _order("완료", "취소", "기본", "보류", hold="파손")
-    login(client, edge)
-    assert mark(client, plain, 0, "edge", "take", "none").status_code == 200  # '작업 중' 사람 묶음 · '내 공정'에 직원 이름 · 손님 이름
-    return lead, edge, plain, held
+    login(client, asm)
+    assert mark(client, plain, 0, "assemble", "take", "none").status_code == 200  # '작업 중' 사람 묶음 · '내 공정'에 직원 이름 · 손님 이름
+    return lead, asm, plain, held
 
 
 def test_english_pages_keep_human_words_korean(client, human_words, monkeypatch):
     monkeypatch.setenv(lang.SWITCH_ENV, "on")
-    lead, edge, _plain, _held = human_words
+    lead, asm, _plain, _held = human_words
     _set_lang(lead.id, "en")
-    _set_lang(edge.id, "en")
-    pages = {"board": (edge, f"{HOME}?tab=parts&day={_day(1)}"), "mine": (edge, f"{HOME}?tab=mine"),
-             "date": (lead, f"{HOME}?day={_day(1)}"), "crew": (lead, f"{HOME}?tab=crew"), "lead_board": (lead, f"{HOME}?tab=parts&part=edge&day={_day(1)}")}
+    _set_lang(asm.id, "en")
+    pages = {"board": (asm, f"{HOME}?tab=parts&day={_day(1)}"), "mine": (asm, f"{HOME}?tab=mine"),
+             "date": (lead, f"{HOME}?day={_day(1)}"), "crew": (lead, f"{HOME}?tab=crew"), "lead_board": (lead, f"{HOME}?tab=parts&part=assemble&day={_day(1)}")}
     seen = {}
     for key, (who, url) in pages.items():
         html = _get(client, who, url=url)
@@ -197,4 +197,4 @@ def test_english_pages_keep_human_words_korean(client, human_words, monkeypatch)
     assert '<b translate="no">취소</b>' in date and '<span class="fph-dr__pr" translate="no">' in date
     # 대조군: 같은 낱말이 우리 글 자리에서는 영어(탭 · 단계 · 공정 칸)
     assert ">Done <" in board or ">Done<" in board or "Done <small" in board
-    assert "On hold" in date and ">Start Edging<" in board
+    assert "On hold" in date and ">Start Assembly<" in board

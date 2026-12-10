@@ -49,8 +49,9 @@ from tests.support.production_part_claim_seed import (
     step,
 )
 
-PARTS = ("cut", "edge", "assemble", "inspect")
-ALL_LEFT = "미완료가 있어요 — 재단 {n}장 · 엣지 {n}장 · 조립 {n}장 · 검수 {n}장"
+PARTS = ("cut", "edge", "assemble", "inspect")  # 준비물은 옛 엣지 기록까지 네 파트로 심는다(엣지는 판정에 안 든다 — 2026-12-10)
+WORK = ("cut", "assemble", "inspect")  # 다시 만들 때 미정이 되고 완료 판정에 드는 일하는 파트
+ALL_LEFT = "미완료가 있어요 — 재단 {n}장 · 조립 {n}장 · 검수 {n}장"
 
 
 @pytest.fixture
@@ -170,12 +171,13 @@ def test_고른_도면을_다시_끝내면_제작_완료가_되고_수정_제작
     login(client, people["lead"])
     seed = _done_seed(client, 2, people["cut"])
     assert _rework(client, seed.id, keys=[seed.keys[1]]).status_code == 200
-    for part in PARTS[:3]:
+    assert mark(client, seed, 1, "edge", "take", "none").status_code == 403  # 엣지는 보기만 — 눌러서 끝낼 수 없다(2026-12-10)
+    for part in WORK[:2]:  # 재단 · 조립
         assert finish(client, seed, 1, part).status_code == 200
-    assert mark(client, seed, 1, "inspect", "take", "none").status_code == 200
+    assert mark(client, seed, 1, "inspect", "take", "none").status_code == 200  # 엣지를 안 끝내도 검수는 맡는다
     last = mark(client, seed, 1, "inspect", "done", "need")
     assert last.status_code == 200 and last.get_json()["data"]["order_ready"] == {"order_id": seed.id}  # "제작 완료할까요?"
-    assert [step(seed.id, p)["done"] for p in PARTS] == [True] * 4
+    assert [step(seed.id, p)["done"] for p in WORK] == [True] * 3
     assert _complete(client, seed.id).status_code == 200
     rework = _rework_of(seed.id)
     assert rework["active"] is False and rework["completed_at"] and rework["keys"] == [seed.keys[1]]
@@ -311,7 +313,7 @@ def test_한_공장_도면만_고르면_다른_공장_완료는_그대로다(cli
     assert set(sd["production"]["factory_done"]) == {"2"}
     assert factory_done_entry(sd, 2) is not None and factory_done_entry(sd, 1) is None
     assert events(seed.id, "PRODUCTION_REWORK_STARTED")[-1].payload["numbers"] == [2]
-    for part in PARTS:
+    for part in WORK:
         assert finish(client, seed, 1, part).status_code == 200
     final = client.post(f"/api/orders/{seed.id}/production/factory-done", json={"factory": 1, "done": True})
     assert final.status_code == 200 and final.get_json()["data"]["final"] is True  # 2공장은 또 누르지 않는다
@@ -358,30 +360,33 @@ def test_칸을_한_번도_안_쓴_주문은_안_고른_칸을_이름_없이_켠
     seed = _no_drawing_done(client)  # 칸 넷이 모두 꺼진 채 완료
     assert _rework(client, seed.id, steps=["assemble"]).status_code == 200
     cells = {p: step(seed.id, p) for p in PARTS}
-    assert {p: c["done"] for p, c in cells.items()} == {"cut": True, "edge": True, "assemble": False, "inspect": True}
-    for part in ("cut", "edge", "inspect"):  # 사람이 누른 완료와 가린다
+    # 엣지 칸은 보기만 — 안 고른 칸을 채울 때도 건드리지 않는다(2026-12-10)
+    assert {p: c["done"] for p, c in cells.items()} == {"cut": True, "edge": False, "assemble": False, "inspect": True}
+    for part in ("cut", "inspect"):  # 사람이 누른 완료와 가린다
         assert (cells[part]["via"], cells[part]["by_name"]) == ("rework", None) and cells[part]["at"]
     filled = [e.payload for e in events(seed.id, "PRODUCTION_STEP_CHECKED")]
-    assert [(p["key"], p["done"], p["via"]) for p in filled] == [("cut", True, "rework"), ("edge", True, "rework"), ("inspect", True, "rework")]
+    assert [(p["key"], p["done"], p["via"]) for p in filled] == [("cut", True, "rework"), ("inspect", True, "rework")]
     assert all(p["by_unknown"] is True and "by_name" not in p for p in filled)
     assert _complete(client, seed.id).status_code == 409
     assert check_step(client, seed.id, "assemble", True).status_code == 200
     assert _complete(client, seed.id).status_code == 200
 
 
-def test_넷을_다_고르면_넷을_다시_완료해야_한다(client, people) -> None:
-    """넷이 다 꺼진 주문은 "한 칸도 안 켰으면 막지 않는다"에 걸리는데, 수정 제작 중에는 그 예외를 쓰지 않는다. 대조군 = 수정 제작이 아닌 주문."""
+def test_셋을_다_고르면_셋을_다시_완료해야_한다(client, people) -> None:
+    """일하는 칸(재단 · 조립 · 검수)이 다 꺼진 주문은 "한 칸도 안 켰으면 막지 않는다"에 걸리는데, 수정 제작 중에는 그 예외를 쓰지 않는다.
+    엣지는 보기만이라(2026-12-10) 같이 보내도 건드리지 않는다. 대조군 = 수정 제작이 아닌 주문."""
     login(client, people["lead"])
     seed = _no_drawing_done(client, steps_done=PARTS)
     assert _rework(client, seed.id, steps=list(PARTS)).status_code == 200
-    assert [step(seed.id, p)["done"] for p in PARTS] == [False] * 4
+    assert [step(seed.id, p)["done"] for p in WORK] == [False] * 3
+    assert step(seed.id, "edge")["done"] is True  # 옛 엣지 칸은 그대로
     blocked = _complete(client, seed.id)
-    assert blocked.status_code == 409 and blocked.get_json()["message"].endswith("(남은 공정: 재단 · 엣지 · 조립 · 검수)")
-    for part in PARTS:
+    assert blocked.status_code == 409 and blocked.get_json()["message"].endswith("(남은 공정: 재단 · 조립 · 검수)")
+    for part in WORK:
         assert check_step(client, seed.id, part, True).status_code == 200
     assert _complete(client, seed.id).status_code == 200
 
-    control = make_order(0)  # 대조군 — 수정 제작 중이 아니면 넷이 다 꺼져 있어도 지금처럼 완료된다
+    control = make_order(0)  # 대조군 — 수정 제작 중이 아니면 셋이 다 꺼져 있어도 지금처럼 완료된다
     assert _complete(client, control.id).status_code == 200
 
 
@@ -421,10 +426,10 @@ def test_옛_수정_제작_기록은_지금_판정_그대로다() -> None:
     assert rework_pick(sd({"active": True, "keys": ["k1"]}), "steps") == [] and rework_pick(None, "keys") == []
 
     for rework in (None, {"active": True, "count": 2}, {"active": False, "steps": ["cut"]}, {"active": True, "keys": ["k1"]}):
-        assert production_steps_missing(sd(rework)) == [], rework  # 넷이 다 꺼진 옛 주문 = 막지 않는다
+        assert production_steps_missing(sd(rework)) == [], rework  # 칸이 다 꺼진 옛 주문 = 막지 않는다
     strict = production_steps_missing(sd({"active": True, "steps": ["cut"]}))
-    assert [m["key"] for m in strict] == list(PARTS)
-    assert [m["key"] for m in production_steps_missing(sd({"active": True, "steps": ["cut"]}, on=("edge", "assemble", "inspect")))] == ["cut"]
+    assert [m["key"] for m in strict] == list(WORK)  # 엣지는 보기만 — 남은 공정에 안 든다
+    assert [m["key"] for m in production_steps_missing(sd({"active": True, "steps": ["cut"]}, on=("assemble", "inspect")))] == ["cut"]
 
 
 def test_끝난_뒤_알림_글은_낱말_받침에_맞는다() -> None:

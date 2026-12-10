@@ -120,7 +120,7 @@
 .fpc-why b.is-none { color: var(--fpc-danger-ink); }
 
 /* ④ 공정 4칸 — 칸 폭을 4등분(오른쪽 끝에 붙지 않음). 칸 안 '김재단 11/20' 은 아주 넓은 화면에서만 */
-.fpc-steps { min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.fpc-steps { min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .fpc-s { height: 56px; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 4px; border: 2px solid var(--fpc-line2); border-radius: 9px; background: #fff; color: #3b4250; font-size: calc(15px * var(--foms-fs, 1)); font-weight: 800; line-height: 1.15; cursor: default; }
 .fpc-s__lb { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .fpc-s__m { display: none; max-width: 100%; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; opacity: .95; }

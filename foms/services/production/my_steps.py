@@ -28,7 +28,7 @@ from foms.services.production import part_board as pb
 from foms.services.production.order_card import order_entry
 from foms.services.production.part_access import part_account_parts
 from foms.services.production.part_board_ctx import factory_files, for_part
-from foms.services.production.part_constants import MARK_STATE_DONE, PRODUCTION_PART_KEYS, PRODUCTION_PART_LABELS
+from foms.services.production.part_constants import MARK_STATE_DONE, PRODUCTION_PART_LABELS, WORK_PART_KEYS
 from foms.services.production.part_holders import kst_day
 from foms.services.production.restart_card import RESTART_TEXT, old_held, stands
 from foms.services.production.ship_dates import PANE_NONE, PANE_PAST, pane_slots, row_due
@@ -125,7 +125,7 @@ def build_my_steps(user: Any, rows: list[dict[str, Any]], ctx: dict[str, Any], s
         done: [카드], hidden, done_hidden}`` — ``strip[0]`` = ``{key: 'all', label: '전체', sub: '모든 날', count: 전체 장수}``,
         ``done`` = 늦게 끝낸 것부터, ``hidden`` = 캡에 밀린 안 끝낸 장 수, ``done_hidden`` = 캡에 밀린 끝낸 장 수.
     """
-    parts = [p for p in PRODUCTION_PART_KEYS if p in part_account_parts(user)]
+    parts = [p for p in WORK_PART_KEYS if p in part_account_parts(user)]  # 엣지는 보기만 — 내 공정 카드 없음
     if not parts:
         return None
     cap = pb.PART_BOARD_CARD_CAP if cap is None else cap

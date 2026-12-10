@@ -1,6 +1,6 @@
 // 작업 시트 '눌러도 까닭을 알린다'(2026-11-22 터치 점검 P2) — 서버가 그린 진짜 시트(argv[2]) 위에서 Node 로.
 // tests/domains/test_production_sheet_tap_explains.py 가 부른다. 시트 JS + 도메인 시트 JS(제작 완료 POST 길)를 같이 돌린다.
-// mode=complete: 회색 [제작 완료] 누름 = 상태 줄에 남은 공정 · 요청 0 · 확인 창 0 → 칸을 켜 4칸이 되면 파랑 → 누르면 확인 창 + 완료 POST.
+// mode=complete: 회색 [제작 완료] 누름 = 상태 줄에 남은 공정 · 요청 0 · 확인 창 0 → 칸을 켜 3칸(재단 · 조립 · 검수 — 엣지는 보기만이라 칸이 없다, 2026-12-10)이 되면 파랑 → 누르면 확인 창 + 완료 POST.
 // mode=locked: 잠긴 공정 칸(파트 계정) 누름 = 상태 줄에 잠금 글 · 요청 0.
 'use strict';
 const assert = require('assert');
@@ -10,11 +10,12 @@ const vm = require('vm');
 const { fakeDom } = require('./production_fake_dom.js');
 
 const root = path.resolve(__dirname, '..', '..');
-const want = JSON.parse(process.argv[3]); // {mode, order, labels: [4], done: [켜진 칸 열쇠]}
+const want = JSON.parse(process.argv[3]); // {mode, order, labels: [3], done: [켜진 칸 열쇠]}
 const D = fakeDom();
 const body = D.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const calls = { fetch: [], confirm: [], alert: [] };
 const done = new Set(want.done);
+const WORK = ['cut', 'assemble', 'inspect']; // 막는 공정 셋 — 서버 WORK_PART_KEYS 와 같다. 켜진 옛 엣지 칸이 있어도 세지 않는다
 const location = { href: 'http://127.0.0.1/erp/production/sheet/' + want.order, origin: 'http://127.0.0.1', pathname: '/erp/production/sheet/' + want.order,
   search: '', protocol: 'http:', replace() {}, assign() {}, reload() {} };
 const ctx = {
@@ -40,8 +41,9 @@ const ctx = {
     let data = { success: true, data: {} };
     if (/\/production\/steps$/.test(url)) {
       if (b.done) { done.add(b.key); } else { done.delete(b.key); }
-      const steps = ['cut', 'edge', 'assemble', 'inspect'].map((k) => ({ key: k, done: done.has(k), by_name: done.has(k) ? '이철호' : null }));
-      data = { success: true, data: { steps, complete_ready: done.size === 4 || done.size === 0 } };
+      const steps = WORK.map((k) => ({ key: k, done: done.has(k), by_name: done.has(k) ? '이철호' : null }));
+      const n = WORK.filter((k) => done.has(k)).length;
+      data = { success: true, data: { steps, complete_ready: n === 3 || n === 0 } };
     }
     return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(data) });
   },
@@ -78,17 +80,17 @@ const all = (want.labels || []).join(' · ');
   D.dispatch(btn.querySelector('b'), 'click');
   await flush();
   assert.deepStrictEqual([calls.fetch.length, calls.confirm.length], [0, 0], '회색 [제작 완료] = 요청 0');
-  const left = want.labels.filter((l, i) => !want.done.includes(['cut', 'edge', 'assemble', 'inspect'][i])).join(' · ');
-  assert.strictEqual(status().textContent, `공정 4칸(${all})을 모두 끝내야 제작 완료를 누를 수 있어요. 남은 공정: ${left}`);
+  const left = want.labels.filter((l, i) => !want.done.includes(WORK[i])).join(' · ');
+  assert.strictEqual(status().textContent, `공정 3칸(${all})을 모두 끝내야 제작 완료를 누를 수 있어요. 남은 공정: ${left}`);
   assert.ok(status().classList.contains('is-bad'));
-  // 2) 칸을 하나씩 켠다 — 4칸이 되기 전까지는 회색 · 남은 공정이 줄어든다
-  const off = ['cut', 'edge', 'assemble', 'inspect'].filter((k) => !done.has(k));
+  // 2) 칸을 하나씩 켠다 — 3칸이 되기 전까지는 회색 · 남은 공정이 줄어든다
+  const off = WORK.filter((k) => !done.has(k));
   for (const k of off.slice(0, -1)) { D.dispatch(step(k), 'click'); await flush(); }
   assert.strictEqual(btn.getAttribute('aria-disabled'), 'true');
   D.dispatch(btn, 'click');
-  assert.strictEqual(status().textContent, `공정 4칸(${all})을 모두 끝내야 제작 완료를 누를 수 있어요. 남은 공정: ${want.labels[3]}`);
+  assert.strictEqual(status().textContent, `공정 3칸(${all})을 모두 끝내야 제작 완료를 누를 수 있어요. 남은 공정: ${want.labels[2]}`);
   assert.strictEqual(calls.fetch.filter((c) => /complete$/.test(c.url)).length, 0);
-  // 3) 4번째 칸 → 파랑(aria-disabled 없음 · 안내 글 숨김) → 누르면 확인 창 + 완료 POST 한 번
+  // 3) 3번째 칸 → 파랑(aria-disabled 없음 · 안내 글 숨김) → 누르면 확인 창 + 완료 POST 한 번
   D.dispatch(step(off[off.length - 1]), 'click');
   await flush();
   assert.strictEqual(btn.hasAttribute('aria-disabled'), false, '화면 읽기도 켜짐');

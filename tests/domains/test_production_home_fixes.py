@@ -53,9 +53,9 @@ def test_내_공정_탭_숫자는_공정_줄_합과_같다_보류_run_없음_포
 
     steps_html = client.get(HOME + "?tab=steps").get_data(as_text=True)
     lane_counts = [int(n) for n in re.findall(r'data-foms-home-steptab="[a-z]+"[^>]*>[^<]+<small>(\d+)</small>', steps_html)]
-    assert len(lane_counts) == 4 and sum(lane_counts) == 3  # 재단 = 보류런없음·재단차례, 엣지 = 보류런있음
+    assert len(lane_counts) == 3 and sum(lane_counts) == 3  # 재단 = 보류런없음·재단차례, 조립 = 보류런있음(엣지는 보기 전용이라 탭이 없다)
     assert f">남은 공정 <small>{sum(lane_counts)}</small></a>" in steps_html
-    cut_q = steps_html.split('data-foms-home-stepq="cut"')[1].split('data-foms-home-stepq="edge"')[0].split("fph-q__nextlist")[0]
+    cut_q = steps_html.split('data-foms-home-stepq="cut"')[1].split('data-foms-home-stepq="assemble"')[0].split("fph-q__nextlist")[0]
     assert "보류런없음" in cut_q and "재단차례" in cut_q and "도면보류" not in steps_html
     # 날짜 탭: 도면 단계 보류는 큰 줄이 아니라 도면·컨펌 기다림 칸, 큰 줄 클래스 = 제작 대기 w · 만드는 중/보류 p · 검수 끝 f
     date_html = client.get(HOME).get_data(as_text=True)
@@ -143,7 +143,7 @@ def test_제목_줄_탭은_보드_없이_찾기로_끝나고_레일_생산이_�
     nav = nav[: nav.index("</nav>")]
     assert "data-foms-home-board" not in nav and "/erp/production/dashboard" not in nav and "navtab--out" not in nav
     assert nav.rstrip().endswith(">찾기</a>")
-    assert "home.css?v=20261208g" in html
+    assert "home.css?v=20261210ev" in html
     # 제목 줄 오른쪽 묶음: 받음 표시 · 글자 손잡이 · [다시 받기] 가 한 묶음이라 줄이 넘쳐도 같이 내려간다(② 빈 줄 없이)
     tools = html[html.index('class="foms-prod-home__tools"'):]
     tools = tools[: tools.index("</header>")]
@@ -168,7 +168,7 @@ def test_공정_줄과_곧_올_것은_시공일_빠른_순() -> None:
     def _row(rid: int, date: str | None, stage: str, *, hold: bool = False) -> dict:
         now = stage == "재단 중"
         return {"id": rid, "construction_date": date, "home_view": "prod", "home_stage": stage, "hold_active": hold,
-                "home_steps": [{"key": "cut", "done": False, "now": now}, {"key": "edge", "done": False, "now": False}]}
+                "home_steps": [{"key": "cut", "done": False, "now": now}, {"key": "assemble", "done": False, "now": False}]}
 
     rows = [_row(5, "2026-11-05", "재단 중"), _row(1, "2026-11-17", "재단 중"), _row(9, None, "보류", hold=True),
             _row(4, "2026-10-31", "보류", hold=True), _row(2, "2026-11-05", "재단 중"), _row(3, "2026-10-27", "재단 중"),
@@ -176,8 +176,8 @@ def test_공정_줄과_곧_올_것은_시공일_빠른_순() -> None:
     cut = production_home_step_queues(rows)["queues"][0]
     assert [r["id"] for r in cut["rows"]] == [3, 4, 2, 5, 1, 9]
     assert [r["id"] for r in cut["incoming"]] == [6, 7, 8]
-    edge = production_home_step_queues(rows)["queues"][1]
-    assert [r["id"] for r in edge["incoming"]] == [3, 2, 5, 1]  # 재단 줄에서 보류만 뺀 같은 순서
+    assemble = production_home_step_queues(rows)["queues"][1]
+    assert [r["id"] for r in assemble["incoming"]] == [3, 2, 5, 1]  # 재단 줄에서 보류만 뺀 같은 순서
 
 
 def test_날짜_장은_그날_주문만_미리_보기와_밀린_것이_없다(client) -> None:
@@ -241,7 +241,7 @@ def test_만들_것_줄에_발주사와_영업_담당을_이름_줄_오른쪽에
     date = client.get(HOME).get_data(as_text=True)
     pane = _pane(date, _first_key())
     steps = client.get(HOME + "?tab=steps").get_data(as_text=True)
-    cut = steps.split('data-foms-home-stepq="cut"')[1].split('data-foms-home-stepq="edge"')[0].split("fph-q__nextlist")[0]
+    cut = steps.split('data-foms-home-stepq="cut"')[1].split('data-foms-home-stepq="assemble"')[0].split("fph-q__nextlist")[0]
     for oid, text in want.items():
         assert re.search(rf'<small>#{oid}</small><span class="fph-due[^"]*" data-foms-home-due>.*?</span></span>'
                          rf'<span class="fph-dr__by">{re.escape(text)}</span></span>', pane)
@@ -294,7 +294,7 @@ def test_곧_올_것_긴_이름은_이름만_줄고_번호는_늘_보인다(clie
     assert ".fph-nx b small { flex-shrink: 0;" in css
     nx_b = css.split(".fph-nx b {")[1].split("}")[0]
     assert "text-overflow" not in nx_b  # 번호까지 같이 잘리던 칸 전체 말줄임(옛 규칙)이 돌아오면 실패
-    assert "home.css') }}?v=20261208g" in (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
+    assert "home.css') }}?v=20261210ev" in (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
 
 
 def test_전체_화면_시트_가로_태블릿은_머리_줄_한_줄이고_몸통이_남은_높이를_채운다() -> None:
@@ -358,7 +358,7 @@ def test_가로_터치_화면_시공일_띠는_늘_한_줄씩이고_칸을_채�
     assert _pane(626, 1) < _pane(626, 0.9) < _px(1)  # 100% · 90%: 줄 48 그대로 띠 안에서 굴린다
     assert _pane(626, 0.9) < 40 + rows * 48 + 49
     assert _pane(800, 1) >= _px(1)  # 1280×800: 칸을 채운다(줄 49.1px)
-    assert "home.css') }}?v=20261208g" in (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
+    assert "home.css') }}?v=20261210ev" in (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
 
 
 def test_화면_크기와_글자를_키워_이름_칸이_좁아지면_카드를_두_줄로_100퍼센트는_그대로() -> None:

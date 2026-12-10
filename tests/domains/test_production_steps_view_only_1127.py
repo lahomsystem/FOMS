@@ -36,7 +36,7 @@ from tests.support.node_pure_call import node_html_check
 ROOT = Path(__file__).resolve().parents[2]
 NODE_CHECK = ROOT / "tests/support/production_per_sheet_only_node_checks.js"
 MSG = "도면이 있는 주문은 [도면으로 보기]에서 완료해 주세요."
-PARTS = ("cut", "edge", "assemble", "inspect")
+PARTS = ("cut", "assemble", "inspect")  # 엣지는 보기만(2026-12-10) — 공정 줄 · 칸이 없다
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "844"}
 SHEET = "/erp/production/sheet/{}"
@@ -112,6 +112,10 @@ def test_one_sheet_turn_on_is_refused_without_any_write(client, who):
         assert res.status_code == 409
         assert res.get_json() == {"success": False, "data": {"code": STEP_PER_SHEET, "part": part, "left": 1, "total": 1}, "error": MSG}
         assert _snapshot(seed.id) == before
+    before = _snapshot(seed.id)  # 엣지는 보기만 — 도면 여부와 상관없이 403 · 쓰기 0
+    res = check_step(client, seed.id, "edge", True)
+    assert res.status_code == 403 and code(res) == "STEP_VIEW_ONLY"
+    assert _snapshot(seed.id) == before
 
 
 def test_one_sheet_hand_cell_turns_off_and_zero_sheet_control_turns_on_and_off(client):
@@ -135,28 +139,28 @@ def test_line_words_for_every_state():
     _put(seed, 0, "cut", "DONE", "김재단")
     _put(seed, 1, "cut", "DONE", "김재단")
     _put(seed, 2, "cut", "NEED", "오재단")
-    _put(seed, 0, "edge", "NEED", "박엣지")
+    _put(seed, 0, "edge", "NEED", "박엣지")  # 옛 엣지 기록이 있어도 줄은 없다
     _put(seed, 0, "assemble", "DONE", "이조립")
     today = datetime.date(2026, 11, 27)
     lines = sheet_step_lines(fresh(seed.id).structured_data, _marks(seed.id), today)
     assert {k: (v["text"], v["tone"]) for k, v in lines.items()} == {
         "cut": ("재단 2/3 완료 · 오재단 11/27 09:30부터 작업 중", "run"),
-        "edge": ("엣지 박엣지 11/27 09:30부터 작업 중", "run"),
         "assemble": ("조립 1/3 완료 · 미정", "miss"),
         "inspect": ("검수 미정", "miss"),
     }
+    assert "edge" not in lines  # 엣지는 보기만 — 공정 줄 없음
     assert lines["cut"]["label"] == "재단" and lines["cut"]["rest"] == "2/3 완료 · 오재단 11/27 09:30부터 작업 중"
     one = make_order(1)
     _put(one, 0, "cut", "DONE", "김재단")
     got = sheet_step_lines(fresh(one.id).structured_data, _marks(one.id), today)
     assert got["cut"]["text"] == "재단 완료 · 김재단 11/27 09:30" and got["cut"]["tone"] == "ok" and got["cut"]["done"] is True
-    hand = make_order(1, steps_done=("edge",))
+    hand = make_order(1, steps_done=("assemble",))
     got = sheet_step_lines(fresh(hand.id).structured_data, [], today)
-    assert (got["edge"]["text"], got["edge"]["hand"], got["edge"]["off"]["text"]) == ("엣지 완료 · 박반장 · 작업 시트에서 완료", True, "엣지 미정")
-    patch_sd(hand.id, steps=[{**s, "at": "2026-11-27T01:20:00+00:00"} if s["key"] == "edge" else s
+    assert (got["assemble"]["text"], got["assemble"]["hand"], got["assemble"]["off"]["text"]) == ("조립 완료 · 박반장 · 작업 시트에서 완료", True, "조립 미정")
+    patch_sd(hand.id, steps=[{**s, "at": "2026-11-27T01:20:00+00:00"} if s["key"] == "assemble" else s
                              for s in fresh(hand.id).structured_data["production"]["steps"]])
     got = sheet_step_lines(fresh(hand.id).structured_data, [], today)
-    assert got["edge"]["text"] == "엣지 완료 · 박반장 11/27 10:20 · 작업 시트에서 완료"  # 손 체크 칸 때(칸에 적힌 때)
+    assert got["assemble"]["text"] == "조립 완료 · 박반장 11/27 10:20 · 작업 시트에서 완료"  # 손 체크 칸 때(칸에 적힌 때)
     assert sheet_step_lines(fresh(make_order(0).id).structured_data, [], today) is None  # 도면 0장 = 체크 칸 그대로
 
 
@@ -166,12 +170,12 @@ def test_basic_cut_sheets_keep_the_card_word_and_late_ones_are_counted():
     _put(seed, 0, "cut", "BASIC", "김재단")
     _put(seed, 1, "cut", "DONE", "오재단", at=BASE + datetime.timedelta(hours=1))
     _put(seed, 2, "cut", "DONE", "김재단", at=BASE + datetime.timedelta(minutes=10))
-    _put(seed, 0, "edge", "NEED", "박엣지", at=BASE + datetime.timedelta(minutes=5))
-    _put(seed, 1, "edge", "NEED", "한엣지")
-    _put(seed, 2, "edge", "NEED", "서엣지", at=BASE + datetime.timedelta(minutes=9))
+    _put(seed, 0, "assemble", "NEED", "박조립", at=BASE + datetime.timedelta(minutes=5))
+    _put(seed, 1, "assemble", "NEED", "한조립")
+    _put(seed, 2, "assemble", "NEED", "서조립", at=BASE + datetime.timedelta(minutes=9))
     lines = sheet_step_lines(fresh(seed.id).structured_data, _marks(seed.id), datetime.date(2026, 11, 27))
     assert lines["cut"]["text"] == "재단 완료 · 기본 1장 · 오재단 · 김재단 11/27 10:30"
-    assert lines["edge"]["text"] == "엣지 한엣지 · 박엣지 외 1 11/27 09:30부터 작업 중"
+    assert lines["assemble"]["text"] == "조립 한조립 · 박조립 외 1 11/27 09:30부터 작업 중"
     partial = make_order(3)
     _put(partial, 0, "cut", "BASIC", "김재단")
     lines = sheet_step_lines(fresh(partial.id).structured_data, _marks(partial.id), datetime.date(2026, 11, 27))
@@ -189,7 +193,7 @@ def test_three_people_line_uses_the_card_name_line():
 # --------------------------------------------------------------------------- #
 # 작업 시트 — 태블릿 반장 · 파트 계정 · 보기만 · PC · 폰
 # --------------------------------------------------------------------------- #
-def test_tablet_lead_sheet_has_four_lines_no_checkbox_and_links_to_the_drawing_screen(client, cohort, tmp_path):
+def test_tablet_lead_sheet_has_three_lines_no_checkbox_and_links_to_the_drawing_screen(client, cohort, tmp_path):
     seed = make_order(2)
     _put(seed, 0, "cut", "NEED", "김재단")
     login(client, make_user("가짜반장", lead=True))
@@ -199,7 +203,7 @@ def test_tablet_lead_sheet_has_four_lines_no_checkbox_and_links_to_the_drawing_s
     assert "data-foms-sheet-step=" not in box and "<i><svg" not in box  # 체크 칸 · 체크 네모 0
     lines = _lines(page)
     assert list(lines) == list(PARTS)
-    assert [v["text"] for v in lines.values()] == ["재단 김재단 11/27 09:30부터 작업 중", "엣지 미정", "조립 미정", "검수 미정"]
+    assert [v["text"] for v in lines.values()] == ["재단 김재단 11/27 09:30부터 작업 중", "조립 미정", "검수 미정"]
     assert {k: v["href"] for k, v in lines.items()} == {k: f"/erp/production/home?tab=parts&part={k}&order={seed.id}" for k in PARTS}
     assert lines["cut"]["tag"] == "a" and "is-now" in lines["cut"]["cls"]  # 지금 공정 표시는 그대로
     # 공정 칸은 오른쪽 맨 위(11-21 결정) — 보류 사유 · 공정 다음이 바뀐 것 · 만들 것
@@ -208,7 +212,7 @@ def test_tablet_lead_sheet_has_four_lines_no_checkbox_and_links_to_the_drawing_s
     # [제작 시작] · [제작 완료] · [보류] · [불량 알리기]는 그대로
     assert 'data-tablet-sheet-action="production-hold"' in page and "data-foms-sheet-defect-toggle" in page
     assert "data-foms-sheet-complete" in page
-    _node(tmp_path, page, {"key": "edge", "mode": "view"})
+    _node(tmp_path, page, {"key": "assemble", "mode": "view"})
 
 
 def test_hand_cell_keeps_the_turn_off_way_for_writers_and_swaps_to_the_line(client, cohort, tmp_path):
@@ -226,23 +230,23 @@ def test_hand_cell_keeps_the_turn_off_way_for_writers_and_swaps_to_the_line(clie
              "parts": {k: {"uses_cards": False, "done": False, "done_n": 0, "total_n": 1, "left_n": 1, "via": None} for k in PARTS}}
     _node(tmp_path, page, {"key": "cut", "mode": "off", "reply": reply, "text": "재단 미정"})
     # 회색 [제작 완료] = 칸 이름 대신 서버 자료로 남은 공정(옛 글 "공정 0칸()" 이 나오면 실패)
-    _node(tmp_path, page, {"mode": "why", "text": "검수까지 끝나야 제작 완료할 수 있어요. (남은 공정: 엣지 · 조립 · 검수)"})
+    _node(tmp_path, page, {"mode": "why", "text": "검수까지 끝나야 제작 완료할 수 있어요. (남은 공정: 조립 · 검수)"})
 
 
 def test_part_account_and_readonly_get_the_same_lines_with_their_own_links(client, cohort):
     seed = make_order(1, steps_done=("cut",))
     set_cookies(client, TABLET)
-    login(client, make_user("가짜엣지", part="edge"))
+    login(client, make_user("가짜조립", part="assemble"))
     page = get_html(client, SHEET.format(seed.id))
     lines = _lines(page)
     assert "data-foms-sheet-step=" not in _box(page)  # 파트 계정 = 손 체크 칸도 보기 줄(끄기 길 없음)
     assert lines["cut"]["text"] == "재단 완료 · 박반장 · 작업 시트에서 완료" and lines["cut"]["tag"] == "div"
-    assert lines["edge"]["href"] == f"/erp/production/home?tab=parts&part=edge&order={seed.id}"  # 내 파트 = 도면 카드 화면(2026-11-29 — 옛 날짜 탭 판 자리)
-    assert {k: lines[k]["href"] for k in ("cut", "assemble", "inspect")} == {"cut": None, "assemble": None, "inspect": None}
+    assert lines["assemble"]["href"] == f"/erp/production/home?tab=parts&part=assemble&order={seed.id}"  # 내 파트 = 도면 카드 화면(2026-11-29 — 옛 날짜 탭 판 자리)
+    assert {k: lines[k]["href"] for k in ("cut", "inspect")} == {"cut": None, "inspect": None} and "edge" not in lines
     login(client, make_user("가짜상담", team="CS"))
     page = get_html(client, SHEET.format(seed.id))
     lines = _lines(page)
-    assert lines["edge"]["href"] == f"/erp/production/home?tab=parts&part=edge&order={seed.id}"  # 보기만 = 도면 카드 화면
+    assert lines["assemble"]["href"] == f"/erp/production/home?tab=parts&part=assemble&order={seed.id}"  # 보기만 = 도면 카드 화면
     assert lines["cut"]["text"] == "재단 완료 · 박반장 · 작업 시트에서 완료" and "data-foms-sheet-step=" not in _box(page)
 
 
@@ -251,7 +255,7 @@ def test_part_account_lock_note_stays_on_the_lines(client):
     seed = make_order(1, steps_done=("cut",))
     login(client, make_user("가짜재단", part="cut"))
     page = get_html(client, SHEET.format(seed.id))
-    assert "data-foms-sheet-step=" not in _box(page) and len(_lines(page)) == 4
+    assert "data-foms-sheet-step=" not in _box(page) and len(_lines(page)) == 3
     assert "data-foms-sheet-steps-locked>공정은 도면에서 작업해요</p>" in page
 
 
@@ -261,12 +265,12 @@ def test_pc_lines_open_the_drawing_list_window_and_phone_lines_are_text_only(cli
     set_cookies(client, PC)
     page = get_html(client, SHEET.format(seed.id))
     box = _box(page)
-    assert "data-foms-sheet-step=" not in box and box.count('role="button" aria-haspopup="dialog" data-foms-pc-sheet=') == 4
+    assert "data-foms-sheet-step=" not in box and box.count('role="button" aria-haspopup="dialog" data-foms-pc-sheet=') == 3
     assert all(v["tag"] == "div" and v["href"] is None for v in _lines(page).values())
     set_cookies(client, PHONE)
     page = get_html(client, SHEET.format(seed.id))
     lines = _lines(page)
-    assert [v["text"] for v in lines.values()] == ["재단 미정", "엣지 미정", "조립 미정", "검수 미정"]
+    assert [v["text"] for v in lines.values()] == ["재단 미정", "조립 미정", "검수 미정"]
     assert all(v["tag"] == "div" and v["href"] is None for v in lines.values()) and "data-foms-pc-sheet=" not in _box(page)
     assert "data-foms-sheet-step=" not in _box(page)  # 폰 = 완료 길 없음
 
@@ -277,9 +281,9 @@ def test_zero_sheet_sheet_keeps_today_checkboxes(client, cohort, tmp_path):
     set_cookies(client, TABLET)
     page = get_html(client, SHEET.format(zero.id))
     box = _box(page)
-    assert box.count("data-foms-sheet-step=") == 4 and "data-foms-sheet-line" not in box and box.count("<i><svg") == 4
+    assert box.count("data-foms-sheet-step=") == 3 and "data-foms-sheet-line" not in box and box.count("<i><svg") == 3
     _node(tmp_path, page, {"key": "cut", "mode": "zero"})
-    _node(tmp_path, page, {"key": "edge", "mode": "stale", "msg": MSG})  # 낡은 화면(그사이 도면이 옴) = 칸 아래 서버 글 · 요청 0
+    _node(tmp_path, page, {"key": "assemble", "mode": "stale", "msg": MSG})  # 낡은 화면(그사이 도면이 옴) = 칸 아래 서버 글 · 요청 0
 
 
 # --------------------------------------------------------------------------- #
@@ -313,8 +317,10 @@ def test_pc_window_never_offers_check_all_for_drawn_orders(client):
     assert hand["hand_off"] is True  # 손 체크 칸 [모두 완료 취소](끄기)는 그대로
     one = make_order(1)
     login(client, make_user("가짜관리", role="ADMIN", team="CS"))
-    got = client.get(f"/api/production/part-sheet?order_id={one.id}&part=edge").get_json()["data"]
+    got = client.get(f"/api/production/part-sheet?order_id={one.id}&part=cut").get_json()["data"]
     assert got["all"] is False and [r["act"] for r in got["rows"]] == ["check"] and got["can_write"] is True
+    got = client.get(f"/api/production/part-sheet?order_id={one.id}&part=edge").get_json()["data"]  # 엣지 = 보기만 — 단추 없음
+    assert got["all"] is False and got["hand_off"] is False and [r["act"] for r in got["rows"]] == [None]
 
 
 # --------------------------------------------------------------------------- #
@@ -326,7 +332,7 @@ def test_files_contract():
     assert "function ask(" not in parts and "이 주문의 도면 '" not in parts  # 탈 길이 없는 옛 확인 창 글은 뺐다
     for rel, n in (("templates/production/sheet.html", 1),  # 칸반 본문(옆 시트)은 2026-11-27 옛 보드와 함께 지움
                    ("templates/production/partials/home_scripts.html", 2)):
-        assert (ROOT / rel).read_text(encoding="utf-8").count("foms-production-sheet-parts.js') }}?v=20261209b") == n, rel  # 12-02 w: 번호 자료 목록 칸 · 12-02 t: 바뀐 기록 머리 '취소된 도면' · 11-28 d: 바뀐 기록 머리 '도면 없음'
+        assert (ROOT / rel).read_text(encoding="utf-8").count("foms-production-sheet-parts.js') }}?v=20261210ev") == n, rel  # 12-02 w: 번호 자료 목록 칸 · 12-02 t: 바뀐 기록 머리 '취소된 도면' · 11-28 d: 바뀐 기록 머리 '도면 없음'
     for rel in ("templates/production/sheet.html",):
         assert "css/contexts/production/sheet.css') }}?v=20261207asb" in (ROOT / rel).read_text(encoding="utf-8"), rel
     css = (ROOT / "static/css/contexts/production/sheet.css").read_text(encoding="utf-8")

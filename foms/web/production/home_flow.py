@@ -189,8 +189,8 @@ def flow_tab(db: Any, user: Any, tab: str, rows: list[dict[str, Any]], marks: Op
     lang = bound_production_lang()  # 영어면 손님 · 직원 이름에 표지(글 조각 바꾸기가 건너뛴다 — 틀은 그대로 {{ o.name }} · {{ g.name }})
     if tab == FLOW_MINE:
         strip = production_home_days(rows, today)['strip']
-        mine = build_my_steps(user, cards, ctx, strip, today=today, finished=finished)
-        for o in (o for d in mine.get('days') or [] for o in d.get('orders') or []):
+        mine = build_my_steps(user, cards, ctx, strip, today=today, finished=finished)  # 엣지만 맡은 계정 = None(엣지는 보기만 — 빈 화면, 2026-12-10)
+        for o in (o for d in (mine or {}).get('days') or [] for o in d.get('orders') or []):
             o['name'] = raw_text(o['name'], lang)
         return head, {'my_steps': mine, 'crew': None}
 

@@ -63,7 +63,7 @@ def seeded(cohort):  # noqa: F811
     ids = {
         "hold": _order("가람", hold=True),  # 보류 — 늦음 줄 '… on hold at Cutting'
         "ready": _order("구름", run=False),  # 제작 대기 — '… not started yet'
-        "edge": _order("솔바람", done=("cut",)),  # 엣지 차례(담당 없음 → 'Edging · To do')
+        "asm": _order("솔바람", done=("cut",)),  # 조립 차례(엣지는 보기만 — 담당 없음 → 'Assembly · To do')
         "wait": _order("노을", stage="DRAWING", run=False),  # 도면 기다림 칸
         "done": _order("하늘", stage="CONSTRUCTION"),  # 제작 완료 칸
         "later": _order("새벽", off=4),  # D-4 날
@@ -148,7 +148,7 @@ def test_english_account_sees_english_date_tab(client, seeded, monkeypatch):
     for text in ("Ship dates · 2 weeks", "To make / All", "Past 7 days", f"{wd} · Tomorrow", f"Tomorrow {tomorrow.month}/{tomorrow.day} ({wd})",
                  "Steps left", "Changes", "Search", "Updated", "Refresh", ">Text<", "View drawings", ">Dates</a>",
                  "To make", "Waiting for drawing or confirm", "Complete", "Waiting for install", "Lead", "Steps",
-                 "On hold", "Not started", "Edging · To do", "3 drawings",  # 단계 칸 끝 낱말은 안 꺾이게(stage_words) "Late — install tomorrow, on hold at Cutting",
+                 "On hold", "Not started", "Assembly · To do", "3 drawings",  # 단계 칸 끝 낱말은 안 꺾이게(stage_words) "Late — install tomorrow, on hold at Cutting",
                  "Late — install tomorrow, not started yet", "aria-pressed=\"true\">EN</button>"):
         assert text in html, text
     assert _visible_hangul(html) == set()

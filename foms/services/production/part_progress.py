@@ -41,12 +41,11 @@ from foms.services.production.part_constants import (
     ORDER_CARD_KEY,
     PART_ASSEMBLE,
     PART_CUT,
-    PART_EDGE,
     PRODUCTION_PART_KEYS,
     PRODUCTION_PART_LABELS,
 )
 from foms.services.production.steps import (
-    PRODUCTION_STEP_DEFS,
+    PRODUCTION_WORK_STEP_DEFS,
     REWORK_KEYS,
     STEPS_INCOMPLETE_CODE,
     production_complete_block_body,
@@ -55,8 +54,8 @@ from foms.services.production.steps import (
     step_done_map,
 )
 
-#: 검수 앞 파트(§4-7 — 그 장의 이 셋이 완료돼야 검수를 맡는다).
-INSPECT_PREREQ_PARTS: tuple[str, ...] = (PART_CUT, PART_EDGE, PART_ASSEMBLE)
+#: 검수 앞 파트(§4-7 — 그 장의 이 둘이 완료돼야 검수를 맡는다). 엣지는 보기만 하는 파트라 빠졌다(사장님 2026-12-10).
+INSPECT_PREREQ_PARTS: tuple[str, ...] = (PART_CUT, PART_ASSEMBLE)
 #: 카드를 쓴 주문의 막힘 글 머리(새 글, §4-3) — 뒤에 "재단 1장 · 검수 3장".
 CARDS_LEFT_MESSAGE = "미완료가 있어요"
 #: 카드를 쓴 주문인데 지금 확정 도면이 0장(새 글, §4-3 끝) — 칸이 기준이다. 0장 주문은 옛 판 줄을 세지 않으므로(:func:`parts_in_use`)
@@ -255,7 +254,7 @@ def complete_state(sd: Any, marks: Iterable[Any], *, factory: Optional[int] = No
         return {"ready": not missing, "left": {m["key"]: sheets for m in missing}, "missing_steps": missing,
                 "uses_cards": False, "sheets": sheets}
     missing, left = [], {}
-    for part, label in PRODUCTION_STEP_DEFS:
+    for part, label in PRODUCTION_WORK_STEP_DEFS:
         progress = part_progress(sd, marks, part, factory=factory)
         if not progress["done"]:
             missing.append({"key": part, "label": label})
@@ -320,7 +319,7 @@ def inspect_left(sd: Any, marks: Iterable[Any], key: str) -> list[dict[str, Any]
 
 
 def inspect_ready(sd: Any, marks: Iterable[Any], key: str) -> bool:
-    """장 ``key`` 를 검수할 수 있는지 — 재단 · 엣지 · 조립이 그 장에서 모두 완료(§4-7)."""
+    """장 ``key`` 를 검수할 수 있는지 — 재단 · 조립이 그 장에서 모두 완료(§4-7, 엣지는 보기만)."""
     return not inspect_left(sd, marks, key)
 
 

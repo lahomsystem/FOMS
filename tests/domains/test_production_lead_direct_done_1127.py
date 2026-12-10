@@ -1,7 +1,7 @@
 """반장 · 관리자가 '미정' 도면을 한 장씩 바로 완료(사장님 2026-11-27 "두 번으로 줄이기 (Recommended)" · "각 도면을 체크하면서 완료하는 게 맞다").
 
 2026-11-28 흐름(설계서 production-my-steps-flow §3-3 · §3-7, 사장님 답 1 · 8 · 14)부터 반장(자기 공장) · 관리자 화면의 미정 · 안 본 도면
-칸은 시작만 — 재단 [기본][재단 시작] 한 줄 · 엣지 [엣지 시작] 하나(파트 계정과 같은 꼴). 바로 완료(``check`` — 남이 시작한 도면의 대신 완료 ·
+칸은 시작만 — 재단 [기본][재단 시작] 한 줄 · 조립 [조립 없음][조립 시작] 한 줄(파트 계정과 같은 꼴 · 엣지 판은 보기만이라 단추 없음). 바로 완료(``check`` — 남이 시작한 도면의 대신 완료 ·
 PC [완료 처리]와 같은 요청)는 [<파트> 시작] 확인 창 안 실행 단추 아래 작은 글 "이미 끝난 작업이면 바로 완료" — 누르면 check 한 번 · 창 닫힘
 (두 번째 창 없음) → 그 도면 그 파트 완료, 기록은 누른 반장 이름("재단 완료 · 박반장"). 여러 장 한 번에 완료하는 새 단추는 없다(한 장씩만).
 
@@ -44,11 +44,12 @@ from tests.support.order_seed_helpers import patch_structured_data as _set_sd
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production"
-EDGE_ADMIN = HOME_NONE + "&tab=parts&part=edge"
+ASM_ADMIN = HOME_NONE + "&tab=parts&part=assemble"
 INSPECT_ADMIN = HOME_NONE + "&tab=parts&part=inspect"
 CUT_LEAD_NONE = ('<div class="pp-two"><button type="button" class="foms-prod-home__btn pp-pick-basic" data-pp-act="basic">기본</button>'
                  '<button type="button" class="foms-prod-home__btn" data-pp-act="take">재단 시작</button></div>')  # 11-28 흐름: 시작만(한 줄)
-EDGE_LEAD_NONE = '<button type="button" class="foms-prod-home__btn pp-act" data-pp-act="take">엣지 시작</button>'
+ASM_LEAD_NONE = ('<div class="pp-two"><button type="button" class="foms-prod-home__btn pp-pick-basic" data-pp-act="basic">조립 없음</button>'
+                 '<button type="button" class="foms-prod-home__btn" data-pp-act="take">조립 시작</button></div>')  # 조립 = [조립 없음][조립 시작] 한 줄
 DIRECT = "이미 끝난 작업이면 바로 완료"
 CUT_PART_NONE = ('<div class="pp-two"><button type="button" class="foms-prod-home__btn pp-pick-basic" data-pp-act="basic">기본</button>'
                  '<button type="button" class="foms-prod-home__btn foms-prod-home__btn--pri" data-pp-act="take">재단 시작</button></div>')
@@ -100,14 +101,14 @@ def test_lead_finishes_unseen_cut_drawing_in_one_press_recorded_as_lead(client):
     assert again.status_code == 200 and again.get_json()["data"]["changed"] is False
 
 
-def test_admin_finishes_unseen_edge_drawing_and_one_drawing_turns_the_step_on(client):
+def test_admin_finishes_unseen_assemble_drawing_and_one_drawing_turns_the_step_on(client):
     order = make_order(1)
     login(client, _admin())
-    data = _check(client, order, 0, "edge").get_json()["data"]
-    assert data["mark"]["state"] == "done" and _names(order.id, order.keys[0], "edge") == [("관리", True)]
+    data = _check(client, order, 0, "assemble").get_json()["data"]
+    assert data["mark"]["state"] == "done" and _names(order.id, order.keys[0], "assemble") == [("관리", True)]
     audit = _audits(order.id)[-1]
-    assert "엣지 안 고름 → 엣지 완료" in audit and "덮어쓰기" not in audit
-    assert data["order_step"]["done"] is True and step(order.id, "edge")["by_name"] == "관리"  # 도면 한 장 = 공정 칸도 켜짐(지금 규칙)
+    assert "조립 안 고름 → 조립 완료" in audit and "덮어쓰기" not in audit
+    assert data["order_step"]["done"] is True and step(order.id, "assemble")["by_name"] == "관리"  # 도면 한 장 = 공정 칸도 켜짐(지금 규칙)
 
 
 def test_part_account_and_view_only_staff_are_refused_as_today(client):
@@ -142,8 +143,8 @@ def test_same_gates_as_proxy_finish(client):
     res = _check(client, revising, 0)
     assert (res.status_code, code(res)) == (409, "DRAWING_REVISING")
     assert res.get_json()["error"] == "도면 수정 중이라 지금은 못 눌러요. 새 도면이 오면 다시 돼요."
-    hand = make_order(1, steps_done=("edge",))
-    assert (lambda r: (r.status_code, code(r)))(_check(client, hand, 0, "edge")) == (409, "STEP_SET_BY_HAND")
+    hand = make_order(1, steps_done=("assemble",))
+    assert (lambda r: (r.status_code, code(r)))(_check(client, hand, 0, "assemble")) == (409, "STEP_SET_BY_HAND")
     gone = make_order(1)
     _set_sd(gone.id, workflow={"stage": "CONSTRUCTION"})
     db_session.query(Order).filter_by(id=gone.id).update({"erp_stage_code": "CONSTRUCTION"})
@@ -152,14 +153,14 @@ def test_same_gates_as_proxy_finish(client):
     early = make_order(1)
     res = _check(client, early, 0, "inspect")
     assert (res.status_code, code(res)) == (409, "INSPECT_NOT_READY")
-    for o, part in ((far, "cut"), (held, "cut"), (revising, "cut"), (hand, "edge"), (gone, "cut"), (early, "inspect")):
+    for o, part in ((far, "cut"), (held, "cut"), (revising, "cut"), (hand, "assemble"), (gone, "cut"), (early, "inspect")):
         assert row(o.id, o.keys[0], part) is None, (o.id, part)  # 막히면 아무것도 안 씀
 
 
 def test_last_inspect_drawing_finished_directly_asks_to_complete(client):
     order = make_order(1)
     login(client, _admin())
-    for part in ("cut", "edge", "assemble"):
+    for part in ("cut", "assemble"):  # 엣지는 보기만 — 재단 · 조립만 끝나면 검수가 열린다
         finish(client, order, 0, part)
     login(client, _lead())
     data = _check(client, order, 0, "inspect").get_json()["data"]
@@ -193,13 +194,13 @@ def test_undo_of_direct_done_goes_back_to_unseen_in_one_press(client):
 def test_started_meanwhile_becomes_proxy_finish_not_join(client):
     """미정으로 보고 눌렀는데 그사이 파트 계정이 시작 = 지금 판결 2 그대로 대신 완료(반장은 목록에 안 들어감)."""
     order = make_order(1)
-    login(client, make_user("박엣지", part="edge"))
-    assert mark(client, order, 0, "edge", "take", "none").status_code == 200
+    login(client, make_user("박조립", part="assemble"))
+    assert mark(client, order, 0, "assemble", "take", "none").status_code == 200
     login(client, _lead())
-    data = _check(client, order, 0, "edge").get_json()["data"]
+    data = _check(client, order, 0, "assemble").get_json()["data"]
     assert (data["proxied"], data["mark"]["state"]) == (True, "done")
-    assert _names(order.id, order.keys[0], "edge") == [("박엣지", True)]
-    assert row(order.id, order.keys[0], "edge").holders[0]["done_name"] == "박반장"
+    assert _names(order.id, order.keys[0], "assemble") == [("박조립", True)]
+    assert row(order.id, order.keys[0], "assemble").holders[0]["done_name"] == "박반장"
     assert "(대신 처리)" in _audits(order.id)[-1]
 
 
@@ -216,9 +217,9 @@ def test_lead_and_admin_boards_show_only_start_on_unseen_cards(client, cohort):
     held_act = _act(_card(page, held.keys[0]))
     assert "pp-st-hold" in held_act and 'data-pp-act="check"' not in held_act  # 보류 칸 = 지금 그대로
     assert _box(_page(client, admin, CUT_ADMIN), order.keys[1]) == CUT_LEAD_NONE
-    assert _box(_page(client, admin, EDGE_ADMIN), order.keys[0]) == EDGE_LEAD_NONE  # 그 밖 = [엣지 시작] 하나
-    assert _box(_page(client, lead, EDGE_ADMIN), order.keys[2]) == EDGE_LEAD_NONE
-    for p in (page, _page(client, admin, EDGE_ADMIN)):  # 미정 칸 · 막힌 칸 어디에도 카드 [<파트> 완료](check)가 없다(남이 작업 중인 칸만 대신 완료)
+    assert _box(_page(client, admin, ASM_ADMIN), order.keys[0]) == ASM_LEAD_NONE  # 그 밖 = [조립 시작] 하나
+    assert _box(_page(client, lead, ASM_ADMIN), order.keys[2]) == ASM_LEAD_NONE
+    for p in (page, _page(client, admin, ASM_ADMIN)):  # 미정 칸 · 막힌 칸 어디에도 카드 [<파트> 완료](check)가 없다(남이 작업 중인 칸만 대신 완료)
         assert 'data-pp-act="check"' not in p
     pre = _act(_card(_page(client, lead, INSPECT_ADMIN), order.keys[0]))
     assert "pp-st-pre" in pre and 'data-pp-act="check"' not in pre  # 검수 전 칸 = 지금 그대로
@@ -229,10 +230,13 @@ def test_part_account_and_view_only_boards_are_unchanged(client, cohort):
     part_page = _page(client, make_user("이시영", part="cut"))
     assert _box(part_page, order.keys[0]) == CUT_PART_NONE and 'data-pp-act="check"' not in part_page
     assert DIRECT not in part_page and "data-pp-direct" not in part_page  # 파트 계정 창에는 바로 완료 글이 없다(11-28 흐름 §3-7)
-    edge_page = _page(client, make_user("박엣지", part="edge"))
-    assert _box(edge_page, order.keys[0]) == (
-        '<button type="button" class="foms-prod-home__btn foms-prod-home__btn--pri pp-act" data-pp-act="take">엣지 시작</button>')  # 11-27 재단처럼 진하게
-    assert 'data-pp-act="check"' not in edge_page
+    asm_page = _page(client, make_user("박조립", part="assemble"))
+    assert _box(asm_page, order.keys[0]) == (
+        '<div class="pp-two"><button type="button" class="foms-prod-home__btn pp-pick-basic" data-pp-act="basic">조립 없음</button>'
+        '<button type="button" class="foms-prod-home__btn foms-prod-home__btn--pri" data-pp-act="take">조립 시작</button></div>')  # 11-27 재단처럼 진하게
+    assert 'data-pp-act="check"' not in asm_page
+    only_look = _page(client, make_user("엣지계정", part="edge"))  # 엣지 판은 보기만(2026-12-10) — 단추 칸이 비어 있다
+    assert _box(only_look, order.keys[0]) == "" and 'data-pp-act' not in _act(_card(only_look, order.keys[0]))
     view = _act(_card(_page(client, make_user("상담", team="CS"), CUT_ADMIN), order.keys[0]))
     assert "<button" not in view
 
@@ -256,8 +260,8 @@ def test_js_redraws_unseen_cards_like_the_server(client, cohort, tmp_path):
     login(client, make_user("이시영", part="cut"))
     mark(client, order, 1, "cut", "take", "none")
     lead, admin = _lead(), _admin()
-    for who, url in ((lead, CUT_ADMIN), (admin, EDGE_ADMIN), (lead, INSPECT_ADMIN), (make_user("김재단", part="cut"), PART_NONE),
-                     (make_user("박엣지", part="edge"), PART_NONE), (make_user("상담", team="CS"), CUT_ADMIN)):
+    for who, url in ((lead, CUT_ADMIN), (admin, ASM_ADMIN), (lead, INSPECT_ADMIN), (make_user("김재단", part="cut"), PART_NONE),
+                     (make_user("박조립", part="assemble"), PART_NONE), (make_user("상담", team="CS"), CUT_ADMIN)):
         page = tmp_path / f"b_{who.id}_{url[-4:]}.html"
         page.write_text(_page(client, who, url), encoding="utf-8")
         out = _node(page, {"steps": [{"do": "parity"}]})["out"][0]
@@ -295,34 +299,35 @@ def test_js_cut_direct_done_window_counts_and_first_drawing(client, cohort, tmp_
     assert [a["act"] for a in out[5]["card"]["act"][0]["kids"]] == ["basic", "take"] and len(out[5]["card"]["act"]) == 1  # [완료] 없음
 
 
-def test_js_edge_window_409_redraw_and_synced_mark(client, cohort, tmp_path):
+def test_js_assemble_window_409_redraw_and_synced_mark(client, cohort, tmp_path):
     order = make_order(3)
     admin = _admin()
     page = tmp_path / "admin.html"
-    page.write_text(_page(client, admin, EDGE_ADMIN), encoding="utf-8")
+    page.write_text(_page(client, admin, ASM_ADMIN), encoding="utf-8")
     k = order.keys
     patch_sd(order.id, hold={"active": True, "reason": "자재 기다림"})  # 그사이 보류 — 서버 거절 409 + 서버 모습
-    refused = _post(client, admin, {"order_id": order.id, "drawing_key": k[0], "part": "edge", "action": "check", "seen": "none",
+    refused = _post(client, admin, {"order_id": order.id, "drawing_key": k[0], "part": "assemble", "action": "check", "seen": "none",
                                     "seen_me": "none"})
     assert refused["__status"] == 409 and refused["body"]["data"]["code"] == "HOLD_ACTIVE"
     patch_sd(order.id, hold={"active": False})
-    login(client, make_user("박엣지", part="edge"))
-    mark(client, order, 2, "edge", "take", "none")
-    mark(client, order, 2, "edge", "release", "need")  # 시작했다 취소 = 표시 줄 NONE(받아 오기가 다시 그릴 줄)
+    login(client, make_user("박조립", part="assemble"))
+    mark(client, order, 2, "assemble", "take", "none")
+    mark(client, order, 2, "assemble", "release", "need")  # 시작했다 취소 = 표시 줄 NONE(받아 오기가 다시 그릴 줄)
     login(client, admin)
     got = client.get(f"/api/production/part-marks?order_ids={order.id}&since=2000-01-01T00:00:00").get_json()["data"]["marks"]
-    synced = next(m for m in got if m["drawing_key"] == k[2] and m["part"] == "edge")
+    synced = next(m for m in got if m["drawing_key"] == k[2] and m["part"] == "assemble")
     assert synced["state"] == "none"
     res = _node(page, {"posts": [refused], "steps": [
         {"do": "click", "key": k[0], "act": "take"}, {"do": "press", "sel": "[data-pp-direct]"}, {"do": "direct"},
         {"do": "card", "key": k[0]}, {"do": "apply", "key": k[2], "mark": synced}]})
     out, calls = res["out"], res["calls"]
     w = out[0]["modal"]
-    assert (w["title"], w["line"], w["run"]["text"], w["body"]) == ("엣지 시작할까요?", "미정 → 작업 중 · 관리", "엣지 시작", "")
+    assert (w["title"], w["line"], w["run"]["text"], w["body"]) == ("조립 시작할까요?", "미정 → 작업 중 · 관리", "조립 시작", "")
     assert [c["body"]["action"] for c in calls if c["method"] == "POST"] == ["check"]  # GET 은 시작 창 받을 사람 읽기(11-28)
     assert out[1]["modal"]["lost"] is True and out[1]["modal"]["err"] == refused["body"]["error"]  # 서버 글 그대로
     assert out[2]["direct"]["hidden"] is True  # 진 경합 창([닫기] 하나)에는 바로 완료 글도 없다
-    one = [{"tag": "button", "cls": "foms-prod-home__btn pp-act", "act": "take", "text": "엣지 시작", "kids": []}]
+    one = out[3]["card"]["act"]
+    assert [(a["tag"], a["cls"]) for a in one] == [("div", "pp-two")] and [k["act"] for k in one[0]["kids"]] == ["basic", "take"]
     assert out[3]["card"]["state"] == "none" and out[3]["card"]["act"] == one  # 409 뒤 서버 모습으로 다시 그려도 같은 규칙([완료] 없음)
     assert out[4]["card"]["state"] == "none" and out[4]["card"]["act"] == one  # 받아 오기 표시로 다시 그려도 같은 규칙
 
@@ -350,7 +355,7 @@ def test_source_contract_one_drawing_at_a_time():
         assert len((JS / f).read_text(encoding="utf-8").splitlines()) <= 300, f
 
 
-@pytest.mark.parametrize("name,pin", [("parts", "20261203k"), ("parts-claim", "20261129q"), ("parts-modal", "20261203r"),
+@pytest.mark.parametrize("name,pin", [("parts", "20261210ev"), ("parts-claim", "20261210ev"), ("parts-modal", "20261203r"),
                                       ("parts-crew", "20261203r")])  # modal · crew = 11-28 흐름 x: 반장 미정 칸 시작만 · 창 안 바로 완료
 def test_pins_bumped(name, pin):
     tpl = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")

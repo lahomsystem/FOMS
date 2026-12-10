@@ -168,14 +168,14 @@ def test_step_cells_share_one_width_and_head_names_steps_once(client, cohort) ->
     assert ".fph-dr__steps.has-hd .fph-dr__st { flex-shrink: 0; width: var(--fph-step-w); }" in CSS  # 옛: 이름 길이 따라 34 ~ 76
     assert ".fph-pane__sl span { width: var(--fph-step-w);" in CSS
     phone = CSS[CSS.index("@media (max-width: 991.98px) {"):]
-    assert ".fph-dr__steps.has-hd, .fph-pane__sl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }" in phone
+    assert ".fph-dr__steps.has-hd, .fph-pane__sl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }" in phone
     assert ".fph-dr__steps.has-hd { grid-column: 1 / 3; padding-left: 10px; }" in phone  # 140 · 150% 펴기 = 모든 줄(열이 맞게)
     _bars_seed()
     _tablet(client, _user("최보기"))
     html = _get(client, HOME)
     head = re.search(r'<h3 class="fph-pane__g has-sl">(.*?)</h3>', html, re.S)
-    assert head and head.group(1) == ('<span class="fph-pane__sl" aria-hidden="true"><span>재단</span><span>엣지</span>'
-                                      '<span>조립</span><span>검수</span></span>만들 것 2')
+    assert head and head.group(1) == ('<span class="fph-pane__sl" aria-hidden="true"><span>재단</span>'
+                                      '<span>조립</span><span>검수</span></span>만들 것 2')  # 엣지는 보기만 — 칸 셋(2026-12-10)
 
 
 # --------------------------------------------------------------------------- #

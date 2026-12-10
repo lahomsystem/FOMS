@@ -73,6 +73,7 @@ from foms.services.production.write_access import (
 from foms.services.production.steps import (
     PRODUCTION_STEP_DEFS,
     PRODUCTION_STEP_KEYS,
+    VIEW_ONLY_STEP_KEYS,
     STEP_VIA_SHEET,
     ensure_production_steps,
     normalize_production_steps,
@@ -1136,6 +1137,9 @@ def api_production_steps(order_id: int):
         done = payload.get("done")
         if key not in _PRODUCTION_STEP_KEYS or not isinstance(done, bool):
             return jsonify({"success": False, "error": "key 또는 done 값이 올바르지 않아요."}), 400
+        if key in VIEW_ONLY_STEP_KEYS:  # 엣지는 보기만(사장님 2026-12-10) — 칸에 단추가 없다. 낡은 화면 · 직접 요청만 닿는다
+            return jsonify({"success": False, "data": {"code": "STEP_VIEW_ONLY"},
+                            "error": "엣지는 보기만 하는 공정이에요. 누르지 않아도 다음 공정으로 넘어가요."}), 403
 
         order = db.get(Order, order_id)
         if not order or order.status == "DELETED" or order.deleted_at is not None:

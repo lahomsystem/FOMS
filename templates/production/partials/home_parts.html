@@ -74,7 +74,7 @@
             그리는지는 그린 단추 칸(act)으로 본다(서버 · JS 가 같은 규칙으로 그린다 — JS 는 단추 칸만 다시 그리고 표는 안 그린다)
             품목 하나만 확정 뒤 취소된 주문(c.cancel_tag, 사장님 2026-12-02 답 204)은 그 뒤에 같은 꼴 "화장대 취소" — 확인과 상관없이 늘, 장마다(다시 시작
             카드에도 — 단추 글과 다른 말이다). 품목 취소 줄은 카드 바뀜 글에서 뺀다(part_board.build_card — "바뀜"을 또 붙이지 않는다) -#}
-        {%- set act = pp_act(c, pb, is_cut) -%}
+        {%- set act = '' if pb.view_only else pp_act(c, pb, is_cut) -%}{#- 보기만 하는 파트(엣지)는 단추 · 상태 글 없이(2026-12-10) -#}
         {%- set said_below = c.block and c.chg_text == c.block.text and ('pp-st-' ~ c.block.kind) in act -%}{% filter tr_card -%}
         <div class="pp-duerow">{{ fph_due(c) }}{% if c.rework %}<em class="pp-chg">수정 제작</em>{% elif c.restart %}{% if c.restart_chg %}<em class="pp-chg">{{ c.restart_chg }}</em>{% endif %}{% elif c.has_changes and not said_below %}<em class="pp-chg">{{ c.chg_text or '바뀜' }}</em>{% endif %}{% if c.cancel_tag %}<em class="pp-chg">{{ c.cancel_tag }}</em>{% endif %}</div>{% endfilter %}
         <span class="fph-dr__pr pp-item">{% if c.item_spec %}{{ c.item_spec }} · {% endif %}{% if c.color %}{% if c.color.text %}<span class="pp-item__c" hidden>{{ c.color.text }} · </span>{% endif %}{% elif c.item_color %}{{ c.item_color }} · {% endif %}{{ c.item_label or '품목 없음' }}</span>
@@ -203,9 +203,9 @@
         숫자는 그 파트 일이 끝난 장(완료 · 기본 · 손 체크 — 누가 했든)도 뺀 진짜 남은 장 left(사장님 2026-12-01 답 100 — parts.js · flow.js 가 같이 고친다) -#}
         {% if flow and pb.mine %}남은 도면 <small data-pp-count="left">{{ pp.counts.left }}</small>{% else %}전체 도면 <small data-pp-count="all">{{ pp.counts.all }}</small>{% endif %}</button>
       {% if not (flow and pb.mine) %}{#- 파트 계정 태블릿은 '내 작업' 칸이 없다 — 내 카드는 '내 공정' 탭에(2026-11-28 흐름 답 10) -#}
-      <button type="button" class="foms-prod-home__tab" data-pp-view="need" aria-pressed="false">{{ '내 작업' if pb.mine else '작업 중' }} <small data-pp-count="need">{{ pp.counts.need }}</small></button>
+      <button type="button" class="foms-prod-home__tab" data-pp-view="need" aria-pressed="false"{% if pb.view_only %} hidden{% endif %}>{{ '내 작업' if pb.mine else '작업 중' }} <small data-pp-count="need">{{ pp.counts.need }}</small></button>
       {% endif %}
-      <button type="button" class="foms-prod-home__tab" data-pp-view="done" aria-pressed="false">완료 <small data-pp-count="done">{{ pp.counts.done }}</small></button>
+      <button type="button" class="foms-prod-home__tab" data-pp-view="done" aria-pressed="false"{% if pb.view_only %} hidden{% endif %}>완료 <small data-pp-count="done">{{ pp.counts.done }}</small></button>
     </div>
   </div>
   <div class="pp-main">

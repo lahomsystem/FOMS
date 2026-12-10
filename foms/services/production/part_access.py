@@ -35,7 +35,7 @@ from foms.services.production.factory_constants import (
 from foms.services.production.home_access import can_view_production_home
 from foms.services.production.part_constants import (
     PART_INSPECT,
-    PRODUCTION_PART_KEYS,
+    WORK_PART_KEYS,
     account_production_lead,
     account_production_parts,
 )
@@ -156,13 +156,14 @@ def writable_parts(user: Any) -> tuple[str, ...]:
         user: 사용자 객체(None 허용).
 
     Returns:
-        관리자 · 대신 = 네 파트 모두, 파트 계정 = 자기 파트들, 그 밖 = 빈 tuple.
+        관리자 · 대신 = 일을 막는 파트 모두, 파트 계정 = 자기 파트들 — 보기만 하는 엣지는 누구도 쓰지 않는다(사장님 2026-12-10
+        "단추 없애고 보기만" — 엣지 판은 단추 없이 그려진다), 그 밖 = 빈 tuple.
     """
     mode = part_view_mode(user)
     if mode in (VIEW_ADMIN, VIEW_SUB):
-        return PRODUCTION_PART_KEYS
+        return WORK_PART_KEYS
     if mode == VIEW_PART:
-        return part_account_parts(user)
+        return tuple(p for p in part_account_parts(user) if p in WORK_PART_KEYS)
     return ()
 
 

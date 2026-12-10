@@ -139,14 +139,16 @@ def test_admin_marks_any_part_and_overrides_someone_elses(client):
     park = _user("박재단", part="cut")
     admin = _user("관리자", team="CS", role="ADMIN", part="edge")  # 계정 파트가 있어도 무시(D55)
     _login(client, admin)
-    for part in ("cut", "edge", "assemble"):
+    refused = _one(client, order, 1, "edge", "take", "none")  # 엣지는 보기만 — 관리자도 못 누른다(2026-12-10)
+    assert refused.status_code == 403 and _code(refused) == "PART_VIEW_ONLY" and _row(order, 1, "edge") is None
+    for part in ("cut", "assemble"):
         resp = _one(client, order, 1, part, "take", "none")
         assert resp.status_code == 200, (part, resp.get_json())
         assert _row(order, 1, part).picked_by_name == "관리자"
-    # 검수는 그 장의 재단 · 엣지 · 조립이 완료돼야 맡는다 — 관리자도 똑같이 막힌다(2026-11-23 §4-7 B11)
+    # 검수는 그 장의 재단 · 조립이 완료돼야(엣지는 안 본다) 맡는다 — 관리자도 똑같이 막힌다(2026-11-23 §4-7 B11)
     early = _one(client, order, 1, "inspect", "take", "none")
     assert early.status_code == 409 and _code(early) == "INSPECT_NOT_READY"
-    for part in ("cut", "edge", "assemble"):
+    for part in ("cut", "assemble"):
         assert _one(client, order, 1, part, "done", "need").status_code == 200
     assert _one(client, order, 1, "inspect", "take", "none").status_code == 200
     assert _row(order, 1, "inspect").picked_by_name == "관리자"
@@ -212,16 +214,26 @@ def test_cut_transition_table(client):
 def test_other_parts_have_no_basic_and_bad_pairs_are_400(client):
     order = _order()
     _login(client, _user("이엣지", part="edge"))
-    basic = _one(client, order, 0, "edge", "basic", "none")
-    assert basic.status_code == 400 and _code(basic) == "BASIC_NOT_ALLOWED"  # 엣지 · 검수(조립은 11-28 부터 '조립 없음')
+    for action, seen in (("take", "none"), ("basic", "none")):  # 엣지는 보기만 — 파트 계정도 못 쓴다(2026-12-10)
+        view_only = _one(client, order, 0, "edge", action, seen)
+        assert view_only.status_code == 403 and _code(view_only) == "PART_VIEW_ONLY", action
+    assert _row(order, 0, "edge") is None
+    _login(client, _user("관리", team="CS", role="ADMIN"))  # 검수 앞 조건(재단 · 조립)을 먼저 채운다
+    for j in (0, 1):
+        for part in ("cut", "assemble"):
+            for action, seen in (("take", "none"), ("done", "need")):
+                assert _one(client, order, j, part, action, seen).status_code == 200
+    _login(client, _user("한검수", part="inspect"))
+    basic = _one(client, order, 0, "inspect", "basic", "none")
+    assert basic.status_code == 400 and _code(basic) == "BASIC_NOT_ALLOWED"  # 검수만 '없음' 길이 없다(조립은 11-28 부터 '조립 없음')
     for action, seen, state in (("take", "none", "NEED"), ("done", "need", "DONE"), ("undo", "done", "NEED")):
-        assert _one(client, order, 0, "edge", action, seen).status_code == 200
-        assert _row(order, 0, "edge").state == state
+        assert _one(client, order, 0, "inspect", action, seen).status_code == 200
+        assert _row(order, 0, "inspect").state == state
     for action, seen in (("take", "need"), ("done", "none"), ("undo", "none"), ("join", "none"), ("remove", "none")):
-        resp = _one(client, order, 1, "edge", action, seen)
+        resp = _one(client, order, 1, "inspect", action, seen)
         assert resp.status_code == 400 and _code(resp) == "BAD_REQUEST", (action, seen)
-    # 되돌리기는 작업 필요("엣지 1/2 완료")에서도 짝이 맞다(2026-11-25 multi-holder §3-1) — 아무도 안 고른 장이면 경합
-    partial = _one(client, order, 1, "edge", "undo", "need")
+    # 되돌리기는 작업 필요("검수 1/2 완료")에서도 짝이 맞다(2026-11-25 multi-holder §3-1) — 아무도 안 고른 장이면 경합
+    partial = _one(client, order, 1, "inspect", "undo", "need")
     assert partial.status_code == 409 and _code(partial) == "MARK_CONFLICT"
     assert client.post(ONE, json={"order_id": order.id, "drawing_key": _key(order, 0), "part": "paint",
                                   "action": "take", "seen": "none"}).status_code == 400
@@ -352,10 +364,11 @@ def test_bulk_reuses_row_left_by_undo_and_repeat_is_unchanged(client):
 
 def test_bulk_gates_and_limits(client):
     order = _order(1)
-    _login(client, _user("최엣지", part="edge"))
+    _login(client, _user("최검수", part="inspect"))
     items = [{"order_id": order.id, "drawing_key": _key(order, 0)}]
     assert _code(client.post(BULK, json={"part": "cut", "seen": "none", "items": items})) == "PART_FORBIDDEN"
-    assert _code(client.post(BULK, json={"part": "edge", "seen": "none", "items": items})) == "BASIC_NOT_ALLOWED"
+    assert _code(client.post(BULK, json={"part": "inspect", "seen": "none", "items": items})) == "BASIC_NOT_ALLOWED"
+    assert _code(client.post(BULK, json={"part": "edge", "seen": "none", "items": items})) == "PART_VIEW_ONLY"  # 엣지는 보기만
     _login(client, _user("김재단", part="cut"))
     too_many = [{"order_id": order.id, "drawing_key": f"k{j}.png"} for j in range(201)]
     assert _code(client.post(BULK, json={"part": "cut", "seen": "none", "items": too_many})) == "TOO_MANY"

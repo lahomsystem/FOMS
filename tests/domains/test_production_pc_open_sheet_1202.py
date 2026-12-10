@@ -63,10 +63,10 @@ def _focus_row(page: str) -> str:
 
 def test_pc_block_link_lands_on_date_tab_with_the_part_to_open(client, cohort):
     cut = add_order("가짜막힘재단", 1, pngs=3).id
-    edge = add_order("가짜막힘엣지", 2, done=("cut",), pngs=3).id
+    asm = add_order("가짜막힘조립", 2, done=("cut",), pngs=3).id
     _pc_lead(client)
     steps = get_html(client, HOME + "?tab=steps")
-    for oid, part in ((cut, "cut"), (edge, "edge")):
+    for oid, part in ((cut, "cut"), (asm, "assemble")):
         href = _block_href(steps, oid)
         assert href == f"/erp/production/home?tab=parts&part={part}&order={oid}"  # 링크 주소는 그대로(태블릿 '도면 카드'와 같은 주소)
         page = get_html(client, href)

@@ -1,6 +1,6 @@
 """태블릿 시공 탭 다듬기 계약(설계서 tablet-production-ui §13.10, 결정 D43 — 시안 4차 a51 · a52 · a53).
 
-- a53 생산 진행: 공정 기록이 있으면 출고 칸 `생산 n/4`, 없으면 `생산중`(0/4 라고 말하지 않는다). 상세는 같은 말 한 번 —
+- a53 생산 진행: 공정 기록이 있으면 출고 칸 `생산 n/3`, 없으면 `생산중`(0/3 이라고 말하지 않는다). 상세는 같은 말 한 번 —
   가운데 `아직 생산 중이에요 · 조립까지 끝남`, 오른쪽 안내 줄은 `완료 사진 n장` 만.
 - a52 AS 방문 집: 본 흐름이 끝난 AS 집은 as_visit 날짜로만 든다(AS 상태 + 시공일만 = 지금처럼 뺌). 줄 `AS 방문` · 출고 `-`,
   상세는 단추 대신 `AS 방문 집이에요`. 본 흐름이 열린(생산 · 시공 단계) AS 집은 시공 줄로 든다 — 2026-11-20 결정 M1,
@@ -30,8 +30,8 @@ from tests.support.dashboard_cache_reset import reset_dashboard_cache as _reset_
 URL = "/erp/construction/dashboard"
 SHELL = {"X-FOMS-ERP-SHELL": "1"}
 _seq = itertools.count(1)
-STEPS_3 = [{"key": "cut", "done": True}, {"key": "edge", "done": True},
-           {"key": "assemble", "done": True}, {"key": "inspect", "done": False}]
+# 생산 단계는 재단 · 조립 · 검수 셋뿐이다(엣지는 보기만 하는 공정 — 2026-12-10)
+STEPS_3 = [{"key": "cut", "done": True}, {"key": "assemble", "done": True}, {"key": "inspect", "done": False}]
 
 
 def _d(n: int = 0) -> str:
@@ -117,10 +117,10 @@ def test_production_progress_shown_only_when_recorded(client, monkeypatch) -> No
                    steps=[{"key": "paint", "done": True}])
     _login(client, monkeypatch)
     first = _first(_get(client, f"?date={_d(0)}&worker="))
-    assert "생산 3/4" in _row(first, rec)
-    for oid in (bare, paint):  # 대조군: 기록이 없으면 0/4 라고 말하지 않는다
-        assert "생산중" in _row(first, oid) and "/4" not in _row(first, oid)
-    assert "0/4" not in first
+    assert "생산 2/3" in _row(first, rec)
+    for oid in (bare, paint):  # 대조군: 기록이 없으면 0/3 이라고 말하지 않는다
+        assert "생산중" in _row(first, oid) and "/3" not in _row(first, oid)
+    assert "0/3" not in first
 
 
 def test_production_detail_says_it_once(client, monkeypatch) -> None:
@@ -147,7 +147,7 @@ def test_view_only_account_right_note_is_photo_count_only(client, monkeypatch) -
 def test_production_progress_unit() -> None:
     assert tf.production_progress({}) is None
     assert tf.production_progress({"production": {"steps": []}}) is None
-    assert tf.production_progress({"production": {"steps": STEPS_3}}) == {"done": 3, "total": 4, "last": "조립"}
+    assert tf.production_progress({"production": {"steps": STEPS_3}}) == {"done": 2, "total": 3, "last": "조립"}
     assert tf.production_note({"production": {"steps": [{"key": "cut", "done": False}]}}) == "아직 생산 중이에요"
 
 

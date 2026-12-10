@@ -24,8 +24,8 @@ ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production"
 TPL = ROOT / "templates/production/partials"
 CSS = ROOT / "static/css/contexts/production/parts.css"
-PARTS = (("cut", "재단"), ("edge", "엣지"), ("assemble", "조립"), ("inspect", "검수"))
-PIN = "20261129q"  # parts-claim — 11-29 q: 반장 · 관리자 자기 카드는 이름 칸(시뮬 ③)
+PARTS = (("cut", "재단"), ("assemble", "조립"), ("inspect", "검수"))  # 엣지는 보기만 하는 공정(2026-12-10) — 누르는 단추가 없다
+PIN = "20261210ev"  # parts-claim — 11-29 q: 반장 · 관리자 자기 카드는 이름 칸(시뮬 ③)
 
 
 def _press(client, who, order, j, part, action, seen, **extra):
@@ -53,16 +53,16 @@ def test_part_account_card_buttons_say_part_name(client, cohort, part, label):
 
 def test_js_redraw_windows_and_notices_follow_the_button(client, cohort, tmp_path):
     order = make_order(3)
-    me, choi = make_user("박엣지", part="edge"), make_user("최엣지", part="edge")
-    _press(client, choi, order, 1, "edge", "take", "none")
-    page = tmp_path / "edge.html"
+    me, choi = make_user("박재단", part="cut"), make_user("최재단", part="cut")
+    _press(client, choi, order, 1, "cut", "take", "none")
+    page = tmp_path / "cut.html"
     page.write_text(_page(client, me), encoding="utf-8")
     k = order.keys
-    replies = [_post(client, me, {"order_id": order.id, "drawing_key": k[1], "part": "edge", "action": "join", "seen": "need",
+    replies = [_post(client, me, {"order_id": order.id, "drawing_key": k[1], "part": "cut", "action": "join", "seen": "need",
                                   "seen_me": "none", "seen_by": choi.id}),
-               _post(client, me, {"order_id": order.id, "drawing_key": k[0], "part": "edge", "action": "take", "seen": "none",
+               _post(client, me, {"order_id": order.id, "drawing_key": k[0], "part": "cut", "action": "take", "seen": "none",
                                   "seen_me": "none"}),
-               _post(client, me, {"order_id": order.id, "drawing_key": k[0], "part": "edge", "action": "release", "seen": "need",
+               _post(client, me, {"order_id": order.id, "drawing_key": k[0], "part": "cut", "action": "release", "seen": "need",
                                   "seen_me": "held", "seen_by": me.id})]
     assert all(r.get("success") is True for r in replies), replies
     res = _node(page, {"posts": replies, "steps": [
@@ -74,18 +74,18 @@ def test_js_redraw_windows_and_notices_follow_the_button(client, cohort, tmp_pat
     out = res["out"]
     assert out[0]["diffs"] == []  # 서버 칸 = JS 가 다시 그린 칸
     join = out[1]["modal"]
-    assert (join["title"], join["run"]["text"]) == ("엣지 같이 작업할까요?", "엣지 같이 작업")
-    assert join["line"] == "최엣지 작업 중 → 최엣지 · 박엣지 작업 중"
-    assert out[2]["status"] == "엣지 같이 작업 시작했어요"  # 누른 단추 말 + 시작했어요
-    assert [b["text"] for b in out[3]["card"]["act"][0]["kids"]] == ["엣지 시작 취소", "엣지 완료"]  # JS 다시 그리기도 파트 이름
+    assert (join["title"], join["run"]["text"]) == ("재단 같이 작업할까요?", "재단 같이 작업")
+    assert join["line"] == "최재단 작업 중 → 최재단 · 박재단 작업 중"
+    assert out[2]["status"] == "재단 같이 작업 시작했어요"  # 누른 단추 말 + 시작했어요
+    assert [b["text"] for b in out[3]["card"]["act"][0]["kids"]] == ["재단 시작 취소", "재단 완료"]  # JS 다시 그리기도 파트 이름
     crew_rel = out[4]["modal"]  # 남은 사람이 있는 내 시작 취소(crew 창)
-    assert (crew_rel["title"], crew_rel["run"]["text"]) == ("엣지 시작을 취소할까요?", "엣지 시작 취소")
-    assert crew_rel["line"] == "최엣지 · 박엣지 작업 중 → 최엣지 작업 중"
-    assert out[6]["modal"]["line"] == "미정 → 작업 중 · 박엣지"  # 옛 "→ 작업 중 · 박엣지"(앞말 없음)
-    assert [b["text"] for b in out[8]["card"]["act"][0]["kids"]] == ["엣지 시작 취소", "엣지 완료"]
+    assert (crew_rel["title"], crew_rel["run"]["text"]) == ("재단 시작을 취소할까요?", "재단 시작 취소")
+    assert crew_rel["line"] == "최재단 · 박재단 작업 중 → 최재단 작업 중"
+    assert out[6]["modal"]["line"] == "미정 → 작업 중 · 박재단"  # 옛 "→ 작업 중 · 박재단"(앞말 없음)
+    assert [b["text"] for b in out[8]["card"]["act"][0]["kids"]] == ["재단 시작 취소", "재단 완료"]
     solo = out[9]["modal"]
-    assert (solo["title"], solo["line"], solo["run"]["text"]) == ("엣지 시작을 취소할까요?", "담당 박엣지 → 미정", "엣지 시작 취소")
-    assert out[10]["status"] == "엣지 시작 취소했어요"
+    assert (solo["title"], solo["line"], solo["run"]["text"]) == ("재단 시작을 취소할까요?", "담당 박재단 → 미정", "재단 시작 취소")
+    assert out[10]["status"] == "재단 시작 취소했어요"
 
 
 def test_lead_windows_say_mijeong_for_every_part_and_picker_keeps_names(client, cohort, tmp_path):
@@ -108,11 +108,13 @@ def test_lead_windows_say_mijeong_for_every_part_and_picker_keeps_names(client, 
     assert out[9]["direct"]["hidden"] is True
     picks = [c["text"] for c in out[8]["modal"]["choices"]]
     assert "김재단 시작 취소" in picks and "같이 작업" in picks  # 대조군 — 고르기 창은 사람 이름 그대로(파트 이름을 덧붙이지 않음)
-    edge = tmp_path / "edge.html"
-    edge.write_text(_page(client, lead, HOME_NONE + "&tab=parts&part=edge"), encoding="utf-8")
-    out = _node(edge, {"steps": [{"do": "click", "key": k[0], "act": "take"}, {"do": "direct"}]})["out"]
-    assert out[0]["modal"]["line"] == "미정 → 작업 중 · 박반장"  # 엣지도 같은 꼴(옛 앞말 없음)
+    asm = tmp_path / "assemble.html"
+    asm.write_text(_page(client, lead, HOME_NONE + "&tab=parts&part=assemble"), encoding="utf-8")
+    out = _node(asm, {"steps": [{"do": "click", "key": k[0], "act": "take"}, {"do": "direct"}]})["out"]
+    assert out[0]["modal"]["line"] == "미정 → 작업 중 · 박반장"  # 조립도 같은 꼴(옛 앞말 없음)
     assert out[1]["direct"] == {"hidden": False, "text": "이미 끝난 작업이면 바로 완료", "disabled": False}  # 바로 완료는 이 창 안(11-28 흐름 §3-7)
+    edge_html = _page(client, lead, HOME_NONE + "&tab=parts&part=edge")  # 엣지는 보기만 — 누르는 단추가 하나도 없다(2026-12-10)
+    assert 'data-pp-act="' not in edge_html or 'data-pp-act="take"' not in _act(_card(edge_html, k[0]))
 
 
 def test_source_contract_words_kept_and_changed():
@@ -148,7 +150,7 @@ def test_css_fits_longer_words_without_new_font_sizes_and_pins():
     rule = ".pp-two.is-mine > .pp-release, .pp-two--join > .foms-prod-home__btn { padding: 0 4px; white-space: normal; word-break: keep-all;"
     assert rule in css and "font-size" not in css[css.index(rule):css.index("\n", css.index(rule))]  # 글자 크기는 그대로
     scripts = (TPL / "home_scripts.html").read_text(encoding="utf-8")
-    for name, pin in (("parts", "20261203k"), ("parts-claim", PIN), ("parts-modal", "20261203r")):  # 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195) · 11-28 [시작 취소] 창 한 줄 · "창에 보인 대로만 된다"가 parts · modal 을 한 번씩 더
+    for name, pin in (("parts", "20261210ev"), ("parts-claim", PIN), ("parts-modal", "20261203r")):  # 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195) · 11-28 [시작 취소] 창 한 줄 · "창에 보인 대로만 된다"가 parts · modal 을 한 번씩 더
         assert f"foms-production-{name}.js') }}}}?v={pin}" in scripts, name
     assert "foms-production-parts-crew.js') }}?v=20261203r" in scripts  # 11-27 [<파트> 시작] 진하게 · 11-28 [담당 바꾸기 ›] 다음 창 · x 반장 미정 칸 시작만
     assert "parts.css') }}?v=20261203c" in (TPL / "home_styles.html").read_text(encoding="utf-8")  # 11-28 "누구에게 줄까요?" 사람 칸 굴림 · x 바로 완료 글

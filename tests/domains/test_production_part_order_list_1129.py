@@ -140,12 +140,16 @@ def test_판_날_조각도_파트_계정에게_열린다(client, cohort):
 
 
 def test_남의_파트_주소는_내_첫_파트_판(client, cohort):
-    me = _login(client, "박엣지", part="edge")
+    me = _login(client, "박재단", part="cut")
     _seed(5400, 4, me)
-    page = _page(client, f"{HOME_URL}?tab=parts&part=cut")
+    _seed(5405, 1, None)  # 내일 장에 아무도 안 맡은 주문 — [재단 시작]이 서는 카드
+    page = _page(client, f"{HOME_URL}?tab=parts&part=assemble")
     cfg = _config(page)
-    assert _tab(page) == "parts" and cfg["part"] == "edge" and cfg["mode"] == "part"
-    assert 'data-pp-act="take"' in page and "엣지 시작" in page and "재단 시작" not in page
+    assert _tab(page) == "parts" and cfg["part"] == "cut" and cfg["mode"] == "part"
+    assert 'data-pp-act="take"' in page and "재단 시작" in page and "조립 시작" not in page
+    edge_me = _login(client, "박엣지", part="edge")  # 엣지 계정은 판은 열리지만 보기만 — 시작 단추가 없다(2026-12-10)
+    page = _page(client, f"{HOME_URL}?tab=parts&part=cut")
+    assert _config(page)["part"] == "edge" and _config(page)["writable"] is False and 'data-pp-act="take"' not in page
 
 
 def test_여러_파트_계정은_고른_파트로_판을_열고_고르기도_판_화면(client, cohort):

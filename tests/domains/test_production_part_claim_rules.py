@@ -113,7 +113,7 @@ def test_card_part_three_of_five_hand_check_is_refused_without_writing(client):
     assert got["parts"]["cut"] == {"uses_cards": True, "done": False, "done_n": 3, "total_n": 5, "via": None, "left_n": 2}
     blocked = client.post(f"/api/orders/{order.id}/production/complete", json={})
     assert blocked.status_code == 409
-    assert blocked.get_json()["message"] == "미완료가 있어요 — 재단 2장 · 엣지 5장 · 조립 5장 · 검수 5장"
+    assert blocked.get_json()["message"] == "미완료가 있어요 — 재단 2장 · 조립 5장 · 검수 5장"  # 엣지는 보기만이라 안 센다(2026-12-10)
 
 
 def test_card_part_all_done_step_cannot_be_turned_off_by_hand(client):
@@ -147,9 +147,12 @@ def test_control_order_without_cards_step_check_is_unchanged(client):
     login(client, make_user("박반장", lead=True))
     for done in (True, False, True):
         before = fresh(order.id).mutation_version
-        assert check_step(client, order.id, "edge", done).status_code == 200
+        assert check_step(client, order.id, "cut", done).status_code == 200
         assert fresh(order.id).mutation_version == before + 1
     assert [e.payload["done"] for e in events(order.id, "PRODUCTION_STEP_CHECKED")] == [True, False, True]
+    refused = check_step(client, order.id, "edge", True)  # 엣지 칸은 보기만 — 손으로도 못 켠다(2026-12-10)
+    assert refused.status_code == 403 and code(refused) == "STEP_VIEW_ONLY"
+    assert fresh(order.id).mutation_version == before + 1 and len(events(order.id, "PRODUCTION_STEP_CHECKED")) == 3
 
 
 # --------------------------------------------------------------------------- #
@@ -161,6 +164,10 @@ ROWS = {
     "no_cards_no_steps": (2, (), {}, True),
     "no_cards_some_steps": (2, ("cut", "edge"), {}, False),
     "no_cards_four_steps": (2, _ALL, {}, True),
+    # 엣지는 보기만(2026-12-10) — 엣지 칸 · 엣지 카드가 비어 있어도 제작 완료가 되고, 옛 엣지 기록이 덜 끝났어도 막지 않는다
+    "no_cards_without_edge": (2, ("cut", "assemble", "inspect"), {}, True),
+    "cards_without_edge": (2, (), {"cut": 2, "assemble": 2, "inspect": 2}, True),
+    "cards_old_edge_rows_unfinished_do_not_block": (2, (), {"cut": 2, "assemble": 2, "inspect": 2, "edge": 1}, True),
     "cards_four_done_mixed": (2, ("edge",), {"cut": 2, "assemble": 2, "inspect": 2}, True),
     "cards_one_short": (2, _ALL, {"cut": 2, "edge": 2, "assemble": 2, "inspect": 1}, False),
     # 도면이 n → 0장이 된 주문의 옛 판 줄은 '카드를 쓴'에 안 든다(part_progress.parts_in_use — 2026-11-28 ⓑ 검토 3) = 카드를 안 쓴 주문 규칙
@@ -214,25 +221,24 @@ def test_zero_drawings_old_rows_only_order_message_is_the_step_rule(client):
     """옛 판 줄만 남은 0장 주문 = 카드를 안 쓴 주문 글(지금 글 그대로 — 옛 글 "도면이 없어요 — …" 대신, ⓑ 검토 3)."""
     login(client, make_user("가짜생산", lead=True))  # [제작 완료] API = 반장 · 관리자 · 검수 담당(2026-11-29 답 54)
     resp = client.post(f"/api/orders/{_row_order('old_rows_zero_drawings_some_steps')}/production/complete", json={})
-    assert resp.get_json()["message"] == "검수까지 끝나야 제작 완료할 수 있어요. (남은 공정: 엣지 · 조립 · 검수)"
+    assert resp.get_json()["message"] == "검수까지 끝나야 제작 완료할 수 있어요. (남은 공정: 조립 · 검수)"
 
 
 # --------------------------------------------------------------------------- #
 # §4-7 검수 순서 — 장마다 · 관리자도 같다
 # --------------------------------------------------------------------------- #
-def test_inspect_opens_per_sheet_after_cut_edge_assemble(client):
+def test_inspect_opens_per_sheet_after_cut_and_assemble_without_edge(client):
     order = make_order(2)
     inspector = make_user("윤검수", part="inspect")
     login(client, inspector)
     early = mark(client, order, 0, "inspect", "take", "none")
     assert early.status_code == 409 and code(early) == "INSPECT_NOT_READY"
-    assert early.get_json()["data"]["left"] == [{"part": "cut", "holder": None}, {"part": "edge", "holder": None},
-                                                {"part": "assemble", "holder": None}]
+    assert early.get_json()["data"]["left"] == [{"part": "cut", "holder": None},
+                                                {"part": "assemble", "holder": None}]  # 엣지는 앞 조건이 아니다(2026-12-10)
     login(client, make_user("관리", team="CS", role="ADMIN"))
     assert code(mark(client, order, 0, "inspect", "take", "none")) == "INSPECT_NOT_READY"  # 관리자도 막힌다
     assert mark(client, order, 0, "cut", "basic", "none").status_code == 200  # 재단 기본 = 완료
-    for part in ("edge", "assemble"):
-        finish(client, order, 0, part)
+    finish(client, order, 0, "assemble")  # 엣지는 안 눌러도(누를 수도 없다) 검수가 열린다
     login(client, inspector)
     assert mark(client, order, 0, "inspect", "take", "none").status_code == 200  # 1장째는 열림(2장째는 그대로)
     assert code(mark(client, order, 1, "inspect", "take", "none")) == "INSPECT_NOT_READY"
@@ -255,7 +261,7 @@ def test_old_inspect_claim_can_be_released_but_not_finished_or_taken_over(client
 
 
 def test_hand_checked_parts_count_for_inspect(client):
-    order = make_order(1, steps_done=("cut", "edge", "assemble"))
+    order = make_order(1, steps_done=("cut", "assemble"))  # 엣지 칸은 비어 있어도 된다(2026-12-10)
     login(client, make_user("윤검수", part="inspect"))
     assert mark(client, order, 0, "inspect", "take", "none").status_code == 200
 
@@ -263,19 +269,19 @@ def test_hand_checked_parts_count_for_inspect(client):
 def test_inspected_sheet_blocks_undo_of_an_earlier_part(client):
     order = make_order(1)
     login(client, make_user("관리", team="CS", role="ADMIN"))
-    for part in ("cut", "edge", "assemble", "inspect"):
+    for part in ("cut", "assemble", "inspect"):
         finish(client, order, 0, part)
-    undo = mark(client, order, 0, "edge", "undo", "done")
+    undo = mark(client, order, 0, "assemble", "undo", "done")
     assert undo.status_code == 409 and code(undo) == "INSPECT_DONE_FIRST"
-    assert undo.get_json()["error"].startswith("관리가 이 장 검수를 완료했어요. 엣지 완료를 취소하려면")
+    assert undo.get_json()["error"].startswith("관리가 이 장 검수를 완료했어요. 조립 완료를 취소하려면")
     assert mark(client, order, 0, "inspect", "undo", "done").status_code == 200
-    assert mark(client, order, 0, "edge", "undo", "done").status_code == 200  # 검수 완료를 먼저 취소하면 된다
+    assert mark(client, order, 0, "assemble", "undo", "done").status_code == 200  # 검수 완료를 먼저 취소하면 된다
 
 
 def test_order_ready_only_after_the_inspect_card_that_completes_the_order(client):
     order = make_order(1)
     login(client, make_user("관리", team="CS", role="ADMIN"))
-    for part in ("cut", "edge", "assemble"):
+    for part in ("cut", "assemble"):
         assert finish(client, order, 0, part).get_json()["data"]["order_ready"] is None
     assert mark(client, order, 0, "inspect", "take", "none").get_json()["data"]["order_ready"] is None
     done = mark(client, order, 0, "inspect", "done", "need").get_json()["data"]

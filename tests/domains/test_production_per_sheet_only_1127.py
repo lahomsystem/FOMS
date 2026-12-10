@@ -46,7 +46,7 @@ from tests.support.node_pure_call import node_html_check
 ROOT = Path(__file__).resolve().parents[2]
 NODE_CHECK = ROOT / "tests/support/production_per_sheet_only_node_checks.js"
 MSG = "도면이 있는 주문은 [도면으로 보기]에서 완료해 주세요."
-PARTS = ("cut", "edge", "assemble", "inspect")
+PARTS = ("cut", "assemble", "inspect")  # 엣지는 보기만(2026-12-10) — 켜기는 STEP_VIEW_ONLY 403, 아래 별도 시험
 
 
 @pytest.fixture
@@ -108,6 +108,9 @@ def test_turning_on_a_multi_sheet_order_is_refused_for_everyone_without_any_writ
         assert res.status_code == 409, res.get_json()
         assert res.get_json() == {"success": False, "data": {"code": STEP_PER_SHEET, "part": part, "left": n, "total": n}, "error": MSG}
         assert _snapshot(seed.id) == before  # 칸 · 버전 · 이벤트 · 감사 · 표시 줄 그대로
+    before = _snapshot(seed.id)  # 엣지 = 보기만 — 도면이 여러 장이어도 장 수 문이 아니라 보기 전용 문(403)이 먼저, 쓰기 0
+    res = check_step(client, seed.id, "edge", True)
+    assert res.status_code == 403 and code(res) == "STEP_VIEW_ONLY" and _snapshot(seed.id) == before
     got = steps_read(client, seed.id)
     assert got["per_sheet"] == MSG and got["sheets"] == n
 
@@ -125,9 +128,9 @@ def test_control_zero_or_one_sheet_turns_on_and_off_like_today(client, n):
 
 
 def test_turning_off_still_works_and_cells_already_on_stay_on(client):
-    seed = make_order(3, steps_done=("cut", "edge"))
+    seed = make_order(3, steps_done=("cut", "assemble"))
     login(client, make_user("가짜관리", role="ADMIN", team="CS"))
-    assert code(check_step(client, seed.id, "edge", True)) == STEP_PER_SHEET and step(seed.id, "edge")["done"] is True  # 켜진 칸 그대로
+    assert code(check_step(client, seed.id, "assemble", True)) == STEP_PER_SHEET and step(seed.id, "assemble")["done"] is True  # 켜진 칸 그대로
     off = check_step(client, seed.id, "cut", False)
     assert off.status_code == 200 and step(seed.id, "cut")["done"] is False
     assert off.get_json()["data"]["per_sheet"] == MSG  # 작업 시트가 다음 누름을 요청 없이 막는 자료
@@ -176,7 +179,7 @@ def _node(tmp_path, page: str, want: dict) -> None:
 
 
 def test_work_sheet_shows_the_reason_without_dialog_or_request_and_turn_off_is_unchanged(client, cohort, tmp_path):
-    many = make_order(3, steps_done=("edge",))
+    many = make_order(3, steps_done=("assemble",))
     one = make_order(1)
     zero = make_order(0)
     login(client, make_user("가짜반장", lead=True))
@@ -185,14 +188,14 @@ def test_work_sheet_shows_the_reason_without_dialog_or_request_and_turn_off_is_u
     assert _sheet_parts(page)["per_sheet"] == MSG and _sheet_parts(page)["sheets"] == 3
     assert 'data-foms-sheet-stepmsg role="status" hidden' in page and page.count("data-foms-sheet-confirm hidden") == 1
     _node(tmp_path, page, {"key": "cut", "mode": "view"})  # 꺼진 파트 = 보기 줄(누름 = 요청 0 · 창 0)
-    _node(tmp_path, page, {"key": "edge", "mode": "off"})  # 손으로 켜 둔 칸 끄기 = 지금 그대로(묻지 않고 POST)
+    _node(tmp_path, page, {"key": "assemble", "mode": "off"})  # 손으로 켜 둔 칸 끄기 = 지금 그대로(묻지 않고 POST)
     one_page = get_html(client, f"/erp/production/sheet/{one.id}")
     assert _sheet_parts(one_page)["per_sheet"] == MSG  # 1장 주문도(11-27 뒤 결정)
     _node(tmp_path, one_page, {"key": "cut", "mode": "view"})
     zero_page = get_html(client, f"/erp/production/sheet/{zero.id}")
     assert "per_sheet" not in _sheet_parts(zero_page)  # 대조군 — 도면 0장 자료 그대로
     _node(tmp_path, zero_page, {"key": "cut", "mode": "zero"})
-    _node(tmp_path, zero_page, {"key": "edge", "mode": "stale", "msg": MSG})  # 낡은 화면(체크 칸 + 새 자료) = 칸 아래 서버 글 · 요청 0
+    _node(tmp_path, zero_page, {"key": "assemble", "mode": "stale", "msg": MSG})  # 낡은 화면(체크 칸 + 새 자료) = 칸 아래 서버 글 · 요청 0
 
 
 def test_work_sheet_js_contract():
@@ -201,9 +204,9 @@ def test_work_sheet_js_contract():
     assert "code !== 'STEP_PER_SHEET'" in parts  # 낡은 화면에서 보낸 켜기의 409 도 칸 아래 글로
     assert MSG not in parts  # 글은 서버 한 곳
     for rel in ("templates/production/sheet.html",):  # 칸반 본문(옆 시트 셋)은 2026-11-27 옛 보드와 함께 지움
-        assert "foms-production-sheet-parts.js') }}?v=20261209b" in (ROOT / rel).read_text(encoding="utf-8"), rel
+        assert "foms-production-sheet-parts.js') }}?v=20261210ev" in (ROOT / rel).read_text(encoding="utf-8"), rel
     assert (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8").count(
-        "foms-production-sheet-parts.js') }}?v=20261209b") == 2
+        "foms-production-sheet-parts.js') }}?v=20261210ev") == 2
     assert len(parts.splitlines()) <= 300
 
 
@@ -248,8 +251,10 @@ def test_pc_window_hides_check_all_for_multi_sheet_orders_and_keeps_per_sheet_bu
         assert data["all"] is False and [r["act"] for r in data["rows"]] == ["check"] * n  # 도면마다 [완료 처리] 그대로
     many, one = make_order(3), make_order(1)
     login(client, make_user("가짜관리", role="ADMIN", team="CS"))
-    got = {s.id: client.get(f"/api/production/part-sheet?order_id={s.id}&part=edge").get_json()["data"] for s in (many, one)}
+    got = {s.id: client.get(f"/api/production/part-sheet?order_id={s.id}&part=cut").get_json()["data"] for s in (many, one)}
     assert got[many.id]["all"] is False and got[many.id]["can_write"] is True
     assert {r["act"] for r in got[many.id]["rows"]} == {"check"} and got[one.id]["all"] is False
-    put_mark(many, 0, "edge", "DONE", factory_user("김엣지", part="edge"))  # 도면마다 [완료 처리]는 그대로 — 한 장 완료
-    assert check_step(client, many.id, "edge", True).status_code == 409 and step(many.id, "edge")["done"] is False
+    edge = client.get(f"/api/production/part-sheet?order_id={many.id}&part=edge").get_json()["data"]  # 엣지 = 보기만 — 줄마다 단추 없음
+    assert edge["all"] is False and {r["act"] for r in edge["rows"]} == {None}
+    put_mark(many, 0, "cut", "DONE", factory_user("김재단", part="cut"))  # 도면마다 [완료 처리]는 그대로 — 한 장 완료
+    assert check_step(client, many.id, "cut", True).status_code == 409 and step(many.id, "cut")["done"] is False
