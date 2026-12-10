@@ -147,7 +147,7 @@ def test_남의_파트_주소는_내_첫_파트_판(client, cohort):
     cfg = _config(page)
     assert _tab(page) == "parts" and cfg["part"] == "cut" and cfg["mode"] == "part"
     assert 'data-pp-act="take"' in page and "재단 시작" in page and "조립 시작" not in page
-    edge_me = _login(client, "박엣지", part="edge")  # 엣지 계정은 판은 열리지만 보기만 — 시작 단추가 없다(2026-12-10)
+    _login(client, "박엣지", part="edge")  # 엣지 계정은 판은 열리지만 보기만 — 시작 단추가 없다(2026-12-10)
     page = _page(client, f"{HOME_URL}?tab=parts&part=cut")
     assert _config(page)["part"] == "edge" and _config(page)["writable"] is False and 'data-pp-act="take"' not in page
 

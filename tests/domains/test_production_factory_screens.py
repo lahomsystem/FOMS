@@ -208,7 +208,7 @@ def test_lead_date_rows_group_other_factory_and_route_own_done(client, cohort):
     html = _html(client)
     head = html.index(f'<h3 class="fph-pane__g is-elsewhere">{F2} 작업 <small>1건</small></h3>')
     assert html.index(f'data-foms-home-dayrow="{only2.id}"') > head
-    assert f'class="fph-dr is-w is-elsewhere"' in html  # 큰 글 '재단 미정'(담당 없음) = 미정 꼴(11-29 D7 — 남의 공장 줄 색은 그대로 흐림)
+    assert 'class="fph-dr is-w is-elsewhere"' in html  # 큰 글 '재단 미정'(담당 없음) = 미정 꼴(11-29 D7 — 남의 공장 줄 색은 그대로 흐림)
     login(client, boss2)
     html = _html(client)
     done_at = html.index('<h3 class="fph-pane__g">제작 완료')

@@ -288,7 +288,7 @@ def test_판_요소와_순서_640_그림_원본_뷰어(client, cohort) -> None:
     # 그림 1장 판(도면 있는 주문 = [끝] 자리가 막힘 칸이라 처음 고른 줄이 아니다 — 주소로 고른다, 사장님 2026-11-27 "도면이 주")
     one = add_order("그림한집", 6, pngs=1)
     one_pane = pane_html(get_html(client, HOME + f"?tab=steps&order={one.id}"), one.id)
-    assert f'src="/api/files/thumb/orders/x/drawing/그림한집_0.png?w=640"' in one_pane and 'loading="lazy"' in one_pane
+    assert 'src="/api/files/thumb/orders/x/drawing/그림한집_0.png?w=640"' in one_pane and 'loading="lazy"' in one_pane
     view = json.loads(re.search(r'data-foms-step-view="([^"]+)"', one_pane).group(1).replace("&#34;", '"'))
     assert [f["view_url"] for f in view] == ["/api/files/view/orders/x/drawing/그림한집_0.png"]
     assert ">도면 1장<" in one_pane and "눌러서 크게" in one_pane
@@ -319,7 +319,7 @@ def test_판_요소와_순서_640_그림_원본_뷰어(client, cohort) -> None:
             f'data-foms-step-sheet="/erp/production/sheet/{a.id}"') in cut
     assert cut.count("data-foms-home-step-done") == 3
     # PDF 만 · 그림 0장
-    assert f'class="fph-sp__pic is-file" href="/api/files/view/orders/x/drawing/엣지집_0.pdf" target="_blank"' in pane_html(html, e.id)
+    assert 'class="fph-sp__pic is-file" href="/api/files/view/orders/x/drawing/엣지집_0.pdf" target="_blank"' in pane_html(html, e.id)
     assert "도면 1장 · 파일" in pane_html(html, e.id)
     d_pane = get_html(client, panel_url("cut", d.id))  # 고르지 않은 줄 = 판 하나 조각
     assert '<div class="fph-sp__pic is-none"><b data-foms-step-piclabel>도면 없음</b></div>' in pane_html(d_pane, d.id)
