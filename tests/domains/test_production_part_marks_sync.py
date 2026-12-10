@@ -267,7 +267,8 @@ def test_home_loads_sync_js_with_server_since(client, cohort, who):
     overlap = datetime.timedelta(seconds=PART_SYNC_OVERLAP_SECONDS)
     assert before - overlap <= since <= after - overlap
     # 다른 파트 한 줄 낱말마다 받아 오기가 찾을 자리
-    assert re.search(r'class="fph-by pp-w-none" data-pp-other="edge"', html)
+    assert re.search(r'class="fph-by pp-w-none" data-pp-other="assemble"', html)
+    assert 'data-pp-other="edge"' not in html  # 엣지는 보기만 하는 공정 — 다른 파트 한 줄 낱말에서 빠진다(2026-12-10)
 
 
 def test_home_without_board_has_no_sync_js(client, cohort):

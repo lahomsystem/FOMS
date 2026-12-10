@@ -176,27 +176,41 @@ def test_bulk_turns_on_only_orders_whose_all_drawings_finished(client):
     assert _step(partial, "cut")["done"] is False and _fresh(partial).mutation_version == 1
 
 
-def test_edge_unpicked_drawing_keeps_step_off_d57(client):
-    """카드를 쓴 파트에서 아무도 안 고른 장 = '아직'(D57) — 1/3 · 2/3 끝이면 칸은 꺼진 채(바꿈 없음)."""
+def test_assemble_unpicked_drawing_keeps_step_off_d57(client):
+    """카드를 쓴 파트에서 아무도 안 고른 장 = '아직'(D57) — 1/3 · 2/3 끝이면 칸은 꺼진 채(바꿈 없음).
+    엣지는 2026-12-10 부터 보기만이라 조립으로 본다."""
     oid = _order(3)
-    _login(client, _user("최엣지", part="edge"))
-    assert _mark(client, oid, 0, "edge", "take", "none").get_json()["data"]["order_step"] is None  # 꺼진 칸 그대로
-    assert _mark(client, oid, 0, "edge", "done", "need").get_json()["data"]["order_step"] is None  # 1/3 끝 — 그대로
-    _finish(client, oid, 1, "edge")
-    assert _step(oid, "edge")["done"] is False  # 아직 1장 남음 — 바꿈 없음
+    _login(client, _user("최조립", part="assemble"))
+    assert _mark(client, oid, 0, "assemble", "take", "none").get_json()["data"]["order_step"] is None  # 꺼진 칸 그대로
+    assert _mark(client, oid, 0, "assemble", "done", "need").get_json()["data"]["order_step"] is None  # 1/3 끝 — 그대로
+    _finish(client, oid, 1, "assemble")
+    assert _step(oid, "assemble")["done"] is False  # 아직 1장 남음 — 바꿈 없음
     assert _step_events(oid) == []
+
+
+def test_edge_is_view_only_marks_and_steps_refuse_with_403(client):
+    """엣지는 보기만(사장님 2026-12-10) — 파트 표시 API 는 PART_VIEW_ONLY, 공정 칸 API 는 STEP_VIEW_ONLY 로 막고 아무것도 안 쓴다."""
+    oid = _order(2)
+    _login(client, _user("최엣지", part="edge"))
+    resp = _mark(client, oid, 0, "edge", "take", "none")
+    assert resp.status_code == 403 and resp.get_json()["data"]["code"] == "PART_VIEW_ONLY"
+    assert db_session.query(ProductionPartMark).filter_by(order_id=oid).count() == 0
+    _login(client, _user("관리", team="CS", role="ADMIN", lead=False))
+    resp = client.post(f"/api/orders/{oid}/production/steps", json={"key": "edge", "done": True})
+    assert resp.status_code == 403 and resp.get_json()["data"]["code"] == "STEP_VIEW_ONLY"
+    assert _step(oid, "edge")["done"] is False and _step_events(oid) == []
 
 
 def test_hand_checked_step_blocks_card_of_that_part(client):
     """2026-11-23 §4-2 B5′(칸 먼저 → 카드): 카드를 안 쓴 파트에 손으로 켠 칸이 있으면 그 파트 카드 쓰기는 409
     ``STEP_SET_BY_HAND`` — 2026-11-13 판은 맡기만 해도 손으로 켠 칸이 꺼졌다. 대조군: 다른 파트 카드는 그대로 된다."""
-    oid = _order(3, steps_done=("edge",))  # 사무실이 손으로 켜 둔 칸(by_name "손")
-    _login(client, _user("최엣지", part="edge"))
-    take = _mark(client, oid, 0, "edge", "take", "none")
+    oid = _order(3, steps_done=("assemble",))  # 사무실이 손으로 켜 둔 칸(by_name "손") — 엣지는 보기만이라 조립으로
+    _login(client, _user("최조립", part="assemble"))
+    take = _mark(client, oid, 0, "assemble", "take", "none")
     body = take.get_json()
     assert take.status_code == 409 and body["data"]["code"] == "STEP_SET_BY_HAND"
-    assert body["error"] == "손이 작업 시트에서 엣지 칸을 작업 완료 처리했어요. 다시 해야 하면 손에게 말해 주세요."
-    assert _step(oid, "edge")["done"] is True and _step_events(oid) == []
+    assert body["error"] == "손이 작업 시트에서 조립 칸을 작업 완료 처리했어요. 다시 해야 하면 손에게 말해 주세요."
+    assert _step(oid, "assemble")["done"] is True and _step_events(oid) == []
     assert db_session.query(ProductionPartMark).filter_by(order_id=oid).count() == 0
     _login(client, _user("김재단", part="cut"))
     assert _mark(client, oid, 0, "cut", "take", "none").status_code == 200  # 대조군
@@ -341,11 +355,11 @@ def test_cancel_transfer_restores_finished_drawings_turns_on(client):
 def test_part_account_cannot_write_order_steps(client):
     oid = _order(1)
     _login(client, _user("김재단", part="cut"))
-    resp = client.post(f"/api/orders/{oid}/production/steps", json={"key": "edge", "done": True})
+    resp = client.post(f"/api/orders/{oid}/production/steps", json={"key": "assemble", "done": True})
     body = resp.get_json()
     assert resp.status_code == 403 and body["data"]["code"] == "PART_ACCOUNT_USE_CARDS"
     assert body["error"] == "공정은 도면에서 작업해요"
-    assert _step(oid, "edge")["done"] is False and _fresh(oid).mutation_version == 1
+    assert _step(oid, "assemble")["done"] is False and _fresh(oid).mutation_version == 1
     assert [steps_read(client, oid)[k] for k in ("locked", "locked_note")] == [True, "공정은 도면에서 작업해요"]
 
 
@@ -356,9 +370,9 @@ def test_part_account_cannot_write_order_steps(client):
 def test_control_non_part_accounts_still_write_steps(client, team, role, part):
     oid = _order(0)  # 도면 0장 — 도면이 있으면 켜기는 누구든 409(사장님 2026-11-27 "도면이 주, 작업 시트는 보기"); 여기는 권한 대조군
     _login(client, _user("대조", team=team, role=role, part=part, lead=role != "ADMIN"))
-    resp = client.post(f"/api/orders/{oid}/production/steps", json={"key": "edge", "done": True})
+    resp = client.post(f"/api/orders/{oid}/production/steps", json={"key": "assemble", "done": True})
     assert resp.status_code == 200, resp.get_json()
-    assert _step(oid, "edge")["done"] is True
+    assert _step(oid, "assemble")["done"] is True
     assert steps_read(client, oid)["locked"] is False
 
 
@@ -367,10 +381,10 @@ def test_production_account_without_parts_or_lead_cannot_write_steps(client, rol
     """파트도 반장도 아닌 생산팀 = 공정 칸 403 ``LEAD_REQUIRED`` · 새 글 하나 · 쓰기 0(설계서 2026-11-23 '승인 때 고친 것' 5)."""
     oid = _order(1)
     _login(client, _user("최보기", role=role))
-    resp = client.post(f"/api/orders/{oid}/production/steps", json={"key": "edge", "done": True})
+    resp = client.post(f"/api/orders/{oid}/production/steps", json={"key": "assemble", "done": True})
     assert resp.status_code == 403 and resp.get_json() == {
         "success": False, "data": {"code": "LEAD_REQUIRED"}, "error": "반장으로 지정된 계정만 작업할 수 있어요."}
-    assert _step(oid, "edge")["done"] is False and _fresh(oid).mutation_version == 1
+    assert _step(oid, "assemble")["done"] is False and _fresh(oid).mutation_version == 1
     got = steps_read(client, oid)
     assert got["locked"] is True and got["locked_note"] == "반장으로 지정된 계정만 작업할 수 있어요."
 
@@ -383,9 +397,9 @@ def test_sheet_step_buttons_read_only_for_part_account(client, url, n):
     oid = _order(n, steps_done=("cut",))
     _login(client, _user("김재단", part="cut"))
     soup = BeautifulSoup(client.get(url.format(oid=oid)).get_data(as_text=True), "html.parser")
-    buttons = soup.select("[data-foms-sheet-step]")
+    buttons = soup.select("[data-foms-sheet-step]")  # 엣지는 보기만 — 칸 셋(2026-12-10)
     # 진짜 disabled 없이 aria-disabled — 누르면 잠금 글을 알린다(2026-11-22, test_production_sheet_tap_explains)
-    assert len(buttons) == 4 and all(not b.has_attr("disabled") and b.get("aria-disabled") == "true" and "is-locked" in b["class"]
+    assert len(buttons) == 3 and all(not b.has_attr("disabled") and b.get("aria-disabled") == "true" and "is-locked" in b["class"]
                                      for b in buttons)
     note = soup.select("[data-foms-sheet-steps-locked]")
     assert len(note) == 1 and note[0].get_text(strip=True) == "공정은 도면에서 작업해요"
@@ -397,8 +411,8 @@ def test_sheet_step_buttons_read_only_for_production_account_without_lead(client
     oid = _order(n)
     _login(client, _user("최보기"))
     soup = BeautifulSoup(client.get(url.format(oid=oid)).get_data(as_text=True), "html.parser")
-    buttons = soup.select("[data-foms-sheet-step]")
-    assert len(buttons) == 4 and all(b.get("aria-disabled") == "true" and "is-locked" in b["class"] for b in buttons)
+    buttons = soup.select("[data-foms-sheet-step]")  # 엣지는 보기만 — 칸 셋(2026-12-10)
+    assert len(buttons) == 3 and all(b.get("aria-disabled") == "true" and "is-locked" in b["class"] for b in buttons)
     note = soup.select("[data-foms-sheet-steps-locked]")
     assert len(note) == 1 and note[0].get_text(strip=True) == "반장으로 지정된 계정만 작업할 수 있어요."
     assert soup.select("[data-foms-sheet-defect-toggle]") and not soup.select('[data-tablet-sheet-action="production-hold"]')  # [보류]는 반장 · 관리자만(G10)
@@ -410,8 +424,8 @@ def test_control_sheet_step_buttons_unchanged(client, url, n, team, role):
     oid = _order(n)
     _login(client, _user("대조", team=team, role=role, part="cut" if role == "ADMIN" else None, lead=role != "ADMIN"))
     soup = BeautifulSoup(client.get(url.format(oid=oid)).get_data(as_text=True), "html.parser")
-    buttons = soup.select("[data-foms-sheet-step]")
-    assert len(buttons) == 4 and not any(b.has_attr("disabled") or b.has_attr("aria-disabled") for b in buttons)
+    buttons = soup.select("[data-foms-sheet-step]")  # 엣지는 보기만 — 칸 셋(2026-12-10)
+    assert len(buttons) == 3 and not any(b.has_attr("disabled") or b.has_attr("aria-disabled") for b in buttons)
     assert not soup.select("[data-foms-sheet-steps-locked]") and "is-locked" not in str(soup)
 
 

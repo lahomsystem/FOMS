@@ -36,7 +36,7 @@ from foms.services.production.part_access import (
     part_view_mode,
 )
 from foms.services.production.part_constants import (
-    BASIC_ALLOWED_PARTS, MARK_STATE_NONE, PART_CUT, PART_INSPECT, PRODUCTION_PART_KEYS, PRODUCTION_PART_LABELS, basic_view, basic_word,
+    BASIC_ALLOWED_PARTS, MARK_STATE_NONE, PART_CUT, PART_INSPECT, PRODUCTION_PART_KEYS, PRODUCTION_PART_LABELS, VIEW_ONLY_PARTS, WORK_PART_KEYS, basic_view, basic_word,
 )
 from foms.services.production import mark_crew as mc
 from foms.services.production.factory_scope import elsewhere_head, elsewhere_info, other_factories
@@ -238,7 +238,7 @@ def _other_words(order_id: int, key: str, part: str, marks: MarkIndex, hands: di
     """다른 파트 한 줄 — 표시 줄 낱말. 손으로 체크한 파트(카드 안 씀)는 그 파트 모든 장이 완료라 '완료'(B5′).
     여러 파트 계정이 그 파트도 작업 중이면 "내 작업"(§4-12)."""
     words = []
-    for other in PRODUCTION_PART_KEYS:
+    for other in WORK_PART_KEYS:  # 엣지는 보기만 — 다른 파트 한 줄에 "엣지 미정"을 안 쓴다(사장님 2026-12-10 "표기를 빼")
         if other == part:
             continue
         row = marks.get((order_id, key, other))
@@ -485,7 +485,9 @@ def board_head(user: Any, mode: str, board_part: str, ctx: dict[str, Any]) -> di
         "mode": mode, "part": board_part, "part_label": PRODUCTION_PART_LABELS[board_part],
         # 고를 파트 · 여러 파트 고르기(파트 계정 둘 이상) · 주소에 실을 파트(파트 하나인 계정의 날짜 탭은 지금처럼 안 실음)
         "parts": parts, "pick": pick, "url_part": board_part if (mode != VIEW_PART or pick) else None,
-        "writable": writable, "mine": ctx["mine"], "cap": PART_BOARD_CARD_CAP, "basic": basic_view(board_part),  # 기본 · 조립 없음 글(없는 파트 None)
+        "writable": writable, "mine": ctx["mine"],
+        # 보기만 하는 파트(엣지 — 사장님 2026-12-10 "엣지는 보여주기만") = 카드에 단추 · 상태 글 없이 도면만
+        "view_only": board_part in VIEW_ONLY_PARTS, "cap": PART_BOARD_CARD_CAP, "basic": basic_view(board_part),  # 기본 · 조립 없음 글(없는 파트 None)
         # 2공장(§4-13 · §19 열한째): 보는 공장 · 관리자 판 머리 공장 고르기(2공장 그림이 켜졌을 때만) · 주소에 실을 공장
         "factory": factory, "scene": scene, "factory_pick": scene and mode == VIEW_ADMIN, "req_opts": ctx["req"],
         "can_request": can_request_people(user),  # [도면 수정 요청] 창을 둘 사람(관리자 · 반장 · 파트 계정 — 날 조각 판도 같은 창)

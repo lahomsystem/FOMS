@@ -41,6 +41,15 @@ PRODUCTION_PART_DEFS: tuple[tuple[str, str], ...] = (
 )
 PRODUCTION_PART_KEYS: tuple[str, ...] = tuple(key for key, _ in PRODUCTION_PART_DEFS)
 PRODUCTION_PART_LABELS: dict[str, str] = dict(PRODUCTION_PART_DEFS)
+#: 보기만 하는 파트(사장님 2026-12-10 "엣지 과정은 필요가 없다 — 단추 없애고 보기만") — 칸 · 카드 · 색 이름표 · 계정 파트는 남고,
+#: 단추(맡기 · 완료 · 되돌리기 · 주기)와 표시 쓰기는 없으며, 검수 앞 조건 · 제작 완료 · 공장 완료 · 남은 장 어디에서도 세지 않는다.
+#: 공정 칸 쪽 같은 값은 ``steps.VIEW_ONLY_STEP_KEYS`` — 둘이 같은지는 시험이 본다.
+VIEW_ONLY_PARTS: tuple[str, ...] = (PART_EDGE,)
+#: 카드 맨 위에 색 이름표(색 이름 크게 · 드문 색 빨강)를 다는 파트 — 엣지(2026-12-02 답 220) + 재단(사장님 2026-12-10 "재단 탭에서도
+#: 엣지 탭처럼 위에 컬러 표기"). 같은 색끼리 모으는 차례 · "같은 색 N장"은 엣지만(:mod:`.part_color`).
+COLOR_LABEL_PARTS: tuple[str, ...] = (PART_CUT, PART_EDGE)
+#: 일을 막는 파트(정의 순서) — 재단 · 조립 · 검수.
+WORK_PART_KEYS: tuple[str, ...] = tuple(key for key in PRODUCTION_PART_KEYS if key not in VIEW_ONLY_PARTS)
 
 #: 표시 상태 — 안 봄 · 안 고름(되돌림 포함) / 작업 필요 / 기본(재단 '기본' · 조립 '조립 없음') / 끝.
 MARK_STATE_NONE = "NONE"

@@ -175,10 +175,10 @@ def test_mixed_order_expands_every_factory_so_the_other_lead_is_not_left_out(cli
     assert steps_read(client, seed.id)["fix"] == {
         "done": 3, "numbers": [1], "tail": "도면 1은 수정 중이라 빼요."}
     version = fresh(seed.id).mutation_version
-    _refused_per_sheet(check_step(client, seed.id, "edge", True), seed.id, version)  # 도면 4장 = 통째 켜기 거절(사장님 2026-11-27)
+    _refused_per_sheet(check_step(client, seed.id, "assemble", True), seed.id, version)  # 도면 4장 = 통째 켜기 거절(사장님 2026-11-27)
     login(client, factory_user("이공장반장", factory=2, lead=True))
-    _refused_per_sheet(check_step(client, seed.id, "edge", True), seed.id, version)  # 2공장 반장도 같다(누구든)
-    left = steps_read(client, seed.id)["parts"]["edge"]
+    _refused_per_sheet(check_step(client, seed.id, "assemble", True), seed.id, version)  # 2공장 반장도 같다(누구든)
+    left = steps_read(client, seed.id)["parts"]["assemble"]
     assert (left["uses_cards"], left["left_n"]) == (False, 4)  # 아무 장도 안 썼다 — 도면 화면에서 한 장씩
 
 
@@ -202,11 +202,11 @@ def test_expand_keeps_finished_rows_keeps_the_holder_and_writes_each_key_once(cl
     assert (basic.state, basic.done_by_name) == ("BASIC", "김재단")  # 재단 기본 그대로(설계서 §12)
     assert (need.state, need.picked_by_name, need.done_by_name) == ("DONE", "박재단", "가짜반장")  # 맡은 사람은 남는다
     assert (done.state, done.done_by_name) == ("DONE", "김재단")  # 이미 끝 = 덮지 않음
-    second = expand_hand_step(db_session, order, sd, [], "edge", exclude_keys=(seed.keys[0],), user=SimpleUser(boss.id, boss.name),
+    second = expand_hand_step(db_session, order, sd, [], "assemble", exclude_keys=(seed.keys[0],), user=SimpleUser(boss.id, boss.name),
                               done_by_name="박반장", done_at=now_utc_naive())  # ② 손 처리 이름 · 칸 시각(D2 가 부르는 꼴)
     db_session.commit()
     assert [w.values["drawing_key"] for w in second] == [seed.keys[1], seed.keys[2]]
-    assert _marks(seed.id)[(seed.keys[1], "edge")].done_by_name == "박반장"
+    assert _marks(seed.id)[(seed.keys[1], "assemble")].done_by_name == "박반장"
 
 
 class SimpleUser:
@@ -274,7 +274,7 @@ def test_inspect_expand_passes_each_drawing_through_the_inspect_gate_or_writes_n
     """둘째 판 3 이던 것 — 검수 통째 켜기도 도면 3장 주문이면 준비 여부와 상관없이 409 STEP_PER_SHEET · 쓰기 0(사장님 2026-11-27).
     대조군: 도면 0장 주문의 검수 손 칸은 전과 똑같이(문 없이 칸만 켬 — 옛 대조군 도면 1장은 사장님 2026-11-27 "도면이 주, 작업 시트는 보기" 뒤로 409)."""
     login(client, make_user("가짜반장", lead=True))
-    for steps_done in ((), ("cut", "edge", "assemble")):
+    for steps_done in ((), ("cut", "assemble")):
         many = make_order(3, steps_done=steps_done)
         _fixing(many.id, 1)
         _refused_per_sheet(check_step(client, many.id, "inspect", True), many.id, fresh(many.id).mutation_version)
@@ -284,7 +284,7 @@ def test_inspect_expand_passes_each_drawing_through_the_inspect_gate_or_writes_n
 
 
 def test_stuck_row_stays_in_the_next_steps_incoming(client, cohort):
-    """둘째 판 1 — 남은 장이 고치는 도면뿐인 재단 줄도 엣지 '곧 올 것'에 남는다(끝난 장은 다음 공정으로 — "나머지는 계속 작업").
+    """둘째 판 1 — 남은 장이 고치는 도면뿐인 재단 줄도 조립 '곧 올 것'에 남는다(끝난 장은 다음 공정으로 — "나머지는 계속 작업").
     통째 막힘 줄만 지금처럼 빠진다(대조군)."""
     stuck = add_order("가짜끝집", 1, pngs=3).id
     whole = add_order("가짜통째집", 2, pngs=3).id
@@ -296,8 +296,9 @@ def test_stuck_row_stays_in_the_next_steps_incoming(client, cohort):
     home_login(client)
     set_cookies(client, PHONE)
     page = get_html(client, HOME + "?tab=steps")
-    edge = page.split('data-foms-home-stepq="edge"', 1)[1].split('data-foms-home-stepq="', 1)[0]
-    assert "가짜끝집" in edge and "가짜통째집" not in edge
+    incoming = page.split('data-foms-home-stepq="assemble"', 1)[1].split('data-foms-home-stepq="', 1)[0]
+    assert "가짜끝집" in incoming and "가짜통째집" not in incoming
+    assert 'data-foms-home-stepq="edge"' not in page  # 엣지는 보기만 — 남은 공정 판에 칸이 없다
     assert '<span class="fph-qr__hold">도면 2 수정 중</span>' in _row(page, stuck)  # 그 줄 자체는 [끝] 자리 막힘 그대로
 
 

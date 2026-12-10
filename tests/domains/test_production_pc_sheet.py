@@ -154,9 +154,10 @@ def test_칸은_도면이_있는_줄만_누름_칸이고_태블릿은_그대로(
     _login(client, _user("관리", role="ADMIN", team="CS"))
     html = client.get(_day(order)).get_data(as_text=True)
     row = _row(html, order.id)
-    assert row.count('role="button" aria-haspopup="dialog" data-foms-pc-sheet=') == 4
-    for key in ("cut", "edge", "assemble", "inspect"):
+    assert row.count('role="button" aria-haspopup="dialog" data-foms-pc-sheet=') == 3  # 칸 셋 — 엣지는 보기만이라 칸이 없다(2026-12-10)
+    for key in ("cut", "assemble", "inspect"):
         assert f'data-foms-pc-sheet="{key}"' in row
+    assert 'data-foms-pc-sheet="edge"' not in row
     # 지금 글 그대로 — 마우스 글 · 칸 이름 · 칸 아래 이름(누름 칸 표지는 aria-label 뒤에만 붙는다)
     # 바뀐 때는 오늘이면 시각 · 어제면 "어제" · 그 전이면 날짜(part_holders.handed_text) — 준비물 시각이 고정(11/24)이라 셋 다 받는다
     assert re.search(r'data-tip="재단 2/5 · 3장 미완료 · 박재단 작업 중 · 박엣지에서 바뀜(?: [0-9:]+| · 어제| · [0-9]+/[0-9]+)" tabindex="0" aria-label="[^"]+" role="button"', row)
@@ -196,10 +197,14 @@ def test_창_자료는_도면_판_글_그대로와_시각(client, cohort) -> Non
     page = _row(client.get(_day(order)).get_data(as_text=True), order.id)
     assert d["cells_html"] in page and d["status_html"] in page and d["late"] in (None, "late", "tight")
     # 다른 파트 = "미정"(11-27), 담당 미정
-    edge = _get(client, order, "edge").get_json()["data"]
+    asm = _get(client, order, "assemble").get_json()["data"]
     # 아무도 안 시작한 파트라도 도면 5장 주문 = [모두 완료 처리] 없음(사장님 2026-11-27 "도면 두 장 이상이면 막기") · 도면마다 [완료 처리]는 그대로
-    assert {r["word"] for r in edge["rows"]} == {"미정"} and edge["all"] is False and edge["notice"] is None
-    assert {r["act"] for r in edge["rows"]} == {"check"}
+    assert {r["word"] for r in asm["rows"]} == {"미정"} and asm["all"] is False and asm["notice"] is None
+    assert {r["act"] for r in asm["rows"]} == {"check"}
+    # 엣지 = 보기만(2026-12-10) — 줄은 보이되 단추 · [모두 완료 처리] · 손 체크 해제가 없다
+    edge = _get(client, order, "edge").get_json()["data"]
+    assert {r["word"] for r in edge["rows"]} == {"미정"} and {r["act"] for r in edge["rows"]} == {None}
+    assert edge["all"] is False and edge["hand_off"] is False
 
 
 def test_제작_회차_없는_주문은_창_머리_한_줄_태블릿과_같은_글(client, cohort) -> None:
@@ -256,8 +261,8 @@ def test_막힘은_서버_글_그대로(client, cohort) -> None:
     assert {r["act"] for r in held["rows"]} == {None}  # 막힌 미완료 장 = 단추 없음(서버가 늘 409, 셋째 판 1)
     assert held["rows"][0]["block"]["why"] == "보류 중인 주문이에요. 작업 시트에서 [보류 해제]를 눌러 주세요."  # 관리자 = [보류 해제] 글(답 193)
     insp = _get(client, oid, "inspect").get_json()["data"]
-    assert [r["block"]["text"] for r in insp["rows"]] == ["엣지 · 조립 미완료"] * 2 and {r["act"] for r in insp["rows"]} == {None}
-    assert insp["rows"][0]["block"]["why"].startswith("아직 검수할 수 없어요. 엣지(담당 미정) · 조립(담당 미정)")
+    assert [r["block"]["text"] for r in insp["rows"]] == ["조립 미완료"] * 2 and {r["act"] for r in insp["rows"]} == {None}
+    assert insp["rows"][0]["block"]["why"].startswith("아직 검수할 수 없어요. 조립(담당 미정)")  # 엣지는 앞 조건이 아니다(2026-12-10)
 
 
 @pytest.mark.parametrize("who,status,write", [("admin", 200, True), ("boss", 200, True), ("part", 200, False),
@@ -293,8 +298,10 @@ def test_창_단추_권한은_쓰기_길과_한_규칙_보기만_생산팀은_�
     assert _post(client, "/api/production/part-marks", {"order_id": oid, "drawing_key": key, "part": "cut", "action": "take",
                                                        "seen": "none"}).status_code == 200
     # 공정 칸 켜기 = 권한 문은 지나고(403 아님) 도면이 있어 409 STEP_PER_SHEET(사장님 2026-11-27 "도면이 주, 작업 시트는 보기", 옛 단언 200)
-    edge = _post(client, f"/api/orders/{oid}/production/steps", {"key": "edge", "done": True})
-    assert edge.status_code == 409 and edge.get_json()["data"]["code"] == "STEP_PER_SHEET"
+    asm = _post(client, f"/api/orders/{oid}/production/steps", {"key": "assemble", "done": True})
+    assert asm.status_code == 409 and asm.get_json()["data"]["code"] == "STEP_PER_SHEET"
+    edge = _post(client, f"/api/orders/{oid}/production/steps", {"key": "edge", "done": True})  # 엣지는 보기만 — 반장도 403
+    assert edge.status_code == 403 and edge.get_json()["data"]["code"] == "STEP_VIEW_ONLY"
 
 
 def test_질의가_틀리면_400_없는_주문_404_쿼리_셋(client, cohort) -> None:
@@ -346,11 +353,11 @@ def test_모두_체크는_공정_칸_길_그대로이고_칸이_채워진다(cli
     처리] 참 · 켜기 200 · 칸 둘 채움 — 를 막힘 단언으로). 손으로 켜 둔 옛 칸(재단)은 창 머리 [모두 완료 취소](끄기) 길이 그대로 남는다."""
     oid = _order("제갈하늘", 1, done=("cut",)).id
     _login(client, _user("반장"))
-    before = _get(client, oid, "edge").get_json()["data"]
+    before = _get(client, oid, "assemble").get_json()["data"]
     assert before["all"] is False and 'class="fpc-s is-done"' in before["cells_html"]  # 재단은 이미 칸 체크(손)
-    resp = _post(client, f"/api/orders/{oid}/production/steps", {"key": "edge", "done": True})
+    resp = _post(client, f"/api/orders/{oid}/production/steps", {"key": "assemble", "done": True})
     assert resp.status_code == 409 and resp.get_json()["data"]["code"] == "STEP_PER_SHEET"
-    after = _get(client, oid, "edge").get_json()["data"]
+    after = _get(client, oid, "assemble").get_json()["data"]
     assert after["hand_off"] is False and after["all"] is False and after["cells_html"].count('class="fpc-s is-done"') == 1
     cut = _get(client, oid, "cut").get_json()["data"]
     assert cut["hand_off"] is True and cut["hand"].startswith("재단 완료 · 박반장")  # 옛 손 칸 끄기 길

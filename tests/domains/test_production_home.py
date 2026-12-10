@@ -78,9 +78,9 @@ def _iso(days: int) -> str:
 def test_생산팀_첫_화면은_도면부터_시공까지_시공일_순으로_그린다(client) -> None:
     _make_user(client, "home_prod_staff", team="PRODUCTION")
     _add_order("DRAWING", "서지호", _iso(11))
-    _add_order("PRODUCTION", "김하늘", _iso(3), steps_done=("cut", "edge"), with_run=True)
+    _add_order("PRODUCTION", "김하늘", _iso(3), steps_done=("cut",), with_run=True)
     _add_order("PRODUCTION", "박서준", _iso(3))
-    _add_order("CONSTRUCTION", "정수아", _iso(0), steps_done=("cut", "edge", "assemble", "inspect"))
+    _add_order("CONSTRUCTION", "정수아", _iso(0), steps_done=("cut", "assemble", "inspect"))
     _add_order("CONFIRM", "최유진", None)
 
     response = client.get(HOME_URL + "?tab=all")  # 전체 주문 줄 목록 = "찾기" 탭(첫 화면은 날짜 탭, D18)
@@ -145,14 +145,16 @@ def test_관리자와_CS_는_생산_첫_화면을_본다(client) -> None:
 
 
 def test_첫_화면_공정_정의는_API_와_같다() -> None:
-    assert PRODUCTION_HOME_STEP_DEFS == _PRODUCTION_STEP_DEFS
+    # 엣지는 보기만(2026-12-10) — 첫 화면은 일을 막는 세 칸(재단 · 조립 · 검수)만 그린다. API 정의는 옛 엣지 칸을 그대로 둔다.
+    assert PRODUCTION_HOME_STEP_DEFS == tuple((k, v) for k, v in _PRODUCTION_STEP_DEFS if k != "edge")
+    assert [k for k, _ in PRODUCTION_HOME_STEP_DEFS] == ["cut", "assemble", "inspect"]
 
 
 def test_지금_단계_글자_규칙() -> None:
     steps = production_home_steps({"production": {"steps": [{"key": "cut", "done": True}]}}, mark_now=True)
-    assert [s["done"] for s in steps] == [True, False, False, False]
-    assert [s["now"] for s in steps] == [False, True, False, False]
-    assert production_home_stage("PRODUCTION", True, steps, False) == ("엣지 작업 중", "생산", "prod")
+    assert [s["done"] for s in steps] == [True, False, False]
+    assert [s["now"] for s in steps] == [False, True, False]
+    assert production_home_stage("PRODUCTION", True, steps, False) == ("조립 작업 중", "생산", "prod")
     assert production_home_stage("PRODUCTION", False, steps, False) == ("제작 대기", "생산", "prod")
     assert production_home_stage("생산", True, steps, True) == ("보류", "생산", "prod")
     all_done = production_home_steps(
@@ -161,9 +163,9 @@ def test_지금_단계_글자_규칙() -> None:
     assert production_home_stage("PRODUCTION", True, all_done, False) == ("검수 완료", "생산", "prod")  # 옛 '검수 끝'(K4)
     assert production_home_stage("도면", False, steps, False) == ("도면 기다림", "도면팀", "wait")
     assert production_home_stage("CONSTRUCTION", False, steps, False) == ("제작 완료", "시공 대기", "done")
-    # 공정 칸이 아직 없는 주문도 4칸 모두 미완으로 그린다. 옛 주문의 도장(paint) 항목은 걸러진다(D15)
+    # 공정 칸이 아직 없는 주문도 3칸 모두 미완으로 그린다. 옛 주문의 도장(paint) 항목은 걸러진다(D15)
     legacy = production_home_steps({"production": {"steps": [{"key": "paint", "done": True}, {"key": "cut", "done": True}]}}, mark_now=False)
-    assert [s["key"] for s in legacy] == ["cut", "edge", "assemble", "inspect"] and legacy[0]["done"]
+    assert [s["key"] for s in legacy] == ["cut", "assemble", "inspect"] and legacy[0]["done"]
     assert all(not s["done"] for s in production_home_steps({}, mark_now=False))
 
 

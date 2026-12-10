@@ -60,7 +60,7 @@ def test_english_pc_pages_and_sheet_have_no_hangul_left(client, seeded, monkeypa
     lead, ids = seeded
     _set_lang(lead.id, "en")
     seen = {}
-    for url in (*PAGES, f"/erp/production/sheet/{ids['hold']}", f"/erp/production/sheet/{ids['edge']}"):
+    for url in (*PAGES, f"/erp/production/sheet/{ids['hold']}", f"/erp/production/sheet/{ids['asm']}"):
         html = _get(client, lead, url=url, cookies=PC)
         assert 'lang="en"' in html and _visible(html) == set(), url
         seen[url] = html
@@ -74,7 +74,7 @@ def test_english_pc_pages_and_sheet_have_no_hangul_left(client, seeded, monkeypa
 
 def test_pc_human_words_stay_korean(client, human_words, monkeypatch):
     monkeypatch.setenv(lang.SWITCH_ENV, "on")
-    lead, _edge, _plain, _held = human_words
+    lead, _asm, _plain, _held = human_words
     _set_lang(lead.id, "en")
     for url in (f"{HOME}?day={_day(1)}", f"{HOME}?tab=steps", f"{HOME}?tab=all"):
         html = _get(client, lead, url=url, cookies=PC)
@@ -92,8 +92,8 @@ def test_pc_drawing_list_api_names_the_drawing_and_marks_people(client, human_wo
     import json
 
     monkeypatch.setenv(lang.SWITCH_ENV, "on")
-    lead, _edge, plain, _held = human_words
-    url = f"/api/production/part-sheet?order_id={plain.id}&part=edge"
+    lead, _asm, plain, _held = human_words
+    url = f"/api/production/part-sheet?order_id={plain.id}&part=assemble"
     ko = json.loads(_get(client, lead, url=url, cookies=PC))["data"]
     _set_lang(lead.id, "en")
     en = json.loads(_get(client, lead, url=url, cookies=PC))["data"]
@@ -102,9 +102,9 @@ def test_pc_drawing_list_api_names_the_drawing_and_marks_people(client, human_wo
     assert [r["label"] for r in en["rows"]] == [f"Drawing {i}/{n}" for i in range(1, n + 1)]
     assert "기타" in ko["cells_html"] and 'translate="no"' not in ko["cells_html"]  # 대조군: 한글은 표지 없음
     assert 'class="fpc-s__m" translate="no"><b>기타</b>' in en["cells_html"], en["cells_html"]
-    # 그 칸 마우스 글은 영어 화면에서 조각째 영어(이름 자리가 앞 조각 "엣지 0/2 · 2장 미완료"까지 삼키지 않는다)
+    # 그 칸 마우스 글은 영어 화면에서 조각째 영어(이름 자리가 앞 조각 "조립 0/2 · 2장 미완료"까지 삼키지 않는다)
     date = _get(client, lead, url=f"{HOME}?day={_day(1)}", cookies=PC)
-    assert 'data-tip="Edging 0/2 · 2 left · 기타 · In progress"' in date
+    assert 'data-tip="Assembly 0/2 · 2 left · 기타 · In progress"' in date
 
 
 #: PC 공정 칸 마우스 글(part_holders._pc_tip) — 서버 · 화면 스크립트가 같은 영어(스크립트는 API 로 다시 그린 칸을 바꾼다).
@@ -132,7 +132,7 @@ def test_pc_api_reply_is_english_for_english_account(client, seeded, monkeypatch
 
     monkeypatch.setenv(lang.SWITCH_ENV, "on")
     lead, ids = seeded
-    url = f"/api/orders/{ids['edge']}/production/steps"
+    url = f"/api/orders/{ids['asm']}/production/steps"
     assert _post(client, lead, url, {"key": "zzz", "done": True}, cookies=PC).get_json()["error"] == "key 또는 done 값이 올바르지 않아요."
     _set_lang(lead.id, "en")
     assert _post(client, lead, url, {"key": "zzz", "done": True}, cookies=PC).get_json()["error"] == "The key or done value is not valid."

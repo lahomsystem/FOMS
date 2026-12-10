@@ -41,7 +41,7 @@ NODE_CHECK = ROOT / "tests/support/production_my_steps_confirm_node_checks.js"
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow"}
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
 CONFIRM_ATTR = re.compile(r'data-foms-sheet-parts="([^"]+)"')
-PARTS_PIN = "foms-production-sheet-parts.js?v=20261209b"  # 12-02 w: 바뀐 기록 번호 자료를 목록 칸에서(test_production_readonly_log_heads_1202) · 12-02 t: 바뀐 기록 머리 '취소된 도면'(test_production_cancelled_drawing_log_1202) · 11-28 e: '도면 없음' 카드 주문 [제작 완료] 누름 글 = 서버 글
+PARTS_PIN = "foms-production-sheet-parts.js?v=20261210ev"  # 12-02 w: 바뀐 기록 번호 자료를 목록 칸에서(test_production_readonly_log_heads_1202) · 12-02 t: 바뀐 기록 머리 '취소된 도면'(test_production_cancelled_drawing_log_1202) · 11-28 e: '도면 없음' 카드 주문 [제작 완료] 누름 글 = 서버 글
 REASON_CSS = "css/components/foms-reason-sheet.css?v=20261122t"
 
 

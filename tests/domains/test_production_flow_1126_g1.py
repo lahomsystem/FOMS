@@ -102,15 +102,15 @@ def test_sync_only_edits_cards_inside_so_fold_state_survives():
 # --------------------------------------------------------------------------- #
 def test_undo_row_is_rendered_for_my_done_card(client, cohort):
     seed = mixed_order(3, f2=())
-    me = factory_user("박엣지", part="edge")
-    put_mark(seed, 0, "edge", "DONE", me)
+    me = factory_user("박조립", part="assemble")
+    put_mark(seed, 0, "assemble", "DONE", me)
     login(client, me)
     set_cookies(client, TABLET)
     html = _html(client, PART_NONE)
-    assert '<span class="fph-wi pp-act pp-st-done pp-not-done">엣지 완료 · 박엣지</span>' in html
-    assert ('<div class="fph-wi pp-act pp-undo-row pp-st-done pp-only-done"><span>엣지 완료<span class="pp-who"><span class="pp-sep"> · </span>'
-            '박엣지</span></span><button type="button" '  # 이름은 다음 줄(D6 ⑥ 2026-11-29)
-            'class="foms-prod-home__btn pp-undo" data-pp-act="undo">엣지 완료 취소</button></div>') in html
+    assert '<span class="fph-wi pp-act pp-st-done pp-not-done">조립 완료 · 박조립</span>' in html
+    assert ('<div class="fph-wi pp-act pp-undo-row pp-st-done pp-only-done"><span>조립 완료<span class="pp-who"><span class="pp-sep"> · </span>'
+            '박조립</span></span><button type="button" '  # 이름은 다음 줄(D6 ⑥ 2026-11-29)
+            'class="foms-prod-home__btn pp-undo" data-pp-act="undo">조립 완료 취소</button></div>') in html
 
 
 def test_undo_visible_in_all_and_done_hidden_only_in_need_view():
@@ -169,7 +169,7 @@ def test_claim_js_scrolls_to_focus_and_morning_view_in_place():
 def test_pins_bumped():
     scripts = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
     styles = (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
-    assert "foms-production-parts-claim.js') }}?v=20261129q" in scripts  # 11-27 반장 미정 바로 완료 · [<파트> 시작 취소]가 claim 을 한 번 더
+    assert "foms-production-parts-claim.js') }}?v=20261210ev" in scripts  # 11-27 반장 미정 바로 완료 · [<파트> 시작 취소]가 claim 을 한 번 더
     assert f"parts.css') }}}}?v={PIN}" in styles
 
 

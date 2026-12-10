@@ -88,7 +88,7 @@ def test_factory_argument_counts_only_that_factorys_sheets():
 # --------------------------------------------------------------------------- #
 # §4-3 제작 완료 — 다섯 줄 + 도면 0장
 # --------------------------------------------------------------------------- #
-ALL_FOUR_BY_CARDS = _all("cut") + _all("edge") + _all("assemble") + _all("inspect")
+ALL_FOUR_BY_CARDS = _all("cut") + _all("edge") + _all("assemble") + _all("inspect")  # 옛 엣지 줄이 섞여 있어도 안 센다
 COMPLETE_ROWS = [
     # (이름, sd, marks, ready)
     ("no_cards_no_steps", _sd(), [], True),
@@ -109,15 +109,15 @@ def test_cards_order_blocks_even_without_any_step_on():
     """2026-11-21 '칸을 쓴 주문만 막기'의 고침 — 카드를 쓴 주문은 칸을 하나도 안 켜도 막는다(§18 둘째)."""
     body = complete_block_body(_sd(), [_m("k1", "cut", "DONE")])
     assert body["code"] == "STEPS_INCOMPLETE" and body["missing_steps"][0] == {"key": "cut", "label": "재단"}
-    assert body["message"] == "미완료가 있어요 — 재단 4장 · 엣지 5장 · 조립 5장 · 검수 5장"
-    assert body["left"] == {"cut": 4, "edge": 5, "assemble": 5, "inspect": 5}
+    assert body["message"] == "미완료가 있어요 — 재단 4장 · 조립 5장 · 검수 5장"  # 엣지는 보기만 — 세지 않는다(2026-12-10)
+    assert body["left"] == {"cut": 4, "assemble": 5, "inspect": 5}
 
 
 def test_no_cards_body_is_exactly_the_old_step_rule():
     """대조군: 카드를 안 쓴 주문은 지금 글 · 꼴 그대로(``steps.production_complete_block_body`` 를 그대로 부른다)."""
     sd = _sd(on=("cut",))
     assert complete_block_body(sd, []) == steps_mod.production_complete_block_body(sd)
-    assert complete_block_body(sd, [])["message"] == "검수까지 끝나야 제작 완료할 수 있어요. (남은 공정: 엣지 · 조립 · 검수)"
+    assert complete_block_body(sd, [])["message"] == "검수까지 끝나야 제작 완료할 수 있어요. (남은 공정: 조립 · 검수)"
     assert complete_block_body(sd, [_m("k1", "cut", "NONE")]) == steps_mod.production_complete_block_body(sd)
 
 
@@ -127,48 +127,49 @@ def test_zero_drawings_with_only_old_rows_follows_the_no_cards_step_rule():
     assert complete_block_body(_sd(0), marks) is None  # 칸을 하나도 안 켰으면 막지 않는다(옛 판은 "도면이 없어요 — …"로 막았다)
     on = _sd(0, on=("cut",))
     assert complete_block_body(on, marks) == steps_mod.production_complete_block_body(on)
-    assert complete_block_body(on, marks)["message"] == "검수까지 끝나야 제작 완료할 수 있어요. (남은 공정: 엣지 · 조립 · 검수)"
-    assert complete_ready(_sd(0, on=("cut", "edge", "assemble", "inspect")), marks) is True
+    assert complete_block_body(on, marks)["message"] == "검수까지 끝나야 제작 완료할 수 있어요. (남은 공정: 조립 · 검수)"
+    assert complete_ready(_sd(0, on=("cut", "assemble", "inspect")), marks) is True
 
 
 # --------------------------------------------------------------------------- #
 # §4-7 검수 순서 — 장마다
 # --------------------------------------------------------------------------- #
 def test_inspect_ready_per_sheet_with_basic_cut_and_hand_checked_part():
-    marks = [_m("k1", "cut", "BASIC"), _m("k1", "edge", "DONE"), _m("k1", "assemble", "DONE"),
+    marks = [_m("k1", "cut", "BASIC"), _m("k1", "assemble", "DONE"),
              _m("k2", "cut", "NEED", holder="김재단")]
-    assert inspect_ready(_sd(), marks, "k1") is True  # 재단 BASIC = 완료 · k2 가 안 끝나도 k1 검수는 된다
+    assert inspect_ready(_sd(), marks, "k1") is True  # 재단 BASIC = 완료 · k2 가 안 끝나도 k1 검수는 된다 · 엣지 줄이 없어도 된다
     assert inspect_left(_sd(), marks, "k2") == [
         {"part": "cut", "label": "재단", "holder": "김재단"},
-        {"part": "edge", "label": "엣지", "holder": None},
-        {"part": "assemble", "label": "조립", "holder": None}]
-    no_edge_cards = [_m("k1", "cut", "DONE"), _m("k1", "assemble", "DONE")]
-    assert inspect_ready(_sd(), no_edge_cards, "k1") is False
-    assert inspect_ready(_sd(on=("edge",)), no_edge_cards, "k1") is True  # 카드를 안 쓴 엣지 = 칸 체크로
+        {"part": "assemble", "label": "조립", "holder": None}]  # 엣지는 보기만 — 앞 조건에 안 든다(2026-12-10)
+    edge_still_open = marks + [_m("k1", "edge", "NEED", holder="김엣지")]
+    assert inspect_ready(_sd(), edge_still_open, "k1") is True  # 옛 엣지 줄이 안 끝나 있어도 검수는 된다
+    no_assemble_cards = [_m("k1", "cut", "DONE")]
+    assert inspect_ready(_sd(), no_assemble_cards, "k1") is False
+    assert inspect_ready(_sd(on=("assemble",)), no_assemble_cards, "k1") is True  # 카드를 안 쓴 조립 = 칸 체크로
 
 
 @pytest.mark.parametrize("action", ["take", "done", "takeover"])
 def test_inspect_gate_blocks_until_ready_and_names_holders(action):
-    marks = [_m("k1", "edge", "NEED", holder="김민준")]
+    marks = [_m("k1", "assemble", "NEED", holder="김민준"), _m("k1", "edge", "NEED", holder="이엣지")]  # 엣지는 안 센다
     gate = inspect_gate(_sd(), marks, "k1", "inspect", action)
     assert gate.code == "INSPECT_NOT_READY" and gate.status == 409
-    assert gate.message == ("아직 검수할 수 없어요. 재단(담당 미정) · 엣지(김민준 작업 중) · 조립(담당 미정)이 미완료예요. "
+    assert gate.message == ("아직 검수할 수 없어요. 재단(담당 미정) · 조립(김민준 작업 중)이 미완료예요. "
                             "완료되면 검수할 수 있어요.")
-    assert gate.extra["left"] == [{"part": "cut", "holder": None}, {"part": "edge", "holder": "김민준"},
-                                  {"part": "assemble", "holder": None}]
+    assert gate.extra["left"] == [{"part": "cut", "holder": None}, {"part": "assemble", "holder": "김민준"}]
     assert inspect_gate(_sd(), marks, "k1", "inspect", "release") is None  # 옛 검수 맡기 취소는 된다
     assert inspect_gate(_sd(), marks, "k1", "inspect", "undo") is None
 
 
 def test_inspect_done_first_blocks_undo_of_earlier_parts_on_that_sheet():
     marks = [_m("k1", "inspect", "DONE", done_by="윤검수")]
-    gate = inspect_gate(_sd(), marks, "k1", "edge", "undo")
+    gate = inspect_gate(_sd(), marks, "k1", "assemble", "undo")
     assert gate.code == "INSPECT_DONE_FIRST"
-    assert gate.message == ("윤검수가 이 장 검수를 완료했어요. 엣지 완료를 취소하려면 윤검수에게 검수 완료부터 취소해 "
+    assert gate.message == ("윤검수가 이 장 검수를 완료했어요. 조립 완료를 취소하려면 윤검수에게 검수 완료부터 취소해 "
                             "달라고 해 주세요.")
     assert "기본을 취소하려면" in inspect_gate(_sd(), marks, "k1", "cut", "undo", undo_basic=True).message
-    assert inspect_gate(_sd(), marks, "k2", "edge", "undo") is None  # 다른 장은 그대로
-    assert inspect_gate(_sd(), [_m("k1", "inspect", "NEED")], "k1", "edge", "undo") is None
+    assert inspect_gate(_sd(), marks, "k2", "assemble", "undo") is None  # 다른 장은 그대로
+    assert inspect_gate(_sd(), [_m("k1", "inspect", "NEED")], "k1", "assemble", "undo") is None
+    assert inspect_gate(_sd(), marks, "k1", "edge", "undo") is None  # 엣지는 보기만 — 검수 순서에 안 얽힌다
 
 
 # --------------------------------------------------------------------------- #

@@ -23,7 +23,7 @@ from foms.services.orders.drawing_fix_marks import confirm_text, fixing_rows
 from foms.services.orders.drawing_fix_transfer import can_fix_production_drawing, load_marks
 from foms.services.orders.state_axes import read_main_stage
 from foms.services.production.factory_constants import FACTORIES, factory_label
-from foms.services.production.part_constants import PRODUCTION_PART_KEYS, PRODUCTION_PART_LABELS
+from foms.services.production.part_constants import PRODUCTION_PART_LABELS, WORK_PART_KEYS
 from foms.services.production.part_marks_query import marks_by_order
 
 #: 칸 값(``?status=PRODUCTION``) — 프로세스 맵 '생산 중' 칸 · 상태 거르개.
@@ -170,7 +170,7 @@ def progress_lines(sd: Any, marks: Iterable[Any], *, made: bool) -> list[dict[st
     for factory in (f for f in FACTORIES if f in by_factory):
         rows = by_factory[factory]
         parts = []
-        for part in PRODUCTION_PART_KEYS:
+        for part in WORK_PART_KEYS:
             done = sum(1 for parts_of in rows if parts_of[part]["state"] in (DONE, BASIC))
             parts.append({"label": PRODUCTION_PART_LABELS[part], "done": done, "total": len(rows), "full": done == len(rows)})
         lines.append({"made": False, "label": factory_label(factory) if two else "", "parts": parts})
@@ -213,7 +213,7 @@ def _detail_row(sd: Any, row: dict[str, Any], *, entry: dict[str, Any], fixing: 
     return {
         "no": row["no"], "sheet_id": str(entry.get("sheet_id") or ""), "key": "" if entry.get("sheet_id") else row["key"],
         "factory": factory, "factory_label": factory_label(factory) if two else "",
-        "cells": [] if made else [_cell(part, row["parts"][part]) for part in PRODUCTION_PART_KEYS],
+        "cells": [] if made else [_cell(part, row["parts"][part]) for part in WORK_PART_KEYS],
         "made_text": f"{factory_label(factory)} {MADE_TEXT}" if not made and factory_made(sd, factory) else "",
         "fixing_text": _join(MARK_FIXING, fix["by_name"], md_hm(fix["at"])) if fix else "",
         "requests": asks, "blocked": bool(fix or asks),
@@ -245,7 +245,7 @@ def fix_progress_view(db: Any, order: Any, sd: Any, user: Any) -> Optional[dict[
             for row, entry in zip(progress, entries)]
     return {"order_id": int(order.id), "made": made, "count": len(rows), "two_factories": two,
             "can_fix": any(r["can_start"] or r["can_stop"] for r in rows),
-            "parts": [PRODUCTION_PART_LABELS[p] for p in PRODUCTION_PART_KEYS], "made_text": MADE_TEXT, "rows": rows}
+            "parts": [PRODUCTION_PART_LABELS[p] for p in WORK_PART_KEYS], "made_text": MADE_TEXT, "rows": rows}
 
 
 __all__ = [

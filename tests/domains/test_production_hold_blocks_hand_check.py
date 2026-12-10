@@ -82,8 +82,12 @@ def test_uncheck_still_works_while_on_hold_and_check_works_after_release(client)
 def test_order_not_on_hold_is_unchanged(client):
     oid = _order("황보민재", 0).id  # 도면 0장(사장님 2026-11-27 "도면이 주, 작업 시트는 보기" — 도면이 있으면 켜기는 누구든 409 STEP_PER_SHEET)
     _login(client, _user("반장"), {"foms_ptr": "coarse"})
-    res = client.post(STEPS.format(oid), json={"key": "edge", "done": True})
-    assert res.status_code == 200 and _state(oid)[0]["edge"] is True
+    res = client.post(STEPS.format(oid), json={"key": "assemble", "done": True})
+    assert res.status_code == 200 and _state(oid)[0]["assemble"] is True
+    before = _state(oid)
+    res = client.post(STEPS.format(oid), json={"key": "edge", "done": True})  # 엣지는 보기만 하는 공정 — 손으로 켤 수 없다(2026-12-10)
+    assert res.status_code == 403 and res.get_json()["data"]["code"] == "STEP_VIEW_ONLY"
+    assert _state(oid) == before
 
 
 def test_admin_is_refused_too(client):

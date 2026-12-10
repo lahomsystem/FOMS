@@ -453,7 +453,7 @@ def test_asset_pins_current():
     assert "04-filter-table-badges-buttons.css?v=20261111a" in _read("static/css/foundation/erp-pro.css")
     entry = _read("static/js/orders/erp-dashboard-entry.js")
     assert "erp-dashboard-quest.js?v=20260930a" in entry
-    assert "erp-dashboard-detail-dom.js?v=20261121a" in entry  # 2026-11-21 일괄 바꾸기 검수 전 알림
+    assert "erp-dashboard-detail-dom.js?v=20261210ev" in entry  # 2026-11-21 일괄 바꾸기 검수 전 알림
     for rel in ("templates/orders/dashboard.html", "templates/orders/partials/dashboard_main.html"):
         assert "foms-v2-cs-hero.css') }}?v=20260921a" in _read(rel)
     assert ".erp-btn-retransition" in _read("static/css/foundation/erp-pro/04-filter-table-badges-buttons.css")

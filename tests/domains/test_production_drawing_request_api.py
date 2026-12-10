@@ -72,8 +72,8 @@ def sent(monkeypatch):
 @pytest.fixture
 def who():
     return SimpleNamespace(
-        lead=make_user("박반장", lead=True), part=factory_user("최엣지", part="edge"),
-        part2=factory_user("한엣지", part="edge", factory=2), admin=make_user("한관리", team=None, role="ADMIN"),
+        lead=make_user("박반장", lead=True), part=factory_user("최조립", part="assemble"),
+        part2=factory_user("한조립", part="assemble", factory=2), admin=make_user("한관리", team=None, role="ADMIN"),
         drawer=make_user("김도면", team="DRAWING"), drawer2=make_user("오도면", team="DRAWING", role="MANAGER"),
         sales=make_user("이영업", team="SALES"), readonly=make_user("남생산", team="PRODUCTION"),
         viewer=make_user("문보기", team="PRODUCTION", role="VIEWER"),
@@ -216,11 +216,11 @@ def test_one_request_event_audit_and_version_and_the_same_key_makes_it_once(clie
     assert len(_requests(seed.id)) == 1 and fresh(seed.id).mutation_version == before + 1
     assert len(_events(seed.id)) == 1 and len(sent.push) == 1 and len(sent.emits) == 1
     payload = _events(seed.id)[0].payload
-    assert payload["numbers"] == [2] and payload["by_name"] == "최엣지" and payload["idents"] == _requests(seed.id)[0]["targets"]
+    assert payload["numbers"] == [2] and payload["by_name"] == "최조립" and payload["idents"] == _requests(seed.id)[0]["targets"]
     db_session.expire_all()
     assert db_session.query(SecurityLog).filter_by(action="PRODUCTION_DRAWING_REQUESTED", target_id=seed.id).count() == 1
     log = fresh(seed.id).structured_data["drawing_fix"]["log"]
-    assert [(row["act"], row["numbers"], row["by_name"]) for row in log] == [("request", [2], "최엣지")]
+    assert [(row["act"], row["numbers"], row["by_name"]) for row in log] == [("request", [2], "최조립")]
     other = _post(client, seed.id, [2], seed=seed, idem="k-2")          # 다른 열쇠 = 새 요청(도면 2 는 이미 막혀 다른 장)
     assert other.status_code == 200 and len(_requests(seed.id)) == 2
 
@@ -233,10 +233,10 @@ def test_request_blocks_that_drawing_at_once_for_marks_and_complete(client, sent
     assert data["keys"] == [seed.keys[1]] and data["block"] == {"kind": "revise", "text": "도면 수정 중", "why": REVISING_MESSAGE}
     sd = fresh(seed.id).structured_data
     assert fx.blocked(sd).whole is False and [r["no"] for r in fx.blocked_entries(sd)] == [2]
-    login(client, who.part)                                                 # 엣지 파트 계정
-    refused = mark(client, seed, 1, "edge", "take", "none")
+    login(client, who.part)                                                 # 조립 파트 계정(엣지는 보기만 — 2026-12-10)
+    refused = mark(client, seed, 1, "assemble", "take", "none")
     assert refused.status_code == 409 and code(refused) == DRAWING_REVISING and refused.get_json()["data"]["numbers"] == [2]
-    assert mark(client, seed, 0, "edge", "take", "none").status_code == 200  # 다른 장은 계속 작업
+    assert mark(client, seed, 0, "assemble", "take", "none").status_code == 200  # 다른 장은 계속 작업
     mark_order_inspected(seed.id)
     login(client, who.lead)
     done = client.post(f"/api/orders/{seed.id}/production/complete", json={})
@@ -264,7 +264,7 @@ def test_control_order_without_a_request_is_unchanged(client, sent, who):
     sd = fresh(free.id).structured_data
     assert "drawing_fix" not in sd and fx.blocked(sd).idents == frozenset()
     login(client, who.part)
-    assert mark(client, free, 0, "edge", "take", "none").status_code == 200
+    assert mark(client, free, 0, "assemble", "take", "none").status_code == 200
     mark_order_inspected(made.id)
     login(client, who.lead)
     assert client.post(f"/api/orders/{made.id}/production/complete", json={}).status_code == 200

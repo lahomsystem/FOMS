@@ -1,7 +1,7 @@
 """파트 맡기 고침 P1 화면(설계서 2026-11-23 §8 · 승인 때 고친 것 1~3) — 그려진 HTML · JS 배선 구조.
 
 * 2026-11-25 multi-holder §8-2 로 낱말이 바뀌었다: [작업 시작] · "박재단 작업 중"(+ [같이 작업]) · 관리자 · 보기만 칸도 "김재단 작업 중" ·
-  [시작 취소] · "내 작업" 꼬리 · "엣지 완료 · 김민준"('끝' → '완료') · 아침 칩 "어제부터 내 작업". 그대로: [되돌리기] · "안 본 도면" ·
+  [시작 취소] · "내 작업" 꼬리 · "재단 완료 · 김민준"('끝' → '완료') · 아침 칩 "어제부터 내 작업". 그대로: [되돌리기] · "안 본 도면" ·
   거르개 글 · "미정" · "재단 3/5" · "n장 미완료" · "바뀐 기록 보기".
 * 막힌 칸 = button aria-disabled + 까닭(서버 거절 글) — 누를 수 있고(초점) 말풍선이 뜬다. 남이 맡은 칸 = 누르면 [담당 바꾸기] 창.
 * 작업 시트: 카드 쓴 파트 칸 옆 글 · 막힘 글 자리 · [바뀐 기록 보기] · 회색 [제작 완료] 까닭 · 반장 손 체크 확인 창.
@@ -103,27 +103,27 @@ def _card(html: str, name: str, j: int) -> str:
 # 파트 계정 카드
 # --------------------------------------------------------------------------- #
 def test_내_담당은_한_층_맡기_취소_남의_담당은_누름_칸_막힘은_까닭(client, cohort) -> None:
-    me, park = _user("김민준", "edge"), _user("박엣지", "edge")
+    me, park = _user("김민준", "cut"), _user("박재단", "cut")
     order = _order("한빛", 4)
     held = _order("보류집", 1, hold=True)
-    _mark(order, 0, "edge", "NEED", me, picked_at=now_utc_naive() - datetime.timedelta(days=1))
-    _mark(order, 1, "edge", "NEED", park)
-    _mark(order, 2, "edge", "DONE", me)
+    _mark(order, 0, "cut", "NEED", me, picked_at=now_utc_naive() - datetime.timedelta(days=1))
+    _mark(order, 1, "cut", "NEED", park)
+    _mark(order, 2, "cut", "DONE", me)
     me_id, held_id, order_id = me.id, held.id, order.id
     _login(client, me)
     html = _get(client, HOME + "?tab=parts")
     assert 'data-key="한빛/d0.png"' not in html  # 내 작업 카드는 날짜 판에서 빠지고 '내 공정' 탭에 같은 조각(2026-11-28 흐름)
     mine = _card(_get(client, HOME_MINE), "한빛", 0)
-    assert '<div class="pp-two is-mine"><button type="button" class="foms-prod-home__btn pp-release" data-pp-act="release">엣지 시작&nbsp;취소</button>' in mine
-    assert '<button type="button" class="fph-qr__done pp-act pp-fin is-pair" data-pp-act="done">엣지 완료</button></div>' in mine
+    assert '<div class="pp-two is-mine"><button type="button" class="foms-prod-home__btn pp-release" data-pp-act="release">재단 시작&nbsp;취소</button>' in mine
+    assert '<button type="button" class="fph-qr__done pp-act pp-fin is-pair" data-pp-act="done">재단 완료</button></div>' in mine
     assert '<span class="pp-tag" data-pp-tag aria-label="내 작업 · 어제부터">내 작업 · <span class="is-old">어제부터</span></span>' in mine
     assert 'class="fph-dr__by pp-by has-tag"' in mine and f'data-picked-id="{me_id}"' in mine
     other = _card(html, "한빛", 1)
-    assert 'class="fph-wi pp-act pp-st-taken pp-held" data-pp-act="held"' in other and "<b>박엣지 작업\u00a0중</b>" in other
-    assert '<div class="pp-two pp-two--join">' in other and 'data-pp-act="join">엣지 같이&nbsp;작업</button></div>' in other  # §8-2 6 · 11-27 파트 이름
+    assert 'class="fph-wi pp-act pp-st-taken pp-held" data-pp-act="held"' in other and "<b>박재단 작업\u00a0중</b>" in other
+    assert '<div class="pp-two pp-two--join">' in other and 'data-pp-act="join">재단 같이&nbsp;작업</button></div>' in other  # §8-2 6 · 11-27 파트 이름
     assert "pp-tag" not in other
-    assert "엣지 완료 · 김민준" in _card(html, "한빛", 2) and "엣지 완료 취소</button>" in _card(html, "한빛", 2)  # '끝' → '완료'(K4)
-    assert 'data-pp-act="take">엣지 시작</button>' in _card(html, "한빛", 3)  # 파트마다 [<파트> 시작](11-27)
+    assert "재단 완료 · 김민준" in _card(html, "한빛", 2) and "재단 완료 취소</button>" in _card(html, "한빛", 2)  # '끝' → '완료'(K4)
+    assert 'data-pp-act="take">재단 시작</button>' in _card(html, "한빛", 3)  # 파트마다 [<파트> 시작](11-27)
     hold = _card(html, "보류집", 0)
     assert '<button type="button" class="fph-wi pp-act pp-st-hold" aria-disabled="true"' in hold and ">보류 · 자재 기다림</button>" in hold
     assert 'data-pp-why="보류 중인 주문이에요. 반장에게 풀어 달라고 해 주세요."' in hold and 'data-pp-act="take"' not in hold
@@ -241,7 +241,7 @@ def test_날짜_줄_칸_아래_이름과_단계_칸_미완료(client, cohort) ->
     # 네모 아래 = 사람 이름만(UI 평가 G7 · G8, 2026-11-29) — 공정 이름 · 장 수는 숨은 글 · title 에
     assert '<i></i><span class="visually-hidden">재단 3/5 · 2장 미완료 · 박재단 작업 중</span>' in row
     assert '<small class="fph-dr__hd" aria-hidden="true"><b>박재단</b></small>' in row
-    assert row.count('<small class="fph-dr__hd is-none" aria-hidden="true"><b>미정</b></small>') == 3
+    assert row.count('<small class="fph-dr__hd is-none" aria-hidden="true"><b>미정</b></small>') == 2  # 조립 · 검수(엣지는 보기만이라 칸이 없다)
 
 
 def test_작업_시트_카드_진행_글_막힘_글_바뀐_기록_까닭_손_체크_창(client, cohort) -> None:
@@ -260,7 +260,7 @@ def test_작업_시트_카드_진행_글_막힘_글_바뀐_기록_까닭_손_체
     assert re.search(r'<span>재단</span> <small class="fpp-note is-run">3/5 완료 · 김재단 \d+/\d+ \d\d:\d\d부터 작업 중 · 바뀜 1</small>', html)
     assert '<p class="fpp-stepmsg" data-foms-sheet-stepmsg role="status" hidden></p>' in html
     assert 'data-foms-sheet-loglink aria-expanded="false" aria-controls="foms-sheet-log">바뀐 기록 보기 ›</button>' in html
-    assert 'data-foms-sheet-complete-why="미완료가 있어요 — 재단 2장 · 엣지 5장 · 조립 5장 · 검수 5장"' in html
+    assert 'data-foms-sheet-complete-why="미완료가 있어요 — 재단 2장 · 조립 5장 · 검수 5장"' in html
     parts = json.loads(unescape(re.search(r'data-foms-sheet-parts="([^"]+)"', html).group(1)))
     assert parts["sheets"] == 5 and parts["parts"]["cut"]["uses_cards"] and parts["parts"]["cut"]["left_n"] == 2
     assert html.count("data-foms-sheet-confirm ") + html.count("data-foms-sheet-confirm hidden") >= 1
@@ -310,7 +310,7 @@ def test_새_JS_는_화면마다_한_번_싣는_차례() -> None:
     assert order == sorted(order)
     # 여러 명 같이 작업 M2(2026-11-25 multi-holder)가 claim · modal · crew(새) · parts · sync 를 함께 올렸다 — 검토 고침(11-25 [대신 완료] =
     # check · 반장 자기 몫 되돌리기 줄)이 modal · crew · parts 를 한 번 더 · 비평 C06 · C09(11-26 주문 막힘 칸)가 claim · parts · sync 를, 검토 고침(걸린 카드 건너뛰기)이 parts · sync 를 한 번 더
-    for name, pin in (("parts", "20261203k"), ("parts-claim", "20261129q"), ("parts-modal", "20261203r"),
+    for name, pin in (("parts", "20261210ev"), ("parts-claim", "20261210ev"), ("parts-modal", "20261203r"),
                       ("parts-crew", "20261203r"), ("parts-sync", "20261129t")):  # 11-28 흐름: 카드 파트 · 담으면 빼기(parts · sync n) · 반장 미정 칸 시작만(modal · crew x)
         assert len(re.findall(rf"foms-production-{name}\.js'\) \}}\}}\?v={pin}\" defer", tpl)) == 1, name
 

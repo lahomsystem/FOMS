@@ -14,6 +14,9 @@ import re
 from tests.domains.test_production_edge_color_1202 import DAY, _board_seed, _cards
 from tests.domains.test_production_flow_read import cohort  # noqa: F401
 from tests.domains.test_production_flow_screen import HOME, _node, _page
+from db import db_session
+from models import ProductionPartMark
+from tests.support.production_factory_seed import put_mark
 from tests.support.production_part_claim_seed import login, mark
 
 
@@ -24,12 +27,17 @@ def test_js_묶음_자리를_떠난_카드는_빼고_센다_돌아오면_다시(
     since = re.search(r'data-pp-since="([^"]+)"', html).group(1)
     by_key = {o[k].keys[0]: o[k] for k in ("gaRam", "guRum", "sol")}
     first, second, third = (by_key[c["key"]] for c in _cards(html)[1:4])  # 미정 포그그레이 묶음 차례대로
-    login(client, edge)  # 박엣지가 첫 카드를 맡음(반장 화면은 받아 오기로 안다) → 그 카드는 '작업 중' 자리
-    assert mark(client, first, 0, "edge", "take", "none").status_code == 200
+    # 박엣지가 첫 카드를 맡음(반장 화면은 받아 오기로 안다) → 그 카드는 '작업 중' 자리.
+    # 엣지는 보기만(2026-12-10)이라 단추로는 못 맡는다 — 옛 기록을 직접 심는다
+    assert mark(client, first, 0, "edge", "take", "none").status_code == 403
+    put_mark(first, 0, "edge", "NEED", edge)
     login(client, lead)
     took = client.get(f"/api/production/part-marks?order_ids={first.id}&since={since}").get_json()
-    login(client, edge)  # 다시 내려놓음 → 미정 자리로 돌아옴
-    assert mark(client, first, 0, "edge", "release", "need", seen_me="held").status_code == 200
+    # 다시 내려놓음 → 미정 자리로 돌아옴(직접 기록 — 시작 취소와 같은 꼴로 비운다)
+    row = db_session.query(ProductionPartMark).filter_by(order_id=first.id, drawing_key=first.keys[0], part="edge").one()
+    row.state, row.picked_by_user_id, row.picked_by_name, row.picked_at, row.holders = "NONE", None, None, None, []
+    row.updated_by_user_id = edge.id
+    db_session.commit()
     login(client, lead)
     back = client.get(f"/api/production/part-marks?order_ids={first.id}&since={since}").get_json()
     res = _node(html, tmp_path, {"href": url, "fresh": True,

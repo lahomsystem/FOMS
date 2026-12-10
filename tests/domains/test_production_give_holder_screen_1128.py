@@ -89,12 +89,12 @@ def test_js_lead_picks_who_gets_the_drawing(client, cohort, tmp_path):  # noqa: 
 
 def test_js_give_window_when_the_list_fails_or_nobody_else_can_take(client, cohort, tmp_path):  # noqa: F811
     order = make_order(1)
-    edge, lead = make_user("박엣지", part="edge"), make_user("박반장", lead=True)
+    edge, lead = make_user("박재단", part="cut"), make_user("박반장", lead=True)
     login(client, edge)
-    assert mark(client, order, 0, "edge", "take", "none").status_code == 200
+    assert mark(client, order, 0, "cut", "take", "none").status_code == 200
     page = tmp_path / "lead.html"
-    page.write_text(_page(client, lead, HOME_NONE + "&tab=parts&part=edge"), encoding="utf-8")
-    alone = client.get(RECEIVERS, query_string={"order_id": order.id, "drawing_key": order.keys[0], "part": "edge"}).get_json()
+    page.write_text(_page(client, lead, HOME_NONE + "&tab=parts&part=cut"), encoding="utf-8")
+    alone = client.get(RECEIVERS, query_string={"order_id": order.id, "drawing_key": order.keys[0], "part": "cut"}).get_json()
     assert [p["me"] for p in alone["data"]["people"]] == [True]
     refused = {"__status": 403, "body": {"success": False, "data": {"code": "OTHER_FACTORY"}, "error": "2공장에서 작업하는 도면이에요. [다시 받기]를 눌러 주세요."}}
     held = {"do": "click", "key": order.keys[0], "act": "held"}
@@ -146,6 +146,6 @@ def test_give_script_is_loaded_between_crew_and_parts_with_fresh_pins():
     assert order == sorted(order)  # modal → cancel → crew → give → parts(뒤 파일이 앞 파일의 window.* 를 쓴다)
     for name, pin in (("-crew", "20261203r"), ("-give", "20261203r")):  # 11-29 q: 반장 자기 카드 담당 바꾸기(시뮬 ③) · 시작 창 '나' 눌린 모습(D7) · crew 12-01 c: 다시 시작 카드(답 98)
         assert f"js/production/foms-production-parts{name}.js') }}}}?v={pin}" in scripts, name
-    for name, day in (("-modal", "20261203"), ("", "20261203")):  # 12-03 r: modal 사람 글 칸 표지 · 12-03 k: parts 영어 보기 알림 글 · 11-29 d: UI 평가 D7 · D14(알림 자리 · [제작 완료도 같이])가 modal · parts 를 한 번 더 · 12-01: parts '남은 도면' 셈(답 100) · 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195) · modal 12-02 s: 남의 장 시작 취소 창 제목(답 212)
+    for name, day in (("-modal", "20261203"), ("", "20261210ev")):  # parts 12-10 ev: 엣지는 보기만(누르는 단추 없음)  # 12-03 r: modal 사람 글 칸 표지 · 12-03 k: parts 영어 보기 알림 글 · 11-29 d: UI 평가 D7 · D14(알림 자리 · [제작 완료도 같이])가 modal · parts 를 한 번 더 · 12-01: parts '남은 도면' 셈(답 100) · 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195) · modal 12-02 s: 남의 장 시작 취소 창 제목(답 212)
         assert f"js/production/foms-production-parts{name}.js') }}}}?v={day}" in scripts, name
     assert scripts.count("foms-production-parts-give.js") == 1  # 판이 있는 화면(part_board)에서만 한 번

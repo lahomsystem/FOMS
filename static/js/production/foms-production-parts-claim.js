@@ -19,7 +19,7 @@
 
   var cfg = board.cfg || {};
   var TODAY = String(cfg.today || '');
-  var PRE_PARTS = ['cut', 'edge', 'assemble'];
+  var PRE_PARTS = ['cut', 'assemble'];  // 검수 앞 파트 — 엣지는 보기만(2026-12-10, part_progress.INSPECT_PREREQ_PARTS)
   function attr(card, name) { return card.getAttribute(name) || ''; }
   function el(tag, cls, text) {
     var node = document.createElement(tag);

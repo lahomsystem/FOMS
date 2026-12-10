@@ -36,7 +36,7 @@ def test_pre_measure_swatch_uses_the_bar_piece_token():
     swatch = re.search(r"\n\.fph-lg \.is-m \{ background: ([^;]+); \}", HOME_CSS).group(1)
     piece = re.search(r"\n\.fph-sd__bar rect\.is-m \{ fill: ([^;]+); \}", HOME_CSS).group(1)
     assert swatch == piece == "var(--fph-wait-50)"  # 설명 칸 색 = 막대 연한 조각 색(새 색 없음)
-    assert "css/contexts/production/home.css') }}?v=20261208g" in STYLES
+    assert "css/contexts/production/home.css') }}?v=20261210ev" in STYLES
 
 
 def test_control_legend_box_keeps_wrap_and_font():

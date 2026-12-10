@@ -1,6 +1,6 @@
 """[제작 완료]는 검수까지 끝나기 전엔 막는다 — 서버도 막기, 모든 화면 같은 규칙(사용자 결정 2026-11-21).
 
-"검수까지 끝남" = 공정 4칸(재단 · 엣지 · 조립 · 검수)이 모두 켜짐. **공정 칸을 쓴 주문만 막는다**(11-21 사용자
+"검수까지 끝남" = 공정 칸(재단 · 조립 · 검수 — 엣지는 보기만이라 빠짐, 2026-12-10)이 모두 켜짐. **공정 칸을 쓴 주문만 막는다**(11-21 사용자
 "공정 칸을 쓴 주문만 막기" — 운영 생산팀이 아직 공정 칸을 안 쓴다): 한 칸이라도 켰으면 4칸을 다 켜야 완료되고,
 한 칸도 안 켠 주문(칸 없음 · 모두 꺼짐 · production 없음 · 모두 켰다가 모두 끔)은 규칙 밖이라 그대로 완료된다. 판정은 한 함수
 :func:`foms.services.production.steps.production_complete_ready` — 제작 완료 API · 일반 단계 쓰기(생산 → 시공) ·
@@ -135,14 +135,14 @@ def test_판정_함수는_4칸_모두_켜져야_참이다() -> None:
     assert production_steps_missing({"production": {"steps": inspected_steps()}}) == []
     cut_only = {"production": {"steps": inspected_steps(upto="cut")}}
     assert production_complete_ready(cut_only) is False
-    assert [m["key"] for m in production_steps_missing(cut_only)] == ["edge", "assemble", "inspect"]
+    assert [m["key"] for m in production_steps_missing(cut_only)] == ["assemble", "inspect"]  # 엣지는 보기만 — 판정에서 빠진다
     three = {"production": {"steps": inspected_steps(upto="assemble")}}
     assert production_complete_ready(three) is False
     assert [m["key"] for m in production_steps_missing(three)] == ["inspect"]
     # 검수만 켜도 앞 칸이 꺼져 있으면 아니다(검수까지 = 4칸 모두 — 첫 화면 '검수 끝' 과 같은 뜻)
     only_inspect = {"production": {"steps": [{"key": "inspect", "done": True}]}}
     assert production_complete_ready(only_inspect) is False
-    assert [m["key"] for m in production_steps_missing(only_inspect)] == ["cut", "edge", "assemble"]
+    assert [m["key"] for m in production_steps_missing(only_inspect)] == ["cut", "assemble"]
 
 
 def test_한_칸도_안_켠_주문은_규칙_밖이다() -> None:
@@ -341,7 +341,7 @@ def _finish_part(client, oid: int, key: str, part: str) -> None:
 def test_파트_카드로_네_칸이_켜지면_완료된다(client) -> None:
     oid, key = _part_order()
     assert production_complete_ready(_fresh(oid).structured_data) is True  # 카드 전 = 한 칸도 안 켬(규칙 밖)
-    for part in ("cut", "edge", "assemble", "inspect"):
+    for part in ("cut", "assemble", "inspect"):  # 엣지는 보기만이라 카드를 못 누른다(403) — 판정에도 안 든다
         _finish_part(client, oid, key, part)
         if part != "inspect":  # 첫 카드가 칸을 켜는 순간부터 공정을 쓴 주문 — 4칸 전엔 막힌다
             assert production_complete_ready(_fresh(oid).structured_data) is False, part
@@ -354,26 +354,26 @@ def test_파트_카드로_네_칸이_켜지면_완료된다(client) -> None:
 
 @pytest.mark.usefixtures("_quiet_push")
 def test_카드를_안_쓴_파트가_있으면_막히고_파트_없는_계정이_칸을_켜면_풀린다(client) -> None:
-    """막다른 길 분석: 엣지가 카드를 안 쓰면 엣지 칸은 손 값 그대로(꺼짐). 파트 계정은 칸을 손으로 못 켠다(403) →
+    """막다른 길 분석: 조립이 카드를 안 쓰면 조립 칸은 손 값 그대로(꺼짐). 파트 계정은 칸을 손으로 못 켠다(403) →
     파트 없는 계정(생산 관리자 · CS · 영업 · 관리자)이 작업 시트에서 켜면 풀린다. 2026-11-23(§4-7 B11): 그동안 검수 카드도 막힌다."""
     oid, key = _part_order()
-    for part in ("cut", "assemble"):
-        _finish_part(client, oid, key, part)
+    _finish_part(client, oid, key, "cut")
     _login(client, _user(part="inspect"))
     early = client.post("/api/production/part-marks",
                         json={"order_id": oid, "drawing_key": key, "part": "inspect", "action": "take", "seen": "none"})
-    assert early.status_code == 409 and early.get_json()["data"]["left"] == [{"part": "edge", "holder": None}]
-    blocked = _complete(client, oid)  # 카드를 쓴 주문 — 엣지(칸 꺼짐) · 검수(카드 미완료)가 남음
+    assert early.status_code == 409 and early.get_json()["data"]["left"] == [{"part": "assemble", "holder": None}]
+    blocked = _complete(client, oid)  # 카드를 쓴 주문 — 조립(칸 꺼짐) · 검수(카드 미완료)가 남음
     assert blocked.status_code == 409
-    assert blocked.get_json()["missing_steps"] == [{"key": "edge", "label": "엣지"}, {"key": "inspect", "label": "검수"}]
-    edge_part = _user(part="edge")
-    _login(client, edge_part)
-    denied = client.post(f"/api/orders/{oid}/production/steps", json={"key": "edge", "done": True})
+    assert blocked.get_json()["missing_steps"] == [{"key": "assemble", "label": "조립"}, {"key": "inspect", "label": "검수"}]
+    _login(client, _user(part="assemble"))
+    denied = client.post(f"/api/orders/{oid}/production/steps", json={"key": "assemble", "done": True})
     assert denied.status_code == 403  # 파트 계정 = 카드로만
 
     _login(client, _user(part=None, lead=True))  # 반장 — 2026-11-27 "도면이 주": 도면 있는 주문은 칸 켜기 409(옛 단언 200), 도면 화면에서 푼다
-    assert client.post(f"/api/orders/{oid}/production/steps", json={"key": "edge", "done": True}).get_json()["data"]["code"] == "STEP_PER_SHEET"
-    _finish_part(client, oid, key, "edge")  # 엣지를 도면 화면에서 완료 → 검수가 열린다
+    edge_denied = client.post(f"/api/orders/{oid}/production/steps", json={"key": "edge", "done": True})
+    assert edge_denied.status_code == 403 and edge_denied.get_json()["data"]["code"] == "STEP_VIEW_ONLY"  # 엣지는 보기만(반장도 못 켠다)
+    assert client.post(f"/api/orders/{oid}/production/steps", json={"key": "assemble", "done": True}).get_json()["data"]["code"] == "STEP_PER_SHEET"
+    _finish_part(client, oid, key, "assemble")  # 조립을 도면 화면에서 완료 → 검수가 열린다
     _finish_part(client, oid, key, "inspect")
     assert _complete(client, oid).status_code == 200
 

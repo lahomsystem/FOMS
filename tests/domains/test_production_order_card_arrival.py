@@ -4,9 +4,9 @@
 생산 · 시공 단계 바로 반영 전달(``transfer-drawing``)이 0장 → n장으로 바꾸는 같은 tx 에서 미정이 아닌 ``@order`` 줄 · 손 체크 파트를 새 도면
 key 마다 같은 파트 줄로 넣고 ``@order`` 줄은 미정으로 돌린다. 되돌리면 실패: 끝낸 재단이 도면이 오자 미완료 · 칸 꺼짐 · 작업 중이던 사람의 내 공정에
 새 도면이 없음 · 손 체크 칸이 꺼짐 · 안 건드린 파트에 줄이 생김 · 이벤트 표지 없음 · ``@order`` 작업 중 줄이 남아 한 장 더 셈 · 그 뒤 도면이
-다시 바뀌어도 완료로 번짐 · 시공 단계에서 칸 넷이 꺼짐 · 도면이 n → 0장이 된 주문의 켜진 칸이 '도면 없음' 담기로 꺼짐 · 2공장 장에 작업 중이
+다시 바뀌어도 완료로 번짐 · 시공 단계에서 칸 셋이 꺼짐 · 도면이 n → 0장이 된 주문의 켜진 칸이 '도면 없음' 담기로 꺼짐 · 2공장 장에 작업 중이
 옮겨짐 · 옮긴 뒤 세션 줄을 만료 안 함 · 바뀐 기록에 "order_card" · '도면 없음' 기록이 "옛 도면" 머리(2026-11-28 ⓑ 검토 1 · 3 · 4 · 6 · 7).
-이름은 모두 지어낸 값이다(김재단 · 오재단 · 박엣지 · 최조립 · 한검수 · 박반장 · 김도면).
+이름은 모두 지어낸 값이다(김재단 · 오재단 · 최조립 · 한검수 · 박반장 · 김도면).
 """
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ from tests.support.drawing_fix_transfer_seed import (  # noqa: F401 — quiet ·
 from tests.support.production_part_claim_seed import HISTORY, ONE, check_step, code, events, login, make_user, step
 
 ORDER = "@order"
-PARTS = ("cut", "edge", "assemble", "inspect")
+PARTS = ("cut", "assemble", "inspect")  # 엣지는 보기만 — 작업 공정은 셋(2026-12-10)
 ROOT = Path(__file__).resolve().parents[2]
 NODE_CHECK = ROOT / "tests/support/production_pc_sheet_node_checks.js"
 
@@ -109,17 +109,17 @@ def test_working_order_card_becomes_that_person_working_on_every_new_drawing(cli
 
 def test_hand_checked_part_is_written_done_on_new_drawings_and_untouched_parts_stay_open(client, quiet, team):
     oid = make_order(0)
-    lead, edge = make_user("박반장", lead=True), make_user("박엣지", part="edge")
+    lead, kim = make_user("박반장", lead=True), make_user("김재단", part="cut")
     login(client, lead)
     assert check_step(client, oid, "assemble", True).status_code == 200  # 손 체크(35번 답)
-    _press(client, edge, oid, "edge", "take", "none")
-    _press(client, edge, oid, "edge", "release", "need")  # 맡았다 취소 — 미정 @order 줄은 옮기지 않는다
+    _press(client, kim, oid, "cut", "take", "none")
+    _press(client, kim, oid, "cut", "release", "need")  # 맡았다 취소 — 미정 @order 줄은 옮기지 않는다
     new = _arrive(client, team, oid)
     rows = marks(oid)
     assert [(rows[(k, "assemble")].state, rows[(k, "assemble")].done_by_name) for k in new] == [("DONE", "박반장")] * 2
     assert step(oid, "assemble")["done"] is True  # 지금 코드는 여기서 칸을 껐다(expand_hand_parts — 모든 장이 새 장)
-    assert not any((k, "edge") in rows for k in new) and not any((k, "cut") in rows for k in new)  # 미정 파트 = 새 도면 미정
-    assert step(oid, "edge")["done"] is False and step(oid, "cut")["done"] is False
+    assert not any((k, "inspect") in rows for k in new) and not any((k, "cut") in rows for k in new)  # 미정 파트 = 새 도면 미정
+    assert step(oid, "inspect")["done"] is False and step(oid, "cut")["done"] is False
 
 
 def test_drawings_changing_again_follow_the_usual_rule(client, quiet, team):
@@ -151,10 +151,10 @@ def test_first_drawings_on_an_order_without_order_card_rows_change_nothing_new(c
 # ⓑ 검토 1 — 시공 단계(제작 완료 뒤)에 도면이 처음 와도 옮긴다
 # --------------------------------------------------------------------------- #
 def _made_by_order_card(client, by_hand: tuple[str, ...] = ()) -> int:
-    """'도면 없음' 카드로 네 파트를 끝내(``by_hand`` 파트는 반장 손 체크) 제작 완료한 0장 주문(시공 단계)."""
+    """'도면 없음' 카드로 세 작업 파트(재단 · 조립 · 검수)를 끝내(``by_hand`` 파트는 반장 손 체크) 제작 완료한 0장 주문(시공 단계)."""
     oid = make_order(0)
     lead = make_user("박반장", lead=True)
-    names = {"cut": "김재단", "edge": "박엣지", "assemble": "최조립", "inspect": "한검수"}
+    names = {"cut": "김재단", "assemble": "최조립", "inspect": "한검수"}
     for part in PARTS:
         if part in by_hand:
             login(client, lead)
@@ -169,13 +169,13 @@ def _made_by_order_card(client, by_hand: tuple[str, ...] = ()) -> int:
     return oid
 
 
-def test_first_drawings_in_construction_keep_the_four_order_card_steps_on(client, quiet, team):
+def test_first_drawings_in_construction_keep_the_three_order_card_steps_on(client, quiet, team):
     oid = _made_by_order_card(client)
     new = _arrive(client, team, oid, ack_order_made=True)
     rows = marks(oid)
-    assert [rows[(k, p)].state for k in new for p in PARTS] == ["DONE"] * 8  # 새 도면 줄 = 완료
-    assert all(step(oid, p)["done"] for p in PARTS)  # 지금 코드는 넷 다 껐다(옮기기가 생산 단계만 봤다)
-    assert _ready(oid) is True and [rows[(ORDER, p)].state for p in PARTS] == ["NONE"] * 4
+    assert [rows[(k, p)].state for k in new for p in PARTS] == ["DONE"] * 6  # 새 도면 줄 = 완료
+    assert all(step(oid, p)["done"] for p in PARTS)  # 지금 코드는 셋 다 껐다(옮기기가 생산 단계만 봤다)
+    assert _ready(oid) is True and [rows[(ORDER, p)].state for p in PARTS] == ["NONE"] * 3
 
 
 def test_hand_checked_part_in_construction_is_written_done_and_its_step_stays_on(client, quiet, team):
@@ -233,23 +233,23 @@ def test_first_drawings_after_zero_keep_a_step_lit_by_an_old_drawing(client, qui
 # --------------------------------------------------------------------------- #
 def test_working_order_card_moves_only_to_first_factory_sheets(client, quiet, team):
     oid = make_order(0)
-    kim, edge = make_user("김재단", part="cut"), make_user("박엣지", part="edge")
+    kim, park = make_user("김재단", part="cut"), make_user("박조립", part="assemble")
     _press(client, kim, oid, "cut", "take", "none")
     _press(client, kim, oid, "cut", "done", "need")
-    _press(client, edge, oid, "edge", "take", "none")
+    _press(client, park, oid, "assemble", "take", "none")
     patch(oid, drawing_factory={"sheets": {"s1": 2}, "files": {}})  # 보내기 전 s1 = 2공장
     new = _arrive(client, team, oid)
     rows = marks(oid)
     assert [rows[(k, "cut")].state for k in new] == ["DONE", "DONE"]  # 완료는 2공장 장에도
-    assert rows[(new[0], "edge")].state == "NEED" and (new[1], "edge") not in rows  # 작업 중은 1공장 장(s0)만
-    assert rows[(ORDER, "edge")].state == "NONE"
+    assert rows[(new[0], "assemble")].state == "NEED" and (new[1], "assemble") not in rows  # 작업 중은 1공장 장(s0)만
+    assert rows[(ORDER, "assemble")].state == "NONE"
     # 1공장 장이 하나도 없으면 작업 중은 어디에도 안 옮기고 @order 줄만 미정으로
     other = make_order(0)
-    _press(client, edge, other, "edge", "take", "none")
+    _press(client, park, other, "assemble", "take", "none")
     patch(other, drawing_factory={"sheets": {"s0": 2, "s1": 2}, "files": {}})
     new = _arrive(client, team, other)
     rows = marks(other)
-    assert not any((k, "edge") in rows for k in new) and rows[(ORDER, "edge")].state == "NONE"
+    assert not any((k, "assemble") in rows for k in new) and rows[(ORDER, "assemble")].state == "NONE"
 
 
 # --------------------------------------------------------------------------- #

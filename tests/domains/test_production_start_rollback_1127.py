@@ -229,12 +229,12 @@ def test_other_person_took_another_drawing_then_last_release_rolls_back(client):
 
 def test_other_part_mark_keeps_run(client):
     order = make_order(1, run=False)
-    login(client, make_user("박엣지", part="edge"))
-    assert _data(mark(client, order, 0, "edge", "take", "none"))["run_started"] is True
+    login(client, make_user("박조립", part="assemble"))
+    assert _data(mark(client, order, 0, "assemble", "take", "none"))["run_started"] is True
     login(client, _kim())
     mark(client, order, 0, "cut", "take", "none")
     _kept(order, _data(_release(client, order)))
-    assert row(order.id, order.keys[0], "edge").state == "NEED"
+    assert row(order.id, order.keys[0], "assemble").state == "NEED"
 
 
 def test_hand_checked_step_keeps_run(client):
@@ -335,10 +335,10 @@ def test_lead_direct_done_then_undo_rolls_back(client, sheets):
     assert data["mark"]["state"] == "none"
     _rolled_back(order, data)
     assert all(s["done"] is False for s in fresh(order.id).structured_data["production"]["steps"])
-    again = make_order(1, run=False)  # 관리자가 반장의 바로 완료(엣지)를 취소 — 누가 눌러도 같은 규칙
-    _check(client, again, 0, "edge")
+    again = make_order(1, run=False)  # 관리자가 반장의 바로 완료(조립)를 취소 — 누가 눌러도 같은 규칙
+    _check(client, again, 0, "assemble")
     login(client, _admin())
-    _rolled_back(again, _data(mark(client, again, 0, "edge", "undo", "done", seen_me="none")))
+    _rolled_back(again, _data(mark(client, again, 0, "assemble", "undo", "done", seen_me="none")))
 
 
 def test_bulk_basic_then_undo_each_rolls_back_on_the_last_one(client):

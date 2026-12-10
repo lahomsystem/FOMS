@@ -106,7 +106,7 @@ def test_steps_api_refuses_an_order_whose_sheets_are_all_in_the_other_factory(cl
     # 그 공장 반장 · 관리자(두 공장)는 공장 문을 지나 다음 문 — 도면이 있어 409 STEP_PER_SHEET(사장님 2026-11-27 "도면이 주, 작업 시트는 보기", 옛 단언 200)
     assert code(check_step(client, only2.id, "cut", True)) == "STEP_PER_SHEET"
     login(client, make_user("오관리", role="ADMIN", team="CS"))
-    assert code(check_step(client, only2.id, "edge", True)) == "STEP_PER_SHEET"
+    assert code(check_step(client, only2.id, "assemble", True)) == "STEP_PER_SHEET"
     login(client, make_user("한상담", team="CS"))  # 보기만 — 공장 글 없음(지금 그대로)
     assert "data-foms-sheet-steps-locked" not in client.get(f"/erp/production/sheet/{only2.id}").get_data(as_text=True)
 
@@ -120,7 +120,7 @@ def test_whole_step_expand_on_an_other_factory_order_is_refused_before_writing(c
     order.structured_data = sd
     db_session.commit()
     login(client, factory_user("최반장", factory=2, lead=True))  # 대조군 — 그 공장 반장은 공장 문을 지나 다음 문(도면 여러 장, 사장님 2026-11-27)
-    passed = check_step(client, only2.id, "edge", True)
+    passed = check_step(client, only2.id, "assemble", True)
     assert passed.status_code == 409 and code(passed) == "STEP_PER_SHEET" and "expanded" not in passed.get_json()["data"]
     assert db_session.query(ProductionPartMark).filter_by(order_id=only2.id).count() == 0  # 풀어 쓰기 없음 · 쓰기 0
     login(client, factory_user("박반장", lead=True))
@@ -134,7 +134,7 @@ def test_my_steps_screen_draws_no_finish_for_other_factory_orders_and_puts_them_
     mine = make_order(0)  # 대조군 — [끝]이 남는 도면 0장 주문(사장님 2026-11-27 "도면이 주, 작업 시트는 보기")
     login(client, factory_user("박반장", lead=True))
     page = _page(client, STEPS)
-    cut = page.split('data-foms-home-stepq="cut"', 1)[1].split('data-foms-home-stepq="edge"', 1)[0]
+    cut = page.split('data-foms-home-stepq="cut"', 1)[1].split('data-foms-home-stepq="assemble"', 1)[0]
     assert cut.index(f'data-foms-home-qrow="{mine.id}"') < cut.index(f'data-foms-home-qrow="{only2.id}"')  # 남의 공장 줄은 끝으로
     row = _row(page, only2.id)
     assert "data-foms-home-step-done" not in row and f'<span class="fph-qr__hold is-elsewhere" title="{ELSEWHERE_WHY}">{F2_CHIP}</span>' in row

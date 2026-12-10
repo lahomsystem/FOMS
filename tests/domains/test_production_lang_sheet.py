@@ -145,10 +145,10 @@ def test_packing_window_and_order_progress_are_english_only_on_the_production_sh
     줄 이름 · 체크한 사람은 스크립트가 표지를 달고(foms-packing.js), 오류 글 · 단추 글은 같은 표를 화면 스크립트가 바꾼다."""
     monkeypatch.setenv(lang.SWITCH_ENV, "on")
     lead, ids = seeded
-    korean = _get(client, lead, url=_url(ids, "edge"))
+    korean = _get(client, lead, url=_url(ids, "asm"))
     assert "foms-pk-prod" in korean and ">출고 패킹<" in korean and "주문 진행</h5>" in korean  # 대조군
     _set_lang(lead.id, "en")
-    html = _get(client, lead, url=_url(ids, "edge"))
+    html = _get(client, lead, url=_url(ids, "asm"))
     for text in ('aria-label="Open packing check"', ">Packing for shipping<", ">Check the packing items for each product.<", ">Report missing<",
                  'placeholder="Add an item (e.g. glass top)"', ">Add<", ">Loading done → Report departure<", ">Not received<",
                  "Order progress</h5>", ">Loading...<"):

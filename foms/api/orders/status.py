@@ -798,7 +798,7 @@ def bulk_update_order_status_response(
         if blocked_steps_incomplete:
             steps_note = (
                 f"{len(blocked_steps_incomplete)}건은 검수까지 끝나지 않아 바꾸지 않았습니다"
-                " — 공정(재단 · 엣지 · 조립 · 검수)을 먼저 체크해 주세요."
+                " — 공정(재단 · 조립 · 검수)을 먼저 체크해 주세요."
             )
             message = f"{message} {steps_note}" if message else steps_note
         if blocked_unpromoted_draft:

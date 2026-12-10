@@ -1,7 +1,7 @@
 """생산 새 흐름 ⓒ2 화면(설계서 2026-11-28-production-my-steps-flow §3-3 · §3-5 · §3-7 · §3-8, 사장님 답 1 · 8 · 14 · 20 · 21 · 25).
 
-① 반장 · 관리자의 미정 카드 = 시작만 — 재단 [기본][재단 시작] · 조립 [조립 없음][조립 시작] 한 줄, 엣지 · 검수 [<파트> 시작] 하나(파트 계정과
-   같은 꼴 · 같은 카드 키). 남이 작업 중인 칸 [이름 작업 중 ›] + [재단 완료](대신 완료)는 그대로. 템플릿 ↔ JS 거울(crew.render) 같은 규칙.
+① 반장 · 관리자의 미정 카드 = 시작만 — 재단 [기본][재단 시작] · 조립 [조립 없음][조립 시작] 한 줄, 검수 [검수 시작] 하나(파트 계정과
+   같은 꼴 · 같은 카드 키). 엣지는 2026-12-10 부터 보기만이라 카드 단추 칸이 비어 있다. 남이 작업 중인 칸 [이름 작업 중 ›] + [재단 완료](대신 완료)는 그대로. 템플릿 ↔ JS 거울(crew.render) 같은 규칙.
 ② 바로 완료 = [<파트> 시작] 확인 창 실행 단추 아래 작은 글 "이미 끝난 작업이면 바로 완료"(반장 · 관리자 창에만). 누르면 check 한 번 · 창 닫힘 ·
    알림 "재단 완료했어요"(cut · 409 길은 test_production_lead_direct_done_1127) · 검수 마지막 장은 "제작 완료할까요?"가 이어 뜬다.
 ③ 날짜 띠(태블릿 = 새 흐름 문 안): 도면 글 대신 막대(안 온 도면 빨강) + 맨 아래 색 설명 한 줄. PC 띠는 바이트 그대로(옛 원문으로 그려 견줌).
@@ -76,14 +76,14 @@ def _box(html: str, key: str) -> str:
 # --------------------------------------------------------------------------- #
 # ① 반장 · 관리자 미정 카드 = 시작만(템플릿 · JS 거울)
 # --------------------------------------------------------------------------- #
-def test_lead_unseen_cards_start_only_on_all_four_parts_and_proxy_finish_kept(client, cohort):
-    order, ready = make_order(2), make_order(1, steps_done=("cut", "edge", "assemble"))  # ready = 검수 칸이 열린 주문
+def test_lead_unseen_cards_start_only_on_work_parts_and_proxy_finish_kept(client, cohort):
+    order, ready = make_order(2), make_order(1, steps_done=("cut", "assemble"))  # ready = 검수 칸이 열린 주문
     lead, admin, kim = make_user("박반장", lead=True), make_user("관리", team="CS", role="ADMIN"), make_user("김재단", part="cut")
     login(client, kim)
     assert mark(client, order, 1, "cut", "take", "none").status_code == 200  # 도면 2 = 김재단 작업 중(대신 완료 대조군)
     want = {"cut": "<div class=\"pp-two\">" + BASIC_BTN.format("기본") + LEAD_TAKE.format("", "재단") + "</div>",
             "assemble": "<div class=\"pp-two\">" + BASIC_BTN.format("조립 없음") + LEAD_TAKE.format("", "조립") + "</div>",
-            "edge": LEAD_TAKE.format(" pp-act", "엣지"), "inspect": LEAD_TAKE.format(" pp-act", "검수")}
+            "inspect": LEAD_TAKE.format(" pp-act", "검수")}
     for who in (lead, admin):
         for part, box in want.items():
             page = _page(client, who, _board(part))
@@ -91,6 +91,9 @@ def test_lead_unseen_cards_start_only_on_all_four_parts_and_proxy_finish_kept(cl
             assert _box(page, key) == box, (who.name, part)
             assert '<div class="fph-parts" data-pp-pane=' in page and "pp-finrow" not in page  # 카드 키 = 파트 계정 판과 같은 꼴
             assert page.count(f'data-pp-direct hidden>{DIRECT}</button>') == 1  # 바로 완료 글 자리는 창 안 하나
+    for who in (lead, admin):  # 엣지 판 = 카드는 그려도 단추 칸이 비어 있다(보기만 — 2026-12-10)
+        page = _page(client, who, _board("edge"))
+        assert _box(page, order.keys[0]) == "" and 'data-pp-act="' not in page and "data-pp-direct" not in page, who.name
     cut = _page(client, lead, _board("cut"))
     held = _box(cut, order.keys[1])
     assert 'data-pp-act="held"' in held and "김재단" in held  # [김재단 작업 중 ›]
@@ -103,9 +106,12 @@ def test_part_account_cards_and_window_unchanged(client, cohort):
     cut = _page(client, make_user("오재단", part="cut"))
     assert _box(cut, order.keys[0]) == ("<div class=\"pp-two\">" + BASIC_BTN.format("기본")
                                         + LEAD_TAKE.format(" foms-prod-home__btn--pri", "재단") + "</div>")
-    edge = _page(client, make_user("박엣지", part="edge"))
-    assert _box(edge, order.keys[0]) == LEAD_TAKE.format(" foms-prod-home__btn--pri pp-act", "엣지")
-    for page in (cut, edge):
+    asm = _page(client, make_user("최조립", part="assemble"))
+    assert _box(asm, order.keys[0]) == ("<div class=\"pp-two\">" + BASIC_BTN.format("조립 없음")
+                                        + LEAD_TAKE.format(" foms-prod-home__btn--pri", "조립") + "</div>")
+    edge = _page(client, make_user("박엣지", part="edge"))  # 엣지 계정 = 카드는 보이되 단추가 없다(보기만 — 2026-12-10)
+    assert _box(edge, order.keys[0]) == ""
+    for page in (cut, asm, edge):
         assert '<div class="fph-parts" data-pp-pane=' in page and DIRECT not in page and "data-pp-direct" not in page
         assert 'data-pp-act="check"' not in page
     view = _page(client, make_user("상담", team="CS"), _board("cut"))  # 보기만 = 창 없음 · 단추 없음
@@ -138,7 +144,7 @@ def test_direct_link_on_last_inspect_drawing_asks_to_complete(client, cohort, tm
     """검수 마지막 장 — 바로 완료 뒤 지금처럼 같은 창이 "제작 완료할까요?"(바로 완료 글은 숨음)."""
     order = make_order(1)
     login(client, make_user("관리", team="CS", role="ADMIN"))
-    for part in ("cut", "edge", "assemble"):
+    for part in ("cut", "assemble"):  # 검수 앞 조건 = 재단 + 조립(엣지는 보기만 — 2026-12-10)
         finish(client, order, 0, part)
     lead = make_user("박반장", lead=True)
     page = tmp_path / "inspect.html"
@@ -160,7 +166,7 @@ def test_order_card_last_inspect_asks_to_complete_without_sheet_count(client, co
     """'도면 없음' 카드(@order) 검수 마지막 — 이어 뜨는 창 몸 글에 "도면 0장" 같은 장수가 없다(11-28 걷기 어긋남 1)."""
     plain = Seed(make_order(0).id, ("@order",))
     login(client, make_user("관리", team="CS", role="ADMIN"))
-    for part in ("cut", "edge", "assemble"):
+    for part in ("cut", "assemble"):
         assert finish(client, plain, 0, part).status_code == 200
     lead = make_user("박반장", lead=True)
     page = tmp_path / "inspect_order.html"

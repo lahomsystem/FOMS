@@ -8,7 +8,7 @@
 * 대조군(지금 그대로): 남이 시작한 도면을 반장이 대신 완료 → 취소 = 그 사람 작업 중 · 반장이 [작업 시작] 뒤 따로 [완료] → 취소 = 반장
   작업 중(한 요청이 아님) · 같이 작업 도면 · 파트 계정은 남의 완료를 못 되돌림(403) · 검수 완료 뒤 앞 공정 취소 거절 · 보류 중에도 취소는 됨 ·
   도면이 연 제작 시작은 표시가 모두 미정이 되면 같이 되돌림(2026-11-27 결정 — ``test_production_start_rollback_1127.py``).
-* 화면: 창 줄 "재단 완료 → 미정" / "엣지 완료 → 미정"(화면 글은 재단도 '미정' — 11-26)(대조 "재단 완료 → 이시영 작업 중") · 끝난 뒤 알림 "재단 완료 취소했어요" · 칸이
+* 화면: 창 줄 "재단 완료 → 미정" / "조립 완료 → 미정"(화면 글은 재단도 '미정' — 11-26)(대조 "재단 완료 → 이시영 작업 중") · 끝난 뒤 알림 "재단 완료 취소했어요" · 칸이
   미정 칸으로 · 숫자 · 409 뒤 · 받아 오기 다시 그리기.
 
 되돌리면 실패: 취소 뒤 "박반장 작업 중" · 감사 두 줄 · 대신 완료한 도면까지 미정 · 시간 문턱(2분) · 창 줄 "→ 작업 중". 이름은 모두 지어낸 값이다.
@@ -25,8 +25,8 @@ from foms.services.production import mark_crew as mc
 from foms.services.production.part_card_crew import crew_view
 from tests.domains.test_production_lead_direct_done_1127 import (
     CUT_LEAD_NONE,
-    EDGE_ADMIN,
-    EDGE_LEAD_NONE,
+    ASM_ADMIN,
+    ASM_LEAD_NONE,
     INSPECT_ADMIN,
     _admin,
     _box,
@@ -121,12 +121,12 @@ def test_other_lead_and_admin_undo_direct_done_to_unseen_with_proxy_tail(client)
     _cleared(order, 0)
     assert "재단 재단 완료 → 안 봄 (관리자 덮어쓰기)" in _audits(order.id)[-1]
     assert events(order.id, "PRODUCTION_PART_MARKED")[-1].payload["holder_name"] == "박반장"
-    _check(client, order, 1, "edge")  # 관리자가 엣지를 바로 완료 → 다른 반장이 취소
+    _check(client, order, 1, "assemble")  # 관리자가 조립을 바로 완료 → 다른 반장이 취소
     login(client, make_user("원반장", lead=True))
-    res = _undo(client, order, 1, "edge", seen_me="none")
+    res = _undo(client, order, 1, "assemble", seen_me="none")
     assert res.status_code == 200 and res.get_json()["data"]["mark"]["state"] == "none"
-    _cleared(order, 1, "edge")
-    assert "엣지 엣지 완료 → 안 고름 (대신 처리)" in _audits(order.id)[-1]
+    _cleared(order, 1, "assemble")
+    assert "조립 조립 완료 → 안 고름 (대신 처리)" in _audits(order.id)[-1]
 
 
 def test_no_time_window_old_direct_done_still_goes_to_unseen(client):
@@ -204,7 +204,7 @@ def test_part_account_own_undo_keeps_working(client):
 def test_gates_stay_inspect_done_blocks_hold_allows_and_card_started_run_rolls_back(client):
     login(client, _lead())
     order = make_order(1)
-    for part in ("cut", "edge", "assemble", "inspect"):
+    for part in ("cut", "assemble", "inspect"):  # 엣지는 보기만 — 검수 앞 조건은 재단 · 조립
         assert _check(client, order, 0, part).status_code == 200
     res = _undo(client, order, 0)
     assert (res.status_code, code(res)) == (409, "INSPECT_DONE_FIRST")  # 검수 완료 뒤 앞 공정 취소 금지 그대로
@@ -226,16 +226,16 @@ def test_one_sheet_order_step_turns_off_and_card_is_not_locked(client):
     """도면 1장 주문 — 바로 완료로 켜진 공정 칸이 취소 뒤 꺼진다(남으면 손 체크 칸으로 잠겨 409 ``STEP_SET_BY_HAND``)."""
     order = make_order(1)
     login(client, _admin())
-    assert _check(client, order, 0, "edge").get_json()["data"]["order_step"]["done"] is True
-    data = _undo(client, order, 0, "edge").get_json()["data"]
-    assert data["mark"]["state"] == "none" and data["order_step"]["done"] is False and step(order.id, "edge")["done"] is False
-    assert " · 공정 엣지 끔" in _audits(order.id)[-1]
-    again = mark(client, order, 0, "edge", "take", "none")
+    assert _check(client, order, 0, "assemble").get_json()["data"]["order_step"]["done"] is True
+    data = _undo(client, order, 0, "assemble").get_json()["data"]
+    assert data["mark"]["state"] == "none" and data["order_step"]["done"] is False and step(order.id, "assemble")["done"] is False
+    assert " · 공정 조립 끔" in _audits(order.id)[-1]
+    again = mark(client, order, 0, "assemble", "take", "none")
     assert again.status_code == 200, again.get_json()  # 다시 [작업 시작]이 된다
     two = make_order(2)  # 대조 — 2장 주문은 남은 장이 완료 줄이라 지금 규칙으로 꺼짐
     for j in (0, 1):
-        _check(client, two, j, "edge")
-    assert _undo(client, two, 0, "edge").get_json()["data"]["order_step"]["done"] is False
+        _check(client, two, j, "assemble")
+    assert _undo(client, two, 0, "assemble").get_json()["data"]["order_step"]["done"] is False
 
 
 # --------------------------------------------------------------------------- #
@@ -259,9 +259,9 @@ def test_board_after_undo_shows_unseen_cell_counts_and_once_flag(client, cohort)
     assert "안 본 도면 <b>2</b>장" in page and '미정 <span data-pp-count="unseen">2</span>장<span data-pp-all> 모두</span> 기본' in page  # 12-01 답 100: '남은' → '미정'
     admin = _admin()
     login(client, admin)
-    _check(client, order, 1, "edge")
-    assert _undo(client, order, 1, "edge").status_code == 200
-    assert _box(_page(client, admin, EDGE_ADMIN), order.keys[1]) == EDGE_LEAD_NONE
+    _check(client, order, 1, "assemble")
+    assert _undo(client, order, 1, "assemble").status_code == 200
+    assert _box(_page(client, admin, ASM_ADMIN), order.keys[1]) == ASM_LEAD_NONE
 
 
 # --------------------------------------------------------------------------- #
@@ -294,19 +294,19 @@ def test_js_cut_undo_window_unseen_cell_and_counts(client, cohort, tmp_path):
     assert after["counts"]["need"] == before["counts"]["need"] and after["counts"]["all"] == before["counts"]["all"]
 
 
-def test_js_edge_window_line_and_proxy_control(client, cohort, tmp_path):
+def test_js_assemble_window_line_and_proxy_control(client, cohort, tmp_path):
     order = make_order(2)
     admin = _admin()
     login(client, make_user("이시영", part="cut"))
     mark(client, order, 1, "cut", "take", "none")
     login(client, admin)
-    _check(client, order, 0, "edge")
+    _check(client, order, 0, "assemble")
     _check(client, order, 1)  # 재단 대신 완료(대조)
     _check(client, order, 0)  # 재단 바로 완료
-    edge = tmp_path / "edge.html"
-    edge.write_text(_page(client, admin, EDGE_ADMIN), encoding="utf-8")
-    out = _node(edge, {"steps": [{"do": "click", "key": order.keys[0], "act": "undo"}]})["out"]
-    assert (out[0]["modal"]["title"], out[0]["modal"]["line"]) == ("엣지 완료를 취소할까요?", "엣지 완료 → 미정")
+    asm = tmp_path / "assemble.html"
+    asm.write_text(_page(client, admin, ASM_ADMIN), encoding="utf-8")
+    out = _node(asm, {"steps": [{"do": "click", "key": order.keys[0], "act": "undo"}]})["out"]
+    assert (out[0]["modal"]["title"], out[0]["modal"]["line"]) == ("조립 완료를 취소할까요?", "조립 완료 → 미정")
     cut = tmp_path / "cut.html"
     cut.write_text(_page(client, admin, CUT_ADMIN), encoding="utf-8")
     out = _node(cut, {"steps": [{"do": "click", "key": order.keys[1], "act": "undo"}, {"do": "close"},

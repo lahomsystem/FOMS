@@ -38,7 +38,7 @@ from foms.services.production.item_cancel_tag import cancelled_drawing_keys
 from foms.services.production.part_board import card_item_parts, card_item_text, is_part_thumb_image
 from foms.services.production.part_card_state import hand_cell, inspect_block, order_block
 from foms.services.production.part_color import card_color
-from foms.services.production.part_constants import PART_EDGE, PART_INSPECT, PRODUCTION_PART_LABELS
+from foms.services.production.part_constants import PART_INSPECT, PRODUCTION_PART_LABELS, VIEW_ONLY_PARTS
 from foms.services.production.part_holders import HOLDER_NONE
 from foms.services.production.part_mark_gates import PART_USES_CARDS_MESSAGE
 from foms.services.production.part_mark_notes import state_words
@@ -169,7 +169,7 @@ def sheet_row(sd: dict[str, Any], entry: dict[str, Any], no: int, of: int, ctx: 
         block = (ctx["order_block"] or order_block(ctx["block_row"], entry, fix=ctx["fix"])
                  or (inspect_block(sd, ctx["marks"], key) if part == PART_INSPECT else None))
     name, spec = card_item_text(sd, entry, ctx["fallback"])
-    color = card_color(sd, entry, card_item_parts(sd, entry, ctx["fallback"])[2], part) if part == PART_EDGE else None
+    color = card_color(sd, entry, card_item_parts(sd, entry, ctx["fallback"])[2], part)  # 엣지 · 재단만 값, 다른 파트 None
     act = None if state == "hand" or block else (ACT_UNCHECK if state in ("done", "basic") else ACT_CHECK)
     return {
         "key": key, "no": no, "of": of, "label": f"도면 {no}/{of}",
@@ -239,6 +239,10 @@ def build_part_sheet(sd: Any, marks: list[Any], part: str, *, hold_active: bool,
            "step_at": _step_at(sd, part), "fallback": _fallback_row(sd), "viewer_id": viewer_id}
     rows = [sheet_row(sd, entry, i + 1, len(entries), ctx) for i, entry in enumerate(entries)]
     _factory_rows(sd, entries, rows, writable)
+    view_only = part in VIEW_ONLY_PARTS  # 보기만 하는 파트(엣지, 2026-12-10) = 누름 단추 없음 — 쓰기 API 도 403
+    if view_only:
+        for row in rows:
+            row["act"] = None
     return {
         "part": part, "label": PRODUCTION_PART_LABELS[part], "total": len(entries), "done_n": progress["done_n"],
         "uses_cards": progress["uses_cards"],
@@ -248,8 +252,8 @@ def build_part_sheet(sd: Any, marks: list[Any], part: str, *, hold_active: bool,
         # 막힌 장을 빼고 처리한다(2026-11-25 설계서 §3-6 ①)
         # 도면이 있는 주문은 통째 작업을 서버가 막는다(409 STEP_PER_SHEET, 사장님 2026-11-27 — 옛 문턱 2장 → 1장) — 도면마다 [완료 처리]만
         "all": bool(entries) and not progress["uses_cards"] and not progress["done"] and not ctx["order_block"]
-        and not per_sheet_only(sd),
-        "hand_off": bool(hand), "hand": hand["text"] if hand else None,
+        and not per_sheet_only(sd) and not view_only,
+        "hand_off": bool(hand) and not view_only, "hand": hand["text"] if hand else None,
         "rows": rows, "keys": [entry["key"] for entry in entries], "cancel_keys": cancelled_drawing_keys(sd),
     }
 

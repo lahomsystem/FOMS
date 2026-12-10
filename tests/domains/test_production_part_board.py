@@ -120,7 +120,7 @@ def test_cards_carry_state_names_badges_and_other_part_line(app):
     assert (taken["state"], taken["badge"], taken["taken_by_other"]) == ("need", "taken", True)
     assert (basic["state"], basic["badge"], basic["done_by_name"]) == ("basic", "basic", "박재단")
     assert (fresh["state"], fresh["badge"]) == ("none", None)  # 안 봄 = 배지 없음(D52)
-    assert [(o["label"], o["word"]) for o in mine["others"]] == [("엣지", "완료"), ("조립", "작업 중"), ("검수", "미정")]
+    assert [(o["label"], o["word"]) for o in mine["others"]] == [("조립", "작업 중"), ("검수", "미정")]  # 옛 엣지 완료 줄은 보기만이라 안 그린다(2026-12-10)
     assert (mine["no"], mine["of"], mine["customer_name"], mine["order_id"]) == (1, 4, "한빛", order.id)
 
     # 엣지 계정이 보면 재단 줄 낱말이 '미정 · 기본 · 작업 중' 으로 선다(그 밖 파트는 '기본' 낱말이 없다).

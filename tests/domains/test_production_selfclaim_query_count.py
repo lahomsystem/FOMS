@@ -69,7 +69,7 @@ def _marks(order_id: int, idx: int, me: User) -> None:
     yesterday = now_utc_naive() - datetime.timedelta(days=1, hours=2)
     rows = [("a0.png", "cut", "NEED", me.id, me.name, None, yesterday, None),
             ("a1.png", "cut", "DONE", me.id + 1000, "박재단", "박재단", yesterday, None),
-            ("a0.png", "edge", "NEED", me.id + 1001, "김민준", None, now_utc_naive(), "박엣지")]
+            ("a0.png", "inspect", "NEED", me.id + 1001, "김민준", None, now_utc_naive(), "박검수")]
     for key, part, state, uid, name, done, picked_at, handed in rows:
         db_session.add(ProductionPartMark(
             order_id=order_id, drawing_key=f"orders/{idx}/drawing/{key}", part=part, state=state,
@@ -170,6 +170,6 @@ def test_30초_받아_오기는_한_번(client, cohort):
 def test_도면_카드_탭_관리자는_판_읽기_하나(client, cohort):
     """관리자 · 태블릿 '도면 카드' 탭(?tab=parts) — 줄을 안 그리니 칸 아래 이름 읽기가 없고 판이 표시 줄을 한 번 읽는다(지금 그대로)."""
     me = _login(client, "카드관리", role="ADMIN", team="CS")
-    small, big, html = _measure(client, HOME_URL + "?tab=parts&part=edge", me, (2400, 2500))
+    small, big, html = _measure(client, HOME_URL + "?tab=parts&part=inspect", me, (2400, 2500))
     assert "data-pp-card " in html and "pp-held" in html  # 남의 담당 칸(작업 필요 · 김민준)이 누름 칸으로 섰다
     assert big <= ABS_QUERY_CAP + PART_SCREEN_EXTRA_QUERIES and big == MEASURED["parts_tab"], (small, big)

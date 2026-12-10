@@ -140,7 +140,7 @@ function close() { click(box.querySelector('.fpc-sheet__x')); }
   close();
   await sleep(5);
   // 6) 손으로 통째 체크한 파트 = 창 머리 [모두 완료 취소]
-  click(cell(want.oid, 'edge'));
+  click(cell(want.oid, 'inspect'));
   await sleep(30);
   out.handTools = tools();
   out.handRows = rows();

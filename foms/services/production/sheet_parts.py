@@ -10,7 +10,7 @@ from typing import Any
 
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.production.item_cancel_tag import cancelled_drawing_keys
-from foms.services.production.part_constants import PRODUCTION_PART_KEYS
+from foms.services.production.part_constants import WORK_PART_KEYS
 from foms.services.production.part_progress import complete_block_body, marks_by_part, part_progress, sheet_keys
 from foms.services.datetime_kst import md_hm
 
@@ -55,7 +55,7 @@ def sheet_part_extras(sd: Any, marks: list[Any]) -> dict[str, Any]:
         ``cancel_keys`` 는 품목 취소로 빠진 장 key — 바뀐 기록 머리 "재단 취소된 도면"(사장님 2026-12-02 답 235 (다), 그 밖 빠진 장은 "옛 도면").
     """
     marks = list(marks)
-    notes = {part: note for part in PRODUCTION_PART_KEYS if (note := step_note(sd, marks, part))}
+    notes = {part: note for part in WORK_PART_KEYS if (note := step_note(sd, marks, part))}  # 엣지는 보기만
     uses = any(m.state != "NONE" for m in marks)
     block = complete_block_body(sd, marks) if uses else None
     return {

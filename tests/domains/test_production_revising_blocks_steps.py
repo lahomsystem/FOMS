@@ -64,7 +64,7 @@ def test_step_cell_gate_is_the_same_table_as_the_card_gate(sd, on, off_card):
 
 @pytest.mark.parametrize("who", ["반장", "관리자"])
 def test_turning_on_while_revising_is_refused_without_write_and_turning_off_works(client, who):
-    oid = _order("가짜고침", 0, done=("edge",)).id  # 도면 0장(사장님 2026-11-27 "도면이 주, 작업 시트는 보기" — 도면이 있으면 고친 뒤에도 켜기는 409 STEP_PER_SHEET)
+    oid = _order("가짜고침", 0, done=("assemble",)).id  # 도면 0장(사장님 2026-11-27 "도면이 주, 작업 시트는 보기" — 도면이 있으면 고친 뒤에도 켜기는 409 STEP_PER_SHEET)
     _revise(oid)
     user = _user("반장") if who == "반장" else _user("정관리", role="ADMIN", team="CS")
     _login(client, user, {"foms_ptr": "coarse"})
@@ -73,8 +73,8 @@ def test_turning_on_while_revising_is_refused_without_write_and_turning_off_work
     body = res.get_json()
     assert res.status_code == 409 and body["data"]["code"] == DRAWING_REVISING and body["error"] == REVISING_MESSAGE
     assert _state(oid) == before  # 칸 · 버전 · 이벤트 그대로
-    res = client.post(STEPS.format(oid), json={"key": "edge", "done": False})  # 작업 취소는 된다(보류와 같다)
-    assert res.status_code == 200 and _state(oid)[0]["edge"] is False
+    res = client.post(STEPS.format(oid), json={"key": "assemble", "done": False})  # 작업 취소는 된다(보류와 같다)
+    assert res.status_code == 200 and _state(oid)[0]["assemble"] is False
     _revise(oid, "CONFIRMED")  # 새 도면이 오면 다시 된다
     assert client.post(STEPS.format(oid), json={"key": "cut", "done": True}).status_code == 200
 
@@ -83,9 +83,9 @@ def test_pc_sheet_hides_all_while_revising_but_keeps_turn_off():
     # 옛 대조군 "도면 1장 = 참"은 거짓으로(사장님 2026-11-27 "도면이 주, 작업 시트는 보기" — 도면 있는 주문의 창에는 [모두 완료 처리]가 늘 없다)
     assert build_part_sheet(SD | {"drawing_current_files": [{"key": "a"}]}, [], "cut", hold_active=False)["all"] is False
     sd = {"drawing_current_files": [{"key": "a"}, {"key": "b"}], "drawing_status": "RETURNED",
-          "production": {"steps": [{"key": "edge", "label": "엣지", "done": True, "at": None, "by_name": "박반장", "via": "sheet"}]}}
+          "production": {"steps": [{"key": "assemble", "label": "조립", "done": True, "at": None, "by_name": "박반장", "via": "sheet"}]}}
     assert build_part_sheet(sd, [], "cut", hold_active=False)["all"] is False
-    assert build_part_sheet(sd, [], "edge", hold_active=False)["hand_off"] is True  # [모두 완료 취소]는 남는다(끄기는 된다)
+    assert build_part_sheet(sd, [], "assemble", hold_active=False)["hand_off"] is True  # [모두 완료 취소]는 남는다(끄기는 된다)
 
 
 def test_pc_sheet_api_while_revising_has_no_all(client, cohort):

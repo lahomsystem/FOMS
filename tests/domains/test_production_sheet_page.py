@@ -62,7 +62,7 @@ def _seed_order(*, with_run: bool = True) -> Order:
         "production": {
             "steps": [
                 {"key": "cut", "label": "재단", "done": True, "at": "2026-11-09T00:12:00+00:00", "by_name": "이철호"},
-                {"key": "edge", "label": "엣지", "done": False, "at": None, "by_name": None},
+                {"key": "assemble", "label": "조립", "done": False, "at": None, "by_name": None},
             ],
             "defects": [{"reason": "파손", "at": "2026-11-08T08:05:00+00:00", "by_name": "이철호"}],
         },
@@ -100,11 +100,11 @@ def test_생산팀은_전체_화면_시트에서_도면_연락처_공정_단추�
     assert html.count("data-foms-sheet-dwg-th=") == 2
     assert html.count("파일 열기") == 1
     assert "도면 1 / 2" in html and "/api/files/view/drawings/a.png" in html
-    # 공정 4줄(도장 없음, D15): 재단 끝(누가·몇 시), 엣지가 지금 여기. 2026-11-27 사장님 "도면이 주, 작업 시트는 보기": 도면 있는 주문은
-    # 체크 칸 대신 보기 줄 넷 — 손으로 켜 둔 옛 재단 칸은 "완료 · 이철호 11/9 09:12 · 작업 시트에서 완료"(반장 아닌 생산팀은 끄는 길 없음)
-    assert html.count("data-foms-sheet-step=") == 0 and html.count("data-foms-sheet-line=") == 4
+    # 공정 3줄(재단 · 조립 · 검수 — 엣지는 보기만이라 줄에 없다, 도장 없음, D15): 재단 끝(누가·몇 시), 조립이 지금 여기. 2026-11-27 사장님 "도면이 주, 작업 시트는 보기": 도면 있는 주문은
+    # 체크 칸 대신 보기 줄 셋 — 손으로 켜 둔 옛 재단 칸은 "완료 · 이철호 11/9 09:12 · 작업 시트에서 완료"(반장 아닌 생산팀은 끄는 길 없음)
+    assert html.count("data-foms-sheet-step=") == 0 and html.count("data-foms-sheet-line=") == 3 and 'data-foms-sheet-line="edge"' not in html
     assert '<span>재단</span> <small class="fpp-note is-ok">완료 · 이철호 11/9 09:12 · 작업 시트에서 완료</small>' in html
-    assert 'is-now" data-foms-sheet-line="edge"' in html and ">1/4<" in html
+    assert 'is-now" data-foms-sheet-line="assemble"' in html and ">1/3<" in html
     # 불량: 최근 1줄 + 칩 4
     assert "최근 불량 · 파손" in html
     assert html.count("data-foms-sheet-defect-reason=") == 4
@@ -178,7 +178,7 @@ def _all_steps_done(order: Order) -> None:
     sd = dict(order.structured_data)
     sd["production"] = dict(sd["production"], steps=[
         {"key": k, "label": k, "done": True, "at": "2026-11-09T00:12:00+00:00", "by_name": "이철호"}
-        for k in ("cut", "edge", "assemble", "inspect")
+        for k in ("cut", "assemble", "inspect")
     ])
     order.structured_data = sd
     db_session.commit()
@@ -193,7 +193,7 @@ def test_검수_전_제작_완료는_회색이고_누를_수_없다(client) -> N
     """회색 · 막힘은 그대로 — 2026-11-22 부터 진짜 disabled 없이 aria-disabled 만(누르면 남은 공정을 알린다,
     test_production_sheet_tap_explains)."""
     _make_user(client, "sheet_prod_gate1", "PRODUCTION", lead=True)
-    order = _seed_order()  # 공정 1/4
+    order = _seed_order()  # 공정 1/3
     html = client.get(SHEET_URL.format(id=order.id)).get_data(as_text=True)
     btn = _complete_button(html)
     assert "foms-prod-page__btn--off" in btn and "foms-prod-page__btn--pri" not in btn
@@ -209,7 +209,7 @@ def test_검수까지_끝나면_제작_완료가_파랗다(client) -> None:
     btn = _complete_button(html)
     assert "foms-prod-page__btn--pri" in btn and "foms-prod-page__btn--off" not in btn
     assert " disabled" not in btn and "aria-disabled" not in btn
-    assert "data-foms-sheet-complete-hint hidden" in btn and ">4/4<" in html
+    assert "data-foms-sheet-complete-hint hidden" in btn and ">3/3<" in html
     assert "지금 여기" not in html  # 다 끝나면 '지금' 칸이 없다
 
 
@@ -243,10 +243,10 @@ def test_아래_단추_줄_지금_여기_치수_연결_한_줄(client) -> None:
     assert foot.index("data-foms-sheet-defect-reasons") < foot.index('data-tablet-sheet-action="production-complete"')
     assert foot.index('data-tablet-sheet-action="production-complete"') < foot.index("data-foms-sheet-status")
     assert "data-foms-sheet-net>연결 좋음<" in foot
-    # 공정: 지금 칸(엣지)은 줄 색(is-now), 끝난 칸은 누가 · 몇 시. 도면 있는 주문의 보기 줄은 '지금 여기' 대신 진행 글("엣지 미정" —
+    # 공정: 지금 칸(조립)은 줄 색(is-now), 끝난 칸은 누가 · 몇 시. 도면 있는 주문의 보기 줄은 '지금 여기' 대신 진행 글("조립 미정" —
     # 사장님 2026-11-27 "도면이 주, 작업 시트는 보기")
     assert html.count("지금 여기") == 0 and "완료 · 이철호 11/9 09:12 · 작업 시트에서 완료" in html
-    assert 'is-now" data-foms-sheet-line="edge"' in html and '<span>엣지</span> <small class="fpp-note is-miss">미정</small>' in html
+    assert 'is-now" data-foms-sheet-line="assemble"' in html and '<span>조립</span> <small class="fpp-note is-miss">미정</small>' in html
     # 만들 것: 품목마다 'W×D×H · 수량'(시드는 가로만 있어 W 만)
     assert "<span>거실장</span><span>W3100 · 1</span>" in html and "<span>W2160 · 1</span>" in html
 
