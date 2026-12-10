@@ -33,6 +33,10 @@ WORDS: dict[str, object] = {
     "다음": "Next",
     "다시 만들 도면이 없으면 [완료 취소]를 눌러 주세요.": "If nothing needs to be made again, tap [Cancel complete].",
     "다시 할 공정이 없으면 [완료 취소]를 눌러 주세요.": "If no step needs to be done again, tap [Cancel complete].",
+    # ── [완료 취소] 고르기 창(같은 창 · 글만 바꿈 — 사장님 2026-12-10) ─────────────
+    "완료를 취소할 도면을 골라 주세요": "Pick the drawings to cancel complete",
+    "고른 도면만 검수가 미정으로 돌아가요. 안 고른 도면은 완료 그대로예요.":
+        "Only the picked drawings go back to Inspection not started. The others stay done.",
     # ── 작업 시트 물음 창(tablet-domain-sheets.js — 생산 화면 영어 계정만) · 보류 · 수정 제작 · 시작 취소 사유 창(foms-reason-sheet.js) ──
     "제작을 시작할까요?": "Start production?", "제작을 완료할까요?": "Mark production complete?",
     "공정이 하나도 완료되지 않았어요. 그래도 제작 완료할까요?": "No step is done yet. Mark production complete anyway?",
@@ -69,7 +73,7 @@ SCRIPT: dict[str, object] = {
         "Production can be completed only after Inspection is done. (Steps left: {steps})",
     "미완료가 있어요 — {left}": "Not finished yet — {left}", "{part} {n}장": ("{part} {n} drawing", "{part} {n} drawings"),
     "아직 기록이 없어요.": "No records yet.", "불러오는 중…": "Loading…", "기록을 못 불러왔어요. 다시 눌러 주세요.": "Could not load the records. Tap again.",
-    "닫기": "Close", "제작 시작했어요": "Production started",
+    "닫기": "Close", "제작 완료 취소": "Cancel complete", "제작 시작했어요": "Production started",
     "제작 완료 취소했어요": "Complete cancelled", "제작 시작 취소했어요": "Production start cancelled", "보류했어요": "Order put on hold",
     "보류 해제했어요": "Hold released",
     "{name}에게 바뀜": "Changed to {name}", "바뀜": "Changed", "도면 모두 완료": "All drawings done",

@@ -4,6 +4,8 @@
  *  · ask(btn, go): 고르기 창을 연다. 줄을 누르면 골라지고(aria-pressed) 다시 누르면 풀린다 · 여러 개. 0개면 [다음] 잠김 + 아래 한 줄.
  *      남의 공장 도면(aria-disabled)은 안 골라지고 누르면 서버가 실어 준 글만. [다음] → go(몸, 사유 창 한 줄) — 몸 = {keys:[…]} 또는 {steps:[…]}.
  *      창 조각이 없는 화면이면 false(부른 쪽이 지금 길로 — 서버가 "다시 만들 도면을 골라 주세요. …"로 답한다).
+ *  · undo(btn, go): 같은 창을 [완료 취소] 글로 연다(사장님 2026-12-10 "제품이 여러 개면 골라서 취소") — 도면 2장 이상 주문만(아니면 false =
+ *      부른 쪽이 지금 묻기 창으로). [완료 취소] → go({keys:[…]}) — 서버가 고른 도면의 검수만 미정으로, 나머지는 완료 그대로 둔다.
  *  · note(text): 공용 사유 창([data-foms-reason-sheet] — 다른 화면도 쓴다, 안 바꾼다)에 한 줄을 끼운다. 그 창이 닫히면 저절로 뺀다.
  *  · done(orderId, text, path): 저장 응답 글("수정 제작을 시작했어요. 도면 2장을 다시 만들어요.")을 다시 받은 화면의 상태 줄에 한 번 보인다.
  *      [제작 시작] · [제작 완료] · [완료 취소] · [제작 시작 취소] · [보류] · [보류 해제]도 같은 줄에(시뮬 ⑥ — 단추만 바뀌어 된 줄 몰랐다):
@@ -37,7 +39,21 @@
     var next = box.querySelector('[data-foms-rework-next]');
     var hint = box.querySelector('[data-foms-rework-hint]');
     if (next) { next.disabled = n === 0; }
-    if (hint) { hint.hidden = n > 0; }
+    if (hint) { hint.hidden = n > 0 && !box.hasAttribute('data-foms-rework-undo'); } // 완료 취소 창은 안내 줄을 늘 보인다
+  }
+  var UNDO_TEXT = { title: '완료를 취소할 도면을 골라 주세요', next: '완료 취소', hint: '고른 도면만 검수가 미정으로 돌아가요. 안 고른 도면은 완료 그대로예요.' };
+  function texts(box) { // [제목, 다음 단추, 안내 줄] — 처음 글은 한 번만 적어 두고 닫을 때 되돌린다
+    return ['#foms-rework-pick-title', '[data-foms-rework-next]', '[data-foms-rework-hint]'].map(function (q) { return box.querySelector(q); });
+  }
+  function mode(box, undo) {
+    var keys = ['title', 'next', 'hint'];
+    texts(box).forEach(function (node, i) {
+      if (!node) { return; }
+      if (!node.hasAttribute('data-foms-rework-orig')) { node.setAttribute('data-foms-rework-orig', node.textContent); }
+      var L = window.FomsProdLang, en = L && L.on && L.on(); // 영어 단추 글은 [제작 완료 취소] 열쇠(한글 '완료 취소'는 단추 뜻 — lang_en/sheet.py 머리)
+      node.textContent = !undo ? node.getAttribute('data-foms-rework-orig') : keys[i] === 'next' && en ? T('제작 완료 취소') : T(UNDO_TEXT[keys[i]]);
+    });
+    if (undo) { box.setAttribute('data-foms-rework-undo', ''); } else { box.removeAttribute('data-foms-rework-undo'); }
   }
   function close(focusBack) {
     var box = S.box;
@@ -46,6 +62,7 @@
     if (!box) { return; }
     box.hidden = true;
     box.setAttribute('aria-hidden', 'true');
+    mode(box, false);
     if (focusBack && S.opener && document.contains(S.opener)) { S.opener.focus(); }
   }
   function result(box) { // 영어 보기: 안내 줄은 사유 창(몸통 밖 — 글 바꾸기가 못 본다)에 실리므로 여기서 바꾼다(한글이면 그대로)
@@ -53,17 +70,20 @@
     var items = picked(box);
     var words = items.map(function (r) { return r.getAttribute('data-foms-rework-word') || ''; });
     var keys = items.map(function (r) { return r.getAttribute('data-foms-rework-item'); });
+    if (box.hasAttribute('data-foms-rework-undo')) { return { body: { keys: keys }, note: '' }; }
     if (box.getAttribute('data-foms-rework-pick') === 'steps') {
       return { body: { steps: keys }, note: TX(objectWord(words.join(' · ')) + ' 다시 해요. 그 공정만 미완료로 돌아가요.') };
     }
     return { body: { keys: keys },
       note: TX('도면 ' + words.join(' · ') + '번(' + items.length + '장)을 다시 만들어요. ' + PART_ALL + '가 모두 미정으로 돌아가요.') };
   }
-  function ask(btn, go) {
+  function ask(btn, go, undo) {
     var scope = (btn && btn.closest && btn.closest('[data-foms-prod-sheet-page]')) || document;
     var box = scope.querySelector('[data-foms-rework-pick]');
     if (!box || typeof go !== 'function') { return false; }
     if (!box.hidden) { return true; } // 떠 있는 창 위 누름은 버린다
+    if (undo && (box.getAttribute('data-foms-rework-pick') !== 'drawings' || rows(box).length < 2)) { return false; } // 1장 · 도면 없는 주문 = 지금 묻기 창
+    mode(box, !!undo);
     rows(box).forEach(function (r) { r.setAttribute('aria-pressed', 'false'); });
     say(box, '');
     sync(box);
@@ -159,5 +179,6 @@
     });
   }
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', showNotice); } else { showNotice(); }
-  window.FomsSheetRework = { ask: ask, note: note, done: done };
+  function undo(btn, go) { return ask(btn, go, true); }
+  window.FomsSheetRework = { ask: ask, undo: undo, note: note, done: done };
 })();
