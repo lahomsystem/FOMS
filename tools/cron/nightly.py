@@ -65,7 +65,7 @@ NIGHTLY_STEPS: tuple[NightlyStep, ...] = (
     NightlyStep("expire_brain_proposals", "tools/cron/expire_brain_proposals.py", ("--apply",)),
     # 회사 지식 제안함 '저절로' 카드 넣기(12-08 사장님 결정, 설계서 2026-12-08-brain-inbox-ask-redesign 일 5). 가르기가 auto 로 가른
     # 열린 연결 더하기만 30장까지 넣는다(금액 · 수량 · 가격 규칙 · 사장님 결정 · 답 틀은 안 넣음). 운영은 승인 표시가 있어야 써서
-    # --i-have-owner-approval 을 붙였다. 한국 00:00 에 돈다(이 cron 의 시각 — 다른 시각이 필요하면 cron 을 따로 만들어야 한다).
+    # --i-have-owner-approval 을 붙였다. 한국 02:00 에 돈다(이 cron 의 시각 — 03:00 이 필요하면 cron 을 따로 만들어야 한다).
     NightlyStep("brain_auto_lane", "scripts/maintenance/brain_auto_lane.py", ("--apply", "--i-have-owner-approval")),
     # 위의 주 1회 다시 확인(지난 7일 저절로 넣은 연결 5장 다시 묻기 · '아니요'가 많은 종류 끄기). 월요일(한국) 밤에만 돌고 다른 요일엔
     # 아무것도 안 하고 exit 0.
@@ -85,14 +85,14 @@ NIGHTLY_STEPS: tuple[NightlyStep, ...] = (
     # 접목판 ERP 할 일 제안 기간 끝남 닫기 · 되맞추기(설계서 2026-11-14-foms-graft 3.4). 제안이 없으면 아무것도 안 쓰고 exit 0.
     NightlyStep("erp_actions_expire", "tools/cron/erp_actions_expire.py", ("--apply",)),
     # 접목판 운영 AI · 일정 AI 규칙 훑기(3.10 — 제안만, 알림톡은 보내지 않는다). 이 서비스에 FOMS_GRAFT_PUSH_ENABLED 가 켜져 있으면
-    # 새 제안마다 받는 사람(담당 → 관리자 → 팀)에게 폰 알림이 간다(한국 00:00 무렵). FOMS_GRAFT_PROPOSERS_ENABLED 가 꺼져 있으면
+    # 새 제안마다 받는 사람(담당 → 관리자 → 팀)에게 폰 알림이 간다(한국 02:00 무렵). FOMS_GRAFT_PROPOSERS_ENABLED 가 꺼져 있으면
     # (처음 값) 아무것도 안 하고 exit 0. 기간 끝남 닫기 뒤에 돈다 — 훑기 제안의 7일은 7일째 0시(한국)에 끝나 그 밤 닫기가 닫고 이 단계가
     # 같은 밤 다시 만든다.
     NightlyStep("ai_staff_sweep", "tools/cron/ai_staff_sweep.py", ("--apply",)),
     # 설치 시공비 거리 재기(설계서 2026-12-09-installer-pay 5.2.5). 시공일이 지난달 · 이번 달 · 다음 달인 주문의 주소 가운데 거리 기억이
     # 없거나 RETRY · REFRESH 인 것만 카카오로 잰다(밤 한 번에 150곳 · 15분 상한). 시공비 설정에 본사 좌표가 없으면 아무것도 안 하고 exit 0.
     NightlyStep("installer_pay_distances", "tools/cron/installer_pay_distances.py", ("--apply",)),
-    # 공장이 ERP 를 안 쓰는 동안 날짜가 바뀌는 자정에 시공일이 오늘(지난 날짜 포함)인 생산 주문을 시공 대기로(설계서 2026-12-09-construction-team-
+    # 공장이 ERP 를 안 쓰는 동안 새벽 2시에 시공일이 오늘(지난 날짜 포함)인 생산 주문을 시공 대기로(설계서 2026-12-09-construction-team-
     # flow-without-production). 스위치 env FOMS_AUTO_ADVANCE_PRODUCTION 이 없으면 세기만 하고 exit 0. 자동 완료보다 먼저 돈다.
     NightlyStep("auto_advance_production", "tools/cron/auto_advance_production.py", ("--apply",)),
     # 시공일이 여유 날짜(env FOMS_AUTO_COMPLETE_GRACE_DAYS, 처음 값 7) 넘게 지난 미완료 ERP 주문 완료(설계서 2026-11-23-daily-backlog-
