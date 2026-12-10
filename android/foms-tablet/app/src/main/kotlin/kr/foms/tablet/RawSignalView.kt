@@ -10,6 +10,9 @@ import android.os.Build
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
+import kr.foms.tablet.diag.DiagQueue
+import kr.foms.tablet.diag.DiagStroke
+import kr.foms.tablet.diag.DiagSummary
 
 /**
  * 화면 1 — 원신호 기록 뷰.
@@ -67,6 +70,10 @@ class RawSignalView(context: Context, private val log: PenLog) : View(context) {
 
     private val sb = StringBuilder(192)
 
+    // 획 요약(서버 진단용) — 펜 DOWN ~ UP 을 모아 끝날 때 DiagQueue 에 넣는다.
+    private val diag = DiagStroke(DiagSummary.devTag(Build.MODEL))
+    private var diagPointer = -1
+
     init {
         setBackgroundColor(Color.WHITE)
     }
@@ -93,6 +100,7 @@ class RawSignalView(context: Context, private val log: PenLog) : View(context) {
             requestUnbufferedDispatch(event)
         }
         record(event)
+        feedDiag(event)
         invalidate()
         return true
     }
@@ -267,6 +275,42 @@ class RawSignalView(context: Context, private val log: PenLog) : View(context) {
         lastX[pid] = x
         lastY[pid] = y
         hasLast[pid] = true
+    }
+
+    /** 닿음 사건 하나를 획 요약에 넣는다. 펜(스타일러스 · 지우개) 한 개의 DOWN ~ UP 이 한 획이다. */
+    private fun feedDiag(e: MotionEvent) {
+        val masked = e.actionMasked
+        if (diagPointer < 0 && (masked == MotionEvent.ACTION_DOWN || masked == MotionEvent.ACTION_POINTER_DOWN)) {
+            val i = e.actionIndex
+            val t = e.getToolType(i)
+            if (t == MotionEvent.TOOL_TYPE_STYLUS || t == MotionEvent.TOOL_TYPE_ERASER) {
+                diagPointer = e.getPointerId(i)
+                diag.begin(phase, eraser = t == MotionEvent.TOOL_TYPE_ERASER)
+            }
+        }
+        if (diagPointer < 0) return
+        for (p in 0 until e.pointerCount) {
+            val finger = e.getToolType(p) == MotionEvent.TOOL_TYPE_FINGER
+            for (h in 0 until e.historySize) diag.pointer(finger, e.getHistoricalTouchMajor(p, h))
+            diag.pointer(finger, e.getTouchMajor(p))
+        }
+        val i = e.findPointerIndex(diagPointer)
+        // 다른 포인터의 DOWN · UP 에 실린 펜 자리는 같은 점의 되풀이라 넣지 않는다.
+        val ownAction = masked == MotionEvent.ACTION_MOVE || e.getPointerId(e.actionIndex) == diagPointer
+        if (i >= 0 && ownAction && masked != MotionEvent.ACTION_CANCEL) {
+            for (h in 0 until e.historySize) {
+                diag.sample(e.getHistoricalEventTime(h), e.getHistoricalX(i, h), e.getHistoricalY(i, h), e.getHistoricalPressure(i, h))
+            }
+            diag.sample(e.eventTime, e.getX(i), e.getY(i), e.getPressure(i))
+        }
+        val penUp = (masked == MotionEvent.ACTION_UP || masked == MotionEvent.ACTION_POINTER_UP) &&
+            e.getPointerId(e.actionIndex) == diagPointer
+        if (penUp || masked == MotionEvent.ACTION_CANCEL || i < 0) {
+            val canceled = masked == MotionEvent.ACTION_CANCEL ||
+                (Build.VERSION.SDK_INT >= 33 && (e.flags and MotionEvent.FLAG_CANCELED) != 0)
+            diagPointer = -1
+            diag.end(canceled)?.let { DiagQueue.add(it) }
+        }
     }
 
     private fun axis(e: MotionEvent, axis: Int, p: Int, h: Int): Float =

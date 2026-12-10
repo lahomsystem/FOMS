@@ -1,0 +1,205 @@
+package kr.foms.tablet.ink
+
+import android.graphics.Color
+import android.net.Uri
+import android.os.SystemClock
+import android.webkit.WebView
+import kr.foms.tablet.ShellConfig
+import kr.foms.tablet.diag.DiagJson
+import kr.foms.tablet.diag.DiagQueue
+import org.json.JSONException
+import org.json.JSONObject
+
+/** 쓰는 층 svg 의 자리(CSS px, getBoundingClientRect). */
+data class CssRect(val x: Float, val y: Float, val w: Float, val h: Float) {
+    fun contains(cx: Float, cy: Float): Boolean = cx >= x && cx <= x + w && cy >= y && cy <= y + h
+}
+
+/** 웹이 알려 준 도구. name 은 웹 pen-ink.js 의 이름 그대로(pen · marker · arrow · eraser · text). */
+data class InkTool(val name: String, val color: Int, val width: Float, val alpha: Float) {
+    /** pen · marker 는 앱이 젖은 선을 그리고 stroke 로 보낸다. 나머지는 feed 로 넘긴다. */
+    val draws: Boolean get() = name == "pen" || name == "marker"
+}
+
+/**
+ * 앱 ↔ 웹 다리(BRIDGE.md proto 1)의 앱 쪽 상태와 보내기.
+ * 웹 → 앱 메시지는 [onMessage] 로 받고, 앱 → 웹은 [send] 로 `window.FomsTabletApp.recv(...)` 를 부른다.
+ * 모든 함수는 UI 스레드에서 부른다.
+ */
+class InkBridge(private val webView: WebView, private val appVersion: String) {
+
+    interface Listener {
+        fun onToolChanged()
+        fun onLockChanged(on: Boolean)
+        fun onAck(id: Long)
+        fun onClosed()
+    }
+
+    var listener: Listener? = null
+
+    var ready = false
+        private set
+    var open = false
+        private set
+    var lock = false
+        private set
+    var rect: CssRect? = null
+        private set
+    var dpr = webView.resources.displayMetrics.density
+        private set
+    var baseW = 0f
+        private set
+    var baseH = 0f
+        private set
+    var tool = InkTool("pen", Color.BLACK, 3f, 1f)
+        private set
+
+    /** 앱이 펜을 가로채도 되는가(hello · ready 뒤, open 이고 lock 이 아니며 자리를 안다). */
+    val capturing: Boolean
+        get() = ready && open && !lock && rect.let { it != null && it.w > 0f && it.h > 0f } && baseW > 0f && baseH > 0f
+
+    fun onMessage(raw: String) {
+        val o = try {
+            JSONObject(raw)
+        } catch (e: JSONException) {
+            return
+        }
+        when (o.optString("t")) {
+            "hello" -> if (o.optInt("proto", -1) == PROTO) {
+                ready = true
+                send(JSONObject().put("t", "ready").put("proto", PROTO).put("app", appVersion))
+                startDiag()
+            }
+            "open" -> {
+                readRect(o)
+                baseW = o.optDouble("base_w", 0.0).toFloat()
+                baseH = o.optDouble("base_h", 0.0).toFloat()
+                readTool(o)
+                lock = false
+                open = true
+                listener?.onToolChanged()
+            }
+            "rect" -> readRect(o)
+            "tool" -> {
+                readTool(o)
+                listener?.onToolChanged()
+            }
+            "lock" -> {
+                lock = o.optBoolean("on", false)
+                listener?.onLockChanged(lock)
+            }
+            "ack" -> {
+                val id = o.optLong("id", -1L)
+                if (id > 0) listener?.onAck(id)
+            }
+            "close" -> {
+                listener?.onClosed()
+                open = false
+                lock = false
+            }
+        }
+    }
+
+    /** 새 페이지가 열리기 시작할 때. 다리는 새 페이지의 hello 를 다시 기다린다. */
+    fun onPageStarted() {
+        listener?.onClosed()
+        ready = false
+        open = false
+        lock = false
+        rect = null
+        stopDiag()
+    }
+
+    private fun readRect(o: JSONObject) {
+        val r = o.optJSONObject("rect") ?: return
+        rect = CssRect(
+            r.optDouble("x", 0.0).toFloat(),
+            r.optDouble("y", 0.0).toFloat(),
+            r.optDouble("w", 0.0).toFloat(),
+            r.optDouble("h", 0.0).toFloat(),
+        )
+        val d = o.optDouble("dpr", 0.0).toFloat()
+        if (d > 0f) dpr = d
+    }
+
+    private fun readTool(o: JSONObject) {
+        val name = o.optString("tool", tool.name).ifEmpty { tool.name }
+        val marker = name == "marker"
+        val color = try {
+            Color.parseColor(o.optString("color", if (marker) MARKER_COLOR else "#000000"))
+        } catch (e: IllegalArgumentException) {
+            if (marker) Color.parseColor(MARKER_COLOR) else Color.BLACK
+        }
+        val width = o.optDouble("width", if (marker) MARKER_WIDTH else 3.0).toFloat()
+        val alpha = o.optDouble("alpha", if (marker) MARKER_ALPHA else 1.0).toFloat().coerceIn(0f, 1f)
+        tool = InkTool(name, color, if (width > 0f) width else 1f, alpha)
+    }
+
+    /** 앱 → 웹. ERP 출처 페이지일 때만 부른다. */
+    fun send(obj: JSONObject) = sendJson(obj.toString())
+
+    /** 앱 → 웹(이미 JSON 글자인 것). ERP 출처 페이지가 아니면 보내지 않는다. */
+    private fun sendJson(json: String) {
+        if (!canSend()) return
+        webView.evaluateJavascript(
+            "(function(m){try{var a=window.FomsTabletApp;if(a&&typeof a.recv==='function')a.recv(m);}catch(e){}})($json);",
+            null,
+        )
+    }
+
+    // ── diag: 같은 줄(DiagQueue)에서 2초에 한 묶음(20획까지)씩 꺼내 웹으로 넘긴다 ─────────────────
+
+    private var pumpPosted = false
+    private val pump = Runnable {
+        pumpPosted = false
+        pumpDiag()
+    }
+    private val onDiagAdded: () -> Unit = { webView.post { kickDiag() } }
+
+    private fun canSend(): Boolean {
+        val url = webView.url ?: return false
+        return ShellConfig.isErpUri(Uri.parse(url))
+    }
+
+    /** 다음 묶음을 보낼 때에 맞춰 한 번만 깨워 둔다. */
+    private fun kickDiag() {
+        if (!ready || pumpPosted) return
+        val wait = DiagQueue.waitMs(SystemClock.uptimeMillis())
+        if (wait < 0) return
+        pumpPosted = true
+        webView.postDelayed(pump, wait)
+    }
+
+    private fun pumpDiag() {
+        if (!ready || !canSend()) return
+        val strokes = DiagQueue.take(SystemClock.uptimeMillis())
+        if (strokes != null) sendJson(DiagJson.write(mapOf("t" to "diag", "strokes" to strokes)))
+        kickDiag()
+    }
+
+    private fun startDiag() {
+        DiagQueue.onAdded = onDiagAdded
+        kickDiag()
+    }
+
+    private fun stopDiag() {
+        if (DiagQueue.onAdded === onDiagAdded) DiagQueue.onAdded = null
+        webView.removeCallbacks(pump)
+        pumpPosted = false
+    }
+
+    /** 화면이 없어질 때(onDestroy). */
+    fun detach() {
+        stopDiag()
+        ready = false
+        open = false
+        lock = false
+    }
+
+    companion object {
+        const val PROTO = 1
+        const val MARKER_COLOR = "#ffd400"
+        const val MARKER_WIDTH = 24.0
+        const val MARKER_ALPHA = 0.4
+    }
+}
