@@ -62,7 +62,7 @@ const calls = { gets: [], writes: [], timers: 0 };
 let held = null;
 const queue = (want.writes || []).slice();
 const winListeners = {};
-let clock = 1000000;
+let clock = want.clock || 1000000; // want.clock = 실제 날짜(ms) — 날짜로 켜지는 펜 로그 시험
 const intervals = []; // 걸음마다 한 번씩 돈다(진단 띠 보이기 · 숨기기)
 
 function svgRect(n) { // 쓰는 층 rect = viewBox 크기(보이는 px = 기록 좌표)
