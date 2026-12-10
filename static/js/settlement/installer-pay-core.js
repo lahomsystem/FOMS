@@ -24,7 +24,7 @@
 
   var P = window.FomsSettleInstallerPay = window.FomsSettleInstallerPay || {};
 
-  P.TAX_LABELS = { WITHHOLD_3_3: '3.3% 떼고 지급', VAT_10: '세금계산서', NONE: '세금 없이 지급', UNSET: '지급 방식 정하지 않음' };
+  P.TAX_LABELS = { WITHHOLD_3_3: '3.3% 공제 지급', VAT_10: '세금계산서', NONE: '세금 없이 지급', UNSET: '지급 방식 정하지 않음' };
   P.TAX_CHIPS = { WITHHOLD_3_3: '3.3%', VAT_10: '세금계산서', NONE: '세금 없음', UNSET: '방식 없음' };
   P.TAX_NOTES = {
     WITHHOLD_3_3: '합계에서 3.3%를 뺀 금액을 지급합니다. 소득세 3%와 지방소득세 0.3%를 따로 10원 단위로 내려서 더합니다.',
