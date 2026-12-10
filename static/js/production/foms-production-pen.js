@@ -260,6 +260,18 @@
   if (typeof window.addEventListener === 'function') { // 창 크기 · 돌림 — 쓰는 층을 그림 자리에 다시(확대 파일의 resize 뒤)
     window.addEventListener('resize', function () { if (cur) { cur.ink.fit(); } });
   }
+  // 펜 진단 로그(?pendebug=1 만 — 12-10 사장님 "서버에서 실시간 확인"): pen-touch.js drain() 의 획 요약을 2초마다 서버 로그로(DB 에 안 쓴다).
+  // 못 보내도 그냥 버린다(진단일 뿐 — 쓰기 · 저장과 상관없다).
+  if (window.FomsPenTouch && window.FomsPenTouch.DEBUG && typeof window.setInterval === 'function') {
+    window.setInterval(function () {
+      var body = window.FomsPenTouch.drain();
+      if (!body.strokes.length) { return; }
+      var h = { 'Content-Type': 'application/json', Accept: 'application/json' };
+      if (typeof window.fomsCsrfToken === 'function') { h['X-CSRFToken'] = window.fomsCsrfToken(); }
+      var call = window.fomsMutationFetch || window.fetch;
+      try { Promise.resolve(call('/api/production/pen-log', { method: 'POST', credentials: 'same-origin', headers: h, body: JSON.stringify(body) })).catch(function () {}); } catch (e) { /* 진단일 뿐 */ }
+    }, 2000);
+  }
   window.FomsPen = {
     start: start,
     cancel: cancel,
