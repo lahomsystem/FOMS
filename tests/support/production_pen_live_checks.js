@@ -2,8 +2,9 @@
 // 지어낸 사건 줄(펜 · 형광펜 · 화살표 · 텍스트 · 지우개 · 되돌리기 · 다시 하기 · 한도 · 다시 열기 · PNG)을 넣고 걸음마다 값을 낸다.
 // tests/domains/test_production_pen_live.py 가 부른다. argv[2] = JSON {files:[돌릴 JS 경로…], steps:[…]}.
 // step: {do:'stroke', tool, color, width, path:[[x,y]…], co(사건 하나에 묶을 점 수), pred:[[x,y]…](사건마다 예측 점)} · {do:'undo'|'redo'|'png'|'reopen'} ·
-// {do:'text', x, y, value} · {do:'fill', n}(짧은 선 n 개). 쓰는 층 rect = viewBox 라 x · y 가 곧 기록 좌표다.
-// 결과 stdout JSON {out:[{objs, svg, undo, redo, dirty, png, writes:{down, move, up}, json:{down}, live, limit, canvases, stat}…]}.
+// {do:'text', x, y, value} · {do:'fill', n}(짧은 선 n 개). 쓰는 층 rect = viewBox × scale(argv 의 scale — 없으면 1, 2 = 두 배 확대)라 scale 1 이면 x · y 가 곧 기록 좌표다.
+// 결과 stdout JSON {out:[{objs, svg, undo, redo, dirty, png, writes:{down, move, up}, json:{down, dirty}, live, calls(쓰는 캔버스에 부른 이름별 수),
+//   trail(step.trace 일 때 — 쓰는 캔버스 moveTo · lineTo · quadraticCurveTo 차례), limit, canvases, stat}…]}.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -31,7 +32,8 @@ function canvas() {
   const g = new Proxy({}, { get: (t, k) => (k in t ? t[k] : (...a) => { ops.push([k].concat(a)); return undefined; }), set: (t, k, v) => { t[k] = v; ops.push(['=' + String(k), v]); return true; } });
   c.getContext = () => g;
   c.ops = ops;
-  c.toBlob = (cb) => cb({ ops: crypto.createHash('sha256').update(JSON.stringify(ops)).digest('hex').slice(0, 16), n: ops.length, w: c.width, h: c.height });
+  c.toBlob = (cb) => cb({ ops: crypto.createHash('sha256').update(JSON.stringify(ops)).digest('hex').slice(0, 16), n: ops.length, w: c.width, h: c.height,
+    q: ops.filter((o) => o[0] === 'quadraticCurveTo').length, l: ops.filter((o) => o[0] === 'lineTo').length });
   return c;
 }
 const stage = D.makeEl('button');
@@ -46,13 +48,14 @@ add(img);
 const text = D.makeEl('input');
 Object.assign(text, { value: '', style: {}, focus() {} });
 text.hidden = true;
-function hitTest(x, y) { // 지우개 — 댄 자리에서 가장 가까운 기록 한 개(굵은 투명 선 폭 30)
+const scale = want.scale || 1;
+function hitTest(x, y) { // 지우개 — 댄 자리에서 가장 가까운 기록 한 개(굵은 투명 선 폭 30). 선은 path d(중점 곡선 — 12-10)의 점들
   let best = null;
   let bestD = 22;
   stage.querySelectorAll('[data-pp-o]').forEach((g) => {
     g.children.filter((c) => c.tag).forEach((c) => {
       const pts = c.tag === 'text' ? [Number(c.getAttribute('x')), Number(c.getAttribute('y'))]
-        : String(c.getAttribute('points') || '').split(/[\s,]+/).filter(Boolean).map(Number);
+        : String(c.getAttribute('points') || c.getAttribute('d') || '').replace(/[MQL]/g, ' ').split(/[\s,]+/).filter(Boolean).map(Number);
       for (let i = 0; i + 1 < pts.length; i += 2) {
         const d = Math.hypot(pts[i] - x, pts[i + 1] - y);
         if (d < bestD) { bestD = d; best = c; }
@@ -62,7 +65,7 @@ function hitTest(x, y) { // 지우개 — 댄 자리에서 가장 가까운 기�
   return best;
 }
 const realJSON = JSON;
-const countingJSON = { parse: realJSON.parse, stringify: (...a) => { if (count.phase === 'down') { count.json.down += 1; } return realJSON.stringify(...a); } };
+const countingJSON = { parse: realJSON.parse, stringify: (...a) => { if (count.phase in count.json) { count.json[count.phase] += 1; } return realJSON.stringify(...a); } };
 const document = {
   createElement: (t) => (t === 'canvas' ? canvas() : D.makeEl(t)),
   createElementNS: (ns, t) => {
@@ -70,7 +73,7 @@ const document = {
     if (t === 'svg') {
       n.getBoundingClientRect = () => {
         const vb = String(n.getAttribute('viewBox')).split(/\s+/).map(Number);
-        return { left: 0, top: 0, width: vb[2], height: vb[3], right: vb[2], bottom: vb[3] };
+        return { left: 0, top: 0, width: vb[2] * scale, height: vb[3] * scale, right: vb[2] * scale, bottom: vb[3] * scale };
       };
     }
     return n;
@@ -91,6 +94,8 @@ function make(list, note) {
   return () => done;
 }
 function liveOps() { return stage.querySelectorAll('canvas').reduce((n, c) => n + (c.ops ? c.ops.length : 0), 0); }
+function liveMarks() { return new Map(stage.querySelectorAll('canvas').map((c) => [c, c.ops.length])); }
+function liveSince(marks) { return stage.querySelectorAll('canvas').reduce((all, c) => all.concat(c.ops.slice(marks.get(c) || 0)), []); }
 function ev(type, xy, extra) {
   return Object.assign({ pointerId: 7, pointerType: 'pen', button: 0, clientX: xy[0], clientY: xy[1], cancelable: true }, extra || {});
 }
@@ -124,8 +129,9 @@ const flush = () => new Promise((ok) => setImmediate(ok));
   await flush();
   for (const s of want.steps) {
     count.svg = { down: 0, move: 0, up: 0 };
-    count.json = { down: 0 };
+    count.json = { down: 0, dirty: 0 };
     const ops0 = liveOps();
+    const marks = liveMarks();
     let png = null;
     if (s.do === 'stroke') { stroke(s); }
     if (s.do === 'fill') { for (let i = 0; i < s.n; i += 1) { stroke({ tool: 'pen', path: [[10 + (i % 50) * 20, 10 + Math.floor(i / 50) * 20], [14 + (i % 50) * 20, 14 + Math.floor(i / 50) * 20]] }); } }
@@ -135,8 +141,15 @@ const flush = () => new Promise((ok) => setImmediate(ok));
     if (s.do === 'png') { png = await ink.toPng(); }
     if (s.do === 'reopen') { const keep = ink.objects(); const base = ink.base(); make(keep, { base_w: base.w, base_h: base.h }); }
     await flush();
-    out.push({ do: s.do, objs: ink.objects(), base: ink.base(), svg: svgShape(), undo: ink.canUndo(), redo: ink.canRedo(), dirty: ink.dirty(), png,
-      writes: count.svg, json: count.json, live: liveOps() - ops0, limit: count.limit, canvases: stage.querySelectorAll('canvas').length,
+    const drawn = liveSince(marks);
+    const calls = {};
+    drawn.forEach((o) => { calls[o[0]] = (calls[o[0]] || 0) + 1; });
+    count.phase = 'dirty';
+    const dirty = ink.dirty();
+    count.phase = '';
+    out.push({ do: s.do, objs: ink.objects(), base: ink.base(), svg: svgShape(), undo: ink.canUndo(), redo: ink.canRedo(), dirty, png,
+      writes: count.svg, json: count.json, live: liveOps() - ops0, calls, trail: s.trace ? drawn.filter((o) => /^(moveTo|lineTo|quadraticCurveTo|stroke|clearRect|drawImage)$/.test(o[0])).map((o) => o.map((v) => (typeof v === 'object' ? 'el' : v))) : null,
+      limit: count.limit, canvases: stage.querySelectorAll('canvas').length,
       stat: ctx.FomsPenStat ? ctx.FomsPenStat.line() : null });
   }
   process.stdout.write(realJSON.stringify({ out }));

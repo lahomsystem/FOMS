@@ -69,7 +69,7 @@ function svgRect(n) { // 쓰는 층 rect = viewBox 크기(보이는 px = 기록 
   const vb = String(n.getAttribute('viewBox') || '0 0 10 10').split(/\s+/).map(Number);
   return { left: 0, top: 0, width: vb[2], height: vb[3], right: vb[2], bottom: vb[3] };
 }
-function hitTest(x, y) { // 지우개 — 댄 자리에서 가장 가까운 기록 한 개(굵은 투명 선 폭 30)
+function hitTest(x, y) { // 지우개 — 댄 자리에서 가장 가까운 기록 한 개(굵은 투명 선 폭 30). 선은 path d(중점 곡선 — 12-10)의 점들
   const live = stage.querySelector('[data-pp-live]'); // 진짜 브라우저처럼 맨 위 쓰는 동안 캔버스가 적중을 안 껐으면 그 캔버스를 맞힌다(선을 못 찾는다)
   if (live && !(live.style && live.style.pointerEvents === 'none')) { return live; }
   let best = null;
@@ -77,7 +77,7 @@ function hitTest(x, y) { // 지우개 — 댄 자리에서 가장 가까운 기�
   body.querySelectorAll('[data-pp-o]').forEach((g) => {
     g.children.filter((c) => c.tag).forEach((c) => {
       const pts = c.tag === 'text' ? [Number(c.getAttribute('x')), Number(c.getAttribute('y'))]
-        : String(c.getAttribute('points') || '').split(/[\s,]+/).filter(Boolean).map(Number);
+        : String(c.getAttribute('points') || c.getAttribute('d') || '').replace(/[MQL]/g, ' ').split(/[\s,]+/).filter(Boolean).map(Number);
       for (let i = 0; i + 1 < pts.length; i += 2) {
         const d = Math.hypot(pts[i] - x, pts[i + 1] - y);
         if (d < bestD) { bestD = d; best = c; }
@@ -175,6 +175,12 @@ if (textBox) { textBox.value = ''; textBox.style = {}; }
 const q = (sel) => viewer.querySelector(sel);
 const txt = (n) => (n ? String(n.textContent || '').replace(/\s+/g, ' ').trim() : '');
 function pressed(sel) { const n = viewer.querySelectorAll(sel).find((b) => b.getAttribute('aria-pressed') === 'true'); return n || null; }
+function pathPts(d) { // 선 path d(중점 곡선 — 12-10) → 기록 점 'x,y x,y'(M 첫 점 · Q 조절점 · L 끝 점이 곧 기록 점이다)
+  const out = [];
+  const re = /([MQL])\s*([^MQL]*)/g;
+  for (let m = re.exec(d); m; m = re.exec(d)) { const v = m[2].trim().split(/[\s,]+/).map(Number); out.push(v[0] + ',' + v[1]); }
+  return out.join(' ');
+}
 function snap(extra) {
   const pen = ctx.FomsPen;
   const save = q('[data-pp-pen="save"]');
@@ -183,8 +189,8 @@ function snap(extra) {
   const card = want.card_no ? body.querySelectorAll('[data-pp-card]').find((c) => c.getAttribute('data-no') === String(want.card_no)) : null;
   const objs = stage.querySelectorAll('[data-pp-o]').map((g) => {
     const vis = g.children.filter((c) => c.tag);
-    const line = vis.find((c) => c.tag === 'polyline' && c.getAttribute('stroke') !== 'transparent') || vis[0];
-    return { tag: line.tag, stroke: line.getAttribute('stroke') || line.getAttribute('fill'), points: line.getAttribute('points') || '', text: txt(line) };
+    const line = vis.find((c) => c.tag === 'path' && c.getAttribute('stroke') !== 'transparent') || vis[0];
+    return { tag: line.tag, stroke: line.getAttribute('stroke') || line.getAttribute('fill'), points: line.getAttribute('d') ? pathPts(line.getAttribute('d')) : '', text: txt(line) };
   });
   const bar = (sel) => { const n = q(sel); return n ? n.hidden : null; };
   return Object.assign({

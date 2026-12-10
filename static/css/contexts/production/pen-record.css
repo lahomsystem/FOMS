@@ -89,6 +89,7 @@
 
 /* ── 쓰는 상태(§6-3) — 아래 줄은 숨고(JS hidden) 그림 칸이 머리 줄 아래를 다 쓴다. 쓰는 층(SVG)은 그림과 같은 자리 · 같은 확대 ── */
 .pp-view--pen .pp-vimg { position: relative; }
+.pp-vimg { -webkit-tap-highlight-color: transparent; } /* 펜을 댈 때마다 그림 칸(button)이 번쩍이지 않게 — 안드로이드 크롬 누름 빛(12-10 필기감) */
 .pp-view.is-pen-edit .pp-vimg { margin: 0; border: 0; border-radius: 0; background: var(--pp-pen-canvas); cursor: crosshair; }
 .pp-view.is-pen-edit .pp-vbot[hidden] { display: none; }
 /* 손날 · 손바닥(2026-11-29 사장님 "손 날이 화면에 닿고도 펜 필기가 가능해야돼") — 쓰는 화면 어디에 손이 닿아도 브라우저 끌기 · 키우기 · 길게 누르기가
