@@ -36,6 +36,11 @@
   max-height: calc(88vh / var(--foms-ui-zoom, 1));
 }
 
+/* 아래에서 올라오는 꼴은 부트스트랩 기본 높이(30vh)라 폰에서 줄 두어 개만 보였다 — 공장 꼴 창(foms-packing-factory.css)과 같은 78vh. */
+.foms-packing-sheet.offcanvas-bottom {
+  height: calc(78vh / var(--foms-ui-zoom, 1));
+}
+
 .foms-packing-summary {
   display: flex;
   align-items: center;

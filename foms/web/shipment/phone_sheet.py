@@ -30,6 +30,7 @@ from foms.services.partners.payments import unpaid_order_ids
 from foms.services.partners.schedule_request import request_text, wish_day_request
 from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.erp_permissions import can_edit_shipment
+from foms.services.orders.order_mutation_policy import normalize_team
 from foms.services.shipment.item_lines import build_item_lines
 from foms.services.notifications.recipients import receiving_manager_names
 from foms.services.orders.manager_names import normalize_name_list
@@ -148,6 +149,11 @@ def _load_view(db, order: Any, sd: dict[str, Any], *, is_as: bool, editable: boo
             'notify': receiving_manager_names(db, names, order.id) if names and editable else []}
 
 
+def _is_installer(user: Any) -> bool:
+    """시공팀 사람인가(관리자 뺌) — 세부 창에서 할 일 단추(도면 창구 등) · [QR 라벨] · 아래 [주문 열기] 줄을 뺀다(사장님 2026-12-10)."""
+    return bool(user) and getattr(user, 'role', None) != 'ADMIN' and normalize_team(getattr(user, 'team', None)) == 'CONSTRUCTION'
+
+
 def phone_sheet_context(db, order: Any, user: Any, *, target_date: str, settings: dict[str, Any], sheet_sep: Any,
                         is_as: bool, can_edit_order: bool, today: datetime.date, items: list) -> dict[str, Any]:
     """폰 세부 창 ``phone`` 자료(라우트가 이미 읽은 주문 · 설정 · 별도 판정을 받는다).
@@ -174,7 +180,9 @@ def phone_sheet_context(db, order: Any, user: Any, *, target_date: str, settings
     detail_href = url_for('erp_dashboard.erp_order_mobile_detail', order_id=order.id, return_to='erp_shipment_dashboard')
     time = row_time_text(order)
     unpaid = bool(getattr(order, 'partner_org_id', None)) and order.id in unpaid_order_ids(db, [order.id])
+    installer = _is_installer(user)
     return {
+        'installer': installer,
         'day': day_label(target_date, today) if target_date else None,
         'orderer': card.get('orderer_name') or '',
         'urgent': bool((card.get('alerts') or {}).get('urgent')),
@@ -190,7 +198,7 @@ def phone_sheet_context(db, order: Any, user: Any, *, target_date: str, settings
         'drawing_count': drawings,
         'packing': _packing(sd),
         'rec_link': getattr(order, 'shipment_as_recommendation_link', None),
-        'todo': _todo(card, order.id, detail_href),
+        'todo': None if installer else _todo(card, order.id, detail_href),
         'detail_href': detail_href,
         'edit_href': url_for('order_edit.edit_order', order_id=order.id, open='erp-order',
                              return_to='erp_shipment_dashboard') if can_edit_order else '',

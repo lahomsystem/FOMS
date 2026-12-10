@@ -578,7 +578,7 @@ def test_construction_shell_fragment_includes_page_local_css(client, monkeypatch
         "foms-construction-mobile-card.css') }}?v=20261119b",
         "foms-v2-domain-heroes.css') }}?v=20261109f",
         "foms-complete-gate.css') }}?v=20261209b",
-        "foms-packing.css') }}?v=20261109f",
+        "foms-packing.css') }}?v=20261210a",
     ):
         assert token in dash
         assert token in frag_src

@@ -11,7 +11,7 @@
 {%- else %}<span{% if _pk.split %} data-pf-label{% endif %}>패킹{% if _pk.text %} {{ _pk.text | factory_chips }}{% endif %}</span>{% endif %}
 {%- if not _pk.split %}<span class="foms-packing-badge" data-foms-packing-badge hidden></span>{% endif %}</button>
 {%- include 'shipment/partials/packing_sheet.html' %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-packing.css') }}?v=20261109f">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/components/foms-packing.css') }}?v=20261210a">
 {%- include 'shipment/partials/packing_factory_assets.html' %}
 <script data-foms-run-once src="{{ url_for('static', filename='js/shipment/foms-packing.js') }}?v=20261203q" defer></script>
 {%- endif -%}

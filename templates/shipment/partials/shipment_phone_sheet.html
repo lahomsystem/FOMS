@@ -5,6 +5,7 @@
     도면 · 시공 — 빈 도면 담당은 지금 카드처럼 '-', 빈 시공자는 목업처럼 빨간 '미정') →
     준비(단계 띠 · 까닭 · 마감 · 내가 할 일 · 공정 · 패킹 · 출발 — ready_marks.html) · 상차 줄 → 할 일 단추 →
     [패킹 열기] · [도면 n장](누를 때 받음) · [QR 라벨] · [추천 취소] → 아래 [주문 열기] · [주문 수정] · [출고 정보 수정].
+    시공팀(관리자 뺌)은 할 일 단추 · [QR 라벨] · 아래 줄 전부를 안 낸다(2026-12-10).
     자료 = phone(foms/web/shipment/phone_sheet.py) + 태블릿 서랍과 같은 칸. 인라인 style 없음. -#}
 {%- from 'shipment/partials/shipment_change_macros.html' import render_shipment_change_badge -%}
 {%- from 'shipment/partials/ready_marks.html' import ready_section -%}
@@ -114,13 +115,16 @@
       {%- if _p.drawing_count %}
       <button type="button" class="ship-ph-btn" data-ship-ph-drawings="{{ url_for('erp_shipment_page.erp_shipment_tablet_sheet', order_id=order.id, face='phone', part='drawings') }}" aria-expanded="false">도면 {{ _p.drawing_count }}장</button>
       {%- endif %}
+      {%- if not _p.installer %}
       <a class="ship-ph-btn" href="{{ url_for('erp_dashboard.erp_order_label', order_id=order.id) }}" target="_blank" rel="noopener">QR 라벨</a>
+      {%- endif %}
       {%- if _edit and _p.rec_link %}
       <button type="button" class="ship-ph-btn js-shipment-as-rec-cancel" data-shipment-order-id="{{ _p.rec_link.shipment_order_id }}" data-as-order-id="{{ _p.rec_link.as_order_id }}" data-as-info-id="{{ _p.rec_link.as_info_id or '' }}">추천 취소</button>
       {%- endif %}
     </div>
     <div class="ship-ph-drawings" data-ship-ph-drawings-box aria-live="polite" hidden></div>
   </div>
+  {%- if not _p.installer %}
   <div class="ship-ph-sheet__foot">
     <a class="ship-ph-btn ship-ph-btn--open" href="{{ _p.detail_href }}">주문 열기</a>
     {%- if _p.edit_href %}
@@ -130,4 +134,5 @@
     <button type="button" class="ship-ph-btn" data-shipment-mobile-edit-trigger data-order-id="{{ order.id }}" data-construction-time="{{ _p.time }}" data-drawing-managers="{{ _p.drawing_managers|join(', ') }}" data-construction-workers="{{ _p.workers|join(', ') }}" data-site-extra="{{ _p.site_extra|join('\n') }}"{% if ((order.structured_data or {}).get('shipment') or {}).get('item_workers') %} data-item-split="1"{% endif %}>출고 정보 수정</button>
     {%- endif %}
   </div>
+  {%- endif %}
 </div>
