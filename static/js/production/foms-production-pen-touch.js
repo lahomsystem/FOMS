@@ -13,7 +13,9 @@
  * ② 손날 문(parts-zoom.js usable 이 touch 사건마다 부른다): 쓰는 화면에서 손 사건 묶음(첫 손이 닿을 때 ~ 다 뗄 때)을 손짓으로 받지 않는 때 —
  *   펜이 쓰는 중 · 펜 사건(뜸 포함)이 NEAR_MS 안에 왔음 · 닿은 반지름이 PALM_R 넘음(손바닥 · 손날). 묶음 중에 하나라도 걸리면 다 뗄 때까지 안 받는다
  *   (펜을 뗀 사이 손날이 움직여도 그림이 안 끌린다). 펜이 멀어진 뒤 손가락 끌기 · 두 손가락 키우기는 지금처럼. 보기 화면(쓰기 아님)은 그대로.
- * ③ 진단 띠(주소에 ?pendebug=1): 쓰기 화면에서만 마지막 사건 줄 · 세는 수를 크게 보인다(사진 한 장으로 읽게). 서버로 아무것도 안 보낸다.
+ * ③ 진단 띠(주소에 ?pendebug=1): 쓰기 화면에서만 마지막 사건 줄 · 세는 수를 크게 보인다(사진 한 장으로 읽게). 이 파일은 서버로 안 보낸다 —
+ *   획 요약(12-10 사장님 "서버에서 실시간 확인" · "닿지도 않았는데 그려져" · "끝 부분에 달라 붙고")은 drain() 으로 내주고 pen.js 가 보낸다.
+ *   획 하나 = 시작 · 끝 까닭 · 필압 폭 · 처음 4 · 마지막 8 표본(끝 기준 ms · 필압×1000 · 단추 · 끝 기준 px · 닿음) · 앞 획과의 틈 · 그 사이 뜬 채 눌린 사건 수.
  * 판정은 리스너 차례에 기대지 않는다 — 문 함수가 사건마다 바로 판정하고, 띠는 그 사건의 판정을 따라 적는다. */
 (function () {
   'use strict';
@@ -29,6 +31,7 @@
   var s = { penAt: 0, sawPressure: false, maxP: 0, kept: 0, run: null, lastRun: null, pending: null, bad: false, why: '', verdict: null };
   var n = { penOn: 0, penHover: 0, touchOk: 0, touchDrop: 0, cancel: 0, lost: 0 };
   var rows = [];
+  var log = { rec: null, ring: [], q: [], end: null, hv: 0 }; // 획 요약(?pendebug=1 만)
   var KEY = 'foms_pen_maxp';
   try { var kept = parseFloat(window.localStorage.getItem(KEY)); if (kept > 0 && kept <= 1) { s.maxP = kept; s.kept = kept; s.sawPressure = true; } } catch (err) { /* 없으면 0 부터 */ }
   var strip = null;
@@ -60,7 +63,7 @@
 
   // ── ① 닿음 문 — 'ok' 면 지금처럼, 아니면 pen-ink.js 가 그 사건을 버린다 ──
   function down(e) {
-    if (contact(e)) { s.pending = null; return 'ok'; }
+    if (contact(e)) { s.pending = null; open(e); return 'ok'; }
     s.pending = e.pointerId; // 늦게 닿으면(pointerdown 없이) 새 선
     verdict(e, '안 닿음 — 안 씀');
     return 'no';
@@ -73,9 +76,10 @@
       if (on) { return 'ok'; }
       s.pending = e.pointerId;
       verdict(e, '떨어짐 — 선 끝');
+      shut('lift');
       return 'end';
     }
-    if (!a && on && s.pending === e.pointerId) { s.pending = null; verdict(e, '다시 닿음 — 새 선'); return 'start'; }
+    if (!a && on && s.pending === e.pointerId) { s.pending = null; verdict(e, '다시 닿음 — 새 선'); open(e); return 'start'; }
     return 'ok';
   }
 
@@ -106,7 +110,8 @@
   // ── 문서 리스너 — 펜이 가까움(뜸 포함) · 늦은 닿음 풀기 · 세는 수 · 진단 줄 ──
   function onPointer(e) {
     if (!e || !e.pointerType) { return; }
-    if (e.pointerType === 'pen') { s.penAt = now(); span(e); }
+    if (e.pointerType === 'pen') { s.penAt = now(); span(e); take(e); }
+    if ((e.type === 'pointerup' || e.type === 'pointercancel') && log.rec && log.rec.id === e.pointerId) { shut(e.type === 'pointerup' ? 'up' : 'cancel'); }
     if ((e.type === 'pointerup' || e.type === 'pointercancel') && s.pending === e.pointerId) { s.pending = null; }
     if (!editing()) { return; }
     if (e.type === 'pointercancel' && e.pointerType !== 'touch') { n.cancel += 1; } // 펜 · 마우스 줄이 끊김(손 pointer 는 touch 줄로 본다)
@@ -118,6 +123,48 @@
   function onMenu(e) { // 쓰는 화면에서 손바닥을 오래 대도 길게 누르기 메뉴 · 글 고르기가 펜 줄을 끊지 않게
     var t = e && e.target;
     if (editing() && t && typeof t.closest === 'function' && t.closest('[data-pp-viewer]') && e.preventDefault) { e.preventDefault(); }
+  }
+
+  // ── 획 요약(?pendebug=1 만 — pen.js 가 drain() 해서 보낸다) ──
+  function pt(e) { return [e.timeStamp || now(), num(e.pressure) ? Math.round(e.pressure * 1000) : -1, num(e.buttons) ? e.buttons : -1, e.clientX || 0, e.clientY || 0, contact(e, inking()) ? 1 : 0]; }
+  function take(e) { // 펜 사건마다 — 고리(마지막 9개) · 쓰는 중 필압 폭 · 처음 4개 · 획 밖 뜬 채 눌린 사건
+    if (!DEBUG || (e.type !== 'pointerdown' && e.type !== 'pointermove' && e.type !== 'pointerup')) { return; }
+    var v = pt(e);
+    log.ring.push(v);
+    if (log.ring.length > 9) { log.ring.shift(); }
+    var r = log.rec;
+    if (!r) { if (num(e.buttons) && (e.buttons & 1)) { log.hv += 1; log.hvEv = e; } return; } // 이 사건이 곧 선을 열면 open() 이 도로 뺀다
+    if (!v[5] || r.ev === e) { return; } // 선을 연 사건은 open() 이 이미 셌다(리스너 차례가 어느 쪽이든 한 번)
+    r.n += 1; r.lo = Math.min(r.lo, v[1]); r.hi = Math.max(r.hi, v[1]);
+    if (r.last) { r.len += Math.sqrt(Math.pow(v[3] - r.last[0], 2) + Math.pow(v[4] - r.last[1], 2)); }
+    r.last = [v[3], v[4]];
+    if (r.hd.length < 4) { r.hd.push(v); }
+  }
+  function open(e) { // 닿음 문이 새 선을 연 순간(pointerdown · 늦은 닿음)
+    if (!DEBUG || !e || e.pointerType !== 'pen' || (log.rec && log.rec.ev === e)) { return; } // 늦은 닿음은 move 'start' 뒤 down 도 부른다 — 한 번만
+    if (log.rec) { shut('again'); }
+    var v = pt(e);
+    var b = log.end;
+    log.rec = { ev: e, id: e.pointerId, at: v[0], x: v[3], y: v[4], n: 1, lo: v[1], hi: v[1], len: 0, last: [v[3], v[4]], hd: [v],
+      gap: b ? Math.round(v[0] - b[0]) : -1, dist: b ? Math.round(Math.sqrt(Math.pow(v[3] - b[1], 2) + Math.pow(v[4] - b[2], 2))) : -1, hv: log.hv - (log.hvEv === e ? 1 : 0), how: e.type === 'pointerdown' ? 'down' : 'late' };
+    log.hv = 0;
+  }
+  function rel(list, t, x, y) { var o = []; list.forEach(function (v) { o.push(Math.round(v[0] - t), v[1], v[2], Math.round(v[3] - x), Math.round(v[4] - y), v[5]); }); return o; }
+  function shut(how) { // 선이 끝난 순간 — 요약 하나를 줄에 세운다(최대 40개, 넘으면 오래된 것부터 버림)
+    var r = log.rec;
+    log.rec = null;
+    if (!DEBUG || !r) { return; }
+    var e = log.ring[log.ring.length - 1] || [r.at, 0, 0, r.x, r.y, 0];
+    log.end = [e[0], e[3], e[4]];
+    log.q.push({ st: r.how, end: how, dur: Math.round(e[0] - r.at), n: r.n, plo: r.lo > 1000 ? -1 : r.lo, phi: r.hi, len: Math.round(r.len),
+      gap: r.gap, dist: r.dist, hv: r.hv, gon: Math.round(gate(false) * 1000), gkeep: Math.round(gate(true) * 1000), maxp: Math.round(s.maxP * 1000),
+      hd: rel(r.hd, r.at, r.x, r.y), tl: rel(log.ring.slice(-8), e[0], e[3], e[4]) });
+    if (log.q.length > 40) { log.q.shift(); }
+  }
+  function drain() { // pen.js 가 2초마다 — 쌓인 획 요약(최대 20개)과 기기 머리
+    var nav = window.navigator || {};
+    return { dev: { dpr: window.devicePixelRatio || 1, w: window.innerWidth || 0, h: window.innerHeight || 0, tp: nav.maxTouchPoints || 0, pon: Math.round(P_ON * 1000), pkeep: Math.round(P_KEEP * 1000) },
+      strokes: log.q.splice(0, 20) };
   }
 
   // ── ③ 진단 띠 ──
@@ -191,5 +238,5 @@
   }
   if (DEBUG && typeof window.setInterval === 'function') { window.setInterval(sync, 400); sync(); }
 
-  window.FomsPenTouch = { down: down, move: move, refuse: refuse, contact: contact, rub: rub, NEAR_MS: NEAR_MS, PALM_R: PALM_R, P_ON: P_ON, P_KEEP: P_KEEP };
+  window.FomsPenTouch = { down: down, move: move, refuse: refuse, contact: contact, rub: rub, drain: drain, DEBUG: DEBUG, NEAR_MS: NEAR_MS, PALM_R: PALM_R, P_ON: P_ON, P_KEEP: P_KEEP };
 })();
