@@ -145,8 +145,8 @@
     document.dispatchEvent(new CustomEvent('foms:part-card-updated', { detail: { key: attr(card, 'data-key') } }));
   }
   function findCard(orderId, key) {
-    return toArr(root.querySelectorAll('[data-pp-card]')).filter(function (c) {
-      return attr(c, 'data-order-id') === String(orderId) && (key == null || attr(c, 'data-key') === key);
+    return toArr(root.querySelectorAll('[data-pp-card][data-order-id="' + String(orderId) + '"]')).filter(function (c) {
+      return key == null || attr(c, 'data-key') === key;
     });
   }
   // 주문 막힘 칸(서버 sync_blocks — 보류 · 도면 고치는 중 · 생산 단계 아님, 글은 서버 글) → 카드 단추 칸 · 칸 숫자. 받아 오기 · 제작 완료 응답(C06 · C09)

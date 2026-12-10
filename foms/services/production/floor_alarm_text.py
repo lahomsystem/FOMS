@@ -7,9 +7,10 @@
 띠 본문은 한 줄. 담당 변경 둘은 사장님 답 2차 글 그대로다(원래 담당 본문은 한 줄 "… · 하던 작업은 멈춰 주세요.").
 이/가 · 으로/로는 지금 있는 판정(:func:`~foms.services.production.part_mark_rules.subject_particle` · ``toward_particle``)을 쓴다.
 
-영어 보기(설계서 2026-12-03-production-english-floor-alarm §4-2): 글 함수마다 ``lang`` 을 받아 받는 사람 언어로 **문장째** 짓는다 — 영어 글은
-영어 표(``lang_en/alarm.py``), 토씨는 한글에서만. 한글(``lang`` 기본값)은 표를 보지 않고 지금 글과 글자까지 같다. 글 안의 사람 글(손님 ·
-직원 이름 · 보류 사유 · 공장 이름)은 두 말 다 그대로. 합치기가 다시 읽는 꼬리 · 번호(:func:`merge_head` · :func:`numbers_in`)는 두 꼴을 다 읽는다.
+영어 보기(설계서 2026-12-03-production-english-floor-alarm §4-2): 글 함수마다 ``lang`` 을 받아 받는 사람 언어로 **문장째** 짓는다 — 함수는
+한 벌이고, 한글 열쇠 문장을 :func:`t` 에 넘겨 영어면 영어 표(``lang_en/alarm.py``)의 글을 쓴다. 토씨는 한글에서만(:func:`_say` — 열쇠의
+"{name}이" · "{to}로" 자리). 한글(``lang`` 기본값)은 표를 보지 않는다. 글 안의 사람 글(손님 · 직원 이름 · 보류 사유 · 공장 이름)은 두 말 다
+그대로. 합치기가 다시 읽는 꼬리 · 번호(:func:`merge_head` · :func:`numbers_in`)는 두 꼴을 다 읽는다.
 """
 
 from __future__ import annotations
@@ -93,17 +94,6 @@ def _cut(text: str, limit: int = TITLE_MAX) -> str:
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
-def _who(name: str) -> str:
-    """이름 + 이/가("박반장이" · "한검수가") — 빈 이름은 "담당자가"."""
-    return subject_particle((name or "").strip() or _NOBODY)
-
-
-def numbers_text(numbers: Iterable[int]) -> str:
-    """도면 번호 글 — "도면 2번" · "도면 1번 · 2번 · 4번"(없으면 빈 글)."""
-    found = sorted({int(n) for n in numbers})
-    return "도면 " + " · ".join(f"{n}번" for n in found) if found else ""
-
-
 def numbers_in(message: Any) -> tuple[int, ...]:
     """알람 본문 첫 줄에 적힌 도면 번호(합칠 때 앞 알람의 번호를 읽는다 — 알림 표에 칸이 없다)."""
     first = str(message or "").split("\n", 1)[0]
@@ -144,103 +134,90 @@ def pulled_forward(detail: Any, today: datetime.date) -> Optional[bool]:
     return days[1] < days[0]
 
 
-def _where(scene: Scene, *, when: bool = True, numbers: bool = True) -> str:
-    """"11/30 시공 · 정하늘 · 도면 2번"(도면 칸과 같은 말 · 같은 순서 — 없는 조각은 뺀다)."""
-    parts = [scene.when if when else "", scene.customer, numbers_text(scene.numbers) if numbers else ""]
-    return " · ".join(p for p in parts if p)
+def _when(when: str, lang: str) -> str:
+    """시공일 글 — 한글은 받은 그대로("11/30 시공"), 영어는 "Install 11/30"(날 숫자는 그대로 — 영어 보기 답 256)."""
+    m = _MD_KIND_RE.fullmatch((when or "").strip()) if lang == EN else None
+    return f"{t(m.group(2), EN)} {m.group(1)}" if m else when
 
 
-def _band(scene: Scene, *tail: str, numbers: bool = True) -> str:
-    """띠 본문 한 줄 — "정하늘 · 도면 2번"(+ 꼬리)."""
-    return " · ".join(p for p in (_where(scene, when=False, numbers=numbers), *tail) if p)
-
-
-def _sheets_tail(title: str, scene: Scene) -> str:
-    return _cut(f"{title}{_MERGE_TAIL}{len(set(scene.numbers))}장" if len(set(scene.numbers)) > 1 else title)
-
-
-def _part(scene: Scene) -> str:
-    return PRODUCTION_PART_LABELS.get(scene.part, scene.part)
-
-
-# ── 영어 조각(받는 사람이 영어 계정일 때만 — 한글 글은 위 도우미 그대로) ─────────────────────────────────────
-def _name_en(name: str) -> str:
-    """이름(토씨 없음) — 빈 이름은 'Someone'."""
-    return (name or "").strip() or t("담당자가", EN)
-
-
-def _team_en(name: str, drawing_team: bool) -> str:
-    """도면팀이면 "김도면 (drawing team)"(이름이 없으면 "Drawing team"), 아니면 이름."""
-    name = (name or "").strip()
-    if drawing_team:
-        return t("도면팀 {name}", EN, name=name) if name else t("도면팀", EN)
-    return _name_en(name)
-
-
-def _when_en(when: str) -> str:
-    """"11/30 시공" → "Install 11/30"(날 숫자는 그대로 — 영어 보기 답 256)."""
-    m = _MD_KIND_RE.fullmatch((when or "").strip())
-    return f"{t(m.group(2), EN)} {m.group(1)}" if m else (when or "")
-
-
-def _numbers_en(numbers: Iterable[int]) -> str:
+def numbers_text(numbers: Iterable[int], lang: str = KO) -> str:
+    """도면 번호 글 — "도면 2번" · "도면 1번 · 2번 · 4번"(영어 "Drawing 1 · 2 · 4" — 없으면 빈 글)."""
     found = sorted({int(n) for n in numbers})
-    return t("도면 {nums}", EN, nums=" · ".join(str(n) for n in found)) if found else ""
+    unit = "" if lang == EN else "번"
+    return t("도면 {nums}", lang, nums=" · ".join(f"{n}{unit}" for n in found)) if found else ""
 
 
-def _where_en(scene: Scene, *, when: bool = True, numbers: bool = True) -> str:
-    parts = [_when_en(scene.when) if when else "", scene.customer, _numbers_en(scene.numbers) if numbers else ""]
+def _where(scene: Scene, lang: str, *, when: bool = True, numbers: bool = True) -> str:
+    """"11/30 시공 · 정하늘 · 도면 2번"(도면 칸과 같은 말 · 같은 순서 — 없는 조각은 뺀다)."""
+    parts = [_when(scene.when, lang) if when else "", scene.customer, numbers_text(scene.numbers, lang) if numbers else ""]
     return " · ".join(p for p in parts if p)
 
 
-def _band_en(scene: Scene, *tail: str, numbers: bool = True) -> str:
-    return " · ".join(p for p in (_where_en(scene, when=False, numbers=numbers), *tail) if p)
+def _band(scene: Scene, lang: str, *tail: str, numbers: bool = True) -> str:
+    """띠 본문 한 줄 — "정하늘 · 도면 2번"(+ 꼬리)."""
+    return " · ".join(p for p in (_where(scene, lang, when=False, numbers=numbers), *tail) if p)
 
 
-def _sheets_tail_en(title: str, scene: Scene) -> str:
+def _sheets_tail(title: str, scene: Scene, lang: str) -> str:
+    """여러 장이면 제목 꼬리 "— 도면 3장"(영어 "— 3 drawings")."""
     many = len(set(scene.numbers))
-    return _cut(f"{title} — {t('도면 {n}장', EN, n=many)}" if many > 1 else title)
+    return _cut(f"{title} — {t('도면 {n}장', lang, n=many)}" if many > 1 else title)
 
 
-def _part_en(scene: Scene) -> str:
-    return t(PRODUCTION_PART_LABELS.get(scene.part, scene.part), EN)
+def _part(scene: Scene, lang: str) -> str:
+    return t(PRODUCTION_PART_LABELS.get(scene.part, scene.part), lang)
 
 
-def _parts_en(keys: Iterable[str]) -> list[str]:
+def _parts(keys: Iterable[str], lang: str) -> str:
+    """공정 이름 줄 "조립 · 검수"(공정 차례 — 영어 "Assembly · Inspection")."""
     wanted = set(keys)
-    return [t(PRODUCTION_PART_LABELS[key], EN) for key in PRODUCTION_PART_KEYS if key in wanted]
+    return " · ".join(t(PRODUCTION_PART_LABELS[key], lang) for key in PRODUCTION_PART_KEYS if key in wanted)
+
+
+def _team(name: str, drawing_team: bool, lang: str) -> str:
+    """도면팀이면 "도면팀 김도면"(영어 "김도면 (drawing team)" · 이름이 없으면 "도면팀" · "Drawing team"), 아니면 이름 그대로."""
+    if not drawing_team:
+        return name
+    if lang == EN and not (name or "").strip():
+        return t("도면팀", EN)
+    return t("도면팀 {name}", lang, name=(name or "").strip() if lang == EN else name).strip()
+
+
+#: 한글 열쇠에서 이름 바로 뒤 토씨("{name}이" · "{to}로" · "{factory}로") — 한글은 이름에 맞는 이/가 · 으로/로로, 영어 값엔 토씨가 없다.
+_JOSA_RE = re.compile(r"\{(\w+)\}(이|로)(?= )")
+_JOSA = {"이": subject_particle, "로": toward_particle}
+
+
+def _say(key: str, lang: str, **slots: Any) -> str:
+    """표 열쇠 문장 하나를 그 말로 짓는다 — 한글은 토씨 자리에 이름 + 이/가 · 으로/로를 넣고, 영어는 표 글에 이름만 넣는다.
+    이름(``name``)이 비면 한글 "담당자가" · 영어 "Someone"."""
+    if "name" in slots:
+        slots["name"] = (slots["name"] or "").strip() or (t("담당자가", EN) if lang == EN else _NOBODY)
+    if lang != EN:
+        for slot, mark in _JOSA_RE.findall(key):
+            slots[slot] = _JOSA[mark](str(slots[slot]))
+        key = _JOSA_RE.sub(r"{\1}", key)
+    return t(key, lang, **slots)
+
+
+def _reason(reason: str, lang: str) -> str:
+    return t("사유: {reason}", lang, reason=reason.strip()) if (reason or "").strip() else ""
 
 
 def given(scene: Scene, lang: str = KO) -> tuple[str, str]:
     """#1 받은 사람 — "박반장이 재단 담당을 당신으로 변경했어요"(여러 장이면 "— 도면 3장")."""
-    if lang == EN:
-        head = t("{name}이 {part} 담당을 당신으로 변경했어요", EN, name=_name_en(scene.actor), part=_part_en(scene))
-        body = _where_en(scene)
-        return _sheets_tail_en(head, scene), body if len(set(scene.numbers)) > 1 else f"{body}\n{t('[확인]을 누르면 그 주문 도면 칸으로 가요.', EN)}"
-    title = _sheets_tail(f"{_who(scene.actor)} {_part(scene)} 담당을 당신으로 변경했어요", scene)
-    body = _where(scene)
-    return title, body if len(set(scene.numbers)) > 1 else f"{body}\n[확인]을 누르면 그 주문 도면 칸으로 가요."
+    head = _say("{name}이 {part} 담당을 당신으로 변경했어요", lang, name=scene.actor, part=_part(scene, lang))
+    body = _where(scene, lang)
+    return _sheets_tail(head, scene, lang), body if len(set(scene.numbers)) > 1 else f"{body}\n{t('[확인]을 누르면 그 주문 도면 칸으로 가요.', lang)}"
 
 
 def taken(scene: Scene, *, to_name: str, self_take: bool, lang: str = KO) -> tuple[str, str]:
     """#2 원래 담당 — 남에게 줌 "…담당을 오재단으로 변경했어요" · 스스로 가져감 "…담당을 가져갔어요"(사장님 답 2차 1 · 2)."""
-    if lang == EN:
-        name, part = _name_en(scene.actor), _part_en(scene)
-        head = (t("{name}이 {part} 담당을 가져갔어요", EN, name=name, part=part) if self_take or not (to_name or "").strip()
-                else t("{name}이 {part} 담당을 {to}로 변경했어요", EN, name=name, part=part, to=to_name.strip()))
-        return _sheets_tail_en(head, scene), " · ".join(p for p in (_where_en(scene), t("하던 작업은 멈춰 주세요.", EN)) if p)
     if self_take or not (to_name or "").strip():
-        head = f"{_who(scene.actor)} {_part(scene)} 담당을 가져갔어요"
+        head = _say("{name}이 {part} 담당을 가져갔어요", lang, name=scene.actor, part=_part(scene, lang))
     else:
-        head = f"{_who(scene.actor)} {_part(scene)} 담당을 {toward_particle(to_name.strip())} 변경했어요"
-    return _sheets_tail(head, scene), " · ".join(p for p in (_where(scene), "하던 작업은 멈춰 주세요.") if p)
-
-
-def _said(sentence: str, name: str, lang: str, **slots: Any) -> str:
-    """"{name}이 …" 꼴 문장 — 한글은 이름에 이/가를 붙이고, 영어는 표 글에 이름을 넣는다."""
-    if lang == EN:
-        return t(sentence, EN, name=name, **slots)
-    return t(sentence.replace("{name}이", _who(name)), KO, **slots)
+        head = _say("{name}이 {part} 담당을 {to}로 변경했어요", lang, name=scene.actor, part=_part(scene, lang), to=to_name.strip())
+    return _sheets_tail(head, scene, lang), " · ".join(p for p in (_where(scene, lang), t("하던 작업은 멈춰 주세요.", lang)) if p)
 
 
 _DRAWING = {
@@ -263,145 +240,101 @@ _CANCELLED = {
 def stop_drawing(scene: Scene, *, drawing_team: bool = True, role: str = WORKER, lang: str = KO) -> tuple[str, str]:
     """#5 · #6 도면이 새 도면으로 바뀜 — 작업 중인 사람 "멈추세요", 완료한 사람 · 반장은 자기 몫 말(2026-12-09)."""
     title, sentence = _DRAWING.get(role, _DRAWING[WORKER])
-    if lang == EN:
-        return t(title, EN), f"{_where_en(scene)}\n{_said(sentence, _team_en(scene.actor, drawing_team), EN)}"
-    name = f"도면팀 {scene.actor}".strip() if drawing_team else scene.actor
-    return title, f"{_where(scene)}\n{_said(sentence, name, KO)}"
+    return t(title, lang), f"{_where(scene, lang)}\n{_say(sentence, lang, name=_team(scene.actor, drawing_team, lang))}"
 
 
 def stop_revising(scene: Scene, *, drawing_team: bool = True, role: str = WORKER, lang: str = KO) -> tuple[str, str]:
     """#7 도면 수정 중 — 도면팀이 고치는 중이면 "고치고 있어요", 그 밖(공장 · 영업 수정 요청)은 "도면 수정을 요청했어요"."""
-    title = _REVISING.get(role, _REVISING[WORKER])
-    if lang == EN:
-        why = (t("{name}이 고치고 있어요.", EN, name=_team_en(scene.actor, True)) if drawing_team
-               else t("{name}이 도면 수정을 요청했어요.", EN, name=_name_en(scene.actor)))
-        return t(title, EN), f"{_where_en(scene)}\n{why} {t('새 도면이 오면 알려 드려요.', EN)}"
     if drawing_team:
-        why = f"{_who(f'도면팀 {scene.actor}'.strip())} 고치고 있어요."
+        why = _say("{name}이 고치고 있어요.", lang, name=_team(scene.actor, True, lang))
     else:
-        why = f"{_who(scene.actor)} 도면 수정을 요청했어요."
-    return title, f"{_where(scene)}\n{why} 새 도면이 오면 알려 드려요."
+        why = _say("{name}이 도면 수정을 요청했어요.", lang, name=scene.actor)
+    return t(_REVISING.get(role, _REVISING[WORKER]), lang), f"{_where(scene, lang)}\n{why} {t('새 도면이 오면 알려 드려요.', lang)}"
 
 
 def stop_hold(scene: Scene, *, reason: str = "", role: str = WORKER, lang: str = KO) -> tuple[str, str]:
     """#8 보류."""
-    title = _HOLD.get(role, _HOLD[WORKER])
-    if lang == EN:
-        why = t("{name}이 보류했어요.", EN, name=_name_en(scene.actor))
-        why += f" {t('사유: {reason}', EN, reason=reason.strip())}" if (reason or "").strip() else ""
-        return t(title, EN), f"{_where_en(scene, numbers=False)}\n{why}"
-    why = f"{_who(scene.actor)} 보류했어요." + (f" 사유: {reason.strip()}" if (reason or "").strip() else "")
-    return title, f"{_where(scene, numbers=False)}\n{why}"
+    why = " ".join(p for p in (_say("{name}이 보류했어요.", lang, name=scene.actor), _reason(reason, lang)) if p)
+    return t(_HOLD.get(role, _HOLD[WORKER]), lang), f"{_where(scene, lang, numbers=False)}\n{why}"
 
 
 def stop_cancelled(scene: Scene, *, item: bool = False, role: str = WORKER, lang: str = KO) -> tuple[str, str]:
     """#10 주문 취소 · 품목 취소(품목 취소는 빠지는 도면을 작업하던 사람 · 모르면 주문 단위 — 설계서 §4-9 의 3, 답 217 ①)."""
     title, ask = _CANCELLED.get((role, bool(item)), _CANCELLED[(WORKER, bool(item))])
-    if lang == EN:
-        return t(title, EN), f"{_where_en(scene, numbers=False)}\n{t(ask, EN)}"
-    return title, f"{_where(scene, numbers=False)}\n{ask}"
+    return t(title, lang), f"{_where(scene, lang, numbers=False)}\n{t(ask, lang)}"
 
 
 def stop_factory(scene: Scene, *, factory: Any, role: str = WORKER, lang: str = KO) -> tuple[str, str]:
-    """#11 다른 공장으로 옮겨짐."""
+    """#11 다른 공장으로 옮겨짐 — 영어 공장 이름은 영어 생산 화면과 같은 글('Factory 2' — 사장님 답 274)."""
+    label = tr_text(factory_label(factory), lang)
     head = "멈추세요 — {factory}로 옮겨졌어요" if role == WORKER else "{factory}로 옮겨졌어요"
-    if lang == EN:  # 공장 이름은 영어 생산 화면과 같은 글('Factory 2' — 사장님 답 274 "Factory 2"로 맞추기)
-        label = tr_text(factory_label(factory), EN)
-        return t(head, EN, factory=label), f"{_where_en(scene)}\n{t('{factory}에서 작업하는 도면이에요.', EN, factory=label)}"
-    label = factory_label(factory)
-    return head.replace("{factory}로", toward_particle(label)), f"{_where(scene)}\n{label}에서 작업하는 도면이에요."
+    return _say(head, lang, factory=label), f"{_where(scene, lang)}\n{t('{factory}에서 작업하는 도면이에요.', lang, factory=label)}"
 
 
 def start_cancelled(scene: Scene, lang: str = KO) -> tuple[str, str]:
     """#3 반장이 내 시작을 취소함."""
-    if lang == EN:
-        return _cut(t("{name}이 {part} 시작을 취소했어요", EN, name=_name_en(scene.actor), part=_part_en(scene))), _band_en(scene)
-    return _cut(f"{_who(scene.actor)} {_part(scene)} 시작을 취소했어요"), _band(scene)
+    return _cut(_say("{name}이 {part} 시작을 취소했어요", lang, name=scene.actor, part=_part(scene, lang))), _band(scene, lang)
 
 
 def done_cancelled(scene: Scene, lang: str = KO) -> tuple[str, str]:
     """#4 내가 완료한 것을 반장 · 관리자가 완료 취소함."""
-    if lang == EN:
-        head = t("{name}이 {part} 완료를 취소했어요 — 다시 봐 주세요", EN, name=_name_en(scene.actor), part=_part_en(scene))
-        return _cut(head), _band_en(scene)
-    return _cut(f"{_who(scene.actor)} {_part(scene)} 완료를 취소했어요 — 다시 봐 주세요"), _band(scene)
+    head = _say("{name}이 {part} 완료를 취소했어요 — 다시 봐 주세요", lang, name=scene.actor, part=_part(scene, lang))
+    return _cut(head), _band(scene, lang)
 
 
 def notice_drawing(scene: Scene, lang: str = KO) -> tuple[str, str]:
     """#6 완료한 도면이 바뀜."""
-    if lang == EN:
-        return t("도면이 바뀌었어요 — 완료한 도면을 다시 봐 주세요", EN), _band_en(scene)
-    return "도면이 바뀌었어요 — 완료한 도면을 다시 봐 주세요", _band(scene)
+    return t("도면이 바뀌었어요 — 완료한 도면을 다시 봐 주세요", lang), _band(scene, lang)
 
 
 def hold_released(scene: Scene, lang: str = KO) -> tuple[str, str]:
     """#9 보류 풀림."""
-    if lang == EN:
-        return t("보류가 풀렸어요 — 다시 작업하세요", EN), _band_en(scene, numbers=False)
-    return "보류가 풀렸어요 — 다시 작업하세요", _band(scene, numbers=False)
+    return t("보류가 풀렸어요 — 다시 작업하세요", lang), _band(scene, lang, numbers=False)
+
+
+def _dash(title: str, tail: str) -> str:
+    """제목 + "— 꼬리"(꼬리가 비면 제목만)."""
+    return f"{title} — {tail}" if tail else title
 
 
 def date_changed(scene: Scene, *, detail: str, left_parts: Iterable[str] = (), lang: str = KO) -> tuple[str, str]:
     """#12 시공일 임박 — "시공일이 당겨졌어요 — 12/2 → 11/30" · "정하늘 · 남은 공정: 조립 · 검수"(2026-12-09 부터 전체 화면
     ``STOP_DATE`` 로 나간다 — 받는 사람 셋 모두 같은 글)."""
-    if lang == EN:
-        left = _parts_en(left_parts)
-        tail = t("남은 공정: {steps}", EN, steps=" · ".join(left)) if left else ""
-        title = t("시공일이 당겨졌어요", EN) + (f" — {detail.strip()}" if (detail or "").strip() else "")
-        return _cut(title), _band_en(scene, tail, numbers=False)
-    labels = [PRODUCTION_PART_LABELS[key] for key in PRODUCTION_PART_KEYS if key in set(left_parts)]
-    tail = "남은 공정: " + " · ".join(labels) if labels else ""
-    title = "시공일이 당겨졌어요" + (f" — {detail.strip()}" if (detail or "").strip() else "")
-    return _cut(title), _band(scene, tail, numbers=False)
+    steps = _parts(left_parts, lang)
+    tail = t("남은 공정: {steps}", lang, steps=steps) if steps else ""
+    return _cut(_dash(t("시공일이 당겨졌어요", lang), (detail or "").strip())), _band(scene, lang, tail, numbers=False)
 
 
 def defect(scene: Scene, *, label: str = "", lang: str = KO) -> tuple[str, str]:
-    """#13 불량 알림 — "박엣지가 불량을 알렸어요 — 파손" · "정하늘 · 11/30 시공"."""
-    if lang == EN:  # 불량 사유는 고르는 낱말(자재 불량 · 파손 …)이라 영어 표로(없는 글은 그대로)
-        title = t("{name}이 불량을 알렸어요", EN, name=_name_en(scene.actor)) + (f" — {t(label.strip(), EN)}" if (label or "").strip() else "")
-        return _cut(title), _band_en(scene, _when_en(scene.when), numbers=False)
-    title = f"{_who(scene.actor)} 불량을 알렸어요" + (f" — {label.strip()}" if (label or "").strip() else "")
-    return _cut(title), _band(scene, scene.when, numbers=False)
+    """#13 불량 알림 — "박엣지가 불량을 알렸어요 — 파손" · "정하늘 · 11/30 시공"(불량 사유는 고르는 낱말이라 영어 표로 — 없는 글은 그대로)."""
+    why = t(label.strip(), lang) if (label or "").strip() else ""
+    title = _dash(_say("{name}이 불량을 알렸어요", lang, name=scene.actor), why)
+    return _cut(title), _band(scene, lang, _when(scene.when, lang), numbers=False)
 
 
 def rework(scene: Scene, *, sheets: int = 0, steps: Iterable[str] = (), lang: str = KO) -> tuple[str, str]:
     """#14 수정 제작 — 도면이 있으면 "— 도면 2장", 도면 없는 주문이면 다시 할 칸 "— 조립 · 검수"."""
-    if lang == EN:
-        tail = t("도면 {n}장", EN, n=sheets) if sheets else " · ".join(_parts_en(steps))
-        title = t("{name}이 수정 제작으로 되돌렸어요", EN, name=_name_en(scene.actor)) + (f" — {tail}" if tail else "")
-        return _cut(title), _band_en(scene, _when_en(scene.when), numbers=False)
-    labels = [PRODUCTION_PART_LABELS[key] for key in PRODUCTION_PART_KEYS if key in set(steps)]
-    tail = f"도면 {sheets}장" if sheets else " · ".join(labels)
-    title = f"{_who(scene.actor)} 수정 제작으로 되돌렸어요" + (f" — {tail}" if tail else "")
-    return _cut(title), _band(scene, scene.when, numbers=False)
+    tail = t("도면 {n}장", lang, n=sheets) if sheets else _parts(steps, lang)
+    title = _dash(_say("{name}이 수정 제작으로 되돌렸어요", lang, name=scene.actor), tail)
+    return _cut(title), _band(scene, lang, _when(scene.when, lang), numbers=False)
 
 
 def fix_rejected(scene: Scene, *, reason: str = "", lang: str = KO) -> tuple[str, str]:
     """#15 도면 수정 요청 반려."""
-    if lang == EN:
-        tail = t("사유: {reason}", EN, reason=reason.strip()) if (reason or "").strip() else ""
-        return t("도면 수정 요청이 반려됐어요 — 그대로 작업하세요", EN), _band_en(scene, tail)
-    tail = f"사유: {reason.strip()}" if (reason or "").strip() else ""
-    return "도면 수정 요청이 반려됐어요 — 그대로 작업하세요", _band(scene, tail)
+    return t("도면 수정 요청이 반려됐어요 — 그대로 작업하세요", lang), _band(scene, lang, _reason(reason, lang))
 
 
 def fix_applied(scene: Scene, lang: str = KO) -> tuple[str, str]:
     """#16 수정 요청 반영(고친 도면이 옴) — 이미 멈춰 있던 일이라 멈춤이 아니다."""
-    if lang == EN:
-        return t("새 도면이 왔어요 — 다시 시작할 수 있어요", EN), _band_en(scene)
-    return "새 도면이 왔어요 — 다시 시작할 수 있어요", _band(scene)
+    return t("새 도면이 왔어요 — 다시 시작할 수 있어요", lang), _band(scene, lang)
 
 
 def unblocked(scene: Scene, lang: str = KO) -> tuple[str, str]:
     """#20 막힘만 풀림(안 누른 멈춤 알람이 닫힐 때만)."""
-    if lang == EN:
-        return t("도면 수정이 취소됐어요 — 다시 작업하세요", EN), _band_en(scene)
-    return "도면 수정이 취소됐어요 — 다시 작업하세요", _band(scene)
+    return t("도면 수정이 취소됐어요 — 다시 작업하세요", lang), _band(scene, lang)
 
 
 def due_today(customers: Iterable[str], lang: str = KO) -> tuple[str, str]:
     """#21 오늘 나갈 주문 — "오늘 나가는 주문 2건이 아직 안 끝났어요" · "정하늘 · 윤봄"."""
     names = [str(name or "").strip() or "-" for name in customers]
-    if lang == EN:
-        return t("오늘 나가는 주문 {n}건이 아직 안 끝났어요", EN, n=len(names)), " · ".join(names)
-    return f"오늘 나가는 주문 {len(names)}건이 아직 안 끝났어요", " · ".join(names)
+    return t("오늘 나가는 주문 {n}건이 아직 안 끝났어요", lang, n=len(names)), " · ".join(names)

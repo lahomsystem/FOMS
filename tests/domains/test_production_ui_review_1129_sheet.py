@@ -29,8 +29,8 @@ from tests.support.production_sheet_get import get_sheet as _sheet
 
 ROOT = Path(__file__).resolve().parents[2]
 HOME = "/erp/production/home"
-PIN = "20261203e"  # foms-production-home-days.js — 12-03 e: 영어 보기(날 장 실패 글 T) · 11-29 a
-HOME_JS_PIN = "20261203s"  # 12-03 k: 영어 보기 도면 판(위 줄 한 줄 · 글 조각 바꾸기) · 12-03 e: 영어 보기([한 | EN] 단추 · 영어 탭 단위 빼기 · 글 바꾸기) · 12-01 a: 날짜 줄 [그 외 n건] 펼치기(test_production_change_more_1201)
+PIN = "20261209b"  # foms-production-home-days.js — 12-03 e: 영어 보기(날 장 실패 글 T) · 11-29 a
+HOME_JS_PIN = "20261209b"  # 12-03 k: 영어 보기 도면 판(위 줄 한 줄 · 글 조각 바꾸기) · 12-03 e: 영어 보기([한 | EN] 단추 · 영어 탭 단위 빼기 · 글 바꾸기) · 12-01 a: 날짜 줄 [그 외 n건] 펼치기(test_production_change_more_1201)
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "844"}
 PORTRAIT = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "1280"}  # 세로로 든 태블릿(긴 변 1280)
 PC = {"foms_ptr": "fine", "foms_vw": "wide", "foms_scr": "1920"}
@@ -153,7 +153,7 @@ def test_D15_위_닫기_글은_아래_닫기와_같은_크기() -> None:
         "templates/production/partials/home_parts_overlays.html")
     assert "56px" not in pen  # 머리 줄 큰 단추는 그대로 없다(9번 답) — 키 52px 그대로
     for rel in ("templates/production/partials/home_styles.html", "templates/production/sheet.html"):
-        assert f"css/contexts/production/pen-record.css') }}}}?v=20261129x" in _read(rel), rel  # 11-29 x: 펜으로 찍는 동안 누른 꼴(pen-tap)
+        assert f"css/contexts/production/pen-record.css') }}}}?v=20261210a" in _read(rel), rel  # 11-29 x: 펜으로 찍는 동안 누른 꼴(pen-tap)
 
 
 # --------------------------------------------------------------------------- #

@@ -1,4 +1,4 @@
-// 영어 보기 글 조각 바꾸기(static/js/production/foms-production-stylus-tap.js 맨 위 window.FomsProdLang.text · tree) — 작은 가짜 화면에서 돌린다.
+// 영어 보기 글 조각 바꾸기(static/js/production/foms-production-lang.js 맨 위 window.FomsProdLang.text · tree) — 작은 가짜 화면에서 돌린다.
 // tests/domains/test_production_lang_board.py 가 부른다. 표준 입력 = {words: 영어 표(JSON 글 — 없으면 한글 화면), cases: [글 조각]}(표가 길어 명령 줄 대신)
 // 결과 stdout JSON {text: [바꾼 글], tree: 가짜 마디 묶음을 tree() 로 바꾼 뒤 글 · 읽기 글 칸, alias: 파일 안 별명이 같은 함수인지}.
 'use strict';
@@ -26,7 +26,7 @@ const doc = {
 const win = { document: doc, location: { search: '' }, addEventListener() {}, removeEventListener() {} };
 win.window = win;
 const ctx = vm.createContext(Object.assign(win, { Date, JSON, Math, String, Number, Object, Array, RegExp }));
-vm.runInContext(fs.readFileSync(path.join(root, 'static/js/production/foms-production-stylus-tap.js'), 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(path.join(root, 'static/js/production/foms-production-lang.js'), 'utf8'), ctx);
 const L = ctx.FomsProdLang;
 
 const text = want.cases.map((s) => L.text(s));

@@ -4,7 +4,7 @@
  *   그 손잡이 선을 적중 검사하고(선이 길수록 늘어 사건당 수 ms), 선 상자 아래 큰 도면 그림 칸까지 다시 래스터했다.
  *   닿는 순간에는 되돌리기 사본(JSON 전체) · 모든 선 다시 그리기 · 단추 상태(JSON 전체 비교)라 선이 많으면 첫 점이 늦었다.
  * 새 길: 쓰는 동안은 쓰는 층 위 캔버스 한 장(화면 px — 확대 transform 을 안 따라간다)에 새 조각만 덧그린다. 저지연(desynchronized)
- *   캔버스는 안 쓴다 — 공장 태블릿에서 펜이 닿는 동안 화면이 검게 나왔다(11-29 사장님 말: 그 캔버스는 투명이 안 되는 기기가 있다). SVG 는 펜을 뗄 때 한 번, 새로 생긴 것만 붙인다(기록 값 · 저장 PNG · 되돌리기는 pen-ink.js 가 옛 길 그대로).
+ *   캔버스는 안 쓴다 — 공장 태블릿에서 펜이 닿는 동안 화면이 검게 나왔다(11-29 사장님 말: 그 캔버스는 투명이 안 되는 기기가 있다). SVG 는 펜을 뗄 때 한 번, 새로 생긴 것만 붙인다(기록 값 · 되돌리기는 pen-ink.js 몫 — 선 모양은 셋이 아래 curve 하나를 같이 쓴다).
  *   예측 점(getPredictedEvents)은 화면에만 — 다음 사건에 지운다(값에 안 들어간다). 캔버스가 맨 위 적중 대상이라 아래 손잡이 선
  *   적중 검사를 건너뛴다. 지우개 획일 때만 적중에서 빠진다(선을 찾게).
  * pen-ink.js create() 가 판마다 create(stage, s, fn) — s = 판 상태(objs · svg · base · active), fn = {draw, paint, changed, head}.
@@ -18,6 +18,23 @@
   var stat = { cur: null, last: null, desync: false, why: '검은 화면이라 끔', pred: proto && 'getPredictedEvents' in proto ? 0 : -1, raw: 'onpointerrawupdate' in W };
 
   function now() { return W.performance && W.performance.now ? W.performance.now() : Date.now(); }
+  function mid(a, b) { return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
+  function r2(v) { return Math.round(v * 100) / 100; }
+  // 중점 곡선(12-10 "필기감이 안 좋다" — 점을 곧은 선으로만 이어 각졌다): 앞 점이 조절점, 두 점 가운데가 끝점, 첫 · 끝은 진짜 점.
+  // 쓰는 동안 캔버스 · 뗀 뒤 SVG path · 저장 PNG 가 모두 이 꼴. n 점 · P(i) = i 번째 점 · 조각 from 부터(앞 조각 끝 = 가운데) · last = 끝 점까지
+  function curve(n, P, from, last, out) {
+    out('M', from > 1 ? mid(P(from - 1), P(from)) : P(0));
+    for (var i = from; i < n - 1; i += 1) { var c = P(i); out('Q', c, mid(c, P(i + 1))); }
+    if (last && n > 1) { out('L', P(n - 1)); }
+  }
+  function to2d(x) { return function (t, a, b) { if (t === 'Q') { x.quadraticCurveTo(a[0], a[1], b[0], b[1]); } else { x[t === 'M' ? 'moveTo' : 'lineTo'](a[0], a[1]); } }; }
+  function trace(pts, k, g) { // 기록 한 개 통째로(pen-ink.js) — g(저장 PNG 캔버스)면 그 길을 잇고, 없으면 SVG path d 글
+    var d = [];
+    curve(pts.length >> 1, function (i) { return [pts[2 * i] * k, pts[2 * i + 1] * k]; }, 1, true, g ? to2d(g) : function (t, a, b) {
+      d.push(t + ' ' + (b ? a.concat(b) : a).map(r2).join(' '));
+    });
+    return d.join(' ');
+  }
   function fix(v) { return (Math.round(v * 10) / 10).toFixed(1); }
   function line() { // 지금 쓰는 획(없으면 마지막 획) — 사건 수 · 점 · 처리 · 대기 · 긴 프레임 · 길
     var t = stat.cur || stat.last;
@@ -66,50 +83,51 @@
     }
     function sized(el, w, h) { if (el.width !== w || el.height !== h) { el.width = w; el.height = h; } }
     function pen(x, o, w) { x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = o.stroke; x.fillStyle = o.stroke; x.lineWidth = w; }
-    function seg(x, pts, from) { // 값 from 부터 끝까지(앞 점 하나에서 이어서) — 점 하나면 콕 찍은 점
-      var p = cur.map(pts[from - 2], pts[from - 1]);
+    function at(pts, i) { return cur.map(pts[2 * i], pts[2 * i + 1]); }
+    function seg(x, pts, from, last) { // 중점 곡선 조각 from 부터(점 번호) — 점 하나면 콕 찍은 점
+      var n = pts.length >> 1;
       x.beginPath();
-      x.moveTo(p[0], p[1]);
-      if (from >= pts.length) { x.lineTo(p[0] + 0.01, p[1]); }
-      for (var i = from; i + 1 < pts.length; i += 2) { p = cur.map(pts[i], pts[i + 1]); x.lineTo(p[0], p[1]); }
+      curve(n, function (i) { return at(pts, i); }, from, last, to2d(x));
+      if (n < 2) { var p = at(pts, 0); x.lineTo(p[0] + 0.01, p[1]); }
       x.stroke();
     }
-    function both(pts, from) { seg(g, pts, from); if (cur.off) { seg(og, pts, from); } }
+    function both(pts, from, last) { seg(g, pts, from, last); if (cur.off) { seg(og, pts, from, last); } }
     function arrow(o) { // 화살표는 짧아서 프레임마다 통째로(캔버스만)
       g.clearRect(0, 0, c.width, c.height);
-      seg(g, o.points.slice(0, 4), 2);
+      seg(g, o.points.slice(0, 4), 1, true);
       var h = fn.head(o.points, o.strokeWidth);
       g.beginPath();
       for (var i = 0; i + 1 < h.length; i += 2) { var p = cur.map(h[i], h[i + 1]); g[i ? 'lineTo' : 'moveTo'](p[0], p[1]); }
       g.closePath();
       g.fill();
     }
-    function untail() { // 지난 예측 점 자리를 진짜 선으로 되살린다
+    function untail() { // 지난 꼬리(예측 점) 자리를 진짜 선으로 되살린다
       var t = cur.tail;
       cur.tail = null;
       if (!t) { return; }
       g.clearRect(t[0], t[1], t[2], t[3]);
       g.drawImage(off, t[0], t[1], t[2], t[3], t[0], t[1], t[2], t[3]);
     }
-    function predict(e, pts) { // 예측 점 — 화면에만(값 · SVG 에 안 들어간다). 처음 온 기기는 다음 획부터(진짜 선 사본이 획 처음부터 있어야 지운다)
+    // 꼬리 — 그린 곡선 끝(마지막 가운데) → 마지막 진짜 점 → 예측 점 하나(한 프레임 안쪽만). 화면에만 그리고 다음 사건에 지운다(값 · SVG 에 안 들어간다).
+    // 진짜 선 사본(off)이 없으면 안 그린다 — 처음 온 기기는 다음 획부터(사본이 획 처음부터 있어야 지운다)
+    function tail(e, pts) {
       var list = e && typeof e.getPredictedEvents === 'function' ? e.getPredictedEvents() : [];
       if (list.length) { stat.pred = 1; }
-      if (!list.length || !cur.off) { return; }
-      var r = cur.rect;
-      var p = cur.map(pts[pts.length - 2], pts[pts.length - 1]);
-      var box = [p[0], p[1], p[0], p[1]];
+      if (!cur.off) { return; }
+      var n = pts.length >> 1;
+      var q = [cur.done > 1 ? mid(at(pts, cur.done - 1), at(pts, cur.done)) : at(pts, 0), at(pts, n - 1)];
+      var f = list[0];
+      for (var i = 1; i < list.length; i += 1) { if (e.timeStamp && list[i].timeStamp - e.timeStamp <= 17) { f = list[i]; } }
+      if (f) { q.push([(f.clientX - cur.rect.left) * cur.k, (f.clientY - cur.rect.top) * cur.k]); }
       g.beginPath();
-      g.moveTo(p[0], p[1]);
-      for (var i = 0; i < list.length; i += 1) {
-        var q = [(list[i].clientX - r.left) * cur.k, (list[i].clientY - r.top) * cur.k];
-        g.lineTo(q[0], q[1]);
-        box = [Math.min(box[0], q[0]), Math.min(box[1], q[1]), Math.max(box[2], q[0]), Math.max(box[3], q[1])];
-      }
+      q.forEach(function (v, j) { g[j ? 'lineTo' : 'moveTo'](v[0], v[1]); });
       g.stroke();
       var pad = cur.w / 2 + 2;
-      var x0 = Math.max(0, Math.floor(box[0] - pad));
-      var y0 = Math.max(0, Math.floor(box[1] - pad));
-      cur.tail = [x0, y0, Math.max(1, Math.min(c.width, Math.ceil(box[2] + pad)) - x0), Math.max(1, Math.min(c.height, Math.ceil(box[3] + pad)) - y0)];
+      var xs = q.map(function (v) { return v[0]; });
+      var ys = q.map(function (v) { return v[1]; });
+      var x0 = Math.max(0, Math.floor(Math.min.apply(null, xs) - pad));
+      var y0 = Math.max(0, Math.floor(Math.min.apply(null, ys) - pad));
+      cur.tail = [x0, y0, Math.max(1, Math.min(c.width, Math.ceil(Math.max.apply(null, xs) + pad)) - x0), Math.max(1, Math.min(c.height, Math.ceil(Math.max.apply(null, ys) + pad)) - y0)];
     }
     function tick(t) { // 쓰는 동안만 — 프레임 사이가 길면 긴 프레임
       if (!stat.cur) { raf = 0; return; }
@@ -132,27 +150,29 @@
       var o = a.obj;
       a.from = s.objs.length - 1;
       a.first = o;
-      cur = { obj: o, done: 2, rect: r, k: k, w: o.strokeWidth * sx, tail: null, off: !!og && o.type === 'pen', map: function (x, y) { return [ox + x * sx, oy + y * sy]; } };
+      cur = { obj: o, done: 1, rect: r, k: k, w: o.strokeWidth * sx, tail: null, off: !!og && o.type === 'pen', map: function (x, y) { return [ox + x * sx, oy + y * sy]; } };
       [g, cur.off ? og : null].forEach(function (x) { if (x) { x.clearRect(0, 0, c.width, c.height); pen(x, o, cur.w); } });
       if (c.style) { c.style.opacity = String(o.opacity || 1); }
-      if (o.type === 'arrow') { arrow(o); } else { both(o.points, 2); }
+      if (o.type === 'arrow') { arrow(o); } else { both(o.points, 1, false); }
       stat.cur = { start: t, at: t, n: 0, sum: 0, max: 0, pts: 0, wait: 0, long: 0, down: 0 };
       lastT = 0;
       if (!raf && typeof W.requestAnimationFrame === 'function') { raf = W.requestAnimationFrame(tick); }
     }
-    // 점을 더한 뒤(pen-ink move): 새 조각만. 한 선 한도로 이어 새 선이 생겼으면 앞 선 남은 조각부터
+    // 펜 사건마다(pen-ink move — 점이 안 늘어도): 지난 꼬리를 지우고 새 조각만 · 새 꼬리. 한 선 한도로 이어 새 선이 생겼으면 앞 선 끝까지 먼저.
+    // cur.done = 다음에 그릴 조각 번호(점 i 조각 = 점 i 가 조절점인 곡선)
     function move(a, e) {
       if (!cur || !g) { return; }
       var o = a.obj;
       if (o.type === 'arrow') { arrow(o); return; }
       untail();
       if (o !== cur.obj) {
-        if (cur.obj.points.length > cur.done) { both(cur.obj.points, cur.done); }
+        both(cur.obj.points, cur.done, true);
         cur.obj = o;
-        cur.done = 2;
+        cur.done = 1;
       }
-      if (o.points.length > cur.done) { both(o.points, cur.done); cur.done = o.points.length; }
-      predict(e, o.points);
+      var n = o.points.length >> 1;
+      if (n - 1 > cur.done) { both(o.points, cur.done, false); cur.done = n - 1; }
+      tail(e, o.points);
     }
     // 뗀 순간(pen-ink up): 캔버스는 투명으로 숨기고(SVG 와 같은 프레임) 다음 닿을 때 지운다. 이번 획에 생긴 기록만 SVG 에 붙인다 —
     // 그 앞 SVG 가 그대로일 때만(짧은 화살표 버림 · 지우개 획은 옛 길 paint()).
@@ -208,6 +228,6 @@
     return { place: place, begin: begin, move: move, end: end, destroy: destroy };
   }
 
-  window.FomsPenLive = { create: create };
+  window.FomsPenLive = { create: create, trace: trace };
   window.FomsPenStat = { line: line };
 })();

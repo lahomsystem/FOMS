@@ -15,6 +15,7 @@
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from db import db_session
@@ -27,6 +28,7 @@ from foms.services.production.part_progress import STEP_PER_SHEET_MESSAGE
 from models import Notification
 from tests.domains.test_drawing_revision_edit import _edit, _login, _order, _request, _user, quiet  # noqa: F401  quiet = 준비물
 from tests.domains.test_production_multi_holder_board import CUT_ADMIN, _node, _page, _press, cohort  # noqa: F401  cohort = 준비물
+from tests.support.production_home_render import home_pages, seeded  # noqa: F401  틀을 그린 화면(준비물 — cohort 는 위에서 들인 것을 쓴다)
 from tests.support.production_part_claim_seed import make_order, make_user
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -69,7 +71,6 @@ def test_revision_request_words_are_haeyo(client, quiet):
     assert texts[2] == f"주문 #{oid} (고침고객) 도면 수정요청이 취소됐어요."  # 옛: …취소되었습니다.
 
 
-def test_per_sheet_refusal_names_the_real_button():
+def test_per_sheet_refusal_names_the_real_button(home_pages):
     assert STEP_PER_SHEET_MESSAGE == "도면이 있는 주문은 [도면으로 보기]에서 완료해 주세요."  # 옛: "…도면 화면에서 완료해 주세요."
-    pane = (ROOT / "templates/production/partials/home_day_pane.html").read_text(encoding="utf-8")
-    assert 'data-foms-home-partslink href="{{ home_href(\'parts\', parts_link, d.key) }}">도면으로 보기<svg' in pane  # 그 이름의 단추가 있다
+    assert re.search(r'data-foms-home-partslink href="[^"]+">도면으로 보기<svg', home_pages["ko"]["date"])  # 그 이름의 단추가 있다(그린 화면)

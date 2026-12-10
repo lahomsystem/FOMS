@@ -26,11 +26,11 @@ from __future__ import annotations
 
 import datetime
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any
 
 from sqlalchemy import insert, update
 
-from foms.services.datetime_kst import now_utc_naive, parse_datetime_utc
+from foms.services.datetime_kst import now_utc_naive
 from foms.services.drawing_confirm_cleanup import resolve_final_drawing_files
 from foms.services.orders.drawing_factory import sheet_factory
 from foms.services.production import mark_crew as mc
@@ -229,13 +229,8 @@ def _settle_rest(db: Any, order: Any, sd: dict[str, Any], rows: list[Any], picke
         hand = bool(step.get("done"))
         writes += expand_hand_step(db, order, sd, rows, part, exclude_keys=picked, user=user,
                                    done_by_name=str(step.get("by_name") or "").strip() if hand else "",
-                                   done_at=(_naive_utc(step.get("at")) if hand else None) or now)
+                                   done_at=(mc.from_iso(step.get("at")) if hand else None) or now)
     return writes
-
-
-def _naive_utc(raw: Any) -> Optional[datetime.datetime]:
-    aware = parse_datetime_utc(raw) if raw else None
-    return aware.replace(tzinfo=None) if aware is not None else None
 
 
 def _people_before(before: Any) -> list[dict[str, Any]]:
