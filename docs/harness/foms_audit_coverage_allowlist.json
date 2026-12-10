@@ -153,6 +153,10 @@
     {
       "key": "foms/api/installer_pay/settings_api.py::api_freight_preview",
       "reason": "설정 창 [바로 계산해 보기] — km 와 운임 규칙으로 운임만 셈해 돌려준다. DB 를 바꾸지 않는다(POST 인 이유는 규칙 본문)."
+    },
+    {
+      "key": "foms/api/production/pen_log.py::api_production_pen_log",
+      "reason": "펜 진단 로그 — ?pendebug=1 주소에서만 획 요약 숫자를 서버 로그(foms.pen)로 남긴다. DB 를 바꾸지 않고 주문·도면 데이터에 손대지 않는다."
     }
   ]
 }
