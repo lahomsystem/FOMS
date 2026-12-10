@@ -24,12 +24,12 @@ ONE = "/api/production/part-marks"
 
 
 def _seed(pg_engine):
-    """제작 대기 주문 1건(도면 2장 · 회차 없음) + 엣지 계정 둘."""
+    """제작 대기 주문 1건(도면 2장 · 회차 없음) + 재단 계정 둘."""
     _SEQ[0] += 1
     tag = f"rb{_SEQ[0]}"
     s = _session(pg_engine)
     try:
-        park, kim = _user(s, "박엣지", "edge", tag), _user(s, "김민준", "edge", tag)
+        park, kim = _user(s, "박재호", "cut", tag), _user(s, "김민준", "cut", tag)
         files = [{"key": f"{tag}/d{j}.png", "filename": f"d{j}.png", "sheet_id": f"{tag}-s{j}"} for j in range(2)]
         steps = [{"key": k, "label": k, "done": False, "at": None, "by_name": None} for k in ("cut", "edge", "assemble", "inspect")]
         order = Order(received_date="2026-11-27", customer_name="가짜고객", phone="010-0000-0000", address="가짜시",
@@ -44,7 +44,7 @@ def _seed(pg_engine):
 
 
 def _body(order_id: int, key: str, action: str, seen: str, seen_me: str) -> dict:
-    return {"order_id": order_id, "drawing_key": key, "part": "edge", "action": action, "seen": seen, "seen_me": seen_me}
+    return {"order_id": order_id, "drawing_key": key, "part": "cut", "action": action, "seen": seen, "seen_me": seen_me}
 
 
 def _press(app, user, body: dict) -> dict:
@@ -89,7 +89,7 @@ def test_release_waits_for_another_take_and_keeps_run_on_pg(pg_engine, pg_app):
 
     def take_other(s, _mark):  # B = 김민준이 다른 도면(2번)을 잡는다 — 커밋 전까지 A 는 못 본다
         now = now_utc_naive()
-        s.add(ProductionPartMark(order_id=order_id, drawing_key=keys[1], part="edge", state="NEED",
+        s.add(ProductionPartMark(order_id=order_id, drawing_key=keys[1], part="cut", state="NEED",
                                  picked_by_user_id=who["kim"][0], picked_by_name="김민준", picked_at=now,
                                  updated_by_user_id=who["kim"][0], updated_at=now))
 
