@@ -18,7 +18,7 @@
     {% for d in days.strip %}
     <a class="fph-sd{% if d.key == days.selected %} is-on{% endif %}{% if d.is_weekend %} is-wk{% endif %}{% if not d.total %} is-zero{% endif %}"
        href="{{ home_href(tab, part_board.url_part if part_board else nav_part, d.key, factory=part_board.url_factory if part_board else None) }}" data-foms-erp-no-shell="1" data-foms-home-daybtn="{{ d.key }}"{% if d.key == days.selected %} aria-current="true"{% endif %}>
-      {%- set sub = d.sub ~ (' · 없음' if not d.total and not d.show_day else '') %}{% if prod_lang() == 'en' %}{% set sub = sub | replace(' · 없음', ' · ' ~ T('없음')) %}{% endif %}
+      {%- set sub = d.sub ~ (' · ' ~ T('없음') if not d.total and not d.show_day else '') %}
       <span class="fph-sd__d"><b>{{ d.label }}</b><small>{{ sub }}</small></span>
       {%- set _bar %}<svg class="fph-sd__bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">{% for s in d.segs %}<rect class="is-{{ s.k }}" x="{{ s.x }}" y="0" width="{{ s.w }}" height="10"/>{% endfor %}</svg>{% endset %}
       {%- if pc_view %}{# PC 는 막대 + 도면 글 그대로(사장님 11-26 은 태블릿 결정, 2026-11-28 흐름 22번 답 "PC 도 같이"는 안 고르심) #}
@@ -50,7 +50,7 @@
   </div>
 
   <div class="fph-panes" data-foms-home-panes>
-    <p class="fph-pane__load" data-foms-home-dayload role="status" {% if prod_lang() == 'en' %}hidden>{{ T('그날을 받는 중이에요…') }}</p>{% else %}hidden>그날을 받는 중이에요…</p>{% endif %}
+    <p class="fph-pane__load" data-foms-home-dayload role="status" hidden>{{ T('그날을 받는 중이에요…') }}</p>
     <p class="fph-pane__err" data-foms-home-dayerr role="alert" hidden></p>
     {% with d = pane %}{% include ('production/partials/home_pc_day_pane.html' if pc_view else 'production/partials/home_day_pane.html') %}{% endwith %}
   </div>

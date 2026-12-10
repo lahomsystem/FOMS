@@ -10,6 +10,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tests.support.production_home_render import cohort, home_pages, seeded  # noqa: F401  틀을 그린 화면(준비물)
+
 ROOT = Path(__file__).resolve().parents[2]
 HOME_CSS = ROOT / "static/css/contexts/production/home.css"
 PARTS_CSS = ROOT / "static/css/contexts/production/parts.css"
@@ -57,8 +59,8 @@ def test_글자_손잡이_44px_은_생산_첫_화면_가로_태블릿만() -> No
     assert users == ["templates/production/partials/home_styles.html"]
 
 
-def test_다시_받기_돌림_그림은_가로_태블릿에서만_보인다() -> None:
-    body = (ROOT / "templates/production/partials/home_body.html").read_text(encoding="utf-8")
+def test_다시_받기_돌림_그림은_가로_태블릿에서만_보인다(home_pages) -> None:
+    body = home_pages["ko"]["date"]  # 그린 화면(틀 원문 X)
     assert '<svg class="foms-prod-home__btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 3 7"/><path d="M3 4v6h6"/></svg>다시 받기</a>' in body
     css = HOME_CSS.read_text(encoding="utf-8")
     assert ".foms-prod-home__btn-ic { display: none; }" in css

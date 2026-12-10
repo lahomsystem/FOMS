@@ -63,8 +63,7 @@
         {% else %}
         <a class="pp-img pp-file" href="{{ c.view_url }}" target="_blank" rel="noopener"><b>{{ (c.filename or c.key).rsplit('.', 1)[-1] | upper }}</b><span{{ no_tr(c.filename) }}>{{ c.filename or '파일' }}</span></a>
         {% endif %}
-        {%- set sheet_no = '도면 없음' if c.order_card else '도면 ' ~ c.no ~ '/' ~ c.of %}
-        {%- if not c.order_card and prod_lang() == 'en' %}{% set sheet_no = T('도면 {no}/{n}', no=c.no, n=c.of) %}{% endif %}{#- 영어: 카드 장 번호(몇째 장)는 'Drawing 1/3' — 날짜 탭 '도면 {x}/{n}'(내려온 수 'Drawings 2/3')과 한글이 같아 열쇠 자리 이름으로 가른다 #}
+        {%- set sheet_no = '도면 없음' if c.order_card else T('도면 {no}/{n}', no=c.no, n=c.of) %}{#- 영어: 카드 장 번호(몇째 장)는 'Drawing 1/3' — 날짜 탭 '도면 {x}/{n}'(내려온 수 'Drawings 2/3')과 한글이 같아 열쇠 자리 이름으로 가른다 #}
         <a class="pp-ln pp-sheetlink" href="{{ url_for('erp_production_page.erp_production_sheet_page', order_id=c.order_id) }}" aria-label="{{ c.customer_name }} #{{ c.order_id }} 작업 시트 열기 · {{ sheet_no }}"><span class="fph-dr__nm"><b{{ no_tr() }}>{{ c.customer_name }}</b> <small>#{{ c.order_id }}</small><span class="pp-go" aria-hidden="true">›</span></span><span class="pp-no">{{ sheet_no }}</span></a>
         {#- 수정 제작으로 돌아온 장(c.rework — 시뮬 ⑦)은 바뀜 표 자리에 "수정 제작"(같은 경고 빨강 · 같은 자리 — 카드 키 그대로, 바뀜보다 먼저).
             '내 공정' 다시 시작 카드(c.restart)는 바뀜 표에서 '도면'을 뺀다 — 단추 글 "도면이 바뀌었어요 — 다시 시작"과 같은 말 두 번(사장님 2026-12-02 답 197

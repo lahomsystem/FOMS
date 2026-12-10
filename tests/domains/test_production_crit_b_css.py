@@ -16,6 +16,7 @@ from pathlib import Path
 
 from tests.domains.test_production_selfclaim_css import _block, _css, _rule, _tokens
 from tests.support.color_contrast import contrast_ratio, hex_rgb, pair_distances
+from tests.support.production_home_render import cohort, home_pages, seeded  # noqa: F401  틀을 그린 화면(준비물)
 
 ROOT = Path(__file__).resolve().parents[2]
 TABLET = "@media (min-width: 992px) and (orientation: landscape) and (pointer: coarse)"
@@ -269,7 +270,7 @@ def _visible_template_text(src: str) -> str:
     return re.sub(r"(?m)(?<![:'\"])//.*$", "", src)
 
 
-def test_화면_글에_카드가_없다() -> None:
+def test_화면_글에_카드가_없다(home_pages) -> None:
     """금지어 '카드'(사람이 보는 낱말은 '도면') — 생산 템플릿 · 생산 JS 문자열 · 파트 계정 거절 글."""
     hits = []
     for p in sorted((ROOT / "templates/production").rglob("*.html")):
@@ -284,15 +285,16 @@ def test_화면_글에_카드가_없다() -> None:
     from foms.services.production.part_access import PART_ACCOUNT_STEPS_MESSAGE
 
     assert PART_ACCOUNT_STEPS_MESSAGE == "공정은 도면에서 작업해요"
-    assert ">도면으로 보기<svg" in _read("templates/production/partials/home_day_pane.html")
+    assert re.search(r'data-foms-home-partslink href="[^"]+">도면으로 보기<svg', home_pages["ko"]["date"])  # 그린 화면(틀 원문 X)
     parts = _read("templates/production/partials/home_parts.html")
     assert "도면이 오면 여기 나와요</small>" in parts and '<p class="pp-rotate">도면은 태블릿을 가로로 두면 보여요.</p>' in parts
     assert "|| '공정은 도면에서 작업해요', 'bad');" in _read("static/js/production/foms-production-sheet-page.js")
 
 
-def test_띄어쓰기_겹말() -> None:
-    assert "<span data-foms-home-sync-at></span>에 받은 것이에요." in _read("templates/production/partials/home_body.html")
-    assert "hidden>그날을 받는 중이에요…</p>" in _read("templates/production/partials/home_date.html")
+def test_띄어쓰기_겹말(home_pages) -> None:
+    date = home_pages["ko"]["date"]  # 그린 화면(틀 원문 X — 한글 · 영어 갈래를 접어도 화면 글은 같다)
+    assert "<span data-foms-home-sync-at></span>에 받은 것이에요." in date
+    assert "hidden>그날을 받는 중이에요…</p>" in date
     assert "'이 주문은 그사이 다른 공정으로 옮겨졌어요." in _read("static/js/production/foms-production-home-steppane.js")
     from foms.services.production.part_mark_gates import PART_USES_CARDS_MESSAGE
     from foms.services.production.part_progress import CARDS_LEFT_MESSAGE
