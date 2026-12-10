@@ -7,6 +7,8 @@
 // {do:'sheet', i} · {do:'release'} 붙잡아 둔 저장 응답 풀기. 쓰기 응답은 writes 를 차례로(hold:true 면 release 까지 붙잡음).
 // 2026-11-29 펜 입력(닿음 문 · 손날 문): {do:'ev', list:[{t:'pointer…', k, x, y, b(buttons), p(pressure), id, btn(button — move 는 늘 -1)} | {t:'touch…', all:[[id,x,y,r]…], ch:[…]}]}
 // 쓰는 층 위 날 사건 · {do:'wait', ms} 시계 앞으로(Date.now) · want.search = 주소 ?뒤(진단 띠 ?pendebug=1). 그림 rect 는 확대 transform 을 따른다.
+// 2026-12-10 태블릿 앱 다리(android/foms-tablet/BRIDGE.md): want.native = FomsTabletNative.postMessage 기록 · want.app = FomsTabletApp 꼴({proto}) + 가짜 rAF(걸음마다 한 프레임) ·
+// PointerEvent · 무대 dispatchEvent. {do:'native', msg} = 앱이 recv 를 부름. 모습 native = {sent(보낸 메시지), state(FomsPenNative.state())}.
 // 결과는 stdout JSON {out: [step 마다 모습]}.
 'use strict';
 const fs = require('fs');
@@ -137,6 +139,12 @@ const ctx = {
   },
 };
 ctx.window = ctx;
+const sent = []; let rafs = []; // 앱 다리 — 웹이 앱에 보낸 메시지 · 가짜 rAF
+if (want.native) { ctx.FomsTabletNative = { postMessage: (m) => sent.push(JSON.parse(m)) }; }
+if (want.app) {
+  Object.assign(ctx, { FomsTabletApp: Object.assign({ app: '0.2.0' }, want.app), devicePixelRatio: 2, cancelAnimationFrame: () => {},
+    requestAnimationFrame: (f) => { rafs.push(f); return rafs.length; }, PointerEvent: function PointerEvent(type, init) { Object.assign(this, init, { type }); } });
+}
 vm.createContext(ctx);
 function runFile(rel) {
   const f = path.join(root, rel);
@@ -156,6 +164,7 @@ Object.defineProperty(img, 'src', { get() { return this.getAttribute('src') || '
 Object.assign(img, { style: { transform: '' }, complete: true, naturalWidth: natural.w, naturalHeight: natural.h, offsetLeft: 20, offsetTop: 10, offsetWidth: 700, offsetHeight: 500 });
 stage.style = {};
 stage.setPointerCapture = () => {};
+stage.dispatchEvent = (ev) => { D.dispatch(stage, ev.type, Object.assign({}, ev)); return true; };
 const capFirst = {}; // 진짜 브라우저처럼 무대의 capture 리스너가 먼저 돈다(pen-live.js 가 pen-ink.js 앞에서 캔버스 적중을 끈다 — 12-01 지우개 단추)
 stage.addEventListener = function (t, f, cap) {
   const list = (this.listeners[t] = this.listeners[t] || []);
@@ -269,6 +278,8 @@ const flush = () => new Promise((ok) => setImmediate(ok));
       D.dispatch(q('[data-pp-sheet="' + s.i + '"]'), 'click');
     } else if (s.do === 'ev') {
       s.list.forEach(raw);
+    } else if (s.do === 'native') {
+      ctx.FomsTabletApp.recv(s.msg);
     } else if (s.do === 'wait') {
       clock += s.ms;
     } else if (s.do === 'release') {
@@ -278,6 +289,10 @@ const flush = () => new Promise((ok) => setImmediate(ok));
     }
     for (let i = 0; i < 6; i += 1) { await flush(); }
     intervals.forEach((f) => f());
+    const frame = rafs;
+    rafs = [];
+    frame.forEach((f) => f(clock));
+    if (want.native) { extra.native = { sent: sent.slice(), state: ctx.FomsPenNative ? ctx.FomsPenNative.state() : null }; }
     out.push(snap(extra));
   }
   process.stdout.write(JSON.stringify({ out }));

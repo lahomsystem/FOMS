@@ -1,0 +1,225 @@
+/* 공장 태블릿 앱 다리(proto 1) — 앱이 펜을 받아 그린 획을 웹 기록으로 넣는다. 약속 정본 android/foms-tablet/BRIDGE.md(바꿀 때는 앱과 한 PR).
+ * 보기 JS(foms-production-parts-viewer.js)가 window.FomsTabletApp.proto === 1 일 때만 화면을 열 때 받는다(앱 진단 요약을 쓰기 화면 전에도 받게) — 크롬은 이 파일을 안 받는다.
+ * pen-ink.js create 를 감싸 판마다 붙는다: 쓰는 판이 열리면 open · 자리가 바뀌면 rect · 도구 tool · 저장 중이나 묻는 줄 lock · 닫으면 close.
+ * 앱이 ready 로 답하기 전에는 hello 말고 아무것도 보내지 않는다(지금 웹 펜 그대로).
+ * stroke = 지금 펜 길(startObj → addPoint(화면 1px 거르기 · 한 선 한도) → 콕 찍은 점)과 똑같은 기록을 넣고 SVG 를 붙인 뒤 ack.
+ * feed = 화살표 · 지우개 · 글은 지금 down · move · up 그대로(무대에 펜 사건으로 보낸다 — pen-live.js 의 적중 끄기도 같이 돈다).
+ * 앱이 펜을 맡은 동안(ready · open · lock 아님) 웹에 오는 펜 사건(쓰는 층 밖에서 닿은 펜)은 닿음 문에서 버린다 — 앱과 웹이 따로 긋지 않게. */
+(function () {
+  'use strict';
+  var app = window.FomsTabletApp;
+  if (!app || app.proto !== 1 || window.FomsPenNative) { return; }
+
+  var PROTO = 1;
+  var FEED_ID = 9001; // feed 사건의 pointerId(진짜 펜 번호와 안 겹치게)
+  var KEEP_IDS = 64; // 받은 stroke 번호 — 같은 번호가 다시 오면 넣지 않고 ack 만
+  var KEY_RE = /^[a-z]{1,8}$/;
+  var STR_RE = /^[a-z0-9_.-]{1,24}$/; // pen_log.py 와 같은 규칙(키 40 · 수 목록 64 · 한 번에 1~20획)
+  var st = { ready: false, app: '', cur: null, feeding: false, raf: 0 };
+
+  function r1(v) { return Math.round(v * 10) / 10; }
+  function post(m) {
+    var n = window.FomsTabletNative;
+    if (!n || typeof n.postMessage !== 'function') { return; }
+    try { n.postMessage(JSON.stringify(m)); } catch (e) { /* 앱이 없어도 웹은 그대로 */ }
+  }
+
+  // ── 지금 판 모습 ──
+  function locked(c) {
+    var s = c.x.s;
+    if (!s.enabled || s.dead) { return true; }
+    var v = c.x.stage;
+    while (v && !(v.hasAttribute && v.hasAttribute('data-pp-viewer'))) { v = v.parentNode; }
+    var ask = v && v.querySelector ? v.querySelector('[data-pp-pask]') : null;
+    return !!(ask && !ask.hidden); // 묻는 줄(저장 안 하고 닫을까요?)
+  }
+  function rectOf(c) {
+    var r = c.x.s.svg.getBoundingClientRect();
+    return { x: r1(r.left), y: r1(r.top), w: r1(r.width), h: r1(r.height) };
+  }
+  function dpr() { return Number(window.devicePixelRatio) || 1; }
+  function toolOf(c) { // 앱 젖은 선 모양 — 형광펜은 pen-ink.js 의 형광펜 꼴 그대로(startObj)
+    var s = c.x.s;
+    var o = s.tool === 'marker' ? c.x.startObj([0, 0]) : null;
+    return { tool: s.tool === 'erase' ? 'eraser' : s.tool, color: o ? o.stroke : s.color, width: o ? o.strokeWidth : s.width, alpha: o ? o.opacity : 1 };
+  }
+  function opened(c) {
+    var s = c.x.s;
+    var m = toolOf(c);
+    c.open = true;
+    c.lock = false;
+    c.rect = JSON.stringify(rectOf(c));
+    c.tool = JSON.stringify(m);
+    post({ t: 'open', rect: rectOf(c), dpr: dpr(), base_w: s.base.w, base_h: s.base.h, tool: m.tool, color: m.color, width: m.width, alpha: m.alpha });
+  }
+  function sync(c) { // 바뀐 것만 보낸다
+    var s = c.x.s;
+    if (!st.ready || st.cur !== c || s.dead || !s.svg) { return; }
+    if (!c.open) { if (!s.enabled) { return; } opened(c); }
+    var lk = locked(c);
+    if (lk !== c.lock) { c.lock = lk; post({ t: 'lock', on: lk }); }
+    var r = JSON.stringify(rectOf(c));
+    if (r !== c.rect) { c.rect = r; post({ t: 'rect', rect: rectOf(c), dpr: dpr() }); }
+    var m = toolOf(c);
+    var tk = JSON.stringify(m);
+    if (tk !== c.tool) { c.tool = tk; post({ t: 'tool', tool: m.tool, color: m.color, width: m.width, alpha: m.alpha }); }
+  }
+  function loop() { // 확대 · 이동 · 창 크기 · 묻는 줄 — 프레임마다 견줘 바뀔 때만
+    st.raf = 0;
+    if (!st.ready || !st.cur) { return; }
+    sync(st.cur);
+    if (typeof window.requestAnimationFrame === 'function') { st.raf = window.requestAnimationFrame(loop); }
+  }
+  function run() { if (!st.raf) { loop(); } }
+
+  // ── 앱 → 웹 ──
+  function cleanPts(list, base) {
+    var out = [];
+    for (var i = 0; i < list.length; i += 1) {
+      var p = list[i];
+      if (!p || !isFinite(p[0]) || !isFinite(p[1])) { continue; }
+      out.push([r1(Math.max(0, Math.min(base.w, Number(p[0])))), r1(Math.max(0, Math.min(base.h, Number(p[1]))))]);
+    }
+    return out;
+  }
+  function stroke(c, m) {
+    var x = c.x;
+    var s = x.s;
+    if (typeof m.id !== 'number' || m.id % 1 !== 0 || !Array.isArray(m.pts)) { return; }
+    if (c.seen.indexOf(m.id) >= 0) { post({ t: 'ack', id: m.id }); return; }
+    if (!c.open || !s.svg || locked(c)) { return; } // 저장 중 · 묻는 줄 — 넣지 않고 ack 도 안 한다(앱이 1초 뒤 지우고 diag 에 적는다)
+    var pts = cleanPts(m.pts, s.base);
+    if (!pts.length) { return; }
+    c.ink.commitText();
+    if (x.full()) { return; } // 300개 — 한도 글은 pen.js onLimit
+    x.push();
+    var keep = s.tool;
+    if (keep !== 'marker') { s.tool = 'pen'; }
+    var a = { obj: x.startObj(pts[0]) };
+    s.tool = keep;
+    var r = s.svg.getBoundingClientRect();
+    s.px = s.base.w / (r.width || 1); // 웹 pt() 와 같은 화면 1px 거르기
+    var from = s.objs.length;
+    s.objs.push(a.obj);
+    for (var i = 1; i < pts.length; i += 1) { x.addPoint(a, pts[i]); }
+    var o = a.obj;
+    if (o.points.length === 2) { o.points.push(r1(o.points[0] + 0.5), r1(o.points[1] + 0.5)); } // 콕 찍은 점
+    if (s.svg.children.length === from) { // 그 앞 SVG 가 그대로면 새 것만 붙인다(pen-live.js end 와 같은 길)
+      for (var k = from; k < s.objs.length; k += 1) { s.lastG = s.svg.appendChild(x.draw(s.objs[k], k)); }
+      x.changed();
+    } else { x.paint(); }
+    c.seen.push(m.id);
+    if (c.seen.length > KEEP_IDS) { c.seen.shift(); }
+    post({ t: 'ack', id: m.id });
+  }
+  function feed(c, m) {
+    var type = { down: 'pointerdown', move: 'pointermove', up: 'pointerup' }[m.kind];
+    if (!type || !isFinite(m.x) || !isFinite(m.y)) { return; }
+    var on = type !== 'pointerup';
+    var init = { bubbles: true, cancelable: true, pointerId: FEED_ID, pointerType: 'pen', isPrimary: true, clientX: Number(m.x), clientY: Number(m.y),
+      button: type === 'pointermove' ? -1 : 0, buttons: on ? 1 : 0, pressure: on ? 0.5 : 0 };
+    var E = window.PointerEvent;
+    st.feeding = true;
+    try {
+      if (typeof E === 'function' && c.x.stage.dispatchEvent) { c.x.stage.dispatchEvent(new E(type, init)); }
+    } catch (e) { /* 한 사건을 못 넘겨도 다음 사건은 받는다 */ } finally { st.feeding = false; }
+  }
+  function cleanVal(v) {
+    if (typeof v === 'boolean') { return v ? 1 : 0; }
+    if (typeof v === 'number') { return isFinite(v) && Math.abs(v) <= 1e6 ? v : null; }
+    if (typeof v === 'string') { return STR_RE.test(v) ? v : null; }
+    if (!Array.isArray(v) || v.length > 64) { return null; }
+    for (var i = 0; i < v.length; i += 1) { if (typeof v[i] !== 'number' || !isFinite(v[i]) || Math.abs(v[i]) > 1e6) { return null; } }
+    return v;
+  }
+  function cleanMap(o) { // 규칙에 안 맞는 칸은 뺀다(서버는 한 칸만 틀려도 통째로 400)
+    if (!o || typeof o !== 'object' || Array.isArray(o)) { return null; }
+    var out = {};
+    var n = 0;
+    Object.keys(o).forEach(function (k) {
+      var v = KEY_RE.test(k) && n < 40 ? cleanVal(o[k]) : null;
+      if (v !== null) { out[k] = v; n += 1; }
+    });
+    return n ? out : null;
+  }
+  function diag(m) { // 앱 진단 요약 → 펜 진단 로그. 사장님이 직접 받기로 한 것이라 pen-touch.js LOG 날짜 창과 상관없이 보낸다(앱일 때만). 20획씩, 400 이어도 조용히 버린다
+    if (!Array.isArray(m.strokes)) { return; }
+    var list = m.strokes.map(cleanMap).filter(Boolean);
+    var dev = { src: 'app' };
+    if (typeof st.app === 'string' && STR_RE.test(st.app)) { dev.app = st.app; }
+    var h = { 'Content-Type': 'application/json', Accept: 'application/json' };
+    if (typeof window.fomsCsrfToken === 'function') { h['X-CSRFToken'] = window.fomsCsrfToken(); }
+    var call = window.fomsMutationFetch || window.fetch;
+    for (var i = 0; i < list.length; i += 20) {
+      var body = JSON.stringify({ dev: dev, strokes: list.slice(i, i + 20) });
+      try { Promise.resolve(call('/api/production/pen-log', { method: 'POST', credentials: 'same-origin', headers: h, body: body })).catch(function () {}); } catch (e) { /* 진단일 뿐 */ }
+    }
+  }
+  function recv(m) {
+    if (typeof m === 'string') { try { m = JSON.parse(m); } catch (e) { return; } }
+    if (!m || typeof m !== 'object') { return; }
+    if (m.t === 'ready') {
+      if (m.proto !== PROTO) { return; }
+      st.ready = true;
+      st.app = m.app;
+      if (st.cur) { sync(st.cur); run(); }
+      return;
+    }
+    if (m.t === 'diag') { diag(m); return; } // 쓰기 화면이 안 열려 있어도(앱 진단 화면)
+    if (!st.ready) { return; }
+    var c = st.cur;
+    if (!c) { return; }
+    if (m.t === 'stroke') { stroke(c, m); } else if (m.t === 'feed' && c.open) { feed(c, m); }
+  }
+
+  // ── 앱이 펜을 맡은 동안 웹 펜 사건은 닿음 문에서 버린다(feed 로 보낸 사건만 통과) ──
+  function taken(e) { var c = st.cur; return !!(e && e.pointerType === 'pen' && !st.feeding && st.ready && c && c.open && !locked(c)); }
+  function gate(T) {
+    if (!T || typeof T.down !== 'function' || typeof T.move !== 'function' || T.down.native) { return T; }
+    var tDown = T.down;
+    var tMove = T.move;
+    T.down = function (e, a) { return taken(e) ? 'no' : tDown(e, a); };
+    T.move = function (e, a) { return taken(e) && !(a && a.id === e.pointerId) ? 'ok' : tMove(e, a); };
+    T.down.native = true;
+    return T;
+  }
+
+  // ── 판마다 붙기 ──
+  function attach(ink) {
+    var c = { ink: ink, x: ink.native(), open: false, lock: false, rect: '', tool: '', seen: [] };
+    var en = ink.enable;
+    var set = ink.set;
+    var des = ink.destroy;
+    ink.enable = function (yes) { en(yes); sync(c); run(); };
+    ink.set = function (k, v) { set(k, v); sync(c); };
+    ink.destroy = function () {
+      if (c.open && st.ready) { post({ t: 'close' }); }
+      c.open = false;
+      if (st.cur === c) { st.cur = null; }
+      des();
+    };
+    st.cur = c;
+    run();
+    return ink;
+  }
+  function hook(lib) { // pen-ink.js create 를 감싼다
+    var make = lib && lib.create;
+    if (typeof make === 'function' && !make.native) {
+      lib.create = function (opts) { var ink = make(opts); return ink && typeof ink.native === 'function' ? attach(ink) : ink; };
+      lib.create.native = true;
+    }
+    return lib;
+  }
+  function when(name, wrap) { // 화면을 열 때 받으면 쓰기 JS 는 [기록 쓰기] 때 온다 — 들어오는 순간 감싼다
+    var v = wrap(window[name]);
+    if (v) { return; }
+    try { Object.defineProperty(window, name, { configurable: true, enumerable: true, get: function () { return v; }, set: function (n) { v = wrap(n); } }); } catch (e) { /* 못 걸면 앱 획만 못 받는다 */ }
+  }
+  when('FomsPenInk', hook);
+  when('FomsPenTouch', gate);
+  app.recv = function (m) { try { recv(m); } catch (e) { /* 앱이 부른 자리로 오류를 던지지 않는다 */ } };
+  window.FomsPenNative = {
+    state: function () { var c = st.cur; return { ready: st.ready, open: !!(c && c.open), lock: !!(c && c.lock), objs: c ? c.ink.objects() : null }; }
+  };
+  post({ t: 'hello', proto: PROTO });
+})();

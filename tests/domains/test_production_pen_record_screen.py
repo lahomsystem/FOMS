@@ -35,8 +35,9 @@ JS = ROOT / "static/js/production"
 CHECK = ROOT / "tests/support/production_pen_node_checks.js"
 CSS = ROOT / "static/css/contexts/production/pen-record.css"
 PIN = "20261210c"  # 12-10 c: 획 요약 로그 12-10~12-24 주소 없이도(LOG) — 12-10 b: 펜 진단 로그(pen-touch.js drain · pen.js 2초마다 보냄) — 12-10 a: 펜 곡선 · 꼬리(pen.js sync) · 닿음 문 · 쓰는 상태 JS(pen-touch.js · pen.js) — 11-29 v: 펜 닿음 문 · 손날 문(test_production_pen_input_1129) · 12-01 a: 펜 지우개 단추
-INK_PIN = "20261210a"  # 12-10 a: 중점 곡선 · 꼬리 지우기 · 바뀜 번호 · 그리기 JS 둘(pen-live.js · pen-ink.js — 2026-11-29 쓸 때 지연 줄이기 · 12-01 a: 펜 지우개 단추로 닿은 획 = 지우개)
-VIEW_PIN = "20261203r"  # 보기 JS(켬 · 꺼짐 같은 핀 — w: 쓰기 JS 넷을 차례로 받는다)
+LIVE_PIN = "20261210a"  # 12-10 a: 중점 곡선 · 꼬리 지우기(pen-live.js)
+INK_PIN = "20261210n"  # 12-10 n: 태블릿 앱 다리용 안쪽 함수 꺼내기(native()) — 12-10 a: 중점 곡선 · 꼬리 지우기 · 바뀜 번호 · 그리기 JS 둘(pen-live.js · pen-ink.js — 2026-11-29 쓸 때 지연 줄이기 · 12-01 a: 펜 지우개 단추로 닿은 획 = 지우개)
+VIEW_PIN = "20261210n"  # 보기 JS(켬 · 꺼짐 같은 핀 — 12-10 n: 태블릿 앱이면 다리 JS(pen-native.js)를 화면을 열 때 받는다 · w: 쓰기 JS 넷을 차례로 받는다)
 ZOOM_PIN = "20261129v"  # 확대 JS(켬 · 꺼짐 같은 핀 — v: 손날 문)
 CSS_PIN = "20261210a"  # 12-10 a: .pp-vimg 누름 빛 없앰 · pen-record.css 만 — 11-29 x: 펜으로 찍는 동안 누른 꼴(.is-pen-down) · v: 쓰는 화면 touch-action · 진단 띠 · 11-29 a: 보는 줄 이름 칸 안 줄임 · '‹ 닫기' 19px(UI 평가 G11 · D15)
 NOTE = {"version": 3, "by": "김재단", "at": "11/27 16:40", "view_url": "/api/files/view/orders/9/production/note3.png"}
@@ -206,7 +207,7 @@ def test_켬_기록_있는_카드는_속성_넷과_딱지_바뀌기_전은_data_
         assert f'aria-label="{label}"' in html, label
     # 쓰기 JS 둘은 첫 화면에 script 로 싣지 않는다 — [기록 쓰기]의 data-* 주소로 처음 누를 때 받는다
     assert not re.search(r"<script[^>]+foms-production-pen", html)
-    assert f'data-pp-pen-live="/static/js/production/foms-production-pen-live.js?v={INK_PIN}"' in html
+    assert f'data-pp-pen-live="/static/js/production/foms-production-pen-live.js?v={LIVE_PIN}"' in html
     assert f'data-pp-pen-ink="/static/js/production/foms-production-pen-ink.js?v={INK_PIN}"' in html
     assert f'data-pp-pen-js="/static/js/production/foms-production-pen.js?v={PIN}"' in html
     assert f'data-pp-pen-touch="/static/js/production/foms-production-pen-touch.js?v={PIN}"' in html  # 닿음 문 · 손날 문(ink 다음 · pen 앞)
@@ -294,7 +295,7 @@ def test_펜_마우스는_쓰고_손가락은_안_쓴다_되돌리기_저장_잠
                       {"do": "btn", "v": "redo"}, {"do": "btn", "v": "save"}])
     opened, editing, finger, pen, mouse, undo1, undo2, redo, saved = out
     assert (opened["has_pen"], opened["loaded"], opened["write"]) == (False, [], {"hidden": False, "text": "기록 쓰기"})  # 첫 화면 값 0
-    assert editing["loaded"] == [f"/static/js/production/foms-production-pen-live.js?v={INK_PIN}", f"/static/js/production/foms-production-pen-ink.js?v={INK_PIN}",
+    assert editing["loaded"] == [f"/static/js/production/foms-production-pen-live.js?v={LIVE_PIN}", f"/static/js/production/foms-production-pen-ink.js?v={INK_PIN}",
                                  f"/static/js/production/foms-production-pen-touch.js?v={PIN}",
                                  f"/static/js/production/foms-production-pen.js?v={PIN}"]
     assert (editing["editing"], editing["edit_cls"], editing["view_hidden"], editing["edit_hidden"], editing["vbot_hidden"]) == (True, True, True, False, True)
