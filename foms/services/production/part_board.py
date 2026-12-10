@@ -333,7 +333,7 @@ def sort_cards(cards: list[dict[str, Any]], part: str, mine: bool = False) -> li
 
     미정(검수 = 검수 할 수 있음) → 담당 → 완료 → 막힘(보류 · 도면 수정 중 · 검수 전 '… 미완료'). 주문 순서는 만들 것 줄 순서
     (``order_pos``) 그대로다. ``mine``(파트 계정 보기)이면 내 몫이 작업 중인 장([내 작업] 칸이 세는 ``in_need``)이 맨 앞(2026-11-27).
-    엣지는 상태 묶음 안에서 같은 색끼리(:func:`~.part_color.color_rank`) + "같은 색 N장" 묶음(:func:`~.part_color.color_runs`, 답 223 ~ 227).
+    엣지 · 재단(2026-12-10)은 상태 묶음 안에서 같은 색끼리(:func:`~.part_color.color_rank`) + "같은 색 N장" 묶음(:func:`~.part_color.color_runs`, 답 223 ~ 227).
     """
     first = (lambda c: 0 if c.get("in_need") else 1) if mine else (lambda c: 0)
     head = lambda c: (first(c), sort_rank(c, part))  # noqa: E731 — 상태 자리(색 묶음은 이 안에서만 붙는다)

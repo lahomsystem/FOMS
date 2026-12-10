@@ -149,9 +149,10 @@ def test_정렬은_상태_차례_안에서_넷_드문_색_가나다_색_둘_모�
     got = [c["order_pos"] for c in sort_cards(cards, "edge")]
     # 미정: 화이트 · 클린화이트 · 포그그레이(둘) · 샌드그레이 · 메이플 · 바탕… · 아이보리 · 색 둘 · 모르는 장 → 작업 중 → 완료 → 막힘
     assert got == [9, 8, 1, 10, 6, 5, 13, 0, 4, 3, 2, 12, 7, 11]
-    plain = [dict(c, color=None) for c in cards]  # 대조군: 다른 파트는 지금 차례(상태 → 주문 · 장 번호) 그대로
-    assert [c["order_pos"] for c in sort_cards(plain, "cut")] == [0, 1, 3, 4, 5, 6, 8, 9, 10, 13, 2, 12, 7, 11]
-    assert color_rank(cards[0], "cut") == () and color_runs(plain, "cut", lambda c: 0) == plain
+    assert [c["order_pos"] for c in sort_cards([dict(c) for c in cards], "cut")] == got  # 재단도 같은 색끼리(2026-12-10)
+    plain = [dict(c, color=None) for c in cards]  # 대조군: 조립 · 검수는 지금 차례(상태 → 주문 · 장 번호) 그대로
+    assert [c["order_pos"] for c in sort_cards(plain, "assemble")] == [0, 1, 3, 4, 5, 6, 8, 9, 10, 13, 2, 12, 7, 11]
+    assert color_rank(cards[0], "assemble") == () and color_runs(plain, "inspect", lambda c: 0) == plain
 
 
 def test_같은_색_N장은_묶음_첫_안_끝낸_카드에만_한_장이면_없음() -> None:
@@ -187,7 +188,7 @@ def test_엣지_판_이름표_빨강_모으기_N장(client, cohort) -> None:
     assert f'<span class="pp-colorhd is-none"><b>{NONE_TEXT}</b></span>' in html  # 빈 값 = 회색 안내 글(빨강 · 묶음 글 없음)
 
 
-def test_다른_파트는_이름표_묶음_없이_지금_그대로(client, cohort) -> None:
+def test_조립_검수는_이름표_묶음_없이_지금_그대로(client, cohort) -> None:
     _edge, _other, lead, o = _board_seed(client)
     assembler = make_user("김조립", part="assemble")
     pages = [_page(client, lead, HOME + f"?tab=parts&part={p}" + DAY) for p in ("assemble", "inspect")]
@@ -201,11 +202,13 @@ def test_다른_파트는_이름표_묶음_없이_지금_그대로(client, cohor
     assert len(keys) == 11 and keys.index(o["sol"].keys[1]) == keys.index(o["sol"].keys[0]) + 1
     assert next(c for c in plain if c["key"] == o["hani"].keys[0])["item"] == "W2400 · 화이트 · 붙박이장1, 붙박이장2, 붙박이장3"
     assert next(c for c in plain if c["key"] == o["eun"].keys[0])["item"] == "W2400 · 바탕 포그그레이 홈바 티크 우드 · 붙박이장1"
-    # 재단은 이름표만 새로 생겼다(2026-12-10) — 묶음 글 · 색 차례는 없고 카드 차례 · 장 수는 조립과 같다
+    # 재단은 엣지처럼 이름표 + 같은 색끼리 모아 "같은 색 N장"(2026-12-10) — 장 수는 조립과 같다
     cut_html = _page(client, lead, HOME + "?tab=parts&part=cut" + DAY)
     cut = _cards(cut_html)
-    assert "pp-colorhd" in cut_html and "data-pp-run" not in cut_html and "data-pp-colorn" not in cut_html
-    assert [c["key"] for c in cut] == keys  # 색으로 안 모은다 — 주문 차례 그대로
+    assert "pp-colorhd" in cut_html and "data-pp-run" in cut_html and "같은 색 " in cut_html
+    assert sorted(c["key"] for c in cut) == sorted(keys) and [c["key"] for c in cut] != keys  # 같은 장들이 색 차례로 다시 선다
+    runs = [c["run"] for c in cut if c["run"]]
+    assert all(runs.index(r) + runs.count(r) - 1 == len(runs) - 1 - runs[::-1].index(r) for r in runs)  # 한 묶음은 붙어 선다
     assert next(c for c in cut if c["key"] == o["eun"].keys[0])["head"] == "바탕 포그그레이 홈바 티크 우드"  # 섞인 글 = 통째 한 이름표
 
 
