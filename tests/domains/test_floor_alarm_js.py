@@ -198,7 +198,10 @@ def test_멈춤_알람이_떠_있을_때_소리_단추를_누르면_새_일_소�
 loadSources();
 const S = window.FOMSUrgentSound;
 const btn = makeEl({}); btn._closest['[data-foms-urgent-sound-toggle]'] = btn;
-S.start('PRODUCTION_FLOOR_STOP_DATE');
+const awake = Audio.prototype.resume;
+Audio.prototype.resume = function () { return Promise.reject(new Error('누름이 필요')); };  // 누른 적 없는 화면
+S.start('PRODUCTION_FLOOR_STOP_DATE'); await flush();
+Audio.prototype.resume = awake;
 clock += 5000;
 fire('click', btn); await flush();
 const v = stats.voices[stats.voices.length - 1];
