@@ -19,10 +19,11 @@ import pytest
 from db import db_session
 from foms.web.auth.routes import _held_marks_note
 from models import Order
-from tests.domains.test_production_item_cancel_alarm_1202 import STOP, _stops, _unlink
+from tests.domains.test_production_item_cancel_alarm_1202 import STOP, WIDE, _stops, _unlink
 from tests.domains.test_production_item_cancel_tag_1202 import (  # noqa: F401  _cohort = 준비물(새 흐름 셸)
     HOME, TABLET, UIDS, _cohort, _login, _order, _user,
 )
+from tests.support.production_factory_seed import factory_user
 from tests.support.production_floor_alarm_seed import capture, kinds, switch_on
 from tests.support.production_part_claim_seed import HISTORY, ONE, events, row
 
@@ -76,7 +77,7 @@ def _counts(client, who) -> dict:
 # 닫는다
 # --------------------------------------------------------------------------- #
 def test_취소로_빠지는_도면의_열린_작업_기록을_작업_멈춤으로_닫는다(client, crew) -> None:
-    kim, park = crew["kim"], crew["park"]
+    kim, park, far = crew["kim"], crew["park"], factory_user("먼공장가짜", factory=2, part="cut")
     oid, keys = _order("멈춤가짜")
     _press(client, kim, oid, keys[2], "take", "none")   # 화장대 도면
     _press(client, park, oid, keys[0], "take", "none")  # 붙박이장 도면
@@ -91,7 +92,9 @@ def test_취소로_빠지는_도면의_열린_작업_기록을_작업_멈춤으�
     assert _history(client, crew["lead"], oid, keys[2]) == [("take", "김재단가짜", None), ("done", "김재단가짜", STOP_WORD)]
     payload = _stopped_events(oid)
     assert [(p["key"], p["action"], p["from"], p["to"]) for p in payload] == [(keys[2], "done", "NEED", "DONE")]
-    assert _stops(kim.id) == [STOP] and kinds(park.id) == []  # 현장 알람(답 217 ①)은 닫은 뒤에도 그 도면 작업자에게만
+    # 현장 알람(답 217 ①)의 '멈추세요' 는 닫은 뒤에도 그 도면 작업자에게만 — 다른 도면 작업자는 같은 공장 생산팀 반장 글만(2026-12-10)
+    assert _stops(kim.id) == [STOP] and _stops(park.id) == [WIDE]
+    assert kinds(far.id) == []  # 다른 공장 생산팀(음성)
 
 
 def test_재현_판_숫자와_사람_묶음은_원래_지금_도면만_본다(client, crew) -> None:

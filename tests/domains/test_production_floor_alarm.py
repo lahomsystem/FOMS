@@ -72,7 +72,8 @@ def test_switch_off_makes_no_rows_and_no_queries(crew, monkeypatch, value):
     # 음성 대조군(같은 준비물 · 같은 부름): 켜면 줄이 생긴다.
     switch_on(monkeypatch)
     writes()
-    assert kinds() == ["NEW_GIVEN", "STOP_TAKEN"]
+    # 보류(STOP_HOLD)는 2026-12-10 부터 그 공장 생산팀 나머지에게도 간다 — 누른 반장 빼고 김재단 · 오재단 · 한검수 셋.
+    assert kinds() == ["NEW_GIVEN", "STOP_TAKEN"] + ["STOP_HOLD"] * 3
 
 
 def test_template_flag_follows_the_switch(app, monkeypatch):
