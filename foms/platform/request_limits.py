@@ -77,6 +77,8 @@ _CS_EDIT_PHOTO_CAP = 5 * _MIB + 256 * _KIB
 _NOTICE_IMAGE_CAP = 15 * _MIB + 256 * _KIB
 #   - production pen note         : ``drawing_note_write.py`` ``MAX_INK_BYTES`` 10 MiB 펜 기록 PNG + 기록 원본 글(폼 칸 1 MiB)
 _PEN_NOTE_CAP = 11 * _MIB + 256 * _KIB
+#   - production pen log          : ``pen_log.py`` 펜 진단 로그 — 획 20개 묶음
+_PEN_LOG_CAP = 32 * _KIB
 
 #   - orderer logo (출고 설정)    : ``orderer_logos.py`` ``MAX_LOGO_BYTES`` 2 MiB
 _ORDERER_LOGO_CAP = 2 * _MIB + 256 * _KIB
@@ -146,6 +148,7 @@ _MANIFEST: tuple[BodyCap, ...] = (
     # 생산 도면 펜 기록 저장(설계서 2026-11-28 §8 — 펜 기록 투명 PNG 한 장 + 기록 원본 글). 빠지면 1 MiB 기본 캡에 걸려 큰 도면의
     # 기록이 핸들러의 413 NOTE_TOO_LARGE 대신 본문 잘린 413 이다.
     BodyCap(r"^/api/production/drawing-notes$", _PEN_NOTE_CAP, 1, "pen_note"),
+    BodyCap(r"^/api/production/pen-log$", _PEN_LOG_CAP, 0, "pen_log"),
 )
 
 # Presigned / direct-upload surfaces: the file bytes go browser -> R2/S3, only a

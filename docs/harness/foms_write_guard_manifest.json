@@ -938,6 +938,10 @@
       "mode": "guard",
       "rule": "/api/production/part-marks/basic"
     },
+    "production_pen_log.api_production_pen_log": {
+      "mode": "guard",
+      "rule": "/api/production/pen-log"
+    },
     "quest.api_order_quest_approve": {
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/quest/approve"

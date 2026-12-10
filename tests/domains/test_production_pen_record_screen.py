@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static/js/production"
 CHECK = ROOT / "tests/support/production_pen_node_checks.js"
 CSS = ROOT / "static/css/contexts/production/pen-record.css"
-PIN = "20261210a"  # 12-10 a: 펜 곡선 · 꼬리(pen.js sync) · 닿음 문 · 쓰는 상태 JS(pen-touch.js · pen.js) — 11-29 v: 펜 닿음 문 · 손날 문(test_production_pen_input_1129) · 12-01 a: 펜 지우개 단추
+PIN = "20261210b"  # 12-10 b: 펜 진단 로그(pen-touch.js drain · pen.js 2초마다 보냄) — 12-10 a: 펜 곡선 · 꼬리(pen.js sync) · 닿음 문 · 쓰는 상태 JS(pen-touch.js · pen.js) — 11-29 v: 펜 닿음 문 · 손날 문(test_production_pen_input_1129) · 12-01 a: 펜 지우개 단추
 INK_PIN = "20261210a"  # 12-10 a: 중점 곡선 · 꼬리 지우기 · 바뀜 번호 · 그리기 JS 둘(pen-live.js · pen-ink.js — 2026-11-29 쓸 때 지연 줄이기 · 12-01 a: 펜 지우개 단추로 닿은 획 = 지우개)
 VIEW_PIN = "20261203r"  # 보기 JS(켬 · 꺼짐 같은 핀 — w: 쓰기 JS 넷을 차례로 받는다)
 ZOOM_PIN = "20261129v"  # 확대 JS(켬 · 꺼짐 같은 핀 — v: 손날 문)
