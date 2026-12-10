@@ -271,8 +271,11 @@
   }
 
   // 완료 취소 — 제작완료 → 제작중 되돌림(시트 전용, 묻기만). 재제작 완료였으면 서버가 rework 를 다시 활성으로. 후진 전이라 보류 게이트 없음.
+  // 도면 2장 이상이면 먼저 고르기 창(사장님 2026-12-10 "골라서 취소") — 고른 도면의 검수만 미정, 나머지는 완료 그대로.
   function productionUncomplete(orderId, btn) {
     if (!orderId) return;
+    var pick = window.FomsSheetRework;
+    if (pick && pick.undo && pick.undo(btn, function (body) { return submitTransition(orderId, "/production/uncomplete", body, btn); })) return;
     var text = "완료를 취소하고 제작 중으로 되돌릴까요?";
     ask(btn, { title: text, yes: "완료 취소", plain: text }, function () {
       return submitTransition(orderId, "/production/uncomplete", {}, btn);

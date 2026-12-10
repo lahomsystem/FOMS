@@ -91,6 +91,8 @@ from foms.services.production.defect_board import request_key as _defect_request
 from foms.services.notifications import production_defect_notice as defect_notice  # 불량 영업 담당 · 관리자 알림(같은 설계서 §5)
 from foms.api.notifications import invalidate_badge_cache_for_user_ids  # 위 알림 받는 사람 종 배지(API 층 캐시)
 from foms.services.production.rework_sheets import ReworkRefusal, apply_pick, read_pick
+from foms.services.production.uncomplete_pick import apply_uncomplete_pick, read_uncomplete_pick, wants_pick
+from foms.services.orders.drawing_factory import has_second_factory
 from foms.services.production.order_write_helpers import (  # noqa: F401  # 옮긴 조각 — 옛 이름 그대로 다시 내보냄(시험 · 다른 생산 API)
     PRODUCTION_HOLD_HISTORY_CAP as _PRODUCTION_HOLD_HISTORY_CAP,
     _append_hold_history,
@@ -449,7 +451,7 @@ def _apply_cancel_side_effects(db: Any, order: Order, user: Any, user_id: Any,
 
 
 def _apply_uncomplete_side_effects(db: Any, order: Order, user: Any, user_id: Any,
-                                   event_id: Any, requested_factories: Any = None) -> None:
+                                   event_id: Any, requested_factories: Any = None, pick: Any = None) -> None:
     """PRODUCTION_UNCOMPLETE 전이 후 same-tx side-effect: history·재제작 복원·event 보강.
 
     직전 완료가 재제작 완료였으면(``rework.completed_at`` 존재 + ``active`` False) rework 를
@@ -459,10 +461,20 @@ def _apply_uncomplete_side_effects(db: Any, order: Order, user: Any, user_id: An
 
     2공장(설계서 2026-11-23 §4-14 · §19 여섯째): 섞인 주문은 누른 사람 공장 표지만 지운다(관리자는 몸 ``factories`` 로 고름 — 기본
     둘 다). 다른 공장은 완료 그대로 남는다. 다시 열린 공장이 없으면 있는 공장을 모두 연다(막다른 길 막기). 한 공장 주문은 그대로.
+
+    고른 도면(``pick`` — 사장님 2026-12-10 "골라서 취소")이 있으면 그 도면의 검수만 미정으로, 나머지는 완료로 남기고 공장 표지도 고른
+    도면이 있는 공장만 지운다(:mod:`foms.services.production.uncomplete_pick`).
     """
     sd = copy.deepcopy(_ensure_dict(order.structured_data))
-    _append_stage_history(sd, "PRODUCTION", "완료 취소 (제작중 복귀)", user)
-    reopened = reopen_after_uncomplete(user, sd, requested_factories)
+    _append_stage_history(sd, "PRODUCTION", f"완료 취소 (도면 {', '.join(map(str, pick.numbers))}번 · 제작 중 복귀)"
+                          if pick is not None else "완료 취소 (제작중 복귀)", user)
+    if pick is not None:
+        if not isinstance(sd.get("production"), dict):
+            sd["production"] = {}
+        apply_uncomplete_pick(db, order, sd, pick, user)
+        reopened = list(pick.factories) if has_second_factory(sd) else []
+    else:
+        reopened = reopen_after_uncomplete(user, sd, requested_factories)
 
     production = sd.get("production") if isinstance(sd.get("production"), dict) else None
     rework = production.get("rework") if isinstance(production, dict) else None
@@ -478,6 +490,7 @@ def _apply_uncomplete_side_effects(db: Any, order: Order, user: Any, user_id: An
     _merge_event_payload(db, event_id, {
         "domain": "PRODUCTION_DOMAIN", "action": "PRODUCTION_COMPLETE_REVERTED",
         "rework_restored": rework_restored, **({"factories_reopened": reopened} if reopened else {}),
+        **({"keys": list(pick.keys), "numbers": list(pick.numbers)} if pick is not None else {}),
     })
     _reopen_last_production_run(db, order.id, sd)
     _audit_production(order, "PRODUCTION_COMPLETE_CANCELED", user_id,
@@ -984,6 +997,12 @@ def api_production_uncomplete(order_id: int):
         override = resolve_admin_override(user, body)
         punched: list = []
         from_stage = read_main_stage(order)
+        pick = None
+        if wants_pick(body):  # 고른 도면만(사장님 2026-12-10) — 잘못 고른 것은 업무 문이 아니라 잘못된 요청(관리자 뚫기 없음)
+            try:
+                pick = read_uncomplete_pick(user, order.structured_data, body)
+            except ReworkRefusal as refusal:
+                return jsonify(refusal.body()), refusal.status
 
         # 전이 전제조건: 제작완료(시공/CONSTRUCTION) 에서만 완료 취소 허용. 레거시 한글 값 포함.
         if not (replay := _idempotency_receipt_exists(db, user_id, _POLICY_PRODUCTION_UNCOMPLETE, idem_key)):
@@ -1009,7 +1028,7 @@ def api_production_uncomplete(order_id: int):
             return _transition_error_response(exc)
 
         if not result.replayed:
-            _apply_uncomplete_side_effects(db, order, user, user_id, result.event_id, body.get("factories"))
+            _apply_uncomplete_side_effects(db, order, user, user_id, result.event_id, body.get("factories"), pick)
         if override is not None and punched:
             record_admin_override_event(
                 db, order, override=override, gates=punched,
@@ -1018,7 +1037,8 @@ def api_production_uncomplete(order_id: int):
         db.commit()
         return jsonify({
             "success": True,
-            "message": "완료를 취소했어요. (제작 중 복귀)",
+            "message": (f"도면 {len(pick.entries)}장의 완료를 취소했어요. 검수만 다시 해요." if pick is not None
+                        else "완료를 취소했어요. (제작 중 복귀)"),
             "new_status": "PRODUCTION",
         })
     except Exception as exc:  # noqa: BLE001 - 최종 방어(구체 전이 예외는 위에서 매핑)
