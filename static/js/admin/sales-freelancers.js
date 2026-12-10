@@ -11,7 +11,7 @@
   if (!root) return;
   var url = root.getAttribute('data-api-url');
   var canEdit = root.getAttribute('data-can-edit') === '1';
-  var TAX_LABELS = { WITHHOLD_3_3: '3.3% 떼고 지급', VAT_10: '부가세 10% 더해 지급', NONE: '세금 없음' };
+  var TAX_LABELS = { WITHHOLD_3_3: '3.3% 공제 지급', VAT_10: '부가세 10% 더해 지급', NONE: '세금 없음' };
   var state = { version: 0, freelancers: [], candidates: [], taxTypes: [] };
   var selectedId = null;
   var editingId = null;
