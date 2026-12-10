@@ -165,3 +165,14 @@ def test_rules_sort_by_real_usage_not_the_dead_column(app):
     assert order() == (["common/lm-spec-b", "common/lm-spec-a"],) * 3
     used = _rules(db_session, ["product_line/lm-1"], "LAHOM", day)["product_line/lm-1"][0]
     assert used.usage == 3
+
+
+def test_ontology_summary_carries_unlinked_and_violation_counts(who):
+    from foms.services.brain.interfaces import violations
+
+    health = ontology_summary(db_session, who["admin"], today=TODAY)["health"]
+    assert health["unlinked"] == link_measures(db_session, who["admin"], today=TODAY)["unlinked"] == 5  # 외톨이 5, 이어진 6
+    broken = {name: len(keys) for name, keys in violations(db_session, today=TODAY).items()}
+    assert health["violations"] == broken and health["violations_total"] == sum(broken.values())
+    cs = ontology_summary(db_session, who["cs_mgr"], today=TODAY)["health"]["unlinked"]
+    assert cs == 6  # 보는 사람 범위를 따른다

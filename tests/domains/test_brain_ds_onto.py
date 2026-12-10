@@ -288,3 +288,11 @@ def test_fill_link_sits_under_the_question_only_when_the_page_allows_it():
     assert "'data-ds-onto-fill': row.id" in detail and "text: '문장으로 채우기'" in detail
     assert detail.count("ctx.fill))") == 3  # 지식 종류 · ERP 물건 · 능력 질문 전체 표 모두 같은 칸
     assert "root.hasAttribute('data-fill-url')" in main
+
+
+@NODE
+def test_health_line_reads_plain(summaries):
+    assert _node("v.healthText({health: {unlinked: 3, violations_total: 2}})") == "안 이어진 지식 3개 · 규칙 어긋남 2개"
+    assert _node("[v.healthText({}), v.healthText(null)]") == ["", ""]
+    h = summaries["off"]["health"]
+    assert _node("v.healthText(data)", summaries["off"]) == f"안 이어진 지식 {h['unlinked']}개 · 규칙 어긋남 {h['violations_total']}개"
