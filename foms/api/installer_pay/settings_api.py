@@ -2,6 +2,8 @@
 
 - ``GET /settings`` → ``{version, settings}``
 - ``PUT /settings`` ``{base_version, settings}`` → ``{version, settings}``. 그사이 다른 사람이 저장했으면 409.
+  기준 주소가 있는데 좌표가 비었으면(화면은 주소를 고치면 좌표를 비워 보낸다) 저장 전에 카카오로 좌표를 찾아 채운다.
+  못 찾으면 400 — 좌표 없는 본사로 저장하면 운임 셈이 조용히 멈추기 때문이다(§5.1.4).
 - ``POST /settings/freight-preview`` ``{km, rule}`` → ``{km, freight}`` — 쓰는 것은 없다(운임 셈을 서버 한 곳에 두려고).
 - ``POST /distances/refresh`` ``{order_ids: [...]}`` → ``{refreshed, not_measured_yet, skipped}`` — 거리 기억 행을
   ``REFRESH`` 로 바꿔 두기만 한다(앞 값은 ``prev_distance_m`` 에 남김). 실제로 재는 것은 다음 밤 일꾼이다(카카오를 부르지 않음).
@@ -27,6 +29,34 @@ KM_MAX = 10_000
 REFRESH_MAX = 200
 _SAVE_FAILED = "저장하지 못했습니다. 잠시 뒤 다시 해 주세요."
 _STALE = "그사이 다른 사람이 설치 시공비 설정을 저장했습니다. 화면을 새로 고친 뒤 다시 해 주세요."
+_ORIGIN_NOT_FOUND = "기준 주소의 위치를 찾지 못했습니다. 주소를 도로명이나 지번까지 정확히 적어 주세요."
+_ORIGIN_LOOKUP_FAILED = "기준 주소의 위치를 지금 찾을 수 없습니다. 잠시 뒤 다시 저장해 주세요."
+
+
+def _geocode(address: str):
+    """주소 → ``(lat, lng)``. 못 찾으면 ``(None, None)``. 시험에서 바꿔 끼울 수 있게 따로 둔다."""
+    from foms.services.common.address_converter import FOMSAddressConverter
+    lat, lng, _status, _kind = FOMSAddressConverter().convert_address_with_reason(address)
+    return lat, lng
+
+
+def _fill_origin_coords(settings) -> str | None:
+    """기준 주소가 있는데 좌표가 비었으면 찾아 채운다(제자리 수정). 못 하면 화면에 보일 까닭, 되면 None."""
+    origin = settings.get("origin") if isinstance(settings, dict) else None
+    if not isinstance(origin, dict):
+        return None
+    address = str(origin.get("address") or "").strip()
+    if not address or (origin.get("lat") not in (None, "") and origin.get("lng") not in (None, "")):
+        return None
+    try:
+        lat, lng = _geocode(address)
+    except Exception:  # 열쇠 없음 · 끊김 — 주소 탓이 아니다
+        logger.exception("[INSTALLER_PAY] 기준 주소 좌표 찾기 실패")
+        return _ORIGIN_LOOKUP_FAILED
+    if lat is None or lng is None:
+        return _ORIGIN_NOT_FOUND
+    origin["lat"], origin["lng"] = float(lat), float(lng)
+    return None
 
 
 def _body() -> dict:
@@ -54,6 +84,9 @@ def api_save_settings():
         return denied
     body = _body()
     base_version = body.get("base_version", body.get("version"))
+    origin_error = _fill_origin_coords(body.get("settings"))
+    if origin_error:
+        return fail(400, origin_error)
     db = get_db()
     try:
         version, cleaned = save_settings(db, body.get("settings"), base_version=base_version,
