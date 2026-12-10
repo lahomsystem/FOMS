@@ -1,0 +1,162 @@
+package kr.foms.tablet.diag
+
+import kr.foms.tablet.pen.PenGate
+import kr.foms.tablet.pen.PenGateStats
+import kr.foms.tablet.pen.PenSample
+import kr.foms.tablet.pen.PenStrokeVerdict
+import kr.foms.tablet.pen.PenTool
+import java.util.Locale
+import kotlin.math.hypot
+import kotlin.math.roundToInt
+
+/**
+ * 획 요약(서버 pen_log.py 형식)을 만드는 곳. 값은 평범한 Map 이고 [DiagJson] 으로 글자가 된다.
+ * 형식은 BRIDGE.md "diag 한 획 요약" 에 적었다.
+ */
+object DiagSummary {
+    /** 진단 화면 시험 차례 이름 → 서버로 보내는 짧은 이름. MainActivity 단추도 이 순서를 쓴다. */
+    val PHASE_CODES: Map<String, String> = linkedMapOf(
+        "뜬 채 10초" to "hover",
+        "보통 획 20" to "normal",
+        "빨리 떼기 20" to "quick",
+        "손날 대고 쓰기" to "palm",
+        "펜 단추" to "button",
+    )
+
+    const val MAX_LIST = DiagRules.MAX_LIST
+
+    fun phaseCode(name: String): String = PHASE_CODES[name] ?: "none"
+
+    /** 기기 이름: 소문자로, `[a-z0-9_.-]` 만 남기고 24자로 자른다. 남는 것이 없으면 unknown. */
+    fun devTag(model: String?): String =
+        (model ?: "").lowercase(Locale.ROOT)
+            .filter { it in 'a'..'z' || it in '0'..'9' || it == '_' || it == '.' || it == '-' }
+            .take(24)
+            .ifEmpty { "unknown" }
+
+    /** 값을 고르게 솎아 [max] 개 이하로 만든다(처음과 끝은 남긴다). */
+    fun thin(values: List<Double>, max: Int = MAX_LIST): List<Double> {
+        if (values.size <= max) return values
+        return List(max) { i -> values[(i.toDouble() * (values.size - 1) / (max - 1)).roundToInt()] }
+    }
+
+    fun r1(v: Float): Double = (v * 10.0).roundToInt() / 10.0
+    fun r3(v: Float): Double = (v * 1000.0).roundToInt() / 1000.0
+
+    /** 앱 잉크(InkOverlay) 한 획 요약. */
+    fun app(
+        saved: Boolean,
+        n: Int,
+        ms: Long,
+        pmax: Float,
+        tail: Int,
+        tailPx: Float,
+        held: Int,
+        joined: Boolean,
+    ): Map<String, Any> = linkedMapOf(
+        "src" to "app",
+        "gate" to if (saved) "save" else "drop",
+        "n" to n,
+        "ms" to ms,
+        "pmax" to r3(pmax),
+        "tail" to tail,
+        "tailpx" to r1(tailPx),
+        "held" to held,
+        "stitch" to if (joined) 1 else 0,
+    )
+}
+
+/**
+ * 진단 화면(RawSignalView) 한 획을 모아 요약을 만든다. 안드로이드를 모른다(시험에서 그대로 돌린다).
+ * 펜 DOWN 에 [begin], 펜 표본마다 [sample], 사건마다 [pointer](손가락 · touchMajor), UP 에 [end].
+ * PenGate 를 같이 돌려서 이 획이 앱에서 저장될지(gate) 와 꼬리 · 보류 표본 수를 적는다.
+ */
+class DiagStroke(private val dev: String) {
+    private val gate = PenGate()
+    private var active = false
+    private var phase = "none"
+    private var tool = PenTool.STYLUS
+    private val pressures = ArrayList<Double>()
+    private val moves = ArrayList<Double>()
+    private var n = 0
+    private var firstMs = 0L
+    private var lastMs = 0L
+    private var lastX = 0f
+    private var lastY = 0f
+    private var pmax = 0f
+    private var pmin = 0f
+    private var finger = false
+    private var tmaj = 0f
+    private var before = PenGateStats()
+
+    val isActive: Boolean get() = active
+
+    fun begin(phaseName: String, eraser: Boolean) {
+        if (active) gate.cancel()
+        active = true
+        phase = DiagSummary.phaseCode(phaseName)
+        tool = if (eraser) PenTool.ERASER else PenTool.STYLUS
+        pressures.clear()
+        moves.clear()
+        n = 0
+        pmax = 0f
+        pmin = 0f
+        finger = false
+        tmaj = 0f
+        before = gate.stats()
+    }
+
+    /** 이 획 동안 사건에 들어 있던 포인터 하나(펜 포함). */
+    fun pointer(isFinger: Boolean, touchMajor: Float) {
+        if (!active) return
+        if (isFinger) finger = true
+        if (touchMajor.isFinite() && touchMajor > tmaj) tmaj = touchMajor
+    }
+
+    fun sample(tMs: Long, x: Float, y: Float, pressure: Float) {
+        if (!active) return
+        if (n == 0) {
+            firstMs = tMs
+            pmax = pressure
+            pmin = pressure
+        } else {
+            moves += DiagSummary.r1(hypot(x - lastX, y - lastY))
+            if (pressure > pmax) pmax = pressure
+            if (pressure < pmin) pmin = pressure
+        }
+        n++
+        lastMs = tMs
+        lastX = x
+        lastY = y
+        pressures += DiagSummary.r3(pressure)
+        gate.accept(PenSample(tMs, x, y, pressure, tool))
+    }
+
+    /** 획을 닫고 요약을 돌려준다. 표본이 하나도 없으면 null. */
+    fun end(canceled: Boolean): Map<String, Any>? {
+        if (!active) return null
+        active = false
+        val verdict = if (canceled) gate.cancel() else gate.finish()
+        if (n == 0) return null
+        val st = gate.stats()
+        val out = linkedMapOf<String, Any>(
+            "src" to "diag",
+            "dev" to dev,
+            "ph" to phase,
+            "tool" to if (tool == PenTool.ERASER) "eraser" else "stylus",
+            "n" to n,
+            "ms" to lastMs - firstMs,
+            "pmax" to DiagSummary.r3(pmax),
+            "pmin" to DiagSummary.r3(pmin),
+            "p" to DiagSummary.thin(pressures),
+        )
+        if (moves.isNotEmpty()) out["d"] = DiagSummary.thin(moves)
+        out["gate"] = if (verdict is PenStrokeVerdict.Save) "save" else "drop"
+        out["tail"] = st.droppedTailSamples - before.droppedTailSamples
+        out["tailpx"] = DiagSummary.r1(st.droppedTailLengthPx - before.droppedTailLengthPx)
+        out["held"] = st.revivedPendingSamples - before.revivedPendingSamples
+        out["fing"] = if (finger) 1 else 0
+        out["tmaj"] = DiagSummary.r1(tmaj)
+        return out
+    }
+}

@@ -1,0 +1,563 @@
+package kr.foms.tablet.ink
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Color
+import android.os.Build
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.ViewGroup
+import android.webkit.WebView
+import android.widget.FrameLayout
+import androidx.ink.authoring.InProgressStrokeId
+import androidx.ink.authoring.InProgressStrokesFinishedListener
+import androidx.ink.authoring.InProgressStrokesView
+import androidx.ink.brush.Brush
+import androidx.ink.brush.InputToolType
+import androidx.ink.brush.StockBrushes
+import androidx.ink.strokes.MutableStrokeInputBatch
+import androidx.ink.strokes.Stroke
+import androidx.ink.strokes.StrokeInput
+import androidx.input.motionprediction.MotionEventPredictor
+import kr.foms.tablet.diag.DiagQueue
+import kr.foms.tablet.diag.DiagSummary
+import kr.foms.tablet.pen.PenGate
+import kr.foms.tablet.pen.PenGateStats
+import kr.foms.tablet.pen.PenSample
+import kr.foms.tablet.pen.PenStrokeVerdict
+import kr.foms.tablet.pen.PenTool
+import kr.foms.tablet.pen.Stitch
+import kr.foms.tablet.pen.Stitcher
+import org.json.JSONArray
+import org.json.JSONObject
+import kotlin.math.round
+
+private typealias Summary = Map<String, Any>
+
+/**
+ * WebView 를 품고 그 위에 투명한 젖은 선 층(androidx.ink InProgressStrokesView)을 겹친 틀.
+ *
+ * 길잡이([dispatchTouchEvent]) — BRIDGE.md "앱이 펜을 가로채는 조건":
+ * open 이고 lock 이 아니며, 사건에 STYLUS/ERASER 포인터가 있고 그 DOWN 위치가 rect 안이면 앱이 가로챈다.
+ * 손가락만 있으면 통째로 WebView. 펜이 떠난 지 0.6초 안의 손가락과 touchMajor 가 큰 손바닥은 버린다.
+ * 가로챈 묶음은 WebView 로 안 보낸다(이미 WebView 가 받던 중이면 ACTION_CANCEL 하나만).
+ *
+ * pen · marker: PenGate 를 통과한 점만 젖은 선으로 그리고, 획 잇기([Stitcher]) 기다림이 끝나면 stroke 로 보낸다.
+ * arrow · eraser · text: PenGate 를 통과한 점을 feed 로 넘긴다(젖은 선 없음).
+ */
+@SuppressLint("ViewConstructor")
+class InkOverlay(
+    context: Context,
+    private val webView: WebView,
+    private val bridge: InkBridge,
+) : FrameLayout(context), InkBridge.Listener {
+
+    private val wet = InProgressStrokesView(context)
+    private val predictor = MotionEventPredictor.newInstance(this)
+    private val gate = PenGate()
+    private val stitcher = Stitcher()
+    private val palmMajorPx = PALM_MAJOR_MM / 25.4f * resources.displayMetrics.xdpi
+
+    // ── 길잡이 ──
+    private enum class Route { WEB, DROP, INK }
+
+    private var route = Route.WEB
+    private var penPointer = -1
+    private var lastPenUpMs = Long.MIN_VALUE / 2
+
+    // ── 지금 열린 조각(펜 DOWN ~ UP) ──
+    private var segTool: InkTool? = null
+    private var segBrush: Brush? = null
+    private var segAlive = false
+    private var segWet: InProgressStrokeId? = null
+    private var segWetStartMs = 0L
+    private var segLastWet: PenSample? = null
+    private var segLastAdded: StrokeInput? = null
+    private var segBuffered: PenSample? = null
+    private var segEnd: PenSample? = null
+    private var segFeedDown = false
+    private val segPts = ArrayList<FloatArray>()
+    private var segN = 0
+    private var segPmax = 0f
+    private var segFirstMs = 0L
+    private var segLastMs = 0L
+    private var segStats = PenGateStats()
+
+    // ── 잇기를 기다리는 획 ──
+    private val heldPts = ArrayList<FloatArray>()
+    private val heldWet = ArrayList<InProgressStrokeId>()
+    private val heldDiag = ArrayList<Summary>()
+
+    // ── 보냈고 ack 를 기다리는 획 ──
+    private class Sent(val wet: List<InProgressStrokeId>, val diag: List<Summary>, val timeout: Runnable)
+
+    private val awaiting = HashMap<Long, Sent>()
+    private var nextId = 1L
+    private val removeWhenFinished = HashSet<InProgressStrokeId>()
+
+    private val scratchInput = StrokeInput()
+    private val batch = MutableStrokeInputBatch()
+
+    /** 예측 점만 넣을 때 실제 점 자리에 주는 빈 묶음. 아무것도 넣지 않고 계속 다시 쓴다. */
+    private val emptyBatch = MutableStrokeInputBatch()
+    private val dueRunnable = Runnable { checkDue() }
+
+    init {
+        addView(webView, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        wet.isClickable = false
+        wet.isFocusable = false
+        addView(wet, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        wet.addFinishedStrokesListener(object : InProgressStrokesFinishedListener {
+            override fun onStrokesFinished(strokes: Map<InProgressStrokeId, Stroke>) {
+                // ack 가 먼저 와서 지우라고 한 선이 이제야 끝났으면 바로 뺀다. 나머지는 ack 까지 그대로 둔다.
+                val now = strokes.keys.filterTo(HashSet()) { it in removeWhenFinished }
+                if (now.isNotEmpty()) {
+                    wet.removeFinishedStrokes(now)
+                    removeWhenFinished.removeAll(now)
+                }
+            }
+        })
+        bridge.listener = this
+    }
+
+    /** 숨은 메뉴 등에서 잉크 층을 미리 데운다. */
+    fun warmUp() = wet.eagerInit()
+
+    // ── 길잡이 ───────────────────────────────────────────────────────────────
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                penPointer = -1
+                route = firstRoute(ev)
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> if (route != Route.INK && canInk(ev, ev.actionIndex)) {
+                if (route == Route.WEB) cancelWeb(ev)
+                route = Route.INK
+            }
+        }
+        val handled = when (route) {
+            Route.WEB -> super.dispatchTouchEvent(ev)
+            Route.DROP -> true
+            Route.INK -> {
+                handleInk(ev)
+                true
+            }
+        }
+        val m = ev.actionMasked
+        if (m == MotionEvent.ACTION_UP || m == MotionEvent.ACTION_CANCEL) route = Route.WEB
+        return handled
+    }
+
+    private fun firstRoute(ev: MotionEvent): Route {
+        if (!bridge.capturing) return Route.WEB
+        if (isPen(ev.getToolType(0))) return if (insideRect(ev, 0)) Route.INK else Route.WEB
+        if (ev.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER) {
+            if (ev.eventTime - lastPenUpMs < FINGER_AFTER_PEN_MS) return Route.DROP
+            if (ev.getTouchMajor(0) > palmMajorPx) return Route.DROP
+        }
+        return Route.WEB
+    }
+
+    private fun canInk(ev: MotionEvent, index: Int): Boolean =
+        bridge.capturing && isPen(ev.getToolType(index)) && insideRect(ev, index)
+
+    private fun isPen(toolType: Int): Boolean =
+        toolType == MotionEvent.TOOL_TYPE_STYLUS || toolType == MotionEvent.TOOL_TYPE_ERASER
+
+    private fun insideRect(ev: MotionEvent, index: Int): Boolean {
+        val r = bridge.rect ?: return false
+        return r.contains(cssX(ev.getX(index)), cssY(ev.getY(index)))
+    }
+
+    private fun cancelWeb(ev: MotionEvent) {
+        val c = MotionEvent.obtain(ev)
+        c.action = MotionEvent.ACTION_CANCEL
+        super.dispatchTouchEvent(c)
+        c.recycle()
+    }
+
+    // ── 좌표: 이 틀 안 px → WebView 안 CSS px → 기록 좌표 ─────────────────────────
+
+    private fun cssX(viewX: Float): Float = (viewX - webView.left) / bridge.dpr
+    private fun cssY(viewY: Float): Float = (viewY - webView.top) / bridge.dpr
+
+    private fun recordPoint(viewX: Float, viewY: Float): FloatArray {
+        val r = bridge.rect!!
+        val x = ((cssX(viewX) - r.x) / r.w * bridge.baseW).coerceIn(0f, bridge.baseW)
+        val y = ((cssY(viewY) - r.y) / r.h * bridge.baseH).coerceIn(0f, bridge.baseH)
+        return floatArrayOf(round1(x), round1(y))
+    }
+
+    // ── 가로챈 묶음 ──────────────────────────────────────────────────────────────
+
+    private fun handleInk(ev: MotionEvent) {
+        predictor.record(ev)
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                val i = ev.actionIndex
+                if (penPointer < 0 && canInk(ev, i)) startSegment(ev, i)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val i = if (penPointer >= 0) ev.findPointerIndex(penPointer) else -1
+                if (i < 0) return
+                for (h in 0 until ev.historySize) {
+                    takeSample(sampleOf(ev, i, ev.getHistoricalEventTime(h), ev.getHistoricalX(i, h), ev.getHistoricalY(i, h), ev.getHistoricalPressure(i, h)))
+                }
+                takeSample(sampleOf(ev, i, ev.eventTime, ev.getX(i), ev.getY(i), ev.getPressure(i)))
+                drawPrediction()
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
+                val i = ev.actionIndex
+                if (penPointer < 0 || ev.getPointerId(i) != penPointer) return
+                if (Build.VERSION.SDK_INT >= 33 && (ev.flags and MotionEvent.FLAG_CANCELED) != 0) {
+                    cancelSegment(ev.eventTime)
+                } else {
+                    takeSample(sampleOf(ev, i, ev.eventTime, ev.getX(i), ev.getY(i), ev.getPressure(i)))
+                    finishSegment(ev.eventTime)
+                }
+            }
+            MotionEvent.ACTION_CANCEL -> if (penPointer >= 0) cancelSegment(ev.eventTime)
+        }
+    }
+
+    private fun sampleOf(ev: MotionEvent, i: Int, t: Long, x: Float, y: Float, p: Float): PenSample =
+        PenSample(t, x, y, p, if (ev.getToolType(i) == MotionEvent.TOOL_TYPE_ERASER) PenTool.ERASER else PenTool.STYLUS)
+
+    private fun startSegment(ev: MotionEvent, i: Int) {
+        requestUnbufferedDispatch(ev)
+        penPointer = ev.getPointerId(i)
+        val tool = bridge.tool
+        segTool = tool
+        segBrush = if (tool.draws) brushFor(tool) else null
+        segAlive = false
+        segWet = null
+        segLastWet = null
+        segLastAdded = null
+        segBuffered = null
+        segEnd = null
+        segFeedDown = false
+        segPts.clear()
+        segN = 0
+        segPmax = 0f
+        segFirstMs = ev.eventTime
+        segLastMs = ev.eventTime
+        segStats = gate.stats()
+        if (tool.draws) {
+            if (stitcher.onDown(ev.eventTime, ev.getX(i), ev.getY(i))) sendHeld()
+        } else if (stitcher.flush()) {
+            sendHeld()
+        }
+        takeSample(sampleOf(ev, i, ev.eventTime, ev.getX(i), ev.getY(i), ev.getPressure(i)))
+    }
+
+    /** 표본 하나를 PenGate 에 넣고, 그려도 된다고 한 점을 젖은 선 · feed 로 보낸다. */
+    private fun takeSample(s: PenSample) {
+        val tool = segTool ?: return
+        segN++
+        if (s.pressure > segPmax) segPmax = s.pressure
+        segLastMs = s.tMs
+        val out = gate.accept(s)
+        if (out.isEmpty()) return
+        if (!segAlive) {
+            segAlive = true
+            if (tool.draws && stitcher.onAlive()) {
+                // 앞 획 끝에서 이어 그린다(웹도 앞 획 점 뒤에 이 점들을 이어 붙인다).
+                val (ex, ey) = stitcher.heldEndXY
+                segBuffered = PenSample(out.first().tMs, ex, ey, out.first().pressure, out.first().tool)
+            }
+        }
+        for (p in out) {
+            segEnd = p
+            if (tool.draws) {
+                segPts += recordPoint(p.x, p.y)
+                pushWet(p)
+            } else {
+                sendFeed(if (segFeedDown) "move" else "down", p)
+                segFeedDown = true
+            }
+        }
+    }
+
+    /** 젖은 선에 점 하나를 넣는다. 마지막 점은 finishStroke 에 쓰려고 하나 늦게 넣는다. */
+    private fun pushWet(p: PenSample) {
+        val prev = segBuffered
+        segBuffered = p
+        if (prev == null) return
+        val brush = segBrush ?: return
+        val id = segWet
+        if (id == null) {
+            segWetStartMs = prev.tMs
+            val input = inputOf(prev)
+            segWet = try {
+                wet.startStroke(input, brush)
+            } catch (e: IllegalArgumentException) {
+                null
+            }
+            segLastAdded = input
+            return
+        }
+        if (!acceptable(p = prev)) return
+        batch.clear()
+        try {
+            batch.add(inputOf(prev))
+            wet.addToStroke(batch, id)
+            segLastAdded = inputOf(prev)
+        } catch (e: IllegalArgumentException) {
+            // 잉크가 받지 않는 점(겹침 · 시간 거꾸로)은 건너뛴다. 기록 좌표에는 남아 있다.
+        }
+    }
+
+    /** 잉크는 같은 자리 · 거꾸로 간 시간을 받지 않는다. */
+    private fun acceptable(p: PenSample): Boolean {
+        val last = segLastAdded ?: return true
+        val t = (p.tMs - segWetStartMs).coerceAtLeast(0L)
+        if (t < last.elapsedTimeMillis) return false
+        return !(p.x == last.x && p.y == last.y)
+    }
+
+    private fun inputOf(p: PenSample): StrokeInput = StrokeInput().apply {
+        update(p.x, p.y, (p.tMs - segWetStartMs).coerceAtLeast(0L), InputToolType.STYLUS)
+    }
+
+    private fun drawPrediction() {
+        val id = segWet ?: return
+        val last = segLastAdded ?: return
+        val predicted = predictor.predict() ?: return
+        try {
+            val i = predicted.findPointerIndex(penPointer)
+            if (i < 0) return
+            batch.clear()
+            var lastT = last.elapsedTimeMillis
+            var lx = last.x
+            var ly = last.y
+            fun add(t: Long, x: Float, y: Float) {
+                val et = (t - segWetStartMs).coerceAtLeast(lastT)
+                if (x == lx && y == ly) return
+                scratchInput.update(x, y, et, InputToolType.STYLUS)
+                batch.add(scratchInput)
+                lastT = et
+                lx = x
+                ly = y
+            }
+            for (h in 0 until predicted.historySize) add(predicted.getHistoricalEventTime(h), predicted.getHistoricalX(i, h), predicted.getHistoricalY(i, h))
+            add(predicted.eventTime, predicted.getX(i), predicted.getY(i))
+            if (!batch.isEmpty()) wet.addToStroke(emptyBatch, id, batch)
+        } catch (e: IllegalArgumentException) {
+            // 예측은 보조일 뿐이라 못 넣으면 버린다.
+        } finally {
+            predicted.recycle()
+        }
+    }
+
+    private fun finishSegment(upMs: Long) {
+        val tool = segTool
+        val verdict = gate.finish()
+        lastPenUpMs = upMs
+        penPointer = -1
+        segTool = null
+        if (tool == null) return
+        if (verdict is PenStrokeVerdict.Save) {
+            if (tool.draws) {
+                finishWet()
+                val end = checkNotNull(segEnd)
+                val joined = stitcher.onSaved(end.x, end.y, upMs)
+                if (!joined) dropHeldIfAny()
+                heldPts += segPts
+                segWet?.let { heldWet += it }
+                heldDiag += summary(true, joined)
+                scheduleDue()
+            } else {
+                segEnd?.let { sendFeed("up", it) }
+                DiagQueue.add(summary(true, false))
+            }
+        } else {
+            if (tool.draws) stitcher.onDropped() else if (segFeedDown) segEnd?.let { sendFeed("up", it) }
+            DiagQueue.add(summary(false, false))
+            checkDue()
+        }
+        segWet = null
+    }
+
+    private fun finishWet() {
+        val id = segWet
+        val last = segBuffered
+        if (id == null || last == null) {
+            // 점이 하나뿐이라 아직 선을 열지 않았다 — 한 점으로 열고 바로 닫는다.
+            val brush = segBrush ?: return
+            if (last == null) return
+            segWetStartMs = last.tMs
+            try {
+                val sid = wet.startStroke(inputOf(last), brush)
+                wet.finishStroke(inputOf(last), sid)
+                segWet = sid
+            } catch (e: IllegalArgumentException) {
+                segWet = null
+            }
+            return
+        }
+        try {
+            val input = if (acceptable(last)) inputOf(last) else segLastAdded!!
+            wet.finishStroke(input, id)
+        } catch (e: IllegalArgumentException) {
+            wet.cancelStroke(id, null)
+            segWet = null
+        }
+    }
+
+    private fun cancelSegment(nowMs: Long) {
+        val tool = segTool
+        gate.cancel()
+        penPointer = -1
+        segTool = null
+        lastPenUpMs = nowMs
+        segWet?.let { wet.cancelStroke(it, null) }
+        segWet = null
+        if (tool == null) return
+        if (tool.draws) stitcher.onDropped() else if (segFeedDown) segEnd?.let { sendFeed("up", it) }
+        DiagQueue.add(summary(false, false))
+        checkDue()
+    }
+
+    /** 이어지지 않은 새 조각이 저장되는데 아직 보내지 못한 앞 획이 남았다면(드문 경우) 먼저 보낸다. */
+    private fun dropHeldIfAny() {
+        if (heldPts.isNotEmpty() || heldWet.isNotEmpty()) sendHeldData()
+    }
+
+    // ── 잇기 기다림 · 보내기 · ack ─────────────────────────────────────────────────
+
+    private fun scheduleDue() {
+        removeCallbacks(dueRunnable)
+        postDelayed(dueRunnable, Stitch.STITCH_MS + 1)
+    }
+
+    private fun checkDue() {
+        if (stitcher.due(SystemClock.uptimeMillis(), segmentOpen = segTool != null)) {
+            sendHeld()
+        } else if (stitcher.hasHeld) {
+            scheduleDue()
+        }
+    }
+
+    /** Stitcher 가 보내라고 한 앞 획을 보낸다. */
+    private fun sendHeld() = sendHeldData()
+
+    private fun sendHeldData() {
+        if (heldPts.isEmpty()) {
+            removeWet(heldWet.toList())
+            heldWet.clear()
+            heldDiag.forEach { DiagQueue.add(it) }
+            heldDiag.clear()
+            return
+        }
+        val id = nextId++
+        val pts = JSONArray()
+        for (p in heldPts) pts.put(JSONArray().put(p[0].toDouble()).put(p[1].toDouble()))
+        bridge.send(JSONObject().put("t", "stroke").put("id", id).put("pts", pts))
+        val timeout = Runnable { onAckTimeout(id) }
+        awaiting[id] = Sent(heldWet.toList(), heldDiag.toList(), timeout)
+        postDelayed(timeout, ACK_TIMEOUT_MS)
+        heldPts.clear()
+        heldWet.clear()
+        heldDiag.clear()
+    }
+
+    override fun onAck(id: Long) {
+        val s = awaiting.remove(id) ?: return
+        removeCallbacks(s.timeout)
+        removeWet(s.wet)
+        s.diag.forEach { DiagQueue.add(it) }
+    }
+
+    private fun onAckTimeout(id: Long) {
+        val s = awaiting.remove(id) ?: return
+        removeWet(s.wet)
+        s.diag.forEach { DiagQueue.add(it + ("ack" to 0)) }
+    }
+
+    private fun removeWet(ids: List<InProgressStrokeId>) {
+        if (ids.isEmpty()) return
+        val finished = wet.getFinishedStrokes().keys
+        val now = ids.filterTo(HashSet()) { it in finished }
+        if (now.isNotEmpty()) wet.removeFinishedStrokes(now)
+        removeWhenFinished += ids.filterNot { it in now }
+    }
+
+    override fun onToolChanged() {
+        if (stitcher.flush()) sendHeld()
+    }
+
+    override fun onLockChanged(on: Boolean) {
+        if (on && stitcher.flush()) sendHeld()
+    }
+
+    override fun onClosed() {
+        removeCallbacks(dueRunnable)
+        if (segTool != null) {
+            gate.cancel()
+            segTool = null
+        }
+        penPointer = -1
+        segWet = null
+        stitcher.flush()
+        heldPts.clear()
+        heldWet.clear()
+        heldDiag.forEach { DiagQueue.add(it) }
+        heldDiag.clear()
+        for (s in awaiting.values) {
+            removeCallbacks(s.timeout)
+            s.diag.forEach { DiagQueue.add(it + ("ack" to 0)) }
+        }
+        awaiting.clear()
+        removeWhenFinished.clear()
+        wet.cancelUnfinishedStrokes()
+        wet.getFinishedStrokes().keys.takeIf { it.isNotEmpty() }?.let { wet.removeFinishedStrokes(it.toSet()) }
+    }
+
+    private fun sendFeed(kind: String, p: PenSample) {
+        bridge.send(
+            JSONObject().put("t", "feed").put("kind", kind)
+                .put("x", round1(cssX(p.x)).toDouble()).put("y", round1(cssY(p.y)).toDouble()),
+        )
+    }
+
+    // ── 붓 · 요약 ────────────────────────────────────────────────────────────────
+
+    /**
+     * 굵기가 고른 둥근 붓: StockBrushes.marker() = "simple, circular fixed-width brush"(ink-brush 1.0.0
+     * StockBrushes.kt 118 · 126~131줄 — 끝 모양 기본 원, 필압 반응 없음, 예측 점 흐림만 있음).
+     * 굵기 px = width × (rect.w × dpr ÷ base_w).
+     */
+    private fun brushFor(tool: InkTool): Brush {
+        val r = bridge.rect!!
+        val size = (tool.width * (r.w * bridge.dpr / bridge.baseW)).coerceAtLeast(MIN_SIZE_PX)
+        val a = (tool.alpha * 255f).toInt().coerceIn(0, 255)
+        val color = Color.argb(a, Color.red(tool.color), Color.green(tool.color), Color.blue(tool.color))
+        return Brush.createWithColorIntArgb(StockBrushes.marker(), color, size, BRUSH_EPSILON)
+    }
+
+    private fun summary(saved: Boolean, joined: Boolean): Summary {
+        val st = gate.stats()
+        return DiagSummary.app(
+            saved = saved,
+            n = segN,
+            ms = segLastMs - segFirstMs,
+            pmax = segPmax,
+            tail = st.droppedTailSamples - segStats.droppedTailSamples,
+            tailPx = st.droppedTailLengthPx - segStats.droppedTailLengthPx,
+            held = st.revivedPendingSamples - segStats.revivedPendingSamples,
+            joined = joined,
+        )
+    }
+
+    private fun round1(v: Float): Float = round(v * 10f) / 10f
+
+    private companion object {
+        const val FINGER_AFTER_PEN_MS = 600L
+        /** 손바닥으로 볼 닿은 면 긴 지름(mm). 기기에서 맞춰 볼 값. */
+        const val PALM_MAJOR_MM = 20f
+        const val ACK_TIMEOUT_MS = 1000L
+        const val BRUSH_EPSILON = 0.1f
+        const val MIN_SIZE_PX = 0.5f
+    }
+}

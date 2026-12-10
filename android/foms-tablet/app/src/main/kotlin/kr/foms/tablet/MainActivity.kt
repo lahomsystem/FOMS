@@ -22,6 +22,8 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
+import kr.foms.tablet.diag.DiagQueue
+import kr.foms.tablet.diag.DiagSummary
 import androidx.core.view.WindowInsetsCompat
 
 /**
@@ -35,6 +37,7 @@ class MainActivity : Activity() {
     private lateinit var raw: RawSignalView
     private lateinit var ink: InkTestView
     private lateinit var summary: TextView
+    private lateinit var sentLine: TextView
     private lateinit var rawPage: View
     private lateinit var inkPage: View
     private val phaseButtons = LinkedHashMap<String, Button>()
@@ -106,6 +109,14 @@ class MainActivity : Activity() {
             minLines = 6
         }
         page.addView(summary, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        // 획 요약은 ERP 화면이 열려 있을 때 웹을 거쳐 서버로 간다(DiagQueue).
+        sentLine = TextView(this).apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
+            setTextColor(Color.BLACK)
+            setBackgroundColor(Color.parseColor("#F1F3F4"))
+            setPadding(dp(16), 0, dp(16), dp(8))
+        }
+        page.addView(sentLine, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         page.addView(raw, match(weight = 1f))
 
         val phaseRow = row()
@@ -203,6 +214,8 @@ class MainActivity : Activity() {
             append('\n')
             append(penAxisText)
         }
+        val sent = "서버로 보냄 ${DiagQueue.sent}획 · 남은 ${DiagQueue.remaining}획"
+        if (sentLine.text.toString() != sent) sentLine.text = sent
         if (text != lastSummary) {
             lastSummary = text
             summary.text = text
@@ -280,6 +293,6 @@ class MainActivity : Activity() {
 
     companion object {
         /** 시험 차례 이름 — 누르면 CSV 의 phase 칸이 이 글자가 된다. */
-        val PHASES = listOf("뜬 채 10초", "보통 획 20", "빨리 떼기 20", "손날 대고 쓰기", "펜 단추")
+        val PHASES: List<String> = DiagSummary.PHASE_CODES.keys.toList()
     }
 }

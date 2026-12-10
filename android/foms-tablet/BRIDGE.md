@@ -1,0 +1,68 @@
+# 앱 ↔ 웹 다리 규약 (proto 1)
+
+공장 태블릿 앱(ShellActivity WebView)과 ERP 생산 화면 웹 펜 사이의 약속이다. 앱 쪽 Kotlin 과 웹 쪽 `static/js/production/foms-production-pen-native.js` 는 이 문서 하나를 따른다. 바꿀 때는 양쪽을 한 PR 로 고친다.
+
+## 켜지는 조건
+- 앱이 문서 시작 때 `window.FomsTabletApp = {proto: 1, app: '<versionName>'}` 를 넣는다(ERP 두 출처만).
+- 웹은 `window.FomsTabletApp && window.FomsTabletApp.proto === 1` 일 때만 native 파일을 받고 다리를 연다. 크롬에서는 아무것도 바뀌지 않는다.
+- 웹이 `hello` 를 보내고 앱이 `ready` 로 답한 뒤에만 앱이 펜을 가로챈다. `ready` 가 없거나 proto 가 다르면 지금 웹 펜 그대로다.
+
+## 웹 → 앱
+`FomsTabletNative.postMessage(JSON 문자열)`. 기존 `'print'` 글자 그대로의 메시지는 따로 남아 있다.
+
+| t | 칸 | 언제 |
+|---|---|---|
+| hello | proto | native 파일이 켜질 때 한 번 |
+| open | rect{x,y,w,h}(CSS px, 쓰는 층 svg 의 getBoundingClientRect), dpr, base_w, base_h, tool, color, width, alpha | 쓰기 화면이 열릴 때 |
+| rect | rect, dpr | 확대 · 이동 · 창 크기가 바뀔 때(rAF 로 견줘 바뀔 때만) |
+| tool | tool, color, width, alpha | 도구 · 색 · 굵기를 바꿀 때 |
+| lock | on(bool) | 저장 중 · 묻는 창이 떠 있을 때 on — 앱은 펜을 웹으로 넘긴다 |
+| ack | id | stroke 를 objs 에 넣고 SVG 를 붙인 뒤 |
+| close | — | 쓰기 화면이 닫힐 때 |
+
+tool 값: `pen` · `marker` · `arrow` · `eraser` · `text`(웹 pen-ink.js 의 이름 그대로).
+
+## 앱 → 웹
+`webView.evaluateJavascript("window.FomsTabletApp.recv(" + JSON + ")")` — ERP 출처 페이지일 때만 부른다.
+
+| t | 칸 | 뜻 |
+|---|---|---|
+| ready | proto, app | hello 에 대한 답 |
+| stroke | id(정수, 앱이 늘림), pts[[x,y],...] | pen · marker 획 하나. 기록 좌표(base_w 기준, 소수 한 자리, 0~base 로 자름). 웹은 지금 펜 길과 똑같은 obj 를 만든다 |
+| feed | kind(down/move/up), x, y(CSS px, 화면 기준 clientX/Y) | arrow · eraser · text 일 때. 웹은 지금 down/move/up 에 넘긴다 |
+| diag | strokes[...] | 획 요약 묶음(1~20획, 2초에 한 번까지). 웹이 POST /api/production/pen-log 형식으로 보낸다 |
+
+## 앱이 펜을 가로채는 조건
+open 이고 lock 이 아니며, 사건에 STYLUS/ERASER 포인터가 있고 그 DOWN 위치가 rect 안일 때. 손가락만 있으면 통째로 WebView(두 손가락 확대 · 이동 그대로). 펜이 떠난 지 0.6초 안의 손가락과 touchMajor 가 큰 손바닥은 버린다.
+
+## 젖은 선 지우기
+pen · marker 획은 앱이 androidx.ink 로 그린다. PenGate 가 Save 면 stroke 를 보내고, 웹의 ack 가 오면 그 젖은 선을 지운다. Discard 면 바로 지운다. ack 가 1초 안에 안 오면 지우고 diag 에 적는다.
+
+## diag 한 획 요약 (pen_log.py 규칙: 키 `^[a-z]{1,8}$`, 글자 값 `^[a-z0-9_.-]{1,24}$`, 수 목록 1~64개, 키 40개까지, 한 번에 1~20획)
+하나라도 어기면 서버가 묶음째 버린다. 앱은 줄에 넣기 전에 같은 규칙으로 걸러 낸다(`diag/DiagJson.kt` 의 DiagRules).
+
+### 보내는 줄 (`diag/DiagQueue.kt`, 메모리에만)
+- 진단 화면 요약과 앱 잉크 요약이 같은 줄 하나를 탄다. 2,000획까지 들고, 넘치면 가장 오래된 것부터 버린다.
+- 다리가 ready 이고 ERP 출처 페이지일 때만 `{t:'diag', strokes:[...]}` 를 보낸다. 한 묶음 20획까지, 묶음 사이는 2초 이상.
+- 앱이 서버로 직접 보내지 않는다(CSRF 토큰이 없다). 늘 웹을 거친다. 진단 화면에서 모은 것은 ERP 화면이 열리면 나간다.
+- 진단 화면 위에 "서버로 보냄 N획 · 남은 M획" 이 뜬다(N = 웹으로 넘긴 획 수).
+
+### 앱 잉크 (InkOverlay, 획 하나)
+`{src:'app', gate:'save'|'drop', n:표본 수, ms:시간, pmax:최대 필압(소수 셋째 자리), tail:버린 꼬리 표본 수, tailpx:꼬리 px(소수 첫째 자리), held:되살린 보류 표본 수, stitch:0|1}`
+ack 가 1초 안에 안 오면 `ack:0` 이 붙는다.
+
+### 진단 화면 (RawSignalView, 펜 DOWN ~ UP 하나)
+| 키 | 값 |
+|---|---|
+| src | `'diag'` |
+| dev | Build.MODEL 을 소문자로, `[a-z0-9_.-]` 만 남겨 24자까지(남는 것이 없으면 `unknown`) |
+| ph | 시험 차례: `hover`(뜬 채 10초) · `normal`(보통 획 20) · `quick`(빨리 떼기 20) · `palm`(손날 대고 쓰기) · `button`(펜 단추) · 그 밖은 `none` |
+| tool | `'stylus'` 또는 `'eraser'` |
+| n · ms | 표본 수 · 처음부터 끝까지 ms |
+| pmax · pmin | 최대 · 최소 필압(소수 셋째 자리) |
+| p | 표본별 필압, 고르게 솎아 64개까지(소수 셋째 자리) |
+| d | 앞 표본에서 움직인 px, 고르게 솎아 64개까지(소수 첫째 자리). 표본이 하나면 키가 없다 |
+| gate | 획 끝에서 PenGate 를 돌린 판정 `'save'` 또는 `'drop'`(취소된 획은 drop) |
+| tail · tailpx · held | 앱 잉크와 같은 뜻(PenGate 통계의 이 획 몫) |
+| fing | 획 동안 손가락 포인터가 있었으면 1, 없으면 0 |
+| tmaj | 획 동안 모든 포인터 touchMajor 의 최댓값(px, 소수 첫째 자리) |

@@ -47,6 +47,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import kr.foms.tablet.ink.ShellInk
 import org.json.JSONObject
 import java.io.File
 
@@ -54,12 +55,13 @@ import java.io.File
  * 1단계 "ERP 껍데기" — 런처 화면. WebView 한 장이 화면을 가득 채워 생산 화면(ERP)을 연다.
  *
  * 숨은 설정: 화면 왼쪽 위 모서리를 5번 빠르게 두드리면 작은 메뉴(운영 · 스테이징 · 펜 진단 화면)가 뜬다.
- * 앱 → 웹 다리: 문서 시작 시점에 `window.FomsTabletApp = {proto:1, app:'<versionName>'}` 를 넣는다(잉크는 아직 없음).
+ * 앱 → 웹 다리: 문서 시작 시점에 `window.FomsTabletApp = {proto:1, app:'<versionName>'}` 를 넣는다(잉크 다리는 ink/ShellInk.kt).
  */
 class ShellActivity : Activity() {
 
     private lateinit var root: FrameLayout
     private lateinit var webView: WebView
+    private lateinit var ink: ShellInk
     private lateinit var errorView: View
     private lateinit var errorTitle: TextView
     private lateinit var errorBody: TextView
@@ -94,7 +96,8 @@ class ShellActivity : Activity() {
 
         root = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
         webView = WebView(this)
-        root.addView(webView, FrameLayout.LayoutParams(MATCH, MATCH))
+        ink = ShellInk(this, webView, appVersion())
+        root.addView(ink.view, FrameLayout.LayoutParams(MATCH, MATCH))
         errorView = buildErrorView()
         root.addView(errorView, FrameLayout.LayoutParams(MATCH, MATCH))
         setContentView(root)
@@ -155,8 +158,13 @@ class ShellActivity : Activity() {
     /** 문서 시작 스크립트(앱 표식 + window.print 잇기)와 인쇄 다리를 허용 출처 두 곳에만 단다. */
     private fun installBridge() {
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
-            WebViewCompat.addWebMessageListener(webView, BRIDGE_NAME, ShellConfig.ALLOWED_ORIGINS) { view, message, _, isMainFrame, _ ->
-                if (isMainFrame && message.type == WebMessageCompat.TYPE_STRING && message.data == "print") printPage(view)
+            WebViewCompat.addWebMessageListener(webView, BRIDGE_NAME, ShellConfig.ALLOWED_ORIGINS) { view, message, sourceOrigin, isMainFrame, _ ->
+                val data = if (message.type == WebMessageCompat.TYPE_STRING) message.data else null
+                if (data == "print") {
+                    if (isMainFrame) printPage(view)
+                } else if (data != null) {
+                    ink.onMessage(data, sourceOrigin, isMainFrame) // 잉크 다리(BRIDGE.md)
+                }
             }
         }
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
@@ -209,6 +217,7 @@ class ShellActivity : Activity() {
         override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
             errorView.visibility = View.GONE
             failedUrl = null
+            ink.onPageStarted()
             // 문서 시작 스크립트를 못 쓰는 낡은 WebView 만: 페이지가 막 시작될 때 직접 넣는다(허용 출처만).
             if (!documentStartScriptInstalled && ShellConfig.isErpUri(Uri.parse(url))) {
                 view.evaluateJavascript(bridgeScript(), null)
@@ -498,6 +507,7 @@ class ShellActivity : Activity() {
 
     override fun onDestroy() {
         finishFileChooser(null)
+        ink.onDestroy()
         (webView.parent as? ViewGroup)?.removeView(webView)
         webView.destroy()
         super.onDestroy()
