@@ -49,8 +49,12 @@
     if (bottom) { bottom.hidden = mode !== 'view'; }
     v.classList.toggle('is-pen-edit', mode !== 'view');
   }
+  function put(el, k, val) { if (el && el[k] !== val) { el[k] = val; } } // 값이 달라질 때만 쓴다(펜을 뗄 때마다 sync — 같은 값 쓰기도 화면을 다시 그리게 한다)
   function press(box, name, value) {
-    toArr(box.querySelectorAll('[' + name + ']')).forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute(name) === String(value))); });
+    toArr(box.querySelectorAll('[' + name + ']')).forEach(function (b) {
+      var on = String(b.getAttribute(name) === String(value));
+      if (b.getAttribute('aria-pressed') !== on) { b.setAttribute('aria-pressed', on); }
+    });
   }
   function sync() { // 단추 상태 = 기록 상태(되돌리기 · 다시 하기 · [저장] 잠김 · 고른 도구 · 색 · 굵기 · 배율)
     if (!cur) { return; }
@@ -58,19 +62,19 @@
     var ink = cur.ink;
     var idle = cur.ready && !cur.busy;
     var tool = ink.get('tool');
-    q(v, '[data-pp-pen="undo"]').disabled = !idle || !ink.canUndo();
-    q(v, '[data-pp-pen="redo"]').disabled = !idle || !ink.canRedo();
+    put(q(v, '[data-pp-pen="undo"]'), 'disabled', !idle || !ink.canUndo());
+    put(q(v, '[data-pp-pen="redo"]'), 'disabled', !idle || !ink.canRedo());
     var save = q(v, '[data-pp-pen="save"]');
-    save.disabled = !idle || !ink.dirty();
-    save.textContent = cur.busy ? TEXT.saving : TEXT.save;
-    q(v, '[data-pp-pen="cancel"]').disabled = cur.busy;
+    put(save, 'disabled', !idle || !ink.dirty());
+    put(save, 'textContent', cur.busy ? TEXT.saving : TEXT.save);
+    put(q(v, '[data-pp-pen="cancel"]'), 'disabled', cur.busy);
     press(v, 'data-pp-tool', tool);
     press(v, 'data-pp-color', ink.get('color'));
     press(v, 'data-pp-width', ink.get('width'));
     q(v, '[data-pp-colors]').classList.toggle('is-off', tool === 'erase' || tool === 'marker'); // 형광펜은 색 · 굵기가 고정
     q(v, '[data-pp-widths]').classList.toggle('is-off', tool === 'erase' || tool === 'marker');
     var z = zoom();
-    q(v, '[data-pp-pen="fit"]').textContent = Math.round(((z && z.state ? z.state().scale : 1) || 1) * 100) + '%';
+    put(q(v, '[data-pp-pen="fit"]'), 'textContent', Math.round(((z && z.state ? z.state().scale : 1) || 1) * 100) + '%');
   }
 
   function load(card) { // 열 때 한 번 — {note} 또는 못 받으면 null

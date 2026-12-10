@@ -48,8 +48,9 @@
     if (o.type === 'text') { return typeof o.text === 'string' && isFinite(o.x) && isFinite(o.y); }
     return (o.type === 'pen' || o.type === 'arrow') && Array.isArray(o.points) && o.points.length >= 4;
   }
-  function trace(g, pts, k) { // 캔버스 길 — 화면 SVG 와 같은 점
+  function trace(g, pts, k, line) { // 캔버스 길 — 선은 화면 SVG 와 같은 중점 곡선(pen-live.js trace), 화살촉만 곧은 선
     g.beginPath();
+    if (!line) { window.FomsPenLive.trace(pts, k, g); return; }
     for (var i = 0; i + 1 < pts.length; i += 2) { g[i ? 'lineTo' : 'moveTo'](pts[i] * k, pts[i + 1] * k); }
   }
   function stroke2d(g, o, k) { // 투명 PNG 한 개
@@ -66,7 +67,7 @@
       g.lineJoin = 'round';
       trace(g, o.points, k);
       g.stroke();
-      if (o.type === 'arrow') { g.fillStyle = o.stroke; trace(g, headPts(o.points, o.strokeWidth), k); g.closePath(); g.fill(); }
+      if (o.type === 'arrow') { g.fillStyle = o.stroke; trace(g, headPts(o.points, o.strokeWidth), k, true); g.closePath(); g.fill(); }
     }
     g.restore();
   }
@@ -75,7 +76,7 @@
     var stage = opts.stage;
     var img = opts.img;
     var text = opts.text || null;
-    var s = { objs: [], saved: '[]', hist: [], redo: [], tool: 'pen', color: COLORS[0], width: 5, enabled: false, dead: false,
+    var s = { objs: [], rev: 0, saved: 0, seq: 0, px: 1, hist: [], redo: [], tool: 'pen', color: COLORS[0], width: 5, enabled: false, dead: false,
       active: null, svg: null, lastG: null, base: { w: BASE_W, h: Math.round(BASE_W * 0.7) }, natural: { w: BASE_W, h: 0 }, textAt: null };
     function changed() { if (opts.onChange) { opts.onChange(); } }
     function gate(k, e, a) { var t = window.FomsPenTouch; return t ? t[k](e, a) : 'ok'; } // 닿음 문(foms-production-pen-touch.js — 펜 끝이 닿아 있을 때만)
@@ -89,9 +90,9 @@
         t.textContent = o.text;
         return g;
       }
-      var str = pairs(o.points);
-      g.appendChild(svgEl('polyline', { points: str, fill: 'none', stroke: 'transparent', 'stroke-width': Math.max(30, o.strokeWidth + 16), 'pointer-events': 'stroke' }));
-      var line = g.appendChild(svgEl('polyline', { points: str, fill: 'none', stroke: o.stroke, 'stroke-width': o.strokeWidth, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'pointer-events': 'none' }));
+      var d = window.FomsPenLive.trace(o.points, 1); // 중점 곡선 path(쓰는 동안 · 저장 PNG 와 같은 꼴)
+      g.appendChild(svgEl('path', { d: d, fill: 'none', stroke: 'transparent', 'stroke-width': Math.max(30, o.strokeWidth + 16), 'pointer-events': 'stroke' }));
+      var line = g.appendChild(svgEl('path', { d: d, fill: 'none', stroke: o.stroke, 'stroke-width': o.strokeWidth, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'pointer-events': 'none' }));
       if (o.opacity) { line.setAttribute('opacity', String(o.opacity)); }
       if (o.type === 'arrow') { g.appendChild(svgEl('polygon', { points: pairs(headPts(o.points, o.strokeWidth)), fill: o.stroke, 'pointer-events': 'none' })); }
       return g;
@@ -114,12 +115,14 @@
       st.transform = (img.style && img.style.transform) || '';
     }
     function pt(e) {
-      var r = s.svg.getBoundingClientRect();
+      var r = s.svg.getBoundingClientRect(); s.px = s.base.w / (r.width || 1); // s.px = 화면 1px 이 기록 좌표로 얼마(확대 · 배율 반영 — 점 거르기)
       var x = (e.clientX - r.left) / (r.width || 1) * s.base.w;
       var y = (e.clientY - r.top) / (r.height || 1) * s.base.h;
       return [r1(Math.max(0, Math.min(s.base.w, x))), r1(Math.max(0, Math.min(s.base.h, y)))];
     }
-    function push() { s.hist.push(s.objs.slice()); if (s.hist.length > HIST) { s.hist.shift(); } s.redo = []; } // 얕은 사본 — 넣은 기록은 고치지 않는다(새 획만 자람)
+    // 바뀜 번호(rev) — 판마다 새 번호, 되돌리기 · 다시 하기는 그 판 번호로 돌아간다. dirty = 저장한 번호와 다름(기록 전체를 글로 견주지 않는다). 사본은 얕게(넣은 기록은 안 고친다)
+    function snap() { var a = s.objs.slice(); a.rev = s.rev; return a; } function back(a) { s.objs = clone(a); s.rev = a.rev || 0; }
+    function push() { s.hist.push(snap()); if (s.hist.length > HIST) { s.hist.shift(); } s.redo = []; s.seq += 1; s.rev = s.seq; }
     function full() { if (s.objs.length < MAX_OBJS) { return false; } if (opts.onLimit) { opts.onLimit(); } return true; }
 
     // ── 텍스트 — 누른 자리에 글 칸(보기 창 안 자리 = 보이는 px ÷ 화면 크기 배율), Enter 로 놓는다(40자) ──
@@ -179,7 +182,7 @@
     function addPoint(a, p) {
       var pts = a.obj.points;
       var n = pts.length;
-      if (Math.abs(p[0] - pts[n - 2]) + Math.abs(p[1] - pts[n - 1]) < 2) { return false; }
+      if (Math.abs(p[0] - pts[n - 2]) + Math.abs(p[1] - pts[n - 1]) < s.px) { return false; } // 화면 1px 안쪽 점은 버린다
       if (n + 2 > MAX_NUMS) { // 한 선 한도 — 마지막 점에서 이어 새 선(같은 모양), 300개면 멈춘다
         if (s.objs.length >= MAX_OBJS) { return false; }
         a.obj = clone(a.obj);
@@ -205,9 +208,8 @@
         return;
       }
       var list = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
-      var grew = false;
-      (list.length ? list : [e]).forEach(function (ev) { grew = addPoint(a, pt(ev)) || grew; });
-      if (grew) { live.move(a, e); }
+      (list.length ? list : [e]).forEach(function (ev) { addPoint(a, pt(ev)); });
+      live.move(a, e); // 점이 안 늘어도 — 지난 예측 꼬리를 지운다(꺾는 자리에 꼬리가 남지 않게)
     }
     function up(e) {
       var a = s.active;
@@ -217,7 +219,7 @@
       var o = a.obj;
       if (o && o.type === 'pen' && o.points.length === 2) { o.points.push(r1(o.points[0] + 0.5), r1(o.points[1] + 0.5)); } // 콕 찍은 점
       if (o && o.type === 'arrow' && Math.abs(o.points[2] - o.points[0]) + Math.abs(o.points[3] - o.points[1]) < 16) {
-        s.objs = clone(s.hist.pop() || []); // 너무 짧은 화살표는 버린다
+        back(s.hist.pop() || []); // 너무 짧은 화살표는 버린다
       }
       live.end(a);
     }
@@ -241,7 +243,7 @@
           var bh = note && Number(note.base_h);
           s.base = bw > 0 && bh > 0 ? { w: bw, h: bh } : { w: BASE_W, h: Math.round(BASE_W * s.natural.h / s.natural.w) };
           s.objs = (Array.isArray(list) ? list : []).filter(valid).map(clone);
-          s.saved = JSON.stringify(s.objs);
+          s.rev = s.saved = s.seq = 0;
           s.hist = [];
           s.redo = [];
           s.svg = svgEl('svg', { 'class': 'pp-ink', 'data-pp-ink': '', viewBox: '0 0 ' + s.base.w + ' ' + s.base.h, preserveAspectRatio: 'none', 'aria-hidden': 'true', focusable: 'false' });
@@ -266,8 +268,8 @@
         try { c.toBlob(function (blob) { resolve(blob || null); }, 'image/png'); } catch (err) { resolve(null); }
       });
     }
-    function undo() { if (!s.hist.length || s.active) { return; } s.redo.push(s.objs.slice()); s.objs = clone(s.hist.pop()); paint(); }
-    function redo() { if (!s.redo.length || s.active) { return; } s.hist.push(s.objs.slice()); s.objs = clone(s.redo.pop()); paint(); }
+    function undo() { if (!s.hist.length || s.active) { return; } s.redo.push(snap()); back(s.hist.pop()); paint(); }
+    function redo() { if (!s.redo.length || s.active) { return; } s.hist.push(snap()); back(s.redo.pop()); paint(); }
     function destroy() {
       s.dead = true;
       s.active = null;
@@ -285,7 +287,7 @@
       get: function (k) { return s[k]; },
       canUndo: function () { return s.hist.length > 0; },
       canRedo: function () { return s.redo.length > 0; },
-      dirty: function () { return JSON.stringify(s.objs) !== s.saved; },
+      dirty: function () { return s.rev !== s.saved; },
       objects: function () { return clone(s.objs); },
       base: function () { return { w: s.base.w, h: s.base.h }; },
       inking: function () { return !!s.active; }
