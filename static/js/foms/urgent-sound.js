@@ -185,6 +185,15 @@
     wake(name);
     if (!ctx || ctx.state !== 'running') {
       report('사이렌 소리를 켜려면 소리 켜기·시험을 눌러 주세요.');
+      // 화면을 다시 켜면 장치가 멈춰 있곤 하다 — 이 화면을 한 번이라도 누른 적이 있으면 브라우저가 누름 없이도 깨워 준다(2026-12-10).
+      // 못 깨우면 그대로(위 안내 · 첫 누름이 깨운다). 깨우는 사이 알람이 바뀌었으면 소리를 내지 않는다.
+      var ticket = generation, audio = ctx;
+      if (audio && audio.state === 'suspended') {
+        audio.resume().then(function () {
+          if (ctx !== audio || ticket !== generation || !active || !running() || muted || voice || timers.length) return;
+          if (kind) schedule(true); else tone(8);
+        }).catch(function () { /* 누름이 필요하다 — 안내는 이미 했다 */ });
+      }
       return;
     }
     try { if (kind) schedule(false); else if (!muted) tone(8); }

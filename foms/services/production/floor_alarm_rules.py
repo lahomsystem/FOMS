@@ -5,13 +5,14 @@
 
 * **작업 중인 사람** = 지금 확정 도면의 표시 줄(``NEED``)에서 자기 몫 완료가 없는 사람(:func:`~.floor_alarm_reads.people`). 옛 도면 key 줄은
   이력이라 세지 않는다(도면이 새 도면으로 바뀐 사건만 옛 key 줄을 본다).
-* **받는 사람 문**(:func:`~.floor_alarm_reads.can_receive`) 을 지난 사람만 받는다. 관리자는 담당을 받았을 때(``given``)만. 누른 사람 본인은 늘
+* **받는 사람 문**(:func:`~.floor_alarm_reads.can_receive`) 을 지난 사람만 받는다. 관리자는 담당을 받았을 때(``given``)와 멈춤 여섯(2026-12-10)만. 누른 사람 본인은 늘
   뺀다. 팀 · 역할 · 전체 길은 없다 — 늘 사람 지정.
 * **닫기** = 안 누른 알람의 까닭이 사라지면 보관(``archived_at``)으로 닫는다 — 지금 막힌 도면을 아직 작업 중인 사람의 것은 남긴다.
 * **중요한 일 여섯**(2026-12-09 사장님 결정 — 도면 바뀜 · 도면 수정 중 · 주문 · 품목 취소 · 보류 · 다른 공장으로 옮김 · 시공일 당겨짐)은
   생산 단계 주문이면 작업 중인 사람에 더해 **그 도면을 완료한 사람 · 그 주문 공장 반장**도 전체 화면으로 받는다(:func:`_tell`). 한 사람은
   한 일에 알람 하나 — 앞 차례에서 이미 받았으면 뺀다. 풀림 띠(보류 풀림 · 수정 취소)는 지금처럼 작업하던 사람에게만 간다.
-  2026-12-10 부터는 그 공장 생산팀 나머지 계정도 모두 받는다(공장 태블릿을 여럿이 돌려 쓰므로 — 폰 알림은 없이 화면만).
+  2026-12-10 부터는 그 공장 생산팀 나머지 계정도 모두 받는다(공장 태블릿을 여럿이 돌려 쓰므로 — 폰 알림은 없이 화면만). 같은 날
+  관리자도 공장 상관없이 받는다(폰 알림 없이 화면만 — 설계서 2026-12-10 admin-and-wake).
 """
 
 from __future__ import annotations
@@ -150,7 +151,8 @@ class _Case:
         if not self.in_production:
             return set()
         here = present_factories(self.sd)
-        return set(people(self.marks, keys, done=True)) | set(self.lead_ids(here)) | set(self.staff_ids(here))
+        return (set(people(self.marks, keys, done=True)) | set(self.lead_ids(here)) | set(self.staff_ids(here))
+                | {int(u.id) for u in self.reads.floor_admins()})
 
     def only_workers(self, uids: Iterable[int]) -> set[int]:
         """풀림 띠(#9 · #20)를 받을 사람 — 완료한 사람 · 반장으로만 멈춤을 받았던 사람은 뺀다(띠는 지금처럼 작업하던 사람에게만)."""
@@ -274,7 +276,7 @@ Text = Callable[[str, Iterable[int]], Callable[..., tuple[str, str]]]
 def _tell(c: _Case, ntype: str, text: Text, keys: dict[str, Any], *, working: Optional[dict[int, set[int]]] = None,
           factories: Iterable[Any] = (), skip: Iterable[int] = ()) -> None:
     """중요한 일 하나를 전체 화면으로 — 작업 중인 사람 → 그 도면을 완료한 사람 → 그 주문 공장 반장(2026-12-09 사장님 결정) → 그 공장
-    생산팀 나머지 모두(2026-12-10 사장님 결정 — 폰 알림 없이 태블릿 화면만) 차례.
+    생산팀 나머지 모두(2026-12-10 사장님 결정 — 폰 알림 없이 태블릿 화면만) → 관리자 모두(같은 날, 화면만) 차례.
 
     ``text(몫, 번호들)`` 은 그 몫(:data:`~.floor_alarm_text.WORKER` · ``DONE`` · ``LEAD``)의 글 짓기를 돌려준다. 완료한 사람 · 반장은
     생산 단계 주문일 때만이다. 한 사람은 한 번만 받는다 — 앞 차례(또는 이 사건의 다른 알람)에서 이미 받았으면 뺀다. 반장의 공장은 주문 도면이
@@ -300,6 +302,11 @@ def _tell(c: _Case, ntype: str, text: Text, keys: dict[str, Any], *, working: Op
     for uid in c.staff_ids(where):
         if uid not in skip and not c.has(uid):
             c.add(uid, ntype, text(T.LEAD, every), numbers=every, quiet=True)
+    # 관리자 모두 — 공장 상관없이, 어느 화면에서든 빨간 창(공용 긴급 창). 폰 알림은 없다(사장님 2026-12-10 "화면 켤 때만").
+    for user in c.reads.floor_admins():
+        uid = int(user.id)
+        if uid not in skip and not c.has(uid):
+            c.add(uid, ntype, text(T.LEAD, every), numbers=every, admin_ok=True, quiet=True)
 
 
 def _order_stop(ntype: str, text: Callable[[_Case, str], Callable[..., tuple[str, str]]]) -> Callable[[_Case], None]:
