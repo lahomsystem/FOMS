@@ -49,3 +49,6 @@ config/local*
 # Cursor/개발 도구
 .cursor
 *.log
+
+# 안드로이드 태블릿 앱 (서버 이미지에 불필요)
+android/
