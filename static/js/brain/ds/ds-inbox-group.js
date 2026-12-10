@@ -43,15 +43,28 @@
     dom.setStatus(card.querySelector('[data-ds-group-status]'), text, kind);
   }
 
+  /** 이름 없음 줄 — 시작 글 머리 · 끝 글 머리를 위아래로 나란히(상대 이름이 글에 없어 두 글을 보고 판단한다). */
+  function pairOf(item) {
+    function line(label, text) {
+      return el('p', { cls: 'f-small fb-group-pair-line', children: [
+        el('span', { cls: 'f-muted fb-group-pair-tag', text: label }), el('span', { text: text || '(글 없음)' })] });
+    }
+    return el('div', { cls: 'f-col f-gap4 fb-group-pair', children: [line('시작 글', item.front_from), line('끝 글', item.front_to)] });
+  }
+
   function row(item) {
     var wrong = kit.button('틀림', null, 'f-btn-small f-btn-minimal', null);
     wrong.setAttribute('data-ds-group-wrong', String(item.id));
     wrong.setAttribute('aria-pressed', 'false');
     wrong.hidden = true;
-    return el('li', { cls: 'f-row-nw fb-group-row', children: [
+    var pair = item.front_from !== undefined || item.front_to !== undefined;
+    var cells = [
       el('span', { cls: 'f-small f-muted f-num', text: String(item.n) }),
-      el('span', { cls: 'f-strong f-ellipsis', text: item.name || '' }),
-      el('span', { cls: 'f-small f-muted f-ellipsis', text: item.front || '' }), wrong] });
+      el('span', { cls: 'f-strong f-ellipsis', text: item.name || '' })];
+    if (!pair) cells.push(el('span', { cls: 'f-small f-muted f-ellipsis', text: item.front || '' }));
+    cells.push(wrong);
+    if (pair) cells.push(pairOf(item));
+    return el('li', { cls: 'f-row-nw fb-group-row' + (pair ? ' fb-group-row-pair' : ''), children: cells });
   }
 
   function actions() {

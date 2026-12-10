@@ -33,7 +33,8 @@ card.ask = {
 - 모르겠음: 새 길 `POST /api/brain/proposals/<id>/unsure` — 열린 채 `gates.decision={"pick":"unsure"}` + 감사 줄. 목록은 모르겠음을 맨 뒤 접힌 줄로.
 
 ## 가르기(④) — 새 순수 함수 `sure.lane_of(change, bits) -> "auto"|"group"|"single"`
-- single: 금액 · 수량 · requires · excludes · supersedes · value_from · quantity_from, 끝이나 시작이 price_rule · 사장님 결정 · template, 고를 곳 있음, 글에 끝 이름 없음(proof.from=="none"), ②③ 전부, 다시 보기.
+- single: 금액 · 수량 · requires · excludes · supersedes · value_from · quantity_from, 끝이나 시작이 price_rule · 사장님 결정 · template, 고를 곳 있음, 글에 끝 이름 없음(proof.from=="none")이면서 두 글 앞부분(glance)이 한쪽이라도 빔, ②③ 전부, 다시 보기.
+- 2026-12-10 사장님 결정 "걸러 낸 뒤 묶기": 글에 끝 이름이 없어도(뜻으로 이은 연결은 정상) 두 글 앞부분이 둘 다 있으면 한 장씩이 아니라 묶음으로 보낸다(저절로는 여전히 근거가 있을 때만). 묶음 줄에는 시작 글 · 끝 글 머리(front_from · front_to)가 실려 위아래로 나란히 보인다.
 - auto: 연결 더하기 · 종류 applies_to · uses · refines · 같은 브랜드(또는 공통) · proof.from in (case, item) · 고를 곳 0 · 같은 짝 거절 이력 없음.
 - group: 나머지 낮은 위험(지식 문서에서 옮긴 연결 · at_step 등).
 - 밤마다 열린 카드도 다시 재서 auto 면 넣는다(관리 스크립트, 기본 미리 보기, 하룻밤 상한). 넣은 것은 'AI가 배운 것'에 "왜 바로 넣었는지" 한 줄. 매주 5건 다시 보기(`link_recheck` 틀), 2건 넘게 틀린 종류는 자동 끔.
