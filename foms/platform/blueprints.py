@@ -360,6 +360,13 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
 
     app.register_blueprint(sales_commission_api_bp)
 
+    # --- Lane: 설치 시공비(JSON — /api/installer-pay, 설계서 2026-12-09-installer-pay §5.3). 읽기 · 쓰기 모두
+    # 회계팀 · 관리자(is_accounting_or_admin), 쓰기는 CSRF · 정책 INSTALLER_PAY_WRITE. 경로가 고유해 shadowing 이
+    # 없고 규약대로 **뒤에만** 덧붙인다.
+    from foms.api.installer_pay import installer_pay_api_bp
+
+    app.register_blueprint(installer_pay_api_bp)
+
     # --- Lane: 프리랜서 "내 수수료" 화면(HTML — /erp/my-commission, 설계서 2026-11-06-freelancer-sales-commission §2.2 · §9).
     # 켜진 프리랜서는 본인 것만, 회계팀 · 관리자는 ?user_id= 로 대신 보기. 템플릿 전역 함수(서랍 링크 · 발주사 선택지)도
     # 이 블루프린트가 붙인다. 경로가 고유해 shadowing 이 없고 규약대로 **뒤에만** 덧붙인다.
@@ -418,6 +425,13 @@ def register_blueprints(app: Flask) -> BlueprintBindings:
     from foms.api.production import production_lang_bp
 
     app.register_blueprint(production_lang_bp)
+
+    # --- Lane: 기사님 폰 명세서(HTML — /erp/my-installer-pay, 설계서 2026-12-09-installer-pay §5.3 · §5.6.4 ④).
+    # GET 만, 시공비 설정에 계정이 붙은 기사님 본인의 마감한 달만(대신 보기 없음). 템플릿 전역 함수(서랍 '내 시공비'
+    # 링크)도 이 블루프린트가 붙인다. 경로가 고유해 shadowing 이 없고 규약대로 **뒤에만** 덧붙인다.
+    from foms.web.installer_pay import installer_pay_web_bp
+
+    app.register_blueprint(installer_pay_web_bp)
 
     return BlueprintBindings(
         get_user_by_id=get_user_by_id,

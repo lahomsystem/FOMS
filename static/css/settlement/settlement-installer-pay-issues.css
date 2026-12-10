@@ -1,0 +1,69 @@
+/* 정산 · 설치 시공비 — ③ 확인 필요 화면(시안 settlement-installer-pay.html 226~238줄 .chkhead · .chk).
+   카드 = 종류 170 | 무엇 · 왜 1fr | 그 자리에서 고치기 380. JS: installer-pay-issues.js · installer-pay-issues-fix.js */
+
+.foms-settle .s-ipi-page { margin-top: 0; }
+.foms-settle .s-ipi-head { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 14px 0 6px; }
+.foms-settle .s-ipi-head h3 { margin: 0; font-size: calc(20px * var(--s-fs, 1)); font-weight: 700; color: var(--s-text); }
+.foms-settle .s-ipi-lead { margin: 0 0 12px; color: var(--s-muted); font-size: calc(15px * var(--s-fs, 1)); }
+
+.foms-settle .s-ipi-card {
+  display: grid; grid-template-columns: 170px minmax(0, 1fr) 380px; gap: 14px; align-items: center;
+  padding: 12px 14px; border: 1px solid var(--s-line); border-radius: 10px; margin-bottom: 8px; background: var(--s-surface);
+}
+.foms-settle .s-ipi-card[hidden] { display: none; }
+.foms-settle .s-ipi-card.is-fixed { background: #f2fbf6; border-color: #8fd1a9; }
+.foms-settle .s-ipi-card.is-focus { border-color: var(--foms-color-brand-500, #5a67d8); box-shadow: 0 0 0 2px rgba(90, 103, 216, 0.25); }
+.foms-settle .s-ipi-kind .s-ip-chip { font-size: calc(14px * var(--s-fs, 1)); font-weight: 700; min-height: 24px; padding: 2px 9px; }
+.foms-settle .s-ipi-day { margin-top: 6px; font-size: calc(14px * var(--s-fs, 1)); color: var(--s-muted); }
+.foms-settle .s-ipi-what { min-width: 0; color: var(--s-text); }
+.foms-settle .s-ipi-what b { font-size: calc(16px * var(--s-fs, 1)); }
+.foms-settle .s-ipi-what span { font-size: calc(14px * var(--s-fs, 1)); color: var(--s-muted); }
+.foms-settle .s-ipi-why { font-size: calc(15px * var(--s-fs, 1)); margin-top: 2px; }
+
+.foms-settle .s-ipi-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.foms-settle .s-ipi-side > .s-ip-chip { align-self: flex-start; font-size: calc(14px * var(--s-fs, 1)); font-weight: 700; min-height: 24px; padding: 2px 9px; white-space: normal; }
+.foms-settle .s-ipi-fix { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.foms-settle .s-ipi-in {
+  flex: 1 1 140px; min-width: 140px; min-height: 40px; padding: 0 10px; border: 1px solid var(--s-line); border-radius: 8px;
+  font-size: calc(15px * var(--s-fs, 1)); background: var(--s-surface); color: var(--s-text);
+}
+.foms-settle .s-ipi-addr { flex: 1 1 160px; min-width: 0; font-size: calc(15px * var(--s-fs, 1)); color: var(--s-text); }
+.foms-settle .s-ipi-rule { display: flex; gap: 8px; align-items: center; font-size: calc(14px * var(--s-fs, 1)); color: var(--s-muted); cursor: pointer; }
+.foms-settle .s-ipi-rule input { width: 18px; height: 18px; margin: 0; }
+.foms-settle .s-ipi-how { margin: 0; font-size: calc(14px * var(--s-fs, 1)); color: var(--s-muted); }
+.foms-settle .s-ipi-msg { margin: 0; font-size: calc(14px * var(--s-fs, 1)); color: #8e1b1b; }
+.foms-settle .s-ipi-msg[hidden] { display: none; }
+/* 시공자 정하기 — 기사님을 작은 알약 체크로 한 줄에 놓는다(시안 1192줄 select 자리). 여러 명을 고르면 1/n 로 나눈다 */
+.foms-settle .s-ipi-who { flex: 1 1 150px; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.foms-settle .s-ipi-who-name { position: relative; display: inline-flex; margin: 0; cursor: pointer; }
+.foms-settle .s-ipi-who-box { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.foms-settle .s-ipi-who-name span {
+  display: inline-flex; align-items: center; min-height: 30px; padding: 0 11px; border: 1px solid var(--s-line); border-radius: 999px;
+  font-size: calc(14px * var(--s-fs, 1)); font-weight: 600; color: var(--s-text); background: var(--s-surface); white-space: nowrap;
+}
+.foms-settle .s-ipi-who-box:checked + span { background: var(--foms-color-brand-500, #5a67d8); border-color: var(--foms-color-brand-500, #5a67d8); color: #fff; }
+.foms-settle .s-ipi-who-box:focus-visible + span { outline: 2px solid var(--foms-color-brand-500, #5a67d8); outline-offset: 1px; }
+.foms-settle .s-ipi-who-none { font-size: calc(14px * var(--s-fs, 1)); color: var(--s-muted); }
+.foms-settle .s-ipi-split { margin: 0; font-size: calc(14px * var(--s-fs, 1)); font-weight: 700; color: var(--s-text); }
+.foms-settle .s-ipi-split[hidden] { display: none; }
+
+/* 단추(시안 .btn · .btn.sm · .btn.pri) */
+.foms-settle .s-ipi-btn { min-height: 40px; padding: 0 14px; font-size: calc(15px * var(--s-fs, 1)); font-weight: 700; white-space: nowrap; border-radius: 8px; }
+.foms-settle .s-ipi-fix .s-ipi-btn { min-height: 36px; padding: 0 12px; }
+.foms-settle .s-ipi-fix .s-ipi-btn--sm { min-height: 30px; padding: 0 10px; font-size: calc(14px * var(--s-fs, 1)); font-weight: 600; }
+.foms-settle .s-ipi-btn--pri { background: var(--foms-color-brand-500, #5a67d8); border-color: var(--foms-color-brand-500, #5a67d8); color: #fff; }
+.foms-settle .s-ipi-btn--pri:hover:not(:disabled) { background: var(--foms-color-brand-600, #4c51bf); border-color: var(--foms-color-brand-600, #4c51bf); }
+.foms-settle .s-ipi-btn:disabled { opacity: 0.6; cursor: wait; }
+.foms-settle .s-ipi-more { margin: 2px 0 12px; }
+
+/* 종류 알약 색 둘 더(시안 chip.info 청록 · chip.edit 분홍) */
+.foms-settle .s-ip-chip--teal { background: #d3f4ee; color: #115e59; border-color: #7dd3c4; }
+.foms-settle .s-ip-chip--edit { background: #fde4f1; color: #9d174d; border-color: #f4a3cb; }
+
+@media (max-width: 1100px) {
+  .foms-settle .s-ipi-card { grid-template-columns: 140px minmax(0, 1fr); }
+  .foms-settle .s-ipi-side { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .foms-settle .s-ipi-card { grid-template-columns: minmax(0, 1fr); }
+}

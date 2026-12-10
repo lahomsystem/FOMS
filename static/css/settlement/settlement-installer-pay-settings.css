@@ -1,0 +1,105 @@
+/*
+ * 정산 대시보드 · 탭 "설치 시공비" — 설정 화면(시안 settlement-installer-pay.html 241~263 · 334~337 CSS, 1201~1283 화면).
+ *
+ * 설정은 창이 아니라 탭 안의 화면이다. root 에 is-ip-settings 가 붙으면 달 화면(.s-ip-main)을 가리고 이 화면만 보인다.
+ * 모든 규칙이 `.foms-settle .s-ip-set` 아래라 다른 화면의 .s-ip-in 은 건드리지 않는다. 단추는 바탕 파일의 .s-ip-btn 을 쓴다.
+ * 글자 크기는 셸 배율(`--s-fs`)을 문다. 상태 알약은 바탕 파일의 색 알약(.s-ip-chip--ok · --warn · --info)을 쓴다.
+ */
+
+.foms-settle .s-ip.is-ip-settings .s-ip-main { display: none; }
+
+.foms-settle .s-ip-set {
+  padding: 2px 20px 22px; color: var(--ip-text); font-size: calc(15px * var(--s-fs, 1));
+  font-variant-numeric: tabular-nums; word-break: keep-all;
+}
+
+/* ── 머리 줄(시안 1205) ── */
+.foms-settle .s-ip-set-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 14px 0 0; }
+.foms-settle .s-ip-set-head h3 { margin: 0; font-size: calc(20px * var(--s-fs, 1)); font-weight: 700; }
+.foms-settle .s-ip-set-head h3:focus { outline: none; }
+.foms-settle .s-ip-set-sub { color: var(--ip-text2); font-size: calc(15px * var(--s-fs, 1)); }
+.foms-settle .s-ip-set-head .s-ip-chip { min-height: 24px; padding: 0 8px; font-size: calc(14px * var(--s-fs, 1)); font-weight: 700; }
+.foms-settle .s-ip-set-back { margin-left: auto; }
+.foms-settle .s-ip-set-msg {
+  margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; border: 1px solid #8fd1a9; background: #d9f2e3; color: #14532d;
+  font-size: calc(15px * var(--s-fs, 1)); font-weight: 700;
+}
+.foms-settle .s-ip-set-msg.is-bad { border-color: #ee9a9a; background: #fbd5d5; color: #8e1b1b; }
+
+/* ── 상자 칸(시안 241~244 · 334) ── */
+.foms-settle .s-ip-set-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+.foms-settle .s-ip-set-box { border: 1px solid var(--ip-line); border-radius: 12px; padding: 14px 16px 16px; background: var(--ip-base); min-width: 0; }
+.foms-settle .s-ip-set-box--wide { grid-column: 1 / -1; }
+.foms-settle .s-ip-set-box h3 { margin: 0 0 2px; font-size: calc(18px * var(--s-fs, 1)); font-weight: 700; }
+.foms-settle .s-ip-set-lead { margin: 0 0 10px; color: var(--ip-text2); font-size: calc(14px * var(--s-fs, 1)); }
+.foms-settle .s-ip-set-help { margin: 8px 0 0; color: var(--ip-text2); font-size: calc(14px * var(--s-fs, 1)); }
+.foms-settle .s-ip-set-muted { color: var(--ip-text2); }
+.foms-settle .s-ip-set-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+/* ── 표(시안 245~249) ── */
+.foms-settle .s-ip-set-tbl { width: 100%; border-collapse: collapse; }
+.foms-settle .s-ip-set-tbl th {
+  text-align: left; font-size: calc(14px * var(--s-fs, 1)); color: var(--ip-text2); padding: 6px 8px;
+  border-bottom: 1px solid var(--ip-line2); font-weight: 700; white-space: nowrap;
+}
+.foms-settle .s-ip-set-tbl th.num,
+.foms-settle .s-ip-set-tbl td.num { text-align: right; }
+.foms-settle .s-ip-set-tbl td { padding: 5px 8px; border-bottom: 1px solid var(--ip-rowline); font-size: calc(15px * var(--s-fs, 1)); vertical-align: middle; }
+.foms-settle .s-ip-set-tbl--fr { margin-top: 10px; }
+.foms-settle .s-ip-set .s-ip-in.s-ip-set-in {
+  min-height: 38px; padding: 0 10px; border: 1px solid var(--ip-line2); border-radius: 8px; background: var(--ip-base);
+  color: var(--ip-text); font-size: calc(15px * var(--s-fs, 1)); width: 100%;
+}
+.foms-settle .s-ip-set .s-ip-in.s-ip-set-in:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+.foms-settle .s-ip-set .s-ip-in--num.s-ip-set-in { width: 110px; text-align: right; }
+.foms-settle .s-ip-set .s-ip-in--num.s-ip-set-in--km { width: 90px; }
+.foms-settle .s-ip-set .s-ip-in--date.s-ip-set-in { width: 170px; }
+.foms-settle .s-ip-set .s-ip-in--num.s-ip-set-in--min { width: 80px; }   /* 시안 1208 — 하루 최소 자수 */
+.foms-settle .s-ip-set .s-ip-in--text.s-ip-set-in--unit { width: 70px; margin-right: 4px; }   /* ② 단위 칸 + "당" */
+.foms-settle .s-ip-set-unit { white-space: nowrap; }
+.foms-settle .s-ip-set-tools { white-space: nowrap; text-align: right; }
+.foms-settle .s-ip-set-tools > * + * { margin-left: 6px; }
+.foms-settle .s-ip-set-from { font-size: calc(14px * var(--s-fs, 1)); color: var(--ip-text2); }
+.foms-settle .s-ip-set-height { font-size: calc(14px * var(--s-fs, 1)); color: var(--ip-text2); }   /* 시안 1210 — ① 높이 조건(읽기만) */
+.foms-settle .s-ip-set-chk { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: calc(14px * var(--s-fs, 1)); cursor: pointer; }
+.foms-settle .s-ip-set-chk input { width: 18px; height: 18px; margin: 0; }
+
+/* ── ① 위 줄(시안 250~252 · 262) ── */
+.foms-settle .s-ip-set-meta { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 10px; font-size: calc(15px * var(--s-fs, 1)); }
+.foms-settle .s-ip-set-meta label { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.foms-settle .s-ip-set-ver { display: inline-flex; gap: 8px; align-items: center; }
+.foms-settle .s-ip-set-ver .s-ip-chip,
+.foms-settle .s-ip-set-tbl .s-ip-chip { min-height: 24px; padding: 0 8px; font-size: calc(14px * var(--s-fs, 1)); font-weight: 700; }
+.foms-settle .s-ip-set-hist { margin-top: 12px; padding-top: 4px; border-top: 1px dashed var(--ip-line2); }
+.foms-settle .s-ip-set-hist .s-ip-chip { margin-left: 8px; }
+
+/* ── ③ 운임 · 바로 계산해 보기(시안 208~209 · 253~258) ── */
+.foms-settle .s-ip-set-field > label { display: block; font-weight: 700; margin-bottom: 6px; font-size: calc(15px * var(--s-fs, 1)); }
+.foms-settle .s-ip-set-calc {
+  margin-top: 12px; padding: 12px 14px; border-radius: 10px;
+  background: var(--foms-color-brand-50, #f3f4ff); border: 1px solid var(--foms-color-brand-200, #c5c9ff);
+}
+.foms-settle .s-ip-set-calc h4 { margin: 0 0 8px; font-size: calc(16px * var(--s-fs, 1)); font-weight: 700; }
+.foms-settle .s-ip-set-cr { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.foms-settle .s-ip-set-cr label { font-weight: 700; }
+.foms-settle .s-ip-set .s-ip-in.s-ip-set-km { width: 130px; }
+.foms-settle .s-ip-set-out { margin-top: 10px; font-size: calc(15px * var(--s-fs, 1)); line-height: 1.6; }
+.foms-settle .s-ip-set-big { font-size: calc(24px * var(--s-fs, 1)); font-weight: 800; margin-left: 4px; }
+
+/* ── ⑤ AS(시안 335~336) ── */
+.foms-settle .s-ip-set-aswrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.foms-settle .s-ip-set-notes { margin: 0; padding-left: 20px; font-size: calc(15px * var(--s-fs, 1)); line-height: 1.7; color: var(--ip-text2); }
+
+/* ── 기사님별 지급 방식(시안 259~261) ── */
+.foms-settle .s-ip-set-tbl td.nm { font-weight: 800; }
+.foms-settle .s-ip-set-tbl td.nm .s-ip-chip { margin-left: 8px; font-weight: 700; }
+.foms-settle .s-ip-set-radios { display: inline-flex; flex-wrap: wrap; gap: 0 18px; }
+.foms-settle .s-ip-set-radios label { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; cursor: pointer; }
+.foms-settle .s-ip-set-radios input { width: 18px; height: 18px; margin: 0; }
+.foms-settle .s-ip-set-note { font-size: calc(14px * var(--s-fs, 1)); color: var(--ip-text2); }
+
+/* 좁은 화면에서는 상자를 한 줄에 하나씩 */
+@media (max-width: 1100px) {
+  .foms-settle .s-ip-set-grid { grid-template-columns: minmax(0, 1fr); }
+  .foms-settle .s-ip-set-aswrap { grid-template-columns: minmax(0, 1fr); }
+}

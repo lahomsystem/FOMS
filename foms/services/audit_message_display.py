@@ -381,6 +381,17 @@ ACTION_LABELS: dict[str, str] = {
     "SALES_COMMISSION_CLOSING_CANCELLED": "영업 수수료 마감 취소",
     # 마감한 달 CSV 내려받기(설계서 §9 GET /api/sales-commission/export.csv).
     "SALES_COMMISSION_EXPORT_CSV": "영업 수수료 CSV 내려받기",
+    # 정산 > 설치 시공비(설계서 2026-12-09-installer-pay).
+    "INSTALLER_PAY_SETTINGS_SAVED": "설치 시공비 설정 저장",
+    "INSTALLER_PAY_DISTANCE_REFRESH": "설치 시공비 거리 다시 재기",
+    "INSTALLER_PAY_DISTANCE_MANUAL": "설치 시공비 거리 직접 넣기",
+    "INSTALLER_PAY_ENTRY_CREATED": "설치 시공비 추가 금액 · 고침 넣기",
+    "INSTALLER_PAY_ENTRY_VOIDED": "설치 시공비 추가 금액 · 고침 지움",
+    "INSTALLER_PAY_CHECKED": "설치 시공비 확인 끝 표시",
+    "INSTALLER_PAY_CLOSED": "설치 시공비 달 마감",
+    "INSTALLER_PAY_REOPENED": "설치 시공비 마감 풀기",
+    "INSTALLER_PAY_PAID": "설치 시공비 돈 드림",
+    "INSTALLER_PAY_PAID_UNDONE": "설치 시공비 돈 드림 되돌림",
     "PARTNER_STATEMENT_DRAFT_OPENED": "협력사 명세서 초안 열기",
     "PARTNER_STATEMENT_DRAFT_SAVED": "협력사 명세서 초안 고침",
     "PARTNER_STATEMENT_DRAFT_DISCARDED": "협력사 명세서 초안 지움",

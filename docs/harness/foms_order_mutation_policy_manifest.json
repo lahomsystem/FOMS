@@ -3,7 +3,7 @@
   "policy_ssot": "foms/services/orders/order_mutation_policy.py",
   "description": "AUTH-01 URL-map inventory: 모든 cookie-auth state-changing route 의 policy_id. mode=guard 는 order_mutation_policy.evaluate_policy 로 §2.1 정책 enforce(before_request enforce_order_mutation_policy). mode=exempt 는 서명 검증 webhook/Function·anonymous RUM 처럼 쿠키 세션 미사용 자기 정책으로 우회. url_map 의 모든 POST/PUT/PATCH/DELETE endpoint 가 여기 등재되어야 하며 미분류=static gate fail(tests/domains/test_auth_enforcement.py).",
   "exempt_count": 5,
-  "guard_count": 253,
+  "guard_count": 264,
   "routes": {
     "admin.discard_sent_unregistered_draft": {
       "mode": "guard",
@@ -1174,6 +1174,61 @@
       "mode": "guard",
       "policy_id": "STAFF_MUTATION",
       "rule": "/api/orders/<int:order_id>/quest/status"
+    },
+    "installer_pay_api.close_month": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/closings"
+    },
+    "installer_pay_api.create_entry": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/entries"
+    },
+    "installer_pay_api.freight_preview": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/settings/freight-preview"
+    },
+    "installer_pay_api.manual_distance": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/distances/manual"
+    },
+    "installer_pay_api.mark_paid": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/statements/<int:statement_id>/paid"
+    },
+    "installer_pay_api.refresh_distances": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/distances/refresh"
+    },
+    "installer_pay_api.reopen_month": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/closings/<month>/reopen"
+    },
+    "installer_pay_api.save_settings": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/settings"
+    },
+    "installer_pay_api.set_check": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/checks"
+    },
+    "installer_pay_api.undo_paid": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/statements/<int:statement_id>/paid/undo"
+    },
+    "installer_pay_api.void_entry": {
+      "mode": "guard",
+      "policy_id": "INSTALLER_PAY_WRITE",
+      "rule": "/api/installer-pay/entries/<int:entry_id>/void"
     },
     "sales_commission_api.cancel_closing": {
       "mode": "guard",
