@@ -34,7 +34,7 @@ from foms.services.brain.constants import (
     ALLOWED_LINKS, EXTERNAL_TYPES, LINK_KINDS, STATUS_ACTIVE, TYPE_LAYERS, TYPES, cardinality, external_type,
     link_allowed,
 )
-from foms.services.brain.interfaces import violations as interface_violations
+from foms.services.brain.interfaces import INTERFACES, violations as interface_violations
 from foms.services.brain.display import LAYER_LABELS, LINK_DISPLAY, TYPE_DISPLAY, TYPE_GROUPS, link_side_label
 from foms.services.brain.ontology_cqs import CQS, ERP_NEED_TYPES, ERP_NEEDS, HUMAN_BASIS
 from foms.services.brain.quality import linked_share
@@ -272,7 +272,7 @@ def ontology_summary(session: Any, viewer: Viewer, *, today: datetime.date, erp:
     out = {"groups": groups, "links": links, "actions": _actions(),
            "cq": _coverage(counts, own, linked_pct=linked_pct, exam=exam),
            "health": {"unlinked": share["alive"] - share["linked"], "violations": broken,
-                      "violations_total": sum(broken.values())},
+                      "violations_total": sum(broken[i.name] for i in INTERFACES if i.enforced)},
            "total": sum(counts.values()), "group_labels": {key: label for key, label, _t in TYPE_GROUPS}}
     if erp:  # 켜기 전 (가) 수를 같이 적는다(시험지를 쉽게 만든 것이 아니라 재료가 생긴 것 — 설계서 3.8)
         cq = _coverage(counts, own, erp_ready_needs(), linked_pct, exam)
