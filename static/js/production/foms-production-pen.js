@@ -262,7 +262,7 @@
   }
   // 펜 진단 로그(?pendebug=1 만 — 12-10 사장님 "서버에서 실시간 확인"): pen-touch.js drain() 의 획 요약을 2초마다 서버 로그로(DB 에 안 쓴다).
   // 못 보내도 그냥 버린다(진단일 뿐 — 쓰기 · 저장과 상관없다).
-  if (window.FomsPenTouch && window.FomsPenTouch.DEBUG && typeof window.setInterval === 'function') {
+  if (window.FomsPenTouch && window.FomsPenTouch.LOG && typeof window.setInterval === 'function') {
     window.setInterval(function () {
       var body = window.FomsPenTouch.drain();
       if (!body.strokes.length) { return; }
