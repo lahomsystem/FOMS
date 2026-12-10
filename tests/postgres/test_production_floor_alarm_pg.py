@@ -78,11 +78,11 @@ def test_floor_alarm_flow_runs_on_postgres(pg_engine, monkeypatch):
             s.commit()
             floor_alarm.flush(s)
         assert _types(s, ids["oh"]) == ["NEW_GIVEN"]
-        # 보류 → 작업 중인 사람(JSONB 목록)만 멈춤 → 보류 풀림은 닫고 띠.
+        # 보류 → 작업 중인 사람(JSONB 목록)은 작업자 글로, 같은 공장 생산팀(오재단)도 반장 글로 멈춤(2026-12-10) → 보류 풀림은 닫고 띠.
         floor_alarm.note(s, "hold", ids["order"], s.get(User, ids["lead"]), reason="자재 기다림")
         s.commit()
         floor_alarm.flush(s)
-        assert _types(s, ids["kim"]) == ["STOP_HOLD"] and _types(s, ids["oh"]) == ["NEW_GIVEN"]
+        assert _types(s, ids["kim"]) == ["STOP_HOLD"] and _types(s, ids["oh"]) == ["NEW_GIVEN", "STOP_HOLD"]
         pending = pending_for(s, ids["kim"], NOW)
         assert [a["title"] for a in pending["urgent"]] == ["멈추세요 — 보류됐어요"] and pending["notices"] == []
         # 윗사람 올림: 10분이 지나도 생산 알람은 대상이 아니다(환경 변수 빼기 목록을 비워도).
