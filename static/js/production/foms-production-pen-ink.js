@@ -290,7 +290,8 @@
       dirty: function () { return s.rev !== s.saved; },
       objects: function () { return clone(s.objs); },
       base: function () { return { w: s.base.w, h: s.base.h }; },
-      inking: function () { return !!s.active; }
+      inking: function () { return !!s.active; },
+      native: function () { return { s: s, stage: stage, push: push, full: full, startObj: startObj, addPoint: addPoint, draw: draw, paint: paint, changed: changed }; } // 태블릿 앱 다리(pen-native.js)만 쓴다
     };
   }
 

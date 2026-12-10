@@ -212,7 +212,7 @@ def test_그림_칸_touch_action_과_칸_안_확대() -> None:
 
 def test_핀() -> None:
     scripts = (ROOT / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    viewer_tag = f"js/production/foms-production-parts-viewer.js') }}}}?v=20261203r\" defer></script>"  # 12-03 r: 영어 보기 사람 글 칸 표지 · 11-29 w: 쓰기 JS 셋을 차례로(펜 쓸 때 지연) · 11-27 완료 도면 창 글 · 11-29 아래 줄(test_production_viewer_bottom_1129)
+    viewer_tag = f"js/production/foms-production-parts-viewer.js') }}}}?v=20261210n\" defer></script>"  # 12-10 n: 태블릿 앱이면 다리 JS 를 화면을 열 때 받는다 · 12-03 r: 영어 보기 사람 글 칸 표지 · 11-29 w: 쓰기 JS 셋을 차례로(펜 쓸 때 지연) · 11-27 완료 도면 창 글 · 11-29 아래 줄(test_production_viewer_bottom_1129)
     zoom_tag = f"js/production/foms-production-parts-zoom.js') }}}}?v={PIN}\" defer></script>"
     assert viewer_tag in scripts and zoom_tag in scripts
     assert scripts.index(viewer_tag) < scripts.index(zoom_tag) < scripts.index("foms-production-parts-claim.js")
