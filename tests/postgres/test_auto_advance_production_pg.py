@@ -50,9 +50,9 @@ def _seed(pg_engine) -> tuple[int, dict[str, int]]:
             return o.id
 
         ids = {
-            "soon": order("soon", cons=_day(1), production={"steps": inspected_steps(upto="cut")}),
+            "soon": order("soon", cons=_day(0), production={"steps": inspected_steps(upto="cut")}),
             "past": order("past", cons=_day(-5)),
-            "later": order("later", cons=_day(5)),
+            "later": order("later", cons=_day(1)),   # 처음 값 0(자정에 그날분만) — 내일 것은 남는다
             "drawing": order("drawing", cons=_day(0), stage="DRAWING", status="DRAWING"),
             "hold": order("hold", cons=_day(0), production={"hold": {"active": True, "reason": "x"}}),
             "as": order("as", cons=_day(0), status="AS_RECEIVED", as_axis="RECEIVED"),
