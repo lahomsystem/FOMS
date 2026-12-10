@@ -32,7 +32,7 @@ REWORK_JS = "static/js/production/foms-production-sheet-rework.js"
 SHEETS_JS = "static/js/foms/tablet-domain-sheets.js"
 REASON_JS = "static/js/foms/foms-reason-sheet.js"
 PICK_HTML = "templates/production/partials/sheet_rework_pick.html"
-REWORK_PIN = "20261203p"  # 12-03 p: 영어 보기 — 연결 끊김 경고 · 수정 제작 안내 글(test_production_lang_sheet) · 12-03 r: 영어 보기 — 단추 뒤 결과 글(test_production_lang_sheet) · 11-29 q: 작업 시트 단추 뒤 결과 글(시뮬 ⑥ — done 이 path 를 받음)
+REWORK_PIN = "20261210u"  # 12-10 u: [완료 취소] 도면 고르기(test_production_uncomplete_pick_1210) · 12-03 p: 영어 보기 — 연결 끊김 경고 · 수정 제작 안내 글(test_production_lang_sheet) · 12-03 r: 영어 보기 — 단추 뒤 결과 글(test_production_lang_sheet) · 11-29 q: 작업 시트 단추 뒤 결과 글(시뮬 ⑥ — done 이 path 를 받음)
 
 
 # --------------------------------------------------------------------------- #
@@ -213,7 +213,7 @@ def test_files_contract() -> None:
     read = lambda rel: (ROOT / rel).read_text(encoding="utf-8")  # noqa: E731
     js = read(REWORK_JS)
     assert "fetch(" not in js and "XMLHttpRequest" not in js and len(js.splitlines()) < 300
-    assert "window.FomsSheetRework = { ask: ask, note: note, done: done };" in js
+    assert "window.FomsSheetRework = { ask: ask, undo: undo, note: note, done: done };" in js
     assert "' 다시 해요. 그 공정만 미완료로 돌아가요.'" in js and "가 모두 미정으로 돌아가요.'" in js
     sheets = read(SHEETS_JS)
     assert "if (!pick || !pick.ask(btn, reason)) reason();" in sheets and "if (pick) pick.note(note);" in sheets

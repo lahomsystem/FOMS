@@ -127,6 +127,8 @@ def _iso(value: Any) -> Optional[str]:
 
 #: 수정 제작이 고른 도면을 미정으로 돌린 기록 줄 글(설계서 2026-11-28 흐름 셋 §2-2 · §4-3 약속 9 — 이벤트 ``action: 'rework'``).
 REWORK_WORD = "수정 제작 — 미정으로"
+#: 완료 취소가 고른 도면의 검수를 미정으로 돌린 기록 줄 글(사장님 2026-12-10 "골라서 취소" — 이벤트 ``action: 'uncomplete'``).
+UNCOMPLETE_WORD = "완료 취소 — 미정으로"
 
 
 def history_word(payload: dict[str, Any]) -> Optional[str]:
@@ -138,6 +140,8 @@ def history_word(payload: dict[str, Any]) -> Optional[str]:
     action, part = payload.get("action"), payload.get("part")
     if action == "rework":
         return REWORK_WORD
+    if action == "uncomplete":
+        return UNCOMPLETE_WORD
     if action == "done" and payload.get("via") == VIA_RESTART:
         return STOP_WORD
     if part == BASIC_ALLOWED_PART or part not in BASIC_ALLOWED_PARTS:
