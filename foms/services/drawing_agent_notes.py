@@ -2,7 +2,7 @@
 
 설계 정본: docs/plans/2026-10-27-drawing-ai-teammate-spec.md §2 A3 (2026-10-27 사용자 승인 "추천대로")
 
-- FOMS-cron(매일 02:00 KST, tools/cron/drawing_agent_note.py)이 부른다. 그 주(월~일, KST) 노트가 아직 없을 때만 만든다
+- FOMS-cron(매일 00:00 KST, tools/cron/drawing_agent_note.py)이 부른다. 그 주(월~일, KST) 노트가 아직 없을 때만 만든다
   — 월요일에 크론이 쉬어도 다음 날 만든다.
 - 노트는 SystemSetting ``drawing_agent_notes`` 에 최근 26개만(주문 데이터를 바꾸지 않는다).
 - 도면팀에 앱 안 알림을 남긴다(새벽이라 폰 푸시는 보내지 않는다). 알림을 누르면 /erp/drawing-workbench/agent-note.

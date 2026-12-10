@@ -36,7 +36,7 @@ def test_advance_step_runs_right_before_auto_complete() -> None:
     scripts = [s.script for s in NIGHTLY_STEPS]
     assert scripts[-2:] == ["tools/cron/auto_advance_production.py", "tools/cron/auto_complete_past_construction.py"]
     assert adv.switch_on({}) is False and adv.switch_on({adv.SWITCH_ENV: "1"}) is True
-    assert adv.days_ahead({}) == 2 and adv.days_ahead({adv.DAYS_ENV: "15"}) == 2 and adv.days_ahead({adv.DAYS_ENV: "3"}) == 3
+    assert adv.days_ahead({}) == 0 and adv.days_ahead({adv.DAYS_ENV: "15"}) == 0 and adv.days_ahead({adv.DAYS_ENV: "3"}) == 3
 
 
 def test_batch_name_is_per_day() -> None:

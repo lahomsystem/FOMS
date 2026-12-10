@@ -19,7 +19,7 @@ CONFIG_PATH = "railway-cron.toml"
 CRON_START_COMMAND = (
     "python tools/cron/nightly.py"
 )
-CRON_SCHEDULE = "0 17 * * *"
+CRON_SCHEDULE = "0 15 * * *"  # KST 00:00 (railway-cron.toml 과 같게)
 
 # FOMS-PRODUCTION / production environment (verified 2026-06-15)
 PRODUCTION_CRON_SERVICE_ID = "3bcaabb9-3b45-4382-8681-cc961865ae80"
