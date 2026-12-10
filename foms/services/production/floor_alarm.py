@@ -177,6 +177,8 @@ class Outbox:
 
     def __init__(self) -> None:
         self.sent: list[tuple[int, dict[str, Any], bool]] = []
+        #: 폰 알림을 걸지 않는 알람 번호(공장 전체로 넓혀서 받는 사람 — 설계서 2026-12-10).
+        self.quiet: set[int] = set()
         self.closed: dict[int, list[int]] = {}
 
 
@@ -218,6 +220,8 @@ def save(db: Any, reads: rules.Reads, plan: rules.Plan, out: Outbox, *, order_id
         if order_id is not None:
             reads.remember(int(order_id), notif, state)
         out.sent.append((alarm.user_id, payload(notif), True))
+        if alarm.quiet:
+            out.quiet.add(int(notif.id))
     for notif, state in plan.close:
         if state.archived_at is None:
             state.archived_at = reads.now
@@ -239,7 +243,8 @@ def deliver(db: Any, out: Outbox) -> None:
             [uid], {"urgent": False, "floor_closed": True, "notification_ids": ids}))
     for uid, body, new in out.sent:
         steps.append(lambda uid=uid, body=body: emit_erp_notification_to_users([uid], body))
-        if new and body["urgent"]:  # 띠는 폰 알림을 걸지 않는다(§4-1)
+        # 띠는 폰 알림을 걸지 않는다(§4-1). 공장 전체로 넓혀서 받는 사람도 태블릿 화면에서만 울린다(2026-12-10).
+        if new and body["urgent"] and body["notification_id"] not in out.quiet:
             steps.append(lambda body=body: enqueue_push_for_notification(body["notification_id"], db=db))
     for step in steps:
         try:
