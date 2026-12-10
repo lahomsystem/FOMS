@@ -93,6 +93,8 @@ class Reads:
         self._recent: dict[int, list[tuple[Any, Any]]] = {}
         self._leads: Optional[list[Any]] = None
         self._staff: Optional[list[Any]] = None
+        self._live: Optional[list[Any]] = None
+        self._admins: Optional[list[Any]] = None
         #: 이 ``flush`` 에서 이미 보낸 멈춤 ``(주문, 사람, 종류)`` — 한 번 누름에 사건이 여럿 적혀도 한 사람에게 하나만(2026-12-09).
         self.told: set[tuple[int, int, str]] = set()
 
@@ -118,13 +120,24 @@ class Reads:
             self._leads = [u for u in rows if can_receive(u)]
         return self._leads
 
+    def _live_staff(self) -> list[Any]:
+        """켜진 직원 계정 모두(협력사 빼고) — 생산팀 · 관리자 넓히기가 함께 쓴다. 쿼리 1(한 ``flush`` 에 한 번)."""
+        if self._live is None:
+            self._live = self.db.query(User).filter(User.is_active.is_(True), User.partner_org_id.is_(None)).all()
+            self._users.update({int(u.id): u for u in self._live})
+        return self._live
+
     def factory_staff(self) -> list[Any]:
-        """켜진 생산팀 계정 모두(받는 사람 문을 지난 사람만) — 멈춤 알람을 그 공장 생산팀 모두로 넓힐 때(설계서 2026-12-10). 쿼리 1."""
+        """켜진 생산팀 계정 모두(받는 사람 문을 지난 사람만) — 멈춤 알람을 그 공장 생산팀 모두로 넓힐 때(설계서 2026-12-10)."""
         if self._staff is None:
-            rows = self.db.query(User).filter(User.is_active.is_(True), User.partner_org_id.is_(None)).all()
-            self._users.update({int(u.id): u for u in rows})
-            self._staff = [u for u in rows if account_production_factory(u) is not None and can_receive(u)]
+            self._staff = [u for u in self._live_staff() if account_production_factory(u) is not None and can_receive(u)]
         return self._staff
+
+    def floor_admins(self) -> list[Any]:
+        """생산 관리자 보기 계정 모두 — 멈춤 알람을 공장 상관없이 받는다(사장님 2026-12-10 "관리자도 받게", 설계서 admin-and-wake §3-1)."""
+        if self._admins is None:
+            self._admins = [u for u in self._live_staff() if part_view_mode(u) == VIEW_ADMIN and can_receive(u, admin_ok=True)]
+        return self._admins
 
     def marks(self, order_id: int) -> list[Any]:
         if order_id not in self._marks:
