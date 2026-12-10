@@ -115,7 +115,7 @@ def _part_screen(db, user, tab: str, mode: str, surface: bool, days, *, marks=No
     chip = None
     if board is not None:
         config = {
-            'mode': board['mode'], 'part': board['part'], 'label': board['part_label'], 'writable': board['writable'],
+            'mode': board['mode'], 'part': board['part'], 'label': board['part_label'], 'writable': board['writable'], 'view_only': board.get('view_only', False),
             'verb': '자름' if board['part'] == PART_CUT else board['part_label'], 'me': name,
             'basic': board['basic'],  # 재단 '기본' · 조립 '조립 없음' 글 한 벌(없는 파트는 None — JS 는 글을 여기서만 읽는다)
             'me_id': getattr(user, 'id', None),

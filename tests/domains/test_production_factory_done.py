@@ -29,7 +29,7 @@ from models import Order, OrderEvent
 from tests.support.production_factory_seed import TABLET, factory_user, mixed_order, put_mark, set_cookies, set_factory_done
 from tests.support.production_part_claim_seed import fresh, login, mark
 
-PARTS = ("cut", "edge", "assemble", "inspect")
+PARTS = ("cut", "assemble", "inspect")  # 엣지는 보기 전용(2026-12-10) — 완료 판정에 안 든다
 
 #: 공장 칩(2026-11-24 식별성) — 화면 글의 공장 이름만 칩으로 감싼다.
 F1 = '<em class="foms-fac foms-fac--1">1공장</em>'
@@ -100,10 +100,10 @@ def test_gates(client, people):
     assert res.status_code == 403 and res.get_json()["data"]["code"] == "FACTORY_FORBIDDEN"
     assert res.get_json()["error"] == "2공장 제작 완료는 2공장 계정이나 관리자만 할 수 있어요."
     login(client, people["insp2"])
-    res = _api(client, seed.id, 2)  # 2공장 장 네 파트 아직
+    res = _api(client, seed.id, 2)  # 2공장 장 세 파트 아직
     body = res.get_json()
     assert res.status_code == 409 and body["data"]["code"] == "FACTORY_NOT_READY"
-    assert body["error"] == "2공장에 미완료가 있어요 — 재단 1장 · 엣지 1장 · 조립 1장 · 검수 1장"
+    assert body["error"] == "2공장에 미완료가 있어요 — 재단 1장 · 조립 1장 · 검수 1장"
     plain = mixed_order(2, f2=())
     res = _api(client, plain.id, 2)
     assert res.status_code == 409 and res.get_json()["data"]["code"] == "NO_FACTORY_SHEETS"
@@ -209,7 +209,7 @@ def test_rework_and_cancel_clear_marks_and_factory_undo(client, people):
 def test_card_write_asks_factory_ready_and_single_factory_keeps_order_ready(client, people):
     seed = mixed_order(3, f2=(2,))
     for j in range(3):
-        for part in ("cut", "edge", "assemble"):
+        for part in ("cut", "assemble"):
             put_mark(seed, j, part, "DONE", people["insp1"])
     login(client, people["insp2"])
     assert mark(client, seed, 2, "inspect", "take", "none").status_code == 200
@@ -219,7 +219,7 @@ def test_card_write_asks_factory_ready_and_single_factory_keeps_order_ready(clie
     assert ready["message"] == "2공장 도면 1장이 모두 완료됐어요. 1공장은 아직 제작 중이에요."
     plain = mixed_order(2, f2=())
     for j in range(2):
-        for part in ("cut", "edge", "assemble"):
+        for part in ("cut", "assemble"):
             put_mark(plain, j, part, "DONE", people["insp1"])
     put_mark(plain, 0, "inspect", "DONE", people["insp1"])
     login(client, people["insp1"])
@@ -278,7 +278,7 @@ def test_work_sheet_factory_buttons(client, people):
     # 공장 이름 = 공장 칩(사장님 2026-11-24 식별성 — 거르개 factory_chips), 글은 그대로
     assert f'data-foms-sheet-facline>{F1} 제작 중 · {F2} 제작 중</p>' in html and "foms-factory-chip.css?v=" in html
     assert ('data-foms-sheet-factory="2" data-done="1"' in html and 'aria-disabled="true" data-foms-sheet-factory-why='
-            '"2공장에 미완료가 있어요 — 재단 1장 · 엣지 1장 · 조립 1장 · 검수 1장"' in html)
+            '"2공장에 미완료가 있어요 — 재단 1장 · 조립 1장 · 검수 1장"' in html)
     assert 'data-tablet-sheet-action="production-complete"' not in html  # 1공장이 안 끝났으니 [제작 완료] 없음
     assert "foms-production-sheet-factory.js?v=" in html
     login(client, people["admin"])
@@ -297,7 +297,7 @@ def test_work_sheet_factory_buttons(client, people):
 def test_sheet_factory_api_reads_the_same_done_mark(client, people):
     """도면팀 공장 지정 API(3단계 ④)의 409 ``FACTORY_DONE`` 이 ⑥ 이 쓰는 표지(``production.factory_done``)를 같은 함수로 읽는다."""
     seed = mixed_order(4, f2=(2, 3))
-    _all_done(seed, (2, 3), people["insp2"])  # 2공장 두 장 네 파트 완료, 1공장 두 장은 아무도 안 만짐
+    _all_done(seed, (2, 3), people["insp2"])  # 2공장 두 장 세 파트 완료, 1공장 두 장은 아무도 안 만짐
     login(client, people["insp2"])
     assert _api(client, seed.id, 2).status_code == 200  # 2공장 제작 완료(마지막 아님)
     sheets = [f["sheet_id"] for f in fresh(seed.id).structured_data["drawing_current_files"]]

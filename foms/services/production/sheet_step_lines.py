@@ -32,7 +32,7 @@ from foms.services.production.part_constants import (
     MARK_STATE_BASIC,
     MARK_STATE_DONE,
     MARK_STATE_NEED,
-    PRODUCTION_PART_KEYS,
+    WORK_PART_KEYS,
     PRODUCTION_PART_LABELS,
     basic_word,
 )
@@ -135,7 +135,7 @@ def sheet_step_lines(sd: Any, marks: list[Any], today: datetime.date) -> Optiona
     if not per_sheet_only(sd):
         return None
     marks = list(marks)
-    return {part: step_line(sd, marks, part, today) for part in PRODUCTION_PART_KEYS}
+    return {part: step_line(sd, marks, part, today) for part in WORK_PART_KEYS}  # 엣지는 보기만 — 줄 없음
 
 
 __all__ = ["HAND_NOTE", "TONE_MISS", "TONE_OK", "TONE_RUN", "idle_line", "sheet_step_lines", "step_line"]

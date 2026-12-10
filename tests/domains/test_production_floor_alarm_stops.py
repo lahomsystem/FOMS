@@ -53,10 +53,10 @@ WHERE = "11/30 시공 · 정하늘"
 
 @pytest.fixture
 def floor(client, monkeypatch):
-    """도면 3장 주문 — 김재단이 1번 재단 작업 중 · 오재단이 2번 재단 완료 · 박엣지가 2번 엣지 작업 중. 3번은 아무도 없다."""
+    """도면 3장 주문 — 김재단이 1번 재단 작업 중 · 오재단이 2번 재단 완료 · 박조립이 2번 조립 작업 중. 3번은 아무도 없다."""
     clock, wire = switch_on(monkeypatch), capture(monkeypatch)
     people = {"lead": make_user("박반장", lead=True), "kim": make_user("김재단", part="cut"),
-              "oh": make_user("오재단", part="cut"), "park": make_user("박엣지", part="edge"),
+              "oh": make_user("오재단", part="cut"), "park": make_user("박조립", part="assemble"),
               "draw": make_user("김도면", team="DRAWING"), "admin": make_user("관리", team="CS", role="ADMIN")}
     order = alarm_order(3)
     login(client, people["kim"])
@@ -64,7 +64,7 @@ def floor(client, monkeypatch):
     login(client, people["oh"])
     assert finish(client, order, 1, "cut").status_code == 200
     login(client, people["park"])
-    assert mark(client, order, 1, "edge", "take", "none").status_code == 200
+    assert mark(client, order, 1, "assemble", "take", "none").status_code == 200
     assert alarms() == []  # 카드 누름 자체는 알람이 없다(#17 · #18 · #19)
     return {"order": order, "clock": clock, "wire": wire, "client": client, **people}
 
@@ -85,7 +85,7 @@ def test_hold_stops_people_working_and_finishers_and_release_closes_it(floor):
     assert alarms(floor["lead"].id) == [] and alarms(floor["admin"].id) == []  # 본인 · 관리자
     assert all(n.is_urgent for n in alarms()) and len(wire.pushed) == 3
     kim_stop, park_stop = alarms(floor["kim"].id)[0], alarms(floor["park"].id)[0]
-    ack(kim_stop.id)  # 김재단은 눌렀다 · 박엣지는 안 눌렀다
+    ack(kim_stop.id)  # 김재단은 눌렀다 · 박조립은 안 눌렀다
     wire.sent.clear()
     fire("hold_released", order, floor["lead"])
     band = ("NOTICE_HOLD_RELEASED", "보류가 풀렸어요 — 다시 작업하세요", "정하늘")
@@ -135,7 +135,7 @@ def test_stop_events_cost_a_fixed_number_of_reads(floor):
         sd["drawing_fix"] = {"fixing": {f"sheet:{sd['drawing_current_files'][0]['sheet_id']}": {"no": 1, "by_name": "김도면"}}}
 
     _patch_sd(order.id, block_first)
-    # 주문 · 앞 알람 · 표시 줄 · 반장 · 생산팀 + 김재단(작업 중) · 박반장(반장) · 오재단 · 박엣지(그 도면은 안 만진 생산팀) 넷 — 12-10 전에는 둘(6)
+    # 주문 · 앞 알람 · 표시 줄 · 반장 · 생산팀 + 김재단(작업 중) · 박반장(반장) · 오재단 · 박조립(그 도면은 안 만진 생산팀) 넷 — 12-10 전에는 둘(6)
     assert _reads_of("drawing_revising", order, db_session.get(User, floor["draw"].id)) == (5, 12)
     # 주문 · 앞 알람 · 표시 줄 · 반장 · 사람 + 띠 둘(6) · 닫기 셋(작업 중 둘 · 완료한 사람 — 완료한 사람에게 띠는 없다)
     assert _reads_of("hold_released", order, db_session.get(User, floor["lead"].id)) == (5, 9)
@@ -173,7 +173,7 @@ def test_pulled_forward_date_stops_the_factory_lead_and_people_who_worked(floor)
     """#12 — 조건은 그대로(생산 단계 · 이틀 안 · 당겨짐만 · 시작 전 외주 시공 빼기), 2026-12-09 부터 전체 화면 · 반장 + 작업한 사람."""
     order, lead2 = floor["order"], factory_user("이반장", factory=2, lead=True)
     _change(order.id, "construction_date", "12/2 → 11/30", floor["admin"])
-    said = ("STOP_DATE", "시공일이 당겨졌어요 — 12/2 → 11/30", "정하늘 · 남은 공정: 재단 · 엣지 · 조립 · 검수")
+    said = ("STOP_DATE", "시공일이 당겨졌어요 — 12/2 → 11/30", "정하늘 · 남은 공정: 재단 · 조립 · 검수")
     assert [_texts(floor[k].id) for k in ("lead", "kim", "oh", "park")] == [[said]] * 4  # 반장 · 작업 중 둘 · 완료한 사람
     assert alarms(lead2.id) == [] and alarms(floor["admin"].id) == [] and alarms(floor["draw"].id) == []  # 다른 공장 반장 · 안 만진 사람
     assert all(n.is_urgent for n in alarms())
@@ -193,7 +193,7 @@ def test_pulled_forward_date_stops_the_factory_lead_and_people_who_worked(floor)
 def test_defect_and_rework_band_the_lead(floor):
     order, lead2 = floor["order"], factory_user("이반장", factory=2, lead=True)
     fire("defect", order, floor["park"], label="파손")
-    assert _texts(floor["lead"].id) == [("NOTICE_DEFECT", "박엣지가 불량을 알렸어요 — 파손", "정하늘 · 11/30 시공")]
+    assert _texts(floor["lead"].id) == [("NOTICE_DEFECT", "박조립이 불량을 알렸어요 — 파손", "정하늘 · 11/30 시공")]
     assert alarms(lead2.id) == []
     fire("rework", order, floor["admin"], drawing_keys=list(order.keys[:2]), factories=[1])
     assert _texts(floor["lead"].id)[-1] == ("NOTICE_REWORK", "관리가 수정 제작으로 되돌렸어요 — 도면 2장", "정하늘 · 11/30 시공")
@@ -217,16 +217,16 @@ def test_fix_start_stops_the_worker_of_that_drawing_and_stop_closes_it(floor):
     assert _fix(client, order, "start", 0).get_json()["data"]["changed"] is True
     assert _texts(floor["kim"].id) == [("STOP_REVISING", "멈추세요 — 도면을 고치는 중이에요",
                                         f"{WHERE} · 도면 1번\n도면팀 김도면이 고치고 있어요. 새 도면이 오면 알려 드려요.")]
-    # 그 도면을 안 만진 같은 공장 생산팀(박엣지 · 오재단)도 반장 글로 받는다(2026-12-10). 누른 도면팀 · 관리자는 못 받는다(음성).
+    # 그 도면을 안 만진 같은 공장 생산팀(박조립 · 오재단)도 반장 글로 받는다(2026-12-10). 누른 도면팀 · 관리자는 못 받는다(음성).
     lead_said = ("STOP_REVISING", "도면을 고치는 중이에요",
                  f"{WHERE} · 도면 1번\n도면팀 김도면이 고치고 있어요. 새 도면이 오면 알려 드려요.")
     assert _texts(floor["park"].id) == [lead_said] and _texts(floor["oh"].id) == [lead_said]
     assert alarms(floor["draw"].id) == [] and alarms(floor["admin"].id) == []
     assert _fix(client, order, "start", 0).get_json()["data"]["changed"] is False  # 멱등 — 쓰기도 알람도 없다
     assert _fix(client, order, "start", 1).get_json()["data"]["changed"] is True
-    # 박엣지는 앞 시작에서 받은 안 누른 멈춤이 있어 2번 도면 몫은 새로 안 만든다(안 누른 멈춤이 있으면 또 만들지 않는 규칙).
+    # 박조립는 앞 시작에서 받은 안 누른 멈춤이 있어 2번 도면 몫은 새로 안 만든다(안 누른 멈춤이 있으면 또 만들지 않는 규칙).
     assert kinds(floor["kim"].id) == ["STOP_REVISING"] and kinds(floor["park"].id) == ["STOP_REVISING"]
-    ack(alarms(floor["park"].id)[0].id)  # 박엣지는 눌렀다
+    ack(alarms(floor["park"].id)[0].id)  # 박조립은 눌렀다
     wire.sent.clear()
     assert _fix(client, order, "stop", 0, 1).get_json()["data"]["changed"] is True
     kim_stop = alarms(floor["kim"].id)[0]
@@ -263,9 +263,9 @@ def test_factory_request_stops_coworkers_but_not_the_requester(floor):
                       json={"note": "치수가 달라요", "targets": [{"key": order.keys[1]}]})
     assert res.status_code == 200, res.get_json()
     assert _texts(choi.id) == [("STOP_REVISING", "멈추세요 — 도면을 고치는 중이에요",
-                                f"{WHERE} · 도면 2번\n박엣지가 도면 수정을 요청했어요. 새 도면이 오면 알려 드려요.")]
+                                f"{WHERE} · 도면 2번\n박조립이 도면 수정을 요청했어요. 새 도면이 오면 알려 드려요.")]
     assert alarms(floor["park"].id) == []  # 요청한 본인(음성)
-    asked = ("STOP_REVISING", "도면을 고치는 중이에요", f"{WHERE} · 도면 2번\n박엣지가 도면 수정을 요청했어요. 새 도면이 오면 알려 드려요.")
+    asked = ("STOP_REVISING", "도면을 고치는 중이에요", f"{WHERE} · 도면 2번\n박조립이 도면 수정을 요청했어요. 새 도면이 오면 알려 드려요.")
     assert _texts(floor["kim"].id) == [asked]  # 다른 도면을 작업하는 같은 공장 생산팀도 반장 글로 받는다(2026-12-10)
     # 반려(#15) — 요청한 사람 + 그 도면에서 멈춰 있던 사람.
     fire("fix_rejected", order, floor["draw"], numbers=[2], request_user_id=floor["park"].id, reason="치수 맞음")
@@ -303,7 +303,7 @@ def test_replaced_drawing_stops_workers_finishers_and_the_lead(floor):
     assert _texts(floor["lead"].id) == [("STOP_DRAWING", "도면이 바뀌었어요",
                                          f"{WHERE} · 도면 1번 · 2번\n도면팀 김도면이 새 도면을 보냈어요. 새 도면으로 작업하도록 챙겨 주세요.")]
     # 옛 key 줄은 이력이다 — 그 뒤 보류는 새 도면을 아무도 안 맡았으니 작업자 글('멈추세요')은 없다. 대신 반장이 걸면 같은 공장
-    # 생산팀 셋(김재단 · 오재단 · 박엣지)이 반장 글로 받는다(2026-12-10).
+    # 생산팀 셋(김재단 · 오재단 · 박조립)이 반장 글로 받는다(2026-12-10).
     fire("hold", order, floor["lead"], reason="자재")
     held = [n for n in alarms() if n.notification_type == T.STOP_HOLD]
     assert {n.target_user_id for n in held} == {floor["kim"].id, floor["oh"].id, floor["park"].id}
@@ -328,7 +328,7 @@ def test_replacement_of_a_blocked_drawing_is_a_band_not_a_stop(floor):
     band = ("NOTICE_FIX_APPLIED", "새 도면이 왔어요 — 다시 시작할 수 있어요", "정하늘 · 도면 1번")
     assert _texts(floor["kim"].id) == [("STOP_REVISING", kim_stop.title, kim_stop.message), band]  # #5 가 아니라 #16
     assert state_of(kim_stop.id).archived_at is not None  # 풀린 멈춤은 닫는다
-    park_stop = alarms(floor["park"].id)[0]  # 박엣지는 그 도면을 안 만진 같은 공장 생산팀이라 멈춤을 먼저 받았다(2026-12-10)
+    park_stop = alarms(floor["park"].id)[0]  # 박조립는 그 도면을 안 만진 같은 공장 생산팀이라 멈춤을 먼저 받았다(2026-12-10)
     assert _texts(floor["park"].id) == [("STOP_REVISING", park_stop.title, park_stop.message), band]  # 수정 요청한 사람도 #16
     assert state_of(park_stop.id).archived_at is not None
 
@@ -360,7 +360,7 @@ def test_factory_move_stops_the_worker_of_the_moved_drawing(floor):
     assert _texts(floor["park"].id) == [lead_said] and _texts(floor["oh"].id) == [lead_said] and _texts(staff2.id) == [lead_said]
     assert alarms(floor["draw"].id) == [] and alarms(floor["admin"].id) == []  # 누른 도면팀 · 관리자(음성)
     fire("factory_moved", order, floor["draw"], drawing_keys=[], to_factory=2)  # 안 보낸 시트만 옮김 — 받는 사람 없음
-    assert len(alarms()) == 6  # 김재단 · 박반장 · 이반장 · 박엣지 · 오재단 · 2공장 생산팀 — 두 번째 부름은 더하지 않았다
+    assert len(alarms()) == 6  # 김재단 · 박반장 · 이반장 · 박조립 · 오재단 · 2공장 생산팀 — 두 번째 부름은 더하지 않았다
 
 
 def test_real_factory_move_api_refuses_started_drawings_so_only_leads_hear(floor):
@@ -375,7 +375,7 @@ def test_real_factory_move_api_refuses_started_drawings_so_only_leads_hear(floor
     moved = client.post(f"/api/orders/{order.id}/drawing/sheet-factory", json={"items": [{"key": order.keys[2], "factory": 2}]})
     assert moved.status_code == 200
     assert kinds(floor["lead"].id) == ["STOP_FACTORY"] and kinds(lead2.id) == ["STOP_FACTORY"]
-    # 작업 안 한 같은 공장 생산팀(김재단 · 오재단 · 박엣지)도 받는다. 누른 도면팀 · 관리자는 못 받는다.
+    # 작업 안 한 같은 공장 생산팀(김재단 · 오재단 · 박조립)도 받는다. 누른 도면팀 · 관리자는 못 받는다.
     assert {n.target_user_id for n in alarms()} == {floor["lead"].id, lead2.id, floor["kim"].id, floor["oh"].id, floor["park"].id}
 
 
@@ -385,10 +385,10 @@ def test_real_factory_move_api_refuses_started_drawings_so_only_leads_hear(floor
 def test_new_job_alarm_closes_when_the_receiver_leaves(floor):
     order, wire = floor["order"], floor["wire"]
     give(order, 2, "cut", by=floor["lead"], src=None, to=floor["kim"])  # 김재단은 1번 재단을 진짜 작업 중
-    give(order, 2, "edge", by=floor["lead"], src=None, to=floor["oh"])  # 오재단은 엣지 표시 줄이 없다
+    give(order, 2, "assemble", by=floor["lead"], src=None, to=floor["oh"])  # 오재단은 조립 표시 줄이 없다
     kim_new, oh_new = alarms(floor["kim"].id)[0], alarms(floor["oh"].id)[0]
     wire.sent.clear()
-    for person, part in ((floor["kim"], "cut"), (floor["oh"], "edge")):
+    for person, part in ((floor["kim"], "cut"), (floor["oh"], "assemble")):
         floor_alarm.note_mark(db_session, floor["lead"], press(order, 2, part, "remove"),
                               {"changed": True, "holders_before": [who(person, done=False)], "mark": {"holders": []}})
     db_session.commit()

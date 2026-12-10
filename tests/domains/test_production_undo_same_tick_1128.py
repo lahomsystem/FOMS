@@ -23,7 +23,7 @@ from foms.services.production.part_mark_rules import MarkSnapshot, holder_rows
 from tests.domains.test_production_cancel_notice_1127 import _pair
 from tests.domains.test_production_lead_direct_done_1127 import _admin, _check, _lead
 from tests.domains.test_production_multi_holder_api import _audits, _names
-from tests.support.production_part_claim_seed import finish, login, make_order, make_user, mark, row
+from tests.support.production_part_claim_seed import code, finish, login, make_order, make_user, mark, row
 
 T = datetime.datetime(2026, 11, 28, 1, 0, 0, 123456)
 T_ISO = "2026-11-28T01:00:00.123456+00:00"
@@ -78,12 +78,13 @@ def test_lead_undoing_a_workers_same_tick_done_keeps_worker_and_run(client, froz
 
 
 def test_admin_own_take_then_done_on_every_part_undoes_to_working(client, frozen):
-    """가끔 실패하던 ``test_one_finished_inspector_blocks_earlier_part_undo`` 의 끝 단언 — 관리자가 시작 · 완료를 따로 누른 파트 넷."""
+    """가끔 실패하던 ``test_one_finished_inspector_blocks_earlier_part_undo`` 의 끝 단언 — 관리자가 시작 · 완료를 따로 누른 일하는 파트 셋(엣지는 보기만)."""
     order = make_order(1)
     login(client, _admin())
-    for part in ("cut", "edge", "assemble", "inspect"):
+    assert code(mark(client, order, 0, "edge", "take", "none")) == "PART_VIEW_ONLY"  # 엣지는 보기만(2026-12-10) — 관리자도 못 누른다
+    for part in ("cut", "assemble", "inspect"):
         assert finish(client, order, 0, part).status_code == 200
-    for part in ("inspect", "assemble", "edge", "cut"):
+    for part in ("inspect", "assemble", "cut"):
         res = mark(client, order, 0, part, "undo", "done", seen_me="done")
         assert res.status_code == 200 and res.get_json()["data"]["mark"]["state"] == "need", part
         assert row(order.id, order.keys[0], part).state == "NEED"

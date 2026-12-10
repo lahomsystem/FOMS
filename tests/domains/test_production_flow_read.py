@@ -4,7 +4,7 @@
 화면 글 · 마크업은 화면 일꾼(ⓒ) 몫이라 여기서는 템플릿에 넘긴 값(``template_rendered``)과 ``?view=counts`` JSON 을 본다.
 되돌리면 실패: 파트 계정 판에 내 카드가 남음 · 같이 작업 카드가 남음 · 남이 담은 카드가 빠짐 · 반장 판이 빠짐 · 묶음 순서 ·
 어제 끝낸 것이 '오늘 끝낸 것'에 듦 · 같이 작업 카드가 한 사람 묶음에만 · 미정 숫자 ≠ 카드 수 · 캡이 조용히 자름 · 쿼리가 늚.
-이름은 모두 지어낸 값이다(김재단 · 오재단 · 박엣지 · 박반장 · 고객 정하늘 · 윤봄).
+이름은 모두 지어낸 값이다(김재단 · 오재단 · 박조립 · 박반장 · 고객 정하늘 · 윤봄).
 """
 from __future__ import annotations
 
@@ -272,13 +272,13 @@ def test_my_steps_groups_by_day_then_order_and_strip_counts(client, cohort):
 
 
 def test_my_steps_mixes_parts_for_multi_part_account(client, cohort):
-    both = _multi("김재단", ["cut", "edge"])
+    both = _multi("김재단", ["cut", "assemble"])
     order = _order("정하늘", 2)
     _take(client, both, order, 0, "cut")
-    _take(client, both, order, 0, "edge")
-    _take(client, both, order, 1, "edge")
+    _take(client, both, order, 0, "assemble")
+    _take(client, both, order, 1, "assemble")
     cards = _cards(_ctx(client, both, HOME + "?tab=mine")["my_steps"])
-    assert [(c["no"], c["part"]) for c in cards] == [(1, "cut"), (1, "edge"), (2, "edge")]  # 장 번호 → 파트 순서로 섞는다
+    assert [(c["no"], c["part"]) for c in cards] == [(1, "cut"), (1, "assemble"), (2, "assemble")]  # 장 번호 → 파트 순서로 섞는다
 
 
 def test_today_done_follows_kst_midnight_and_drops_yesterday(client, cohort):
@@ -328,8 +328,8 @@ def test_order_card_key_without_number_does_not_break_sorting():
 # '작업 중' 재료(반장)
 # --------------------------------------------------------------------------- #
 def _crew_seed(client):
-    """정하늘 내일 4장: 재단 0 = 김재단 · 1 = 오재단 + 김재단 같이 · 2 = 오재단 + 김재단(김재단 몫 완료) · 3 = 아무도, 엣지 0 = 박엣지."""
-    kim, oh, edge = make_user("김재단", part="cut"), make_user("오재단", part="cut"), make_user("박엣지", part="edge")
+    """정하늘 내일 4장: 재단 0 = 김재단 · 1 = 오재단 + 김재단 같이 · 2 = 오재단 + 김재단(김재단 몫 완료) · 3 = 아무도, 조립 0 = 박조립."""
+    kim, oh, asm = make_user("김재단", part="cut"), make_user("오재단", part="cut"), make_user("박조립", part="assemble")
     order = _order("정하늘", 4)
     _take(client, kim, order, 0)
     _take(client, oh, order, 1)
@@ -337,7 +337,7 @@ def _crew_seed(client):
     _take(client, oh, order, 2)
     _join(client, kim, order, 2)
     _done(client, kim, order, 2)
-    _take(client, edge, order, 0, "edge")
+    _take(client, asm, order, 0, "assemble")
     return order, make_user("박반장", lead=True)
 
 
@@ -346,28 +346,28 @@ def test_crew_people_groups_co_working_in_both_and_none_counts(client, cohort):
     k = order.keys
     page = _ctx(client, lead, HOME + "?tab=crew")
     crew = page["crew"]
-    assert crew["part"] == "all" and [p["key"] for p in crew["parts"]] == ["all", "cut", "edge", "assemble", "inspect"]
+    assert crew["part"] == "all" and [p["key"] for p in crew["parts"]] == ["all", "cut", "assemble", "inspect"]  # 엣지 칸은 없다(보기만)
     assert crew["parts"][0]["href"] == "/erp/production/home?tab=crew" and crew["parts"][1]["href"].endswith("tab=crew&part=cut")
     groups = [(g["part"], g["name"], [c["key"] for c in g["cards"]]) for g in crew["people"]]
-    assert groups == [("cut", "김재단", [k[0], k[1]]), ("cut", "오재단", [k[1], k[2]]), ("edge", "박엣지", [k[0]])]  # 답 32
+    assert groups == [("cut", "김재단", [k[0], k[1]]), ("cut", "오재단", [k[1], k[2]]), ("assemble", "박조립", [k[0]])]  # 답 32
     assert crew["people"][0]["part_label"] == "재단" and crew["hidden"] == 0
-    assert crew["none"] == {"counts": {"cut": 1, "edge": 3, "assemble": 4, "inspect": 4}, "cards": None, "hidden": 0}
+    assert crew["none"] == {"counts": {"cut": 1, "assemble": 3, "inspect": 4}, "cards": None, "hidden": 0}
     assert page["counts"]["crew"] == 4 == len({(c["key"], c["part"]) for g in crew["people"] for c in g["cards"]})
     assert page["my_steps"] is None and page["part_config"]["flow"]["tab"] == "crew"
 
-    edge = _ctx(client, lead, HOME + "?tab=crew&part=edge")["crew"]
-    assert edge["part"] == "edge" and [g["name"] for g in edge["people"]] == ["박엣지"]
-    assert [c["key"] for c in edge["none"]["cards"]] == [k[1], k[2], k[3]] == [k[j] for j in (1, 2, 3)]
-    assert edge["none"]["counts"]["edge"] == len(edge["none"]["cards"])  # 미정 숫자 = 파트 고른 카드 수
-    assert all(c["state"] == "none" and c["part"] == "edge" for c in edge["none"]["cards"])
+    asm = _ctx(client, lead, HOME + "?tab=crew&part=assemble")["crew"]
+    assert asm["part"] == "assemble" and [g["name"] for g in asm["people"]] == ["박조립"]
+    assert [c["key"] for c in asm["none"]["cards"]] == [k[1], k[2], k[3]] == [k[j] for j in (1, 2, 3)]
+    assert asm["none"]["counts"]["assemble"] == len(asm["none"]["cards"])  # 미정 숫자 = 파트 고른 카드 수
+    assert all(c["state"] == "none" and c["part"] == "assemble" for c in asm["none"]["cards"])
 
 
 def test_crew_none_cap_and_readonly_same_material(client, cohort, monkeypatch):
     order, _lead = _crew_seed(client)
     monkeypatch.setattr("foms.services.production.part_board.PART_BOARD_CARD_CAP", 2)
-    ro = _ctx(client, make_user("상담", team="CS"), HOME + "?tab=crew&part=assemble")
+    ro = _ctx(client, make_user("상담", team="CS"), HOME + "?tab=crew&part=inspect")
     none = ro["crew"]["none"]
-    assert len(none["cards"]) == 2 and none["hidden"] == 2 and none["counts"]["assemble"] == 4
+    assert len(none["cards"]) == 2 and none["hidden"] == 2 and none["counts"]["inspect"] == 4
     assert ro["part_board"]["writable"] is False and order.id  # 읽기 전용 = 같은 재료, 단추 없는 판 머리
 
 
@@ -482,4 +482,5 @@ def test_mine_and_crew_tabs_render_and_day_fragment_keeps_pane_marks(client, coh
     frag = client.get(HOME + f"?day={_tomorrow()}&view=day")
     assert frag.status_code == 200 and f'data-key="{order.keys[0]}"' not in frag.get_data(as_text=True)  # 날 조각도 같은 빼기
     login(client, make_user("박반장", lead=True))
-    assert client.get(HOME + "?tab=crew&part=edge").status_code == 200
+    assert client.get(HOME + "?tab=crew&part=assemble").status_code == 200
+    assert client.get(HOME + "?tab=crew&part=edge").status_code == 200  # 엣지 칸은 사라졌지만 옛 주소가 와도 깨지지 않는다

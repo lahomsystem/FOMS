@@ -110,6 +110,7 @@
     // '내 공정' 오늘 끝낸 것(data-flow-done)은 쓰기 없이 — 파트 직원에게 [완료 취소] 없음(2026-11-28 흐름 §3-4, 서버 조각과 같다)
     var opts = { writable: WRITABLE && !card.closest('[data-flow-done]'), mine: MINE, label: attr(card, 'data-part-label') || cfg.label || '', cut: IS_CUT };
     toArr(box.children).forEach(function (n) { if (!n.classList.contains('pp-why')) { box.removeChild(n); } });
+    if (cfg.view_only) { return; } // 보기만 하는 파트(엣지) = 단추 · 상태 글 없음(서버 pp_act 와 같다)
     asPart(card, function () {
       if (claim.renderTag) { claim.renderTag(card, opts.writable); }
       if (!(claim.special && claim.special(card, box, opts)) && crew.render) { crew.render(card, box, opts); }

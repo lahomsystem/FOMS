@@ -92,21 +92,21 @@ def test_phone_push_skips_the_widened_people_but_not_workers_finishers_and_leads
     order, client, wire = alarm_order(3), plant["client"], plant["wire"]
     login(client, plant["cut"])
     assert mark(client, order, 0, "cut", "take", "none").status_code == 200  # 이재단 = 작업 중
-    login(client, plant["edge"])
-    assert finish(client, order, 1, "edge").status_code == 200  # 박엣지 = (엣지) 완료한 사람
+    login(client, plant["asm"])
+    assert finish(client, order, 1, "assemble").status_code == 200  # 최조립 = (조립) 완료한 사람 — 엣지는 12-10부터 보기만
     assert alarms() == []
     fire("hold", order, plant["sales"], reason="자재")
     got = {key: alarms(plant[key].id) for key in ("lead", "lead_b", "cut", "edge", "asm")}
     assert all(len(rows) == 1 and rows[0].notification_type == T.STOP_HOLD for rows in got.values())
     assert got["cut"][0].title == "멈추세요 — 보류됐어요"  # 작업 중 = 작업자 글
-    assert got["edge"][0].title == got["lead"][0].title == "주문이 보류됐어요"  # 완료한 사람 · 반장 · 넓혀 받은 사람 = 같은 글
-    assert got["asm"][0].title == got["lead_b"][0].title == "주문이 보류됐어요"
-    # 폰 알림: 작업 중 · 완료 · 반장 둘 = 넷 — 넓혀서 받은 최조립은 없다.
-    assert sorted(wire.pushed) == sorted(got[k][0].id for k in ("cut", "edge", "lead", "lead_b"))
-    assert got["asm"][0].id not in wire.pushed
+    assert got["asm"][0].title == got["lead"][0].title == "주문이 보류됐어요"  # 완료한 사람 · 반장 · 넓혀 받은 사람 = 같은 글
+    assert got["edge"][0].title == got["lead_b"][0].title == "주문이 보류됐어요"
+    # 폰 알림: 작업 중 · 완료 · 반장 둘 = 넷 — 넓혀서 받은 박엣지는 없다.
+    assert sorted(wire.pushed) == sorted(got[k][0].id for k in ("cut", "asm", "lead", "lead_b"))
+    assert got["edge"][0].id not in wire.pushed
     # 화면(실시간)은 넓혀서 받은 사람에게도 긴급으로 간다 — 태블릿에서 울린다.
-    assert [b["urgent"] for b in wire.to(plant["asm"].id)] == [True]
-    assert wire.to(plant["asm"].id)[0]["notification_id"] == got["asm"][0].id
+    assert [b["urgent"] for b in wire.to(plant["edge"].id)] == [True]
+    assert wire.to(plant["edge"].id)[0]["notification_id"] == got["edge"][0].id
 
 
 # --------------------------------------------------------------------------- #

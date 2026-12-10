@@ -378,7 +378,7 @@ def test_receivers_gates_and_query_count(client):
     login(client, oh)
     part_account = _receivers(client, order)
     assert (part_account.status_code, code(part_account)) == (403, "GIVE_FORBIDDEN")
-    assert code(_receivers(client, order, part="edge")) == "PART_FORBIDDEN"
+    assert code(_receivers(client, order, part="edge")) == "PART_VIEW_ONLY"  # 엣지는 보기만(2026-12-10) — 맡길 사람 목록도 안 준다
     login(client, make_user("상담", team="CS"))
     assert code(_receivers(client, order)) == "PART_REQUIRED"
     far_lead = make_user("이반장", lead=True)

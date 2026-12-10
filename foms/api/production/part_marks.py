@@ -46,7 +46,7 @@ from foms.services.orders.revision import RevisionError
 from foms.services.production import floor_alarm
 from foms.services.production.factory_scope import factory_gate
 from foms.services.production.part_access import VIEW_ADMIN, VIEW_PART, VIEW_SUB, part_account_parts, part_view_mode
-from foms.services.production.part_constants import BASIC_ALLOWED_PARTS, PRODUCTION_PART_KEYS, basic_word
+from foms.services.production.part_constants import BASIC_ALLOWED_PARTS, PRODUCTION_PART_KEYS, VIEW_ONLY_PARTS, basic_word
 from foms.services.production.mark_crew import SHARE_VALUES
 from foms.services.production.part_card_crew import attach_crew
 from foms.services.production.part_mark_rules import (
@@ -127,6 +127,19 @@ def _choice(value: Any, allowed: tuple[str, ...], label: str) -> str:
     return text
 
 
+#: 보기만 하는 파트(엣지 — 사장님 2026-12-10)에 쓰려 할 때. 화면에는 단추가 없으니 낡은 화면 · 직접 부른 요청만 여기 닿는다.
+PART_VIEW_ONLY = "PART_VIEW_ONLY"
+PART_VIEW_ONLY_MESSAGE = "엣지는 보기만 하는 공정이에요. 누르지 않아도 다음 공정으로 넘어가요."
+
+
+def _work_part(value: Any) -> str:
+    """쓰기 요청의 파트 — 네 key 중 하나이고 보기만 하는 파트(:data:`VIEW_ONLY_PARTS`)가 아니어야 한다."""
+    part = _choice(value, PRODUCTION_PART_KEYS, "파트")
+    if part in VIEW_ONLY_PARTS:
+        raise MarkRefusal(403, PART_VIEW_ONLY, PART_VIEW_ONLY_MESSAGE)
+    return part
+
+
 def _seen_by(body: dict[str, Any], action: str) -> Any:
     """``seen_by`` — 안 보냄(:data:`SEEN_BY_UNSET`) · null(담당 없음으로 봄) · 양의 정수. 담당 바꾸기는 이것이나 대상을 꼭 보낸다."""
     if "seen_by" not in body:
@@ -205,7 +218,7 @@ def _gate_part(user: Any, part: str) -> bool:
 def _parse_one(body: dict[str, Any]) -> MarkRequest:
     """한 장 몸 → :class:`MarkRequest`(검사 순서: 주문 · 장 · 파트 · 누름 · 본 상태 · 본 담당 · 본 내 몫 · 대상 · 받는 사람)."""
     order_id, key = _int_id(body.get("order_id")), _drawing_key(body.get("drawing_key"))
-    part = _choice(body.get("part"), PRODUCTION_PART_KEYS, "파트")
+    part = _work_part(body.get("part"))
     action = _choice(body.get("action"), MARK_ACTIONS, "누름")
     seen = _choice(body.get("seen"), SEEN_VALUES, "본 상태")
     return MarkRequest(order_id=order_id, key=key, part=part, action=action, seen=seen, seen_by=_seen_by(body, action),
@@ -260,7 +273,7 @@ def api_part_mark():
 
 def _parse_bulk(body: dict[str, Any]) -> tuple[str, list[tuple[int, str]]]:
     """일괄 몸 → (파트, 보낸 순서의 (주문, 장) 목록 · 겹침 제거)."""
-    part = _choice(body.get("part"), PRODUCTION_PART_KEYS, "파트")
+    part = _work_part(body.get("part"))
     word = basic_word(part)  # 재단 "기본" · 조립 "조립 없음"(둘 다 받침으로 끝나 '으로')
     if _choice(body.get("seen"), SEEN_VALUES, "본 상태") != "none":
         raise MarkRefusal(400, "BAD_REQUEST", f"안 본 도면만 한 번에 {word}으로 할 수 있어요.")
@@ -346,7 +359,7 @@ def api_part_mark_receivers():
         user = _actor()
         body = _preview_body(request.args)
         order_id, key = _int_id(body.get("order_id")), _drawing_key(body.get("drawing_key"))
-        part, seat = _choice(body.get("part"), PRODUCTION_PART_KEYS, "파트"), _target_uid(body)
+        part, seat = _work_part(body.get("part")), _target_uid(body)
         if not _gate_part(user, part):
             raise MarkRefusal(403, GIVE_FORBIDDEN, GIVE_FORBIDDEN_MESSAGE)
         order, row = order_and_mark(db, order_id, key, part)

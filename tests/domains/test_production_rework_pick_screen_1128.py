@@ -32,7 +32,7 @@ REWORK_JS = "static/js/production/foms-production-sheet-rework.js"
 SHEETS_JS = "static/js/foms/tablet-domain-sheets.js"
 REASON_JS = "static/js/foms/foms-reason-sheet.js"
 PICK_HTML = "templates/production/partials/sheet_rework_pick.html"
-REWORK_PIN = "20261210u"  # 12-10 u: [완료 취소] 도면 고르기(test_production_uncomplete_pick_1210) · 12-03 p: 영어 보기 — 연결 끊김 경고 · 수정 제작 안내 글(test_production_lang_sheet) · 12-03 r: 영어 보기 — 단추 뒤 결과 글(test_production_lang_sheet) · 11-29 q: 작업 시트 단추 뒤 결과 글(시뮬 ⑥ — done 이 path 를 받음)
+REWORK_PIN = "20261210ev"  # 12-10 u: [완료 취소] 도면 고르기(test_production_uncomplete_pick_1210) · 12-03 p: 영어 보기 — 연결 끊김 경고 · 수정 제작 안내 글(test_production_lang_sheet) · 12-03 r: 영어 보기 — 단추 뒤 결과 글(test_production_lang_sheet) · 11-29 q: 작업 시트 단추 뒤 결과 글(시뮬 ⑥ — done 이 path 를 받음)
 
 
 # --------------------------------------------------------------------------- #
@@ -163,7 +163,7 @@ def test_도면_없는_주문은_공정_고르기_창이고_그_밖_화면에는
     box = _pick_box(_sheet(client, seed.id))
     assert 'data-foms-rework-pick="steps"' in box and ">다시 할 공정을 골라 주세요</h2>" in box
     assert re.findall(r'data-foms-rework-item="(\w+)" data-foms-rework-word="([^"]+)"', box) == [
-        ("cut", "재단"), ("edge", "엣지"), ("assemble", "조립"), ("inspect", "검수")]
+        ("cut", "재단"), ("assemble", "조립"), ("inspect", "검수")]  # 엣지는 보기 전용이라 고를 수 없다(2026-12-10)
     assert ">다시 할 공정이 없으면 [완료 취소]를 눌러 주세요.</p>" in box and "<img" not in box
 
     making = make_order(2)  # 제작 중 — 단추가 없으니 창도 없다(알림을 보일 스크립트만)
@@ -196,7 +196,7 @@ def test_고르기_창은_고른_것을_사유_창_몸에_얹어_한_번_보낸�
     _run_node(tmp_path, _sheet(client, seed.id), {
         "order_id": seed.id, "kind": "drawings", "pick": [seed.keys[1], seed.keys[0]],
         "locked": {"key": seed.keys[2], "why": "2공장에서 작업하는 도면이에요."},
-        "note": "도면 1 · 2번(2장)을 다시 만들어요. 재단 · 엣지 · 조립 · 검수가 모두 미정으로 돌아가요.",
+        "note": "도면 1 · 2번(2장)을 다시 만들어요. 재단 · 조립 · 검수가 모두 미정으로 돌아가요.",
         "post": {"keys": [seed.keys[0], seed.keys[1]]}, "message": "수정 제작을 시작했어요. 도면 2장을 다시 만들어요."})
 
     plain = _no_drawing_done(client, steps_done=PARTS)

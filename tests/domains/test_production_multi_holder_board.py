@@ -48,20 +48,18 @@ def _press(client, who, order, j, action, seen, part="cut", **extra):
 
 
 def _seed(client) -> SimpleNamespace:
-    """정하늘 도면 6장(재단): 0 · 4 = 아무도 안 시작(A), 1 = 이시영(B), 2 = 이시영 완료 · 김재단 작업 중(E1 · E2 · G · H — 엣지 ·
-    조립 완료), 3 = 둘 다 완료(F), 5 = 이시영 · 김재단 · 최재단(I)."""
+    """정하늘 도면 6장(재단): 0 · 4 = 아무도 안 시작(A), 1 = 이시영(B), 2 = 이시영 완료 · 김재단 작업 중(E1 · E2 · G · H — 조립 완료), 3 = 둘 다 완료(F), 5 = 이시영 · 김재단 · 최재단(I)."""
     p = SimpleNamespace(lee=make_user("이시영", part="cut"), kim=make_user("김재단", part="cut"), park=make_user("박재단", part="cut"),
                         choi=make_user("최재단", part="cut"), lead=make_user("박반장", lead=True),
-                        edge=make_user("박엣지", part="edge"), asm=make_user("박조립", part="assemble"),
+                        asm=make_user("박조립", part="assemble"),
                         insp=make_user("강검수", part="inspect"), cs=make_user("상담", team="CS"))
     order = make_order(6)
     _press(client, p.lee, order, 1, "take", "none")
     _press(client, p.lee, order, 2, "take", "none")
     _press(client, p.kim, order, 2, "join", "need")
     _press(client, p.lee, order, 2, "done", "need")
-    for who, part in ((p.edge, "edge"), (p.asm, "assemble")):
-        _press(client, who, order, 2, "take", "none", part)
-        _press(client, who, order, 2, "done", "need", part)
+    _press(client, p.asm, order, 2, "take", "none", "assemble")
+    _press(client, p.asm, order, 2, "done", "need", "assemble")
     _press(client, p.lee, order, 3, "take", "none")
     _press(client, p.kim, order, 3, "join", "need")
     _press(client, p.lee, order, 3, "done", "need")
@@ -181,7 +179,7 @@ def test_board_cards_follow_the_mockup(client, cohort) -> None:
     assert ro.strip().startswith(f'<span class="fph-wi pp-act pp-st-need">이시영 · 김재단 작업{NBSP}중</span>') and "<button" not in ro
 
     insp = _card(_page(client, p.insp), k[2])  # H — 검수 판: 재단 1/2 완료 = 미완료, 다른 파트 낱말 '완료'
-    assert ">재단 미완료</button>" in _act(insp) and "<i>재단</i> 작업 중" in insp and "<i>엣지</i> 완료" in insp and "<i>조립</i> 완료" in insp
+    assert ">재단 미완료</button>" in _act(insp) and "<i>재단</i> 작업 중" in insp and "<i>조립</i> 완료" in insp and "<i>엣지</i>" not in insp
 
     _press(client, p.kim, p.order, 1, "join", "need")  # C — 내 화면 · 둘이 작업
     c = _card(_page(client, p.kim, HOME_MINE), k[1])

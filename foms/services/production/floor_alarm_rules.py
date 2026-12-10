@@ -43,7 +43,7 @@ from foms.services.production.floor_alarm_reads import (
 from foms.services.production.order_card import alarm_numbers
 from foms.services.production.separate_rows import unmade_outsource
 from foms.services.production.ship_dates import due_day, kind_word, order_ship_dates
-from foms.services.production.steps import step_done_map
+from foms.services.production.steps import PRODUCTION_WORK_STEP_KEYS, step_done_map
 
 #: 시공일 임박 띠(#12) — 바뀐 뒤 출고일이 오늘부터 이 날 수 안일 때만.
 DATE_NEAR_DAYS = 2
@@ -351,7 +351,8 @@ def _date_changed(c: _Case) -> None:
     # 빼기"). 시공자 칸이 비면 쿼리 0, 아니면 저장된 출고 설정 읽기 1(외주 시공 주문일 때만 지금 회차 읽기 1 더).
     if unmade_outsource(c.reads.db, c.order):
         return
-    left = [part for part, done in step_done_map(c.sd).items() if not done]
+    done_map = step_done_map(c.sd)
+    left = [part for part in PRODUCTION_WORK_STEP_KEYS if not done_map.get(part)]  # 엣지는 보기만 — 남은 공정에 안 넣는다
     # 2026-12-09 사장님 결정 — 조건은 그대로, 등급(띠 → 전체 화면)과 받는 사람(반장 → 반장 + 작업한 사람)만 바뀐다. 글은 셋 다 같다.
     text = partial(T.date_changed, c.scene(), detail=str(c.m.get("detail") or ""), left_parts=left)
     _tell(c, T.STOP_DATE, lambda _role, _nums: text, c.numbers)

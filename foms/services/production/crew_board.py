@@ -25,7 +25,7 @@ from foms.services.production.part_board_ctx import factory_files, for_part
 from foms.services.production.part_constants import (
     MARK_STATE_NEED,
     MARK_STATE_NONE,
-    PRODUCTION_PART_KEYS,
+    WORK_PART_KEYS,
     PRODUCTION_PART_LABELS,
 )
 from foms.services.production.ship_dates import row_due
@@ -38,7 +38,7 @@ CREW_ALL_LABEL = "전체"
 def crew_part(requested: Any) -> str:
     """주소 ``?part=`` → 고른 파트 key 또는 ``all``(모르는 값 · 없음)."""
     text = str(requested or "").strip().lower()
-    return text if text in PRODUCTION_PART_KEYS else CREW_ALL
+    return text if text in WORK_PART_KEYS else CREW_ALL
 
 
 def _due_order(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -77,18 +77,18 @@ def build_crew(user: Any, rows: list[dict[str, Any]], ctx: dict[str, Any], *, pa
     """
     cap = pb.PART_BOARD_CARD_CAP if cap is None else cap
     picked = crew_part(part)
-    shown_parts = PRODUCTION_PART_KEYS if picked == CREW_ALL else (picked,)
-    part_ctx = {p: for_part(ctx, user, p) for p in PRODUCTION_PART_KEYS}
+    shown_parts = WORK_PART_KEYS if picked == CREW_ALL else (picked,)
+    part_ctx = {p: for_part(ctx, user, p) for p in WORK_PART_KEYS}
     slots, hands = ctx["slots"], ctx["hands"]
     people: dict[tuple[int, str, int], dict[str, Any]] = {}
-    none_counts = {p: 0 for p in PRODUCTION_PART_KEYS}
+    none_counts = {p: 0 for p in WORK_PART_KEYS}
     none_slots: list[tuple[dict[str, Any], dict[str, Any], tuple[int, int, int]]] = []
     built = hidden = 0
     for pos, row in enumerate(_due_order(rows)):
         oid = int(row["id"])
         files = ctx["files"].get(oid) or []
         for no, entry in factory_files(row, files, factory=ctx["factory"], scene=ctx["scene"]):
-            for p_index, p in enumerate(PRODUCTION_PART_KEYS):
+            for p_index, p in enumerate(WORK_PART_KEYS):
                 mark = slots.get((oid, str(entry["key"]), p))
                 state = str(getattr(mark, "state", None) or MARK_STATE_NONE)
                 if state == MARK_STATE_NONE and not (hands.get(oid) or {}).get(p):
@@ -114,7 +114,7 @@ def build_crew(user: Any, rows: list[dict[str, Any]], ctx: dict[str, Any], *, pa
     if picked != CREW_ALL:
         none_cards = [_card(row, entry, position, part_ctx[picked], picked, today) for row, entry, position in none_slots[:cap]]
     parts = [{"key": CREW_ALL, "label": CREW_ALL_LABEL, "href": href(CREW_ALL)}]
-    parts += [{"key": p, "label": PRODUCTION_PART_LABELS[p], "href": href(p)} for p in PRODUCTION_PART_KEYS]
+    parts += [{"key": p, "label": PRODUCTION_PART_LABELS[p], "href": href(p)} for p in WORK_PART_KEYS]
     return {
         "part": picked, "parts": parts,
         "people": [people[key] for key in sorted(people)],  # 파트 순서 → 이름순(같은 이름은 사람 id 순 — 따로 묶는다)

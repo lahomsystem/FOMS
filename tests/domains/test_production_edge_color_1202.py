@@ -4,11 +4,13 @@
   대조군: '화이트색' · '화이트 무광' · 섞인 글 · 아이보리 = 빨강.
 - 빨강 조각: 색이 둘이면 드문 쪽만(화이트 · 메이플 → 메이플), 한 칸에 손으로 여러 색을 적은 글은 쪼개지 않고 통째 빨강.
 - 빈 값: "색은 도면에서 확인해 주세요"(작은 회색 글 — 빨강 아님, 답 222).
-- 엣지만(답 221): 재단 · 조립 · 검수 카드는 이름표 · 묶음 없음, 품목 줄 · 순서 지금 그대로. 쿼리 수 그대로.
+- 이름표는 엣지와 재단(2026-12-10 "재단 탭에서도 엣지 탭처럼 위에 컬러 표기")에만 — 묶음 · "같은 색 N장" · 색 차례는 엣지만. 조립 · 검수는
+  이름표 · 묶음 없음, 품목 줄 · 순서 지금 그대로. 쿼리 수 그대로.
+- 엣지는 보기만(2026-12-10) — 맡기 · 완료 단추가 없어 누를 수 없다. 작업 중 · 완료 칸은 옛 기록을 DB 에 직접 심어 만든다.
   ('작업 중' 탭 · 남의 공장 엣지 카드 이름표는 답 234 — test_production_edge_label_more_1202.)
 - 정렬(답 225 · 226): 상태 차례 안에서 넷(정한 차례) → 드문 색 가나다 → 색 둘 → 모르는 장.
 - "같은 색 N장"(답 227): 묶음 첫 카드에만, 한 장이면 없음. 받아 오기 · 내 누름 · 맡아서 판에서 빠질 때 화면이 다시 센다(node).
-- '내 공정' 탭 엣지 카드에도 이름표(묶음 글 없음).
+- '내 공정' 탭 재단 카드에도 이름표(묶음 글 없음) — 엣지는 '내 공정'에서 빠졌다.
 되돌리면 실패: 이름표가 없거나 다른 파트에 생김 · 빨강 규칙 · 모으기 · N장 글 · 다시 세기.
 이름은 모두 지어낸 값(박엣지 · 김엣지 · 김재단 · 박반장 · 손님 가람 · 구름 · 솔바람 …).
 """
@@ -24,9 +26,9 @@ from foms.services.production.part_board import sort_cards
 from foms.services.production.part_color import GROUP_NONE, GROUP_TWO, card_color, color_rank, color_runs, is_common
 from models import Order, ProductionRun
 from tests.domains.test_production_flow_read import Seed, cohort  # noqa: F401
-from tests.domains.test_production_flow_screen import HOME, _body, _node, _page, _post
+from tests.domains.test_production_flow_screen import HOME, _node, _page
 from tests.domains.test_production_home_query_count import _count_queries_and_marks
-from tests.support.production_factory_seed import TABLET, set_cookies
+from tests.support.production_factory_seed import TABLET, put_mark, set_cookies
 from tests.support.production_part_claim_seed import HOME_MINE, login, make_user, mark
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -69,10 +71,8 @@ def _board_seed(client):
         "nuri": _seed("누리", [[0]], ["샌드그레이"]),
         "noeul": _seed("노을", [[0]], ["포그그레이"]),
     }
-    login(client, other)
-    assert mark(client, o["nuri"], 0, "edge", "take", "none").status_code == 200  # 남이 작업 중
-    assert mark(client, o["noeul"], 0, "edge", "take", "none").status_code == 200
-    assert mark(client, o["noeul"], 0, "edge", "done", "need").status_code == 200  # 완료
+    put_mark(o["nuri"], 0, "edge", "NEED", other)  # 남이 작업 중 — 엣지는 보기만이라 단추로 못 누른다(옛 기록을 직접 심는다)
+    put_mark(o["noeul"], 0, "edge", "DONE", other)  # 완료
     return edge, other, lead, o
 
 
@@ -126,7 +126,10 @@ def test_빈_값과_못_이은_장은_카드_색_칸_그대로() -> None:
     assert (empty["segs"], empty["text"], empty["group"]) == ([], "", GROUP_NONE)
     order_card = card_color(two_items, {"key": "@order"}, "아이보리", "edge")  # '도면 없음' 주문 카드 = 카드 색 칸(첫 품목) 그대로
     assert order_card["segs"] == [{"text": "아이보리", "rare": True}]
-    assert card_color(two_items, {"key": "a.png"}, "", "cut") is None  # 엣지만
+    cut = card_color(two_items, {"key": "a.png"}, "", "cut")  # 재단도 이름표(2026-12-10) — 못 이은 장은 같은 빈 값
+    assert (cut["segs"], cut["text"], cut["group"]) == ([], "", GROUP_NONE)
+    for part in ("assemble", "inspect"):
+        assert card_color(two_items, {"key": "a.png"}, "", part) is None  # 조립 · 검수는 이름표 없음
 
 
 # --------------------------------------------------------------------------- #
@@ -146,9 +149,10 @@ def test_정렬은_상태_차례_안에서_넷_드문_색_가나다_색_둘_모�
     got = [c["order_pos"] for c in sort_cards(cards, "edge")]
     # 미정: 화이트 · 클린화이트 · 포그그레이(둘) · 샌드그레이 · 메이플 · 바탕… · 아이보리 · 색 둘 · 모르는 장 → 작업 중 → 완료 → 막힘
     assert got == [9, 8, 1, 10, 6, 5, 13, 0, 4, 3, 2, 12, 7, 11]
-    plain = [dict(c, color=None) for c in cards]  # 대조군: 다른 파트는 지금 차례(상태 → 주문 · 장 번호) 그대로
-    assert [c["order_pos"] for c in sort_cards(plain, "cut")] == [0, 1, 3, 4, 5, 6, 8, 9, 10, 13, 2, 12, 7, 11]
-    assert color_rank(cards[0], "cut") == () and color_runs(plain, "cut", lambda c: 0) == plain
+    assert [c["order_pos"] for c in sort_cards([dict(c) for c in cards], "cut")] == got  # 재단도 같은 색끼리(2026-12-10)
+    plain = [dict(c, color=None) for c in cards]  # 대조군: 조립 · 검수는 지금 차례(상태 → 주문 · 장 번호) 그대로
+    assert [c["order_pos"] for c in sort_cards(plain, "assemble")] == [0, 1, 3, 4, 5, 6, 8, 9, 10, 13, 2, 12, 7, 11]
+    assert color_rank(cards[0], "assemble") == () and color_runs(plain, "inspect", lambda c: 0) == plain
 
 
 def test_같은_색_N장은_묶음_첫_안_끝낸_카드에만_한_장이면_없음() -> None:
@@ -184,28 +188,37 @@ def test_엣지_판_이름표_빨강_모으기_N장(client, cohort) -> None:
     assert f'<span class="pp-colorhd is-none"><b>{NONE_TEXT}</b></span>' in html  # 빈 값 = 회색 안내 글(빨강 · 묶음 글 없음)
 
 
-def test_다른_파트는_이름표_묶음_없이_지금_그대로(client, cohort) -> None:
+def test_조립_검수는_이름표_묶음_없이_지금_그대로(client, cohort) -> None:
     _edge, _other, lead, o = _board_seed(client)
-    cutter = make_user("김재단", part="cut")
-    pages = [_page(client, lead, HOME + f"?tab=parts&part={p}" + DAY) for p in ("cut", "assemble", "inspect")]
-    pages.append(_page(client, cutter, HOME + "?tab=parts" + DAY))
+    assembler = make_user("김조립", part="assemble")
+    pages = [_page(client, lead, HOME + f"?tab=parts&part={p}" + DAY) for p in ("assemble", "inspect")]
+    pages.append(_page(client, assembler, HOME + "?tab=parts" + DAY))
     for html in pages:
         assert "pp-colorhd" not in html and "pp-item__c" not in html and "data-pp-run" not in html and "data-pp-colorn" not in html
-    cut = _cards(pages[0])
-    # 차례 = 지금 규칙(상태 → 주문 · 장 번호): 재단은 모두 미정이라 주문 차례 그대로(색으로 안 모음 — 솔바람 두 장이 붙어 선다),
+    plain = _cards(pages[0])
+    # 차례 = 지금 규칙(상태 → 주문 · 장 번호): 조립은 모두 미정이라 주문 차례 그대로(색으로 안 모음 — 솔바람 두 장이 붙어 선다),
     # 품목 줄 = "치수 · 색 · 품목 이름"(첫 품목 색)
-    keys = [c["key"] for c in cut]
+    keys = [c["key"] for c in plain]
     assert len(keys) == 11 and keys.index(o["sol"].keys[1]) == keys.index(o["sol"].keys[0]) + 1
-    assert next(c for c in cut if c["key"] == o["hani"].keys[0])["item"] == "W2400 · 화이트 · 붙박이장1, 붙박이장2, 붙박이장3"
-    assert next(c for c in cut if c["key"] == o["eun"].keys[0])["item"] == "W2400 · 바탕 포그그레이 홈바 티크 우드 · 붙박이장1"
+    assert next(c for c in plain if c["key"] == o["hani"].keys[0])["item"] == "W2400 · 화이트 · 붙박이장1, 붙박이장2, 붙박이장3"
+    assert next(c for c in plain if c["key"] == o["eun"].keys[0])["item"] == "W2400 · 바탕 포그그레이 홈바 티크 우드 · 붙박이장1"
+    # 재단은 엣지처럼 이름표 + 같은 색끼리 모아 "같은 색 N장"(2026-12-10) — 장 수는 조립과 같다
+    cut_html = _page(client, lead, HOME + "?tab=parts&part=cut" + DAY)
+    cut = _cards(cut_html)
+    assert "pp-colorhd" in cut_html and "data-pp-run" in cut_html and "같은 색 " in cut_html
+    assert sorted(c["key"] for c in cut) == sorted(keys) and [c["key"] for c in cut] != keys  # 같은 장들이 색 차례로 다시 선다
+    runs = [c["run"] for c in cut if c["run"]]
+    assert all(runs.index(r) + runs.count(r) - 1 == len(runs) - 1 - runs[::-1].index(r) for r in runs)  # 한 묶음은 붙어 선다
+    assert next(c for c in cut if c["key"] == o["eun"].keys[0])["head"] == "바탕 포그그레이 홈바 티크 우드"  # 섞인 글 = 통째 한 이름표
 
 
-def test_내_공정_탭_엣지_카드는_이름표만(client, cohort) -> None:
-    edge, _other, _lead, o = _board_seed(client)
-    login(client, edge)
+def test_내_공정_탭_재단_카드는_이름표만(client, cohort) -> None:
+    _edge, _other, _lead, o = _board_seed(client)
+    cutter = make_user("김재단", part="cut")
+    login(client, cutter)
     for key in ("moon", "gaRam"):
-        assert mark(client, o[key], 0, "edge", "take", "none").status_code == 200
-    mine = _page(client, edge, HOME_MINE)
+        assert mark(client, o[key], 0, "cut", "take", "none").status_code == 200
+    mine = _page(client, cutter, HOME_MINE)
     screen = mine[mine.index("data-flow-screen"):mine.index('class="pp-overlays"')]
     assert screen.count('<span class="pp-colorhd">') == 2 and '<span class="is-rare">아이보리</span>' in screen
     assert "data-pp-colorn" not in screen and "data-pp-run" not in screen  # 묶음 글은 날짜 판만(이 탭은 주문 묶음 차례 그대로)
@@ -214,7 +227,7 @@ def test_내_공정_탭_엣지_카드는_이름표만(client, cohort) -> None:
 
 def test_쿼리_수는_다른_파트와_같다(client, cohort) -> None:
     edge, _other, lead, _o = _board_seed(client)
-    cutter = make_user("김재단", part="cut")
+    assembler = make_user("김조립", part="assemble")  # 이름표 없는 파트가 기준
 
     def q(who, url: str) -> tuple[int, str]:
         login(client, who)
@@ -224,11 +237,12 @@ def test_쿼리_수는_다른_파트와_같다(client, cohort) -> None:
         return n, resp.get_data(as_text=True)
 
     edge_n, edge_html = q(edge, HOME + "?tab=parts" + DAY)
-    cut_n, _cut_html = q(cutter, HOME + "?tab=parts" + DAY)
-    assert "pp-colorhd" in edge_html and edge_n == cut_n, (edge_n, cut_n)
+    plain_n, _plain_html = q(assembler, HOME + "?tab=parts" + DAY)
+    assert "pp-colorhd" in edge_html and edge_n == plain_n, (edge_n, plain_n)
     lead_edge, html = q(lead, HOME + "?tab=parts&part=edge" + DAY)
-    lead_cut, _html = q(lead, HOME + "?tab=parts&part=cut" + DAY)
-    assert "같은 색 3장" in html and lead_edge == lead_cut, (lead_edge, lead_cut)
+    lead_cut, cut_html = q(lead, HOME + "?tab=parts&part=cut" + DAY)
+    lead_plain, _html = q(lead, HOME + "?tab=parts&part=assemble" + DAY)
+    assert "같은 색 3장" in html and "pp-colorhd" in cut_html and lead_edge == lead_cut == lead_plain, (lead_edge, lead_cut, lead_plain)
 
 
 def test_이름표_꼴은_시안대로_22px_굵게_빨강은_경고_토큰_작업_중_칸은_맨_위_한_줄() -> None:
@@ -250,25 +264,20 @@ def test_이름표_꼴은_시안대로_22px_굵게_빨강은_경고_토큰_작�
 # --------------------------------------------------------------------------- #
 # 화면 JS — 맡아서 판에서 빠짐 · 받아 오기 뒤 다시 세기
 # --------------------------------------------------------------------------- #
-def test_js_맡아서_빠지면_다음_카드로_받아_오기로_끝나면_다시_센다(client, cohort, tmp_path) -> None:
-    edge, _other, lead, o = _board_seed(client)
+def test_js_받아_오기로_끝나면_다시_센다(client, cohort, tmp_path) -> None:
+    """엣지는 보기만이라 맡아서 판에서 빠지는 일이 없다(2026-12-10) — 판 글은 받아 오기로 옛 기록이 끝남으로 와야 바뀐다."""
+    edge, other, _lead, o = _board_seed(client)
     url = HOME + "?tab=parts" + DAY
     html = _page(client, edge, url)
     since = re.search(r'data-pp-since="([^"]+)"', html).group(1)
     by_key = {o[k].keys[0]: o[k] for k in ("gaRam", "guRum", "sol")}
     first, second, third = (by_key[c["key"]] for c in _cards(html)[1:4])  # 포그그레이 묶음 차례대로
-    took = _post(client, edge, _body(first, 0, "take", "none", part="edge"))
-    login(client, lead)  # 반장이 둘째 장을 바로 완료(이미 끝난 작업) — 받아 오기로 온다
-    assert client.post("/api/production/part-marks", json=_body(second, 0, "check", "none", part="edge")).status_code == 200
-    login(client, edge)
+    put_mark(second, 0, "edge", "DONE", other)  # 둘째 장이 옛 기록으로 끝남 — 받아 오기로 온다
     synced = client.get(f"/api/production/part-marks?order_ids={second.id}&since={since}").get_json()
-    res = _node(html, tmp_path, {"href": url, "fresh": True, "posts": [took],
+    res = _node(html, tmp_path, {"href": url, "fresh": True,
                                  "gets": [{"match": "/api/production/part-marks?", "json": synced}],
-                                 "steps": [{"do": "colors"}, {"do": "click", "key": first.keys[0], "act": "take"}, {"do": "run"},
-                                           {"do": "colors"}, {"do": "sync"}, {"do": "colors"}]})
-    before, after_take, after_sync = (dict(s["colors"]) for s in res["out"] if s["do"] == "colors")
+                                 "steps": [{"do": "colors"}, {"do": "sync"}, {"do": "colors"}]})
+    before, after_sync = (dict(s["colors"]) for s in res["out"] if s["do"] == "colors")
     assert before[first.keys[0]] == "같은 색 3장" and before[second.keys[0]] == "" and before[third.keys[0]] == ""
-    assert first.keys[0] not in after_take  # 맡은 장은 '내 공정'으로 빠짐
-    assert after_take[second.keys[0]] == "같은 색 2장" and after_take[third.keys[0]] == ""  # 글이 다음 카드로
-    assert after_sync[second.keys[0]] == "" and after_sync[third.keys[0]] == ""  # 둘째가 끝나 안 끝낸 장 하나 = 글 없음
-    assert sum(1 for v in after_sync.values() if v) == 0
+    assert after_sync[first.keys[0]] == "같은 색 2장" and after_sync[third.keys[0]] == ""  # 끝난 장은 빠지고 남은 둘로 다시 센다
+    assert second.keys[0] not in after_sync or after_sync[second.keys[0]] == ""

@@ -69,7 +69,7 @@ def test_공정_API_는_같은_함수의_답을_싣는다(client) -> None:
 
 
 def test_모두_켰다가_모두_끄면_규칙_밖으로_돌아간다(client) -> None:
-    """칸을 하나 켜면 공정을 쓴 주문(막힘), 4칸 다 켜면 풀림, 모두 다시 끄면 안 쓴 주문으로 돌아가 그대로 완료된다."""
+    """칸을 하나 켜면 공정을 쓴 주문(막힘), 제작 칸 셋을 다 켜면 풀림(엣지는 보기만이라 켜지 않는다), 모두 다시 끄면 안 쓴 주문으로 돌아가 그대로 완료된다."""
     _login(client, _user(part=None, lead=True))  # 반장
     oid = _order(production={"steps": _all_off()})
 
@@ -79,9 +79,10 @@ def test_모두_켰다가_모두_끄면_규칙_밖으로_돌아간다(client) ->
         return resp.get_json()["data"]["complete_ready"]
 
     assert steps_read(client, oid)["complete_ready"] is True
-    keys = ("cut", "edge", "assemble", "inspect")
-    assert [_toggle(k, True) for k in keys] == [False, False, False, True]
-    assert [_toggle(k, False) for k in keys] == [False, False, False, True]
+    keys = ("cut", "assemble", "inspect")
+    assert [_toggle(k, True) for k in keys] == [False, False, True]
+    assert [_toggle(k, False) for k in keys] == [False, False, True]
+    assert client.post(f"/api/orders/{oid}/production/steps", json={"key": "edge", "done": True}).status_code == 403  # 엣지 칸은 못 켠다
     assert production_steps_missing(_fresh(oid).structured_data) == []
 
     resp = _complete(client, oid)

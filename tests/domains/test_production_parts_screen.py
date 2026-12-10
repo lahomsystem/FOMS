@@ -151,21 +151,21 @@ def test_cut_account_sees_cards_view_buttons_bulk_and_one_modal(client, cohort):
     assert _MONEY not in html and "4812300" not in html
     # 쓰기 JS · 보기 JS · CSS 핀
     assert "foms-production-parts.js') }}" not in html  # (렌더 결과에는 Jinja 가 없다 — 아래가 진짜 단언)
-    assert re.search(r"js/production/foms-production-parts\.js\?v=\d{8}[a-z]\"", html)
+    assert re.search(r"js/production/foms-production-parts\.js\?v=\d{8}[a-z]+\"", html)
     assert re.search(r"js/production/foms-production-parts-viewer\.js\?v=\d{8}[a-z]\"", html)
     assert re.search(r"css/contexts/production/parts\.css\?v=\d{8}[a-z]\"", html)
 
 
 def test_other_part_has_no_basic_and_no_other_part_buttons(client, cohort):
     me, park = _user("김재단", part="cut"), _user("박재단", part="cut")
-    asm = _user("이엣지", part="edge")  # 기본이 없는 파트(조립은 11-28 부터 [조립 없음])
+    asm = _user("이검수", part="inspect")  # 기본이 없는 파트(조립은 11-28 부터 [조립 없음])
     _seed_day(me, park)
     _login(client, asm)
     html = _get(client, HOME + "?tab=parts")
     block = _parts_block(_first_pane(html))
     assert block.count("data-pp-card ") == 5
-    assert 'data-pp-act="basic"' not in block and 'data-pp-act="bulk"' not in block  # '기본'은 재단 · 조립('조립 없음')에만 — 엣지 · 검수 판에는 없다
-    assert block.count('data-pp-act="take"') == 5 and 'data-pp-act="take">엣지 시작<' in block  # 파트마다 [<파트> 시작](11-27)
+    assert 'data-pp-act="basic"' not in block and 'data-pp-act="bulk"' not in block  # '기본'은 재단 · 조립('조립 없음')에만 — 검수 판에는 없다
+    assert 'data-pp-act="take"' not in block and block.count("pp-st-pre") == 5 and "조립 미완료" in block  # 검수는 재단 · 조립 뒤에만(엣지는 보기만, 12-10)
     assert "출고 3건 · 도면 나온 2건" in block  # 그 밖 파트 장 머리(시공 = 그날 주문 전부, 도면 나온 집 = 카드가 선 집)
     # 다른 파트 한 줄은 누를 수 없는 글 — 그 안에 단추 0, 재단 낱말(완료 · 기본 · 중 · 안 봄)이 선다
     for line in re.findall(r'<span class="fph-dr__by pp-by">(.*?)</span></span>\s*<div class="pp-actbox"', block, re.S):
@@ -174,7 +174,7 @@ def test_other_part_has_no_basic_and_no_other_part_buttons(client, cohort):
     # 남의 파트 단추 0 — 카드 단추는 내 파트 동작 넷뿐이고 JS 설정의 파트는 내 파트
     acts = set(re.findall(r'data-pp-act="([a-z]+)"', html))
     assert acts <= {"take", "basic", "done", "undo", "bulk"}
-    assert "&#34;part&#34;: &#34;edge&#34;" in html
+    assert "&#34;part&#34;: &#34;inspect&#34;" in html
 
 
 def test_part_account_steps_tab_hidden_and_redirected_on_any_device(client, cohort):
@@ -326,7 +326,7 @@ def test_home_template_pins_parts_assets():
         assert "home_styles.html" in text and "home_scripts.html" in text and "home_body.html" in text, rel
     assert re.search(r"css/contexts/production/parts\.css'\) \}\}\?v=\d{8}[a-z]", tpl)
     assert re.search(r"js/production/foms-production-parts-viewer\.js'\) \}\}\?v=\d{8}[a-z]\" defer", tpl)
-    assert re.search(r"js/production/foms-production-parts\.js'\) \}\}\?v=\d{8}[a-z]\" defer", tpl)
+    assert re.search(r"js/production/foms-production-parts\.js'\) \}\}\?v=\d{8}[a-z]+\" defer", tpl)
     assert re.search(r"js/production/foms-production-parts-sync\.js'\) \}\}\?v=\d{8}[a-z]\" defer", tpl)
 
 

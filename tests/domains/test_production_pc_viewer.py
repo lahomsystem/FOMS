@@ -78,7 +78,7 @@ def _no_date_order(name: str) -> Order:
 
 
 def _seed() -> dict[str, Order]:
-    """재단 중(내일) · 엣지 중(모레, 재단 김재단 끝) · 보류 · 제작 대기 · 시공일 바뀐 주문 · 시공일 없음 · 여러 시공일."""
+    """재단 중(내일) · 조립 중(모레, 재단 김재단 끝 — 엣지는 보기 전용이라 칸이 없다) · 보류 · 제작 대기 · 시공일 바뀐 주문 · 시공일 없음 · 여러 시공일."""
     orders = {
         "cut": add_order("가재단", 1, pngs=0),  # 도면 0장(도면 있는 줄은 [끝] 자리가 막힌다 — 사장님 2026-11-27 "도면이 주, 작업 시트는 보기")
         "edge": add_order("나엣지", 2, done=("cut",)),
@@ -196,7 +196,7 @@ def test_PC_보기_전용_작업_시트는_공정_칸을_보기만으로_그린�
     set_cookies(client, PC)
     html = get_html(client, _sheet(orders["edge"]))
     steps = html.split('aria-label="공정"', 1)[1].split("</section>", 1)[0]
-    assert steps.count('<div class="foms-prod-page__step is-view') == 4 and "<button" not in steps
+    assert steps.count('<div class="foms-prod-page__step is-view') == 3 and "<button" not in steps
     assert 'class="foms-prod-page__foot"' not in html
     # 머리 시공일 = 첫 화면 ① 칸과 같은 글(M/D (요일) · D-n)
     due = re.search(r'<span class="foms-prod-page__due fpc-sheet-due is-[a-z]+" data-foms-pc-due>시공 ([^<]+?)( · <b>([^<]+)</b>)?</span>', html)
@@ -404,8 +404,8 @@ def test_공정_칸_누가_언제는_PC_에만(client, cohort) -> None:
     # 칸 둘째 줄(has-hd, 늘 보임) = 날짜 줄 칸 아래 값 · 완료 칸 날짜는 아주 넓은 화면만(예전 "김재단 11/21", pc.css .fpc-s__at)
     assert '<span class="fpc-steps has-hd" aria-label="공정">' in row
     assert '<span class="fpc-s__m"><b>김재단</b><small class="fpc-s__at">11/21</small></span>' in row
-    assert row.count('<span class="fpc-s__m is-none"><b>미정</b></span>') == 3
-    assert 'data-tip="엣지 · 지금 여기"' in row and 'data-tip="조립 · 미정"' in row and "(아직)" not in row and '· 아직"' not in row  # 카드 안 쓴 칸 마우스 글(11-27 '아직' → '미정')
+    assert row.count('<span class="fpc-s__m is-none"><b>미정</b></span>') == 2
+    assert 'data-tip="조립 · 지금 여기"' in row and 'data-tip="검수 · 미정"' in row and 'data-tip="엣지' not in row and "(아직)" not in row and '· 아직"' not in row  # 카드 안 쓴 칸 마우스 글(11-27 '아직' → '미정')
     assert 'data-tip="제작 시작 11/21 08:40"' in row
     set_cookies(client, TABLET)
     tablet = get_html(client, HOME + f"?view=day&day={key}")
@@ -413,8 +413,8 @@ def test_공정_칸_누가_언제는_PC_에만(client, cohort) -> None:
     assert "data-tip=" not in tablet and "11/21 09:12" not in tablet  # 태블릿 = 이름만, 시각 · 마우스 글 없음
     assert '<span class="fph-dr__steps has-hd" aria-label="공정">' in trow
     assert '<small class="fph-dr__hd is-done" aria-hidden="true"><b>김재단</b></small>' in trow
-    assert trow.count('<small class="fph-dr__hd is-none" aria-hidden="true"><b>미정</b></small>') == 3
-    assert 'title="재단 완료 · 김재단"' in trow and '<span class="visually-hidden">엣지 · 담당 미정</span>' in trow  # 네모 아래 공정 이름 없음(G7 · G8 11-29)
+    assert trow.count('<small class="fph-dr__hd is-none" aria-hidden="true"><b>미정</b></small>') == 2
+    assert 'title="재단 완료 · 김재단"' in trow and '<span class="visually-hidden">조립 · 담당 미정</span>' in trow  # 네모 아래 공정 이름 없음(G7 · G8 11-29)
 
 
 def test_늦은_줄은_띠와_까닭_한_줄(client, cohort) -> None:
@@ -431,10 +431,10 @@ def test_늦은_줄은_띠와_까닭_한_줄(client, cohort) -> None:
     for name in ("cut", "edge", "hold"):
         order = orders[name]
         head = found.split(f'data-foms-home-dayrow="{order.id}"', 1)[0].rsplit("<div ", 1)[1]
-        row = {"home_stage": {"cut": "재단 중", "edge": "엣지 중", "hold": "보류"}[name],
+        row = {"home_stage": {"cut": "재단 중", "edge": "조립 중", "hold": "보류"}[name],
                "home_view": "prod", "construction_date": order.erp_construction_date, "hold_active": name == "hold",
                "home_has_run": True, "home_steps": [{"key": k, "label": l, "done": (name != "cut" and k == "cut")}
-                                                    for k, l in (("cut", "재단"), ("edge", "엣지"), ("assemble", "조립"), ("inspect", "검수"))]}
+                                                    for k, l in (("cut", "재단"), ("assemble", "조립"), ("inspect", "검수"))]}
         level = production_late_level(row, today)
         assert (f"is-{level}" in head) if level else ("is-late" not in head and "is-tight" not in head), name
 
@@ -496,4 +496,4 @@ def test_pc_css_바로가기_테두리는_태블릿과_같은_꼴이고_핀을_�
     assert ".fph-dr.is-focus, .fph-wi.is-focus { outline: 3px solid var(--fph-brand); outline-offset: 2px; }" in home
     assert re.search(r"--fpc-brand:\s*#5a67d8;", css) and re.search(r"--fph-brand:\s*#5a67d8;", home)  # 같은 색
     for tpl in ("templates/production/partials/home_styles.html", "templates/production/sheet.html"):
-        assert "pc.css') }}?v=20261208fb" in (ROOT / tpl).read_text(encoding="utf-8"), tpl  # 2026-11-27 [보드 →] 규칙 지움(옛 보드 없애기)
+        assert "pc.css') }}?v=20261210ev" in (ROOT / tpl).read_text(encoding="utf-8"), tpl  # 2026-11-27 [보드 →] 규칙 지움(옛 보드 없애기)

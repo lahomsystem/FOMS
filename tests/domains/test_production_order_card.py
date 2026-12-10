@@ -6,6 +6,7 @@
 네 공정을 모두 카드로 요구 · 막힘 글 "도면이 없어요" · 일괄 기본에 ``@order`` 가 듦 · 수정 제작 뒤 ``@order`` 완료 줄이 남아 곧바로 완료 ·
 생산 밖에서 도면을 받고 다시 생산에 들어와도 카드 일이 새 도면에 안 옮겨짐(ⓑ 검토 2 — 사장님 "고침").
 이름은 모두 지어낸 값이다(김재단 · 오재단 · 박엣지 · 최조립 · 한검수 · 박반장).
+엣지는 2026-12-10 부터 보기만이라 카드 쓰기는 대개 조립으로 본다(엣지 쓰기가 막히는지는 맨 끝 시험).
 """
 from __future__ import annotations
 
@@ -36,7 +37,7 @@ from tests.support.production_part_claim_seed import (
 )
 
 KEY = "@order"
-PARTS = ("cut", "edge", "assemble", "inspect")
+PARTS = ("cut", "assemble", "inspect")  # 일을 막는 파트 — 엣지는 2026-12-10 부터 보기만
 
 
 def _card(n_done: tuple[str, ...] = (), *, run: bool = True) -> Seed:
@@ -102,26 +103,28 @@ def test_nine_actions_round_trip_on_the_order_card(client, people):
     assert _ok(_press(client, lead, card, "cut", "undo", "done"))["mark"]["state"] in ("none", "need")
     assert step(card.id, "cut")["done"] is False
     # 반장 대신 시작(담당 바꾸기 — 받는 사람 = 김재단) · 대신 완료(check)
-    edge = people["edge"]
-    _ok(_press(client, edge, card, "edge", "take", "none"))
-    given = _ok(_press(client, lead, card, "edge", "takeover", "need", seen_by=edge.id, to_user_id=make_user("오엣지", part="edge").id))
-    assert given["mark"]["state"] == "need" and given["mark"]["picked_by_name"] == "오엣지"  # 반장이 남에게 줌
-    checked = _ok(_press(client, lead, card, "edge", "check", "need"))
-    assert checked["mark"]["state"] == "done" and step(card.id, "edge")["done"] is True
+    asm = people["asm"]
+    _ok(_press(client, asm, card, "assemble", "take", "none"))
+    given = _ok(_press(client, lead, card, "assemble", "takeover", "need", seen_by=asm.id, to_user_id=make_user("오조립", part="assemble").id))
+    assert given["mark"]["state"] == "need" and given["mark"]["picked_by_name"] == "오조립"  # 반장이 남에게 줌
+    checked = _ok(_press(client, lead, card, "assemble", "check", "need"))
+    assert checked["mark"]["state"] == "done" and step(card.id, "assemble")["done"] is True
     # 재단 [기본]은 주문 카드에도 있다(설계서 §3-5) — 기본 = 완료로 셈, 칸 켜짐
     other = _card()
     _ok(_press(client, kim, other, "cut", "basic", "none"))
     assert row(other.id, KEY, "cut").state == "BASIC" and step(other.id, "cut")["done"] is True
 
 
-def test_inspect_order_card_needs_the_three_parts_first(client, people):
+def test_inspect_order_card_needs_cut_and_assemble_first_and_not_edge(client, people):
+    """검수 앞 조건 = 재단 + 조립만(사장님 2026-12-10) — 엣지는 안 본다."""
     card = _card()
     refused = _press(client, people["insp"], card, "inspect", "take", "none")
     assert refused.status_code == 409 and code(refused) == "INSPECT_NOT_READY"
     _finish(client, people["kim"], card, "cut")
-    _finish(client, people["edge"], card, "edge")
+    assert _press(client, people["insp"], card, "inspect", "take", "none").status_code == 409  # 조립이 아직 — 재단만으로는 안 된다
     login(client, people["lead"])
     assert check_step(client, card.id, "assemble", True).status_code == 200  # 조립은 손 체크(카드 안 씀) — 섞여도 된다
+    assert step(card.id, "edge")["done"] is False  # 엣지는 안 켰다
     assert _press(client, people["insp"], card, "inspect", "take", "none").status_code == 200
 
 
@@ -195,7 +198,7 @@ def test_hand_check_on_is_refused_while_the_order_card_is_in_work(client, people
     assert resp.status_code == 409 and code(resp) == "PART_USES_CARDS"
     assert resp.get_json()["error"] == ORDER_CARD_LEFT_MESSAGE == "'도면 없음'이 미완료예요. 완료하면 자동으로 작업 완료 처리돼요."  # 사장님 답 41
     assert resp.get_json()["data"]["left"] == 1 and resp.get_json()["data"]["total"] == 1
-    assert check_step(client, card.id, "edge", True).status_code == 200  # @order 를 안 쓴 파트는 손 체크 그대로
+    assert check_step(client, card.id, "assemble", True).status_code == 200  # @order 를 안 쓴 파트는 손 체크 그대로
 
 
 def test_hand_check_off_is_refused_when_the_order_card_finished_it(client, people):
@@ -231,16 +234,17 @@ def test_progress_counts_the_order_card_as_one_sheet_and_others_stay_on_steps(cl
     sd, marks = _state(card.id)
     cut = part_progress(sd, marks, "cut")
     assert (cut["uses_cards"], cut["done"], cut["done_n"], cut["total_n"]) == (True, True, 1, 1)
-    edge = part_progress(sd, marks, "edge")
-    assert (edge["uses_cards"], edge["done"], edge["left_keys"]) == (False, False, [KEY])  # 공정 칸이 기준(꺼짐)
+    assemble = part_progress(sd, marks, "assemble")
+    assert (assemble["uses_cards"], assemble["done"], assemble["left_keys"]) == (False, False, [KEY])  # 공정 칸이 기준(꺼짐)
     body = complete_block_body(sd, marks)
-    assert body["message"] == "미완료가 있어요 — 엣지 1장 · 조립 1장 · 검수 1장"  # "도면이 없어요 — …" 가 아니다
-    assert body["left"] == {"edge": 1, "assemble": 1, "inspect": 1}
+    assert body["message"] == "미완료가 있어요 — 조립 1장 · 검수 1장"  # "도면이 없어요 — …" 가 아니다 · 엣지는 세지 않는다(2026-12-10)
+    assert body["left"] == {"assemble": 1, "inspect": 1}
 
 
-def test_all_four_parts_on_order_card_ask_to_finish_production(client, people):
+def test_all_work_parts_on_order_card_ask_to_finish_production(client, people):
+    """재단 · 조립 · 검수만 끝나면 제작 완료를 묻는다 — 엣지는 안 눌러도 된다(2026-12-10)."""
     card = _card()
-    for who, part in ((people["kim"], "cut"), (people["edge"], "edge"), (people["asm"], "assemble")):
+    for who, part in ((people["kim"], "cut"), (people["asm"], "assemble")):
         _finish(client, who, card, part)
     data = _finish(client, people["insp"], card, "inspect")
     assert data["order_ready"] == {"order_id": card.id}  # "제작 완료할까요?"
@@ -252,7 +256,7 @@ def test_cut_by_order_card_and_the_rest_by_hand_also_completes(client, people):
     card = _card()
     _finish(client, people["kim"], card, "cut")
     login(client, people["lead"])
-    for part in ("edge", "assemble", "inspect"):
+    for part in ("assemble", "inspect"):
         assert check_step(client, card.id, part, True).status_code == 200
     sd, marks = _state(card.id)
     assert complete_state(sd, marks)["ready"] is True and complete_block_body(sd, marks) is None
@@ -274,13 +278,13 @@ def test_rework_pick_resets_the_picked_order_card_row(client, people):
     from tests.domains.test_production_rework_pick_1128 import _complete, _rework  # noqa: PLC0415
 
     card = _card()
-    for who, part in ((people["kim"], "cut"), (people["edge"], "edge"), (people["asm"], "assemble"), (people["insp"], "inspect")):
+    for who, part in ((people["kim"], "cut"), (people["asm"], "assemble"), (people["insp"], "inspect")):
         _finish(client, who, card, part)
     login(client, people["lead"])
     assert _complete(client, card.id).status_code == 200
     assert _rework(client, card.id, steps=["cut"]).status_code == 200
-    assert row(card.id, KEY, "cut").state == "NONE" and row(card.id, KEY, "edge").state == "DONE"
-    assert step(card.id, "cut")["done"] is False and step(card.id, "edge")["done"] is True
+    assert row(card.id, KEY, "cut").state == "NONE" and row(card.id, KEY, "assemble").state == "DONE"
+    assert step(card.id, "cut")["done"] is False and step(card.id, "assemble")["done"] is True
     sd, marks = _state(card.id)
     assert part_progress(sd, marks, "cut")["done"] is False  # 곧바로 완료로 읽히지 않는다(조사 위험 3)
     rework = [e.payload for e in events(card.id, "PRODUCTION_PART_MARKED") if e.payload.get("action") == "rework"]
@@ -296,14 +300,14 @@ def _override(client, admin, oid: int, to_stage: str):
 
 def test_order_card_work_moves_to_drawings_that_came_while_outside_production(client, people, quiet, team):
     """사장님 답 2026-11-28 "고침"(ⓑ 검토 2) — 생산 → 앞 단계로 강제 되돌림 → 도면 받음(바로 반영 단계가 아니라 전달은 안 옮김) → 다시
-    생산: 생산으로 들어가는 쓰기(강제 단계 변경)에서 한 번 옮긴다. 재단 칸 켜진 채 · 진행 완료 · 박엣지 작업 중이 새 도면 '내 공정'에.
+    생산: 생산으로 들어가는 쓰기(강제 단계 변경)에서 한 번 옮긴다. 재단 칸 켜진 채 · 진행 완료 · 최조립 작업 중이 새 도면 '내 공정'에.
 
-    되돌리면 실패(옛 꼴): 재단 진행 0/2 · 새 도면 미정 · 박엣지 작업 중은 @order 줄에만 남음.
+    되돌리면 실패(옛 꼴): 재단 진행 0/2 · 새 도면 미정 · 최조립 작업 중은 @order 줄에만 남음.
     """
     oid = dfx_order(0, assignees=(team.drawer.id,))
     card = Seed(oid, (KEY,))
     _finish(client, people["kim"], card, "cut")
-    _ok(_press(client, people["edge"], card, "edge", "take", "none"))
+    _ok(_press(client, people["asm"], card, "assemble", "take", "none"))
     admin = make_user("관리", team="CS", role="ADMIN")
     _override(client, admin, oid, "DRAWING")
     dfx_login(client, team.drawer)
@@ -314,12 +318,12 @@ def test_order_card_work_moves_to_drawings_that_came_while_outside_production(cl
     sd, marks = _state(oid)
     cut = part_progress(sd, marks, "cut")
     assert (cut["done"], cut["done_n"], cut["total_n"]) == (True, 2, 2) and step(oid, "cut")["done"] is True
-    assert [row(oid, k, "edge").state for k in new] == ["NEED", "NEED"] and row(oid, KEY, "edge").state == "NONE"
-    mine = _cards(my_steps_of(db_session.get(User, people["edge"].id)))
+    assert [row(oid, k, "assemble").state for k in new] == ["NEED", "NEED"] and row(oid, KEY, "assemble").state == "NONE"
+    mine = _cards(my_steps_of(db_session.get(User, people["asm"].id)))
     assert sorted((c["key"], c["order_card"]) for c in mine) == sorted((k, False) for k in new)
     carried = [e.payload for e in events(oid, "PRODUCTION_PART_MARKED") if e.payload.get("via") == "order_card"]
     assert sorted((p["key"], p["part"], p["action"]) for p in carried if p["action"] != "order_card") == sorted(
-        [(new[0], "cut", "done"), (new[1], "cut", "done"), (new[0], "edge", "take"), (new[1], "edge", "take")])
+        [(new[0], "cut", "done"), (new[1], "cut", "done"), (new[0], "assemble", "take"), (new[1], "assemble", "take")])
     _override(client, admin, oid, "DRAWING")  # 한 번만 — 다시 들어와도 더 안 옮긴다(@order 줄이 미정)
     _override(client, admin, oid, "PRODUCTION")
     assert len([e for e in events(oid, "PRODUCTION_PART_MARKED") if e.payload.get("via") == "order_card"]) == len(carried)
@@ -347,3 +351,15 @@ def test_the_production_entry_carry_is_wired_into_every_stage_write():
     from foms.services.production.order_card_carry import carry_on_production_entry  # noqa: PLC0415
 
     assert STAGE_WRITE_HOOKS.count(carry_on_production_entry) == 1
+
+
+def test_edge_card_writes_are_refused_even_on_the_order_card(client, people):
+    """엣지는 보기만(사장님 2026-12-10) — 주문 카드에도 엣지 쓰기는 403 이고 줄도 안 생긴다. 손 체크도 막힌다."""
+    card = _card()
+    for who in (people["edge"], people["lead"]):
+        refused = _press(client, who, card, "edge", "take", "none")
+        assert refused.status_code == 403 and code(refused) == "PART_VIEW_ONLY"
+    assert row(card.id, KEY, "edge") is None
+    login(client, people["lead"])
+    assert code(check_step(client, card.id, "edge", True)) == "STEP_VIEW_ONLY"
+    assert step(card.id, "edge")["done"] is False

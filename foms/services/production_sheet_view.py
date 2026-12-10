@@ -58,7 +58,7 @@ from foms.services.production.part_marks_query import order_marks
 from foms.services.production.part_progress import complete_block_body, complete_ready, parts_in_use, parts_progress, step_api_extras
 from foms.services.production.sheet_parts import sheet_part_extras
 from foms.services.production.sheet_step_lines import sheet_step_lines
-from foms.services.production.steps import PRODUCTION_STEP_DEFS
+from foms.services.production.steps import PRODUCTION_WORK_STEP_DEFS
 
 _PROD_SHEET_IMG_EXT = ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp')
 _WEEKDAY_KO = '월화수목금토일'
@@ -177,7 +177,7 @@ def _rework_pick(sd: dict[str, Any], user: Any) -> dict[str, Any]:
     """
     files = resolve_final_drawing_files(sd)
     if not files:
-        return {'kind': 'steps', 'rows': [{'key': key, 'label': label} for key, label in PRODUCTION_STEP_DEFS]}
+        return {'kind': 'steps', 'rows': [{'key': key, 'label': label} for key, label in PRODUCTION_WORK_STEP_DEFS]}
     mixed = has_second_factory(sd)
     refs = _item_refs(sd)
     rows: list[dict[str, Any]] = []

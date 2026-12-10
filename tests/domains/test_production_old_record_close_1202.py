@@ -9,7 +9,7 @@
    "옛 도면 작업 멈춤(오재단)" — 12-02 답 196, test_production_old_record_stop_word_1202), 이벤트 ``by_name`` 은 끝낸 사람.
 
 되돌리면 실패: 날짜 탭 시작 뒤 옛 줄이 작업 중 · 남이 끝낸 뒤 옛 줄이 작업 중 · 다른 파트 · 다른 장 옛 줄이 닫힘 · 새 도면이 아직 안 끝났는데
-닫힘. 이름은 모두 지어낸 값이다(오재단 · 김재단 · 이재단 · 최엣지 · 정하늘).
+닫힘. 이름은 모두 지어낸 값이다(오재단 · 김재단 · 이재단 · 최조립 · 정하늘).
 """
 from __future__ import annotations
 
@@ -26,16 +26,16 @@ def _share(mark) -> list[tuple]:
     return [(m["uid"], m.get("done_uid"), m.get("done_name")) for m in mark.holders]
 
 
-def _seed(client, team, *, edge: bool = False):
-    """정하늘 도면 3장 — 오재단이 도면 2(s1) 재단 작업 중(엣지 최엣지도 — ``edge``) → 도면팀이 s1 을 고쳐 보냄(새 key ``s1-v2``)."""
+def _seed(client, team, *, asm: bool = False):
+    """정하늘 도면 3장 — 오재단이 도면 2(s1) 재단 작업 중(조립 최조립도 — ``asm``) → 도면팀이 s1 을 고쳐 보냄(새 key ``s1-v2``)."""
     oh = make_user("오재단", part="cut")
     oid = make_order(3, assignees=(team.drawer.id,))
     _press(client, oh, oid, key(oid, "s1"), "take", "none")
     choi = None
-    if edge:
-        choi = make_user("최엣지", part="edge")
+    if asm:
+        choi = make_user("최조립", part="assemble")
         login(client, choi)
-        body = {"order_id": oid, "drawing_key": key(oid, "s1"), "part": "edge", "action": "take", "seen": "none", "seen_me": "none"}
+        body = {"order_id": oid, "drawing_key": key(oid, "s1"), "part": "assemble", "action": "take", "seen": "none", "seen_me": "none"}
         assert client.post("/api/production/part-marks", json=body).status_code == 200
     _send(client, team, oid)
     return oh, choi, oid, key(oid, "s1"), key(oid, "s1-v2")
@@ -53,7 +53,7 @@ def test_case1_start_from_the_date_board_closes_my_old_share(client, cohort, qui
 
 
 def test_case2_someone_else_finishing_the_new_sheet_closes_the_open_old_shares(client, cohort, quiet, team):
-    oh, choi, oid, old, new = _seed(client, team, edge=True)
+    oh, choi, oid, old, new = _seed(client, team, asm=True)
     lee, kim = make_user("이재단", part="cut"), make_user("김재단", part="cut")
     _press(client, kim, oid, key(oid, "s2"), "take", "none")  # 대조: 바뀌지 않은 장(도면 3) 작업 중
     _press(client, lee, oid, new, "take", "none")
@@ -64,7 +64,7 @@ def test_case2_someone_else_finishing_the_new_sheet_closes_the_open_old_shares(c
     closed = row(oid, old, "cut")
     assert closed.state == "DONE" and _share(closed) == [(oh.id, oh.id, "오재단")]  # 옛: NEED 그대로("옛 도면으로 재단 중")
     assert [(p["action"], p["by_name"], p["via"]) for p in _old_events(oid, old)] == [("done", "김재단", "restart")]
-    assert row(oid, old, "edge").state == "NEED"  # 대조: 다른 파트(엣지) 옛 줄은 그대로
+    assert row(oid, old, "assemble").state == "NEED"  # 대조: 다른 파트(조립) 옛 줄은 그대로
     assert row(oid, key(oid, "s2"), "cut").state == "NEED"  # 대조: 다른 장은 그대로
     page = _ctx(client, oh, MINE)
     assert _mine_cards(page) == [] and page["counts"]["mine"] == 0  # 오재단 '내 공정' — 다시 시작 카드 없음(그대로)

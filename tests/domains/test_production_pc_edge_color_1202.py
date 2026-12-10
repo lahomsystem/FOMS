@@ -8,6 +8,9 @@
 (자료에 ``color`` 칸이 없다).
 
 이름 · 번호는 모두 지어낸 값이다.
+
+2026-12-10: 엣지는 보기만 하는 파트가 되어 PC 첫 화면 줄에서 엣지 칸이 빠졌고(창 자료 API 는 그대로 열린다), 재단 창도 같은 색 이름표를
+단다(``part_constants.COLOR_LABEL_PARTS``). 그래서 '진짜 PC 화면' 시험은 엣지 대신 재단 칸을 눌러 읽고, 대조군은 조립 · 검수다.
 """
 from __future__ import annotations
 
@@ -31,7 +34,7 @@ PC_CSS = ROOT / "static/css/contexts/production/pc.css"
 API = "/api/production/part-sheet"
 NONE_TEXT = "색은 도면에서 확인해 주세요"
 PC_PIN = "20261203p"  # 12-03 p: 영어 보기 PC · 12-02 x: 막힘 칸에서 온 날짜 탭은 그 공정 창을 바로(test_production_pc_open_sheet_1202) · 12-02 w: 엣지 창 색 이름표(이 시험)
-CSS_PIN = "20261208fb"  # 12-03 q: 영어 보기 고침 넷(답 264 · 265) · 12-03 p: 영어 보기 PC 위 줄 칸 사이(영어만) · 12-02 w: 엣지 창 색 이름표(이 시험)
+CSS_PIN = "20261210ev"  # 12-03 q: 영어 보기 고침 넷(답 264 · 265) · 12-03 p: 영어 보기 PC 위 줄 칸 사이(영어만) · 12-02 w: 엣지 창 색 이름표(이 시험)
 
 
 def _sd() -> dict:
@@ -71,19 +74,31 @@ def test_못_이은_장도_품목이_하나면_그_색_태블릿_카드와_같�
 
 
 def test_대조군_다른_공정_창_자료에는_색_칸이_없다() -> None:
-    for part in ("cut", "assemble", "inspect"):
+    for part in ("assemble", "inspect"):
         sheet = build_part_sheet(_sd(), [], part, hold_active=False)
         assert all("color" not in r for r in sheet["rows"]), part
 
 
-def test_창_API_엣지만_색_이름표(client) -> None:
+def test_재단_창_자료에도_같은_색_이름표가_있고_엣지_줄에는_단추가_없다() -> None:
+    """사장님 2026-12-10 "재단 탭에서도 엣지 탭처럼 위에 컬러 표기" · "엣지는 보여주기만" — 재단 창 = 엣지와 같은 색 칸, 엣지 창 줄은 act 없음."""
+    cut = build_part_sheet(_sd(), [], "cut", hold_active=False)
+    edge = build_part_sheet(_sd(), [], "edge", hold_active=False)
+    assert _segs(cut) == _segs(edge) and all(r["color"]["n"] == 0 and r["color"]["run"] == "" for r in cut["rows"])
+    assert all(r["act"] is None for r in edge["rows"]) and edge["all"] is False and edge["hand_off"] is False
+    assert any(r["act"] is not None for r in cut["rows"])  # 대조군: 재단 줄은 그대로 누를 수 있다
+
+
+def test_창_API_엣지_재단만_색_이름표(client) -> None:
     admin = _user("정관리가짜", role="ADMIN")
     oid, keys = _order("색창가짜")  # 품목 셋 모두 "화이트 오크"(넷 밖) — 품목마다 도면 한 장
     _login(client, admin, PC)
     edge = client.get(f"{API}?order_id={oid}&part=edge").get_json()["data"]
     assert [r["color"]["segs"] for r in edge["rows"]] == [[{"text": "화이트 오크", "rare": True}]] * 3
     cut = client.get(f"{API}?order_id={oid}&part=cut").get_json()["data"]
-    assert [r["key"] for r in cut["rows"]] == list(keys) and all("color" not in r for r in cut["rows"])
+    assert [r["key"] for r in cut["rows"]] == list(keys)
+    assert [r["color"]["segs"] for r in cut["rows"]] == [[{"text": "화이트 오크", "rare": True}]] * 3  # 재단도 같은 이름표(2026-12-10)
+    asm = client.get(f"{API}?order_id={oid}&part=assemble").get_json()["data"]
+    assert [r["key"] for r in asm["rows"]] == list(keys) and all("color" not in r for r in asm["rows"])
 
 
 # --------------------------------------------------------------------------- #
@@ -122,7 +137,7 @@ const row = body.querySelectorAll('[data-foms-home-dayrow]').find((n) => n.getAt
 const box = body.querySelector('[data-foms-pc-sheet-box]');
 const out = {};
 (async () => {
-  for (const part of ['edge', 'cut']) {
+  for (const part of ['cut', 'assemble']) {
     D.dispatch(row.querySelector(`[data-foms-pc-sheet="${part}"]`), 'click');
     await new Promise((r) => setTimeout(r, 30));
     out[part] = box.querySelector('[data-foms-pc-sheet-rows]').children.map((li) => {
@@ -152,7 +167,7 @@ def _open(tmp_path: Path, html: str, want: dict) -> dict:
     return json.loads(proc.stdout)
 
 
-def test_진짜_PC_화면에서_엣지_창만_줄_맨_위에_이름표(client, tmp_path) -> None:
+def test_진짜_PC_화면에서_재단_창만_줄_맨_위에_이름표(client, tmp_path) -> None:
     from db import db_session  # noqa: PLC0415
     from models import Order  # noqa: PLC0415
 
@@ -166,15 +181,16 @@ def test_진짜_PC_화면에서_엣지_창만_줄_맨_위에_이름표(client, t
     db_session.commit()
     day = order.erp_construction_date
     html = _get(client, admin, f"/erp/production/home?day={day}", PC)
-    sheets = {part: client.get(f"{API}?order_id={oid}&part={part}").get_json()["data"] for part in ("edge", "cut")}
+    sheets = {part: client.get(f"{API}?order_id={oid}&part={part}").get_json()["data"] for part in ("cut", "assemble")}
     js = [str(PROD_JS / "foms-production-sheet-parts.js"), str(PC_SHEET)]
     out = _open(tmp_path, html, {"oid": oid, "sheets": sheets, "js": js})
-    assert [(r["cls"], r["text"], r["rare"]) for r in out["edge"]] == [
+    assert [(r["cls"], r["text"], r["rare"]) for r in out["cut"]] == [
         ("fpc-sheet__color", "포그그레이", []), ("fpc-sheet__color", "샌드 그레이", []),
-        ("fpc-sheet__color is-none", NONE_TEXT, [])]  # 옛: 이름표 없음(None)
-    assert all(r["first"] == r["cls"] for r in out["edge"])  # 줄 가운데 칸 맨 위(도면 번호 · 품목 줄 위)
-    assert [r["nm"][:6] for r in out["edge"]] == ["도면 1/3", "도면 2/3", "도면 3/3"]  # 차례 그대로
-    assert all(r["cls"] is None and r["first"] == "fpc-sheet__nm" for r in out["cut"])  # 대조군 — 재단 창은 그대로
+        ("fpc-sheet__color is-none", NONE_TEXT, [])]
+    assert all(r["first"] == r["cls"] for r in out["cut"])  # 줄 가운데 칸 맨 위(도면 번호 · 품목 줄 위)
+    assert [r["nm"][:6] for r in out["cut"]] == ["도면 1/3", "도면 2/3", "도면 3/3"]  # 차례 그대로
+    assert all(r["cls"] is None and r["first"] == "fpc-sheet__nm" for r in out["assemble"])  # 대조군 — 조립 창은 그대로
+    assert 'data-foms-pc-sheet="edge"' not in html  # 엣지 칸은 첫 화면 줄에서 빠졌다(보기만, 2026-12-10)
 
 
 def test_빨간_글은_넷_밖_색만(client, tmp_path) -> None:
@@ -190,9 +206,9 @@ def test_빨간_글은_넷_밖_색만(client, tmp_path) -> None:
     order.structured_data = sd
     db_session.commit()
     html = _get(client, admin, f"/erp/production/home?day={order.erp_construction_date}", PC)
-    sheets = {part: client.get(f"{API}?order_id={oid}&part={part}").get_json()["data"] for part in ("edge", "cut")}
+    sheets = {part: client.get(f"{API}?order_id={oid}&part={part}").get_json()["data"] for part in ("cut", "assemble")}
     out = _open(tmp_path, html, {"oid": oid, "sheets": sheets, "js": [str(PROD_JS / "foms-production-sheet-parts.js"), str(PC_SHEET)]})
-    assert [(r["text"], r["rare"]) for r in out["edge"]] == [
+    assert [(r["text"], r["rare"]) for r in out["cut"]] == [
         ("화이트 · 화이트 오크", ["화이트 오크"]), ("화이트 오크", ["화이트 오크"]), ("화이트 오크", ["화이트 오크"])]
 
 

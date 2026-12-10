@@ -26,7 +26,7 @@ from typing import Any, Callable, Optional
 
 from foms.services.orders.drawing_confirm_partial import file_item_uids, item_ref
 from foms.services.production.part_card_state import FINISHED_STATES
-from foms.services.production.part_constants import EDGE_COMMON_COLORS, PART_EDGE
+from foms.services.production.part_constants import COLOR_LABEL_PARTS, EDGE_COMMON_COLORS
 from foms.services.production_dashboard_display import _production_material
 
 #: 색이 둘 이상인 장 · 색을 모르는 장의 묶음 열쇠(색 열쇠는 띄어쓰기를 뺀 글이라 ``#`` 로 시작하지 않는다).
@@ -145,11 +145,11 @@ def card_color(sd: dict[str, Any], entry: dict[str, Any], first: str, part: str)
         part: 카드 파트.
 
     Returns:
-        엣지면 ``{segs: [{text, rare}], text, group, run, n, cw}`` — ``text`` = 색들을 " · "로 이은 글(품목 줄 · 확인 창 · 크게 보기가 베낀다),
+        엣지 · 재단(:data:`~.part_constants.COLOR_LABEL_PARTS`)이면 ``{segs: [{text, rare}], text, group, run, n, cw}`` — ``text`` = 색들을 " · "로 이은 글(품목 줄 · 확인 창 · 크게 보기가 베낀다),
         ``run`` · ``n`` = "같은 색 N장" 묶음 번호 · 장 수(:func:`color_runs` 가 채운다, 처음엔 빈 글 · 0), ``cw`` = 긴 이름 표시
         (:func:`shrink_mark` — 짧으면 0). 다른 파트는 None.
     """
-    if part != PART_EDGE:
+    if part not in COLOR_LABEL_PARTS:
         return None
     linked, names = linked_items(sd, entry)
     found = [_production_material(it) for it in linked] if names else [first]
@@ -163,7 +163,7 @@ def card_color(sd: dict[str, Any], entry: dict[str, Any], first: str, part: str)
 
 
 def color_rank(card: dict[str, Any], part: str) -> tuple[Any, ...]:
-    """판 차례 열쇠(상태 차례 다음) — 엣지만 네 색(정한 차례) → 드문 색(가나다) → 색 둘 → 모르는 장. 다른 파트는 빈 열쇠(지금 차례 그대로).
+    """판 차례 열쇠(상태 차례 다음) — 엣지 · 재단은 네 색(정한 차례) → 드문 색(가나다) → 색 둘 → 모르는 장. 다른 파트는 빈 열쇠(지금 차례 그대로).
 
     Args:
         card: 카드 dict(``color`` — :func:`card_color`).
@@ -172,7 +172,7 @@ def color_rank(card: dict[str, Any], part: str) -> tuple[Any, ...]:
     Returns:
         견줄 tuple — 다른 파트는 ``()``.
     """
-    if part != PART_EDGE:
+    if part not in COLOR_LABEL_PARTS:  # 재단도 같은 색끼리(사장님 2026-12-10)
         return ()
     group = (card.get("color") or {}).get("group") or GROUP_NONE
     if group in _COMMON_KEYS:
@@ -185,9 +185,9 @@ def color_rank(card: dict[str, Any], part: str) -> tuple[Any, ...]:
 
 
 def color_runs(cards: list[dict[str, Any]], part: str, head: Callable[[dict[str, Any]], Any]) -> list[dict[str, Any]]:
-    """정렬한 엣지 카드에 "같은 색 N장" 묶음을 단다 — 나란히 선 같은 (상태 자리 · 색) 카드가 한 묶음.
+    """정렬한 엣지 · 재단 카드에 "같은 색 N장" 묶음을 단다 — 나란히 선 같은 (상태 자리 · 색) 카드가 한 묶음.
 
-    묶음 번호(``run``)는 색 묶음(색 둘 · 모르는 장 빼고)의 모든 카드에, 장 수(``n`` — 엣지를 안 끝낸 장)는 그 묶음 첫 안 끝낸 카드에만,
+    묶음 번호(``run``)는 색 묶음(색 둘 · 모르는 장 빼고)의 모든 카드에, 장 수(``n`` — 그 파트를 안 끝낸 장)는 그 묶음 첫 안 끝낸 카드에만,
     두 장 이상일 때만 단다. 다른 파트는 그대로 돌려준다.
 
     Args:
@@ -198,7 +198,7 @@ def color_runs(cards: list[dict[str, Any]], part: str, head: Callable[[dict[str,
     Returns:
         같은 목록(카드 ``color`` 의 ``run`` · ``n`` 을 고친다).
     """
-    if part != PART_EDGE:
+    if part not in COLOR_LABEL_PARTS:
         return cards
     runs: list[list[dict[str, Any]]] = []
     last: Any = None

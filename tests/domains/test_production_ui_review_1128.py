@@ -36,7 +36,7 @@ from tests.domains.test_production_pc_sheet import HOME, PC, TABLET, _login, _ma
 
 ROOT = Path(__file__).resolve().parents[2]
 PHONE = {"foms_ptr": "coarse", "foms_vw": "narrow", "foms_scr": "844"}
-_STEPS = (("cut", "재단"), ("edge", "엣지"), ("assemble", "조립"), ("inspect", "검수"))
+_STEPS = (("cut", "재단"), ("assemble", "조립"), ("inspect", "검수"))  # 엣지는 보기만(2026-12-10) — 공정 칸 셋
 
 
 def _steps(done: int) -> list[dict]:
@@ -67,14 +67,14 @@ def test_b1_late_value_is_the_pc_value_for_every_row_kind() -> None:
         return {"id": rid, "construction_date": day, "home_view": "prod", "home_stage": stage, "home_steps": _steps(done),
                 "structured_data": {}, "home_alerts": []}
 
-    rows = [row(1, "2026-11-26", "재단 작업 중", 0), row(2, "2026-11-28", "조립 작업 중", 2), row(3, "2026-12-15", "재단 작업 중", 0),
-            row(4, "2026-11-22", "엣지 작업 중", 1), row(5, None, "재단 작업 중", 0), row(6, "2026-11-27", "제작 대기", 0)]
+    rows = [row(1, "2026-11-26", "재단 작업 중", 0), row(2, "2026-11-28", "조립 작업 중", 1), row(3, "2026-12-15", "재단 작업 중", 0),
+            row(4, "2026-11-22", "조립 작업 중", 1), row(5, None, "재단 작업 중", 0), row(6, "2026-11-27", "제작 대기", 0)]
     tablet, pc = copy.deepcopy(rows), copy.deepcopy(rows)
     attach_late_rows(tablet, today)
     attach_pc_rows(pc, today)
     assert [r["pc_late"] for r in tablet] == [r["pc_late"] for r in pc]
     lines = [r["pc_late"]["line"] for r in tablet]
-    assert lines[0] == "늦음 — 내일 시공, 아직 재단 단계" and lines[3] == "늦음 — 시공 3일 지남, 아직 엣지 단계"
+    assert lines[0] == "늦음 — 내일 시공, 아직 재단 단계" and lines[3] == "늦음 — 시공 3일 지남, 아직 조립 단계"
     assert lines[2] == "" and lines[4] == "" and tablet[2]["pc_late"]["level"] is None  # 대조: 멀리 · 시공일 없음
     assert "pc_due" not in tablet[0] and "pc_steps" not in tablet[0]  # 태블릿은 늦음 표만(PC 칸은 안 단다)
 
@@ -113,7 +113,7 @@ def test_b1_late_line_css_is_red_and_tight_red_like_pc() -> None:
     assert ".is-tight > .fpc-st small { color: var(--fpc-danger-ink); }" in pc
     # 바뀐 줄 빨간 작은 글 규칙보다 뒤(같은 특이도에서 이긴다)
     assert css.index(".fph-dr.is-chg .fph-dr__sg small") < css.index("small.is-late, .fph-dr .fph-dr__sg small.is-tight")
-    assert "home.css') }}?v=20261208g" in (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
+    assert "home.css') }}?v=20261210ev" in (ROOT / "templates/production/partials/home_styles.html").read_text(encoding="utf-8")
 
 
 # --------------------------------------------------------------------------- #
@@ -122,17 +122,17 @@ def test_b1_late_line_css_is_red_and_tight_red_like_pc() -> None:
 def test_b2_stage_none_follows_holder_judgment() -> None:
     none, held = {"kind": "none"}, {"kind": "held"}
     done = {"kind": "done"}
-    row = {"home_stage": "조립 작업 중", "home_steps": _steps(2)}
-    assert stage_none(row, [done, done, none, none]) == "조립 미정"
-    assert stage_none(row, [done, done, held, none]) == ""  # 대조: 담당 한 사람이라도 있으면 그대로
-    for stage, steps in (("보류", _steps(2)), ("제작 대기", _steps(0)), ("검수 완료", _steps(4))):
-        assert stage_none({"home_stage": stage, "home_steps": steps}, [none] * 4) == "", stage
+    row = {"home_stage": "조립 작업 중", "home_steps": _steps(1)}
+    assert stage_none(row, [done, none, none]) == "조립 미정"
+    assert stage_none(row, [done, held, none]) == ""  # 대조: 담당 한 사람이라도 있으면 그대로
+    for stage, steps in (("보류", _steps(1)), ("제작 대기", _steps(0)), ("검수 완료", _steps(3))):
+        assert stage_none({"home_stage": stage, "home_steps": steps}, [none] * 3) == "", stage
 
 
 def test_b2_tablet_phone_and_pc_say_assemble_undecided_only_when_nobody_holds(client, cohort) -> None:
     viewer = _user("관리", role="ADMIN", team="CS")
-    free = _order("서가을", 2, done=("cut", "edge"))  # 조립 차례, 아무도 안 잡음
-    held = _order("강단비", 2, done=("cut", "edge"))  # 대조 — 최조립 작업 중
+    free = _order("서가을", 2, done=("cut",))  # 조립 차례, 아무도 안 잡음
+    held = _order("강단비", 2, done=("cut",))  # 대조 — 최조립 작업 중
     _mark(held, 0, "assemble", "NEED", _user("최조립", part="assemble"))
     free_id, held_id, day = free.id, held.id, free.erp_construction_date
     for cookies in (TABLET, PHONE):
@@ -158,13 +158,13 @@ def test_b3_panel_still_picks_the_first_unblocked_row() -> None:
     first = dict(step_row(1), step_block=cards)
     revise = dict(step_row(5), revise_block={"kind": "revise", "text": "도면 고치는 중", "why": "", "code": "DRAWING_REVISING"})
     queues = {"queues": [{"key": "cut", "label": "재단", "rows": [first, step_row(2, hold=True), step_row(3)]},
-                         {"key": "edge", "label": "엣지", "rows": [step_row(4, hold=True), revise, step_row(6)]},
-                         {"key": "assemble", "label": "조립", "rows": [step_row(7, hold=True), dict(step_row(8), revise_block=revise["revise_block"])]}]}
+                         {"key": "assemble", "label": "조립", "rows": [step_row(4, hold=True), revise, step_row(6)]},
+                         {"key": "inspect", "label": "검수", "rows": [step_row(7, hold=True), dict(step_row(8), revise_block=revise["revise_block"])]}]}
     attach_step_panels(queues, None)
-    cut, edge, asm = queues["queues"]
+    cut, asm, insp = queues["queues"]
     assert cut["selected_id"] == 3 and cut["panels"][0]["step_block"] is None  # [끝] 자리 막힘 줄 · 보류 줄은 건너뛴다(그대로)
-    assert edge["selected_id"] == 6  # 보류 · 도면 고치는 중도 그대로 건너뛴다
-    assert asm["selected_id"] == 7  # 모두 멈추면 첫 줄(그대로)
+    assert asm["selected_id"] == 6  # 보류 · 도면 고치는 중도 그대로 건너뛴다
+    assert insp["selected_id"] == 7  # 모두 멈추면 첫 줄(그대로)
     assert attach_step_panels(queues, 3) == "cut" and cut["selected_id"] == 3  # order= 가 먼저(그대로)
 
 
@@ -214,15 +214,15 @@ def test_g1_make_rows_least_progress_first_changed_still_first() -> None:
         return {"id": rid, "construction_date": "2026-11-26", "home_view": "prod", "home_stage": stage, "home_steps": _steps(done),
                 "has_changes": changed}
 
-    rows = [row(10, "검수 완료", 4), row(9, "검수 작업 중", 3), row(4, "엣지 작업 중", 1), row(11, "재단 작업 중", 0),
-            row(3, "제작 대기", 0), row(5, "조립 작업 중", 2, changed=True), row(12, "재단 작업 중", 0)]
+    rows = [row(10, "검수 완료", 3), row(9, "검수 작업 중", 2), row(4, "조립 작업 중", 1), row(11, "재단 작업 중", 0),
+            row(3, "제작 대기", 0), row(5, "조립 작업 중", 1, changed=True), row(12, "재단 작업 중", 0)]
     pane = next(p for p in production_home_days(rows, today)["panes"] if p["key"] == "2026-11-26")
     assert [r["id"] for r in pane["make_rows"]] == [5, 3, 11, 12, 4, 9, 10]  # 같은 자리는 들어온 순서 그대로(11 → 12)
 
 
 def test_g1_pc_and_tablet_rows_share_the_order(client, cohort) -> None:
     viewer = _user("관리", role="ADMIN", team="CS")
-    ahead = _order("강단비", 1, done=("cut", "edge", "assemble"))  # 검수만 남음
+    ahead = _order("강단비", 1, done=("cut", "assemble"))  # 검수만 남음
     behind = _order("정하늘", 1)  # 재단 작업 중
     ids, day = (behind.id, ahead.id), behind.erp_construction_date
     for cookies in (TABLET, PC, PHONE):
@@ -262,7 +262,12 @@ def test_g3_card_item_line_is_spec_color_then_name(client, cohort) -> None:
     db_session.commit()
     oid, plain_id, day = order.id, plain.id, order.erp_construction_date
     _login(client, viewer, TABLET)
-    html = client.get(f"{HOME}?tab=parts&part=cut&day={day}").get_data(as_text=True)
+    cut_html = client.get(f"{HOME}?tab=parts&part=cut&day={day}").get_data(as_text=True)
+    cut_card = cut_html.split(f'data-order-id="{oid}"', 1)[1].split("</article>", 1)[0]
+    # 재단 카드는 색이 맨 위 이름표로 올라간다(2026-12-10) — 품목 줄의 색은 숨김 칸(이름표와 겹치지 않게)
+    assert '<span class="pp-colorhd"><b><span class="is-rare">화이트 무광</span></b>' in cut_card  # 재단도 색 묶음(12-10) — 뒤에 '같은 색' 칸이 붙을 수 있다
+    assert '<span class="pp-item__c" hidden>화이트 무광 · </span>' in cut_card
+    html = client.get(f"{HOME}?tab=parts&part=assemble&day={day}").get_data(as_text=True)  # 이름표 없는 파트 = 품목 줄에 색이 보인다
     card = html.split(f'data-order-id="{oid}"', 1)[1].split("</article>", 1)[0]
     item = re.search(r'<span class="fph-dr__pr pp-item">([^<]*)</span>', card).group(1)
     assert item == "W2400 · 화이트 무광 · 붙박이장"

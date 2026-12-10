@@ -34,10 +34,10 @@ def test_생산팀은_작업지시서를_뽑는다(client) -> None:
     assert "시공팀</dt><dd>박성민, 최우진" in html
     # 규격: 거실장·몰딩 벽박이장 2줄, 취소된장은 없음
     assert "거실장" in html and "몰딩 벽박이장" in html and "취소된장" not in html
-    # 공정 빈 칸 4(도장 없음)
+    # 공정 빈 칸 3(도장 없음 · 엣지는 보기 전용이라 칸이 없다 — 2026-12-10)
     steps = html[html.index('class="foms-print__steps"'):]
     steps = steps[: steps.index("</ul>")]
-    assert steps.count("foms-print__box") == 4 and "도장" not in steps and "재단" in steps
+    assert steps.count("foms-print__box") == 3 and "도장" not in steps and "엣지" not in steps and "재단" in steps
     # 도면: 이미지 2 → 도면 쪽 2(+ 머리 1 = 3쪽), PDF 는 글로만
     assert html.count('class="foms-print__page foms-print__page--drawing"') == 2
     assert html.count('class="foms-print__page') == 3

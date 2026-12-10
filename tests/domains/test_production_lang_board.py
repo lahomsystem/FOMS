@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CHECK = ROOT / "tests/support/production_lang_text_checks.js"
 HANGUL = re.compile(r"[가-힣]+")
 #: 사람이 적은 글(§2-2 — 이름 · 품목 · 영업 담당 · 보류 사유 · 색) + 언어 단추 '한'.
-HUMAN = {"가람", "구름", "솔바람", "노을", "하늘", "새벽", "붙박이장", "영업가짜", "박반장", "박엣지", "자재", "한"}
+HUMAN = {"가람", "구름", "솔바람", "노을", "하늘", "새벽", "붙박이장", "영업가짜", "박반장", "박엣지", "박조립", "자재", "한"}
 
 #: (한글 조각, 영어) — 화면에 실제로 그려지는 꼴(시안 · 설계서 §3 낱말).
 CASES = [
@@ -138,8 +138,8 @@ def test_script_without_table_is_korean():
 @pytest.fixture
 def board(cohort):  # noqa: F811
     lead = make_user("박반장", lead=True)
-    edge = make_user("박엣지", part="edge")
-    ids = {"hold": _order("가람", hold=True), "edge": _order("솔바람", done=("cut",)), "later": _order("새벽", off=4)}
+    edge = make_user("박조립", part="assemble")  # 엣지 계정은 보기만이라 '내 공정'이 없다 — 일하는 파트(조립) 계정으로 본다
+    ids = {"hold": _order("가람", hold=True), "asm": _order("솔바람", done=("cut",)), "later": _order("새벽", off=4)}
     return lead, edge, ids
 
 
@@ -166,7 +166,7 @@ def test_english_board_pages_have_no_hangul_left(client, board, monkeypatch):
         assert _visible_hangul(html) == set(), url
         seen[url] = html
     part = seen[f"{HOME}?tab=parts&day={_day(1)}"]
-    for text in ("Drawings left", ">Start Edging<", "Same color", "Turn the tablet sideways to see drawings.", "Drawing 1/3"):
+    for text in ("Drawings left", ">Start Assembly<", "Same color", "Turn the tablet sideways to see drawings.", "Drawing 1/3"):
         assert text in part, text
     assert "Drawings I took" in seen[f"{HOME}?tab=mine"] and "All days" in seen[f"{HOME}?tab=mine"]
     assert "Pick a part" in seen[f"{HOME}?tab=crew"]
@@ -181,7 +181,7 @@ def test_board_pages_unchanged_for_korean(client, board, monkeypatch):
     _set_lang(lead.id, "en")
     stored = {url: _norm(_get(client, who, url=url)) for who, url in _pages(lead, edge)}
     assert stored == off  # 스위치 꺼짐 — 계정 칸이 영어여도 바이트 그대로
-    assert ">엣지 시작<" in off[f"{HOME}?tab=parts&day={_day(1)}"] and "출고일 2주" in off[f"{HOME}?tab=mine"]
+    assert ">조립 시작<" in off[f"{HOME}?tab=parts&day={_day(1)}"] and "출고일 2주" in off[f"{HOME}?tab=mine"]
 
 
 # --------------------------------------------------------------------------- #
@@ -207,4 +207,4 @@ def test_english_board_card_lines_are_short_and_buttons_are_not(client, board, m
     html = _get(client, edge, url=f"{HOME}?tab=parts&day={_day(1)}")
     lines = re.findall(r'<span class="fph-dr__by pp-by[^"]*">(.*?)</span>\s*\n', html)
     assert lines and all("<i>Cut</i>" in ln and "Cutting" not in ln for ln in lines)  # 카드 작은 공정 줄 = 줄인 이름
-    assert "Tom. " in html and ">Start Edging<" in html and "Edging" in html.split('class="foms-prod-home__title"', 1)[1][:200]  # 카드 밖은 그대로
+    assert "Tom. " in html and ">Start Assembly<" in html and "Assembly" in html.split('class="foms-prod-home__title"', 1)[1][:200]  # 카드 밖은 그대로

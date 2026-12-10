@@ -29,7 +29,7 @@ from foms.services.orders.drawing_factory import (
 )
 from foms.services.production.factory_constants import FACTORIES, factory_label
 from foms.services.production.part_access import can_finish_factory, can_revert_completed
-from foms.services.production.part_constants import MARK_STATE_DONE, PART_INSPECT, PRODUCTION_PART_KEYS
+from foms.services.production.part_constants import MARK_STATE_DONE, PART_INSPECT, WORK_PART_KEYS
 from foms.services.production.part_progress import complete_state, part_done
 from foms.services.production_home_read_model import format_step_at_kst
 
@@ -38,7 +38,7 @@ def factory_finished(sd: Any, marks: Iterable[Any], factory: int) -> bool:
     """그 공장 장이 네 파트 모두 완료인지(카드 안 쓴 파트는 주문 칸 체크) — 아무 일도 안 한 주문은 거짓(§4-4 물음 · 단계 글)."""
     marks = list(marks)
     keys = [entry["key"] for entry, f in current_factories(sd) if f == factory]
-    return bool(keys) and all(part_done(sd, marks, part, factory=factory) for part in PRODUCTION_PART_KEYS)
+    return bool(keys) and all(part_done(sd, marks, part, factory=factory) for part in WORK_PART_KEYS)
 
 
 def factory_counts(sd: Any) -> dict[int, int]:

@@ -339,7 +339,7 @@
 .fph-inbox__more a:hover, .fph-inbox__more a:focus-visible { color: var(--fph-brand-dark); }
 
 /* ── 내 공정(안 3): 공정 탭 + 줄 ── */
-.fph-steptabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--fph-surface); border-bottom: 1px solid var(--fph-line); }
+.fph-steptabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--fph-surface); border-bottom: 1px solid var(--fph-line); }
 .fph-steptab { min-height: 72px; border: 0; border-right: 1px solid var(--fph-line); background: transparent; color: var(--fph-text3); font: inherit; font-size: calc(22px * var(--foms-fs, 1)); font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 12px; position: relative; cursor: pointer; }
 .fph-steptab:last-child { border-right: 0; }
 .fph-steptab small { font-size: calc(18px * var(--foms-fs, 1)); min-width: 34px; height: 34px; padding: 0 8px; border-radius: 17px; background: var(--fph-bg); color: var(--fph-text2); display: inline-flex; align-items: center; justify-content: center; }
@@ -861,8 +861,8 @@
     .fph-dr__dw { grid-column: 3; grid-row: 2; }
     .fph-pane__g.has-sl { grid-template-columns: 128px minmax(0, 1fr) auto; }
     .fph-pane__sl { grid-column: 2; }
-    /* 두 줄 꼴: 공정 칸이 줄 칸 폭을 받는다 — 네 칸이 다 안 들어가면 넷째 칸이 꺾이지 않고 넷이 같이 준다(열 그대로) */
-    .fph-dr__steps.has-hd, .fph-pane__sl { display: grid; grid-template-columns: repeat(4, minmax(0, var(--fph-step-w))); gap: 6px; }
+    /* 두 줄 꼴: 공정 칸이 줄 칸 폭을 받는다 — 세 칸이 다 안 들어가면 끝 칸이 꺾이지 않고 셋이 같이 준다(열 그대로) */
+    .fph-dr__steps.has-hd, .fph-pane__sl { display: grid; grid-template-columns: repeat(3, minmax(0, var(--fph-step-w))); gap: 6px; }
     .fph-dr__steps.has-hd .fph-dr__st, .fph-pane__sl span { max-width: 100%; }
   }
   /* 찾기(job): 단계 150 + 공정 290 + 도면 130 + 여백 20 + 테두리 2 + 이름 칸 안 여백 44 + 이름 12 × 1.375rem(22px × 배율) */
@@ -939,8 +939,8 @@
   .fph-dr__who { padding: 8px 0 2px; }
   .fph-dr__steps { grid-column: 2; }
   .fph-dr__dw { display: none; }
-  /* 공정 네 칸(R6): 줄 칸 폭을 넷으로 똑같이 나눈다 — 위아래 줄 열이 맞고 넘치는 이름만 말줄임(머리 공정 이름도 같은 넷) */
-  .fph-dr__steps.has-hd, .fph-pane__sl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  /* 공정 세 칸(R6 · 엣지는 보기만 2026-12-10): 줄 칸 폭을 셋으로 똑같이 나눈다 — 위아래 줄 열이 맞고 넘치는 이름만 말줄임(머리 공정 이름도 같은 셋) */
+  .fph-dr__steps.has-hd, .fph-pane__sl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .fph-dr__steps.has-hd .fph-dr__st, .fph-pane__sl span { width: auto; min-width: 0; }
   .fph-pane__g.has-sl { grid-template-columns: 96px minmax(0, 1fr); padding-right: 11px; }
   .fph-pane__sl { grid-column: 2; }

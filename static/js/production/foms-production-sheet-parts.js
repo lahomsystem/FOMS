@@ -17,6 +17,7 @@
 
   var LABELS = { cut: '재단', edge: '엣지', assemble: '조립', inspect: '검수' };
   var ORDER = ['cut', 'edge', 'assemble', 'inspect'];
+  var WORK = ['cut', 'assemble', 'inspect']; // 막는 공정 — 엣지는 보기만(2026-12-10, 서버 WORK_PART_KEYS 와 같다)
   // 바뀐 기록 낱말(multi-holder §8-1 · §8-2 24, 사장님 11-27 "단추 말과 맞추기" — 줄 머리에 공정 이름) — check = PC [완료 처리], remove = 남의 시작 취소
   var KIND = { take: '시작', join: '같이 작업', basic: '기본', done: '완료', check: '완료', undo: '완료 취소', release: '시작 취소',
     remove: '시작 취소', step_on: '완료', step_off: '완료 취소' };
@@ -134,7 +135,7 @@
     if (!cards && !(info && info.parts && info.per_sheet)) { return null; } // 도면 0장 · 자료 없음 = 시트 JS 지금 글(칸 이름)
     var anySheet = info.sheets || ORDER.some(function (k) { return info.parts[k] && info.parts[k].total_n; }); // '도면 없음' 카드 주문 = 장 @order 한 장(서버 글과 같게, 11-28)
     if (cards && !anySheet) { return '도면이 없어요 — 공정 칸을 완료로 처리하거나 관리자에게 말해 주세요.'; } // 띄울 때 setStatus 가 글을 바꾼다
-    var notDone = ORDER.filter(function (k) { return info.parts[k] && !info.parts[k].done; });
+    var notDone = WORK.filter(function (k) { return info.parts[k] && !info.parts[k].done; });
     if (!cards) { // 도면 있는 주문의 보기 줄 — 칸 이름이 없으니 서버 막힘 글(production_complete_block_body)과 같은 글을 서버 자료로
       return notDone.length ? T('검수까지 끝나야 제작 완료할 수 있어요. (남은 공정: {steps})', { steps: notDone.map(function (k) { return T(LABELS[k]); }).join(' · ') }) : null;
     }

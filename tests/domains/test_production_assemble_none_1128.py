@@ -6,7 +6,7 @@
 
 되돌리면 실패: 조립 ``basic`` 을 400 으로 막기 · 조립 없음 도면에서 검수가 안 열리기 · 제작 완료 판정이 조립 없음을 미완료로 세기 ·
 조립 글에 "기본"이 남기 · 엣지 · 검수에 ``BASIC`` 줄이 들어가기 · 마이그레이션 내림이 조립 없음 줄 때문에 실패하기.
-대조군: 재단 글 · 재단 쓰기는 한 글자도 안 바뀐다 · 엣지 · 검수는 지금처럼 400 · 조립 미정이면 검수 409.
+대조군: 재단 글 · 재단 쓰기는 한 글자도 안 바뀐다 · 검수는 지금처럼 400 · 엣지는 보기 전용이라 403 · 조립 미정이면 검수 409.
 화면(템플릿 · 판 JS)은 ``test_production_assemble_none_screen_1128.py``. 이름은 모두 지어낸 값이다(최조립 · 한검수 · 박반장 …).
 """
 from __future__ import annotations
@@ -119,11 +119,14 @@ def test_assemble_account_marks_none_and_cancels_it(client):
 def test_edge_and_inspect_have_no_such_press_and_cut_is_unchanged(client):
     order = make_order(1)
     login(client, make_user("박반장", lead=True))
-    for part in ("edge", "inspect"):
+    # 엣지는 2026-12-10 부터 보기 전용 — 처리 종류를 따지기 전에 파트부터 막는다(403). 검수는 그대로 400
+    for part, status, why in (("edge", 403, "PART_VIEW_ONLY"), ("inspect", 400, "BASIC_NOT_ALLOWED")):
         resp = mark(client, order, 0, part, "basic", "none")
-        assert (resp.status_code, code(resp), resp.get_json()["error"]) == (400, "BASIC_NOT_ALLOWED", "이 파트에는 없는 처리예요."), part
+        assert (resp.status_code, code(resp)) == (status, why), part
+        if part == "inspect":
+            assert resp.get_json()["error"] == "이 파트에는 없는 처리예요.", part
         bulk = client.post(BULK, json={"part": part, "seen": "none", "items": [{"order_id": order.id, "drawing_key": order.keys[0]}]})
-        assert (bulk.status_code, code(bulk)) == (400, "BASIC_NOT_ALLOWED"), part
+        assert (bulk.status_code, code(bulk)) == (status, why), part
     assert _rows(order.id) == []
     login(client, make_user("김재단", part="cut"))  # 대조군 — 재단 기본은 글 · 줄 · 기록 낱말이 그대로
     assert mark(client, order, 0, "cut", "basic", "none").status_code == 200
@@ -149,9 +152,8 @@ def test_cancel_rules_and_refusal_words_say_assemble_none(client):
     login(client, lead)  # 반장 · 관리자는 된다(재단 기본과 같은 규칙)
     assert mark(client, order, 0, "assemble", "undo", "basic").status_code == 200
     assert _audit(order.id).endswith("조립 조립 없음 → 안 고름 (대신 처리)")
-    for who, part in ((make_user("김재단", part="cut"), "cut"), (make_user("박엣지", part="edge"), "edge")):
-        login(client, who)
-        assert finish(client, order, 1, part).status_code == 200
+    login(client, make_user("김재단", part="cut"))  # 엣지는 보기 전용이라 재단만 끝내면 검수가 열린다(2026-12-10)
+    assert finish(client, order, 1, "cut").status_code == 200
     login(client, make_user("한검수", part="inspect"))
     assert finish(client, order, 1, "inspect").status_code == 200  # 도면 2 = 조립 없음 → 검수 완료
     login(client, choi)
@@ -167,10 +169,9 @@ def test_cancel_rules_and_refusal_words_say_assemble_none(client):
 # --------------------------------------------------------------------------- #
 def test_none_opens_inspect_and_counts_for_completion(client):
     order = make_order(1)
-    people = {p: make_user(n, part=p) for p, n in (("cut", "김재단"), ("edge", "박엣지"), ("assemble", "최조립"), ("inspect", "한검수"))}
-    for part in ("cut", "edge"):
-        login(client, people[part])
-        assert finish(client, order, 0, part).status_code == 200
+    people = {p: make_user(n, part=p) for p, n in (("cut", "김재단"), ("assemble", "최조립"), ("inspect", "한검수"))}
+    login(client, people["cut"])  # 엣지는 보기 전용 — 재단만 끝내면 된다(2026-12-10)
+    assert finish(client, order, 0, "cut").status_code == 200
     login(client, people["inspect"])
     early = mark(client, order, 0, "inspect", "take", "none")  # 대조군 — 조립이 미정이면 검수는 기다린다
     assert (early.status_code, code(early)) == (409, "INSPECT_NOT_READY")

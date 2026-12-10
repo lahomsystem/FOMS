@@ -45,10 +45,10 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
 def _held(client, order, j: int = 0):
-    """박엣지가 맡은 장(엣지) — (박엣지, 주문)."""
-    park = make_user("박엣지", part="edge")
+    """박재단가 맡은 장(재단) — (박재단, 주문)."""
+    park = make_user("박재단", part="cut")
     login(client, park)
-    assert mark(client, order, j, "edge", "take", "none").status_code == 200
+    assert mark(client, order, j, "cut", "take", "none").status_code == 200
     return park
 
 
@@ -58,28 +58,28 @@ def _held(client, order, j: int = 0):
 def test_release_clears_holder_and_records_event(client):
     order = make_order(2)
     park = _held(client, order)
-    resp = mark(client, order, 0, "edge", "release", "need", seen_by=park.id)
+    resp = mark(client, order, 0, "cut", "release", "need", seen_by=park.id)
     assert resp.status_code == 200 and resp.get_json()["data"]["mark"]["state"] == "none"
-    saved = row(order.id, order.keys[0], "edge")
+    saved = row(order.id, order.keys[0], "cut")
     assert (saved.state, saved.picked_by_name, saved.picked_at, saved.handed_from_name) == ("NONE", None, None, None)
     payload = events(order.id, "PRODUCTION_PART_MARKED")[-1].payload
-    assert (payload["action"], payload["from"], payload["to"], payload["by_name"]) == ("release", "NEED", "NONE", "박엣지")
+    assert (payload["action"], payload["from"], payload["to"], payload["by_name"]) == ("release", "NEED", "NONE", "박재단")
     log = db_session.query(SecurityLog).filter_by(action="PRODUCTION_PART_MARKED", target_id=order.id).all()[-1]
-    assert "엣지 시작 취소 (박엣지)" in log.message
-    again = mark(client, order, 0, "edge", "release", "need", seen_by=park.id)  # 멱등
+    assert "재단 시작 취소 (박재단)" in log.message
+    again = mark(client, order, 0, "cut", "release", "need", seen_by=park.id)  # 멱등
     assert again.status_code == 200 and again.get_json()["data"]["changed"] is False
 
 
 def test_release_of_someone_elses_sheet_is_admin_only(client):
     order = make_order(1)
     _held(client, order)
-    login(client, make_user("김엣지", part="edge"))
-    denied = mark(client, order, 0, "edge", "release", "need")
+    login(client, make_user("김재단", part="cut"))
+    denied = mark(client, order, 0, "cut", "release", "need")
     assert denied.status_code == 403 and code(denied) == "RELEASE_NOT_HOLDER"
     login(client, make_user("관리", team="CS", role="ADMIN"))
-    assert mark(client, order, 0, "edge", "release", "need").status_code == 200
+    assert mark(client, order, 0, "cut", "release", "need").status_code == 200
     payload = events(order.id, "PRODUCTION_PART_MARKED")[-1].payload
-    assert (payload["override"], payload["holder_name"], payload["by_name"]) == (True, "박엣지", "관리")
+    assert (payload["override"], payload["holder_name"], payload["by_name"]) == (True, "박재단", "관리")
 
 
 # --------------------------------------------------------------------------- #
@@ -88,38 +88,38 @@ def test_release_of_someone_elses_sheet_is_admin_only(client):
 def test_takeover_records_handover_and_survives_done_and_undo(client):
     order = make_order(1)
     park = _held(client, order)
-    kim = make_user("김민준", part="edge")
+    kim = make_user("김민준", part="cut")
     login(client, kim)
-    assert code(mark(client, order, 0, "edge", "takeover", "need")) == "BAD_REQUEST"  # seen_by 는 꼭
-    resp = mark(client, order, 0, "edge", "takeover", "need", seen_by=park.id)
+    assert code(mark(client, order, 0, "cut", "takeover", "need")) == "BAD_REQUEST"  # seen_by 는 꼭
+    resp = mark(client, order, 0, "cut", "takeover", "need", seen_by=park.id)
     data = resp.get_json()["data"]
     assert resp.status_code == 200 and data["mark"]["picked_by_name"] == "김민준"
-    assert data["mark"]["handed_from_name"] == "박엣지" and data["mark"]["handed_at"].endswith("+00:00")
-    saved = row(order.id, order.keys[0], "edge")
-    assert (saved.picked_by_user_id, saved.handed_from_name) == (kim.id, "박엣지") and saved.handed_at is not None
+    assert data["mark"]["handed_from_name"] == "박재단" and data["mark"]["handed_at"].endswith("+00:00")
+    saved = row(order.id, order.keys[0], "cut")
+    assert (saved.picked_by_user_id, saved.handed_from_name) == (kim.id, "박재단") and saved.handed_at is not None
     payload = events(order.id, "PRODUCTION_PART_MARKED")[-1].payload
     assert (payload["action"], payload["from_user_id"], payload["from_name"], payload["by_name"]) == (
-        "takeover", park.id, "박엣지", "김민준")
+        "takeover", park.id, "박재단", "김민준")
     log = db_session.query(SecurityLog).filter_by(action="PRODUCTION_PART_MARKED", target_id=order.id).all()[-1]
-    assert "엣지 담당 바꿈 (박엣지 → 김민준)" in log.message
-    assert mark(client, order, 0, "edge", "takeover", "need", seen_by=park.id).get_json()["data"]["changed"] is False
-    assert mark(client, order, 0, "edge", "done", "need", seen_by=kim.id).status_code == 200
-    assert row(order.id, order.keys[0], "edge").handed_from_name == "박엣지"  # 완료로 가도 남는다
-    assert mark(client, order, 0, "edge", "undo", "done").status_code == 200
-    assert row(order.id, order.keys[0], "edge").handed_from_name == "박엣지"  # 완료 취소도 남는다
-    assert mark(client, order, 0, "edge", "release", "need").status_code == 200
-    assert row(order.id, order.keys[0], "edge").handed_from_name is None  # 맡기 취소는 지운다
+    assert "재단 담당 바꿈 (박재단 → 김민준)" in log.message
+    assert mark(client, order, 0, "cut", "takeover", "need", seen_by=park.id).get_json()["data"]["changed"] is False
+    assert mark(client, order, 0, "cut", "done", "need", seen_by=kim.id).status_code == 200
+    assert row(order.id, order.keys[0], "cut").handed_from_name == "박재단"  # 완료로 가도 남는다
+    assert mark(client, order, 0, "cut", "undo", "done").status_code == 200
+    assert row(order.id, order.keys[0], "cut").handed_from_name == "박재단"  # 완료 취소도 남는다
+    assert mark(client, order, 0, "cut", "release", "need").status_code == 200
+    assert row(order.id, order.keys[0], "cut").handed_from_name is None  # 맡기 취소는 지운다
 
 
 def test_second_takeover_keeps_only_the_immediate_previous_holder(client):
     order = make_order(1)
     park = _held(client, order)
-    kim = make_user("김민준", part="edge")
+    kim = make_user("김민준", part="cut")
     login(client, kim)
-    mark(client, order, 0, "edge", "takeover", "need", seen_by=park.id)
-    login(client, make_user("최가은", part="edge"))
-    assert mark(client, order, 0, "edge", "takeover", "need", seen_by=kim.id).status_code == 200
-    assert row(order.id, order.keys[0], "edge").handed_from_name == "김민준"
+    mark(client, order, 0, "cut", "takeover", "need", seen_by=park.id)
+    login(client, make_user("최가은", part="cut"))
+    assert mark(client, order, 0, "cut", "takeover", "need", seen_by=kim.id).status_code == 200
+    assert row(order.id, order.keys[0], "cut").handed_from_name == "김민준"
 
 
 # --------------------------------------------------------------------------- #
@@ -128,39 +128,39 @@ def test_second_takeover_keeps_only_the_immediate_previous_holder(client):
 def test_takeover_then_late_done_from_old_holder(client):
     order = make_order(1)
     park = _held(client, order)
-    login(client, make_user("김민준", part="edge"))
-    mark(client, order, 0, "edge", "takeover", "need", seen_by=park.id)
+    login(client, make_user("김민준", part="cut"))
+    mark(client, order, 0, "cut", "takeover", "need", seen_by=park.id)
     login(client, park)
-    late = mark(client, order, 0, "edge", "done", "need", seen_by=park.id)
+    late = mark(client, order, 0, "cut", "done", "need", seen_by=park.id)
     assert late.status_code == 409 and code(late) == "MARK_CONFLICT"
     assert late.get_json()["error"] == "그사이 김민준으로 담당이 바뀌었어요. 이 장은 이제 김민준이 해요."
     assert late.get_json()["data"]["mark"]["picked_by_name"] == "김민준"
-    legacy = mark(client, order, 0, "edge", "done", "need")  # 대조군: seen_by 없는 지금 화면 = 지금 글
+    legacy = mark(client, order, 0, "cut", "done", "need")  # 대조군: seen_by 없는 지금 화면 = 지금 글
     assert code(legacy) == "MARK_CONFLICT" and legacy.get_json()["error"] == "김민준이 먼저 시작했어요."
 
 
 def test_done_then_late_takeover(client):
     order = make_order(1)
     park = _held(client, order)
-    assert mark(client, order, 0, "edge", "done", "need").status_code == 200
-    login(client, make_user("김민준", part="edge"))
-    late = mark(client, order, 0, "edge", "takeover", "need", seen_by=park.id)
-    assert code(late) == "MARK_CONFLICT" and late.get_json()["error"] == "그사이 박엣지가 완료했어요. 더 할 일은 없어요."
+    assert mark(client, order, 0, "cut", "done", "need").status_code == 200
+    login(client, make_user("김민준", part="cut"))
+    late = mark(client, order, 0, "cut", "takeover", "need", seen_by=park.id)
+    assert code(late) == "MARK_CONFLICT" and late.get_json()["error"] == "그사이 박재단이 완료했어요. 더 할 일은 없어요."
 
 
 def test_release_then_late_takeover_and_two_takeovers(client):
     order = make_order(2)
     park = _held(client, order, 0)
-    mark(client, order, 1, "edge", "take", "none")
-    mark(client, order, 0, "edge", "release", "need")
-    login(client, make_user("김민준", part="edge"))
-    late = mark(client, order, 0, "edge", "takeover", "need", seen_by=park.id)
+    mark(client, order, 1, "cut", "take", "none")
+    mark(client, order, 0, "cut", "release", "need")
+    login(client, make_user("김민준", part="cut"))
+    late = mark(client, order, 0, "cut", "takeover", "need", seen_by=park.id)
     assert late.get_json()["error"] == "그사이 시작이 취소됐어요. 지금은 담당 미정이에요."
-    assert mark(client, order, 1, "edge", "takeover", "need", seen_by=park.id).status_code == 200  # 먼저 온 바꾸기
-    login(client, make_user("최가은", part="edge"))
-    second = mark(client, order, 1, "edge", "takeover", "need", seen_by=park.id)  # 같은 화면을 본 늦은 바꾸기
+    assert mark(client, order, 1, "cut", "takeover", "need", seen_by=park.id).status_code == 200  # 먼저 온 바꾸기
+    login(client, make_user("최가은", part="cut"))
+    second = mark(client, order, 1, "cut", "takeover", "need", seen_by=park.id)  # 같은 화면을 본 늦은 바꾸기
     assert code(second) == "MARK_CONFLICT" and "김민준으로 담당이 바뀌었어요" in second.get_json()["error"]
-    assert row(order.id, order.keys[1], "edge").picked_by_name == "김민준"
+    assert row(order.id, order.keys[1], "cut").picked_by_name == "김민준"
 
 
 # --------------------------------------------------------------------------- #
@@ -265,13 +265,13 @@ def test_done_and_release_never_start_production(client):
 def test_mark_payload_adds_picked_day_and_handover_fields(client):
     order = make_order(1)
     park = _held(client, order)
-    login(client, make_user("김민준", part="edge"))
-    mark(client, order, 0, "edge", "takeover", "need", seen_by=park.id)
+    login(client, make_user("김민준", part="cut"))
+    mark(client, order, 0, "cut", "takeover", "need", seen_by=park.id)
     since = (now_utc_naive() - datetime.timedelta(hours=1)).isoformat()
     marks = client.get("/api/production/part-marks", query_string={"order_ids": str(order.id), "since": since})
     got = marks.get_json()["data"]["marks"][0]
     assert got["picked_day"] == get_today_kst().isoformat() and got["picked_at"].endswith("+00:00")
-    assert got["handed_from_name"] == "박엣지" and got["handed_at"]
+    assert got["handed_from_name"] == "박재단" and got["handed_at"]
     for key in ("state", "picked_by_name", "done_by_name", "picked_by_user_id", "done_by_user_id", "word", "tone"):
         assert key in got  # 지금 칸은 그대로
 
@@ -287,19 +287,19 @@ HISTORY_CAP_OLD = 3
 def test_history_lists_events_with_names_and_filters(client):
     order = make_order(2)
     park = _held(client, order)
-    kim = make_user("김민준", part="edge")
+    kim = make_user("김민준", part="cut")
     login(client, kim)
-    mark(client, order, 0, "edge", "takeover", "need", seen_by=park.id)
-    mark(client, order, 0, "edge", "done", "need")
-    finish(client, order, 1, "edge")  # 2/2 끝 → 공정 칸 동기화 이벤트(카드)
+    mark(client, order, 0, "cut", "takeover", "need", seen_by=park.id)
+    mark(client, order, 0, "cut", "done", "need")
+    finish(client, order, 1, "cut")  # 2/2 끝 → 공정 칸 동기화 이벤트(카드)
     login(client, make_user("상담", team="CS"))  # 생산 화면을 보는 직원은 읽는다
-    resp, n_new = _count(lambda: client.get(HISTORY, query_string={"order_id": order.id, "part": "edge"}))
+    resp, n_new = _count(lambda: client.get(HISTORY, query_string={"order_id": order.id, "part": "cut"}))
     items = resp.get_json()["data"]["items"]
     assert resp.status_code == 200 and n_new <= HISTORY_CAP_NEW, n_new
     assert [(i["kind"], i["by_name"]) for i in items] == [
-        ("take", "박엣지"), ("takeover", "김민준"), ("done", "김민준"), ("take", "김민준"), ("done", "김민준"),
+        ("take", "박재단"), ("takeover", "김민준"), ("done", "김민준"), ("take", "김민준"), ("done", "김민준"),
         ("step_on", "김민준")]
-    assert items[1]["from_name"] == "박엣지" and items[-1]["via"] == "part_marks" and items[0]["at"].endswith("+00:00")
+    assert items[1]["from_name"] == "박재단" and items[-1]["via"] == "part_marks" and items[0]["at"].endswith("+00:00")
     one = client.get(HISTORY, query_string={"order_id": order.id, "key": order.keys[0]}).get_json()["data"]["items"]
     assert [i["kind"] for i in one] == ["take", "takeover", "done"]  # 장을 거르면 그 장 카드 이벤트만
     sheet = client.get(HISTORY, query_string={"order_id": order.id, "sheet_id": f"{order.keys[1][:-7]}-s1"})

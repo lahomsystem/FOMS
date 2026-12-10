@@ -1,7 +1,7 @@
 """작업 시트 — 눌러도 아무 일이 없던 회색 단추가 까닭을 알린다(2026-11-22 터치 점검 P2).
 
 사장님 "단추가 갑자기 안 먹는다": 검수 전 [제작 완료]가 진짜 ``disabled`` 라 누르면 아무 일도, 요청도 없었다.
-규칙(공정 4칸을 다 켜야 제작 완료 — 서버 ``production_complete_ready`` 도 막는다)과 회색 꼴은 그대로 두고, 진짜 disabled 를 빼고
+규칙(공정 3칸 — 재단 · 조립 · 검수 — 을 다 켜야 제작 완료(엣지는 보기만, 2026-12-10) — 서버 ``production_complete_ready`` 도 막는다)과 회색 꼴은 그대로 두고, 진짜 disabled 를 빼고
 ``aria-disabled="true"`` 만 남겨 누르면 상태 줄에 남은 공정을 알린다(요청 0). 같은 꼴: 파트 계정의 잠긴 공정 칸.
 쓰기 길 · 회색/파랑 판정은 ``test_production_sheet_page.py`` · ``test_production_complete_inspect_screens.py``.
 """
@@ -19,7 +19,7 @@ from tests.support.production_home_step_panel_seed import TABLET, add_order, get
 
 ROOT = Path(__file__).resolve().parents[2]
 NODE_CHECK = ROOT / "tests/support/production_sheet_tap_explains_node_checks.js"
-LABELS = ["재단", "엣지", "조립", "검수"]
+LABELS = ["재단", "조립", "검수"]  # 엣지 칸은 없다(보기만 — 사장님 2026-12-10)
 
 
 def _run(tmp_path, html: str, want: dict) -> None:
@@ -33,8 +33,8 @@ def _run(tmp_path, html: str, want: dict) -> None:
     assert proc.returncode == 0 and proc.stdout.strip().endswith("OK"), proc.stdout + proc.stderr
 
 
-@pytest.mark.parametrize("done", [("cut",), ("cut", "edge")])
-def test_회색_제작_완료를_누르면_남은_공정을_알리고_요청은_없다_4칸이면_파랑_Node(client, tmp_path, done) -> None:
+@pytest.mark.parametrize("done", [("cut",), ("cut", "assemble"), ("cut", "edge")])  # 마지막: 옛 엣지 칸이 켜져 있어도 남은 공정은 그대로
+def test_회색_제작_완료를_누르면_남은_공정을_알리고_요청은_없다_3칸이면_파랑_Node(client, tmp_path, done) -> None:
     login(client, lead=True)  # 공정 칸을 손으로 체크하는 반장(설계서 2026-11-23 '승인 때 고친 것' 5)
     # 도면 0장 — 도면 있는 주문은 칸 대신 보기 줄이라 칸 이름 글이 없다(사장님 2026-11-27 "도면이 주, 작업 시트는 보기" · 그 주문의 회색
     # [제작 완료] 글은 test_production_steps_view_only_1127 의 why)
@@ -52,7 +52,7 @@ def test_파트_계정의_잠긴_공정_칸을_누르면_잠금_글_요청은_�
     set_cookies(client, TABLET)
     html = get_html(client, f"/erp/production/sheet/{order.id}")
     cells = re.findall(r'<button [^>]*data-foms-sheet-step="\w+"[^>]*>', html)
-    assert len(cells) == 4 and all('aria-disabled="true"' in c and " disabled" not in c and "is-locked" in c for c in cells)
+    assert len(cells) == 3 and 'data-foms-sheet-step="edge"' not in html and all('aria-disabled="true"' in c and " disabled" not in c and "is-locked" in c for c in cells)
     _run(tmp_path, html, {"mode": "locked", "order": order.id, "note": "공정은 도면에서 작업해요"})
 
 

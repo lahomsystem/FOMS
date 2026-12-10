@@ -34,7 +34,7 @@ from foms.services.production.separate_rows import split_separate
 from foms.services.production.ship_dates import (
     PAST_DAYS, PRE_MEASURE_STAGES, SHIP_LOAD, live_condition, loading_day, pre_measure_condition, row_due, ship_fields,
 )
-from foms.services.production.steps import PRODUCTION_FINISHED_STAGE
+from foms.services.production.steps import PRODUCTION_FINISHED_STAGE, PRODUCTION_WORK_STEP_DEFS
 from foms.services.production_change_alerts import collect_production_change_alerts
 from foms.services.production_dashboard_display import build_production_home_enriched_rows
 from foms.services.production_read_model import (
@@ -48,14 +48,10 @@ from foms.services.production_read_model import (
 #: 첫 화면에 싣는 단계 — 도면 + 칸반 단계(고객컨펌·생산·시공). 접수·실측은 생산과 무관해 뺀다.
 PRODUCTION_HOME_STAGE_CODES: tuple[str, ...] = ('도면', 'DRAWING') + PRODUCTION_BASE_STAGE_CODES
 
-#: 공정 4단계(key, 라벨). API ``_PRODUCTION_STEP_DEFS`` 와 같은 순서·값. 도장은 우리 공장에 없어 뺐다(D15, 11-09).
-#: 옛 주문에 남은 ``paint`` 항목은 여기 없으니 자연히 걸러진다.
-PRODUCTION_HOME_STEP_DEFS: tuple[tuple[str, str], ...] = (
-    ("cut", "재단"),
-    ("edge", "엣지"),
-    ("assemble", "조립"),
-    ("inspect", "검수"),
-)
+#: 첫 화면 공정 칸(key, 라벨) = 일을 막는 공정 셋(``steps.PRODUCTION_WORK_STEP_DEFS``). 도장은 우리 공장에 없어 뺐다(D15, 11-09).
+#: 엣지는 사장님 2026-12-10 "엣지 과정은 필요가 없다 · 표기를 빼" — 칸 · '지금 여기' · 'OO 작업 중' · 늦음 자리에서 모두 빠졌다
+#: (엣지 탭의 도면 카드 · 색 이름표는 남는다). 옛 주문에 남은 ``paint`` · ``edge`` 항목은 여기 없으니 자연히 걸러진다.
+PRODUCTION_HOME_STEP_DEFS: tuple[tuple[str, str], ...] = PRODUCTION_WORK_STEP_DEFS
 
 _DRAWING_STAGES = ('DRAWING', '도면')
 _CONFIRM_STAGES = ('CONFIRM', '고객컨펌')

@@ -16,7 +16,7 @@
 
   var GUARD_MS = 400;
   var NOTICE_KEY = 'foms_sheet_rework_notice';
-  var PART_ALL = '재단 · 엣지 · 조립 · 검수';
+  var PART_ALL = '재단 · 조립 · 검수'; // 엣지는 보기만(2026-12-10)
   var NOTICE_MS = 6000;
   var DONE_TEXT = { '/production/start': '제작 시작했어요', '/production/complete': '제작 완료했어요', '/production/uncomplete': '제작 완료 취소했어요',
     '/production/cancel': '제작 시작 취소했어요', hold: '보류했어요', unhold: '보류 해제했어요' }; // 수정 제작은 서버 글 그대로

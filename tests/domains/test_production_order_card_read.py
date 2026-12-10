@@ -3,7 +3,7 @@
 
 되돌리면 실패: 0장 생산 주문이 '도면 없음' 기다림 글로만 남음 · 판 카드에 ``order_card`` 표지 없음 · 담아도 판에서 안 빠짐 · 내 공정 · 작업 중에
 안 나옴 · 탭 숫자가 안 셈 · 칸 아래 이름이 "미정" · 아침 칩에서 빠짐 · 0장 주문을 더해 쿼리가 늚 · 2공장 계정에 누를 수 있는 카드로 나옴 ·
-작업 시트에 "도면 1/1" · 보류 알람이 주문 카드 작업자에게 안 감. 이름은 모두 지어낸 값이다(김재단 · 박엣지 · 박반장, 고객 정하늘 · 윤봄).
+작업 시트에 "도면 1/1" · 보류 알람이 주문 카드 작업자에게 안 감. 이름은 모두 지어낸 값이다(김재단 · 박조립 · 박반장, 고객 정하늘 · 윤봄).
 """
 from __future__ import annotations
 
@@ -66,8 +66,8 @@ def test_date_row_cell_names_the_order_card_worker_and_finisher(client, cohort):
     _press(client, kim, bare.id, "cut", "done", "need")
     cut = _row_of(_ctx(client, lead), bare.id)["part_holders"][0]
     assert (cut["kind"], cut["name"], cut["label"]) == ("done", "김재단", "재단")
-    edge = _row_of(_ctx(client, lead), bare.id)["part_holders"][1]
-    assert (edge["kind"], edge["label"]) == ("none", "엣지")  # 주문 카드를 안 쓴 파트는 지금 그대로
+    other = _row_of(_ctx(client, lead), bare.id)["part_holders"][1]
+    assert (other["kind"], other["label"]) == ("none", "조립")  # 주문 카드를 안 쓴 파트는 지금 그대로
 
 
 def test_morning_chip_counts_an_overnight_order_card(client, cohort):
@@ -95,7 +95,7 @@ def test_order_card_is_one_card_on_the_board_and_moves_to_my_steps(client, cohor
     card = _order_cards(pane)[0]
     assert {k: card[k] for k in ("order_id", "key", "no", "of", "is_image", "order_card", "state")} == {
         "order_id": bare.id, "key": KEY, "no": 0, "of": 0, "is_image": False, "order_card": True, "state": "none"}
-    assert card["customer_name"] == "정하늘" and card["item_label"] == "붙박이장" and len(card["others"]) == 3
+    assert card["customer_name"] == "정하늘" and card["item_label"] == "붙박이장" and len(card["others"]) == 2  # 다른 파트 한 줄 = 조립 · 검수(엣지는 보기만이라 뺀다)
     assert all(c["order_card"] is False for c in pane["cards"] if c["order_id"] == drawn.id)
     assert pane["no_drawing_rows"] == [] and pane["bulk"] == 2 and pane["counts"]["unseen"] == 2  # 일괄 기본 숫자에 안 든다
     _press(client, kim, bare.id, "cut", "take", "none")
@@ -107,9 +107,9 @@ def test_order_card_is_one_card_on_the_board_and_moves_to_my_steps(client, cohor
     assert page["counts"]["mine"] == 1 and page["counts"]["crew"] == 1
     crew = _ctx(client, lead, HOME + "?tab=crew")["crew"]
     assert [(g["name"], [c["key"] for c in g["cards"]]) for g in crew["people"]] == [("김재단", [KEY])]
-    assert crew["none"]["counts"] == {"cut": 2, "edge": 3, "assemble": 3, "inspect": 3}  # 주문 카드도 미정 숫자에 든다
-    edge_none = _ctx(client, lead, HOME + "?tab=crew&part=edge")["crew"]["none"]["cards"]
-    assert [c["key"] for c in edge_none if c["order_id"] == bare.id] == [KEY]
+    assert crew["none"]["counts"] == {"cut": 2, "assemble": 3, "inspect": 3}  # 주문 카드도 미정 숫자에 든다
+    assemble_none = _ctx(client, lead, HOME + "?tab=crew&part=assemble")["crew"]["none"]["cards"]
+    assert [c["key"] for c in assemble_none if c["order_id"] == bare.id] == [KEY]
     lead_pane = _ctx(client, lead, HOME + "?tab=parts&part=cut")["part_board"]["panes"][_tomorrow()]
     assert [c["key"] for c in _order_cards(lead_pane)] == [KEY]  # 반장 판은 안 빠진다
 
@@ -146,11 +146,11 @@ def test_adding_order_card_orders_adds_no_query(client, cohort):
 # 조사표 "가"(아무 일 없음)로 본 곳 — @order 줄을 줘도 안 깨지는지
 # --------------------------------------------------------------------------- #
 def _bare_with_marks(client) -> tuple[int, object]:
-    kim, edge = make_user("김재단", part="cut"), make_user("박엣지", part="edge")
+    kim, asm = make_user("김재단", part="cut"), make_user("박조립", part="assemble")
     bare = _order("정하늘", 0)
     _press(client, kim, bare.id, "cut", "take", "none")
     _press(client, kim, bare.id, "cut", "done", "need")
-    _press(client, edge, bare.id, "edge", "take", "none")
+    _press(client, asm, bare.id, "assemble", "take", "none")
     return bare.id, kim
 
 
@@ -182,16 +182,16 @@ def test_pc_part_sheet_window_and_work_sheet_do_not_say_drawing_one_of_one(clien
     db_session.expire_all()
     sheet = build_production_sheet_view(db_session, db_session.get(Order, oid), db_session.get(User, lead.id), full=True)
     assert sheet["step_notes"] == {} and sheet["step_lines"] is None  # 칸 옆 글 · 보기 줄 없음 = 지금 칸 글(칸을 켠 사람) 그대로
-    assert sheet["complete_why"] == "미완료가 있어요 — 엣지 1장 · 조립 1장 · 검수 1장"  # [제작 완료] 막힘 글("도면이 없어요" 아님)
+    assert sheet["complete_why"] == "미완료가 있어요 — 조립 1장 · 검수 1장"  # [제작 완료] 막힘 글("도면이 없어요" 아님)
 
 
 def test_hold_alarm_reaches_the_order_card_worker(client, cohort):
-    oid, kim = _bare_with_marks(client)  # 박엣지가 @order 엣지 작업 중
+    oid, kim = _bare_with_marks(client)  # 박조립이 @order 조립 작업 중
     lead = make_user("박반장", lead=True)
-    edge = db_session.query(ProductionPartMark).filter_by(order_id=oid, drawing_key=KEY, part="edge").one()
+    asm = db_session.query(ProductionPartMark).filter_by(order_id=oid, drawing_key=KEY, part="assemble").one()
     reads = Reads(db_session, now_utc_naive(), get_today_kst())
     result = plan(reads, {"kind": "hold", "order_id": oid, "by": lead.id, "by_name": "박반장", "m": {"reason": "자재 기다림"}})
-    assert kim.id != edge.picked_by_user_id
-    # 작업 중인 박엣지는 "멈추세요", 끝낸 김재단은 완료한 사람 몫 글(2026-12-09 사장님 결정 — 그 도면을 작업한 사람도 받는다)
+    assert kim.id != asm.picked_by_user_id
+    # 작업 중인 박조립은 "멈추세요", 끝낸 김재단은 완료한 사람 몫 글(2026-12-09 사장님 결정 — 그 도면을 작업한 사람도 받는다)
     assert [(a.user_id, a.ntype, a.title) for a in result.alarms] == [
-        (edge.picked_by_user_id, T.STOP_HOLD, "멈추세요 — 보류됐어요"), (kim.id, T.STOP_HOLD, "주문이 보류됐어요")]
+        (asm.picked_by_user_id, T.STOP_HOLD, "멈추세요 — 보류됐어요"), (kim.id, T.STOP_HOLD, "주문이 보류됐어요")]

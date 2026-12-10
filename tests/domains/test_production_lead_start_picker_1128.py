@@ -113,11 +113,11 @@ def test_admin_gives_too_and_order_card_works(client, cohort):  # noqa: F811
     assert data["gave"]["to"] == {"user_id": kim.id, "name": "김재단"} and data["gave"]["self"] is False
     assert _audit(order.id).endswith("재단 담당 바꿈 (담당 없음 → 김재단, 관리)")
     plain = Seed(make_order(0).id, ("@order",))  # '도면 없음' 카드도 같은 길
-    lead, edge = make_user("박반장", lead=True), make_user("박엣지", part="edge")
+    lead, asm = make_user("박반장", lead=True), make_user("박조립", part="assemble")
     login(client, lead)
-    resp = _give(client, plain, 0, edge.id, part="edge")
+    resp = _give(client, plain, 0, asm.id, part="assemble")
     assert resp.status_code == 200, resp.get_json()
-    assert _crew(plain.id, "@order", "edge") == [("박엣지", False)]
+    assert _crew(plain.id, "@order", "assemble") == [("박조립", False)]
 
 
 def test_part_account_cannot_give_a_none_drawing(client):
@@ -162,7 +162,7 @@ def test_give_takes_the_same_gates_as_start(client, monkeypatch):
     assert both(fixing) == ("DRAWING_REVISING", "DRAWING_REVISING")
     other_part = make_order(1)
     login(client, lead)
-    wrong = _give(client, other_part, 0, make_user("박엣지", part="edge").id)  # 받는 사람 문(지금 담당 바꾸기와 같은 판정)
+    wrong = _give(client, other_part, 0, make_user("박조립", part="assemble").id)  # 받는 사람 문(지금 담당 바꾸기와 같은 판정)
     assert (wrong.status_code, code(wrong)) == (409, "RECEIVER_NOT_ALLOWED")
     assert row(other_part.id, other_part.keys[0], "cut") is None
 
@@ -183,7 +183,7 @@ def _body(order, j: int, action: str, part: str = "cut", **extra) -> dict:
 def test_js_lead_start_window_picks_a_person(client, cohort, tmp_path):  # noqa: F811
     order = make_order(4)
     kim, oh, lead = make_user("김재단", part="cut"), make_user("오재단", part="cut"), make_user("박반장", lead=True)
-    make_user("박엣지", part="edge")  # 다른 파트 — 목록에 없다
+    make_user("박조립", part="assemble")  # 다른 파트 — 목록에 없다
     page = tmp_path / "lead.html"
     page.write_text(_page(client, lead, CUT_ADMIN), encoding="utf-8")
     lists = _lists(client, lead, order)
@@ -245,26 +245,26 @@ def test_js_part_account_window_has_no_people_and_failed_list_keeps_todays_windo
     assert res["out"][4]["status"] == "재단 시작했어요"
 
 
-def test_js_crew_tab_edge_none_card_lists_edge_people(client, cohort, tmp_path):  # noqa: F811
-    """'작업 중' 탭(카드 data-part) 엣지 미정 카드 — 그 카드 파트(엣지) 사람 목록 · 요청 part edge."""
+def test_js_crew_tab_assemble_none_card_lists_assemble_people(client, cohort, tmp_path):  # noqa: F811
+    """'작업 중' 탭(카드 data-part) 조립 미정 카드 — 그 카드 파트(조립) 사람 목록 · 요청 part assemble."""
     order = make_order(1)
-    edge, lead = make_user("박엣지", part="edge"), make_user("박반장", lead=True)
+    asm, lead = make_user("박조립", part="assemble"), make_user("박반장", lead=True)
     make_user("김재단", part="cut")
-    url = "/erp/production/home?tab=crew&part=edge"
+    url = "/erp/production/home?tab=crew&part=assemble"
     html = _page(client, lead, url)
     none = html[html.index('class="fpf-none'):]
-    assert re.search(rf'data-key="{re.escape(order.keys[0])}"[^>]*data-part="edge"', none)
+    assert re.search(rf'data-key="{re.escape(order.keys[0])}"[^>]*data-part="assemble"', none)
     page = tmp_path / "crew.html"
     page.write_text(html, encoding="utf-8")
-    lists = _lists(client, lead, order, part="edge")
-    give = _body(order, 0, "takeover", part="edge", seen_by=None, to_user_id=edge.id)
+    lists = _lists(client, lead, order, part="assemble")
+    give = _body(order, 0, "takeover", part="assemble", seen_by=None, to_user_id=asm.id)
     res = _node(page, {"gets": lists, "posts": [_post(client, lead, give)], "steps": [
         {"do": "click", "key": order.keys[0], "act": "take"}, {"do": "wait"}, {"do": "who", "index": 1}, {"do": "run"}]})
     out, calls = res["out"], res["calls"]
-    assert out[0]["modal"]["title"] == "엣지 시작할까요?" and "part=edge" in calls[0]["url"]
-    assert [c["text"] for c in out[1]["modal"]["choices"]] == ["나 (박반장)", "박엣지"]  # 재단 사람(김재단)은 없다
-    assert out[2]["modal"]["line"] == "미정 → 작업 중 · 박엣지"
-    assert [c["body"] for c in calls if c["method"] == "POST"] == [give] and out[3]["status"] == "박엣지에게 줬어요"
+    assert out[0]["modal"]["title"] == "조립 시작할까요?" and "part=assemble" in calls[0]["url"]
+    assert [c["text"] for c in out[1]["modal"]["choices"]] == ["나 (박반장)", "박조립"]  # 재단 사람(김재단)은 없다
+    assert out[2]["modal"]["line"] == "미정 → 작업 중 · 박조립"
+    assert [c["body"] for c in calls if c["method"] == "POST"] == [give] and out[3]["status"] == "박조립에게 줬어요"
 
 
 def test_source_wiring_and_limits():
@@ -282,5 +282,5 @@ def test_source_wiring_and_limits():
     for f in ("foms-production-parts.js", "foms-production-parts-give.js"):
         assert len((root / "static/js/production" / f).read_text(encoding="utf-8").splitlines()) < 300, f
     scripts = (root / "templates/production/partials/home_scripts.html").read_text(encoding="utf-8")
-    for name, pin in (("parts-give", "20261203r"), ("parts", "20261203k")):  # 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195) · 11-29 q: D7 시작 창 '나' 눌린 모습 · D6 ① 일괄 단추  # parts 11-29 d: UI 평가 D7 · D14
+    for name, pin in (("parts-give", "20261203r"), ("parts", "20261210ev")):  # 12-02 k: 옛 도면 기록 닫기 표지 뺌(답 195) · 11-29 q: D7 시작 창 '나' 눌린 모습 · D6 ① 일괄 단추  # parts 11-29 d: UI 평가 D7 · D14
         assert f"foms-production-{name}.js') }}}}?v={pin}\" defer" in scripts, name

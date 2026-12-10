@@ -72,12 +72,12 @@ def _row(oid, *, key_done=(), hold=False, files=(), handle=None, material="그�
 
 def test_앞_공정_다음_공정_글() -> None:
     cut = production_home_step_panel(_row(1, started=datetime.datetime(2026, 11, 20, 23, 40)), "cut", None)
-    assert cut["prev"] == "제작 시작 · 11/21 08:40" and cut["next_step"] == "엣지" and cut["label"] == "재단"
+    assert cut["prev"] == "제작 시작 · 11/21 08:40" and cut["next_step"] == "조립" and cut["label"] == "재단"
     assert production_home_step_panel(_row(1), "cut", None)["prev"] == "제작 시작"  # 시각이 없으면 글만
-    edge = production_home_step_panel(_row(2, key_done=("cut",)), "edge", None)
-    assert edge["prev"] == "재단 완료 · 김재단 · 11/21 09:12" and edge["next_step"] == "조립"  # 옛 '재단 끝'(K4)
-    blank = production_home_step_panel(_row(3), "assemble", None)  # 앞 공정 이름 · 시각이 비면 '엣지 완료' 만
-    assert blank["prev"] == "엣지 완료" and blank["next_step"] == "검수"
+    asm = production_home_step_panel(_row(2, key_done=("cut",)), "assemble", None)
+    assert asm["prev"] == "재단 완료 · 김재단 · 11/21 09:12" and asm["next_step"] == "검수"  # 옛 '재단 끝'(K4) — 엣지는 보기만이라 앞 공정이 재단(2026-12-10)
+    blank = production_home_step_panel(_row(3), "assemble", None)  # 앞 공정 이름 · 시각이 비면 '재단 완료' 만
+    assert blank["prev"] == "재단 완료" and blank["next_step"] == "검수"
     inspect = production_home_step_panel(_row(4), "inspect", None)
     assert inspect["next_step"] == STEP_PANEL_LAST_NEXT == "제작 완료"
     # 회차 시작 시각은 UTC — 글자 시각(iso)도 같은 답
@@ -288,7 +288,7 @@ def test_판_요소와_순서_640_그림_원본_뷰어(client, cohort) -> None:
     # 그림 1장 판(도면 있는 주문 = [끝] 자리가 막힘 칸이라 처음 고른 줄이 아니다 — 주소로 고른다, 사장님 2026-11-27 "도면이 주")
     one = add_order("그림한집", 6, pngs=1)
     one_pane = pane_html(get_html(client, HOME + f"?tab=steps&order={one.id}"), one.id)
-    assert f'src="/api/files/thumb/orders/x/drawing/그림한집_0.png?w=640"' in one_pane and 'loading="lazy"' in one_pane
+    assert 'src="/api/files/thumb/orders/x/drawing/그림한집_0.png?w=640"' in one_pane and 'loading="lazy"' in one_pane
     view = json.loads(re.search(r'data-foms-step-view="([^"]+)"', one_pane).group(1).replace("&#34;", '"'))
     assert [f["view_url"] for f in view] == ["/api/files/view/orders/x/drawing/그림한집_0.png"]
     assert ">도면 1장<" in one_pane and "눌러서 크게" in one_pane
@@ -300,7 +300,7 @@ def test_판_요소와_순서_640_그림_원본_뷰어(client, cohort) -> None:
     assert [f["view_url"] for f in view] == [f"/api/files/view/orders/x/drawing/그림셋집_{j}.png" for j in range(3)]
     assert ">도면 3장<" in many_pane and "<b>재단 0/3 · 3장 미완료</b>" in many_pane
     assert "<dt>색</dt><dd>그레이 · 손잡이 없음</dd>" in pane and "<dt>앞 공정</dt><dd>제작 시작 · 11/21 08:40</dd>" in pane
-    assert "<dt>다음 공정</dt><dd>엣지</dd>" in pane and "엣지</dt>" not in pane  # 엣지 사양 줄 없음(D11)
+    assert "<dt>다음 공정</dt><dd>조립</dd>" in pane and "엣지</dt>" not in pane  # 엣지 사양 줄 없음(D11)
     # 도면 없는 주문 = [끝]에 확인 창 자료 없음(묻지 않고 바로 — 사장님 2026-11-25 "도면이 있는 주문만 한 번 묻기" → 11-27 도면 있는 줄은
     # [끝]이 없다, test_production_my_steps_confirm.py)
     assert (f'data-foms-step-finish data-order-id="{a.id}" data-step-key="cut" data-step-label="재단" data-next-order="{b.id}">'
@@ -319,7 +319,7 @@ def test_판_요소와_순서_640_그림_원본_뷰어(client, cohort) -> None:
             f'data-foms-step-sheet="/erp/production/sheet/{a.id}"') in cut
     assert cut.count("data-foms-home-step-done") == 3
     # PDF 만 · 그림 0장
-    assert f'class="fph-sp__pic is-file" href="/api/files/view/orders/x/drawing/엣지집_0.pdf" target="_blank"' in pane_html(html, e.id)
+    assert 'class="fph-sp__pic is-file" href="/api/files/view/orders/x/drawing/엣지집_0.pdf" target="_blank"' in pane_html(html, e.id)
     assert "도면 1장 · 파일" in pane_html(html, e.id)
     d_pane = get_html(client, panel_url("cut", d.id))  # 고르지 않은 줄 = 판 하나 조각
     assert '<div class="fph-sp__pic is-none"><b data-foms-step-piclabel>도면 없음</b></div>' in pane_html(d_pane, d.id)
@@ -358,8 +358,8 @@ def test_order_가_선_탭이_첫_탭이고_없는_번호는_무시(client, coho
     a, b, c, d, e = seed_cut_queue()
     set_cookies(client, TABLET)
     html = get_html(client, HOME + f"?tab=steps&order={e.id}")
-    assert 'data-foms-home-step-pin="edge"' in html
-    assert 'data-foms-home-steptab="edge" aria-selected="true"' in html and 'data-foms-home-steptab="cut" aria-selected="false"' in html
+    assert 'data-foms-home-step-pin="assemble"' in html
+    assert 'data-foms-home-steptab="assemble" aria-selected="true"' in html and 'data-foms-home-steptab="cut" aria-selected="false"' in html
     assert re.search(r'<div class="fph-q fph-q--sp has-sp" id="fph-q-cut" [^>]* hidden>', html)
     for bad in ("999999", "abc", "-3"):
         out = get_html(client, HOME + f"?tab=steps&order={bad}")

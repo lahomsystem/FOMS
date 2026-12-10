@@ -67,8 +67,8 @@ def test_g7_g8_name_sits_under_each_box_on_tablet_and_phone_and_the_name_line_is
         assert 'title="재단 3/4 · 1장 미완료 · 박재단 작업 중"' in row, phone
         # 네모 아래 = 옛 이름 줄과 같은 값 · 같은 판정(하는 중 = 담당, 담당 없음 = '미정')
         assert '<small class="fph-dr__hd" aria-hidden="true"><b>박재단</b></small>' in row, phone
-        assert row.count('<small class="fph-dr__hd is-none" aria-hidden="true"><b>미정</b></small>') == 3, phone
-        assert _row(html, iid).count('<small class="fph-dr__hd is-none" aria-hidden="true"><b>미정</b></small>') == 4, phone
+        assert row.count('<small class="fph-dr__hd is-none" aria-hidden="true"><b>미정</b></small>') == 2, phone  # 엣지는 보기만이라 네모가 세 칸(재단 · 조립 · 검수)
+        assert _row(html, iid).count('<small class="fph-dr__hd is-none" aria-hidden="true"><b>미정</b></small>') == 3, phone
         # 따로 있던 이름 줄은 없다
         assert "fph-dr__hl" not in html and "fph-hl" not in html, phone
 
@@ -108,7 +108,7 @@ def test_d4_done_box_has_the_same_check_as_the_search_tab(client, cohort) -> Non
     row = _row(_get(client, HOME), oid)
     assert row.count('<span class="fph-dr__st is-done"') == 1
     assert f"<i>{CHECK}</i>" in row and row.count(CHECK) == 1  # 완료 칸에만
-    assert row.count("<i></i>") == 3  # 대조 — 안 끝난 칸은 빈 네모
+    assert row.count("<i></i>") == 2  # 대조 — 안 끝난 칸은 빈 네모(엣지 칸은 날짜 줄에 없다 — 2026-12-10 보기만)
     found = _get(client, HOME + "?tab=all")
     assert f"<i>{CHECK}</i>" in found  # 찾기 탭 칸과 같은 그림(같은 글자)
     assert CHECK in (ROOT / "templates/production/partials/home_all.html").read_text(encoding="utf-8")

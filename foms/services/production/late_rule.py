@@ -32,11 +32,11 @@ TIGHT = 'tight'
 #: 도면 · 컨펌 기다림(``'wait'``)은 표가 아니라 도면 마감으로 센다(:func:`production_late_level`).
 LATE_THRESHOLDS: dict[str, tuple[int, int]] = {
     'ready': (4, 2),  # 제작 대기(회차 없음 · 재단 전)
-    'early': (3, 1),  # 재단 중 · 엣지 중
+    'early': (3, 1),  # 재단 중
     'final': (2, 0),  # 조립 중 · 검수 중
 }
 #: 공정 열쇠 → 자리(보류는 멈춘 공정의 자리를 쓴다).
-_STEP_SPOT = {'cut': 'early', 'edge': 'early', 'assemble': 'final', 'inspect': 'final'}
+_STEP_SPOT = {'cut': 'early', 'assemble': 'final', 'inspect': 'final'}  # 엣지는 보기만(2026-12-10) — 자리가 되지 않는다
 _WAIT_STAGES = ('도면 기다림', '컨펌 기다림')
 _DONE_STAGE = '제작 완료'
 _FINISHED_STAGE = PRODUCTION_FINISHED_STAGE  # 첫 화면 큰 글자 '검수 완료'(steps.py 한 곳)

@@ -47,7 +47,7 @@ from foms.services.production.part_progress import cards_used, marks_by_part
 from foms.services.production.part_steps_sync import STEP_EVENT, apply_part_step_changes, plan_part_step_changes, step_event_rows
 from foms.services.production.step_expand import UNKNOWN_FINISHER, expand_hand_step
 from foms.services.production.steps import (
-    PRODUCTION_STEP_DEFS,
+    PRODUCTION_WORK_STEP_DEFS,
     PRODUCTION_STEP_KEYS,
     PRODUCTION_STEP_LABELS,
     REWORK_KEYS,
@@ -163,7 +163,10 @@ def _read_steps(raw: Any) -> ReworkPick:
         raise ReworkRefusal(400, REWORK_PICK_REQUIRED, PICK_STEPS_MESSAGE)
     if any(not isinstance(key, str) or key not in PRODUCTION_STEP_KEYS for key in raw):
         raise ReworkRefusal(400, "BAD_REQUEST", BAD_STEP_MESSAGE)
-    return ReworkPick(steps=tuple(key for key, _label in PRODUCTION_STEP_DEFS if key in raw), factories=(DEFAULT_FACTORY,))
+    steps = tuple(key for key, _label in PRODUCTION_WORK_STEP_DEFS if key in raw)
+    if not steps:  # 엣지만 고른 요청(엣지는 보기만 2026-12-10) = 고른 공정 없음
+        raise ReworkRefusal(400, REWORK_PICK_REQUIRED, PICK_STEPS_MESSAGE)
+    return ReworkPick(steps=steps, factories=(DEFAULT_FACTORY,))
 
 
 def apply_pick(db: Any, order: Any, sd: dict[str, Any], pick: ReworkPick, user: Any, *, count: int) -> None:
@@ -265,7 +268,7 @@ def _apply_steps(db: Any, order: Any, sd: dict[str, Any], pick: ReworkPick, user
     was = step_done_map(sd)
     name = actor_name(user)
     events: list[dict[str, Any]] = [w.event for w in _undo_order_cards(db, order, pick, user, now, count)]
-    for key, _label in PRODUCTION_STEP_DEFS:
+    for key, _label in PRODUCTION_WORK_STEP_DEFS:  # 엣지는 보기만(2026-12-10) — 칸을 건드리지 않는다
         done = key not in pick.steps  # 고른 칸 = 끔 · 안 고른 칸 = 켜 둠(꺼져 있던 것은 이름 없이 채운다)
         if was.get(key, False) == done:
             continue

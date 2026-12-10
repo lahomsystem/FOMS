@@ -120,7 +120,7 @@ def test_legacy_paint_step_is_hidden_but_not_rewritten(client):
 
     assert client.post(f"/api/orders/{order_id}/production/steps", json={"key": "paint", "done": True}).status_code == 400
 
-    resp = client.post(f"/api/orders/{order_id}/production/steps", json={"key": "edge", "done": True})
+    resp = client.post(f"/api/orders/{order_id}/production/steps", json={"key": "assemble", "done": True})
     assert resp.status_code == 200
     out = resp.get_json()["data"]
     assert [s["key"] for s in out["steps"]] == ["cut", "edge", "assemble", "inspect"] and out["done_count"] == 2
@@ -136,10 +136,22 @@ def test_production_team_allowed(client):
 
     resp = client.post(
         f"/api/orders/{order_id}/production/steps",
-        json={"key": "edge", "done": True},
+        json={"key": "assemble", "done": True},
     )
     assert resp.status_code == 200
     assert resp.get_json()["success"] is True
+
+
+def test_edge_step_is_view_only_for_everyone(client):
+    """엣지는 보기만(2026-12-10) — 관리자 · 반장도 공정 칸을 못 켜고, 아무것도 안 쓴다."""
+    order_id = _make_order().id
+    for name, kw in (("prod_edge_admin", {"role": "ADMIN"}), ("prod_edge_lead", {"role": "STAFF", "team": "PRODUCTION", "lead": True})):
+        _login(client, _make_user(name, **kw))
+        resp = client.post(f"/api/orders/{order_id}/production/steps", json={"key": "edge", "done": True})
+        assert resp.status_code == 403 and resp.get_json()["success"] is False, name
+        assert resp.get_json()["data"]["code"] == "STEP_VIEW_ONLY", name
+    db_session.expire_all()
+    assert not ((db_session.get(Order, order_id).structured_data or {}).get("production") or {}).get("steps")
 
 
 def test_drawing_team_forbidden(client):
@@ -149,7 +161,7 @@ def test_drawing_team_forbidden(client):
 
     resp = client.post(
         f"/api/orders/{order_id}/production/steps",
-        json={"key": "edge", "done": True},
+        json={"key": "assemble", "done": True},
     )
     assert resp.status_code == 403
     assert resp.get_json()["success"] is False

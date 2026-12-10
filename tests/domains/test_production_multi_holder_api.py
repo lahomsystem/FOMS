@@ -336,8 +336,7 @@ def test_inspect_waits_for_all_cutters_and_order_ready_waits_for_all_inspectors(
     login(client, lee)
     mark(client, order, 0, "cut", "done", "need")
     login(client, make_user("관리", team="CS", role="ADMIN"))
-    for part in ("edge", "assemble"):
-        finish(client, order, 0, part)
+    finish(client, order, 0, "assemble")  # 엣지는 보기만 — 검수 앞 조건은 재단 + 조립
     early = mark(client, order, 0, "inspect", "take", "none")
     assert code(early) == "INSPECT_NOT_READY"
     assert "재단(이시영 · 김재단 작업 중)" in early.get_json()["error"]
@@ -356,10 +355,10 @@ def test_inspect_waits_for_all_cutters_and_order_ready_waits_for_all_inspectors(
 
 
 def _inspect_two(client, order):
-    """재단 · 엣지 · 조립 완료(관리) → 윤검수 · 강검수가 같이 검수(아직 아무도 완료 안 함). (관리, 강검수)."""
+    """재단 · 조립 완료(관리) → 윤검수 · 강검수가 같이 검수(아직 아무도 완료 안 함). (관리, 강검수)."""
     admin = make_user("관리", team="CS", role="ADMIN")
     login(client, admin)
-    for part in ("cut", "edge", "assemble"):
+    for part in ("cut", "assemble"):
         finish(client, order, 0, part)
     yun, kang = make_user("윤검수", part="inspect"), make_user("강검수", part="inspect")
     for who in (yun, kang):
@@ -369,7 +368,7 @@ def _inspect_two(client, order):
 
 
 def test_one_finished_inspector_blocks_earlier_part_undo(client):
-    """한 명이라도 검수 완료를 눌렀으면("검수 1/2 완료") 재단 · 엣지 · 조립 되돌리기를 막는다(사장님 2026-11-25) — 본인 · 반장
+    """한 명이라도 검수 완료를 눌렀으면("검수 1/2 완료") 재단 · 조립 되돌리기를 막는다(사장님 2026-11-25) — 본인 · 반장
     대신 모두. 검수 완료를 되돌려 0명이 되면 다시 된다."""
     order = make_order(1)
     admin, kang = _inspect_two(client, order)
@@ -381,7 +380,7 @@ def test_one_finished_inspector_blocks_earlier_part_undo(client):
     assert own.get_json()["error"] == ("강검수가 이 장 검수를 완료했어요. 재단 완료를 취소하려면 강검수에게 검수 완료부터 "
                                        "취소해 달라고 해 주세요.")
     login(client, _lead())
-    assert code(mark(client, order, 0, "edge", "undo", "done")) == "INSPECT_DONE_FIRST"  # 반장 대신 되돌리기도
+    assert code(mark(client, order, 0, "assemble", "undo", "done")) == "INSPECT_DONE_FIRST"  # 반장 대신 되돌리기도
     login(client, kang)
     assert mark(client, order, 0, "inspect", "undo", "need", seen_me="done").status_code == 200  # 검수 완료 0명
     login(client, admin)

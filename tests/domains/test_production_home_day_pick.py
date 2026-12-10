@@ -83,15 +83,15 @@ def test_admin_parts_tab_and_readonly_day_fragment(client, cohort):
     me, park = _user("김재단", part="cut"), _user("박재단", part="cut")
     _seed_two_days(me, park)
     _login(client, _user("관리자", team="CS", role="ADMIN"))
-    html = _get(client, HOME + "?tab=parts&part=edge")
+    html = _get(client, HOME + "?tab=parts&part=assemble")
     assert _pane_keys(html) == [_day(1)] and 'data-key="om/' not in html
     # '도면 카드' 탭의 날 링크는 탭 · 파트를 싣는다(조각 주소도 같은 링크에서 나온다)
     link = re.search(rf'<a [^>]*data-foms-home-daybtn="{_day(2)}"[^>]*>', html).group(0)
-    assert f'href="{HOME}?tab=parts&amp;part=edge&amp;day={_day(2)}"' in link
-    frag = _get(client, HOME + f"?tab=parts&part=edge&day={_day(2)}&view=day")
+    assert f'href="{HOME}?tab=parts&amp;part=assemble&amp;day={_day(2)}"' in link
+    frag = _get(client, HOME + f"?tab=parts&part=assemble&day={_day(2)}&view=day")
     assert _pane_keys(frag) == [_day(2)] and frag.count("data-pp-card ") == 4
-    assert 'class="fph-pane__now"' not in frag and 'data-pp-act="take">엣지 시작<' in frag  # '도면 카드' 탭 = 판만, 고른 파트
-    assert re.search(r'class="pp-part is-on"[^>]*part=edge&amp;day=' + _day(2), frag)
+    assert 'class="fph-pane__now"' not in frag and 'data-pp-act="take">조립 시작<' in frag  # '도면 카드' 탭 = 판만, 고른 파트(엣지는 보기만이라 조립으로 — 2026-12-10)
+    assert re.search(r'class="pp-part is-on"[^>]*part=assemble&amp;day=' + _day(2), frag)
 
     _login(client, _user("상담", team="CS"))  # 읽기 전용 — 조각에도 쓰기 단추가 없다
     frag = _get(client, HOME + f"?tab=parts&part=cut&day={_day(2)}&view=day")

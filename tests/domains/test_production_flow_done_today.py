@@ -3,7 +3,7 @@
 
 되돌리면 실패: 제작 완료한 주문 카드가 '오늘 끝낸 것'에서 사라짐 · 도면 없는 주문('도면 없음' 카드)이 사라짐 · 끝낸 카드에 단추가 생김 ·
 띠 숫자 · 담아 놓은 것에 끝낸 카드가 듦 · 어제 끝낸 것이 듦 · '내 공정' 밖 탭 쿼리가 늚 · '내 공정' 표시 줄 읽기가 둘이 됨.
-이름은 모두 지어낸 값이다(김재단 · 박엣지 · 최조립 · 한검수 · 박반장, 고객 정하늘 · 윤봄 · 서가을 · 강단비 · 한여름).
+이름은 모두 지어낸 값이다(김재단 · 최조립 · 한검수 · 박반장, 고객 정하늘 · 윤봄 · 서가을 · 강단비 · 한여름).
 """
 from __future__ import annotations
 
@@ -24,13 +24,13 @@ from tests.support.production_part_claim_seed import login, make_user
 
 HOME = "/erp/production/home"
 MINE = HOME + "?tab=mine"
-PARTS = ("cut", "edge", "assemble", "inspect")
+PARTS = ("cut", "assemble", "inspect")  # 엣지는 보기만 하는 공정 — 누를 수 없다(2026-12-10)
 
 
 @pytest.fixture
 def crew():
-    """파트 넷 + 반장 — 한 사람이 한 파트씩."""
-    return {"cut": make_user("김재단", part="cut"), "edge": make_user("박엣지", part="edge"),
+    """파트 셋 + 반장 — 한 사람이 한 파트씩."""
+    return {"cut": make_user("김재단", part="cut"),
             "assemble": make_user("최조립", part="assemble"), "inspect": make_user("한검수", part="inspect"),
             "lead": make_user("박반장", lead=True)}
 
@@ -40,7 +40,7 @@ def _tomorrow() -> str:
 
 
 def _finish_all(client, crew: dict, order: Seed) -> None:
-    """장마다 네 파트를 그 파트 사람이 담고 끝낸다(검수는 앞 셋 뒤) — 진짜 쓰기 API."""
+    """장마다 세 파트를 그 파트 사람이 담고 끝낸다(검수는 앞 둘 뒤) — 진짜 쓰기 API."""
     for j in range(len(order.keys)):
         for part in PARTS:
             _take(client, crew[part], order, j, part)
@@ -116,14 +116,14 @@ def test_finished_order_keeps_my_two_sheets_in_today_done_without_buttons(client
     done = _done_html(client, crew["cut"])
     assert all(f'data-key="{k}"' in done for k in order.keys) and done.count("data-pp-card ") == 2
     assert "data-pp-act=" not in done and done.count(">재단 완료 · 김재단</span>") == 2  # 단추 0 — 글 칸만
-    edge = _ctx(client, crew["edge"], MINE)["my_steps"]["done"]  # 같은 주문 다른 파트 사람도 자기 장만
-    assert {(c["key"], c["part"]) for c in edge} == {(k, "edge") for k in order.keys}
+    other = _ctx(client, crew["assemble"], MINE)["my_steps"]["done"]  # 같은 주문 다른 파트 사람도 자기 장만
+    assert {(c["key"], c["part"]) for c in other} == {(k, "assemble") for k in order.keys}
 
 
 # --------------------------------------------------------------------------- #
-# (나) 도면 없는 주문 — 네 파트 끝내기 → 제작 완료 → 네 사람 각자 '도면 없음' 카드
+# (나) 도면 없는 주문 — 세 파트 끝내기 → 제작 완료 → 세 사람 각자 '도면 없음' 카드
 # --------------------------------------------------------------------------- #
-def test_finished_order_without_drawings_keeps_the_order_card_for_each_of_four(client, cohort, crew):
+def test_finished_order_without_drawings_keeps_the_order_card_for_each_of_three(client, cohort, crew):
     seed = _order("윤봄", 0)
     order = Seed(seed.id, ("@order",))
     _finish_all(client, crew, order)

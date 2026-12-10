@@ -130,7 +130,7 @@ def test_내_공정_안내에_도면_마감_지난_집_수_줄_시공_칸은_지
 
     _make_user(client, "v7_steps", "PRODUCTION")
     client.set_cookie("foms_ptr", "coarse", domain="localhost")
-    old = _add_order("PRODUCTION", "지난집", -3, steps_done=("cut",), with_run=True)  # 엣지 줄 · 시공 3일 지남
+    old = _add_order("PRODUCTION", "지난집", -3, steps_done=("cut",), with_run=True)  # 조립 줄(엣지는 보기만) · 시공 3일 지남
     _add_order("PRODUCTION", "앞날집", 4, with_run=True)
     _add_order("DRAWING", "늦은도면", 1)  # 내일 시공 = 마감 지남 → 셈
     _add_order("CONFIRM", "옛날컨펌", -2)  # 시공일 지남 → 안 셈
@@ -141,10 +141,10 @@ def test_내_공정_안내에_도면_마감_지난_집_수_줄_시공_칸은_지
     pc = client.get(HOME + "?tab=steps").get_data(as_text=True)
     client.set_cookie("foms_ptr", "coarse", domain="localhost")
     assert "제작 대기 <b>0</b>건 · 도면 마감 지난 주문 <b>1</b>건 · 검수까지 끝난 것 <b>0</b>건" in pc
-    edge = html.split('data-foms-home-stepq="edge"')[1].split('data-foms-home-stepq="assemble"')[0]
-    row = edge.split(f'data-foms-home-qrow="{old.id}"')[1].split("</div>\n  ")[0]
+    asm = html.split('data-foms-home-stepq="assemble"')[1].split('data-foms-home-stepq="inspect"')[0]
+    row = asm.split(f'data-foms-home-qrow="{old.id}"')[1].split("</div>\n  ")[0]
     assert '<span class="fph-qr__due is-past">시공<b>' in row and "<small>3일 지남</small></span>" in row
-    cut = html.split('data-foms-home-stepq="cut"')[1].split('data-foms-home-stepq="edge"')[0]
+    cut = html.split('data-foms-home-stepq="cut"')[1].split('data-foms-home-stepq="assemble"')[0]
     assert 'class="fph-qr__due">시공<b>' in cut and "is-past" not in cut.split("fph-q__nextlist")[0]
     # PC 안내 글도 같은 셈
     set_cookies(client, PC)
