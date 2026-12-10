@@ -28,10 +28,13 @@
   var P_PART = 0.3; // 필압 폭이 좁은 펜 — 문턱은 본 최대 필압의 이 몫을 넘지 않는다
   var ROWS = 8;
   var DEBUG = /[?&]pendebug=1(?:&|$)/.test(String((window.location && window.location.search) || ''));
+  // 획 요약 로그는 12-10 ~ 12-24(KST) 동안 주소 없이도 켠다(사장님 "주소 쓰기 힘들어") — 날짜가 지나면 저절로 꺼진다. 띠는 주소에서만.
+  var LOG_FROM = 1796828400000, LOG_UNTIL = 1798038000000;
+  var LOG = DEBUG || (Date.now() >= LOG_FROM && Date.now() < LOG_UNTIL);
   var s = { penAt: 0, sawPressure: false, maxP: 0, kept: 0, run: null, lastRun: null, pending: null, bad: false, why: '', verdict: null };
   var n = { penOn: 0, penHover: 0, touchOk: 0, touchDrop: 0, cancel: 0, lost: 0 };
   var rows = [];
-  var log = { rec: null, ring: [], q: [], end: null, hv: 0 }; // 획 요약(?pendebug=1 만)
+  var log = { rec: null, ring: [], q: [], end: null, hv: 0 }; // 획 요약(LOG 일 때만)
   var KEY = 'foms_pen_maxp';
   try { var kept = parseFloat(window.localStorage.getItem(KEY)); if (kept > 0 && kept <= 1) { s.maxP = kept; s.kept = kept; s.sawPressure = true; } } catch (err) { /* 없으면 0 부터 */ }
   var strip = null;
@@ -125,10 +128,10 @@
     if (editing() && t && typeof t.closest === 'function' && t.closest('[data-pp-viewer]') && e.preventDefault) { e.preventDefault(); }
   }
 
-  // ── 획 요약(?pendebug=1 만 — pen.js 가 drain() 해서 보낸다) ──
+  // ── 획 요약(LOG 일 때 — pen.js 가 drain() 해서 보낸다) ──
   function pt(e) { return [e.timeStamp || now(), num(e.pressure) ? Math.round(e.pressure * 1000) : -1, num(e.buttons) ? e.buttons : -1, e.clientX || 0, e.clientY || 0, contact(e, inking()) ? 1 : 0]; }
   function take(e) { // 펜 사건마다 — 고리(마지막 9개) · 쓰는 중 필압 폭 · 처음 4개 · 획 밖 뜬 채 눌린 사건
-    if (!DEBUG || (e.type !== 'pointerdown' && e.type !== 'pointermove' && e.type !== 'pointerup')) { return; }
+    if (!LOG || (e.type !== 'pointerdown' && e.type !== 'pointermove' && e.type !== 'pointerup')) { return; }
     var v = pt(e);
     log.ring.push(v);
     if (log.ring.length > 9) { log.ring.shift(); }
@@ -141,7 +144,7 @@
     if (r.hd.length < 4) { r.hd.push(v); }
   }
   function open(e) { // 닿음 문이 새 선을 연 순간(pointerdown · 늦은 닿음)
-    if (!DEBUG || !e || e.pointerType !== 'pen' || (log.rec && log.rec.ev === e)) { return; } // 늦은 닿음은 move 'start' 뒤 down 도 부른다 — 한 번만
+    if (!LOG || !e || e.pointerType !== 'pen' || (log.rec && log.rec.ev === e)) { return; } // 늦은 닿음은 move 'start' 뒤 down 도 부른다 — 한 번만
     if (log.rec) { shut('again'); }
     var v = pt(e);
     var b = log.end;
@@ -153,7 +156,7 @@
   function shut(how) { // 선이 끝난 순간 — 요약 하나를 줄에 세운다(최대 40개, 넘으면 오래된 것부터 버림)
     var r = log.rec;
     log.rec = null;
-    if (!DEBUG || !r) { return; }
+    if (!LOG || !r) { return; }
     var e = log.ring[log.ring.length - 1] || [r.at, 0, 0, r.x, r.y, 0];
     log.end = [e[0], e[3], e[4]];
     log.q.push({ st: r.how, end: how, dur: Math.round(e[0] - r.at), n: r.n, plo: r.lo > 1000 ? -1 : r.lo, phi: r.hi, len: Math.round(r.len),
@@ -238,5 +241,5 @@
   }
   if (DEBUG && typeof window.setInterval === 'function') { window.setInterval(sync, 400); sync(); }
 
-  window.FomsPenTouch = { down: down, move: move, refuse: refuse, contact: contact, rub: rub, drain: drain, DEBUG: DEBUG, NEAR_MS: NEAR_MS, PALM_R: PALM_R, P_ON: P_ON, P_KEEP: P_KEEP };
+  window.FomsPenTouch = { down: down, move: move, refuse: refuse, contact: contact, rub: rub, drain: drain, DEBUG: DEBUG, LOG: LOG, NEAR_MS: NEAR_MS, PALM_R: PALM_R, P_ON: P_ON, P_KEEP: P_KEEP };
 })();

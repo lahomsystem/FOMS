@@ -8,7 +8,8 @@
   셋 중 하나면 그 손(손 사건 묶음 전체, 다 뗄 때까지)은 손짓으로 받지 않는다. 펜이 멀어진 뒤 손가락 끌기 · 두 손가락 키우기는 지금처럼.
   보기 화면(쓰기 아님) 손짓은 지금 그대로.
 * 진단 띠(?pendebug=1): 쓰기 화면에서만 사건 줄 · 세는 수. 같은 주소에서만 획 요약을 펜 진단 로그(POST /api/production/pen-log)로 보낸다
-  (12-10 사장님 "서버에서 실시간 확인" — pen-touch.js 는 모으기만, 보내기는 pen.js). 주소에 없으면 요청 0.
+  (12-10 사장님 "서버에서 실시간 확인" — pen-touch.js 는 모으기만, 보내기는 pen.js). 주소에 없으면 요청 0 — 단 2026-12-10 ~ 12-24(KST)
+  동안은 주소 없이도 로그만 보낸다(사장님 "주소쓰기 너무 힘들어 그냥 니가 주소에 박아 줘"; 띠는 여전히 주소에서만, 날짜 지나면 저절로 꺼짐).
 도우미(_page · _run)는 test_production_pen_record_screen 것을 쓴다. 이름은 모두 지어낸 값이다.
 """
 from __future__ import annotations
@@ -177,6 +178,17 @@ def test_진단_띠는_pendebug_주소에서_쓰기_화면만_획_요약만_로�
     assert (one["st"], one["end"], one["n"], one["plo"], one["phi"], one["len"]) == ("down", "up", 2, 400, 400, 100)
     assert one["hd"][:6] == [0, 400, 1, 0, 0, 1] and one["tl"][-5:] == [0, 0, 0, 0, 0]
 
+
+
+def test_펜_진단_로그는_12월_10일부터_24일까지_주소_없이도_보내고_띠는_안_그린다(client, cohort, monkeypatch, tmp_path) -> None:
+    page = _page(client, monkeypatch, tmp_path)
+    steps = OPEN + [ev(_p("down", 100, 100, p=0.4), _p("move", 200, 100, p=0.4), _p("up", 200, 100, b=0, p=0)),
+                    {"do": "btn", "v": "cancel"}, {"do": "btn", "v": "drop"}]
+    for clock, sent in ((1796828400000 - 1, False), (1796828400000, True), (1798038000000 - 1, True), (1798038000000, False)):
+        out = _run(page, steps, clock=clock)  # 12-10 00:00 KST 직전 · 그 순간 · 12-24 00:00 KST 직전 · 그 순간
+        assert all(s["dbg"] is None for s in out), clock
+        urls = [w["url"] for w in out[-1]["writes"]]
+        assert urls == (["/api/production/pen-log"] if sent else []), (clock, urls)
 
 
 def test_펜_진단_로그는_뜬_채_눌린_펜이_선을_끊고_다시_닿은_새_선을_가른다(client, cohort, monkeypatch, tmp_path) -> None:
