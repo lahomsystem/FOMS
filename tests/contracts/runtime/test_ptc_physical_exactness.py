@@ -23,6 +23,9 @@ _PTC_ROOT_ALLOWLIST: frozenset[str] = frozenset(
         # 2026-11-30 걷어내기 3차: `.cursor` 는 훅 · 규칙 삭제와 스킬 이사로 추적 파일이 없어졌다.
         ".github",
         ".vscode",
+        # 2026-12-10: 공장 태블릿 안드로이드 앱(펜 진단 · ERP 껍데기). 서버 이미지에는
+        # .dockerignore 로 빠진다.
+        "android",
         "data",
         "docs",
         "foms",
