@@ -11,6 +11,7 @@
 * **중요한 일 여섯**(2026-12-09 사장님 결정 — 도면 바뀜 · 도면 수정 중 · 주문 · 품목 취소 · 보류 · 다른 공장으로 옮김 · 시공일 당겨짐)은
   생산 단계 주문이면 작업 중인 사람에 더해 **그 도면을 완료한 사람 · 그 주문 공장 반장**도 전체 화면으로 받는다(:func:`_tell`). 한 사람은
   한 일에 알람 하나 — 앞 차례에서 이미 받았으면 뺀다. 풀림 띠(보류 풀림 · 수정 취소)는 지금처럼 작업하던 사람에게만 간다.
+  2026-12-10 부터는 그 공장 생산팀 나머지 계정도 모두 받는다(공장 태블릿을 여럿이 돌려 쓰므로 — 폰 알림은 없이 화면만).
 """
 
 from __future__ import annotations
@@ -56,8 +57,8 @@ class _Case:
 
     def __init__(self, reads: Reads, note: dict[str, Any], order: Any) -> None:
         self.reads, self.note, self.order = reads, note, order
-        # (받는 사람, 종류, 글 짓기, 번호, 다시 짓기, 관리자도 받는지) — 받는 사람 문 · 언어는 끝에 한 번에 본다(사람 읽기 1)
-        self._wanted: list[tuple[Any, str, Callable[..., tuple[str, str]], tuple[int, ...], Any, bool]] = []
+        # (받는 사람, 종류, 글 짓기, 번호, 다시 짓기, 관리자도 받는지, 폰 알림 빼기) — 받는 사람 문 · 언어는 끝에 한 번에 본다(사람 읽기 1)
+        self._wanted: list[tuple[Any, str, Callable[..., tuple[str, str]], tuple[int, ...], Any, bool, bool]] = []
         self.sd = order.structured_data if isinstance(order.structured_data, dict) else {}
         self.m: dict[str, Any] = note.get("m") or {}
         self.actor_id, self.actor_name = note.get("by"), str(note.get("by_name") or "")
@@ -96,12 +97,13 @@ class _Case:
         return {key: self.numbers.get(key) for key in keys}
 
     def add(self, uid: Any, ntype: str, text: Callable[..., tuple[str, str]], *, numbers: Iterable[int] = (), admin_ok: bool = False,
-            render: Optional[Callable[..., tuple[str, str]]] = None) -> None:
+            render: Optional[Callable[..., tuple[str, str]]] = None, quiet: bool = False) -> None:
         """알람 후보 하나를 더한다(본인 · 같은 종류 겹침은 뺀다) — 받는 사람 문 · 언어는 :meth:`finish` 가 본다.
-        ``text(lang=…)`` 는 (제목, 본문)을 그 언어로 짓는다(재료는 지금 묶어 둔다 — ``partial(T.given, 장면)``)."""
+        ``text(lang=…)`` 는 (제목, 본문)을 그 언어로 짓는다(재료는 지금 묶어 둔다 — ``partial(T.given, 장면)``).
+        ``quiet`` = 공장 전체로 넓혀서 받는 사람 — 폰 알림을 걸지 않는다(설계서 2026-12-10)."""
         again = any(w[0] == uid and w[1] == ntype for w in self._wanted)
         if isinstance(uid, int) and not isinstance(uid, bool) and uid != self.actor_id and not again:
-            self._wanted.append((uid, ntype, text, tuple(sorted(set(numbers))), render, admin_ok))
+            self._wanted.append((uid, ntype, text, tuple(sorted(set(numbers))), render, admin_ok, quiet))
 
     def has(self, uid: Any) -> bool:
         """이 사건에서 이미 알람을 받기로 한 사람인지(종류 상관없이 — 한 사람에게 한 일로 알람 하나)."""
@@ -110,7 +112,7 @@ class _Case:
     def finish(self) -> Plan:
         """후보의 사람들을 한 번에 읽어 받는 사람 문을 지난 알람만 남긴다 — 글은 그 사람 언어로(설계서 2026-12-03 현장 알람 영어 §4-1)."""
         users = self.reads.users(w[0] for w in self._wanted)
-        for uid, ntype, text, numbers, render, admin_ok in self._wanted:
+        for uid, ntype, text, numbers, render, admin_ok, quiet in self._wanted:
             if not can_receive(users.get(uid), admin_ok=admin_ok):
                 continue
             if ntype in _ONCE_TYPES:  # 같은 flush 의 앞 사건이 이미 보낸 멈춤이면 뺀다
@@ -118,7 +120,7 @@ class _Case:
                 if seen in self.reads.told:
                     continue
                 self.reads.told.add(seen)
-            self.plan.alarms.append(make_alarm(users.get(uid), uid, ntype, text, numbers, render))
+            self.plan.alarms.append(make_alarm(users.get(uid), uid, ntype, text, numbers, render, quiet))
         return self.plan
 
     def sent(self, ntype: str, *, open_only: bool = False, hours: int = SENT_HOURS) -> dict[int, list[tuple[Any, Any]]]:
@@ -144,10 +146,11 @@ class _Case:
         return read_main_stage(self.order) == STAGE_PRODUCTION
 
     def extra_people(self, keys: dict[str, Any]) -> set[int]:
-        """그 도면을 완료한 사람 + 그 주문 공장 반장(생산 단계 주문일 때만 — 아니면 빈 것)."""
+        """그 도면을 완료한 사람 + 그 주문 공장 반장 · 생산팀 모두(생산 단계 주문일 때만 — 아니면 빈 것)."""
         if not self.in_production:
             return set()
-        return set(people(self.marks, keys, done=True)) | set(self.lead_ids(present_factories(self.sd)))
+        here = present_factories(self.sd)
+        return set(people(self.marks, keys, done=True)) | set(self.lead_ids(here)) | set(self.staff_ids(here))
 
     def only_workers(self, uids: Iterable[int]) -> set[int]:
         """풀림 띠(#9 · #20)를 받을 사람 — 완료한 사람 · 반장으로만 멈춤을 받았던 사람은 뺀다(띠는 지금처럼 작업하던 사람에게만)."""
@@ -177,6 +180,11 @@ class _Case:
     def lead_ids(self, factories: Iterable[Any]) -> list[int]:
         wanted = {f for f in factories if f} or {DEFAULT_FACTORY}
         return [int(u.id) for u in self.reads.leads() if (account_production_factory(u) or DEFAULT_FACTORY) in wanted]
+
+    def staff_ids(self, factories: Iterable[Any]) -> list[int]:
+        """그 공장 생산팀 계정 모두(받는 사람 문을 지난 사람) — 공장 태블릿에 누가 들어가 있든 멈춤이 울리게(사장님 2026-12-10)."""
+        wanted = {f for f in factories if f} or {DEFAULT_FACTORY}
+        return [int(u.id) for u in self.reads.factory_staff() if account_production_factory(u) in wanted]
 
     def factories(self) -> tuple[int, ...]:
         """재료의 공장(``factories`` · ``factory``) → 없으면 누른 생산팀 계정의 공장 → 주문 도면이 있는 공장 → 1공장."""
@@ -265,7 +273,8 @@ Text = Callable[[str, Iterable[int]], Callable[..., tuple[str, str]]]
 
 def _tell(c: _Case, ntype: str, text: Text, keys: dict[str, Any], *, working: Optional[dict[int, set[int]]] = None,
           factories: Iterable[Any] = (), skip: Iterable[int] = ()) -> None:
-    """중요한 일 하나를 전체 화면으로 — 작업 중인 사람 → 그 도면을 완료한 사람 → 그 주문 공장 반장 차례(2026-12-09 사장님 결정).
+    """중요한 일 하나를 전체 화면으로 — 작업 중인 사람 → 그 도면을 완료한 사람 → 그 주문 공장 반장(2026-12-09 사장님 결정) → 그 공장
+    생산팀 나머지 모두(2026-12-10 사장님 결정 — 폰 알림 없이 태블릿 화면만) 차례.
 
     ``text(몫, 번호들)`` 은 그 몫(:data:`~.floor_alarm_text.WORKER` · ``DONE`` · ``LEAD``)의 글 짓기를 돌려준다. 완료한 사람 · 반장은
     생산 단계 주문일 때만이다. 한 사람은 한 번만 받는다 — 앞 차례(또는 이 사건의 다른 알람)에서 이미 받았으면 뺀다. 반장의 공장은 주문 도면이
@@ -282,9 +291,15 @@ def _tell(c: _Case, ntype: str, text: Text, keys: dict[str, Any], *, working: Op
         if uid not in skip and not c.has(uid):
             c.add(uid, ntype, text(T.DONE, nums), numbers=nums)
     every = sorted({n for n in keys.values() if isinstance(n, int)})
-    for uid in c.lead_ids(set(present_factories(c.sd)) | {f for f in factories if f}):
+    where = set(present_factories(c.sd)) | {f for f in factories if f}
+    for uid in c.lead_ids(where):
         if uid not in skip and not c.has(uid):
             c.add(uid, ntype, text(T.LEAD, every), numbers=every)
+    # 그 공장 생산팀 나머지 모두 — 공장 태블릿은 여럿이 돌려 써서, 그때 켜진 계정이 위 차례에 없으면 안 울렸다(5904번, 2026-12-10).
+    # 글은 반장 글과 같고, 폰 알림은 걸지 않는다(태블릿 화면에서만 — 사장님 2026-12-10).
+    for uid in c.staff_ids(where):
+        if uid not in skip and not c.has(uid):
+            c.add(uid, ntype, text(T.LEAD, every), numbers=every, quiet=True)
 
 
 def _order_stop(ntype: str, text: Callable[[_Case, str], Callable[..., tuple[str, str]]]) -> Callable[[_Case], None]:
