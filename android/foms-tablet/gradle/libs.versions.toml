@@ -1,0 +1,25 @@
+# 버전은 이 파일 한 곳에서만 정한다. 확인 날짜 2026-12-10.
+# 근거 — Google Maven: https://dl.google.com/android/maven2/<그룹 경로>/<이름>/maven-metadata.xml
+#        AGP 9.5 요구 사항: https://developer.android.com/build/releases/agp-9-5-0-release-notes
+#        (Gradle 최소 9.6.0 · JDK 17 · 빌드 도구 36.0.0 · 최대 API 37)
+#        AGP 9 는 코틀린이 안에 들어 있어(built-in Kotlin) 코틀린 플러그인을 따로 쓰지 않는다.
+# core-ktx 1.19 이상은 compileSdk 37 을 요구해서, 이 PC 에 깔린 SDK(36)에 맞춰 1.18.0 (36 까지) 으로 둔다.
+[versions]
+agp = "9.5.3"
+coreKtx = "1.18.0"
+ink = "1.0.0"
+motionPrediction = "1.0.1"
+junit = "4.13.2"
+
+[libraries]
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
+androidx-ink-authoring = { module = "androidx.ink:ink-authoring", version.ref = "ink" }
+androidx-ink-brush = { module = "androidx.ink:ink-brush", version.ref = "ink" }
+androidx-ink-rendering = { module = "androidx.ink:ink-rendering", version.ref = "ink" }
+androidx-ink-strokes = { module = "androidx.ink:ink-strokes", version.ref = "ink" }
+androidx-input-motionprediction = { module = "androidx.input:input-motionprediction", version.ref = "motionPrediction" }
+
+junit = { module = "junit:junit", version.ref = "junit" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
