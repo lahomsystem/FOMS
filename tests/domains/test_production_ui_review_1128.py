@@ -265,7 +265,7 @@ def test_g3_card_item_line_is_spec_color_then_name(client, cohort) -> None:
     cut_html = client.get(f"{HOME}?tab=parts&part=cut&day={day}").get_data(as_text=True)
     cut_card = cut_html.split(f'data-order-id="{oid}"', 1)[1].split("</article>", 1)[0]
     # 재단 카드는 색이 맨 위 이름표로 올라간다(2026-12-10) — 품목 줄의 색은 숨김 칸(이름표와 겹치지 않게)
-    assert '<span class="pp-colorhd"><b><span class="is-rare">화이트 무광</span></b></span>' in cut_card
+    assert '<span class="pp-colorhd"><b><span class="is-rare">화이트 무광</span></b>' in cut_card  # 재단도 색 묶음(12-10) — 뒤에 '같은 색' 칸이 붙을 수 있다
     assert '<span class="pp-item__c" hidden>화이트 무광 · </span>' in cut_card
     html = client.get(f"{HOME}?tab=parts&part=assemble&day={day}").get_data(as_text=True)  # 이름표 없는 파트 = 품목 줄에 색이 보인다
     card = html.split(f'data-order-id="{oid}"', 1)[1].split("</article>", 1)[0]
