@@ -20,6 +20,8 @@
     {"id": "g-<10자>", "kind": "applies_to", "by": "end" | "start" | "kind", "key": "<묶는 끝 · 시작 키 · 종류 이름>", "label": "<그 이름>",
      "question": "아래 7가지가 모두 「붙박이장」에 적용하는 규칙이 맞습니까?", "count": 7, "ids": [카드 번호…],
      "rows": [{"n": 1, "id": 카드 번호, "name": "줄 이름", "front": "글 머리(없으면 빈 글)"}…]}
+
+이름 없음 카드(두 글에 상대 이름이 안 나오는 뜻 연결)의 줄에는 ``front_from``(시작 글 머리) · ``front_to``(끝 글 머리)가 더 실린다.
 """
 
 from __future__ import annotations
@@ -120,6 +122,11 @@ def _question(kind: str, by: str, label: str, count: int) -> str:
     return _fill(template, name if by == "start" else "", name if by == "end" else "")
 
 
+def _text(value: Any) -> str:
+    """글 머리 칸 값 — 글이 아니면 빈 글."""
+    return value if isinstance(value, str) else ""
+
+
 def _row(n: int, card: dict[str, Any], by: str) -> dict[str, Any]:
     """묶음의 한 줄 — 번호 · 카드 번호 · 이름(끝 묶음은 시작 이름, 시작 묶음은 끝 이름) · 글 머리(나란히 보기의 그쪽 글)."""
     main, link = card.get("main") or {}, _link(card) or {}
@@ -129,7 +136,10 @@ def _row(n: int, card: dict[str, Any], by: str) -> dict[str, Any]:
     else:
         name = (link.get("from_label") or card.get("title") or "") if by == "end" else (link.get("to_label") or "")
     front = glance.get("to" if by == "start" else "from") or ""
-    return {"n": n, "id": card["id"], "name": name, "front": front if isinstance(front, str) else ""}
+    row = {"n": n, "id": card["id"], "name": name, "front": front if isinstance(front, str) else ""}
+    if main.get("no_name"):  # 이름 없음 카드(뜻으로 이은 연결) — 두 글에 상대 이름이 없으니 두 글 머리를 모두 실어 나란히 보게 한다
+        row.update({"front_from": _text(glance.get("from")), "front_to": _text(glance.get("to"))})
+    return row
 
 
 def _chunks(cards: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:

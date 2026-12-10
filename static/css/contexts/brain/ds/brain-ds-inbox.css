@@ -75,6 +75,11 @@
 .fb-group-row { gap: 8px; align-items: baseline; }
 .fb-group-row > .f-ellipsis { min-width: 0; }
 .fb-group-row > .f-btn { margin-left: auto; flex: none; }
+/* 이름 없음 줄 — 이름 줄 아래에 시작 글 · 끝 글 머리를 위아래로 나란히 놓는다. */
+.fb-group-row.fb-group-row-pair { flex-wrap: wrap; }
+.fb-group-pair { flex: 1 0 100%; min-width: 0; padding-left: 20px; }
+.fb-group-pair-line { margin: 0; overflow-wrap: anywhere; }
+.fb-group-pair-tag { display: inline-block; min-width: 4.5em; }
 .fb-group-row > .f-btn[aria-pressed="true"] { background: rgba(205,66,70,.15); color: var(--red2, #ac2f33); box-shadow: inset 0 0 0 2px var(--red3, #cd4246); }
 
 /* 다시 확인 · 판 */
