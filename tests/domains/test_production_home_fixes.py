@@ -19,6 +19,7 @@ from foms.services.production_home_read_model import (
     production_home_step_queues,
 )
 from tests.domains.test_production_home_tabs import HOME, ROOT, _add_order, _make_user, _pane
+from tests.support.production_home_render import cohort, home_pages, seeded  # noqa: F401  틀을 그린 화면(준비물)
 
 
 # ── 리뷰 고침 묶음(원장 §16 R1·R2·R3·R5·R10, 2026-11-10) ──
@@ -405,14 +406,12 @@ def test_phone_nav_tabs_scroll_inside_instead_of_widening_page() -> None:
     assert "min-width: 0" in tools[:tools.index("}")]
 
 
-def test_reload_button_icon_is_one_closed_svg_and_phone_tools_rule():
+def test_reload_button_icon_is_one_closed_svg_and_phone_tools_rule(home_pages):
     """[다시 받기] 단추 — 그림 태그가 하나이고 닫혀 있다(2026-12-03 폰 사진: 안 닫힌 <svg> 가 숨은 채 글 · 그림을 삼켜 빈 네모였다).
     폰(600px 아래) 도구 묶음은 단추 키 44px · [다시 받기] 오른쪽 끝."""
-    body = (ROOT / "templates/production/partials/home_body.html").read_text(encoding="utf-8")
-    tail = body.split("data-foms-home-reload", 1)[1].split("</div>", 1)[0]
-    for branch in tail.split("{% if _en %}", 1)[1].split("{% else %}"):
-        assert branch.count("<svg") == 1 and branch.count("</svg>") == 1, branch[:80]
-    assert "<svg" not in tail.split("{% if _en %}", 1)[0]
+    for lg in ("ko", "en"):  # 그린 화면 — 한글 · 영어 둘 다
+        button = home_pages[lg]["date"].split("data-foms-home-reload", 1)[1].split("</a>", 1)[0]
+        assert button.count("<svg") == 1 and button.count("</svg>") == 1, (lg, button[:120])
     css = (ROOT / "static/css/contexts/production/home.css").read_text(encoding="utf-8")
     block = css.split("@media (max-width: 599.98px) {")[-1]
     assert ".foms-prod-home__tools .foms-prod-home__btn { min-height: 44px; min-width: 44px; padding: 0; }" in block  # 한 줄(답 277)

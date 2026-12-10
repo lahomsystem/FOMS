@@ -12,6 +12,7 @@ import re
 from pathlib import Path
 
 from foms.services.production.pc_view import _step_cells
+from tests.support.production_home_render import cohort, home_pages, day_md, seeded  # noqa: F401  틀을 그린 화면(준비물)
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = ROOT / "static" / "js" / "production"
@@ -70,7 +71,7 @@ def test_production_cancel_button_and_dialog_words():
     assert sheets.count("setReasonCloseText(") == 3  # 정의 1 + 부르는 곳 2(되돌리기 창 · 보류 창)
 
 
-def test_owner_words_for_people_orders_dialogs_and_defect():
+def test_owner_words_for_people_orders_dialogs_and_defect(home_pages):
     from foms.services.production.drawing_arrival import BLOCKER_LABELS  # noqa: PLC0415
     from foms.services.production.pc_sheet import START_NOTE  # noqa: PLC0415
 
@@ -84,7 +85,8 @@ def test_owner_words_for_people_orders_dialogs_and_defect():
     modal = _read(JS / "foms-production-parts-modal.js")
     assert "p.closeText || '닫기';" in modal and "'이 주문 첫 도면이라 제작 시작도 같이 돼요.'" in modal
     assert "data-pp-modal-close>닫기</button>" in _read(TPL / "partials" / "home_parts_overlays.html")
-    assert "</svg>불량 알리기</button>" in _read(TPL / "partials" / "home_step_panel.html")
+    for name in ("steps", "steps_extra"):  # 그린 화면 — 작은 창 스위치 끔 · 켬 두 단추 다
+        assert "</svg>불량 알리기</button>" in home_pages["ko"][name]
 
 
 def test_top_tab_is_named_for_what_it_counts():
@@ -140,11 +142,13 @@ def test_sheet_drawing_caption_uses_item_name_not_file_name(monkeypatch):
     assert "(title ? ' · ' + title : '')" in page and "(label ? ' · ' + label : '')" not in page
 
 
-def test_empty_day_shows_only_none_word():
+def test_empty_day_shows_only_none_word(home_pages):
     strip = _read(TPL / "partials" / "home_date.html")
     assert ("{% if d.total or d.show_day %}<b>{{ d.make }}</b><small> / {{ d.whole }}</small>{% endif %}{% if d.tags %}"
             '<small class="fph-sd__ld">{% for t in d.tags %}') in strip  # 작은 글은 숫자 밖(취소만 있는 빈 날도 '취소 1')  # 12-01 '상차 1 시공 1 취소 1'(test_production_rail_build_split_1201)
-    assert "(' · 없음' if not d.total and not d.show_day else '')" in strip
+    days = dict(re.findall(r"<b>(\d+/\d+)</b><small>([^<]*)</small>", home_pages["ko"]["date"]))  # 그린 날짜 띠
+    assert any(sub.endswith(" · 없음") for sub in days.values())  # 주문 없는 날 = '… · 없음'
+    assert not days[day_md(1)].endswith("없음") and not days[day_md(4)].endswith("없음")  # 주문 있는 날엔 없다
     # 작은 글 조각 사이는 빈칸 하나 · 꼬리('포함') 없음(사장님 2026-12-01 "글을 줄여 한 줄로")
     assert "{% if not loop.first %} {% endif %}" in strip and "t.tail" not in strip and "{% if not loop.first %} · {% endif %}" not in strip  # '없음'이 보이는 날 = 숫자를 뺀 날(같은 조건)
 
@@ -161,10 +165,10 @@ def test_undo_button_is_named_after_its_done_button():
     assert "title: BASIC.undo_ask, line: BASIC.word + ' → 미정', run: BASIC.undo" in modal  # 11-26 가 · 11-27 안 봄 → 미정
 
 
-def test_hold_reason_reads_the_same_on_every_screen():
+def test_hold_reason_reads_the_same_on_every_screen(home_pages):
     """사장님 2026-11-26 — 보류 사유는 "보류 · 자재 기다림" 한 꼴(도면 칸 · 남은 공정 판 · 작업 시트 · PC 줄). 해제 확인 창은 그대로."""
     panel = _read(TPL / "partials" / "home_step_panel.html")
-    assert "보류{% if p.hold_reason %} · {{ p.hold_reason }}{% endif %}</b></div>" in panel and "보류 사유" not in panel
+    assert "</svg>보류 · 자재</b></div>" in home_pages["ko"]["steps"] and "보류 사유" not in panel  # 그린 화면(사유 '자재')
     assert "보류 · <strong>{{ order.hold_reason }}</strong>" in _read(TPL / "sheet.html")
     pc = _read(TPL / "partials" / "home_pc_macros.html")
     assert pc.count("보류{% if r.pc_hold_reason %} · {{ r.pc_hold_reason }}{% endif %}") == 2 and "보류 중" not in pc
@@ -295,12 +299,12 @@ def test_production_screen_says_drawing_fix_in_progress_like_the_sheet_badge():
         assert "고치는 중" not in src
 
 
-def test_no_pan_word_loading_text_and_replaced_label_say_drawing():
+def test_no_pan_word_loading_text_and_replaced_label_say_drawing(home_pages):
     """사장님 2026-11-26 2 — '판'이라는 말 빼기: 받는 중 글 · 바뀐 도면 칸 "전 도면"(코드 주석 · 독스트링은 그대로). 고친 JS 의 ?v= 는 20261126f."""
     js = _read(JS / "foms-production-home-steppane.js")
     steps = _read(TPL / "partials" / "home_steps.html")
     assert "var LOAD_TEXT = '받는 중이에요…';" in js and "판을 받는 중" not in js + steps
-    assert 'data-foms-step-wait-text>받는 중이에요…</p>' in steps
+    assert 'data-foms-step-wait-text>받는 중이에요…</p>' in home_pages["ko"]["steps"]  # 그린 화면
     assert "foms-production-home-steppane.js') }}?v=20261209b" in _read(TPL / "partials" / "home_early.html")
     board = _py_strings(ROOT / "foms" / "services" / "production" / "part_board.py")
     assert "옛 도면" in board.splitlines() and "전 판" not in board and "전 도면" not in board  # D6 ③ "옛 도면으로 재단 완료(김재단)"

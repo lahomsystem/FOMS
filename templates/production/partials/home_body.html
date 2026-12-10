@@ -8,7 +8,7 @@
   {% endif %}{% if pc_view %}{% include 'production/partials/home_pc_subnav.html' %}{% endif %}
   <section class="foms-prod-home{% if step_panel %} fph-has-sp{% endif %}{% if pc_view %} is-pc{% if edit_on %} is-editing{% endif %}{% endif %}" data-foms-prod-home data-foms-home-tab="{{ tab }}">
     <header class="foms-prod-home__bar">
-      <h1 class="foms-prod-home__title">{% if part_title %}{% if _en %}{% for w in part_title[0].split(' · ') %}{% if not loop.first %} · {% endif %}{{ T(w) }}{% endfor %}{% else %}{{ part_title[0] }}{% endif %} <span class="foms-prod-home__me"{{ no_tr() }}>{{ part_title[1] }}</span>{% else %}{{ T('생산') }}{% endif %}</h1>
+      <h1 class="foms-prod-home__title">{% if part_title %}{% for w in part_title[0].split(' · ') %}{% if not loop.first %} · {% endif %}{{ T(w) }}{% endfor %} <span class="foms-prod-home__me"{{ no_tr() }}>{{ part_title[1] }}</span>{% else %}{{ T('생산') }}{% endif %}</h1>
       {# 태블릿은 누구든(파트 계정 · 반장 · 관리자) 날짜 · 전체 건수 글을 빼고 공장 표만(사장님 2026-11-26 — 큰 글자에서 잘림). PC 는 그대로 #}
       {% if not pc_view %}{% if factory_now %}<span class="foms-prod-home__date"><b class="fph-fac-now">{{ factory_now | factory_chips }}</b></span>{% endif %}
       {% else %}{% filter tr_html %}<span class="foms-prod-home__date">{% if factory_now %}<b class="fph-fac-now">{{ factory_now | factory_chips }}</b> · {% endif %}{{ today_label }} · 전체 {{ total }}건</span>{% endfilter %}{% endif %}
@@ -36,13 +36,13 @@
       {# 오른쪽 묶음 — 줄이 넘치면 같이 다음 줄로 간다(단추 하나만 떨어져 한 줄이 비지 않게, 사용자 11-10 ②). 알림 종은 가로 태블릿만(11-21 ③) #}
       <div class="foms-prod-home__tools">
         {% if pc_view %}{% include 'production/partials/home_pc_tools.html' %}{% endif %}{# 받은 시각은 본문에 두지 않는다(셸 조각이 304 로 답하게, 11-22) — 셸이 받거나 서버가 '그대로'라고 확인한 때를 foms-production-home.js 가 적는다 #}<span class="foms-prod-home__sync" data-foms-home-sync>{{ T('방금 받음') }}</span>{% if prod_lang_toggle() %}{% set foms_prod_lang_place = 'bar' %}{% include 'production/partials/lang_toggle.html' %}{% endif %}
-        {% set foms_prod_bell_ns = 'foms-prod-home' %}{% if _en %}{% set foms_prod_bell_label = T('알림') %}{% set foms_prod_sound_words = {'on': T('소리 켬'), 'locked': T('소리 켜기'), 'off': T('소리 꺼짐')} %}{% endif %}{% include 'production/partials/notif_bell.html' %}
+        {% set foms_prod_bell_ns = 'foms-prod-home' %}{% set foms_prod_bell_label = T('알림') %}{% if _en %}{% set foms_prod_sound_words = {'on': T('소리 켬'), 'locked': T('소리 켜기'), 'off': T('소리 꺼짐')} %}{% endif %}{% include 'production/partials/notif_bell.html' %}
         {# 탭별 글자 크기(사용자 11-10 ①) — 열쇠는 주소(/erp/production)라 생산 탭만 따로 기억된다 #}
         {% include 'partials/shared/foms_font_scale_control.html' %}
-        <a class="foms-prod-home__btn" data-foms-home-reload data-foms-erp-no-shell="1" href="{{ (flow.mine_href if tab == 'mine' else (crew.parts | selectattr('key', 'equalto', crew.part) | first).href) if tab in ('mine', 'crew') and (tab == 'mine' or crew) else home_href(tab, part_board.url_part if part_board else nav_part, days.selected if days and not days.auto else None, order=step_order) }}">{% if _en %}<svg class="foms-prod-home__btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 3 7"/><path d="M3 4v6h6"/></svg>{{ T('다시 받기') }}</a>{% else %}<svg class="foms-prod-home__btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 3 7"/><path d="M3 4v6h6"/></svg>다시 받기</a>{% endif %}
+        <a class="foms-prod-home__btn" data-foms-home-reload data-foms-erp-no-shell="1" href="{{ (flow.mine_href if tab == 'mine' else (crew.parts | selectattr('key', 'equalto', crew.part) | first).href) if tab in ('mine', 'crew') and (tab == 'mine' or crew) else home_href(tab, part_board.url_part if part_board else nav_part, days.selected if days and not days.auto else None, order=step_order) }}"><svg class="foms-prod-home__btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 3 7"/><path d="M3 4v6h6"/></svg>{{ T('다시 받기') }}</a>
       </div>
     </header>{% if edit_on %}{% include 'production/partials/home_pc_band.html' %}{% endif %}
-    {% if prod_lang_toggle() and flow %}{% set foms_prod_lang_place = 'rail' %}{% include 'production/partials/lang_toggle.html' %}{% endif %}{% if _en %}{% set _off = T('연결이 끊겼어요. 보이는 것은 {at}에 받은 것이에요.').split('{at}') %}<p class="foms-prod-home__offline" data-foms-home-offline hidden>{{ _off[0] }}<span data-foms-home-sync-at></span>{{ _off[1] }}</p>{% else %}<p class="foms-prod-home__offline" data-foms-home-offline hidden>연결이 끊겼어요. 보이는 것은 <span data-foms-home-sync-at></span>에 받은 것이에요.</p>{% endif %}
+    {% if prod_lang_toggle() and flow %}{% set foms_prod_lang_place = 'rail' %}{% include 'production/partials/lang_toggle.html' %}{% endif %}{% set _off = T('연결이 끊겼어요. 보이는 것은 {at}에 받은 것이에요.').split('{at}') %}<p class="foms-prod-home__offline" data-foms-home-offline hidden>{{ _off[0] }}<span data-foms-home-sync-at></span>{{ _off[1] }}</p>
     <p class="foms-prod-home__status" data-foms-home-status aria-live="polite"></p>
 
     {% if tab == 'steps' %}
