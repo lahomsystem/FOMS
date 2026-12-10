@@ -144,17 +144,18 @@
   /** 창의 위쪽 자리 — 사이트 맨 위 줄(붙어 있는 머리줄 · 메뉴 줄) 바로 밑. 붙어 있는 줄이 없으면 0.
    *  `--s-ip-top` 은 화면 크기(html zoom) 배율을 나눈 CSS 값이다 — 창(position: fixed)도 같은 배율을 타므로, 화면에서 잰 값을
    *  그대로 쓰면 80% 에서는 줄 밑에 겹치고 125% 에서는 틈이 뜬다. 줄은 스크롤하면 붙고 떨어지므로 스크롤 · 크기 변화마다 다시 맞춘다.
-   *  `--s-ip-stick` 은 표 머리가 붙을 자리 — 스크롤해서 붙는(sticky) 줄까지 모두 쌓인 밑이다(스크롤 위치와 무관). */
+   *  `--s-ip-stick` 은 표 머리가 붙을 자리 — 지금 화면 위쪽에 실제로 보이는 붙는 줄의 밑이다. 사이트 메뉴 줄은 자기 상자가
+   *  끝나면 같이 밀려 올라가 사라지므로 CSS `top` 값으로 셈하면 머리가 빈 자리에 떠 있게 된다(12-10). 그래서 스크롤마다 다시 잰다. */
   P.syncPanelTop = function (ctx) {
     var top = 0, stick = 0;
     var zoom = (parseFloat(window.getComputedStyle(document.documentElement).zoom) || 1) * (parseFloat(window.getComputedStyle(document.body).zoom) || 1);
     document.querySelectorAll('header, .navbar, nav').forEach(function (n) {
       var cs = window.getComputedStyle(n);
       if (cs.position !== 'fixed' && cs.position !== 'sticky') return;
-      var r = n.getBoundingClientRect(), at = cs.position === 'sticky' ? parseFloat(cs.top) * zoom : r.top;
-      if (!(r.height > 0)) return;
+      var r = n.getBoundingClientRect();
+      if (!(r.height > 0) || r.bottom <= 0) return;
       if (r.top <= 1) top = Math.max(top, r.bottom);
-      if (!isNaN(at) && at <= 240) stick = Math.max(stick, at + r.height);
+      if (r.top <= 240) stick = Math.max(stick, r.bottom);
     });
     ctx.root.style.setProperty('--s-ip-top', Math.round(top / zoom) + 'px');
     ctx.root.style.setProperty('--s-ip-stick', Math.round(stick / zoom) + 'px');
@@ -178,11 +179,11 @@
       P.closePanel(ctx);
     };
     var queued = false;
-    var onMove = function () {   // 열려 있는 동안 스크롤 · 창 크기가 바뀌면 줄 밑 자리를 다시 맞춘다(한 프레임에 한 번)
+    var onMove = function () {   // 스크롤 · 창 크기가 바뀌면 창 자리와 표 머리 자리를 다시 맞춘다(한 프레임에 한 번)
       if (!ctx.root.isConnected) { window.removeEventListener('scroll', onMove); window.removeEventListener('resize', onMove); return; }
-      if (!ctx.state.panelKey || queued) return;
+      if (queued) return;
       queued = true;
-      window.requestAnimationFrame(function () { queued = false; if (ctx.state.panelKey) P.syncPanelTop(ctx); });
+      window.requestAnimationFrame(function () { queued = false; P.syncPanelTop(ctx); });
     };
     document.addEventListener('click', onDoc);
     document.addEventListener('keydown', onKey);
