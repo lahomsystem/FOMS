@@ -292,7 +292,9 @@ def test_doc_type_merge_rewrites_the_knowledge_document_without_stopping(world):
     db_session.commit()
     _approve(card, admin)
     items = {row["id"]: row for row in read_stored(db_session, "LAHOM").document["items"]}
-    assert (items["mg_dup"]["status"], items["mg_price"]["text"]) == ("retired", "합성 운임 규칙 새 글")
+    # 사용 중지 줄은 문서에서 빠지고(doc_rows) 표에는 사용 중지로 남는다
+    assert ("mg_dup" in items, items["mg_price"]["text"]) == (False, "합성 운임 규칙 새 글")
+    assert current_object(db_session, "lahom/mg-dup").status == "retired"
 
 
 # ── 8. 거절된 은퇴 · 마이그레이션 없음 ────────────────────────────────────
