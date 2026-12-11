@@ -131,7 +131,22 @@ def test_tag_without_keep_choice_is_denied_in_enforce(env, monkeypatch):
     spec = out["hookSpecificOutput"]
     assert spec["permissionDecision"] == "deny" and "그대로" in spec["permissionDecisionReason"]
     assert owner_rows() == []
-    assert (gate_rows()[0]["would"], gate_rows()[0]["did"]) == ("deny", "deny")
+    assert len(gate_rows()) == 1
+    assert gate_rows()[0]["did"] == "deny" and "would" not in gate_rows()[0]
+
+
+def test_enforce_writes_did_each_time_and_no_would(env, monkeypatch):
+    monkeypatch.setenv("FOMS_ORDER_GATE", "enforce")
+    answers.handle(fixture("pre_nokeep"))
+    answers.handle(fixture("pre_nokeep"))
+    assert [("would" in r, r["did"]) for r in gate_rows()] == [(False, "deny")] * 2
+
+
+def test_log_writes_would_once_for_same_window_and_card(env):
+    answers.handle(fixture("pre_nokeep"))
+    answers.handle(fixture("pre_nokeep"))
+    assert [r["would"] for r in gate_rows()] == ["deny"]
+    assert [r["k"] for r in owner_rows()] == ["ask", "ask"]
 
 
 def test_tag_without_keep_choice_is_would_in_log(env):

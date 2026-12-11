@@ -74,7 +74,11 @@ def pre(payload: dict[str, Any], sid: str) -> dict[str, Any] | None:
     name, state = found
     fields = {"card": name, "reasons": list(state["reasons"]), "remaining": list(state["remaining"])}
     if way == "log":
-        ol.log_gate(DEVICE, RULE, would="deny", **fields)
+        mark = edits.session_dir(sid) / "would" / f"{DEVICE}-{RULE}-{name}"
+        if not mark.exists():
+            mark.parent.mkdir(parents=True, exist_ok=True)
+            mark.write_text("", encoding="utf-8")
+            ol.log_gate(DEVICE, RULE, would="deny", **fields)
         return None
     ol.log_gate(DEVICE, RULE, did="deny", **fields)
     lines = [f"카드 {name} 에 남은 항목이 {len(state['remaining'])}개 있어 운영에 올릴 수 없습니다:"]

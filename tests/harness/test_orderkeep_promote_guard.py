@@ -87,6 +87,14 @@ def test_log_mode_only_writes_would_line(env):
     assert [r.get("would") for r in gate_rows()] == ["deny"]
 
 
+def test_log_mode_writes_would_once_for_same_window_and_card(env):
+    env.setenv("FOMS_ORDER_GATE", "log")
+    open_card()
+    pg.handle(payload("git push origin production"))
+    pg.handle(payload("git push origin production"))
+    assert [r.get("would") for r in gate_rows()] == ["deny"]
+
+
 def test_production_push_only_inside_heredoc_body_is_not_caught(env):
     open_card()
     cmd = "cat > note.md <<'EOF'\ngit push origin production\ngh pr create --base production\nEOF"

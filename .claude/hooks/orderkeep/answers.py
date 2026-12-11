@@ -116,6 +116,16 @@ def _log(sid: str, rule: str, **fields: Any) -> None:
               rule=rule, session=sid, **fields)
 
 
+def _first_would(sid: str, rule: str, card: str | None) -> bool:
+    """log 에서 같은 창 · 같은 규칙 · 같은 카드에 `would` 를 처음 적는 것이면 참(§3.1-4)."""
+    mark = edits.session_dir(sid) / "would" / f"{DEVICE}-{rule}-{card or 'none'}"
+    if mark.exists():
+        return False
+    mark.parent.mkdir(parents=True, exist_ok=True)
+    mark.write_text("", encoding="utf-8")
+    return True
+
+
 def _deny(reasons: list[str]) -> dict[str, Any]:
     return {"hookSpecificOutput": {
         "hookEventName": "PreToolUse", "permissionDecision": "deny",
@@ -131,10 +141,12 @@ def ask_pre(payload: dict[str, Any], sid: str) -> dict[str, Any] | None:
     bad = problems(sid, qs, tags) if tags else []
     if bad:
         deny = ol.mode(DEVICE) == "enforce"
-        _log(sid, "ask-tag", card=edits.current_card(sid), would="deny",
-             did="deny" if deny else "allow", reasons=bad)
+        card = edits.current_card(sid)
         if deny:
+            _log(sid, "ask-tag", card=card, did="deny", reasons=bad)
             return _deny(bad)
+        if _first_would(sid, "ask-tag", card):
+            _log(sid, "ask-tag", card=card, would="deny", did="allow", reasons=bad)
     ol.append(prompt.owner_file(sid), "ask", BY, tool_use_id=payload.get("tool_use_id"),
               qs=qs, tag=tag_text(tags))
     return None
