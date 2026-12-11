@@ -179,6 +179,13 @@
   cursor: pointer;
 }
 
+/* [앨범] · [찍기] 두 단추 나란히(2026-12-11 협력사 사진 첨부처럼) */
+.foms-cgate-picks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
 .foms-cgate-upload__btn {
   display: flex;
   align-items: center;
@@ -415,6 +422,9 @@ body.foms-cgate-open {
     border: 0;
     border-radius: 12px;
     background: var(--fld-surface-2, #f5f2fb);
+  }
+  .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-picks {
+    display: contents;
   }
   .erp-construction-dashboard:has(.fld-home, .fld-detail) .foms-cgate-sheet .foms-cgate-upload {
     flex: none;

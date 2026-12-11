@@ -20,6 +20,10 @@
   window.__FOMS_CGATE_BOUND = true;
 
   var SHEET_SEL = '[data-foms-cgate-sheet]';
+  // 안드로이드 [앨범] — 사진 · 동영상만 받는 칸이면 크롬이 구글 사진 선택기를 띄워 삼성 갤러리 앨범이 안 보인다.
+  // 사진 밖 형식 하나를 섞으면 기기 앱 고르기(갤러리 · 내 파일)로 연다(협력사 photo_zone.html data-pp-photo-album 과 같은 수).
+  var ANDROID = /Android/i.test(navigator.userAgent || '');
+  var ALBUM_ACCEPT_ANDROID = 'image/*,video/*,application/x-foms-gallery';
   var BASE_LABEL = '시공 완료';
 
   // 단추 글 · 켜짐 — 체크 목록이 있으면 고른 것에 따라 [시공 완료] / "오늘 시공 끝 — 남은 제품 N개",
@@ -232,6 +236,52 @@
       });
   }
 
+  function isVideo(file) {
+    return !!file && (/^video\//.test(file.type || '') || /\.(mp4|mov|avi|mkv|webm)$/i.test(file.name || ''));
+  }
+
+  // 동영상은 크니 저장소로 바로 올린다(주문 첨부 탭 erpDoDirectUploadOne 과 같은 길) — 안 되면 아래 멀티파트로.
+  function uploadDirect(orderId, file) {
+    var folder = 'orders/' + orderId + '/construction';
+    return mutationFetch('/api/upload/session', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filename: file.name, size: file.size, folder: folder, category: 'construction' })
+    }).then(function (sess) {
+      var s = sess.data || {};
+      if (!sess.ok || !s.upload_url) {
+        return null;
+      }
+      return fetch(s.upload_url, {
+        method: 'PUT',
+        headers: { 'Content-Type': file.type || 'application/octet-stream' },
+        body: file
+      }).then(function (put) {
+        if (!put.ok) {
+          return null;
+        }
+        return mutationFetch('/api/orders/' + encodeURIComponent(orderId) + '/attachments/complete', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key: s.key, filename: file.name, category: 'construction', size: file.size })
+        }).then(function (done) {
+          return done.ok && done.data.attachment ? done.data.attachment : null;
+        });
+      }).catch(function () { return null; });
+    });
+  }
+
+  function uploadMedia(orderId, file) {
+    if (!isVideo(file)) {
+      return uploadAttachment(orderId, file, file.name);
+    }
+    return uploadDirect(orderId, file).then(function (att) {
+      return att || uploadAttachment(orderId, file, file.name);
+    });
+  }
+
   function uploadAttachment(orderId, file, filename) {
     var fd = new FormData();
     fd.append('file', file, filename);
@@ -275,15 +325,23 @@
     var thumbs = sheet.querySelector('[data-foms-cgate-thumbs="' + kind + '"]');
     var img = null;
     if (thumbs) {
-      img = document.createElement('img');
+      var video = isVideo(file);
+      img = document.createElement(video ? 'video' : 'img');
       img.className = 'foms-cgate-thumb';
-      img.alt = (kind === 'after' ? '시공 후' : '시공 전') + ' 사진';
+      if (video) {
+        img.muted = true;
+        img.setAttribute('playsinline', '');
+        img.preload = 'metadata';
+        img.setAttribute('aria-label', (kind === 'after' ? '시공 후' : '시공 전') + ' 동영상');
+      } else {
+        img.alt = (kind === 'after' ? '시공 후' : '시공 전') + ' 사진';
+      }
       try {
         img.src = URL.createObjectURL(file);
       } catch (_) { /* preview 실패는 무시 */ }
       thumbs.appendChild(img);
     }
-    uploadAttachment(orderId, file, file.name)
+    uploadMedia(orderId, file)
       .then(function (att) { return registerEvidence(orderId, kind, att.id); })
       .then(function (ev) { applyEvidence(sheet, ev); })
       .catch(function (err) {
@@ -449,6 +507,15 @@
       submitComplete(sheet);
     }
   });
+
+  // 안드로이드 [앨범]은 누르는 순간 accept 를 바꿔 기기 갤러리 앱으로 연다(서버 그림엔 표준 형식만 둔다).
+  document.addEventListener('click', function (ev) {
+    var album = ANDROID && ev.target && ev.target.closest ? ev.target.closest('.foms-cgate-upload') : null;
+    var input = album ? album.querySelector('[data-foms-cgate-album]') : null;
+    if (input && input.getAttribute('accept') !== ALBUM_ACCEPT_ANDROID) {
+      input.setAttribute('accept', ALBUM_ACCEPT_ANDROID);
+    }
+  }, true);
 
   document.addEventListener('change', function (ev) {
     var input = ev.target && ev.target.closest ? ev.target.closest('[data-foms-cgate-input]') : null;
