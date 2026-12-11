@@ -2320,20 +2320,8 @@
             context.isEditing = false;
 
             try {
-                if (context.input && context.input.parentNode) {
-                    context.input.remove();
-                }
-                if (context.saveBtn && context.saveBtn.parentNode) {
-                    context.saveBtn.remove();
-                }
-                if (context.cancelBtn && context.cancelBtn.parentNode) {
-                    context.cancelBtn.remove();
-                }
-                if (context.nameSpan) {
-                    context.nameSpan.style.display = "";
-                }
-                if (context.editNameBtn) {
-                    context.editNameBtn.style.display = "";
+                if (context.overlay && context.overlay.parentNode) {
+                    context.overlay.remove();
                 }
             } catch (error) {
                 consoleRef.error("Error in cleanup:", error);
@@ -2378,14 +2366,23 @@
             }
         }
 
+        // 이름 고치기 = 작은 창(사장님 지시 12-11: 카드 안 칸이 좁아 긴 이름을 못 씀). 여러 줄 글칸 · 취소 · 저장.
+        function makeNameModalEl(tag, className, text) {
+            var el = documentRef.createElement(tag);
+            el.className = className;
+            if (text) {
+                el.textContent = text;
+            }
+            return el;
+        }
+
         function openDisplayNameEditor(editNameBtn, estimates, index) {
             var cardEl = editNameBtn.closest(".card");
-            var nameSpan = cardEl ? cardEl.querySelector(".estimate-display-name") : null;
-            if (!cardEl || !nameSpan) {
+            if (!cardEl || !documentRef.body) {
                 return;
             }
 
-            if (cardEl.querySelector(".estimate-display-name-input")) {
+            if (documentRef.body.querySelector(".wd-name-modal")) {
                 return;
             }
 
@@ -2394,31 +2391,25 @@
                 estimate.displayName ||
                 ((estimate.productName || "") + " " + formatNumber(estimate.widthMm) + "mm");
 
-            var input = documentRef.createElement("input");
-            input.type = "text";
+            var overlay = makeNameModalEl("div", "wd-name-modal");
+            var box = makeNameModalEl("div", "wd-name-modal__box");
+            var title = makeNameModalEl("div", "wd-name-modal__title", "견적 이름 고치기");
+            var input = makeNameModalEl("textarea", "form-control wd-name-modal__input estimate-display-name-input");
             input.value = currentName;
-            input.className = "form-control form-control-sm estimate-display-name-input";
-            input.style.maxWidth = "220px";
-            input.style.display = "inline-block";
-
-            var saveBtn = documentRef.createElement("button");
-            saveBtn.type = "button";
-            saveBtn.className = "btn btn-sm btn-link p-0 text-success ms-1 estimate-display-name-save-btn";
-            saveBtn.innerHTML = '<i class="fas fa-check"></i>';
-            saveBtn.title = "저장";
-
-            var cancelBtn = documentRef.createElement("button");
+            input.rows = 3;
+            var actions = makeNameModalEl("div", "wd-name-modal__actions");
+            var cancelBtn = makeNameModalEl("button", "btn btn-outline-secondary estimate-display-name-cancel-btn", "취소");
             cancelBtn.type = "button";
-            cancelBtn.className = "btn btn-sm btn-link p-0 text-danger ms-1 estimate-display-name-cancel-btn";
-            cancelBtn.innerHTML = '<i class="fas fa-times"></i>';
-            cancelBtn.title = "취소";
+            var saveBtn = makeNameModalEl("button", "btn btn-primary estimate-display-name-save-btn", "저장");
+            saveBtn.type = "button";
 
-            nameSpan.style.display = "none";
-            editNameBtn.style.display = "none";
-
-            nameSpan.insertAdjacentElement("afterend", cancelBtn);
-            nameSpan.insertAdjacentElement("afterend", saveBtn);
-            nameSpan.insertAdjacentElement("afterend", input);
+            actions.appendChild(cancelBtn);
+            actions.appendChild(saveBtn);
+            box.appendChild(title);
+            box.appendChild(input);
+            box.appendChild(actions);
+            overlay.appendChild(box);
+            documentRef.body.appendChild(overlay);
 
             var context = {
                 cancelBtn: cancelBtn,
@@ -2428,7 +2419,7 @@
                 input: input,
                 isCommitting: false,
                 isEditing: true,
-                nameSpan: nameSpan,
+                overlay: overlay,
                 saveBtn: saveBtn,
             };
 
@@ -2444,26 +2435,22 @@
                 cleanupInlineNameEdit(context);
             });
 
+            overlay.addEventListener("click", function (event) {
+                if (event.target === overlay) {
+                    cleanupInlineNameEdit(context);
+                }
+            });
+
             input.addEventListener("keydown", function (event) {
                 if (!context.isEditing) {
                     return;
                 }
-                if (event.key === "Enter") {
+                if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
                     event.preventDefault();
                     commitInlineNameEdit(context);
                 } else if (event.key === "Escape") {
                     event.preventDefault();
                     cleanupInlineNameEdit(context);
-                }
-            });
-
-            input.addEventListener("blur", function () {
-                if (context.isEditing && !context.isCommitting) {
-                    setTimeoutImpl(function () {
-                        if (context.isEditing && !context.isCommitting) {
-                            commitInlineNameEdit(context);
-                        }
-                    }, 200);
                 }
             });
 

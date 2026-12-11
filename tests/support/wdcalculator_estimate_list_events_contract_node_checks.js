@@ -207,7 +207,9 @@ function buildSandbox(spec = {}) {
 
     const documentListeners = {};
 
+    const body = new El("body", { ids });
     const document = {
+        body,
         getElementById(id) {
             return ids[id] || null;
         },
@@ -407,6 +409,7 @@ function buildSandbox(spec = {}) {
         container,
         card,
         cardBody,
+        body,
         nameSpan,
         editNameBtn,
         editBtn,
@@ -492,14 +495,15 @@ function scenarioInlineNameEditSaveRerendersAfterTenMs() {
     env.init();
     const evt = env.dispatchClick(env.editNameBtn);
 
-    const input = env.card.querySelector(".estimate-display-name-input");
-    const saveBtn = env.card.querySelector(".estimate-display-name-save-btn");
-    const cancelBtn = env.card.querySelector(".estimate-display-name-cancel-btn");
-    assertEq(!!input, true, "name edit click inserts input");
+    const input = env.body.querySelector(".estimate-display-name-input");
+    const saveBtn = env.body.querySelector(".estimate-display-name-save-btn");
+    const cancelBtn = env.body.querySelector(".estimate-display-name-cancel-btn");
+    assertEq(!!env.body.querySelector(".wd-name-modal"), true, "name edit click opens modal on body");
+    assertEq(input.tagName, "TEXTAREA", "name edit modal uses multi-line textarea");
+    assertEq(input.value, "기존 이름", "name edit modal starts with current name");
     assertEq(!!saveBtn, true, "name edit click inserts save button");
     assertEq(!!cancelBtn, true, "name edit click inserts cancel button");
-    assertEq(env.nameSpan.style.display, "none", "name edit click hides display span");
-    assertEq(env.editNameBtn.style.display, "none", "name edit click hides edit button");
+    assertEq(env.card.querySelector(".estimate-display-name-input"), null, "name edit no longer squeezes input into card");
     assertEq(env.timers[0].delay, 0, "name edit click schedules immediate focus");
     env.flushTimers(0);
     assertEq(input.focusCalls, 1, "name edit click focuses input after timer");
@@ -519,32 +523,38 @@ function scenarioInlineNameEditSaveRerendersAfterTenMs() {
     assertEq(saveEvt._stopped, true, "save click stops propagation");
     assertEq(saveEvt._defaultPrevented, true, "save click prevents default");
     assertEq(env.state.estimates[0].displayName, "새 이름", "save click updates displayName immediately");
-    assertEq(env.card.querySelector(".estimate-display-name-input"), null, "save click cleans up input before rerender");
-    assertEq(env.nameSpan.style.display, "", "save click restores display span");
-    assertEq(env.editNameBtn.style.display, "", "save click restores edit button");
+    assertEq(env.body.querySelector(".wd-name-modal"), null, "save click closes modal before rerender");
     assertEq(env.events.some((entry) => entry[0] === "renderEstimatesList"), false, "save click defers rerender");
     assertEq(env.timers.some((timer) => timer.delay === 10), true, "save click schedules 10ms rerender");
     env.flushTimers(10);
     assertEq(env.events.some((entry) => entry[0] === "renderEstimatesList"), true, "save click rerenders after 10ms");
 }
 
-function scenarioInlineNameEditBlurCommitsAfterTwoHundredMs() {
+function scenarioNameModalEscapeAndBackdropCancel() {
     const env = buildSandbox();
 
     env.init();
     env.dispatchClick(env.editNameBtn);
     env.flushTimers(0);
+    let input = env.body.querySelector(".estimate-display-name-input");
+    input.value = "버릴 이름";
+    env.handleKeydown(input, "Escape");
+    assertEq(env.body.querySelector(".wd-name-modal"), null, "escape closes modal");
+    assertEq(env.state.estimates[0].displayName, "기존 이름", "escape keeps old name");
 
-    const input = env.card.querySelector(".estimate-display-name-input");
-    input.value = "블러 저장";
-    env.triggerBlur(input);
+    env.dispatchClick(env.editNameBtn);
+    const overlay = env.body.querySelector(".wd-name-modal");
+    overlay.dispatchEvent({ type: "click", target: overlay });
+    assertEq(env.body.querySelector(".wd-name-modal"), null, "backdrop click closes modal");
+    assertEq(env.state.estimates[0].displayName, "기존 이름", "backdrop click keeps old name");
 
-    assertEq(env.timers.some((timer) => timer.delay === 200), true, "blur schedules delayed auto-save");
-    assertEq(env.events.some((entry) => entry[0] === "renderEstimatesList"), false, "blur does not rerender immediately");
-    env.flushTimers(200);
-    assertEq(env.state.estimates[0].displayName, "블러 저장", "blur commit updates displayName after 200ms");
-    env.flushTimers(10);
-    assertEq(env.events.some((entry) => entry[0] === "renderEstimatesList"), true, "blur commit rerenders after follow-up 10ms timer");
+    env.dispatchClick(env.editNameBtn);
+    env.flushTimers(0);
+    input = env.body.querySelector(".estimate-display-name-input");
+    input.value = "엔터 저장";
+    env.handleKeydown(input, "Enter");
+    assertEq(env.state.estimates[0].displayName, "엔터 저장", "enter saves name");
+    assertEq(env.body.querySelector(".wd-name-modal"), null, "enter closes modal");
 }
 
 function scenarioDeleteConfirmResetsEditingStateAndRerenders() {
@@ -597,7 +607,7 @@ function main() {
     scenarioInitAndEditButtonDelegatesToLoadHelper();
     scenarioLoadingGuardSkipsDelegatedInteractions();
     scenarioInlineNameEditSaveRerendersAfterTenMs();
-    scenarioInlineNameEditBlurCommitsAfterTwoHundredMs();
+    scenarioNameModalEscapeAndBackdropCancel();
     scenarioDeleteConfirmResetsEditingStateAndRerenders();
     scenarioCardClickLoadsUnlessTargetIsButton();
     console.log("wdcalculator estimate-list-events contract checks passed");

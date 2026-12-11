@@ -180,3 +180,22 @@ def test_remaining_mm_rounds_up_to_the_next_cm_on_screen_and_server():
         totals = [r["total_calculate"] for r in result]
         for row in (totals[:5], totals[5:]):
             assert row[0] < row[1] == row[2] == row[3] == row[4]  # 2840 < 2841 = 2845 = 2849 = 2850
+
+
+def test_category_min_width_slide_2400_built_in_1500_on_screen_and_server():
+    """카테고리 최소 계산 가로(사장님 지시 12-11): 슬라이딩 2400mm · 붙박이장 1500mm — 더 짧게 넣어도 그 가로 값. 화면 · 서버 같다."""
+    thirty = next(p for p in PRODUCTS if p["pricing_type"] == "30cm")
+    one_m = next(p for p in PRODUCTS if p["pricing_type"] == "1m")
+    slide = dict(thirty, id=987701, category="슬라이딩")
+    built = dict(thirty, id=987702, category="붙박이장")
+    built_1m = dict(one_m, id=987703, category="붙박이장")
+    plain = dict(thirty, id=987704, category="드레스룸")
+    products = [*PRODUCTS, slide, built, built_1m, plain]
+    widths = {slide["id"]: (1200, 2400, 2500), built["id"]: (900, 1500, 1600),
+              built_1m["id"]: (900, 1500, 1600), plain["id"]: (900, 1500, 1600)}
+    cases = [_estimate([_select(pid, w)], products=products) for pid, ws in widths.items() for w in ws]
+    for result in (_node(cases), [_server(case) for case in cases]):
+        totals = [r["total_calculate"] for r in result]
+        for i in range(0, 9, 3):  # 최소 밑 = 최소, 그 위는 더 비싸다
+            assert totals[i] == totals[i + 1] < totals[i + 2]
+        assert totals[9] < totals[10] < totals[11]  # 다른 카테고리는 그대로
