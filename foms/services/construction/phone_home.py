@@ -6,12 +6,13 @@
 ``fetch_day_orders``, 시간 글 ``_time_fields``, 줄 칸 ``build_row_view``. 시공일이 잡힌 생산 단계 집도 들고
 단계 ``production``(생산중)으로 보인다(시공 시작을 못 누르게 하는 표시용).
 
-쿼리는 많아야 셋이다.
+쿼리는 많아야 넷이다.
 
 * **주간 수(늘 1번)**: 고른 날이 든 주(월 ~ 일) 7일의 날짜마다 집 수와 그 가운데 끝난 집 수. 구조 자료(JSONB)를
   읽지 않는다. 끝남 = 시공 줄이고 주문 단계가 완료 쪽(``CONSTRUCTION_DONE_STAGE_CODES``).
 * **고른 날 줄(그날 집이 있을 때만 1번)**: ``fetch_day_orders`` 로 ``DAY_ROWS_LIMIT`` 까지.
 * **다음 일정(고른 날 뒤 그 주 안에 집이 없을 때만 1번)**: 그 주 일요일 뒤 가장 가까운 날과 그날 집 수.
+* **'내 일정'에서 안 가는 날 빼기(시공팀 · mine 이고 그 주에 집이 있을 때만 1번)**: ``_drop_other_days``.
 
 끝남을 세는 법이 둘이다. 주간 띠는 주문 단계만 본다(SQL). 고른 날은 줄을 읽었으니 나눠 시공 집의
 "그날 몫 끝남"(그날 제품이 모두 '시공 끝')까지 끝남으로 센다 — 고른 날 띠 칸도 이 값으로 맞춘다.
@@ -29,6 +30,7 @@ from foms.services.construction.tablet_first import (
     _day_pairs,
     _time_fields,
     build_row_view,
+    DAY_ROWS_CAP,
     fetch_day_orders,
     parse_day,
     scope_conditions,
@@ -42,7 +44,7 @@ from foms.services.orders.structured_item_uid import item_uid_of
 from foms.services.shipment.packing_factory import packing_glance
 from foms.services.shipment.item_workers import split_outsource
 from foms.services.erp_shipment_settings import current_separate_map
-from foms.services.shipment.tablet_day_sheet import _row_workers
+from foms.services.shipment.phone_rows import day_worker_names, not_my_day
 from models import Order, OrderScheduleDate
 
 __all__ = [
@@ -147,7 +149,10 @@ def _raw_card(row: Any) -> dict:
     signed = bool(ev.get("signature_att_id"))
     missing = (["after"] if after < AFTER_PHOTOS_REQUIRED else []) + ([] if signed else ["signature"])
     # 외주 시공 이름은 우리 인원으로 세지 않고 끝에 따로 적는다(사장님 2026-12-11 '따로 표시').
-    workers, outsource = split_outsource(_row_workers(row), current_separate_map())
+    # 이틀 시공 집은 그날 품목 시공자만 적는다(사장님 2026-12-11 '그날 사람만' — 출고 목록 줄과 같은 규칙).
+    sep_map = current_separate_map()
+    day_names = day_worker_names(row, getattr(row, "shipment_visible_items", None), sep_map)
+    workers, outsource = split_outsource(day_names, sep_map)
     customer = (sd.get("parties") or {}).get("customer") or {}
     phone = str(customer.get("phone") or getattr(row, "phone", "") or "").strip()
     return {
@@ -225,6 +230,27 @@ def _ring(counts: dict[str, int], total: int) -> dict:
             "percent": round(100 * counts.get("done", 0) / total) if total else 0, "segments": segments}
 
 
+def _drop_other_days(db: Any, conds: list[Any], days: list[str], week: dict, user: Any) -> set[tuple[int, str]]:
+    """'내 일정'에서 그 사람이 안 가는 날의 집을 뺀다(이틀 시공 주문 — 사장님 2026-12-11, 출고 목록 ``not_my_day`` 와 같은 판정).
+
+    그 주 줄을 한 번 읽어(쿼리 1번 — 고른 날 줄 읽기와 같은 꼴) 뺄 (주문, 날짜) 짝을 모으고 주간 수에서 덜어 낸다.
+    줄이 상한에 닿으면 수는 건드리지 않고 고른 날 카드만 거른다.
+    """
+    rows = fetch_day_orders(db, conds, days, cap=DAY_ROWS_CAP)
+    sep_map = current_separate_map()
+    drop = {(r.order.id, r.day) for r in rows if not_my_day(r.order, r.day, user, sep_map)}
+    if len(rows) >= DAY_ROWS_CAP:
+        return drop
+    for r in rows:
+        if (r.order.id, r.day) not in drop or r.day not in week:
+            continue
+        c = week[r.day]
+        c["total"] = max(0, c["total"] - 1)
+        if r.order.erp_stage_code in CONSTRUCTION_DONE_STAGE_CODES and not r.schedule_row_is_as:
+            c["done"] = max(0, c["done"] - 1)
+    return drop
+
+
 def build_phone_home(db: Any, *, user: Any, mine_only: bool, partner_org: str = "", worker: str = "",
                      selected: str | None = None, today: datetime.date | None = None) -> dict:
     """폰 첫 화면 자료 한 묶음(쿼리 1 ~ 3번).
@@ -241,11 +267,16 @@ def build_phone_home(db: Any, *, user: Any, mine_only: bool, partner_org: str = 
     days = week_dates(sel_date)
     conds = scope_conditions(user=user, mine_only=mine_only, partner_org=partner_org, worker=worker)
     week = count_week(db, conds, days)
+    drop: set[tuple[int, str]] = set()
+    if mine_only and user is not None and any(c["total"] for c in week.values()):
+        drop = _drop_other_days(db, conds, days, week, user)
     total = week.get(sel, {}).get("total", 0)
 
     cards: list[dict] = []
     if total:
-        cards = build_day_cards(fetch_day_orders(db, conds, [sel], cap=DAY_ROWS_LIMIT), day=sel, today=base)
+        rows = [r for r in fetch_day_orders(db, conds, [sel], cap=DAY_ROWS_LIMIT + len(drop))
+                if (r.order.id, r.day) not in drop][:DAY_ROWS_LIMIT]
+        cards = build_day_cards(rows, day=sel, today=base)
     more = total > len(cards)
 
     counts = {k: sum(1 for c in cards if c["phase"] == k) for k in PHASE_LABELS}
