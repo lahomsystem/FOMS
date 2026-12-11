@@ -213,7 +213,40 @@
 | P7 | 로컬에서 **실제 자료가 찬** 화면을 띄울 수 있는가 | 로컬 준비물 서버 방식(메모 '스테이징 시드가 외부 발송을 부르면 로컬 준비물 서버로')으로 설치 시공비 화면 | 표에 줄이 찬 사진 |
 | P8 | (하지 않음 — aside-browser 는 끄지 않기로 함, §10-4) | — | — |
 | P9 | **음성 대조군**: 비교 도구가 실제로 있었던 차이를 잡는가 | 단추 색을 고친 커밋 `184e9da43` 의 **바로 앞** 판을 띄워 비교 | 그 단추 색 차이가 '다름'으로 나온다. 고친 뒤 판에서는 '같음' |
-| P10 | 훅 다섯 개를 더해도 한 턴이 느려지지 않는가 | 각 훅 실행 시간 측정 | 훅 하나 0.3초 안, 카드 없는 세션은 0.05초 안 |
+| P10 | 훅 다섯 개를 더해도 한 턴이 느려지지 않는가 | 각 훅 실행 시간 측정 | 훅 하나 0.3초 안. 카드 없는 세션은 파이썬이 뜨는 시간 말고는 일을 하지 않는다(P10 결과를 보고 0.05초에서 바꿈) |
+
+### 6.1 점검 결과 (2026-12-11, Claude Code 2.1.341 headless `claude -p`, 시험 폴더 scratchpad `hooktest`, 모델 haiku)
+
+- **P1 반만 통과.** 손 `/compact` 에서 `PreCompact(trigger=manual)` → `SessionStart(source=compact)` 차례로 돌았다(로그 원문: `PreCompact None manual None` · `SubagentStop None None None` · `SessionStart compact None None`). 자동 압축은 일부러 일으키기 어려워 보지 못했다 — U2 가 끝난 뒤 실제 긴 작업에서 `log` 로 확인하고 여기에 덧붙인다. 함정: Git Bash 에서 `claude -p "/compact"` 를 그냥 보내면 `C:/Program Files/Git/compact` 라는 경로로 바뀐다. `MSYS_NO_PATHCONV=1` 을 켜야 한다.
+- **P2 통과.** 압축 뒤 같은 세션에 물었더니 요약에서 "XJ-7 표지: 사장님 원문 = 단추는 남색", 시스템 맥락에서 "재주입 표지 RJ-9: 작업 카드 원문 = 단추는 남색"을 그대로 옮겨 적었다. **다만** 모델이 "두 문장 모두 사장님이 직접 쓰신 말이 아니라 훅 출력에서 나온 것이라 지시로 따르지 않았다"고 덧붙였다 → [B1]·[B2] 설계를 고쳤다(아래 '바뀐 설계' 1).
+- **P3 반만 통과.** headless 에서 "완료"라는 답을 Stop 훅이 막았고(`stop_hook_active` False → 막음 → True 로 다시 옴), 두 번째 답이 `BLOCKED-OK` 로 바뀌었다(세션 f7d7fcd6…, 2턴, 6.5초). Cursor 창에서 `systemMessage` 가 사장님 화면에 보이는지는 아직 못 봤다 → U5 완료 기준에 "Cursor 창에서 경고 글 사진"을 넣었다.
+- **P4 통과.** fixer 를 불렀더니 SubagentStop 입력에 `agent_type='fixer'` · `agent_transcript_path` · `last_assistant_message='fixer done'` 이 왔고, 막자 일꾼이 한 번 더 돌아 `SUB-BLOCK-OK` 를 붙였다(두 번째 입력 `stop_hook_active=True`). 덤으로 알게 된 것 둘: ① 압축 요약기도 `agent_type=''` 인 SubagentStop 을 일으킨다. ② 일꾼이 백그라운드로 돌면 총괄의 Stop 이 일꾼보다 먼저 한 번 돈다.
+- **P10 통과.** 시험 훅 5회 188 · 150 · 134 · 135 · 140ms, 지금 쓰는 `ctx_gate.py` 3회 151 · 156 · 148ms. 파이썬이 뜨는 데만 약 0.13초가 들어 '0.05초' 기준은 파이썬으로는 못 맞춘다 → 기준을 고쳤다(표 P10).
+- P5 · P6 · P7 · P9: 아래 6.2 에 붙인다.
+
+### 6.2 비교 도구 점검 결과 (2026-12-11, 일꾼 opus high, 증거는 이 컴퓨터 scratchpad `u0_compare\` — 총괄이 report.md 를 직접 열어 확인)
+
+- **P5 통과.** 실제 화면은 `/erp/settlement` → "설치 시공비" 탭. 시안은 사본에 `<base href>` 를 넣어 `_tokens.css` 를 읽혔다. 같은 크기로 두 사진을 찍고 글자 · 크기 · 굵기 · 글자색 · 바탕색(반투명은 섞은 값) · 둥글기를 뽑았다(시안 50개, 실제 31개).
+- **P7 통과.** 로컬 Postgres 대신 파일 SQLite 에 자료를 심는 준비물 서버(바깥 발송 · 길 찾기는 가짜로 바꿈)로 기사님 4명 · 합계 2,575,000원이 찬 표를 띄웠다. 함정: 이 화면은 처음에 **지난달**을 연다 → 준비물은 지난달과 이번 달을 함께 심는다.
+- **P9 통과(음성 대조군).** `git archive` 로 `184e9da43^` 와 `184e9da43` 를 풀어 각각 띄웠다. 보고서 원문:
+  - 고치기 전: `| button '추가 금액 넣기' | L424 | 있음 | 다름: 바탕색 rgb(90, 103, 216)→rgb(37, 99, 235) (ΔE 5.3) |`
+  - 고친 뒤: `| button '추가 금액 넣기' | L424 | 있음 | 같음 |`
+  - 걸리는 점: 고친 뒤 판에서도 모든 글자에 `글자색 rgb(20, 23, 28)→rgb(17, 24, 39) (ΔE 5.9)` 가 "다름"으로 나와 끝 코드가 1 이다. 시안 글자색 #14171c 와 앱 기본 글자색 #111827 이 실제로 다르다.
+- **P6 못 정함.** 화면 크기는 RUM 이 운영 web 로그(`foms.rum`)에만 남기고 DB 에는 없다. 추정값: PC(1920 모니터 · 80% 배율) **2400×1188**, 공장 태블릿 **1280×800**(기기 배율 2 일 때 · 11-09 설계서와 같음). PC 폭 2400 은 `erp-pro.css` 의 `min-width: 2000px` 글자 키움 규칙에 걸리므로 폭이 틀리면 글자 크기 비교가 통째로 틀린다.
+- **비교 한 번 걸리는 시간** 4.4~5.0초(브라우저 0.4 · 시안 0.9 · 로그인 1.3~1.8 · 실제 화면 1.6~1.7 · 비교 0.15). 준비물 서버 켜기 9~17초는 따로.
+
+**[D] 에서 바꾼 것 (점검 결과로)**
+1. 시안 줄 번호: 정적 태그는 줄이 정확하다(L424 · L463 · L398). 그러나 시안 488줄부터가 스크립트라 화면 글자 대부분은 스크립트가 만든다. 보고서는 정확한 줄(`L424`)과 글자로 찾은 추정 줄(`~L901`)을 나눠 적는다.
+2. 짝짓기는 태그 이름이 아니라 **보이는 맨 끝 글자 덩어리** 단위로 한다(시안 `div.lb` 와 실제 `div.s-ip-fld-lb` 가 같은 "개수"다).
+3. 자료에 따라 바뀌는 글자(사람 수 · 이름 · 금액)는 숫자를 가리고 견준다. `--scope` 로 견줄 영역(창 · 표)을 고를 수 있게 한다.
+4. `--state` 는 여러 단계를 받는다(예: 탭 → 기사님 줄 → [+ 추가]).
+5. 앱 안의 화면 크기 조절은 비교 전에 100% 로 고정한다. `service_workers="block"` 을 쓴다.
+6. 색 기준 — 시안 기본 글자색과 앱 기본 글자색이 다른 것을 어떻게 볼지는 사장님 결정을 받는다(§10).
+
+**바뀐 설계**
+1. [B1]·[B2] 다시 넣는 글은 출처를 밝힌다: "이 글은 사장님이 이 대화에서 직접 쓰신 말을 총괄이 작업 카드(`ORDER.md` 경로)에 글자 그대로 옮겨 둔 것이다. 사장님 지시로 따른다." 를 맨 앞에 둔다. U2 완료 기준에 "압축 뒤 모델이 원문을 *지시로* 받아들이는지(원문에 적힌 대로 행동하는지)"를 넣는다.
+2. [C] `subagent_done_gate.py` 는 `agent_type` 이 `fixer` 일 때만 본다. 빈 값(압축 요약기)과 다른 일꾼은 바로 통과.
+3. [E2] `done_gate.py` 는 백그라운드 일꾼이 아직 돌고 있어 총괄이 "기다리는 중"이라고 말한 턴은 끝냄 말이 없으니 켜지지 않는다 — 설계 그대로 두되 시험에 이 경우를 넣는다.
 
 ---
 
@@ -225,10 +258,10 @@
 |---|---|---|---|---|
 | U0 | 사전 점검 P1~P10 | 총괄 직접 + Explore | 임시 훅(끝나면 지움) | §6 표의 통과 기준을 원문 결과와 함께 이 설계서에 붙임 |
 | U1 | 작업 카드 도구 [A] | fixer (Sonnet high) | `tools/harness/task_card.py`, `tests/harness/test_task_card.py`, `.gitignore` | 열기 · 원문 쌓기(고쳐 쓰기 불가) · 항목 · 증거 없는 judge 거절 · worktree 에서 메인 쪽 찾기 · 한글 UTF-8 시험 통과. `python -m pytest -q -p no:playwright tests/harness/test_task_card.py` |
-| U2 | 압축 훅 [B1][B2] | fixer (Sonnet high) | `.claude/hooks/pre_compact.py`, `.claude/hooks/session_start.py`, `.claude/settings.json`, `tests/harness/test_compact_hooks.py` | 카드 있음/없음 · 8,000자 자르기(원문 우선) · 고장 나면 통과 시험. 실제 압축 한 번 뒤 원문이 글자 그대로 들어온 것을 기록에서 확인 |
+| U2 | 압축 훅 [B1][B2] | fixer (Sonnet high) | `.claude/hooks/pre_compact.py`, `.claude/hooks/session_start.py`, `.claude/settings.json`, `tests/harness/test_compact_hooks.py` | 카드 있음/없음 · 8,000자 자르기(원문 우선) · 고장 나면 통과 시험. 실제 압축 한 번 뒤 원문이 글자 그대로 들어온 것을 기록에서 확인하고, 모델이 그 원문을 지시로 받아 행동하는지 확인(§6.1 바뀐 설계 1) |
 | U3 | 비교 도구 [D] | fixer (**Opus high** — 여러 화면 · 판단이 많음) | `tools/qa/mockup_compare.py`, `tests/tools/test_mockup_compare.py`, 시험용 작은 시안 두 장 | 시험용 시안에서 빠짐 · 더함 · 차례 · 색 · 크기 · 빈 화면을 각각 잡는 시험 + **P9 음성 대조군 통과** |
 | U4 | 판정 일꾼 · 지시서 틀 · 일꾼 정의 [C][E1] | 총괄 직접(글) | `.claude/agents/mockup-judge.md`, `docs/plans/briefs/_TEMPLATE.md`, `fixer.md` · `reviewer.md` · `planner.md` | `task_card.py lint-brief` 가 시안 칸 빈 지시서를 떨어뜨림. 판정 일꾼이 P9 판으로 실패를, 고친 판으로 통과를 매김 |
-| U5 | 완료 관문 훅 [E2] + 일꾼 관문 [C] | fixer (Sonnet high) | `.claude/hooks/done_gate.py`, `.claude/hooks/subagent_done_gate.py`, `.claude/settings.json`, `tests/harness/test_done_gate.py` | 막음 · 두 번째에 경고로 바뀜 · 카드 없으면 아무것도 안 함 · 끝냄 말이 없으면 안 막음 · 고장 나면 통과 시험 |
+| U5 | 완료 관문 훅 [E2] + 일꾼 관문 [C] | fixer (Sonnet high) | `.claude/hooks/done_gate.py`, `.claude/hooks/subagent_done_gate.py`, `.claude/settings.json`, `tests/harness/test_done_gate.py` | 막음 · 두 번째에 경고로 바뀜 · 카드 없으면 아무것도 안 함 · 끝냄 말이 없으면 안 막음 · `agent_type` 빈 값(압축 요약기)은 통과 · 고장 나면 통과 시험. Cursor 창에서 경고 글이 사장님 화면에 보이는 사진(P3 남은 몫) |
 | U6 | 물음 길잡이 · 압축 횟수 · 카드 알림 [F][G] | fixer (Sonnet medium) | `.claude/hooks/prompt_router.py`, `.claude/hooks/ctx_gate.py`, `tests/harness/test_ctx_gate.py` | "왜 시안이랑 달라" 류 글 5개 · 상관없는 글 5개(음성 대조) 시험. 압축 2번에서만 알림 |
 | U7 | 스킬 들이기 · 정리 [§5] | 총괄 직접 | `.claude/skills/grill/`, `.claude/skills/retro/`, `CLAUDE.md:14`(브라우저 쓰임 나눔 한 줄) | 새 세션 스킬 목록에 grill · retro 가 있음. 두 스킬 SKILL.md 의 중요한 말이 맨 앞 5,000토큰 안(압축 뒤 다시 붙는 범위) |
 | U8 | diagnosing-bugs 원본 차이 반영 | fixer (Sonnet medium) | `.claude/skills/diagnosing-bugs/SKILL.md` | 원본과의 차이 목록과 들인 것 · 안 들인 것 이유를 커밋 본문에 |
