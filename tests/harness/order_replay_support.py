@@ -33,6 +33,7 @@ import task_card_read as trc  # noqa: E402
 import task_card_state as tcs  # noqa: E402,F401
 from orderkeep import edits  # noqa: E402
 
+REAL_SYNC_COMMITS = trc.oc.sync_commits  # env 가 끄기 전의 진짜 함수(9번 real_commit 시험이 되살린다)
 SID = "63b61339-aaaa-bbbb-cccc-000000000001"
 OTHER = "bbbb2222-aaaa-bbbb-cccc-000000000002"
 _RUN = subprocess.run
@@ -75,10 +76,14 @@ def env(request, tmp_path, monkeypatch, repo_template, capsys):
     base = datetime(2026, 12, 11, 9, 0, 0, tzinfo=ol.KST)
     tick = itertools.count()
     monkeypatch.setattr(ol, "now_kst", lambda: (base + timedelta(seconds=next(tick))).isoformat(timespec="seconds"))
+    monkeypatch.setenv("FOMS_CLAUDE_PROJECTS_DIR", str(tmp_path / "projects"))  # 진짜 ~/.claude/projects 를 안 읽게
     monkeypatch.setattr(trc, "PROJECT_ROOT", repo)
-    monkeypatch.setattr(trc.oc, "sync_commits", lambda r, s: [])
-    return SimpleNamespace(repo=repo, tasks=tmp_path / "tasks", tmp=tmp_path, mode=request.param,
-                           enforce=request.param == "enforce", mp=monkeypatch, capsys=capsys)
+    monkeypatch.setattr(trc.oc, "sync_commits", lambda r, s: [])  # 진짜 길은 9번의 real_commit 시험만 탄다
+    box = SimpleNamespace(repo=repo, tasks=tmp_path / "tasks", tmp=tmp_path, mode=request.param,
+                          enforce=request.param == "enforce", mp=monkeypatch, capsys=capsys, allow_errors=False)
+    yield box
+    if not box.allow_errors:  # 장치가 예외를 삼켜 None 을 돌려주면 "출력 없음"으로 지나가 버린다
+        assert error_rows() == [], error_rows()
 
 
 # ---------------------------------------------------------------- 훅 입력 · 부르기
@@ -222,8 +227,10 @@ def did_count(rule: str | None = None) -> int:
     return sum(1 for r in gate_rows() if r.get("did") == "deny" and (rule is None or r.get("rule") == rule))
 
 
-def judge_report(name: str, card_name: str) -> str:
-    return (FIX / f"{name}.md").read_text(encoding="utf-8").replace("{CARD}", card_name)
+def judge_report(name: str, card_name: str, item: int = 1) -> str:
+    """판정 보고 글 준비물. `item` 을 주면 보고 속 항목 1 을 그 번호로 바꾼다."""
+    text = (FIX / f"{name}.md").read_text(encoding="utf-8").replace("{CARD}", card_name)
+    return text.replace('"item": 1,', f'"item": {item},')
 
 
 def judge_round(env, report: str, agent: str = "a1b2c3d4e5f6a7b8c", items: str = "#1", tid: str = "toolu_j1"):
@@ -252,8 +259,7 @@ def assert_blocked(env, out: Any, rule: str) -> None:
     if env.enforce:
         assert is_deny(out), out
         assert did_count(rule) >= 1
-        if rule != "ask-tag":  # 질문 창 장치는 enforce 에서도 would 와 did 를 함께 적는다
-            assert would_count(rule) == 0
+        assert would_count(rule) == 0
     else:
         assert out is None
         assert would_count(rule) == 1
@@ -309,3 +315,31 @@ def tampers() -> list[dict]:
 
 def item_texts() -> list[str]:
     return [it["text"] for it in state()["items"]]
+
+
+def item_no(*, kind: str | None = None, auto: str | None = None, text: str | None = None, nth: int = 0) -> int:
+    """카드 상태에서 종류 · 자동 이름 · 글로 항목을 찾아 번호를 돌려준다.
+
+    자동 항목(order · cover · goal)이 장부에 먼저 적혀 앞 번호를 차지하므로, 시험은 번호를 숫자로 박지 않는다."""
+    items = state()["items"]
+    hits = [it["no"] for it in items if (kind is None or it["kind"] == kind)
+            and (auto is None or it.get("auto") == auto) and (text is None or text in it["text"])]
+    assert len(hits) > nth, items
+    return hits[nth]
+
+
+def clause_no(nth: int = 0) -> int:
+    """`nth` 번째(0부터) 원문 조각의 항목 번호."""
+    return item_no(kind="clause", nth=nth)
+
+
+def assert_close_blocked(env, *must: str) -> None:
+    """`task_card.py close` 가 막히는지: enforce 면 끝 코드 1 과 거절 글(`must` 가 다 든), log 면 `would` 한 줄.
+
+    log 에서 장부가 깨진 카드는 닫는 줄을 덧붙이지 못해 끝 코드 2 로 끝난다(닫히지 않는다)."""
+    code, out, err = cli(env, "card", "close")
+    if env.enforce:
+        assert code == 1, out + err
+        assert all(m in out for m in must), out
+    else:
+        assert code in (0, 2) and would_count("close-remaining") == 1, (code, err, gate_rows())

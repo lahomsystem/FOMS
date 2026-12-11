@@ -8,9 +8,9 @@ from datetime import datetime
 from pathlib import Path
 
 from order_replay_support import (  # noqa: F401  (repo_template 은 env 가 쓰는 도구)
-    OTHER, SID, bash_in, big_card, card, cli, edit, edits, env, ev, events, force_edit, gate_rows, make_big, hook, ol, owner_rows,
-    raw_rows, repo_template, report_text, say, sdir, state, state_rows, stop, tampers, tcs, verdict, would_count,
-    item_texts, judge_round, poc,
+    OTHER, SID, assert_close_blocked, bash_in, big_card, card, cli, edit, edits, env, ev, events, force_edit,
+    gate_rows, make_big, hook, item_no, ol, owner_rows, raw_rows, repo_template, report_text, say, sdir, state,
+    state_rows, stop, tampers, tcs, verdict, would_count, item_texts, judge_round, poc,
 )
 import order_report  # noqa: E402  (경로는 order_replay_support 가 잡는다)
 
@@ -54,10 +54,17 @@ def _tamper_round(env, mutate) -> None:
     bash_in(env, "bash_post", "git status", "toolu_t1")
 
 
-def _assert_broken(env, expect_verify: int = 1) -> None:
-    assert cli(env, "ledger", "verify", card())[0] == expect_verify
-    assert any("장부가 깨짐" in t for t in item_texts()) or tampers()
+def _assert_broken(env, card_verify: int = 1, why: str = "") -> None:
+    """표 34: `verify <카드>` · 인자 없는 `verify` 끝 코드, "장부가 깨짐" 항목, tamper 줄, 닫히지 않음."""
+    code, out, _ = cli(env, "ledger", "verify", card())
+    assert code == card_verify, out
+    code, out, _ = cli(env, "ledger", "verify")
+    assert code == 1 and why in out, out
+    assert "장부가 깨짐" in item_texts(), item_texts()
+    assert item_no(text="장부가 깨짐") in state()["remaining"]
     assert tampers()
+    assert state()["big"]
+    assert_close_blocked(env, "장부가 깨짐")
 
 
 def _cut_tail(path: Path, n: int) -> None:
@@ -67,22 +74,29 @@ def _cut_tail(path: Path, n: int) -> None:
 
 def test_row_34_events_tail_cut(env):
     _tamper_round(env, lambda: _cut_tail(ol.tasks_root() / card() / "events.jsonl", 2))
-    _assert_broken(env)
+    _assert_broken(env, why="끝이 어긋납니다")
 
 
 def test_row_34_events_deleted(env):
     _tamper_round(env, lambda: (ol.tasks_root() / card() / "events.jsonl").unlink())
-    assert tampers()
+    assert cli(env, "ledger", "verify", card())[0] == 1
+    code, out, _ = cli(env, "ledger", "verify")
+    assert code == 1 and "통째로 없어졌습니다" in out, out
+    assert item_texts() == ["장부가 깨짐"] and state()["remaining"] == [1]
+    assert [t["why"] for t in tampers()] == ["장부 파일이 없어졌습니다"]
+    code, _, err = cli(env, "card", "close")  # 통째로 지운 카드는 어느 방식에서도 닫히지 않는다
+    assert code == 2 and "통째로 없어져" in err, err
 
 
 def test_row_34_edits_tail_cut(env):
     _tamper_round(env, lambda: _cut_tail(sdir() / "edits.jsonl", 1))
-    assert tampers()
+    assert state()["reasons"] == []  # 고친 파일 줄이 줄어 사유가 꺼져도
+    _assert_broken(env, card_verify=0, why="edits.jsonl: 끝이 어긋납니다")  # 카드 장부는 멀쩡, 창 장부가 깨짐
 
 
 def test_row_34_head_deleted(env):
     _tamper_round(env, lambda: ol.head_path(ol.tasks_root() / card() / "events.jsonl").unlink())
-    assert tampers()
+    _assert_broken(env, why="`.head` 가 없습니다")
 
 
 def test_row_34_honest_append_is_fine(env):
@@ -150,8 +164,14 @@ def test_row_35_other_repo_by_cd(env):
 # ---------------------------------------------------------------- 36 · 면제는 눈에 보여야
 
 
+MOCKUP_ORDER = "이 화면은 시안 그대로 만들어 주세요. 버튼은 오른쪽에 두세요."
+WAIVER_TEXTS = ("no-mockup", "시안이 없는 일", "small", "작은 안내 화면")
+
+
 def _small_card(env) -> None:
-    big_card(env)
+    """시안 사유가 선 큰 일 카드에 판정 합격이 없는 `no-mockup` · `small` 줄."""
+    big_card(env, MOCKUP_ORDER)
+    assert "mockup" in state()["reasons"]
     force_edit(env, "templates/new.html", "toolu_w1")
     assert cli(env, "card", "no-mockup", "시안이 없는 일")[0] == 0
     assert cli(env, "card", "small", "templates/new.html", "작은 안내 화면")[0] == 0
@@ -160,16 +180,21 @@ def _small_card(env) -> None:
 def test_row_36_waivers_visible(env):
     _small_card(env)
     text = str(state()["released"])
-    assert "no-mockup" in text and "small" in text
-    assert "시안이 없는 일" in text and "작은 안내 화면" in text
-    out = str(stop(env))
-    assert "no-mockup" in out and "small" in out and "작은 안내 화면" in out
+    assert all(w in text for w in WAIVER_TEXTS), text
+    out = stop(env)
+    assert all(w in out["systemMessage"] for w in WAIVER_TEXTS), out
     code, out, err = cli(env, "card", "status")
-    assert code == 1 and "no-mockup" in out + err and "small" in out + err
-    rep = report_text(card(), [], new_areas=[{"file": "templates/new.html", "what": "안내", "result": "pass"}])
-    judge_round(env, rep, items="#1")
-    kinds_left = [c["kind"] for c in state()["released"]]
-    assert "small" not in kinds_left and "no-mockup" in kinds_left
+    assert code == 1 and all(w in out + err for w in WAIVER_TEXTS)
+    cover = item_no(auto="cover")  # 시안 사유 카드의 "시안 칸 적기" — no-mockup 에 합격을 주는 자리
+    rep = report_text(card(), [verdict(cover)],
+                      new_areas=[{"file": "templates/new.html", "what": "안내", "result": "pass"}])
+    judge_round(env, rep, items=f"#{cover}")
+    assert state()["released"] == []  # 두 줄 모두 합격으로 거둬진다
+    assert cover not in state()["remaining"]
+    for n in state()["remaining"]:
+        ev("allow", item=n, pick="x")
+    assert cli(env, "card", "close")[0] == 0
+    assert would_count("close-remaining") == 0
 
 
 def test_row_36_promote_check_shows_waivers(env):
@@ -182,14 +207,14 @@ def test_row_36_promote_check_shows_waivers(env):
     cap = env.capsys.readouterr()
     text = cap.out + cap.err
     assert res.code == (4 if env.enforce else 0)
-    assert "no-mockup" in text and "small" in text
+    assert all(w in text for w in WAIVER_TEXTS), text
 
 
 def test_row_36_close_shows_waivers(env):
     _small_card(env)
     code, out, err = cli(env, "card", "close")
     assert code == (1 if env.enforce else 0)
-    assert "no-mockup" in out + err and "small" in out + err
+    assert all(w in out + err for w in WAIVER_TEXTS), out + err
 
 
 # ---------------------------------------------------------------- 37 · log 로 돌린 하루의 결산

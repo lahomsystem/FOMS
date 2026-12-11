@@ -152,10 +152,14 @@ def ask_pre(payload: dict[str, Any], sid: str) -> dict[str, Any] | None:
     return None
 
 
+SKIPPED = frozenset({"[No preference]", "No preference"})
+
+
 def _picked(value: Any) -> str:
     if isinstance(value, list):
         value = ", ".join(str(v) for v in value)
-    return value.strip() if isinstance(value, str) else ""
+    text = value.strip() if isinstance(value, str) else ""
+    return "" if text in SKIPPED else text  # 설계서 [A2]: 건너뛴 답은 no-answer
 
 
 def answer_post(payload: dict[str, Any], sid: str) -> dict[str, Any] | None:

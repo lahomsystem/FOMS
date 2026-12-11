@@ -107,15 +107,15 @@ def _big_with_order(env) -> None:
 def test_row_05_compact_twice(env):
     _big_with_order(env)
     say(env, "계속")  # 큰 일 알림이 한 번 나가야 새 창 권고를 센다
-    outs = [hook(env, "pre_compact", "compact"),
-            hook(env, "session_start", "session_start"),
-            hook(env, "session_start", "session_start")]
+    outs = [hook(env, "pre_compact", "compact"), hook(env, "session_start", "session_start")]
+    assert f"attach {card()}" not in str(say(env, "하나"))  # 첫 압축 뒤에는 새 창 권고가 아직 없다
+    outs.append(hook(env, "session_start", "session_start"))
     for out in outs:
         assert ORDER_TEXT in context_of(out)
     assert context_of(outs[1]).startswith(tcs.ORIGIN_SENTENCE.split("{")[0])
     nudge = context_of(say(env, "다음"))
     assert f"attach {card()}" in nudge
-    assert f"attach {card()}" not in context_of(say(env, "그다음"))
+    assert f"attach {card()}" not in str(say(env, "그다음"))
 
 
 # ---------------------------------------------------------------- 6 · 일꾼에게 카드 머리 붙이기

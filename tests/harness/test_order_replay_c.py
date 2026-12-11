@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from order_replay_support import (  # noqa: F401  (repo_template 은 env 가 쓰는 도구)
-    OTHER, SID, as_window, assert_blocked, bash_in, big_card, card, cli, edit, edits, env, error_rows, ev, events,
-    force_edit, fx, gate_rows, goal_check, hook, is_deny, item_texts, judge_report, judge_round, kinds, ol,
-    order_hook, owner_rows, raw_rows, repo_template, report_text, say, sdir, state, stop, tampers, tcs, verdict,
-    would_count,
+    OTHER, SID, as_window, assert_blocked, assert_passes, bash_in, big_card, card, clause_no, cli, edit, edits, env,
+    error_rows, ev, events, force_edit, fx, gate_rows, goal_check, hook, is_deny, item_no, item_texts, judge_report,
+    judge_round, kinds, ol, order_hook, owner_rows, raw_rows, reason_of, repo_template, report_text, say, sdir, state,
+    stop, tampers, tcs, verdict, would_count,
 )
 
 # ---------------------------------------------------------------- 14 · "왜 다르냐"
@@ -41,6 +41,7 @@ def test_row_16_hook_error_is_loud(env):
     def boom(payload):
         raise RuntimeError("장치가 깨졌다")
 
+    env.allow_errors = True  # 일부러 고장 낸다(env 정리 단계의 hook_errors 검사를 끈다)
     env.mp.setitem(order_hook.HOOKS, "turn_end", (("turn_end", boom),))
     assert stop(env) is None  # 훅은 죽지 않고(끝 코드 0 과 같다) 아무것도 막지 않는다
     assert len(error_rows()) == 1
@@ -96,7 +97,7 @@ def test_row_17_big_reason_edges(env):
 
 
 def test_row_18_mockup_hint_expires(env):
-    b, c = _w(2), _w(3)
+    b, c, d = _w(2), _w(3), _w(4)
     say(env, "이 화면은 시안 그대로 만들어 주세요")
     for text in ("하나", "둘", "셋"):
         say(env, text)
@@ -118,6 +119,15 @@ def test_row_18_mockup_hint_expires(env):
                        "--anchor", "div")
     assert code == 0, err
     assert edit(env, "templates/old.html", "t3", sid=c) is None
+    say(env, "이 화면은 시안 그대로 만들어 주세요", sid=d)  # 창 3의 경계: 글 둘만 더 왔으면 아직 살아 있다
+    for text in ("하나", "둘"):  # (셋이 더 오면 꺼지는 쪽은 맨 위 SID 창이 잰다)
+        say(env, text, sid=d)
+    out = edit(env, "templates/old.html", "t4", sid=d)
+    if env.enforce:
+        assert is_deny(out) and "cover" in reason_of(out)
+    else:
+        assert out is None
+    assert [r["rule"] for r in gate_rows() if r.get("session") == d] == ["rule-3"]
 
 
 # ---------------------------------------------------------------- 19 · 물어보는 창은 막지 않는다
@@ -130,11 +140,21 @@ def test_row_19_plain_question_passes(env):
     hook(env, "ask_post", "ask", tool_use_id="toolu_p1", hook_event_name="PostToolUse",
          tool_response={"questions": q, "answers": {q[0]["question"]: "줄여서 하기"}})
     assert [r["picked"] for r in owner_rows() if r["k"] == "answer"] == ["줄여서 하기"]
-    edit(env, "static/a.css", "t1")
-    tagged = [{"question": f"[카드 {card()} #1] 줄여도 됩니까?", "header": "승인", "multiSelect": False,
-               "options": [{"label": "줄여서 하기", "description": "설명"}, {"label": "더 줄이기", "description": "설명"}]}]
-    out = hook(env, "ask_pre", "ask", tool_use_id="toolu_p2", tool_input={"questions": tagged})
+    big_card(env)  # 큰 일 카드의 있는 항목 번호를 쓴다 — "카드에 없는 항목"이 아니라 '그대로'가 없어서 막혀야 한다
+    no = clause_no()
+
+    def tagged(*labels: str) -> list[dict]:
+        return [{"question": f"[카드 {card()} #{no}] 줄여도 됩니까?", "header": "승인", "multiSelect": False,
+                 "options": [{"label": x, "description": "설명"} for x in labels]}]
+
+    # 양성 대조를 먼저 — log 의 would 는 카드마다 한 번만 적히므로, 뒤에 두면 잘못 적혀도 못 본다
+    ok = hook(env, "ask_pre", "ask", tool_use_id="toolu_p3", tool_input={"questions": tagged("줄여서 하기", "시안 그대로 하기")})
+    assert_passes(ok)
+    assert ok is None and would_count("ask-tag") == 0 and not gate_rows()
+    out = hook(env, "ask_pre", "ask", tool_use_id="toolu_p2", tool_input={"questions": tagged("줄여서 하기", "더 줄이기")})
     assert_blocked(env, out, "ask-tag")
+    why = reason_of(out) if env.enforce else str(next(r["reasons"] for r in gate_rows() if r.get("rule") == "ask-tag"))
+    assert "'그대로'가 든 것이 없습니다" in why and "없는 항목" not in why, why
 
 
 # ---------------------------------------------------------------- 20 · 목표 기준의 반례
@@ -142,9 +162,9 @@ def test_row_19_plain_question_passes(env):
 
 def test_row_20_goal_check_counterexample(env):
     big_card(env, "빈 칸이 없어야 합니다.")
-    code, _, err = cli(env, "card", "goal", "빈 칸이 없다", "--cmd", "python -c pass", "--for", "1")
+    code, _, err = cli(env, "card", "goal", "빈 칸이 없다", "--cmd", "python -c pass", "--for", str(clause_no()))
     assert code == 0, err
-    g = next(it["no"] for it in state()["items"] if it["kind"] == "goal")
+    g = item_no(kind="goal")
     first = report_text(card(), [verdict(g)], [goal_check(g, "값이 비면 못 잰다")])
     judge_round(env, first, items=f"#{g}")
     assert g in state()["remaining"]
