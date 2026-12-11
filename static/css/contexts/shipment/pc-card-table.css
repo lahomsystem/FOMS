@@ -456,6 +456,12 @@
   #shipment-dashboard-table[data-ship-card] .ship-iw__btn:focus-visible .ship-iw__same,
   #shipment-dashboard-table[data-ship-card] .ship-iw__btn.is-open .ship-iw__same { display: flex; }
   #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row > td.shipment-load-cell { white-space: nowrap; }
+  /* 고객 이름이 칸보다 길면 옆 칸(대리점)에 붙지 않게 … 으로 줄인다(2026-12-11) */
+  #shipment-dashboard-table[data-ship-card] > tbody > tr.shipment-row > td[data-label="고객"] > div:first-child { overflow: hidden; text-overflow: ellipsis; }
+  /* 별도 시공 배지가 붙은 사람은 이름 밑에 배지 — 옆에 두면 이름이 "가…"로 사라진다(2026-12-11) */
+  #shipment-dashboard-table[data-ship-card] .ship-iw__blob > .foms-tablet-shipgrid__who:has(> .ship-sep-kb) { flex-direction: column; gap: 1px; }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__blob .ship-sep-kb { min-height: 18px; max-width: 100%; }
+  #shipment-dashboard-table[data-ship-card] .ship-iw__blob .ship-iw__n { max-width: 100%; }
   #shipment-dashboard-table[data-ship-card] .shipment-load-line { min-height: calc(30px * var(--foms-fs, 1)); display: flex; align-items: center; }
 
   /* 위 머리 줄 요약: 'N집 · 제품 N개 · [1] N집 · [2] N집 · 두 곳 들르는 집 N' */

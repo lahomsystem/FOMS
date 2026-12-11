@@ -576,6 +576,9 @@
   body.erp-mobile-v2-layout .ship-iw__btn:not(.is-run) .ship-iw__blob { border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; }
   body.erp-mobile-v2-layout .ship-iw__blob > .foms-tablet-shipgrid__who { gap: 6px; min-width: 0; }
   body.erp-mobile-v2-layout .ship-iw__n { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  body.erp-mobile-v2-layout .ship-iw__blob > .foms-tablet-shipgrid__who:has(> .ship-sep-kb) { flex-direction: column; gap: 1px; }
+  body.erp-mobile-v2-layout .ship-iw__blob .ship-sep-kb { min-height: 18px; max-width: 100%; }
+  body.erp-mobile-v2-layout .ship-iw__blob .ship-iw__n { max-width: 100%; }
   body.erp-mobile-v2-layout .ship-iw__btn.is-cont .ship-iw__blob > .foms-tablet-shipgrid__who > * { visibility: hidden; }
   body.erp-mobile-v2-layout .ship-iw__same {
     position: absolute;
