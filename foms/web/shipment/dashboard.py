@@ -44,8 +44,8 @@ from foms.services.shipment.day_load import day_load_lines
 from foms.services.shipment.item_load import item_load_lines, load_places
 from foms.services.shipment.separate_install import KIND_LABELS, as_row_view, judge_order, known_names, separate_map
 from foms.services.shipment.readiness import READY_MAKE, attach_ship_readiness, is_outsourced, ready_detail, ship_readiness
-from foms.web.shipment.phone_sheet import phone_assign_view, phone_drawings, phone_sheet_context
-from foms.web.shipment.phone_view import build_ship_phone, search_pairs
+from foms.web.shipment.phone_sheet import _is_installer, phone_assign_view, phone_drawings, phone_sheet_context
+from foms.web.shipment.phone_view import build_ship_phone, hide_outsource, search_pairs
 from foms.services.shipment.phone_scope import VIEW_MINE, phone_scope, table_args as phone_table_args
 from foms.services.production.part_marks_query import order_marks
 from foms.services.production_read_model import fetch_production_current_run_ids
@@ -890,6 +890,8 @@ def erp_shipment_dashboard():
             # 시공일 없는 협력사 주문(희망일) — '내 주문' 화면이 그날 줄로 편다(일정 줄을 읽지 않게 따로 넘긴다).
             pending=[(o, d) for o, d in _row_pending if o.id not in _row_ids] if phone_mine_list else (),
         )
+        if _is_installer(current_user):  # 기사님 목록 줄엔 외주 시공 표시를 뺀다(세부 창은 그대로 — 사장님 2026-12-11)
+            hide_outsource(ship_phone)
 
     # 협력사 희망일 판은 회사 전체 확정 대기 협력사 주문 · 최근 정한 기록 · 회사 잔여 용량을 싣는다 — 프리랜서는 끈다.
     # 내 주문이 확정 대기면 위 목록 줄(partner_request_text)에 그대로 보인다.

@@ -25,7 +25,8 @@ from foms.services.orders.schedule_row_kind import row_as_visit_too, row_is_as
 from foms.services.shipment.item_load import item_load_lines, load_places, today_load_plan
 from foms.services.shipment.load_text import is_both, load_label
 from foms.services.shipment.readiness import READY_LABELS, is_outsourced, ship_readiness
-from foms.services.shipment.item_workers import split_outsource
+from foms.services.shipment.item_workers import day_item_names, split_outsource, union_names
+from foms.services.erp_permissions import is_order_related_to_user
 from foms.services.erp_shipment_settings import current_separate_map
 from foms.services.shipment.separate_install import as_row_view, judge_order
 from foms.services.shipment_dashboard_display import attach_shipment_row_kinds
@@ -115,6 +116,15 @@ def worker_names(order: Any) -> list[str]:
     return [str(w).strip() for w in (raw if isinstance(raw, list) else []) if str(w or '').strip()]
 
 
+def day_worker_names(order: Any, items: Optional[list], sep_map: Optional[dict[str, str]]) -> list[str]:
+    """그날 시공자 이름 — 그날 품목의 품목 시공자를 합친 것, 없으면 주문 시공자(세부 창 ``phone_sheet`` 와 같은 규칙).
+
+    이틀 시공 주문에서 그날 오지 않는 사람이 목록 줄에 적히지 않게 한다(사장님 2026-12-11 '목록 줄도 그날 사람만').
+    """
+    names = union_names(day_item_names(_sd(order), items, sep_map)) if items else []
+    return names or worker_names(order)
+
+
 def row_address(order: Any) -> str:
     """주소 한 줄 — 주문 주소 칸, 없으면 주문서 현장 주소."""
     text = str(getattr(order, 'address', None) or '').strip()
@@ -154,7 +164,8 @@ def phone_row(order: Any, *, is_as: bool, as_visit_too: bool, view: Any, ready: 
     time = row_time_text(order)
     badges = list(getattr(view, 'badges', ()) or ()) if view is not None else []
     # 시공자 줄 — 우리 시공자만 적고 외주 시공 이름은 끝에 '외주 …'로 따로(사장님 2026-12-11 '따로 표시').
-    workers, outsource = split_outsource(worker_names(order), current_separate_map())
+    sep_map = current_separate_map()
+    workers, outsource = split_outsource(day_worker_names(order, items, sep_map), sep_map)
     return {
         'id': order.id,
         'customer': str(getattr(order, 'customer_name', None) or '').strip() or '-',
@@ -267,8 +278,22 @@ def search_days(pairs: Iterable[tuple[Any, str]], *, today: datetime.date, sep_m
     return out
 
 
+def not_my_day(order: Any, day: str, user: Any, sep_map: Optional[dict[str, str]]) -> bool:
+    """주문 시공자로만 '내 주문'에 든 사람이 그날 품목 시공자에 없는가(이틀 시공 주문의 다른 날 — 사장님 2026-12-11).
+
+    담당 · 영업 · 도면으로 묶인 사람은 날과 상관없이 남긴다. 그날 품목 시공자가 없으면(주문 시공자로 되돌아감) 남긴다.
+    """
+    me = {str(v or '').strip().lower() for v in (getattr(user, 'name', None), getattr(user, 'username', None))} - {''}
+    if not me or not me & {n.lower() for n in worker_names(order)}:
+        return False
+    if is_order_related_to_user(order, user, scope='sales') or is_order_related_to_user(order, user, scope='drawing'):
+        return False
+    items = visible_items_for_dates(order, target_date=day)
+    return not me & {n.lower() for n in day_worker_names(order, items, sep_map)}
+
+
 def mine_pairs(rows: Iterable[Any], pending: Iterable[tuple[Any, str]], *, date_from: str,
-               date_to: str) -> list[tuple[Any, str]]:
+               date_to: str, user: Any = None, sep_map: Optional[dict[str, str]] = None) -> list[tuple[Any, str]]:
     """'내 주문' 2주 일정표의 (주문, 날짜) 짝 — 날짜 차례(쿼리 0).
 
     짝 = 주문의 시공일 · AS 방문일 가운데 기간 안 날(``extract_dashboard_target_dates`` — 하루 보기가 그날 줄을 고르는 판정
@@ -280,6 +305,8 @@ def mine_pairs(rows: Iterable[Any], pending: Iterable[tuple[Any, str]], *, date_
         pending: 그 가운데 시공일 없는 협력사 주문의 (주문, 희망일).
         date_from: 기간 첫날('YYYY-MM-DD').
         date_to: 기간 끝날.
+        user: '내 주문'을 보는 사람 — 주면 그날 품목 시공자에 없는 날 짝을 뺀다(:func:`not_my_day`).
+        sep_map: 별도 시공 상자 지도.
 
     Returns:
         ``[(Order, 'YYYY-MM-DD')]`` 날짜 차례(같은 날은 번호 차례 — 날 안 차례는 :func:`search_days` 가 다시 정한다).
@@ -294,13 +321,15 @@ def mine_pairs(rows: Iterable[Any], pending: Iterable[tuple[Any, str]], *, date_
     for order, day in itertools.chain(dated, wish):
         if date_from <= day <= date_to and (order.id, day) not in seen:
             seen.add((order.id, day))
+            if user is not None and not_my_day(order, day, user, sep_map):
+                continue
             pairs.append((order, day))
     pairs.sort(key=lambda p: (p[1], p[0].id))
     return pairs
 
 
 def mine_days(rows: Iterable[Any], pending: Iterable[tuple[Any, str]], *, date_from: str, date_to: str,
-              today: datetime.date, sep_map: dict[str, str], known: Any) -> dict[str, Any]:
+              today: datetime.date, sep_map: dict[str, str], known: Any, user: Any = None) -> dict[str, Any]:
     """'내 주문' 2주 일정표 — 날짜 머리로 묶은 줄 + 탭 숫자(쿼리 0).
 
     그날 품목 · 줄 종류 · 별도 판정 · 준비 배지는 날마다 다시 정한다(검색 결과 줄과 같은 :func:`search_days`).
@@ -315,11 +344,12 @@ def mine_days(rows: Iterable[Any], pending: Iterable[tuple[Any, str]], *, date_f
         today: KST 오늘.
         sep_map: 별도 시공 상자 지도.
         known: 설정이 아는 이름.
+        user: '내 주문'을 보는 사람(그날 시공자가 아닌 날 짝을 뺀다 — :func:`mine_pairs`).
 
     Returns:
         ``{days: [{day, label, rows}], count, late, load_plan, load_notices}``.
     """
-    pairs = mine_pairs(rows, pending, date_from=date_from, date_to=date_to)
+    pairs = mine_pairs(rows, pending, date_from=date_from, date_to=date_to, user=user, sep_map=sep_map)
     days = search_days(pairs, today=today, sep_map=sep_map, known=known)
     flat = [r for d in days for r in d['rows']]
     return {
@@ -376,5 +406,5 @@ def today_load_card(pairs: Iterable[tuple[Any, str]], today: datetime.date) -> d
 
 __all__ = [
     'SEARCH_LIMIT', 'SUMMARY_ORDER', 'today_load_card', 'day_label', 'day_view', 'mine_days', 'mine_pairs', 'phone_row', 'product_text',
-    'load_change_notices', 'ready_summary', 'row_address', 'row_time_text', 'search_days', 'time_sort_key', 'time_tone', 'worker_names',
+    'load_change_notices', 'not_my_day', 'ready_summary', 'day_worker_names', 'row_address', 'row_time_text', 'search_days', 'time_sort_key', 'time_tone', 'worker_names',
 ]
