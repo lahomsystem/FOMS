@@ -163,14 +163,31 @@ def _build_context(source: str) -> tuple[str, str]:
     return "", ""
 
 
+def _with_orderkeep(payload: dict, existing: dict | None) -> dict | str | None:
+    """일 지키기 장치(`order_hook` 의 `session_start`: 압축 뒤 카드 되살리기 · 하루 한 번 장부 정리)를 부르고
+    기존 출력 뒤에 합친다. 불러오기부터 깨져도 기존 출력을 그대로 돌려준다(설계서 [W])."""
+    try:
+        import order_hook  # type: ignore[import-not-found]
+
+        return order_hook.attach("session_start", payload, existing)
+    except Exception as exc:  # noqa: BLE001 - fail-open + 로그
+        hook_log(f"order_hook session_start 건너뜀: {type(exc).__name__}: {exc}", tag="session_start")
+        return existing
+
+
 def main() -> None:
-    """SessionStart 페이로드를 처리하고 additionalContext를 주입한다."""
+    """SessionStart 페이로드를 처리하고 additionalContext를 주입한다.
+
+    훅은 startup · resume · compact · clear · fork 모두에서 불리지만, 기존 알림은 `_build_context` 가
+    startup · resume 에서만 만든다. 나머지 셋에서는 일 지키기 장치만 돈다.
+    """
     payload = read_stdin_json()
+    output: dict | None = None
     try:
         source = str(payload.get("source") or "startup")
         context, user_warning = _build_context(source)
         if context or user_warning:
-            output: dict = {
+            output = {
                 "hookSpecificOutput": {
                     "hookEventName": "SessionStart",
                     "additionalContext": context,
@@ -178,9 +195,11 @@ def main() -> None:
             }
             if user_warning:
                 output["systemMessage"] = user_warning  # 창을 열 때 사용자 화면에 바로 보인다
-            write_stdout_json(output)
     except Exception as exc:  # noqa: BLE001 - fail-open + 로그
         hook_log(f"session_start fail-open: {type(exc).__name__}: {exc}", tag="session_start")
+    out = _with_orderkeep(payload, output) if isinstance(payload, dict) else output
+    if isinstance(out, dict) and out:
+        write_stdout_json(out)
     sys.exit(0)
 
 

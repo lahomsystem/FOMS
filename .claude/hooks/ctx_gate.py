@@ -149,8 +149,11 @@ def _latest_context_tokens(transcript_path: str) -> tuple[int | None, str]:
     return None, "no_usage"
 
 
-def _process(payload: dict) -> None:
-    """페이로드를 평가해 임계 초과 시에만 additionalContext를 주입한다."""
+def _process(payload: dict, emit=None) -> None:
+    """페이로드를 평가해 임계 초과 시에만 additionalContext를 주입한다.
+
+    emit: 출력을 받을 함수(없으면 곧바로 stdout). `main` 은 일 지키기 장치 출력과 합치려고 받아 둔다.
+    """
     transcript_path = str(payload.get("transcript_path") or "")
     if not transcript_path or not os.path.exists(transcript_path):
         hook_log(f"transcript 부재 — 게이트 스킵: {transcript_path!r}", tag="ctx_gate")
@@ -180,7 +183,7 @@ def _process(payload: dict) -> None:
     if used < threshold:
         return
 
-    write_stdout_json(
+    (emit or write_stdout_json)(
         {
             "hookSpecificOutput": {
                 "hookEventName": "UserPromptSubmit",
@@ -191,13 +194,29 @@ def _process(payload: dict) -> None:
     _write_state({"session_id": session_id, "last_fire_ts": now})
 
 
+def _with_orderkeep(payload: dict, existing: dict | None) -> dict | str | None:
+    """일 지키기 장치(`order_hook` 의 `prompt`: 사장님 글 적기 → `<task-notification>` 글이면 `edits.bg_settle`
+    → 알림)를 부르고 기존 출력 뒤에 합친다. 불러오기부터 깨져도 기존 출력을 그대로 돌려준다(설계서 [W])."""
+    try:
+        import order_hook  # type: ignore[import-not-found]
+
+        return order_hook.attach("prompt", payload, existing)
+    except Exception as exc:  # noqa: BLE001 - fail-open + 로그
+        hook_log(f"order_hook prompt 건너뜀: {type(exc).__name__}: {exc}", tag="ctx_gate")
+        return existing
+
+
 def main() -> None:
     """UserPromptSubmit 페이로드를 처리한다. 어떤 실패도 fail-open(exit 0)."""
     payload = read_stdin_json()
+    found: list[dict] = []
     try:
-        _process(payload)
+        _process(payload, found.append)
     except Exception as exc:  # noqa: BLE001 - fail-open + 로그
         hook_log(f"ctx_gate fail-open: {type(exc).__name__}: {exc}", tag="ctx_gate")
+    out = _with_orderkeep(payload, found[0] if found else None) if isinstance(payload, dict) else None
+    if isinstance(out, dict) and out:
+        write_stdout_json(out)
     sys.exit(0)
 
 

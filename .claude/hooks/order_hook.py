@@ -8,7 +8,7 @@
 - `merge(출력들)` — 막는 결정(`deny`)이 하나라도 있으면 막고, `additionalContext` 와 `systemMessage` 는
   줄바꿈으로 이어 붙인다.
 - 명령줄 — `python .claude/hooks/order_hook.py <이름>` 은 stdin 의 훅 입력을 읽어 합친 출력을 stdout 에 낸다.
-  이미 있는 훅(`ctx_gate.py` · `session_start.py` · `guard_shell.py` · `post_bash.py`)은 안에서 `run` 을 부른다.
+  이미 있는 훅(`ctx_gate.py` · `session_start.py` · `guard_shell.py` · `post_bash.py`)은 안에서 `attach`(= `run` 뒤 기존 출력과 합치기)를 부른다.
 
 켜는 방식이 `off` 이면 아무것도 하지 않고 출력도 없다. 끝 코드는 늘 0 이다.
 """
@@ -207,6 +207,22 @@ def run(name: str, payload: dict[str, Any]) -> dict[str, Any] | str | None:
         except Exception as exc:  # noqa: BLE001 — 한 장치의 고장이 다른 장치를 막지 않는다
             _log_fail(device, exc, payload.get("session_id"))
     return merge(outputs)
+
+
+def attach(name: str, payload: dict[str, Any], existing: dict[str, Any] | None) -> dict[str, Any] | str | None:
+    """이미 있는 훅(`guard_shell.py` 등)이 부른다. 장치 출력을 기존 출력 뒤에 합친다.
+
+    기존 출력이 앞에 서므로 기존의 확인(`ask`) · 막음(`deny`) 결정은 그대로 남고, 장치가 막을 때만 막음으로 바뀐다.
+    장치가 낼 것이 없으면 기존 출력을 그대로 돌려준다(글자 하나 바뀌지 않는다).
+    """
+    try:
+        out = run(name, payload)
+        if not out:
+            return existing
+        return merge([existing, out]) if existing else out
+    except Exception as exc:  # noqa: BLE001 — 장치 고장이 기존 훅을 죽이지 않는다
+        _log_fail("order_hook", exc, payload.get("session_id") if isinstance(payload, dict) else None)
+        return existing
 
 
 def emit(out: dict[str, Any] | str | None) -> None:

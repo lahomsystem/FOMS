@@ -94,61 +94,82 @@ def _log_command(project_root: str, decision: str, label: str, command: str) -> 
         hook_log(f"SHELL_GUARD_LOG 기록 실패: {exc}", tag="guard_shell")
 
 
-def _emit(decision: str, label: str, command: str) -> None:
-    """PreToolUse 신스키마로 판정 결과를 출력한다."""
+def _output(decision: str, label: str, command: str) -> dict:
+    """PreToolUse 신스키마 판정 출력을 만든다."""
     reason = f"[{'차단' if decision == 'deny' else '확인'}] {label}: {command[:100]}"
-    write_stdout_json(
-        {
-            "hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "permissionDecision": decision,
-                "permissionDecisionReason": reason,
-            }
+    return {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": decision,
+            "permissionDecisionReason": reason,
         }
+    }
+
+
+def _decide(payload: dict, command: str) -> dict | None:
+    """기존 안전장치 판정. allow 면 None, ask/deny 면 기록을 남기고 출력을 돌려준다."""
+    project_root = get_project_root()
+    session_id = find_key_recursive(
+        payload,
+        ["session_id", "sessionId", "conversation_id", "conversationId", "id"],
+        default="unknown",
     )
+    # 훅은 메인 체크아웃에서 돌지만 명령은 워크트리에서 돌 수 있다 — payload cwd 를 넘겨
+    # push 범위를 실제 저장소로 판정한다(설계서 2026-11-02 push-guard-effective-repo F1).
+    payload_cwd = payload.get("cwd") if isinstance(payload.get("cwd"), str) else None
+    _note_pre_head(project_root, session_id, command, payload_cwd)
+    classify_command = _load_classifier(project_root)
+    try:
+        decision, label = classify_command(
+            command, project_root=project_root, session_id=session_id, cwd=payload_cwd
+        )
+    except TypeError:  # cwd 인자를 모르는 옛 guard_policy(메인 체크아웃이 뒤처진 경우)
+        decision, label = classify_command(
+            command, project_root=project_root, session_id=session_id
+        )
+
+    if decision == "allow":
+        return None
+
+    normalized = " ".join(str(command).split())
+    _log_command(project_root, decision, label, normalized)
+    return _output(decision, label, normalized)
+
+
+def _with_orderkeep(payload: dict, existing: dict | None) -> dict | str | None:
+    """일 지키기 Bash 앞 장치(`order_hook` 의 `bash_pre`: 고친 파일 앞 기록 · 운영 올리기 감시)를 부르고
+    기존 판정 뒤에 합친다. 기존 판정이 먼저라 기존이 막거나 물으면 그대로 남는다. 불러오기부터 깨져도
+    기존 판정을 그대로 돌려준다(설계서 [W])."""
+    try:
+        import order_hook  # type: ignore[import-not-found]
+
+        return order_hook.attach("bash_pre", payload, existing)
+    except Exception as exc:  # noqa: BLE001 - fail-open, 단 반드시 기록
+        hook_log(f"order_hook bash_pre 건너뜀: {type(exc).__name__}: {exc}", tag="guard_shell")
+        return existing
 
 
 def main() -> None:
     """PreToolUse 훅 진입점. 판정 중 예외는 통과가 아니라 ask(사용자 확인)로 닫는다."""
     command = ""
+    payload: dict = {}
+    existing: dict | None = None
     try:
         payload = read_stdin_json()
         command = (payload.get("tool_input") or {}).get("command", "")
         if not command:
             return
-
-        project_root = get_project_root()
-        session_id = find_key_recursive(
-            payload,
-            ["session_id", "sessionId", "conversation_id", "conversationId", "id"],
-            default="unknown",
-        )
-        # 훅은 메인 체크아웃에서 돌지만 명령은 워크트리에서 돌 수 있다 — payload cwd 를 넘겨
-        # push 범위를 실제 저장소로 판정한다(설계서 2026-11-02 push-guard-effective-repo F1).
-        payload_cwd = payload.get("cwd") if isinstance(payload.get("cwd"), str) else None
-        _note_pre_head(project_root, session_id, command, payload_cwd)
-        classify_command = _load_classifier(project_root)
-        try:
-            decision, label = classify_command(
-                command, project_root=project_root, session_id=session_id, cwd=payload_cwd
-            )
-        except TypeError:  # cwd 인자를 모르는 옛 guard_policy(메인 체크아웃이 뒤처진 경우)
-            decision, label = classify_command(
-                command, project_root=project_root, session_id=session_id
-            )
-
-        if decision == "allow":
-            return
-
-        normalized = " ".join(str(command).split())
-        _log_command(project_root, decision, label, normalized)
-        _emit(decision, label, normalized)
+        existing = _decide(payload, command)
     except Exception as exc:  # noqa: BLE001 - 판정 불가는 확인으로 닫는다(SEC-13)
         hook_log(f"guard_shell 예외 → ask: {exc}", tag="guard_shell")
-        try:
-            _emit("ask", "가드 오류 — 확인 필요", " ".join(str(command).split()))
-        except Exception as emit_exc:  # noqa: BLE001 - 출력조차 실패하면 기록만
-            hook_log(f"guard_shell ask 출력 실패: {emit_exc}", tag="guard_shell")
+        existing = _output("ask", "가드 오류 — 확인 필요", " ".join(str(command).split()))
+    out = _with_orderkeep(payload, existing) if isinstance(payload, dict) and payload else existing
+    if not isinstance(out, dict) or not out:
+        return
+    try:
+        write_stdout_json(out)
+    except Exception as emit_exc:  # noqa: BLE001 - 출력조차 실패하면 기록만
+        hook_log(f"guard_shell ask 출력 실패: {emit_exc}", tag="guard_shell")
 
 
 if __name__ == "__main__":

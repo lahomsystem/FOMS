@@ -17,4 +17,8 @@ def _isolate_harness_logs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Pa
     log_dir = tmp_path / "_harness_logs"
     log_dir.mkdir(exist_ok=True)
     monkeypatch.setenv("FOMS_HARNESS_LOG_DIR", str(log_dir))
+    # 일 지키기 장부도 실제 docs/harness/runtime/tasks 대신 tmp 로(U20 에서 기존 훅에 장치가 붙었다).
+    # 시험이 따로 값을 넣으면 그 값이 이긴다(monkeypatch.setenv 는 나중 것이 남는다).
+    monkeypatch.setenv("FOMS_ORDER_TASKS_ROOT", str(tmp_path / "_order_tasks"))
+    monkeypatch.setenv("FOMS_CLAUDE_PROJECTS_DIR", str(tmp_path / "_claude_projects"))
     return log_dir
