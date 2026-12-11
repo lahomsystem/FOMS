@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "tests", "__pycache__", "docs", "build", "dist"}
+CODE_DIRS = ("foms", "scripts", "tools")  # 운영 코드가 사는 곳 — 시험 · 문서 · 내려받은 꾸러미는 보지 않는다
 PATTERN = re.compile(r"\bpropose_create\b")
 
 CALLERS = frozenset({
@@ -30,9 +30,10 @@ CALLERS = frozenset({
 
 def _found() -> set[str]:
     out: set[str] = set()
-    for path in ROOT.rglob("*.py"):
+    paths = [*ROOT.glob("*.py"), *(p for d in CODE_DIRS for p in (ROOT / d).rglob("*.py"))]
+    for path in paths:
         rel = path.relative_to(ROOT)
-        if SKIP_DIRS & set(rel.parts):
+        if "__pycache__" in rel.parts:
             continue
         try:
             text = path.read_text(encoding="utf-8")
