@@ -79,7 +79,7 @@
 - G7. "왜 다르냐"는 물음에는 사과가 아니라 차이표(시안 줄 · 실제 · 다른 점), 어디서 샜는지 한 줄, 다시 안 새게 할 장치 한 줄로 답한다.
 - G8. 포콕 스킬에서 쓸모 있는 것만 우리 식으로 들이고, 겹치는 기존 스킬을 정리한다.
 - G9. 질문 창은 중요한 갈림길에서만 뜬다(§10-14). 큰 일 하나에 세 번 안팎이다(§4 [Q]). 카드를 여는 일로는 한 번도 여쭙지 않는다.
-- G10. 창이 저장소 파일을 처음 고치면 사장님께 여쭙지 않고 **가벼운 카드**가 저절로 열린다. 가벼운 카드는 사장님 글과 고친 파일을 적기만 하고 아무것도 막지 않는다. **큰 일 표시**(§3.2)가 선 뒤부터 시안 비교 · 판정 · 닫기 · 승격 검사가 걸린다(§10-16 · 17). 카드는 창이 아니라 일 하나에 묶인다. 카드를 닫으면 그 창의 다음 고침부터는 새 가벼운 카드가 받고, 큰 일 사유도 닫은 뒤의 줄만으로 다시 센다(§3.2).
+- G10. 창이 저장소 파일을 처음 고치면 사장님께 여쭙지 않고 **가벼운 카드**가 저절로 열린다. 가벼운 카드는 사장님 글과 고친 파일을 적기만 하고 아무것도 막지 않는다. **큰 일 표시**(§3.2)가 선 뒤부터 시안 비교 · 판정 · 닫기 · 승격 검사가 걸린다(§10-16 · 17). 카드는 창이 아니라 일 하나에 묶인다. 카드를 닫으면 그 창의 다음 고침부터는 새 가벼운 카드가 받고(같은 턴 안의 고침은 닫은 카드를 다시 연다, §3.2), 큰 일 사유도 닫은 뒤의 줄만으로 다시 센다(§3.2).
 
 **하지 않을 것**
 
@@ -116,7 +116,7 @@
 ### 3.1 모든 장치가 함께 쓰는 약속
 
 1. **저장 자리** — 모두 git 밖, 이 컴퓨터에만 둔다(§10-2. 저장소가 공개라 사장님 말씀 원문을 커밋에 올리지 않는다). 뿌리는 메인 체크아웃의 `docs/harness/runtime/tasks/` 이고, 세션 작업 폴더에서 불러도 `.git` 을 따라가 메인 쪽을 찾는다. 지금은 이 경로가 git 에 무시되지 않으므로(`git check-ignore` 끝 코드 1, 실측) U1 이 `.gitignore` 줄부터 넣는다.
-   - `tasks/<카드>/events.jsonl` — 카드에 생긴 일 전부. `tasks/<카드>/ORDER.md` — 원문만 모아 사람이 읽게 만든 파일(원문이 바뀔 때마다 events 에서 통째로 다시 만든다. 만드는 곳은 `task_card.py` 한 곳, U2b). `tasks/<카드>/compare/` — 비교 보고서. `tasks/<카드>/verdicts/` — 판정 일꾼 보고 글.
+   - `tasks/<카드>/events.jsonl` — 카드에 생긴 일 전부. `tasks/<카드>/ORDER.md` — 원문만 모아 사람이 읽게 만든 파일(원문이 바뀔 때마다 events 에서 통째로 다시 만든다. 만드는 곳은 `task_card.py` 한 곳, U2b). `tasks/<카드>/compare/` — 비교 보고서. `tasks/<카드>/verdicts/` — 판정 일꾼 보고 글. `tasks/<카드>/would/` — 같은 짝의 `would` 를 한 번만 적었다는 빈 표시 파일(§3.1-4).
    - `tasks/_sessions/<창 번호>/owner.jsonl`(사장님 글 장부) · `edits.jsonl`(고친 파일 장부) · `state.jsonl`(세는 값 · 일꾼 호출 기록) · `card`(지금 열려 있는 카드 이름 한 줄. 카드를 닫으면 비운다) · `bash_pre/<tool_use_id>.json`(Bash 앞 기록) · `roots.json`(폴더마다 찾아 둔 저장소 뿌리) · `would/`(한 번 적은 짝 표시).
    - `tasks/_log/gate_log.jsonl`(막은 일과 막았을 일) · `tasks/_log/hook_errors.jsonl`(훅 고장).
    - `tasks/_heads/<장부 파일의 상대 경로>.head` — 장부 파일마다 마지막 줄 번호와 그 줄의 지문(§3.3 장부 지키기). `tasks/_log/labels.jsonl` 과 `tasks/_log/label_reports/` — log 기간의 라벨과 reviewer 보고 글 사본(§9.2).
@@ -178,7 +178,7 @@
 |---|---|
 | `owner.jsonl` | `prompt`(prompt_id · text) · `ask`(tool_use_id · 물음마다 q 와 options · tag) · `answer`(tool_use_id · q · picked) · `no-answer`(tool_use_id · q) · `closed`(tool_use_id) |
 | `edits.jsonl` | `edit`(path · root · tool · agent_type · sha · existed · tool_use_id) · `shell`(path · root · sha · tool_use_id) · `shell-commit`(path · root · sha · commit · existed · tool_use_id) |
-| `state.jsonl` | `pre`(tool_use_id · path · existed) · `planner_call`(tool_use_id) · `judge_call`(tool_use_id · card · items · tagged) · `compact`(몇 번째) · `hotfix`(owner 줄 번호) · `promoted` · `notified`(무엇을 알렸나) |
+| `state.jsonl` | `pre`(tool_use_id · path · existed) · `planner_call`(tool_use_id) · `judge_call`(tool_use_id · card · items · tagged) · `compact`(몇 번째) · `promoted` · `notified`(무엇을 알렸나) |
 | `events.jsonl` | §4 [A] 의 줄 종류 표 |
 | `gate_log.jsonl` | 창 번호 · card · device · rule · `would` 나 `did` · ms(훅이 걸린 시간) · 큰 일 사유 |
 | `hook_errors.jsonl` | 창 번호 · device · err · notified |
@@ -193,9 +193,9 @@
 
 ### [A] 작업 카드 — 처음 지시를 파일로 붙잡는다
 
-**만드는 파일**: `tools/harness/order_ledger.py`(장부 읽고 쓰기 · 줄 모양 표 · 사슬 확인 · 켜는 방식 · 고장 적기 · 원문 대조 · `mode` · `verify` · `prune` 명령, U1) · `tools/harness/order_report.py`(log 기간 셈 `report`, U1b) · `tools/harness/task_card_state.py`(줄들을 읽어 지금 상태 · 큰 일 사유 · 카드 머리 · 표지 · 요약을 만드는 순수 함수, U2a) · `tools/harness/task_card.py`(카드에 적는 명령과 `ORDER.md` 만들기, U2b) · `tools/harness/task_card_read.py`(읽기 · 닫기 명령. `task_card.py` 가 이름만 넘겨 부른다, U2c).
+**만드는 파일**: `tools/harness/order_ledger.py`(장부 읽고 쓰기 · 줄 모양 표 · 사슬 확인 · 켜는 방식 · 고장 적기 · 원문 대조 · `mode` · `verify` · `prune` 명령, U1) · `tools/harness/order_report.py`(log 기간 셈 `report`, U1b) · `tools/harness/task_card_state.py`(줄들을 읽어 지금 상태 · 큰 일 사유 · 카드 머리 · 표지 · 요약을 만드는 순수 함수, U2a) · `tools/harness/task_card.py`(카드에 적는 명령과 `ORDER.md` 만들기 — open · attach · order ~ short 만, owner · clause list · ask-tag ~ close 는 `task_card_read.py` 로 넘기는 줄만 둔다, U2b) · `tools/harness/task_card_read.py`(읽기 · 닫기 명령. `task_card.py` 가 이름만 넘겨 부른다, U2c).
 
-**카드가 열리는 때** — 사람이 여는 것이 아니다. 창이 저장소 파일을 고치려는데 열린 카드가 없으면 [A3] 가 `w-<월일>-<창 번호 앞 8자>` 라는 이름으로 연다(예 `w-1211-63b61339`. 같은 창이 카드를 닫은 뒤 다시 열면 끝에 `-2` · `-3` 이 붙는다). 이때 카드에는 연 시각 · 그때의 커밋(base_commit) · "붙은 창" 줄(이 창 장부 셋의 시작 줄 번호를 함께 적는다, §3.2)만 있다. 이것이 **가벼운 카드**이고, 큰 일 표시(§3.2)가 서기 전까지는 아무 명령도 부를 필요가 없다. 가벼운 카드는 닫지 않아도 되고(60일 뒤 `prune` 이 치운다), 일이 끝났으면 `close` 로 닫아도 된다. 닫으면 그 창의 다음 고침부터는 새 가벼운 카드가 받는다(§3.2).
+**카드가 열리는 때** — 사람이 여는 것이 아니다. 창이 저장소 파일을 고치려는데 열린 카드가 없으면 [A3] 가 `w-<월일>-<창 번호 앞 8자>` 라는 이름으로 연다(예 `w-1211-63b61339`. 같은 창이 카드를 닫은 뒤 다시 열면 끝에 `-2` · `-3` 이 붙는다). 이때 카드에는 연 시각 · 그때의 커밋(base_commit) · "붙은 창" 줄(이 창 장부 셋의 시작 줄 번호를 함께 적는다, §3.2)만 있다. 이것이 **가벼운 카드**이고, 큰 일 표시(§3.2)가 서기 전까지는 아무 명령도 부를 필요가 없다. 가벼운 카드는 닫지 않아도 되고(60일 뒤 `prune` 이 치운다), 일이 끝났으면 `close` 로 닫아도 된다. 닫으면 그 창의 다음 고침부터는 새 가벼운 카드가 받는다(같은 턴 안의 고침은 닫은 카드를 다시 연다, §3.2).
 
 **카드에 들어가는 것** — 모두 `events.jsonl` 의 줄이다(공통 칸은 §3.3).
 
@@ -220,7 +220,7 @@
 |---|---|---|
 | 원문 올리기 | 큰 일 표시가 섰는데 원문이 없다 | 원문이 한 줄 이상 |
 | 시안 칸 적기 | `mockup` 사유가 섰고, 이 카드가 화면 파일을 한 번이라도 고쳤다(시안만 만들고 있는 동안에는 생기지 않는다) | 시안 칸이 하나 이상이거나, `no-mockup` 줄이 있고 판정 일꾼이 그 까닭에 합격을 줬다(`mockup` (나)로 선 카드는 시안 칸으로만 풀린다) |
-| 목표 기준 적기 | 큰 일 카드에 시안 칸이 없다. 다만 `mockup` 사유 하나로만 섰고 아직 화면 파일을 고치지 않은 카드(시안만 만드는 일)에는 생기지 않는다 | `goal` 이 하나 이상 |
+| 목표 기준 적기 | 큰 일 카드에 시안 칸이 없다. 다만 `mockup` 사유 하나로만 섰고 아직 화면 파일을 고치지 않은 카드(시안만 만드는 일)에는 생기지 않는다 | `goal` 이 하나 이상이거나 시안 칸이 하나 이상 |
 | 장부가 깨짐 | 이 카드가 기대는 장부의 사슬이 어긋났다(§3.3) | 판정 일꾼이 무엇이 바뀌었는지 보고 합격을 줬다 |
 | 셸이 장부를 건드림 | [A3] 가 그렇게 적었다 | 위와 같다 |
 
@@ -298,7 +298,7 @@
 - **표지가 든 질문 창만 살핀다.** 표지의 카드 이름이 이 창의 카드가 아니거나, 번호가 그 카드에 없는 항목이거나, 선택지 어디에도 "그대로"가 든 것(시안 그대로 · 원문 그대로 · 닫지 않고 그대로 마저 하기)이 없으면 enforce 에서 돌려보내고 고칠 곳을 알려 준다. log 에서는 `would` 로 적는다.
 - **표지가 없는 질문 창은 건드리지 않는다.** "요청 단위가 끝나면 다음 진행을 묻는다"는 평범한 창은 적기만 하고 그대로 지나간다. 그 답은 승인으로 쓸 수 없을 뿐이다.
 - 건너뛴 답: 대화 기록에서 본 모양은 고른 글이 `[No preference]` 이고 `annotations.unanswered` 가 붙는 것이다(2판 검토가 대화 기록에서 셈. 훅 입력에서도 같은지는 U0b ②). 이때는 `answer` 가 아니라 `no-answer` 로 적고 `additionalContext` 로 "답이 없었습니다. 이 물음에 기댄 일은 하지 말고 다시 여쭈세요"를 넣는다.
-- 거절 · 중단: 이때는 PostToolUse 가 돌지 않는다(문서: 실패한 호출에는 PostToolUse 가 돌지 않는다). `ask` 만 있고 같은 `tool_use_id` 의 `answer` · `no-answer` 가 없는 채 다음 사장님 글이 오면, [F] 의 알림 줄이 `closed`(질문 창이 닫힘)로 적고 총괄에게 알린다.
+- 거절 · 중단: 이때는 PostToolUse 대신 PostToolUseFailure 가 돈다(§6.3 문서 9). 이 설계는 그 훅을 Bash 에만 걸므로([A3]) 닫힌 질문 창은 다음 사장님 글 때 [F] 가 잡는다. 거절이 실패로 오는지는 U0b ②. `ask` 만 있고 같은 `tool_use_id` 의 `answer` · `no-answer` 가 없는 채 다음 사장님 글이 오면, [F] 의 알림 줄이 `closed`(질문 창이 닫힘)로 적고 총괄에게 알린다.
 
 **완료 기준**: §7 U6.
 
@@ -306,13 +306,13 @@
 
 **만드는 파일**: `.claude/hooks/orderkeep/edits.py`(적기 — `edit_post` · `bash_pre` · `bash_post` · `bg_settle` · 카드 열기, U7a) · `tools/harness/order_commits.py`(`sync_commits`, U2d) · `tools/harness/pre_command_head.py` 의 `shell_repo()`(Bash 가 도는 저장소 찾기, U7c) · `.claude/hooks/orderkeep/gate.py`(막기 — `edit_pre`, U7b). 일꾼 안에서 고친 것도 훅 입력의 `session_id` 가 총괄 창 것과 같아서(실측) 총괄 창의 장부에 `agent_type` 과 함께 적힌다.
 
-**카드 열기** — `edit_pre` 는 고치려는 것이 저장소 파일(§3.1-8)이면 맨 먼저 두 가지를 한다. ① 이 창에 카드가 없으면 가벼운 카드를 연다([A]). ② `state.jsonl` 에 `pre` 줄(`tool_use_id` · 경로 · 고치기 전에 그 파일이 있었는지)을 적는다. off 가 아니면 log 에서도 한다(열고 적는 것은 막는 일이 아니다).
+**카드 열기** — 열기와 `pre` 줄은 `edits.open_card()` · `edits.note_pre()`(U7a)에 두고, `gate.edit_pre`(U7b)는 그 둘을 부른 뒤 규칙을 본다. 고치려는 것이 저장소 파일(§3.1-8)이면 맨 먼저 두 가지를 한다. ① 이 창에 카드가 없으면 가벼운 카드를 연다([A]). ② `state.jsonl` 에 `pre` 줄(`tool_use_id` · 경로 · 고치기 전에 그 파일이 있었는지)을 적는다. off 가 아니면 log 에서도 한다(열고 적는 것은 막는 일이 아니다).
 
 **[A3] 적기**
 
 - `edit_post` — PostToolUse(`Edit|Write|NotebookEdit`): 훅 입력의 절대 `file_path`(실측: Write. NotebookEdit 는 `notebook_path`)가 저장소 파일이면 `edits.jsonl` 에 종류 `edit` 로 적는다 — 저장소 뿌리에서 본 경로 · 작업 폴더 뿌리 · 도구 이름 · `agent_type` · 고친 뒤 파일의 sha256 · 같은 `tool_use_id` 의 `pre` 줄에서 읽은 "있던 파일인지". 어느 작업 폴더인지는 경로가 말해 주므로 작업 폴더가 여럿이어도 헷갈리지 않는다. 앞뒤 훅의 `tool_use_id` 는 같은 값이다(실측).
 - `sync_commits`(`tools/harness/order_commits.py`, U2d) — **이 창이 만든 커밋**을 장부로 옮긴다. 커밋을 따로 알아내지 않는다. 이미 있는 훅 `record_commit_ledger.py` 가 창마다 만든 커밋을 `session_commit_ledger.json` 에 적고 있으므로(실측: 파일 · `session_shas()` 확인), 거기에서 아직 안 옮긴 커밋을 찾아 커밋마다 `git show --name-status` 를 한 번 불러 종류 `shell-commit` 으로 적는다. 상태 글자가 `A` 인 파일은 `existed:false`, 그 밖은 `true` 다(셸로 만들어 커밋한 새 화면 파일도 `new-screen` 사유에 세려는 것이다). 가져오기(pull) · 합치기(merge) · 가지 옮기기로 HEAD 가 바뀐 것은 그 원장에 이 창의 커밋으로 오르지 않으므로 적히지 않는다. **부르는 자리는 셋뿐이다.** ① `post_bash.py` 안에서 `record_commit_ledger.process` 바로 다음(명령 글에 `git` 이 든 Bash 일 때만. 원장 기록이 먼저 도는 것은 실측, §6.3-26) ② `task_card.py` 의 `status` · `close` · `summary` 맨 앞 ③ 승격 도구 맨 앞([E3]). 상태 계산과 훅의 판정 길(`edit_pre` · `turn_end`)에서는 부르지 않는다. 그래야 상태 계산이 git 을 부르지 않는다는 약속(§3.2)이 지켜진다. 카드 없는 창이 셸로만 고쳐 커밋했으면, ① 의 길에서 바로 뒤에 도는 `edits.bash_post` 가 가벼운 카드를 연다.
-- `bash_pre` · `bash_post` — **큰 일 카드가 붙은 창에서만** 앞뒤를 잰다. 셸로 고친 것(`sed -i` · `python -` 등)은 도구 입력만 봐서는 알 수 없으므로 앞뒤 차이로 잡는다.
+- `bash_pre` · `bash_post` — **큰 일 카드가 붙은 창에서만** 앞뒤를 잰다. 셸로 고친 것(`sed -i` · `python -` 등)은 도구 입력만 봐서는 알 수 없으므로 앞뒤 차이로 잡는다. (카드 없는 창에서는 `sync_commits` 가 줄을 적었을 때 카드를 여는 일만 한다)
   - 앞: 먼저 **이 명령이 도는 저장소**를 찾는다(`pre_command_head.shell_repo()`, 아래 "저장소 찾기"). 그 저장소에서 `git status --porcelain --untracked-files=all -- templates static <카드의 watch 파일>` 을 한 번 부르고, 그 결과와 거기 나온 파일마다의 크기 · 고친 시각, 그리고 `tasks/` 아래 모든 파일(비교 사진은 빼고)의 크기 · 고친 시각을 `tasks/_sessions/<창 번호>/bash_pre/<tool_use_id>.json` 에 적는다. 찾은 저장소 뿌리도 앞 기록의 `repo` 칸에 적어, 뒤 훅은 다시 찾지 않고 그 값을 쓴다(이미 있는 `note_command_start` · `take_pre_state` 와 같은 방식). Bash 둘을 함께 부르면 앞 훅 둘이 먼저 돌고 뒤 훅 둘이 나중에 돌기 때문에(실측, §6.3) 앞 기록은 호출마다 따로 둔다. `git status` 는 이 한 번만 부른다.
   - 뒤: 같은 `tool_use_id` 의 앞 기록에 적힌 `repo` 에서 `git status` 를 다시 불러 견주고, 새로 나타났거나 크기 · 시각이 달라진 파일을 종류 `shell` 로 적은 뒤(줄의 `root` 칸은 그 저장소) 앞 기록 파일을 지운다. `shell` 줄은 약한 줄이다(§3.2). 같은 작업 폴더를 쓰는 다른 창이 그 사이에 고친 것도 여기 잡힐 수 있어서다.
   - 셸로 고치는 것은 **막지 않는다.** 적기만 하고, 판정 일꾼이 이 줄을 본다.
@@ -322,7 +322,7 @@
   - `resolve_repo_root()` 는 `git rev-parse` 를 한 번 부른다. 찾은 뿌리는 창 폴더의 `roots.json` 에 "폴더 → 뿌리"로 적어 두고 같은 폴더는 다시 묻지 않는다(§3.1-6). origin 이 메인과 다른 저장소(다른 프로젝트)와 뿌리를 못 찾은 폴더는 재지 않는다.
   - 남는 틈: 한 명령이 `cd` 를 두 번 해서 저장소 둘을 고치면 처음 것만 잰다. 나머지는 커밋될 때 `shell-commit` 으로 잡힌다(§8).
 - **실패한 Bash** — 실패한 Bash 에는 PostToolUse 가 아니라 **PostToolUseFailure** 가 같은 `tool_use_id` 로 돈다(실측, §6.3-23). `echo hi > made.txt; exit 3` 처럼 파일을 바꾸고 실패한 명령의 변화는 그대로 남는다. 그래서 PostToolUseFailure(`Bash`)에도 `bash_post` 를 건다([W]). 하는 일은 같고, 훅 입력에 `tool_response` 가 없고 `error` 가 온다는 것만 다르다.
-- **뒤에서 도는 Bash**(`run_in_background`) — PostToolUse 가 명령이 끝나기 전에 돈다(실측: 0.15초 만에 돌고 `tool_response.backgroundTaskId` 가 온다, §6.3-24). 이때 `bash_post` 는 그때까지의 변화만 적고, 앞 기록을 지우지 않고 `bg` 표시를 해서 남긴다. 명령이 끝나면 `<task-notification>` 글이 UserPromptSubmit 으로 오고, 그 안에 그 Bash 의 `tool_use_id` 가 `<tool-use-id>` 로 들어 있다(실측, §6.3-25). 그 글이 오면 `edits.bg_settle(tool_use_id)` 가 남겨 둔 앞 기록과 다시 견줘, 달라진 파일을 `shell` 줄로 적고 앞 기록을 지운다([W]). 알림이 끝내 오지 않으면 그 변화는 `shell` 줄로는 못 잡고 커밋될 때 `shell-commit` 으로 잡힌다. 남은 앞 기록은 하루 뒤 `prune` 이 지운다.
+- **뒤에서 도는 Bash**(`run_in_background`) — PostToolUse 가 명령이 끝나기 전에 돈다(실측: 0.15초 만에 돌고 `tool_response.backgroundTaskId` 가 온다, §6.3-24). 이때 `bash_post` 는 그때까지의 변화만 적고, 앞 기록을 지우지 않고 `bg` 표시를 해서 남긴다. 명령이 끝나면 `<task-notification>` 글이 UserPromptSubmit 으로 오고, 그 안에 그 Bash 의 `tool_use_id` 가 `<tool-use-id>` 로 들어 있다(실측, §6.3-25). 그 글이 오면 `edits.bg_settle(tool_use_id)` 가 남겨 둔 앞 기록과 다시 견줘, 달라진 파일을 `shell` 줄로 적고 앞 기록을 지운다([W]). 알림이 끝내 오지 않으면 그 변화는 `shell` 줄로는 못 잡고 커밋될 때 `shell-commit` 으로 잡힌다. 뒤에서 도는 Bash 가 만든 커밋은 PostToolUse 때 HEAD 에 없어 원장에 오르지 않으므로, `bash_fail` 과 `bg_settle` 길에서도 `record_commit_ledger.process` 를 한 번 부른다(U20). 남은 앞 기록은 하루 뒤 `prune` 이 지운다.
 - **장부 감시** — `bash_post` 는 앞 기록과 견줘 `tasks/` 아래에서 바뀐 파일을 본다. 다른 창의 훅이 그 사이에 줄을 덧붙이는 것은 정상이므로 "바뀌었다"만으로는 걸지 않는다. ① 파일이 없어졌거나 ② 크기가 줄었거나 ③ 사슬이나 `.head`(§3.3)가 어긋났거나 ④ 비교 보고서의 지문이 카드의 `compare` 줄과 달라졌으면, 그 파일에 기대는 카드에 종류 `tamper`("셸이 장부를 건드림")를 적고 [F] 가 사장님 화면에 알린다. 그 Bash 가 `task_card.py` 를 불렀는지는 따지지 않는다(§16-8: 카드 도구를 부르는 명령에 섞어 쓰면 못 보던 틈). `prune` 이 지운 것은 `gate_log.jsonl` 의 줄을 보고 넘긴다. 실패한 Bash 와 뒤에서 도는 Bash 도 같은 감시를 거친다.
 - 실패한 Edit 는 파일을 바꾸지 않았으니 적을 것이 없다(PostToolUseFailure 는 Bash 에만 건다). 하루 넘게 남은 앞 기록 파일은 `prune` 이 지운다.
 
@@ -341,7 +341,7 @@
 - 있던 템플릿에 새 탭 · 새 영역을 더하는 낌새(`new-area`, §3.2)는 막지 않고 `gate_log.jsonl` 에 적으며 `additionalContext` 로 "새 탭 · 새 영역이면 시안부터입니다(§10-12). 작은 것이면 `small` 로 적으세요"를 한 번 넣는다. 정말 새 영역인지는 판정 일꾼이 본다([E1] 하는 일 11).
 - 저장소 밖 파일(scratchpad 등)은 어느 규칙에도 걸리지 않고 카드도 열지 않는다.
 
-**완료 기준**: §7 U7a · U7b.
+**완료 기준**: §7 U2d · U7a · U7b · U7c.
 
 ### [B] 압축을 거쳐도, 새 창으로 넘어가도 원문이 살아남게
 
@@ -444,7 +444,7 @@ Playwright 와 Pillow 는 `requirements.txt` 에 이미 있다.
 8. 작은 새 화면(small)으로 적힌 파일이 정말 작은지 본다. 새 탭 · 새 창 · 새 페이지면 불합격이다(§10-12).
 9. 승인 줄(allow · short · uncover · force)마다 그 질문 창 답이 그 항목을 정말 승인하는 말인지, 적은 것이 고르신 것보다 넓지 않은지 본다. 총괄 주장(`no-mockup` 의 까닭)이 맞는지, 원문으로 올린 글이 정말 사장님이 쓰신 지시인지(기계가 만든 글이 아닌지)도 본다.
 10. 이 창의 커밋 목록(`session_commit_ledger`)과 고친 파일 장부를 맞춰 본다. 장부에 없는데 커밋에 있는 파일, 약한 줄(`shell`), `shell-commit` 줄, "셸이 장부를 건드림" · "장부가 깨짐" 줄을 적는다.
-11. **있던 화면에 더한 새 탭 · 새 영역을 본다.** 이 카드가 고친 템플릿의 더한 줄(`git diff <base_commit>`)을 읽어, 새 탭 · 새 창 · 새 구역이 시안 칸도 `small` 줄도 없이 들어갔으면 그 파일을 불합격으로 적는다. 새 화면 파일을 만들지 않고 있던 파일에 끼워 넣어도 §10-12 의 '새 화면'이다.
+11. **있던 화면에 더한 새 탭 · 새 영역을 본다.** 이 카드가 고친 템플릿의 더한 줄(`git diff <base_commit>`)을 읽어, 새 탭 · 새 창 · 새 구역이 시안 칸도 `small` 줄도 없이 들어갔으면 그 파일을 불합격으로 적는다. 새 화면 파일을 만들지 않고 있던 파일에 끼워 넣어도 §10-12 의 '새 화면'이다. 새 조각 템플릿도 같은 눈으로 본다.
 
 빠진 것 · 시키지 않은 것 · 잘못 만든 것은 **원문이나 시안 줄을 인용해서** 적는다(포콕 `code-review` 의 설계서 축).
 
@@ -568,7 +568,7 @@ Playwright 와 Pillow 는 `requirements.txt` 에 이미 있다.
 
 - **큰 일로 잡히는 길**: 온톨로지 같은 방법 · 목표 지시는 글 머리가 아니라 행동으로 잡힌다. 그런 일은 설계서나 계획서를 새로 쓰거나, planner 를 부르거나, 파일을 10개 넘게 고치게 되고, 그 가운데 하나가 코드나 화면 고침과 함께 보이는 순간 큰 일 카드가 된다(§3.2. 설계서만 쓰고 끝나는 일은 가벼운 카드로 남는다). 지난 60일 창 73개를 다시 세면, 큰 일로 잡히는 창 32개 가운데 `mockup` 사유 하나로만 선 창이 2개, `spec` 하나로만 선 창이 6개였다(실측, `rev5\sum5_out.txt`). 뒤의 6개 가운데 문서만 쓴 일은 6판에서 가벼운 카드로 남는다(몇 개인지는 log 기간에 센다).
 - **원문 조각**: 원문을 올리면 기계가 문장 단위로 자른다. 총괄이 조각을 골라 적지 않으므로 처음부터 좁게 적을 수 없다. 나누고 합칠 수만 있고 뺄 수 없다.
-- **목표 기준**: 시안 칸이 없는 큰 일 카드는 `goal` 이 하나 이상 있어야 닫힌다(자동 항목 "목표 기준 적기"). 기준마다 `--for` 로 어느 원문 조각의 목표를 재는지 적는다. 만들기에 들어갈 때 `goal` 이 없으면 [E0] 가 한 번 알린다(막지 않는다 — 조사 단계는 자유다).
+- **목표 기준**: 시안 칸이 없는 큰 일 카드는 `goal` 이 하나 이상 있어야 닫힌다(자동 항목 "목표 기준 적기"는 `goal` 이 하나 이상이거나 시안 칸이 하나 이상이면 합격). 기준마다 `--for` 로 어느 원문 조각의 목표를 재는지 적는다. 만들기에 들어갈 때 `goal` 이 없으면 [E0] 가 한 번 알린다(막지 않는다 — 조사 단계는 자유다).
 - **기준이 목표를 정말 재는가(문제 ③)**: 목표 기준은 총괄이 적는다. 총괄이 쉬운 기준을 적어 놓고 그것만 채우면 칸은 다 차는데 목표는 안 이뤄진다. 그래서 판정 일꾼이 기준마다 "원문의 목표 · 기준이 실제로 재는 것 · 기준은 합격인데 목표는 안 이뤄지는 경우"를 적고, 그런 경우가 있으면 숫자와 상관없이 불합격을 준다([E1] 하는 일 3 · `goal_checks`). 이 확인은 **만들기 전에 먼저** 받을 수 있다 — `task_card.py judge-brief --goals` 가 내는 표지로 판정 일꾼을 부르면 기준만 본다. [F] 가 기준을 적은 다음 턴에 이것을 알린다. 기준이나 잣대 파일이 바뀌면 그 뒤의 `goal_checks` 만 유효하다.
 - **잣대가 바뀜**: `goal --watch` 파일이 고친 파일 장부에 나타나면 그 기준에 "잣대가 바뀜"이 붙는다([A] 읽을 때 따지는 것). 판정 일꾼이 그 변경을 본다([E1] 하는 일 3). 따로 훅을 두지 않는다.
 - **"이미 있다"**: "이미 있다 · 이미 ~방식이다 · 거의 다 갖고 있다"를 설계서 · 원장에 쓸 때는 `already` 로 증거(`파일:줄`)와 그 주장이 기대는 원문 조각을 적는다. 그 주장에 기대어 조각을 만들지 않으려면 줄임 승인(`short`)이 있어야 한다. "이미 있으니 안 만든다"는 줄임이기 때문이다. 판정 일꾼이 줄마다 본다([E1] 하는 일 4).
@@ -618,7 +618,7 @@ Playwright 와 Pillow 는 `requirements.txt` 에 이미 있다.
 | PreToolUse (`Bash`) | 있는 `guard_shell.py` 안에서 | `edits.bash_pre` · `promote_guard.pre` |
 | PostToolUse (`Bash`) | 있는 `post_bash.py` 안에서, `process_commit` 바로 다음 차례로 | `order_commits.sync_commits`(명령 글에 `git` 이 들었을 때만) → `edits.bash_post` · `promote_guard.post` |
 | PostToolUseFailure (`Bash`) | 새로 `order_hook.py bash_fail`. 지금 이 저장소에 등록된 것이 없다(실측, §6.3-26) | `edits.bash_post`(실패한 Bash 가 남긴 변화 적기 · 장부 감시) |
-| PreToolUse (`Edit\|Write\|NotebookEdit`) | 새로 `order_hook.py edit_pre` | `gate.edit_pre`(카드 열기 → `pre` 줄 → 규칙) |
+| PreToolUse (`Edit\|Write\|NotebookEdit`) | 새로 `order_hook.py edit_pre` | `gate.edit_pre`(`edits.open_card` · `edits.note_pre` 를 부른 뒤 규칙) |
 | PostToolUse (`Edit\|Write\|NotebookEdit`) | 새로 `order_hook.py edit_post` | `edits.edit_post` |
 | SubagentStart | 새로 `order_hook.py sub_start` | `brief.sub_start` |
 | PreToolUse (`Agent\|Task\|SendMessage\|Workflow`) | 새로 `order_hook.py brief` | `brief.handle`(planner 호출 적기 · 판정 일꾼 표지 · SendMessage) |
@@ -626,7 +626,7 @@ Playwright 와 Pillow 는 `requirements.txt` 에 이미 있다.
 | PreToolUse · PostToolUse (`AskUserQuestion`) | 새로 `order_hook.py ask_pre` · `ask_post` | `answers.pre` · `answers.post` |
 | Stop | 새로 `order_hook.py turn_end` | `turn_end.handle` |
 
-- `record_commit_ledger.process` 는 따로 등록된 훅이 아니라 `post_bash.py` 안에서 불린다. `_HANDLERS` 의 첫 차례가 원장 기록(`process_commit`)이고 그다음이 push 지켜보기다(실측, §6.3-26. 5판은 어느 쪽이 먼저 도는지 모른다고 잘못 적었다). 그래서 `sync_commits` 를 `process_commit` 바로 다음 차례에 두면 이번 Bash 가 만든 커밋을 그 자리에서 옮긴다. 그래도 "원장에 있는데 아직 안 옮긴 커밋"을 옮기는 방식은 그대로 둔다. 뒤에서 도는 Bash 가 만든 커밋처럼 그 자리에서 못 본 것은 다음 `status` · `close` · 승격 때 옮겨진다([A3]).
+- `record_commit_ledger.process` 는 따로 등록된 훅이 아니라 `post_bash.py` 안에서 불린다. `_HANDLERS` 의 첫 차례가 원장 기록(`process_commit`)이고 그다음이 push 지켜보기다(실측, §6.3-26. 5판은 어느 쪽이 먼저 도는지 모른다고 잘못 적었다). 그래서 `sync_commits` 를 `process_commit` 바로 다음 차례에 두면 이번 Bash 가 만든 커밋을 그 자리에서 옮긴다. 그래도 "원장에 있는데 아직 안 옮긴 커밋"을 옮기는 방식은 그대로 둔다. 뒤에서 도는 Bash 가 만든 커밋은 PostToolUse 가 돌 때 아직 HEAD 에 없어서(`record_commit_ledger.process` 는 그 순간의 HEAD 만 적는다) 그 커밋은 원장에 오르지 않는다. 그래서 `bash_fail` 과 `bg_settle` 길에서도 `record_commit_ledger.process` 를 한 번 부른다(U20)([A3]).
 - PostToolUseFailure(`Bash`)와 `<task-notification>` 글로 다시 맞추기는 6판에서 더한 것이다([A3]). 둘 다 큰 일 카드가 붙은 창에서만 일하고, 그 밖의 창에서는 `card` 파일만 보고 끝낸다. `bg_settle` 을 부르는 배선은 `ctx_gate.py` 를 고치는 U20 이 한다(`prompt.handle` 은 머리 종류와 `<tool-use-id>` 값을 돌려주기만 한다).
 - 설정이 메인에 들어가는 순간 열려 있는 모든 창에 걸린다. 그래서 처음 값은 log 이고(§3.1-4), 카드 없는 창과 가벼운 카드 창에서는 적기만 한다(§3.2).
 
@@ -802,8 +802,8 @@ U0b 가 끝났다는 것은 이 표에 "아직"으로 끝나는 줄이 없다는
 | U1b | log 기간 보고 | fixer · medium | `tools/harness/order_report.py` · `tests/harness/test_order_report.py` | §9.2 · §3.1-4 · [Q] 끝 문단 | U1 | `pytest tests/harness/test_order_report.py`. 꼭 넣을 경우: `would` 가 적힌 서로 다른 짝(카드 · 장치 · 규칙)이 9개면 끝 코드 2 · 같은 짝의 줄이 스무 개 섞여 있어도 1개로 셈 · 큰 일 카드가 두 건이면 2 · 헛막음이 21% 인 장치가 있으면 1 · 질문 창 가운데값은 표지 든 창만 세고 `--phase enforce` 일 때만 끝 코드에 넣음(log 에서는 숫자만) · `label --report <파일>` 이 보고 글의 `label-json` 덩어리를 `labels.jsonl` 로 옮기고 보고 글 지문을 함께 적음 · 닫은 가벼운 카드 수와 그 카드들의 고친 파일 수가 숫자로 나옴 · 모두 채우면 0 |
 | U2a | 카드 상태 계산 | fixer · high | `tools/harness/task_card_state.py` · `tests/harness/test_task_card_state.py` | §3.2 · [A] 표 둘 · "읽을 때 다시 따지는 것" · [E1] 적는 조건 · [C] 카드 머리 · [I] | U1 | `pytest tests/harness/test_task_card_state.py`. 꼭 넣을 경우: 화면 파일 3개에서는 `screens` 가 안 서고 4개에서 섬 · 저장소 파일 10개에서는 `files` 가 안 서고 11개에서 섬 · 약한 줄은 세지 않음 · '시안'이 나온 뒤 사장님 글 3개가 지나면 `mockup` 이 안 섬 · "시안 없이"는 세지 않음 · 손으로 덧붙인 판정 줄은 세지 않음 · 지문이 다른 보고서는 "다시 확인" · watch 파일을 고치면 "잣대가 바뀜" · 시안 칸 없는 큰 일 카드에 goal 이 없으면 남은 항목 · `goal_checks` 에 반례가 있으면 불합격 · 가벼운 카드는 남은 항목 0 · (6판) 카드를 닫은 뒤 연 새 카드는 앞 카드의 줄을 세지 않아 사유가 없음 · `docs/design/mockups/a.html` 을 만든 카드는 사장님 글이 몇 개 지나도 `mockup` 이 서고, 그 카드를 닫은 뒤의 새 카드에는 안 섬 · `mockup` 하나로만 선 카드가 화면 파일을 안 고쳤으면 남은 항목은 원문 올리기뿐 · `docs/specs/` 새 파일만 있는 카드는 `spec` 이 안 서고 `foms/x.py` 고침이 더해지면 섬 · planner 호출만 있는 카드도 같음 · 새 `templates/partials/a.html` 과 `templates/x/_row.html` 로는 `new-screen` 이 안 섬 · `existed:false` 인 `shell-commit` 줄의 새 화면 파일은 `new-screen` 에 셈 · 판정 합격이 없는 `no-mockup` 줄은 풀어 준 줄 목록에 나옴 · 이 모듈은 `subprocess` 를 들이지 않음(git 을 부르지 않음) |
 | U2d | 커밋을 장부로 옮기기 | fixer · medium | `tools/harness/order_commits.py` · `tests/harness/test_order_commits.py` | [A3] `sync_commits` · §3.3 · 커밋 원장의 `session_shas()` | U1 | `pytest tests/harness/test_order_commits.py`(임시 폴더의 작은 git 저장소에서). 꼭 넣을 경우: 이 창이 만든 커밋은 `shell-commit` 으로 옮겨지고 남의 창 커밋은 안 옮겨짐 · 새로 만든 파일은 `existed:false`, 고친 파일은 `true` · 두 번 불러도 같은 커밋을 두 번 적지 않음 · 가져오기로 들어온 커밋은 안 적음 · 커밋마다 `git show` 는 한 번 |
-| U2b | 카드 명령 — 적는 쪽 | fixer · high | `tools/harness/task_card.py` · `tests/harness/test_task_card.py` | [A] 명령 표(open 부터 short 까지) · 원문 대조 규칙 · §3.1-1 · 2 · [H8] | U2a | `pytest tests/harness/test_task_card.py`. 꼭 넣을 경우: 환경 변수가 없으면 기록 명령은 끝 코드 2 · 장부에 없는 번호 → 3 · 표지 없는 답으로 `allow` → 3 · 표지의 항목 번호가 다르면 3 · `order` 뒤 `ORDER.md` 에 원문이 글자 그대로 있음 · 항목이 있는 카드에서 `open` 은 2 · 빈 자동 카드에서 `open` 하면 앞 카드에 "옮김" 한 줄 · (6판) 시안 파일을 고친 카드에서 `no-mockup` 은 끝 코드 2 · 닫힌 카드에 `attach` 하면 끝 코드 2 |
-| U2c | 카드 명령 — 읽는 쪽과 닫기 | fixer · high | `tools/harness/task_card_read.py` · `tests/harness/test_task_card_read.py` | [A] 명령 표(owner · clause list · ask-tag 부터 close 까지) · [E3] 닫기 · [Q] 카드 요약 · [C] 표지 | U2a | `pytest tests/harness/test_task_card_read.py`. 꼭 넣을 경우: enforce 에서 남은 채 `close` → 1 · log 에서는 0 이고 `gate_log` 에 `would` 한 줄 · `close --force` 는 닫기 표지 답에 남은 번호가 다 있어야 0, 하나라도 빠지면 3 · `judge-brief --goals` 의 첫 줄이 `[판정 <카드> 목표]` · 가벼운 카드의 `status` 는 0 · (6판. 앞 단위에 U2d 를 더한다) `close` 뒤 창의 `card` 파일이 빔 · 가벼운 카드의 `close` 는 끝 코드 0 · 닫음 줄에 끝 줄 번호 셋이 있음 · `status` 와 닫기 거절 글에 풀어 준 줄이 까닭과 함께 나옴 · `status` · `close` · `summary` 가 맨 앞에서 `sync_commits` 를 부름 |
+| U2b | 카드 명령 — 적는 쪽 | fixer · high | `tools/harness/task_card.py` · `tests/harness/test_task_card.py` | [A] 명령 표(open · attach · order ~ short(owner · clause list 는 빼고). owner · clause list · ask-tag ~ close 는 `task_card_read.py` 로 넘기는 줄만 만든다) · 원문 대조 규칙 · §3.1-1 · 2 · [H8] | U2a | `pytest tests/harness/test_task_card.py`. 꼭 넣을 경우: 환경 변수가 없으면 기록 명령은 끝 코드 2 · 장부에 없는 번호 → 3 · 표지 없는 답으로 `allow` → 3 · 표지의 항목 번호가 다르면 3 · `order` 뒤 `ORDER.md` 에 원문이 글자 그대로 있음 · 항목이 있는 카드에서 `open` 은 2 · 빈 자동 카드에서 `open` 하면 앞 카드에 "옮김" 한 줄 · (6판) 시안 파일을 고친 카드에서 `no-mockup` 은 끝 코드 2 · 닫힌 카드에 `attach` 하면 끝 코드 2 |
+| U2c | 카드 명령 — 읽는 쪽과 닫기 | fixer · high | `tools/harness/task_card_read.py` · `tests/harness/test_task_card_read.py` | [A] 명령 표(owner · clause list · ask-tag 부터 close 까지) · [E3] 닫기 · [Q] 카드 요약 · [C] 표지 | U2a · U2d | `pytest tests/harness/test_task_card_read.py`. 꼭 넣을 경우: enforce 에서 남은 채 `close` → 1 · log 에서는 0 이고 `gate_log` 에 `would` 한 줄 · `close --force` 는 닫기 표지 답에 남은 번호가 다 있어야 0, 하나라도 빠지면 3 · `judge-brief --goals` 의 첫 줄이 `[판정 <카드> 목표]` · 가벼운 카드의 `status` 는 0 · (6판. 앞 단위에 U2d 를 더한다) `close` 뒤 창의 `card` 파일이 빔 · 가벼운 카드의 `close` 는 끝 코드 0 · 닫음 줄에 끝 줄 번호 셋이 있음 · `status` 와 닫기 거절 글에 풀어 준 줄이 까닭과 함께 나옴 · `status` · `close` · `summary` 가 맨 앞에서 `sync_commits` 를 부름 |
 | U3 | 비교 — 견주기 | fixer · high | `tools/qa/mockup_diff.py` · `tools/qa/mockup_token_map.json` · `tests/harness/test_mockup_diff.py` | [D] 견주는 것 1~4 · §6.2 · §3.1-1 | — | `pytest tests/harness/test_mockup_diff.py`. 꼭 넣을 경우: 같은 목록 둘은 다름 0 · 대응표 짝은 같음 · 짝 없는 색 ΔE 5.3 은 다름 · 자리 차이 182px 는 다름 · 대응표의 근거 칸은 장부 번호와 날짜 꼴만 받음 |
 | U4 | 비교 — 뽑기 | fixer · high | `tools/qa/mockup_extract.py` · `tests/visual/test_mockup_extract.py` · `tests/visual/fixtures/mockup_truth/`(시험용 시안 넷과 정답표) | [D] 화면 크기 · 상태 도달 · 줄 번호. 시안 `docs/design/mockups/settlement-installer-pay.html`(488줄부터 스크립트). 시제품 scratchpad `u0_compare\compare.py` | — | `python -m pytest -q tests/visual/test_mockup_extract.py`. 꼭 넣을 경우: 설치 시공비 시안에서 글자 덩어리 50개 이상 · "추가 금액 넣기" 단추의 줄이 `L424` · 없는 단추를 누르라 하면 "없음"을 돌려줌 |
 | U5a | 비교 — 준비물 서버 | fixer · medium | `tools/qa/fixtures/__init__.py` · `tools/qa/fixtures/installer_pay.py` · `tests/visual/test_fixture_installer_pay.py` | [D] 준비물 · §6.2. 시제품 scratchpad `u0_compare\fixture_server.py` | — | `python -m pytest -q tests/visual/test_fixture_installer_pay.py`. 꼭 넣을 경우: 서버가 뜨고 설치 시공비 화면이 200 으로 열림 · 바깥으로 나가는 요청이 0 · 끝나면 포트가 닫힘 |
@@ -824,7 +824,7 @@ U0b 가 끝났다는 것은 이 표에 "아직"으로 끝나는 줄이 없다는
 | U15 | 낱말 세기 · 할 일 대본 | fixer · medium | `tools/qa/word_usage.py` · `tools/qa/run_scenario.py` · `tools/qa/scenarios/brain_fix_wrong_answer.json` · `tests/visual/test_run_scenario.py` | [H2] · [H4] · §13 "막힌 할 일" | U0b ⑩ | `python -m pytest -q tests/visual/test_run_scenario.py`(시험용 화면 둘: 눌러도 그대로인 화면은 끝 코드 1, 바뀌는 화면은 0, 끝 모습에 닿지 못하는 화면은 1). 음성 대조: `python tools/qa/run_scenario.py tools/qa/scenarios/brain_fix_wrong_answer.json` → 지금 화면에서 끝 코드 1 |
 | U16 | 스킬 | fixer · medium | `.claude/skills/grill/SKILL.md` · `.claude/skills/retro/SKILL.md` · `.claude/skills/diagnosing-bugs/SKILL.md` | §5 · [F] · [Q] | — | `test -f .claude/skills/grill/SKILL.md && test -f .claude/skills/retro/SKILL.md` · `grep -c "AskUserQuestion" .claude/skills/grill/SKILL.md` → 1 이상 · `pytest tests/harness/test_harness_drift_guard.py` |
 | U17 | 문서 · 규칙 | 총괄이 직접(`CLAUDE.md` · `AGENTS.md` 는 늘 읽히는 규칙 파일) | `CLAUDE.md`(4줄 한자 문구 · 14줄 브라우저 나눔 · Compact 절 한 줄) · `AGENTS.md`(12줄 한자 문구 · "큰 일 카드가 있으면 보고 글에 요약을 붙인다" 한 줄) · `docs/harness/policy/DECISIONS.md` · `docs/design/mockups/README.md`(새로) | [B] · [H7] · §5.1 aside-browser 줄 · [Q] · [D] 줄 번호 | — | `grep -c "한자 글자는 쓰지 않는다" CLAUDE.md` → 1 · 같은 명령 `AGENTS.md` → 1 · `wc -l < CLAUDE.md` → 36 이하(지금 35) · `grep -c "data-mock-line" docs/design/mockups/README.md` → 1 이상 · `pytest tests/harness/test_harness_drift_guard.py`. 이 장치는 글 머리의 크기 표시를 읽지 않으므로 그것을 안내하는 문서(`docs/guides/LONG_TASK_PROMPTS.md`)는 고치지 않는다 · (6판) `AGENTS.md` 에 "카드는 일 하나 — 일이 끝나면 닫는다"와 "풀어 준 줄은 사장님 화면에 그대로 보인다" 두 줄 |
-| U18 | 재연 시험 | fixer · high, 그 뒤 reviewer 가 시험이 §9.1 표와 맞는지 봄 | `tests/harness/test_order_replay.py` · `tests/harness/fixtures/order_replay/`(장부 · 훅 입력 · 판정 보고 글) | §9.1 표 전부 | U2b · U2c · U6 · U7a · U7b · U8~U11 · U13 · U14 | `pytest tests/harness/test_order_replay.py`(시험이 enforce 와 log 를 각각 돌린다) · (6판) §9.1 의 33~37 도 넣는다 |
+| U18 | 재연 시험 | fixer · high, 그 뒤 reviewer 가 시험이 §9.1 표와 맞는지 봄 | `tests/harness/test_order_replay.py` · `tests/harness/fixtures/order_replay/`(장부 · 훅 입력 · 판정 보고 글) | §9.1 표 전부 | U2b · U2c · U6 · U7a · U7b · U8~U11 · U13 · U14 · U19 | `pytest tests/harness/test_order_replay.py`(시험이 enforce 와 log 를 각각 돌린다) · (6판) §9.1 의 33~37 도 넣는다 |
 | U19 | 훅 배분기 | fixer · medium | `.claude/hooks/order_hook.py` · `tests/harness/test_order_hook.py` | [W] · §3.1-4 · §3.1-5 · §3.1-7 | U6 · U7a · U7b · U8~U11 · U13 | `pytest tests/harness/test_order_hook.py`. 꼭 넣을 경우: 장치가 예외를 내면 끝 코드 0 이고 `hook_errors.jsonl` 에 한 줄 · off 에서는 출력 없음 · 막는 결정과 알림 글이 함께 합쳐짐 · (6판) `bash_fail` 이 `edits.bash_post` 로 이어짐 |
 | U20 | 훅 등록 | 총괄이 직접, 그 뒤 reviewer · high 가 검토 | `.claude/settings.json` · `.claude/hooks/ctx_gate.py` · `session_start.py` · `guard_shell.py` · `post_bash.py` · `tests/harness/test_orderkeep_wiring.py`. U0b ⑭ 의 값이 3 이 아니면 `order_ledger.py set mockup_window <값>` 으로 바꾼다(파일을 손으로 고치지 않는다) | [W] 표 | U18 · U19 | `pytest tests/harness/test_orderkeep_wiring.py tests/harness/test_hooks_smoke.py tests/harness/test_ctx_gate.py tests/harness/test_session_start_main_stale.py tests/harness/test_hook_log_hygiene.py` · `python -c "import app; print('APP_OK')"` → `APP_OK`. 꼭 넣을 경우: [W] 표의 줄마다 등록이 있음(PostToolUseFailure(`Bash`) 포함) · `post_bash.py` 의 `_HANDLERS` 에서 `sync_commits` 가 `process_commit` 바로 다음 · `ctx_gate.py` 가 `<task-notification>` 글에서 `bg_settle` 을 부름 · 카드 없는 창의 입력으로 훅마다 다섯 번 돌린 가운데값이 0.3초 안 · **큰 일 카드 창의 입력으로도** Bash 앞 훅과 Edit 앞 훅을 스무 번씩 돌린 가운데값이 0.3초 안 · `order_gate.json` 의 `mode` 가 `log` |
 | U20b | 실제 Claude Code 로 한 번 돌려 보기 | 총괄이 직접 | 저장소 파일 없음. 기록은 scratchpad `v6\ht6\` 에 | [W] · §3.2 · §9.1 의 15 · 17 | U20 | scratchpad 의 임시 저장소에 U20 의 설정과 훅을 옮겨 놓고 `log` 방식으로 headless 창을 한 번 돌린다(4판 검토 때 `rev4\ht4` 에서 한 방식). 셋을 기록으로 본다: 첫 Edit 에 `w-` 카드가 생김 · 화면 파일 넷을 고치면 큰 일 사유 `screens` 가 섬 · 그 뒤 원문 없이 고치면 `gate_log.jsonl` 에 `would` 한 줄. 하나라도 안 되면 U21 로 가지 않는다. (6판) 둘을 더 본다: 실패한 Bash(`echo x > static/a.css; exit 3`)의 변화가 `shell` 줄로 적힘 · 카드를 닫고 다음 글에서 고치면 `-2` 카드가 생김 |
@@ -837,7 +837,7 @@ U0b 가 끝났다는 것은 이 표에 "아직"으로 끝나는 줄이 없다는
 2. U1b ‖ U2a ‖ U2d
 3. U2b ‖ U2c ‖ U5b ‖ U6 ‖ U7a ‖ U8 ‖ U9 ‖ U10 ‖ U11 ‖ U14 ‖ U15 — U0b 의 해당 번호가 끝난 단위부터
 4. U7b ‖ U13 ‖ U5c
-5. U13b ‖ U18 ‖ U19 ‖ U12 ‖ U17 — U12 · U17 은 모든 창이 늘 읽는 글이라 훅 등록 바로 앞에 둔다(5판은 차례 1 에 두어, 아직 없는 명령을 규칙 글이 먼저 가리켰다)
+5. U13b ‖ U12 ‖ U17 ‖ (U19 → U18) — U12 · U17 은 모든 창이 늘 읽는 글이라 훅 등록 바로 앞에 둔다(5판은 차례 1 에 두어, 아직 없는 명령을 규칙 글이 먼저 가리켰다)
 6. U20 → U20b
 7. U21 → U22
 
@@ -866,7 +866,7 @@ U0b 가운데 Cursor 창이 있어야 하는 ① ② ⑯ 은 사장님 컴퓨터
 | 다른 창의 덜 끝난 카드 때문에 내 승격이 멈춤 | 승격을 멈추는 것은 올리려는 커밋을 만든 창의 카드뿐이다. 파일만 겹치는 다른 카드는 경고 한 줄만 낸다([E3]) | 남의 덜 끝난 화면과 같은 파일이 함께 운영에 올라갈 수 있다. 경고 줄과 그 카드의 판정 일꾼이 본다 |
 | 파일 수만으로 큰 일이 된 기계적 작업(이름 바꾸기 같은 일)에 부담이 걸림 | 요구는 원문 올리기 한 번과 판정 한 번이다. 시안 칸은 `no-mockup` 한 줄로 넘긴다 | 그래도 목표 기준과 판정이 붙는다. 덜어 낼지는 사장님께 여쭌다(§10 아래 새로 여쭐 것 3) |
 | 훅이 고장 나서 관문이 조용히 사라짐 | 고장은 `hook_errors.jsonl` 에 적고 다음 턴에 사장님 화면에 알린다(§3.1-5) | Cursor 창에서 그 알림이 보이는지 미확인(U0b ①) |
-| 셸로 화면 파일을 고침 | 큰 일 카드 창에서는 그 명령이 도는 저장소의 Bash 앞뒤 차이로 잡아 약한 줄로 적고(실패한 Bash 와 뒤에서 도는 Bash 도), 이 창이 만든 커밋은 원장에서 옮겨 적는다. 판정 일꾼이 본다([A3]) | 막지는 못한다. 약한 줄은 다른 창이 고친 것일 수 있어 큰 일 사유 · 승격 · [H1] 에 세지 않는다. 가벼운 카드 창의 셸 고침, 한 명령이 고친 둘째 저장소, 알림이 오지 않은 뒤 Bash 의 변화는 커밋될 때에야 잡힌다 |
+| 셸로 화면 파일을 고침 | 큰 일 카드 창에서는 그 명령이 도는 저장소의 Bash 앞뒤 차이로 잡아 약한 줄로 적고(실패한 Bash 와 뒤에서 도는 Bash 도), 이 창이 만든 커밋은 원장에서 옮겨 적는다. 판정 일꾼이 본다([A3]) | 막지는 못한다. 약한 줄은 다른 창이 고친 것일 수 있어 큰 일 사유 · 승격 · [H1] 에 세지 않는다. 가벼운 카드 창의 셸 고침, 한 명령이 고친 둘째 저장소, 알림이 오지 않은 뒤 Bash 의 변화는 커밋될 때에야 잡힌다. 뒤에서 도는 Bash 가 만든 커밋은 원장에 오르지 않으므로 `bash_fail` · `bg_settle` 길에서도 `record_commit_ledger.process` 를 한 번 부른다(U20) |
 | 셸로 카드 · 장부 파일을 꾸며 씀 | Edit · Write 는 막고([E0] 규칙 1), 줄마다 앞 줄 지문을 넣어 읽을 때마다 사슬을 따지고, 파일마다 마지막 번호와 지문을 `.head` 에 따로 적어 끝 줄 잘라내기와 통째로 지우기를 잡고(§3.3), 셸이 줄이거나 지우면 사장님 화면에 알린다. 판정 줄은 보고 글 사본의 지문으로 다시 따진다([E1]) | 사슬과 `.head` 를 함께 맞춰 꾸미면 기계로는 못 막는다. 큰 일 카드가 없는 창이 셸로 지운 것은 그 자리에서는 못 보고 다음에 읽을 때 드러난다. 사람 눈(카드 요약 · 사장님 화면 알림)이 마지막 막이다 |
 | 총괄이 원문을 지어내거나 넓혀 적음 | 원문은 장부 번호를 골라서만 들어가고, 승인은 카드 이름과 항목 번호가 든 질문 창의 답만 된다. "계속" 같은 글은 승인이 못 된다([A] 원문 대조 규칙) | 장부에는 모르는 머리의 기계 글이 섞일 수 있다. 원문으로 잘못 고른 것과 승인이 그 항목에 맞는 말인지는 판정 일꾼이 본다 |
 | 범위를 줄여 합격을 받아 냄 | 원문 조각은 기계가 자르고 뺄 수 없다. 시안 칸을 빼려면 승인이 있어야 하고, 판정 일꾼이 시안 칸 밖을 따로 훑는다. 카드 요약에 "시안의 N개 중 M개를 덮음"이 실린다 | 처음부터 시안 칸을 적게 적는 것은 요약과 판정 일꾼이 잡는다. 기계로 막지는 않는다(묻지 않기로 한 대가, §10-14) |
@@ -946,7 +946,7 @@ U0b 가운데 Cursor 창이 있어야 하는 ① ② ⑯ 은 사장님 컴퓨터
 log 에서는 아무것도 막지 않으므로 "막힌다"를 기준으로 삼지 않는다. `gate_log.jsonl` 에 쌓인 "막았을 일"로 가린다.
 
 1. 그 7일 동안 **큰 일 카드가 세 건 이상**이고, `would` 가 적힌 **서로 다른 짝(카드 · 장치 · 규칙)이 열 이상**이다. 하나라도 모자라면 7일을 더 본다. `would` 는 짝마다 한 번만 적히므로(§3.1-4) 줄 수가 곧 짝 수다. 5판처럼 줄 수로 세면 카드 하나가 같은 규칙에 열 번 걸린 것만으로 표본이 찬다. 표본이 이보다 적으면 헛막음 비율이 뜻이 없다(막았을 일이 한 줄도 없으면 0% 로 나와 그냥 켜지게 된다).
-2. reviewer(Opus · high)가 `gate_log.jsonl` 의 `would` 줄을 읽고(50줄이 넘으면 장치마다 50줄) 줄마다 "막아야 맞다 · 헛막음"을 가른다. reviewer 는 읽기만 하는 일꾼이라 파일에 적지 않는다. 보고 글 끝에 `label-json` 덩어리로 돌려주고, **총괄이** `python tools/harness/order_report.py label --report <보고 글 파일>` 로 `tasks/_log/labels.jsonl` 에 옮긴다(보고 글 사본과 지문이 `label_reports/` 에 함께 남아, 옮기면서 라벨을 바꾸면 드러난다). 가르는 것은 만든 쪽이 아니라 reviewer 다.
+2. reviewer(Opus · high)가 `gate_log.jsonl` 의 `would` 줄을 읽고(50줄이 넘으면 장치마다 50줄) 줄마다 "막아야 맞다 · 헛막음"을 가른다. reviewer 는 읽기만 하는 일꾼이라 파일에 적지 않는다. 보고 글 끝에 `label-json` 덩어리(`{"labels":[{"line":<gate_log 줄 번호 n>,"label":"right"|"false"}]}`)로 돌려주고, **총괄이** `python tools/harness/order_report.py label --report <보고 글 파일>` 로 `tasks/_log/labels.jsonl` 에 옮긴다(보고 글 사본과 지문이 `label_reports/` 에 함께 남아, 옮기면서 라벨을 바꾸면 드러난다). 가르는 것은 만든 쪽이 아니라 reviewer 다.
 3. `python tools/harness/order_report.py --days 7` 이 아래를 세어 보여 주고, 다 맞으면 끝 코드 0, 하나라도 어긋나면 1, 위 1 의 표본이 모자라면 2 다.
    - `hook_errors.jsonl` 에 그 기간의 줄이 0.
    - 장치마다 헛막음 비율이 20% 이하. 넘는 장치는 `order_gate.json` 의 `devices` 칸에서 `log` 로 내려 알림으로만 둔다(그렇게 내린 뒤 다시 돌리면 그 장치는 세지 않는다).
@@ -1219,3 +1219,22 @@ log 에서는 아무것도 막지 않으므로 "막힌다"를 기준으로 삼�
 지적에 없던 것을 6판에서 덧붙인 곳이 셋 있다. 사장님 결정이 아니라 설계 일꾼의 판단이므로, 총괄이 앞뒤 맞음을 볼 때 함께 본다. ① 카드를 닫은 바로 그 턴 안에서 또 고치면 새 카드를 열지 않고 닫은 카드를 다시 연다(§3.2). ② 조각 템플릿을 규칙 4 뿐 아니라 `new-screen` 사유에서도 뺐다(§3.2). ③ 시안 파일을 만들거나 고친 카드는 `no-mockup` 으로 풀지 못하고 시안 칸으로만 푼다([A]).
 
 6판에서도 남는 틈: 가벼운 카드를 사장님 글마다 닫아 `files` · `screens` 를 비켜 가기 · 장부와 `.head` 를 함께 맞춰 꾸미기 · 한 명령이 고친 둘째 저장소 · 알림이 오지 않은 뒤 Bash(§8).
+
+## 18. 6판 앞뒤 점검(2026-12-11) — 문구 14곳을 고쳤다, 설계는 그대로
+
+6판을 앞뒤로 맞춰 읽다 나온 문구 어긋남 14곳만 고쳤다. 설계와 §10 결정 원문은 건드리지 않았다. 아래 줄 번호는 이 고친 판의 줄 번호다.
+
+1. 뒤에서 도는 Bash 가 만든 커밋은 나중에 옮겨지지 않는다. 원장에 오르지 않으므로 `bash_fail` · `bg_settle` 에서도 `record_commit_ledger.process` 를 한 번 부른다(U20) — [A3]와 §8 표 · [W] 표.
+2. U18 의 앞 단위에 U19 를 더하고, 만드는 차례 5 를 "U13b ‖ U12 ‖ U17 ‖ (U19 → U18)"로 고쳤다.
+3. U2b 가 맡는 명령은 open · attach · order ~ short 까지이고, owner · clause list · ask-tag ~ close 는 `task_card_read.py` 로 넘기는 줄만 둔다.
+4. U2c 의 앞 단위를 "U2a · U2d"로 고쳤다.
+5. "목표 기준 적기" 합격 칸을 "`goal` 이 하나 이상이거나 시안 칸이 하나 이상"으로 고쳤다.
+6. 닫은 카드 문장에 "같은 턴 안의 고침은 닫은 카드를 다시 연다(§3.2)"를 덧붙였다.
+7. 카드 열기와 `pre` 줄은 `edits.open_card()` · `edits.note_pre()`(U7a)에 두고, `gate.edit_pre`(U7b)는 그 둘을 부른 뒤 규칙을 본다고 맞췄다.
+8. 카드 없는 창에서 `sync_commits` 는 줄을 적었을 때 카드를 여는 일만 한다고 적었다.
+9. 질문 창 거절 · 중단 때는 PostToolUseFailure 가 돌지만 Bash 에만 걸므로, 닫힌 질문 창은 [F] 가 잡는다고 고쳤다.
+10. 저장 자리 목록에 `tasks/<카드>/would/` 를 더했다.
+11. [E1] 하는 일 11 에 "새 조각 템플릿도 같은 눈으로 본다"를 더했다.
+12. §9.2-2 에 `label-json` 모양을 적었다.
+13. `state.jsonl` 줄 종류에서 `hotfix` 를 지웠다.
+14. [A3] 완료 기준을 "§7 U2d · U7a · U7b · U7c"로 고쳤다.
