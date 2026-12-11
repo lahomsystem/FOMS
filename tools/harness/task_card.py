@@ -24,7 +24,6 @@ import order_ledger_checks as chk
 import task_card_base as b
 import task_card_items as ci
 import task_card_state_load as tcsl
-from task_card_state_items import build_items
 
 READ_COMMANDS = ("owner", "ask-tag", "brief-head", "judge-brief", "summary", "status", "close")
 ORDER_KINDS = ("prompt", "answer")

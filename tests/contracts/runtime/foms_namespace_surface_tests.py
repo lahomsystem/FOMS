@@ -2068,6 +2068,8 @@ def test_strict_canonical_tools_taxonomy() -> None:
     tests/ added (PACKET-HARNESS-00): PostgreSQL concurrency lane runner (run_postgres_concurrency.ps1).
     drawing_ai/ added (2026-10-23): drawing-wizard part classifier retrain tool
     (docs/plans/2026-10-23-drawing-part-label-feedback-spec.md §3.7 — offline, read-only production reads).
+    qa/ added (2026-12-11): mockup compare · fixture servers · scenario runner
+    (docs/specs/2026-12-11-mockup-fidelity-and-order-keeping_SPEC.md — local QA only, no production reads).
     """
     tools_dir = _REPO_ROOT / "tools"
     assert tools_dir.is_dir()
@@ -2083,6 +2085,7 @@ def test_strict_canonical_tools_taxonomy() -> None:
         "perf",
         "tests",
         "drawing_ai",
+        "qa",
     }
     for p in tools_dir.iterdir():
         if p.name.startswith(".") or p.name == "README.md" or p.name == "__pycache__":

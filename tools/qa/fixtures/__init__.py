@@ -112,12 +112,12 @@ def serve(seed: Callable[[Any], None], argv: Optional[list[str]] = None) -> None
     from app import app as flask_app
     from db import Base, db_session, engine
     from models import User
-    from werkzeug.security import generate_password_hash
+    from foms.services.security.password_policy import hash_password
     from werkzeug.serving import make_server
 
     Base.metadata.create_all(bind=engine)
     flask_app.config["SESSION_COOKIE_SECURE"] = False
-    user = User(username=LOGIN_USER, password=generate_password_hash(LOGIN_PASSWORD), role="ADMIN",
+    user = User(username=LOGIN_USER, password=hash_password(LOGIN_PASSWORD), role="ADMIN",
                 name="비교 점검", is_active=True)
     if hasattr(User, "password_policy_version"):
         user.password_policy_version = 1
