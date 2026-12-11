@@ -599,11 +599,11 @@
   .ship-ph-kv > .ship-ph-kv__top { align-items: flex-start; }
   .ship-ph-kv__top > dt { line-height: 44px; }
   .ship-ph-kv__three { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; }
-  .ship-ph-kv__three > span { display: inline-flex; align-items: center; min-height: 44px; color: var(--ph-t3); font-size: calc(14px * var(--foms-fs, 1)); font-weight: 600; }
+  .ship-ph-kv__three > span { display: inline-flex; align-items: baseline; min-height: 44px; padding: 11px 0; white-space: nowrap; color: var(--ph-t3); font-size: calc(14px * var(--foms-fs, 1)); font-weight: 600; }
   /* 준비 칸 회색 상자(ready-badge.css 의 .ship-rd__line)의 내용 시작점을 위 칸들과 같게 — 위 칸 이름표 74 + 사이 10 = 84 = 상자 안쪽 12 + 이름표 64 + 사이 8. '내가 할 일'이 64 안에 든다. */
   .ship-ph-drw .ship-rd__line { grid-template-columns: 64px minmax(0, 1fr); gap: 8px; }
-  .ship-ph-kv__three b { margin-left: 4px; color: var(--ph-t1); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; }
-  .ship-ph-kv__three b a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ph-brand-d); }
+  .ship-ph-kv__three b { min-width: 0; margin-left: 4px; white-space: normal; overflow-wrap: anywhere; color: var(--ph-t1); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; }
+  .ship-ph-kv__three b a { display: inline-flex; align-items: center; min-height: 44px; margin: -11px 0; color: var(--ph-brand-d); }
   .ship-ph-kv__three b.is-miss { color: var(--ph-danger); }
 
   /* 준비 칸(ready_marks.html ready_section) — 폰에선 테두리 상자 대신 목업처럼 제목 + 띠 + 상자 */
@@ -737,7 +737,7 @@
   .ship-ph-wk { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; width: 100%; }
   .ship-ph-wk__row { display: flex; align-items: center; gap: 8px; }
   .ship-ph-wk__p { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ph-t2); font-size: calc(14px * var(--foms-fs, 1)); font-weight: 600; }
-  .ship-ph-wk__btn { min-height: 44px; padding: 0 14px; border: 1px solid var(--ph-line2); border-radius: 10px; background: #fff; color: var(--ph-brand-d); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; }
+  .ship-ph-wk__btn { flex: 0 1 auto; max-width: 60%; min-height: 44px; padding: 0 14px; border: 1px solid var(--ph-line2); border-radius: 10px; background: #fff; color: var(--ph-brand-d); font-size: calc(15px * var(--foms-fs, 1)); font-weight: 700; }
   .ship-ph-wk__btn.is-open { border: 2px solid var(--ph-t1); }
 
   /* 세부 창이 열린 동안 뒤 화면이 같이 밀리지 않게 */
