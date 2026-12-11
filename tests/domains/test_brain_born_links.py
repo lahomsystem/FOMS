@@ -22,7 +22,7 @@ from foms.services.brain.ai_gates import sources
 from foms.services.brain.apply import AutoLearn, apply_change, reject_change
 from foms.services.brain.born_links import group_broader, parse
 from foms.services.brain.constants import REJECT_CODES
-from foms.services.brain.errors import BrainPermissionError, BrainRetiredError, BrainTargetError
+from foms.services.brain.errors import BrainRetiredError, BrainTargetError
 from foms.services.brain.proposals import Proposer, propose_create, propose_delete, propose_retire
 from foms.services.brain.store import current_link, current_object
 from tests.support.brain_support import NOW, REASON, TWO_SOURCES, agent_judge, create, person, values

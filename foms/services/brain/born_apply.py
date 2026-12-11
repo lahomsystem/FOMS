@@ -26,7 +26,7 @@ from __future__ import annotations
 import datetime
 import logging
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any
 
 from foms.persistence.brain.models import BrainChange
 from foms.services.brain.born_links import (
@@ -34,7 +34,7 @@ from foms.services.brain.born_links import (
 )
 from foms.services.brain.constants import BUNDLE_ACTIONS, MERGE_ACTION, OP_CREATE, OP_LINK_ADD
 from foms.services.brain.errors import BrainError, BrainPermissionError, BrainTargetError
-from foms.services.brain.proposals import IMPORT_PROPOSER, Proposer, link_target_type, propose_link
+from foms.services.brain.proposals import Proposer, link_target_type, propose_link
 from foms.services.brain.store import current_link, current_object
 
 __all__ = ["Born", "run_born"]
