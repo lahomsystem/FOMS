@@ -1,7 +1,7 @@
 # FOMS 프로젝트 — Claude Code 세션 규칙 (v3, ablation v2 2026-09-10)
 
 ## 응답 (사용자 취향)
-- 중간 보고 · 완료 보고는 한글로(2026-12-06 사장님 "중간, 완료 보고만 한글로 하면 돼"). 한글 문장에 한자를 쓰지 않는다(고유명사·코드·API 이름 예외). 요청 단위가 끝나면 다음 진행 선택지를 AskUserQuestion 으로 묻는다(초등학생도 알기 쉬운 표현).
+- 중간 보고 · 완료 보고는 한글로(2026-12-06 사장님 "중간, 완료 보고만 한글로 하면 돼"). 한자 글자는 쓰지 않는다. 직원이 늘 쓰는 한자말(연결 · 확인 · 보류)은 그대로 쓰고, 순우리말을 새로 지어내지 않는다(고유명사·코드·API 이름 예외). 요청 단위가 끝나면 다음 진행 선택지를 AskUserQuestion 으로 묻는다(초등학생도 알기 쉬운 표현).
 - 한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다.
 - 커밋 메시지는 한글. UTF-8 파일로 저장해 `git commit -F <파일>` (Windows cp949 — `-m "한글"` 금지), 커밋 후 임시 파일 삭제.
 
@@ -11,7 +11,7 @@
 - 여러 창이 같은 워킹트리와 `deploy` 를 공유한다. 동시 2+창 코드 편집이면 `python tools/harness/session_worktree.py create`(핫파일 예외·함정은 AGENTS.md). 작업 폴더를 `git worktree add` 로 직접 만들면 가드가 막는다(2026-12-08).
 - Windows 11. Claude Code 셸은 Git Bash, `python` 은 PATH. 한글 출력은 UTF-8 강제(계약 PS-ENC-01, AGENTS.md).
 - 실서버 측정 계정 `claude_master`: staging 은 자유, production 은 사용자 명시 요청 1건당 1회·측정만·기본 잠금·실데이터 불가침(가상 주문 `CLAUDE-TEST-`, 정본 `docs/guides/REAL_SERVER_TEST_ACCOUNT.md`).
-- 브라우저: 화면 확인 · 재현 · QA · 디자인 검수 = Playwright 로 직접 띄워 화면을 찍어 본다(절차 AGENTS.md).
+- 브라우저: 화면 확인 · 재현 · QA · 디자인 검수 · 시안 비교 = Playwright 로 직접 띄워 화면을 찍어 본다(절차 AGENTS.md). Aside 는 "진짜 브라우저에서만 나는 문제" 확인과 바깥 사이트 조사에만 쓴다.
 - MCP 정본 = 루트 `.mcp.json`(postgres·context7·solapi).
 - 세션 시작에 `docs/AI_STATUS.md` 상단 40줄을 읽는다. 상태가 바뀌면 갱신한다(상단 4,000자 예산은 테스트가 강제). 작업 기록은 커밋 메시지와 PR 본문에 남긴다(따로 이력 문서를 쓰지 않는다 — `docs/AI_CHANGELOG.md` 는 2026-12-01 까지의 보관본). 결정 `docs/harness/policy/DECISIONS.md`.
 - 앱 import 검증 표준 문자열 `APP_OK` — `python -c "import app; print('APP_OK')"`.
@@ -33,3 +33,4 @@
 
 # Compact instructions
 압축 시 보존 우선순위: 작업 브랜치·HEAD SHA, 검증 명령과 마지막 결과 원문, 미해결 실패, 편집 파일 경로, 사용자 승인·결정. 탐색성 read/grep 출력은 버린다.
+사장님 지시 원문 · 시안 파일과 줄 · 작업 카드 경로 · 질문 창 답 원문은 글자 그대로 남긴다.

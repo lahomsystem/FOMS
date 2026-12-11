@@ -9,7 +9,7 @@ Claude Code 세션이 루트 `CLAUDE.md` 다음으로 읽는 절차 문서다. `
 - 근본 원인만 고친다(아래 '문제 수정 정책'). 브리프 밖 파일은 고치지 않고 보고에 적는다.
 - 코딩 규약: structured_data(JSONB)는 `copy.deepcopy` → 수정 → 재대입 → `flag_modified(order, 'structured_data')` → commit. API 응답 `{'success', 'data', 'error'}`. jQuery 금지, 인라인 스타일 금지(`static/css/foundation/erp-pro.css`), Jinja→JS 는 `data-*` + `safeJsonParse`.
 - 시험은 바꾼 파일에 닿는 것만 돌린다. 전체 시험(`pre_push_smoke.ps1`) · 5분 넘는 명령 · push · 커밋 메시지 정하기는 총괄 몫이다. 종료 코드는 파이프 뒤에서 읽지 않는다.
-- 한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다. 화면 글(템플릿 · JS 안내 문구 · 알림)도 사장님 · 직원이 평소 쓰는 업무 말로 쓴다. 한자는 쓰지 않는다(CLAUDE.md 와 같은 줄 — 줄이지 말 것).
+- 한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, 번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. 글을 일꾼(서브에이전트)에게 맡길 때도 이 줄을 그대로 넘긴다. 화면 글(템플릿 · JS 안내 문구 · 알림)도 사장님 · 직원이 평소 쓰는 업무 말로 쓴다. 한자 글자는 쓰지 않는다. 직원이 늘 쓰는 한자말(연결 · 확인 · 보류)은 그대로 쓰고, 순우리말을 새로 지어내지 않는다(CLAUDE.md 와 같은 줄 — 줄이지 말 것).
 - 끝나면 20줄 안으로만 보고: 바꾼 파일 · 돌린 시험과 결과 원문 한 줄 · 남은 일 · 확인 못 한 것.
 
 ---
@@ -20,6 +20,7 @@ Claude Code 세션이 루트 `CLAUDE.md` 다음으로 읽는 절차 문서다. `
 - **브라우저**: 화면 확인·수동 재현·QA·디자인 검수는 Playwright(`requirements.txt` 의 `pytest-playwright`, 처음이면 `python -m playwright install chromium`)로 직접 띄워 화면을 찍고 읽는다. 서비스 워커가 얽힌 문제는 헤드리스만으로 결론 내지 않는다(`docs/guides/DEPLOY_PRODUCTION_STRESS_TEST.md`).
 - **훅 fail-open**: 세션을 막지 않기 위해 예외를 삼키는 방식은 실패가 로그 등으로 남는 경우에만 허용한다. 묵시적 무시(조용한 swallow)는 금지한다.
 - **작업 레벨**: 코어 변경(DB/Auth/API, 배포 인프라, 하네스 인프라 — Hooks/Rules/Agents/검증 흐름)은 아래 공통 실행 프로토콜을 따른다. 단순 UI 변경·타이포는 바로 코딩한다. 코어 변경 게이트는 pre_push_smoke·branch protection 이 코드로 강제한다.
+- **작업 카드(일 지키기)**: 카드는 일 하나 — 일이 끝나면 닫는다(`python tools/harness/task_card_read.py close`). 큰 일 카드가 있으면 보고 글에 `task_card_read.py summary` 요약을 붙인다. 풀어 준 줄(`no-mockup` · `small` · `already`)은 사장님 화면에 그대로 보인다. 정본 `docs/specs/2026-12-11-mockup-fidelity-and-order-keeping_SPEC.md`.
 
 ## 공통 실행 프로토콜 (핵심 코어 변경 시)
 

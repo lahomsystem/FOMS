@@ -1,0 +1,233 @@
+"""일 지키기 훅 배분기(설계서 [W] · §3.1-5 · §3.1-7, U19).
+
+훅 이름 하나를 받아 그 훅에 걸린 장치 함수들(`.claude/hooks/orderkeep/*.py`)을 차례로 부르고,
+나온 출력을 하나로 합쳐 낸다.
+
+- `run(이름, payload)` — 장치 함수를 차례로 부르고 합친 출력을 돌려준다. 장치가 예외를 내도 훅은 죽지 않고
+  `hook_errors.jsonl` 에 한 줄(창 번호 · 장치 이름 · 오류)을 적고 다음 장치로 간다(§3.1-5).
+- `merge(출력들)` — 막는 결정(`deny`)이 하나라도 있으면 막고, `additionalContext` 와 `systemMessage` 는
+  줄바꿈으로 이어 붙인다.
+- 명령줄 — `python .claude/hooks/order_hook.py <이름>` 은 stdin 의 훅 입력을 읽어 합친 출력을 stdout 에 낸다.
+  이미 있는 훅(`ctx_gate.py` · `session_start.py` · `guard_shell.py` · `post_bash.py`)은 안에서 `run` 을 부른다.
+
+켜는 방식이 `off` 이면 아무것도 하지 않고 출력도 없다. 끝 코드는 늘 0 이다.
+"""
+from __future__ import annotations
+
+import importlib
+import json
+import os
+import sys
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Callable
+
+_HOOKS = Path(__file__).resolve().parent
+_HARNESS = _HOOKS.parents[1] / "tools" / "harness"
+for _p in (str(_HOOKS), str(_HARNESS)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+import order_ledger as ol  # noqa: E402
+
+Step = tuple[str, Callable[[dict[str, Any]], Any]]
+PRUNE_DAYS = 60
+
+
+def _mod(name: str) -> Any:
+    return importlib.import_module(f"orderkeep.{name}")
+
+
+def _log_fail(device: str, exc: BaseException, sid: Any) -> None:
+    """장치 고장을 `hook_errors.jsonl` 에 적는다. 적기마저 안 되면 훅 로그에 남기고 넘어간다."""
+    try:
+        ol.log_error(device, f"{type(exc).__name__}: {exc}"[:300], str(sid) if sid else None)
+    except Exception as inner:  # noqa: BLE001 — 훅 고장은 일을 막지 않는다
+        try:
+            from shared_utils import hook_log  # type: ignore[import-not-found]
+            hook_log(f"order_hook {device} 고장 기록 실패: {type(inner).__name__}", tag="order_hook")
+        except Exception:  # noqa: BLE001
+            pass
+
+
+# ---------------------------------------------------------------- 장치 한 줄씩(필요할 때만 불러온다)
+
+def _handle_of(module: str) -> Callable[[dict[str, Any]], Any]:
+    def call(payload: dict[str, Any]) -> Any:
+        return _mod(module).handle(payload)
+    return call
+
+
+def _call_of(module: str, func: str) -> Callable[[dict[str, Any]], Any]:
+    def call(payload: dict[str, Any]) -> Any:
+        return getattr(_mod(module), func)(payload)
+    return call
+
+
+def _sync(payload: dict[str, Any]) -> list[dict] | None:
+    """명령 글에 `git` 이 들었을 때만 이번 Bash 가 만든 커밋을 옮긴다(`order_commits.sync_commits`)."""
+    command = str((payload.get("tool_input") or {}).get("command", "")).lower()
+    if "git" not in command:
+        return None
+    root = _mod("edits").project_root(payload)
+    sid = payload.get("session_id")
+    if root is None or not sid:
+        return None
+    import order_commits  # type: ignore[import-not-found]
+    return order_commits.sync_commits(root, sid)
+
+
+def _commits(payload: dict[str, Any]) -> list[dict] | None:
+    """실패한 Bash · 뒤에서 돈 Bash 가 남긴 커밋을 원장에 올리고 옮긴다([W] 아래 둘째 글)."""
+    from record_commit_ledger import process  # type: ignore[import-not-found]
+    process(payload)
+    return _sync(payload)
+
+
+def _bash_post(payload: dict[str, Any]) -> Any:
+    try:
+        synced = _sync(payload)
+    except Exception as exc:  # noqa: BLE001 — 커밋 옮기기가 깨져도 고친 파일 장부는 적는다
+        _log_fail("order_commits", exc, payload.get("session_id"))
+        synced = None
+    return _mod("edits").bash_post(payload, synced)
+
+
+def _bash_fail(payload: dict[str, Any]) -> Any:
+    return _mod("edits").bash_fail(payload, lambda: _commits(payload))
+
+
+def _bg_settle(payload: dict[str, Any]) -> Any:
+    """`<task-notification>` 글이면 그 안의 `<tool-use-id>` 마다 남겨 둔 앞 기록과 다시 견준다."""
+    edits = _mod("edits")
+    sid = payload.get("session_id")
+    for tid in edits.notified_tool_use_ids(str(payload.get("prompt") or "")):
+        edits.bg_settle(tid, sid, lambda: _commits(payload))
+    return None
+
+
+def _daily_prune(payload: dict[str, Any]) -> Any:
+    """새로 시작할 때 하루에 한 번만 오래된 장부를 정리한다."""
+    if payload.get("source") != "startup":
+        return None
+    stamp = ol.tasks_root() / "_log" / "prune.stamp"
+    today = datetime.now().date().isoformat()
+    if stamp.is_file() and stamp.read_text(encoding="utf-8").strip() == today:
+        return None
+    stamp.parent.mkdir(parents=True, exist_ok=True)
+    stamp.write_text(today, encoding="utf-8")
+    import order_ledger_checks as chk  # type: ignore[import-not-found]
+    chk.prune(PRUNE_DAYS)
+    return None
+
+
+# 훅 이름 → (장치 이름, 부를 함수) 차례. 설계서 [W] 표와 같다.
+HOOKS: dict[str, tuple[Step, ...]] = {
+    "prompt": (("prompt", _handle_of("prompt")), ("edits", _bg_settle), ("nudge", _handle_of("nudge"))),
+    "session_start": (("compact", _call_of("compact", "session_start")), ("prune", _daily_prune)),
+    "pre_compact": (("compact", _call_of("compact", "pre_compact")),),
+    "bash_pre": (("edits", _call_of("edits", "bash_pre")), ("promote_guard", _handle_of("promote_guard"))),
+    "bash_post": (("edits", _bash_post), ("promote_guard", _handle_of("promote_guard"))),
+    "bash_fail": (("edits", _bash_fail),),
+    "edit_pre": (("gate", _call_of("gate", "edit_pre")),),
+    "edit_post": (("edits", _call_of("edits", "edit_post")),),
+    "sub_start": (("brief", _call_of("brief", "subagent_start")),),
+    "brief": (("brief", _handle_of("brief")),),
+    "judge": (("judge", _handle_of("judge")),),
+    "ask_pre": (("answers", _call_of("answers", "handle")),),
+    "ask_post": (("answers", _call_of("answers", "handle")),),
+    "turn_end": (("turn_end", _handle_of("turn_end")),),
+}
+
+
+# ---------------------------------------------------------------- 합치기
+
+def _uniq(items: list[str]) -> list[str]:
+    seen: set[str] = set()
+    return [x for x in items if not (x in seen or seen.add(x))]
+
+
+def _merge_specs(specs: list[dict[str, Any]]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for spec in specs:
+        for key, value in spec.items():
+            out.setdefault(key, value)
+    denies = [s for s in specs if s.get("permissionDecision") == "deny"]
+    if denies:
+        out["permissionDecision"] = "deny"
+        reasons = [str(s["permissionDecisionReason"]) for s in denies if s.get("permissionDecisionReason")]
+        if reasons:
+            out["permissionDecisionReason"] = "\n".join(_uniq(reasons))
+    notes = [str(s["additionalContext"]) for s in specs if s.get("additionalContext")]
+    if notes:
+        out["additionalContext"] = "\n".join(notes)
+    return out
+
+
+def merge(outputs: list[Any]) -> dict[str, Any] | str | None:
+    """장치 출력들을 하나로 합친다. 낼 것이 없으면 None.
+
+    글(PreCompact 처럼 stdout 에 그대로 내는 것)만 있으면 글을 줄바꿈으로 이어 돌려준다.
+    """
+    texts = [o for o in outputs if isinstance(o, str) and o.strip()]
+    dicts = [o for o in outputs if isinstance(o, dict) and o]
+    if not dicts:
+        return "\n".join(texts) or None
+    out: dict[str, Any] = {}
+    for item in dicts:
+        for key, value in item.items():
+            if key not in ("hookSpecificOutput", "systemMessage"):
+                out.setdefault(key, value)
+    specs = [d["hookSpecificOutput"] for d in dicts if isinstance(d.get("hookSpecificOutput"), dict)]
+    if specs:
+        out["hookSpecificOutput"] = _merge_specs(specs)
+    notes = [str(d["systemMessage"]) for d in dicts if d.get("systemMessage")]
+    if notes:
+        out["systemMessage"] = "\n".join(notes)
+    return out
+
+
+# ---------------------------------------------------------------- 돌리기
+
+def run(name: str, payload: dict[str, Any]) -> dict[str, Any] | str | None:
+    """훅 이름에 걸린 장치를 차례로 불러 합친 출력을 돌려준다. 어떤 일이 있어도 예외를 내지 않는다."""
+    steps = HOOKS.get(name)
+    if not steps or not isinstance(payload, dict):
+        return None
+    try:
+        if ol.mode() == "off":
+            return None
+    except Exception as exc:  # noqa: BLE001
+        _log_fail("order_hook", exc, payload.get("session_id"))
+        return None
+    outputs: list[Any] = []
+    for device, step in steps:
+        try:
+            outputs.append(step(payload))
+        except Exception as exc:  # noqa: BLE001 — 한 장치의 고장이 다른 장치를 막지 않는다
+            _log_fail(device, exc, payload.get("session_id"))
+    return merge(outputs)
+
+
+def emit(out: dict[str, Any] | str | None) -> None:
+    """합친 출력을 UTF-8 로 stdout 에 낸다."""
+    if not out:
+        return
+    text = out if isinstance(out, str) else json.dumps(out, ensure_ascii=False)
+    sys.stdout.buffer.write(text.encode("utf-8") + b"\n")
+    sys.stdout.flush()
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    try:
+        from shared_utils import read_stdin_json  # type: ignore[import-not-found]
+        emit(run(args[0], read_stdin_json()) if args else None)
+    except Exception as exc:  # noqa: BLE001 — 끝 코드는 늘 0
+        _log_fail("order_hook", exc, None)
+    return 0
+
+
+if __name__ == "__main__":
+    os.environ.setdefault("PYTHONIOENCODING", "utf-8")
+    sys.exit(main())
