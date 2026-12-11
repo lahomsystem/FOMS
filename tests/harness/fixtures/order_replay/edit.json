@@ -1,0 +1,12 @@
+{
+  "session_id": "{SID}",
+  "transcript_path": "{REPO}/t.jsonl",
+  "cwd": "{REPO}",
+  "permission_mode": "bypassPermissions",
+  "prompt_id": "p-1",
+  "scratchpad_dir": "{SCRATCH}",
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Write",
+  "tool_use_id": "toolu_edit",
+  "tool_input": {"file_path": "{REPO}/static/a.css", "content": "a{}\n"}
+}
