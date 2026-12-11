@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 앱 안에서 새 버전을 설치한다(update/SelfUpdate.kt). 처음 한 번은 사용자가 설정에서 허용한다. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- 사진 올리기 화면에서 카메라 앱을 찾는다(안드로이드 11 이후 앱 목록 가림 때문에 적어 둔다). -->
     <queries>
@@ -35,6 +37,20 @@
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density"
             android:exported="false" />
+
+        <!-- 새 버전 설치 결과(PackageInstaller)를 받는다. 우리 PendingIntent 로만 불린다. -->
+        <receiver
+            android:name=".update.InstallResultReceiver"
+            android:exported="false" />
+
+        <!-- 새 버전으로 바뀐 직후 앱을 다시 띄워 본다(막히면 사용자가 직접 연다). -->
+        <receiver
+            android:name=".update.PackageReplacedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- 기록 파일을 카톡 · 메일로 보낼 때만 쓰는 공유 통로 -->
         <provider

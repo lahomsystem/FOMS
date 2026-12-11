@@ -48,6 +48,7 @@ import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import kr.foms.tablet.ink.ShellInk
+import kr.foms.tablet.update.SelfUpdate
 import org.json.JSONObject
 import java.io.File
 
@@ -62,6 +63,7 @@ class ShellActivity : Activity() {
     private lateinit var root: FrameLayout
     private lateinit var webView: WebView
     private lateinit var ink: ShellInk
+    private lateinit var selfUpdate: SelfUpdate
     private lateinit var errorView: View
     private lateinit var errorTitle: TextView
     private lateinit var errorBody: TextView
@@ -93,6 +95,7 @@ class ShellActivity : Activity() {
 
         origin = ShellConfig.savedOrigin(this)
         clearOldPhotos()
+        selfUpdate = SelfUpdate(this)
 
         root = FrameLayout(this).apply { setBackgroundColor(Color.WHITE) }
         webView = WebView(this)
@@ -500,6 +503,11 @@ class ShellActivity : Activity() {
         if (!webViewDead) webView.saveState(outState)
     }
 
+    override fun onResume() {
+        super.onResume()
+        selfUpdate.onResume(origin) // 새 버전 확인(30분에 한 번) · 설치 허용 설정에서 돌아온 뒤 이어서 설치
+    }
+
     override fun onPause() {
         CookieManager.getInstance().flush() // 로그인 쿠키가 앱이 꺼져도 남게
         super.onPause()
@@ -507,6 +515,7 @@ class ShellActivity : Activity() {
 
     override fun onDestroy() {
         finishFileChooser(null)
+        selfUpdate.onDestroy()
         ink.onDestroy()
         (webView.parent as? ViewGroup)?.removeView(webView)
         webView.destroy()
