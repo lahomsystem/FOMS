@@ -764,8 +764,8 @@ P5 · P6 · P7 · P9 는 6.2.
 
 | # | 잴 것 | 어떻게 | 결과에 따라 | 기다리는 단위 | 결과 |
 |---|---|---|---|---|---|
-| ① | Cursor 창에서 `systemMessage`(Stop · UserPromptSubmit · SessionStart)가 사장님 화면에 보이나 | Cursor 창에서 임시 훅을 걸고 화면을 찍는다 | 안 보이면 [E2] 와 고장 알림을 `additionalContext` 길로 바꾼다 | U11 | 아직 |
-| ② | 질문 창의 PostToolUse `tool_response` 모양. 건너뛸 때 · 거절할 때 | Cursor 창에서 질문 창을 띄워 고름 · 건너뜀 · 닫음을 한 번씩 | [A2] 의 칸 이름을 맞춘다 | U6 | 아직 |
+| ① | Cursor 창에서 `systemMessage`(Stop · UserPromptSubmit · SessionStart)가 사장님 화면에 보이나 | Cursor 창에서 임시 훅을 걸고 화면을 찍는다 | 안 보이면 [E2] 와 고장 알림을 `additionalContext` 길로 바꾼다 | U11 | 됨(12-11): 안 보인다. 질문 창 뒤 PostToolUse 훅의 `systemMessage` 를 사장님 Cursor 화면에서 못 봤다(Stop · UserPromptSubmit · SessionStart 는 따로 안 잼 — 같은 길로 보고 [E2] 와 고장 알림은 `additionalContext` 로 바꾼다) |
+| ② | 질문 창의 PostToolUse `tool_response` 모양. 건너뛸 때 · 거절할 때 | Cursor 창에서 질문 창을 띄워 고름 · 건너뜀 · 닫음을 한 번씩 | [A2] 의 칸 이름을 맞춘다 | U6 | 됨(12-11): 고르면 PostToolUse 가 돌고 `tool_response` 는 {questions, answers{질문 글: 고른 이름}} 이다. Cursor 질문 창에는 건너뛰기 단추가 없다. 창을 닫으면(거절) PostToolUse 도 PostToolUseFailure 도 돌지 않아 아무 기록이 없다 — 승인은 answers 가 있는 기록만 센다 |
 | ③ | Workflow 도구와 그 안의 agent() 호출에 PreToolUse 와 SubagentStart 가 도나 | 일꾼 하나짜리 Workflow 를 돌려 로그를 본다 | SubagentStart 가 안 돌면 큰 일 카드 창에서 Workflow 를 거절한다 | U9 | 아직 |
 | ④ | 출처 문장을 붙이면 압축 뒤 다시 넣은 원문을 지시로 따르나 | 원문에 "단추는 남색"을 두고 압축한 뒤 단추를 만들라고 한다. 세 번 가운데 세 번 남색이어야 한다 | 안 따르면 [B2] 문장을 "읽고 어긋남을 보고하라"로 바꾼다 | U8 | 아직 |
 | ⑤ | `allow` 로 지나간 일꾼 안의 도구 호출이 auto 검사를 받나 | auto 창에서 `allow` 로 지나간 일꾼에게 평소 거절되는 명령을 시킨다 | 받을 때만 `brief` 값 `"rewrite"` 를 쓸 수 있다. 처음 값 `"start"` 는 호출을 바꾸지 않으므로 이 결과를 기다리지 않는다 | (없음) | 아직 |
@@ -779,7 +779,7 @@ P5 · P6 · P7 · P9 는 6.2.
 | ⑬ | Bash 앞 훅(저장소 찾기 + `git status` + `tasks/` 훑기 + 파이썬 뜨기)이 0.3초 안에 끝나나. 처음 보는 폴더라 `git rev-parse` 가 한 번 더 들 때는 얼마인가 | 이 저장소와 작업 폴더 하나에서 큰 일 카드 창 입력으로 스무 번 돌려 가운데값을 본다(`cd <작업 폴더> && …` 꼴 명령도 넣는다) | 넘으면 훑는 곳을 이 카드와 이 창 폴더로 좁히고, 그래도 넘으면 `git status` 를 화면 파일 폴더로 좁힌다 | U7a · U7c | 됨(12-11): 같은 폴더 가운데값 168ms(파이썬 안 119ms), 처음 보는 폴더 293ms(242ms). 상한 안이지만 여유가 적으니 훅에 일을 더 얹을 때마다 다시 잰다 |
 | ⑭ | `mockup_window` 를 몇으로 둘까 | 지난 60일 대화에서 "시안" · "목업"이 나온 뒤 몇 번째 사장님 글에서 화면 파일을 고쳤는지 센다 | 열에 아홉이 들어가는 가장 작은 값으로 정한다. 처음 값 3 으로 만들고 값만 바꾸면 되므로 기다리지 않는다. 분포는 쟀다(§6.3-29: 3 이면 34번 가운데 28번, 5 면 30번, 7 이면 33번). 시안 파일을 고친 카드는 (나)가 글 수와 상관없이 잡으므로(§3.2), (나)를 넣은 6판 규칙으로 한 번 더 세어 값을 정한다 | (없음) | 아직 |
 | ⑮ | `new-area` 낌새가 얼마나 맞나 | 지난 60일의 템플릿 커밋에 낌새 규칙을 돌리고, 사람이 "새 탭 · 새 영역"으로 가린 것과 견준다 | 열에 여덟 넘게 맞으면 사유로 올릴지 사장님께 여쭌다(§10 아래 새로 여쭐 것 4). 아니면 알림으로만 둔다 | (없음) | 아직 |
-| ⑯ | SubagentStart 가 Cursor 확장 창에서도 도나 | Cursor 창에서 임시 훅을 걸고 일꾼을 하나 부른다 | 안 돌면 `brief` 처음 값을 `"deny"` 로 바꾼다 | U9 | 아직 |
+| ⑯ | SubagentStart 가 Cursor 확장 창에서도 도나 | Cursor 창에서 임시 훅을 걸고 일꾼을 하나 부른다 | 안 돌면 `brief` 처음 값을 `"deny"` 로 바꾼다 | U9 | 됨(12-11): 돈다. Agent 의 PreToolUse 와 SubagentStart(agent_type 칸 있음)가 둘 다 Cursor 창에서 돌았다. `brief` 처음 값은 그대로 둔다 |
 
 U0b 가 끝났다는 것은 이 표에 "아직"으로 끝나는 줄이 없다는 뜻이다. ⑨ 는 log 기간에만 잴 수 있어 U21 로 넘겼다.
 
