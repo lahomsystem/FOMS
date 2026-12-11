@@ -82,6 +82,19 @@
         return w > 0 ? formatNumber(w) + "mm" : "";
     }
 
+    // 카테고리 최소 계산 가로(사장님 지시 12-11): 슬라이딩 2400mm · 붙박이장 1500mm — 더 짧게 넣어도 이 가로 값으로 셈한다.
+    // 서버 짝 = foms/services/wdcalculator/pricing.py min_price_width_mm (계약 시험이 견준다).
+    function minPriceWidthMm(product) {
+        var category = String((product && product.category) || "");
+        if (category.indexOf("슬라이딩") !== -1) {
+            return 2400;
+        }
+        if (category.indexOf("붙박이") !== -1) {
+            return 1500;
+        }
+        return 0;
+    }
+
     function computeBaseLayer(baseComponents, products, formatNumber) {
         var basePriceCalculate = 0;
         var basePriceCollect = 0;
@@ -150,11 +163,12 @@
                     if (productId) {
                         var product = findProduct(products, productId);
                         if (product) {
+                            var priceWidthMm = Math.max(widthMm, minPriceWidthMm(product));
                             if (product.pricing_type === "1m") {
-                                compPrice = (widthMm / 1000) * (product.price_1m || 0);
+                                compPrice = (priceWidthMm / 1000) * (product.price_1m || 0);
                             } else if (product.pricing_type === "30cm") {
-                                var u30 = Math.floor(widthMm / 300);
-                                var rem = widthMm % 300;
+                                var u30 = Math.floor(priceWidthMm / 300);
+                                var rem = priceWidthMm % 300;
                                 var u1 = Math.ceil(rem / 10); // 남는 mm 는 1cm 로 올린다(2,841mm → 2,850mm 값)
                                 compPrice =
                                     u30 * (product.price_30cm || 0) + u1 * (product.price_1cm || 0);
