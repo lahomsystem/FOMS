@@ -35,9 +35,10 @@ from foms.services.shipment.item_lines import build_item_lines
 from foms.services.notifications.recipients import receiving_manager_names
 from foms.services.orders.manager_names import normalize_name_list
 from foms.services.shipment.item_load import item_load_lines, load_places
-from foms.services.shipment.item_workers import clean_names, order_names, stored_map, union_names
+from foms.services.shipment.item_workers import clean_names, order_names, split_outsource, stored_map, union_names
 from foms.services.shipment.packing_factory import packing_glance
 from foms.services.shipment.phone_rows import day_label, row_time_text, time_tone
+from foms.services.erp_shipment_settings import current_separate_map
 from foms.services.shipment_dashboard_display import enrich_shipment_rows
 from foms.services.shipment_dashboard_helpers import _normalize_worker_name
 
@@ -111,11 +112,15 @@ def _card(db, order: Any, user: Any, settings: dict[str, Any]) -> tuple[dict[str
 def _people(card: dict[str, Any], shipment: dict[str, Any]) -> dict[str, Any]:
     """담당 셋 · 현장추가 — 영업(카드와 같은 이름 · 전화 숫자) · 도면 담당 · 시공자(출고 칸) · 현장 추가 정보."""
     manager = card.get('manager_name')
+    workers = _names(shipment, 'construction_workers')
+    ours, outsource = split_outsource(workers, current_separate_map())
     return {
         'manager': manager if manager not in (None, '', '-') else '',
         'manager_tel': ''.join(ch for ch in str(card.get('manager_phone') or '') if ch.isdigit()),
         'drawing_managers': _names(shipment, 'drawing_managers', 'drawing_manager'),
-        'workers': _names(shipment, 'construction_workers'),
+        'workers': workers,  # 시공자 고르기 단추가 그대로 받는 전체 목록
+        'workers_ours': ours,  # 화면 글 — 우리 시공자만, 외주 시공 이름은 끝에 따로(사장님 2026-12-11)
+        'workers_out': outsource,
         'site_extra': _site_extra(shipment),
     }
 

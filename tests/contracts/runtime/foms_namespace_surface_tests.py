@@ -1509,6 +1509,7 @@ def test_namespaced_erp_shipment_settings_shim_preserves_canonical_contract() ->
         "SEPARATE_INSTALLER_KINDS",
         "normalize_separate_installers",
         "load_erp_shipment_settings",
+        "current_separate_map",
         "save_erp_shipment_settings",
     ]
 

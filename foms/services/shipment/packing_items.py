@@ -11,7 +11,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from foms.services.orders.drawing_confirm_partial import is_item_cancelled
+from foms.services.erp_shipment_settings import current_separate_map
+from foms.services.orders.drawing_confirm_partial import is_item_cancelled, item_ref
+from foms.services.shipment.item_workers import outsource_refs
 from foms.services.shipment.packing_factory import factory_groups, is_factory_layout, packing_glance, stored_packing
 
 #: 파생 기본 항목: (key 접미사, 라벨 접미사) — 패킹 API 의 지금 목록 그대로.
@@ -23,7 +25,10 @@ PACKING_PART_SUFFIXES: tuple[tuple[str, str], ...] = (
 
 
 def derive_packing_items(sd: Any) -> list[dict[str, Any]]:
-    """``sd['items']`` 에서 기본 패킹 항목을 만든다(품목마다 3줄, 취소 품목은 뺌). 저장하지 않는다.
+    """``sd['items']`` 에서 기본 패킹 항목을 만든다(품목마다 3줄, 취소 품목 · 외주 품목은 뺌). 저장하지 않는다.
+
+    외주 품목 = 시공자가 모두 '외주 시공' 이름인 품목 — 우리 공장에서 만들지 않아 우리가 싸지 않는다(사장님 2026-12-11 '따로 표시').
+    이 요청의 별도 시공 상자로 가른다(요청 밖이면 빼지 않는다). 줄 열쇠는 품목 자리(``item<자리>_``) 그대로라 빼도 다른 줄 열쇠가 안 밀린다.
 
     Args:
         sd: 주문 ``structured_data``(읽기만).
@@ -35,8 +40,12 @@ def derive_packing_items(sd: Any) -> list[dict[str, Any]]:
     derived: list[dict[str, Any]] = []
     if not isinstance(items, list):
         return derived
+    sep_map = current_separate_map()
+    skip = outsource_refs(sd, sep_map) if sep_map else frozenset()
     for idx, item in enumerate(items):
         if not isinstance(item, dict) or is_item_cancelled(item):  # 취소 품목은 포장 대상 아님
+            continue
+        if skip and item_ref(items, idx) in skip:  # 외주 품목은 우리가 싸지 않는다
             continue
         name = (item.get("product_name") or item.get("name") or "").strip() or f"제품 {idx + 1}"
         for suffix_key, suffix_label in PACKING_PART_SUFFIXES:

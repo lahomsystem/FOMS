@@ -26,6 +26,7 @@ __all__ = [
     "SEPARATE_INSTALLER_KINDS",
     "normalize_separate_installers",
     "load_erp_shipment_settings",
+    "current_separate_map",
     "save_erp_shipment_settings",
 ]
 
@@ -327,6 +328,26 @@ def load_erp_shipment_settings():
         db_session.rollback()
         print(f"Error loading ERP shipment settings from DB: {e}")
         return default_settings
+
+
+def current_separate_map() -> dict[str, str]:
+    """이 요청의 별도 시공 상자 ``{정규화 이름: 종류}`` — 요청 밖(일꾼 · 시험 함수)이면 빈 사전.
+
+    상차 · 패킹 같은 순수 함수가 '외주 품목'을 빼려고 쓴다(사장님 2026-12-11 '따로 표시'). 이 요청이 이미 설정을 읽었으면 그 값을 쓰고
+    (출고 화면은 판정에 이미 읽어 쿼리가 늘지 않는다), 아니면 설정 줄 하나를 **읽기만** 한다 — :func:`load_erp_shipment_settings` 의
+    옛 JSON 옮기기(쓰기 · 커밋)를 타지 않아 패킹 저장 같은 쓰기 트랜잭션 한가운데서 불러도 안전하다. 이름 규칙은
+    ``separate_install.separate_map`` 과 같다(앞뒤 공백 빼고 소문자).
+    """
+    if not has_request_context():
+        return {}
+    raw = _request_cached_raw()
+    if raw is None:
+        raw = db_session.query(SystemSetting.setting_value).filter_by(setting_key=ERP_SHIPMENT_SETTINGS_KEY).scalar()
+        if raw:
+            _remember_for_request(raw)
+    if raw is None or raw is _NO_SAVED_SETTINGS or not isinstance(raw, dict):
+        return {}
+    return {str(e['name']).strip().lower(): e['kind'] for e in normalize_separate_installers(raw.get('separate_installers'))}
 
 
 def save_erp_shipment_settings(settings):

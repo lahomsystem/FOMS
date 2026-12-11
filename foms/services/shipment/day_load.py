@@ -13,10 +13,10 @@ from foms.services.orders.schedule_row_kind import row_is_as
 
 
 def day_load_lines(order: Any) -> list[dict[str, Any]]:
-    """``item_load_lines`` 중 그날 보이는 품목만(AS 주문은 빈 목록)."""
+    """``item_load_lines`` 중 그날 보이는 우리 품목만(AS 주문은 빈 목록 · 외주 품목은 상차에서 빠진다 — 사장님 2026-12-11)."""
     if row_is_as(order):
         return []
-    lines = item_load_lines(order)
+    lines = [ln for ln in item_load_lines(order) if not ln.get('outsource')]
     visible = _visible_refs(order)
     return lines if visible is None else [ln for ln in lines if ln['ref'] in visible]
 

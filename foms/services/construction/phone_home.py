@@ -40,6 +40,8 @@ from foms.services.orders.item_construction_view import annotate_split_rows, don
 from foms.services.orders.schedule_row_kind import kind_pair_case
 from foms.services.orders.structured_item_uid import item_uid_of
 from foms.services.shipment.packing_factory import packing_glance
+from foms.services.shipment.item_workers import split_outsource
+from foms.services.erp_shipment_settings import current_separate_map
 from foms.services.shipment.tablet_day_sheet import _row_workers
 from models import Order, OrderScheduleDate
 
@@ -144,7 +146,8 @@ def _raw_card(row: Any) -> dict:
     after = len(ev.get("after") or [])
     signed = bool(ev.get("signature_att_id"))
     missing = (["after"] if after < AFTER_PHOTOS_REQUIRED else []) + ([] if signed else ["signature"])
-    workers = _row_workers(row)
+    # 외주 시공 이름은 우리 인원으로 세지 않고 끝에 따로 적는다(사장님 2026-12-11 '따로 표시').
+    workers, outsource = split_outsource(_row_workers(row), current_separate_map())
     customer = (sd.get("parties") or {}).get("customer") or {}
     phone = str(customer.get("phone") or getattr(row, "phone", "") or "").strip()
     return {
@@ -152,6 +155,7 @@ def _raw_card(row: Any) -> dict:
         "phone": phone if phone and phone != "-" else "",
         "workers": workers,
         "worker_count": len(workers),
+        "outsource_workers": outsource,
         "photos_after": after,
         "photos_before": len(ev.get("before") or []),
         "photos_after_left": max(0, AFTER_PHOTOS_REQUIRED - after),
