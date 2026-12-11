@@ -350,3 +350,51 @@ def test_bash_pre_and_edit_pre_median_under_limit_with_big_card(env):
     edit = _median_run(env, ".claude/hooks/order_hook.py", "edit_pre", 20)
     print(f"\n큰 일 카드 창 가운데값(초): guard_shell {bash:.3f} · edit_pre {edit:.3f}")
     assert bash < LIMIT_S and edit < LIMIT_S, (bash, edit)
+
+
+# ---------------------------------------------------------------- U20 검토 결함 1~3
+
+def _guard_steps(monkeypatch, capsys, existing, step):
+    hook = load_hook("guard_shell")
+    monkeypatch.setattr(hook, "read_stdin_json", lambda: {"session_id": "s", "tool_input": {"command": "git reset --hard HEAD~1"}})
+    monkeypatch.setattr(hook, "_decide", lambda payload, command: existing)
+    monkeypatch.setitem(order_hook.HOOKS, "bash_pre", (("edits", step),))
+    hook.main()
+    monkeypatch.undo()
+    return capsys.readouterr().out
+
+
+def test_internal_record_keys_never_leak_into_hook_output(monkeypatch, capsys):
+    """장치가 돌려준 앞 기록 · 장부 줄은 훅 출력에 섞이지 않는다(결함 1)."""
+    record = {"t": "2026-12-12", "card": "w-1", "command": "git reset", "cwd": ".", "files": [], "n": 3, "p": "ab"}
+    ask = decision("ask")
+    out = _guard_steps(monkeypatch, capsys, ask, lambda payload: record)
+    assert out.strip() == json.dumps(ask, ensure_ascii=False)
+    assert _guard_steps(monkeypatch, capsys, None, lambda payload: record) == ""
+    assert order_hook.merge([record]) is None
+    assert set(order_hook.merge([{"n": 1, **ctx("알림")}])) == {"hookSpecificOutput"}
+
+
+@pytest.mark.parametrize("exc", [SystemExit(3), KeyboardInterrupt()])
+def test_device_system_exit_does_not_drop_existing_deny(monkeypatch, capsys, exc):
+    """장치가 SystemExit · KeyboardInterrupt 를 내도 기존 막음은 그대로 나간다(결함 2)."""
+    def boom(payload):
+        raise exc
+    deny = decision("deny")
+    out = _guard_steps(monkeypatch, capsys, deny, boom)
+    assert out.strip() == json.dumps(deny, ensure_ascii=False)
+
+
+def test_ledger_lock_wait_is_bounded(monkeypatch, tmp_path):
+    """장부 잠금을 남이 쥐고 있으면 끝없이 기다리지 않고 TimeoutError 로 끝난다(결함 3)."""
+    import order_ledger as ol
+    monkeypatch.setattr(ol, "LOCK_WAIT_SEC", 0.3)
+    target = tmp_path / "x.jsonl"
+    with ol._Lock(target):
+        start = time.monotonic()
+        with pytest.raises(TimeoutError):
+            with ol._Lock(target):
+                pass
+        assert time.monotonic() - start < 2
+    with ol._Lock(target):  # 놓은 뒤에는 다시 잡힌다
+        pass

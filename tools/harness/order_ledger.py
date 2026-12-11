@@ -185,6 +185,9 @@ def head_path(path: Path) -> Path:
 
 # ---------------------------------------------------------------- 잠금 · 지문
 
+LOCK_WAIT_SEC = 3.0
+
+
 class _Lock:
     """파일 잠금(두 프로세스가 함께 덧붙여도 줄 번호가 이어지게)."""
 
@@ -198,16 +201,22 @@ class _Lock:
         if os.name == "nt":
             if os.fstat(self.fd).st_size == 0:
                 os.write(self.fd, b"0")
-            os.lseek(self.fd, 0, os.SEEK_SET)
-            while True:
-                try:
-                    msvcrt.locking(self.fd, msvcrt.LK_LOCK, 1)
-                    break
-                except OSError:
-                    time.sleep(0.05)
-        else:
-            fcntl.flock(self.fd, fcntl.LOCK_EX)
-        return self
+        deadline = time.monotonic() + LOCK_WAIT_SEC
+        while True:
+            try:
+                if os.name == "nt":
+                    os.lseek(self.fd, 0, os.SEEK_SET)
+                    msvcrt.locking(self.fd, msvcrt.LK_NBLCK, 1)
+                else:
+                    fcntl.flock(self.fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return self
+            except OSError:
+                if time.monotonic() >= deadline:
+                    os.close(self.fd)
+                    self.fd = -1
+                    # 훅이 기존 판정(ask · deny)을 붙잡고 끝없이 기다리지 않게 끝을 둔다(U20 검토 3).
+                    raise TimeoutError(f"장부 잠금을 {LOCK_WAIT_SEC}초 안에 못 잡음: {self.lock_path}")
+                time.sleep(0.05)
 
     def __exit__(self, *exc: object) -> None:
         try:

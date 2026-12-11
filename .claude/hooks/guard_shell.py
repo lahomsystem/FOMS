@@ -144,7 +144,7 @@ def _with_orderkeep(payload: dict, existing: dict | None) -> dict | str | None:
         import order_hook  # type: ignore[import-not-found]
 
         return order_hook.attach("bash_pre", payload, existing)
-    except Exception as exc:  # noqa: BLE001 - fail-open, 단 반드시 기록
+    except BaseException as exc:  # noqa: BLE001 - fail-open, 단 반드시 기록
         hook_log(f"order_hook bash_pre 건너뜀: {type(exc).__name__}: {exc}", tag="guard_shell")
         return existing
 

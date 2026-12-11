@@ -164,19 +164,23 @@ def _merge_specs(specs: list[dict[str, Any]]) -> dict[str, Any]:
     return out
 
 
+# 훅 규격의 겉 칸. 장치가 돌려준 장부 줄 · 앞 기록 같은 내부 값은 출력에 섞지 않는다(U20 검토 1).
+TOP_KEYS = frozenset({"decision", "reason", "continue", "stopReason", "suppressOutput"})
+
+
 def merge(outputs: list[Any]) -> dict[str, Any] | str | None:
     """장치 출력들을 하나로 합친다. 낼 것이 없으면 None.
 
     글(PreCompact 처럼 stdout 에 그대로 내는 것)만 있으면 글을 줄바꿈으로 이어 돌려준다.
     """
     texts = [o for o in outputs if isinstance(o, str) and o.strip()]
-    dicts = [o for o in outputs if isinstance(o, dict) and o]
+    dicts = [o for o in outputs if isinstance(o, dict) and o.keys() & (TOP_KEYS | {"hookSpecificOutput", "systemMessage"})]
     if not dicts:
         return "\n".join(texts) or None
     out: dict[str, Any] = {}
     for item in dicts:
         for key, value in item.items():
-            if key not in ("hookSpecificOutput", "systemMessage"):
+            if key in TOP_KEYS:
                 out.setdefault(key, value)
     specs = [d["hookSpecificOutput"] for d in dicts if isinstance(d.get("hookSpecificOutput"), dict)]
     if specs:
@@ -204,7 +208,7 @@ def run(name: str, payload: dict[str, Any]) -> dict[str, Any] | str | None:
     for device, step in steps:
         try:
             outputs.append(step(payload))
-        except Exception as exc:  # noqa: BLE001 — 한 장치의 고장이 다른 장치를 막지 않는다
+        except BaseException as exc:  # noqa: BLE001 — 한 장치의 고장(SystemExit 포함)이 다른 장치를 막지 않는다
             _log_fail(device, exc, payload.get("session_id"))
     return merge(outputs)
 
@@ -220,7 +224,7 @@ def attach(name: str, payload: dict[str, Any], existing: dict[str, Any] | None) 
         if not out:
             return existing
         return merge([existing, out]) if existing else out
-    except Exception as exc:  # noqa: BLE001 — 장치 고장이 기존 훅을 죽이지 않는다
+    except BaseException as exc:  # noqa: BLE001 — 장치 고장(SystemExit 포함)이 기존 훅을 죽이지 않는다
         _log_fail("order_hook", exc, payload.get("session_id") if isinstance(payload, dict) else None)
         return existing
 
