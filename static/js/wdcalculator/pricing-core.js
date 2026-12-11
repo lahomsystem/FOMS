@@ -182,7 +182,9 @@
                                 },
                                 comp
                             );
-                            detailLines.push(product.name + " " + widthLabel(compData, formatNumber));
+                            var minNote =
+                                priceWidthMm > widthMm ? " (최소 " + formatNumber(priceWidthMm) + "mm 값)" : "";
+                            detailLines.push(product.name + " " + widthLabel(compData, formatNumber) + minNote);
                             displayParts.push(product.name + " " + widthLabel(compData, formatNumber));
                         }
                     }
