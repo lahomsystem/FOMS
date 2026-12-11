@@ -164,7 +164,7 @@ def bash_pre(payload: dict[str, Any]) -> dict[str, Any] | None:
         data = tcsl.load_card(card, project)
     except ol.LedgerError:
         return None
-    if not tcs.big_reasons(data):
+    if not tcs.is_big(data):
         return None
     command = str((payload.get("tool_input") or {}).get("command") or "")
     cwd = payload.get("cwd")

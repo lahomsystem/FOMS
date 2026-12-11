@@ -124,6 +124,8 @@ def _has(data: tcsl.CardData, kind: str, **match: Any) -> bool:
 
 
 def _reason_text(reasons: list[str]) -> str:
+    if not reasons:  # 장부를 잘라 사유가 꺼졌어도 큰 일로 친 경우
+        return "장부가 깨졌거나 잘렸음"
     return " · ".join(f"{turn_end.REASON_WORDS.get(r, r)}({r})" for r in reasons)
 
 
@@ -134,10 +136,11 @@ def _new_text(payload: dict[str, Any]) -> str:
 
 # ---------------------------------------------------------------- 규칙 보기
 
-def violations(rel: str, existed_now: bool, data: tcsl.CardData, reasons: list[str]) -> list[tuple[int, str]]:
-    """규칙 2~4 가운데 걸린 것 [(규칙 번호, 돌려줄 말)]."""
+def violations(rel: str, existed_now: bool, data: tcsl.CardData, reasons: list[str],
+               big: bool | None = None) -> list[tuple[int, str]]:
+    """규칙 2~4 가운데 걸린 것 [(규칙 번호, 돌려줄 말)]. `big` 을 안 주면 사유가 있는지로 본다."""
     out: list[tuple[int, str]] = []
-    if reasons and not _has(data, "order"):
+    if (bool(reasons) if big is None else big) and not _has(data, "order"):
         out.append((2, MSG_2.format(reasons=_reason_text(reasons))))
     if tcsl.is_screen(rel):
         by_file = tcr.mockup_by_file(data)
@@ -195,7 +198,7 @@ def _already(sid: str, what: str) -> bool:
 
 
 def hints(sid: str, card: str, rel: str, existed_now: bool, data: tcsl.CardData,
-          reasons: list[str], payload: dict[str, Any]) -> list[str]:
+          reasons: list[str], payload: dict[str, Any], big: bool | None = None) -> list[str]:
     """막지 않는 알림 글(카드마다 한 번). `new-area` 낌새는 카드마다 한 번 장부에 적는다."""
     out: list[str] = []
     html = rel.startswith("templates/") and rel.endswith(".html")
@@ -208,7 +211,7 @@ def hints(sid: str, card: str, rel: str, existed_now: bool, data: tcsl.CardData,
             turn_end.mark(sid, what)
             out.append(HINT_AREA.format(file=rel))
     first_code = not any(r.startswith(GOAL_PREFIXES) for _, r in tcsl.counted_edits(data))
-    if reasons and rel.startswith(GOAL_PREFIXES) and first_code \
+    if (bool(reasons) if big is None else big) and rel.startswith(GOAL_PREFIXES) and first_code \
             and not _has(data, "cover") and not _has(data, "goal"):
         what = f"gate-goal:{card}"
         if not _already(sid, what):
@@ -233,11 +236,12 @@ def _edit_pre(payload: dict[str, Any], sid: str) -> dict[str, Any] | None:
         return None
     data = tcsl.load_card(card, edits.project_root(payload))
     reasons = tcs.big_reasons(data)
+    big = tcs.is_big(data, reasons=reasons)  # 장부를 잘라 사유가 꺼져도 큰 일(card_state 와 같은 판단)
     existed_now = (work / rel).exists()
-    hits = [] if hotfix_active(sid) else violations(rel, existed_now, data, reasons)
+    hits = [] if hotfix_active(sid) else violations(rel, existed_now, data, reasons, big)
     if hits:
         return _refuse(sid, card, hits)
-    notes = hints(sid, card, rel, existed_now, data, reasons, payload)
+    notes = hints(sid, card, rel, existed_now, data, reasons, payload, big)
     return _context("\n".join(notes)) if notes else None
 
 

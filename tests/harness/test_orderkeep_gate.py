@@ -313,6 +313,19 @@ def test_rule_two_text_names_reason_and_order_command(env):
     assert "order --pick" in text and "mockup" in text
 
 
+def test_cut_edits_tail_still_big_denies_until_order(env):
+    """edits.jsonl 끝 줄을 잘라 사유가 꺼져도 큰 일이라 원문을 올릴 때까지 막는다."""
+    make_big(env)
+    path = edits.session_dir(SID) / "edits.jsonl"
+    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+    path.write_text("".join(lines[:-1]), encoding="utf-8")
+    assert gate.tcs.big_reasons(card()) == [] and gate.tcs.card_state(card())["big"] is True
+    out = pre(env, "a.txt")
+    assert is_deny(out) and "order --pick" in reason_of(out) and "잘렸" in reason_of(out)
+    order()
+    assert pre(env, "a.txt") is None
+
+
 def test_hook_failure_is_logged_and_does_not_block(env, monkeypatch):
     def boom(*a, **k):
         raise RuntimeError("고장")

@@ -7,6 +7,7 @@
 
 공개 함수
 - `big_reasons(card)` — 큰 일 사유 목록(§3.2). 비면 가벼운 카드.
+- `is_big(card)` — 큰 일로 칠 카드인가(사유가 섰거나 `kept_big`). `card_state()["big"]` 과 같은 판단.
 - `card_state(card)` — 사유 · 항목마다 상태 · 남은 항목 · 풀어 준 줄 · 깨진 장부를 한 표로.
 - `remaining_items(card)` — 남은 항목 번호. 가벼운 카드는 늘 빈 목록.
 - `due_auto_items(card)` — 조건이 섰는데 아직 적히지 않은 자동 항목 이름.
@@ -48,6 +49,15 @@ def big_reasons(card: str | CardData, repo_root: Path | None = None) -> list[str
     return big_reasons_of(_data(card, repo_root))
 
 
+def is_big(card: str | CardData, repo_root: Path | None = None, reasons: list[str] | None = None) -> bool:
+    """큰 일로 칠 카드인가 — 사유가 섰거나 `kept_big()`. `card_state()["big"]` 과 같은 판단이다.
+
+    사유를 이미 센 곳은 `reasons` 로 넘겨 다시 세지 않는다. 사유가 있으면 `kept_big` 은 보지 않는다.
+    """
+    data = _data(card, repo_root)
+    return bool(big_reasons_of(data) if reasons is None else reasons) or kept_big(data)
+
+
 def _virtual_items(names: list[str], start: int) -> list[dict[str, Any]]:
     return [{"no": start + i, "kind": "check", "auto": name, "virtual": True,
              "row": {"k": "check", "item": AUTO_NAMES[name], "auto": name}}
@@ -65,7 +75,7 @@ def card_state(card: str | CardData, repo_root: Path | None = None,
     """
     data = _data(card, repo_root)
     reasons = big_reasons_of(data)
-    big = bool(reasons) or kept_big(data)  # 사유가 꺼져도 깨진 장부 · tamper · 적힌 자동 항목이 있으면 큰 일
+    big = is_big(data, reasons=reasons)  # 사유가 꺼져도 깨진 장부 · tamper · 적힌 자동 항목이 있으면 큰 일
     items = build_items(data)
     due = due_autos(data, reasons, items)
     if data.status == "missing":
@@ -153,6 +163,6 @@ def ask_tag(card: str, items: list[int], action: str = "") -> str:
     return head + " ".join(f"#{n}" for n in sorted(set(items))) + "]"
 
 
-__all__ = ["big_reasons", "card_state", "remaining_items", "due_auto_items", "write_auto_items",
+__all__ = ["big_reasons", "is_big", "card_state", "remaining_items", "due_auto_items", "write_auto_items",
            "released_lines",
            "brief_head", "judge_tag", "ask_tag", "load_card", "UNSEEN"]

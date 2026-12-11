@@ -95,7 +95,7 @@ def _big_card(payload: dict[str, Any]) -> str | None:
     card = judge._window_card(sid) if sid else None
     if not card:
         return None
-    return card if tcs.big_reasons(card, edits.project_root(payload)) else None
+    return card if tcs.is_big(card, edits.project_root(payload)) else None
 
 
 def _tool_input(payload: dict[str, Any]) -> dict[str, Any]:

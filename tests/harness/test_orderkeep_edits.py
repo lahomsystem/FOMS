@@ -205,6 +205,17 @@ def test_light_card_bash_pre_calls_no_git(env, calls):
     assert not edits_bash.pre_path(SID, "toolu_b1").exists()
 
 
+def test_cut_edits_tail_big_card_still_records_bash_pre(env):
+    """edits.jsonl 끝 줄을 잘라 사유가 꺼져도 큰 일 카드라 Bash 앞 기록을 남긴다."""
+    name = make_big(env)
+    path = sess("edits.jsonl")
+    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+    path.write_text("".join(lines[:-1]), encoding="utf-8")
+    assert tcs.big_reasons(name) == [] and tcs.card_state(name)["big"] is True
+    assert edits.bash_pre(bash(env, "echo 1", "toolu_b1")) is not None
+    assert edits_bash.pre_path(SID, "toolu_b1").is_file()
+
+
 def test_two_bash_calls_keep_separate_pre_records(env):
     make_big(env)
     edits.bash_pre(bash(env, "echo 1", "toolu_b1"))

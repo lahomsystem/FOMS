@@ -324,10 +324,22 @@ def test_hook_error_does_not_block(env, monkeypatch):
     def boom(*_a, **_k):
         raise RuntimeError("터짐")
 
-    monkeypatch.setattr(brief.tcs, "big_reasons", boom)
+    monkeypatch.setattr(brief.tcs, "is_big", boom)
     assert brief.handle(fixture("pre_judge")) is None
     errors = ol.read(ol.tasks_root() / "_log" / "hook_errors.jsonl")
     assert errors and errors[-1]["device"] == "brief"
+
+
+def test_cut_edits_tail_card_is_still_big_card(env):
+    """edits.jsonl 끝 줄을 잘라 사유가 꺼져도 이 창의 카드는 큰 일 카드로 다룬다."""
+    attach_card()
+    payload = fixture("pre_judge")
+    assert brief._big_card(payload) == CARD
+    path = sdir() / "edits.jsonl"
+    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+    path.write_text("".join(lines[:-1]), encoding="utf-8")
+    assert brief.tcs.big_reasons(CARD, REPO) == []
+    assert brief._big_card(payload) == CARD
 
 
 def test_other_events_ignored(env):
