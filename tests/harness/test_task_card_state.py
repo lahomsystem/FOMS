@@ -430,3 +430,64 @@ def test_module_does_not_import_subprocess():
             elif isinstance(node, ast.ImportFrom):
                 names.add((node.module or "").split(".")[0])
         assert "subprocess" not in names, path.name
+
+
+# ---------------------------------------------------------------- 큰 일 표시가 꺼지지 않게(9.1 표 34 · 36)
+
+def _cut_last_line(path: Path) -> None:
+    lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+    path.write_text("".join(lines[:-1]), encoding="utf-8")
+
+
+def test_cut_edits_tail_keeps_big_with_broken_item(env):
+    """화면 파일 4개 카드에서 고친 파일 장부 끝 줄을 잘라 3개로 줄여도 큰 일로 남고 "장부가 깨짐"이 남는다."""
+    c = Card(env)
+    for i in range(4):
+        c.edit(f"static/css/a{i}.css")
+    _cut_last_line(c._path("edits"))
+    st = c.state()
+    assert st["reasons"] == [] and st["broken"]
+    assert st["big"] is True
+    names = {it["auto"] for it in st["items"] if it["no"] in st["remaining"]}
+    assert "broken" in names
+
+
+def test_tamper_row_keeps_big(env):
+    c = Card(env)
+    c.ev("tamper", file="events.jsonl", why="sed")
+    st = c.state()
+    assert st["reasons"] == [] and st["big"] is True and st["remaining"]
+
+
+def test_written_auto_item_keeps_big(env):
+    """장부에 자동 항목이 적혔으면 한 번 큰 일이었다는 증거다."""
+    c = Card(env)
+    c.ev("check", item="목표 기준 적기", kind="자동", auto="goal")
+    st = c.state()
+    assert st["reasons"] == [] and st["big"] is True and st["remaining"] == [1]
+
+
+def test_write_auto_items_same_numbers_and_once(env):
+    c = Card(env)
+    c.prompt("시안 그대로 해 줘")
+    c.edit("templates/x/a.html")
+    before = [(it["no"], it["auto"]) for it in c.state()["items"] if it["virtual"]]
+    assert before == [(1, "order"), (2, "cover"), (3, "goal")]
+    rows = tcs.write_auto_items(c.name, "test", repo_root=c.repo)
+    assert [r["auto"] for r in rows] == ["order", "cover", "goal"]
+    after = [(it["no"], it["auto"], it["virtual"]) for it in c.state()["items"]]
+    assert after == [(1, "order", False), (2, "cover", False), (3, "goal", False)]
+    assert tcs.write_auto_items(c.name, "test", repo_root=c.repo) == []
+
+
+def test_write_auto_items_skips_broken_and_tamper(env):
+    """broken · tamper 는 가상으로만 두고, 깨진 카드 장부엔 조용히 아무것도 안 적는다."""
+    c = Card(env)
+    _big(c)
+    c.ev("tamper", file="events.jsonl", why="sed")
+    rows = tcs.write_auto_items(c.name, "test", repo_root=c.repo)
+    assert [r["auto"] for r in rows] == ["order", "goal"]
+    _cut_last_line(ol.tasks_root() / c.name / "events.jsonl")
+    assert tcs.write_auto_items(c.name, "test", repo_root=c.repo) == []
+    st = c.state()
+    assert {"broken", "tamper"} <= {it["auto"] for it in st["items"] if it["virtual"]}

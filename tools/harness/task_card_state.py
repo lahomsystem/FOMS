@@ -1,14 +1,16 @@
 """작업 카드의 지금 상태를 장부에서 다시 계산하는 순수 함수(설계서 §3.2 · [A] · [C] · [E1] · [I], U2a).
 
 `status` · `close` · `summary` · [E0] · [E2] · [E3] · [C] 가 모두 이 모듈의 같은 함수를 쓴다.
-장부 파일(과 시안 · 보고서 파일)만 읽는다 — git 도, 다른 장치도 부르지 않고 아무것도 적지 않는다.
-자동 항목을 줄로 적는 일은 훅이 `due_auto_items()` 를 보고 한다.
+장부 파일(과 시안 · 보고서 파일)만 읽는다 — git 도, 다른 장치도 부르지 않고 아무것도 적지 않는다
+(훅이 부르는 `write_auto_items()` 하나만 카드 장부에 적는다).
+자동 항목(order · cover · goal)을 줄로 적는 일은 훅이 `write_auto_items()` 로 한다.
 
 공개 함수
 - `big_reasons(card)` — 큰 일 사유 목록(§3.2). 비면 가벼운 카드.
 - `card_state(card)` — 사유 · 항목마다 상태 · 남은 항목 · 풀어 준 줄 · 깨진 장부를 한 표로.
 - `remaining_items(card)` — 남은 항목 번호. 가벼운 카드는 늘 빈 목록.
 - `due_auto_items(card)` — 조건이 섰는데 아직 적히지 않은 자동 항목 이름.
+- `write_auto_items(card, by)` — 그 가운데 order · cover · goal 을 장부에 완료 항목 줄로 적는다(훅이 부른다).
 - `released_lines(card)` — 판정 합격이 아직 없는 no-mockup · small · already 줄.
 - `brief_head(card)` — 일꾼에게 넣을 카드 머리 글([C]).
 - `judge_tag(card, items=None, goals=False)` — 판정 일꾼 표지 한 줄([C]).
@@ -22,7 +24,8 @@ from typing import Any
 
 import order_ledger as ol
 from task_card_state_items import (AUTO_NAMES, APPROVED, PASS, UNSEEN, build_items, due_autos,
-                                   item_status, item_text, released_claims, valid_judge_rows)
+                                   item_status, item_text, kept_big, released_claims,
+                                   valid_judge_rows, write_auto_items)
 from task_card_state_load import CardData, load_card
 from task_card_state_reasons import big_reasons_of
 
@@ -58,10 +61,11 @@ def card_state(card: str | CardData, repo_root: Path | None = None,
     돌려주는 칸: card · status(open/closed/moved/missing) · reasons · big · broken(깨진 장부와 까닭) ·
     items([{no, kind, auto, virtual, text, status, notes}]) · remaining(항목 번호) · due_auto · released.
     `events.jsonl` 이 통째로 없어진 카드는 남은 항목 "장부가 깨짐" 하나를 가진다.
+    `big` 은 사유가 섰거나 `kept_big()`(깨진 장부 · tamper 줄 · 장부에 적힌 자동 항목)일 때 참이다.
     """
     data = _data(card, repo_root)
     reasons = big_reasons_of(data)
-    big = bool(reasons)
+    big = bool(reasons) or kept_big(data)  # 사유가 꺼져도 깨진 장부 · tamper · 적힌 자동 항목이 있으면 큰 일
     items = build_items(data)
     due = due_autos(data, reasons, items)
     if data.status == "missing":
@@ -74,8 +78,7 @@ def card_state(card: str | CardData, repo_root: Path | None = None,
         out_items.append({"no": it["no"], "kind": it["kind"], "auto": it.get("auto"),
                           "virtual": bool(it.get("virtual")), "text": item_text(it),
                           "status": status, "notes": notes})
-    counts = big or data.status == "missing"
-    remaining = [it["no"] for it in out_items if counts and it["status"] not in (PASS, APPROVED)]
+    remaining = [it["no"] for it in out_items if big and it["status"] not in (PASS, APPROVED)]
     return {"card": data.name, "status": data.status, "reasons": reasons, "big": big,
             "broken": dict(data.problems), "items": out_items, "remaining": remaining,
             "due_auto": due, "released": released_claims(data, items, judged)}
@@ -150,5 +153,6 @@ def ask_tag(card: str, items: list[int], action: str = "") -> str:
     return head + " ".join(f"#{n}" for n in sorted(set(items))) + "]"
 
 
-__all__ = ["big_reasons", "card_state", "remaining_items", "due_auto_items", "released_lines",
+__all__ = ["big_reasons", "card_state", "remaining_items", "due_auto_items", "write_auto_items",
+           "released_lines",
            "brief_head", "judge_tag", "ask_tag", "load_card", "UNSEEN"]

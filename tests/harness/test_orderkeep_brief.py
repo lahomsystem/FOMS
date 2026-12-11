@@ -336,3 +336,14 @@ def test_other_events_ignored(env):
     payload["hook_event_name"] = "PostToolUse"
     assert brief.handle(payload) is None
     assert brief.handle(fixture("pre_worker", prompt="x") | {"tool_name": "Bash"}) is None
+
+
+def test_judge_call_writes_due_auto_items_first(env):
+    """판정 일꾼을 부르기 전에 자동 항목을 장부에 적어 둔다 — 그래야 [E1] 이 그 번호의 판정을 받는다."""
+    attach_card()
+    ol.append(sdir() / "edits.jsonl", "edit", "t", path="templates/a.html", root="C:/DEV/FOMS",
+              tool="Edit", agent_type=None, sha="s2", existed=True, tool_use_id="tu2")
+    assert brief.agent_pre(fixture("pre_judge")) is None
+    rows = [r for r in ol.read(ol.tasks_root() / CARD / "events.jsonl") if r["k"] == "check"]
+    assert [(r["auto"], r["kind"]) for r in rows] == [("cover", "자동"), ("goal", "자동")]
+    assert state_rows("judge_call")[-1]["tagged"] is True

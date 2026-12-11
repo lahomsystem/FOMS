@@ -371,3 +371,87 @@ def test_compare_report_matched_by_card_relative_path_not_file_name(env):
     (base / "compare" / "20261211-0900-1" / "report.json").write_text("바뀜", encoding="utf-8")
     assert edits_bash._compare_problem(first)
     assert edits_bash._compare_problem(second) is None
+
+
+# ---------------------------------------------------------------- 자동 항목을 줄로 적기(9.1 표 36)
+
+def _auto_checks(name: str) -> list[str]:
+    return [r["auto"] for r in events(name) if r["k"] == "check" and r.get("auto")]
+
+
+def test_edit_post_writes_auto_items_once(env):
+    """시안 말 뒤에 화면 파일을 고치면 자동 항목(order · cover · goal)을 장부에 한 번만 적는다."""
+    do_write(env, "static/base.css", tid="toolu_a")
+    owner_says("이 화면은 시안 그대로 만들어 주세요")
+    do_write(env, "templates/old.html", tid="toolu_b")
+    name = card_name()
+    assert _auto_checks(name) == ["order", "cover", "goal"]
+    do_write(env, "templates/old.html", tid="toolu_c")
+    assert _auto_checks(name) == ["order", "cover", "goal"]
+    assert tcs.due_auto_items(name) == []
+
+
+def _judge_payloads(env: dict, name: str, cover: int, goal: int) -> tuple[dict, dict]:
+    """[C] 가 받는 판정 일꾼 호출과, 그 보고가 돌아온 [E1] 입력."""
+    tid = "toolu_judge_036"
+    pre = fixture("agent_pre_judge.json", {**env}, session_id=SID, cwd=env["repo"].as_posix(),
+                  tool_use_id=tid)
+    pre["tool_input"] = {**pre["tool_input"], "prompt": f"[판정 {name} #{goal} #{cover}]"}
+    body = {"card": name,
+            "verdicts": [{"item": cover, "result": "pass", "evidence": "templates/old.html:1",
+                          "quote": "시안 없는 일"},
+                         {"item": goal, "result": "pass", "evidence": "pytest → 0", "quote": "목표"}],
+            "goal_checks": [{"item": goal, "clause": 1, "target": "시험 통과", "measures": "pytest",
+                             "counterexample": "", "result": "pass"}],
+            "new_areas": [], "outside_cover": [], "unclear_words": [], "notes": []}
+    text = "## 판정 보고\n\n```judge-json\n" + json.dumps(body, ensure_ascii=False) + "\n```\n"
+    post = {"session_id": SID, "transcript_path": (env["scratch"] / "t.jsonl").as_posix(),
+            "cwd": env["repo"].as_posix(), "hook_event_name": "PostToolUse", "tool_name": "Agent",
+            "tool_input": pre["tool_input"], "tool_use_id": tid,
+            "tool_response": {"status": "completed", "agentId": "a036b036c036d036e",
+                              "agentType": "mockup-judge", "content": [{"type": "text", "text": text}]}}
+    return pre, post
+
+
+def test_row36_no_mockup_waived_by_judge_then_close(env, monkeypatch, capsys):
+    """시안 사유 카드 → no-mockup → 판정 합격 → 풀어 준 줄이 거둬지고 enforce 에서도 닫힌다."""
+    from orderkeep import brief, judge
+    import task_card_read as trc
+    from datetime import datetime, timedelta
+    import itertools
+
+    base, tick = datetime(2026, 12, 11, 9, 0, 0, tzinfo=ol.KST), itertools.count()
+    monkeypatch.setattr(ol, "now_kst",  # 판정은 no-mockup 줄보다 뒤 시각이어야 센다
+                        lambda: (base + timedelta(seconds=next(tick))).isoformat(timespec="seconds"))
+    do_write(env, "static/base.css", tid="toolu_a")
+    owner_says("이 화면은 시안 그대로 만들어 주세요")
+    name = card_name()
+    ev = ol.tasks_root() / name / "events.jsonl"
+    ol.append(ev, "order", "test", pick=f"{SID[:8]}:1", text="이 화면은 시안 그대로 만들어 주세요", part=None)
+    ol.append(ev, "goal", "test", criterion="시험 통과", cmd="pytest", **{"for": [], "watch": []})
+    ol.append(ev, "no-mockup", "test", reason="시안 없는 일입니다")
+    do_write(env, "templates/old.html", tid="toolu_b")
+    st = tcs.card_state(name, env["repo"])
+    cover = next(it["no"] for it in st["items"] if it["auto"] == "cover")
+    assert [r["kind"] for r in st["released"]] == ["no-mockup"]
+    pre, post = _judge_payloads(env, name, cover, goal=1)
+    assert brief.agent_pre(pre) is None
+    out = judge.handle(post)
+    assert "합격 2" in out["hookSpecificOutput"]["additionalContext"]
+    st = tcs.card_state(name, env["repo"])
+    assert st["released"] == [] and st["remaining"] == []
+    monkeypatch.setenv("FOMS_ORDER_GATE", "enforce")
+    monkeypatch.setattr(trc, "PROJECT_ROOT", env["repo"])
+    monkeypatch.setattr(trc.oc, "sync_commits", lambda r, s: [])
+    assert trc.main(["close"]) == 0, capsys.readouterr().out
+
+
+def test_bash_settle_writes_due_auto_items(env):
+    """셸 커밋 줄로 화면 파일이 들어온 뒤의 Bash 에서도 자동 항목을 줄로 적는다."""
+    name = make_big(env)
+    assert _auto_checks(name) == ["order"]
+    ol.append(sess("edits.jsonl"), "shell-commit", "test", path="templates/new.html",
+              root=env["repo"].as_posix(), sha="s1", existed=True, commit="c0ffee", tool_use_id="tu")
+    edits.bash_pre(bash(env, "echo 1", "toolu_b1"))
+    edits.bash_post(bash(env, "echo 1", "toolu_b1", name="edit_bash_post.json"))
+    assert _auto_checks(name) == ["order", "cover", "goal"]

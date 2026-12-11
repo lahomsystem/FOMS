@@ -306,6 +306,9 @@ def settle(sid: str, tid: str, rec: dict[str, Any], final: bool) -> list[dict[st
     """앞 기록과 견줘 적는다. `final` 이 아니면(뒤에서 도는 중) 기록을 지금 상태로 고쳐 남긴다."""
     rows = watch_ledgers(sid, rec)
     rows += _shell_rows(sid, tid, rec)
+    card = core.current_card(sid)
+    if card:
+        core.tcsi.write_auto_items(card, core.BY)  # 셸이 고친 뒤에도 자동 항목을 줄로 남긴다
     path = pre_path(sid, tid)
     if final:
         try:

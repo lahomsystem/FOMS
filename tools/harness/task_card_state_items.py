@@ -18,8 +18,9 @@ import re
 from pathlib import Path
 from typing import Any
 
-from task_card_state_load import CardData, last_shas, rel_path, sha256_file
-from task_card_state_reasons import edited_screen, mockup_by_file
+import order_ledger as ol
+from task_card_state_load import CardData, last_shas, load_card, rel_path, sha256_file
+from task_card_state_reasons import big_reasons_of, edited_screen, mockup_by_file
 
 PASS, FAIL, UNSEEN, APPROVED, RECHECK = "합격", "불합격", "안 봄", "승인됨", "다시 확인"
 ITEM_KINDS = ("cover", "clause", "goal", "check")
@@ -31,6 +32,7 @@ AUTO_NAMES = {
     "broken": "장부가 깨짐",
     "tamper": "셸이 장부를 건드림",
 }
+LEDGER_AUTOS = ("order", "cover", "goal")  # 장부에 줄로 적는 자동 항목. broken · tamper 는 가상으로만 둔다
 _AGENT_RE = re.compile(r"[A-Za-z0-9_-]+")
 JUDGE_AGENT_TYPE = "mockup-judge"
 
@@ -119,6 +121,37 @@ def due_autos(data: CardData, reasons: list[str], items: list[dict[str, Any]]) -
     if _rows(data, "tamper"):
         due.append("tamper")
     return [d for d in due if d not in written]
+
+
+def kept_big(data: CardData) -> bool:
+    """사유를 다시 세서 꺼져도 큰 일로 계속 칠 증거가 있나 — 깨진 장부 · tamper 줄 · 장부에 적힌 자동 항목.
+
+    장부 끝 줄을 잘라 사유를 꺼도 "장부가 깨짐" 항목이 남아 카드가 닫히지 않게 한다(§3.3).
+    """
+    if data.status == "moved":
+        return False
+    return bool(data.problems or _rows(data, "tamper")
+                or any(r.get("auto") in LEDGER_AUTOS for r in _rows(data, "check")))
+
+
+def write_auto_items(card: str, by: str, repo_root: Path | None = None) -> list[dict[str, Any]]:
+    """조건이 선 자동 항목(order · cover · goal)을 카드 장부에 완료 항목 줄로 한 번씩 적는다.
+
+    이미 적힌 것은 다시 적지 않고, 가상 항목과 같은 차례로 적으므로 항목 번호가 바뀌지 않는다.
+    열린 카드가 아니거나 장부가 깨져 적기를 거절당하면 조용히 건너뛴다(훅을 죽이지 않는다).
+    """
+    out: list[dict[str, Any]] = []
+    try:
+        data = load_card(card, repo_root)
+        if data.status != "open":
+            return out
+        for name in due_autos(data, big_reasons_of(data), build_items(data)):
+            if name in LEDGER_AUTOS:
+                out.append(ol.append(data.card_dir / "events.jsonl", "check", by,
+                                     item=AUTO_NAMES[name], kind="자동", auto=name))
+    except (ol.LedgerError, OSError):
+        pass
+    return out
 
 
 def _latest(rows: list[dict[str, Any]], no: int, after: str = "") -> dict[str, Any] | None:

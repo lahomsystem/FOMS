@@ -183,6 +183,7 @@ def _judge_call(payload: dict[str, Any], sid: str, card: str) -> dict[str, Any] 
     tag = parse_judge_tag(prompt)
     background = bool(ti.get("run_in_background"))
     tagged = bool(tag) and tag[0] == card and not background
+    tcs.write_auto_items(card, DEVICE, edits.project_root(payload))  # 판정이 자동 항목을 받게 먼저 적는다
     ol.append(_state_path(sid), "judge_call", DEVICE, tool_use_id=payload.get("tool_use_id"),
               card=card, items=tag[2] if tag else [], tagged=tagged)
     if tagged:

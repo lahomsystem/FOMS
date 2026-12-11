@@ -28,6 +28,7 @@ if str(_HARNESS) not in sys.path:
     sys.path.insert(0, str(_HARNESS))
 
 import order_ledger as ol  # noqa: E402
+import task_card_state_items as tcsi  # noqa: E402
 import task_card_state_load as tcsl  # noqa: E402
 
 DEVICE = "edits"
@@ -287,12 +288,14 @@ def edit_post(payload: dict[str, Any]) -> dict[str, Any] | None:
     if hit is None:
         return None
     work, rel = hit
-    ensure_card(sid, work)
+    card = ensure_card(sid, work)
     tid = payload.get("tool_use_id")
-    return ol.append(session_dir(sid) / "edits.jsonl", "edit", BY, path=rel,
-                     root=work.as_posix(), tool=payload.get("tool_name"),
-                     agent_type=payload.get("agent_type"), sha=sha256_file(work / rel),
-                     existed=_pre_existed(sid, tid), tool_use_id=tid)
+    row = ol.append(session_dir(sid) / "edits.jsonl", "edit", BY, path=rel,
+                    root=work.as_posix(), tool=payload.get("tool_name"),
+                    agent_type=payload.get("agent_type"), sha=sha256_file(work / rel),
+                    existed=_pre_existed(sid, tid), tool_use_id=tid)
+    tcsi.write_auto_items(card, BY, project_root(payload))  # 자동 항목을 줄로 남겨 판정이 받게 한다
+    return row
 
 
 # ---------------------------------------------------------------- Bash 길(edits_bash.py)
