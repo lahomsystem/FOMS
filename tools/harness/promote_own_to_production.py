@@ -23,6 +23,7 @@ import time
 from collections.abc import Callable
 from typing import Sequence
 
+import promote_open_card
 from promote_completeness import PIN_RE, analyze_promote_completeness, normalize_pins
 from session_commit_ledger import session_shas, sha_in_list
 
@@ -221,6 +222,8 @@ def promote_own_commits(
     gh_runner: GhRunner | None = None,
     title: str = "",
     body: str = "",
+    card_force: str = "",
+    pick: str = "",
 ) -> int:
     """자기 SHA 만 cherry-pick 해 production PR 을 연다.
 
@@ -233,13 +236,16 @@ def promote_own_commits(
         allow_stale_tool: 도구 파일이 origin/deploy 와 달라도 진행(도구를 고치는 중일 때만).
         base_ref: production 정본.
         gh_runner: 테스트용 gh 주입.
-        title/body: PR 제목·본문.
+        title/body: PR 제목·본문. card_force/pick: 카드 남은 항목을 사장님 승인으로 넘길 때(이름 · 답 번호).
     반환:
-        exit code (0=성공, 1=오류, 2=incomplete/empty, 3=충돌, 4=옛 도구).
+        exit code (0=성공, 1=오류, 2=incomplete/empty, 3=충돌, 4=옛 도구 또는 카드에 남은 항목).
     """
     if not shas:
         print("승격할 자기 세션 커밋이 없습니다.", file=sys.stderr)
         return 2
+
+    if (card := promote_open_card.check(project_root, shas, card_force, pick)).code:
+        return card.code
 
     fetch = _run(project_root, "git", "fetch", "origin", "production", check=False)
     if fetch.returncode != 0:
@@ -379,6 +385,7 @@ def promote_own_commits(
             f"SHAs: {', '.join(s[:8] for s in ordered)}\n"
             "자동 생성: promote_own_to_production.py"
         )
+        pr_body += "\n\n" + "\n".join(card.notes) if card.notes else ""
         pr = gh(
             wt,
             [
@@ -466,7 +473,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--base-ref", default="origin/production")
     parser.add_argument("--title", default="")
     parser.add_argument("--body", default="")
+    parser.add_argument("--card-force", default="", help="남은 항목 있는 카드 이름(--pick 과 함께)")
+    parser.add_argument("--pick", default="", help="승인 답 번호 <창 앞 8자>:<줄>")
     args = parser.parse_args(argv)
+    bool(args.card_force) == bool(args.pick) or parser.error("--card-force 와 --pick 은 함께 줘야 합니다")
     root = os.path.abspath(args.project_root)
     if args.shas.strip():
         shas = [s.strip().lower() for s in args.shas.split(",") if s.strip()]
@@ -481,6 +491,7 @@ def main(argv: list[str] | None = None) -> int:
         base_ref=args.base_ref,
         title=args.title,
         body=args.body,
+        card_force=args.card_force, pick=args.pick,
     )
 
 
