@@ -12,7 +12,7 @@
 
   // canCheck: 창을 열 때마다 false("아직 모름")로 시작 — GET/POST 의 can_check(체크할 수 있는 공장들)가 빈 목록이 아니어야 켠다
   // (2026-11-25 보기만: 출고 · CS · 영업 · 매니저 등). 칸이 없는 응답은 지금처럼 쓰기. GET 이 실패하면 쓰기 칸 없이 오류 글만.
-  var state = { orderId: null, trigger: null, items: [], canCheck: false };
+  var state = { orderId: null, trigger: null, items: [], date: '', canCheck: false };
   var ISSUE_LABELS = { missing: '미입고', damaged: '파손', short: '수량 부족' };
   // P6: 상차 완료 → 출발 보고 2단 확인. 1탭 arm → DEPART_ARM_MS 내 재탭 확정(미확정 시 자동 해제).
   var DEPART_ARM_MS = 3200;
@@ -82,7 +82,7 @@
   }
 
   function apiUrl(orderId) {
-    return '/api/erp/shipment/packing/' + encodeURIComponent(orderId);
+    return '/api/erp/shipment/packing/' + encodeURIComponent(orderId) + (state.date ? '?date=' + encodeURIComponent(state.date) : '');
   }
 
   function updateBadge(trigger, checked, total) {
@@ -336,7 +336,7 @@
   function openSheet(trigger) {
     var orderId = trigger.dataset.orderId;
     if (!orderId) return;
-    state.orderId = orderId;
+    state.orderId = orderId; state.date = trigger.dataset.date || '';
     state.trigger = trigger;
     var el = sheetEl();
     if (el) {
