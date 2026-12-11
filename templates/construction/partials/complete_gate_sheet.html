@@ -5,6 +5,9 @@
    complete API 호출. 서버 렌더 시 항상 마크업만 존재(hidden).
    칸 순서(2026-12-09 폰 새 디자인): 시공 후 사진(필수) → 고객 서명(필수) → 시공 전 사진(선택) → 완료 메모(선택).
    PC · 태블릿 가로(992px 이상)는 CSS 가 예전 배치(시공 전 | 시공 후, 아래 서명)로 되돌린다.
+   사진 칸 단추 둘(사장님 2026-12-11 '협력사 사진 첨부처럼'): [앨범] = 갤러리에서 사진 · 동영상 여러 개(data-foms-no-capture —
+   공용 photo-capture.js 가 카메라로 돌리지 않게, 안드로이드는 JS 가 accept 에 가짜 형식을 섞어 기기 갤러리 앱을 연다),
+   [찍기] = 바로 카메라.
    partials/shared 아님(construction 하위) → PAC allowlist 무관. #}
 <div class="foms-cgate-sheet"
      data-foms-cgate-sheet
@@ -43,12 +46,20 @@
         </div>
         <div class="foms-cgate-shots">
           <div class="foms-cgate-thumbs" data-foms-cgate-thumbs="after"></div>
-          <label class="foms-cgate-upload">
-            <input type="file" accept="image/*" data-foms-cgate-input="after" hidden>
-            <span class="foms-btn foms-btn--secondary foms-cgate-upload__btn">
-              <i class="fas fa-camera" aria-hidden="true"></i> 사진 추가
-            </span>
-          </label>
+          <div class="foms-cgate-picks">
+            <label class="foms-cgate-upload">
+              <input type="file" accept="image/*,video/*" multiple data-foms-no-capture data-foms-cgate-album data-foms-cgate-input="after" hidden>
+              <span class="foms-btn foms-btn--secondary foms-cgate-upload__btn">
+                <i class="fas fa-images" aria-hidden="true"></i> 앨범
+              </span>
+            </label>
+            <label class="foms-cgate-upload">
+              <input type="file" accept="image/*" capture="environment" data-foms-cgate-input="after" hidden>
+              <span class="foms-btn foms-btn--secondary foms-cgate-upload__btn">
+                <i class="fas fa-camera" aria-hidden="true"></i> 찍기
+              </span>
+            </label>
+          </div>
         </div>
       </section>
 
@@ -81,12 +92,20 @@
         </div>
         <div class="foms-cgate-shots">
           <div class="foms-cgate-thumbs" data-foms-cgate-thumbs="before"></div>
-          <label class="foms-cgate-upload">
-            <input type="file" accept="image/*" data-foms-cgate-input="before" hidden>
-            <span class="foms-btn foms-btn--secondary foms-cgate-upload__btn">
-              <i class="fas fa-camera" aria-hidden="true"></i> 사진 추가
-            </span>
-          </label>
+          <div class="foms-cgate-picks">
+            <label class="foms-cgate-upload">
+              <input type="file" accept="image/*,video/*" multiple data-foms-no-capture data-foms-cgate-album data-foms-cgate-input="before" hidden>
+              <span class="foms-btn foms-btn--secondary foms-cgate-upload__btn">
+                <i class="fas fa-images" aria-hidden="true"></i> 앨범
+              </span>
+            </label>
+            <label class="foms-cgate-upload">
+              <input type="file" accept="image/*" capture="environment" data-foms-cgate-input="before" hidden>
+              <span class="foms-btn foms-btn--secondary foms-cgate-upload__btn">
+                <i class="fas fa-camera" aria-hidden="true"></i> 찍기
+              </span>
+            </label>
+          </div>
         </div>
       </section>
 
