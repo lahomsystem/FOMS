@@ -72,6 +72,12 @@ def _sd(order: Any) -> dict[str, Any]:
     return sd if isinstance(sd, dict) else {}
 
 
+def _day_items(order: Any) -> Optional[list]:
+    """줄에 붙은 그날 품목(``shipment_visible_items``) — 시공일이 나뉜 주문의 패킹 수를 그날 것만 센다. 안 붙었으면 None(주문 전체)."""
+    items = getattr(order, 'shipment_visible_items', None)
+    return items if isinstance(items, list) else None
+
+
 def stage_rank(order: Any) -> Optional[int]:
     """주문 단계의 차례(``STAGE_FORWARD_RANK`` — 주문접수 0 … 완료 7). ERP 주문이 아니거나 모르는 단계면 None."""
     if not getattr(order, 'is_erp_order', False):
@@ -130,7 +136,7 @@ def _ready_key(order: Any, rank: int, today: datetime.date, row_day: Any, row_da
     sd = _sd(order)
     if _on_row(departed_day(sd), row_day, row_day_to):
         return READY_GO  # 보고한 날 줄에만(답 11)
-    return READY_READY if packing_state(sd)['done'] else READY_MADE
+    return READY_READY if packing_state(sd, _day_items(order))['done'] else READY_MADE
 
 
 def ship_readiness(order: Any, *, day: Any, today: datetime.date, outsourced: bool = False,
@@ -247,9 +253,9 @@ def _make_view(sd: dict[str, Any], marks: list[Any], has_run: bool) -> tuple[lis
     return lines, proc
 
 
-def _pack_lines(sd: dict[str, Any], key: str) -> list[dict[str, str]]:
-    """제작 완료 · 출고 준비 완료 — 패킹 줄(공장 꼴이면 공장마다 수, 한 번도 안 열었으면 '아직 시작 전이에요')."""
-    state = packing_state(sd)
+def _pack_lines(order: Any, sd: dict[str, Any], key: str) -> list[dict[str, str]]:
+    """제작 완료 · 출고 준비 완료 — 패킹 줄(그날 품목만 · 공장 꼴이면 공장마다 수, 한 번도 안 열었으면 '아직 시작 전이에요')."""
+    state = packing_state(sd, _day_items(order))
     if key == READY_READY:
         return [_line('패킹', f"{state['text']} 완료")]
     started = state['persisted'] and state['checked'] > 0
@@ -304,7 +310,7 @@ def ready_detail(order: Any, marks: list[Any], has_run: bool, *, today: datetime
     elif step == READY_MAKE:
         lines, proc = _make_view(sd, marks, has_run)
     elif step in (READY_MADE, READY_READY):
-        lines = _pack_lines(sd, step)
+        lines = _pack_lines(order, sd, step)
     else:
         lines = _go_lines(order, sd, day)
     return {'key': ready['key'], 'label': ready['label'], 'steps': _step_band(ready), 'lines': lines, 'proc': proc}

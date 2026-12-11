@@ -9,7 +9,8 @@ API 를 부르지 않게. API 는 이 함수를 그대로 부른다(저장 안 �
 
 from __future__ import annotations
 
-from typing import Any
+import re
+from typing import Any, Optional
 
 from foms.services.erp_shipment_settings import current_separate_map
 from foms.services.orders.drawing_confirm_partial import is_item_cancelled, item_ref
@@ -54,11 +55,36 @@ def derive_packing_items(sd: Any) -> list[dict[str, Any]]:
     return derived
 
 
-def packing_state(sd: Any) -> dict[str, Any]:
+_ITEM_KEY = re.compile(r"^item(\d+)_")
+
+
+def _day_rows(sd: Any, rows: list[dict[str, Any]], day_items: Optional[list]) -> list[dict[str, Any]]:
+    """그날 품목 줄만(시공일이 나뉜 주문 — 사장님 2026-12-11 '패킹 개수도 그날 것만').
+
+    ``day_items`` = 그날 보이는 품목(``visible_items_for_dates`` 결과, ``sd['items']`` 와 같은 사전 객체). 없거나 모든 품목이면 그대로.
+    품목 자리 열쇠(``item<자리>_``)가 아닌 줄(손으로 더한 줄)은 날을 모르니 늘 센다.
+    """
+    items = sd.get("items") if isinstance(sd, dict) else None
+    if not isinstance(day_items, list) or not isinstance(items, list):
+        return rows
+    ids = {id(it) for it in day_items}
+    keep = {i for i, it in enumerate(items) if id(it) in ids}
+    if not keep or all(i in keep for i, it in enumerate(items) if isinstance(it, dict) and not is_item_cancelled(it)):
+        return rows
+    out = []
+    for r in rows:
+        m = _ITEM_KEY.match(str(r.get("key") or ""))
+        if m is None or int(m.group(1)) in keep:
+            out.append(r)
+    return out
+
+
+def packing_state(sd: Any, day_items: Optional[list] = None) -> dict[str, Any]:
     """패킹 체크 상태 — 출고 준비 배지 · 세부 창 패킹 줄이 같이 읽는다(쿼리 0).
 
     Args:
         sd: 주문 ``structured_data``(읽기만).
+        day_items: 그날 보이는 품목(줄에 붙은 ``shipment_visible_items``) — 주면 그날 품목 줄만 센다(공장 꼴은 도면 장 단위라 그대로).
 
     Returns:
         ``{checked, total, persisted, done, text}`` — ``done`` = 줄이 있고 모두 체크(사장님 2026-12-03 답 1 "패킹 체크가 다 끝나면").
@@ -75,6 +101,7 @@ def packing_state(sd: Any) -> dict[str, Any]:
     else:
         packing = stored_packing(sd)
         rows = [r for r in packing["items"] if isinstance(r, dict)] if packing else derive_packing_items(sd)
+        rows = _day_rows(sd, rows, day_items)
         checked = sum(1 for r in rows if r.get("checked"))
         total = len(rows)
         text = f"{checked}/{total}"
