@@ -99,3 +99,55 @@ def test_찾기_카드_시공자_줄은_외주를_끝에_따로(app, client, mon
 
 def test_설정_뜻이_시험과_같다():
     assert {e["name"]: e["kind"] for e in SETTINGS["separate_installers"]} == SEP_MAP
+
+
+def test_이틀_나눠_시공하면_상차엔_그날_제품만(app, client, monkeypatch):
+    """시공일이 나뉜 주문(11일 · 14일) — 폰 세부 창 상차 칸은 연 날짜에 시공하는 제품만 싣는다(사장님 2026-12-11)."""
+    _seed()
+    oid = _order("가짜이틀", workers=["가짜박기사"], cons=f"{_d(0)}, {_d(3)}")
+    order = db_session.get(Order, oid)
+    sd = dict(order.structured_data)
+    sd["items"] = [{"uid": UID_OURS, "product_name": "가짜첫날장", "spec_width": "2700", "quantity": 1, "construction_date": _d(0)},
+                   {"uid": UID_OUT, "product_name": "가짜둘째날장", "spec_width": "1200", "quantity": 1, "construction_date": _d(3)}]
+    order.structured_data = sd
+    db_session.commit()
+    _login(client, monkeypatch, on=True, team="CONSTRUCTION")
+    for day, shown, hidden in ((_d(0), "가짜첫날장", "가짜둘째날장"), (_d(3), "가짜둘째날장", "가짜첫날장")):
+        body = _sheet(client, oid, day)
+        load = body[body.index("data-ship-load"):body.index("</section>", body.index("data-ship-load"))]
+        assert shown in load and hidden not in load, day
+        assert load.count("ship-load-chip") == 1
+
+
+def test_이틀_나눠_시공하면_패킹_수와_담당_줄도_그날_것만(app, client, monkeypatch):
+    """패킹 개수 · 담당 시공 줄도 연 날짜 제품 기준(사장님 2026-12-11) — 첫날 제품 1개(3줄), 둘째 날 제품 2개(6줄)."""
+    _seed()
+    oid = _order("가짜이틀", workers=["가짜박기사", "가짜최기사"], cons=f"{_d(0)}, {_d(3)}", stage="CONSTRUCTION")
+    order = db_session.get(Order, oid)
+    sd = dict(order.structured_data)
+    uid3 = "c" * 8 + "-0000-0000-0000-" + "0" * 12
+    sd["items"] = [{"uid": UID_OURS, "product_name": "가짜첫날장", "spec_width": "2700", "quantity": 1, "construction_date": _d(0)},
+                   {"uid": UID_OUT, "product_name": "가짜둘째날장", "spec_width": "1200", "quantity": 1, "construction_date": _d(3)},
+                   {"uid": uid3, "product_name": "가짜둘째날선반", "spec_width": "900", "quantity": 1, "construction_date": _d(3)}]
+    shipment = dict(sd["shipment"])
+    shipment["item_workers"] = {UID_OURS: ["가짜박기사"], UID_OUT: ["가짜최기사"], uid3: ["가짜최기사"]}
+    sd["shipment"] = shipment
+    order.structured_data = sd
+    db_session.commit()
+    _login(client, monkeypatch, on=True, team="CS")
+    first, second = _sheet(client, oid, _d(0)), _sheet(client, oid, _d(3))
+    assert "0/3" in first and "0/9" not in first
+    assert "0/6" in second
+    assert "시공<b>가짜박기사</b>" in first and "시공<b>가짜최기사</b>" in second
+    # 패킹 목록 창도 그날 것만(사장님 2026-12-11) — 단추가 날짜를 넘기고, API 는 그날 줄만 · 날짜 없으면 전부.
+    assert f'data-date="{_d(0)}"' in first
+    day1 = client.get(f"/api/erp/shipment/packing/{oid}?date={_d(0)}").get_json()["data"]
+    every = client.get(f"/api/erp/shipment/packing/{oid}").get_json()["data"]
+    assert day1["total"] == 3 and all(r["key"].startswith("item0_") for r in day1["items"])
+    assert every["total"] == 9
+    _login(client, monkeypatch, on=True, team="CONSTRUCTION")  # 체크 저장은 시공팀 몫
+    saved = client.post(f"/api/erp/shipment/packing/{oid}?date={_d(3)}",
+                        json={"updates": [{"key": "item1_body", "checked": True}]}).get_json()
+    assert saved["success"], saved
+    assert saved["data"]["total"] == 6 and saved["data"]["checked_count"] == 1
+    assert client.get(f"/api/erp/shipment/packing/{oid}").get_json()["data"]["total"] == 9

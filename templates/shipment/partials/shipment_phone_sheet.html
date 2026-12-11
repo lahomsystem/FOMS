@@ -50,7 +50,7 @@
         <span>영업<b>{% if _p.manager and _p.manager_tel %}<a href="tel:{{ _p.manager_tel }}">{{ _p.manager }}</a>{% else %}{{ _p.manager or '-' }}{% endif %}</b></span>
         <span>도면<b>{{ _p.drawing_managers|join(', ') if _p.drawing_managers else '-' }}</b></span>
         {#- 우리 시공자만 적고 외주 시공 이름은 끝에 '외주 …'로 따로(사장님 2026-12-11 '따로 표시'). 고르기 단추는 전체 목록(_p.workers) 그대로. -#}
-        <span>시공<b{% if not _p.workers %} class="is-miss"{% endif %}>{% if _p.workers %}{{ _p.workers_ours|join(', ') }}{% if _p.workers_out %}{{ ' · ' if _p.workers_ours }}외주 {{ _p.workers_out|join(', ') }}{% endif %}{% else %}미정{% endif %}</b></span>
+        <span>시공<b{% if not (_p.workers_ours or _p.workers_out) %} class="is-miss"{% endif %}>{% if _p.workers_ours or _p.workers_out %}{{ _p.workers_ours|join(', ') }}{% if _p.workers_out %}{{ ' · ' if _p.workers_ours }}외주 {{ _p.workers_out|join(', ') }}{% endif %}{% else %}미정{% endif %}</b></span>
         {%- if phone_assign %}
         {#- 시공자 고르기 — PC · 태블릿 이름판(tablet-ship-assign.js)을 폰에서는 아래에서 올라오는 시트로. 사람 목록 · 권한은 화면 뿌리(data-ship-people · data-ship-can-assign). 제품이 둘 이상이면 제품마다 단추. -#}
         {%- set _wk_label = (customer_name ~ ' · 품목 ' ~ (phone_assign.lines|length) ~ '개') if phone_assign.multi else (customer_name ~ ' · ' ~ ((_p.product or '')|strip_product_w)) %}
@@ -119,7 +119,7 @@
     </div>
     {%- endif %}
     <div class="ship-ph-tools">
-      <button type="button" class="ship-ph-btn" {% if _p.packing.split %}data-foms-pf-trigger{% else %}data-foms-packing-trigger{% endif %} data-order-id="{{ order.id }}"><span{% if _p.packing.split %} data-pf-label{% endif %}>패킹 열기</span><span class="foms-packing-badge" data-foms-packing-badge hidden></span></button>
+      <button type="button" class="ship-ph-btn" {% if _p.packing.split %}data-foms-pf-trigger{% else %}data-foms-packing-trigger{% endif %} data-order-id="{{ order.id }}"{% if _p.date %} data-date="{{ _p.date }}"{% endif %}><span{% if _p.packing.split %} data-pf-label{% endif %}>패킹 열기</span><span class="foms-packing-badge" data-foms-packing-badge hidden></span></button>
       {%- if _p.drawing_count %}
       <button type="button" class="ship-ph-btn" data-ship-ph-drawings="{{ url_for('erp_shipment_page.erp_shipment_tablet_sheet', order_id=order.id, face='phone', part='drawings') }}" aria-expanded="false">도면 {{ _p.drawing_count }}장</button>
       {%- endif %}

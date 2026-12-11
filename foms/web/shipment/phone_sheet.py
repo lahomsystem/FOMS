@@ -34,13 +34,14 @@ from foms.services.orders.order_mutation_policy import normalize_team
 from foms.services.shipment.item_lines import build_item_lines
 from foms.services.notifications.recipients import receiving_manager_names
 from foms.services.orders.manager_names import normalize_name_list
-from foms.services.shipment.item_load import item_load_lines, load_places
-from foms.services.shipment.item_workers import clean_names, order_names, split_outsource, stored_map, union_names
+from foms.services.shipment.item_load import _visible_refs, item_load_lines, places_of_load
+from foms.services.shipment.item_workers import (clean_names, day_item_names, order_names, split_outsource, stored_map,
+                                                  union_names)
 from foms.services.shipment.packing_factory import packing_glance
 from foms.services.shipment.phone_rows import day_label, row_time_text, time_tone
 from foms.services.erp_shipment_settings import current_separate_map
 from foms.services.shipment_dashboard_display import enrich_shipment_rows
-from foms.services.shipment_dashboard_helpers import _normalize_worker_name
+from foms.services.shipment_dashboard_helpers import _normalize_worker_name, visible_items_for_dates
 
 _DRAWING = frozenset({'drawing'})
 _DRAWING_WORKBENCH = 'erp_drawing_workbench.erp_drawing_workbench_detail'
@@ -109,11 +110,17 @@ def _card(db, order: Any, user: Any, settings: dict[str, Any]) -> tuple[dict[str
     return build_mobile_queue_order_row(db, order, user, batch_ctx=ctx), run_ids, drawings
 
 
-def _people(card: dict[str, Any], shipment: dict[str, Any]) -> dict[str, Any]:
-    """담당 셋 · 현장추가 — 영업(카드와 같은 이름 · 전화 숫자) · 도면 담당 · 시공자(출고 칸) · 현장 추가 정보."""
+def _people(card: dict[str, Any], sd: dict[str, Any], shipment: dict[str, Any], items: list) -> dict[str, Any]:
+    """담당 셋 · 현장추가 — 영업(카드와 같은 이름 · 전화 숫자) · 도면 담당 · 시공자(출고 칸) · 현장 추가 정보.
+
+    화면 시공자 글은 그날 품목(``items``)의 시공자만(시공일이 나뉜 주문 — 사장님 2026-12-11 '담당 줄도 그날 것만').
+    품목마다 시공자를 안 나눈 주문은 주문 시공자 그대로다(``day_item_names`` 읽기 규칙).
+    """
     manager = card.get('manager_name')
     workers = _names(shipment, 'construction_workers')
-    ours, outsource = split_outsource(workers, current_separate_map())
+    sep_map = current_separate_map()
+    day_names = (union_names(day_item_names(sd, items, sep_map)) if items else []) or workers  # 그날 이름이 없으면 주문 시공자
+    ours, outsource = split_outsource(day_names, sep_map)
     return {
         'manager': manager if manager not in (None, '', '-') else '',
         'manager_tel': ''.join(ch for ch in str(card.get('manager_phone') or '') if ch.isdigit()),
@@ -140,17 +147,24 @@ def _product_names(items: list) -> str:
     return ' + '.join(names)
 
 
-def _load_view(db, order: Any, sd: dict[str, Any], *, is_as: bool, editable: bool) -> dict[str, Any]:
-    """세부 창 상차 칸 자료 — 제품 줄(``item_load_lines``) · 들르는 곳 · 바뀌면 알림을 받을 시공자 이름(계정이 맞는 이름만).
+def _load_view(db, order: Any, sd: dict[str, Any], *, is_as: bool, editable: bool, target_date: str) -> dict[str, Any]:
+    """세부 창 상차 칸 자료 — 그날 시공하는 제품 줄(``item_load_lines`` 중 그날 품목) · 들르는 곳 · 바뀌면 알림을 받을 시공자 이름.
 
+    시공일이 나뉜 주문(11일 · 14일 이틀)은 연 날짜에 시공하는 제품만 싣는다(사장님 2026-12-11) — PC 세부 창 ``day_load_lines`` 와 같은
+    그날 품목(``visible_items_for_dates``)을 지금 ``structured_data`` 사본에서 다시 골라 객체 동일성으로 맞춘다. 외주 품목 줄은 '외주'로 남는다.
     AS 줄 · 제품 없음은 빈 칸. 알림 이름은 주문 시공자 + 제품별 시공자 전부 중 실제로 받는 사람이 있는 이름(쿼리 0~2 — 고칠 수 없는 사람은 알림 이름을 안 읽는다).
     """
     lines = [] if is_as else item_load_lines(order)
+    if lines:
+        order.shipment_visible_items = visible_items_for_dates(order, target_date=target_date or None)
+        visible = _visible_refs(order)
+        lines = lines if visible is None else [ln for ln in lines if ln['ref'] in visible]
     if not lines:
         return {'lines': [], 'places': [], 'notify': []}
     split = [clean_names(v) for v in (stored_map(sd) or {}).values()]
     names = normalize_name_list(union_names([order_names(sd), *split]))
-    return {'lines': lines, 'places': load_places(order),
+    places = sorted({p for ln in lines if not ln['outsource'] for p in places_of_load(ln['load'])})
+    return {'lines': lines, 'places': places,
             'notify': receiving_manager_names(db, names, order.id) if names and editable else []}
 
 
@@ -188,17 +202,17 @@ def phone_sheet_context(db, order: Any, user: Any, *, target_date: str, settings
     installer = _is_installer(user)
     return {
         'installer': installer,
-        'day': day_label(target_date, today) if target_date else None,
+        'day': day_label(target_date, today) if target_date else None, 'date': target_date or '',
         'orderer': card.get('orderer_name') or '',
         'urgent': bool((card.get('alerts') or {}).get('urgent')),
         'unpaid': unpaid,
         'partner_request': request_text(wish_day_request(sd, order.erp_stage_code or '')),
         'product': _product_names(items) or (strip_product_w_filter(order.product or '') or ''),
         'time': time, 'tone': time_tone(time), 'as_visit_too': row_as_visit_too(order),
-        **_people(card, shipment),
+        **_people(card, sd, shipment, items),
         'badges': list(getattr(sheet_sep, 'badges', ()) or ()),
         'load_mark': getattr(sheet_sep, 'load_mark', None),
-        'load': _load_view(db, order, sd, is_as=is_as, editable=can_edit_shipment(user)),
+        'load': _load_view(db, order, sd, is_as=is_as, editable=can_edit_shipment(user), target_date=target_date),
         'separate': bool(getattr(sheet_sep, 'separate', False)) and not is_as,
         'drawing_count': drawings,
         'packing': _packing(sd),
