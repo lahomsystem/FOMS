@@ -1,0 +1,16 @@
+{
+  "cwd": "C:/DEV/FOMS",
+  "effort": "high",
+  "hook_event_name": "PreToolUse",
+  "permission_mode": "auto",
+  "prompt_id": "pid",
+  "scratchpad_dir": "C:/Users/test/AppData/Local/Temp/claude/s/1/scratchpad",
+  "session_id": "aaaa1111-0000",
+  "tool_name": "Agent",
+  "tool_input": {
+    "subagent_type": "planner",
+    "description": "설계",
+    "prompt": "설계서를 쓴다."
+  },
+  "tool_use_id": "toolu_planner_001"
+}

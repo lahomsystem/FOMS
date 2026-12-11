@@ -1,0 +1,10 @@
+{
+  "agent_id": "a1b2c3d4e5f6a7b8c",
+  "agent_type": "fixer",
+  "cwd": "C:/DEV/FOMS",
+  "hook_event_name": "SubagentStart",
+  "prompt_id": "pid",
+  "scratchpad_dir": "C:/Users/test/AppData/Local/Temp/claude/s/1/scratchpad",
+  "session_id": "aaaa1111-0000",
+  "transcript_path": "C:/Users/test/.claude/projects/p/aaaa1111-0000.jsonl"
+}

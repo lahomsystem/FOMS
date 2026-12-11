@@ -1,0 +1,30 @@
+{
+  "session_id": "aaaa1111-0000",
+  "transcript_path": "C:/Users/test/.claude/projects/p/aaaa1111-0000.jsonl",
+  "cwd": "C:/DEV/FOMS",
+  "permission_mode": "bypassPermissions",
+  "prompt_id": "p-1",
+  "scratchpad_dir": "C:/tmp/scratch",
+  "hook_event_name": "PreToolUse",
+  "tool_name": "AskUserQuestion",
+  "tool_use_id": "toolu_ask_3",
+  "tool_input": {
+    "questions": [
+      {
+        "question": "다음에 무엇을 할까요? 12 번째 일입니다",
+        "header": "승인",
+        "multiSelect": false,
+        "options": [
+          {
+            "label": "배포",
+            "description": "설명"
+          },
+          {
+            "label": "멈춤",
+            "description": "설명"
+          }
+        ]
+      }
+    ]
+  }
+}

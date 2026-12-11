@@ -53,6 +53,9 @@ LINE_KINDS: dict[str, dict[str, tuple[str, ...]]] = {
         "pre": ("tool_use_id", "path", "existed"),
         "planner_call": ("tool_use_id",),
         "judge_call": ("tool_use_id", "card", "items", "tagged"),
+        # 판정 일꾼이 시작할 때의 일꾼 번호([C]). Cursor 창의 PreToolUse 에는 transcript_path 가 없어
+        # meta.json 을 못 찾으므로, SendMessage 의 받는 이가 판정 일꾼인지 이 줄로도 가린다.
+        "judge_agent": ("agent_id",),
         "compact": ("count",),
         "promoted": (),
         "notified": ("what",),
@@ -90,7 +93,7 @@ LINE_KINDS: dict[str, dict[str, tuple[str, ...]]] = {
         "gate": ("session", "card", "device", "rule", "would", "did", "ms", "reasons", "remaining"),
         "gate-set": ("field", "old", "new"),
         "pruned": ("what",),
-        "unknown-head": ("head",),
+        "unknown-head": ("session", "head"),
         # 셸이 장부를 건드렸는데 그 카드의 events 가 깨져 거기 못 적을 때([A3] 장부 감시).
         "tamper": ("session", "card", "file", "why"),
     },

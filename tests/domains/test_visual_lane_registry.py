@@ -38,7 +38,40 @@ _BROWSER_REQUIRED: dict[str, str] = {
         "레거시 스케줄러 패널 실측 — page + 라이브 서버",
     "tests/visual/test_visual_regression.py":
         "주문 목록 PNG 베이스라인 비교 — page + 라이브 서버",
+    "tests/visual/test_fixture_installer_pay.py":
+        "준비물 서버(파일 SQLite 앱 프로세스)를 직접 띄운다 — tools.qa.fixtures",
+    "tests/visual/test_mockup_extract.py":
+        "시안 글자 덩어리 뽑기 — chromium 을 직접 띄운다(tools.qa.mockup_extract)",
+    "tests/visual/test_mockup_compare.py":
+        "시안 · 실제 화면 견줌 — chromium + 준비물 서버(tools.qa.mockup_compare)",
+    "tests/visual/test_mockup_negative_control.py":
+        "옛 커밋 나무를 띄워 견주는 음성 대조 — chromium + 준비물 서버 + git",
+    "tests/visual/test_run_scenario.py":
+        "할 일 대본 실행 — chromium 을 직접 띄운다(tools.qa.run_scenario)",
 }
+
+# 공용 픽스처 대신 브라우저나 라이브 서버를 스스로 띄우는 tools.qa 모듈.
+# 이 모듈을 가져오는 시험 파일도 "브라우저가 있어야 도는 파일"로 친다.
+_SELF_LAUNCH_MODULES = frozenset({
+    "tools.qa.fixtures",
+    "tools.qa.mockup_extract",
+    "tools.qa.mockup_compare",
+    "tools.qa.run_scenario",
+})
+
+
+def _self_launches(rel_path: str) -> bool:
+    """시험 파일이 브라우저나 라이브 서버를 스스로 띄우는 tools.qa 모듈을 가져오는가."""
+    tree = ast.parse((REPO_ROOT / rel_path).read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module:
+            names = {node.module} | {f"{node.module}.{a.name}" for a in node.names}
+            if names & _SELF_LAUNCH_MODULES:
+                return True
+        if isinstance(node, ast.Import):
+            if {a.name for a in node.names} & _SELF_LAUNCH_MODULES:
+                return True
+    return False
 
 # tests/visual/conftest.py 가 제공하는 브라우저·라이브 서버 픽스처.
 _BROWSER_FIXTURES = frozenset({
@@ -127,7 +160,8 @@ def test_registered_and_excluded_do_not_overlap() -> None:
 def test_excluded_files_really_need_a_browser() -> None:
     """제외 목록은 장부가 아니다 — 실제로 브라우저 픽스처를 요구해야 한다."""
     wrongly_excluded = sorted(
-        rel for rel in _BROWSER_REQUIRED if not _browser_tests(rel)
+        rel for rel in _BROWSER_REQUIRED
+        if not _browser_tests(rel) and not _self_launches(rel)
     )
     assert not wrongly_excluded, (
         "브라우저 픽스처를 안 쓰는데 제외돼 있다 — CI 에 등재하라: "

@@ -1,0 +1,16 @@
+{
+  "cwd": "C:/DEV/FOMS",
+  "effort": "high",
+  "hook_event_name": "PreToolUse",
+  "permission_mode": "auto",
+  "prompt_id": "pid",
+  "scratchpad_dir": "C:/Users/test/AppData/Local/Temp/claude/s/1/scratchpad",
+  "session_id": "aaaa1111-0000",
+  "tool_name": "Agent",
+  "tool_input": {
+    "subagent_type": "mockup-judge",
+    "description": "판정",
+    "prompt": "[판정 w-1211-aaaa1111 #3]"
+  },
+  "tool_use_id": "toolu_judge_001"
+}

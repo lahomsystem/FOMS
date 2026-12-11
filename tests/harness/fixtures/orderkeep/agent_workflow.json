@@ -1,0 +1,14 @@
+{
+  "cwd": "C:/DEV/FOMS",
+  "effort": "high",
+  "hook_event_name": "PreToolUse",
+  "permission_mode": "auto",
+  "prompt_id": "pid",
+  "scratchpad_dir": "C:/Users/test/AppData/Local/Temp/claude/s/1/scratchpad",
+  "session_id": "aaaa1111-0000",
+  "tool_name": "Workflow",
+  "tool_input": {
+    "script": "agent('fixer', '버튼 고치기')"
+  },
+  "tool_use_id": "toolu_wf_001"
+}
