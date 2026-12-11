@@ -30,6 +30,7 @@ from sqlalchemy.orm import aliased
 from foms.services.common.address_query import strip_sido
 from foms.services.common.business_calendar import get_holidays_kr
 from foms.services.common.partner_order_filter import partner_order_clause
+from foms.services.construction.day_absent import drop_absent_days
 from foms.services.construction_read_model import CONSTRUCTION_ACTIVE_STAGE_CODES, CONSTRUCTION_ALL_STAGE_CODES
 from foms.services.datetime_kst import format_datetime_kst, get_today_kst
 from foms.services.erp_permissions import (
@@ -462,11 +463,14 @@ def build_tablet_first(db: Any, *, user: Any, mine_only: bool, partner_org: str 
 
     conds = scope_conditions(user=user, mine_only=mine_only, partner_org=partner_org, worker=chosen)
     counts = count_houses_by_date(db, conds, days + [sel], with_undated=True)
+    drop = drop_absent_days(lambda d: fetch_day_orders(db, conds, d, cap=DAY_ROWS_CAP), DAY_ROWS_CAP, days + [sel], counts,
+                            user=user, mine_only=mine_only, worker=chosen)  # 그날 안 가는 집(이틀 시공)
     preview = next((d for d in days if d > sel and counts.get(d, 0) > 0), None)
     want = [d for d in (sel, preview) if d and counts.get(d, 0) > 0]
     by_day: dict[str, list[_DayRow]] = {d: [] for d in want}
     for row in fetch_day_orders(db, conds, want):
-        by_day.setdefault(row.day, []).append(row)
+        if (row.order.id, row.day) not in drop:  # 그날 안 가는 집(이틀 시공)
+            by_day.setdefault(row.day, []).append(row)
     sections = [build_day_section(d, by_day.get(d, []), worker_settings, count=counts.get(d, 0),
                                   preview=(d != sel)) for d in want]
 

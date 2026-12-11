@@ -62,3 +62,49 @@ def test_관리자는_두_날_다(db) -> None:
     for day in (_d(0), _d(2)):
         home = ph.build_phone_home(db_session, user=_admin(), mine_only=False, today=TODAY, selected=day)
         assert oid in [c["id"] for c in home["cards"]]
+
+
+# --------------------------------------------------------------------------
+# 태블릿 · PC 시공 첫 화면과 상세 왼쪽 목록도 같은 판정(사장님 2026-12-12 '태블릿 · PC 도 살펴보기')
+# --------------------------------------------------------------------------
+def _tablet(user, day, *, mine_only=True, worker=None):
+    from foms.services.construction.tablet_first import build_tablet_first
+    return build_tablet_first(db_session, user=user, mine_only=mine_only, selected=day, worker=worker,
+                              worker_settings=[], today=TODAY)
+
+
+def _tablet_ids(home) -> list[int]:
+    return [r["id"] for sec in home["sections"] if sec["date"] == home["selected"]
+            for g in sec["groups"] for r in g["rows"]]
+
+
+def test_태블릿_앞날_기사는_뒷날에_그_집이_없고_띠_수도_빠진다(db) -> None:
+    oid = _two_day()
+    me = _installer("가짜앞기사")
+    friday = _tablet(me, _d(2))
+    assert oid not in _tablet_ids(friday) and friday["selected_count"] == 0
+    assert next(d for d in friday["days"] if d["date"] == _d(2))["count"] == 0
+    assert oid in _tablet_ids(_tablet(me, _d(0)))
+
+
+def test_태블릿_시공자_칸을_고르면_그_사람이_가는_날만(db) -> None:
+    oid = _two_day()
+    admin = _admin()
+    assert oid not in _tablet_ids(_tablet(admin, _d(2), mine_only=False, worker="가짜앞기사"))
+    assert oid in _tablet_ids(_tablet(admin, _d(2), mine_only=False, worker="가짜뒤기사"))
+    assert oid in _tablet_ids(_tablet(admin, _d(2), mine_only=False, worker=""))  # 대조군: 전체
+
+
+def test_상세_왼쪽_목록도_그날_안_가는_집은_뺀다(db) -> None:
+    from foms.services.construction.tablet_view import build_detail
+    from models import Order
+    oid = _two_day()
+    other = _order("가짜옆집", days=[_d(2)])
+    focus = db_session.get(Order, other)
+    me = _installer("가짜앞기사")
+    ids = [o.id for o in build_detail(db_session, focus=focus, user=me, mine_only=True, partner_org="",
+                                      date_arg=_d(2), worker_arg="", today=TODAY)["orders"]]
+    assert oid not in ids
+    admin_ids = [o.id for o in build_detail(db_session, focus=focus, user=_admin(), mine_only=False, partner_org="",
+                                            date_arg=_d(2), worker_arg="", today=TODAY)["orders"]]
+    assert oid in admin_ids
