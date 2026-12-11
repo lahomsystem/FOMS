@@ -79,10 +79,14 @@ def doc_values(item: Mapping[str, Any], *, item_type: str, positions: Mapping[st
 
 
 def doc_rows(session: Any, brand: str, *, viewer: Viewer = SYSTEM) -> list[BrainObject]:
-    """그 브랜드 지식 문서에 들어갈 지금 줄(그 브랜드 + 공통) — 문서 차례 → 키 순."""
+    """그 브랜드 지식 문서에 들어갈 지금 줄(그 브랜드 + 공통) — 문서 차례 → 키 순.
+
+    사용 중지(retired) 줄은 문서에 넣지 않는다 — 상담 두뇌는 승인 항목만 읽고, 사용 중지 줄은 표에 그대로 남는다
+    (문서 항목 상한 :data:`.knowledge_doc.MAX_ITEMS` 를 죽은 줄이 채우지 않게).
+    """
     query = select(BrainObject).where(
         is_current(BrainObject), BrainObject.brand.in_((brand, BRAND_COMMON)), BrainObject.item_type.in_(DOC_TYPES),
-        scope_clause(viewer, BrainObject.visibility))
+        BrainObject.status != STATUS_RETIRED, scope_clause(viewer, BrainObject.visibility))
     rows = [row for row in session.execute(query).scalars().all() if is_doc_item(row.item_type, row.payload)]
 
     def order(row: BrainObject) -> tuple[int, int, str]:

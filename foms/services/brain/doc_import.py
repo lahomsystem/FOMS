@@ -198,6 +198,11 @@ def plan_import(session: Any, desired: Mapping[str, Desired]) -> ImportPlan:
     rows = session.execute(select(BrainObject).where(is_current(BrainObject),
                                                      BrainObject.item_type.in_(DOC_TYPES))).scalars().all()
     current = [row for row in rows if is_doc_item(row.item_type, row.payload)]
+    # 사용 중지 줄은 다시 만든 문서에 들어가지 않는다(:func:`.doc_bridge.doc_rows`) — 문서에 그 문서 id 가 없으면 지우기
+    # 계획에 넣지 않고 표에 그대로 둔다. 문서에 같은 문서 id 가 있으면(옛 문서) 그대로 견준다.
+    in_docs = {wanted.doc_id for wanted in desired.values()}
+    current = [row for row in current
+               if row.status != STATUS_RETIRED or str((row.payload or {}).get("doc_id")) in in_docs]
     linked = _linked(session, [row.item_key for row in current])
     groups: dict[str, tuple[list[BrainObject], list[Desired]]] = defaultdict(lambda: ([], []))
     for row in current:
