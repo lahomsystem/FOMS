@@ -44,8 +44,7 @@ PRICE = item("price-unit", kind="price_rule", intents=(), checked_at="2026-10-20
 def docs():
     lahom = [SHARED, item("lahom-only", kind="fact", intents=()),
              item("diff-text", kind="policy", intents=(), text=f"{MARK} 합성 정책 라홈"), DRAFT,
-             item("old-rule", status="retired"), PRICE, item("owner-rule", kind="owner_decision", status="draft",
-                                                             intents=())]
+             PRICE, item("owner-rule", kind="owner_decision", status="draft", intents=())]
     haud = [PRICE, item("diff-text", kind="policy", intents=(), text=f"{MARK} 합성 정책 하우드"), SHARED,
             item("haud-only", kind="fact", intents=(), tags=["size"]), DRAFT]
     return {"LAHOM": {"schema_version": 1, "brand": "LAHOM", "items": copy.deepcopy(lahom)},
@@ -81,10 +80,9 @@ def test_identical_items_become_one_common_item(app):
     admin = person(db_session, "im_admin")
     store_docs(admin, docs())
     out = import_now(admin)
-    assert out["applied"] and out["create"] == 9 and out["releases"] == [0]
+    assert out["applied"] and out["create"] == 8 and out["releases"] == [0]
     assert current_keys() == ["common/draft-tpl", "common/price-unit", "common/shared-hours", "haud/diff-text",
-                              "haud/haud-only", "lahom/diff-text", "lahom/lahom-only", "lahom/old-rule",
-                              "lahom/owner-rule"]
+                              "haud/haud-only", "lahom/diff-text", "lahom/lahom-only", "lahom/owner-rule"]
     shared = current_object(db_session, "common/shared-hours")
     assert (shared.brand, shared.layer, shared.item_type, shared.status) == ("COMMON", "cs", "template", "active")
     assert shared.payload["doc_pos"] == {"HAUD": 2, "LAHOM": 0}  # 브랜드마다 문서 차례
@@ -134,10 +132,10 @@ def test_import_is_idempotent(app):
     import_now(admin)
     before = written()
     again = import_now(admin)
-    assert (again["create"], again["update"], again["delete"], again["unchanged"]) == (0, 0, 0, 9)
+    assert (again["create"], again["update"], again["delete"], again["unchanged"]) == (0, 0, 0, 8)
     assert written() == before  # 같은 문서를 다시 옮겨도 쓰기 0
     dry = import_now(admin, apply=False)
-    assert dry["applied"] is False and dry["unchanged"] == 9
+    assert dry["applied"] is False and dry["unchanged"] == 8
 
 
 def test_import_follows_document_changes(app):
@@ -154,17 +152,57 @@ def test_import_follows_document_changes(app):
     store_docs(admin, changed)
     out = import_now(admin)
     # 라홈 문서에서 한 줄이 빠져 뒤 항목들의 문서 차례가 바뀌었다(차례도 따라간다) + 하우드 사실 내림
-    assert out["keys"]["update"] == ["common/price-unit", "haud/haud-only", "lahom/old-rule", "lahom/owner-rule"]
+    assert out["keys"]["update"] == ["common/price-unit", "haud/haud-only", "lahom/owner-rule"]
     assert [r.status for r in db_session.execute(select(BrainObject).where(
         BrainObject.item_key == "haud/haud-only").order_by(BrainObject.version)).scalars()] == ["active", "retired"]
     assert out["keys"]["delete"] == ["common/draft-tpl", "common/shared-hours", "haud/diff-text", "lahom/diff-text",
                                      "lahom/lahom-only"]
     assert sorted(out["keys"]["create"]) == ["common/diff-text", "haud/draft-tpl", "haud/shared-hours",
                                              "lahom/draft-tpl", "lahom/shared-hours"]
-    for brand in ("LAHOM", "HAUD"):
-        assert doc_bridge.shadow_compare(db_session, brand)["equal"] is True
+    assert doc_bridge.shadow_compare(db_session, "LAHOM")["equal"] is True
+    # 하우드 문서에는 사용 중지로 내린 사실이 남아 있다 — 다시 만든 문서에는 사용 중지 줄이 없어 그 한 줄만 다르다
+    compared = doc_bridge.shadow_compare(db_session, "HAUD")
+    assert compared["equal"] is False and compared["diff"]["removed"] == ["haud-only"]
+    assert not compared["diff"]["added"] and not compared["diff"]["changed"]
     assert len(db_session.execute(select(BrainObject).where(
         BrainObject.item_key == "common/shared-hours")).scalars().all()) == 1  # 지운 항목도 이력은 남는다
+
+
+def test_retired_rows_stay_out_of_the_regenerated_document(app):
+    """사용 중지 줄은 다시 만든 문서에 안 들어간다(표에는 남는다) — 옛 문서가 갖고 있어도 문서 쪽 꼴 검사는 받는다."""
+    admin = person(db_session, "im_admin")
+    old = docs()
+    old["LAHOM"]["items"].append(item("old-rule", status="retired"))  # 옛 문서 · 판 기록 호환
+    store_docs(admin, old)
+    import_now(admin)
+    assert current_object(db_session, "lahom/old-rule").status == "retired"  # 표에는 그대로
+    regenerated = doc_bridge.regenerate_document(db_session, "LAHOM")
+    assert "old-rule" not in [i["id"] for i in regenerated["items"]]
+    assert {i["status"] for i in regenerated["items"]} == {"approved", "draft"}
+    compared = doc_bridge.shadow_compare(db_session, "LAHOM")
+    assert compared["items_stored"] - compared["items_regenerated"] == 1 and compared["diff"]["removed"] == ["old-rule"]
+
+
+def test_reimport_does_not_delete_retired_rows_missing_from_the_document(app):
+    """문서에 없는 사용 중지 줄은 옮기기가 지우기 제안으로 만들지 않는다 — 문서를 손으로 고쳐 갈라져도(표가 정본)."""
+    admin = person(db_session, "im_admin")
+    old = docs()
+    old["LAHOM"]["items"].append(item("old-rule", status="retired"))
+    store_docs(admin, old)
+    import_now(admin)
+    assert current_object(db_session, "lahom/old-rule").status == "retired"
+    import_owned = doc_import.import_owned(current_object(db_session, "lahom/old-rule"))
+    assert import_owned  # 옮기기만 쓴 줄 — 가드 없이는 지울 줄 계획에 들어간다
+    stored = kn.read_stored(db_session, "LAHOM")
+    document = copy.deepcopy(stored.document)
+    document["items"] = [i for i in document["items"] if i["id"] != "old-rule"]  # 문서에서 사용 중지 줄이 빠짐
+    next(i for i in document["items"] if i["id"] == "lahom-only")["text"] = f"{MARK} 합성 문서만 고침"  # 그림자도 갈라짐
+    kn.save_document(db_session, "LAHOM", document, actor_user_id=admin.id, expected_version=stored.version)
+    db_session.commit()
+    out = import_now(admin)
+    assert out["shadow_equal"] is False and out["delete"] == 0 and "lahom/old-rule" not in out["keys"]["delete"]
+    assert out["keys"]["update"] == ["lahom/lahom-only"] and out["unmanaged"] == []
+    assert current_object(db_session, "lahom/old-rule").status == "retired"  # 표에 그대로
 
 
 def test_import_leaves_items_made_elsewhere_alone(app):
@@ -220,7 +258,7 @@ def test_reimport_never_reverts_a_human_edit(app):
     old = current_object(db_session, "lahom/lahom-only").text
     human_edit(admin, "lahom/lahom-only", "합성 사람이 고친 사실")
     from foms.services.brain.proposals import Proposer, propose_delete
-    human(admin, propose_delete(db_session, key="lahom/old-rule", base_version=1, reason="합성",
+    human(admin, propose_delete(db_session, key="lahom/diff-text", base_version=1, reason="합성",
                                 proposer=Proposer.user(admin.id)))  # 뒤 항목들의 문서 차례가 당겨진다
     before = written()
     out = import_now(admin)  # 반영이 문서를 다시 써서 그림자가 같다 — 쓰기 0
@@ -284,7 +322,7 @@ def test_script_dry_run_apply_and_compare(app, capsys):
     person(db_session, "im_staff", role="STAFF")
     store_docs(admin, docs())
     code, out = run_script(script, capsys)
-    assert code == 0 and out["applied"] is False and out["import"]["create"] == 9 and written() == (0, 0, 0)
+    assert code == 0 and out["applied"] is False and out["import"]["create"] == 8 and written() == (0, 0, 0)
     assert out["documents"] == {"HAUD": 1, "LAHOM": 1}
     assert run_script(script, capsys, "--apply")[1]["error"] == "ACTOR_REQUIRED"
     assert run_script(script, capsys, "--apply", "--actor", "im_staff")[1]["error"] == "ACTOR_NOT_ADMIN"

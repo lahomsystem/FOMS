@@ -88,9 +88,39 @@ def test_retire_and_delete_follow_into_the_document(app):
                             proposer=Proposer.user(admin.id))
     apply_change(db_session, delete.id, actor=admin, now=NOW)
     db_session.commit()
-    assert _doc_item("HAUD", "shared-hours")["status"] == "retired"
+    assert _doc_item("HAUD", "shared-hours") is None  # 사용 중지 줄은 문서에서 빠진다(표에는 그대로) — 반영이 drift 로 안 막힌다
+    assert current_object(db_session, "common/shared-hours").status == "retired"
     assert kn.load_approved(db_session, "LAHOM").get("shared-hours") is None  # 은퇴 = 재료에서 빠짐
     assert _doc_item("LAHOM", "lahom-only") is None and _equal_both()
+
+
+def test_retiring_does_not_trip_drift_and_old_retired_rows_need_one_publish(app):
+    """옛 문서에 사용 중지 줄이 남아 있으면 첫 반영은 그 id 가 이 반영 밖 차이라 멈추고, 맞추기(표 → 문서) 뒤에는 통과한다.
+    그 뒤 사용 중지로 바꾸는 반영은 막히지 않는다."""
+    admin = _ready()
+    stored = kn.read_stored(db_session, "LAHOM")
+    document = copy.deepcopy(stored.document)
+    document["items"].append({**_doc_item("LAHOM", "shared-hours"), "id": "old-rule", "status": "retired"})
+    kn.save_document(db_session, "LAHOM", document, actor_user_id=admin.id, expected_version=stored.version)
+    db_session.commit()
+    change = _edit(admin, "lahom/lahom-only", {"text": "합성 고친 사실"})
+    db_session.commit()
+    with pytest.raises(BrainDocSyncError) as caught:  # 배포 직후 — 문서에 남은 옛 사용 중지 줄이 표와 다르다
+        apply_change(db_session, change.id, actor=admin, now=NOW)
+    assert (caught.value.reason, caught.value.ids) == ("drift", ("old-rule",))
+    db_session.rollback()
+    out = doc_sync.publish_documents(db_session, actor_id=admin.id, brands=["LAHOM"], now=NOW)
+    db_session.commit()
+    assert out["LAHOM"]["diff"]["removed"] == ["old-rule"]
+    apply_change(db_session, change.id, actor=admin, now=NOW)
+    db_session.commit()
+    row = current_object(db_session, "lahom/diff-text")  # 이제 사용 중지로 바꾸는 반영 — 문서에서 그 id 가 빠진다
+    retire = propose_retire(db_session, key="lahom/diff-text", base_version=row.version, reason=REASON,
+                            proposer=Proposer.user(admin.id))
+    apply_change(db_session, retire.id, actor=admin, now=NOW)
+    db_session.commit()
+    assert _doc_item("LAHOM", "diff-text") is None and _equal_both()
+    assert current_object(db_session, "lahom/diff-text").status == "retired"  # 표에는 그대로
 
 
 def test_release_rollback_rewrites_the_document_back(app):
