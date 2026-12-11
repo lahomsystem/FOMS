@@ -208,8 +208,22 @@ def _manual_price(comp: Mapping[str, Any], width: float) -> Optional[float]:
     return _thirty(width, price_30, price_1) if price_30 > 0 and price_1 > 0 else None
 
 
+def min_price_width_mm(product: Mapping[str, Any]) -> float:
+    """카테고리 최소 계산 가로(사장님 지시 12-11) — 카테고리에 '슬라이딩'이 있으면 2400, '붙박이'가 있으면 1500, 그 밖 0.
+
+    화면 ``minPriceWidthMm`` 과 같다 — 더 짧게 넣어도 이 가로 값으로 셈한다.
+    """
+    category = _js_string(product.get("category")) if product.get("category") else ""
+    if "슬라이딩" in category:
+        return 2400.0
+    if "붙박이" in category:
+        return 1500.0
+    return 0.0
+
+
 def _select_price(product: Mapping[str, Any], width: float) -> float:
     """고른 제품의 값 — 1m 단가 또는 30cm 단가 + 나머지 1cm 단가(V10-1). 모르는 가격 방식이면 0."""
+    width = max(width, min_price_width_mm(product))
     if product.get("pricing_type") == "1m":
         return (width / 1000) * _operand(product.get("price_1m"))
     if product.get("pricing_type") == "30cm":
