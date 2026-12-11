@@ -99,3 +99,21 @@ def test_찾기_카드_시공자_줄은_외주를_끝에_따로(app, client, mon
 
 def test_설정_뜻이_시험과_같다():
     assert {e["name"]: e["kind"] for e in SETTINGS["separate_installers"]} == SEP_MAP
+
+
+def test_이틀_나눠_시공하면_상차엔_그날_제품만(app, client, monkeypatch):
+    """시공일이 나뉜 주문(11일 · 14일) — 폰 세부 창 상차 칸은 연 날짜에 시공하는 제품만 싣는다(사장님 2026-12-11)."""
+    _seed()
+    oid = _order("가짜이틀", workers=["가짜박기사"], cons=f"{_d(0)}, {_d(3)}")
+    order = db_session.get(Order, oid)
+    sd = dict(order.structured_data)
+    sd["items"] = [{"uid": UID_OURS, "product_name": "가짜첫날장", "spec_width": "2700", "quantity": 1, "construction_date": _d(0)},
+                   {"uid": UID_OUT, "product_name": "가짜둘째날장", "spec_width": "1200", "quantity": 1, "construction_date": _d(3)}]
+    order.structured_data = sd
+    db_session.commit()
+    _login(client, monkeypatch, on=True, team="CONSTRUCTION")
+    for day, shown, hidden in ((_d(0), "가짜첫날장", "가짜둘째날장"), (_d(3), "가짜둘째날장", "가짜첫날장")):
+        body = _sheet(client, oid, day)
+        load = body[body.index("data-ship-load"):body.index("</section>", body.index("data-ship-load"))]
+        assert shown in load and hidden not in load, day
+        assert load.count("ship-load-chip") == 1
