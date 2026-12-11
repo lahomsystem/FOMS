@@ -47,6 +47,22 @@ def command_repo(command: str, actions: tuple[str, ...], payload_cwd: str | None
     )
 
 
+def shell_repo(command: str, payload_cwd: str | None, project_root: str) -> str | None:
+    """Bash 명령이 실제로 도는 저장소 루트. 해석할 수 없거나 origin 이 다른 저장소면 None.
+
+    커밋류 git 동작(commit · cherry-pick · revert · merge)이 있으면 `command_repo()` 를 그대로 부르고,
+    없으면 명령이 처음 `cd` · `pushd` 한 폴더(없으면 훅 입력 cwd)를 같은 `resolve_repo_root()` 에 넘긴다.
+    """
+    actions = recorded_git_actions(command)
+    if actions:
+        return command_repo(command, actions, payload_cwd, project_root)
+    from guard_policy import first_cd_dir  # type: ignore[import-not-found]
+
+    return resolve_repo_root(
+        first_cd_dir(command), base=payload_cwd or project_root, reference_root=project_root
+    )
+
+
 def _state_path(project_root: str, session_id: str | None, command: str) -> str:
     """상태 파일 경로 — 열쇠는 (세션, 명령 글)뿐이다. 저장소는 파일 안에 적어 뒤 훅이 다시 찾지 않게 한다."""
     import hashlib

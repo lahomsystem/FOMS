@@ -9,6 +9,14 @@ A discipline for hard bugs. Skip phases only when explicitly justified.
 
 When exploring the codebase, read `CONTEXT.md` (if it exists) to get a clear mental model of the relevant modules, and check ADRs in the area you're touching.
 
+## FOMS 에서 지킬 것
+
+- 근본 원인만 고친다(AGENTS.md '문제 수정 정책'). 증상만 덮는 임시 조치는 임시라고 밝히고 후속 계획을 바로 적는다.
+- 화면 문제는 Playwright 로 직접 띄워 찍어 본다. 서비스 워커가 얽힌 일은 헤드리스만으로 결론 내지 않는다. "느리다"는 서버 응답 시간부터 따로 잰다.
+- 운영 데이터는 읽기만 한다. 실서버 측정 계정 규칙(`docs/guides/REAL_SERVER_TEST_ACCOUNT.md`)을 따른다.
+- 사장님께 내는 글(가설 목록 · 원인 보고)은 한글로, 사장님이 쓰는 업무 말로 쓴다. 코드 이름은 뒤에 괄호로만 붙인다.
+- 큰 일 카드가 붙은 창이면, 원인 보고에서 "처음 지시와 달라진 곳"이 있는지 한 줄 적는다.
+
 ## Phase 1 — Build a feedback loop
 
 **This is the skill.** Everything else is mechanical. If you have a **tight** pass/fail signal for the bug — one that goes red on _this_ bug — you will find the cause; bisection, hypothesis-testing, and instrumentation all just consume it. If you don't have one, no amount of staring at code will save you.

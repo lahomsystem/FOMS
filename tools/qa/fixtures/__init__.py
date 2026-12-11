@@ -1,0 +1,215 @@
+"""시안 비교용 준비물 서버 틀.
+
+화면마다 `tools/qa/fixtures/<화면>.py` 가 자료를 심고, 이 틀이 앱을 띄운다.
+- 자료는 파일 SQLite 에 심는다. 운영 · 스테이징 DB 에는 붙지 않는다(DATABASE_URL 을 여기서 덮어쓴다).
+- 바깥으로 나가는 연결은 서버 안에서 막고 장부(`--egress-log`)에 적는다. 장부가 비어 있어야 바깥 요청 0 이다.
+- 서버는 별도 프로세스로 띄운다(앱을 읽기 전에 환경변수를 정해야 해서). 끝나면 프로세스를 끝내 포트를 닫는다.
+
+쓰는 법(시험 · 비교 도구):
+    with FixtureServer("installer_pay") as srv:
+        srv.base_url   # http://127.0.0.1:<포트>
+        srv.login      # (사용자 이름, 비밀번호)
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import ipaddress
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+from typing import Any, Callable, Iterator, Optional
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+LOGIN_USER = "qa_cmp"
+LOGIN_PASSWORD = "qa-pass-1"
+_READY = "SERVING "
+
+
+def _is_local(host: Any) -> bool:
+    """호스트가 이 컴퓨터 안(루프백 · localhost)인지."""
+    if isinstance(host, bytes):
+        host = host.decode("utf-8", "ignore")
+    if host in (None, "", "localhost"):
+        return True
+    try:
+        return ipaddress.ip_address(str(host).strip("[]")).is_loopback
+    except ValueError:
+        return False
+
+
+def install_egress_guard(log_path: str) -> None:
+    """바깥(루프백이 아닌) 연결과 이름 찾기를 막고 장부에 적는다.
+
+    Args:
+        log_path: 막은 요청을 한 줄씩 적을 파일.
+    """
+    real_getaddrinfo = socket.getaddrinfo
+    real_connect = socket.socket.connect
+    real_connect_ex = socket.socket.connect_ex
+
+    def note(kind: str, target: Any) -> None:
+        with open(log_path, "a", encoding="utf-8") as fh:
+            fh.write(f"{kind} {target}\n")
+
+    def guarded_getaddrinfo(host, *args, **kwargs):
+        if not _is_local(host):
+            note("DNS", host)
+            raise socket.gaierror(f"fixture: 바깥 이름 찾기 막음 {host}")
+        return real_getaddrinfo(host, *args, **kwargs)
+
+    def _target_host(address: Any) -> Any:
+        return address[0] if isinstance(address, tuple) and address else address
+
+    def guarded_connect(self, address):
+        if self.family != getattr(socket, "AF_UNIX", -1) and not _is_local(_target_host(address)):
+            note("CONNECT", address)
+            raise OSError(f"fixture: 바깥 연결 막음 {address}")
+        return real_connect(self, address)
+
+    def guarded_connect_ex(self, address):
+        if self.family != getattr(socket, "AF_UNIX", -1) and not _is_local(_target_host(address)):
+            note("CONNECT", address)
+            return 111
+        return real_connect_ex(self, address)
+
+    socket.getaddrinfo = guarded_getaddrinfo
+    socket.socket.connect = guarded_connect
+    socket.socket.connect_ex = guarded_connect_ex
+
+
+def serve(seed: Callable[[Any], None], argv: Optional[list[str]] = None) -> None:
+    """앱을 띄우고 `seed` 로 자료를 심은 뒤 서버를 돌린다(끝나지 않는다).
+
+    Args:
+        seed: 앱 모듈 묶음(`ctx`)을 받아 자료를 심는 함수. `ctx` 는 flask_app · db_session · user 를 가진다.
+        argv: 명령줄 인자(기본은 sys.argv).
+    """
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tree", default=str(REPO_ROOT))
+    ap.add_argument("--port", type=int, default=0)
+    ap.add_argument("--db", required=True)
+    ap.add_argument("--egress-log", required=True)
+    a = ap.parse_args(argv)
+
+    t0 = time.perf_counter()
+    if os.path.exists(a.db):
+        os.remove(a.db)
+    open(a.egress_log, "w", encoding="utf-8").close()
+    os.environ["DATABASE_URL"] = "sqlite:///" + a.db.replace("\\", "/")
+    os.environ["SECRET_KEY"] = "fixture-local-secret"
+    os.environ.setdefault("PYTHONUTF8", "1")
+    os.chdir(a.tree)
+    sys.path.insert(0, a.tree)
+    install_egress_guard(a.egress_log)
+
+    from types import SimpleNamespace
+
+    from app import app as flask_app
+    from db import Base, db_session, engine
+    from models import User
+    from werkzeug.security import generate_password_hash
+    from werkzeug.serving import make_server
+
+    Base.metadata.create_all(bind=engine)
+    flask_app.config["SESSION_COOKIE_SECURE"] = False
+    user = User(username=LOGIN_USER, password=generate_password_hash(LOGIN_PASSWORD), role="ADMIN",
+                name="비교 점검", is_active=True)
+    if hasattr(User, "password_policy_version"):
+        user.password_policy_version = 1
+    db_session.add(user)
+    db_session.commit()
+
+    seed(SimpleNamespace(flask_app=flask_app, db_session=db_session, user=user))
+    db_session.remove()
+    print(f"SEEDED in {time.perf_counter() - t0:.1f}s", flush=True)
+
+    srv = make_server("127.0.0.1", a.port, flask_app, threaded=True)
+    print(f"{_READY}{srv.server_port} ready_after={time.perf_counter() - t0:.1f}s", flush=True)
+    srv.serve_forever()
+
+
+class FixtureServer:
+    """준비물 서버를 별도 프로세스로 띄우고 끝낸다(with 문으로 쓴다)."""
+
+    def __init__(self, name: str, *, tree: Optional[str] = None, timeout: float = 90.0) -> None:
+        """Args:
+            name: 화면 이름(`tools/qa/fixtures/<name>.py`).
+            tree: 앱 코드 나무(기본은 이 저장소).
+            timeout: 서버가 뜰 때까지 기다릴 초.
+        """
+        self.name, self.tree, self.timeout = name, tree or str(REPO_ROOT), timeout
+        self.port = 0
+        self.base_url = ""
+        self.login = (LOGIN_USER, LOGIN_PASSWORD)
+        self._tmp = tempfile.TemporaryDirectory(prefix="foms-fixture-")
+        self.egress_log = str(Path(self._tmp.name) / "egress.log")
+        self._proc: Optional[subprocess.Popen] = None
+
+    def start(self) -> "FixtureServer":
+        """프로세스를 띄우고 포트가 열릴 때까지 기다린다."""
+        env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
+        cmd = [sys.executable, "-m", f"tools.qa.fixtures.{self.name}", "--tree", self.tree,
+               "--db", str(Path(self._tmp.name) / "qa.db"), "--egress-log", self.egress_log]
+        self._proc = subprocess.Popen(cmd, cwd=str(REPO_ROOT), env=env, stdout=subprocess.PIPE,
+                                      stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+        deadline, seen = time.monotonic() + self.timeout, []
+        while time.monotonic() < deadline:
+            line = self._proc.stdout.readline()
+            if not line:
+                if self._proc.poll() is not None:
+                    break
+                continue
+            seen.append(line.rstrip())
+            if line.startswith(_READY):
+                self.port = int(line[len(_READY):].split()[0])
+                self.base_url = f"http://127.0.0.1:{self.port}"
+                return self
+        self.stop()
+        raise RuntimeError("준비물 서버가 뜨지 못했습니다:\n" + "\n".join(seen[-30:]))
+
+    def egress_requests(self) -> list[str]:
+        """막힌 바깥 요청 목록(비어 있어야 정상)."""
+        try:
+            return [x for x in Path(self.egress_log).read_text(encoding="utf-8").splitlines() if x.strip()]
+        except FileNotFoundError:
+            return []
+
+    def stop(self) -> None:
+        """서버를 끝내고 임시 폴더를 지운다. 포트는 프로세스와 함께 닫힌다."""
+        proc, self._proc = self._proc, None
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=10)
+        if proc is not None and proc.stdout:
+            proc.stdout.close()
+        with contextlib.suppress(OSError):
+            self._tmp.cleanup()
+
+    def __enter__(self) -> "FixtureServer":
+        return self.start()
+
+    def __exit__(self, *exc: Any) -> None:
+        self.stop()
+
+
+def port_is_open(port: int) -> bool:
+    """이 컴퓨터의 포트가 열려 있는지."""
+    with socket.socket() as s:
+        s.settimeout(1.0)
+        return s.connect_ex(("127.0.0.1", port)) == 0
+
+
+@contextlib.contextmanager
+def running(name: str, **kw: Any) -> Iterator[FixtureServer]:
+    """`FixtureServer` 를 with 문으로 쓰는 짧은 길."""
+    with FixtureServer(name, **kw) as srv:
+        yield srv

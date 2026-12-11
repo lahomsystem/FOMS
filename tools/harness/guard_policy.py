@@ -401,6 +401,22 @@ def git_command_dir(command: str, subcommand: str) -> str | None:
     return None
 
 
+def first_cd_dir(command: str) -> str | None:
+    """명령에서 처음 나오는 `cd` · `pushd` 가 가리키는 폴더 글자(공개 API). 없으면 None.
+
+    따옴표 안의 `cd` 글자와 괄호 서브셸 안은 세지 않는다(`git_command_dir()` 와 같은 낱말 끊기).
+    인자 없는 `cd`(`~`)나 `cd -` 도 그 글자 그대로 돌려준다 — 풀 수 없는 값은 호출부가 None 으로 닫는다.
+    """
+    normalized = (command or "").replace("\r\n", "\n").replace("\r", "\n")
+    for raw_segment in _split_segments(_strip_heredoc_bodies(normalized)):
+        tokens = _tokenize(re.sub(r"\s+", " ", raw_segment).strip())
+        while tokens and _ENV_ASSIGN_RE.match(_strip_quotes(tokens[0])):
+            tokens = tokens[1:]
+        if tokens and _command_name(tokens) in ("cd", "pushd"):
+            return _cd_hint(tokens)
+    return None
+
+
 def _in_temp_worktree(tokens: list[str]) -> bool:
     """git 명령의 실효 디렉토리가 임시폴더 하위(세션·승격 worktree)인지."""
     effective = _git_effective_dir(tokens)

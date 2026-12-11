@@ -1,0 +1,25 @@
+{
+  "static_basic.html": {
+    "steps": [], "scope": null,
+    "chunks": [["heading", "주문 목록", "L6"], ["th", "이름", "L8"], ["th", "금액", "L8"], ["text", "마루", "L9"],
+               ["text", "10,000원", "L9"], ["button", "저장하기", "L11"], ["button", "취소", "L12"]],
+    "absent_texts": ["숨은 단추"],
+    "style": {"저장하기": {"fontWeight": "700", "color": "rgb(255, 255, 255)", "effBg": "rgb(37, 99, 235)", "radius": "8px"}}
+  },
+  "script_made.html": {
+    "steps": [], "scope": null,
+    "chunks": [["button", "유일한 단추", "~L9"], ["button", "겹치는 단추", "어림 불가"]],
+    "absent_texts": []
+  },
+  "tabs_modal.html": {
+    "steps": ["둘째 창"], "scope": "[role=dialog]",
+    "chunks": [["heading", "창 제목", "L13"], ["label", "메모", "L14"], ["placeholder", "여기에 적기", "L14"],
+               ["button", "취소", "L15"], ["button", "창 확인", "L15"]],
+    "absent_texts": ["첫째 화면 제목"]
+  },
+  "mock_line_attr.html": {
+    "steps": [], "scope": null,
+    "chunks": [["button", "표지 단추", "L77"]],
+    "absent_texts": []
+  }
+}
