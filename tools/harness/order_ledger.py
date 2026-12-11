@@ -68,7 +68,11 @@ LINE_KINDS: dict[str, dict[str, tuple[str, ...]]] = {
         "clause": ("order", "index", "text"),
         "goal": ("criterion", "cmd", "for", "watch"),
         "check": ("item", "kind", "auto"),
-        "verdict": ("item", "result", "evidence", "report"),
+        # 판정 줄들의 report 는 판정 일꾼 보고 글(verdicts/<agent>.md)의 sha256 이다([E1]).
+        "verdict": ("item", "result", "evidence", "quote", "agent", "report"),
+        "goal_check": ("item", "clause", "target", "measures", "counterexample", "result",
+                       "agent", "report"),
+        "new_area": ("file", "what", "result", "agent", "report"),
         "allow": ("item", "pick"),
         "short": ("item", "pick"),
         "uncover": ("item", "pick"),
@@ -78,7 +82,7 @@ LINE_KINDS: dict[str, dict[str, tuple[str, ...]]] = {
         "already": ("claim", "evidence", "for"),
         "research": ("path", "note"),
         "wording": ("text", "meaning", "basis"),
-        "compare": ("report", "sha"),
+        "compare": ("report", "sha", "cover", "code"),
         "staged": ("commit",),
         "tamper": ("file", "why"),
     },
@@ -287,7 +291,7 @@ def kinds_for(path: Path | str) -> dict[str, tuple[str, ...]]:
     return LINE_KINDS[name]
 
 
-def append(path: Path | str, kind: str, by: str, **fields: Any) -> dict[str, Any]:
+def append(path: Path | str, kind: str, by: str, /, **fields: Any) -> dict[str, Any]:
     """장부에 줄 하나를 덧붙이고 `.head` 를 고친다. 줄 종류가 표에 없으면 거절한다."""
     path = Path(path)
     if kind not in kinds_for(path):

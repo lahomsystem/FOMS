@@ -1,0 +1,242 @@
+"""항목마다 상태 · 자동 항목 · 풀어 준 줄을 읽을 때 다시 따진다(설계서 [A] · [E1] · [I]).
+
+`task_card_state.py` 가 500줄을 넘지 않게 나눈 쪽이다. 공개 함수는 `task_card_state` 에서 부른다.
+
+- 판정 줄(verdict · goal_check · new_area)은 `verdicts/<agent>.md` 가 있고 그 sha256 이 줄의
+  `report` 와 같을 때만 센다([E1] 읽을 때 유효 조건). 손으로 덧붙인 줄은 여기서 빠진다.
+  장부에는 `transcript_path` 가 없으므로, 부르는 쪽이 `subagents_dir`(`<창 번호>/subagents/`)를
+  넘기면 `agent-<id>.meta.json` 이 남아 있을 때 `agentType` 이 `mockup-judge` 인지도 다시 본다.
+- 시안 칸의 합격은 그 칸의 마지막 `compare` 줄(`cover` = 항목 번호)의 보고서 지문이 맞고, 보고서의
+  `screen_shas`({경로: 지문})가 고친 파일 장부의 마지막 지문과 모두 같을 때만 유효하다.
+- `already --for` 와 `goal --for` 의 번호는 카드 항목 번호(`#n`)로 읽는다.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+from task_card_state_load import CardData, last_shas, rel_path, sha256_file
+from task_card_state_reasons import edited_screen, mockup_by_file
+
+PASS, FAIL, UNSEEN, APPROVED, RECHECK = "합격", "불합격", "안 봄", "승인됨", "다시 확인"
+ITEM_KINDS = ("cover", "clause", "goal", "check")
+JUDGE_KINDS = ("verdict", "goal_check", "new_area")
+AUTO_NAMES = {
+    "order": "원문 올리기",
+    "cover": "시안 칸 적기",
+    "goal": "목표 기준 적기",
+    "broken": "장부가 깨짐",
+    "tamper": "셸이 장부를 건드림",
+}
+_AGENT_RE = re.compile(r"[A-Za-z0-9_-]+")
+JUDGE_AGENT_TYPE = "mockup-judge"
+
+
+def _dirs(subagents_dir: Path | list[Path] | None) -> list[Path]:
+    if subagents_dir is None:
+        return []
+    if isinstance(subagents_dir, (str, Path)):
+        return [Path(subagents_dir)]
+    return [Path(d) for d in subagents_dir]
+
+
+def _meta_type_ok(agent: str, dirs: list[Path]) -> bool:
+    """남아 있는 meta.json 의 agentType 이 판정 일꾼인지. 파일이 없으면 따지지 않는다."""
+    for d in dirs:
+        meta = d / f"agent-{agent}.meta.json"
+        if not meta.is_file():
+            continue
+        try:
+            kind = json.loads(meta.read_text(encoding="utf-8")).get("agentType")
+        except (OSError, ValueError, AttributeError):
+            return False
+        return kind == JUDGE_AGENT_TYPE
+    return True
+
+
+def valid_judge_rows(data: CardData,
+                     subagents_dir: Path | list[Path] | None = None) -> list[dict[str, Any]]:
+    """보고 글 사본과 지문이 맞고, meta.json 이 남아 있으면 그 agentType 도 맞는 판정 줄만."""
+    dirs = _dirs(subagents_dir)
+    out = []
+    for row in data.events:
+        if row.get("k") not in JUDGE_KINDS:
+            continue
+        agent = str(row.get("agent") or "")
+        if not _AGENT_RE.fullmatch(agent):
+            continue
+        if sha256_file(data.card_dir / "verdicts" / f"{agent}.md") != row.get("report"):
+            continue
+        if _meta_type_ok(agent, dirs):
+            out.append(row)
+    return out
+
+
+def _rows(data: CardData, kind: str) -> list[dict[str, Any]]:
+    return [r for r in data.events if r.get("k") == kind]
+
+
+def build_items(data: CardData) -> list[dict[str, Any]]:
+    """시안 칸 · 원문 조각 · 목표 기준 · 완료 항목에 1부터 번호를 매긴다. 뺀 시안 칸은 빠진다."""
+    items: list[dict[str, Any]] = []
+    for row in data.events:
+        if row.get("k") in ITEM_KINDS:
+            items.append({"no": len(items) + 1, "kind": row["k"], "row": row,
+                          "auto": row.get("auto") if row["k"] == "check" else None})
+    removed = {int(r.get("item") or 0) for r in _rows(data, "uncover")}
+    return [it for it in items if not (it["kind"] == "cover" and it["no"] in removed)]
+
+
+def item_text(item: dict[str, Any]) -> str:
+    """항목을 한 줄로."""
+    row = item["row"]
+    if item.get("auto"):
+        return AUTO_NAMES.get(item["auto"], str(item["auto"]))
+    if item["kind"] == "cover":
+        return f"시안 칸 {row.get('mockup')}:{row.get('lines')}"
+    if item["kind"] == "goal":
+        return f"목표 기준: {row.get('criterion')}"
+    return str(row.get("text") if item["kind"] == "clause" else row.get("item"))
+
+
+def due_autos(data: CardData, reasons: list[str], items: list[dict[str, Any]]) -> list[str]:
+    """조건이 섰는데 아직 줄로 적히지 않은 자동 항목 이름."""
+    written = {it["auto"] for it in items if it.get("auto")}
+    covers = [it for it in items if it["kind"] == "cover"]
+    screen = edited_screen(data)
+    due = []
+    if reasons and not _rows(data, "order"):
+        due.append("order")
+    if "mockup" in reasons and screen:
+        due.append("cover")
+    if reasons and not covers and not (reasons == ["mockup"] and not screen):
+        due.append("goal")
+    if data.problems:
+        due.append("broken")
+    if _rows(data, "tamper"):
+        due.append("tamper")
+    return [d for d in due if d not in written]
+
+
+def _latest(rows: list[dict[str, Any]], no: int, after: str = "") -> dict[str, Any] | None:
+    hits = [r for r in rows if int(r.get("item") or 0) == no and str(r.get("t", "")) > after]
+    return hits[-1] if hits else None
+
+
+def _report_ok(data: CardData, no: int) -> bool:
+    """시안 칸의 비교 보고서 지문과 화면 파일 지문이 지금 장부와 맞나."""
+    comps = [r for r in _rows(data, "compare") if int(r.get("cover") or 0) == no]
+    if not comps:
+        return False
+    report = Path(str(comps[-1].get("report") or ""))
+    if not report.is_absolute():
+        report = data.card_dir / report
+    if not comps[-1].get("sha") or sha256_file(report) != comps[-1].get("sha"):
+        return False
+    try:
+        screens = json.loads(report.read_text(encoding="utf-8")).get("screen_shas") or {}
+    except (OSError, ValueError, AttributeError):
+        return False
+    now = last_shas(data)
+    return all(now.get(rel_path({"path": p}) or "") == sha for p, sha in screens.items())
+
+
+def _cover_status(data: CardData, item: dict[str, Any], verdict: dict | None) -> tuple[str, list]:
+    row = item["row"]
+    mock = Path(str(row.get("mockup") or ""))
+    mock = mock if mock.is_absolute() else data.repo_root / mock
+    if sha256_file(mock) != row.get("sha"):
+        return RECHECK, ["시안 파일이 바뀜"]
+    if verdict is None:
+        return UNSEEN, []
+    if verdict.get("result") != "pass":
+        return FAIL, []
+    return (PASS, []) if _report_ok(data, item["no"]) else (RECHECK, ["비교 보고서 지문이 다름"])
+
+
+def watch_changed_at(data: CardData, goal_row: dict[str, Any]) -> str:
+    """목표 기준의 잣대 파일이 기준을 적은 뒤 고쳐진 마지막 시각(약한 줄도 본다). 없으면 빈 글."""
+    watch = goal_row.get("watch") or []
+    watch = {rel_path({"path": w}) for w in ([watch] if isinstance(watch, str) else watch)}
+    since = str(goal_row.get("t", ""))
+    hits = [str(r.get("t", "")) for r in data.edits
+            if rel_path(r) in watch and str(r.get("t", "")) >= since]
+    return max(hits) if hits else ""
+
+
+def _goal_status(data: CardData, item: dict[str, Any], judged: list[dict[str, Any]]) -> tuple:
+    changed = watch_changed_at(data, item["row"])
+    notes = ["잣대가 바뀜"] if changed else []
+    verdict = _latest([r for r in judged if r["k"] == "verdict"], item["no"], changed)
+    check = _latest([r for r in judged if r["k"] == "goal_check"], item["no"], changed)
+    if check and (check.get("result") != "pass" or str(check.get("counterexample") or "").strip()):
+        return FAIL, notes + ["목표를 못 재는 경우가 있음"]
+    if verdict is None:
+        earlier = _latest([r for r in judged if r["k"] == "verdict"], item["no"])
+        return (RECHECK if changed and earlier else UNSEEN), notes
+    if verdict.get("result") != "pass" or check is None:
+        return FAIL, notes
+    return PASS, notes
+
+
+def _auto_status(data: CardData, item: dict[str, Any], verdict: dict | None) -> str:
+    auto = item["auto"]
+    covers = _rows(data, "cover")
+    if auto == "order":
+        return PASS if _rows(data, "order") else UNSEEN
+    if auto == "goal":
+        return PASS if _rows(data, "goal") or covers else UNSEEN
+    if auto == "cover":
+        if covers:
+            return PASS
+        if mockup_by_file(data) or not _rows(data, "no-mockup"):
+            return UNSEEN
+    if verdict is None:
+        return UNSEEN
+    return PASS if verdict.get("result") == "pass" else FAIL
+
+
+def item_status(data: CardData, item: dict[str, Any], judged: list[dict[str, Any]]) -> tuple:
+    """항목 하나의 (상태, 덧붙일 말 목록)."""
+    no = item["no"]
+    if any(int(r.get("item") or 0) == no for r in _rows(data, "allow") + _rows(data, "short")):
+        return APPROVED, []
+    if item["kind"] == "goal":
+        return _goal_status(data, item, judged)
+    verdict = _latest([r for r in judged if r["k"] == "verdict"], no)
+    if item.get("auto"):
+        return _auto_status(data, item, verdict), []
+    if item["kind"] == "cover":
+        return _cover_status(data, item, verdict)
+    if verdict is None:
+        return UNSEEN, []
+    return (PASS if verdict.get("result") == "pass" else FAIL), []
+
+
+def released_claims(data: CardData, items: list[dict[str, Any]],
+                    judged: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """판정 일꾼의 합격이 아직 붙지 않은 총괄 주장(no-mockup · small · already)."""
+    verdicts = [r for r in judged if r["k"] == "verdict" and r.get("result") == "pass"]
+    auto_cover = [it["no"] for it in items if it.get("auto") == "cover"]
+    out = []
+    for row in data.events:
+        k, since = row.get("k"), str(row.get("t", ""))
+        if k == "no-mockup":
+            ok = any(_latest(verdicts, no, since) for no in auto_cover)
+            why = row.get("reason")
+        elif k == "small":
+            ok = any(r["k"] == "new_area" and r.get("file") == row.get("file")
+                     and r.get("result") == "pass" and str(r.get("t", "")) > since for r in judged)
+            why = f"{row.get('file')} — {row.get('reason')}"
+        elif k == "already":
+            fors = [int(x) for x in (row.get("for") or [])]
+            ok = bool(fors) and all(_latest(verdicts, no, since) for no in fors)
+            why = f"{row.get('claim')} (증거 {row.get('evidence')})"
+        else:
+            continue
+        if not ok:
+            out.append({"n": row.get("n"), "kind": k, "why": str(why or "")})
+    return out
