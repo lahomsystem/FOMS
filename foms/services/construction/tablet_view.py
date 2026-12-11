@@ -18,6 +18,7 @@ from typing import Any
 
 from sqlalchemy import select
 
+from foms.services.construction.day_absent import absent_pairs
 from foms.services.construction.tablet_first import (
     DAY_ROWS_CAP,
     fetch_day_orders,
@@ -101,6 +102,8 @@ def build_detail(db: Any, *, focus: Any, user: Any, mine_only: bool, partner_org
         # (AS 방문일로 든 줄 = 'AS 방문 집이에요', 시공일로 든 줄 = 본 흐름 글 + 단추). 하루만 읽으므로 한 주문에 값은 하나다.
         rows = sorted(fetch_day_orders(db, conds, [day]),
                       key=lambda r: (r.schedule_row_is_as, time_sort_key(r.order), r.order.id))  # 시공 줄 먼저 · AS 방문 줄 뒤(첫 화면 묶음과 같은 순서, D44)
+        drop = absent_pairs(rows, user=user, mine_only=mine_only, worker=worker)  # 그날 안 가는 집(이틀 시공)
+        rows = [r for r in rows if (r.order.id, r.day) not in drop]
         for row in rows:
             setattr(row.order, ROW_IS_AS_ATTR, row.schedule_row_is_as)
         orders = [row.order for row in rows]
