@@ -98,7 +98,7 @@
         <div><small>시공 일정</small><b>{{ _day_label }} {{ site.time_text }}{% if site.time_plan %} (예정){% endif %}</b></div>
       </li>
       <li class="fld-detail__row">
-        <div><small>투입 인원{% if site.worker_count %} {{ site.worker_count }}명{% endif %}</small><b>{{ (site.workers or [])|join(' · ') or '아직 정하지 않았습니다' }}</b></div>
+        <div><small>투입 인원{% if site.worker_count %} {{ site.worker_count }}명{% endif %}</small><b>{{ (site.workers or [])|join(' · ') or ('' if site.outsource_workers else '아직 정하지 않았습니다') }}{% if site.outsource_workers %}{{ ' · ' if site.workers }}외주 {{ site.outsource_workers|join(' · ') }}{% endif %}</b></div>
       </li>
       {%- if site.product %}
       <li class="fld-detail__row">

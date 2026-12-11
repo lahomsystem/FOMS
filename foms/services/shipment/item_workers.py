@@ -358,6 +358,33 @@ def item_workers_view(sd: Any, sep_map: Optional[dict[str, str]]) -> dict[str, l
     return {item_ref(items, i): names for (i, _it), names in zip(live, per_item)}
 
 
+#: 별도 시공 상자의 '외주 시공' 종류 열쇠(``erp_shipment_settings.SEPARATE_KIND_OUTSOURCE`` 와 같은 글 — 이 모듈은 설정 모듈을 끌어오지 않는다).
+_OUTSOURCE = 'outsource'
+
+
+def is_outsource_name(name: Any, sep_map: Optional[dict[str, str]]) -> bool:
+    """별도 시공 상자에서 '외주 시공'으로 적힌 이름인가."""
+    return bool(sep_map) and sep_map.get(norm_name(name)) == _OUTSOURCE
+
+
+def split_outsource(names: Iterable[Any], sep_map: Optional[dict[str, str]]) -> tuple[list[str], list[str]]:
+    """이름 목록을 ``(우리 · 협력사 이름, 외주 이름)`` 으로 — 카드 시공자 줄이 외주를 끝에 따로 적는다(사장님 2026-12-11 '따로 표시')."""
+    names = clean_names(list(names or []))
+    return [n for n in names if not is_outsource_name(n, sep_map)], [n for n in names if is_outsource_name(n, sep_map)]
+
+
+def outsource_refs(sd: Any, sep_map: Optional[dict[str, str]]) -> frozenset[str]:
+    """살아 있는 품목 가운데 시공자가 모두 '외주 시공' 이름인 품목의 참조(uid 또는 ``idx:<자리>``).
+
+    외주 품목은 우리 공장에서 만들지 않는다(별도 시공 설계서 §2.1 답 "협력사 것만 만듭니다") — 상차 · 패킹에서 빼고 화면에 '외주'로
+    따로 적는다(사장님 2026-12-11 '따로 표시'). 이름이 빈 품목 · 우리 이름이 섞인 품목은 넣지 않는다.
+    """
+    if not sep_map:
+        return frozenset()
+    view = item_workers_view(sd, sep_map)
+    return frozenset(ref for ref, names in view.items() if names and all(is_outsource_name(n, sep_map) for n in names))
+
+
 def minted_refs(old_sd: Any, new_sd: Any) -> dict[str, str]:
     """저장하며 uid 를 새로 단 품목의 참조 바뀜 ``{'idx:<자리>': uid}`` — 저장 API 응답(화면이 같은 주문 칸의 참조를 고친다).
 
@@ -388,6 +415,6 @@ def pop_item_workers(shipment: Any) -> Optional[dict[str, Any]]:
 __all__ = [
     'BOTH_KEYS_MESSAGE', 'ITEM_WORKERS_KEY', 'MIXED_ITEM_MESSAGE', 'ORDER_WORKERS_KEY', 'TOO_MANY_MESSAGE',
     'apply_order_workers', 'clean_names', 'day_item_names', 'fill_from_order', 'has_empty_item', 'is_split',
-    'item_shares', 'item_workers_view', 'minted_refs', 'mixed_lists', 'norm_name', 'normalize_item_workers', 'order_names',
-    'pop_item_workers', 'ref_aliases', 'row_names', 'set_item_workers', 'stored_map', 'union_names',
+    'is_outsource_name', 'item_shares', 'item_workers_view', 'minted_refs', 'mixed_lists', 'norm_name', 'normalize_item_workers', 'order_names', 'outsource_refs',
+    'pop_item_workers', 'ref_aliases', 'row_names', 'set_item_workers', 'split_outsource', 'stored_map', 'union_names',
 ]

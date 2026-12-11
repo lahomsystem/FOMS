@@ -25,6 +25,8 @@ from foms.services.orders.schedule_row_kind import row_as_visit_too, row_is_as
 from foms.services.shipment.item_load import item_load_lines, load_places, today_load_plan
 from foms.services.shipment.load_text import is_both, load_label
 from foms.services.shipment.readiness import READY_LABELS, is_outsourced, ship_readiness
+from foms.services.shipment.item_workers import split_outsource
+from foms.services.erp_shipment_settings import current_separate_map
 from foms.services.shipment.separate_install import as_row_view, judge_order
 from foms.services.shipment_dashboard_display import attach_shipment_row_kinds
 from foms.services.shipment_dashboard_helpers import (
@@ -147,10 +149,12 @@ def phone_row(order: Any, *, is_as: bool, as_visit_too: bool, view: Any, ready: 
         items: 그날 품목.
 
     Returns:
-        ``{id, customer, time, tone, product, load, address, workers, is_as, as_visit_too, ready, badges, separate, units}``.
+        ``{id, customer, time, tone, product, load, address, workers, outsource, is_as, as_visit_too, ready, badges, separate, units}``.
     """
     time = row_time_text(order)
     badges = list(getattr(view, 'badges', ()) or ()) if view is not None else []
+    # 시공자 줄 — 우리 시공자만 적고 외주 시공 이름은 끝에 '외주 …'로 따로(사장님 2026-12-11 '따로 표시').
+    workers, outsource = split_outsource(worker_names(order), current_separate_map())
     return {
         'id': order.id,
         'customer': str(getattr(order, 'customer_name', None) or '').strip() or '-',
@@ -159,7 +163,8 @@ def phone_row(order: Any, *, is_as: bool, as_visit_too: bool, view: Any, ready: 
         'product': product_text(items, order),
         'load': [] if is_as else load_places(order),  # 상차지 [1] · [2] · [1, 2](제품 없음 · AS 는 [], 쿼리 0)
         'address': row_address(order),
-        'workers': worker_names(order),
+        'workers': workers,
+        'outsource': outsource,
         'is_as': is_as,
         'as_visit_too': as_visit_too,
         'ready': None if is_as else ready,

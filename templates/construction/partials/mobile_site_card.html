@@ -33,7 +33,7 @@
   {%- endif %}
   {%- if not compact %}
   <p class="fld-card__crew"><i class="fas fa-users" aria-hidden="true"></i>
-    {%- if card.worker_count %}<span>{{ card.worker_count }}명 · {{ card.workers|join(', ') }}</span>{% else %}<span>시공자가 아직 정해지지 않았습니다</span>{% endif %}
+    {%- if card.worker_count %}<span>{{ card.worker_count }}명 · {{ card.workers|join(', ') }}{% if card.outsource_workers %} · 외주 {{ card.outsource_workers|join(', ') }}{% endif %}</span>{% elif card.outsource_workers %}<span>외주 {{ card.outsource_workers|join(', ') }}</span>{% else %}<span>시공자가 아직 정해지지 않았습니다</span>{% endif %}
   </p>
   {%- if _phase == 'doing' %}
   <p class="fld-card__crew"><i class="fas fa-camera" aria-hidden="true"></i>

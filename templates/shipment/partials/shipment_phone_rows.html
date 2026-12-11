@@ -27,7 +27,7 @@
 {%- macro ph_find_row(r) -%}
 <button type="button" class="ship-ph-row ship-ph-row--find" data-ship-ph-row="{{ r.id }}" data-ship-ph-sheet="{{ ph_sheet_url(r, r.day) }}"{% if r.ready and r.ready.key == 'late' %} data-ready="late"{% endif %}>
 <span class="ship-ph-row__l1">{{ ph_time(r) }}<span class="ship-ph-row__cu">{{ r.customer }}</span>{% if r.is_as %}<span class="ship-ph-as">AS 방문</span>{% elif r.ready %}{{ ready_badge(r.ready) }}{% endif %}{% if r.load %}<span class="ship-ph-row__ld" data-ship-row-load data-load-places="{{ r.load|join(',') }}" data-load-chips data-order-id="{{ r.id }}">{% for _pl in r.load %}{{ load_chip(_pl) }}{% endfor %}</span>{% endif %}</span>
-<span class="ship-ph-row__l2">{% for k, label in r.badges %}<span class="ship-sep-kb" data-sep-kind="{{ k }}">{{ label }}</span>{% endfor %}<span class="ship-ph-row__pr">{{ r.product }}</span><span class="ship-ph-row__ad">{% if r.workers %}{{ r.workers|join(', ') }}{% else %}<span class="ship-ph-unset">시공자 미정</span>{% endif %}</span></span>
+<span class="ship-ph-row__l2">{% for k, label in r.badges %}<span class="ship-sep-kb" data-sep-kind="{{ k }}">{{ label }}</span>{% endfor %}<span class="ship-ph-row__pr">{{ r.product }}</span><span class="ship-ph-row__ad">{% if r.workers or r.outsource %}{{ r.workers|join(', ') }}{% if r.outsource %}{{ ' · ' if r.workers }}외주 {{ r.outsource|join(', ') }}{% endif %}{% else %}<span class="ship-ph-unset">시공자 미정</span>{% endif %}</span></span>
 </button>
 {%- endmacro -%}
 
