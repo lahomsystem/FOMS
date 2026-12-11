@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 
-import pytest
 from datetime import datetime
 from pathlib import Path
 
@@ -71,7 +70,6 @@ def test_row_34_events_tail_cut(env):
     _assert_broken(env)
 
 
-@pytest.mark.xfail(strict=True, reason="표 34번: 카드 장부(events.jsonl) 통째로 지우면 current_card 가 None 이라 bash_post 가 감시를 건너뛰고 tamper 가 안 남는다")
 def test_row_34_events_deleted(env):
     _tamper_round(env, lambda: (ol.tasks_root() / card() / "events.jsonl").unlink())
     assert tampers()

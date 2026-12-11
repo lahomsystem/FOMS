@@ -319,17 +319,29 @@ def settle(sid: str, tid: str, rec: dict[str, Any], final: bool) -> list[dict[st
     return rows
 
 
+def _card_lost(rec: Any) -> bool:
+    """앞 기록이 "큰 일 카드가 열려 있었다"고 적었는데 그 카드 장부(`events.jsonl`)가 지금 없는가.
+
+    카드가 열려 있었다는 사실은 `events.jsonl` 이 아니라 앞 기록(`card` 칸)에 기대어 안다.
+    장부를 통째로 지우면 `current_card` 가 None 을 돌려주므로, 거기에만 기대면 감시를 건너뛴다(§9.1-34).
+    """
+    card = rec.get("card") if isinstance(rec, dict) else None
+    return bool(card) and not (ol.tasks_root() / str(card) / "events.jsonl").exists()
+
+
 def bash_post(payload: dict[str, Any], synced: list[dict] | None = None) -> list[dict[str, Any]]:
     """Bash 뒤. 카드 없는 창은 `synced` 가 있을 때 카드만 연다. 앞 기록이 없으면 할 일이 없다."""
     sid, tid = payload.get("session_id"), payload.get("tool_use_id")
     if not sid or not core.active():
         return []
+    rec = _load_json(pre_path(sid, tid)) if tid else None
     if not core.current_card(sid):
+        if _card_lost(rec):
+            return settle(sid, tid, rec, final=not bool(_response(payload).get("backgroundTaskId")))
         if synced:
             root = synced[0].get("root")
             core.ensure_card(sid, Path(root) if root else None)
         return []
-    rec = _load_json(pre_path(sid, tid)) if tid else None
     if not isinstance(rec, dict):
         return []
     bg = bool(_response(payload).get("backgroundTaskId"))
