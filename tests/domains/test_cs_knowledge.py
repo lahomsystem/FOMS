@@ -116,6 +116,17 @@ def test_validation_returns_the_canonical_shape():
         kd.validate_document(raw, brand="NOPE")
 
 
+def test_item_limit_is_one_thousand():
+    """상한은 1000개(2026-12-10 — 500 에서 올림): 1000개는 받고 1001개는 거절한다."""
+    assert kd.MAX_ITEMS == 1000
+    rows = [item(f"fact-{n:04d}", kind="fact", intents=()) for n in range(kd.MAX_ITEMS)]
+    assert len(kd.validate_document(document("LAHOM", *rows), brand="LAHOM")["items"]) == 1000
+    rows.append(item("fact-over", kind="fact", intents=()))
+    with pytest.raises(kd.KnowledgeSchemaError) as caught:
+        kd.validate_document(document("LAHOM", *rows), brand="LAHOM")
+    assert list(caught.value.problems) == ["items: 1000개 이하의 목록이어야 한다"]
+
+
 INVALID = {
     "unknown top field": lambda d: d.update(note="x"),
     "schema version": lambda d: d.update(schema_version=2),
