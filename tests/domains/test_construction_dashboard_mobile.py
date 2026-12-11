@@ -576,7 +576,7 @@ def test_construction_shell_fragment_includes_page_local_css(client, monkeypatch
     ).read_text(encoding="utf-8")
     for token in (
         "foms-construction-mobile-card.css') }}?v=20261119b",
-        "foms-v2-domain-heroes.css') }}?v=20261109f",
+        "foms-v2-domain-heroes.css') }}?v=20261211a",
         "foms-complete-gate.css') }}?v=20261209b",
         "foms-packing.css') }}?v=20261210a",
     ):
@@ -604,8 +604,8 @@ def test_construction_shell_fragment_includes_page_local_css(client, monkeypatch
     assert "foms-construction-mobile-card.css?v=20261119b" in full
     assert "foms-construction-mobile-card.css?v=20261119b" in frag
     # 폰 첫 화면 · 현장 상세 CSS — 카드 단계 클래스 · 자재 확인 단추를 더해 핀을 올렸다(기기 캐시의 옛 CSS 를 끊는다).
-    assert "foms-field-construction.css?v=20261209b" in full
-    assert "foms-field-construction.css?v=20261209b" in frag
+    assert "foms-field-construction.css?v=20261211a" in full
+    assert "foms-field-construction.css?v=20261211a" in frag
     assert "<html" not in frag.lower()
 
 

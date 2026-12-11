@@ -14,7 +14,7 @@
    온전한 페이지와 셸 조각이 같이 싣는 이 자리에 둔다(셸 조각 FOUC 감사). 하루치 출고표 · PC 카드 CSS 뒤 — 같은 무게 규칙을 이긴다. #}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/separate-install.css') }}?v=20261204a">{% if ship_ready_col|default(false) or ship_phone|default(none) %}{# 출고 준비 배지 · 줄 왼쪽 띠 · 세부 창 단계 띠(설계서 2026-12-03-mobile-shipment §5 — 스위치 켠 사람만 싣는다) #}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/ready-badge.css') }}?v=20261203b">{% endif %}{% if ship_phone|default(none) %}{# 폰 새 화면(③ 하루 출고표 · 세부 창) — 스위치 켠 사람의 폰만 #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/phone-schedule.css') }}?v=20261208a">{% endif %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/shipment/phone-schedule.css') }}?v=20261211a">{% endif %}
 {# foms-kv-rollout: erp_mobile_shell → kv-copy.js #}
 <div class="erp-pro erp-mobile-shell erp-dashboard-shipment" data-erp-mobile-v2="{{ 'true' if erp_mobile_v2_enabled else 'false' }}">
   {% if erp_mobile_v2_enabled %}

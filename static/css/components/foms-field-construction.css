@@ -489,7 +489,7 @@
 
   .erp-construction-mobile-v2 .fld-card__crew {
     display: flex;
-    align-items: center;
+    align-items: baseline; /* 이름이 여러 줄이면 아이콘은 첫 줄 옆에(2026-12-11) */
     gap: 6px;
     margin: 0;
     font-size: calc(14px * var(--foms-fs, 1));

@@ -182,7 +182,7 @@
   color: var(--foms-v2dh-tx2);
   white-space: nowrap;
 }
-.foms-v2dh-hero__crew-v { font-weight: 700; color: var(--foms-v2dh-tx0); word-break: break-word; }
+.foms-v2dh-hero__crew-v { font-weight: 700; color: var(--foms-v2dh-tx0); word-break: keep-all; overflow-wrap: anywhere; }
 .foms-v2dh-hero__actions {
   display: flex;
   flex-wrap: wrap;
