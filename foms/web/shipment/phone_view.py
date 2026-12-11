@@ -23,7 +23,7 @@ from foms.services.erp_dashboard_search import SHIPMENT_SEARCH_FOCUS_SCHEDULE_HA
 from foms.services.erp_permissions import is_order_related_to_user
 from foms.services.erp_shipment_settings import normalize_separate_installers
 from foms.services.shipment.packing_factory import packing_glance
-from foms.services.shipment.phone_rows import SEARCH_LIMIT, day_label, day_view, mine_days, search_days
+from foms.services.shipment.phone_rows import SEARCH_LIMIT, day_label, day_view, mine_days, not_my_day, search_days
 from foms.services.shipment.phone_scope import VIEW_ALL, VIEW_MINE, PhoneScope
 from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
 from foms.services.shipment_dashboard_helpers import AS_SHIPMENT_STATUSES
@@ -114,6 +114,17 @@ def _settings_people(worker_settings: list, separate_installers: list | None = N
     return out
 
 
+def hide_outsource(ship_phone: dict[str, Any]) -> dict[str, Any]:
+    """시공 기사님 화면 목록 줄에서 외주 시공 표시를 뺀다 — '외주 시공' 배지 · '외주 …' 이름(사장님 2026-12-11
+    '기사님 화면 목록 줄에서만 빼기'). 세부 창 · 출고 담당 화면은 그대로 둔다. 줄 사전을 그 자리에서 고친다."""
+    rows = [r for d in ship_phone.get('days') or [] for r in d.get('rows') or []]
+    rows += [r for g in (ship_phone.get('day') or {}).get('groups') or [] for r in g.get('rows') or []]
+    for row in rows:
+        row['badges'] = [b for b in row.get('badges') or [] if b[0] != 'outsource']
+        row['outsource'] = []
+    return ship_phone
+
+
 def build_ship_phone(*, rows: list, search_q: str, selected_date: str, date_range: Optional[tuple[str, str]],
                      today: datetime.date, worker_settings: list, settings: dict, sep_map: dict, known: Any,
                      search: Optional[Callable[[], list[tuple]]] = None,
@@ -149,7 +160,8 @@ def build_ship_phone(*, rows: list, search_q: str, selected_date: str, date_rang
         pairs = search()
         out['capped'] = len(pairs) >= SEARCH_LIMIT
         if mine_user is not None:
-            pairs = [(o, d) for o, d in pairs if is_order_related_to_user(o, mine_user)]
+            pairs = [(o, d) for o, d in pairs
+                     if is_order_related_to_user(o, mine_user) and not not_my_day(o, d, mine_user, sep_map)]
         orders = list({id(o): o for o, _d in pairs}.values())
         preload(orders)
         out.update(mode='search', days=search_days(pairs, today=today, sep_map=sep_map, known=known),
@@ -157,7 +169,7 @@ def build_ship_phone(*, rows: list, search_q: str, selected_date: str, date_rang
         return out
     if scope.view == VIEW_MINE and date_range:
         mine = mine_days(rows, pending, date_from=date_range[0], date_to=date_range[1], today=today,
-                         sep_map=sep_map, known=known)
+                         sep_map=sep_map, known=known, user=mine_user)
         out.update(mode='mine', days=mine['days'], mine={'count': mine['count'], 'late': mine['late'], 'load_plan': mine['load_plan'],
                              'load_notices': mine['load_notices']},
                    packing_split=_packing_split_any(rows),
@@ -171,4 +183,4 @@ def build_ship_phone(*, rows: list, search_q: str, selected_date: str, date_rang
     return out
 
 
-__all__ = ['build_ship_phone', 'search_pairs']
+__all__ = ['build_ship_phone', 'hide_outsource', 'search_pairs']
