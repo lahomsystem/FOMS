@@ -4,7 +4,7 @@
   이 창의 열린 카드에 남은 항목이 있으면 enforce 에서 돌려보내고, log 에서는 `gate_log.jsonl` 에 `would: deny` 로 적는다.
   heredoc 본문과 따옴표 안 글은 명령이 아니라서 보지 않는다. `promote_own_to_production.py` 는 스스로 따지므로 지나간다.
 - `post`(PostToolUse Bash): 스테이징 올림(`git push ... deploy` · `deploy_push.py`)은 막지 않고 카드에 `staged` 한 줄만 적는다.
-  `promote_own_to_production.py` 가 끝 코드 0 으로 끝났으면 창 장부 `state.jsonl` 에 `promoted` 한 줄을 적는다.
+  `promote_own_to_production.py` 가 끝 코드 0 으로 끝난 것이 분명하면(칸이 없으면 모름) 창 장부 `state.jsonl` 에 `promoted` 한 줄을 적는다.
 훅 걸이(settings.json)는 U20 몫이다. 이 모듈은 고장 나도 일을 막지 않는다(§3.1-5).
 """
 
@@ -91,21 +91,22 @@ def _head() -> str:
     return r.stdout.strip() if r.returncode == 0 else ""
 
 
-def _succeeded(payload: dict[str, Any]) -> bool:
+def _succeeded(payload: dict[str, Any], known_only: bool = False) -> bool:
+    """명령이 잘 끝났나. `known_only` 면 끝 코드 0 이 분명히 적힌 때만 참(칸이 없거나 모르는 꼴은 "모름" = 거짓)."""
     resp = payload.get("tool_response")
     if not isinstance(resp, dict):
-        return True
-    code = resp.get("exit_code", resp.get("returncode", 0))
+        return not known_only
+    code = resp.get("exit_code", resp.get("returncode"))
+    if known_only and (isinstance(code, bool) or not isinstance(code, int)):
+        return False
     return not resp.get("interrupted") and code in (0, None)
 
 
 def post(payload: dict[str, Any], sid: str) -> dict[str, Any] | None:
     kinds = classify(_command(payload))
-    if not (kinds["staging"] or kinds["promote_tool"]) or not _succeeded(payload):
-        return None
-    if kinds["promote_tool"]:
+    if kinds["promote_tool"] and _succeeded(payload, known_only=True):
         ol.append(ol.tasks_root() / "_sessions" / sid / "state.jsonl", "promoted", BY)
-    if kinds["staging"]:
+    if kinds["staging"] and _succeeded(payload):
         found = _open_card(sid)
         if found:
             name, state = found

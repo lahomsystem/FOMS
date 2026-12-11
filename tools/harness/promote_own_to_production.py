@@ -185,9 +185,8 @@ def _try_resolve_pin_conflicts(wt: str) -> bool:
 
 # 승격 판정을 하는 도구 파일. 이 폴더 내용이 origin/deploy 와 다르면 옛 도구다.
 PROMOTE_TOOL_FILES = (
-    "tools/harness/promote_own_to_production.py",
-    "tools/harness/promote_completeness.py",
-    "tools/harness/promote_file_compare.py",
+    "tools/harness/promote_own_to_production.py", "tools/harness/promote_open_card.py",
+    "tools/harness/promote_completeness.py", "tools/harness/promote_file_compare.py",
 )
 STALE_TOOL_REF = "origin/deploy"
 EXIT_STALE_TOOL = 4

@@ -17,6 +17,8 @@ import os
 import re
 import sys
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -114,9 +116,22 @@ def now_kst() -> str:
 
 # ---------------------------------------------------------------- 자리 찾기
 
+_START: list[str] = []  # root_from 안에서만 차 있다
+
+
+@contextmanager
+def root_from(start: str | Path) -> Iterator[None]:
+    """이 안에서는 `main_root()` 가 지금 폴더 대신 `start` 에서 뿌리를 찾는다(저장소 밖에서 부르는 도구용)."""
+    _START.append(str(start))
+    try:
+        yield
+    finally:
+        _START.pop()
+
+
 def main_root(start: str | Path | None = None) -> Path:
     """`.git` 을 거슬러 올라가 메인 체크아웃 뿌리를 파일만 읽어 찾는다(git 을 부르지 않는다)."""
-    cur = Path(start or os.getcwd()).resolve()
+    cur = Path(start or (_START[-1] if _START else os.getcwd())).resolve()
     for d in (cur, *cur.parents):
         g = d / ".git"
         if g.is_dir():

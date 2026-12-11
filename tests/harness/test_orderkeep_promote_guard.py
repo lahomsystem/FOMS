@@ -143,3 +143,26 @@ def test_non_bash_or_bad_session_is_ignored(env):
     open_card()
     assert pg.handle({**payload("git push origin production"), "tool_name": "Edit"}) is None
     assert pg.handle({**payload("git push origin production"), "session_id": ""}) is None
+
+
+@pytest.mark.parametrize("response", [
+    {},                                  # 끝 코드 칸이 없다
+    {"stdout": "OK", "stderr": ""},      # 실제 Bash 응답처럼 끝 코드 칸이 없다
+    {"exit_code": None},                 # 칸은 있으나 비었다
+    {"exit_code": "0"},                  # 모르는 꼴
+    {"exit_code": 0, "interrupted": True},
+    "done",                              # 사전이 아니다
+    None,
+])
+def test_promote_tool_without_known_exit_code_does_not_write_promoted_line(env, response):
+    open_card()
+    cmd = "python tools/harness/promote_own_to_production.py --session-id x"
+    pg.handle(payload(cmd, "PostToolUse", tool_response=response))
+    assert not (ol.tasks_root() / "_sessions" / SID / "state.jsonl").exists()
+
+
+def test_promote_tool_with_returncode_zero_writes_promoted_line(env):
+    open_card()
+    cmd = "python tools/harness/promote_own_to_production.py --session-id x"
+    pg.handle(payload(cmd, "PostToolUse", tool_response={"returncode": 0}))
+    assert [r["k"] for r in ol.read(ol.tasks_root() / "_sessions" / SID / "state.jsonl")] == ["promoted"]

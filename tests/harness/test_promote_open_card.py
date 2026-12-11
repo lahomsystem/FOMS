@@ -260,3 +260,128 @@ def test_off_mode_does_nothing(env):
     env.mp.setenv("FOMS_ORDER_GATE", "off")
     root, sha, _ = big_card_with_commit(env)
     assert poc.check(root, [sha]).code == 0 and env.calls == []
+
+
+# ---------------------------------------------------------------- 12. log 방식은 어떤 경우에도 멈추지 않는다
+
+def _hook_errors() -> list[dict]:
+    p = ol.tasks_root() / "_log" / "hook_errors.jsonl"
+    return ol.read(p) if p.is_file() else []
+
+
+def test_log_mode_bad_card_force_pick_does_not_stop(env, capsys):
+    env.mp.setenv("FOMS_ORDER_GATE", "log")
+    root, sha, _ = big_card_with_commit(env)
+    assert poc.check(root, [sha], NAME, "zzzz9999:1").code == 0
+    assert "경고" in capsys.readouterr().err
+
+
+def test_enforce_bad_card_force_pick_still_stops(env):
+    root, sha, _ = big_card_with_commit(env)
+    assert poc.check(root, [sha], NAME, "zzzz9999:1").code == 4
+
+
+def test_log_mode_broken_gate_log_does_not_stop(env, capsys):
+    env.mp.setenv("FOMS_ORDER_GATE", "log")
+    root, sha, _ = big_card_with_commit(env)
+    log = ol.tasks_root() / "_log" / "gate_log.jsonl"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text("garbage\n", encoding="utf-8")
+    assert poc.check(root, [sha]).code == 0
+    assert "경고" in capsys.readouterr().err
+
+
+def test_enforce_broken_gate_log_still_stops(env):
+    root, sha, _ = big_card_with_commit(env)
+    log = ol.tasks_root() / "_log" / "gate_log.jsonl"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text("garbage\n", encoding="utf-8")
+    assert poc.check(root, [sha]).code == 4
+
+
+@pytest.mark.parametrize("way", ["log", "enforce"])
+def test_broken_order_gate_file_does_not_stop_even_without_cards(env, capsys, way):
+    env.mp.setenv("FOMS_ORDER_GATE", way)
+    (env.tmp / "order_gate.json").write_text("{bad", encoding="utf-8")
+    assert poc.check(str(env.tmp), ["deadbeef00"]).code == 0
+    assert "경고" in capsys.readouterr().err
+    assert _hook_errors()
+
+
+@pytest.mark.parametrize("way", ["log", "enforce"])
+def test_unexpected_exception_in_check_warns_and_passes(env, capsys, way):
+    env.mp.setenv("FOMS_ORDER_GATE", way)
+    root, sha, _ = big_card_with_commit(env)
+
+    def boom(*a, **k):
+        raise RuntimeError("상태 셈 고장")
+
+    env.mp.setattr(poc.tcs, "card_state", boom)
+    assert poc.check(root, [sha]).code == 0
+    assert "경고" in capsys.readouterr().err
+    assert "RuntimeError" in _hook_errors()[-1]["err"]
+
+
+def test_called_from_outside_the_repo_reads_ledger_of_project_root(env, tmp_path):
+    for name in ("FOMS_ORDER_TASKS_ROOT", "FOMS_ORDER_GATE_FILE"):
+        env.mp.delenv(name)
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    env.mp.chdir(repo)  # 장부는 이 저장소 안에 만든다
+    root, sha, _ = big_card_with_commit(type("E", (), {"tmp": tmp_path})())
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    env.mp.chdir(elsewhere)  # 저장소 밖
+    assert poc.check(root, [sha]).code == 4
+
+
+# ---------------------------------------------------------------- 13. 장부가 깨지면 판정 불가 · 짧은 해시
+
+def _break_first_edit_line() -> Path:
+    p = ol.tasks_root() / "_sessions" / SID / "edits.jsonl"
+    lines = p.read_text(encoding="utf-8").splitlines()
+    lines[0] = lines[0].replace('"n":1', '"n":9')
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return p
+
+
+def test_enforce_stops_when_window_edits_ledger_is_broken(env, capsys):
+    root, sha, _ = big_card_with_commit(env)
+    path = _break_first_edit_line()
+    assert poc.check(root, [sha]).code == 4
+    out = capsys.readouterr().out
+    assert "장부가 깨짐" in out and "edits.jsonl" in out and SID in out
+    assert path.name in out
+
+
+def test_log_mode_broken_window_ledger_warns_and_writes_would_once(env, capsys):
+    env.mp.setenv("FOMS_ORDER_GATE", "log")
+    root, sha, _ = big_card_with_commit(env)
+    _break_first_edit_line()
+    assert poc.check(root, [sha]).code == 0
+    assert poc.check(root, [sha]).code == 0
+    err = capsys.readouterr().err
+    assert "장부가 깨짐" in err and "edits.jsonl" in err
+    assert len([r for r in gate_rows() if r.get("would") == "deny"]) == 1
+
+
+def test_intact_ledger_is_not_reported_as_broken(env, capsys):
+    root, sha, _ = big_card_with_commit(env)
+    poc.check(root, [sha])
+    assert "장부가 깨짐" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("pick_len", [4, 7, 12])
+def test_short_sha_is_resolved_before_the_check(env, pick_len):
+    root, sha, _ = big_card_with_commit(env)
+    assert poc.check(root, [sha[:pick_len]]).code == 4
+
+
+def test_head_ref_is_resolved_before_the_check(env):
+    root, sha, _ = big_card_with_commit(env)
+    assert poc.check(root, ["HEAD"]).code == 4
+
+
+def test_promote_open_card_is_a_promote_tool_file():
+    assert "tools/harness/promote_open_card.py" in pop.PROMOTE_TOOL_FILES
