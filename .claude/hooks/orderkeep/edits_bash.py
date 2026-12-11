@@ -8,11 +8,14 @@
 - 뒤(`bash_post` · `bash_fail`): 같은 `tool_use_id` 의 앞 기록과 견줘 달라진 파일을 `shell` 줄로 적고,
   `tasks/` 아래 장부가 없어졌거나 줄었거나 사슬 · `.head` · 비교 보고서 지문이 어긋났으면 `tamper` 를 적는다.
   뒤에서 도는 Bash(`backgroundTaskId`)는 앞 기록을 지우지 않고 남겨 `bg_settle` 이 마저 견준다.
+  `<task-notification>` 글에는 명령 글 · cwd 가 없으므로, 앞 기록에 `command` · `cwd` 를 함께 적어 두었다가
+  `bg_settle` 이 꺼내 `bash_post` 와 같은 입력으로 원장 기록 · 커밋 옮기기를 부른다.
 - 카드 없는 창의 뒤 훅은 `sync_commits` 가 줄을 적었을 때 카드를 여는 일만 한다.
 """
 
 from __future__ import annotations
 
+import inspect
 import json
 import os
 import re
@@ -172,6 +175,7 @@ def bash_pre(payload: dict[str, Any]) -> dict[str, Any] | None:
     watch = watch_files(data)
     status = git_status(repo, watch) if repo else []
     rec = {"t": time.time(), "card": card, "repo": repo, "watch": watch, "bg": None,
+           "command": command, "cwd": cwd if isinstance(cwd, str) else None,
            "files": {p: _stat(Path(repo) / p) for p in status} if repo else {},
            "tasks": tasks_snapshot()}
     core.dump_json(pre_path(sid, tid), rec)
@@ -362,17 +366,45 @@ def bash_fail(payload: dict[str, Any],
     return bash_post(payload, synced)
 
 
+def _settle_payload(sid: str, tid: str, rec: dict[str, Any]) -> dict[str, Any]:
+    """알림 글에는 없는 명령 글 · cwd 를 앞 기록에서 꺼내 `bash_post` 입력처럼 꾸민다."""
+    payload: dict[str, Any] = {"session_id": sid, "tool_use_id": tid, "hook_event_name": "PostToolUse",
+                               "tool_name": "Bash", "tool_input": {"command": str(rec.get("command") or "")}}
+    if isinstance(rec.get("cwd"), str):
+        payload["cwd"] = rec["cwd"]
+    return payload
+
+
+def _run_commits(commits: Callable[..., list[dict] | None] | None,
+                 payload: dict[str, Any] | None) -> list[dict] | None:
+    """`commits` 가 입력을 받는 꼴이면 꾸민 입력을 넘기고, 아니면 옛 방식대로 그냥 부른다."""
+    if commits is None:
+        return None
+    if payload is not None:
+        try:
+            inspect.signature(commits).bind(payload)
+        except TypeError:
+            pass
+        else:
+            return commits(payload)
+    return commits()
+
+
 def bg_settle(tool_use_id: str, session: str | None = None,
-              commits: Callable[[], list[dict] | None] | None = None) -> list[dict[str, Any]]:
-    """뒤에서 돈 Bash 가 끝났다는 `<task-notification>` 뒤: 남겨 둔 앞 기록과 견주고 지운다."""
+              commits: Callable[..., list[dict] | None] | None = None) -> list[dict[str, Any]]:
+    """뒤에서 돈 Bash 가 끝났다는 `<task-notification>` 뒤: 남겨 둔 앞 기록과 견주고 지운다.
+
+    앞 기록에 적어 둔 명령 글 · cwd 로 `commits` 를 불러 `bash_post` 와 같은 길을 탄다. 앞 기록이 없으면
+    (큰 일 카드 창이 아니었거나 이미 정리됐으면) 장부는 건드리지 않고 조용히 끝낸다.
+    """
     sid = session or ol.session_id()
     if not sid or not tool_use_id or not core.active():
         return []
-    synced = commits() if commits else None
+    rec = _load_json(pre_path(sid, tool_use_id))
+    synced = _run_commits(commits, _settle_payload(sid, tool_use_id, rec) if isinstance(rec, dict) else None)
     if synced and not core.current_card(sid):
         root = synced[0].get("root")
         core.ensure_card(sid, Path(root) if root else None)
-    rec = _load_json(pre_path(sid, tool_use_id))
     if not isinstance(rec, dict):
         return []
     return settle(sid, tool_use_id, rec, final=True)

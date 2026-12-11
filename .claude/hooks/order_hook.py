@@ -102,7 +102,7 @@ def _bg_settle(payload: dict[str, Any]) -> Any:
     edits = _mod("edits")
     sid = payload.get("session_id")
     for tid in edits.notified_tool_use_ids(str(payload.get("prompt") or "")):
-        edits.bg_settle(tid, sid, lambda: _commits(payload))
+        edits.bg_settle(tid, sid, lambda p=None: _commits(p or payload))
     return None
 
 
