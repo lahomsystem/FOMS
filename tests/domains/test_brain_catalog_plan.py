@@ -59,11 +59,12 @@ def test_plan_has_no_amounts_and_stable_keys():
     assert got["option/3-5"]["value_from_hint"] == ["calc:option/3:5"]
 
 
-def test_proposals_then_calculator_links_after_approval(admin):
+def test_proposals_then_calculator_links_come_along_with_approval(admin):
     dry = run(apply=False)
     assert dry["filed"] == {"create": 4} and db_session.scalar(select(BrainChange.id)) is None  # 모의 실행은 쓰기 0
     out = run()
-    assert out["filed"] == {"create": 4} and out["deferred"] == {"awaiting_create": 4}
+    assert out["filed"] == {"create": 4} and out["deferred"] == {"awaiting_create": 4}  # 계산기 값 연결은 사람 없이 못 넣는 종류라 싣지 않고 기다린다(설계서 8절 3)
+    assert not out.get("born")
     rows = db_session.execute(select(BrainChange).where(BrainChange.status == "open")).scalars().all()
     assert {(c.item_key, c.item_type, c.brand) for c in rows} == {
         ("product_line/lahom-1", "product_line", "LAHOM"), ("product_line/haud-7", "product_line", "HAUD"),
@@ -76,11 +77,12 @@ def test_proposals_then_calculator_links_after_approval(admin):
     line = current_object(db_session, "product_line/lahom-1")
     assert (line.name, line.payload["price_unit"]) == ("합성 제품 하나", "30cm")  # 대표 이름 = 항목 이름
     assert current_object(db_session, "option/3-6").payload["option_kind"] == "part"
-    after = run()
+    assert not db_session.execute(select(BrainLink)).scalars().all()  # 승인해도 연결은 안 딸려 들어간다
+    after = run()  # 끝이 생겼으니 예전 길로 연결 카드가 나온다
     assert after["filed"] == {"link_add:value_from": 4} and after["deferred"] == {}
-    links = db_session.execute(select(BrainChange).where(BrainChange.op == "link_add")).scalars().all()
+    cards = db_session.execute(select(BrainChange).where(BrainChange.op == "link_add", BrainChange.status == "open")).scalars().all()
     with catalog_source(synth):
-        for change in links:
+        for change in cards:
             apply_change(db_session, change.id, actor=admin, now=NOW)
     db_session.commit()
     ends = {(l.from_key, l.to_key) for l in db_session.execute(select(BrainLink)).scalars()}

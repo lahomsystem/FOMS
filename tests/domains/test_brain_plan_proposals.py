@@ -136,7 +136,7 @@ def test_dry_run_files_nothing_and_counts_like_apply(admin):
 def test_apply_files_expected_proposals_then_nothing_twice(admin):
     out = run_plan()
     assert out["filed"] == {"create": 10, "link_add:copy_in": 1, "link_add:decided_by": 1, "update": 8}
-    assert out["deferred"] == {"awaiting_create": 13, "basis_pending": 1}
+    assert out["deferred"] == {"awaiting_create": 11, "basis_pending": 1}  # 사람 없이 넣는 종류가 아닌 줄은 싣지 않고 예전 길로 미룬다(설계서 8절 3) — 엇갈림 · 물음 카드의 about 은 딸려 실린다
     assert out["skipped"] == {
         "decision_missing": 1, "item_missing": 2, "ref_unresolved": 1, "retype_brand": 1, "retype_process_step": 1,
         "retyped": 1, "unsure": 2, "waiting": 3}
@@ -151,16 +151,17 @@ def test_apply_files_expected_proposals_then_nothing_twice(admin):
     assert again["filed_total"] == 0 and changes() == 20 and again["deferred"] == out["deferred"]
 
 
-def test_deferred_links_and_retire_follow_on_a_later_run(admin):
+def test_price_rule_value_links_and_retire_follow_on_a_later_run(admin):
     run_plan()
     assert approve_all(admin) == 20
     out = run_plan()
-    assert out["filed"] == {"link_add:about": 2, "link_add:at_step": 3, "link_add:copy_in": 1, "link_add:decided_by": 1,
+    # at_step · copy_in · decided_by · value_from 은 사람 없이 넣는 종류가 아니라 만들기 제안에 싣지 않았다 — 상대가 생긴 지금 카드로 낸다
+    assert out["filed"] == {"link_add:at_step": 3, "link_add:copy_in": 1, "link_add:decided_by": 1,
                             "link_add:value_from": 6, "retire": 1}
     assert out["deferred"] == {} and out["unresolved_refs"] == ["lahom/p-split-b"]
     retire = db_session.execute(select(BrainChange).where(BrainChange.op == "retire")).scalar_one()
     assert retire.item_key == "common/f-spec" and "common/f-spec-spec" in retire.reason and MARK not in retire.reason
-    assert approve_all(admin) == 14 and run_plan()["filed_total"] == 0
+    assert approve_all(admin) == 12 and run_plan()["filed_total"] == 0
     new = current_object(db_session, "lahom/p-new")  # 새 가격 규칙 — 부모 힌트에서 보기 범위, 다른 이름은 실음 칸
     assert (new.item_type, new.payload["doc_id"], new.payload["aliases"]) == ("price_rule", "p-new", [f"{MARK} 새 별명"])
     spec = current_object(db_session, "common/f-spec-spec")

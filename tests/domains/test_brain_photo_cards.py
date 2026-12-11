@@ -22,7 +22,7 @@ from foms.services.brain import doc_bridge, photo_cards
 from foms.services.brain.apply import apply_change
 from foms.services.brain.conflicts import open_conflict_counts
 from foms.services.brain.photo_cards import file_cards
-from foms.services.brain.store import current_object
+from foms.services.brain.store import current_link, current_object
 from foms.services.cs_agent import knowledge as kn
 from foms.services.cs_agent import photo_learning
 from tests.domains.test_cs_photo_read import PHONE
@@ -154,7 +154,7 @@ def test_conflict_card_becomes_a_conflict_proposal_about_the_rule(admin):
     run()
     change = filed()["conflict/lahom-photo-rule-differs"]
     assert (change.item_type, change.layer, change.brand) == ("conflict", "common", "LAHOM")
-    assert change.evidence == [*PEOPLE, "about:lahom/synth-rule"]
+    assert change.evidence == [*PEOPLE, "about:lahom/synth-rule", "link_to:about:lahom/synth-rule"]  # 카드가 다루는 대상은 딸려 실린다
     assert change.fields["text"]["after"] == f"승인된 규칙과 다름\n{MARK} 합성 교훈 글"
     assert change.fields["payload"]["after"]["target"] == "lahom/synth-rule"
     assert "승인된 규칙과 다름" in change.reason
@@ -163,6 +163,7 @@ def test_conflict_card_becomes_a_conflict_proposal_about_the_rule(admin):
     apply_change(db_session, change.id, actor=admin, now=NOW)
     db_session.commit()
     assert open_conflict_counts(db_session, ["lahom/synth-rule"]) == {"lahom/synth-rule": 1}  # '확인 필요'
+    assert current_link(db_session, "about", "conflict/lahom-photo-rule-differs", "lahom/synth-rule") is not None  # 반영과 함께 이어진다
     assert current_object(db_session, "lahom/synth-rule").text == "합성 승인 규칙 글"
 
 

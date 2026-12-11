@@ -110,6 +110,17 @@ def test_a_card_from_two_chats_appends_the_sentence_to_the_item_and_closes(auto)
     assert not any(e.startswith("about:") for e in change.evidence)
 
 
+def test_old_about_and_born_link_lines_are_not_carried_to_the_regrouped_change(auto):
+    card = _card(chats=("uc-5", "uc-6"))
+    card.evidence = [*card.evidence, "about:lahom/x", "link:uses:lahom/y", "link_to:applies_to:lahom/z"]
+    db_session.commit()
+    counts = _resort(FakePlacer(ADDS))
+    assert counts["placed_added"] == 1
+    (change,) = _made()
+    assert not any(e.startswith(("about:", "link:", "link_to:")) for e in change.evidence)
+    assert any(e.startswith("case:") for e in change.evidence)
+
+
 def test_a_new_saying_from_two_chats_becomes_new_knowledge_and_closes(auto):
     card = _card(chats=("uc-5", "uc-6"), text=OTHER)
     counts = _resort(FakePlacer())

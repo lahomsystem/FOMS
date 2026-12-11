@@ -307,7 +307,26 @@ def _same_day(session: Any, alive: dict[str, Any], seen: set[str], today: dateti
                 day = kst_day(at)
                 tied_on[key] = min(day, tied_on.get(key, day))
     linked = sum(1 for key, day in born.items() if key in tied_on and tied_on[key] <= day)
-    return {"days": SAME_DAY_WINDOW, "new": len(born), "linked": linked, "pct": _pct(linked, len(born))}
+    makers = _makers(session, born, cutoff)
+    by_maker: dict[str, dict[str, Any]] = {}
+    for key, day in born.items():
+        row = by_maker.setdefault(makers.get(key, "unknown"), {"new": 0, "linked": 0})
+        row["new"] += 1
+        row["linked"] += int(key in tied_on and tied_on[key] <= day)
+    for row in by_maker.values():
+        row["pct"] = _pct(row["linked"], row["new"])
+    return {"days": SAME_DAY_WINDOW, "new": len(born), "linked": linked, "pct": _pct(linked, len(born)),
+            "by_maker": dict(sorted(by_maker.items()))}
+
+
+def _makers(session: Any, born: dict[str, datetime.date], cutoff: datetime.datetime) -> dict[str, str]:
+    """처음 판을 만든 이(``created_by`` — 만든 제안의 ``proposed_by``) — 사람은 ``user`` 한 칸으로 묶고(번호는 내지 않는다)
+    에이전트 · 옮기기는 이름 그대로 센다."""
+    if not born:
+        return {}
+    rows = session.execute(select(BrainObject.item_key, BrainObject.created_by).where(
+        BrainObject.version == 1, BrainObject.recorded_at >= cutoff)).all()
+    return {key: ("user" if str(by).startswith("user:") else str(by)) for key, by in rows if key in born}
 
 
 def link_measures(session: Any, viewer: Viewer, *, today: datetime.date) -> dict[str, Any]:
@@ -319,7 +338,8 @@ def link_measures(session: Any, viewer: Viewer, *, today: datetime.date) -> dict
 
     Returns:
         ``{"alive", "unlinked", "unlinked_pct", "mention_pairs": {"open", "blocked"},
-        "same_day": {"days", "new", "linked", "pct"}, "recheck_links", "retired_out"}`` — 비율은 백분율 정수(셀 것이 없으면
+        "same_day": {"days", "new", "linked", "pct"}, "same_day_by_maker": {만든 이: {"new", "linked", "pct"}},
+        "recheck_links", "retired_out"}`` — 만든 이는 ``user``(사람 모두) · ``agent:<이름>`` · ``import`` · 비율은 백분율 정수(셀 것이 없으면
         ``None``).
     """
     objects = _visible_objects(session, viewer, today, BrainObject.item_type, BrainObject.name, BrainObject.text,
@@ -330,7 +350,9 @@ def link_measures(session: Any, viewer: Viewer, *, today: datetime.date) -> dict
     unlinked = len(set(alive) - _linked_keys(links, seen))
     tied = {frozenset((row.from_key, row.to_key)) for row in links}
     recheck = recheck_rows(session, viewer, today=today)
+    same_day = _same_day(session, alive, seen, today)
+    by_maker = same_day.pop("by_maker")
     return {"alive": len(alive), "unlinked": unlinked, "unlinked_pct": _pct(unlinked, len(alive)),
             "mention_pairs": mention_pairs(list(alive.values()), tied),
-            "same_day": _same_day(session, alive, seen, today),
+            "same_day": same_day, "same_day_by_maker": by_maker,
             "recheck_links": len(recheck), "retired_out": sum(1 for row in recheck if FROM_RETIRED in row["reasons"])}

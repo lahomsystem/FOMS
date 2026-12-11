@@ -1,7 +1,7 @@
 """견적 계산기 정본 → 제품 라인 · 옵션 자료 계획(설계서 2026-11-12 온톨로지 4절 1 · 사장님 D179 · D180).
 
 계산기 제품마다 제품 라인, 옵션 묶음의 옵션마다 옵션 항목을 :mod:`.plan_proposals` 의 ``new_items`` 꼴로 만든다. 그 계획을
-:func:`.plan_proposals.file_plan` 이 **만들기 제안**으로 넣고(반영 없음 — 사람이 제품 묶음별로 승인), 반영 뒤 다음 차례에 정본 링크
+:func:`.plan_proposals.file_plan` 이 **만들기 제안**으로 넣고(반영 없음 — 사람이 제품 묶음별로 승인), 승인 한 번에 정본 링크
 ``value_from`` → ``calc:product/<id>`` · ``calc:option/<묶음 id>:<옵션 id>`` 가 들어간다.
 
 - **금액은 싣지 않는다**(D179) — 값은 계산기 하나가 정본이고 회사 지식은 가리키기만 한다. 계획에는 id · 이름 · 값 단위 · 값 방식
@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+from foms.services.brain.constants import GROUP_KEY_HEAD
 from foms.services.wdcalculator.pricing import product_brand
 
 __all__ = ["PLAN_SCHEMA", "catalog_plan"]
@@ -54,7 +55,9 @@ def _option(category: Mapping[str, Any], option: Mapping[str, Any]) -> dict[str,
             "text": f"{cat} > {name} — 견적 계산기 옵션(값은 계산기가 정본)" if cat else
                     f"{name} — 견적 계산기 옵션(값은 계산기가 정본)",
             "props": {"category": cat, "price_kind": kind, "option_kind": "part"},
-            "value_from_hint": [f"calc:option/{cid}:{oid}"], "why": "견적 계산기 옵션에서 만든 옵션 D179"}
+            "value_from_hint": [f"calc:option/{cid}:{oid}"], "why": "견적 계산기 옵션에서 만든 옵션 D179",
+            # 키 꼴로 정해지는 연결 — 옵션 → 같은 분류 묶음(``option/group-<분류>``, 묶음 카드와 같은 키 꼴 — 2026-12-11 born-links)
+            "born_links": [["broader", f"{GROUP_KEY_HEAD}{cid}"]]}
 
 
 def catalog_plan(catalog: Any) -> dict[str, Any]:

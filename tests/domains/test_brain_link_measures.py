@@ -19,7 +19,7 @@ import datetime
 import pytest
 
 from db import db_session
-from foms.persistence.brain.models import BrainLink
+from foms.persistence.brain.models import BrainLink, BrainObject
 from foms.services.brain.apply import apply_change
 from foms.services.brain.ontology_view import _coverage, ontology_summary, ontology_type
 from foms.services.brain.link_life import recheck_links_view
@@ -97,6 +97,21 @@ def test_same_day_link_rate_in_the_last_30_days(who):
     assert admin == {"days": 30, "new": 10, "linked": 4, "pct": 40}  # 옛 것(40일 전)은 창 밖 · 다음 날 이은 둘은 안 셈
     cs = link_measures(db_session, who["cs_mgr"], today=TODAY)["same_day"]
     assert cs == {"days": 30, "new": 9, "linked": 2, "pct": 22}
+
+
+def test_same_day_rate_is_split_by_who_made_the_item_and_old_keys_stay(who):
+    # 12-11 설계서 4절 — 어느 길이 새는지 보이게 만든 이별로 나눈다. 기존 same_day 칸은 그대로(위 시험이 지킨다)
+    measures = link_measures(db_session, who["admin"], today=TODAY)
+    assert measures["same_day_by_maker"] == {"user": {"new": 10, "linked": 4, "pct": 40}}  # 합이 same_day 와 같다
+    slide = db_session.query(BrainObject).filter_by(item_key="common/m-slide", version=1).one()
+    slide.created_by = "agent:cs_handoff_learning"  # 처음 판을 에이전트가 만든 것으로
+    db_session.commit()
+    split = link_measures(db_session, who["admin"], today=TODAY)
+    assert split["same_day_by_maker"] == {"agent:cs_handoff_learning": {"new": 1, "linked": 1, "pct": 100},
+                                          "user": {"new": 9, "linked": 3, "pct": 33}}
+    assert split["same_day"] == measures["same_day"] and set(split["same_day"]) == {"days", "new", "linked", "pct"}
+    cs = link_measures(db_session, who["cs_mgr"], today=TODAY)["same_day_by_maker"]
+    assert sum(row["new"] for row in cs.values()) == 9  # 보는 사람 범위를 따른다
 
 
 def _admin_user():

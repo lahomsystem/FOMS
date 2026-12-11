@@ -117,11 +117,13 @@ def file_proposals(session: Any, *, actor_id: int, product_keys: Iterable[str] =
     state = plan(session, product_keys)
     out: dict[str, Any] = {"node": "skipped", "links": []}
     if state["would_file_node"]:
+        # 노드가 아직 없어 막히던 제품 연결을 만들기 제안에 딸린 줄로 싣는다 — 노드가 반영될 때 같이 들어간다(없는 제품은 걸러진다)
+        born = [("out", "applies_to", item["to"]) for item in state["links"]]
         values = {"name": NODE_NAME, "text": RULE_TEXT, "status": STATUS_ACTIVE, "visibility": SCOPE_ALL,
                   "checked_at": kst_day(now).isoformat(), "evidence_kind": EVIDENCE_IMPORT, "evidence_ref": EVIDENCE_REF}
         try:
             propose_create(session, key=NODE_KEY, brand=BRAND_COMMON, layer=LAYER_CS, item_type=NODE_TYPE, values=values,
-                           reason=REASON, proposer=proposer, evidence=[EVIDENCE_REF], now=now)
+                           reason=REASON, proposer=proposer, evidence=[EVIDENCE_REF], now=now, links=born)
             out["node"] = "filed"
         except BrainGateError as exc:
             out["node"] = "blocked"

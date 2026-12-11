@@ -78,7 +78,8 @@ def test_two_distinct_people_saying_wrong_raise_one_proposal(people):
     change = db_session.execute(select(BrainChange).where(BrainChange.action == "report_conflict")).scalar_one()
     assert (change.op, change.item_type, change.action, change.proposed_by) == ("create", "conflict", "report_conflict",
                                                                                "agent:brain_chat")
-    assert sorted(change.evidence) == sorted([f"person:{people['admin'].id}", f"person:{people['admin2'].id}"])
+    assert sorted(e for e in change.evidence if e.startswith("person:")) == sorted([f"person:{people['admin'].id}", f"person:{people['admin2'].id}"])
+    assert [e for e in change.evidence if e.startswith("link_to:")] == ["link_to:about:common/sliding"]  # 카드가 다루는 대상은 딸려 실린다
     assert change.gates["evidence"] == "pass" and change.gates["conflict"] == "skipped"
     text = change.fields["text"]["after"]
     assert "2345" not in text and "(가림)" in text and "[전화]" not in text  # 고칠 말은 가린 글만(표시는 풀어 씀)
