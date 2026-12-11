@@ -33,7 +33,7 @@ from foms.services.brain.chat_model import build_params, call_model
 from foms.services.brain.chat_settings import read_chat_settings
 from foms.services.brain.chat_tools import score_values, search_objects, terms
 from foms.services.brain.constants import (
-    AGENT_WORK_TYPES, BRAND_COMMON, CONFIRMED, EVIDENCED, OP_CREATE, OP_DELETE, OP_RETIRE, OP_UPDATE, STATUS_ACTIVE,
+    AGENT_WORK_TYPES, BORN_REF_HEADS, BRAND_COMMON, CONFIRMED, EVIDENCED, OP_CREATE, OP_DELETE, OP_RETIRE, OP_UPDATE, STATUS_ACTIVE,
 )
 from foms.services.brain.embeddings import HELD_SCOPES, account_like, nearest
 from foms.services.brain.eval_set import stored_questions
@@ -81,7 +81,7 @@ PEOPLE_KINDS: dict[str, str] = {"person": "staff", "user": "staff", "staff": "st
 def sources(evidence: Iterable[Any]) -> set[str]:
     """서로 다른 근거 자리(``#`` · ``@`` 뒤 조각 · 앞뒤 공백 · 대소문자는 같은 곳) — 항목 '근거 수'."""
     return {str(e).split("#", 1)[0].split("@", 1)[0].strip().lower() for e in evidence
-            if isinstance(e, str) and e.strip() and not e.strip().startswith("item:")}  # item: = 대상 지식 키(근거 아님)
+            if isinstance(e, str) and e.strip() and not e.strip().startswith(("item:", *BORN_REF_HEADS))}  # item: = 대상 지식 키 · 딸린 연결 줄(근거 아님)
 
 
 def people(evidence: Iterable[Any]) -> set[str]:

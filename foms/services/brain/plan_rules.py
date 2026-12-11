@@ -118,18 +118,21 @@ def file_rules(run: Run, rows: Iterable[Any]) -> None:
         if not ends:
             run.skipped["orphan_rule"] += 1
             continue
+        links = rule_links(run, key, ends, ref_id, decisions_in(row.get("why")))
         if current_object(run.session, key) is None:
             problem = _move_problem(run, policy.text or "", sentence)
             if problem:
                 run.skipped[problem] += 1
                 continue
+            run.links += links  # 만들기 전에 모아 적용 대상을 만들기 제안의 딸린 줄로 싣는다
             create_item(run, key=key, brand=policy.brand, layer=LAYER_COMMON, item_type=RULE_TYPE, ref_id=ref_id,
                         values={"name": one_line(row.get("pref_label"), 200) or doc_id, "text": sentence,
                                 "visibility": policy.visibility, "checked_at": values_of(policy)["checked_at"],
                                 "payload": {**doc_fields(policy.payload, doc_id), **rule_payload(row)}},
                         why=reason(f"정책 글 속 제작 조건 문장을 제작 조건 지식으로 옮겨요 — 정책({policy_key}) 글에서는 빼요",
                                    decisions_in(row.get("why"), "D201")))
-        run.links += rule_links(run, key, ends, ref_id, decisions_in(row.get("why")))
+        else:
+            run.links += links
         run.moves.append((policy_key, key, sentence, ref_id))
 
 

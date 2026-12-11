@@ -18,6 +18,8 @@
 은퇴(새 판 · 상태 ``retired``) · 지우기(지금 판 닫기 + 닿은 링크 닫기)도 이 길이다. 거절은 :func:`reject_change`.
 합치기 카드(:data:`.constants.MERGE_ACTION`)는 :func:`.merge_apply.run_merge` 가 같은 저장점에서 은퇴 · 연결 옮기기 · 고침을 한다.
 묶음 · 결정 기록 카드(:data:`.constants.BUNDLE_ACTIONS`)는 :func:`.bundle_apply.run_bundle` 이 만들기 + 연결 여럿을 한다.
+만들기 반영 바로 뒤 같은 저장점에서 그 제안이 실은 딸린 연결도 넣는다(:func:`.born_apply.run_born` — 꼭 있어야 하는 연결이 못
+들어가면 만들기도 되돌린다).
 **지식 문서 유형 항목을 바꾸면 상담 두뇌가 읽는 지식 문서도 같은 저장점에서 표로 다시 쓴다**(:mod:`.doc_sync` — 7.5 '반영
 때마다 표에서 다시 만든다'). 옮기기(``as_import`` — 문서 → 표)는 문서를 쓰지 않는다.
 커밋은 호출자 몫이다(``flush`` 만). 다시 확인 · 지식 문서 다시 쓰기에서 멈추면 그 반영의 쓰기는 저장점으로 되돌리고 제안은
@@ -36,12 +38,12 @@ from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 
 from foms.persistence.brain.models import BrainChange, BrainLink, BrainObject
-from foms.services.brain import bundle_apply, merge_apply, releases
+from foms.services.brain import born_apply, born_links, bundle_apply, merge_apply, releases
 from foms.services.brain.access import approval_problem
 from foms.services.brain.ai_gates import sources
 from foms.services.brain.constants import (
-    BRAND_COMMON, BRANDS, BUNDLE_ACTIONS, CHANGE_APPLIED, CHANGE_OPEN, CHANGE_REJECTED, CONFIRMED, DOC_TYPES, EVIDENCED,
-    LINK_OPS, MERGE_ACTION, OWNER_CARD_ACTIONS, OBJECT_OPS, OBSERVATION_TYPES, OBSERVED, OP_CREATE, OP_DELETE,
+    AUTO_LINK_HELD_ENDS, AUTO_LINK_KINDS, BRAND_COMMON, BRANDS, BUNDLE_ACTIONS, CHANGE_APPLIED, CHANGE_OPEN,
+    CHANGE_REJECTED, CONFIRMED, DOC_TYPES, EVIDENCED, LINK_OPS, MERGE_ACTION, OWNER_CARD_ACTIONS, OBJECT_OPS, OBSERVATION_TYPES, OBSERVED, OP_CREATE, OP_DELETE,
     OP_LINK_ADD, OP_UPDATE, REJECT_CODES, SCOPE_ALL, STALE_DAYS, cardinality, external_type, is_doc_item, link_allowed,
 )
 from foms.services.brain.doc_sync import sync_documents
@@ -70,16 +72,6 @@ AUTO_PROPOSERS: frozenset[str] = frozenset({"agent:cs_handoff_learning"})
 AUTO_OPS: frozenset[str] = frozenset({OP_CREATE, OP_UPDATE, OP_LINK_ADD})
 #: 바로 반영하지 않는 유형 — 값 규칙 · 사장님 결정 · 기준 답 문구(혼자 발송 재료)는 늘 사람이 넣는다.
 AUTO_HELD_TYPES: frozenset[str] = frozenset({"price_rule", "owner_decision", "template", "conflict", "question"})
-#: 바로 반영으로 더할 수 있는 잇기 종류(설계서 2026-11-26 4.1 · 7.2) — 그 밖 종류(금액 · 수량 정본 ``value_from`` · ``copy_in`` ·
-#: ``quantity_from``, '같이 안 돼요 · 꼭 같이' ``excludes`` · ``requires``, ``supersedes`` 같은 것)는 허용 짝이어도 늘 사람이 잇는다.
-#: 넘긴 상담 배우기의 온톨로지 '잇기'(상황 → 제품 · 옵션 ``applies_to`` — :func:`foms.services.cs_agent.photo_learning._filer` 의
-#: ``link`` 갈래)와 밤 배우기 끝 이어 붙이기(:mod:`foms.services.cs_agent.handoff_learning_link` — 뻔한 것만 바로, 7.2 조건 다섯)가
-#: 이 길을 탄다. 허용 짝 표(:data:`.constants.ALLOWED_LINKS`)와 따로 둔다 — 짝 표는 '이을 수 있나', 이것은 '사람 없이 이어도 되나'.
-#: 공정 단계 ``at_step`` 은 뺐다 — 운영 실제 확인(11-27)에서 글에 단계 이름만 있어도 걸려 가장 헐거웠다(사장님 11-27 "공정 단계만
-#: 여쭙게 하고 켜기"). 공정 단계 잇기는 늘 ⑥ 규칙 잇기 칸으로 간다.
-AUTO_LINK_KINDS: frozenset[str] = frozenset({"applies_to", "uses", "refines"})
-#: 바로 반영으로 잇지 않는 끝 유형(7.2 조건 5 — 사장님 결정 · 기준 답 문구, 에이전트 일). 어느 쪽 끝이든 이 유형이면 사람이 잇는다.
-AUTO_LINK_HELD_ENDS: frozenset[str] = frozenset({"owner_decision", "template", "conflict", "question"})
 #: 합치기 반영(:mod:`.merge_apply`)에 넘기는 이 모듈 — 그쪽이 여기를 불러오지 않게(늦은 import 없이 고리를 끊는다).
 _SELF = sys.modules[__name__]
 
@@ -291,7 +283,9 @@ def _apply_link(session: Any, change: BrainChange, actor: Any, *, now: datetime.
     빼기는 허용 짝을 다시 보지 않는다(짝 표가 바뀐 옛 링크도 끊을 수 있게 — 7.8 다음 5). 더하기는 링크 제약(:mod:`.link_rules`)
     도 다시 보고, ``supersedes`` 면 앞 항목의 유효 끝을 찍는다(:func:`_end_superseded` — 7.8 다음 2)."""
     adding = change.op == OP_LINK_ADD
-    if auto is not None and change.link_kind not in AUTO_LINK_KINDS:  # 잠그기 전에 — 사람 없이 잇는 종류는 정한 것만
+    # 잠그기 전에 — 사람 없이 잇는 종류는 정한 것만. 예외 하나: 딸린 연결의 옵션 → 묶음 ``broader``(아래서 유형도 본다 — 사장님 12-11)
+    held_kind = auto is not None and change.link_kind not in AUTO_LINK_KINDS
+    if held_kind and not born_links.auto_born_ok(change):
         raise BrainPermissionError("바로 반영은 정한 잇기 종류만 잇는다 — 그 밖 종류는 사람이 잇는다")
     limited = adding and cardinality(source_type(session, change.link_from), change.link_kind)[1] is not None
     # 연결 개수 상한이 있는 짝은 시작 항목 줄을 잠근 뒤 센다 — 같은 때 두 반영이 같은 항목에 더하지 못하게(D105)
@@ -299,6 +293,8 @@ def _apply_link(session: Any, change: BrainChange, actor: Any, *, now: datetime.
     to_type = link_target_type(session, change.link_to)
     if source is None or to_type is None or (adding and not link_allowed(source.item_type, change.link_kind, to_type)):
         raise BrainTargetError(f"허용하지 않는 링크 짝이거나 끝이 없다: {change.link_kind}")
+    if held_kind and (source.item_type, to_type) != ("option", "option"):
+        raise BrainPermissionError("바로 반영은 옵션을 묶음에 잇는 것만 정한 종류 밖에서 받는다")
     ends = [source.visibility, _link_end_visibility(session, change.link_to)]
     if auto is not None and any(v not in (None, SCOPE_ALL) for v in ends):
         raise BrainPermissionError("바로 반영은 모두가 보는 지식끼리만 잇는다")
@@ -440,6 +436,9 @@ def apply_change(session: Any, change_id: int, *, actor: Any, now: Optional[date
     # 다시 확인 · 지식 문서 다시 쓰기에서 멈추면 판 줄 · 앞 줄 닫기 · 문서 새 판이 반쯤 남지 않게 — 한 저장점
     with session.begin_nested():
         actor_id, version, release_no = run(session, change, actor, now=now, as_import=as_import, auto=auto)
+        # 딸린 연결(:mod:`.born_apply`) — 만들기 바로 뒤 같은 저장점에서. 꼭 있어야 하는 연결이 못 들어가면 만들기도 되돌아간다
+        born = born_apply.run_born(session, change, actor, actor_id=actor_id, now=now, as_import=as_import, auto=auto,
+                                   host=_SELF).detail() if change.op == OP_CREATE else {}
         docs = {} if as_import else sync_documents(session, change, actor_id=actor_id, result_version=version, now=now)
     change.status, change.decided_by, change.decided_at = CHANGE_APPLIED, None if auto is not None else actor_id, now
     change.result_version, change.release_no = version, release_no
@@ -448,7 +447,7 @@ def apply_change(session: Any, change_id: int, *, actor: Any, now: Optional[date
     _audit(session, actor_id, change, "APPLY", {"version": version, "release": release_no,
                                                 "action": change.decided_action, **({"docs": docs} if docs else {}),
                                                 **({"lane": 1} if auto is not None and auto.lane else {}),
-                                                **closed, **dict(detail or {})}, now)
+                                                **closed, **born, **dict(detail or {})}, now)
     session.flush()
     return ApplyResult(change.id, change.op, change.item_key, version, release_no)
 

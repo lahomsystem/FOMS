@@ -19,7 +19,7 @@ from foms.services.brain.constants import is_doc_item
 from foms.services.brain.decide import bulk_apply
 from foms.services.brain.errors import BrainShapeError
 from foms.services.brain.external import catalog_source
-from foms.services.brain.inbox_bins import BIN_CONTENT, BIN_RULES, card_bin, change_ends
+from foms.services.brain.inbox_bins import BIN_CONTENT, card_bin, change_ends
 from foms.services.brain.plan_proposals import file_plan
 from foms.services.brain.plan_rules import cut_sentence
 from foms.services.brain.store import current_object, is_current
@@ -128,7 +128,7 @@ def test_opposed_and_reversed_constraints_are_not_filed(admin):
 
 
 # ── C 제작 조건 ─────────────────────────────────────────────────────────
-def test_fact_split_into_a_build_rule_keeps_the_document_and_hangs_on_products(admin):
+def test_fact_split_into_a_build_rule_keeps_the_document_and_hangs_on_products_at_approval(admin):
     plan = {"items": [{"id": "f-rule", "fact_to": {"type": "build_rule", "rule_kind": "excludes",
                                                    "applies_to": ["product_line/lahom-1", "option/9-9", "common/spec-depth"]},
                        "process_step_hint": "MEASURE"}]}
@@ -143,10 +143,13 @@ def test_fact_split_into_a_build_rule_keeps_the_document_and_hangs_on_products(a
     assert after["name"] == current_object(db_session, "lahom/f-rule").name != "f-rule"  # 계획에 이름이 없으면 옛 사실 이름
     assert approve_open(admin) == 1
     out = run(plan)
-    assert out["filed"] == {"link_add:applies_to": 1, "retire": 1}
+    assert out["filed"] == {"retire": 1}  # 제품 잇기(applies_to)는 승인 한 번에 이미 들어갔다 — 다시 제안하지 않는다
     assert out["skipped"].get("end_missing") == 1  # 공정 단계 항목이 없다 — 그 링크만
-    assert {bin_of(c) for c in opened(op="link_add")} == {BIN_RULES}  # 제작 조건 → 제품 잇기는 ⑥
-    assert approve_open(admin) == 2
+    assert opened(op="link_add") == []
+    ends = {(l.kind, l.from_key, l.to_key) for l in db_session.execute(
+        select(BrainLink).where(BrainLink.kind == "applies_to")).scalars()}
+    assert ends == {("applies_to", "lahom/f-rule-build_rule", "product_line/lahom-1")}
+    assert approve_open(admin) == 1
     rule = current_object(db_session, "lahom/f-rule-build_rule")
     assert is_doc_item(rule.item_type, rule.payload) and current_object(db_session, "lahom/f-rule").status == "retired"
     assert run(plan)["filed_total"] == 0
@@ -160,7 +163,7 @@ def test_orphan_build_rules_are_counted_not_filed(admin):
                "rules": [{"policy": "lahom/pol-door", "id": "rule-door", "sentence": MOVED, "applies_to": []}]})
     assert out["filed"] == {"create": 1}  # 걸 곳이 있는 새 조건 하나만
     assert out["skipped"] == {"orphan_rule": 3, "rule_end_dropped": 1}
-    assert out["deferred"] == {"awaiting_create": 1}  # 새 조건 → 옵션은 승인 뒤 다음 차례
+    assert out["deferred"] == {}  # 새 조건 → 옵션 연결은 만들기 제안에 실려 간다(미루지 않는다)
     (change,) = opened(op="create")
     assert change.item_key == "lahom/new-a" and change.fields["payload"]["after"]["doc_id"] == "new-a"
     assert current_object(db_session, "lahom/f-rule").status == "active"  # 외톨이로 나누지 않았다
@@ -170,7 +173,7 @@ def test_policy_sentence_moves_as_one_bundle_and_lives_in_one_place(admin):
     plan = {"rules": [{"policy": "lahom/pol-door", "id": "rule-door", "sentence": MOVED, "rule_kind": "requires",
                        "applies_to": ["product_line/lahom-1"], "pref_label": "합성 문 조건", "why": "D201 합성"}]}
     out = run(plan)
-    assert out["filed"] == {"create": 1} and out["deferred"] == {"awaiting_create": 2}  # 링크 · 정책 고침은 승인 뒤
+    assert out["filed"] == {"create": 1} and out["deferred"] == {"awaiting_create": 1}  # 정책 고침만 승인 뒤(연결은 만들기 제안에 실려 간다)
     (change,) = opened(op="create")
     after = {name: entry["after"] for name, entry in change.fields.items()}
     assert (change.item_key, change.brand, after["text"], after["name"]) == ("lahom/rule-door", "LAHOM", MOVED, "합성 문 조건")
@@ -179,12 +182,15 @@ def test_policy_sentence_moves_as_one_bundle_and_lives_in_one_place(admin):
     assert current_object(db_session, "lahom/pol-door").text == POLICY_TEXT  # 반영 전엔 정책 그대로(문장이 사라지지 않게)
     assert approve_open(admin) == 1
     out = run(plan)
-    assert out["filed"] == {"link_add:applies_to": 1, "update:move_out": 1}
+    assert out["filed"] == {"update:move_out": 1}  # 문 조건 → 제품 연결은 만들기 승인 때 이미 들어갔다
+    assert {(l.kind, l.from_key, l.to_key) for l in db_session.execute(
+            select(BrainLink).where(BrainLink.kind == "applies_to")).scalars()} == {
+        ("applies_to", "lahom/rule-door", "product_line/lahom-1")}
     (fix,) = opened(op="update")
     assert fix.fields["text"]["after"] == "합성 정책 첫 문장이에요. 합성 끝 문장이에요."
     assert "lahom/rule-door" in fix.reason and bin_of(fix) == BIN_CONTENT
     assert run(plan)["filed_total"] == 0  # 열린 제안은 다시 넣지 않는다
-    assert approve_open(admin) == 2
+    assert approve_open(admin) == 1
     holders = db_session.execute(select(BrainObject.item_key).where(
         is_current(BrainObject), BrainObject.text.contains(MOVED))).scalars().all()
     assert holders == ["lahom/rule-door"]  # 같은 문장은 한 곳에만

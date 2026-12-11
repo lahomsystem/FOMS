@@ -63,6 +63,10 @@ NIGHTLY_STEPS: tuple[NightlyStep, ...] = (
     # 회사 지식 AI 제안 4주 '기간 끝남' 닫기 · 기준 판 바뀐 열린 제안 표시(설계서 2026-11-02-haud-master-brain 7.7 · D103 · D104).
     # 사람 제안은 닫지 않는다. 닫을 것이 없으면 아무것도 쓰지 않고 exit 0.
     NightlyStep("expire_brain_proposals", "tools/cron/expire_brain_proposals.py", ("--apply",)),
+    # 회사 지식 밤 쓸기(설계서 2026-12-11-born-links 4절) — 만들 때 못 들어간 딸린 연결을 다시 넣고, 그래도 안 이어진 지식은 연결 카드로
+    # 올린다(하루 10장 안 · 사장님이 보는 카드만). 아래 '저절로' 카드 넣기가 같은 밤 그 카드를 받도록 그 앞에 돈다. 넣을 것이 없으면
+    # 아무것도 안 쓰고 exit 0 · 별도 스위치는 없다(올리는 길이 하루 상한으로 막는다).
+    NightlyStep("brain_link_sweep", "scripts/maintenance/brain_link_sweep.py", ("--apply", "--i-have-owner-approval")),
     # 회사 지식 제안함 '저절로' 카드 넣기(12-08 사장님 결정, 설계서 2026-12-08-brain-inbox-ask-redesign 일 5). 가르기가 auto 로 가른
     # 열린 연결 더하기만 30장까지 넣는다(금액 · 수량 · 가격 규칙 · 사장님 결정 · 답 틀은 안 넣음). 운영은 승인 표시가 있어야 써서
     # --i-have-owner-approval 을 붙였다. 한국 02:00 에 돈다(이 cron 의 시각 — 03:00 이 필요하면 cron 을 따로 만들어야 한다).

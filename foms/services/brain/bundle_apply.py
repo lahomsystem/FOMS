@@ -29,7 +29,7 @@ from foms.services.brain.store import current_link, current_object, is_current, 
 from foms.services.datetime_kst import now_utc_naive
 from models import SecurityLog
 
-__all__ = ["CHILD_ACTION", "LINK_ACTION", "UNDONE", "UNDO_ACTION", "children", "run_bundle", "undo_bundle"]
+__all__ = ["CHILD_ACTION", "LINK_ACTION", "UNDONE", "UNDO_ACTION", "children", "run_bundle", "undo_bundle", "undoable"]
 
 #: 자식 연결 제안을 만든 · 닫은 액션 이름 · 되돌리기 이름 · 되돌린 카드에 남기는 이름(:mod:`.actions`).
 LINK_ACTION, CHILD_ACTION = "bundle_link", "bundle"
@@ -83,6 +83,20 @@ def _untouched(session: Any, card: BrainChange, kids: list[BrainChange]) -> Any:
     if not ok:
         raise BrainTargetError(CHANGED_AFTER)
     return item
+
+
+def undoable(session: Any, key: str) -> bool:
+    """``key`` 항목이 묶음 · 결정 기록 카드가 만든 것이고 그 카드를 지금 되돌릴 수 있나(밤 쓸기가 그런 묶음에 연결을 덧붙여 되돌리기를 막지 않게)."""
+    item = current_object(session, key)
+    card = session.get(BrainChange, item.change_id) if item is not None and item.change_id is not None else None
+    if (card is None or card.status != CHANGE_APPLIED or card.action not in BUNDLE_ACTIONS
+            or card.decided_action == UNDONE):
+        return False
+    try:
+        _untouched(session, card, children(session, card))
+    except BrainTargetError:
+        return False
+    return True
 
 
 def undo_bundle(session: Any, change_id: Any, *, actor: Any, now: Optional[datetime.datetime] = None,

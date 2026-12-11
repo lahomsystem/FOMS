@@ -122,7 +122,8 @@ def build_conflict_proposal(session: Any, *, key: str, proposer: Any, now: datet
     change = propose_create(session, key=f"conflict/chat-{first}", brand=target.brand, layer=target.layer,
                             item_type="conflict", values=values, proposer=proposer, now=now,
                             reason="챗봇 '틀림' 신고 — 서로 다른 사람 둘 이상(설계서 10.3)",
-                            evidence=[f"person:{p}" for p in people], action="report_conflict")
+                            evidence=[f"person:{p}" for p in people], action="report_conflict",
+                            links=[("out", "about", key)])
     for row in rows:
         row.change_id = change.id
     session.flush()

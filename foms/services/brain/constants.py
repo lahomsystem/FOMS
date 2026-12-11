@@ -252,6 +252,17 @@ BUNDLE_ACTIONS: tuple[str, ...] = (GROUP_ACTION, DECISION_ACTION)
 OWNER_CARD_ACTIONS: tuple[str, ...] = (MERGE_ACTION, RECHECK_ACTION, *BUNDLE_ACTIONS)
 #: 묶음 옵션 키 머리(``option/group-<계산기 묶음 id>`` — 계산기 옵션 키 ``option/<묶음 id>-<옵션 id>`` 와 겹칠 수 없다).
 GROUP_KEY_HEAD = "option/group-"
+#: 딸린 연결(설계서 2026-12-11 born-links) — 만들기 제안의 근거 줄 머리. 들어오는 연결 ``link:<종류>:<시작 키>``(묶음 카드가 쓰는 꼴
+#: 그대로), 나가는 연결 ``link_to:<종류>:<대상 키>``. 근거 '자리'로 세지 않는다(:func:`.ai_gates.sources`).
+BORN_IN_REF, BORN_OUT_REF = "link:", "link_to:"
+BORN_REF_HEADS: tuple[str, ...] = (BORN_IN_REF, BORN_OUT_REF)
+#: 바로 반영으로 더할 수 있는 잇기 종류(설계서 2026-11-26 4.1 · 7.2) — 그 밖 종류(금액 · 수량 정본 ``value_from`` · ``copy_in`` ·
+#: ``quantity_from``, '같이 안 돼요 · 꼭 같이' ``excludes`` · ``requires``, ``supersedes`` 같은 것)는 허용 짝이어도 늘 사람이 잇는다.
+#: 사람 없는 길(:class:`.apply.AutoLearn`)과 딸린 연결(:mod:`.born_links` — 사람 없이 싣는 종류)이 함께 쓴다. 허용 짝 표(:data:`ALLOWED_LINKS`)와
+#: 따로 둔다 — 짝 표는 '이을 수 있나', 이것은 '사람 없이 이어도 되나'. 공정 단계 ``at_step`` 은 뺐다(사장님 11-27 "공정 단계만 여쭙게 하고 켜기").
+AUTO_LINK_KINDS: frozenset[str] = frozenset({"applies_to", "uses", "refines"})
+#: 바로 반영으로 잇지 않는 끝 유형(7.2 조건 5 — 사장님 결정 · 기준 답 문구, 에이전트 일). 어느 쪽 끝이든 이 유형이면 사람이 잇는다.
+AUTO_LINK_HELD_ENDS: frozenset[str] = frozenset({"owner_decision", "template", "conflict", "question"})
 #: 사장님 하루 카드 수(9절 질문 2) — ⑥ 을 올리는 스크립트가 나눠 쓴다(다시 보기 10 + 되채우기 10).
 CARDS_PER_DAY, RECHECK_PER_DAY = 20, 10
 #: 주 상한 · 4주 닫힘에서 빼는 AI 제안자 — 넘긴 상담 배우기(사장님 11-19 '다른 말은 따로 모아 보여 주기' · 11-20). 바로 반영한
