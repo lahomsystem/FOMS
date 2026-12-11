@@ -117,3 +117,25 @@ def test_이틀_나눠_시공하면_상차엔_그날_제품만(app, client, monk
         load = body[body.index("data-ship-load"):body.index("</section>", body.index("data-ship-load"))]
         assert shown in load and hidden not in load, day
         assert load.count("ship-load-chip") == 1
+
+
+def test_이틀_나눠_시공하면_패킹_수와_담당_줄도_그날_것만(app, client, monkeypatch):
+    """패킹 개수 · 담당 시공 줄도 연 날짜 제품 기준(사장님 2026-12-11) — 첫날 제품 1개(3줄), 둘째 날 제품 2개(6줄)."""
+    _seed()
+    oid = _order("가짜이틀", workers=["가짜박기사", "가짜최기사"], cons=f"{_d(0)}, {_d(3)}", stage="CONSTRUCTION")
+    order = db_session.get(Order, oid)
+    sd = dict(order.structured_data)
+    uid3 = "c" * 8 + "-0000-0000-0000-" + "0" * 12
+    sd["items"] = [{"uid": UID_OURS, "product_name": "가짜첫날장", "spec_width": "2700", "quantity": 1, "construction_date": _d(0)},
+                   {"uid": UID_OUT, "product_name": "가짜둘째날장", "spec_width": "1200", "quantity": 1, "construction_date": _d(3)},
+                   {"uid": uid3, "product_name": "가짜둘째날선반", "spec_width": "900", "quantity": 1, "construction_date": _d(3)}]
+    shipment = dict(sd["shipment"])
+    shipment["item_workers"] = {UID_OURS: ["가짜박기사"], UID_OUT: ["가짜최기사"], uid3: ["가짜최기사"]}
+    sd["shipment"] = shipment
+    order.structured_data = sd
+    db_session.commit()
+    _login(client, monkeypatch, on=True, team="CS")
+    first, second = _sheet(client, oid, _d(0)), _sheet(client, oid, _d(3))
+    assert "0/3" in first and "0/9" not in first
+    assert "0/6" in second
+    assert "시공<b>가짜박기사</b>" in first and "시공<b>가짜최기사</b>" in second
