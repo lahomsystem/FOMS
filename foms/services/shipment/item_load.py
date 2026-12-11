@@ -21,11 +21,12 @@ import datetime as _dt
 from typing import Any, Iterable, Optional
 
 from foms.services.datetime_kst import now_kst
+from foms.services.erp_shipment_settings import current_separate_map
 from foms.services.orders.drawing_confirm_partial import is_item_cancelled, item_ref
 from foms.services.orders.drawing_factory_items import factory_by_item
 from foms.services.orders.schedule_row_kind import row_is_as
 from foms.services.production.factory_constants import FACTORIES, FACTORY_1, normalize_factory
-from foms.services.shipment.item_workers import _uid_or_mint, ref_aliases
+from foms.services.shipment.item_workers import _uid_or_mint, outsource_refs, ref_aliases
 
 #: ``structured_data.shipment`` 안 상차지 칸 이름.
 ITEM_LOAD_KEY = 'item_load'
@@ -142,20 +143,39 @@ def resolve_item_load(order: Any) -> dict[str, int]:
     return {ref: load for ref, (load, _made) in item_load_map(_sd_of(order)).items()}
 
 
+def outsource_of(order: Any) -> frozenset[str]:
+    """그 주문에서 '외주 시공' 이름뿐인 품목 참조 — 우리 공장에서 만들지 않아 상차에서 뺀다(사장님 2026-12-11 '따로 표시').
+
+    이 요청의 별도 시공 상자(``erp_shipment_settings.current_separate_map`` — 요청 밖이면 빈 지도라 아무것도 안 뺀다)로 가른다.
+    """
+    sep_map = current_separate_map()
+    return outsource_refs(_sd_of(order), sep_map) if sep_map else frozenset()
+
+
+def _our_loads(order: Any) -> dict[str, int]:
+    """:func:`resolve_item_load` 에서 외주 품목을 뺀 것 — 상차 순서 · 들르는 곳 · 하루치 셈이 읽는다."""
+    skip = outsource_of(order)
+    return {ref: load for ref, load in resolve_item_load(order).items() if ref not in skip}
+
+
 def load_places(order: Any) -> list[int]:
-    """그 주문이 들르는 상차지 — 정렬된 ``[1]`` · ``[2]`` · ``[1, 2]``. AS 주문 · 제품 없음이면 ``[]``."""
+    """그 주문이 들르는 상차지 — 정렬된 ``[1]`` · ``[2]`` · ``[1, 2]``. AS 주문 · 제품 없음 · 외주 품목뿐이면 ``[]``."""
     if row_is_as(order):
         return []
-    return sorted({place for load in resolve_item_load(order).values() for place in places_of_load(load)})
+    return sorted({place for load in _our_loads(order).values() for place in places_of_load(load)})
 
 
 def item_load_lines(order: Any) -> list[dict[str, Any]]:
-    """제품마다 ``{"ref", "name", "spec", "load", "places", "made"}`` — 살아 있는 제품 차례. ``load`` 는 1|2|12, ``places`` 는 풀어낸 ``[1]`` · ``[2]`` · ``[1, 2]``."""
+    """제품마다 ``{"ref", "name", "spec", "load", "places", "made", "outsource"}`` — 살아 있는 제품 차례. ``load`` 는 1|2|12, ``places`` 는 풀어낸 ``[1]`` · ``[2]`` · ``[1, 2]``.
+
+    ``outsource`` = '외주 시공' 이름뿐인 제품(:func:`outsource_of`) — 화면은 공장 대신 '외주'로 적고 상차 단추 · 셈에서 뺀다.
+    """
     # 이름 · 규격 글 도우미는 무거운 화면 모듈(``erp_template_filters`` → 로그인 · 앱)을 끌어와 새 프로세스에서 순환 import 가
     # 난다 — 이 모듈은 저장 길(``writer`` · 감사 diff)이 일찍 부르므로 쓸 때만 늦게 부른다.
     from foms.services.erp_template_filters import item_spec_w300_display, strip_product_w_filter
 
     out: list[dict[str, Any]] = []
+    skip = outsource_of(order)
     for row in _live_rows(_sd_of(order)):
         item = row['item']
         out.append({
@@ -165,6 +185,7 @@ def item_load_lines(order: Any) -> list[dict[str, Any]]:
             'load': row['load'],
             'places': places_of_load(row['load']),
             'made': row['made'],
+            'outsource': row['ref'] in skip,
         })
     return out
 
@@ -351,7 +372,7 @@ def day_load_summary(orders: Iterable[Any]) -> dict[str, int]:
         if not places:
             continue
         homes += 1
-        items += len(resolve_item_load(order))  # 두 곳 제품도 한 번만 센다.
+        items += len(_our_loads(order))  # 두 곳 제품도 한 번만 센다.
         one += 1 if 1 in places else 0
         two += 1 if 2 in places else 0
         both += 1 if len(places) == 2 else 0
@@ -373,7 +394,7 @@ def today_load_plan(orders: Iterable[Any]) -> list[dict[str, Any]]:
     """오늘 상차 순서 — ``[{"place": 1, "stops": [{"name": 고객 이름, "count": 제품 수}, …]}, {"place": 2, …}]``, 1 먼저.
 
     두 곳(12) 제품은 1 · 2 양쪽 들름에 한 개씩 들어간다. 그 곳에서 싣을 제품이 없는 곳은 뺀다. 줄이 그날 보이는 품목(``shipment_visible_items``)을 달고 있으면 그 품목만 센다.
-    AS 주문은 세지 않는다. 고객 이름은 실제 이름 그대로(없으면 ``-``).
+    AS 주문 · 외주 품목은 세지 않는다. 고객 이름은 실제 이름 그대로(없으면 ``-``).
     """
     stops: dict[int, list[dict[str, Any]]] = {1: [], 2: []}
     for order in orders or []:
@@ -381,7 +402,7 @@ def today_load_plan(orders: Iterable[Any]) -> list[dict[str, Any]]:
             continue
         visible = _visible_refs(order)
         counts: dict[int, int] = {}
-        for ref, load in resolve_item_load(order).items():
+        for ref, load in _our_loads(order).items():
             if visible is None or ref in visible:
                 for place in places_of_load(load):
                     counts[place] = counts.get(place, 0) + 1
@@ -393,5 +414,5 @@ def today_load_plan(orders: Iterable[Any]) -> list[dict[str, Any]]:
 
 __all__ = [
     'CHAIN_SECONDS', 'ITEM_LOAD_KEY', 'LOAD_BOTH', 'LOAD_CHAIN_KEY', 'LOAD_CHANGED_KEY', 'UnknownItemError', 'apply_item_load', 'apply_item_load_to_sd', 'day_load_summary',
-    'item_load_lines', 'item_load_map', 'load_chain_age_seconds', 'load_chain_moves', 'load_places', 'loads_by_position', 'places_of_load', 'resolve_item_load', 'today_load_plan',
+    'item_load_lines', 'item_load_map', 'load_chain_age_seconds', 'load_chain_moves', 'load_places', 'loads_by_position', 'outsource_of', 'places_of_load', 'resolve_item_load', 'today_load_plan',
 ]

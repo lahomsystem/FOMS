@@ -49,7 +49,8 @@
       <div class="ship-ph-kv__top"><dt>담당</dt><dd class="ship-ph-kv__three">
         <span>영업<b>{% if _p.manager and _p.manager_tel %}<a href="tel:{{ _p.manager_tel }}">{{ _p.manager }}</a>{% else %}{{ _p.manager or '-' }}{% endif %}</b></span>
         <span>도면<b>{{ _p.drawing_managers|join(', ') if _p.drawing_managers else '-' }}</b></span>
-        <span>시공<b{% if not _p.workers %} class="is-miss"{% endif %}>{{ _p.workers|join(', ') if _p.workers else '미정' }}</b></span>
+        {#- 우리 시공자만 적고 외주 시공 이름은 끝에 '외주 …'로 따로(사장님 2026-12-11 '따로 표시'). 고르기 단추는 전체 목록(_p.workers) 그대로. -#}
+        <span>시공<b{% if not _p.workers %} class="is-miss"{% endif %}>{% if _p.workers %}{{ _p.workers_ours|join(', ') }}{% if _p.workers_out %}{{ ' · ' if _p.workers_ours }}외주 {{ _p.workers_out|join(', ') }}{% endif %}{% else %}미정{% endif %}</b></span>
         {%- if phone_assign %}
         {#- 시공자 고르기 — PC · 태블릿 이름판(tablet-ship-assign.js)을 폰에서는 아래에서 올라오는 시트로. 사람 목록 · 권한은 화면 뿌리(data-ship-people · data-ship-can-assign). 제품이 둘 이상이면 제품마다 단추. -#}
         {%- set _wk_label = (customer_name ~ ' · 품목 ' ~ (phone_assign.lines|length) ~ '개') if phone_assign.multi else (customer_name ~ ' · ' ~ ((_p.product or '')|strip_product_w)) %}
@@ -75,15 +76,22 @@
     {#- 상차 칸 — 제품마다 상차지(1공장 · 2공장). 고칠 수 있는 사람(_load_edit)은 [1 전부 / 2 전부] + 제품 줄 단추 + [저장](누를 때 저장 · 화면만 바꿔 두는 staged),
         못 고치는 사람은 칩만. 알림 글은 실제 받는 시공자 이름만, 받을 사람이 없으면 줄 자체를 안 낸다(바뀌면 JS 가 보인다). -#}
     <section class="ship-ph-load" data-ship-load data-order-id="{{ order.id }}" data-version="{{ order.mutation_version if order.mutation_version is not none else '' }}"{% if _load_edit %} data-load-mode="staged"{% endif %}>
-      <div class="ship-ph-load__h">{{ load_head() }}<span class="ship-ph-load__sum" data-load-sum>{{ '두 곳 들러요' if _ld.places|length > 1 else (_ld.places[0] ~ '공장 한 곳') }}</span></div>
-      {%- if _load_edit %}
-      {{ load_all(order.id, _ld.places, _ld.lines|map(attribute='ref')|list, 'phone') }}
+      {#- 외주 품목(외주 시공 이름뿐 — 우리 공장에서 만들지 않는다)은 공장 대신 '외주'로 적고 단추 · 셈에서 뺀다(사장님 2026-12-11 '따로 표시'). -#}
+      {%- set _ld_ours = _ld.lines|rejectattr('outsource')|list %}
+      <div class="ship-ph-load__h">{{ load_head() }}<span class="ship-ph-load__sum" data-load-sum>{{ ('두 곳 들러요' if _ld.places|length > 1 else (_ld.places[0] ~ '공장 한 곳')) if _ld.places else '외주만 있어요' }}</span></div>
+      {%- if _load_edit and _ld_ours %}
+      {{ load_all(order.id, _ld.places, _ld_ours|map(attribute='ref')|list, 'phone') }}
       <div class="ship-ph-load__list">
         {%- for ln in _ld.lines %}
         <div class="ship-ph-load__row">
+          {%- if ln.outsource %}
+          <div class="ship-ph-load__nm"><strong>{{ ln.name }}</strong><span>{% if ln.spec %}{{ ln.spec }} · {% endif %}외주에서 따로 시공해요</span></div>
+          <span class="ship-sep-kb" data-sep-kind="outsource">외주</span>
+          {%- else %}
           <div class="ship-ph-load__nm"><strong>{{ ln.name }}</strong><span>{% if ln.spec %}{{ ln.spec }} · {% endif %}{{ ln.made }}공장에서 만듦</span></div>
           {{ load_pick(order.id, ln.ref, ln.load, 'phone') }}
           {{ load_both(order.id, ln.ref, ln.load, ln.made, 'phone') }}
+          {%- endif %}
         </div>
         {%- endfor %}
       </div>
@@ -97,7 +105,7 @@
         {%- for ln in _ld.lines %}
         <div class="ship-ph-load__row">
           <div class="ship-ph-load__nm"><strong>{{ ln.name }}</strong>{% if ln.spec %}<span>{{ ln.spec }}</span>{% endif %}</div>
-          {{ load_chip(ln.load) }}
+          {%- if ln.outsource %}<span class="ship-sep-kb" data-sep-kind="outsource">외주</span>{% else %}{{ load_chip(ln.load) }}{% endif %}
         </div>
         {%- endfor %}
       </div>
