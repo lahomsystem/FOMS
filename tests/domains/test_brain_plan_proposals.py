@@ -326,3 +326,17 @@ def test_conflict_proposals_carry_the_items_they_are_about(admin):
                                                          BrainChange.item_type.in_(("conflict", "question")))).scalars().all()
     about = {c.item_type: [e for e in c.evidence if e.startswith("about:")] for c in rows}
     assert about == {"conflict": ["about:lahom/p-calc"], "question": ["about:lahom/pol"]}  # 없는 'gone' 은 빠진다
+
+
+def test_pre_order_step_without_erp_is_filed_but_a_wrong_erp_is_skipped(admin):
+    """주문 전 단계(상담 · 견적)는 ERP 단계 없이 제안되고, 짚은 ERP 단계가 틀리면 지금처럼 건너뛴다(2026-12-11)."""
+    document = {"schema": "synth_data_plan/1", "items": [], "new_items": [
+        {"type": "process_step", "key": "process_step/consult", "pref_label": f"{MARK} 상담", "aliases": []},
+        {"type": "process_step", "key": "process_step/bad", "erp": "erp:stage/NOPE", "pref_label": f"{MARK} 틀림",
+         "aliases": []}]}
+    out = run_plan(document)
+    assert out["filed"] == {"create": 1} and out["skipped"] == {"shape": 1}
+    approve_all(admin)
+    step = current_object(db_session, "process_step/consult")
+    assert step is not None and not (step.payload or {}).get("erp_stage")
+    assert current_object(db_session, "process_step/bad") is None
