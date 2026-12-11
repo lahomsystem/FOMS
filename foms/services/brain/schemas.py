@@ -166,7 +166,7 @@ TYPE_SCHEMAS: dict[str, tuple[Prop, ...]] = {
     "term": (_desc("뜻", required=False), *_LABELS),
     "fact": (_desc("사실 글"), _CHECKED, *_LABELS),
     "process_step": (_desc(required=False),
-                     Prop("payload.erp_stage", "ERP 단계", "enum", required=True, choices=ERP_STAGES, key=True),
+                     Prop("payload.erp_stage", "ERP 단계", "enum", required=False, choices=ERP_STAGES, key=True),
                      Prop("payload.step_order", "단계 차례", "int", low=1, high=99, key=True),
                      # 일정 질문(부록 A S05 · S06)에 답하는 칸 — 다음 단계까지 걸리는 날 · 그날 걸리는 시간 · 되는 요일 · 시간대 · 쉬는 날
                      Prop("payload.days_to_next", "다음 단계까지", "int", low=0, high=180, unit="일", key=True),

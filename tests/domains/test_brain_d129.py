@@ -192,10 +192,15 @@ def test_supersedes_and_broader_cycles_are_blocked(admin):
 
 
 # ── 다음 3 · 공정 단계 ───────────────────────────────────────────────────
+def test_process_step_without_erp_stage_passes(admin):
+    assert _shape("process_step", payload={}) == []
+    assert _shape("process_step", payload={"erp_stage": ""}) == []
+
+
 def test_process_step_points_at_an_erp_stage(admin):
     assert _shape("process_step", payload={"erp_stage": "MEASURE", "step_order": 2, "aliases": ["실측 방문"]}) == []
     assert any(p.startswith("payload.erp_stage") for p in _shape("process_step", payload={"erp_stage": "NOPE"}))
-    assert any(p.startswith("payload.erp_stage") for p in _shape("process_step", payload={"step_order": 1}))
+    assert _shape("process_step", payload={"step_order": 1}) == []  # 주문 전 단계(상담 · 견적)는 ERP 단계 없이 통과
     create(db_session, admin, "common/step-measure", item_type="process_step", name="실측",
            payload={"erp_stage": "MEASURE", "step_order": 2, "aliases": ["실측 방문"]})
     create(db_session, admin, "common/visit", item_type="policy", name="합성 방문 정책", checked_at="2026-10-20",

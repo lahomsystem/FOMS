@@ -304,10 +304,12 @@ def _new_items(run: Run, rows: Iterable[Any], linked: frozenset[str] = frozenset
         refs = list(new.get("value_from_hint") or [])
         if item_type == "process_step":
             stage = _stage_of(new)
-            if stage not in ERP_STAGES:
+            if stage in ERP_STAGES:
+                payload["erp_stage"], refs = stage, [f"erp:stage/{stage.lower()}"]
+            elif new.get("erp"):  # ERP 단계를 짚었는데 틀린 값 — 막는다
                 run.skipped["shape"] += 1
                 continue
-            payload["erp_stage"], refs = stage, [f"erp:stage/{stage.lower()}"]
+            # 짚은 ERP 단계가 없고 키 끝도 단계가 아니면 주문 전 단계(상담 · 견적) — 단계 없이 만든다
         text = one_line(new.get("text"), MAX_TEXT) or (label if item_type in _LABEL_TEXT else None)
         if item_type == SITUATION:
             text = situation_text(new.get("text"))
