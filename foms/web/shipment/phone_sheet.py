@@ -202,7 +202,7 @@ def phone_sheet_context(db, order: Any, user: Any, *, target_date: str, settings
     installer = _is_installer(user)
     return {
         'installer': installer,
-        'day': day_label(target_date, today) if target_date else None,
+        'day': day_label(target_date, today) if target_date else None, 'date': target_date or '',
         'orderer': card.get('orderer_name') or '',
         'urgent': bool((card.get('alerts') or {}).get('urgent')),
         'unpaid': unpaid,

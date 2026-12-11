@@ -27,6 +27,7 @@ import datetime
 import hashlib
 import json
 import logging
+import re
 from functools import wraps
 from typing import Any, Callable, List, Mapping, Optional
 
@@ -45,7 +46,9 @@ from foms.services.production.factory_constants import normalize_factory
 from foms.services.shipment import packing_factory as pf
 # 기본 목록(품목마다 3줄)은 서비스 순수 함수 — 출고 준비 상태(세부 창 "패킹 0/6")가 같은 목록으로 센다(설계서 2026-12-03-mobile-shipment §3).
 from foms.services.shipment.packing_items import PACKING_PART_SUFFIXES as _DERIVED_PART_SUFFIXES  # noqa: F401 — 옛 이름
+from foms.services.shipment.packing_items import day_rows
 from foms.services.shipment.packing_items import derive_packing_items as _derive_packing_items
+from foms.services.shipment_dashboard_helpers import visible_items_for_dates
 from foms.services.shipment.packing_access import (
     PACKING_DENIED_MESSAGE,
     can_view_packing,
@@ -149,6 +152,26 @@ def _packing_payload(
     }
 
 
+_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _for_day(order: Any, data: dict[str, Any]) -> dict[str, Any]:
+    """``?date=`` 가 있으면 그날 시공 품목 줄만 보낸다(사장님 2026-12-11 '패킹 목록 창도 그날 것만').
+
+    저장은 늘 전체 목록에 하고(체크는 줄 열쇠로 찾는다) 응답 목록과 숫자만 그날 것으로 줄인다. 공장 꼴은 도면 장 단위라 그대로.
+    """
+    day = str(request.args.get("date") or "")
+    rows = data.get("items")
+    if not _DAY.match(day) or not isinstance(rows, list) or data.get("layout") == pf.LAYOUT_FACTORY:
+        return data
+    sd = order.structured_data if isinstance(order.structured_data, dict) else {}
+    kept = day_rows(sd, rows, visible_items_for_dates(order, target_date=day))
+    if len(kept) == len(rows):
+        return data
+    return {**data, **_packing_payload(kept, data.get("persisted", False), data.get("departed_at"),
+                                       data.get("departed_by_name"), data.get("can_check"))}
+
+
 @erp_shipment_bp.route("/api/erp/shipment/packing/<int:order_id>", methods=["GET"])
 @_packing_edit_required
 def api_shipment_packing_get(order_id: int):
@@ -158,7 +181,7 @@ def api_shipment_packing_get(order_id: int):
     if not order:
         return jsonify({"success": False, "error": "주문을 찾을 수 없습니다."}), 404
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
-    return jsonify({"success": True, "data": _read_payload(sd)})
+    return jsonify({"success": True, "data": _for_day(order, _read_payload(sd))})
 
 
 def _read_payload(sd: dict[str, Any]) -> dict[str, Any]:
@@ -451,6 +474,7 @@ def api_shipment_packing_save(order_id: int):
             captured["items"], True, captured.get("departed_at"), captured.get("departed_by_name"),
             single_factory_can_check(user),
         )
+    data = _for_day(order, data)
     data["mutation_receipt"] = outcome.read_receipt_id
 
     resp = jsonify({"success": True, "data": data})

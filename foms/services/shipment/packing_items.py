@@ -58,7 +58,7 @@ def derive_packing_items(sd: Any) -> list[dict[str, Any]]:
 _ITEM_KEY = re.compile(r"^item(\d+)_")
 
 
-def _day_rows(sd: Any, rows: list[dict[str, Any]], day_items: Optional[list]) -> list[dict[str, Any]]:
+def day_rows(sd: Any, rows: list[dict[str, Any]], day_items: Optional[list]) -> list[dict[str, Any]]:
     """그날 품목 줄만(시공일이 나뉜 주문 — 사장님 2026-12-11 '패킹 개수도 그날 것만').
 
     ``day_items`` = 그날 보이는 품목(``visible_items_for_dates`` 결과, ``sd['items']`` 와 같은 사전 객체). 없거나 모든 품목이면 그대로.
@@ -101,7 +101,7 @@ def packing_state(sd: Any, day_items: Optional[list] = None) -> dict[str, Any]:
     else:
         packing = stored_packing(sd)
         rows = [r for r in packing["items"] if isinstance(r, dict)] if packing else derive_packing_items(sd)
-        rows = _day_rows(sd, rows, day_items)
+        rows = day_rows(sd, rows, day_items)
         checked = sum(1 for r in rows if r.get("checked"))
         total = len(rows)
         text = f"{checked}/{total}"
@@ -109,4 +109,4 @@ def packing_state(sd: Any, day_items: Optional[list] = None) -> dict[str, Any]:
             "done": persisted and total > 0 and checked == total, "text": text}
 
 
-__all__ = ["PACKING_PART_SUFFIXES", "derive_packing_items", "packing_state"]
+__all__ = ["PACKING_PART_SUFFIXES", "day_rows", "derive_packing_items", "packing_state"]

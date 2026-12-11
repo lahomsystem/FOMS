@@ -139,3 +139,15 @@ def test_이틀_나눠_시공하면_패킹_수와_담당_줄도_그날_것만(ap
     assert "0/3" in first and "0/9" not in first
     assert "0/6" in second
     assert "시공<b>가짜박기사</b>" in first and "시공<b>가짜최기사</b>" in second
+    # 패킹 목록 창도 그날 것만(사장님 2026-12-11) — 단추가 날짜를 넘기고, API 는 그날 줄만 · 날짜 없으면 전부.
+    assert f'data-date="{_d(0)}"' in first
+    day1 = client.get(f"/api/erp/shipment/packing/{oid}?date={_d(0)}").get_json()["data"]
+    every = client.get(f"/api/erp/shipment/packing/{oid}").get_json()["data"]
+    assert day1["total"] == 3 and all(r["key"].startswith("item0_") for r in day1["items"])
+    assert every["total"] == 9
+    _login(client, monkeypatch, on=True, team="CONSTRUCTION")  # 체크 저장은 시공팀 몫
+    saved = client.post(f"/api/erp/shipment/packing/{oid}?date={_d(3)}",
+                        json={"updates": [{"key": "item1_body", "checked": True}]}).get_json()
+    assert saved["success"], saved
+    assert saved["data"]["total"] == 6 and saved["data"]["checked_count"] == 1
+    assert client.get(f"/api/erp/shipment/packing/{oid}").get_json()["data"]["total"] == 9
