@@ -64,22 +64,27 @@ def git_show(root: str | Path, sha: str) -> tuple[str, list[tuple[str, str]]] | 
     return parse_name_status(r.stdout)
 
 
-def file_digest(root: str | Path, rel: str) -> str:
-    """파일 내용의 sha256(`edit` 줄의 sha 와 같은 뜻). 지워졌으면 빈 글자."""
-    p = Path(root) / rel
+def commit_digest(root: str | Path, commit: str, rel: str) -> str | None:
+    """커밋 안 파일 내용의 sha256(`git show <커밋>:<경로>`). 그 커밋에서 지워졌거나 못 읽으면 None.
+
+    지금 작업 트리가 아니라 커밋 내용으로 잰다 — 그 뒤에 파일이 바뀌어도 줄의 지문은 변하지 않는다.
+    """
     try:
-        return hashlib.sha256(p.read_bytes()).hexdigest()
-    except OSError:
-        return ""
+        r = subprocess.run(["git", "-c", "core.quotepath=false", "show", f"{commit}:{rel}"],
+                           cwd=str(root), capture_output=True, timeout=SHOW_TIMEOUT)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return hashlib.sha256(r.stdout).hexdigest() if r.returncode == 0 else None
 
 
 def _append_commit(root: str, session: str, full: str, files: list[tuple[str, str]]) -> list[dict]:
-    """커밋 하나의 파일마다 `shell-commit` 줄을 적는다. `A` 만 existed:false."""
+    """커밋 하나의 파일마다 `shell-commit` 줄을 적는다. `A` 만 existed:false, 지운 파일(`D`)의 지문은 None."""
     rows = []
     for status, rel in files:
+        digest = None if status == "D" else commit_digest(root, full, rel)
         rows.append(ol.append(
             edits_path(session), "shell-commit", BY, path=rel, root=str(root),
-            sha=file_digest(root, rel), commit=full, existed=(status != "A"),
+            sha=digest, commit=full, existed=(status != "A"),
             tool_use_id=None))
     return rows
 
@@ -88,25 +93,26 @@ def sync_commits(project_root: str | Path, session: str | None) -> list[dict]:
     """이 창이 만든 커밋 가운데 아직 안 옮긴 것을 장부로 옮기고, 새로 적은 줄을 돌려준다.
 
     파라미터:
-        project_root: 커밋 원장이 있는 저장소(작업 폴더) 뿌리.
+        project_root: 커밋 원장이 있는 저장소(작업 폴더) 뿌리. 메인 체크아웃 등 원장을 두는 다른 뿌리도
+            `scl.ledger_roots` 로 함께 읽는다(같은 커밋은 한 번만 옮긴다).
         session: 창 번호. 없으면 아무것도 하지 않는다.
     반환:
         새로 적은 `shell-commit` 줄 목록(없으면 빈 목록). 같은 커밋은 두 번 적지 않는다.
+        줄의 `root` 는 그 커밋의 원장을 읽은 저장소, `sha` 는 그 커밋 안 파일 내용의 지문이다.
     """
     if not session:
         return []
-    root = str(project_root)
-    shas = scl.session_shas(root, session)
-    if not shas:
-        return []
     done = moved_commits(session)
     rows: list[dict] = []
-    for sha in shas:
-        if scl.sha_in_list(sha, done):
-            continue
-        shown = git_show(root, sha)
-        if shown is None:
-            continue
-        full, files = shown
-        rows += _append_commit(root, session, full or sha, files)
+    for root in scl.ledger_roots(str(project_root)):
+        for sha in scl.session_shas(root, session):
+            if scl.sha_in_list(sha, done):
+                continue
+            shown = git_show(root, sha)
+            if shown is None:
+                continue
+            full, files = shown
+            full = full or sha
+            rows += _append_commit(root, session, full, files)
+            done.append(full)
     return rows

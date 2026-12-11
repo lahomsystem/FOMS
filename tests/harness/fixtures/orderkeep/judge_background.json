@@ -1,0 +1,22 @@
+{
+  "session_id": "aaaa1111-0000",
+  "transcript_path": "C:/Users/test/.claude/projects/p/aaaa1111-0000.jsonl",
+  "cwd": "C:/DEV/FOMS",
+  "prompt_id": "pid",
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Agent",
+  "tool_input": {
+    "subagent_type": "mockup-judge",
+    "description": "판정",
+    "prompt": "[판정 w-1211-aaaa1111 #1 #2 #3]",
+    "run_in_background": true
+  },
+  "tool_use_id": "toolu_judge_001",
+  "permission_mode": "bypassPermissions",
+  "tool_response": {
+    "isAsync": true,
+    "status": "async_launched",
+    "agentId": "a1b2c3d4e5f6a7b8c",
+    "outputFile": "C:/Users/test/AppData/Local/Temp/agent-a1b2c3d4e5f6a7b8c.output"
+  }
+}

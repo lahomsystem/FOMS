@@ -149,28 +149,42 @@ class FixtureServer:
         self._tmp = tempfile.TemporaryDirectory(prefix="foms-fixture-")
         self.egress_log = str(Path(self._tmp.name) / "egress.log")
         self._proc: Optional[subprocess.Popen] = None
+        self._log: Any = None
+        self.log_path = ""
 
     def start(self) -> "FixtureServer":
         """프로세스를 띄우고 포트가 열릴 때까지 기다린다."""
         env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
-        cmd = [sys.executable, "-m", f"tools.qa.fixtures.{self.name}", "--tree", self.tree,
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        self.log_path = str(Path(self._tmp.name) / "server.log")
+        cmd = [sys.executable, "-m", f"tools.qa.fixtures.{self.name}", "--tree", self.tree, "--port", str(port),
                "--db", str(Path(self._tmp.name) / "qa.db"), "--egress-log", self.egress_log]
-        self._proc = subprocess.Popen(cmd, cwd=str(REPO_ROOT), env=env, stdout=subprocess.PIPE,
-                                      stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
-        deadline, seen = time.monotonic() + self.timeout, []
+        # 출력은 파일로 보낸다. 관(PIPE)으로 잡고 안 읽으면 요청이 쌓여 관이 차고 서버가 멈춘다.
+        self._log = open(self.log_path, "wb")
+        self._proc = subprocess.Popen(cmd, cwd=str(REPO_ROOT), env=env, stdout=self._log, stderr=subprocess.STDOUT)
+        deadline = time.monotonic() + self.timeout
         while time.monotonic() < deadline:
-            line = self._proc.stdout.readline()
-            if not line:
-                if self._proc.poll() is not None:
-                    break
-                continue
-            seen.append(line.rstrip())
-            if line.startswith(_READY):
-                self.port = int(line[len(_READY):].split()[0])
-                self.base_url = f"http://127.0.0.1:{self.port}"
+            if self._proc.poll() is not None:
+                break
+            if port_is_open(port):
+                self.port = port
+                self.base_url = f"http://127.0.0.1:{port}"
                 return self
+            time.sleep(0.2)
+        tail = self._log_tail()
         self.stop()
-        raise RuntimeError("준비물 서버가 뜨지 못했습니다:\n" + "\n".join(seen[-30:]))
+        raise RuntimeError("준비물 서버가 뜨지 못했습니다:\n" + tail)
+
+    def _log_tail(self) -> str:
+        """서버 로그 끝 30줄."""
+        try:
+            self._log.flush()
+            text = Path(self.log_path).read_text(encoding="utf-8", errors="replace")
+        except (OSError, AttributeError):
+            return ""
+        return "\n".join(text.splitlines()[-30:])
 
     def egress_requests(self) -> list[str]:
         """막힌 바깥 요청 목록(비어 있어야 정상)."""
@@ -189,8 +203,9 @@ class FixtureServer:
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.wait(timeout=10)
-        if proc is not None and proc.stdout:
-            proc.stdout.close()
+        log, self._log = getattr(self, "_log", None), None
+        if log is not None:
+            log.close()
         with contextlib.suppress(OSError):
             self._tmp.cleanup()
 

@@ -1,0 +1,26 @@
+{
+  "session_id": "{SID}",
+  "transcript_path": "{REPO}/t.jsonl",
+  "cwd": "{REPO}",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "medium"
+  },
+  "prompt_id": "p-1",
+  "scratchpad_dir": "{SCRATCH}",
+  "hook_event_name": "PostToolUse",
+  "tool_name": "NotebookEdit",
+  "tool_use_id": "toolu_01NotebookEditSample0000",
+  "duration_ms": 9,
+  "tool_input": {
+    "notebook_path": "{REPO}/nb.ipynb",
+    "cell_id": "c1",
+    "new_source": "x = 1",
+    "edit_mode": "replace"
+  },
+  "tool_response": {
+    "new_source": "x = 1",
+    "cell_id": "c1",
+    "edit_mode": "replace"
+  }
+}

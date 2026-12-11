@@ -137,5 +137,38 @@ def test_deleted_and_renamed_and_korean_path(repo):
     sha = git(repo, "rev-parse", "HEAD")
     scl.append_commit(str(repo), "S1", sha)
     got = {r["path"]: r for r in oc.sync_commits(repo, "S1")}
-    assert got["old.txt"]["existed"] is True and got["old.txt"]["sha"] == ""
+    assert got["old.txt"]["existed"] is True and got["old.txt"]["sha"] is None
     assert got["새이름.txt"]["existed"] is True
+
+
+def test_digest_is_of_commit_content_not_working_tree(repo):
+    import hashlib
+
+    sha = commit(repo, {"templates/a.html": "첫 내용"})
+    (repo / "templates" / "a.html").write_text("나중에 바뀜", encoding="utf-8")
+    scl.append_commit(str(repo), "S1", sha)
+    row = oc.sync_commits(repo, "S1")[0]
+    assert row["sha"] == hashlib.sha256("첫 내용".encode("utf-8")).hexdigest()
+
+
+def test_other_worktree_commit_root_is_the_committing_repo(repo, tmp_path):
+    wt = tmp_path / "wt"
+    git(repo, "worktree", "add", "-q", "-b", "side", str(wt))
+    sha = commit(wt, {"static/w.css": "w"})
+    scl.append_commit(str(wt), "S1", sha)
+    out = oc.sync_commits(wt, "S1")
+    assert [r["root"] for r in out] == [str(wt)]
+    assert [r["path"] for r in out] == ["static/w.css"]
+
+
+def test_main_checkout_ledger_is_read_too_and_commit_moved_once(repo, tmp_path):
+    wt = tmp_path / "wt2"
+    git(repo, "worktree", "add", "-q", "-b", "side2", str(wt))
+    only_main = commit(repo, {"static/m.css": "m"})
+    both = commit(wt, {"static/b.css": "b"})
+    scl.append_commit(str(repo), "S1", only_main)
+    scl.append_commit(str(repo), "S1", both)
+    scl.append_commit(str(wt), "S1", both)
+    out = oc.sync_commits(wt, "S1")
+    assert sorted(r["path"] for r in out) == ["static/b.css", "static/m.css"]
+    assert oc.sync_commits(wt, "S1") == []

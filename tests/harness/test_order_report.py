@@ -161,11 +161,49 @@ def test_light_closed_cards_and_files(env):
                    existed=True, tool_use_id=p)
     card = env / "w-1211-sess0001"
     ol.append(card / "events.jsonl", "open", "t", base_commit="x")
-    ol.append(card / "events.jsonl", "attached", "t", session="sess0001", starts=[1, 1, 1])
-    ol.append(card / "events.jsonl", "closed", "t", ends=[1, 3, 1])
+    ol.append(card / "events.jsonl", "attached", "t", session="sess0001", starts={"owner": 1, "edits": 1, "state": 1})
+    ol.append(card / "events.jsonl", "closed", "t", ends={"owner": 1, "edits": 3, "state": 1})
     lines, _ = rep.report(7, "log")
     assert any("닫은 가벼운 카드 1건" in x and "고친 파일 2개" in x for x in lines)
     assert any("sess0001"[:8] + " 1" in x for x in lines)
+
+
+def _edits(sid: str, paths) -> None:
+    for p in paths:
+        raw_append(env_root() / "_sessions" / sid / "edits.jsonl", "edit", path=p, root="r", tool="Edit",
+                   agent_type=None, sha="s", existed=True, tool_use_id=p)
+
+
+def env_root() -> Path:
+    return ol.tasks_root()
+
+
+def test_closed_card_with_two_sessions_counts_each_window_range(env):
+    """창이 여럿이면 `ends` 는 `{창: {...}}` 모양이다 — 창마다 자기 끝 줄까지만 센다."""
+    fill_pairs(3, 10)
+    _edits("sess0001", ["a.py", "b.py", "late.py"])
+    _edits("sess0002", ["c.py", "after.py"])
+    card = env / "w-1211-sess0001"
+    ev = card / "events.jsonl"
+    ol.append(ev, "open", "t", base_commit="x")
+    for sid in ("sess0001", "sess0002"):
+        ol.append(ev, "attached", "t", session=sid, starts={"owner": 1, "edits": 1, "state": 1})
+    ol.append(ev, "closed", "t", ends={"sess0001": {"owner": 0, "edits": 2, "state": 0},
+                                       "sess0002": {"owner": 0, "edits": 1, "state": 0}})
+    lines, _ = rep.report(7, "log")
+    assert any("닫은 가벼운 카드 1건" in x and "고친 파일 3개" in x for x in lines), lines
+
+
+def test_reopened_card_is_not_counted_as_closed(env):
+    fill_pairs(3, 10)
+    _edits("sess0001", ["a.py"])
+    ev = env / "w-1211-sess0001" / "events.jsonl"
+    ol.append(ev, "open", "t", base_commit="x")
+    ol.append(ev, "attached", "t", session="sess0001", starts={"owner": 1, "edits": 1, "state": 1})
+    ol.append(ev, "closed", "t", ends={"owner": 0, "edits": 1, "state": 0})
+    ol.append(ev, "reopened", "t")
+    lines, _ = rep.report(7, "log")
+    assert any("닫은 가벼운 카드 0건" in x for x in lines), lines
 
 
 def raw_append(file: Path, kind: str, **fields) -> None:

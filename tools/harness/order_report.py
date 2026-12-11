@@ -23,6 +23,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import order_ledger as ol  # noqa: E402
+import task_card_state_load as tcl  # noqa: E402
 from order_ledger_checks import find_tags  # noqa: E402
 
 MIN_BIG_CARDS = 3
@@ -66,25 +67,14 @@ def _card_dirs(root: Path) -> list[Path]:
         if root.is_dir() else []
 
 
-def _line_no(spot: Any, idx: int) -> int | None:
-    """줄 번호 셋(`{"owner","edits","state"}` 이나 `[owner, edits, state]`) 가운데 고친 파일 장부 것."""
-    if isinstance(spot, dict):
-        value = spot.get("edits")
-    elif isinstance(spot, (list, tuple)) and len(spot) > idx:
-        value = spot[idx]
-    else:
-        value = None
-    return value if isinstance(value, int) else None
-
-
 def _closed_edit_paths(root: Path, events: list[dict[str, Any]]) -> set[str]:
-    """닫은 카드의 범위(시작~끝, 양 끝 포함) 안에서 센 줄이 고친 파일 경로들."""
-    ends = next((r.get("ends") for r in reversed(events) if r.get("k") == "closed"), None)
+    """닫은 카드의 범위(시작~끝, 양 끝 포함) 안에서 센 줄이 고친 파일 경로들.
+
+    범위는 카드 읽기 쪽과 같은 `ranges_from_events` 로 센다(창이 여럿인 모양 · 다시 열기를 같이 따진다)."""
     paths: set[str] = set()
-    for att in (r for r in events if r.get("k") == "attached"):
-        f = root / "_sessions" / str(att.get("session")) / "edits.jsonl"
-        lo, hi = _line_no(att.get("starts"), 1) or 1, _line_no(ends, 1)
-        for r in _read_or_empty(f):
+    for sid, rng in tcl.ranges_from_events(events)[1].items():
+        lo, hi = rng["edits"]
+        for r in _read_or_empty(root / "_sessions" / sid / "edits.jsonl"):
             if r.get("k") in ("edit", "shell-commit") and r["n"] >= lo and (hi is None or r["n"] <= hi):
                 paths.add(str(r.get("path")))
     return paths
@@ -116,7 +106,7 @@ def _card_facts(root: Path, cutoff: datetime) -> dict[str, Any]:
             for a in (r for r in events if r.get("k") == "attached"):
                 per_session.setdefault(str(a.get("session")), set()).add(d.name)
         shut = [r for r in events if r.get("k") == "closed"]
-        if shut and (_when(shut[-1]) or cutoff) >= cutoff:
+        if shut and tcl.ranges_from_events(events)[0] == "closed" and (_when(shut[-1]) or cutoff) >= cutoff:
             closed[d.name] = _closed_edit_paths(root, events)
     return {"opened": opened, "per_session": per_session, "closed": closed}
 
