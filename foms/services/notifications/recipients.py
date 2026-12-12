@@ -382,7 +382,11 @@ def ensure_user_states(
     :param read_at_by_user: {user_id: read_at datetime} — 신규 state 의 초기 read_at
     :return: 신규 생성된 NotificationUserState 리스트
     """
+    from foms.services.notifications.muted_teams import muted_user_ids
+
     read_at_by_user = read_at_by_user or {}
+    recipient_source_map = dict(recipient_source_map)
+    muted = muted_user_ids(db, recipient_source_map.keys())  # 시공팀은 알림을 받지 않는다(muted_teams)
     existing = {
         int(uid)
         for (uid,) in db.query(NotificationUserState.user_id).filter(
@@ -390,9 +394,9 @@ def ensure_user_states(
         )
     }
     created: List[NotificationUserState] = []
-    for user_id, source in dict(recipient_source_map).items():
+    for user_id, source in recipient_source_map.items():
         uid = int(user_id)
-        if uid in existing:
+        if uid in existing or uid in muted:
             continue
         state = NotificationUserState(
             notification_id=notification.id,

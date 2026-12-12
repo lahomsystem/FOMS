@@ -25,6 +25,7 @@ from sqlalchemy import func
 from foms.web.auth import login_required
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.notifications.push_sender import send_test_push, subscription_status_rows
+from foms.services.notifications.muted_teams import user_id_is_muted
 from foms.services.request_write_guard import require_same_origin_write
 from db import get_db
 from models import NotificationPushSubscription, NotificationUserState
@@ -147,7 +148,7 @@ def _latest_active_subscription(db: Any, user_id: int) -> Optional[NotificationP
 
 def _unread_count(db: Any, user_id: Optional[int]) -> int:
     """현재 사용자 미읽음·미보관 알림 수(배지와 동일 기준)."""
-    if user_id is None:
+    if user_id is None or user_id_is_muted(db, user_id):  # 시공팀은 알림을 받지 않는다(muted_teams)
         return 0
     count = (
         db.query(func.count(NotificationUserState.id))
