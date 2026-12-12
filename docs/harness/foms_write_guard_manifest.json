@@ -419,6 +419,10 @@
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/construction/evidence"
     },
+    "erp_orders_construction.api_construction_evidence_remove": {
+      "mode": "guard",
+      "rule": "/api/orders/<int:order_id>/construction/evidence"
+    },
     "erp_orders_construction.api_construction_fail": {
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/construction/fail"

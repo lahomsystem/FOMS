@@ -101,7 +101,7 @@ def test_cgate_photo_upload_optimistic_thumbnail_rollback_preserved() -> None:
     js = _read(CGATE_JS)
     fn = js.split("function handlePhotoUpload", 1)[1]
     fn = fn[: fn.index("\n  }\n")]
-    assert "thumbs.appendChild(img)" in fn  # 낙관 삽입
+    assert "img = THUMBS.add(thumbs, kind" in fn  # 낙관 삽입(foms-cgate-thumbs.js 가 그린다)
     assert "img.parentNode.removeChild(img)" in fn  # 실패 시 rollback
     assert "err.fomsMessage" in fn  # 분류 메시지 노출
 
