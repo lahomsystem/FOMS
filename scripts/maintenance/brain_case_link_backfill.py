@@ -287,7 +287,7 @@ def run_eval(session: Any, args: argparse.Namespace, now: datetime.datetime, cli
     session.rollback()
     by_conf = {k: {"right": c["right"], "wrong": c["wrong"], "none": c["none"],
                    "right_rate": round(c["right"] / sum(c.values()), 3) if c else None} for k, c in table.items()}
-    keyed = [table[CONF_HIGH], table[CONF_MID]]
+    keyed = [table[c] for c in link.COUNTED_CONF]
     right, wrong = sum(c["right"] for c in keyed), sum(c["wrong"] for c in keyed)
     total = sum(sum(c.values()) for c in table.values())
     return {"mode": "eval", "known_cases": len(answers), "usable": len(items), "no_vector": len(items) - len(ready),
