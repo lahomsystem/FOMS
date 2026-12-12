@@ -265,3 +265,51 @@ def test_off_mode_or_bad_ids_are_silent(env, monkeypatch):
     monkeypatch.setenv("FOMS_ORDER_GATE", "off")
     assert judge_stop.handle(payload(env)) is None
     assert judged() == [] and seen() == []
+
+
+# ---------------------------------------------------------------- 작업 폴더 지문(tree_print) — 백그라운드 길
+
+def _tree_repo(env, monkeypatch) -> Path:
+    """지문을 켜고, 이 창이 혼자 쓰는 작업 폴더 하나(git init)를 만든다."""
+    import subprocess
+
+    from orderkeep import tree_print
+
+    monkeypatch.delenv(tree_print.SWITCH_ENV, raising=False)
+    repo = env / "wrepo"
+    repo.mkdir()
+    (repo / "a.py").write_text("X = 1\n", encoding="utf-8")
+    for args in (["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-q", "-m", "init"]):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=repo, check=True,
+                       capture_output=True)
+    ol.append(sdir() / "state.jsonl", "judge_call", "t", tool_use_id=CALL_ID, card=CARD, items=[1, 2, 3],
+              tagged=True, tree=tree_print.measure([str(repo)], "brief", SID))
+    return repo
+
+
+def test_background_stop_dropped_when_tree_changed(env, monkeypatch):
+    """백그라운드 일꾼이 끝날 때(SubagentStop)도 부를 때 적은 지문과 견줘, 셸 고침이 있으면 버린다."""
+    repo = _tree_repo(env, monkeypatch)
+    (repo / "a.py").write_text("X = 22\n", encoding="utf-8")  # 훅을 거치지 않은 고침
+    out = judge_stop.handle(payload(env))
+    assert_screen_only(out)
+    assert judged() == []
+    assert "판정이 도는 동안 파일이 고쳐졌습니다" in log_reasons()[0] and str(repo) in log_reasons()[0]
+
+
+def test_background_stop_written_when_tree_same(env, monkeypatch):
+    _tree_repo(env, monkeypatch)
+    judge_stop.handle(payload(env))
+    assert len([r for r in judged() if r["k"] == "verdict"]) == 3
+
+
+def test_second_report_is_dropped_before_measuring(env, monkeypatch):
+    """이미 적힌 일꾼의 보고는 지문을 다시 뜨지 않고 두 번째 보고로 버린다(`_check_first` 가 먼저)."""
+    repo = _tree_repo(env, monkeypatch)
+    p = payload(env)
+    judge_stop.handle(p)
+    (repo / "a.py").write_text("X = 3\n", encoding="utf-8")
+    call_row = [r for r in ol.read(sdir() / "state.jsonl") if r["k"] == "judge_call"][-1]
+    with pytest.raises(judge.Skip) as caught:
+        judge.record(CARD, AGENT, p["last_assistant_message"], call_row, SID)
+    assert str(caught.value) == judge.MSG_SECOND

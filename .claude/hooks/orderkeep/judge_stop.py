@@ -170,7 +170,7 @@ def _run(payload: dict[str, Any], sid: str, agent: str) -> dict[str, Any] | None
     card = str(call["card"])
     try:
         judge.take_report(sid, call.get("tool_use_id"), agent)
-        plan = judge.record(card, agent, _check(payload, meta, call), call)
+        plan = judge.record(card, agent, _check(payload, meta, call), call, sid)
     except Skip as skip:
         return _skip(sid, card, str(skip))
     return _note(judge.done_text(card, plan))

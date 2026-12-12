@@ -20,6 +20,7 @@ auto 보고에 딸려 오는 `handbackReport.toolUseId` 는 일꾼을 부른 호
 버린다. 덧말을 받은 일꾼(`judge_sent` 줄, [C] 가 켜는 방식과 상관없이 적는다)의 보고도 버린다.
 판정하는 동안(`judge_call` 뒤) 그 카드에 고친 파일 줄(`edit` · `shell`)이나 총괄 주장 줄이 생겼으면
 적지 않는다(판정 줄 시각이 끝난 때라 낡은 합격이 새것처럼 읽힌다). 커밋(`shell-commit`)은 세지 않는다.
+장부가 못 잡는 셸 고침(`.py` · `.md` 등)은 부를 때와 적을 때의 작업 폴더 지문(`tree_print.py`)을 견줘 잡는다.
 장부를 못 읽거나 · 잠금을 못 잡거나 · 쓰기에 실패해도 흔적 없이 사라지지 않게 까닭을 남기고 버린다.
 보고 읽기와 줄 만들기(순수 함수)는 `judge_plan.py` 에 있다.
 
@@ -47,7 +48,7 @@ if str(_HARNESS) not in sys.path:
 import order_ledger as ol  # noqa: E402
 from task_card_state_load import ranges_from_events  # noqa: E402
 
-from . import edits  # noqa: E402
+from . import edits, tree_print  # noqa: E402
 from .judge_plan import (  # noqa: E402,F401 — 보고 읽기 · 줄 만들기는 judge_plan.py, 이름은 여기서 다시 내보낸다
     _BLOCK_RE,
     NEW_AREA_ITEM,
@@ -80,6 +81,10 @@ EDIT_KINDS = ("edit", "shell")
 LEDGER_ERRORS = (ol.LedgerError, TimeoutError, OSError)
 MSG_CHANGED = "판정하는 동안 파일이 고쳐졌으니 판정 일꾼을 다시 불러 주세요"
 MSG_CLAIMED = "판정하는 동안 총괄 주장 줄({kind})이 더해졌으니 판정 일꾼을 다시 불러 주세요"
+MSG_TREE = "판정이 도는 동안 파일이 고쳐졌습니다(작업 폴더 지문이 달라진 저장소: {roots}).{paths} 판정 일꾼을 다시 불러 주세요"
+MSG_TREE_PATHS = " 바뀐 파일: {paths}."
+MSG_MAIN_MOVED = "메인 지문 바뀜 · 이 창 고침과 안 겹침"
+MSG_MAIN_UNSURE = "메인 지문 바뀜 · 겹침을 못 따짐"
 MSG_SECOND = "같은 일꾼의 두 번째 보고입니다"
 MSG_SENT = "판정 일꾼에게 덧말(SendMessage)을 보낸 뒤의 보고입니다"
 MSG_ASYNC = ("판정 일꾼을 백그라운드로 불렀습니다. 판정은 일꾼이 끝날 때 카드에 적힙니다. "
@@ -282,6 +287,31 @@ def _check_unchanged(rows: list[dict[str, Any]], call: dict[str, Any]) -> None:
         raise Skip(MSG_CHANGED)
 
 
+def _check_tree(card: str, call: dict[str, Any], rows: list[dict[str, Any]], sid: str | None) -> None:
+    """판정을 부를 때 적어 둔 작업 폴더 지문(`judge_call.tree`)이 지금과 다르면 `Skip`.
+
+    셸로 고친 `.py` · `.md` 처럼 고친 파일 장부가 못 잡는 고침을 잡는다(`tree_print.py`). 이 창이 혼자 쓰는
+    작업 폴더는 지문이 다르면 버리고, 메인 checkout 은 바뀐 경로가 이 카드의 메인 고침과 겹칠 때만 버린다
+    (안 겹치거나 겹침을 못 따지면 `gate_log` 에 까닭을 갈라 한 줄 남기고 적는다). git 을 부르므로 카드 장부
+    잠금 밖에서 잰다. 지금 못 뜬 저장소는 버리는 까닭이 아니라 `hook_errors.jsonl` 에 남는다.
+    """
+    drop, quiet, unsure = tree_print.compare(call.get("tree"), call.get("tree_main"), rows, DEVICE, sid)
+    if drop:
+        paths = [p for found in drop.values() for p in found]
+        more = f" 외 {len(paths) - 3}개" if len(paths) > 3 else ""
+        shown = MSG_TREE_PATHS.format(paths=", ".join(paths[:3]) + more) if paths else ""
+        raise Skip(MSG_TREE.format(roots=", ".join(drop), paths=shown))
+    for msg, roots in ((MSG_MAIN_MOVED, quiet), (MSG_MAIN_UNSURE, unsure)):
+        if not roots:
+            continue
+        why = f"{msg}: {', '.join(roots)}"
+        try:
+            ol.append(ol.tasks_root() / "_log" / "gate_log.jsonl", "gate", DEVICE, device=DEVICE,
+                      rule="judge-tree-main", session=sid, card=card, reasons=[why])
+        except LEDGER_ERRORS as exc:
+            tree_print._log(DEVICE, f"{why} — gate_log 에 못 적음({type(exc).__name__})", sid)
+
+
 # ---------------------------------------------------------------- 적기 · 알리기
 
 def _store(cdir: Path, agent: str, text: str) -> str:
@@ -297,7 +327,8 @@ def _store(cdir: Path, agent: str, text: str) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def record(card: str, agent: str, text: str, call: dict[str, Any]) -> list[tuple[str, dict]]:
+def record(card: str, agent: str, text: str, call: dict[str, Any],
+           sid: str | None = None) -> list[tuple[str, dict]]:
     """보고 글 하나를 따져 카드에 옮겨 적는다(두 길이 함께 쓴다). 적은 (종류, 칸) 목록을 낸다.
 
     카드 장부를 읽고 줄을 만들어 덧붙이기까지를 잠금 하나로 묶는다 — 그사이 총괄이 항목을 더해도
@@ -307,6 +338,12 @@ def record(card: str, agent: str, text: str, call: dict[str, Any]) -> list[tuple
     events = cdir / "events.jsonl"
     if not events.is_file():
         raise Skip("카드 장부(events.jsonl)가 없습니다")
+    try:
+        rows = ol.read(events)
+    except LEDGER_ERRORS as exc:
+        raise Skip(f"카드 장부를 읽거나 쓰지 못했습니다({type(exc).__name__}: {exc})") from None
+    _check_first(cdir, rows, agent)  # 두 번째 보고는 지문을 다시 뜨지 않고 버린다(잠금 안에서 한 번 더 따진다)
+    _check_tree(card, call, rows, sid)
     planned: list[tuple[str, dict]] = []
 
     def build(rows: list[dict[str, Any]]) -> list[tuple[str, dict]]:
@@ -331,7 +368,7 @@ def _record(payload: dict[str, Any], resp: dict[str, Any], card: str,
     """PostToolUse 길 — 조건을 따지고 판정을 옮겨 적는다. 적은 줄 목록을 낸다."""
     agent = _check_call(payload, resp, call)
     take_report(str(payload.get("session_id")), payload.get("tool_use_id"), agent)
-    return record(card, agent, _report_text(resp), call or {})
+    return record(card, agent, _report_text(resp), call or {}, str(payload.get("session_id") or ""))
 
 
 def _out(message: str) -> dict[str, Any]:

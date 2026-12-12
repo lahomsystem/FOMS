@@ -1,0 +1,373 @@
+"""작업 폴더 지문 — 판정하는 동안 파일이 고쳐졌는지를 고친 도구와 상관없이 잡는다(설계서 [E1]).
+
+고친 파일 장부(`edit` · `shell` 줄)는 Edit · Write 와, 셸 감시가 보는 파일(`templates` · `static` · 잣대 파일)만
+잡는다. 셸 명령(python · sed 등)으로 그 밖의 파일을 고치면 놓친다. 그래서 판정을 부를 때(`brief._judge_call`)
+와 보고를 적을 때(`judge.record`) 저장소마다 작업 폴더 전체의 지문을 떠서 견준다.
+
+지문: 저장소의 index 를 임시 파일로 복사해 `GIT_INDEX_FILE` 로 가리키고 `git add -A` → `git write-tree`.
+그 트리 번호가 지문이다. 진짜 index 는 건드리지 않고 임시 파일은 지운다. 커밋만 해서는 바뀌지 않고(작업 폴더
+내용이 같다), 무시하지 않는 파일을 어느 도구로 고치든 바뀐다. `.gitignore` 에 걸린 파일(카드 폴더
+`docs/harness/runtime/tasks/` 등)은 지문에 들지 않는다. `git add -A` 가 새 파일의 내용을 저장소 객체로
+써 두는 것은 남는다(나중에 `git gc` 가 치운다).
+
+재는 저장소: 부를 때 `cwd` 가 든 작업 폴더 · 메인 checkout · 이 창의 셸 감시가 적어 둔 저장소(`roots.json`) ·
+카드 장부의 `edit` · `shell` 줄이 가리키는 뿌리. 같은 곳은 한 번만 재고, 없는 폴더는 조용히 건너뛴다
+(`roots.json` 이 없으면 조용히, 깨졌거나 못 읽으면 고장 줄). git 한 번에 `GIT_TIMEOUT` 초, 모두 합쳐 `BUDGET_SEC` 초 —
+git 마다 남은 시간만 주고, 다 쓰면 남은 저장소는 건너뛴다. 못 잰 저장소(git 실패 · 시간 넘김)는 그 저장소만
+빼고 `hook_errors.jsonl` 에 남긴다 — 판정을 버리는 까닭은 아니다(고친 파일 장부 검사가 그대로 대비한다).
+
+버리는 규칙: 이 창이 혼자 쓰는 작업 폴더(메인이 아닌 곳)는 지문이 다르면 버린다. 메인 checkout(부를 때
+`edits.project_root` 로 찾아 `judge_call.tree_main` 에 적은 곳)은 여러 창이 함께 쓰므로, 지문이 달라졌을 때
+`git diff-tree` 로 바뀐 경로를 뽑아 이 카드의 메인 고침(`edit` · `shell` 줄 경로 · 잣대 파일 · 시안 파일)과
+겹칠 때만 버린다. 커밋 줄(`shell-commit`)은 겹침에 넣지 않는다. 겹침을 못 따지면(옛 트리가 치워짐 · 시간
+상한을 다 씀) 버리지 않고 '겹침을 못 따짐'으로 따로 남긴다. 버릴 때는 바뀐 경로를 까닭 글에 보탠다.
+
+어떤 예외도 훅 밖으로 새지 않는다 — 부를 때 새면 `judge_call` 줄이 안 적히고, 적을 때 새면 `judge_seen` 만
+남고 판정이 사라진다. 그래서 바깥 함수(`snapshot` · `call_fields` · `compare` · `overlap`)는 예외를 통째로
+잡아 고장 줄만 남기고 빈 값을 낸다.
+
+`FOMS_ORDER_TREE_PRINT=off` 면 재지 않는다(시험이 진짜 저장소를 재지 않게 `tests/harness/conftest.py` 가 켠다).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+from typing import Any
+
+from . import edits
+
+ol = edits.ol
+
+GIT_TIMEOUT = 8
+BUDGET_SEC = 20.0
+SWITCH_ENV = "FOMS_ORDER_TREE_PRINT"
+# 메인 겹침에 넣는 고친 파일 줄. `shell-commit` 은 이미 `edit` · `shell` 줄로 잡힌 고침을 커밋으로 옮길 뿐이라 뺀다.
+MINE_KINDS = ("edit", "shell")
+
+
+class TreePrintError(RuntimeError):
+    """지문을 뜨지 못함(git 실패 · 시간 넘김 · 파일 오류)."""
+
+
+def enabled() -> bool:
+    """지문을 재는가(`FOMS_ORDER_TREE_PRINT=off` 가 아니면 잰다)."""
+    return os.environ.get(SWITCH_ENV, "").strip().lower() != "off"
+
+
+def _log(device: str, err: str, sid: str | None = None) -> None:
+    """고장 줄 하나. 그 줄조차 못 쓰면 stderr 에 남긴다(훅 밖으로 예외를 내지 않는다)."""
+    try:
+        ol.log_error(device, err[:300], sid)
+    except Exception as exc:  # noqa: BLE001 — 고장 줄 쓰기 실패가 판정 길을 깨면 안 된다
+        sys.stderr.write(f"[orderkeep tree_print] 고장 줄을 못 씀({type(exc).__name__}): {err[:200]}\n")
+
+
+def _left(deadline: float | None) -> float:
+    """다음 git 에 줄 시간 — `GIT_TIMEOUT` 과 남은 예산 가운데 작은 것(0 이하면 부르지 않는다)."""
+    if deadline is None:
+        return float(GIT_TIMEOUT)
+    return min(float(GIT_TIMEOUT), deadline - time.monotonic())
+
+
+def _git(root: str, args: list[str], env: dict[str, str] | None = None, timeout: float = GIT_TIMEOUT) -> str:
+    """git 한 번. 실패 · 시간 넘김 · 남은 시간 없음은 `TreePrintError`."""
+    if timeout <= 0:
+        raise TreePrintError(f"git {args[0]}: 시간 상한 {BUDGET_SEC}초를 다 써서 부르지 않음")
+    try:
+        proc = subprocess.run(["git", *args], cwd=root, env=env, capture_output=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise TreePrintError(f"git {args[0]}: {timeout:.1f}초 시간 넘김") from None
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise TreePrintError(f"git {args[0]}: {type(exc).__name__}") from None
+    if proc.returncode != 0:
+        # 앞쪽은 autocrlf 경고가 채우기 쉬워 끝쪽을 남긴다
+        err = proc.stderr.decode("utf-8", "replace").strip()[-200:]
+        raise TreePrintError(f"git {args[0]} 끝 코드 {proc.returncode}: {err}")
+    return proc.stdout.decode("utf-8", "replace").strip()
+
+
+def _unlink_quiet(path: str) -> None:
+    """임시 파일 지우기. 없으면 그만이고, 못 지우면 고장 줄만 남긴다(지문 결과는 그대로 쓴다)."""
+    try:
+        os.unlink(path)
+    except FileNotFoundError:
+        pass
+    except OSError as exc:
+        _log("tree_print", f"임시 index 를 지우지 못함({path}): {type(exc).__name__}")
+
+
+def fingerprint(root: str, deadline: float | None = None) -> str:
+    """저장소 `root` 의 작업 폴더 전체 지문(트리 번호). 진짜 index 는 그대로 둔다.
+
+    Args:
+        root: 작업 폴더 뿌리(워크트리면 그 워크트리 뿌리).
+        deadline: `time.monotonic()` 기준 끝 시각. git 마다 남은 시간만 준다(None 이면 `GIT_TIMEOUT`).
+
+    Returns:
+        `git write-tree` 가 낸 트리 번호.
+
+    Raises:
+        TreePrintError: git 이 실패하거나 시간을 넘기거나 임시 파일을 못 다룸.
+    """
+    tmp: str | None = None
+    try:
+        index = Path(root) / _git(root, ["rev-parse", "--git-path", "index"], timeout=_left(deadline))
+        fd, tmp = tempfile.mkstemp(prefix="foms_tree_", suffix=".idx")
+        os.close(fd)
+        if index.is_file():
+            # 고친 시각까지 그대로 옮긴다(copy2). index 시각이 새것이 되면 git 이 index 와 같은 초에 고친 파일을
+            # '안 바뀜'으로 믿어(racy git) 크기가 같은 고침(X = 1 → X = 3)을 놓친다 — 시험이 잡은 결함.
+            shutil.copy2(index, tmp)
+        else:
+            os.unlink(tmp)  # 빈 파일은 깨진 index 로 읽힌다 — 없는 채로 두면 git 이 새로 만든다
+        env = {**os.environ, "GIT_INDEX_FILE": tmp}
+        _git(root, ["add", "-A"], env, timeout=_left(deadline))
+        return _git(root, ["write-tree"], env, timeout=_left(deadline))
+    except OSError as exc:
+        raise TreePrintError(f"임시 index: {type(exc).__name__}") from None
+    finally:
+        if tmp:
+            for leftover in (tmp, tmp + ".lock"):
+                _unlink_quiet(leftover)
+
+
+# ---------------------------------------------------------------- 잴 저장소
+
+def _work_root(start: str | None) -> str | None:
+    """`start` 가 든 작업 폴더 뿌리(git 이 아니면 None)."""
+    if not start or not os.path.isdir(start):
+        return None
+    try:
+        return _git(start, ["rev-parse", "--show-toplevel"]) or None
+    except TreePrintError:
+        return None
+
+
+def _shell_roots(sid: str, device: str = "tree_print") -> list[str]:
+    """이 창의 셸 감시가 적어 둔 저장소 뿌리(`roots.json` 의 값). 없으면 조용히, 깨졌거나 못 읽으면 고장 줄."""
+    path = edits.session_dir(sid) / "roots.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return []
+    except (OSError, ValueError) as exc:
+        _log(device, f"roots.json 을 읽지 못함({path}): {type(exc).__name__}", sid)
+        return []
+    return [str(v) for v in data.values() if v] if isinstance(data, dict) else []
+
+
+def _card_rows(rows: list[dict[str, Any]]):
+    """카드 범위 안의 고친 파일 줄(`edit` · `shell`, 뿌리와 경로가 있는 것) — 붙은 창마다 `edits.jsonl` 에서."""
+    from task_card_state_load import ranges_from_events
+
+    for sid, rng in ranges_from_events(rows)[1].items():
+        path = ol.tasks_root() / "_sessions" / sid / "edits.jsonl"
+        if not path.is_file():
+            continue
+        start, end = rng["edits"]
+        for r in ol.read(path):
+            n = int(r.get("n") or 0)
+            if r.get("k") in MINE_KINDS and n >= start and (end is None or n <= end) \
+                    and r.get("root") and r.get("path"):
+                yield r
+
+
+def _card_roots(card: str | None, device: str, sid: str) -> list[str]:
+    """카드 장부의 `edit` · `shell` 줄이 가리키는 뿌리들. 못 읽으면 고장 줄 · 빈 목록."""
+    if not card:
+        return []
+    try:
+        events = ol.tasks_root() / card / "events.jsonl"
+        return [str(r["root"]) for r in _card_rows(ol.read(events))] if events.is_file() else []
+    except Exception as exc:  # noqa: BLE001 — 장부가 깨져도 나머지 저장소는 잰다
+        _log(device, f"카드 장부의 고친 뿌리를 읽지 못함({card}): {type(exc).__name__}: {exc}", sid)
+        return []
+
+
+def _key(root: str | Path) -> str:
+    return os.path.normcase(os.path.normpath(str(root)))
+
+
+def _pkey(path: str) -> str:
+    """저장소 안 경로 비교용 — 대소문자 · 슬래시를 맞춘다."""
+    return os.path.normcase(os.path.normpath(path)).replace("\\", "/")
+
+
+def roots_of(payload: dict[str, Any], sid: str, card: str | None = None, device: str = "tree_print") -> list[str]:
+    """잴 저장소들 — cwd 의 작업 폴더 · 메인 checkout · 셸 감시가 본 저장소 · 카드 장부의 고친 뿌리 순, 같은 곳은 하나만."""
+    main = edits.project_root(payload)
+    found = [_work_root(payload.get("cwd")), str(main) if main else None,
+             *_shell_roots(sid, device), *_card_roots(card, device, sid)]
+    out: dict[str, str] = {}
+    for root in found:
+        if root and os.path.isdir(root):  # 없는 폴더(지운 워크트리 등)는 조용히 건너뛴다
+            out.setdefault(_key(root), root)
+    return list(out.values())
+
+
+def measure(roots: list[str], device: str, sid: str | None = None, deadline: float | None = None) -> dict[str, str]:
+    """저장소마다 지문을 뜬다. 없는 폴더는 조용히 건너뛰고, 못 뜬 저장소는 빼고 고장 줄로 남긴다.
+
+    Args:
+        roots: 잴 작업 폴더 뿌리들(앞의 것부터 잰다).
+        device: 고장 줄에 적을 장치 이름.
+        sid: 창 번호(없으면 지금 창).
+        deadline: `time.monotonic()` 기준 끝 시각(None 이면 지금부터 `BUDGET_SEC`).
+
+    Returns:
+        {뿌리: 트리 번호}. 끄였으면 빈 사전.
+    """
+    if not enabled():
+        return {}
+    if deadline is None:
+        deadline = time.monotonic() + BUDGET_SEC
+    out: dict[str, str] = {}
+    for root in roots:
+        if not os.path.isdir(root):
+            continue
+        if deadline - time.monotonic() <= 0:
+            _log(device, f"지문 시간 상한 {BUDGET_SEC}초를 넘겨 건너뜀: {root}", sid)
+            continue
+        try:
+            out[root] = fingerprint(root, deadline)
+        except TreePrintError as exc:
+            _log(device, f"지문을 뜨지 못함({root}): {exc}", sid)
+    return out
+
+
+def snapshot(payload: dict[str, Any], sid: str, device: str, card: str | None = None) -> dict[str, str]:
+    """판정을 부를 때 적어 둘 {뿌리: 트리 번호}. 어떤 예외든 고장 줄만 남기고 빈 사전."""
+    if not enabled():
+        return {}
+    try:
+        return measure(roots_of(payload, sid, card, device), device, sid)
+    except Exception as exc:  # noqa: BLE001 — 새면 judge_call 줄이 안 적힌다
+        _log(device, f"지문을 뜨다 멈춤: {type(exc).__name__}: {exc}", sid)
+        return {}
+
+
+def call_fields(payload: dict[str, Any], sid: str, device: str, card: str | None = None) -> dict[str, Any]:
+    """`judge_call` 줄에 더할 칸 — `tree`({뿌리: 트리 번호})와 `tree_main`(메인 checkout 뿌리). 못 쟀으면 빈 사전."""
+    tree = snapshot(payload, sid, device, card)
+    if not tree:
+        return {}
+    try:
+        main = edits.project_root(payload)
+    except Exception as exc:  # noqa: BLE001
+        _log(device, f"메인 뿌리를 찾지 못함: {type(exc).__name__}", sid)
+        main = None
+    return {"tree": tree, **({"tree_main": str(main)} if main else {})}
+
+
+# ---------------------------------------------------------------- 적을 때 견주기
+
+def _card_path(raw: Any, main: str) -> str | None:
+    """카드에 적힌 잣대 · 시안 경로를 메인에서 본 경로로. 메인 밖이면 None."""
+    if not raw or not isinstance(raw, str):
+        return None
+    if not os.path.isabs(raw):
+        return _pkey(raw)
+    try:
+        rel = os.path.relpath(os.path.normpath(raw), os.path.normpath(main))
+    except ValueError:  # Windows 에서 드라이브가 다르다
+        return None
+    return None if rel.startswith("..") else _pkey(rel)
+
+
+def mine_paths(rows: list[dict[str, Any]], main: str) -> set[str]:
+    """이 카드가 메인에서 고친 경로(`edit` · `shell` 줄, 카드 범위 안)와 잣대 · 시안 파일.
+
+    Args:
+        rows: 카드 장부(`events.jsonl`) 줄들.
+        main: 메인 checkout 뿌리.
+
+    Returns:
+        `_pkey` 로 맞춘 경로 집합.
+    """
+    out: set[str] = set()
+    for r in rows:
+        if r.get("k") == "goal":
+            w = r.get("watch") or []
+            out |= {p for p in (_card_path(x, main) for x in ([w] if isinstance(w, str) else w)) if p}
+        elif r.get("k") == "cover" and (p := _card_path(r.get("mockup"), main)):
+            out.add(p)
+    out |= {_pkey(str(r["path"])) for r in _card_rows(rows) if _key(str(r["root"])) == _key(main)}
+    return out
+
+
+def _diff(root: str, old: str, new: str, deadline: float | None) -> list[str]:
+    """`old` → `new` 사이 바뀐 경로(저장소 안 posix 경로). 못 뽑으면 `TreePrintError`."""
+    out = _git(root, ["diff-tree", "-r", "--name-only", "-z", old, new], timeout=_left(deadline))
+    return [p for p in out.split("\0") if p]
+
+
+def overlap(root: str, old: str, new: str, rows: list[dict[str, Any]], device: str,
+            sid: str | None = None, deadline: float | None = None) -> list[str] | None:
+    """메인 `root` 에서 `old` → `new` 사이 바뀐 경로 가운데 이 카드 고침과 겹치는 것.
+
+    못 따지면(옛 트리가 치워짐 · 시간 상한을 다 씀 등) 고장 줄을 남기고 None — 빈 목록(안 겹침)과 가른다.
+    """
+    try:
+        mine = mine_paths(rows, root)
+        return sorted({p for p in _diff(root, old, new, deadline) if _pkey(p) in mine})
+    except Exception as exc:  # noqa: BLE001 — 새면 judge_seen 만 남고 판정이 사라진다
+        _log(device, f"메인 겹침을 따지지 못함({root}): {type(exc).__name__}: {exc}", sid)
+        return None
+
+
+def compare(saved: Any, main: Any, rows: list[dict[str, Any]], device: str,
+            sid: str | None = None) -> tuple[dict[str, list[str]], list[str], list[str]]:
+    """부를 때 적어 둔 지문과 지금 지문을 견준다.
+
+    Args:
+        saved: `judge_call.tree`({뿌리: 트리 번호}).
+        main: `judge_call.tree_main`(메인 checkout 뿌리, 없으면 모든 저장소를 혼자 쓰는 곳으로 본다).
+        rows: 카드 장부 줄들(메인 겹침을 따질 때 쓴다).
+        device: 고장 줄에 적을 장치 이름.
+        sid: 창 번호.
+
+    Returns:
+        (버릴 저장소 {뿌리: 바뀐 경로들 — 혼자 쓰는 곳은 diff-tree 로 뽑고 못 뽑으면 빈 목록, 메인은 겹친 경로},
+         지문이 바뀌었지만 이 카드 고침과 안 겹쳐 버리지 않는 메인,
+         지문이 바뀌었는데 겹침을 못 따져 버리지 않는 메인). 견주지 못하면 셋 다 빈 값.
+    """
+    if not isinstance(saved, dict) or not saved or not enabled():
+        return {}, [], []
+    try:
+        deadline = time.monotonic() + BUDGET_SEC
+        now = measure([str(r) for r in saved], device, sid, deadline)
+        drop: dict[str, list[str]] = {}
+        quiet: list[str] = []
+        unsure: list[str] = []
+        for root, tree in saved.items():
+            if root not in now or now[root] == tree:
+                continue
+            if not main or _key(root) != _key(str(main)):
+                try:
+                    drop[root] = _diff(root, str(tree), now[root], deadline)
+                except TreePrintError:
+                    drop[root] = []  # 바뀐 경로는 까닭 글에 보탤 뿐이라 못 뽑으면 뺀다
+                continue
+            hits = overlap(root, str(tree), now[root], rows, device, sid, deadline)
+            if hits:
+                drop[root] = hits
+            elif hits is None:
+                unsure.append(root)
+            else:
+                quiet.append(root)
+        return drop, quiet, unsure
+    except Exception as exc:  # noqa: BLE001 — 새면 judge_seen 만 남고 판정이 사라진다
+        _log(device, f"지문을 견주지 못함: {type(exc).__name__}: {exc}", sid)
+        return {}, [], []
+
+
+def changed(saved: Any, device: str, sid: str | None = None) -> list[str]:
+    """지문이 달라진 저장소들(메인 겹침 규칙 없이). 지금 못 뜬 저장소는 빼고 고장 줄로 남긴다."""
+    return list(compare(saved, None, [], device, sid)[0])

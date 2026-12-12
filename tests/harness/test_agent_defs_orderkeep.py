@@ -78,6 +78,16 @@ def test_judge_duty_eleven_covers_new_partial_templates():
     assert "new_areas" in body
 
 
+def test_judge_keeps_shots_out_of_work_folder():
+    """판정 일꾼이 작업 폴더에 사진 · 임시 파일을 남기면 작업 폴더 지문이 달라져 제 판정이 버려진다([E1])."""
+    rules = _text("mockup-judge").split("지키는 것:", 1)[1]
+    line = next((x for x in rules.splitlines() if x.startswith("- 사진 · 임시 파일은")), "")
+    assert "docs/harness/runtime/tasks/<카드>/" in line and "scratchpad" in line
+    for folder in ("screenshots/", "output/", "test-results/", "tmp/", ".playwright/"):
+        assert f"`{folder}`" in line
+    assert "판정이 스스로 버려진다" in line
+
+
 @pytest.mark.parametrize("name", FOUR)
 def test_korean_rule_line_is_verbatim(name):
     assert KOREAN_RULE in _text(name)

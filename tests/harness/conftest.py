@@ -23,4 +23,7 @@ def _isolate_harness_logs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Pa
     monkeypatch.setenv("FOMS_CLAUDE_PROJECTS_DIR", str(tmp_path / "_claude_projects"))
     # 창마다 장부 뿌리를 고정하는 핀도 tmp 로 — 시험을 돌리는 창의 창 번호로 실제 핀을 읽고 쓰지 않게(2026-12-12).
     monkeypatch.setenv("FOMS_ORDER_PIN_DIR", str(tmp_path / "_order_pins"))
+    # 판정 호출 때의 작업 폴더 지문(`git add -A` · `write-tree`)이 시험을 돌리는 진짜 저장소를 재지 않게 끈다.
+    # 지문 시험(`test_orderkeep_tree_print.py`)만 임시 저장소를 만들고 다시 켠다.
+    monkeypatch.setenv("FOMS_ORDER_TREE_PRINT", "off")
     return log_dir
