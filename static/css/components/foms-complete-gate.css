@@ -218,10 +218,6 @@
 }
 
 /* [갤러리] 단추는 안드로이드에서만(foms-complete-gate.js 가 hidden 을 푼다) — display:block 이 hidden 을 이기지 않게. */
-.foms-cgate-sheet .foms-cgate-upload[hidden] {
-  display: none;
-}
-
 .foms-cgate-upload {
   display: block;
   margin: 0;
