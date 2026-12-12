@@ -222,3 +222,22 @@ def test_ontology_summary_carries_unlinked_and_violation_counts(who):
     assert any(not i.enforced for i in INTERFACES)
     cs = ontology_summary(db_session, who["cs_mgr"], today=TODAY)["health"]["unlinked"]
     assert cs == 6  # 보는 사람 범위를 따른다
+
+
+def test_same_day_since_fix_counts_only_steady_items_born_from_day_link_start(app):
+    # 고친 효과는 낮 잇기를 켠 날(12-12)부터 생긴 평소 지식만 센다 — 옛 지식이 창 밖으로 빠져 오르는 숫자에 속지 않게
+    admin = person(db_session, "lm_since_admin")
+    before = datetime.datetime(2026, 12, 11, 3, 0)  # 12-11 한국 12시 — 켜기 전(대조군)
+    after = datetime.datetime(2026, 12, 12, 3, 0)  # 12-12 한국 12시 — 켠 뒤
+    old_one = create(db_session, admin, "common/f-before", now=before)
+    fresh = create(db_session, admin, "common/f-after", now=after, item_type="build_rule")
+    create(db_session, admin, "common/f-alone", now=after + datetime.timedelta(hours=1), item_type="build_rule")
+    for i in range(20):  # 켠 뒤라도 몰아 넣은 묶음은 세지 않는다(대조군)
+        create(db_session, admin, f"common/f-batch-{i:02d}", now=after + datetime.timedelta(hours=2, seconds=30 * i),
+               item_type="build_rule")
+    link(db_session, admin, "applies_to", fresh.item_key, old_one.item_key, now=after + datetime.timedelta(minutes=5))
+    link(db_session, admin, "applies_to", "common/f-batch-00", old_one.item_key, now=after + datetime.timedelta(hours=3))
+    db_session.commit()
+    got = link_measures(db_session, viewer_of(admin), today=datetime.date(2026, 12, 13))
+    assert got["same_day_since_fix"] == {"user": {"new": 2, "linked": 1, "pct": 50}}
+    assert got["same_day_split"]["user"]["batch"]["new"] == 20  # 묶음은 나눔 칸에만 있다
