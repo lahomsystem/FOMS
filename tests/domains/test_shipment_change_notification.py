@@ -159,7 +159,7 @@ def test_second_change_within_60s_merges_and_keeps_original_from(app):
 
 
 def test_merge_does_not_duplicate_user_states(app):
-    """merge 는 fan_out 을 다시 돌리지 않는다 — 수신자 state 는 1건 그대로."""
+    """merge 는 fan_out 을 다시 돌리지 않는다 — 시공팀은 알림을 받지 않으므로 두 번 바꿔도 state 0건(12-12)."""
     user = _make_user("bell_merge_member", team=TARGET_TEAM)
     order = _make_order("2026-08-05")
 
@@ -175,7 +175,7 @@ def test_merge_does_not_duplicate_user_states(app):
         )
         .all()
     )
-    assert len(states) == 1
+    assert len(states) == 0
 
 
 # --------------------------------------------------------------------------- #
@@ -229,7 +229,8 @@ def test_should_push_accepts_the_type_without_urgent_flag(app):
 # 5. 팬아웃 — 대상 팀만
 # --------------------------------------------------------------------------- #
 def test_fan_out_reaches_target_team_user_only(app):
-    """대상 팀 사용자에게만 state 가 생기고 무관 팀에는 생기지 않는다."""
+    """대상 팀이 시공팀이라 누구에게도 state 가 생기지 않는다 — 사장님 12-12 "시공팀은 알람을 안 받게"(muted_teams).
+    무관 팀에도 생기지 않는다."""
     member = _make_user("bell_team_member", team=TARGET_TEAM)
     outsider = _make_user("bell_outsider", team="DRAWING")
     order = _make_order("2026-08-05")
@@ -243,7 +244,7 @@ def test_fan_out_reaches_target_team_user_only(app):
             NotificationUserState.notification_id == notif.id
         )
     }
-    assert member.id in user_ids
+    assert member.id not in user_ids  # 시공팀은 알림을 받지 않는다
     assert outsider.id not in user_ids
 
 

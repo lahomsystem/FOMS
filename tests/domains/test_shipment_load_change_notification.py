@@ -112,8 +112,8 @@ def test_one_change_makes_bell_text_and_rings_phone_once(app, client, _pushes) -
     assert row.title == "[출고] 상차지 변경 — 가짜한서윤"
     assert row.message == f"주문 #{oid} 가짜한서윤 — 아일랜드 상차지 1 → 2"
     states = db_session.query(NotificationUserState).filter_by(notification_id=row.id).all()
-    assert [s.user_id for s in states] == [installer_id]
-    assert _pushes == [row.id]
+    assert installer_id not in [s.user_id for s in states]  # 시공팀은 알림을 받지 않는다(사장님 12-12, muted_teams)
+    assert _pushes == [row.id]  # 푸시 발송 함수가 시공팀을 거른다
 
 
 def test_three_changes_in_a_row_one_bell_one_ring_first_to_last(app, client, _pushes) -> None:

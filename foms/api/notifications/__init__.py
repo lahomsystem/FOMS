@@ -23,6 +23,7 @@ from foms.services.integrations.naver_commerce.constants import ACTOR_USERNAME, 
 from foms.services.auth.freelancer_lists import is_list_freelancer
 from foms.services.auth.freelancer_scope import FREELANCER_URGENT_TARGET_MSG, FREELANCER_URGENT_TARGET_TEAMS
 from foms.services.notifications.measure_same_day_payload import measure_same_day_link
+from foms.services.notifications.muted_teams import is_notification_muted, user_id_is_muted
 from foms.services.notifications.cs_draft_link import NOTIFY_DRAFT_READY, cs_send_link
 from foms.services.notifications.drawing_deadline_push import drawing_deadline_deep_link, is_drawing_deadline_type
 from foms.services.notifications.drawing_factory_request_push import factory_request_deep_link, is_factory_request_type
@@ -463,6 +464,8 @@ def api_notifications_list():
         if not user:
             return jsonify({"success": False, "message": "사용자 정보를 찾을 수 없습니다."}), 404
 
+        if is_notification_muted(user):  # 시공팀은 알림을 받지 않는다(muted_teams)
+            return jsonify({"success": True, "notifications": [], "unread_count": 0})
         unread_only = request.args.get("unread_only", "false").lower() == "true"
         limit = int(request.args.get("limit", 20))
 
@@ -539,6 +542,8 @@ def api_notifications_badge():
             return jsonify({"success": True, "count": cached[0]})
 
         db = get_db()
+        if user_id_is_muted(db, user_id):
+            return jsonify({"success": True, "count": 0})
         count = (
             db.query(func.count(NotificationUserState.id))
             .filter(
@@ -586,6 +591,8 @@ def api_notifications_pending_interrupts():
             assume_utc_if_naive=False,
         )
         db = get_db()
+        if user_id_is_muted(db, user_id):
+            return jsonify({"success": True, "data": {"items": []}, "error": None})
         notifications = (
             db.query(Notification)
             .join(NotificationUserState, NotificationUserState.notification_id == Notification.id)
@@ -660,6 +667,8 @@ def api_notifications_pending_urgent():
 
         since = now_utc_naive() - _PENDING_URGENT_WINDOW
         db = get_db()
+        if user_id_is_muted(db, user_id):
+            return jsonify({"success": True, "data": {"items": []}, "error": None})
         notifications = (
             db.query(Notification)
             .join(NotificationUserState, NotificationUserState.notification_id == Notification.id)
@@ -953,7 +962,8 @@ def _urgent_targets_payload(db, user_id, *, freelancer: bool = False):
     targets = [
         _urgent_target_payload(u)
         for u in active_users
-        if u.id != user_id and (not freelancer or _freelancer_urgent_target_ok(u))
+        if u.id != user_id and not is_notification_muted(u)  # 시공팀은 알림을 받지 않아 부를 수 없다
+        and (not freelancer or _freelancer_urgent_target_ok(u))
     ]
     if freelancer:
         for t in targets:
@@ -1226,6 +1236,8 @@ def _send_urgent_call(db: Any, sender: User, data: dict[str, Any], order: Order 
         return {"success": False, "message": "비활성 사용자에게는 호출할 수 없습니다."}, 422
     if any(u.partner_org_id is not None for u in targets):
         return {"success": False, "message": "내부 직원에게만 긴급 호출을 보낼 수 있습니다."}, 422
+    if any(is_notification_muted(u) for u in targets):
+        return {"success": False, "message": "시공팀은 알림을 받지 않아 긴급 호출을 보낼 수 없습니다."}, 422
     if is_list_freelancer(sender) and not all(_freelancer_urgent_target_ok(u) for u in targets):
         return {"success": False, "message": FREELANCER_URGENT_TARGET_MSG}, 422
     order_id = order.id if order is not None else None
