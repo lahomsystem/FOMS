@@ -206,6 +206,9 @@ LINKER_START = datetime.date(2026, 11, 27)
 BATCH_MINUTES = 10
 BATCH_SIZE = 20
 SPLIT_KINDS = ("old", "batch", "steady_auto", "steady_human")
+#: 낮 승인 잇기가 운영에 켜진 날(한국, PR #1135) — 이 날부터 생긴 평소(묶음 아님) 지식만 따로 세어 고친 효과를 본다.
+#: 옛 지식이 30일 창 밖으로 빠지기만 해도 전체 비율은 오르므로, 효과는 이 칸으로 잰다.
+DAY_LINK_START = datetime.date(2026, 12, 12)
 #: 그 항목을 부르는 이름(이름 · 한글 이름 · 다른 이름 — 숨은 이름은 뺌, 띄어쓰기 뺀 꼴 · :data:`MIN_MENTION` 자 이상). 정본은
 #: :func:`.labels.mention_labels`(밤 이어 붙이기 · 연결 수명이 같은 기준을 쓴다).
 _labels = mention_labels
@@ -322,10 +325,10 @@ def _same_day(session: Any, alive: dict[str, Any], seen: set[str], today: dateti
         row["linked"] += int(key in tied_on and tied_on[key] <= day)
     for row in by_maker.values():
         row["pct"] = _pct(row["linked"], row["new"])
-    split = _same_day_split(session, born, born_at, makers, {key for key in born if key in tied_on and tied_on[key] <= born[key]},
-                            cutoff)
+    split, since = _same_day_split(session, born, born_at, makers,
+                                   {key for key in born if key in tied_on and tied_on[key] <= born[key]}, cutoff)
     return {"days": SAME_DAY_WINDOW, "new": len(born), "linked": linked, "pct": _pct(linked, len(born)),
-            "by_maker": dict(sorted(by_maker.items())), "split": split}
+            "by_maker": dict(sorted(by_maker.items())), "split": split, "since_fix": since}
 
 
 def _batch_keys(born_at: dict[str, datetime.datetime], makers: dict[str, str]) -> set[str]:
@@ -346,26 +349,36 @@ def _batch_keys(born_at: dict[str, datetime.datetime], makers: dict[str, str]) -
 
 
 def _same_day_split(session: Any, born: dict[str, datetime.date], born_at: dict[str, datetime.datetime],
-                    makers: dict[str, str], linked_keys: set[str], cutoff: datetime.datetime) -> dict[str, dict[str, Any]]:
-    """만든 이별 '그날 이어짐'을 old · batch · steady_auto · steady_human 넷으로 더 나눈다(읽기 질의 한 번)."""
+                    makers: dict[str, str], linked_keys: set[str],
+                    cutoff: datetime.datetime) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+    """만든 이별 '그날 이어짐'을 old · batch · steady_auto · steady_human 넷으로 더 나눈다(읽기 질의 한 번).
+
+    둘째 값은 :data:`DAY_LINK_START` 부터 생긴 평소 지식(steady 둘)만 만든 이별로 센 것이다 — 고친 효과를 재는 칸."""
     if not born:
-        return {}
+        return {}, {}
     batch = _batch_keys(born_at, makers)
     # 첫 판(version 1)을 만든 제안의 결정한 사람 — 비어 있으면 사람 승인 없이 저절로 반영된 것(apply.py AutoLearn)
     approvers = {key: decided for key, decided in session.execute(
         select(BrainObject.item_key, BrainChange.decided_by).outerjoin(BrainChange, BrainChange.id == BrainObject.change_id)
         .where(BrainObject.version == 1, BrainObject.recorded_at >= cutoff)).all() if key in born}
     out: dict[str, dict[str, dict[str, Any]]] = {}
+    since: dict[str, dict[str, Any]] = {}
     for key, day in born.items():
         kind = ("old" if day < LINKER_START else "batch" if key in batch
                 else "steady_human" if approvers.get(key) is not None else "steady_auto")
         row = out.setdefault(makers.get(key, "unknown"), {name: {"new": 0, "linked": 0} for name in SPLIT_KINDS})[kind]
         row["new"] += 1
         row["linked"] += int(key in linked_keys)
+        if kind.startswith("steady") and day >= DAY_LINK_START:
+            fresh = since.setdefault(makers.get(key, "unknown"), {"new": 0, "linked": 0})
+            fresh["new"] += 1
+            fresh["linked"] += int(key in linked_keys)
     for kinds in out.values():
         for row in kinds.values():
             row["pct"] = _pct(row["linked"], row["new"])
-    return dict(sorted(out.items()))
+    for row in since.values():
+        row["pct"] = _pct(row["linked"], row["new"])
+    return dict(sorted(out.items())), dict(sorted(since.items()))
 
 
 def _makers(session: Any, born: dict[str, datetime.date], cutoff: datetime.datetime) -> dict[str, str]:
@@ -389,6 +402,7 @@ def link_measures(session: Any, viewer: Viewer, *, today: datetime.date) -> dict
         ``{"alive", "unlinked", "unlinked_pct", "mention_pairs": {"open", "blocked"},
         "same_day": {"days", "new", "linked", "pct"}, "same_day_by_maker": {만든 이: {"new", "linked", "pct"}},
         "same_day_split": {만든 이: {"old" · "batch" · "steady_auto" · "steady_human": {"new", "linked", "pct"}}},
+        "same_day_since_fix": {만든 이: {"new", "linked", "pct"}} — :data:`DAY_LINK_START` 부터 생긴 평소 지식만,
         "recheck_links", "retired_out"}`` — 만든 이는 ``user``(사람 모두) · ``agent:<이름>`` · ``import`` · 비율은 백분율 정수(셀 것이 없으면
         ``None``).
     """
@@ -403,7 +417,8 @@ def link_measures(session: Any, viewer: Viewer, *, today: datetime.date) -> dict
     same_day = _same_day(session, alive, seen, today)
     by_maker = same_day.pop("by_maker")
     split = same_day.pop("split")
+    since = same_day.pop("since_fix")
     return {"alive": len(alive), "unlinked": unlinked, "unlinked_pct": _pct(unlinked, len(alive)),
             "mention_pairs": mention_pairs(list(alive.values()), tied),
             "same_day": same_day, "same_day_by_maker": by_maker, "same_day_split": split,
-            "recheck_links": len(recheck), "retired_out": sum(1 for row in recheck if FROM_RETIRED in row["reasons"])}
+            "same_day_since_fix": since, "recheck_links": len(recheck), "retired_out": sum(1 for row in recheck if FROM_RETIRED in row["reasons"])}
