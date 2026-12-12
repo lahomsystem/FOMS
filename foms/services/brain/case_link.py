@@ -4,7 +4,8 @@
 후보 다섯을 찾고(:func:`candidates`), AI 가 직원 답이 기댄 지식 하나를 고른다(:mod:`.case_link_judge`). 결과는 사례 줄의 한 칸
 (``CsAgentTurn.knowledge_link``)에 적는다 — ``{"v": 판 번호, "key": 지식 키 또는 null, "conf": …, "at": 고른 날, "topic": …}``.
 
-- **높음 · 중간은 바로 넣는다**: 받침 상담 수(:mod:`.case_backrefs`)는 key 가 있고 conf 가 high · mid 인 줄만 센다.
+- **높음만 센다**: 받침 상담 수(:mod:`.case_backrefs`)는 key 가 있고 conf 가 high 인 줄만 센다. mid 는 key 를 남기되 세지 않는다
+  (12-13 정답 사례 재기: high 는 틀림으로 잡힌 31건을 읽어 보니 거의 다 정답표 쪽 잘못이었고, mid 는 37% — 설계서 '틀림 10% 넘으면 mid 뺌').
 - **낮음 · 없음도 적는다**: key 는 null 이다(안 적으면 날마다 다시 묻는다). 없음은 주제별 '지식이 없는 질문' 요약(:func:`none_summary`)으로
   보인다. 쓸 수 없는 사례(가림 · 글 없음)는 conf ``skip`` 으로 적어 다시 묻지 않는다.
 - **되돌리기는 판 번호로**: :func:`undo_version` 이 그 판이 적은 칸을 비운다(확신 등급만 골라서도 된다).
@@ -53,7 +54,7 @@ from models import CsAgentTurn, SystemSetting
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["COUNTED_CONF", "DAY_CALLS", "EXCLUDED_TYPES", "QUIET_HOURS", "LINK_VERSION", "SKIP", "STORE_KEY", "SUMMARY_KEY", "TOP_K", "candidates",
+__all__ = ["COUNTED_CONF", "DAY_CALLS", "EXCLUDED_TYPES", "KEPT_CONF", "QUIET_HOURS", "LINK_VERSION", "SKIP", "STORE_KEY", "SUMMARY_KEY", "TOP_K", "candidates",
            "case_vectors", "clear_gone_keys", "none_summary", "pending_cases", "read_summary", "refresh_summary", "run_case_link", "undo_version",
            "write_link"]
 
@@ -62,7 +63,9 @@ LINK_VERSION = 1
 EXCLUDED_TYPES = ("option", "product_line", "part_kind", "bom_rule", "owner_decision")
 TOP_K = 5
 #: 받침 상담 수에 세는 확신 등급.
-COUNTED_CONF = (CONF_HIGH, CONF_MID)
+COUNTED_CONF = (CONF_HIGH,)
+#: 칸에 지식 키를 남기는 확신 등급(mid 는 남기되 세지 않는다 — 나중에 다시 보거나 올릴 수 있게).
+KEPT_CONF = (CONF_HIGH, CONF_MID)
 SKIP = "skip"  # 쓸 수 없는 사례(가림 · 글 없음 · 벡터 없음)를 적는 등급 — 다시 묻지 않고 요약에도 안 센다
 STORE_KEY = "cs_agent_case_link_day"
 SUMMARY_KEY = "cs_agent_case_link_summary"
@@ -149,8 +152,8 @@ def clear_gone_keys(session: Any) -> int:
 # ── 적기 · 되돌리기 ──────────────────────────────────────────────────────
 def link_doc(verdict: Verdict, *, day: str) -> dict[str, Any]:
     """사례 칸에 적을 값. key 는 high · mid 일 때만 남는다(낮음 · 없음 · 쓸 수 없음은 null)."""
-    counted = verdict.key is not None and verdict.conf in COUNTED_CONF
-    return {"v": LINK_VERSION, "key": verdict.key if counted else None, "conf": verdict.conf, "at": day,
+    kept = verdict.key is not None and verdict.conf in KEPT_CONF
+    return {"v": LINK_VERSION, "key": verdict.key if kept else None, "conf": verdict.conf, "at": day,
             "topic": verdict.topic if verdict.conf == CONF_NONE else None}
 
 
@@ -280,7 +283,7 @@ def _finish(session: Any, day: str, tried: Sequence[int], *, done: bool, calls: 
 
 # ── 한 걸음 ──────────────────────────────────────────────────────────────
 def _counts(day: str) -> dict[str, Any]:
-    return {"day": day, "pending": 0, "judged": 0, "linked": 0, "low": 0, "none": 0, "skipped": 0, "no_cand": 0, "failed": 0,
+    return {"day": day, "pending": 0, "judged": 0, "linked": 0, "mid": 0, "low": 0, "none": 0, "skipped": 0, "no_cand": 0, "failed": 0,
             "embedded": 0, "regone": 0, "spent_usd": "0", "halted": None}
 
 
@@ -315,8 +318,8 @@ def _judge_all(session: Any, items: list[tuple[int, str, str]], vectors: dict[in
         spent += verdict.cost
         counts["judged"] += 1
         if write_link(session, turn_id, verdict, day=day):
-            counts["linked" if verdict.key and verdict.conf in COUNTED_CONF else "low" if verdict.conf == CONF_LOW
-                   else "none" if verdict.conf == CONF_NONE else "linked"] += 1
+            counts["linked" if verdict.key and verdict.conf in COUNTED_CONF else "mid" if verdict.conf == CONF_MID
+                   else "low" if verdict.conf == CONF_LOW else "none" if verdict.conf == CONF_NONE else "linked"] += 1
             if verdict.topic and verdict.topic not in topics:
                 topics.append(verdict.topic)
     counts["spent_usd"] = str(spent)
@@ -383,12 +386,12 @@ def run_case_link(session: Any, *, now: datetime.datetime, client: Any = None) -
         counts["halted"] = "error"
         raise
     finally:
-        if counts["linked"] or counts["none"] or counts["low"] or counts.get("regone"):
+        if counts["linked"] or counts["mid"] or counts["none"] or counts["low"] or counts.get("regone"):
             refresh_summary(session, now)
         _finish(session, day, tried, done=str(counts["halted"]).startswith(("brain_", "embed_")),
                 calls=counts["judged"] + counts["failed"])
-    logger.info("[CS 사례 잇기] day=%s pending=%d judged=%d linked=%d low=%d none=%d skipped=%d no_cand=%d failed=%d "
-                "embedded=%d regone=%d halted=%s", day, counts["pending"], counts["judged"], counts["linked"], counts["low"],
-                counts["none"], counts["skipped"], counts["no_cand"], counts["failed"], counts["embedded"],
+    logger.info("[CS 사례 잇기] day=%s pending=%d judged=%d linked=%d mid=%d low=%d none=%d skipped=%d no_cand=%d failed=%d "
+                "embedded=%d regone=%d halted=%s", day, counts["pending"], counts["judged"], counts["linked"], counts["mid"],
+                counts["low"], counts["none"], counts["skipped"], counts["no_cand"], counts["failed"], counts["embedded"],
                 counts.get("regone", 0), counts["halted"])
     return counts

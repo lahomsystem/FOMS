@@ -80,7 +80,7 @@ def test_preview_still_judges_but_never_writes_and_apply_then_writes_what_the_pr
     assert go(script, capsys, "--embed", "--apply")[1]["embedded"] == 4
     client = Judge({})
     code, preview = go(script, capsys, client=client)
-    assert code == 0 and (preview["judged"], preview["keyed"], preview["skipped"], preview["no_vector"]) == (4, 2, 1, 0)
+    assert code == 0 and (preview["judged"], preview["keyed"], preview["skipped"], preview["no_vector"]) == (4, 1, 1, 0)  # mid 는 키는 남되 안 센다
     assert preview["by_conf"] == {"high": 1, "mid": 1, "low": 1, "none": 1} and len(client.params) == 4
     assert Decimal(preview["spent_usd"]) > 0 and preview["remaining"] == 5 and preview["halted"] is None
     assert all(value is None for value in written().values())  # 미리 보기는 한 줄도 안 적는다
@@ -131,7 +131,7 @@ def test_eval_counts_right_wrong_and_none_without_writing(script, capsys):
     assert (out["right"], out["wrong"], out["none"]) == (2, 1, 1) and out["answer_in_candidates"] == 4
     assert out["by_conf"]["high"] == {"right": 1, "wrong": 0, "none": 0, "right_rate": 1.0}
     assert out["by_conf"]["mid"] == {"right": 0, "wrong": 1, "none": 0, "right_rate": 0.0}
-    assert out["by_conf"]["low"]["right"] == 1 and out["by_conf"]["none"]["none"] == 1 and out["keyed_right_rate"] == 0.5
+    assert out["by_conf"]["low"]["right"] == 1 and out["by_conf"]["none"]["none"] == 1 and out["keyed_right_rate"] == 1.0  # 받침에 세는 high 만
     assert len(client.params) == 4 and Decimal(out["spent_usd"]) > 0
     assert all(value is None for value in written().values()) and vector_count() == before  # 적지 않았다
     code, out = go(script, capsys, "--eval", "2", client=Judge({}))
