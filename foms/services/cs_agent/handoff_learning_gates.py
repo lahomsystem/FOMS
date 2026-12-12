@@ -303,6 +303,7 @@ def _differs_card(session: Any, target_key: Optional[str], *, title: str, text: 
               "payload": {"target": target.item_key, "target_version": target.version, "pref_label": title}}
     evidence = [*common["evidence"], f"{ABOUT_PREFIX}{target.item_key}"]
     propose_create(session, key=key, brand=SEND_BRAND, layer=target.layer, item_type="conflict", values=values,
+                   links=[("out", "about", target.item_key)],  # 근거 줄 about: 은 그대로 · 연결은 반영 때 같이 들어간다
                    **{**common, "evidence": evidence, "reason": f"{common['reason']} · {DIFFERS_LINE}"[:500]})
     return "conflict_card"
 

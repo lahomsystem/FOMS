@@ -61,7 +61,7 @@ def file_catalog():
                               .order_by(BrainChange.id)).scalars().all()
 
 
-def test_only_the_owner_bulk_approves_calc_cards_then_the_value_links(people):
+def test_only_the_owner_bulk_approves_calc_cards_and_then_the_value_link_cards(people):
     admin, lead = people
     assert BIN_CALC in wide_bins(viewer_of(admin)) and BIN_CALC not in wide_bins(viewer_of(lead))  # D192
     ids = file_catalog()
@@ -74,12 +74,13 @@ def test_only_the_owner_bulk_approves_calc_cards_then_the_value_links(people):
         out = bulk_apply(db_session, ids, actor=admin, now=NOW)
     db_session.commit()
     assert len(out["applied"]) == 4 and out["failed"] == []
-    links = file_catalog()  # 반영 뒤 다음 차례 — 계산기 값 링크
-    views = inbox(db_session, viewer_of(admin), now=NOW)["cards"]
-    assert len(links) == 4 and {card["bin"] for card in views} == {BIN_CALC}
+    assert not db_session.execute(select(BrainLink)).scalars().all()  # 계산기 값 연결은 사람 없이 못 넣는 종류라 안 딸려 들어간다(설계서 8절 3)
+    links = file_catalog()  # 끝이 생겼으니 예전 길로 값 연결 카드가 나온다
+    assert len(links) == 4
     with catalog_source(synth):
-        assert len(bulk_apply(db_session, links, actor=admin, now=NOW)["applied"]) == 4
+        out = bulk_apply(db_session, links, actor=admin, now=NOW)
     db_session.commit()
+    assert len(out["applied"]) == 4 and out["failed"] == []
     ends = {(link.from_key, link.to_key) for link in db_session.execute(select(BrainLink)).scalars()}
     assert ("product_line/haud-7", "calc:product/7") in ends
 

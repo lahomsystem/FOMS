@@ -194,8 +194,12 @@ def _filer(session: Any, raw: dict[str, Any], *, key: str, reason: str, evidence
         if _open(session, OP_CREATE, None, {"name": name, "text": text}, agent_name):
             return "open_proposal", None
         item_type, layer = ("situation", "cs") if kind == "new_situation" else ("build_rule", "common")
+        # AI 가 이미 고른 제품 · 옵션(target_key)이 지금 있으면 적용 대상 연결을 딸린 줄로 싣는다 — 새 항목이 반영될 때 같이 들어간다
+        pick = current_object(session, str(raw.get("target_key") or "")) if raw.get("target_key") else None
+        born = ([("out", "applies_to", pick.item_key)]
+                if pick is not None and pick.item_type in PRODUCT_TYPES and not _group(pick) else [])
         return None, lambda: propose_create(session, key=key, brand=SEND_BRAND, layer=layer, item_type=item_type,
-                                            values=values, **common)
+                                            values=values, links=born, **common)
     target = current_object(session, str(raw.get("key") or "")) if raw.get("key") else None
     if kind == "update":
         if target is None or target.item_type not in SITUATION_TYPES or (name is None and text is None):

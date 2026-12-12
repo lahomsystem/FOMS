@@ -27,6 +27,7 @@ from sqlalchemy import select
 
 from foms.persistence.brain.models import BrainChange, BrainObject
 from foms.services.brain.ai_gates import blocking, run_ai_gates
+from foms.services.brain.born_links import vet_split
 from foms.services.brain.constants import (
     AGENT_WORK_TYPES, CHANGE_OPEN, CHANGE_REJECTED, CONFIRMED, OBSERVED, GRADE_A, GRADE_B, GRADES, KEY_RE, LINK_KEEP_ACTION,
     MAX_EVIDENCE, MAX_REASON,
@@ -182,9 +183,13 @@ def propose_create(session: Any, *, key: str, brand: str, layer: str, item_type:
                    reason: str, proposer: Proposer, evidence: Iterable[str] = (), grade: Optional[str] = None,
                    now: Optional[datetime.datetime] = None, known: Optional[str] = None,
                    rollback_of: Optional[int] = None, action: str = "propose_create",
-                   skip_gates: Iterable[str] = ()) -> BrainChange:
+                   skip_gates: Iterable[str] = (), links: Iterable[tuple[str, str, str]] = ()) -> BrainChange:
     """새 항목 제안. ``values`` 는 값 칸(:data:`OBJECT_FIELDS` — 없는 칸은 비움). 확신 값은 옮기기만 싣는다.
-    ``skip_gates`` 는 막지 않을 에이전트 관문 이름(:func:`_ai_gates` — 부르는 쪽이 같은 판정을 이미 더 넓게 했을 때)."""
+    ``skip_gates`` 는 막지 않을 에이전트 관문 이름(:func:`_ai_gates` — 부르는 쪽이 같은 판정을 이미 더 넓게 했을 때).
+    ``links`` 는 딸린 연결 (방향 ``in`` · ``out``, 종류, 다른 쪽 키) 목록 — 걸러(:func:`.born_links.vet_split`) 근거 줄
+    ``link:`` · ``link_to:`` 로 싣고 반영 때 같이 넣는다(:mod:`.born_apply`). 버린 줄 수는 ``born_dropped`` 에 남긴다.
+    **사람 없이 넣어도 되는 종류만 싣는다**(:func:`.born_links.carriable` — 설계서 8절 3, 숨은 줄이라 사장님이 카드에서 못 본다) — 짝은 맞지만
+    싣지 못한 줄은 ``born_held`` (방향, 종류, 다른 쪽 키) 목록으로 돌려줘 부르는 쪽이 따로 연결 카드 · 미룸 길로 내게 한다."""
     evidence = list(evidence)
     full = {**dict.fromkeys(OBJECT_FIELDS), **values}
     if not _trusted(proposer):
@@ -200,11 +205,16 @@ def propose_create(session: Any, *, key: str, brand: str, layer: str, item_type:
                    payload_gates(full["payload"]))
     gates = _ai_gates(session, gates, proposer, skip=skip_gates, op=OP_CREATE, key=key, item_type=item_type,
                       texts=[full["name"] or "", full["text"] or ""], evidence=evidence, after=full, brand=brand)
-    return _insert(session, now=now, op=OP_CREATE, item_key=key, brand=brand, layer=layer, item_type=item_type,
-                   fields={n: {"before": None, "after": v} for n, v in full.items() if v is not None},
-                   reason=reason.strip(), evidence=evidence, gates=gates, rollback_of_version=rollback_of,
-                   grade=heavier_grade(grade or GRADE_A, TYPE_GRADES[item_type]), proposed_by=proposer.name,
-                   action=action)
+    carried, held, dropped = vet_split(session, key, item_type, links, taken=len(evidence))  # 근거 관문은 위에서 줄 없이 끝났다
+    born = [line.ref() for line in carried]
+    change = _insert(session, now=now, op=OP_CREATE, item_key=key, brand=brand, layer=layer, item_type=item_type,
+                     fields={n: {"before": None, "after": v} for n, v in full.items() if v is not None},
+                     reason=reason.strip(), evidence=evidence + born, gates=gates, rollback_of_version=rollback_of,
+                     grade=heavier_grade(grade or GRADE_A, TYPE_GRADES[item_type]), proposed_by=proposer.name,
+                     action=action)
+    change.born_dropped = dropped  # 저장하지 않는 셈 — 부르는 쪽이 보인다
+    change.born_held = [(line.direction, line.kind, line.other) for line in held]  # 숨겨 싣지 않은 줄 — 부르는 쪽이 예전 길로 낸다
+    return change
 
 
 def propose_update(session: Any, *, key: str, base_version: int, after: Mapping[str, Any], reason: str,

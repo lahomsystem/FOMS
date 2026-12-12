@@ -2,7 +2,8 @@
 사본 자리 · 공정 단계 · 결정 · 엇갈림 · 꼭 같이 · 같이 못 함) · 나눈 사실 은퇴.
 
 - 링크는 항목 제안을 다 넣은 뒤 넣는다. **허용 짝 → 양 끝 → 근거 종류 반영 → 이미 있음 · 열린 제안 → 맞섬** 순으로 보고,
-  끝(또는 시작)이 아직 없는데 그 키의 만들기 제안이 열려 있으면 다음 차례(``awaiting_create``)로 센다 — 승인 뒤 다시 돌리면 들어간다.
+  끝(또는 시작)이 아직 없는데 그 키의 만들기 제안이 열려 있으면 ``awaiting_create`` 로 센다. 그런 연결은 만들기 제안에 딸린 줄로 실려
+  승인 한 번에 같이 들어가므로 계획을 다시 돌릴 일이 없다(딸리지 못하는 줄만 승인 뒤 다시 돌릴 때 들어간다).
 - 계산기 옵션 힌트(``calc:option/<묶음 이름>:<옵션 이름>``)는 지금 계산기 정본(:func:`.external.current_catalog`)에서 이름이
   **똑같은** 것 하나로 id 를 찾는다(띄어쓰기도 같아야 — 이름이 한 칸 다른 묶음이 따로 있다). 못 찾거나 둘 이상이면 그 링크만
   넘기고 항목 키를 남긴다.
@@ -77,6 +78,10 @@ class Run:
     filed: Counter = field(default_factory=Counter)
     skipped: Counter = field(default_factory=Counter)
     deferred: Counter = field(default_factory=Counter)
+    born: Counter = field(default_factory=Counter)  # 만들기 제안의 딸린 줄로 실은 연결(종류별) — 따로 넣지 않는다
+    carried: set = field(default_factory=set)  # 딸린 줄로 실은 연결 (종류, 시작, 끝)
+    #: ``links=`` 로 넘겼는데 딸린 줄로 못 싣고(허용 짝 밖 · 끝 없음 · 사람 눈 필요) 따로 넣을 데도 없는 연결(종류별).
+    born_left: Counter = field(default_factory=Counter)
     unresolved: set = field(default_factory=set)
     links: list = field(default_factory=list)
     retires: list = field(default_factory=list)
@@ -110,9 +115,14 @@ class Run:
 
     def summary(self) -> dict[str, Any]:
         """동작 · 까닭별 수와 못 찾은 가리킴의 항목 키만."""
-        return {"filed": dict(sorted(self.filed.items())), "filed_total": sum(self.filed.values()),
-                "skipped": dict(sorted(self.skipped.items())), "deferred": dict(sorted(self.deferred.items())),
-                "unresolved_refs": sorted(self.unresolved)}
+        out = {"filed": dict(sorted(self.filed.items())), "filed_total": sum(self.filed.values()),
+               "skipped": dict(sorted(self.skipped.items())), "deferred": dict(sorted(self.deferred.items())),
+               "unresolved_refs": sorted(self.unresolved)}
+        if self.born:
+            out["born"] = dict(sorted(self.born.items()))
+        if self.born_left:
+            out["born_left"] = dict(sorted(self.born_left.items()))
+        return out
 
 
 # ── 계획 꼴 · 작은 글 도구 ───────────────────────────────────────────────
@@ -247,24 +257,68 @@ def end_type(run: Run, key: str) -> Optional[str]:
     return next((kind for head, kind in TO_TYPES.items() if key.startswith(head)), None)
 
 
+def _born_lines(run: Run, key: str, extra: Iterable[Link]) -> list[tuple[Link, tuple[str, str, str]]]:
+    """이 만들기에 딸려 보낼 연결 — 이 항목이 시작이거나(나가는 줄) 끝인(들어오는 줄) 지금까지 모은 링크 + ``extra``.
+
+    가격 규칙의 정본 링크(``basis`` — 근거 종류 반영 뒤에야 개수가 맞다)는 딸리지 않고 따로 넣는다."""
+    lines: list[tuple[Link, tuple[str, str, str]]] = []
+    for link in [*run.links, *extra]:
+        if link.basis is not None or (link.kind, link.from_key, link.to_key) in run.carried:
+            continue
+        if link.from_key == key:
+            line = ("out", link.kind, link.to_key)
+        elif link.to_key == key:
+            line = ("in", link.kind, link.from_key)
+        else:
+            continue
+        if all(line != seen for _link, seen in lines):
+            lines.append((link, line))
+    return lines
+
+
 def create_item(run: Run, *, key: str, brand: str, layer: str, item_type: str, values: dict[str, Any], ref_id: str,
-                why: str, extra: tuple[str, ...] = ()) -> bool:
+                why: str, extra: tuple[str, ...] = (), links: Iterable[Link] = ()) -> bool:
     """만들기 제안(이미 있거나 열린 만들기가 있으면 넘김). 상태 '반영' · 근거 종류 ``document`` 가 기본. 넣었으면 ``True``.
 
     ``extra`` = 근거에 함께 싣는 자리 — 금액을 가져올 계산기 자리(② 문장 카드의 '지금 값' 한 줄) · 엇갈림이 다루는 항목
-    (``about:<키>`` — ③ 질문 카드가 두 글을 나란히 보인다). 링크는 반영 뒤 다음 차례라 그 전엔 알 길이 없다(설계서 7.9)."""
+    (``about:<키>`` — ③ 질문 카드가 두 글을 나란히 보인다).
+
+    **딸린 연결**: 이 항목에 닿는 링크(``run.links`` 에 미리 모은 것 + ``links``)는 만들기 제안의 딸린 줄로 함께 싣는다 —
+    승인 한 번에 같이 들어가고 계획을 다시 돌릴 일이 없다. 그러니 이 항목의 링크는 **만들기 전에** 모아 둔다. 제안이 받은
+    줄은 :func:`file_link` 가 다시 넣지 않고(``run.carried``), 허용 짝 밖 · 끝이 아직 없는 줄은 옛 길(다음 차례)로 남는다."""
+    links = list(links)
     if not KEY_RE.fullmatch(key):
         run.skipped["shape"] += 1
     elif current_object(run.session, key) is not None:
         run.skipped["same"] += 1
     elif open_changes(run.session, OP_CREATE, key):
         run.skipped["open_proposal"] += 1
+        _mark_carried(run, _born_lines(run, key, links), open_changes(run.session, OP_CREATE, key)[0])
     else:
         values = {"status": STATUS_ACTIVE, "evidence_kind": EVIDENCE_KIND, "evidence_ref": run.ref(ref_id), **values}
-        return file_one(run, OP_CREATE, lambda: propose_create(
+        born = _born_lines(run, key, links)
+        made: list[Any] = []
+        filed = file_one(run, OP_CREATE, lambda: made.append(propose_create(
             run.session, key=key, brand=brand, layer=layer, item_type=item_type, values=values, reason=why,
-            proposer=IMPORT_PROPOSER, evidence=[run.ref(ref_id), *extra], now=run.now, known=run.known))
+            proposer=IMPORT_PROPOSER, evidence=[run.ref(ref_id), *extra], now=run.now, known=run.known,
+            links=[line for _link, line in born])))
+        if filed:
+            _mark_carried(run, born, made[0])
+            run.born.update(link.kind for link, _line in born if (link.kind, link.from_key, link.to_key) in run.carried)
+            # ``links=`` 로 받은 줄은 ``run.links`` 에 없어 :func:`file_link` 가 다시 보지 않는다 — 못 실었으면 따로 센다
+            # (``run.links`` 에도 있는 줄은 :func:`file_link` 가 세니 겹쳐 세지 않는다)
+            run.born_left.update(link.kind for link in links if (link.kind, link.from_key, link.to_key) not in run.carried
+                                 and link not in run.links)
+        return filed
     return False
+
+
+def _mark_carried(run: Run, born: list[tuple[Link, tuple[str, str, str]]], change: BrainChange) -> None:
+    """만들기 제안 근거에 딸린 줄로 실린 링크를 ``run.carried`` 에 적는다 — 다시 돌릴 때 열린 제안에 실린 줄도 따로 세지 않는다."""
+    carried = set(change.evidence or [])
+    for link, (direction, kind, other) in born:
+        if f"{'link' if direction == 'in' else 'link_to'}:{kind}:{other}" in carried:
+            run.carried.add((link.kind, link.from_key, link.to_key))
 
 
 # ── 링크 모으기 ──────────────────────────────────────────────────────────
@@ -357,6 +411,8 @@ def constraint_clash(run: Run, link: Link) -> Optional[str]:
 def file_link(run: Run, link: Link) -> None:
     """링크 더하기 제안 하나(허용 짝 → 양 끝 → 근거 종류 반영 → 이미 있음 · 열린 제안 → 맞섬 순으로 본다)."""
     session = run.session
+    if (link.kind, link.from_key, link.to_key) in run.carried:
+        return  # 만들기 제안의 딸린 줄로 실었다 — 승인 때 같이 들어간다
     if link.to_type is None or not link_allowed(link.from_type, link.kind, link.to_type):
         run.skipped["not_allowed"] += 1
         return

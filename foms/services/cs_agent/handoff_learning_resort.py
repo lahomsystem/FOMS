@@ -43,7 +43,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.persistence.brain.models import BrainChange
-from foms.services.brain.constants import CHANGE_OPEN, STATUS_ACTIVE
+from foms.services.brain.constants import BORN_REF_HEADS, CHANGE_OPEN, STATUS_ACTIVE
 from foms.services.brain.errors import BrainError as BrainStoreError
 from foms.services.brain.photo_cards import ABOUT_PREFIX
 from foms.services.brain.proposals import Proposer, after_values, known_text
@@ -184,7 +184,8 @@ def _one(session: Any, card: tuple[int, str, str, str, list[Any]], ctx: dict[str
     said = Said(tuple(ids), frozenset(replies), tuple(sorted(reasons)), WHY, len(replies))
     allowed = "\n".join([ctx["known"], *(one for told in replies.values() for one in told)])
     common = dict(reason=REASON, proposer=Proposer.agent_named(AGENT), now=naive_utc(now), known=allowed,
-                  evidence=[e for e in evidence if not (isinstance(e, str) and e.startswith(ABOUT_PREFIX))])
+                  evidence=[e for e in evidence  # 옛 카드의 about · 딸린 연결 줄(link: · link_to:)은 옮기지 않는다
+                            if not (isinstance(e, str) and e.startswith((ABOUT_PREFIX, *BORN_REF_HEADS)))])
     whole = _flat(target.text)
     route = dict(raw={"op": DIFFERS, "item_type": _kind(body), "key": target_key},
                  card=dict(title=title, text=body, number=change_id, common=common, now=now, seen=ctx["seen"]),

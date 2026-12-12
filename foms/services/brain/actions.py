@@ -92,6 +92,7 @@ FAILURES: dict[str, str] = {
 SYSTEM_ACTIONS: tuple[str, ...] = ("import", "expire", "weekly_fix", "auto_learn", "auto_learn_seen", "auto_learn_undone",
                                    "merge", "merge_retire", "merge_link", "merge_undone",
                                    "bundle", "bundle_link", "bundle_undone",  # 묶음 · 결정 기록 카드 자식(:mod:`.bundle_apply`)
+                                   "born_link", "born",  # 딸린 연결 제안 · 닫은 이름(:mod:`.born_apply`)
                                    LINK_KEEP_ACTION, LINK_CLOSE_ACTION,  # 연결 다시 보기(:mod:`.link_life_act`)가 만든 · 닫은 이름
                                    "link_pick_other", "recheck_keep")  # ⑥ 카드 고르기 결정 동작(:mod:`.link_pick`)
 #: 에이전트 · 코드 길의 제안 이름(새 항목 · 링크 · 챗봇 틀림 신고 묶음 · 다시 배운 사진 교훈 카드 · 합치기 카드 · 11-13 연결 다시

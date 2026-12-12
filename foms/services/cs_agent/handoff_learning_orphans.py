@@ -37,6 +37,8 @@ __all__ = ["ASK_EVERY", "STORE_KEY", "asked_days", "extend", "orphans", "remembe
 STORE_KEY = "cs_agent_handoff_learn_link_orphans"
 #: 같은 지식을 다시 묻기까지 날수 · 표에 두는 줄 상한 · 한 번에 훑는 외톨이 수.
 ASK_EVERY, MAX_ASKED, MAX_SCAN = 14, 2000, 500
+#: 라홈 · 공통만 — 넓히지 않는다(2026-12-11 판단): 잇기 대상 목록(:func:`.handoff_learning_link_prompt.target_rows`)이 라홈 · 공통뿐이라
+#: 다른 브랜드 지식은 물어도 이을 대상이 없고, 브랜드를 넘는 잇기는 어차피 바로 못 넣는다. 다른 브랜드 대상 목록이 생길 때 같이 넓힌다.
 BRANDS: tuple[str, ...] = ("LAHOM", BRAND_COMMON)
 
 

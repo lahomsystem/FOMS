@@ -23,6 +23,8 @@
    것 · 글자 맞춤만 있는 것 — 종류가 하나로 정해질 때만 · 금액 · 수량 · 꼭 같이 · 같이 안 됨 · 브랜드를 넘는 것)는 열린 제안으로만
    (``agent:cs_handoff_learning`` — 주 상한 밖, 승인 대기 ⑥ 규칙 잇기 칸 또는 ② 한 장씩).
 5. **같은 내용 · 어긋남 후보**는 잇지 않는다(합치기는 늘 사장님) — 수만 센다.
+6. **시작을 넓힌 것**(설계 글 ``docs/specs/2026-12-11-born-links_SPEC.md`` 3절 · 5절 4단계 — 다른 에이전트 · 자료 들이기가 만든 지식 ·
+   승인 대기 만들기 카드)은 :mod:`.handoff_learning_link_born` 에 있다(500줄 래칫으로 나눔 — 아래 이름은 다시 내보낸다).
 
 로그 · 결과에는 숫자 · 코드만 싣는다(글 · 이름 · 키 없음). 쌓인 지식 한 번 잇기(되채우기 —
 :mod:`.handoff_learning_backfill`)가 거르기 · 가름 · 넣는 길을 여기서 그대로 가져다 쓴다(공개 이름 — 규칙은 한 벌).
@@ -43,8 +45,8 @@ from foms.persistence.brain.models import BrainChange, BrainLink, BrainObject
 from foms.services.brain import quality
 from foms.services.brain.apply import AUTO_LINK_KINDS
 from foms.services.brain.constants import (
-    BRAND_COMMON, CHANGE_APPLIED, CHANGE_OPEN, CHANGE_REJECTED, IDENTITY_TYPES, MAX_EVIDENCE, OP_LINK_ADD, RECHECK_ACTION,
-    SAME_TYPE_KINDS, SCOPE_ALL, STATUS_ACTIVE, external_type, link_allowed,
+    BRAND_COMMON, CHANGE_APPLIED, CHANGE_OPEN, CHANGE_REJECTED, IDENTITY_TYPES, OP_LINK_ADD, RECHECK_ACTION, SAME_TYPE_KINDS,
+    SCOPE_ALL, STATUS_ACTIVE, external_type, link_allowed,
 )
 from foms.services.brain.constants import LINK_CLOSE_ACTION, OP_LINK_REMOVE
 from foms.services.brain.errors import BrainError as BrainStoreError
@@ -56,6 +58,11 @@ from foms.services.brain.proposals import Proposer, propose_link
 from foms.services.brain.reject_notes import note_lines, notes_about
 from foms.services.brain.store import current_link, current_object, in_force, is_current, kst_day, not_group
 from foms.services.cs_agent import handoff_learning_back as back
+from foms.services.cs_agent.handoff_learning_link_born import (  # noqa: F401 — 옮긴 이름을 그대로 다시 내보냄(밤 뒷길 · 외톨이 · 시험이 이 모듈로 부른다)
+    LEARN_AGENTS, MAX_SCAN, OPEN_DAYS, OPEN_ITEMS, SOURCE_TYPES, WIDE_ITEMS, WIDE_TYPES, OpenSource, file_born, open_sources,
+    source_evidence, wide_sources,
+)
+from foms.services.cs_agent.handoff_learning_link_born import day_start as _day_start, mark as _mark
 from foms.services.cs_agent import handoff_learning_link_prompt as lp
 from foms.services.cs_agent import handoff_learning_orphans as orphans
 from foms.services.cs_agent import handoff_learning_prompt as hp
@@ -74,19 +81,16 @@ from models import SystemSetting
 logger = logging.getLogger(__name__)
 
 __all__ = [
-    "LEARN_AGENTS", "MAX_ITEMS", "SOURCE_TYPES", "STORE_KEY", "asked_before", "attach_night", "auto_block",
-    "check_target", "file_link", "glyph_matches", "label_owners", "night_sources", "reading_done", "run_link",
-    "source_evidence", "why_reason",
+    "LEARN_AGENTS", "MAX_ITEMS", "OpenSource", "SOURCE_TYPES", "STORE_KEY", "WIDE_TYPES", "asked_before", "attach_night",
+    "auto_block", "check_target", "file_born", "file_link", "glyph_matches", "label_owners", "night_sources", "open_sources",
+    "reading_done", "run_link", "source_evidence", "why_reason", "wide_sources",
 ]
 
 STORE_KEY = "cs_agent_handoff_learn_link"
 #: 한 번 부르기에 보내는 이을 지식 수 · 그 밤 보낸 판 표지 상한 · 한 지식에서 받는 AI 잇기 수 · 한 번 부르기에 넣는 잇기 수.
-MAX_ITEMS, MAX_SENT, MAX_LINKS, MAX_FILED, MAX_SCAN, MAX_CANDIDATES = 20, 400, 10, 60, 500, 10
+MAX_ITEMS, MAX_SENT, MAX_LINKS, MAX_FILED, MAX_CANDIDATES = 20, 400, 10, 60, 10
 LEASE, LAST_TICK = datetime.timedelta(minutes=10), datetime.timedelta(minutes=15)
 DEFAULT_CALLS = 3
-#: 이을 지식의 만든 이 — 넘긴 상담 배우기 · 사진 학습(학습 에이전트가 쓰는 지식 유형만 — 제품 · 옵션의 다른 이름 고침은 빼고).
-LEARN_AGENTS: tuple[str, ...] = tuple(Proposer.agent_named(name).name for name in (AGENT, photo_learning.AGENT))
-SOURCE_TYPES: tuple[str, ...] = ("fact", "policy", "situation", "build_rule")
 #: 7.2 조건 5 — 바로 잇지 않는 끝 유형(반영 동작 :data:`foms.services.brain.apply.AUTO_LINK_HELD_ENDS` 가 한 번 더 막는다).
 OWNER_ENDS: frozenset[str] = frozenset({"owner_decision", "template"})
 REASON_HEAD = "밤 배우기 이어 붙이기"
@@ -172,15 +176,6 @@ def reading_done(session: Any, day: str, now: datetime.datetime, hl: Any) -> boo
 
 
 # ── 이을 지식 · 글자 맞춤 ─────────────────────────────────────────────────
-def _mark(row: Any) -> str:
-    return f"{row.item_key}@{row.version}"
-
-
-def _day_start(day: str) -> datetime.datetime:
-    """KST 날 0시(UTC naive — 판 기록 시각과 같은 꼴)."""
-    return datetime.datetime.combine(datetime.date.fromisoformat(day), datetime.time()) - datetime.timedelta(hours=9)
-
-
 def night_sources(session: Any, day: str, sent: frozenset[str]) -> list[Any]:
     """이을 지식(모듈 설명 1) — 나가는 잇기가 없는 것 먼저, 그 안은 새 것부터."""
     rows = [row for row in session.scalars(
@@ -261,8 +256,8 @@ def check_target(session: Any, source: Any, kind: str, key: str, today: datetime
     to_type = ext or row.item_type
     if not link_allowed(source.item_type, kind, to_type):
         return "not_allowed", None
-    if current_link(session, kind, source.item_key, key) is not None:
-        return "exists", None
+    if current_link(session, kind, source.item_key, key) is not None or (kind, key) in getattr(source, "link_to", ()):
+        return "exists", None  # 승인 대기 카드는 이미 딸린 줄이 있는 짝도 같은 말로 센다
     asked = asked_before(session, kind, source.item_key, key)
     if asked is not None:
         return asked, None
@@ -297,9 +292,22 @@ def file_link(session: Any, source: Any, kind: str, key: str, *, reason: str, ev
     return blocked or "auto"
 
 
+def _file(session: Any, source: Any, kind: str, key: str, *, reason: str, evidence: Sequence[str], auto: Any,
+          now: datetime.datetime, wanted_auto: bool) -> str:
+    """잇기 하나 넣기 — 승인 대기 카드면 딸린 줄로(:func:`file_born`), 지금 판이면 제안으로(:func:`file_link`)."""
+    if isinstance(source, OpenSource):
+        return file_born(session, source, kind, key, wanted_auto=wanted_auto and auto is not None)
+    return file_link(session, source, kind, key, reason=reason, evidence=evidence, auto=auto, now=now, wanted_auto=wanted_auto)
+
+
+def _filed(counts: dict[str, Any]) -> int:
+    """이번 부르기에 넣은 잇기 수(바로 · 제안 · 딸린 줄) — 한 번 상한 :data:`MAX_FILED` 의 몫."""
+    return counts["auto"] + counts["proposed"] + counts.get("born", 0)
+
+
 def _bump(counts: dict[str, Any], code: str) -> None:
-    if code in ("auto", "proposed"):
-        counts[code] += 1
+    if code in ("auto", "proposed", "born"):
+        counts[code] = counts.get(code, 0) + 1
         return
     if code == "auto_blocked":
         counts["proposed"] += 1
@@ -365,12 +373,12 @@ def _ai_links(session: Any, source: Any, links: Sequence[dict[str, Any]], found:
             code, reason = why_reason(link.get("why"))
         if code is None:
             code, target = check_target(session, source, kind, key, today)
-        if code is None and counts["auto"] + counts["proposed"] >= MAX_FILED:
+        if code is None and _filed(counts) >= MAX_FILED:
             code = "cap"
         if code is None:
             wanted = auto_block(kind, source, target, matched=key in found, unique=found.get(key, False)) is None
-            code = file_link(session, source, kind, key, reason=str(reason), evidence=evidence, auto=auto, now=now,
-                             wanted_auto=wanted)
+            code = _file(session, source, kind, key, reason=str(reason), evidence=evidence, auto=auto, now=now,
+                         wanted_auto=wanted)
         _bump(counts, code)
 
 
@@ -388,20 +396,12 @@ def _glyph_only(session: Any, by_key: dict[str, Any], matches: dict[str, dict[st
             code = "glyph_shared" if not unique else "no_kind" if kind is None else None
             if code is None:
                 code, _row = check_target(session, source, kind, key, today)
-            if code is None and counts["auto"] + counts["proposed"] >= MAX_FILED:
+            if code is None and _filed(counts) >= MAX_FILED:
                 code = "cap"
             if code is None:  # 글자 맞춤만 있는 것 — AI 가 같은 대상을 말하지 않았으니 늘 사장님께
-                code = file_link(session, source, kind, key, reason=GLYPH_REASON, evidence=evidence[source_key],
-                                 auto=auto, now=now, wanted_auto=False)
+                code = _file(session, source, kind, key, reason=GLYPH_REASON, evidence=evidence[source_key],
+                             auto=auto, now=now, wanted_auto=False)
             _bump(counts, code)
-
-
-def source_evidence(session: Any, rows: Sequence[Any]) -> dict[str, list[str]]:
-    """이을 지식마다 그 판을 만든 제안의 근거(사례 · 직원) — 잇기 제안의 근거 관문(서로 다른 사람 둘)이 같은 근거로 지난다."""
-    ids = sorted({int(row.change_id) for row in rows if row.change_id is not None})
-    found = dict(session.execute(select(BrainChange.id, BrainChange.evidence).where(BrainChange.id.in_(ids))).all()) if ids else {}
-    return {row.item_key: [e for e in (found.get(row.change_id) or []) if isinstance(e, str)][:MAX_EVIDENCE]
-            for row in rows}
 
 
 def _attach(session: Any, picked: Sequence[Any], *, cfg: Any, day: str, now: datetime.datetime, client: Any,
@@ -453,9 +453,14 @@ def run_link(session: Any, day: str, *, now: datetime.datetime, cfg: Any, host: 
     if doc["done"] or doc["calls"] >= cap or _leased(doc, now):
         session.rollback()
         return {"off": "night_done" if not _leased(doc, now) else "busy"}
-    picked = night_sources(session, day, frozenset(doc["sent"]))
-    picked, back_counts = back.extend(session, day, picked, cfg=cfg, sent=frozenset(doc["sent"]), host=_SELF)  # 밤 뒷길
-    picked, orphan_counts = orphans.extend(session, day, picked, cfg=cfg, sent=frozenset(doc["sent"]), host=_SELF)  # 외톨이
+    sent = frozenset(doc["sent"])
+    picked = night_sources(session, day, sent)
+    wide, wide_held = wide_sources(session, day, sent, limit=min(WIDE_ITEMS, MAX_ITEMS - len(picked)))  # 다른 에이전트 · 자료 들이기
+    picked = [*picked, *wide]
+    opened = open_sources(session, day, sent, limit=min(OPEN_ITEMS, MAX_ITEMS - len(picked)))  # 승인 대기 만들기 카드
+    picked = [*picked, *opened]
+    picked, back_counts = back.extend(session, day, picked, cfg=cfg, sent=sent, host=_SELF)  # 밤 뒷길
+    picked, orphan_counts = orphans.extend(session, day, picked, cfg=cfg, sent=sent, host=_SELF)  # 외톨이
     if not picked:
         session.rollback()
         return {"off": "no_items"}
@@ -465,21 +470,25 @@ def run_link(session: Any, day: str, *, now: datetime.datetime, cfg: Any, host: 
         return {"off": "busy"}
     counts: dict[str, Any] = {"day": day, "items": 0, "calls": calls, "ai": 0, "matched": 0, "auto": 0, "proposed": 0,
                               "dropped": {}, "same": 0, "clash": 0, "halted": None, "cache_read": 0, "cache_write": 0,
-                              "refused_lines": 0, **back_counts, **orphan_counts}
+                              "refused_lines": 0, "born": 0, "open": len(opened), "wide": len(wide), "wide_held": wide_held,
+                              **back_counts, **orphan_counts}
     try:
         _attach(session, picked, cfg=cfg, day=day, now=now, client=client, counts=counts, hl=host)
     except BrainError as exc:  # 돈 상한 · 부르기 실패 — 넣지 않고 그 밤 붙이기를 닫는다(까닭은 로그에)
         session.rollback()
         counts["halted"] = exc.code
     _finish(session, day, marks if counts["halted"] is None else [], done=counts["halted"] is not None)
-    if counts["halted"] is None and counts["orphan"]:
-        orphans.remember(session, picked[len(picked) - counts["orphan"]:], day)  # 물은 날(14일에 한 번)
+    if counts["halted"] is None and (counts["orphan"] or opened):
+        # 물은 날(14일에 한 번) — 승인 대기 카드도 같은 표에(한 카드를 밤마다 다시 묻지 않게)
+        orphans.remember(session, [*opened, *picked[len(picked) - counts["orphan"]:]] if counts["orphan"] else opened, day)
     counts["dropped"] = dict(sorted(counts["dropped"].items()))
     logger.info("[CS 붙이기] day=%s items=%d calls=%d ai=%d matched=%d auto=%d proposed=%d dropped=%s same=%d clash=%d "
-                "halted=%s cache_read=%d cache_write=%d refused_lines=%d back=%d back_held=%d orphan=%d orphan_held=%d", day, counts["items"],
+                "halted=%s cache_read=%d cache_write=%d refused_lines=%d born=%d open=%d wide=%d wide_held=%d "
+                "back=%d back_held=%d orphan=%d orphan_held=%d", day, counts["items"],
                 counts["calls"], counts["ai"], counts["matched"], counts["auto"], counts["proposed"], counts["dropped"],
                 counts["same"], counts["clash"], counts["halted"], counts["cache_read"], counts["cache_write"],
-                counts["refused_lines"], counts["back"], counts["back_held"], counts["orphan"], counts["orphan_held"])
+                counts["refused_lines"], counts["born"], counts["open"], counts["wide"], counts["wide_held"], counts["back"],
+                counts["back_held"], counts["orphan"], counts["orphan_held"])
     return counts
 
 

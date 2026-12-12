@@ -184,7 +184,8 @@ def _propose(session: Any, card: Card, *, known: str, now: datetime.datetime, ow
               "evidence_ref": f"{REF_PREFIX}{card.doc_id}",
               "payload": {"target": target.item_key, "target_version": target.version, "pref_label": card.title}}
     propose_create(session, key=card.target_key, brand=card.brand, layer=target.layer, item_type="conflict",
-                   values=values, evidence=[*card.people, f"{ABOUT_PREFIX}{target.item_key}"], **common)
+                   values=values, evidence=[*card.people, f"{ABOUT_PREFIX}{target.item_key}"],
+                   links=[("out", "about", target.item_key)], **common)
     return None
 
 
