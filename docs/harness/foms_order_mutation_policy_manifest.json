@@ -515,6 +515,11 @@
       "policy_id": "CONSTRUCTION_ASSIGNED",
       "rule": "/api/orders/<int:order_id>/construction/evidence"
     },
+    "erp_orders_construction.api_construction_evidence_remove": {
+      "mode": "guard",
+      "policy_id": "CONSTRUCTION_ASSIGNED",
+      "rule": "/api/orders/<int:order_id>/construction/evidence"
+    },
     "erp_orders_construction.api_construction_fail": {
       "mode": "guard",
       "policy_id": "CONSTRUCTION_ASSIGNED",
