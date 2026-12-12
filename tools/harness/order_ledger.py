@@ -17,8 +17,6 @@ import os
 import re
 import sys
 import time
-from collections.abc import Iterator
-from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -50,6 +48,8 @@ LINE_KINDS: dict[str, dict[str, tuple[str, ...]]] = {
         "edit": ("path", "root", "tool", "agent_type", "sha", "existed", "tool_use_id"),
         "shell": ("path", "root", "sha", "tool_use_id"),
         "shell-commit": ("path", "root", "sha", "commit", "existed", "tool_use_id"),
+        # 창이 훅에 잡히기 전에 만들어 옮기지 않은 커밋(order_commits, 2026-12-12). 세는 줄이 아니다.
+        "commit-skip": ("commit", "why"),
     },
     "state.jsonl": {
         "pre": ("tool_use_id", "path", "existed"),
@@ -105,8 +105,7 @@ LINE_KINDS: dict[str, dict[str, tuple[str, ...]]] = {
 COMMON_FIELDS = ("n", "p", "t", "by", "k")
 
 
-class LedgerError(Exception):
-    """장부 모양 · 쓰임 오류."""
+from order_root import LedgerError  # noqa: E402,F401 — 뿌리 찾기와 같은 예외 하나
 
 
 def now_kst() -> str:
@@ -114,45 +113,11 @@ def now_kst() -> str:
     return datetime.now(KST).isoformat(timespec="seconds")
 
 
-# ---------------------------------------------------------------- 자리 찾기
+# ---------------------------------------------------------------- 자리 찾기(order_root 로 나눔)
 
-_START: list[str] = []  # root_from 안에서만 차 있다
-
-
-@contextmanager
-def root_from(start: str | Path) -> Iterator[None]:
-    """이 안에서는 `main_root()` 가 지금 폴더 대신 `start` 에서 뿌리를 찾는다(저장소 밖에서 부르는 도구용)."""
-    _START.append(str(start))
-    try:
-        yield
-    finally:
-        _START.pop()
-
-
-def main_root(start: str | Path | None = None) -> Path:
-    """`.git` 을 거슬러 올라가 메인 체크아웃 뿌리를 파일만 읽어 찾는다(git 을 부르지 않는다)."""
-    cur = Path(start or (_START[-1] if _START else os.getcwd())).resolve()
-    for d in (cur, *cur.parents):
-        g = d / ".git"
-        if g.is_dir():
-            return d
-        if g.is_file():
-            return _root_from_gitfile(g, d)
-    raise LedgerError("저장소를 찾지 못했습니다")
-
-
-def _root_from_gitfile(gitfile: Path, workdir: Path) -> Path:
-    """작업 폴더의 `.git` 파일에서 공통 git 폴더를 따라가 메인 뿌리를 낸다."""
-    text = gitfile.read_text(encoding="utf-8").strip()
-    if not text.startswith("gitdir:"):
-        return workdir
-    gitdir = Path(text.split(":", 1)[1].strip())
-    if not gitdir.is_absolute():
-        gitdir = (workdir / gitdir).resolve()
-    common = gitdir / "commondir"
-    if common.is_file():
-        gitdir = (gitdir / common.read_text(encoding="utf-8").strip()).resolve()
-    return gitdir.parent
+from order_root import (  # noqa: E402,F401 — 다른 파일이 order_ledger.<이름> 으로 쓴다
+    PIN_DIR_ENV, _pin_file, _read_pin, _write_pin, main_root, root_from, session_scope,
+)
 
 
 def tasks_root() -> Path:

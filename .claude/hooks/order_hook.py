@@ -198,6 +198,12 @@ def run(name: str, payload: dict[str, Any]) -> dict[str, Any] | str | None:
     steps = HOOKS.get(name)
     if not steps or not isinstance(payload, dict):
         return None
+    # 창 번호를 묶어 두면 장부 뿌리가 그 창이 처음 잡은 저장소로 고정된다(작업 폴더가 옮겨 가도 갈라지지 않는다).
+    with ol.session_scope(payload.get("session_id")):
+        return _run_steps(steps, payload)
+
+
+def _run_steps(steps: list[Step], payload: dict[str, Any]) -> dict[str, Any] | str | None:
     try:
         if ol.mode() == "off":
             return None

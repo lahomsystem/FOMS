@@ -21,4 +21,6 @@ def _isolate_harness_logs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Pa
     # 시험이 따로 값을 넣으면 그 값이 이긴다(monkeypatch.setenv 는 나중 것이 남는다).
     monkeypatch.setenv("FOMS_ORDER_TASKS_ROOT", str(tmp_path / "_order_tasks"))
     monkeypatch.setenv("FOMS_CLAUDE_PROJECTS_DIR", str(tmp_path / "_claude_projects"))
+    # 창마다 장부 뿌리를 고정하는 핀도 tmp 로 — 시험을 돌리는 창의 창 번호로 실제 핀을 읽고 쓰지 않게(2026-12-12).
+    monkeypatch.setenv("FOMS_ORDER_PIN_DIR", str(tmp_path / "_order_pins"))
     return log_dir

@@ -172,3 +172,57 @@ def test_main_checkout_ledger_is_read_too_and_commit_moved_once(repo, tmp_path):
     out = oc.sync_commits(wt, "S1")
     assert sorted(r["path"] for r in out) == ["static/b.css", "static/m.css"]
     assert oc.sync_commits(wt, "S1") == []
+
+
+# ---------------------------------------------------------------- 창이 훅에 잡히기 전 커밋(2026-12-12)
+
+def _commit_at(root: Path, files: dict[str, str], when: str) -> str:
+    """커밋 시각을 `when`(ISO) 으로 박은 커밋."""
+    for rel, body in files.items():
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(body, encoding="utf-8")
+    git(root, "add", "-A")
+    env = {**__import__("os").environ, "GIT_COMMITTER_DATE": when, "GIT_AUTHOR_DATE": when}
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "m"],
+                   cwd=root, check=True, env=env, capture_output=True)
+    return git(root, "rev-parse", "HEAD")
+
+
+def _start_session(session: str) -> None:
+    ol.append(oc.owner_path(session), "prompt", "test", prompt_id="p1", text="시작")
+
+
+def test_commit_before_session_start_is_skipped_once(repo, monkeypatch):
+    old = _commit_at(repo, {"static/old.css": "o"}, "2020-01-01T00:00:00+09:00")
+    scl.append_commit(str(repo), "S1", old)
+    _start_session("S1")
+    new = commit(repo, {"static/new.css": "n"})
+    scl.append_commit(str(repo), "S1", new)
+    out = oc.sync_commits(repo, "S1")
+    assert [r["commit"] for r in out] == [new]
+    skips = [r for r in rows("S1") if r["k"] == "commit-skip"]
+    assert [r["commit"] for r in skips] == [old] and skips[0]["why"] == "before-session"
+    # 다음 번에는 건너뛴 커밋을 다시 따지지 않는다(git show 0번).
+    calls: list[str] = []
+    real = oc.git_show
+    monkeypatch.setattr(oc, "git_show", lambda root, s: calls.append(s) or real(root, s))
+    assert oc.sync_commits(repo, "S1") == []
+    assert calls == []
+
+
+def test_without_owner_ledger_old_commits_still_move(repo):
+    """창이 잡힌 시각을 모르면(사장님 글 장부 없음) 예전처럼 옮긴다."""
+    old = _commit_at(repo, {"static/old.css": "o"}, "2020-01-01T00:00:00+09:00")
+    scl.append_commit(str(repo), "S1", old)
+    assert [r["commit"] for r in oc.sync_commits(repo, "S1")] == [old]
+
+
+def test_skipped_commit_rows_are_not_counted_edits(repo):
+    import task_card_state_load as tl  # noqa: PLC0415
+    assert tl.rel_path({"k": "commit-skip", "commit": "abc", "why": "before-session"}) is None
+
+
+def test_git_show_returns_commit_time(repo):
+    sha = _commit_at(repo, {"a.txt": "z"}, "2021-05-06T07:08:09+09:00")
+    full, files, when = oc.git_show(repo, sha)
+    assert full == sha and ("M", "a.txt") not in files and when.startswith("2021-05-06T07:08:09")

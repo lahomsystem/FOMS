@@ -119,6 +119,7 @@ def card(tmp_path, monkeypatch):
     gate.write_text(json.dumps({"mode": "log", "mockup_window": 3}), encoding="utf-8")
     monkeypatch.setenv("FOMS_ORDER_TASKS_ROOT", str(tmp_path / "tasks"))
     monkeypatch.setenv("FOMS_ORDER_GATE_FILE", str(gate))
+    monkeypatch.setenv("FOMS_ORDER_PIN_DIR", str(tmp_path / "pins"))  # 실제 창의 뿌리 핀을 읽고 쓰지 않게
     events = ol.tasks_root() / CARD / "events.jsonl"
     ol.append(events, "open", "test", base_commit="abc")
     ol.append(events, "attached", "test", session=SID, starts={"owner": 1, "edits": 1, "state": 1})

@@ -16,6 +16,13 @@ SCREENS_OVER = 3
 FILES_OVER = 10
 SPEC_PREFIXES = ("docs/specs/", "docs/plans/")
 MOCKUP_PREFIX = "docs/design/mockups/"
+# 시안 폴더의 안내 글(README 등)은 시안이 아니다(2026-12-12 실사용에서 헛잡음).
+MOCKUP_NOT = (".md",)
+
+
+def is_mockup(rel: str) -> bool:
+    """시안 파일인가(시안 폴더 아래이되 안내 글은 뺀다)."""
+    return rel.startswith(MOCKUP_PREFIX) and not rel.lower().endswith(MOCKUP_NOT)
 
 # "시안" · "목업" 바로 뒤(토씨 하나와 빈칸까지)에 "없" 이 붙으면 세지 않는다("시안 없이" · "목업은 없고").
 _MOCK_WORD = re.compile(r"(?:시안|목업)(?!\s*(?:은|는|이|가|도|을|를)?\s*없)")
@@ -64,14 +71,14 @@ def big_reasons_of(data: CardData) -> list[str]:
     if len(paths) > FILES_OVER:
         found.add("files")
     screen_ts = [str(row.get("t", "")) for row, rel in edits if is_screen(rel)]
-    if any(rel.startswith(MOCKUP_PREFIX) for rel in paths) or mockup_by_words(data, screen_ts):
+    if any(is_mockup(rel) for rel in paths) or mockup_by_words(data, screen_ts):
         found.add("mockup")
     return [r for r in REASONS if r in found]
 
 
 def mockup_by_file(data: CardData) -> bool:
-    """(나) 이 카드가 `docs/design/mockups/` 아래 파일을 만들거나 고쳤나(센 줄)."""
-    return any(rel.startswith(MOCKUP_PREFIX) for _, rel in counted_edits(data))
+    """(나) 이 카드가 `docs/design/mockups/` 아래 시안 파일(안내 글 .md 는 빼고)을 만들거나 고쳤나(센 줄)."""
+    return any(is_mockup(rel) for _, rel in counted_edits(data))
 
 
 def edited_screen(data: CardData) -> bool:
