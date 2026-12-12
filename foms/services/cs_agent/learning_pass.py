@@ -20,6 +20,7 @@ from foms.services.brain import word_search
 from foms.services.ai_staff.evals_weekly import run_weekly_eval
 from foms.services.cs_agent.brain_spend import BrainError
 from foms.services.cs_agent.handoff_learning import run_handoff_learning
+from foms.services.cs_agent.handoff_learning_day import run_link_day
 from foms.services.cs_agent.handoff_learning_resort import resort_cards
 from foms.services.cs_agent.photo_desc import run_photo_desc
 from foms.services.cs_agent.photo_learning import run_photo_learning
@@ -41,13 +42,14 @@ def _quiet(result: dict[str, Any]) -> bool:
 def run_learning(session: Any, *, now: datetime.datetime, stop_check: Callable[[], None],
                  client: Any = None, storage: Any = None, reader: Any = None) -> Optional[dict[str, Any]]:
     """학습 몫 한 번. 돈 길이 있으면 ``{"photo_desc": {...}, "weekly_fix": {...}, "photo_learning": {...},
-    "handoff_learning": {...}, "card_resort": {...}, "weekly_eval": {...}}``(숫자 · 코드만 — 켜진 길만), 모두 꺼졌으면
+    "handoff_learning": {...}, "handoff_link_day": {...}, "card_resort": {...}, "weekly_eval": {...}}``(숫자 · 코드만 — 켜진 길만), 모두 꺼졌으면
     ``None``. ``reader`` 는 상담 전체 대화(설계서 17.11.2)를 읽는 감시 바퀴의 채널톡 읽기 도우미다."""
     out: dict[str, Any] = {}
     steps = (("photo_desc", lambda: run_photo_desc(session, now=now, client=client, storage=storage)),
              ("weekly_fix", lambda: run_weekly_fix(session, now=now, client=client, reader=reader)),
              ("photo_learning", lambda: run_photo_learning(session, now=now, client=client, reader=reader)),
              ("handoff_learning", lambda: run_handoff_learning(session, now=now, client=client, reader=reader)),
+             ("handoff_link_day", lambda: run_link_day(session, now=now, client=client)),
              ("card_resort", lambda: resort_cards(session, now=now)),
              ("weekly_eval", lambda: run_weekly_eval(session, now=now)))
     for name, step in steps:
