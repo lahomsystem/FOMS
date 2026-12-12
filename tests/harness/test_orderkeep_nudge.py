@@ -150,7 +150,7 @@ def test_unpaired_ask_becomes_closed_once(env):
 def test_big_reason_told_once_then_remaining_line(env):
     make_card()
     first = context(say())
-    assert "큰 일로 잡혔습니다(사유: 화면 파일을 네 개 넘게 고침)" in first
+    assert "큰 일로 잡혔습니다(사유: 화면 파일을 네 개 이상 고침)" in first
     assert "order --pick" in first and "여쭈" not in first
     assert "남은 항목 2개. 이번 답 첫 줄에 이 수를 적으세요" in first
     second = context(say())

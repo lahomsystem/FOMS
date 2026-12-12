@@ -41,7 +41,7 @@ REASON_WORDS = {
     "spec": "설계서를 새로 씀",
     "planner": "큰 계획 일꾼을 부름",
     "new-screen": "새 화면 파일을 만듦",
-    "screens": "화면 파일을 네 개 넘게 고침",
+    "screens": "화면 파일을 네 개 이상 고침",
     "files": "고친 파일이 열 개를 넘음",
     "mockup": "시안이 걸린 일",
 }

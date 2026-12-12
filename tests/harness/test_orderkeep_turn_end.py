@@ -132,7 +132,7 @@ def test_closed_card_returns_none(env):
 def test_big_reason_is_shown_only_once(env):
     make_card(SCREENS)
     first = texts(stop())[0]
-    assert "큰 일로 잡혔습니다(사유: 화면 파일을 네 개 넘게 고침)" in first
+    assert "큰 일로 잡혔습니다(사유: 화면 파일을 네 개 이상 고침)" in first
     again = texts(stop())[0]
     assert "큰 일로 잡혔습니다" not in again and "남은 항목" in again
 
