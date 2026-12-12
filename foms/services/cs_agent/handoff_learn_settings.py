@@ -13,7 +13,8 @@ from __future__ import annotations
 from foms.services.cs_agent.settings_field import KIND_BOOL, KIND_INT, Field
 
 __all__ = ["AUTO_FIELD", "BACK_FIELD", "CACHE_FIELD", "CASES_FIELD", "EDIT_LEARN_FIELD", "GROUP_HANDOFF_LEARN",
-           "HANDOFF_LEARN_FIELD", "HANDOFF_LEARN_FIELDS", "LINK_CALLS_FIELD", "LINK_FIELD", "ORPHAN_FIELD"]
+           "HANDOFF_LEARN_FIELD", "HANDOFF_LEARN_FIELDS", "LINK_CALLS_FIELD", "LINK_DAY_FIELD", "LINK_FIELD",
+           "ORPHAN_FIELD"]
 
 GROUP_HANDOFF_LEARN = "넘긴 상담 배우기 → 회사 지식 제안"
 HANDOFF_LEARN_FIELD, CASES_FIELD = "handoff_learn_enabled", "handoff_learn_cases"
@@ -27,6 +28,8 @@ LINK_FIELD, LINK_CALLS_FIELD = "handoff_learn_link_enabled", "handoff_learn_link
 #: 밤 뒷길 — 새로 생기거나 이름표가 바뀐(합친) 지식을 그 이름을 말하는 옛 지식에도 잇기(설계 글 2026-11-29 연결 수명 단계 4 —
 #: :mod:`.handoff_learning_back`). 처음 끔 — 끄면 표를 읽지 않고 이어 붙이기가 예전 그대로.
 BACK_FIELD = "handoff_learn_link_back"
+#: 낮에 사람이 승인한 지식 그날 이어 붙이기(설계 글 2026-12-12 — :mod:`.handoff_learning_day`). 처음 끔 — 끄면 모델도 표도 건드리지 않는다.
+LINK_DAY_FIELD = "handoff_learn_link_day_enabled"
 #: 외톨이 채우기 — 연결이 하나도 없는 옛 지식을 그 밤 남는 자리에 채워 잇기(:mod:`.handoff_learning_orphans`). 처음 끔 — 끄면
 #: 표를 읽지 않고 이어 붙이기가 예전 그대로.
 ORPHAN_FIELD = "handoff_learn_link_orphans"
@@ -63,4 +66,8 @@ HANDOFF_LEARN_FIELDS: tuple[Field, ...] = (
     Field(ORPHAN_FIELD, "연결 없는 옛 지식도 이어 붙이기", KIND_BOOL, False, GROUP_HANDOFF_LEARN,
           help="켜면 이어 붙이기가 연결이 하나도 없는 지식을 남는 자리에 채워 같이 봐요. 오래된 것부터이고 같은 지식은 14일에 "
                "한 번만 물어요. 넣는 규칙은 이어 붙이기와 같아요. '밤 배우기 끝에 지식 이어 붙이기'가 켜져 있어야 돌아요"),
+    Field(LINK_DAY_FIELD, "승인한 지식 그날 이어 붙이기", KIND_BOOL, False, GROUP_HANDOFF_LEARN,
+          help="켜면 낮에 직원이 승인한 배운 지식을 그날 안에 이미 있는 회사 지식에 이어요. 밤 0시부터 7시에는 쉬고, 하루 세 번까지만 "
+               "불러요. 글에 상대 이름이 그대로 있고 가리키는 지식이 하나뿐인 뻔한 연결은 '배운 것 바로 반영'이 켜져 있을 때 바로 "
+               "넣고('AI 가 배운 것'에서 지울 수 있어요), 나머지는 '승인 대기'에 올려요. 학습 돈 상한 안에서만 불러요"),
 )
