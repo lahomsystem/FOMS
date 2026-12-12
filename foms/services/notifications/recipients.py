@@ -45,6 +45,7 @@ from foms.services.orders.order_mutation_policy import _TEAM_NORMALIZE, normaliz
 from foms.services.orders.manager_names import normalize_name_list
 from foms.services.sales_commission.links import cached_snapshot
 from foms.services.sales_commission.names import normalize_name
+from foms.services.notifications.muted_teams import muted_user_ids
 from models import (
     NotificationEvent,
     NotificationEventType,
@@ -382,8 +383,6 @@ def ensure_user_states(
     :param read_at_by_user: {user_id: read_at datetime} — 신규 state 의 초기 read_at
     :return: 신규 생성된 NotificationUserState 리스트
     """
-    from foms.services.notifications.muted_teams import muted_user_ids
-
     read_at_by_user = read_at_by_user or {}
     recipient_source_map = dict(recipient_source_map)
     muted = muted_user_ids(db, recipient_source_map.keys())  # 시공팀은 알림을 받지 않는다(muted_teams)

@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Set
 
+from models import User
+
 NOTIFICATION_MUTED_TEAMS = frozenset({"CONSTRUCTION"})
 
 
@@ -27,8 +29,6 @@ def is_notification_muted(user: Any) -> bool:
 
 def muted_user_ids(db: Any, user_ids: Iterable[Any]) -> Set[int]:
     """주어진 사람 가운데 알림을 받지 않는 팀인 사람 id — 한 번의 조회로 센다."""
-    from models import User
-
     ids = {int(uid) for uid in user_ids if uid is not None}
     if not ids:
         return set()
