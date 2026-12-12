@@ -49,8 +49,9 @@
     {% set _ = _allowed_ids.append('drawing_workbench' if _fl_item.id == 'drawing' else _fl_item.id) %}
   {% endfor %}
 {% elif _construction_only %}
-  {% set _primary_ids = ['shipment', 'construction', 'completion', 'history'] %}
-  {% set _allowed_ids = ['shipment', 'construction', 'completion', 'history'] %}
+  {# 시공팀은 이력 탭이 없다 — 시공과 상관없는 화면(2026-12-12 사장님 지시). #}
+  {% set _primary_ids = ['shipment', 'construction', 'completion'] %}
+  {% set _allowed_ids = ['shipment', 'construction', 'completion'] %}
 {% elif _production_team %}
   {% set _primary_ids = ['production', 'shipment', 'construction', 'dashboard'] %}
   {% set _allowed_ids = ['dashboard', 'measurement', 'drawing_workbench', 'production', 'shipment', 'as', 'construction', 'completion', 'history'] %}

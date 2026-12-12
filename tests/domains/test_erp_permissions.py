@@ -719,59 +719,14 @@ def _login_construction_user(client, *, username="worker1", name="시공1"):
     return user
 
 
-def test_construction_team_can_access_history_without_redirect(client) -> None:
+def test_construction_team_history_redirects_to_construction(client) -> None:
+    """시공팀은 이력 화면이 없다 — 주소로 열어도 시공 탭으로 보낸다(2026-12-12 사장님 지시)."""
     _login_construction_user(client)
 
     response = client.get("/erp/history/", follow_redirects=False)
 
-    assert response.status_code == 200
-    assert "/erp/shipment" not in (response.headers.get("Location") or "")
-
-
-def test_history_applies_mine_filter_for_construction_team(app, client) -> None:
-    _login_construction_user(client, username="hist_worker", name="시공이력")
-    mine_order = Order(
-        received_date="2026-04-11",
-        customer_name="내 시공 이력",
-        phone="010-1111-1111",
-        address="서울",
-        product="주방장",
-        status="COMPLETED",
-        is_erp_order=True,
-        structured_data={
-            "shipment": {"construction_workers": ["시공이력"]},
-            "parties": {"customer": {"name": "내 시공 이력"}},
-        },
-    )
-    other_order = Order(
-        received_date="2026-04-11",
-        customer_name="다른 사람 이력",
-        phone="010-2222-2222",
-        address="부산",
-        product="주방장",
-        status="COMPLETED",
-        is_erp_order=True,
-        structured_data={
-            "shipment": {"construction_workers": ["다른시공"]},
-            "parties": {"customer": {"name": "다른 사람 이력"}},
-        },
-    )
-    db_session.add_all([mine_order, other_order])
-    db_session.commit()
-    mine_order_id = mine_order.id
-    other_order_id = other_order.id
-
-    with _captured_templates(app) as templates:
-        response = client.get("/erp/history/", follow_redirects=False)
-
-    assert response.status_code == 200
-    assert len(templates) == 1
-    _, context = templates[0]
-    assert context["auto_browse_mine"] is True
-    assert context["is_construction_team"] is True
-    order_ids = [item["_order"].id for item in context["orders"]]
-    assert mine_order_id in order_ids
-    assert other_order_id not in order_ids
+    assert response.status_code == 302
+    assert "/erp/construction" in (response.headers.get("Location") or "")
 
 
 def test_completion_api_returns_only_mine_orders_for_construction_team(client) -> None:
@@ -842,7 +797,7 @@ def test_settlement_issue_forbidden_for_construction_team(client) -> None:
     assert payload["success"] is False
 
 
-def test_construction_team_mobile_bottom_nav_shows_four_tabs_only(client, monkeypatch) -> None:
+def test_construction_team_mobile_bottom_nav_shows_three_tabs_only(client, monkeypatch) -> None:
     import re
 
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
@@ -861,7 +816,7 @@ def test_construction_team_mobile_bottom_nav_shows_four_tabs_only(client, monkey
     assert ">출고</span>" in nav_html
     assert ">시공</span>" in nav_html
     assert ">완료</span>" in nav_html
-    assert ">이력</span>" in nav_html
+    assert ">이력</span>" not in nav_html  # 시공팀은 이력 탭이 없다(2026-12-12 사장님 지시)
 
 
 def test_admin_mine_includes_yangsan_branch_orders():
