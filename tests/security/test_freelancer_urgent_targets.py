@@ -5,7 +5,7 @@
 * 창(static/js/foms/urgent-call.js)은 사람을 골라 ``target_user_ids`` 로 보낸다 — 팀만으로는 못 보낸다. 그래서 켜진
   프리랜서에게는 내 주문을 맡는 팀(상담 · 도면 · 출고 · 회계) 직원만 이름 · 팀으로 주고 직급(role)은 뺀다.
 * 보내기도 같은 사람에게만(목록에 없는 사람 번호를 직접 넣어도 422). 시스템 계정은 뺀다.
-* 대조군: 보통 직원은 전원 · 직급까지 그대로 받고, 아무에게나 보낸다.
+* 대조군: 보통 직원은 전원(시공팀은 알림을 받지 않아 빠진다 — 12-12) · 직급까지 그대로 받고, 아무에게나 보낸다.
 """
 from __future__ import annotations
 
@@ -28,6 +28,11 @@ def w(app):
     viewer = _make_user("STAFF", "CS")
     return {"fl_id": fl.id, "staff": staff_ids, "admin": admin_id,
             "client": _client(app, fl), "staff_client": _client(app, viewer)}
+
+
+def _callable_staff(w) -> set[int]:
+    """시공팀은 알림을 받지 않아 긴급 호출 대상에서 빠진다(사장님 12-12, muted_teams)."""
+    return {uid for team, uid in w["staff"].items() if team != "CONSTRUCTION"}
 
 
 def _targets(client) -> list[dict]:
@@ -55,7 +60,8 @@ def test_staff_targets_unchanged(w):
     """대조군: 보통 직원은 모든 팀 · 관리자까지, 직급 칸도 그대로."""
     targets = _targets(w["staff_client"])
     ids = {t["id"] for t in targets}
-    assert set(w["staff"].values()) | {w["admin"]} <= ids
+    assert _callable_staff(w) | {w["admin"]} <= ids
+    assert w["staff"]["CONSTRUCTION"] not in ids
     assert all("role" in t for t in targets)
 
 
@@ -83,5 +89,5 @@ def test_staff_can_send_to_anyone(w):
 def test_inactive_freelancer_is_normal_staff(app, w):
     off = _freelancer(active=False)
     targets = _targets(_client(app, off))
-    assert set(w["staff"].values()) <= {t["id"] for t in targets}
+    assert _callable_staff(w) <= {t["id"] for t in targets}
     assert all("role" in t for t in targets)
