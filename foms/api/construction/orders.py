@@ -35,6 +35,7 @@ from foms.web.auth import get_user_by_id, log_access, login_required
 from foms.services.orders.order_action_audit import build_order_action_audit
 from foms.services.orders.gate_helpers import idempotency_receipt_exists as _idempotency_receipt_exists
 from foms.services.erp_display import _ensure_dict
+from foms.services.error_logging import log_handled_exception
 from foms.services.feature_flags import env_bool
 from db import get_db
 from foms.services.erp_permissions import erp_construction_edit_required
@@ -536,6 +537,61 @@ def api_construction_evidence(order_id):
         return jsonify({"success": True, "data": evidence})
     except Exception as exc:
         db.rollback()
+        return jsonify({"success": False, "error": str(exc)}), 500
+
+
+@erp_orders_construction_bp.route("/<int:order_id>/construction/evidence", methods=["DELETE"])
+@login_required
+@erp_construction_edit_required
+def api_construction_evidence_remove(order_id):
+    """시공 완료 준비 시트의 사진 한 장 빼기(썸네일 x 뱃지).
+
+    live ``construction.evidence`` 의 before/after 목록에서 그 첨부 id 만 뺀다. 첨부 파일 삭제는
+    화면이 기존 첨부 삭제 API 로 따로 부른다(권한 · 휴지통 규칙을 그쪽이 맡는다).
+
+    Request JSON:
+        kind: 'before' | 'after'.
+        attachment_id: 뺄 첨부 id.
+
+    Returns:
+        (flask.Response, int): 200 ``{success, data: evidence}``, 잘못된 값 400, 주문 없음 404.
+    """
+    db = get_db()
+    try:
+        order = lock_order_row(db, order_id)
+        if not order or getattr(order, "status", None) == "DELETED" or getattr(order, "deleted_at", None) is not None:
+            return jsonify({"success": False, "error": "주문을 찾을 수 없습니다."}), 404
+        payload = request.get_json(silent=True) or {}
+        kind = (payload.get("kind") or "").strip()
+        if kind not in ("before", "after"):
+            return jsonify({"success": False, "error": "kind 값이 올바르지 않습니다."}), 400
+        try:
+            attachment_id = int(payload.get("attachment_id"))
+        except (TypeError, ValueError):
+            return jsonify({"success": False, "error": "attachment_id 가 필요합니다."}), 400
+
+        user_id = session.get("user_id")
+        sd = copy.deepcopy(_ensure_dict(order.structured_data))
+        construction = sd.get("construction") or {}
+        evidence = construction.get("evidence") or {}
+        evidence["before"] = list(evidence.get("before") or [])
+        evidence["after"] = list(evidence.get("after") or [])
+        if attachment_id in evidence[kind]:
+            evidence[kind] = [x for x in evidence[kind] if x != attachment_id]
+            construction["evidence"] = evidence
+            sd["construction"] = construction
+            setattr(order, "structured_data", sd)
+            flag_modified(order, "structured_data")
+            db.add(OrderEvent(order_id=order_id, event_type="CONSTRUCTION_EVIDENCE_REMOVED",
+                              payload={"kind": kind, "attachment_id": attachment_id},
+                              created_by_user_id=user_id))
+            _audit_construction(order, "CONSTRUCTION_EVIDENCE_UPDATED", user_id, note="remove_" + kind,
+                                extra={"kind": kind, "attachment_id": attachment_id, "removed": True})
+        db.commit()
+        return jsonify({"success": True, "data": evidence})
+    except Exception as exc:
+        db.rollback()
+        log_handled_exception("construction evidence remove")
         return jsonify({"success": False, "error": str(exc)}), 500
 
 

@@ -173,6 +173,50 @@
   background: #f3f4f6;
 }
 
+.foms-cgate-tile {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  cursor: zoom-in;
+}
+
+.foms-cgate-tile.is-uploading .foms-cgate-thumb,
+.foms-cgate-tile.is-removing .foms-cgate-thumb {
+  opacity: 0.5;
+}
+
+/* 썸네일 오른쪽 위 작은 x 뱃지 — 누르면 그 사진을 지운다(2026-12-12). */
+.foms-cgate-tile__x {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: #374151;
+  color: #ffffff;
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.foms-cgate-tile__x::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+.foms-cgate-tile.is-uploading .foms-cgate-tile__x,
+.foms-cgate-tile.is-removing .foms-cgate-tile__x {
+  display: none;
+}
+
 .foms-cgate-upload {
   display: block;
   margin: 0;

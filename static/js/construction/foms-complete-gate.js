@@ -20,10 +20,8 @@
   window.__FOMS_CGATE_BOUND = true;
 
   var SHEET_SEL = '[data-foms-cgate-sheet]';
-  // 안드로이드 [앨범] — 사진 · 동영상만 받는 칸이면 크롬이 구글 사진 선택기를 띄워 삼성 갤러리 앨범이 안 보인다.
-  // 사진 밖 형식 하나를 섞으면 기기 앱 고르기(갤러리 · 내 파일)로 연다(협력사 photo_zone.html data-pp-photo-album 과 같은 수).
-  var ANDROID = /Android/i.test(navigator.userAgent || '');
-  var ALBUM_ACCEPT_ANDROID = 'image/*,video/*,application/x-foms-gallery';
+  // [앨범]은 accept 를 사진 · 동영상만 둔다 — 안드로이드는 카메라 · 캠코더 고르기 없이 사진 선택기가 바로 열린다(2026-12-12 사장님).
+  var THUMBS = window.FomsCgateThumbs || null;  // 썸네일 · 크게 보기 · x 지우기(foms-cgate-thumbs.js)
   var BASE_LABEL = '시공 완료';
 
   // 단추 글 · 켜짐 — 체크 목록이 있으면 고른 것에 따라 [시공 완료] / "오늘 시공 끝 — 남은 제품 N개",
@@ -119,6 +117,10 @@
     refreshLabel(sheet);
   }
 
+  if (THUMBS) {
+    THUMBS.init(function (sheet, ev) { applyEvidence(sheet, ev); });
+  }
+
   function applyEvidence(sheet, ev) {
     ev = ev || {};
     var after = (ev.after || []).length;
@@ -196,6 +198,9 @@
         if (d && d.success && d.structured_data) {
           var ev = ((d.structured_data.construction || {}).evidence) || {};
           applyEvidence(sheet, ev);
+          if (THUMBS) {
+            THUMBS.seed(sheet, orderId, ev);
+          }
         }
       })
       .catch(function () { /* 시딩 실패는 무시: 0부터 시작 */ });
@@ -324,26 +329,22 @@
     setError(sheet, '');
     var thumbs = sheet.querySelector('[data-foms-cgate-thumbs="' + kind + '"]');
     var img = null;
-    if (thumbs) {
-      var video = isVideo(file);
-      img = document.createElement(video ? 'video' : 'img');
-      img.className = 'foms-cgate-thumb';
-      if (video) {
-        img.muted = true;
-        img.setAttribute('playsinline', '');
-        img.preload = 'metadata';
-        img.setAttribute('aria-label', (kind === 'after' ? '시공 후' : '시공 전') + ' 동영상');
-      } else {
-        img.alt = (kind === 'after' ? '시공 후' : '시공 전') + ' 사진';
-      }
+    if (thumbs && THUMBS) {
+      var src = '';
       try {
-        img.src = URL.createObjectURL(file);
+        src = URL.createObjectURL(file);
       } catch (_) { /* preview 실패는 무시 */ }
-      thumbs.appendChild(img);
+      img = THUMBS.add(thumbs, kind, { video: isVideo(file), src: src, name: file.name });
     }
+    var attId = null;
     uploadMedia(orderId, file)
-      .then(function (att) { return registerEvidence(orderId, kind, att.id); })
-      .then(function (ev) { applyEvidence(sheet, ev); })
+      .then(function (att) { attId = att.id; return registerEvidence(orderId, kind, att.id); })
+      .then(function (ev) {
+        if (img) {
+          THUMBS.done(img, attId);
+        }
+        applyEvidence(sheet, ev);
+      })
       .catch(function (err) {
         // DOM rollback: 실패 시 낙관적으로 붙였던 미리보기 썸네일을 되돌린다.
         if (img && img.parentNode) {
@@ -507,15 +508,6 @@
       submitComplete(sheet);
     }
   });
-
-  // 안드로이드 [앨범]은 누르는 순간 accept 를 바꿔 기기 갤러리 앱으로 연다(서버 그림엔 표준 형식만 둔다).
-  document.addEventListener('click', function (ev) {
-    var album = ANDROID && ev.target && ev.target.closest ? ev.target.closest('.foms-cgate-upload') : null;
-    var input = album ? album.querySelector('[data-foms-cgate-album]') : null;
-    if (input && input.getAttribute('accept') !== ALBUM_ACCEPT_ANDROID) {
-      input.setAttribute('accept', ALBUM_ACCEPT_ANDROID);
-    }
-  }, true);
 
   document.addEventListener('change', function (ev) {
     var input = ev.target && ev.target.closest ? ev.target.closest('[data-foms-cgate-input]') : null;
