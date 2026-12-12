@@ -9,7 +9,8 @@
   - 판정 일꾼(`mockup-judge`): 지시문이 표지 한 줄과 같고 표지의 카드가 이 창의 카드면 손대지 않는다.
     백그라운드로 불러도 된다 — 보고는 일꾼이 끝날 때(SubagentStop, `judge_stop.py`) 카드에 적힌다
     (12-12 7판 고침: 이 창은 일꾼이 늘 백그라운드). 아니면 enforce 에서 거절하고 맞는 표지를 돌려준다.
-    어느 쪽이든 `judge_call` 줄을 적는다. 표지가 맞으면 저장소마다 작업 폴더 지문(`tree`)과 메인 뿌리(`tree_main`, `tree_print.py`)도 함께 적는다.
+    어느 쪽이든 `judge_call` 줄을 적는다. 표지가 맞으면 저장소마다 작업 폴더 지문(`tree`) · 메인 뿌리(`tree_main`) ·
+    메인을 혼자 쓰는 곳으로 볼지(`tree_main_mode` = `solo` · `overlap`, `tree_print.py`)도 함께 적는다.
   - 보통 일꾼: `order_gate.json` 의 `brief` 값이 `"deny"` 면 머리 줄이 없는 호출을 거절하고,
     `"rewrite"` 면 지시문 맨 앞에 머리를 붙여 `allow` 와 함께 돌려준다. `"start"`(처음 값)는 손대지 않는다.
   - auto 방식에서 `updatedInput` 만 주면 호출이 거절되고, `allow` 를 함께 주면 auto 검사를 건너뛴다(실측 4).
@@ -197,7 +198,8 @@ def _judge_call(payload: dict[str, Any], sid: str, card: str) -> dict[str, Any] 
     tcs.write_auto_items(card, DEVICE, edits.project_root(payload))  # 판정이 자동 항목을 받게 먼저 적는다
     named = {"name": str(ti["name"])} if ti.get("name") else {}  # SendMessage 가 이 이름으로도 보낸다
     # 작업 폴더 지문 — 판정하는 동안 셸로 고친 파일까지 [E1] 이 잡는다(표지가 틀린 호출은 어차피 버려져 재지 않는다)
-    tree = tree_print.call_fields(payload, sid, DEVICE, card) if tagged else {}  # tree · tree_main, 예외는 안에서 삼킨다
+    # tree · tree_main · tree_main_mode, 예외는 안에서 삼킨다
+    tree = tree_print.call_fields(payload, sid, DEVICE, card) if tagged else {}
     ol.append(_state_path(sid), "judge_call", DEVICE, tool_use_id=payload.get("tool_use_id"),
               card=card, items=tag[2] if tag else [], tagged=tagged, **named, **tree)
     if tagged:

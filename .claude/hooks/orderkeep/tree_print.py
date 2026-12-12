@@ -17,10 +17,16 @@ git 마다 남은 시간만 주고, 다 쓰면 남은 저장소는 건너뛴다.
 빼고 `hook_errors.jsonl` 에 남긴다 — 판정을 버리는 까닭은 아니다(고친 파일 장부 검사가 그대로 대비한다).
 
 버리는 규칙: 이 창이 혼자 쓰는 작업 폴더(메인이 아닌 곳)는 지문이 다르면 버린다. 메인 checkout(부를 때
-`edits.project_root` 로 찾아 `judge_call.tree_main` 에 적은 곳)은 여러 창이 함께 쓰므로, 지문이 달라졌을 때
-`git diff-tree` 로 바뀐 경로를 뽑아 이 카드의 메인 고침(`edit` · `shell` 줄 경로 · 잣대 파일 · 시안 파일)과
-겹칠 때만 버린다. 커밋 줄(`shell-commit`)은 겹침에 넣지 않는다. 겹침을 못 따지면(옛 트리가 치워짐 · 시간
-상한을 다 씀) 버리지 않고 '겹침을 못 따짐'으로 따로 남긴다. 버릴 때는 바뀐 경로를 까닭 글에 보탠다.
+`edits.project_root` 로 찾아 `judge_call.tree_main` 에 적은 곳)은 일하는 곳을 따르고, 부를 때 그 판단을
+`judge_call.tree_main_mode` 에 적는다(`main_mode`). 잣대는 카드 범위 안 이 카드 세션들의 `edit` · `shell` 줄
+뿌리다 — 메인 뿌리 줄이 하나라도 있으면 `"solo"`, 줄은 있는데 모두 메인 밖이면 `"overlap"`, 줄이 하나도 없을
+때만 부른 자리(`cwd`)의 작업 폴더가 메인이면 `"solo"` 이고 모르거나 git 이 아니면 `"overlap"` 이다.
+`"solo"` 면 메인도 혼자 쓰는 곳처럼 지문이 다르면 바로 버린다 — 셸로 고친 `.py` · `.md` 는 장부 줄이 없어
+겹침으로 못 잡기 때문이다. `"overlap"` 이면 메인은 여러 창이 함께 쓰므로 지문이 달라졌을 때 `git diff-tree`
+로 바뀐 경로를 뽑아 이 카드의 메인 고침(`edit` · `shell` 줄 경로 · 잣대 파일 · 시안 파일)과 겹칠 때만
+버린다. 적을 때는 `cwd` 를 다시 보지 않고 적어 둔 값만 쓴다. 그 칸이 없는 옛 `judge_call` 은 겹침으로 본다.
+커밋 줄(`shell-commit`)은 판단에도 겹침에도 넣지 않는다. 겹침을 못 따지면(옛 트리가 치워짐 · 시간 상한을
+다 씀) 버리지 않고 '겹침을 못 따짐'으로 따로 남긴다. 버릴 때는 바뀐 경로를 까닭 글에 보탠다.
 
 어떤 예외도 훅 밖으로 새지 않는다 — 부를 때 새면 `judge_call` 줄이 안 적히고, 적을 때 새면 `judge_seen` 만
 남고 판정이 사라진다. 그래서 바깥 함수(`snapshot` · `call_fields` · `compare` · `overlap`)는 예외를 통째로
@@ -140,13 +146,25 @@ def fingerprint(root: str, deadline: float | None = None) -> str:
 
 # ---------------------------------------------------------------- 잴 저장소
 
-def _work_root(start: str | None) -> str | None:
-    """`start` 가 든 작업 폴더 뿌리(git 이 아니면 None)."""
+def _inside_git(start: str) -> bool:
+    """`start` 나 그 위 폴더에 `.git` 이 있는가(git 을 부르지 않고 본다)."""
+    p = Path(os.path.abspath(start))
+    return any((d / ".git").exists() for d in (p, *p.parents))
+
+
+def _work_root(start: str | None, device: str = "tree_print", sid: str | None = None) -> str | None:
+    """`start` 가 든 작업 폴더 뿌리(하위 폴더면 그 뿌리로 올린다).
+
+    모르는 자리 · 없는 폴더 · git 이 아닌 곳(위로 `.git` 이 없음)은 조용히 None. git 안인데 git 이 실패하면
+    (시간 넘김 · 깨진 저장소 등) 고장 줄을 남기고 None.
+    """
     if not start or not os.path.isdir(start):
         return None
     try:
         return _git(start, ["rev-parse", "--show-toplevel"]) or None
-    except TreePrintError:
+    except TreePrintError as exc:
+        if _inside_git(start):
+            _log(device, f"부른 자리의 작업 폴더를 찾지 못함({start}): {exc}", sid)
         return None
 
 
@@ -200,11 +218,17 @@ def _pkey(path: str) -> str:
     return os.path.normcase(os.path.normpath(path)).replace("\\", "/")
 
 
-def roots_of(payload: dict[str, Any], sid: str, card: str | None = None, device: str = "tree_print") -> list[str]:
-    """잴 저장소들 — cwd 의 작업 폴더 · 메인 checkout · 셸 감시가 본 저장소 · 카드 장부의 고친 뿌리 순, 같은 곳은 하나만."""
+def roots_of(payload: dict[str, Any], sid: str, card: str | None = None, device: str = "tree_print",
+             work: str | None = None, card_roots: list[str] | None = None) -> list[str]:
+    """잴 저장소들 — cwd 의 작업 폴더 · 메인 checkout · 셸 감시가 본 저장소 · 카드 장부의 고친 뿌리 순, 같은 곳은 하나만.
+
+    `work` · `card_roots` 는 이미 찾은 cwd 의 작업 폴더 · 카드 장부의 고친 뿌리(없으면 여기서 찾는다).
+    """
     main = edits.project_root(payload)
-    found = [_work_root(payload.get("cwd")), str(main) if main else None,
-             *_shell_roots(sid, device), *_card_roots(card, device, sid)]
+    if card_roots is None:
+        card_roots = _card_roots(card, device, sid)
+    found = [work or _work_root(payload.get("cwd"), device, sid), str(main) if main else None,
+             *_shell_roots(sid, device), *card_roots]
     out: dict[str, str] = {}
     for root in found:
         if root and os.path.isdir(root):  # 없는 폴더(지운 워크트리 등)는 조용히 건너뛴다
@@ -242,28 +266,53 @@ def measure(roots: list[str], device: str, sid: str | None = None, deadline: flo
     return out
 
 
-def snapshot(payload: dict[str, Any], sid: str, device: str, card: str | None = None) -> dict[str, str]:
+def snapshot(payload: dict[str, Any], sid: str, device: str, card: str | None = None,
+             work: str | None = None, card_roots: list[str] | None = None) -> dict[str, str]:
     """판정을 부를 때 적어 둘 {뿌리: 트리 번호}. 어떤 예외든 고장 줄만 남기고 빈 사전."""
     if not enabled():
         return {}
     try:
-        return measure(roots_of(payload, sid, card, device), device, sid)
+        return measure(roots_of(payload, sid, card, device, work, card_roots), device, sid)
     except Exception as exc:  # noqa: BLE001 — 새면 judge_call 줄이 안 적힌다
         _log(device, f"지문을 뜨다 멈춤: {type(exc).__name__}: {exc}", sid)
         return {}
 
 
+def main_mode(card_roots: list[str], work: str | None, main: str) -> str:
+    """메인 checkout 을 어떻게 볼지 — `"solo"`(혼자 쓰는 곳처럼) 또는 `"overlap"`(겹칠 때만 버림).
+
+    Args:
+        card_roots: 카드 범위 안 이 카드 세션들의 `edit` · `shell` 줄 뿌리(`shell-commit` 은 들지 않는다).
+        work: 부른 자리(`cwd`)의 작업 폴더 뿌리(모르거나 git 이 아니면 None).
+        main: 메인 checkout 뿌리.
+
+    Returns:
+        메인 뿌리 줄이 하나라도 있으면 `"solo"`, 줄은 있는데 모두 메인 밖이면 `"overlap"`. 줄이 하나도 없을 때만
+        부른 자리로 가른다 — 그 작업 폴더가 메인이면(하위 폴더 포함) `"solo"`, 아니면 `"overlap"`.
+    """
+    if card_roots:
+        return "solo" if any(_key(r) == _key(main) for r in card_roots) else "overlap"
+    return "solo" if work and _key(work) == _key(main) else "overlap"
+
+
 def call_fields(payload: dict[str, Any], sid: str, device: str, card: str | None = None) -> dict[str, Any]:
-    """`judge_call` 줄에 더할 칸 — `tree`({뿌리: 트리 번호})와 `tree_main`(메인 checkout 뿌리). 못 쟀으면 빈 사전."""
-    tree = snapshot(payload, sid, device, card)
-    if not tree:
+    """`judge_call` 줄에 더할 칸 — `tree`({뿌리: 트리 번호}) · `tree_main`(메인 checkout 뿌리) ·
+    `tree_main_mode`(`main_mode`). 못 쟀으면 빈 사전, 메인을 못 찾았으면 `tree` 만."""
+    if not enabled():
         return {}
     try:
+        work = _work_root(payload.get("cwd"), device, sid)
         main = edits.project_root(payload)
-    except Exception as exc:  # noqa: BLE001
-        _log(device, f"메인 뿌리를 찾지 못함: {type(exc).__name__}", sid)
-        main = None
-    return {"tree": tree, **({"tree_main": str(main)} if main else {})}
+        card_roots: list[str] | None = _card_roots(card, device, sid)
+    except Exception as exc:  # noqa: BLE001 — 새면 judge_call 줄이 안 적힌다
+        _log(device, f"메인 뿌리 · 일하는 곳을 찾지 못함: {type(exc).__name__}: {exc}", sid)
+        work = main = card_roots = None
+    tree = snapshot(payload, sid, device, card, work, card_roots)
+    if not tree:
+        return {}
+    if not main:
+        return {"tree": tree}
+    return {"tree": tree, "tree_main": str(main), "tree_main_mode": main_mode(card_roots or [], work, str(main))}
 
 
 # ---------------------------------------------------------------- 적을 때 견주기
@@ -323,7 +372,7 @@ def overlap(root: str, old: str, new: str, rows: list[dict[str, Any]], device: s
 
 
 def compare(saved: Any, main: Any, rows: list[dict[str, Any]], device: str,
-            sid: str | None = None) -> tuple[dict[str, list[str]], list[str], list[str]]:
+            sid: str | None = None, mode: Any = None) -> tuple[dict[str, list[str]], list[str], list[str]]:
     """부를 때 적어 둔 지문과 지금 지문을 견준다.
 
     Args:
@@ -332,6 +381,7 @@ def compare(saved: Any, main: Any, rows: list[dict[str, Any]], device: str,
         rows: 카드 장부 줄들(메인 겹침을 따질 때 쓴다).
         device: 고장 줄에 적을 장치 이름.
         sid: 창 번호.
+        mode: `judge_call.tree_main_mode`. `"solo"` 면 메인도 혼자 쓰는 곳으로 보고, 그 밖(옛 줄의 None 포함)은 겹침.
 
     Returns:
         (버릴 저장소 {뿌리: 바뀐 경로들 — 혼자 쓰는 곳은 diff-tree 로 뽑고 못 뽑으면 빈 목록, 메인은 겹친 경로},
@@ -340,6 +390,8 @@ def compare(saved: Any, main: Any, rows: list[dict[str, Any]], device: str,
     """
     if not isinstance(saved, dict) or not saved or not enabled():
         return {}, [], []
+    if mode == "solo":
+        main = None  # 이 창이 메인에서 일한다 — 메인도 지문이 다르면 바로 버린다
     try:
         deadline = time.monotonic() + BUDGET_SEC
         now = measure([str(r) for r in saved], device, sid, deadline)

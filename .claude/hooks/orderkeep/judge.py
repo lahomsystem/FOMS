@@ -81,10 +81,13 @@ EDIT_KINDS = ("edit", "shell")
 LEDGER_ERRORS = (ol.LedgerError, TimeoutError, OSError)
 MSG_CHANGED = "판정하는 동안 파일이 고쳐졌으니 판정 일꾼을 다시 불러 주세요"
 MSG_CLAIMED = "판정하는 동안 총괄 주장 줄({kind})이 더해졌으니 판정 일꾼을 다시 불러 주세요"
-MSG_TREE = "판정이 도는 동안 파일이 고쳐졌습니다(작업 폴더 지문이 달라진 저장소: {roots}).{paths} 판정 일꾼을 다시 불러 주세요"
+MSG_TREE = "판정하는 동안 작업 폴더의 파일이 바뀌었습니다(바뀐 폴더: {roots}).{paths} 판정 일꾼을 다시 불러 주세요"
 MSG_TREE_PATHS = " 바뀐 파일: {paths}."
-MSG_MAIN_MOVED = "메인 지문 바뀜 · 이 창 고침과 안 겹침"
-MSG_MAIN_UNSURE = "메인 지문 바뀜 · 겹침을 못 따짐"
+# 겹침의 실제 잣대는 이 카드가 메인에서 고친 파일과 잣대 · 시안 파일이다(`tree_print.mine_paths`).
+MSG_MAIN_MOVED = ("판정하는 동안 메인 폴더({roots})의 파일이 바뀌었지만 이 카드에서 고친 파일이나 잣대 · 시안 파일과 "
+                  "겹치지 않아 판정을 적었습니다")
+MSG_MAIN_UNSURE = ("판정하는 동안 메인 폴더({roots})의 파일이 바뀌었는데 이 카드에서 고친 파일이나 잣대 · 시안 파일과 "
+                   "겹치는지 따지지 못해 판정을 그대로 적었습니다")
 MSG_SECOND = "같은 일꾼의 두 번째 보고입니다"
 MSG_SENT = "판정 일꾼에게 덧말(SendMessage)을 보낸 뒤의 보고입니다"
 MSG_ASYNC = ("판정 일꾼을 백그라운드로 불렀습니다. 판정은 일꾼이 끝날 때 카드에 적힙니다. "
@@ -287,24 +290,31 @@ def _check_unchanged(rows: list[dict[str, Any]], call: dict[str, Any]) -> None:
         raise Skip(MSG_CHANGED)
 
 
-def _check_tree(card: str, call: dict[str, Any], rows: list[dict[str, Any]], sid: str | None) -> None:
+def _check_tree(call: dict[str, Any], rows: list[dict[str, Any]], sid: str | None) -> list[str]:
     """판정을 부를 때 적어 둔 작업 폴더 지문(`judge_call.tree`)이 지금과 다르면 `Skip`.
 
     셸로 고친 `.py` · `.md` 처럼 고친 파일 장부가 못 잡는 고침을 잡는다(`tree_print.py`). 이 창이 혼자 쓰는
-    작업 폴더는 지문이 다르면 버리고, 메인 checkout 은 바뀐 경로가 이 카드의 메인 고침과 겹칠 때만 버린다
-    (안 겹치거나 겹침을 못 따지면 `gate_log` 에 까닭을 갈라 한 줄 남기고 적는다). git 을 부르므로 카드 장부
-    잠금 밖에서 잰다. 지금 못 뜬 저장소는 버리는 까닭이 아니라 `hook_errors.jsonl` 에 남는다.
+    작업 폴더와, 부를 때 메인에서 일하던 창(`tree_main_mode="solo"`)의 메인은 지문이 다르면 버린다. 따로
+    만든 작업 폴더에서 부른 창(그 칸이 없는 옛 줄 포함)의 메인은 바뀐 경로가 이 카드에서 고친 파일이나 잣대 ·
+    시안 파일과 겹칠 때만 버린다. 안 겹치거나 겹침을 못 따지면 버리지 않고, 판정을 실제로 적은 뒤 `gate_log`
+    에 남길 까닭 글을 갈라 돌려준다(`_note_tree`). 일하는 곳은 부를 때 적어 둔 값만 쓰고 지금 cwd 는 보지
+    않는다. git 을 부르므로 카드 장부 잠금 밖에서 잰다. 지금 못 뜬 저장소는 버리는 까닭이 아니라
+    `hook_errors.jsonl` 에 남는다.
     """
-    drop, quiet, unsure = tree_print.compare(call.get("tree"), call.get("tree_main"), rows, DEVICE, sid)
+    drop, quiet, unsure = tree_print.compare(call.get("tree"), call.get("tree_main"), rows, DEVICE, sid,
+                                             call.get("tree_main_mode"))
     if drop:
         paths = [p for found in drop.values() for p in found]
         more = f" 외 {len(paths) - 3}개" if len(paths) > 3 else ""
         shown = MSG_TREE_PATHS.format(paths=", ".join(paths[:3]) + more) if paths else ""
         raise Skip(MSG_TREE.format(roots=", ".join(drop), paths=shown))
-    for msg, roots in ((MSG_MAIN_MOVED, quiet), (MSG_MAIN_UNSURE, unsure)):
-        if not roots:
-            continue
-        why = f"{msg}: {', '.join(roots)}"
+    return [msg.format(roots=", ".join(roots)) for msg, roots in ((MSG_MAIN_MOVED, quiet), (MSG_MAIN_UNSURE, unsure))
+            if roots]
+
+
+def _note_tree(card: str, notes: list[str], sid: str | None) -> None:
+    """판정을 적은 뒤 메인 지문이 바뀐 까닭(`_check_tree` 가 낸 글)을 `gate_log` 에 한 줄씩 남긴다."""
+    for why in notes:
         try:
             ol.append(ol.tasks_root() / "_log" / "gate_log.jsonl", "gate", DEVICE, device=DEVICE,
                       rule="judge-tree-main", session=sid, card=card, reasons=[why])
@@ -343,7 +353,7 @@ def record(card: str, agent: str, text: str, call: dict[str, Any],
     except LEDGER_ERRORS as exc:
         raise Skip(f"카드 장부를 읽거나 쓰지 못했습니다({type(exc).__name__}: {exc})") from None
     _check_first(cdir, rows, agent)  # 두 번째 보고는 지문을 다시 뜨지 않고 버린다(잠금 안에서 한 번 더 따진다)
-    _check_tree(card, call, rows, sid)
+    notes = _check_tree(call, rows, sid)
     planned: list[tuple[str, dict]] = []
 
     def build(rows: list[dict[str, Any]]) -> list[tuple[str, dict]]:
@@ -360,6 +370,7 @@ def record(card: str, agent: str, text: str, call: dict[str, Any],
     except LEDGER_ERRORS as exc:
         # 잠금 시간 넘김(TimeoutError) · 파일 쓰기 실패(OSError)도 사슬 깨짐과 같이 까닭을 남기고 버린다.
         raise Skip(f"카드 장부를 읽거나 쓰지 못했습니다({type(exc).__name__}: {exc})") from None
+    _note_tree(card, notes, sid)  # "판정을 적었습니다"는 실제로 적은 뒤에만 남긴다
     return planned
 
 

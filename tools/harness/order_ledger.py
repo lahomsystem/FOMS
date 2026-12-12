@@ -55,7 +55,9 @@ LINE_KINDS: dict[str, dict[str, tuple[str, ...]]] = {
         "pre": ("tool_use_id", "path", "existed"),
         "planner_call": ("tool_use_id",),
         # name 은 Agent 호출에 이름을 붙였을 때만 있다(SendMessage 가 이 이름으로도 보낸다).
-        "judge_call": ("tool_use_id", "card", "items", "tagged", "name"),
+        # tree · tree_main · tree_main_mode 는 표지가 맞는 호출에서 지문을 떴을 때만 있다([E1], `tree_print.py`).
+        # tree_main_mode 는 메인을 혼자 쓰는 곳으로 볼지(`solo`) 겹칠 때만 버릴지(`overlap`) — 없는 옛 줄은 `overlap`.
+        "judge_call": ("tool_use_id", "card", "items", "tagged", "name", "tree", "tree_main", "tree_main_mode"),
         # 판정 일꾼이 시작할 때의 일꾼 번호([C]). Cursor 창의 PreToolUse 에는 transcript_path 가 없어
         # meta.json 을 못 찾으므로, SendMessage 의 받는 이가 판정 일꾼인지 이 줄로도 가린다.
         # tool_use_id 는 시작할 때 meta.json 을 읽었으면 그 판정 호출 번호, 못 읽었으면 빈 글.

@@ -4,8 +4,9 @@
 고치면 놓치던 빈틈을, 판정을 부를 때와 적을 때의 지문(`git add -A` → `git write-tree`, 임시 index)으로 막는다.
 임시 git 저장소(`order_replay_support.env`)에서 앞 훅(brief) → 고침 → 뒤 훅(judge)을 그대로 돌린다.
 
-버리는 규칙: 이 창이 혼자 쓰는 작업 폴더(워크트리 · `roots.json` 저장소)는 지문이 다르면 버리고, 메인
-checkout 은 바뀐 경로가 이 카드의 메인 고침과 겹칠 때만 버린다(다른 창의 상관없는 고침에 버려지지 않게).
+버리는 규칙: 이 창이 혼자 쓰는 작업 폴더(워크트리 · `roots.json` 저장소)는 지문이 다르면 버린다. 메인
+checkout 은 일하는 곳을 따른다 — 이 카드의 고친 줄이 메인에 있으면(`tree_env`) 메인도 지문이 다르면 버리고,
+고친 줄이 모두 워크트리에 있으면(`wt_env`) 바뀐 경로가 잣대 · 시안 파일과 겹칠 때만 버린다.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from order_replay_support import (  # noqa: F401 — env · repo_template 은 py
     cli,
     env,
     error_rows,
+    ev,
     fx,
     gate_rows,
     kinds,
@@ -54,14 +56,19 @@ def _commit(repo: Path, msg: str = "준비") -> None:
     _git(repo, "commit", "-q", "-m", msg)
 
 
-@pytest.fixture()
-def tree_env(env):
-    """지문을 켠 임시 저장소(메인) · 큰 일 카드 · 커밋된 `tools/calc.py` 와 `*.log` 무시 규칙."""
+def _repo_files(env) -> None:
+    """지문을 켜고 커밋할 `tools/calc.py` 와 `*.log` 무시 규칙을 둔다."""
     env.mp.delenv(tree_print.SWITCH_ENV, raising=False)
     env.mp.setenv("GIT_CEILING_DIRECTORIES", str(env.tmp))  # git 이 아닌 폴더가 바깥 저장소로 잡히지 않게
     (env.repo / "tools").mkdir()
     (env.repo / "tools" / "calc.py").write_text("X = 1\n", encoding="utf-8")
     (env.repo / ".gitignore").write_text("*.log\n", encoding="utf-8")
+
+
+@pytest.fixture()
+def tree_env(env):
+    """지문을 켠 임시 저장소(메인) · 큰 일 카드 — 이 창이 메인에서 일한다(고친 줄의 뿌리가 메인)."""
+    _repo_files(env)
     say(env, "버튼은 오른쪽에 두세요.")
     make_big(env)  # 메인의 static/big0~3.css 를 이 카드가 고친 것으로 남긴다(`edit` 줄)
     assert cli(env, "card", "order", "--pick", f"{SID[:8]}:1")[0] == 0
@@ -71,12 +78,32 @@ def tree_env(env):
 
 
 @pytest.fixture()
-def wt_env(tree_env):
-    """이 창이 세션 작업 폴더(워크트리 `wt`)에서 일한다 — 혼자 쓰는 작업 폴더."""
-    wt = tree_env.tmp / "wt"
-    _git(tree_env.repo, "worktree", "add", "-q", "-b", "wt", str(wt))
-    tree_env.wt = tree_env.cwd = wt
-    return tree_env
+def wt_env(env):
+    """이 창이 세션 작업 폴더(워크트리 `wt`)에서 일한다 — 카드의 고친 줄(static/big0~3.css)이 모두 워크트리에 있다.
+
+    메인에도 같은 파일이 커밋돼 있어, 다른 창이 메인의 그 파일을 고쳐도 이 카드 고침과 겹치지 않는다.
+    """
+    _repo_files(env)
+    for i in range(4):
+        (env.repo / "static" / f"big{i}.css").parent.mkdir(exist_ok=True)
+        (env.repo / "static" / f"big{i}.css").write_text("x\n", encoding="utf-8")
+    _commit(env.repo)
+    wt = env.tmp / "wt"
+    _git(env.repo, "worktree", "add", "-q", "-b", "wt", str(wt))
+    say(env, "버튼은 오른쪽에 두세요.")
+    main, env.repo = env.repo, wt
+    try:
+        make_big(env)  # 고친 줄의 뿌리가 워크트리가 된다
+    finally:
+        env.repo = main
+    assert cli(env, "card", "order", "--pick", f"{SID[:8]}:1")[0] == 0
+    env.wt = env.cwd = wt
+    return env
+
+
+def _watch(*paths: str) -> None:
+    """이 카드에 잣대 파일(`goal.watch`)을 둔다 — 작업 폴더 창의 메인 겹침은 이것과 시안 파일로 따진다."""
+    ev("goal", criterion="잣대", cmd="python x.py", **{"for": [1], "watch": list(paths)})
 
 
 def _pre(env) -> dict:
@@ -100,8 +127,8 @@ def _context(out) -> str:
 
 def _dropped_root(out) -> Path:
     text = _context(out)
-    assert "판정이 도는 동안 파일이 고쳐졌습니다" in text and "다시 불러 주세요" in text
-    return Path(text.split("저장소: ")[1].split(")")[0]).resolve()
+    assert "판정하는 동안 작업 폴더의 파일이 바뀌었습니다" in text and "다시 불러 주세요" in text
+    return Path(text.split("바뀐 폴더: ")[1].split(")")[0]).resolve()
 
 
 def _written() -> bool:
@@ -151,7 +178,7 @@ def test_shell_edit_in_worktree_is_dropped(wt_env):
 
 def test_negative_control_without_tree_check_shell_edit_slips_through(wt_env, monkeypatch):
     """음성 대조: 지문 비교를 빼면 같은 셸 고침이 그대로 적힌다(장부 검사만으로는 못 잡는다)."""
-    monkeypatch.setattr(judge, "_check_tree", lambda *a, **k: None)
+    monkeypatch.setattr(judge, "_check_tree", lambda *a, **k: [])
     pre = _pre(wt_env)
     (wt_env.wt / "tools" / "calc.py").write_text("X = 2\n", encoding="utf-8")
     _post(wt_env, pre)
@@ -203,7 +230,8 @@ def test_shell_roots_repo_edit_is_dropped(tree_env):
     assert _dropped_root(_post(tree_env, pre)) == third.resolve() and not _written()
 
 
-# ---------------------------------------------------------------- 메인 checkout — 겹칠 때만 버림
+# ---------------------------------------------------------------- 메인 checkout — 일하는 곳 따라
+# 메인에서 일하는 창은 메인도 혼자 쓰는 곳처럼(지문이 다르면 버림), 따로 만든 작업 폴더에서 일하는 창은 겹칠 때만 버린다.
 
 def test_main_edit_overlapping_card_edit_is_dropped(tree_env):
     """이 카드가 메인에서 고친 파일(`edit` 줄)을 판정 중에 셸로 또 고치면 버린다."""
@@ -213,21 +241,22 @@ def test_main_edit_overlapping_card_edit_is_dropped(tree_env):
 
 
 def test_worktree_window_main_overlap_is_dropped(wt_env):
-    """워크트리에서 불러도 메인을 재므로, 이 카드의 메인 고침과 겹치면 버린다."""
+    """워크트리에서 불러도 메인을 재므로, 이 카드의 잣대 파일과 겹치면 버린다."""
+    _watch("static/big1.css")
     pre = _pre(wt_env)
     (wt_env.repo / "static" / "big1.css").write_text("y\n", encoding="utf-8")
     assert _dropped_root(_post(wt_env, pre)) == wt_env.repo.resolve() and not _written()
 
 
-def test_main_edit_not_overlapping_is_written_and_logged(tree_env):
-    """다른 창이 메인의 상관없는 파일을 고치면 판정을 적고 gate_log 에 한 줄 남긴다."""
-    pre = _pre(tree_env)
-    (tree_env.repo / "tools" / "calc.py").write_text("X = 2\n", encoding="utf-8")
-    _post(tree_env, pre)
+def test_main_edit_not_overlapping_is_written_and_logged(wt_env):
+    """작업 폴더에서 일하는 창 — 다른 창이 메인의 상관없는 파일을 고치면 판정을 적고 gate_log 에 한 줄 남긴다."""
+    pre = _pre(wt_env)
+    (wt_env.repo / "tools" / "calc.py").write_text("X = 2\n", encoding="utf-8")
+    _post(wt_env, pre)
     assert _written()
     (row,) = _main_moved()
     assert row["device"] == "judge" and row["card"] == card() and row["session"] == SID
-    assert row["reasons"][0].startswith(judge.MSG_MAIN_MOVED)
+    assert row["reasons"] == [judge.MSG_MAIN_MOVED.format(roots=state_rows("judge_call")[-1]["tree_main"])]
 
 
 def test_worktree_window_other_window_main_edit_is_written(wt_env):
@@ -238,16 +267,16 @@ def test_worktree_window_other_window_main_edit_is_written(wt_env):
     assert _written() and len(_main_moved()) == 1
 
 
-def test_shell_commit_row_is_not_overlap(tree_env):
+def test_shell_commit_row_is_not_overlap(wt_env):
     """`shell-commit` 줄(커밋으로 옮겼을 뿐)만 있는 경로는 겹침에 넣지 않는다."""
-    (tree_env.repo / "docs").mkdir()
-    (tree_env.repo / "docs" / "shared.md").write_text("함께 쓰는 글\n", encoding="utf-8")
-    _commit(tree_env.repo)
+    (wt_env.repo / "docs").mkdir()
+    (wt_env.repo / "docs" / "shared.md").write_text("함께 쓰는 글\n", encoding="utf-8")
+    _commit(wt_env.repo)
     ol.append(edits.session_dir(SID) / "edits.jsonl", "shell-commit", "t", path="docs/shared.md",
-              root=tree_env.repo.as_posix(), sha="s", commit="c", existed=True, tool_use_id="toolu_c")
-    pre = _pre(tree_env)
-    (tree_env.repo / "docs" / "shared.md").write_text("다른 창이 고침\n", encoding="utf-8")
-    _post(tree_env, pre)
+              root=wt_env.repo.as_posix(), sha="s", commit="c", existed=True, tool_use_id="toolu_c")
+    pre = _pre(wt_env)
+    (wt_env.repo / "docs" / "shared.md").write_text("다른 창이 고침\n", encoding="utf-8")
+    _post(wt_env, pre)
     assert _written() and len(_main_moved()) == 1
 
 

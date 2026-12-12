@@ -269,8 +269,11 @@ def test_off_mode_or_bad_ids_are_silent(env, monkeypatch):
 
 # ---------------------------------------------------------------- 작업 폴더 지문(tree_print) — 백그라운드 길
 
-def _tree_repo(env, monkeypatch) -> Path:
-    """지문을 켜고, 이 창이 혼자 쓰는 작업 폴더 하나(git init)를 만든다."""
+def _tree_repo(env, monkeypatch, main: bool = False) -> Path:
+    """지문을 켜고, 이 창이 혼자 쓰는 작업 폴더 하나(git init)를 만든다.
+
+    `main` 이면 그 폴더를 메인으로 적고, 부를 때 메인에서 일하던 창(`tree_main_mode="solo"`)으로 적는다.
+    """
     import subprocess
 
     from orderkeep import tree_print
@@ -283,7 +286,8 @@ def _tree_repo(env, monkeypatch) -> Path:
         subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=repo, check=True,
                        capture_output=True)
     ol.append(sdir() / "state.jsonl", "judge_call", "t", tool_use_id=CALL_ID, card=CARD, items=[1, 2, 3],
-              tagged=True, tree=tree_print.measure([str(repo)], "brief", SID))
+              tagged=True, tree=tree_print.measure([str(repo)], "brief", SID),
+              **({"tree_main": str(repo), "tree_main_mode": "solo"} if main else {}))
     return repo
 
 
@@ -294,7 +298,15 @@ def test_background_stop_dropped_when_tree_changed(env, monkeypatch):
     out = judge_stop.handle(payload(env))
     assert_screen_only(out)
     assert judged() == []
-    assert "판정이 도는 동안 파일이 고쳐졌습니다" in log_reasons()[0] and str(repo) in log_reasons()[0]
+    assert "판정하는 동안 작업 폴더의 파일이 바뀌었습니다" in log_reasons()[0] and str(repo) in log_reasons()[0]
+
+
+def test_background_stop_keeps_main_mode(env, monkeypatch):
+    """백그라운드 길도 부를 때 적은 `tree_main_mode` 를 쓴다 — 메인 창이면 겹치지 않는 메인 고침에도 버린다."""
+    repo = _tree_repo(env, monkeypatch, main=True)
+    (repo / "a.py").write_text("X = 22\n", encoding="utf-8")  # 이 카드 고침과 겹치지 않는 메인 고침
+    judge_stop.handle(payload(env))
+    assert judged() == [] and "판정하는 동안 작업 폴더의 파일이 바뀌었습니다" in log_reasons()[0]
 
 
 def test_background_stop_written_when_tree_same(env, monkeypatch):
