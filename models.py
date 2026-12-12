@@ -4872,6 +4872,10 @@ class CsAgentTurn(Base):
     # 사례 질문 앞 대화(csagent_07 — 설계서 17.2.2, 사장님 11-05 '이전 대화 맥락을 이해하면서'): 질문 앞 공개 손님 · 직원 글을
     # 가려 줄마다 [손님] · [직원] 머리표, 최근 6줄 · 800자(가림 검사를 넘은 줄만). 보관 · 권한은 masked_question 과 같다.
     masked_context = Column(Text, nullable=True)
+    # 이 사례가 기댄 지식(csagent_09 — docs/plans/2026-12-12-case-to-knowledge-link-design.md, 사장님 12-12 승인):
+    # {"v": 판 번호, "key": 지식 키 또는 null, "conf": "high|mid|low", "at": 고른 날, "topic": 지식 없을 때 주제}.
+    # 사례마다 지식 노드를 만들지 않는다(D355). 받침 상담 수는 key 가 있고 conf 가 high · mid 인 줄만 센다.
+    knowledge_link = Column(JSONColumn, nullable=True)
     created_at = Column(DateTime, nullable=False, default=now_utc_naive, server_default=func.now())
     updated_at = Column(DateTime, nullable=False, default=now_utc_naive, server_default=func.now())
 
@@ -4896,6 +4900,9 @@ class CsAgentTurn(Base):
         # 같은 브랜드 비슷한 사례 찾기(pg_trgm ``%`` · similarity) — PostgreSQL 전용(SQLite 레인은 파이썬 비슷함).
         Index('ix_cs_agent_turns_question_trgm', 'masked_question', postgresql_using='gin',
               postgresql_ops={'masked_question': 'gin_trgm_ops'}).ddl_if(dialect='postgresql'),
+        # 지식 키별 받침 상담 수(csagent_09) — 칸이 채워진 줄만 담는 부분 색인, PostgreSQL 전용.
+        Index('ix_cs_agent_turns_knowledge_key', text("(knowledge_link ->> 'key')"),
+              postgresql_where=text('knowledge_link IS NOT NULL')).ddl_if(dialect='postgresql'),
     )
 
 

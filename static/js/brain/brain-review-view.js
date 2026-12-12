@@ -250,7 +250,16 @@
     return Math.max(0, Math.round(Number(now) - Number(start)));
   }
 
-  var api = { valueText: valueText, diffRows: diffRows, summary: summary, gateRows: gateRows, actionsFor: actionsFor,
+  /** '지식이 없는 질문' 한 줄 — 요약이 없거나 0건이면 빈 글, 있으면 서버가 정한 순서(많은 순 · '그 밖'은 맨 뒤)로 위 세 묶음. */
+  function noKnowledgeText(summary) {
+    if (!summary || !summary.total) return '';
+    var parts = ['지식이 없는 질문 ' + summary.total + '건'];
+    (summary.groups || []).slice(0, 3)
+      .forEach(function (g) { parts.push(g.label + ' ' + g.count + '건'); });
+    return parts.join(' · ');
+  }
+
+  var api = { noKnowledgeText: noKnowledgeText, valueText: valueText, diffRows: diffRows, summary: summary, gateRows: gateRows, actionsFor: actionsFor,
               editableFields: editableFields, editRows: editRows, editsFrom: editsFrom, applyBody: applyBody, bulkIds: bulkIds,
               conflictText: conflictText, evidenceHref: evidenceHref, similarText: similarText, backingText: backingText, waitingText: waitingText, touchText: touchText,
               inboxStatus: inboxStatus, aiLine: aiLine, recheckWhen: recheckWhen, rollbackText: rollbackText,
