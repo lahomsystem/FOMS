@@ -60,6 +60,38 @@ def test_backing_cases_counts_deleted_turns(app):
     assert got[OTHER] == {"count": 1, "deleted": 1, "first": None, "last": None}
 
 
+def _linked(day: int, key, conf) -> int:
+    row = CsAgentTurn(brand="A", chat_id=f"l{day}{conf}", last_user_message_id=f"lm{day}{conf}", state="stored",
+                      created_at=datetime.datetime(2026, 11, day, 1, 0),
+                      knowledge_link=None if key is None else {"v": 1, "key": key, "conf": conf, "at": "x", "topic": "t"})
+    db_session.add(row)
+    db_session.flush()
+    return row.id
+
+
+def test_backing_cases_adds_knowledge_link_turns_without_double_count(app):
+    both = _turn(10)
+    _change(KEY, [f"case:{both}"])
+    # 같은 차례가 두 길로 잡혀도 한 번만
+    row = db_session.get(CsAgentTurn, both)
+    row.knowledge_link = {"v": 1, "key": KEY, "conf": "high", "at": "x", "topic": "t"}
+    _linked(3, KEY, "mid")
+    _linked(28, KEY, "high")
+    _linked(1, KEY, "low")  # 안 센다
+    _linked(2, None, "high")  # 키 없음 — 안 센다
+    _linked(4, OTHER, "low")
+    db_session.commit()
+    got = backing_cases(db_session, [KEY, OTHER])
+    assert got == {KEY: {"count": 3, "deleted": 0, "first": "2026-11-03", "last": "2026-11-28"}}
+
+
+def test_backing_cases_link_only_key(app):
+    _linked(6, KEY, "high")
+    db_session.commit()
+    assert backing_cases(db_session, [KEY]) == {KEY: {"count": 1, "deleted": 0, "first": "2026-11-06",
+                                                       "last": "2026-11-06"}}
+
+
 def test_waiting_near_counts_only_live_rows_with_item_ref(app):
     _held([f"item:{KEY}", "case:1"])
     _held([f"item:{KEY}", f"item:{OTHER}"])

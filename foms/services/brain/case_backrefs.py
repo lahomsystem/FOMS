@@ -16,11 +16,13 @@ from typing import Any, Iterable, Optional
 from sqlalchemy import select
 
 from foms.persistence.brain.models import BrainChange
+from foms.services.brain.case_link import COUNTED_CONF
 from foms.services.brain.constants import CHANGE_APPLIED
 from foms.services.datetime_kst import format_datetime_kst
 from models import CsAgentLearnHeld, CsAgentTurn
 
 __all__ = ["backing_cases", "waiting_near"]
+
 
 CASE_REF, ITEM_REF = "case:", "item:"
 WAITING = "waiting"
@@ -50,9 +52,19 @@ def backing_cases(session: Any, keys: Iterable[str]) -> dict[str, dict[str, Any]
         ids = {int(i) for i in _ids(evidence, CASE_REF) if i.isdigit()}
         if ids:
             per_key.setdefault(key, set()).update(ids)
-    every = sorted(set().union(*per_key.values())) if per_key else []
-    made = dict(session.execute(select(CsAgentTurn.id, CsAgentTurn.created_at).where(CsAgentTurn.id.in_(every)))
-                .all()) if every else {}
+    # 차례가 기댄 지식 칸(knowledge_link) — 키가 같고 확신이 높음·중간인 차례도 합친다(같은 차례는 한 번만, 질의 한 번).
+    link_key = CsAgentTurn.knowledge_link["key"].as_string()
+    link_conf = CsAgentTurn.knowledge_link["conf"].as_string()
+    made: dict[int, Any] = {}
+    for turn_id, created, key in session.execute(
+            select(CsAgentTurn.id, CsAgentTurn.created_at, link_key)
+            .where(link_key.in_(wanted), link_conf.in_(COUNTED_CONF))):
+        per_key.setdefault(key, set()).add(turn_id)
+        made[turn_id] = created
+    every = sorted(set().union(*per_key.values()) - set(made)) if per_key else []
+    if every:
+        made.update(dict(session.execute(
+            select(CsAgentTurn.id, CsAgentTurn.created_at).where(CsAgentTurn.id.in_(every))).all()))
     out: dict[str, dict[str, Any]] = {}
     for key, ids in per_key.items():
         days = sorted(d for d in (_day(made.get(i)) for i in ids) if d)

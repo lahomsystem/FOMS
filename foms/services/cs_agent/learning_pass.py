@@ -17,6 +17,7 @@ from typing import Any, Callable, Optional
 from sqlalchemy.exc import SQLAlchemyError
 
 from foms.services.brain import word_search
+from foms.services.brain.case_link import run_case_link
 from foms.services.ai_staff.evals_weekly import run_weekly_eval
 from foms.services.cs_agent.brain_spend import BrainError
 from foms.services.cs_agent.handoff_learning import run_handoff_learning
@@ -42,7 +43,7 @@ def _quiet(result: dict[str, Any]) -> bool:
 def run_learning(session: Any, *, now: datetime.datetime, stop_check: Callable[[], None],
                  client: Any = None, storage: Any = None, reader: Any = None) -> Optional[dict[str, Any]]:
     """학습 몫 한 번. 돈 길이 있으면 ``{"photo_desc": {...}, "weekly_fix": {...}, "photo_learning": {...},
-    "handoff_learning": {...}, "handoff_link_day": {...}, "card_resort": {...}, "weekly_eval": {...}}``(숫자 · 코드만 — 켜진 길만), 모두 꺼졌으면
+    "handoff_learning": {...}, "handoff_link_day": {...}, "case_link": {...}, "card_resort": {...}, "weekly_eval": {...}}``(숫자 · 코드만 — 켜진 길만), 모두 꺼졌으면
     ``None``. ``reader`` 는 상담 전체 대화(설계서 17.11.2)를 읽는 감시 바퀴의 채널톡 읽기 도우미다."""
     out: dict[str, Any] = {}
     steps = (("photo_desc", lambda: run_photo_desc(session, now=now, client=client, storage=storage)),
@@ -50,6 +51,7 @@ def run_learning(session: Any, *, now: datetime.datetime, stop_check: Callable[[
              ("photo_learning", lambda: run_photo_learning(session, now=now, client=client, reader=reader)),
              ("handoff_learning", lambda: run_handoff_learning(session, now=now, client=client, reader=reader)),
              ("handoff_link_day", lambda: run_link_day(session, now=now, client=client)),
+             ("case_link", lambda: run_case_link(session, now=now, client=client)),
              ("card_resort", lambda: resort_cards(session, now=now)),
              ("weekly_eval", lambda: run_weekly_eval(session, now=now)))
     for name, step in steps:

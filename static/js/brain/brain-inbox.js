@@ -103,7 +103,7 @@
     if (laterBox) laterBox.hidden = !later;
     if (laterTitle) laterTitle.textContent = (phone ? 'PC 에서 볼 것 ' : '나중에 볼 것 ') + later + '개';
     dom.setStatus(status, review.inboxStatus(data));
-    if (aiLine) aiLine.textContent = '';  // AI 제안 자리 수는 기계 정보라 '승인 대기'에서 안 보인다(설계서 7.9)
+    if (aiLine) aiLine.textContent = review.noKnowledgeText(data && data.no_knowledge);  // AI 자리 수는 안 보이고 '지식이 없는 질문'만(설계서 7.9)
     var ids = review.bulkIds(cards.filter(function (card) { return !deferred[card.id]; }));
     if (bulk) {
       bulk.hidden = phone || asTable || asQuestion || ids.length < 2;  // ③ 질문은 답으로만 닫는다
