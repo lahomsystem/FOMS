@@ -195,7 +195,10 @@ def _judge_call(payload: dict[str, Any], sid: str, card: str) -> dict[str, Any] 
     prompt = str(ti.get("prompt") or "")
     tag = parse_judge_tag(prompt)
     tagged = bool(tag) and tag[0] == card
-    tcs.write_auto_items(card, DEVICE, edits.project_root(payload))  # 판정이 자동 항목을 받게 먼저 적는다
+    try:  # 판정이 자동 항목을 받게 먼저 적는다. 뜻밖의 예외가 새면 judge_call 줄이 안 적힌다
+        tcs.write_auto_items(card, DEVICE, edits.project_root(payload))
+    except Exception as exc:  # noqa: BLE001 — 고장 줄만 남기고 judge_call 은 그대로 적는다
+        tree_print._log(DEVICE, f"판정 전 자동 항목을 적지 못함: {type(exc).__name__}: {exc}", sid)
     named = {"name": str(ti["name"])} if ti.get("name") else {}  # SendMessage 가 이 이름으로도 보낸다
     # 작업 폴더 지문 — 판정하는 동안 셸로 고친 파일까지 [E1] 이 잡는다(표지가 틀린 호출은 어차피 버려져 재지 않는다)
     # tree · tree_main · tree_main_mode, 예외는 안에서 삼킨다

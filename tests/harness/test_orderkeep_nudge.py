@@ -281,6 +281,42 @@ def test_pack_always_keeps_first_line_and_skips_overflow():
     assert nudge.pack([("라" * 1200, None)], budget=1000) == ["라" * 1200]
 
 
+def test_pack_keeps_unmarked_line_before_marked_lines():
+    """표시 없는 줄(차이표 안내처럼 그 턴에만 오는 줄)을 먼저 담는다 — 표시 있는 줄은 빠져도 다음 턴에 다시 온다.
+    내는 차례는 원래 차례 그대로이고, 뺀 줄의 표시는 적지 않는다."""
+    marks: list[str] = []
+    out = nudge.pack([("가" * 750, lambda: marks.append("가")), ("나" * 200, lambda: marks.append("나")),
+                      ("다" * 300, None)], budget=1000)
+    assert [t[0] for t in out] == ["나", "다"] and marks == ["나"]
+
+
+def test_keep_tail_long_last_sentence_cuts_from_the_front():
+    """마지막 문장이 상한의 절반보다 길면 그것만 살리려다 앞을 다 버리지 않고 앞에서부터 자른다."""
+    text = "가" * 100 + ". " + "나" * 200
+    assert nudge._keep_tail(text, 280) == text[:280]
+    short = "가" * 300 + ". " + "나" * 100
+    assert nudge._keep_tail(short, 280) == "가" * 178 + "… " + "나" * 100
+
+
+def test_many_skips_leave_room_for_diff_table(env):
+    """긴 지문 버림이 세 건 쌓여도 버림 줄은 가장 늦은 한 건만 보이고 나머지는 세기만 해서, 같은 턴의 차이표 안내
+    줄이 1,000자 예산에 함께 든다. 표시는 세 건 모두 적는다(검토 7차 B)."""
+    long_tail = "그 창의 일이 끝난 뒤에 판정 일꾼을 다시 불러 주세요"
+    log = ol.tasks_root() / "_log" / "gate_log.jsonl"
+    for i in range(3):
+        ol.append(log, "gate", "judge", device="judge_stop", rule="judge-skip", session=SID, card=CARD,
+                  reasons=[f"{i}번 판정하는 동안 메인 폴더의 파일이 바뀌었습니다. 바뀐 파일: " + "x/" * 200 + f". {long_tail}"])
+    out = context(say("왜 시안이랑 다르게 만들었어?"))
+    skip = next(line for line in out.split("\n") if line.startswith("백그라운드 판정 일꾼의 보고"))
+    assert nudge.DIFF_TABLE in out and len(skip) < 500
+    assert "(모두 3건, 가장 늦은 것만 보입니다)" in skip and skip.endswith(f"{long_tail}.")
+    assert "2번 판정" in skip and "0번 판정" not in skip and "1번 판정" not in skip
+    from orderkeep import turn_end
+
+    assert sum(str(r.get("what")).startswith("judge-skip:") for r in turn_end.notified_rows(SID)) == 3
+    assert "백그라운드" not in context(say("계속해"))
+
+
 def test_one_item_failure_does_not_stop_the_others(env, monkeypatch):
     make_card()
     monkeypatch.setattr(nudge, "summary_line", lambda *a, **k: 1 / 0)

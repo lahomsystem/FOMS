@@ -107,8 +107,8 @@ def _note(message: str) -> dict[str, Any]:
     return {"systemMessage": message}
 
 
-def _skip(sid: str, card: str, why: str) -> dict[str, Any]:
-    return _note(judge.log_skip(sid, card, why, via=VIA))
+def _skip(sid: str, card: str, why: str | Skip) -> dict[str, Any]:
+    return _note(judge.log_skip(sid, card, str(why), via=VIA, tail=not isinstance(why, judge.TreeSkip)))
 
 
 def _is_light(payload: dict[str, Any], card: str) -> bool:
@@ -172,8 +172,21 @@ def _run(payload: dict[str, Any], sid: str, agent: str) -> dict[str, Any] | None
         judge.take_report(sid, call.get("tool_use_id"), agent)
         plan = judge.record(card, agent, _check(payload, meta, call), call, sid)
     except Skip as skip:
-        return _skip(sid, card, str(skip))
+        return _skip(sid, card, skip)
+    if not plan:  # 화면 글만으로는 총괄이 모른다 — 버림 줄과 같은 길로 다음 글 때 알린다(nudge)
+        _log_nothing(sid, card)
     return _note(judge.done_text(card, plan))
+
+
+def _log_nothing(sid: str, card: str) -> None:
+    """적을 줄이 0개인 보고의 버림 줄. 못 적어도 고장 줄만 남긴다 — 화면 글(`done_text`)은 그대로 나가야 한다."""
+    try:
+        judge.log_skip(sid, card, judge.MSG_NOTHING, via=VIA)
+    except Exception as exc:  # noqa: BLE001 — 버림 줄을 못 써도 판정은 이미 적혔다
+        try:
+            judge.ol.log_error(DEVICE, f"0줄 보고의 버림 줄을 못 씀: {type(exc).__name__}: {exc}"[:300], sid)
+        except Exception:  # noqa: BLE001 — 고장 줄조차 못 써도 화면 글은 낸다
+            pass
 
 
 def handle(payload: dict[str, Any]) -> dict[str, Any] | None:

@@ -55,7 +55,6 @@ DIFF_TABLE = ("사과로 시작하지 말 것. 카드가 있으면 비교 보고
               "다시 안 새게 할 장치 한 줄로 답할 것.")
 CLOSED_ASK = "질문 창이 답 없이 닫혔습니다. 그 물음에 기댄 일은 하지 마세요."
 SUMMARY_LINE = "카드에 새 항목이나 승인이 생겼습니다. 보고 글에 `task_card.py summary` 를 붙이세요."
-SKIPS_SHOWN = 3
 GOALS_LINE = ("만들기 전에 판정 일꾼에게 기준부터 보이세요: `task_card.py judge-brief --goals` "
               "(목표 기준을 새로 적었고 판정이 아직 없습니다)")
 
@@ -80,6 +79,17 @@ def _one_line(text: Any, limit: int = 160) -> str:
     return " ".join(str(text or "").split())[:limit]
 
 
+def _keep_tail(text: Any, limit: int) -> str:
+    """한 줄로 펴서 `limit` 자 안으로 — 넘치면 가운데를 줄이고 마지막 문장(무엇을 하라는 말)은 살린다."""
+    flat = _one_line(text, 10**6)
+    if len(flat) <= limit:
+        return flat
+    head, dot, tail = flat.rpartition(". ")
+    if not dot or len(tail) > limit // 2:
+        return flat[:limit]
+    return f"{head[:limit - len(tail) - 2]}… {tail}"
+
+
 def _tag_text(tag: Any) -> str:
     return " ".join(str(t) for t in tag) if isinstance(tag, (list, tuple)) else str(tag or "")
 
@@ -93,6 +103,12 @@ def _markers(sid: str, whats: list[str]) -> Callable[[], None]:
         for what in whats:
             turn_end.mark(sid, what)
     return run
+
+
+# 알림 줄에 보이는 버린 까닭(가장 늦은 한 건)의 글자 상한 — 마지막 문장(다른 창 말 · 다시 부르라는 말)은
+# `_keep_tail` 이 살린다. 나머지는 "모두 N건"으로 세기만 해서, 몇 건이 쌓여도 줄이 500자를 넘지 않아 같은 턴의
+# 다른 줄(차이표 안내 등)을 1,000자 예산 밖으로 밀어내지 않는다(검토 7차).
+SKIP_REASON_MAX = 280
 
 
 # ---------------------------------------------------------------- 모든 창의 줄(1 · 3)
@@ -127,7 +143,8 @@ def judge_skip_lines(sid: str, seen: set[str]) -> list[Line]:
         seen: 이미 알린 표시(`notified` 의 `what`)들.
 
     Returns:
-        버린 줄이 있으면 (글, 표시 적기) 하나. 글에는 가장 늦은 셋만 담고 표시는 모두 적는다.
+        버린 줄이 있으면 (글, 표시 적기) 하나. 글에는 가장 늦은 한 건만 담고 모두 몇 건인지만 세며,
+        표시는 모두 적는다.
     """
     path = ol.tasks_root() / "_log" / "gate_log.jsonl"
     if not path.is_file():
@@ -137,9 +154,12 @@ def judge_skip_lines(sid: str, seen: set[str]) -> list[Line]:
            and f"judge-skip:{r['n']}" not in seen]
     if not new:
         return []
-    parts = [f"카드 {r.get('card')} — {_one_line((r.get('reasons') or [''])[0], 120)}" for r in new[-SKIPS_SHOWN:]]
-    text = ("백그라운드 판정 일꾼의 보고를 카드에 옮겨 적지 않았습니다: " + " / ".join(parts)
-            + ". 판정이 필요하면 표지 한 줄로 판정 일꾼을 다시 부르세요.")
+    reasons = [str((r.get("reasons") or [""])[0]) for r in new]
+    last = f"카드 {new[-1].get('card')} — {_keep_tail(reasons[-1], SKIP_REASON_MAX)}"
+    more = f"(모두 {len(new)}건, 가장 늦은 것만 보입니다)" if len(new) > 1 else ""
+    # 까닭 글이 모두 다시 부르라는 말로 끝나면 같은 말을 또 붙이지 않는다
+    tail = "" if all(w.rstrip(". ").endswith("주세요") for w in reasons) else ". 판정이 필요하면 표지 한 줄로 판정 일꾼을 다시 부르세요"
+    text = f"백그라운드 판정 일꾼의 보고를 카드에 옮겨 적지 않았습니다{more}: {last}{tail}."
     return [(text, _markers(sid, [f"judge-skip:{r['n']}" for r in new]))]
 
 
@@ -268,15 +288,25 @@ def ledger_alerts(sid: str, card: str, state: dict[str, Any], data: Any, seen: s
 # ---------------------------------------------------------------- 모아서 내기
 
 def pack(lines: list[Line], budget: int = BUDGET) -> list[str]:
-    """줄을 차례로 담되 1,000자를 넘기면 뒤를 뺀다. 담은 줄의 표시 적기만 한다."""
-    kept, used = [], 0
-    for text, after in lines:
-        if used + len(text) > budget and kept:
+    """줄을 담되 1,000자를 넘기면 뺀다(아무것도 못 담았으면 넘쳐도 하나는 담는다). 담은 줄의 표시 적기만 한다.
+
+    표시 적기가 없는 줄(차이표 안내처럼 그 턴에만 오는 줄)부터 담는다 — 표시 적기가 있는 줄은 빠져도 표시가
+    안 적혀 다음 턴에 다시 오지만, 표시 없는 줄은 빠지면 다시 오지 않는다. 내는 차례는 원래 차례 그대로다.
+    """
+    keep: set[int] = set()
+    used = 0
+    for i in sorted(range(len(lines)), key=lambda i: lines[i][1] is not None):
+        size = len(lines[i][0])
+        if used + size > budget and keep:
             continue
-        kept.append(text)
-        used += len(text)
-        if after:
-            after()
+        keep.add(i)
+        used += size
+    kept = []
+    for i, (text, after) in enumerate(lines):
+        if i in keep:
+            kept.append(text)
+            if after:
+                after()
     return kept
 
 

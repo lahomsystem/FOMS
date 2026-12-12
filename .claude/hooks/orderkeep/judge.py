@@ -48,7 +48,15 @@ if str(_HARNESS) not in sys.path:
 import order_ledger as ol  # noqa: E402
 from task_card_state_load import ranges_from_events  # noqa: E402
 
-from . import edits, tree_print  # noqa: E402
+from . import edits, judge_tree, tree_print  # noqa: E402
+from .judge_tree import (  # noqa: E402,F401 — 지문 버림 글은 judge_tree.py, 이름은 여기서 다시 내보낸다
+    MSG_MAIN_MOVED,
+    MSG_MAIN_UNSURE,
+    MSG_TREE,
+    MSG_TREE_MAIN,
+    MSG_TREE_PATHS,
+    TreeSkip,
+)
 from .judge_plan import (  # noqa: E402,F401 — 보고 읽기 · 줄 만들기는 judge_plan.py, 이름은 여기서 다시 내보낸다
     _BLOCK_RE,
     NEW_AREA_ITEM,
@@ -81,13 +89,10 @@ EDIT_KINDS = ("edit", "shell")
 LEDGER_ERRORS = (ol.LedgerError, TimeoutError, OSError)
 MSG_CHANGED = "판정하는 동안 파일이 고쳐졌으니 판정 일꾼을 다시 불러 주세요"
 MSG_CLAIMED = "판정하는 동안 총괄 주장 줄({kind})이 더해졌으니 판정 일꾼을 다시 불러 주세요"
-MSG_TREE = "판정하는 동안 작업 폴더의 파일이 바뀌었습니다(바뀐 폴더: {roots}).{paths} 판정 일꾼을 다시 불러 주세요"
-MSG_TREE_PATHS = " 바뀐 파일: {paths}."
-# 겹침의 실제 잣대는 이 카드가 메인에서 고친 파일과 잣대 · 시안 파일이다(`tree_print.mine_paths`).
-MSG_MAIN_MOVED = ("판정하는 동안 메인 폴더({roots})의 파일이 바뀌었지만 이 카드에서 고친 파일이나 잣대 · 시안 파일과 "
-                  "겹치지 않아 판정을 적었습니다")
-MSG_MAIN_UNSURE = ("판정하는 동안 메인 폴더({roots})의 파일이 바뀌었는데 이 카드에서 고친 파일이나 잣대 · 시안 파일과 "
-                   "겹치는지 따지지 못해 판정을 그대로 적었습니다")
+# 판정 보고에 적을 줄이 0개일 때. 화면 글(`MSG_EMPTY`)과, 백그라운드 길에서 총괄에게 넘길 까닭(`MSG_NOTHING`).
+MSG_NOTHING = "판정 보고에 합격 · 불합격을 매긴 항목이 하나도 없어 적을 것이 없었습니다"
+MSG_EMPTY = ("판정 보고에 합격 · 불합격을 매긴 항목이 하나도 없어 카드 {card} 에 적을 것이 없었습니다. "
+             "판정이 필요하면 판정 일꾼을 다시 불러 주세요.")
 MSG_SECOND = "같은 일꾼의 두 번째 보고입니다"
 MSG_SENT = "판정 일꾼에게 덧말(SendMessage)을 보낸 뒤의 보고입니다"
 MSG_ASYNC = ("판정 일꾼을 백그라운드로 불렀습니다. 판정은 일꾼이 끝날 때 카드에 적힙니다. "
@@ -291,25 +296,8 @@ def _check_unchanged(rows: list[dict[str, Any]], call: dict[str, Any]) -> None:
 
 
 def _check_tree(call: dict[str, Any], rows: list[dict[str, Any]], sid: str | None) -> list[str]:
-    """판정을 부를 때 적어 둔 작업 폴더 지문(`judge_call.tree`)이 지금과 다르면 `Skip`.
-
-    셸로 고친 `.py` · `.md` 처럼 고친 파일 장부가 못 잡는 고침을 잡는다(`tree_print.py`). 이 창이 혼자 쓰는
-    작업 폴더와, 부를 때 메인에서 일하던 창(`tree_main_mode="solo"`)의 메인은 지문이 다르면 버린다. 따로
-    만든 작업 폴더에서 부른 창(그 칸이 없는 옛 줄 포함)의 메인은 바뀐 경로가 이 카드에서 고친 파일이나 잣대 ·
-    시안 파일과 겹칠 때만 버린다. 안 겹치거나 겹침을 못 따지면 버리지 않고, 판정을 실제로 적은 뒤 `gate_log`
-    에 남길 까닭 글을 갈라 돌려준다(`_note_tree`). 일하는 곳은 부를 때 적어 둔 값만 쓰고 지금 cwd 는 보지
-    않는다. git 을 부르므로 카드 장부 잠금 밖에서 잰다. 지금 못 뜬 저장소는 버리는 까닭이 아니라
-    `hook_errors.jsonl` 에 남는다.
-    """
-    drop, quiet, unsure = tree_print.compare(call.get("tree"), call.get("tree_main"), rows, DEVICE, sid,
-                                             call.get("tree_main_mode"))
-    if drop:
-        paths = [p for found in drop.values() for p in found]
-        more = f" 외 {len(paths) - 3}개" if len(paths) > 3 else ""
-        shown = MSG_TREE_PATHS.format(paths=", ".join(paths[:3]) + more) if paths else ""
-        raise Skip(MSG_TREE.format(roots=", ".join(drop), paths=shown))
-    return [msg.format(roots=", ".join(roots)) for msg, roots in ((MSG_MAIN_MOVED, quiet), (MSG_MAIN_UNSURE, unsure))
-            if roots]
+    """작업 폴더 지문이 바뀌었으면 `TreeSkip`, 아니면 적은 뒤 남길 까닭 글(`judge_tree.check_tree`)."""
+    return judge_tree.check_tree(call, rows, sid, DEVICE)
 
 
 def _note_tree(card: str, notes: list[str], sid: str | None) -> None:
@@ -370,7 +358,8 @@ def record(card: str, agent: str, text: str, call: dict[str, Any],
     except LEDGER_ERRORS as exc:
         # 잠금 시간 넘김(TimeoutError) · 파일 쓰기 실패(OSError)도 사슬 깨짐과 같이 까닭을 남기고 버린다.
         raise Skip(f"카드 장부를 읽거나 쓰지 못했습니다({type(exc).__name__}: {exc})") from None
-    _note_tree(card, notes, sid)  # "판정을 적었습니다"는 실제로 적은 뒤에만 남긴다
+    if planned:  # "판정을 적었습니다"는 판정 줄을 실제로 적은 뒤에만 남긴다(적을 줄이 0개면 남기지 않는다)
+        _note_tree(card, notes, sid)
     return planned
 
 
@@ -386,30 +375,37 @@ def _out(message: str) -> dict[str, Any]:
     return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": message}}
 
 
-def log_skip(sid: str, card: str, why: str, via: str = DEVICE) -> str:
+def log_skip(sid: str, card: str, why: str, via: str = DEVICE, tail: bool = True) -> str:
     """버린 까닭을 `gate_log.jsonl` 에 남기고 알릴 글을 낸다.
 
     `via` 는 줄의 `device` 칸이다. SubagentStop 길은 `judge_stop` 을 넘긴다 — 그 길의 글은 화면에만 뜨고
     총괄에게는 가지 않으므로, 다음 사장님 글이나 기계 글 때 [F](`nudge.judge_skip_lines`)가 이 칸으로 골라 한 번 알린다.
+    `tail` 이 거짓이면(지문 버림 — 까닭 글이 이미 다시 부르라는 말로 끝난다) 표지 · judge-json 꼬리를 떼고 낸다.
     이 줄조차 못 쓰면 예외가 그대로 올라가 `hook_errors.jsonl` 에 남는다.
     """
     ol.append(ol.tasks_root() / "_log" / "gate_log.jsonl", "gate", DEVICE, device=via,
               rule="judge-skip", session=sid, card=card, reasons=[why])
+    if not tail:
+        return f"판정 보고를 카드 {card} 에 옮겨 적지 않았습니다 — {why}."
     return (f"판정 보고를 카드 {card} 에 옮겨 적지 않았습니다 — {why}. "
             "판정 일꾼은 표지 한 줄로 불러 주세요(백그라운드로 불러도 됩니다). "
             "보고 끝에는 judge-json 덩어리가 있어야 합니다.")
 
 
-def _skip(sid: str, card: str, why: str) -> dict[str, Any]:
-    return _out(log_skip(sid, card, why))
+def _skip(sid: str, card: str, skip: Skip) -> dict[str, Any]:
+    return _out(log_skip(sid, card, str(skip), tail=not isinstance(skip, TreeSkip)))
 
 
 def done_text(card: str, plan: list[tuple[str, dict]]) -> str:
-    """옮겨 적은 뒤 알릴 글."""
+    """옮겨 적은 뒤 알릴 글. 적은 줄이 하나도 없으면 '적었습니다'가 아니라 적을 것이 없었다고 알린다."""
+    if not plan:
+        return MSG_EMPTY.format(card=card)
     votes = [f for k, f in plan if k == "verdict"]
     ok = sum(1 for v in votes if v["result"] == "pass")
-    return (f"판정 보고를 카드 {card} 에 옮겨 적었습니다 — 합격 {ok} · 불합격 {len(votes) - ok}. "
-            "남은 항목은 카드 요약으로 확인하세요.")
+    counts = [f"합격 {ok} · 불합격 {len(votes) - ok}"] if votes else []
+    counts += [f"{name} {n}줄" for kind, name in (("goal_check", "잣대 확인"), ("new_area", "새 영역"))
+               if (n := sum(1 for k, _ in plan if k == kind))]
+    return f"판정 보고를 카드 {card} 에 옮겨 적었습니다 — {' · '.join(counts)}. 남은 항목은 카드 요약으로 확인하세요."
 
 
 def _done(card: str, plan: list[tuple[str, dict]]) -> dict[str, Any]:
@@ -460,5 +456,5 @@ def handle(payload: dict[str, Any]) -> dict[str, Any] | None:
     try:
         plan = _record(payload, resp, card, call)
     except Skip as skip:
-        return _skip(sid, card, str(skip))
+        return _skip(sid, card, skip)
     return _done(card, plan)

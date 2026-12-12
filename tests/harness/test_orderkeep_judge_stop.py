@@ -299,6 +299,7 @@ def test_background_stop_dropped_when_tree_changed(env, monkeypatch):
     assert_screen_only(out)
     assert judged() == []
     assert "판정하는 동안 작업 폴더의 파일이 바뀌었습니다" in log_reasons()[0] and str(repo) in log_reasons()[0]
+    assert "다른 창에서 고쳤을 수도" not in log_reasons()[0]  # 메인 칸이 없는 줄이면 덧붙이지 않는다
 
 
 def test_background_stop_keeps_main_mode(env, monkeypatch):
@@ -306,7 +307,8 @@ def test_background_stop_keeps_main_mode(env, monkeypatch):
     repo = _tree_repo(env, monkeypatch, main=True)
     (repo / "a.py").write_text("X = 22\n", encoding="utf-8")  # 이 카드 고침과 겹치지 않는 메인 고침
     judge_stop.handle(payload(env))
-    assert judged() == [] and "판정하는 동안 작업 폴더의 파일이 바뀌었습니다" in log_reasons()[0]
+    assert judged() == [] and "판정하는 동안 메인 폴더의 파일이 바뀌었습니다" in log_reasons()[0]
+    assert "다른 창에서 고쳤을 수도 있으니" in log_reasons()[0]
 
 
 def test_background_stop_written_when_tree_same(env, monkeypatch):
@@ -325,3 +327,67 @@ def test_second_report_is_dropped_before_measuring(env, monkeypatch):
     with pytest.raises(judge.Skip) as caught:
         judge.record(CARD, AGENT, p["last_assistant_message"], call_row, SID)
     assert str(caught.value) == judge.MSG_SECOND
+
+
+# ---------------------------------------------------------------- 총괄에게 넘기는 글(nudge) — 백그라운드 길
+
+TAIL_MAIN = "다른 창에서 고쳤을 수도 있으니, 그 창의 일이 끝난 뒤에 판정 일꾼을 다시 불러 주세요"
+
+
+def test_long_tree_drop_reaches_lead_with_last_sentence(env, monkeypatch):
+    """파일 여럿이 바뀐 메인 버림 글이 길어도, 총괄에게 가는 글에서 마지막 문장(다른 창 말)은 잘리지 않는다."""
+    from orderkeep import nudge
+
+    repo = _tree_repo(env, monkeypatch, main=True)
+    for i in range(4):
+        (repo / f"{'아주_긴_파일_이름_' * 4}{i}.py").write_text("Y = 1\n", encoding="utf-8")
+    out = judge_stop.handle(payload(env))
+    reason = log_reasons()[0]
+    assert out["systemMessage"].endswith(f"{TAIL_MAIN}.")  # 지문 버림 화면 글에는 표지 · judge-json 꼬리가 없다
+    assert len(reason) > nudge.SKIP_REASON_MAX and reason.endswith(TAIL_MAIN)
+    (text, _mark), = nudge.judge_skip_lines(SID, set())
+    shown = text.split(f"카드 {CARD} — ", 1)[1].split(". 판정이 필요하면", 1)[0].removesuffix(".")
+    assert "다시 부르세요" not in text  # 까닭 글이 이미 다시 부르라고 하니 꼬리를 또 붙이지 않는다
+    assert shown.endswith(f"… {TAIL_MAIN}") and len(shown) <= nudge.SKIP_REASON_MAX
+
+
+def test_empty_report_reaches_lead(env):
+    """매긴 항목이 하나도 없는 보고 — 화면 글만으로는 총괄이 모르므로 버림 줄과 같은 길로 한 번 알린다."""
+    call()
+    p = payload(env)
+    msg = p["last_assistant_message"]
+    head = msg[:msg.index("```judge-json")]
+    body = {"card": CARD, "verdicts": [], "goal_checks": [], "new_areas": [], "outside_cover": [],
+            "unclear_words": [], "notes": []}
+    p["last_assistant_message"] = head + "```judge-json\n" + json.dumps(body, ensure_ascii=False) + "\n```\n"
+    out = judge_stop.handle(p)
+    assert out["systemMessage"] == judge.MSG_EMPTY.format(card=CARD)
+    assert log_reasons() == [judge.MSG_NOTHING]
+    from orderkeep import nudge
+
+    (text, _mark), = nudge.judge_skip_lines(SID, set())
+    assert f"카드 {CARD} — {judge.MSG_NOTHING}" in text
+
+
+def _empty_report(env) -> dict:
+    p = payload(env)
+    msg = p["last_assistant_message"]
+    body = {"card": CARD, "verdicts": [], "goal_checks": [], "new_areas": [], "outside_cover": [],
+            "unclear_words": [], "notes": []}
+    p["last_assistant_message"] = msg[:msg.index("```judge-json")] + "```judge-json\n" + json.dumps(
+        body, ensure_ascii=False) + "\n```\n"
+    return p
+
+
+def test_empty_report_screen_text_survives_skip_log_failure(env, monkeypatch):
+    """0줄 보고의 버림 줄을 못 써도(장부 쓰기 실패) 화면 글은 그대로 나가고 고장 줄만 남는다(검토 7차 E)."""
+    call()
+
+    def _broken(*_a, **_k):
+        raise OSError("장부 쓰기 실패")
+
+    monkeypatch.setattr(judge, "log_skip", _broken)
+    out = judge_stop.handle(_empty_report(env))
+    assert out["systemMessage"] == judge.MSG_EMPTY.format(card=CARD)
+    errors = ol.read(ol.tasks_root() / "_log" / "hook_errors.jsonl")
+    assert any("0줄 보고의 버림 줄을 못 씀" in r["err"] and "OSError" in r["err"] for r in errors)

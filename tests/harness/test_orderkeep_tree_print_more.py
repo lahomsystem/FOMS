@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import os
 import time
 
 import test_orderkeep_tree_print as base
@@ -42,16 +43,19 @@ def _card_rows() -> list[dict]:
 
 # ---------------------------------------------------------------- 겹침에 드는 줄
 
-def test_main_shell_row_makes_main_window(wt_env):
-    """메인에서 셸 감시가 잡은 고침(`shell` 줄)이 하나라도 있으면 메인에서 일하는 창 — 상관없는 메인 고침에도 버린다.
+def test_main_shell_row_does_not_make_main_window(wt_env):
+    """작업 폴더 `edit` 줄이 있는 창에 메인 뿌리 `shell` 줄이 더해져도 일하는 곳은 작업 폴더 그대로 — 상관없는
+    메인 고침은 적는다.
 
-    `edit` 줄만 보면 작업 폴더 창으로 잘못 봐 놓친다.
+    셸 감시 줄은 메인 cwd 에서 셸을 도는 사이 다른 창이 고친 것을 본 것일 수도 있어, 부른 창에 `edit` 줄이 있으면
+    `shell` 줄은 일하는 곳을 가르지 않는다(겹침에는 그대로 든다 — `test_orderkeep_tree_print_roots.py`).
     """
     _row("shell", wt_env.repo, "docs/x.md", "toolu_sh1")
     pre = _pre(wt_env)
-    assert _mode() == "solo"
+    assert _mode() == "overlap"
     (wt_env.repo / "tools" / "calc.py").write_text("X = 2\n", encoding="utf-8")
-    assert _dropped_root(_post(wt_env, pre)) == wt_env.repo.resolve() and not _written()
+    _post(wt_env, pre)
+    assert _written() and len(_main_moved()) == 1
 
 
 def test_worktree_edit_row_is_not_main_overlap(wt_env):
@@ -194,7 +198,7 @@ def test_main_overlap_unknown_is_written_and_logged_apart(wt_env):
     _post(wt_env, pre)
     assert _written()
     (row,) = _main_moved()
-    assert row["reasons"] == [judge.MSG_MAIN_UNSURE.format(roots=state_rows("judge_call")[-1]["tree_main"])]
+    assert row["reasons"] == [judge.MSG_MAIN_UNSURE.format(roots=os.path.normpath(state_rows("judge_call")[-1]["tree_main"]))]
     assert row["card"] == card()
     assert any("메인 겹침을 따지지 못함" in r.get("err", "") for r in error_rows())
 
@@ -268,7 +272,7 @@ def test_card_ledger_read_failure_is_logged(tree_env, monkeypatch):
         raise KeyError("edits")
 
     monkeypatch.setattr(tree_print, "_card_rows", _boom)
-    roots = tree_print.roots_of({"cwd": str(tree_env.repo)}, SID, card(), "brief")
+    roots = tree_print.roots_of(*tree_print._lookup({"cwd": str(tree_env.repo)}, SID, "brief", card()), SID, "brief")
     assert {tree_print._key(r) for r in roots} == {tree_print._key(tree_env.repo.resolve())}
     assert any("카드 장부의 고친 뿌리를 읽지 못함" in r.get("err", "") for r in error_rows())
 
@@ -389,8 +393,8 @@ def test_no_rows_outside_or_unknown_cwd_is_overlap(tree_env, monkeypatch):
     tree_env.cwd = scratch
     _pre(tree_env)
     assert _mode() == "overlap"
-    assert tree_print.main_mode([], None, str(tree_env.repo)) == "overlap"
-    assert tree_print.main_mode([], str(tree_env.repo), str(tree_env.repo)) == "solo"
+    assert tree_print.main_mode([], None, str(tree_env.repo), SID) == "overlap"
+    assert tree_print.main_mode([], str(tree_env.repo), str(tree_env.repo), SID) == "solo"
 
 
 def test_main_lookup_error_is_logged_and_contained(tree_env, monkeypatch):
@@ -407,7 +411,7 @@ def test_main_lookup_error_is_logged_and_contained(tree_env, monkeypatch):
     monkeypatch.setattr(edits, "project_root", _once)
     out = tree_print.call_fields({"cwd": str(tree_env.repo)}, SID, "brief", card())
     assert out["tree"] and "tree_main" not in out and "tree_main_mode" not in out
-    assert any("메인 뿌리 · 일하는 곳을 찾지 못함: RuntimeError" in r.get("err", "") for r in error_rows())
+    assert any("메인 뿌리를 찾지 못함: RuntimeError" in r.get("err", "") for r in error_rows())
 
 
 def test_main_missing_writes_tree_only(tree_env, monkeypatch):

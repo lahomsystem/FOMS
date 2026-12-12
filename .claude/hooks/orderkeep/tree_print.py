@@ -12,15 +12,20 @@
 
 재는 저장소: 부를 때 `cwd` 가 든 작업 폴더 · 메인 checkout · 이 창의 셸 감시가 적어 둔 저장소(`roots.json`) ·
 카드 장부의 `edit` · `shell` 줄이 가리키는 뿌리. 같은 곳은 한 번만 재고, 없는 폴더는 조용히 건너뛴다
-(`roots.json` 이 없으면 조용히, 깨졌거나 못 읽으면 고장 줄). git 한 번에 `GIT_TIMEOUT` 초, 모두 합쳐 `BUDGET_SEC` 초 —
-git 마다 남은 시간만 주고, 다 쓰면 남은 저장소는 건너뛴다. 못 잰 저장소(git 실패 · 시간 넘김)는 그 저장소만
-빼고 `hook_errors.jsonl` 에 남긴다 — 판정을 버리는 까닭은 아니다(고친 파일 장부 검사가 그대로 대비한다).
+(`roots.json` 이 없으면 조용히, 깨졌거나 못 읽으면 고장 줄). git 한 번에 `GIT_TIMEOUT` 초, 부를 때 · 적을 때
+저마다 모두 합쳐 `BUDGET_SEC` 초 — 부를 때는 cwd 의 작업 폴더를 찾는 git 도 이 예산 안에서 돈다. git 마다 남은
+시간만 주고, 다 쓰면 남은 저장소는 건너뛴다. 못 잰 저장소(git 실패 · 시간 넘김)는 그 저장소만 빼고
+`hook_errors.jsonl` 에 남긴다 — 판정을 버리는 까닭은 아니다(고친 파일 장부 검사가 그대로 대비한다).
+cwd 의 작업 폴더 · 메인 checkout · 카드 장부 뿌리는 부를 때 한 번씩만 찾고(`_lookup`), 하나를 못 찾아도(뜻밖의
+예외 포함) 고장 줄을 남기고 나머지로 잰다.
 
 버리는 규칙: 이 창이 혼자 쓰는 작업 폴더(메인이 아닌 곳)는 지문이 다르면 버린다. 메인 checkout(부를 때
 `edits.project_root` 로 찾아 `judge_call.tree_main` 에 적은 곳)은 일하는 곳을 따르고, 부를 때 그 판단을
-`judge_call.tree_main_mode` 에 적는다(`main_mode`). 잣대는 카드 범위 안 이 카드 세션들의 `edit` · `shell` 줄
-뿌리다 — 메인 뿌리 줄이 하나라도 있으면 `"solo"`, 줄은 있는데 모두 메인 밖이면 `"overlap"`, 줄이 하나도 없을
-때만 부른 자리(`cwd`)의 작업 폴더가 메인이면 `"solo"` 이고 모르거나 git 이 아니면 `"overlap"` 이다.
+`judge_call.tree_main_mode` 에 적는다(`main_mode`). ① 판정을 부른 창 자기 줄을 `MODE_TIERS` 차례로 본다 —
+`edit` 줄이 있으면 `edit` 줄만(셸 감시는 다른 창의 고침도 이 창 줄로 적을 수 있어서다), 없으면 `shell` 줄만.
+본 줄에 메인 뿌리가 있으면 `"solo"`. ② 부른 창 자기 줄이 하나도 없으면 부른 자리(`cwd`)의 작업 폴더가 메인일 때
+`"solo"`. ③ 카드 범위 어느 창이든 메인 뿌리 `edit` 줄이 있으면 `"solo"`. 그 밖은 `"overlap"`(카드 범위 줄이
+있거나, 줄이 하나도 없고 부른 자리가 메인이 아니거나 모르는 곳).
 `"solo"` 면 메인도 혼자 쓰는 곳처럼 지문이 다르면 바로 버린다 — 셸로 고친 `.py` · `.md` 는 장부 줄이 없어
 겹침으로 못 잡기 때문이다. `"overlap"` 이면 메인은 여러 창이 함께 쓰므로 지문이 달라졌을 때 `git diff-tree`
 로 바뀐 경로를 뽑아 이 카드의 메인 고침(`edit` · `shell` 줄 경로 · 잣대 파일 · 시안 파일)과 겹칠 때만
@@ -30,7 +35,7 @@ git 마다 남은 시간만 주고, 다 쓰면 남은 저장소는 건너뛴다.
 
 어떤 예외도 훅 밖으로 새지 않는다 — 부를 때 새면 `judge_call` 줄이 안 적히고, 적을 때 새면 `judge_seen` 만
 남고 판정이 사라진다. 그래서 바깥 함수(`snapshot` · `call_fields` · `compare` · `overlap`)는 예외를 통째로
-잡아 고장 줄만 남기고 빈 값을 낸다.
+잡아 고장 줄만 남기고 빈 값을 낸다(`call_fields` 는 메인을 못 찾아도 지문은 남긴다).
 
 `FOMS_ORDER_TREE_PRINT=off` 면 재지 않는다(시험이 진짜 저장소를 재지 않게 `tests/harness/conftest.py` 가 켠다).
 """
@@ -56,6 +61,12 @@ BUDGET_SEC = 20.0
 SWITCH_ENV = "FOMS_ORDER_TREE_PRINT"
 # 메인 겹침에 넣는 고친 파일 줄. `shell-commit` 은 이미 `edit` · `shell` 줄로 잡힌 고침을 커밋으로 옮길 뿐이라 뺀다.
 MINE_KINDS = ("edit", "shell")
+# 판정을 부른 창 자기 줄로 일하는 곳(solo · overlap)을 가를 때 보는 줄, 앞 칸부터. 셸 감시는 이 창이 셸을 도는
+# 사이 다른 창이 고친 것도 이 창의 `shell` 줄로 적을 수 있어(검토 Q5) `edit` 줄이 있으면 그것만 본다. `edit` 줄이
+# 없을 때만 `shell` 줄로 가른다 — 메인에서 셸로만 고친 창이 메인 밖에서 불러도 메인 창으로 보려는 것이다(검토 5차).
+# 자기 줄이 하나도 없으면 다른 창 줄보다 부른 자리(cwd)를 먼저 본다(검토 7차 — 메인에서 셸로만 고친 창이 작업
+# 폴더 창과 같은 카드에 붙어도 놓치지 않게). 다른 창의 줄은 메인 `edit` 줄만 본다(사장님 결정 12-13).
+MODE_TIERS = (("edit",), ("shell",))
 
 
 class TreePrintError(RuntimeError):
@@ -152,19 +163,25 @@ def _inside_git(start: str) -> bool:
     return any((d / ".git").exists() for d in (p, *p.parents))
 
 
-def _work_root(start: str | None, device: str = "tree_print", sid: str | None = None) -> str | None:
+def _work_root(start: str | None, device: str = "tree_print", sid: str | None = None,
+               deadline: float | None = None) -> str | None:
     """`start` 가 든 작업 폴더 뿌리(하위 폴더면 그 뿌리로 올린다).
 
     모르는 자리 · 없는 폴더 · git 이 아닌 곳(위로 `.git` 이 없음)은 조용히 None. git 안인데 git 이 실패하면
-    (시간 넘김 · 깨진 저장소 등) 고장 줄을 남기고 None.
+    (시간 넘김 · 깨진 저장소 · 예산을 다 씀) 고장 줄을 남기고 None. 뜻밖의 예외(폴더를 못 읽음 등)도 고장 줄을
+    남기고 None — 새면 메인 · 카드 장부 뿌리까지 못 잰다. `deadline` 이 있으면 남은 시간만 준다.
     """
-    if not start or not os.path.isdir(start):
-        return None
     try:
-        return _git(start, ["rev-parse", "--show-toplevel"]) or None
-    except TreePrintError as exc:
-        if _inside_git(start):
-            _log(device, f"부른 자리의 작업 폴더를 찾지 못함({start}): {exc}", sid)
+        if not start or not os.path.isdir(start):
+            return None
+        try:
+            return _git(start, ["rev-parse", "--show-toplevel"], timeout=_left(deadline)) or None
+        except TreePrintError as exc:
+            if _inside_git(start):
+                _log(device, f"부른 자리의 작업 폴더를 찾지 못함({start}): {exc}", sid)
+            return None
+    except Exception as exc:  # noqa: BLE001 — 하나를 못 찾아도 나머지 뿌리로 잰다
+        _log(device, f"부른 자리의 작업 폴더를 찾다 멈춤({start}): {type(exc).__name__}: {exc}", sid)
         return None
 
 
@@ -182,7 +199,8 @@ def _shell_roots(sid: str, device: str = "tree_print") -> list[str]:
 
 
 def _card_rows(rows: list[dict[str, Any]]):
-    """카드 범위 안의 고친 파일 줄(`edit` · `shell`, 뿌리와 경로가 있는 것) — 붙은 창마다 `edits.jsonl` 에서."""
+    """카드 범위 안의 고친 파일 줄(`edit` · `shell`, 뿌리와 경로가 있는 것)을 (창 번호, 줄)로 — 붙은 창마다
+    `_sessions/<창>/edits.jsonl` 에서."""
     from task_card_state_load import ranges_from_events
 
     for sid, rng in ranges_from_events(rows)[1].items():
@@ -194,16 +212,17 @@ def _card_rows(rows: list[dict[str, Any]]):
             n = int(r.get("n") or 0)
             if r.get("k") in MINE_KINDS and n >= start and (end is None or n <= end) \
                     and r.get("root") and r.get("path"):
-                yield r
+                yield sid, r
 
 
-def _card_roots(card: str | None, device: str, sid: str) -> list[str]:
-    """카드 장부의 `edit` · `shell` 줄이 가리키는 뿌리들. 못 읽으면 고장 줄 · 빈 목록."""
+def _card_roots(card: str | None, device: str, sid: str) -> list[tuple[str, str, str]]:
+    """카드 장부의 `edit` · `shell` 줄마다 (창 번호, 줄 종류, 뿌리) — 붙은 창 모두의 줄. 못 읽으면 고장 줄 · 빈 목록."""
     if not card:
         return []
     try:
         events = ol.tasks_root() / card / "events.jsonl"
-        return [str(r["root"]) for r in _card_rows(ol.read(events))] if events.is_file() else []
+        rows = _card_rows(ol.read(events)) if events.is_file() else ()
+        return [(str(who), str(r["k"]), str(r["root"])) for who, r in rows]
     except Exception as exc:  # noqa: BLE001 — 장부가 깨져도 나머지 저장소는 잰다
         _log(device, f"카드 장부의 고친 뿌리를 읽지 못함({card}): {type(exc).__name__}: {exc}", sid)
         return []
@@ -218,17 +237,33 @@ def _pkey(path: str) -> str:
     return os.path.normcase(os.path.normpath(path)).replace("\\", "/")
 
 
-def roots_of(payload: dict[str, Any], sid: str, card: str | None = None, device: str = "tree_print",
-             work: str | None = None, card_roots: list[str] | None = None) -> list[str]:
+def _main_root(payload: dict[str, Any], device: str, sid: str) -> str | None:
+    """메인 checkout 뿌리. 못 찾으면 None, 찾다 어떤 예외가 나도 고장 줄만 남기고 None."""
+    try:
+        main = edits.project_root(payload)
+    except Exception as exc:  # noqa: BLE001 — 새면 judge_call 줄이 안 적힌다
+        _log(device, f"메인 뿌리를 찾지 못함: {type(exc).__name__}: {exc}", sid)
+        return None
+    return str(main) if main else None
+
+
+def _lookup(payload: dict[str, Any], sid: str, device: str, card: str | None,
+            deadline: float | None = None) -> tuple[str | None, str | None, list[tuple[str, str, str]]]:
+    """(cwd 의 작업 폴더, 메인 checkout, 카드 장부의 (창 번호, 줄 종류, 뿌리)) — 부를 때 한 번씩만 찾는다.
+
+    셋은 저마다 실패를 삼키므로 하나를 못 찾아도 나머지는 남는다(메인을 못 찾아도 작업 폴더 지문은 뜬다).
+    """
+    return _work_root(payload.get("cwd"), device, sid, deadline), _main_root(payload, device, sid), \
+        _card_roots(card, device, sid)
+
+
+def roots_of(work: str | None, main: str | None, card_roots: list[tuple[str, str, str]], sid: str,
+             device: str = "tree_print") -> list[str]:
     """잴 저장소들 — cwd 의 작업 폴더 · 메인 checkout · 셸 감시가 본 저장소 · 카드 장부의 고친 뿌리 순, 같은 곳은 하나만.
 
-    `work` · `card_roots` 는 이미 찾은 cwd 의 작업 폴더 · 카드 장부의 고친 뿌리(없으면 여기서 찾는다).
+    `work` · `main` · `card_roots` 는 `_lookup` 이 찾은 값을 그대로 받는다(여기서 다시 찾지 않는다).
     """
-    main = edits.project_root(payload)
-    if card_roots is None:
-        card_roots = _card_roots(card, device, sid)
-    found = [work or _work_root(payload.get("cwd"), device, sid), str(main) if main else None,
-             *_shell_roots(sid, device), *card_roots]
+    found = [work, main, *_shell_roots(sid, device), *(root for _, _, root in card_roots)]
     out: dict[str, str] = {}
     for root in found:
         if root and os.path.isdir(root):  # 없는 폴더(지운 워크트리 등)는 조용히 건너뛴다
@@ -266,53 +301,71 @@ def measure(roots: list[str], device: str, sid: str | None = None, deadline: flo
     return out
 
 
-def snapshot(payload: dict[str, Any], sid: str, device: str, card: str | None = None,
-             work: str | None = None, card_roots: list[str] | None = None) -> dict[str, str]:
-    """판정을 부를 때 적어 둘 {뿌리: 트리 번호}. 어떤 예외든 고장 줄만 남기고 빈 사전."""
+def snapshot(looked: tuple[str | None, str | None, list[tuple[str, str, str]]], sid: str, device: str,
+             deadline: float | None = None) -> dict[str, str]:
+    """판정을 부를 때 적어 둘 {뿌리: 트리 번호}(`looked` 는 `_lookup` 이 낸 값). 어떤 예외든 고장 줄만 남기고 빈 사전."""
     if not enabled():
         return {}
     try:
-        return measure(roots_of(payload, sid, card, device, work, card_roots), device, sid)
+        return measure(roots_of(*looked, sid, device), device, sid, deadline)
     except Exception as exc:  # noqa: BLE001 — 새면 judge_call 줄이 안 적힌다
         _log(device, f"지문을 뜨다 멈춤: {type(exc).__name__}: {exc}", sid)
         return {}
 
 
-def main_mode(card_roots: list[str], work: str | None, main: str) -> str:
+def main_mode(card_roots: list[tuple[str, str, str]], work: str | None, main: str, sid: str | None = None) -> str:
     """메인 checkout 을 어떻게 볼지 — `"solo"`(혼자 쓰는 곳처럼) 또는 `"overlap"`(겹칠 때만 버림).
 
     Args:
-        card_roots: 카드 범위 안 이 카드 세션들의 `edit` · `shell` 줄 뿌리(`shell-commit` 은 들지 않는다).
+        card_roots: 카드 범위 안 이 카드 창들의 (창 번호, 줄 종류, 뿌리) — `_card_roots` 가 낸 값(`shell-commit` 은 없다).
         work: 부른 자리(`cwd`)의 작업 폴더 뿌리(모르거나 git 이 아니면 None).
         main: 메인 checkout 뿌리.
+        sid: 판정을 부른 창 번호.
 
     Returns:
-        메인 뿌리 줄이 하나라도 있으면 `"solo"`, 줄은 있는데 모두 메인 밖이면 `"overlap"`. 줄이 하나도 없을 때만
-        부른 자리로 가른다 — 그 작업 폴더가 메인이면(하위 폴더 포함) `"solo"`, 아니면 `"overlap"`.
+        `"solo"` — ① 부른 창 자기 줄을 `MODE_TIERS` 차례로 봐서(`edit` 줄이 있으면 `edit` 줄만, 없으면 `shell` 줄)
+        그 줄에 메인 뿌리가 있을 때, ② 자기 줄이 하나도 없고 부른 자리의 작업 폴더가 메인일 때(하위 폴더 포함),
+        ③ 어느 창이든 메인 뿌리 `edit` 줄이 있을 때. 그 밖은 `"overlap"`.
     """
-    if card_roots:
-        return "solo" if any(_key(r) == _key(main) for r in card_roots) else "overlap"
-    return "solo" if work and _key(work) == _key(main) else "overlap"
+    def in_main(root: str) -> bool:
+        return _key(root) == _key(main)
+
+    for tier in MODE_TIERS:
+        own = [root for who, kind, root in card_roots if who == sid and kind in tier]
+        if own:
+            if any(in_main(r) for r in own):
+                return "solo"
+            break
+    else:  # 자기 줄이 하나도 없다 — 다른 창 줄보다 부른 자리를 먼저 본다
+        if work and in_main(work):
+            return "solo"
+    if any(kind == "edit" and in_main(root) for _, kind, root in card_roots):
+        return "solo"
+    return "overlap"
 
 
 def call_fields(payload: dict[str, Any], sid: str, device: str, card: str | None = None) -> dict[str, Any]:
     """`judge_call` 줄에 더할 칸 — `tree`({뿌리: 트리 번호}) · `tree_main`(메인 checkout 뿌리) ·
-    `tree_main_mode`(`main_mode`). 못 쟀으면 빈 사전, 메인을 못 찾았으면 `tree` 만."""
+    `tree_main_mode`(`main_mode`). 못 쟀으면 빈 사전, 메인을 못 찾았으면 `tree` 만.
+
+    뿌리 찾기(`_lookup`)와 지문 뜨기가 한 시간 상한(`BUDGET_SEC`)을 함께 쓴다.
+    """
     if not enabled():
         return {}
     try:
-        work = _work_root(payload.get("cwd"), device, sid)
-        main = edits.project_root(payload)
-        card_roots: list[str] | None = _card_roots(card, device, sid)
+        deadline = time.monotonic() + BUDGET_SEC
+        looked = _lookup(payload, sid, device, card, deadline)
+        tree = snapshot(looked, sid, device, deadline)
+        work, main, pairs = looked
+        if not tree:
+            return {}
+        if not main:
+            return {"tree": tree}
+        mode = main_mode(pairs, work, main, sid)
+        return {"tree": tree, "tree_main": main, "tree_main_mode": mode}
     except Exception as exc:  # noqa: BLE001 — 새면 judge_call 줄이 안 적힌다
-        _log(device, f"메인 뿌리 · 일하는 곳을 찾지 못함: {type(exc).__name__}: {exc}", sid)
-        work = main = card_roots = None
-    tree = snapshot(payload, sid, device, card, work, card_roots)
-    if not tree:
+        _log(device, f"지문 칸을 만들다 멈춤: {type(exc).__name__}: {exc}", sid)
         return {}
-    if not main:
-        return {"tree": tree}
-    return {"tree": tree, "tree_main": str(main), "tree_main_mode": main_mode(card_roots or [], work, str(main))}
 
 
 # ---------------------------------------------------------------- 적을 때 견주기
@@ -347,7 +400,7 @@ def mine_paths(rows: list[dict[str, Any]], main: str) -> set[str]:
             out |= {p for p in (_card_path(x, main) for x in ([w] if isinstance(w, str) else w)) if p}
         elif r.get("k") == "cover" and (p := _card_path(r.get("mockup"), main)):
             out.add(p)
-    out |= {_pkey(str(r["path"])) for r in _card_rows(rows) if _key(str(r["root"])) == _key(main)}
+    out |= {_pkey(str(r["path"])) for _, r in _card_rows(rows) if _key(str(r["root"])) == _key(main)}
     return out
 
 

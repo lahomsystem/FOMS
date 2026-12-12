@@ -136,11 +136,13 @@ def test_skip_of_other_window_not_shown(env):
     assert "다른 창의 까닭" in skip_text(SID2)
 
 
-def test_only_last_three_skips_shown(env):
+def test_only_last_skip_shown_and_rest_counted(env):
+    """버림이 여러 건이면 가장 늦은 한 건만 보이고 모두 몇 건인지만 센다(검토 7차 B — 1,000자 예산)."""
     for i in range(1, 5):
         judge.log_skip(SID, CARD, f"까닭{i}번", via=judge_stop.VIA)
     text = skip_text()
-    assert "까닭1번" not in text and all(f"까닭{i}번" in text for i in (2, 3, 4))
+    assert "까닭4번" in text and not any(f"까닭{i}번" in text for i in (1, 2, 3))
+    assert "(모두 4건, 가장 늦은 것만 보입니다)" in text
 
 
 # ---------------------------------------------------------------- K41 · K36 · K39 짝 없는 Stop
@@ -195,3 +197,18 @@ def test_skip_of_other_card_or_window_keeps_count(env, sid, card):
     call()
     judge.log_skip(sid, card, "남의 버림")
     assert turn_end.judging_count(SID, CARD) == 1
+
+
+def test_skip_note_tail_not_repeated_when_reason_asks_again(env, monkeypatch):
+    """까닭 글이 이미 '다시 불러 주세요'로 끝나면 알림 끝에 같은 말을 또 붙이지 않는다. 아니면 붙인다."""
+    monkeypatch.setattr(nudge, "_markers", lambda sid, keys: None)
+    log = ol.tasks_root() / "_log" / "gate_log.jsonl"
+
+    def note(reason):
+        ol.append(log, "gate", "judge", device="judge_stop", rule="judge-skip", session=SID, card=CARD, reasons=[reason])
+        return nudge.judge_skip_lines(SID, set())[0][0]
+
+    asked = note("판정하는 동안 작업 폴더의 파일이 바뀌었습니다. 판정 일꾼을 다시 불러 주세요")
+    assert asked.count("다시 불러") == 1 and "다시 부르세요" not in asked and asked.endswith("주세요.")
+    plain = note("지시문이 표지 한 줄이 아니었습니다(tagged 가 거짓)")
+    assert plain.endswith("판정 일꾼을 다시 부르세요.")

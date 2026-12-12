@@ -127,7 +127,8 @@ def _context(out) -> str:
 
 def _dropped_root(out) -> Path:
     text = _context(out)
-    assert "판정하는 동안 작업 폴더의 파일이 바뀌었습니다" in text and "다시 불러 주세요" in text
+    head = text.split("판정하는 동안 ")[1].split("의 파일이 바뀌었습니다")[0]
+    assert head in ("메인 폴더", "작업 폴더", "메인 폴더와 작업 폴더") and "다시 불러 주세요" in text
     return Path(text.split("바뀐 폴더: ")[1].split(")")[0]).resolve()
 
 
@@ -256,7 +257,7 @@ def test_main_edit_not_overlapping_is_written_and_logged(wt_env):
     assert _written()
     (row,) = _main_moved()
     assert row["device"] == "judge" and row["card"] == card() and row["session"] == SID
-    assert row["reasons"] == [judge.MSG_MAIN_MOVED.format(roots=state_rows("judge_call")[-1]["tree_main"])]
+    assert row["reasons"] == [judge.MSG_MAIN_MOVED.format(roots=os.path.normpath(state_rows("judge_call")[-1]["tree_main"]))]
 
 
 def test_worktree_window_other_window_main_edit_is_written(wt_env):
