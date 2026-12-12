@@ -90,6 +90,22 @@ def test_two_remaining_items_shown_on_screen_only(env):
     assert f"작업 카드 {CARD}: 남은 항목 2개" in system
 
 
+def test_unfinished_judge_counted_at_end(env):
+    """판정 일꾼을 부르고 아직 보고를 맡지 않았으면 끝에 "판정 중 N명"(12-12 7판)."""
+    make_card(SCREENS)
+    state = sdir() / "state.jsonl"
+    ol.append(state, "judge_call", "test", tool_use_id="toolu_j1", card=CARD, items=[], tagged=True)
+    ol.append(state, "judge_call", "test", tool_use_id="toolu_j2", card=CARD, items=[], tagged=True)
+    ol.append(state, "judge_call", "test", tool_use_id="toolu_j3", card=CARD, items=[], tagged=False)
+    ol.append(state, "judge_call", "test", tool_use_id="toolu_j4", card="w-other", items=[], tagged=True)
+    ol.append(state, "judge_seen", "test", tool_use_id="toolu_j1", agent_id="a1")
+    out = stop()
+    system, _ = texts(out)
+    assert system.endswith(" · 판정 중 1명") and "hookSpecificOutput" not in out and "decision" not in out
+    ol.append(state, "judge_seen", "test", tool_use_id="toolu_j2", agent_id="a2")
+    assert "판정 중" not in texts(stop())[0]
+
+
 def test_stop_hook_active_says_nothing(env):
     make_card(SCREENS)
     out = turn_end.handle({"hook_event_name": "Stop", "session_id": SID, "cwd": str(REPO),

@@ -183,13 +183,13 @@ def test_judge_extra_text_in_log_is_logged_once(env):
     assert len(rows) == 1 and rows[0]["would"] == "deny" and rows[0]["rule"] == "judge-tag"
 
 
-def test_judge_background_denied(env):
+def test_judge_background_allowed_and_tagged(env):
+    """이 창은 일꾼이 늘 백그라운드다 — 판정 일꾼을 백그라운드로 불러도 막지 않는다(12-12 7판)."""
     set_gate("enforce")
     attach_card()
-    out = brief.handle(fixture("pre_judge", run_in_background=True))
-    assert decision(out) == "deny"
-    assert f"`{TAG}`" in reason(out)
-    assert state_rows("judge_call")[0]["tagged"] is False
+    assert brief.handle(fixture("pre_judge", run_in_background=True)) is None
+    assert state_rows("judge_call")[0]["tagged"] is True
+    assert gate_rows() == []
 
 
 def test_judge_tag_of_other_card_is_not_tagged(env):
@@ -238,6 +238,27 @@ def test_send_to_other_worker_untouched(env):
     payload = fixture("send")
     payload["transcript_path"] = _meta(env, JUDGE_AGENT, "fixer")
     assert brief.handle(payload) is None
+    assert state_rows("judge_sent") == []
+
+
+@pytest.mark.parametrize("big", [True, False])
+def test_send_to_judge_in_log_leaves_judge_sent(env, big):
+    """[1] 거절하지 않고 보낸 덧말(log · 큰 일 카드 없음)은 방식과 상관없이 `judge_sent` 로 남는다."""
+    attach_card(big=big)
+    payload = fixture("send")
+    payload["transcript_path"] = _meta(env, JUDGE_AGENT, "mockup-judge")
+    assert decision(brief.handle(payload)) != "deny"
+    assert [r["agent_id"] for r in state_rows("judge_sent")] == [JUDGE_AGENT]
+
+
+def test_send_to_judge_denied_leaves_no_judge_sent(env):
+    """enforce 에서 거절한 덧말은 가지 않았으므로 `judge_sent` 를 남기지 않는다."""
+    set_gate("enforce")
+    attach_card()
+    payload = fixture("send")
+    payload["transcript_path"] = _meta(env, JUDGE_AGENT, "mockup-judge")
+    assert decision(brief.handle(payload)) == "deny"
+    assert state_rows("judge_sent") == []
 
 
 # ---------------------------------------------------------------- brief 값
@@ -359,3 +380,48 @@ def test_judge_call_writes_due_auto_items_first(env):
     rows = [r for r in ol.read(ol.tasks_root() / CARD / "events.jsonl") if r["k"] == "check"]
     assert [(r["auto"], r["kind"]) for r in rows] == [("cover", "자동"), ("goal", "자동")]
     assert state_rows("judge_call")[-1]["tagged"] is True
+
+
+# ---------------------------------------------------------------- SendMessage — 이름으로 보냄
+
+def named_judge() -> dict:
+    """이름(`name`)을 붙여 부른 판정 일꾼 호출(`fixture` 의 첫 인자 이름과 겹쳐 따로 넣는다)."""
+    payload = fixture("pre_judge")
+    payload["tool_input"]["name"] = "judge-one"
+    return payload
+
+
+@pytest.mark.parametrize("mode", ["log", "enforce"])
+def test_send_to_judge_by_name(env, mode):
+    """Agent 호출에 붙인 이름으로 보낸 덧말도 판정 일꾼에게 간 것으로 본다 — enforce 는 거절, log 는 적는다."""
+    set_gate(mode)
+    attach_card()
+    assert brief.handle(named_judge()) is None
+    assert state_rows("judge_call")[0]["name"] == "judge-one"
+    out = brief.handle(fixture("send", to="judge-one"))
+    if mode == "enforce":
+        assert decision(out) == "deny" and state_rows("judge_sent") == []
+        return
+    assert decision(out) is None
+    sent = state_rows("judge_sent")
+    assert [(r["agent_id"], r["name"], r["call"]) for r in sent] == [("", "judge-one", "toolu_judge_001")]
+
+
+def test_send_to_unknown_name_untouched(env):
+    set_gate("enforce")
+    attach_card()
+    brief.handle(named_judge())
+    assert brief.handle(fixture("send", to="fixer-two")) is None
+    assert state_rows("judge_sent") == []
+
+
+def test_send_by_name_marks_every_live_judge_with_that_name(env):
+    """같은 이름의 판정이 둘 돌면 어느 쪽에 닿을지 모르니 둘 다 덧말을 받은 것으로 적는다(3차 검토)."""
+    set_gate("log")
+    attach_card()
+    brief.handle(named_judge())
+    second = named_judge()
+    second["tool_use_id"] = "toolu_judge_002"
+    brief.handle(second)
+    brief.handle(fixture("send", to="judge-one"))
+    assert sorted(r["call"] for r in state_rows("judge_sent")) == ["toolu_judge_001", "toolu_judge_002"]

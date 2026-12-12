@@ -134,6 +134,7 @@ HOOKS: dict[str, tuple[Step, ...]] = {
     "sub_start": (("brief", _call_of("brief", "subagent_start")),),
     "brief": (("brief", _handle_of("brief")),),
     "judge": (("judge", _handle_of("judge")),),
+    "judge_stop": (("judge_stop", _handle_of("judge_stop")),),
     "ask_pre": (("answers", _call_of("answers", "handle")),),
     "ask_post": (("answers", _call_of("answers", "handle")),),
     "turn_end": (("turn_end", _handle_of("turn_end")),),

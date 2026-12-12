@@ -153,12 +153,19 @@ def test_tagged_false_not_counted(env):
     assert out["hookSpecificOutput"]["additionalContext"]
 
 
-def test_async_launched_not_written(env):
+def test_async_launched_not_written_and_not_logged(env):
+    """백그라운드 호출은 정상 길이다 — 여기서 적지도 버림으로 남기지도 않고, 끝날 때 적힌다고만 알린다."""
     call()
     out = judge.handle(fixture("background"))
     assert judged() == []
-    assert "async_launched" in log_reasons()[0]
-    assert "백그라운드" in out["hookSpecificOutput"]["additionalContext"]
+    assert log_reasons() == []
+    assert "일꾼이 끝날 때 카드에 적힙니다" in out["hookSpecificOutput"]["additionalContext"]
+
+
+def test_async_launched_untagged_is_silent(env):
+    call(tagged=False)
+    assert judge.handle(fixture("background")) is None
+    assert log_reasons() == []
 
 
 def test_other_agent_type_not_written(env):
@@ -183,12 +190,13 @@ def test_meta_json_agent_type_checked(env, tmp_path):
 
 
 def test_second_report_same_agent_not_written(env):
+    """같은 일꾼의 두 번째 보고는 적지 않고, 이미 적힌 첫 보고로 알린다(일꾼이 끝날 때 적힌 경우와 같은 길)."""
     call()
     judge.handle(fixture("bypass"))
     before = len(events())
     out = judge.handle(fixture("auto"))
     assert len(events()) == before
-    assert "두 번째 보고" in out["hookSpecificOutput"]["additionalContext"]
+    assert "옮겨 적었습니다 — 합격 2 · 불합격 1" in out["hookSpecificOutput"]["additionalContext"]
 
 
 def test_item_not_in_judge_call_not_written(env):

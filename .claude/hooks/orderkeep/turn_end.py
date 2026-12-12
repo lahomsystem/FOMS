@@ -10,7 +10,10 @@
 
 글: "작업 카드 <이름>: 남은 항목 N개" · 0 이면 "남은 항목 없음 — 닫을 수 있습니다". 이번 턴에 큰 일로
 바뀌었으면 "큰 일로 잡혔습니다(사유: …)"를 한 번 앞에 붙인다. 판정 합격이 없는 총괄 주장 줄이 있으면
-끝에 "총괄이 풀어 준 줄: …"을 그대로 붙인다(남은 항목이 0 이어도).
+끝에 "총괄이 풀어 준 줄: …"을 그대로 붙인다(남은 항목이 0 이어도). 아직 끝나지 않은 판정 일꾼이 있으면
+맨 끝에 "판정 중 N명"을 붙인다. 수는 Stop 입력의 `background_tasks` 가운데 mockup-judge 를 센다. 그 칸이
+없을 때만 장부로 센다 — 이 카드로 표지를 달고 부른 `judge_call` 가운데 `judge_seen` 이 없고, 30분 안이며,
+같은 카드의 더 새 판정 줄 · 이 창의 버림(judge-skip) 줄보다 뒤인 호출(죽은 일꾼의 호출이 끝없이 남지 않게).
 
 가벼운 카드가 붙은 창이나 카드 없는 창은 None 이다. 고장은 `hook_errors.jsonl` 에 적고 넘긴다.
 알렸다는 표시(`notified`)를 읽고 적는 도우미(`notified_rows` · `mark`)는 `nudge.py` 도 쓴다.
@@ -20,6 +23,7 @@ from __future__ import annotations
 
 import re
 import sys
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -46,6 +50,15 @@ REASON_WORDS = {
     "mockup": "시안이 걸린 일",
 }
 
+JUDGE_TYPE = "mockup-judge"
+JUDGE_ROWS = ("verdict", "goal_check", "new_area")
+JUDGE_TTL = timedelta(minutes=30)
+# background_tasks 의 status 가운데 끝난 것(작은 글자로 견준다). 실측은 running 과 빈 목록만 봤다.
+# 모르는 값은 아직 도는 것으로 센다 — 더 세면 "판정 중"이 한 번 더 뜰 뿐이지만, 덜 세면 판정이 도는데
+# 끝났다고 보고하게 된다.
+FINISHED = ("completed", "complete", "done", "success", "succeeded", "failed", "failure", "error", "errored",
+            "killed", "stopped", "cancelled", "canceled", "timed_out", "timeout")
+
 
 def reason_words(reasons: list[str]) -> str:
     """사유 이름 목록을 사장님 말로 이어 붙인다."""
@@ -64,6 +77,63 @@ def notified_rows(sid: str) -> list[dict[str, Any]]:
     if not path.is_file():
         return []
     return [r for r in ol.read(path) if r.get("k") == "notified"]
+
+
+def _rows_or_empty(path: Path) -> list[dict[str, Any]]:
+    """장부 줄. 없거나 깨졌으면 빈 목록(턴 끝 글의 셈 하나 때문에 알림을 통째로 잃지 않게)."""
+    if not path.is_file():
+        return []
+    try:
+        return ol.read(path)
+    except (ol.LedgerError, OSError):
+        return []
+
+
+def _settled_at(sid: str, card: str) -> str:
+    """이 창 판정 일꾼이 이 카드에 적은 가장 새 판정 줄(verdict · goal_check · new_area) · 이 창이 남긴
+    버림(judge-skip) 줄의 시각.
+
+    없으면 빈 글. 판정 줄과 버림 줄 모두 창마다 따로 본다 — 같은 카드에 붙은 다른 창의 판정을 버린 줄이 이 창의
+    판정 호출을 끝난 것으로 만들지 않게.
+    """
+    mine = {r.get("agent_id") for r in _rows_or_empty(state_path(sid)) if r.get("k") == "judge_agent"}
+    times = [str(r.get("t") or "") for r in _rows_or_empty(ol.tasks_root() / card / "events.jsonl")
+             if r.get("k") in JUDGE_ROWS and r.get("agent") in mine - {None, ""}]
+    times += [str(r.get("t") or "") for r in _rows_or_empty(ol.tasks_root() / "_log" / "gate_log.jsonl")
+              if r.get("rule") == "judge-skip" and r.get("card") == card and r.get("session") == sid]
+    return max(times, default="")
+
+
+def _ledger_judging(sid: str, card: str) -> int:
+    """장부로 센 판정 중 수 — `judge_seen` 없는 호출 가운데 30분 안이고 그 카드의 마지막 판정 · 버림보다 뒤인 것."""
+    rows = _rows_or_empty(state_path(sid))
+    if not rows:
+        return 0
+    seen = {r.get("tool_use_id") for r in rows if r.get("k") == "judge_seen"}
+    old = (datetime.fromisoformat(ol.now_kst()) - JUDGE_TTL).isoformat(timespec="seconds")
+    floor = max(old, _settled_at(sid, card))
+    calls = {r.get("tool_use_id") for r in rows
+             if r.get("k") == "judge_call" and r.get("card") == card and r.get("tagged")
+             and str(r.get("t") or "") > floor}
+    return len(calls - seen - {None, ""})
+
+
+def judging_count(sid: str, card: str, payload: dict[str, Any] | None = None) -> int:
+    """아직 끝나지 않은 판정 일꾼 수.
+
+    Args:
+        sid: 창 번호.
+        card: 이 창의 카드.
+        payload: Stop 입력. `background_tasks` 목록이 있으면 그 가운데 mockup-judge(끝난 것 빼고)를 센다.
+
+    Returns:
+        `background_tasks` 가 없을 때만 장부로 센 수(`_ledger_judging`).
+    """
+    tasks = (payload or {}).get("background_tasks")
+    if isinstance(tasks, list):
+        return sum(1 for t in tasks if isinstance(t, dict) and t.get("agent_type") == JUDGE_TYPE
+                   and str(t.get("status") or "").lower() not in FINISHED)
+    return _ledger_judging(sid, card)
 
 
 def mark(sid: str, what: str) -> dict[str, Any]:
@@ -86,14 +156,15 @@ def released_text(rows: list[dict[str, Any]]) -> str:
     return "총괄이 풀어 준 줄: " + " · ".join(parts) if parts else ""
 
 
-def status_text(state: dict[str, Any], first_big: bool = False) -> str:
-    """턴 끝 글. `state` 는 `task_card_state.card_state()` 의 표."""
+def status_text(state: dict[str, Any], first_big: bool = False, judging: int = 0) -> str:
+    """턴 끝 글. `state` 는 `task_card_state.card_state()` 의 표, `judging` 은 아직 판정 중인 일꾼 수."""
     n = len(state["remaining"])
     head = f"작업 카드 {state['card']}: " + (f"남은 항목 {n}개" if n else "남은 항목 없음 — 닫을 수 있습니다")
     if first_big:
         head = f"큰 일로 잡혔습니다(사유: {reason_words(state['reasons'])}). " + head
     tail = released_text(state["released"])
-    return head + (" · " + tail if tail else "")
+    text = head + (" · " + tail if tail else "")
+    return text + (f" · 판정 중 {judging}명" if judging else "")
 
 
 def _out(message: str) -> dict[str, Any]:
@@ -113,7 +184,7 @@ def _run(payload: dict[str, Any], sid: str) -> dict[str, Any] | None:
         return None
     key = f"big-turn:{card}"
     first = key not in {r.get("what") for r in notified_rows(sid)}
-    message = status_text(state, first_big=first)
+    message = status_text(state, first_big=first, judging=judging_count(sid, card, payload))
     if first:
         mark(sid, key)
     return _out(message)

@@ -60,8 +60,8 @@ def test_judge_json_template_has_goal_checks_and_new_areas():
 
 
 def test_judge_json_template_is_readable_by_hook():
-    """훅(judge.py)과 요약(task_card_read_summary.py)이 쓰는 정규식으로 틀이 읽히는지."""
-    src = (REPO / ".claude" / "hooks" / "orderkeep" / "judge.py").read_text(encoding="utf-8")
+    """훅(judge_plan.py — judge.py 가 다시 내보냄)과 요약(task_card_read_summary.py)이 쓰는 정규식으로 틀이 읽히는지."""
+    src = (REPO / ".claude" / "hooks" / "orderkeep" / "judge_plan.py").read_text(encoding="utf-8")
     pat = re.search(r'_BLOCK_RE = re\.compile\(r"(.+?)", re\.S\)', src)
     assert pat
     m = re.search(pat.group(1), _text("mockup-judge"), re.S)

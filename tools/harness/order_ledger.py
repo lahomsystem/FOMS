@@ -54,10 +54,19 @@ LINE_KINDS: dict[str, dict[str, tuple[str, ...]]] = {
     "state.jsonl": {
         "pre": ("tool_use_id", "path", "existed"),
         "planner_call": ("tool_use_id",),
-        "judge_call": ("tool_use_id", "card", "items", "tagged"),
+        # name 은 Agent 호출에 이름을 붙였을 때만 있다(SendMessage 가 이 이름으로도 보낸다).
+        "judge_call": ("tool_use_id", "card", "items", "tagged", "name"),
         # 판정 일꾼이 시작할 때의 일꾼 번호([C]). Cursor 창의 PreToolUse 에는 transcript_path 가 없어
         # meta.json 을 못 찾으므로, SendMessage 의 받는 이가 판정 일꾼인지 이 줄로도 가린다.
-        "judge_agent": ("agent_id",),
+        # tool_use_id 는 시작할 때 meta.json 을 읽었으면 그 판정 호출 번호, 못 읽었으면 빈 글.
+        "judge_agent": ("agent_id", "tool_use_id"),
+        # 판정 일꾼 보고를 한 번 맡았다는 표시([E1], 12-12 7판). 같은 일꾼의 두 번째 Stop 부터는 버린다.
+        "judge_seen": ("tool_use_id", "agent_id"),
+        # 판정 일꾼에게 덧말(SendMessage)이 간 표시([C] · [E1]). 켜는 방식과 상관없이 적고, 이 줄이 있는
+        # 일꾼의 보고는 어느 길로 오든 버린다(enforce 에서 거절해 글이 안 갔으면 적지 않는다).
+        # tool_use_id 는 SendMessage 의 것, name 은 이름으로 보냈을 때의 이름, call 은 그 판정 호출 번호다.
+        # 이름으로 보내 일꾼 번호를 아직 모르면 agent_id 는 빈 글이고, [E1] 은 call 로 잇는다.
+        "judge_sent": ("agent_id", "tool_use_id", "name", "call"),
         "compact": ("count",),
         "promoted": (),
         "notified": ("what",),
@@ -199,7 +208,9 @@ def fingerprint(line_text: str) -> str:
     return hashlib.sha256(line_text.encode("utf-8")).hexdigest()[:16]
 
 
-def _atomic_write(path: Path, text: str) -> None:
+def atomic_write(path: Path, text: str) -> None:
+    """임시 파일에 쓰고 바꿔 넣는다. Windows 에서는 백신 · 색인기가 막 쓴 파일을 잠깐 잡아
+    바꿔 넣기가 PermissionError 로 막힐 수 있어 짧게 다시 시도하고, 끝내 실패하면 임시 파일을 지운다."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + f".{os.getpid()}.tmp")
     tmp.write_text(text, encoding="utf-8", newline="")
@@ -209,8 +220,15 @@ def _atomic_write(path: Path, text: str) -> None:
             return
         except PermissionError:
             if i == 19:
+                try:
+                    tmp.unlink()
+                except OSError:
+                    pass
                 raise
             time.sleep(0.05)
+
+
+_atomic_write = atomic_write
 
 
 # ---------------------------------------------------------------- 읽기 · 지키기
@@ -288,27 +306,56 @@ def kinds_for(path: Path | str) -> dict[str, tuple[str, ...]]:
 def append(path: Path | str, kind: str, by: str, /, **fields: Any) -> dict[str, Any]:
     """장부에 줄 하나를 덧붙이고 `.head` 를 고친다. 줄 종류가 표에 없으면 거절한다."""
     path = Path(path)
+    _check_kind(path, kind, fields)
+    return append_planned(path, by, lambda _rows: [(kind, fields)])[0]
+
+
+def _check_kind(path: Path, kind: str, fields: dict[str, Any]) -> None:
     if kind not in kinds_for(path):
         raise LedgerError(f"{path.name} 에 없는 줄 종류입니다: {kind}")
     bad = [k for k in fields if k in COMMON_FIELDS]
     if bad:
         raise LedgerError(f"공통 칸은 직접 줄 수 없습니다: {bad}")
+
+
+def append_planned(path: Path | str, by: str, plan: Any, /) -> list[dict[str, Any]]:
+    """잠금 하나 안에서 장부를 읽고, `plan(줄들)` 이 낸 (종류, 칸) 목록을 차례로 덧붙인다.
+
+    읽기와 덧붙이기 사이에 다른 프로세스의 줄이 끼지 않는다(항목 번호를 세어 줄을 만드는 쪽이 쓴다).
+    `plan` 안에서 같은 장부를 다시 읽거나 덧붙이면 잠금을 못 잡는다 — 받은 줄만 쓴다.
+
+    Args:
+        path: 장부 파일.
+        by: 줄의 `by` 칸.
+        plan: 지금 장부 줄 목록을 받아 [(종류, 칸 사전), …] 를 내는 함수. 예외를 내면 아무것도 덧붙이지 않는다.
+
+    Returns:
+        덧붙인 줄들(빈 목록이면 덧붙인 것이 없다).
+    """
+    path = Path(path)
+    kinds_for(path)
     hp = head_path(path)
     with _Lock(path):
         lines = _raw_lines(path)
-        _, problems = _chain_problems(lines)
+        rows, problems = _chain_problems(lines)
         problems += _head_problems(path, lines)
         if problems:
             raise LedgerError(f"{path}: " + " · ".join(problems))
+        planned = list(plan(rows))
+        for kind, fields in planned:
+            _check_kind(path, kind, fields)
+        out: list[dict[str, Any]] = []
         prev = fingerprint(lines[-1]) if lines else "0"
-        row = {"n": len(lines) + 1, "p": prev, "t": now_kst(), "by": by, "k": kind, **fields}
-        text = json.dumps(row, ensure_ascii=False, separators=(",", ":"))
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with open(path, "a", encoding="utf-8", newline="") as fh:
-            fh.write(text + "\n")
-        head = {"n": row["n"], "h": fingerprint(text)}
-        _atomic_write(hp, json.dumps(head) + "\n")
-    return row
+        for kind, fields in planned:
+            row = {"n": len(lines) + len(out) + 1, "p": prev, "t": now_kst(), "by": by, "k": kind, **fields}
+            text = json.dumps(row, ensure_ascii=False, separators=(",", ":"))
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with open(path, "a", encoding="utf-8", newline="") as fh:
+                fh.write(text + "\n")
+            _atomic_write(hp, json.dumps({"n": row["n"], "h": fingerprint(text)}) + "\n")
+            prev = fingerprint(text)
+            out.append(row)
+    return out
 
 
 def is_machine_text(text: str) -> bool:

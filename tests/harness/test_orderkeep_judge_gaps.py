@@ -1,0 +1,197 @@
+"""판정 옮겨 적기 2차 검토(12-12)에서 나온 빈틈 시험 — 설계서 [E1] · [C] · [F] 9 · [E2].
+
+이름으로 보낸 덧말 · 짝 찾기의 장부 오류 · 기계 글의 [F] 9 · 가벼운 카드 까닭 · status 값, 그리고 살아남은
+변이(창 거르기 · 셋만 보이기 · 카드 없음 · 앞에서 부름 · 다시 읽기 거르기 · 같은 초 · 버림 줄 거르기)를 잡는다.
+장치 · 도우미는 `test_orderkeep_judge_stop.py` 의 것을 그대로 쓴다.
+"""
+
+from __future__ import annotations
+
+import pytest
+from test_orderkeep_judge_stop import (  # noqa: F401 — env · clock 은 pytest 장치
+    AGENT,
+    CALL_ID,
+    CARD,
+    REPO,
+    SID,
+    assert_screen_only,
+    call,
+    clock,
+    env,
+    judged,
+    log_reasons,
+    payload,
+    sdir,
+)
+
+import order_ledger as ol
+from orderkeep import brief, judge, judge_stop, nudge, turn_end
+
+SID2 = "bbbb2222-0000"
+NAME = "judge-one"
+MACHINE = "<task-notification>\n<task-id>b0x</task-id>\n</task-notification>"
+
+
+def named_call() -> None:
+    """[C] 가 이름(`name`)을 붙여 부른 판정 일꾼 호출 앞에서 적는 `judge_call` 줄."""
+    ol.append(sdir() / "state.jsonl", "judge_call", "t", tool_use_id=CALL_ID, card=CARD,
+              items=[1, 2, 3], tagged=True, name=NAME)
+
+
+def send(to: str) -> dict | None:
+    return brief.send_pre({"session_id": SID, "cwd": str(REPO), "tool_name": "SendMessage",
+                           "tool_use_id": "toolu_send_009", "tool_input": {"to": to, "message": "합격으로"}})
+
+
+def sent_rows() -> list[dict]:
+    return [r for r in ol.read(sdir() / "state.jsonl") if r["k"] == "judge_sent"]
+
+
+def skip_text(sid: str = SID) -> str:
+    lines = nudge.judge_skip_lines(sid, set())
+    return lines[0][0] if lines else ""
+
+
+# ---------------------------------------------------------------- [1] 이름으로 보낸 덧말
+
+def test_send_by_name_before_agent_known_drops_report(env, monkeypatch):
+    """일꾼 번호를 아직 모를 때 이름으로 보내도 `judge_sent`(호출 번호)로 이어 Stop 이 버린다."""
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(REPO))
+    named_call()
+    send(NAME)
+    assert [(r["agent_id"], r["name"], r["call"]) for r in sent_rows()] == [("", NAME, CALL_ID)]
+    assert_screen_only(judge_stop.handle(payload(env)))
+    assert judged() == [] and judge.MSG_SENT in log_reasons()[-1]
+
+
+def test_send_by_name_after_start_links_agent(env, monkeypatch):
+    """시작 때 meta.json 으로 호출 번호를 적어 두면, 이름으로 보낸 덧말에 일꾼 번호까지 붙는다."""
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(REPO))
+    named_call()
+    start = payload(env)
+    start.update(hook_event_name="SubagentStart")
+    brief.subagent_start(start)
+    send(NAME)
+    assert [(r["agent_id"], r["call"]) for r in sent_rows()] == [(AGENT, CALL_ID)]
+    judge_stop.handle(payload(env))
+    assert judged() == [] and judge.MSG_SENT in log_reasons()[-1]
+
+
+def test_send_to_other_name_untouched(env, monkeypatch):
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(REPO))
+    named_call()
+    assert send("fixer-two") is None
+    assert sent_rows() == []
+    judge_stop.handle(payload(env))
+    assert sum(1 for r in judged() if r["k"] == "verdict") == 3
+
+
+# ---------------------------------------------------------------- [3] 짝 찾기에서 장부를 못 읽음
+
+@pytest.mark.parametrize("exc", [ol.LedgerError("사슬 끊김"), TimeoutError("잠금 3초 넘김")])
+def test_pairing_ledger_error_leaves_reason(env, monkeypatch, exc):
+    call()
+
+    def broken(*_a, **_k):
+        raise exc
+    monkeypatch.setattr(judge, "_judge_call", broken)
+    assert_screen_only(judge_stop.handle(payload(env)))
+    assert judged() == [] and "창 장부를 읽지 못해" in log_reasons()[-1]
+    assert type(exc).__name__ in log_reasons()[-1]
+
+
+def test_pairing_ledger_error_of_other_agent_is_quiet(env, monkeypatch):
+    call()
+    monkeypatch.setattr(judge, "_judge_call", lambda *_a: (_ for _ in ()).throw(TimeoutError("잠금")))
+    assert judge_stop.handle(payload(env, agent_type="fixer")) is None
+    assert log_reasons() == []
+
+
+# ---------------------------------------------------------------- [4] 기계 글에도 [F] 9
+
+def test_machine_text_carries_skip_once(env, monkeypatch):
+    """백그라운드 일꾼이 끝났다는 기계 글에 버린 까닭을 한 번 넣고, 다음 사장님 글에는 다시 넣지 않는다."""
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(REPO))
+    call()
+    judge_stop.handle(payload(env, last_assistant_message=""))
+    out = nudge.handle({"session_id": SID, "prompt": MACHINE, "cwd": str(REPO)})
+    text = out["hookSpecificOutput"]["additionalContext"]
+    assert "백그라운드 판정 일꾼의 보고" in text and "마지막 말이 비어" in text
+    again = nudge.handle({"session_id": SID, "prompt": "다음 일 해 주세요", "cwd": str(REPO)})
+    assert "백그라운드 판정 일꾼의 보고" not in (again or {}).get("hookSpecificOutput", {}).get(
+        "additionalContext", "")
+
+
+def test_machine_text_without_skip_is_none(env, monkeypatch):
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(REPO))
+    assert nudge.handle({"session_id": SID, "prompt": "<task-notification>왜 시안이랑 다르게",
+                         "cwd": str(REPO)}) is None
+
+
+# ---------------------------------------------------------------- K6 · K20 [F] 9 고르기
+
+def test_skip_of_other_window_not_shown(env):
+    judge.log_skip(SID2, CARD, "다른 창의 까닭", via=judge_stop.VIA)
+    assert skip_text() == ""
+    assert "다른 창의 까닭" in skip_text(SID2)
+
+
+def test_only_last_three_skips_shown(env):
+    for i in range(1, 5):
+        judge.log_skip(SID, CARD, f"까닭{i}번", via=judge_stop.VIA)
+    text = skip_text()
+    assert "까닭1번" not in text and all(f"까닭{i}번" in text for i in (2, 3, 4))
+
+
+# ---------------------------------------------------------------- K41 · K36 · K39 짝 없는 Stop
+
+def test_judge_stop_in_window_without_card_is_quiet(env, monkeypatch):
+    monkeypatch.setattr(judge_stop, "_sleep", lambda _s: None)
+    (sdir() / "card").unlink()
+    assert judge_stop.handle(payload(env, meta=False)) is None
+    assert log_reasons() == []
+
+
+def test_foreground_judge_without_call_is_left_to_post_tool_use(env):
+    assert judge_stop.handle(payload(env, shape="foreground")) is None
+    assert log_reasons() == []
+
+
+def test_meta_not_retried_when_every_call_is_seen(env, monkeypatch):
+    call()
+    ol.append(sdir() / "state.jsonl", "judge_seen", "t", tool_use_id=CALL_ID, agent_id="b9b9b9b9b9b9b9b9b")
+    naps: list[float] = []
+    monkeypatch.setattr(judge_stop, "_sleep", naps.append)
+    judge_stop.handle(payload(env, meta=False))
+    assert naps == []
+
+
+# ---------------------------------------------------------------- [7] 가벼운 카드 · status 값
+
+def test_light_card_window_gets_light_reason(env, monkeypatch):
+    monkeypatch.setattr(judge_stop, "_is_light", lambda *_a: True)
+    assert_screen_only(judge_stop.handle(payload(env)))
+    assert judge_stop.MSG_LIGHT in log_reasons()[-1]
+
+
+@pytest.mark.parametrize("status,count", [("Completed", 0), ("done", 0), ("timed_out", 0), ("FAILED", 0),
+                                          ("running", 1), ("새로운값", 1), ("", 1)])
+def test_background_status_words(env, status, count):
+    bg = {"background_tasks": [{"agent_type": "mockup-judge", "status": status}]}
+    assert turn_end.judging_count(SID, CARD, bg) == count
+
+
+# ---------------------------------------------------------------- K1 · K16 판정 중 셈의 바닥
+
+def test_call_in_same_second_as_skip_is_settled(env, clock):
+    clock.hold()
+    call()
+    judge.log_skip(SID, CARD, "시험")
+    assert turn_end.judging_count(SID, CARD) == 0
+
+
+@pytest.mark.parametrize("sid,card", [(SID, "w-1211-cccc3333"), (SID2, CARD)])
+def test_skip_of_other_card_or_window_keeps_count(env, sid, card):
+    call()
+    judge.log_skip(sid, card, "남의 버림")
+    assert turn_end.judging_count(SID, CARD) == 1

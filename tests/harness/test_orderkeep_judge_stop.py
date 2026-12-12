@@ -1,0 +1,267 @@
+"""판정 일꾼이 끝날 때 보고를 옮겨 적는 훅(judge_stop) 시험 — 설계서 [E1], 12-12 7판(일꾼이 늘 백그라운드).
+
+입력 모양은 실측한 SubagentStop 그대로(`fixtures/orderkeep/judge_stop_background.json`)이고, 보고 글은 꾸민 것이다.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[2]
+FIX = Path(__file__).resolve().parent / "fixtures" / "orderkeep"
+sys.path.insert(0, str(REPO / "tools" / "harness"))
+sys.path.insert(0, str(REPO / ".claude" / "hooks"))
+
+import order_ledger as ol  # noqa: E402
+from orderkeep import judge, judge_stop  # noqa: E402
+
+SID = "aaaa1111-0000"
+CARD = "w-1211-aaaa1111"
+AGENT = "a1b2c3d4e5f6a7b8c"
+CALL_ID = "toolu_judge_001"
+
+
+class Clock:
+    """시험용 시계. 부를 때마다 `step` 초씩 간다(처음 1초). `hold()` 뒤로는 같은 초에 머문다."""
+
+    def __init__(self) -> None:
+        self.at = datetime(2026, 12, 11, 9, 0, 0, tzinfo=ol.KST)
+        self.step = 1
+
+    def __call__(self) -> str:
+        out = self.at
+        self.at += timedelta(seconds=self.step)
+        return out.isoformat(timespec="seconds")
+
+    def hold(self) -> None:
+        """다음 줄부터 같은 초에 적히게 한다."""
+        self.step = 0
+
+    def jump(self, **delta: float) -> None:
+        """시계를 앞으로 돌린다(예: minutes=31)."""
+        self.at += timedelta(**delta)
+
+
+@pytest.fixture()
+def clock() -> Clock:
+    return Clock()
+
+
+@pytest.fixture()
+def env(tmp_path, monkeypatch, clock):
+    """임시 장부 · 켜는 방식 파일(log) · 시험용 시계(`clock`) · 항목 셋이 있는 열린 카드."""
+    gate = tmp_path / "order_gate.json"
+    gate.write_text(json.dumps({"mode": "log", "mockup_window": 3}), encoding="utf-8")
+    monkeypatch.setenv("FOMS_ORDER_TASKS_ROOT", str(tmp_path / "tasks"))
+    monkeypatch.setenv("FOMS_ORDER_GATE_FILE", str(gate))
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", SID)
+    monkeypatch.delenv("FOMS_ORDER_GATE", raising=False)
+    monkeypatch.setattr(ol, "now_kst", clock)
+    ev = ol.tasks_root() / CARD / "events.jsonl"
+    ol.append(ev, "open", "t", base_commit="abc")
+    ol.append(ev, "attached", "t", session=SID, starts={"owner": 1, "edits": 1, "state": 1})
+    ol.append(ev, "clause", "t", order=1, index=1, text="버튼은 오른쪽에 둔다")
+    ol.append(ev, "clause", "t", order=1, index=2, text="글자는 14px")
+    ol.append(ev, "goal", "t", criterion="빈 칸 0건", cmd="python x.py", **{"for": [1], "watch": []})
+    sdir().mkdir(parents=True, exist_ok=True)
+    (sdir() / "card").write_text(CARD + "\n", encoding="utf-8")
+    return tmp_path
+
+
+def sdir() -> Path:
+    return ol.tasks_root() / "_sessions" / SID
+
+
+def call(tagged=True) -> None:
+    """[C] 가 판정 일꾼 호출 앞에서 적는 `judge_call` 줄."""
+    ol.append(sdir() / "state.jsonl", "judge_call", "t", tool_use_id=CALL_ID, card=CARD,
+              items=[1, 2, 3], tagged=tagged)
+
+
+def payload(env, agent_type="mockup-judge", meta_type="mockup-judge", shape="background",
+            meta=True, **over) -> dict:
+    """SubagentStop 입력. 일꾼 기록 옆에 `agent-<id>.meta.json` 을 둔다(실측 자리)."""
+    out = json.loads((FIX / "judge_stop_background.json").read_text(encoding="utf-8"))
+    sub = env / "proj" / SID / "subagents"
+    sub.mkdir(parents=True, exist_ok=True)
+    out["transcript_path"] = str(env / "proj" / f"{SID}.jsonl")
+    out["agent_transcript_path"] = str(sub / f"agent-{AGENT}.jsonl")
+    out["agent_type"] = agent_type
+    if meta:
+        (sub / f"agent-{AGENT}.meta.json").write_text(json.dumps(
+            {"agentType": meta_type, "toolUseId": CALL_ID, "requestShape": shape}), encoding="utf-8")
+    out.update(over)
+    return out
+
+
+def events() -> list[dict]:
+    return ol.read(ol.tasks_root() / CARD / "events.jsonl")
+
+
+def judged() -> list[dict]:
+    return [r for r in events() if r["k"] in judge.JUDGE_KINDS]
+
+
+def seen() -> list[dict]:
+    path = sdir() / "state.jsonl"
+    return [r for r in ol.read(path) if r["k"] == "judge_seen"] if path.is_file() else []
+
+
+def log_reasons() -> list[str]:
+    path = ol.tasks_root() / "_log" / "gate_log.jsonl"
+    rows = ol.read(path) if path.is_file() else []
+    return [x for r in rows if r.get("rule") == "judge-skip" for x in r.get("reasons", [])]
+
+
+def assert_screen_only(out: dict) -> None:
+    """SubagentStop 은 화면 알림만 — decision 이 block 이면 일꾼이 멈추지 않는다."""
+    assert set(out) == {"systemMessage"}, out
+
+
+# ---------------------------------------------------------------- 잘 적히는 길
+
+def test_background_judge_stop_is_written(env):
+    call()
+    p = payload(env)
+    out = judge_stop.handle(p)
+    assert_screen_only(out)
+    assert "합격 2 · 불합격 1" in out["systemMessage"]
+    verdicts = [(r["item"], r["result"], r["agent"]) for r in judged() if r["k"] == "verdict"]
+    assert verdicts == [(1, "pass", AGENT), (2, "fail", AGENT), (3, "pass", AGENT)]
+    saved = ol.tasks_root() / CARD / "verdicts" / f"{AGENT}.md"
+    assert saved.read_bytes() == p["last_assistant_message"].encode("utf-8")
+    assert {r["report"] for r in judged()} == {hashlib.sha256(saved.read_bytes()).hexdigest()}
+    assert [(r["tool_use_id"], r["agent_id"]) for r in seen()] == [(CALL_ID, AGENT)]
+    assert log_reasons() == []
+
+
+def test_post_tool_use_after_stop_says_written(env):
+    """앞에서 부른 일꾼이 Stop 에서 이미 적혔으면, 뒤따르는 PostToolUse 는 다시 적지 않고 적었다고만 알린다."""
+    call()
+    judge_stop.handle(payload(env))
+    before = len(events())
+    post = json.loads((FIX / "judge_bypass.json").read_text(encoding="utf-8"))
+    out = judge.handle(post)
+    assert len(events()) == before
+    assert "옮겨 적었습니다" in out["hookSpecificOutput"]["additionalContext"]
+
+
+# ---------------------------------------------------------------- 짝 없는 Stop · 두 번째 Stop
+
+def test_unpaired_stop_is_silent(env):
+    """압축 요약기처럼 짝(judge_call) 없는 Stop 은 아무것도 적지 않는다."""
+    assert judge_stop.handle(payload(env, agent_type="", meta=False)) is None
+    call()
+    assert judge_stop.handle(payload(env, agent_type="", meta=False)) is None  # meta.json 이 없다
+    assert judged() == [] and seen() == [] and log_reasons() == []
+    assert not (ol.tasks_root() / "_log" / "gate_log.jsonl").exists()
+
+
+def test_second_stop_not_written_even_if_first_was_dropped(env):
+    """첫 Stop 이 judge-json 이 없어 버려져도, 다시 깨운 두 번째 Stop 은 적지 않는다."""
+    call()
+    out = judge_stop.handle(payload(env, last_assistant_message="합격입니다."))
+    assert_screen_only(out)
+    assert judged() == []
+    out = judge_stop.handle(payload(env))  # 이번에는 멀쩡한 보고
+    assert_screen_only(out)
+    assert judged() == []
+    assert not (ol.tasks_root() / CARD / "verdicts").exists()
+    assert judge.MSG_SECOND in log_reasons()[-1]
+    assert len(seen()) == 1
+
+
+# ---------------------------------------------------------------- 적지 않는 조건
+
+def test_edit_during_judging_not_written(env):
+    call()
+    ol.append(sdir() / "edits.jsonl", "edit", "t", path="templates/a.html", root="C:/DEV/FOMS", tool="Edit",
+              agent_type=None, sha="s1", existed=True, tool_use_id="tu")
+    out = judge_stop.handle(payload(env))
+    assert_screen_only(out)
+    assert judged() == []
+    assert judge.MSG_CHANGED in log_reasons()[0]
+    assert "다시 불러 주세요" in out["systemMessage"]
+
+
+def test_claim_during_judging_not_written(env):
+    call()
+    ol.append(ol.tasks_root() / CARD / "events.jsonl", "no-mockup", "t", reason="시안 없음")
+    judge_stop.handle(payload(env))
+    assert judged() == []
+    assert "no-mockup" in log_reasons()[0]
+
+
+def test_edit_before_call_is_fine(env):
+    ol.append(sdir() / "edits.jsonl", "edit", "t", path="templates/a.html", root="C:/DEV/FOMS", tool="Edit",
+              agent_type=None, sha="s1", existed=True, tool_use_id="tu")
+    call()
+    judge_stop.handle(payload(env))
+    assert len([r for r in judged() if r["k"] == "verdict"]) == 3
+
+
+@pytest.mark.parametrize("meta_type,agent_type", [("fixer", "mockup-judge"), ("mockup-judge", "fixer")])
+def test_other_agent_type_not_written(env, meta_type, agent_type):
+    call()
+    out = judge_stop.handle(payload(env, agent_type=agent_type, meta_type=meta_type))
+    assert_screen_only(out)
+    assert judged() == []
+    assert "fixer" in log_reasons()[0]
+
+
+def test_untagged_call_not_written(env):
+    call(tagged=False)
+    judge_stop.handle(payload(env))
+    assert judged() == []
+    assert "tagged" in log_reasons()[0]
+
+
+def test_closed_card_not_written(env):
+    call()
+    ol.append(ol.tasks_root() / CARD / "events.jsonl", "closed", "t", ends={"owner": 1, "edits": 1, "state": 1})
+    out = judge_stop.handle(payload(env))
+    assert_screen_only(out)
+    assert judged() == []
+    assert "닫혔습니다" in log_reasons()[0]
+
+
+def test_empty_last_message_not_written(env):
+    call()
+    out = judge_stop.handle(payload(env, last_assistant_message=""))
+    assert_screen_only(out)
+    assert judged() == []
+    assert "마지막 말이 비어" in log_reasons()[0]
+
+
+def test_empty_message_of_foreground_judge_is_left_to_post_tool_use(env):
+    """앞에서 부른 일꾼은 Stop 의 마지막 말이 비어도 조용히 넘기고(표시도 안 남김), PostToolUse 가 적는다."""
+    call()
+    assert judge_stop.handle(payload(env, shape="foreground", last_assistant_message="")) is None
+    assert log_reasons() == [] and seen() == []
+    post = json.loads((FIX / "judge_auto.json").read_text(encoding="utf-8"))
+    judge.handle(post)
+    assert len([r for r in judged() if r["k"] == "verdict"]) == 3
+    assert len(seen()) == 1
+
+
+def test_foreground_judge_with_message_is_left_to_post_tool_use(env):
+    """[8] 앞에서 부른 일꾼은 마지막 말이 있어도 Stop 이 아무것도 안 하고 PostToolUse 에 맡긴다."""
+    call()
+    assert judge_stop.handle(payload(env, shape="foreground")) is None
+    assert judged() == [] and seen() == [] and log_reasons() == []
+    judge.handle(json.loads((FIX / "judge_bypass.json").read_text(encoding="utf-8")))
+    assert len([r for r in judged() if r["k"] == "verdict"]) == 3
+
+
+def test_off_mode_or_bad_ids_are_silent(env, monkeypatch):
+    call()
+    assert judge_stop.handle(payload(env, agent_id="../x")) is None
+    monkeypatch.setenv("FOMS_ORDER_GATE", "off")
+    assert judge_stop.handle(payload(env)) is None
+    assert judged() == [] and seen() == []

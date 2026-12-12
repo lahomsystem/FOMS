@@ -203,6 +203,7 @@ ROUTES = {
     "sub_start": [("brief", "subagent_start")],
     "brief": [("brief", "handle")],
     "judge": [("judge", "handle")],
+    "judge_stop": [("judge_stop", "handle")],
     "ask_pre": [("answers", "handle")],
     "ask_post": [("answers", "handle")],
     "turn_end": [("turn_end", "handle")],

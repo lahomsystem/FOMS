@@ -2,7 +2,7 @@
 
 도는 때: UserPromptSubmit, [A1](`prompt.py`) 바로 뒤. 줄은 모두 `additionalContext` 로 넣고 모아서
 1,000자 안이다(줄이 넘치면 뒤 줄을 빼고, 한 번만 알리는 줄은 넣지 못했으면 표시도 안 한다).
-1 · 3 은 모든 창에서, 나머지는 큰 일 카드가 붙은 창에서만 넣는다.
+1 · 3 · 9 는 모든 창에서, 나머지는 큰 일 카드가 붙은 창에서만 넣는다.
 
 1. 차이표 — "왜"와 시안 낱말이 든 글에 "사과로 시작하지 말고 차이표로 답하라".
 2. 큰 일로 잡힘(한 번) · 4. 새 창 권고([G], 두 번째 압축 뒤 한 번, 카드 이름 포함).
@@ -10,6 +10,10 @@
 5. 표지 든 질문 창이 다섯 번째(한 번) · 6. 새 항목 · 승인이 생김("summary 를 붙여라") ·
 7. 새 `goal` 의 판정이 아직 없음("judge-brief --goals").
 8. 남은 항목 수 — [E2] 가 사장님 Cursor 화면에 안 보여(§6.4 ①) 같은 글을 이 길로 한 번 더 넣는다.
+9. 백그라운드 판정을 버림([E1]) — SubagentStop 길(`judge_stop.py`)의 글은 화면에만 뜨고 총괄에게 가지 않는다.
+   `gate_log.jsonl` 에서 이 창의 `device=judge_stop` · `rule=judge-skip` 줄 가운데 아직 알리지 않은 것을
+   맨 앞에 한 번 넣고 `notified what="judge-skip:<줄 번호>"` 로 표시한다. 이 줄만은 기계 글
+   (`<task-notification` 등 — 백그라운드 판정 일꾼이 끝났다는 알림이 바로 이 글이다)에서도 넣는다.
 
 설계서 [F] 와 다르게 한 곳: 훅 고장 · 셸이 장부를 건드림 · 장부가 깨짐 알림은 `systemMessage` 만이 아니라
 `additionalContext` 에도 넣는다(Cursor 화면에서 `systemMessage` 가 안 보임). 알린 것은 `state.jsonl` 에
@@ -51,6 +55,7 @@ DIFF_TABLE = ("사과로 시작하지 말 것. 카드가 있으면 비교 보고
               "다시 안 새게 할 장치 한 줄로 답할 것.")
 CLOSED_ASK = "질문 창이 답 없이 닫혔습니다. 그 물음에 기댄 일은 하지 마세요."
 SUMMARY_LINE = "카드에 새 항목이나 승인이 생겼습니다. 보고 글에 `task_card.py summary` 를 붙이세요."
+SKIPS_SHOWN = 3
 GOALS_LINE = ("만들기 전에 판정 일꾼에게 기준부터 보이세요: `task_card.py judge-brief --goals` "
               "(목표 기준을 새로 적었고 판정이 아직 없습니다)")
 
@@ -112,6 +117,30 @@ def closed_ask_lines(sid: str) -> list[Line]:
         for r in open_asks:
             ol.append(path, "closed", BY, tool_use_id=r.get("tool_use_id"))
     return [(CLOSED_ASK, close_all)]
+
+
+def judge_skip_lines(sid: str, seen: set[str]) -> list[Line]:
+    """[E1] · [F] 9 — 백그라운드 판정 일꾼의 보고를 버린 까닭(아직 안 알린 것)을 한 줄로 한 번.
+
+    Args:
+        sid: 창 번호.
+        seen: 이미 알린 표시(`notified` 의 `what`)들.
+
+    Returns:
+        버린 줄이 있으면 (글, 표시 적기) 하나. 글에는 가장 늦은 셋만 담고 표시는 모두 적는다.
+    """
+    path = ol.tasks_root() / "_log" / "gate_log.jsonl"
+    if not path.is_file():
+        return []
+    new = [r for r in ol.read(path)
+           if r.get("session") == sid and r.get("device") == "judge_stop" and r.get("rule") == "judge-skip"
+           and f"judge-skip:{r['n']}" not in seen]
+    if not new:
+        return []
+    parts = [f"카드 {r.get('card')} — {_one_line((r.get('reasons') or [''])[0], 120)}" for r in new[-SKIPS_SHOWN:]]
+    text = ("백그라운드 판정 일꾼의 보고를 카드에 옮겨 적지 않았습니다: " + " / ".join(parts)
+            + ". 판정이 필요하면 표지 한 줄로 판정 일꾼을 다시 부르세요.")
+    return [(text, _markers(sid, [f"judge-skip:{r['n']}" for r in new]))]
 
 
 # ---------------------------------------------------------------- 큰 일 카드 창의 줄(2 · 4 · 5 · 6 · 7 · 8)
@@ -251,8 +280,19 @@ def pack(lines: list[Line], budget: int = BUDGET) -> list[str]:
     return kept
 
 
+def _context_out(lines: list[str]) -> dict[str, Any]:
+    return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "\n".join(lines)}}
+
+
+def _machine_run(sid: str) -> dict[str, Any] | None:
+    """기계 글 — [F] 9 줄(백그라운드 판정을 버림)만 넣는다. 표시는 사장님 글 때와 같이 적는다."""
+    text = pack(judge_skip_lines(sid, {r.get("what") for r in turn_end.notified_rows(sid)}))
+    return _context_out(text) if text else None
+
+
 def _run(payload: dict[str, Any], sid: str, prompt: str) -> dict[str, Any] | None:
-    lines = diff_table_lines(prompt)
+    lines = _safe(lambda: judge_skip_lines(sid, {r.get("what") for r in turn_end.notified_rows(sid)}), sid, [])
+    lines += diff_table_lines(prompt)
     lines += _safe(lambda: closed_ask_lines(sid), sid, [])
     alerts = _safe(lambda: failure_alerts(sid, {r.get("what") for r in turn_end.notified_rows(sid)}), sid, [])
     card = edits.current_card(sid)
@@ -265,8 +305,7 @@ def _run(payload: dict[str, Any], sid: str, prompt: str) -> dict[str, Any] | Non
     if not text and not alerts:
         return None
     body = ["[지시 지킴] " + a for a in alerts] + text
-    out: dict[str, Any] = {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
-                                                   "additionalContext": "\n".join(body)}}
+    out = _context_out(body)
     if alerts:
         out["systemMessage"] = "\n".join(alerts)
     return out
@@ -280,10 +319,12 @@ def handle(payload: dict[str, Any]) -> dict[str, Any] | None:
 
     Returns:
         `additionalContext` 출력(고장 · 건드림 · 깨짐 알림이 있으면 `systemMessage` 도). 낼 줄이 없거나
-        기계 글(`<task-notification` 등)이거나 `off` 이면 None.
+        `off` 이면 None. 기계 글(`<task-notification` 등)에는 [F] 9 줄만 넣는다.
     """
     sid = str(payload.get("session_id") or "")
     prompt = str(payload.get("prompt") or "")
-    if not _ID_RE.fullmatch(sid) or ol.mode(DEVICE) == "off" or ol.is_machine_text(prompt):
+    if not _ID_RE.fullmatch(sid) or ol.mode(DEVICE) == "off":
         return None
+    if ol.is_machine_text(prompt):
+        return _safe(lambda: _machine_run(sid), sid, None)
     return _safe(lambda: _run(payload, sid, prompt), sid, None)

@@ -6,13 +6,18 @@
 - SubagentStart: 보통 일꾼에게는 `additionalContext` 로 카드 머리(`task_card_state.brief_head`)를 넣는다.
   막는 일이 아니므로 log 에서도 넣는다. 판정 일꾼에게는 카드 경로와 `ORDER.md` 경로만 넣는다.
 - PreToolUse(Agent · Task)
-  - 판정 일꾼(`mockup-judge`): 지시문이 표지 한 줄과 같고, 표지의 카드가 이 창의 카드이며, 앞에서 부르면
-    손대지 않는다. 아니면 enforce 에서 거절하고 맞는 표지를 돌려준다. 어느 쪽이든 `judge_call` 줄을 적는다.
+  - 판정 일꾼(`mockup-judge`): 지시문이 표지 한 줄과 같고 표지의 카드가 이 창의 카드면 손대지 않는다.
+    백그라운드로 불러도 된다 — 보고는 일꾼이 끝날 때(SubagentStop, `judge_stop.py`) 카드에 적힌다
+    (12-12 7판 고침: 이 창은 일꾼이 늘 백그라운드). 아니면 enforce 에서 거절하고 맞는 표지를 돌려준다.
+    어느 쪽이든 `judge_call` 줄을 적는다.
   - 보통 일꾼: `order_gate.json` 의 `brief` 값이 `"deny"` 면 머리 줄이 없는 호출을 거절하고,
     `"rewrite"` 면 지시문 맨 앞에 머리를 붙여 `allow` 와 함께 돌려준다. `"start"`(처음 값)는 손대지 않는다.
   - auto 방식에서 `updatedInput` 만 주면 호출이 거절되고, `allow` 를 함께 주면 auto 검사를 건너뛴다(실측 4).
     그래서 `"rewrite"` 말고는 `updatedInput` 을 내지 않는다.
-- PreToolUse(SendMessage): 받는 일꾼이 판정 일꾼이면 enforce 에서 거절한다(덧말 막기).
+- PreToolUse(SendMessage): 받는 일꾼이 판정 일꾼이면 enforce 에서 거절한다(덧말 막기). 받는 이(`to`)는
+  일꾼 번호일 수도, Agent 호출 때 붙인 이름(`name`)일 수도 있다 — 이름은 `judge_call` 줄의 `name` 으로 가린다.
+  거절하지 않아 글이 가면 켜는 방식과 상관없이 `judge_sent`(일꾼 번호 · 이름 · 그 판정 호출 번호)를 남겨,
+  그 일꾼의 보고를 [E1] 이 버리게 한다.
 - PreToolUse(Workflow): 그 안의 일꾼에 SubagentStart 가 도는지 아직 못 쟀다. `brief` 가 `"start"` 면
   지나가게 두고, `"deny"` · `"rewrite"`(SubagentStart 가 닿지 않는 곳이 있다는 뜻)면 enforce 에서 거절한다.
 
@@ -44,7 +49,7 @@ HEAD_LINE = "[작업 카드 머리 {card}]"
 JUDGE_TAG_RE = re.compile(r"\[판정 (\S+) (?:(전부|목표)|(#\d+(?: #\d+)*))\]")
 
 MSG_NO_HEAD = "카드 머리가 없습니다. `python tools/harness/task_card.py brief-head` 출력을 넣어 다시 부르세요."
-MSG_JUDGE = "판정 일꾼은 표지 한 줄로만, 앞에서 부릅니다. 지시문을 `{tag}` 한 줄로 바꿔 다시 부르세요."
+MSG_JUDGE = "판정 일꾼은 표지 한 줄로만 부릅니다. 지시문을 `{tag}` 한 줄로 바꿔 다시 부르세요."
 MSG_SEND = "판정 일꾼에게는 덧말을 보낼 수 없습니다. 새로 부르세요."
 MSG_WORKFLOW = "큰 일 카드가 붙은 창에서는 Workflow 안의 일꾼에게 카드 머리가 들어가는지 장담할 수 없습니다. Agent 로 나눠 부르세요."
 MSG_REWRITE = "카드 머리를 지시문 맨 앞에 붙였습니다."
@@ -132,6 +137,11 @@ def _deny(reason: str) -> dict[str, Any]:
                                    "permissionDecisionReason": reason}}
 
 
+def decision_of(out: dict[str, Any] | None) -> str | None:
+    """훅 출력의 `permissionDecision`(없으면 None)."""
+    return (out or {}).get("hookSpecificOutput", {}).get("permissionDecision")
+
+
 def _refuse(sid: str, card: str | None, rule: str, reason: str) -> dict[str, Any] | None:
     """enforce 면 거절 출력, log 면 막았을 일만 적고 None."""
     decided = ol.mode(DEVICE)
@@ -152,11 +162,13 @@ def _judge_context(card: str, repo_root: Path | None) -> str:
 def subagent_start(payload: dict[str, Any]) -> dict[str, Any] | None:
     """SubagentStart — 큰 일 카드 창의 일꾼에게 카드 머리를 넣는다. 판정 일꾼에게는 경로만.
 
-    판정 일꾼이면 창이 어떻든 `judge_agent` 줄(일꾼 번호)을 적어 둔다(`send_pre` 가 읽는다).
+    판정 일꾼이면 창이 어떻든 `judge_agent` 줄(일꾼 번호, meta.json 을 읽으면 그 판정 호출 번호도)을
+    적어 둔다(`send_pre` 가 읽는다 — 이름으로 보낸 덧말을 일꾼 번호로 잇는다).
     """
     sid, agent = _sid(payload), str(payload.get("agent_id") or "")
     if sid and payload.get("agent_type") == JUDGE_TYPE and judge._ID_RE.fullmatch(agent):
-        ol.append(_state_path(sid), "judge_agent", DEVICE, agent_id=agent)
+        call_id = (judge.meta_of(payload, agent) or {}).get("toolUseId") or ""
+        ol.append(_state_path(sid), "judge_agent", DEVICE, agent_id=agent, tool_use_id=str(call_id))
     card = _big_card(payload)
     if not card:
         return None
@@ -177,19 +189,18 @@ def _suggest_tag(card: str, prompt: str) -> str:
 
 
 def _judge_call(payload: dict[str, Any], sid: str, card: str) -> dict[str, Any] | None:
-    """판정 일꾼 호출 — `judge_call` 을 적고, 표지 한 줄이 아니거나 백그라운드면 거절한다."""
+    """판정 일꾼 호출 — `judge_call` 을 적고, 표지 한 줄이 아니면 거절한다(백그라운드는 막지 않는다)."""
     ti = _tool_input(payload)
     prompt = str(ti.get("prompt") or "")
     tag = parse_judge_tag(prompt)
-    background = bool(ti.get("run_in_background"))
-    tagged = bool(tag) and tag[0] == card and not background
+    tagged = bool(tag) and tag[0] == card
     tcs.write_auto_items(card, DEVICE, edits.project_root(payload))  # 판정이 자동 항목을 받게 먼저 적는다
+    named = {"name": str(ti["name"])} if ti.get("name") else {}  # SendMessage 가 이 이름으로도 보낸다
     ol.append(_state_path(sid), "judge_call", DEVICE, tool_use_id=payload.get("tool_use_id"),
-              card=card, items=tag[2] if tag else [], tagged=tagged)
+              card=card, items=tag[2] if tag else [], tagged=tagged, **named)
     if tagged:
         return None
-    rule = "judge-background" if background else "judge-tag"
-    return _refuse(sid, card, rule, MSG_JUDGE.format(tag=_suggest_tag(card, prompt)))
+    return _refuse(sid, card, "judge-tag", MSG_JUDGE.format(tag=_suggest_tag(card, prompt)))
 
 
 def _rewrite(payload: dict[str, Any], sid: str, card: str) -> dict[str, Any] | None:
@@ -227,33 +238,79 @@ def agent_pre(payload: dict[str, Any]) -> dict[str, Any] | None:
         out = _judge_call(payload, sid, card)
     elif card:
         out = _worker_call(payload, sid, card)
-    denied = (out or {}).get("hookSpecificOutput", {}).get("permissionDecision") == "deny"
-    if kind == PLANNER_TYPE and not denied:
+    if kind == PLANNER_TYPE and decision_of(out) != "deny":
         ol.append(_state_path(sid), "planner_call", DEVICE, tool_use_id=payload.get("tool_use_id"))
     return out
 
 
 # ---------------------------------------------------------------- PreToolUse(SendMessage · Workflow)
 
-def _is_judge_agent(payload: dict[str, Any], agent: str) -> bool:
-    """받는 일꾼이 판정 일꾼인가 — `meta.json` 의 agentType, 없으면 이 창의 `judge_agent` 줄로 가린다."""
-    if judge._meta_type(payload, agent) == JUDGE_TYPE:
-        return True
-    path = _state_path(_sid(payload))
-    if not path.is_file():
-        return False
-    return any(r.get("k") == "judge_agent" and r.get("agent_id") == agent for r in ol.read(path))
+def _rows(sid: str) -> list[dict[str, Any]]:
+    path = _state_path(sid)
+    return ol.read(path) if path.is_file() else []
+
+
+def _agent_of_call(rows: list[dict[str, Any]], call_id: str) -> str:
+    """판정 호출 번호로 일꾼 번호를 찾는다(`judge_agent` · `judge_seen` 줄). 아직 모르면 빈 글."""
+    hits = [str(r.get("agent_id") or "") for r in rows
+            if r.get("k") in ("judge_agent", "judge_seen") and call_id and r.get("tool_use_id") == call_id]
+    return next((a for a in hits if a), "")
+
+
+def _call_of_agent(payload: dict[str, Any], rows: list[dict[str, Any]], agent: str) -> str:
+    """일꾼 번호로 그 판정 호출 번호를 찾는다(meta.json · `judge_agent` · `judge_seen`). 모르면 빈 글."""
+    found = (judge.meta_of(payload, agent) or {}).get("toolUseId")
+    if found:
+        return str(found)
+    hits = [str(r.get("tool_use_id") or "") for r in rows
+            if r.get("k") in ("judge_agent", "judge_seen") and r.get("agent_id") == agent]
+    return next((c for c in hits if c), "")
+
+
+def judge_targets(payload: dict[str, Any], to: str) -> list[dict[str, str]]:
+    """SendMessage 의 받는 이가 판정 일꾼이면 [{agent_id, name, call}, …], 아니면 빈 목록.
+
+    받는 이가 이 창 `judge_call` 줄의 `name` 과 같으면 이름으로 보낸 것이다. 같은 이름으로 부른 판정이
+    여럿이면 어느 일꾼에게 닿을지 모르니, 아직 보고를 맡지 않은(`judge_seen` 없는) 호출을 모두 담는다
+    (모두 보고를 맡았으면 마지막 것 하나). 일꾼 번호는 판정 호출 번호 → `judge_agent` 줄로 잇고,
+    아직 모르면 빈 글로 둔다([E1] 은 호출 번호로도 잇는다). 이름이 아니면 일꾼 번호로 보고
+    meta.json 의 agentType 이나 `judge_agent` 줄로 가린다.
+    """
+    rows = _rows(_sid(payload))
+    named = [r for r in rows if r.get("k") == "judge_call" and r.get("name") == to]
+    if named:
+        seen = {r.get("tool_use_id") for r in rows if r.get("k") == "judge_seen"}
+        live = [r for r in named if r.get("tool_use_id") not in seen] or named[-1:]
+        out = []
+        for r in live:
+            call_id = str(r.get("tool_use_id") or "")
+            out.append({"agent_id": _agent_of_call(rows, call_id), "name": to, "call": call_id})
+        return out
+    if not judge._ID_RE.fullmatch(to):
+        return []
+    known = any(r.get("k") == "judge_agent" and r.get("agent_id") == to for r in rows)
+    if not known and judge._meta_type(payload, to) != JUDGE_TYPE:
+        return []
+    return [{"agent_id": to, "name": "", "call": _call_of_agent(payload, rows, to)}]
 
 
 def send_pre(payload: dict[str, Any]) -> dict[str, Any] | None:
-    """SendMessage — 받는 일꾼이 판정 일꾼이면 거절한다. 다른 일꾼에게 가는 글은 건드리지 않는다."""
-    card = _big_card(payload)
+    """SendMessage — 받는 일꾼이 판정 일꾼이면 큰 일 카드 창에서 enforce 에 거절한다.
+
+    거절하지 않아 글이 가면(log · 가벼운 카드 · 카드 없음) 켜는 방식과 상관없이 `judge_sent` 줄을 남긴다.
+    [E1] 이 이 줄을 보고 그 일꾼의 보고를 어느 길로 오든 버린다. 다른 일꾼에게 가는 글은 건드리지 않는다.
+    """
+    sid = _sid(payload)
     to = str(_tool_input(payload).get("to") or "")
-    if not card or not judge._ID_RE.fullmatch(to):
+    targets = judge_targets(payload, to) if sid and to else []
+    if not targets:
         return None
-    if not _is_judge_agent(payload, to):
-        return None
-    return _refuse(_sid(payload), card, "judge-send", MSG_SEND)
+    card = _big_card(payload)
+    out = _refuse(sid, card, "judge-send", MSG_SEND) if card else None
+    if decision_of(out) != "deny":
+        for target in targets:
+            ol.append(_state_path(sid), "judge_sent", DEVICE, tool_use_id=payload.get("tool_use_id"), **target)
+    return out
 
 
 def workflow_pre(payload: dict[str, Any]) -> dict[str, Any] | None:

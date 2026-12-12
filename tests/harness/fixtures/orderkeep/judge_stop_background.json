@@ -1,0 +1,13 @@
+{
+  "session_id": "aaaa1111-0000",
+  "transcript_path": "C:/Users/test/.claude/projects/p/aaaa1111-0000.jsonl",
+  "cwd": "C:/DEV/FOMS",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a1b2c3d4e5f6a7b8c",
+  "agent_type": "mockup-judge",
+  "agent_transcript_path": "C:/Users/test/.claude/projects/p/aaaa1111-0000/subagents/agent-a1b2c3d4e5f6a7b8c.jsonl",
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "last_assistant_message": "## 판정 보고\n\n#1 합격, #2 불합격, #3 합격.\n\n```judge-json\n{\n \"card\": \"w-1211-aaaa1111\",\n \"verdicts\": [\n  {\n   \"item\": 1,\n   \"result\": \"pass\",\n   \"evidence\": \"templates/x/a.html:12\",\n   \"quote\": \"버튼은 오른쪽에 둔다\",\n   \"note\": \"맞음\"\n  },\n  {\n   \"item\": 2,\n   \"result\": \"fail\",\n   \"evidence\": \"static/css/a.css:40\",\n   \"quote\": \"글자는 14px\",\n   \"note\": \"13px 로 만듦\"\n  },\n  {\n   \"item\": 3,\n   \"result\": \"pass\",\n   \"evidence\": \"python tools/qa/x.py → 0\",\n   \"quote\": \"빈 칸은 0 건\",\n   \"note\": \"숫자 맞음\"\n  }\n ],\n \"goal_checks\": [\n  {\n   \"item\": 3,\n   \"clause\": 1,\n   \"target\": \"빈 칸이 없다\",\n   \"measures\": \"빈 칸 수를 센다\",\n   \"counterexample\": \"\",\n   \"result\": \"pass\"\n  }\n ],\n \"new_areas\": [],\n \"outside_cover\": [],\n \"unclear_words\": [],\n \"notes\": []\n}\n```\n",
+  "background_tasks": []
+}

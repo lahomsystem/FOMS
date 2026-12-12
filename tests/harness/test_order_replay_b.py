@@ -37,8 +37,8 @@ def test_row_07_judge_tag(env):
     assert_blocked(env, out, "judge-tag")
     if env.enforce:
         assert tag in str(out)  # 거절 말에 올바른 표지가 들어 있다
-    out = _judge_call(env, tag, run_in_background=True)
-    assert_blocked(env, out, "judge-background")
+    assert _judge_call(env, tag, run_in_background=True) is None  # 백그라운드로 불러도 막지 않는다(12-12 7판)
+    assert state_rows("judge_call")[-1]["tagged"] is True
     assert _judge_call(env, tag) is None
     calls = state_rows("judge_call")
     assert calls[-1]["tagged"] is True and calls[-1]["tool_use_id"] == "toolu_jc"

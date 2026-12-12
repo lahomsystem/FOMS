@@ -150,6 +150,17 @@
         ]
       }
     ],
+    "SubagentStop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/order_hook.py\" judge_stop || true"
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "matcher": "",

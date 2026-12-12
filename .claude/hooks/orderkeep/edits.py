@@ -359,7 +359,4 @@ def handle(payload: dict[str, Any]) -> dict[str, Any] | None:
 
 def dump_json(path: Path, obj: Any) -> None:
     """작은 상태 파일(앞 기록 · roots.json)을 통째로 쓴다."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps(obj, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, path)
+    ol.atomic_write(path, json.dumps(obj, ensure_ascii=False))
