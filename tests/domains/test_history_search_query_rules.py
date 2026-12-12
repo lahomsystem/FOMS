@@ -122,14 +122,12 @@ def test_unified_search_results_ignore_mine_cookie(client, monkeypatch):
     assert '<input type="hidden" name="from_search" value="1">' in page
 
 
-def test_unified_search_results_keep_construction_team_scope(client):
-    """시공팀은 통합 검색 결과에서도 자기 담당만(권한)."""
+def test_unified_search_results_closed_for_construction_team(client):
+    """시공팀은 이력 화면이 없다 — 통합 검색 결과 주소로 와도 시공 탭으로 보낸다(2026-12-12 사장님 결정)."""
     _login_as(client, "mine_cookie_con", "CONSTRUCTION", "시공담당")
-    mine = _seed_managed("시공쿠키", "시공담당")
-    others = _seed_managed("시공쿠키", "남의담당")
-    body = client.get(
+    resp = client.get(
         "/erp/history/", query_string={"view": "fragment", "q": "시공쿠키", "from_search": "1"},
-        headers={"X-FOMS-ERP-SHELL": "1"},
-    ).get_data(as_text=True)
-    assert f'data-order-id="{mine}"' in body
-    assert f'data-order-id="{others}"' not in body
+        headers={"X-FOMS-ERP-SHELL": "1"}, follow_redirects=False,
+    )
+    assert resp.status_code == 302
+    assert "/erp/construction" in resp.headers["Location"]

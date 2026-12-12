@@ -340,11 +340,7 @@ def inject_menu() -> dict[str, Any]:
                     "name": "완료",
                     "url": url_for("erp_completion_page.erp_completion_dashboard"),
                 },
-                {
-                    "id": "history",
-                    "name": "이력",
-                    "url": url_for("erp_history.history_dashboard"),
-                },
+                # 이력은 없다 — 시공과 상관없는 화면(2026-12-12 사장님 지시).
             ]
     return {"menu": menu}
 
