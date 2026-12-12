@@ -35,6 +35,7 @@ from task_card_state_load import CardData, counted_edits
 GATE_DEVICE = "E3"
 GATE_RULE = "promote-remaining"
 BROKEN_RULE = "promote-ledger-broken"
+SYNC_RULE = "promote-sync-failed"
 EXIT_CARD_STOP = 4
 
 
@@ -56,12 +57,42 @@ def _owner_windows(project_root: str, shas: Sequence[str]) -> set[str]:
     return out
 
 
-def _sync(project_root: str, windows: set[str]) -> None:
+def _sync(project_root: str, windows: set[str]) -> list[tuple[str, str]]:
+    """창마다 커밋을 장부로 옮긴다. 올릴 커밋을 만든 창 가운데 옮기지 못한 것을 (창, 까닭) 으로 돌려준다."""
+    failed: list[tuple[str, str]] = []
     for sid in sorted(windows | ({ol.session_id()} - {None})):
         try:
             oc.sync_commits(project_root, sid)
-        except Exception as exc:  # 커밋 옮기기가 운영 올리기를 막으면 안 된다
+        except Exception as exc:  # noqa: BLE001 — 판정은 아래 `_check` 가 방식에 따라 한다
             print(f"경고: 커밋을 장부로 옮기지 못했습니다: {exc}", file=sys.stderr)
+            if sid in windows:
+                failed.append((sid, f"{type(exc).__name__}: {exc}"[:200]))
+    return failed
+
+
+def _sync_text(failed: list[tuple[str, str]]) -> str:
+    return ("커밋을 장부로 옮기지 못함: " + " · ".join(f"창 {sid} ({why})" for sid, why in failed)
+            + " — 올릴 커밋이 카드에 든 것인지 알 수 없습니다")
+
+
+def _on_sync_failed(failed: list[tuple[str, str]], way: str) -> int:
+    """옮기지 못한 커밋은 카드 점검을 빠져나간다(틈 G). enforce 면 깨진 장부처럼 멈추고, log 면 기록만 한다."""
+    sessions = [sid for sid, _ in failed]
+    if way == "enforce":
+        _log_gate(rule=SYNC_RULE, did="deny", sessions=sessions)
+        print(f"{_sync_text(failed)}. 운영에 올릴 수 없습니다.")
+        return EXIT_CARD_STOP
+    _warn(f"경고: {_sync_text(failed)}(지금은 기록만 하는 방식이라 막지 않습니다)")
+    fresh = []
+    for sid in sessions:  # would 줄은 창마다 한 번만(§3.1-4)
+        mark = ol.tasks_root() / "_log" / "would" / f"{GATE_DEVICE}-{SYNC_RULE}-{sid}"
+        if not mark.exists():
+            mark.parent.mkdir(parents=True, exist_ok=True)
+            mark.write_text("", encoding="utf-8")
+            fresh.append(sid)
+    if fresh:
+        _log_gate(rule=SYNC_RULE, would="deny", sessions=fresh)
+    return 0
 
 
 def _cards(project_root: str) -> list[CardData]:
@@ -260,7 +291,10 @@ def _check(project_root: str, shas: Sequence[str], card_force: str, pick: str) -
     if way == "off":
         return res
     windows = _owner_windows(project_root, shas)
-    _sync(project_root, windows)
+    if failed := _sync(project_root, windows):
+        res.code = _on_sync_failed(failed, way)
+        if res.code:
+            return res
     cards = _cards(project_root)
     if broken := _broken_ledgers(cards, windows):
         if way == "enforce":

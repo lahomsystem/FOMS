@@ -385,3 +385,40 @@ def test_head_ref_is_resolved_before_the_check(env):
 
 def test_promote_open_card_is_a_promote_tool_file():
     assert "tools/harness/promote_open_card.py" in pop.PROMOTE_TOOL_FILES
+
+
+# ---------------------------------------------------------------- 틈 G: 커밋을 장부로 옮기지 못하면
+
+def _sync_fails_for(env, bad: str) -> None:
+    def fake(r, s):
+        env.calls.append(s)
+        if s == bad:
+            raise OSError("디스크 고장")
+        return []
+    env.mp.setattr(poc.oc, "sync_commits", fake)
+
+
+def test_enforce_stops_when_owner_window_sync_fails(env, capsys):
+    root, sha = make_commit(env.tmp, BIG_FILES)  # 카드가 아직 모르는 커밋 — 옮기지 못하면 점검을 빠져나간다
+    _sync_fails_for(env, SID)
+    assert poc.check(root, [sha]).code == 4
+    out = capsys.readouterr().out
+    assert "장부로 옮기지 못함" in out and SID in out
+    assert [r for r in gate_rows() if r.get("rule") == poc.SYNC_RULE and r.get("did") == "deny"]
+
+
+def test_log_mode_sync_failure_warns_and_writes_would_once(env, capsys):
+    env.mp.setenv("FOMS_ORDER_GATE", "log")
+    root, sha = make_commit(env.tmp, BIG_FILES)
+    _sync_fails_for(env, SID)
+    assert poc.check(root, [sha]).code == 0
+    assert poc.check(root, [sha]).code == 0
+    assert "장부로 옮기지 못함" in capsys.readouterr().err
+    assert len([r for r in gate_rows() if r.get("rule") == poc.SYNC_RULE and r.get("would") == "deny"]) == 1
+
+
+def test_sync_failure_of_non_owner_window_does_not_stop(env):
+    env.mp.setenv("CLAUDE_CODE_SESSION_ID", OTHER)  # 지금 창은 올릴 커밋을 만들지 않았다
+    root, sha = make_commit(env.tmp, ["docs/a.md"])
+    _sync_fails_for(env, OTHER)
+    assert poc.check(root, [sha]).code == 0
