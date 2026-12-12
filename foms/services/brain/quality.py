@@ -29,7 +29,7 @@ from typing import Any, Iterable, Optional
 from sqlalchemy import and_, false, func, not_, or_, select
 from sqlalchemy.orm import aliased
 
-from foms.persistence.brain.models import BrainLink, BrainObject
+from foms.persistence.brain.models import BrainChange, BrainLink, BrainObject
 from foms.services.brain.constants import (
     ALLOWED_LINKS, BASIS_FIELD, BASIS_RULES, BRANDS, EXTERNAL_PREFIXES, LINK_KINDS, OBJECT_STATUSES,
     PRICE_RULE_TYPE, STATUS_ACTIVE, STATUS_RETIRED, TYPES, basis_rule, cardinality, cardinality_rules, external_type,
@@ -200,6 +200,12 @@ def item_rules(item_type: Optional[str], payload: Any = None) -> list[dict[str, 
 # ── 재는 자(설계서 2026-11-26 온톨로지 잇기 3.1 · 8절) ────────────────────────────────────────────────────────────────
 #: 새 지식이 생긴 날 이어졌나를 보는 창(최근 며칠 — 오늘 포함).
 SAME_DAY_WINDOW = 30
+#: 밤 잇기가 처음 들어온 날(한국) — 이 날 앞에 처음 판이 생긴 지식은 잇는 장치가 없던 때 것이라 따로 센다(커밋 896ebea34).
+LINKER_START = datetime.date(2026, 11, 27)
+#: 스크립트 몰아 넣기 판정 — 같은 만든 이가 이 분 안에 이 개수 이상 첫 판을 만들면 한 무리.
+BATCH_MINUTES = 10
+BATCH_SIZE = 20
+SPLIT_KINDS = ("old", "batch", "steady_auto", "steady_human")
 #: 그 항목을 부르는 이름(이름 · 한글 이름 · 다른 이름 — 숨은 이름은 뺌, 띄어쓰기 뺀 꼴 · :data:`MIN_MENTION` 자 이상). 정본은
 #: :func:`.labels.mention_labels`(밤 이어 붙이기 · 연결 수명이 같은 기준을 쓴다).
 _labels = mention_labels
@@ -293,9 +299,10 @@ def _same_day(session: Any, alive: dict[str, Any], seen: set[str], today: dateti
     first_day = today - datetime.timedelta(days=SAME_DAY_WINDOW - 1)
     cutoff = datetime.datetime.combine(first_day, datetime.time()) - datetime.timedelta(hours=9)  # 그날 0시(한국) → UTC
     first = func.min(BrainObject.recorded_at)
-    born = {key: kst_day(at) for key, at in session.execute(
+    born_at = {key: at for key, at in session.execute(
         select(BrainObject.item_key, first).group_by(BrainObject.item_key).having(first >= cutoff)).all()
         if key in alive and at is not None}
+    born = {key: kst_day(at) for key, at in born_at.items()}
     tied_on: dict[str, datetime.date] = {}
     rows = session.execute(select(BrainLink.from_key, BrainLink.to_key, BrainLink.recorded_at)
                            .where(BrainLink.recorded_at >= cutoff)).all() if born else []
@@ -315,8 +322,50 @@ def _same_day(session: Any, alive: dict[str, Any], seen: set[str], today: dateti
         row["linked"] += int(key in tied_on and tied_on[key] <= day)
     for row in by_maker.values():
         row["pct"] = _pct(row["linked"], row["new"])
+    split = _same_day_split(session, born, born_at, makers, {key for key in born if key in tied_on and tied_on[key] <= born[key]},
+                            cutoff)
     return {"days": SAME_DAY_WINDOW, "new": len(born), "linked": linked, "pct": _pct(linked, len(born)),
-            "by_maker": dict(sorted(by_maker.items()))}
+            "by_maker": dict(sorted(by_maker.items())), "split": split}
+
+
+def _batch_keys(born_at: dict[str, datetime.datetime], makers: dict[str, str]) -> set[str]:
+    """같은 만든 이가 :data:`BATCH_MINUTES` 분 안에 :data:`BATCH_SIZE` 개 이상 첫 판을 만든 무리에 든 지식 키.
+
+    만든 이마다 첫 판 시각을 정렬해, 미끄러지는 창(BATCH_SIZE 개짜리)이 그 시간 안에 들면 창 안 키를 모두 무리로 친다."""
+    by_maker: dict[str, list[tuple[datetime.datetime, str]]] = {}
+    for key, at in born_at.items():
+        by_maker.setdefault(makers.get(key, "unknown"), []).append((at, key))
+    window = datetime.timedelta(minutes=BATCH_MINUTES)
+    batch: set[str] = set()
+    for rows in by_maker.values():
+        rows.sort()
+        for i in range(len(rows) - BATCH_SIZE + 1):
+            if rows[i + BATCH_SIZE - 1][0] - rows[i][0] <= window:
+                batch.update(key for _at, key in rows[i:i + BATCH_SIZE])
+    return batch
+
+
+def _same_day_split(session: Any, born: dict[str, datetime.date], born_at: dict[str, datetime.datetime],
+                    makers: dict[str, str], linked_keys: set[str], cutoff: datetime.datetime) -> dict[str, dict[str, Any]]:
+    """만든 이별 '그날 이어짐'을 old · batch · steady_auto · steady_human 넷으로 더 나눈다(읽기 질의 한 번)."""
+    if not born:
+        return {}
+    batch = _batch_keys(born_at, makers)
+    # 첫 판(version 1)을 만든 제안의 결정한 사람 — 비어 있으면 사람 승인 없이 저절로 반영된 것(apply.py AutoLearn)
+    approvers = {key: decided for key, decided in session.execute(
+        select(BrainObject.item_key, BrainChange.decided_by).outerjoin(BrainChange, BrainChange.id == BrainObject.change_id)
+        .where(BrainObject.version == 1, BrainObject.recorded_at >= cutoff)).all() if key in born}
+    out: dict[str, dict[str, dict[str, Any]]] = {}
+    for key, day in born.items():
+        kind = ("old" if day < LINKER_START else "batch" if key in batch
+                else "steady_human" if approvers.get(key) is not None else "steady_auto")
+        row = out.setdefault(makers.get(key, "unknown"), {name: {"new": 0, "linked": 0} for name in SPLIT_KINDS})[kind]
+        row["new"] += 1
+        row["linked"] += int(key in linked_keys)
+    for kinds in out.values():
+        for row in kinds.values():
+            row["pct"] = _pct(row["linked"], row["new"])
+    return dict(sorted(out.items()))
 
 
 def _makers(session: Any, born: dict[str, datetime.date], cutoff: datetime.datetime) -> dict[str, str]:
@@ -339,6 +388,7 @@ def link_measures(session: Any, viewer: Viewer, *, today: datetime.date) -> dict
     Returns:
         ``{"alive", "unlinked", "unlinked_pct", "mention_pairs": {"open", "blocked"},
         "same_day": {"days", "new", "linked", "pct"}, "same_day_by_maker": {만든 이: {"new", "linked", "pct"}},
+        "same_day_split": {만든 이: {"old" · "batch" · "steady_auto" · "steady_human": {"new", "linked", "pct"}}},
         "recheck_links", "retired_out"}`` — 만든 이는 ``user``(사람 모두) · ``agent:<이름>`` · ``import`` · 비율은 백분율 정수(셀 것이 없으면
         ``None``).
     """
@@ -352,7 +402,8 @@ def link_measures(session: Any, viewer: Viewer, *, today: datetime.date) -> dict
     recheck = recheck_rows(session, viewer, today=today)
     same_day = _same_day(session, alive, seen, today)
     by_maker = same_day.pop("by_maker")
+    split = same_day.pop("split")
     return {"alive": len(alive), "unlinked": unlinked, "unlinked_pct": _pct(unlinked, len(alive)),
             "mention_pairs": mention_pairs(list(alive.values()), tied),
-            "same_day": same_day, "same_day_by_maker": by_maker,
+            "same_day": same_day, "same_day_by_maker": by_maker, "same_day_split": split,
             "recheck_links": len(recheck), "retired_out": sum(1 for row in recheck if FROM_RETIRED in row["reasons"])}
