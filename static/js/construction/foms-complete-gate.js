@@ -21,6 +21,8 @@
 
   var SHEET_SEL = '[data-foms-cgate-sheet]';
   // [앨범]은 accept 를 사진 · 동영상만 둔다 — 안드로이드는 카메라 · 캠코더 고르기 없이 사진 선택기가 바로 열린다(2026-12-12 사장님).
+  // 사진 선택기엔 삼성 갤러리에서 만든 앨범 폴더가 안 보여, 안드로이드만 [갤러리] 단추(가짜 형식을 섞은 칸 → 기기 앱 고르기)를 함께 보인다.
+  var ANDROID = /Android/i.test(navigator.userAgent || '');
   var THUMBS = window.FomsCgateThumbs || null;  // 썸네일 · 크게 보기 · x 지우기(foms-cgate-thumbs.js)
   var BASE_LABEL = '시공 완료';
 
@@ -170,6 +172,9 @@
     }
     sheet.setAttribute('data-order-id', String(orderId));
     resetSheet(sheet);
+    Array.prototype.forEach.call(sheet.querySelectorAll('[data-foms-cgate-gallery]'), function (el) {
+      el.hidden = !ANDROID;
+    });
     var cust = sheet.querySelector('[data-foms-cgate-customer]');
     if (cust) {
       // 이름은 폰 새 화면(카드 · 현장 상세) → 모바일 큐 카드 → PC 표 '고객' 칸 → 작업 모드 카드(태블릿 가로) 차례로 찾고, 없을 때만 #번호.

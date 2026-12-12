@@ -17,13 +17,16 @@ def _inputs(kind: str) -> list[str]:
     return re.findall(r'<input type="file"[^>]*data-foms-cgate-input="%s"[^>]*>' % kind, TPL)
 
 
-def test_사진_칸마다_앨범과_찍기_두_칸():
+def test_사진_칸마다_앨범_갤러리_찍기():
     for kind in ("after", "before"):
-        album, camera = _inputs(kind)
+        album, gallery, camera = _inputs(kind)
         assert 'accept="image/*,video/*"' in album and "multiple" in album
         assert "data-foms-no-capture" in album and "capture=" not in album  # 대조: 앨범은 카메라로 돌지 않는다
+        assert 'accept="image/*,video/*,application/x-foms-gallery"' in gallery and "multiple" in gallery
+        assert "data-foms-no-capture" in gallery and "capture=" not in gallery
         assert 'capture="environment"' in camera and "data-foms-no-capture" not in camera
-    assert TPL.count("> 앨범") == 2 and TPL.count("> 찍기") == 2 and "사진 추가" not in TPL
+    assert TPL.count("> 앨범") == 2 and TPL.count("> 갤러리") == 2 and TPL.count("> 찍기") == 2
+    assert "사진 추가" not in TPL
 
 
 def test_동영상은_저장소로_바로_올리고_미리보기는_video():
@@ -31,7 +34,9 @@ def test_동영상은_저장소로_바로_올리고_미리보기는_video():
     assert "createElement(opts.video ? 'video' : 'img')" in THUMBS_JS
 
 
-def test_앨범은_카메라_캠코더_고르기_없이_사진_선택기로():
-    """사장님 12-12: 안드로이드에서 [앨범]에 카메라 · 캠코더 고르기가 뜰 까닭이 없다 — 가짜 형식을 섞지 않는다."""
-    assert "application/x-foms-gallery" not in JS and "ALBUM_ACCEPT_ANDROID" not in JS
-    assert "application/x-foms-gallery" not in TPL
+def test_앨범은_사진_선택기_갤러리는_안드로이드만():
+    """사장님 12-12: [앨범]엔 카메라 · 캠코더 고르기가 뜨지 않게(가짜 형식은 앨범 칸에 안 섞는다).
+    삼성 갤러리 앨범 폴더는 [갤러리] 단추로 — 안드로이드에서만 보인다."""
+    assert "ALBUM_ACCEPT_ANDROID" not in JS and "application/x-foms-gallery" not in JS  # 누를 때 바꿔치기 없음
+    assert TPL.count("data-foms-cgate-gallery hidden") == 2  # 기본은 숨김(아이폰 · PC)
+    assert "el.hidden = !ANDROID" in JS
