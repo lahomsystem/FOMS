@@ -163,7 +163,7 @@ def test_only_high_and_mid_carry_a_key_low_none_and_unusable_are_written_without
     client = Judge({})
     with embedder_source(fake_embedder(MEANING)):
         counts = run(client)
-    assert (counts["pending"], counts["judged"], counts["linked"], counts["low"], counts["none"], counts["skipped"]) == (5, 4, 2, 1, 1, 1)
+    assert (counts["pending"], counts["judged"], counts["linked"], counts["mid"], counts["low"], counts["none"], counts["skipped"]) == (5, 4, 1, 1, 1, 1, 1)
     assert counts["failed"] == 0 and counts["halted"] is None and len(client.params) == 4  # 쓸 수 없는 사례는 모델에 안 갔다
     found = links()
     assert found["문짝 높음"] == {"v": 1, "key": DOOR, "conf": "high", "at": DAY, "topic": None}

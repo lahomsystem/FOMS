@@ -75,14 +75,14 @@ def test_backing_cases_adds_knowledge_link_turns_without_double_count(app):
     # 같은 차례가 두 길로 잡혀도 한 번만
     row = db_session.get(CsAgentTurn, both)
     row.knowledge_link = {"v": 1, "key": KEY, "conf": "high", "at": "x", "topic": "t"}
-    _linked(3, KEY, "mid")
+    _linked(3, KEY, "mid")  # 키는 남지만 안 센다(12-13 high 만)
     _linked(28, KEY, "high")
     _linked(1, KEY, "low")  # 안 센다
     _linked(2, None, "high")  # 키 없음 — 안 센다
     _linked(4, OTHER, "low")
     db_session.commit()
     got = backing_cases(db_session, [KEY, OTHER])
-    assert got == {KEY: {"count": 3, "deleted": 0, "first": "2026-11-03", "last": "2026-11-28"}}
+    assert got == {KEY: {"count": 2, "deleted": 0, "first": "2026-11-10", "last": "2026-11-28"}}
 
 
 def test_backing_cases_link_only_key(app):
