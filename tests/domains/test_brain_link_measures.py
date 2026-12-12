@@ -19,7 +19,7 @@ import datetime
 import pytest
 
 from db import db_session
-from foms.persistence.brain.models import BrainLink, BrainObject
+from foms.persistence.brain.models import BrainChange, BrainLink, BrainObject
 from foms.services.brain.apply import apply_change
 from foms.services.brain.ontology_view import _coverage, ontology_summary, ontology_type
 from foms.services.brain.link_life import recheck_links_view
@@ -112,6 +112,35 @@ def test_same_day_rate_is_split_by_who_made_the_item_and_old_keys_stay(who):
     assert split["same_day"] == measures["same_day"] and set(split["same_day"]) == {"days", "new", "linked", "pct"}
     cs = link_measures(db_session, who["cs_mgr"], today=TODAY)["same_day_by_maker"]
     assert sum(row["new"] for row in cs.values()) == 9  # 보는 사람 범위를 따른다
+
+
+def test_same_day_split_separates_old_batch_steady_auto_and_steady_human(app):
+    admin = person(db_session, "lm_split_admin")
+    day = datetime.datetime(2026, 12, 1, 1, 0)  # 한국 10시
+
+    def make(key, now, **extra):
+        return create(db_session, admin, key, now=now, **extra)
+
+    make("common/s-old", datetime.datetime(2026, 11, 20, 1, 0))  # 잇는 장치(11-27) 앞 — 이어지지 않음
+    for i in range(20):  # 30초 간격 20개 = 10분 안 한 무리
+        make(f"common/s-batch-{i:02d}", day + datetime.timedelta(seconds=30 * i))
+    for i in range(19):  # 음성 대조군: 19개 무리는 무리가 아니다
+        make(f"common/s-few-{i:02d}", day + datetime.timedelta(hours=4, seconds=30 * i))
+    human = make("common/s-human", day + datetime.timedelta(hours=8), item_type="build_rule")
+    auto = make("common/s-auto", day + datetime.timedelta(hours=9), item_type="build_rule")
+    db_session.query(BrainChange).filter_by(id=auto.change_id).update({"decided_by": None})  # 저절로 반영(AutoLearn)은 비어 있다
+    link(db_session, admin, "applies_to", human.item_key, "common/s-old", now=day + datetime.timedelta(hours=8, minutes=1))
+    link(db_session, admin, "applies_to", auto.item_key, "common/s-few-00", now=day + datetime.timedelta(hours=9, minutes=1))
+    db_session.commit()
+    got = link_measures(db_session, viewer_of(admin), today=datetime.date(2026, 12, 2))["same_day_split"]
+    assert got == {"user": {
+        "old": {"new": 1, "linked": 0, "pct": 0},
+        "batch": {"new": 20, "linked": 0, "pct": 0},
+        "steady_auto": {"new": 1, "linked": 1, "pct": 100},
+        "steady_human": {"new": 20, "linked": 2, "pct": 10},  # 사람 승인 한 개 + 19개 무리(대조군) 중 이어진 한 개
+    }}
+    total = link_measures(db_session, viewer_of(admin), today=datetime.date(2026, 12, 2))
+    assert sum(r["new"] for r in got["user"].values()) == total["same_day"]["new"]  # 넷의 합 = 기존 칸
 
 
 def _admin_user():
