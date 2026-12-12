@@ -210,11 +210,32 @@ def test_commit_before_session_start_is_skipped_once(repo, monkeypatch):
     assert calls == []
 
 
-def test_without_owner_ledger_old_commits_still_move(repo):
-    """창이 잡힌 시각을 모르면(사장님 글 장부 없음) 예전처럼 옮긴다."""
+def test_without_owner_ledger_old_commits_are_skipped(repo):
+    """사장님 글 장부가 아직 없어도 옛 커밋은 건너뛴다(12-12 실제 사고: 장부보다 커밋 옮기기가 먼저 돎)."""
     old = _commit_at(repo, {"static/old.css": "o"}, "2020-01-01T00:00:00+09:00")
     scl.append_commit(str(repo), "S1", old)
-    assert [r["commit"] for r in oc.sync_commits(repo, "S1")] == [old]
+    assert oc.sync_commits(repo, "S1") == []
+    # 건너뛴 줄이 첫 줄이 되어, 그 뒤 새 커밋은 옮긴다.
+    new = _commit_at(repo, {"static/new.css": "n"}, "2099-01-01T00:00:00+09:00")
+    scl.append_commit(str(repo), "S1", new)
+    assert [r["commit"] for r in oc.sync_commits(repo, "S1")] == [new]
+
+
+def test_start_is_earliest_of_session_ledgers(repo):
+    """고친 파일 장부가 사장님 글 장부보다 먼저면 그 첫 줄이 잡힌 시각이다."""
+    import order_ledger as ol  # noqa: PLC0415
+    ol.append(oc.edits_path("S1"), "commit-skip", "test", commit="abc", why="before-session")
+    rows = ol.read(oc.edits_path("S1"))
+    rows[0]["t"] = "2026-12-12T11:01:04+09:00"
+    monkey = {oc.edits_path("S1"): rows,
+              oc.owner_path("S1"): [{"t": "2026-12-12T11:02:08+09:00", "k": "prompt"}]}
+    real = ol.read
+    ol.read = lambda path: monkey.get(path) or real(path)
+    oc.owner_path("S1").write_text("x", encoding="utf-8")
+    try:
+        assert oc.session_start("S1") == "2026-12-12T11:01:04+09:00"
+    finally:
+        ol.read = real
 
 
 def test_skipped_commit_rows_are_not_counted_edits(repo):

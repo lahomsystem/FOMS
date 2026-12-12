@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import subprocess
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import order_ledger as ol
@@ -41,13 +41,36 @@ def owner_path(session: str) -> Path:
     return ol.tasks_root() / "_sessions" / session / "owner.jsonl"
 
 
-def session_start(session: str) -> str | None:
-    """이 창이 훅에 처음 잡힌 시각(사장님 글 장부의 첫 줄). 장부가 없으면 None."""
-    path = owner_path(session)
-    if not path.is_file():
+#: 장부가 하나도 없을 때 '방금 만든 커밋'으로 쳐 주는 창(초). 커밋 원장의 JUST_COMMITTED_WINDOW_SECONDS 와 같다.
+JUST_NOW_SECONDS = 300
+
+
+def session_start(session: str) -> str:
+    """이 창이 훅에 처음 잡힌 시각.
+
+    창 장부(사장님 글 · 상태 · 고친 파일) 첫 줄 가운데 가장 이른 시각이다. 훅을 처음 켠 창은 사장님 글보다
+    고친 파일 장부가 먼저 생길 수 있어(2026-12-12 실제 사고 — 사장님 글 장부가 생기기 전에 옛 커밋 520줄이
+    들어옴) 셋을 함께 본다. 장부가 하나도 없으면 지금보다 `JUST_NOW_SECONDS` 앞을 잡힌 시각으로 본다 —
+    훅에 처음 잡힌 순간 바로 앞에 만든 커밋(같은 Bash 의 commit)은 이 창의 것으로 옮긴다.
+    """
+    folder = owner_path(session).parent
+    firsts: list[str] = []
+    for name in ("owner.jsonl", "state.jsonl", "edits.jsonl"):
+        path = folder / name
+        rows = ol.read(path) if path.is_file() else []
+        if rows and rows[0].get("t"):
+            firsts.append(str(rows[0]["t"]))
+    known = [t for t in firsts if _parse(t) is not None]
+    if not known:
+        return (datetime.now().astimezone() - timedelta(seconds=JUST_NOW_SECONDS)).isoformat(timespec="seconds")
+    return min(known, key=lambda t: _parse(t))
+
+
+def _parse(text: str) -> datetime | None:
+    try:
+        return datetime.fromisoformat(text)
+    except ValueError:
         return None
-    rows = ol.read(path)
-    return str(rows[0].get("t") or "") or None if rows else None
 
 
 def _before(commit_time: str, start: str | None) -> bool:
@@ -135,7 +158,7 @@ def sync_commits(project_root: str | Path, session: str | None) -> list[dict]:
         새로 적은 `shell-commit` 줄 목록(없으면 빈 목록). 같은 커밋은 두 번 적지 않는다.
         줄의 `root` 는 그 커밋의 원장을 읽은 저장소, `sha` 는 그 커밋 안 파일 내용의 지문이다.
 
-    이 창이 훅에 잡히기 전(사장님 글 장부 첫 줄보다 앞)에 만든 커밋은 옮기지 않는다. 훅을 처음 켠 창의
+    이 창이 훅에 잡히기 전(`session_start`)에 만든 커밋은 옮기지 않는다. 훅을 처음 켠 창의
     지난 일이 오늘 카드에 한꺼번에 들어와 큰 일로 잘못 서는 것을 막는다. 건너뛴 커밋은 `commit-skip`
     한 줄로 남겨 다음에 다시 따지지 않는다.
     """

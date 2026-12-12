@@ -16,13 +16,14 @@ SCREENS_OVER = 3
 FILES_OVER = 10
 SPEC_PREFIXES = ("docs/specs/", "docs/plans/")
 MOCKUP_PREFIX = "docs/design/mockups/"
-# 시안 폴더의 안내 글(README 등)은 시안이 아니다(2026-12-12 실사용에서 헛잡음).
-MOCKUP_NOT = (".md",)
+# 시안은 시안 폴더의 html 파일만이다. 안내 글(README) · 함께 쓰는 css · js 는 세지 않는다
+# (2026-12-12 사장님 결정 "시안은 html 파일만 시안으로 칩니다").
+MOCKUP_ONLY = (".html", ".htm")
 
 
 def is_mockup(rel: str) -> bool:
-    """시안 파일인가(시안 폴더 아래이되 안내 글은 뺀다)."""
-    return rel.startswith(MOCKUP_PREFIX) and not rel.lower().endswith(MOCKUP_NOT)
+    """시안 파일인가(시안 폴더 아래의 html 파일만)."""
+    return rel.startswith(MOCKUP_PREFIX) and rel.lower().endswith(MOCKUP_ONLY)
 
 # "시안" · "목업" 바로 뒤(토씨 하나와 빈칸까지)에 "없" 이 붙으면 세지 않는다("시안 없이" · "목업은 없고").
 _MOCK_WORD = re.compile(r"(?:시안|목업)(?!\s*(?:은|는|이|가|도|을|를)?\s*없)")
