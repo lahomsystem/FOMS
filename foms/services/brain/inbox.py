@@ -29,6 +29,7 @@ from foms.services.brain.access import approval_problem, approver_layers, name_a
 from foms.services.brain.browse import name_order, pref_name
 from foms.services.brain.card import actor_label, people_names
 from foms.services.brain.case_backrefs import backing_cases, waiting_near
+from foms.services.brain.case_link import read_summary  # '지식이 없는 질문' 저장 요약 한 줄만 읽는다
 from foms.services.brain.card_evidence import card_bits
 from foms.services.brain.card_ask import ask_of, push_unsure_last
 from foms.services.brain.card_rank import order_key, rank_sql
@@ -68,8 +69,7 @@ def agent_clause() -> Any:
 
 def capped_clause() -> Any:
     """주 상한 · 4주 닫힘을 받는 AI 제안 조건 — 에이전트 제안 가운데 :data:`.constants.UNCAPPED_AI_ACTIONS` 가 아니고 제안자가
-    :data:`.constants.UNCAPPED_AI_PROPOSERS` 도 아닌 것(D175 · 넘긴 상담 배우기). 뺀 제안(다시 배운 사진 교훈 카드 · 넘긴 상담
-    배우기 안)은 사람 제안처럼 제안함에 다 보이고 닫히지 않는다."""
+    :data:`.constants.UNCAPPED_AI_PROPOSERS` 도 아닌 것(D175). 뺀 제안은 사람 제안처럼 다 보이고 닫히지 않는다."""
     return and_(agent_clause(), func.coalesce(BrainChange.action, "").notin_(UNCAPPED_AI_ACTIONS),
                 BrainChange.proposed_by.notin_(UNCAPPED_AI_PROPOSERS))
 
@@ -465,9 +465,10 @@ def _card(group: list[tuple[BrainChange, Optional[BrainObject]]], extra: dict[st
     }
 
 
+
+
 def inbox(session: Any, viewer: Viewer, *, now: datetime.datetime) -> dict[str, Any]:
-    """제안함 — ``{"cards", "counts", "ai", "est_secs"}``. 카드는 항목(링크)마다 하나 — 사람 카드 먼저(오래된 순), 그다음 차례 값
-    (쓰임 × 위험 — :func:`.card_rank.order_key`) 큰 순. ``est_secs`` 는 묶음 한 장 어림 초(잰 값이 쌓인 묶음만 — :mod:`.metrics`)."""
+    """제안함 — 카드는 항목마다 하나, 사람 카드 먼저 그다음 :func:`.card_rank.order_key` 큰 순. est_secs 는 :mod:`.metrics`."""
     picked = open_rows(session, viewer, now)
     rows = [(change, cur) for change, cur, _end in picked]
     groups: dict[tuple, list[tuple[BrainChange, Optional[BrainObject]]]] = {}
@@ -487,7 +488,7 @@ def inbox(session: Any, viewer: Viewer, *, now: datetime.datetime) -> dict[str, 
     extra["lanes"] = lanes_of(session, [c for c, _r in rows], extra["bits"].view)
     cards = sorted((_card(group, extra) for group in groups.values()), key=lambda c: order_key(c, extra["bits"].end_types))
     cards = push_unsure_last(cards)  # 모르겠음 카드는 맨 뒤
-    delete_lines(session, viewer, cards)  # 지우기 카드 — 함께 닫힐 연결 수 한 줄(연결 수명 설계 글 단계 5)
-    box, cards = split_groups(cards)  # 묶음 — 묶인 카드는 한 장씩 목록에서 빠진다(:mod:`.inbox_groups`)
+    delete_lines(session, viewer, cards)  # 지우기 카드 — 함께 닫힐 연결 수 한 줄
+    box, cards = split_groups(cards)  # 묶음 — 묶인 카드는 목록에서 빠진다(:mod:`.inbox_groups`)
     return {"cards": cards, "groups": box, "counts": inbox_counts(session, viewer, now), "ai": ai_week(session, now, viewer),
-            "est_secs": bin_estimates(session, now)}
+            "est_secs": bin_estimates(session, now), "no_knowledge": read_summary(session)}

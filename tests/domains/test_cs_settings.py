@@ -109,6 +109,7 @@ def test_defaults_equal_todays_constants_and_no_row_reads_them(app):
         "handoff_learn_link_back": False,  # 밤 뒷길 — 옛 지식도 잇기(연결 수명 설계 글 11-29 단계 4) — 처음 끔
         "handoff_learn_link_orphans": False,  # 외톨이 채우기 — 연결 없는 옛 지식도 잇기 — 처음 끔
         "handoff_learn_link_day_enabled": False,  # 낮에 승인한 지식 그날 이어 붙이기 — 처음 끔
+        "case_link_enabled": False,  # 상담 답이 기댄 회사 지식 잇기 — 처음 끔
         "handoff_memo_enabled": False,  # 넘김 메모(AI 가 초안을 안 쓴 까닭 — 직원에게) — 처음 끔(예전 기록만 그대로)
         "handoff_buttons_enabled": False,  # 넘김 메모 [배우기] · [흘리기] 단추(사장님 11-11) — 처음 끔
         # 바꿔 묻기 대응(온톨로지 — 사장님 11-11) — 세 칸 모두 처음 끔 · 주문 확인해 답하기(온톨로지 5.6 — 11-12) 처음 끔

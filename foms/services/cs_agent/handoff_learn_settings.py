@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from foms.services.cs_agent.settings_field import KIND_BOOL, KIND_INT, Field
 
-__all__ = ["AUTO_FIELD", "BACK_FIELD", "CACHE_FIELD", "CASES_FIELD", "EDIT_LEARN_FIELD", "GROUP_HANDOFF_LEARN",
+__all__ = ["AUTO_FIELD", "BACK_FIELD", "CACHE_FIELD", "CASES_FIELD", "CASE_LINK_FIELD", "EDIT_LEARN_FIELD", "GROUP_HANDOFF_LEARN",
            "HANDOFF_LEARN_FIELD", "HANDOFF_LEARN_FIELDS", "LINK_CALLS_FIELD", "LINK_DAY_FIELD", "LINK_FIELD",
            "ORPHAN_FIELD"]
 
@@ -33,6 +33,8 @@ LINK_DAY_FIELD = "handoff_learn_link_day_enabled"
 #: 외톨이 채우기 — 연결이 하나도 없는 옛 지식을 그 밤 남는 자리에 채워 잇기(:mod:`.handoff_learning_orphans`). 처음 끔 — 끄면
 #: 표를 읽지 않고 이어 붙이기가 예전 그대로.
 ORPHAN_FIELD = "handoff_learn_link_orphans"
+#: 상담 사례가 기댄 회사 지식 잇기(설계 글 2026-12-12 — :mod:`foms.services.brain.case_link`). 처음 끔 — 끄면 표도 사례도 읽지 않는다.
+CASE_LINK_FIELD = "case_link_enabled"
 
 HANDOFF_LEARN_FIELDS: tuple[Field, ...] = (
     Field(HANDOFF_LEARN_FIELD, "넘긴 상담 배우기", KIND_BOOL, False, GROUP_HANDOFF_LEARN,
@@ -71,4 +73,9 @@ HANDOFF_LEARN_FIELDS: tuple[Field, ...] = (
                "세 번까지만 불러요. 글에 상대 이름이 그대로 있고 가리키는 지식이 하나뿐인 연결을 AI 도 맞다고 하면 '배운 것 바로 "
                "반영'이 켜져 있을 때 바로 넣고('AI 가 배운 것'에서 지울 수 있어요), 나머지는 '승인 대기'에 올려요. 학습 돈 상한 "
                "안에서만 불러요"),
+    Field(CASE_LINK_FIELD, "상담 답이 기댄 회사 지식 잇기", KIND_BOOL, False, GROUP_HANDOFF_LEARN,
+          help="켜면 직원이 답한 지난 상담마다 그 답이 기댄 회사 지식을 AI 가 골라 적어 둬요. 확실하거나 꽤 맞는 것만 지식의 "
+               "'받침 상담 수'에 세고, 애매하거나 맞는 지식이 없는 것은 세지 않아요. 맞는 지식이 없는 질문은 주제별로 모아 "
+               "회사 지식 '승인 대기' 위쪽 한 줄에 보여요. 한 번에 몇 건씩 천천히 돌고, 하루 100건까지만 보고, 밤 0시부터 "
+               "7시에는 쉬어요. 학습 돈 상한 안에서만 불러요. '의미 검색'과 '상담 사례 의미 검색 자료'가 켜져 있어야 돌아요"),
 )
