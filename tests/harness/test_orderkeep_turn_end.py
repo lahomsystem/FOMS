@@ -73,21 +73,28 @@ def stop() -> dict | None:
     return turn_end.handle({"hook_event_name": "Stop", "session_id": SID, "cwd": str(REPO)})
 
 
-def texts(out: dict) -> tuple[str, str]:
-    """(systemMessage, additionalContext)."""
-    return out["systemMessage"], out["hookSpecificOutput"]["additionalContext"]
+def texts(out: dict) -> tuple[str, object]:
+    """(systemMessage, 모델에게 넣는 글 — Stop 에서는 늘 없어야 한다)."""
+    return out["systemMessage"], (out.get("hookSpecificOutput") or {}).get("additionalContext")
 
 
 # ---------------------------------------------------------------- 남은 항목
 
-def test_two_remaining_items_shown_in_both_channels(env):
+def test_two_remaining_items_shown_on_screen_only(env):
+    """Stop 은 화면 글만 낸다 — additionalContext 를 내면 Claude Code 가 턴을 이어 가 9번 되풀이된다(12-12 U20b)."""
     make_card(SCREENS)
     assert len(tcs.card_state(CARD)["remaining"]) == 2  # 원문 올리기 · 목표 기준 적기
     out = stop()
     system, context = texts(out)
-    assert system == context
+    assert context is None and "hookSpecificOutput" not in out and "decision" not in out
     assert f"작업 카드 {CARD}: 남은 항목 2개" in system
-    assert out["hookSpecificOutput"]["hookEventName"] == "Stop"
+
+
+def test_stop_hook_active_says_nothing(env):
+    make_card(SCREENS)
+    out = turn_end.handle({"hook_event_name": "Stop", "session_id": SID, "cwd": str(REPO),
+                           "stop_hook_active": True})
+    assert out is None
 
 
 def test_zero_remaining_says_closable(env):
@@ -135,7 +142,7 @@ def test_unjudged_no_mockup_line_is_loud_and_then_drops(env):
     ev("small", file="templates/x.html", reason="글자 한 줄 고침")
     system, context = texts(stop())
     assert "총괄이 풀어 준 줄" in system and "small templates/x.html" in system
-    assert "글자 한 줄 고침" in system and system == context
+    assert "글자 한 줄 고침" in system and context is None
     judge_pass(file="templates/x.html", what="작은 고침")
     assert "총괄이 풀어 준 줄" not in texts(stop())[0]
 

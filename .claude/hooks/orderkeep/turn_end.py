@@ -2,10 +2,11 @@
 
 막지 않는다. 끝냄 낱말을 찾지도, 턴 횟수를 세지도 않는다.
 
-내는 것(설계서 [E2] 와 다르게 한 곳 — §6.4 ① 실측: Cursor 화면에서 `systemMessage` 가 안 보인다)
-- `additionalContext`(모델에게 들어가는 길)와 `systemMessage`(터미널판 화면)에 같은 글을 함께 낸다.
-- Stop 이 `additionalContext` 를 받는지 못 쟀으므로, 같은 글을 다음 사장님 글이 올 때
-  `nudge.py` 가 한 번 더 "답 첫 줄에 남은 항목 수를 적어라"로 넣는다([E2] 셋째 줄이 말한 길).
+내는 것
+- `systemMessage`(화면) 하나만 낸다. Stop 훅이 `additionalContext` 를 내면 Claude Code 는 그 글을 모델에게
+  넣고 턴을 이어 가므로, 턴 끝마다 같은 글이 되풀이되다 9번 상한에 걸려서야 끝났다(2026-12-12 U20b 실측).
+- 모델에게는 다음 사장님 글이 올 때 `nudge.py` 가 "답 첫 줄에 남은 항목 수를 적어라"로 넣는다([E2] 셋째 줄).
+- 입력의 `stop_hook_active` 가 참이면(다른 훅이 턴을 이어 가게 한 뒤의 Stop) 아무것도 내지 않는다.
 
 글: "작업 카드 <이름>: 남은 항목 N개" · 0 이면 "남은 항목 없음 — 닫을 수 있습니다". 이번 턴에 큰 일로
 바뀌었으면 "큰 일로 잡혔습니다(사유: …)"를 한 번 앞에 붙인다. 판정 합격이 없는 총괄 주장 줄이 있으면
@@ -96,8 +97,8 @@ def status_text(state: dict[str, Any], first_big: bool = False) -> str:
 
 
 def _out(message: str) -> dict[str, Any]:
-    return {"systemMessage": message,
-            "hookSpecificOutput": {"hookEventName": "Stop", "additionalContext": message}}
+    # additionalContext 를 넣지 않는다 — Stop 에서는 턴을 이어 가게 만든다(위 머리말).
+    return {"systemMessage": message}
 
 
 # ---------------------------------------------------------------- 들머리
@@ -125,11 +126,11 @@ def handle(payload: dict[str, Any]) -> dict[str, Any] | None:
         payload: 훅 입력 그대로(`session_id` · `cwd` …).
 
     Returns:
-        `systemMessage` 와 `additionalContext` 를 함께 담은 출력. 카드가 없거나 가벼운 카드이거나
+        `systemMessage` 만 담은 출력. 카드가 없거나 가벼운 카드이거나 `stop_hook_active` 이거나
         `off` 이거나 고장이면 None.
     """
     sid = str(payload.get("session_id") or "")
-    if not _ID_RE.fullmatch(sid) or ol.mode(DEVICE) == "off":
+    if payload.get("stop_hook_active") or not _ID_RE.fullmatch(sid) or ol.mode(DEVICE) == "off":
         return None
     try:
         return _run(payload, sid)
