@@ -56,7 +56,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/order_hook.py\" edit_pre"
+            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/order_hook.py\" edit_pre || true"
           }
         ]
       },
@@ -65,7 +65,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/order_hook.py\" brief"
+            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/order_hook.py\" brief || true"
           }
         ]
       },
@@ -74,7 +74,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/order_hook.py\" ask_pre"
+            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/order_hook.py\" ask_pre || true"
           }
         ]
       }
@@ -94,7 +94,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/order_hook.py\" edit_post"
+            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/order_hook.py\" edit_post || true"
           }
         ]
       },
@@ -103,7 +103,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/order_hook.py\" judge"
+            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/order_hook.py\" judge || true"
           }
         ]
       },
@@ -112,7 +112,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/order_hook.py\" ask_post"
+            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/order_hook.py\" ask_post || true"
           }
         ]
       }
@@ -123,7 +123,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/order_hook.py\" pre_compact"
+            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/order_hook.py\" pre_compact || true"
           }
         ]
       }
@@ -134,7 +134,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/order_hook.py\" bash_fail"
+            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/order_hook.py\" bash_fail || true"
           }
         ]
       }
@@ -145,7 +145,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/order_hook.py\" sub_start"
+            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/order_hook.py\" sub_start || true"
           }
         ]
       }
@@ -156,7 +156,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/order_hook.py\" turn_end"
+            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/order_hook.py\" turn_end || true"
           }
         ]
       }

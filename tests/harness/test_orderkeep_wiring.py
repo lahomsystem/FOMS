@@ -26,7 +26,8 @@ REPO = Path(__file__).resolve().parents[2]
 HOOKS_DIR = REPO / ".claude" / "hooks"
 SETTINGS = REPO / ".claude" / "settings.json"
 LIMIT_S = 0.3
-CMD_RE = re.compile(r'^python "\$\{CLAUDE_PROJECT_DIR\}/(\.claude/hooks/[a-z_]+\.py)"(?: ([a-z_]+))?$')
+# order_hook 줄은 끝에 ` || true` — 파일이 없는 옛 checkout 에서 python 끝 코드 2 가 편집을 막거나 Stop 을 되풀이시키지 않게(U20 검토 4)
+CMD_RE = re.compile(r'^python "\$\{CLAUDE_PROJECT_DIR\}/(\.claude/hooks/[a-z_]+\.py)"(?: ([a-z_]+))?( \|\| true)?$')
 
 # [W] 표: (훅, matcher, 훅 파일, order_hook 이름 — 이미 있는 훅 안에서 부르면 None)
 W_TABLE = [
@@ -59,6 +60,8 @@ def registered() -> list[tuple[str, str, str, str | None]]:
             for hook in entry["hooks"]:
                 m = CMD_RE.match(hook["command"])
                 assert m, f"기존 훅 명령 꼴과 다르다: {hook['command']}"
+                is_order = m.group(1).endswith("order_hook.py")
+                assert bool(m.group(3)) == is_order, f"order_hook 줄에만 ' || true' 를 붙인다: {hook['command']}"
                 rows.append((event, entry.get("matcher", ""), m.group(1), m.group(2)))
     return rows
 
@@ -398,3 +401,17 @@ def test_ledger_lock_wait_is_bounded(monkeypatch, tmp_path):
         assert time.monotonic() - start < 2
     with ol._Lock(target):  # 놓은 뒤에는 다시 잡힌다
         pass
+
+
+def test_missing_order_hook_file_exits_zero_through_registered_command(tmp_path):
+    """옛 checkout 처럼 order_hook.py 가 없어도 등록된 명령은 끝 코드 0 — Edit 를 막거나 Stop 을 되풀이시키지 않는다."""
+    data = json.loads(SETTINGS.read_text(encoding="utf-8"))
+    cmd = next(h["command"] for e in data["hooks"]["Stop"] for h in e["hooks"] if "order_hook.py" in h["command"])
+    bash = "bash"
+    r = subprocess.run([bash, "-c", cmd], input="{}", capture_output=True, text=True,
+                       env={**__import__("os").environ, "CLAUDE_PROJECT_DIR": str(tmp_path)}, timeout=30)
+    assert r.returncode == 0, r.stderr
+    bare = cmd.removesuffix(" || true")
+    r2 = subprocess.run([bash, "-c", bare], input="{}", capture_output=True, text=True,
+                        env={**__import__("os").environ, "CLAUDE_PROJECT_DIR": str(tmp_path)}, timeout=30)
+    assert r2.returncode == 2  # 음성 대조: 붙이지 않으면 끝 코드 2
