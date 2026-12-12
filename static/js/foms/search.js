@@ -201,6 +201,13 @@
     if (!input || historyNavigationStarted || !input.value.trim()) {
       return;
     }
+    // 시공팀은 이력 화면이 없다 — 검색은 미리보기 목록에서 끝난다(2026-12-12 사장님 결정).
+    if (input.getAttribute('data-search-no-history') === '1') {
+      pushRecent(input.value);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.blur();
+      return;
+    }
     historyNavigationStarted = true;
     var historyHref = buildHistorySearchHref(input);
     pushRecent(input.value);

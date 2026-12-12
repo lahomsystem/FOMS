@@ -103,8 +103,7 @@ def test_inject_menu_limits_construction_team_navigation(monkeypatch) -> None:
         {"id": "shipment", "name": "출고", "url": "/erp/shipment"},
         {"id": "construction", "name": "시공", "url": "/erp/construction"},
         {"id": "completion", "name": "완료", "url": "/erp/completion"},
-        {"id": "history", "name": "이력", "url": "/erp/history"},
-    ]
+    ]  # 이력 없음(2026-12-12 사장님 지시)
 
 
 def test_inject_menu_preserves_loaded_menu_for_non_construction(monkeypatch) -> None:

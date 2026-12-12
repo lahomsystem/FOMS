@@ -19,7 +19,9 @@
         hx-target="#foms-search-results"
         hx-include="#foms-search-group"
         hx-indicator="#foms-search-spinner"
-        data-search-history-url="{{ url_for('erp_history.history_dashboard') }}" />
+        {# 시공팀은 이력 화면이 없다 — 검색은 미리보기 목록에서 끝난다(2026-12-12 사장님 결정). #}
+        {% if current_user and (current_user.team or '') == 'CONSTRUCTION' %}data-search-no-history="1"
+        {% else %}data-search-history-url="{{ url_for('erp_history.history_dashboard') }}"{% endif %} />
       <input type="hidden" id="foms-search-group" name="group" value="all" />
     </div>
     <button class="foms-search-overlay__icon-btn" type="button" data-foms-search-clear aria-label="지우기">

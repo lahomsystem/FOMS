@@ -172,7 +172,9 @@ def history_dashboard():
     db = get_db()
     user = getattr(g, "current_user", None)
     is_construction_team = bool(user and getattr(user, "team", None) == "CONSTRUCTION")
-    
+    if is_construction_team:  # 시공팀은 이력 화면이 없다 — 시공과 상관없음(2026-12-12 사장님 지시)
+        return redirect(url_for('erp_construction_page.erp_construction_dashboard'))
+
     # 1. 필수 필터 여부 확인 (무차별 Full Scan 방지)
     f_q = get_search_query_arg('q', 'search')
     f_stage = (request.args.get('stage') or '').strip()
@@ -403,6 +405,8 @@ def history_tablet_sheet(order_id: int):
         HTML fragment 응답(no-store, X-FOMS-Fragment). 최상위 문서 내비게이션(주소창/새 탭)은
         정본 edit 페이지로 302(비스타일 partial 노출 방지 — dashboard tablet-sheet 전례).
     """
+    if getattr(getattr(g, "current_user", None), "team", None) == "CONSTRUCTION":
+        abort(404)  # 시공팀은 이력 화면이 없다(2026-12-12 사장님 지시)
     if request.headers.get("Sec-Fetch-Dest") == "document":
         return redirect(url_for('order_edit.edit_order', order_id=order_id, open='erp-order'))
 

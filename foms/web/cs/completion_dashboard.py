@@ -12,7 +12,7 @@ import time
 
 from flask import Blueprint, g, make_response, render_template, request, url_for
 
-from foms.services.erp_permissions import can_view_order_amounts
+from foms.services.erp_permissions import can_view_order_amounts, is_order_related_to_user
 from db import get_db
 from foms.api.files import build_file_view_url
 from foms.web.auth import login_required
@@ -598,9 +598,10 @@ def erp_completion_tablet_sheet(order_id: int):
     """
     db = get_db()
     order = db.query(Order).filter(Order.id == order_id, Order.active_filter()).first()
-    if not order:
-        return ("주문을 찾을 수 없습니다.", 404)
     user = getattr(g, "current_user", None)
+    # 시공팀은 완료 탭에서 본인 건만 — 목록과 같은 규칙을 단건 시트에도(2026-12-12 사장님 지시)
+    if not order or (getattr(user, "team", None) == "CONSTRUCTION" and not is_order_related_to_user(order, user)):
+        return ("주문을 찾을 수 없습니다.", 404)
     return render_template(
         'cs/partials/tablet_completion_sheet.html',
         **_completion_sheet_context(db, order, user),
