@@ -44,7 +44,8 @@ from foms.services.orders.structured_item_uid import item_uid_of
 from foms.services.shipment.packing_factory import packing_glance
 from foms.services.shipment.item_workers import split_outsource
 from foms.services.erp_shipment_settings import current_separate_map
-from foms.services.shipment.phone_rows import day_worker_names, not_my_day
+from foms.services.shipment.phone_rows import day_worker_names
+from foms.services.construction.day_absent import absent_pairs
 from models import Order, OrderScheduleDate
 
 __all__ = [
@@ -231,14 +232,13 @@ def _ring(counts: dict[str, int], total: int) -> dict:
 
 
 def _drop_other_days(db: Any, conds: list[Any], days: list[str], week: dict, user: Any) -> set[tuple[int, str]]:
-    """'내 일정'에서 그 사람이 안 가는 날의 집을 뺀다(이틀 시공 주문 — 사장님 2026-12-11, 출고 목록 ``not_my_day`` 와 같은 판정).
+    """'내 일정'에서 그 사람이 안 가는 날의 집을 뺀다(이틀 시공 주문 — 사장님 2026-12-11, ``absent_pairs``).
 
     그 주 줄을 한 번 읽어(쿼리 1번 — 고른 날 줄 읽기와 같은 꼴) 뺄 (주문, 날짜) 짝을 모으고 주간 수에서 덜어 낸다.
     줄이 상한에 닿으면 수는 건드리지 않고 고른 날 카드만 거른다.
     """
     rows = fetch_day_orders(db, conds, days, cap=DAY_ROWS_CAP)
-    sep_map = current_separate_map()
-    drop = {(r.order.id, r.day) for r in rows if not_my_day(r.order, r.day, user, sep_map)}
+    drop = absent_pairs(rows, user=user, mine_only=True)
     if len(rows) >= DAY_ROWS_CAP:
         return drop
     for r in rows:
