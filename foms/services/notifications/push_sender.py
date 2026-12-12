@@ -47,6 +47,7 @@ from foms.services.notifications.erp_action_push import (
     is_erp_action_notification_type,
 )
 from foms.services.notifications.measure_same_day_payload import measure_same_day_link
+from foms.services.notifications.muted_teams import muted_user_ids
 from foms.services.notifications.notice_push import (
     is_notice_notification_type,
     notice_deep_link,
@@ -805,6 +806,9 @@ def _send_push_impl(
         return {"sent": 0, "failed": 0, "revoked": 0, "reason": "stale"}
 
     states = _pending_states(db, notif.id)
+    muted = muted_user_ids(db, (s.user_id for s in states))
+    if muted:  # 시공팀은 알림을 받지 않는다 — 상태를 직접 만드는 길(긴급 호출 등)까지 여기서 막는다
+        states = [s for s in states if int(s.user_id) not in muted]
     if skip_attempted:
         states = [
             s for s in states

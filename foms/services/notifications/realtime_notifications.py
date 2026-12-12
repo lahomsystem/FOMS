@@ -14,6 +14,7 @@ from flask import current_app, session
 
 from db import get_db
 from foms.services.auth.partner_scope import is_partner_user
+from foms.services.notifications.muted_teams import is_notification_muted
 from models import User
 
 __all__ = ["emit_erp_notification_to_users", "register_realtime_socketio_handlers", "user_room"]
@@ -74,7 +75,8 @@ def register_realtime_socketio_handlers(socketio: Any) -> None:
         user = get_db().query(User).filter(User.id == user_id).first()
         if user is None or not user.is_active or is_partner_user(user):
             return False
-        join_room(user_room(user_id))
+        if not is_notification_muted(user):  # 시공팀은 개인 알림 방에 넣지 않는다(muted_teams)
+            join_room(user_room(user_id))
         emit("connected", {"user_id": user_id, "message": "연결되었습니다."})
         return None
 
