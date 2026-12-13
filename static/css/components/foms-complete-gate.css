@@ -35,6 +35,17 @@
   animation: foms-cgate-slide-up 0.18s ease-out;
 }
 
+/* 아래로 쓸어내려 닫기(2026-12-13) — foms-complete-gate.js 가 손가락 따라 --foms-cgate-drag 를 바꾼다. 놓으면 제자리로 돌아온다. */
+.foms-cgate-sheet__panel.is-dragging,
+.foms-cgate-sheet__panel.is-settling {
+  animation: none;
+  transform: translateY(var(--foms-cgate-drag, 0px));
+}
+
+.foms-cgate-sheet__panel.is-settling {
+  transition: transform 0.18s ease-out;
+}
+
 @keyframes foms-cgate-slide-up {
   from { transform: translateY(16px); opacity: 0.6; }
   to { transform: translateY(0); opacity: 1; }
@@ -239,6 +250,46 @@
   gap: 6px;
   min-height: 44px;
   width: 100%;
+}
+
+/* 사진 단추는 글 없이 카메라 그림 하나(사장님 2026-12-13 '앨범 텍스트를 없애') — 그림을 크게 */
+.foms-cgate-upload__btn .fa-camera {
+  font-size: calc(24px * var(--foms-fs, 1));
+}
+
+/* 시공 완료 사진 다시 올리기 창(construction/partials/modals.html)도 같은 카메라 그림 단추(2026-12-13 '다시올리기도 앨범 파일 형식으로') */
+.foms-cons-reupload-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 8px;
+  cursor: pointer;
+}
+
+.foms-cons-reupload-pick__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 68px;
+  height: 68px;
+  border: 1.5px dashed var(--fld-line-strong, #8f88ad);
+  border-radius: 12px;
+  background: var(--fld-surface, #fff);
+  color: var(--fld-action-text, #5443cf);
+  font-size: calc(24px * var(--foms-fs, 1));
+}
+
+.foms-cons-reupload-pick__count {
+  color: var(--fld-ink-2, #6b6785);
+  font-size: calc(15px * var(--foms-fs, 1));
+}
+
+.foms-cons-reupload-box {
+  border: 1px dashed var(--foms-border, #dee2e6);
+  border-radius: 8px;
+  background: var(--fld-surface-2, #f8f9fa);
+  padding: 16px;
 }
 
 .foms-cgate-sign {

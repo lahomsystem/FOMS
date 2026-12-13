@@ -1,4 +1,4 @@
-"""시공 완료 준비 창 사진 칸 — [앨범](갤러리 · 동영상) + [찍기](카메라) 두 단추(사장님 2026-12-11 '협력사 사진 첨부처럼', 12-12 '협력사처럼 다시 돌아가자').
+"""시공 완료 준비 창 사진 칸 — 글 없는 카메라 그림 단추 하나(갤러리 · 동영상, 고르는 창 안에 카메라)(사장님 12-11 · 12-12 · 12-13).
 
 카메라만 열리던 까닭: 공용 photo-capture.js 가 accept 에 image 가 든 칸마다 capture 를 붙인다 — 앨범 칸은 data-foms-no-capture.
 """
@@ -17,15 +17,38 @@ def _inputs(kind: str) -> list[str]:
     return re.findall(r'<input type="file"[^>]*data-foms-cgate-input="%s"[^>]*>' % kind, TPL)
 
 
-def test_사진_칸마다_앨범_찍기_두_단추():
+def test_사진_칸마다_글_없는_카메라_그림_단추_하나():
+    """사장님 12-13 '앨범 누르면 카메라가 있으니 찍기 아이콘을 삭제' · '앨범 텍스트를 없애. 아이콘만'."""
     for kind in ("after", "before"):
-        album, camera = _inputs(kind)
+        (album,) = _inputs(kind)  # 칸마다 하나뿐 — 찍기 칸 없음
         assert 'accept="image/*,video/*"' in album and "multiple" in album and "data-foms-cgate-album" in album
-        assert "data-foms-no-capture" in album and "capture=" not in album  # 대조: 앨범은 카메라로 돌지 않는다
-        assert 'capture="environment"' in camera and "data-foms-no-capture" not in camera
-    assert TPL.count("> 앨범") == 2 and TPL.count("> 찍기") == 2
-    assert "> 갤러리" not in TPL and "data-foms-cgate-gallery" not in TPL  # 사장님 12-12 '3개 니깐 더 햇갈린다'
-    assert "사진 추가" not in TPL
+        assert "data-foms-no-capture" in album and "capture=" not in album  # 대조: 카메라만 열리지 않는다
+    assert 'capture="environment"' not in TPL
+    assert "> 앨범" not in TPL and "> 찍기" not in TPL and "> 갤러리" not in TPL
+    assert TPL.count('aria-label="사진 올리기"') == 2
+    assert TPL.count('<i class="fas fa-camera" aria-hidden="true"></i>\n') == 2
+
+
+def test_다시_올리기_창도_같은_카메라_그림_단추():
+    """사장님 12-13 '다시올리기도 앨범 파일 형식으로' — 파일 이름 칸 대신 카메라 그림 단추 + 고른 장수."""
+    modals = (ROOT / "templates/construction/partials/modals.html").read_text(encoding="utf-8")
+    m = re.search(r'<input type="file" id="erp-cons-reupload-input"[^>]*>', modals)
+    assert m and "data-foms-no-capture" in m.group(0) and "capture=" not in m.group(0) and "hidden" in m.group(0)
+    assert "form-control" not in m.group(0)  # 대조: 예전 '파일 선택 / 선택된 파일 없음' 칸이 아니다
+    assert 'class="foms-cons-reupload-pick__btn" role="button" aria-label="사진 올리기"' in modals
+    dash = (ROOT / "static/js/construction/dashboard.js").read_text(encoding="utf-8")
+    assert "'image/*,video/*,application/x-foms-gallery' : 'image/*,video/*'" in dash
+    assert "n + '장을 골랐습니다.'" in dash
+
+
+def test_완료_준비_창은_아래로_쓸어내려_닫힌다():
+    """사장님 12-13 '시공완료준비 drawer가 아래로 스와이프 다운이 안돼'. 서명 칸에서 시작한 손짓은 제외."""
+    assert "document.addEventListener('touchmove'" in JS and "{ passive: false }" in JS
+    assert "s.dy >= SWIPE_CLOSE_PX || fast" in JS and "closeSheet();" in JS
+    assert "panel.scrollTop > 0" in JS  # 창 안을 올려 둔 채면 스크롤에 맡긴다
+    assert "[data-foms-cgate-canvas], textarea, input, select" in JS  # 대조: 서명 중엔 닫히지 않는다
+    css = (ROOT / "static/css/components/foms-complete-gate.css").read_text(encoding="utf-8")
+    assert "transform: translateY(var(--foms-cgate-drag, 0px));" in css
 
 
 def test_동영상은_저장소로_바로_올리고_미리보기는_video():

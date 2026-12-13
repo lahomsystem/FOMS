@@ -580,11 +580,25 @@
     }
   }
 
+  // 다시 올리기 창 — 고른 장수를 카메라 단추 옆 글에 보인다(파일 이름 칸이 없어졌으므로).
+  function paintReuploadCount(input) {
+    const el = document.getElementById('erp-cons-reupload-count');
+    if (!el) return;
+    const n = (input && input.files) ? input.files.length : 0;
+    el.textContent = n ? (n + '장을 골랐습니다.') : '여러 장을 한 번에 고를 수 있습니다.';
+  }
+
   function reuploadConstructionPhotos(orderId) {
     const orderIdInput = document.getElementById('erp-cons-reupload-order-id');
     if (orderIdInput) orderIdInput.value = orderId;
     const fileInput = document.getElementById('erp-cons-reupload-input');
-    if (fileInput) fileInput.value = '';
+    if (fileInput) {
+      fileInput.value = '';
+      // 완료 준비 창 [사진] 칸과 같게 안드로이드만 사진 밖 형식 하나를 섞는다 — 크롬이 기기 앱 고르기로 열어 삼성 갤러리 앨범까지 보인다.
+      fileInput.setAttribute('accept', /Android/i.test(navigator.userAgent || '') ? 'image/*,video/*,application/x-foms-gallery' : 'image/*,video/*');
+      fileInput.onchange = function () { paintReuploadCount(fileInput); };
+      paintReuploadCount(fileInput);
+    }
     const statusEl = document.getElementById('erp-cons-reupload-status');
     if (statusEl) statusEl.textContent = '';
     const progressWrap = document.getElementById('erp-cons-reupload-progress');
