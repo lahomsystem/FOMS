@@ -69,9 +69,14 @@
           <p class="mb-3 text-muted small">기존 시공 이미지는 <strong>전체 삭제</strong>된 뒤, 선택한 새 사진으로 대체됩니다. 파일을 선택한 후 재 업로드 버튼을 눌러주세요.</p>
           <input type="hidden" id="erp-cons-reupload-order-id">
           <div class="fw-bold mb-2 pt-2 border-top"><i class="fas fa-camera"></i> 새 시공 사진 선택</div>
-          <div class="border rounded p-3" style="border-style: dashed !important; background-color: #f8f9fa;">
-            <input type="file" id="erp-cons-reupload-input" accept="image/*,video/*" capture="environment" multiple class="form-control form-control-sm mb-2">
-            <small class="text-muted d-block mb-2">여러 개 선택 가능</small>
+          {# 완료 준비 창 사진 칸과 같은 글 없는 카메라 그림 단추(사장님 2026-12-13 '다시올리기도 앨범 파일 형식으로').
+             data-foms-no-capture = 공용 photo-capture.js 가 카메라로 돌리지 않게. 안드로이드는 dashboard.js 가 accept 에 가짜 형식을 섞는다. #}
+          <div class="foms-cons-reupload-box">
+            <label class="foms-cons-reupload-pick">
+              <input type="file" id="erp-cons-reupload-input" accept="image/*,video/*" multiple data-foms-no-capture hidden>
+              <span class="foms-cons-reupload-pick__btn" role="button" aria-label="사진 올리기"><i class="fas fa-camera" aria-hidden="true"></i></span>
+              <span class="foms-cons-reupload-pick__count" id="erp-cons-reupload-count">여러 장을 한 번에 고를 수 있습니다.</span>
+            </label>
             <div class="small text-muted" id="erp-cons-reupload-status"></div>
             <div id="erp-cons-reupload-progress" class="mt-2 d-none">
               <div class="progress" style="height: 18px;">

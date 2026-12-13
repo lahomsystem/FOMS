@@ -20,7 +20,7 @@
   window.__FOMS_CGATE_BOUND = true;
 
   var SHEET_SEL = '[data-foms-cgate-sheet]';
-  // 단추는 [앨범] · [찍기] 둘(2026-12-12 사장님 '협력사처럼 다시 돌아가자'). 협력사 photo_zone 과 같게 안드로이드만 [앨범] 칸에
+  // 사진 단추는 글 없는 카메라 그림 하나(2026-12-13 사장님 '찍기 아이콘을 삭제' — 고르는 창 안에 카메라가 있다). 협력사 photo_zone 과 같게 안드로이드만 그 칸에
   // 사진 밖 형식 하나를 섞는다 — 크롬이 기기 앱 고르기로 열어 삼성 갤러리에서 만든 앨범까지 보인다. 아이폰 · PC 는 사진 · 동영상만.
   var ANDROID = /Android/i.test(navigator.userAgent || '');
   var ALBUM_ACCEPT = ANDROID ? 'image/*,video/*,application/x-foms-gallery' : 'image/*,video/*';
@@ -223,7 +223,67 @@
     sheet.hidden = true;
     sheet.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('foms-cgate-open');
+    var panel = sheet.querySelector('.foms-cgate-sheet__panel');
+    if (panel) {
+      panel.classList.remove('is-dragging', 'is-settling');
+      panel.style.removeProperty('--foms-cgate-drag');
+    }
   }
+
+  // 아래로 쓸어내려 닫기(사장님 2026-12-13 '시공완료준비 drawer가 아래로 스와이프 다운이 안돼').
+  // 창이 맨 위까지 올라가 있을 때만 끈다 — 창 안을 위로 올려 둔 채 내리면 원래대로 창 안이 움직인다.
+  // 서명 칸 · 메모 칸에서 시작한 손짓은 건드리지 않는다(서명을 그리다 창이 닫히면 안 된다).
+  var SWIPE_CLOSE_PX = 90;
+  var swipe = null;
+  function swipePanel(target) {
+    var sheet = getSheet();
+    if (!sheet || sheet.hidden || !target || !target.closest) return null;
+    if (target.closest('[data-foms-cgate-canvas], textarea, input, select')) return null;
+    var panel = target.closest('.foms-cgate-sheet__panel');
+    return panel && sheet.contains(panel) ? panel : null;
+  }
+  document.addEventListener('touchstart', function (ev) {
+    var panel = swipePanel(ev.target);
+    if (!panel || ev.touches.length !== 1 || panel.scrollTop > 0) {
+      swipe = null;
+      return;
+    }
+    swipe = { panel: panel, y0: ev.touches[0].clientY, t0: Date.now(), dy: 0, on: false };
+  }, { passive: true });
+  document.addEventListener('touchmove', function (ev) {
+    if (!swipe || ev.touches.length !== 1) return;
+    var dy = ev.touches[0].clientY - swipe.y0;
+    if (!swipe.on) {
+      if (dy < 8) {
+        if (dy < -4) swipe = null;  // 위로 올리면 창 안 스크롤에 맡긴다
+        return;
+      }
+      swipe.on = true;
+      swipe.panel.classList.add('is-dragging');
+    }
+    swipe.dy = Math.max(0, dy);
+    swipe.panel.style.setProperty('--foms-cgate-drag', swipe.dy + 'px');
+    if (ev.cancelable) ev.preventDefault();  // 창 뒤 화면이 같이 끌리거나 새로 고침되지 않게
+  }, { passive: false });
+  function endSwipe() {
+    var s = swipe;
+    swipe = null;
+    if (!s || !s.on) return;
+    var fast = s.dy > 40 && s.dy / Math.max(1, Date.now() - s.t0) > 0.6;
+    s.panel.classList.remove('is-dragging');
+    if (s.dy >= SWIPE_CLOSE_PX || fast) {
+      closeSheet();
+      return;
+    }
+    s.panel.classList.add('is-settling');
+    s.panel.style.setProperty('--foms-cgate-drag', '0px');
+    setTimeout(function () {
+      s.panel.classList.remove('is-settling');
+      s.panel.style.removeProperty('--foms-cgate-drag');
+    }, 200);
+  }
+  document.addEventListener('touchend', endSwipe, { passive: true });
+  document.addEventListener('touchcancel', endSwipe, { passive: true });
 
   // ERR-UX-01: 공용 mutation 에러 parser 경유(timeout/malformed JSON/403/409/428 분류,
   // 절대 reject 하지 않음). 폴백은 공용 parser 미로드 시에만(로드 순서 방어).
