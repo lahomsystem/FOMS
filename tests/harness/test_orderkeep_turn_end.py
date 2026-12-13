@@ -181,6 +181,34 @@ def test_released_text_formats_each_kind():
     assert turn_end.released_text([]) == ""
 
 
+def test_turn_end_text_does_not_shorten_a_long_released_reason(env):
+    """턴 끝 글은 풀어 준 줄의 까닭을 줄이지 않는다 — 줄이는 것은 알림 줄(nudge)뿐이다."""
+    make_card(SCREENS)
+    ev("no-mockup", reason="가" * 300)
+    ev("small", file="templates/" + "d" * 150 + ".html", reason="나" * 300)
+    system = texts(stop())[0]
+    assert "가" * 300 in system and "나" * 300 in system and "d" * 150 in system and "…" not in system
+    assert "가" * 300 in turn_end.released_text(
+        [{"n": 1, "kind": "no-mockup", "why": "가" * 300}])
+
+
+def test_released_parts_cut_a_long_file_name_of_a_small_line():
+    """줄이는 길(`why_max`)에서는 작은 고침 줄의 파일 이름도 까닭처럼 줄인다."""
+    rows = [{"n": 1, "kind": "small", "why": "templates/" + "d" * 150 + ".html — 까닭"}]
+    cut = turn_end.released_parts(rows, 100)[0]
+    file = cut.split(" ", 1)[1].rsplit(' "', 1)[0]
+    assert len(file) == 100 and file.endswith("…") and cut.endswith('"까닭"`')
+    assert "d" * 150 in turn_end.released_parts(rows)[0]
+
+
+def test_released_parts_flatten_line_breaks_when_cutting():
+    """줄이는 길은 줄바꿈 · 겹친 빈칸을 한 칸으로 펴서 알림 줄이 여러 줄로 갈라지지 않게 한다."""
+    rows = [{"n": 1, "kind": "no-mockup", "why": "첫째\n둘째   셋째"},
+            {"n": 2, "kind": "small", "why": "templates/a\n.html — 넷째\r\n다섯째"}]
+    assert turn_end.released_parts(rows, 100) == ['`no-mockup "첫째 둘째 셋째"`',
+                                                  '`small templates/a .html "넷째 다섯째"`']
+
+
 # ---------------------------------------------------------------- 고장은 일을 막지 않는다
 
 def test_broken_state_ledger_is_logged_not_raised(env):
@@ -196,3 +224,35 @@ def test_broken_state_ledger_is_logged_not_raised(env):
 def test_bad_session_id_returns_none(env):
     assert turn_end.handle({"hook_event_name": "Stop", "session_id": "../x"}) is None
     assert turn_end.handle({"hook_event_name": "Stop"}) is None
+
+
+def test_reason_words_say_what_happened_in_plain_words():
+    """큰 일 사유 이름은 무엇 때문에 큰 일이 됐는지 알 수 있는 말이어야 한다(영어 이름 · 흐린 말 금지)."""
+    words = turn_end.REASON_WORDS
+    assert set(words) == {"spec", "planner", "new-screen", "screens", "files", "mockup"}
+    assert "시안(목업) 파일을 고쳤" in words["mockup"] and "시안이 걸린" not in " ".join(words.values())
+    assert "코드나 화면도 고침" in words["spec"] and "코드나 화면도 고침" in words["planner"]
+    assert turn_end.reason_words(["screens", "mockup"]).startswith("화면 파일을 네 개 이상 고침 · 시안(목업)")
+
+
+EXPECTED_REASON_WORDS = {
+    "spec": "설계서나 계획서를 새로 쓰고 코드나 화면도 고침",
+    "planner": "큰 계획 일꾼에게 계획을 받고 코드나 화면도 고침",
+    "new-screen": "새 화면 파일을 만듦",
+    "screens": "화면 파일을 네 개 이상 고침",
+    "files": "파일을 열한 개 이상 고침",
+    "mockup": "시안(목업) 파일을 고쳤거나, 시안 얘기가 나온 뒤 화면 파일을 고침",
+}
+
+
+def test_reason_words_are_exactly_the_agreed_text_and_card_summary_says_the_same():
+    """훅(알림 · 막힘)과 카드 요약이 큰 일 사유를 같은 글로 말한다 — 요약 쪽 글을 옛 글로 되돌리면 깨진다."""
+    import task_card_read_summary as summary
+    import task_card_state_reasons as tcr
+    assert turn_end.REASON_WORDS == EXPECTED_REASON_WORDS
+    assert summary.REASON_TEXT == turn_end.REASON_WORDS
+    for name, text in EXPECTED_REASON_WORDS.items():
+        assert summary.reasons_text({"big": True, "reasons": [name]}) == f"큰 일 사유: {text}"
+    # 글의 숫자는 코드의 기준(`> SCREENS_OVER` · `> FILES_OVER`)보다 하나 큰 값에서 시작한다.
+    assert (tcr.SCREENS_OVER, tcr.FILES_OVER) == (3, 10)
+    assert "네 개 이상" in tcr.REASON_TEXT["screens"] and "열한 개 이상" in tcr.REASON_TEXT["files"]

@@ -103,7 +103,7 @@ LINE_KINDS: dict[str, dict[str, tuple[str, ...]]] = {
         "tamper": ("file", "why"),
     },
     "gate_log.jsonl": {
-        "gate": ("session", "card", "device", "rule", "would", "did", "ms", "reasons", "remaining"),
+        "gate": ("session", "card", "device", "rule", "would", "did", "ms", "reasons", "remaining", "agent"),
         "gate-set": ("field", "old", "new"),
         "pruned": ("what",),
         "unknown-head": ("session", "head"),

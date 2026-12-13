@@ -250,7 +250,7 @@ def test_status_lists_items_released_lines_and_json(env, capsys):
     c.ev("no-mockup", reason="화면이 아니라 서버 일")
     code, out, _ = run(capsys, "status")
     assert code == 1
-    assert "큰 일 사유: 고친 화면 파일이 3개를 넘음" in out
+    assert "큰 일 사유: 화면 파일을 네 개 이상 고침" in out
     assert "[안 봄]" in out and "원문 올리기" in out
     assert 'no-mockup "화면이 아니라 서버 일"' in out
     code, out, _ = run(capsys, "status", "--json")
@@ -273,7 +273,7 @@ def test_sync_commits_runs_first_and_once(env, capsys, monkeypatch, cmd):
     if cmd == "status":
         assert code == 1 and "원문 올리기" in out
     if cmd == "summary":
-        assert "큰 일 사유: 고친 화면 파일이 3개를 넘음" in out
+        assert "큰 일 사유: 화면 파일을 네 개 이상 고침" in out
     if cmd == "close":  # log 방식이라 닫히지만, 센 줄이 들어와 경고가 나온 것을 장부가 보여 준다
         assert [r for r in gate_rows() if r.get("would") == "deny"]
 
@@ -390,7 +390,7 @@ def test_summary_has_every_part(env, capsys):
     judge_report(c, "ag1", ["주문 연결", "보류"])
     code, out, _ = run(capsys, "summary")
     assert code == 0
-    for want in (f"[카드 요약 {NAME}]", "큰 일 사유: 고친 화면 파일이 3개를 넘음", "원문: 1건 — 첫 원문 「목록에 담당 칸을 넣어 주세요.」",
+    for want in (f"[카드 요약 {NAME}]", "큰 일 사유: 화면 파일을 네 개 이상 고침", "원문: 1건 — 첫 원문 「목록에 담당 칸을 넣어 주세요.」",
                  "시안 칸 1개:", "시안의 글자 덩어리 중 시안 칸이 덮는 수: 안 잼 (docs/design/mockups/list.html)",
                  "원문 조각 1개:", "목표 기준 1개:", "목표를 재는지 판정: 아직 없음", "항목 ", "남은 항목",
                  "승인: 없음", "총괄 주장:", "시안 없는 일이라고 함: 목록 글만 바꾸는 일",

@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import order_ledger as ol  # noqa: E402
 import task_card_state_load as tcl  # noqa: E402
+import task_card_state_reasons as tcr  # noqa: E402
 from order_ledger_checks import find_tags  # noqa: E402
 
 MIN_BIG_CARDS = 3
@@ -114,11 +115,15 @@ def _card_facts(root: Path, cutoff: datetime) -> dict[str, Any]:
 # ---------------------------------------------------------------- 기간 셈
 
 def _big_cards(gate: list[dict[str, Any]]) -> dict[str, set[str]]:
-    """큰 일 사유(`reasons`)가 적힌 카드와 사유들."""
+    """`reasons` 가 적힌 카드와 그 카드의 큰 일 사유들.
+
+    `reasons` 칸에는 큰 일 사유 말고도 막은 까닭 · 판정 버림 글(`judge-skip` · `judge-recorded`) 같은 글이 들어간다.
+    카드를 세는 방식은 그대로 두고, 사유로는 큰 일 사유 이름(`tcr.REASON_TEXT` 의 키)만 담는다.
+    """
     big: dict[str, set[str]] = {}
     for r in gate:
         if r.get("card") and _reasons(r):
-            big.setdefault(str(r["card"]), set()).update(_reasons(r))
+            big.setdefault(str(r["card"]), set()).update(x for x in _reasons(r) if x in tcr.REASON_TEXT)
     return big
 
 

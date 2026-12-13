@@ -334,6 +334,14 @@ def test_tree_skip_text_has_no_tag_tail(env):
     assert other.endswith("보고 끝에는 judge-json 덩어리가 있어야 합니다.")
 
 
+def test_skip_text_says_call_again_only_once(tree_env):
+    """까닭이 이미 '다시 불러 주세요'로 끝나는 버림(표지 · 호출 기록 · 빈 보고 글)은 불러 달라는 말이 한 번만 나온다."""
+    for why in (judge.MSG_UNTAGGED, judge.MSG_NO_CALL, "판정하는 동안 파일이 고쳐졌으니 판정 일꾼을 다시 불러 주세요"):
+        text = judge.log_skip(SID, "w-1", why)
+        assert text == f"판정 보고를 카드 w-1 에 옮겨 적지 않았습니다 — {why}."
+        assert text.count("불러 주세요") == 1 and "judge-json" not in text
+
+
 @pytest.mark.parametrize(("plan", "counts"), [
     ([("verdict", {"result": "pass"}), ("verdict", {"result": "fail"})], "합격 1 · 불합격 1"),
     ([("goal_check", {})], "잣대 확인 1줄"),

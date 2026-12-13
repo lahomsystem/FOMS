@@ -141,7 +141,7 @@ def test_pairing_uses_tool_use_id_not_handback_id(env):
     call(tool_use_id=handback_id)
     out = judge.handle(payload)
     assert judged() == []
-    assert "judge_call 줄이 없습니다" in out["hookSpecificOutput"]["additionalContext"]
+    assert "어느 판정 호출의 것인지" in out["hookSpecificOutput"]["additionalContext"]
 
 
 def test_tagged_false_not_counted(env):
@@ -149,7 +149,7 @@ def test_tagged_false_not_counted(env):
     out = judge.handle(fixture("bypass"))
     assert judged() == []
     assert not (ol.tasks_root() / CARD / "verdicts").exists()
-    assert "tagged" in log_reasons()[0]
+    assert "표지 한 줄이 아니었습니다" in log_reasons()[0]
     assert out["hookSpecificOutput"]["additionalContext"]
 
 
@@ -186,7 +186,7 @@ def test_meta_json_agent_type_checked(env, tmp_path):
     meta.write_text(json.dumps({"agentType": "fixer", "toolUseId": CALL_ID}), encoding="utf-8")
     judge.handle(payload)
     assert judged() == []
-    assert "meta.json" in log_reasons()[0]
+    assert "일꾼 기록에 적힌 종류" in log_reasons()[0]
 
 
 def test_second_report_same_agent_not_written(env):
@@ -343,3 +343,56 @@ def test_output_is_post_tool_use_context(env):
     call()
     out = judge.handle(fixture("auto"))
     assert out["hookSpecificOutput"]["hookEventName"] == "PostToolUse"
+
+
+# ---------------------------------------------------------------- 0줄 보고 뒤 다시 보고(앞에서 부른 길)
+
+def _empty_post() -> dict:
+    return edit_report(fixture("bypass"), lambda b: b.update(verdicts=[], goal_checks=[], new_areas=[]))
+
+
+def _marker():
+    return ol.tasks_root() / CARD / "verdicts" / f"{AGENT}.empty"
+
+
+def test_post_tool_use_report_after_empty_report_is_written_and_marker_removed(env):
+    """판정 줄 0개 보고 뒤 같은 일꾼이 다시 보고하면 적고, `.empty` 는 지우고, 세 번째는 두 번째 보고로 버린다.
+    `_record` 가 `take_report` 에 카드를 넘기지 않으면 첫 단계에서 두 번째 보고로 버려져 이 시험이 깨진다."""
+    call()
+    first = judge.handle(_empty_post())
+    assert judge.MSG_EMPTY.format(card=CARD) in first["hookSpecificOutput"]["additionalContext"]
+    assert _marker().is_file() and judged() == []
+    again = judge.handle(fixture("bypass"))
+    assert "옮겨 적었습니다 — 합격 2 · 불합격 1" in again["hookSpecificOutput"]["additionalContext"]
+    assert len([r for r in judged() if r["k"] == "verdict"]) == 3
+    assert not _marker().exists() and (_marker().parent / f"{AGENT}.md").is_file()
+    third = judge.handle(fixture("bypass"))
+    assert len([r for r in judged() if r["k"] == "verdict"]) == 3
+    assert "옮겨 적었습니다" in third["hookSpecificOutput"]["additionalContext"]  # 이미 적힌 첫 보고로 알린다
+
+
+def test_take_report_gets_card_from_post_tool_use_route(env, monkeypatch):
+    """PostToolUse 길이 `take_report` 에 카드 이름을 넘긴다(넘기지 않으면 `.empty` 예외가 죽는다)."""
+    call()
+    seen_args = []
+    real = judge.take_report
+
+    def spy(sid, tool_use_id, agent, card=""):
+        seen_args.append(card)
+        return real(sid, tool_use_id, agent, card)
+
+    monkeypatch.setattr(judge, "take_report", spy)
+    judge.handle(fixture("bypass"))
+    assert seen_args == [CARD]
+
+
+def test_report_after_send_is_dropped_even_with_empty_marker(env):
+    """`.empty` 가 있어도 덧말(`judge_sent`)을 받은 일꾼의 보고는 버린다 — `.empty` 는 두 번째 보고만 풀어 준다."""
+    call()
+    judge.handle(_empty_post())
+    assert _marker().is_file()
+    ol.append(ol.tasks_root() / "_sessions" / SID / "state.jsonl", "judge_sent", "t", agent_id=AGENT,
+              tool_use_id="toolu_send")
+    judge.handle(fixture("bypass"))
+    assert judged() == [] and _marker().is_file()
+    assert judge.MSG_SENT in log_reasons()[-1]

@@ -10,10 +10,13 @@
 5. 표지 든 질문 창이 다섯 번째(한 번) · 6. 새 항목 · 승인이 생김("summary 를 붙여라") ·
 7. 새 `goal` 의 판정이 아직 없음("judge-brief --goals").
 8. 남은 항목 수 — [E2] 가 사장님 Cursor 화면에 안 보여(§6.4 ①) 같은 글을 이 길로 한 번 더 넣는다.
+   총괄이 풀어 준 줄은 까닭마다 100자로 자르고 세 줄까지만 보이며 나머지는 "외 N줄" 로 센다.
 9. 백그라운드 판정을 버림([E1]) — SubagentStop 길(`judge_stop.py`)의 글은 화면에만 뜨고 총괄에게 가지 않는다.
    `gate_log.jsonl` 에서 이 창의 `device=judge_stop` · `rule=judge-skip` 줄 가운데 아직 알리지 않은 것을
    맨 앞에 한 번 넣고 `notified what="judge-skip:<줄 번호>"` 로 표시한다. 이 줄만은 기계 글
    (`<task-notification` 등 — 백그라운드 판정 일꾼이 끝났다는 알림이 바로 이 글이다)에서도 넣는다.
+   0줄 보고 뒤 같은 일꾼의 다시 보고가 적히면(`rule=judge-recorded`) 그 일꾼의 앞선 "적지 않았습니다" 줄은
+   글에서 빼고(세지도 않는다) 표시만 적으며, 실제로 적은 결과는 버림 묶음과 따로 한 줄로 알린다.
 
 설계서 [F] 와 다르게 한 곳: 훅 고장 · 셸이 장부를 건드림 · 장부가 깨짐 알림은 `systemMessage` 만이 아니라
 `additionalContext` 에도 넣는다(Cursor 화면에서 `systemMessage` 가 안 보임). 알린 것은 `state.jsonl` 에
@@ -47,6 +50,8 @@ APPROVAL_KINDS = ("allow", "short", "uncover", "force")
 ASK_LIMIT = 5
 COMPACT_LIMIT = 2
 _ID_RE = re.compile(r"[A-Za-z0-9_-]+")
+NO_RETRY_END = "판정은 큰 일 카드에만 적힙니다"  # `judge_stop.MSG_LIGHT` 의 끝말(시험이 맞춰 본다) — 이 까닭에는 다시 부르라는 꼬리를 붙이지 않는다
+RECORDED_RULE = "judge-recorded"  # `judge_stop.RECORDED_RULE` 와 같은 값(시험이 맞춰 본다) — 이 훅이 판정 짐을 지지 않게 따로 둔다
 _WHY_RE = re.compile(r"왜")
 _MOCK_RE = re.compile(r"목업|시안|똑같이|다르|안\s*만들|지시대로|말한\s*대로")
 
@@ -109,6 +114,13 @@ def _markers(sid: str, whats: list[str]) -> Callable[[], None]:
 # `_keep_tail` 이 살린다. 나머지는 "모두 N건"으로 세기만 해서, 몇 건이 쌓여도 줄이 500자를 넘지 않아 같은 턴의
 # 다른 줄(차이표 안내 등)을 1,000자 예산 밖으로 밀어내지 않는다(검토 7차).
 SKIP_REASON_MAX = 280
+# 남은 항목 줄에 붙는 "풀어 준 줄" 글 — 줄을 통째로 자르지 않고 까닭마다 따로 줄인다(까닭 하나당 RELEASED_WHY_MAX 자,
+# 줄은 RELEASED_SHOWN 개까지, 더 있으면 "외 N줄"). 까닭이 짧은 줄은 그대로 보이고, 줄이 빠져도 몇 줄이 더 있는지 남는다.
+# 남은 항목 줄은 매 턴 나가야 하므로 버림 알림 · 차이표 안내를 담고 남은 자리(`room`)에 맞춰 풀어 준 줄을 덜 보인다
+# (자리가 모자라면 "외 N줄"이 늘고, 끝내는 몇 줄인지만 남는다).
+# 턴 끝 화면(`turn_end.status_text`)에는 전문이 그대로 나간다.
+RELEASED_WHY_MAX = 100
+RELEASED_SHOWN = 3
 
 
 # ---------------------------------------------------------------- 모든 창의 줄(1 · 3)
@@ -135,32 +147,66 @@ def closed_ask_lines(sid: str) -> list[Line]:
     return [(CLOSED_ASK, close_all)]
 
 
+def _judge_rows(sid: str, seen: set[str]) -> list[dict[str, Any]]:
+    """이 창의 SubagentStop 길 줄(버림 `judge-skip` · 다시 보고 적힘 `judge-recorded`) 가운데 아직 안 알린 것."""
+    path = ol.tasks_root() / "_log" / "gate_log.jsonl"
+    if not path.is_file():
+        return []
+    return [r for r in ol.read(path)
+            if r.get("session") == sid and r.get("device") == "judge_stop"
+            and r.get("rule") in ("judge-skip", RECORDED_RULE) and f"judge-skip:{r['n']}" not in seen]
+
+
+def _skip_line(sid: str, skips: list[dict[str, Any]]) -> list[Line]:
+    """버림 묶음 한 줄 — 가장 늦은 한 건만 글로 내고 모두 몇 건인지(버림만) 센다. 표시는 모두 적는다."""
+    if not skips:
+        return []
+    more = f"(모두 {len(skips)}건이라 가장 최근 것만 보여 드립니다)" if len(skips) > 1 else ""
+    reason = str((skips[-1].get("reasons") or [""])[0])
+    last = f"카드 {skips[-1].get('card')} — {_keep_tail(reason, SKIP_REASON_MAX)}"
+    # 화면에 보이는 한 건(가장 최근 것)이 다시 부르라는 말로 끝나면 같은 말을 또 붙이지 않는다.
+    # 숨은 줄의 끝말은 보지 않는다 — 보이지 않는 글 때문에 꼬리를 빼면 다시 부르라는 안내가 사라진다.
+    # 가벼운 카드 창의 까닭은 다시 불러도 적히지 않으니 다시 부르라는 꼬리도 붙이지 않는다.
+    end = reason.rstrip(". ")
+    tail = "" if end.endswith(("주세요", NO_RETRY_END)) else ". 판정이 필요하면 표지 한 줄로 판정 일꾼을 다시 부르세요"
+    text = f"판정 일꾼의 보고를 카드에 옮겨 적지 않았습니다{more}: {last}{tail}."
+    return [(text, _markers(sid, [f"judge-skip:{r['n']}" for r in skips]))]
+
+
+def _recorded_line(sid: str, recs: list[dict[str, Any]], stale: list[dict[str, Any]]) -> list[Line]:
+    """다시 보고 적힘 한 줄(버림 묶음과 따로) — 가장 늦은 한 건을 보이고, 가려진 낡은 버림 줄의 표시도 함께 적는다."""
+    if not recs:
+        return []
+    who = f"판정 일꾼 {len(recs)}명이 다시 보고했습니다(가장 최근 것만 보여 드립니다)" if len(recs) > 1 \
+        else "판정 일꾼이 다시 보고했습니다"
+    reason = _keep_tail((recs[-1].get("reasons") or [""])[0], SKIP_REASON_MAX)
+    text = f"앞선 보고에 옮겨 적을 것이 없었던 {who}. {reason}"
+    return [(text, _markers(sid, [f"judge-skip:{r['n']}" for r in stale + recs]))]
+
+
 def judge_skip_lines(sid: str, seen: set[str]) -> list[Line]:
-    """[E1] · [F] 9 — 백그라운드 판정 일꾼의 보고를 버린 까닭(아직 안 알린 것)을 한 줄로 한 번.
+    """[E1] · [F] 9 — 백그라운드 판정 일꾼의 보고를 버린 까닭과 다시 보고가 적힌 결과(아직 안 알린 것)를 한 번.
 
     Args:
         sid: 창 번호.
         seen: 이미 알린 표시(`notified` 의 `what`)들.
 
     Returns:
-        버린 줄이 있으면 (글, 표시 적기) 하나. 글에는 가장 늦은 한 건만 담고 모두 몇 건인지만 세며,
-        표시는 모두 적는다.
+        (글, 표시 적기) 0~2개 — 버림 묶음 한 줄과 다시 보고 적힘 한 줄. 0줄 보고 뒤 같은 카드 · 같은 일꾼의
+        다시 보고가 적혔으면(`judge-recorded`) 그 일꾼의 앞선 버림 줄은 낡았으니 글에서 빼고 세지도 않으며,
+        표시는 다시 보고 적힘 줄과 함께 적는다.
     """
-    path = ol.tasks_root() / "_log" / "gate_log.jsonl"
-    if not path.is_file():
-        return []
-    new = [r for r in ol.read(path)
-           if r.get("session") == sid and r.get("device") == "judge_stop" and r.get("rule") == "judge-skip"
-           and f"judge-skip:{r['n']}" not in seen]
-    if not new:
-        return []
-    reasons = [str((r.get("reasons") or [""])[0]) for r in new]
-    last = f"카드 {new[-1].get('card')} — {_keep_tail(reasons[-1], SKIP_REASON_MAX)}"
-    more = f"(모두 {len(new)}건, 가장 늦은 것만 보입니다)" if len(new) > 1 else ""
-    # 까닭 글이 모두 다시 부르라는 말로 끝나면 같은 말을 또 붙이지 않는다
-    tail = "" if all(w.rstrip(". ").endswith("주세요") for w in reasons) else ". 판정이 필요하면 표지 한 줄로 판정 일꾼을 다시 부르세요"
-    text = f"백그라운드 판정 일꾼의 보고를 카드에 옮겨 적지 않았습니다{more}: {last}{tail}."
-    return [(text, _markers(sid, [f"judge-skip:{r['n']}" for r in new]))]
+    new = _judge_rows(sid, seen)
+    recs = [r for r in new if r.get("rule") == RECORDED_RULE]
+    done = {(r.get("card"), r.get("agent")): r["n"] for r in recs}
+    skips = [r for r in new if r.get("rule") == "judge-skip"]
+    stale = [r for r in skips if r.get("agent") and done.get((r.get("card"), r.get("agent")), 0) > r["n"]]
+    shown = [r for r in skips if r not in stale]
+    skip_line, recorded_line = _skip_line(sid, shown), _recorded_line(sid, recs, stale)
+    # 일어난 차례(장부 줄 번호 `n`)대로 — 적힌 뒤에 보고가 또 버려졌으면 적힘 줄이 먼저 나온다.
+    if recs and shown and max(r["n"] for r in recs) < max(r["n"] for r in shown):
+        return recorded_line + skip_line
+    return skip_line + recorded_line
 
 
 # ---------------------------------------------------------------- 큰 일 카드 창의 줄(2 · 4 · 5 · 6 · 7 · 8)
@@ -226,19 +272,38 @@ def goal_line(sid: str, card: str, state: dict[str, Any], data: Any, seen: set[s
     return [(GOALS_LINE, _markers(sid, [f"goal:{card}:{no}" for no in fresh]))]
 
 
-def remaining_line(state: dict[str, Any]) -> list[Line]:
-    """[E2] 를 이 길로 한 번 더 — 남은 항목이 있거나 풀어 준 줄이 있으면 "답 첫 줄에 적어라"."""
+def released_line(rows: list[dict[str, Any]], room: int | None = None) -> str:
+    """풀어 준 줄 글 — 까닭마다 줄이고, 줄이 `RELEASED_SHOWN` 개를 넘으면 앞의 몇 줄만 보이고 "외 N줄"을 붙인다.
+
+    `room` 을 주면 그 글자 수 안에 들 때까지 보이는 줄을 하나씩 줄인다. 한 줄도 못 담으면 몇 줄인지만 남긴다.
+    """
+    parts = turn_end.released_parts(rows, RELEASED_WHY_MAX)
+    if not parts:
+        return ""
+    for shown in range(min(RELEASED_SHOWN, len(parts)), 0, -1):
+        more = f" 외 {len(parts) - shown}줄" if len(parts) > shown else ""
+        text = "총괄이 풀어 준 줄: " + " · ".join(parts[:shown]) + more
+        if room is None or len(text) <= room:
+            return text
+    return f"총괄이 풀어 준 줄도 {len(parts)}줄 있습니다."
+
+
+def remaining_line(state: dict[str, Any], room: int | None = None) -> list[Line]:
+    """[E2] 를 이 길로 한 번 더 — 남은 항목이 있거나 풀어 준 줄이 있으면 "답 첫 줄에 적어라".
+
+    `room` 은 이 줄이 쓸 수 있는 글자 수다(앞 문장은 늘 넣고, 풀어 준 줄 글을 남은 자리에 맞춘다).
+    """
     n = len(state["remaining"])
-    released = turn_end.released_text(state["released"])
+    text = f"작업 카드 {state['card']}: 남은 항목 {n}개. 이번 답 첫 줄에 이 수를 적으세요."
+    released = released_line(state["released"], None if room is None else room - len(text) - 1)
     if not n and not released:
         return []
-    text = f"작업 카드 {state['card']}: 남은 항목 {n}개. 이번 답 첫 줄에 이 수를 적으세요."
     return [(text + (" " + released if released else ""), None)]
 
 
 def card_lines(sid: str, card: str, payload: dict[str, Any], seen: set[str],
-               rows: list[dict[str, Any]]) -> tuple[list[Line], list[str]]:
-    """카드가 붙은 창의 줄들과, 장부 이상 알림(고장 · 건드림 · 깨짐)."""
+               rows: list[dict[str, Any]], room: int | None = None) -> tuple[list[Line], list[str]]:
+    """카드가 붙은 창의 줄들과, 장부 이상 알림(고장 · 건드림 · 깨짐). `room` 은 남은 항목 줄에 줄 자리."""
     data = tcs.load_card(card, edits.project_root(payload))
     state = tcs.card_state(data)
     alerts = _safe(lambda: ledger_alerts(sid, card, state, data, seen), sid, [])
@@ -249,7 +314,7 @@ def card_lines(sid: str, card: str, payload: dict[str, Any], seen: set[str],
     lines += _safe(lambda: ask_count_line(sid, card, data, seen), sid, [])
     lines += _safe(lambda: summary_line(sid, card, data, seen), sid, [])
     lines += _safe(lambda: goal_line(sid, card, state, data, seen), sid, [])
-    lines += remaining_line(state)
+    lines += remaining_line(state, room)
     return lines, alerts
 
 
@@ -287,15 +352,17 @@ def ledger_alerts(sid: str, card: str, state: dict[str, Any], data: Any, seen: s
 
 # ---------------------------------------------------------------- 모아서 내기
 
-def pack(lines: list[Line], budget: int = BUDGET) -> list[str]:
+def pack(lines: list[Line], budget: int = BUDGET, first: int = 0) -> list[str]:
     """줄을 담되 1,000자를 넘기면 뺀다(아무것도 못 담았으면 넘쳐도 하나는 담는다). 담은 줄의 표시 적기만 한다.
 
     표시 적기가 없는 줄(차이표 안내처럼 그 턴에만 오는 줄)부터 담는다 — 표시 적기가 있는 줄은 빠져도 표시가
     안 적혀 다음 턴에 다시 오지만, 표시 없는 줄은 빠지면 다시 오지 않는다. 내는 차례는 원래 차례 그대로다.
+    `first` 가 있으면 맨 앞의 그 수만큼의 줄(버림 알림 · 다시 보고 적힘)을 가장 먼저 담는다 — 표시 없는 줄이
+    예산을 다 써도 밀려나면 안 된다.
     """
     keep: set[int] = set()
     used = 0
-    for i in sorted(range(len(lines)), key=lambda i: lines[i][1] is not None):
+    for i in sorted(range(len(lines)), key=lambda i: (i >= first, lines[i][1] is not None)):
         size = len(lines[i][0])
         if used + size > budget and keep:
             continue
@@ -314,24 +381,34 @@ def _context_out(lines: list[str]) -> dict[str, Any]:
     return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": "\n".join(lines)}}
 
 
+def _room(lines: list[Line], first: int) -> int:
+    """남은 항목 줄에 줄 자리 — 먼저 담기는 줄(맨 앞 `first` 줄과 표시 없는 줄)을 뺀 예산. 줄바꿈 몫도 센다."""
+    return BUDGET - sum(len(text) + 1 for i, (text, after) in enumerate(lines) if i < first or after is None)
+
+
 def _machine_run(sid: str) -> dict[str, Any] | None:
-    """기계 글 — [F] 9 줄(백그라운드 판정을 버림)만 넣는다. 표시는 사장님 글 때와 같이 적는다."""
+    """기계 글 — [F] 9 줄(백그라운드 판정을 버림 · 다시 보고 적힘)만 넣는다. 표시는 사장님 글 때와 같이 적는다.
+
+    이 길에는 표시 있는 줄만 오므로 담는 차례를 따로 정하지 않는다(`first` 를 주어도 결과가 같다).
+    """
     text = pack(judge_skip_lines(sid, {r.get("what") for r in turn_end.notified_rows(sid)}))
     return _context_out(text) if text else None
 
 
 def _run(payload: dict[str, Any], sid: str, prompt: str) -> dict[str, Any] | None:
     lines = _safe(lambda: judge_skip_lines(sid, {r.get("what") for r in turn_end.notified_rows(sid)}), sid, [])
+    first = len(lines)
     lines += diff_table_lines(prompt)
     lines += _safe(lambda: closed_ask_lines(sid), sid, [])
+    room = _room(lines, first)
     alerts = _safe(lambda: failure_alerts(sid, {r.get("what") for r in turn_end.notified_rows(sid)}), sid, [])
     card = edits.current_card(sid)
     if card:
         rows = turn_end.notified_rows(sid)
         seen = {r.get("what") for r in rows}
-        more, bad = _safe(lambda: card_lines(sid, card, payload, seen, rows), sid, ([], []))
+        more, bad = _safe(lambda: card_lines(sid, card, payload, seen, rows, room), sid, ([], []))
         lines, alerts = lines + more, alerts + bad
-    text = pack(lines)
+    text = pack(lines, first=first)
     if not text and not alerts:
         return None
     body = ["[지시 지킴] " + a for a in alerts] + text

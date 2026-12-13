@@ -179,7 +179,7 @@ def test_fourth_screen_file_passes_then_deny_until_order(env):
     assert pre(env, "static/s3.css", tid="toolu_s3") is None  # 넷째: 사유가 아직 안 섰다
     do_write(env, "static/s3.css", "toolu_s3")
     out = pre(env, "static/s4.css", tid="toolu_s4")
-    assert is_deny(out) and "screens" in reason_of(out)
+    assert is_deny(out) and "화면 파일을 네 개 이상 고침" in reason_of(out)
     order()
     assert pre(env, "static/s4.css", tid="toolu_s4") is None
 
@@ -310,7 +310,7 @@ def test_rules_three_and_four_texts_say_it_shows_as_is(env):
 def test_rule_two_text_names_reason_and_order_command(env):
     make_big(env)
     text = reason_of(pre(env, "a.txt"))
-    assert "order --pick" in text and "mockup" in text
+    assert "order --pick" in text and "시안(목업) 파일을 고쳤거나" in text and "(mockup)" not in text
 
 
 def test_cut_edits_tail_still_big_denies_until_order(env):

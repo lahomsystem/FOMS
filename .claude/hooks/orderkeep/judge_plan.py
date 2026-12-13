@@ -103,7 +103,7 @@ def _plan_goal_checks(checks: list[dict[str, Any]], allowed: set[int]) -> list[t
     for c in checks:
         no = _number(c, "item")
         if no not in allowed:
-            raise Skip(f"judge_call 에 없던 항목의 목표 확인입니다(#{no})")
+            raise Skip(f"이 판정 호출에 없던 항목의 목표 확인입니다(#{no})")
         out.append(("goal_check", {
             "item": no, "clause": c.get("clause"), "target": str(c.get("target") or ""),
             "measures": str(c.get("measures") or ""),
@@ -117,7 +117,7 @@ def _plan_verdicts(verdicts: list[dict[str, Any]], checks: list[dict[str, Any]],
     for v in verdicts:
         no = _number(v, "item")
         if no not in allowed:
-            raise Skip(f"judge_call 에 없던 항목의 판정입니다(#{no})")
+            raise Skip(f"이 판정 호출에 없던 항목의 판정입니다(#{no})")
         result = _result(v)
         if no in goals and result == "pass" and not _goal_ok(no, checks):
             result = "fail"

@@ -43,6 +43,15 @@ def run(phase="log", days=7):
     return rep.report(days, phase)[1]
 
 
+def test_reason_tally_counts_only_big_task_reasons(env):
+    """사유별 카드 수에는 큰 일 사유 이름만 센다 — 판정 버림 · 다시 보고 적힘 글은 사유가 아니다(검토 10차 3)."""
+    gate_row("c0", "edit_pre", "r1", reasons=("files", "mockup"))
+    gate_row("c0", "judge_stop", "judge-skip", reasons=("판정 보고에 합격 · 불합격을 매긴 항목이 하나도 없어",))
+    gate_row("c1", "judge_stop", "judge-recorded", reasons=("판정 보고를 카드 c1 에 옮겨 적었습니다 — 합격 2",))
+    lines = rep.report(7, "log")[0]
+    assert "큰 일 사유별 카드 수: files 1, mockup 1" in lines
+
+
 def test_nine_pairs_is_sample_short(env):
     fill_pairs(3, 9)
     assert run() == 2

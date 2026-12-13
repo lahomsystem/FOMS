@@ -14,6 +14,16 @@ from task_card_state_load import (CardData, counted_edits, existed, is_new_scree
 REASONS = ("spec", "planner", "new-screen", "screens", "files", "mockup")
 SCREENS_OVER = 3
 FILES_OVER = 10
+# 큰 일 사유를 사장님이 읽는 말로 — 훅(`turn_end.REASON_WORDS`)과 카드 요약(`task_card_read_summary`)이 함께 쓰는 정본.
+# 숫자는 위 SCREENS_OVER · FILES_OVER 보다 하나 큰 값에서부터다("넘음" = 4개 이상 · 11개 이상).
+REASON_TEXT = {
+    "spec": "설계서나 계획서를 새로 쓰고 코드나 화면도 고침",
+    "planner": "큰 계획 일꾼에게 계획을 받고 코드나 화면도 고침",
+    "new-screen": "새 화면 파일을 만듦",
+    "screens": "화면 파일을 네 개 이상 고침",
+    "files": "파일을 열한 개 이상 고침",
+    "mockup": "시안(목업) 파일을 고쳤거나, 시안 얘기가 나온 뒤 화면 파일을 고침",
+}
 SPEC_PREFIXES = ("docs/specs/", "docs/plans/")
 MOCKUP_PREFIX = "docs/design/mockups/"
 # 시안은 시안 폴더의 html 파일만이다. 안내 글(README) · 함께 쓰는 css · js 는 세지 않는다

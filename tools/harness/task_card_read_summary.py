@@ -2,7 +2,7 @@
 
 `task_card_read.py` 가 500줄을 넘지 않게 나눈 쪽이다. 장부 파일만 읽는다 — git 도 다른 장치도 부르지 않는다.
 공개 함수: `status_lines` · `released_text` · `remaining_text` · `build_summary` · `REASON_TEXT`.
-글은 사장님이 그대로 읽으므로 한글 말투로 쓴다(코드 이름은 괄호 안에만 둔다).
+글은 사장님이 그대로 읽으므로 한글 말투로 쓴다(코드 이름을 붙이지 않는다).
 """
 
 from __future__ import annotations
@@ -18,17 +18,10 @@ import order_ledger as ol
 import order_ledger_checks as chk
 from task_card_state_items import APPROVED, FAIL, PASS, RECHECK, UNSEEN, valid_judge_rows
 from task_card_state_load import CardData
+from task_card_state_reasons import REASON_TEXT  # 사유 글 정본(훅과 같은 글) — 이름을 여기서 다시 내보낸다
 
 STATUS_TEXT = {"open": "열림", "closed": "닫힘", "moved": "다른 카드로 옮겨 감",
                "missing": "장부가 통째로 없어짐"}
-REASON_TEXT = {
-    "spec": "설계서나 계획서를 새로 쓰고 코드나 화면도 고침(spec)",
-    "planner": "planner 일꾼에게 계획을 받고 코드나 화면도 고침(planner)",
-    "new-screen": "새 화면 파일을 만듦(new-screen)",
-    "screens": "고친 화면 파일이 3개를 넘음(screens)",
-    "files": "고친 파일이 10개를 넘음(files)",
-    "mockup": "시안이 있는 일(mockup)",
-}
 KIND_PREFIX = {"clause": "원문 조각: ", "check": "완료 항목: "}
 APPROVAL_TEXT = {"allow": "시안과 다르게 하기", "short": "줄여서 하기", "uncover": "시안 칸 빼기",
                  "force": "남은 채 닫기"}

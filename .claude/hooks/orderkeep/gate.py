@@ -126,7 +126,7 @@ def _has(data: tcsl.CardData, kind: str, **match: Any) -> bool:
 def _reason_text(reasons: list[str]) -> str:
     if not reasons:  # 장부를 잘라 사유가 꺼졌어도 큰 일로 친 경우
         return "장부가 깨졌거나 잘렸음"
-    return " · ".join(f"{turn_end.REASON_WORDS.get(r, r)}({r})" for r in reasons)
+    return " · ".join(turn_end.REASON_WORDS.get(r, r) for r in reasons)
 
 
 def _new_text(payload: dict[str, Any]) -> str:

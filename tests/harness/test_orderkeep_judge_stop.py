@@ -195,7 +195,7 @@ def test_claim_during_judging_not_written(env):
     ol.append(ol.tasks_root() / CARD / "events.jsonl", "no-mockup", "t", reason="시안 없음")
     judge_stop.handle(payload(env))
     assert judged() == []
-    assert "no-mockup" in log_reasons()[0]
+    assert judge.CLAIM_WORDS["no-mockup"] in log_reasons()[0]
 
 
 def test_edit_before_call_is_fine(env):
@@ -219,7 +219,7 @@ def test_untagged_call_not_written(env):
     call(tagged=False)
     judge_stop.handle(payload(env))
     assert judged() == []
-    assert "tagged" in log_reasons()[0]
+    assert "표지 한 줄이 아니었습니다" in log_reasons()[0]
 
 
 def test_closed_card_not_written(env):
@@ -236,7 +236,7 @@ def test_empty_last_message_not_written(env):
     out = judge_stop.handle(payload(env, last_assistant_message=""))
     assert_screen_only(out)
     assert judged() == []
-    assert "마지막 말이 비어" in log_reasons()[0]
+    assert "보고 글이 비어" in log_reasons()[0]
 
 
 def test_empty_message_of_foreground_judge_is_left_to_post_tool_use(env):
@@ -379,6 +379,87 @@ def _empty_report(env) -> dict:
     return p
 
 
+def test_empty_report_leaves_no_report_file_and_next_report_is_written(env):
+    """판정 줄이 0개인 보고는 보고 글 파일을 남기지 않고, 같은 일꾼이 다시 보고하면 그때 적힌다.
+    줄이 1개 이상인 보고가 적힌 뒤의 세 번째 보고는 여전히 두 번째 보고로 버려진다."""
+    call()
+    first = judge_stop.handle(_empty_report(env))
+    assert first["systemMessage"] == judge.MSG_EMPTY.format(card=CARD)
+    assert not (ol.tasks_root() / CARD / "verdicts" / f"{AGENT}.md").exists()
+    assert not [r for r in judged() if r["k"] == "verdict"]
+    again = judge_stop.handle(payload(env))
+    assert "옮겨 적었습니다" in again["systemMessage"]
+    assert (ol.tasks_root() / CARD / "verdicts" / f"{AGENT}.md").is_file()
+    assert [(r["item"], r["result"]) for r in judged() if r["k"] == "verdict"] == [(1, "pass"), (2, "fail"), (3, "pass")]
+    third = judge_stop.handle(payload(env))
+    assert judge.MSG_SECOND in third["systemMessage"]
+    assert len([r for r in judged() if r["k"] == "verdict"]) == 3
+
+
+def test_report_after_empty_report_clears_marker_and_lead_hears_the_written_result(env):
+    """0줄 보고 → 같은 일꾼의 3줄 보고: `.empty` 가 지워지고, 총괄 알림은 낡은 '적지 않았습니다'가 아니라
+    실제로 적은 결과다. 네 번째 보고는 두 번째 보고로 막힌다."""
+    from orderkeep import nudge
+
+    call()
+    marker = ol.tasks_root() / CARD / "verdicts" / f"{AGENT}.empty"
+    judge_stop.handle(_empty_report(env))
+    assert marker.is_file()
+    again = judge_stop.handle(payload(env))
+    assert "옮겨 적었습니다 — 합격 2 · 불합격 1" in again["systemMessage"]
+    assert not marker.exists() and (marker.parent / f"{AGENT}.md").is_file()
+    (text, _mark), = nudge.judge_skip_lines(SID, set())
+    assert text.startswith("앞선 보고에 옮겨 적을 것이 없었던 판정 일꾼이 다시 보고했습니다. "
+                           f"판정 보고를 카드 {CARD} 에 옮겨 적었습니다 — 합격 2 · 불합격 1")
+    assert "적지 않았습니다" not in text and "다시 부르세요" not in text
+    fourth = judge_stop.handle(payload(env))
+    assert judge.MSG_SECOND in fourth["systemMessage"]
+    assert len([r for r in judged() if r["k"] == "verdict"]) == 3
+    assert judge.MSG_SECOND in log_reasons()[-1]
+
+
+def test_blank_message_text_is_plain_and_ends_by_asking_again(env):
+    """보고 글이 빈 까닭 글은 앞말과 이어 읽어도 같은 말이 겹치지 않는 한 문장이고, "이번에는"으로 경우를 한정해
+    다시 불러 달라는 말로 끝나며 영어 낱말이 없다. 화면 글과 총괄에게 가는 글 둘 다 실제 알림 전체로 본다(검토 11차 6)."""
+    from orderkeep import nudge
+
+    msg = judge_stop.MSG_BLANK
+    call()
+    screen = judge_stop.handle(payload(env, last_assistant_message=""))["systemMessage"]
+    (lead, _mark), = nudge.judge_skip_lines(SID, set())
+    assert screen == f"판정 보고를 카드 {CARD} 에 옮겨 적지 않았습니다 — {msg}."
+    assert lead == f"판정 일꾼의 보고를 카드에 옮겨 적지 않았습니다: 카드 {CARD} — {msg}."
+    for full in (screen, lead):
+        assert full.count("옮겨 적지") == 1 and "적지 못했습니다" not in full
+        assert full.count("백그라운드") == 1 and full.count("판정 일꾼의 보고") <= 1
+        assert full.endswith("이번에는 끝날 때까지 기다리는 방식으로 표지 한 줄만 써서 다시 불러 주세요.")
+        assert "백그라운드로 불러도" not in full  # "주세요"로 끝나 꼬리 안내가 붙지 않는다
+    assert not any(w in msg for w in ("auto", "tagged"))
+
+
+def test_light_card_reason_has_no_call_again_tail_on_either_channel(env, monkeypatch):
+    """가벼운 카드 창은 다시 불러도 판정이 적히지 않으니 화면 글에도 총괄에게 가는 글에도 다시 부르라는 꼬리가 없다."""
+    from orderkeep import nudge
+
+    assert judge_stop.MSG_LIGHT.endswith(nudge.NO_RETRY_END)
+    monkeypatch.setattr(judge_stop, "_is_light", lambda *_a: True)
+    screen = judge_stop.handle(payload(env))["systemMessage"]
+    (lead, _mark), = nudge.judge_skip_lines(SID, set())
+    assert screen == f"판정 보고를 카드 {CARD} 에 옮겨 적지 않았습니다 — {judge_stop.MSG_LIGHT}."
+    assert lead == f"판정 일꾼의 보고를 카드에 옮겨 적지 않았습니다: 카드 {CARD} — {judge_stop.MSG_LIGHT}."
+    assert "다시 부르" not in lead and "다시 불러" not in screen and "judge-json" not in screen
+
+
+def test_other_skip_reasons_keep_the_call_again_tail(env):
+    """가벼운 카드가 아닌 까닭에는 다시 부르라는 꼬리가 화면 글과 총괄에게 가는 글 둘 다에 그대로 붙는다."""
+    from orderkeep import nudge
+
+    screen = judge_stop._skip(SID, CARD, judge.MSG_NOTHING)["systemMessage"]
+    (lead, _mark), = nudge.judge_skip_lines(SID, set())
+    assert "judge-json 덩어리가 있어야 합니다" in screen
+    assert lead.endswith("판정 일꾼을 다시 부르세요.")
+
+
 def test_empty_report_screen_text_survives_skip_log_failure(env, monkeypatch):
     """0줄 보고의 버림 줄을 못 써도(장부 쓰기 실패) 화면 글은 그대로 나가고 고장 줄만 남는다(검토 7차 E)."""
     call()
@@ -390,4 +471,4 @@ def test_empty_report_screen_text_survives_skip_log_failure(env, monkeypatch):
     out = judge_stop.handle(_empty_report(env))
     assert out["systemMessage"] == judge.MSG_EMPTY.format(card=CARD)
     errors = ol.read(ol.tasks_root() / "_log" / "hook_errors.jsonl")
-    assert any("0줄 보고의 버림 줄을 못 씀" in r["err"] and "OSError" in r["err"] for r in errors)
+    assert any("판정 줄이 없다는 기록을 남기지 못했습니다" in r["err"] and "OSError" in r["err"] for r in errors)

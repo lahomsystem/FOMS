@@ -307,14 +307,174 @@ def test_many_skips_leave_room_for_diff_table(env):
         ol.append(log, "gate", "judge", device="judge_stop", rule="judge-skip", session=SID, card=CARD,
                   reasons=[f"{i}번 판정하는 동안 메인 폴더의 파일이 바뀌었습니다. 바뀐 파일: " + "x/" * 200 + f". {long_tail}"])
     out = context(say("왜 시안이랑 다르게 만들었어?"))
-    skip = next(line for line in out.split("\n") if line.startswith("백그라운드 판정 일꾼의 보고"))
+    skip = next(line for line in out.split("\n") if line.startswith("판정 일꾼의 보고를 카드에"))
     assert nudge.DIFF_TABLE in out and len(skip) < 500
-    assert "(모두 3건, 가장 늦은 것만 보입니다)" in skip and skip.endswith(f"{long_tail}.")
+    assert "(모두 3건이라 가장 최근 것만 보여 드립니다)" in skip and skip.endswith(f"{long_tail}.")
     assert "2번 판정" in skip and "0번 판정" not in skip and "1번 판정" not in skip
     from orderkeep import turn_end
 
     assert sum(str(r.get("what")).startswith("judge-skip:") for r in turn_end.notified_rows(SID)) == 3
-    assert "백그라운드" not in context(say("계속해"))
+    assert "판정 일꾼의 보고를 카드에" not in context(say("계속해"))
+
+
+def test_hidden_skips_do_not_decide_the_tail_only_visible_one_does(env):
+    """숨은 줄은 '적을 것이 없었습니다'·'두 번째 보고'이고 보이는 가장 최근 줄이 '다시 불러 주세요'로 끝나면
+    다시 부르라는 말은 한 번만 나온다. 반대로 숨은 줄이 '주세요'로 끝나도 보이는 줄이 아니면 꼬리를 붙인다."""
+    log = ol.tasks_root() / "_log" / "gate_log.jsonl"
+
+    def add(reason):
+        ol.append(log, "gate", "judge", device="judge_stop", rule="judge-skip", session=SID, card=CARD, reasons=[reason])
+
+    add("판정 보고에 합격 · 불합격을 매긴 항목이 하나도 없어 적을 것이 없었습니다")
+    add("같은 일꾼의 두 번째 보고입니다")
+    add("판정하는 동안 작업 폴더의 파일이 바뀌었습니다. 판정 일꾼을 다시 불러 주세요")
+    text = context(say())
+    assert text.count("다시 불러") == 1 and "다시 부르세요" not in text and "(모두 3건이라" in text
+    add("지시문이 표지 한 줄이 아니었습니다")
+    text = context(say())
+    assert text.endswith("판정 일꾼을 다시 부르세요.") and "다시 불러" not in text
+
+
+def test_long_released_reason_cannot_push_out_the_skip_note(env):
+    """풀어 준 줄의 까닭이 990자여도 남은 항목 줄의 그 부분은 줄임표로 잘리고, 버림 알림은 늘 한 건 나간다."""
+    make_card()
+    ev("no-mockup", reason="가" * 990)
+    log = ol.tasks_root() / "_log" / "gate_log.jsonl"
+    ol.append(log, "gate", "judge", device="judge_stop", rule="judge-skip", session=SID, card=CARD,
+              reasons=["판정하는 동안 작업 폴더의 파일이 바뀌었습니다. " + "x/" * 200 + ". 판정 일꾼을 다시 불러 주세요"])
+    out = context(say("왜 시안이랑 다르게 만들었어?"))
+    lines = out.split("\n")
+    skip = next(ln for ln in lines if ln.startswith("판정 일꾼의 보고를 카드에"))
+    remaining = next(ln for ln in lines if ln.startswith("작업 카드"))
+    assert skip.endswith("다시 불러 주세요.") and "…" in remaining and len(remaining) < 400
+    assert len(out) <= nudge.BUDGET
+    assert "판정 일꾼의 보고를 카드에" not in context(say("계속해"))
+
+
+def test_released_lines_are_cut_one_by_one_and_the_rest_is_counted(env):
+    """풀어 준 줄은 까닭마다 따로 줄이고, 줄이 셋을 넘으면 "외 N줄"로 몇 줄이 더 있는지 남긴다 — 줄이 통째로 사라지지 않는다."""
+    make_card()
+    ev("no-mockup", reason="시안이 없는 일입니다")
+    ev("small", file="templates/new_card.html", reason="나" * 300)
+    ev("already", claim="이미 있음", evidence="a.py:3", **{"for": [1]})
+    ev("no-mockup", reason="넷째 까닭")
+    ev("no-mockup", reason="다섯째 까닭")
+    out = context(say())
+    line = next(ln for ln in out.split("\n") if ln.startswith("작업 카드"))
+    assert '`no-mockup "시안이 없는 일입니다"`' in line  # 짧은 까닭은 그대로
+    assert "`small templates/new_card.html " in line and "나" * 99 + "…" in line and "나" * 100 not in line
+    assert "`already " in line and "외 2줄" in line and "넷째 까닭" not in line
+    assert "총괄이 풀어 준 줄: " in line
+    ev("no-mockup", reason="여섯째")
+    assert "외 3줄" in context(say())  # 줄 수는 실제 수를 따라간다
+
+
+def test_released_line_without_extra_rows_has_no_more_note(env):
+    make_card()
+    for why in ("하나", "둘", "셋"):
+        ev("no-mockup", reason=why)
+    line = next(ln for ln in context(say()).split("\n") if ln.startswith("작업 카드"))
+    assert "하나" in line and "둘" in line and "셋" in line and " 외 " not in line
+
+
+def test_skip_note_goes_in_first_even_when_unmarked_lines_fill_the_budget(env):
+    """표시 없는 줄(차이표 · 남은 항목)이 예산을 다 채워도 버림 알림 한 건은 나가고 표시도 적힌다.
+    남은 항목 줄은 남은 자리에 맞춰 풀어 준 줄을 덜 보여서라도 함께 나간다(검토 10차 7)."""
+    make_card()
+    for i in range(3):
+        ev("small", file="templates/" + "d" * 150 + f"{i}.html", reason="다" * 300)
+    log = ol.tasks_root() / "_log" / "gate_log.jsonl"
+    ol.append(log, "gate", "judge", device="judge_stop", rule="judge-skip", session=SID, card=CARD,
+              reasons=["판정하는 동안 작업 폴더의 파일이 바뀌었습니다. " + "x/" * 200 + ". 판정 일꾼을 다시 불러 주세요"])
+    import task_card_state as tcs
+
+    state = tcs.card_state(tcs.load_card(CARD, REPO))
+    unmarked = len(nudge.DIFF_TABLE) + len(nudge.remaining_line(state)[0][0])
+    out = context(say("왜 시안이랑 다르게 만들었어?"))
+    skip = next((ln for ln in out.split("\n") if ln.startswith("판정 일꾼의 보고를 카드에")), "")
+    assert skip.endswith("다시 불러 주세요.")
+    assert unmarked + len(skip) > nudge.BUDGET  # 풀어 준 줄을 다 보이면 버림 알림과 함께 들어갈 자리가 없다
+    assert any(ln.startswith(f"작업 카드 {CARD}: 남은 항목") for ln in out.split("\n")) and len(out) <= nudge.BUDGET
+    from orderkeep import turn_end
+
+    assert any(str(r.get("what")).startswith("judge-skip:") for r in turn_end.notified_rows(SID))
+    assert "판정 일꾼의 보고를 카드에" not in context(say("계속해"))
+
+
+def test_pack_first_line_goes_in_before_unmarked_lines():
+    """`first` 이면 표시 없는 줄이 예산을 다 써도 맨 앞 줄(표시 있는 줄)이 먼저 담긴다."""
+    done = []
+    lines = [("가" * 600, lambda: done.append(1)), ("나" * 600, None)]
+    assert nudge.pack(lines, 1000, first=1) == ["가" * 600]
+    assert done == [1]
+    assert nudge.pack(lines, 1000) == ["나" * 600]
+
+
+def test_pack_first_two_lines_both_go_in_before_unmarked_lines():
+    """`first=2` 면 맨 앞 두 줄(버림 알림 · 다시 보고 적힘)이 모두 먼저 담긴다."""
+    lines = [("가" * 400, lambda: None), ("다" * 400, lambda: None), ("나" * 400, None)]
+    assert nudge.pack(lines, 1000, first=2) == ["가" * 400, "다" * 400]
+    assert nudge.pack(lines, 1000, first=1) == ["가" * 400, "나" * 400]
+
+
+def test_released_reason_of_exactly_100_is_kept_whole(env):
+    """까닭 100자 경계 — 100자는 그대로, 101자는 99자와 "…"로 줄인다."""
+    make_card()
+    ev("no-mockup", reason="가" * 100)
+    ev("no-mockup", reason="나" * 101)
+    line = next(ln for ln in context(say()).split("\n") if ln.startswith("작업 카드"))
+    assert '"' + "가" * 100 + '"' in line and '"' + "나" * 99 + '…"' in line
+
+
+def test_released_line_shrinks_to_room_and_finally_counts_only():
+    rows = [{"kind": "no-mockup", "why": c * 50} for c in "가나다라"]
+    full = nudge.released_line(rows)
+    assert full.endswith(" 외 1줄") and nudge.released_line(rows, len(full)) == full
+    two = nudge.released_line(rows, len(full) - 1)
+    assert two.endswith(" 외 2줄") and "다" * 50 not in two
+    assert nudge.released_line(rows, 10) == "총괄이 풀어 준 줄도 4줄 있습니다."
+
+
+def test_remaining_line_never_exceeds_the_room_it_is_given():
+    """남은 항목 줄은 앞 문장 몫을 뺀 자리에 풀어 준 줄을 맞춘다 — 자리를 바꿔 가며 줄 길이가 늘 자리 안인지 본다."""
+    rows = [{"kind": "no-mockup", "why": c * 80} for c in "가나다라"]
+    state = {"card": CARD, "remaining": [1, 2], "released": rows}
+    base = nudge.remaining_line({**state, "released": []})[0][0]
+    floor = len(base) + 1 + len(nudge.released_line(rows, 0))  # 풀어 준 줄을 "N줄 있습니다"로만 남기는 자리
+    full = len(nudge.remaining_line(state)[0][0])
+    assert floor < full
+    shown_counts = set()
+    for room in range(floor, full + 3):
+        text = nudge.remaining_line(state, room)[0][0]
+        assert len(text) <= room, room
+        shown_counts.add(text.count('`no-mockup'))
+    assert shown_counts == {0, 1, 2, 3}  # 자리가 늘수록 보이는 줄이 하나씩 는다
+
+
+def test_remaining_line_survives_long_skip_recorded_and_released_lines(env):
+    """버림 알림 · 다시 보고 적힘 · 차이표가 모두 가장 길고 풀어 준 줄 셋도 길어도 남은 항목 줄이 그 턴에 나간다
+    (검토 10차 NB3). 풀어 준 줄은 자리에 맞춰 덜 보이고, 전체는 예산 안이다."""
+    make_card()
+    for i in range(3):
+        ev("small", file="templates/" + "d" * 150 + f"{i}.html", reason="다" * 300)
+    log = ol.tasks_root() / "_log" / "gate_log.jsonl"
+    ol.append(log, "gate", "judge", device="judge_stop", rule="judge-skip", session=SID, card=CARD,
+              agent="b" * 17, reasons=["까" * 400])
+    ol.append(log, "gate", "judge", device="judge_stop", rule="judge-recorded", session=SID, card=CARD,
+              agent="c" * 17, reasons=["적" * 400])
+    out = context(say("왜 시안이랑 다르게 만들었어?"))
+    lines = out.split("\n")
+    assert lines[0].startswith("판정 일꾼의 보고를 카드에") and lines[1].startswith("앞선 보고에 옮겨 적을 것이 없었던")
+    assert nudge.DIFF_TABLE in lines and lines[-1].startswith(f"작업 카드 {CARD}: 남은 항목")
+    assert len(out) <= nudge.BUDGET
+
+
+def test_skip_note_wins_even_over_an_oversized_unmarked_line(env, monkeypatch):
+    """표시 없는 줄이 혼자 예산을 거의 다 써도 버림 알림이 먼저 담긴다 — `_run` 의 `pack(first=...)` 지킴."""
+    monkeypatch.setattr(nudge, "DIFF_TABLE", "차" * 950)  # 버림 알림(94자 안팎)과 합치면 예산을 넘는다 — first 가 없으면 밀려난다
+    ol.append(ol.tasks_root() / "_log" / "gate_log.jsonl", "gate", "judge", device="judge_stop",
+              rule="judge-skip", session=SID, card=CARD, reasons=["짧은 까닭"])
+    assert context(say("왜 시안이랑 다르게 만들었어?")).startswith("판정 일꾼의 보고를 카드에")
 
 
 def test_one_item_failure_does_not_stop_the_others(env, monkeypatch):

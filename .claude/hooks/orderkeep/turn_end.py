@@ -33,6 +33,7 @@ if str(_HARNESS) not in sys.path:
 
 import order_ledger as ol  # noqa: E402
 import task_card_state as tcs  # noqa: E402
+import task_card_state_reasons as tcr  # noqa: E402
 
 from . import edits  # noqa: E402
 
@@ -40,15 +41,8 @@ DEVICE = "turn_end"
 BY = "orderkeep.turn_end"
 _ID_RE = re.compile(r"[A-Za-z0-9_-]+")
 
-# 큰 일 사유(task_card_state 의 이름)를 사장님이 읽는 말로.
-REASON_WORDS = {
-    "spec": "설계서를 새로 씀",
-    "planner": "큰 계획 일꾼을 부름",
-    "new-screen": "새 화면 파일을 만듦",
-    "screens": "화면 파일을 네 개 이상 고침",
-    "files": "고친 파일이 열 개를 넘음",
-    "mockup": "시안이 걸린 일",
-}
+# 큰 일 사유(task_card_state 의 이름)를 사장님이 읽는 말로 — 정본은 `task_card_state_reasons.REASON_TEXT`(카드 요약과 같은 글).
+REASON_WORDS = tcr.REASON_TEXT
 
 JUDGE_TYPE = "mockup-judge"
 JUDGE_ROWS = ("verdict", "goal_check", "new_area")
@@ -143,16 +137,30 @@ def mark(sid: str, what: str) -> dict[str, Any]:
 
 # ---------------------------------------------------------------- 글 만들기
 
-def released_text(rows: list[dict[str, Any]]) -> str:
-    """판정 합격이 없는 총괄 주장 줄을 종류와 까닭 그대로. 없으면 빈 글."""
+def _cut(text: str, limit: int | None) -> str:
+    """`limit` 이 있으면 한 줄로 펴서 그 글자 수 안으로 줄인다(넘치면 끝에 줄임표)."""
+    if limit is None:
+        return text
+    flat = " ".join(text.split())
+    return flat if len(flat) <= limit else flat[:limit - 1] + "…"
+
+
+def released_parts(rows: list[dict[str, Any]], why_max: int | None = None) -> list[str]:
+    """판정 합격이 없는 총괄 주장 줄 하나하나를 종류와 까닭 그대로. `why_max` 가 있으면 까닭마다 그 글자 수 안으로 줄인다."""
     parts = []
     for r in rows:
         kind, why = str(r.get("kind")), str(r.get("why") or "")
         if kind == "small":
             file, _, reason = why.partition(" — ")
-            parts.append(f'`small {file} "{reason}"`')
+            parts.append(f'`small {_cut(file, why_max)} "{_cut(reason, why_max)}"`')
         else:
-            parts.append(f'`{kind} "{why}"`')
+            parts.append(f'`{kind} "{_cut(why, why_max)}"`')
+    return parts
+
+
+def released_text(rows: list[dict[str, Any]]) -> str:
+    """판정 합격이 없는 총괄 주장 줄을 종류와 까닭 그대로. 없으면 빈 글."""
+    parts = released_parts(rows)
     return "총괄이 풀어 준 줄: " + " · ".join(parts) if parts else ""
 
 

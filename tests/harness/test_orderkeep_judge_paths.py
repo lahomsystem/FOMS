@@ -198,7 +198,7 @@ def test_claim_in_same_second_as_call_not_written(env, clock, kind, fields):
     call()
     ol.append(ol.tasks_root() / CARD / "events.jsonl", kind, "t", **fields)
     judge_stop.handle(payload(env))
-    assert judged() == [] and kind in log_reasons()[-1]
+    assert judged() == [] and judge.CLAIM_WORDS[kind] in log_reasons()[-1]
 
 
 # ---------------------------------------------------------------- M4 · M7 카드 범위 · 마지막 judge_call
@@ -276,7 +276,7 @@ def test_stop_skip_reaches_lead_once(env, monkeypatch):
     judge.handle(post(CALL_ID2))  # PostToolUse 길의 버림은 그 자리에서 이미 총괄에게 갔다
     ask = {"session_id": SID, "prompt": "다음 일 해 주세요", "cwd": str(REPO)}
     text = nudge.handle(ask)["hookSpecificOutput"]["additionalContext"]
-    assert text.count("백그라운드 판정 일꾼의 보고") == 1 and "마지막 말이 비어" in text
-    assert "judge_call 줄이 없습니다" not in text
+    assert text.count("판정 일꾼의 보고를 카드에") == 1 and "보고 글이 비어" in text
+    assert "어느 판정 호출의 것인지" not in text
     again = (nudge.handle(ask) or {}).get("hookSpecificOutput", {}).get("additionalContext", "")
-    assert "백그라운드 판정 일꾼의 보고" not in again
+    assert "판정 일꾼의 보고를 카드에" not in again

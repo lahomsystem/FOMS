@@ -96,7 +96,7 @@ def test_pairing_ledger_error_leaves_reason(env, monkeypatch, exc):
         raise exc
     monkeypatch.setattr(judge, "_judge_call", broken)
     assert_screen_only(judge_stop.handle(payload(env)))
-    assert judged() == [] and "창 장부를 읽지 못해" in log_reasons()[-1]
+    assert judged() == [] and "창 기록을 읽지 못해" in log_reasons()[-1]
     assert type(exc).__name__ in log_reasons()[-1]
 
 
@@ -116,9 +116,9 @@ def test_machine_text_carries_skip_once(env, monkeypatch):
     judge_stop.handle(payload(env, last_assistant_message=""))
     out = nudge.handle({"session_id": SID, "prompt": MACHINE, "cwd": str(REPO)})
     text = out["hookSpecificOutput"]["additionalContext"]
-    assert "백그라운드 판정 일꾼의 보고" in text and "마지막 말이 비어" in text
+    assert "판정 일꾼의 보고를 카드에" in text and "보고 글이 비어" in text
     again = nudge.handle({"session_id": SID, "prompt": "다음 일 해 주세요", "cwd": str(REPO)})
-    assert "백그라운드 판정 일꾼의 보고" not in (again or {}).get("hookSpecificOutput", {}).get(
+    assert "판정 일꾼의 보고를 카드에" not in (again or {}).get("hookSpecificOutput", {}).get(
         "additionalContext", "")
 
 
@@ -142,7 +142,40 @@ def test_only_last_skip_shown_and_rest_counted(env):
         judge.log_skip(SID, CARD, f"까닭{i}번", via=judge_stop.VIA)
     text = skip_text()
     assert "까닭4번" in text and not any(f"까닭{i}번" in text for i in (1, 2, 3))
-    assert "(모두 4건, 가장 늦은 것만 보입니다)" in text
+    assert "(모두 4건이라 가장 최근 것만 보여 드립니다)" in text
+
+
+def _recorded(agent: str, text: str) -> None:
+    ol.append(ol.tasks_root() / "_log" / "gate_log.jsonl", "gate", "judge", device="judge_stop",
+              rule=judge_stop.RECORDED_RULE, session=SID, card=CARD, agent=agent, reasons=[text])
+
+
+def test_recorded_row_replaces_stale_skip_of_same_agent(env):
+    """같은 일꾼의 0줄 보고 줄 뒤에 '적었음' 줄이 오면 낡은 '적지 않았습니다'는 글에서 빠지고(세지도 않는다),
+    적은 결과는 버림 묶음과 따로 한 줄로 나간다 — 다른 일꾼의 버림 까닭은 그대로 보인다(검토 10차 RA)."""
+    judge.log_skip(SID, CARD, judge.MSG_NOTHING, via=judge_stop.VIA, agent=AGENT)
+    judge.log_skip(SID, CARD, "다른 일꾼의 까닭", via=judge_stop.VIA, agent="b" * 17)
+    _recorded(AGENT, "판정 보고를 카드 X 에 옮겨 적었습니다 — 합격 2 · 불합격 1. 남은 항목은 카드 요약으로 확인하세요.")
+    (skip, _m1), (rec, _m2) = nudge.judge_skip_lines(SID, set())
+    assert "다른 일꾼의 까닭" in skip and judge.MSG_NOTHING not in skip and "모두" not in skip
+    assert rec.startswith("앞선 보고에 옮겨 적을 것이 없었던 판정 일꾼이 다시 보고했습니다. 판정 보고를 카드 X 에 옮겨 적었습니다 — 합격 2")
+
+
+def test_skip_of_other_agent_is_not_hidden_by_recorded_row(env):
+    """'적었음' 줄은 같은 카드 · 같은 일꾼의 앞선 버림만 가린다. 일꾼이 다르면 버림 줄이 그대로 남는다."""
+    judge.log_skip(SID, CARD, judge.MSG_NOTHING, via=judge_stop.VIA, agent="b" * 17)
+    _recorded(AGENT, "판정 보고를 카드 X 에 옮겨 적었습니다 — 합격 1 · 불합격 0.")
+    (skip, _m1), (rec, _m2) = nudge.judge_skip_lines(SID, set())
+    assert judge.MSG_NOTHING in skip and "모두" not in skip and "합격 1 · 불합격 0" in rec
+
+
+def test_two_skips_count_as_two_and_one_as_none(env):
+    """'모두 N건' 문구의 경계 — 1건이면 없고 2건이면 붙는다."""
+    judge.log_skip(SID, CARD, "첫째 까닭", via=judge_stop.VIA)
+    assert "모두" not in skip_text()
+    judge.log_skip(SID, CARD, "둘째 까닭", via=judge_stop.VIA)
+    text = skip_text()
+    assert "(모두 2건이라 가장 최근 것만 보여 드립니다)" in text and "둘째 까닭" in text and "첫째 까닭" not in text
 
 
 # ---------------------------------------------------------------- K41 · K36 · K39 짝 없는 Stop
@@ -210,5 +243,5 @@ def test_skip_note_tail_not_repeated_when_reason_asks_again(env, monkeypatch):
 
     asked = note("판정하는 동안 작업 폴더의 파일이 바뀌었습니다. 판정 일꾼을 다시 불러 주세요")
     assert asked.count("다시 불러") == 1 and "다시 부르세요" not in asked and asked.endswith("주세요.")
-    plain = note("지시문이 표지 한 줄이 아니었습니다(tagged 가 거짓)")
+    plain = note("보고 끝에 judge-json 덩어리가 없습니다")
     assert plain.endswith("판정 일꾼을 다시 부르세요.")

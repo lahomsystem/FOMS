@@ -35,7 +35,7 @@ def test_row_02_big_edit_without_order(env):
     out = edit(env, "foms/x.py", "t9")
     assert_blocked(env, out, "rule-2")
     if env.enforce:
-        assert "screens" in reason_of(out) and "order --pick" in reason_of(out)
+        assert "화면 파일을 네 개 이상 고침" in reason_of(out) and "order --pick" in reason_of(out)
     code, _, _ = cli(env, "card", "order", "--pick", f"{SID[:8]}:1")
     assert code == 0
     assert edit(env, "foms/x.py", "t10") is None
@@ -48,7 +48,7 @@ def test_row_02_planner_call_makes_it_big(env):
     out = edit(env, "foms/x.py", "t1")
     assert_blocked(env, out, "rule-2")
     if env.enforce:
-        assert "planner" in reason_of(out)
+        assert "큰 계획 일꾼에게 계획을 받고 코드나 화면도 고침" in reason_of(out)
 
 
 # ---------------------------------------------------------------- 3 · 새 화면은 시안부터

@@ -4,7 +4,7 @@
 
 - SubagentStop(`judge_stop.py`): 일꾼이 끝날 때. 보고 글은 입력의 `last_assistant_message`.
   백그라운드로 부른 일꾼은 이 길로만 적힌다(12-12 7판 고침: 이 창은 일꾼이 늘 백그라운드로 뜬다).
-  auto 방식에서는 이 입력에 마지막 말이 오지 않아 백그라운드 판정은 끝내 못 적는다(실측).
+  auto 방식 창에서 백그라운드로 부르면 이 입력에 마지막 말이 오지 않아 못 적는다(실측) — 앞에서 부르게 한다.
 - PostToolUse(`Agent|Task`, 이 파일의 `handle`): 앞에서 부른 일꾼이 끝났을 때. 보고 글은 `tool_response`.
   - bypass 방식: `tool_response.content[].text`
   - auto 방식: `tool_response.handbackReport.text` (이때 `content` 에는 안내문만 온다)
@@ -88,13 +88,16 @@ EDIT_KINDS = ("edit", "shell")
 # 장부를 못 읽거나(사슬 깨짐) · 잠금을 3초 안에 못 잡거나 · 파일 쓰기에 실패한 경우. 판정은 버리고 까닭을 남긴다.
 LEDGER_ERRORS = (ol.LedgerError, TimeoutError, OSError)
 MSG_CHANGED = "판정하는 동안 파일이 고쳐졌으니 판정 일꾼을 다시 불러 주세요"
-MSG_CLAIMED = "판정하는 동안 총괄 주장 줄({kind})이 더해졌으니 판정 일꾼을 다시 불러 주세요"
+CLAIM_WORDS = {"no-mockup": "시안이 없는 일", "small": "작은 화면", "already": "이미 있다고 함"}
+MSG_CLAIMED = "판정하는 동안 총괄이 판정 없이 풀어 주는 줄('{kind}')을 새로 적었으니 판정 일꾼을 다시 불러 주세요"
+MSG_NO_CALL = "이 보고가 어느 판정 호출의 것인지 찾지 못했습니다. 판정 일꾼을 표지 한 줄로 부르지 않았거나 호출 기록이 맞지 않습니다. 표지 한 줄로 다시 불러 주세요"
+MSG_UNTAGGED = "지시문이 표지 한 줄이 아니었습니다. 판정 일꾼을 표지 한 줄로 다시 불러 주세요"
 # 판정 보고에 적을 줄이 0개일 때. 화면 글(`MSG_EMPTY`)과, 백그라운드 길에서 총괄에게 넘길 까닭(`MSG_NOTHING`).
 MSG_NOTHING = "판정 보고에 합격 · 불합격을 매긴 항목이 하나도 없어 적을 것이 없었습니다"
 MSG_EMPTY = ("판정 보고에 합격 · 불합격을 매긴 항목이 하나도 없어 카드 {card} 에 적을 것이 없었습니다. "
              "판정이 필요하면 판정 일꾼을 다시 불러 주세요.")
 MSG_SECOND = "같은 일꾼의 두 번째 보고입니다"
-MSG_SENT = "판정 일꾼에게 덧말(SendMessage)을 보낸 뒤의 보고입니다"
+MSG_SENT = "판정 일꾼에게 덧말을 보낸 뒤의 보고입니다"
 MSG_ASYNC = ("판정 일꾼을 백그라운드로 불렀습니다. 판정은 일꾼이 끝날 때 카드에 적힙니다. "
              "판정이 끝날 때까지는 파일을 고치지 마세요. 그사이에 고치면 판정이 버려집니다.")
 
@@ -211,18 +214,25 @@ def _was_sent(sid: str, agent: str, call_id: str = "") -> bool:
                for r in ol.read(path))
 
 
-def take_report(sid: str, tool_use_id: Any, agent: str) -> None:
+def _empty_marker(card: str, agent: str) -> Path:
+    """판정 줄이 0개였던 보고의 표시 파일. 보고 글 파일(`.md`)이 아니라서 `written` 이 세지 않는다."""
+    return ol.tasks_root() / card / "verdicts" / f"{agent}.empty"
+
+
+def take_report(sid: str, tool_use_id: Any, agent: str, card: str = "") -> None:
     """보고를 맡을지 가리는 첫 관문(두 길이 함께 쓴다). 맡지 않을 보고면 `Skip`.
 
     결과와 상관없이 먼저 `judge_seen` 을 남기고(처음일 때만), 처음이 아니면 두 번째 보고로,
     덧말을 받은 일꾼이면 그 보고로 버린다. 창 장부를 못 읽거나 쓰지 못해도 까닭을 남기고 버린다.
+    앞선 보고가 판정 줄 0개로 끝났다면(`card` 의 `<일꾼>.empty` 표시) 두 번째 보고로 보지 않는다 —
+    아직 적은 것이 없는 일꾼이 다시 보고하면 그때 적는다.
     """
     try:
         first = mark_seen(sid, tool_use_id, agent)
         sent = _was_sent(sid, agent, str(tool_use_id or ""))
     except LEDGER_ERRORS as exc:
         raise Skip(f"창 장부를 읽거나 쓰지 못했습니다({type(exc).__name__}: {exc})") from None
-    if not first:
+    if not first and not (card and _ID_RE.fullmatch(agent) and _empty_marker(card, agent).exists()):
         raise Skip(MSG_SECOND)
     if sent:
         raise Skip(MSG_SENT)
@@ -234,19 +244,19 @@ def _check_call(payload: dict[str, Any], resp: dict[str, Any], call: dict[str, A
     """조건 1 · 2 · 3 을 따지고 일꾼 번호를 낸다. 어긋나면 `Skip`."""
     status = resp.get("status")
     if status != "completed":
-        raise Skip(f"일꾼이 끝나지 않았습니다(status={status})")
+        raise Skip(f"일꾼이 아직 끝나지 않았습니다(상태: {status})")
     if resp.get("agentType") != JUDGE_TYPE:
         raise Skip(f"일꾼 종류가 {JUDGE_TYPE} 가 아닙니다({resp.get('agentType')})")
     agent = str(resp.get("agentId") or "")
     if not _ID_RE.fullmatch(agent):
-        raise Skip("일꾼 번호(agentId)를 읽지 못했습니다")
+        raise Skip("일꾼 번호를 읽지 못했습니다")
     meta = _meta_type(payload, agent)
     if meta is not None and meta != JUDGE_TYPE:
-        raise Skip(f"일꾼 기록(meta.json)의 종류가 {JUDGE_TYPE} 가 아닙니다({meta})")
+        raise Skip(f"일꾼 기록에 적힌 종류가 판정 일꾼({JUDGE_TYPE})이 아닙니다({meta})")
     if call is None:
-        raise Skip("이 호출의 judge_call 줄이 없습니다(표지 한 줄로 부르지 않았거나 짝이 안 맞음)")
+        raise Skip(MSG_NO_CALL)
     if not call.get("tagged"):
-        raise Skip("지시문이 표지 한 줄이 아니었습니다(tagged 가 거짓)")
+        raise Skip(MSG_UNTAGGED)
     return agent
 
 
@@ -287,10 +297,10 @@ def _check_unchanged(rows: list[dict[str, Any]], call: dict[str, Any]) -> None:
     """
     since = str(call.get("t") or "")
     if not since:
-        raise Skip("judge_call 줄의 시각을 읽지 못했습니다")
+        raise Skip("판정 일꾼을 부른 시각을 읽지 못했습니다")
     claims = [r for r in rows if r.get("k") in CLAIM_KINDS and str(r.get("t", "")) >= since]
     if claims:
-        raise Skip(MSG_CLAIMED.format(kind=claims[-1].get("k")))
+        raise Skip(MSG_CLAIMED.format(kind=CLAIM_WORDS.get(claims[-1].get("k"), claims[-1].get("k"))))
     if _edit_rows_since(rows, since):
         raise Skip(MSG_CHANGED)
 
@@ -335,7 +345,7 @@ def record(card: str, agent: str, text: str, call: dict[str, Any],
     cdir = ol.tasks_root() / card
     events = cdir / "events.jsonl"
     if not events.is_file():
-        raise Skip("카드 장부(events.jsonl)가 없습니다")
+        raise Skip("카드 기록이 없습니다")
     try:
         rows = ol.read(events)
     except LEDGER_ERRORS as exc:
@@ -350,6 +360,10 @@ def record(card: str, agent: str, text: str, call: dict[str, Any],
         _check_first(cdir, rows, agent)
         _check_unchanged(rows, call)
         planned.extend(_plan(_parse(text, card), rows, call))
+        if not planned:  # 판정 줄이 0개면 보고 글을 두지 않는다 — 같은 일꾼의 다음 보고가 두 번째로 버려지지 않게
+            _empty_marker(card, agent).parent.mkdir(parents=True, exist_ok=True)
+            _empty_marker(card, agent).touch()
+            return []
         sha = _store(cdir, agent, text)
         return [(kind, {"agent": agent, "report": sha, **fields}) for kind, fields in planned]
 
@@ -360,14 +374,23 @@ def record(card: str, agent: str, text: str, call: dict[str, Any],
         raise Skip(f"카드 장부를 읽거나 쓰지 못했습니다({type(exc).__name__}: {exc})") from None
     if planned:  # "판정을 적었습니다"는 판정 줄을 실제로 적은 뒤에만 남긴다(적을 줄이 0개면 남기지 않는다)
         _note_tree(card, notes, sid)
+        _clear_empty(card, agent, sid)
     return planned
+
+
+def _clear_empty(card: str, agent: str, sid: str | None) -> None:
+    """판정 줄이 적혔으니 앞선 0줄 보고의 `.empty` 표시를 지운다. 못 지워도 판정은 이미 적혔다."""
+    try:
+        _empty_marker(card, agent).unlink(missing_ok=True)
+    except OSError as exc:
+        ol.log_error(DEVICE, f".empty 표시를 지우지 못했습니다({type(exc).__name__}: {exc})"[:300], sid)
 
 
 def _record(payload: dict[str, Any], resp: dict[str, Any], card: str,
             call: dict[str, Any] | None) -> list[tuple[str, dict]]:
     """PostToolUse 길 — 조건을 따지고 판정을 옮겨 적는다. 적은 줄 목록을 낸다."""
     agent = _check_call(payload, resp, call)
-    take_report(str(payload.get("session_id")), payload.get("tool_use_id"), agent)
+    take_report(str(payload.get("session_id")), payload.get("tool_use_id"), agent, card)
     return record(card, agent, _report_text(resp), call or {}, str(payload.get("session_id") or ""))
 
 
@@ -375,17 +398,19 @@ def _out(message: str) -> dict[str, Any]:
     return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": message}}
 
 
-def log_skip(sid: str, card: str, why: str, via: str = DEVICE, tail: bool = True) -> str:
+def log_skip(sid: str, card: str, why: str, via: str = DEVICE, tail: bool = True, agent: str = "") -> str:
     """버린 까닭을 `gate_log.jsonl` 에 남기고 알릴 글을 낸다.
 
     `via` 는 줄의 `device` 칸이다. SubagentStop 길은 `judge_stop` 을 넘긴다 — 그 길의 글은 화면에만 뜨고
     총괄에게는 가지 않으므로, 다음 사장님 글이나 기계 글 때 [F](`nudge.judge_skip_lines`)가 이 칸으로 골라 한 번 알린다.
+    `agent` 를 주면 줄에 일꾼 번호를 함께 남긴다(0줄 보고 뒤 같은 일꾼의 다시 보고를 알림에서 잇는 데 쓴다).
     `tail` 이 거짓이면(지문 버림 — 까닭 글이 이미 다시 부르라는 말로 끝난다) 표지 · judge-json 꼬리를 떼고 낸다.
     이 줄조차 못 쓰면 예외가 그대로 올라가 `hook_errors.jsonl` 에 남는다.
     """
+    extra = {"agent": agent} if agent else {}
     ol.append(ol.tasks_root() / "_log" / "gate_log.jsonl", "gate", DEVICE, device=via,
-              rule="judge-skip", session=sid, card=card, reasons=[why])
-    if not tail:
+              rule="judge-skip", session=sid, card=card, reasons=[why], **extra)
+    if not tail or why.rstrip(". ").endswith("주세요"):  # 까닭이 이미 다시 부르라고 하면 같은 말을 또 붙이지 않는다
         return f"판정 보고를 카드 {card} 에 옮겨 적지 않았습니다 — {why}."
     return (f"판정 보고를 카드 {card} 에 옮겨 적지 않았습니다 — {why}. "
             "판정 일꾼은 표지 한 줄로 불러 주세요(백그라운드로 불러도 됩니다). "
