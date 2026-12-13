@@ -232,13 +232,15 @@ def test_bash_post_syncs_commits_only_when_command_has_git(env, monkeypatch):
     sync_calls: list[tuple] = []
     posts: list[tuple] = []
     monkeypatch.setattr(edits, "project_root", lambda payload: Path("C:/DEV/FOMS"))
-    monkeypatch.setattr(order_commits, "sync_commits", lambda root, sid: sync_calls.append((root, sid)) or [{"root": "r"}])
+    monkeypatch.setattr(order_commits, "sync_commits",
+                        lambda root, sid, budget_sec=None: sync_calls.append((root, sid, budget_sec)) or [{"root": "r"}])
     monkeypatch.setattr(edits, "bash_post", lambda payload, synced=None: posts.append(synced) or [])
     monkeypatch.setitem(order_hook.HOOKS, "bash_post", (("edits", order_hook._bash_post),))
     base = {"session_id": SID, "tool_name": "Bash", "hook_event_name": "PostToolUse"}
     order_hook.run("bash_post", {**base, "tool_input": {"command": "ls -la"}})
     order_hook.run("bash_post", {**base, "tool_input": {"command": "git commit -F m.txt"}})
-    assert sync_calls == [(Path("C:/DEV/FOMS"), SID)]
+    # 훅에서는 시간 상한(order_commits.HOOK_BUDGET_SEC)을 켠다
+    assert sync_calls == [(Path("C:/DEV/FOMS"), SID, order_commits.HOOK_BUDGET_SEC)]
     assert posts == [None, [{"root": "r"}]]
 
 
@@ -246,7 +248,7 @@ def test_bash_post_sync_failure_is_logged_but_edits_still_runs(env, monkeypatch)
     import order_commits
     posts: list[object] = []
     monkeypatch.setattr(edits, "project_root", lambda payload: Path("C:/DEV/FOMS"))
-    monkeypatch.setattr(order_commits, "sync_commits", lambda root, sid: (_ for _ in ()).throw(RuntimeError("git 고장")))
+    monkeypatch.setattr(order_commits, "sync_commits", lambda root, sid, budget_sec=None: (_ for _ in ()).throw(RuntimeError("git 고장")))
     monkeypatch.setattr(edits, "bash_post", lambda payload, synced=None: posts.append(synced) or [])
     monkeypatch.setitem(order_hook.HOOKS, "bash_post", (("edits", order_hook._bash_post),))
     order_hook.run("bash_post", {"session_id": SID, "tool_input": {"command": "git status"}})

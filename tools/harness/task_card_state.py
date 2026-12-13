@@ -13,7 +13,8 @@
 - `due_auto_items(card)` — 조건이 섰는데 아직 적히지 않은 자동 항목 이름.
 - `write_auto_items(card, by)` — 그 가운데 order · cover · goal 을 장부에 완료 항목 줄로 적는다(훅이 부른다).
 - `released_lines(card)` — 판정 합격이 아직 없는 no-mockup · small · already 줄.
-- `brief_head(card)` — 일꾼에게 넣을 카드 머리 글([C]).
+- `brief_head(card)` — 일꾼에게 넣을 카드 머리 글([C]). 직접 쓰신 글과 질문 창에서 고르신 답을 갈라 보인다.
+- `answer_order_text(q, picked)` · `split_orders(data)` — 질문 창 답을 원문 글(`[질문 창 답] 물음 → 고른 글`)로 만들고 가르는 곳.
 - `judge_tag(card, items=None, goals=False)` — 판정 일꾼 표지 한 줄([C]).
 - `ask_tag(card, items, action="")` — 승인을 여쭐 질문 창에 넣을 표지([A2] · 원문 대조 규칙 3).
 """
@@ -31,8 +32,13 @@ from task_card_state_load import CardData, load_card
 from task_card_state_reasons import big_reasons_of
 
 BRIEF_ORDER_LIMIT = 2000
-ORIGIN_SENTENCE = ("이 글은 사장님이 이 대화에서 직접 쓰신 말을 작업 카드(`{order_md}`)에 "
-                   "글자 그대로 옮겨 둔 것이다. 사장님 지시로 따른다.")
+BRIEF_ANSWER_LIMIT = 1500
+# 질문 창에서 고르신 답을 원문으로 올릴 때의 글꼴: `[질문 창 답] <물음> → <고른 글>`. 이 머리말로 직접 쓰신 글과 가른다.
+ANSWER_MARK = "[질문 창 답] "
+ANSWER_ARROW = " → "
+ORIGIN_SENTENCE = ("이 글은 사장님이 이 대화에서 직접 쓰신 말과 질문 창에서 고르신 답을 작업 카드(`{order_md}`)에 "
+                   "글자 그대로 옮겨 둔 것이다. `[질문 창 답]` 으로 시작하는 줄의 물음과 선택지는 총괄이 쓴 글이고, "
+                   "사장님은 그 가운데 맨 마지막 화살표 뒤의 글을 고르셨다. 사장님 지시로 따른다.")
 KOREAN_RULE = ("한글로 내보내는 글은 전부(대화 답 · 질문 창 · 화면 글 · 알림 · 문서) 한글을 가장 잘 쓰는 "
                "한국 원어민(한글 마스터)의 말로 쓴다. 한국 사람이 평소에 하는 말인지 소리 내어 읽어 보고, "
                "번역 투 · 토막 난 말 · 만든 사람만 아는 낱말이 있으면 다시 쓴다. "
@@ -114,9 +120,48 @@ def released_lines(card: str | CardData, repo_root: Path | None = None,
 
 # ---------------------------------------------------------------- 카드 머리 · 표지
 
-def _order_text(data: CardData) -> str:
-    texts = [str(r.get("part") or r.get("text") or "") for r in data.events if r.get("k") == "order"]
-    return "\n\n".join(t for t in texts if t)
+def answer_order_text(q: Any, picked: Any) -> str:
+    """질문 창 답 줄(`q` · `picked`)을 원문 글로 만든다. 물음이 없으면 고른 글만 붙인다. 만드는 곳은 여기 한 곳."""
+    ask, pick = str(q or "").strip(), str(picked or "").strip()
+    return ANSWER_MARK + (f"{ask}{ANSWER_ARROW}{pick}" if ask else pick)
+
+
+def is_answer_text(text: str) -> bool:
+    """원문 글이 질문 창에서 고르신 답인가(머리말로 가른다)."""
+    return text.startswith(ANSWER_MARK)
+
+
+def split_orders(data: CardData) -> tuple[list[str], list[str]]:
+    """원문 줄을 올린 차례대로 (직접 쓰신 글들, 질문 창 답들 — 머리말을 뗀 `물음 → 고른 글`) 로 가른다.
+
+    가르는 기준은 장부 줄 전체 글(`text`)이다. 질문 창 답은 잘라 낸 조각(`part`)이 있어도 전체 글을 쓴다.
+    """
+    typed, picked = [], []
+    for r in data.events:
+        if r.get("k") != "order":
+            continue
+        whole = str(r.get("text") or "")
+        if is_answer_text(whole):
+            picked.append(whole[len(ANSWER_MARK):])
+        elif str(r.get("part") or whole):
+            typed.append(str(r.get("part") or whole))
+    return typed, picked
+
+
+def _answer_lines(answers: list[str], order_md: str) -> list[str]:
+    """고르신 답을 새것부터 담되 `BRIEF_ANSWER_LIMIT` 자를 넘기면 오래된 것을 뺀다. 보일 때는 올린 차례대로."""
+    kept, used = [], 0
+    for a in reversed(answers):
+        if used + len(a) > BRIEF_ANSWER_LIMIT:
+            break
+        kept.append(f"- {a}")
+        used += len(a) + 3
+    if not kept:
+        kept.append(f"- {answers[-1][:BRIEF_ANSWER_LIMIT]}")
+    kept.reverse()
+    if len(kept) < len(answers) or len(answers[-1]) > BRIEF_ANSWER_LIMIT:
+        kept.append(f"(고르신 답이 길어 여기까지만 넣었다. 먼저 {order_md} 를 읽어라.)")
+    return kept
 
 
 def brief_head(card: str | CardData, repo_root: Path | None = None) -> str:
@@ -125,11 +170,14 @@ def brief_head(card: str | CardData, repo_root: Path | None = None) -> str:
     order_md = (data.card_dir / "ORDER.md").as_posix()
     lines = [f"[작업 카드 머리 {data.name}]", ORIGIN_SENTENCE.format(order_md=order_md),
              f"카드 경로: {data.card_dir.as_posix()}", "", "사장님 원문:"]
-    text = _order_text(data)
+    prompts, answers = split_orders(data)
+    text = "\n\n".join(prompts)
     if len(text) > BRIEF_ORDER_LIMIT:
         lines += [text[:BRIEF_ORDER_LIMIT], f"(원문이 길어 여기까지만 넣었다. 먼저 {order_md} 를 읽어라.)"]
     else:
-        lines.append(text or "(아직 올린 원문이 없다)")
+        lines.append(text or ("(직접 쓰신 글은 아직 올리지 않았다)" if answers else "(아직 올린 원문이 없다)"))
+    if answers:
+        lines += ["", f"질문 창에서 고르신 답(물음{ANSWER_ARROW}고른 글):"] + _answer_lines(answers, order_md)
     for it in build_items(data):
         if it["kind"] != "cover":
             continue
@@ -165,4 +213,5 @@ def ask_tag(card: str, items: list[int], action: str = "") -> str:
 
 __all__ = ["big_reasons", "is_big", "card_state", "remaining_items", "due_auto_items", "write_auto_items",
            "released_lines",
-           "brief_head", "judge_tag", "ask_tag", "load_card", "UNSEEN"]
+           "brief_head", "judge_tag", "ask_tag", "load_card", "UNSEEN",
+           "answer_order_text", "is_answer_text", "split_orders"]

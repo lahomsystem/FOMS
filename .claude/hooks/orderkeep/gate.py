@@ -170,9 +170,9 @@ def _record(sid: str, card: str | None, rule: str, why: str, enforce: bool) -> N
     mark = base / "would" / f"{DEVICE}-{rule}"
     if mark.exists():
         return
-    mark.parent.mkdir(parents=True, exist_ok=True)
-    mark.write_text("", encoding="utf-8")
     _log_row(sid, card, rule, would="deny", did="allow", reasons=[why])
+    mark.parent.mkdir(parents=True, exist_ok=True)  # 줄을 적은 뒤에 표시(적기가 틀어지면 다음에 다시 적는다)
+    mark.write_text("", encoding="utf-8")
 
 
 def _deny(text: str) -> dict[str, Any]:
@@ -187,7 +187,13 @@ def _context(text: str) -> dict[str, Any]:
 def _refuse(sid: str, card: str | None, hits: list[tuple[int, str]]) -> dict[str, Any] | None:
     enforce = ol.mode(DEVICE) == "enforce"
     for rule, why in hits:
-        _record(sid, card, f"rule-{rule}", why, enforce)
+        try:  # 줄을 못 적어도 막음 응답은 돌려준다(적기 고장은 hook_errors 에만 남긴다)
+            _record(sid, card, f"rule-{rule}", why, enforce)
+        except Exception as exc:  # noqa: BLE001 — 기록 실패가 막음을 삼키지 않게
+            try:  # 오류 장부마저 못 적어도 막음 응답은 돌려준다
+                ol.log_error(DEVICE, f"gate_log 적기 실패: {type(exc).__name__}: {exc}"[:300], sid)
+            except Exception:  # noqa: BLE001
+                pass
     return _deny("\n".join(why for _, why in hits)) if enforce else None
 
 

@@ -84,7 +84,7 @@ def test_long_order_stays_within_budget_with_origin_first(env):
         assert text.startswith(origin())
         assert (ol.tasks_root() / CARD / "ORDER.md").as_posix() in text
         assert "지금 읽어라" in text
-        assert text.count("가") == compact.FIRST_CAP
+        assert text.replace(origin(), "").count("가") == compact.FIRST_CAP  # 출처 문장 속 "가" 는 뺀다
 
 
 def test_many_orders_keep_first_whole_and_newest_first(env):
@@ -212,6 +212,34 @@ def test_replay_compact_twice_keeps_order_and_counts(env):
         assert FIRST in text and "둘째 말씀" in text
     assert first.startswith(origin()) and second.startswith(origin())
     assert [r["count"] for r in compact_rows()] == [1, 2]
+
+
+# ---------------------------------------------------------------- 일꾼 압축은 총괄 창의 압축이 아니다
+
+WORKER = {"agent_id": "a4097504892d1794b", "agent_type": "general-purpose"}
+
+
+def test_worker_compact_is_not_counted_but_main_compact_is(env):
+    """실측 입력: 일꾼의 SessionStart(compact)에는 agent_id · agent_type 이 붙고 총괄 것에는 없다."""
+    make_card()
+    start("compact")
+    start("compact", **WORKER)
+    start("compact", agent_id="a2", agent_type="")  # 이름 없는 내부 일꾼도 agent_id 로 가른다
+    start("compact")
+    assert [r["count"] for r in compact_rows()] == [1, 2]
+
+
+def test_worker_compact_still_gets_order_text_but_writes_no_row(env):
+    make_card(orders=(FIRST, "둘째 말씀"))
+    text = context(start("compact", **WORKER))
+    assert FIRST in text and "둘째 말씀" in text
+    assert compact_rows() == []
+
+
+def test_agent_type_alone_is_not_a_worker(env):
+    """`--agent` 로 연 총괄 창은 agent_type 만 온다 — 그 창의 압축은 센다."""
+    start("compact", agent_type="main-agent")
+    assert [r["count"] for r in compact_rows()] == [1]
 
 
 # ---------------------------------------------------------------- 켜는 방식 · 고장

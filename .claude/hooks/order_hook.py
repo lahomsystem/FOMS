@@ -11,6 +11,7 @@
   이미 있는 훅(`ctx_gate.py` · `session_start.py` · `guard_shell.py` · `post_bash.py`)은 안에서 `attach`(= `run` 뒤 기존 출력과 합치기)를 부른다.
 
 켜는 방식이 `off` 이면 아무것도 하지 않고 출력도 없다. 끝 코드는 늘 0 이다.
+장치를 돌린 사건은 걸린 시간을 `tasks/_log/hook_ms.log` 에 한 줄 남긴다(`hook_timing.py`, §3.1-6 · §9.2).
 """
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ import importlib
 import json
 import os
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable
@@ -28,6 +30,7 @@ for _p in (str(_HOOKS), str(_HARNESS)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+import hook_timing  # noqa: E402
 import order_ledger as ol  # noqa: E402
 
 Step = tuple[str, Callable[[dict[str, Any]], Any]]
@@ -74,7 +77,7 @@ def _sync(payload: dict[str, Any]) -> list[dict] | None:
     if root is None or not sid:
         return None
     import order_commits  # type: ignore[import-not-found]
-    return order_commits.sync_commits(root, sid)
+    return order_commits.sync_commits(root, sid, budget_sec=order_commits.HOOK_BUDGET_SEC)
 
 
 def _commits(payload: dict[str, Any]) -> list[dict] | None:
@@ -106,6 +109,15 @@ def _bg_settle(payload: dict[str, Any]) -> Any:
     return None
 
 
+def _bg_sweep(payload: dict[str, Any]) -> Any:
+    """일꾼이 뒤로 보낸 명령의 끝 알림은 프롬프트로 오지 않는다. 대화 기록에서 주워 앞 기록과 견준다."""
+    tp = payload.get("transcript_path")
+    if not tp:
+        return None
+    _mod("edits_bash").bg_sweep(payload.get("session_id"), tp, lambda p=None: _commits(p or payload))
+    return None
+
+
 def _daily_prune(payload: dict[str, Any]) -> Any:
     """새로 시작할 때 하루에 한 번만 오래된 장부를 정리한다."""
     if payload.get("source") != "startup":
@@ -116,6 +128,7 @@ def _daily_prune(payload: dict[str, Any]) -> Any:
         return None
     stamp.parent.mkdir(parents=True, exist_ok=True)
     stamp.write_text(today, encoding="utf-8")
+    hook_timing.prune(stamp.parent, PRUNE_DAYS)
     import order_ledger_checks as chk  # type: ignore[import-not-found]
     chk.prune(PRUNE_DAYS)
     return None
@@ -134,10 +147,10 @@ HOOKS: dict[str, tuple[Step, ...]] = {
     "sub_start": (("brief", _call_of("brief", "subagent_start")),),
     "brief": (("brief", _handle_of("brief")),),
     "judge": (("judge", _handle_of("judge")),),
-    "judge_stop": (("judge_stop", _handle_of("judge_stop")),),
+    "judge_stop": (("judge_stop", _handle_of("judge_stop")), ("edits", _bg_sweep)),
     "ask_pre": (("answers", _call_of("answers", "handle")),),
     "ask_post": (("answers", _call_of("answers", "handle")),),
-    "turn_end": (("turn_end", _handle_of("turn_end")),),
+    "turn_end": (("turn_end", _handle_of("turn_end")), ("edits", _bg_sweep)),
 }
 
 
@@ -201,10 +214,23 @@ def run(name: str, payload: dict[str, Any]) -> dict[str, Any] | str | None:
         return None
     # 창 번호를 묶어 두면 장부 뿌리가 그 창이 처음 잡은 저장소로 고정된다(작업 폴더가 옮겨 가도 갈라지지 않는다).
     with ol.session_scope(payload.get("session_id")):
-        return _run_steps(steps, payload)
+        return _run_steps(steps, payload, name)
 
 
-def _run_steps(steps: list[Step], payload: dict[str, Any]) -> dict[str, Any] | str | None:
+def _note_time(name: str, payload: dict[str, Any], started: float) -> None:
+    """이번 사건에 걸린 시간을 남긴다. Bash 사건이면 명령에 `git` 이 들었는지도 함께 적는다."""
+    try:
+        git = None
+        if name.startswith("bash_"):
+            git = "git" in str((payload.get("tool_input") or {}).get("command", "")).lower()
+        hook_timing.record(ol.tasks_root() / "_log", name, payload.get("session_id"),
+                           (time.perf_counter() - started) * 1000, git)
+    except Exception:  # noqa: BLE001 — 시간 적기가 훅을 깨면 안 된다
+        pass
+
+
+def _run_steps(steps: list[Step], payload: dict[str, Any], name: str = "") -> dict[str, Any] | str | None:
+    started = time.perf_counter()
     try:
         if ol.mode() == "off":
             return None
@@ -217,7 +243,10 @@ def _run_steps(steps: list[Step], payload: dict[str, Any]) -> dict[str, Any] | s
             outputs.append(step(payload))
         except BaseException as exc:  # noqa: BLE001 — 한 장치의 고장(SystemExit 포함)이 다른 장치를 막지 않는다
             _log_fail(device, exc, payload.get("session_id"))
-    return merge(outputs)
+    out = merge(outputs)
+    if name:
+        _note_time(name, payload, started)
+    return out
 
 
 def attach(name: str, payload: dict[str, Any], existing: dict[str, Any] | None) -> dict[str, Any] | str | None:

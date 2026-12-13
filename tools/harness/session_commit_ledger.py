@@ -12,6 +12,7 @@ import tempfile
 from datetime import datetime, timezone
 from typing import Any
 
+from atomic_replace import replace_with_retry
 from paths import HARNESS_RUNTIME_DIR
 
 LEDGER_FILENAME = "session_commit_ledger.json"
@@ -60,7 +61,7 @@ def save_ledger(project_root: str, data: dict[str, Any]) -> None:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             json.dump(data, handle, ensure_ascii=False, indent=2)
             handle.write(chr(10))
-        os.replace(tmp, path)
+        replace_with_retry(tmp, path)
     except BaseException:
         try:
             os.unlink(tmp)

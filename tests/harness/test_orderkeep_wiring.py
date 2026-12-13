@@ -236,15 +236,16 @@ def test_ctx_gate_existing_reminder_kept_when_order_silent_or_broken(monkeypatch
 # ---------------------------------------------------------------- guard_shell: 기존 판정이 먼저
 
 def _guard(monkeypatch, capsys, existing, order_out=None, broken=False):
-    hook = load_hook("guard_shell")
-    monkeypatch.setattr(hook, "read_stdin_json", lambda: {"session_id": "s", "tool_input": {"command": "rm -rf x"}})
-    monkeypatch.setattr(hook, "_decide", lambda payload, command: existing)
-    if broken:
-        monkeypatch.setitem(sys.modules, "order_hook", None)
-    else:
-        monkeypatch.setattr(order_hook, "run", lambda name, payload: order_out)
-    hook.main()
-    monkeypatch.undo()  # 다음 부르기는 새로 바꿔 끼운다
+    # 부르기마다 따로 바꿔 끼운다 — monkeypatch.undo() 는 conftest 가 넣은 임시 장부 경로까지 풀어 버린다.
+    with pytest.MonkeyPatch.context() as mp:
+        hook = load_hook("guard_shell")
+        mp.setattr(hook, "read_stdin_json", lambda: {"session_id": "s", "tool_input": {"command": "rm -rf x"}})
+        mp.setattr(hook, "_decide", lambda payload, command: existing)
+        if broken:
+            mp.setitem(sys.modules, "order_hook", None)
+        else:
+            mp.setattr(order_hook, "run", lambda name, payload: order_out)
+        hook.main()
     out = capsys.readouterr().out
     return json.loads(out) if out else None
 
@@ -282,19 +283,19 @@ def test_guard_shell_classifier_crash_still_asks_and_runs_order(monkeypatch, cap
 
 def test_session_start_merges_and_survives_import_failure(monkeypatch, capsys):
     for broken in (False, True):
-        hook = load_hook("session_start")
-        monkeypatch.setattr(hook, "read_stdin_json", lambda: {"session_id": "s", "source": "compact"})
-        monkeypatch.setattr(hook, "_build_context", lambda source: ("", ""))
-        if broken:
-            monkeypatch.setitem(sys.modules, "order_hook", None)
-        else:
-            monkeypatch.setattr(order_hook, "run", lambda name, payload: ctx("원문 다시", "SessionStart"))
-        with pytest.raises(SystemExit) as ex:
-            hook.main()
+        with pytest.MonkeyPatch.context() as mp:  # undo() 는 conftest 의 임시 장부 경로까지 푼다
+            hook = load_hook("session_start")
+            mp.setattr(hook, "read_stdin_json", lambda: {"session_id": "s", "source": "compact"})
+            mp.setattr(hook, "_build_context", lambda source: ("", ""))
+            if broken:
+                mp.setitem(sys.modules, "order_hook", None)
+            else:
+                mp.setattr(order_hook, "run", lambda name, payload: ctx("원문 다시", "SessionStart"))
+            with pytest.raises(SystemExit) as ex:
+                hook.main()
         assert ex.value.code == 0
         out = capsys.readouterr().out
         assert out == ("" if broken else json.dumps(ctx("원문 다시", "SessionStart"), ensure_ascii=False))
-        monkeypatch.undo()
 
 
 # ---------------------------------------------------------------- 실제 프로세스로 잰 시간
@@ -361,12 +362,13 @@ def test_bash_pre_and_edit_pre_median_under_limit_with_big_card(env):
 # ---------------------------------------------------------------- U20 검토 결함 1~3
 
 def _guard_steps(monkeypatch, capsys, existing, step):
-    hook = load_hook("guard_shell")
-    monkeypatch.setattr(hook, "read_stdin_json", lambda: {"session_id": "s", "tool_input": {"command": "git reset --hard HEAD~1"}})
-    monkeypatch.setattr(hook, "_decide", lambda payload, command: existing)
-    monkeypatch.setitem(order_hook.HOOKS, "bash_pre", (("edits", step),))
-    hook.main()
-    monkeypatch.undo()
+    # monkeypatch.undo() 를 쓰면 conftest 의 FOMS_ORDER_TASKS_ROOT 까지 풀려 실제 장부 폴더에 쓴다.
+    with pytest.MonkeyPatch.context() as mp:
+        hook = load_hook("guard_shell")
+        mp.setattr(hook, "read_stdin_json", lambda: {"session_id": "s", "tool_input": {"command": "git reset --hard HEAD~1"}})
+        mp.setattr(hook, "_decide", lambda payload, command: existing)
+        mp.setitem(order_hook.HOOKS, "bash_pre", (("edits", step),))
+        hook.main()
     return capsys.readouterr().out
 
 

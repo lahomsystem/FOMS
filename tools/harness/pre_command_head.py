@@ -16,6 +16,7 @@ import os
 import tempfile
 import time
 
+from atomic_replace import replace_with_retry
 from effective_repo import _git, resolve_repo_root
 from paths import HARNESS_RUNTIME_DIR
 from record_git_commit_ledger import recorded_git_actions
@@ -117,7 +118,7 @@ def note_command_start(
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             json.dump({"head": head, "repo": repo_root}, handle)
-        os.replace(tmp, path)
+        replace_with_retry(tmp, path)
     except BaseException:
         try:
             os.unlink(tmp)

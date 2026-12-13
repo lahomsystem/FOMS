@@ -41,6 +41,10 @@ from shared_utils import (  # type: ignore[import-not-found]  # noqa: E402
     read_stdin_json,
     write_stdout_json,
 )
+_tools_harness = os.path.join(os.path.dirname(os.path.dirname(_dir)), "tools", "harness")
+if _tools_harness not in sys.path:
+    sys.path.insert(0, _tools_harness)
+from atomic_replace import discard, replace_with_retry  # type: ignore[import-not-found]  # noqa: E402
 
 # 상태 파일: {"session_id": str, "last_fire_ts": float} — 쿨다운 전용.
 # 단일 파일이라 동시 세션이 서로의 쿨다운을 덮는다(리마인더가 조금 일찍 뜨는
@@ -90,9 +94,13 @@ def _write_state(state: dict) -> None:
     path = _state_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
-    with open(tmp, "w", encoding="utf-8") as handle:
-        json.dump(state, handle, ensure_ascii=False)
-    os.replace(tmp, path)
+    try:
+        with open(tmp, "w", encoding="utf-8") as handle:
+            json.dump(state, handle, ensure_ascii=False)
+        replace_with_retry(tmp, path)
+    except BaseException:
+        discard(tmp)
+        raise
 
 
 def _env_int(name: str, default: int) -> int:
@@ -198,6 +206,8 @@ def _with_orderkeep(payload: dict, existing: dict | None) -> dict | str | None:
     """일 지키기 장치(`order_hook` 의 `prompt`: 사장님 글 적기 → `<task-notification>` 글이면 `edits.bg_settle`
     → 알림)를 부르고 기존 출력 뒤에 합친다. 불러오기부터 깨져도 기존 출력을 그대로 돌려준다(설계서 [W])."""
     try:
+        if _dir not in sys.path:  # 시험이 불러온 뒤 경로를 되돌려도 옆 모듈을 찾게
+            sys.path.insert(0, _dir)
         import order_hook  # type: ignore[import-not-found]
 
         return order_hook.attach("prompt", payload, existing)

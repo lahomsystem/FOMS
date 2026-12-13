@@ -13,6 +13,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+import atomic_replace
+
 
 class LedgerError(Exception):
     """장부 모양 · 쓰임 오류."""
@@ -74,10 +76,7 @@ def _read_pin(sid: str) -> Path | None:
 def _write_pin(sid: str, root: Path) -> None:
     pin = _pin_file(sid)
     try:
-        pin.parent.mkdir(parents=True, exist_ok=True)
-        tmp = pin.with_name(pin.name + f".{os.getpid()}.tmp")
-        tmp.write_text(str(root), encoding="utf-8")
-        os.replace(tmp, pin)
+        atomic_replace.atomic_write_text(pin, str(root))
     except OSError:
         pass
 

@@ -22,6 +22,11 @@ from contextlib import contextmanager
 from datetime import datetime
 from typing import Iterator
 
+_HERE = os.path.dirname(os.path.abspath(__file__))
+if _HERE not in sys.path:  # spec_from_file_location 으로 바로 불러와도 옆 모듈을 찾게
+    sys.path.insert(0, _HERE)
+from atomic_replace import discard, replace_with_retry  # noqa: E402
+
 try:  # Windows 운영 환경
     import msvcrt
 except ImportError:  # pragma: no cover - POSIX(CI ubuntu)
@@ -161,9 +166,13 @@ def _atomic_write(path: str, content: str) -> None:
     """
     _ensure_parent(path)
     tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
-    with open(tmp, "w", encoding="utf-8") as handle:
-        handle.write(content)
-    os.replace(tmp, path)
+    try:
+        with open(tmp, "w", encoding="utf-8") as handle:
+            handle.write(content)
+        replace_with_retry(tmp, path)
+    except BaseException:
+        discard(tmp)
+        raise
 
 
 def _read_text(path: str) -> str:

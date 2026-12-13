@@ -121,10 +121,11 @@ def _gate(sid: str, card: str | None, rule: str, decided: str, why: str) -> None
         mark = base / "would" / f"{DEVICE}-{rule}"
         if mark.exists():
             return
-        mark.parent.mkdir(parents=True, exist_ok=True)
-        mark.write_text("", encoding="utf-8")
     ol.append(ol.tasks_root() / "_log" / "gate_log.jsonl", "gate", DEVICE, device=DEVICE, rule=rule,
               session=sid, card=card, reasons=[why], **{key: "deny"})
+    if key == "would":  # 줄을 적은 뒤에 표시(적기가 틀어지면 다음에 다시 적는다)
+        mark.parent.mkdir(parents=True, exist_ok=True)
+        mark.write_text("", encoding="utf-8")
 
 
 # ---------------------------------------------------------------- 출력 모양
@@ -146,7 +147,13 @@ def decision_of(out: dict[str, Any] | None) -> str | None:
 def _refuse(sid: str, card: str | None, rule: str, reason: str) -> dict[str, Any] | None:
     """enforce 면 거절 출력, log 면 막았을 일만 적고 None."""
     decided = ol.mode(DEVICE)
-    _gate(sid, card, rule, decided, reason)
+    try:  # 줄을 못 적어도 막음 응답은 돌려준다(적기 고장은 hook_errors 에만 남긴다)
+        _gate(sid, card, rule, decided, reason)
+    except Exception as exc:  # noqa: BLE001 — 기록 실패가 막음을 삼키지 않게
+        try:  # 오류 장부마저 못 적어도 막음 응답은 돌려준다
+            ol.log_error(DEVICE, f"gate_log 적기 실패: {type(exc).__name__}: {exc}"[:300], sid)
+        except Exception:  # noqa: BLE001
+            pass
     return _deny(reason) if decided == "enforce" else None
 
 

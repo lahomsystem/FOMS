@@ -23,6 +23,7 @@ import order_ledger as ol
 import order_ledger_checks as chk
 import task_card_base as b
 import task_card_items as ci
+import task_card_state as tcs
 import task_card_state_load as tcsl
 
 READ_COMMANDS = ("owner", "ask-tag", "brief-head", "judge-brief", "summary", "status", "close")
@@ -105,6 +106,8 @@ def extract_part(text: str, part: str) -> str | None:
 
 def effective_text(row: dict[str, Any]) -> str:
     """원문 줄이 말하는 글 — 골라낸 부분이 있으면 그것, 없으면 글 전체."""
+    if tcs.is_answer_text(str(row.get("text") or "")):
+        return str(row.get("text") or "")  # 질문 창 답은 물음과 한 쌍이라 잘라 쓰지 않는다
     return str(row.get("part") or row.get("text") or "")
 
 
@@ -134,10 +137,29 @@ def _picked_text(data: tcsl.CardData, pick: str) -> str:
         raise b.CmdError("이 카드에 붙은 창의 글이 아닙니다", 3)
     if row.get("k") not in ORDER_KINDS:
         raise b.CmdError("사장님 글이나 질문 창의 답만 원문으로 올릴 수 있습니다", 3)
-    text = str((row.get("text") if row.get("k") == "prompt" else row.get("picked")) or "")
-    if not text.strip() or ol.is_machine_text(text):
+    text = source_text(row)
+    own = str((row.get("text") if row.get("k") == "prompt" else row.get("picked")) or "")
+    if not own.strip() or ol.is_machine_text(own):
         raise b.CmdError("빈 글이나 기계가 보낸 글은 원문으로 올릴 수 없습니다", 3)
     return text
+
+
+def source_text(row: dict[str, Any]) -> str:
+    """장부 줄이 원문으로 올라갈 때의 글. 직접 쓰신 글은 그대로, 질문 창 답은 `[질문 창 답] 물음 → 고른 글`.
+
+    원문 줄의 글이 장부와 글자까지 같은지 대는 기준도 이 함수다(`order_matches_ledger`).
+    """
+    if row.get("k") == "prompt":
+        return str(row.get("text") or "")
+    return tcs.answer_order_text(row.get("q"), row.get("picked"))
+
+
+def order_matches_ledger(order_row: dict[str, Any]) -> bool:
+    """카드의 원문 줄이 장부(`pick` 이 가리키는 줄)에서 만든 글과 글자까지 같은가. 장부를 못 찾으면 거짓."""
+    try:
+        return str(order_row.get("text") or "") == source_text(chk.resolve_pick(str(order_row.get("pick"))))
+    except ol.LedgerError:
+        return False
 
 
 def cmd_order(a: argparse.Namespace) -> int:
@@ -146,6 +168,8 @@ def cmd_order(a: argparse.Namespace) -> int:
     data = b._need_card(sid)
     text = _picked_text(data, a.pick)
     part = None
+    if a.part is not None and tcs.is_answer_text(text):
+        raise b.CmdError("질문 창 답은 일부만 올릴 수 없습니다. `--part` 없이 통째로 올리세요", 3)
     if a.part is not None:
         part = extract_part(text, a.part)
         if part is None:
@@ -155,7 +179,9 @@ def cmd_order(a: argparse.Namespace) -> int:
         print("이미 올린 원문입니다")
         return 0
     row = b._ev(data.name, "order", "order", pick=a.pick.strip(), text=text, part=part)
-    sentences = chk.split_sentences(part or text)
+    # 질문 창 답은 물음과 고른 글이 한 쌍이라 한 조각으로 둔다(문장으로 끊으면 고른 글이 물음과 떨어진다).
+    whole = tcs.is_answer_text(text) and part is None
+    sentences = [text] if whole else chk.split_sentences(part or text)
     for i, s in enumerate(sentences, 1):
         b._ev(data.name, "clause", "order", order=row["n"], index=i, text=s)
     rebuild_order_md(data.name)

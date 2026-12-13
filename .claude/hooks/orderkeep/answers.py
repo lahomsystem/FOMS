@@ -116,14 +116,20 @@ def _log(sid: str, rule: str, **fields: Any) -> None:
               rule=rule, session=sid, **fields)
 
 
+def _would_mark(sid: str, rule: str, card: str | None) -> Path:
+    return edits.session_dir(sid) / "would" / f"{DEVICE}-{rule}-{card or 'none'}"
+
+
 def _first_would(sid: str, rule: str, card: str | None) -> bool:
-    """log 에서 같은 창 · 같은 규칙 · 같은 카드에 `would` 를 처음 적는 것이면 참(§3.1-4)."""
-    mark = edits.session_dir(sid) / "would" / f"{DEVICE}-{rule}-{card or 'none'}"
-    if mark.exists():
-        return False
+    """log 에서 같은 창 · 같은 규칙 · 같은 카드에 `would` 를 아직 안 적었으면 참(§3.1-4).
+    표시는 줄을 적은 뒤에 `_mark_would` 로 만든다."""
+    return not _would_mark(sid, rule, card).exists()
+
+
+def _mark_would(sid: str, rule: str, card: str | None) -> None:
+    mark = _would_mark(sid, rule, card)
     mark.parent.mkdir(parents=True, exist_ok=True)
     mark.write_text("", encoding="utf-8")
-    return True
 
 
 def _deny(reasons: list[str]) -> dict[str, Any]:
@@ -142,11 +148,19 @@ def ask_pre(payload: dict[str, Any], sid: str) -> dict[str, Any] | None:
     if bad:
         deny = ol.mode(DEVICE) == "enforce"
         card = edits.current_card(sid)
+        try:  # 줄을 못 적어도 막음 응답은 돌려준다(적기 고장은 hook_errors 에만 남긴다)
+            if deny:
+                _log(sid, "ask-tag", card=card, did="deny", reasons=bad)
+            elif _first_would(sid, "ask-tag", card):
+                _log(sid, "ask-tag", card=card, would="deny", did="allow", reasons=bad)
+                _mark_would(sid, "ask-tag", card)
+        except Exception as exc:  # noqa: BLE001 — 기록 실패가 막음을 삼키지 않게
+            try:  # 오류 장부마저 못 적어도 막음 응답은 돌려준다
+                ol.log_error(DEVICE, f"gate_log 적기 실패: {type(exc).__name__}: {exc}"[:300], sid)
+            except Exception:  # noqa: BLE001
+                pass
         if deny:
-            _log(sid, "ask-tag", card=card, did="deny", reasons=bad)
             return _deny(bad)
-        if _first_would(sid, "ask-tag", card):
-            _log(sid, "ask-tag", card=card, would="deny", did="allow", reasons=bad)
     ol.append(prompt.owner_file(sid), "ask", BY, tool_use_id=payload.get("tool_use_id"),
               qs=qs, tag=tag_text(tags))
     return None

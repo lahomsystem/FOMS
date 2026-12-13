@@ -7,15 +7,13 @@
   나온 파일과 `tasks/` 아래 파일의 크기 · 고친 시각을 `bash_pre/<tool_use_id>.json` 에 적는다.
 - 뒤(`bash_post` · `bash_fail`): 같은 `tool_use_id` 의 앞 기록과 견줘 달라진 파일을 `shell` 줄로 적고,
   `tasks/` 아래 장부가 없어졌거나 줄었거나 사슬 · `.head` · 비교 보고서 지문이 어긋났으면 `tamper` 를 적는다.
-  뒤에서 도는 Bash(`backgroundTaskId`)는 앞 기록을 지우지 않고 남겨 `bg_settle` 이 마저 견준다.
-  `<task-notification>` 글에는 명령 글 · cwd 가 없으므로, 앞 기록에 `command` · `cwd` 를 함께 적어 두었다가
-  `bg_settle` 이 꺼내 `bash_post` 와 같은 입력으로 원장 기록 · 커밋 옮기기를 부른다.
+  뒤에서 도는 Bash(`backgroundTaskId`)는 앞 기록을 지우지 않고 남겨 `bg_settle` 이 마저 견준다
+  (본문은 `edits_sweep.py`). 끝난 명령의 앞 기록은 `claim_pre` 로 이름을 바꿔 먼저 쥔 쪽 하나만 맞춘다.
 - 카드 없는 창의 뒤 훅은 `sync_commits` 가 줄을 적었을 때 카드를 여는 일만 한다.
 """
 
 from __future__ import annotations
 
-import inspect
 import json
 import os
 import re
@@ -152,6 +150,57 @@ def tasks_snapshot() -> dict[str, list[int]]:
 
 # ---------------------------------------------------------------- 앞
 
+#: 앞 기록이 이보다 오래 그대로면 임자 없는 찌꺼기다(뒤에서 돈 명령의 알림이 끝내 안 온 것). 하루.
+PRE_STALE_SECONDS = 24 * 3600
+#: 앞 기록 치우기를 마지막으로 한 때(고친 시각). 모든 창 폴더를 훑는 일은 하루 한 번만 한다.
+PRUNE_STAMP = "bash_pre_prune.stamp"
+
+
+def prune_stale_pre_daily(now: float | None = None) -> int:
+    """`prune_stale_pre` 를 하루 한 번만 부른다. 창이 많으면 훑는 데만 수십 ms 가 들어 Bash 마다 하지 않는다."""
+    t = time.time() if now is None else now
+    stamp = ol.tasks_root() / "_log" / PRUNE_STAMP
+    try:
+        if t - stamp.stat().st_mtime < PRE_STALE_SECONDS:
+            return 0
+    except OSError:
+        pass
+    try:  # 먼저 찍어 두어 같은 때 들어온 다른 훅이 또 훑지 않게 한다. 못 찍어도 치우기는 한다
+        stamp.parent.mkdir(parents=True, exist_ok=True)
+        stamp.touch()
+        os.utime(stamp, (t, t))
+    except OSError:
+        pass
+    return prune_stale_pre(t)
+
+
+def prune_stale_pre(now: float | None = None) -> int:
+    """모든 창의 `bash_pre/` 에서 하루 넘게 손대지 않은 앞 기록을 지운다. 지운 개수를 낸다.
+
+    뒤에서 도는 명령은 앞 기록을 남겨 두고 알림이 와야 지우는데, 알림이 안 오면 영영 쌓인다.
+    고친 시각이 하루 안인 것(지금 도는 명령)은 건드리지 않는다. 실패는 삼킨다.
+    """
+    cutoff = (time.time() if now is None else now) - PRE_STALE_SECONDS
+    removed = 0
+    try:
+        folders = [d / "bash_pre" for d in (ol.tasks_root() / "_sessions").iterdir()]
+    except OSError:
+        return 0
+    for folder in folders:
+        try:
+            files = [*folder.glob("*.json"), *folder.glob("*.claim")]  # 쥔 채 죽은 기록도 치운다
+        except OSError:
+            continue
+        for f in files:
+            try:
+                if f.stat().st_mtime < cutoff:
+                    f.unlink()
+                    removed += 1
+            except OSError:
+                continue
+    return removed
+
+
 def bash_pre(payload: dict[str, Any]) -> dict[str, Any] | None:
     """큰 일 카드 창의 Bash 앞 기록. 카드가 없거나 가벼운 카드면 git 을 부르지 않고 끝낸다."""
     sid, tid = payload.get("session_id"), payload.get("tool_use_id")
@@ -179,6 +228,16 @@ def bash_pre(payload: dict[str, Any]) -> dict[str, Any] | None:
            "files": {p: _stat(Path(repo) / p) for p in status} if repo else {},
            "tasks": tasks_snapshot()}
     core.dump_json(pre_path(sid, tid), rec)
+    try:
+        prune_stale_pre_daily()
+    except Exception:  # 치우기가 막혀도 앞 기록 적기는 그대로
+        pass
+    transcript = payload.get("transcript_path")
+    if isinstance(transcript, str) and transcript:
+        # 일꾼이 뒤로 보낸 명령은 알림이 프롬프트로 안 온다 — 대화 기록에서 줍는다. 여기엔 커밋 옮기기가
+        # 없으니 git 이 든 명령은 턴 끝 줍기에 넘기고, 방금 부른 git status 는 같은 저장소 기록에 같이 쓴다
+        cache = {(repo, tuple(watch)): status} if repo else {}
+        bg_sweep(sid, transcript, defer_git=True, status_cache=cache)
     return rec
 
 
@@ -285,14 +344,25 @@ def watch_ledgers(sid: str, rec: dict[str, Any]) -> list[dict[str, Any]]:
 
 # ---------------------------------------------------------------- 뒤
 
-def _shell_rows(sid: str, tid: str, rec: dict[str, Any]) -> list[dict[str, Any]]:
+def _shell_rows(sid: str, tid: str, rec: dict[str, Any],
+                status_cache: dict[tuple, list[str]] | None = None) -> list[dict[str, Any]]:
+    """`status_cache` 가 오면 같은 저장소 · 같은 지켜볼 파일의 `git status` 를 훅 한 번에 한 번만 부른다."""
     repo = rec.get("repo")
     if not repo:
         return []
     before = rec.get("files") or {}
-    paths = sorted(set(before) | set(git_status(repo, rec.get("watch") or [])))
+    watch = rec.get("watch") or []
+    key = (repo, tuple(watch))
+    if status_cache is not None and key in status_cache:
+        status = status_cache[key]
+    else:
+        status = git_status(repo, watch)
+        if status_cache is not None:
+            status_cache[key] = status
+    paths = sorted(set(before) | set(status))
     now = {p: _stat(Path(repo) / p) for p in paths}
     rows: list[dict[str, Any]] = []
+    rec["files"] = files = dict(before)  # 적은 줄은 바로 기록에 — 맞추다 깨져 다시 맞춰도 겹쳐 적지 않게
     for p in paths:
         if now[p] == before.get(p):
             continue
@@ -302,14 +372,19 @@ def _shell_rows(sid: str, tid: str, rec: dict[str, Any]) -> list[dict[str, Any]]
                                   tool_use_id=tid))
         except ol.LedgerError:
             break  # 장부가 깨졌으면 감시가 이미 tamper 로 적었다
+        files[p] = now[p]
     rec["files"] = {**before, **now}
     return rows
 
 
-def settle(sid: str, tid: str, rec: dict[str, Any], final: bool) -> list[dict[str, Any]]:
-    """앞 기록과 견줘 적는다. `final` 이 아니면(뒤에서 도는 중) 기록을 지금 상태로 고쳐 남긴다."""
+def settle(sid: str, tid: str, rec: dict[str, Any], final: bool,
+           bg_task_id: Any = None, status_cache: dict[tuple, list[str]] | None = None) -> list[dict[str, Any]]:
+    """앞 기록과 견줘 적는다. `final` 이 아니면(뒤에서 도는 중) 기록을 지금 상태로 고쳐 남긴다.
+
+    뒤로 넘어간 명령이면 `bg_task_id`(`backgroundTaskId`)도 적어 둔다 — 알림이 어느 명령 것인지 대 볼 때 쓴다.
+    """
     rows = watch_ledgers(sid, rec)
-    rows += _shell_rows(sid, tid, rec)
+    rows += _shell_rows(sid, tid, rec, status_cache)
     card = core.current_card(sid)
     if card:
         core.tcsi.write_auto_items(card, core.BY)  # 셸이 고친 뒤에도 자동 항목을 줄로 남긴다
@@ -321,6 +396,8 @@ def settle(sid: str, tid: str, rec: dict[str, Any], final: bool) -> list[dict[st
             pass
     else:
         rec["bg"] = True
+        if bg_task_id:
+            rec["bg_task_id"] = str(bg_task_id)
         rec["tasks"] = tasks_snapshot()
         core.dump_json(path, rec)
     return rows
@@ -344,15 +421,16 @@ def bash_post(payload: dict[str, Any], synced: list[dict] | None = None) -> list
     rec = _load_json(pre_path(sid, tid)) if tid else None
     if not core.current_card(sid):
         if _card_lost(rec):
-            return settle(sid, tid, rec, final=not bool(_response(payload).get("backgroundTaskId")))
+            bg_id = _response(payload).get("backgroundTaskId")
+            return settle(sid, tid, rec, final=not bool(bg_id), bg_task_id=bg_id)
         if synced:
             root = synced[0].get("root")
             core.ensure_card(sid, Path(root) if root else None)
         return []
     if not isinstance(rec, dict):
         return []
-    bg = bool(_response(payload).get("backgroundTaskId"))
-    return settle(sid, tid, rec, final=not bg)
+    bg_id = _response(payload).get("backgroundTaskId")
+    return settle(sid, tid, rec, final=not bool(bg_id), bg_task_id=bg_id)
 
 
 def bash_fail(payload: dict[str, Any],
@@ -366,45 +444,36 @@ def bash_fail(payload: dict[str, Any],
     return bash_post(payload, synced)
 
 
-def _settle_payload(sid: str, tid: str, rec: dict[str, Any]) -> dict[str, Any]:
-    """알림 글에는 없는 명령 글 · cwd 를 앞 기록에서 꺼내 `bash_post` 입력처럼 꾸민다."""
-    payload: dict[str, Any] = {"session_id": sid, "tool_use_id": tid, "hook_event_name": "PostToolUse",
-                               "tool_name": "Bash", "tool_input": {"command": str(rec.get("command") or "")}}
-    if isinstance(rec.get("cwd"), str):
-        payload["cwd"] = rec["cwd"]
-    return payload
-
-
-def _run_commits(commits: Callable[..., list[dict] | None] | None,
-                 payload: dict[str, Any] | None) -> list[dict] | None:
-    """`commits` 가 입력을 받는 꼴이면 꾸민 입력을 넘기고, 아니면 옛 방식대로 그냥 부른다."""
-    if commits is None:
+def claim_pre(sid: str, tid: str) -> Path | None:
+    """끝난 명령의 앞 기록을 `.claim` 으로 이름을 바꿔 쥔다. 본 창과 일꾼이 같은 알림을 함께 주워도
+    이름 바꾸기는 한쪽만 이기므로 `shell` 줄이 두 번 적히지 않는다. 못 쥐면(이미 누가 쥐었거나 없으면) None."""
+    src = pre_path(sid, tid)
+    dst = src.with_suffix(".claim")
+    try:
+        os.replace(src, dst)
+    except OSError:
         return None
-    if payload is not None:
+    try:
+        os.utime(dst, None)  # 쥔 때를 남긴다 — 오래된 `.claim` 을 되돌리는 줍기가 이 때를 본다
+    except OSError as exc:  # 때를 못 남겨도 쥔 것은 그대로다 — 고장 기록만 남긴다
         try:
-            inspect.signature(commits).bind(payload)
-        except TypeError:
+            ol.log_error(core.DEVICE, f"claim_pre utime {exc}"[:300], sid)
+        except ol.LedgerError:
             pass
-        else:
-            return commits(payload)
-    return commits()
+    return dst
 
 
 def bg_settle(tool_use_id: str, session: str | None = None,
-              commits: Callable[..., list[dict] | None] | None = None) -> list[dict[str, Any]]:
-    """뒤에서 돈 Bash 가 끝났다는 `<task-notification>` 뒤: 남겨 둔 앞 기록과 견주고 지운다.
+              commits: Callable[..., list[dict] | None] | None = None,
+              status_cache: dict[tuple, list[str]] | None = None) -> list[dict[str, Any]]:
+    """뒤에서 돈 Bash 가 끝났다는 알림 뒤: 남겨 둔 앞 기록과 견주고 지운다(본문은 `edits_sweep.py`)."""
+    from . import edits_sweep
+    return edits_sweep.settle_notified(tool_use_id, session, commits, status_cache) or []
 
-    앞 기록에 적어 둔 명령 글 · cwd 로 `commits` 를 불러 `bash_post` 와 같은 길을 탄다. 앞 기록이 없으면
-    (큰 일 카드 창이 아니었거나 이미 정리됐으면) 장부는 건드리지 않고 조용히 끝낸다.
-    """
-    sid = session or ol.session_id()
-    if not sid or not tool_use_id or not core.active():
-        return []
-    rec = _load_json(pre_path(sid, tool_use_id))
-    synced = _run_commits(commits, _settle_payload(sid, tool_use_id, rec) if isinstance(rec, dict) else None)
-    if synced and not core.current_card(sid):
-        root = synced[0].get("root")
-        core.ensure_card(sid, Path(root) if root else None)
-    if not isinstance(rec, dict):
-        return []
-    return settle(sid, tool_use_id, rec, final=True)
+
+def bg_sweep(sid: str, transcript_path: str,
+             commits: Callable[..., list[dict] | None] | None = None, *,
+             defer_git: bool = False, status_cache: dict[tuple, list[str]] | None = None) -> list[str]:
+    """대화 기록에서 끝난 알림을 주워 `bg_settle` 로 마저 맞춘다(본문은 `edits_sweep.py` — 500줄 넘지 않게 나눔)."""
+    from . import edits_sweep
+    return edits_sweep.bg_sweep(sid, transcript_path, commits, defer_git=defer_git, status_cache=status_cache)

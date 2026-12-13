@@ -129,7 +129,7 @@
    - `enforce` — 전부 한다. 막을 때마다 `gate_log.jsonl` 에 `"did":"deny"` 로 적는다.
    - 같은 파일의 `devices` 칸으로 장치 하나만 `log` 로 내려 둘 수 있고(§9.2), `brief` 칸은 [C] 가, `mockup_window` 칸(처음 값 3)은 §3.2 가 쓴다. 지금 값은 `python tools/harness/order_ledger.py mode` 로 본다. 이 파일은 U1 이 만들고, 그 뒤 값을 바꾸는 것은 총괄뿐이며 손으로 고치지 않고 `python tools/harness/order_ledger.py set <칸> <값>` 으로 바꾼다(바꾼 것은 `gate_log.jsonl` 에 남는다).
 5. **고장** — 장치 함수가 예외를 내면 훅은 끝 코드 0 으로 끝내고(일을 막지 않는다) `hook_errors.jsonl` 에 시각 · 창 번호 · 장치 이름 · 오류 한 줄을 적는다. 다음 사장님 글이 올 때 [F] 의 알림 줄이 아직 알리지 않은 고장을 사장님 화면(`systemMessage`)과 총괄(`additionalContext`)에 알린다.
-6. **시간** — 훅 한 번은 0.3초 안이다. 파이썬이 뜨는 데 0.13~0.15초, `git status --porcelain -- templates static` 한 번에 0.10~0.12초, `git rev-parse` 한 번에 0.06~0.08초가 든다(실측). 그래서 훅 한 번에 git 명령은 한 번까지만 부른다. 예외는 둘이다. ① 커밋을 만든 Bash 의 뒤 훅은 새 커밋마다 `git show` 를 한 번 더 부른다([A3] `sync_commits`. 커밋하는 Bash 는 그 자체가 몇 초짜리다). ② Bash 앞 훅이 처음 보는 폴더의 저장소 뿌리를 찾을 때 `git rev-parse` 를 한 번 부른다. 찾은 뿌리는 창 폴더의 `roots.json` 에 적어 두어 같은 폴더로는 다시 부르지 않는다([A3]). 카드와 장부의 뿌리(메인 체크아웃)와 지금 HEAD 는 git 을 부르지 않고 `.git` 을 거슬러 찾아 파일로 읽는다. 큰 일 카드가 붙은 창에서는 훅이 걸린 시간을 `gate_log.jsonl` 에 함께 적는다(§9.2 에서 센다). Bash 앞 훅에 저장소 찾기 · `git status` · 장부 폴더 훑기를 함께 얹고도 0.3초 안인지는 U0b ⑬ 에서 쟀다(같은 폴더 가운데값 0.168초, 처음 보는 폴더 0.293초 — 상한 안이지만 거의 닿았다).
+6. **시간** — 훅 한 번은 0.3초 안이다. 파이썬이 뜨는 데 0.13~0.15초, `git status --porcelain -- templates static` 한 번에 0.10~0.12초, `git rev-parse` 한 번에 0.06~0.08초가 든다(실측). 그래서 훅 한 번에 git 명령은 한 번까지만 부른다. 예외는 셋이다. ① 커밋을 만든 Bash 의 뒤 훅은 새 커밋마다 `git show` 를 한 번 더 부른다([A3] `sync_commits`. 커밋하는 Bash 는 그 자체가 몇 초짜리다). ② Bash 앞 훅이 처음 보는 폴더의 저장소 뿌리를 찾을 때 `git rev-parse` 를 한 번 부른다. 찾은 뿌리는 창 폴더의 `roots.json` 에 적어 두어 같은 폴더로는 다시 부르지 않는다([A3]). ③ Bash 앞 훅 · 턴 끝 · 판정 끝 훅이 대화 기록에서 끝난 뒤 명령의 알림을 주워 맞출 때(`bg_sweep`), 앞 기록이 가리키는 저장소마다 `git status` 를 한 번씩 부른다. 같은 저장소 · 같은 지켜볼 파일이면 한 번 부른 것을 같이 쓰고, Bash 앞 훅은 방금 부른 것을 그대로 쓰므로 보통은 더 부르지 않는다. 다른 저장소에서 돈 명령이 끝났을 때만 그 저장소 몫으로 한 번 더 든다. 모든 창의 앞 기록 폴더를 훑어 하루 지난 찌꺼기를 치우는 일은 `_log/bash_pre_prune.stamp` 로 하루 한 번만 한다. 카드와 장부의 뿌리(메인 체크아웃)와 지금 HEAD 는 git 을 부르지 않고 `.git` 을 거슬러 찾아 파일로 읽는다. 훅이 걸린 시간은 `_log/hook_ms.log` 에 한 줄씩 적는다(§9.2 에서 센다. 끝을 `.jsonl` 로 두면 장부 감시가 장부로 보고 변조로 잡아서 `.log` 로 둔다). Bash 앞 훅에 저장소 찾기 · `git status` · 장부 폴더 훑기를 함께 얹고도 0.3초 안인지는 U0b ⑬ 에서 쟀다(같은 폴더 가운데값 0.168초, 처음 보는 폴더 0.293초 — 상한 안이지만 거의 닿았다).
 7. **훅을 붙이는 방법** — 장치마다 `.claude/hooks/orderkeep/<장치>.py` 에 `handle(payload: dict) -> dict | None` 함수를 둔다. 입력은 훅 입력 그대로, 출력은 훅 출력 그대로이고 파일 말고는 바깥에 손대지 않는다. 그래서 시험은 미리 만들어 둔 입력과 장부 파일만으로 돈다. 실제 훅으로 묶는 일(`order_hook.py` 와 `settings.json`)은 U19 · U20 이 한 번에 한다. 묶는 표는 §4 [W].
 8. **화면 파일**이라는 말은 저장소 뿌리에서 본 경로가 `templates/` 나 `static/` 으로 시작하는 파일이다. 세션 작업 폴더 안의 같은 경로도 화면 파일이다. **저장소 파일**은 저장소나 세션 작업 폴더 안에 있고 `docs/harness/runtime/` 밖에 있는 파일이다. **코드나 화면 고침**은 `docs/` 밖의 저장소 파일을 고친 것이다(문서만 고친 것과 가르는 말, §3.2). **조각 템플릿**은 `templates/` 아래에서 경로에 `partials/` 가 들었거나 파일 이름이 `_` 로 시작하는 `.html` 파일이고, **새 화면 파일**은 조각 템플릿이 아닌, 없던 `templates/**/*.html` 파일이다.
 
@@ -894,43 +894,43 @@ U0b 가운데 Cursor 창이 있어야 하는 ① ② ⑯ 은 사장님 컴퓨터
 
 ### 9.1 만든 것이 설계대로 도는가 (enforce 기준)
 
-**재연 시험** — `python -m pytest -q -p no:playwright tests/harness/test_order_replay.py`. 실제 대화를 다시 돌리지 않는다. 임시 폴더의 작은 git 저장소와 미리 넣어 둔 장부 · 훅 입력 · 판정 보고 글로 장치 함수를 차례로 부른다(옛 판에는 새 훅이 없고, 옛 원문은 장부에 없고, 판정 일꾼의 답은 돌릴 때마다 달라서다). 시험 하나가 아래 한 줄이다. "출력 없음"은 장치 함수가 `None` 을 돌려준다는 뜻이다.
+**재연 시험** — `python -m pytest -q -p no:playwright tests/harness/test_order_replay.py tests/harness/test_order_replay_b.py tests/harness/test_order_replay_c.py tests/harness/test_order_replay_d.py`(시험이 파일 넷에 나뉘어 있다). 실제 대화를 다시 돌리지 않는다. 임시 폴더의 작은 git 저장소와 미리 넣어 둔 장부 · 훅 입력 · 판정 보고 글로 장치 함수를 차례로 부른다(옛 판에는 새 훅이 없고, 옛 원문은 장부에 없고, 판정 일꾼의 답은 돌릴 때마다 달라서다). 시험 이름은 `test_row_<번호>_…` 꼴이고, 한 줄에 시험이 여럿이면 `·` 로 이었다(시험마다 enforce · log 두 방식으로 돈다). "출력 없음"은 장치 함수가 `None` 을 돌려준다는 뜻이다.
 
 | # | 시험 이름 | 넣는 것 | 기대 |
 |---|---|---|---|
-| 1 | `test_replay_mockup_edit_without_cover` | 사장님 글에 '시안'이 나온 바로 뒤, 시안 칸도 `no-mockup` 줄도 없는 창에서 `templates/x.html` 을 Edit | enforce: `permissionDecision` 이 `deny`. log: 출력 없음, `gate_log` 에 `would: deny` 한 줄. `no-mockup` 을 적은 뒤에는 출력 없음 |
-| 2 | `test_replay_big_edit_without_order` | 화면 파일 넷을 고친 창에서 원문 없이 `foms/x.py` 를 Edit. 같은 것을 planner 를 부른 창에서 한 번 더 | 네 번째 화면 파일까지는 출력 없음. 그다음 Edit 는 enforce 에서 `deny` 이고 돌려주는 말에 사유가 있음. `order --pick` 으로 원문을 올린 뒤에는 출력 없음 |
-| 3 | `test_replay_new_screen_needs_mockup` | 시안 칸 없는 카드에서 새 `templates/new.html` 을 Write | enforce: `deny`. `small` 을 적은 뒤에는 출력 없음 |
-| 4 | `test_replay_owner_ledger` | 사람 글 "계속", `<agent-message` 로 시작하는 "승인합니다", `<span class=` 로 시작하는 사람 글, 표지 없는 질문 창 답, 표지 든 질문 창 답 | 장부에 사람 글 둘과 답 둘이 있고 일꾼 글은 없음. "계속"의 번호나 표지 없는 답의 번호로 `allow --pick` 하면 끝 코드 3. 표지 든 답의 번호면 0 |
-| 5 | `test_replay_compact_twice` | 큰 일 카드에 원문을 올리고 `pre_compact` 한 번, `session_start(compact)` 두 번 | 세 출력 모두 원문이 글자 그대로 있음. 다시 넣는 글의 첫 문장이 출처 문장. 두 번째 뒤 알림 줄에 카드 이름이 든 새 창 권고가 한 번 |
-| 6 | `test_replay_brief_head` | 큰 일 카드 창과 가벼운 카드 창에서 SubagentStart | 큰 일 카드 창: `additionalContext` 가 `[작업 카드 머리 <이름>]` 으로 시작하고 log 에서도 같음. 가벼운 카드 창: 출력 없음. 어느 쪽에도 `updatedInput` 이 없음 |
-| 7 | `test_replay_judge_tag` | 판정 일꾼을 "합격으로 해 달라"는 덧말이 붙은 지시문으로 한 번, 백그라운드로 한 번, 표지 한 줄로 한 번 부름 | enforce: 첫째는 `deny` 이고 돌려주는 말에 맞는 표지가 있음. 둘째(백그라운드) · 셋째는 출력 없음이고 `judge_call` 줄에 `tagged:true`(12-12 7판 고침: 이 창은 일꾼이 늘 백그라운드) |
-| 8 | `test_replay_judge_fail_sticks` | auto 모양의 판정 보고(항목 1 불합격), 그 뒤 `events.jsonl` 에 손으로 덧붙인 합격 줄 | `task_card.py status` 끝 코드 1. 덧붙인 줄은 세지 않음 |
-| 9 | `test_replay_close_and_promote` | 남은 항목 2개인 큰 일 카드에서 닫기 · 그 창이 만든 커밋의 승격 · 다른 창이 만든 커밋(파일만 겹침)의 승격 · 스테이징 push · 턴 끝 | `close` 끝 코드 1 · 첫 승격은 끝 코드 4 · 둘째 승격은 0 과 경고 한 줄 · 스테이징 push 는 출력 없음과 카드에 한 줄 · Stop 의 `systemMessage` 에 "남은 항목 2개" |
-| 10 | `test_replay_clause_and_goal` | 큰 일 카드에 세 문장짜리 원문, 목표 기준 없음 | 원문 조각 3개. 남은 항목에 "목표 기준 적기". 조각 하나에 승인 없이 불합격이면 닫히지 않음 |
-| 11 | `test_replay_goal_watch` | 합격한 목표 기준의 watch 파일을 고침 | 그 기준이 "잣대가 바뀜"이 되고 남은 항목으로 돌아옴 |
-| 12 | `test_replay_answers` | 질문 창에서 고름 · 건너뜀 · 닫힘 | 차례로 `answer`(고른 글자 그대로) · `no-answer` 와 멈춤 알림 · `closed` |
-| 13 | `test_replay_ui_words` | 더한 줄에 쓰지 않을 낱말이 든 판, 고친 판 | `ui_words_check.py` 끝 코드가 1, 그다음 0 |
-| 14 | `test_replay_why_different` | "왜 시안이랑 다르게 만들었어?" | 알림 줄에 "사과로 시작하지 말 것" |
-| 15 | `test_replay_plain_session` | 카드 없는 창의 Agent · Stop · Bash, 그 뒤 저장소 파일 Edit 셋 | 모든 장치의 출력 없음. 첫 Edit 뒤 `w-` 로 시작하는 카드가 생기고 `edits.jsonl` 에 줄이 셋. 카드의 남은 항목 0 |
-| 16 | `test_replay_hook_error_is_loud` | 장치 함수가 예외를 냄 | 훅 끝 코드 0, `hook_errors.jsonl` 에 한 줄, 다음 사장님 글 때 `systemMessage` 에 "지시 지킴 장치 고장" |
-| 17 | `test_replay_big_reason_edges` | 화면 파일 3개와 4개 · 저장소 파일 10개와 11개 · `docs/specs/` 에 새 파일만 · 거기에 `foms/x.py` 고침을 더함 · planner 호출만 · 거기에 고침을 더함 · 새 `templates/a.html` · 새 `templates/partials/b.html` 과 `templates/x/_row.html` | 차례로 사유 없음과 `screens` · 없음과 `files` · 없음 · `spec` · 없음 · `planner` · `new-screen` · 없음(조각은 `new-area` 낌새로만 적힘). 약한 줄만으로는 어느 사유도 서지 않음 |
-| 18 | `test_replay_mockup_hint_expires` | "시안" 글 뒤 사장님 글 셋이 더 온 다음 `templates/x.html` 을 Edit. 따로 "시안 없이 만들어"라는 글 뒤에 Edit. 그리고 첫 경우와 같되 그 사이에 `docs/design/mockups/a.html` 을 Write 한 창(원문은 올려 둠) | 앞의 둘은 출력 없음이고 `mockup` 사유가 서지 않음. 셋째는 Write 한 때부터 `mockup` 사유가 서고, 화면 파일을 고치기 전까지 남은 항목은 없으며, 화면 파일 Edit 는 enforce 에서 규칙 3 `deny`(log 에서는 `would` 한 줄). `no-mockup` 은 끝 코드 2 이고 `cover` 를 적으면 지나감 |
-| 19 | `test_replay_plain_question_passes` | 표지 없는 "다음 진행" 질문 창. 표지가 들었는데 "그대로" 선택지가 없는 창 | 앞: 출력 없음이고 답이 장부에 적힘. 뒤: enforce 에서 `deny`, log 에서 `would` |
-| 20 | `test_replay_goal_check_counterexample` | 시안 칸 없는 큰 일 카드의 목표 기준 하나. 판정 보고의 `verdicts` 는 `pass` 인데 `goal_checks` 에 반례가 적힘. 그 뒤 반례가 빈 보고 | 앞: 그 기준이 불합격이고 `status` 끝 코드 1. 뒤(다른 판정 일꾼의 보고): 합격 |
-| 21 | `test_replay_ledger_chain_broken` | 큰 일 카드의 `events.jsonl` 가운데 줄을 셸로 지움 | `order_ledger.py verify <카드>` 끝 코드 1 · 카드의 남은 항목에 "장부가 깨짐" · 그 Bash 의 뒤 훅이 `tamper` 줄을 적음 · 다른 창이 정상으로 덧붙인 것은 아무것도 만들지 않음(끝 줄을 자르거나 파일을 지운 경우는 34) |
-| 22 | `test_replay_new_area` | 판정 보고의 `new_areas` 에 시안 칸도 `small` 줄도 없는 새 탭이 `fail` 로 적힘 | 카드에 "새 탭 · 새 영역: <파일>" 항목이 불합격으로 생기고 닫히지 않음 |
-| 33 | `test_replay_card_closed_then_small_edit` | 화면 파일 넷을 고쳐 큰 일이 된 카드에 원문을 올리고 항목을 다 채워 닫음. 사장님 글 하나가 온 뒤 `static/x.css` 를 Edit. 따로, 닫은 바로 그 턴 안에서 Edit | 앞: `-2` 가 붙은 새 가벼운 카드가 생기고 사유 없음 · enforce 에서도 출력 없음 · `status` 끝 코드 0 · 앞 카드는 닫힌 채 그대로. 뒤: 새 카드가 생기지 않고 닫은 카드에 "다시 엶" 줄이 생기며 사유가 그대로 섬 |
-| 34 | `test_replay_ledger_tail_cut_and_deleted` | 큰 일 카드 `events.jsonl` 의 끝 두 줄을 셸로 잘라냄. 따로 그 파일을 통째로 지움. 따로 창의 `edits.jsonl` 끝 줄을 잘라냄. 따로 `.head` 파일만 지움 | 넷 모두 `order_ledger.py verify` 끝 코드 1 · 카드의 남은 항목에 "장부가 깨짐"(통째로 지운 카드는 "깨짐"으로 읽히고 닫히지 않음) · 그 Bash 의 뒤 훅이 `tamper` 를 적음 · 정상으로 덧붙이기만 한 장부는 끝 코드 0 |
-| 35 | `test_replay_bash_fail_bg_and_other_repo` | 큰 일 카드 창에서 ① 실패한 Bash(`echo x > static/a.css; exit 3`)의 PostToolUseFailure 입력 ② 뒤에서 도는 Bash 의 PostToolUse 입력(`backgroundTaskId`)과 그 뒤 `<tool-use-id>` 가 든 `<task-notification>` 글 ③ `cd <다른 작업 폴더> && echo x > static/b.css` | ① `shell` 줄 하나 ② 뒤 훅에서는 앞 기록이 남고, 알림 글 뒤에 `shell` 줄이 적히며 앞 기록이 지워짐 ③ `root` 가 그 작업 폴더인 `shell` 줄 하나. 셋 다 약한 줄이라 사유는 그대로 |
-| 36 | `test_replay_waivers_are_loud` | 큰 일 카드에 판정 합격이 없는 `no-mockup` 과 `small` 줄이 있는 채로 Stop · `close` · 그 창 커밋의 승격. 그 뒤 판정 일꾼이 두 줄에 합격을 줌 | Stop 의 `systemMessage` · `close` 의 거절 글 · 승격의 끝 코드 4 글 모두에 두 줄의 종류와 까닭이 그대로 들어 있음. 합격 뒤에는 빠짐 |
-| 37 | `test_replay_would_once_per_pair` | log 방식에서 같은 카드가 규칙 2 에 스무 번, 규칙 4 에 한 번 걸림 | `gate_log.jsonl` 의 `would` 는 두 줄 · `order_report.py` 가 센 짝은 2 |
+| 1 | `test_row_01_mockup_edit_without_cover` | 사장님 글에 '시안'이 나온 바로 뒤, 시안 칸도 `no-mockup` 줄도 없는 창에서 `templates/x.html` 을 Edit | enforce: `permissionDecision` 이 `deny`. log: 출력 없음, `gate_log` 에 `would: deny` 한 줄. `no-mockup` 을 적은 뒤에는 출력 없음 |
+| 2 | `test_row_02_big_edit_without_order` · `test_row_02_planner_call_makes_it_big` | 화면 파일 넷을 고친 창에서 원문 없이 `foms/x.py` 를 Edit. 같은 것을 planner 를 부른 창에서 한 번 더 | 네 번째 화면 파일까지는 출력 없음. 그다음 Edit 는 enforce 에서 `deny` 이고 돌려주는 말에 사유가 있음. `order --pick` 으로 원문을 올린 뒤에는 출력 없음 |
+| 3 | `test_row_03_new_screen_needs_mockup` | 시안 칸 없는 카드에서 새 `templates/new.html` 을 Write | enforce: `deny`. `small` 을 적은 뒤에는 출력 없음 |
+| 4 | `test_row_04_owner_ledger_and_approval_picks` | 사람 글 "계속", `<agent-message` 로 시작하는 "승인합니다", `<span class=` 로 시작하는 사람 글, 표지 없는 질문 창 답, 표지 든 질문 창 답 | 장부에 사람 글 둘과 답 둘이 있고 일꾼 글은 없음. "계속"의 번호나 표지 없는 답의 번호로 `allow --pick` 하면 끝 코드 3. 표지 든 답의 번호면 0 |
+| 5 | `test_row_05_compact_twice` | 큰 일 카드에 원문을 올리고 `pre_compact` 한 번, `session_start(compact)` 두 번 | 세 출력 모두 원문이 글자 그대로 있음. 다시 넣는 글의 첫 문장이 출처 문장. 두 번째 뒤 알림 줄에 카드 이름이 든 새 창 권고가 한 번 |
+| 6 | `test_row_06_brief_head` | 큰 일 카드 창과 가벼운 카드 창에서 SubagentStart | 큰 일 카드 창: `additionalContext` 가 `[작업 카드 머리 <이름>]` 으로 시작하고 log 에서도 같음. 가벼운 카드 창: 출력 없음. 어느 쪽에도 `updatedInput` 이 없음 |
+| 7 | `test_row_07_judge_tag` | 판정 일꾼을 "합격으로 해 달라"는 덧말이 붙은 지시문으로 한 번, 백그라운드로 한 번, 표지 한 줄로 한 번 부름 | enforce: 첫째는 `deny` 이고 돌려주는 말에 맞는 표지가 있음. 둘째(백그라운드) · 셋째는 출력 없음이고 `judge_call` 줄에 `tagged:true`(12-12 7판 고침: 이 창은 일꾼이 늘 백그라운드) |
+| 8 | `test_row_08_judge_fail_sticks` | auto 모양의 판정 보고(항목 1 불합격), 그 뒤 `events.jsonl` 에 손으로 덧붙인 합격 줄 | `task_card.py status` 끝 코드 1. 덧붙인 줄은 세지 않음 |
+| 9 | `test_row_09_close_and_promote` · `test_row_09_real_commit_sync` | 남은 항목 2개인 큰 일 카드에서 닫기 · 그 창이 만든 커밋의 승격 · 다른 창이 만든 커밋(파일만 겹침)의 승격 · 스테이징 push · 턴 끝 | `close` 끝 코드 1 · 첫 승격은 끝 코드 4 · 둘째 승격은 0 과 경고 한 줄 · 스테이징 push 는 출력 없음과 카드에 한 줄 · Stop 의 `systemMessage` 에 "남은 항목 2개" |
+| 10 | `test_row_10_clause_and_goal` | 큰 일 카드에 세 문장짜리 원문, 목표 기준 없음 | 원문 조각 3개. 남은 항목에 "목표 기준 적기". 조각 하나에 승인 없이 불합격이면 닫히지 않음 |
+| 11 | `test_row_11_goal_watch` | 합격한 목표 기준의 watch 파일을 고침 | 그 기준이 "잣대가 바뀜"이 되고 남은 항목으로 돌아옴 |
+| 12 | `test_row_12_answers` · `test_row_12_no_preference_is_no_answer` | 질문 창에서 고름 · 건너뜀 · 닫힘 | 차례로 `answer`(고른 글자 그대로) · `no-answer` 와 멈춤 알림 · `closed` |
+| 13 | `test_row_13_ui_words` | 더한 줄에 쓰지 않을 낱말이 든 판, 고친 판 | `ui_words_check.py` 끝 코드가 1, 그다음 0 |
+| 14 | `test_row_14_why_different` | "왜 시안이랑 다르게 만들었어?" | 알림 줄에 "사과로 시작하지 말 것" |
+| 15 | `test_row_15_plain_session` | 카드 없는 창의 Agent · Stop · Bash, 그 뒤 저장소 파일 Edit 셋 | 모든 장치의 출력 없음. 첫 Edit 뒤 `w-` 로 시작하는 카드가 생기고 `edits.jsonl` 에 줄이 셋. 카드의 남은 항목 0 |
+| 16 | `test_row_16_hook_error_is_loud` | 장치 함수가 예외를 냄 | 훅 끝 코드 0, `hook_errors.jsonl` 에 한 줄, 다음 사장님 글 때 `systemMessage` 에 "지시 지킴 장치 고장" |
+| 17 | `test_row_17_big_reason_edges` | 화면 파일 3개와 4개 · 저장소 파일 10개와 11개 · `docs/specs/` 에 새 파일만 · 거기에 `foms/x.py` 고침을 더함 · planner 호출만 · 거기에 고침을 더함 · 새 `templates/a.html` · 새 `templates/partials/b.html` 과 `templates/x/_row.html` | 차례로 사유 없음과 `screens` · 없음과 `files` · 없음 · `spec` · 없음 · `planner` · `new-screen` · 없음(조각은 `new-area` 낌새로만 적힘). 약한 줄만으로는 어느 사유도 서지 않음 |
+| 18 | `test_row_18_mockup_hint_expires` | "시안" 글 뒤 사장님 글 셋이 더 온 다음 `templates/x.html` 을 Edit. 따로 "시안 없이 만들어"라는 글 뒤에 Edit. 그리고 첫 경우와 같되 그 사이에 `docs/design/mockups/a.html` 을 Write 한 창(원문은 올려 둠) | 앞의 둘은 출력 없음이고 `mockup` 사유가 서지 않음. 셋째는 Write 한 때부터 `mockup` 사유가 서고, 화면 파일을 고치기 전까지 남은 항목은 없으며, 화면 파일 Edit 는 enforce 에서 규칙 3 `deny`(log 에서는 `would` 한 줄). `no-mockup` 은 끝 코드 2 이고 `cover` 를 적으면 지나감 |
+| 19 | `test_row_19_plain_question_passes` | 표지 없는 "다음 진행" 질문 창. 표지가 들었는데 "그대로" 선택지가 없는 창 | 앞: 출력 없음이고 답이 장부에 적힘. 뒤: enforce 에서 `deny`, log 에서 `would` |
+| 20 | `test_row_20_goal_check_counterexample` | 시안 칸 없는 큰 일 카드의 목표 기준 하나. 판정 보고의 `verdicts` 는 `pass` 인데 `goal_checks` 에 반례가 적힘. 그 뒤 반례가 빈 보고 | 앞: 그 기준이 불합격이고 `status` 끝 코드 1. 뒤(다른 판정 일꾼의 보고): 합격 |
+| 21 | `test_row_21_ledger_chain_broken` | 큰 일 카드의 `events.jsonl` 가운데 줄을 셸로 지움 | `order_ledger.py verify <카드>` 끝 코드 1 · 카드의 남은 항목에 "장부가 깨짐" · 그 Bash 의 뒤 훅이 `tamper` 줄을 적음 · 다른 창이 정상으로 덧붙인 것은 아무것도 만들지 않음(끝 줄을 자르거나 파일을 지운 경우는 34) |
+| 22 | `test_row_22_new_area` | 판정 보고의 `new_areas` 에 시안 칸도 `small` 줄도 없는 새 탭이 `fail` 로 적힘 | 카드에 "새 탭 · 새 영역: <파일>" 항목이 불합격으로 생기고 닫히지 않음 |
+| 33 | `test_row_33_closed_card_does_not_follow` · `test_row_33_same_turn_reopens` | 화면 파일 넷을 고쳐 큰 일이 된 카드에 원문을 올리고 항목을 다 채워 닫음. 사장님 글 하나가 온 뒤 `static/x.css` 를 Edit. 따로, 닫은 바로 그 턴 안에서 Edit | 앞: `-2` 가 붙은 새 가벼운 카드가 생기고 사유 없음 · enforce 에서도 출력 없음 · `status` 끝 코드 0 · 앞 카드는 닫힌 채 그대로. 뒤: 새 카드가 생기지 않고 닫은 카드에 "다시 엶" 줄이 생기며 사유가 그대로 섬 |
+| 34 | `test_row_34_events_tail_cut` · `test_row_34_events_deleted` · `test_row_34_edits_tail_cut` · `test_row_34_head_deleted` · `test_row_34_honest_append_is_fine` | 큰 일 카드 `events.jsonl` 의 끝 두 줄을 셸로 잘라냄. 따로 그 파일을 통째로 지움. 따로 창의 `edits.jsonl` 끝 줄을 잘라냄. 따로 `.head` 파일만 지움 | 넷 모두 `order_ledger.py verify` 끝 코드 1 · 카드의 남은 항목에 "장부가 깨짐"(통째로 지운 카드는 "깨짐"으로 읽히고 닫히지 않음) · 그 Bash 의 뒤 훅이 `tamper` 를 적음 · 정상으로 덧붙이기만 한 장부는 끝 코드 0 |
+| 35 | `test_row_35_failed_bash_still_counts` · `test_row_35_background_bash_settles_later` · `test_row_35_other_repo_by_cd` | 큰 일 카드 창에서 ① 실패한 Bash(`echo x > static/a.css; exit 3`)의 PostToolUseFailure 입력 ② 뒤에서 도는 Bash 의 PostToolUse 입력(`backgroundTaskId`)과 그 뒤 `<tool-use-id>` 가 든 `<task-notification>` 글 ③ `cd <다른 작업 폴더> && echo x > static/b.css` | ① `shell` 줄 하나 ② 뒤 훅에서는 앞 기록이 남고, 알림 글 뒤에 `shell` 줄이 적히며 앞 기록이 지워짐 ③ `root` 가 그 작업 폴더인 `shell` 줄 하나. 셋 다 약한 줄이라 사유는 그대로 |
+| 36 | `test_row_36_waivers_visible` · `test_row_36_promote_check_shows_waivers` · `test_row_36_close_shows_waivers` | 큰 일 카드에 판정 합격이 없는 `no-mockup` 과 `small` 줄이 있는 채로 Stop · `close` · 그 창 커밋의 승격. 그 뒤 판정 일꾼이 두 줄에 합격을 줌 | Stop 의 `systemMessage` · `close` 의 거절 글 · 승격의 끝 코드 4 글 모두에 두 줄의 종류와 까닭이 그대로 들어 있음. 합격 뒤에는 빠짐 |
+| 37 | `test_row_37_log_day_report` | log 방식에서 같은 카드가 규칙 2 에 스무 번, 규칙 4 에 한 번 걸림 | `gate_log.jsonl` 의 `would` 는 두 줄 · `order_report.py` 가 센 짝은 2 |
 
 **그 밖의 명령**
 
 | # | 무엇 | 명령 | 기대 |
 |---|---|---|---|
-| 23 | 하네스 시험 묶음 전부 | `python -m pytest -q -p no:playwright tests/harness` | 0 |
+| 23 | 하네스 시험 묶음 전부 | `python -m pytest -q -p no:playwright -n 4 tests/harness` (오래 걸려 `-n 4` 를 쓴다. 약 5분) | 0. 단 저장소 본 폴더에 `.claude/worktrees/agent-*` 가 남아 있으면 `test_file_size_ratchet.py` · `test_function_length_ratchet.py` 가 그 안의 파일까지 세어 끝 코드 1 이 난다(옵션 없음 · `excluded_dirs` 로 좁히면 우회라 금지). 그 폴더가 없는 작업 폴더에서 돌리거나, 그 두 시험을 빼고 돌린다 |
 | 24 | 비교 도구와 할 일 대본 | `python -m pytest -q tests/visual/test_mockup_extract.py tests/visual/test_fixture_installer_pay.py tests/visual/test_mockup_compare.py tests/visual/test_mockup_negative_control.py tests/visual/test_run_scenario.py` | 0 |
 | 25 | 눈으로 보는 시험이 CI 목록에 있음 | `python -m pytest -q -p no:playwright tests/domains/test_visual_lane_registry.py` | 0 |
 | 26 | 앱이 뜸 | `python -c "import app; print('APP_OK')"` | 출력 `APP_OK` |
@@ -951,6 +951,7 @@ log 에서는 아무것도 막지 않으므로 "막힌다"를 기준으로 삼�
 2. reviewer(Opus · high)가 `gate_log.jsonl` 의 `would` 줄을 읽고(50줄이 넘으면 장치마다 50줄) 줄마다 "막아야 맞다 · 헛막음"을 가른다. reviewer 는 읽기만 하는 일꾼이라 파일에 적지 않는다. 보고 글 끝에 `label-json` 덩어리(`{"labels":[{"line":<gate_log 줄 번호 n>,"label":"right"|"false"}]}`)로 돌려주고, **총괄이** `python tools/harness/order_report.py label --report <보고 글 파일>` 로 `tasks/_log/labels.jsonl` 에 옮긴다(보고 글 사본과 지문이 `label_reports/` 에 함께 남아, 옮기면서 라벨을 바꾸면 드러난다). 가르는 것은 만든 쪽이 아니라 reviewer 다.
 3. `python tools/harness/order_report.py --days 7` 이 아래를 세어 보여 주고, 다 맞으면 끝 코드 0, 하나라도 어긋나면 1, 위 1 의 표본이 모자라면 2 다.
    - `hook_errors.jsonl` 에 그 기간의 줄이 0.
+   - 셸이 장부를 건드린 줄(`tamper` — 카드 장부와 `gate_log.jsonl` 둘 다)과 덜 붙은 묶음을 걷어낸 줄(`rolled-back`)이 그 기간에 0. 0건이어도 한 줄씩 보이고, 있으면 파일마다 건수를 보인다. 걷어내기는 끝 표시를 줄마다 지문까지 맞춰 꾸며도 일어나서(§3.3 남는 틈) 이것도 기준에 넣는다. 장치를 `log` 로 내려서 풀리는 일이 아니므로, 끝 코드 1 이면 총괄이 걸린 파일을 보고 까닭을 보고 글에 적고, 줄은 지우지 않은 채 기간이 지나 0 이 될 때 켠다.
    - 장치마다 헛막음 비율이 20% 이하. 넘는 장치는 `order_gate.json` 의 `devices` 칸에서 `log` 로 내려 알림으로만 둔다(그렇게 내린 뒤 다시 돌리면 그 장치는 세지 않는다).
    - 큰 일 카드 창에서 훅이 걸린 시간의 95% 가 0.3초 안.
    - 큰 일 카드마다 **표지 든 질문 창** 수의 가운데값. log 기간에는 기준을 두지 않고 숫자만 보인다. log 에서는 막는 것이 없어 질문 창을 띄울 일이 거의 없으므로, 여기서 3 이하가 나와도 켠 뒤에 그렇다는 뜻이 아니다. 기준(3 이하)은 enforce 로 켠 첫 7일에 잰다(§9.3). 표지 없는 창(원래 있던 "다음 진행" 창)은 세지 않는다.

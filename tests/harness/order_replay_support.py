@@ -78,7 +78,7 @@ def env(request, tmp_path, monkeypatch, repo_template, capsys):
     monkeypatch.setattr(ol, "now_kst", lambda: (base + timedelta(seconds=next(tick))).isoformat(timespec="seconds"))
     monkeypatch.setenv("FOMS_CLAUDE_PROJECTS_DIR", str(tmp_path / "projects"))  # 진짜 ~/.claude/projects 를 안 읽게
     monkeypatch.setattr(trc, "PROJECT_ROOT", repo)
-    monkeypatch.setattr(trc.oc, "sync_commits", lambda r, s: [])  # 진짜 길은 9번의 real_commit 시험만 탄다
+    monkeypatch.setattr(trc.oc, "sync_commits", lambda r, s, **_: [])  # 진짜 길은 9번의 real_commit 시험만 탄다
     box = SimpleNamespace(repo=repo, tasks=tmp_path / "tasks", tmp=tmp_path, mode=request.param,
                           enforce=request.param == "enforce", mp=monkeypatch, capsys=capsys, allow_errors=False)
     yield box

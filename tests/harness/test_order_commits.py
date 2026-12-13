@@ -245,5 +245,169 @@ def test_skipped_commit_rows_are_not_counted_edits(repo):
 
 def test_git_show_returns_commit_time(repo):
     sha = _commit_at(repo, {"a.txt": "z"}, "2021-05-06T07:08:09+09:00")
-    full, files, when = oc.git_show(repo, sha)
+    full, files, when, _blobs = oc.git_show(repo, sha)
     assert full == sha and ("M", "a.txt") not in files and when.startswith("2021-05-06T07:08:09")
+
+
+# ---------------------------------------------------------------- git 을 커밋당 한 번 · 장부를 한 번에 적기(12-13 검토)
+
+def _old_rows(root: Path, session: str, shas: list[str], start: str) -> list[dict]:
+    """고치기 전 방식(커밋마다 `--name-status`, 파일마다 `git show <커밋>:<경로>`)으로 낼 줄 — 비교 기준."""
+    import hashlib
+
+    out: list[dict] = []
+    for sha in shas:
+        r = subprocess.run(["git", "-c", "core.quotepath=false", "show", "--name-status", "--format=%H%x09%cI", sha],
+                           cwd=root, capture_output=True, text=True, encoding="utf-8", check=True)
+        lines = [x for x in r.stdout.splitlines() if x.strip()]
+        full, when = lines[0].split("\t")[0], lines[0].split("\t")[1]
+        if oc._before(when, start):
+            out.append({"k": "commit-skip", "by": oc.BY, "commit": full, "why": "before-session"})
+            continue
+        for line in lines[1:]:
+            parts = line.split("\t")
+            status, rel = parts[0][:1], parts[-1]
+            digest = None
+            if status != "D":
+                got = subprocess.run(["git", "-c", "core.quotepath=false", "show", f"{full}:{rel}"],
+                                     cwd=root, capture_output=True)
+                digest = hashlib.sha256(got.stdout).hexdigest() if got.returncode == 0 else None
+            out.append({"k": "shell-commit", "by": oc.BY, "path": rel, "root": str(root), "sha": digest,
+                        "commit": full, "existed": status != "A", "tool_use_id": None})
+    return out
+
+
+def _merge_with_conflict(root: Path) -> str:
+    """두 쪽에서 같은 줄을 고쳐 손으로 푼 병합 커밋(`--name-status` 가 `MM` 으로 보이는 꼴)."""
+    base = git(root, "rev-parse", "--abbrev-ref", "HEAD")
+    commit(root, {"m.txt": "바탕\n"})
+    git(root, "checkout", "-q", "-b", "side")
+    commit(root, {"m.txt": "옆\n", "side.txt": "s"})
+    git(root, "checkout", "-q", base)
+    commit(root, {"m.txt": "본\n"})
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "merge", "-q", "side"],
+                   cwd=root, capture_output=True)
+    (root / "m.txt").write_text("푼 내용\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "--no-edit")
+    return git(root, "rev-parse", "HEAD")
+
+
+def test_rows_same_as_old_way_in_same_order(repo):
+    """새 방식이 옛 방식과 같은 줄을 같은 차례로 낸다 — 추가 · 고침 · 지움 · 이름 바꿈 · 한글 · 병합 · 건너뜀."""
+    old = _commit_at(repo, {"static/old.css": "o"}, "2020-01-01T00:00:00+09:00")
+    _start_session("S1")
+    start = oc.session_start("S1")
+    a = commit(repo, {"templates/새화면.html": "새", "old.txt": "고침", "z.txt": "z", "b/a.txt": "a"})
+    commit(repo, {"keep.txt": "same body here\nline2\nline3\nline4\n"})
+    (repo / "옮긴곳").mkdir()
+    git(repo, "mv", "keep.txt", "옮긴곳/새이름.txt")
+    git(repo, "rm", "-q", "z.txt")
+    git(repo, "commit", "-q", "-m", "r")
+    r = git(repo, "rev-parse", "HEAD")
+    m = _merge_with_conflict(repo)
+    shas = [old, a, r, m]
+    for sha in shas:
+        scl.append_commit(str(repo), "S1", sha)
+    expect = _old_rows(repo, "S1", shas, start)
+    assert any(x.get("path") == "m.txt" for x in expect)  # 병합 줄이 실제로 견줘진다
+    oc.sync_commits(repo, "S1")
+    got = [{k: v for k, v in x.items() if k not in ("n", "p", "t")} for x in rows("S1")]
+    assert got == expect
+
+
+def _count_git(monkeypatch) -> list[list[str]]:
+    calls: list[list[str]] = []
+    real = subprocess.run
+
+    def spy(cmd, *a, **kw):
+        if cmd and cmd[0] == "git":
+            calls.append(list(cmd))
+        return real(cmd, *a, **kw)
+
+    monkeypatch.setattr(oc.subprocess, "run", spy)
+    return calls
+
+
+def test_git_called_once_per_commit_not_per_file(repo, monkeypatch):
+    for i in range(3):
+        scl.append_commit(str(repo), "S1", commit(repo, {f"d{i}/f{j}.txt": f"{i}-{j}" for j in range(10)}))
+    calls = _count_git(monkeypatch)
+    assert len(oc.sync_commits(repo, "S1")) == 30
+    shows = [c for c in calls if "show" in c]
+    batches = [c for c in calls if "cat-file" in c]
+    others = [c for c in calls if c not in shows and c not in batches]
+    assert len(shows) == 3 and len(batches) == 1
+    assert all("worktree" in c for c in others)  # 원장 자리 찾기(파일 수와 상관없음) 말고는 git 을 안 부른다
+
+
+def test_ledger_checked_once_for_read_and_once_for_write(repo, monkeypatch):
+    _start_session("S1")
+    scl.append_commit(str(repo), "S1", commit(repo, {"first.txt": "0"}))
+    assert len(oc.sync_commits(repo, "S1")) == 1  # 고친 파일 장부가 이미 있는 꼴로 잰다
+    scl.append_commit(str(repo), "S1", commit(repo, {f"f{j}.txt": str(j) for j in range(25)}))
+    seen: list[str] = []
+    real = ol._raw_lines
+    monkeypatch.setattr(ol, "_raw_lines", lambda path: seen.append(Path(path).name) or real(path))
+    assert len(oc.sync_commits(repo, "S1")) == 25
+    assert seen.count("edits.jsonl") == 2
+
+
+def test_budget_stops_and_next_call_continues(repo, monkeypatch):
+    _start_session("S1")
+    shas = [commit(repo, {f"c{i}.txt": str(i)}) for i in range(4)]
+    for sha in shas:
+        scl.append_commit(str(repo), "S1", sha)
+    clock = [0.0]
+    real = oc.git_show
+
+    def slow_show(root, sha):
+        clock[0] += 1.0  # 커밋 하나 읽는 데 1초 걸린다고 친다
+        return real(root, sha)
+
+    monkeypatch.setattr(oc, "git_show", slow_show)
+    monkeypatch.setattr(oc.time, "monotonic", lambda: clock[0])
+    first = oc.sync_commits(repo, "S1", budget_sec=oc.HOOK_BUDGET_SEC)
+    assert [r["commit"] for r in first] == shas[:2]
+    second = oc.sync_commits(repo, "S1", budget_sec=oc.HOOK_BUDGET_SEC)
+    assert [r["commit"] for r in second] == shas[2:]
+    assert oc.sync_commits(repo, "S1", budget_sec=oc.HOOK_BUDGET_SEC) == []
+    assert [r["commit"] for r in rows("S1") if r["k"] == "shell-commit"] == shas  # 겹치지 않고 차례대로
+
+
+def test_budget_zero_still_moves_one_commit(repo):
+    _start_session("S1")
+    shas = [commit(repo, {f"c{i}.txt": str(i)}) for i in range(2)]
+    for sha in shas:
+        scl.append_commit(str(repo), "S1", sha)
+    assert [r["commit"] for r in oc.sync_commits(repo, "S1", budget_sec=0)] == shas[:1]
+    assert [r["commit"] for r in oc.sync_commits(repo, "S1", budget_sec=0)] == shas[1:]
+
+
+def test_no_budget_moves_everything(repo, monkeypatch):
+    _start_session("S1")
+    shas = [commit(repo, {f"c{i}.txt": str(i)}) for i in range(3)]
+    for sha in shas:
+        scl.append_commit(str(repo), "S1", sha)
+    clock = [0.0]
+    real = oc.git_show
+    monkeypatch.setattr(oc, "git_show", lambda root, s: clock.__setitem__(0, clock[0] + 9) or real(root, s))
+    monkeypatch.setattr(oc.time, "monotonic", lambda: clock[0])
+    assert [r["commit"] for r in oc.sync_commits(repo, "S1")] == shas
+
+
+def test_commit_moved_by_other_hook_meanwhile_is_not_written_twice(repo, monkeypatch):
+    """읽은 뒤 덧붙이기 전에 다른 훅이 같은 커밋을 옮겼으면, 잠금 안에서 다시 보고 그 커밋은 빼고 적는다."""
+    sha = commit(repo, {"a.txt": "1", "b.txt": "2"})
+    scl.append_commit(str(repo), "S1", sha)
+    real = oc.git_show
+
+    def racing(root, s):
+        shown = real(root, s)
+        ol.append(oc.edits_path("S1"), "shell-commit", "other", path="a.txt", root=str(root), sha=None,
+                  commit=shown[0], existed=True, tool_use_id=None)
+        return shown
+
+    monkeypatch.setattr(oc, "git_show", racing)
+    assert oc.sync_commits(repo, "S1") == []
+    assert [r["by"] for r in rows("S1")] == ["other"]

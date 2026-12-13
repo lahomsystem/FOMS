@@ -22,6 +22,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import hook_timing  # noqa: E402
 import order_ledger as ol  # noqa: E402
 import task_card_state_load as tcl  # noqa: E402
 import task_card_state_reasons as tcr  # noqa: E402
@@ -100,8 +101,10 @@ def _card_facts(root: Path, cutoff: datetime) -> dict[str, Any]:
     opened: set[str] = set()
     per_session: dict[str, set[str]] = {}
     closed: dict[str, set[str]] = {}
+    tamper: list[str] = []
     for d in _card_dirs(root):
         events = _read_or_empty(d / "events.jsonl")
+        tamper += [str(r.get("file")) for r in _recent(events, cutoff) if r.get("k") == "tamper"]
         if any(r.get("k") == "open" and (_when(r) or cutoff) >= cutoff for r in events):
             opened.add(d.name)
             for a in (r for r in events if r.get("k") == "attached"):
@@ -109,7 +112,7 @@ def _card_facts(root: Path, cutoff: datetime) -> dict[str, Any]:
         shut = [r for r in events if r.get("k") == "closed"]
         if shut and tcl.ranges_from_events(events)[0] == "closed" and (_when(shut[-1]) or cutoff) >= cutoff:
             closed[d.name] = _closed_edit_paths(root, events)
-    return {"opened": opened, "per_session": per_session, "closed": closed}
+    return {"opened": opened, "per_session": per_session, "closed": closed, "tamper": tamper}
 
 
 # ---------------------------------------------------------------- 기간 셈
@@ -146,6 +149,23 @@ def _p95(values: list[float]) -> float | None:
     return ordered[max(0, -(-95 * len(ordered) // 100) - 1)]
 
 
+def _big_sessions(root: Path, big: dict[str, set[str]], gate: list[dict[str, Any]]) -> set[str]:
+    """큰 일 카드가 붙은 창들 — 카드의 `attached` 줄과 그 카드 gate 줄의 창 번호."""
+    out = {str(r["session"]) for r in gate if r.get("card") in big and r.get("session")}
+    for card in big:
+        out.update(str(r.get("session")) for r in _read_or_empty(root / card / "events.jsonl")
+                   if r.get("k") == "attached" and r.get("session"))
+    return out
+
+
+def _timed(root: Path, cutoff: datetime, big: dict[str, set[str]], gate: list[dict[str, Any]]) -> list[tuple[str, float]]:
+    """큰 일 카드 창에서 잰 (사건 이름, 걸린 ms). `hook_ms.log`(배분기가 적음)와 gate 줄의 `ms` 를 함께 센다."""
+    rows = hook_timing.samples(root / "_log", cutoff, _big_sessions(root, big, gate))
+    out = [(hook_timing.label(r), float(r["ms"])) for r in rows]
+    out += [(f"gate:{r.get('device')}", float(r["ms"])) for r in gate if r.get("card") in big and r.get("ms") is not None]
+    return out
+
+
 def gather(days: int, now: datetime | None = None) -> dict[str, Any]:
     """기간 안의 장부를 읽어 보고에 쓸 숫자를 모은다."""
     root = ol.tasks_root()
@@ -163,10 +183,13 @@ def gather(days: int, now: datetime | None = None) -> dict[str, Any]:
         "big": big,
         "errors": len(_recent(_read_or_empty(root / "_log" / "hook_errors.jsonl"), cutoff)),
         "false": _false_rates(labels, muted),
-        "ms": [float(r["ms"]) for r in gate if r.get("card") in big and r.get("ms") is not None],
+        "ms": _timed(root, cutoff, big, gate),
         "asks": [asks.get(c, 0) for c in sorted(big)],
         "light": {c: p for c, p in facts["closed"].items() if c not in big},
         "per_session": {s: len(c) for s, c in facts["per_session"].items()},
+        # 셸이 장부를 건드린 줄은 카드 장부에 적히고, 카드 장부가 깨졌을 때만 gate_log 에 적힌다 — 둘 다 센다.
+        "tamper": facts["tamper"] + [str(r.get("file")) for r in gate if r.get("k") == "tamper"],
+        "rolled_back": [str(r.get("file")) for r in gate if r.get("k") == "rolled-back"],
     }
 
 
@@ -182,17 +205,52 @@ def _sample_lines(d: dict[str, Any], phase: str) -> tuple[list[str], bool]:
     return lines, short
 
 
+def _time_lines(timed: list[tuple[str, float]]) -> tuple[list[str], bool, bool]:
+    """훅 걸린 시간 줄들과 (넘음, 표본 없음). 넘으면 기준을 넘은 사건을 95% 값이 큰 차례로 보인다."""
+    p95 = _p95([ms for _, ms in timed])
+    if p95 is None:
+        return ["훅 걸린 시간 95%: 잰 값 없음 — 표본이 모자랍니다"], False, True
+    slow = p95 > MAX_HOOK_MS
+    lines = [f"훅 걸린 시간 95%: {p95:g}ms (기준 {MAX_HOOK_MS}ms 이하, {len(timed)}번 잼){' — 넘음' if slow else ''}"]
+    by: dict[str, list[float]] = {}
+    for name, ms in timed:
+        by.setdefault(name, []).append(ms)
+    over = sorted(((v, k, len(by[k])) for k in by if (v := _p95(by[k]) or 0) > MAX_HOOK_MS), reverse=True)
+    if over:
+        lines.append("기준을 넘은 사건: " + ", ".join(f"{k} {v:g}ms({n}번)" for v, k, n in over))
+    return lines, slow, False
+
+
+def _ledger_lines(d: dict[str, Any]) -> tuple[list[str], bool]:
+    """장부를 건드린 줄(`tamper`)과 덜 붙은 묶음을 걷어낸 줄(`rolled-back`). 0건이어도 한 줄씩 보인다(§9.2-3).
+
+    걷어내기는 끝 표시를 꾸며서도 일어나므로(지문까지 맞추면 감시가 못 가른다), 둘 다 기준 0건이다.
+    지우거나 빼지 않고 파일마다 건수를 보여 총괄이 까닭을 보고 글에 적게 한다."""
+    lines = []
+    for name, key in (("셸이 장부를 건드림(tamper)", "tamper"), ("덜 붙은 묶음을 걷어냄(rolled-back)", "rolled_back")):
+        files = d[key]
+        lines.append(f"{name} {len(files)}건 (기준 0건)")
+        if files:
+            by: dict[str, int] = {}
+            for f in files:
+                by[f] = by.get(f, 0) + 1
+            lines.append("  파일별: " + ", ".join(f"{f} {n}" for f, n in sorted(by.items())))
+    return lines, bool(d["tamper"] or d["rolled_back"])
+
+
 def _check_lines(d: dict[str, Any], phase: str) -> tuple[list[str], bool]:
     lines, failed = [], False
     lines.append(f"훅 고장 {d['errors']}건 (기준 0건)")
     failed |= d["errors"] > 0
+    ledger, broke = _ledger_lines(d)
+    lines += ledger
+    failed |= broke
     for dev, (bad, total) in sorted(d["false"].items()):
         over = bad * 100 > MAX_FALSE_PCT * total
         lines.append(f"헛막음 {dev}: {bad}/{total} (기준 {MAX_FALSE_PCT}% 이하){' — 넘음' if over else ''}")
         failed |= over
-    p95 = _p95(d["ms"])
-    slow = p95 is not None and p95 > MAX_HOOK_MS
-    lines.append("훅 걸린 시간 95%: " + ("잰 값 없음" if p95 is None else f"{p95:g}ms (기준 {MAX_HOOK_MS}ms 이하)"))
+    time_lines, slow, _ = _time_lines(d["ms"])
+    lines += time_lines
     failed |= slow
     med = statistics.median(d["asks"]) if d["asks"] else 0
     over = phase == "enforce" and med > MAX_MEDIAN_ASKS
@@ -218,6 +276,7 @@ def report(days: int, phase: str, now: datetime | None = None) -> tuple[list[str
     d = gather(days, now)
     head, short = _sample_lines(d, phase)
     body, failed = _check_lines(d, phase)
+    short |= _time_lines(d["ms"])[2]  # 잰 값이 없으면 통과로 치지 않는다(§9.2-3 · 표본 모자람)
     lines = [f"[{phase}] 최근 {days}일"] + head + body + _number_lines(d)
     code = SAMPLE_SHORT if short else (FAILED if failed else OK)
     return lines + [f"끝 코드 {code}"], code

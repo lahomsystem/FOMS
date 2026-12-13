@@ -198,3 +198,47 @@ def test_approval_check_uses_written_rows(env):
     answers.handle(p)
     ok, why = chk.check_approval("aaaa1111:4", CARD, {1}, "")
     assert not ok and "그대로" in why
+
+
+def test_would_row_failure_leaves_no_mark_so_next_call_writes_it(env, monkeypatch):
+    real = ol.append
+    gate_path = ol.tasks_root() / "_log" / "gate_log.jsonl"
+
+    def broken(path, *a, **k):
+        if Path(path) == gate_path:
+            raise OSError("disk")
+        return real(path, *a, **k)
+
+    monkeypatch.setattr(ol, "append", broken)
+    answers.handle(fixture("pre_nokeep"))  # 훅은 실패해도 창을 막지 않는다
+    assert gate_rows() == []
+    monkeypatch.setattr(ol, "append", real)
+    answers.handle(fixture("pre_nokeep"))
+    assert [r["would"] for r in gate_rows()] == ["deny"]
+
+
+def test_enforce_deny_survives_gate_log_write_failure(env, monkeypatch):
+    """enforce 에서 gate_log 적기가 터져도 돌려보냄은 그대로 나가고, 고장은 hook_errors 에 남는다."""
+    monkeypatch.setenv("FOMS_ORDER_GATE", "enforce")
+
+    def boom(*a, **k):
+        raise OSError("lock timeout")
+    monkeypatch.setattr(answers, "_log", boom)
+    p = set_question(fixture("pre_tagged"), f"[카드 {CARD} #1] 진행할까요?", ["줄여서 하기"])
+    out = answers.handle(p)
+    assert out["hookSpecificOutput"]["permissionDecision"] == "deny"
+    errs = ol.read(ol.tasks_root() / "_log" / "hook_errors.jsonl")
+    assert errs and errs[-1]["device"] == "answers" and "gate_log" in errs[-1]["err"]
+
+
+def test_enforce_deny_survives_both_ledgers_failing(env, monkeypatch):
+    """gate_log 와 hook_errors 가 함께 못 적혀도 돌려보냄은 그대로 나간다."""
+    monkeypatch.setenv("FOMS_ORDER_GATE", "enforce")
+
+    def boom(*a, **k):
+        raise OSError("disk full")
+    monkeypatch.setattr(answers, "_log", boom)
+    monkeypatch.setattr(ol, "log_error", boom)
+    p = set_question(fixture("pre_tagged"), f"[카드 {CARD} #1] 진행할까요?", ["줄여서 하기"])
+    out = answers.handle(p)
+    assert out["hookSpecificOutput"]["permissionDecision"] == "deny"

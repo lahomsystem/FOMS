@@ -94,6 +94,15 @@ def _known(state: dict[str, Any], nos: list[int]) -> list[int]:
 
 # ---------------------------------------------------------------- 읽기 명령
 
+def _answer_text(row: dict[str, Any]) -> str:
+    """고르신 답 줄의 글 — 물음이 있으면 `물음 → 고른 글`(물음은 40자까지만), 없으면 고른 글만."""
+    ask = " ".join(str(row.get("q") or "").split())
+    pick = str(row.get("picked") or "")
+    if not ask or ask.isdigit():
+        return pick
+    return f"{summ.cut(ask, 40)}{tcs.ANSWER_ARROW}{pick}"
+
+
 def _owner_line(row: dict[str, Any]) -> str:
     head = f"{str(row['_s'])[:8]}:{row['n']}  {row.get('t')}"
     k = row["k"]
@@ -102,7 +111,7 @@ def _owner_line(row: dict[str, Any]) -> str:
     elif k == "ask":
         body = f"질문 창  {summ.cut(row.get('tag') or json.dumps(row.get('qs'), ensure_ascii=False), OWNER_CUT)}"
     else:
-        body = f"고르신 답  {summ.cut(row.get('picked'), OWNER_CUT)}"
+        body = f"고르신 답  {summ.cut(_answer_text(row), OWNER_CUT)}"
     return f"{head}  {body}"
 
 

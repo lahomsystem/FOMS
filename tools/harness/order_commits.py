@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import subprocess
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -21,6 +22,8 @@ import session_commit_ledger as scl
 
 BY = "order_commits"
 SHOW_TIMEOUT = 20
+#: Bash 뒤 훅 한 번이 커밋을 읽는 데 쓰는 시간 상한(초). 남은 커밋은 다음 훅이 이어 옮긴다.
+HOOK_BUDGET_SEC = 1.5
 
 
 def edits_path(session: str) -> Path:
@@ -33,7 +36,11 @@ def moved_commits(session: str) -> list[str]:
     path = edits_path(session)
     if not path.is_file():
         return []
-    return [str(r.get("commit")) for r in ol.read(path) if r.get("k") in ("shell-commit", "commit-skip")]
+    return _moved(ol.read(path))
+
+
+def _moved(rows: list[dict]) -> list[str]:
+    return [str(r.get("commit")) for r in rows if r.get("k") in ("shell-commit", "commit-skip")]
 
 
 def owner_path(session: str) -> Path:
@@ -45,19 +52,23 @@ def owner_path(session: str) -> Path:
 JUST_NOW_SECONDS = 300
 
 
-def session_start(session: str) -> str:
+def session_start(session: str, edits: list[dict] | None = None) -> str:
     """이 창이 훅에 처음 잡힌 시각.
 
     창 장부(사장님 글 · 상태 · 고친 파일) 첫 줄 가운데 가장 이른 시각이다. 훅을 처음 켠 창은 사장님 글보다
     고친 파일 장부가 먼저 생길 수 있어(2026-12-12 실제 사고 — 사장님 글 장부가 생기기 전에 옛 커밋 520줄이
     들어옴) 셋을 함께 본다. 장부가 하나도 없으면 지금보다 `JUST_NOW_SECONDS` 앞을 잡힌 시각으로 본다 —
     훅에 처음 잡힌 순간 바로 앞에 만든 커밋(같은 Bash 의 commit)은 이 창의 것으로 옮긴다.
+    `edits` 를 주면 고친 파일 장부는 다시 읽지 않고 그 줄을 쓴다(`sync_commits` 가 이미 읽은 줄).
     """
     folder = owner_path(session).parent
     firsts: list[str] = []
     for name in ("owner.jsonl", "state.jsonl", "edits.jsonl"):
         path = folder / name
-        rows = ol.read(path) if path.is_file() else []
+        if name == "edits.jsonl" and edits is not None:
+            rows = edits
+        else:
+            rows = ol.read(path) if path.is_file() else []
         if rows and rows[0].get("t"):
             firsts.append(str(rows[0]["t"]))
     known = [t for t in firsts if _parse(t) is not None]
@@ -83,34 +94,46 @@ def _before(commit_time: str, start: str | None) -> bool:
         return False
 
 
-def parse_name_status(text: str) -> tuple[str, list[tuple[str, str]]]:
-    """`git show --format=%H --name-status` 글을 (커밋 전체 sha, [(상태 글자, 경로)]) 로 푼다.
+def parse_raw(text: str) -> tuple[str, str, list[tuple[str, str, str | None]]]:
+    """`git show --raw -z --no-abbrev --format=%H%x09%cI` 글을 (커밋 전체 sha, 커밋 시각, [(상태 글자, 경로, blob)]) 로 푼다.
 
-    첫 줄이 `sha<탭>커밋 시각` 이면 sha 만 취한다(시각은 `commit_time_of`).
-
-    이름이 바뀐 줄(`R100 옛 새`)은 새 경로를 쓰고 상태는 첫 글자만 취한다.
+    이름이 바뀐 줄(`R100 옛 새`) · 복사한 줄(`C`)은 새 경로를 쓰고, 상태는 첫 글자만 취한다(`--name-status` 와 같다).
+    병합 커밋의 겹친 줄(`::`)은 마지막 blob 이 그 커밋 안의 내용이다. 지운 파일(`D`) · 하위 저장소(모드 160000)는
+    blob 이 None 이다 — 옛 `git show <커밋>:<경로>` 도 이 둘은 내용을 못 읽었다.
     """
-    lines = [x for x in text.splitlines() if x.strip()]
-    if not lines:
-        return "", []
-    files: list[tuple[str, str]] = []
-    for line in lines[1:]:
-        parts = line.split("\t")
-        if len(parts) >= 2:
-            files.append((parts[0][:1], parts[-1]))
-    return lines[0].split("\t")[0].strip(), files
+    tokens = text.split("\0")
+    head = tokens[0].strip().split("\t")
+    full, when = head[0].strip(), (head[1].strip() if len(head) > 1 else "")
+    files: list[tuple[str, str, str | None]] = []
+    i = 1
+    while i < len(tokens):
+        meta = tokens[i].lstrip("\n")
+        i += 1
+        if not meta.startswith(":"):
+            continue
+        parents = len(meta) - len(meta.lstrip(":"))
+        fields = meta[parents:].split(" ")
+        n = parents + 1
+        if len(fields) < 2 * n + 1:
+            continue
+        mode, blob, status = fields[n - 1], fields[2 * n - 1], fields[2 * n]
+        count = 2 if parents == 1 and status[:1] in ("R", "C") else 1
+        paths = tokens[i:i + count]
+        i += count
+        if len(paths) < count:
+            break
+        gone = status[:1] == "D" or mode == "160000" or not blob.strip("0")
+        files.append((status[:1], paths[-1], None if gone else blob))
+    return full, when, files
 
 
-def commit_time_of(text: str) -> str:
-    """`git show --format=%H%x09%cI` 글 첫 줄의 커밋 시각(없으면 빈 글자)."""
-    first = text.splitlines()[0] if text.strip() else ""
-    parts = first.split("\t")
-    return parts[1].strip() if len(parts) > 1 else ""
+def git_show(root: str | Path, sha: str) -> tuple[str, list[tuple[str, str]], str, list[str | None]] | None:
+    """커밋 하나의 (전체 sha, 바뀐 파일 [(상태 글자, 경로)], 커밋 시각, 파일마다 새 내용 blob). git 은 한 번만 부른다.
 
-
-def git_show(root: str | Path, sha: str) -> tuple[str, list[tuple[str, str]], str] | None:
-    """커밋 하나의 (전체 sha, 바뀐 파일 목록, 커밋 시각). git 이 실패하면 None(다음에 다시 시도한다)."""
-    cmd = ["git", "-c", "core.quotepath=false", "show", "--name-status", "--format=%H%x09%cI", sha]
+    git 이 실패하면 None(다음에 다시 시도한다).
+    """
+    cmd = ["git", "-c", "core.quotepath=false", "show", "--raw", "-z", "--no-abbrev",
+           "--format=%H%x09%cI", sha]
     try:
         r = subprocess.run(cmd, cwd=str(root), capture_output=True, text=True,
                            encoding="utf-8", errors="replace", timeout=SHOW_TIMEOUT)
@@ -118,45 +141,61 @@ def git_show(root: str | Path, sha: str) -> tuple[str, list[tuple[str, str]], st
         return None
     if r.returncode != 0:
         return None
-    full, files = parse_name_status(r.stdout)
-    return full, files, commit_time_of(r.stdout)
+    full, when, rows = parse_raw(r.stdout)
+    return full, [(s, rel) for s, rel, _ in rows], when, [b for _, _, b in rows]
 
 
-def commit_digest(root: str | Path, commit: str, rel: str) -> str | None:
-    """커밋 안 파일 내용의 sha256(`git show <커밋>:<경로>`). 그 커밋에서 지워졌거나 못 읽으면 None.
+def blob_digests(root: str | Path, blobs: list[str]) -> dict[str, str]:
+    """blob 들의 내용 sha256 을 git 한 번(`cat-file --batch`)으로 잰다. 못 읽은 blob 은 결과에 없다(지문 None).
 
-    지금 작업 트리가 아니라 커밋 내용으로 잰다 — 그 뒤에 파일이 바뀌어도 줄의 지문은 변하지 않는다.
+    커밋 안 파일 내용으로 잰다 — 그 뒤에 작업 트리의 파일이 바뀌어도 줄의 지문은 변하지 않는다.
+    옛 `git show <커밋>:<경로>` 와 같은 바이트다(textconv · 줄 끝 바꾸기를 하지 않는다).
     """
+    names = list(dict.fromkeys(blobs))
+    if not names:
+        return {}
     try:
-        r = subprocess.run(["git", "-c", "core.quotepath=false", "show", f"{commit}:{rel}"],
-                           cwd=str(root), capture_output=True, timeout=SHOW_TIMEOUT)
+        r = subprocess.run(["git", "cat-file", "--batch"], cwd=str(root), capture_output=True,
+                           input=("\n".join(names) + "\n").encode("ascii", "replace"), timeout=SHOW_TIMEOUT)
     except (OSError, subprocess.TimeoutExpired):
-        return None
-    return hashlib.sha256(r.stdout).hexdigest() if r.returncode == 0 else None
+        return {}
+    if r.returncode != 0:
+        return {}
+    out: dict[str, str] = {}
+    data, pos = r.stdout, 0
+    while pos < len(data):
+        end = data.find(b"\n", pos)
+        if end < 0:
+            break
+        head = data[pos:end].decode("ascii", "replace").split(" ")
+        pos = end + 1
+        if len(head) != 3 or not head[2].isdigit():
+            continue  # `<이름> missing` 등 — 그 blob 은 지문 None
+        size = int(head[2])
+        if head[1] == "blob":
+            out[head[0]] = hashlib.sha256(data[pos:pos + size]).hexdigest()
+        pos += size + 1
+    return out
 
 
-def _append_commit(root: str, session: str, full: str, files: list[tuple[str, str]]) -> list[dict]:
-    """커밋 하나의 파일마다 `shell-commit` 줄을 적는다. `A` 만 existed:false, 지운 파일(`D`)의 지문은 None."""
-    rows = []
-    for status, rel in files:
-        digest = None if status == "D" else commit_digest(root, full, rel)
-        rows.append(ol.append(
-            edits_path(session), "shell-commit", BY, path=rel, root=str(root),
-            sha=digest, commit=full, existed=(status != "A"),
-            tool_use_id=None))
-    return rows
-
-
-def sync_commits(project_root: str | Path, session: str | None) -> list[dict]:
+def sync_commits(project_root: str | Path, session: str | None,
+                 budget_sec: float | None = None) -> list[dict]:
     """이 창이 만든 커밋 가운데 아직 안 옮긴 것을 장부로 옮기고, 새로 적은 줄을 돌려준다.
 
     파라미터:
         project_root: 커밋 원장이 있는 저장소(작업 폴더) 뿌리. 메인 체크아웃 등 원장을 두는 다른 뿌리도
             `scl.ledger_roots` 로 함께 읽는다(같은 커밋은 한 번만 옮긴다).
         session: 창 번호. 없으면 아무것도 하지 않는다.
+        budget_sec: 커밋을 읽는 데 쓸 시간 상한(초). None 이면 끝까지 옮긴다(카드 닫기 · 운영 올리기처럼
+            다 옮겨야 하는 자리). Bash 뒤 훅은 `HOOK_BUDGET_SEC` 를 준다. 상한을 넘으면 그 뒤 커밋은 읽지 않고,
+            장부에 줄이 없으니 다음 부름이 이어 옮긴다. 첫 커밋 하나는 상한과 상관없이 옮긴다(늘 앞으로 간다).
     반환:
         새로 적은 `shell-commit` 줄 목록(없으면 빈 목록). 같은 커밋은 두 번 적지 않는다.
         줄의 `root` 는 그 커밋의 원장을 읽은 저장소, `sha` 는 그 커밋 안 파일 내용의 지문이다.
+
+    git 은 커밋마다 `git show` 한 번, 그리고 내용 지문을 재는 `git cat-file --batch` 를 저장소마다 한 번 부른다
+    (파일 수와 상관없다). 장부는 맨 앞에서 한 번 읽고, 줄은 잠금 하나 안에서 한꺼번에 덧붙인다
+    (`ol.append_planned` — 그 사이 다른 훅이 같은 커밋을 옮겼으면 그 커밋은 빼고 적는다).
 
     이 창이 훅에 잡히기 전(`session_start`)에 만든 커밋은 옮기지 않는다. 훅을 처음 켠 창의
     지난 일이 오늘 카드에 한꺼번에 들어와 큰 일로 잘못 서는 것을 막는다. 건너뛴 커밋은 `commit-skip`
@@ -164,20 +203,45 @@ def sync_commits(project_root: str | Path, session: str | None) -> list[dict]:
     """
     if not session:
         return []
-    done = moved_commits(session)
-    start = session_start(session)
-    rows: list[dict] = []
-    for root in scl.ledger_roots(str(project_root)):
-        for sha in scl.session_shas(root, session):
-            if scl.sha_in_list(sha, done):
-                continue
-            shown = git_show(root, sha)
-            if shown is None:
-                continue
-            full, files = shown[0] or sha, shown[1]
-            if _before(shown[2] if len(shown) > 2 else "", start):
-                ol.append(edits_path(session), "commit-skip", BY, commit=full, why="before-session")
-            else:
-                rows += _append_commit(root, session, full, files)
-            done.append(full)
-    return rows
+    path = edits_path(session)
+    edits = ol.read(path) if path.is_file() else []
+    done = _moved(edits)
+    start = session_start(session, edits)
+    began, tried = time.monotonic(), 0
+    planned: list[tuple[str, dict]] = []
+    wanted: dict[str, list[str]] = {}  # 저장소 → 지문을 잴 blob
+    pending = ((root, sha) for root in scl.ledger_roots(str(project_root))
+               for sha in scl.session_shas(root, session))
+    for root, sha in pending:
+        if scl.sha_in_list(sha, done):
+            continue
+        if budget_sec is not None and tried and time.monotonic() - began >= budget_sec:
+            break
+        tried += 1
+        shown = git_show(root, sha)
+        if shown is None:
+            continue
+        full, files, when, blobs = shown
+        full = full or sha
+        if _before(when, start):
+            planned.append(("commit-skip", {"commit": full, "why": "before-session"}))
+        else:
+            for (status, rel), blob in zip(files, blobs):
+                planned.append(("shell-commit", {
+                    "path": rel, "root": str(root), "sha": blob, "commit": full,
+                    "existed": status != "A", "tool_use_id": None}))
+                if blob:
+                    wanted.setdefault(str(root), []).append(blob)
+        done.append(full)
+    if not planned:
+        return []
+    digests = {root: blob_digests(root, blobs) for root, blobs in wanted.items()}
+    for kind, fields in planned:
+        if kind == "shell-commit" and fields["sha"]:
+            fields["sha"] = digests[fields["root"]].get(fields["sha"])
+
+    def plan(rows: list[dict]) -> list[tuple[str, dict]]:
+        already = _moved(rows)
+        return [(k, f) for k, f in planned if not scl.sha_in_list(f["commit"], already)]
+
+    return [r for r in ol.append_planned(path, BY, plan) if r["k"] == "shell-commit"]

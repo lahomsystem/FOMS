@@ -5,11 +5,15 @@
 
 from __future__ import annotations
 
+import argparse
+import json
 import re
+import sys
 import time
 from pathlib import Path
 from typing import Any
 
+import order_ledger as ol
 from order_ledger import (LedgerError, append, head_path, read, read_checked, tasks_root)  # noqa: F401
 
 # ---------------------------------------------------------------- 확인 · 치우기
@@ -43,7 +47,10 @@ def verify(card: str | None = None) -> dict[str, list[str]]:
         if problems:
             bad[p.relative_to(root).as_posix()] = problems
     for p in _orphan_heads(root, card):
-        bad[p.relative_to(root).as_posix()] = ["장부 파일이 통째로 없어졌습니다"]
+        # 끝 표시만 남은 장부도 같은 길로 따진다 — 첫 줄을 붙이기 전에 죽은 0번 끝 표시는 빈 장부다.
+        _, problems = read_checked(p)
+        if problems:
+            bad[p.relative_to(root).as_posix()] = problems
     return bad
 
 
@@ -57,7 +64,9 @@ def prune(days: int = 60) -> list[str]:
         card = d / "card"
         open_card = card.is_file() and card.read_text(encoding="utf-8").strip()
         if not open_card and now - _newest_mtime(d) > days * 86400:
+            # 끝 표시를 남기면 verify 가 '장부 파일이 통째로 없어졌습니다' 를 계속 낸다 — 폴더와 함께 지운다.
             shutil.rmtree(d, ignore_errors=True)
+            shutil.rmtree(root / "_heads" / "_sessions" / d.name, ignore_errors=True)
             gone.append(d.name)
         else:
             gone += _prune_bash_pre(d, now)
@@ -166,3 +175,95 @@ def resolve_owner_rows(pick: str) -> list[dict[str, Any]]:
     sessions = tasks_root() / "_sessions"
     d = next(x for x in sessions.iterdir() if x.name.startswith(prefix))
     return read(d / "owner.jsonl")
+
+
+# ---------------------------------------------------------------- 명령줄(들머리는 order_ledger.main)
+
+def build_parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(prog="order_ledger.py")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("mode")
+    s = sub.add_parser("set")
+    s.add_argument("field")
+    s.add_argument("value")
+    v = sub.add_parser("verify")
+    v.add_argument("card", nargs="?")
+    sub.add_parser("prune")
+    c = sub.add_parser("check-approval")
+    c.add_argument("--pick", required=True)
+    c.add_argument("--card", required=True)
+    c.add_argument("--items", default="")
+    c.add_argument("--action", default="", choices=["", "닫기", "올리기"])
+    return ap
+
+
+def cmd_verify(card: str | None) -> int:
+    bad = verify(card)
+    for name, why in bad.items():
+        print(f"깨짐 {name}: {' · '.join(why)}")
+    if not bad:
+        print("장부가 온전합니다")
+    return 1 if bad else 0
+
+
+def cmd_approval(a: argparse.Namespace) -> int:
+    items = {int(x) for x in re.findall(r"\d+", a.items)}
+    ok, why = check_approval(a.pick, a.card, items, a.action)
+    print(why)
+    return 0 if ok else 3
+
+
+# ---------------------------------------------------------------- 켜는 방식 바꾸기
+
+def _coerce(field: str, value: str) -> Any:
+    if field == "mode" or field.startswith("devices."):
+        allowed = ol.MODES if field == "mode" else ("log", "enforce")
+        if value not in allowed:
+            raise LedgerError(f"{field} 값은 {'/'.join(allowed)} 중 하나여야 합니다")
+        return value
+    if field == "brief":
+        if value not in ol.BRIEF_MODES:
+            raise LedgerError("brief 값은 start/rewrite/deny 중 하나여야 합니다")
+        return value
+    if field == "mockup_window":
+        if not value.isdigit():
+            raise LedgerError("mockup_window 는 0 이상의 정수여야 합니다")
+        return int(value)
+    raise LedgerError(f"바꿀 수 없는 칸입니다: {field}")
+
+
+def set_field(field: str, value: str) -> dict[str, Any]:
+    """`order_gate.json` 의 칸 하나를 바꾸고 `gate_log.jsonl` 에 남긴다."""
+    new = _coerce(field, value)
+    gate = ol.load_gate()
+    if field.startswith("devices."):
+        old = gate.setdefault("devices", {}).get(field[8:])
+        gate["devices"][field[8:]] = new
+    else:
+        old = gate.get(field)
+        gate[field] = new
+    ol._atomic_write(ol.gate_path(), json.dumps(gate, ensure_ascii=False, indent=2) + "\n")
+    append(tasks_root() / "_log" / "gate_log.jsonl", "gate-set", "order_ledger set",
+           field=field, old=old, new=new)
+    return gate
+
+
+def main(argv: list[str] | None = None) -> int:
+    """명령줄 들머리."""
+    a = build_parser().parse_args(argv)
+    try:
+        if a.cmd == "mode":
+            print(ol.mode())
+        elif a.cmd == "set":
+            set_field(a.field, a.value)
+            print(f"{a.field} = {a.value}")
+        elif a.cmd == "verify":
+            return cmd_verify(a.card)
+        elif a.cmd == "prune":
+            print(f"치운 것 {len(prune())}개")
+        else:
+            return cmd_approval(a)
+    except LedgerError as exc:
+        print(f"오류: {exc}", file=sys.stderr)
+        return 2
+    return 0

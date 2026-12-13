@@ -333,3 +333,42 @@ def test_hook_failure_is_logged_and_does_not_block(env, monkeypatch):
     assert pre(env, "a.txt") is None
     errs = ol.read(ol.tasks_root() / "_log" / "hook_errors.jsonl")
     assert errs and errs[-1]["device"] == "gate"
+
+
+def test_would_row_failure_leaves_no_mark_so_next_call_writes_it(env, monkeypatch):
+    """gate_log 적기가 틀어지면 표시를 남기지 않는다 — 다음 호출에서 줄이 적힌다(fail-open)."""
+    monkeypatch.setenv("FOMS_ORDER_GATE", "log")
+    do_write(env, "a.txt")
+    real = gate._log_row
+    monkeypatch.setattr(gate, "_log_row", lambda *a, **k: (_ for _ in ()).throw(OSError("disk")))
+    try:
+        pre(env, "templates/new_page.html")
+    except OSError:
+        pass
+    assert [r for r in gate_rows() if r.get("rule") == "rule-4"] == []
+    monkeypatch.setattr(gate, "_log_row", real)
+    assert pre(env, "templates/new_page.html", tid="toolu_g2") is None
+    assert len([r for r in gate_rows() if r.get("rule") == "rule-4"]) == 1
+
+
+def test_enforce_deny_survives_gate_log_write_failure(env, monkeypatch):
+    """enforce 에서 gate_log 적기가 터져도 막음 응답은 그대로 나가고, 고장은 hook_errors 에 남는다."""
+    rel = setup_rule2(env)
+
+    def boom(*a, **k):
+        raise OSError("lock timeout")
+    monkeypatch.setattr(gate, "_log_row", boom)
+    assert is_deny(pre(env, rel))
+    errs = ol.read(ol.tasks_root() / "_log" / "hook_errors.jsonl")
+    assert errs and errs[-1]["device"] == "gate" and "gate_log" in errs[-1]["err"]
+
+
+def test_enforce_deny_survives_both_ledgers_failing(env, monkeypatch):
+    """gate_log 와 hook_errors 가 함께 못 적혀도 막음 응답은 그대로 나간다."""
+    rel = setup_rule2(env)
+
+    def boom(*a, **k):
+        raise OSError("disk full")
+    monkeypatch.setattr(gate, "_log_row", boom)
+    monkeypatch.setattr(ol, "log_error", boom)
+    assert is_deny(pre(env, rel))

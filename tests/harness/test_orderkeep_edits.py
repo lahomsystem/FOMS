@@ -453,7 +453,7 @@ def test_row36_no_mockup_waived_by_judge_then_close(env, monkeypatch, capsys):
     assert st["released"] == [] and st["remaining"] == []
     monkeypatch.setenv("FOMS_ORDER_GATE", "enforce")
     monkeypatch.setattr(trc, "PROJECT_ROOT", env["repo"])
-    monkeypatch.setattr(trc.oc, "sync_commits", lambda r, s: [])
+    monkeypatch.setattr(trc.oc, "sync_commits", lambda r, s, **_: [])
     assert trc.main(["close"]) == 0, capsys.readouterr().out
 
 
