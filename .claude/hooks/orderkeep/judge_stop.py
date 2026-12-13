@@ -186,14 +186,15 @@ def _run(payload: dict[str, Any], sid: str, agent: str) -> dict[str, Any] | None
     try:
         judge.take_report(sid, call.get("tool_use_id"), agent, card)
         had_empty = judge._empty_marker(card, agent).exists()  # 앞선 보고가 0줄이었나 — 적은 뒤에는 표시가 지워진다
-        plan = judge.record(card, agent, _check(payload, meta, call), call, sid)
+        dropped: list[int] = []  # 이 호출에 없던 항목이라 빼고 적은 번호(judge.record 가 gate_log 에 남긴다)
+        plan = judge.record(card, agent, _check(payload, meta, call), call, sid, dropped)
     except Skip as skip:
         return _skip(sid, card, skip, agent)
     if not plan:  # 화면 글만으로는 총괄이 모른다 — 버림 줄과 같은 길로 다음 글 때 알린다(nudge)
         _log_nothing(sid, card, agent)
     elif had_empty:  # 앞서 남긴 "적지 않았습니다" 알림이 낡았다 — 실제로 적은 결과로 바꿔 알린다(nudge)
-        _log_nothing(sid, card, agent, recorded=judge.done_text(card, plan))
-    return _note(judge.done_text(card, plan))
+        _log_nothing(sid, card, agent, recorded=judge.done_text(card, plan, dropped))
+    return _note(judge.done_text(card, plan, dropped))
 
 
 def _log_nothing(sid: str, card: str, agent: str = "", recorded: str = "") -> None:

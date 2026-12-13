@@ -5,7 +5,8 @@
 - 앞(`bash_pre`): 큰 일 카드 창에서만 잰다. 명령이 도는 저장소를 찾고(처음 보는 폴더만 `git rev-parse`,
   찾은 뿌리는 창 폴더 `roots.json` 에 둔다), 그 저장소 전체에 `git status` 를 한 번 불러
   나온 파일과 `tasks/` 아래 파일의 크기 · 고친 시각을 `bash_pre/<tool_use_id>.json` 에 적는다.
-- 뒤(`bash_post` · `bash_fail`): 같은 `tool_use_id` 의 앞 기록과 견줘 달라진 파일을 `shell` 줄로 적고,
+- 뒤(`bash_post` · `bash_fail`): 같은 `tool_use_id` 의 앞 기록과 (크기, 고친 시각)을 견줘 달라진 파일만
+  `shell` 줄로 적고(앞에서 이미 dirty 였고 그대로인 남의 파일은 뺀다 — 본문 `edits_shell.py`),
   `tasks/` 아래 장부가 없어졌거나 줄었거나 사슬 · `.head` · 비교 보고서 지문이 어긋났으면 `tamper` 를 적는다.
   뒤에서 도는 Bash(`backgroundTaskId`)는 앞 기록을 지우지 않고 남겨 `bg_settle` 이 마저 견준다
   (본문은 `edits_sweep.py`). 끝난 명령의 앞 기록은 `claim_pre` 로 이름을 바꿔 먼저 쥔 쪽 하나만 맞춘다.
@@ -95,6 +96,10 @@ def repo_for(sid: str, command: str, cwd: str | None, project: str) -> str | Non
     return root
 
 
+class StatusFailed(list):
+    """`git status` 를 못 부른 빈 결과. 바뀐 것 없는 저장소(그냥 빈 목록)와 가른다(`edits_shell.baseline`)."""
+
+
 def git_status(repo: str, watch: list[str]) -> list[str]:
     """`git status --porcelain` 한 번으로 저장소 전체에서 바뀐 경로(추적 안 하는 파일 포함)를 낸다.
 
@@ -106,9 +111,9 @@ def git_status(repo: str, watch: list[str]) -> list[str]:
     try:
         proc = subprocess.run(cmd, cwd=repo, capture_output=True, timeout=GIT_TIMEOUT)
     except (OSError, subprocess.SubprocessError):
-        return []
+        return StatusFailed()
     if proc.returncode != 0:
-        return []
+        return StatusFailed()
     out: list[str] = []
     parts = proc.stdout.decode("utf-8", "replace").split("\0")
     i = 0
@@ -225,11 +230,12 @@ def bash_pre(payload: dict[str, Any]) -> dict[str, Any] | None:
     cwd = payload.get("cwd")
     repo = repo_for(sid, command, cwd, str(project))
     watch = watch_files(data)
+    t0_ns = time.time_ns()  # git status 앞 — 이보다 늦게 고친 파일만 이 명령이 손댔을 수 있다
     status = git_status(repo, watch) if repo else []
+    from . import edits_shell
     rec = {"t": time.time(), "card": card, "repo": repo, "watch": watch, "bg": None,
            "command": command, "cwd": cwd if isinstance(cwd, str) else None,
-           "files": {p: _stat(Path(repo) / p) for p in status} if repo else {},
-           "tasks": tasks_snapshot()}
+           **edits_shell.baseline(repo, status, t0_ns), "tasks": tasks_snapshot()}
     core.dump_json(pre_path(sid, tid), rec)
     try:
         prune_stale_pre_daily()
@@ -360,35 +366,9 @@ def watch_ledgers(sid: str, rec: dict[str, Any]) -> list[dict[str, Any]]:
 
 def _shell_rows(sid: str, tid: str, rec: dict[str, Any],
                 status_cache: dict[tuple, list[str]] | None = None) -> list[dict[str, Any]]:
-    """`status_cache` 가 오면 같은 저장소 · 같은 지켜볼 파일의 `git status` 를 훅 한 번에 한 번만 부른다."""
-    repo = rec.get("repo")
-    if not repo:
-        return []
-    before = rec.get("files") or {}
-    watch = rec.get("watch") or []
-    key = (repo, tuple(watch))
-    if status_cache is not None and key in status_cache:
-        status = status_cache[key]
-    else:
-        status = git_status(repo, watch)
-        if status_cache is not None:
-            status_cache[key] = status
-    paths = sorted(set(before) | set(status))
-    now = {p: _stat(Path(repo) / p) for p in paths}
-    rows: list[dict[str, Any]] = []
-    rec["files"] = files = dict(before)  # 적은 줄은 바로 기록에 — 맞추다 깨져 다시 맞춰도 겹쳐 적지 않게
-    for p in paths:
-        if now[p] == before.get(p):
-            continue
-        try:
-            rows.append(ol.append(core.session_dir(sid) / "edits.jsonl", "shell", core.BY, path=p,
-                                  root=Path(repo).as_posix(), sha=core.sha256_file(Path(repo) / p),
-                                  tool_use_id=tid))
-        except ol.LedgerError:
-            break  # 장부가 깨졌으면 감시가 이미 tamper 로 적었다
-        files[p] = now[p]
-    rec["files"] = {**before, **now}
-    return rows
+    """앞 기록과 견줘 `shell` 줄을 적는다(본문은 `edits_shell.py` — 500줄 넘지 않게 나눔)."""
+    from . import edits_shell
+    return edits_shell.shell_rows(sid, tid, rec, status_cache)
 
 
 def settle(sid: str, tid: str, rec: dict[str, Any], final: bool,

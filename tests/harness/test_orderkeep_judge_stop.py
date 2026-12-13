@@ -472,3 +472,25 @@ def test_empty_report_screen_text_survives_skip_log_failure(env, monkeypatch):
     assert out["systemMessage"] == judge.MSG_EMPTY.format(card=CARD)
     errors = ol.read(ol.tasks_root() / "_log" / "hook_errors.jsonl")
     assert any("판정 줄이 없다는 기록을 남기지 못했습니다" in r["err"] and "OSError" in r["err"] for r in errors)
+
+
+def test_virtual_item_under_all_call_is_dropped_rest_written(env):
+    """12-13 실제 창: '전부'로 부른 판정에 가상 항목(셸이 장부를 건드림, #4)의 판정이 섞여도 나머지는 적는다.
+    #4 는 판정 호출이 맡긴 항목이 아니므로 합격으로 와도 적지 않고, 뺀 사실은 gate_log 에 남긴다."""
+    import task_card_state as tcs
+
+    ol.append(ol.tasks_root() / CARD / "events.jsonl", "tamper", "t", file="_log/x.jsonl", why="장부 파일이 없어졌습니다")
+    ol.append(sdir() / "state.jsonl", "judge_call", "t", tool_use_id=CALL_ID, card=CARD, items=[], tagged=True)
+    p = payload(env)
+    msg = p["last_assistant_message"]
+    head, _, rest = msg.partition("```judge-json\n")
+    body = json.loads(rest.rsplit("```", 1)[0])
+    body["verdicts"].append({"item": 4, "result": "pass", "evidence": "", "quote": ""})
+    p["last_assistant_message"] = head + "```judge-json\n" + json.dumps(body, ensure_ascii=False) + "\n```\n"
+    out = judge_stop.handle(p)
+    assert sorted(r["item"] for r in judged() if r["k"] == "verdict") == [1, 2, 3]
+    state = tcs.card_state(CARD, repo_root=env / "repo")
+    assert next(it for it in state["items"] if it["no"] == 4)["status"] != "합격"
+    gate = ol.read(ol.tasks_root() / "_log" / "gate_log.jsonl")
+    assert [(r["rule"], r.get("items")) for r in gate] == [("judge-dropped", [4])]
+    assert "없던 항목(#4)" in out["systemMessage"] and "합격 2 · 불합격 1" in out["systemMessage"]

@@ -73,6 +73,7 @@ from .judge_plan import (  # noqa: E402,F401 — 보고 읽기 · 줄 만들기�
     _plan_new_areas,
     _plan_verdicts,
     _result,
+    drop_note,
 )
 
 DEVICE = "judge"
@@ -336,12 +337,14 @@ def _store(cdir: Path, agent: str, text: str) -> str:
 
 
 def record(card: str, agent: str, text: str, call: dict[str, Any],
-           sid: str | None = None) -> list[tuple[str, dict]]:
+           sid: str | None = None, dropped: list[int] | None = None) -> list[tuple[str, dict]]:
     """보고 글 하나를 따져 카드에 옮겨 적는다(두 길이 함께 쓴다). 적은 (종류, 칸) 목록을 낸다.
 
     카드 장부를 읽고 줄을 만들어 덧붙이기까지를 잠금 하나로 묶는다 — 그사이 총괄이 항목을 더해도
-    '새 탭 · 새 영역' 항목 번호가 어긋나지 않는다. 하나라도 어긋나면 `Skip`(아무것도 적지 않는다).
+    '새 탭 · 새 영역' 항목 번호가 어긋나지 않는다. 하나라도 어긋나면 `Skip`(아무것도 적지 않는다) — 다만
+    이 호출에 없던 항목 줄만은 빼고 나머지를 적고, 뺀 번호를 `dropped` 에 담아 `gate_log` 에 남긴다.
     """
+    dropped = [] if dropped is None else dropped
     cdir = ol.tasks_root() / card
     events = cdir / "events.jsonl"
     if not events.is_file():
@@ -359,7 +362,7 @@ def record(card: str, agent: str, text: str, call: dict[str, Any],
             raise Skip(f"카드 {card} 가 이미 닫혔습니다")
         _check_first(cdir, rows, agent)
         _check_unchanged(rows, call)
-        planned.extend(_plan(_parse(text, card), rows, call))
+        planned.extend(_plan(_parse(text, card), rows, call, dropped))
         if not planned:  # 판정 줄이 0개면 보고 글을 두지 않는다 — 같은 일꾼의 다음 보고가 두 번째로 버려지지 않게
             _empty_marker(card, agent).parent.mkdir(parents=True, exist_ok=True)
             _empty_marker(card, agent).touch()
@@ -375,7 +378,18 @@ def record(card: str, agent: str, text: str, call: dict[str, Any],
     if planned:  # "판정을 적었습니다"는 판정 줄을 실제로 적은 뒤에만 남긴다(적을 줄이 0개면 남기지 않는다)
         _note_tree(card, notes, sid)
         _clear_empty(card, agent, sid)
+    if dropped:
+        _note_dropped(card, agent, dropped, sid)
     return planned
+
+
+def _note_dropped(card: str, agent: str, dropped: list[int], sid: str | None) -> None:
+    """이 호출에 없던 항목 줄을 빼고 적은 것을 `gate_log` 에 한 줄(`rule=judge-dropped`) 남긴다. 못 쓰면 고장 줄만."""
+    try:
+        ol.append(ol.tasks_root() / "_log" / "gate_log.jsonl", "gate", DEVICE, device=DEVICE, rule="judge-dropped",
+                  session=sid, card=card, agent=agent, items=sorted(set(dropped)), reasons=[drop_note(dropped)])
+    except Exception as exc:  # noqa: BLE001 — 판정은 이미 적혔다. 알림 글에는 그대로 실린다
+        ol.log_error(DEVICE, f"뺀 항목 줄을 gate_log 에 못 적음({type(exc).__name__}: {exc})"[:300], sid)
 
 
 def _clear_empty(card: str, agent: str, sid: str | None) -> None:
@@ -387,11 +401,11 @@ def _clear_empty(card: str, agent: str, sid: str | None) -> None:
 
 
 def _record(payload: dict[str, Any], resp: dict[str, Any], card: str,
-            call: dict[str, Any] | None) -> list[tuple[str, dict]]:
+            call: dict[str, Any] | None, dropped: list[int]) -> list[tuple[str, dict]]:
     """PostToolUse 길 — 조건을 따지고 판정을 옮겨 적는다. 적은 줄 목록을 낸다."""
     agent = _check_call(payload, resp, call)
     take_report(str(payload.get("session_id")), payload.get("tool_use_id"), agent, card)
-    return record(card, agent, _report_text(resp), call or {}, str(payload.get("session_id") or ""))
+    return record(card, agent, _report_text(resp), call or {}, str(payload.get("session_id") or ""), dropped)
 
 
 def _out(message: str) -> dict[str, Any]:
@@ -421,20 +435,17 @@ def _skip(sid: str, card: str, skip: Skip) -> dict[str, Any]:
     return _out(log_skip(sid, card, str(skip), tail=not isinstance(skip, TreeSkip)))
 
 
-def done_text(card: str, plan: list[tuple[str, dict]]) -> str:
+def done_text(card: str, plan: list[tuple[str, dict]], dropped: list[int] | None = None) -> str:
     """옮겨 적은 뒤 알릴 글. 적은 줄이 하나도 없으면 '적었습니다'가 아니라 적을 것이 없었다고 알린다."""
+    note = f" {drop_note(dropped)}" if dropped else ""
     if not plan:
-        return MSG_EMPTY.format(card=card)
+        return MSG_EMPTY.format(card=card) + note
     votes = [f for k, f in plan if k == "verdict"]
     ok = sum(1 for v in votes if v["result"] == "pass")
     counts = [f"합격 {ok} · 불합격 {len(votes) - ok}"] if votes else []
     counts += [f"{name} {n}줄" for kind, name in (("goal_check", "잣대 확인"), ("new_area", "새 영역"))
                if (n := sum(1 for k, _ in plan if k == kind))]
-    return f"판정 보고를 카드 {card} 에 옮겨 적었습니다 — {' · '.join(counts)}. 남은 항목은 카드 요약으로 확인하세요."
-
-
-def _done(card: str, plan: list[tuple[str, dict]]) -> dict[str, Any]:
-    return _out(done_text(card, plan))
+    return f"판정 보고를 카드 {card} 에 옮겨 적었습니다 — {' · '.join(counts)}.{note} 남은 항목은 카드 요약으로 확인하세요."
 
 
 def _already_written(card: str, agent: str) -> dict[str, Any] | None:
@@ -445,7 +456,7 @@ def _already_written(card: str, agent: str) -> dict[str, Any] | None:
     if not _ID_RE.fullmatch(agent) or not written(cdir, rows, agent):
         return None
     mine = [(r["k"], r) for r in rows if r.get("k") in JUDGE_KINDS and r.get("agent") == agent]
-    return _done(card, mine)
+    return _out(done_text(card, mine))
 
 
 def handle(payload: dict[str, Any]) -> dict[str, Any] | None:
@@ -478,8 +489,9 @@ def handle(payload: dict[str, Any]) -> dict[str, Any] | None:
         done = _already_written(card, str(resp.get("agentId") or ""))
         if done is not None:
             return done
+    dropped: list[int] = []
     try:
-        plan = _record(payload, resp, card, call)
+        plan = _record(payload, resp, card, call, dropped)
     except Skip as skip:
         return _skip(sid, card, skip)
-    return _done(card, plan)
+    return _out(done_text(card, plan, dropped))

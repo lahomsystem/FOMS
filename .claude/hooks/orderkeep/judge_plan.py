@@ -2,6 +2,8 @@
 
 `judge.py` 가 500줄 래칫에 닿아 나눴다. 이 파일은 보고 글과 카드 줄을 받아 덧붙일 (종류, 칸) 목록만
 만든다. 파일을 읽거나 쓰지 않는다. 하나라도 어긋나면 `Skip` 을 던진다(아무것도 적지 않는다).
+다만 이 판정 호출에 없던 항목의 줄은 그 줄만 빼고(합격이든 불합격이든 적지 않는다) 나머지를 적는다 — 뺀 번호는
+`dropped` 에 모아 `judge.py` 가 `gate_log` 와 알림 글에 남긴다(12-13 사장님 결정: 한 줄 때문에 판정 전체를 버리지 않는다).
 `judge.py` 가 이 이름들을 그대로 다시 내보낸다.
 """
 
@@ -23,6 +25,7 @@ from task_card_state_load import CardData  # noqa: E402
 RESULTS = ("pass", "fail")
 _BLOCK_RE = re.compile(r"```judge-json[ \t]*\r?\n(.*?)```", re.S)
 NEW_AREA_ITEM = "새 탭 · 새 영역: {file}"
+DROP_NOTE = "이번 판정 호출에 없던 항목({nos})의 판정은 합격이든 불합격이든 적지 않았습니다."
 
 
 class Skip(Exception):
@@ -98,12 +101,29 @@ def _goal_ok(no: int, checks: list[dict[str, Any]]) -> bool:
                               for c in mine)
 
 
-def _plan_goal_checks(checks: list[dict[str, Any]], allowed: set[int]) -> list[tuple[str, dict]]:
+def drop_note(dropped: list[int]) -> str:
+    """빼고 적은 항목 번호를 알릴 한 문장. 뺀 것이 없으면 빈 글."""
+    nos = sorted(set(dropped))
+    return DROP_NOTE.format(nos=", ".join(f"#{n}" for n in nos)) if nos else ""
+
+
+def _drop(no: int, allowed: set[int], dropped: list[int] | None) -> bool:
+    """이 호출에 없던 항목이면 번호를 `dropped` 에 남기고 참. 판정 일꾼이 맡지 않은 항목은 결과와 상관없이 적지 않는다."""
+    if no in allowed:
+        return False
+    if dropped is None:
+        raise Skip(f"이 판정 호출에 없던 항목의 판정입니다(#{no})")
+    dropped.append(no)
+    return True
+
+
+def _plan_goal_checks(checks: list[dict[str, Any]], allowed: set[int],
+                      dropped: list[int] | None = None) -> list[tuple[str, dict]]:
     out = []
     for c in checks:
         no = _number(c, "item")
-        if no not in allowed:
-            raise Skip(f"이 판정 호출에 없던 항목의 목표 확인입니다(#{no})")
+        if _drop(no, allowed, dropped):
+            continue
         out.append(("goal_check", {
             "item": no, "clause": c.get("clause"), "target": str(c.get("target") or ""),
             "measures": str(c.get("measures") or ""),
@@ -111,13 +131,13 @@ def _plan_goal_checks(checks: list[dict[str, Any]], allowed: set[int]) -> list[t
     return out
 
 
-def _plan_verdicts(verdicts: list[dict[str, Any]], checks: list[dict[str, Any]],
-                   goals: set[int], allowed: set[int]) -> list[tuple[str, dict]]:
+def _plan_verdicts(verdicts: list[dict[str, Any]], checks: list[dict[str, Any]], goals: set[int],
+                   allowed: set[int], dropped: list[int] | None = None) -> list[tuple[str, dict]]:
     out = []
     for v in verdicts:
         no = _number(v, "item")
-        if no not in allowed:
-            raise Skip(f"이 판정 호출에 없던 항목의 판정입니다(#{no})")
+        if _drop(no, allowed, dropped):
+            continue
         result = _result(v)
         if no in goals and result == "pass" and not _goal_ok(no, checks):
             result = "fail"
@@ -145,13 +165,17 @@ def _plan_new_areas(areas: list[dict[str, Any]], rows: list[dict[str, Any]]) -> 
     return out
 
 
-def _plan(report: dict[str, Any], rows: list[dict[str, Any]], call: dict[str, Any]) -> list[tuple[str, dict]]:
-    """보고 하나를 장부 줄 목록으로. 하나라도 어긋나면 `Skip`(아무것도 적지 않는다)."""
+def _plan(report: dict[str, Any], rows: list[dict[str, Any]], call: dict[str, Any],
+          dropped: list[int] | None = None) -> list[tuple[str, dict]]:
+    """보고 하나를 장부 줄 목록으로. 하나라도 어긋나면 `Skip`(아무것도 적지 않는다).
+
+    `dropped` 를 주면 이 호출에 없던 항목의 줄은 버리지 않고 빼고 그 번호를 `dropped` 에 담는다(안 주면 옛처럼 `Skip`).
+    """
     items = build_items(CardData(name="", repo_root=Path("."), window=0, events=rows))
     real = {it["no"] for it in items}
     goals = {it["no"] for it in items if it["kind"] == "goal"}
     allowed = _allowed(call, real) & real
     checks = _entries(report, "goal_checks")
-    plan = _plan_goal_checks(checks, allowed)
-    plan += _plan_verdicts(_entries(report, "verdicts"), checks, goals, allowed)
+    plan = _plan_goal_checks(checks, allowed, dropped)
+    plan += _plan_verdicts(_entries(report, "verdicts"), checks, goals, allowed, dropped)
     return plan + _plan_new_areas(_entries(report, "new_areas"), rows)

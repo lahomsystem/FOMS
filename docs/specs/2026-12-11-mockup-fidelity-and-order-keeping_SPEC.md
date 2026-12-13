@@ -468,7 +468,7 @@ Playwright 와 Pillow 는 `requirements.txt` 에 이미 있다.
 2. `tool_response.agentType` 이 `mockup-judge` 이고, `agent-<agentId>.meta.json` 의 `agentType` 도 같다. 직접 만든 일꾼의 이름은 두 곳 모두에 이름 그대로 온다(실측, §6.3).
 3. **이 뒤 훅의 `tool_use_id`** 로 [C] 가 적은 `judge_call` 줄이 있고 `tagged` 가 참이다. 짝은 이 값으로만 맞춘다. auto 방식 보고에 딸려 오는 `handbackReport.toolUseId` 는 일꾼을 부른 호출의 번호가 아니라 일꾼이 보고할 때 쓴 도구 호출의 번호라서(실측, §6.3) 짝을 맞추는 데 쓰지 않는다.
 4. 그 `agentId` 로 적은 판정이 아직 없다(일꾼마다 첫 보고만 받는다).
-5. 보고 글 끝에 `judge-json` 덩어리가 있고, 읽히고, `card` 가 이 창의 카드이며, `verdicts` 의 항목이 `judge_call` 에 적힌 항목 안에 있다.
+5. 보고 글 끝에 `judge-json` 덩어리가 있고, 읽히고, `card` 가 이 창의 카드다. `verdicts` · `goal_checks` 가운데 `judge_call` 에 적힌 항목 밖의 줄은 그 줄만 빼고 나머지를 적는다. 뺀 번호는 `gate_log`(`rule=judge-dropped`)와 알림 글에 남기고, 뺀 항목은 합격이든 불합격이든 카드에 적지 않는다(12-13 고침: 장부 줄이 없는 가상 항목 하나 때문에 보고 전체가 버려졌다).
 
 **적는 것**: 보고 글 전문을 `tasks/<카드>/verdicts/<agentId>.md` 에 두고, 판정마다 카드에 한 줄(항목 · 결과 · 증거 · 인용 · `agentId` · 보고 글의 sha256). `goal_checks` 와 `new_areas` 도 줄마다 옮긴다. 옮길 때 지키는 것 둘: ① 목표 기준 항목은 `goal_checks` 에 그 항목의 줄이 있고 `result` 가 `pass` 이며 `counterexample` 이 비어 있을 때만 합격으로 적는다. 하나라도 아니면 `verdicts` 가 `pass` 여도 불합격으로 적는다. ② `new_areas` 에 `fail` 이 있으면 카드에 완료 항목 "새 탭 · 새 영역: <파일>"을 불합격으로 만든다. 일꾼 기록은 30일쯤 뒤 지워지므로(§15-10) 보고 글 사본과 지문을 카드에 남긴다.
 

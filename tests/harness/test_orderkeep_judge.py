@@ -199,20 +199,43 @@ def test_second_report_same_agent_not_written(env):
     assert "옮겨 적었습니다 — 합격 2 · 불합격 1" in out["hookSpecificOutput"]["additionalContext"]
 
 
-def test_item_not_in_judge_call_not_written(env):
+def dropped_rows() -> list[dict]:
+    path = ol.tasks_root() / "_log" / "gate_log.jsonl"
+    return [r for r in ol.read(path) if r.get("rule") == "judge-dropped"] if path.is_file() else []
+
+
+def test_item_not_in_judge_call_dropped_rest_written(env):
+    """부르지 않은 항목(#3)의 판정 · 목표 확인 줄만 빼고 나머지는 적는다. 뺀 번호는 gate_log 와 알림에 남는다(12-13)."""
     call(items=(1, 2))  # 3 은 부른 적이 없다
-    judge.handle(fixture("bypass"))
-    assert judged() == []
-    assert not (ol.tasks_root() / CARD / "verdicts").exists()
-    assert "#3" in log_reasons()[0]
+    out = judge.handle(fixture("bypass"))
+    assert [(r["item"], r["result"]) for r in judged("verdict")] == [(1, "pass"), (2, "fail")]
+    assert judged("goal_check") == []  # 목표 확인도 #3 줄이라 뺀다
+    assert status_of(3) == "안 봄"  # 판정 일꾼이 맡지 않은 항목은 합격이든 불합격이든 적지 않는다
+    assert log_reasons() == []
+    (row,) = dropped_rows()
+    assert (row["items"], row["agent"], row["card"]) == ([3], AGENT, CARD)
+    text = out["hookSpecificOutput"]["additionalContext"]
+    assert "합격 1 · 불합격 1" in text and "없던 항목(#3)" in text and row["reasons"][0] in text
 
 
-def test_unknown_item_number_not_written(env):
+def test_unknown_item_number_dropped_rest_written(env):
+    """'전부'로 불렀어도 카드에 없는 번호(#9)는 합격으로 와도 적지 않고, 나머지 셋은 적는다."""
     call(items=())  # 전부
     payload = edit_report(fixture("bypass"), lambda b: b["verdicts"].append(
         {"item": 9, "result": "pass", "evidence": "", "quote": ""}))
     judge.handle(payload)
+    assert [r["item"] for r in judged("verdict")] == [1, 2, 3]
+    assert [r["items"] for r in dropped_rows()] == [[9]]
+
+
+def test_only_foreign_items_writes_nothing_but_logs_drop(env):
+    call(items=(1,))
+    payload = edit_report(fixture("bypass"), lambda b: (b.update(goal_checks=[]), b.update(
+        verdicts=[v for v in b["verdicts"] if v["item"] != 1])))
+    out = judge.handle(payload)
     assert judged() == []
+    assert [r["items"] for r in dropped_rows()] == [[2, 3]]
+    assert "없던 항목(#2, #3)" in out["hookSpecificOutput"]["additionalContext"]
 
 
 def test_not_judge_call_is_silent(env):
