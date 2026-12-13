@@ -1,0 +1,107 @@
+"""시공팀 폰 현장 도면 — 그날 내가 하는 품목 도면만(사장님 2026-12-14 "도면이 오늘 강민수가 작업하는것만 보이게").
+
+운영 실제 주문 모양(품목 일곱 · 이틀 시공 · 품목마다 사람 나눔)을 이름만 바꿔 옮겼다.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from foms.services.construction import my_drawings
+from foms.services.construction.my_drawings import other_people_drawing_views
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+@pytest.fixture(autouse=True)
+def _no_separate(monkeypatch):
+    monkeypatch.setattr(my_drawings, "current_separate_map", lambda: {})
+
+
+def _u(c):
+    """품목 uid — 진짜 uid 처럼 36자(item_uid_of 가 길이를 본다)."""
+    return c * 8 + "-0000-4000-8000-000000000000"
+
+
+def _item(uid, day, name="품목", cancel=False):
+    it = {"uid": _u(uid), "product_name": name, "construction_date": day}
+    if cancel:
+        it["cancel"] = {"at": "2026-12-01"}
+    return it
+
+
+def _file(sheet_id):
+    return {"key": f"orders/1/drawings/{sheet_id}.png", "filename": f"도면_{sheet_id}.png", "sheet_id": sheet_id}
+
+
+def _order(item_workers=None, files=None, items=None, sheets=None):
+    items = items if items is not None else [
+        _item("a", "2026-12-11"), _item("b", "2026-12-11"), _item("c", "2026-12-11", cancel=True),
+        _item("d", "2026-12-14"), _item("e", "2026-12-14"), _item("f", "2026-12-14"), _item("g", "2026-12-14"),
+    ]
+    sheets = sheets if sheets is not None else [{"id": f"s{i}", "product_index": i} for i in range(7)]
+    sd = {
+        "items": items,
+        "drawing_wizard": {"sheets": sheets},
+        "drawing_current_files": files if files is not None else [_file(f"s{i}") for i in (0, 1, 3, 4, 5, 6)],
+        "shipment": {
+            "construction_workers": ["갑기사", "을기사", "병기사", "협력사(선반)"],
+            "item_workers": item_workers if item_workers is not None else {
+                _u("a"): ["갑기사", "을기사"], _u("b"): ["갑기사", "을기사"],
+                _u("d"): ["병기사"], _u("e"): ["병기사"], _u("f"): ["병기사"], _u("g"): ["협력사(선반)"],
+            },
+        },
+    }
+    return SimpleNamespace(structured_data=sd, is_erp_order=True, scheduled_date=None)
+
+
+def _views(order, keep):
+    return {f"/files/{s}" for s in keep}
+
+
+@pytest.fixture(autouse=True)
+def _stable_view(monkeypatch):
+    monkeypatch.setattr(my_drawings, "_preview_item_from_file_entry",
+                        lambda e: {"view": "/files/" + e["sheet_id"], "thumb": "", "label": ""})
+
+
+def _user(name):
+    return SimpleNamespace(name=name, username=name)
+
+
+def test_today_shows_only_my_items():
+    order = _order()
+    hidden = other_people_drawing_views(order, _user("병기사"), "2026-12-14")
+    # 오늘 병기사 품목(d · e · f = 시트 3 · 4 · 5)만 남는다 — 11일 품목(0 · 1)과 협력사 품목(6)은 빠진다
+    assert hidden == _views(order, ["s0", "s1", "s6"])
+
+
+def test_other_day_person_sees_their_day():
+    order = _order()
+    assert other_people_drawing_views(order, _user("갑기사"), "2026-12-11") == _views(order, ["s3", "s4", "s5", "s6"])
+
+
+def test_unlinked_sheet_stays():
+    files = [_file("s3"), _file("s0"), {"key": "orders/1/drawings/up.png", "filename": "올린것.png", "sheet_id": "zz"}]
+    order = _order(files=files)
+    # 품목과 이어지지 않은 장(zz)은 남는다
+    assert other_people_drawing_views(order, _user("병기사"), "2026-12-14") == _views(order, ["s0"])
+
+
+def test_not_split_order_hides_nothing():
+    order = _order(item_workers={}, items=[_item("a", ""), _item("b", "")])
+    order.structured_data["shipment"]["construction_workers"] = ["병기사"]
+    assert other_people_drawing_views(order, _user("병기사"), "2026-12-14") == set()
+
+
+def test_no_my_item_hides_nothing():
+    # 이름이 안 맞는 계정이면 도면이 0장이 되지 않게 아무것도 빼지 않는다
+    assert other_people_drawing_views(_order(), _user("모르는사람"), "2026-12-14") == set()
+
+
+def test_route_wires_filter_for_construction_team_only():
+    src = (ROOT / "foms/web/construction/dashboard.py").read_text(encoding="utf-8")
+    assert 'getattr(user, "team", None) == "CONSTRUCTION"' in src and "other_people_drawing_views(" in src
+    assert 'if it["view"] not in _hidden' in src and 'site["day"] = day' in src
