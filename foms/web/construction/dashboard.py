@@ -59,6 +59,7 @@ from foms.services.construction_read_model import (
     paginate_construction_orders,
 )
 from foms.services.construction.phone_home import build_day_cards, build_phone_home
+from foms.services.construction.my_drawings import other_people_drawing_views
 from foms.services.construction.tablet_first import _DayRow, build_tablet_first, parse_day
 from foms.services.construction.tablet_view import (
     annotate_rows,
@@ -109,6 +110,7 @@ def _phone_site(db: Any, focus: Any, date_arg: Any) -> dict | None:
                                                    as_status=is_as_status(focus)) or ""
     as_only = as_hides_main_flow(focus)
     site = build_day_cards([_DayRow(focus, day, has_cons=not as_only, has_as=as_only)], day=day)[0]
+    site["day"] = day  # 시공팀 도면 거르기가 보는 날
     return site if site.get("stage") else None
 
 
@@ -283,6 +285,8 @@ def erp_construction_dashboard():
     elif phone_mode == "site" and orders:
         with phase("phone_site"):
             cons_phone["site"] = _phone_site(db, orders[0], request.args.get("date"))
+            if cons_phone["site"] and getattr(user, "team", None) == "CONSTRUCTION":  # 시공팀은 그날 내 품목 도면만(12-14)
+                cons_phone["site_hidden_views"] = other_people_drawing_views(orders[0], user, cons_phone["site"].get("day") or "")
 
     # 첨부 개수는 주문 id 집합에만 의존한다(fetch_construction_attachment_counts 는 ids 로만
     # 집계). uid/mine/stage/q/page 는 그 ids 를 **고르는** 축일 뿐이라 키에 함께 넣으면
@@ -344,8 +348,10 @@ def erp_construction_dashboard():
         )
     if cons_phone.get("site"):  # 현장 상세 도면 탭 — 위에서 실은 전달본 도면 미리보기(시공팀은 도면만)
         _focus_row = next((r for r in enriched if r.get("id") == cons_phone["site"]["id"]), {})
+        _hidden = cons_phone.get("site_hidden_views") or set()
         cons_phone["site_drawings"] = [{"url": it["view"], "thumb": it["thumb"], "title": it["label"]}
-                                       for it in (_focus_row.get("attachment_preview_items") or [])]
+                                       for it in (_focus_row.get("attachment_preview_items") or [])
+                                       if it["view"] not in _hidden]
     # detail_payload eager 조립 제거: 템플릿 preload가 lazy fetch(/api/orders/<id>/
     # detail-payload)로 전환되어 이 서버측 계산은 미사용이다(매 요청 50행 낭비 + fragment 174KB).
 
