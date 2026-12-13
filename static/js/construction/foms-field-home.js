@@ -8,6 +8,9 @@
  *   GlobalImageViewer)로 연다. 갤러리 스크립트가 없으면 링크 그대로 새 창에서 연다.
  * - 완료 창이 'foms:cgate-evidence' {orderId, afterCount, signed} 를 내보내면 같은 주문의
  *   [data-fld-photos="<id>"] · [data-fld-signed="<id>"] · [data-fld-left="<id>"] 글을 고친다(첫 화면 카드 · 상세 모두).
+ * - 주간 띠([data-fld-week]) 좌우 밀기: 손가락을 따라 띠가 움직이고, 60px 넘게 밀면 밀려 나간 뒤 숨긴
+ *   [data-fld-week-prev] / [data-fld-week-next] 링크를 누른다(오른쪽으로 밀면 지난 주). 덜 밀면 제자리로 돌아온다.
+ *   가로로 움직인 손가락 뒤에 오는 누름은 날짜 링크로 보내지 않는다(시안 weekcal 가, 2026-12-13).
  *
  * 문서 위임 + 싱글턴(window.__FOMS_FLD_HOME_BOUND) — 셸 조각이 바뀌어 다시 실행돼도 한 번만 묶는다.
  * jQuery · Alpine · 인라인 스타일 없음.
@@ -159,6 +162,76 @@
       el.setAttribute('data-fld-ok', parts.length ? '0' : '1');
     });
   }
+
+  // ---- 주간 띠 좌우 밀기 ----------------------------------------------------
+  var WEEK_SWIPE_PX = 60;
+  var LEAVE_MS = 220;
+  var drag = null;
+  var swallowClickUntil = 0;
+
+  function weekDragStart(ev) {
+    if (ev.touches.length !== 1) { drag = null; return; }
+    var strip = ev.target && ev.target.closest && ev.target.closest('[data-fld-week]');
+    if (!strip || strip.classList.contains('is-leaving')) { drag = null; return; }
+    var p = ev.touches[0];
+    drag = { strip: strip, x: p.clientX, y: p.clientY, dx: 0, axis: '' };
+  }
+
+  function weekDragMove(ev) {
+    if (!drag || ev.touches.length !== 1) return;
+    var p = ev.touches[0];
+    var dx = p.clientX - drag.x;
+    var dy = p.clientY - drag.y;
+    if (!drag.axis) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      drag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      if (drag.axis === 'x') drag.strip.classList.remove('is-settling');
+    }
+    if (drag.axis !== 'x') return;
+    drag.dx = dx;
+    drag.strip.classList.add('is-dragging');
+    drag.strip.style.setProperty('--fld-week-drag', dx + 'px');
+  }
+
+  function weekDragEnd() {
+    if (!drag) return;
+    var d = drag;
+    drag = null;
+    if (d.axis !== 'x') return;
+    swallowClickUntil = Date.now() + 400;
+    var strip = d.strip;
+    strip.classList.remove('is-dragging');
+    var link = Math.abs(d.dx) > WEEK_SWIPE_PX
+      ? document.querySelector(d.dx > 0 ? '[data-fld-week-prev]' : '[data-fld-week-next]')
+      : null;
+    if (!link) {
+      strip.classList.add('is-settling');
+      strip.style.setProperty('--fld-week-drag', '0px');
+      return;
+    }
+    strip.classList.add('is-leaving');
+    strip.style.setProperty('--fld-week-drag', (d.dx > 0 ? 1 : -1) * strip.offsetWidth + 'px');
+    window.setTimeout(function () { link.click(); }, LEAVE_MS);
+  }
+
+  document.addEventListener('touchstart', weekDragStart, { passive: true });
+  document.addEventListener('touchmove', weekDragMove, { passive: true });
+  document.addEventListener('touchend', weekDragEnd);
+  document.addEventListener('touchcancel', weekDragEnd);
+  document.addEventListener('click', function (ev) {
+    if (Date.now() > swallowClickUntil) return;
+    if (ev.target && ev.target.closest && ev.target.closest('[data-fld-week]')) {
+      ev.preventDefault();
+      ev.stopPropagation();
+    }
+  }, true);
+  // 뒤로 가기로 되살아난 화면(bfcache)이면 밀려 나간 띠를 제자리에 둔다.
+  window.addEventListener('pageshow', function () {
+    document.querySelectorAll('[data-fld-week].is-leaving').forEach(function (strip) {
+      strip.classList.remove('is-leaving', 'is-settling', 'is-dragging');
+      strip.style.removeProperty('--fld-week-drag');
+    });
+  });
 
   // ---- 문서 위임 ------------------------------------------------------------
   document.addEventListener('click', function (ev) {
