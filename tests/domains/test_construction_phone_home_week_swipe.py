@@ -34,6 +34,9 @@ def test_today_has_no_date_bar_and_no_today_button(client, monkeypatch) -> None:
     assert "data-fld-week " in body or "data-fld-week>" in body or 'data-fld-week aria' in body
     assert "data-fld-week-prev" in body and "data-fld-week-next" in body  # 밀기가 누를 숨긴 링크
     assert "data-fld-today" not in body  # 오늘을 보고 있으면 [오늘] 단추가 없다
+    nav = body[body.index('class="fld-week"'):body.index("</nav>", body.index('class="fld-week"'))]
+    assert nav.count('class="fld-week__page"') == 3  # 밀면 옆 주가 따라 들어온다
+    assert nav.count('aria-hidden="true">') >= 2 and nav.count("fld-week__day--selected") == 1
 
 
 def test_other_day_shows_today_button_linking_today(client, monkeypatch) -> None:
@@ -53,6 +56,8 @@ def test_week_swipe_script_contract() -> None:
     assert "d.dx > 0 ? '[data-fld-week-prev]'" in js  # 오른쪽으로 밀면 지난 주
     assert "swallowClickUntil" in js  # 민 뒤의 누름은 날짜 링크로 안 간다
     css = (ROOT / "static/css/components/foms-field-construction.css").read_text(encoding="utf-8")
-    assert "touch-action: pan-y" in css and ".fld-week.is-leaving .fld-week__day" in css
+    assert "touch-action: pan-y" in css and ".fld-week.is-leaving .fld-week__track" in css
+    # 띠 칸 = 시안 Main.dc.html 145~151줄(높이 76 · 숫자 20px 800 · 고른 날 #6c5ce7)
+    assert "height: 76px" in css and "font-size: calc(20px * var(--foms-fs, 1))" in css and "background: #6c5ce7" in css
     assert ".fld-week__head" not in css
     assert "border: 1px solid #d9d2f5" in css and "border-radius: 15px" in css  # [오늘] 단추 = 시안 그대로

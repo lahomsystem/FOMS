@@ -599,13 +599,13 @@ def test_construction_shell_fragment_includes_page_local_css(client, monkeypatch
     assert "foms-complete-gate.css" in frag
     assert "foms-packing.css" in frag
     assert "foms-construction-mobile-card.css" in frag
-    assert "v=20261213b" in frag  # 화면 크기 배율 보정(2026-11-09)으로 complete-gate · packing 핀을 함께 올렸다
+    assert "v=20261213c" in frag  # 화면 크기 배율 보정(2026-11-09)으로 complete-gate · packing 핀을 함께 올렸다
     # 화면 밖 카드 미루기(2026-11-19)로 카드 CSS 에 첫 핀을 달았다 — 기기 캐시의 옛 CSS 를 끊는다.
     assert "foms-construction-mobile-card.css?v=20261119b" in full
     assert "foms-construction-mobile-card.css?v=20261119b" in frag
     # 폰 첫 화면 · 현장 상세 CSS — 카드 단계 클래스 · 자재 확인 단추를 더해 핀을 올렸다(기기 캐시의 옛 CSS 를 끊는다).
-    assert "foms-field-construction.css?v=20261213b" in full
-    assert "foms-field-construction.css?v=20261213b" in frag
+    assert "foms-field-construction.css?v=20261213c" in full
+    assert "foms-field-construction.css?v=20261213c" in frag
     assert "<html" not in frag.lower()
 
 
