@@ -1,18 +1,17 @@
 {#- 폰 시공 탭 첫 화면(설계서 2026-12-09 §1 — 주간 띠 · 오늘 고리 · 현장 카드 · 다음 일정).
     자료 = cons_phone.home(foms/services/construction/phone_home.py build_phone_home). 라우트가 폰이고 ?focus_order · ?q · ?stage ·
     ?view=list 가 없을 때만 그린다. 날짜를 바꾸는 것은 모두 ?date= 링크(새로 읽기) — 화면 안 JS 상태 없음.
+    주 바꾸기 = 띠를 좌우로 밀기(숨긴 링크를 누름) · 오늘이 아닌 날엔 날짜 줄 오른쪽 끝에 [오늘] 단추(시안 weekcal 가, 2026-12-13).
     Alpine 지시어 · 인라인 스타일 금지(SVG 그림 속성만 예외). -#}
 {%- from 'construction/partials/mobile_site_card.html' import site_card with context -%}
 {%- set _h = cons_phone.home -%}
 {%- set _can = can_act_construction if can_act_construction is defined else can_edit_erp -%}
 {%- set _self = 'erp_construction_page.erp_construction_dashboard' -%}
 <section class="fld-home" aria-label="시공 일정">
-  <div class="fld-week__head">
-    <a class="fld-week__nav" href="{{ url_for(_self, date=_h.week.prev) }}" aria-label="지난 주 보기"><i class="fas fa-chevron-left" aria-hidden="true"></i></a>
-    <span>{{ _h.week.range_text }}{% if _h.week.label %} <span class="fld-week__label">{{ _h.week.label }}</span>{% endif %}</span>
-    <a class="fld-week__nav" href="{{ url_for(_self, date=_h.week.next) }}" aria-label="다음 주 보기"><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
-  </div>
-  <nav class="fld-week" aria-label="요일 고르기">
+  {#- 주를 바꾸는 링크 — 눈에는 안 보이고(읽어 주기 · 키보드용), 띠를 좌우로 밀면 foms-field-home.js 가 이 링크를 누른다. -#}
+  <a class="fld-week__jump" data-fld-week-prev href="{{ url_for(_self, date=_h.week.prev) }}">지난 주 보기</a>
+  <a class="fld-week__jump" data-fld-week-next href="{{ url_for(_self, date=_h.week.next) }}">다음 주 보기</a>
+  <nav class="fld-week" data-fld-week aria-label="요일 고르기 — 좌우로 밀면 주가 바뀝니다">
     {%- for d in _h.week.days %}
     <a class="fld-week__day{% if d.is_today %} fld-week__day--today{% endif %}{% if d.is_selected %} fld-week__day--selected{% endif %}"
        href="{{ url_for(_self, date=d.date) }}"{% if d.is_selected %} aria-current="date"{% endif %}
@@ -55,7 +54,15 @@
     </div>
   </div>
   {%- else %}
-  <h2 class="fld-dayline">{% if _h.is_today %}오늘 · {% endif %}{{ _h.selected_label }} <span>{% if _h.count %}시공 {{ _h.count }}곳{% else %}시공 없음{% endif %}</span></h2>
+  <div class="fld-dayrow">
+    <h2 class="fld-dayrow__title">{% if _h.is_today %}오늘 · {% endif %}{{ _h.selected_label }}</h2>
+    <span class="fld-dayrow__count">{% if _h.count %}시공 {{ _h.count }}곳{% else %}시공 없음{% endif %}</span>
+    {%- if not _h.is_today %}
+    <a class="fld-today" data-fld-today href="{{ url_for(_self, date=_h.today) }}" aria-label="오늘로 돌아가기">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4"/></svg>오늘
+    </a>
+    {%- endif %}
+  </div>
   {%- endif %}
 
   {%- if _h.cards %}
