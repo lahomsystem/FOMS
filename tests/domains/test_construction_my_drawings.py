@@ -105,3 +105,30 @@ def test_route_wires_filter_for_construction_team_only():
     src = (ROOT / "foms/web/construction/dashboard.py").read_text(encoding="utf-8")
     assert 'getattr(user, "team", None) == "CONSTRUCTION"' in src and "other_people_drawing_views(" in src
     assert 'if it["view"] not in _hidden' in src and 'site["day"] = day' in src
+
+
+# --------------------------------------------------------------------------- #
+# 완료 준비 "오늘 끝낸 제품"도 그날 내 품목만(사장님 2026-12-14 "오늘 끝낸 제품도 본인 건만 나오게")
+# --------------------------------------------------------------------------- #
+def _done_items(app, monkeypatch, user, day="2026-12-14"):
+    from foms.api.construction import item_done
+
+    monkeypatch.setattr(item_done, "get_db", lambda: SimpleNamespace(get=lambda _model, _id: user))
+    candidates = [{"ref": _u(c), "name": c} for c in "abdefg"]
+    with app.test_request_context("/"):
+        from flask import session
+
+        session["user_id"] = 1
+        return [it["name"] for it in item_done._mine_only(_order(), candidates, day)]
+
+
+def test_done_items_only_mine_for_construction_team(app, monkeypatch):
+    worker = SimpleNamespace(name="병기사", username="병기사", team="CONSTRUCTION")
+    assert _done_items(app, monkeypatch, worker) == ["d", "e", "f"]
+
+
+def test_done_items_untouched_for_other_teams_and_unmatched_names(app, monkeypatch):
+    office = SimpleNamespace(name="병기사", username="병기사", team="SHIPMENT")
+    assert _done_items(app, monkeypatch, office) == list("abdefg")  # 출고 · 관리자는 전부
+    stranger = SimpleNamespace(name="모르는사람", username="x", team="CONSTRUCTION")
+    assert _done_items(app, monkeypatch, stranger) == list("abdefg")  # 내 품목 0개면 비우지 않는다

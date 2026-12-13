@@ -20,7 +20,7 @@ import datetime
 import uuid
 from typing import Any, Optional
 
-from flask import jsonify, request
+from flask import jsonify, request, session
 from sqlalchemy.orm.attributes import flag_modified
 
 from db import get_db
@@ -41,6 +41,7 @@ from foms.api.construction.orders import (
     _transition_error_response,
     erp_orders_construction_bp,
 )
+from foms.services.construction.my_drawings import my_item_refs
 from foms.services.datetime_kst import get_today_kst, now_kst, now_utc_naive
 from foms.services.erp_display import _ensure_dict
 from foms.services.erp_permissions import erp_construction_edit_required
@@ -67,7 +68,7 @@ from foms.services.orders.order_transition_service import TransitionError, trans
 from foms.services.orders.revision import RevisionError, execute_order_mutation, lock_order_row
 from foms.services.orders.state_axes import read_main_stage
 from foms.services.partners.notify import notify_partner_construction_done
-from models import Order, OrderConstructionAttempt, OrderEvent, OrderMutationReceipt
+from models import Order, OrderConstructionAttempt, OrderEvent, OrderMutationReceipt, User
 
 __all__ = [
     "ITEM_CONSTRUCTION_DONE",
@@ -110,6 +111,18 @@ def _fail(error: str, status: int, **extra: Any):
     return jsonify(payload), status
 
 
+def _mine_only(order: Order, items: list[dict[str, Any]], day_iso: str) -> list[dict[str, Any]]:
+    """시공팀은 그날 내가 시공자인 제품만(사장님 2026-12-14 "오늘 끝낸 제품도 본인 건만 나오게").
+
+    품목 시공자를 안 나눈 주문 · 이름이 안 맞는 계정은 그날 내 품목이 0개라 전부 그대로 둔다(목록이 비지 않게).
+    """
+    user = get_db().get(User, session.get("user_id")) if session.get("user_id") else None
+    if getattr(user, "team", None) != "CONSTRUCTION":
+        return items
+    mine = my_item_refs(order, user, day_iso)
+    return [it for it in items if it["ref"] in mine] if mine else items
+
+
 # --------------------------------------------------------------------------- #
 # GET 오늘 끝낸 제품 목록
 # --------------------------------------------------------------------------- #
@@ -132,7 +145,7 @@ def api_construction_visit_items(order_id):
         "enabled": enabled,
         "split": split,
         "date": day_iso,
-        "items": visit_candidates(sd, day_iso) if split else [],
+        "items": _mine_only(order, visit_candidates(sd, day_iso), day_iso) if split else [],
         "done": done_entries(sd) if split else [],
         "remaining_summary": remaining_summary(sd) if split else "",
     }
