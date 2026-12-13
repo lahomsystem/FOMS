@@ -93,22 +93,28 @@
   }
 
   /* ── 주간 띠(라) ── */
-  .erp-construction-mobile-v2 .fld-week__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--fld-s2);
-    padding: 0 2px;
-    font-size: calc(15px * var(--foms-fs, 1));
-    font-weight: 700;
-    color: var(--fld-ink);
+  /* 주 바꾸기 링크 — 눈에는 숨기고 읽어 주기 · 키보드에만(띠를 밀면 JS 가 누른다). 초점이 오면 띠 위에 보인다. */
+  .erp-construction-mobile-v2 .fld-week__jump {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 
-  .erp-construction-mobile-v2 .fld-week__head small,
-  .erp-construction-mobile-v2 .fld-week__label {
+  .erp-construction-mobile-v2 .fld-week__jump:focus-visible {
+    position: static;
+    width: auto;
+    height: auto;
+    clip: auto;
+    align-self: flex-start;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--fld-action-soft);
+    color: var(--fld-action-text);
     font-size: calc(13px * var(--foms-fs, 1));
-    font-weight: 500;
-    color: var(--fld-ink-3);
+    font-weight: 700;
   }
 
   .erp-construction-mobile-v2 .fld-week {
@@ -119,6 +125,30 @@
     border-radius: var(--fld-r-xl);
     background: var(--fld-surface);
     box-shadow: var(--fld-shadow-card);
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* 띠 좌우 밀기(시안 weekcal 가) — 흰 띠는 그 자리에 두고 안의 날짜만 손가락을 따라 움직인다.
+     60px 넘게 밀면 0.22초 동안 밀려 나간 뒤 그 주로 간다(foms-field-home.js). */
+  .erp-construction-mobile-v2 .fld-week[data-fld-week] {
+    overflow: hidden;
+  }
+
+  .erp-construction-mobile-v2 .fld-week.is-dragging .fld-week__day,
+  .erp-construction-mobile-v2 .fld-week.is-settling .fld-week__day,
+  .erp-construction-mobile-v2 .fld-week.is-leaving .fld-week__day {
+    transform: translateX(var(--fld-week-drag, 0px));
+  }
+
+  .erp-construction-mobile-v2 .fld-week.is-settling .fld-week__day,
+  .erp-construction-mobile-v2 .fld-week.is-leaving .fld-week__day {
+    transition: transform 0.22s ease-out, opacity 0.22s ease-out;
+  }
+
+  .erp-construction-mobile-v2 .fld-week.is-leaving .fld-week__day {
+    opacity: 0;
   }
 
   .erp-construction-mobile-v2 .fld-week__nav {
@@ -375,6 +405,54 @@
     font-size: calc(13px * var(--foms-fs, 1));
     font-weight: 500;
     color: var(--fld-ink-3);
+  }
+
+  /* 고른 날 머리 줄 — 오늘이 아닌 날엔 오른쪽 끝에 [오늘] 단추(시안 weekcal 가 Main.dc.html 56~66줄). */
+  .erp-construction-mobile-v2 .fld-dayrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 30px;
+    padding: 0 4px;
+  }
+
+  .erp-construction-mobile-v2 .fld-dayrow__title {
+    margin: 0;
+    font-size: calc(17px * var(--foms-fs, 1));
+    font-weight: 800;
+    line-height: 1.3;
+    color: var(--fld-ink);
+  }
+
+  .erp-construction-mobile-v2 .fld-dayrow__count {
+    flex: 1;
+    font-size: calc(14px * var(--foms-fs, 1));
+    color: #6c6686;
+  }
+
+  .erp-construction-mobile-v2 .fld-today {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid #d9d2f5;
+    border-radius: 15px;
+    background: #ffffff;
+    color: #5443cf;
+    font-size: calc(13px * var(--foms-fs, 1));
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .erp-construction-mobile-v2 .fld-today:active {
+    background: var(--fld-action-soft);
+  }
+
+  .erp-construction-mobile-v2 .fld-today:focus-visible {
+    outline: 2px solid var(--fld-action);
+    outline-offset: 2px;
   }
 
   /* ── 현장 카드(가) ── */
