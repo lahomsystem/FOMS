@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta
 
 from test_order_report_hook_timing import SID, big_cards_without_ms, env, ol, rep, timed  # noqa: F401 — env 는 시험 준비물
@@ -52,6 +53,23 @@ def test_rolled_back_fails(env):  # noqa: F811
     lines, code = rep.report(7, "log")
     assert code == 1, lines
     assert f"{ROLLED} 1건 (기준 0건)" in lines and "  파일별: c0/events.jsonl 1" in lines
+
+
+def test_rollback_during_one_report_is_counted_in_same_run(env):  # noqa: F811
+    """보고 한 번 안에서 카드 장부의 덜 붙은 묶음이 걷어내지면, 그 회차 보고가 이미 센다(첫 회 0건 · 끝 코드 0 이 아님)."""
+    _passing()
+    path = env / "c0" / "events.jsonl"
+    for _ in range(3):
+        ol.append(path, "attached", "t", session=SID)
+    lines = path.read_text(encoding="utf-8").splitlines()
+    keep = len(lines) - 1
+    assert keep >= 1
+    fp = [ol.fingerprint(x) for x in lines]
+    forged = {"n": keep, "h": fp[keep - 1], "to_n": len(lines) + 1, "to_h": "x", "to_hs": fp[keep:] + ["x"]}
+    ol.head_path(path).write_text(json.dumps(forged) + "\n", encoding="utf-8")
+    lines_out, code = rep.report(7, "log")
+    assert code == 1, lines_out
+    assert f"{ROLLED} 1건 (기준 0건)" in lines_out, lines_out
 
 
 def test_rows_outside_period_are_not_counted(env):  # noqa: F811

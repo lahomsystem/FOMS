@@ -18,10 +18,21 @@ from order_ledger import (LedgerError, append, head_path, read, read_checked, ta
 
 # ---------------------------------------------------------------- 확인 · 치우기
 
+def is_ledger_rel(rel: str, has_head: bool) -> bool:
+    """`tasks/` 기준 상대 경로 `rel` 이 사슬 장부인가.
+
+    이름이 장부 표(`LINE_KINDS`)에 있거나 끝 표시(`_heads/<rel>.head`)가 있어야 장부다. 사슬 없는 기록 파일
+    (옛 `_log/hook_ms.jsonl` 등)을 지우거나 고친 것은 변조가 아니다. 이름 표로도 보므로 진짜 장부는
+    끝 표시까지 같이 지워도 빠지지 않는다.
+    """
+    return rel.endswith(".jsonl") and (rel.rsplit("/", 1)[-1] in ol.LINE_KINDS or has_head)
+
+
 def _ledger_files(root: Path, card: str | None) -> list[Path]:
     base = root / card if card else root
     files = [p for p in base.rglob("*.jsonl")] if base.is_dir() else []
-    return sorted(p for p in files if "_heads" not in p.relative_to(root).parts)
+    return sorted(p for p in files if "_heads" not in p.relative_to(root).parts
+                  and is_ledger_rel(p.relative_to(root).as_posix(), head_path(p).is_file()))
 
 
 def _orphan_heads(root: Path, card: str | None) -> list[Path]:

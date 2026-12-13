@@ -335,6 +335,38 @@ def test_hook_failure_is_logged_and_does_not_block(env, monkeypatch):
     assert errs and errs[-1]["device"] == "gate"
 
 
+def _break_with_junk(path: Path) -> None:
+    """장부 끝에 JSON 이 아닌 줄을 하나 붙인다(`.head` 는 그대로 — 깨진 줄 하나)."""
+    with open(path, "a", encoding="utf-8", newline="") as fh:
+        fh.write("{깨진 줄\n")
+
+
+@pytest.mark.parametrize("ledger", ["state.jsonl", "owner.jsonl"])
+def test_enforce_still_denies_with_one_broken_line_in_session_ledger(env, ledger):
+    """창의 state.jsonl · owner.jsonl 에 깨진 줄이 하나 있어도 막음이 통과로 바뀌지 않는다(12-13 검토).
+
+    깨진 곳은 hook_errors 에 남고, 판정은 깨진 곳 앞 줄들로 이어 간다.
+    """
+    rel = setup_rule2(env)
+    owner_says("이 일 해 주세요")
+    path = edits.session_dir(SID) / ledger
+    assert path.is_file()
+    _break_with_junk(path)
+    out = pre(env, rel)
+    assert is_deny(out) and "order --pick" in reason_of(out)
+    assert [r for r in gate_rows() if r.get("rule") == "rule-2"][-1]["did"] == "deny"
+    errs = ol.read(ol.tasks_root() / "_log" / "hook_errors.jsonl")
+    assert any(e["device"] == "gate" and ledger in e["err"] for e in errs)
+
+
+def test_broken_owner_line_after_mockup_word_still_denies_rule_three(env):
+    """owner.jsonl 의 깨진 줄 앞에 있는 시안 말은 그대로 살아 규칙 3 으로 막는다."""
+    rel = setup_rule3(env)
+    _break_with_junk(edits.session_dir(SID) / "owner.jsonl")
+    out = pre(env, rel)
+    assert is_deny(out) and "`cover`" in reason_of(out)
+
+
 def test_would_row_failure_leaves_no_mark_so_next_call_writes_it(env, monkeypatch):
     """gate_log 적기가 틀어지면 표시를 남기지 않는다 — 다음 호출에서 줄이 적힌다(fail-open)."""
     monkeypatch.setenv("FOMS_ORDER_GATE", "log")

@@ -170,13 +170,15 @@ def gather(days: int, now: datetime | None = None) -> dict[str, Any]:
     """기간 안의 장부를 읽어 보고에 쓸 숫자를 모은다."""
     root = ol.tasks_root()
     cutoff = (now or datetime.now(ol.KST)) - timedelta(days=days)
-    gate = _recent(_read_or_empty(root / "_log" / "gate_log.jsonl"), cutoff)
+    # 카드 장부를 읽다가 덜 붙은 묶음을 걷어내면 `rolled-back` 줄이 gate_log 에 새로 적힌다 —
+    # 카드 장부를 다 읽은 뒤 gate_log 를 맨 나중에 읽어야 그 회차 보고에 잡힌다.
+    facts = _card_facts(root, cutoff)
+    asks = _ask_counts(root)
     labels = _read_or_empty(root / "_log" / "labels.jsonl")
     devices = ol.load_gate().get("devices", {})
     muted = {d for d, v in devices.items() if v == "log"}
+    gate = _recent(_read_or_empty(root / "_log" / "gate_log.jsonl"), cutoff)
     big = _big_cards(gate)
-    facts = _card_facts(root, cutoff)
-    asks = _ask_counts(root)
     return {
         "pairs": {(str(r.get("card")), str(r.get("device")), str(r.get("rule")))
                   for r in gate if r.get("would")},

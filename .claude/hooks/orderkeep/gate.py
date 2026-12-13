@@ -19,7 +19,9 @@ log 에서는 출력 없이 `would: deny` 를 같은 카드 · 같은 규칙에 
 - 큰 일 카드에 시안 칸도 목표 기준도 없는 채 `templates/` · `static/` · `foms/` 파일을 처음 고칠 때.
 - 새 조각 템플릿을 만들거나, 있던 템플릿에 새 탭 낌새가 있을 때(`gate_log.jsonl` 에 `new-area` 한 줄).
 
-고장은 `hook_errors.jsonl` 에 적고 지나간다(일을 막지 않는다, §3.1-5).
+고장은 `hook_errors.jsonl` 에 적고 지나간다(일을 막지 않는다, §3.1-5). 다만 판정은 할 수 있는데
+곁가지만 틀어진 때(창 장부의 깨진 줄 · `pre` 줄 적기 · 알림)는 그 부분만 건너뛰고 판정을 이어 간다 —
+깨진 줄 하나로 막음이 통째로 사라지지 않게 한다.
 """
 
 from __future__ import annotations
@@ -91,13 +93,42 @@ def in_runtime_tasks(raw: str | None, payload: dict[str, Any]) -> bool:
     return full == root or full.startswith(root + os.sep)
 
 
+def _soft_error(sid: str, text: str) -> None:
+    """판정을 멈추지 않을 고장을 `hook_errors` 에 남긴다. 그마저 못 적어도 판정은 이어 간다."""
+    try:
+        ol.log_error(DEVICE, text[:300], sid)
+    except Exception:  # noqa: BLE001 — 오류 장부를 못 적었다고 막음이 사라지면 안 된다
+        pass
+
+
+def _rows(path: Path, sid: str) -> list[dict[str, Any]]:
+    """창 장부를 읽되 깨진 곳에서 멈추고 그 앞 줄들만 낸다. 깨진 곳은 `hook_errors` 에 남긴다.
+
+    창 장부(`owner.jsonl` · `state.jsonl`)에 깨진 줄 하나가 있다고 판정 전체가 바깥 except 로 빠져
+    막음이 통째로 사라지면 안 된다(12-13 검토). 카드가 깨졌다는 판단은 `load_card` 의 `problems` 가 따로 한다.
+    """
+    rows, problems = ol.read_checked(path)
+    if problems:
+        _soft_error(sid, f"{path.name} 깨진 곳 뒤는 빼고 판정: " + " · ".join(problems))
+    return rows
+
+
+def _try(sid: str, what: str, fn: Any, *args: Any, default: Any = None) -> Any:
+    """판정 앞뒤의 적기 · 알림 단계. 실패하면 `hook_errors` 에 남기고 `default` 로 판정을 이어 간다."""
+    try:
+        return fn(*args)
+    except Exception as exc:  # noqa: BLE001 — 적기 고장이 막음을 삼키지 않게
+        _soft_error(sid, f"{what} 건너뜀: {type(exc).__name__}: {exc}")
+        return default
+
+
 def hotfix_active(sid: str) -> bool:
     """`핫픽스` 로 시작한 사장님 글이 있고, 그 뒤로 이 창의 운영 승격(`promoted`)이 아직 없나."""
     owner = prompt.owner_file(sid)
     if not owner.is_file():
         return False
     last = None
-    for row in ol.read(owner):
+    for row in _rows(owner, sid):
         text = str(row.get("text") or "")
         if row.get("k") == "prompt" and not ol.is_machine_text(text) \
                 and text.lstrip().startswith(HOTFIX_WORD):
@@ -108,7 +139,7 @@ def hotfix_active(sid: str) -> bool:
     if not state.is_file():
         return True
     return not any(r.get("k") == "promoted" and str(r.get("t", "")) >= str(last.get("t", ""))
-                   for r in ol.read(state))
+                   for r in _rows(state, sid))
 
 
 def words_alive(data: tcsl.CardData) -> bool:
@@ -190,10 +221,7 @@ def _refuse(sid: str, card: str | None, hits: list[tuple[int, str]]) -> dict[str
         try:  # 줄을 못 적어도 막음 응답은 돌려준다(적기 고장은 hook_errors 에만 남긴다)
             _record(sid, card, f"rule-{rule}", why, enforce)
         except Exception as exc:  # noqa: BLE001 — 기록 실패가 막음을 삼키지 않게
-            try:  # 오류 장부마저 못 적어도 막음 응답은 돌려준다
-                ol.log_error(DEVICE, f"gate_log 적기 실패: {type(exc).__name__}: {exc}"[:300], sid)
-            except Exception:  # noqa: BLE001
-                pass
+            _soft_error(sid, f"gate_log 적기 실패: {type(exc).__name__}: {exc}")
     return _deny("\n".join(why for _, why in hits)) if enforce else None
 
 
@@ -237,7 +265,8 @@ def _edit_pre(payload: dict[str, Any], sid: str) -> dict[str, Any] | None:
         return None
     work, rel = hit
     card = edits.open_card(payload)
-    edits.note_pre(payload)
+    # `pre` 줄은 기록일 뿐이다 — state.jsonl 이 깨져 못 적어도 판정은 이어 간다(§3.1-5 는 판정이 아예 못 돌 때만).
+    _try(sid, "pre 줄 적기", edits.note_pre, payload)
     if not card:
         return None
     data = tcsl.load_card(card, edits.project_root(payload))
@@ -247,7 +276,7 @@ def _edit_pre(payload: dict[str, Any], sid: str) -> dict[str, Any] | None:
     hits = [] if hotfix_active(sid) else violations(rel, existed_now, data, reasons, big)
     if hits:
         return _refuse(sid, card, hits)
-    notes = hints(sid, card, rel, existed_now, data, reasons, payload, big)
+    notes = _try(sid, "알림", hints, sid, card, rel, existed_now, data, reasons, payload, big, default=[])
     return _context("\n".join(notes)) if notes else None
 
 

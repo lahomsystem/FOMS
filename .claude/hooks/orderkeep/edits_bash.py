@@ -3,7 +3,7 @@
 `edits.py` 가 500줄을 넘지 않게 나눈 쪽이다. 공개 이름은 `edits` 에서 부른다.
 
 - 앞(`bash_pre`): 큰 일 카드 창에서만 잰다. 명령이 도는 저장소를 찾고(처음 보는 폴더만 `git rev-parse`,
-  찾은 뿌리는 창 폴더 `roots.json` 에 둔다), 그 저장소에서 `git status` 를 한 번 불러
+  찾은 뿌리는 창 폴더 `roots.json` 에 둔다), 그 저장소 전체에 `git status` 를 한 번 불러
   나온 파일과 `tasks/` 아래 파일의 크기 · 고친 시각을 `bash_pre/<tool_use_id>.json` 에 적는다.
 - 뒤(`bash_post` · `bash_fail`): 같은 `tool_use_id` 의 앞 기록과 견줘 달라진 파일을 `shell` 줄로 적고,
   `tasks/` 아래 장부가 없어졌거나 줄었거나 사슬 · `.head` · 비교 보고서 지문이 어긋났으면 `tamper` 를 적는다.
@@ -28,7 +28,6 @@ ol = core.ol
 tcsl = core.tcsl
 
 GIT_TIMEOUT = 10
-SCREEN_DIRS = ("templates", "static")
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp", ".gif")
 _SAFE_RE = re.compile(r"[^A-Za-z0-9_.-]")
 
@@ -97,9 +96,13 @@ def repo_for(sid: str, command: str, cwd: str | None, project: str) -> str | Non
 
 
 def git_status(repo: str, watch: list[str]) -> list[str]:
-    """`git status --porcelain` 한 번으로 화면 폴더와 지켜볼 파일 가운데 바뀐 경로를 낸다."""
-    cmd = ["git", "status", "--porcelain", "-z", "--untracked-files=all", "--",
-           *SCREEN_DIRS, *watch]
+    """`git status --porcelain` 한 번으로 저장소 전체에서 바뀐 경로(추적 안 하는 파일 포함)를 낸다.
+
+    경로를 좁히지 않는다 — 화면 폴더만 보던 때는 셸로 고친 `.claude/` · `tools/` · `tests/` 가 커밋 전까지
+    빠졌다(2026-12-13). 메인 저장소에서 0.10초 안팎(좁힌 판 0.08초)이라 큰 일 카드 창에서만 부르는 지금 그대로 둔다.
+    `watch` 는 전체 안에 들므로 명령에 넣지 않고, 같은 저장소 결과를 나눠 쓰는 열쇠(`status_cache`)로만 쓴다.
+    """
+    cmd = ["git", "status", "--porcelain", "-z", "--untracked-files=all"]
     try:
         proc = subprocess.run(cmd, cwd=repo, capture_output=True, timeout=GIT_TIMEOUT)
     except (OSError, subprocess.SubprocessError):
@@ -298,13 +301,16 @@ def _ledger_problem(rel: str) -> str | None:
 
 
 def _findings(pre: dict[str, list[int]], now: dict[str, list[int]]) -> dict[str, str]:
+    from order_ledger_checks import is_ledger_rel
+
     found: dict[str, str] = {}
     ledgers: set[str] = set()
     for rel, st in pre.items():
         cur = now.get(rel)
         if cur == st:
             continue
-        if rel.endswith(".jsonl"):
+        head = f"_heads/{rel}.head"
+        if is_ledger_rel(rel, head in pre or head in now):  # 사슬 없는 기록 파일(옛 `hook_ms.jsonl`)은 장부가 아니다
             if cur is None:
                 if not _pruned(rel):
                     found[rel] = "장부 파일이 없어졌습니다"
@@ -329,7 +335,9 @@ def _findings(pre: dict[str, list[int]], now: dict[str, list[int]]) -> dict[str,
 def watch_ledgers(sid: str, rec: dict[str, Any]) -> list[dict[str, Any]]:
     """앞 기록과 견줘 셸이 장부를 건드렸으면 `tamper` 를 적는다. 다른 창이 덧붙인 것은 걸지 않는다."""
     rows: list[dict[str, Any]] = []
-    for rel, why in _findings(rec.get("tasks") or {}, tasks_snapshot()).items():
+    now = tasks_snapshot()
+    rec["tasks"] = seen = dict(rec.get("tasks") or {})
+    for rel, why in _findings(dict(seen), now).items():
         card = _card_for(rel, sid)
         try:
             if not card:
@@ -339,6 +347,12 @@ def watch_ledgers(sid: str, rec: dict[str, Any]) -> list[dict[str, Any]]:
         except ol.LedgerError:
             rows.append(ol.append(ol.tasks_root() / "_log" / "gate_log.jsonl", "tamper", core.BY,
                                   session=sid, card=card, file=rel, why=why))
+        # 적은 것은 바로 기록에 — 맞추다 깨져 되돌린 기록을 다시 맞춰도 같은 tamper 줄을 겹쳐 적지 않게(`_shell_rows` 와 같다)
+        for key in (rel, f"_heads/{rel}.head"):
+            if key in now:
+                seen[key] = now[key]
+            else:
+                seen.pop(key, None)
     return rows
 
 
@@ -449,17 +463,19 @@ def claim_pre(sid: str, tid: str) -> Path | None:
     이름 바꾸기는 한쪽만 이기므로 `shell` 줄이 두 번 적히지 않는다. 못 쥐면(이미 누가 쥐었거나 없으면) None."""
     src = pre_path(sid, tid)
     dst = src.with_suffix(".claim")
-    try:
-        os.replace(src, dst)
-    except OSError:
+    try:  # 쥔 때는 이름을 바꾸기 전에 남긴다 — 바꾼 뒤에 고치면 그 틈에 다른 훅이 옛 시각을 보고 되돌려 쥔다
+        os.utime(src, None)
+    except FileNotFoundError:
         return None
-    try:
-        os.utime(dst, None)  # 쥔 때를 남긴다 — 오래된 `.claim` 을 되돌리는 줍기가 이 때를 본다
-    except OSError as exc:  # 때를 못 남겨도 쥔 것은 그대로다 — 고장 기록만 남긴다
+    except OSError as exc:  # 때를 못 남겨도 쥐기는 한다 — 고장 기록만 남긴다
         try:
             ol.log_error(core.DEVICE, f"claim_pre utime {exc}"[:300], sid)
         except ol.LedgerError:
             pass
+    try:
+        os.replace(src, dst)
+    except OSError:
+        return None
     return dst
 
 
