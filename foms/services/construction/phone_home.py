@@ -265,11 +265,14 @@ def build_phone_home(db: Any, *, user: Any, mine_only: bool, partner_org: str = 
     sel = parse_day(selected) or today_iso
     sel_date = datetime.date.fromisoformat(sel)
     days = week_dates(sel_date)
+    # 띠를 밀 때 옆 주가 따라 들어오게(시안 weekcal 가) 지난 주 · 다음 주 날짜까지 한 쿼리로 센다.
+    span = (week_dates(sel_date - datetime.timedelta(days=7)) + days
+            + week_dates(sel_date + datetime.timedelta(days=7)))
     conds = scope_conditions(user=user, mine_only=mine_only, partner_org=partner_org, worker=worker)
-    week = count_week(db, conds, days)
+    week = count_week(db, conds, span)
     drop: set[tuple[int, str]] = set()
     if mine_only and user is not None and any(c["total"] for c in week.values()):
-        drop = _drop_other_days(db, conds, days, week, user)
+        drop = _drop_other_days(db, conds, span, week, user)
     total = week.get(sel, {}).get("total", 0)
 
     cards: list[dict] = []
@@ -288,16 +291,17 @@ def build_phone_home(db: Any, *, user: Any, mine_only: bool, partner_org: str = 
         week[sel] = {"total": total, "done": counts["done"]}  # 고른 날 띠 칸을 카드와 같은 수로
 
     holidays: set[str] = set()
-    for year in {int(days[0][:4]), int(days[-1][:4])}:
+    for year in {int(span[0][:4]), int(span[-1][:4])}:
         holidays |= get_holidays_kr(year)
-    strip = []
-    for d in days:
+    cells = []
+    for d in span:
         c = week.get(d, {"total": 0, "done": 0})
         dd = datetime.date.fromisoformat(d)
-        strip.append({"date": d, "day_num": dd.day, "weekday_label": _WEEKDAYS[dd.weekday()],
+        cells.append({"date": d, "day_num": dd.day, "weekday_label": _WEEKDAYS[dd.weekday()],
                       "total": c["total"], "done": c["done"], "remaining": c["total"] - c["done"],
                       "is_today": d == today_iso, "is_selected": d == sel,
                       "is_weekend": dd.weekday() >= 5, "is_holiday": d in holidays})
+    strip = cells[7:14]
 
     next_date = next((d for d in days if d > sel and week.get(d, {}).get("total", 0) > 0), None)
     next_count = week.get(next_date, {}).get("total", 0) if next_date else 0
@@ -311,9 +315,11 @@ def build_phone_home(db: Any, *, user: Any, mine_only: bool, partner_org: str = 
                   else f"{monday.month}월 {monday.day}일 ~ {sunday.month}월 {sunday.day}일")
     return {
         "today": today_iso, "selected": sel, "selected_label": date_label(sel), "is_today": sel == today_iso,
-        "week": {"days": strip, "range_text": range_text, "label": week_label,
-                 "prev": (monday - datetime.timedelta(days=7)).isoformat(),
-                 "next": (monday + datetime.timedelta(days=7)).isoformat()},
+        "week": {"days": strip, "pages": [cells[:7], strip, cells[14:]], "range_text": range_text,
+                 "label": week_label,
+                 # 주를 넘기면 같은 요일이 골라진다(시안 weekcal 가 — 고른 날 ± 7일).
+                 "prev": (sel_date - datetime.timedelta(days=7)).isoformat(),
+                 "next": (sel_date + datetime.timedelta(days=7)).isoformat()},
         "count": total, "cards": cards, "compact": total > COMPACT_OVER,
         "has_packing_split": any(c["packing_split"] for c in cards),  # 포장 공장 시트 자산을 실을지
         "more": more, "hidden": max(0, total - len(cards)), "limit": DAY_ROWS_LIMIT,
