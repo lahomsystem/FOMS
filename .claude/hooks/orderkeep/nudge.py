@@ -52,6 +52,7 @@ COMPACT_LIMIT = 2
 _ID_RE = re.compile(r"[A-Za-z0-9_-]+")
 NO_RETRY_END = "판정은 큰 일 카드에만 적힙니다"  # `judge_stop.MSG_LIGHT` 의 끝말(시험이 맞춰 본다) — 이 까닭에는 다시 부르라는 꼬리를 붙이지 않는다
 RECORDED_RULE = "judge-recorded"  # `judge_stop.RECORDED_RULE` 와 같은 값(시험이 맞춰 본다) — 이 훅이 판정 짐을 지지 않게 따로 둔다
+DROPPED_RULE = "judge-dropped"  # `judge._note_dropped` 가 남기는 rule — 뒤 길이면 device 가 judge_stop 이다
 _WHY_RE = re.compile(r"왜")
 _MOCK_RE = re.compile(r"목업|시안|똑같이|다르|안\s*만들|지시대로|말한\s*대로")
 
@@ -148,13 +149,13 @@ def closed_ask_lines(sid: str) -> list[Line]:
 
 
 def _judge_rows(sid: str, seen: set[str]) -> list[dict[str, Any]]:
-    """이 창의 SubagentStop 길 줄(버림 `judge-skip` · 다시 보고 적힘 `judge-recorded`) 가운데 아직 안 알린 것."""
+    """이 창의 SubagentStop 길 줄(버림 `judge-skip` · 다시 보고 적힘 `judge-recorded` · 빼고 적음 `judge-dropped`) 가운데 아직 안 알린 것."""
     path = ol.tasks_root() / "_log" / "gate_log.jsonl"
     if not path.is_file():
         return []
     return [r for r in ol.read(path)
             if r.get("session") == sid and r.get("device") == "judge_stop"
-            and r.get("rule") in ("judge-skip", RECORDED_RULE) and f"judge-skip:{r['n']}" not in seen]
+            and r.get("rule") in ("judge-skip", RECORDED_RULE, DROPPED_RULE) and f"judge-skip:{r['n']}" not in seen]
 
 
 def _skip_line(sid: str, skips: list[dict[str, Any]]) -> list[Line]:
@@ -184,6 +185,22 @@ def _recorded_line(sid: str, recs: list[dict[str, Any]], stale: list[dict[str, A
     return [(text, _markers(sid, [f"judge-skip:{r['n']}" for r in stale + recs]))]
 
 
+def _dropped_line(sid: str, drops: list[dict[str, Any]]) -> list[Line]:
+    """빼고 적음 한 줄 — 판정 가운데 일부(호출에 없던 항목 · 합격을 적지 않은 "셸이 장부를 건드림")를 뺀 까닭과
+    합격을 적었어도 열린 채 남은 까닭.
+
+    가장 늦은 한 건을 보이고 모두 몇 건인지 센다. 앞 길(PostToolUse)은 알림 글에 바로 실리므로 뒤 길 줄만 온다.
+    """
+    if not drops:
+        return []
+    more = f"(모두 {len(drops)}건이라 가장 최근 것만 보여 드립니다)" if len(drops) > 1 else ""
+    reason = _keep_tail(str((drops[-1].get("reasons") or [""])[0]), SKIP_REASON_MAX)
+    # 한 줄도 못 적고 빼기만 했으면(`written` 거짓) '적지 않았다'고 한다 — 버림 줄은 따로 남기지 않는다(judge_stop).
+    head = "옮겨 적었지만 알려 드릴 것이 있습니다" if drops[-1].get("written", True) else "옮겨 적지 않았습니다"
+    text = f"판정 일꾼의 보고를 카드에 {head}{more}: 카드 {drops[-1].get('card')} — {reason}"
+    return [(text, _markers(sid, [f"judge-skip:{r['n']}" for r in drops]))]
+
+
 def judge_skip_lines(sid: str, seen: set[str]) -> list[Line]:
     """[E1] · [F] 9 — 백그라운드 판정 일꾼의 보고를 버린 까닭과 다시 보고가 적힌 결과(아직 안 알린 것)를 한 번.
 
@@ -192,7 +209,7 @@ def judge_skip_lines(sid: str, seen: set[str]) -> list[Line]:
         seen: 이미 알린 표시(`notified` 의 `what`)들.
 
     Returns:
-        (글, 표시 적기) 0~2개 — 버림 묶음 한 줄과 다시 보고 적힘 한 줄. 0줄 보고 뒤 같은 카드 · 같은 일꾼의
+        (글, 표시 적기) 0~3개 — 버림 묶음 한 줄과 다시 보고 적힘 한 줄, 그리고 빼고 적음 한 줄(늘 맨 뒤). 0줄 보고 뒤 같은 카드 · 같은 일꾼의
         다시 보고가 적혔으면(`judge-recorded`) 그 일꾼의 앞선 버림 줄은 낡았으니 글에서 빼고 세지도 않으며,
         표시는 다시 보고 적힘 줄과 함께 적는다.
     """
@@ -204,9 +221,10 @@ def judge_skip_lines(sid: str, seen: set[str]) -> list[Line]:
     shown = [r for r in skips if r not in stale]
     skip_line, recorded_line = _skip_line(sid, shown), _recorded_line(sid, recs, stale)
     # 일어난 차례(장부 줄 번호 `n`)대로 — 적힌 뒤에 보고가 또 버려졌으면 적힘 줄이 먼저 나온다.
+    dropped_line = _dropped_line(sid, [r for r in new if r.get("rule") == DROPPED_RULE])
     if recs and shown and max(r["n"] for r in recs) < max(r["n"] for r in shown):
-        return recorded_line + skip_line
-    return skip_line + recorded_line
+        return recorded_line + skip_line + dropped_line
+    return skip_line + recorded_line + dropped_line
 
 
 # ---------------------------------------------------------------- 큰 일 카드 창의 줄(2 · 4 · 5 · 6 · 7 · 8)

@@ -9,6 +9,9 @@
 - 시안 칸의 합격은 그 칸의 마지막 `compare` 줄(`cover` = 항목 번호)의 보고서 지문이 맞고, 보고서의
   `screen_shas`({경로: 지문})가 고친 파일 장부의 마지막 지문과 모두 같을 때만 유효하다.
 - `already --for` 와 `goal --for` 의 번호는 카드 항목 번호(`#n`)로 읽는다.
+- 가상 항목 "셸이 장부를 건드림"의 판정 줄은 번호가 아니라 `auto: "tamper"` 칸으로 붙는다(번호는 항목이 늘면
+  밀리므로). 합격 줄은 그 줄의 `upto` 번까지의 `tamper` 줄만 덮고, 그 뒤에 새 `tamper` 줄이 생기면 다시 열린다.
+  "장부가 깨짐"은 판정으로 닫지 않는다 — 장부가 온전해져야 빠진다. `auto` 칸이 있는 판정 줄은 다른 항목에 붙지 않는다.
 """
 
 from __future__ import annotations
@@ -33,6 +36,7 @@ AUTO_NAMES = {
     "tamper": "셸이 장부를 건드림",
 }
 LEDGER_AUTOS = ("order", "cover", "goal")  # 장부에 줄로 적는 자동 항목. broken · tamper 는 가상으로만 둔다
+TAMPER = "tamper"  # 판정으로 닫을 수 있는 가상 항목(판정 줄의 `auto` 칸 값)
 _AGENT_RE = re.compile(r"[A-Za-z0-9_-]+")
 JUDGE_AGENT_TYPE = "mockup-judge"
 
@@ -215,8 +219,29 @@ def _goal_status(data: CardData, item: dict[str, Any], judged: list[dict[str, An
     return PASS, notes
 
 
-def _auto_status(data: CardData, item: dict[str, Any], verdict: dict | None) -> str:
+def plain_judged(judged: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """번호로 붙는 판정 줄 — 가상 항목 판정(`auto` 칸)은 뺀다."""
+    return [r for r in judged if not r.get("auto")]
+
+
+def tamper_status(data: CardData, judged: list[dict[str, Any]]) -> str:
+    """"셸이 장부를 건드림": 마지막 판정 줄(`auto: tamper`)이 그 뒤 `tamper` 줄 없이 합격이고 장부가 온전할 때만 합격."""
+    rows = [r for r in judged if r.get("k") == "verdict" and r.get("auto") == TAMPER]
+    if not rows or data.problems:
+        return UNSEEN
+    upto = int(rows[-1].get("upto") or 0)
+    if any(int(r.get("n") or 0) > upto for r in _rows(data, "tamper")):
+        return UNSEEN
+    return PASS if rows[-1].get("result") == "pass" else FAIL
+
+
+def _auto_status(data: CardData, item: dict[str, Any], verdict: dict | None,
+                 judged: list[dict[str, Any]]) -> str:
     auto = item["auto"]
+    if auto == "broken":
+        return UNSEEN  # 장부가 깨짐은 판정으로 닫지 않는다 — 장부가 온전해져야 항목이 빠진다
+    if auto == TAMPER:
+        return tamper_status(data, judged)
     covers = _rows(data, "cover")
     if auto == "order":
         return PASS if _rows(data, "order") else UNSEEN
@@ -237,11 +262,12 @@ def item_status(data: CardData, item: dict[str, Any], judged: list[dict[str, Any
     no = item["no"]
     if any(int(r.get("item") or 0) == no for r in _rows(data, "allow") + _rows(data, "short")):
         return APPROVED, []
+    plain = plain_judged(judged)
     if item["kind"] == "goal":
-        return _goal_status(data, item, judged)
-    verdict = _latest([r for r in judged if r["k"] == "verdict"], no)
+        return _goal_status(data, item, plain)
+    verdict = _latest([r for r in plain if r["k"] == "verdict"], no)
     if item.get("auto"):
-        return _auto_status(data, item, verdict), []
+        return _auto_status(data, item, verdict, judged), []
     if item["kind"] == "cover":
         return _cover_status(data, item, verdict)
     if verdict is None:
@@ -252,7 +278,7 @@ def item_status(data: CardData, item: dict[str, Any], judged: list[dict[str, Any
 def released_claims(data: CardData, items: list[dict[str, Any]],
                     judged: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """판정 일꾼의 합격이 아직 붙지 않은 총괄 주장(no-mockup · small · already)."""
-    verdicts = [r for r in judged if r["k"] == "verdict" and r.get("result") == "pass"]
+    verdicts = [r for r in plain_judged(judged) if r["k"] == "verdict" and r.get("result") == "pass"]
     auto_cover = [it["no"] for it in items if it.get("auto") == "cover"]
     out = []
     for row in data.events:

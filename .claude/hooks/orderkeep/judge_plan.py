@@ -4,6 +4,8 @@
 만든다. 파일을 읽거나 쓰지 않는다. 하나라도 어긋나면 `Skip` 을 던진다(아무것도 적지 않는다).
 다만 이 판정 호출에 없던 항목의 줄은 그 줄만 빼고(합격이든 불합격이든 적지 않는다) 나머지를 적는다 — 뺀 번호는
 `dropped` 에 모아 `judge.py` 가 `gate_log` 와 알림 글에 남긴다(12-13 판정 버림 사고 뒤 총괄 판단 — 사장님 승인 전: 한 줄 때문에 판정 전체를 버리지 않는다).
+가상 항목 "셸이 장부를 건드림"(`tamper`)만은 카드 항목 번호처럼 판정을 받는다 — 부를 때 적은 번호 대조 · 장부 다시 재기 ·
+`auto` · `upto` 칸 붙이기는 `judge_tamper.py` 에 있다(12-13 사장님 결정 "닫는 길 만들기"). "장부가 깨짐"은 여전히 뺀다.
 `judge.py` 가 이 이름들을 그대로 다시 내보낸다.
 """
 
@@ -21,6 +23,8 @@ if str(_HARNESS) not in sys.path:
 
 from task_card_state_items import ITEM_KINDS, build_items  # noqa: E402
 from task_card_state_load import CardData  # noqa: E402
+
+from .judge_tamper import Refused, mark, notes, split  # noqa: E402
 
 RESULTS = ("pass", "fail")
 _BLOCK_RE = re.compile(r"```judge-json[ \t]*\r?\n(.*?)```", re.S)
@@ -101,10 +105,15 @@ def _goal_ok(no: int, checks: list[dict[str, Any]]) -> bool:
                               for c in mine)
 
 
+def _nos(nums: set[int]) -> str:
+    return ", ".join(f"#{n}" for n in sorted(nums))
+
+
 def drop_note(dropped: list[int]) -> str:
-    """빼고 적은 항목 번호를 알릴 한 문장. 뺀 것이 없으면 빈 글."""
-    nos = sorted(set(dropped))
-    return DROP_NOTE.format(nos=", ".join(f"#{n}" for n in nos)) if nos else ""
+    """빼고 적은 항목 번호를 알릴 글. "셸이 장부를 건드림" 판정을 못 적은 번호(`Refused`)는 까닭별로 따로 알린다. 뺀 것이 없으면 빈 글."""
+    nos = {int(n) for n in dropped if not isinstance(n, Refused)}
+    parts = [DROP_NOTE.format(nos=_nos(nos))] if nos else []
+    return " ".join(parts + notes([n for n in dropped if isinstance(n, Refused)]))
 
 
 def _drop(no: int, allowed: set[int], dropped: list[int] | None) -> bool:
@@ -166,16 +175,21 @@ def _plan_new_areas(areas: list[dict[str, Any]], rows: list[dict[str, Any]]) -> 
 
 
 def _plan(report: dict[str, Any], rows: list[dict[str, Any]], call: dict[str, Any],
-          dropped: list[int] | None = None) -> list[tuple[str, dict]]:
+          dropped: list[int] | None = None, tamper: dict[str, Any] | None = None) -> list[tuple[str, dict]]:
     """보고 하나를 장부 줄 목록으로. 하나라도 어긋나면 `Skip`(아무것도 적지 않는다).
 
     `dropped` 를 주면 이 호출에 없던 항목의 줄은 버리지 않고 빼고 그 번호를 `dropped` 에 담는다(안 주면 옛처럼 `Skip`).
+    `tamper`(`judge_tamper.context()`)를 주면 부를 때의 "셸이 장부를 건드림" 번호도 판정을 받을 수 있는 항목에 든다.
+    부른 뒤 그 번호가 장부 항목이 됐으면 그 번호의 줄은 빼고 적지 않는다(`judge_tamper.mark`).
     """
     items = build_items(CardData(name="", repo_root=Path("."), window=0, events=rows))
-    real = {it["no"] for it in items}
+    t_no, moved = split(items, tamper)
+    t_nos = {n for n in (t_no, moved) if n is not None}
+    real = {it["no"] for it in items} | ({t_no} if t_no is not None else set())
     goals = {it["no"] for it in items if it["kind"] == "goal"}
     allowed = _allowed(call, real) & real
     checks = _entries(report, "goal_checks")
-    plan = _plan_goal_checks(checks, allowed, dropped)
-    plan += _plan_verdicts(_entries(report, "verdicts"), checks, goals, allowed, dropped)
+    plan = _plan_goal_checks(checks, allowed - t_nos, dropped)
+    verdicts = _plan_verdicts(_entries(report, "verdicts"), checks, goals, allowed, dropped)
+    plan += mark(verdicts, tamper, items, dropped, rows)
     return plan + _plan_new_areas(_entries(report, "new_areas"), rows)

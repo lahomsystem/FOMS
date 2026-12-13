@@ -40,7 +40,7 @@ if str(_HARNESS) not in sys.path:
 import order_ledger as ol  # noqa: E402
 import task_card_state as tcs  # noqa: E402
 
-from . import edits, judge, tree_print  # noqa: E402
+from . import edits, judge, judge_tamper, tree_print  # noqa: E402
 
 DEVICE = "brief"
 AGENT_TOOLS = judge.TOOL_NAMES
@@ -196,6 +196,19 @@ def _suggest_tag(card: str, prompt: str) -> str:
     return tcs.judge_tag(card)
 
 
+def _tamper_fields(payload: dict[str, Any], sid: str, card: str) -> dict[str, int]:
+    """부를 때의 "셸이 장부를 건드림" 항목 번호(`tamper_no`)와 마지막 `tamper` 줄 번호(`tamper_upto`).
+
+    판정 훅은 이 두 칸으로만 그 항목의 판정을 받는다 — 판정하는 동안 생긴 `tamper` 줄은 합격이 덮지 못하고,
+    부른 뒤 항목이 늘어도 엉뚱한 항목에 붙지 않는다. 못 재면 고장 줄만 남기고 빈 사전(그 항목은 판정을 못 받는다).
+    """
+    try:
+        return judge_tamper.call_fields(card, edits.project_root(payload))
+    except Exception as exc:  # noqa: BLE001 — judge_call 은 그대로 적는다
+        tree_print._log(DEVICE, f"판정 전 '셸이 장부를 건드림' 번호를 재지 못함: {type(exc).__name__}: {exc}", sid)
+        return {}
+
+
 def _judge_call(payload: dict[str, Any], sid: str, card: str) -> dict[str, Any] | None:
     """판정 일꾼 호출 — `judge_call` 을 적고, 표지 한 줄이 아니면 거절한다(백그라운드는 막지 않는다)."""
     ti = _tool_input(payload)
@@ -210,8 +223,9 @@ def _judge_call(payload: dict[str, Any], sid: str, card: str) -> dict[str, Any] 
     # 작업 폴더 지문 — 판정하는 동안 셸로 고친 파일까지 [E1] 이 잡는다(표지가 틀린 호출은 어차피 버려져 재지 않는다)
     # tree · tree_main · tree_main_mode, 예외는 안에서 삼킨다
     tree = tree_print.call_fields(payload, sid, DEVICE, card) if tagged else {}
+    tamper = _tamper_fields(payload, sid, card) if tagged else {}
     ol.append(_state_path(sid), "judge_call", DEVICE, tool_use_id=payload.get("tool_use_id"),
-              card=card, items=tag[2] if tag else [], tagged=tagged, **named, **tree)
+              card=card, items=tag[2] if tag else [], tagged=tagged, **named, **tree, **tamper)
     if tagged:
         return None
     return _refuse(sid, card, "judge-tag", MSG_JUDGE.format(tag=_suggest_tag(card, prompt)))

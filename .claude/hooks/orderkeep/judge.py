@@ -48,7 +48,7 @@ if str(_HARNESS) not in sys.path:
 import order_ledger as ol  # noqa: E402
 from task_card_state_load import ranges_from_events  # noqa: E402
 
-from . import edits, judge_tree, tree_print  # noqa: E402
+from . import edits, judge_tamper, judge_tree, tree_print  # noqa: E402
 from .judge_tree import (  # noqa: E402,F401 — 지문 버림 글은 judge_tree.py, 이름은 여기서 다시 내보낸다
     MSG_MAIN_MOVED,
     MSG_MAIN_UNSURE,
@@ -337,7 +337,7 @@ def _store(cdir: Path, agent: str, text: str) -> str:
 
 
 def record(card: str, agent: str, text: str, call: dict[str, Any],
-           sid: str | None = None, dropped: list[int] | None = None) -> list[tuple[str, dict]]:
+           sid: str | None = None, dropped: list[int] | None = None, via: str = DEVICE) -> list[tuple[str, dict]]:
     """보고 글 하나를 따져 카드에 옮겨 적는다(두 길이 함께 쓴다). 적은 (종류, 칸) 목록을 낸다.
 
     카드 장부를 읽고 줄을 만들어 덧붙이기까지를 잠금 하나로 묶는다 — 그사이 총괄이 항목을 더해도
@@ -355,6 +355,7 @@ def record(card: str, agent: str, text: str, call: dict[str, Any],
         raise Skip(f"카드 장부를 읽거나 쓰지 못했습니다({type(exc).__name__}: {exc})") from None
     _check_first(cdir, rows, agent)  # 두 번째 보고는 지문을 다시 뜨지 않고 버린다(잠금 안에서 한 번 더 따진다)
     notes = _check_tree(call, rows, sid)
+    tamper = judge_tamper.context(card, call)  # 부를 때 적은 "셸이 장부를 건드림" 번호 · 합격을 막을 까닭 — 장부를 읽으므로 잠금 밖에서 잰다(번호가 없으면 읽지 않는다)
     planned: list[tuple[str, dict]] = []
 
     def build(rows: list[dict[str, Any]]) -> list[tuple[str, dict]]:
@@ -362,7 +363,7 @@ def record(card: str, agent: str, text: str, call: dict[str, Any],
             raise Skip(f"카드 {card} 가 이미 닫혔습니다")
         _check_first(cdir, rows, agent)
         _check_unchanged(rows, call)
-        planned.extend(_plan(_parse(text, card), rows, call, dropped))
+        planned.extend(_plan(_parse(text, card), rows, call, dropped, tamper))
         if not planned:  # 판정 줄이 0개면 보고 글을 두지 않는다 — 같은 일꾼의 다음 보고가 두 번째로 버려지지 않게
             _empty_marker(card, agent).parent.mkdir(parents=True, exist_ok=True)
             _empty_marker(card, agent).touch()
@@ -379,15 +380,16 @@ def record(card: str, agent: str, text: str, call: dict[str, Any],
         _note_tree(card, notes, sid)
         _clear_empty(card, agent, sid)
     if dropped:
-        _note_dropped(card, agent, dropped, sid)
+        _note_dropped(card, agent, dropped, sid, via, bool(planned))  # 뒤 길(judge_stop)이면 그 이름으로 남겨 nudge 가 총괄에게 다음 턴에 알린다
     return planned
 
 
-def _note_dropped(card: str, agent: str, dropped: list[int], sid: str | None) -> None:
+def _note_dropped(card: str, agent: str, dropped: list[int], sid: str | None, via: str = DEVICE, written: bool = True) -> None:
     """이 호출에 없던 항목 줄을 빼고 적은 것을 `gate_log` 에 한 줄(`rule=judge-dropped`) 남긴다. 못 쓰면 고장 줄만."""
     try:
-        ol.append(ol.tasks_root() / "_log" / "gate_log.jsonl", "gate", DEVICE, device=DEVICE, rule="judge-dropped",
-                  session=sid, card=card, agent=agent, items=sorted(set(dropped)), reasons=[drop_note(dropped)])
+        ol.append(ol.tasks_root() / "_log" / "gate_log.jsonl", "gate", DEVICE, device=via, rule="judge-dropped",
+                  session=sid, card=card, agent=agent, written=written, reasons=[drop_note(dropped)],
+                  items=sorted({int(n) for n in dropped if getattr(n, "why", "") not in judge_tamper.KEPT}))
     except Exception as exc:  # noqa: BLE001 — 판정은 이미 적혔다. 알림 글에는 그대로 실린다
         ol.log_error(DEVICE, f"뺀 항목 줄을 gate_log 에 못 적음({type(exc).__name__}: {exc})"[:300], sid)
 
@@ -439,7 +441,7 @@ def done_text(card: str, plan: list[tuple[str, dict]], dropped: list[int] | None
     """옮겨 적은 뒤 알릴 글. 적은 줄이 하나도 없으면 '적었습니다'가 아니라 적을 것이 없었다고 알린다."""
     note = f" {drop_note(dropped)}" if dropped else ""
     if not plan:
-        return MSG_EMPTY.format(card=card) + note
+        return (f"판정 보고를 카드 {card} 에 옮겨 적지 않았습니다." if dropped else MSG_EMPTY.format(card=card)) + note
     votes = [f for k, f in plan if k == "verdict"]
     ok = sum(1 for v in votes if v["result"] == "pass")
     counts = [f"합격 {ok} · 불합격 {len(votes) - ok}"] if votes else []

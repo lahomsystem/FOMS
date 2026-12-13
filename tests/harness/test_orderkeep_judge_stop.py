@@ -19,7 +19,7 @@ sys.path.insert(0, str(REPO / "tools" / "harness"))
 sys.path.insert(0, str(REPO / ".claude" / "hooks"))
 
 import order_ledger as ol  # noqa: E402
-from orderkeep import judge, judge_stop  # noqa: E402
+from orderkeep import judge, judge_stop, judge_tamper  # noqa: E402
 
 SID = "aaaa1111-0000"
 CARD = "w-1211-aaaa1111"
@@ -474,13 +474,16 @@ def test_empty_report_screen_text_survives_skip_log_failure(env, monkeypatch):
     assert any("판정 줄이 없다는 기록을 남기지 못했습니다" in r["err"] and "OSError" in r["err"] for r in errors)
 
 
-def test_virtual_item_under_all_call_is_dropped_rest_written(env):
+def test_virtual_tamper_item_under_all_call_is_written_and_closes(env):
     """12-13 실제 창: '전부'로 부른 판정에 가상 항목(셸이 장부를 건드림, #4)의 판정이 섞여도 나머지는 적는다.
-    #4 는 판정 호출이 맡긴 항목이 아니므로 합격으로 와도 적지 않고, 뺀 사실은 gate_log 에 남긴다."""
+    12-13 사장님 결정("닫는 길 만들기") 뒤로는 #4(부를 때 적은 tamper_no)도 '전부'에 들어 합격이 적히고 닫힌다.
+    호출에 없던 항목 · 번호가 밀린 항목을 빼는 길은 `test_orderkeep_judge_tamper.py` 가 따로 본다."""
     import task_card_state as tcs
 
     ol.append(ol.tasks_root() / CARD / "events.jsonl", "tamper", "t", file="_log/x.jsonl", why="장부 파일이 없어졌습니다")
-    ol.append(sdir() / "state.jsonl", "judge_call", "t", tool_use_id=CALL_ID, card=CARD, items=[], tagged=True)
+    fields = judge_tamper.call_fields(CARD, env / "repo")
+    assert fields["tamper_no"] == 4
+    ol.append(sdir() / "state.jsonl", "judge_call", "t", tool_use_id=CALL_ID, card=CARD, items=[], tagged=True, **fields)
     p = payload(env)
     msg = p["last_assistant_message"]
     head, _, rest = msg.partition("```judge-json\n")
@@ -488,9 +491,9 @@ def test_virtual_item_under_all_call_is_dropped_rest_written(env):
     body["verdicts"].append({"item": 4, "result": "pass", "evidence": "", "quote": ""})
     p["last_assistant_message"] = head + "```judge-json\n" + json.dumps(body, ensure_ascii=False) + "\n```\n"
     out = judge_stop.handle(p)
-    assert sorted(r["item"] for r in judged() if r["k"] == "verdict") == [1, 2, 3]
+    assert sorted(r["item"] for r in judged() if r["k"] == "verdict") == [1, 2, 3, 4]
     state = tcs.card_state(CARD, repo_root=env / "repo")
-    assert next(it for it in state["items"] if it["no"] == 4)["status"] != "합격"
-    gate = ol.read(ol.tasks_root() / "_log" / "gate_log.jsonl")
-    assert [(r["rule"], r.get("items")) for r in gate] == [("judge-dropped", [4])]
-    assert "없던 항목(#4)" in out["systemMessage"] and "합격 2 · 불합격 1" in out["systemMessage"]
+    assert next(it for it in state["items"] if it["no"] == 4)["status"] == "합격"
+    path = ol.tasks_root() / "_log" / "gate_log.jsonl"
+    assert not [r for r in (ol.read(path) if path.is_file() else []) if r.get("rule") == "judge-dropped"]
+    assert "없던 항목" not in out["systemMessage"] and "합격 3 · 불합격 1" in out["systemMessage"]

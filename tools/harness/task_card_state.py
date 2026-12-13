@@ -11,6 +11,7 @@
 - `card_state(card)` — 사유 · 항목마다 상태 · 남은 항목 · 풀어 준 줄 · 깨진 장부를 한 표로.
 - `remaining_items(card)` — 남은 항목 번호. 가벼운 카드는 늘 빈 목록.
 - `due_auto_items(card)` — 조건이 섰는데 아직 적히지 않은 자동 항목 이름.
+- `virtual_offsets(card)` — 가상 자동 항목 이름 → 장부 항목 가운데 가장 큰 번호에서 몇 칸 뒤인지(판정 훅이 쓴다).
 - `write_auto_items(card, by)` — 그 가운데 order · cover · goal 을 장부에 완료 항목 줄로 적는다(훅이 부른다).
 - `released_lines(card)` — 판정 합격이 아직 없는 no-mockup · small · already 줄.
 - `brief_head(card)` — 일꾼에게 넣을 카드 머리 글([C]). 직접 쓰신 글과 질문 창에서 고르신 답을 갈라 보인다.
@@ -70,6 +71,20 @@ def _virtual_items(names: list[str], start: int) -> list[dict[str, Any]]:
             for i, name in enumerate(names, 1)]
 
 
+def _virtual_due(data: CardData, reasons: list[str], items: list[dict[str, Any]]) -> list[str]:
+    return ["broken"] if data.status == "missing" else due_autos(data, reasons, items)
+
+
+def virtual_offsets(card: str | CardData, repo_root: Path | None = None) -> dict[str, int]:
+    """가상 자동 항목 이름 → `card_state` 가 매기는 번호가 장부 항목의 가장 큰 번호에서 몇 칸 뒤인지.
+
+    판정 훅이 잠금 밖에서 재 두고, 잠금 안에서 읽은 줄로 "셸이 장부를 건드림" 항목의 번호를 다시 센다.
+    """
+    data = _data(card, repo_root)
+    items = build_items(data)
+    return {name: i for i, name in enumerate(_virtual_due(data, big_reasons_of(data), items), 1)}
+
+
 def card_state(card: str | CardData, repo_root: Path | None = None,
                subagents_dir: Path | list[Path] | None = None) -> dict[str, Any]:
     """카드의 지금 상태 한 표. `subagents_dir` 를 주면 판정 일꾼 meta.json 의 agentType 도 다시 본다.
@@ -83,9 +98,7 @@ def card_state(card: str | CardData, repo_root: Path | None = None,
     reasons = big_reasons_of(data)
     big = is_big(data, reasons=reasons)  # 사유가 꺼져도 깨진 장부 · tamper · 적힌 자동 항목이 있으면 큰 일
     items = build_items(data)
-    due = due_autos(data, reasons, items)
-    if data.status == "missing":
-        due = ["broken"]
+    due = _virtual_due(data, reasons, items)
     items += _virtual_items(due, max((it["no"] for it in items), default=0))
     judged = valid_judge_rows(data, subagents_dir)
     out_items = []
@@ -211,7 +224,7 @@ def ask_tag(card: str, items: list[int], action: str = "") -> str:
     return head + " ".join(f"#{n}" for n in sorted(set(items))) + "]"
 
 
-__all__ = ["big_reasons", "is_big", "card_state", "remaining_items", "due_auto_items", "write_auto_items",
+__all__ = ["big_reasons", "is_big", "card_state", "remaining_items", "due_auto_items", "write_auto_items", "virtual_offsets",
            "released_lines",
            "brief_head", "judge_tag", "ask_tag", "load_card", "UNSEEN",
            "answer_order_text", "is_answer_text", "split_orders"]
