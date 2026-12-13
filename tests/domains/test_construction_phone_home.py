@@ -89,7 +89,11 @@ def test_week_strip_counts_done_and_remaining_inside_monday_to_sunday(db) -> Non
     assert sum(d["total"] for d in days) == 3
     assert days[2]["is_today"] and days[2]["is_selected"]
     assert result["week"]["range_text"] == "12월 7일 ~ 13일" and result["week"]["label"] == "이번 주"
-    assert result["week"]["prev"] == "2026-11-30" and result["week"]["next"] == "2026-12-14"
+    # 주를 넘기면 같은 요일(고른 날 ± 7일) — 시안 weekcal 가
+    assert result["week"]["prev"] == "2026-12-02" and result["week"]["next"] == "2026-12-16"
+    pages = result["week"]["pages"]  # 띠를 밀 때 따라 들어오는 지난 주 · 이번 주 · 다음 주
+    assert [p[0]["date"] for p in pages] == ["2026-11-30", "2026-12-07", "2026-12-14"] and pages[1] == days
+    assert pages[2][0]["total"] == 1 and not any(d["is_selected"] for d in pages[0] + pages[2])
 
 
 def test_today_ring_counts_done_over_total(db) -> None:
