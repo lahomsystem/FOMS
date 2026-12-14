@@ -9,8 +9,11 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from foms.api.channel.channel_integration import run_manual_push
+from foms.services.channel_as_push_cycle import judge_as_push
 from foms.services.error_logging import log_handled_exception
 from foms.services.orders.order_mutation_policy import normalize_team
+from models import Order
 
 logger = logging.getLogger(__name__)
 
@@ -28,10 +31,6 @@ def is_construction_member(user: Any) -> bool:
 
 def push_as_room_after_register(db, user: Any, order_id: int) -> dict[str, Any]:
     """접수 직후 AS방 보내기 한 건. 반환 ``{"sent": bool, "message": str}``."""
-    from foms.api.channel.channel_integration import run_manual_push
-    from foms.services.channel_as_push_cycle import judge_as_push
-    from models import Order
-
     try:
         db.expire_all()
         order = db.query(Order).filter(Order.id == order_id, Order.active_filter()).first()
