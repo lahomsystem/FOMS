@@ -132,3 +132,23 @@ def test_done_items_untouched_for_other_teams_and_unmatched_names(app, monkeypat
     assert _done_items(app, monkeypatch, office) == list("abdefg")  # 출고 · 관리자는 전부
     stranger = SimpleNamespace(name="모르는사람", username="x", team="CONSTRUCTION")
     assert _done_items(app, monkeypatch, stranger) == list("abdefg")  # 내 품목 0개면 비우지 않는다
+
+
+def test_shipment_phone_sheet_drawings_only_mine_for_installer(monkeypatch):
+    """출고 탭 폰 세부 창 [도면 n장]도 같은 규칙(사장님 2026-12-14 "도면을 열면 여전히 도면이 다보여").
+
+    대조군: 시공팀이 아닌 사람 · 날짜 없는 요청은 그대로 다 보인다.
+    """
+    from foms.web.shipment import phone_sheet
+
+    order = _order()
+    order.id = 1
+    every = [{"view": f"/files/s{i}", "thumb": "", "label": ""} for i in (0, 1, 3, 4, 5, 6)]
+    monkeypatch.setattr(phone_sheet, "batch_resolve_queue_attachment_preview_items",
+                        lambda *a, **k: {1: list(every)})
+    installer = SimpleNamespace(name="병기사", username="병기사", team="CONSTRUCTION", role="STAFF")
+    office = SimpleNamespace(name="병기사", username="병기사", team="SHIPMENT", role="STAFF")
+    got = phone_sheet.phone_drawings(None, order, user=installer, day="2026-12-14")
+    assert [it["view"] for it in got] == ["/files/s3", "/files/s4", "/files/s5"]
+    assert len(phone_sheet.phone_drawings(None, order, user=office, day="2026-12-14")) == 6
+    assert len(phone_sheet.phone_drawings(None, order, user=installer, day="")) == 6
