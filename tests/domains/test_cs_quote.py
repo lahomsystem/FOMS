@@ -230,6 +230,20 @@ def test_extract_quote_sends_ids_not_prices_and_reads_the_answer(brain_env):
     assert batch.options[0]["timeout"] == float(st.DEFAULTS["batch_timeout_s"])  # 15분 루프 길은 그대로
 
 
+def test_extract_quote_on_the_eval_line_leaves_the_live_daily_line_alone(brain_env):
+    """AI 시험의 견적 뽑기는 평가 줄 · 시험 상한으로 — 실제 상담 하루 줄은 그대로(12-14 두 번째 시험이 상담 하루 줄에 막힘)."""
+    from foms.services.cs_agent.brain_spend import EVAL_SPEND_KEY
+    got = qb.extract_quote(_request(), catalog(), client=Recording(ANSWER), session=db_session, now=NOW,
+                           spend_key=EVAL_SPEND_KEY, cap=Decimal("3"))
+    assert brain.spent_today(db_session, now=NOW) == 0
+    assert brain.spent_today(db_session, now=NOW, key=EVAL_SPEND_KEY) == got.cost_usd > 0
+    tight = Recording(ANSWER)
+    with pytest.raises(SpendCapReached):
+        qb.extract_quote(_request(), catalog(), client=tight, session=db_session, now=NOW,
+                         spend_key=EVAL_SPEND_KEY, cap=got.cost_usd)  # 시험 상한이 다 차면 부르지 않는다
+    assert tight.params == []
+
+
 def test_extract_quote_rejects_a_bad_shape(brain_env):
     for answer in ({"quote_request": "yes"}, {**ANSWER, "spaces": [{"space": "안방"}]}, {**ANSWER, "brand": "X"}):
         with pytest.raises(BrainUnavailable) as caught:
