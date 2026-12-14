@@ -20,7 +20,38 @@
 
   /** 큰 사진은 원래 크기(view_url)로, 작은 그림 줄은 줄인 그림(small_url)으로 띄운다. */
   function photoEntry(photo) {
-    return { url: photo.view_url, thumb: photo.small_url || photo.view_url, filename: photo.filename, key: photo.storage_key, video: ns.isVideo(photo) };
+    return { url: photo.view_url, mid: midUrl(photo.small_url), thumb: photo.small_url || photo.view_url, filename: photo.filename, key: photo.storage_key, video: ns.isVideo(photo) };
+  }
+
+  /** 중간 크기(긴 변 640px) 주소 — 원본(평균 2.4MB)을 기다리지 않고 먼저 띄운다. 작은 그림 길이 없으면 원본 그대로. */
+  function midUrl(small) {
+    return small ? small + (small.indexOf('?') === -1 ? '?' : '&') + 'w=640' : '';
+  }
+
+  /** 지금 보는 사진의 원본을 뒤에서 받아, 다 오면 조용히 바꿔 끼운다. 받은 원본은 다시 열 때 그대로 쓴다. */
+  function loadFull(entry) {
+    var v = viewer;
+    if (!v || !entry || entry.video || !entry.mid) return;
+    if (v.full[entry.url]) return;
+    var img = new Image();
+    img.alt = entry.filename || '';
+    img.setAttribute('data-full', entry.url);
+    img.onload = function () {
+      if (viewer !== v) return;
+      v.full[entry.url] = img;  // 받은 그림 자체를 끼운다 — 주소를 다시 넣으면 원본을 또 받는다(보기 길은 no-store)
+      var shown = v.el.querySelector('.foms-cmp-viewer__frame img[data-full="' + ns.attr(entry.url) + '"]');
+      if (shown && shown !== img) shown.replaceWith(img);
+    };
+    img.src = entry.url;
+  }
+
+  /** 앞뒤 사진은 중간 크기만 미리 받아 둔다(넘기자마자 보이게). */
+  function preloadNeighbors() {
+    var v = viewer;
+    [-1, 1].forEach(function (d) {
+      var p = v.photos[(v.index + d + v.photos.length) % v.photos.length];
+      if (p && !p.video && p.mid && !v.pre[p.mid]) { v.pre[p.mid] = new Image(); v.pre[p.mid].src = p.mid; }
+    });
   }
 
   /** 고객 사인은 사진 뒤에 따로 붙인다(흰 바탕 · 사진 수에 넣지 않음). */
@@ -63,7 +94,7 @@
     var n = v.photos.filter(function (p) { return !p.sign; }).length;
     var where = cur && cur.sign ? '고객 사인' + (cur.who ? ' · ' + cur.who : '') : (n ? (v.index + 1) + ' / ' + n + '장' : '사진 없음');
     var frame = cur
-      ? (cur.video ? '<video src="' + ns.attr(cur.url) + '" controls playsinline preload="metadata"></video>' : '<img src="' + ns.attr(cur.url) + '" alt="' + ns.attr(cur.filename || '') + '">')
+      ? (cur.video ? '<video src="' + ns.attr(cur.url) + '" controls playsinline preload="metadata"></video>' : '<img src="' + ns.attr(cur.mid || cur.url) + '" data-full="' + ns.attr(cur.url) + '" alt="' + ns.attr(cur.filename || '') + '">')
       : '';
     var nav = v.photos.length > 1
       ? '<button type="button" class="foms-cmp-viewer__icon foms-cmp-viewer__nav is-prev" data-viewer-step="-1" aria-label="앞 사진">' + PREV_SVG + '</button>' +
@@ -88,6 +119,16 @@
       (v.photos.length > 1 ? '<div class="foms-cmp-viewer__strip">' + strip + '</div>' : '') +
       '<div class="foms-cmp-viewer__memo"><div class="foms-cmp-viewer__memo-title">' + memoTitle + '</div>' +
       '<div class="foms-cmp-viewer__memo-body">' + ns.esc(memoBody || '없음') + '</div></div>' + upload;
+    var shown = v.el.querySelector('.foms-cmp-viewer__frame img');
+    if (shown && cur && v.full[cur.url]) shown.replaceWith(v.full[cur.url]);  // 이미 받은 원본은 다시 받지 않는다
+    else if (shown && cur && cur.mid) {
+      // 중간 크기가 아직 없으면 길이 원본을 대신 보낸다 — 그때는 원본을 또 받지 않는다(같은 사진 두 번 받기 방지).
+      shown.addEventListener('load', function () {
+        if (Math.max(shown.naturalWidth, shown.naturalHeight) > 700) v.full[cur.url] = shown;
+        else loadFull(cur);
+      }, { once: true });
+    }
+    if (v.photos.length > 1) preloadNeighbors();
     var active = v.el.querySelector('.foms-cmp-viewer__chip.is-active');
     if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
@@ -105,7 +146,7 @@
     el.setAttribute('aria-label', '사진 크게 보기');
     el.innerHTML = '<div class="foms-cmp-viewer__panel"></div>';
     document.body.appendChild(el);
-    viewer = { el: el, order: order, kind: kind === 'as' ? 'as' : 'construction', photos: photos, index: Math.min(Math.max(index || 0, 0), Math.max(photos.length - 1, 0)) };
+    viewer = { el: el, order: order, kind: kind === 'as' ? 'as' : 'construction', photos: photos, full: {}, pre: {}, index: Math.min(Math.max(index || 0, 0), Math.max(photos.length - 1, 0)) };
     paint();
     document.addEventListener('keydown', onKey);
     el.addEventListener('click', function (event) {
