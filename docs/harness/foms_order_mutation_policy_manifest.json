@@ -1790,6 +1790,11 @@
       "policy_id": "ADMIN_OPS",
       "rule": "/api/ai-staff/evals/settings"
     },
+    "ai_staff_api.ai_staff_evals_fix_set": {
+      "mode": "guard",
+      "policy_id": "ADMIN_OPS",
+      "rule": "/api/ai-staff/evals/fix-set"
+    },
     "brain_chat_api.brain_chat_ask_team": {
       "mode": "guard",
       "policy_id": "BRAIN_ASK",

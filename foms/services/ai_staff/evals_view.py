@@ -12,6 +12,8 @@
 - 사장님 채점(:mod:`.evals_marks`)이 있으면 지난 상담 줄 글 끝에 한 구절 — 채점 수, 모이면(:mod:`.evals_calibrate`) 안 되는 답을
   잡은 비율 · 되는 답을 통과시킨 비율 · 사장님 기준으로 바로잡은 초안 통과율(오차 폭), 넘김은 사장님 답이 '늘 사람 몫' 분류와
   같은 수.
+- 지난 상담 비율 뒤에 95% 오차 범위(윌슨 구간). 같은 문제를 여러 번 풀었으면 "세 번 다 통과 n건 · 흔들림 m건", 바로 앞 시험과
+  고정 문제 지문(``set_key``)이 같으면 "지난번과 같은 문제 — 좋아짐 n · 나빠짐 m"(설계서 2026-12-14-ai-eval-fixed-set-repeats 2.3).
 - 틀린 차례(차례 번호 · 까닭 코드 · 화면 말 — 글 없음) · 마지막 시험 줄(때 · 상태 · 까닭 말 · 모델 · 진행 · ADMIN 만 쓴 돈).
 - ADMIN 만: 돌릴 수 있음 · 막힌 까닭(돈 상한 0 · 묶음 0) · 설정 값. MANAGER 답에는 돈 열쇠가 없다.
 - 꼬리표 · 막대 색 갈래는 success · primary · warning · danger 뿐(무채색 없음).
@@ -29,17 +31,18 @@ from foms.services.ai_staff.evals import (
     ACTIVE, CAP_STOPPED, DONE, FAILED, JUDGE_VERSION, MESSAGES, NOT_READY, QUEUED, RESTART_CODE, RUNNING, SCORED, SET_PAST,
     SET_RISK, STALE, TIME_STOPPED, UNSUPPORTED, is_stale, latest_results, naive_utc, parse_money, read_eval_settings,
 )
-from foms.services.ai_staff.evals_calibrate import calibrate
+from foms.services.ai_staff.evals_calibrate import calibrate, wilson_range
 from foms.services.ai_staff.evals_cq import cq_exam
 from foms.services.brain.ontology_view import ontology_summary
 from foms.services.brain.scope import Viewer
 from foms.services.cs_agent.checks import REASONS
 from foms.services.cs_agent.settings_field import MODEL_NAMES
-from foms.services.datetime_kst import format_datetime_kst, get_today_kst
+from foms.services.datetime_kst import format_datetime_kst, get_today_kst, parse_datetime_utc
 
 __all__ = ["CODE_LABELS", "STATUS_LABELS", "STOP_LABELS", "eval_view"]
 
 SHOWN_FAILURES = 5
+_TIMES = {2: "두", 3: "세"}
 STATUS_LABELS: dict[str, str] = {
     QUEUED: "대기 중", RUNNING: "진행 중", DONE: "완료", CAP_STOPPED: "비용 한도에 걸려 중단", TIME_STOPPED: "시간 한도에 걸려 중단",
     NOT_READY: "준비되지 않음", FAILED: "실패", STALE: "응답 없이 중단됨",
@@ -119,6 +122,38 @@ def _marks_phrase(session: Any, shown: Optional[Mapping[str, Any]]) -> str:
     return ", ".join(parts)
 
 
+def _marks_of(run: Optional[Mapping[str, Any]]) -> Optional[dict[str, int]]:
+    """결과 줄의 문제별 통과 횟수(``case_marks`` — 없으면 ``None``)."""
+    raw = run.get("case_marks") if run is not None else None
+    if not isinstance(raw, dict):
+        return None
+    return {str(k): v for k, v in raw.items() if isinstance(v, int) and not isinstance(v, bool)}
+
+
+def _repeats_of(run: Optional[Mapping[str, Any]]) -> int:
+    value = run.get("repeats") if run is not None else None
+    return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else 1
+
+
+def _steady_phrase(run: Mapping[str, Any]) -> str:
+    """여러 번 푼 시험의 한 구절 — "세 번 다 통과 n건 · 흔들림 m건"(되풀이가 없으면 빈 글)."""
+    steady, times = run.get("steady"), _repeats_of(run)
+    if times < 2 or not isinstance(steady, dict):
+        return ""
+    return f"{_TIMES.get(times, times)} 번 다 통과 {int(steady.get('all_pass') or 0)}건 · 흔들림 {int(steady.get('some_pass') or 0)}건"
+
+
+def _pair_phrase(run: Mapping[str, Any], previous: Optional[Mapping[str, Any]]) -> str:
+    """바로 앞 시험과 고정 문제 지문이 같을 때만 — "지난번과 같은 문제 — 좋아짐 n · 나빠짐 m"(통과 몫이 늘거나 준 문제 수)."""
+    key = run.get("set_key")
+    now, before = _marks_of(run), _marks_of(previous)
+    if not key or previous is None or previous.get("set_key") != key or now is None or before is None:
+        return ""
+    times, times_before = _repeats_of(run), _repeats_of(previous)
+    moved = [now[turn] * times_before - before[turn] * times for turn in now.keys() & before.keys()]
+    return f"지난번과 같은 문제 — 좋아짐 {sum(m > 0 for m in moved)} · 나빠짐 {sum(m < 0 for m in moved)}"
+
+
 def _past_row(run: Optional[Mapping[str, Any]], live: bool = False,
               previous: Optional[Mapping[str, Any]] = None, graded: str = "") -> dict[str, Any]:
     """'지난 상담' 줄 — 통과 비율(차례 · 옳은 넘김 · 지난번) · 기준(0 이면 기준 없음) · 사장님 채점 구절(``graded``).
@@ -135,10 +170,12 @@ def _past_row(run: Optional[Mapping[str, Any]], live: bool = False,
         return _row(SET_PAST, f"지난 상담 {total}문제", None, text + tail, ("시험 전", "warning"))
     before = _past_pct(previous) if _judge_of(previous) == _judge_of(run) else None  # 같은 자끼리만 견준다
     head = "보내도 되는 답" if _judge_of(run) == JUDGE_VERSION else "직원 답변과 뜻이 같은 답"
-    text = (f"{done - right}문제 중 {part.get('passed', 0)}문제가 {head}입니다({pct}%, 직원에게 넘기는 게 맞는 {right}문제 제외"
-            + (f", 지난번 {before}%)" if before is not None else ")"))
+    low, high = wilson_range(part.get("passed", 0), done - right) or (0, 100)
+    text = (f"{done - right}문제 중 {part.get('passed', 0)}문제가 {head}입니다({pct}%, 오차 범위 {low}~{high}%, "
+            f"직원에게 넘기는 게 맞는 {right}문제 제외" + (f", 지난번 {before}%)" if before is not None else ")"))
     text += f". 통과 기준 {target}%" if target else ""
     text += f". 전체 {total}문제 중 {done}문제 채점" if done < total else ""
+    text += "".join(f". {phrase}" for phrase in (_steady_phrase(run), _pair_phrase(run, previous)) if phrase)
     verdict = (("통과", "success") if pct >= target else ("기준 미달", "danger")) if target else (f"{pct}%", "primary")
     return _row(SET_PAST, f"지난 상담 {total}문제", pct, text + tail, RUNNING_VERDICT if live else verdict)
 
@@ -220,12 +257,23 @@ def _last(run: Optional[Mapping[str, Any]], at: datetime.datetime, admin: bool) 
     return out
 
 
+def _settings_view(settings: Any) -> dict[str, Any]:
+    """ADMIN 설정 칸 — 저장 값(고정 번호 목록 대신 고정 문제 수 · 고정한 날)."""
+    out = {name: value for name, value in settings.as_dict().items() if name not in ("fixed_ids", "fixed_at")}
+    at = parse_datetime_utc(settings.fixed_at) if settings.fixed_at else None
+    month, date = (format_datetime_kst(at, "%m-%d") or "").split("-") if at is not None else ("", "")
+    day = f"{int(month)}월 {int(date)}일" if date else None
+    out["fixed"] = {"count": len(settings.fixed_ids), "day": day} if settings.fixed_ids else None
+    return out
+
+
 def eval_view(session: Any, viewer: Viewer, *, now: datetime.datetime, erp: bool) -> dict[str, Any]:
     """⑪ 'AI 시험' 칸 값 — ``GET /api/ai-staff/cs`` 의 ``evals``.
 
     Returns:
         ``{"rows": [지난 상담, 위험 문장, 능력 질문], "failures", "last", "running"}`` + ADMIN 만
-        ``{"can_run", "blocked", "settings"}``(돈 상한 · 묶음 크기 · 기준). MANAGER 답에는 돈 열쇠가 없다.
+        ``{"can_run", "blocked", "settings"}``(돈 상한 · 묶음 크기 · 기준 · 되풀이 수 · 고정 ``{"count", "day"}`` 또는 ``None``).
+        MANAGER 답에는 돈 열쇠가 없다.
     """
     at = naive_utc(now)
     runs = latest_results(session)
@@ -242,6 +290,6 @@ def eval_view(session: Any, viewer: Viewer, *, now: datetime.datetime, erp: bool
         settings = read_eval_settings(session)
         blocked = ("EVAL_NO_CAP" if settings.cap_usd <= 0 else
                    "EVAL_NO_SIZE" if settings.past_size + settings.risk_size <= 0 else None)
-        out.update(can_run=True, settings=settings.as_dict(),
+        out.update(can_run=True, settings=_settings_view(settings),
                    blocked={"code": blocked, "message": MESSAGES[blocked]} if blocked else None)
     return out

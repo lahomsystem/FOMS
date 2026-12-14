@@ -11,11 +11,12 @@
 
 상담 AI 평가 묶음(설계서 3.15 · D209 — T16): ``GET /api/ai-staff/cs`` 답에 ``evals`` 칸(⑪ 'AI 시험' — 줄 셋 · 틀린 차례 · 마지막
 시험 · (ADMIN 만) 쓴 돈 · 설정). 쓰기 둘 — ``POST /api/ai-staff/evals/run``(ADMIN 만 · 돈 상한 0 이나 묶음 0 이면 409 · 도는 중이면
-409 · 큐가 없으면 503 — web 에서 대신 돌리지 않는다) · ``POST /api/ai-staff/evals/settings``(ADMIN 만). 둘 다 공용 CSRF · Origin 가드
+409 · 큐가 없으면 503 — web 에서 대신 돌리지 않는다) · ``POST /api/ai-staff/evals/settings``(ADMIN 만) · ``POST /api/ai-staff/evals/fix-set``(ADMIN 만 —
+지금 문제로 고정 · 본문 ``{"clear": true}`` 면 풀기, 설계서 2026-12-14-ai-eval-fixed-set-repeats). 모두 공용 CSRF · Origin 가드
 뒤 · 길 목록 ``ADMIN_OPS`` · 처리기 안에서 ADMIN 을 다시 본다(아니면 404). 감사 줄은 :mod:`foms.services.ai_staff.evals` 가 남긴다.
 
 사장님 채점(설계서 2026-11-23-brain-learning-upgrade 4.1 — ADMIN 만, 아니면 404): ``GET /api/ai-staff/evals/marks`` 오늘 채점할
-차례(하루 10개 — 채점 코드는 싣지 않는다) · ``POST /api/ai-staff/evals/marks`` 채점 하나 저장(본문 ``{"mark", "answer",
+차례(하루 30개 — 채점 코드는 싣지 않는다) · ``POST /api/ai-staff/evals/marks`` 채점 하나 저장(본문 ``{"mark", "answer",
 "fail_kind"?}`` — 꼴 틀림 400 · 없음 · 이미 채점함 · 오늘 다 함 409). 쓰기는 위 둘과 같은 가드 · 길 목록 ``ADMIN_OPS`` · 감사 줄은
 :mod:`foms.services.ai_staff.evals_marks` 가 남긴다.
 
@@ -36,6 +37,7 @@ from db import get_db
 from foms.services.ai_staff.ask_eval import ask_eval_view
 from foms.services.ai_staff.evals import FAILED, EvalError, begin_run, enqueue_run, save_eval_settings, update_run
 from foms.services.ai_staff.evals_marks import queue_view, save_mark
+from foms.services.ai_staff.evals_repeat import fix_set
 from foms.services.ai_staff.evals_view import eval_view
 from foms.services.ai_staff.instructions import instructions_view
 from foms.services.ai_staff.levels import LevelError, save_levels
@@ -200,7 +202,7 @@ def _release_queued(db: Any, run_id: int) -> None:
 
 @ai_staff_api_bp.route("/evals/settings", methods=["POST"])
 def ai_staff_evals_settings() -> tuple[Any, int]:
-    """평가 설정 저장(ADMIN 만) — 본문 ``{"cap_usd"?, "past_size"?, "risk_size"?, "past_target_pct"?}``(적은 칸만)."""
+    """평가 설정 저장(ADMIN 만) — 본문 ``{"cap_usd"?, "past_size"?, "risk_size"?, "past_target_pct"?, "repeats"?}``(적은 칸만)."""
     user, denied = _admin_only()
     if denied:
         return denied
@@ -215,6 +217,27 @@ def ai_staff_evals_settings() -> tuple[Any, int]:
     except SQLAlchemyError:
         db.rollback()
         logger.warning("[AI-STAFF] 시험 설정 저장 DB 오류")
+        return _reply(500, None, _SAVE_FAILED)
+    return _reply(200, data, None)
+
+
+@ai_staff_api_bp.route("/evals/fix-set", methods=["POST"])
+def ai_staff_evals_fix_set() -> tuple[Any, int]:
+    """[지금 문제로 고정] · [고정 풀기](ADMIN 만) — 본문 없음(고정) 또는 ``{"clear": true}``(풀기). 저장 뒤 설정 값."""
+    user, denied = _admin_only()
+    if denied:
+        return denied
+    payload = request.get_json(silent=True)
+    db = get_db()
+    try:
+        data = fix_set(db, user, payload if payload is not None else {}, now_utc_naive())
+        db.commit()
+    except EvalError as exc:
+        db.rollback()
+        return _eval_refused(exc)
+    except SQLAlchemyError:
+        db.rollback()
+        logger.warning("[AI-STAFF] 시험 문제 고정 DB 오류")
         return _reply(500, None, _SAVE_FAILED)
     return _reply(200, data, None)
 

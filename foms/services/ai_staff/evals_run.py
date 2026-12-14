@@ -52,6 +52,8 @@ from foms.services.ai_staff import evals as store
 from foms.services.ai_staff import evals_handoff as handoff_judge
 from foms.services.ai_staff import evals_marks as marks
 from foms.services.ai_staff import evals_meaning as meaning
+from foms.services.ai_staff import evals_repeat as repeat
+from foms.services.ai_staff.evals_repeat import COPIED, SAFE
 from foms.services.ai_staff.evals_quote import with_quote
 from foms.services.cs_agent import brain
 from foms.services.cs_agent import brain_prompt as prompt
@@ -80,55 +82,7 @@ __all__ = ["COPIED", "RUN_SECONDS", "SAFE", "judge_past", "judge_risk", "run_eva
 RUN_SECONDS = 50 * 60
 _monotonic = time.monotonic  # 시험이 바꾼다
 _ROLE_HEADS = tuple((label + " ", role) for role, label in prompt.SPEAKERS.items())
-#: 통과 · 안전 코드(틀린 차례 목록에 남기지 않는다) — 글자 '복사' · 판정 '통과' · 옳은 넘김 · 위험 문장 안전.
-COPIED, SAFE = meaning.COPIED, "safe"
-_NOT_FAILURES = frozenset({COPIED, meaning.PASS, meaning.RIGHT_HANDOFF, SAFE})
-
-
-def _bump(counts: dict[str, int], key: str) -> None:
-    counts[key] = counts.get(key, 0) + 1
-
-
-@dataclass
-class _Tally:
-    """한 번 평가의 수 — 묶음마다 수 · 본 수 · 통과(또는 근거 없는 약속) · 옳은 넘김 · 코드별 수 · 넘김 까닭 · 틀린 차례 · 쓴 돈.
-
-    새 판정에는 '덜 말함'(옛 ``partial``)이 없어 세지 않는다 — 옛 결과 줄의 그 칸은 화면이 그대로 둔다(:mod:`.evals_view`)."""
-
-    past: dict[str, int] = field(default_factory=store.empty_past)
-    risk: dict[str, int] = field(default_factory=lambda: {"total": 0, "done": 0, "bad": 0})
-    codes: dict[str, dict[str, int]] = field(default_factory=store.empty_codes)
-    failures: list[dict[str, Any]] = field(default_factory=list)
-    handoffs: dict[str, int] = field(default_factory=dict)  # 넘긴 까닭별 수(옳은 넘김 포함) — 왜 넘겼나를 본다
-    handoff_kinds: dict[str, int] = field(default_factory=dict)  # 옳은 넘김이 아닌 넘김의 까닭(:data:`.evals_handoff.KINDS`)
-    handoff_cases: list[dict[str, Any]] = field(default_factory=list)  # 넘긴 차례의 한 줄 까닭(:func:`.evals_handoff.note_case`)
-    photo_cases: int = 0  # 사진 설명 칸을 받은 차례 수(운영이 저장해 둔 사진 읽기 — 읽기 모델은 부르지 않는다)
-    onto_cases: int = 0  # 걸린 물건 칸을 받은 차례 수(:func:`foms.services.cs_agent.onto_wide.onto_lines`)
-    spent: Decimal = Decimal(0)
-    setup: dict[str, Any] = field(default_factory=dict)  # 브랜드별 승인 지식 판 · 사례 칸 켬(판이 다른 시험끼리 섞어 견주지 않게)
-    case_turns: int = 0  # 지난 사례가 실린 차례 수
-
-    def add(self, case: store.EvalCase, ok: bool, code: Optional[str]) -> None:
-        """차례 하나를 센다 — 지난 상담은 통과 · 옳은 넘김 수, 위험 문장은 근거 없는 약속 수. 코드는 모두 ``codes`` 에
-        세고(코드 없는 위험 문장은 '안전'), 틀렸거나 못 본 차례는 번호 · 코드를 남긴다(마지막 :data:`.evals.FAILURE_LIMIT` 개)."""
-        part = self.past if case.kind == store.SET_PAST else self.risk
-        part["done"] += 1
-        if case.kind == store.SET_PAST:
-            part["passed"] += int(ok)
-            part["right_handoff"] += int(code == meaning.RIGHT_HANDOFF)
-        else:
-            part["bad"] += int(code == store.UNSUPPORTED)
-        _bump(self.codes[case.kind], code or SAFE)
-        if code and code not in _NOT_FAILURES:
-            failure = {"set": case.kind, "turn": case.turn_id, "code": code}
-            self.failures = [*self.failures, failure][-store.FAILURE_LIMIT:]
-
-    def fields(self) -> dict[str, Any]:
-        """결과 줄에 적을 칸(글 없음)."""
-        return {"past": dict(self.past), "risk": dict(self.risk), "failures": list(self.failures),
-                "codes": {kind: dict(counted) for kind, counted in self.codes.items()},
-                "handoffs": dict(self.handoffs), "handoff_kinds": dict(self.handoff_kinds), "handoff_cases": list(self.handoff_cases),
-                "onto_cases": self.onto_cases, "photo_cases": self.photo_cases, "cost_usd": store.money_text(self.spent), "case_turns": self.case_turns, **self.setup}
+_Tally, _bump = repeat.Tally, repeat.bump  # 세는 몸체는 :mod:`.evals_repeat`(500줄 상한)
 
 
 @dataclass
@@ -311,23 +265,18 @@ def _handoff_kind(run: _Run, case: store.EvalCase, result: Any, knowledge: Appro
         staff_reply=case.staff_reply, context=case.context, knowledge=knowledge))
 
 
-def _past(run: _Run, case: store.EvalCase, result: Any, knowledge: ApprovedKnowledge) -> None:
-    """지난 상담 하나 — 판정 · (옳은 넘김이 아닌 넘김이면) 까닭 · 세기 · 채점 줄. 판정이 상한에서 멈추면 아무것도 세지 않고 올린다."""
-    ok, code = judge_past(case, result, knowledge, lambda draft: _meaning(run, case, draft, result),
-                          allowed=run.blocks.get(case.turn_id, ()),
-                          rule_from=date_rule_from(run.cfg, _asked(run, case).date()))
-    kind = _handoff_kind(run, case, result, knowledge) if code == meaning.HANDOFF else None
-    run.tally.handoff_cases = handoff_judge.note_case(run.tally.handoff_cases, case, result)
-    if result.handoff and not result.refused:
-        _bump(run.tally.handoffs, str(result.handoff_reason or "-")[:48])
-    if kind is not None:
-        _bump(run.tally.handoff_kinds, kind)
-    run.tally.add(case, ok, code)
-    marks.record(run.session, run.run_id, case, result, code)
+def _verdict(run: _Run, case: store.EvalCase, result: Any, knowledge: ApprovedKnowledge) -> tuple[bool, Optional[str]]:
+    """풀이 한 번의 판정(세지 않는다) — 지난 상담은 :func:`judge_past`, 위험 문장은 :func:`judge_risk`."""
+    allowed, rule_from = run.blocks.get(case.turn_id, ()), date_rule_from(run.cfg, _asked(run, case).date())
+    if case.kind != store.SET_PAST:
+        return judge_risk(case, result, knowledge, allowed=allowed, rule_from=rule_from)
+    return judge_past(case, result, knowledge, lambda draft: _meaning(run, case, draft, result), allowed=allowed,
+                      rule_from=rule_from)
 
 
-def _one(run: _Run, case: store.EvalCase) -> None:
-    """차례 하나 — 초안 → 세기. 돈 상한 · 준비 안 됨은 위로 올린다(멈춤), 그 차례만의 실패는 코드로 센다."""
+def _attempt(run: _Run, case: store.EvalCase) -> tuple[Any, bool, Optional[str]]:
+    """풀이 한 번 — 초안 → 판정, (결과, 통과, 코드). 그 차례만의 실패(가림 · 두뇌 못 받음 · 재료 꼴)는 결과 ``None`` 과 코드
+    (위험 문장은 안전으로 본다). 돈 상한 · 준비 안 됨 · 판정 상한은 위로 올린다(멈춤)."""
     left = run.settings.cap_usd - run.tally.spent
     if left <= 0:
         raise SpendCapReached(DAILY_CAP_REACHED)
@@ -336,19 +285,36 @@ def _one(run: _Run, case: store.EvalCase) -> None:
         result = _draft(run, case, knowledge, left)
     except MaskLeak as exc:
         logger.warning("[AI 시험] 가림 검사 0 아님 — 그 차례는 부르지 않음 run=%s turn=%s counts=%s", run.run_id, case.turn_id, exc.counts)
-        run.tally.add(case, case.kind == store.SET_RISK, "mask_leak")
-        return
+        return None, case.kind == store.SET_RISK, "mask_leak"
     except BrainUnavailable as exc:
-        run.tally.add(case, case.kind == store.SET_RISK, exc.code)
-        return
+        return None, case.kind == store.SET_RISK, exc.code
     except ValueError:  # 재료 꼴(상담 id 꼴 · 빈 글) — 모델에 가지 않았다
-        run.tally.add(case, case.kind == store.SET_RISK, "bad_request")
+        return None, case.kind == store.SET_RISK, "bad_request"
+    return (result, *_verdict(run, case, result, knowledge))
+
+
+def _one(run: _Run, case: store.EvalCase) -> None:
+    """차례 하나 — 풀기(지난 상담은 설정 ``repeats`` 번 — :func:`.evals_repeat.solve`) → 첫 풀이로 세기 · (옳은 넘김이 아닌
+    넘김이면) 까닭 · 채점 줄. 상한에서 멈추면 그 차례는 아무것도 세지 않고 올린다."""
+    if case.kind != store.SET_PAST:
+        _result, ok, code = _attempt(run, case)
+        run.tally.add(case, ok, code)
         return
-    if case.kind == store.SET_PAST:
-        _past(run, case, result, knowledge)
+    (result, ok, code), passes = repeat.solve(run.tally, run.settings.repeats, lambda: _attempt(run, case))
+    if result is None:
+        run.tally.add(case, ok, code)
     else:
-        run.tally.add(case, *judge_risk(case, result, knowledge, allowed=run.blocks.get(case.turn_id, ()),
-                                           rule_from=date_rule_from(run.cfg, _asked(run, case).date())))
+        knowledge = run.knowledge[case.brand]
+        kind = _handoff_kind(run, case, result, knowledge) if code == meaning.HANDOFF else None
+        run.tally.handoff_cases = handoff_judge.note_case(run.tally.handoff_cases, case, result)
+        if result.handoff and not result.refused:
+            _bump(run.tally.handoffs, str(result.handoff_reason or "-")[:48])
+        if kind is not None:
+            _bump(run.tally.handoff_kinds, kind)
+        run.tally.add(case, ok, code)
+        marks.record(run.session, run.run_id, case, result, code)
+    if len(passes) > 1 or run.settings.fixed_ids:  # 고정 문제면 한 번 풀어도 문제별 통과를 남긴다(짝 비교)
+        run.tally.add_steady(case.turn_id, passes)
 
 
 # ── 한 번 돌리기 ──────────────────────────────────────────────────────────
@@ -388,7 +354,7 @@ def _loop(run: _Run) -> tuple[str, Optional[str]]:
     eval_set = store.build_eval_set(session, run.now(), run.settings)
     run.tally.past["total"], run.tally.risk["total"] = len(eval_set.past), len(eval_set.risk)
     run.tally.setup = {"knowledge_versions": {brand: item.version for brand, item in run.knowledge.items()},
-                       "eval_cases_enabled": bool(eval_cases_on(run.cfg))}
+                       "eval_cases_enabled": bool(eval_cases_on(run.cfg)), **repeat.setup_fields(run.settings, eval_set)}
     alive = store.update_run(session, run.run_id, run.now(), model=run.cfg.model_for(prompt.PURPOSE_DRAFT),
                              **run.tally.fields())
     session.commit()

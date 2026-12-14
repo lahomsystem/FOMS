@@ -157,7 +157,8 @@ def _mark(run_id, code, n, *, days=0, reason=None, answer=None, by=None, turn=Tr
     return row.id
 
 
-def test_the_queue_is_newest_run_first_mixed_and_blind(app, who):
+def test_the_queue_is_newest_run_first_mixed_and_blind(app, who, monkeypatch):
+    monkeypatch.setattr(evals_marks, "DAILY_LIMIT", 10)  # 자르는 자리를 보려고 열로 줄인다(진짜 한도 30 은 아래 시험)
     old = [_mark(1, "pass", n) for n in range(1, 5)]
     new_pass = [_mark(2, code, n) for n, code in ((11, "copied"), (12, "pass"), (13, "pass"))]
     new_fail = [_mark(2, code, n) for n, code in ((21, "fail_conflict"), (22, "number_not_allowed"),
@@ -190,8 +191,9 @@ def test_every_handoff_reason_has_plain_words():
     assert evals_marks.ANSWERS == graft_models.MARK_ANSWERS and evals_marks.FAIL_KINDS == tuple(evals_marks.FAIL_LABELS)
 
 
-def test_saving_checks_everything_and_stops_at_ten_a_day(app, who):
-    drafts = [_mark(1, "pass", n) for n in range(1, 12)]
+def test_saving_checks_everything_and_stops_at_thirty_a_day(app, who):
+    assert evals_marks.DAILY_LIMIT == 30  # 설계서 2026-12-14-ai-eval-fixed-set-repeats — 10 에서 30 으로
+    drafts = [_mark(1, "pass", n) for n in range(1, 32)]
     hand = _mark(1, "handoff", 50)
     client = _client(app, who["admin"])
     for payload in ({"mark": drafts[0], "answer": "handoff_right"}, {"mark": hand, "answer": "ok"},
@@ -202,23 +204,23 @@ def test_saving_checks_everything_and_stops_at_ten_a_day(app, who):
         assert body["data"]["code"] == "EVAL_MARK_SHAPE" and body["error"] == "고른 답이 올바르지 않습니다. 다시 골라 주세요."
     assert db_session.query(SecurityLog).filter(SecurityLog.action == evals_marks.AUDIT_MARK).count() == 0
     saved = _body(client.post(BASE, json={"mark": drafts[0], "answer": "bad", "fail_kind": "no_basis"}), 200)["data"]
-    assert saved == {"graded_today": 1, "left": 9}
+    assert saved == {"graded_today": 1, "left": 29}
     row = db_session.get(AiStaffEvalMark, drafts[0], populate_existing=True)
     assert (row.owner_answer, row.fail_kind, row.graded_by) == ("bad", "no_basis", who["admin"]) and row.graded_at
     again = _body(client.post(BASE, json={"mark": drafts[0], "answer": "ok"}), 409)
     assert again["data"]["code"] == "EVAL_MARK_GONE" and again["error"] == "이미 채점했거나 없는 상담입니다."
     assert _body(client.post(BASE, json={"mark": 999_999, "answer": "ok"}), 409)["data"]["code"] == "EVAL_MARK_GONE"
-    assert _body(client.post(BASE, json={"mark": hand, "answer": "should_answer"}), 200)["data"]["left"] == 8
+    assert _body(client.post(BASE, json={"mark": hand, "answer": "should_answer"}), 200)["data"]["left"] == 28
     log = db_session.query(SecurityLog).filter(SecurityLog.action == evals_marks.AUDIT_MARK).order_by(SecurityLog.id)
     assert [(entry.user_id, entry.target_type, entry.target_id, entry.detail) for entry in log][0] == (
         who["admin"], "ai_staff_eval_mark", drafts[0],
         {"run": 1, "turn": 10_001, "answer": "bad", "fail_kind": "no_basis"})  # 번호 · 코드만
-    for mark in drafts[1:9]:
+    for mark in drafts[1:29]:
         _body(client.post(BASE, json={"mark": mark, "answer": "ok"}), 200)
-    full = _body(client.post(BASE, json={"mark": drafts[9], "answer": "ok"}), 409)
+    full = _body(client.post(BASE, json={"mark": drafts[29], "answer": "ok"}), 409)
     assert full["data"]["code"] == "EVAL_MARK_LIMIT" and full["error"] == "오늘 채점을 모두 마쳤습니다."
     data = _body(client.get(BASE), 200)["data"]
-    assert (data["items"], data["graded_today"], data["left"]) == ([], 10, 0)
+    assert (data["items"], data["graded_today"], data["left"]) == ([], 30, 0)
 
 
 def test_the_day_is_the_korean_day(world):
