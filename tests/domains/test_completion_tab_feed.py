@@ -183,3 +183,36 @@ def test_upload_more_photos_keeps_existing(client, app, monkeypatch):
         row = next(r for r in rows if r["id"] == order_id)
         assert sorted(p["filename"] for p in row["construction_photos"]) == ["first.jpg", "second.jpg"]
         assert row["photo_count"] == 2
+
+
+def test_signature_is_separate_from_photos(client, app):
+    """고객 사인은 사진 칸 · 사진 수에서 빠지고, 주문에 걸린 사인 하나만 따로 온다(다시 서명한 옛 파일은 숨김)."""
+    from sqlalchemy.orm.attributes import flag_modified
+
+    with app.app_context():
+        _user("cmp_sign", role="STAFF", team="CONSTRUCTION", name=_WORKER)
+        order = _order("가상고객사인")
+        atts = {}
+        for name in ("after1.jpg", "signature_1_100.png", "signature_1_200.png"):
+            att = OrderAttachment(
+                order_id=order.id, filename=name, file_type="image", file_size=1,
+                storage_key=f"orders/{order.id}/attachments/{name}", category="construction",
+            )
+            db_session.add(att)
+            db_session.flush()
+            atts[name] = att.id
+        sd = dict(order.structured_data)
+        sd["construction"] = {"evidence": {
+            "after": [atts["after1.jpg"]], "signature_att_id": atts["signature_1_200.png"], "signed_by_name": "가상손님",
+        }}
+        order.structured_data = sd
+        flag_modified(order, "structured_data")
+        db_session.commit()
+        order_id = order.id
+        _login(client, "cmp_sign")
+        rows = client.get("/api/orders/completion", query_string={"period": "recent"}).get_json()["orders"]
+        row = next(r for r in rows if r["id"] == order_id)
+        assert [p["filename"] for p in row["construction_photos"]] == ["after1.jpg"]
+        assert row["photo_count"] == 1
+        assert row["signature"]["id"] == atts["signature_1_200.png"]
+        assert row["signature"]["signed_by_name"] == "가상손님"
