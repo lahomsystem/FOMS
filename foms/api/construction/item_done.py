@@ -7,8 +7,8 @@
   :func:`split_complete_response` 로 넘긴다. 고른 제품을 찍은 뒤
   - 남은 제품이 있으면 **부분 방문**: 지금 방문 줄을 ``VISITED`` 로 봉인하고 사진 · 서명 칸을 비운다.
     단계 · 주문 상태 · 단계 알림은 그대로다(REV-00 :func:`execute_order_mutation` 한 거래).
-  - 남은 제품이 0개면 **완료**: 찍은 표시를 먼저 내려 보낸(flush) 뒤 지금의 CONSTRUCTION→CS 전이를
-    같은 거래에서 탄다 — 전이 엔진이 잠금 아래에서 주문을 다시 읽어도 찍은 표시가 보인다.
+  - 남은 제품이 0개면 **완료**: 찍은 표시를 먼저 내려 보낸(flush) 뒤 CONSTRUCTION→COMPLETED 전이를
+    같은 거래에서 탄다(2026-12-14 — CS 단계를 거치지 않는다) — 전이 엔진이 잠금 아래에서 주문을 다시 읽어도 찍은 표시가 보인다.
 
 이 모듈은 ``orders`` 의 헬퍼를 쓴다. ``orders`` 는 그 헬퍼를 다 정의한 뒤 모듈 중간에서 이 모듈을 가져온다
 (순서 고정 — 함수 안 지연 import 래칫을 늘리지 않는다). api → web import 도 늘리지 않는다(레이어 래칫).
@@ -25,6 +25,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from db import get_db
 from foms.api.construction.orders import (
+    COMPLETE_SUCCESS_MESSAGE,
     _CONSTRUCTION_STAGES,
     _POLICY_CONSTRUCTION_COMPLETE,
     _apply_complete_side_effects,
@@ -48,6 +49,7 @@ from foms.services.erp_permissions import erp_construction_edit_required
 from foms.services.feature_flags import env_bool, is_item_construction_done_enabled
 from foms.services.measurement.visit_check import normalize_visit_date
 from foms.services.orders.admin_override import record_admin_override_event
+from foms.services.orders.construction_finish_service import finish_gate_code, finish_gate_response
 from foms.services.orders.construction_visit import (
     PARTIAL_VISIT_NOTE_PREFIX,
     VISITED_STATUS,
@@ -259,6 +261,11 @@ def split_complete_response(db: Any, order_id: int, *, body: dict[str, Any], use
                             "message": "시공중 상태에서만 시공을 완료할 수 있습니다."}), 409
         punched.append("INVALID_STAGE")
     if full:
+        gate = finish_gate_code(order)  # 마지막 방문 = 주문 완료 — 보류 · 열린 AS 면 막는다(부분 방문은 그대로 된다).
+        if gate is not None:
+            if override is None:
+                return finish_gate_response(gate)
+            punched.append(gate)
         return _full_complete(db, order, wanted, punched, ctx)
     return _partial_visit(db, order, wanted, punched, ctx)
 
@@ -275,9 +282,9 @@ def _item_done_event(order_id: int, uids: list[str], names: list[str], day_iso: 
 
 def _full_complete(db: Any, order: Order, wanted: list[str], punched: list[str], ctx: dict[str, Any],
                    *, replay: bool = False):
-    """마지막 방문 — 남은 제품을 찍고 같은 거래에서 CONSTRUCTION→CS 전이(지금의 시공 완료).
+    """마지막 방문 — 남은 제품을 찍고 같은 거래에서 CONSTRUCTION→COMPLETED 전이(지금의 시공 완료).
 
-    ``replay`` 면 주문은 이미 CS 다. 엔진의 앞 검사(출발 단계)를 지나 영수증 replay 에 닿도록 이 명령의
+    ``replay`` 면 주문은 이미 완료다. 엔진의 앞 검사(출발 단계)를 지나 영수증 replay 에 닿도록 이 명령의
     출발 단계를 넘긴다 — 엔진은 잠근 뒤 영수증을 먼저 보고 저장된 결과를 돌려준다.
     """
     user, user_id, override, day_iso = ctx["user"], ctx["user_id"], ctx["override"], ctx["day_iso"]
@@ -300,7 +307,7 @@ def _full_complete(db: Any, order: Order, wanted: list[str], punched: list[str],
     try:
         result = transition_order(
             db, command_id="CONSTRUCTION_COMPLETE", order_id=order.id,
-            actor_user_id=user_id, expected_from=from_stage, target_value="CS",
+            actor_user_id=user_id, expected_from=from_stage, target_value="COMPLETED",
             scope_hash=_scope_hash("CONSTRUCTION_COMPLETE", order.id),
             request_hash=_request_hash(ctx["body"]), idempotency_key=ctx["idem_key"],
             emergency_override=bool(override),
@@ -311,7 +318,7 @@ def _full_complete(db: Any, order: Order, wanted: list[str], punched: list[str],
         return _transition_error_response(exc)
 
     payload = {
-        "success": True, "message": "시공이 완료되었습니다. CS 단계로 이동합니다.", "new_status": "CS",
+        "success": True, "message": COMPLETE_SUCCESS_MESSAGE, "new_status": "COMPLETED",
         "data": {"mode": "complete", "remaining_summary": "", "remaining": [], "done_item_uids": marked},
         "error": None,
     }
@@ -323,7 +330,7 @@ def _full_complete(db: Any, order: Order, wanted: list[str], punched: list[str],
         record_admin_override_event(
             db, order, override=override, gates=punched,
             route="erp_orders_construction.api_construction_complete", axis="MAIN",
-            from_value=from_stage, to_value="CS")
+            from_value=from_stage, to_value="COMPLETED")
     _remember_response(db, result.mutation.read_receipt_id, payload)
     db.commit()
     notify_partner_construction_done(db, order)

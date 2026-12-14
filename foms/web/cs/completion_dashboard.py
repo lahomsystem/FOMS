@@ -16,6 +16,8 @@ from foms.services.erp_permissions import can_view_order_amounts, is_order_relat
 from db import get_db
 from foms.api.files import build_file_view_url
 from foms.web.auth import login_required
+from foms.services.cs import completion_feed as feed
+from foms.services.files.upload_authz import category_upload_allowed
 from foms.services.common.ept_b7_profile import apply_ept_b7_render_headers, phase
 from foms.services.common.erp_mine_filter import erp_mine_only_for_construction
 from foms.services.common.partner_order_filter import partner_filter_value
@@ -578,6 +580,9 @@ def erp_completion_dashboard():
             focus_order_id=focus_order_id,
             tablet_completion_rows=tablet_completion_rows,
             tablet_completion_meta=tablet_completion_meta,
+            # 완료 탭 시안(2026-12-14): 보는 사람별 화면 갈래 · 시공 사진 더 올리기 권한
+            completion_view=feed.completion_view_for(user),
+            can_upload_construction=bool(user and category_upload_allowed(user, 'construction')),
         )
     )
     apply_ept_b7_render_headers(

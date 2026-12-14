@@ -732,24 +732,25 @@ def test_p1_construction_dashboard_renders_home_ia(
 
 
 def test_p1_completion_mobile_v2_home_ia_parity() -> None:
-    """탭7 시공완료: 모바일 v2가 홈 IA 셸/큐/섹션/FAB 셀렉터를 사용한다 (JS 리뷰 리스트, 필터 없음)."""
+    """탭7 완료: 모바일 v2가 홈 IA 셸/큐 셀렉터를 쓰고, 섹션 머리는 JS 가 그린다.
+
+    완료 탭 시안(2026-12-14, completion-mock-v2 Main.dc.html)에는 주문 만들기 FAB 가 없어 뺐다.
+    """
     body = (ROOT / "templates/cs/partials/completion_dashboard_body.html").read_text(
         encoding="utf-8"
     )
-    for selector in (
-        "foms-shell-body",
-        "foms-mobile-queue-list",
-        "foms-section-header",
-        "foms-shell-fab",
-    ):
+    for selector in ("foms-shell-body", "foms-mobile-queue-list"):
         assert selector in body, selector
+    assert "foms-shell-fab" not in body
+    cards = (ROOT / "static/js/cs/completion-cards.js").read_text(encoding="utf-8")
+    assert "foms-section-header" in cards
 
 
 def test_p1_completion_dashboard_renders_home_ia(
     client,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Cohort 시공완료 대시보드 HTML이 홈 IA 셸/큐/섹션/FAB DOM 훅을 렌더한다."""
+    """Cohort 완료 화면 HTML이 홈 IA 셸/큐 DOM 훅을 렌더한다(섹션 머리는 JS, FAB 는 시안에 없어 뺐다)."""
     user = _login_admin(client)
     monkeypatch.setenv("ERP_MOBILE_V2_ENABLED", "true")
     monkeypatch.setenv("FOMS_V3_SHELL_COHORT", str(user.id))
@@ -758,12 +759,7 @@ def test_p1_completion_dashboard_renders_home_ia(
     assert resp.status_code == 200
     html = resp.get_data(as_text=True)
     assert 'class="erp-mobile-v2-layout"' in html
-    for selector in (
-        "foms-shell-body",
-        "foms-mobile-queue-list",
-        "foms-section-header",
-        "foms-shell-fab",
-    ):
+    for selector in ("foms-shell-body", "foms-mobile-queue-list", "completion-feed.js"):
         assert selector in html, selector
 
 

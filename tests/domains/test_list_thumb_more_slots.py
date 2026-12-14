@@ -229,9 +229,11 @@ def test_completion_photos_small_url_and_viewer_original(app):
     assert photos[img.id]["small_url"] == _thumb(img.storage_key)
     assert photos[img.id]["view_url"] == _view(img.storage_key)
     assert photos[pdf.id]["small_url"] is None
-    script = _read("templates/cs/partials/completion_scripts.html")
-    assert "escapeAttr(photo.small_url || photo.view_url || '#')" in script
-    assert "return { url: photo.view_url, filename: photo.filename, key: photo.storage_key };" in script
+    # 목록 작은 그림은 small_url, 보기 창 큰 사진은 원본(view_url) — 완료 탭 시안(2026-12-14)에서 JS 파일로 옮겼다.
+    cards = _read("static/js/cs/completion-cards.js")
+    assert "escapeAttr(photo.small_url || photo.view_url || '#')" in cards
+    viewer = _read("static/js/cs/completion-viewer.js")
+    assert "return { url: photo.view_url, thumb: photo.small_url || photo.view_url," in viewer
 
 
 # ----------------------------------------------------------------------- G15 마법사 실측 사진 판

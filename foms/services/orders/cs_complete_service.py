@@ -144,8 +144,13 @@ def _cs_gate_block(order: Order, sd: dict[str, Any]):
     return jsonify(payload), 409
 
 
-def _apply_cs_complete_side_effects(db: Any, order: Order, user: Any, user_id: Any) -> None:
-    """CS_COMPLETE 전이 후 same-tx: current construction attempt COMPLETED 봉인 + history append."""
+def _apply_cs_complete_side_effects(db: Any, order: Order, user: Any, user_id: Any,
+                                   note: Optional[str] = None) -> None:
+    """완료 전이 후 same-tx: current construction attempt COMPLETED 봉인 + history append + 감사.
+
+    CS 완료 · 지방 완료 · 시공 끝 완료(:mod:`construction_finish_service`)가 같이 쓴다. ``note`` 를 주면
+    진행 기록 · 감사 글로 그 글을 남기고, 없으면 지금처럼 경로에 맞는 글을 고른다.
+    """
     attempt = (
         db.query(OrderConstructionAttempt)
         .filter(
@@ -164,7 +169,8 @@ def _apply_cs_complete_side_effects(db: Any, order: Order, user: Any, user_id: A
     wf = sd.setdefault("workflow", {})
     wf["stage_updated_by"] = user.name if user else "Unknown"
     hist = wf.get("history") or []
-    note = "지방 주문 완료 -> 최종 완료" if uses_regional_completion(order) else "CS 완료 -> 최종 완료"
+    if not note:
+        note = "지방 주문 완료 -> 최종 완료" if uses_regional_completion(order) else "CS 완료 -> 최종 완료"
     hist.append({"stage": "COMPLETED",
                  "updated_at": wf.get("stage_updated_at") or now_utc_naive().isoformat(),
                  "updated_by": wf["stage_updated_by"], "note": note})
@@ -173,6 +179,10 @@ def _apply_cs_complete_side_effects(db: Any, order: Order, user: Any, user_id: A
     flag_modified(order, "structured_data")
     sync_erp_flat_columns(order, sd)
     db.add(SecurityLog(user_id=user_id, message=f"주문 #{order.id} {note}"))
+
+
+#: 다른 모듈이 부르는 공개 이름(밑줄 이름은 시험 monkeypatch 호환으로 남긴다).
+apply_cs_complete_side_effects = _apply_cs_complete_side_effects
 
 
 def transition_error_response(exc: Exception):
@@ -319,6 +329,7 @@ def complete_order_as_cs(
 
 
 __all__ = [
+    "apply_cs_complete_side_effects",
     "complete_order_as_cs",
     "cs_gate_code",
     "cs_complete_replay",

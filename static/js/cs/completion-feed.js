@@ -1,0 +1,274 @@
+/**
+ * 완료 탭 — 불러오기 · 상태 · 폰 화면 갈래(시안 ① 시공 기사 · ④ 영업 · ⑤ 관리자) · 단추 연결.
+ * 그리기 조각은 completion-cards.js / completion-desk.js / completion-viewer.js 에 있다(먼저 실린다).
+ * 서버(/api/orders/completion)가 보는 사람별 범위 · 최근 30일 · 이번 주 숫자를 정해 준다.
+ */
+(function () {
+  'use strict';
+  var ns = window.FomsCompletion = window.FomsCompletion || {};
+  var rootEl = document.querySelector('.erp-completion[data-completion-view]');
+  if (!rootEl) return;
+
+  var DONE = { CS: 1, COMPLETED: 1, AS_COMPLETED: 1 };
+  var view = rootEl.dataset.completionView || 'boss';
+  var state = {
+    view: view,
+    canUpload: rootEl.dataset.canUpload === 'true',
+    canFinance: rootEl.dataset.canFinance === 'true',
+    directUpload: rootEl.dataset.directUpload === 'true',
+    tab: view === 'sales' ? 'week' : 'today',
+    orders: [],
+    older: [],
+    olderLoaded: false,
+    today: '',
+    week: { total: 0, done: 0, as: 0, left: 0, label: '' },
+    worker: '',
+    manager: ''
+  };
+  ns.state = state;
+
+  var pageParams = new URLSearchParams(window.location.search);
+  var apiParams = new URLSearchParams();
+  var datasetSearchQ = String(rootEl.dataset.searchQ || '').trim();
+  var datasetFocusOrder = String(rootEl.dataset.focusOrder || '').trim();
+  var searchQ = datasetSearchQ || (pageParams.get('q') || pageParams.get('search') || '').trim();
+  var focusOrderParam = datasetFocusOrder || (pageParams.get('focus_order') || '').trim();
+  var mineParam = (pageParams.get('mine') || '').trim();
+  if (searchQ) apiParams.set('q', searchQ);
+  if (focusOrderParam) apiParams.set('focus_order', focusOrderParam);
+  if (mineParam) apiParams.set('mine', mineParam);
+
+  function isDone(o) { return !!DONE[o.status]; }
+  function isAsOpen(o) { return o.status === 'AS_RECEIVED'; }
+  ns.isDone = isDone;
+  ns.isAsOpen = isAsOpen;
+
+  /** 끝난 날(목록 날짜 · 정렬): AS 끝은 AS 끝난 날, 그 밖은 완료 누른 날 → 없으면 시공일. */
+  function doneIso(o) {
+    if (o.status === 'AS_COMPLETED' && o.as_completed_date) return String(o.as_completed_date).slice(0, 10);
+    return (o.completed_at || '').slice(0, 10) || o.construction_iso || '';
+  }
+  ns.doneIso = doneIso;
+  function doneToday(o) { return isDone(o) && doneIso(o) === state.today; }
+  ns.dayWord = function (iso) {
+    if (!iso) return '-';
+    if (iso === state.today) return '오늘';
+    var y = new Date(state.today + 'T00:00:00');
+    y.setDate(y.getDate() - 1);
+    var yIso = y.getFullYear() + '-' + ('0' + (y.getMonth() + 1)).slice(-2) + '-' + ('0' + y.getDate()).slice(-2);
+    return iso === yIso ? '어제' : iso.slice(5, 10);
+  };
+  function byDoneDesc(a, b) { return doneIso(b).localeCompare(doneIso(a)) || b.id - a.id; }
+  /** 오늘 카드는 끝낸 시각 순서(시안 ① 72-101: 13:31 → 14:05). */
+  function doneStamp(o) {
+    var at = String(o.completed_at || '');
+    return doneIso(o) + ' ' + (at.slice(0, 10) === doneIso(o) ? at.slice(11, 16) : '');
+  }
+  function byStampAsc(a, b) { return doneStamp(a).localeCompare(doneStamp(b)) || a.id - b.id; }
+
+  function allOrders() { return state.orders.concat(state.older); }
+  ns.findOrder = function (id) {
+    id = Number(id);
+    return allOrders().filter(function (o) { return o.id === id; })[0] || null;
+  };
+  ns.doneList = function () { return allOrders().filter(isDone).sort(byDoneDesc); };
+  ns.asOpenList = function () { return state.orders.filter(isAsOpen); };
+
+  function el(sel) { return rootEl.querySelector(sel); }
+
+  function renderTabs() {
+    var box = el('[data-cmp-tabs]');
+    if (!box) return;
+    var firstCount = view === 'sales'
+      ? state.orders.filter(function (o) { return isDone(o) && o.this_week; }).length
+      : state.orders.filter(doneToday).length;
+    var counts = { today: firstCount, week: firstCount, as: ns.asOpenList().length, done: ns.doneList().length };
+    box.querySelectorAll('[data-tab]').forEach(function (btn) {
+      var key = btn.getAttribute('data-tab');
+      var num = btn.querySelector('.foms-cmp-tab__num');
+      if (num) num.textContent = String(counts[key] || 0);
+      btn.classList.toggle('is-active', key === state.tab);
+      btn.setAttribute('aria-pressed', key === state.tab ? 'true' : 'false');
+    });
+  }
+
+  function renderRing() {
+    var box = el('[data-cmp-ring]');
+    if (!box) return;
+    var w = state.week;
+    if (view === 'sales') { box.hidden = true; return; }
+    var boss = view === 'boss';
+    var parts = boss
+      ? [{ n: w.done, color: '#3dd3ae', label: '완료' }, { n: w.left, color: '#6fa3ee', label: '남음', cls: 'is-wait' }, { n: w.as, color: '#ee6a86', label: 'AS', cls: 'is-as' }]
+      : [{ n: w.done, color: '#3dd3ae', label: '끝남' }, { n: w.as, color: '#ee6a86', label: 'AS', cls: 'is-as' }];
+    var headline = !w.total ? '이번 주 시공이 아직 없습니다'
+      : boss ? '시공 ' + w.total + '곳 가운데 ' + w.done + '곳이 완료됐습니다'
+        : '이번 주 ' + w.total + '곳 가운데 ' + w.done + '곳이 끝났습니다';
+    box.innerHTML = ns.ringHtml({ total: w.total, done: w.done, parts: parts, centerLabel: boss ? '완료' : '끝남', range: w.label, headline: headline });
+  }
+
+  function listBox(rowsHtml, cls) { return '<div class="foms-cmp-list' + (cls ? ' ' + cls : '') + '">' + rowsHtml + '</div>'; }
+  function empty(text) { return '<p class="foms-cmp-empty">' + ns.esc(text) + '</p>'; }
+
+  /** 시안 ① 135-152: '오늘' 탭의 끝난 것은 오늘 카드와 겹치지 않게 어제 것부터. '끝남' 탭은 전부. */
+  function doneSection(first, skipToday) {
+    var rows = ns.doneList();
+    if (skipToday) rows = rows.filter(function (o) { return doneIso(o) !== state.today; });
+    var html = ns.secHead('끝난 것', state.olderLoaded ? '전체' : '최근 30일', first);
+    html += rows.length ? listBox(rows.map(function (o) { return ns.doneRow(o, doneIso(o).slice(5, 10) || '-'); }).join('')) : empty('끝난 것이 없습니다');
+    return html;
+  }
+
+  function fieldHtml() {
+    var html = '';
+    var showAll = state.tab === 'today';
+    if (showAll) {
+      var todays = state.orders.filter(doneToday).sort(byStampAsc);
+      html += ns.secHead('오늘 끝낸 것', todays.length + '건', true);
+      html += todays.length ? todays.map(function (o) { return ns.cardToday(o, state.canUpload); }).join('') : empty('오늘 끝낸 집이 아직 없습니다');
+    }
+    if (showAll || state.tab === 'as') {
+      var asRows = ns.asOpenList();
+      html += ns.secHead('가야 할 AS', asRows.length + '건', !showAll);
+      html += asRows.length ? asRows.map(ns.cardAsField).join('') : empty('가야 할 AS 가 없습니다');
+    }
+    if (showAll || state.tab === 'done') html += doneSection(!showAll, showAll);
+    return html;
+  }
+
+  function salesHtml() {
+    var html = '';
+    if (state.tab === 'week') {
+      var week = state.orders.filter(function (o) { return isDone(o) && o.this_week; }).sort(byDoneDesc);
+      html += ns.secHead('이번 주 시공 끝난 고객', week.length + '건', true);
+      html += week.length ? week.map(ns.cardSalesWeek).join('') : empty('이번 주에 시공이 끝난 고객이 없습니다');
+    }
+    if (state.tab === 'week' || state.tab === 'as') {
+      var asRows = ns.asOpenList();
+      html += ns.secHead('AS 진행 중', asRows.length + '건', state.tab === 'as');
+      html += asRows.length ? asRows.map(ns.cardSalesAs).join('') : empty('진행 중인 AS 가 없습니다');
+    }
+    if (state.tab === 'done') html += doneSection(true);
+    return html;
+  }
+
+  function bossHtml() {
+    var asOpen = ns.asOpenList();
+    var asDone = state.orders.filter(function (o) { return o.status === 'AS_COMPLETED' && (o.this_week || doneIso(o) === state.today); });
+    var asRows = asOpen.map(function (o) {
+      var sub = [(o.as_visit_date ? o.as_visit_date.slice(5, 10) + ' 방문' : '방문 날짜 미정'), ns.firstWorker(o), ns.asText(o)].filter(Boolean).join(' · ');
+      return ns.bossRow(o, sub, '<span class="foms-cmp-chip is-alert">AS 접수</span>', 'as');
+    }).concat(asDone.map(function (o) {
+      var sub = [ns.dayWord(doneIso(o)), ns.firstWorker(o), ns.asText(o)].filter(Boolean).join(' · ');
+      return ns.bossRow(o, sub, '<span class="foms-cmp-chip">AS 끝 · 사진 ' + ((o.photo_count || 0) + (o.as_photo_count || 0)) + '</span>', 'construction');
+    }));
+    var done = state.orders.filter(function (o) { return (o.status === 'COMPLETED' || o.status === 'CS') && o.this_week; }).sort(byDoneDesc);
+    var html = ns.secHead('AS', '접수 ' + asOpen.length + ' · 끝 ' + asDone.length, true);
+    html += asRows.length ? listBox(asRows.join(''), 'is-as-top is-boss') : empty('AS 가 없습니다');
+    html += ns.secHead('완료', '이번 주 ' + done.length + '건', true);
+    html += done.length ? listBox(done.map(function (o) {
+      var sub = [(o.construction_iso || '').slice(5, 10) || '-', ns.firstWorker(o), o.manager_name && o.manager_name !== '-' ? '영업 ' + o.manager_name : ''].filter(Boolean).join(' · ');
+      return ns.bossRow(o, sub, ns.photoChip(o.photo_count || 0), 'construction');
+    }).join(''), 'is-done-top is-boss') : empty('이번 주에 완료된 시공이 없습니다');
+    return html;
+  }
+
+  function renderPhone() {
+    renderTabs();
+    renderRing();
+    var box = document.getElementById('erp-completion-list');
+    if (box) box.innerHTML = view === 'boss' ? bossHtml() : view === 'sales' ? salesHtml() : fieldHtml();
+    var more = el('[data-cmp-more]');
+    if (more) more.hidden = view === 'boss' || state.olderLoaded || (view === 'sales' && state.tab !== 'done') || state.tab === 'as' || !!searchQ;
+  }
+
+  function renderAll() {
+    renderPhone();
+    if (ns.renderDesk) ns.renderDesk(rootEl, state);
+    if (focusOrderParam && ns.focusOrder) ns.focusOrder(rootEl, focusOrderParam);
+  }
+  ns.render = renderAll;
+
+  function buildUrl(period) {
+    var p = new URLSearchParams(apiParams.toString());
+    if (!searchQ && !focusOrderParam) p.set('period', period);
+    if (state.worker) p.set('worker', state.worker);
+    if (state.manager) p.set('manager', state.manager);
+    return '/api/orders/completion?' + p.toString();
+  }
+
+  function fillOptions(options) {
+    [['[data-cmp-worker]', options.workers || [], 'worker'], ['[data-cmp-manager]', options.managers || [], 'manager']].forEach(function (cfg) {
+      rootEl.querySelectorAll(cfg[0]).forEach(function (sel) {
+        var html = '<option value="">전체</option>';
+        cfg[1].forEach(function (name) { html += '<option value="' + ns.attr(name) + '">' + ns.esc(name) + '</option>'; });
+        sel.innerHTML = html;
+        sel.value = state[cfg[2]];
+      });
+    });
+  }
+
+  function showError(text) {
+    var box = document.getElementById('erp-completion-list');
+    if (box) box.innerHTML = empty(text);
+  }
+
+  async function load(period) {
+    try {
+      var res = await fetch(buildUrl(period), { credentials: 'same-origin' });
+      var data = await res.json();
+      if (!res.ok || !data.success || !Array.isArray(data.orders)) {
+        showError('목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.');
+        return;
+      }
+      var meta = data.data || {};
+      state.today = meta.today || state.today;
+      if (meta.week) state.week = meta.week;
+      if (period === 'older') {
+        state.older = data.orders;
+        state.olderLoaded = true;
+      } else {
+        state.orders = data.orders;
+        if (meta.options && (!state.worker && !state.manager)) fillOptions(meta.options);
+      }
+      renderAll();
+    } catch (err) {
+      console.error('completion list load error', err);
+      showError('목록을 불러오는 중 문제가 생겼습니다.');
+    }
+  }
+  ns.reload = function () {
+    state.older = [];
+    state.olderLoaded = false;
+    return load('recent');
+  };
+
+  rootEl.addEventListener('click', function (event) {
+    var tab = event.target.closest('[data-cmp-tabs] [data-tab]');
+    if (tab) { state.tab = tab.getAttribute('data-tab'); renderPhone(); return; }
+    if (event.target.closest('[data-cmp-more]')) { load('older'); return; }
+    var viewBtn = event.target.closest('[data-cmp-view]');
+    if (viewBtn && !viewBtn.disabled && ns.openViewer) {
+      ns.openViewer(ns.findOrder(viewBtn.getAttribute('data-cmp-view')), viewBtn.getAttribute('data-kind') || 'construction', parseInt(viewBtn.getAttribute('data-index') || '0', 10));
+      return;
+    }
+    var up = event.target.closest('[data-cmp-upload]');
+    if (up && ns.pickUpload) { ns.pickUpload(ns.findOrder(up.getAttribute('data-cmp-upload'))); return; }
+    var asBtn = event.target.closest('[data-cmp-as]');
+    if (asBtn && ns.openAsSheet) { ns.openAsSheet(ns.findOrder(asBtn.getAttribute('data-cmp-as'))); return; }
+    var settle = event.target.closest('[data-action="open-settlement-modal"]');
+    if (settle && ns.openSettlement) ns.openSettlement(settle.getAttribute('data-order-id'));
+  });
+
+  rootEl.addEventListener('change', function (event) {
+    var sel = event.target.closest('[data-cmp-worker], [data-cmp-manager]');
+    if (!sel) return;
+    var key = sel.hasAttribute('data-cmp-worker') ? 'worker' : 'manager';
+    state[key] = sel.value;
+    rootEl.querySelectorAll(key === 'worker' ? '[data-cmp-worker]' : '[data-cmp-manager]').forEach(function (s) { s.value = sel.value; });
+    ns.reload();
+  });
+
+  if (ns.bindDesk) ns.bindDesk(rootEl);
+  load('recent');
+})();

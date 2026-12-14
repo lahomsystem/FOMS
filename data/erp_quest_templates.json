@@ -55,7 +55,7 @@
       "required_approvals": [
         "CONSTRUCTION"
       ],
-      "next_stage": "CS"
+      "next_stage": "COMPLETED"
     },
     "CS": {
       "title": "CS 확인",

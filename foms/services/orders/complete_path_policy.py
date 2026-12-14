@@ -166,8 +166,8 @@ def complete_block_reason(order: Any, user: Any):
         label = STAGE_LABELS.get(stage or "", stage or "이전")
         return (
             "STAGE_NOT_CS",
-            f"아직 {label} 단계라 완료할 수 없습니다. 시공까지 끝내면 CS 단계에서 "
-            "완료할 수 있습니다. 주문 상세의 퀘스트 칸에서 다음 단계를 진행하세요.",
+            f"아직 {label} 단계라 완료할 수 없습니다. 시공팀이 시공 완료를 누르면 "
+            "주문이 바로 완료됩니다. 주문 상세의 퀘스트 칸에서 다음 단계를 진행하세요.",
             "",
         )
 

@@ -149,7 +149,7 @@ def test_construction_start_and_complete_are_recorded(client):
                        json={"completion_note": "마감 확인"})
     assert resp.status_code == 200, resp.get_data(as_text=True)
     done = _only_log("CONSTRUCTION_COMPLETED", order_id)
-    assert done.detail["new_stage"] == "CS"
+    assert done.detail["new_stage"] == "COMPLETED"
     assert "시공 완료: 마감 확인" in done.message
 
 

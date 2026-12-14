@@ -111,7 +111,7 @@ def test_completion_fragment_includes_search_dataset_attrs(client, app) -> None:
 
 def test_completion_api_bootstrap_forwards_global_mine_query() -> None:
     root = Path(__file__).resolve().parents[2]
-    script = (root / "templates/cs/partials/completion_scripts.html").read_text(
+    script = (root / "static/js/cs/completion-feed.js").read_text(
         encoding="utf-8"
     )
 
@@ -206,13 +206,13 @@ def test_completion_api_returns_as_content_text_without_html_tags(client, app) -
 
 def test_completion_scripts_renders_as_content_as_plain_text() -> None:
     root = Path(__file__).resolve().parents[2]
-    script = (root / "templates/cs/partials/completion_scripts.html").read_text(
+    # 완료 탭 시안(2026-12-14): AS 내용은 서버가 글자만 뽑은 as_content_text 를 쓰고, 화면에 넣을 때 escape 한다.
+    script = (root / "static/js/cs/completion-cards.js").read_text(
         encoding="utf-8"
     )
-    assert "function asContentPlainText(order)" in script
-    assert "order.as_content_text" in script
-    assert "erp-completion-mobile-card__note-body" in script
-    assert "escapeHtml(asPlain)" in script
+    assert "ns.asText = function (o) { return String(o.as_content_text || '').trim(); };" in script
+    assert "escapeHtml(ns.asText(o) || '적힌 내용이 없습니다')" in script
+    assert "o.as_content)" not in script and "o.as_content +" not in script
 
 
 def test_completion_api_focus_order_outside_browse_window(client, app) -> None:

@@ -210,7 +210,7 @@ def _day_one(client, oid) -> tuple[tuple[int, int, int], dict]:
 # --------------------------------------------------------------------------- #
 # 1. 5687 모양 — 두 번 방문해 CS 까지
 # --------------------------------------------------------------------------- #
-def test_5687_shape_two_visits_from_production_to_cs(client, visit_history):
+def test_5687_shape_two_visits_from_production_to_completed(client, visit_history):
     oid = _make_order("PRODUCTION")
     _login(client)
 
@@ -289,16 +289,16 @@ def test_5687_shape_two_visits_from_production_to_cs(client, visit_history):
     resp = _complete(client, oid, [UID_C], DAY2)
     assert resp.status_code == 200, resp.get_data(as_text=True)
     body = resp.get_json()
-    assert body["new_status"] == "CS"
+    assert body["new_status"] == "COMPLETED"  # 2026-12-14 — 마지막 방문은 CS 를 거치지 않고 완료로 간다
     assert body["data"]["mode"] == "complete" and body["data"]["done_item_uids"] == [UID_C]
 
     order = _fresh(oid)
-    assert read_main_stage(order) == "CS" and order.erp_stage_code == "CS"
+    assert read_main_stage(order) == "COMPLETED" and order.erp_stage_code == "COMPLETED"
     marks = order.structured_data[DONE_KEY]
     assert set(marks) == {UID_A, UID_B, UID_C}
     assert marks[UID_C]["date"] == DAY2 and all(m["source"] == SOURCE_VISIT for m in marks.values())
     attempts = _attempts(oid)
-    assert [a.status for a in attempts] == ["VISITED", "READY"]
+    assert [a.status for a in attempts] == ["VISITED", "COMPLETED"]
     assert attempts[1].evidence["after"] == [day2[0], day2[1]]
     assert attempts[1].evidence["signature_att_id"] == day2[2]
     assert attempts[1].evidence["visit"] == {"date": DAY2, "item_uids": [UID_C]}
@@ -427,15 +427,15 @@ def test_non_split_two_day_order_completes_like_today(client):
     assert resp.status_code == 409 and resp.get_json()["code"] == "ALREADY_STARTED"
     _register_evidence(client, oid, "plain")
 
-    # 둘째 날 끝낸 제품을 고르지 않고 [시공 완료] → 지금처럼 CS.
+    # 둘째 날 끝낸 제품을 고르지 않고 [시공 완료] → 바로 완료(2026-12-14 CS 단계 없음).
     resp = _complete(client, oid, completion_note="이틀째 끝")
     assert resp.status_code == 200, resp.get_data(as_text=True)
     body = resp.get_json()
-    assert set(body) == {"success", "message", "new_status"} and body["new_status"] == "CS"
+    assert set(body) == {"success", "message", "new_status", "data", "error"} and body["new_status"] == "COMPLETED"
 
     order = _fresh(oid)
-    assert read_main_stage(order) == "CS" and DONE_KEY not in order.structured_data
-    assert [a.status for a in _attempts(oid)] == ["READY"]
+    assert read_main_stage(order) == "COMPLETED" and DONE_KEY not in order.structured_data
+    assert [a.status for a in _attempts(oid)] == ["COMPLETED"]
     assert _events(oid, "CONSTRUCTION_COMPLETED") == 1
     assert _events(oid, "CONSTRUCTION_VISIT_DONE") == 0 and _events(oid, "ITEM_CONSTRUCTION_DONE") == 0
     assert _visit_items(client, oid, DAY2)["split"] is False

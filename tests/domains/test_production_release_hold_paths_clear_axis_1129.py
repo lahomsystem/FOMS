@@ -21,11 +21,10 @@ import pytest
 
 from db import db_session
 from foms.services.datetime_kst import get_today_kst
-from foms.services.orders.complete_path_policy import complete_block_reason
-from foms.services.orders.cs_complete_service import cs_gate_code
+from foms.services.orders.construction_finish_service import finish_gate_code
 from foms.services.orders.order_transition_service import transition_order
 from foms.services.orders.state_axes import read_hold, read_main_stage
-from models import Order, OrderEvent, ProductionPartMark, ProductionRun, User
+from models import Order, OrderEvent, ProductionPartMark, ProductionRun
 from tests.support.confirm_seed import drawing_for_stage
 from tests.support.production_factory_seed import factory_user, put_mark
 from tests.support.production_part_claim_seed import Seed, login, make_order
@@ -131,19 +130,20 @@ def _engine(oid: int, actor_id: int, command_id: str, target: str) -> None:
     db_session.commit()
 
 
-def _to_cs_and_check(oid: int, admin) -> None:
-    """그 뒤 전이를 더 해도 ON_HOLD 가 안 되살아나고, CS 완료 문(함수)이 보류로 막지 않는다."""
+def _to_completed_and_check(oid: int, admin) -> None:
+    """그 뒤 전이를 더 해도 ON_HOLD 가 안 되살아나고, 시공 완료 문(함수)이 보류로 막지 않는다.
+
+    2026-12-14 사장님 결정 — 시공 완료는 CS 를 거치지 않고 바로 완료로 간다.
+    """
     db_session.expire_all()
     if db_session.get(Order, oid).erp_stage_code == "PRODUCTION":
         _engine(oid, admin.id, "PRODUCTION_COMPLETE", "CONSTRUCTION")
         assert _snap(oid)["status"] == "CONSTRUCTION"
-    _engine(oid, admin.id, "CONSTRUCTION_COMPLETE", "CS")
-    after = _snap(oid)
-    assert (after["status"], after["read_hold"]) == ("CS", "NONE")
     db_session.expire_all()
-    order = db_session.get(Order, oid)
-    assert cs_gate_code(order, order.structured_data or {}) is None
-    assert complete_block_reason(order, db_session.get(User, admin.id)) is None
+    assert finish_gate_code(db_session.get(Order, oid)) is None
+    _engine(oid, admin.id, "CONSTRUCTION_COMPLETE", "COMPLETED")
+    after = _snap(oid)
+    assert (after["status"], after["read_hold"]) == ("COMPLETED", "NONE")
 
 
 @pytest.fixture()
@@ -179,7 +179,7 @@ def test_보류를_풀며_진행하면_세_군데가_다_풀린다(client, peopl
     assert after["events"].count("ORDER_HOLD_RELEASED") == 0  # 전이를 한 번 더 부르지 않는다(갈래 ②가 아님)
     assert _released_shape(after) == _formal_release_shape(client, people)  # 정식 [보류 해제]와 한 칸씩 같음
 
-    _to_cs_and_check(seed.id, people["admin"])
+    _to_completed_and_check(seed.id, people["admin"])
     assert _hold(client, people["park"], seed.id).status_code == 200  # 옛 코드: 409 "HOLD expected-from 'NONE' but actual is 'HELD'."
 
 

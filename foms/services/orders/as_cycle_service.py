@@ -38,6 +38,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.orders.as_log import append_system_log
 from foms.services.orders.as_schedule_link import clear_link, read_link
+from foms.services.orders.construction_finish_service import close_main_flow
 from foms.services.orders.revision import MutationResult, execute_order_mutation
 from foms.services.orders.schedule_row_kind import (
     BEFORE_PRODUCTION_STAGE_CODES,
@@ -53,9 +54,10 @@ from foms.services.orders.state_axes import (
     AS_VALUES,
     legacy_status_projection,
     read_as_status,
+    read_main_stage,
     read_state_axes,
 )
-from models import Order, OrderEvent
+from models import Order, OrderEvent, User
 
 # AS cycle 상태(§2.2 AS axis read-model). NONE 은 cycle 미보유.
 AS_NONE = "NONE"
@@ -554,7 +556,12 @@ def _stamp_visit_cleared(cycle: Dict[str, Any]) -> None:
 WORKERS_KEPT_ON_REGISTER_STAGE_CODES: tuple[str, ...] = BEFORE_PRODUCTION_STAGE_CODES + MAIN_FLOW_OPEN_STAGE_CODES
 
 
-def clears_workers_on_register(order: Any, shipment: Any) -> bool:
+def workers_kept_stage(order: Any) -> bool:
+    """주문이 지금 시공이 아직 남은 단계(:data:`WORKERS_KEPT_ON_REGISTER_STAGE_CODES`)인가."""
+    return is_main_flow_open(order, WORKERS_KEPT_ON_REGISTER_STAGE_CODES)
+
+
+def clears_workers_on_register(order: Any, shipment: Any, *, keep: bool = False) -> bool:
     """새 AS 건 접수가 시공자 칸을 비우는가.
 
     시공이 아직 남은 주문(만들기 전 도면 · 고객컨펌, 생산 · 시공 진행 중 접수 —
@@ -565,13 +572,17 @@ def clears_workers_on_register(order: Any, shipment: Any) -> bool:
     Args:
         order: ``erp_stage_code`` 를 가진 주문.
         shipment: ``structured_data['shipment']`` (dict 가 아니면 False).
+        keep: 부르는 쪽이 이미 "시공이 남은 단계에서 받은 접수"로 판정했으면 True — 비우지 않는다. 시공팀 접수는
+            접수 바로 앞에서 시공을 끝내 완료로 닫으므로(2026-12-14, ``construction_finish_service``) 여기서는 단계가
+            이미 완료라, 닫기 전 단계로 판정한 값을 넘겨받는다. 시공 기사가 완료 탭 · 내 주문에서 자기 주문을
+            계속 보려면 시공자 칸이 남아야 한다(이름 대조 — ``completion_feed`` · ``erp_mine_filter``).
 
     Returns:
         비워야 하면 True.
     """
-    if not isinstance(shipment, dict) or not shipment.get("construction_workers"):
+    if keep or not isinstance(shipment, dict) or not shipment.get("construction_workers"):
         return False
-    return not is_main_flow_open(order, WORKERS_KEPT_ON_REGISTER_STAGE_CODES)
+    return not workers_kept_stage(order)
 
 
 # --------------------------------------------------------------------------- #
@@ -585,6 +596,7 @@ def register_as_cycle(
     scope_hash: str, request_hash: str, now: Optional[datetime.datetime] = None,
     idempotency_key: Optional[str] = None, expected_version: Optional[int] = None,
     sd_hook: Optional[Callable[[Dict[str, Any]], None]] = None,
+    keep_workers: bool = False,
 ) -> MutationResult:
     """AS_REGISTER: 새 RECEIVED cycle 을 발급하고 current 로 교체한다(과거 cycle 보존).
 
@@ -594,6 +606,7 @@ def register_as_cycle(
     ``construction_worker_name`` 은 더 쓰지 않는다(2026-11-23 — 접수는 시공자 칸에 이름을 넣지 않고,
     시공이 끝난 주문이면 비운다: :func:`clears_workers_on_register`). 호출부 호환을 위해 인자만 남긴다.
     ``recurrence`` 는 "같은 하자의 재발"이라는 접수 표식으로 cycle core 에 봉인된다.
+    ``keep_workers`` 는 :func:`clears_workers_on_register` 의 ``keep`` 으로 그대로 간다(시공팀 접수 — 닫기 전 단계 판정).
 
     새 cycle 발급은 ``sd_hook`` **보다 먼저** 돈다 — endpoint 부수 기록(접수 reception·
     system 로그)이 새 건의 ``cycle_id`` 로 스탬프돼야 건별 묶음이 어긋나지 않는다.
@@ -637,7 +650,7 @@ def register_as_cycle(
         # AS 줄의 시공자 칸은 비워서 시작한다(사장님 2026-11-23 — AS 는 원래 시공자가 갈 수도, 다른 시공자 · AS 기사가
         # 갈 수도 있다. 설계서 2026-11-23-as-worker-blank-and-as-technicians §2.1). 비우기 전 값은 prior 에 남겨
         # 접수 취소(as_cycle_cancel)가 되돌린다.
-        if clears_workers_on_register(order, shipment):
+        if clears_workers_on_register(order, shipment, keep=keep_workers):
             prior["construction_workers"] = {
                 "before": copy.deepcopy(shipment.get("construction_workers")),
                 "after": [],
@@ -799,13 +812,41 @@ def complete_as_cycle(
         order.as_completed_date = done
         return {"command": "AS_COMPLETE", "cycle_id": cycle.get("cycle_id"), "to": AS_COMPLETED}
 
-    return _run_as_command(
+    result = _run_as_command(
         session, order_id=order_id, actor_user_id=actor_user_id, policy_id=POLICY_AS_COMPLETE,
         expected_version=expected_version,
         event_type="AS_COMPLETED", apply=_apply, scope_hash=scope_hash,
         request_hash=request_hash, idempotency_key=idempotency_key, now=now,
         sd_hook=sd_hook, legacy_bridge=legacy_bridge,
     )
+    if not result.replayed:
+        close_cs_left_after_as(session, order_id=order_id, actor_user_id=actor_user_id)
+    return result
+
+
+#: AS 가 끝나 옛 CS 주문을 완료로 넘길 때 진행 기록 글.
+AS_CLOSE_CS_NOTE = "AS 완료 -> 최종 완료(CS 단계 정리)"
+
+
+def close_cs_left_after_as(session: Session, *, order_id: int, actor_user_id: int) -> bool:
+    """AS 가 끝났는데 본 흐름이 CS 에 남은 주문을 완료로 넘긴다(2026-12-14 질문 창 답 "AS가 끝나면 넘김").
+
+    CS 단계가 없어진 뒤에도 옛 규칙으로 CS 에 남은 주문 정리용이다. 시공 단계 주문은 건드리지 않는다(시공이 안
+    끝났다). 보류 중이면 넘기지 않는다. 같은 거래(커밋은 호출자 몫)에서 CS 완료와 같은 차수 닫기 · 기록을 남긴다.
+
+    Args:
+        session: AS 완료와 같은 세션.
+        order_id: 대상 주문.
+        actor_user_id: AS 를 끝낸 사람.
+
+    Returns:
+        완료로 넘겼으면 True.
+    """
+    order = session.get(Order, order_id)
+    if order is None or read_main_stage(order) != "CS":
+        return False
+    actor = session.get(User, actor_user_id) if actor_user_id is not None else None
+    return close_main_flow(session, order, actor_user=actor, actor_user_id=actor_user_id, note=AS_CLOSE_CS_NOTE)
 
 
 def reopen_as_cycle(
