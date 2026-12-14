@@ -414,6 +414,8 @@ def fan_out_new_notification(
     db,
     notification,
     actor_user_id: Optional[int] = None,
+    *,
+    skip_admins: bool = False,
 ) -> List[NotificationUserState]:
     """새 Notification 의 수신자 state 를 생성하고 'created' audit event 를 기록.
 
@@ -424,10 +426,15 @@ def fan_out_new_notification(
     :param db: SQLAlchemy 세션
     :param notification: id 가 채워진 `models.Notification` 인스턴스
     :param actor_user_id: 알림을 만든 사용자 id(감사용, 선택)
+    :param skip_admins: True 면 관리자(``role == 'ADMIN'``)는 팀 · 이름 경로에 걸려도 받지 않는다(생산 변경 알림 —
+        사장님 2026-12-14 "관리자는 생산 관련 알람 안 받게").
     :return: 이번 호출에서 신규 생성된 NotificationUserState 리스트
     """
     recipients = resolve_recipients_for_notification(db, notification)
     source_by_user = dict(recipients)
+    if skip_admins and source_by_user:
+        admins = {int(uid) for (uid,) in db.query(User.id).filter(User.id.in_(list(source_by_user)), User.role == 'ADMIN')}
+        source_by_user = {uid: src for uid, src in source_by_user.items() if uid not in admins}
     created = ensure_user_states(db, notification, source_by_user)
     for state in created:
         db.add(

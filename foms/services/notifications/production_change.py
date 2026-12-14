@@ -9,7 +9,8 @@ order+type+팀 기준(actor 무관)이다. 생산 알림은 팀 공지 성격이
 (``foms/services/production/home_access.py``) 안에 있다. 2026-11-21 부터 생산 **쓰기**는 관리자 · 생산팀만이지만
 (``PRODUCTION_EDIT``), CS · 영업은 손님과 생산을 잇는 쪽이라 생산 변경을 계속 받는다(보기만). 원래는 ``"PRODUCTION"`` 하나였는데 **그 팀 소속 활성
 사용자가 0명**이라(운영 DB 실측 2026-08-05) ``fan_out`` 이 0건 = 아무에게도 안 가는 무음
-알림이었다(ADMIN 은 팬아웃 대상이 아니다 — ``recipients`` 모듈 docstring). 그래서 CS·영업으로
+알림이었다(ADMIN 은 팬아웃 대상이 아니다 — ``recipients`` 모듈 docstring). 2026-12-14 부터는 CS · 영업 · 생산팀 소속이어도
+관리자(``role == 'ADMIN'``)는 받지 않는다(사장님 "관리자는 생산 관련 알람 안 받게" — ``skip_admins``). 그래서 CS·영업으로
 바꿨다가, 2026-10-27 사용자 결정("생산 단계 도면 수정은 생산팀 전원이 알아야 한다", 생산팀
 계정은 전원 만든다)으로 생산팀을 다시 넣었다. CS·영업이 늘 함께 받으므로 생산팀 계정이 아직
 0명이어도 무음 알림은 아니다.
@@ -180,7 +181,7 @@ def apply_production_change_alert(
         )
         db.add(notif)
         db.flush()
-        fan_out_new_notification(db, notif, actor_user_id=actor_user_id)
+        fan_out_new_notification(db, notif, actor_user_id=actor_user_id, skip_admins=True)  # 관리자는 안 받는다(사장님 2026-12-14)
         notifications.append(notif)
         created_any = True
     return notifications, created_any
@@ -208,10 +209,8 @@ def finalize_production_change_alert(
         return
     if isinstance(notifications, Notification):  # 구 계약 방어(단일 객체)
         notifications = [notifications]
-    from foms.api.notifications import (
-        invalidate_badge_cache_for_user_ids,
-        resolve_notification_recipient_user_ids,
-    )
+    from foms.api.notifications import invalidate_badge_cache_for_user_ids
+    from models import NotificationUserState
     from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
 
     if created_new:
@@ -221,12 +220,9 @@ def finalize_production_change_alert(
             enqueue_push_for_notification(notif.id, db=db)
 
     for notif in notifications:
-        recipient_user_ids = resolve_notification_recipient_user_ids(
-            db,
-            target_team=(notif.target_team or "").strip().upper() or None,
-            target_manager_name=None,
-            include_admin=True,
-        )
+        # 실제 받는 사람 줄(state)만 — 관리자는 펼칠 때 빠졌으므로 소켓 · 배지도 관리자에게 가지 않는다(2026-12-14).
+        recipient_user_ids = {int(uid) for (uid,) in db.query(NotificationUserState.user_id)
+                              .filter(NotificationUserState.notification_id == notif.id)}
         invalidate_badge_cache_for_user_ids(recipient_user_ids)
         emit_erp_notification_to_users(
             recipient_user_ids,

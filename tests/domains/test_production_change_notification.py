@@ -265,6 +265,30 @@ def test_finalize_is_safe(app):
         finalize_production_change_alert(db_session, notifs[0], created_new=False)
 
 
+def test_admins_in_target_teams_get_no_state_or_realtime(app, monkeypatch):
+    """관리자는 CS · 영업 · 생산팀 소속이어도 생산 변경 알림을 받지 않는다(사장님 2026-12-14 "둘 다 끄기").
+
+    같은 팀의 일반 직원은 그대로 받는다(대조군). 종 숫자 실시간도 받는 사람 줄과 같아야 한다.
+    """
+    from foms.services.notifications import realtime_notifications as rt
+
+    admins = {_make_user(f"chg_adm_{t.lower()}", role="ADMIN", team=t).id for t in TARGET_TEAMS}
+    staff = {_make_user(f"chg_stf_{t.lower()}", role="STAFF", team=t).id for t in TARGET_TEAMS}
+    emitted: list[set[int]] = []
+    monkeypatch.setattr(rt, "emit_erp_notification_to_users", lambda ids, *a, **k: emitted.append(set(ids)))
+    order = _make_order(stage="생산")
+    with app.test_request_context():
+        notifs, created = apply_production_change_alert(
+            db_session, order, "drawing", "도면 재전달", actor_user_id=None, actor_name="도면팀",
+        )
+        db_session.commit()
+        finalize_production_change_alert(db_session, notifs, created_new=created)
+    got = {s.user_id for s in db_session.query(NotificationUserState).filter(
+        NotificationUserState.notification_id.in_([n.id for n in notifs]))}
+    assert staff <= got and not (got & admins)
+    assert emitted and not any(ids & admins for ids in emitted)
+
+
 # --- 훅 4곳 ----------------------------------------------------------------
 
 
