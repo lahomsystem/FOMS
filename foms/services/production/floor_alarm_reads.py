@@ -2,7 +2,7 @@
 
 * :class:`Reads` = ``flush`` 한 번의 읽기. 주문 · 사람 · 반장 · 표시 줄 · 앞 알람을 **한 번씩만** 읽어 둔다(같은 주문의 사건이 여럿이어도).
 * :func:`can_receive` = 받는 사람 문(§4-5 의 2) — 켜진 계정 · 협력사 아님 · 켜진 프리랜서 아님 · 생산 쓰기 사람 가운데 파트 계정 · 반장.
-  관리자는 담당을 받았을 때(``admin_ok``)만. 진짜 직원에게 잘못 퍼지지 않게 하는 한 곳이다.
+  관리자는 받지 않는다(사장님 2026-12-14 "관리자는 생산 사이렌 · 생산 알람 안 받게"). 진짜 직원에게 잘못 퍼지지 않게 하는 한 곳이다.
 * :func:`people` = **작업 중인 사람**(표시 줄 ``NEED`` 에서 자기 몫 완료가 없는 사람) · 자기 몫을 완료한 사람. 목록은 ``mark_crew.crew_of`` 하나.
 * :class:`Alarm` · :class:`Plan` = 만들 알람 · 닫을 알람(규칙 :mod:`.floor_alarm_rules` 이 만들고 :mod:`.floor_alarm` 이 줄로 쓴다).
 * :func:`make_alarm` = 받는 사람 언어로 글을 지어 알람 하나(설계서 2026-12-03 현장 알람 영어 §4-1 — 받는 사람 문을 볼 때 이미 읽은
@@ -20,7 +20,7 @@ from foms.services.production import floor_alarm_text as T
 from foms.services.production import mark_crew as mc
 from foms.services.production.lang import user_lang
 from foms.services.production.factory_constants import account_production_factory
-from foms.services.production.part_access import VIEW_ADMIN, VIEW_PART, VIEW_SUB, part_view_mode
+from foms.services.production.part_access import VIEW_PART, VIEW_SUB, part_view_mode
 from foms.services.production.part_constants import MARK_STATE_NEED
 from foms.services.production.part_marks_query import order_marks
 from foms.services.production.write_access import can_write_production
@@ -65,14 +65,14 @@ class Plan:
     close: list[tuple[Any, Any]] = field(default_factory=list)
 
 
-def can_receive(user: Any, *, admin_ok: bool = False) -> bool:
+def can_receive(user: Any) -> bool:
     """받는 사람 문(§4-5 의 2) — 진짜 직원에게 잘못 퍼지지 않게 하는 한 곳. 이미 읽은 사용자 행만 본다(쿼리 0)."""
     if user is None or getattr(user, "is_active", None) is not True or getattr(user, "partner_org_id", None) is not None:
         return False
     if not can_write_production(user) or is_list_freelancer(user):  # 생산 쓰기 사람은 프리랜서 설정을 읽지 않는다(영업팀만 읽는다)
         return False
     mode = part_view_mode(user)
-    return mode in (VIEW_PART, VIEW_SUB) or (admin_ok and mode == VIEW_ADMIN)
+    return mode in (VIEW_PART, VIEW_SUB)  # 관리자(VIEW_ADMIN)는 받지 않는다 — 사장님 2026-12-14
 
 
 def actor_factory(actor: Any) -> Optional[int]:
@@ -94,7 +94,6 @@ class Reads:
         self._leads: Optional[list[Any]] = None
         self._staff: Optional[list[Any]] = None
         self._live: Optional[list[Any]] = None
-        self._admins: Optional[list[Any]] = None
         #: 이 ``flush`` 에서 이미 보낸 멈춤 ``(주문, 사람, 종류)`` — 한 번 누름에 사건이 여럿 적혀도 한 사람에게 하나만(2026-12-09).
         self.told: set[tuple[int, int, str]] = set()
 
@@ -133,11 +132,6 @@ class Reads:
             self._staff = [u for u in self._live_staff() if account_production_factory(u) is not None and can_receive(u)]
         return self._staff
 
-    def floor_admins(self) -> list[Any]:
-        """생산 관리자 보기 계정 모두 — 멈춤 알람을 공장 상관없이 받는다(사장님 2026-12-10 "관리자도 받게", 설계서 admin-and-wake §3-1)."""
-        if self._admins is None:
-            self._admins = [u for u in self._live_staff() if part_view_mode(u) == VIEW_ADMIN and can_receive(u, admin_ok=True)]
-        return self._admins
 
     def marks(self, order_id: int) -> list[Any]:
         if order_id not in self._marks:
