@@ -604,8 +604,8 @@ def test_construction_shell_fragment_includes_page_local_css(client, monkeypatch
     assert "foms-construction-mobile-card.css?v=20261119b" in full
     assert "foms-construction-mobile-card.css?v=20261119b" in frag
     # 폰 첫 화면 · 현장 상세 CSS — 카드 단계 클래스 · 자재 확인 단추를 더해 핀을 올렸다(기기 캐시의 옛 CSS 를 끊는다).
-    assert "foms-field-construction.css?v=20261214a" in full
-    assert "foms-field-construction.css?v=20261214a" in frag
+    assert "foms-field-construction.css?v=20261215a" in full
+    assert "foms-field-construction.css?v=20261215a" in frag
     assert "<html" not in frag.lower()
 
 
