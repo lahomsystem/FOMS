@@ -27,7 +27,8 @@
    다른 상담의 사례만 고른다. 끄면 AI 에 보내는 글은 예전과 바이트까지 같다.
 7. **저장** — 차례마다 결과 줄에 수 · 틀린 차례(번호 · 코드)를 남기고 커밋(마지막 소식). 시간 상한 :data:`RUN_SECONDS` 를 넘으면
    '시간 상한에서 멈춤'(RQ 시간 상한보다 먼저 스스로 멈춘다). '지난 상담' 차례가 모델까지 갔으면 사장님 채점 표에 한 줄
-   (:func:`.evals_marks.record` — 가린 초안 · 채점 코드, 가림 검사 · 재료 꼴 · 모델 못 받음 차례는 남기지 않는다).
+   (:func:`.evals_marks.record` — 가린 초안 · 채점 코드 · 판정 까닭 · 표 목록 · 둘째 풀이부터의 기록, 가림 검사 · 재료 꼴 · 모델 못 받음
+   차례는 남기지 않는다).
 
 **부르지 않는 것**: 채널톡 메모 · 손님 답 보내기 · 사례 기억 · 쓰인 횟수 · 제안 만들기 · 차례 줄 고치기 — 이 모듈은 그 함수들을
 가져오지도 않는다. 손님 글 · 초안 · 판정 까닭은 로그 · 결과 · 예외에 싣지 않는다(번호 · 코드 · 수 · 돈만). **AI 초안은 사장님 채점
@@ -102,6 +103,7 @@ class _Run:
     tally: _Tally = field(default_factory=_Tally)
     photos: dict[int, tuple[Any, ...]] = field(default_factory=dict)  # 차례 번호 → 초안이 받은 사진 칸
     blocks: dict[int, tuple[str, ...]] = field(default_factory=dict)  # 차례 번호 → 걸린 물건 칸(검사 허용 글)
+    note: Optional[tuple[str, str]] = None  # 방금 푼 풀이의 판정 메모(표 목록 글 · 까닭 — 채점 표 줄에만 남는다)
 
     def now(self) -> datetime.datetime:
         """지금(KST) — 시험이 넘긴 때가 있으면 그 때."""
@@ -260,9 +262,14 @@ def _meaning(run: _Run, case: store.EvalCase, draft: str, result: Any = None) ->
     """보내도 되나 판정 한 번(:mod:`.evals_meaning` — 가린 앞 대화 · 질문 · 직원 답 · 초안 + 초안이 근거로 든 승인 지식 글)."""
     cited = set(getattr(result, "evidence_ids", None) or ())
     evidence = [item.text for item in run.knowledge[case.brand].items if item.item_id in cited]
-    return _judged(run, lambda now, cap: meaning.steady_verdict(
-        run.session, run.api, cfg=run.cfg, now=now, cap=cap, question=case.question, staff_reply=case.staff_reply,
-        draft=draft, context=case.context, evidence=evidence, photos=run.photos.get(case.turn_id, ()), figures=run.blocks.get(case.turn_id, ())))
+
+    def call(now: datetime.datetime, cap: Decimal) -> str:
+        final, votes, why = meaning.steady_verdict_noted(
+            run.session, run.api, cfg=run.cfg, now=now, cap=cap, question=case.question, staff_reply=case.staff_reply,
+            draft=draft, context=case.context, evidence=evidence, photos=run.photos.get(case.turn_id, ()), figures=run.blocks.get(case.turn_id, ()))
+        run.note = (",".join(votes), why)
+        return final
+    return _judged(run, call)
 
 
 def _handoff_kind(run: _Run, case: store.EvalCase, result: Any, knowledge: ApprovedKnowledge) -> str:
@@ -290,6 +297,7 @@ def _attempt(run: _Run, case: store.EvalCase) -> tuple[Any, bool, Optional[str]]
     left = run.settings.cap_usd - run.tally.spent
     if left <= 0:
         raise SpendCapReached(DAILY_CAP_REACHED)
+    run.note = None
     knowledge = run.knowledge[case.brand]
     try:
         result = _draft(run, case, knowledge, left)
@@ -310,7 +318,8 @@ def _one(run: _Run, case: store.EvalCase) -> None:
         _result, ok, code = _attempt(run, case)
         run.tally.add(case, ok, code)
         return
-    (result, ok, code), passes = repeat.solve(run.tally, run.settings.repeats, lambda: _attempt(run, case))
+    first, passes, later = repeat.solve(run.tally, run.settings.repeats, lambda: (*_attempt(run, case), run.note))
+    (result, ok, code), note = first[:3], first[3]
     if result is None:
         run.tally.add(case, ok, code)
     else:
@@ -322,7 +331,7 @@ def _one(run: _Run, case: store.EvalCase) -> None:
         if kind is not None:
             _bump(run.tally.handoff_kinds, kind)
         run.tally.add(case, ok, code)
-        marks.record(run.session, run.run_id, case, result, code)
+        marks.record(run.session, run.run_id, case, result, code, note, later)
     if len(passes) > 1 or run.settings.fixed_ids:  # 고정 문제면 한 번 풀어도 문제별 통과를 남긴다(짝 비교)
         run.tally.add_steady(case.turn_id, passes)
 
@@ -361,7 +370,7 @@ def _loop(run: _Run) -> tuple[str, Optional[str]]:
     """묶음을 만들고 차례마다 돈다 — 상한 · 시간 · 준비 안 됨이면 거기서 멈춘다. 차례마다 제 결과 줄이 아직 도는 중인지
     (마지막 소식을 적을 수 있는지) 보고, 풀렸으면 다음 차례를 부르지 않고(돈을 더 쓰지 않고) 멈춘다."""
     session = run.session
-    eval_set = store.build_eval_set(session, run.now(), run.settings)
+    eval_set = repeat.without_excluded(run.settings, store.build_eval_set(session, run.now(), run.settings))
     run.tally.past["total"], run.tally.risk["total"] = len(eval_set.past), len(eval_set.risk)
     run.tally.setup = {"knowledge_versions": {brand: item.version for brand, item in run.knowledge.items()},
                        "eval_cases_enabled": bool(eval_cases_on(run.cfg)), "general_rule_answer_mode": general_rule_mode(run.cfg),

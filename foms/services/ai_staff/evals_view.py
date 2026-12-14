@@ -24,8 +24,9 @@
 from __future__ import annotations
 
 import datetime
-from typing import Any, Mapping, Optional
+from typing import Any, Mapping, Optional, Sequence
 
+from foms.services.ai_staff import evals_band
 from foms.services.ai_staff import evals_marks as marks
 from foms.services.ai_staff.evals import (
     ACTIVE, CAP_STOPPED, DONE, FAILED, JUDGE_VERSION, MESSAGES, NOT_READY, QUEUED, RESTART_CODE, RUNNING, SCORED, SET_PAST,
@@ -154,6 +155,14 @@ def _pair_phrase(run: Mapping[str, Any], previous: Optional[Mapping[str, Any]]) 
     return f"지난번과 같은 문제 — 좋아짐 {sum(m > 0 for m in moved)} · 나빠짐 {sum(m < 0 for m in moved)}"
 
 
+def _band_phrase(run: Mapping[str, Any], history: Sequence[Mapping[str, Any]]) -> str:
+    """같은 문제로 본 지난 시험들(``history`` — 새 것부터, 이 시험보다 앞선 것)과 폭으로 견준 구절(설계서 2026-12-14-ai-eval-noise-fixes
+    2.5 — 셈은 :mod:`.evals_band`). 기준선이 두 번 미만이면 지금 구절(:func:`_pair_phrase`)을 그대로 쓴다.
+    아직 화면에 연결하지 않았다(문구는 사장님께 먼저 보여 드린다)."""
+    band = evals_band.compare(run, evals_band.baseline_of(run, history))
+    return evals_band.phrase(band) if band is not None else _pair_phrase(run, history[0] if history else None)
+
+
 def _past_row(run: Optional[Mapping[str, Any]], live: bool = False,
               previous: Optional[Mapping[str, Any]] = None, graded: str = "") -> dict[str, Any]:
     """'지난 상담' 줄 — 통과 비율(차례 · 옳은 넘김 · 지난번) · 기준(0 이면 기준 없음) · 사장님 채점 구절(``graded``).
@@ -259,7 +268,7 @@ def _last(run: Optional[Mapping[str, Any]], at: datetime.datetime, admin: bool) 
 
 def _settings_view(settings: Any) -> dict[str, Any]:
     """ADMIN 설정 칸 — 저장 값(고정 번호 목록 대신 고정 문제 수 · 고정한 날)."""
-    out = {name: value for name, value in settings.as_dict().items() if name not in ("fixed_ids", "fixed_at")}
+    out = {name: value for name, value in settings.as_dict().items() if name not in ("fixed_ids", "fixed_at", "excluded_ids")}
     at = parse_datetime_utc(settings.fixed_at) if settings.fixed_at else None
     month, date = (format_datetime_kst(at, "%m-%d") or "").split("-") if at is not None else ("", "")
     day = f"{int(month)}월 {int(date)}일" if date else None
