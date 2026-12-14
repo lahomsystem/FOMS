@@ -221,9 +221,15 @@ def test_completion_list_api_and_export_are_own_only(world, app):
     csv_text = _get(app, world.fl, "/erp/completion/export.csv?mine=0&as_include=1&fbar=1")
     _assert_only(csv_text, OWN_COMPLETION, OTHER_COMPLETION)
 
-    control = _client(app, world.staff).get("/api/orders/completion?mine=0").get_json()
+    # 대조군: 관리자는 전체를 본다. 완료 탭 시안(2026-12-14) 뒤로 영업 직원도 목록 API 는 자기 고객만이라
+    # (사장님 지시 "영업은 자기 고객만") 대조군을 관리자로 바꿨다 — 판 화면 · CSV 대조군은 그대로 영업 직원.
+    user = _make_user("ADMIN", "CS")
+    admin = SimpleNamespace(id=user.id, username=user.username, role="ADMIN", team="CS")
+    control = _client(app, admin).get("/api/orders/completion?mine=0").get_json()
     other_ids = {world.ids.other_done, world.ids.other_as, world.ids.other_sd}
-    assert {r["id"] for r in control["orders"]} == own_ids | other_ids
+    assert {r["id"] for r in control["orders"]} >= own_ids | other_ids
+    staff_ids = {r["id"] for r in _client(app, world.staff).get("/api/orders/completion?mine=0").get_json()["orders"]}
+    assert not staff_ids & (own_ids | other_ids)  # 영업 직원은 자기가 맡지 않은 고객을 못 본다
     _assert_all(_get(app, world.staff, "/erp/completion/export.csv?mine=0"), OWN_COMPLETION + OTHER_COMPLETION)
 
 

@@ -6,10 +6,9 @@
 * **시공 시작**: 새 UUID attempt(``IN_PROGRESS``·``is_current``)를 발급한다. 새 attempt 는
   빈 evidence 로 시작하고 시공 evidence 블록(``construction.evidence``)도 초기화해 **이전
   attempt evidence 혼입 0**(격리)을 보장한다.
-* **시공 완료**: 현재 attempt 를 ``IN_PROGRESS→READY`` 로 전이하고 main stage 를
-  ``CONSTRUCTION→CS`` 로 advance 한다(**direct CONSTRUCTION→COMPLETED 금지** — 최종
-  COMPLETED 는 CS 단계 ``cs/complete`` 의 quest+AS gate 소관). live evidence 블록을 그
-  attempt 의 스냅샷으로 봉인한다.
+* **시공 완료**: live evidence 블록을 현재 attempt 의 스냅샷으로 봉인하고 그 attempt 를 ``COMPLETED``
+  (``is_current=False``)로 닫으며 main stage 를 ``CONSTRUCTION→COMPLETED`` 로 바로 옮긴다(2026-12-14 사장님
+  "workflow >cs 확인은 빼자 / 시공팀이 완료 하면 완료"). CS 승인은 보지 않고 보류 · 열린 AS 만 막는다.
 * **재작업(시공 불가)**: 현재 attempt 를 ``REWORKED``(``is_current=False``·terminal)로 봉인하고
   사유별 이전 단계로 되돌린다. 과거 attempt 는 **immutable**(is_current attempt 만 write 대상)
   이고, 재작업은 다음 시공 시작이 **새 attempt 를 append** 한다(override 0).
@@ -48,7 +47,13 @@ from foms.services.orders.order_transition_service import (
     transition_order,
 )
 from foms.services.orders.construction_schedule import reschedule_text_after_fail
+from foms.services.orders.construction_finish_service import (
+    POLICY_CONSTRUCTION_COMPLETE,
+    finish_gate_code,
+    finish_gate_response,
+)
 from foms.services.orders.construction_visit import split_flow_active, split_production_start_allowed
+from foms.services.orders.cs_complete_service import apply_cs_complete_side_effects
 from foms.services.orders.revision import RevisionError, execute_order_mutation, lock_order_row
 from foms.services.orders.state_axes import AXIS_MAIN, read_main_stage
 from foms.services.partners.notify import notify_partner_construction_done
@@ -69,25 +74,13 @@ erp_orders_construction_bp = Blueprint("erp_orders_construction", __name__, url_
 
 # REV-00 receipt idempotency scope 식별자(POLICY_REGISTRY 와 무관 — STATE-PROD/AS 관례).
 _POLICY_CONSTRUCTION_START = "STATE_CONSTRUCTION_START"
-_POLICY_CONSTRUCTION_COMPLETE = "STATE_CONSTRUCTION_COMPLETE"
+_POLICY_CONSTRUCTION_COMPLETE = POLICY_CONSTRUCTION_COMPLETE
 _POLICY_CONSTRUCTION_REWORK = "STATE_CONSTRUCTION_REWORK"
 
 _CONSTRUCTION_STAGES = ("시공", "CONSTRUCTION")
 
-# 시공 완료 = main CONSTRUCTION→CS advance(direct COMPLETED 금지). STATE-CORE 엔진 파일은
-# import 만 하고, 이 command 를 registry 에 additive 등록한다(STATE-PROD-01 동형).
-COMMAND_REGISTRY.setdefault(
-    "CONSTRUCTION_COMPLETE",
-    TransitionCommand(
-        command_id="CONSTRUCTION_COMPLETE",
-        policy_id=_POLICY_CONSTRUCTION_COMPLETE,
-        axis=AXIS_MAIN,
-        from_values=("CONSTRUCTION",),
-        to_values=("CS",),
-        event_type="CONSTRUCTION_COMPLETED",
-        effect_type="STAGE_NOTIFICATION",
-    ),
-)
+# 시공 완료 = main CONSTRUCTION→COMPLETED(2026-12-14 사장님 "시공팀이 완료 하면 완료"). 명령 등록과 보류 · AS 게이트는
+# 서비스 층 정본(construction_finish_service)에 있다 — AS 접수 · AS 닫힘 · 정리 스크립트도 같은 명령을 쓴다.
 
 # 시공 불가(재작업) = main CONSTRUCTION→사유별 이전 단계. 사유별 command 를 쪼개지 않고
 # to_values 다중 1개로 둔다 — 캐시 무효화 family 는 엔진이 실제 before/after 로 만들고,
@@ -310,36 +303,32 @@ def _audit_construction(
 
 def _apply_complete_side_effects(db: Any, order: Order, user: Any, user_id: Any, completion_note: str,
                                  visit: Optional[dict[str, Any]] = None) -> None:
-    """CONSTRUCTION_COMPLETE 전이 후 same-tx: current attempt READY 봉인 + history append.
+    """CONSTRUCTION_COMPLETE 전이 후 same-tx: 증빙 봉인 + 차수 COMPLETED 로 닫기 + history · sync · 감사.
 
-    ``visit`` 은 나눠 시공 주문의 마지막 방문 ``{date, item_uids}`` — 봉인 스냅샷과 감사에 함께 남긴다.
+    차수 닫기 · 진행 기록(COMPLETED) · 평면 칸 · SecurityLog 는 CS 완료와 같은 함수
+    (:func:`apply_cs_complete_side_effects`)로 남긴다. ``visit`` 은 나눠 시공 주문의 마지막 방문
+    ``{date, item_uids}`` — 봉인 스냅샷과 감사에 함께 남긴다.
     """
     attempt = _current_attempt(db, order.id)
-    sd = copy.deepcopy(_ensure_dict(order.structured_data))
     if attempt is not None:
-        snapshot = _live_evidence(sd)  # live evidence 를 attempt 스냅샷으로 봉인.
+        snapshot = _live_evidence(_ensure_dict(order.structured_data))  # live evidence 를 attempt 스냅샷으로 봉인.
         if visit:
             snapshot["visit"] = dict(visit)
         attempt.evidence = snapshot
-        attempt.status = "READY"
         attempt.completed_at = now_utc_naive()
         attempt.completed_by = user.name if user else None
         if completion_note:
             attempt.completion_note = completion_note
-    wf = sd.setdefault("workflow", {})
-    wf["stage_updated_by"] = user.name if user else "Unknown"
-    note = "시공 완료 → CS" + ((" | 코멘트: " + completion_note[:100]) if completion_note else "")
-    hist = wf.get("history") or []
-    hist.append({"stage": "CS", "updated_at": wf.get("stage_updated_at") or now_utc_naive().isoformat(),
-                 "updated_by": wf["stage_updated_by"], "note": note})
-    wf["history"] = hist
-    order.structured_data = sd
-    flag_modified(order, "structured_data")
-    sync_erp_flat_columns(order, sd)
-    extra: dict[str, Any] = {"new_stage": "CS", "completion_note": completion_note or None}
+    note = "시공 완료 -> 최종 완료" + ((" | 코멘트: " + completion_note[:100]) if completion_note else "")
+    apply_cs_complete_side_effects(db, order, user, user_id, note=note)
+    extra: dict[str, Any] = {"new_stage": "COMPLETED", "completion_note": completion_note or None}
     if visit:
         extra["visit"] = dict(visit)
     _audit_construction(order, "CONSTRUCTION_COMPLETED", user_id, note=completion_note or None, extra=extra)
+
+
+#: 시공 완료 성공 글(일반 · 나눠 시공 마지막 방문 같이 쓴다).
+COMPLETE_SUCCESS_MESSAGE = "시공을 끝내고 주문을 완료했습니다."
 
 
 # 제품마다 '시공 끝' 갈래 — 그 모듈이 위 헬퍼(시도 줄 · 증빙 · 감사 · 해시)를 가져다 쓰므로 그것들을 다 정의한 뒤
@@ -351,12 +340,12 @@ from foms.api.construction import item_done as _item_done  # noqa: E402
 @login_required
 @erp_construction_edit_required
 def api_construction_complete(order_id):
-    """시공 완료 — 현재 attempt IN_PROGRESS→READY + main CONSTRUCTION→CS(direct COMPLETED 금지).
+    """시공 완료 — main CONSTRUCTION→COMPLETED + 현재 attempt 를 COMPLETED 로 닫는다.
 
-    시공중 stage 에서만 완료할 수 있고, 목표는 항상 CS 다(최종 COMPLETED 는 CS 단계
-    ``cs/complete`` 의 quest+AS gate 소관). live evidence(after≥2·signature) 요건은 **기본 on**
-    이다 — 끄려면 ``FOMS_CONSTRUCTION_GATE_ENABLED`` 를 명시적으로 false 로 둔다. 전이는 STATE-CORE
-    transition_order 로 원자 실행하고, 전이 후 same-tx 로 current attempt 를 READY 로 봉인한다.
+    시공중 stage 에서만 완료할 수 있다. CS 단계 · CS 승인은 거치지 않고(2026-12-14 사장님 결정) 보류 · 열린 AS 만
+    막는다(409 ``HOLD_ACTIVE`` · ``AS_ACTIVE`` — 관리자는 뚫을 수 있다). live evidence(after≥2·signature) 요건은
+    **기본 on** 이다 — 끄려면 ``FOMS_CONSTRUCTION_GATE_ENABLED`` 를 명시적으로 false 로 둔다. 전이는 STATE-CORE
+    transition_order 로 원자 실행하고, 전이 후 same-tx 로 증빙 봉인 · 차수 닫기 · history · 감사를 남긴다.
     """
     db = get_db()
     try:
@@ -409,11 +398,16 @@ def api_construction_complete(order_id):
                     return jsonify({"success": False, "code": "INVALID_STAGE",
                                     "message": "시공중 상태에서만 시공을 완료할 수 있습니다."}), 409
                 punched.append("INVALID_STAGE")
+            gate = finish_gate_code(order)
+            if gate is not None:
+                if override is None:
+                    return finish_gate_response(gate)
+                punched.append(gate)
 
         try:
             result = transition_order(
                 db, command_id="CONSTRUCTION_COMPLETE", order_id=order_id,
-                actor_user_id=user_id, expected_from=from_stage, target_value="CS",
+                actor_user_id=user_id, expected_from=from_stage, target_value="COMPLETED",
                 scope_hash=_scope_hash("CONSTRUCTION_COMPLETE", order_id),
                 request_hash=_request_hash(body), idempotency_key=idem_key,
                 emergency_override=bool(override),
@@ -429,11 +423,11 @@ def api_construction_complete(order_id):
             record_admin_override_event(
                 db, order, override=override, gates=punched,
                 route="erp_orders_construction.api_construction_complete", axis="MAIN",
-                from_value=from_stage, to_value="CS")
+                from_value=from_stage, to_value="COMPLETED")
         db.commit()
         notify_partner_construction_done(db, order)  # PARTNER-FOMS 6-2: 협력사 주문이면 협력사 직원 웹 푸시
-        return jsonify({"success": True, "message": "시공이 완료되었습니다. CS 단계로 이동합니다.",
-                        "new_status": "CS"})
+        return jsonify({"success": True, "message": COMPLETE_SUCCESS_MESSAGE,
+                        "new_status": "COMPLETED", "data": {"new_status": "COMPLETED"}, "error": None})
     except Exception as exc:
         db.rollback()
         return jsonify({"success": False, "message": str(exc)}), 500

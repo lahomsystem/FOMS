@@ -210,17 +210,17 @@ def test_construction_complete_blocked_without_evidence(client):
 
 
 def test_construction_evidence_gate_is_punched_by_admin_override(client):
-    """ADMIN + admin_override 면 증빙 없이도 시공을 완료해 CS 로 보낸다."""
+    """ADMIN + admin_override 면 증빙 없이도 시공을 끝내 주문을 완료한다(2026-12-14 CS 단계 없음)."""
     _login(client, _make_user("ov_evi_punch", team="CONSTRUCTION"))
     oid = _make_order("CONSTRUCTION").id
 
     resp = client.post(f"/api/orders/{oid}/construction/complete", json=_punch())
 
     assert resp.status_code == 200, resp.get_data(as_text=True)
-    assert _saved(oid).erp_stage_code == "CS"
+    assert _saved(oid).erp_stage_code == "COMPLETED"
     payload = _override_events(oid)[0].payload
     assert payload["gate"] == "EVIDENCE_MISSING"
-    assert payload["from"] == "CONSTRUCTION" and payload["to"] == "CS"
+    assert payload["from"] == "CONSTRUCTION" and payload["to"] == "COMPLETED"
 
 
 def test_construction_complete_with_evidence_needs_no_override(client):
@@ -232,7 +232,7 @@ def test_construction_complete_with_evidence_needs_no_override(client):
     resp = client.post(f"/api/orders/{oid}/construction/complete", json={})
 
     assert resp.status_code == 200, resp.get_data(as_text=True)
-    assert _saved(oid).erp_stage_code == "CS"
+    assert _saved(oid).erp_stage_code == "COMPLETED"
     assert _override_events(oid) == []
 
 

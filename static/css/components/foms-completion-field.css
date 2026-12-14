@@ -1,0 +1,580 @@
+/* 완료 탭(/erp/completion) — 시안 v2 그대로(2026-12-14, 카드 w-1212-807fbd82).
+   시안: scratchpad/completion-mock-v2/project/
+     ① Main.dc.html   폰 · 시공 기사      ② Viewer.dc.html 사진 보기 창
+     ③ Cs.dc.html     PC 1280 · 모두      ④ Sales.dc.html  폰 · 영업
+     ⑤ Boss.dc.html   폰 · 관리자
+   색 · 크기 · 간격은 시안 값을 그대로 옮겼다. 글자 크기는 탭별 글자 크기(--foms-fs)를 따른다. */
+
+.foms-cmp {
+  --cmp-bg: #fbf8f4;
+  --cmp-surface: #ffffff;
+  --cmp-surface-2: #f5f2fb;
+  --cmp-line: #e7e2ee;
+  --cmp-row-line: #efeaf3;
+  --cmp-ink: #2e2a44;
+  --cmp-ink-2: #565170;
+  --cmp-ink-3: #6c6686;
+  --cmp-title: #1d1b26;
+  --cmp-primary: #6c5ce7;
+  --cmp-primary-soft: #f1eeff;
+  --cmp-primary-ink: #5443cf;
+  --cmp-done: #3dd3ae;
+  --cmp-done-soft: #d2f8ea;
+  --cmp-done-ink: #027a51;
+  --cmp-alert: #ee6a86;
+  --cmp-alert-soft: #ffc4ce;
+  --cmp-alert-ink: #9e1a60;
+  --cmp-alert-box: #fff3f5;
+  --cmp-wait: #6fa3ee;
+  --cmp-shadow: 0 1px 2px rgba(76, 62, 140, 0.06), 0 6px 18px rgba(76, 62, 140, 0.07);
+  color: var(--cmp-ink);
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+  font-family: 'Pretendard Variable', Pretendard, 'Noto Sans KR', sans-serif;
+}
+
+.erp-completion.foms-cmp-root {
+  background: #fbf8f4;
+  min-height: 100%;
+}
+
+.foms-cmp button,
+.foms-cmp select,
+.foms-cmp input {
+  font-family: inherit;
+}
+
+.foms-cmp [hidden] {
+  display: none !important;
+}
+
+/* ── 보이는 곳 나누기: 폰(모바일 셸 구간) ↔ PC ── */
+.foms-cmp-phone {
+  display: none;
+}
+
+@media (max-width: 991.98px), ((min-width: 992px) and (pointer: coarse) and (orientation: portrait)) {
+  .foms-cmp-phone {
+    display: flex;
+  }
+  .foms-cmp-desk {
+    display: none !important;
+  }
+  .erp-completion.foms-cmp-root {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  /* 시안 ① 19 · 31: 바탕 #fbf8f4 가 화면 끝까지, 몸통 옆 여백은 12px 하나뿐 */
+  body.erp-mobile-v2-layout:has(.erp-completion.foms-cmp-root),
+  body.erp-mobile-v2-layout .erp-completion.foms-cmp-root {
+    background: #fbf8f4;
+  }
+  body.erp-mobile-v2-layout .erp-completion .foms-completion-photo-review.foms-shell-body {
+    padding: 0;
+  }
+  /* 바깥 틀 여백을 0 으로 뒀으니 머리 줄을 밖으로 펴던 -12px 도 거둔다(안 거두면 화면이 옆으로 12px 밀린다) */
+  body.erp-mobile-v2-layout
+    .container-fluid.erp-mobile-shell.erp-completion.foms-cmp-root
+    > .erp-mobile-shell-chrome
+    > .erp-mobile-shell-header {
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  /* 머리 줄: 시안 ① 20-29 — 메뉴 · 제목 · 찾기만. 시공팀은 알림을 받지 않는다(종 없음). */
+  body.erp-mobile-v2-layout .erp-completion .erp-mobile-shell-header__urgent,
+  body.erp-mobile-v2-layout .erp-completion .erp-mobile-shell-header__mytasks,
+  body.erp-mobile-v2-layout .erp-completion .erp-mobile-shell-header__notify,
+  body.erp-mobile-v2-layout .erp-completion .erp-mobile-shell-header__partner,
+  body.erp-mobile-v2-layout .erp-completion .foms-sync-badge {
+    display: none !important;
+  }
+  body.erp-mobile-v2-layout .erp-completion header.erp-mobile-shell-header.has-urgent,
+  body.erp-mobile-v2-layout .erp-completion header.erp-mobile-shell-header.has-urgent.has-mytasks,
+  body.erp-mobile-v2-layout .erp-completion header.erp-mobile-shell-header.has-urgent.has-more {
+    grid-template-columns: 48px minmax(0, 1fr) 48px;
+    height: 48px;
+    min-height: 48px;
+    padding: 0 6px 0 4px;
+    background: #ffffff;
+    box-shadow: 0 1px 0 #e3e1ea;
+  }
+  body.erp-mobile-v2-layout .erp-completion .erp-mobile-shell-header.has-urgent .erp-mobile-shell-header__search,
+  body.erp-mobile-v2-layout .erp-completion .erp-mobile-shell-header.has-urgent.has-mytasks .erp-mobile-shell-header__search {
+    grid-column: 3;
+  }
+  body.erp-mobile-v2-layout .erp-completion .erp-mobile-shell-header__menu,
+  body.erp-mobile-v2-layout .erp-completion .erp-mobile-shell-header__search {
+    width: 48px;
+    height: 48px;
+    color: #1d1b26;
+    font-size: calc(20px * var(--foms-fs, 1));
+  }
+  body.erp-mobile-v2-layout .erp-completion .erp-mobile-shell-header__context {
+    padding-left: 30px;
+    text-align: left; /* 시안 ① 25: 제목은 메뉴 옆에 왼쪽으로 붙는다 */
+  }
+  body.erp-mobile-v2-layout .erp-completion .erp-mobile-shell-header__title {
+    font-size: calc(20px * var(--foms-fs, 1));
+    font-weight: 700;
+    color: #1d1b26;
+  }
+
+  /* 아래 줄: 시안 ① 159-167 — 고른 칸은 연파랑 바탕 + 진한 보라 글자 */
+  body.erp-mobile-v2-layout .erp-completion .erp-mobile-bottom-nav__item.is-active,
+  body.erp-mobile-v2-layout .erp-completion .erp-mobile-bottom-nav__item[aria-current='page'] {
+    color: #5443cf;
+    font-weight: 600;
+    background: #eef3ff;
+  }
+}
+
+/* ── 폰 몸통: 시안 ① 31 ── */
+.foms-cmp-phone {
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 12px 24px;
+  background: var(--cmp-bg);
+}
+
+.foms-cmp-note {
+  margin: 0;
+  padding: 0 4px;
+  font-size: calc(14px * var(--foms-fs, 1));
+  color: var(--cmp-ink-2);
+}
+
+/* 관리자 고르기 2칸: 시안 ⑤ */
+.foms-cmp-pick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.foms-cmp-pick label {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: calc(13px * var(--foms-fs, 1));
+  color: var(--cmp-ink-2);
+}
+.foms-cmp-pick select {
+  height: 46px;
+  border: 1.5px solid var(--cmp-line);
+  border-radius: 12px;
+  background: #ffffff;
+  padding: 0 10px;
+  font-size: calc(15px * var(--foms-fs, 1));
+  color: var(--cmp-ink);
+}
+
+/* 고르는 띠: 시안 ① 33-42 */
+.foms-cmp-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px;
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: var(--cmp-shadow);
+}
+.foms-cmp-tab {
+  height: 76px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--cmp-ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0;
+}
+.foms-cmp-tab__label {
+  font-size: calc(13px * var(--foms-fs, 1));
+  color: var(--cmp-ink-2);
+}
+.foms-cmp-tab__num {
+  font-size: calc(20px * var(--foms-fs, 1));
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.foms-cmp-tab__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cmp-primary);
+}
+.foms-cmp-tab[data-tab='as'] .foms-cmp-tab__dot { background: var(--cmp-alert); }
+.foms-cmp-tab[data-tab='done'] .foms-cmp-tab__dot { background: var(--cmp-done); }
+.foms-cmp-tab.is-active {
+  background: var(--cmp-primary);
+  color: #ffffff;
+}
+.foms-cmp-tab.is-active .foms-cmp-tab__label { color: #ffffff; }
+.foms-cmp-tab.is-active .foms-cmp-tab__dot { background: #ffffff; }
+
+/* 이번 주 고리 상자: 시안 ① 44-65 · ⑤ */
+.foms-cmp-ring {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--cmp-primary-soft);
+}
+.foms-cmp-ring__chart {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  flex: none;
+}
+.foms-cmp-ring__chart svg {
+  transform: rotate(-90deg);
+}
+.foms-cmp-ring__center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+}
+.foms-cmp-ring__big {
+  font-size: calc(20px * var(--foms-fs, 1));
+  font-weight: 700;
+  line-height: 1;
+}
+.foms-cmp-ring__small {
+  font-size: calc(13px * var(--foms-fs, 1));
+  line-height: 1;
+  color: var(--cmp-ink-2);
+}
+.foms-cmp-ring__text {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.foms-cmp-ring__range {
+  font-size: calc(13px * var(--foms-fs, 1));
+  color: var(--cmp-ink-2);
+}
+.foms-cmp-ring__headline {
+  font-size: calc(20px * var(--foms-fs, 1));
+  font-weight: 700;
+  line-height: 1.3;
+}
+.foms-cmp-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: calc(13px * var(--foms-fs, 1));
+  color: var(--cmp-ink-2);
+}
+.foms-cmp-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.foms-cmp-legend b { color: var(--cmp-ink); }
+.foms-cmp-dot9 {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--cmp-done);
+}
+.foms-cmp-dot9.is-as { background: var(--cmp-alert); }
+.foms-cmp-dot9.is-wait { background: var(--cmp-wait); }
+
+/* 섹션 머리: 시안 ① 67-70 */
+body .foms-cmp .foms-cmp-sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 12px 4px 0;
+  margin: 0;
+}
+body .foms-cmp .foms-cmp-sec-head.is-first { padding-top: 8px; }
+.foms-cmp-sec-head h2 {
+  margin: 0;
+  font-size: calc(17px * var(--foms-fs, 1));
+  font-weight: 800;
+  color: var(--cmp-ink);
+}
+.foms-cmp-sec-head span {
+  font-size: calc(15px * var(--foms-fs, 1));
+  color: var(--cmp-ink-3);
+}
+body.erp-mobile-v2-layout .foms-cmp .foms-mobile-queue-list,
+.foms-cmp .foms-cmp-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* 카드: 시안 ① 72-101 · 103-133 · ④ */
+.foms-cmp-card {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: inset 0 4px 0 var(--cmp-done), var(--cmp-shadow);
+  min-width: 0;
+}
+.foms-cmp-card.is-as { box-shadow: inset 0 4px 0 var(--cmp-alert), var(--cmp-shadow); }
+.foms-cmp-card.is-tight { gap: 8px; }
+.foms-cmp-card__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+.foms-cmp-card__when {
+  font-size: calc(17px * var(--foms-fs, 1));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.foms-cmp-card__no {
+  margin-left: auto;
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-weight: 500;
+  color: var(--cmp-ink-3);
+}
+.foms-cmp-card__name {
+  font-size: calc(20px * var(--foms-fs, 1));
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.4;
+}
+.foms-cmp-card__sub {
+  margin-top: -4px;
+  font-size: calc(15px * var(--foms-fs, 1));
+  color: var(--cmp-ink-2);
+}
+.foms-cmp-card__crew {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: calc(14px * var(--foms-fs, 1));
+  color: var(--cmp-ink-2);
+}
+.foms-cmp-card__posted {
+  margin: -2px 0;
+  text-align: center;
+  font-size: calc(14px * var(--foms-fs, 1));
+  color: var(--cmp-ink-3);
+}
+
+.foms-cmp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--cmp-done-soft);
+  color: var(--cmp-done-ink);
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-weight: 600;
+  white-space: nowrap;
+}
+.foms-cmp-chip.has-icon { padding: 0 10px 0 8px; }
+.foms-cmp-chip.is-alert {
+  background: var(--cmp-alert-soft);
+  color: var(--cmp-alert-ink);
+}
+
+.foms-cmp-thumbs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.foms-cmp-thumb {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border: 0;
+  border-radius: 12px;
+  padding: 0;
+  overflow: hidden;
+  background: #c7d9fb;
+  color: var(--cmp-ink);
+  font-size: calc(16px * var(--foms-fs, 1));
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.foms-cmp-thumb:nth-child(4n+2) { background: #d2f8ea; }
+.foms-cmp-thumb:nth-child(4n+3) { background: #ffe9be; }
+.foms-cmp-thumb:nth-child(4n+4) { background: #f1eeff; }
+.foms-cmp-thumb.is-more { background: var(--cmp-surface-2); }
+.foms-cmp-thumb img,
+.foms-cmp-thumb video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.foms-cmp-thumb__play {
+  position: relative;
+  color: #ffffff;
+  font-size: calc(18px * var(--foms-fs, 1));
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+.foms-cmp-thumbs.is-small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.foms-cmp-thumbs.is-small .foms-cmp-thumb {
+  width: 64px;
+  height: 64px;
+  flex: none;
+}
+.foms-cmp-thumbs__caption {
+  margin-left: 4px;
+  font-size: calc(14px * var(--foms-fs, 1));
+  color: var(--cmp-ink-3);
+}
+
+.foms-cmp-fix {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--cmp-alert-box);
+}
+.foms-cmp-fix__title {
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: var(--cmp-alert-ink);
+}
+.foms-cmp-fix__body {
+  font-size: calc(15px * var(--foms-fs, 1));
+  color: var(--cmp-ink);
+  white-space: pre-line;
+}
+
+.foms-cmp-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.foms-cmp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--cmp-line);
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--cmp-ink);
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.foms-cmp-btn:hover { color: var(--cmp-ink); }
+.foms-cmp-btn:disabled { opacity: 0.55; cursor: default; }
+.foms-cmp-btn.is-as {
+  border-color: var(--cmp-alert-soft);
+  background: var(--cmp-alert-box);
+  color: var(--cmp-alert-ink);
+}
+.foms-cmp-btn.is-as:hover { color: var(--cmp-alert-ink); }
+
+/* 끝난 것 목록: 시안 ① 135-152 · ⑤ 묶음 */
+.foms-cmp-list {
+  border-radius: 16px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: var(--cmp-shadow);
+}
+.foms-cmp-list.is-done-top { box-shadow: inset 0 4px 0 var(--cmp-done), var(--cmp-shadow); padding-top: 4px; }
+.foms-cmp-list.is-as-top { box-shadow: inset 0 4px 0 var(--cmp-alert), var(--cmp-shadow); padding-top: 4px; }
+.foms-cmp-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 12px 14px;
+  border: 0;
+  border-top: 1px solid var(--cmp-row-line);
+  background: transparent;
+  color: var(--cmp-ink);
+  text-align: left;
+  text-decoration: none;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+.foms-cmp-row:first-child { border-top: 0; }
+.foms-cmp-row:hover { color: var(--cmp-ink); }
+.foms-cmp-list.is-boss .foms-cmp-row { gap: 10px; }
+.foms-cmp-row__date {
+  width: 46px;
+  flex: none;
+  font-size: calc(14px * var(--foms-fs, 1));
+  color: var(--cmp-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.foms-cmp-row__main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.foms-cmp-row__name {
+  font-size: calc(16px * var(--foms-fs, 1));
+  font-weight: 700;
+}
+.foms-cmp-row__name small {
+  margin-left: 6px;
+  font-size: calc(13px * var(--foms-fs, 1));
+  font-weight: 500;
+  color: var(--cmp-ink-3);
+}
+.foms-cmp-row__sub {
+  font-size: calc(13px * var(--foms-fs, 1));
+  color: var(--cmp-ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.foms-cmp-row__arrow { flex: none; }
+
+.foms-cmp-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  border: 1.5px solid var(--cmp-line);
+  border-radius: 16px;
+  background: #ffffff;
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 600;
+  color: var(--cmp-ink-2);
+}
+
+.foms-cmp-empty {
+  margin: 0;
+  padding: 18px 14px;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: var(--cmp-shadow);
+  text-align: center;
+  font-size: calc(15px * var(--foms-fs, 1));
+  color: var(--cmp-ink-3);
+}
+
+.foms-cmp-card__sub--flat { margin-top: 0; }

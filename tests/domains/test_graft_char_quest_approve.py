@@ -348,7 +348,7 @@ def test_시공은_배정된_사람만_승인한다(client, out, who, assigned, 
     if message:
         assert _answer(resp) == (403, {"success": False, "message": message}) and d == {}
         return
-    assert _answer(resp) == (200, _ok(auto_transitioned=False, next_stage="CS"))
+    assert _answer(resp) == (200, _ok(auto_transitioned=False, next_stage="완료"))  # 2026-12-14 시공 다음은 완료
     assert (d["events"], d["audit"], set(d)) == ({"QUEST_APPROVAL_CHANGED": 1}, {"QUEST_APPROVED": 1}, {"events", "audit", "sd"})
 
 

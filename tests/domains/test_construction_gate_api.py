@@ -200,9 +200,8 @@ def test_complete_gate_explicit_false_keeps_legacy_behavior(client, app, monkeyp
     assert resp.status_code == 200
     data = resp.get_json()
     assert data["success"] is True
-    # STATE-CONST-CS-01: 시공 완료는 direct COMPLETED 가 아니라 canonical CS 로 advance 한다
-    # (최종 COMPLETED 는 CS 단계 cs/complete 의 quest+AS gate 소관).
-    assert data["new_status"] == "CS"
+    # 2026-12-14 사장님 결정: 시공 완료는 CS 단계를 거치지 않고 바로 완료로 간다.
+    assert data["new_status"] == "COMPLETED"
 
 
 def test_complete_gate_on_blocks_without_evidence(client, app, monkeypatch):
@@ -243,8 +242,8 @@ def test_complete_gate_on_allows_with_evidence(client, app, monkeypatch):
         json={"completion_note": "완료"},
     )
     assert resp.status_code == 200
-    # STATE-CONST-CS-01: 시공 완료 = CONSTRUCTION→CS(direct COMPLETED 금지).
-    assert resp.get_json()["new_status"] == "CS"
+    # 2026-12-14 사장님 결정: 시공 완료 = CONSTRUCTION→COMPLETED(CS 단계 없음).
+    assert resp.get_json()["new_status"] == "COMPLETED"
 
 
 def test_complete_gate_on_blocks_with_one_after_only(client, app, monkeypatch):
