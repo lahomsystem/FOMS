@@ -22,8 +22,9 @@ from tests.support.client_helpers import client_for_user_id_or_anon as _client
 PAGES = ("/brain", "/brain?tab=map", "/brain?tab=onto", "/brain/items/common/door")
 APIS = ("/api/brain/search?q=%EB%AC%B8%EC%A7%9D", "/api/brain/table?type=build_rule", "/api/brain/items/common/door",
         "/api/brain/type-map", "/api/brain/releases", "/api/brain/releases/1",
-        "/api/brain/around?key=common/door&depth=2", "/api/brain/points", "/api/brain/quality",  # ⑤-4 이웃 찾기 · 뇌 보기
+        "/api/brain/around?key=common/door&depth=2", "/api/brain/points",  # ⑤-4 이웃 찾기 · 뇌 보기
         "/api/brain/ontology", "/api/brain/ontology/types/product_line")  # 온톨로지 탭(설계서 2026-11-12 7절)
+QUALITY = "/api/brain/quality"  # 관리자만(설계서 2026-12-14-brain-quality-admin-only) — 아래 따로 본다
 SECRET_NAMES = ("여닫이 문짝", "문짝 재량 규칙", "문짝 맞춤 규칙")
 
 
@@ -124,3 +125,14 @@ def test_menu_entry_shows_only_for_people_who_may_open(app, people):
     assert "data-foms-nav-brain" in shown and 'href="/brain"' in shown
     assert "data-foms-nav-brain" not in hidden and 'href="/brain"' not in hidden
     assert "data-foms-nav-brain" not in _client(app, people["sales_mgr"]).get("/notices").get_data(as_text=True)
+
+
+@pytest.mark.parametrize("name", ["admin", "cs_mgr", "dr_mgr", "pr_mgr", "sales_mgr", "cs_staff", "viewer"])
+def test_quality_numbers_admin_only(app, people, name):
+    """지식 연결 수(GET /api/brain/quality)는 관리자만 — 화면을 여는 팀장도 다른 막힌 주소와 같은 404."""
+    resp = _client(app, people[name]).get(QUALITY)
+    if name == "admin":
+        assert resp.status_code == 200 and resp.get_json()["success"] is True
+    else:
+        assert resp.status_code == 404, name
+        assert resp.get_json() == {"success": False, "data": None, "error": "찾을 수 없습니다."}, name
