@@ -77,6 +77,7 @@ def who():
         drawer=make_user("김도면", team="DRAWING"), drawer2=make_user("오도면", team="DRAWING", role="MANAGER"),
         sales=make_user("이영업", team="SALES"), readonly=make_user("남생산", team="PRODUCTION"),
         viewer=make_user("문보기", team="PRODUCTION", role="VIEWER"),
+        drawing_admin=make_user("한도관", team="DRAWING", role="ADMIN"),
     )
 
 
@@ -273,7 +274,8 @@ def test_control_order_without_a_request_is_unchanged(client, sent, who):
 # --- 알림(§6) --------------------------------------------------------------------
 
 
-def test_notification_goes_to_whole_drawing_team_and_admins_like_a_sales_request(client, sent, who):
+def test_notification_goes_to_whole_drawing_team_but_no_admin(client, sent, who):
+    """관리자는 도면팀 소속이어도 종 · 확인 창을 받지 않는다(사장님 2026-12-14 "관리자는 끄기"). 도면팀 직원은 그대로(대조군)."""
     seed = make_order(3, extra={"parties": {"customer": {"name": "정하늘"}}})
     login(client, who.lead)
     assert _post(client, seed.id, [1, 2], seed=seed, note="측판 길이").status_code == 200
@@ -282,10 +284,11 @@ def test_notification_goes_to_whole_drawing_team_and_admins_like_a_sales_request
     assert (note.notification_type, note.target_team, note.title) == ("DRAWING_FACTORY_REQUEST", "DRAWING", "공장 도면 수정 요청")
     assert note.message == f"주문 #{seed.id} (정하늘) 공장 도면 수정 요청이 접수됐어요. 대상: 도면 2 · 3. 사유: 측판 길이"
     states = {s.user_id for s in db_session.query(NotificationUserState).filter_by(notification_id=note.id)}
-    assert {who.drawer.id, who.drawer2.id} <= states and not states & {who.sales.id, who.lead.id, who.part.id}
+    assert {who.drawer.id, who.drawer2.id} <= states
+    assert not states & {who.sales.id, who.lead.id, who.part.id, who.admin.id, who.drawing_admin.id}
     assert sent.push == [note.id]
     (ids, data), = sent.emits
-    assert {who.drawer.id, who.drawer2.id, who.admin.id} <= ids and not ids & {who.sales.id, who.readonly.id}
+    assert ids == states and not ids & {who.admin.id, who.drawing_admin.id, who.sales.id, who.readonly.id}
     assert data["interrupt"] is True and data["notification_type"] == "DRAWING_FACTORY_REQUEST" and data["customer_name"] == "정하늘"
 
 

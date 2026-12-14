@@ -36,7 +36,7 @@ from db import get_db
 # 감사 = log_access(대신 로그인 표지 · detail 정규화 · 감사 행만 되감는 savepoint). api → web 새 import 는 레이어 래칫이 막아 D3 와 같이
 # 같은 길을 이미 쓰는 전달 API 모듈에서 가져온다.
 from foms.api.drawing.erp_orders_drawing import log_access
-from foms.api.notifications import invalidate_badge_cache_for_user_ids, resolve_notification_recipient_user_ids
+from foms.api.notifications import invalidate_badge_cache_for_user_ids
 from foms.services.audit_message_display import describe_order_action
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.erp_display import _ensure_dict
@@ -81,7 +81,7 @@ from foms.services.orders.state_axes import read_main_stage
 from foms.services.production import floor_alarm
 from foms.services.production.part_card_state import order_block
 from foms.services.storage import get_storage
-from models import Notification, Order, OrderEvent
+from models import Notification, NotificationUserState, Order, OrderEvent
 
 logger = logging.getLogger(__name__)
 
@@ -152,7 +152,8 @@ def _record(db: Any, order: Any, user: Any, req: dict[str, Any]) -> Notification
                                 created_by_user_id=user.id, created_by_name=_actor_name(user))
     db.add(notification)
     db.flush()
-    fan_out_new_notification(db, notification, actor_user_id=user.id)
+    # 관리자는 도면팀 소속이어도 받지 않는다(사장님 2026-12-14 "관리자는 끄기" — 생산 쪽 알림과 같이)
+    fan_out_new_notification(db, notification, actor_user_id=user.id, skip_admins=True)
     return notification
 
 
@@ -205,7 +206,9 @@ def _write(db: Any, user: Any, order_id: int, body: Any, idem: Optional[str]) ->
 def _announce(db: Any, order: Any, user: Any, notification: Notification) -> None:
     """커밋 뒤 — 폰 알림 enqueue · 받는 사람 종 배지 · 확인 창(영업 수정 요청과 같은 받는 사람 · 같은 등급)."""
     enqueue_push_for_notification(notification.id, db=db)
-    recipients = resolve_notification_recipient_user_ids(db, target_team="DRAWING", target_manager_name=None, include_admin=True)
+    # 실제 받는 사람 줄(state)만 — 관리자는 펼칠 때 빠졌으므로 확인 창 · 배지도 관리자에게 가지 않는다(2026-12-14).
+    recipients = {int(uid) for (uid,) in db.query(NotificationUserState.user_id)
+                  .filter(NotificationUserState.notification_id == notification.id)}
     invalidate_badge_cache_for_user_ids(recipients)
     sd = _ensure_dict(order.structured_data)
     emit_erp_notification_to_users(recipients, {
@@ -231,7 +234,7 @@ def _response(result: dict[str, Any]):
 
 @erp_orders_drawing_request_bp.route("/<int:order_id>/production/drawing-request", methods=["POST"])
 def api_production_drawing_request(order_id: int):
-    """공장 [도면 수정 요청] — 고른 도면이 그 순간 막히고 도면팀 전원 + 관리자에게 알림이 간다."""
+    """공장 [도면 수정 요청] — 고른 도면이 그 순간 막히고 도면팀 전원에게 알림이 간다(관리자는 2026-12-14 부터 받지 않음)."""
     user = getattr(g, "current_user", None)  # before_request(_set_current_user) — 비활성 · 끊긴 세션은 이미 비웠다
     if user is None:
         return _fail(401, "AUTH_REQUIRED", "다시 로그인해 주세요.")
