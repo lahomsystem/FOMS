@@ -81,7 +81,7 @@ from foms.services.cs_agent.drafting_read import (
 from foms.services.cs_agent.drafting_summary import DraftSummary
 from foms.services.cs_agent.edit_detail_settings import CASE_REASONS_FIELD, switch_value
 from foms.services.cs_agent.graft_step import after_draft
-from foms.services.cs_agent.onto_settings import ONTO_CASES_FIELD, date_rule_from
+from foms.services.cs_agent.onto_settings import ONTO_CASES_FIELD, date_rule_from, with_general_rule
 from foms.services.cs_agent.heldout import held_out_percent
 from foms.services.cs_agent.image_settings import MODE_OFF as PHOTOS_OFF, image_mode
 from foms.services.cs_agent.knowledge import load_approved
@@ -282,6 +282,7 @@ def run_drafting(session: Any, *, states: Sequence[ChatState], reader: Any, now:
     except SpendCapReached:
         return _halted(session, summary, HALT_SPEND)
     cfg = read_settings(session)  # 바퀴마다 새로 — 화면에서 저장하면 다음 바퀴부터
+    knowledge = with_general_rule(knowledge, cfg)  # 지식 규칙으로 먼저 답하기 — 'on' 일 때만(끔 · 'AI 시험에만'은 그대로)
     limit = cfg.get("max_brain_calls_per_pass") if limit is None else limit
     held_percent = held_out_percent(cfg)
     if picks is None:

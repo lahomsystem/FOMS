@@ -38,6 +38,7 @@ from foms.services.cs_agent.drafting_read import (
 )
 from foms.services.cs_agent.knowledge import load_approved
 from foms.services.cs_agent.ontology import with_ontology
+from foms.services.cs_agent.onto_settings import with_general_rule
 from foms.services.cs_agent.masking import MaskLeak
 from foms.services.cs_agent.memo import MEMO_BRAND, REASON_NOT_PRIVATE
 from foms.services.cs_agent.photo_step import stored_photos
@@ -129,7 +130,7 @@ def _one(session: Any, turn_id: int, *, now: datetime.datetime, stop: Any, reade
     quote_lines, quote_allowed = lines_from(row.quote_lines), allowed_from(row.quote_lines)  # 그 차례 계산기 값(R17-1)
     if not _switch_ready(session) or row.brand != MEMO_BRAND or not note:
         return _give_up(session, turn_id, "switched_off", now)
-    knowledge = with_ontology(session, load_approved(session, row.brand))
+    knowledge = with_general_rule(with_ontology(session, load_approved(session, row.brand)), read_settings(session, log=False))  # 초안과 같게 — 'on' 일 때만
     session.commit()
     try:
         lines = read_lines(reader, MEMO_BRAND, chat_id)
