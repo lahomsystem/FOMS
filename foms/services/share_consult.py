@@ -50,6 +50,7 @@ __all__ = [
     "docs_for_kind",
     "handle_user_chat_message",
     "hash_code",
+    "is_customer_message",
     "new_code",
     "parse_consult_message",
 ]
@@ -288,6 +289,13 @@ def _note(user_chat_id: str, text: str, channel_id: str = "") -> None:
 
 def _record(session, order_id: int, event_type: str, payload: dict[str, Any]) -> None:
     session.add(OrderEvent(order_id=order_id, event_type=event_type, payload=payload))
+
+
+def is_customer_message(payload: dict[str, Any]) -> bool:
+    """웹훅 본문이 고객(user)이 쓴 상담(userChat) 메시지인가 — :func:`handle_user_chat_message` 앞부분과 같은 판정."""
+    entity = payload.get("entity") if isinstance(payload.get("entity"), dict) else {}
+    return (str(entity.get("chatType") or "") == "userChat"
+            and str(entity.get("personType") or "") == "user")
 
 
 def handle_user_chat_message(session, payload: dict[str, Any],
