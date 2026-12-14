@@ -62,6 +62,8 @@ def test_each_tab_filters_rows_and_rejects_foreign_focus(auth_client, scoped_ord
     if path in modules:
         monkeypatch.setattr(import_module(f"foms.web.{modules[path]}"), "get_or_compute_dashboard_slice", cache)
     orgs, ids = scoped_orders
+    if path == "/erp/production/home":
+        auth_client.set_cookie("foms_ptr", "fine", domain="localhost")  # 생산은 거르기 단추가 보이는 PC 만 쿠키를 따른다
     sep = "&" if "?" in path else "?"
     response = auth_client.get(f"{path}{sep}partner_org={orgs[0]}")
     assert response.status_code == 200
@@ -77,6 +79,17 @@ def test_each_tab_filters_rows_and_rejects_foreign_focus(auth_client, scoped_ord
     # An ordinary tab link carries the persisted selection without URL propagation.
     body = auth_client.get(path).get_data(as_text=True)
     assert "SCOPE-COMPANY-0-" not in body and "INTERNAL-" not in body
+
+
+def test_production_tablet_ignores_hidden_partner_cookie(auth_client, scoped_orders):
+    """2026-12-14 운영: 검수 태블릿에 남은 협력사 쿠키가 생산 홈을 협력사 주문 3건으로 줄였다(태블릿엔 거르기 단추가 없다)."""
+    orgs, _ids = scoped_orders
+    auth_client.get(f"/erp/production/home?partner_org={orgs[0]}")  # 쿠키가 심긴다
+    auth_client.set_cookie("foms_ptr", "coarse", domain="localhost")
+    body = auth_client.get("/erp/production/home").get_data(as_text=True)
+    assert "INTERNAL-PRODUCTION" in body and "SCOPE-COMPANY-1-PRODUCTION" in body
+    body = auth_client.get(f"/erp/production/home?partner_org={orgs[0]}").get_data(as_text=True)
+    assert "INTERNAL-" not in body and "SCOPE-COMPANY-1-" not in body  # 주소에 적은 거르기는 그대로 먹는다
 
 
 def test_completion_api_and_csv_use_cookie_scope(auth_client, scoped_orders):
