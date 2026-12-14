@@ -9,7 +9,7 @@ from foms.api.notifications import _resolve_notification_deep_link
 from foms.services import channel_inbound
 from foms.services.cs_agent.report import DESK_CHAT_URL
 from foms.services.notifications import haud_consult_alert as hca
-from foms.services.notifications import realtime_notifications
+from foms.services.notifications import push_sender
 from foms.services.notifications.regional_missing_alert import eligible_recipient_ids
 from models import (
     ChannelInboundEventLog, Notification, NotificationEvent, NotificationUserState, Order, OrderEvent, User,
@@ -53,6 +53,15 @@ def _message(text: str = "설치 일정이 언제인가요?", *, chat: str = CHA
     return {"type": "message", "entity": {
         "chatType": chat_type, "chatId": chat, "personType": person, "channelId": CHANNEL,
         "personId": "u-1", "plainText": text}}
+
+
+@pytest.fixture(autouse=True)
+def pushed(monkeypatch) -> list:
+    """폰 푸시 넣기를 가로채 넣은 알림 번호를 모은다(실제 큐에 넣지 않는다)."""
+    calls: list = []
+    monkeypatch.setattr(push_sender, "enqueue_push_for_notification",
+                        lambda nid, db=None: calls.append(int(nid)) or {"enqueued": True})
+    return calls
 
 
 @pytest.fixture
@@ -192,8 +201,10 @@ def _status(log_id: int) -> tuple:
 
 
 def test_worker_creates_alert_and_realtime(linked, staff, monkeypatch) -> None:
+    """앱 안에서 불리면(웹 프로세스) 화면 쪽지도 보낸다."""
     sent = []
-    monkeypatch.setattr(realtime_notifications, "emit_erp_notification_to_users",
+    monkeypatch.setattr(hca, "has_app_context", lambda: True)
+    monkeypatch.setattr(hca, "emit_erp_notification_to_users",
                         lambda ids, payload=None: sent.append((list(ids), payload)) or len(ids))
     log_id = _log(_message())
     channel_inbound.process_inbound_job(log_id)
@@ -216,10 +227,59 @@ def test_alert_failure_keeps_user_chat_handled(linked, staff, monkeypatch) -> No
 
 def test_realtime_failure_keeps_alert_and_status(linked, staff, monkeypatch) -> None:
     """화면 쪽지만 실패하면 알림은 DB 에 남고 로그 상태도 그대로다."""
+    monkeypatch.setattr(hca, "has_app_context", lambda: True)
     def boom(ids, payload=None):
         raise RuntimeError("소켓 없음")
-    monkeypatch.setattr(realtime_notifications, "emit_erp_notification_to_users", boom)
+    monkeypatch.setattr(hca, "emit_erp_notification_to_users", boom)
     log_id = _log(_message())
     channel_inbound.process_inbound_job(log_id)
     assert _status(log_id) == ("user_chat_handled", "ignored_no_code")
     assert db_session.query(Notification).filter_by(notification_type=hca.NOTIFICATION_TYPE).count() == 2
+
+
+def test_worker_pushes_each_alert(linked, staff, pushed, monkeypatch) -> None:
+    """알림마다 폰 푸시를 한 번씩 넣는다(사장님 답 "알림 종 + 앱 푸시")."""
+    monkeypatch.setattr(hca, "emit_erp_notification_to_users", lambda ids, payload=None: len(ids))
+    channel_inbound.process_inbound_job(_log(_message()))
+    ids = {n.id for n in db_session.query(Notification).filter_by(notification_type=hca.NOTIFICATION_TYPE)}
+    assert len(ids) == 2 and set(pushed) == ids
+
+
+def test_no_app_context_skips_realtime_but_pushes(linked, staff, pushed, monkeypatch) -> None:
+    """앱을 띄우지 않는 RQ 워커에서는 화면 쪽지를 건너뛰고(오류 기록 없이) 푸시만 넣는다."""
+    sent, logged = [], []
+    monkeypatch.setattr(hca, "has_app_context", lambda: False)
+    monkeypatch.setattr(hca, "emit_erp_notification_to_users", lambda ids, payload=None: sent.append(ids))
+    monkeypatch.setattr(hca, "log_handled_exception", lambda *a, **k: logged.append(a))
+    channel_inbound.process_inbound_job(_log(_message()))
+    assert len(pushed) == 2 and sent == [] and logged == []
+
+
+def test_push_failure_keeps_alert(linked, staff, monkeypatch) -> None:
+    """푸시 넣기가 터져도 알림은 DB 에 남는다."""
+    def boom(nid, db=None):
+        raise RuntimeError("큐 없음")
+    monkeypatch.setattr(push_sender, "enqueue_push_for_notification", boom)
+    monkeypatch.setattr(hca, "emit_erp_notification_to_users", lambda ids, payload=None: len(ids))
+    log_id = _log(_message())
+    channel_inbound.process_inbound_job(log_id)
+    assert _status(log_id) == ("user_chat_handled", "ignored_no_code")
+    assert db_session.query(Notification).filter_by(notification_type=hca.NOTIFICATION_TYPE).count() == 2
+
+
+def test_push_sender_knows_haud_type() -> None:
+    """push_sender 는 이 파일을 import 하지 못해 글자로 적었다 — 글자가 같아야 푸시가 나간다."""
+    assert hca.NOTIFICATION_TYPE in push_sender._DEFAULT_P1_TYPES
+    assert hca.NOTIFICATION_TYPE in push_sender._HIGH_URGENCY_TYPES
+
+
+def test_push_opens_order_and_hides_customer_text() -> None:
+    """푸시는 채널톡 주소 대신 주문 상세를 열고, 잠금 화면에 고객 글을 싣지 않는다."""
+    url = DESK_CHAT_URL.format(channel_id=CHANNEL, chat_id=CHAT)
+    note = Notification(order_id=None, notification_type=hca.NOTIFICATION_TYPE, target_type="USER",
+                        title=hca.TITLE, message=f"주문 6416 임다슬 고객이 하우드 채널톡에 글을 남겼습니다\n[상담] {url}")
+    assert push_sender._deep_link(note) == "/erp/orders/6416"
+    note.message = "엉뚱한 글"
+    assert push_sender._deep_link(note) == "/erp"
+    assert push_sender._generic_title(False, hca.NOTIFICATION_TYPE) == hca.TITLE
+    assert "임다슬" not in push_sender._generic_body(False, hca.NOTIFICATION_TYPE)
