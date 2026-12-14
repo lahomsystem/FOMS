@@ -223,8 +223,8 @@ def brain_points_api() -> tuple[Any, int]:
 
 @brain_api_bp.route("/quality", methods=["GET"])
 def brain_quality() -> tuple[Any, int]:
-    """연결 개수 규칙 품질 수 — 볼 수 있는 것만 센다."""
-    return _read(lambda db, viewer: quality_counts(db, viewer, today=get_today_kst()))
+    """연결 개수 규칙 품질 수 — 볼 수 있는 것만 센다. 관리자만 — 팀장은 404(설계서 2026-12-14-brain-quality-admin-only)."""
+    return _read(lambda db, viewer: quality_counts(db, viewer, today=get_today_kst()) if viewer.is_admin else None)
 
 
 @brain_api_bp.route("/ontology", methods=["GET"])
