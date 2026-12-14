@@ -1,7 +1,7 @@
 """
 시공 완료 대시보드용 API.
 계획서: docs/plans/2026-03-02-construction-completion-dashboard-plan.md
-- GET /api/orders/completion: 완료·AS 건 목록 + 시공 사진(category=construction) + 시공자 코멘트.
+- GET /api/orders/completion: CS팀 확인 중·완료·AS 건 목록 + 시공·AS 사진 + 시공자 코멘트.
 - POST /api/orders/<id>/settlement/issue · .../deductions/<id>/void: 같은 블루프린트, 라우트는
   `foms/api/cs/settlement_deductions.py`(쓰기 본체 `foms/services/settlement_deduction_service.py`).
 """
@@ -48,7 +48,13 @@ from models import Order, OrderAttachment, OrderEvent, SecurityLog
 
 # 완료 대시보드 대상: 시공 완료·AS 접수 등 (정책 상수는 `foms.services.erp_policy` SSOT)
 TARGET_STATUSES = ORDER_SETTLEMENT_ALERT_TARGET_STATUSES
+# 목록에는 기사님이 완료를 눌러 CS팀이 확인하는 집('CS')도 보인다 — 빼면 막 끝낸 집 사진이
+# 어디에도 안 보였다(2026-12-14). 정산 · 현금영수증 판정은 TARGET_STATUSES 그대로 둔다.
+COMPLETION_LIST_STATUSES = ("CS",) + tuple(TARGET_STATUSES)
 CONSTRUCTION_CATEGORY = "construction"
+AS_CATEGORY = "as"
+# 카드 사진 = 시공 사진 먼저, 그다음 AS 사진(AS 카드가 늘 "사진 없음"으로 보이던 문제).
+COMPLETION_PHOTO_CATEGORIES = (CONSTRUCTION_CATEGORY, AS_CATEGORY)
 # 무검색 브라우즈: 최근 N건만 (성능·리뷰 큐 UX)
 _COMPLETION_BROWSE_LIMIT = 200
 # 검색(q) 결과 상한 — SQL 필터 후 cap (창 밖 누락 없음, 동명 다수만 제한)
@@ -87,13 +93,13 @@ def _att_download_url(storage_key):
 
 
 def _completion_base_query(db):
-    """Active ERP completion-queue orders (COMPLETED / AS_*)."""
+    """Active ERP completion-queue orders (CS / COMPLETED / AS_*)."""
     return (
         db.query(Order)
         .filter(
             Order.active_filter(),
             Order.is_erp_order.is_(True),
-            Order.status.in_(TARGET_STATUSES),
+            Order.status.in_(COMPLETION_LIST_STATUSES),
         )
     )
 
@@ -192,7 +198,7 @@ def _serialize_completion_orders(db, orders: list[Order]) -> list[dict]:
         db.query(OrderAttachment)
         .filter(
             OrderAttachment.order_id.in_(order_ids),
-            OrderAttachment.category == CONSTRUCTION_CATEGORY,
+            OrderAttachment.category.in_(COMPLETION_PHOTO_CATEGORIES),
         )
         .order_by(OrderAttachment.order_id, OrderAttachment.created_at.asc())
         .all()
@@ -200,6 +206,8 @@ def _serialize_completion_orders(db, orders: list[Order]) -> list[dict]:
     atts_by_order: dict[int, list] = {}
     for attachment in atts:
         atts_by_order.setdefault(attachment.order_id, []).append(attachment)
+    for order_atts in atts_by_order.values():
+        order_atts.sort(key=lambda a: 0 if a.category == CONSTRUCTION_CATEGORY else 1)  # 안정 정렬 — 올린 순서 유지
 
     result = []
     for order in orders:
@@ -230,6 +238,7 @@ def _serialize_completion_orders(db, orders: list[Order]) -> list[dict]:
                 "id": attachment.id,
                 "filename": attachment.filename,
                 "file_type": attachment.file_type or "image",
+                "category": attachment.category,
                 "storage_key": attachment.storage_key,
                 "view_url": _att_view_url(attachment.storage_key),
                 # 목록 칸(PC 72px · 폰 88px) <img src> 전용 320px 작은 그림(SPEC 2026-11-19) — 그림 아니면 None.
