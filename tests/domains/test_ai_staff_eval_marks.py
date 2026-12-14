@@ -299,7 +299,8 @@ def test_aistaff_00_chains_onto_csagent_08_keeps_one_head_and_matches_the_model(
     assert "import models" not in source and "from models" not in source
     table = AiStaffEvalMark.__table__
     assert table.name == module.TABLE
-    assert [c.name for c in table.columns] == ["id", *(name for name, *_ in module.COLUMNS)]
+    added = {"judge_why", "judge_votes", "tries"}  # aistaff_01 이 더한 칸(견주는 시험은 test_ai_staff_eval_notes.py)
+    assert [c.name for c in table.columns if c.name not in added] == ["id", *(name for name, *_ in module.COLUMNS)]
     assert not table.foreign_keys
     for name, type_, nullable, default in module.COLUMNS:
         column = table.c[name]

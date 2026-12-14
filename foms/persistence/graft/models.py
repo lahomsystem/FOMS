@@ -8,7 +8,7 @@
   ``brain_usage`` 는 그대로 둔다. 쓰기 · 읽기 도우미는 :mod:`foms.services.brain.usage_events`.
 - ``AiAgentRun`` (``ai_agent_runs``) — AI 직원 실행 기록(단계마다 도구 · 걸린 시간 — 코드 · 수만, 글 없음).
 - ``AiStaffEvalMark`` (``ai_staff_eval_marks``) — 'AI 시험' 지난 상담 차례 하나의 AI 초안(가린 글)과 사장님 채점(설계서
-  2026-11-23-brain-learning-upgrade 4.1). DDL 정본은 마이그레이션 ``aistaff_00``(``tests/domains/test_ai_staff_eval_marks.py``
+  2026-11-23-brain-learning-upgrade 4.1). DDL 정본은 마이그레이션 ``aistaff_00`` + 칸 셋을 더한 ``aistaff_01``(``tests/domains/test_ai_staff_eval_marks.py``
   가 견준다). 쓰기 · 읽기는 :mod:`foms.services.ai_staff.evals_marks`.
 
 - 주문 · 사람 번호 칸에는 FK 가 없다 — 주문 · 계정을 지워도 기록은 남는다(감사 원장 규칙).
@@ -133,7 +133,8 @@ class AiAgentRun(Base):
 
 class AiStaffEvalMark(Base):
     """'AI 시험' 지난 상담 차례 하나 — 시험 번호 · 차례 번호 · 브랜드 · AI 초안(가린 글만 · 넘겼으면 빈 글 · 90일 뒤 빈 글) ·
-    채점 코드 · 넘긴 까닭 · 사장님 답 · 틀린 종류 · 누가 · 언제. 손님 글 · 직원 답은 싣지 않는다(차례 줄의 가린 칸을 그때 읽는다)."""
+    채점 코드 · 넘긴 까닭 · 판정 까닭 · 표 목록 · 둘째 풀이부터의 기록(``tries``) · 사장님 답 · 틀린 종류 · 누가 · 언제.
+    손님 글 · 직원 답은 싣지 않는다(차례 줄의 가린 칸을 그때 읽는다)."""
 
     __tablename__ = 'ai_staff_eval_marks'
 
@@ -144,6 +145,10 @@ class AiStaffEvalMark(Base):
     draft = Column(Text, nullable=False, default='', server_default=sql_text("''"))  # 가린 글만
     judge_code = Column(String(32), nullable=False)  # 그 차례의 까닭 코드(결과 줄 codes 와 같은 글자)
     handoff_reason = Column(String(24), nullable=True)
+    # aistaff_01 — 판정 까닭 · 표 목록 · 둘째 풀이부터의 기록. 모두 가린 글이고 사장님 채점 화면은 읽지 않는다.
+    judge_why = Column(Text, nullable=True)  # 첫 풀이의 판정 까닭(200자 이내 · 90일 뒤 빈 글)
+    judge_votes = Column(String(64), nullable=True)  # 예 'pass,fail_conflict,pass'
+    tries = Column(_JSON, nullable=True)  # [{code, votes, why, handoff_reason, draft}] — 둘째 풀이부터(draft 는 90일 뒤 빈 글)
     owner_answer = Column(String(16), nullable=True)  # MARK_ANSWERS — 채점 전에는 비어 있다
     fail_kind = Column(String(16), nullable=True)  # MARK_FAIL_KINDS — '안 돼요'일 때만
     graded_by = Column(Integer, nullable=True)  # 사람(ADMIN) — FK 없음

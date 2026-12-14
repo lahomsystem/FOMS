@@ -17,7 +17,7 @@ from itsdangerous import URLSafeSerializer
 
 from db import db_session
 from foms.services.ai_staff import evals
-from foms.services.ai_staff.evals_repeat import AUDIT_SET_FIXED
+from foms.services.ai_staff.evals_repeat import AUDIT_SET_EXCLUDED, AUDIT_SET_FIXED
 from foms.services.graft_flags import FLAGS
 from foms.services.orders.order_mutation_policy import load_policy_manifest
 from foms.services.request_write_guard import _CSRF_SALT, _CSRF_SESSION_KEY, load_write_guard_manifest
@@ -64,7 +64,7 @@ def _nothing_written():
     assert db_session.get(SystemSetting, evals.SETTINGS_KEY) is None
     assert db_session.get(SystemSetting, evals.RESULTS_KEY) is None
     assert db_session.query(SecurityLog).filter(
-        SecurityLog.action.in_((evals.AUDIT_SETTINGS, evals.AUDIT_RUN, AUDIT_SET_FIXED))).count() == 0
+        SecurityLog.action.in_((evals.AUDIT_SETTINGS, evals.AUDIT_RUN, AUDIT_SET_FIXED, AUDIT_SET_EXCLUDED))).count() == 0
 
 
 @pytest.mark.parametrize("name,status", [("cs_mgr", 404), ("dr_mgr", 404), ("sales_mgr", 404), ("cs_staff", 404),
@@ -72,7 +72,8 @@ def _nothing_written():
 def test_only_admin_runs_and_saves(app, who, queue, name, status):
     client = _client(app, who[name] if name else None)
     for path, body in ((f"{BASE}/evals/settings", GOOD), (f"{BASE}/evals/run", {}), (f"{BASE}/evals/fix-set", {}),
-                       (f"{BASE}/evals/fix-set", {"clear": True})):
+                       (f"{BASE}/evals/fix-set", {"clear": True}), (f"{BASE}/evals/fix-set", {"exclude": [3264]}),
+                       (f"{BASE}/evals/fix-set", {"include": [3264]})):
         resp = client.post(path, json=body)
         assert resp.status_code == status, (name, path, resp.status_code)
         text = resp.get_data(as_text=True)
@@ -153,3 +154,19 @@ def test_write_routes_are_listed_as_admin_ops(app):
                     if r.endpoint.startswith("ai_staff_api.") and r.methods - {"GET", "HEAD", "OPTIONS"}}
     assert staff_writes == {*WRITES, "ai_staff_api.ai_staff_levels"}  # 쓰기 길은 이 셋뿐 — 모두 목록에 있다
     assert all(endpoint in policy and endpoint in guard for endpoint in staff_writes)
+
+
+def test_admin_excludes_and_includes_a_fixed_turn_with_an_audit_line(app, who, queue):
+    """뺄 문제(설계서 2026-12-14-ai-eval-noise-fixes 2.3) — 고정에 있는 번호만 · 감사 줄은 번호 · 수만."""
+    client = _client(app, who["admin"])
+    client.post(f"{BASE}/evals/settings", json=GOOD)
+    db_session.merge(SystemSetting(setting_key=evals.SETTINGS_KEY, setting_value={
+        **evals.read_eval_settings(db_session).as_dict(), "fixed_ids": [11, 12, 13]}))
+    db_session.commit()
+    assert client.post(f"{BASE}/evals/fix-set", json={"exclude": [99]}).status_code == 400  # 고정에 없는 번호
+    out = client.post(f"{BASE}/evals/fix-set", json={"exclude": [12]})
+    assert out.status_code == 200 and out.get_json()["data"]["excluded_ids"] == [12]
+    line = db_session.query(SecurityLog).filter(SecurityLog.action == AUDIT_SET_EXCLUDED).one()
+    assert line.user_id == who["admin"] and line.detail == {"excluded": [12], "included": [], "count": 1}
+    back = client.post(f"{BASE}/evals/fix-set", json={"include": [12]})
+    assert back.get_json()["data"]["excluded_ids"] == []
