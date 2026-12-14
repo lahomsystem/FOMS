@@ -86,6 +86,21 @@ def test_eval_with_dimensions_only_in_earlier_turns_adds_no_calculator_line_and_
     assert out is talk and calls == [] and not out.calculator_lines
 
 
+def test_eval_quote_extraction_spends_on_the_eval_line_with_the_run_cap(monkeypatch):
+    """시험의 견적 뽑기는 평가 돈 줄 · 넘겨받은 시험 상한으로 부른다 — 상한을 안 주면 0(부르지 않음)."""
+    from decimal import Decimal
+    from foms.services.cs_agent.brain_spend import EVAL_SPEND_KEY
+    seen = []
+    monkeypatch.setattr(evals_quote, "prepare", lambda **kwargs: seen.append(kwargs["quoter"]))
+    monkeypatch.setattr(evals_quote, "stored_hook", lambda *args: None)
+    now = datetime.datetime(2026, 12, 8, 10, 0)
+    evals_quote.with_quote("s", "api", None, _request(), now, {}, 7, cap=Decimal("4.5"))
+    evals_quote.with_quote("s", "api", None, _request(), now, {}, 7)
+    assert [q.keywords for q in seen] == [
+        {"client": "api", "spend_key": EVAL_SPEND_KEY, "cap": Decimal("4.5")},
+        {"client": "api", "spend_key": EVAL_SPEND_KEY, "cap": Decimal(0)}]
+
+
 def test_eval_passes_the_stored_drawing_hook_like_production(monkeypatch):
     seen, made = {}, []
     hook = object()
