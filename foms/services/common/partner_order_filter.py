@@ -23,7 +23,16 @@ PARTNER_FILTER_PATHS = frozenset({
 
 def partner_filter_value(req: Any) -> str:
     """Resolve query before cookie; return empty, all, a positive ID or -1 (invalid)."""
-    raw = str(req.args.get(PARTNER_FILTER_KEY, req.cookies.get(PARTNER_FILTER_COOKIE, ""))).strip()
+    return _normalize(req.args.get(PARTNER_FILTER_KEY, req.cookies.get(PARTNER_FILTER_COOKIE, "")))
+
+
+def partner_query_value(req: Any) -> str:
+    """Like :func:`partner_filter_value` but ignores the cookie — for screens that show no filter control."""
+    return _normalize(req.args.get(PARTNER_FILTER_KEY, ""))
+
+
+def _normalize(value: Any) -> str:
+    raw = str(value).strip()
     if raw in ("", "all"):
         return raw
     try:
