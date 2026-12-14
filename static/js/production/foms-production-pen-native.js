@@ -2,7 +2,7 @@
  * 보기 JS(foms-production-parts-viewer.js)가 window.FomsTabletApp.proto === 1 일 때만 화면을 열 때 받는다(앱 진단 요약을 쓰기 화면 전에도 받게) — 크롬은 이 파일을 안 받는다.
  * pen-ink.js create 를 감싸 판마다 붙는다: 쓰는 판이 열리면 open · 자리가 바뀌면 rect · 도구 tool · 저장 중이나 묻는 줄 lock · 닫으면 close.
  * 앱이 ready 로 답하기 전에는 hello 말고 아무것도 보내지 않는다(지금 웹 펜 그대로).
- * stroke = 지금 펜 길(startObj → addPoint(화면 1px 거르기 · 한 선 한도) → 콕 찍은 점)과 똑같은 기록을 넣고 SVG 를 붙인 뒤 ack.
+ * stroke = 지금 펜 길(startObj → addPoint(화면 1px 거르기 · 한 선 한도) → 콕 찍은 점)과 똑같은 기록을 넣고 SVG 를 붙여 화면에 그려진 다음 프레임에 ack.
  * feed = 화살표 · 지우개 · 글은 지금 down · move · up 그대로(무대에 펜 사건으로 보낸다 — pen-live.js 의 적중 끄기도 같이 돈다).
  * 앱이 펜을 맡은 동안(ready · open · lock 아님) 웹에 오는 펜 사건(쓰는 층 밖에서 닿은 펜)은 닿음 문에서 버린다 — 앱과 웹이 따로 긋지 않게. */
 (function () {
@@ -110,7 +110,13 @@
     } else { x.paint(); }
     c.seen.push(m.id);
     if (c.seen.length > KEEP_IDS) { c.seen.shift(); }
-    post({ t: 'ack', id: m.id });
+    ackAfterPaint(m.id);
+  }
+  // 붙인 SVG 가 화면에 실제로 그려진 다음 프레임에 ack — 바로 보내면 앱이 젖은 선을 먼저 지워 글자가 한 번 깜빡였다(12-14 운영 태블릿)
+  function ackAfterPaint(id) {
+    var raf = window.requestAnimationFrame;
+    if (typeof raf !== 'function') { post({ t: 'ack', id: id }); return; }
+    raf(function () { raf(function () { post({ t: 'ack', id: id }); }); });
   }
   function feed(c, m) {
     var type = { down: 'pointerdown', move: 'pointermove', up: 'pointerup' }[m.kind];
