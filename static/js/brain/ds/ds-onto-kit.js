@@ -214,8 +214,9 @@
   }
 
   /** 오른쪽 능력 질문 — 점수 · 막대 · 켜기 전 → 지금 · ERP 재료 안내 · 아직 못 푸는 질문 다섯 · 모두 보기. */
-  function renderScore(box, summary) {
+  function renderScore(box, summary, more) {
     var sc = ov.score(summary.cq);
+    var health = ov.healthText(summary, more);
     var left = ov.fails(summary.cq, 5);
     dom.clear(box);
     box.appendChild(el('div', { cls: 'f-col', children: [
@@ -224,7 +225,9 @@
       el('progress', { cls: 'fb-onto-progress', attrs: { max: Math.max(sc.total, 1), value: sc.answered,
                                                          'aria-label': sc.total + '개 중 ' + sc.answered + '개 정답' } }),
       el('span', { cls: 'f-help', text: sc.help + '.' }),
-      ov.healthText(summary) ? el('span', { cls: 'f-help', attrs: { 'data-onto-health': '1' }, text: ov.healthText(summary) }) : null] }));
+      !health ? null : more ? el('button', { cls: 'fb-onto-link f-small', text: health, attrs: {
+        type: 'button', 'data-onto-health': '1', 'data-onto-kind': 'linking', 'data-onto-id': 'all' } })
+                            : el('span', { cls: 'f-help', attrs: { 'data-onto-health': '1' }, text: health })] }));
     if (summary.erp) {
       box.appendChild(el('div', { cls: 'f-callout f-callout-primary', attrs: { 'data-onto-erp-note': '1' }, children: [
         icon('data-lineage'), el('div', { cls: 'f-small', children: [

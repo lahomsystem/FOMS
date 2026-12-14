@@ -45,7 +45,7 @@ def test_dictionary_covers_every_standard_and_tool_name():
 
 def test_body_code_does_not_draw_developer_words():
     """본문 그리기 코드는 코드 글꼴(kit.code · f-mono)로 개발 말을 쓰지 않는다 — 원래 말은 ds-words 의 접이 칸만."""
-    for name in ("ds-onto-detail.js", "ds-onto-kit.js", "ds-agents-kit.js"):
+    for name in ("ds-onto-detail.js", "ds-onto-kit.js", "ds-onto-linking.js", "ds-agents-kit.js"):
         text = (JS / name).read_text(encoding="utf-8")
         assert "kit.code(" not in text and "code(src" not in text, name
         assert name != "ds-agents-kit.js" or "f-mono" not in text, name
