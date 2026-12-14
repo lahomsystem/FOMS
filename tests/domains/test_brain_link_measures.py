@@ -241,3 +241,77 @@ def test_same_day_since_fix_counts_only_steady_items_born_from_day_link_start(ap
     got = link_measures(db_session, viewer_of(admin), today=datetime.date(2026, 12, 13))
     assert got["same_day_since_fix"] == {"user": {"new": 2, "linked": 1, "pct": 50}}
     assert got["same_day_split"]["user"]["batch"]["new"] == 20  # 묶음은 나눔 칸에만 있다
+
+
+def _kst(month, day, hour, minute=0):
+    """한국 시각 → UTC naive(저장 꼴)."""
+    return datetime.datetime(2026, month, day, hour, minute) - datetime.timedelta(hours=9)
+
+
+def test_day_link_effect_counts_before_and_after_by_maker_and_lane(app):
+    # 낮 연결 켜기 전(11-27 ~ 12-11) · 켠 뒤(12-12 ~ 오늘) 비교 — 사람 승인(human)과 AI 바로 반영(auto)을 가른다
+    admin = person(db_session, "lm_effect_admin")
+    create(db_session, admin, "common/e-target", now=datetime.datetime(2026, 11, 20, 1, 0))
+    create(db_session, admin, "common/e-term", item_type="term", now=datetime.datetime(2026, 11, 20, 1, 0))
+
+    def human(key, when, tie=None, **extra):
+        item = create(db_session, admin, key, item_type=extra.pop("item_type", "build_rule"), now=when, **extra)
+        if tie is not None:
+            kind, end = ("broader", "common/e-term") if item.item_type == "term" else ("applies_to", "common/e-target")
+            link(db_session, admin, kind, key, end, now=tie)
+        return item
+
+    def auto(key, when, tie=None, by="agent:cs_handoff_learning", **extra):
+        item = human(key, when, tie, **extra)
+        item.created_by = by
+        db_session.query(BrainChange).filter_by(id=item.change_id).update({"decided_by": None})  # 사람 승인 없이 바로 반영
+        return item
+
+    same = datetime.timedelta(minutes=5)
+    next_day = datetime.timedelta(days=1)
+    # 사람 승인 — 켜기 전: 경계 11-27 첫날 · 12-11 끝날(밤 11시) 포함, 11-26 은 기간 앞
+    human("common/h-b-first", _kst(11, 27, 10), _kst(11, 27, 10) + same)  # 그날 이어짐
+    human("common/h-b-mid", _kst(12, 1, 10), _kst(12, 1, 10) + same)  # 그날 이어짐
+    human("common/h-b-mid2", _kst(12, 1, 11))  # 안 이어짐
+    human("common/h-b-last", _kst(12, 11, 23))  # 12-11 밤 11시 — 켜기 전 마지막 날
+    human("common/h-before-range", _kst(11, 26, 23, 30), _kst(11, 26, 23, 35))  # 기간 앞 — 세지 않음
+    human("common/h-night-b", _kst(12, 2, 3), _kst(12, 2, 3) + same)  # 0~7시 승인 — 세지 않음
+    # 사람 승인 — 켠 뒤
+    human("common/h-a-first", _kst(12, 12, 10), _kst(12, 12, 10) + same)  # 그날 이어짐
+    human("common/h-a-next", _kst(12, 14, 10), _kst(12, 14, 10) + next_day)  # 다음 날 이어짐 — 그날 아님
+    human("common/h-night-a", _kst(12, 12, 3), _kst(12, 12, 3) + same)  # 0~7시 승인 — 세지 않음(12-12 새벽)
+    human("common/h-term", _kst(12, 13, 10), _kst(12, 13, 10) + same, item_type="term")  # 넷 밖 종류 — 세지 않음
+    human("common/h-future", _kst(12, 15, 10))  # 오늘(12-14) 뒤 — 세지 않음
+    # AI 바로 반영 — 12-11 생은 켜기 전, 12-12 부터는 켠 뒤
+    auto("common/a-b-1211", _kst(12, 11, 10), _kst(12, 11, 10) + same)
+    auto("common/a-b-1210", _kst(12, 10, 10))
+    auto("common/a-before-range", _kst(11, 26, 23, 30), _kst(11, 26, 23, 35))
+    auto("common/a-a-1212", _kst(12, 12, 10), _kst(12, 12, 10) + same)
+    auto("common/a-a-1213", _kst(12, 13, 10))
+    for i in range(20):  # 몰아 넣은 묶음 — 세지 않음
+        auto(f"common/a-batch-{i:02d}", _kst(12, 13, 15) + datetime.timedelta(seconds=30 * i), _kst(12, 13, 16))
+    auto("common/a-term", _kst(12, 13, 12), _kst(12, 13, 12) + same, item_type="term")  # 넷 밖 종류 — 비교 줄에도 안 셈
+    only_user = human("common/u-written", _kst(12, 13, 11), _kst(12, 13, 11) + same)  # 사람이 직접 쓴 것 — auto 에 안 섞임
+    db_session.query(BrainChange).filter_by(id=only_user.change_id).update({"decided_by": None})
+    db_session.commit()
+
+    got = link_measures(db_session, viewer_of(admin), today=datetime.date(2026, 12, 14))["day_link_effect"]
+    assert set(got) == {"agent:cs_handoff_learning", "user"}
+    cell = lambda new, linked, pct, days: {"new": new, "linked": linked, "pct": pct, "days": days}  # noqa: E731
+    empty = cell(0, 0, None, 0)
+    assert got["user"]["human"] == {"before": cell(4, 2, 50, 3), "after": cell(2, 1, 50, 2)}
+    assert got["user"]["auto"] == {"before": empty, "after": empty}  # 사람이 쓴 것은 auto 가 아니다
+    assert got["agent:cs_handoff_learning"]["auto"] == {"before": cell(2, 1, 50, 2), "after": cell(2, 1, 50, 2)}
+    assert got["agent:cs_handoff_learning"]["human"] == {"before": empty, "after": empty}
+    assert link_measures(db_session, viewer_of(admin), today=datetime.date(2026, 12, 14))["same_day"]["days"] == 30  # 옛 칸 그대로
+
+
+def test_day_link_effect_follows_cs_agent_source_types_and_night_hours():
+    # brain 이 cs_agent 를 부르면 거꾸로 기대는 길이라 값을 따로 두고 여기서 같음을 묶는다
+    from foms.services.brain import quality
+    from foms.services.brain.quality_day_effect import DAY_LINK_START, DAY_SOURCE_TYPES, NIGHT_HOURS
+    from foms.services.cs_agent.handoff_learning import WINDOW_HOURS
+    from foms.services.cs_agent.handoff_learning_link_born import SOURCE_TYPES
+
+    assert DAY_SOURCE_TYPES == SOURCE_TYPES and NIGHT_HOURS == WINDOW_HOURS
+    assert quality.DAY_LINK_START == DAY_LINK_START == datetime.date(2026, 12, 12)

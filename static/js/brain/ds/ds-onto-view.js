@@ -12,7 +12,7 @@
 (function (root) {
   'use strict';
 
-  var KINDS = ['type', 'erp', 'links', 'actions', 'erp_actions', 'cq'];
+  var KINDS = ['type', 'erp', 'links', 'actions', 'erp_actions', 'cq', 'linking'];
   var DATATYPES = { text: '문자', int: '숫자', number: '숫자', date: '날짜', datetime: '날짜와 시간', enum: '하나 선택', list: '목록' };
   var BASIS = { rule: '규칙', calculator: '견적 계산기', order_data: '주문 정보', photo: '사진', human_judgment: '담당자 판단' };
   var STAGES = { propose: '제안', decide: '결정' };
@@ -185,11 +185,14 @@
     return pct === undefined || pct === null || isNaN(Number(pct)) ? '' : ', 다른 지식과 연결된 지식 ' + Number(pct) + '%';
   }
 
-  /** 점검 줄 — '안 이어진 지식 3개 · 규칙 어긋남 2개'(summary.health). 값이 없으면 빈 글. */
-  function healthText(summary) {
+  /** 점검 줄 — '안 이어진 지식 3개 · 규칙 어긋남 2개'(summary.health). 값이 없으면 빈 글. more(관리자 — 누르면 '지식 연결 현황')이면
+   *  '연결 안 된 지식 3개 · 규칙 어긋남 2개 · 자세히 보기'. */
+  function healthText(summary, more) {
     var h = summary && summary.health;
     if (!h) return '';
-    return '안 이어진 지식 ' + (Number(h.unlinked) || 0) + '개 · 규칙 어긋남 ' + (Number(h.violations_total) || 0) + '개';
+    var rule = '규칙 어긋남 ' + (Number(h.violations_total) || 0) + '개';
+    return more ? '연결 안 된 지식 ' + (Number(h.unlinked) || 0) + '개 · ' + rule + ' · 자세히 보기'
+                : '안 이어진 지식 ' + (Number(h.unlinked) || 0) + '개 · ' + rule;
   }
 
   /** 아직 못 푸는 질문(상태 '모자람'만) — 앞 n 개 {id, question, missing: [{label, erp}], erpFix} + 모두 수. 모자란 것은 재료 ·

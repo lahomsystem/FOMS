@@ -72,7 +72,9 @@ def test_switch_on_draws_the_onto_view_in_its_places(app, ids, monkeypatch):
         assert [body.index(p) for p in places] == sorted(body.index(p) for p in places), who
         assert 'data-onto-url="/api/brain/ontology"' in body and 'data-page-url="/brain"' in body
         assert "이 화면은 보기 전용입니다. 지식 종류와 항목을 바꾸려면 개발 담당자에게 요청해 주세요." in body
-        assert _scripts(body) == BASE + ["ds-onto-detail.js", "ds-onto.js"], who
+        linking = ["ds-onto-linking.js"] if who == "admin" else []  # 지식 연결 현황 — 관리자 몫
+        assert _scripts(body) == BASE + ["ds-onto-detail.js"] + linking + ["ds-onto.js"], who
+        assert ('data-quality-url="/api/brain/quality"' in body) == (who == "admin"), who
         assert not [n for n in OLD_DOM_SCRIPTS + ("brain-map.js",) if f"/{n}?" in body]
         assert "contexts/brain/brain.css" not in body and "vendor/cytoscape" not in body
         assert re.search(r"css/contexts/brain/ds/brain-ds-onto\.css\?v=[0-9a-f]{12}", body)
@@ -294,5 +296,7 @@ def test_fill_link_sits_under_the_question_only_when_the_page_allows_it():
 def test_health_line_reads_plain(summaries):
     assert _node("v.healthText({health: {unlinked: 3, violations_total: 2}})") == "안 이어진 지식 3개 · 규칙 어긋남 2개"
     assert _node("[v.healthText({}), v.healthText(null)]") == ["", ""]
+    assert _node("v.healthText({health: {unlinked: 3, violations_total: 2}}, true)") == "연결 안 된 지식 3개 · 규칙 어긋남 2개 · 자세히 보기"
+    assert _node("v.healthText({}, true)") == ""
     h = summaries["off"]["health"]
     assert _node("v.healthText(data)", summaries["off"]) == f"안 이어진 지식 {h['unlinked']}개 · 규칙 어긋남 {h['violations_total']}개"
