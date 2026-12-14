@@ -192,7 +192,7 @@ def _run(payload: dict[str, Any], sid: str, agent: str) -> dict[str, Any] | None
         return _skip(sid, card, skip, agent)
     if not plan and not dropped:  # 뺀 줄만 있으면 judge-dropped 한 줄로 알린다. 화면 글만으로는 총괄이 모른다 — 버림 줄과 같은 길로 다음 글 때 알린다(nudge)
         _log_nothing(sid, card, agent)
-    elif had_empty:  # 앞서 남긴 "적지 않았습니다" 알림이 낡았다 — 실제로 적은 결과로 바꿔 알린다(nudge)
+    elif had_empty and plan:  # 앞서 남긴 "적지 않았습니다" 알림이 낡았다 — 실제로 적은 결과로 바꿔 알린다(nudge). 빼기만 했으면 judge-dropped 한 줄로 충분하다
         _log_nothing(sid, card, agent, recorded=judge.done_text(card, plan, dropped))
     return _note(judge.done_text(card, plan, dropped))
 

@@ -13,8 +13,11 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
+import sys
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +42,7 @@ class CardData:
     edits: list[dict[str, Any]] = field(default_factory=list)
     state: list[dict[str, Any]] = field(default_factory=list)
     problems: dict[str, list[str]] = field(default_factory=dict)
+    gate_tampers: list[dict[str, Any]] = field(default_factory=list)  # `_log/gate_log.jsonl` 로 간 · 창 폴더에 남은 이 카드의 tamper 줄
 
     @property
     def card_dir(self) -> Path:
@@ -64,8 +68,100 @@ def _safe_read(path: Path, problems: dict[str, list[str]]) -> list[dict[str, Any
     return rows
 
 
+GATE_UNREAD = "9999"  # 파일 시각도 못 잴 때 자리 줄의 시각 — 어느 판정 · 승인 줄보다 늦어 항목을 연 채로 둔다
+_GATE_CACHE: dict[str, tuple[tuple[int, int], tuple[list[dict[str, Any]], bool]]] = {}  # 경로 → (크기 · 고친 시각, (tamper 줄, 깨짐))
+
+
+def _gate_rows_cached(path: Path) -> tuple[list[dict[str, Any]], bool]:
+    """(gate_log 의 `tamper` 줄 전부(모든 카드), 그 기록이 깨졌나). 파일 크기 · 고친 시각이 그대로면 다시 읽지 않는다.
+
+    크기 · 시각은 읽기 전에 재므로, 그 사이 줄이 붙으면 다음 부름에서 값이 달라 다시 읽는다(덜 읽는 쪽으로는 틀리지 않는다).
+    """
+    st = path.stat()
+    key = (st.st_size, st.st_mtime_ns)
+    hit = _GATE_CACHE.get(str(path))
+    if hit and hit[0] == key:
+        return hit[1]
+    got: tuple[list[dict[str, Any]], bool] = ([], False)
+    if b'"tamper"' in path.read_bytes():
+        rows, probs = ol.read_checked(path)
+        got = ([r for r in rows if r.get("k") == "tamper"], bool(probs))
+    _GATE_CACHE[str(path)] = (key, got)
+    return got
+
+
+def _mtime_kst(path: Path) -> str:
+    """파일을 마지막으로 고친 시각(KST, 초 단위). 못 재면 `GATE_UNREAD`.
+
+    자리 줄의 시각으로 쓴다 — 사람이 확인한 뒤 받은 답(`seen`)이 이보다 늦으면 승인으로 닫히고, 그 뒤 파일이 또
+    바뀌면 시각이 늦어져 다시 열린다. 늘 `GATE_UNREAD` 를 쓰면 한 번 깨진 기록 때문에 영영 닫을 수 없다.
+    """
+    try:
+        return datetime.fromtimestamp(path.stat().st_mtime, ol.KST).isoformat(timespec="seconds")
+    except (OSError, ValueError, OverflowError):
+        return GATE_UNREAD
+
+
+def _gate_spot(name: str, why: str, path: Path, since: str) -> list[dict[str, Any]]:
+    """항목을 연 채로 두는 자리 줄(시각은 그 파일을 고친 때 — `_mtime_kst`). 카드를 열기(`since`) 전에 고친 채
+    그대로면 내지 않는다 — 이 카드의 줄은 연 뒤에만 생기니, 깨진 기록 하나로 새 카드마다 큰 일이 되지 않게."""
+    t = _mtime_kst(path)
+    if t < since:
+        return []
+    return [{"k": "tamper", "card": name, "t": t, "file": "_log/gate_log.jsonl", "unread": True, "why": why}]
+
+
+def gate_tampers(name: str, since: str = "") -> list[dict[str, Any]]:
+    """카드 장부가 깨져 `_log/gate_log.jsonl` 로 간 이 카드의 `tamper` 줄(`edits_bash.watch_ledgers`).
+
+    셸이 장부를 두 번에 나눠 되감으면(줄 자르기 → 끝 표시 맞추기) 카드 장부에는 아무것도 남지 않고 이 줄만 남는다.
+    카드를 읽을 때마다 부르므로 파일이 그대로면 한 번 읽은 줄을 다시 쓴다(`_gate_rows_cached`). 이 기록이 깨졌으면
+    읽힌 줄에 자리 줄 하나(`unread`, 시각은 파일을 고친 때)를 더한다 — 사슬이 앞에서 어긋나면 그 뒤 줄은 안 읽혀
+    이 카드 줄이 거기 있었는지 모르기 때문이다(판정 쪽 `judge_tamper` 도 이때 합격을 적지 않는다). 못 읽으면(잠금
+    시간 넘김 · 깨진 글자 등) 고장 줄을 남기고 같은 자리 줄을 낸다 — 빈 목록을 내면 닫힌 것처럼 보인다.
+    `since` 는 카드를 연 시각이다 — 그보다 앞에 고친 채인 기록에는 자리 줄을 내지 않는다(`_gate_spot`).
+    """
+    path = ol.tasks_root() / "_log" / "gate_log.jsonl"
+    try:
+        rows, broken = _gate_rows_cached(path) if path.is_file() else ([], False)
+    except (ol.LedgerError, OSError, TimeoutError, ValueError) as exc:  # ValueError — 깨진 UTF-8(`UnicodeDecodeError`)
+        try:
+            ol.log_error("task_card_state", f"gate_log 의 tamper 줄을 읽지 못함({name}): {type(exc).__name__}: {exc}"[:300])
+        except (ol.LedgerError, OSError, TimeoutError) as err:  # 고장 줄도 못 적으면 오류 출력에라도 알린다
+            print(f"task_card_state: gate_log 를 못 읽었고 고장 줄도 못 적음({name}): {err}", file=sys.stderr)
+        return _gate_spot(name, "gate_log 를 읽지 못했습니다", path, since)
+    mine = [r for r in rows if r.get("card") == name]
+    return mine + _gate_spot(name, "gate_log 가 깨져 뒤쪽 줄을 읽지 못했을 수 있습니다", path, since) if broken else mine
+
+
 def _session_dir(sid: str) -> Path:
     return ol.tasks_root() / "_sessions" / sid
+
+
+PENDING_NAME = "tamper_pending.json"  # 창 폴더에 남긴, 아직 못 적은 tamper(`.claude/hooks/orderkeep/edits_tamper.py`)
+
+
+def pending_tampers(name: str, sessions: list[str]) -> list[dict[str, Any]]:
+    """붙은 창 폴더에 남은 이 카드의 못 적은 `tamper`(카드 장부와 gate_log 가 함께 깨져 적을 데가 없던 줄).
+
+    다음 훅이 다시 적기 전에 셸이 끝 표시를 맞춰 장부가 온전해 보여도 이 줄로 항목을 연 채 둔다. 아직 장부에 못
+    옮긴 기록 파일이 깨졌으면 자리 줄(시각은 그 파일을 고친 때)을 낸다 — 빈 목록이면 닫힌 것처럼 보인다.
+    """
+    out: list[dict[str, Any]] = []
+    for sid in sessions:
+        path = _session_dir(sid) / PENDING_NAME
+        try:
+            rows = json.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            continue
+        except (OSError, ValueError):
+            rows = None
+        if not isinstance(rows, list):
+            rows = [{"card": name, "t": _mtime_kst(path), "file": f"_sessions/{sid}/{PENDING_NAME}",
+                     "why": "아직 장부에 못 옮긴 tamper 기록을 읽지 못했습니다"}]
+        out += [{**r, "k": "tamper", "session": sid, "pending": True} for r in rows
+                if isinstance(r, dict) and r.get("card") == name]
+    return out
 
 
 def ranges_from_events(events: list[dict[str, Any]]) -> tuple[str, dict[str, dict[str, list]]]:
@@ -118,6 +214,8 @@ def load_card(name: str, repo_root: Path | None = None, window: int | None = Non
     data.events = _safe_read(events_path, data.problems)
     data.status, ranges = ranges_from_events(data.events)
     data.sessions = list(ranges)
+    opened = next((str(r.get("t") or "") for r in data.events if r.get("k") == "open"), "")
+    data.gate_tampers = gate_tampers(name, opened) + pending_tampers(name, data.sessions)
     for sid, rng in ranges.items():
         for f in FILES:
             rows = _safe_read(_session_dir(sid) / f"{f}.jsonl", data.problems)

@@ -249,16 +249,17 @@ def test_goal_check_on_tamper_number_is_dropped(env):
 # ---------------------------------------------------------------- 적지 않음
 
 def test_broken_ledger_refuses_tamper_pass(env):
-    """창 장부가 깨졌으면 "장부가 깨짐"(#4)이 서고 tamper 는 #5 다. #5 합격은 적지 않고 까닭을 알린다."""
+    """창 장부가 깨졌으면 tamper 는 #4, "장부가 깨짐"은 그 뒤 #5 다(장부가 고쳐져도 tamper 번호가 안 밀리게).
+    #4 합격은 적지 않고 까닭을 알린다."""
     add_tamper()
     break_window_ledger()
     judge_call([1, 2, 3, 4, 5])
     out = judge_stop.handle(report(env, [verdict(4), verdict(5)]))
     assert verdict_items() == [1, 2, 3]
-    assert status(env, 4) == ("broken", "안 봄") and status(env, 5) == ("tamper", "안 봄")
-    assert "장부가 온전하지 않아" in out["systemMessage"] and "(#5)" in out["systemMessage"]
+    assert status(env, 4) == ("tamper", "안 봄") and status(env, 5) == ("broken", "안 봄")
+    assert "장부가 온전하지 않아" in out["systemMessage"] and "(#4)" in out["systemMessage"]
     assert "task_card_read.py status" in out["systemMessage"]
-    assert "없던 항목(#4)" in out["systemMessage"] and dropped_items() == [[4, 5]]
+    assert "없던 항목(#5)" in out["systemMessage"] and dropped_items() == [[4, 5]]
 
 
 def test_card_folder_ledger_broken_refuses_tamper_pass(env):
@@ -276,10 +277,10 @@ def test_broken_ledger_still_writes_tamper_fail(env):
     """불합격은 장부가 깨져도 적는다. 장부가 깨진 동안 상태는 '안 봄'으로 열려 있다."""
     add_tamper()
     break_window_ledger()
-    judge_call([5])
-    judge_stop.handle(report(env, [verdict(5, "fail")]))
-    assert verdict_items(auto="tamper") == [5]
-    assert status(env, 5) == ("tamper", "안 봄") and 5 in state(env)["remaining"]
+    judge_call([4])
+    judge_stop.handle(report(env, [verdict(4, "fail")]))
+    assert verdict_items(auto="tamper") == [4]
+    assert status(env, 4) == ("tamper", "안 봄") and 4 in state(env)["remaining"]
 
 
 def test_broken_item_is_never_closed_by_verdict(env):
@@ -443,3 +444,23 @@ def test_background_refusal_only_is_one_true_line(env):
     (text, _), = nudge.judge_skip_lines(SID, set())
     assert text.startswith("판정 일꾼의 보고를 카드에 옮겨 적지 않았습니다") and "진짜 장부나 비교 보고서" in text
     assert "빼고 적었습니다" not in text and "하나도 없어" not in text
+
+
+def test_gate_log_only_tamper_opens_item_and_refuses_pass(env):
+    """두 번에 나눠 되감아 카드 장부엔 흔적이 없고 gate_log 에만 진짜 장부 줄이 남아도 항목이 열리고 판정으로 닫히지 않는다."""
+    gate_tamper(f"{CARD}/events.jsonl")
+    assert judge_call([]) == {"tamper_no": 4, "tamper_upto": 0}
+    out = judge_stop.handle(report(env, [verdict(4)]))
+    assert verdict_items(auto="tamper") == [] and status(env, 4) == ("tamper", "안 봄")
+    assert "사람이 장부를 직접 확인한 뒤, 사장님 승인(줄여서 하기)을 받으면 이 항목을 빼고 카드를 닫을 수 있습니다" in (
+        out["systemMessage"])
+
+
+def test_gate_log_only_record_file_closes_then_later_gate_row_reopens(env):
+    """gate_log 쪽 줄이 기록 파일만 가리키면 합격으로 닫히고, 그 뒤 gate_log 에 새 줄이 생기면 다시 열린다."""
+    gate_tamper("_log/x.jsonl")
+    judge_call([])
+    judge_stop.handle(report(env, [verdict(4)]))
+    assert status(env, 4) == ("tamper", "합격")
+    gate_tamper("_log/x.jsonl")
+    assert status(env, 4) == ("tamper", "안 봄") and 4 in state(env)["remaining"]

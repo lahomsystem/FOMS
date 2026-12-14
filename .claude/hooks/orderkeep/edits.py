@@ -149,7 +149,11 @@ def sha256_file(path: Path) -> str:
 # ---------------------------------------------------------------- 카드
 
 def current_card(sid: str) -> str | None:
-    """`card` 파일에 적힌, 지금 열려 있는 카드 이름. 비었거나 닫힌 카드면 None."""
+    """`card` 파일에 적힌, 지금 열려 있고 이 창이 붙은 카드 이름. 비었거나 닫혔거나 이 창이 안 붙은 카드면 None.
+
+    셸이 `card` 파일을 열린 남의 카드로 바꿔도 이 창의 카드로 치지 않는다 — 그러면 다음 고치기에서 `ensure_card` 가
+    이 창의 닫힌 카드를 다시 열거나 새 카드를 연다(붙는 길 `task_card.py open · attach` 는 `attached` 를 먼저 적는다).
+    """
     try:
         name = card_file(sid).read_text(encoding="utf-8").strip()
     except OSError:
@@ -160,10 +164,10 @@ def current_card(sid: str) -> str | None:
     if not events.is_file():
         return None
     try:
-        status, _ = tcsl.ranges_from_events(ol.read(events))
+        status, ranges = tcsl.ranges_from_events(ol.read(events))
     except ol.LedgerError:
         return name  # 깨진 카드도 붙은 채로 둔다 — 읽는 쪽이 "깨짐"으로 보인다
-    return name if status == "open" else None
+    return name if status == "open" and sid in ranges else None
 
 
 def _write_card_file(sid: str, name: str) -> None:
@@ -230,7 +234,7 @@ def ensure_card(sid: str, work_root: Path | None) -> str:
         return name
     floor, last = _closed_cards(sid)
     if last and not _owner_spoke_since(sid, last[1].get("owner")):
-        ol.append(ol.tasks_root() / last[0] / "events.jsonl", "reopened", BY)
+        ol.append(ol.tasks_root() / last[0] / "events.jsonl", "reopened", BY, session=sid)
         _write_card_file(sid, last[0])
         return last[0]
     name = _new_name(sid)

@@ -12,6 +12,13 @@
 - 가상 항목 "셸이 장부를 건드림"의 판정 줄은 번호가 아니라 `auto: "tamper"` 칸으로 붙는다(번호는 항목이 늘면
   밀리므로). 합격 줄은 그 줄의 `upto` 번까지의 `tamper` 줄만 덮고, 그 뒤에 새 `tamper` 줄이 생기면 다시 열린다.
   "장부가 깨짐"은 판정으로 닫지 않는다 — 장부가 온전해져야 빠진다. `auto` 칸이 있는 판정 줄은 다른 항목에 붙지 않는다.
+- 카드 장부가 깨진 동안 `_log/gate_log.jsonl` 로 간 이 카드의 `tamper` 줄(`CardData.gate_tampers`)도 이 항목을 연다.
+  셸이 장부를 두 번에 나눠 되감으면 카드 장부에는 흔적이 남지 않기 때문이다. 그 줄에는 카드 줄 번호가 없어 `upto` 대신
+  시각으로 견준다 — 마지막 판정 줄과 같은 초이거나 늦게 생긴 줄이 있으면 다시 연다.
+- 진짜 장부를 건드려 판정으로 못 닫는 이 항목은 사람이 확인한 뒤 `short` 승인으로 뺀다. 그 승인 줄도 `auto: "tamper"` 와
+  `upto` 를 달고 판정 줄과 같은 규칙으로 붙는다. 다만 사람이 본 때는 답을 받은 때라서 승인 줄의 `upto` 는 답 줄 시각
+  앞의 `tamper` 줄까지고, gate_log 쪽 줄은 승인 줄의 `seen`(답 줄 시각)과 견준다. 번호만 있는 승인 줄은 장부 항목에만
+  붙고 가상 항목에는 붙지 않는다.
 """
 
 from __future__ import annotations
@@ -120,10 +127,10 @@ def due_autos(data: CardData, reasons: list[str], items: list[dict[str, Any]]) -
         due.append("cover")
     if reasons and not covers and not (reasons == ["mockup"] and not screen):
         due.append("goal")
+    if _rows(data, "tamper") or data.gate_tampers:  # "장부가 깨짐" 앞 — 장부가 고쳐져 그 항목이 빠져도 번호가 안 밀린다
+        due.append("tamper")
     if data.problems:
         due.append("broken")
-    if _rows(data, "tamper"):
-        due.append("tamper")
     return [d for d in due if d not in written]
 
 
@@ -134,7 +141,7 @@ def kept_big(data: CardData) -> bool:
     """
     if data.status == "moved":
         return False
-    return bool(data.problems or _rows(data, "tamper")
+    return bool(data.problems or _rows(data, "tamper") or data.gate_tampers
                 or any(r.get("auto") in LEDGER_AUTOS for r in _rows(data, "check")))
 
 
@@ -224,15 +231,33 @@ def plain_judged(judged: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [r for r in judged if not r.get("auto")]
 
 
+def _tamper_after(data: CardData, row: dict[str, Any]) -> bool:
+    """`row`(판정 · 승인 줄)가 덮지 못하는 `tamper` 줄이 있나 — 카드 쪽은 `upto` 뒤, gate_log 쪽은 같은 초이거나 뒤."""
+    upto = int(row.get("upto") or 0)
+    if any(int(r.get("n") or 0) > upto for r in _rows(data, "tamper")):
+        return True
+    seen = str(row.get("seen") or row.get("t", ""))  # 승인 줄은 답을 받은 때(`seen`), 판정 줄은 적은 때
+    return any(str(r.get("t", "")) >= seen for r in data.gate_tampers)  # 같은 초면 연다
+
+
 def tamper_status(data: CardData, judged: list[dict[str, Any]]) -> str:
     """"셸이 장부를 건드림": 마지막 판정 줄(`auto: tamper`)이 그 뒤 `tamper` 줄 없이 합격이고 장부가 온전할 때만 합격."""
     rows = [r for r in judged if r.get("k") == "verdict" and r.get("auto") == TAMPER]
-    if not rows or data.problems:
-        return UNSEEN
-    upto = int(rows[-1].get("upto") or 0)
-    if any(int(r.get("n") or 0) > upto for r in _rows(data, "tamper")):
+    if not rows or data.problems or _tamper_after(data, rows[-1]):
         return UNSEEN
     return PASS if rows[-1].get("result") == "pass" else FAIL
+
+
+def approved(data: CardData, item: dict[str, Any]) -> bool:
+    """승인(allow · short) 줄이 이 항목에 붙었나. 번호 줄은 장부 항목에만, `auto: tamper` 줄은 그 가상 항목에만 붙는다.
+
+    tamper 승인 줄은 판정 줄처럼 `upto` 뒤나 같은 초 뒤에 `tamper` 줄이 생기면 다시 연다(사람이 본 뒤의 줄이므로).
+    """
+    rows = _rows(data, "allow") + _rows(data, "short")
+    if item.get("virtual"):
+        mine = [r for r in rows if r.get("auto") == TAMPER] if item.get("auto") == TAMPER else []
+        return bool(mine) and not _tamper_after(data, mine[-1])
+    return any(not r.get("auto") and int(r.get("item") or 0) == item["no"] for r in rows)
 
 
 def _auto_status(data: CardData, item: dict[str, Any], verdict: dict | None,
@@ -260,7 +285,7 @@ def _auto_status(data: CardData, item: dict[str, Any], verdict: dict | None,
 def item_status(data: CardData, item: dict[str, Any], judged: list[dict[str, Any]]) -> tuple:
     """항목 하나의 (상태, 덧붙일 말 목록)."""
     no = item["no"]
-    if any(int(r.get("item") or 0) == no for r in _rows(data, "allow") + _rows(data, "short")):
+    if approved(data, item):
         return APPROVED, []
     plain = plain_judged(judged)
     if item["kind"] == "goal":

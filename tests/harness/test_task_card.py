@@ -143,6 +143,39 @@ def test_allow_and_short_with_right_tag_pass(env):
     assert [(r["k"], r["item"], r["pick"]) for r in rows] == [("allow", 1, pick), ("short", 2, pick)]
 
 
+def _tamper_no(name: str) -> int:
+    import task_card_state as tcs
+    st = tcs.card_state(name, repo_root=ol.tasks_root().parent / "repo")
+    return next(it["no"] for it in st["items"] if it["auto"] == "tamper")
+
+
+def _item_status(name: str, no: int) -> str:
+    import task_card_state as tcs
+    st = tcs.card_state(name, repo_root=ol.tasks_root().parent / "repo")
+    return next(it["status"] for it in st["items"] if it["no"] == no)
+
+
+def test_short_takes_tamper_virtual_item_and_sticks_by_auto(env):
+    """판정으로 못 닫는 '셸이 장부를 건드림'은 표지 단 답으로 `short` 해 뺀다. 승인 줄은 `auto` · `upto` 로 붙어
+    항목이 늘어 번호가 밀려도 따라가고, 새 장부 항목에는 붙지 않으며, 승인 뒤 새 tamper 줄이 생기면 다시 열린다."""
+    start()
+    prompt("시안대로 해 주세요.")
+    run("order", "--pick", f"{PICK}:1")
+    t = ol.append(ol.tasks_root() / "work" / "events.jsonl", "tamper", "t", file="_sessions/x/edits.jsonl", why="x")
+    no = _tamper_no("work")
+    assert run("allow", str(no), "--pick", answer("예", f"빼도 됩니까? [카드 work #{no}]")) == 2  # allow 는 받지 않는다
+    assert run("short", str(no), "--pick", answer("예", "빼도 됩니까? [카드 work #1]")) == 3  # 표지 규칙은 그대로
+    assert run("short", str(no), "--pick", answer("예", f"빼도 됩니까? [카드 work #{no}]")) == 0
+    row = [r for r in events("work") if r["k"] == "short"][-1]
+    assert (row["item"], row["auto"], row["upto"]) == (no, "tamper", t["n"])
+    assert _item_status("work", no) == "승인됨"
+    assert run("add-check", "나중 일", "--kind", "기타") == 0
+    assert _tamper_no("work") == no + 1 and _item_status("work", no + 1) == "승인됨"
+    assert _item_status("work", no) != "승인됨"  # 번호를 차지한 새 장부 항목에는 붙지 않는다
+    ol.append(ol.tasks_root() / "work" / "events.jsonl", "tamper", "t", file="_log/x.jsonl", why="x")
+    assert _item_status("work", no + 1) == "안 봄"
+
+
 def test_keep_both_answer_cannot_approve(env):
     start()
     prompt("시안대로 해 주세요.")

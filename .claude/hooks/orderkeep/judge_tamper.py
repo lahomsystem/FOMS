@@ -14,7 +14,9 @@
   장부(`order_ledger_checks.is_ledger_rel`)나 비교 보고서 폴더(`<카드>/compare/…`)를 가리킨 줄이 하나라도 있으면
   적지 않는다 — 장부와 끝 표시를 함께 지우면 사슬은 온전하게 나오므로, 사슬 검사만으로는 없어지거나 줄어든 장부가
   온전하다고 증명할 수 없다(총괄 결정). 카드 장부가 깨진 동안 생겨 `_log/gate_log.jsonl` 로 간 이 카드의 `tamper`
-  줄(`edits_bash.watch_ledgers`)도 같이 본다 — 그쪽은 카드 줄 번호가 없어 `upto` 와 상관없이 본다.
+  줄(`edits_bash.watch_ledgers`)도 같이 본다 — 그쪽은 카드 줄 번호가 없어 `upto` 와 상관없이 본다. 그 기록이 깨져
+  있으면(다시 불러도 안 풀린다) 합격을 적지 않는다(`gate`). 판정으로 못 닫는 항목은 사람이 확인한 뒤
+  `task_card.py short <번호> --pick …` 로 뺀다(`task_card_items._tamper_fields`).
 - 판정하는 사이 `tamper` 줄이 새로 생기면 합격은 적되 항목은 열린 채 남는다. 알림에 그 까닭(`reopened`)을 붙인다.
 - "장부가 깨짐"(`broken`)은 여기서 열지 않는다 — 판정으로 닫지 못하고 장부가 온전해져야 빠진다.
 - `call_fields()` · `context()` 는 장부를 읽으므로 잠금 밖에서 부른다. `split()` · `mark()` 는 받은 줄만 쓰는 순수 함수다.
@@ -38,13 +40,19 @@ from task_card_state_load import load_card  # noqa: E402
 
 READ_ERRORS = (ol.LedgerError, OSError, TimeoutError, ValueError)
 _ITEM = "'셸이 장부를 건드림' 항목({nos})"
+_SHORT = ("사람이 장부를 직접 확인한 뒤, 사장님 승인(줄여서 하기)을 받으면 이 항목을 빼고 카드를 닫을 수 있습니다 — "
+          "물음에 `[카드 <카드> #<번호>]` 표지를 달아 받은 답으로 "
+          "`python tools/harness/task_card.py short <번호> --pick <답 번호>` 를 부릅니다.")
 NOTES = {
     "unread": "장부를 읽지 못해 " + _ITEM + "의 합격은 적지 않았습니다. 잠시 뒤 판정 일꾼을 다시 불러 주세요.",
     "broken": ("장부가 온전하지 않아 " + _ITEM + "의 합격은 적지 않았습니다. "
                "`python tools/harness/task_card_read.py status --card <카드> --json` 의 `broken` 칸과 "
                "`python tools/harness/order_ledger.py verify <카드>` 로 깨진 장부를 확인하세요."),
+    "gate": ("카드 장부가 깨졌을 때 대신 적어 두는 기록(`_log/gate_log.jsonl`)이 깨졌습니다. 그래서 " + _ITEM
+             + "은 판정으로 닫을 수 없습니다. 이 기록은 덧붙이기만 하므로 판정 일꾼을 다시 불러도 그대로입니다. " + _SHORT
+             + " 답을 받은 뒤에 이 기록이 또 바뀌면 항목이 다시 열립니다."),
     "ledger": ("진짜 장부나 비교 보고서를 건드린 줄이 있어 " + _ITEM + "은 판정으로 닫을 수 없습니다 — 사람이 직접 "
-               "확인해야 합니다. 사람이 장부를 확인한 뒤 사장님 승인(줄여서 하기)을 받아 남긴 채 닫을 수 있습니다."),
+               "확인해야 합니다. " + _SHORT),
     "moved": ("판정을 부른 뒤 항목이 늘어, 부를 때 '셸이 장부를 건드림'이던 번호({nos})가 지금은 다른 항목입니다. "
               "그 번호의 판정은 적지 않았으니 판정 일꾼을 다시 불러 주세요."),
     "reopened": ("판정하는 사이 '셸이 장부를 건드림' 줄이 새로 생겨, " + _ITEM + "은 합격을 적었어도 열린 채 남았습니다. "
@@ -95,10 +103,13 @@ def _touched_ledger(events: list[dict[str, Any]], upto: int | None) -> bool:
     return False
 
 
-def _gate_rows(card: str) -> list[dict[str, Any]]:
-    """카드 장부를 못 써서 `_log/gate_log.jsonl` 로 간 이 카드의 `tamper` 줄."""
+def _gate_rows(card: str) -> tuple[list[dict[str, Any]], bool]:
+    """(카드 장부를 못 써서 `_log/gate_log.jsonl` 로 간 이 카드의 줄, 그 기록이 깨졌나). 잠금을 못 잡으면 예외."""
     path = ol.tasks_root() / "_log" / "gate_log.jsonl"
-    return [r for r in ol.read(path) if r.get("card") == card] if path.is_file() else []
+    if not path.is_file():
+        return [], False
+    rows, problems = ol.read_checked(path)
+    return [r for r in rows if r.get("card") == card], bool(problems)
 
 
 def context(card: str, call: dict[str, Any]) -> dict[str, Any] | None:
@@ -112,10 +123,11 @@ def context(card: str, call: dict[str, Any]) -> dict[str, Any] | None:
     try:
         data = load_card(card)
         broken = bool(data.problems or chk.verify(card))
-        touched = _touched_ledger(data.events, upto) or _touched_ledger(_gate_rows(card), None)
+        gate, gate_broken = _gate_rows(card)
+        touched = _touched_ledger(data.events, upto) or _touched_ledger(gate, None)
     except READ_ERRORS:
         return {"no": no, "upto": upto, "refuse": "unread"}
-    refuse = "broken" if broken else "ledger" if touched else None
+    refuse = "broken" if broken else "gate" if gate_broken else "ledger" if touched else None
     return {"no": no, "upto": upto, "refuse": refuse}
 
 

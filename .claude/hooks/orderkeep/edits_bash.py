@@ -232,8 +232,9 @@ def bash_pre(payload: dict[str, Any]) -> dict[str, Any] | None:
     watch = watch_files(data)
     t0_ns = time.time_ns()  # git status 앞 — 이보다 늦게 고친 파일만 이 명령이 손댔을 수 있다
     status = git_status(repo, watch) if repo else []
-    from . import edits_shell
+    from . import edits_shell, edits_tamper
     rec = {"t": time.time(), "card": card, "repo": repo, "watch": watch, "bg": None,
+           "pending_n": edits_tamper.pending_count(sid), "pending_sig": edits_tamper.pending_sig(sid),
            "command": command, "cwd": cwd if isinstance(cwd, str) else None,
            **edits_shell.baseline(repo, status, t0_ns), "tasks": tasks_snapshot()}
     core.dump_json(pre_path(sid, tid), rec)
@@ -265,12 +266,17 @@ def _card_for(rel: str, sid: str) -> str | None:
 
 
 def _pruned(rel: str) -> bool:
+    """`prune` 이 치운 창 폴더(`what` 에 폴더 이름) · Bash 앞 기록(`<창>/bash_pre/<파일>`)의 파일인가. 글자를 정확히 견준다."""
+    parts = rel.split("/")[1:] if rel.startswith("_heads/") else rel.split("/")
+    if len(parts) < 2 or parts[0] != "_sessions":
+        return False
     log = ol.tasks_root() / "_log" / "gate_log.jsonl"
     try:
         rows = ol.read(log) if log.is_file() else []
     except ol.LedgerError:
         return False
-    return any(r.get("k") == "pruned" and rel in str(r.get("what") or "") for r in rows)
+    keys = {parts[1], "/".join(parts[1:])}
+    return any(r.get("k") == "pruned" and keys & {str(w) for w in r.get("what") or []} for r in rows)
 
 
 def _same_report(report: str, rel: str, sub: str) -> bool:
@@ -326,6 +332,9 @@ def _findings(pre: dict[str, list[int]], now: dict[str, list[int]]) -> dict[str,
                 ledgers.add(rel)
         elif rel.startswith("_heads/") and rel.endswith(".head"):
             ledgers.add(rel[len("_heads/"):-len(".head")])
+        elif rel.startswith("_sessions/") and rel.endswith("/" + tcsl.PENDING_NAME):
+            if cur is None and not _pruned(rel):  # 훅은 다 적어도 지우지 않고 `[]` 로 둔다(`edits_tamper._save`)
+                found[rel] = "아직 장부에 못 옮긴 tamper 기록 파일이 없어졌습니다"
         elif "/compare/" in rel:
             why = "비교 보고서가 없어졌습니다" if cur is None else None
             why = why or _compare_problem(rel)
@@ -339,20 +348,20 @@ def _findings(pre: dict[str, list[int]], now: dict[str, list[int]]) -> dict[str,
 
 
 def watch_ledgers(sid: str, rec: dict[str, Any]) -> list[dict[str, Any]]:
-    """앞 기록과 견줘 셸이 장부를 건드렸으면 `tamper` 를 적는다. 다른 창이 덧붙인 것은 걸지 않는다."""
-    rows: list[dict[str, Any]] = []
+    """앞 기록과 견줘 셸이 장부를 건드렸으면 `tamper` 를 적는다. 다른 창이 덧붙인 것은 걸지 않는다.
+
+    견주기 전에 못 적고 남겨 둔 `tamper` 부터 다시 적고, `card` 파일이 열린 카드를 놓쳤는지 본다(`edits_tamper`).
+    카드 장부와 `gate_log` 가 함께 깨져 적을 데가 없으면 창 폴더에 "아직 장부에 못 옮긴 기록"으로 남긴다 — 예외로 흘려보내면 흔적이 없다.
+    """
+    from . import edits_tamper as et
+
+    rows: list[dict[str, Any]] = et.flush(sid, rec.get("card"), rec) + et.watch_card_file(sid, rec)
     now = tasks_snapshot()
     rec["tasks"] = seen = dict(rec.get("tasks") or {})
     for rel, why in _findings(dict(seen), now).items():
         card = _card_for(rel, sid)
-        try:
-            if not card:
-                raise ol.LedgerError("카드 없음")
-            rows.append(ol.append(ol.tasks_root() / card / "events.jsonl", "tamper", core.BY,
-                                  file=rel, why=why))
-        except ol.LedgerError:
-            rows.append(ol.append(ol.tasks_root() / "_log" / "gate_log.jsonl", "tamper", core.BY,
-                                  session=sid, card=card, file=rel, why=why))
+        row = et.record(sid, card, rel, why)
+        rows += [row] if row else []
         # 적은 것은 바로 기록에 — 맞추다 깨져 되돌린 기록을 다시 맞춰도 같은 tamper 줄을 겹쳐 적지 않게(`_shell_rows` 와 같다)
         for key in (rel, f"_heads/{rel}.head"):
             if key in now:
@@ -397,14 +406,19 @@ def settle(sid: str, tid: str, rec: dict[str, Any], final: bool,
     return rows
 
 
-def _card_lost(rec: Any) -> bool:
-    """앞 기록이 "큰 일 카드가 열려 있었다"고 적었는데 그 카드 장부(`events.jsonl`)가 지금 없는가.
+def _card_lost(rec: Any, sid: str) -> bool:
+    """앞 기록이 "큰 일 카드가 열려 있었다"고 적었는데 그 카드 장부(`events.jsonl`)가 지금 없거나,
+    카드는 아직 이 창에 열려 있는데 창의 `card` 파일이 비었는가(`edits_tamper.card_dropped`).
 
-    카드가 열려 있었다는 사실은 `events.jsonl` 이 아니라 앞 기록(`card` 칸)에 기대어 안다.
-    장부를 통째로 지우면 `current_card` 가 None 을 돌려주므로, 거기에만 기대면 감시를 건너뛴다(§9.1-34).
+    카드가 열려 있었다는 사실은 `events.jsonl` · `card` 파일이 아니라 앞 기록(`card` 칸)에 기대어 안다.
+    장부를 통째로 지우거나 `card` 파일을 비우면 `current_card` 가 None 을 돌려주므로, 거기에만 기대면 감시를
+    건너뛴다(§9.1-34 · 12-14 검토).
     """
+    from . import edits_tamper
+
     card = rec.get("card") if isinstance(rec, dict) else None
-    return bool(card) and not (ol.tasks_root() / str(card) / "events.jsonl").exists()
+    return bool(card) and (not (ol.tasks_root() / str(card) / "events.jsonl").exists()
+                           or edits_tamper.card_dropped(sid, rec) is not None)
 
 
 def bash_post(payload: dict[str, Any], synced: list[dict] | None = None) -> list[dict[str, Any]]:
@@ -413,18 +427,20 @@ def bash_post(payload: dict[str, Any], synced: list[dict] | None = None) -> list
     if not sid or not core.active():
         return []
     rec = _load_json(pre_path(sid, tid)) if tid else None
+    from . import edits_tamper  # 남겨 둔 tamper 는 앞 기록이 없어도(깨진 카드라 앞 훅이 안 잼) 먼저 다시 적는다
+    flushed = edits_tamper.flush(sid, *((rec.get("card"), rec) if isinstance(rec, dict) else ()))
     if not core.current_card(sid):
-        if _card_lost(rec):
+        if _card_lost(rec, sid):
             bg_id = _response(payload).get("backgroundTaskId")
-            return settle(sid, tid, rec, final=not bool(bg_id), bg_task_id=bg_id)
+            return flushed + settle(sid, tid, rec, final=not bool(bg_id), bg_task_id=bg_id)
         if synced:
             root = synced[0].get("root")
             core.ensure_card(sid, Path(root) if root else None)
-        return []
+        return flushed
     if not isinstance(rec, dict):
-        return []
+        return flushed
     bg_id = _response(payload).get("backgroundTaskId")
-    return settle(sid, tid, rec, final=not bool(bg_id), bg_task_id=bg_id)
+    return flushed + settle(sid, tid, rec, final=not bool(bg_id), bg_task_id=bg_id)
 
 
 def bash_fail(payload: dict[str, Any],

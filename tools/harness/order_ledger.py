@@ -75,7 +75,7 @@ LINE_KINDS: dict[str, dict[str, tuple[str, ...]]] = {
         "open": ("base_commit",),
         "attached": ("session", "starts"),
         "moved": ("to",),
-        "reopened": (),
+        "reopened": ("session",),  # 다시 연 창(옛 줄에는 없다)
         "closed": ("ends",),
         "order": ("pick", "text", "part"),
         "cover": ("mockup", "lines", "state", "viewport", "data", "sha", "anchor"),
@@ -88,7 +88,7 @@ LINE_KINDS: dict[str, dict[str, tuple[str, ...]]] = {
                        "agent", "report"),
         "new_area": ("file", "what", "result", "agent", "report"),
         "allow": ("item", "pick"),
-        "short": ("item", "pick"),
+        "short": ("item", "pick", "auto", "upto", "seen"),  # auto · upto · seen(답 줄 시각)은 "셸이 장부를 건드림" 승인에만(`task_card_items`)
         "uncover": ("item", "pick"),
         "force": ("items", "pick"),
         "no-mockup": ("reason",),
@@ -101,7 +101,7 @@ LINE_KINDS: dict[str, dict[str, tuple[str, ...]]] = {
         "tamper": ("file", "why"),
     },
     "gate_log.jsonl": {
-        "gate": ("session", "card", "device", "rule", "would", "did", "ms", "reasons", "remaining", "agent", "written"),
+        "gate": ("session", "card", "device", "rule", "would", "did", "ms", "reasons", "remaining", "agent", "written", "items"),
         "gate-set": ("field", "old", "new"),
         "pruned": ("what",),
         "unknown-head": ("session", "head"),

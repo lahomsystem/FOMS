@@ -63,7 +63,10 @@ def _load(name: str) -> tcsl.CardData:
 
 
 def _current(sid: str) -> tcsl.CardData | None:
-    """이 창에 지금 열려 있는 카드. 없거나 닫혔으면 None."""
+    """이 창에 지금 열려 있고 이 창이 붙은 카드. 없거나 닫혔거나 이 창이 안 붙은 카드면 None.
+
+    셸이 `card` 파일을 열린 남의 카드로 바꿔도 이 창의 카드로 치지 않는다 — 훅의 `current_card` 와 같다(깨진 카드는 붙은 채로).
+    """
     f = _card_file(sid)
     name = f.read_text(encoding="utf-8").strip() if f.is_file() else ""
     if not name:
@@ -72,7 +75,9 @@ def _current(sid: str) -> tcsl.CardData | None:
         data = _load(name)
     except ol.LedgerError:
         return None
-    return data if data.status == "open" else None
+    if data.status != "open":
+        return None
+    return data if sid in data.sessions or f"{name}/events.jsonl" in data.problems else None
 
 
 def _need_card(sid: str) -> tcsl.CardData:

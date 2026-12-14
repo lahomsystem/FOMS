@@ -26,6 +26,7 @@ import order_ledger as ol
 import order_ledger_checks as chk
 import task_card_read_summary as summ
 import task_card_state as tcs
+import task_card_state_load as tcsl
 from task_card_state_items import build_items
 from task_card_state_load import FILES, CardData
 
@@ -60,9 +61,20 @@ def _card_name(a: argparse.Namespace) -> str:
     f = _card_file(sid)
     lines = f.read_text(encoding="utf-8").splitlines() if f.is_file() else []
     name = lines[0].strip() if lines else ""
-    if not name:
+    if not name or _others_open(name, sid):
         raise ol.LedgerError("이 창에는 열린 카드가 없습니다. --card <이름> 을 주세요")
     return name
+
+
+def _others_open(name: str, sid: str) -> bool:
+    """`card` 파일이 이 창이 안 붙은 열린 카드를 가리키나 — 훅의 `current_card` 처럼 이 창의 카드로 치지 않는다.
+    닫힌 카드는 이 창의 지난 카드로 그대로 읽고, 깨졌거나 없는 카드는 읽는 쪽이 "깨짐"으로 보인다."""
+    events = ol.tasks_root() / name / "events.jsonl"
+    try:
+        status, ranges = tcsl.ranges_from_events(ol.read(events)) if events.is_file() else ("missing", {})
+    except (ol.LedgerError, OSError):
+        return False
+    return status == "open" and sid not in ranges
 
 
 def _load(a: argparse.Namespace) -> tuple[CardData, dict[str, Any]]:

@@ -110,7 +110,12 @@ def test_old_narrow_record_skips_foreign_dirty_files(env):
     edits.bash_pre(bash(env, "git merge --ff-only", "toolu_sb5"))
     _narrow_old_record(env, "toolu_sb5")
     (env["repo"] / "tools").mkdir()
-    (env["repo"] / "tools" / "new.py").write_text("y = 2\n", encoding="utf-8")
+    new = env["repo"] / "tools" / "new.py"
+    new.write_text("y = 2\n", encoding="utf-8")
+    # 옛 판 앞 기록은 초 단위 시각(float)만 있어 나노초로 바꿀 때 반올림이 생긴다 — 명령 바로 뒤에 고친 파일이
+    # '명령 앞'으로 보여 가끔 떨어졌다. 명령이 고친 시각을 1초 뒤로 둬 반올림 폭 밖에 놓는다(운영 동작은 그대로).
+    later = time.time() + 1
+    os.utime(new, (later, later))
     _post(env, "git merge --ff-only", "toolu_sb5")
     assert _shell("toolu_sb5") == ["tools/new.py"]
 

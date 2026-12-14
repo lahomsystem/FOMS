@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import argparse
 import re
+from dataclasses import replace
 from pathlib import Path
 
 import task_card_base as b
+import task_card_state as tcs
 import task_card_state_load as tcsl
-from task_card_state_items import build_items
+from task_card_state_items import TAMPER, _tamper_after, build_items
 from task_card_state_reasons import mockup_by_file
 
 VIEWPORTS = ("pc", "tablet", "tablet-portrait", "phone")
@@ -139,12 +141,75 @@ def cmd_already(a: argparse.Namespace) -> int:
     return 0
 
 
+def _is_tamper(data: tcsl.CardData, no: int) -> bool:
+    """`no` 가 지금 가상 항목 "셸이 장부를 건드림"의 번호인가. "장부가 깨짐"(`broken`)은 받지 않는다 — 장부가 온전해져야 빠진다."""
+    items = tcs.card_state(data)["items"]
+    return any(it["no"] == no and it.get("virtual") and it.get("auto") == TAMPER for it in items)
+
+
+def _tamper_fields(data: tcsl.CardData, seen: str) -> dict:
+    """"셸이 장부를 건드림" 승인 줄에 붙일 칸 — `auto` · `upto` · `seen`.
+
+    번호는 항목이 늘면 밀리므로 읽는 쪽은 번호가 아니라 `auto` 칸으로 붙인다. 사람이 본 것은 물음을 띄운 때(`seen`,
+    `_seen`)까지라서, `upto` 는 그보다 앞서 적힌 `tamper` 줄까지만 센다(같은 초는 넣지 않는다). 판정 쪽이 부를 때
+    번호를 잡는 것(`judge_tamper.call_fields`)과 같은 뜻이다. gate_log 쪽 줄은 읽는 쪽이 `seen` 과 견준다
+    (`task_card_state_items._tamper_after`).
+    """
+    upto = max((int(r.get("n") or 0) for r in data.events
+                if r.get("k") == "tamper" and str(r.get("t", "")) < seen), default=0)
+    return {"auto": TAMPER, "upto": upto, "seen": seen}
+
+
+def _seen(pick: str) -> str:
+    """사람이 본 때 — 답과 같은 질문 창의 `ask` 줄 시각(물음을 띄운 때). 그 줄이 없으면 답 줄 시각."""
+    row = b.chk.resolve_pick(pick)
+    asks = [r for r in b.chk.resolve_owner_rows(pick)
+            if r.get("k") == "ask" and row.get("tool_use_id") and r.get("tool_use_id") == row.get("tool_use_id")]
+    return str((asks[-1] if asks else row).get("t") or "")
+
+
+def _then(data: tcsl.CardData, seen: str) -> tcsl.CardData:
+    """`seen` 앞(같은 초는 뺀다)에 적힌 줄만 남긴 카드 — 사람이 물음을 받았을 때 보던 항목 번호를 다시 센다."""
+    def cut(rows: list) -> list:
+        return [r for r in rows if str(r.get("t", "")) < seen]
+    return replace(data, events=cut(data.events), owner=cut(data.owner), edits=cut(data.edits),
+                   state=cut(data.state), gate_tampers=cut(data.gate_tampers))
+
+
+_MOVED = "물음을 띄운 뒤 항목이 바뀌어 번호가 밀렸을 수 있습니다. 지금 번호로 다시 여쭤 주세요"
+_NEW_TRACE = "물음을 띄운 뒤에 새 흔적이 생겨 닫지 않았습니다. 새 흔적을 확인한 뒤 사장님께 다시 여쭤 주세요"
+
+
+def _shifted(data: tcsl.CardData, no: int, seen: str, tamper: bool) -> str:
+    """물음을 띄운 뒤 `#no` 가 다른 항목이 됐으면 거절 글, 아니면 빈 글자. 장부 항목은 그때도 같은 줄이었는지, 가상
+    항목은 그때도 "셸이 장부를 건드림"이었는지 본다(그 앞 가상 항목이 빠지거나 생겨 번호가 밀린 경우). 그때는 그 항목이
+    아예 없었으면(흔적이 모두 물음과 같은 초이거나 뒤 — 자리 줄 하나뿐일 때 등) 번호 탓이 아니므로 따로 알린다."""
+    then = _then(data, seen)
+    if tamper:
+        if _is_tamper(then, no):
+            return ""
+        was = any(it.get("virtual") and it.get("auto") == TAMPER for it in tcs.card_state(then)["items"])
+        return _MOVED if was else _NEW_TRACE
+    now, old = b._items_of(data).get(no), b._items_of(then).get(no)
+    return _MOVED if not old or not now or old["row"].get("n") != now["row"].get("n") else ""
+
+
 def _cmd_approve(kind: str, a: argparse.Namespace) -> int:
     data = b._need_card(b._need_session())
-    if a.item not in b._items_of(data):
+    in_ledger = a.item in b._items_of(data)
+    tamper = not in_ledger and kind == "short" and _is_tamper(data, a.item)
+    if not in_ledger and not tamper:
         raise b.CmdError(f"항목 #{a.item} 이 없습니다")
     b._approved(data.name, [a.item], a.pick)
-    b._ev(data.name, kind, kind, item=a.item, pick=a.pick.strip())
+    seen = _seen(a.pick)
+    why = _shifted(data, a.item, seen, tamper)
+    if why:
+        raise b.CmdError(why, 3)
+    extra = _tamper_fields(data, seen) if tamper else {}
+    if tamper and _tamper_after(data, extra):
+        raise b.CmdError("물음을 띄운 뒤 장부를 건드린 흔적이 또 생겨 이 답으로는 닫히지 않습니다. "
+                         "새 흔적을 확인한 뒤 사장님께 다시 여쭤 주세요", 3)
+    b._ev(data.name, kind, kind, item=a.item, pick=a.pick.strip(), **extra)
     print(f"항목 #{a.item} 을 승인으로 적었습니다({kind})")
     return 0
 
@@ -155,5 +220,5 @@ def cmd_allow(a: argparse.Namespace) -> int:
 
 
 def cmd_short(a: argparse.Namespace) -> int:
-    """줄여서 하기로 한 항목."""
+    """줄여서 하기로 한 항목. 가상 항목 "셸이 장부를 건드림"도 받는다(사람이 장부를 확인한 뒤)."""
     return _cmd_approve("short", a)
