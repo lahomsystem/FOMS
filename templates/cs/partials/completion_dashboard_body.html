@@ -28,14 +28,18 @@
           <label>시공 기사
             <select data-cmp-worker><option value="">전체</option></select>
           </label>
+          <label>영업 담당
+            <select data-cmp-manager><option value="">전체</option></select>
+          </label>
           {% endif %}
-          <input type="search" data-cmp-search aria-label="고객 이름 · 주문 번호 찾기" placeholder="고객 이름 · 주문 번호">
+          <input type="search" data-cmp-search aria-label="고객 이름 · 주문 번호" placeholder="고객 이름 · 주문 번호">
         </div>
       </div>
       <div class="foms-cmp-desk__days" data-cmp-desk-days></div>
       <div class="foms-cmp-desk__body">
-        <div class="foms-cmp-queue" data-cmp-queue aria-live="polite"></div>
-        <div class="foms-cmp-detail" data-cmp-detail hidden></div>
+        <section class="foms-cmp-queue" data-cmp-queue aria-label="완료 목록" aria-live="polite"></section>
+        <section class="foms-cmp-detail" data-cmp-detail aria-label="자세히"></section>
+        <section class="foms-cmp-asbox" data-cmp-asbox aria-label="AS 목록"></section>
       </div>
     </div>
 
