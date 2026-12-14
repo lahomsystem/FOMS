@@ -31,9 +31,9 @@
 .fb-evals-bar.is-warning::-moz-progress-bar { background: var(--orange3); border-radius: 40px; }
 .fb-evals-bar.is-danger::-moz-progress-bar { background: var(--red3); border-radius: 40px; }
 
-/* 설정 칸(ADMIN) — 넷 + 저장 단추 한 줄 */
+/* 설정 칸(ADMIN) — 다섯(되풀이 횟수 포함) + 저장 단추 한 줄. 그 밑에 [지금 문제로 고정] 단추와 상태 글 한 줄. */
 .fb-evals-form {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) max-content; gap: 12px; align-items: end;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) max-content; gap: 12px; align-items: end;
 }
 
 /* 사장님 채점(ADMIN — 설계서 2026-11-23-brain-learning-upgrade 4.1) — 한 줄에 손님 글 · 직원 답 · AI 초안(.f-quote — 줄바꿈 그대로)
@@ -67,7 +67,8 @@
 @media (max-width: 991.98px) {
   .f-app .fb-evals-form .f-input,
   .f-app .fb-evals-form .f-btn { height: 44px; line-height: 44px; }  /* 누르는 것 44px 이상(설계서 5.5) */
-  .f-app .fb-evals-mark-acts .f-btn { min-height: 44px; }
+  .f-app .fb-evals-mark-acts .f-btn,
+  .f-app .fb-evals-fix .f-btn { min-height: 44px; }
 }
 
 /* 점검 질문 줄 — 숫자는 굵게 · '지식 부족 N개'는 누르면 모자란 질문 목록이 펼쳐진다(새 칩 · 상자 없음). */

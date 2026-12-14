@@ -2,7 +2,8 @@
 
 화면 값은 :mod:`.evals_view`, 한 번 돌리기는 :mod:`.evals_run`(500줄 상한으로 셋으로 나눴다).
 
-- **설정**(SystemSetting :data:`SETTINGS_KEY`): ``{"cap_usd": "<달러 글>", "past_size": n, "risk_size": n, "past_target_pct": n}``.
+- **설정**(SystemSetting :data:`SETTINGS_KEY`): ``{"cap_usd": "<달러 글>", "past_size", "risk_size", "past_target_pct", "repeats"
+  (1~3), "fixed_ids"(고정 문제 번호), "fixed_at"}`` — 고정 · 되풀이는 :mod:`.evals_repeat`(설계서 2026-12-14-ai-eval-fixed-set-repeats).
   처음 값은 모두 0 이다 — ADMIN 이 ⑪ 에서 넣기 전에는 돌지 않는다(:attr:`EvalSettings.ready`). 금액 숫자는 저장소에 적지 않는다.
   꼴이 틀린 저장 값은 모두 0(막는 쪽)으로 본다.
 - **묶음**(:func:`build_eval_set`): 돌릴 때 DB 에서 만든다. 읽는 칸은 번호 · 브랜드 · 상담 id · 검사 코드와 가린 칸
@@ -87,7 +88,8 @@ MESSAGES: dict[str, str] = {
     "EVAL_MARK_GONE": "이미 채점했거나 없는 상담입니다.",
     "EVAL_MARK_LIMIT": "오늘 채점을 모두 마쳤습니다.",
 }
-_INT_FIELDS: dict[str, int] = {"past_size": MAX_SET, "risk_size": MAX_SET, "past_target_pct": 100}
+_INT_FIELDS: dict[str, int] = {"past_size": MAX_SET, "risk_size": MAX_SET, "past_target_pct": 100, "repeats": 3}
+MAX_REPEATS = 3
 _DESCRIPTIONS = {SETTINGS_KEY: "AI 직원 — 상담 AI 평가 한 번 돈 상한 · 묶음 크기 · 기준(설계서 2026-11-14-foms-graft 3.15)",
                  RESULTS_KEY: "AI 직원 — 상담 AI 평가 결과 최근 10번(수 · 코드만, 글 없음 — 설계서 3.15)"}
 _MICRO = Decimal("0.000001")
@@ -114,6 +116,9 @@ class EvalSettings:
     past_size: int = 0
     risk_size: int = 0
     past_target_pct: int = 0
+    repeats: int = 1  # 지난 상담 한 문제를 몇 번 푸나(1~3)
+    fixed_ids: tuple[int, ...] = ()  # 고정 문제 번호(비면 최근 차례부터)
+    fixed_at: Optional[str] = None  # 고정한 때(UTC ISO)
 
     @property
     def ready(self) -> bool:
@@ -123,7 +128,8 @@ class EvalSettings:
     def as_dict(self) -> dict[str, Any]:
         """저장 · 화면 꼴(돈은 글)."""
         return {"cap_usd": str(self.cap_usd), "past_size": self.past_size, "risk_size": self.risk_size,
-                "past_target_pct": self.past_target_pct}
+                "past_target_pct": self.past_target_pct, "repeats": self.repeats, "fixed_ids": list(self.fixed_ids),
+                "fixed_at": self.fixed_at}
 
 
 @dataclass(frozen=True)
@@ -147,6 +153,7 @@ class EvalSet:
 
     past: tuple[EvalCase, ...] = ()
     risk: tuple[EvalCase, ...] = ()
+    missing: int = 0  # 고정 번호 가운데 지금 조건에 안 맞아 빠진 수
 
 
 # ── 시각 ─────────────────────────────────────────────────────────────────
@@ -201,11 +208,14 @@ def read_eval_settings(session: Any) -> EvalSettings:
     row = session.get(SystemSetting, SETTINGS_KEY, populate_existing=True)
     value = row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
     cap = parse_money(value.get("cap_usd", "0"))
-    counts = {name: _count(value.get(name, 0), top) for name, top in _INT_FIELDS.items()}
-    if cap is None or any(n is None for n in counts.values()):
+    counts = {name: _count(value.get(name, int(name == "repeats")), top) for name, top in _INT_FIELDS.items()}
+    ids, at = value.get("fixed_ids", []), value.get("fixed_at")
+    ids_ok = isinstance(ids, list) and len(ids) <= MAX_SET and all(_count(i, 2 ** 62) for i in ids)
+    if cap is None or any(n is None for n in counts.values()) or not counts["repeats"] or not ids_ok \
+            or not isinstance(at, (str, type(None))):
         logger.warning("[AI 시험] 설정 꼴이 틀려 0 으로 본다 key=%s", SETTINGS_KEY)
         return EvalSettings()
-    return EvalSettings(cap, **counts)  # type: ignore[arg-type]
+    return EvalSettings(cap, **counts, fixed_ids=tuple(ids), fixed_at=at)  # type: ignore[arg-type]
 
 
 def _admin(actor: Any) -> Viewer:
@@ -227,7 +237,7 @@ def _parse_settings(body: Any) -> dict[str, Any]:
             value: Any = parse_money(raw)
             value = str(value) if value is not None else None
         elif name in _INT_FIELDS:
-            value = _count(raw, _INT_FIELDS[name])
+            value = _count(raw, _INT_FIELDS[name]) if raw or name != "repeats" else None
         else:
             value = None
         if value is None:
@@ -306,16 +316,18 @@ def _case(row: Any, kind: str) -> EvalCase:
                     asked_at=getattr(row, "created_at", None))
 
 
-def _past_cases(session: Any, size: int, at: datetime.datetime) -> tuple[EvalCase, ...]:
-    """'지난 상담' — 떼어 둔 차례 가운데 직원이 고치거나 직접 쓴 답이 있는 것, 최근 것부터(없으면 빈 묶음).
+def _past_cases(session: Any, size: int, at: datetime.datetime, fixed: tuple[int, ...] = ()) -> tuple[EvalCase, ...]:
+    """'지난 상담' — 떼어 둔 차례 가운데 직원이 고치거나 직접 쓴 답이 있는 것, 최근 것부터(없으면 빈 묶음). ``fixed`` 가 있으면
+    그 번호만(같은 조건 — 크기는 번호 수).
 
     그대로 보냄 · 복사 차례는 정답이 AI 초안 자신이라 시험이 저절로 통과한다 — 고침(``edited``) · 직접 답(``direct``)만 쓴다.
     """
     if size <= 0:
         return ()
+    size = len(fixed) or size
     stmt = (select(*_TEXT_COLUMNS)
             .where(*_where(at), CsAgentTurn.held_out.is_(True), CsAgentTurn.staff_reply_masked.isnot(None),
-                   CsAgentTurn.outcome.in_((OUTCOME_EDITED, OUTCOME_DIRECT)))
+                   CsAgentTurn.outcome.in_((OUTCOME_EDITED, OUTCOME_DIRECT)), *([CsAgentTurn.id.in_(fixed)] if fixed else []))
             .order_by(CsAgentTurn.id.desc()).limit(size))
     return tuple(_case(row, SET_PAST) for row in session.execute(stmt))
 
@@ -347,7 +359,8 @@ def build_eval_set(session: Any, now: datetime.datetime, settings: Optional[Eval
     """
     cfg = settings if settings is not None else read_eval_settings(session)
     at = naive_utc(now)
-    return EvalSet(past=_past_cases(session, cfg.past_size, at), risk=_risk_cases(session, cfg.risk_size, at))
+    past = _past_cases(session, cfg.past_size, at, cfg.fixed_ids)
+    return EvalSet(past=past, risk=_risk_cases(session, cfg.risk_size, at), missing=len(cfg.fixed_ids) - len(past) if cfg.fixed_ids and cfg.past_size > 0 else 0)
 
 
 # ── 결과 ─────────────────────────────────────────────────────────────────

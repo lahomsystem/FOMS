@@ -48,7 +48,7 @@ DRAFT_ANSWERS = (ANSWER_OK, ANSWER_BAD)
 HANDOFF_ANSWERS = (ANSWER_HANDOFF_RIGHT, ANSWER_SHOULD_ANSWER)
 #: 틀린 종류 → 화면 말(사장님 11-23 — 사실이 틀림 · 없는 약속 · 말투).
 FAIL_LABELS: dict[str, str] = {"wrong_fact": "사실과 다름", "no_basis": "근거 없는 약속", "tone": "말투가 맞지 않음"}
-DAILY_LIMIT = 10
+DAILY_LIMIT = 30
 KEEP = datetime.timedelta(days=90)
 #: 채점할 차례 후보로 읽는 줄 수(새 시험부터) — 번갈아 고르기 재료.
 POOL = 300

@@ -17,6 +17,7 @@ from itsdangerous import URLSafeSerializer
 
 from db import db_session
 from foms.services.ai_staff import evals
+from foms.services.ai_staff.evals_repeat import AUDIT_SET_FIXED
 from foms.services.graft_flags import FLAGS
 from foms.services.orders.order_mutation_policy import load_policy_manifest
 from foms.services.request_write_guard import _CSRF_SALT, _CSRF_SESSION_KEY, load_write_guard_manifest
@@ -28,7 +29,8 @@ BASE = "/api/ai-staff"
 GOOD = {"cap_usd": "4", "past_size": 2, "risk_size": 1, "past_target_pct": 50}
 WRITES = {"ai_staff_api.ai_staff_evals_run": "/api/ai-staff/evals/run",
           "ai_staff_api.ai_staff_evals_settings": "/api/ai-staff/evals/settings",
-          "ai_staff_api.ai_staff_evals_mark_save": "/api/ai-staff/evals/marks"}  # 사장님 채점(설계서 2026-11-23 4.1)
+          "ai_staff_api.ai_staff_evals_mark_save": "/api/ai-staff/evals/marks",  # 사장님 채점(설계서 2026-11-23 4.1)
+          "ai_staff_api.ai_staff_evals_fix_set": "/api/ai-staff/evals/fix-set"}  # 문제 고정(설계서 2026-12-14 fixed-set-repeats)
 
 
 @pytest.fixture
@@ -62,18 +64,21 @@ def _nothing_written():
     assert db_session.get(SystemSetting, evals.SETTINGS_KEY) is None
     assert db_session.get(SystemSetting, evals.RESULTS_KEY) is None
     assert db_session.query(SecurityLog).filter(
-        SecurityLog.action.in_((evals.AUDIT_SETTINGS, evals.AUDIT_RUN))).count() == 0
+        SecurityLog.action.in_((evals.AUDIT_SETTINGS, evals.AUDIT_RUN, AUDIT_SET_FIXED))).count() == 0
 
 
 @pytest.mark.parametrize("name,status", [("cs_mgr", 404), ("dr_mgr", 404), ("sales_mgr", 404), ("cs_staff", 404),
                                          ("viewer", 404), ("partner", 403), ("off_admin", 401), (None, 401)])
 def test_only_admin_runs_and_saves(app, who, queue, name, status):
     client = _client(app, who[name] if name else None)
-    for path, body in ((f"{BASE}/evals/settings", GOOD), (f"{BASE}/evals/run", {})):
+    for path, body in ((f"{BASE}/evals/settings", GOOD), (f"{BASE}/evals/run", {}), (f"{BASE}/evals/fix-set", {}),
+                       (f"{BASE}/evals/fix-set", {"clear": True})):
         resp = client.post(path, json=body)
         assert resp.status_code == status, (name, path, resp.status_code)
         text = resp.get_data(as_text=True)
         assert "돈 상한" not in text and "cap_usd" not in text
+        if status == 404:
+            assert resp.get_json()["error"] == "찾을 수 없습니다.", (name, path)
     _nothing_written()
     assert queue == []
 
@@ -91,6 +96,18 @@ def test_admin_runs_and_saves_with_audit_lines(app, who, queue):
     assert evals.latest_results(db_session)[0]["actor_id"] == who["admin"]
 
 
+def test_admin_fixes_and_clears_the_set_with_an_audit_line(app, who, queue):
+    """문제 고정(설계서 2026-12-14-ai-eval-fixed-set-repeats) — ADMIN 200 · 감사 줄은 건수 · 때만(글 없음)."""
+    client = _client(app, who["admin"])
+    client.post(f"{BASE}/evals/settings", json=GOOD)
+    fixed = client.post(f"{BASE}/evals/fix-set", json={})
+    assert fixed.status_code == 200 and fixed.get_json()["success"] is True
+    assert client.post(f"{BASE}/evals/fix-set", json={"clear": True}).get_json()["data"]["fixed_ids"] == []
+    lines = db_session.query(SecurityLog).filter(SecurityLog.action == AUDIT_SET_FIXED).order_by(SecurityLog.id).all()
+    assert [line.user_id for line in lines] == [who["admin"]] * 2 and lines[1].detail == {"count": 0, "at": None}
+    assert all(set(line.detail) == {"count", "at"} for line in lines)
+
+
 @pytest.mark.parametrize("name", ["cs_mgr", "dr_mgr", "pr_mgr"])
 def test_manager_reads_results_without_money_or_controls(app, who, queue, name):
     admin = _client(app, who["admin"])
@@ -100,7 +117,7 @@ def test_manager_reads_results_without_money_or_controls(app, who, queue, name):
     assert set(mine) == {"rows", "failures", "last", "running"}
     assert "cost" not in mine["last"] and mine["running"] is True
     full = admin.get(f"{BASE}/cs").get_json()["data"]["evals"]
-    assert full["can_run"] is True and full["settings"] == GOOD and "cost" in full["last"]
+    assert full["can_run"] is True and full["settings"] == {**GOOD, "repeats": 1, "fixed": None} and "cost" in full["last"]
 
 
 @pytest.mark.parametrize("name", ["sales_mgr", "cs_staff", "viewer"])

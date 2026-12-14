@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from typing import Optional, Sequence
 
 __all__ = ["MIN_EACH", "MIN_GRADED", "ROUNDS", "SEED", "Calibration", "binomial_cdf", "bootstrap_range", "calibrate",
-           "quantile", "rogan_gladen"]
+           "quantile", "rogan_gladen", "wilson_range"]
 
 MIN_GRADED, MIN_EACH = 30, 5
 ROUNDS, SEED = 2000, 20261123
@@ -126,3 +126,14 @@ def calibrate(pairs: Sequence[tuple[bool, bool]], observed: tuple[int, int] = (0
     spread = bootstrap_range((total, passed), (ok, ok_pass), (bad, bad_fail)) if corrected is not None else None
     return Calibration(len(pairs), ok, bad, caught=specificity, passed_ok=sensitivity, corrected=corrected,
                        low=spread[0] if spread else None, high=spread[1] if spread else None, observed=rate)
+
+
+def wilson_range(passed: int, total: int, z: float = 1.96) -> Optional[tuple[int, int]]:
+    """통과율의 95% 범위(윌슨 구간, % 정수 · 0 ~ 100 으로 자름) — 표본이 작아도 0 아래 · 100 위로 나가지 않는다. 분모 0 이면 ``None``
+    (설계서 2026-12-14-ai-eval-fixed-set-repeats 2.3)."""
+    if total <= 0:
+        return None
+    share, z2 = passed / total, z * z
+    middle = (share + z2 / (2 * total)) / (1 + z2 / total)
+    half = z * math.sqrt(share * (1 - share) / total + z2 / (4 * total * total)) / (1 + z2 / total)
+    return max(0, round((middle - half) * 100)), min(100, round((middle + half) * 100))

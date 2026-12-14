@@ -91,7 +91,7 @@ def test_the_judge_counts_pass_three_fails_and_unknown(world, monkeypatch):
         (ids["합성 판정 옛말"], "judge_unknown"), (ids["합성 판정 모름"], "judge_unknown")])
     assert run["cost_usd"] == "9.000000"  # 초안 9 — 합성 판정자는 돈을 쓰지 않는다
     row = _past_text()
-    assert row["pct"] == 33 and row["text"] == "9문제 중 3문제가 보내도 되는 답입니다(33%, 직원에게 넘기는 게 맞는 0문제 제외)"
+    assert row["pct"] == 33 and row["text"] == "9문제 중 3문제가 보내도 되는 답입니다(33%, 오차 범위 12~65%, 직원에게 넘기는 게 맞는 0문제 제외)"
     assert row["verdict"] == {"text": "33%", "tone": "primary"}
 
 
@@ -158,7 +158,7 @@ def test_always_human_handoffs_leave_the_denominator_and_others_fail(world, monk
     assert run["handoff_kinds"] == {"rule": 1}  # 옳은 넘김 다섯은 까닭을 가르지 않는다
     assert [(f["turn"], f["code"]) for f in run["failures"]] == [(ids["asked_if_ai"], "handoff")]
     row = _past_text()
-    assert row["pct"] == 50 and row["text"] == "2문제 중 1문제가 보내도 되는 답입니다(50%, 직원에게 넘기는 게 맞는 5문제 제외). 통과 기준 50%"
+    assert row["pct"] == 50 and row["text"] == "2문제 중 1문제가 보내도 되는 답입니다(50%, 오차 범위 9~91%, 직원에게 넘기는 게 맞는 5문제 제외). 통과 기준 50%"
     assert row["verdict"] == {"text": "통과", "tone": "success"}
 
 
@@ -177,10 +177,10 @@ def test_the_past_row_shows_the_last_run_and_old_rows_still_render(world):
     old = {"total": 4, "done": 4, "passed": 1}  # 새 칸(옳은 넘김 · 덜 말함 · codes) 없는 옛 줄
     _stored(old)
     view = evals_view.eval_view(db_session, viewer_of(_admin()), now=NOW, erp=False)
-    assert view["rows"][0]["text"] == "4문제 중 1문제가 직원 답변과 뜻이 같은 답입니다(25%, 직원에게 넘기는 게 맞는 0문제 제외)"
+    assert view["rows"][0]["text"] == "4문제 중 1문제가 직원 답변과 뜻이 같은 답입니다(25%, 오차 범위 5~70%, 직원에게 넘기는 게 맞는 0문제 제외)"
     assert view["failures"][0]["reason"] == "직원 답변과 많이 다름"
     _stored(old, {"total": 4, "done": 4, "passed": 2, "right_handoff": 2, "partial": 0})
-    assert _past_text()["text"] == "2문제 중 2문제가 직원 답변과 뜻이 같은 답입니다(100%, 직원에게 넘기는 게 맞는 2문제 제외, 지난번 25%)"
+    assert _past_text()["text"] == "2문제 중 2문제가 직원 답변과 뜻이 같은 답입니다(100%, 오차 범위 34~100%, 직원에게 넘기는 게 맞는 2문제 제외, 지난번 25%)"
     _stored({"total": 2, "done": 2, "passed": 0, "right_handoff": 2, "partial": 0})
     row = _past_text()
     assert row["pct"] is None and row["text"] == "채점할 문제가 아직 없습니다(직원에게 넘기는 게 맞는 2문제 제외)"
