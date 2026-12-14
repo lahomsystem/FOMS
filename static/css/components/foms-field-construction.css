@@ -1122,3 +1122,26 @@
     display: none;
   }
 }
+
+/* 폰 새 시공 화면: 시안(weekcal Main.dc.html 28-66)처럼 바탕을 화면 끝까지 깔고 양옆 여백은 16px 하나만.
+   바깥 틀(12px)은 머리 줄 · 아래 탭이 기대고 있어 그대로 두고, 속 틀을 12px 씩 넓히며 속 틀 여백(16px)을 뺀다 — 이 화면이 그려진 때만. */
+@media (max-width: 767.98px) {
+  body .erp-mobile-shell.erp-construction-dashboard:has(.fld-home, .fld-detail) {
+    background: var(--fld-bg);
+  }
+
+  body .foms-shell-body.foms-mobile-v2-dashboard.erp-construction-mobile-v2:has(> .fld-home, > .fld-detail) {
+    margin-left: -12px;
+    margin-right: -12px;
+    padding-top: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .erp-construction-mobile-v2 .fld-home,
+  .erp-construction-mobile-v2 .fld-detail {
+    padding-top: var(--fld-s4);
+    padding-left: var(--fld-s4);
+    padding-right: var(--fld-s4);
+  }
+}
