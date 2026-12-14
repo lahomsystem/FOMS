@@ -68,7 +68,9 @@ from foms.services.cs_agent.image_settings import MODE_OFF as PHOTOS_OFF, image_
 from foms.services.cs_agent.knowledge import load_approved
 from foms.services.cs_agent.knowledge_doc import HUMAN_ONLY_MARK, ApprovedKnowledge
 from foms.services.cs_agent.masking import MaskLeak, call_with_masked, mask, require_masked
-from foms.services.cs_agent.onto_settings import ONTO_CASES_FIELD, date_rule_from, eval_cases_on
+from foms.services.cs_agent.onto_settings import (
+    ONTO_CASES_FIELD, date_rule_from, eval_cases_on, general_rule_mode, with_general_rule,
+)
 from foms.services.cs_agent.onto_common import common_lines
 from foms.services.cs_agent.onto_wide import onto_lines
 from foms.services.cs_agent.ontology import with_ontology
@@ -362,7 +364,8 @@ def _loop(run: _Run) -> tuple[str, Optional[str]]:
     eval_set = store.build_eval_set(session, run.now(), run.settings)
     run.tally.past["total"], run.tally.risk["total"] = len(eval_set.past), len(eval_set.risk)
     run.tally.setup = {"knowledge_versions": {brand: item.version for brand, item in run.knowledge.items()},
-                       "eval_cases_enabled": bool(eval_cases_on(run.cfg)), **repeat.setup_fields(run.settings, eval_set)}
+                       "eval_cases_enabled": bool(eval_cases_on(run.cfg)), "general_rule_answer_mode": general_rule_mode(run.cfg),
+                       **repeat.setup_fields(run.settings, eval_set)}
     alive = store.update_run(session, run.run_id, run.now(), model=run.cfg.model_for(prompt.PURPOSE_DRAFT),
                              **run.tally.fields())
     session.commit()
@@ -397,7 +400,9 @@ def _run(session: Any, run_id: int, *, now: Optional[datetime.datetime], client:
         knowledge, api = _prepare(session, client)
     except BrainNotReady as exc:
         return _finish(run_id, session, kst_now(now), store.NOT_READY, exc.code)
-    run = _Run(session=session, run_id=run_id, settings=settings, cfg=read_settings(session, log=False), api=api,
+    cfg = read_settings(session, log=False)
+    knowledge = {brand: with_general_rule(item, cfg, evaluating=True) for brand, item in knowledge.items()}  # 'eval' · 'on' 이면 켬
+    run = _Run(session=session, run_id=run_id, settings=settings, cfg=cfg, api=api,
                knowledge=knowledge, fixed_now=now, started=_monotonic())
     try:
         return _loop(run)
