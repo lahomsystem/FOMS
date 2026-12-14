@@ -16,7 +16,7 @@ from db import get_db
 from models import Order
 from foms.api.production.orders import _PRODUCTION_DEFECT_REASONS
 from foms.services.common.ept_b7_profile import apply_ept_b7_render_headers
-from foms.services.common.partner_order_filter import partner_filter_value
+from foms.services.common.partner_order_filter import partner_filter_value, partner_query_value
 from foms.services.common.erp_shell_http import apply_erp_shell_fragment_headers, wants_erp_shell_tab_body
 from foms.services.datetime_kst import get_today_kst
 from foms.services.feature_flags import wants_wide_only_surfaces, wants_wide_viewport_surfaces
@@ -356,7 +356,8 @@ def erp_production_home():
     flags = production_screen_flags(user, request)
     lang = bind_production_lang(user)  # 영어 보기(설계서 2026-12-03 — 계정 언어 · 스위치, 태블릿 · PC 같다 · 답 257)
     # 협력사 거르기(헤더 메뉴 · 쿠키)를 보드와 같이 먹는다(설계서 2026-11-21-production-pc-viewer §9-11).
-    partner_org = partner_filter_value(request)
+    # 쿠키는 거르기 단추가 보이는 PC 만 — 태블릿은 남은 쿠키가 몰래 협력사 주문만 남겼다(12-14 검수 태블릿 3건)
+    partner_org = partner_filter_value(request) if flags['pc_view'] else partner_query_value(request)
     # 같은 쿼리에 실린 실측 단계 주문(답 61) · 시작 전 외주 시공 주문(별도 시공 ④ — 그 시공일 장 알림 줄, 답 §12-10) — 행 밖
     pre_orders, out_rows = [], []
     rows, stats = build_production_home(db, user, partner_org=partner_org, pre_orders=pre_orders, outsource_rows=out_rows)
