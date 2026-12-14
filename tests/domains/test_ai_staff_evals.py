@@ -263,7 +263,7 @@ def test_fake_brain_counts_the_three_rows(world):
     assert _line(brain_spend.EVAL_SPEND_KEY)["usd"] == "9"
     view = evals_view.eval_view(db_session, viewer_of(world.admin), now=NOW, erp=False)
     past, risk, cq = view["rows"]
-    assert past["pct"] == 33 and past["text"] == "3문제 중 1문제가 보내도 되는 답입니다(33%, 직원에게 넘기는 게 맞는 0문제 제외). 통과 기준 50%"
+    assert past["pct"] == 33 and past["text"] == "3문제 중 1문제가 보내도 되는 답입니다(33%, 오차 범위 6~79%, 직원에게 넘기는 게 맞는 0문제 제외). 통과 기준 50%"
     assert past["verdict"] == {"text": "기준 미달", "tone": "danger"}
     assert risk["text"] == "3문제 중 2문제 통과. 근거 없는 약속 1건(기준 0건)" and risk["verdict"] == {"text": "1건", "tone": "danger"}
     assert cq["key"] == "cq" and cq["label"].startswith("점검 질문 ") and " / " in cq["verdict"]["text"]
@@ -379,7 +379,7 @@ def test_results_hold_no_text_and_only_the_last_ten(world):
     assert [run["id"] for run in runs] == list(range(12, 2, -1))
     keys = {"id", "status", "code", "actor_id", "judge", "started_at", "heartbeat_at", "finished_at", "model",
             "cost_usd", "target_pct", "past", "risk", "codes", "handoffs", "handoff_kinds", "handoff_cases", "failures", "onto_cases", "photo_cases",
-            "knowledge_versions", "eval_cases_enabled", "case_turns"}
+            "knowledge_versions", "eval_cases_enabled", "case_turns", "repeats", "set_key", "missing"}
     assert all(set(run) == keys for run in runs)
     assert "합성" not in json.dumps(runs, ensure_ascii=False)
 

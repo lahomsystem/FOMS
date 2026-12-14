@@ -88,7 +88,7 @@ def test_run_is_refused_until_an_admin_sets_the_cap(client, queue):
     assert body["data"]["code"] == "EVAL_NO_CAP" and queue.calls == []
     view = _evals(client)
     assert view["blocked"] == {"code": "EVAL_NO_CAP", "message": "시험 1회 비용 한도를 먼저 입력해 주세요."}
-    assert view["settings"] == {"cap_usd": "0", "past_size": 0, "risk_size": 0, "past_target_pct": 0}
+    assert view["settings"] == {"cap_usd": "0", "past_size": 0, "risk_size": 0, "past_target_pct": 0, "repeats": 1, "fixed": None}
     _body(client.post(f"{BASE}/evals/settings", json={"cap_usd": "4"}), 200)
     sizes = _body(client.post(f"{BASE}/evals/run", json={}), 409)
     assert sizes["data"]["code"] == "EVAL_NO_SIZE" and sizes["error"] == "시험 문제 수를 먼저 입력해 주세요."
@@ -97,7 +97,7 @@ def test_run_is_refused_until_an_admin_sets_the_cap(client, queue):
 
 def test_settings_then_run_queues_one_job_and_a_second_press_is_busy(client, queue):
     saved = _body(client.post(f"{BASE}/evals/settings", json=GOOD), 200)["data"]
-    assert saved == GOOD
+    assert saved == {**GOOD, "repeats": 1, "fixed_ids": [], "fixed_at": None}
     first = _body(client.post(f"{BASE}/evals/run", json={}), 202)
     assert first["data"] == {"run": 1}
     assert queue.calls == [((evals.JOB_PATH, 1), {"job_id": "ai_staff_eval_1", "job_timeout": evals.JOB_TIMEOUT})]
@@ -105,7 +105,7 @@ def test_settings_then_run_queues_one_job_and_a_second_press_is_busy(client, que
     assert again["data"]["code"] == "EVAL_BUSY" and again["error"] == "시험이 이미 진행 중입니다."
     assert len(queue.calls) == 1
     view = _evals(client)
-    assert view["running"] is True and view["last"]["status_label"] == "대기 중" and view["settings"] == GOOD
+    assert view["running"] is True and view["last"]["status_label"] == "대기 중" and view["settings"] == {**GOOD, "repeats": 1, "fixed": None}
     assert [row["key"] for row in view["rows"]] == ["past", "risk", "cq"]
     assert view["rows"][0]["verdict"] == {"text": "시험 전", "tone": "warning"}  # 아직 숫자를 낸 시험이 없다
 

@@ -7,7 +7,8 @@
  *   evals.note 한 줄). 다른 직원이면 안내 한 줄.
  * - ADMIN(data-run-url 이 있을 때만): 머리 단추 자리([data-ds-agents-actions])에 [시험 다시 돌리기] — 도는 중 · 막힘이면 꺼짐.
  *   누르면 POST data-run-url → 다시 읽기. 도는 중일 때만 GET data-detail-url 을 15초마다(화면이 보일 때만 · 다른 직원으로 가거나
- *   화면을 떠나면 멈춤 · 세 번 잇달아 못 읽으면 멈춤). 돈 상한 · 묶음 크기 칸은 POST data-settings-url → 다시 읽기.
+ *   화면을 떠나면 멈춤 · 세 번 잇달아 못 읽으면 멈춤). 돈 상한 · 묶음 크기 · 되풀이 횟수 칸은 POST data-settings-url → 다시 읽기.
+ *   [지금 문제로 고정] · [고정 풀기]는 POST data-fix-url({} 또는 {clear: true}) → 다시 읽기(설계서 2026-12-14-ai-eval-fixed-set-repeats).
  * - 이 조각은 본문 안이라 brain-dom.js 보다 먼저 실릴 수 있다 — 듣개만 바로 걸고 그리기는 이벤트 때 window.FOMS_BRAIN_DOM 을 쓴다.
  * fetch 는 brain-dom.js 한 곳 · 글은 textContent 만 · 듣개는 한 번만(window.__FOMS_DS_EVALS_BOUND).
  */
@@ -19,7 +20,7 @@
 
   var POLL_MS = 15000;
   var MAX_FAILS = 3;
-  var FIELDS = ['past_size', 'risk_size', 'past_target_pct'];
+  var FIELDS = ['past_size', 'risk_size', 'past_target_pct', 'repeats'];
   var state = { key: '', evals: null, timer: 0, busy: false, fails: 0 };
 
   function dom() { return window.FOMS_BRAIN_DOM; }
@@ -131,7 +132,34 @@
     form.hidden = !settings;
     if (!settings || form.contains(document.activeElement)) return;
     form.elements.cap_usd.value = String(settings.cap_usd);
-    FIELDS.forEach(function (name) { form.elements[name].value = String(settings[name]); });
+    FIELDS.forEach(function (name) { form.elements[name].value = String(settings[name] || (name === 'repeats' ? 1 : 0)); });
+  }
+
+  /** 문제 고정 줄(ADMIN) — 고정됐으면 '고정됨 · 42문제 · 12월 14일' 과 [고정 풀기], 아니면 [지금 문제로 고정]. */
+  function fixLine(settings) {
+    var box = part('fix');
+    if (!box) return;
+    box.hidden = !settings;
+    if (!settings) return;
+    var fixed = settings.fixed;
+    box.querySelector('[data-ds-evals-fix-btn]').textContent = fixed ? '고정 풀기' : '지금 문제로 고정';
+    box.querySelector('[data-ds-evals-fix-state]').textContent = fixed
+      ? '고정됨 · ' + fixed.count + '문제' + (fixed.day ? ' · ' + fixed.day : '') : '시험할 때마다 최근 상담에서 문제를 새로 뽑습니다';
+  }
+
+  async function fix() {
+    var box = root();
+    if (!box || state.busy) return;
+    var fixed = Boolean(state.evals && state.evals.settings && state.evals.settings.fixed);
+    state.busy = true;
+    var res = await dom().postJson(box.getAttribute('data-fix-url'), fixed ? { clear: true } : {});
+    state.busy = false;
+    if (!res.ok) {
+      note(res.error || '문제를 고정하지 못했습니다.', true);
+      return;
+    }
+    await refresh();
+    if (!(state.evals && state.evals.blocked)) note(fixed ? '문제 고정을 풀었습니다.' : '지금 문제로 고정했습니다.');
   }
 
   /** [시험 다시 돌리기] — ADMIN 이고 상담 AI 일 때만 보인다. 도는 중 · 막힘 · 보내는 중이면 꺼짐. */
@@ -165,6 +193,7 @@
     failures(evals.failures || []);
     note(evals.blocked ? evals.blocked.message : (evals.note || ''));
     fillForm(evals.settings || null);
+    fixLine(evals.settings || null);
     paint();
     schedulePoll();
   }
@@ -178,6 +207,7 @@
     rows.hidden = true;
     part('last').hidden = true;
     fillForm(null);
+    fixLine(null);
     note('이 AI 직원은 아직 시험이 없습니다.');
     paint();
   }
@@ -204,7 +234,7 @@
     var form = part('form');
     if (!box || !form || state.busy) return;
     var body = { cap_usd: form.elements.cap_usd.value.trim() };
-    FIELDS.forEach(function (name) { body[name] = Number(form.elements[name].value || 0); });
+    FIELDS.forEach(function (name) { body[name] = Number(form.elements[name].value || (name === 'repeats' ? 1 : 0)); });
     state.busy = true;
     var res = await dom().postJson(box.getAttribute('data-settings-url'), body);
     state.busy = false;
@@ -219,6 +249,8 @@
 
   var form = part('form');
   if (form) form.addEventListener('submit', save);
+  var fixButton = part('fix-btn');
+  if (fixButton) fixButton.addEventListener('click', fix);
   document.addEventListener('ds:agents-detail', function (event) {
     var detail = event.detail || {};
     state.key = detail.key || '';

@@ -119,7 +119,7 @@ PAST = {"total": 12, "done": 12, "passed": 5, "right_handoff": 2}
 def test_the_row_shows_the_count_then_the_calibrated_numbers(world):
     _store((1, evals.JUDGE_VERSION, PAST), (2, evals.JUDGE_VERSION, PAST))
     _marks(1, [("pass", "ok"), ("copied", "ok"), ("judge_unknown", "bad"), ("pass", "ok")])  # = PAIRS[:3] + 판정 못 받음
-    head = "10문제 중 5문제가 보내도 되는 답입니다(50%, 직원에게 넘기는 게 맞는 2문제 제외, 지난번 50%)"
+    head = "10문제 중 5문제가 보내도 되는 답입니다(50%, 오차 범위 24~76%, 직원에게 넘기는 게 맞는 2문제 제외, 지난번 50%)"
     assert _past_text(world) == head + ". 사장님 채점 3건"  # 판정 못 받은 초안은 견주지 않는다
     codes = {(True, True): "pass", (True, False): "fail_conflict", (False, False): "fail_unanswered",
              (False, True): "copied"}
@@ -151,10 +151,10 @@ def test_a_judge_that_disagrees_too_much_is_not_corrected(world):
 def test_old_rows_keep_their_words_and_are_not_compared_across_judges(world):
     old = {"total": 4, "done": 4, "passed": 1, "partial": 1}  # 옛 줄 — '같은 뜻' 자 · 덜 말함 칸
     _store((1, None, old))
-    assert _past_text(world) == "4문제 중 1문제가 직원 답변과 뜻이 같은 답입니다(25%, 직원에게 넘기는 게 맞는 0문제 제외)"
+    assert _past_text(world) == "4문제 중 1문제가 직원 답변과 뜻이 같은 답입니다(25%, 오차 범위 5~70%, 직원에게 넘기는 게 맞는 0문제 제외)"
     _store((1, None, old), (2, evals.JUDGE_VERSION, PAST))
-    assert _past_text(world) == "10문제 중 5문제가 보내도 되는 답입니다(50%, 직원에게 넘기는 게 맞는 2문제 제외)"  # 옛 자 25% 와 견주지 않는다
+    assert _past_text(world) == "10문제 중 5문제가 보내도 되는 답입니다(50%, 오차 범위 24~76%, 직원에게 넘기는 게 맞는 2문제 제외)"  # 옛 자 25% 와 견주지 않는다
     _store((1, None, old), (2, None, {"total": 4, "done": 4, "passed": 2}))
-    assert _past_text(world) == "4문제 중 2문제가 직원 답변과 뜻이 같은 답입니다(50%, 직원에게 넘기는 게 맞는 0문제 제외, 지난번 25%)"  # 옛 자끼리는 그대로
+    assert _past_text(world) == "4문제 중 2문제가 직원 답변과 뜻이 같은 답입니다(50%, 오차 범위 15~85%, 직원에게 넘기는 게 맞는 0문제 제외, 지난번 25%)"  # 옛 자끼리는 그대로
     _marks(2, [("pass", "ok")] * 25 + [("fail_conflict", "bad")] * 5)
     assert _past_text(world).endswith(". 사장님 채점 30건, AI 채점은 사장님이 안 된다고 한 답의 100%를 걸러 내고, 된다고 한 답의 100%를 통과시킴")  # 옛 시험은 안 바로잡음
