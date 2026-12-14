@@ -30,6 +30,7 @@
     }
 
     function buildStatusLabel(status) {
+      if (status === 'CS') return 'CS팀 확인 중';
       if (status === 'COMPLETED') return '완료';
       if (status === 'AS_RECEIVED') return 'AS 접수';
       if (status === 'AS_COMPLETED') return 'AS 완료';
