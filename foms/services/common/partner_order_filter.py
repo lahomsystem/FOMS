@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from flask import g, request, url_for
+from flask import g, has_app_context, request, url_for
 from sqlalchemy import true
 
 from db import get_db
@@ -21,8 +21,24 @@ PARTNER_FILTER_PATHS = frozenset({
 })
 
 
+def is_partner_filter_off_for(user: Any) -> bool:
+    """시공팀은 협력사 거르기를 쓰지 않는다 — 머리 단추를 숨기고 폰에 남은 선택(쿠키)도 무시한다.
+
+    시공팀 폰에서 악수 단추로 협력사를 한 번 고르면 30일 쿠키가 남아, 시공팀 화면(출고 '내 주문' 등)이
+    "앞으로 2주 동안 내 주문 출고가 없어요"로 비었다(운영 2026-12-14). 시공팀 화면에는 지금 거르기 표시도
+    없어 스스로 풀 길이 없었다. 관리자가 그 계정으로 바꿔 들어가면 관리자 폰에는 쿠키가 없어 멀쩡해 보였다.
+    """
+    return str(getattr(user, "team", "") or "").upper() == "CONSTRUCTION"
+
+
 def partner_filter_value(req: Any) -> str:
-    """Resolve query before cookie; return empty, all, a positive ID or -1 (invalid)."""
+    """Resolve query before cookie; return empty, all, a positive ID or -1 (invalid).
+
+    시공팀은 쿠키를 보지 않는다(:func:`is_partner_filter_off_for`) — 주소에 적힌 값만 쓴다.
+    """
+    user = getattr(g, "current_user", None) if has_app_context() else None
+    if is_partner_filter_off_for(user):
+        return partner_query_value(req)
     return _normalize(req.args.get(PARTNER_FILTER_KEY, req.cookies.get(PARTNER_FILTER_COOKIE, "")))
 
 
@@ -101,4 +117,8 @@ def partner_filter_current() -> str:
 
 def inject_partner_filter() -> dict[str, Any]:
     """Expose the lazy menu without reading inputs or querying on fragment responses."""
-    return {"partner_filter_menu": partner_filter_menu, "partner_filter_current": partner_filter_current}
+    return {
+        "partner_filter_menu": partner_filter_menu,
+        "partner_filter_current": partner_filter_current,
+        "partner_filter_off_for": is_partner_filter_off_for,
+    }
