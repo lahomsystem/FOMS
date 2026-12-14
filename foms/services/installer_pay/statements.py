@@ -180,7 +180,8 @@ def _one_decimal(value: Decimal) -> float:
 def add_filled_units(person: dict[str, Any], min_units: Any = DEFAULT_MIN_DAY_UNITS) -> None:
     """'자수(최소 자수 포함)' — 하루마다 ``units_filled`` · 사람에 그 합 ``units_filled`` 를 붙인다(2026-12-09 사장님).
 
-    채움 금액이 실제로 붙은 날(``fill`` > 0)만 그날 자수를 그날 최소 자수로 세고, 채움이 보류됐거나(``None``) 0원으로 고친
+    채움 금액이 실제로 붙은 날(``fill`` > 0)만 그날 자수를 채운 뒤 자수(``units_floor`` — 고객 한 집마다 최소 자수로 올린 합,
+    없으면 옛 사본이라 그날 최소 자수)로 세고, 채움이 보류됐거나(``None``) 0원으로 고친
     날은 원래 자수 그대로 센다. 그날 최소 자수는 하루 사전의 ``min_units``(그날 단가표 판 값)이고, 그 칸이 없는 옛 사본은
     ``min_units`` 인자(처음 값 5)를 쓴다. 줄 · 하루의 ``units`` 는 바꾸지 않는다(지문에 들어간다). 하루 사전은 새로 만들어
     바꿔 끼운다 — 마감 사본(명세 행의 JSON)을 제자리에서 고치지 않으려고.
@@ -189,7 +190,10 @@ def add_filled_units(person: dict[str, Any], min_units: Any = DEFAULT_MIN_DAY_UN
     days = []
     for d in person.get("days") or []:
         units = _units(d.get("units"))
-        floor = _units(d.get("min_units")) if d.get("min_units") not in (None, "") else _units(min_units)
+        if d.get("units_floor") not in (None, ""):   # 고객 한 집 단위로 채운 뒤 자수(2026-12-14~)
+            floor = _units(d.get("units_floor"))
+        else:   # 옛 사본 — 기사님 하루 단위 최소 자수
+            floor = _units(d.get("min_units")) if d.get("min_units") not in (None, "") else _units(min_units)
         filled = max(units, floor) if int(d.get("fill") or 0) > 0 else units
         total += filled
         days.append({**d, "units_filled": _one_decimal(filled)})

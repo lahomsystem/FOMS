@@ -1,9 +1,8 @@
 """설치 시공비 — 기사님 · 하루 묶음(최소 자수 채움 · 운임 · 추가 금액)과 사람 합계 · 세금(설계서 §5.1.2 '나' · '다', §5.1.4~5.1.8).
 
-- 하루 자수는 그날 제품 줄 자수(분수)의 합 그대로 견준다. ``0 < 하루 자수 < 최소 자수`` 이면 그날 평균 단가로 모자란 자수를
-  채운다: 채움 = 사사오입(그날 시공비 × (최소 자수 − 하루 자수) ÷ 하루 자수). 최소 자수는 그날 쓰는 단가표 판의
-  ``min_day_units``(비면 5자 — :func:`day_min_units`). 제품 줄이 없는 날(앞날 · AS 방문만 한 날)은 채우지 않는다.
-  그날 금액을 모르는 줄(확인 필요)이 있으면 채움도 보류한다.
+- 최소 자수는 고객(주문) 한 집 단위다(2026-12-14, 옛 '기사님 하루 채우기'를 바꿈). 기사님 · 하루 묶음 안에서 집 자수가
+  ``0 < 집 자수 < 최소 자수`` 이면 그 집 1자 단가 줄의 평균 단가로 채우고, 그날 채움은 집 채움의 합이다(설계서 §5.1.2).
+  크기별 값 품목은 자수만 집 합계에 넣는다. 채울 집에 금액을 모르는 줄이 있으면 그날 채움을 보류한다.
 - '시공비 아님' 줄(철거비 같은 비용 줄)은 하루 자수에도, 채움 바탕 금액에도, 채움 보류 판정에도 넣지 않는다
   (2026-12-09 사장님 "빼고 계산" — :attr:`ProductLine.counts_for_day`). 그 줄 자체는 확인 필요로 따로 뜬다.
 - 운임 · 채움 직접 고침은 고친 금액을 그대로 쓰고, 옆에 보일 원래 금액(``*_auto``)만 지금 km · 자수로 다시 셈한다.
@@ -32,6 +31,7 @@ from foms.services.installer_pay.lines import (
     round_won,
 )
 from foms.services.installer_pay.names import norm_name
+from foms.services.installer_pay.sized import house_fill
 
 __all__ = [
     "DEFAULT_MIN_DAY_UNITS",
@@ -169,6 +169,7 @@ class DayResult:
     fill_overridden: bool = False
     fill_held: Optional[str] = None
     fill_entry_id: Optional[int] = None
+    units_floor: Optional[Fraction] = None     # 집마다 최소 자수를 채운 뒤 자수 합(자동 채움을 셈한 날만)
     sites: tuple[int, ...] = ()
     far_km: Optional[int] = None
     freight_auto: Optional[int] = None
@@ -187,7 +188,8 @@ class DayResult:
 
     @property
     def needs_fill(self) -> bool:
-        return self.has_product and 0 < self.units < self.min_units
+        """자동 채움이 붙었거나 보류된 날(고객 한 집 단위로 견준 결과)."""
+        return self.fill_auto is not None or self.fill_held == REASON_FILL_HELD
 
 
 def _extra_amount(extra: Extra, config: Optional[Mapping[str, Any]]) -> int:
@@ -262,16 +264,24 @@ def _apply_fill(res: DayResult, k: tuple[str, str], plines: list,
                 checks: list[Check]) -> None:
     """하루 하나의 최소 자수 채움(자동 · 보류 · 직접 고침)을 ``res`` 에 채운다. ``plines`` 는 하루 자수에 드는 줄만.
 
-    최소 자수는 ``res.min_units``(그날 단가표 판 값 — :func:`compute_days` 가 넣는다).
+    최소 자수는 ``res.min_units``(그날 단가표 판 값 — :func:`compute_days` 가 넣는다)이고, 고객(주문) 한 집마다 견준다.
     """
-    min_units = res.min_units
-    if plines and 0 < res.units < min_units:
-        if all(line.countable for line in plines):
-            base = sum(int(line.amount) for line in plines)
-            res.fill_auto = round_won(Fraction(base) * (min_units - res.units) / res.units)
-            res.fill = res.fill_auto
-        else:
-            res.fill_held = REASON_FILL_HELD
+    houses: dict[int, list] = {}
+    for line in plines:
+        houses.setdefault(line.order_id, []).append(line)
+    fills: list[int] = []
+    floor, held = Fraction(0), False
+    for lines_of_house in houses.values():
+        units, fill, hold = house_fill(lines_of_house, res.min_units)
+        held = held or hold
+        floor += units
+        if fill is not None:
+            fills.append(round_won(fill))
+    if held:
+        res.fill_held = REASON_FILL_HELD
+    elif fills:
+        res.fill_auto = res.fill = sum(fills)
+        res.units_floor = floor
     ov = overrides.get((k[0], k[1], KIND_FILL))
     if ov is not None and plines:   # 셀 제품 줄이 없는 날의 채움 고침은 붙을 자리가 없다 → 짝을 잃은 고침
         used.add((k[0], k[1], KIND_FILL))

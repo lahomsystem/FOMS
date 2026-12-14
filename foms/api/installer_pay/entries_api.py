@@ -39,7 +39,7 @@ def _picked(entry) -> dict:
     """시공자 · 분류 정하기면 정한 값(감사 기록에 남긴다). 다른 종류는 빈 사전."""
     snap = entry.snapshot if isinstance(entry.snapshot, dict) else {}
     if entry.kind == "WORKER":
-        return {"workers": list(snap.get("workers") or [])}
+        return {"workers": list(snap.get("workers") or []), **({"cleared": True} if snap.get("cleared") else {})}
     if entry.kind == "CATEGORY":
         return {"category": snap.get("category")}
     return {}

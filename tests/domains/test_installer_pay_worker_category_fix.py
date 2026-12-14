@@ -200,15 +200,64 @@ def test_changed_item_drops_the_pick_and_carries_the_old_id(admin):
     assert (line["units"], line["worker_pick_entry_id"]) == (3.0, new_id)
 
 
-def test_pick_on_an_item_with_workers_is_ignored(admin):
-    """시공자 칸이 이미 찼으면 정해 둔 시공자는 쓰지 않는다(출고 화면 값이 이긴다)."""
+def test_pick_replaces_the_names_in_a_filled_item(admin):
+    """사장님 12-14 "시공자 바꾸거나": 시공자 칸이 찼어도 정해 둔 시공자로 이 품목만 바꾼다(주문 원본은 그대로)."""
     order_id = _order(workers=("나나",))
     line = _lines(_view(admin), order_id)["나나"]
     card = {"day": DAY, "order_id": order_id, "item_ref": line["item_ref"], "item_name": line["item_name"],
             "item_units": "10"}
-    _entry_id(_pick(admin, card, kind="WORKER", workers=["가가"]))
+    entry_id = _entry_id(_pick(admin, card, kind="WORKER", workers=["가가"]))
     lines = _lines(_view(admin), order_id)
-    assert set(lines) == {"나나"} and lines["나나"]["workers_picked"] is False
+    assert set(lines) == {"가가"} and lines["가가"]["worker_pick_entry_id"] == entry_id
+    assert lines["가가"]["amount"] == 10 * RATE
+    assert db_session.get(Order, order_id).structured_data["shipment"]["construction_workers"] == ["나나"]
+
+    again = _entry_id(_pick(admin, card, kind="WORKER", workers=["가가", "나나"], replaces=entry_id))
+    lines = _lines(_view(admin), order_id)
+    assert {w: (ln["units"], ln["worker_pick_entry_id"]) for w, ln in lines.items()} == \
+           {"가가": (5.0, again), "나나": (5.0, again)}
+
+
+# --------------------------------------------------------------------------- #
+# 시공자 지우기(이 품목은 시공비에서 뺀다)
+# --------------------------------------------------------------------------- #
+def _cleared_rows(view, order_id):
+    return {p["worker"]: c for p in view["people"] for c in p.get("cleared") or [] if c["order_id"] == order_id}
+
+
+def test_cleared_pick_drops_the_line_and_undo_brings_it_back(admin):
+    keep = _order("다른 손님", workers=("나나",))
+    order_id = _order(workers=("나나",))
+    line = _lines(_view(admin), order_id)["나나"]
+    card = {"day": DAY, "order_id": order_id, "item_ref": line["item_ref"], "item_name": line["item_name"],
+            "item_units": "10"}
+    entry_id = _entry_id(_pick(admin, card, kind="WORKER", workers=[], cleared=True, reason="잘못 적힌 사람"))
+    row = db_session.get(InstallerPayEntry, entry_id)
+    assert row.snapshot["workers"] == [] and row.snapshot["cleared"] is True
+    log = db_session.query(SecurityLog).filter_by(action="INSTALLER_PAY_ENTRY_CREATED", target_id=entry_id).one()
+    assert log.detail["cleared"] is True
+
+    view = _view(admin)
+    assert _lines(view, order_id) == {} and _card(view, REASON_NO_WORKER, order_id) is None
+    shown = _cleared_rows(view, order_id)["나나"]
+    assert (shown["item_name"], shown["workers"], shown["entry_id"], shown["customer_name"]) == \
+           ("붙박이장", ["나나"], entry_id, "손님")
+    assert _lines(view, keep), "같은 날 다른 품목은 그대로"
+
+    assert admin.post(f"{URL}/entries/{entry_id}/void", json={"reason": "되돌림"}).status_code == 200
+    view = _view(admin)
+    assert set(_lines(view, order_id)) == {"나나"} and _cleared_rows(view, order_id) == {}
+
+
+def test_cleared_pick_needs_the_cleared_flag_and_no_names(admin):
+    order_id = _order(workers=("나나",))
+    line = _lines(_view(admin), order_id)["나나"]
+    card = {"day": DAY, "order_id": order_id, "item_ref": line["item_ref"], "item_name": line["item_name"],
+            "item_units": "10"}
+    assert _pick(admin, card, kind="WORKER", workers=[]).status_code == 400
+    assert _pick(admin, card, kind="WORKER", workers=[], cleared="yes").status_code == 400
+    assert _pick(admin, card, kind="WORKER", workers=["가가"], cleared=True).status_code == 400
+    _entry_id(_pick(admin, card, kind="WORKER", cleared=True))
 
 
 # --------------------------------------------------------------------------- #

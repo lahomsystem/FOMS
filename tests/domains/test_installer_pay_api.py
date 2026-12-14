@@ -81,11 +81,11 @@ def _order(name="손님", *, status="COMPLETED", day=DAY, workers=("가가",), p
     return order
 
 
-def _as_order(name="에이에스", day=DAY) -> Order:
+def _as_order(name="에이에스", day=DAY, workers=("다다",)) -> Order:
     order = Order(received_date="2031-02-01", customer_name=name, phone="010-0000-0000", address="서울 어딘가 2",
                   product="AS", status="AS_RECEIVED", is_erp_order=True,
                   structured_data={"schedule": {"as_visit": {"date": day}},
-                                   "shipment": {"construction_workers": ["다다"]}})
+                                   "shipment": {"construction_workers": list(workers)}})
     db_session.add(order)
     return order
 
@@ -158,6 +158,22 @@ def test_month_counts_live_orders_only(app, fakes):
 def test_as_visit_line_is_zero_and_needs_check(app, fakes):
     client, _ = _client(app)
     _save_settings(client)
+    as_order = _as_order(workers=("가가",))
+    db_session.commit()
+    as_id = as_order.id
+
+    data = client.get(f"{URL}/month?month={MONTH}").get_json()["data"]
+    gaga = next(p for p in data["people"] if p["worker"] == "가가")
+    as_line = gaga["days"][0]["as_lines"][0]
+    assert as_line["order_id"] == as_id and as_line["amount"] == 0 and as_line["confirmed"] is False
+    assert REASON_AS_CHECK in as_line["checks"] and as_line["salaried"] is False
+    assert any(c["reason"] == REASON_AS_CHECK and c["order_id"] == as_id for c in data["checks"])
+
+
+def test_salaried_as_technician_line_closes_at_zero(app, fakes):
+    """사장님 결정(12-14) "자동 0원, 추가만 따로": 출고 설정 AS 기사(월급 받는 AS 전담) 줄은 확정 없이도 0원으로 닫힌다."""
+    client, _ = _client(app)
+    _save_settings(client)
     as_order = _as_order()
     db_session.commit()
     as_id = as_order.id
@@ -165,9 +181,10 @@ def test_as_visit_line_is_zero_and_needs_check(app, fakes):
     data = client.get(f"{URL}/month?month={MONTH}").get_json()["data"]
     dada = next(p for p in data["people"] if p["worker"] == "다다")
     as_line = dada["days"][0]["as_lines"][0]
-    assert as_line["order_id"] == as_id and as_line["amount"] == 0 and as_line["confirmed"] is False
-    assert REASON_AS_CHECK in as_line["checks"]
-    assert any(c["reason"] == REASON_AS_CHECK and c["order_id"] == as_id for c in data["checks"])
+    assert (as_line["order_id"], as_line["amount"], as_line["confirmed"], as_line["salaried"]) == (as_id, 0, True, True)
+    assert as_line["checks"] == [] and REASON_AS_CHECK not in dada["checks"]
+    assert not any(c["order_id"] == as_id for c in data["checks"])
+    assert dada["days"][0]["sites"], "운임을 셀 때는 다녀온 곳으로 든다"
 
 
 def test_regional_loading_line_is_marked(app, fakes):

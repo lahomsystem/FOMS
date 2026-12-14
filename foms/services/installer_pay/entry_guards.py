@@ -128,7 +128,8 @@ def check_pick(values: dict[str, Any], settings: Optional[Mapping[str, Any]],
     """시공자 · 분류 정하기를 넣기 전에 본다 → 400 글(괜찮으면 None).
 
     - ``WORKER``: 이름을 지금 이름으로 바꾸고 겹친 것은 하나로 줄여 ``snapshot.workers`` 에 다시 넣는다. 출고 설정 시공자 ·
-      AS 기사, 시공비 설정 기사님 줄에 있는 이름만 받는다. 외주 · 협력사(별도 시공 상자)는 거절한다.
+      AS 기사, 시공비 설정 기사님 줄에 있는 이름만 받는다. 외주 · 협력사(별도 시공 상자)는 거절한다. 시공자 지우기
+      (``cleared``)는 이름이 없고 그 표시는 그대로 둔다.
     - ``CATEGORY``: 그날 단가표(``rates``)에 있는 분류이거나 '시공비 아님'이어야 한다.
     """
     kind = values.get("kind")
