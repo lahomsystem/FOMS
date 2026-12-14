@@ -35,6 +35,8 @@ DEFAULT_CATEGORY_RULES: tuple[dict[str, str], ...] = tuple(
     {"contains": contains, "category": category}
     for contains, category in (
         ("냉장고장리폼", "냉장고장 리폼"),
+        ("공틀도어교체", "도어 교체"),   # 공틀 문짝만 바꾸는 일은 공틀도어 값이 아니다(12-14)
+        ("공틀도어만", "도어 교체"),
         ("공틀", "공틀도어"),
         ("이전", "이전 시공"),
         ("철거", CATEGORY_NOT_INSTALL),
