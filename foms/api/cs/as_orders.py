@@ -21,11 +21,12 @@ import re
 import uuid
 from typing import Any, Callable, Dict, List, Optional
 
-from flask import Blueprint, g, jsonify, render_template, request, session
+from flask import Blueprint, g, jsonify, make_response, render_template, request, session
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.web.auth import get_user_by_id, log_access, login_required
+from foms.api.cs.as_construction_push import is_construction_member, push_as_room_after_register
 from foms.services.orders.order_action_audit import build_order_action_audit
 from foms.services.orders.structured_put_guards import can_read_ref_order
 from db import get_db
@@ -561,9 +562,23 @@ def api_as_register(order_id):
     WAITING 으로 연다. 응답 ``as_drawing`` 은 ``opened``·``already_open``·``not_as_stage``.
     """
     data = request.get_json(silent=True) or {}
-    return register_as_from_payload(
+    result = register_as_from_payload(
         order_id, data, session.get("user_id"), drawing_round=drawing_request_round(data),
     )
+    return _with_construction_push(order_id, result)
+
+
+def _with_construction_push(order_id, result):
+    """시공팀 접수가 성공하면 AS방에도 바로 보내고 결과를 응답 ``channel_push`` 에 싣는다(사장님 2026-12-14)."""
+    resp = make_response(result)
+    body = resp.get_json(silent=True) if resp.status_code == 200 else None
+    if not (isinstance(body, dict) and body.get("success")):
+        return resp
+    user = get_user_by_id(session.get("user_id"))
+    if not is_construction_member(user):
+        return resp
+    body["channel_push"] = push_as_room_after_register(get_db(), user, order_id)
+    return jsonify(body), 200
 
 
 def drawing_request_round(data: Dict[str, Any]) -> Optional[Dict[str, Any]]:

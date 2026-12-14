@@ -1005,7 +1005,7 @@ def erp_shipment_tablet_sheet(order_id):
     # 폰 세부 창(설계서 2026-12-03-mobile-shipment-my-schedule §4.1 · ③) — 스위치를 켠 사람의 face=phone 만. 그 밖은 지금 서랍 그대로.
     phone_face = request.args.get('face') == 'phone' and is_ship_phone_v2_enabled(getattr(current_user, 'id', None))
     if phone_face and request.args.get('part') == 'drawings':
-        return _phone_drawings_response(db, order)
+        return _phone_drawings_response(db, order, current_user, (request.args.get('date') or '').strip()[:10])
 
     order.structured_data = _ensure_dict(order.structured_data)  # type: ignore[assignment]
     apply_erp_display_fields_to_orders([order])
@@ -1127,9 +1127,11 @@ def erp_shipment_tablet_sheet(order_id):
     return response
 
 
-def _phone_drawings_response(db, order):
-    """폰 세부 창 [도면 n장]을 눌렀을 때 받는 도면 미리보기 조각(설계서 §4.2 '누를 때 불러옴') — 쿼리 1."""
+def _phone_drawings_response(db, order, user, day):
+    """폰 세부 창 [도면 n장]을 눌렀을 때 받는 도면 미리보기 조각(설계서 §4.2 '누를 때 불러옴') — 쿼리 1.
+
+    시공팀은 그날(``day``) 내 품목 도면만(사장님 2026-12-14 "도면을 열면 여전히 도면이 다보여")."""
     response = make_response(render_template('shipment/partials/shipment_phone_drawings.html',
-                                             order=order, drawings=phone_drawings(db, order)))
+                                             order=order, drawings=phone_drawings(db, order, user=user, day=day)))
     apply_erp_shell_fragment_headers(response, request)
     return response

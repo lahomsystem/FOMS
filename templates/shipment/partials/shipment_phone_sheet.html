@@ -121,7 +121,7 @@
     <div class="ship-ph-tools">
       <button type="button" class="ship-ph-btn" {% if _p.packing.split %}data-foms-pf-trigger{% else %}data-foms-packing-trigger{% endif %} data-order-id="{{ order.id }}"{% if _p.date %} data-date="{{ _p.date }}"{% endif %}><span{% if _p.packing.split %} data-pf-label{% endif %}>패킹 열기</span><span class="foms-packing-badge" data-foms-packing-badge hidden></span></button>
       {%- if _p.drawing_count %}
-      <button type="button" class="ship-ph-btn" data-ship-ph-drawings="{{ url_for('erp_shipment_page.erp_shipment_tablet_sheet', order_id=order.id, face='phone', part='drawings') }}" aria-expanded="false">도면 {{ _p.drawing_count }}장</button>
+      <button type="button" class="ship-ph-btn" data-ship-ph-drawings="{{ url_for('erp_shipment_page.erp_shipment_tablet_sheet', order_id=order.id, face='phone', part='drawings', date=_p.date or None) }}" aria-expanded="false">도면 {{ _p.drawing_count }}장</button>
       {%- endif %}
       {%- if not _p.installer %}
       <a class="ship-ph-btn" href="{{ url_for('erp_dashboard.erp_order_label', order_id=order.id) }}" target="_blank" rel="noopener">QR 라벨</a>

@@ -14,6 +14,7 @@ from typing import Any, Optional
 
 from flask import url_for
 
+from foms.services.construction.my_drawings import other_people_drawing_views
 from foms.services.erp_display import _ensure_dict
 from foms.services.erp_template_filters import strip_product_w_filter
 from foms.services.erp_mobile_order_display import (
@@ -210,11 +211,12 @@ def phone_sheet_context(db, order: Any, user: Any, *, target_date: str, settings
         'product': _product_names(items) or (strip_product_w_filter(order.product or '') or ''),
         'time': time, 'tone': time_tone(time), 'as_visit_too': row_as_visit_too(order),
         **_people(card, sd, shipment, items),
-        'badges': list(getattr(sheet_sep, 'badges', ()) or ()),
+        # 이름 옆 '외주 시공' 배지는 뺀다 — 담당 칸 '외주 …' 이름 · 상차 칸 '외주' 표가 이미 알려 준다(사장님 2026-12-14 "외주시공 뱃지가 필요없지").
+        'badges': [b for b in getattr(sheet_sep, 'badges', ()) or () if b[0] != 'outsource'],
         'load_mark': getattr(sheet_sep, 'load_mark', None),
         'load': _load_view(db, order, sd, is_as=is_as, editable=can_edit_shipment(user), target_date=target_date),
         'separate': bool(getattr(sheet_sep, 'separate', False)) and not is_as,
-        'drawing_count': drawings,
+        'drawing_count': max(0, drawings - len(_hidden_views(order, user, target_date))),  # 시공팀은 그날 내 품목 도면 수
         'packing': _packing(sd),
         'rec_link': getattr(order, 'shipment_as_recommendation_link', None),
         'todo': None if installer else _todo(card, order.id, detail_href),
@@ -225,12 +227,21 @@ def phone_sheet_context(db, order: Any, user: Any, *, target_date: str, settings
     }
 
 
-def phone_drawings(db, order: Any) -> list[dict[str, str]]:
-    """[도면 n장]을 눌렀을 때 받는 도면 미리보기(카드와 같은 고르기 — 교체된 옛 도면 뺌). 쿼리 1."""
+def _hidden_views(order: Any, user: Any, day: str) -> set[str]:
+    """시공팀이면 그날 다른 사람 품목 도면(시공 탭 현장 도면과 같은 규칙 — 사장님 2026-12-14). 그 밖은 빈 묶음."""
+    return other_people_drawing_views(order, user, day) if day and _is_installer(user) else set()
+
+
+def phone_drawings(db, order: Any, *, user: Any = None, day: str = '') -> list[dict[str, str]]:
+    """[도면 n장]을 눌렀을 때 받는 도면 미리보기(카드와 같은 고르기 — 교체된 옛 도면 뺌). 쿼리 1.
+
+    시공팀은 그날(``day``) 내 품목 도면만 — 누구 것인지 모르는 장은 그대로 둔다(``other_people_drawing_views``)."""
     sd = _ensure_dict(order.structured_data)
-    return batch_resolve_queue_attachment_preview_items(
+    items = batch_resolve_queue_attachment_preview_items(
         db, [order.id], categories=_DRAWING, structured_data_by_order={order.id: sd}
     ).get(order.id, [])
+    hidden = _hidden_views(order, user, day)
+    return [it for it in items if it.get('view') not in hidden] if hidden else items
 
 
 __all__ = ['phone_drawings', 'phone_sheet_context']
