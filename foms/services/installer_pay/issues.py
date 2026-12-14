@@ -37,6 +37,7 @@ from foms.services.installer_pay.line_types import (
     REASON_WORKERS_CHANGED,
     REASON_ZERO_UNITS,
 )
+from foms.services.installer_pay.sized import REASON_SIZE_CHECK
 
 __all__ = [
     "CORE_CODES",
@@ -89,6 +90,9 @@ ISSUE_KINDS: tuple[IssueKind, ...] = (
               "AS 항목이나 금액을 넣고, 다녀온 기사님이 맞는지 확인해 주세요."),
     IssueKind("NO_RATE", REASON_NO_RATE, "LINE",
               "그날 단가표에 이 분류 단가를 넣거나, 이 줄 단가를 직접 넣어 주세요."),
+    IssueKind("SIZE_CHECK", REASON_SIZE_CHECK, "LINE",
+              "규격 가로나 자수를 읽지 못했거나 단가표에 없는 크기입니다(한 줄에 두 제품이 적힌 것 포함). "
+              "이 줄 금액을 직접 넣어 주세요."),
     IssueKind("NOT_INSTALL", REASON_NOT_INSTALL, "LINE",
               "철거비 · 운임처럼 품목 칸에 적힌 비용입니다. 드릴 돈이면 금액을 직접 넣어 주세요."),
     IssueKind("NAME_SPLIT_FAILED", REASON_NAME_SPLIT_FAILED, "LINE",
