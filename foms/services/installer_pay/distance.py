@@ -31,7 +31,7 @@ from foms.services.common.address_converter import FOMSAddressConverter
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
 from foms.services.geocode_helpers import STATUS_SUCCESS, compute_address_hash, extract_address_from_order
 from foms.services.shipment_dashboard_helpers import shipment_dashboard_order_scope
-from models import InstallerPayDistance, InstallerPayStatement, Order, OrderScheduleDate
+from models import InstallerPayDistance, Order, OrderScheduleDate
 
 logger = logging.getLogger(__name__)
 
@@ -57,10 +57,6 @@ ROUTE_PRIORITY = "RECOMMEND"
 DEFAULT_MAX_PER_NIGHT = 150
 #: 밤 한 번에 쓸 시간(초). 길 찾기 한 번의 기다림 한도가 10초이고, 밤 단계 한 개의 제한이 20분이라 그 안에 끝낸다.
 DEFAULT_TIME_BUDGET_SECONDS = 15 * 60
-#: 밤 재기가 거슬러 올라가 보는 마감 안 한 달의 상한(이번 달 앞 몇 달까지).
-OPEN_MONTHS_BACK = 6
-#: 마감으로 보는 명세 상태(``month_view.CLOSED_STATUSES`` 와 같다 — 순환 불러오기를 피해 여기 둔다).
-_CLOSED_STATEMENT = ("CLOSED", "PAID")
 #: 밤 재기가 보는 날짜 찾기 표 종류 — 본 시공일과 AS 방문일(AS 방문 줄도 운임 현장이다).
 _MEASURE_KINDS = ("construction", "as_visit")
 #: 셈에서 빼는 주문 상태 글자(설계서 §5.1.1 주의 3).
@@ -217,27 +213,13 @@ def month_window(today: date) -> tuple[str, str]:
     return first.isoformat(), last.isoformat()
 
 
-def _month_start(today: date, back: int) -> date:
-    index = today.year * 12 + (today.month - 1) - back
-    return date(index // 12, index % 12 + 1, 1)
-
-
 def measure_window(db: Any, today: date) -> tuple[str, str]:
-    """밤에 잴 날짜 범위. 끝은 다음 달 말일, 처음은 지난달 1일이다.
+    """밤에 잴 날짜 범위 — 이번 달 1일 ~ 다음 달 말일(2026-12-14 사장님 "이번 달 것만 재").
 
-    이번 달 앞 :data:`OPEN_MONTHS_BACK` 달 안에 아직 마감 안 한 달(명세가 없거나 하나라도 마감 · 지급이 아님)이 있으면
-    그 가운데 가장 이른 달 1일부터 잰다 — 지난 달을 뒤늦게 셈할 때 운임이 '아직 안 잼'으로 묶이지 않게(§5.2.5).
+    지난달은 거슬러 올라가 재지 않는다. 지난달 운임이 비면 화면의 '다시 재기'나 손 실행으로 채운다. ``db`` 는 옛 호출을 위해 받기만 한다.
     """
-    first, last = month_window(today)
-    months = [_month_start(today, back).strftime("%Y-%m") for back in range(OPEN_MONTHS_BACK, 1, -1)]
-    closed: dict[str, bool] = {}
-    for month, status in db.query(InstallerPayStatement.month, InstallerPayStatement.status).filter(
-            InstallerPayStatement.month.in_(months)):
-        closed[month] = closed.get(month, True) and status in _CLOSED_STATEMENT
-    for month in months:   # 이른 달부터
-        if not closed.get(month, False):
-            return f"{month}-01", last
-    return first, last
+    _first, last = month_window(today)
+    return date(today.year, today.month, 1).isoformat(), last
 
 
 def _candidate_orders(db: Any, today: date) -> list[Order]:
