@@ -64,6 +64,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from sqlalchemy import func
@@ -122,6 +123,9 @@ _HIGH_URGENCY_TYPES = frozenset(
         # 생산 불량(설계서 2026-12-01 불량 모아 보기 §5-3) — 절전 폰이 미루면 그날 시공 이야기가 늦는다(공장 도면 수정 요청과 같은 까닭).
         # 글은 production_defect_notice.NOTIFICATION_TYPE 과 같다(그 파일이 이 파일을 부르므로 import 하지 않는다 — 시험이 맞춰 본다).
         "PRODUCTION_DEFECT_ALERT",
+        # 하우드 상담 새 글 — 지방 하우드 주문 고객 글(사장님 답 2026-12-14). 상담 초안처럼 늦게 닿으면 뜻이 없다.
+        # 글은 haud_consult_alert.NOTIFICATION_TYPE 과 같다(그 파일이 이 파일을 부르므로 import 하지 않는다 — 시험이 맞춰 본다).
+        "HAUD_CONSULT_MESSAGE",
     }
 )
 
@@ -194,6 +198,8 @@ _DEFAULT_P1_TYPES = frozenset(
         # 생산 불량 — 그 주문 영업 담당 · 관리자 폰에(설계서 2026-12-01 불량 모아 보기 §5, 사장님 답 133). 줄은 스위치
         # FOMS_PRODUCTION_DEFECT_NOTIFY 가 켜졌을 때만 생긴다. 운영 WORKER 에 FOMS_PUSH_P1_TYPES 가 있으면 그 값에도 더해야 나간다.
         "PRODUCTION_DEFECT_ALERT",
+        # 하우드 상담 새 글 — CS팀 · 관리자 폰에(사장님 답 2026-12-14 "알림 종 + 앱 푸시"). 운영 WORKER 에 FOMS_PUSH_P1_TYPES 가 있으면 그 값에도 더해야 나간다.
+        "HAUD_CONSULT_MESSAGE",
     }
 )
 
@@ -290,6 +296,10 @@ def _urgency(notif: Notification) -> str:
     return "high" if ntype in _HIGH_URGENCY_TYPES else "normal"
 
 
+#: 하우드 상담 새 글 알림 글 첫머리 "주문 <번호> " (haud_consult_alert 가 이렇게 쓴다).
+_HAUD_ORDER_HEAD = re.compile(r"^주문 (\d+) ")
+
+
 def _deep_link(notif: Notification) -> str:
     """same-origin deep link. 도면 주문변경/수정요청은 워크벤치, 그 외 주문은 상세."""
     if is_erp_action_notification_type(notif.notification_type):
@@ -346,6 +356,10 @@ def _deep_link(notif: Notification) -> str:
         return f"/erp/orders/{oid}"
     if (notif.notification_type or "").strip().upper() == NOTIFY_DRAFT_READY:
         return cs_send_link(notif.message) or "/erp"
+    if (notif.notification_type or "").strip().upper() == "HAUD_CONSULT_MESSAGE":
+        # 하우드 상담 새 글 — 채널톡 주소는 서비스 워커가 막는다(같은 사이트 /erp/ 만). 알림 글 첫머리 "주문 N" 의 주문 상세로 연다.
+        match = _HAUD_ORDER_HEAD.match(notif.message or "")
+        return f"/erp/orders/{int(match.group(1))}" if match else "/erp"
     return "/erp"
 
 
@@ -375,6 +389,8 @@ def _generic_title(urgent: bool, ntype: str) -> str:
     if ntype == "PRODUCTION_DEFECT_ALERT":
         # 사유 · 메모는 넣지 않는다(잠금 화면 — 설계서 2026-12-01 불량 모아 보기 §5-3). 고객 이름은 뒤에 붙는다.
         return "생산 불량"
+    if ntype == "HAUD_CONSULT_MESSAGE":
+        return "하우드 상담 새 글"
     if ntype == "QUEST_ASSIGNED":
         return "업무 배정 알림"
     if ntype == "URGENT_ESCALATION":
@@ -434,6 +450,9 @@ def _generic_body(urgent: bool, ntype: str) -> str:
     if ntype == "PRODUCTION_DEFECT_ALERT":
         # 고객 이름을 알면 _order_bound_text 가 앞에 "주문 #N (고객명)" 을 붙인다 — 사유 · 메모 · 알린 사람은 싣지 않는다(§5-3).
         return "불량을 알렸어요 — 눌러서 확인해 주세요"
+    if ntype == "HAUD_CONSULT_MESSAGE":
+        # 고객이 쓴 글은 잠금 화면에 싣지 않는다 — 눌러서 주문을 열고, 상담방은 알림 종 목록에서 연다.
+        return "지방 주문 고객이 하우드 채널톡에 글을 남겼어요 — 눌러서 확인해 주세요"
     return "확인이 필요한 새 알림이 있습니다."
 
 

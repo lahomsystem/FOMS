@@ -26,6 +26,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from flask import has_app_context
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -34,6 +35,8 @@ from foms.services.auth.partner_scope import is_partner_order
 from foms.services.cs_agent.report import DESK_CHAT_URL
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.error_logging import log_handled_exception
+from foms.services.notifications import push_sender
+from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
 from foms.services.notifications.regional_missing_alert import eligible_recipient_ids
 from foms.services.share_consult import _customer_name, is_customer_message, parse_consult_message
 from models import Notification, NotificationEvent, NotificationEventType, NotificationRecipientSource
@@ -180,23 +183,33 @@ def build_haud_consult_alerts(
     return [HaudConsultAlert(note.target_user_id, note.id, message, desk_url) for note in notes]
 
 
-def _deliver_realtime(alerts: list[HaudConsultAlert]) -> None:
-    """커밋 뒤 배지 캐시를 비우고 화면 쪽지를 보낸다. 실패는 기록만 하고 넘어간다."""
-    from foms.api.notifications import invalidate_badge_cache_for_user_ids
-    from foms.services.notifications.realtime_notifications import emit_erp_notification_to_users
+def _deliver(db: Session, alerts: list[HaudConsultAlert]) -> None:
+    """커밋 뒤 폰 푸시를 넣고, 앱 안에서 불렸을 때만 화면 쪽지를 보낸다. 실패는 기록만 하고 넘어간다.
 
-    invalidate_badge_cache_for_user_ids([alert.user_id for alert in alerts])
+    채널톡 웹훅은 앱을 띄우지 않는 RQ 워커에서 돈다 — 그곳엔 Socket.IO 가 없어 화면 쪽지를 건너뛰고,
+    알림 종은 다음 숫자 확인(30초)에 저절로 맞는다. 폰 푸시는 워커에서도 나간다(상담 초안 알림과 같은 길).
+    """
+    for alert in alerts:
+        try:
+            queued = push_sender.enqueue_push_for_notification(alert.notification_id, db=db) or {}
+            if not queued.get("enqueued", True):
+                logger.info("[하우드 상담 알림] 푸시를 못 넣었다(알림 줄은 있다) notification_id=%s reason=%s",
+                            alert.notification_id, queued.get("reason"))
+        except Exception:  # noqa: BLE001 — 푸시 실패가 상담 처리를 깨면 안 된다. 알림은 DB 에 이미 있다.
+            log_handled_exception(f"haud-consult-alert push notification_id={alert.notification_id}")
+    if not has_app_context():
+        return
     for alert in alerts:
         try:
             emit_erp_notification_to_users([alert.user_id], alert.socket_payload())
-        except Exception:  # noqa: BLE001 — 화면 쪽지 실패가 상담 처리를 깨면 안 된다. 알림은 DB 에 이미 있다.
+        except Exception:  # noqa: BLE001 — 위와 같은 까닭.
             log_handled_exception(f"haud-consult-alert realtime notification_id={alert.notification_id}")
 
 
 def alert_after_user_chat(
     db: Session, payload: dict[str, Any], *, now: Optional[dt.datetime] = None,
 ) -> int:
-    """고객 상담 글 처리 뒤에 부른다 — 알림을 만들어 커밋하고 화면 쪽지를 보낸다. 어떤 실패도 삼킨다.
+    """고객 상담 글 처리 뒤에 부른다 — 알림을 만들어 커밋하고 폰 푸시 · 화면 쪽지를 보낸다. 어떤 실패도 삼킨다.
 
     기존 상담 처리(``handle_user_chat_message``)가 이미 커밋을 끝낸 뒤라 여기서 롤백해도 그쪽 결과는 그대로다.
 
@@ -212,7 +225,7 @@ def alert_after_user_chat(
         return 0
     if alerts:
         try:
-            _deliver_realtime(alerts)
+            _deliver(db, alerts)
         except Exception:  # noqa: BLE001 — 위와 같은 까닭.
             log_handled_exception("haud-consult-alert deliver failed")
     return len(alerts)
