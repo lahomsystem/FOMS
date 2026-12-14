@@ -107,6 +107,7 @@
 - 11-03 에 메인 체크아웃을 origin/deploy 로 맞췄다. 맞추기 전 상태는 로컬 브랜치 `backup/main-deploy-20261103`·`backup/main-wip-20261103` 와 `c:/tmp/main_backup_20261103/main_wip.patch` 에 남겼다.
 - 다시 뒤처지는 것을 막으려고 `.claude/hooks/session_start.py` 가 startup·resume 때 알린다. 조건은 `origin/deploy...HEAD` 에서 뒤처짐이 1 이상이고, 하네스·세션 규칙 경로(`.claude`, `CLAUDE.md`, `AGENTS.md`, `tools/harness`, `tools/ops`, `scripts/ops`)가 다를 때다.
 - 모델에게는 `[MAIN-STALE]` 를, 사용자에게는 `systemMessage` 를 보낸다. 앱 코드만 다르면 알리지 않는다.
+- 2026-12-14 바뀜: 이 알림은 기다리지 않는 훅 `.claude/hooks/session_start_drift.py` 로 옮겼다(창 열기 p95 6.4초). 기다리지 않는 훅의 `systemMessage` 는 사용자 화면에 안 보이므로, 사용자 문장은 모델에게 주는 안내 안에 "사용자에게 이 말로 알려라" 로 붙여 모델이 전한다.
 - 앞섬 0 이면 `merge --ff-only` 를 권하고, 갈라졌으면 백업 뒤 사용자에게 묻게 한다. 자동으로 맞추지는 않는다(다른 창이 메인에서 일하는 중일 수 있다).
 - 시험: `tests/harness/test_session_start_main_stale.py`.
 

@@ -100,16 +100,21 @@ def test_registered_order_hook_names_exist_and_inner_hooks_call_them():
         assert f'"{inner}"' in (HOOKS_DIR / name).read_text(encoding="utf-8"), name
 
 
-def test_session_start_keeps_existing_work_on_startup_resume_only():
-    """matcher 를 넓혀도 기존 알림(배포 누락 · 메인 뒤처짐)은 startup · resume 에서만 만든다."""
+def test_session_start_installs_git_hook_on_startup_resume_only(monkeypatch):
+    """matcher 를 넓혀도 git 훅 설치는 startup · resume 에서만 한다(배포 누락 알림은 session_start_drift.py)."""
     hook = load_hook("session_start")
     called = []
-    hook._deploy_drift_note = lambda: called.append("drift") or ""
-    hook._ensure_ledger_rewrite_hook = lambda root: called.append("rewrite")
-    hook._main_checkout_stale_note = lambda root: ("", "")
+    monkeypatch.setattr(hook, "_ensure_ledger_rewrite_hook", lambda root: called.append("rewrite"))
+    monkeypatch.setattr(hook, "_with_orderkeep", lambda payload, existing: None)
     for source in ("compact", "clear", "fork"):
-        assert hook._build_context(source) == ("", "")
+        monkeypatch.setattr(hook, "read_stdin_json", lambda source=source: {"source": source})
+        with pytest.raises(SystemExit):
+            hook.main()
     assert called == []
+    monkeypatch.setattr(hook, "read_stdin_json", lambda: {"source": "startup"})
+    with pytest.raises(SystemExit):
+        hook.main()
+    assert called == ["rewrite"]
 
 
 def test_order_gate_mode_is_log():
@@ -286,7 +291,6 @@ def test_session_start_merges_and_survives_import_failure(monkeypatch, capsys):
         with pytest.MonkeyPatch.context() as mp:  # undo() 는 conftest 의 임시 장부 경로까지 푼다
             hook = load_hook("session_start")
             mp.setattr(hook, "read_stdin_json", lambda: {"session_id": "s", "source": "compact"})
-            mp.setattr(hook, "_build_context", lambda source: ("", ""))
             if broken:
                 mp.setitem(sys.modules, "order_hook", None)
             else:
@@ -302,10 +306,10 @@ def test_session_start_merges_and_survives_import_failure(monkeypatch, capsys):
 
 def _payload_for(env, script: str, arg: str | None) -> dict:
     post = {"hook_event_name": "PostToolUse"}
-    name = arg or INNER[Path(script).name]
+    name = arg or INNER.get(Path(script).name, "session_start")  # session_start_drift.py 도 compact 로 잰다(기다리지 않는 훅)
     table = {
         "prompt": ("prompt", {}),
-        "session_start": ("session_start", {"source": "compact"}),  # startup 의 배포 누락 확인(네트워크)은 기존 동작
+        "session_start": ("session_start", {"source": "compact"}),  # startup 의 배포 누락 확인(네트워크)은 session_start_drift.py(기다리지 않는 훅)
         "pre_compact": ("compact", {}),
         "bash_pre": ("bash", {}),
         "bash_post": ("bash", {**post, "tool_response": {"stdout": "hi", "stderr": "", "interrupted": False}}),
