@@ -1,10 +1,12 @@
-"""운영 올리기 붙잡기 훅 — 열린 큰 카드의 남은 항목을 보고, 스테이징 올림과 운영 승격을 카드에 적는다(설계서 [E3], U13).
+"""운영 올리기 붙잡기 훅 — 열린 큰 카드의 불합격 항목을 보고, 스테이징 올림과 운영 승격을 카드에 적는다(설계서 [E3], U13).
 
 - `pre`(PreToolUse Bash): 셸 명령이 운영으로 곧바로 올리는 것(`git push ... production` · `gh pr create --base production`)이고
-  이 창의 열린 카드에 남은 항목이 있으면 enforce 에서 돌려보내고, log 에서는 `gate_log.jsonl` 에 `would: deny` 로 적는다.
+  이 창의 열린 카드에 불합격 판정이 난 항목이 있는데 사장님 허락(`promote_open_card.owner_consent`)이 없으면
+  enforce 에서 돌려보내고, log 에서는 `gate_log.jsonl` 에 `would: deny` 로 적는다. 안 봄 · 자동 항목만 남았으면 지나간다.
   heredoc 본문과 따옴표 안 글은 명령이 아니라서 보지 않는다. `promote_own_to_production.py` 는 스스로 따지므로 지나간다.
 - `post`(PostToolUse Bash): 스테이징 올림(`git push ... deploy` · `deploy_push.py`)은 막지 않고 카드에 `staged` 한 줄만 적는다.
-  `promote_own_to_production.py` 가 끝 코드 0 으로 끝난 것이 분명하면(칸이 없으면 모름) 창 장부 `state.jsonl` 에 `promoted` 한 줄을 적는다.
+  `promote_own_to_production.py` 나 운영 직접 올림이 끝 코드 0 으로 끝난 것이 분명하면(칸이 없으면 모름) 창 장부
+  `state.jsonl` 에 `promoted` 한 줄을 적는다 — 사장님 허락 한 번으로 운영에 한 번만 올린다.
 훅 걸이(settings.json)는 U20 몫이다. 이 모듈은 고장 나도 일을 막지 않는다(§3.1-5).
 """
 
@@ -72,13 +74,23 @@ def _open_card(sid: str) -> tuple[str, dict[str, Any]] | None:
     return name, tcs.card_state(data, PROJECT_ROOT, _summ().subagents_dirs(data))
 
 
+def _poc():
+    """`tools/harness/promote_open_card` — 운영 올리기 명령일 때만 쓴다."""
+    import promote_open_card
+
+    return promote_open_card
+
+
 def pre(payload: dict[str, Any], sid: str) -> dict[str, Any] | None:
     if not classify(_command(payload))["production"] or (way := ol.mode(DEVICE)) == "off":
         return None
     found = _open_card(sid)
-    if not found or not found[1]["remaining"]:
+    if not found:
         return None
-    name, state = found
+    poc = _poc()
+    name, state = found[0], poc.blocking(found[1])
+    if not state["remaining"] or poc.owner_consent(sid) is not None:
+        return None
     fields = {"card": name, "reasons": list(state["reasons"]), "remaining": list(state["remaining"])}
     if way == "log":
         mark = edits.session_dir(sid) / "would" / f"{DEVICE}-{RULE}-{name}"
@@ -88,11 +100,7 @@ def pre(payload: dict[str, Any], sid: str) -> dict[str, Any] | None:
             ol.log_gate(DEVICE, RULE, would="deny", **fields)
         return None
     ol.log_gate(DEVICE, RULE, did="deny", **fields)
-    lines = [f"카드 {name} 에 남은 항목이 {len(state['remaining'])}개 있어 운영에 올릴 수 없습니다:"]
-    summ = _summ()
-    lines += summ.remaining_text(state) + summ.released_text(state)
-    lines.append("항목을 채우거나, `task_card.py ask-tag --promote` 표지로 사장님께 여쭌 뒤 "
-                 "`promote_own_to_production.py --card-force <카드> --pick <번호>` 로 올리세요.")
+    lines = poc.stop_lines(name, state)
     return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                    "permissionDecisionReason": "\n".join(lines)}}
 
@@ -116,7 +124,7 @@ def _succeeded(payload: dict[str, Any], known_only: bool = False) -> bool:
 
 def post(payload: dict[str, Any], sid: str) -> dict[str, Any] | None:
     kinds = classify(_command(payload))
-    if kinds["promote_tool"] and _succeeded(payload, known_only=True):
+    if (kinds["promote_tool"] or kinds["production"]) and _succeeded(payload, known_only=True):
         ol.append(ol.tasks_root() / "_sessions" / sid / "state.jsonl", "promoted", BY)
     if kinds["staging"] and _succeeded(payload):
         found = _open_card(sid)

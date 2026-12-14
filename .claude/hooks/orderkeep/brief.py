@@ -47,7 +47,8 @@ AGENT_TOOLS = judge.TOOL_NAMES
 JUDGE_TYPE = judge.JUDGE_TYPE
 PLANNER_TYPE = "planner"
 HEAD_LINE = "[작업 카드 머리 {card}]"
-JUDGE_TAG_RE = re.compile(r"\[판정 (\S+) (?:(전부|목표)|(#\d+(?: #\d+)*))\]")
+# 범위 낱말이 없는 `[판정 <카드>]` 는 `전부` 로 읽는다(12-15 사장님 결정 — 범위만 빠진 태그를 차단한 헛막음 1건)
+JUDGE_TAG_RE = re.compile(r"\[판정 ([^\s\]]+)(?: (?:(전부|목표)|(#\d+(?: #\d+)*)))?\]")
 
 MSG_NO_HEAD = "카드 머리가 없습니다. `python tools/harness/task_card.py brief-head` 출력을 넣어 다시 부르세요."
 MSG_JUDGE = "판정 일꾼은 표지 한 줄로만 부릅니다. 지시문을 `{tag}` 한 줄로 바꿔 다시 부르세요."
@@ -66,13 +67,13 @@ def parse_judge_tag(text: str) -> tuple[str, str, list[int]] | None:
 
     Returns:
         (카드 이름, 모양, 항목 번호). 모양은 `번호` · `전부` · `목표` 가운데 하나이고,
-        `전부` · `목표` 의 번호는 빈 목록이다. 표지 한 줄이 아니면 None.
+        `전부` · `목표` 의 번호는 빈 목록이다. 범위가 없는 `[판정 <카드>]` 는 `전부` 다. 표지 한 줄이 아니면 None.
     """
     m = JUDGE_TAG_RE.fullmatch((text or "").strip())
     if not m:
         return None
-    if m[2]:
-        return m[1], m[2], []
+    if m[2] or not m[3]:
+        return m[1], m[2] or "전부", []
     return m[1], "번호", [int(x) for x in re.findall(r"#(\d+)", m[3])]
 
 

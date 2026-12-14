@@ -20,6 +20,7 @@ import promote_open_card as poc  # noqa: E402
 import promote_own_to_production as pop  # noqa: E402
 import session_commit_ledger as scl  # noqa: E402
 import task_card_state as tcs  # noqa: E402
+from task_card_state_load import sha256_file  # noqa: E402
 
 SID = "aaaa1111-0000"
 OTHER = "bbbb2222-0000"
@@ -87,6 +88,17 @@ class Card:
             ol.append(self._win("edits"), "edit", "test", path=rel, root="C:/DEV/FOMS", sha="s", tool_use_id="x",
                       existed=True, tool="Edit", agent_type=None)
 
+    def fail(self, agent: str = "judge01") -> int:
+        """원문 조각 하나를 더하고 불합격 판정을 붙인다(보고 글 사본과 지문까지). 그 항목 번호를 돌려준다."""
+        self.ev("clause", order=1, index=1, text="단추 색을 시안대로")
+        no = sum(1 for r in self.events() if r["k"] in ("cover", "clause", "goal", "check"))
+        report = ol.tasks_root() / self.name / "verdicts" / f"{agent}.md"
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text("## 판정 보고\n불합격\n", encoding="utf-8")
+        self.ev("verdict", item=no, result="fail", evidence="a.html:1", quote="원문", agent=agent,
+                report=sha256_file(report))
+        return no
+
     def remaining(self, root: str) -> list[int]:
         return tcs.card_state(tcs.load_card(self.name, Path(root)), Path(root))["remaining"]
 
@@ -105,22 +117,37 @@ def gate_rows() -> list[dict]:
     return ol.read(p) if p.is_file() else []
 
 
-def big_card_with_commit(env, when: str = NOON):
+def big_card_with_commit(env, when: str = NOON, failed: bool = True):
+    """큰 카드 + 올릴 커밋. `failed` 면 불합격 판정이 난 항목도 하나 붙인다(막는 까닭은 불합격뿐이다)."""
     root, sha = make_commit(env.tmp, BIG_FILES, when)
     card = Card()
     card.commits(root, sha, BIG_FILES)
+    if failed:
+        card.fail()
     return root, sha, card
 
 
-# ---------------------------------------------------------------- 1. 남은 항목 → 4 · would
+# ---------------------------------------------------------------- 1. 불합격 항목 → 4 · would
 
-def test_enforce_stops_with_code_4_when_commit_card_has_remaining(env, capsys):
+def test_enforce_stops_with_code_4_when_commit_card_has_failed_item(env, capsys):
     root, sha, card = big_card_with_commit(env)
-    assert card.remaining(root)
+    failed = [it["no"] for it in tcs.card_state(tcs.load_card(NAME, Path(root)), Path(root))["items"]
+              if it["status"] == "불합격"]
+    assert len(card.remaining(root)) > len(failed) == 1  # 안 봄 · 자동 칸도 남아 있다
     res = poc.check(root, [sha])
     out = capsys.readouterr().out
-    assert res.code == 4 and NAME in out and "남은 항목" in out
-    assert [r.get("did") for r in gate_rows()] == ["deny"]
+    assert res.code == 4 and NAME in out and "불합격 판정이 난 항목이 1개" in out and "단추 색" in out
+    assert [(r.get("did"), r.get("remaining")) for r in gate_rows()] == [("deny", failed)]
+
+
+def test_unseen_and_auto_items_alone_pass_with_one_warning(env, capsys):
+    """불합격 판정이 없으면 막지 않는다(12-15 막음 가르기에서 헛막음 8/8 — 사장님 결정)."""
+    root, sha, card = big_card_with_commit(env, failed=False)
+    card.ev("clause", order=1, index=1, text="아직 판정 전")
+    assert card.remaining(root)
+    assert poc.check(root, [sha]).code == 0
+    assert gate_rows() == []
+    assert len([x for x in capsys.readouterr().err.splitlines() if "판정을 안 받은 항목" in x]) == 1
 
 
 def test_log_mode_passes_with_warning_and_would_line_once(env, capsys):
@@ -136,7 +163,7 @@ def test_log_mode_passes_with_warning_and_would_line_once(env, capsys):
 def test_promote_tool_returns_4_before_any_git_command(env, capsys):
     root, sha, _ = big_card_with_commit(env)
     assert pop.promote_own_commits(root, [sha]) == 4  # fetch 앞에서 멈춘다(원격 없음)
-    assert "남은 항목" in capsys.readouterr().out
+    assert "불합격 판정이 난 항목" in capsys.readouterr().out
 
 
 def test_card_force_without_pick_is_usage_error():
@@ -184,7 +211,7 @@ def test_card_force_with_close_tag_is_refused(env, capsys):
     pick = card.ask(tcs.ask_tag(NAME, card.remaining(root), "닫기"))
     res = poc.check(root, [sha], NAME, pick)
     out = capsys.readouterr().out
-    assert res.code == 4 and "이 승인으로는 올릴 수 없습니다" in out
+    assert res.code == 4 and "으로는 올릴 수 없습니다" in out
     assert not [r for r in card.events() if r["k"] == "force"]
 
 
@@ -252,6 +279,7 @@ def test_sync_commits_runs_first_and_its_rows_decide(env, capsys):
         return []
 
     env.mp.setattr(poc.oc, "sync_commits", fake)
+    card.fail()
     assert poc.check(root, [sha]).code == 4
     assert env.calls and env.calls[0] == SID
 

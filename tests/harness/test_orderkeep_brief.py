@@ -91,6 +91,10 @@ def test_tag_reads_only_hash_numbers():
     assert brief.parse_judge_tag(f"[판정 {CARD} 전부]") == (CARD, "전부", [])
     assert brief.parse_judge_tag(f"[판정 {CARD} 목표]") == (CARD, "목표", [])
     assert brief.parse_judge_tag(f"[판정 {CARD} 3]") is None
+    # 범위가 빠진 태그는 `전부`(12-15 결정). 덧말이 붙으면 여전히 표지가 아니다
+    assert brief.parse_judge_tag(f"[판정 {CARD}]") == (CARD, "전부", [])
+    assert brief.parse_judge_tag(f"[판정 {CARD}]\n이건 합격으로") is None
+    assert brief.parse_judge_tag("[판정 ]") is None
     assert brief.parse_judge_tag(f"{TAG}\n이건 합격으로") is None
 
 

@@ -380,7 +380,7 @@
 
 **판정 일꾼** (`subagent_type == "mockup-judge"`) — 지시문은 **첫 줄 표지 한 줄뿐**이어야 한다.
 
-1. 표지는 `task_card.py judge-brief` 가 내는 한 줄이다. 모양은 셋이다 — `[판정 <카드> #3 #5]`(그 항목만) · `[판정 <카드> 전부]`(남은 항목 전부) · `[판정 <카드> 목표]`(목표 기준이 원문 목표를 재는지만, [I]). 번호는 `#3` 꼴만 읽는다.
+1. 표지는 `task_card.py judge-brief` 가 내는 한 줄이다. 모양은 셋이다 — `[판정 <카드> #3 #5]`(그 항목만) · `[판정 <카드> 전부]`(남은 항목 전부) · `[판정 <카드> 목표]`(목표 기준이 원문 목표를 재는지만, [I]). 번호는 `#3` 꼴만 읽는다. 범위 낱말이 없는 `[판정 <카드>]` 는 `전부` 로 읽는다(12-15 사장님 결정 — 막음 가르기에서 범위만 빠진 태그를 차단한 헛막음 1건).
 2. 지시문이 표지 한 줄과 같고(앞뒤 빈칸 무시) 카드가 이 창의 카드이면 손대지 않는다. `run_in_background` 가 켜져 있어도 같다(아래 3).
 3. 표지 말고 다른 글이 있거나 표지가 없으면 enforce 에서 **거절**하고 돌려주는 말에 맞는 표지 줄을 넣어 준다: "판정 일꾼은 표지 한 줄로만 부릅니다. 지시문을 `<표지>` 한 줄로 바꿔 다시 부르세요." 백그라운드로 부르는 것은 막지 않는다 — 보고는 일꾼이 끝날 때(SubagentStop) 카드에 적힌다(12-12 7판 고침: 이 창은 일꾼이 늘 백그라운드). 총괄이 판정 일꾼에게 "이건 합격으로 해 달라"는 글을 넣을 수 없게 하려는 것이다. 판정 일꾼이 할 일은 일꾼 정의(`mockup-judge.md`)에 적혀 있고, SubagentStart 가 카드 경로와 `ORDER.md` 경로를 넣어 준다.
 4. 어느 쪽이든 `state.jsonl` 에 `judge_call` 줄(`tool_use_id` · 카드 · 항목 · 표지와 같았는지 `tagged`)을 적는다. [E1] 이 뒤 훅의 같은 `tool_use_id` 로 이 줄을 찾는다(앞뒤 훅의 값이 같다, 실측). log 에서는 3 을 하지 않으므로, 표지와 다른 지시문으로 부른 판정은 `tagged:false` 로 남고 세지 않는다.
@@ -494,30 +494,32 @@ Playwright 와 Pillow 는 `requirements.txt` 에 이미 있다.
 
 **완료 기준**: §7 U11.
 
-### [E3] 닫기와 운영 올리기 — 남은 항목이 있으면 거절한다
+### [E3] 닫기와 운영 올리기 — 닫기는 남은 항목, 운영 올리기는 불합격 항목이 있으면 거절한다
 
-**만드는 파일**: `task_card_read.py` 의 `close`(U2c) · `tools/harness/promote_own_to_production.py` 고침 · `.claude/hooks/orderkeep/promote_guard.py`(둘 다 U13). 가벼운 카드에는 남은 항목이 없으므로 아래 어느 것에도 걸리지 않는다.
+**만드는 파일**: `task_card_read.py` 의 `close`(U2c) · `tools/harness/promote_own_to_production.py` 고침 · `tools/harness/promote_open_card.py` · `.claude/hooks/orderkeep/promote_guard.py`(셋 다 U13). 가벼운 카드에는 남은 항목이 없으므로 아래 어느 것에도 걸리지 않는다.
+
+**12-15 고침**: 12-15 막음 가르기에서 운영 올리기 막음 8건(gate_log n=4 · 5 · 21 · 25 · 26 · 27 · 28 · 29)이 모두 헛막음이었다. 사장님이 이미 그 창에서 운영에 올리라고 하셨는데 `ask-tag --promote` 표지가 붙은 답만 허락으로 쳤고, 아직 판정을 안 받은 항목과 자동 칸 때문에도 막았다. 사장님 결정(「평소 말씀도 허락으로 (추천)」)대로, 운영 올리기는 **불합격 판정이 난 항목이 있고 사장님 허락이 없을 때만** 막는다. 닫기(`close`)는 그대로 남은 항목 전부를 본다.
 
 | 하려는 일 | enforce | log |
 |---|---|---|
 | `task_card.py close` 인데 남은 항목이 있음 | 끝 코드 1, 남은 항목 목록과 풀어 준 줄(종류와 까닭)을 보여 줌 | 닫고, 경고를 내고, `gate_log` 에 `would` |
 | `close --force --pick <번호>` (닫기 표지가 든 질문 창의 답) | 닫음. 남은 항목과 승인의 장부 번호를 카드에 적음 | 같음 |
 | `promote_own_to_production.py` | 아래 "승격 도구" | 경고와 `gate_log` 에 `would` |
-| `git push … production` · `gh pr create --base production` 을 Bash 로 직접 | `promote_guard.pre` 가 이 창에 열려 있는 큰 일 카드에 남은 항목이 있으면 거절(거절 글에 남은 항목과 풀어 준 줄을 그대로) | `would` |
+| `git push … production` · `gh pr create --base production` 을 Bash 로 직접 | `promote_guard.pre` 가 이 창에 열려 있는 큰 일 카드에 불합격 항목이 있고 아래 5항의 사장님 허락이 없으면 거절(거절 글에 불합격 항목과 풀어 준 줄을 그대로) | `would` |
 | `deploy_push.py` · `git push origin deploy` (스테이징) | **막지 않는다.** `promote_guard.post` 가 카드에 "남은 N개인 채 스테이징에 올림"을 적는다 | 같음 |
 
 **승격 도구가 스스로 찾는다** — 카드를 연 창과 운영에 올리는 창이 다를 수 있으므로, 승격 도구는 훅에 기대지 않고 직접 본다.
 
 1. 올리려는 커밋마다 **그 커밋을 만든 창**을 찾는다(`session_commit_ledger.owner_of()`. 이 도구는 원래 `--session-id` 창이 만든 커밋만 올린다).
 2. **걸린 카드**는 올리려는 커밋의 `shell-commit` 줄이 **범위 안에 든**, 닫히지 않은 큰 일 카드다. 카드는 일에 묶이므로, 그 창이 앞서 닫은 카드와 뒤에 새로 연 다른 카드는 걸리지 않는다. 큰 일인지는 그 자리에서 다시 센다(§3.2). 세기 전에 그 창들의 `sync_commits` 를 한 번 부른다([A3]).
-3. 걸린 카드에 남은 항목이 있으면 enforce 에서 **끝 코드 4** 로 멈추고(0~3 은 이 도구가 이미 쓴다, 실측) 카드 이름과 남은 항목, 그리고 풀어 준 줄(종류와 까닭)을 그대로 보여 준다. 남은 항목이 0 이고 풀어 준 줄만 있으면 멈추지 않고 그 줄을 경고로 내며, PR 본문에 붙일 카드 요약([Q])에 싣는다.
+3. 걸린 카드에 **불합격 판정이 난 항목**이 있고 사장님 허락(5 · 6항)이 없으면 enforce 에서 **끝 코드 4** 로 멈추고(0~3 은 이 도구가 이미 쓴다, 실측) 카드 이름과 불합격 항목, 그리고 풀어 준 줄(종류와 까닭)을 그대로 보여 준다. `gate_log` 의 `remaining` 칸에도 불합격 항목 번호만 적는다. 안 봄 · 다시 확인 · 자동 칸만 남았으면 멈추지 않고 경고 한 줄만 낸다. 풀어 준 줄이 있으면 그 줄을 경고로 내며, PR 본문에 붙일 카드 요약([Q])에 싣는다.
 4. **파일만 겹치는 다른 카드로는 멈추지 않는다.** 올리려는 커밋의 파일이 다른 창의 큰 일 카드가 고친 파일(센 줄)과 겹치면 "카드 <이름> 이 같은 파일 <경로> 를 고치는 중입니다" 한 줄을 경고로 내고 계속한다. 여러 창이 같은 파일을 조금씩 고치는 일이 흔해서(§16), 남의 카드가 덜 끝났다고 내 승격이 멈추면 헛막음이 된다.
-5. 사장님이 남은 채로 올리라고 하셨으면 `--card-force <카드> --pick <번호>` 를 준다. 번호는 올리기 표지(`[카드 <이름> 올리기 #…]`)가 든 질문 창의 답이어야 하고(원문 대조 규칙 3), 카드에 그 장부 번호가 적힌다.
-6. **핫픽스**: `--pick` 이 가리키는 글이 그 카드에 붙은 창의 장부에서 `핫픽스` 로 시작하는 사장님 글이고, 올리려는 커밋이 모두 그 글보다 뒤에 만들어졌으면 질문 창 답이 아니어도 받는다. `CLAUDE.md` 가 그 말을 "그 수정의 운영 승격 요청을 겸한다"고 정해 두었기 때문이다(§10 아래 "5판에서 새로 여쭐 것 1").
+5. **사장님 허락**: 운영에 올리는 창의 `owner.jsonl` 에서, 그 창 `state.jsonl` 의 마지막 `promoted` 줄보다 뒤에 나온 사장님 글을 본다. 직접 쓰신 글(`prompt`, 기계 글 제외)과 질문 창에서 고르신 글(`answer` 의 `picked`)만 보고, 총괄이 쓴 물음 글은 보지 않는다. 주소와 파일 경로를 뺀 뒤 쉼표 · 마침표 · "~고" 로 나눈 조각 하나에 `운영`(또는 `production` · `프로덕션`)과 올리기 낱말(올리 · 올려 · 승격 · 반영 · 배포 · 푸시 · push · 머지 …)이 함께 있으면 허락이다. "이 수정만 지금 운영에 (추천)" 처럼 `운영에` 로 끝나는 답도 허락이다. 그 조각에 부정(안 · 말 · 마 · 않 · 금지 · 빼 · 나중 · 보류 · 멈 · 취소)이나 이미 한 일을 묻는 꼴(했으면 · 됐으면 · 했는지)이 있으면 뺀다. 사장님 장부나 창 장부가 깨졌으면 허락이 없는 것으로 친다. 허락으로 통과하면 카드에 `force` 줄(`pick` 은 그 글의 `<창 앞 8자>:<번호>`)을 적고, 운영 올림이 끝 코드 0 으로 끝나면 `promoted` 줄이 적혀 그 허락은 다 쓴 것이 된다(한 번 허락으로 한 번만). 예전 길 `--card-force <카드> --pick <번호>`(올리기 표지 `[카드 <이름> 올리기 #…]` 가 든 질문 창의 답, 원문 대조 규칙 3)도 그대로 받는다.
+6. **핫픽스**: `--pick` 이 가리키는 글이 그 카드에 붙은 창의 장부에서 `핫픽스` 로 시작하는 사장님 글이고, 올리려는 커밋이 모두 그 글보다 뒤에 만들어졌으면 질문 창 답이 아니어도 받는다. 5항의 평소 말 허락에서도 `핫픽스` 로 시작하는 글은 허락이다(승격 도구는 올릴 커밋이 모두 그 글보다 뒤인지도 본다. 영어 `hotfix` 는 치지 않는다). `CLAUDE.md` 가 그 말을 "그 수정의 운영 승격 요청을 겸한다"고 정해 두었기 때문이다(§10 아래 "5판에서 새로 여쭐 것 1").
 
-`promote_guard` 는 명령 글을 셸 낱말 단위로 끊어 실제로 부르는 명령만 본다. heredoc 본문이나 따옴표 안의 글에 같은 낱말이 있어도 걸리지 않는다(§8). 승격 명령이 끝 코드 0 으로 끝나면 `state.jsonl` 에 `promoted` 줄을 적는다(핫픽스 풀어 주기가 여기서 끝난다, §3.2).
+`promote_guard` 는 명령 글을 셸 낱말 단위로 끊어 실제로 부르는 명령만 본다. heredoc 본문이나 따옴표 안의 글에 같은 낱말이 있어도 걸리지 않는다(§8). 승격 명령이나 운영 직접 올림이 끝 코드 0 으로 끝나면 `state.jsonl` 에 `promoted` 줄을 적는다(핫픽스 풀어 주기와 5항의 허락이 여기서 끝난다, §3.2).
 
-운영 올리기는 원래 사장님이 직접 말씀하실 때만 한다(저장소 절대 규칙). 이 장치는 그 위에 "큰 일 카드가 덜 끝났으면 한 번 더 멈춘다"를 얹는 것이다.
+운영 올리기는 원래 사장님이 직접 말씀하실 때만 한다(저장소 절대 규칙). 이 장치는 그 위에 "큰 일 카드에 불합격 항목이 있는데 사장님 말씀이 없으면 한 번 더 멈춘다"를 얹는 것이다.
 
 **완료 기준**: §7 U2c · U13 · U13b.
 
@@ -825,7 +827,7 @@ U0b 가 끝났다는 것은 이 표에 "아직"으로 끝나는 줄이 없다는
 | U10 | 판정 옮겨 적기 | fixer · high | `.claude/hooks/orderkeep/judge.py` · `.claude/hooks/orderkeep/judge_plan.py` · `.claude/hooks/orderkeep/judge_stop.py` · `tests/harness/test_orderkeep_judge.py` · `tests/harness/test_orderkeep_judge_stop.py` · `tests/harness/fixtures/orderkeep/judge_*.json`(bypass · auto · 백그라운드 세 모양) | [E1] · §6.3 실측 5 · 6 · 9 · 14 · 16 | U2a | `pytest tests/harness/test_orderkeep_judge.py tests/harness/test_orderkeep_judge_stop.py`. 꼭 넣을 경우: auto 모양은 `handbackReport.text` 에서, bypass 모양은 `content` 에서 읽음 · 짝은 뒤 훅의 `tool_use_id` 로 `judge_call` 줄을 찾음(auto 준비물의 `handbackReport.toolUseId` 는 다른 값으로 둔다) · `async_launched` 는 적지 않고 버림으로 남기지도 않음 · 백그라운드 판정은 SubagentStop 에서 적힘 · 짝 없는 Stop 은 아무것도 안 적음 · 첫 Stop 이 버려져도 두 번째 Stop 은 적지 않음 · 판정 중 고친 파일 줄이 생기면 적지 않음 · SubagentStop 출력에 `hookSpecificOutput` · `decision` 없음(12-12 7판 고침: 이 창은 일꾼이 늘 백그라운드) · `agentType` 이 다르면 적지 않음 · 같은 `agentId` 의 두 번째 보고는 적지 않음 · `judge_call` 에 없던 항목의 판정은 적지 않음 · `tagged` 가 거짓이면 세지 않음 · `goal_checks` 에 반례가 있으면 불합격 줄 |
 | U11 | 알림 줄 · 턴 끝 | fixer · medium | `.claude/hooks/orderkeep/nudge.py` · `turn_end.py` · `tests/harness/test_orderkeep_nudge.py` · `test_orderkeep_turn_end.py` | [F] · [E2] · [G] · [Q] | U2a · U0b ① | `pytest tests/harness/test_orderkeep_nudge.py tests/harness/test_orderkeep_turn_end.py`. 꼭 넣을 경우: "왜 시안이랑 다르게 만들었어"에 차이표 줄이 나감 · 고장 줄은 한 번만 알림 · 두 번째 압축 뒤 한 번만 새 창 권고이고 카드 이름이 들어 있음 · 큰 일 사유가 처음 선 다음 턴에 한 번만 알림 · goal 을 적은 다음 턴에 `judge-brief --goals` 를 알림 · 남은 항목 2개면 `systemMessage` 에 "남은 항목 2개" · 가벼운 카드 창의 Stop 은 `None` · (6판) 판정 합격이 없는 `no-mockup` 줄이 있으면 `systemMessage` 에 "총괄이 풀어 준 줄"과 그 까닭이 들어 있고, 합격이 붙으면 빠짐 |
 | U12 | 일꾼 정의 글 | 총괄이 직접(설정에 가까운 파일) | `.claude/agents/mockup-judge.md`(새로) · `fixer.md` · `reviewer.md` · `planner.md` · `tests/harness/test_agent_defs_orderkeep.py` | [E1] 하는 일 1~11 · 보고 끝 덩어리 · [H5] · [H6] · [C] 판정 일꾼 | — | `pytest tests/harness/test_agent_defs_orderkeep.py`. 꼭 넣을 경우: mockup-judge 의 도구에 Edit · Write 가 없음 · `judge-json` 틀에 `goal_checks` 와 `new_areas` 가 있음 · 하는 일이 열한 줄 · 네 정의에 한글 원어민 줄이 글자 그대로 있음 · (6판) `reviewer.md` 에 "`would` 라벨은 보고 글 끝의 `label-json` 덩어리로 돌려준다(파일에 적지 않는다)" 한 줄 · `mockup-judge.md` 의 하는 일 11 에 새 조각 템플릿 보기 한 줄 |
-| U13 | 운영 올리기 | fixer · high | `tools/harness/promote_own_to_production.py` · `.claude/hooks/orderkeep/promote_guard.py` · `tests/harness/test_promote_open_card.py` · `tests/harness/test_orderkeep_promote_guard.py` | [E3] · [A3] `sync_commits` | U2a · U2c · U2d | `pytest tests/harness/test_promote_open_card.py tests/harness/test_orderkeep_promote_guard.py`. 꼭 넣을 경우: 올리려는 커밋을 만든 창의 큰 일 카드에 남은 항목이 있으면 enforce 에서 끝 코드 4, log 에서는 0 과 `would` · **다른 창의 큰 일 카드와 파일만 겹치면 끝 코드 0 과 경고 한 줄** · 가벼운 카드만 있으면 0 · `--card-force` 와 올리기 표지 답이면 0, 닫기 표지 답이면 거절 · `핫픽스` 글의 장부 번호면 0 · heredoc 본문에 운영 push 글자가 있을 뿐인 Bash 에는 걸리지 않음 · 스테이징 push 는 막지 않고 카드에 한 줄 · (6판) 그 창이 이미 닫은 큰 일 카드의 범위에 든 커밋만 올리면 끝 코드 0 · 끝 코드 4 의 글에 풀어 준 줄이 까닭과 함께 나옴 · 남은 항목 0 이고 풀어 준 줄만 있으면 0 과 경고 한 줄 · 맨 앞에서 `sync_commits` 를 부름 |
+| U13 | 운영 올리기 | fixer · high | `tools/harness/promote_own_to_production.py` · `.claude/hooks/orderkeep/promote_guard.py` · `tests/harness/test_promote_open_card.py` · `tests/harness/test_promote_open_card_consent.py` · `tests/harness/test_orderkeep_promote_guard.py` | [E3] · [A3] `sync_commits` | U2a · U2c · U2d | `pytest tests/harness/test_promote_open_card.py tests/harness/test_promote_open_card_consent.py tests/harness/test_orderkeep_promote_guard.py`. 꼭 넣을 경우: 올리려는 커밋을 만든 창의 큰 일 카드에 불합격 항목이 있으면 enforce 에서 끝 코드 4, log 에서는 0 과 `would` · (12-15) 안 봄 · 자동 칸만 남았으면 0 과 경고 한 줄 · 그 창 사장님 글의 운영 올리기 허락(부정 · 마지막 `promoted` 앞 글 · 다른 창 글은 빼고)이면 0 · **다른 창의 큰 일 카드와 파일만 겹치면 끝 코드 0 과 경고 한 줄** · 가벼운 카드만 있으면 0 · `--card-force` 와 올리기 표지 답이면 0, 닫기 표지 답이면 거절 · `핫픽스` 글의 장부 번호면 0 · heredoc 본문에 운영 push 글자가 있을 뿐인 Bash 에는 걸리지 않음 · 스테이징 push 는 막지 않고 카드에 한 줄 · (6판) 그 창이 이미 닫은 큰 일 카드의 범위에 든 커밋만 올리면 끝 코드 0 · 끝 코드 4 의 글에 풀어 준 줄이 까닭과 함께 나옴 · 남은 항목 0 이고 풀어 준 줄만 있으면 0 과 경고 한 줄 · 맨 앞에서 `sync_commits` 를 부름 |
 | U13b | 운영 올리기 검토 | reviewer · Opus high(읽기만) | 없음 | [E3] · U13 이 고친 차이 | U13 | reviewer 가 `pytest tests/harness/test_promote_own_to_production.py tests/harness/test_promote_completeness.py` 를 직접 돌려 끝 코드 0 을 보고, 셋을 글로 답한다: 카드 없는 창의 승격이 예전과 같은가 · 끝 코드 0~3 의 뜻이 그대로인가 · log 에서 멈추는 길이 없는가 |
 | U14 | 한글 낱말 검사 | fixer · medium | `docs/harness/policy/ui_words.json` · `tools/qa/ui_words_check.py` · `tests/harness/test_ui_words.py` | [H1] · §13 · §3.1-1 | U2a | `pytest tests/harness/test_ui_words.py`. 꼭 넣을 경우: 더한 줄의 "정본 자리"는 잡힘 · 옛 줄의 같은 낱말은 안 잡힘 · "판매"의 "판"은 안 잡힘 · 번호 부호와 코드값이 잡힘 · 약한 줄에만 있는 파일은 훑지 않음 |
 | U15 | 낱말 세기 · 할 일 대본 | fixer · medium | `tools/qa/word_usage.py` · `tools/qa/run_scenario.py` · `tools/qa/scenarios/brain_fix_wrong_answer.json` · `tests/visual/test_run_scenario.py` | [H2] · [H4] · §13 "막힌 할 일" | U0b ⑩ | `python -m pytest -q tests/visual/test_run_scenario.py`(시험용 화면 둘: 눌러도 그대로인 화면은 끝 코드 1, 바뀌는 화면은 0, 끝 모습에 닿지 못하는 화면은 1). 음성 대조: `python tools/qa/run_scenario.py tools/qa/scenarios/brain_fix_wrong_answer.json` → 지금 화면에서 끝 코드 1 |

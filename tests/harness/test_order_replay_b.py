@@ -27,6 +27,14 @@ def _big_with_clause(env, text: str = "버튼은 오른쪽에 두세요.") -> No
     assert cli(env, "card", "order", "--pick", f"{SID[:8]}:1")[0] == 0
 
 
+def _big_with_failed_clause(env) -> None:
+    """원문 조각에 불합격 판정까지 받은 큰 카드 — 운영 올리기는 불합격 항목이 있어야 막는다(12-15 사장님 결정)."""
+    _big_with_clause(env)
+    c = clause_no()
+    judge_round(env, judge_report("report_item1_fail", card(), c), items=f"#{c}")
+    assert [(r["item"], r["result"]) for r in kinds("verdict")] == [(c, "fail")]
+
+
 # ---------------------------------------------------------------- 7 · 판정 일꾼은 표지 한 줄로만
 
 
@@ -75,7 +83,7 @@ def _commit(env, rel: str, sid: str) -> str:
 
 
 def test_row_09_close_and_promote(env, capsys):
-    _big_with_clause(env)
+    _big_with_failed_clause(env)
     left = state()["remaining"]
     assert len(left) >= 2
     sha = _commit(env, "static/big0.css", SID)
@@ -84,7 +92,7 @@ def test_row_09_close_and_promote(env, capsys):
     res = poc.check(str(env.repo), [sha])  # 이 창이 만든 커밋을 운영에 올리기
     cap = capsys.readouterr()
     assert res.code == (4 if env.enforce else 0)
-    assert ("남은 항목" in cap.out) if env.enforce else ("남은 항목" in cap.err)
+    assert ("불합격 판정이 난 항목" in cap.out) if env.enforce else ("불합격 항목" in cap.err)
     other = _commit(env, "static/big0.css", OTHER)  # 다른 창 커밋: 파일만 겹친다
     assert poc.check(str(env.repo), [other]).code == 0
     assert f"카드 {card()} 이 같은 파일 static/big0.css" in capsys.readouterr().err
@@ -117,7 +125,7 @@ def test_row_09_real_commit_sync(env, committed_repo):
     env.mp.chdir(env.repo)
     env.mp.setattr(trc, "PROJECT_ROOT", env.repo)
     env.mp.setattr(trc.oc, "sync_commits", REAL_SYNC_COMMITS)
-    _big_with_clause(env)
+    _big_with_failed_clause(env)
     scl.append_commit(str(env.repo), SID, sha)  # 커밋 훅이 이 창 커밋으로 적은 것과 같다
     assert not [r for r in ol.read(sdir() / "edits.jsonl") if r["k"] == "shell-commit"]
     res = poc.check(str(env.repo), [sha])

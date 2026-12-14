@@ -4,10 +4,13 @@
 
   1. 올릴 커밋을 만든 창마다 `sync_commits` 를 먼저 불러 커밋을 고친 파일 장부로 옮긴다.
   2. 올릴 커밋이 `shell-commit` 줄로 든 열린 카드를 찾는다(이미 닫은 카드의 범위 안 커밋은 걸리지 않는다).
-  3. 그 카드에 남은 항목이 있으면 enforce 는 끝 코드 4, log 는 경고와 `would` 한 줄 뒤 0.
-     남은 항목은 없고 총괄이 풀어 준 줄만 있으면 경고 한 줄과 PR 본문 덧붙임만 하고 0.
-  4. `--card-force <카드> --pick <번호>`: 올리기 표지가 붙은 질문 창의 답이거나, 그 카드에 붙은 창의
-     "핫픽스" 로 시작하는 사장님 글이고 올릴 커밋이 모두 그 글보다 뒤에 만들어졌으면 통과한다.
+  3. 그 카드에 불합격 판정이 난 항목이 있고 사장님 허락이 없으면 enforce 는 끝 코드 4, log 는 경고와 `would` 한 줄 뒤 0.
+     안 봄 · 자동 항목만 남았으면 막지 않고 경고 한 줄만 낸다(12-15 막음 가르기에서 헛막음 8/8 — 사장님 결정).
+     총괄이 풀어 준 줄이 있으면 경고 한 줄과 PR 본문 덧붙임만 한다.
+  4. 사장님 허락은 셋 가운데 하나다. (가) 이 창에서 마지막 운영 승격(`promoted`) 뒤에 사장님이 직접 쓰시거나
+     질문 창에서 고르신 글에 "운영에 올리라" 는 뜻이 있다(`owner_consent`). (나) `--card-force <카드> --pick <번호>` 가
+     올리기 표지가 붙은 질문 창의 답이다. (다) `--pick` 이 그 카드에 붙은 창의 "핫픽스" 로 시작하는 사장님 글이고
+     올릴 커밋이 모두 그 글보다 뒤에 만들어졌다.
   5. 다른 창의 큰 카드가 같은 파일을 고치는 중이면 경고 한 줄만 낸다(막지 않는다).
   6. 올릴 커밋을 만든 창의 고친 파일 장부가 깨졌으면 "장부가 깨짐" — 그 창 커밋이 카드에 든 것인지 알 수 없다.
      enforce 는 끝 코드 4, log 는 경고와 `would` 한 줄 뒤 0.
@@ -17,12 +20,13 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Callable, Sequence
 
 import order_commits as oc
 import order_ledger as ol
@@ -30,6 +34,7 @@ import order_ledger_checks as chk
 import session_commit_ledger as scl
 import task_card_read_summary as summ
 import task_card_state as tcs
+from task_card_state_items import FAIL
 from task_card_state_load import CardData, counted_edits
 
 GATE_DEVICE = "E3"
@@ -141,12 +146,103 @@ def _hotfix_ok(project_root: str, data: CardData, shas: Sequence[str], pick: str
         return False
     if not any(sid.startswith(pick.split(":", 1)[0]) for sid in data.sessions):
         return False
+    return _commits_after(project_root, shas, row)
+
+
+def _commits_after(project_root: str, shas: Sequence[str], row: dict[str, Any]) -> bool:
+    """올릴 커밋이 모두 사장님 글 `row` 보다 뒤에 만들어졌나."""
     try:
         said = datetime.fromisoformat(str(row.get("t")))
     except ValueError:
         return False
     times = [_commit_time(project_root, s) for s in shas]
     return all(t is not None and t > said for t in times)
+
+
+# ---------------------------------------------------------------- 사장님 평소 말을 허락으로 읽기
+
+_URL = re.compile(r"https?://\S+|\S*[/\\]\S*[/\\]\S*|\S*\w\.(?:app|com|net|io|kr|org|dev)\b\S*|\w*_\w+", re.I)
+_PIECES = re.compile(r"\.(?!\d)|,(?!\d)|[!?\n;·]|(?<=[가-힣])고\s")
+_PROD = re.compile(r"운영|production|프로덕션", re.I)
+_ACT = re.compile(r"올리|올려|올림|올린|올릴|승격|반영|배포|푸시|푸쉬|push|머지|merge|promote", re.I)
+_TAIL = re.compile(r"운영(?:\s*서버)?\s*(?:에|까지|으로)(?:도|만|는)?\s*(?:\([^)]*\))?\s*$")
+_NEG = re.compile(r"지\s*(?:마(?!무)|말)|않|금지|(?:^|\s)안(?=\s|$|올|해|하|돼|되|반영|배포|끝)|빼|보류|나중|멈|취소|말고"
+                  r"|했으면|됐으면|했다면|됐다면|했는지|됐는지|했나|됐나|상태|확인|알려|어디까지"  # 상태를 묻는 말은 허락이 아니다
+                  r"|\bdon'?t\b|\bnot\b|\bnever\b", re.I)
+HOTFIX_WORD = "핫픽스"
+
+
+def means_promote(text: str) -> bool:
+    """사장님 글 하나에 "운영에 올리라" 는 뜻이 있나. 주소 · 파일 경로는 빼고, 쉼표 · 마침표 · "~고" 로 나눈 조각마다
+    운영 낱말과 올리기 낱말이 함께 있고 부정(안 · 말 · 금지 · 빼 · 나중 …)이나 이미 한 일을 묻는 꼴이 없어야 한다.
+    "이 수정만 지금 운영에 (추천)" 처럼 "운영에" 로 끝나는 답도 허락이다. "핫픽스" 글은 `owner_consent` 가 따로 본다."""
+    for piece in _PIECES.split(_URL.sub(" ", str(text or ""))):
+        piece = piece.strip()
+        if not _PROD.search(piece) or _NEG.search(piece):
+            continue
+        if _ACT.search(piece) or _TAIL.search(piece):
+            return True
+    return False
+
+
+def owner_consent(sid: str | None,
+                  hotfix_ok: Callable[[dict[str, Any]], bool] | None = None) -> dict[str, Any] | None:
+    """창 `sid` 에서 마지막 운영 승격(`promoted`) 뒤에 나온 사장님 글 가운데 운영 올리기를 허락한 마지막 줄.
+
+    직접 쓰신 글(`prompt`, 기계 글 제외)과 질문 창에서 고르신 글(`answer` 의 `picked`)만 본다 — 질문 글(`q`)은 총괄이 쓴
+    글이라 보지 않는다. "핫픽스" 로 시작하는 글도 허락이다(`hotfix_ok` 를 주면 그것도 맞아야 한다 — 운영 올리기 도구는
+    올릴 커밋이 모두 그 글보다 뒤인지 본다). 사장님 장부나 창 장부가 깨졌으면 허락이 없는 것으로 친다.
+    """
+    if not sid or not re.fullmatch(r"[A-Za-z0-9_-]+", sid):
+        return None
+    home = ol.tasks_root() / "_sessions" / sid
+    if not (home / "owner.jsonl").is_file():
+        return None
+    rows, problems = ol.read_checked(home / "owner.jsonl")
+    if problems:
+        return None
+    since = ""
+    if (home / "state.jsonl").is_file():
+        done, broken = ol.read_checked(home / "state.jsonl")
+        if broken:
+            return None
+        since = max((str(r.get("t", "")) for r in done if r.get("k") == "promoted"), default="")
+    hit = None
+    for row in rows:
+        if str(row.get("t", "")) <= since:
+            continue
+        if row.get("k") == "prompt":
+            said = str(row.get("text") or "")
+            if ol.is_machine_text(said):
+                continue
+            if said.lstrip().startswith(HOTFIX_WORD) and (hotfix_ok is None or hotfix_ok(row)):
+                hit = row
+                continue
+        elif row.get("k") == "answer":
+            said = str(row.get("picked") or "")
+        else:
+            continue
+        if means_promote(said):
+            hit = row
+    return hit
+
+
+def _consent_pick(sid: str, row: dict[str, Any]) -> str:
+    return f"{sid[:8]}:{row.get('n')}"
+
+
+def blocking(state: dict[str, Any]) -> dict[str, Any]:
+    """막을 까닭이 되는 항목만 남긴 상태 — 불합격 판정이 난 항목. 안 봄 · 다시 확인 · 자동 칸은 막지 않는다."""
+    return {**state, "remaining": [it["no"] for it in state["items"] if it.get("status") == FAIL]}
+
+
+def stop_lines(name: str, state: dict[str, Any]) -> list[str]:
+    """막을 때 보여 줄 글(운영 직접 push 붙잡기 훅도 쓴다). `state` 는 `blocking()` 을 거친 것."""
+    lines = [f"카드 {name} 에 불합격 판정이 난 항목이 {len(state['remaining'])}개 있어 운영에 올릴 수 없습니다:"]
+    lines += summ.remaining_text(state) + summ.released_text(state)
+    lines.append("불합격 항목을 고쳐 판정을 다시 받으세요. 그대로 올려야 하면 사장님께 여쭤 보세요 — 사장님이 이 창에서 "
+                 "운영에 올리라고 직접 쓰시거나 질문 창에서 고르시면 허락으로 칩니다.")
+    return lines
 
 
 def _warn(text: str) -> None:
@@ -164,12 +260,9 @@ def _log_gate(**fields: Any) -> None:
 
 def _stop(data: CardData, state: dict[str, Any], why: str = "") -> int:
     _log_gate(card=data.name, did="deny", reasons=list(state["reasons"]), remaining=list(state["remaining"]))
-    lines = [f"카드 {data.name} 에 남은 항목이 {len(state['remaining'])}개 있어 운영에 올릴 수 없습니다:"]
-    lines += summ.remaining_text(state) + summ.released_text(state)
+    lines = stop_lines(data.name, state)
     if why:
-        lines.append(f"이 승인으로는 올릴 수 없습니다: {why}")
-    lines.append("항목을 채우거나, 사장님께 `task_card.py ask-tag --promote` 표지로 여쭌 뒤 "
-                 "`--card-force <카드> --pick <번호>` 를 주세요")
+        lines.insert(-1, f"준 승인(`--pick`)으로는 올릴 수 없습니다: {why}")
     print("\n".join(lines))
     return EXIT_CARD_STOP
 
@@ -249,19 +342,26 @@ def _approval(project_root: str, data: CardData, state: dict[str, Any], shas: Se
 
 def _on_remaining(project_root: str, data: CardData, state: dict[str, Any], shas: Sequence[str], way: str,
                   card_force: str, pick: str) -> int:
-    """남은 항목이 있는 카드 하나를 따진다. 올리지 말아야 하면 4, 아니면 0(log 방식은 늘 0)."""
+    """불합격 항목이 있는 카드 하나를 따진다(`state` 는 `blocking()` 을 거친 것).
+    올리지 말아야 하면 4, 아니면 0(log 방식은 늘 0)."""
+    why = ""
     if card_force == data.name:
         ok, why = _approval(project_root, data, state, shas, pick)
         if ok:
             ol.append(data.card_dir / "events.jsonl", "force", "promote_own_to_production",
                       items=sorted(state["remaining"]), pick=pick)
             return 0
-        if way == "enforce":
-            return _stop(data, state, why)
+    sid = ol.session_id()
+    said = owner_consent(sid, lambda row: _commits_after(project_root, shas, row))
+    if said is not None:
+        ol.append(data.card_dir / "events.jsonl", "force", "promote_own_to_production",
+                  items=sorted(state["remaining"]), pick=_consent_pick(str(sid), said))
+        return 0
+    if way == "enforce":
+        return _stop(data, state, why)
+    if why:
         _warn(f"경고: 카드 {data.name} 의 승인이 맞지 않습니다: {why}")
-    elif way == "enforce":
-        return _stop(data, state)
-    _warn(f"경고: 카드 {data.name} 에 남은 항목 {len(state['remaining'])}개인 채 올립니다"
+    _warn(f"경고: 카드 {data.name} 에 불합격 항목 {len(state['remaining'])}개인 채 올립니다"
           "(지금은 기록만 하는 방식이라 막지 않습니다)")
     for line in summ.remaining_text(state) + summ.released_text(state):
         _warn(line)
@@ -307,11 +407,16 @@ def _check(project_root: str, shas: Sequence[str], card_force: str, pick: str) -
             continue
         caught.add(data.name)
         state = _state(data)
-        if state["remaining"]:
-            res.code = _on_remaining(project_root, data, state, shas, way, card_force, pick)
+        failed = blocking(state)
+        if failed["remaining"]:
+            res.code = _on_remaining(project_root, data, failed, shas, way, card_force, pick)
             if res.code:
                 return res
-        elif state["released"]:
+            continue
+        if state["remaining"]:
+            _warn(f"경고: 카드 {data.name} 에 아직 판정을 안 받은 항목 {len(state['remaining'])}개가 있습니다"
+                  "(불합격은 없어 막지 않습니다)")
+        if state["released"]:
             _released_note(data, state, res)
     _overlaps(project_root, shas, caught, windows)
     return res

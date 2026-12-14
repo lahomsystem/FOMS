@@ -206,8 +206,9 @@ def test_row_36_promote_check_shows_waivers(env):
     res = poc.check(str(env.repo), ["a" * 40])
     cap = env.capsys.readouterr()
     text = cap.out + cap.err
-    assert res.code == (4 if env.enforce else 0)
-    assert all(w in text for w in WAIVER_TEXTS), text
+    assert res.code == 0  # 12-15: 불합격 판정이 없으면 막지 않는다 — 풀어 준 줄은 경고 + PR 본문으로 보인다
+    assert "풀어 준 줄 2개" in text, text
+    assert all(w in "\n".join(res.notes) for w in WAIVER_TEXTS), res.notes
 
 
 def test_row_36_close_shows_waivers(env):
