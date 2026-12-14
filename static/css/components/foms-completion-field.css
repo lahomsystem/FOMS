@@ -71,6 +71,8 @@
   }
   body.erp-mobile-v2-layout .erp-completion .foms-completion-photo-review.foms-shell-body {
     padding: 0;
+    /* 칸 너비를 화면에 묶는다 — 안 묶으면 옆으로 미는 날짜 단추 줄 길이만큼 화면 전체가 넓어진다 */
+    grid-template-columns: minmax(0, 1fr);
   }
   /* 바깥 틀 여백을 0 으로 뒀으니 머리 줄을 밖으로 펴던 -12px 도 거둔다(안 거두면 화면이 옆으로 12px 밀린다) */
   body.erp-mobile-v2-layout
@@ -599,8 +601,13 @@ body .foms-cmp .foms-cmp-sec-head.is-gap { padding-top: 16px; }
 .foms-cmp-days {
   display: flex;
   gap: 6px;
+  min-width: 0;
   overflow-x: auto;
+  scrollbar-width: none;
   padding: 2px 2px 4px;
+}
+.foms-cmp-days::-webkit-scrollbar {
+  display: none;
 }
 .foms-cmp-day {
   position: relative;
