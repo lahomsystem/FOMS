@@ -42,7 +42,7 @@ def _lock_state(db: Session) -> SystemSetting | None:
     return db.get(SystemSetting, STATE_KEY, populate_existing=True, with_for_update=True)
 
 
-def _eligible_recipient_ids(db: Session) -> set[int]:
+def eligible_recipient_ids(db: Session) -> set[int]:
     """활성 내부 CS·관리자 중 기존 주문 수정 권한 범위에 속한 사람을 반환한다."""
     role = func.upper(User.role)
     return broad_recipient_ids(
@@ -80,7 +80,7 @@ def preview_regional_missing_alerts(db: Session, *, now: dt.datetime | None = No
     result = find_missing_regional_orders(db, now=now)
     return {
         "missing": len(result.orders), "unknown_registration": result.unknown_registration,
-        "eligible_recipients": len(_eligible_recipient_ids(db)) if result.orders else 0,
+        "eligible_recipients": len(eligible_recipient_ids(db)) if result.orders else 0,
     }
 
 
@@ -91,7 +91,7 @@ def sweep_regional_missing_alerts(
     state = _lock_state(db)
     previously_sent = dict(state.setting_value or {}) if state is not None else {}
     result = find_missing_regional_orders(db, now=now)
-    recipient_ids = _eligible_recipient_ids(db) if result.orders else set()
+    recipient_ids = eligible_recipient_ids(db) if result.orders else set()
     missing_ids = [order.order_id for order in result.orders]
     # 해결된 주문은 자연스럽게 빠진다. 기존 수신자의 기록은 동일한 누락 동안 유지한다.
     sent = {str(oid): set(previously_sent.get(str(oid), ())) for oid in missing_ids}
