@@ -233,7 +233,9 @@ def test_completion_photos_small_url_and_viewer_original(app):
     cards = _read("static/js/cs/completion-cards.js")
     assert "escapeAttr(photo.small_url || photo.view_url || '#')" in cards
     viewer = _read("static/js/cs/completion-viewer.js")
-    assert "return { url: photo.view_url, thumb: photo.small_url || photo.view_url," in viewer
+    assert "return { url: photo.view_url, mid: midUrl(photo.small_url), thumb: photo.small_url || photo.view_url," in viewer
+    # 크게 보기는 중간 크기(?w=640)를 먼저 띄우고 원본은 뒤에서 받는다(12-14 사진 늦게 뜸).
+    assert "'w=640'" in viewer
 
 
 # ----------------------------------------------------------------------- G15 마법사 실측 사진 판

@@ -349,8 +349,10 @@
   }
 
   function uploadMedia(orderId, file) {
-    if (!isVideo(file)) {
-      return uploadAttachment(orderId, file, file.name);
+    if (!isVideo(file)) {  // 시공 사진도 주문 화면과 같은 규칙으로 줄여 올린다(800KB 넘으면 긴 변 1920px · 품질 0.8)
+      var shrink = typeof window.compressImageFile === 'function'
+        ? window.compressImageFile(file, { quality: 0.8 }).catch(function () { return file; }) : Promise.resolve(file);
+      return shrink.then(function (small) { return uploadAttachment(orderId, small || file, file.name); });
     }
     return uploadDirect(orderId, file).then(function (att) {
       return att || uploadAttachment(orderId, file, file.name);
