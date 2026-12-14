@@ -61,12 +61,48 @@
     return { url: sig.view_url, thumb: sig.small_url || sig.view_url, filename: '고객 사인', sign: true, who: sig.signed_by_name || '' };
   }
 
-  function closeViewer() {
+  // 뒤로 가기 = 크게 보기 닫기. 셸(erp-shell.js)이 같은 화면을 다시 읽지 않게 fomsShellKeep 표식을 단다
+  // (mobile-glance-sheet.js 와 같은 방식). 표식 없이 열면 뒤로 가기가 탭을 바꾸고 창만 남아 화면이 깨졌다(12-14).
+  var hist = { pushed: false, expectPop: false };
+  function plainState() {
+    var base = window.history.state && typeof window.history.state === 'object' ? window.history.state : {};
+    var next = {};
+    Object.keys(base).forEach(function (k) { if (k !== 'cmpViewer' && k !== 'fomsShellKeep') next[k] = base[k]; });
+    return next;
+  }
+  function pushViewerState() {
+    if (hist.pushed) return;
+    try {
+      var keep = plainState(); keep.fomsShellKeep = 1;
+      window.history.replaceState(keep, '');
+      var top = plainState(); top.cmpViewer = 1; top.fomsShellKeep = 1;
+      window.history.pushState(top, '');
+      hist.pushed = true;
+    } catch (e) { hist.pushed = false; }  // 기록 실패: 닫기 단추로만 닫는다
+  }
+  function unkeep() { try { window.history.replaceState(plainState(), ''); } catch (e) { /* 무시 */ } }
+
+  function closeViewer(fromPop) {
     if (!viewer) return;
     viewer.el.remove();
     document.removeEventListener('keydown', onKey);
     viewer = null;
+    if (!fromPop && hist.pushed && window.history.state && window.history.state.cmpViewer) {
+      hist.expectPop = true;
+      window.history.back();
+    }
+    hist.pushed = false;
   }
+
+  window.addEventListener('popstate', function () {
+    if (hist.expectPop) { hist.expectPop = false; unkeep(); return; }
+    if (viewer) { closeViewer(true); unkeep(); }
+  });
+  // 셸이 다른 화면으로 바꾸면 몸(body)에 붙인 창 · 작은 창을 함께 치운다(다른 화면엔 이 CSS 가 없다).
+  document.addEventListener('foms:main-content-swapped', function () {
+    closeViewer(true);
+    document.querySelectorAll('.foms-cmp-sheet').forEach(function (el) { el.remove(); });
+  });
 
   function onKey(event) {
     if (!viewer) return;
@@ -135,7 +171,7 @@
 
   ns.openViewer = function (order, kind, index) {
     if (!order) return;
-    closeViewer();
+    if (viewer) { viewer.el.remove(); document.removeEventListener('keydown', onKey); viewer = null; }  // 기록은 그대로 다시 쓴다
     var photos = ns.buildPhotos(order, kind === 'as' ? 'as' : 'construction').map(photoEntry);
     var sign = kind === 'as' ? null : signEntry(order);
     if (sign) photos.push(sign);
@@ -148,6 +184,7 @@
     document.body.appendChild(el);
     viewer = { el: el, order: order, kind: kind === 'as' ? 'as' : 'construction', photos: photos, full: {}, pre: {}, index: Math.min(Math.max(index || 0, 0), Math.max(photos.length - 1, 0)) };
     paint();
+    pushViewerState();
     document.addEventListener('keydown', onKey);
     el.addEventListener('click', function (event) {
       if (event.target === el || event.target.closest('[data-viewer-close]')) { closeViewer(); return; }
