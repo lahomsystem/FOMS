@@ -349,8 +349,10 @@
   }
 
   function uploadMedia(orderId, file) {
-    if (!isVideo(file)) {
-      return uploadAttachment(orderId, file, file.name);
+    if (!isVideo(file)) {  // 시공 사진도 주문 화면과 같은 규칙으로 줄여 올린다(800KB 넘으면 긴 변 1920px · 품질 0.8)
+      var shrink = typeof window.compressImageFile === 'function'
+        ? window.compressImageFile(file, { quality: 0.8 }).catch(function () { return file; }) : Promise.resolve(file);
+      return shrink.then(function (small) { return uploadAttachment(orderId, small || file, file.name); });
     }
     return uploadDirect(orderId, file).then(function (att) {
       return att || uploadAttachment(orderId, file, file.name);
@@ -430,8 +432,8 @@
     if (!orderId || !canvas) {
       return;
     }
-    if (!canvas.__cgateDirty) {
-      setError(sheet, '서명을 먼저 입력하세요.');
+    if (!canvas.__cgateDirty) {  // 저장한 뒤 또 누르면 새 파일이 쌓였다(#6362 사인 4장) — 다시 그려야 저장된다.
+      setError(sheet, sheet.__cgateSigned ? '서명은 이미 저장했습니다.' : '서명을 먼저 입력하세요.');
       return;
     }
     setError(sheet, '');
@@ -439,7 +441,11 @@
     if (saveBtn) {
       saveBtn.disabled = true;
     }
-    canvas.toBlob(function (blob) {
+    var paper = document.createElement('canvas');  // 투명 바탕은 어두운 화면에서 선이 안 보인다 — 흰 바탕에 옮겨 저장.
+    paper.width = canvas.width; paper.height = canvas.height;
+    var pctx = paper.getContext('2d');
+    pctx.fillStyle = '#ffffff'; pctx.fillRect(0, 0, paper.width, paper.height); pctx.drawImage(canvas, 0, 0);
+    paper.toBlob(function (blob) {
       if (!blob) {
         if (saveBtn) { saveBtn.disabled = false; }
         setError(sheet, '서명 이미지를 생성하지 못했습니다.');
@@ -448,7 +454,7 @@
       var filename = 'signature_' + orderId + '_' + Date.now() + '.png';
       uploadAttachment(orderId, blob, filename)
         .then(function (att) { return registerEvidence(orderId, 'signature', att.id); })
-        .then(function (ev) { applyEvidence(sheet, ev); })
+        .then(function (ev) { canvas.__cgateDirty = false; applyEvidence(sheet, ev); })
         .catch(function (err) {
           setError(sheet, (err && err.fomsMessage) || '서명 저장에 실패했습니다. 다시 시도하세요.');
         })

@@ -58,6 +58,10 @@
       return '<button type="button" class="foms-cmp-thumb" data-cmp-view="' + o.id + '" data-kind="' + kind + '" data-index="' + i + '" aria-label="사진 크게 보기">' + inner + '</button>';
     }).join('') + '</div>' : '<p class="foms-cmp-empty">올라온 사진이 없습니다</p>';
     var label = (isAs ? 'AS 사진 ' : '시공 사진 ') + photos.length + '장';
+    var sig = !isAs && o.signature && o.signature.view_url ? o.signature : null;
+    var signBlock = sig ? '<div class="foms-cmp-photos"><div class="foms-cmp-photos__label">고객 사인' + (sig.signed_by_name ? ' <span>· ' + ns.esc(sig.signed_by_name) + '</span>' : '') + '</div>' +
+      '<div class="foms-cmp-thumbs"><button type="button" class="foms-cmp-thumb is-sign" data-cmp-view="' + o.id + '" data-kind="construction" data-index="' + photos.length + '" aria-label="고객 사인 크게 보기">' +
+      '<img src="' + ns.attr(sig.small_url || sig.view_url) + '" alt="" loading="lazy"></button></div></div>' : '';
     var actions = '<button type="button" class="foms-cmp-btn is-as" data-cmp-as="' + o.id + '">AS 접수</button>' +
       (state.canFinance ? '<button type="button" class="foms-cmp-btn is-push" data-action="open-settlement-modal" data-order-id="' + o.id + '">비용 청구</button>' : '');
     return '<div class="foms-cmp-detail__top">' + chip + '<h2>' + ns.esc(o.customer_name) + '</h2>' +
@@ -69,6 +73,7 @@
       '<div><dt>영업 담당</dt><dd>' + ns.esc(o.manager_name || '-') + '</dd></div>' +
       '<div><dt>품목</dt><dd>' + ns.esc(o.items_label || o.product_summary || '-') + '</dd></div></dl>' +
       '<div class="foms-cmp-photos"><div class="foms-cmp-photos__label">' + label + ' <span>· 누르면 크게</span></div>' + grid + '</div>' +
+      signBlock +
       '<div class="foms-cmp-memos">' +
       (isAs ? memo('고칠 것', ns.asText(o), '적힌 내용이 없습니다') : memo('기사님이 남긴 말', o.completion_note, '없음')) +
       memo('못 끝낸 것', o.remaining_summary, '없음') + '</div>' +

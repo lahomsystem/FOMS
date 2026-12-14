@@ -83,10 +83,19 @@ erp_orders_completion_bp = Blueprint(
 )
 
 
+#: 완료 준비 창 서명 저장 파일 이름 앞부분(static/js/construction/foms-complete-gate.js saveSignature).
+SIGNATURE_FILENAME_PREFIX = "signature_"
+
+
 def _att_view_url(storage_key):
     if not storage_key:
         return ""
     return build_file_view_url(storage_key)
+
+
+def _is_signature_file(attachment) -> bool:
+    """완료 준비 창이 올린 고객 사인 그림(``signature_<주문>_<시각>.png``, foms-complete-gate.js)."""
+    return (attachment.filename or "").startswith(SIGNATURE_FILENAME_PREFIX)
 
 
 def _att_download_url(storage_key):
@@ -249,7 +258,19 @@ def _serialize_completion_orders(db, orders: list[Order], today=None) -> list[di
         fail_history = sd.get("construction_fail_history") or []
 
         construction_photos = []
+        signature = None
+        evidence = (sd.get("construction") or {}).get("evidence") or {}
         for attachment in atts_by_order.get(order.id, []):
+            if _is_signature_file(attachment):
+                # 고객 사인은 사진 칸 · 사진 수에서 뺀다. 다시 서명해 옛 파일이 남아 있으면 주문에 걸린 것만 보인다.
+                if attachment.id == evidence.get("signature_att_id"):
+                    signature = {
+                        "id": attachment.id,
+                        "view_url": _att_view_url(attachment.storage_key),
+                        "small_url": list_thumb_url(attachment.storage_key),
+                        "signed_by_name": evidence.get("signed_by_name") or "",
+                    }
+                continue
             construction_photos.append({
                 "id": attachment.id,
                 "filename": attachment.filename,
@@ -277,6 +298,7 @@ def _serialize_completion_orders(db, orders: list[Order], today=None) -> list[di
             "as_content_text": as_content_text,
             "construction_fail_history": fail_history,
             "construction_photos": construction_photos,
+            "signature": signature,
             "photo_count": sum(1 for p in construction_photos if p["category"] == CONSTRUCTION_CATEGORY),
             "as_photo_count": sum(1 for p in construction_photos if p["category"] == AS_CATEGORY),
         }
