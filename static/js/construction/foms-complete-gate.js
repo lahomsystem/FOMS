@@ -197,6 +197,8 @@
     sheet.hidden = false;
     sheet.setAttribute('aria-hidden', 'false');
     document.body.classList.add('foms-cgate-open');
+    // 쓸어 닫기 손짓은 창이 열려 있는 동안만 듣는다 — 늘 걸어 두면 첫 화면 위아래 밀기마다 이 코드를 기다린다.
+    document.addEventListener('touchmove', onSwipeMove, { passive: false });
 
     fetch('/api/orders/' + encodeURIComponent(orderId) + '/structured', { credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -223,6 +225,8 @@
     sheet.hidden = true;
     sheet.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('foms-cgate-open');
+    document.removeEventListener('touchmove', onSwipeMove, { passive: false });
+    swipe = null;
     var panel = sheet.querySelector('.foms-cgate-sheet__panel');
     if (panel) {
       panel.classList.remove('is-dragging', 'is-settling');
@@ -250,7 +254,7 @@
     }
     swipe = { panel: panel, y0: ev.touches[0].clientY, t0: Date.now(), dy: 0, on: false };
   }, { passive: true });
-  document.addEventListener('touchmove', function (ev) {
+  function onSwipeMove(ev) {
     if (!swipe || ev.touches.length !== 1) return;
     var dy = ev.touches[0].clientY - swipe.y0;
     if (!swipe.on) {
@@ -264,7 +268,7 @@
     swipe.dy = Math.max(0, dy);
     swipe.panel.style.setProperty('--foms-cgate-drag', swipe.dy + 'px');
     if (ev.cancelable) ev.preventDefault();  // 창 뒤 화면이 같이 끌리거나 새로 고침되지 않게
-  }, { passive: false });
+  }
   function endSwipe() {
     var s = swipe;
     swipe = null;
