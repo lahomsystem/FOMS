@@ -217,9 +217,9 @@ def _line_dict(line: Any, info: Mapping[int, Mapping[str, str]]) -> dict[str, An
     return {
         "order_id": line.order_id, "item_ref": line.item_ref, "item_uid": line.item_uid, "item_name": line.item_name,
         "item_units": _num(line.item_units), "share": _num(line.share), "units": _num(line.units),
-        "category": line.category, "unit_price": line.unit_price, "auto_amount": line.auto_amount,
-        "amount": line.amount, "checks": list(line.checks), "done": line.done, "with_outsource": line.with_outsource,
-        "regional": line.regional, "name_split": line.name_split, "name_sources": list(line.name_sources),
+        "category": line.category, "unit_price": line.unit_price, "price_label": line.price_label,
+        "auto_amount": line.auto_amount, "amount": line.amount, "checks": list(line.checks), "done": line.done,
+        "with_outsource": line.with_outsource, "regional": line.regional, "name_split": line.name_split, "name_sources": list(line.name_sources),
         "overridden": line.overridden, "date_fallback": line.date_fallback,
         # 직접 고침 — 자동 값(auto_*) 옆에 고친 값을 보이고, [자동으로 되돌리기]는 override_entry_id 행을 무효로 돌린다.
         "auto_units": _num(line.share), "override_entry_id": line.override_entry_id,
