@@ -163,6 +163,12 @@ ERP Order Tab Pane (shared between add_order and edit_order)
                                     <option value="하우드 시공">하우드</option>
                                     <option value="협력사 시공">협력사</option>
                                 </select>
+                                {# 협력사 지방주문만 상차일을 적는다(2026-12-14). 지방 대시보드 상차 예정일과 같은 칸
+                                   (orders.shipping_scheduled_date) — 어느 쪽에서 고쳐도 같은 값이고 채널톡 PUSH 에도 실린다. #}
+                                <div class="mt-2 d-none" id="erp-partner-load-date-field">
+                                    <label class="form-label mb-1" for="erp-partner-load-date">상차일</label>
+                                    <input type="date" class="form-control form-control-sm" id="erp-partner-load-date" autocomplete="off">
+                                </div>
                             </div>
                         </div>
                         <div class="col-md-6">

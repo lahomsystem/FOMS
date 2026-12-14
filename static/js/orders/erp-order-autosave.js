@@ -198,6 +198,8 @@
       is_self_measurement: getCheck("erp-self-measurement"),
       is_regional: getCheck("erp-regional-order"),
       construction_type: constructionType(),
+      // 협력사 지방주문 상차일 — 바뀌면 미저장(dirty)으로 잡히고 로컬 복원에도 실린다.
+      shipping_scheduled_date: getVal("erp-partner-load-date"),
     };
   }
 
@@ -644,6 +646,10 @@
     check("erp-self-measurement", p.is_self_measurement);
     check("erp-regional-order", p.is_regional);
     set("erp-regional-construction-type", p.construction_type);
+    set("erp-partner-load-date", p.shipping_scheduled_date);
+    if (typeof window.erpSyncRegionalConstructionTypeVisibility === "function") {
+      try { window.erpSyncRegionalConstructionTypeVisibility({ clear: false }); } catch (e) {}
+    }
     // 품목 복원
     var wrap = document.getElementById("erp-items");
     if (wrap && typeof window.erpNewItemRow === "function") {

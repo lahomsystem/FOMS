@@ -18,6 +18,7 @@ from typing import Any
 
 from foms.services.channel_as_message import format_schedule_date_korean
 from foms.services.channel_measure_message import build_measure_push_text, slice_for_channel_push
+from foms.services.orders.construction_type import partner_load_date
 from foms.services.partners.measure_ready import PRE_DRAWING_STAGES
 from foms.services.partners.schedule_request import pending_request
 
@@ -49,7 +50,7 @@ def drawing_push_open(sd: dict) -> bool:
 def build_partner_push_text(order: Any, prefix: str = "") -> str:
     """영발 · 발주방에 보낼 글(두 방 같은 글 — ERP 와 같다). ``prefix`` 는 첫 줄로 붙인다."""
     sd = _sd(order)
-    text = slice_for_channel_push(build_measure_push_text(sd))
+    text = slice_for_channel_push(build_measure_push_text(sd, load_date=partner_load_date(order)))
     request = pending_request(sd, getattr(order, "erp_stage_code", None) or "")
     if request:
         wish = " ".join(v for v in (format_schedule_date_korean(request.get("date")), str(request.get("time") or "")) if v)

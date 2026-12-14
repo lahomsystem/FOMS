@@ -588,6 +588,27 @@ function erpGetRegionalConstructionType() {
     return (selectEl?.value || '').trim();
 }
 
+/** 협력사 지방주문인가(상차일 칸 · PUSH 상차일 줄을 보이는 조건, 2026-12-14). */
+function erpIsPartnerRegionalOrder() {
+    return document.getElementById('erp-regional-order')?.checked === true
+        && erpGetRegionalConstructionType() === '협력사 시공';
+}
+
+/**
+ * 협력사 지방주문의 상차일. 협력사가 아니면 null — 저장 때 키를 빼서 서버 값을 건드리지 않는다.
+ * 지방 대시보드 상차 예정일(orders.shipping_scheduled_date)과 같은 칸이다.
+ */
+function erpGetPartnerLoadDate() {
+    if (!erpIsPartnerRegionalOrder()) return null;
+    return (document.getElementById('erp-partner-load-date')?.value || '').trim();
+}
+
+function erpSyncPartnerLoadDateVisibility() {
+    const fieldEl = document.getElementById('erp-partner-load-date-field');
+    if (!fieldEl) return;
+    fieldEl.classList.toggle('d-none', !erpIsPartnerRegionalOrder());
+}
+
 function erpSyncRegionalConstructionTypeVisibility(options = {}) {
     const regionalEl = document.getElementById('erp-regional-order');
     const fieldEl = document.getElementById('erp-regional-construction-type-field');
@@ -598,6 +619,7 @@ function erpSyncRegionalConstructionTypeVisibility(options = {}) {
         fieldEl.classList.remove('d-none');
         // ORDER-FLAG-01: 지방주문 체크박스를 못 만지는 사용자는 구분도 못 바꾼다(서버도 무시한다).
         selectEl.disabled = !!regionalEl.disabled;
+        erpSyncPartnerLoadDateVisibility();
         return;
     }
 
@@ -606,6 +628,7 @@ function erpSyncRegionalConstructionTypeVisibility(options = {}) {
     if (options.clear !== false) {
         selectEl.value = '';
     }
+    erpSyncPartnerLoadDateVisibility();
 }
 
 var syncWorkflowStageByOrderer =
@@ -2322,6 +2345,8 @@ async function erpLoadStructured(bootstrapData, options) {
     if (regionalEl) regionalEl.checked = !!data.is_regional;
     // 지방주문 AS 재상차 모달 prefill용 flat 컬럼값 보관(structured_data에 없어 GET 응답에서 전달).
     window.__erpShippingScheduledDate = data.shipping_scheduled_date || '';
+    const partnerLoadDateEl = document.getElementById('erp-partner-load-date');
+    if (partnerLoadDateEl) partnerLoadDateEl.value = data.shipping_scheduled_date || '';
     // AS 건(cycle) 투영 — 재접수 모달의 모드·제목·지난 건 요약 정본(서버 as_cycle_view SSOT).
     // structured_data 가 아니라 payload 루트라 여기서 따로 보관한다. 부트스트랩과
     // GET /structured 가 같은 shape 라 첫 페인트와 새로고침 후 모달이 갈리지 않는다.
@@ -3162,6 +3187,7 @@ async function erpSaveStructuredOnce(opts = {}) {
         const structured_data = erpCollectStructured();
         const isRegionalOrder = document.getElementById('erp-regional-order')?.checked === true;
         const regionalConstructionType = isRegionalOrder ? erpGetRegionalConstructionType() : '';
+        const partnerLoadDate = erpGetPartnerLoadDate();
         // _skipValidation(자동 저장) 경로 방어선 — 서버 400 왕복 전 차단.
         // 사용자 저장은 위 필수값 검증(alert)이 먼저 잡는다. 맨 .focus()는
         // 뷰포트를 폼 상단으로 튕겨 "저장 누르면 스크롤만 올라간다" 증상을 만들었다.
@@ -3219,7 +3245,9 @@ async function erpSaveStructuredOnce(opts = {}) {
                 notes: notesVal,
                 is_self_measurement: document.getElementById('erp-self-measurement')?.checked === true,
                 is_regional: isRegionalOrder,
-                construction_type: regionalConstructionType
+                construction_type: regionalConstructionType,
+                // 협력사 지방주문만 싣는다(null → undefined 로 키가 빠져 서버 값 그대로).
+                shipping_scheduled_date: partnerLoadDate ?? undefined
             })
         });
         const data = await res.json();
@@ -3258,6 +3286,7 @@ async function erpSaveStructuredOnce(opts = {}) {
             erpSetStatus(data.message || '저장 실패', true);
             return { success: false, message: data.message || '저장 실패' };
         }
+        if (partnerLoadDate !== null) window.__erpShippingScheduledDate = partnerLoadDate;
         // 다음 저장이 stale 토큰으로 나가 무조건 409 가 되는 것을 막는다.
         window.__erpLastMutationVersion =
             typeof data.mutation_version === 'number' ? data.mutation_version : null;
@@ -3471,6 +3500,7 @@ window.erpTogglePayment = async function(btn, pType) {
 
     // 지방주문 구분을 '협력사'로 고르면 시공 담당자에 양산지사를 넣는다(이미 있으면 그대로).
     document.getElementById('erp-regional-construction-type')?.addEventListener('change', function () {
+        erpSyncPartnerLoadDateVisibility();
         if (this.value !== '협력사 시공') return;
         const workersEl = document.getElementById('erp-construction-workers');
         if (!workersEl || workersEl.readOnly) return; // 품목마다 나눈 주문은 칸이 잠겨 있다(출고표에서 고친다)
@@ -5634,6 +5664,8 @@ function erpGenerateConversionText() {
     // 시공 특이사항 → 시공일 바로 아래 (변환·채널톡 PUSH 공통 텍스트)
     text = erpAppendConversionTextLine(text, '시공 특이사항', getVal('erp-construction-note'));
     text = erpAppendConversionTextLine(text, '시공시간', constructionTime);
+    // 협력사 지방주문 상차일(서버 미러 channel_measure_message._header_block 과 같은 자리)
+    text = erpAppendConversionTextLine(text, '상차일', formatDateToKorean(erpGetPartnerLoadDate() || ''));
     text = erpAppendConversionTextLine(text, '주  소', address);
     // 주소 특이사항 → 주소 바로 아래
     text = erpAppendConversionTextLine(text, '주소 특이사항', getVal('erp-address-note'));
