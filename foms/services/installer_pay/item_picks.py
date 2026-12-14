@@ -3,7 +3,8 @@
 출고 화면에 시공자가 빈 품목, 분류 규칙으로 분류를 못 찾은 품목을 담당자가 시공비 화면에서 **이 한 건만** 정한다.
 주문 원본(``structured_data``)은 건드리지 않고 고침 표에 줄로 남긴다. 금액은 늘 0 — 셈은 기존 길을 그대로 탄다.
 
-- 시공자: 품목 시공자 칸이 비었을 때만 정한 이름들을 그 자리에 넣는다(몫 = 자수 / 우리 기사님 수, 새 셈 없음).
+- 시공자: 정한 이름들을 이 품목 시공자 칸 대신 쓴다 — 칸이 비었든 엉뚱한 사람이 적혔든(몫 = 자수 / 우리 기사님 수,
+  새 셈 없음). 이름 없이 ``cleared`` 로 정하면 '시공자 지움' — 이 품목은 시공비에서 뺀다(되돌리면 다시 들어간다).
 - 분류: 규칙으로 분류를 못 찾았을 때만 정한 분류를 쓴다(단가는 그날 단가표).
 - 정할 때 적어 둔 품목 이름 · 자수(``snapshot``)가 지금 품목과 다르면 쓰지 않는다 — 확인 필요가 다시 뜨고, 그 카드에
   옛 입력 번호(``entry_id``)를 실어 화면이 ``replaces`` 로 다시 정하게 한다.
@@ -20,7 +21,7 @@ __all__ = ["CategoryPick", "PickIndex", "WorkerPick", "category_pick", "worker_p
 
 @dataclass(frozen=True)
 class WorkerPick:
-    """품목 하나에 정해 둔 시공자(1~6명)."""
+    """품목 하나에 정해 둔 시공자(1~6명). ``cleared`` 면 이름 없이 '이 품목은 시공비에서 뺀다'."""
 
     day: str
     order_id: int
@@ -29,6 +30,7 @@ class WorkerPick:
     item_name: Optional[str] = None
     item_units: Any = None
     entry_id: Optional[int] = None
+    cleared: bool = False
 
 
 @dataclass(frozen=True)
@@ -52,14 +54,15 @@ def _snap(e: Any) -> dict:
 
 
 def worker_pick(e: Any) -> Optional[WorkerPick]:
-    """``WORKER`` 행 → :class:`WorkerPick`. 이름이 하나도 없으면 None(쓸 것이 없다)."""
+    """``WORKER`` 행 → :class:`WorkerPick`. 지운 것(``cleared``)은 이름 없이 싣고, 그 밖에 이름이 하나도 없으면 None."""
     snap = _snap(e)
     raw = snap.get("workers") if isinstance(snap.get("workers"), list) else []
-    names = tuple(str(n).strip() for n in raw if str(n or "").strip())
-    if not names or e.order_id is None:
+    cleared = snap.get("cleared") is True
+    names = () if cleared else tuple(str(n).strip() for n in raw if str(n or "").strip())
+    if (not names and not cleared) or e.order_id is None:
         return None
     return WorkerPick(e.work_date.isoformat(), int(e.order_id), str(e.item_ref or ""), names,
-                      snap.get("item_name"), snap.get("item_units"), entry_id=e.id)
+                      snap.get("item_name"), snap.get("item_units"), entry_id=e.id, cleared=cleared)
 
 
 def category_pick(e: Any) -> Optional[CategoryPick]:

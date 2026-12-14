@@ -114,7 +114,8 @@
   }
 
   function asProdCell(a) {
-    var state = a.absent ? P.chip('안 갔음 · 0원', 'org') : (a.confirmed ? P.chip('확인함', 'ok') : P.chip('기사님 확인 전', 'warn'));
+    var state = a.salaried ? P.chip('월급 기사님 · 0원', 'teal', 'AS 전담 기사님은 월급을 받아 AS 방문비를 0원으로 닫습니다. 운임에는 듭니다.')
+      : a.absent ? P.chip('안 갔음 · 0원', 'org') : (a.confirmed ? P.chip('확인함', 'ok') : P.chip('기사님 확인 전', 'warn'));
     var c = td();
     add(c, chipRow([P.chip('AS 방문', 'asv'), state].concat(checkChips(a))));
     if (a.slot_worker) add(c, small('슬롯 담당 ' + a.slot_worker));
@@ -280,15 +281,15 @@
 
   /** 한 사람의 내역 표. 날이 없으면 null. */
   P.detailTable = function (ctx, p) {
-    var days = p.days || [];
-    if (!days.length) return null;
+    var days = p.days || [], gone = P.clearedRows ? P.clearedRows(ctx, p, COLS.length) : { size: 0, around: function (d, r) { return r || []; } };
+    if (!days.length && !gone.size) return null;   // 시공자를 지운 품목만 있는 날도 보인다(installer-pay-detail-picks.js)
     var tbl = el('table', 's-ipp-det'), cg = el('colgroup'), head = el('tr'), body = el('tbody');
     COLS.forEach(function (c, i) {
       cg.appendChild(el('col', 's-ipp-col' + (i + 1)));
       head.appendChild(el('th', c[1] ? 's-ipp-num' : '', c[0]));
     });
     add(tbl, cg, add(el('thead'), head));
-    days.forEach(function (d) { dayRows(ctx, p, d).forEach(function (tr) { body.appendChild(tr); }); });
+    days.concat([{ day: null }]).forEach(function (d) { gone.around(d.day, d.day ? dayRows(ctx, p, d) : []).forEach(function (tr) { body.appendChild(tr); }); });
     return add(tbl, body);
   };
 

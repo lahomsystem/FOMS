@@ -7,8 +7,10 @@
 - 몫 자수는 ``Fraction(자수) / 우리 기사님 수`` 로 반올림하지 않고 들고 간다. 돈으로 바꿀 때만 원 단위 사사오입 한 번.
 - 외주 · 협력사(별도 시공 상자) 이름은 빼고 우리 기사님끼리 다 나눈다. 우리 이름이 하나도 없는 품목은 줄이 없다.
 - 확인 필요가 걸린 줄은 합계에 넣지 않는다(:attr:`ProductLine.countable`).
-- 시공자 칸이 빈 품목은 담당자가 정해 둔 시공자(:class:`~item_picks.WorkerPick`)를, 규칙으로 분류를 못 찾은 품목은 정해 둔
+- 담당자가 품목에 정해 둔 시공자(:class:`~item_picks.WorkerPick`)는 시공자 칸 대신 쓰고(칸이 찼어도 — 이 품목만),
+  시공자를 지운 품목은 줄 없이 :attr:`LinesResult.cleared` 에만 남긴다. 규칙으로 분류를 못 찾은 품목은 정해 둔
   분류(:class:`~item_picks.CategoryPick`)를 쓴다 — 정할 때 적어 둔 품목 이름 · 자수가 지금과 같을 때만.
+- 월급 받는 AS 전담 기사님(출고 설정 AS 기사)의 AS 줄은 확정이 없으면 저절로 0원으로 닫는다(운임에는 든다).
 
 순수 함수만 둔다(DB · Flask 없음).
 """
@@ -35,6 +37,7 @@ from foms.services.installer_pay.line_types import (  # noqa: F401  (바깥에�
     AsConfirm,
     AsLine,
     Check,
+    ClearedItem,
     Dismissal,
     ItemIn,
     LineOverride,
@@ -66,6 +69,7 @@ __all__ = [
     "AsConfirm",
     "AsLine",
     "Check",
+    "ClearedItem",
     "Dismissal",
     "ItemIn",
     "LineOverride",
@@ -252,12 +256,15 @@ class _Builder:
             return
         picked = names_for_item(item.workers, position, count, self.roster.all_names())
         names = [self.roster.canon(n) for n in picked.names]
-        wpick, stale = None, None
-        if not names:   # 시공자 칸이 비었다 — 담당자가 이 품목에 정해 둔 시공자가 있으면 그 자리에 넣는다
-            wpick, stale = self.worker_picks.find(day, order.order_id, item.ref, lambda p: self.same_item(p, item))
-            if wpick is not None:
-                names = [self.roster.canon(n) for n in wpick.workers]
-                picked = replace(picked, names=tuple(names), failed=False)
+        # 담당자가 이 품목에 정해 둔 시공자가 있으면 시공자 칸 대신 쓴다(칸이 비었든 엉뚱한 사람이 적혔든 — 이 품목만).
+        wpick, stale = self.worker_picks.find(day, order.order_id, item.ref, lambda p: self.same_item(p, item))
+        if wpick is not None and wpick.cleared:   # 시공자를 지웠다 — 줄 · 확인 필요 없이 되돌릴 수 있게만 남긴다
+            self.result.cleared.append(ClearedItem(day, order.order_id, item.ref, item.name, units_text(item.units),
+                                                   tuple(names), wpick.entry_id))
+            return
+        if wpick is not None:
+            names = [self.roster.canon(n) for n in wpick.workers]
+            picked = replace(picked, names=tuple(names), failed=False)
         if not names:
             # AS 접수가 시공자 칸을 비운 주문이면 '없음'이 아니라 '바뀜'이다(본 시공은 접수 전 사람이 했다).
             why = REASON_WORKERS_CHANGED if order.workers_changed else REASON_NO_WORKER
@@ -389,8 +396,13 @@ class _Builder:
                     if n and not self.roster.is_separate(n) and norm_name(n) not in {norm_name(x) for x in names}:
                         names.append(n)
             for n in names or [""]:
-                auto.append(AsLine(worker=n, day=str(order.as_visit_date), order_id=order.order_id, slot_worker=n,
-                                   checks=(REASON_AS_CHECK,)))
+                if n and self.roster.is_as_technician(n):   # 월급 받는 AS 전담 기사님 — 저절로 0원(추가는 따로 넣는다)
+                    line = AsLine(worker=n, day=str(order.as_visit_date), order_id=order.order_id, slot_worker=n,
+                                  confirmed=True, salaried=True)
+                else:
+                    line = AsLine(worker=n, day=str(order.as_visit_date), order_id=order.order_id, slot_worker=n,
+                                  checks=(REASON_AS_CHECK,))
+                auto.append(line)
         confirmed: dict[tuple[str, int, str], list[AsConfirm]] = {}
         for c in confirms or ():
             if _in_month(c.day, self.month):

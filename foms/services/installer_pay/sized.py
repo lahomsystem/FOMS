@@ -21,7 +21,7 @@ from typing import Any, Mapping, Optional
 
 from foms.services.installer_pay.classify import match_key
 
-__all__ = ["REASON_SIZE_CHECK", "SizedPrice", "sized_price"]
+__all__ = ["REASON_SIZE_CHECK", "SizedPrice", "house_fill", "is_sized_item", "sized_price"]
 
 #: 확인 필요 까닭(화면 글) — 크기를 못 읽었거나 단가표 칸 밖이다.
 REASON_SIZE_CHECK = "크기 확인 필요"
@@ -38,6 +38,17 @@ MOVE_TIERS: tuple[tuple[int, str], ...] = ((8, "move_8"), (13, "move_13"))
 HOMEBAR_MIN_UNITS = 5
 
 
+def is_sized_item(category: Optional[str], item_name: Any, units: Fraction) -> bool:
+    """크기별 값으로 셈하는 품목인가(값을 못 냈어도 — 확인 필요 줄도 포함).
+
+    고객 한 집 최소 자수(설계서 §5.1.2 '나')에서 이 품목은 자수만 집 합계에 넣고 채움 바탕 금액에는 넣지 않는다 —
+    기본값(공틀 1500 이하 · 홈바장 5자 미만 등)이 이미 그 품목의 최소 값이다.
+    """
+    if category in ("공틀도어", "냉장고장 리폼", "이전 시공"):
+        return True
+    return category == "주문가구" and "홈바" in match_key(item_name) and 0 < units < HOMEBAR_MIN_UNITS
+
+
 @dataclass(frozen=True)
 class SizedPrice:
     """크기별 값 결과. ``amount`` 는 품목 하나 값(사람 몫으로 나누기 전), ``reason`` 이 있으면 셈하지 않는다."""
@@ -45,6 +56,21 @@ class SizedPrice:
     amount: Optional[int] = None
     label: Optional[str] = None
     reason: Optional[str] = None
+
+
+def house_fill(lines: list, min_units: Fraction) -> tuple[Fraction, Optional[Fraction], bool]:
+    """고객 한 집(같은 주문) 줄들 → ``(채운 뒤 집 자수, 채움 분수 또는 None, 보류인가)``. 채울 집이 아니면 채움 None."""
+    units = sum((line.units for line in lines), Fraction(0))
+    if not 0 < units < min_units:
+        return units, None, False
+    plain = [line for line in lines if not is_sized_item(line.category, line.item_name, line.item_units)]
+    plain_units = sum((line.units for line in plain), Fraction(0))
+    if plain_units <= 0:
+        return units, None, False   # 크기별 값 품목만 한 집 — 기본값이 최소 값이다
+    if not all(line.countable for line in lines):
+        return units, None, True
+    base = sum(int(line.amount) for line in plain)
+    return min_units, Fraction(base) * (min_units - units) / plain_units, False
 
 
 def _extra_price(version: Mapping[str, Any], key: str) -> Optional[int]:
