@@ -16,6 +16,7 @@
   {% include 'partials/shared/erp_sub_nav.html' %}
 
   {# 완료 탭 시안(2026-12-14, completion-mock-v2): PC ③ Cs.dc.html · 폰 ① Main / ④ Sales / ⑤ Boss.
+     완료 위 · AS 아래 · 날짜별 보기는 시안 cmp-order-mock(① Main · ② Field · ③ Pc, 2026-12-14).
      목록은 completion-feed.js 가 /api/orders/completion 으로 불러와 그린다. #}
   <section class="foms-completion-photo-review foms-shell-body" aria-label="완료된 시공 사진">
     <div class="foms-cmp-desk">
@@ -28,12 +29,10 @@
             <select data-cmp-worker><option value="">전체</option></select>
           </label>
           {% endif %}
-          <label>보기
-            <select data-cmp-desk-kind><option value="done">끝난 것</option><option value="as">AS</option></select>
-          </label>
           <input type="search" data-cmp-search aria-label="고객 이름 · 주문 번호 찾기" placeholder="고객 이름 · 주문 번호">
         </div>
       </div>
+      <div class="foms-cmp-desk__days" data-cmp-desk-days></div>
       <div class="foms-cmp-desk__body">
         <div class="foms-cmp-queue" data-cmp-queue aria-live="polite"></div>
         <div class="foms-cmp-detail" data-cmp-detail hidden></div>
@@ -55,7 +54,7 @@
       </div>
       {% else %}
       <div class="foms-cmp-tabs" data-cmp-tabs>
-        {% set cmp_tabs = [('week', '이번 주'), ('as', 'AS'), ('done', '끝남')] if cmp_view == 'sales' else [('today', '오늘'), ('as', 'AS'), ('done', '끝남')] %}
+        {% set cmp_tabs = [('week', '이번 주'), ('as', 'AS'), ('done', '끝남')] if cmp_view == 'sales' else [('today', '오늘'), ('done', '끝남'), ('as', 'AS')] %}
         {% for key, label in cmp_tabs %}
         <button type="button" class="foms-cmp-tab{{ ' is-active' if loop.first else '' }}" data-tab="{{ key }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">
           <span class="foms-cmp-tab__label">{{ label }}</span>

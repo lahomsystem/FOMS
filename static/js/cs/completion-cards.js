@@ -148,7 +148,7 @@
   /** ① 끝난 것 한 줄(시안 135-152). */
   ns.doneRow = function (o, dateMd) {
     return '<button type="button" class="foms-cmp-row" data-cmp-view="' + o.id + '" data-kind="construction" data-index="0">' +
-      '<span class="foms-cmp-row__date">' + escapeHtml(dateMd) + '</span>' +
+      (dateMd ? '<span class="foms-cmp-row__date">' + escapeHtml(dateMd) + '</span>' : '') +
       '<span class="foms-cmp-row__main"><span class="foms-cmp-row__name">' + escapeHtml(o.customer_name) + '</span>' +
       '<span class="foms-cmp-row__sub">' + escapeHtml(o.items_label || o.product_summary) + '</span></span>' +
       photoChip(o.photo_count || 0) + ICON.arrow + '</button>';
@@ -186,7 +186,66 @@
       '<ul class="foms-cmp-legend">' + legend + '</ul></div>';
   };
 
+  /** first = 맨 위(8px) · 'gap' = 앞 묶음과 떨어진 아래 섹션(16px, 시안 cmp-order-mock ① 94 · ② AS). */
   ns.secHead = function (title, count, first) {
-    return '<div class="foms-section-header foms-cmp-sec-head' + (first ? ' is-first' : '') + '"><h2>' + escapeHtml(title) + '</h2><span>' + escapeHtml(count) + '</span></div>';
+    var cls = first === 'gap' ? ' is-gap' : first ? ' is-first' : '';
+    return '<div class="foms-section-header foms-cmp-sec-head' + cls + '"><h2>' + escapeHtml(title) + '</h2><span>' + escapeHtml(count) + '</span></div>';
+  };
+
+  /* ── 날짜별로 보기(시안 cmp-order-mock ① Main 63-92 · ② Field · ③ Pc, 2026-12-14) ── */
+  var WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+  function shiftIso(iso, n) {
+    var d = new Date(iso + 'T00:00:00');
+    d.setDate(d.getDate() + n);
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  ns.shiftIso = shiftIso;
+  function dayOf(iso) { var d = new Date(String(iso) + 'T00:00:00'); return isNaN(d.getTime()) ? null : d; }
+  /** 묶음 제목: "12월 14일(일) · 오늘" · "12월 13일(토) · 어제" · "12월 12일(금)". */
+  ns.dayTitle = function (iso, today) {
+    var d = dayOf(iso);
+    if (!d) return '날짜 없음';
+    var t = (d.getMonth() + 1) + '월 ' + d.getDate() + '일(' + WEEK[d.getDay()] + ')';
+    return iso === today ? t + ' · 오늘' : iso === shiftIso(today, -1) ? t + ' · 어제' : t;
+  };
+  /** rows(끝난 날 늦은 순)를 날짜마다 제목 줄 + 상자(boxCls)로 묶는다. */
+  ns.dayGroupsHtml = function (rows, today, rowFn, boxCls) {
+    var groups = [];
+    rows.forEach(function (o) {
+      var iso = ns.doneIso(o);
+      var g = groups[groups.length - 1];
+      if (!g || g.iso !== iso) groups.push(g = { iso: iso, rows: [] });
+      g.rows.push(o);
+    });
+    return groups.map(function (g) {
+      return '<div class="foms-cmp-day-head"><b>' + escapeHtml(ns.dayTitle(g.iso, today)) + '</b><span>' + g.rows.length + '건</span></div>' +
+        '<div class="' + boxCls + '">' + g.rows.map(rowFn).join('') + '</div>';
+    }).join('');
+  };
+  /** 날짜 단추 줄: 전체 · 오늘 · 어제 · 지난 7일 · 달력에서 고른 날(월요일에도 지난 주 날이 보이게 7일로 둔다). attr = 누를 때 읽을 data 이름. */
+  ns.dayNavHtml = function (o) {
+    var days = [];
+    for (var i = 0; dayOf(o.today) && i < 7; i++) days.push(shiftIso(o.today, -i));
+    var weekLen = days.length;
+    if (o.sel !== 'all' && days.indexOf(o.sel) === -1) days.push(o.sel);
+    function btn(key, label, sub) {
+      var on = key === o.sel;
+      return '<button type="button" class="foms-cmp-day' + (on ? ' is-active' : '') + '" ' + o.attr + '="' + key + '" aria-pressed="' + on + '">' +
+        '<b>' + escapeHtml(label) + '</b> <span>' + escapeHtml(sub) + '</span></button>';
+    }
+    var html = (o.wide ? '<span class="foms-cmp-days__label">날짜</span>' : '') + btn('all', '전체', '이번 주');
+    days.forEach(function (iso) {
+      var n = o.count(iso) + '건';
+      var dd = dayOf(iso);
+      var near = iso === o.today ? '오늘' : iso === shiftIso(o.today, -1) ? '어제' : '';
+      var num = days.indexOf(iso) < weekLen ? String(dd.getDate()) : iso.slice(5, 10);
+      if (near) html += btn(iso, near, n);
+      else if (o.wide) html += btn(iso, num + (num.length < 3 ? '일 ' : ' ') + WEEK[dd.getDay()], n);
+      else html += btn(iso, num, WEEK[dd.getDay()] + ' ' + n);
+    });
+    var cal = '<svg width="' + (o.wide ? 16 : 20) + '" height="' + (o.wide ? 16 : 20) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+    html += '<span class="foms-cmp-day is-cal' + (o.wide ? ' is-wide' : '') + '">' + cal + (o.wide ? '다른 날 고르기' : '') +
+      '<input type="date" ' + o.attr + '-pick max="' + escapeAttr(o.today) + '" aria-label="달력에서 날짜 고르기"></span>';
+    return '<nav class="foms-cmp-days' + (o.wide ? ' is-wide' : '') + '" aria-label="날짜 고르기">' + html + '</nav>';
   };
 })();
