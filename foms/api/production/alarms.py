@@ -4,6 +4,7 @@
 
 * 내 것 · 안 누름(``ack_at`` 없음) · 보관 안 됨 · 생산 알람 종류(``PRODUCTION_FLOOR_…``)만. 긴급 = 72시간 안 5건, 띠 = 12시간 안 5건,
   둘 다 오래된 것부터. 한 줄 모양은 실시간 값과 같다(약속 6 — :func:`~foms.services.production.floor_alarm.payload`).
+* 관리자(생산 관리자 보기)는 늘 빈 목록(사장님 2026-12-14 — 생산 사이렌 · 생산 알람 안 받음).
 * 쿼리 1(72시간 안 내 생산 알람을 한 번 읽어 긴급 · 띠로 가른다). 스위치가 꺼져 있거나 로그인 안 했으면 쿼리 0 · 빈 목록.
 * 문: 생산 첫 화면을 볼 수 있는 우리 직원(협력사 · 켜진 프리랜서는 문지기가 먼저 막는다). 남의 알람은 줄 수 없다 — 조건이 늘 로그인한 계정이다.
 * 읽기라 쓰기 정책 가드 · CSRF 대상이 아니다(GET). [확인]은 지금 있는 ``POST /erp/api/notifications/<id>/ack`` 그대로.
@@ -25,6 +26,7 @@ from foms.services.datetime_kst import now_utc_naive
 from foms.services.production import floor_alarm
 from foms.services.production.floor_alarm_text import LIKE_ESCAPE, LIKE_PATTERN
 from foms.services.production.home_access import can_view_production_home
+from foms.services.production.part_access import VIEW_ADMIN, part_view_mode
 from models import Notification, NotificationUserState
 
 URGENT_WINDOW = datetime.timedelta(hours=72)
@@ -58,6 +60,8 @@ def api_production_alarms_pending():
         return _answer(empty)
     if not can_view_production_home(user):
         return jsonify({"success": False, "data": {"code": "FORBIDDEN"}, "error": "생산 화면을 볼 수 있는 직원만 받을 수 있어요."}), 403
+    if part_view_mode(user) == VIEW_ADMIN:  # 관리자는 생산 사이렌 · 생산 알람을 받지 않는다(사장님 2026-12-14) — 이미 받아 둔 것도 다시 띄우지 않는다
+        return _answer(empty)
     db = get_db()
     try:
         return _answer(pending_for(db, int(user.id), now_utc_naive()))

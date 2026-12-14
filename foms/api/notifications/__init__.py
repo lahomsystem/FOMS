@@ -35,6 +35,8 @@ from foms.services.notifications.brain_change_notice import BRAIN_CHANGE_REQUEST
 from foms.services.notifications.erp_action_push import ERP_ACTION_PROPOSAL_TYPE, erp_action_deep_link
 from foms.services.notifications.production_defect_notice import NOTIFICATION_TYPE as PRODUCTION_DEFECT_ALERT
 from foms.services.production.nav_target import PRODUCTION_DEFECTS_HREF
+from foms.services.production.floor_alarm_text import LIKE_ESCAPE as FLOOR_LIKE_ESCAPE, LIKE_PATTERN as FLOOR_LIKE_PATTERN
+from foms.services.production.part_access import is_part_admin
 from foms.services.notifications.recipients import (
     INTERNAL_USERS_ONLY,
     broad_recipient_ids,
@@ -669,7 +671,7 @@ def api_notifications_pending_urgent():
         db = get_db()
         if user_id_is_muted(db, user_id):
             return jsonify({"success": True, "data": {"items": []}, "error": None})
-        notifications = (
+        query = (
             db.query(Notification)
             .join(NotificationUserState, NotificationUserState.notification_id == Notification.id)
             .filter(
@@ -679,6 +681,11 @@ def api_notifications_pending_urgent():
                 Notification.is_urgent.is_(True),
                 Notification.created_at >= since,
             )
+        )
+        if is_part_admin(getattr(g, "current_user", None)):  # 관리자는 생산 사이렌을 받지 않는다(사장님 2026-12-14) — 이미 받아 둔 것도 다시 띄우지 않는다
+            query = query.filter(~Notification.notification_type.like(FLOOR_LIKE_PATTERN, escape=FLOOR_LIKE_ESCAPE))
+        notifications = (
+            query
             .order_by(Notification.created_at.asc(), Notification.id.asc())
             .limit(_PENDING_URGENT_LIMIT)
             .all()

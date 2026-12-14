@@ -159,19 +159,18 @@ def test_recipient_gate_keeps_alarms_inside_the_floor(crew, monkeypatch):
         give(order, j, "cut", by=crew["lead"], src=None, to=person)
     assert alarms() == [], [n.target_user_id for n in alarms()]
     admin = make_user("관리", team="CS", role="ADMIN")
-    for person, admin_ok, expected in ((crew["oh"], False, True), (crew["lead"], False, True), (admin, True, True),
-                                       (admin, False, False), (refused["CS"], True, False)):
-        assert can_receive(db_session.get(User, person.id), admin_ok=admin_ok) is expected, person.name
-    # 대조군: 같은 주문 · 같은 누름에서 파트 계정 · 반장 · (담당을 받은) 관리자는 받는다.
+    for person, expected in ((crew["oh"], True), (crew["lead"], True), (admin, False), (refused["CS"], False)):
+        assert can_receive(db_session.get(User, person.id)) is expected, person.name
+    # 대조군: 같은 주문 · 같은 누름에서 파트 계정 · 반장은 받는다. 관리자는 담당을 받아도 안 받는다(사장님 2026-12-14).
     j = len(refused)
     give(order, j, "cut", by=crew["lead"], src=None, to=crew["oh"])
     give(order, j + 1, "cut", by=crew["kim"], src=None, to=crew["lead"])
-    give(order, j + 2, "cut", by=crew["lead"], src=admin, to=admin)  # 관리자: 받은 것은 오고, 원래 담당 멈춤은 안 간다
-    assert kinds(crew["oh"].id) == ["NEW_GIVEN"] and kinds(crew["lead"].id) == ["NEW_GIVEN"] and kinds(admin.id) == ["NEW_GIVEN"]
+    give(order, j + 2, "cut", by=crew["lead"], src=admin, to=admin)  # 관리자: 담당을 받아도 알람은 없다
+    assert kinds(crew["oh"].id) == ["NEW_GIVEN"] and kinds(crew["lead"].id) == ["NEW_GIVEN"] and kinds(admin.id) == []
 
 
 def test_admin_holder_gets_no_stop_alarm(crew, monkeypatch):
-    """관리자는 담당을 받았을 때만 받는다 — 멈춤 · 띠는 자동으로 가지 않는다(§4-5 의 2)."""
+    """관리자에게는 멈춤 · 띠가 가지 않는다(§4-5 의 2 · 사장님 2026-12-14)."""
     switch_on(monkeypatch)
     order, admin = alarm_order(), make_user("관리", team="CS", role="ADMIN")
     give(order, 0, "cut", by=crew["lead"], src=admin, to=crew["oh"])
