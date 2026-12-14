@@ -38,6 +38,7 @@ from foms.services.brain.constants import (
 from foms.services.brain.errors import BrainLinkLimitError
 from foms.services.brain.labels import MIN_MENTION, mention_labels, norm  # noqa: F401 — MIN_MENTION 은 옛 이름으로도 읽힌다
 from foms.services.brain.link_life import FROM_RETIRED, recheck_rows
+from foms.services.brain.quality_day_effect import DAY_LINK_START, day_link_effect  # noqa: F401 — DAY_LINK_START 는 옛 이름으로도 읽힌다
 from foms.services.brain.scope import Viewer, scope_clause
 from foms.services.brain.store import in_force, is_current, kst_day
 
@@ -206,9 +207,8 @@ LINKER_START = datetime.date(2026, 11, 27)
 BATCH_MINUTES = 10
 BATCH_SIZE = 20
 SPLIT_KINDS = ("old", "batch", "steady_auto", "steady_human")
-#: 낮 승인 잇기가 운영에 켜진 날(한국, PR #1135) — 이 날부터 생긴 평소(묶음 아님) 지식만 따로 세어 고친 효과를 본다.
-#: 옛 지식이 30일 창 밖으로 빠지기만 해도 전체 비율은 오르므로, 효과는 이 칸으로 잰다.
-DAY_LINK_START = datetime.date(2026, 12, 12)
+# 낮 승인 잇기가 켜진 날 :data:`DAY_LINK_START`(한국, PR #1135 — :mod:`.quality_day_effect` 에 둔다) 부터 생긴 평소(묶음 아님) 지식만 따로 세어
+# 고친 효과를 본다. 옛 지식이 30일 창 밖으로 빠지기만 해도 전체 비율은 오르므로, 효과는 이 칸으로 잰다.
 #: 그 항목을 부르는 이름(이름 · 한글 이름 · 다른 이름 — 숨은 이름은 뺌, 띄어쓰기 뺀 꼴 · :data:`MIN_MENTION` 자 이상). 정본은
 #: :func:`.labels.mention_labels`(밤 이어 붙이기 · 연결 수명이 같은 기준을 쓴다).
 _labels = mention_labels
@@ -403,6 +403,8 @@ def link_measures(session: Any, viewer: Viewer, *, today: datetime.date) -> dict
         "same_day": {"days", "new", "linked", "pct"}, "same_day_by_maker": {만든 이: {"new", "linked", "pct"}},
         "same_day_split": {만든 이: {"old" · "batch" · "steady_auto" · "steady_human": {"new", "linked", "pct"}}},
         "same_day_since_fix": {만든 이: {"new", "linked", "pct"}} — :data:`DAY_LINK_START` 부터 생긴 평소 지식만,
+        "day_link_effect": {만든 이: {"human" · "auto": {"before" · "after": {"new", "linked", "pct", "days"}}}} — 낮 연결 켜기 전
+        (11-27 ~ 12-11) · 켠 뒤(12-12 ~ 오늘) 비교, :mod:`.quality_day_effect`,
         "recheck_links", "retired_out"}`` — 만든 이는 ``user``(사람 모두) · ``agent:<이름>`` · ``import`` · 비율은 백분율 정수(셀 것이 없으면
         ``None``).
     """
@@ -418,7 +420,8 @@ def link_measures(session: Any, viewer: Viewer, *, today: datetime.date) -> dict
     by_maker = same_day.pop("by_maker")
     split = same_day.pop("split")
     since = same_day.pop("since_fix")
+    effect = day_link_effect(session, set(alive), seen, today, batch_of=_batch_keys, countable=_countable)
     return {"alive": len(alive), "unlinked": unlinked, "unlinked_pct": _pct(unlinked, len(alive)),
             "mention_pairs": mention_pairs(list(alive.values()), tied),
             "same_day": same_day, "same_day_by_maker": by_maker, "same_day_split": split,
-            "same_day_since_fix": since, "recheck_links": len(recheck), "retired_out": sum(1 for row in recheck if FROM_RETIRED in row["reasons"])}
+            "same_day_since_fix": since, "day_link_effect": effect, "recheck_links": len(recheck), "retired_out": sum(1 for row in recheck if FROM_RETIRED in row["reasons"])}

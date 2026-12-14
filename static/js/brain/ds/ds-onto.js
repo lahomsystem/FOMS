@@ -24,7 +24,9 @@
   var ctx = { display: dom.safeJsonParse(root.getAttribute('data-display'), {}), summary: null,
               itemBase: root.getAttribute('data-item-base') || '/brain/items/', pageUrl: root.getAttribute('data-page-url') || '/brain',
               fill: root.hasAttribute('data-fill-url') ? { url: root.getAttribute('data-fill-url'),
-                                                           kinds: dom.safeJsonParse(root.getAttribute('data-fill-kinds'), {}) } : null };
+                                                           kinds: dom.safeJsonParse(root.getAttribute('data-fill-kinds'), {}) } : null,
+              qualityUrl: root.getAttribute('data-quality-url') || '' };  // 관리자만 달린다 — '지식 연결 현황'(ds-onto-linking.js)
+  var linking = window.FOMS_DS_ONTO_LINKING;
   var ontoUrl = root.getAttribute('data-onto-url');
   var status = root.querySelector('[data-ds-onto-status]');
   var detail = root.querySelector('[data-ds-onto-detail]');
@@ -68,7 +70,22 @@
     var s = ctx.summary;
     if (!pick || pick.kind === 'home') return ov.defaultPick(s);
     if ((pick.kind === 'erp' || pick.kind === 'erp_actions') && !s.erp) return ov.defaultPick(s);
+    if (pick.kind === 'linking' && !ctx.qualityUrl) return ov.defaultPick(s);  // 관리자가 아니면 주소에 써도 열리지 않는다
     return pick;
+  }
+
+  /** 지식 연결 현황 — 열 때만 GET /api/brain/quality 를 읽어 data.linking 으로 그린다. */
+  async function openLinking(mine) {
+    kit.renderSource(sourceBox, null);
+    dom.setStatus(status, '불러오는 중입니다…');
+    var res = await dom.getJson(ctx.qualityUrl);
+    if (mine !== seq) return;  // 더 늦은 고르기가 이미 나갔다
+    if (!res.ok || !res.data) {
+      dom.setStatus(status, res.error || '불러오지 못했습니다.', 'error');
+      return;
+    }
+    dom.setStatus(status, '');
+    show(linking.render(res.data.linking));
   }
 
   async function open(asked) {
@@ -83,6 +100,10 @@
       window.history.replaceState(null, '', ctx.pageUrl + '?' + ov.pickQuery(pick));
     }
     var mine = ++seq;
+    if (pick.kind === 'linking' && linking && linking.render) {
+      openLinking(mine);
+      return;
+    }
     if (pick.kind !== 'type' && pick.kind !== 'erp') {
       kit.renderSource(sourceBox, null);
       show(details.definition(ctx, pick.kind));
@@ -127,7 +148,7 @@
     ctx.summary = res.data;
     dom.setStatus(status, '');
     if (nav) kit.renderNav(nav, ov.navModel(ctx.summary));
-    if (scoreBox) kit.renderScore(scoreBox, ctx.summary);
+    if (scoreBox) kit.renderScore(scoreBox, ctx.summary, !!ctx.qualityUrl);
     if (!mapView) open(ov.pickFromQuery(window.location.search));
   }
 
