@@ -387,7 +387,12 @@ class InkOverlay(
                 heldPts += segPts
                 segWet?.let { heldWet += it }
                 heldDiag += summary(true, joined)
-                scheduleDue()
+                if (Stitch.ENABLED) {
+                    scheduleDue()
+                } else {
+                    stitcher.flush()
+                    sendHeld()
+                }
             } else {
                 segEnd?.let { sendFeed("up", it) }
                 DiagQueue.add(summary(true, false))
