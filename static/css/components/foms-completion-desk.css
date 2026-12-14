@@ -420,3 +420,20 @@
   font-size: calc(14px * var(--foms-fs, 1));
   color: var(--cmp-alert-ink);
 }
+
+/* 고객 사인 — 검은 선이 보이게 흰 바탕(사진과 따로 묶음) */
+.foms-cmp-thumb.is-sign,
+.foms-cmp-thumb.is-sign img { background: #ffffff; object-fit: contain; }
+.foms-cmp-thumb.is-sign { border: 1px solid #e3e0ee; }
+.foms-cmp-viewer__frame.is-sign,
+.foms-cmp-viewer__frame.is-sign img { background: #ffffff; }
+.foms-cmp-viewer__chip.is-sign,
+.foms-cmp-viewer__chip.is-sign img { background: #ffffff; object-fit: contain; }
+.foms-cmp-viewer__strip-label {
+  flex: none;
+  align-self: center;
+  margin-left: 6px;
+  color: #ffffff;
+  font-size: calc(12px * var(--foms-fs, 1));
+  font-weight: 700;
+}

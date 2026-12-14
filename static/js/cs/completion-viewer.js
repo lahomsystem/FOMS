@@ -23,6 +23,13 @@
     return { url: photo.view_url, thumb: photo.small_url || photo.view_url, filename: photo.filename, key: photo.storage_key, video: ns.isVideo(photo) };
   }
 
+  /** 고객 사인은 사진 뒤에 따로 붙인다(흰 바탕 · 사진 수에 넣지 않음). */
+  function signEntry(order) {
+    var sig = order.signature;
+    if (!sig || !sig.view_url) return null;
+    return { url: sig.view_url, thumb: sig.small_url || sig.view_url, filename: '고객 사인', sign: true, who: sig.signed_by_name || '' };
+  }
+
   function closeViewer() {
     if (!viewer) return;
     viewer.el.remove();
@@ -53,17 +60,19 @@
     var v = viewer;
     var o = v.order;
     var cur = v.photos[v.index];
-    var n = v.photos.length;
+    var n = v.photos.filter(function (p) { return !p.sign; }).length;
+    var where = cur && cur.sign ? '고객 사인' + (cur.who ? ' · ' + cur.who : '') : (n ? (v.index + 1) + ' / ' + n + '장' : '사진 없음');
     var frame = cur
       ? (cur.video ? '<video src="' + ns.attr(cur.url) + '" controls playsinline preload="metadata"></video>' : '<img src="' + ns.attr(cur.url) + '" alt="' + ns.attr(cur.filename || '') + '">')
       : '';
-    var nav = n > 1
+    var nav = v.photos.length > 1
       ? '<button type="button" class="foms-cmp-viewer__icon foms-cmp-viewer__nav is-prev" data-viewer-step="-1" aria-label="앞 사진">' + PREV_SVG + '</button>' +
         '<button type="button" class="foms-cmp-viewer__icon foms-cmp-viewer__nav is-next" data-viewer-step="1" aria-label="다음 사진">' + NEXT_SVG + '</button>'
       : '';
     var strip = v.photos.map(function (p, i) {
       var inner = p.video ? '&#9654;' : '<img src="' + ns.attr(p.thumb) + '" alt="" loading="lazy">';
-      return '<button type="button" class="foms-cmp-viewer__chip' + (i === v.index ? ' is-active' : '') + '" data-viewer-go="' + i + '" aria-label="사진 고르기">' + inner + '</button>';
+      var label = p.sign ? '<span class="foms-cmp-viewer__strip-label">사인</span>' : '';
+      return label + '<button type="button" class="foms-cmp-viewer__chip' + (p.sign ? ' is-sign' : '') + (i === v.index ? ' is-active' : '') + '" data-viewer-go="' + i + '" aria-label="' + (p.sign ? '고객 사인 보기' : '사진 고르기') + '">' + inner + '</button>';
     }).join('');
     var memoTitle = v.kind === 'as' ? '고칠 것' : '기사님이 남긴 말';
     var memoBody = v.kind === 'as' ? ns.asText(o) : String(o.completion_note || '').trim();
@@ -73,10 +82,10 @@
     v.el.querySelector('.foms-cmp-viewer__panel').innerHTML =
       '<header class="foms-cmp-viewer__head"><div class="foms-cmp-viewer__titles">' +
       '<strong>' + ns.esc(o.customer_name || '') + ' · #' + o.id + '</strong>' +
-      '<span>' + ns.esc(dateWord(o, v.kind)) + ' · ' + (n ? (v.index + 1) + ' / ' + n + '장' : '사진 없음') + '</span></div>' +
+      '<span>' + ns.esc(dateWord(o, v.kind) + ' · ' + where) + '</span></div>' +
       '<button type="button" class="foms-cmp-viewer__icon" data-viewer-close aria-label="닫기">' + CLOSE_SVG + '</button></header>' +
-      '<div class="foms-cmp-viewer__stage"><div class="foms-cmp-viewer__frame">' + frame + '</div>' + nav + '</div>' +
-      (n > 1 ? '<div class="foms-cmp-viewer__strip">' + strip + '</div>' : '') +
+      '<div class="foms-cmp-viewer__stage"><div class="foms-cmp-viewer__frame' + (cur && cur.sign ? ' is-sign' : '') + '">' + frame + '</div>' + nav + '</div>' +
+      (v.photos.length > 1 ? '<div class="foms-cmp-viewer__strip">' + strip + '</div>' : '') +
       '<div class="foms-cmp-viewer__memo"><div class="foms-cmp-viewer__memo-title">' + memoTitle + '</div>' +
       '<div class="foms-cmp-viewer__memo-body">' + ns.esc(memoBody || '없음') + '</div></div>' + upload;
     var active = v.el.querySelector('.foms-cmp-viewer__chip.is-active');
@@ -87,6 +96,8 @@
     if (!order) return;
     closeViewer();
     var photos = ns.buildPhotos(order, kind === 'as' ? 'as' : 'construction').map(photoEntry);
+    var sign = kind === 'as' ? null : signEntry(order);
+    if (sign) photos.push(sign);
     var el = document.createElement('div');
     el.className = 'foms-cmp foms-cmp-viewer';
     el.setAttribute('role', 'dialog');
