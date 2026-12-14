@@ -531,6 +531,11 @@ ERP Order mobile-v2 tab pane.
                                 <option value="협력사 시공">협력사</option>
                             </select>
                         </div>
+                        {# 협력사 지방주문 상차일 — PC 와 같은 칸(orders.shipping_scheduled_date). #}
+                        <div class="field erp-mobile-inline d-none" id="erp-partner-load-date-field">
+                            <label class="field__label" for="erp-partner-load-date">상차일</label>
+                            <input type="date" class="foms-input" id="erp-partner-load-date" autocomplete="off">
+                        </div>
                         </div>
                     </section>
 

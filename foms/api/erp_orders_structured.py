@@ -7,6 +7,7 @@ import datetime
 import hashlib
 import json
 import logging
+import re
 import time
 import uuid
 from typing import Any, List, Mapping, Optional, Tuple
@@ -1315,6 +1316,9 @@ def _restore_locked_factory2(old_sd: Mapping[str, Any], structured_data: dict) -
         structured_data['flags'].pop('factory2', None)
 
 
+#: 상차일 입력 형식(``<input type="date">`` 값).
+_ISO_DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
+
 #: PUT 이 setattr 하는 평면 컬럼 → 원장 ``path`` (ORDER-FLAG-01 · AUDIT-GAP-01).
 #:
 #: 경로는 점 없는 컬럼명을 그대로 쓴다 — 점 경로로 적으면 되돌리기가 없는
@@ -1328,6 +1332,9 @@ _FLAT_LEDGER_PATHS: dict[str, str] = {
     'received_date': 'received_date',
     'received_time': 'received_time',
     'notes': 'order_notes',
+    # 협력사 지방주문 상차일 — 지방 대시보드 상차 예정일 칸과 같은 컬럼·같은 원장 경로
+    # (orders/field_update.py ``_LEDGER_FLAT_PATHS``).
+    'shipping_scheduled_date': 'shipping_scheduled_date',
 }
 
 #: 불리언으로 비교할 평면 컬럼. ``None`` 과 ``False`` 는 같은 뜻이라 op 는 항상 ``set`` 이다.
@@ -1416,6 +1423,13 @@ def api_put_order_structured(order_id):
         is_self_measurement = payload.get('is_self_measurement')
         is_regional = payload.get('is_regional')
         construction_type = payload.get('construction_type')
+        # 협력사 지방주문 상차일(키가 없으면 그대로 둔다 — 화면은 협력사일 때만 싣는다).
+        # 빈 글은 지우기다. 지방 대시보드 상차 예정일과 같은 컬럼이라 두 화면이 한 값을 본다.
+        shipping_scheduled_date = payload.get('shipping_scheduled_date')
+        if shipping_scheduled_date is not None:
+            shipping_scheduled_date = str(shipping_scheduled_date).strip()
+            if shipping_scheduled_date and not _ISO_DATE_RE.match(shipping_scheduled_date):
+                return jsonify({'success': False, 'message': '상차일 형식이 올바르지 않습니다(YYYY-MM-DD).'}), 400
         # ORDER-FLAG-01: 라홈시스템 계약·지방주문은 CS(라홈팀/하우드팀)·관리자만 바꾼다.
         # 거부(403)가 아니라 **무시**다 — 이 PUT 은 저장 버튼 말고도 견적 미리보기·알림톡
         # 발송이 함께 태우므로, 403 으로 만들면 무권한 사용자의 정상 저장 전체가 막힌다.
@@ -1568,6 +1582,7 @@ def api_put_order_structured(order_id):
                 'received_date': getattr(o, 'received_date', None),
                 'received_time': getattr(o, 'received_time', None),
                 'notes': old_notes,
+                'shipping_scheduled_date': getattr(o, 'shipping_scheduled_date', None),
             }
 
             # provenance(raw_order_text): 폼의 빈 문자열이 원본 파싱 텍스트를 지우지 못하게 한다.
@@ -1590,6 +1605,8 @@ def api_put_order_structured(order_id):
                 setattr(o, 'received_time', received_time.strip() or None)
             if notes is not None:
                 setattr(o, 'notes', (notes if isinstance(notes, str) else str(notes or '')) or None)
+            if shipping_scheduled_date is not None:
+                setattr(o, 'shipping_scheduled_date', shipping_scheduled_date or None)
 
             if structured_data is not None:
                 if not structured_data.get('workflow'):

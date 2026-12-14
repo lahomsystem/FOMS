@@ -24,7 +24,7 @@ from flask import Blueprint, jsonify, request, session
 from db import get_db
 from models import OrderDraft, User
 
-from foms.api.erp_order_draft import _draft_payload_to_structured
+from foms.api.erp_order_draft import _draft_flags, _draft_load_date, _draft_payload_to_structured
 from foms.services.audit_message_display import describe_action
 from foms.services.channel_client import is_configured as channel_is_configured
 from foms.services.channel_draft_push import (
@@ -33,6 +33,7 @@ from foms.services.channel_draft_push import (
 )
 from foms.services.channel_measure_message import build_measure_push_text
 from foms.services.datetime_kst import now_utc_naive
+from foms.services.orders.construction_type import PARTNER_CONSTRUCTION_TYPE
 from foms.services.feature_flags import wizard_new_order_enabled
 from foms.services.kakao_alimtalk import (
     build_draft_dedupe_key,
@@ -127,6 +128,16 @@ def _draft_structured(row: OrderDraft) -> dict[str, Any]:
     payload = row.payload if isinstance(row.payload, dict) else {}
     data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
     return _draft_payload_to_structured(data)
+
+
+def _draft_partner_load_date(row: OrderDraft) -> str:
+    """협력사 지방주문 초안의 상차일(PUSH 본문의 ``상차일`` 줄). 아니면 빈 문자열."""
+    payload = row.payload if isinstance(row.payload, dict) else {}
+    data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+    flags = _draft_flags(data)
+    if flags.get("regional_construction_type") != PARTNER_CONSTRUCTION_TYPE:
+        return ""
+    return _draft_load_date(data, flags)
 
 
 def _send_history(row: OrderDraft) -> dict[str, Any]:
@@ -328,7 +339,7 @@ def api_draft_channel_push_preview() -> tuple[Any, int]:
         return _envelope(None, "draft_not_found", 404)
 
     return _envelope({
-        "text": build_measure_push_text(_draft_structured(row)),
+        "text": build_measure_push_text(_draft_structured(row), load_date=_draft_partner_load_date(row)),
         "files_count": len(collect_draft_measure_files(row.payload)),
         "last": _last_entry(row, SEND_KIND_CHANNEL_MEASURE),
         "configured": channel_is_configured(),
@@ -453,6 +464,7 @@ def api_draft_channel_push_send() -> tuple[Any, int]:
         user_id=uid,
         user_name=sent_by_name,
         change_note=change_note,
+        load_date=_draft_partner_load_date(row),
     )
     if not result.get("sent"):
         error = str(result.get("error") or "send_failed")

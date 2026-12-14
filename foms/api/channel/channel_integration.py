@@ -40,6 +40,7 @@ from foms.services.orders.as_drawing_views import (
     room_push_text as as_room_push_text,
 )
 from foms.services.channel_measure_message import build_measure_push_text
+from foms.services.orders.construction_type import partner_load_date
 from foms.services.drawing_confirm_cleanup import exclude_superseded_drawing_rows
 from foms.services.files.list_thumb import list_thumb_url
 from foms.services.channel_manager_room import resolve_manager_room
@@ -611,7 +612,7 @@ def run_manual_push(db, payload: dict, actor, *, pushed_by_name: str | None = No
                 }, 400
 
         if push_kind in _SERVER_COMPOSED_WHEN_EMPTY_KINDS and server_composes:
-            text = build_measure_push_text(order.structured_data or {})
+            text = build_measure_push_text(order.structured_data or {}, load_date=partner_load_date(order))
             if len(text) > _MAX_TEXT_LENGTH:
                 return {
                     'success': False,
