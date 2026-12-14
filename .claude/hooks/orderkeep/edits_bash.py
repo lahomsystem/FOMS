@@ -18,17 +18,17 @@ from __future__ import annotations
 import json
 import os
 import re
-import subprocess
 import time
 from pathlib import Path
 from typing import Any, Callable
 
 from . import edits as core
+from .status import (GIT_TIMEOUT, StatusFailed, drop_prefetch,  # noqa: F401 — 밖에서 edits_bash.<이름> 으로 쓴다
+                     git_status, prefetch_status)
 
 ol = core.ol
 tcsl = core.tcsl
 
-GIT_TIMEOUT = 10
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp", ".gif")
 _SAFE_RE = re.compile(r"[^A-Za-z0-9_.-]")
 
@@ -84,7 +84,7 @@ def folder_key(command: str, cwd: str | None, project: str) -> str:
 def repo_for(sid: str, command: str, cwd: str | None, project: str) -> str | None:
     """명령이 도는 저장소 뿌리. 한 번 찾은 폴더는 `roots.json` 에서 꺼낸다(못 찾은 것도 None 으로 둔다)."""
     path = core.session_dir(sid) / "roots.json"
-    roots = _load_json(path) or {}
+    roots = got if isinstance(got := _load_json(path), dict) else {}  # 목록 꼴 등은 버리고 새로 찾는다
     key = folder_key(command, cwd, project)
     if key in roots:
         return roots[key]
@@ -94,38 +94,6 @@ def repo_for(sid: str, command: str, cwd: str | None, project: str) -> str | Non
     roots[key] = root
     core.dump_json(path, roots)
     return root
-
-
-class StatusFailed(list):
-    """`git status` 를 못 부른 빈 결과. 바뀐 것 없는 저장소(그냥 빈 목록)와 가른다(`edits_shell.baseline`)."""
-
-
-def git_status(repo: str, watch: list[str]) -> list[str]:
-    """`git status --porcelain` 한 번으로 저장소 전체에서 바뀐 경로(추적 안 하는 파일 포함)를 낸다.
-
-    경로를 좁히지 않는다 — 화면 폴더만 보던 때는 셸로 고친 `.claude/` · `tools/` · `tests/` 가 커밋 전까지
-    빠졌다(2026-12-13). 메인 저장소에서 0.10초 안팎(좁힌 판 0.08초)이라 큰 일 카드 창에서만 부르는 지금 그대로 둔다.
-    `watch` 는 전체 안에 들므로 명령에 넣지 않고, 같은 저장소 결과를 나눠 쓰는 열쇠(`status_cache`)로만 쓴다.
-    """
-    cmd = ["git", "status", "--porcelain", "-z", "--untracked-files=all"]
-    try:
-        proc = subprocess.run(cmd, cwd=repo, capture_output=True, timeout=GIT_TIMEOUT)
-    except (OSError, subprocess.SubprocessError):
-        return StatusFailed()
-    if proc.returncode != 0:
-        return StatusFailed()
-    out: list[str] = []
-    parts = proc.stdout.decode("utf-8", "replace").split("\0")
-    i = 0
-    while i < len(parts):
-        entry = parts[i]
-        i += 1
-        if len(entry) < 4:
-            continue
-        out.append(entry[3:])
-        if entry[0] in "RC":
-            i += 1  # -z 에서 옮긴 줄은 옛 경로가 다음 칸에 온다
-    return out
 
 
 def watch_files(data: Any) -> list[str]:
@@ -143,16 +111,21 @@ def tasks_snapshot() -> dict[str, list[int]]:
     """`tasks/` 아래 파일의 크기 · 고친 시각. 비교 사진과 앞 기록 폴더는 뺀다."""
     root = ol.tasks_root()
     snap: dict[str, list[int]] = {}
+    # 파일이 수백 개라 `relpath` · `Path` 를 파일마다 만들지 않고 폴더마다 앞머리 글자를 한 번만 만든다(12-14).
+    top = os.path.normcase(os.path.abspath(root))
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d != "bash_pre"]
         in_compare = os.path.basename(dirpath) == "compare"
+        here = os.path.normcase(os.path.abspath(dirpath))
+        prefix = "" if here == top else Path(os.path.relpath(dirpath, root)).as_posix() + "/"
         for name in filenames:
             if in_compare and name.lower().endswith(IMAGE_EXT):
                 continue
-            full = os.path.join(dirpath, name)
-            st = _stat(Path(full))
-            if st is not None:
-                snap[Path(os.path.relpath(full, root)).as_posix()] = st
+            try:
+                st = os.stat(os.path.join(dirpath, name))
+            except OSError:
+                continue
+            snap[prefix + name] = [st.st_size, st.st_mtime_ns]
     return snap
 
 
@@ -218,6 +191,22 @@ def bash_pre(payload: dict[str, Any]) -> dict[str, Any] | None:
     project = core.project_root(payload)
     if not card or project is None:
         return None
+    command = str((payload.get("tool_input") or {}).get("command") or "")
+    cwd = payload.get("cwd")
+    # 저장소 뿌리를 이미 알면 git status 를 먼저 띄워 두고 카드 읽기 · 장부 사진과 겹쳐 돌린다(12-14 훅 빠르게).
+    # 가벼운 카드라 쓰지 않게 되면 `drop_prefetch` 가 죽인다. 모르는 뿌리는 예전처럼 카드를 본 뒤에 찾는다.
+    known = _load_json(core.session_dir(sid) / "roots.json")  # 사전 꼴이 아니면 미리 띄우지 않고 예전 길로 간다
+    early_repo = known.get(folder_key(command, cwd, str(project))) if isinstance(known, dict) else None
+    t0_ns = time.time_ns() if early_repo else None  # git status 앞 — 이보다 늦게 고친 파일만 이 명령이 손댔을 수 있다
+    try:
+        prefetch_status(early_repo)
+        return _bash_pre_card(sid, tid, card, project, command, cwd, t0_ns, payload)
+    finally:
+        drop_prefetch()
+
+
+def _bash_pre_card(sid: str, tid: str, card: str, project: Any, command: str, cwd: Any,
+                   t0_ns: int | None, payload: dict[str, Any]) -> dict[str, Any] | None:
     import task_card_state as tcs
 
     try:
@@ -226,17 +215,19 @@ def bash_pre(payload: dict[str, Any]) -> dict[str, Any] | None:
         return None
     if not tcs.is_big(data):
         return None
-    command = str((payload.get("tool_input") or {}).get("command") or "")
-    cwd = payload.get("cwd")
     repo = repo_for(sid, command, cwd, str(project))
     watch = watch_files(data)
-    t0_ns = time.time_ns()  # git status 앞 — 이보다 늦게 고친 파일만 이 명령이 손댔을 수 있다
-    status = git_status(repo, watch) if repo else []
+    if t0_ns is None:
+        t0_ns = time.time_ns()
     from . import edits_shell, edits_tamper
+    prefetch_status(repo)  # 이미 띄운 것이 있으면 그대로 둔다 — git 이 도는 동안 장부 사진 · 남겨 둔 tamper 를 잰다
+    early = {"pending_n": edits_tamper.pending_count(sid), "pending_sig": edits_tamper.pending_sig(sid),
+             "tasks": tasks_snapshot()}
+    status = git_status(repo, watch) if repo else []
     rec = {"t": time.time(), "card": card, "repo": repo, "watch": watch, "bg": None,
-           "pending_n": edits_tamper.pending_count(sid), "pending_sig": edits_tamper.pending_sig(sid),
+           "pending_n": early["pending_n"], "pending_sig": early["pending_sig"],
            "command": command, "cwd": cwd if isinstance(cwd, str) else None,
-           **edits_shell.baseline(repo, status, t0_ns), "tasks": tasks_snapshot()}
+           **edits_shell.baseline(repo, status, t0_ns), "tasks": early["tasks"]}
     core.dump_json(pre_path(sid, tid), rec)
     try:
         prune_stale_pre_daily()
@@ -387,8 +378,14 @@ def settle(sid: str, tid: str, rec: dict[str, Any], final: bool,
 
     뒤로 넘어간 명령이면 `bg_task_id`(`backgroundTaskId`)도 적어 둔다 — 알림이 어느 명령 것인지 대 볼 때 쓴다.
     """
-    rows = watch_ledgers(sid, rec)
-    rows += _shell_rows(sid, tid, rec, status_cache)
+    repo = rec.get("repo")
+    if repo and (status_cache is None or (repo, tuple(rec.get("watch") or [])) not in status_cache):
+        prefetch_status(repo)  # 장부 감시를 하는 동안 git 이 돈다 — 결과는 `_shell_rows` 의 git_status 가 받는다
+    try:
+        rows = watch_ledgers(sid, rec)
+        rows += _shell_rows(sid, tid, rec, status_cache)
+    finally:
+        drop_prefetch()
     card = core.current_card(sid)
     if card:
         core.tcsi.write_auto_items(card, core.BY)  # 셸이 고친 뒤에도 자동 항목을 줄로 남긴다
@@ -423,11 +420,21 @@ def _card_lost(rec: Any, sid: str) -> bool:
 
 
 def bash_post(payload: dict[str, Any], synced: list[dict] | None = None) -> list[dict[str, Any]]:
+    """Bash 뒤 정리. 미리 띄운 `git status` 가 남으면 끝에서 거둔다(12-14 훅 빠르게)."""
+    try:
+        return _bash_post(payload, synced)
+    finally:
+        drop_prefetch()
+
+
+def _bash_post(payload: dict[str, Any], synced: list[dict] | None = None) -> list[dict[str, Any]]:
     """Bash 뒤. 카드 없는 창은 `synced` 가 있을 때 카드만 연다. 앞 기록이 없으면 할 일이 없다."""
     sid, tid = payload.get("session_id"), payload.get("tool_use_id")
     if not sid or not core.active():
         return []
     rec = _load_json(pre_path(sid, tid)) if tid else None
+    if isinstance(rec, dict) and core.current_card(sid):
+        prefetch_status(rec.get("repo"))  # 장부 다시 적기 · 카드 읽기와 겹쳐 돌린다 — 안 쓰면 `bash_post` 가 거둔다
     from . import edits_tamper  # 남겨 둔 tamper 는 앞 기록이 없어도(깨진 카드라 앞 훅이 안 잼) 먼저 다시 적는다
     flushed = edits_tamper.flush(sid, *((rec.get("card"), rec) if isinstance(rec, dict) else ()))
     if not core.current_card(sid):

@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import bisect
 import hashlib
 import subprocess
 import time
@@ -207,6 +208,48 @@ def blob_digests(root: str | Path, blobs: list[str]) -> dict[str, str]:
     return out
 
 
+def ledger_roots(project_root: str | Path) -> list[str]:
+    """커밋 원장을 읽을 뿌리(`scl.ledger_roots` 와 같은 결과).
+
+    `.git` 이 폴더인 뿌리는 그 자신이 주 작업 폴더라 `git worktree list` 첫 칸도 자신이다 — 그때는 git 을 부르지 않는다
+    (Bash 뒤 훅이 부르는 뿌리는 늘 메인 체크아웃이다. 작업 폴더가 많으면 이 git 하나가 0.1~0.2초였다, 12-14).
+    """
+    root = str(project_root)
+    if (Path(root) / ".git").is_dir():
+        return [root]
+    return scl.ledger_roots(root)
+
+
+class _ShaSet:
+    """`scl.sha_in_list` 와 같은 답(같거나, 7자 이상인 짧은 쪽이 긴 쪽의 앞머리)을 목록을 다 훑지 않고 낸다.
+
+    옮긴 커밋이 수백 개면 커밋마다 목록 전체를 견주는 데만 0.07초가 들었다(12-14).
+    """
+
+    def __init__(self, shas: list[str]) -> None:
+        self._set: set[str] = set()
+        self._sorted: list[str] = []
+        for sha in shas:
+            self.add(sha)
+
+    def add(self, sha: str) -> None:
+        key = str(sha).lower()
+        if key not in self._set:
+            self._set.add(key)
+            bisect.insort(self._sorted, key)
+
+    def __contains__(self, sha: str) -> bool:
+        key = str(sha).lower()
+        if key in self._set:
+            return True
+        if any(key[:n] in self._set for n in range(7, len(key))):  # 아는 쪽이 짧다
+            return True
+        if len(key) < 7:
+            return False
+        i = bisect.bisect_right(self._sorted, key)  # 아는 쪽이 길다 — key 로 시작하는 것은 key 바로 뒤에 모인다
+        return i < len(self._sorted) and self._sorted[i].startswith(key)
+
+
 def sync_commits(project_root: str | Path, session: str | None,
                  budget_sec: float | None = None) -> list[dict]:
     """이 창이 만든 커밋 가운데 아직 안 옮긴 것을 장부로 옮기고, 새로 적은 줄을 돌려준다.
@@ -234,15 +277,15 @@ def sync_commits(project_root: str | Path, session: str | None,
         return []
     path = edits_path(session)
     edits = ol.read(path) if path.is_file() else []
-    done = _moved(edits)
+    done = _ShaSet(_moved(edits))
     start = session_start(session, edits)
     began, tried = time.monotonic(), 0
     planned: list[tuple[str, dict]] = []
     wanted: dict[str, list[str]] = {}  # 저장소 → 지문을 잴 blob
-    pending = ((root, sha) for root in scl.ledger_roots(str(project_root))
+    pending = ((root, sha) for root in ledger_roots(project_root)
                for sha in scl.session_shas(root, session))
     for root, sha in pending:
-        if scl.sha_in_list(sha, done):
+        if sha in done:
             continue
         if budget_sec is not None and tried and time.monotonic() - began >= budget_sec:
             break
@@ -261,7 +304,7 @@ def sync_commits(project_root: str | Path, session: str | None,
                     "existed": status != "A", "tool_use_id": None}))
                 if blob:
                     wanted.setdefault(str(root), []).append(blob)
-        done.append(full)
+        done.add(full)
     if not planned:
         return []
     digests = {root: blob_digests(root, blobs) for root, blobs in wanted.items()}

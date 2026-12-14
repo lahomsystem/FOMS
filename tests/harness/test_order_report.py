@@ -36,7 +36,8 @@ def gate_row(card, device, rule, ms=50, reasons=("files",), would="deny"):
 def fill_pairs(cards: int, pairs: int, labeled: bool = True) -> None:
     """큰 일 카드 `cards` 건에 걸쳐 서로 다른 짝 `pairs` 개를 적는다.
 
-    `labeled` 면 짝마다 '막아야 맞다' 라벨도 하나씩 적는다 — 짝이 있는데 라벨이 0개인 장치는 표본 모자람이다."""
+    `labeled` 면 짝마다 '막아야 맞다' 라벨을 하나 적는다 — 이번 주 막음을 다 갈랐고 헛막음이 없으니 통과다
+    (12-14 사장님 답 「다 갈랐고 틀린 게 없으면 통과」). 라벨은 기간 안 막음 짝에 붙은 것만 센다."""
     for i in range(pairs):
         gate_row(f"c{i % cards}", f"dev{i}", f"rule{i}")
         if labeled:
@@ -85,9 +86,12 @@ def test_old_rows_are_outside_window(env):
 
 
 def _label(env, device_rows: int, false_rows: int) -> None:
-    """장치 `dev0` 의 줄 `device_rows` 개를 가르고 그중 `false_rows` 개를 헛막음으로 적는다."""
+    """장치 `devL` 의 이번 주 막음 `device_rows` 개를 적고 다 가르되 그중 `false_rows` 개를 헛막음으로 적는다.
+
+    라벨은 기간 안 막음 짝에 붙은 것만 세므로 막음 줄을 먼저 적는다(`fill_pairs` 짝과 안 섞이게)."""
     for i in range(device_rows):
-        ol.append(env / "_log" / "labels.jsonl", "label", "t", card="c0", device="dev0",
+        gate_row("c0", "devL", f"r{i}")
+        ol.append(env / "_log" / "labels.jsonl", "label", "t", card="c0", device="devL",
                   rule=f"r{i}", label="false" if i < false_rows else "right", report="x")
 
 
@@ -107,7 +111,7 @@ def test_device_lowered_to_log_is_not_counted(env):
     fill_pairs(3, 10)
     _label(env, 100, 50)
     assert run() == 1
-    ol.set_field("devices.dev0", "log")
+    ol.set_field("devices.devL", "log")
     assert run() == 0
 
 

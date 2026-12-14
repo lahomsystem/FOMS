@@ -204,7 +204,7 @@ def test_meta_not_retried_when_every_call_is_seen(env, monkeypatch):
 # ---------------------------------------------------------------- [7] 가벼운 카드 · status 값
 
 def test_light_card_window_gets_light_reason(env, monkeypatch):
-    monkeypatch.setattr(judge_stop, "_is_light", lambda *_a: True)
+    monkeypatch.setattr(judge_stop, "_light_kind", lambda *_a: judge_stop.judge.LIGHT)
     assert_screen_only(judge_stop.handle(payload(env)))
     assert judge_stop.MSG_LIGHT in log_reasons()[-1]
 
@@ -215,7 +215,7 @@ def test_big_card_background_without_call_row_is_a_failure(env, monkeypatch):
     앞 길 `test_big_card_without_call_row_is_a_failure` 와 같은 판단이다. 늘 '가벼운 카드' 글을 내면 실패를 숨긴다."""
     import order_report_judge as orj
 
-    monkeypatch.setattr(judge_stop, "_is_light", lambda *_a: False)
+    monkeypatch.setattr(judge_stop, "_light_kind", lambda *_a: "")
     judge_stop.handle(payload(env))
     rows = [r for r in ol.read(ol.tasks_root() / "_log" / "gate_log.jsonl") if r.get("rule") == "judge-skip"]
     assert [r["reasons"] for r in rows] == [[judge_stop.MSG_NO_CALL]]

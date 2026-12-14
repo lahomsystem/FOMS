@@ -442,7 +442,7 @@ def test_light_card_reason_has_no_call_again_tail_on_either_channel(env, monkeyp
     from orderkeep import nudge
 
     assert judge_stop.MSG_LIGHT.endswith(nudge.NO_RETRY_END)
-    monkeypatch.setattr(judge_stop, "_is_light", lambda *_a: True)
+    monkeypatch.setattr(judge_stop, "_light_kind", lambda *_a: judge_stop.judge.LIGHT)
     screen = judge_stop.handle(payload(env))["systemMessage"]
     (lead, _mark), = nudge.judge_skip_lines(SID, set())
     assert screen == f"판정 보고를 카드 {CARD} 에 옮겨 적지 않았습니다 — {judge_stop.MSG_LIGHT}."

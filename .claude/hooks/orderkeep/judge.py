@@ -49,6 +49,7 @@ import order_ledger as ol  # noqa: E402
 from task_card_state_load import ranges_from_events  # noqa: E402
 
 from . import edits, judge_tamper, judge_tree, tree_print  # noqa: E402
+from .judge_light import CARD_CHANGED, LIGHT, TURNED_BIG, is_light, light_kind  # noqa: E402,F401 — 두 길이 함께 쓴다
 from .judge_tree import (  # noqa: E402,F401 — 지문 버림 글은 judge_tree.py, 이름은 여기서 다시 내보낸다
     MSG_MAIN_MOVED,
     MSG_MAIN_UNSURE,
@@ -78,9 +79,14 @@ CLAIM_WORDS = {"no-mockup": "시안이 없는 일", "small": "작은 화면", "a
 MSG_CLAIMED = "판정하는 동안 총괄이 판정 없이 풀어 주는 줄('{kind}')을 새로 적었으니 판정 일꾼을 다시 불러 주세요"
 MSG_NO_CALL = "이 보고가 어느 판정 호출의 것인지 찾지 못했습니다. 판정 일꾼을 표지 한 줄로 부르지 않았거나 호출 기록이 맞지 않습니다. 표지 한 줄로 다시 불러 주세요"
 MSG_UNTAGGED = "지시문이 표지 한 줄이 아니었습니다. 판정 일꾼을 표지 한 줄로 다시 불러 주세요"
-# 가벼운 카드 창의 판정 일꾼 보고 — `brief.py` 는 큰 일 카드에서만 호출 줄을 적으므로 짝이 없는 것이 정상이다.
-# 두 길(여기 · `judge_stop`)이 `is_light` 로 같이 가른다. 다시 불러도 안 적히니 다시 부르라는 꼬리를 붙이지 않는다.
+# 호출 줄 없는 판정 보고 셋 — 두 길(여기 · `judge_stop`)이 `light_kind` 로 같이 가른다(`judge_light.py`). 지금 카드가
+# 가벼우면 MSG_LIGHT(다시 불러도 안 적히니 꼬리 없음). `judge_light` 줄이 호출 번호 · 카드 둘 다 맞고 그 사이 큰 일이
+# 됐으면 MSG_TURNED_BIG, 호출 번호만 맞고 카드가 다르면 MSG_CARD_CHANGED — 둘 다 다시 부르면 적힌다.
 MSG_LIGHT = "이 창의 카드는 큰 일 카드가 아니라서 판정을 적지 않습니다. 판정은 큰 일 카드에만 적힙니다"
+MSG_TURNED_BIG = ("판정 일꾼을 부를 때는 가벼운 카드였는데 일꾼이 도는 사이 큰 일 카드가 되었습니다. "
+                  "이 판정은 적지 않았으니 판정 일꾼을 표지 한 줄로 다시 불러 주세요")
+MSG_CARD_CHANGED = ("판정 일꾼을 부른 뒤 창의 카드가 바뀌었습니다. "
+                    "이 판정은 적지 않았으니 지금 카드에서 판정 일꾼을 표지 한 줄로 다시 불러 주세요")
 # 판정 보고에 적을 줄이 0개일 때. 화면 글(`MSG_EMPTY`)과, 백그라운드 길에서 총괄에게 넘길 까닭(`MSG_NOTHING`).
 MSG_NOTHING = "판정 보고에 합격 · 불합격을 매긴 항목이 하나도 없어 적을 것이 없었습니다"
 MSG_EMPTY = ("판정 보고에 합격 · 불합격을 매긴 항목이 하나도 없어 카드 {card} 에 적을 것이 없었습니다. "
@@ -229,19 +235,11 @@ def take_report(sid: str, tool_use_id: Any, agent: str, card: str = "") -> None:
 
 # ---------------------------------------------------------------- 적는 조건 1~4
 
-def is_light(payload: dict[str, Any], card: str) -> bool:
-    """카드가 큰 일 카드가 아닌가(앞 길 · 뒤 길 `judge_stop` 이 함께 쓴다). 못 가리면 False(원래 까닭을 남긴다)."""
-    import task_card_state as tcs  # 드문 길(호출 줄이 없을 때)에서만 — 모든 보고가 이 짐을 지지 않게
-    try:
-        return not tcs.is_big(card, edits.project_root(payload))
-    except Exception:  # noqa: BLE001 — 카드를 못 읽으면 원래 까닭으로 넘어간다
-        return False
-
-
 def _check_call(payload: dict[str, Any], resp: dict[str, Any], call: dict[str, Any] | None, card: str = "") -> str:
     """조건 1 · 2 · 3 을 따지고 일꾼 번호를 낸다. 어긋나면 `Skip`.
 
-    호출 줄이 없을 때 가벼운 카드면 `MSG_LIGHT`(설계대로 버림), 큰 일 카드면 `MSG_NO_CALL`(줄을 못 적었거나 짝을 못 맞춤)."""
+    호출 줄이 없으면 `light_kind` 대로 `MSG_LIGHT` · `MSG_TURNED_BIG` · `MSG_CARD_CHANGED`(설계대로 버림), 처음부터
+    큰 일 카드면 `MSG_NO_CALL`."""
     status = resp.get("status")
     if status != "completed":
         raise Skip(f"일꾼이 아직 끝나지 않았습니다(상태: {status})")
@@ -254,7 +252,9 @@ def _check_call(payload: dict[str, Any], resp: dict[str, Any], call: dict[str, A
     if meta is not None and meta != JUDGE_TYPE:
         raise Skip(f"일꾼 기록에 적힌 종류가 판정 일꾼({JUDGE_TYPE})이 아닙니다({meta})")
     if call is None:
-        raise Skip(MSG_LIGHT if card and is_light(payload, card) else MSG_NO_CALL)
+        kind = light_kind(payload, card, payload.get("tool_use_id")) if card else ""
+        raise Skip(MSG_LIGHT if kind == LIGHT else MSG_TURNED_BIG if kind == TURNED_BIG
+                   else MSG_CARD_CHANGED if kind == CARD_CHANGED else MSG_NO_CALL)
     if not call.get("tagged"):
         raise Skip(MSG_UNTAGGED)
     return agent

@@ -56,16 +56,16 @@ LINE_KINDS: dict[str, dict[str, tuple[str, ...]]] = {
         # tree · tree_main · tree_main_mode 는 표지가 맞는 호출에서 지문을 떴을 때만 있다([E1], `tree_print.py`).
         # tree_main_mode 는 메인을 혼자 쓰는 곳으로 볼지(`solo`) 겹칠 때만 버릴지(`overlap`) — 없는 옛 줄은 `overlap`. tamper_no · tamper_upto 는 부를 때 "셸이 장부를 건드림" 번호 · 마지막 tamper 줄(`judge_tamper.py`).
         "judge_call": ("tool_use_id", "card", "items", "tagged", "name", "tree", "tree_main", "tree_main_mode", "tamper_no", "tamper_upto"),
-        # 판정 일꾼이 시작할 때의 일꾼 번호([C]). Cursor 창의 PreToolUse 에는 transcript_path 가 없어
-        # meta.json 을 못 찾으므로, SendMessage 의 받는 이가 판정 일꾼인지 이 줄로도 가린다.
+        # 가벼운 카드 때 부른 판정 호출(brief.py) — 그 사이 큰 일이 돼도 '가벼운 카드'로 버린다(judge_light.py · 8차 검토 4).
+        "judge_light": ("tool_use_id", "card"),
+        # 판정 일꾼이 시작할 때의 일꾼 번호([C]). Cursor 창의 PreToolUse 에는 transcript_path 가 없어 meta.json 을 못 찾으므로, SendMessage 의 받는 이가 판정 일꾼인지 이 줄로도 가린다.
         # tool_use_id 는 시작할 때 meta.json 을 읽었으면 그 판정 호출 번호, 못 읽었으면 빈 글.
         "judge_agent": ("agent_id", "tool_use_id"),
         # 판정 일꾼 보고를 한 번 맡았다는 표시([E1], 12-12 7판). 같은 일꾼의 두 번째 Stop 부터는 버린다.
         "judge_seen": ("tool_use_id", "agent_id"),
         # 판정 일꾼에게 덧말(SendMessage)이 간 표시([C] · [E1]). 켜는 방식과 상관없이 적고, 이 줄이 있는
         # 일꾼의 보고는 어느 길로 오든 버린다(enforce 에서 거절해 글이 안 갔으면 적지 않는다).
-        # tool_use_id 는 SendMessage 의 것, name 은 이름으로 보냈을 때의 이름, call 은 그 판정 호출 번호다.
-        # 이름으로 보내 일꾼 번호를 아직 모르면 agent_id 는 빈 글이고, [E1] 은 call 로 잇는다.
+        # tool_use_id 는 SendMessage 의 것, name 은 이름으로 보냈을 때의 이름, call 은 그 판정 호출 번호다. 이름으로 보내 일꾼 번호를 아직 모르면 agent_id 는 빈 글이고, [E1] 은 call 로 잇는다.
         "judge_sent": ("agent_id", "tool_use_id", "name", "call"),
         "compact": ("count",),
         "promoted": (),

@@ -41,10 +41,19 @@ from order_report_judge import (  # noqa: E402,F401 — 시험이 rep.JUDGE_* �
 )
 from order_report_judge import judge_counts as _judge_counts  # noqa: E402
 from order_report_judge import row_reasons as _reasons  # noqa: E402
+from order_report_false import (  # noqa: E402,F401 — 헛막음 셈(시험이 rep.MIN_FALSE_LABELS 로 쓴다)
+    MAX_FALSE_PCT,
+    MIN_FALSE_LABELS,
+    _false_lines,
+    _false_rates,
+    _key,
+    _muted_counts,
+    _relabeled,
+    _unlabeled,
+)
 
 MIN_BIG_CARDS = 3
 MIN_PAIRS = 10
-MAX_FALSE_PCT = 20
 MAX_HOOK_MS = 300
 MAX_MEDIAN_ASKS = 3
 SAMPLE_SHORT, FAILED, OK = 2, 1, 0
@@ -215,28 +224,6 @@ def _big_cards(gate: list[dict[str, Any]]) -> dict[str, set[str]]:
     return big
 
 
-def _false_rates(labels: list[dict[str, Any]], muted: set[str]) -> dict[str, tuple[int, int]]:
-    """장치마다 (헛막음 수, 가른 줄 수). `log` 로 내린 장치는 뺀다."""
-    out: dict[str, tuple[int, int]] = {}
-    for r in labels:
-        dev = str(r.get("device"))
-        if dev in muted:
-            continue
-        bad, total = out.get(dev, (0, 0))
-        out[dev] = (bad + (r.get("label") == "false"), total + 1)
-    return out
-
-
-def _unlabeled(pairs: set[tuple[str, str, str]], labels: list[dict[str, Any]], muted: set[str]) -> dict[str, int]:
-    """장치마다 기간 안 `would` 짝 가운데 라벨을 가르지 않은 짝 수. `log` 로 내린 장치는 뺀다."""
-    done = {(str(r.get("card")), str(r.get("device")), str(r.get("rule"))) for r in labels}
-    out: dict[str, int] = {}
-    for pair in pairs:
-        if pair[1] not in muted:
-            out[pair[1]] = out.get(pair[1], 0) + (pair not in done)
-    return out
-
-
 def _p95(values: list[float]) -> float | None:
     if not values:
         return None
@@ -276,14 +263,17 @@ def gather(days: int, now: datetime | None = None) -> dict[str, Any]:
     big = _big_cards(gate)
     # log 장치는 막을 뻔한 줄을 `would` 로, enforce 장치는 막은 줄을 `did: deny` 로 적는다 — 둘 다 라벨을 갈라야 할 짝이다.
     # 라벨은 gate 줄의 (카드, 장치, 규칙)을 그대로 옮기므로 두 줄 모두 같은 열쇠로 맞춰진다.
-    pairs = {(str(r.get("card")), str(r.get("device")), str(r.get("rule")))
-             for r in gate if r.get("k") == "gate" and (r.get("would") or r.get("did") == "deny")}
+    pairs = {_key(r) for r in gate if r.get("k") == "gate" and (r.get("would") or r.get("did") == "deny")}
+    seen = [r for r in labels if _key(r) in pairs]  # 기간 안 막은 일의 판정만
     return {
         "pairs": pairs,
+        "days": days,
         "big": big,
         "errors": len(_recent(_read_or_empty(root / "_log" / "hook_errors.jsonl"), cutoff)),
-        "false": _false_rates(labels, muted),
+        "false": _false_rates(seen, muted),
         "unlabeled": _unlabeled(pairs, labels, muted),
+        "relabeled": _relabeled(seen, muted),  # 같은 짝을 다시 갈라 판정이 바뀐 짝(셈은 마지막 판정만)
+        "muted": _muted_counts(pairs, seen, muted),  # log 로 내려 셈에서 뺀 장치 — 보고에 따로 한 줄
         "ms": _timed(root, cutoff, big, gate),
         "asks": [asks.get(c, 0) for c in sorted(big)],
         "light": {c: p for c, p in facts["closed"].items() if c not in big},
@@ -305,7 +295,7 @@ def _sample_lines(d: dict[str, Any], phase: str) -> tuple[list[str], bool]:
     if phase == "log":
         lines.append(f"`would` · `did` 가 적힌 서로 다른 짝 {len(d['pairs'])}개 (기준 {MIN_PAIRS}개 이상)")
     if short:
-        lines.append("표본이 모자랍니다 — 7일을 더 봅니다")
+        lines.append("표본이 모자랍니다 — 기간을 더 두고 봅니다")
     return lines, short
 
 
@@ -323,25 +313,6 @@ def _time_lines(timed: list[tuple[str, float]]) -> tuple[list[str], bool, bool]:
     if over:
         lines.append("기준을 넘은 사건: " + ", ".join(f"{k} {v:g}ms({n}번)" for v, k, n in over))
     return lines, slow, False
-
-
-def _false_lines(d: dict[str, Any]) -> tuple[list[str], bool, bool]:
-    """장치마다 헛막음 줄과 (넘음, 표본 없음). 기간 안 `would` 짝이 있는데 그 장치 라벨이 0개면 0% 로 통과시키지
-    않고 표본 모자람으로 친다(훅 걸린 시간에 잰 값이 없을 때와 같은 규칙). 라벨을 가르지 않은 짝 수도 보인다."""
-    lines, over, short = [], False, False
-    unlabeled: dict[str, int] = d.get("unlabeled", {})
-    for dev in sorted(set(d["false"]) | set(unlabeled)):
-        bad, total = d["false"].get(dev, (0, 0))
-        left = unlabeled.get(dev, 0)
-        rest = f" · 라벨을 가르지 않은 짝 {left}개" if left else ""
-        if not total:
-            lines.append(f"헛막음 {dev}: 가른 라벨 0개{rest} — 표본이 모자랍니다")
-            short = True
-            continue
-        hit = bad * 100 > MAX_FALSE_PCT * total
-        lines.append(f"헛막음 {dev}: {bad}/{total} (기준 {MAX_FALSE_PCT}% 이하){rest}{' — 넘음' if hit else ''}")
-        over |= hit
-    return lines, over, short
 
 
 def _ledger_lines(d: dict[str, Any]) -> tuple[list[str], bool]:
@@ -413,8 +384,9 @@ def report(days: int, phase: str, now: datetime | None = None) -> tuple[list[str
     head, short = _sample_lines(d, phase)
     body, failed = _check_lines(d, phase)
     short |= _time_lines(d["ms"])[2]  # 잰 값이 없으면 통과로 치지 않는다(§9.2-3 · 표본 모자람)
-    short |= _false_lines(d)[2]  # 짝이 있는데 라벨이 0개인 장치도 같다(0% 로 통과시키지 않는다)
+    short |= _false_lines(d)[2]  # 라벨이 5개 못 되거나 안 가른 막음이 남은 장치도 같다(통과시키지 않는다)
     lines = [f"[{phase}] 최근 {days}일"] + head + body + _number_lines(d)
+    # 겹치면 2 가 1 보다 앞선다 — 표본이 모자란 것이 하나라도 있으면 기준을 넘은 장치가 있어도 2(넘은 장치는 줄 끝 '넘음'으로 보인다).
     code = SAMPLE_SHORT if short else (FAILED if failed else OK)
     ask = ["기록이 깨끗합니다. enforce 로 바꾸기 전에 사장님께 여쭙고 승인을 받으세요(U21)."] if code == OK else []
     return lines + ask + [f"끝 코드 {code}"], code

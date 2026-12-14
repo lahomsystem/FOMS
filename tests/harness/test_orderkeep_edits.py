@@ -128,6 +128,14 @@ def calls(monkeypatch):
         return _REAL_RUN(args, *a, **kw)
 
     monkeypatch.setattr(subprocess, "run", spy)
+    from orderkeep import status  # git status 는 미리 띄우려고 Popen 으로 부른다(12-14) — 띄울 때를 같이 센다
+    real_spawn = status._spawn_status
+
+    def spawn_spy(repo):
+        seen.append(list(status._STATUS_CMD))
+        return real_spawn(repo)
+
+    monkeypatch.setattr(status, "_spawn_status", spawn_spy)
     return seen
 
 

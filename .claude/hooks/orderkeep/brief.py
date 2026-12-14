@@ -231,6 +231,18 @@ def _judge_call(payload: dict[str, Any], sid: str, card: str) -> dict[str, Any] 
     return _refuse(sid, card, "judge-tag", MSG_JUDGE.format(tag=_suggest_tag(card, prompt)))
 
 
+def _light_call(payload: dict[str, Any], sid: str) -> None:
+    """가벼운 카드 창의 판정 일꾼 호출 — 호출 줄은 적지 않고 `judge_light` 줄(시각 · 호출 번호 · 카드)만 남긴다.
+
+    끝날 때 두 길이 이 줄을 보고 실패로 세지 않는다(`judge_light.py`) — 호출 번호와 카드가 함께 맞고 지금도 가벼우면
+    '가벼운 카드' 글(`MSG_LIGHT`), 도는 사이 큰 일이 됐으면 다시 부르라는 글(`MSG_TURNED_BIG`), 호출 번호만 맞고
+    창의 카드가 바뀌었으면 지금 카드에서 다시 부르라는 글(`MSG_CARD_CHANGED`)로 버린다. 카드가 없는 창은 판정 훅이
+    아무것도 하지 않으니 적지 않는다."""
+    card = judge._window_card(sid)
+    if card and payload.get("tool_use_id"):
+        ol.append(_state_path(sid), "judge_light", DEVICE, tool_use_id=payload.get("tool_use_id"), card=card)
+
+
 def _rewrite(payload: dict[str, Any], sid: str, card: str) -> dict[str, Any] | None:
     """`brief` 가 rewrite — 지시문 맨 앞에 머리를 붙이고 allow 를 함께 준다(enforce 에서만)."""
     if ol.mode(DEVICE) != "enforce":
@@ -266,6 +278,8 @@ def agent_pre(payload: dict[str, Any]) -> dict[str, Any] | None:
         out = _judge_call(payload, sid, card)
     elif card:
         out = _worker_call(payload, sid, card)
+    elif kind == JUDGE_TYPE:
+        _light_call(payload, sid)
     if kind == PLANNER_TYPE and decision_of(out) != "deny":
         ol.append(_state_path(sid), "planner_call", DEVICE, tool_use_id=payload.get("tool_use_id"))
     return out

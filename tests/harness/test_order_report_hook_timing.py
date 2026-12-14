@@ -43,11 +43,12 @@ def timing_rows() -> list[dict]:
 
 
 def big_cards_without_ms() -> None:
-    """큰 일 카드 3건 · 서로 다른 짝 10개(짝마다 라벨 하나). gate 줄에는 `ms` 를 적지 않는다(지금 장치들처럼)."""
+    """큰 일 카드 3건 · 서로 다른 짝 10개(장치마다 라벨 다섯 — 헛막음 비율을 내는 최소). gate 줄에는 `ms` 를 적지 않는다."""
     for i in range(10):
         ol.log_gate(f"dev{i}", f"rule{i}", card=f"c{i % 3}", would="deny", did=None, reasons=["files"])
-        ol.append(ol.tasks_root() / "_log" / "labels.jsonl", "label", "t", card=f"c{i % 3}", device=f"dev{i}",
-                  rule=f"rule{i}", label="right", report="x")
+        for j in range(5):
+            ol.append(ol.tasks_root() / "_log" / "labels.jsonl", "label", "t", card=f"c{i % 3}", device=f"dev{i}",
+                      rule=f"rule{i}" if j == 0 else f"rule{i}-old{j}", label="right", report="x")
 
 
 def timed(hook: str, ms: float, session: str = SID, git: bool | None = None, t: str | None = None) -> None:

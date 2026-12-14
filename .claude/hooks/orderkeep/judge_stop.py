@@ -9,7 +9,9 @@
    3번까지 다시 읽는다. 그래도 짝이 없으면, 판정 일꾼이고 이 창에 열린 카드가 있을 때만 까닭을 남긴다.
    판정 일꾼이 아닌 Stop(압축 요약기 같은 남의 Stop)은 조용히 넘긴다. 짝을 찾다 창 장부를 못 읽으면
    (깨짐 · 잠금 3초 넘김 · 읽기 실패) 판정 일꾼일 때만 까닭을 남긴다. 가벼운 카드 창은 `judge_call` 을
-   적지 않으므로(큰 일 카드에만 판정을 적는다) 그 까닭을 따로 알린다.
+   적지 않으므로(큰 일 카드에만 판정을 적는다) 그 까닭을 따로 알린다. 부를 때 가벼웠다가(`judge_light` 줄)
+   그 사이 카드가 큰 일이 됐으면(`MSG_TURNED_BIG`), 부른 뒤 창의 카드가 바뀌었으면(`MSG_CARD_CHANGED`) 다시
+   부르라는 까닭으로 버린다.
 2. 앞에서 부른 일꾼(meta.json `requestShape` 가 background 가 아님)은 마지막 말이 있든 없든 None 을 내고
    PostToolUse 에 맡긴다 — 그 길이 `tool_response` 로 적는다(auto 방식에서는 이 입력에 마지막 말이 없다).
 3. `judge.take_report` — 결과와 상관없이 먼저 `judge_seen` 을 남긴다. 같은 일꾼의 두 번째 이후 Stop
@@ -54,6 +56,8 @@ MSG_BLANK = ("보고 글이 비어 있었습니다. 백그라운드로 불러 �
 ERR_NOTHING = "판정 줄이 없다는 기록을 남기지 못했습니다"
 ERR_RECORDED = "다시 보고를 옮겨 적었다는 기록을 남기지 못했습니다"
 MSG_LIGHT = judge.MSG_LIGHT
+MSG_TURNED_BIG = judge.MSG_TURNED_BIG
+MSG_CARD_CHANGED = judge.MSG_CARD_CHANGED
 MSG_NO_LEDGER = "창 기록을 읽지 못해 이 보고가 어느 판정 호출의 것인지 맞추지 못했습니다({err})"
 UNKNOWN_CARD = "(알 수 없음)"
 _sleep = time.sleep  # 시험이 갈아 끼운다
@@ -125,7 +129,7 @@ def _skip(sid: str, card: str, why: str | Skip, agent: str = "") -> dict[str, An
     return _note(judge.log_skip(sid, card, str(why), via=VIA, tail=tail, agent=agent))
 
 
-_is_light = judge.is_light  # 앞 길(`judge._check_call`)과 같은 판단 — 시험이 갈아 끼운다
+_light_kind = judge.light_kind  # 앞 길(`judge._check_call`)과 같은 판단(`judge_light.py`) — 시험이 갈아 끼운다
 
 
 def _unpaired(payload: dict[str, Any], sid: str, meta: dict[str, Any] | None,
@@ -143,7 +147,9 @@ def _unpaired(payload: dict[str, Any], sid: str, meta: dict[str, Any] | None,
         return _skip(sid, card, MSG_NO_PAIR, agent)
     if meta.get("requestShape") != "background":
         return None
-    return _skip(sid, card, MSG_LIGHT if _is_light(payload, card) else MSG_NO_CALL, agent)
+    kind = _light_kind(payload, card, meta.get("toolUseId"))
+    return _skip(sid, card, MSG_LIGHT if kind == judge.LIGHT else MSG_TURNED_BIG if kind == judge.TURNED_BIG
+                 else MSG_CARD_CHANGED if kind == judge.CARD_CHANGED else MSG_NO_CALL, agent)
 
 
 def _pair(payload: dict[str, Any], sid: str, agent: str) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
