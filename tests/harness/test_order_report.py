@@ -33,10 +33,15 @@ def gate_row(card, device, rule, ms=50, reasons=("files",), would="deny"):
     ol.log_gate(device, rule, card=card, would=would, did=None, ms=ms, reasons=list(reasons))
 
 
-def fill_pairs(cards: int, pairs: int) -> None:
-    """큰 일 카드 `cards` 건에 걸쳐 서로 다른 짝 `pairs` 개를 적는다."""
+def fill_pairs(cards: int, pairs: int, labeled: bool = True) -> None:
+    """큰 일 카드 `cards` 건에 걸쳐 서로 다른 짝 `pairs` 개를 적는다.
+
+    `labeled` 면 짝마다 '막아야 맞다' 라벨도 하나씩 적는다 — 짝이 있는데 라벨이 0개인 장치는 표본 모자람이다."""
     for i in range(pairs):
         gate_row(f"c{i % cards}", f"dev{i}", f"rule{i}")
+        if labeled:
+            ol.append(ol.tasks_root() / "_log" / "labels.jsonl", "label", "t", card=f"c{i % cards}",
+                      device=f"dev{i}", rule=f"rule{i}", label="right", report="x")
 
 
 def run(phase="log", days=7):

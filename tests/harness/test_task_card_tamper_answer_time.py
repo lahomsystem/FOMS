@@ -228,12 +228,15 @@ def _opened() -> str:
     return next(r["t"] for r in ol.read(ol.tasks_root() / "work" / "events.jsonl") if r["k"] == "open")
 
 
-def test_gate_log_broken_before_card_opened_gives_no_spot(env):
+def test_gate_log_broken_before_card_opened_gives_no_spot(env, monkeypatch):
     """카드를 열기 전에 깨진 채 그대로인 gate_log 는 그 카드에 자리 줄을 내지 않는다 — 연 뒤에 바뀌면 낸다."""
     import os
     from datetime import datetime
     _ready()
-    path = _broken_gate_log(datetime(2026, 12, 10, 9, 0, tzinfo=ol.KST).timestamp())
+    clock = ol.now_kst
+    monkeypatch.setattr(ol, "now_kst", lambda: "2026-12-10T09:00:00+09:00")  # 연 전에 적힌 다른 카드 줄
+    path = _broken_gate_log(datetime(2026, 12, 10, 9, 0, tzinfo=ol.KST).timestamp(), card="w-1210-other000")
+    monkeypatch.setattr(ol, "now_kst", clock)
     opened = _opened()
     assert not any(r.get("unread") for r in tcsl.gate_tampers("work", opened))
     assert not any(r.get("unread") for r in tcs.load_card("work", ol.tasks_root().parent / "repo").gate_tampers)
@@ -244,9 +247,10 @@ def test_gate_log_broken_before_card_opened_gives_no_spot(env):
     assert any(r.get("unread") for r in tcs.load_card("work", ol.tasks_root().parent / "repo").gate_tampers)
 
 
-def _broken_gate_log(when: float):
+def _broken_gate_log(when: float, card: str = "work"):
     import os
-    _gate_tamper()
+    tcsl._GATE_CACHE.clear()
+    ol.append(ol.tasks_root() / "_log" / "gate_log.jsonl", "tamper", "t", card=card, file="x", why="x")
     path = ol.tasks_root() / "_log" / "gate_log.jsonl"
     ol.head_path(path).unlink()
     os.utime(path, (when, when))
@@ -255,13 +259,14 @@ def _broken_gate_log(when: float):
 
 
 def test_broken_gate_log_placeholder_closes_with_short_and_reopens_on_change(env):
-    """깨진 gate_log 의 자리 줄은 그 파일을 고친 때로 견준다 — 물음이 더 늦으면 승인으로 닫히고, 그 뒤 파일이 또 바뀌면 다시 열린다."""
+    """깨진 gate_log 의 자리 줄은 그 파일을 고친 때(줄에 적힌 시각이 더 늦으면 그 시각)로 견준다 — 물음이 더 늦으면
+    승인으로 닫히고, 그 뒤 파일이 또 바뀌면 다시 열린다."""
     import os
     from datetime import datetime
     _ready()
     opened = _opened()
     path = _broken_gate_log(datetime.fromisoformat(opened).timestamp())
-    assert any(r.get("unread") and r["t"] == opened for r in tcsl.gate_tampers("work", opened))
+    assert any(r.get("unread") and r["t"] > opened for r in tcsl.gate_tampers("work", opened))
     no = _auto("tamper")["no"]
     assert run("short", str(no), "--pick", _ask(no)) == 0
     assert _auto("tamper")["status"] == "승인됨"

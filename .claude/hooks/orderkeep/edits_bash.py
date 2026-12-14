@@ -266,7 +266,9 @@ def _card_for(rel: str, sid: str) -> str | None:
 
 
 def _pruned(rel: str) -> bool:
-    """`prune` 이 치운 창 폴더(`what` 에 폴더 이름) · Bash 앞 기록(`<창>/bash_pre/<파일>`)의 파일인가. 글자를 정확히 견준다."""
+    """`prune` 이 치운 창 폴더(`what` 에 폴더 이름)의 파일인가. 글자를 정확히 견준다.
+
+    Bash 앞 기록(`<창>/bash_pre/<파일>`)은 감시 사진(`tasks_snapshot`)에서 빠지므로 여기까지 오지 않는다."""
     parts = rel.split("/")[1:] if rel.startswith("_heads/") else rel.split("/")
     if len(parts) < 2 or parts[0] != "_sessions":
         return False
@@ -275,8 +277,7 @@ def _pruned(rel: str) -> bool:
         rows = ol.read(log) if log.is_file() else []
     except ol.LedgerError:
         return False
-    keys = {parts[1], "/".join(parts[1:])}
-    return any(r.get("k") == "pruned" and keys & {str(w) for w in r.get("what") or []} for r in rows)
+    return any(r.get("k") == "pruned" and parts[1] in {str(w) for w in r.get("what") or []} for r in rows)
 
 
 def _same_report(report: str, rel: str, sub: str) -> bool:

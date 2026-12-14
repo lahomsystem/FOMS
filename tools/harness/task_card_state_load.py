@@ -69,23 +69,51 @@ def _safe_read(path: Path, problems: dict[str, list[str]]) -> list[dict[str, Any
 
 
 GATE_UNREAD = "9999"  # 파일 시각도 못 잴 때 자리 줄의 시각 — 어느 판정 · 승인 줄보다 늦어 항목을 연 채로 둔다
-_GATE_CACHE: dict[str, tuple[tuple[int, int], tuple[list[dict[str, Any]], bool]]] = {}  # 경로 → (크기 · 고친 시각, (tamper 줄, 깨짐))
+_GATE_CACHE: dict[str, tuple[tuple[int, int], tuple[list[dict[str, Any]], bool, bytes | None]]] = {}  # 경로 → (크기 · 고친 시각, (tamper 줄, 깨짐, 깨졌을 때 날 바이트))
+_ROW_T = re.compile(rb'"t":"([^"]{1,40})"')
+_ISO_T = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+09:00")  # `ol.now_kst()` 가 적는 꼴
 
 
-def _gate_rows_cached(path: Path) -> tuple[list[dict[str, Any]], bool]:
-    """(gate_log 의 `tamper` 줄 전부(모든 카드), 그 기록이 깨졌나). 파일 크기 · 고친 시각이 그대로면 다시 읽지 않는다.
+def _intact_fast(path: Path, raw: bytes) -> bool:
+    """잠금 없이 싸게 본 온전함 — 줄마다 머리(`{"n":i,"p":"앞 줄 지문",`)를 잇고, 끝 표시(`.head`)가 끝 줄과 맞는가.
+
+    `tamper` 글자가 없는 기록도 이걸로 본다 — 그 글자 한 바이트만 바꾸고 고친 시각을 그대로 두면 지름길이 흔적을
+    놓친다. 거짓이면 잠금을 잡고 제대로 읽는다(`ol.read_checked`, 뒤처진 끝 표시는 거기서 따라잡는다)."""
+    try:
+        raw.decode("utf-8")  # 깨진 글자면 제대로 읽는 쪽이 고장으로 다룬다
+        lines = [x for x in raw.split(b"\n") if x]
+        hp = ol.head_path(path)
+        # 줄이 없어도 끝 표시가 남았으면 읽어 견준다 — 기록을 비우고 끝 표시만 두면 '끝이 어긋남'이다(12-14 검토).
+        head = json.loads(hp.read_text(encoding="utf-8")) if lines or hp.is_file() else {"n": 0, "h": "0"}
+    except (OSError, ValueError):
+        return False
+    prev, sha = b"0", hashlib.sha256  # `ol.fingerprint` 와 같은 값(줄 글자의 sha256 앞 16자)을 바이트로 바로 잰다
+    for i, line in enumerate(lines, 1):
+        if not line.startswith(b'{"n":%d,"p":"%s",' % (i, prev)):
+            return False
+        prev = sha(line).hexdigest()[:16].encode()
+    return isinstance(head, dict) and "to_n" not in head and head.get("n") == len(lines) and head.get("h") == prev.decode()
+
+
+def _gate_rows_cached(path: Path) -> tuple[list[dict[str, Any]], bool, bytes | None]:
+    """(gate_log 의 `tamper` 줄 전부(모든 카드), 그 기록이 깨졌나, 깨졌으면 날 바이트). 파일 크기 · 고친 시각이
+    그대로면 다시 읽지 않는다. 파일이 없어도 끝 표시가 남았으면 제대로 읽는다(통째로 지운 것을 깨짐으로 잡는다).
 
     크기 · 시각은 읽기 전에 재므로, 그 사이 줄이 붙으면 다음 부름에서 값이 달라 다시 읽는다(덜 읽는 쪽으로는 틀리지 않는다).
     """
+    if not path.is_file():
+        rows, probs = ol.read_checked(path) if ol.head_path(path).is_file() else ([], [])
+        return [r for r in rows if r.get("k") == "tamper"], bool(probs), b""
     st = path.stat()
     key = (st.st_size, st.st_mtime_ns)
     hit = _GATE_CACHE.get(str(path))
     if hit and hit[0] == key:
         return hit[1]
-    got: tuple[list[dict[str, Any]], bool] = ([], False)
-    if b'"tamper"' in path.read_bytes():
+    raw = path.read_bytes()
+    got: tuple[list[dict[str, Any]], bool, bytes | None] = ([], False, None)
+    if b'"tamper"' in raw or not _intact_fast(path, raw):
         rows, probs = ol.read_checked(path)
-        got = ([r for r in rows if r.get("k") == "tamper"], bool(probs))
+        got = ([r for r in rows if r.get("k") == "tamper"], bool(probs), raw if probs else None)
     _GATE_CACHE[str(path)] = (key, got)
     return got
 
@@ -102,11 +130,31 @@ def _mtime_kst(path: Path) -> str:
         return GATE_UNREAD
 
 
-def _gate_spot(name: str, why: str, path: Path, since: str) -> list[dict[str, Any]]:
-    """항목을 연 채로 두는 자리 줄(시각은 그 파일을 고친 때 — `_mtime_kst`). 카드를 열기(`since`) 전에 고친 채
-    그대로면 내지 않는다 — 이 카드의 줄은 연 뒤에만 생기니, 깨진 기록 하나로 새 카드마다 큰 일이 되지 않게."""
-    t = _mtime_kst(path)
-    if t < since:
+def _time_ok(t: str, now: str) -> bool:
+    """훅이 적는 꼴(`ol.now_kst()`)이고 지금보다 앞인 시각인가."""
+    return bool(_ISO_T.fullmatch(t)) and t <= now
+
+
+def _latest(path: Path, marks: list[str]) -> tuple[str, bool]:
+    """(기록 파일 · 끝 표시를 고친 때와 줄 시각 가운데 쓸 수 있는 것의 가장 늦은 값, 쓸 수 없는 줄 시각이 있었나)."""
+    now = ol.now_kst()  # 훅이 줄에 적는 시계와 같은 것(시험이 바꿔 끼우는 시계)
+    good = [m for m in marks if _time_ok(m, now)]
+    times = [_mtime_kst(path), _mtime_kst(ol.head_path(path))] + good
+    return max((x for x in times if x != GATE_UNREAD), default=GATE_UNREAD), len(good) < len(marks)
+
+
+def _gate_spot(name: str, why: str, path: Path, since: str, raw: bytes | None) -> list[dict[str, Any]]:
+    """항목을 연 채로 두는 자리 줄. 시각은 기록 파일 · 끝 표시를 고친 때와 줄에 적힌 시각 가운데 가장 늦은 것이다.
+
+    그 시각이 카드를 연 때(`since`)보다 앞이고 날 바이트에 이 카드 이름도 없으면 내지 않는다 — 깨진 기록에는 줄이
+    더 붙지 않으니(`append_planned`), 연 뒤에 생긴 줄도 쓴 흔적도 없으면 연 전에 깨진 것이다. 깨진 기록 하나로 새
+    카드마다 큰 일이 되지 않게 하면서, 셸이 이 카드 줄을 크기 그대로 바꾸고 파일 시각만 돌려 둔 것은 잡는다.
+
+    줄에 적힌 시각은 날짜 꼴(`_ISO_T`)이고 지금보다 앞일 때만 자리 줄의 시각으로 쓴다 — `"zzzz…"` 나 앞날 시각을 그대로
+    쓰면 어떤 승인 답보다 늦어 영영 닫을 수 없다(12-14 검토). 그런 값은 손댄 흔적이니 버리지 않고 '연 뒤에 생긴 줄'로
+    쳐서 자리 줄은 낸다 — 버리면 셸이 이 카드 줄의 시각을 같은 길이의 엉터리로 바꾸고 파일 시각을 돌려 숨길 수 있다."""
+    t, odd = _latest(path, [m.decode("utf-8", "replace") for m in _ROW_T.findall(raw or b"")])
+    if t < since and not odd and f'"{name}"'.encode("utf-8") not in (raw or b""):
         return []
     return [{"k": "tamper", "card": name, "t": t, "file": "_log/gate_log.jsonl", "unread": True, "why": why}]
 
@@ -119,19 +167,28 @@ def gate_tampers(name: str, since: str = "") -> list[dict[str, Any]]:
     읽힌 줄에 자리 줄 하나(`unread`, 시각은 파일을 고친 때)를 더한다 — 사슬이 앞에서 어긋나면 그 뒤 줄은 안 읽혀
     이 카드 줄이 거기 있었는지 모르기 때문이다(판정 쪽 `judge_tamper` 도 이때 합격을 적지 않는다). 못 읽으면(잠금
     시간 넘김 · 깨진 글자 등) 고장 줄을 남기고 같은 자리 줄을 낸다 — 빈 목록을 내면 닫힌 것처럼 보인다.
-    `since` 는 카드를 연 시각이다 — 그보다 앞에 고친 채인 기록에는 자리 줄을 내지 않는다(`_gate_spot`).
+    `since` 는 카드를 연 시각이다 — 연 전에 깨진 채인 기록에는 자리 줄을 내지 않는다(`_gate_spot`).
     """
     path = ol.tasks_root() / "_log" / "gate_log.jsonl"
     try:
-        rows, broken = _gate_rows_cached(path) if path.is_file() else ([], False)
+        rows, broken, raw = _gate_rows_cached(path)
     except (ol.LedgerError, OSError, TimeoutError, ValueError) as exc:  # ValueError — 깨진 UTF-8(`UnicodeDecodeError`)
         try:
             ol.log_error("task_card_state", f"gate_log 의 tamper 줄을 읽지 못함({name}): {type(exc).__name__}: {exc}"[:300])
         except (ol.LedgerError, OSError, TimeoutError) as err:  # 고장 줄도 못 적으면 오류 출력에라도 알린다
             print(f"task_card_state: gate_log 를 못 읽었고 고장 줄도 못 적음({name}): {err}", file=sys.stderr)
-        return _gate_spot(name, "gate_log 를 읽지 못했습니다", path, since)
+        try:
+            raw = path.read_bytes() if path.is_file() else b""
+        except OSError:
+            raw = None
+        return _gate_spot(name, "gate_log 를 읽지 못했습니다", path, since, raw)
     mine = [r for r in rows if r.get("card") == name]
-    return mine + _gate_spot(name, "gate_log 가 깨져 뒤쪽 줄을 읽지 못했을 수 있습니다", path, since) if broken else mine
+    now = ol.now_kst()  # 훅이 줄에 적는 시계와 같은 것(시험이 바꿔 끼우는 시계)
+    if any(not _time_ok(str(r.get("t") or ""), now) for r in mine):
+        # 읽힌 줄의 시각이 엉터리 · 앞날이어도 자리 줄과 같은 까닭으로 그 값을 쓰지 않는다(승인으로 닫을 수 있게).
+        fix = _latest(path, [str(r.get("t") or "") for r in rows])[0]
+        mine = [r if _time_ok(str(r.get("t") or ""), now) else {**r, "t": fix, "bad_t": r.get("t")} for r in mine]
+    return mine + _gate_spot(name, "gate_log 가 깨져 뒤쪽 줄을 읽지 못했을 수 있습니다", path, since, raw) if broken else mine
 
 
 def _session_dir(sid: str) -> Path:

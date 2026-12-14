@@ -52,29 +52,58 @@ def owner_path(session: str) -> Path:
 JUST_NOW_SECONDS = 300
 
 
-def session_start(session: str, edits: list[dict] | None = None) -> str:
-    """이 창이 훅에 처음 잡힌 시각.
+def _first_line(session: str, edits: list[dict] | None = None) -> tuple[datetime, str, str] | None:
+    """창 장부(사장님 글 · 상태 · 고친 파일) 첫 줄 가운데 가장 이른 것의 (시각, 적힌 글, 고친 파일 줄 종류).
 
-    창 장부(사장님 글 · 상태 · 고친 파일) 첫 줄 가운데 가장 이른 시각이다. 훅을 처음 켠 창은 사장님 글보다
-    고친 파일 장부가 먼저 생길 수 있어(2026-12-12 실제 사고 — 사장님 글 장부가 생기기 전에 옛 커밋 520줄이
-    들어옴) 셋을 함께 본다. 장부가 하나도 없으면 지금보다 `JUST_NOW_SECONDS` 앞을 잡힌 시각으로 본다 —
-    훅에 처음 잡힌 순간 바로 앞에 만든 커밋(같은 Bash 의 commit)은 이 창의 것으로 옮긴다.
-    `edits` 를 주면 고친 파일 장부는 다시 읽지 않고 그 줄을 쓴다(`sync_commits` 가 이미 읽은 줄).
-    """
+    시각을 못 읽는 첫 줄은 뺀다. 하나도 없으면 None. `edits` 를 주면 고친 파일 장부는 다시 읽지 않는다."""
     folder = owner_path(session).parent
-    firsts: list[str] = []
+    firsts: list[tuple[datetime, str, str]] = []
     for name in ("owner.jsonl", "state.jsonl", "edits.jsonl"):
         path = folder / name
         if name == "edits.jsonl" and edits is not None:
             rows = edits
         else:
             rows = ol.read(path) if path.is_file() else []
-        if rows and rows[0].get("t"):
-            firsts.append(str(rows[0]["t"]))
-    known = [t for t in firsts if _parse(t) is not None]
-    if not known:
-        return (datetime.now().astimezone() - timedelta(seconds=JUST_NOW_SECONDS)).isoformat(timespec="seconds")
-    return min(known, key=lambda t: _parse(t))
+        when = _parse(str(rows[0].get("t") or "")) if rows else None
+        if when is not None:
+            firsts.append((when, str(rows[0]["t"]), str(rows[0].get("k") if name == "edits.jsonl" else "")))
+    return min(firsts, key=lambda x: x[0]) if firsts else None
+
+
+def session_start(session: str, edits: list[dict] | None = None) -> str:
+    """이 창이 훅에 처음 잡힌 시각 — 커밋 옮기기(`sync_commits`)가 옛 커밋을 거르는 잣대.
+
+    창 장부(사장님 글 · 상태 · 고친 파일) 첫 줄 가운데 가장 이른 시각이다. 훅을 처음 켠 창은 사장님 글보다
+    고친 파일 장부가 먼저 생길 수 있어(2026-12-12 실제 사고 — 사장님 글 장부가 생기기 전에 옛 커밋 520줄이
+    들어옴) 셋을 함께 본다. 장부가 하나도 없으면 지금보다 `JUST_NOW_SECONDS` 앞을 잡힌 시각으로 본다 —
+    훅에 처음 잡힌 순간 바로 앞에 만든 커밋(같은 Bash 의 commit)은 이 창의 것으로 옮긴다.
+    첫 줄이 커밋 옮기기 줄이어도 그 줄 시각 그대로다(둘째 부름부터는 첫 부름보다 좁다 — 기간 보고는 `report_start`).
+    `edits` 를 주면 고친 파일 장부는 다시 읽지 않고 그 줄을 쓴다(`sync_commits` 가 이미 읽은 줄).
+    """
+    first = _first_line(session, edits)
+    return first[1] if first else _just_before(datetime.now().astimezone())
+
+
+def report_start(session: str) -> datetime | None:
+    """기간 보고(`order_report`)가 옛 커밋을 셀 때 쓰는 창이 잡힌 시각.
+
+    `session_start` 와 같되, 가장 이른 첫 줄이 커밋 옮기기 줄(`shell-commit` · `commit-skip`)이면 장부가 없던 창을
+    커밋 옮기기가 처음 잡은 것이다 — 그 첫 부름이 쓴 잣대(그 줄 시각보다 `JUST_NOW_SECONDS` 앞)를 돌려준다. 그래야
+    첫 부름이 '방금 만든 커밋'으로 옮긴 커밋을 보고가 옛 커밋으로 세지 않는다. 첫 줄이 하나도 없으면 None."""
+    first = _first_line(session)
+    if first is None:
+        return None
+    when, text, kind = first
+    return datetime.fromisoformat(_just_before(when)) if kind in SYNC_KINDS else datetime.fromisoformat(text)
+
+
+#: 커밋 옮기기가 적는 줄 종류. 창의 가장 이른 첫 줄이 이것이면 장부가 없던 창을 커밋 옮기기가 처음 잡은 것이다.
+SYNC_KINDS = ("shell-commit", "commit-skip")
+
+
+def _just_before(when: datetime) -> str:
+    """장부가 없던 창을 처음 잡은 순간(`when`)의 잣대 — 그보다 `JUST_NOW_SECONDS` 앞."""
+    return (when - timedelta(seconds=JUST_NOW_SECONDS)).isoformat(timespec="seconds")
 
 
 def _parse(text: str) -> datetime | None:

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import sys
 from dataclasses import replace
 from pathlib import Path
 
@@ -48,6 +49,10 @@ def cmd_cover(a: argparse.Namespace) -> int:
               viewport=a.viewport, data=a.data, sha=tcsl.sha256_file(abs_path), anchor=a.anchor)
     no = next(it["no"] for it in build_items(b._load(data.name)) if it["row"].get("n") == row["n"])
     print(f"시안 칸 #{no} 을 적었습니다({stored} 줄 {row['lines']})")
+    if not stored.lower().endswith((".html", ".htm")):  # 받기는 한다(기존 카드를 깨지 않게) — 기간 보고가 따로 센다
+        print(f"주의: 시안 파일이 html 이 아닙니다({stored}). 시안은 브라우저로 띄워 볼 수 있는 html 화면이어야 "
+              "판정 일꾼이 실제 화면과 견줄 수 있습니다. 이 칸은 기간 보고(order_report.py)에서 "
+              "'html 이 아닌 파일로 생긴 시안 칸'으로 셉니다.", file=sys.stderr)
     return 0
 
 

@@ -53,7 +53,7 @@ MSG_BLANK = ("보고 글이 비어 있었습니다. 백그라운드로 불러 �
 # 버림 줄 · 다시 보고 적힘 줄을 못 썼을 때 고장 줄 글 — 어느 줄을 못 썼는지 가른다.
 ERR_NOTHING = "판정 줄이 없다는 기록을 남기지 못했습니다"
 ERR_RECORDED = "다시 보고를 옮겨 적었다는 기록을 남기지 못했습니다"
-MSG_LIGHT = "이 창의 카드는 큰 일 카드가 아니라서 판정을 적지 않습니다. 판정은 큰 일 카드에만 적힙니다"
+MSG_LIGHT = judge.MSG_LIGHT
 MSG_NO_LEDGER = "창 기록을 읽지 못해 이 보고가 어느 판정 호출의 것인지 맞추지 못했습니다({err})"
 UNKNOWN_CARD = "(알 수 없음)"
 _sleep = time.sleep  # 시험이 갈아 끼운다
@@ -125,14 +125,7 @@ def _skip(sid: str, card: str, why: str | Skip, agent: str = "") -> dict[str, An
     return _note(judge.log_skip(sid, card, str(why), via=VIA, tail=tail, agent=agent))
 
 
-def _is_light(payload: dict[str, Any], card: str) -> bool:
-    """카드가 큰 일 카드가 아닌가. 못 가리면 False(원래 까닭을 남긴다)."""
-    from . import edits
-    import task_card_state as tcs  # 드문 길에서만 — 모든 Stop 이 이 짐을 지지 않게
-    try:
-        return not tcs.is_big(card, edits.project_root(payload))
-    except Exception:  # noqa: BLE001 — 카드를 못 읽으면 원래 까닭으로 넘어간다
-        return False
+_is_light = judge.is_light  # 앞 길(`judge._check_call`)과 같은 판단 — 시험이 갈아 끼운다
 
 
 def _unpaired(payload: dict[str, Any], sid: str, meta: dict[str, Any] | None,

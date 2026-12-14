@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -233,7 +234,36 @@ def test_start_is_earliest_of_session_ledgers(repo):
     ol.read = lambda path: monkey.get(path) or real(path)
     oc.owner_path("S1").write_text("x", encoding="utf-8")
     try:
+        # 훅 잣대(커밋 옮기기)는 첫 줄이 커밋 옮기기 줄이어도 그 줄 시각 그대로다(6차 앞과 같다).
         assert oc.session_start("S1") == "2026-12-12T11:01:04+09:00"
+        # 기간 보고만, 장부가 없던 창을 커밋 옮기기가 처음 잡으며 쓴 잣대(그 줄 − 5분)를 쓴다.
+        assert oc.report_start("S1") == datetime.fromisoformat("2026-12-12T10:56:04+09:00")
+        rows[0]["k"] = "edit"  # 고친 파일 줄이면 둘 다 그 첫 줄 시각 그대로
+        assert oc.session_start("S1") == "2026-12-12T11:01:04+09:00"
+        assert oc.report_start("S1") == datetime.fromisoformat("2026-12-12T11:01:04+09:00")
+    finally:
+        ol.read = real
+
+
+def test_hook_start_keeps_pre_round6_rule(repo, monkeypatch):
+    """훅 잣대는 6차 앞 그대로 — 둘째 부름은 첫 줄 시각(커밋 옮기기 줄이라도), 장부가 없으면 지금 − 5분."""
+    import order_ledger as ol  # noqa: PLC0415
+    fixed = datetime.fromisoformat("2026-12-14T09:00:00+09:00")
+
+    class _Now(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return fixed
+
+    monkeypatch.setattr(oc, "datetime", _Now)
+    assert oc.session_start("S9") == "2026-12-14T08:55:00+09:00"
+    ol.append(oc.edits_path("S9"), "shell-commit", "test", path="a.py", commit="abc")
+    first = ol.read(oc.edits_path("S9"))[0]["t"]
+    assert oc.session_start("S9") == first  # '첫 줄 − 5분'으로 느슨해지지 않는다
+    real = ol.read
+    try:
+        ol.read = lambda path: [{"t": "깨진 시각", "k": "shell-commit"}] if path == oc.edits_path("S9") else real(path)
+        assert oc.session_start("S9") == "2026-12-14T08:55:00+09:00"  # 시각을 못 읽는 첫 줄은 없는 셈
     finally:
         ol.read = real
 

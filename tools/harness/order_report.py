@@ -6,6 +6,7 @@
   order_report.py [--days 7] [--phase log|enforce]   기간 보고
   order_report.py label --report <보고 글 파일>        reviewer 라벨을 labels.jsonl 로 옮김
 끝 코드: 0 모두 맞음 · 1 어긋남 · 2 표본 모자람 또는 쓰임 오류.
+0 이어도 enforce 로 바로 바꾸지 않는다 — 기록이 깨끗하다고 사장님께 여쭙고 승인을 받은 뒤에 바꾼다(U21, 12-14 사장님 답).
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import hashlib
 import json
 import re
 import statistics
+import subprocess
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -23,10 +25,22 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import hook_timing  # noqa: E402
+import order_commits as oc  # noqa: E402
 import order_ledger as ol  # noqa: E402
 import task_card_state_load as tcl  # noqa: E402
 import task_card_state_reasons as tcr  # noqa: E402
 from order_ledger_checks import find_tags  # noqa: E402
+from order_report_judge import (  # noqa: E402,F401 — 시험이 rep.JUDGE_* 로 쓴다
+    JUDGE_DEVICES,
+    JUDGE_DROP_LEGACY,
+    JUDGE_DROP_OK,
+    JUDGE_DROPPED,
+    JUDGE_ERR_AFTER_WRITE,
+    JUDGE_WRITE_FAILED,
+    _template_re,
+)
+from order_report_judge import judge_counts as _judge_counts  # noqa: E402
+from order_report_judge import row_reasons as _reasons  # noqa: E402
 
 MIN_BIG_CARDS = 3
 MIN_PAIRS = 10
@@ -51,11 +65,6 @@ def _recent(rows: list[dict[str, Any]], cutoff: datetime) -> list[dict[str, Any]
         if t is not None and t >= cutoff:
             out.append(r)
     return out
-
-
-def _reasons(row: dict[str, Any]) -> list[str]:
-    raw = row.get("reasons") or []
-    return [raw] if isinstance(raw, str) else [str(x) for x in raw]
 
 
 def _read_or_empty(path: Path) -> list[dict[str, Any]]:
@@ -96,23 +105,97 @@ def _ask_counts(root: Path) -> dict[str, int]:
     return counts
 
 
+# 12-12 사고(창이 잡히기 전 옛 커밋 수백 줄이 카드에 들어옴)를 고친 커밋 d36e01b1f 의 커밋 시각.
+# 그보다 앞서 적힌 커밋 줄은 고치기 전 동작이 남긴 사고 줄(실제 230건)이라 기간 안 카드에 있어도 세지 않는다 —
+# 이 셈은 고친 뒤에도 옛 커밋이 섞이는지를 보는 것이다(사고 전에 연 카드라도 고친 뒤 적힌 줄은 센다).
+OLD_COMMIT_FIX_AT = datetime.fromisoformat("2026-12-12T12:34:41+09:00")
+# 줄에 적힌 작업 폴더가 없어졌을 때 커밋 시각을 다시 묻는 곳 — 이 도구가 든 체크아웃이다(메인 폴더에서 돌리면
+# 메인, 작업 폴더에서 돌리면 그 작업 폴더). 작업 폴더는 메인과 같은 저장소를 나눠 쓰므로 어느 쪽이든 커밋이 보인다.
+TOOL_REPO = str(Path(__file__).resolve().parents[2])
+_COMMIT_TIMES: dict[tuple[str, str], datetime | None] = {}
+
+
+def _git_commit_time(repo: str, sha: str) -> datetime | None:
+    if (repo, sha) not in _COMMIT_TIMES:
+        try:
+            out = subprocess.run(["git", "-C", repo, "show", "-s", "--format=%cI", sha], capture_output=True,
+                                 text=True, timeout=20, check=True).stdout.strip()
+            _COMMIT_TIMES[(repo, sha)] = datetime.fromisoformat(out)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            _COMMIT_TIMES[(repo, sha)] = None
+    return _COMMIT_TIMES[(repo, sha)]
+
+
+def _commit_time(repo: str, sha: str) -> datetime | None:
+    """커밋 시각. 줄에 적힌 작업 폴더에서 못 읽으면(폴더를 지웠으면) 이 도구가 든 체크아웃(`TOOL_REPO`)에 다시 묻는다.
+
+    둘 다 못 읽으면 None(옛 커밋으로 센다 — 모르면 깨끗하다고 하지 않는다)."""
+    when = _git_commit_time(repo, sha) if repo else None
+    return when if when is not None or repo == TOOL_REPO else _git_commit_time(TOOL_REPO, sha)
+
+
+def _session_start(sid: str) -> datetime | None:
+    """창이 훅에 처음 잡힌 시각(`order_commits.report_start`) — 커밋 옮기기가 그 창의 커밋을 옮길 때 쓴 잣대와 같다.
+
+    카드는 그 창의 Bash 가 끝난 뒤 열려 첫 커밋보다 늦는 일이 흔하므로, 카드에 붙은 때가 아니라 이 시각을 쓴다.
+    못 읽으면 None(옛 커밋으로 센다)."""
+    try:
+        return oc.report_start(sid)
+    except (ol.LedgerError, OSError, ValueError):
+        return None
+
+
+def _old_commits(root: Path, events: list[dict[str, Any]], old: set[str]) -> None:
+    """창마다 카드 범위 안 `shell-commit` 줄에 든 커밋 가운데, 그 창이 훅에 처음 잡히기 전 것을 `old` 에 더한다.
+
+    같은 커밋이 여러 창 · 카드 · 작업 폴더에 적혀도 창마다 따로 따진 뒤 집합으로 한 번만 센다 — 앞에서 본 창이
+    깨끗했다고 뒤 창의 옛 커밋을 건너뛰지 않게(읽는 순서가 바뀌어도 숫자가 같다). 고친 커밋(`OLD_COMMIT_FIX_AT`)
+    보다 앞서 적힌 줄은 고치기 전 동작이라 세지 않는다.
+    빠진 잣대 #15 의 ② "고친 뒤 새로 연 창의 커밋 줄이 모두 그 창이 잡힌 뒤 커밋인지"를 잰다(사장님 답 「일주일 기록에 셋 더하기」)."""
+    for sid, rng in tcl.ranges_from_events(events)[1].items():
+        lo, hi = rng["edits"]
+        start: datetime | None = None
+        for r in _read_or_empty(root / "_sessions" / sid / "edits.jsonl"):
+            if r.get("k") != "shell-commit" or r["n"] < lo or (hi is not None and r["n"] > hi):
+                continue
+            wrote = _when(r)
+            if wrote is not None and wrote < OLD_COMMIT_FIX_AT:
+                continue
+            sha = str(r.get("commit") or "")
+            start = start or _session_start(sid)
+            when = _commit_time(str(r.get("root") or ""), sha) if sha else None
+            if when is None or start is None or when < start:
+                old.add(sha or f"{sid}#{r['n']}")
+
+
+def _non_html_covers(rows: list[dict[str, Any]]) -> int:
+    """html 이 아닌 파일로 생긴 시안 칸 수(빠진 잣대 #15 · #22 가 재던 것). 시안 칸 줄은 `cover` 명령만 적는다."""
+    return sum(1 for r in rows if r.get("k") == "cover" and r.get("mockup")
+               and not str(r["mockup"]).lower().endswith((".html", ".htm")))
+
+
 def _card_facts(root: Path, cutoff: datetime) -> dict[str, Any]:
     """카드 폴더를 읽어 기간 안에 열린 카드 · 닫은 카드와 창마다 카드 수를 낸다."""
     opened: set[str] = set()
     per_session: dict[str, set[str]] = {}
     closed: dict[str, set[str]] = {}
     tamper: list[str] = []
+    non_html = 0
+    old_shas: set[str] = set()
     for d in _card_dirs(root):
         events = _read_or_empty(d / "events.jsonl")
         tamper += [str(r.get("file")) for r in _recent(events, cutoff) if r.get("k") == "tamper"]
+        non_html += _non_html_covers(_recent(events, cutoff))
         if any(r.get("k") == "open" and (_when(r) or cutoff) >= cutoff for r in events):
             opened.add(d.name)
+            _old_commits(root, events, old_shas)
             for a in (r for r in events if r.get("k") == "attached"):
                 per_session.setdefault(str(a.get("session")), set()).add(d.name)
         shut = [r for r in events if r.get("k") == "closed"]
         if shut and tcl.ranges_from_events(events)[0] == "closed" and (_when(shut[-1]) or cutoff) >= cutoff:
             closed[d.name] = _closed_edit_paths(root, events)
-    return {"opened": opened, "per_session": per_session, "closed": closed, "tamper": tamper}
+    return {"opened": opened, "per_session": per_session, "closed": closed, "tamper": tamper,
+            "old_commits": len(old_shas), "non_html": non_html}
 
 
 # ---------------------------------------------------------------- 기간 셈
@@ -121,10 +204,12 @@ def _big_cards(gate: list[dict[str, Any]]) -> dict[str, set[str]]:
     """`reasons` 가 적힌 카드와 그 카드의 큰 일 사유들.
 
     `reasons` 칸에는 큰 일 사유 말고도 막은 까닭 · 판정 버림 글(`judge-skip` · `judge-recorded`) 같은 글이 들어간다.
-    카드를 세는 방식은 그대로 두고, 사유로는 큰 일 사유 이름(`tcr.REASON_TEXT` 의 키)만 담는다.
+    판정 일꾼 줄(`rule` 이 `judge-` 로 시작)은 큰 일 판정이 아니므로 세지 않는다. 사유로는 큰 일 사유 이름(`tcr.REASON_TEXT` 의 키)만 담는다.
     """
     big: dict[str, set[str]] = {}
     for r in gate:
+        if str(r.get("rule") or "").startswith("judge-"):
+            continue
         if r.get("card") and _reasons(r):
             big.setdefault(str(r["card"]), set()).update(x for x in _reasons(r) if x in tcr.REASON_TEXT)
     return big
@@ -139,6 +224,16 @@ def _false_rates(labels: list[dict[str, Any]], muted: set[str]) -> dict[str, tup
             continue
         bad, total = out.get(dev, (0, 0))
         out[dev] = (bad + (r.get("label") == "false"), total + 1)
+    return out
+
+
+def _unlabeled(pairs: set[tuple[str, str, str]], labels: list[dict[str, Any]], muted: set[str]) -> dict[str, int]:
+    """장치마다 기간 안 `would` 짝 가운데 라벨을 가르지 않은 짝 수. `log` 로 내린 장치는 뺀다."""
+    done = {(str(r.get("card")), str(r.get("device")), str(r.get("rule"))) for r in labels}
+    out: dict[str, int] = {}
+    for pair in pairs:
+        if pair[1] not in muted:
+            out[pair[1]] = out.get(pair[1], 0) + (pair not in done)
     return out
 
 
@@ -174,17 +269,21 @@ def gather(days: int, now: datetime | None = None) -> dict[str, Any]:
     # 카드 장부를 다 읽은 뒤 gate_log 를 맨 나중에 읽어야 그 회차 보고에 잡힌다.
     facts = _card_facts(root, cutoff)
     asks = _ask_counts(root)
-    labels = _read_or_empty(root / "_log" / "labels.jsonl")
+    labels = _recent(_read_or_empty(root / "_log" / "labels.jsonl"), cutoff)  # 헛막음 라벨도 기간 안 것만
     devices = ol.load_gate().get("devices", {})
     muted = {d for d, v in devices.items() if v == "log"}
     gate = _recent(_read_or_empty(root / "_log" / "gate_log.jsonl"), cutoff)
     big = _big_cards(gate)
+    # log 장치는 막을 뻔한 줄을 `would` 로, enforce 장치는 막은 줄을 `did: deny` 로 적는다 — 둘 다 라벨을 갈라야 할 짝이다.
+    # 라벨은 gate 줄의 (카드, 장치, 규칙)을 그대로 옮기므로 두 줄 모두 같은 열쇠로 맞춰진다.
+    pairs = {(str(r.get("card")), str(r.get("device")), str(r.get("rule")))
+             for r in gate if r.get("k") == "gate" and (r.get("would") or r.get("did") == "deny")}
     return {
-        "pairs": {(str(r.get("card")), str(r.get("device")), str(r.get("rule")))
-                  for r in gate if r.get("would")},
+        "pairs": pairs,
         "big": big,
         "errors": len(_recent(_read_or_empty(root / "_log" / "hook_errors.jsonl"), cutoff)),
         "false": _false_rates(labels, muted),
+        "unlabeled": _unlabeled(pairs, labels, muted),
         "ms": _timed(root, cutoff, big, gate),
         "asks": [asks.get(c, 0) for c in sorted(big)],
         "light": {c: p for c, p in facts["closed"].items() if c not in big},
@@ -192,6 +291,9 @@ def gather(days: int, now: datetime | None = None) -> dict[str, Any]:
         # 셸이 장부를 건드린 줄은 카드 장부에 적히고, 카드 장부가 깨졌을 때만 gate_log 에 적힌다 — 둘 다 센다.
         "tamper": facts["tamper"] + [str(r.get("file")) for r in gate if r.get("k") == "tamper"],
         "rolled_back": [str(r.get("file")) for r in gate if r.get("k") == "rolled-back"],
+        "old_commits": facts["old_commits"],
+        "non_html": facts["non_html"],
+        **_judge_counts(gate, _recent(_read_or_empty(root / "_log" / "hook_errors.jsonl"), cutoff)),
     }
 
 
@@ -201,7 +303,7 @@ def _sample_lines(d: dict[str, Any], phase: str) -> tuple[list[str], bool]:
     short = len(d["big"]) < MIN_BIG_CARDS or (phase == "log" and len(d["pairs"]) < MIN_PAIRS)
     lines = [f"큰 일 카드 {len(d['big'])}건 (기준 {MIN_BIG_CARDS}건 이상)"]
     if phase == "log":
-        lines.append(f"`would` 가 적힌 서로 다른 짝 {len(d['pairs'])}개 (기준 {MIN_PAIRS}개 이상)")
+        lines.append(f"`would` · `did` 가 적힌 서로 다른 짝 {len(d['pairs'])}개 (기준 {MIN_PAIRS}개 이상)")
     if short:
         lines.append("표본이 모자랍니다 — 7일을 더 봅니다")
     return lines, short
@@ -223,6 +325,25 @@ def _time_lines(timed: list[tuple[str, float]]) -> tuple[list[str], bool, bool]:
     return lines, slow, False
 
 
+def _false_lines(d: dict[str, Any]) -> tuple[list[str], bool, bool]:
+    """장치마다 헛막음 줄과 (넘음, 표본 없음). 기간 안 `would` 짝이 있는데 그 장치 라벨이 0개면 0% 로 통과시키지
+    않고 표본 모자람으로 친다(훅 걸린 시간에 잰 값이 없을 때와 같은 규칙). 라벨을 가르지 않은 짝 수도 보인다."""
+    lines, over, short = [], False, False
+    unlabeled: dict[str, int] = d.get("unlabeled", {})
+    for dev in sorted(set(d["false"]) | set(unlabeled)):
+        bad, total = d["false"].get(dev, (0, 0))
+        left = unlabeled.get(dev, 0)
+        rest = f" · 라벨을 가르지 않은 짝 {left}개" if left else ""
+        if not total:
+            lines.append(f"헛막음 {dev}: 가른 라벨 0개{rest} — 표본이 모자랍니다")
+            short = True
+            continue
+        hit = bad * 100 > MAX_FALSE_PCT * total
+        lines.append(f"헛막음 {dev}: {bad}/{total} (기준 {MAX_FALSE_PCT}% 이하){rest}{' — 넘음' if hit else ''}")
+        over |= hit
+    return lines, over, short
+
+
 def _ledger_lines(d: dict[str, Any]) -> tuple[list[str], bool]:
     """장부를 건드린 줄(`tamper`)과 덜 붙은 묶음을 걷어낸 줄(`rolled-back`). 0건이어도 한 줄씩 보인다(§9.2-3).
 
@@ -240,6 +361,16 @@ def _ledger_lines(d: dict[str, Any]) -> tuple[list[str], bool]:
     return lines, bool(d["tamper"] or d["rolled_back"])
 
 
+PROOFS = (("카드를 열기 전 옛 커밋이 새 창 커밋 줄에 섞임", "old_commits"),
+          ("html 이 아닌 파일로 생긴 시안 칸", "non_html"),
+          ("판정 일꾼 보고를 카드에 적으려다 실패함", "judge_failed"))
+
+
+def _proof_lines(d: dict[str, Any]) -> tuple[list[str], bool]:
+    """빠진 잣대 #15 · #21 · #22 · #23 대신 세는 셋(12-14 사장님 답). 하나라도 0 이 아니면 끝 코드 0 을 내지 않는다."""
+    return [f"{name} {d[key]}건 (기준 0건)" for name, key in PROOFS], any(d[key] for _, key in PROOFS)
+
+
 def _check_lines(d: dict[str, Any], phase: str) -> tuple[list[str], bool]:
     lines, failed = [], False
     lines.append(f"훅 고장 {d['errors']}건 (기준 0건)")
@@ -247,10 +378,12 @@ def _check_lines(d: dict[str, Any], phase: str) -> tuple[list[str], bool]:
     ledger, broke = _ledger_lines(d)
     lines += ledger
     failed |= broke
-    for dev, (bad, total) in sorted(d["false"].items()):
-        over = bad * 100 > MAX_FALSE_PCT * total
-        lines.append(f"헛막음 {dev}: {bad}/{total} (기준 {MAX_FALSE_PCT}% 이하){' — 넘음' if over else ''}")
-        failed |= over
+    proof, dirty = _proof_lines(d)
+    lines += proof
+    failed |= dirty
+    false_lines, over, _ = _false_lines(d)
+    lines += false_lines
+    failed |= over
     time_lines, slow, _ = _time_lines(d["ms"])
     lines += time_lines
     failed |= slow
@@ -270,7 +403,8 @@ def _number_lines(d: dict[str, Any]) -> list[str]:
     each = ", ".join(f"{k} {v}" for k, v in sorted(reasons.items())) or "없음"
     sess = ", ".join(f"{s[:8]} {n}" for s, n in sorted(d["per_session"].items())) or "없음"
     return [f"닫은 가벼운 카드 {len(d['light'])}건, 그 카드들이 고친 파일 {files}개",
-            f"창마다 카드 수: {sess}", f"큰 일 사유별 카드 수: {each}"]
+            f"창마다 카드 수: {sess}", f"큰 일 사유별 카드 수: {each}",
+            f"훅이 규칙대로 버린 판정 보고 {d['judge_dropped']}건 (숫자만 — 표지 한 줄 아님 · 덧말 뒤 보고 등)"]
 
 
 def report(days: int, phase: str, now: datetime | None = None) -> tuple[list[str], int]:
@@ -279,9 +413,11 @@ def report(days: int, phase: str, now: datetime | None = None) -> tuple[list[str
     head, short = _sample_lines(d, phase)
     body, failed = _check_lines(d, phase)
     short |= _time_lines(d["ms"])[2]  # 잰 값이 없으면 통과로 치지 않는다(§9.2-3 · 표본 모자람)
+    short |= _false_lines(d)[2]  # 짝이 있는데 라벨이 0개인 장치도 같다(0% 로 통과시키지 않는다)
     lines = [f"[{phase}] 최근 {days}일"] + head + body + _number_lines(d)
     code = SAMPLE_SHORT if short else (FAILED if failed else OK)
-    return lines + [f"끝 코드 {code}"], code
+    ask = ["기록이 깨끗합니다. enforce 로 바꾸기 전에 사장님께 여쭙고 승인을 받으세요(U21)."] if code == OK else []
+    return lines + ask + [f"끝 코드 {code}"], code
 
 
 # ---------------------------------------------------------------- 라벨 옮기기

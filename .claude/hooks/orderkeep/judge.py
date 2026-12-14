@@ -52,27 +52,12 @@ from . import edits, judge_tamper, judge_tree, tree_print  # noqa: E402
 from .judge_tree import (  # noqa: E402,F401 — 지문 버림 글은 judge_tree.py, 이름은 여기서 다시 내보낸다
     MSG_MAIN_MOVED,
     MSG_MAIN_UNSURE,
-    MSG_TREE,
-    MSG_TREE_MAIN,
-    MSG_TREE_PATHS,
     TreeSkip,
 )
 from .judge_plan import (  # noqa: E402,F401 — 보고 읽기 · 줄 만들기는 judge_plan.py, 이름은 여기서 다시 내보낸다
-    _BLOCK_RE,
-    NEW_AREA_ITEM,
-    RESULTS,
     Skip,
-    _allowed,
-    _entries,
-    _goal_ok,
-    _number,
-    _numbering,
     _parse,
     _plan,
-    _plan_goal_checks,
-    _plan_new_areas,
-    _plan_verdicts,
-    _result,
     drop_note,
 )
 
@@ -93,6 +78,9 @@ CLAIM_WORDS = {"no-mockup": "시안이 없는 일", "small": "작은 화면", "a
 MSG_CLAIMED = "판정하는 동안 총괄이 판정 없이 풀어 주는 줄('{kind}')을 새로 적었으니 판정 일꾼을 다시 불러 주세요"
 MSG_NO_CALL = "이 보고가 어느 판정 호출의 것인지 찾지 못했습니다. 판정 일꾼을 표지 한 줄로 부르지 않았거나 호출 기록이 맞지 않습니다. 표지 한 줄로 다시 불러 주세요"
 MSG_UNTAGGED = "지시문이 표지 한 줄이 아니었습니다. 판정 일꾼을 표지 한 줄로 다시 불러 주세요"
+# 가벼운 카드 창의 판정 일꾼 보고 — `brief.py` 는 큰 일 카드에서만 호출 줄을 적으므로 짝이 없는 것이 정상이다.
+# 두 길(여기 · `judge_stop`)이 `is_light` 로 같이 가른다. 다시 불러도 안 적히니 다시 부르라는 꼬리를 붙이지 않는다.
+MSG_LIGHT = "이 창의 카드는 큰 일 카드가 아니라서 판정을 적지 않습니다. 판정은 큰 일 카드에만 적힙니다"
 # 판정 보고에 적을 줄이 0개일 때. 화면 글(`MSG_EMPTY`)과, 백그라운드 길에서 총괄에게 넘길 까닭(`MSG_NOTHING`).
 MSG_NOTHING = "판정 보고에 합격 · 불합격을 매긴 항목이 하나도 없어 적을 것이 없었습니다"
 MSG_EMPTY = ("판정 보고에 합격 · 불합격을 매긴 항목이 하나도 없어 카드 {card} 에 적을 것이 없었습니다. "
@@ -241,8 +229,19 @@ def take_report(sid: str, tool_use_id: Any, agent: str, card: str = "") -> None:
 
 # ---------------------------------------------------------------- 적는 조건 1~4
 
-def _check_call(payload: dict[str, Any], resp: dict[str, Any], call: dict[str, Any] | None) -> str:
-    """조건 1 · 2 · 3 을 따지고 일꾼 번호를 낸다. 어긋나면 `Skip`."""
+def is_light(payload: dict[str, Any], card: str) -> bool:
+    """카드가 큰 일 카드가 아닌가(앞 길 · 뒤 길 `judge_stop` 이 함께 쓴다). 못 가리면 False(원래 까닭을 남긴다)."""
+    import task_card_state as tcs  # 드문 길(호출 줄이 없을 때)에서만 — 모든 보고가 이 짐을 지지 않게
+    try:
+        return not tcs.is_big(card, edits.project_root(payload))
+    except Exception:  # noqa: BLE001 — 카드를 못 읽으면 원래 까닭으로 넘어간다
+        return False
+
+
+def _check_call(payload: dict[str, Any], resp: dict[str, Any], call: dict[str, Any] | None, card: str = "") -> str:
+    """조건 1 · 2 · 3 을 따지고 일꾼 번호를 낸다. 어긋나면 `Skip`.
+
+    호출 줄이 없을 때 가벼운 카드면 `MSG_LIGHT`(설계대로 버림), 큰 일 카드면 `MSG_NO_CALL`(줄을 못 적었거나 짝을 못 맞춤)."""
     status = resp.get("status")
     if status != "completed":
         raise Skip(f"일꾼이 아직 끝나지 않았습니다(상태: {status})")
@@ -255,7 +254,7 @@ def _check_call(payload: dict[str, Any], resp: dict[str, Any], call: dict[str, A
     if meta is not None and meta != JUDGE_TYPE:
         raise Skip(f"일꾼 기록에 적힌 종류가 판정 일꾼({JUDGE_TYPE})이 아닙니다({meta})")
     if call is None:
-        raise Skip(MSG_NO_CALL)
+        raise Skip(MSG_LIGHT if card and is_light(payload, card) else MSG_NO_CALL)
     if not call.get("tagged"):
         raise Skip(MSG_UNTAGGED)
     return agent
@@ -318,7 +317,7 @@ def _note_tree(card: str, notes: list[str], sid: str | None) -> None:
             ol.append(ol.tasks_root() / "_log" / "gate_log.jsonl", "gate", DEVICE, device=DEVICE,
                       rule="judge-tree-main", session=sid, card=card, reasons=[why])
         except LEDGER_ERRORS as exc:
-            tree_print._log(DEVICE, f"{why} — gate_log 에 못 적음({type(exc).__name__})", sid)
+            tree_print._log(DEVICE, f"메인 지문 까닭 줄을 gate_log 에 못 적음({type(exc).__name__}): {why}", sid)
 
 
 # ---------------------------------------------------------------- 적기 · 알리기
@@ -405,7 +404,7 @@ def _clear_empty(card: str, agent: str, sid: str | None) -> None:
 def _record(payload: dict[str, Any], resp: dict[str, Any], card: str,
             call: dict[str, Any] | None, dropped: list[int]) -> list[tuple[str, dict]]:
     """PostToolUse 길 — 조건을 따지고 판정을 옮겨 적는다. 적은 줄 목록을 낸다."""
-    agent = _check_call(payload, resp, call)
+    agent = _check_call(payload, resp, call, card)
     take_report(str(payload.get("session_id")), payload.get("tool_use_id"), agent, card)
     return record(card, agent, _report_text(resp), call or {}, str(payload.get("session_id") or ""), dropped)
 
@@ -434,7 +433,7 @@ def log_skip(sid: str, card: str, why: str, via: str = DEVICE, tail: bool = True
 
 
 def _skip(sid: str, card: str, skip: Skip) -> dict[str, Any]:
-    return _out(log_skip(sid, card, str(skip), tail=not isinstance(skip, TreeSkip)))
+    return _out(log_skip(sid, card, str(skip), tail=not isinstance(skip, TreeSkip) and str(skip) != MSG_LIGHT))
 
 
 def done_text(card: str, plan: list[tuple[str, dict]], dropped: list[int] | None = None) -> str:

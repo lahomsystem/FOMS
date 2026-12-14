@@ -133,8 +133,11 @@ def test_bypass_reads_content(env):
 
 # ---------------------------------------------------------------- 짝 맞추기
 
-def test_pairing_uses_tool_use_id_not_handback_id(env):
-    """auto 의 handbackReport.toolUseId 는 다른 값이다. 그 값으로 적은 judge_call 은 짝이 아니다."""
+def test_pairing_uses_tool_use_id_not_handback_id(env, monkeypatch):
+    """auto 의 handbackReport.toolUseId 는 다른 값이다. 그 값으로 적은 judge_call 은 짝이 아니다.
+
+    호출 줄은 큰 일 카드에서만 적히므로 큰 일 카드로 둔다 — 가벼운 카드면 '가벼운 카드' 글이 먼저 나온다."""
+    monkeypatch.setattr(tcs, "is_big", lambda *a, **k: True)
     payload = fixture("auto")
     handback_id = payload["tool_response"]["handbackReport"]["toolUseId"]
     assert handback_id != payload["tool_use_id"]
