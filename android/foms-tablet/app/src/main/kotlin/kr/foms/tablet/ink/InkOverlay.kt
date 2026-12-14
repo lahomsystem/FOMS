@@ -30,6 +30,7 @@ import kr.foms.tablet.pen.Stitch
 import kr.foms.tablet.pen.Stitcher
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.math.hypot
 import kotlin.math.round
 
 private typealias Summary = Map<String, Any>
@@ -81,6 +82,15 @@ class InkOverlay(
     private var segPmax = 0f
     private var segFirstMs = 0L
     private var segLastMs = 0L
+    // 작게 쓴 획과 뜬 펜 가짜를 가르려고 재는 값(12-14 운영: 버린 21획이 필압으로는 둘을 못 가름)
+    private var segLen = 0f
+    private var segPrevX = 0f
+    private var segPrevY = 0f
+    private var segMinX = 0f
+    private var segMaxX = 0f
+    private var segMinY = 0f
+    private var segMaxY = 0f
+    private var segGapMs = -1L
     private var segStats = PenGateStats()
 
     // ── 잇기를 기다리는 획 ──
@@ -242,6 +252,8 @@ class InkOverlay(
         segPmax = 0f
         segFirstMs = ev.eventTime
         segLastMs = ev.eventTime
+        segLen = 0f
+        segGapMs = if (lastPenUpMs > 0) ev.eventTime - lastPenUpMs else -1L
         segStats = gate.stats()
         if (tool.draws) {
             if (stitcher.onDown(ev.eventTime, ev.getX(i), ev.getY(i))) sendHeld()
@@ -254,6 +266,15 @@ class InkOverlay(
     /** 표본 하나를 PenGate 에 넣고, 그려도 된다고 한 점을 젖은 선 · feed 로 보낸다. */
     private fun takeSample(s: PenSample) {
         val tool = segTool ?: return
+        if (segN == 0) {
+            segMinX = s.x; segMaxX = s.x; segMinY = s.y; segMaxY = s.y
+        } else {
+            segLen += hypot(s.x - segPrevX, s.y - segPrevY)
+            segMinX = minOf(segMinX, s.x); segMaxX = maxOf(segMaxX, s.x)
+            segMinY = minOf(segMinY, s.y); segMaxY = maxOf(segMaxY, s.y)
+        }
+        segPrevX = s.x
+        segPrevY = s.y
         segN++
         if (s.pressure > segPmax) segPmax = s.pressure
         segLastMs = s.tMs
@@ -547,12 +568,17 @@ class InkOverlay(
             tailPx = st.droppedTailLengthPx - segStats.droppedTailLengthPx,
             held = st.revivedPendingSamples - segStats.revivedPendingSamples,
             joined = joined,
+            lenPx = segLen,
+            boxPx = maxOf(segMaxX - segMinX, segMaxY - segMinY),
+            gapMs = segGapMs,
+            model = MODEL_TAG,
         )
     }
 
     private fun round1(v: Float): Float = round(v * 10f) / 10f
 
     private companion object {
+        val MODEL_TAG: String = DiagSummary.devTag(android.os.Build.MODEL)
         const val FINGER_AFTER_PEN_MS = 600L
         /** 손바닥으로 볼 닿은 면 긴 지름(mm). 기기에서 맞춰 볼 값. */
         const val PALM_MAJOR_MM = 20f

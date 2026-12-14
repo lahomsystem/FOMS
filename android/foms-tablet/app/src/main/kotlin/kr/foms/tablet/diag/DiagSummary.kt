@@ -53,7 +53,11 @@ object DiagSummary {
         tailPx: Float,
         held: Int,
         joined: Boolean,
-    ): Map<String, Any> = linkedMapOf(
+        lenPx: Float = 0f,
+        boxPx: Float = 0f,
+        gapMs: Long = -1L,
+        model: String = "",
+    ): Map<String, Any> = linkedMapOf<String, Any>(
         "src" to "app",
         "gate" to if (saved) "save" else "drop",
         "n" to n,
@@ -63,7 +67,11 @@ object DiagSummary {
         "tailpx" to r1(tailPx),
         "held" to held,
         "stitch" to if (joined) 1 else 0,
-    )
+        // 0.3.2: 움직인 길이 · 그은 범위(긴 변) px, 앞 펜 UP 뒤 몇 ms 에 내렸나(-1 = 첫 획), 기기 이름
+        "len" to r1(lenPx),
+        "box" to r1(boxPx),
+        "gapms" to gapMs,
+    ).also { if (model.isNotEmpty()) it["mdl"] = model }
 }
 
 /**
