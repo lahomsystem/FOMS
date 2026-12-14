@@ -13,6 +13,7 @@
 - 품목 고침(``ITEM``)과 시공비 없음 확정은 넣을 때의 품목 이름 · 자수(``snapshot``)가 꼭 있어야 한다.
 - 시공자 정하기(``WORKER``)와 분류 정하기(``CATEGORY``)는 품목 하나에 걸리고 금액이 늘 0 이다(:mod:`item_picks`).
   시공자는 1~6명, 설정에 있는 기사님만(외주 · 협력사는 안 됨). 분류는 그날 단가표에 있는 것(또는 '시공비 아님')만.
+  시공자 지우기(``cleared: true``)만 이름 없이 받는다 — 그 품목은 시공비에서 빠진다.
 - 살아 있는 같은 자리 고침 · 확정이 이미 있으면 409(부분 유일 색인이 마지막으로 막는다). AS 확정은 같은 줄(날 · 주문 ·
   줄의 기사 칸)에 하나만, 추가 금액은 같은 사람이 10초 안에 똑같이 또 넣으면 409(:mod:`entry_guards`).
 - 기사님 이름은 계산과 같은 규칙(설정의 옛 이름 → 지금 이름)으로 바꿔 저장한다.
@@ -247,19 +248,24 @@ def _as_values(payload: dict) -> dict[str, Any]:
 
 
 def _worker_pick_values(payload: dict) -> dict[str, Any]:
-    """시공자 정하기 — 이름 1~6명(겹친 이름은 하나로). 지금 이름으로 바꾸기 · 명단 확인은 잠금 안에서(:mod:`entry_guards`)."""
+    """시공자 정하기 — 이름 1~6명(겹친 이름은 하나로). 지금 이름으로 바꾸기 · 명단 확인은 잠금 안에서(:mod:`entry_guards`).
+    ``cleared: true`` 면 시공자 지우기 — 이름 없이 받아 그 품목을 시공비에서 뺀다(이름을 같이 보내면 거절)."""
+    cleared = payload.get("cleared") is True
     raw = payload.get("workers")
     names: list[str] = []
     for value in raw if isinstance(raw, list) else []:
         name = _text(value, "시공자 이름", max_len=NAME_MAX)
         if name and name not in names:
             names.append(name)
-    if not names:
+    if cleared and names:
+        raise EntryError("시공자를 지울 때는 이름을 같이 보내지 않습니다. 화면을 새로 고친 뒤 다시 해 주세요.")
+    if not names and not cleared:
         raise EntryError("시공자를 한 명 이상 골라 주세요.")
     if len(names) > WORKERS_MAX:
         raise EntryError(f"시공자는 {WORKERS_MAX}명까지 고를 수 있습니다.")
+    snap = {"workers": names, **({"cleared": True} if cleared else {}), **_item_snapshot(payload)}
     return {**_item_part(payload, required_ref=True), "worker_name": None, "worker_key": None,
-            "snapshot": {"workers": names, **_item_snapshot(payload)}, "amount": 0}
+            "snapshot": snap, "amount": 0}
 
 
 def _category_pick_values(payload: dict) -> dict[str, Any]:

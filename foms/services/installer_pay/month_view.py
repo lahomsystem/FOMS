@@ -235,7 +235,7 @@ def _line_dict(line: Any, info: Mapping[int, Mapping[str, str]]) -> dict[str, An
 def _as_dict(line: Any, info: Mapping[int, Mapping[str, str]]) -> dict[str, Any]:
     return {"order_id": line.order_id, "worker": line.worker, "slot_worker": line.slot_worker,
             "amount": line.amount, "confirmed": line.confirmed, "absent": line.absent, "checks": list(line.checks),
-            "entry_id": line.entry_id, **info.get(line.order_id, NO_CUSTOMER)}
+            "entry_id": line.entry_id, "salaried": line.salaried, **info.get(line.order_id, NO_CUSTOMER)}
 
 
 def _extra_dict(extra: Any, amount: int) -> dict[str, Any]:
@@ -246,7 +246,7 @@ def _day_dict(d: DayResult, plines: list, alines: list, info: Mapping[int, Mappi
     return {
         "day": d.day, "units": _num(d.units_display, "0.1"), "product_amount": d.product_amount,
         "fill": d.fill, "fill_auto": d.fill_auto, "fill_overridden": d.fill_overridden, "fill_held": d.fill_held,
-        "fill_entry_id": d.fill_entry_id,
+        "fill_entry_id": d.fill_entry_id, "units_floor": _num(d.units_floor, "0.1"),
         "freight": d.freight, "freight_auto": d.freight_auto, "freight_overridden": d.freight_overridden,
         "freight_held": d.freight_held, "freight_entry_id": d.freight_entry_id, "far_km": d.far_km,
         "sites": list(d.sites), "extras_total": d.extras_total,
@@ -361,8 +361,8 @@ def _compute(db: Any, month: str, *, settings: Mapping[str, Any], roster: Roster
     day_results, day_checks = compute_days(lines, config=settings, distances_m=distances_m,
                                            day_overrides=inputs["day_overrides"], extras=inputs["extras"])
     totals = person_totals(lines, day_results, workers=settings.get("workers") or [], adjustments=adjustments)
-    people = _people_rows(lines, day_results, totals, {o.id: order_info(o) for o in orders})
-    decorate_people(people, entry_meta(entries, names, settings))
+    people = _people_rows(lines, day_results, totals, info := {o.id: order_info(o) for o in orders})
+    decorate_people(people, entry_meta(entries, names, settings), cleared=lines.cleared, info=info)
     return people, _all_checks(lines, day_checks, totals), readings
 
 

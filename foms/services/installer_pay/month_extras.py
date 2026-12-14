@@ -8,6 +8,7 @@
 - 날: ``total``(그날 합계에 드는 돈 — 사람 합계의 시공비 · 추가 · 운임과 같은 규칙), ``fill_override_record`` ·
   ``freight_override_record``, ``extras[]`` 마다 ``label`` · ``qty`` · ``created_by`` · ``created_at``.
 - 고친 기록 · 추가 기록의 꼴: ``{"reason", "created_by", "created_at"}`` — 누른 사람 이름, 한국 시각 ``YYYY-MM-DD HH:MM``.
+- 사람: ``cleared[]`` — 시공자 칸에 그 사람이 적혔는데 담당자가 시공자를 지워 시공비에서 뺀 품목(되돌리기용, 지문 밖).
 
 줄 ``total`` 나누기(시안 내역 창과 같다): 그날 첫 줄(제품 줄이 있으면 첫 제품 줄, 없으면 첫 AS 줄)이 5자 채움 · 운임과
 어느 줄에도 못 붙는 추가를 맡는다. 추가는 주문 · 품목이 맞는 줄, 주문만 맞으면 그 주문의 첫 줄에 붙는다. 그날 줄
@@ -22,6 +23,7 @@ from typing import Any, Iterable, Mapping, Optional
 from foms.services.datetime_kst import format_datetime_kst
 from foms.services.geocode_helpers import extract_address_from_order
 from foms.services.installer_pay.classify import price_version
+from foms.services.installer_pay.names import norm_name
 from models import InstallerPayEntry, Order, User
 
 __all__ = ["NO_CUSTOMER", "STATUS_ALL", "STATUS_DONE", "STATUS_FILTERS", "STATUS_NOT_DONE", "decorate_people", "entry_meta",
@@ -143,10 +145,23 @@ def _with_records(d: Mapping[str, Any], meta: EntryMeta) -> dict[str, Any]:
             "freight_override_record": _record(meta, d.get("freight_entry_id"))}
 
 
-def decorate_people(people: list[dict[str, Any]], meta: EntryMeta) -> None:
-    """사람 사전들의 날마다 기록 · ``total`` 칸을 붙인다(날 · 줄 사전은 새로 만든다)."""
+def _cleared_dict(c: Any, info: Mapping[int, Mapping[str, str]]) -> dict[str, Any]:
+    return {"day": c.day, "order_id": c.order_id, "item_ref": c.item_ref, "item_name": c.item_name,
+            "item_units": c.item_units, "workers": list(c.workers), "entry_id": c.entry_id,
+            **info.get(c.order_id, NO_CUSTOMER)}
+
+
+def decorate_people(people: list[dict[str, Any]], meta: EntryMeta, *, cleared: Iterable[Any] = (),
+                    info: Optional[Mapping[int, Mapping[str, str]]] = None) -> None:
+    """사람 사전들의 날마다 기록 · ``total`` 칸을 붙인다(날 · 줄 사전은 새로 만든다).
+
+    ``cleared`` (:class:`~line_types.ClearedItem`)는 원래 시공자 칸에 적힌 사람마다 ``cleared`` 칸으로 싣는다 — 내역 창이
+    '시공자 지움' 줄과 [되돌리기]를 그린다. ``info`` 는 주문마다 고객 칸."""
+    cleared = list(cleared or ())
     for p in people:
         p["days"] = [_with_totals(_with_records(d, meta)) for d in p.get("days") or []]
+        p["cleared"] = [_cleared_dict(c, info or {}) for c in cleared
+                        if p.get("worker_key") in {norm_name(n) for n in c.workers}]
 
 
 # --------------------------------------------------------------------------- #

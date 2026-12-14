@@ -182,6 +182,20 @@ class Check:
 
 
 @dataclass(frozen=True)
+class ClearedItem:
+    """담당자가 시공자를 지워 시공비에서 뺀 품목(줄 입력 ``WORKER`` 의 ``cleared``). 줄 · 확인 필요는 없고 되돌릴 수 있게
+    이것만 남는다. ``workers`` 는 출고 화면 시공자 칸에 원래 적힌 이름들(비었으면 빈 묶음)."""
+
+    day: str
+    order_id: int
+    item_ref: str
+    item_name: str
+    item_units: str
+    workers: tuple[str, ...]
+    entry_id: Optional[int] = None
+
+
+@dataclass(frozen=True)
 class ProductLine:
     """제품 시공 줄(기사님 · 날 · 주문 · 품목)."""
 
@@ -243,6 +257,7 @@ class AsLine:
     checks: tuple[str, ...] = ()
     entry_id: Optional[int] = None   # 확정 행(``kind='AS_VISIT'``)
     absent: bool = False             # 안 간 것으로 닫은 줄(0원 · 운임에 안 듦)
+    salaried: bool = False           # 월급 받는 AS 전담 기사님 줄 — 저절로 0원으로 닫는다(운임에는 든다)
 
     @property
     def countable(self) -> bool:
@@ -259,3 +274,4 @@ class LinesResult:
     visits: dict[tuple[str, str], dict[int, frozenset[str]]] = field(default_factory=dict)
     checks: list[Check] = field(default_factory=list)
     names: dict[str, str] = field(default_factory=dict)   # 기사 열쇠 → 보여 줄 이름(처음 나온 것)
+    cleared: list[ClearedItem] = field(default_factory=list)   # 시공자를 지워 시공비에서 뺀 품목
