@@ -274,6 +274,7 @@ class ApprovedKnowledge:
     problem: Optional[str] = None
     onto: Any = None  # 바꿔 묻기 대응 재료(:class:`.ontology.Ontology` — 관리 칸이 모두 꺼졌으면 None, 사장님 11-11)
     photo_rule: Optional[str] = None  # 승인 · 반영된 사진 신호 규칙 노드 글(:mod:`.photo_rule_node` — 없으면 None, 지시문 13번은 코드 글 그대로)
+    general_rule: bool = False  # 지시문 8 · 14번에 '지식 규칙으로 먼저 답하기' 문장을 끼우나(:mod:`.handoff_rule_text` — 켜는 판단은 부르는 자리가 스위치 값으로)
 
     def templates_for_intent(self, intent: str) -> tuple[KnowledgeItem, ...]:
         """그 의도의 승인된 기준 답 문구(문서 순서). 3a 자동 답은 이 글만 보낸다."""

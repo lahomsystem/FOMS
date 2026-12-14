@@ -23,16 +23,18 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
-from foms.services.cs_agent.settings_field import KIND_BOOL, Field
+from foms.services.cs_agent.handoff_rule_text import MODE_EVAL, MODE_OFF, MODE_ON, MODES
+from foms.services.cs_agent.settings_field import KIND_BOOL, KIND_CHOICE, Field
 
 __all__ = [
     "GROUP_ONTO", "ONTO_CASES_FIELD", "ONTO_FIELDS", "ONTO_FOLLOW_FIELD", "ONTO_GRAPH_FIELD", "ONTO_LABELS_FIELD",
     "ONTO_LINKS_FIELD", "ONTO_MEANING_FIELD", "ONTO_NUMBERS_FIELD", "ONTO_OFF", "ONTO_ORDER_FIELD", "ONTO_PROMPT_FIELD", "ONTO_WIDE_FIELD",
     "DATE_RULE_FIELD", "EVAL_CASES_FIELD", "SCHEDULE_FIELD", "OntoFlags", "date_rule_from", "onto_flags", "onto_wide_on", "schedule_on",
     "eval_cases_on", "onto_follow_on", "onto_graph_on", "onto_meaning_on", "order_lookup_on",
+    "GENERAL_RULE_FIELD", "general_rule_mode", "with_general_rule",
 ]
 
 GROUP_ONTO = "바꿔 묻기 대응(온톨로지)"
@@ -49,6 +51,8 @@ ONTO_MEANING_FIELD = "onto_meaning_enabled"
 ONTO_CASES_FIELD = "case_meaning_enabled"
 ONTO_LINKS_FIELD = "onto_links_line_enabled"
 EVAL_CASES_FIELD = "eval_cases_enabled"
+GENERAL_RULE_FIELD = "general_rule_answer_mode"
+_GENERAL_RULE_CHOICES = ((MODE_OFF, "끔"), (MODE_EVAL, "AI 시험에만"), (MODE_ON, "실제 초안에도"))
 
 ONTO_FIELDS: tuple[Field, ...] = (
     Field(ONTO_NUMBERS_FIELD, "숫자 같은 값 알아보기", KIND_BOOL, False, GROUP_ONTO,
@@ -99,6 +103,10 @@ ONTO_FIELDS: tuple[Field, ...] = (
           help="켜면 AI 시험이 문제를 풀 때 실제 초안처럼 '비슷한 지난 상담' 칸을 같이 줘요. 그 문제보다 앞선 상담만, 같은 상담의 "
                "것은 빼고 골라서 답이 미리 새지 않아요. 끄면 예전 시험 그대로예요. 켜고 끄며 번갈아 돌려 보면 지난 상담 칸이 "
                "점수를 올리는지 알 수 있어요"),
+    Field(GENERAL_RULE_FIELD, "지식 규칙으로 먼저 답하기", KIND_CHOICE, MODE_OFF, GROUP_ONTO, _GENERAL_RULE_CHOICES,
+          help="켜면 회사 지식에 손님이 물은 경우에 맞는 일반 규칙이 있을 때, AI 가 '확실하지 않다'며 직원에게 넘기지 않고 그 규칙으로 "
+               "답한 뒤 어느 기준으로 답했는지 한 문장 붙여요. 금액 · 날짜 · 할인 · 하자는 지금처럼 넘겨요. 'AI 시험에만'이면 실제 "
+               "상담 초안은 그대로예요"),
 )
 
 
@@ -159,6 +167,19 @@ def schedule_on(cfg: Any) -> bool:
 def eval_cases_on(cfg: Any) -> bool:
     """'AI 시험에 비슷한 지난 상담 넣기' 칸이 켜졌나(참일 때만)."""
     return cfg.get(EVAL_CASES_FIELD) is True
+
+
+def general_rule_mode(cfg: Any) -> str:
+    """'지식 규칙으로 먼저 답하기' 칸의 값(``off`` · ``eval`` · ``on``) — 엉뚱한 값은 끔으로 읽는다."""
+    value = cfg.get(GENERAL_RULE_FIELD)
+    return value if value in MODES else MODE_OFF
+
+
+def with_general_rule(knowledge: Any, cfg: Any, *, evaluating: bool = False) -> Any:
+    """승인 지식에 '지식 규칙으로 먼저 답하기' 켬을 싣는다 — 실제 초안은 ``on`` 일 때만, AI 시험(``evaluating``)은 ``eval`` 이나 ``on`` 일 때."""
+    mode = general_rule_mode(cfg)
+    on = mode == MODE_ON or (evaluating and mode == MODE_EVAL)
+    return replace(knowledge, general_rule=True) if on else knowledge
 
 
 def onto_meaning_on(cfg: Any) -> bool:

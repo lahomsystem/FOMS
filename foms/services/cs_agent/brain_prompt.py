@@ -37,6 +37,7 @@ from foms.services.cs_agent.brain_media import media_tokens
 from foms.services.cs_agent.brain_photos import photo_block, photo_entries, with_rule
 from foms.services.cs_agent.checks_rules import is_naver_talk
 from foms.services.cs_agent.knowledge_doc import KIND_TEMPLATE, KNOWN_BRANDS, ApprovedKnowledge
+from foms.services.cs_agent.handoff_rule_text import apply as apply_general_rule
 from foms.services.cs_agent.ontology_text import alias_line, extra_lines, head_line, links_line, rule_text
 
 __all__ = [
@@ -214,6 +215,7 @@ def instructions(brand: str, length: int = LENGTH_DEFAULT, photos: bool = False,
     ``photos`` 면 사진 칸 지시 한 줄(:data:`.brain_photos.PHOTO_RULE` — 패널 '사진 · 그림 읽기'가 '초안에 씀'일 때)을 붙인다."""
     text = INSTRUCTIONS.format(label=ENABLED_BRANDS[brand], length=length_rule(length))
     text = rule_text(text, knowledge)  # 바꿔 묻기 대응 '같은 뜻이면 답하기'(사장님 11-11 — 끄면 그대로)
+    text = apply_general_rule(text, bool(getattr(knowledge, "general_rule", False)))  # 지식 규칙으로 먼저 답하기(끄면 그대로)
     return with_rule(text, getattr(knowledge, "photo_rule", None)) if photos else text
 
 

@@ -24,7 +24,8 @@ from foms.services.ai_staff.registry import AGENTS, level_table
 from foms.services.erp_actions.registry import ACTIONS, LEVEL_LABELS
 from foms.services.cs_agent.brain_prompt import ENABLED_BRANDS, instructions
 from foms.services.cs_agent.image_settings import MODE_DRAFT, image_mode
-from foms.services.cs_agent.onto_settings import onto_flags, order_lookup_on
+from foms.services.cs_agent.handoff_rule_text import MODE_ON
+from foms.services.cs_agent.onto_settings import general_rule_mode, onto_flags, order_lookup_on
 from foms.services.cs_agent.order_block import ORDER_RULES
 from foms.services.cs_agent.settings import read_settings
 from foms.services.brain.chat_prompt import ERP_HEAD, ERP_RULES, SYSTEM
@@ -40,7 +41,8 @@ PROMPT_NOTE = "AI에게 보내는 지시문 그대로입니다. 여기서는 읽
 def _cs_sections(session: Any) -> list[dict[str, str]]:
 
     cfg = read_settings(session, log=False)
-    knowledge = SimpleNamespace(onto=SimpleNamespace(flags=onto_flags(cfg)))  # '같은 뜻이면 답하기' 판정만 읽는다
+    knowledge = SimpleNamespace(onto=SimpleNamespace(flags=onto_flags(cfg)),  # '같은 뜻이면 답하기' 판정만 읽는다
+                                general_rule=general_rule_mode(cfg) == MODE_ON)  # 실제 초안과 같게 — 'AI 시험에만'은 켜지 않는다
     photos = image_mode(cfg) == MODE_DRAFT
     out = [{"title": f"초안 지시문({label})", "text": instructions(brand, cfg.get("draft_length"), photos, knowledge)}
            for brand, label in ENABLED_BRANDS.items()]
