@@ -18,15 +18,15 @@ from foms.services.orders.drawing_confirm_partial import file_item_uids, item_re
 from foms.services.shipment.item_workers import day_item_names, norm_name
 from foms.services.shipment_dashboard_helpers import visible_items_for_dates
 
-__all__ = ["other_people_drawing_views"]
+__all__ = ["my_item_refs", "other_people_drawing_views"]
 
 
 def _my_names(user: Any) -> set[str]:
     return {norm_name(getattr(user, key, None)) for key in ("name", "username")} - {""}
 
 
-def _my_item_refs(order: Any, user: Any, day: str) -> set[str]:
-    """그날 내가 시공자인 품목의 참조(uid 또는 ``idx:N``)."""
+def my_item_refs(order: Any, user: Any, day: str) -> set[str]:
+    """그날 내가 시공자인 품목의 참조(uid 또는 ``idx:N``) — 도면 탭과 완료 준비 "오늘 끝낸 제품"이 함께 쓴다."""
     sd = order.structured_data if isinstance(getattr(order, "structured_data", None), dict) else {}
     all_items = sd.get("items") if isinstance(sd.get("items"), list) else []
     day_items = [it for it in visible_items_for_dates(order, target_date=day) if isinstance(it, dict)]
@@ -52,7 +52,7 @@ def other_people_drawing_views(order: Any, user: Any, day: str) -> set[str]:
     files = sd.get("drawing_current_files")
     if not day or not isinstance(files, list) or not files:
         return set()
-    mine = _my_item_refs(order, user, day)
+    mine = my_item_refs(order, user, day)
     if not mine:
         return set()
     hidden: set[str] = set()

@@ -465,45 +465,36 @@
     color: var(--fld-ink);
   }
 
-  /* 윗변 색 띠 4px — 단계는 카드 뿌리의 단계 클래스(fld-card--wait · doing · done · production, AS 방문은 alert)를 따라간다 */
+  /* 윗변 색 띠 4px — 단계는 카드 뿌리의 단계 클래스(fld-card--wait · doing · done · production, AS 방문은 alert)를 따라간다.
+     안쪽 그림자로 그려 카드의 둥근 모서리를 그대로 따라간다(예전 ::before 띠는 모서리에서 테두리와 어긋났다, 2026-12-14). */
   .erp-construction-mobile-v2 .fld-card {
     position: relative;
+    --fld-stripe: var(--fld-line);
+    box-shadow: inset 0 4px 0 var(--fld-stripe), var(--fld-shadow-card);
   }
 
-  .erp-construction-mobile-v2 .fld-card::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 4px;
-    border-radius: var(--fld-r-l) var(--fld-r-l) 0 0;
-    background: var(--fld-line);
-    pointer-events: none;
-  }
-
-  .erp-construction-mobile-v2 .fld-card--wait::before {
-    background: var(--fld-wait);
-  }
-
-  .erp-construction-mobile-v2 .fld-card--doing::before {
-    background: var(--fld-doing);
-  }
-
-  .erp-construction-mobile-v2 .fld-card--done::before {
-    background: var(--fld-done);
-  }
-
-  .erp-construction-mobile-v2 .fld-card--production::before {
-    background: var(--fld-prod);
-  }
-
-  .erp-construction-mobile-v2 .fld-card--alert::before {
-    background: var(--fld-alert);
+  .erp-construction-mobile-v2 .fld-card--wait {
+    --fld-stripe: var(--fld-wait);
   }
 
   .erp-construction-mobile-v2 .fld-card--doing {
-    box-shadow: 0 0 0 1.5px var(--fld-action), var(--fld-shadow-card);
+    --fld-stripe: var(--fld-doing);
+  }
+
+  .erp-construction-mobile-v2 .fld-card--done {
+    --fld-stripe: var(--fld-done);
+  }
+
+  .erp-construction-mobile-v2 .fld-card--production {
+    --fld-stripe: var(--fld-prod);
+  }
+
+  .erp-construction-mobile-v2 .fld-card--alert {
+    --fld-stripe: var(--fld-alert);
+  }
+
+  .erp-construction-mobile-v2 .fld-card--doing {
+    box-shadow: inset 0 4px 0 var(--fld-stripe), 0 0 0 1.5px var(--fld-action), var(--fld-shadow-card);
   }
 
   .erp-construction-mobile-v2 .fld-card--compact {
