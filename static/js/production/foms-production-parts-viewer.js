@@ -281,6 +281,7 @@
 
   window.FomsPartsBoard = { cfg: cfg, root: root, applyView: applyView, paneOf: paneOf, cardsOf: cardsOf, closeViewer: closeViewer,
     onEscape: onEscape, onCardUpdated: onCardUpdated, current: function () { return viewer && !viewer.hidden ? state.list[state.index] || null : null; } };
+  if (window.FomsTabletApp && window.FomsTabletApp.proto === 1 && !window.FomsPenNative && pbar && pbar.querySelector('[data-pp-pen-native]')) { addScript(pbar.querySelector('[data-pp-pen-native]').getAttribute('data-pp-pen-native')).then(null, function () {}); } // 태블릿 앱 다리는 화면을 열 때 받는다(쓰기 화면 전에 오는 앱 진단 요약도 보내게)
   if (!bound.viewerDoc) {
     bound.viewerDoc = true;
     document.addEventListener('keydown', function (e) {
