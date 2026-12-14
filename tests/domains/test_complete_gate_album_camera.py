@@ -43,7 +43,12 @@ def test_다시_올리기_창도_같은_카메라_그림_단추():
 
 def test_완료_준비_창은_아래로_쓸어내려_닫힌다():
     """사장님 12-13 '시공완료준비 drawer가 아래로 스와이프 다운이 안돼'. 서명 칸에서 시작한 손짓은 제외."""
-    assert "document.addEventListener('touchmove'" in JS and "{ passive: false }" in JS
+    open_body = JS.split("function openSheet(", 1)[1].split("window.openCompleteGate", 1)[0]
+    close_body = JS.split("function closeSheet(", 1)[1].split("SWIPE_CLOSE_PX", 1)[0]
+    assert "document.addEventListener('touchmove', onSwipeMove, { passive: false });" in open_body
+    assert "document.removeEventListener('touchmove', onSwipeMove, { passive: false });" in close_body
+    # 대조(사장님 12-14 '위아래 스크롤 안됨'): 창이 닫혀 있을 때 화면 전체 손짓을 붙잡는 touchmove 를 늘 걸어 두지 않는다.
+    assert JS.count("addEventListener('touchmove'") == 1
     assert "s.dy >= SWIPE_CLOSE_PX || fast" in JS and "closeSheet();" in JS
     assert "panel.scrollTop > 0" in JS  # 창 안을 올려 둔 채면 스크롤에 맡긴다
     assert "[data-foms-cgate-canvas], textarea, input, select" in JS  # 대조: 서명 중엔 닫히지 않는다
