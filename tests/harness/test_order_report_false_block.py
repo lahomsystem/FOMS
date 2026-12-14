@@ -261,7 +261,7 @@ def test_muted_device_blocks_are_shown_but_not_counted(env):
     assert "기록이 깨끗합니다. enforce 로 바꾸기 전에 사장님께 여쭙고 승인을 받으세요(U21)." in lines
 
 
-def test_no_muted_line_without_muted_blocks(env):
+def test_muted_line_only_when_a_device_is_muted(env):
     """`log` 로 내린 장치가 없으면 그 줄을 보이지 않는다. 내렸으면 기간 안 막음이 0건이어도 이름은 보인다."""
     fill_pairs(3, 10)
     assert not [x for x in rep.report(7, "log")[0] if x.startswith("log 로 내려")]

@@ -65,7 +65,7 @@ def _muted_counts(pairs: set[tuple[str, str, str]], labels: list[dict[str, Any]]
 
 
 def _muted_line(d: dict[str, Any]) -> list[str]:
-    """`log` 로 내려 헛막음 셈에서 뺀 장치를 막음 수와 함께 한 줄로 보인다(막음 0건이어도, 내린 장치가 없으면 줄 없음).
+    """`log` 로 내려 헛막음 셈에서 뺀 장치를 막음 수와 함께 한 줄로 보인다(막음이 0건이어도 보이고, 내린 장치가 없으면 줄 없음).
     끝 코드에는 닿지 않는다 — enforce 승인을 여쭐 때 '이 장치는 알림만'이 보고에 드러나게 한다."""
     muted: dict[str, tuple[int, int, int]] = d.get("muted", {})
     each = [f"{dev} 막음 {n}건(헛막음 {bad} · 안 가른 {left})" for dev, (n, bad, left) in sorted(muted.items())]
