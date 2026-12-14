@@ -143,3 +143,9 @@ def test_match_key_drops_brackets():
 ])
 def test_item_width_mm(item, expected):
     assert item_width_mm(item) == expected
+
+
+@pytest.mark.parametrize("name, expected", [("공틀 도어 교체", "도어 교체"), ("공틀도어만", "도어 교체"),
+                                            ("공틀도어", "공틀도어"), ("수납 + 공틀도어", "공틀도어")])
+def test_gongtle_door_replacement_is_door_replacement(name, expected):
+    assert find_category(name) == expected
