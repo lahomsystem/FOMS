@@ -19,6 +19,7 @@ from typing import Any
 
 from flask import Blueprint, g, jsonify, request
 
+from foms.api.foms_rum_stuck import STUCK_METRIC, validate_stuck
 from foms.services.rum_aggregate import ALLOWED_METRICS, build_rum_report
 from foms.services.rum_aggregate import record_metric as record_rum_metric
 
@@ -28,7 +29,7 @@ _logger = logging.getLogger("foms.rum")
 # Anonymous ingest contract (rum-baseline.js sends exactly these keys).
 # ``nav``·``slow`` 는 느린 LOAD(3초 이상)에서만 온다 — 무엇을 기다렸는지 가르는 분해
 # (docs/specs/2026-10-21-rum-slow-load-breakdown_SPEC.md).
-_ALLOWED_KEYS: frozenset[str] = frozenset({"metric", "value", "path", "viewport", "mobile_v2", "nav", "slow"})
+_ALLOWED_KEYS: frozenset[str] = frozenset({"metric", "value", "path", "viewport", "mobile_v2", "nav", "slow", "stuck"})
 _NAV_KEYS: frozenset[str] = frozenset({"dns", "conn", "ttfb", "resp", "dcl", "redir"})
 _SLOW_KEYS: frozenset[str] = frozenset({"h", "p", "d", "s", "c", "k"})
 _MAX_SLOW_ENTRIES: int = 3
@@ -166,7 +167,7 @@ def _validate_rum_payload(payload: Any) -> tuple[dict[str, Any] | None, str | No
         return None, "unexpected keys"
 
     metric = payload.get("metric")
-    if not isinstance(metric, str) or metric not in ALLOWED_METRICS:
+    if not isinstance(metric, str) or (metric not in ALLOWED_METRICS and metric != STUCK_METRIC):
         return None, "invalid metric"
 
     value = payload.get("value")
@@ -198,6 +199,14 @@ def _validate_rum_payload(payload: Any) -> tuple[dict[str, Any] | None, str | No
         "viewport": viewport,
         "mobile_v2": mobile_v2,
     }
+    # 스크롤 멈춤 기록(STUCK)은 stuck 묶음이 꼭 있어야 하고, 다른 지표에는 붙지 않는다.
+    if (metric == STUCK_METRIC) != ("stuck" in payload):
+        return None, "stuck only with STUCK"
+    if "stuck" in payload:
+        stuck = validate_stuck(payload["stuck"])
+        if stuck is None:
+            return None, "invalid stuck"
+        record["stuck"] = stuck
     if "nav" in payload or "slow" in payload:
         if metric != "LOAD":
             return None, "breakdown only for LOAD"
