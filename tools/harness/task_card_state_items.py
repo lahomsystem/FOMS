@@ -24,12 +24,14 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 from typing import Any
 
 import order_ledger as ol
-from task_card_state_load import CardData, last_shas, load_card, rel_path, sha256_file
+from task_card_state_load import (FILES, PENDING_NAME, CardData, last_shas, load_card, rel_path,
+                                  sha256_file)
 from task_card_state_reasons import big_reasons_of, edited_screen, mockup_by_file
 
 PASS, FAIL, UNSEEN, APPROVED, RECHECK = "합격", "불합격", "안 봄", "승인됨", "다시 확인"
@@ -145,23 +147,116 @@ def kept_big(data: CardData) -> bool:
                 or any(r.get("auto") in LEDGER_AUTOS for r in _rows(data, "check")))
 
 
-def write_auto_items(card: str, by: str, repo_root: Path | None = None) -> list[dict[str, Any]]:
-    """조건이 선 자동 항목(order · cover · goal)을 카드 장부에 완료 항목 줄로 한 번씩 적는다.
+AUTO_FP_NAME = ".auto_fp.json"  # 카드 폴더 안 · 사슬 없는 기록 — 장부 감시(`is_ledger_rel`)는 `.jsonl` 만 장부로 본다
 
-    이미 적힌 것은 다시 적지 않고, 가상 항목과 같은 차례로 적으므로 항목 번호가 바뀌지 않는다.
-    열린 카드가 아니거나 장부가 깨져 적기를 거절당하면 조용히 건너뛴다(훅을 죽이지 않는다).
+
+def _stat(path: Path) -> list[int] | None:
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return [st.st_size, st.st_mtime_ns]
+
+
+def _ledger_stat(path: Path) -> list[list[int] | None]:
+    """장부 파일과 그 끝 표시(`.head`)의 [크기, 고친 시각 ns]. 사슬 검사가 둘 다 읽는다."""
+    return [_stat(path), _stat(ol.head_path(path))]
+
+
+def auto_inputs(card: str, repo_root: Path | None, sessions: list[str]) -> dict[str, Any]:
+    """`write_auto_items` 의 결과를 바꿀 수 있는 입력 파일 지문 — `load_card` 가 읽는 파일 전부.
+
+    켜는 방식 파일(`mockup_window`) · 카드 장부 · gate_log(`gate_tampers`) · 붙은 창마다 장부 셋과
+    못 옮긴 tamper 기록(`pending_tampers`). 사유 · 항목 · 자동 항목 계산은 읽은 줄만 쓰고 파일을 더 읽지 않는다.
+    붙은 창 목록은 카드 장부에서만 나오므로, 카드 장부 지문이 같으면 지난번 목록을 그대로 써도 된다.
     """
+    root = ol.tasks_root()
+    side = {}
+    for sid in sessions:
+        d = root / "_sessions" / sid
+        side[sid] = [_ledger_stat(d / f"{f}.jsonl") for f in FILES] + [_stat(d / PENDING_NAME)]
+    gate = ol.gate_path()
+    return {"root": str(root), "repo": str(repo_root) if repo_root else None,
+            "gate": [str(gate), _stat(gate)], "events": _ledger_stat(root / card / "events.jsonl"),
+            "gate_log": _ledger_stat(root / "_log" / "gate_log.jsonl"), "sessions": side}
+
+
+def _inputs_or_none(card: str, repo_root: Path | None, sessions: list[str]) -> dict[str, Any] | None:
+    try:
+        return json.loads(json.dumps(auto_inputs(card, repo_root, sessions)))  # 파일에서 읽은 값과 같은 꼴로
+    except Exception:  # noqa: BLE001 — 지문을 못 만들면 예전처럼 끝까지 돈다
+        return None
+
+
+def _fp_read(card: str) -> dict[str, Any]:
+    try:
+        got = json.loads((ol.tasks_root() / card / AUTO_FP_NAME).read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001 — 없거나 깨졌으면 끝까지 돈다
+        return {}
+    return got if isinstance(got, dict) else {}
+
+
+def _fp_save(card: str, value: dict[str, Any] | None) -> None:
+    """지문을 적는다. None 이면 지운다. 카드 폴더가 없으면 만들지 않는다. 실패해도 훅을 막지 않는다."""
+    try:
+        path = ol.tasks_root() / card / AUTO_FP_NAME
+        if value is None:
+            path.unlink(missing_ok=True)
+        elif path.parent.is_dir():
+            ol.atomic_write(path, json.dumps(value, ensure_ascii=False))
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _write_due(card: str, by: str, repo_root: Path | None) -> tuple[list[dict[str, Any]], CardData | None]:
+    """한 번 읽고 적는다 — (적은 줄, 읽은 카드). 예외로 멈췄으면 카드 자리가 None."""
     out: list[dict[str, Any]] = []
     try:
         data = load_card(card, repo_root)
         if data.status != "open":
-            return out
+            return out, data
         for name in due_autos(data, big_reasons_of(data), build_items(data)):
             if name in LEDGER_AUTOS:
                 out.append(ol.append(data.card_dir / "events.jsonl", "check", by,
                                      item=AUTO_NAMES[name], kind="자동", auto=name))
     except (ol.LedgerError, OSError):
-        pass
+        return out, None
+    return out, data
+
+
+def write_auto_items(card: str, by: str, repo_root: Path | None = None) -> list[dict[str, Any]]:
+    """조건이 선 자동 항목(order · cover · goal)을 카드 장부에 완료 항목 줄로 한 번씩 적는다.
+
+    이미 적힌 것은 다시 적지 않고, 가상 항목과 같은 차례로 적으므로 항목 번호가 바뀌지 않는다.
+    열린 카드가 아니거나 장부가 깨져 적기를 거절당하면 조용히 건너뛴다(훅을 죽이지 않는다).
+
+    훅이 셸 명령마다 부르므로, 지난번에 적을 것 없이 끝났고 입력 파일 지문(`auto_inputs`)이 그대로면 바로 돌아간다.
+    지문은 읽기 전과 뒤가 같을 때만 남긴다 — 읽는 사이 다른 창이 줄을 붙였으면 남기지 않아 다음 번에 다시 본다.
+    줄을 적었으면 다 적은 뒤의 상태로 한 번 더 돌아 그 상태의 지문을 남긴다.
+    """
+    saved = _fp_read(card)
+    sids = saved.get("sessions")
+    sids = sids if isinstance(sids, list) and all(isinstance(s, str) for s in sids) else []
+    before = _inputs_or_none(card, repo_root, sids)
+    if before is not None and saved.get("inputs") == before:
+        return []
+    out: list[dict[str, Any]] = []
+    for _ in range(2):
+        got, data = _write_due(card, by, repo_root)
+        out += got
+        if data is None:
+            _fp_save(card, None)
+            return out
+        if not got:
+            break
+        sids = data.sessions
+        before = _inputs_or_none(card, repo_root, sids)
+    else:  # 두 번째에도 적었다 — 지문을 남기지 않는다
+        _fp_save(card, {"sessions": data.sessions, "inputs": None})
+        return out
+    after = _inputs_or_none(card, repo_root, data.sessions)
+    clean = after is not None and after == before and sids == data.sessions
+    _fp_save(card, {"sessions": data.sessions, "inputs": after if clean else None})
     return out
 
 
