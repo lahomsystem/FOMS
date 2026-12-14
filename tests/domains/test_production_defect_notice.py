@@ -1,18 +1,18 @@
 """생산 불량 ④단계 — 영업 담당 · 관리자 알림(설계서 ``docs/specs/2026-12-01-production-defect-board_SPEC.md`` §5 · §8-1 ④,
 사장님 답 133 "영업 담당과 관리자까지").
 
-* 받는 사람(§5-2): 주문 담당 명단 가운데 켜진 계정과 이름이 맞는 사람 모두 + 관리자 모두. 이름이 하나도 안 맞으면(협력사 주문 · 라홈 ·
-  하우드 · 빈 칸) 영업팀 전체로 퍼뜨리지 않고 관리자만. 협력사 계정 · 꺼진 계정 · 연결 없는 프리랜서는 0. 알린 사람이 관리자면 그 사람
-  종에도 한 줄(§0 — 받는 사람 펼치기가 누른 사람을 빼지 않는다). 발주사 칸으로만 걸린 켜진 프리랜서(개인영업)도 받는다(2026-12-02
+* 받는 사람(§5-2): 주문 담당 명단 가운데 켜진 계정과 이름이 맞는 사람 모두 (관리자는 2026-12-14 부터 받지 않는다). 이름이 하나도 안 맞으면(협력사 주문 · 라홈 ·
+  하우드 · 빈 칸) 영업팀 전체로 퍼뜨리지 않고 아무도 받지 않는다. 협력사 계정 · 꺼진 계정 · 연결 없는 프리랜서는 0. 알린 사람이 관리자여도
+  그 사람 종에는 줄이 없다. 발주사 칸으로만 걸린 켜진 프리랜서(개인영업)도 받는다(2026-12-02
   사장님 답 185 — 도면 알림과 같은 함수). 직접 등록 줄만 있는 켜진 프리랜서도 받는다(답 188). 꺼진 프리랜서 · 다른 주문의 발주사 프리랜서는 0.
-* 알림 줄은 하나(``target_manager_name`` + ``target_role='ADMIN'``), 받는 사람 상태는 알리기 tx 안에서, 폰 · 실시간은 커밋 뒤(§5-1).
+* 알림 줄은 하나(``target_manager_name`` 만, ``target_role`` 없음), 받는 사람 상태는 알리기 tx 안에서, 폰 · 실시간은 커밋 뒤(§5-1).
 * 글(§5-5 '가'): 종 제목 "[생산] 불량 — 정하늘", 종 본문 "주문 #N — 파손 · 엣지 박엣지가 알렸어요", 폰 배너 "생산 불량 · 정하늘" /
   "주문 #N (정하늘) 불량을 알렸어요 — 눌러서 확인해 주세요". 메모는 어디에도 싣지 않고, 폰 배너에는 사유도 없다(§2-2 의 8 · §5-3).
 * 폰(§5-3): 새 종류가 P1 · high, 누르면 생산 첫 화면 '불량' 탭, 종 목록 링크도 같은 주소.
 * 스위치 ``FOMS_PRODUCTION_DEFECT_NOTIFY``(§5-6, 기본 꺼짐): 꺼지면 알림 줄 0 · 쿼리 0. 같은 열쇠로 다시 온 요청은 알림을 또 만들지 않는다.
 
 되돌리면 실패: 스위치 기본이 켜짐 · 담당 아닌 영업 · 꺼진 계정 · 협력사 · 연결 없는 프리랜서가 받음 · 이름이 안 맞을 때 영업팀 전체로 퍼짐 ·
-관리자가 빠짐 · 같은 열쇠 두 번에 알림 두 줄 · 메모 · 사유가 폰 배너에 실림 · P1 · high 목록에 없음(넣어도 조용히 안 나감) · 누르면 다른 곳.
+관리자가 받음 · 같은 열쇠 두 번에 알림 두 줄 · 메모 · 사유가 폰 배너에 실림 · P1 · high 목록에 없음(넣어도 조용히 안 나감) · 누르면 다른 곳.
 이름은 모두 지어낸 값이다(박반장 · 박엣지 · 정관리 · 서하나 · 정하늘).
 """
 from __future__ import annotations
@@ -116,7 +116,8 @@ def _states(note: Notification) -> set[int]:
 
 
 def _admins(people) -> set[int]:
-    return {people.admin.id, people.admin2.id}
+    """관리자는 불량 알림을 받지 않는다(2026-12-14 사장님 "둘 다 끄기"). 대조군으로 두 관리자가 상태에 없는지는 따로 본다."""
+    return set()
 
 
 # --------------------------------------------------------------------------- #
@@ -138,16 +139,16 @@ def test_notify_switch_turns_on():
 # --------------------------------------------------------------------------- #
 # 받는 사람(§5-2)
 # --------------------------------------------------------------------------- #
-def test_report_alerts_every_matching_sales_manager_and_all_admins(client, sent, people):
+def test_report_alerts_every_matching_sales_manager_but_no_admin(client, sent, people):
     oid = _order("서하나", "서두리")
     login(client, people.edge)
     assert _report(client, oid).status_code == 200
     [note] = _alerts(oid)
     assert (note.title, note.message) == ("[생산] 불량 — 정하늘", f"주문 #{oid} — 파손 · 엣지 박엣지가 알렸어요")
-    assert (note.target_role, note.target_team, note.is_urgent, note.created_by_user_id) == ("ADMIN", None, False, people.edge.id)
+    assert (note.target_role, note.target_team, note.is_urgent, note.created_by_user_id) == (None, None, False, people.edge.id)
     assert _states(note) == {people.sales.id, people.sales2.id} | _admins(people)
     # 대조군 — 같은 영업팀이지만 담당 아님 · 꺼진 계정 둘 · 같은 이름 협력사 계정 · CS · 알린 사람(파트 계정) · 반장 띠 받는 반장
-    assert not _states(note) & {people.other_sales.id, people.gone_admin.id, people.gone_sales.id, people.partner_user.id,
+    assert not _states(note) & {people.admin.id, people.admin2.id, people.other_sales.id, people.gone_admin.id, people.gone_sales.id, people.partner_user.id,
                                 people.cs.id, people.edge.id, people.lead.id}
     assert sent.push == [note.id]
     [(ids, data)] = sent.emits
@@ -157,7 +158,7 @@ def test_report_alerts_every_matching_sales_manager_and_all_admins(client, sent,
 
 
 @pytest.mark.parametrize("managers", [("없는사람",), ()])
-def test_unmatched_or_empty_manager_goes_to_admins_only_not_the_whole_sales_team(client, sent, people, managers):
+def test_unmatched_or_empty_manager_goes_to_nobody_not_the_whole_sales_team(client, sent, people, managers):
     oid = _order(*managers)
     login(client, people.lead)
     assert _report(client, oid).status_code == 200
@@ -167,7 +168,7 @@ def test_unmatched_or_empty_manager_goes_to_admins_only_not_the_whole_sales_team
 
 
 @pytest.mark.parametrize("case", ["partner", "라홈", "하우드"])
-def test_partner_lahom_and_hawood_orders_go_to_admins_only(client, sent, people, case):
+def test_partner_lahom_and_hawood_orders_go_to_nobody(client, sent, people, case):
     if case == "partner":
         oid = _order("서하나", partner=True)  # 협력사 주문 — 담당 이름이 우리 영업과 같아도 영업 몫은 없음
         named = people.sales
@@ -244,7 +245,7 @@ def test_creator_only_freelancer_gets_it_and_orderer_of_another_order_does_not(c
 
 
 @pytest.mark.parametrize("case", ["partner", "라홈", "하우드"])
-def test_partner_lahom_and_hawood_orders_stay_admins_only_with_an_orderer_freelancer(client, sent, people, case):
+def test_partner_lahom_and_hawood_orders_stay_empty_with_an_orderer_freelancer(client, sent, people, case):
     fl = _freelancer()
     oid = _order("서하나", partner=True, orderer="가짜프리P") if case == "partner" else _order(case, orderer="가짜프리P")
     login(client, people.lead)
@@ -253,12 +254,21 @@ def test_partner_lahom_and_hawood_orders_stay_admins_only_with_an_orderer_freela
     assert _states(note) == _admins(people) and fl not in _states(note)
 
 
-def test_admin_reporter_also_gets_a_line_in_own_bell(client, sent, people):
+def test_admin_reporter_does_not_get_a_line_in_own_bell(client, sent, people):
     oid = _order("서하나")
     login(client, people.admin)
     assert _report(client, oid, reason="기타").status_code == 200
     [note] = _alerts(oid)
-    assert people.admin.id in _states(note) and note.message == f"주문 #{oid} — 기타 · 관리자 정관리가 알렸어요"
+    assert _states(note) == {people.sales.id} and note.message == f"주문 #{oid} — 기타 · 관리자 정관리가 알렸어요"
+
+
+def test_admin_named_as_order_manager_still_gets_nothing(client, sent, people):
+    """관리자 이름이 담당 칸에 있어도 받지 않는다(2026-12-14). 같이 적힌 영업 담당은 그대로 받는다(대조군)."""
+    oid = _order("정관리", "정관둘", "서하나")
+    login(client, people.lead)
+    assert _report(client, oid).status_code == 200
+    [note] = _alerts(oid)
+    assert _states(note) == {people.sales.id}
 
 
 # --------------------------------------------------------------------------- #
