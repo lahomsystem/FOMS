@@ -92,8 +92,8 @@
 
   async function changeWorkers(ctx, p, day, l) {
     try { if (P.ipSettings) await P.ipSettings(ctx); } catch (err) { if (P.toast) P.toast(ctx, err.message); return; }
-    var now = itemNames(ctx, p, day, l), list = [];
-    (((ctx.state.ipSet || {}).settings || {}).workers || []).forEach(function (w) { if (w && w.name && list.indexOf(w.name) < 0) list.push(w.name); });
+    var now = itemNames(ctx, p, day, l), list = [], roster = ((ctx.state.ipSet || {}).settings || {}).workers || [];
+    roster.forEach(function (w) { if (w && w.name && list.indexOf(w.name) < 0) list.push(w.name); });
     now.forEach(function (n) { if (list.indexOf(n) < 0) list.push(n); });
     var picks = list.map(function (n) { return nameBox(now, n); });
     function chosen() { return picks.filter(function (x) { return x.box.checked; }).map(function (x) { return x.box.value; }); }
@@ -106,6 +106,7 @@
         group.setAttribute('role', 'group');
         group.setAttribute('aria-label', '시공자 고르기');
         picks.forEach(function (x) { group.appendChild(x.label); });
+        if (!roster.length) add(group, el('span', 's-ipi-who-none', '설정에 기사님이 없습니다. 설정에서 먼저 넣어 주세요.'));
         add(body, el('p', 's-ip-hint', '이 품목만 바뀝니다. 주문의 시공자 칸은 그대로 둡니다. 여러 명을 고르면 자수 · 시공비를 똑같이 나눕니다.'), group, split);
       },
       onInput: function () { var n = chosen().length; split.textContent = n > 1 ? '자수 · 시공비를 ' + n + '명이 똑같이 나눕니다' : ''; split.hidden = n < 2; },
