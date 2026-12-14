@@ -25,7 +25,7 @@ from foms.services.cs_agent import brain
 from foms.services.cs_agent import brain_prompt as prompt
 from foms.services.cs_agent.brain_prompt import DraftRequest
 from foms.services.cs_agent.brain_spend import (
-    BAD_RESPONSE, BrainUnavailable, check_budget, daily_cap_usd, kst_now, settle_spend,
+    BAD_RESPONSE, SPEND_KEY, BrainUnavailable, check_budget, daily_cap_usd, kst_now, settle_spend,
 )
 from foms.services.cs_agent.masking import call_with_masked, require_masked
 from foms.services.cs_agent.settings import PanelSettings, read_settings
@@ -282,24 +282,27 @@ def _ask_of(response: Any, catalog: Catalog, *, tokens: prompt.Tokens, cost: Dec
 
 
 def extract_quote(request: DraftRequest, catalog: Catalog, *, client: Any = None, session: Any = None,
-                  now: Optional[datetime.datetime] = None) -> QuoteAsk:
+                  now: Optional[datetime.datetime] = None, spend_key: str = SPEND_KEY,
+                  cap: Optional[Decimal] = None) -> QuoteAsk:
     """뽑기 한 번 — 두뇌 :func:`.brain.draft_reply` 와 같은 순서(확인 → 설정 · 돈 확인 → 가림 → 예약 · 부르기 → 바로잡기).
 
     Args:
         request: 초안 재료(같은 상담 글 · 지식 · 길 — 지식은 준비 확인에만 쓴다).
         catalog: 계산기 설정(고를 수 있는 제품 · 옵션 id).
         client · session · now: :func:`.brain.draft_reply` 와 같다.
+        spend_key · cap: 돈 줄과 상한. 처음 값은 상담 두뇌 하루 줄 · 하루 상한이다. AI 시험(:mod:`foms.services.ai_staff.evals_quote`)은
+            평가 줄과 '평가 줄 지금 돈 + 이번 시험에 남은 돈'을 넘긴다 — 시험이 실제 상담 하루 돈을 쓰지 않게(12-14 두 번째 시험이
+            상담 하루 줄에 막혀 멈춘 일).
 
     Raises:
         BrainNotReady · SpendCapReached · MaskLeak · BrainUnavailable: 초안 두뇌와 같은 뜻(부르는 쪽이 같게 다룬다).
     """
     now = kst_now(now)
     brain._check_ready(request, need_key=client is None)
-    env_cap = daily_cap_usd()
     session = session if session is not None else brain._default_session()
     cfg = read_settings(session, log=False)
-    cap = cfg.daily_cap(env_cap)
-    check_budget(session, cap=cap, now=now)
+    cap = cfg.daily_cap(daily_cap_usd()) if cap is None else cap
+    check_budget(session, cap=cap, now=now, key=spend_key)
     session.commit()  # 부르는 동안 읽기 트랜잭션을 열어 두지 않는다
     roles = [role for role, _ in request.messages]
 
@@ -310,12 +313,13 @@ def extract_quote(request: DraftRequest, catalog: Catalog, *, client: Any = None
         api = client if client is not None else brain._default_client()
         try:
             response, latency_ms, reserved = brain._send(api, params, realtime=request.realtime, session=session,
-                                                         cap=cap, now=now, cfg=_capped(cfg, request.realtime))
+                                                         cap=cap, now=now, cfg=_capped(cfg, request.realtime),
+                                                         spend_key=spend_key)
         finally:
             if client is None:
                 api.close()
         tokens, cost = prompt.usage_cost(response, model=params["model"])
-        settle_spend(session, reserved, cost, now=now)
+        settle_spend(session, reserved, cost, now=now, key=spend_key)
         return _ask_of(response, catalog, tokens=tokens, cost=cost, latency_ms=latency_ms, chat_id=request.chat_id)
 
     return call_with_masked([text for _, text in request.messages], call,

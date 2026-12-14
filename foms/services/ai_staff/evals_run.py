@@ -194,7 +194,15 @@ def _draft(run: _Run, case: store.EvalCase, knowledge: ApprovedKnowledge, left: 
         run.blocks[case.turn_id] = block  # 아래: 공통 칸만 있는 차례는 세지 않는다
         run.tally.onto_cases += len(block) > len(common_lines(session, brand=case.brand, day=asked_at.date()))
         request = dataclasses.replace(request, onto_lines=block)
-    request = with_quote(session, run.api, knowledge, request, now, run.blocks, case.turn_id)  # 운영과 같은 견적 계산 줄(끔이면 그대로)
+    quote_before = _line_total(session, now)  # 견적 뽑기도 평가 줄 · 이번 시험 상한(실제 상담 하루 줄을 쓰지 않는다)
+    try:
+        request = with_quote(session, run.api, knowledge, request, now, run.blocks, case.turn_id,
+                             cap=quote_before + left)  # 운영과 같은 견적 계산 줄(끔이면 그대로)
+    finally:
+        run.tally.spent += max(Decimal(0), _line_total(session, now) - quote_before)
+    left = run.settings.cap_usd - run.tally.spent
+    if left <= 0:
+        raise SpendCapReached(DAILY_CAP_REACHED)
     photos = stored_photos(session, case.turn_id, cfg, chat_id=case.chat_id)
     if photos:
         run.photos[case.turn_id] = photos
