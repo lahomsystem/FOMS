@@ -265,7 +265,7 @@ def test_주문_번호_없이_부르면_예전_그대로(world):
 
 
 def test_생산_불량_알림은_영업팀_전체로_되돌리지_않는다(client, world, monkeypatch):
-    """불량 알림은 이름이 안 맞아도 관리자가 받는 것이 정해진 규칙(설계서 2026-12-01 §5-2 의 2) — 받는 사람 그대로."""
+    """불량 알림은 이름이 안 맞으면 영업팀 전체로 퍼지지 않는다(설계서 2026-12-01 §5-2 의 2). 관리자도 2026-12-14 부터 받지 않는다."""
     monkeypatch.setenv(defect_board.NOTIFY_ENV, "on")
     lead = factory.make_user("박반장Z", lead=True)
     oid = factory.make_order(1, extra={"parties": _parties(ACCOUNT)}).id
@@ -274,8 +274,8 @@ def test_생산_불량_알림은_영업팀_전체로_되돌리지_않는다(clie
     factory.login(client, lead)
     assert client.post(f"/api/orders/{oid}/production/defect", json={"reason": "파손"}).status_code == 200
     note = _one(oid, defect_notice.NOTIFICATION_TYPE)
-    assert (note.target_team, note.target_manager_name, note.target_role) == (None, ACCOUNT, "ADMIN")
-    assert _states(note.id) == {world.admin.id}  # 영업팀 · 그 프리랜서 · 협력사 계정 0
+    assert (note.target_team, note.target_manager_name, note.target_role) == (None, ACCOUNT, None)
+    assert _states(note.id) == set()  # 관리자 · 영업팀 · 그 프리랜서 · 협력사 계정 0
 
 
 # --------------------------------------------------------------------------- #

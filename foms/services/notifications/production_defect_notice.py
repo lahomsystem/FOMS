@@ -1,10 +1,10 @@
-"""생산 불량 알림 — 그 주문 영업 담당 · 관리자에게 종 + 폰(설계서 ``docs/specs/2026-12-01-production-defect-board_SPEC.md`` §5,
-사장님 답 133 "영업 담당과 관리자까지").
+"""생산 불량 알림 — 그 주문 영업 담당에게 종 + 폰(설계서 ``docs/specs/2026-12-01-production-defect-board_SPEC.md`` §5,
+사장님 답 133 "영업 담당과 관리자까지" → 2026-12-14 사장님 지시로 관리자는 뺐다 "관리자는 생산 관련 알람 안 받게").
 
 알리기 길(``foms/api/production/orders.py`` ``api_production_defect``)이 두 번 부른다. 선례 = 공장 [도면 수정 요청]
 (``foms/api/production/drawing_request.py`` ``_record`` 커밋 전 · ``_announce`` 커밋 뒤).
 
-* :func:`prepare` — 커밋 **전**. 알림 줄 하나(``target_manager_name`` = 맞는 담당 이름들 + ``target_role='ADMIN'``)와 받는 사람 상태를
+* :func:`prepare` — 커밋 **전**. 알림 줄 하나(``target_manager_name`` = 맞는 담당 이름들 — 관리자 몫 ``target_role`` 은 2026-12-14 에 뺐다)와 받는 사람 상태를
   알리기 tx 안에서 만든다(``recipients.fan_out_new_notification``). 스위치(``defect_board.notify_on``)가 꺼져 있으면 아무것도 안 하고
   None(쿼리 0). 같은 ``Idempotency-Key`` 로 다시 온 요청은 라우트가 이 앞에서 돌려보내므로 알림이 또 생기지 않는다.
 * :func:`announce` — 커밋 **뒤**. 받는 사람 종 배지 비우기 · 폰 알림 enqueue · 종 숫자 실시간(확인 창은 띄우지 않는다). None 이면 아무것도
@@ -12,9 +12,9 @@
 
 받는 사람(§5-2): 담당 명단(``order_manager_names``) 가운데 켜진 계정 이름 · 켜진 프리랜서 맞출 이름과 맞는 사람 모두(이름
 맞추기 한 번 — ``recipients.matching_manager_names``) + 발주사 칸으로 걸린 켜진 프리랜서(사장님 답 185 — 도면 알림과 같은 함수
-``recipients.linked_freelancers``) + 관리자 모두(넓은 경로 — 협력사 · 켜진 프리랜서 뺌). 켜진 프리랜서는 그 주문에 연결 줄이 있을 때만
+``recipients.linked_freelancers``). 관리자는 받지 않는다(2026-12-14). 켜진 프리랜서는 그 주문에 연결 줄이 있을 때만
 받는다(받는 사람 펼치기의 지금 규칙). 협력사 주문 · 라홈 · 하우드 주문 · 영업 몫 이름이 하나도 없는 주문은 도면 알림처럼 영업팀 전체로
-되돌리지 않고 관리자만 받는다. 알린 사람을 빼지 않는다(관리자가 알리면 그 사람 종에도 한 줄 — §0).
+되돌리지 않는다 — 관리자 몫을 뺀 2026-12-14 부터는 받는 사람이 없다(불량 탭에서 본다). 알린 사람을 빼지 않는다(§0).
 반장 띠(현장 알람)는 이 파일과 상관없다.
 
 글(§5-5 '가'): 종 제목 "[생산] 불량 — 정하늘", 종 본문 "주문 #1 — 파손 · 엣지 박엣지가 알렸어요". 메모는 싣지 않는다(§2-2 의 8 — 탭에서
@@ -38,8 +38,6 @@ from models import Notification
 #: 알림 종류 — 폰 알림 P1 · high 목록과 누르면 여는 곳(``push_sender`` · 종 목록 링크)이 이 이름을 본다. ``push_sender`` 는 이 파일을
 #: import 하지 않고 같은 글을 적는다(이 파일이 ``push_sender`` 를 부르므로 — 생산 변경 알림과 같은 꼴, 시험이 두 글을 맞춰 본다).
 NOTIFICATION_TYPE = "PRODUCTION_DEFECT_ALERT"
-#: 관리자 모두(§5-2 의 3 — ``Notification.target_role``).
-ADMIN_ROLE = "ADMIN"
 #: 이 글자가 든 담당 칸은 영업 몫이 없다(§5-2 의 2 — 도면 알림이 CS 로 돌리는 주문과 같은 글자).
 _NO_SALES_WORDS = ("라홈", "하우드")
 #: 담당 칸에 이름이 없어도 불량 알림을 받는 연결 관계 — 발주사(개인영업, 사장님 답 185) · 직접 등록(답 188). 도면 알림과 같다.
@@ -119,13 +117,13 @@ def prepare(db: Any, order: Any, user: Any, reason: str) -> Optional[Notice]:
     name = str(getattr(user, "name", None) or "").strip()
     notification = Notification(
         order_id=int(order.id), notification_type=NOTIFICATION_TYPE, target_manager_name=sales_names(db, order),
-        target_role=ADMIN_ROLE, title=title_text(_customer_name(order)),
+        title=title_text(_customer_name(order)),
         message=message_text(int(order.id), reason, reporter_label(user), name),
         created_by_user_id=getattr(user, "id", None), created_by_name=name or None,
     )
     db.add(notification)
     db.flush()
-    states = fan_out_new_notification(db, notification, actor_user_id=getattr(user, "id", None))
+    states = fan_out_new_notification(db, notification, actor_user_id=getattr(user, "id", None), skip_admins=True)  # 관리자는 담당 이름이 맞아도 안 받는다(2026-12-14)
     return Notice(notification_id=int(notification.id), order_id=int(order.id), title=notification.title,
                   message=notification.message, user_ids=tuple(sorted({int(s.user_id) for s in states})))
 
@@ -151,5 +149,5 @@ def announce(db: Any, notice: Optional[Notice], forget_badges: Callable[[Iterabl
     })
 
 
-__all__ = ["ADMIN_ROLE", "LINKED_RELATIONS", "NOTIFICATION_TYPE", "Notice", "announce", "message_text", "prepare", "sales_names",
+__all__ = ["LINKED_RELATIONS", "NOTIFICATION_TYPE", "Notice", "announce", "message_text", "prepare", "sales_names",
            "title_text"]
