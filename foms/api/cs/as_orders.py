@@ -27,6 +27,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from foms.web.auth import get_user_by_id, log_access, login_required
 from foms.api.cs.as_construction_push import is_construction_member, push_as_room_after_register
+from foms.services.orders.construction_finish_service import close_before_as_register
 from foms.services.orders.order_action_audit import build_order_action_audit
 from foms.services.orders.structured_put_guards import can_read_ref_order
 from db import get_db
@@ -53,6 +54,7 @@ from foms.services.orders.as_cycle_service import (
     set_as_classification,
     start_as_cycle,
     unschedule_as_cycle,
+    workers_kept_stage,
 )
 from foms.services.orders.as_cancel_policy import CANCEL_FORBIDDEN_MESSAGE, user_may_cancel_as
 from foms.services.orders.as_cycle_cancel import CANCEL_REASON_MAX, cancel_as_cycle
@@ -562,21 +564,35 @@ def api_as_register(order_id):
     WAITING 으로 연다. 응답 ``as_drawing`` 은 ``opened``·``already_open``·``not_as_stage``.
     """
     data = request.get_json(silent=True) or {}
+    user = get_user_by_id(session.get("user_id"))
+    # 시공팀 접수는 시공 끝 + AS 접수다(사장님 2026-12-14 "as접수 하면 as접수 단계로"): 시공 · CS 에 머문 주문은
+    # 먼저 완료로 닫고(같은 거래) 그 다음 AS 를 연다. 보류 중이면 단계는 그대로 두고 AS 만 연다.
+    construction = is_construction_member(user)
+    # 시공이 남은 단계에서 받은 접수는 시공자 칸을 그대로 둔다(옛 규칙 그대로) — 닫기 전에 판정해 넘긴다.
+    # 닫은 뒤에 판정하면 단계가 완료라 시공자 칸이 비고, 시공 기사가 완료 탭 · 내 주문에서 자기 주문을 못 본다.
+    keep_workers = construction and workers_kept_stage(get_db().get(Order, order_id))
+    closed = construction and close_before_as_register(get_db(), order_id, user)
     result = register_as_from_payload(
         order_id, data, session.get("user_id"), drawing_round=drawing_request_round(data),
+        keep_workers=bool(keep_workers),
     )
-    return _with_construction_push(order_id, result)
+    return _with_construction_push(order_id, result, user, closed)
 
 
-def _with_construction_push(order_id, result):
-    """시공팀 접수가 성공하면 AS방에도 바로 보내고 결과를 응답 ``channel_push`` 에 싣는다(사장님 2026-12-14)."""
+def _with_construction_push(order_id, result, user, closed=False):
+    """시공팀 접수가 성공하면 AS방에도 바로 보내고 결과를 응답 ``channel_push`` 에 싣는다(사장님 2026-12-14).
+
+    ``closed`` 는 접수 앞에서 시공 끝 처리(완료로 닫기)를 했는가다. 접수가 실패하면 그 처리도 되돌린다.
+    """
     resp = make_response(result)
     body = resp.get_json(silent=True) if resp.status_code == 200 else None
     if not (isinstance(body, dict) and body.get("success")):
+        if closed:
+            get_db().rollback()
         return resp
-    user = get_user_by_id(session.get("user_id"))
     if not is_construction_member(user):
         return resp
+    body["main_flow_closed"] = bool(closed)
     body["channel_push"] = push_as_room_after_register(get_db(), user, order_id)
     return jsonify(body), 200
 
@@ -595,7 +611,8 @@ def drawing_request_round(data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 
 
 def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
-                              actor_label=None, system_text="AS 접수됨", reception_extra=None):
+                              actor_label=None, system_text="AS 접수됨", reception_extra=None,
+                              keep_workers=False):
     """AS 접수 본체 — 접수 API 와 도면팀 AS 도면 시작(``/drawing/as/start``)이 같이 부른다.
 
     권한은 부르는 쪽이 먼저 판정한다(접수 API = ``erp_construction_edit_required``, AS 도면 시작 =
@@ -611,6 +628,8 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
         system_text: 접수 "사실" 시스템 줄 글(협력사 접수는 "AS 접수됨 (협력사)").
         reception_extra: 새로 쌓는 접수 줄에 더할 칸(협력사 완공 사진 ``ref_attachment_ids`` 만 쓴다).
             설계서 docs/specs/2026-11-13-partner-as-intake-edit-push_SPEC.md §4.
+        keep_workers: 새 건 접수에서도 시공자 칸을 비우지 않는다(시공팀 접수 — 접수 앞에서 시공을 끝내 완료로
+            닫은 주문의 시공자 이름을 남긴다. :func:`clears_workers_on_register` 의 ``keep``).
 
     Returns:
         Flask 응답(라우트가 그대로 돌려준다).
@@ -723,7 +742,7 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
         shipment = ensure_path(projected, "shipment")
         shipment["as_content"] = as_content
         # 서비스가 새 건 접수에서 시공자 칸을 비우는 규칙 그대로(같은 함수) — 원장에 "시공 인원: 누구 → 비움" 이 남는다.
-        if clears_workers_on_register(order, shipment):
+        if clears_workers_on_register(order, shipment, keep=keep_workers):
             shipment["construction_workers"] = []
             pop_item_workers(shipment)  # 품목마다 나눈 주문은 품목 칸도 같이 비운다(같은 규칙 — 제품별 시공자 §5.4)
         return projected
@@ -866,6 +885,7 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
                 scope_hash=_scope_hash("AS_REGISTER", order_id), request_hash=_request_hash(data),
                 idempotency_key=_idempotency_key(data),
                 sd_hook=_register_with_ledger,
+                keep_workers=keep_workers,
             )
     except Exception as exc:  # noqa: BLE001 — 계약 위반은 409, 그 외 500 으로 분기
         return _as_error_response(db, exc)

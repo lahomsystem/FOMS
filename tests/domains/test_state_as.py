@@ -132,6 +132,8 @@ def test_full_as_cycle_is_canonical_and_immutable(client):
     assert read_as_status(saved) == "COMPLETED"
     assert saved.status == "AS_COMPLETED"
     assert saved.as_completed_date
+    # 옛 규칙으로 CS 에 남아 있던 주문은 AS 가 끝나면 본 흐름도 완료로 넘어간다(2026-12-14 사장님 결정).
+    assert saved.structured_data["workflow"]["stage"] == "COMPLETED"
 
     # 6) REOPEN → 같은 cycle 로 RECEIVED, 완료일 clear
     r = client.post(f"/api/orders/{oid}/as/reopen", json={"reason": "오완료"})
@@ -148,13 +150,13 @@ def test_full_as_cycle_is_canonical_and_immutable(client):
     assert [t["command"] for t in final_cycle["transitions"]] == [
         "AS_REGISTER", "AS_SCHEDULE", "AS_UNSCHEDULE", "AS_START", "AS_COMPLETE", "AS_REOPEN",
     ]
-    # 단계별 OrderEvent 1개(parity)
+    # 단계별 OrderEvent 1개(parity) + AS 완료 때 CS 단계 정리(CS_COMPLETED) 1개
     assert _events(oid) == [
         "AS_REGISTERED", "AS_SCHEDULED", "AS_UNSCHEDULED", "AS_STARTED",
-        "AS_COMPLETED", "AS_REOPENED",
+        "AS_COMPLETED", "CS_COMPLETED", "AS_REOPENED",
     ]
-    # workflow.stage 는 처음부터 끝까지 main CS 보존(AS main stage 복구/오염 0)
-    assert saved.structured_data["workflow"]["stage"] == "CS"
+    # AS 를 다시 열어도 본 흐름은 완료 그대로(AS main stage 복구/오염 0)
+    assert saved.structured_data["workflow"]["stage"] == "COMPLETED"
 
 
 def test_new_register_appends_cycle_and_preserves_history(client):

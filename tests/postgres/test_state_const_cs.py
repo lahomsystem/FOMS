@@ -70,10 +70,10 @@ def _mint_attempt(session, order_id, *, status="IN_PROGRESS", is_current=True, e
 
 
 def test_registry_has_construction_cs_commands():
-    """import 가 CONSTRUCTION_COMPLETE(CONSTRUCTION→CS)·CS_COMPLETE(CS→COMPLETED) 를 additive 등록."""
+    """import 가 CONSTRUCTION_COMPLETE(CONSTRUCTION→COMPLETED, 2026-12-14)·CS_COMPLETE(CS→COMPLETED) 를 등록."""
     assert {"CONSTRUCTION_COMPLETE", "CS_COMPLETE"} <= set(COMMAND_REGISTRY)
     assert COMMAND_REGISTRY["CONSTRUCTION_COMPLETE"].from_values == ("CONSTRUCTION",)
-    assert COMMAND_REGISTRY["CONSTRUCTION_COMPLETE"].to_values == ("CS",)  # direct COMPLETED 금지
+    assert COMMAND_REGISTRY["CONSTRUCTION_COMPLETE"].to_values == ("COMPLETED",)  # CS 를 거치지 않는다
     assert COMMAND_REGISTRY["CS_COMPLETE"].from_values == ("CS",)
     assert COMMAND_REGISTRY["CS_COMPLETE"].to_values == ("COMPLETED",)
 
@@ -137,8 +137,8 @@ def test_pg_reworked_frees_slot_for_isolated_new_attempt(pg_engine):
 # --------------------------------------------------------------------------- #
 # 2. transition_order 커밋(별도 세션 가시성·receipt·event·outbox)
 # --------------------------------------------------------------------------- #
-def test_pg_construction_complete_advances_to_cs(pg_engine):
-    """CONSTRUCTION→CS 전이가 실제 커밋되고 receipt/event/outbox 가 별도 세션에서 보인다."""
+def test_pg_construction_complete_advances_to_completed(pg_engine):
+    """CONSTRUCTION→COMPLETED 전이가 실제 커밋되고 receipt/event/outbox 가 별도 세션에서 보인다."""
     s = _session(pg_engine)
     try:
         actor = _make_actor(s)
@@ -148,17 +148,17 @@ def test_pg_construction_complete_advances_to_cs(pg_engine):
 
         result = transition_order(
             s, command_id="CONSTRUCTION_COMPLETE", order_id=oid, actor_user_id=actor.id,
-            expected_from="CONSTRUCTION", target_value="CS", scope_hash=_H, request_hash=_H,
+            expected_from="CONSTRUCTION", target_value="COMPLETED", scope_hash=_H, request_hash=_H,
         )
         s.commit()
-        assert result.axes_after.main == "CS"
+        assert result.axes_after.main == "COMPLETED"
     finally:
         s.close()
 
     verify = _session(pg_engine)
     try:
         saved = verify.get(Order, oid)
-        assert saved.erp_stage_code == "CS" and saved.status == "CS"  # direct COMPLETED 금지
+        assert saved.erp_stage_code == "COMPLETED" and saved.status == "COMPLETED"
         assert verify.query(OrderEvent).filter_by(order_id=oid, event_type="CONSTRUCTION_COMPLETED").count() == 1
         assert verify.query(OrderMutationReceipt).filter_by(policy_id="STATE_CONSTRUCTION_COMPLETE").count() == 1
         assert verify.query(DomainSideEffectOutbox).filter_by(effect_type="STAGE_NOTIFICATION").count() >= 1

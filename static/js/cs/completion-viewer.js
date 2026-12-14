@@ -1,0 +1,202 @@
+/**
+ * 완료 탭 — ② 사진 크게 보기(시안 Viewer.dc.html) · 사진 더 올리기 · AS 접수 작은 창.
+ * 사진 더 올리기는 기존 사진을 지우지 않고 덧붙인다(fomsUploadOrderAttachmentsBatch).
+ * AS 접수는 POST /api/orders/<id>/as/register 를 부르기만 한다.
+ */
+(function () {
+  'use strict';
+  var ns = window.FomsCompletion = window.FomsCompletion || {};
+  var CLOSE_SVG = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  var PREV_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+  var NEXT_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  var viewer = null;
+
+  function toast(text) {
+    if (typeof window.fomsShowToast === 'function') window.fomsShowToast(text);
+    else window.alert(text);
+  }
+
+  function isAndroid() { return /android/i.test(navigator.userAgent || ''); }
+
+  /** 큰 사진은 원래 크기(view_url)로, 작은 그림 줄은 줄인 그림(small_url)으로 띄운다. */
+  function photoEntry(photo) {
+    return { url: photo.view_url, thumb: photo.small_url || photo.view_url, filename: photo.filename, key: photo.storage_key, video: ns.isVideo(photo) };
+  }
+
+  function closeViewer() {
+    if (!viewer) return;
+    viewer.el.remove();
+    document.removeEventListener('keydown', onKey);
+    viewer = null;
+  }
+
+  function onKey(event) {
+    if (!viewer) return;
+    if (event.key === 'Escape') closeViewer();
+    else if (event.key === 'ArrowLeft') step(-1);
+    else if (event.key === 'ArrowRight') step(1);
+  }
+
+  function step(delta) {
+    var n = viewer.photos.length;
+    if (n < 2) return;
+    viewer.index = (viewer.index + delta + n) % n;
+    paint();
+  }
+
+  function dateWord(order, kind) {
+    if (kind === 'as') return (order.as_visit_date ? String(order.as_visit_date).slice(5, 10) : '날짜 미정') + ' AS';
+    return (order.construction_iso ? order.construction_iso.slice(5, 10) : '날짜 미정') + ' 시공';
+  }
+
+  function paint() {
+    var v = viewer;
+    var o = v.order;
+    var cur = v.photos[v.index];
+    var n = v.photos.length;
+    var frame = cur
+      ? (cur.video ? '<video src="' + ns.attr(cur.url) + '" controls playsinline preload="metadata"></video>' : '<img src="' + ns.attr(cur.url) + '" alt="' + ns.attr(cur.filename || '') + '">')
+      : '';
+    var nav = n > 1
+      ? '<button type="button" class="foms-cmp-viewer__icon foms-cmp-viewer__nav is-prev" data-viewer-step="-1" aria-label="앞 사진">' + PREV_SVG + '</button>' +
+        '<button type="button" class="foms-cmp-viewer__icon foms-cmp-viewer__nav is-next" data-viewer-step="1" aria-label="다음 사진">' + NEXT_SVG + '</button>'
+      : '';
+    var strip = v.photos.map(function (p, i) {
+      var inner = p.video ? '&#9654;' : '<img src="' + ns.attr(p.thumb) + '" alt="" loading="lazy">';
+      return '<button type="button" class="foms-cmp-viewer__chip' + (i === v.index ? ' is-active' : '') + '" data-viewer-go="' + i + '" aria-label="사진 고르기">' + inner + '</button>';
+    }).join('');
+    var memoTitle = v.kind === 'as' ? '고칠 것' : '기사님이 남긴 말';
+    var memoBody = v.kind === 'as' ? ns.asText(o) : String(o.completion_note || '').trim();
+    var upload = ns.state && ns.state.canUpload
+      ? '<div class="foms-cmp-viewer__actions"><button type="button" class="foms-cmp-viewer__upload" data-viewer-upload>사진 더 올리기</button></div>'
+      : '';
+    v.el.querySelector('.foms-cmp-viewer__panel').innerHTML =
+      '<header class="foms-cmp-viewer__head"><div class="foms-cmp-viewer__titles">' +
+      '<strong>' + ns.esc(o.customer_name || '') + ' · #' + o.id + '</strong>' +
+      '<span>' + ns.esc(dateWord(o, v.kind)) + ' · ' + (n ? (v.index + 1) + ' / ' + n + '장' : '사진 없음') + '</span></div>' +
+      '<button type="button" class="foms-cmp-viewer__icon" data-viewer-close aria-label="닫기">' + CLOSE_SVG + '</button></header>' +
+      '<div class="foms-cmp-viewer__stage"><div class="foms-cmp-viewer__frame">' + frame + '</div>' + nav + '</div>' +
+      (n > 1 ? '<div class="foms-cmp-viewer__strip">' + strip + '</div>' : '') +
+      '<div class="foms-cmp-viewer__memo"><div class="foms-cmp-viewer__memo-title">' + memoTitle + '</div>' +
+      '<div class="foms-cmp-viewer__memo-body">' + ns.esc(memoBody || '없음') + '</div></div>' + upload;
+    var active = v.el.querySelector('.foms-cmp-viewer__chip.is-active');
+    if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
+
+  ns.openViewer = function (order, kind, index) {
+    if (!order) return;
+    closeViewer();
+    var photos = ns.buildPhotos(order, kind === 'as' ? 'as' : 'construction').map(photoEntry);
+    var el = document.createElement('div');
+    el.className = 'foms-cmp foms-cmp-viewer';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', '사진 크게 보기');
+    el.innerHTML = '<div class="foms-cmp-viewer__panel"></div>';
+    document.body.appendChild(el);
+    viewer = { el: el, order: order, kind: kind === 'as' ? 'as' : 'construction', photos: photos, index: Math.min(Math.max(index || 0, 0), Math.max(photos.length - 1, 0)) };
+    paint();
+    document.addEventListener('keydown', onKey);
+    el.addEventListener('click', function (event) {
+      if (event.target === el || event.target.closest('[data-viewer-close]')) { closeViewer(); return; }
+      var stepBtn = event.target.closest('[data-viewer-step]');
+      if (stepBtn) { step(parseInt(stepBtn.getAttribute('data-viewer-step'), 10)); return; }
+      var go = event.target.closest('[data-viewer-go]');
+      if (go) { viewer.index = parseInt(go.getAttribute('data-viewer-go'), 10) || 0; paint(); return; }
+      if (event.target.closest('[data-viewer-upload]')) ns.pickUpload(viewer.order);
+    });
+  };
+
+  /** 사진 더 올리기: 갤러리 · 앨범에서 고른다(카메라만 열리지 않게 data-foms-no-capture). */
+  ns.pickUpload = function (order) {
+    if (!order || typeof window.fomsUploadOrderAttachmentsBatch !== 'function') return;
+    var input = document.createElement('input');
+    input.type = 'file';
+    input.multiple = true;
+    // 안드로이드 삼성 갤러리 앨범이 보이게 하는 가짜 형식 — 지우지 않는다.
+    input.accept = 'image/*,video/*' + (isAndroid() ? ',application/x-foms-gallery' : '');
+    input.setAttribute('data-foms-no-capture', '');
+    input.hidden = true;
+    document.body.appendChild(input);
+    input.addEventListener('change', async function () {
+      var files = Array.prototype.slice.call(input.files || []);
+      input.remove();
+      if (!files.length) return;
+      var btns = document.querySelectorAll('[data-viewer-upload], [data-cmp-upload="' + order.id + '"]');
+      btns.forEach(function (b) { b.disabled = true; });
+      toast('사진 ' + files.length + '장을 올리는 중입니다');
+      try {
+        var result = await window.fomsUploadOrderAttachmentsBatch({
+          orderId: order.id,
+          files: files,
+          folder: 'orders/' + order.id + '/attachments',
+          category: 'construction',
+          useDirectUpload: !!(ns.state && ns.state.directUpload)
+        });
+        var ok = (result && result.ok) || 0;
+        toast(ok === files.length ? '사진 ' + ok + '장을 더 올렸습니다' : '사진 ' + files.length + '장 가운데 ' + ok + '장만 올라갔습니다');
+        closeViewer();
+        if (ok && ns.reload) await ns.reload();
+      } catch (err) {
+        console.error('completion photo upload error', err);
+        toast('사진을 올리지 못했습니다. 잠시 뒤 다시 해 주세요.');
+      } finally {
+        btns.forEach(function (b) { b.disabled = false; });
+      }
+    });
+    input.click();
+  };
+
+  function closeSheet(sheet) { if (sheet) sheet.remove(); }
+
+  /** AS 접수: 고칠 것을 적어 보낸다. */
+  ns.openAsSheet = function (order) {
+    if (!order) return;
+    closeSheet(document.querySelector('.foms-cmp-sheet'));
+    var sheet = document.createElement('div');
+    sheet.className = 'foms-cmp foms-cmp-sheet';
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-modal', 'true');
+    sheet.setAttribute('aria-label', 'AS 접수');
+    sheet.innerHTML = '<form class="foms-cmp-sheet__panel" novalidate>' +
+      '<h2 class="foms-cmp-sheet__title">AS 접수</h2>' +
+      '<div class="foms-cmp-sheet__who">' + ns.esc(order.customer_name || '') + ' · #' + order.id + '</div>' +
+      '<textarea name="as_content" placeholder="고칠 것을 적어 주세요" aria-label="고칠 것"></textarea>' +
+      '<p class="foms-cmp-sheet__msg" data-sheet-msg hidden></p>' +
+      '<div class="foms-cmp-actions"><button type="button" class="foms-cmp-btn" data-sheet-cancel>취소</button>' +
+      '<button type="submit" class="foms-cmp-btn is-as">접수</button></div></form>';
+    document.body.appendChild(sheet);
+    var form = sheet.querySelector('form');
+    var area = sheet.querySelector('textarea');
+    var msg = sheet.querySelector('[data-sheet-msg]');
+    area.focus();
+    sheet.addEventListener('click', function (event) {
+      if (event.target === sheet || event.target.closest('[data-sheet-cancel]')) closeSheet(sheet);
+    });
+    form.addEventListener('submit', async function (event) {
+      event.preventDefault();
+      var text = area.value.trim();
+      if (!text) { msg.textContent = '고칠 것을 적어 주세요.'; msg.hidden = false; area.focus(); return; }
+      var submit = form.querySelector('[type="submit"]');
+      submit.disabled = true;
+      try {
+        var res = await fetch('/api/orders/' + encodeURIComponent(order.id) + '/as/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ as_content: text, source_screen: 'erp_completion_dashboard' })
+        });
+        var data = await res.json();
+        if (!data || !data.success) throw new Error((data && (data.message || data.error)) || 'AS 접수를 하지 못했습니다.');
+        closeSheet(sheet);
+        toast('AS 를 접수했습니다');
+        if (ns.reload) await ns.reload();
+      } catch (err) {
+        msg.textContent = (err && err.message) || '네트워크 문제로 접수하지 못했습니다.';
+        msg.hidden = false;
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  };
+})();

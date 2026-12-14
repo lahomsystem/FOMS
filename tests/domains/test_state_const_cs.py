@@ -5,7 +5,7 @@ construction start/complete/rework + cs/complete 를 OrderConstructionAttempt �
 경합은 PGTEST-00 lane test_state_const_cs.py):
 
 * 시공 시작 = 새 UUID attempt(IN_PROGRESS·is_current)·evidence 격리(이전 attempt 혼입 0).
-* 시공 완료 = attempt IN_PROGRESS→READY + main CONSTRUCTION→**CS**(direct COMPLETED 금지).
+* 시공 완료 = main CONSTRUCTION→**COMPLETED** + 지금 차수 COMPLETED 로 닫기(2026-12-14, CS 단계 없음).
 * 재작업 = 현재 attempt REWORKED 봉인 + 다음 시작이 **새 attempt append**(과거 immutable·override 0).
 * CS 완료 = CS quest + hold + AS gate 통과 시에만 COMPLETED, generic upload count 로 판정 0.
 """
@@ -145,10 +145,10 @@ def test_start_rejected_outside_construction_stage(client):
 
 
 # --------------------------------------------------------------------------- #
-# 2. 시공 완료 = attempt IN_PROGRESS→READY + main CONSTRUCTION→CS(direct COMPLETED 금지)
+# 2. 시공 완료 = main CONSTRUCTION→COMPLETED + 차수 닫기(2026-12-14 사장님 "시공팀이 완료 하면 완료")
 # --------------------------------------------------------------------------- #
-def test_complete_advances_to_cs_and_attempt_ready(client):
-    """시공 완료 → main CS(NOT COMPLETED), current attempt READY 봉인."""
+def test_complete_finishes_order_and_closes_attempt(client):
+    """시공 완료 → main COMPLETED(CS 를 거치지 않는다), 지금 차수 COMPLETED 로 닫힘."""
     _login(client, _make_user("cc_done", role="STAFF", team="CONSTRUCTION"))
     oid = _make_order("CONSTRUCTION").id
     assert client.post(f"/api/orders/{oid}/construction/start", json={}).status_code == 200
@@ -160,30 +160,35 @@ def test_complete_advances_to_cs_and_attempt_ready(client):
 
     _seed_construction_evidence(oid)
     resp = client.post(f"/api/orders/{oid}/construction/complete", json={"completion_note": "끝"})
-    assert resp.status_code == 200 and resp.get_json()["new_status"] == "CS"
+    body = resp.get_json()
+    assert resp.status_code == 200 and body["new_status"] == "COMPLETED"
+    assert body["success"] is True and "완료했습니다" in body["message"]
 
     db_session.expire_all()
     saved = db_session.get(Order, oid)
-    assert saved.erp_stage_code == "CS" and saved.status == "CS"  # direct COMPLETED 금지
-    assert saved.structured_data["workflow"]["stage"] == "CS"
-    attempt = _current(oid)
-    assert attempt is not None and attempt.status == "READY"
+    assert saved.erp_stage_code == "COMPLETED" and saved.status == "COMPLETED"
+    assert saved.structured_data["workflow"]["stage"] == "COMPLETED"
+    assert saved.structured_data["workflow"]["history"][-1]["stage"] == "COMPLETED"
+    assert _current(oid) is None
+    (attempt,) = _attempts(oid)
+    assert attempt.status == "COMPLETED" and attempt.is_current is False
+    assert attempt.completed_at is not None and attempt.completed_by
     assert db_session.query(OrderEvent).filter_by(order_id=oid, event_type="CONSTRUCTION_COMPLETED").count() == 1
     assert db_session.query(OrderMutationReceipt).filter_by(policy_id="STATE_CONSTRUCTION_COMPLETE").count() == 1
 
 
-def test_direct_construction_to_completed_is_structurally_rejected(client):
-    """CONSTRUCTION_COMPLETE 는 CS 만 허용 — direct COMPLETED target 은 엔진이 거부."""
-    assert COMMAND_REGISTRY["CONSTRUCTION_COMPLETE"].to_values == ("CS",)
+def test_construction_to_cs_is_structurally_rejected(client):
+    """CONSTRUCTION_COMPLETE 는 COMPLETED 만 허용 — 옛 목표 CS 는 엔진이 거부."""
+    assert COMMAND_REGISTRY["CONSTRUCTION_COMPLETE"].to_values == ("COMPLETED",)
     _login(client, _make_user("cc_direct", role="STAFF", team="CONSTRUCTION"))
     oid = _make_order("CONSTRUCTION").id
     try:
         transition_order(
             db_session, command_id="CONSTRUCTION_COMPLETE", order_id=oid, actor_user_id=1,
-            expected_from="CONSTRUCTION", target_value="COMPLETED", scope_hash="h" * 64,
+            expected_from="CONSTRUCTION", target_value="CS", scope_hash="h" * 64,
             request_hash="h" * 64,
         )
-        assert False, "direct CONSTRUCTION→COMPLETED must be rejected"
+        assert False, "CONSTRUCTION→CS must be rejected"
     except InvalidTransitionError:
         db_session.rollback()
     db_session.expire_all()

@@ -290,7 +290,7 @@ def test_partial_visit_without_open_attempt_leaves_closed_visit_row(client):
 # --------------------------------------------------------------------------- #
 # [시공 완료] — 마지막 날 · 오류 코드
 # --------------------------------------------------------------------------- #
-def test_final_day_gate_counts_only_that_days_evidence_and_reaches_cs(client, monkeypatch, visit_history):
+def test_final_day_gate_counts_only_that_days_evidence_and_reaches_completed(client, monkeypatch, visit_history):
     _login(client)
     oid = _make_order("PRODUCTION")
     assert _start(client, oid).status_code == 200
@@ -318,14 +318,15 @@ def test_final_day_gate_counts_only_that_days_evidence_and_reaches_cs(client, mo
     resp = client.post(f"/api/orders/{oid}/construction/complete", json={"done_item_uids": [UID_C]})
     assert resp.status_code == 200, resp.get_data(as_text=True)
     body = resp.get_json()
-    assert body["new_status"] == "CS" and body["data"]["mode"] == "complete"
+    assert body["new_status"] == "COMPLETED" and body["data"]["mode"] == "complete"
     assert seen and set(seen[0][0]) == {UID_A, UID_B, UID_C} and seen[0][1] is False
 
     order = _fresh(oid)
-    assert read_main_stage(order) == "CS"
+    assert read_main_stage(order) == "COMPLETED"  # 2026-12-14 — 마지막 방문은 바로 완료로 간다
     assert set(order.structured_data[DONE_KEY]) == {UID_A, UID_B, UID_C}
     attempts = _attempts(oid)
-    assert [a.status for a in attempts] == ["VISITED", "READY"]
+    assert [a.status for a in attempts] == ["VISITED", "COMPLETED"]
+    assert attempts[1].is_current is False
     assert attempts[1].evidence["after"] == [9101, 9102]
     assert attempts[1].evidence["visit"]["item_uids"] == [UID_C]
     assert _events(oid, "CONSTRUCTION_COMPLETED") == 1 and _events(oid, "ITEM_CONSTRUCTION_DONE") == 2
@@ -367,7 +368,7 @@ def test_non_split_order_ignores_done_item_uids(client):
     resp = _complete(client, oid, [UID_A])
     assert resp.status_code == 200
     body = resp.get_json()
-    assert set(body) == {"success", "message", "new_status"} and body["new_status"] == "CS"
+    assert set(body) == {"success", "message", "new_status", "data", "error"} and body["new_status"] == "COMPLETED"
     assert DONE_KEY not in _fresh(oid).structured_data
 
 
@@ -378,6 +379,6 @@ def test_flag_off_split_order_completes_like_today(client, monkeypatch):
     _seed_evidence(oid)
     resp = _complete(client, oid, [UID_A])
     assert resp.status_code == 200
-    assert set(resp.get_json()) == {"success", "message", "new_status"}
+    assert set(resp.get_json()) == {"success", "message", "new_status", "data", "error"}
     order = _fresh(oid)
-    assert read_main_stage(order) == "CS" and DONE_KEY not in order.structured_data
+    assert read_main_stage(order) == "COMPLETED" and DONE_KEY not in order.structured_data

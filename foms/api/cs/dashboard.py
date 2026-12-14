@@ -1,7 +1,8 @@
 """
 시공 완료 대시보드용 API.
 계획서: docs/plans/2026-03-02-construction-completion-dashboard-plan.md
-- GET /api/orders/completion: CS팀 확인 중·완료·AS 건 목록 + 시공·AS 사진 + 시공자 코멘트.
+- GET /api/orders/completion: 완료·AS 건 목록 + 시공·AS 사진 + 기사님 메모(시공 기록 completion_note).
+  보는 사람별 화면 갈래 · 최근 30일 · 이번 주 집계는 ``foms.services.cs.completion_feed``.
 - POST /api/orders/<id>/settlement/issue · .../deductions/<id>/void: 같은 블루프린트, 라우트는
   `foms/api/cs/settlement_deductions.py`(쓰기 본체 `foms/services/settlement_deduction_service.py`).
 """
@@ -24,6 +25,8 @@ from foms.services.erp_dashboard_search import (
 from foms.services.erp_order_deeplink import load_focus_order_only
 from foms.services.erp_display import _ensure_dict
 from foms.services.common.erp_mine_filter import erp_mine_only_for_construction
+from foms.services.cs import completion_feed as feed
+from foms.services.datetime_kst import get_today_kst
 from foms.services.common.partner_order_filter import partner_filter_value, partner_order_clause
 from foms.services.erp_permissions import (
     build_mine_sql_filter,
@@ -124,6 +127,8 @@ def _load_completion_orders(
     current_user=None,
     mine_only: bool = False,
     partner_org: str = '',
+    period: str = "",
+    today=None,
 ) -> list[Order]:
     """
     Load completion dashboard rows.
@@ -131,6 +136,8 @@ def _load_completion_orders(
     Browse (no ``q``): latest ``_COMPLETION_BROWSE_LIMIT`` — 성능·리뷰 큐용.
     Search (``q``): SQL/Python 필터로 **전체 completion 풀**에서 매칭 (최신 N 창 아님).
     ``focus_order``: 검색 카드 클릭 — PK 단건만 반환 (``q``는 검색창 표시용, 목록 확장 금지).
+    ``period``: 찾기가 없을 때만 — ``"recent"`` 최근 30일(시공일 기준, 가야 할 AS 는 늘),
+    ``"older"`` 그보다 지난 것(완료 탭 '더 지난 것 보기'), 빈 값은 기간 없이(옛 동작).
     """
     base = _completion_base_query(db)
     if partner_org:
@@ -174,6 +181,8 @@ def _load_completion_orders(
             else:
                 orders = []
     else:
+        if period in ("recent", "older"):
+            base = feed.apply_period(base, older=period == "older", today=today or get_today_kst())
         orders = (
             base.order_by(Order.id.desc())
             .limit(_COMPLETION_BROWSE_LIMIT)
@@ -188,11 +197,14 @@ def _load_completion_orders(
     return orders
 
 
-def _serialize_completion_orders(db, orders: list[Order]) -> list[dict]:
+def _serialize_completion_orders(db, orders: list[Order], today=None) -> list[dict]:
     """Build JSON payload rows for completion dashboard cards."""
     order_ids = [o.id for o in orders]
     if not order_ids:
         return []
+    today = today or get_today_kst()
+    # 기사님 메모 · 완료 시각 = 시공 기록(OrderConstructionAttempt) — 완료 API 가 거기에 쓴다.
+    attempts = feed.latest_attempts(db, order_ids)
 
     atts = (
         db.query(OrderAttachment)
@@ -222,6 +234,11 @@ def _serialize_completion_orders(db, orders: list[Order]) -> list[dict]:
             str((item.get("product_name") or "").strip() or "")
             for item in items if isinstance(item, dict) and (item.get("product_name") or "").strip()
         )[:80] or "-"
+        # 시안 ①~⑤ 품목 줄은 가운데 점으로 잇는다("붙박이장 · 화장대")
+        items_label = " · ".join(
+            str(item.get("product_name") or "").strip()
+            for item in items if isinstance(item, dict) and str(item.get("product_name") or "").strip()
+        )[:80] or "-"
 
         shipment = sd.get("shipment") or {}
         as_content_raw = shipment.get("as_content") or ""
@@ -230,7 +247,6 @@ def _serialize_completion_orders(db, orders: list[Order]) -> list[dict]:
             notes_fallback=getattr(order, "notes", None) or "",
         )
         fail_history = sd.get("construction_fail_history") or []
-        completion_note = (sd.get("workflow") or {}).get("completion_note") or ""
 
         construction_photos = []
         for attachment in atts_by_order.get(order.id, []):
@@ -248,7 +264,7 @@ def _serialize_completion_orders(db, orders: list[Order]) -> list[dict]:
                 "created_at": format_datetime_kst(attachment.created_at, "%Y-%m-%d %H:%M") if attachment.created_at else None,
             })
 
-        result.append({
+        row = {
             "id": order.id,
             "status": order.status,
             "is_self_measurement": getattr(order, "is_self_measurement", False),
@@ -256,35 +272,68 @@ def _serialize_completion_orders(db, orders: list[Order]) -> list[dict]:
             "customer_name": customer_name,
             "manager_name": manager_name,
             "product_summary": product_summary,
+            "items_label": items_label,
             "as_content": as_content_raw,
             "as_content_text": as_content_text,
             "construction_fail_history": fail_history,
-            "completion_note": completion_note,
             "construction_photos": construction_photos,
-        })
+            "photo_count": sum(1 for p in construction_photos if p["category"] == CONSTRUCTION_CATEGORY),
+            "as_photo_count": sum(1 for p in construction_photos if p["category"] == AS_CATEGORY),
+        }
+        row.update(feed.row_extras(order, sd, attempts.get(order.id), today))
+        result.append(row)
     return result
+
+
+def _week_scope_query(db, user, *, mine_only: bool, partner_org: str):
+    """이번 주 집계용 — 단계 제한 없이 사람 범위만 건 ERP 주문 조회."""
+    query = db.query(Order).filter(Order.active_filter(), Order.is_erp_order.is_(True))
+    if partner_org:
+        query = query.filter(partner_order_clause(partner_org))
+    return _apply_mine_filter(query, user, mine_only=mine_only)
 
 
 @erp_orders_completion_bp.route("/completion", methods=["GET"])
 @login_required
 def api_orders_completion():
-    """완료·AS 건 목록 + 시공 사진 썸네일·URL + 시공자 코멘트(as_content, construction_fail_history 등)."""
+    """완료·AS 건 목록 + 시공 사진 썸네일·URL + 기사님 메모 + 보는 사람별 화면 갈래 · 이번 주 집계.
+
+    시공팀 · 영업은 늘 자기 것만(요청 값으로 못 푼다). ``period=recent``(완료 탭 기본, 최근 30일) ·
+    ``period=older``(더 지난 것). 관리자 화면은 ``worker`` · ``manager`` 로 사람을 고른다.
+    """
     try:
         db = get_db()
         user = get_user_by_id(session.get("user_id"))
+        today = get_today_kst()
+        view = feed.completion_view_for(user)
         search_q = get_search_query_arg("q", "search")
         focus_order_id = request.args.get("focus_order", type=int)
-        mine_only = erp_mine_only_for_construction(request, user)
+        mine_only = feed.view_forces_mine(view) or erp_mine_only_for_construction(request, user)
+        partner_org = partner_filter_value(request)
         orders = _load_completion_orders(
             db,
             search_q=search_q,
             focus_order_id=focus_order_id,
             current_user=user,
             mine_only=mine_only,
-            partner_org=partner_filter_value(request),
+            partner_org=partner_org,
+            period=(request.args.get("period") or "").strip().lower(),
+            today=today,
         )
-        result = _serialize_completion_orders(db, orders)
-        return jsonify({"success": True, "orders": result})
+        result = _serialize_completion_orders(db, orders, today)
+        worker = (request.args.get("worker") or "").strip() if view == feed.VIEW_BOSS else ""
+        manager = (request.args.get("manager") or "").strip() if view == feed.VIEW_BOSS else ""
+        options = feed.people_options(result) if view == feed.VIEW_BOSS else {"workers": [], "managers": []}
+        result = feed.filter_by_people(result, worker=worker, manager=manager)
+        week = feed.week_summary(
+            _week_scope_query(db, user, mine_only=mine_only, partner_org=partner_org),
+            today, worker=worker, manager=manager,
+        )
+        return jsonify({
+            "success": True,
+            "orders": result,
+            "data": {"view": view, "today": today.isoformat(), "week": week, "options": options},
+        })
     except Exception as e:
         log_handled_exception()
         return jsonify({"success": False, "message": str(e)}), 500

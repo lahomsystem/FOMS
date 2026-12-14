@@ -58,7 +58,7 @@ def test_gate_table(monkeypatch) -> None:
 # ── 1. 전이 엔진(도면 문 옆) ─────────────────────────────────────────────────
 
 _ENGINE_CASES = [
-    ("CONSTRUCTION_COMPLETE", "CONSTRUCTION", "CS"),
+    ("CONSTRUCTION_COMPLETE", "CONSTRUCTION", "COMPLETED"),  # 2026-12-14 — 시공 완료는 바로 완료로 간다
     ("SET_MAIN_STAGE", "CONSTRUCTION", "CS"),
     ("SET_MAIN_STAGE", "PRODUCTION", "COMPLETED"),
     ("REGIONAL_COMPLETE", "PRODUCTION", "COMPLETED"),   # 지방 완료는 생산에서 곧장 완료로 간다
@@ -147,16 +147,13 @@ def test_cs_complete_rests_on_cs_stage_so_cs_staff_is_not_stuck(client, role) ->
     assert UID_B not in saved(oid)[2]                                        # 아무것도 대신 찍지 않는다
 
 
-def test_flag_off_then_on_does_not_strand_order_in_cs(client, monkeypatch) -> None:
-    """스위치를 끈 사이 CS 로 간 부분 시공 주문 — 다시 켜도 완료할 수 있다(탐침 P2)."""
+def test_flag_off_construction_complete_finishes_partial_order(client, monkeypatch) -> None:
+    """스위치를 끈 사이 부분 시공 주문의 [시공 완료] — 문지기가 쉬어 바로 완료로 간다(2026-12-14 CS 단계 없음)."""
     monkeypatch.setenv("FOMS_CONSTRUCTION_GATE_ENABLED", "0")
     login(client)
     oid = seed_order("CONSTRUCTION")
     monkeypatch.setenv(FLAG, "0")
     resp = client.post(f"/api/orders/{oid}/construction/complete", json={})
-    assert resp.status_code == 200 and saved(oid)[1] == "CS", resp.get_data(as_text=True)
-    monkeypatch.setenv(FLAG, "1")
-    resp = client.post(f"/api/orders/{oid}/cs/complete", json={})
     assert resp.status_code == 200 and saved(oid)[1] == "COMPLETED", resp.get_data(as_text=True)
 
 
