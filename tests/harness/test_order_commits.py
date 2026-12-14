@@ -256,14 +256,16 @@ def test_hook_start_keeps_pre_round6_rule(repo, monkeypatch):
             return fixed
 
     monkeypatch.setattr(oc, "datetime", _Now)
-    assert oc.session_start("S9") == "2026-12-14T08:55:00+09:00"
+    # 장부가 없으면 지금 − 5분. 시각대는 돌리는 기계 것으로 바뀌므로(CI 는 UTC) 같은 순간인지로 본다.
+    assert datetime.fromisoformat(oc.session_start("S9")) == datetime.fromisoformat("2026-12-14T08:55:00+09:00")
     ol.append(oc.edits_path("S9"), "shell-commit", "test", path="a.py", commit="abc")
     first = ol.read(oc.edits_path("S9"))[0]["t"]
     assert oc.session_start("S9") == first  # '첫 줄 − 5분'으로 느슨해지지 않는다
     real = ol.read
     try:
         ol.read = lambda path: [{"t": "깨진 시각", "k": "shell-commit"}] if path == oc.edits_path("S9") else real(path)
-        assert oc.session_start("S9") == "2026-12-14T08:55:00+09:00"  # 시각을 못 읽는 첫 줄은 없는 셈
+        # 시각을 못 읽는 첫 줄은 없는 셈
+        assert datetime.fromisoformat(oc.session_start("S9")) == datetime.fromisoformat("2026-12-14T08:55:00+09:00")
     finally:
         ol.read = real
 
