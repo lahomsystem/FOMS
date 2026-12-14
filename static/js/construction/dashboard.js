@@ -878,6 +878,8 @@
         return;
       }
       if (statusEl) statusEl.innerHTML = '<span class="text-success">AS 접수 등록 완료. (접수일·상태 반영)</span>';
+      // 시공팀 접수는 서버가 AS방에도 바로 보낸다 — 실패만 알린다(접수는 남는다)
+      if (registerData.channel_push && !registerData.channel_push.sent) window.alert(registerData.channel_push.message);
       const modalEl = document.getElementById('erpConstructionAsAcceptModal');
       if (modalEl) {
         const modal = bootstrap.Modal.getInstance(modalEl);

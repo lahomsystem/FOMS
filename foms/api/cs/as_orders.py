@@ -561,9 +561,27 @@ def api_as_register(order_id):
     WAITING 으로 연다. 응답 ``as_drawing`` 은 ``opened``·``already_open``·``not_as_stage``.
     """
     data = request.get_json(silent=True) or {}
-    return register_as_from_payload(
+    result = register_as_from_payload(
         order_id, data, session.get("user_id"), drawing_round=drawing_request_round(data),
     )
+    return _with_construction_push(order_id, result)
+
+
+def _with_construction_push(order_id, result):
+    """시공팀 접수가 성공하면 AS방에도 바로 보내고 결과를 응답 ``channel_push`` 에 싣는다(사장님 2026-12-14)."""
+    from flask import make_response
+
+    from foms.api.cs.as_construction_push import is_construction_member, push_as_room_after_register
+
+    resp = make_response(result)
+    body = resp.get_json(silent=True) if resp.status_code == 200 else None
+    if not (isinstance(body, dict) and body.get("success")):
+        return resp
+    user = get_user_by_id(session.get("user_id"))
+    if not is_construction_member(user):
+        return resp
+    body["channel_push"] = push_as_room_after_register(get_db(), user, order_id)
+    return jsonify(body), 200
 
 
 def drawing_request_round(data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
