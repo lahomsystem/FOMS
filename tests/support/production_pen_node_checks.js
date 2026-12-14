@@ -289,9 +289,7 @@ const flush = () => new Promise((ok) => setImmediate(ok));
     }
     for (let i = 0; i < 6; i += 1) { await flush(); }
     intervals.forEach((f) => f());
-    const frame = rafs;
-    rafs = [];
-    frame.forEach((f) => f(clock));
+    for (let k = 0; k < 2; k += 1) { const frame = rafs; rafs = []; frame.forEach((f) => f(clock)); } // 두 프레임 — 다리 ack 는 SVG 가 그려진 다음 프레임에 간다
     if (want.native) { extra.native = { sent: sent.slice(), state: ctx.FomsPenNative ? ctx.FomsPenNative.state() : null }; }
     out.push(snap(extra));
   }

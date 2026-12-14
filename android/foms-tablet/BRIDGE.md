@@ -17,7 +17,7 @@
 | rect | rect, dpr | 확대 · 이동 · 창 크기가 바뀔 때(rAF 로 견줘 바뀔 때만) |
 | tool | tool, color, width, alpha | 도구 · 색 · 굵기를 바꿀 때 |
 | lock | on(bool) | 저장 중 · 묻는 창이 떠 있을 때 on — 앱은 펜을 웹으로 넘긴다 |
-| ack | id | stroke 를 objs 에 넣고 SVG 를 붙인 뒤 |
+| ack | id | stroke 를 objs 에 넣고 SVG 를 붙여 화면에 그려진 다음 프레임(rAF 두 번) |
 | close | — | 쓰기 화면이 닫힐 때 |
 
 tool 값: `pen` · `marker` · `arrow` · `eraser` · `text`(웹 pen-ink.js 의 이름 그대로).
