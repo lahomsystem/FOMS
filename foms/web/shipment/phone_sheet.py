@@ -210,7 +210,8 @@ def phone_sheet_context(db, order: Any, user: Any, *, target_date: str, settings
         'product': _product_names(items) or (strip_product_w_filter(order.product or '') or ''),
         'time': time, 'tone': time_tone(time), 'as_visit_too': row_as_visit_too(order),
         **_people(card, sd, shipment, items),
-        'badges': list(getattr(sheet_sep, 'badges', ()) or ()),
+        # 이름 옆 '외주 시공' 배지는 뺀다 — 담당 칸 '외주 …' 이름 · 상차 칸 '외주' 표가 이미 알려 준다(사장님 2026-12-14 "외주시공 뱃지가 필요없지").
+        'badges': [b for b in getattr(sheet_sep, 'badges', ()) or () if b[0] != 'outsource'],
         'load_mark': getattr(sheet_sep, 'load_mark', None),
         'load': _load_view(db, order, sd, is_as=is_as, editable=can_edit_shipment(user), target_date=target_date),
         'separate': bool(getattr(sheet_sep, 'separate', False)) and not is_as,

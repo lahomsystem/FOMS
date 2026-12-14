@@ -312,6 +312,10 @@ def test_세부_창_별도_시공_줄과_AS(app, client, monkeypatch):
     _login(client, monkeypatch, on=True)
     out = _sheet(client, ids["outsource"], _d(0))
     assert 'data-sep-kind="outsource"' in out and "건수 제외" in out and "data-ship-ready" not in out
+    # 이름 옆 '외주 시공' 배지는 없다(사장님 2026-12-14 "외주시공 뱃지가 필요없지") — 상차 칸 '외주' 표만 남는다
+    head = out[out.index('class="ship-ph-sheet__name"'):]
+    assert "외주 시공" not in head[:head.index("</h3>")]
+    assert '<span class="ship-sep-kb" data-sep-kind="outsource">외주</span>' in out
     part = _sheet(client, ids["partner"], _d(0))
     assert 'data-sep-kind="partner"' in part and 'data-ship-ready="made"' in part
     as_body = _sheet(client, ids["as"], _d(0))
