@@ -90,10 +90,10 @@
       var body = split.length ? kit.table(['구분', '새 지식', '그날 연결', '비율'], split.map(function (r) {
         return row([kit.cell(r.label, 'f-strong'), kit.cell(String(r.total), 'f-td-num'), kit.cell(String(r.linked), 'f-td-num'),
                     kit.cell(r.pct, 'f-td-num')]);
-      })) : kit.emptyLine('최근 30일 안에 상담에서 학습한 지식이 없습니다.');
-      nodes.push(kit.section('AI가 상담에서 학습한 지식 · 최근 30일', [], body));
+      })) : kit.emptyLine('최근 30일 안에 상담에서 배운 지식이 없습니다.');
+      nodes.push(kit.section('AI가 상담에서 배운 지식 · 최근 30일', [], body));
       if (split.some(function (r) { return r.key === 'batch' || r.key === 'old'; })) {
-        nodes.push(note('묶음은 10분 안에 20개 넘게 한꺼번에 들어온 지식이고, 옛 지식은 자동 연결을 켜기 전에 생긴 지식입니다. 평소 실력은 위 두 줄로 봅니다.'));
+        nodes.push(note('평소 실력은 위 두 줄로 봅니다.'));
       }
       if (effect.length) {
         nodes.push(kit.section('낮 연결을 켠 효과 · 12월 12일부터', [], kit.table(['구분', '켜기 전(11.27~12.11)', '켠 뒤(12.12~)'],

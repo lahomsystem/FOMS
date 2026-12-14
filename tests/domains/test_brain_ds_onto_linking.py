@@ -102,9 +102,9 @@ def _drawn(linking):
 def test_render_draws_the_screen_words_of_the_mockup():
     got = _drawn(_linking(after_human=7))
     for want in ("nav:온톨로지 › 지식 연결 현황", "h1:지식 연결 현황", "p:새 지식이 생긴 그날 다른 지식과 연결됐는지 봅니다.",
-                 "p:지금 연결 안 된 지식은 12개입니다.", "section:AI가 상담에서 학습한 지식 · 최근 30일",
+                 "p:지금 연결 안 된 지식은 12개입니다.", "section:AI가 상담에서 배운 지식 · 최근 30일",
                  "table:구분|새 지식|그날 연결|비율",
-                 "p:묶음은 10분 안에 20개 넘게 한꺼번에 들어온 지식이고, 옛 지식은 자동 연결을 켜기 전에 생긴 지식입니다. 평소 실력은 위 두 줄로 봅니다.",
+                 "p:평소 실력은 위 두 줄로 봅니다.",
                  "section:낮 연결을 켠 효과 · 12월 12일부터", "table:구분|켜기 전(11.27~12.11)|켠 뒤(12.12~)",
                  "td:53개 중 0개(0%)", "td:사람이 승인한 지식", "td:AI가 바로 반영한 지식(비교)",
                  "p:낮 연결은 사람이 승인한 지식만 연결합니다. 아랫줄은 낮 연결과 상관없어 비교용입니다.",
@@ -120,7 +120,7 @@ def test_render_hides_table_two_without_server_field_and_the_wait_line_after_thi
     done = _drawn(_linking(after_human=40))
     assert "section:낮 연결을 켠 효과 · 12월 12일부터" in done and not [t for t in done if "판정합니다" in t]
     empty = _drawn(_linking(split={}, with_effect=False))
-    assert "p:최근 30일 안에 상담에서 학습한 지식이 없습니다." in empty and not [t for t in empty if t.startswith("table:구분|새 지식")]
+    assert "p:최근 30일 안에 상담에서 배운 지식이 없습니다." in empty and not [t for t in empty if t.startswith("table:구분|새 지식")]
 
 
 @NODE
