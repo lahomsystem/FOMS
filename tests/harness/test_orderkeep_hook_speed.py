@@ -176,3 +176,82 @@ def test_git_status_timeout_kills_and_reaps_without_waiting(monkeypatch):
     assert isinstance(got, status.StatusFailed) and got == []
     assert len(procs) == 1 and procs[0].killed
     assert len(procs[0].waits) == 2 and procs[0].waits[1] == status.DROP_WAIT
+
+
+# ---------------------------------------------------------------- 늦게 부르기 · 훅 시작에 미리 띄우기(12-14 둘째)
+
+_LAZY = ("tempfile", "argparse", "task_card_read_summary")  # dataclasses 는 남긴다 — 카드 값에 dataclasses.replace 를 쓴다
+
+
+def test_hook_path_does_not_import_heavy_modules_up_front():
+    """셸 명령 앞뒤 훅 길의 모듈을 불러도 무거운 모듈이
+    따라 들어오지 않는다(tempfile · argparse · 요약 읽기) — 늦게 부르기를 맨 위 import 로 되돌리면 떨어진다."""
+    import subprocess
+
+    code = (
+        "import sys\n"
+        f"sys.path[:0] = [{str(ROOT / '.claude' / 'hooks')!r}, {str(ROOT / 'tools' / 'harness')!r}]\n"
+        "import order_hook, order_ledger, order_root, order_ledger_checks, task_card_state, task_card_state_load\n"
+        "import task_card_state_items\n"
+        "from orderkeep import edits, edits_bash, edits_shell, edits_tamper, promote_guard, status\n"
+        f"print(','.join(m for m in {_LAZY!r} if m in sys.modules))\n"
+    )
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.strip() == ""
+
+
+def _count_popen(monkeypatch) -> list:
+    calls: list = []
+    real = status.subprocess.Popen
+
+    def counting(cmd, **kw):
+        calls.append(kw.get("cwd"))
+        return real(cmd, **kw)
+
+    monkeypatch.setattr(status.subprocess, "Popen", counting)
+    return calls
+
+
+def test_hook_start_prefetch_is_taken_by_bash_pre_and_post(env, monkeypatch):
+    """훅 시작에 띄운 git status 를 앞 · 뒤 기록이 그대로 받아 쓴다(한 번씩만 띄운다). 앞 기록의 `t0_ns` 는
+    띄우기 바로 앞 시각이다."""
+    import json
+
+    import order_hook
+    from test_orderkeep_edits import SID, bash, edits, make_big
+
+    make_big(env)
+    payload = bash(env, "echo 1", "toolu_e1")
+    _roots_file(env, payload, "known")
+    status._PREFETCH.clear()
+    calls = _count_popen(monkeypatch)
+    order_hook.prefetch("bash_pre", payload)
+    assert calls == [str(env["repo"])]
+    t0 = status.prefetch_t0(str(env["repo"]))
+    assert isinstance(t0, int)
+    assert edits.bash_pre(payload) is not None
+    assert len(calls) == 1 and not status._PREFETCH
+    assert json.loads(edits_bash.pre_path(SID, "toolu_e1").read_text(encoding="utf-8"))["t0_ns"] == t0
+
+    post = dict(payload, hook_event_name="PostToolUse", tool_response={"stdout": "1", "stderr": ""})
+    order_hook.prefetch("bash_post", post)
+    assert len(calls) == 2
+    edits.bash_post(post)
+    assert len(calls) == 2 and not status._PREFETCH
+
+
+def test_unused_hook_start_prefetch_is_dropped_by_run(env, monkeypatch):
+    """훅 시작에 띄웠는데 카드가 가벼워 아무도 안 받으면 `order_hook.run` 끝에서 거둔다."""
+    import order_hook
+    from test_orderkeep_edits import bash, do_write
+
+    do_write(env, "a.txt")  # 가벼운 카드
+    payload = bash(env, "echo 1", "toolu_e2")
+    _roots_file(env, payload, "known")
+    status._PREFETCH.clear()
+    calls = _count_popen(monkeypatch)
+    order_hook.prefetch("bash_pre", payload)
+    assert len(calls) == 1 and status._PREFETCH
+    order_hook.run("bash_pre", payload)
+    assert not status._PREFETCH and not status._T0

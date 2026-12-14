@@ -149,6 +149,16 @@ def _with_orderkeep(payload: dict, existing: dict | None) -> dict | str | None:
         return existing
 
 
+def _orderkeep_prefetch(payload: dict) -> None:
+    """일 지키기 앞 기록이 쓸 `git status` 를 판정 앞에서 먼저 띄운다(12-14 훅 빠르게). 깨져도 판정은 그대로 간다."""
+    try:
+        import order_hook  # type: ignore[import-not-found]
+
+        order_hook.prefetch("bash_pre", payload)
+    except BaseException as exc:  # noqa: BLE001 - fail-open, 단 반드시 기록
+        hook_log(f"order_hook 미리 띄우기 건너뜀: {type(exc).__name__}: {exc}", tag="guard_shell")
+
+
 def main() -> None:
     """PreToolUse 훅 진입점. 판정 중 예외는 통과가 아니라 ask(사용자 확인)로 닫는다."""
     command = ""
@@ -159,6 +169,7 @@ def main() -> None:
         command = (payload.get("tool_input") or {}).get("command", "")
         if not command:
             return
+        _orderkeep_prefetch(payload)
         existing = _decide(payload, command)
     except Exception as exc:  # noqa: BLE001 - 판정 불가는 확인으로 닫는다(SEC-13)
         hook_log(f"guard_shell 예외 → ask: {exc}", tag="guard_shell")

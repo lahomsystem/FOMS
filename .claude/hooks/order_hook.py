@@ -213,8 +213,42 @@ def run(name: str, payload: dict[str, Any]) -> dict[str, Any] | str | None:
     if not steps or not isinstance(payload, dict):
         return None
     # 창 번호를 묶어 두면 장부 뿌리가 그 창이 처음 잡은 저장소로 고정된다(작업 폴더가 옮겨 가도 갈라지지 않는다).
-    with ol.session_scope(payload.get("session_id")):
-        return _run_steps(steps, payload, name)
+    try:
+        with ol.session_scope(payload.get("session_id")):
+            return _run_steps(steps, payload, name)
+    finally:
+        _drop_early()
+
+
+def prefetch(name: str, payload: dict[str, Any]) -> None:
+    """셸 명령 앞뒤 훅이 막 시작했을 때 `git status` 를 먼저 띄운다(12-14 훅 빠르게 — 판정 · 불러오기와 겹쳐 돈다).
+
+    무엇을 막고 무엇을 적는지는 바뀌지 않는다 — 같은 저장소를 같은 명령으로 부르고 결과는 `edits_bash` 가 받는다.
+    안 쓰면 `run` 끝에서 거둔다. 고장 나도 훅을 막지 않고 고장 기록만 남긴다."""
+    sid = payload.get("session_id") if isinstance(payload, dict) else None
+    try:
+        if not sid or name not in ("bash_pre", "bash_post") or ol.mode() == "off":
+            return
+        from orderkeep import status
+        with ol.session_scope(sid):
+            start = os.environ.get("CLAUDE_PROJECT_DIR") or payload.get("cwd") or os.getcwd()
+            try:
+                project: str | None = str(ol.main_root(start))
+            except (ol.LedgerError, OSError):
+                project = None
+            status.early_prefetch(name, payload, ol.tasks_root() / "_sessions" / sid, project)
+    except BaseException as exc:  # noqa: BLE001 — 미리 띄우기가 깨져도 훅은 예전 길로 간다
+        _log_fail("order_hook", exc, sid)
+
+
+def _drop_early() -> None:
+    """`prefetch` 로 띄웠는데 아무도 받아 가지 않은 `git status` 를 거둔다(카드가 가벼워 일찍 끝난 때 등)."""
+    status = sys.modules.get("orderkeep.status")
+    if status is not None:
+        try:
+            status.drop_prefetch()
+        except Exception:  # noqa: BLE001 — 거두기가 훅을 깨면 안 된다
+            pass
 
 
 def _note_time(name: str, payload: dict[str, Any], started: float) -> None:

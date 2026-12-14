@@ -75,9 +75,21 @@ def _emit(captured: bytes) -> None:
         _write(json.dumps(merged, ensure_ascii=False).encode("utf-8"))
 
 
+def _orderkeep_prefetch(payload: dict) -> None:
+    """일 지키기 뒤 처리가 쓸 `git status` 를 커밋 장부 적기 앞에서 먼저 띄운다(12-14 훅 빠르게,
+    `orderkeep.status.early_prefetch`). 깨져도 처리는 그대로 간다."""
+    try:
+        import order_hook  # type: ignore[import-not-found]
+
+        order_hook.prefetch("bash_post", payload)
+    except BaseException as exc:  # noqa: BLE001 - fail-open
+        hook_log(f"post_bash 미리 띄우기 건너뜀: {type(exc).__name__}: {exc}", tag="post_bash")
+
+
 def main() -> None:
     """PostToolUse(Bash) 페이로드를 읽어 등록된 처리기를 순차 호출한다."""
     payload = read_stdin_json()
+    _orderkeep_prefetch(payload)
     real = sys.stdout
     sink = io.BytesIO()
     sys.stdout = io.TextIOWrapper(sink, encoding="utf-8")

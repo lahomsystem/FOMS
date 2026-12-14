@@ -22,10 +22,17 @@ if str(_HARNESS) not in sys.path:
 
 import guard_policy as gp  # noqa: E402
 import order_ledger as ol  # noqa: E402
-import task_card_read_summary as summ  # noqa: E402
 import task_card_state as tcs  # noqa: E402
 
 from . import edits  # noqa: E402
+
+
+def _summ():
+    """`task_card_read_summary` — 운영 올리기 명령일 때만 쓰므로 셸 명령마다 불러오지 않는다(12-14 훅 빠르게)."""
+    import task_card_read_summary
+
+    return task_card_read_summary
+
 
 DEVICE = "E3"
 RULE = "promote-direct"
@@ -62,7 +69,7 @@ def _open_card(sid: str) -> tuple[str, dict[str, Any]] | None:
     data = tcs.load_card(name, PROJECT_ROOT)
     if data.status != "open":
         return None
-    return name, tcs.card_state(data, PROJECT_ROOT, summ.subagents_dirs(data))
+    return name, tcs.card_state(data, PROJECT_ROOT, _summ().subagents_dirs(data))
 
 
 def pre(payload: dict[str, Any], sid: str) -> dict[str, Any] | None:
@@ -82,6 +89,7 @@ def pre(payload: dict[str, Any], sid: str) -> dict[str, Any] | None:
         return None
     ol.log_gate(DEVICE, RULE, did="deny", **fields)
     lines = [f"카드 {name} 에 남은 항목이 {len(state['remaining'])}개 있어 운영에 올릴 수 없습니다:"]
+    summ = _summ()
     lines += summ.remaining_text(state) + summ.released_text(state)
     lines.append("항목을 채우거나, `task_card.py ask-tag --promote` 표지로 사장님께 여쭌 뒤 "
                  "`promote_own_to_production.py --card-force <카드> --pick <번호>` 로 올리세요.")

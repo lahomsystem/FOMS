@@ -17,26 +17,24 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import time
 from pathlib import Path
 from typing import Any, Callable
 
 from . import edits as core
 from .status import (GIT_TIMEOUT, StatusFailed, drop_prefetch,  # noqa: F401 — 밖에서 edits_bash.<이름> 으로 쓴다
-                     git_status, prefetch_status)
+                     folder_key, git_status, pre_name, prefetch_status, prefetch_t0)
 
 ol = core.ol
 tcsl = core.tcsl
 
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp", ".gif")
-_SAFE_RE = re.compile(r"[^A-Za-z0-9_.-]")
 
 
 # ---------------------------------------------------------------- 작은 도우미
 
 def pre_path(sid: str, tool_use_id: str) -> Path:
-    return core.session_dir(sid) / "bash_pre" / (_SAFE_RE.sub("_", str(tool_use_id)) + ".json")
+    return core.session_dir(sid) / "bash_pre" / pre_name(tool_use_id)
 
 
 def _load_json(path: Path) -> Any:
@@ -65,21 +63,6 @@ def _response(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------- 저장소 찾기 · git status
-
-def folder_key(command: str, cwd: str | None, project: str) -> str:
-    """명령이 도는 폴더 글자(`roots.json` 의 열쇠). git 을 부르지 않는다."""
-    from effective_repo import native_path
-    from guard_policy import first_cd_dir, git_command_dir
-    from record_git_commit_ledger import recorded_git_actions
-
-    actions = recorded_git_actions(command)
-    raw = git_command_dir(command, actions[0]) if actions else first_cd_dir(command)
-    base = native_path(cwd or project)
-    target = base if raw is None else native_path(raw)
-    if not os.path.isabs(target):
-        target = os.path.join(base, target)
-    return os.path.normcase(os.path.normpath(target))
-
 
 def repo_for(sid: str, command: str, cwd: str | None, project: str) -> str | None:
     """명령이 도는 저장소 뿌리. 한 번 찾은 폴더는 `roots.json` 에서 꺼낸다(못 찾은 것도 None 으로 둔다)."""
@@ -197,7 +180,8 @@ def bash_pre(payload: dict[str, Any]) -> dict[str, Any] | None:
     # 가벼운 카드라 쓰지 않게 되면 `drop_prefetch` 가 죽인다. 모르는 뿌리는 예전처럼 카드를 본 뒤에 찾는다.
     known = _load_json(core.session_dir(sid) / "roots.json")  # 사전 꼴이 아니면 미리 띄우지 않고 예전 길로 간다
     early_repo = known.get(folder_key(command, cwd, str(project))) if isinstance(known, dict) else None
-    t0_ns = time.time_ns() if early_repo else None  # git status 앞 — 이보다 늦게 고친 파일만 이 명령이 손댔을 수 있다
+    # git status 앞 — 이보다 늦게 고친 파일만 이 명령이 손댔을 수 있다. 훅 시작에 이미 띄웠으면 그 띄운 때를 쓴다
+    t0_ns = (prefetch_t0(early_repo) or time.time_ns()) if early_repo else None
     try:
         prefetch_status(early_repo)
         return _bash_pre_card(sid, tid, card, project, command, cwd, t0_ns, payload)

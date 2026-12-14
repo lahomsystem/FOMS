@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import os
 import re
-import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -60,7 +59,11 @@ def _find_root(start: str | Path) -> Path:
 
 def _pin_file(sid: str) -> Path:
     base = os.environ.get(PIN_DIR_ENV)
-    folder = Path(base) if base else Path(tempfile.gettempdir()) / "foms_orderkeep" / "roots"
+    if not base:
+        import tempfile  # 훅마다 불러오지 않게 여기서만(12-14 훅 빠르게 — shutil · random 까지 딸려 온다)
+
+        base = os.path.join(tempfile.gettempdir(), "foms_orderkeep", "roots")
+    folder = Path(base)
     return folder / (re.sub(r"[^\w.-]", "_", sid) + ".txt")
 
 

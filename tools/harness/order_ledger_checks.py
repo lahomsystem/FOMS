@@ -5,16 +5,18 @@
 
 from __future__ import annotations
 
-import argparse
 import json
 import re
 import sys
 import time
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import order_ledger as ol
 from order_ledger import (LedgerError, append, head_path, read, read_checked, tasks_root)  # noqa: F401
+
+if TYPE_CHECKING:  # 글자 꼴 표시에만 — 실제로는 `build_parser` 가 불러온다
+    import argparse
 
 # ---------------------------------------------------------------- 확인 · 치우기
 
@@ -191,6 +193,8 @@ def resolve_owner_rows(pick: str) -> list[dict[str, Any]]:
 # ---------------------------------------------------------------- 명령줄(들머리는 order_ledger.main)
 
 def build_parser() -> argparse.ArgumentParser:
+    import argparse  # 명령줄에서만 — 훅은 이 파일을 불러와도 argparse 를 안 쓴다(12-14 훅 빠르게)
+
     ap = argparse.ArgumentParser(prog="order_ledger.py")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("mode")
