@@ -29,6 +29,8 @@ from foms.services.notifications.drawing_deadline_push import drawing_deadline_d
 from foms.services.notifications.drawing_factory_request_push import factory_request_deep_link, is_factory_request_type
 from foms.services.notifications.notice_push import is_notice_notification_type, notice_deep_link
 from foms.services.notifications.regional_missing_alert import NOTIFICATION_TYPE as REGIONAL_MISSING_NOTIFICATION
+from foms.services.notifications.haud_consult_alert import NOTIFICATION_TYPE as HAUD_CONSULT_NOTIFICATION
+from foms.services.notifications.haud_consult_alert import desk_link_from_message
 from foms.services.orders.regional_missing_orders import MISSING_ORDERS_URL
 from foms.services.brain.chat_team_ask import BRAIN_ASK_TEAM_TYPE, team_ask_link
 from foms.services.notifications.brain_change_notice import BRAIN_CHANGE_REQUEST_TYPE, request_link
@@ -173,6 +175,13 @@ def _resolve_notification_deep_link(
         return {
             "deep_tab": None, "deep_event_id": None, "deep_target_no": None,
             "deep_link_url": MISSING_ORDERS_URL,
+        }
+
+    if n_type == HAUD_CONSULT_NOTIFICATION:
+        # 하우드 상담 새 글 — 알림 글 둘째 줄의 채널톡 상담 주소로 연다(질의 0).
+        return {
+            "deep_tab": None, "deep_event_id": None, "deep_target_no": None,
+            "deep_link_url": desk_link_from_message(getattr(notification, "message", None)),
         }
 
     if n_type == "URGENT_MENTION" and oid and (getattr(recipient, "team", None) or "").strip().upper() == "DRAWING":

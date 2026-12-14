@@ -18,6 +18,7 @@ from typing import Any, Dict, Optional, Tuple
 from foms.persistence.main.db import db_session, get_db
 from foms.persistence.main.models import ChannelInboundEventLog, Order  # noqa: F401
 from foms.services.jobs.queue import enqueue_channeltalk_inbound
+from foms.services.notifications.haud_consult_alert import alert_after_user_chat
 from foms.services.share_consult import handle_user_chat_message
 
 __all__ = [
@@ -284,6 +285,8 @@ def process_inbound_job(log_id: int):
         # 주문이 만들어지면 안 된다. '상담 먼저' 알림톡의 [문서 받기] 전달만 처리한다(설계서 2026-10-20).
         if _is_user_chat_message(entity):
             outcome = handle_user_chat_message(db, payload)
+            # 하우드 지방 주문 고객의 일반 상담 글이면 ERP 알림 — 위 처리가 끝난 뒤라 실패해도 아래 결과는 그대로다.
+            alert_after_user_chat(db, payload)
             log.status = "user_chat_handled"
             log.error_reason = outcome
             log.processed_at = datetime.now()
