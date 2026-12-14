@@ -437,3 +437,75 @@
   font-size: calc(12px * var(--foms-fs, 1));
   font-weight: 700;
 }
+
+/* ③ PC 날짜 줄 · 왼쪽 목록 완료(날짜별) 위 · AS 아래(시안 cmp-order-mock ③ Pc.dc.html, 2026-12-14) */
+.foms-cmp-days.is-wide {
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  overflow: visible;
+  padding: 0;
+}
+.foms-cmp-days__label {
+  margin-right: 4px;
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: #3f3a59;
+}
+.foms-cmp-days.is-wide .foms-cmp-day {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+}
+.foms-cmp-days.is-wide .foms-cmp-day b {
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 600;
+}
+.foms-cmp-days.is-wide .foms-cmp-day span {
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 400;
+}
+.foms-cmp-days.is-wide .foms-cmp-day.is-cal {
+  width: auto;
+  gap: 6px;
+  border-radius: 10px;
+  font-size: calc(14px * var(--foms-fs, 1));
+  color: var(--cmp-ink);
+}
+.foms-cmp-days.is-wide .foms-cmp-day.is-cal svg { color: var(--cmp-primary); }
+.foms-cmp-queue { padding: 6px 0 10px; }
+.foms-cmp-qhead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 16px 4px;
+}
+.foms-cmp-qhead h2 {
+  margin: 0;
+  font-size: calc(16px * var(--foms-fs, 1));
+  font-weight: 800;
+  color: var(--cmp-ink);
+}
+.foms-cmp-qhead span {
+  font-size: calc(13px * var(--foms-fs, 1));
+  color: var(--cmp-ink-3);
+}
+.foms-cmp-qhead.is-as {
+  margin-top: 8px;
+  padding-top: 18px;
+  border-top: 6px solid #f3eff7;
+}
+.foms-cmp-queue .foms-cmp-day-head {
+  padding: 10px 16px 4px;
+  background: #f7f5fb;
+  border-top: 1px solid var(--cmp-row-line);
+}
+.foms-cmp-queue .foms-cmp-day-head b { font-size: calc(13px * var(--foms-fs, 1)); }
+.foms-cmp-queue .foms-cmp-qrow { box-shadow: inset 4px 0 0 var(--cmp-done); }
+.foms-cmp-queue .foms-cmp-qrow.is-as { box-shadow: inset 4px 0 0 var(--cmp-alert); }
+.foms-cmp-queue .foms-cmp-qrow.is-active { background: var(--cmp-primary-soft); }
+.foms-cmp-queue .foms-cmp-empty { padding: 10px 16px; }

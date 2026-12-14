@@ -578,3 +578,73 @@ body.erp-mobile-v2-layout .foms-cmp .foms-mobile-queue-list,
 }
 
 .foms-cmp-card__sub--flat { margin-top: 0; }
+
+/* 날짜별로 보기 · 완료 위 AS 아래(시안 cmp-order-mock ① Main 58-98 · ② Field, 2026-12-14) */
+body .foms-cmp .foms-cmp-sec-head.is-gap { padding-top: 16px; }
+.foms-cmp-day-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 4px 6px 0;
+}
+.foms-cmp-day-head b {
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: #3f3a59;
+}
+.foms-cmp-day-head span {
+  font-size: calc(13px * var(--foms-fs, 1));
+  color: var(--cmp-ink-3);
+}
+.foms-cmp-days {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 2px 4px;
+}
+.foms-cmp-day {
+  position: relative;
+  flex: none;
+  min-width: 52px;
+  height: 52px;
+  padding: 0 10px;
+  border-radius: 14px;
+  border: 1.5px solid var(--cmp-line);
+  background: #ffffff;
+  color: var(--cmp-ink);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1px;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+.foms-cmp-day b {
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 700;
+  line-height: 1.1;
+}
+.foms-cmp-day span {
+  font-size: calc(12px * var(--foms-fs, 1));
+  line-height: 1.1;
+  opacity: 0.85;
+}
+.foms-cmp-day.is-active {
+  background: var(--cmp-primary);
+  border-color: var(--cmp-primary);
+  color: #ffffff;
+}
+.foms-cmp-day.is-cal {
+  width: 52px;
+  padding: 0;
+  color: var(--cmp-ink-2);
+}
+.foms-cmp-day.is-cal input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  border: 0;
+  cursor: pointer;
+}

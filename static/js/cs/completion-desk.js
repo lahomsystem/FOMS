@@ -1,42 +1,52 @@
 /**
  * 완료 탭 — PC 화면(시안 ③ Cs.dc.html, 1280): 왼쪽 줄 목록 + 오른쪽 자세히.
- * 머리(시공 기사 · 보기 · 찾기)는 템플릿에 있고, 여기서는 목록 · 자세히만 그린다.
+ * 날짜 줄 · 왼쪽 목록(완료 날짜별 위 · AS 아래)은 시안 cmp-order-mock ③ Pc.dc.html(2026-12-14).
+ * 머리(시공 기사 · 찾기)는 템플릿에 있고, 여기서는 날짜 줄 · 목록 · 자세히를 그린다.
  */
 (function () {
   'use strict';
   var ns = window.FomsCompletion = window.FomsCompletion || {};
-  var desk = { kind: 'done', selected: null, query: '' };
+  var desk = { day: 'all', selected: null, query: '' };
 
-  function deskRows(state) {
-    var rows = desk.kind === 'as' ? ns.asOpenList() : ns.doneList();
+  function matches(o) {
     var q = desk.query.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter(function (o) {
-      return String(o.customer_name || '').toLowerCase().indexOf(q) !== -1 || String(o.id).indexOf(q.replace(/^#/, '')) !== -1;
-    });
+    return !q || String(o.customer_name || '').toLowerCase().indexOf(q) !== -1 || String(o.id).indexOf(q.replace(/^#/, '')) !== -1;
   }
+  /** 찾는 말이 있으면 날짜와 상관없이 불러온 완료 전부에서 찾는다. */
+  function deskDone() {
+    if (!desk.query.trim()) return ns.mainDone(desk.day);
+    return ns.doneList().filter(function (o) { return o.status !== 'AS_COMPLETED' && matches(o); });
+  }
+  function deskAs() { return ns.asOpenList().concat(ns.asDoneWeek()).filter(matches); }
 
   function chipFor(o) {
     if (o.status === 'AS_RECEIVED') return '<span class="foms-cmp-chip is-alert">AS 접수</span>';
-    if (!(o.photo_count || o.as_photo_count)) return '<span class="foms-cmp-chip is-alert">사진 없음</span>';
-    return '<span class="foms-cmp-chip">' + (o.status === 'AS_COMPLETED' ? 'AS 끝' : '완료') + '</span>';
+    if (o.status === 'AS_COMPLETED') return '<span class="foms-cmp-chip">AS 끝 · 사진 ' + ((o.photo_count || 0) + (o.as_photo_count || 0)) + '</span>';
+    return ns.photoChip(o.photo_count || 0);
   }
 
   function subFor(o) {
-    var n = (o.photo_count || 0) + (o.status === 'AS_COMPLETED' ? (o.as_photo_count || 0) : 0);
-    var when = o.status === 'AS_RECEIVED'
-      ? (o.as_visit_date ? o.as_visit_date.slice(5, 10) + ' 방문' : '방문 날짜 미정')
-      : ns.dayWord(ns.doneIso(o)) + (o.status === 'AS_COMPLETED' ? ' AS' : '');
-    return [when, ns.firstWorker(o) || '기사 미정', n ? '사진 ' + n + '장' : '사진 없음'].join(' · ');
+    var worker = ns.firstWorker(o) || '기사 미정';
+    if (o.status === 'AS_RECEIVED') return (o.as_visit_date ? ns.dayLabelFull(o.as_visit_date) + ' 방문' : '방문 날짜 미정') + ' · ' + worker;
+    if (o.status === 'AS_COMPLETED') return ns.dayLabelFull(ns.doneIso(o)) + ' 끝 · ' + worker;
+    return [worker, o.manager_name && o.manager_name !== '-' ? '영업 ' + o.manager_name : ''].filter(Boolean).join(' · ');
   }
 
-  function queueHtml(rows) {
-    if (!rows.length) return '<p class="foms-cmp-empty">' + (desk.kind === 'as' ? '접수된 AS 가 없습니다' : '최근 30일에 끝난 시공이 없습니다') + '</p>';
-    return rows.map(function (o) {
-      return '<button type="button" class="foms-cmp-qrow' + (o.id === desk.selected ? ' is-active' : '') + '" data-cmp-pick="' + o.id + '" data-order-id="' + o.id + '">' +
-        '<span class="foms-cmp-qrow__main"><span class="foms-cmp-qrow__title"><strong>' + ns.esc(o.customer_name) + '</strong><span>#' + o.id + '</span></span>' +
-        '<span class="foms-cmp-qrow__sub">' + ns.esc(subFor(o)) + '</span></span>' + chipFor(o) + '</button>';
-    }).join('');
+  function qrow(o) {
+    return '<button type="button" class="foms-cmp-qrow' + (o.status.indexOf('AS_') === 0 ? ' is-as' : '') + (o.id === desk.selected ? ' is-active' : '') + '" data-cmp-pick="' + o.id + '" data-order-id="' + o.id + '">' +
+      '<span class="foms-cmp-qrow__main"><span class="foms-cmp-qrow__title"><strong>' + ns.esc(o.customer_name) + '</strong><span>#' + o.id + '</span></span>' +
+      '<span class="foms-cmp-qrow__sub">' + ns.esc(subFor(o)) + '</span></span>' + chipFor(o) + '</button>';
+  }
+
+  function queueHtml(done, asRows, today) {
+    var head = function (title, count, cls) { return '<div class="foms-cmp-qhead' + cls + '"><h2>' + title + '</h2><span>' + ns.esc(count) + '</span></div>'; };
+    var asOpenN = asRows.filter(function (o) { return o.status === 'AS_RECEIVED'; }).length;
+    var html = head('완료', (desk.day === 'all' && !desk.query.trim() ? '이번 주 ' : '') + done.length + '건', '');
+    html += done.length ? ns.dayGroupsHtml(done, today, qrow, 'foms-cmp-qgroup')
+      : '<p class="foms-cmp-empty">' + (desk.day === 'all' ? '이번 주에 완료된 시공이 없습니다' : '이날 완료된 시공이 없습니다') + '</p>';
+    html += head('AS', '접수 ' + asOpenN + ' · 끝 ' + (asRows.length - asOpenN), ' is-as');
+    html += asRows.length ? asRows.map(qrow).join('') : '<p class="foms-cmp-empty">AS 가 없습니다</p>';
+    return html;
   }
 
   function memo(title, body, noneText) {
@@ -96,9 +106,13 @@
       var n = ns.doneList().filter(function (o) { return ns.doneIso(o) === state.today; }).length;
       countChip.textContent = '오늘 끝남 ' + n + '건';
     }
-    var rows = deskRows(state);
+    var days = rootEl.querySelector('[data-cmp-desk-days]');
+    if (days) days.innerHTML = ns.dayNavHtml({ today: state.today, sel: desk.day, count: ns.mainDoneCount, attr: 'data-cmp-desk-day', wide: true });
+    var done = deskDone();
+    var asRows = deskAs();
+    var rows = done.concat(asRows);
     if (!rows.some(function (o) { return o.id === desk.selected; })) desk.selected = rows.length ? rows[0].id : null;
-    queue.innerHTML = queueHtml(rows);
+    queue.innerHTML = queueHtml(done, asRows, state.today);
     var o = desk.selected ? ns.findOrder(desk.selected) : null;
     detail.hidden = !o;
     detail.classList.toggle('is-as', !!(o && o.status === 'AS_RECEIVED'));
@@ -109,11 +123,7 @@
   ns.focusOrder = function (rootEl, orderId) {
     var o = ns.findOrder(orderId);
     if (!o) return;
-    if (o.status === 'AS_RECEIVED' && desk.kind !== 'as') {
-      desk.kind = 'as';
-      var kindSel = rootEl.querySelector('[data-cmp-desk-kind]');
-      if (kindSel) kindSel.value = 'as';
-    }
+    if ((o.status === 'COMPLETED' || o.status === 'CS') && !o.this_week && desk.day === 'all') desk.day = ns.doneIso(o) || 'all';
     if (desk.selected !== o.id) {
       desk.selected = o.id;
       ns.renderDesk(rootEl, ns.state);
@@ -124,21 +134,27 @@
 
   /** feed 가 화면을 열 때마다 부른다(탭 바꿔 다시 들어오면 새 뿌리 · 새 상태). */
   ns.bindDesk = function (rootEl) {
-    desk.kind = 'done';
+    desk.day = 'all';
     desk.selected = null;
     desk.query = '';
     rootEl.addEventListener('click', function (event) {
+      var calInput = event.target.closest('.foms-cmp-day.is-cal input');
+      if (calInput && calInput.showPicker) { try { calInput.showPicker(); } catch (e) { /* 막힌 브라우저는 기본 동작 */ } return; }
+      var dayBtn = event.target.closest('[data-cmp-desk-day]');
+      if (dayBtn) {
+        desk.day = dayBtn.getAttribute('data-cmp-desk-day');
+        desk.selected = null;
+        ns.renderDesk(rootEl, ns.state);
+        return;
+      }
       var pick = event.target.closest('[data-cmp-pick]');
       if (!pick) return;
       desk.selected = Number(pick.getAttribute('data-cmp-pick'));
       ns.renderDesk(rootEl, ns.state);
     });
     rootEl.addEventListener('change', function (event) {
-      var kindSel = event.target.closest('[data-cmp-desk-kind]');
-      if (!kindSel) return;
-      desk.kind = kindSel.value === 'as' ? 'as' : 'done';
-      desk.selected = null;
-      ns.renderDesk(rootEl, ns.state);
+      var dayPick = event.target.closest('[data-cmp-desk-day-pick]');
+      if (dayPick) ns.pickDay(dayPick.value, function (iso) { desk.day = iso; desk.selected = null; });
     });
     rootEl.addEventListener('input', function (event) {
       var input = event.target.closest('[data-cmp-search]');

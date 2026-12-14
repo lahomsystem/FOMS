@@ -23,7 +23,8 @@
     today: '',
     week: { total: 0, done: 0, as: 0, left: 0, label: '' },
     worker: '',
-    manager: ''
+    manager: '',
+    day: 'all'
   };
   ns.state = state;
 
@@ -73,6 +74,17 @@
   };
   ns.doneList = function () { return allOrders().filter(isDone).sort(byDoneDesc); };
   ns.asOpenList = function () { return state.orders.filter(isAsOpen); };
+  /** 완료(AS 빼고): day = 'all' 이면 이번 주, 아니면 그날 끝난 것(시안 cmp-order-mock ① · ③). */
+  function isMainDone(o) { return o.status === 'COMPLETED' || o.status === 'CS'; }
+  ns.mainDone = function (day) {
+    return allOrders().filter(function (o) { return isMainDone(o) && (day === 'all' ? o.this_week : doneIso(o) === day); }).sort(byDoneDesc);
+  };
+  ns.mainDoneCount = function (iso) { return allOrders().filter(function (o) { return isMainDone(o) && doneIso(o) === iso; }).length; };
+  ns.asDoneWeek = function () {
+    return state.orders.filter(function (o) { return o.status === 'AS_COMPLETED' && (o.this_week || doneIso(o) === state.today); });
+  };
+  /** 달력에서 고른 날이 최근 30일보다 앞이면 지난 것을 한 번 더 불러온다. */
+  ns.needOlder = function (iso) { return !state.olderLoaded && iso < ns.shiftIso(state.today, -30); };
 
   function el(sel) { return rootEl.querySelector(sel); }
 
@@ -110,12 +122,12 @@
   function listBox(rowsHtml, cls) { return '<div class="foms-cmp-list' + (cls ? ' ' + cls : '') + '">' + rowsHtml + '</div>'; }
   function empty(text) { return '<p class="foms-cmp-empty">' + ns.esc(text) + '</p>'; }
 
-  /** 시안 ① 135-152: '오늘' 탭의 끝난 것은 오늘 카드와 겹치지 않게 어제 것부터. '끝남' 탭은 전부. */
+  /** 시안 cmp-order-mock ② : '오늘' 탭의 끝난 것은 오늘 카드와 겹치지 않게 어제 것부터, 날짜별로 묶는다. */
   function doneSection(first, skipToday) {
     var rows = ns.doneList();
     if (skipToday) rows = rows.filter(function (o) { return doneIso(o) !== state.today; });
-    var html = ns.secHead('끝난 것', state.olderLoaded ? '전체' : '최근 30일', first);
-    html += rows.length ? listBox(rows.map(function (o) { return ns.doneRow(o, doneIso(o).slice(5, 10) || '-'); }).join('')) : empty('끝난 것이 없습니다');
+    var html = ns.secHead('끝난 것', '날짜별', first);
+    html += rows.length ? ns.dayGroupsHtml(rows, state.today, function (o) { return ns.doneRow(o, ''); }, 'foms-cmp-list') : empty('끝난 것이 없습니다');
     return html;
   }
 
@@ -127,12 +139,12 @@
       html += ns.secHead('오늘 끝낸 것', todays.length + '건', true);
       html += todays.length ? todays.map(function (o) { return ns.cardToday(o, state.canUpload); }).join('') : empty('오늘 끝낸 집이 아직 없습니다');
     }
+    if (showAll || state.tab === 'done') html += doneSection(!showAll, showAll);
     if (showAll || state.tab === 'as') {
       var asRows = ns.asOpenList();
-      html += ns.secHead('가야 할 AS', asRows.length + '건', !showAll);
+      html += ns.secHead('가야 할 AS', asRows.length + '건', showAll ? 'gap' : true);
       html += asRows.length ? asRows.map(ns.cardAsField).join('') : empty('가야 할 AS 가 없습니다');
     }
-    if (showAll || state.tab === 'done') html += doneSection(!showAll, showAll);
     return html;
   }
 
@@ -152,9 +164,17 @@
     return html;
   }
 
+  /** 시안 cmp-order-mock ① : 완료(날짜 단추 · 날짜별 묶음)가 위, AS 가 아래. */
   function bossHtml() {
+    var done = ns.mainDone(state.day);
+    var html = ns.secHead('완료', (state.day === 'all' ? '이번 주 ' : '') + done.length + '건', true);
+    html += ns.dayNavHtml({ today: state.today, sel: state.day, count: ns.mainDoneCount, attr: 'data-cmp-day' });
+    html += done.length ? ns.dayGroupsHtml(done, state.today, function (o) {
+      var sub = [ns.firstWorker(o), o.manager_name && o.manager_name !== '-' ? '영업 ' + o.manager_name : ''].filter(Boolean).join(' · ') || '-';
+      return ns.bossRow(o, sub, ns.photoChip(o.photo_count || 0), 'construction');
+    }, 'foms-cmp-list is-done-top is-boss') : empty(state.day === 'all' ? '이번 주에 완료된 시공이 없습니다' : '이날 완료된 시공이 없습니다');
     var asOpen = ns.asOpenList();
-    var asDone = state.orders.filter(function (o) { return o.status === 'AS_COMPLETED' && (o.this_week || doneIso(o) === state.today); });
+    var asDone = ns.asDoneWeek();
     var asRows = asOpen.map(function (o) {
       var sub = [(o.as_visit_date ? o.as_visit_date.slice(5, 10) + ' 방문' : '방문 날짜 미정'), ns.firstWorker(o), ns.asText(o)].filter(Boolean).join(' · ');
       return ns.bossRow(o, sub, '<span class="foms-cmp-chip is-alert">AS 접수</span>', 'as');
@@ -162,14 +182,8 @@
       var sub = [ns.dayWord(doneIso(o)), ns.firstWorker(o), ns.asText(o)].filter(Boolean).join(' · ');
       return ns.bossRow(o, sub, '<span class="foms-cmp-chip">AS 끝 · 사진 ' + ((o.photo_count || 0) + (o.as_photo_count || 0)) + '</span>', 'construction');
     }));
-    var done = state.orders.filter(function (o) { return (o.status === 'COMPLETED' || o.status === 'CS') && o.this_week; }).sort(byDoneDesc);
-    var html = ns.secHead('AS', '접수 ' + asOpen.length + ' · 끝 ' + asDone.length, true);
+    html += ns.secHead('AS', '접수 ' + asOpen.length + ' · 끝 ' + asDone.length, 'gap');
     html += asRows.length ? listBox(asRows.join(''), 'is-as-top is-boss') : empty('AS 가 없습니다');
-    html += ns.secHead('완료', '이번 주 ' + done.length + '건', true);
-    html += done.length ? listBox(done.map(function (o) {
-      var sub = [(o.construction_iso || '').slice(5, 10) || '-', ns.firstWorker(o), o.manager_name && o.manager_name !== '-' ? '영업 ' + o.manager_name : ''].filter(Boolean).join(' · ');
-      return ns.bossRow(o, sub, ns.photoChip(o.photo_count || 0), 'construction');
-    }).join(''), 'is-done-top is-boss') : empty('이번 주에 완료된 시공이 없습니다');
     return html;
   }
 
@@ -246,6 +260,8 @@
   rootEl.addEventListener('click', function (event) {
     var tab = event.target.closest('[data-cmp-tabs] [data-tab]');
     if (tab) { state.tab = tab.getAttribute('data-tab'); renderPhone(); return; }
+    var dayBtn = event.target.closest('[data-cmp-day]');
+    if (dayBtn) { state.day = dayBtn.getAttribute('data-cmp-day'); renderPhone(); return; }
     if (event.target.closest('[data-cmp-more]')) { load('older'); return; }
     var viewBtn = event.target.closest('[data-cmp-view]');
     if (viewBtn && !viewBtn.disabled && ns.openViewer) {
@@ -260,7 +276,14 @@
     if (settle && ns.openSettlement) ns.openSettlement(settle.getAttribute('data-order-id'));
   });
 
+  ns.pickDay = function (iso, apply) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return;
+    apply(iso);
+    if (ns.needOlder(iso)) load('older'); else renderAll();
+  };
   rootEl.addEventListener('change', function (event) {
+    var pick = event.target.closest('[data-cmp-day-pick]');
+    if (pick) { ns.pickDay(pick.value, function (iso) { state.day = iso; }); return; }
     var sel = event.target.closest('[data-cmp-worker], [data-cmp-manager]');
     if (!sel) return;
     var key = sel.hasAttribute('data-cmp-worker') ? 'worker' : 'manager';
