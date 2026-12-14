@@ -772,6 +772,7 @@ def order_dashboard_cache_axes(order: Any) -> dict[str, Any]:
       * measurement_dates/measurement_flags — 실측 패널·목록 소속(날짜)과 지방/자가실측 집계
         (``measurement_read_model.compute_measurement_panel_assembly``).
       * shipment_dates — 출고 패널 소속(시공일·AS 방문일, ``shipment/dashboard.py`` panel_query).
+      * loading_date — 상차 예정일(``shipping_scheduled_date``). 바뀌면 출고 family.
       * drawing — 도면 큐 소속(``build_drawing_queue_filter`` 의 도면 상태·도면 담당).
       * identity — 과거 이력 검색·'내 것' 필드(``erp_order_dashboard_search_predicate``·
         ``build_mine_sql_filter``). history page_rows 는 단계 무관 전체 주문의 검색 결과다.
@@ -820,6 +821,10 @@ def order_dashboard_cache_axes(order: Any) -> dict[str, Any]:
             _as_dict(schedule.get("as_visit")).get("date"),
             *[it.get("construction_date") for it in items],
         ),
+        # 상차 예정일 — 출고 대시보드가 읽는다(orders/field_update.py 의 출고 family 무효화와 같은 근거).
+        # ERP 주문 화면이 협력사 지방주문 상차일을 PUT 으로 저장한다(2026-12-14). 시공일과 같은 날로
+        # 바뀌어도 놓치지 않게 shipment_dates 에 섞지 않고 따로 둔다.
+        "loading_date": _date_tuple(getattr(order, "shipping_scheduled_date", None)),
         "drawing": _frozen((
             sd.get("drawing_status"),
             _as_dict(sd.get("drawing")).get("status"),
@@ -906,7 +911,11 @@ def dashboard_families_for_order_save(
     ):
         families.add(DASHBOARD_FAMILY_MEASUREMENT)
     s_before, s_after = before.get("shipment_dates", ()), after.get("shipment_dates", ())
-    if s_before != s_after or _any_date_in_window((*s_before, *s_after), day):
+    if (
+        s_before != s_after
+        or before.get("loading_date") != after.get("loading_date")
+        or _any_date_in_window((*s_before, *s_after), day)
+    ):
         families.add(DASHBOARD_FAMILY_SHIPMENT)
     if stages & CONSTRUCTION_SUMMARY_STAGE_CODES:
         families.add(DASHBOARD_FAMILY_CONSTRUCTION)

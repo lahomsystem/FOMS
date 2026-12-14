@@ -187,6 +187,7 @@ def push_measure_room_for_draft(
     user_id: int | None,
     user_name: str | None = None,
     change_note: str | None = None,
+    load_date: str = "",
 ) -> dict[str, Any]:
     """실측방 그룹으로 초안 본문 + 첨부를 전송한다.
 
@@ -197,6 +198,7 @@ def push_measure_room_for_draft(
         user_name: 발송자 표시명 — 채널톡 botName(``FOMS{이름}``)에 쓴다. PC 경로가
             ``pushed_by_name`` 으로 넘기는 값과 같다.
         change_note: 재전송 변경 메모. 있으면 PC 와 같이 ``[수정]`` 머리말로 붙는다.
+        load_date: 협력사 지방주문의 상차일(``YYYY-MM-DD``). 비면 ``상차일`` 줄을 뺀다.
 
     Returns:
         ``{'sent', 'error', 'files_count', 'message_id', 'group_id'}``. 실패는 예외 대신
@@ -212,7 +214,7 @@ def push_measure_room_for_draft(
         return {"sent": False, "error": group_error, "files_count": 0,
                 "message_id": None, "group_id": None}
 
-    text = build_measure_push_text(sd)
+    text = build_measure_push_text(sd, load_date=load_date)
     lines = _manual_push_body_lines(text, (change_note or "").strip() or None)
     dto_files = _draft_dto_files(files)
 

@@ -240,11 +240,12 @@ def _append_free_input_block(text: str, value: Any) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _header_block(sd: dict) -> str:
+def _header_block(sd: dict, load_date: Any = "") -> str:
     """실측 블록 + 고객/현장 블록을 조립한다(PC 헤더와 동일 순서).
 
     Args:
         sd: 주문 structured_data.
+        load_date: 협력사 지방주문의 상차일(``YYYY-MM-DD``). 비면 줄을 뺀다.
 
     Returns:
         헤더 본문(비어 있으면 빈 문자열).
@@ -269,6 +270,7 @@ def _header_block(sd: dict) -> str:
     text = _append_line(text, "시공일", construction_date)
     text = _append_line(text, "시공 특이사항", notes["construction_note"])
     text = _append_line(text, "시공시간", _text(construction.get("time")))
+    text = _append_line(text, "상차일", format_schedule_date_korean(_text(load_date)))
     text = _append_line(
         text, "주  소", _text(site.get("address_full")) or _text(site.get("address_main"))
     )
@@ -436,7 +438,7 @@ def _free_input_text(sd: dict) -> str:
 # ---------------------------------------------------------------------------
 
 
-def build_measure_push_text(sd: dict) -> str:
+def build_measure_push_text(sd: dict, *, load_date: Any = "") -> str:
     """실측방 채널톡 PUSH 본문을 sd 로 조립한다(PC ``erpGenerateConversionText`` 서버 미러).
 
     초안(주문 등록 전) 발송도 **본문이 PC 와 완전히 같아야 한다**(사용자 결정 2026-09-02).
@@ -445,6 +447,9 @@ def build_measure_push_text(sd: dict) -> str:
 
     Args:
         sd: 주문 structured_data(초안이면 ``_draft_payload_to_structured`` 결과).
+        load_date: 협력사 지방주문의 상차일(``Order.shipping_scheduled_date`` — 지방 대시보드와
+            같은 칸, :func:`foms.services.orders.construction_type.partner_load_date`). sd 밖의
+            평면 컬럼이라 호출자가 넘긴다. 비면 ``상차일`` 줄을 뺀다.
 
     Returns:
         전송 본문. 빈 sd 라도 기본값 두 줄(``발주사 : 라홈``·``시공일 : 상담``)은 남는다 —
@@ -452,7 +457,7 @@ def build_measure_push_text(sd: dict) -> str:
         일정·연락처 같은 자격 조건으로 판정해야 한다).
     """
     data = sd if isinstance(sd, dict) else {}
-    text = _header_block(data)
+    text = _header_block(data, load_date)
     text = _items_block(text, data)
     text = _footer_block(text, data)
     return _TRAILING_NEWLINES_RE.sub("", text)

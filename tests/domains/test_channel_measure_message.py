@@ -232,7 +232,8 @@ def test_draft_body_is_identical_to_saved_order_body():
     text = build_measure_push_text(_sd(_SINGLE_SD))
     assert text == _SINGLE_GOLDEN
     assert not text.lstrip().startswith("※")
-    assert list(inspect.signature(build_measure_push_text).parameters) == ["sd"]
+    # load_date 는 발송 경로가 아니라 주문 값(협력사 지방주문 상차일 — sd 밖 평면 컬럼, 2026-12-14)이라 허용한다.
+    assert list(inspect.signature(build_measure_push_text).parameters) == ["sd", "load_date"]
 
 
 def test_empty_sd_keeps_only_default_lines():
