@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pytest
 
-import foms.api.channel.channel_integration as ci
+import foms.api.cs.as_construction_push as ci
 from tests.domains.test_as_cancel import _login, _order, _reload
 
 
