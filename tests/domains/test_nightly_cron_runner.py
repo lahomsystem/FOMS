@@ -90,3 +90,15 @@ def test_brain_auto_lane_runs_nightly_and_weekly_only_on_monday() -> None:
     assert nightly_step.script == weekly_step.script == "scripts/maintenance/brain_auto_lane.py"
     assert nightly_step.args == ("--apply", "--i-have-owner-approval")
     assert weekly_step.args == ("--weekly", "--apply", "--only-weekday", "0", "--i-have-owner-approval")
+
+
+def test_nightly_modules_import_without_the_flask_app() -> None:
+    """밤 작업은 앱 없이 모듈을 부른다 — 새 프로세스에서 맨 먼저 불러도 고리(circular import)로 깨지지 않아야 한다.
+
+    2026-12-14 운영: ``foms.platform`` 이 앱 공장을 바로 끌고 와 ``installer_pay_distances`` 가 밤마다
+    ``ImportError: cannot import name 'ROLES'`` 로 멈췄고, 거리 표가 한 줄도 안 채워졌다.
+    """
+    for module in ("foms.services.installer_pay.distance", "foms.web.auth"):
+        done = subprocess.run([sys.executable, "-c", f"import {module}"], capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=120)
+        assert done.returncode == 0, f"{module}: {done.stderr[-800:]}"
