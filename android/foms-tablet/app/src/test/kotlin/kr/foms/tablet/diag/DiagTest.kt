@@ -101,12 +101,25 @@ class DiagTest {
         assertEquals(mapOf<String, Any>(
             "src" to "app", "gate" to "save", "n" to 120, "ms" to 480L, "pmax" to 0.877,
             "tail" to 2, "tailpx" to 3.5, "held" to 1, "stitch" to 1,
+            "len" to 0.0, "box" to 0.0, "gapms" to -1L,
         ), m)
         assertServerRules(m + ("ack" to 0))
         assertEquals(
-            "{\"src\":\"app\",\"gate\":\"save\",\"n\":120,\"ms\":480,\"pmax\":0.877,\"tail\":2,\"tailpx\":3.5,\"held\":1,\"stitch\":1}",
+            "{\"src\":\"app\",\"gate\":\"save\",\"n\":120,\"ms\":480,\"pmax\":0.877,\"tail\":2,\"tailpx\":3.5,\"held\":1,\"stitch\":1,\"len\":0,\"box\":0,\"gapms\":-1}",
             DiagJson.write(m),
         )
+    }
+
+    @Test
+    fun 앱_잉크_요약에_움직인_길이_범위_간격_기기를_적는다() {
+        val m = DiagSummary.app(false, 3, 17L, 0.0256f, 0, 0f, 0, joined = false,
+            lenPx = 4.26f, boxPx = 3.04f, gapMs = 240L, model = DiagSummary.devTag("BT1226SS"))
+        assertServerRules(m)
+        assertEquals("drop", m["gate"])
+        assertEquals(4.3, m["len"])
+        assertEquals(3.0, m["box"])
+        assertEquals(240L, m["gapms"])
+        assertEquals("bt1226ss", m["mdl"])
     }
 
     @Test

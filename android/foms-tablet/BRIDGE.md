@@ -48,7 +48,7 @@ pen · marker 획은 앱이 androidx.ink 로 그린다. PenGate 가 Save 면 str
 - 진단 화면 위에 "서버로 보냄 N획 · 남은 M획" 이 뜬다(N = 웹으로 넘긴 획 수).
 
 ### 앱 잉크 (InkOverlay, 획 하나)
-`{src:'app', gate:'save'|'drop', n:표본 수, ms:시간, pmax:최대 필압(소수 셋째 자리), tail:버린 꼬리 표본 수, tailpx:꼬리 px(소수 첫째 자리), held:되살린 보류 표본 수, stitch:0|1}`
+`{src:'app', gate:'save'|'drop', n:표본 수, ms:시간, pmax:최대 필압(소수 셋째 자리), tail:버린 꼬리 표본 수, tailpx:꼬리 px(소수 첫째 자리), held:되살린 보류 표본 수, stitch:0|1, len:움직인 길이 px, box:그은 범위 긴 변 px, gapms:앞 펜 UP 뒤 ms(-1 = 첫 획), mdl:기기 이름}` — len · box · gapms · mdl 은 0.3.2 부터(작게 쓴 획과 뜬 펜 가짜 가르기)
 ack 가 1초 안에 안 오면 `ack:0` 이 붙는다.
 
 ### 진단 화면 (RawSignalView, 펜 DOWN ~ UP 하나)
