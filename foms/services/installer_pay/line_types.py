@@ -11,6 +11,7 @@ from typing import Any, Mapping, Optional
 
 from foms.services.installer_pay.classify import CATEGORY_NOT_INSTALL
 from foms.services.installer_pay.names import norm_name
+from foms.services.installer_pay.sized import REASON_SIZE_CHECK
 
 # ── 확인 필요 까닭(화면 글) ───────────────────────────────
 REASON_NO_WORKER = "시공자 없음"
@@ -28,7 +29,7 @@ REASON_NO_ITEMS = "품목 없음"           # 이 달 시공일이 있는데 살
 REASON_WORKERS_CHANGED = "시공자 바뀜"  # AS 접수 전 시공자와 지금 시공자 칸이 다르다(본 시공 줄을 지금 이름으로 못 센다)
 
 #: 단가 · 금액을 직접 넣으면 풀리는 까닭(§5.1.3 · §5.1.7).
-PRICE_REASONS = frozenset({REASON_NO_CATEGORY, REASON_NO_RATE, REASON_NOT_INSTALL})
+PRICE_REASONS = frozenset({REASON_NO_CATEGORY, REASON_NO_RATE, REASON_NOT_INSTALL, REASON_SIZE_CHECK})
 #: 누가 갔는지가 흔들리는 까닭 — 이런 줄이 든 날은 운임도 보류한다(days 참고).
 NAME_REASONS = frozenset({REASON_UNKNOWN_NAME, REASON_NAME_SPLIT_FAILED, REASON_AS_NAME_ON_MAIN, REASON_AS_CHECK,
                           REASON_WORKERS_CHANGED})
@@ -93,6 +94,7 @@ class ItemIn:
     done: bool = False
     date_fallback: bool = False   # 품목 · 주문 칸 날이 없어 출고 화면처럼 ``order.scheduled_date`` 를 쓴 날
     height_mm: Optional[int] = None   # 규격 높이(mm) 가장 큰 값 — 읽을 수 없으면 없음(분류 높이 조건, classify.height_category)
+    width_mm: Optional[int] = None    # 규격 가로(mm) — 하나로 읽힐 때만(크기별 값, sized.sized_price)
 
 
 @dataclass(frozen=True)
@@ -212,6 +214,7 @@ class ProductLine:
     worker_pick_entry_id: Optional[int] = None
     category_picked: bool = False
     category_pick_entry_id: Optional[int] = None
+    price_label: Optional[str] = None         # 크기별 값으로 셈했으면 그 근거 글('가로 1800 · 기본 + 1자')
 
     @property
     def countable(self) -> bool:

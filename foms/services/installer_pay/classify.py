@@ -92,11 +92,11 @@ HEIGHT_MAX_MM = 5000
 
 # 단가 숫자는 코드에 두지 않는다(저장소 공개, §5.2.1). 단가는 늘 설정의 ``price_versions[].rates`` 에서 읽는다.
 
-_SPACE_RE = re.compile(r"\s+")
+_SPACE_RE = re.compile(r"[\s()\[\]]+")
 
 
 def match_key(text: Any) -> str:
-    """견줄 열쇠 — 빈칸을 모두 빼고 소문자로."""
+    """견줄 열쇠 — 빈칸 · 괄호를 모두 빼고 소문자로('냉장고장 (리폼)' = '냉장고장리폼', 12-14)."""
     return _SPACE_RE.sub("", str(text or "")).lower()
 
 

@@ -13,7 +13,7 @@ from foms.services.orders.construction_dates import split_date_text
 from foms.services.orders.item_construction_done import item_lines, order_construction_dates
 from foms.services.shipment.item_workers import clean_names, order_names, stored_map
 
-__all__ = ["as_workers_changed", "item_height_mm", "order_from_structured"]
+__all__ = ["as_workers_changed", "item_height_mm", "item_width_mm", "order_from_structured"]
 
 
 def _worker_keys(raw: Any) -> frozenset[str]:
@@ -81,6 +81,27 @@ def item_height_mm(item: Any) -> Optional[int]:
     return _height_value(item.get("spec_height"))
 
 
+def item_width_mm(item: Any) -> Optional[int]:
+    """품목 규격 가로(mm) — 크기별 값(:mod:`sized`)이 쓴다. 하나로 읽힐 때만 값을 낸다.
+
+    ``spec_rows[]`` 의 ``spec_width``(없으면 ``w``)를 읽어, 적힌 칸이 모두 숫자이고 값이 하나뿐이면 그 값이다. 적힌 칸에
+    숫자가 아닌 글('사진참조' · '1710 + 4060')이 있거나 값이 둘 이상이면 없음(확인 필요로 간다). 규격 줄에 적힌 것이
+    없으면 품목 ``spec_width`` 를 쓴다.
+    """
+    if not isinstance(item, dict):
+        return None
+    rows = item.get("spec_rows") if isinstance(item.get("spec_rows"), list) else []
+    raws = [r.get("spec_width") if r.get("spec_width") not in (None, "") else r.get("w")
+            for r in rows if isinstance(r, dict)]
+    written = [r for r in raws if str(r if r is not None else "").strip()]
+    if not written:
+        return _height_value(item.get("spec_width"))
+    values = {_height_value(r) for r in written}
+    if None in values or len(values) != 1:
+        return None
+    return values.pop()
+
+
 def order_from_structured(order_id: int, structured_data: Any, *, status: str = "",
                           units_of: Callable[[dict], Any],
                           workers_of: Callable[[dict], tuple[Iterable[str], bool]],
@@ -107,7 +128,8 @@ def order_from_structured(order_id: int, structured_data: Any, *, status: str = 
         items.append(ItemIn(ref=line.ref, uid=line.uid, name=line.name, dates=dates or tuple(sorted(set(fallback))),
                             units=units_of(item), workers=tuple(workers or ()),
                             workers_from_order=bool(from_order), done=line.is_done,
-                            date_fallback=not dates and bool(fallback), height_mm=item_height_mm(item)))
+                            date_fallback=not dates and bool(fallback), height_mm=item_height_mm(item),
+                            width_mm=item_width_mm(item)))
     schedule = sd.get("schedule") if isinstance(sd.get("schedule"), dict) else {}
     as_visit = schedule.get("as_visit") if isinstance(schedule.get("as_visit"), dict) else {}
     as_date = str(as_visit.get("date") or "").strip()[:10] or None
