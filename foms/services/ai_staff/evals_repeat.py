@@ -21,6 +21,7 @@ from typing import Any, Callable, Mapping, Optional
 
 from foms.services.ai_staff import evals as store
 from foms.services.ai_staff import evals_meaning as meaning
+from foms.services.ai_staff.evals import _audit  # 감사 줄 — 이름으로 불러야 감사 범위 스캐너가 따라간다
 
 __all__ = ["AUDIT_SET_FIXED", "COPIED", "NOT_FAILURES", "SAFE", "Tally", "bump", "fix_set", "set_key", "setup_fields", "solve"]
 
@@ -158,7 +159,7 @@ def fix_set(session: Any, actor: Any, body: Any, now: datetime.datetime) -> dict
         at = store._iso(now) if ids else None  # noqa: SLF001
     row = store._locked(session, store.SETTINGS_KEY)  # noqa: SLF001
     store._put(row, {**before.as_dict(), "fixed_ids": ids, "fixed_at": at})  # noqa: SLF001
-    store._audit(session, int(viewer.user_id), AUDIT_SET_FIXED,  # noqa: SLF001
+    _audit(session, int(viewer.user_id), AUDIT_SET_FIXED,
                  f"AI 시험 문제 고정 {len(ids)}문제" if ids else "AI 시험 문제 고정 풀기", {"count": len(ids), "at": at})
     session.flush()
     return store.read_eval_settings(session).as_dict()
