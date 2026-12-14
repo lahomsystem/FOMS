@@ -11,6 +11,12 @@ import kotlin.math.hypot
  * 살아나면 같은 획으로 잇는다. 기다림이 끝나면 획을 보낸다.
  */
 object Stitch {
+    /**
+     * 꺼 둠(12-14 사장님 "끄고 운영에 올리기"). 운영 태블릿에서 작게 쓴 32획 가운데 12획이
+     * 앞 획에 붙어(간격 0.09~0.18초) 쓰지 않은 곧은 선이 생겼다. 설계 · 그림 펜 앱들도 따로 그은 획을
+     * 붙이지 않는다. 끄면 획은 펜을 떼는 즉시 보낸다(기다림 없음).
+     */
+    const val ENABLED = false
     const val STITCH_MS = 180L
     const val STITCH_PX = 24f
 
