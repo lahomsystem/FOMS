@@ -97,6 +97,13 @@ class StitchTest {
     }
 
     @Test
+    fun 획_잇기는_꺼져_있다() {
+        // 12-14 운영 태블릿: 작게 쓴 32획 중 12획이 앞 획에 붙어 쓰지 않은 선이 생겼다(사장님 "끄고 운영에 올리기").
+        // 다시 켜려면 사장님 확인과 기기 숫자가 먼저다.
+        assertFalse(Stitch.ENABLED)
+    }
+
+    @Test
     fun 경계값() {
         assertTrue(Stitch.canJoin(0, 0f, 0f, 180, 24f, 0f))
         assertFalse(Stitch.canJoin(0, 0f, 0f, 181, 0f, 0f))
