@@ -115,9 +115,12 @@ def test_confirm_completed_in_korean_storage_offers_production_retransition():
     quest = {"stage": "고객컨펌", "title": "고객 컨펌", "status": "COMPLETED", "approval_mode": "assignee",
              "assignee_approval": {"approved": True}, "completed_at": "2026-09-16T10:00:00"}
     sd = {"workflow": {"stage": "CONFIRM"}, "quests": [quest], **drawing_for_stage("CONFIRM")}
-    payload = _payload(sd, "고객컨펌", "CONFIRM", _user("CS"))
+    # 생산으로 넘기기는 도면팀 몫이다(2026-12-15). 같은 화면에서 영업 · CS 에게는 단추가 없다.
+    payload = _payload(sd, "고객컨펌", "CONFIRM", _user("DRAWING"))
     assert payload["can_retransition"] is True
     assert payload["retransition_label"] == "생산 단계로 넘기기"
+    for team in ("SALES", "CS"):
+        assert _payload(sd, "고객컨펌", "CONFIRM", _user(team, "MANAGER"))["can_retransition"] is False
 
 
 def test_production_completed_team_quest_does_not_retransition():

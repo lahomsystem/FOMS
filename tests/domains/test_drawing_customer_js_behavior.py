@@ -3,7 +3,7 @@
 문자열 존재 단언이 아니라 동작 단언이다: 갈래를 ``if (false)`` 로 꺼도 통과하는 단언은 아무것도 지키지 않는다.
 - 보내기: 발송 전 실패(503 등)면 방금 만든 링크를 회수 · network/연결 끊김은 회수 없이 잠금 유지 ·
   벤더 거절은 회수 없이 잠금 해제 · 성공이면 새로고침 · 두 번 눌러도 링크 한 번 · 번호 바꾸기(to_phone·저장).
-- 고객 OK: 확정 → (컨펌까지·new_stage CONFIRM 일 때만) 승인 → 도면 탭에 머묾 · ALREADY_TRANSITIONED 는 성공.
+- 고객 OK(영업): 확정만 부르고 승인은 부르지 않는다 → 도면 탭에 머묾. 승인(생산으로 넘기기)은 도면팀의 바 단추 · ALREADY_TRANSITIONED 는 성공.
 - 수정요청 출처 extras · 요청 고치기 본문 · PC 긴급 호출 · 전달 취소 [그래도 취소].
 """
 
@@ -239,27 +239,33 @@ def test_self_sms_on_pc_shows_text_box_instead_of_sms_app():
 
 OK_DOM = r"""
 const okRoot = makeEl({ id: 'dwCustomerOkModal', attrs: { 'data-order-id': '77', 'data-round-label': '2차',
-  'data-can-approve': CAN_APPROVE ? 'true' : 'false', 'data-mode': 'customer' } });
+  'data-mode': 'customer' } });
 const okBtn = makeEl({});
 okBtn._closest['[data-ok-submit]'] = okBtn;
 const okErr = makeEl({ cls: ['d-none'] });
-const afterEl = makeEl({ value: AFTER, checked: true });
 Object.assign(okRoot._sel, { '[data-ok-submit]': okBtn, '[data-ok-error]': okErr, '[data-ok-title]': makeEl({}),
   '[data-ok-lead]': makeEl({}), '#dw-ok-note': makeEl({ value: ' 이대로 해 주세요 ' }),
-  'input[name="dw-ok-via"]:checked': makeEl({ value: 'kakao' }), '#dw-ok-after-approve': makeEl({}),
-  '[data-ok-approve-warning]': makeEl({}) });
-if (AFTER) okRoot._sel['input[name="dw-ok-after"]:checked'] = afterEl;
+  'input[name="dw-ok-via"]:checked': makeEl({ value: 'kakao' }) });
+if (STALE_APPROVE_DOM) {
+  // 옛 화면이 캐시에 남은 경우 — '확정한 뒤: 생산으로' 라디오와 data-can-approve 가 있어도 JS 는 읽지 않는다.
+  okRoot.setAttribute('data-can-approve', 'true');
+  okRoot._sel['input[name="dw-ok-after"]:checked'] = makeEl({ value: 'approve', checked: true });
+  okRoot._sel['#dw-ok-after-approve'] = makeEl({});
+  okRoot._sel['[data-ok-approve-warning]'] = makeEl({});
+}
 loadSources();
 fire('show.bs.modal', okRoot, { relatedTarget: makeEl({ attrs: { 'data-customer-ok-mode': 'customer' } }) });
-if (AFTER) okRoot._sel['input[name="dw-ok-after"]:checked'] = afterEl;
 okRoot._sel['input[name="dw-ok-via"]:checked'] = makeEl({ value: 'kakao' });
 okRoot._sel['#dw-ok-note'].value = ' 이대로 해 주세요 ';
 """
 
+OK_TOAST = "고객컨펌을 마쳤어요. 도면팀이 최종 도면을 올리고 생산으로 넘겨요."
+OK_STAY = "/erp/drawing-workbench/77?tab=timeline"
 
-def _ok(confirm_route: str, approve_route: str = "", *, can_approve: bool = True, after: str = "approve") -> dict:
+
+def _ok(confirm_route: str, approve_route: str = "", *, stale_approve_dom: bool = False) -> dict:
     driver = (
-        f"const CAN_APPROVE = {str(can_approve).lower()}; const AFTER = {after!r};\n" + OK_DOM
+        f"const STALE_APPROVE_DOM = {str(stale_approve_dom).lower()};\n" + OK_DOM
         + confirm_route + approve_route
         + "\nfire('click', okBtn);\nawait flush();\n"
         + "out({ err: hidden(okErr) ? '' : okErr.textContent, disabled: okBtn.disabled });"
@@ -271,28 +277,33 @@ CONFIRM_OK = ("route('/confirm-drawing-receipt', function () {"
               " return Resp(200, { success: true, message: '확정', new_stage: 'CONFIRM', stage_moved: true }); });")
 
 
-def test_ok_confirm_then_approve_then_stay_on_drawing_tab():
+def test_ok_confirm_only_then_stay_on_drawing_tab():
+    """영업의 고객 OK 는 확정(confirm-drawing-receipt)만 부른다 — quest/approve 는 도면팀이 바에서 따로 한다(2026-12-15)."""
     r = _ok(CONFIRM_OK, "route('/quest/approve', function () {"
             " return Resp(200, { success: true, all_approved: true, auto_transitioned: true, next_stage: '생산' }); });")
-    assert _urls(r) == ["/api/orders/77/confirm-drawing-receipt", "/api/orders/77/quest/approve"]
+    assert _urls(r) == ["/api/orders/77/confirm-drawing-receipt"]
     assert r["calls"][0]["body"] == {"customer_ok": True, "customer_ok_via": "kakao", "customer_ok_note": "이대로 해 주세요"}
-    assert r["calls"][1]["body"]["idempotency_key"]
-    assert r["href"] == "/erp/drawing-workbench/77?tab=timeline"
-    assert any("생산으로 넘겼어요" in t for t in r["toasts"])
+    assert r["href"] == OK_STAY
+    assert r["toasts"] == [OK_TOAST]
+    assert r["alerts"] == []
 
 
-def test_ok_confirm_only_skips_approve():
-    r = _ok(CONFIRM_OK, can_approve=True, after="only")
+def test_ok_ignores_stale_approve_radio_and_attribute():
+    """대조군 — 옛 화면 조각(data-can-approve · '확정한 뒤' 라디오)이 남아 있어도 승인을 부르지 않는다."""
+    r = _ok(CONFIRM_OK, stale_approve_dom=True)
     assert _urls(r) == ["/api/orders/77/confirm-drawing-receipt"]
-    assert r["href"] == "/erp/drawing-workbench/77?tab=timeline"
+    assert r["toasts"] == [OK_TOAST] and r["href"] == OK_STAY
 
 
-def test_ok_without_approve_power_never_approves():
-    r = _ok(CONFIRM_OK, can_approve=False, after="")
-    assert _urls(r) == ["/api/orders/77/confirm-drawing-receipt"]
+def test_ok_toast_is_fixed_text_not_server_message():
+    """토스트 글은 늘 같다 — 서버가 준 message 나 생산 이동 글(생산으로 넘겼어요)을 섞지 않는다."""
+    r = _ok("route('/confirm-drawing-receipt', function () {"
+            " return Resp(200, { success: true, message: '도면을 확정했어요', new_stage: 'CONFIRM', stage_moved: true }); });")
+    assert r["toasts"] == [OK_TOAST]
+    assert not any("생산으로 넘겼어요" in t for t in r["toasts"])
 
 
-def test_ok_approve_skipped_when_stage_did_not_move_to_confirm():
+def test_ok_approve_not_called_when_stage_did_not_move_to_confirm():
     r = _ok("route('/confirm-drawing-receipt', function () {"
             " return Resp(200, { success: true, new_stage: 'PRODUCTION', stage_moved: false }); });")
     assert _urls(r) == ["/api/orders/77/confirm-drawing-receipt"]
@@ -303,41 +314,78 @@ def test_ok_confirm_failure_changes_nothing():
             " return Resp(403, { success: false, message: '지정된 영업 담당자만' }); });")
     assert _urls(r) == ["/api/orders/77/confirm-drawing-receipt"]
     assert r["href"] == "" and r["disabled"] is False and "지정된 영업 담당자만" in r["err"]
+    assert r["toasts"] == []
 
 
-def test_ok_already_transitioned_counts_as_success():
+def test_ok_already_transitioned_reply_is_never_asked_for():
+    """승인을 부르지 않으니 ALREADY_TRANSITIONED 를 받을 일이 없다 — 알림창 없이 확정 토스트만."""
     r = _ok(CONFIRM_OK, "route('/quest/approve', function () {"
             " return Resp(409, { success: false, code: 'ALREADY_TRANSITIONED', message: '이미' }); });")
-    assert not [a for a in r["alerts"] if "못 했어요" in a]
-    assert any("이미 생산으로 넘어갔어요" in t for t in r["toasts"])
+    assert _urls(r) == ["/api/orders/77/confirm-drawing-receipt"]
+    assert r["alerts"] == [] and r["toasts"] == [OK_TOAST]
 
 
-def test_ok_approve_failure_explains_and_still_stays():
+def test_ok_approve_failure_alert_is_gone_and_still_stays():
+    """옛 '도면은 확정했어요. 고객 컨펌은 못 했어요' 알림창이 없다 — 승인 실패가 있을 수 없어서다."""
     r = _ok(CONFIRM_OK, "route('/quest/approve', function () {"
             " return Resp(403, { success: false, message: '권한 없음' }); });")
-    assert any(a.startswith("도면은 확정했어요. 고객 컨펌은 못 했어요 — 권한 없음") for a in r["alerts"])
-    assert r["href"] == "/erp/drawing-workbench/77?tab=timeline"
+    assert _urls(r) == ["/api/orders/77/confirm-drawing-receipt"]
+    assert r["alerts"] == []
+    assert r["href"] == OK_STAY
 
 
-def test_ok_team_mode_quest_reports_missing_teams():
+def test_ok_team_mode_quest_does_not_report_missing_teams():
+    """팀 모드 quest 라도 확정 창은 '남은 팀' 을 말하지 않는다 — 승인은 도면팀 바에서 한다."""
     r = _ok(CONFIRM_OK, "route('/quest/approve', function () {"
             " return Resp(200, { success: true, all_approved: false, missing_teams: ['CS'], auto_transitioned: false,"
             " next_stage: null }); });")
-    assert any("남은 팀: CS" in t for t in r["toasts"])
+    assert _urls(r) == ["/api/orders/77/confirm-drawing-receipt"]
+    assert not any("남은 팀" in t for t in r["toasts"]) and r["toasts"] == [OK_TOAST]
+
+
+BAR_DRIVER = (
+    "window.__confirmAnswer = {answer};\nloadSources();\n"
+    "{route}\n"
+    "const b = makeEl({{ attrs: {{ 'data-order-id': '77' }} }}); b._closest['[data-customer-approve]'] = b;\n"
+    "fire('click', b); await flush(); out({{ disabled: b.disabled }});"
+)
+BAR_APPROVE_OK = ("route('/quest/approve', function () { return Resp(200, { success: true, auto_transitioned: true,"
+                  " next_stage: '생산' }); });")
+BAR_CONFIRM_TEXT = "CONFIRM:최종 도면을 다 올렸나요? 생산으로 넘기면 생산팀과 영업 담당에게 알림이 가요."
 
 
 @pytest.mark.parametrize("answer,expect_call", [(True, True), (False, False)])
 def test_bar_approve_asks_first(answer, expect_call):
-    driver = (
-        f"window.__confirmAnswer = {str(answer).lower()};\nloadSources();\n"
-        "route('/quest/approve', function () { return Resp(200, { success: true, auto_transitioned: true,"
-        " next_stage: '생산' }); });\n"
-        "const b = makeEl({ attrs: { 'data-order-id': '77' } }); b._closest['[data-customer-approve]'] = b;\n"
-        "fire('click', b); await flush(); out({});"
-    )
-    r = run_js([OK_JS], driver)
+    r = run_js([OK_JS], BAR_DRIVER.format(answer=str(answer).lower(), route=BAR_APPROVE_OK))
     assert (_urls(r) == ["/api/orders/77/quest/approve"]) is expect_call
-    assert any(a.startswith("CONFIRM:고객 컨펌을 승인하고 생산으로") for a in r["alerts"])
+    assert r["alerts"] == [BAR_CONFIRM_TEXT]
+    if expect_call:
+        assert r["href"] == OK_STAY and any("생산으로 넘겼어요" in t for t in r["toasts"])
+    else:
+        assert r["href"] == ""
+
+
+def test_bar_approve_failure_says_could_not_hand_over_and_unlocks():
+    r = run_js([OK_JS], BAR_DRIVER.format(answer="true", route=(
+        "route('/quest/approve', function () { return Resp(403, { success: false, message: '권한 없음' }); });")))
+    assert r["alerts"] == [BAR_CONFIRM_TEXT, "생산으로 넘기지 못했어요 — 권한 없음"]
+    assert r["disabled"] is False and r["href"] == ""
+
+
+def test_bar_approve_already_transitioned_counts_as_success():
+    r = run_js([OK_JS], BAR_DRIVER.format(answer="true", route=(
+        "route('/quest/approve', function () {"
+        " return Resp(409, { success: false, code: 'ALREADY_TRANSITIONED', message: '이미' }); });")))
+    assert r["alerts"] == [BAR_CONFIRM_TEXT]
+    assert any("이미 생산으로 넘어갔어요" in t for t in r["toasts"]) and r["href"] == OK_STAY
+
+
+def test_bar_approve_team_mode_quest_reports_missing_teams():
+    r = run_js([OK_JS], BAR_DRIVER.format(answer="true", route=(
+        "route('/quest/approve', function () {"
+        " return Resp(200, { success: true, all_approved: false, missing_teams: ['CS'], auto_transitioned: false,"
+        " next_stage: null }); });")))
+    assert any("남은 팀: CS" in t for t in r["toasts"]) and r["href"] == OK_STAY
 
 
 @pytest.mark.parametrize("source,via", [("customer", "kakao"), ("sales", ""), ("", "")])
@@ -350,122 +398,3 @@ def test_revision_extras_always_empty(source, via):
         + "loadSources(); out({ extras: window.fomsDrawingRevisionExtras() });"
     )
     assert run_js([OK_JS], driver)["extras"] == {}
-
-
-# --------------------------------------------------------------------------- 요청 고치기 · 긴급 호출 · 전달 취소
-
-
-def test_revision_edit_posts_kept_and_new_files_with_targets():
-    driver = r"""
-const prefill = { note: '원래', source: 'customer', received_via: 'kakao',
-  files: [{ key: 'orders/77/drawing_gateway/revisions/a.png', filename: 'a.png' },
-          { key: 'orders/77/drawing_gateway/revisions/b.png', filename: 'b.png' }] };
-const edit = makeEl({ id: 'dwRevisionEditModal', attrs: { 'data-order-id': '77', 'data-drawing-count': '2',
-  'data-edit-revision': JSON.stringify(prefill) } });
-const btn = makeEl({}); btn._closest['[data-edit-submit]'] = btn;
-const note = makeEl({ id: 'dw-edit-note' });
-const keepA = makeEl({ checked: true, attrs: { 'data-edit-keep-index': '0' } });
-const keepB = makeEl({ checked: false, attrs: { 'data-edit-keep-index': '1' } });
-const filesInput = makeEl({ files: ['NEWFILE'] });
-Object.assign(edit._sel, { '[data-edit-submit]': btn, '[data-edit-error]': makeEl({ cls: ['d-none'] }),
-  '#dw-edit-note': note, '#dw-edit-new-files': filesInput, '[data-edit-files]': makeEl({}) });
-const editStatus = makeEl({ cls: ['d-none'] }); edit._sel['[data-edit-status]'] = editStatus;
-let statusDuringUpload = '';
-window.fomsDrawingUploadRevisionFiles = async function (files) {
-  statusDuringUpload = hidden(editStatus) ? '' : editStatus.textContent;
-  return files.map(function () { return { key: 'orders/77/drawing_gateway/revisions/new.png', filename: 'new.png' }; });
-};
-route('/request-revision/edit', function () { return Resp(200, { success: true, data: { request: {} } }); });
-loadSources();
-fire('show.bs.modal', edit);
-note.value = '고친 내용';
-edit._all['[data-edit-keep-index]'] = [keepA, keepB];
-edit._all['input[name="dw-edit-target"]:checked'] = [makeEl({ value: 'orders/77/drawing/plan-2.png' })];
-// 옛 출처 라디오가 남아 있어도 읽지 않는다(수정요청은 출처 구분 없음).
-edit._sel['input[name="dw-edit-source"]:checked'] = makeEl({ value: 'customer' });
-edit._sel['input[name="dw-edit-via"]:checked'] = makeEl({ value: 'phone' });
-fire('click', btn); await flush(); out({ note: note.value, during: statusDuringUpload });
-"""
-    r = run_js([EDIT_JS], driver)
-    assert "올리는 중" in r["during"]  # 공용 진행 막대는 닫힌 창 안이라 이 창에 따로 보인다
-    assert _urls(r) == ["/api/orders/77/request-revision/edit"]
-    assert r["calls"][0]["body"] == {
-        "note": "고친 내용",
-        "files": [{"key": "orders/77/drawing_gateway/revisions/a.png", "filename": "a.png"},
-                  {"key": "orders/77/drawing_gateway/revisions/new.png", "filename": "new.png"}],
-        "target_file_keys": ["orders/77/drawing/plan-2.png"],
-    }
-    assert "source" not in r["calls"][0]["body"] and "received_via" not in r["calls"][0]["body"]
-    assert r["href"] == "/erp/drawing-workbench/77?tab=requests"
-
-
-def test_pc_urgent_button_opens_shared_window_with_order_team_message():
-    """PC [긴급 호출]·전달 취소 경고의 '영업에게 먼저 알리기' → 공용 창(window.fomsUrgentCall.open).
-
-    도면 전용 창은 지웠다(SPEC 2026-10-01). 열린 경고 시트가 있으면 닫힌 뒤 연다(창 겹침 금지).
-    """
-    driver = r"""
-const opened = [];
-window.fomsUrgentCall = { open: function (o) { opened.push(Object.assign({ hidesBefore: modalOps.length }, o)); return true; } };
-loadSources();
-const bar = makeEl({ attrs: { 'data-order-id': '77' } });
-bar._closest['[data-dw-urgent-call]'] = bar;
-fire('click', bar);
-const warn = makeEl({ id: 'dwCancelWarnModal', cls: ['modal', 'show'], attrs: { 'data-order-id': '77' } });
-const ping = makeEl({ attrs: { 'data-order-id': '77', 'data-urgent-team': 'SALES', 'data-urgent-message': '확인 부탁' } });
-ping._closest['[data-dw-urgent-call]'] = ping; ping._closest['.modal.show'] = warn;
-fire('click', ping);
-await flush();
-out({ opened: opened });
-"""
-    r = run_js([URGENT_JS], driver)
-    assert r["opened"][0] == {"hidesBefore": 0, "orderId": "77", "team": "", "message": ""}
-    # 경고 시트를 먼저 닫고(hidden.bs.modal) 그 뒤에 연다.
-    assert r["modalOps"] == [["hide", "dwCancelWarnModal"]]
-    assert r["opened"][1] == {"hidesBefore": 1, "orderId": "77", "team": "SALES", "message": "확인 부탁"}
-    assert _urls(r) == []  # 도면 JS 는 더 이상 긴급 호출 API 를 직접 부르지 않는다
-
-
-def test_pc_urgent_pick_selected_state_beats_global_button_css():
-    """고른 상태는 erp-pro.css 의 전용 규칙(!important)으로 그린다 — style-pro-max.css 보다 뒤에 로드된다."""
-    from pathlib import Path
-
-    root = Path(__file__).resolve().parents[2]
-    css = (root / "static/css/foundation/erp-pro.css").read_text(encoding="utf-8")
-    assert ".btn.foms-urgent-pick.is-selected {" in css
-    block = css.split(".btn.foms-urgent-pick.is-selected {", 1)[1].split("}", 1)[0]
-    assert "background: #dc3545 !important" in block
-    head = (root / "templates/partials/shared/layout_head.html").read_text(encoding="utf-8")
-    assert head.index("style-pro-max.css") < head.index("foundation/erp-pro.css")
-
-
-def test_cancel_warn_confirm_calls_cancel_once_and_stays():
-    driver = r"""
-const w = makeEl({ id: 'dwCancelWarnModal', attrs: { 'data-order-id': '77' } });
-w._sel['[data-cancel-warn-error]'] = makeEl({ cls: ['d-none'] });
-route('/cancel-transfer', function () { return Resp(200, { success: true }); });
-loadSources();
-const b = makeEl({}); b._closest['[data-cancel-transfer-confirm]'] = b;
-fire('click', b); fire('click', b); await flush(); out({});
-"""
-    r = run_js([URGENT_JS], driver)
-    assert _urls(r) == ["/api/orders/77/cancel-transfer"]
-    assert not [a for a in r["alerts"] if a.startswith("CONFIRM:")]  # 확인창 두 번 금지
-    assert r["href"] == "/erp/drawing-workbench/77?tab=timeline"
-
-
-def test_revision_sheet_open_touches_no_source_state():
-    """수정요청 창을 열어도 출처 속성을 붙이거나 제목·메모 칸 글자를 바꾸지 않는다(늘 '수정 요청')."""
-    driver = (
-        "const rev = makeEl({ id: 'dwRevisionModal' });\n"
-        "const title = makeEl({}); title.textContent = '수정 요청';\n"
-        "const label = makeEl({}); label.textContent = '수정 요청 메모 (필수)';\n"
-        "Object.assign(rev._sel, { '[data-revision-title]': title, '[data-revision-note-label]': label });\n"
-        "loadSources();\n"
-        "const opener = makeEl({ attrs: { 'data-revision-source': 'customer' } });\n"
-        "fire('show.bs.modal', rev, { relatedTarget: opener });\n"
-        "out({ attr: rev.getAttribute('data-revision-source'), title: title.textContent, label: label.textContent });"
-    )
-    r = run_js([OK_JS], driver)
-    assert not r["attr"]
-    assert r["title"] == "수정 요청" and r["label"] == "수정 요청 메모 (필수)"

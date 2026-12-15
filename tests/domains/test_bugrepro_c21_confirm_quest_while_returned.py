@@ -145,6 +145,11 @@ def _walk_to_returned(client, tag: str) -> tuple[int, _Actor]:
     return order_id, sales
 
 
+def _login_drawing_team(client, tag: str) -> None:
+    """고객컨펌 승인(생산으로 넘기기)은 도면팀 몫이다(2026-12-15) — 영업이면 도면 게이트 전에 403 이라 시험이 무뎌진다."""
+    _login(client, _make_user(f"c21_drawing_go_{tag}", team="DRAWING"))
+
+
 def _assert_still_confirm_and_unconfirmed(order_id: int, resp, entry: str) -> None:
     """RETURNED 에서의 전진 시도는 4xx 이고, 단계·고객확인·전이 이벤트가 그대로여야 한다."""
     saved = _reload(order_id)
@@ -167,6 +172,7 @@ def _assert_still_confirm_and_unconfirmed(order_id: int, resp, entry: str) -> No
 # --------------------------------------------------------------------------- #
 def test_c21_confirm_approve_rejected_while_drawing_returned(client):
     order_id, _sales = _walk_to_returned(client, "main")
+    _login_drawing_team(client, "main")
 
     resp = client.post(f"/api/orders/{order_id}/quest/approve", json={})
 
@@ -183,6 +189,8 @@ def test_c21_confirm_approve_rejected_while_drawing_returned(client):
 # --------------------------------------------------------------------------- #
 def test_c21_control_confirm_approve_passes_when_drawing_confirmed(client):
     order_id, _sales = _walk_to_confirmed(client, "ctrl")
+    # 고객컨펌 승인(생산으로 넘기기)은 도면팀 몫이다(2026-12-15).
+    _login_drawing_team(client, "ctrl")
 
     resp = client.post(f"/api/orders/{order_id}/quest/approve", json={})
 
@@ -226,6 +234,7 @@ def _walk_to_completed_confirm_quest_then_returned(client, tag: str) -> tuple[in
 def test_c21_retransition_rejected_while_drawing_returned(client):
     """완료 quest + stage CONFIRM 의 [고객 컨펌 완료](재전이)도 RETURNED 면 막혀야 한다."""
     order_id, _sales = _walk_to_completed_confirm_quest_then_returned(client, "retr")
+    _login_drawing_team(client, "retr")
 
     resp = client.post(f"/api/orders/{order_id}/quest/approve", json={})
 
@@ -281,12 +290,13 @@ def test_c21_generic_status_advance_keeps_confirm_while_drawing_returned(
 
 def test_c21_confirm_cta_not_offered_while_drawing_returned(client):
     """화면 SSOT(PC 그리드·모바일 큐 카드·모바일 상세가 읽는 payload)도 버튼을 내밀면 안 된다."""
-    order_id, sales = _walk_to_returned(client, "cta")
+    order_id, _sales = _walk_to_returned(client, "cta")
     order = _reload(order_id)
+    drawing_team = _make_user("c21_drawing_cta", team="DRAWING")  # 승인 단추는 도면팀에게만 열린다(2026-12-15)
 
     payload = build_current_quest_payload(
         sd=order.structured_data, stage="CONFIRM", stage_code="CONFIRM",
-        order=order, current_user=sales.load(),
+        order=order, current_user=drawing_team.load(),
     )
 
     assert payload is not None

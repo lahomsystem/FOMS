@@ -3,7 +3,8 @@
 * ``confirm-drawing-receipt`` 본문의 선택 키 ``customer_ok``·``customer_ok_via``·``customer_ok_note``
   가 마지막 ``CONFIRM_RECEIPT`` 이력 항목에 ``customer_ok`` 로 붙는다. 값이 이상하면 버리고
   확정은 진행한다(설명용 값으로 확정을 막지 않는다). 라우트 파일은 한 줄도 늘지 않는다.
-* 도면 탭의 [고객 OK · 확정]은 확정 → ``quest/approve`` 를 차례로 부른다. 새 흐름이
+* 도면 탭의 [고객 OK · 확정](영업)은 확정(고객컨펌 완료)까지만 한다. 생산으로 넘기기(``quest/approve``)는
+  도면팀 + 관리자만 할 수 있다(2026-12-15) — 영업·CS 는 role 이 MANAGER 여도 403. 흐름이
   C21 게이트(도면 CONFIRMED 아니면 409)를 그대로 타고, 컨펌 가능 예측
   ``can_approve_after_confirm`` 이 승인 라우트와 **같은 quest 고르기**를 쓴다.
 """
@@ -23,6 +24,7 @@ SALES = "영업확정"
 
 
 _user = partial(create_user, role="MANAGER", team="SALES", name=SALES)
+_drafter = partial(create_user, role="STAFF", team="DRAWING", name="도면확정")
 
 
 def _login(client, user):
@@ -123,13 +125,15 @@ def test_non_string_note_is_dropped(client):
     assert ok["note"] == "" and ok["via"] is None and ok["confirmed_by_customer"] is True
 
 
-# ── ④ 확정 → 컨펌 → 생산 ─────────────────────────────────────────────────────
-def test_confirm_then_approve_moves_to_production(client):
-    _login(client, _user("ok_d"))
+# ── ④ 영업이 확정 → 도면팀이 생산으로 넘기기 ─────────────────────────────────
+def test_confirm_by_sales_then_drawing_team_approve_moves_to_production(client):
+    sales = _user("ok_d")
+    _login(client, sales)
     oid = _order()
     res = _confirm(client, oid, customer_ok=True)
     assert res.status_code == 200
     assert res.get_json()["new_stage"] == "CONFIRM"
+    _login(client, _drafter("ok_d_draw"))
     res2 = _approve(client, oid)
     assert res2.status_code == 200, res2.get_json()
     body = res2.get_json()
@@ -137,9 +141,31 @@ def test_confirm_then_approve_moves_to_production(client):
     assert _sd(oid)["workflow"]["stage"] == "PRODUCTION"
 
 
+def test_sales_manager_cannot_approve_confirm_stage_but_drawing_team_can(client):
+    """음성 대조군(2026-12-15) — 영업은 role 이 MANAGER 여도 고객컨펌 승인이 403, 같은 주문을 도면팀은 통과한다."""
+    sales = _user("ok_d2")
+    _login(client, sales)
+    oid = _order()
+    assert _confirm(client, oid, customer_ok=True).status_code == 200
+    denied = _approve(client, oid, key="k-sales")
+    assert denied.status_code == 403, denied.get_json()
+    sd = _sd(oid)
+    assert sd["workflow"]["stage"] == "CONFIRM" and sd["drawing_status"] == "CONFIRMED"
+    assert not (sd.get("blueprint") or {}).get("customer_confirmed")
+    # CS 도 마찬가지.
+    _login(client, create_user("ok_d2_cs", role="MANAGER", team="CS", name="씨에스"))
+    assert _approve(client, oid, key="k-cs").status_code == 403
+    assert _sd(oid)["workflow"]["stage"] == "CONFIRM"
+    # 대조군: 도면팀은 같은 주문을 넘긴다.
+    _login(client, _drafter("ok_d2_draw"))
+    ok = _approve(client, oid, key="k-draw")
+    assert ok.status_code == 200, ok.get_json()
+    assert _sd(oid)["workflow"]["stage"] == "PRODUCTION"
+
+
 # ── ⑤ C21 고정 ───────────────────────────────────────────────────────────────
 def test_c21_approve_on_returned_confirm_order_is_409(client):
-    _login(client, _user("ok_e"))
+    _login(client, _drafter("ok_e"))  # 도면 게이트(409)가 보이도록 승인 권한이 있는 도면팀으로
     oid = _order(stage="CONFIRM", drawing_status="RETURNED")
     res = _approve(client, oid)
     assert res.status_code == 409
@@ -148,8 +174,8 @@ def test_c21_approve_on_returned_confirm_order_is_409(client):
 
 # ── ⑥ 컨펌 권한 없는 사용자 ─────────────────────────────────────────────────
 def test_user_without_approve_right_confirms_but_approve_is_403(client):
-    # 주문 담당 영업이라 확정은 되지만, 이 주문의 고객 컨펌 quest 는 생산팀 승인으로 넓혀 저장돼
-    # 있어(정책보다 넓은 저장값은 존중된다) 영업은 승인 팀이 아니다.
+    # 주문 담당 영업이라 확정은 되지만, 고객컨펌 승인(생산으로 넘기기)은 도면팀 몫이라 영업은 403 이다
+    # (2026-12-15 — quest 가 생산팀 승인으로 넓혀 저장돼 있어도 같다).
     user = _user("ok_f", role="STAFF", team="SALES")
     _login(client, user)
     oid = _order(quests=[_confirm_quest(mode="team", required=("PRODUCTION",))])
@@ -168,12 +194,22 @@ def test_reconfirm_after_production_cannot_predict_approve(app):
     assert can_approve_after_confirm(user, order, order.structured_data) is False
 
 
-def test_predict_true_on_drawing_and_confirm_stage(app):
-    user = _user("ok_g2")
+def test_predict_true_on_drawing_and_confirm_stage_for_drawing_team(app):
+    user = _drafter("ok_g2")
     for stage in ("DRAWING", "CONFIRM", "고객컨펌"):
         oid = _order(stage=stage)
         order = db_session.get(Order, oid)
         assert can_approve_after_confirm(user, order, order.structured_data) is True, stage
+
+
+def test_predict_false_for_sales_and_cs_even_as_manager(app):
+    """음성 대조군 — 영업·CS 는 role 이 MANAGER 여도 같은 주문에서 False(2026-12-15)."""
+    for team in ("SALES", "CS"):
+        user = create_user(f"ok_g2_{team}", role="MANAGER", team=team, name=team)
+        for stage in ("DRAWING", "CONFIRM"):
+            oid = _order(stage=stage)
+            order = db_session.get(Order, oid)
+            assert can_approve_after_confirm(user, order, order.structured_data) is False, (team, stage)
 
 
 def test_predict_false_for_production_team_user(app):
@@ -195,16 +231,24 @@ def _bar_keys(app, client, oid):
 
 
 def test_confirm_only_then_bar_approve_confirm_then_production(app, client):
+    """영업 확정 → 영업 바는 production 링크 · 도면팀 바는 [생산으로 넘기기] 하나 → 승인 → 생산."""
     _login(client, _user("ok_h"))
     oid = _order()
     assert _confirm(client, oid, customer_ok=True).status_code == 200
     keys, cs = _bar_keys(app, client, oid)
-    assert "approve_confirm" in keys and "production" not in keys
-    assert cs["can_approve_after_confirm"] is True
+    assert "approve_confirm" not in keys and "production" in keys
+    assert cs["can_approve_after_confirm"] is False
+    _login(client, _drafter("ok_h_draw"))
+    keys_d, cs_d = _bar_keys(app, client, oid)
+    assert keys_d[0] == "approve_confirm" and "production" not in keys_d
+    assert cs_d["can_approve_after_confirm"] is True
     assert _approve(client, oid).status_code == 200
     assert _sd(oid)["workflow"]["stage"] == "PRODUCTION"
     keys_after, _ = _bar_keys(app, client, oid)
-    assert "approve_confirm" not in keys_after and "production" in keys_after
+    assert "approve_confirm" not in keys_after
+    _login(client, _user("ok_h_after"))
+    keys_sales, _ = _bar_keys(app, client, oid)
+    assert "approve_confirm" not in keys_sales and "production" in keys_sales
 
 
 def test_confirm_only_without_right_shows_production_link(app, client):
@@ -222,6 +266,7 @@ def test_old_team_mode_quest_success_but_not_all_approved(client):
     _login(client, _user("ok_i"))
     oid = _order(quests=[_confirm_quest(mode="team", required=("CS", "SALES"))])
     assert _confirm(client, oid).status_code == 200
+    _login(client, _drafter("ok_i_draw"))
     res = _approve(client, oid)
     assert res.status_code == 200, res.get_json()
     body = res.get_json()
@@ -235,6 +280,7 @@ def test_second_approve_is_already_transitioned(client):
     _login(client, _user("ok_j"))
     oid = _order()
     assert _confirm(client, oid).status_code == 200
+    _login(client, _drafter("ok_j_draw"))
     assert _approve(client, oid, key="k-a").status_code == 200
     res = _approve(client, oid, key="k-b")
     assert res.status_code == 409
@@ -243,23 +289,36 @@ def test_second_approve_is_already_transitioned(client):
 
 # ── ⑪ 예측과 승인 라우트가 같은 quest 를 고른다(모집단 안 대조군) ──────────
 def test_prediction_picks_same_quest_as_approve_route(client):
-    """같은 단계 quest 둘 — 완료된 것(SALES 가 승인 팀)과 열린 것(PRODUCTION 팀 모드).
+    """같은 단계 quest 둘 — 완료된 것(SALES 승인)과 열린 것(PRODUCTION 팀 모드).
 
-    승인 라우트는 열린 quest 를 고르므로 SALES 사용자는 403 이다. 예측이 완료 quest 를
-    골랐다면 True(= 버튼이 보이고 누르면 403)가 된다.
+    고객컨펌 승인은 도면팀 몫이라(2026-12-15) 예측과 라우트가 같은 답이어야 한다. 도면팀은 어느 quest 를
+    고르든 설 수 있으니, 고른 quest 가 같은지는 승인이 **열린 quest** 에 기록되는지로 본다.
+    영업은 어느 quest 든 False / 403(음성 대조군).
     """
-    user = _user("ok_k")
+    sales = _user("ok_k")
+    drafter = _drafter("ok_k_draw")
     done = _confirm_quest(status="COMPLETED", required=("SALES",), created="2026-09-10T00:00:00",
                           completed="2026-09-11T00:00:00")
     open_q = _confirm_quest(mode="team", required=("PRODUCTION",), created="2026-09-20T00:00:00")
     oid = _order(stage="CONFIRM", drawing_status="CONFIRMED", quests=[done, open_q])
     order = db_session.get(Order, oid)
-    assert can_approve_after_confirm(user, order, order.structured_data) is False
-    _login(client, user)
+    assert can_approve_after_confirm(sales, order, order.structured_data) is False
+    assert can_approve_after_confirm(drafter, order, order.structured_data) is True
+    _login(client, sales)
     assert _approve(client, oid).status_code == 403
-    # 대조군: 열린 quest 가 SALES 승인이면 예측도 True, 라우트도 200.
+    _login(client, drafter)
+    assert _approve(client, oid, key="k-1").status_code == 200
+    quests = _sd(oid)["quests"]
+    assert [q["status"] for q in quests if q["stage"] == "CONFIRM"][0] == "COMPLETED"
+    assert quests[0].get("team_approvals") in ({}, None), "승인이 완료된 옛 quest 에 기록됐다 — 열린 quest 여야 한다"
+    assert quests[1]["team_approvals"], "승인이 열린 quest 에 기록되지 않았다"
+    # 대조군: 열린 quest 가 SALES 승인이어도 영업은 여전히 False / 403, 도면팀은 True / 200.
     open_sales = _confirm_quest(mode="assignee", required=("SALES",), created="2026-09-20T00:00:00")
     oid2 = _order(stage="CONFIRM", drawing_status="CONFIRMED", quests=[done, open_sales])
     order2 = db_session.get(Order, oid2)
-    assert can_approve_after_confirm(user, order2, order2.structured_data) is True
+    assert can_approve_after_confirm(sales, order2, order2.structured_data) is False
+    assert can_approve_after_confirm(drafter, order2, order2.structured_data) is True
+    _login(client, sales)
+    assert _approve(client, oid2, key="k-2s").status_code == 403
+    _login(client, drafter)
     assert _approve(client, oid2, key="k-2").status_code == 200
