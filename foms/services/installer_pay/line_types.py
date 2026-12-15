@@ -27,6 +27,7 @@ REASON_ORPHAN_OVERRIDE = "짝을 잃은 고침"
 REASON_NO_DATE = "시공일 없음"          # 같은 주문 다른 품목은 이 달에 시공하는데 이 품목만 날이 없다
 REASON_NO_ITEMS = "품목 없음"           # 이 달 시공일이 있는데 살아 있는 품목이 하나도 없다
 REASON_WORKERS_CHANGED = "시공자 바뀜"  # AS 접수 전 시공자와 지금 시공자 칸이 다르다(본 시공 줄을 지금 이름으로 못 센다)
+REASON_AS_PAY_DECIDE = "유상 AS · 시공비 판단 필요"  # 월급 AS 기사님이 나간 유상 AS — 회계 담당자가 드릴지 정한다
 
 #: 단가 · 금액을 직접 넣으면 풀리는 까닭(§5.1.3 · §5.1.7).
 PRICE_REASONS = frozenset({REASON_NO_CATEGORY, REASON_NO_RATE, REASON_NOT_INSTALL, REASON_SIZE_CHECK})
@@ -41,6 +42,19 @@ CANCELLED_STATUSES = frozenset({"CANCELLED", "CANCELED"})
 
 
 # ── 넣는 자료 ─────────────────────────────────────────────
+@dataclass(frozen=True)
+class AsCase:
+    """AS 건 하나(``as_lifecycle.cycles[]``) — 그 건의 AS 줄이 시공 잘못 · 무상/유상 · 고객 금액 · 내용을 보인다."""
+
+    cycle_id: Optional[str]          # 건 번호(건 표식이 없는 옛 AS 주문이면 없음 — 시공 잘못을 적을 수 없다)
+    visit_date: Optional[str] = None
+    fault: bool = False              # 시공 잘못(``as_fault.is_fault``)
+    billing: str = ""                # 'free' | 'paid' | 'undecided' | ''(판정 기록 없음)
+    customer_amount: Optional[int] = None   # 유상일 때 고객이 낸 금액
+    content: str = ""                # AS 내용 앞부분
+    current: bool = False            # 지금 건
+
+
 @dataclass(frozen=True)
 class Roster:
     """설정이 아는 이름.
@@ -109,6 +123,8 @@ class OrderIn:
     as_workers: tuple[str, ...] = ()                # AS 때 ``shipment.construction_workers``
     order_dates: tuple[str, ...] = ()               # 주문 시공일(주문 칸, 없으면 ``order.scheduled_date``)
     workers_changed: bool = False                   # AS 접수 전 시공자와 지금 시공자 칸이 다르다
+    main_workers: tuple[str, ...] = ()              # 본 시공자 칸(``shipment.main_installers``) — 칸이 없는 옛 주문은 비움
+    as_cases: tuple["AsCase", ...] = ()             # AS 건 표(AS 상태 주문만 — :mod:`as_cases`)
 
 
 @dataclass(frozen=True)
@@ -258,6 +274,8 @@ class AsLine:
     entry_id: Optional[int] = None   # 확정 행(``kind='AS_VISIT'``)
     absent: bool = False             # 안 간 것으로 닫은 줄(0원 · 운임에 안 듦)
     salaried: bool = False           # 월급 받는 AS 전담 기사님 줄 — 저절로 0원으로 닫는다(운임에는 든다)
+    case: Optional[AsCase] = None    # 이 방문이 든 AS 건
+    fault_own: bool = False          # 시공 잘못 건에 본 시공자가 나갔다 — 0원으로 닫는다(운임에는 든다)
 
     @property
     def countable(self) -> bool:

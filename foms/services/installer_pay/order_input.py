@@ -7,11 +7,13 @@ from __future__ import annotations
 
 from typing import Any, Callable, Iterable, Optional
 
+from foms.services.installer_pay.as_cases import as_cases_from_structured
 from foms.services.installer_pay.line_types import ItemIn, OrderIn
 from foms.services.installer_pay.names import norm_name
 from foms.services.orders.construction_dates import split_date_text
 from foms.services.orders.item_construction_done import item_lines, order_construction_dates
 from foms.services.shipment.item_workers import clean_names, order_names, stored_map
+from foms.services.shipment.main_installers import has_main, main_names
 
 __all__ = ["as_workers_changed", "item_height_mm", "item_width_mm", "order_from_structured"]
 
@@ -133,7 +135,10 @@ def order_from_structured(order_id: int, structured_data: Any, *, status: str = 
     schedule = sd.get("schedule") if isinstance(sd.get("schedule"), dict) else {}
     as_visit = schedule.get("as_visit") if isinstance(schedule.get("as_visit"), dict) else {}
     as_date = str(as_visit.get("date") or "").strip()[:10] or None
+    main = has_main(sd)   # 본 시공자 칸이 있으면 본 시공 줄은 그 이름이라 '시공자 바뀜'을 올리지 않는다(옛 주문만 지금 규칙)
     return OrderIn(order_id=order_id, items=tuple(items), status=str(status or ""),
                    regional_days=frozenset(regional_days or ()), as_visit_date=as_date,
                    as_workers=tuple(as_workers or ()), order_dates=order_dates or fallback,
-                   workers_changed=as_workers_changed(sd))
+                   workers_changed=False if main else as_workers_changed(sd),
+                   main_workers=tuple(main_names(sd)) if main else (),
+                   as_cases=as_cases_from_structured(sd, str(status or "")))

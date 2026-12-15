@@ -40,8 +40,10 @@ from foms.services.erp_template_filters import item_spec_w300_value
 from foms.services.orders.drawing_confirm_partial import is_item_cancelled
 from foms.services.production.ship_dates import loaded_build_days
 from foms.services.shipment.item_workers import clean_names, day_item_names, order_names, stored_map
+from foms.services.shipment.main_installers import main_view
 from foms.services.shipment.separate_install import separate_map
 from foms.services.shipment_dashboard_helpers import shipment_dashboard_order_scope
+from foms.services.installer_pay.as_cases import as_case_dict
 from foms.services.installer_pay.distance import origin_from_settings, read_distances
 from foms.services.installer_pay.days import (
     REASON_NO_TAX_TYPE,
@@ -175,13 +177,11 @@ def _order_in(order: Any, sep_map: Mapping[str, str]) -> OrderIn:
     live = [it for it in raw if isinstance(it, dict) and not is_item_cancelled(it)]
     # 품목 시공자는 살아 있는 품목 전체를 한 번에 읽는다(출고 화면은 그날 보이는 품목 묶음으로 읽는다 — '표시 옮겨 읽기'가
     # 날마다 다를 수 있는 드문 주문은 어림이다).
-    per_item = day_item_names(sd, live, dict(sep_map))
+    main = main_view(sd)   # 본 시공 줄 이름 = 본 시공자 칸(없으면 시공자 칸). AS 줄 이름은 아래 as_workers(지금 칸 = AS 담당)
+    per_item = day_item_names(main, live, dict(sep_map))
     names_by_id = {id(it): names for it, names in zip(live, per_item)}
-    from_order = stored_map(sd) is None
-
-    def workers_of(item: dict) -> tuple[list[str], bool]:
-        return names_by_id.get(id(item), []), from_order
-
+    from_order = stored_map(main) is None
+    workers_of: Callable[[dict], tuple[list[str], bool]] = lambda item: (names_by_id.get(id(item), []), from_order)  # noqa: E731
     regional = [d.isoformat() for d in loaded_build_days(
         sd, regional=bool(order.is_regional), loading_date=order.shipping_scheduled_date)]
     return order_from_structured(order.id, sd, status=str(order.status or ""), units_of=item_spec_w300_value,
@@ -235,7 +235,7 @@ def _line_dict(line: Any, info: Mapping[int, Mapping[str, str]]) -> dict[str, An
 def _as_dict(line: Any, info: Mapping[int, Mapping[str, str]]) -> dict[str, Any]:
     return {"order_id": line.order_id, "worker": line.worker, "slot_worker": line.slot_worker,
             "amount": line.amount, "confirmed": line.confirmed, "absent": line.absent, "checks": list(line.checks),
-            "entry_id": line.entry_id, "salaried": line.salaried, **info.get(line.order_id, NO_CUSTOMER)}
+            "entry_id": line.entry_id, "salaried": line.salaried, **as_case_dict(line), **info.get(line.order_id, NO_CUSTOMER)}
 
 
 def _extra_dict(extra: Any, amount: int) -> dict[str, Any]:
