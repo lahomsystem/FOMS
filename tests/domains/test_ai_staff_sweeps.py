@@ -31,6 +31,7 @@ from foms.services.graft_flags import FLAGS
 from models import Order, PartnerOrg, SystemSetting
 from tools.cron import ai_staff_sweep, erp_actions_expire
 from tools.cron.nightly import NIGHTLY_STEPS, REPO_ROOT
+from tests.support.confirm_seed import confirmed_drawing_sd
 
 TODAY = get_today_kst()
 
@@ -255,10 +256,14 @@ def test_o2_starts_at_level_zero_then_proposes_when_raised(proposers):
     fresh = _order("MEASURE", stage_days=1, **_quest("MEASURE", "COMPLETED"))
     drawing = _order("DRAWING", stage_days=3, **_quest("DRAWING", "COMPLETED"))
     confirm_blocked = _order("CONFIRM", stage_days=3, **_quest("CONFIRM", "COMPLETED"))  # 도면 수령 확정 전
-    confirm_ok = _order("CONFIRM", stage_days=3, drawing={"status": "CONFIRMED"}, **_quest("CONFIRM", "COMPLETED"))
+    # 확정만 되고 최종 도면이 아직이면 넘기자고 하지 않는다(2026-12-15 도면팀이 최종 도면을 다 올려야 넘김).
+    no_final = confirmed_drawing_sd()
+    no_final["drawing_transfer_history"] = [h for h in no_final["drawing_transfer_history"] if not h.get("final_upload")]
+    confirm_no_final = _order("CONFIRM", stage_days=3, **no_final, **_quest("CONFIRM", "COMPLETED"))
+    confirm_ok = _order("CONFIRM", stage_days=3, **confirmed_drawing_sd(), **_quest("CONFIRM", "COMPLETED"))
     result = _sweep()
     assert result.by_rule["O2"] == 2 and _made("advance_stage") == {stuck.id, confirm_ok.id}
-    assert not {open_quest.id, fresh.id, drawing.id, confirm_blocked.id} & _made("advance_stage")
+    assert not {open_quest.id, fresh.id, drawing.id, confirm_blocked.id, confirm_no_final.id} & _made("advance_stage")
 
 
 # ── O3 도면 담당 ────────────────────────────────────────────────────────
@@ -462,7 +467,7 @@ def test_o2_rejected_comes_back_only_when_the_stage_changes(proposers):
     sd = copy.deepcopy(order.structured_data)
     sd["workflow"]["stage"] = "CONFIRM"
     sd.update(_quest("CONFIRM", "COMPLETED"))
-    sd["drawing"] = {"status": "CONFIRMED"}
+    sd.update(confirmed_drawing_sd())  # 확정 + 최종 도면 올림(2026-12-15 넘기기 조건)
     order.structured_data = sd
     flag_modified(order, "structured_data")
     sync_erp_flat_columns(order, sd)
