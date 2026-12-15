@@ -21,7 +21,8 @@ JS_FILES = (
     "static/js/drawing/workbench-board-actions.js",
 )
 DASHBOARD_JS = "static/js/drawing/workbench-dashboard.js"
-PIN = "?v=20261215a"
+PIN = "?v=20261215b"
+PIN_DASH = "?v=20261215a"
 
 
 def _read(rel: str) -> str:
@@ -126,7 +127,7 @@ def test_pins_and_defer() -> None:
     assert board.index("workbench-board-data.js") < board.index("workbench-board-render.js") < board.index(
         "workbench-board-actions.js")
     body = _read(BODY)
-    assert f"workbench-dashboard.js') }}}}{PIN}" in body
+    assert f"workbench-dashboard.js') }}}}{PIN_DASH}" in body
 
 
 def test_js_files_under_300_lines_and_guarded() -> None:
@@ -183,3 +184,12 @@ def test_dashboard_js_assign_modal_works_on_board() -> None:
 @pytest.mark.parametrize("label", ["대기중", "작업중", "수정 요청됨", "확정 대기", "최종 도면 기다림", "생산 넘김 준비됨"])
 def test_stage_labels_match_mockup(label: str) -> None:
     assert f"label: '{label}'" in _read(JS_FILES[0])
+
+
+def test_default_view_is_construction_day():
+    """처음 열면 시공일로 보기가 기본이다(2026-12-15 사장님 '시공일 기준으로 default')."""
+    js = (ROOT / "static/js/drawing/workbench-board-data.js").read_text(encoding="utf-8")
+    assert "key: 'cd', hide" in js
+    board = (ROOT / "templates/drawing/partials/workbench_board_b4.html").read_text(encoding="utf-8")
+    assert 'data-k="cd" aria-pressed="true"' in board
+    assert 'data-k="dl" aria-pressed="false"' in board
