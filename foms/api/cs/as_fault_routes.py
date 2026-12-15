@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+import logging
 from typing import Any, Optional
 
 from flask import g, jsonify, request, session
@@ -31,6 +32,8 @@ from foms.services.orders.as_fault import FAULT_KEY, is_fault, set_fault
 from foms.services.orders.as_log import append_system_log, current_as_cycle_id
 
 POLICY_AS_FAULT = "STATE_AS_FAULT"
+
+logger = logging.getLogger(__name__)
 
 _TEXT_ON = "시공 잘못으로 표시함"
 _TEXT_OFF = "시공 잘못 표시를 풀었음"
@@ -104,6 +107,7 @@ def api_as_fault(order_id: int):
                 changed=_apply_fault(sd, cycle_id=cycle_id, value=value, user_id=user_id, at=at)),
         )
     except Exception as exc:  # noqa: BLE001 - 계약 위반은 409, 그 밖은 500 (as_orders 와 같은 매핑)
+        logger.warning("api_as_fault 저장 실패 order=%s cycle=%s", order_id, cycle_id, exc_info=True)
         resp, status = _as_error_response(db, exc)
         body = resp.get_json() or {}
         return _fail(str(body.get("message") or "저장하지 못했습니다."), status)
