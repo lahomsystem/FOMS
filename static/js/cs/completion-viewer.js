@@ -85,7 +85,7 @@
   function closeViewer(fromPop) {
     if (!viewer) return;
     viewer.el.remove();
-    document.removeEventListener('keydown', onKey);
+    document.removeEventListener('keydown', onKey, true);
     viewer = null;
     if (!fromPop && hist.pushed && window.history.state && window.history.state.cmpViewer) {
       hist.expectPop = true;
@@ -105,7 +105,7 @@
   });
 
   function onKey(event) {
-    if (!viewer) return;
+    if (!viewer || document.querySelector('#global-image-viewer[aria-hidden="false"]')) return;  // 공통 크게 보기 창이 열려 있으면 그쪽 키
     if (event.key === 'Escape') closeViewer();
     else if (event.key === 'ArrowLeft') step(-1);
     else if (event.key === 'ArrowRight') step(1);
@@ -155,7 +155,6 @@
       (v.photos.length > 1 ? '<div class="foms-cmp-viewer__strip">' + strip + '</div>' : '') +
       '<div class="foms-cmp-viewer__memo"><div class="foms-cmp-viewer__memo-title">' + memoTitle + '</div>' +
       '<div class="foms-cmp-viewer__memo-body">' + ns.esc(memoBody || '없음') + '</div></div>' + upload + (ns.viewerAsideHtml ? ns.viewerAsideHtml(v, cur) : '');
-    if (ns.attachZoom) ns.attachZoom(v.el.querySelector('.foms-cmp-viewer__frame'));  // 크게 · 작게 보기(completion-zoom.js)
     var shown = v.el.querySelector('.foms-cmp-viewer__frame img');
     if (shown && cur && v.full[cur.url]) shown.replaceWith(v.full[cur.url]);  // 이미 받은 원본은 다시 받지 않는다
     else if (shown && cur && cur.mid) {
@@ -170,9 +169,15 @@
     if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
 
+  /** 사진을 누르면 FOMS 공통 사진 크게 보기 창으로(휠 · 두 손가락 · 끌기 확대는 그 창 몫). */
+  function openBig() {
+    if (!window.GlobalImageViewer || !window.GlobalImageViewer.open) return;
+    window.GlobalImageViewer.open(viewer.photos.map(function (p) { return { view_url: p.url, filename: p.filename, key: p.key }; }), viewer.index);
+  }
+
   ns.openViewer = function (order, kind, index) {
     if (!order) return;
-    if (viewer) { viewer.el.remove(); document.removeEventListener('keydown', onKey); viewer = null; }  // 기록은 그대로 다시 쓴다
+    if (viewer) { viewer.el.remove(); document.removeEventListener('keydown', onKey, true); viewer = null; }  // 기록은 그대로 다시 쓴다
     var photos = ns.buildPhotos(order, kind === 'as' ? 'as' : 'construction').map(photoEntry);
     var sign = kind === 'as' ? null : signEntry(order);
     if (sign) photos.push(sign);
@@ -186,7 +191,7 @@
     viewer = { el: el, order: order, kind: kind === 'as' ? 'as' : 'construction', photos: photos, full: {}, pre: {}, index: Math.min(Math.max(index || 0, 0), Math.max(photos.length - 1, 0)) };
     paint();
     pushViewerState();
-    document.addEventListener('keydown', onKey);
+    document.addEventListener('keydown', onKey, true);
     el.addEventListener('click', function (event) {
       if (event.target === el || event.target.closest('[data-viewer-close]')) { closeViewer(); return; }
       var stepBtn = event.target.closest('[data-viewer-step]');
@@ -194,6 +199,7 @@
       var go = event.target.closest('[data-viewer-go]');
       if (go) { viewer.index = parseInt(go.getAttribute('data-viewer-go'), 10) || 0; paint(); return; }
       if (event.target.closest('[data-viewer-upload]')) ns.pickUpload(viewer.order);
+      if (event.target.closest('.foms-cmp-viewer__frame img')) openBig();
     });
   };
 

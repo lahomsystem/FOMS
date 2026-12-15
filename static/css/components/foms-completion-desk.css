@@ -528,53 +528,8 @@
   object-fit: contain;
   background: #14121f;
 }
-/* 사진 크게 · 작게 보기(completion-zoom.js): 확대 값은 칸의 CSS 변수, 사진만 움직인다 */
-.foms-cmp-viewer__frame { position: relative; touch-action: none; }
-.foms-cmp-viewer__frame img {
-  transform: translate(var(--cmp-zx, 0px), var(--cmp-zy, 0px)) scale(var(--cmp-z, 1));
-  transform-origin: 50% 50%;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-user-drag: none;
-  cursor: zoom-in;
-}
-.foms-cmp-viewer__frame.is-zoomed img { cursor: grab; }
-.foms-cmp-viewer__frame.is-panning img { cursor: grabbing; }
-.foms-cmp-viewer__zoom {
-  position: absolute;
-  left: 50%;
-  bottom: 12px;
-  transform: translateX(-50%);
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 999px;
-  background: rgba(20, 18, 31, 0.72);
-}
-.foms-cmp-viewer__zoom button {
-  width: 44px;
-  height: 44px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: #ffffff;
-  font-size: calc(24px * var(--foms-fs, 1));
-  font-weight: 700;
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.foms-cmp-viewer__zoom button.is-level {
-  width: auto;
-  min-width: 68px;
-  padding: 0 10px;
-  font-size: calc(15px * var(--foms-fs, 1));
-}
-.foms-cmp-viewer__zoom button:disabled { opacity: 0.35; }
-.foms-cmp-viewer__zoom button:not(:disabled):hover { background: rgba(255, 255, 255, 0.14); }
+/* 사진을 누르면 FOMS 공통 사진 크게 보기 창(GlobalImageViewer)이 열린다 */
+.foms-cmp-viewer__frame img { cursor: zoom-in; }
 .foms-cmp-viewer__nav {
   position: absolute;
   top: 50%;
@@ -805,7 +760,7 @@
   }
   .foms-cmp-viewer__chip.is-active { border-color: #ffffff; }
   .foms-cmp-viewer__strip::after {
-    content: "← → 키로 넘기기 · 휠로 크게 · Esc 닫기";
+    content: "← → 키로 넘기기 · 사진을 누르면 크게 · Esc 닫기";
     flex: none;
     margin-left: 10px;
     font-size: calc(13px * var(--foms-fs, 1));
