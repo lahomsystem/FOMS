@@ -47,6 +47,16 @@
       </span>
     </label>
 
+    {% if can_edit_erp|default(false) %}
+    <label class="erp-as-reintake-sheet__check" for="erp-as-reintake-fault">
+      <input type="checkbox" id="erp-as-reintake-fault" data-as-reintake-fault>
+      <span class="erp-as-reintake-sheet__check-text">
+        시공자 잘못으로 난 AS 예요
+        <span class="erp-as-reintake-sheet__check-sub">체크하면 이 AS 는 시공비를 주지 않아요</span>
+      </span>
+    </label>
+    {% endif %}
+
     {# 비용: 현장 기사에게는 선택권을 주지 않는다(안내만). 무상/유상은 보증기간·과실 책임
        판단이라 현장에서 알 수 없는 정보(계약·이전 클레임)가 필요하고, 기사가 고른 값이
        화면에 남으면 고객이 금액 약속으로 받아들여 분쟁이 된다.

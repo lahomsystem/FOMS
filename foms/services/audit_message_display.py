@@ -229,6 +229,7 @@ ACTION_LABELS: dict[str, str] = {
     "AS_CANCELLED": "AS 접수 취소",
     "AS_CATEGORY_CHANGED": "AS 분류 변경",
     "AS_BILLING_DECIDED": "AS 비용 판정",
+    "AS_FAULT_MARKED": "AS 시공 잘못 표시",
     "AS_ROUND_VERDICT": "AS 회차 판정",
     "AS_SCHEDULE_LINK_CHANGED": "AS 기준 일정",
     "AS_SALES_DELIVERY_CHANGED": "AS 전달 배정",
