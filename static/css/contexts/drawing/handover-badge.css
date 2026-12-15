@@ -1,8 +1,8 @@
 /* 도면 작업실 목록 — 고객컨펌 뒤 생산 넘김 배지 두 가지(PC 표 · 휴대폰 카드 공용).
-   시안 Dashboard.dc.html L29·L39·L45·L49: 둥근 알약, 굵은 14px 글자, 보라(기다림) · 초록(준비됨). 무채색 금지. */
+   시안 Dashboard.dc.html L29·L39·L45·L49: 둥근 알약, 굵은 14px 글자, 보라(기다림) · 초록(준비됨). 무채색 금지.
+   배지가 있으면 도면 상태 배지 대신 이것만 그린다(시안 "지금 '고객컨펌' 배지 자리") — 앞 여백은 두지 않는다. */
 .dw-handover-badge {
     display: inline-block;
-    margin-left: 4px;
     padding: 5px 12px;
     border-radius: 999px;
     font-weight: 700;

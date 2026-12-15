@@ -1,6 +1,27 @@
 /* 고객컨펌 뒤 생산으로 넘기기 — 도면팀 칸 · 확인 창 · 영업 컨펌 창 · 영업 진행 칸(2026-12-15, 시안 Workbench · Handover · Sales).
    머리 이름은 dw-fh- 로 둔다(목록 배지 .dw-handover-badge 와 겹치지 않게). 글자 크기는 화면 배율 변수를 따른다. */
 
+/* 상세 머리 — "#번호 고객명" · 넘김 배지 · 오른쪽 도면 담당(시안 Workbench L18-22) */
+.dw-fh-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.dw-fh-head__name {
+  font-size: calc(18px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: #0f172a;
+}
+.dw-fh-head__assignee {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: calc(15px * var(--foms-fs, 1));
+  color: #475569;
+}
+
 /* 머리 카드 배지 */
 .dw-fh-badge {
   display: inline-flex;
@@ -20,7 +41,7 @@
   flex-direction: column;
   gap: 16px;
   padding: 28px;
-  margin-bottom: 8px;
+  margin-bottom: 16px;
   background: #fff;
   border: 2px solid #8b5cf6;
   border-radius: 14px;
@@ -53,6 +74,7 @@
   justify-content: flex-end;
   gap: 10px;
 }
+/* 단추는 btn 클래스를 붙이지 않는다 — 전역 .btn 이 둥글기 · 굵기 · 테두리를 !important 로 덮기 때문. 모양은 여기서만 준다. */
 .dw-fh-btn {
   display: inline-flex;
   align-items: center;
@@ -61,13 +83,19 @@
   padding: 0 28px;
   border: 0;
   border-radius: 10px;
+  font-family: inherit;
   font-size: calc(17px * var(--foms-fs, 1));
   font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
   text-decoration: none;
+  cursor: pointer;
 }
+.dw-fh-btn:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
 .dw-fh-btn--upload { background: #7c3aed; color: #fff; }
 .dw-fh-btn--upload:hover, .dw-fh-btn--upload:focus { background: #6d28d9; color: #fff; }
-.dw-fh-btn:disabled, .dw-fh-btn[disabled] {
+.dw-fh-btn:disabled, .dw-fh-btn[disabled],
+.dw-fh-btn:disabled:hover, .dw-fh-btn[disabled]:hover {
   background: #e2e8f0;
   color: #64748b;
   opacity: 1;
@@ -107,6 +135,12 @@
   font-size: calc(16px * var(--foms-fs, 1));
 }
 .dw-fh-btn--go:hover, .dw-fh-btn--go:focus { background: #047857; color: #fff; }
+/* 보라 칸의 두 단추는 52px · 17px(시안 Workbench L36-37) — 꺼진 [생산으로 넘기기]도 같은 크기. 초록 칸 · 넘기기 창은 48px · 16px. */
+.dw-fh-btn.dw-fh-btn--lg {
+  height: 52px;
+  padding: 0 28px;
+  font-size: calc(17px * var(--foms-fs, 1));
+}
 
 /* [최종 도면 다시 보기] 로 옮겨 온 현재 버전 칸을 잠깐 짚어 준다 */
 #dw-current-version { scroll-margin-top: 84px; }
@@ -204,12 +238,23 @@
   font-weight: 500;
   color: #334155;
 }
-.dw-fh-ok-input.form-control {
+/* 메모 칸 — form-control 을 붙이지 않는다(전역 .form-control 이 회색 바탕 · 테두리를 !important 로 덮는다). 시안 Sales L36 */
+.dw-fh-ok-input {
+  display: block;
+  width: 100%;
   height: 44px;
   padding: 0 14px;
+  background: #fff;
   border: 1px solid #cbd5e1;
   border-radius: 10px;
+  font-family: inherit;
   font-size: calc(16px * var(--foms-fs, 1));
+  color: #0f172a;
+}
+.dw-fh-ok-input:focus {
+  border-color: #2563eb;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
 }
 .dw-fh-ok-notice {
   padding: 14px 16px;
@@ -229,7 +274,19 @@
 .dw-fh-btn--confirm:hover, .dw-fh-btn--confirm:focus { background: #1d4ed8; color: #fff; }
 .dw-fh-btn--confirm:disabled { background: #93c5fd; color: #fff; }
 
-/* 영업 쪽 — 도면팀이 넘겨요 안내 + 진행 상황 */
+/* 영업 쪽 — 보라 상자(안내 글) + 상자 밖 흰 바탕 진행 상황(시안 Sales L50-66) */
+.dw-fh-sales-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex-basis: 100%;
+  margin-top: 8px;
+}
+.dw-fh-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 .dw-fh-sales {
   display: flex;
   flex-direction: column;
@@ -285,3 +342,33 @@
 .dw-fh-step--now { font-weight: 700; }
 .dw-fh-step--wait .dw-fh-step__dot { background: #e2e8f0; color: #475569; }
 .dw-fh-step--wait { color: #64748b; }
+
+/* 휴대폰 상세 — 같은 칸을 글로만 보여 준다(단추는 아래 단추 줄 하나만) */
+.dw-fh-m {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 16px;
+  background: #fff;
+  border: 2px solid #8b5cf6;
+  border-radius: 14px;
+}
+.dw-fh-m--ready { border-color: #10b981; }
+.dw-fh-m--sales { border: 0; padding: 0; background: transparent; gap: 12px; }
+.dw-fh-m__title {
+  margin: 0;
+  font-size: calc(18px * var(--foms-fs, 1));
+  font-weight: 700;
+  line-height: 1.4;
+  color: #0f172a;
+}
+.dw-fh-m .dw-fh-facts {
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  font-size: calc(15px * var(--foms-fs, 1));
+}
+.dw-fh-m .dw-fh-card__hint { font-size: calc(15px * var(--foms-fs, 1)); }
+.dw-fh-m .dw-fh-badge { align-self: flex-start; }
+.dw-fh-m .dw-fh-sales-wrap { margin-top: 0; }
