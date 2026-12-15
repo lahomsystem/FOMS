@@ -26,6 +26,10 @@
   function groupKey(type) { return GROUP_ORDER.indexOf(type) >= 0 ? type : 'UNSET'; }
   function nameOf(p) { return p.worker != null ? String(p.worker) : String(p.name || ''); }
   function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+  /** 그 사람이 간 고객 가운데 이름에 q 가 든 고객이 있는가(달 · 일 보기 — 연 보기는 날이 없어 시공자 이름만). */
+  function hasCustomer(p, q) {
+    return (p.days || []).some(function (d) { return (d.lines || []).concat(d.as_lines || []).some(function (l) { return String(l.customer_name || '').indexOf(q) >= 0; }); });
+  }
   function round1(v) { return Math.round(v * 10) / 10; }
   function unitsText(v) { return v == null ? '—' : P.units(v) + '자'; }
   function numTd(text) { return el('td', 's-ops-num', text); }
@@ -48,7 +52,7 @@
   P.visiblePeople = function (ctx, list) {
     var st = ctx.state, q = String(st.query || '').trim(), closed = !!(st.data && st.data.closed);
     return P.pickedPeople(ctx, list).filter(function (p) {
-      if (q && nameOf(p).indexOf(q) < 0) return false;
+      if (q && nameOf(p).indexOf(q) < 0 && !hasCustomer(p, q)) return false;   // 시공자 이름 또는 그 사람이 간 고객 이름(12-15)
       if (st.mode !== 'year' && st.view === 'unchecked' && (closed || p.checked) && p.worker_key !== st.panelKey) return false;
       return true;
     });
