@@ -424,7 +424,7 @@ def build_pane_board(pane: dict[str, Any], marks: MarkIndex, ctx: dict[str, Any]
 
 
 def resolve_board_part(user: Any, requested: Any) -> tuple[str, Optional[str]]:
-    """보기 모드와 볼 파트 — 파트 계정은 고른 파트가 내 파트일 때만 그 파트, 아니면 내 첫 파트(정의 순서, 2026-11-23 §4-12).
+    """보기 모드와 볼 파트 — 파트 계정은 고른 파트가 내 파트일 때만 그 파트, 아니면 일하는 첫 파트(정의 순서, 2026-11-23 §4-12 — 엣지는 건너뜀 2026-12-15).
     관리자 · 대신 · 읽기 전용은 고른 파트(모르면 재단).
 
     Returns:
@@ -436,7 +436,9 @@ def resolve_board_part(user: Any, requested: Any) -> tuple[str, Optional[str]]:
     text = str(requested or "").strip().lower()
     if mode == VIEW_PART:
         mine = part_account_parts(user)
-        return mode, text if text in mine else mine[0]
+        # 처음 여는 판 = 일하는 첫 파트 — 엣지는 공정에서 뺐다(사장님 2026-12-15 "엣지는 공정을 없앴잖아"). 엣지만 맡은 계정은 엣지 판(보기만)
+        first = next((p for p in mine if p not in VIEW_ONLY_PARTS), mine[0])
+        return mode, text if text in mine else first
     return mode, text if text in PRODUCTION_PART_KEYS else PART_CUT
 
 
