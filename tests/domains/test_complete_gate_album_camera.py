@@ -68,3 +68,14 @@ def test_안드로이드_앨범은_협력사처럼_기기_앱_고르기():
     assert "querySelectorAll('[data-foms-cgate-album]')" in JS and "el.setAttribute('accept', ALBUM_ACCEPT)" in JS
     partner = (ROOT / "templates/partner/partials/photo_zone.html").read_text(encoding="utf-8")
     assert "image/*,video/*,application/x-foms-gallery" in partner  # 대조: 협력사 칸과 같은 형식
+
+
+def test_AS_접수_창도_갤러리가_열린다():
+    """사장님 12-15 '아이폰 > 시공 완료 후 AS접수 시 > 갤러리가 열리지 않고, 카메라가 열리는 문제'."""
+    modals = (ROOT / "templates/construction/partials/modals.html").read_text(encoding="utf-8")
+    m = re.search(r'<input type="file" id="erp-cons-as-input"[^>]*>', modals)
+    assert m and "data-foms-no-capture" in m.group(0) and "capture=" not in m.group(0)
+    assert "multiple" in m.group(0)
+    dash = (ROOT / "static/js/construction/dashboard.js").read_text(encoding="utf-8")
+    assert dash.count("prepAsPhotoInput(document.getElementById('erp-cons-as-input'));") == 2  # 접수 · 다시 올리기 둘 다
+    assert "fileInput.removeAttribute('capture');" in dash

@@ -610,13 +610,20 @@
     }
   }
 
+  // AS 사진 칸: 갤러리도 열리게(카메라 강제 없음). 안드로이드는 다시 올리기 칸처럼 사진 밖 형식을 섞어 기기 갤러리 앱을 연다.
+  function prepAsPhotoInput(fileInput) {
+    if (!fileInput) return;
+    fileInput.value = '';
+    fileInput.removeAttribute('capture');
+    fileInput.setAttribute('accept', /Android/i.test(navigator.userAgent || '') ? 'image/*,video/*,application/x-foms-gallery' : 'image/*,video/*');
+  }
+
   function openAsAcceptModal(orderId) {
     const orderIdInput = document.getElementById('erp-cons-as-order-id');
     if (orderIdInput) orderIdInput.value = orderId;
     const reuploadInput = document.getElementById('erp-cons-as-reupload-mode');
     if (reuploadInput) reuploadInput.value = '0';
-    const fileInput = document.getElementById('erp-cons-as-input');
-    if (fileInput) fileInput.value = '';
+    prepAsPhotoInput(document.getElementById('erp-cons-as-input'));
     const asContentEl = document.getElementById('erp-cons-as-content');
     if (asContentEl) asContentEl.value = '';
     const statusEl = document.getElementById('erp-cons-as-status');
@@ -635,8 +642,7 @@
     if (orderIdInput) orderIdInput.value = orderId;
     const reuploadInput = document.getElementById('erp-cons-as-reupload-mode');
     if (reuploadInput) reuploadInput.value = '1';
-    const fileInput = document.getElementById('erp-cons-as-input');
-    if (fileInput) fileInput.value = '';
+    prepAsPhotoInput(document.getElementById('erp-cons-as-input'));
     const asContentEl = document.getElementById('erp-cons-as-content');
     if (asContentEl) asContentEl.value = '';
     const statusEl = document.getElementById('erp-cons-as-status');
