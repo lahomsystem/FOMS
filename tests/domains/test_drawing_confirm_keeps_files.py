@@ -401,7 +401,8 @@ def test_commit_failure_on_confirm_leaves_storage_and_rows(client, storage, fail
     _act_as(client, sales)
     res = _confirm(client, order_id)
     assert res.status_code == 500, res.get_json()  # 전제: 커밋이 실패했다.
-    assert fail_confirm_commit == [order_id]
+    # 도면 확정 뒤 알림 줄을 만드는 저장점(savepoint)이 먼저 한 번 flush 를 부르므로 같은 주문으로 두 번 찍힐 수 있다.
+    assert fail_confirm_commit and set(fail_confirm_commit) == {order_id}
 
     assert _sd(order_id)["drawing_status"] == "TRANSFERRED"  # DB 는 롤백됐다.
     assert {v1, v2} <= _row_keys(order_id)

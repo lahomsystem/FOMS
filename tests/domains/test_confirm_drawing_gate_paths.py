@@ -254,9 +254,13 @@ def test_blocked_cta_hides_buttons_for_staff_but_keeps_admin_button():
 def test_blocked_retransition_is_hidden_for_staff():
     sd = {"workflow": {"stage": "CONFIRM"}, "drawing_status": "TRANSFERRED",
           "quests": [confirm_quest_completed()]}
-    assert _payload(sd, "STAFF", team="CS")["can_retransition"] is False
+    # 생산으로 넘기기는 도면팀 몫이다(2026-12-15) — 막힘 여부를 보려면 넘길 수 있는 팀(도면)으로 본다.
+    assert _payload(sd, "STAFF", team="DRAWING")["can_retransition"] is False
     sd_ok = {**sd, **confirmed_drawing_sd()}
-    assert _payload(sd_ok, "STAFF", team="CS")["can_retransition"] is True
+    assert _payload(sd_ok, "STAFF", team="DRAWING")["can_retransition"] is True
+    # 대조군 — 도면도 확정인데 영업 · CS 는 이제 넘길 수 없다.
+    for team in ("SALES", "CS"):
+        assert _payload(sd_ok, "MANAGER", team=team)["can_retransition"] is False
 
 
 def test_cta_without_sd_is_not_blocked_and_confirmed_is_not_blocked():

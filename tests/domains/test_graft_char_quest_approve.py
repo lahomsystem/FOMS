@@ -213,7 +213,7 @@ def test_도면_단계는_409이고_관리자_뚫기로도_아무것도_남지_�
      "새로 전달된 도면을 아직 수령 확정하지 않았습니다. 도면을 확인하고 수령 확정부터 해 주세요."),
 ])
 def test_고객컨펌은_도면_확정_전이면_409_DRAWING_STATUS(client, out, drawing, status, message):
-    gc.login_as(client, gc.make_user("qa-sales", team="SALES"))
+    gc.login_as(client, gc.make_user("qa-drawing", team="DRAWING"))  # 고객컨펌 승인은 도면팀 몫(2026-12-15)
     resp, d, _ = _approve(client, _order("CONFIRM", [_quest("CONFIRM")], extra=drawing), {})
     assert _answer(resp) == (409, {"success": False, "code": "DRAWING_STATUS", "message": message,
                                    "drawing_status": status})
@@ -231,11 +231,11 @@ def _confirm_expected(uid: int, name: str) -> dict:
 
 
 def test_고객컨펌_도면_확정이면_생산으로_넘기고_고객확인을_남긴다(client, out):
-    sales = gc.make_user("qa-sales", team="SALES")
-    gc.login_as(client, sales)
+    drawing = gc.make_user("qa-drawing", team="DRAWING")  # 고객컨펌 승인(생산으로 넘기기)은 도면팀 몫(2026-12-15)
+    gc.login_as(client, drawing)
     resp, d, _ = _approve(client, _order("CONFIRM", [_quest("CONFIRM")], extra=confirmed_drawing_sd()), {})
     assert _answer(resp) == (200, _ok(next_stage="생산"))
-    assert d == _confirm_expected(sales.id, "qa-sales")
+    assert d == _confirm_expected(drawing.id, "qa-drawing")
 
 
 def test_고객컨펌_관리자_뚫기는_사유를_남기고_생산으로_넘긴다(client, out):

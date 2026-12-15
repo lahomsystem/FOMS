@@ -388,8 +388,10 @@ def test_event_payload_tags(client, ata, monkeypatch):
 
 
 # ── 컨펌 권한 예측(팀별) ─────────────────────────────────────────────────────
+# 고객컨펌 승인(= 생산으로 넘기기)은 도면팀 + 관리자만(2026-12-15). 영업·CS 는 role 이 MANAGER 여도 False.
 @pytest.mark.parametrize("role,team,expected", [
-    ("ADMIN", None, True), ("STAFF", "SALES", True), ("STAFF", "CS", True), ("STAFF", "DRAWING", False),
+    ("ADMIN", None, True), ("STAFF", "DRAWING", True), ("MANAGER", "DRAWING", True),
+    ("STAFF", "SALES", False), ("STAFF", "CS", False), ("MANAGER", "SALES", False), ("MANAGER", "CS", False),
 ])
 def test_approve_prediction_by_team(role, team, expected):
     user = _user(f"st_o_{role}_{team}", role=role, team=team)

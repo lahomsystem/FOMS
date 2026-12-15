@@ -1628,7 +1628,7 @@
 
           <hr />
           <div class="fw-semibold mb-2"><i class="fas fa-bolt text-primary"></i> 결정 바</div>
-          <div class="small text-dark bg-light border rounded p-2 mb-2">{{ next_action }}</div>
+          <div class="small text-dark bg-light border rounded p-2 mb-2">{% if drawing_status == 'CONFIRMED' and stage == '고객컨펌' %}고객컨펌 완료 · 최종 도면을 올리고 생산으로 넘겨 주세요{% else %}{{ next_action }}{% endif %}</div>
           <div class="d-grid gap-2 mb-2 dw-sidebar-actions">
             {% if can_transfer %}
             {% if can_open_transfer %}
@@ -1687,7 +1687,7 @@
             {% elif k == 'approve_confirm' %}
             <button class="btn btn-success btn-sm" type="button" data-bar-key="{{ k }}"
               data-customer-approve data-order-id="{{ order.id }}">
-              <i class="fas fa-industry"></i> {{ item.label or '고객 컨펌하고 생산으로' }}
+              <i class="fas fa-industry"></i> {{ item.label or '생산으로 넘기기' }}
             </button>
             {% elif k == 'production' %}
             <a class="btn btn-outline-secondary btn-sm" data-bar-key="{{ k }}"
@@ -1695,7 +1695,7 @@
               <i class="fas fa-arrow-right"></i> {{ item.label or '생산 현황 보기' }}
             </a>
             {% if drawing_status == 'CONFIRMED' and stage == '고객컨펌' and not cs.can_approve_after_confirm %}
-            <div class="small text-muted" data-approve-role-hint>고객 컨펌은 영업·CS 팀이 해요</div>
+            <div class="small text-muted" data-approve-role-hint>도면팀이 최종 도면을 올리고 생산으로 넘겨요</div>
             {% endif %}
             {% elif k == 'cancel_revision' %}
             <button class="btn btn-outline-warning btn-sm" type="button" id="btn-cancel-revision" data-bar-key="{{ k }}"{% if item.legacy %} data-bar-legacy{% endif %}>
@@ -3378,7 +3378,7 @@
 <script src="{{ url_for('static', filename='js/drawing/sheet-factory.js') }}?v=20261124a" defer></script>
 <script src="{{ url_for('static', filename='js/drawing/workbench-sheet-factory.js') }}?v=20261124b" defer></script>
 {%- endif %}
-<script src="{{ url_for('static', filename='js/foms/drawing-customer-ok.js') }}?v=20261012a" defer></script>
+<script src="{{ url_for('static', filename='js/foms/drawing-customer-ok.js') }}?v=20261215a" defer></script>
 <script src="{{ url_for('static', filename='js/foms/drawing-revision-edit.js') }}?v=20260930b" defer></script>
 <script src="{{ url_for('static', filename='js/foms/drawing-urgent-call-pc.js') }}?v=20261001b" defer></script>
 {% if erp_mobile_v2_enabled %}

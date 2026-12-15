@@ -140,6 +140,9 @@ _DEFAULT_P1_TYPES = frozenset(
         "DRAWING_TRANSFER_CANCELLED",
         # 컨펌 전 도면 한 장 빼기(설계서 2026-12-08) — 영업이 들고 있는 도면에서 한 장이 빠졌다. 사유는 알림 목록에서 본다.
         "DRAWING_FILE_REMOVED",
+        # 영업이 고객컨펌 완료를 누르면 도면팀이 최종 도면을 올려 생산으로 넘긴다(사장님 2026-12-15).
+        # 글은 drawing_customer_confirmed.NOTIFICATION_TYPE 과 같다(그 파일이 이 파일을 부르므로 import 하지 않는다).
+        "DRAWING_CUSTOMER_CONFIRMED",
         # 완료 주문 AS 도면(설계서 2026-11-11-as-drawing-after-completion) — 도면팀 부탁 · 영업에게 도착 ·
         # 도면팀에 수정 요청. 접수(CS 팀 전체)와 확인은 유형 AS_DRAWING 이라 벨만 간다.
         "AS_DRAWING_REQUEST",
@@ -321,6 +324,9 @@ def _deep_link(notif: Notification) -> str:
         if ntype in ("DRAWING_TRANSFERRED", "DRAWING_REVISION"):
             tab = "timeline" if ntype == "DRAWING_TRANSFERRED" else "requests"
             return f"/erp/drawing-workbench/{oid}?tab={tab}"
+        if ntype == "DRAWING_CUSTOMER_CONFIRMED":
+            # 도면팀이 최종 도면을 올리고 생산으로 넘기는 곳 — 도면 작업실 그 주문.
+            return f"/erp/drawing-workbench/{oid}"
         if ntype in ("AS_DRAWING_REQUEST", "AS_DRAWING_REVISION"):
             # 도면팀이 일하는 곳 — 실행판 맨 위 AS 도면 카드.
             return f"/erp/drawing-workbench/{oid}"
@@ -375,6 +381,8 @@ def _generic_title(urgent: bool, ntype: str) -> str:
         return "도면 전달 취소"
     if ntype == "DRAWING_FILE_REMOVED":
         return "도면 한 장 빠짐"
+    if ntype == "DRAWING_CUSTOMER_CONFIRMED":
+        return "고객컨펌 완료"
     if ntype in ("AS_DRAWING_REQUEST", "AS_DRAWING_TRANSFERRED", "AS_DRAWING_REVISION"):
         return "AS 도면 알림"
     if ntype == DRAWING_DEADLINE_DUE:
@@ -427,6 +435,8 @@ def _generic_body(urgent: bool, ntype: str) -> str:
     if ntype == "DRAWING_FILE_REMOVED":
         # 사유 · 파일 이름은 잠금 화면에 싣지 않는다 — 눌러서 알림 목록에서 본다.
         return "도면 한 장이 빠졌어요 — 눌러서 확인해 주세요"
+    if ntype == "DRAWING_CUSTOMER_CONFIRMED":
+        return "고객컨펌이 끝났어요 — 최종 도면을 올리고 생산으로 넘겨 주세요"
     if ntype == "MEASURE_SAME_DAY_ADDED":
         # 주소·시간은 넣지 않는다. 고객 이름을 알면 _order_bound_text 가 대신 쓴다.
         return "오늘 실측이 긴급 추가됐어요"

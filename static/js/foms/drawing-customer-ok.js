@@ -1,9 +1,9 @@
 /**
- * 도면 탭 '고객 OK · 확정' 시트(#dwCustomerOkModal) · 바의 [고객 컨펌하고 생산으로].
+ * 도면 탭 '고객 OK · 확정' 시트(#dwCustomerOkModal) · 바의 [생산으로 넘기기](도면팀).
  * 설계서 docs/specs/2026-09-29-drawing-tab-send-to-customer_SPEC.md §3.5(나·다) · §3.6.
  *
- * - 확정(POST confirm-drawing-receipt) → "컨펌까지"를 골랐고 new_stage === 'CONFIRM' 일 때만 승인(POST quest/approve).
- *   두 요청은 합친 API 가 없어 차례로 부른다. 순서가 곧 안전장치다(확정이 커밋돼야 컨펌 게이트가 열린다, C21).
+ * - 확정(POST confirm-drawing-receipt)은 고객컨펌 완료까지만 한다. 생산 넘기기(POST quest/approve)는
+ *   도면팀이 최종 도면을 올린 뒤 바의 [생산으로 넘기기]로 따로 한다(2026-12-15 사장님).
  * - 어느 경우든 도면 탭에 머문다(/erp/drawing-workbench/<id>?tab=timeline, C14).
  * - 승인 응답 판정: auto_transitioned·next_stage → 생산으로 · all_approved=false → 남은 팀 · 409 ALREADY_TRANSITIONED → 성공.
  * - 관리자 뚫기(FomsAdminOverride)는 붙이지 않는다 — 도면 탭의 확정·컨펌은 정식 경로만.
@@ -61,7 +61,7 @@
   }
 
   /**
-   * 고객 컨펌 승인 — 시트 ②와 바의 [고객 컨펌하고 생산으로]가 같이 쓴다.
+   * 고객컨펌 단계 승인 = 생산으로 넘기기 — 바의 [생산으로 넘기기](도면팀)가 쓴다.
    * @returns {Promise<{ok: boolean, text: string}>}
    */
   async function approve(orderId) {
@@ -88,14 +88,6 @@
     return mode === 'no_customer' ? 'no_customer' : 'customer';
   }
 
-  function refreshOk(root) {
-    var approveOn = checked(root, 'dw-ok-after') === 'approve';
-    var warn = q(root, '[data-ok-approve-warning]');
-    if (warn) warn.classList.toggle('d-none', !approveOn);
-    var btn = q(root, '[data-ok-submit]');
-    if (btn && !busy) btn.textContent = approveOn ? '확정하고 생산으로 넘기기' : '도면 확정하기';
-  }
-
   function resetOk(root, opener) {
     busy = false;
     var mode = okMode(root, opener);
@@ -116,13 +108,10 @@
     Array.prototype.forEach.call(root.querySelectorAll('input[name="dw-ok-via"]'), function (el) { el.checked = false; });
     var note = q(root, '#dw-ok-note');
     if (note) note.value = '';
-    var approveRadio = q(root, '#dw-ok-after-approve');
-    if (approveRadio) approveRadio.checked = true;
     var btn = q(root, '[data-ok-submit]');
     if (btn) btn.disabled = false;
     show(q(root, '[data-ok-error]'), '');
     if (window.fomsDrawingOkScope) window.fomsDrawingOkScope.reset(root);
-    refreshOk(root);
   }
 
   async function submitOk(root) {
@@ -131,7 +120,6 @@
     var btn = q(root, '[data-ok-submit]');
     var errEl = q(root, '[data-ok-error]');
     var mode = attr(root, 'data-mode');
-    var wantApprove = attr(root, 'data-can-approve') === 'true' && checked(root, 'dw-ok-after') === 'approve';
     var scope = window.fomsDrawingOkScope ? window.fomsDrawingOkScope.collect(root) : null;
     if (scope && scope.error) { show(errEl, scope.error); return; }
     busy = true;
@@ -151,28 +139,18 @@
       if (btn) btn.disabled = false;
       return;
     }
-    if (wantApprove && res.data.new_stage === 'CONFIRM') {
-      var result = await approve(orderId);
-      if (result.ok) {
-        notify('도면을 확정했어요 · ' + result.text);
-      } else {
-        window.alert('도면은 확정했어요. 고객 컨펌은 못 했어요 — ' + result.text
-          + '. 도면 탭의 [고객 컨펌하고 생산으로]로 다시 할 수 있어요.');
-      }
-    } else {
-      notify(res.data.message || '도면을 확정했어요');
-    }
+    notify('고객컨펌을 마쳤어요. 도면팀이 최종 도면을 올리고 생산으로 넘겨요.');
     window.location.href = stayUrl(orderId);
   }
 
   async function approveFromBar(btn) {
     if (btn.disabled) return;
-    if (!window.confirm('고객 컨펌을 승인하고 생산으로 넘길까요? 생산팀에 알림이 가요.')) return;
+    if (!window.confirm('최종 도면을 다 올렸나요? 생산으로 넘기면 생산팀과 영업 담당에게 알림이 가요.')) return;
     var orderId = attr(btn, 'data-order-id');
     btn.disabled = true;
     var result = await approve(orderId);
     if (!result.ok) {
-      window.alert('고객 컨펌을 못 했어요 — ' + result.text);
+      window.alert('생산으로 넘기지 못했어요 — ' + result.text);
       btn.disabled = false;
       return;
     }
@@ -187,11 +165,6 @@
     var root = e.target;
     if (!root) return;
     if (root.id === OK_ID) resetOk(root, e.relatedTarget);
-  });
-  document.addEventListener('change', function (e) {
-    var t = e.target;
-    if (!t || !t.name) return;
-    if (t.name === 'dw-ok-after') refreshOk(document.getElementById(OK_ID));
   });
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target : null;

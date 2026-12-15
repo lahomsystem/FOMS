@@ -39,7 +39,7 @@ def _start(client, order_id: int, body: dict | None = None):
 
 
 def _walk_to_production_waiting(client, tag: str):
-    """전달 → 수령 확정 → 고객컨펌 승인으로 생산 대기(PRODUCTION·run 없음)까지. (id, 영업, 도면)."""
+    """전달 → 수령 확정 → 도면팀 승인으로 생산 대기(PRODUCTION·run 없음)까지. (id, 영업, 도면)."""
     sales = seed_user(f"pb_s_{tag}", team="SALES")
     drafter = seed_user(f"pb_d_{tag}", team="DRAWING")
     oid = seed_erp_order("DRAWING", sales=sales, drafter=drafter)
@@ -49,6 +49,8 @@ def _walk_to_production_waiting(client, tag: str):
                        json={"files": [{"key": key, "filename": "v1.png"}]}).status_code == 200
     login_as(client, sales)
     assert client.post(f"/api/orders/{oid}/confirm-drawing-receipt", json={}).status_code == 200
+    # 생산으로 넘기는 승인은 도면팀 몫이다(2026-12-15). 영업은 고객컨펌 확인까지만 한다.
+    login_as(client, drafter)
     approved = client.post(f"/api/orders/{oid}/quest/approve", json={})
     assert approved.status_code == 200, approved.get_json()
     assert reload_order(oid).erp_stage_code == "PRODUCTION"

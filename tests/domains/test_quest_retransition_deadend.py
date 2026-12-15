@@ -181,7 +181,8 @@ def test_admin_without_team_retransitions_team_mode_quest(client):
 
 
 def test_korean_stored_confirm_completed_retransitions_to_production(client):
-    _login(client, _make_user("dead_confirm_sales", role="STAFF", team="SALES"))
+    # 고객컨펌 승인(= 생산으로 넘기기)은 도면팀 몫이다(2026-12-15). 영업은 403.
+    _login(client, _make_user("dead_confirm_drawing", role="STAFF", team="DRAWING"))
     order_id = _create_order(stage="CONFIRM", sd=_lee_daeun_sd()).id
 
     resp = client.post(f"/api/orders/{order_id}/quest/approve", json={})
@@ -246,7 +247,8 @@ def test_team_mode_open_approval_event_records_team_and_stage(client):
 # 7. 같은 Idempotency-Key 재전이 2회 → 두 번째는 409, 전이 이벤트 1건
 # --------------------------------------------------------------------------- #
 def test_same_idempotency_key_retransitions_once(client):
-    _login(client, _make_user("dead_idem", role="STAFF", team="SALES"))
+    # 고객컨펌 승인은 도면팀 몫(2026-12-15).
+    _login(client, _make_user("dead_idem", role="STAFF", team="DRAWING"))
     order_id = _create_order(stage="CONFIRM", sd=_lee_daeun_sd()).id
     headers = {"Idempotency-Key": "retransition-idem-1"}
 
