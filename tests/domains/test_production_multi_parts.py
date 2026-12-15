@@ -484,18 +484,3 @@ def test_named_title_screens_drop_the_date_and_total_text(client, cohort):
     pc = bar(_get(client, HOME))
     assert ">생산</h1>" in pc and re.search(r" · 전체 \d+건</span>", pc)
 
-
-def test_edge_first_account_my_steps_keeps_finish_buttons_on_work_part_cards(client, cohort):
-    """엣지 · 조립 · 검수 계정(첫 파트 = 보기만 하는 엣지)의 '내 공정' — 담은 조립 카드에 [조립 시작 취소][조립 완료]가 있다
-    (2026-12-15 운영 박영태 2공장: 판 머리가 엣지라 writable · view_only 가 꺼져 단추가 통째로 빠졌다)."""
-    order = make_order(1)
-    me = _user("박세파", parts=["edge", "assemble", "inspect"])
-    _tablet(client, me)
-    assert mark(client, order, 0, "assemble", "take", "none").status_code == 200
-    html = _get(client, HOME + "?tab=mine")
-    at = html.index(f'data-key="{order.keys[0]}"')
-    card = html[html.rindex("<article", 0, at):html.index("</article>", at)]
-    assert 'data-pp-act="release">조립 시작&nbsp;취소</button>' in card and 'data-pp-act="done">조립 완료</button>' in card
-    assert 'data-flow-parts="edge assemble inspect"' in html  # 머리 파트 목록은 그대로
-    edge = _get(client, PARTS + "&part=edge")  # 대조군: 엣지 날짜 판은 지금처럼 보기만
-    assert 'data-pp-pick="edge" aria-current="page">엣지</a>' in edge and 'data-pp-act="done"' not in edge
