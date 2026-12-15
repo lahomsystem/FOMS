@@ -9,13 +9,17 @@ from __future__ import annotations
 from typing import Any
 
 from flask import jsonify
-from sqlalchemy import and_, or_
+from sqlalchemy import or_
 
 from db import get_db
 from models import Order, OrderScheduleDate
 from foms.services.datetime_kst import now_utc_naive
 from foms.services.jobs.queue import enqueue_geocode_order_address
-from foms.services.shipment_dashboard_helpers import AS_SHIPMENT_STATUSES, shipment_dashboard_order_scope
+from foms.services.shipment_dashboard_helpers import (
+    AS_SHIPMENT_STATUSES,
+    shipment_as_visit_condition,
+    shipment_dashboard_order_scope,
+)
 
 #: 한 번에 찍는 주문 수 상한(출고 표 300줄과 같은 크기).
 SHIP_MAP_MAX = 300
@@ -55,7 +59,7 @@ def _query_day_orders(db: Any, date_filter: str | None, marks: dict[int, tuple[i
         .join(OrderScheduleDate, Order.id == OrderScheduleDate.order_id)
         .filter(OrderScheduleDate.date == date_filter)
         .filter(or_(
-            and_(Order.status.in_(AS_SHIPMENT_STATUSES), OrderScheduleDate.kind == "as_visit"),
+            shipment_as_visit_condition(OrderScheduleDate.kind),
             OrderScheduleDate.kind == "construction",
         ))
         .distinct(Order.id).order_by(Order.id.desc()).limit(SHIP_MAP_MAX).all()
