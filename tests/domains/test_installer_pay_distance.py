@@ -2,6 +2,7 @@
 
 - 읽기(화면 요청): 카카오 호출 0 · 행 쓰기 0. 지금 주소 지문 == 주문 지문 이고 geocode 가 success 일 때만 미터를 준다.
 - 밤 재기: 기억이 없는 주소 · RETRY · REFRESH 만 잰다. 잠깐 실패는 RETRY, 길 없음은 ROUTE_FAIL.
+- 바로 재기([거리 다시 재기] 요청): 많아야 20곳 · 15초 안에서 그 자리에서 재고, 못 잰 것은 밤 재기가 잰다.
 - 미터 → km 는 freight.km_from_meters 한 곳(85,460m → 85km, 두 번 반올림 없음).
 - address_converter.calculate_route 는 기존 칸을 그대로 두고 distance_m · failure_kind 만 더한다.
 카카오는 가짜로 바꿔 끼운다(실제 호출 없음). 주소 · 좌표는 모두 지어낸 값이다.
