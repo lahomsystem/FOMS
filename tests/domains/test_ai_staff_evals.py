@@ -379,7 +379,8 @@ def test_results_hold_no_text_and_only_the_last_ten(world):
     assert [run["id"] for run in runs] == list(range(12, 2, -1))
     keys = {"id", "status", "code", "actor_id", "judge", "started_at", "heartbeat_at", "finished_at", "model",
             "cost_usd", "target_pct", "past", "risk", "codes", "handoffs", "handoff_kinds", "handoff_cases", "failures", "onto_cases", "photo_cases",
-            "knowledge_versions", "eval_cases_enabled", "general_rule_answer_mode", "case_turns", "repeats", "set_key", "missing", "excluded"}
+            "knowledge_versions", "eval_cases_enabled", "general_rule_answer_mode", "case_turns", "repeats", "set_key", "missing", "excluded",
+            "plan", "resumes", "resume_key"}  # 이어 풀기 칸 셋(번호 · 숫자 · 열쇠뿐 — 글 없음)
     assert all(set(run) == keys for run in runs)
     assert "합성" not in json.dumps(runs, ensure_ascii=False)
 
