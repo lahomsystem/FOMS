@@ -57,10 +57,15 @@ def is_manual_file(entry: Any) -> bool:
 
 
 def _split(new_files: list[dict[str, Any]], picks: Optional[dict[str, str]]) -> tuple[list, list]:
-    """``picks`` 가 있으면(생산 · 시공 단계) 직접 올린 파일을 떼어 낸다 — (지금 규칙으로 갈 파일, 고른 파일)."""
+    """``picks`` 가 있으면 바꿀 도면을 고른 직접 올린 파일을 떼어 낸다 — (지금 규칙으로 갈 파일, 고른 파일).
+
+    생산 · 시공 단계는 앞 검사가 직접 올린 파일마다 고름을 요구하므로 직접 올린 파일이 모두 떨어진다. 고객컨펌 단계 최종 도면
+    올림은 고름이 없는 파일도 받는다(그 파일은 지금 규칙으로 간다 — 2026-12-15 주문 6385).
+    """
     if picks is None:
         return list(new_files), []
-    return [f for f in new_files if not is_manual_file(f)], [f for f in new_files if is_manual_file(f)]
+    chosen = [f for f in new_files if is_manual_file(f) and _key(f) in picks]
+    return [f for f in new_files if not any(f is c for c in chosen)], chosen
 
 
 def _place_targets(plan: FilePlan, base: list, rest: list, target_keys: list[str]) -> None:

@@ -205,10 +205,10 @@ def _confirm_sd_for_display() -> dict:
     }
 
 
-@pytest.mark.parametrize("team,expected", [("CS", True), ("SALES", True), ("PRODUCTION", False), ("DRAWING", False)])
+@pytest.mark.parametrize("team,expected", [("CS", False), ("SALES", False), ("PRODUCTION", False), ("DRAWING", True)])
 def test_confirm_mobile_button_follows_server_team_rule(team, expected):
-    """담당자 이름이 비었거나 다른 사람이어도 CS·SALES 면 모바일에 [생산 단계로 넘기기] 가 뜬다 — 서버가 200 을 주는 조합.
-    PRODUCTION·DRAWING 은 서버가 403 이므로 버튼도 없다."""
+    """고객컨펌 → 생산 넘기기는 도면팀 몫(2026-12-15) — 휴대폰 단추도 서버와 같이 도면팀에만 뜬다.
+    영업 · CS · 생산은 서버가 403 이므로 단추도 없다(운영 신고: 영업 휴대폰에서 눌러 403)."""
     from types import SimpleNamespace
     from foms.services.erp_quest_display import build_current_quest_payload
 

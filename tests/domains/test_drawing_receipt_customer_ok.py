@@ -18,6 +18,7 @@ from foms.services.orders.drawing_customer_send_view import can_approve_after_co
 from models import Order
 from tests.support.rendered_contexts import captured as _captured
 from functools import partial
+from tests.support.confirm_seed import mark_final_uploaded
 from tests.support.users import create_user
 
 SALES = "영업확정"
@@ -133,6 +134,7 @@ def test_confirm_by_sales_then_drawing_team_approve_moves_to_production(client):
     res = _confirm(client, oid, customer_ok=True)
     assert res.status_code == 200
     assert res.get_json()["new_stage"] == "CONFIRM"
+    mark_final_uploaded(oid)
     _login(client, _drafter("ok_d_draw"))
     res2 = _approve(client, oid)
     assert res2.status_code == 200, res2.get_json()
@@ -157,6 +159,7 @@ def test_sales_manager_cannot_approve_confirm_stage_but_drawing_team_can(client)
     assert _approve(client, oid, key="k-cs").status_code == 403
     assert _sd(oid)["workflow"]["stage"] == "CONFIRM"
     # 대조군: 도면팀은 같은 주문을 넘긴다.
+    mark_final_uploaded(oid)
     _login(client, _drafter("ok_d2_draw"))
     ok = _approve(client, oid, key="k-draw")
     assert ok.status_code == 200, ok.get_json()
@@ -238,6 +241,7 @@ def test_confirm_only_then_bar_approve_confirm_then_production(app, client):
     keys, cs = _bar_keys(app, client, oid)
     assert "approve_confirm" not in keys and "production" in keys
     assert cs["can_approve_after_confirm"] is False
+    mark_final_uploaded(oid)
     _login(client, _drafter("ok_h_draw"))
     keys_d, cs_d = _bar_keys(app, client, oid)
     assert keys_d[0] == "approve_confirm" and "production" not in keys_d
@@ -266,6 +270,7 @@ def test_old_team_mode_quest_success_but_not_all_approved(client):
     _login(client, _user("ok_i"))
     oid = _order(quests=[_confirm_quest(mode="team", required=("CS", "SALES"))])
     assert _confirm(client, oid).status_code == 200
+    mark_final_uploaded(oid)
     _login(client, _drafter("ok_i_draw"))
     res = _approve(client, oid)
     assert res.status_code == 200, res.get_json()
@@ -280,6 +285,7 @@ def test_second_approve_is_already_transitioned(client):
     _login(client, _user("ok_j"))
     oid = _order()
     assert _confirm(client, oid).status_code == 200
+    mark_final_uploaded(oid)
     _login(client, _drafter("ok_j_draw"))
     assert _approve(client, oid, key="k-a").status_code == 200
     res = _approve(client, oid, key="k-b")
@@ -301,6 +307,7 @@ def test_prediction_picks_same_quest_as_approve_route(client):
                           completed="2026-09-11T00:00:00")
     open_q = _confirm_quest(mode="team", required=("PRODUCTION",), created="2026-09-20T00:00:00")
     oid = _order(stage="CONFIRM", drawing_status="CONFIRMED", quests=[done, open_q])
+    mark_final_uploaded(oid)
     order = db_session.get(Order, oid)
     assert can_approve_after_confirm(sales, order, order.structured_data) is False
     assert can_approve_after_confirm(drafter, order, order.structured_data) is True
@@ -315,6 +322,7 @@ def test_prediction_picks_same_quest_as_approve_route(client):
     # 대조군: 열린 quest 가 SALES 승인이어도 영업은 여전히 False / 403, 도면팀은 True / 200.
     open_sales = _confirm_quest(mode="assignee", required=("SALES",), created="2026-09-20T00:00:00")
     oid2 = _order(stage="CONFIRM", drawing_status="CONFIRMED", quests=[done, open_sales])
+    mark_final_uploaded(oid2)
     order2 = db_session.get(Order, oid2)
     assert can_approve_after_confirm(sales, order2, order2.structured_data) is False
     assert can_approve_after_confirm(drafter, order2, order2.structured_data) is True

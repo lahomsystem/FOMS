@@ -325,10 +325,14 @@ def test_confirm_after_append_transfer_past_earlier_confirm_keeps_both(client, s
     _act_as(client, drafter)
     _transfer(client, order_id, v2, "추가 도면", mode="APPEND")
     assert [f["key"] for f in _sd(order_id)["drawing_current_files"]] == [v1, v2]
+    # 2026-12-15 — 고객컨펌 · 확정 뒤 전달은 '최종 도면 올림'이라 확정이 풀리지 않는다(다시 확정할 일 없음).
+    sd = _sd(order_id)
+    assert sd["drawing_status"] == "CONFIRMED"
+    assert sd["drawing_transfer_history"][-1].get("final_upload") is True
 
     _act_as(client, admin)
     res = _confirm(client, order_id)
-    assert res.status_code == 200, res.get_json()
+    assert res.status_code == 400, res.get_json()
     assert [f["key"] for f in _sd(order_id)["drawing_current_files"]] == [v1, v2]
     assert storage.deleted_keys == []
 

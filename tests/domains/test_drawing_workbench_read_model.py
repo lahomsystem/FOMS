@@ -64,10 +64,13 @@ def test_queue_filter_covers_stage_mirror_and_source():
 
 def test_queue_filter_confirmed_is_opt_in():
     """컨펌 포함은 opt-in — 기본 술어에는 CONFIRMED 항이 없다."""
-    assert "CONFIRMED" not in _bound_values(build_drawing_queue_filter())
-    assert "CONFIRMED" in _bound_values(
-        build_drawing_queue_filter(include_confirmed=True)
-    )
+    # 기본 술어의 CONFIRMED 항은 고객컨펌 단계(생산 넘김 배지 주문) 하나뿐이고, 컨펌 포함이면 두 축이 더 붙는다.
+    def _count(values):
+        return sum(1 for v in values if v == "CONFIRMED")
+
+    default = _count(_bound_values(build_drawing_queue_filter()))
+    opted = _count(_bound_values(build_drawing_queue_filter(include_confirmed=True)))
+    assert 0 < default < opted
 
 
 def test_queue_filter_binds_drawing_stage_codes():

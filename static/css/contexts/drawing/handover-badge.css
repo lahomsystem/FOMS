@@ -1,0 +1,22 @@
+/* 도면 작업실 목록 — 고객컨펌 뒤 생산 넘김 배지 두 가지(PC 표 · 휴대폰 카드 공용).
+   시안 Dashboard.dc.html L29·L39·L45·L49: 둥근 알약, 굵은 14px 글자, 보라(기다림) · 초록(준비됨). 무채색 금지. */
+.dw-handover-badge {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: calc(14px * var(--foms-fs, 1));
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.dw-handover-badge.is-waiting {
+    background: #ede9fe;
+    color: #5b21b6;
+}
+
+.dw-handover-badge.is-ready {
+    background: #d1fae5;
+    color: #065f46;
+}

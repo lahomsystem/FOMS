@@ -42,6 +42,7 @@ _ADMIN_OVERRIDE_GATE_LABELS: dict[str, str] = {
     "OVERRIDE_BLOCK": "역행·건너뛰기 차단",
     "OVERRIDE_TARGET": "강제 변경 목표 제한",
     "STEPS_INCOMPLETE": "검수 끝 전제",
+    "FINAL_DRAWING_PENDING": "최종 도면 올림 전제",
 }
 
 

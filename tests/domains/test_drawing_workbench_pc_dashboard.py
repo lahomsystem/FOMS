@@ -193,7 +193,8 @@ def test_stats_use_single_bucket_predicate_and_open_queue_total() -> None:
     stats_block = route.split("    # 프로세스 맵 카운트는")[1].split("    if focus_order_id:")[0]
     assert "stats = {'total': 0, 'WAITING': 0, 'IN_PROGRESS': 0" in stats_block
     assert "bucket = r.get('bucket') or _workbench_bucket(r)" in stats_block
-    assert "if bucket not in WORKBENCH_OPEN_BUCKETS:" in stats_block
+    assert "is_open = bucket in WORKBENCH_OPEN_BUCKETS" in stats_block
+    assert "if not is_open and not r.get('handover_badge'):" in stats_block
     assert "stats['total'] += 1" in stats_block
     # 음성 대조: 옛 len(rows) 기반 전체·PENDING 담당 분기 집계가 돌아오면 안 된다.
     assert "'total': len(rows)" not in route

@@ -27,7 +27,7 @@ def test_규칙은_서비스_층_한_함수이고_부르는_곳_넷이_같은_�
     # (발주사 칸으로만 걸린 켜진 프리랜서를 그 주문의 연결 줄로 찾는다, 2026-12-02 사장님 답 181).
     assert ("drawing_notice_target(\n        db, manager_name, partner=is_partner_sd(s_data), order_id=order_id)"
             in inspect.getsource(drawing_api.perform_drawing_transfer))
-    assert ("= drawing_notice_target(\n                db, _mgr, partner=is_partner_sd(s_data), order_id=order_id)"
+    assert ("= drawing_notice_target(\n                    db, _mgr, partner=is_partner_sd(s_data), order_id=order_id)"
             in inspect.getsource(drawing_api.api_order_cancel_transfer))
     assert ("sales_target = drawing_notice_target(sess, order_manager_label(sd), partner=is_partner_sd(sd),\n"
             "                                             order_id=order_id)") in (

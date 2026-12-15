@@ -19,6 +19,7 @@ import os
 from typing import Any, Mapping, NamedTuple
 
 from foms.services import kakao_alimtalk as ka
+from foms.services.orders.drawing_handover_view import empty_handover_view
 
 # 버튼 목록 항목 키(PC 결정 바 · 모바일 하단 바가 같은 목록을 순회한다, §3.0 + Q5).
 BAR_KEYS: tuple[str, ...] = (
@@ -57,7 +58,8 @@ def _transfer_at(entry: Mapping[str, Any]) -> str:
 def drawing_round_info(sd: Mapping[str, Any] | None) -> RoundInfo:
     """이력 한 번 훑어 지금 회차를 정한다(화면의 모든 "N차"와 고객 문서 이름이 이 함수 하나)."""
     history = _history(sd)
-    transfer_idx = [i for i, h in enumerate(history) if h.get("action") == "TRANSFER"]
+    # 고객컨펌 단계 최종 도면 올림(``final_upload`` 줄, final_drawing_gate)은 영업 · 고객에게 가는 회차가 아니다 — 세지 않는다.
+    transfer_idx = [i for i, h in enumerate(history) if h.get("action") == "TRANSFER" and not h.get("final_upload")]
     if not transfer_idx:
         return RoundInfo(round=0, round_at="", transfer_count=0, is_append=False, revisions_before=0)
     last = transfer_idx[-1]
@@ -127,6 +129,8 @@ def empty_customer_send_view() -> dict[str, Any]:
         # 전달 취소 경고(§3.4)
         "cancel_warning_text_pc": "",
         "cancel_warning_text_mobile": "",
+        # 고객컨펌 뒤 생산으로 넘기기(2026-12-15) — drawing_handover_view.build_handover_view 가 채운다
+        "handover": empty_handover_view(),
     }
 
 

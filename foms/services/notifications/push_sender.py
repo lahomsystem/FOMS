@@ -143,6 +143,8 @@ _DEFAULT_P1_TYPES = frozenset(
         # 영업이 고객컨펌 완료를 누르면 도면팀이 최종 도면을 올려 생산으로 넘긴다(사장님 2026-12-15).
         # 글은 drawing_customer_confirmed.NOTIFICATION_TYPE 과 같다(그 파일이 이 파일을 부르므로 import 하지 않는다).
         "DRAWING_CUSTOMER_CONFIRMED",
+        # 도면팀이 최종 도면을 올리고 생산으로 넘기면 영업 담당에게(2026-12-15). 글은 drawing_handed_to_production.NOTIFICATION_TYPE.
+        "DRAWING_HANDED_TO_PRODUCTION",
         # 완료 주문 AS 도면(설계서 2026-11-11-as-drawing-after-completion) — 도면팀 부탁 · 영업에게 도착 ·
         # 도면팀에 수정 요청. 접수(CS 팀 전체)와 확인은 유형 AS_DRAWING 이라 벨만 간다.
         "AS_DRAWING_REQUEST",
@@ -383,6 +385,8 @@ def _generic_title(urgent: bool, ntype: str) -> str:
         return "도면 한 장 빠짐"
     if ntype == "DRAWING_CUSTOMER_CONFIRMED":
         return "고객컨펌 완료"
+    if ntype == "DRAWING_HANDED_TO_PRODUCTION":
+        return "생산으로 넘어감"
     if ntype in ("AS_DRAWING_REQUEST", "AS_DRAWING_TRANSFERRED", "AS_DRAWING_REVISION"):
         return "AS 도면 알림"
     if ntype == DRAWING_DEADLINE_DUE:
@@ -437,6 +441,8 @@ def _generic_body(urgent: bool, ntype: str) -> str:
         return "도면 한 장이 빠졌어요 — 눌러서 확인해 주세요"
     if ntype == "DRAWING_CUSTOMER_CONFIRMED":
         return "고객컨펌이 끝났어요 — 최종 도면을 올리고 생산으로 넘겨 주세요"
+    if ntype == "DRAWING_HANDED_TO_PRODUCTION":
+        return "도면팀이 최종 도면을 올리고 생산으로 넘겼어요"
     if ntype == "MEASURE_SAME_DAY_ADDED":
         # 주소·시간은 넣지 않는다. 고객 이름을 알면 _order_bound_text 가 대신 쓴다.
         return "오늘 실측이 긴급 추가됐어요"

@@ -33,7 +33,7 @@ from foms.services.kakao_alimtalk import _env_flag, _ineligible_reason  # 발송
 from foms.services.notifications.drawing_order_change import should_alert_drawing_team
 from foms.services.orders.as_cycle_service import current_cycle
 from foms.services.orders.change_reason import is_reason_required
-from foms.services.orders.confirm_drawing_gate import confirm_exit_block
+from foms.services.orders.final_drawing_gate import handover_block  # 확정 + 최종 도면 올림(넘기기 승인과 같은 판정)
 from foms.services.orders.construction_note import note_lines, note_problem
 from foms.services.orders.construction_schedule import (ScheduleInputError, move_landed, move_preview_day,
                                                        validate_schedule_input)
@@ -312,7 +312,7 @@ def _check_advance(order: Any, _params: Params) -> Optional[str]:
     stage, target = _advance(order)
     if target is None:
         return _OTHER_PATH.get(STAGE_NAME_TO_CODE.get(stage, stage), "이 단계는 주문 화면에서 넘겨 주세요.")
-    block = confirm_exit_block(_sd(order)) if stage == "CONFIRM" else None
+    block = handover_block(order) if stage == "CONFIRM" else None
     if block is not None:
         return block.reason
     return None if _stuck(order) else "아직 승인하지 않은 현재 작업이 있습니다. 주문 화면에서 승인해 주세요."

@@ -7,7 +7,8 @@ Jinja 로 쓰면 반드시 한쪽이 어긋난다(2차 M14 사례).
 항목은 ``{key, label, tone, slot}`` 네 필드다(``BAR_ITEM_FIELDS``).
 
 * ``tone``: ``primary``(주 버튼 · 파랑) · ``success``(주 버튼 · 초록) · ``warning`` · ``secondary`` ·
-  ``link``(화면 이동 링크) · ``urgent``(긴급 호출). 모양은 표면이 정한다.
+  ``link``(화면 이동 링크) · ``urgent``(긴급 호출) · ``disabled``(꺼진 단추 — 최종 도면을 다 안 올린
+  [생산으로 넘기기], ``drawing_handover_view.apply_handover_to_bar`` 가 바꾼다). 모양은 표면이 정한다.
 * ``slot``: 모바일 바 넘침 규칙. 모바일 바는 도면 쪽 버튼(전달·전달 취소 — 템플릿이 따로 그림)을
   합쳐 앞 3칸만 바에 두고 나머지는 [더 보기]로. 우선순위는 도면 쪽 버튼 → 영업 쪽 주 버튼 →
   나머지 목록 순서. 영업 쪽 주 버튼 하나는 늘 ``main`` 이다. PC 결정 바는 세로라 slot 을 무시한다.

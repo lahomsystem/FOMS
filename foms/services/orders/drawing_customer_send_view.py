@@ -36,6 +36,7 @@ from foms.services.orders.drawing_customer_send import (
     share_doc_label,
 )
 from foms.services.orders.drawing_customer_send_bar import build_customer_send_bar
+from foms.services.orders.drawing_handover_view import apply_handover_to_bar, build_handover_view
 from foms.services.orders.drawing_revision_edit import (
     can_edit_revision_request,
     edit_revision_prefill,
@@ -409,6 +410,9 @@ def build_customer_send_view(
         can_approve_after_confirm=bool(view["can_approve_after_confirm"]),
         show_urgent_call=bool(is_drawing_participant), drawing_mobile_buttons=drawing_mobile_buttons,
     )
+    # 고객컨펌 뒤 생산으로 넘기기 — 최종 도면을 다 안 올렸으면 [생산으로 넘기기]를 끈다(2026-12-15).
+    view["handover"] = build_handover_view(order, sd, drawing_status=status)
+    view["bar"] = apply_handover_to_bar(view["bar"], view["handover"])
     return view
 
 
