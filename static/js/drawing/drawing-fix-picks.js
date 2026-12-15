@@ -12,6 +12,7 @@
   if (window.FomsFixPicks) { return; }   // ERP 셸 조각이 다시 읽어도 한 번만(G4)
 
   var NEW = 'NEW';
+  var IMAGE = /\.(jpe?g|png|gif|webp)$/i;
 
   /** 파일마다 열쇠 — 같은 파일이 두 번 올라오면 차례(#n)로 가른다. */
   function fileKeys(files) {
@@ -58,11 +59,43 @@
       return parts.join(' ');
     }
 
-    function chip(label, value, fileKey, taken) {
+    var fileUrls = {};   // 올린 파일 열쇠 → 미리 보기 주소(createObjectURL) — 빠진 파일 주소는 돌려준다
+    function dropUrls(keep) {
+      Object.keys(fileUrls).forEach(function (k) { if (!keep[k]) { URL.revokeObjectURL(fileUrls[k]); delete fileUrls[k]; } });
+    }
+
+    /** 작은 그림 칸(2026-12-15 사장님 "도면 미리보기를 보여줘") — 그림 파일이 아니면 확장자 글자. */
+    function thumbBox(src, name) {
+      var box = document.createElement('span');
+      box.className = 'dfx-thumb';
+      box.title = name || '';
+      if (src && IMAGE.test(name || '')) {
+        var img = document.createElement('img');
+        img.src = src;
+        img.alt = name || '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        box.appendChild(img);
+      } else {
+        box.textContent = (/\.([a-z0-9]+)$/i.exec(name || '') || [0, '파일'])[1].toUpperCase();
+      }
+      return box;
+    }
+    /** 지금 도면 그림 — 주소는 화면 다른 곳과 같은 /api/files/view/<key>, 이름이 없으면 key 로 그림인지 본다. */
+    function currentThumb(f) { return thumbBox('/api/files/view/' + f.key, f.filename || String(f.key).split('/').pop()); }
+    function fileThumb(file, key) {
+      if (!fileUrls[key] && file && IMAGE.test(file.name || '') && window.URL && URL.createObjectURL) {
+        try { fileUrls[key] = URL.createObjectURL(file); } catch (e) { fileUrls[key] = ''; }
+      }
+      return thumbBox(fileUrls[key] || '', file && file.name);
+    }
+
+    function chip(label, value, fileKey, taken, thumb) {
       var btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'dfx-chip' + (picks[fileKey] === value ? ' is-on' : '');
-      btn.textContent = label;
+      btn.className = 'dfx-chip' + (picks[fileKey] === value ? ' is-on' : '') + (thumb ? ' has-thumb' : '');
+      if (thumb) { btn.appendChild(thumb); }
+      btn.appendChild(document.createTextNode(label));
       btn.disabled = value !== NEW && !!taken[value];
       btn.setAttribute('aria-pressed', picks[fileKey] === value ? 'true' : 'false');
       btn.addEventListener('click', function () {
@@ -81,6 +114,9 @@
       var files = opts.files();
       var keys = fileKeys(files);
       Object.keys(picks).forEach(function (k) { if (keys.indexOf(k) < 0) { delete picks[k]; } });
+      var keep = {};
+      keys.forEach(function (k) { keep[k] = true; });
+      dropUrls(keep);
       keys.forEach(function (k) { if (picks[k] && picks[k] !== NEW && takenFor(k)[picks[k]]) { delete picks[k]; } });
       rows.textContent = '';
       files.forEach(function (file, i) {
@@ -89,10 +125,11 @@
         row.className = 'dfx-pick-row';
         var name = document.createElement('div');
         name.className = 'dfx-pick-name';
-        name.textContent = file.name;
+        name.appendChild(fileThumb(file, keys[i]));
+        name.appendChild(document.createTextNode(file.name));
         var chips = document.createElement('div');
         chips.className = 'dfx-pick-chips';
-        opts.currents().forEach(function (f, n) { chips.appendChild(chip('도면 ' + (n + 1), f.key, keys[i], taken)); });
+        opts.currents().forEach(function (f, n) { chips.appendChild(chip('도면 ' + (n + 1), f.key, keys[i], taken, currentThumb(f))); });
         chips.appendChild(chip('새 도면', NEW, keys[i], taken));
         row.appendChild(name);
         row.appendChild(chips);
@@ -125,7 +162,7 @@
 
     return {
       render: render,
-      reset: function () { picks = {}; },
+      reset: function () { picks = {}; dropUrls({}); },
       list: list,
       missing: function () { return list().some(function (p) { return !p; }); },
       attach: attach
