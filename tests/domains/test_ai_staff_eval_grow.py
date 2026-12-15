@@ -236,26 +236,31 @@ def test_the_same_failure_twice_with_a_photo_reply_waits_for_the_owner(grow):
 
 
 def test_two_unknown_votes_in_a_row_stop_the_run(grow):
-    for n in range(1, 6):
-        _turn(n)
+    rows = [_turn(n) for n in range(1, 6)]
     fake = _judge(default=(evals_meaning.UNKNOWN, evals_meaning.UNKNOWN))
     result = _run(fake)
     assert result["halted"] == evals_meaning.UNKNOWN and result["checked"] == 2 and _added() == []
-    assert _pool() == {}  # 판정을 못 받은 건은 적지 않는다 — 다음에 다시 본다
+    # 판정을 못 받은 건은 지나감으로 적는다 — 다음 걸음이 같은 두 건을 또 풀어 하루 몫을 다 쓰지 않게(2026-12-15 검토)
+    assert _pool() == {rows[4]: ("skipped", evals_meaning.UNKNOWN), rows[3]: ("skipped", evals_meaning.UNKNOWN)}
+    again = _judge(default=(PASS, PASS))
+    _run(again)
+    assert _q(5) not in again.calls and _q(4) not in again.calls and again.calls
 
 
 def test_one_unknown_vote_is_not_written_and_does_not_stop_a_good_run(grow):
     unknown, fine = _turn(1), _turn(2)
     result = _run(_judge({_q(1): [PASS, evals_meaning.UNKNOWN], _q(2): [FAIL, FAIL]}))
-    assert result["halted"] is None and result["checked"] == 2 and _pool() == {fine: ("auto", FAIL)}
+    assert result["halted"] is None and result["checked"] == 2
+    assert _pool() == {fine: ("auto", FAIL), unknown: ("skipped", evals_meaning.UNKNOWN)}
     assert unknown not in _added()
 
 
 def test_a_brain_timeout_is_not_sent_to_the_owner(grow):
-    """초안 두뇌가 두 번 다 못 받음(timeout) — 후보 탓이 아니니 확인 대기에 올리지 않고 다음에 다시 본다."""
-    _turn(1)
+    """초안 두뇌가 두 번 다 못 받음(timeout) — 후보 탓이 아니니 확인 대기에 올리지 않고 지나감으로 적는다."""
+    row = _turn(1)
     result = _run(_judge({_q(1): ["timeout", "timeout"]}))
-    assert result["pending"] == 0 and _pool() == {} and evals_grow.pending(db_session) == []
+    assert result["pending"] == 0 and _pool() == {row: ("skipped", evals_meaning.UNKNOWN)}
+    assert evals_grow.pending(db_session) == []
 
 
 def test_a_masked_leak_is_skipped(grow):
@@ -270,6 +275,9 @@ def test_the_money_cap_stops_the_run_without_raising(grow):
     _turn(2)
     result = _run(_judge(default=(brain_spend.SpendCapReached("eval_cap"),)))
     assert result["halted"] == "brain_eval_cap" and result["checked"] == 0 and _pool() == {}
+    # 돈을 쓰다 멈췄다 — 같은 날 다음 걸음이 같은 차례를 다시 풀지 않게 그날을 닫는다(2026-12-15 검토)
+    assert evals_grow.read_pool(db_session)["done"] is True
+    assert _run(_judge(default=(PASS, PASS))) == {"off": "day_done"}
 
 
 def test_the_spent_money_is_counted_like_the_exam_and_stops_at_the_cap(grow):
@@ -464,7 +472,7 @@ def test_the_pool_keeps_ids_and_codes_only(grow):
 
 
 def test_the_pool_is_trimmed_to_fifty_pending_and_five_hundred_history():
-    items = [{"id": n, "state": "skipped" if n % 2 else "rejected", "code": "pass", "at": "t"} for n in range(1, 701)]
+    items = [{"id": n, "state": "skipped" if n % 2 else "auto", "code": "pass", "at": "t"} for n in range(1, 701)]
     items += [{"id": 1000 + n, "state": "pending", "code": "x", "at": "t"} for n in range(60)]
     kept = evals_grow._trim(items)  # noqa: SLF001
     history = [i for i in kept if i["state"] != "pending"]
