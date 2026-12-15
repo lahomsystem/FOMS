@@ -22,11 +22,14 @@ from sqlalchemy import distinct, func, not_
 
 from foms.services.partners.schedule_request import pending_request_ids_by_date
 from foms.services.production.ship_dates import on_loading_condition
+from foms.services.shipment.main_installers import MAIN_INSTALLERS_KEY
 from foms.services.shipment.separate_install import judge_order, names_hit
 from models import Order, OrderScheduleDate
 
 #: 시공자 칸(JSON 칸 하나) — 주문 자료를 통째로 싣지 않고 이것만 읽어 별도 이름이 든 주문을 추린다.
 _WORKERS = Order.structured_data["shipment"]["construction_workers"]
+#: 본 시공자 칸 — AS 접수가 시공자 칸을 비운 주문의 시공 줄은 이 이름으로 가른다(설계서 2026-12-15-as-main-installer-and-as-pay §2.3).
+_MAIN_WORKERS = Order.structured_data["shipment"][MAIN_INSTALLERS_KEY]
 
 
 def _construction_rows(base: Any, date_strs: list[str]) -> Any:
@@ -49,9 +52,11 @@ def _named_separate_by_day(base: Any, date_strs: list[str], sep_map: dict[str, s
     Returns:
         ``{날짜: 빠지는 수}``.
     """
-    rows = _construction_rows(base, date_strs).with_entities(Order.id, OrderScheduleDate.date, _WORKERS).all()
-    pairs = {(int(oid), str(day)) for oid, day, workers in rows
-             if names_hit({"shipment": {"construction_workers": workers}}, sep_map)}
+    rows = (_construction_rows(base, date_strs)
+            .with_entities(Order.id, OrderScheduleDate.date, _WORKERS, _MAIN_WORKERS).all())
+    # 시공 일정 줄은 시공 줄이다 — 본 시공자 칸이 있으면 그 이름으로(판정의 ``as_row=False`` 와 같다).
+    pairs = {(int(oid), str(day)) for oid, day, workers, main in rows
+             if names_hit({"shipment": {"construction_workers": main or workers}}, sep_map)}
     pairs.update((int(oid), str(day)) for oid, day in pending.items())
     if not pairs:
         return {}
@@ -59,7 +64,7 @@ def _named_separate_by_day(base: Any, date_strs: list[str], sep_map: dict[str, s
     out: dict[str, int] = {}
     for oid, day in pairs:
         order = orders.get(oid)
-        if order is not None and not judge_order(order, day, sep_map).counted:
+        if order is not None and not judge_order(order, day, sep_map, as_row=False).counted:
             out[day] = out.get(day, 0) + 1
     return out
 

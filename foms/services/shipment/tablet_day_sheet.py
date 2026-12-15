@@ -32,6 +32,7 @@ from typing import Any
 
 from foms.services.orders.schedule_row_kind import row_as_visit_too, row_is_as
 from foms.services.shipment.item_lines import build_item_lines
+from foms.services.shipment.separate_install import row_names_sd
 from foms.services.shipment.day_load import day_summary
 from foms.services.shipment_dashboard_helpers import (
     _normalize_worker_name,
@@ -48,14 +49,15 @@ SEPARATE_ATTR = 'shipment_separate'
 def _row_workers(order: Any) -> list[str]:
     """줄의 유효 시공자 이름 목록(앞뒤 공백 제거 · 빈 값 버림 · 정규화 이름 중복 제거).
 
+    시공 줄은 본 시공자 칸, AS 줄은 지금 시공자 칸을 읽는다(``separate_install.row_names_sd`` — 줄에 붙은 그날 줄 종류).
+
     Args:
         order: Order ORM 객체(또는 같은 속성을 가진 객체).
 
     Returns:
         처음 나온 글자 그대로의 이름 목록(순서 유지).
     """
-    sd = order.structured_data if isinstance(getattr(order, 'structured_data', None), dict) else {}
-    raw = (sd.get('shipment') or {}).get('construction_workers') or []
+    raw = (row_names_sd(order).get('shipment') or {}).get('construction_workers') or []
     if not isinstance(raw, list):
         return []
     names: list[str] = []

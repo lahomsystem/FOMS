@@ -94,6 +94,8 @@
       {%- set _il = row.item_lines if (row.item_lines is defined and row.item_lines) else none %}
       {%- set _il_multi = (_il is not none) and _il.lines|length > 1 %}
       {%- set _il_open = _il_multi and _il.split %}
+      {#- 본 시공자를 보이는 끝난 시공 줄(r.ship_row_main)은 시공자를 읽기만 — 고르면 지금 시공자 칸(AS 담당)이 본 시공자로 덮인다(설계서 2026-12-15-as-main-installer-and-as-pay §2.3). -#}
+      {%- set _wk_assign = _can_assign and not (r.ship_row_main is defined and r.ship_row_main) %}
       {%- set _marks = sep_marks(_sepv, item_note=false, badges=not _il_open) %}
       {#- 상차지 — 값은 라우트가 order 에 붙인다(load_places · load_refs). AS 줄 · 제품 없는 주문은 칸이 비어 있다. 누르는 단추는 시공자 칸과 같은 권한(_can_assign)만, 나머지는 읽기 칩. -#}
       {%- set _ld_refs = (r.load_refs if r.load_refs is defined and r.load_refs else []) %}
@@ -107,7 +109,7 @@
         <td class="foms-tablet-shipgrid__product">{% for ln in _il.lines %}<div class="ship-iw-line">{{ ln.name }}</div>{% endfor %}{{ sep_item_note(_sepv, ' foms-tablet-shipgrid__flag') }}</td>
         <td class="foms-tablet-shipgrid__spec">{% for ln in _il.lines %}<div class="ship-iw-line">{{ '%.1f'|format(ln.units) if ln.units else '-' }}</div>{% endfor %}</td>
         {%- else %}
-        <td class="foms-tablet-shipgrid__product">{% if _il_multi and _can_assign %}<button type="button" class="foms-tablet-shipgrid__pname" data-ship-expand aria-expanded="false" aria-label="{{ product_text }} — 제품별로 보기"><span class="foms-tablet-shipgrid__pname-t">{{ product_text }}</span><span class="foms-tablet-shipgrid__caret" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button>{% else %}{{ product_text }}{% endif %}{{ sep_item_note(_sepv, ' foms-tablet-shipgrid__flag') }}</td>
+        <td class="foms-tablet-shipgrid__product">{% if _il_multi and _wk_assign %}<button type="button" class="foms-tablet-shipgrid__pname" data-ship-expand aria-expanded="false" aria-label="{{ product_text }} — 제품별로 보기"><span class="foms-tablet-shipgrid__pname-t">{{ product_text }}</span><span class="foms-tablet-shipgrid__caret" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button>{% else %}{{ product_text }}{% endif %}{{ sep_item_note(_sepv, ' foms-tablet-shipgrid__flag') }}</td>
         <td class="foms-tablet-shipgrid__spec">
           {%- if row.is_as %}<span class="foms-tablet-shipgrid__as-head">{{ as_head.split('\n')[0] if as_head else '-' }}</span>
           {%- elif row.units %}{{ '%.1f'|format(row.units) }}{% else %}-{% endif -%}
@@ -145,13 +147,13 @@
         <td class="foms-tablet-shipgrid__time">{% if time_text %}{{ time_text }}{% elif plan_time %}<span class="foms-tablet-shipgrid__dim">{{ plan_time }}</span>{% endif %}</td>
         <td class="foms-tablet-shipgrid__sales">{{ (r|manager_label) or '' }}</td>
         <td class="foms-tablet-shipgrid__worker"
-          {%- if _il_multi and _can_assign %} {{ iw_attrs(_il, r, row.no, ((r.orderer_name or '') ~ ' · 품목 ' ~ (_il.lines|length) ~ '개')) }}{% endif %}>
+          {%- if _il_multi and _wk_assign %} {{ iw_attrs(_il, r, row.no, ((r.orderer_name or '') ~ ' · 품목 ' ~ (_il.lines|length) ~ '개')) }}{% endif %}>
           {%- if _il_open %}
-          {{ iw_stack(_il, _can_assign, _sepv, '위와 같음 · 이 품목만 바꾸기') }}
+          {{ iw_stack(_il, _wk_assign, _sepv, '위와 같음 · 이 품목만 바꾸기') }}
           {%- if _marks %}<span class="shipment-wk-marks ship-iw__marks">{{ _marks }}</span>{% endif %}
           {%- else %}
           {%- set _names = row.workers|map(attribute='name')|list %}
-          {%- if _can_assign %}
+          {%- if _wk_assign %}
           <button type="button" class="foms-tablet-shipgrid__wbtn{{ blob_cls }}{% if not row.workers %} is-empty{% endif %}" data-ship-worker-cell
             data-order-id="{{ r.id }}" data-version="{{ r.mutation_version if r.mutation_version is not none else '' }}"
             data-units="{{ '%.1f'|format(row.units) }}" data-is-as="{{ '1' if row.is_as else '0' }}" data-no="{{ row.no }}"
@@ -160,10 +162,10 @@
           {%- else %}
           <span class="foms-tablet-shipgrid__wbtn{{ blob_cls }}{% if not row.workers %} is-empty{% endif %}">
           {%- endif %}
-            {%- if not row.workers %}{% if _can_assign and not g.separate %}<span class="foms-tablet-shipgrid__add">＋ 시공자</span>{% endif %}
+            {%- if not row.workers %}{% if _wk_assign and not g.separate %}<span class="foms-tablet-shipgrid__add">＋ 시공자</span>{% endif %}
             {%- else %}{% for w in row.workers[:2] %}<span class="foms-tablet-shipgrid__who{% if _sepv and w.name in _sepv.unknown_names %} is-unknown{% endif %}" data-ship-color="{{ w.color_index }}">{{ w.name }}{% if loop.last and row.workers|length > 2 %} 외 {{ row.workers|length - 2 }}{% endif %}</span>{% endfor %}{% endif -%}
             {%- if _marks %}<span class="shipment-wk-marks">{{ _marks }}</span>{% endif -%}
-          {%- if _can_assign %}</button>{% else %}</span>{% endif -%}
+          {%- if _wk_assign %}</button>{% else %}</span>{% endif -%}
           {%- endif %}
         </td>
       </tr>
