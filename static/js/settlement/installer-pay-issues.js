@@ -16,7 +16,7 @@
   /** 종류 알약 색(시안 KIND_LABEL · 상태 배지에 무채색 금지). */
   var TONE = { NO_CATEGORY: 'warn', NO_DISTANCE: 'teal', NO_WORKER: 'bad', UNKNOWN_NAME: 'vio', ZERO_UNITS: 'org', AS_CHECK: 'asv',
     ORPHAN_OVERRIDE: 'edit', NO_TAX_TYPE: 'vio', NO_RATE: 'warn', NOT_INSTALL: 'org', NAME_SPLIT_FAILED: 'vio', AS_NAME_ON_MAIN: 'vio',
-    WORKERS_CHANGED: 'bad', NO_DATE: 'bad', NO_ITEMS: 'bad', FILL_HELD: 'warn', FREIGHT_HELD: 'warn', OTHER: 'info' };
+    WORKERS_CHANGED: 'bad', AS_PAY_DECIDE: 'vio', NO_DATE: 'bad', NO_ITEMS: 'bad', FILL_HELD: 'warn', FREIGHT_HELD: 'warn', OTHER: 'info' };
   /** 카드 가운데 '왜' 줄(시안 CHECKS.why). 없는 종류는 서버의 how 글을 쓴다. */
   var WHY = {
     NO_CATEGORY: '이름에 맞는 분류 규칙이 없어 1자 단가를 정하지 못했습니다.',
@@ -24,6 +24,7 @@
     NO_WORKER: '시공자가 비어 있어 누구 몫인지 알 수 없습니다.',
     UNKNOWN_NAME: function (it) { return '시공자 이름 "' + (it.worker || '') + '"이 출고 설정에 없습니다. 이름이 바뀌었거나 그만두신 분일 수 있습니다.'; },
     ZERO_UNITS: '자수가 0으로 들어와 있어 시공비가 0원이 됩니다.',
+    AS_PAY_DECIDE: '월급 받는 AS 기사님이 다녀온 유상 AS 입니다. 시공비를 따로 드릴지 회계 담당자가 정해 주세요.',
     AS_CHECK: 'AS 방문 금액이나 실제로 간 기사님이 정해지지 않았습니다. 항목을 고르거나 금액을 넣어 주세요. 이 방문 장소도 그날 가장 먼 곳 운임 계산에 들어갑니다(운임은 하루 한 번).',
   };
 
