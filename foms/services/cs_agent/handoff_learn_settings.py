@@ -13,7 +13,7 @@ from __future__ import annotations
 from foms.services.cs_agent.settings_field import KIND_BOOL, KIND_INT, Field
 
 __all__ = ["AUTO_FIELD", "BACK_FIELD", "CACHE_FIELD", "CASES_FIELD", "CASE_LINK_FIELD", "EDIT_LEARN_FIELD", "GROUP_HANDOFF_LEARN",
-           "HANDOFF_LEARN_FIELD", "HANDOFF_LEARN_FIELDS", "LINK_CALLS_FIELD", "LINK_DAY_FIELD", "LINK_FIELD",
+           "EVAL_GROW_FIELD", "HANDOFF_LEARN_FIELD", "HANDOFF_LEARN_FIELDS", "LINK_CALLS_FIELD", "LINK_DAY_FIELD", "LINK_FIELD",
            "ORPHAN_FIELD"]
 
 GROUP_HANDOFF_LEARN = "넘긴 상담 배우기 → 회사 지식 제안"
@@ -35,6 +35,9 @@ LINK_DAY_FIELD = "handoff_learn_link_day_enabled"
 ORPHAN_FIELD = "handoff_learn_link_orphans"
 #: 상담 사례가 기댄 회사 지식 잇기(설계 글 2026-12-12 — :mod:`foms.services.brain.case_link`). 처음 끔 — 끄면 표도 사례도 읽지 않는다.
 CASE_LINK_FIELD = "case_link_enabled"
+#: 직원이 고친 답에서 AI 시험 문제 후보 찾기(설계서 2026-12-15-ai-eval-grow-from-corrections — :mod:`foms.services.ai_staff.evals_grow`).
+#: 처음 끔 — 끄면 표도 상담 차례도 읽지 않는다.
+EVAL_GROW_FIELD = "eval_grow_enabled"
 
 HANDOFF_LEARN_FIELDS: tuple[Field, ...] = (
     Field(HANDOFF_LEARN_FIELD, "넘긴 상담 배우기", KIND_BOOL, False, GROUP_HANDOFF_LEARN,
@@ -78,4 +81,8 @@ HANDOFF_LEARN_FIELDS: tuple[Field, ...] = (
                "'받침 상담 수'에 세고, 애매하거나 맞는 지식이 없는 것은 세지 않아요. 맞는 지식이 없는 질문은 주제별로 모아 "
                "회사 지식 '승인 대기' 위쪽 한 줄에 보여요. 한 번에 몇 건씩 천천히 돌고, 하루 100건까지만 보고, 밤 0시부터 "
                "7시에는 쉬어요. 학습 돈 상한 안에서만 불러요. '의미 검색'과 '상담 사례 의미 검색 자료'가 켜져 있어야 돌아요"),
+    Field(EVAL_GROW_FIELD, "직원이 고친 답으로 AI 시험 문제 늘리기", KIND_BOOL, False, GROUP_HANDOFF_LEARN,
+          help="켜면 직원이 고치거나 직접 쓴 지난 상담 가운데 AI 초안이 틀린 것을 하루 10건까지 AI 가 확인해요. 두 번 다 같은 까닭으로 "
+               "틀렸으면 AI 시험 문제에 바로 넣고, 의견이 갈리면 사장님 확인을 기다려요. AI 시험을 돌리는 중에는 쉬고, 쓰는 돈은 "
+               "AI 시험 한 번 돈 상한 안이에요. 시험 문제는 40개까지예요"),
 )

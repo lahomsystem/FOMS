@@ -37,6 +37,8 @@ MESSAGES: dict[str, str] = {
     "EVAL_MARK_SHAPE": "고른 답이 올바르지 않습니다. 다시 골라 주세요.",
     "EVAL_MARK_GONE": "이미 채점했거나 없는 상담입니다.",
     "EVAL_MARK_LIMIT": "오늘 채점을 모두 마쳤습니다.",
+    "EVAL_GROW_GONE": "이미 처리했거나 없는 문제 후보입니다.",
+    "EVAL_ADDED_FULL": "덧붙인 시험 문제가 가득 찼습니다. 하나를 빼고 다시 해 주세요.",
 }
 _INT_FIELDS: dict[str, int] = {"past_size": MAX_SET, "risk_size": MAX_SET, "past_target_pct": 100, "repeats": MAX_REPEATS}
 
