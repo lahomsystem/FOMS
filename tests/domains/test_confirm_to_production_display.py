@@ -111,8 +111,11 @@ def test_queue_card_renders_retransition_not_done_badge_when_it_can_advance(clie
 
 
 def test_queue_card_keeps_done_badge_when_user_cannot_advance(client, monkeypatch):
-    """음성 대조군 — 넘길 권한이 없는 팀(도면 STAFF)은 재전이 버튼 없이 완료 배지만 본다."""
-    user = _make_user("disp_card_done_noauth", team="DRAWING", role="STAFF")
+    """음성 대조군 — 넘길 권한이 없는 팀(영업 STAFF)은 재전이 버튼 없이 완료 배지만 본다.
+
+    생산으로 넘기기는 도면팀 몫이라(2026-12-15) 영업은 완료 배지만 본다.
+    """
+    user = _make_user("disp_card_done_noauth", team="SALES", role="STAFF")
     _login(client, user)
     _enable_mobile_v2(monkeypatch, user)
     _create_order(quests=[_done_confirm_quest()], customer_name="권한없음")

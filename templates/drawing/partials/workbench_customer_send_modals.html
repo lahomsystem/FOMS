@@ -151,7 +151,6 @@
 <div class="modal fade" id="dwCustomerOkModal" tabindex="-1" aria-hidden="true" aria-labelledby="dwCustomerOkTitle"
   data-order-id="{{ order.id }}"
   data-round-label="{{ cs_round_label }}"
-  data-can-approve="{{ 'true' if cs.can_approve_after_confirm else 'false' }}"
   data-mode="{{ 'customer' if cs.sent_this_round else 'no_customer' }}">
   <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down{{ ' modal-lg modal-dialog-scrollable' if (ok_scope is defined and ok_scope.show) else '' }}">
     <div class="modal-content">
@@ -186,29 +185,13 @@
           <label class="form-label small fw-semibold text-muted mb-1" for="dw-ok-note">메모 (선택)</label>
           <textarea class="form-control form-control-sm" id="dw-ok-note" rows="2" maxlength="200" placeholder="예: 이대로 해 주세요"></textarea>
         </div>
-        <div class="mb-2">
-          <div class="small fw-semibold text-muted mb-1">확정한 뒤</div>
-          {% if cs.can_approve_after_confirm %}
-          <div class="form-check">
-            <input class="form-check-input" type="radio" name="dw-ok-after" id="dw-ok-after-approve" value="approve" checked>
-            <label class="form-check-label" for="dw-ok-after-approve">고객 컨펌까지 끝내고 생산으로</label>
-          </div>
-          <div class="form-check">
-            <input class="form-check-input" type="radio" name="dw-ok-after" id="dw-ok-after-only" value="only">
-            <label class="form-check-label" for="dw-ok-after-only">확정만 하기 — 고객 컨펌은 나중에 <span class="small text-muted">(도면 탭 바에 [고객 컨펌하고 생산으로]가 남아요)</span></label>
-          </div>
-          {% else %}
-          <div class="small text-muted" data-ok-no-approve>고객 컨펌은 영업·CS 팀이 해요</div>
-          {% endif %}
-        </div>
-        {% if cs.can_approve_after_confirm %}
-        <div class="alert alert-warning py-2 small mb-0" data-ok-approve-warning data-foms-no-autodismiss>생산팀에 알림이 가요. 되돌리기 어려워요.</div>
-        {% endif %}
+        {# 확정 = 고객컨펌 완료까지. 생산 넘기기는 도면팀이 최종 도면을 올린 뒤 한다(2026-12-15 사장님). #}
+        <div class="small text-muted mb-0" data-ok-no-approve>확정하면 도면팀에 알려요. 도면팀이 최종 도면을 올리고 생산으로 넘겨요.</div>
         <div class="alert alert-danger py-2 small mt-2 mb-0 d-none" role="alert" data-ok-error data-foms-no-autodismiss></div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">아직이에요</button>
-        <button type="button" class="btn btn-success" data-ok-submit>{% if cs.can_approve_after_confirm %}확정하고 생산으로 넘기기{% else %}도면 확정하기{% endif %}</button>
+        <button type="button" class="btn btn-success" data-ok-submit>고객컨펌 완료</button>
       </div>
     </div>
   </div>

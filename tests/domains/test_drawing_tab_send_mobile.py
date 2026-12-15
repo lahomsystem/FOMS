@@ -66,7 +66,7 @@ STATE_BARS = {
                          ("ok", "고객 OK · 확정", "success")],
     "returned": [("edit_revision", "요청 고치기", "secondary"), ("cancel_revision", "수정요청 취소", "secondary")],
     "confirmed_approve": [("rev_post", "수정 요청", "warning"), ("send", "고객에게 보내기", "secondary"),
-                          ("approve_confirm", "고객 컨펌하고 생산으로", "success")],
+                          ("approve_confirm", "생산으로 넘기기", "success")],
     "confirmed_other": [("rev_post", "수정 요청", "warning"), ("send", "고객에게 보내기", "secondary"),
                         ("production", "생산 현황 보기", "link")],
 }
