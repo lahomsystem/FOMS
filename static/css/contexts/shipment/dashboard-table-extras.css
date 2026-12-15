@@ -1317,10 +1317,14 @@
   flex-direction: column;
   gap: 10px;
 }
-.ship-as-modal__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ship-as-modal__head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ship-as-modal__title { font-size: 1rem; color: #1f2937; }
 .ship-as-modal__x { border: 0; background: transparent; color: #667085; font-size: 1rem; cursor: pointer; padding: 4px 6px; }
 .ship-as-modal__text {
+  /* 지난 접수 목록이 길어도 입력 칸은 줄지 않는다 — 목록(__picks)만 따로 스크롤 */
+  flex: none;
+  min-height: calc(6.5em + 18px);
+  box-sizing: border-box;
   width: 100%;
   padding: 8px 10px;
   border: 1px solid #d0d5dd;
@@ -1329,9 +1333,10 @@
   resize: vertical;
 }
 .ship-as-modal__text:focus { outline: 2px solid #f0b4ae; border-color: #b42318; }
-.ship-as-modal__picks { display: flex; flex-direction: column; gap: 6px; }
+.ship-as-modal__picks { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 .ship-as-modal__picks[hidden] { display: none; }
 .ship-as-modal__pick {
+  flex: none;
   display: flex;
   gap: 8px;
   padding: 6px 10px;
@@ -1345,7 +1350,7 @@
 .ship-as-modal__pick:hover { border-color: #b42318; background: #fef3f2; }
 .ship-as-modal__pick-lbl { flex: none; color: #b42318; font-weight: 700; }
 .ship-as-modal__pick-text { color: #344054; white-space: pre-line; }
-.ship-as-modal__foot { display: flex; justify-content: flex-end; }
+.ship-as-modal__foot { flex: none; display: flex; justify-content: flex-end; }
 .ship-as-modal__save {
   padding: 6px 18px;
   border: 0;
