@@ -1,5 +1,5 @@
 """AI 시험 문제 후보 찾기 — 직원이 고친 답에서 시험에 덧붙일 만한 지난 상담을 저절로 골라낸다(설계서
-2026-12-15-ai-eval-grow-from-corrections 3.3 · 3.5 · 4, 단계 U2). 화면 · 주소는 다음 단계, 여기는 찾는 몸체와 사람이 정하는 함수뿐이다.
+2026-12-15-ai-eval-grow-from-corrections 3.3 · 3.5 · 4, 단계 U2). 화면 · 주소(U3)는 :func:`grow_view` · :func:`grow_act` 를 부른다(foms/api/ai_staff.py · ds-agents-grow.js).
 
 걸음 한 번(:func:`run_eval_grow` — WORKER 학습 바퀴가 부른다, 하루 몫은 :data:`MAX_CHECKS` 건):
 
@@ -59,7 +59,7 @@ from models import CsAgentTurn, SystemSetting
 logger = logging.getLogger(__name__)
 
 __all__ = [
-    "AUDIT_GROW", "MAX_CHECKS", "PENDING_CAP", "POOL_KEY", "approve", "pending", "read_pool", "reject", "remove_added",
+    "AUDIT_GROW", "MAX_CHECKS", "PENDING_CAP", "POOL_KEY", "approve", "grow_act", "grow_view", "pending", "read_pool", "reject", "remove_added",
     "run_eval_grow", "strip_masks",
 ]
 
@@ -158,7 +158,7 @@ def _audit(session: Any, actor_id: Optional[int], message: str, detail: dict[str
     store._audit(session, actor_id, AUDIT_GROW, message, detail)  # type: ignore[arg-type]  # noqa: SLF001 — 자동이면 사람 칸 비움
 
 
-# ── 사람이 정하는 함수(다음 단계의 주소가 부른다) ─────────────────────────
+# ── 사람이 정하는 함수(GET · POST /api/ai-staff/evals/grow 가 부른다) ─────────────────────────
 def _pending_item(doc: dict[str, Any], item_id: int) -> dict[str, Any]:
     item = next((i for i in doc["items"] if i["id"] == item_id and i["state"] == PENDING), None)
     if item is None:
@@ -214,6 +214,48 @@ def remove_added(session: Any, item_id: int, actor: Any, *, now: Optional[dateti
     _audit(session, int(viewer.user_id), "AI 시험 덧붙인 문제 뺌 1건", {"id": item_id, "state": REJECTED, "by": "owner"})
     session.flush()
     return {"id": item_id, "state": REJECTED}
+
+
+def grow_view(session: Any, actor: Any) -> dict[str, Any]:
+    """사장님 확인 화면 재료(ADMIN 만 — 읽기만). 물어볼 후보와 덧붙인 문제를 줄(번호 · 질문 · 초안 · 직원 답 · AI 판정 코드)로 돌려준다.
+
+    글은 차례 줄의 가린 칸에서 이 요청 때만 읽는다(설계서 3.5 — 후보 표 · 설정 · 로그에는 글이 없다). 차례 줄이 지워진 번호는 뺀다.
+
+    Raises:
+        EvalError: ``EVAL_FORBIDDEN``(ADMIN 아님).
+    """
+    store._admin(actor)  # noqa: SLF001
+    doc = read_pool(session)
+    codes = {item["id"]: item["code"] for item in doc["items"]}
+    waiting = [item["id"] for item in doc["items"] if item["state"] == PENDING]
+    added = list(store.read_eval_settings(session).added_ids)
+    turns = {}
+    if waiting or added:
+        turn = CsAgentTurn
+        stmt = select(turn.id, turn.masked_question, turn.masked_draft, turn.staff_reply_masked).where(turn.id.in_([*waiting, *added]))
+        turns = {row.id: row for row in session.execute(stmt)}
+
+    def lines(ids: list[int]) -> list[dict[str, Any]]:
+        return [{"id": n, "question": turns[n].masked_question or "", "draft": turns[n].masked_draft or "",
+                 "staff": turns[n].staff_reply_masked or "", "code": codes.get(n, "")} for n in ids if n in turns]
+
+    return {"pending": lines(waiting), "added": lines(added), "added_cap": ADDED_CAP}
+
+
+def grow_act(session: Any, actor: Any, body: Any) -> dict[str, Any]:
+    """화면 단추 하나 — 본문 ``{"id": 번호, "action": "approve" | "reject" | "remove"}``(ADMIN 만 — 커밋은 부르는 쪽).
+
+    Raises:
+        EvalError: ``EVAL_FORBIDDEN`` · ``EVAL_SHAPE``(본문 꼴) · ``EVAL_GROW_GONE`` · ``EVAL_ADDED_FULL``.
+    """
+    store._admin(actor)  # noqa: SLF001 — 꼴이 틀려도 ADMIN 이 아니면 먼저 막는다
+    acts = {"approve": approve, "reject": reject, "remove": remove_added}
+    item_id = body.get("id") if isinstance(body, dict) else None
+    action = body.get("action") if isinstance(body, dict) else None
+    if (not isinstance(item_id, int) or isinstance(item_id, bool) or item_id <= 0 or not isinstance(action, str)
+            or action not in acts or set(body) - {"id", "action"}):
+        raise EvalError("EVAL_SHAPE", ("id", "action"))
+    return acts[action](session, item_id, actor)
 
 
 # ── 찾기 ─────────────────────────────────────────────────────────────────
