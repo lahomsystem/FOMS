@@ -27,6 +27,7 @@ import kr.foms.tablet.pen.PenSample
 import kr.foms.tablet.pen.PenStrokeVerdict
 import kr.foms.tablet.pen.PenTool
 import kr.foms.tablet.pen.Smoother
+import kr.foms.tablet.pen.WetClose
 import kr.foms.tablet.pen.Stitch
 import kr.foms.tablet.pen.Stitcher
 import org.json.JSONArray
@@ -349,6 +350,16 @@ class InkOverlay(
         return !(p.x == last.x && p.y == last.y)
     }
 
+    /** 끝 점 — 앞 점과 같으면 잉크가 거절해 젖은 선이 지워졌다(깜빡임). WetClose 가 살짝 밀어 늘 받게 한다. */
+    private fun closingInput(last: PenSample, prev: StrokeInput?): StrokeInput {
+        val t = (last.tMs - segWetStartMs).coerceAtLeast(0L)
+        val c = WetClose.closing(
+            WetClose.Pt(last.x, last.y, t),
+            prev?.let { WetClose.Pt(it.x, it.y, it.elapsedTimeMillis) },
+        )
+        return StrokeInput().apply { update(c.x, c.y, c.tMs, InputToolType.STYLUS) }
+    }
+
     private fun inputOf(p: PenSample): StrokeInput = StrokeInput().apply {
         update(p.x, p.y, (p.tMs - segWetStartMs).coerceAtLeast(0L), InputToolType.STYLUS)
     }
@@ -427,17 +438,18 @@ class InkOverlay(
             if (last == null) return
             segWetStartMs = last.tMs
             try {
-                val sid = wet.startStroke(inputOf(last), brush)
-                wet.finishStroke(inputOf(last), sid)
+                val start = inputOf(last)
+                val sid = wet.startStroke(start, brush)
                 segWet = sid
+                wet.finishStroke(closingInput(last, start), sid)
             } catch (e: IllegalArgumentException) {
+                segWet?.let { wet.cancelStroke(it, null) } // 반쯤 연 선이 화면에 남지 않게
                 segWet = null
             }
             return
         }
         try {
-            val input = if (acceptable(last)) inputOf(last) else segLastAdded!!
-            wet.finishStroke(input, id)
+            wet.finishStroke(closingInput(last, segLastAdded), id)
         } catch (e: IllegalArgumentException) {
             wet.cancelStroke(id, null)
             segWet = null
