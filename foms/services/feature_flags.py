@@ -14,6 +14,7 @@ __all__ = [
     "env_bool_or_mobile_v2",
     "env_id_list",
     "is_cohort_all",
+    "is_drawing_board_b4_enabled",
     "is_enabled_for_user",
     "is_item_construction_done_enabled",
     "is_mobile_v2_shell",
@@ -499,6 +500,21 @@ def is_ship_phone_v2_enabled(user_id: int | None) -> bool:
         새 판을 보여 줄 사람이면 True.
     """
     return is_enabled_for_user("FOMS_SHIP_PHONE_V2_ENABLED", user_id, cohort_key="FOMS_SHIP_PHONE_V2_COHORT")
+
+
+def is_drawing_board_b4_enabled(user_id: int | None) -> bool:
+    """도면 작업실 PC 첫 화면 새 판(가로 모니터 날짜 판 B4) 자격 — 사람별 스위치 ``drawing_board_b4``.
+
+    기본 off. ``FOMS_DRAWING_BOARD_B4_ENABLED`` 가 참이고 사람 번호가 ``FOMS_DRAWING_BOARD_B4_COHORT``(쉼표 목록 · ``all``)에
+    있을 때만 켜진다(Railway web 서비스 값). 꺼져 있으면 도면 작업실 화면 · 읽기 쿼리가 지금과 같다.
+
+    Args:
+        user_id: 현재 사용자 id(미인증 시 None).
+
+    Returns:
+        새 판을 보여 줄 사람이면 True.
+    """
+    return is_enabled_for_user("FOMS_DRAWING_BOARD_B4_ENABLED", user_id, cohort_key="FOMS_DRAWING_BOARD_B4_COHORT")
 
 
 def is_naver_bulk_dispatch_enabled() -> bool:

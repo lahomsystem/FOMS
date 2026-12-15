@@ -1,0 +1,184 @@
+/**
+ * 도면 작업실 PC 첫 화면 새 판(B4) — 상태 · 거르기 · 날짜 칸 셈.
+ * 시안 drawing-workbench-mockup.html L305-318(단계 · 다음 할 일) · L361-416(도우미) · L660-733(viewB4).
+ * 사장님 결정(2026-12-15): 확정 대기도 마감이 지나면 '마감 지남' 칸, 시공일로 볼 때 토 · 일 · 쉬는 날은 주마다 '주말' 칸,
+ * 영업에게 '내 일' = 주문 담당이 나(서버 mine), 위 줄 확정 대기는 처음에 꺼 둔다.
+ * 그리기는 workbench-board-render.js, 누르기는 workbench-board-actions.js.
+ */
+(function () {
+  'use strict';
+  if (window.FomsB4Data) return;
+
+  var ORDER = ['WAITING', 'IN_PROGRESS', 'RETURNED', 'TRANSFERRED', 'FINAL_WAIT', 'READY'];
+  var ST = {
+    WAITING: { k: 'wait', label: '대기중', who: '도면팀 차례 · 담당 정하기', team: true, btn: '담당 지정', cls: 'wait' },
+    IN_PROGRESS: { k: 'prog', label: '작업중', who: '도면팀 차례 · 그리기', team: true, btn: '도면 전달', cls: '' },
+    RETURNED: { k: 'ret', label: '수정 요청됨', who: '도면팀 차례 · 고쳐서 다시 전달', team: true, btn: '반영 체크', cls: 'ret' },
+    TRANSFERRED: { k: 'tra', label: '확정 대기', who: '영업 차례 · 고객 확인 중', team: false, btn: '', cls: '' },
+    FINAL_WAIT: { k: 'fin', label: '최종 도면 기다림', who: '도면팀 차례 · 최종 도면 올리기', team: true, btn: '최종 도면 올리기', cls: 'fin' },
+    READY: { k: 'rdy', label: '생산 넘김 준비됨', who: '도면팀 차례 · 생산으로 넘기기', team: true, btn: '생산으로 넘기기', cls: 'rdy' }
+  };
+  var NEXT = {
+    WAITING: '도면 담당자 지정 필요', IN_PROGRESS: '도면 담당 전달 진행', RETURNED: '도면 담당 수정본 재전달 필요',
+    TRANSFERRED: '주문 담당 확정 대기', FINAL_WAIT: '영업이 고객컨펌 완료 · 최종 도면 올리기', READY: '최종 도면 다 올림 · 생산으로 넘기기'
+  };
+  // 단추를 누르면 상세 화면(작업실)으로 간다 — 첫 화면에서 바로 단계를 바꾸지 않는다.
+  var MSG = {
+    ASSIGN: '도면 담당자 지정 창을 엽니다.',
+    WAITING: '작업실을 엽니다. 담당이 정해지면 그리기를 시작합니다.',
+    IN_PROGRESS: '작업실을 엽니다. 다 그리면 [도면 전달]로 영업에게 보냅니다.',
+    RETURNED: '작업실을 엽니다. 수정 요청 내용을 반영 체크한 뒤 고친 도면을 다시 전달합니다.',
+    TRANSFERRED: '작업실을 엽니다. 이 단계는 영업이 고객에게 확인받는 중이에요.',
+    FINAL_WAIT: '작업실을 엽니다. 최종 도면을 다 올리면 카드가 초록 칸(생산 넘김 준비됨)으로 옮겨 가요.',
+    READY: '작업실을 엽니다. 거기서 [생산으로 넘기기]를 누르면 주문이 생산 단계로 가고 이 판에서 빠집니다.'
+  };
+  var LATE_ST = { WAITING: true, IN_PROGRESS: true, RETURNED: true };
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  var STORE_KEY = 'foms-drawing-board-b4';
+
+  function safeJsonParse(val, fb) {
+    try { return val ? JSON.parse(val) : fb; } catch (_) { return fb; }
+  }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function parse(s) {
+    if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+    var p = s.split('-').map(Number);
+    return new Date(p[0], p[1] - 1, p[2]);
+  }
+  function md(d) { return (d.getMonth() + 1) + '/' + d.getDate() + '(' + WD[d.getDay()] + ')'; }
+  function diff(a, b) { return Math.round((a - b) / 86400000); }
+  function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+
+  function prepare(rows, meta) {
+    var sales = meta.role === 'SALES';
+    return (Array.isArray(rows) ? rows : []).filter(function (r) { return r && ST[r.st]; }).map(function (r) {
+      var o = Object.assign({}, r);
+      o.cd = parse(o.day);
+      o.dlD = parse(o.dl);
+      o.mine = !!o.mine && (sales || ST[o.st].team);
+      o.free = !sales && o.st === 'WAITING' && !o.dr;
+      o.lateFlag = !!o.late && !!LATE_ST[o.st];
+      o.hay = [o.c, o.id, o.dr, o.sales].join(' ').toLowerCase();
+      return o;
+    });
+  }
+
+  function defaultState() {
+    return { key: 'dl', hide: { TRANSFERRED: true }, mine: false, b3mine: false, q: '', day: '', sel: null };
+  }
+  function loadState() {
+    var s = defaultState();
+    try {
+      var saved = safeJsonParse(window.sessionStorage.getItem(STORE_KEY), null);
+      if (saved && typeof saved === 'object') {
+        if (saved.key === 'dl' || saved.key === 'cd') s.key = saved.key;
+        if (saved.hide && typeof saved.hide === 'object') s.hide = saved.hide;
+        s.mine = !!saved.mine;
+        s.b3mine = !!saved.b3mine;
+        s.day = typeof saved.day === 'string' ? saved.day : '';
+        s.sel = typeof saved.sel === 'number' ? saved.sel : null;
+      }
+    } catch (_) { /* 저장소를 못 쓰면 기본값 */ }
+    return s;
+  }
+  function saveState(s) {
+    try {
+      window.sessionStorage.setItem(STORE_KEY, JSON.stringify(
+        { key: s.key, hide: s.hide, mine: s.mine, b3mine: s.b3mine, day: s.day, sel: s.sel }));
+    } catch (_) { /* 무시 */ }
+  }
+
+  /** 날짜 칸 셈 — 시안 viewB4 L660-701 + 주말 칸. */
+  function compute(S, all, meta) {
+    var today = parse(meta.today) || new Date();
+    var todayIso = iso(today);
+    var offSet = {};
+    (meta.off_days || []).forEach(function (d) { offSet[d] = true; });
+    var isOff = function (d) { return d.getDay() === 0 || d.getDay() === 6 || !!offSet[iso(d)]; };
+    var keyOf = function (r) { return S.key === 'dl' ? r.dlD : r.cd; };
+    var q = (S.q || '').trim().toLowerCase();
+    var base = all.filter(function (r) {
+      return (!S.mine || r.mine || r.free) && (!q || r.hay.indexOf(q) !== -1);
+    });
+    var rows = base.filter(function (r) { return !S.hide[r.st]; });
+    var days = (meta.weekdays || []).map(parse).filter(Boolean);
+    var mon = days[0] || addDays(today, -((today.getDay() + 6) % 7));
+    var end = addDays(mon, 11);
+    var lateRows = rows.filter(function (r) { var k = keyOf(r); return k && k < today; });
+    var lateIds = {};
+    lateRows.forEach(function (r) { lateIds[r.id] = true; });
+    var laterRows = rows.filter(function (r) { var k = keyOf(r); return k && k > end; });
+    var noneRows = rows.filter(function (r) { return !keyOf(r); });
+    var weekendOf = function (w) {
+      var from = addDays(mon, w * 7), to = addDays(from, 6);
+      return rows.filter(function (r) {
+        var k = keyOf(r);
+        return k && !lateIds[r.id] && k >= from && k <= to && isOff(k);
+      });
+    };
+    var weeks = [0, 1].map(function (w) {
+      var tiles = [0, 1, 2, 3, 4].map(function (i) {
+        var d = days[w * 5 + i] || addDays(mon, w * 7 + i);
+        var id = iso(d);
+        return { id: id, date: d, off: isOff(d), today: id === todayIso, past: d < today && id !== todayIso };
+      });
+      var we = weekendOf(w);
+      return { tiles: tiles, weekend: { id: 'we' + w, list: we, show: S.key === 'cd' || we.length > 0 } };
+    });
+    var dayRows = function (id) {
+      if (id === 'late') return lateRows;
+      if (id === 'later') return laterRows;
+      if (id === 'none') return noneRows;
+      if (id === 'we0') return weeks[0].weekend.list;
+      if (id === 'we1') return weeks[1].weekend.list;
+      return rows.filter(function (r) { var k = keyOf(r); return k && iso(k) === id && !lateIds[r.id] && !isOff(k); });
+    };
+    var ids = ['late', 'later', 'none'];
+    weeks.forEach(function (w) {
+      w.tiles.forEach(function (t) { if (!t.off) ids.push(t.id); });
+      if (w.weekend.show) ids.push(w.weekend.id);
+    });
+    if (ids.indexOf(S.day) === -1) {
+      var pick = null;
+      weeks.forEach(function (w) {
+        w.tiles.forEach(function (t) { if (!pick && !t.off && !t.past) pick = t.id; });
+      });
+      S.day = pick || 'late';
+    }
+    var counts = {};
+    ORDER.forEach(function (st) { counts[st] = base.filter(function (r) { return r.st === st; }).length; });
+    return {
+      today: today, todayIso: todayIso, base: base, rows: rows, weeks: weeks, counts: counts,
+      lateRows: lateRows, laterRows: laterRows, noneRows: noneRows, dayRows: dayRows
+    };
+  }
+
+  /** 칸마다 내 일 먼저 → 마감 빠른 순(시안 sortRows). */
+  function sortRows(a, b) {
+    if (a.mine !== b.mine) return a.mine ? -1 : 1;
+    var x = a.dlD ? a.dlD.getTime() : 9e15, y = b.dlD ? b.dlD.getTime() : 9e15;
+    return x - y;
+  }
+
+  /** 고른 날의 줄과 고른 주문(없으면 내 일 1순위 → 첫 줄). */
+  function pickList(S, c) {
+    var list = c.dayRows(S.day);
+    var all = list.length;
+    var mineN = list.filter(function (r) { return r.mine || r.free; }).length;
+    if (S.b3mine) list = list.filter(function (r) { return r.mine || r.free; });
+    var has = list.some(function (r) { return r.id === S.sel; });
+    if (!has) {
+      var f = list.filter(function (r) { return r.mine || r.free; }).sort(sortRows)[0] || list.slice().sort(sortRows)[0];
+      S.sel = f ? f.id : null;
+    }
+    return { list: list, all: all, mineN: mineN };
+  }
+
+  window.FomsB4Data = {
+    ORDER: ORDER, ST: ST, NEXT: NEXT, MSG: MSG,
+    safeJsonParse: safeJsonParse, parse: parse, iso: iso, md: md, diff: diff,
+    prepare: prepare, loadState: loadState, saveState: saveState, compute: compute,
+    sortRows: sortRows, pickList: pickList
+  };
+})();

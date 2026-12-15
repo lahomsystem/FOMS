@@ -121,6 +121,15 @@
       "vulnerability": "P0-23 sink의 데이터 소스. hostile customer_name/payload를 JSON으로 반환.",
       "disposition": "코드 변경 없음 — flask jsonify가 JSON-safe 인코딩. XSS 봉쇄는 소비자(change_logs.html) DOM 빌드의 출력 인코딩에서. 순수 JSON producer.",
       "test": "P0-23-change-logs-event-card 테스트로 커버"
+    },
+    {
+      "id": "B4-drawing-board-render",
+      "path": "static/js/drawing/workbench-board-render.js",
+      "symbol": "stripHtml / cardHtml / paneHtml (FomsB4Render.render)",
+      "source_field": "c(고객명) · dr(도면 담당) · sales(영업) · r(회차) · url — data-board-rows(board_b4.rows_json)",
+      "vulnerability": "도면 작업실 새 판(B4)이 주문 줄 글을 innerHTML 문자열로 조립한다.",
+      "disposition": "글 값은 모두 esc() 로 이스케이프, 숫자는 Number(), 주소는 '/' 로 시작하는 것만(safeUrl). 서버는 JSON 을 data-* 속성(Jinja 자동 이스케이프)에 싣는다.",
+      "test": "tests/domains/test_drawing_workbench_board_b4.py::test_render_escapes_text_fields"
     }
   ]
 }

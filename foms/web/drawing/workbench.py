@@ -40,6 +40,7 @@ from foms.services.erp_display import (
 from foms.services.erp_product_items import build_product_items_for_order
 from foms.services.orders.confirm_drawing_gate import effective_drawing_status
 from foms.web.drawing.workbench_handover_badge import handover_badge_fields
+from foms.web.drawing.workbench_board import board_b4_for_request
 from foms.services.orders.drawing_customer_send import drawing_round_info, round_text
 from foms.services.orders.drawing_customer_send_view import build_customer_send_view
 from foms.services.orders.drawing_remove_one import can_remove_drawing_before_confirm
@@ -1128,6 +1129,8 @@ def erp_drawing_workbench_dashboard():
     _t_phase = time.perf_counter()
 
     stats = _workbench_stats(rows, _seed_blob, production_count)
+    # PC 첫 화면 새 판(스위치 drawing_board_b4) — 거르기 · 25건 자르기 전 줄 전부로(쿼리 0). 꺼져 있으면 None.
+    board_b4 = board_b4_for_request(request, current_user, rows, orders, production_count=production_count)
 
     rows = _filter_workbench_rows(
         rows,
@@ -1179,6 +1182,7 @@ def erp_drawing_workbench_dashboard():
             # '생산 중' 칸(설계서 2026-11-25 §2-1) — 줄 값 · 상한 안내("더 있는 N건은 안 보여요.")
             production_tab=production_tab,
             production_hidden=int(_production_blob.get('hidden') or 0),
+            board_b4=board_b4,
         )
     )
     apply_ept_b7_render_headers(
