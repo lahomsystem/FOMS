@@ -5,8 +5,9 @@
   기준 주소가 있는데 좌표가 비었으면(화면은 주소를 고치면 좌표를 비워 보낸다) 저장 전에 카카오로 좌표를 찾아 채운다.
   못 찾으면 400 — 좌표 없는 본사로 저장하면 운임 셈이 조용히 멈추기 때문이다(§5.1.4).
 - ``POST /settings/freight-preview`` ``{km, rule}`` → ``{km, freight}`` — 쓰는 것은 없다(운임 셈을 서버 한 곳에 두려고).
-- ``POST /distances/refresh`` ``{order_ids: [...]}`` → ``{refreshed, not_measured_yet, skipped}`` — 거리 기억 행을
-  ``REFRESH`` 로 바꿔 두기만 한다(앞 값은 ``prev_distance_m`` 에 남김). 실제로 재는 것은 다음 밤 일꾼이다(카카오를 부르지 않음).
+- ``POST /distances/refresh`` ``{order_ids: [...]}`` → ``{refreshed, not_measured_yet, skipped, measured}`` — 거리 기억 행을
+  ``REFRESH`` 로 바꿔 두고(앞 값은 ``prev_distance_m`` 에 남김) 그 자리에서 카카오로 바로 잰다(많아야 20곳 · 15초).
+  ``measured`` = ``{ok, later, route_fail}`` 주문 번호 목록. ``later`` 는 다음 밤 일꾼이 잰다(사장님 12-15).
 """
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from db import get_db
 from foms.api.installer_pay import accounting_user, fail, installer_pay_api_bp, ok
 from foms.services.common.address_converter import FOMSAddressConverter
-from foms.services.installer_pay.distance import origin_from_settings
+from foms.services.installer_pay.distance import measure_now, origin_from_settings
 from foms.services.installer_pay.freight import freight_for_km
 from foms.services.installer_pay.settings import InstallerPaySettingsError, load_settings, save_settings
 from models import InstallerPayDistance, Order, SecurityLog
@@ -32,6 +33,11 @@ _SAVE_FAILED = "저장하지 못했습니다. 잠시 뒤 다시 해 주세요."
 _STALE = "그사이 다른 사람이 설치 시공비 설정을 저장했습니다. 화면을 새로 고친 뒤 다시 해 주세요."
 _ORIGIN_NOT_FOUND = "기준 주소의 위치를 찾지 못했습니다. 주소를 도로명이나 지번까지 정확히 적어 주세요."
 _ORIGIN_LOOKUP_FAILED = "기준 주소의 위치를 지금 찾을 수 없습니다. 잠시 뒤 다시 저장해 주세요."
+
+
+def _route_converter():
+    """길 찾기 변환기. 시험에서 바꿔 끼울 수 있게 따로 둔다."""
+    return FOMSAddressConverter()
 
 
 def _geocode(address: str):
@@ -147,7 +153,7 @@ def _order_ids(raw) -> list[int] | None:
 
 @installer_pay_api_bp.route("/distances/refresh", methods=["POST"], endpoint="refresh_distances")
 def api_refresh_distances():
-    """고른 주문의 주소를 다음 밤에 다시 재도록 표시한다(바로 돌아옴 · 카카오 호출 없음)."""
+    """고른 주문의 주소를 다시 재도록 표시하고 그 자리에서 바로 잰다. 바로 못 잰 것은 다음 밤에 잰다."""
     actor, denied = accounting_user()
     if denied:
         return denied
@@ -197,4 +203,14 @@ def api_refresh_distances():
         db.rollback()
         logger.exception("[INSTALLER_PAY] 거리 다시 재기 표시 실패")
         return fail(500, _SAVE_FAILED)
-    return ok({"refreshed": refreshed, "not_measured_yet": waiting, "skipped": skipped})
+    manual_set = set(manual)
+    measure_ids = sorted(oid for oids in by_hash.values() for oid in oids if oid not in manual_set)
+    measured = {"ok": [], "later": list(measure_ids), "route_fail": []}
+    if measure_ids:
+        try:
+            targets = db.query(Order).filter(Order.id.in_(measure_ids)).all()
+            measured = measure_now(db, targets, origin=origin, converter=_route_converter())
+        except Exception:  # 표시는 이미 저장됐다 — 바로 재기가 깨져도 밤 일꾼이 잰다
+            db.rollback()
+            logger.exception("[INSTALLER_PAY] 거리 바로 재기 실패 — 밤에 잼")
+    return ok({"refreshed": refreshed, "not_measured_yet": waiting, "skipped": skipped, "measured": measured})

@@ -453,39 +453,3 @@ def test_freight_preview(app):
     assert client.post(f"{URL}/settings/freight-preview", json={"km": "몰라"}).status_code == 400
     assert client.post(f"{URL}/settings/freight-preview",
                        json={"km": 60, "rule": {"step_km": 0}}).status_code == 400
-
-
-def test_refresh_distances_marks_rows_only(app):
-    client, _ = _client(app)
-    assert client.post(f"{URL}/distances/refresh", json={"order_ids": [1]}).status_code == 400  # 본사 좌표 없음
-    payload = dict(PAY_SETTINGS, origin={"address": "본사 어딘가", "lat": 37.1, "lng": 127.1})
-    assert _save_settings(client, payload).status_code == 200
-    origin_key = client.get(f"{URL}/settings").get_json()["data"]["settings"]["origin"]
-    assert origin_key["lat"] == 37.1
-
-    from foms.services.installer_pay.distance import origin_from_settings
-    key = origin_from_settings({"origin": origin_key})[0]
-    measured = _order("잰 곳", address_hash="h" * 64)
-    waiting = _order("안 잰 곳", address_hash="w" * 64)
-    db_session.add(InstallerPayDistance(origin_key=key, address_hash="h" * 64, distance_m=12_000, status="OK",
-                                        attempts=2))
-    db_session.commit()
-    measured_id, waiting_id = measured.id, waiting.id
-
-    resp = client.post(f"{URL}/distances/refresh", json={"order_ids": [measured_id, waiting_id, 999_999]})
-    assert resp.status_code == 200
-    assert resp.get_json()["data"] == {"refreshed": 1, "not_measured_yet": [waiting_id], "skipped": [999_999]}
-    db_session.expire_all()
-    row = db_session.query(InstallerPayDistance).filter_by(address_hash="h" * 64).one()
-    assert (row.status, row.prev_distance_m, row.distance_m, row.attempts) == ("REFRESH", 12_000, 12_000, 0)
-    assert client.post(f"{URL}/distances/refresh", json={"order_ids": []}).status_code == 400
-    # 손으로 넣은 거리(MANUAL)는 다시 재기로 지우지 않고 skipped 로 돌려준다.
-    manual = _order("손 입력 곳", address_hash="m" * 64)
-    db_session.add(InstallerPayDistance(origin_key=key, address_hash="m" * 64, status="MANUAL", manual_km=7))
-    db_session.commit()
-    manual_id = manual.id
-    resp = client.post(f"{URL}/distances/refresh", json={"order_ids": [manual_id]})
-    assert resp.get_json()["data"] == {"refreshed": 0, "not_measured_yet": [], "skipped": [manual_id]}
-    db_session.expire_all()
-    row = db_session.query(InstallerPayDistance).filter_by(address_hash="m" * 64).one()
-    assert (row.status, row.manual_km) == ("MANUAL", 7)

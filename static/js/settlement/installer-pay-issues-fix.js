@@ -3,7 +3,7 @@
  *
  *   분류를 못 찾음      [분류 정하기] — 규칙(PUT /settings) 또는 이 한 건만(POST /entries CATEGORY) · issues-fix2.js
  *   시공자 없음         [시공자 정하기] → POST /entries WORKER · issues-fix2.js
- *   거리를 못 잼        [다시 재기] → POST /distances/refresh · [km 직접 넣기] → POST /distances/manual
+ *   거리를 못 잼        [다시 재기] → POST /distances/refresh(그 자리에서 바로 잼 · 못 재면 밤에) · [km 직접 넣기] → POST /distances/manual
  *   설정에 없는 이름    [이름 바꾸기] → PUT /settings 고른 기사님의 옛 이름 칸에 더함
  *   AS 금액 · 기사님    [금액 정하기] · [안 갔음] → POST /entries AS_VISIT
  *   자수 0              [자수 넣기] → POST /entries OVERRIDE(단가 · 자수)
@@ -173,8 +173,11 @@
     add(side, row(where, btn('다시 재기', true, function () {
       run(side, async function () {
         if (!ids.length) throw new Error('이 날의 현장 번호를 찾지 못했습니다. 위의 거르기를 풀고 다시 열어 주세요.');
-        await P.request('POST', ctx.urls.distances + '/refresh', { order_ids: ids });
-        done('다시 재도록 해 두었습니다 · 오늘 밤에 잽니다', true);
+        var body = await P.request('POST', ctx.urls.distances + '/refresh', { order_ids: ids });
+        var m = (body && body.data && body.data.measured) || {}, ok = (m.ok || []).length;
+        if ((m.route_fail || []).length) done('카카오가 길을 찾지 못했습니다 · [km 직접 넣기]로 넣어 주세요', true);
+        else if ((m.later || []).length) done((ok ? '일부만 바로 쟀습니다' : '지금은 잴 수 없습니다') + ' · 남은 곳은 오늘 밤에 다시 잽니다', true);
+        else done('거리를 바로 쟀습니다 · 시공비에 넣었습니다');
       });
     }), btn('km 직접 넣기', false, function () { openDistance(ctx, it, ids, done); })));
   };

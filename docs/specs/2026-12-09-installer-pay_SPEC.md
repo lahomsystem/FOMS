@@ -429,7 +429,7 @@ km   = (거리_미터 + 500) // 1000              # km 반올림 — 정수 셈�
 |---|---|
 | `origin_key` · `address_hash` | 본사 좌표 지문 · 현장 주소 지문. 유일 제약 `(origin_key, address_hash)` |
 | `distance_m` | 카카오가 준 미터(정수) |
-| `status` | `OK` · `ROUTE_FAIL`(길 없음) · `RETRY`(잠깐 실패, 다음 밤에 다시) · `MANUAL`(직접 넣음) · `REFRESH`(다시 재기를 눌러 다음 밤을 기다림) |
+| `status` | `OK` · `ROUTE_FAIL`(길 없음) · `RETRY`(잠깐 실패, 다음 밤에 다시) · `MANUAL`(직접 넣음) · `REFRESH`(다시 재기를 눌렀는데 그 자리에서 못 재서 다음 밤을 기다림) |
 | `manual_km` · `manual_by_user_id` · `manual_reason` | 담당자가 직접 넣은 km |
 | `prev_distance_m` · `priority` | 다시 재기 전 값 · 잰 길 종류(지금은 늘 '추천 길', 정본 §2) |
 | `measured_at` · `attempts` · `last_error` | |
@@ -439,7 +439,7 @@ km   = (거리_미터 + 500) // 1000              # km 반올림 — 정수 셈�
 - 열쇠로 찾는 조건은 §5.1.5 — 지금 주소의 지문이 `Order.address_hash` 와 같고 좌표 채우기가 'success' 일 때만.
 - **화면 요청(GET)은 읽기만 한다.** 카카오를 부르지 않고 이 표에 행을 쓰지도 않는다. 길 찾기 한 번의 기다림 한도가 10초이고(`address_converter.py:58` `DEFAULT_ROUTE_TIMEOUT_SECONDS`), 읽기 요청이 행을 쓰면 여러 화면이 같이 열릴 때 서로 부딪힌다. 기억에 없는 주소는 셈하면서 '재는 중'으로 보여 줄 뿐 저장하지 않는다.
 - **재는 일은 밤 일꾼(FOMS-cron)이 맡는다.** `tools/cron/nightly.py` 의 `NightlyStep` 목록에 한 단계를 더한다(새 파일 `tools/cron/installer_pay_distances.py`). 이번 달 · 다음 달에 시공일(또는 AS 방문일)이 든 주문(12-14 사장님 "이번 달 것만 재" — 지난달은 거슬러 재지 않고, 비면 [거리 다시 재기]나 손 실행으로 채운다) 가운데 §5.1.1 주의 3 의 거르기를 지나고 좌표 채우기가 'success' 인데 (origin_key, address_hash) 행이 없거나 `RETRY` · `REFRESH` 인 것만 잰다. FOMS-cron 은 밤 02:00(한국 시각)에 한 번 돈다.
-- [거리 다시 재기]는 그 행을 `REFRESH` 로 바꿔 두는 쓰기 요청(POST)이다. 실제로는 **다음 밤에** 잰다. 그날 바로 마감해야 하면 km 를 직접 넣는다(§5.1.5).
+- [거리 다시 재기]는 그 행을 `REFRESH` 로 바꿔 두고 **그 자리에서 바로 잰다**(12-15 사장님 "바로 재고, 안 되면 밤에" · `distance.measure_now`, 많아야 20곳 · 15초). 위의 '읽기만 한다'는 GET 화면 요청의 약속이고, 이 POST 는 사람이 단추를 눌러 부르는 쓰기 요청이라 예외다(설정 저장이 본사 좌표를 찾는 것과 같은 자리). 좌표를 채우는 중이거나 카카오가 잠깐 안 되면 `REFRESH` · `RETRY` 로 남아 다음 밤에 잰다. 손으로 넣은 km(`MANUAL`)는 건드리지 않는다.
 - 버린 길: 주문 좌표를 채우는 SIDEFX 일꾼(`foms/services/geocode_delivery_handler.py:67`)에 새 일감 종류로 태우는 길. 일감 표가 `source_domain` 마다 따로 FK 칸을 두고 CHECK 로 묶여 있어서(`models.py:3066-3077` `DOMAIN_SIDE_EFFECT_FK_BY_DOMAIN`, `:3160-3170` `ck_dseo_source_domain` · `ck_dseo_source_one_of`) 새 종류를 넣으려면 여러 기능이 같이 쓰는 표를 마이그레이션해야 한다. 일감 처리 함수를 등록하는 자리(`tools/ops/run_domain_side_effect_outbox.py:371` `register_handler("GEOCODE", …)`)는 찾았지만 이 까닭으로 쓰지 않는다.
 - 카카오 호출 수: 주소 하나에 한 번이다. 한 달 주문이 수백 건이면 달에 수백 번이고, 처음 켤 때 지난 달치를 한꺼번에 채우는 밤만 많다(밤 한 번에 잴 수의 상한을 둔다). 카카오 길 찾기의 하루 한도는 **확인 못 함**.
 - 주소 지문이 비어 있는 옛 주문이 얼마나 있는지 **확인 못 함**. 지문이 없으면 '거리를 못 잼'으로 올린다.
@@ -489,7 +489,7 @@ km   = (거리_미터 + 500) // 1000              # km 반올림 — 정수 셈�
 | `GET /api/installer-pay/year?year=YYYY` | 연 보기(2026-12-09 사장님 결정) — 열두 달의 사람별 합계만, 확인 끝 · 마감 · 돈 드림은 없음. `months[]` 마다 `closed` · `total` · `net` · 시공비 · 운임 · 추가 · 조정 · `units_filled`, `people[]` 마다 `name` · `pay_type` · `total` · `net` · `units_filled` · `months{"YYYY-MM": total}`, 연 `summary`. 마감한 달은 사본, 안 한 달은 달 화면과 같은 지금 셈, 앞으로 올 달 · 설정이 없을 때는 빈 달. 권한은 달 읽기와 같다. 쿼리는 주문 수와 상관없이 같다(안 한 달마다 달 셈 한 번) | 연 |
 | `GET /api/installer-pay/settings` · `PUT …/settings` | 설정 읽기 · 저장(`SystemSetting.version` 다르면 409, 한 계정을 두 기사님에게 붙이면 거절) | ① |
 | `POST /api/installer-pay/settings/freight-preview` | [바로 계산해 보기] — km 와 운임 규칙을 받아 운임을 돌려준다. 운임 셈은 서버 한 곳에만 둔다(쓰는 것은 없지만 POST 라 쓰기 가드 목록에 오른다) | ① |
-| `POST /api/installer-pay/distances/refresh` | 고른 주소를 다음 밤에 다시 재도록 표시(바로 돌아옴, §5.2.5) | ① |
+| `POST /api/installer-pay/distances/refresh` | 고른 주소를 다시 재도록 표시하고 그 자리에서 바로 잼 · 못 잰 것은 다음 밤(§5.2.5) | ① |
 | `POST /api/installer-pay/distances/manual` | km 직접 넣기(까닭 필수, 앞 값은 남김) | ② |
 | `GET /api/installer-pay/issues?month=` | 확인 필요 목록(종류별) | ② |
 | `POST …/entries` | 추가 금액 · 직접 고침(제품 줄 · 운임 · 채움) · 시공비 없음 확정 · AS 줄 확정 넣기. 앞 행을 바꾸는 것이면 `replaces=<id>` 를 같이 보내 앞 행 무효와 새 행 넣기를 한 트랜잭션에서 한다. 고쳐 쓰는 PUT 은 두지 않는다(§5.2.3) | ② |
@@ -734,7 +734,7 @@ km   = (거리_미터 + 500) // 1000              # km 반올림 — 정수 셈�
 - 폰 명세서: 본인 · 마감 달만 · 남의 것 403 · 마감 전 안내 글 · 계정이 붙지 않은 기사님은 못 봄.
 - 엑셀: 사람 수만큼 장이 있고 장마다 합계가 화면과 같다.
 - 쿼리 수: 주문 10건일 때와 300건일 때 달 화면의 쿼리 수가 같다.
-- 거리: 화면 요청 동안 카카오를 부르지 않고 거리 표에 행도 쓰지 않는다(가짜 변환기로 호출 0 · 행 수 그대로 확인) · 밤 단계는 행이 없거나 다시 재기 표시가 된 주소만 잰다 · 길 없음은 '거리를 못 잼', 잠깐 실패는 다음 밤에 다시 · 다시 잴 때 앞 값이 남는다.
+- 거리: 화면 읽기 요청(GET) 동안 카카오를 부르지 않고 거리 표에 행도 쓰지 않는다(가짜 변환기로 호출 0 · 행 수 그대로 확인) · 밤 단계는 행이 없거나 다시 재기 표시가 된 주소만 잰다 · 길 없음은 '거리를 못 잼', 잠깐 실패는 다음 밤에 다시 · 다시 잴 때 앞 값이 남는다 · [거리 다시 재기] 요청은 그 자리에서 재서 OK 로 쓰고, 잠깐 실패는 RETRY 로 남긴다.
 - 래칫: 새 py 500줄 · 새 js 300줄 · 인라인 스타일 0.
 - PG 로 한 번: 부분 유일 색인과 FK(SQLite 는 FK 를 강제하지 않는다).
 
