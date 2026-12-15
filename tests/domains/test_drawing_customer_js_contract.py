@@ -31,7 +31,7 @@ JS_FILES = {
 JS_PIN_LOCK = {
     "static/js/foms/drawing-customer-send.js": ("88e124d84f1c", "20261025a"),
     "static/js/foms/drawing-customer-send-self-sms.js": ("d59f62156df3", "20261025a"),
-    "static/js/foms/drawing-customer-ok.js": ("0ddfad1d3782", "20261215g"),
+    "static/js/foms/drawing-customer-ok.js": ("28956a716768", "20261215h"),
     "static/js/foms/drawing-item-cancel.js": ("3d18a9c9f6df", "20261204a"),
     "static/js/foms/drawing-ok-scope.js": ("4627345913a8", "20261119s"),
     "static/js/foms/drawing-revision-edit.js": ("43d3ee5cb418", "20260930b"),

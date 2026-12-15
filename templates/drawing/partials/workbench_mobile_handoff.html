@@ -109,6 +109,52 @@ data-bar-key="{{ item.key }}"
       {% endif %}
     </section>
 
+    {# 고객컨펌 뒤 생산으로 넘기기 — PC 칸과 같은 글을 휴대폰에서도 보여 준다(2026-12-15, 시안 Workbench L22-49 · Sales L49-67).
+       칸에는 글만 둔다. [생산으로 넘기기]는 아래 단추 줄 하나만 있다. 속성은 PC 칸과 겹치지 않게 data-handover-mobile. #}
+    {% set _hv = cs.handover|default({}) %}
+    {% if _hv.show and cs.can_approve_after_confirm and 'approve_confirm' in _cs_keys %}
+    {% if not _hv.ready %}
+    <div class="dw-fh-m" data-handover-mobile="wait">
+      <span class="dw-fh-badge dw-fh-badge--wait">최종 도면 기다림</span>
+      <h3 class="dw-fh-m__title">영업이 고객컨펌을 완료했어요. 최종 도면을 올려 주세요.</h3>
+      {% if _hv.note or _hv.confirmed_by or _hv.confirmed_at %}
+      <div class="dw-fh-facts">
+        {% if _hv.note %}<span><span class="dw-fh-label">메모</span> · {{ _hv.note }}</span>{% endif %}
+        {% if _hv.confirmed_by or _hv.confirmed_at %}<span><span class="dw-fh-label">영업</span> · {{ _hv.confirmed_by }}{% if _hv.confirmed_at %} · {{ _hv.confirmed_at }}{% endif %}</span>{% endif %}
+      </div>
+      {% endif %}
+      <div class="dw-fh-card__hint">컨펌받은 도면 {{ _hv.total }}장 · 최종 도면을 다 올리면 [생산으로 넘기기]가 켜져요</div>
+    </div>
+    {% else %}
+    <div class="dw-fh-m dw-fh-m--ready" data-handover-mobile="ready">
+      <span class="dw-fh-badge dw-fh-badge--ready">생산 넘김 준비됨</span>
+      <span class="dw-fh-card__done">최종 도면 {{ _hv.total }}장을 다 올렸어요.</span>
+    </div>
+    {% endif %}
+    {% elif _hv.show and not cs.can_approve_after_confirm and drawing_status == 'CONFIRMED' and stage == '고객컨펌' %}
+    <div class="dw-fh-m dw-fh-m--sales" data-handover-mobile="sales">
+      <div class="dw-fh-sales-wrap">
+        <div class="dw-fh-sales">
+          <div class="dw-fh-sales__title">도면팀이 최종 도면을 올리고 생산으로 넘겨요</div>
+          <div class="dw-fh-sales__body">영업은 더 누를 게 없어요. 생산으로 넘어가면 알림으로 알려 드려요.</div>
+        </div>
+        <div class="dw-fh-progress">
+          <div class="dw-fh-steps-title">진행 상황</div>
+          <ol class="dw-fh-steps">
+            <li class="dw-fh-step dw-fh-step--done"><span class="dw-fh-step__dot">✓</span><span>고객컨펌 완료{% if _hv.confirmed_at %} · {{ _hv.confirmed_at }}{% endif %}{% if _hv.confirmed_by %} {{ _hv.confirmed_by }}{% endif %}</span></li>
+            {% if _hv.ready %}
+            <li class="dw-fh-step dw-fh-step--done"><span class="dw-fh-step__dot">✓</span><span>도면팀 최종 도면 올리기</span></li>
+            <li class="dw-fh-step dw-fh-step--now"><span class="dw-fh-step__dot">3</span><span>도면팀 생산으로 넘기기</span></li>
+            {% else %}
+            <li class="dw-fh-step dw-fh-step--now"><span class="dw-fh-step__dot">2</span><span>도면팀 최종 도면 올리기 · 기다리는 중</span></li>
+            <li class="dw-fh-step dw-fh-step--wait"><span class="dw-fh-step__dot">3</span><span>도면팀 생산으로 넘기기</span></li>
+            {% endif %}
+          </ol>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
     {% if mobile_handoff_invalid_drawing_key %}
     <div class="foms-drawing-handoff__notice" role="status">
       <i class="fas fa-circle-info" aria-hidden="true"></i>
