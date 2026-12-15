@@ -18,6 +18,17 @@ import sys
 _dir = os.path.dirname(os.path.abspath(__file__))
 if _dir not in sys.path:
     sys.path.insert(0, _dir)
+#: 읽기 명령 빠른 길(`bash_fast.early`)이 읽어 둔 훅 입력. 명령줄로 돌 때만 찬다.
+_EARLY: dict | None = None
+if __name__ == "__main__":
+    try:
+        import bash_fast  # type: ignore[import-not-found]
+
+        _EARLY = bash_fast.early("bash_pre")
+        if _EARLY is None:  # 읽기 명령 — 시간만 적고 끝(2026-12-15 사장님 결정)
+            sys.exit(0)
+    except Exception:  # noqa: BLE001 — 빠른 길이 깨지면 예전 길로(stdin 을 아직 안 읽었으면 main 이 읽는다)
+        pass
 from shared_utils import (  # type: ignore[import-not-found]  # noqa: E402
     find_key_recursive,
     get_project_root,
@@ -159,13 +170,16 @@ def _orderkeep_prefetch(payload: dict) -> None:
         hook_log(f"order_hook 미리 띄우기 건너뜀: {type(exc).__name__}: {exc}", tag="guard_shell")
 
 
-def main() -> None:
-    """PreToolUse 훅 진입점. 판정 중 예외는 통과가 아니라 ask(사용자 확인)로 닫는다."""
+def main(preloaded: dict | None = None) -> None:
+    """PreToolUse 훅 진입점. 판정 중 예외는 통과가 아니라 ask(사용자 확인)로 닫는다.
+
+    `preloaded` — 읽기 명령 빠른 길이 이미 읽은 입력(읽기 명령이 아니라 예전 길로 넘어온 것).
+    """
     command = ""
     payload: dict = {}
     existing: dict | None = None
     try:
-        payload = read_stdin_json()
+        payload = read_stdin_json() if preloaded is None else preloaded
         command = (payload.get("tool_input") or {}).get("command", "")
         if not command:
             return
@@ -184,4 +198,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    main(_EARLY)

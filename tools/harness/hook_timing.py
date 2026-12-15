@@ -62,8 +62,12 @@ def _quiet(message: str) -> None:
         pass
 
 
-def record(log_dir: Path, hook: str, session: Any, run_ms: float, git: bool | None = None) -> None:
-    """사건 한 건의 걸린 시간을 한 줄 덧붙인다. 어떤 일이 있어도 예외를 내지 않는다."""
+def record(log_dir: Path, hook: str, session: Any, run_ms: float, git: bool | None = None,
+           fast: bool = False) -> None:
+    """사건 한 건의 걸린 시간을 한 줄 덧붙인다. 어떤 일이 있어도 예외를 내지 않는다.
+
+    `fast` — 읽기 명령이라 장부를 열지 않고 끝난 셸 명령 훅(`.claude/hooks/bash_fast.py`)이면 참으로 적는다.
+    """
     try:
         age = process_age_ms()
         row: dict[str, Any] = {"t": _now_kst(), "session": str(session) if session else None, "hook": hook,
@@ -71,6 +75,8 @@ def record(log_dir: Path, hook: str, session: Any, run_ms: float, git: bool | No
                                "run_ms": round(run_ms, 1), "whole": age is not None}
         if git is not None:
             row["git"] = git
+        if fast:
+            row["fast"] = True
         log_dir.mkdir(parents=True, exist_ok=True)
         with open(log_dir / FILE_NAME, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")

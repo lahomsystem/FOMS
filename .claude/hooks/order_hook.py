@@ -30,6 +30,18 @@ for _p in (str(_HOOKS), str(_HARNESS)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+#: 읽기 명령 빠른 길(`bash_fast.early`)이 읽어 둔 훅 입력. 명령줄 `bash_fail` 로 돌 때만 찬다.
+_EARLY: dict[str, Any] | None = None
+if __name__ == "__main__" and sys.argv[1:2] == ["bash_fail"]:
+    try:
+        import bash_fast  # noqa: E402
+
+        _EARLY = bash_fast.early("bash_fail")
+        if _EARLY is None:  # 읽기 명령(grep 이 못 찾아 끝 코드 1 등) — 시간만 적고 끝(2026-12-15 사장님 결정)
+            sys.exit(0)
+    except Exception:  # noqa: BLE001 — 빠른 길이 깨지면 예전 길로
+        pass
+
 import hook_timing  # noqa: E402
 import order_ledger as ol  # noqa: E402
 
@@ -311,8 +323,13 @@ def emit(out: dict[str, Any] | str | None) -> None:
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     try:
-        from shared_utils import read_stdin_json  # type: ignore[import-not-found]
-        emit(run(args[0], read_stdin_json()) if args else None)
+        if not args:
+            return 0
+        payload = _EARLY
+        if payload is None:
+            from shared_utils import read_stdin_json  # type: ignore[import-not-found]
+            payload = read_stdin_json()
+        emit(run(args[0], payload))
     except Exception as exc:  # noqa: BLE001 — 끝 코드는 늘 0
         _log_fail("order_hook", exc, None)
     return 0

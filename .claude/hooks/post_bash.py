@@ -20,6 +20,17 @@ import sys
 _dir = os.path.dirname(os.path.abspath(__file__))
 if _dir not in sys.path:
     sys.path.insert(0, _dir)
+#: 읽기 명령 빠른 길(`bash_fast.early`)이 읽어 둔 훅 입력. 명령줄로 돌 때만 찬다.
+_EARLY: dict | None = None
+if __name__ == "__main__":
+    try:
+        import bash_fast  # type: ignore[import-not-found]
+
+        _EARLY = bash_fast.early("bash_post")
+        if _EARLY is None:  # 읽기 명령 — 시간만 적고 끝(2026-12-15 사장님 결정)
+            sys.exit(0)
+    except Exception:  # noqa: BLE001 — 빠른 길이 깨지면 예전 길로(stdin 을 아직 안 읽었으면 main 이 읽는다)
+        pass
 from post_push_watch import process as process_push  # type: ignore[import-not-found]  # noqa: E402
 from record_commit_ledger import process as process_commit  # type: ignore[import-not-found]  # noqa: E402
 from shared_utils import hook_log, read_stdin_json  # type: ignore[import-not-found]  # noqa: E402
@@ -86,9 +97,9 @@ def _orderkeep_prefetch(payload: dict) -> None:
         hook_log(f"post_bash 미리 띄우기 건너뜀: {type(exc).__name__}: {exc}", tag="post_bash")
 
 
-def main() -> None:
-    """PostToolUse(Bash) 페이로드를 읽어 등록된 처리기를 순차 호출한다."""
-    payload = read_stdin_json()
+def main(preloaded: dict | None = None) -> None:
+    """PostToolUse(Bash) 페이로드를 읽어 등록된 처리기를 순차 호출한다(`preloaded` = 빠른 길이 이미 읽은 입력)."""
+    payload = read_stdin_json() if preloaded is None else preloaded
     _orderkeep_prefetch(payload)
     real = sys.stdout
     sink = io.BytesIO()
@@ -114,4 +125,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    main(_EARLY)
