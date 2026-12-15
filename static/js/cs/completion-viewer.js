@@ -149,12 +149,12 @@
     v.el.querySelector('.foms-cmp-viewer__panel').innerHTML =
       '<header class="foms-cmp-viewer__head"><div class="foms-cmp-viewer__titles">' +
       '<strong>' + ns.esc(o.customer_name || '') + ' · #' + o.id + '</strong>' +
-      '<span>' + ns.esc(dateWord(o, v.kind) + ' · ' + where) + '</span></div>' +
+      '<span>' + ns.esc(dateWord(o, v.kind)) + '<i>' + ns.esc(where) + '</i></span></div>' +
       '<button type="button" class="foms-cmp-viewer__icon" data-viewer-close aria-label="닫기">' + CLOSE_SVG + '</button></header>' +
       '<div class="foms-cmp-viewer__stage"><div class="foms-cmp-viewer__frame' + (cur && cur.sign ? ' is-sign' : '') + '">' + frame + '</div>' + nav + '</div>' +
       (v.photos.length > 1 ? '<div class="foms-cmp-viewer__strip">' + strip + '</div>' : '') +
       '<div class="foms-cmp-viewer__memo"><div class="foms-cmp-viewer__memo-title">' + memoTitle + '</div>' +
-      '<div class="foms-cmp-viewer__memo-body">' + ns.esc(memoBody || '없음') + '</div></div>' + upload;
+      '<div class="foms-cmp-viewer__memo-body">' + ns.esc(memoBody || '없음') + '</div></div>' + upload + (ns.viewerAsideHtml ? ns.viewerAsideHtml(v, cur) : '');
     var shown = v.el.querySelector('.foms-cmp-viewer__frame img');
     if (shown && cur && v.full[cur.url]) shown.replaceWith(v.full[cur.url]);  // 이미 받은 원본은 다시 받지 않는다
     else if (shown && cur && cur.mid) {
