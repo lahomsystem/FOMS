@@ -24,8 +24,9 @@
 from __future__ import annotations
 
 import datetime
-from typing import Any, Mapping, Optional
+from typing import Any, Mapping, Optional, Sequence
 
+from foms.services.ai_staff import evals_band
 from foms.services.ai_staff import evals_marks as marks
 from foms.services.ai_staff.evals import (
     ACTIVE, CAP_STOPPED, DONE, FAILED, JUDGE_VERSION, MESSAGES, NOT_READY, QUEUED, RESTART_CODE, RUNNING, SCORED, SET_PAST,
@@ -154,9 +155,19 @@ def _pair_phrase(run: Mapping[str, Any], previous: Optional[Mapping[str, Any]]) 
     return f"지난번과 같은 문제 — 좋아짐 {sum(m > 0 for m in moved)} · 나빠짐 {sum(m < 0 for m in moved)}"
 
 
+def _band_phrase(run: Mapping[str, Any], history: Sequence[Mapping[str, Any]]) -> str:
+    """같은 문제로 본 지난 시험들(``history`` — 새 것부터, 이 시험보다 앞선 것)과 폭으로 견준 구절(설계서 2026-12-14-ai-eval-noise-fixes
+    2.5 — 셈은 :mod:`.evals_band`). 기준선이 두 번 미만이면 지금 구절(:func:`_pair_phrase`)을 그대로 쓴다.
+    화면 '지난 상담' 줄에 쓴다(2026-12-15 사장님 "이 문구로 바꾸기")."""
+    band = evals_band.compare(run, evals_band.baseline_of(run, history))
+    return evals_band.phrase(band) if band is not None else _pair_phrase(run, history[0] if history else None)
+
+
 def _past_row(run: Optional[Mapping[str, Any]], live: bool = False,
-              previous: Optional[Mapping[str, Any]] = None, graded: str = "") -> dict[str, Any]:
+              previous: Optional[Mapping[str, Any]] = None, graded: str = "",
+              history: Sequence[Mapping[str, Any]] = ()) -> dict[str, Any]:
     """'지난 상담' 줄 — 통과 비율(차례 · 옳은 넘김 · 지난번) · 기준(0 이면 기준 없음) · 사장님 채점 구절(``graded``).
+    ``history`` 는 이 시험보다 앞선 시험들(새 것부터) — 흔들림 폭 비교 구절에 쓴다(없으면 ``previous`` 하나).
     ``live`` 면(도는 중) 판정 대신 '도는 중'."""
     part = _part(run, SET_PAST)
     total, done, right = part.get("total", 0), part.get("done", 0), part.get("right_handoff", 0)
@@ -175,7 +186,7 @@ def _past_row(run: Optional[Mapping[str, Any]], live: bool = False,
             f"직원에게 넘기는 게 맞는 {right}문제 제외" + (f", 지난번 {before}%)" if before is not None else ")"))
     text += f". 통과 기준 {target}%" if target else ""
     text += f". 전체 {total}문제 중 {done}문제 채점" if done < total else ""
-    text += "".join(f". {phrase}" for phrase in (_steady_phrase(run), _pair_phrase(run, previous)) if phrase)
+    text += "".join(f". {phrase}" for phrase in (_steady_phrase(run), _band_phrase(run, history or ([previous] if previous else []))) if phrase)
     verdict = (("통과", "success") if pct >= target else ("기준 미달", "danger")) if target else (f"{pct}%", "primary")
     return _row(SET_PAST, f"지난 상담 {total}문제", pct, text + tail, RUNNING_VERDICT if live else verdict)
 
@@ -259,7 +270,7 @@ def _last(run: Optional[Mapping[str, Any]], at: datetime.datetime, admin: bool) 
 
 def _settings_view(settings: Any) -> dict[str, Any]:
     """ADMIN 설정 칸 — 저장 값(고정 번호 목록 대신 고정 문제 수 · 고정한 날)."""
-    out = {name: value for name, value in settings.as_dict().items() if name not in ("fixed_ids", "fixed_at")}
+    out = {name: value for name, value in settings.as_dict().items() if name not in ("fixed_ids", "fixed_at", "excluded_ids")}
     at = parse_datetime_utc(settings.fixed_at) if settings.fixed_at else None
     month, date = (format_datetime_kst(at, "%m-%d") or "").split("-") if at is not None else ("", "")
     day = f"{int(month)}월 {int(date)}일" if date else None
@@ -282,7 +293,7 @@ def eval_view(session: Any, viewer: Viewer, *, now: datetime.datetime, erp: bool
     shown, previous = (scored + [None, None])[:2]
     running = latest is not None and _status_of(latest, at) in ACTIVE
     live = shown is not None and _status_of(shown, at) in ACTIVE  # 보이는 숫자가 아직 끝나지 않은 시험 것
-    rows = [_past_row(shown, live, previous, _marks_phrase(session, shown)), _risk_row(shown, live),
+    rows = [_past_row(shown, live, previous, _marks_phrase(session, shown), scored[1:]), _risk_row(shown, live),
             _cq_row(session, viewer, erp)]
     out: dict[str, Any] = {"rows": rows, "failures": _failures(shown), "last": _last(latest, at, viewer.is_admin),
                            "running": running}

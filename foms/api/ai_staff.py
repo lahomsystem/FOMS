@@ -223,7 +223,7 @@ def ai_staff_evals_settings() -> tuple[Any, int]:
 
 @ai_staff_api_bp.route("/evals/fix-set", methods=["POST"])
 def ai_staff_evals_fix_set() -> tuple[Any, int]:
-    """[지금 문제로 고정] · [고정 풀기](ADMIN 만) — 본문 없음(고정) 또는 ``{"clear": true}``(풀기). 저장 뒤 설정 값."""
+    """[지금 문제로 고정] · [고정 풀기](ADMIN 만) — 본문 없음(고정) · ``{"clear": true}``(풀기) · ``{"exclude": [번호]}`` · ``{"include": [번호]}``(뺄 문제). 저장 뒤 설정 값."""
     user, denied = _admin_only()
     if denied:
         return denied

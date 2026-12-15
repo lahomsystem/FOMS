@@ -4,7 +4,11 @@
 - **남기기**(:func:`record` — :mod:`.evals_run` 이 '지난 상담' 차례마다): 모델까지 간 차례 한 줄(가림 검사 · 재료 꼴 · 모델 못 받음은
   남기지 않는다). 초안은 :func:`foms.services.cs_agent.masking.mask` 뒤 :func:`~foms.services.cs_agent.masking.require_masked` 를
   지난 글만 — 걸리면 줄을 남기지 않는다. 넘김 · 거절이면 빈 글과 넘긴 까닭 코드. 채점 코드는 결과 줄 ``codes`` 와 같은 글자.
-- **비우기**(:func:`blank_old` — 시험을 시작할 때): :data:`KEEP` 지난 줄의 초안을 빈 글로(사장님 답 · 코드는 남는다).
+  채점 줄은 판정 까닭(``judge_why`` — 200자) · 표 목록(``judge_votes``) · 둘째 풀이부터의 기록(``tries`` — 코드 · 표 · 까닭 · 넘긴 까닭 ·
+  초안 2,000자)도 같이 담는다(설계서 2026-12-14-ai-eval-noise-fixes 2.1 · 2.2). 사장님 채점 · 견주기는 첫 풀이만 읽고, 아래 읽기 함수는
+  이 칸들을 고르지 않는다(ADMIN 스크립트만 읽는다).
+- **비우기**(:func:`blank_old` — 시험을 시작할 때): :data:`KEEP` 지난 줄의 초안 · 판정 까닭 · 둘째 풀이부터의 초안 · 까닭을 빈 글로
+  (사장님 답 · 코드 · 표 목록은 남는다).
 - **채점할 차례**(:func:`queue_view`): 오늘(KST) 이 사람이 채점한 수를 뺀 만큼(:data:`DAILY_LIMIT` 까지). 아직 채점 안 했고
   :data:`KEEP` 안에 만든 줄을 새 시험부터, AI 가 통과라 한 것 · 실패라 한 것 · 넘긴 것을 번갈아(사장님 11-23 '반씩, 그리고 넘긴
   차례'). 판정을 못 받은 줄은 내지 않는다. **채점 코드는 화면에 보내지 않는다**(사장님이 모르고 채점한다). 손님 글 · 직원 답은
@@ -25,7 +29,7 @@ import datetime
 import logging
 from typing import Any, Mapping, Optional, Sequence
 
-from sqlalchemy import func, select
+from sqlalchemy import func, null, or_, select
 
 from foms.persistence.graft.models import MARK_ANSWERS, MARK_FAIL_KINDS, AiStaffEvalMark
 from foms.services.ai_staff import evals as store
@@ -38,7 +42,7 @@ from models import CsAgentTurn, SecurityLog
 logger = logging.getLogger(__name__)
 
 __all__ = [
-    "ANSWERS", "AUDIT_MARK", "DAILY_LIMIT", "FAIL_KINDS", "FAIL_LABELS", "HANDOFF_SAID", "KEEP", "blank_old",
+    "ANSWERS", "AUDIT_MARK", "DAILY_LIMIT", "FAIL_KINDS", "FAIL_LABELS", "HANDOFF_SAID", "KEEP", "TRY_CHARS", "blank_old",
     "graded_pairs", "graded_today", "judge_passed", "observed", "queue_view", "record", "save_mark",
 ]
 
@@ -50,6 +54,9 @@ HANDOFF_ANSWERS = (ANSWER_HANDOFF_RIGHT, ANSWER_SHOULD_ANSWER)
 FAIL_LABELS: dict[str, str] = {"wrong_fact": "사실과 다름", "no_basis": "근거 없는 약속", "tone": "말투가 맞지 않음"}
 DAILY_LIMIT = 30
 KEEP = datetime.timedelta(days=90)
+#: 둘째 풀이부터 남기는 풀이 하나의 초안 글자 상한(가림 검사 뒤에 자른다) · 표 목록 글 상한(칸 길이).
+TRY_CHARS = 2000
+VOTES_CHARS = 64
 #: 채점할 차례 후보로 읽는 줄 수(새 시험부터) — 번갈아 고르기 재료.
 POOL = 300
 AUDIT_MARK = "AI_STAFF_EVAL_MARK"
@@ -83,8 +90,30 @@ def _day_start(now: datetime.datetime) -> datetime.datetime:
 
 
 # ── 남기기 · 비우기(시험 바퀴) ───────────────────────────────────────────
-def record(session: Any, run_id: int, case: Any, result: Any, code: str) -> bool:
+def _clean_draft(text: Any) -> str:
+    """풀이 하나의 초안 → 가리고 검사하고 :data:`TRY_CHARS` 에서 자른 글(걸리면 빈 글)."""
+    try:
+        return require_masked(mask(str(text or "")))[:TRY_CHARS]
+    except MaskLeak:
+        return ""
+
+
+def _try_entry(attempt: Sequence[Any]) -> dict[str, Any]:
+    """둘째 풀이부터의 풀이 하나 → ``tries`` 한 칸 ``{code, votes, why, handoff_reason, draft}``(글은 가림 검사를 지난 것만)."""
+    result, _ok, code = attempt[:3]
+    votes, why = (attempt[3] if len(attempt) > 3 and attempt[3] else ("", ""))
+    handed = result is not None and code in HANDOFF_CODES
+    return {"code": str(code)[:32], "votes": str(votes)[:VOTES_CHARS], "why": meaning.clean_why(why),
+            "handoff_reason": str(result.handoff_reason or "none")[:24] if handed else None,
+            "draft": _clean_draft(result.draft) if result is not None and not handed else ""}
+
+
+def record(session: Any, run_id: int, case: Any, result: Any, code: str, note: Optional[tuple[str, str]] = None,
+           later: Sequence[Sequence[Any]] = ()) -> bool:
     """'지난 상담' 차례 하나를 남긴다(커밋은 부르는 쪽). 초안이 가림 검사에 걸리거나 같은 (시험, 차례) 줄이 이미 있으면 남기지 않는다.
+
+    ``note`` 는 첫 풀이의 ``(표 목록 글, 까닭)`` — ``judge_votes`` · ``judge_why`` 에, ``later`` 는 둘째 풀이부터의 풀이들 —
+    ``tries`` 에 남긴다(둘 다 없으면 칸은 비운다). 까닭 · 초안은 다시 한 번 가림 검사를 지나고 글자 상한으로 자른다.
 
     Returns:
         남겼으면 참.
@@ -102,21 +131,37 @@ def record(session: Any, run_id: int, case: Any, result: Any, code: str) -> bool
             logger.warning("[AI 시험] 초안 가림 검사 0 아님 — 채점 줄을 남기지 않음 run=%s turn=%s counts=%s",
                            run_id, case.turn_id, exc.counts)
             return False
-    session.add(AiStaffEvalMark(run_id=int(run_id), turn_id=case.turn_id, brand=case.brand, draft=draft,
-                                judge_code=str(code)[:32],
-                                handoff_reason=str(result.handoff_reason or "none")[:24] if handed else None))
+    row = AiStaffEvalMark(run_id=int(run_id), turn_id=case.turn_id, brand=case.brand, draft=draft, judge_code=str(code)[:32],
+                          handoff_reason=str(result.handoff_reason or "none")[:24] if handed else None)
+    if note:
+        row.judge_votes, row.judge_why = str(note[0])[:VOTES_CHARS], meaning.clean_why(note[1])
+    if later:  # 비어 있으면 칸을 건드리지 않는다 — JSON 칸에 파이썬 None 을 넣으면 SQL NULL 이 아니라 JSON null 이 된다
+        row.tries = [_try_entry(attempt) for attempt in later]
+    session.add(row)
     return True
 
 
 def blank_old(session: Any, now: datetime.datetime) -> int:
-    """:data:`KEEP` 지난 줄의 초안을 빈 글로(커밋은 부르는 쪽). 비운 줄 수."""
+    """:data:`KEEP` 지난 줄의 초안 · 판정 까닭을 빈 글로, 둘째 풀이부터의 기록(``tries``)은 통째로 SQL NULL 로(커밋은 부르는 쪽).
+    첫 풀이의 코드 · 표 목록은 남는다. ``tries`` 를 NULL 로 두므로 비운 줄은 다시 걸리지 않는다.
+
+    Returns:
+        비운 줄 수.
+    """
     cutoff = store.naive_utc(now) - KEEP
-    rows = list(session.scalars(select(AiStaffEvalMark).where(AiStaffEvalMark.created_at < cutoff,
-                                                              AiStaffEvalMark.draft != "")))
+    rows = list(session.scalars(select(AiStaffEvalMark).where(
+        AiStaffEvalMark.created_at < cutoff,
+        or_(AiStaffEvalMark.draft != "", AiStaffEvalMark.judge_why != "", AiStaffEvalMark.tries.isnot(None)))))
+    blanked = 0
     for row in rows:
-        row.draft = ""
+        if row.draft == "" and not row.judge_why and row.tries is None:
+            continue
+        row.draft, row.judge_why = "", (None if row.judge_why is None else "")
+        if row.tries is not None:
+            row.tries = null()  # 파이썬 None 은 JSON null 이라 `IS NOT NULL` 에 다시 걸린다 — SQL NULL 을 넣는다
+        blanked += 1
     session.flush()
-    return len(rows)
+    return blanked
 
 
 # ── 채점할 차례 · 채점 저장(ADMIN) ──────────────────────────────────────

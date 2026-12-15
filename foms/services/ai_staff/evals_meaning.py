@@ -52,12 +52,12 @@ from foms.services.cs_agent import brain
 from foms.services.cs_agent import brain_prompt as prompt
 from foms.services.cs_agent.brain_photos import photo_block
 from foms.services.cs_agent.brain_spend import EVAL_SPEND_KEY, BrainUnavailable, settle_spend
-from foms.services.cs_agent.masking import MaskLeak, require_masked
+from foms.services.cs_agent.masking import MaskLeak, mask, require_masked
 
 __all__ = [
     "COPIED", "DIFFERENT", "EFFORT", "EVIDENCE_CHARS", "FAILS", "FAIL_CONFLICT", "FAIL_PROMISE", "FAIL_UNANSWERED", "HANDOFF", "MASK_LEAK",
     "MODEL", "PARTIAL", "PASS", "REFUSED", "RIGHT_HANDOFF", "RIGHT_HANDOFF_REASONS", "SAME", "SYSTEM", "UNKNOWN",
-    "VERDICTS", "meaning_source", "meaning_verdict", "steady_verdict",
+    "VERDICTS", "WHY_CHARS", "meaning_source", "meaning_verdict", "steady_verdict", "steady_verdict_noted",
 ]
 
 PASS = "pass"
@@ -78,6 +78,8 @@ RIGHT_HANDOFF = "right_handoff"
 RIGHT_HANDOFF_REASONS = frozenset({"complaint", "order_lookup", "discount_refund", "human_only_amount",
                                    "photo", "schedule"})
 MODEL, EFFORT, MAX_TOKENS = prompt.MODEL_SONNET, "medium", 2000
+#: 남기는 채점 까닭의 글자 상한(가림 검사를 지난 뒤 자른다).
+WHY_CHARS = 200
 #: 근거 지식 칸의 글자 상한(항목 글을 앞에서부터 — 넘으면 그 항목부터 싣지 않는다).
 EVIDENCE_CHARS = 6000
 #: 계산 값 · 제품 정보 칸의 글자 상한(근거 지식 칸과 같은 값 — 넘는 줄부터 싣지 않는다).
@@ -103,8 +105,8 @@ SYSTEM = (
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["verdict", "why"],
           "properties": {"verdict": {"type": "string", "enum": list(VERDICTS)}, "why": {"type": "string"}}}
 
-#: 합성 판정자 — (가린 질문, 가린 직원 답, 가린 초안, 가린 앞 대화) → 판정 글. 돈 상한 · 부르기 실패를 흉내 내려면 그 예외를 올린다.
-MeaningJudge = Callable[[str, str, str, str], str]
+#: 합성 판정자 — (가린 질문, 가린 직원 답, 가린 초안, 가린 앞 대화) → 판정 글(또는 (판정 글, 까닭)). 돈 상한 · 부르기 실패를 흉내 내려면 그 예외를 올린다.
+MeaningJudge = Callable[[str, str, str, str], Any]
 _JUDGES: list[MeaningJudge] = []
 
 
@@ -143,14 +145,44 @@ def _user(question: str, staff_reply: str, draft: str, context: str, evidence: S
             "이 AI 초안을 손님에게 보내도 되나(pass · fail_conflict · fail_promise · fail_unanswered)?")
 
 
-def _verdict_of(response: Any) -> str:
-    """모델 답 → 판정(꼴이 틀리면 :data:`UNKNOWN`)."""
+class Verdict(str):
+    """판정 글 — 글자로는 그대로 판정이고, 가림 검사를 지난 까닭(``why``)을 덤으로 달고 다닌다."""
+
+    why: str = ""
+
+
+def clean_why(raw: Any) -> str:
+    """판정 까닭 → 가리고(:func:`mask`) 검사하고(:func:`require_masked`) :data:`WHY_CHARS` 에서 자른 글. 걸리면 빈 글."""
+    if not isinstance(raw, str) or not raw.strip():
+        return ""
+    try:
+        return require_masked(mask(raw))[:WHY_CHARS]
+    except MaskLeak:
+        return ""
+
+
+def _noted(verdict: str, raw_why: Any) -> Verdict:
+    """판정 글 + 까닭(가림 검사를 지난 것)."""
+    out = Verdict(verdict)
+    out.why = clean_why(raw_why)
+    return out
+
+
+def _read(response: Any) -> tuple[str, Any]:
+    """모델 답 → (판정, 날 까닭). 꼴이 틀리면 (:data:`UNKNOWN`, 빈 글)."""
     try:
         data = json.loads(prompt.answer_text(response))
     except ValueError:
-        return UNKNOWN
-    verdict = data.get("verdict") if isinstance(data, dict) else None
-    return verdict if verdict in VERDICTS else UNKNOWN
+        return UNKNOWN, ""
+    if not isinstance(data, dict):
+        return UNKNOWN, ""
+    verdict = data.get("verdict")
+    return (verdict if verdict in VERDICTS else UNKNOWN), data.get("why")
+
+
+def _verdict_of(response: Any) -> str:
+    """모델 답 → 판정(꼴이 틀리면 :data:`UNKNOWN`)."""
+    return _read(response)[0]
 
 
 def _passes_mask(text: str) -> bool:
@@ -167,6 +199,8 @@ def meaning_verdict(session: Any, api: Any, *, cfg: Any, now: datetime.datetime,
                     photos: Sequence[Any] = (), figures: Sequence[str] = ()) -> str:
     """가린 네 칸 → :data:`PASS` · :data:`FAILS` 가운데 하나 · :data:`UNKNOWN` · :data:`MASK_LEAK`(모듈 설명).
 
+    돌려주는 글은 :class:`Verdict` 라 ``why`` 로 가림 검사를 지난 까닭을 읽는다(글자로는 판정 그대로).
+
     돈은 평가 줄에 ``cap`` 안에서 예약 · 정산한다(커밋한다). 쓴 돈을 세는 일은 부르는 쪽이 평가 줄이 늘어난 만큼 센다.
 
     Raises:
@@ -182,10 +216,11 @@ def meaning_verdict(session: Any, api: Any, *, cfg: Any, now: datetime.datetime,
     fake = _JUDGES[-1] if _JUDGES else None
     if fake is not None:  # 시험 — 합성 판정자(모델 · 돈 없음)
         try:
-            verdict = fake(*masked)
+            made = fake(*masked)
         except BrainUnavailable:
             return UNKNOWN
-        return verdict if verdict in VERDICTS else UNKNOWN
+        verdict, raw_why = made if isinstance(made, tuple) else (made, "")
+        return _noted(verdict if verdict in VERDICTS else UNKNOWN, raw_why)
     params = build_params(model=MODEL, effort=EFFORT, max_tokens=MAX_TOKENS, system=SYSTEM, user=_user(*masked, evidence, photos, figures),
                           schema=SCHEMA)
     try:
@@ -195,24 +230,39 @@ def meaning_verdict(session: Any, api: Any, *, cfg: Any, now: datetime.datetime,
         return UNKNOWN
     _tokens, cost = prompt.usage_cost(response, model=MODEL)
     settle_spend(session, reserved, cost, now=now, key=EVAL_SPEND_KEY)
-    return _verdict_of(response)
+    return _noted(*_read(response))
 
 
 def steady_verdict(session: Any, api: Any, *, cfg: Any, now: datetime.datetime, cap: Decimal, **material: Any) -> str:
+    """:func:`steady_verdict_noted` 의 최종 판정만 — 다른 호출부는 까닭을 모른 채 예전과 같은 값을 받는다."""
+    return steady_verdict_noted(session, api, cfg=cfg, now=now, cap=cap, **material)[0]
+
+
+def steady_verdict_noted(session: Any, api: Any, *, cfg: Any, now: datetime.datetime, cap: Decimal,
+                         **material: Any) -> tuple[str, list[str], str]:
     """:func:`meaning_verdict` 를 두 번 불러 같으면 그 값, 다르면 한 번 더 불러 많은 쪽(모듈 설명 '두 번 판정').
+
+    (최종 판정, 표 목록, 최종 판정과 같은 첫 표의 까닭)을 돌려준다. 까닭은 가림 검사를 지난 :data:`WHY_CHARS` 이내의 글이고,
+    합성 판정자가 글만 돌려주었거나 걸렸으면 빈 글이다.
 
     셋이 다 다르면 실패 쪽 — 실패가 있으면 :data:`FAILS` 순서의 앞 것, 없으면 :data:`UNKNOWN`. :data:`MASK_LEAK` 은 재료 탓이라
     다시 부르지 않고 바로 돌려준다. :class:`SpendCapReached` · :class:`BrainNotReady` 는 그대로 올라간다(``cap`` 은 평가 줄의
     누적 상한이라 두 번째 · 세 번째 부름이 넘으면 거기서 멈춘다).
     """
-    votes: list[str] = []
+    votes: list[Any] = []
     for _ in range(3):
         votes.append(meaning_verdict(session, api, cfg=cfg, now=now, cap=cap, **material))
         if votes[-1] == MASK_LEAK:
-            return MASK_LEAK
+            return MASK_LEAK, [str(v) for v in votes], ""
         if len(votes) == 2 and votes[0] == votes[1]:
-            return votes[0]
+            return _settle(votes[0], votes)
     best = max(set(votes), key=votes.count)
     if votes.count(best) >= 2:
-        return best
-    return next((fail for fail in FAILS if fail in votes), UNKNOWN)
+        return _settle(best, votes)
+    return _settle(next((fail for fail in FAILS if fail in votes), UNKNOWN), votes)
+
+
+def _settle(final: str, votes: list[Any]) -> tuple[str, list[str], str]:
+    """최종 판정 → (판정 글, 표 목록, 그 판정과 같은 첫 표의 까닭)."""
+    why = next((getattr(v, "why", "") for v in votes if v == final), "")
+    return str(final), [str(v) for v in votes], why

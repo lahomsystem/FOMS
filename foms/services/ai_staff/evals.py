@@ -3,8 +3,8 @@
 화면 값은 :mod:`.evals_view`, 한 번 돌리기는 :mod:`.evals_run`(500줄 상한으로 셋으로 나눴다).
 
 - **설정**(SystemSetting :data:`SETTINGS_KEY`): ``{"cap_usd": "<달러 글>", "past_size", "risk_size", "past_target_pct", "repeats"
-  (1~3), "fixed_ids"(고정 문제 번호), "fixed_at"}`` — 고정 · 되풀이는 :mod:`.evals_repeat`(설계서 2026-12-14-ai-eval-fixed-set-repeats).
-  처음 값은 모두 0 이다 — ADMIN 이 ⑪ 에서 넣기 전에는 돌지 않는다(:attr:`EvalSettings.ready`). 금액 숫자는 저장소에 적지 않는다.
+  (1~3), "fixed_ids"(고정 문제 번호), "fixed_at", "excluded_ids"(고정에서 손으로 뺀 번호)}`` — 고정 · 되풀이는 :mod:`.evals_repeat`(설계서 2026-12-14-ai-eval-fixed-set-repeats).
+  설정 읽기 · 꼴 검사는 :mod:`.evals_settings` 에 있다. 처음 값은 모두 0 이다 — ADMIN 이 ⑪ 에서 넣기 전에는 돌지 않는다(:attr:`EvalSettings.ready`). 금액 숫자는 저장소에 적지 않는다.
   꼴이 틀린 저장 값은 모두 0(막는 쪽)으로 본다.
 - **묶음**(:func:`build_eval_set`): 돌릴 때 DB 에서 만든다. 읽는 칸은 번호 · 브랜드 · 상담 id · 검사 코드와 가린 칸
   (``masked_question`` · ``masked_context`` · ``staff_reply_masked``)뿐이다 — 줄 전체를 읽지 않는다.
@@ -32,12 +32,15 @@ import copy
 import datetime
 import logging
 from dataclasses import dataclass, field
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from typing import Any, Iterable, Mapping, Optional
 
 from sqlalchemy import select
 from sqlalchemy.orm.attributes import flag_modified
 
+from foms.services.ai_staff.evals_settings import (  # noqa: F401 — 옛 이름 그대로 다시 내보낸다
+    MAX_REPEATS, MAX_SET, MESSAGES, SETTINGS_KEY, EvalError, EvalSettings, parse_money, parse_settings, read_eval_settings,
+)
 from foms.services.audit_writer import normalize_security_detail
 from foms.services.brain.scope import Viewer, viewer_of
 from foms.services.cs_agent.brain_prompt import ENABLED_BRANDS
@@ -57,10 +60,9 @@ __all__ = [
     "read_eval_settings", "save_eval_settings", "update_run",
 ]
 
-SETTINGS_KEY = "ai_staff_eval_settings"
 RESULTS_KEY = "ai_staff_eval_results"
 KEEP_RUNS, FAILURE_LIMIT = 10, 10
-MAX_SET, RISK_POOL = 200, 2000
+RISK_POOL = 2000
 #: 이만큼 소식(차례 하나 끝날 때마다 남긴다)이 없으면 멈춘 것으로 본다 — 차례 하나는 두뇌 시간 상한 두 번 안에 끝난다.
 STALE_AFTER = datetime.timedelta(minutes=15)
 #: RQ 가 여는 함수 경로(WORKER 가 꺼낸다) · 시간 상한. 평가는 이 시간 안에서 스스로 멈춘다(:mod:`.evals_run`).
@@ -78,58 +80,9 @@ AUDIT_RUN = "AI_STAFF_EVAL_RUN"
 #: 지난 상담 판정 자의 판 — 2 = '이 초안을 보내도 되나'(설계서 2026-11-23-brain-learning-upgrade 4.2). 칸이 없는 옛 줄은 1
 #: ('직원 답과 같은 뜻인가' — 설계서 2026-11-22-ai-eval-meaning-judge). 3 = 판정자가 초안의 근거 지식도 본다(2026-12-05 · D331). 6 = 계산 값 · 제품 정보도 근거로 보고 두 번 판정한다(2026-12-09).
 JUDGE_VERSION = 6
-MESSAGES: dict[str, str] = {
-    "EVAL_FORBIDDEN": "찾을 수 없습니다.",
-    "EVAL_SHAPE": "입력값이 올바르지 않습니다. 다시 입력해 주세요.",
-    "EVAL_NO_CAP": "시험 1회 비용 한도를 먼저 입력해 주세요.",
-    "EVAL_NO_SIZE": "시험 문제 수를 먼저 입력해 주세요.",
-    "EVAL_BUSY": "시험이 이미 진행 중입니다.",
-    "EVAL_MARK_SHAPE": "고른 답이 올바르지 않습니다. 다시 골라 주세요.",
-    "EVAL_MARK_GONE": "이미 채점했거나 없는 상담입니다.",
-    "EVAL_MARK_LIMIT": "오늘 채점을 모두 마쳤습니다.",
-}
-_INT_FIELDS: dict[str, int] = {"past_size": MAX_SET, "risk_size": MAX_SET, "past_target_pct": 100, "repeats": 3}
-MAX_REPEATS = 3
 _DESCRIPTIONS = {SETTINGS_KEY: "AI 직원 — 상담 AI 평가 한 번 돈 상한 · 묶음 크기 · 기준(설계서 2026-11-14-foms-graft 3.15)",
                  RESULTS_KEY: "AI 직원 — 상담 AI 평가 결과 최근 10번(수 · 코드만, 글 없음 — 설계서 3.15)"}
 _MICRO = Decimal("0.000001")
-
-
-class EvalError(Exception):
-    """평가 설정 · 돌리기 거절 — ``code`` 는 :data:`MESSAGES` 열쇠, ``fields`` 는 틀린 칸 이름."""
-
-    def __init__(self, code: str, fields: tuple[str, ...] = ()) -> None:
-        super().__init__(code)
-        self.code, self.fields = code, tuple(fields)
-
-    @property
-    def message(self) -> str:
-        """화면 말."""
-        return MESSAGES[self.code]
-
-
-@dataclass(frozen=True)
-class EvalSettings:
-    """평가 설정 — 한 번 돈 상한(달러) · '지난 상담' 수 · '위험 문장' 수 · '지난 상담' 기준(%, 0 = 기준 없음)."""
-
-    cap_usd: Decimal = Decimal(0)
-    past_size: int = 0
-    risk_size: int = 0
-    past_target_pct: int = 0
-    repeats: int = 1  # 지난 상담 한 문제를 몇 번 푸나(1~3)
-    fixed_ids: tuple[int, ...] = ()  # 고정 문제 번호(비면 최근 차례부터)
-    fixed_at: Optional[str] = None  # 고정한 때(UTC ISO)
-
-    @property
-    def ready(self) -> bool:
-        """돌 수 있나 — 상한이 0 보다 크고 묶음 크기 합이 0 보다 크다."""
-        return self.cap_usd > 0 and self.past_size + self.risk_size > 0
-
-    def as_dict(self) -> dict[str, Any]:
-        """저장 · 화면 꼴(돈은 글)."""
-        return {"cap_usd": str(self.cap_usd), "past_size": self.past_size, "risk_size": self.risk_size,
-                "past_target_pct": self.past_target_pct, "repeats": self.repeats, "fixed_ids": list(self.fixed_ids),
-                "fixed_at": self.fixed_at}
 
 
 @dataclass(frozen=True)
@@ -185,68 +138,12 @@ def is_stale(run: Mapping[str, Any], at: datetime.datetime) -> bool:
 
 
 # ── 설정 ─────────────────────────────────────────────────────────────────
-def parse_money(raw: Any) -> Optional[Decimal]:
-    """돈 값 → Decimal(0 이상 · 유한 · 소수 여섯째 자리까지). 틀리면 ``None``."""
-    if isinstance(raw, bool) or not isinstance(raw, (str, int, float)) or len(str(raw)) > 16:
-        return None
-    try:
-        value = Decimal(str(raw).strip())
-    except InvalidOperation:
-        return None
-    if not value.is_finite() or value < 0 or int(value.as_tuple().exponent) < -6:
-        return None
-    return value
-
-
-def _count(raw: Any, top: int) -> Optional[int]:
-    """0 ~ ``top`` 정수(참거짓 · 글 · 소수는 ``None``)."""
-    return raw if isinstance(raw, int) and not isinstance(raw, bool) and 0 <= raw <= top else None
-
-
-def read_eval_settings(session: Any) -> EvalSettings:
-    """설정 읽기 — 없거나 꼴이 틀리면 모두 0(돌지 않는다)."""
-    row = session.get(SystemSetting, SETTINGS_KEY, populate_existing=True)
-    value = row.setting_value if row is not None and isinstance(row.setting_value, dict) else {}
-    cap = parse_money(value.get("cap_usd", "0"))
-    counts = {name: _count(value.get(name, int(name == "repeats")), top) for name, top in _INT_FIELDS.items()}
-    ids, at = value.get("fixed_ids", []), value.get("fixed_at")
-    ids_ok = isinstance(ids, list) and len(ids) <= MAX_SET and all(_count(i, 2 ** 62) for i in ids)
-    if cap is None or any(n is None for n in counts.values()) or not counts["repeats"] or not ids_ok \
-            or not isinstance(at, (str, type(None))):
-        logger.warning("[AI 시험] 설정 꼴이 틀려 0 으로 본다 key=%s", SETTINGS_KEY)
-        return EvalSettings()
-    return EvalSettings(cap, **counts, fixed_ids=tuple(ids), fixed_at=at)  # type: ignore[arg-type]
-
-
 def _admin(actor: Any) -> Viewer:
     """켜진 내부 ADMIN 만 — 아니면 ``EVAL_FORBIDDEN``(API 는 없는 것과 같은 404)."""
     viewer = viewer_of(actor)
     if not viewer.is_admin or viewer.user_id is None:
         raise EvalError("EVAL_FORBIDDEN")
     return viewer
-
-
-def _parse_settings(body: Any) -> dict[str, Any]:
-    """본문 ``{"cap_usd"?, "past_size"?, "past_target_pct"?, "risk_size"?}`` → 바꿀 칸. 하나라도 틀리면 거절."""
-    if not isinstance(body, Mapping) or not body:
-        raise EvalError("EVAL_SHAPE", ("settings",))
-    out: dict[str, Any] = {}
-    problems: list[str] = []
-    for name, raw in body.items():
-        if name == "cap_usd":
-            value: Any = parse_money(raw)
-            value = str(value) if value is not None else None
-        elif name in _INT_FIELDS:
-            value = _count(raw, _INT_FIELDS[name]) if raw or name != "repeats" else None
-        else:
-            value = None
-        if value is None:
-            problems.append(str(name)[:20])
-        else:
-            out[name] = value
-    if problems:
-        raise EvalError("EVAL_SHAPE", tuple(problems))
-    return out
 
 
 def _locked(session: Any, key: str) -> SystemSetting:
@@ -279,7 +176,7 @@ def save_eval_settings(session: Any, actor: Any, body: Any) -> dict[str, Any]:
         EvalError: ``EVAL_FORBIDDEN``(ADMIN 아님) · ``EVAL_SHAPE``(모르는 칸 · 음수 · 상한 넘는 수 · 글자 · 참거짓).
     """
     viewer = _admin(actor)
-    wanted = _parse_settings(body)
+    wanted = parse_settings(body)
     before = read_eval_settings(session).as_dict()
     row = _locked(session, SETTINGS_KEY)
     after = {**before, **wanted}
