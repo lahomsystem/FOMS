@@ -98,10 +98,13 @@
     var a = { obj: x.startObj(pts[0]) };
     s.tool = keep;
     var r = s.svg.getBoundingClientRect();
-    s.px = s.base.w / (r.width || 1); // 웹 pt() 와 같은 화면 1px 거르기
+    // 앱 점은 이미 다듬어 왔다 — 화면 1px 로 거르면 작은 글자 점이 열에 아홉 빠져 뗄 때 모양이 바뀐다(12-15). 기기 1/4px 안쪽만 거른다
+    var webPx = s.base.w / (r.width || 1);
+    s.px = webPx / ((window.devicePixelRatio || 1) * 4);
     var from = s.objs.length;
     s.objs.push(a.obj);
     for (var i = 1; i < pts.length; i += 1) { x.addPoint(a, pts[i]); }
+    s.px = webPx; // 웹 펜 거르기 값은 그대로 둔다
     var o = a.obj;
     if (o.points.length === 2) { o.points.push(r1(o.points[0] + 0.5), r1(o.points[1] + 0.5)); } // 콕 찍은 점
     if (s.svg.children.length === from) { // 그 앞 SVG 가 그대로면 새 것만 붙인다(pen-live.js end 와 같은 길)
