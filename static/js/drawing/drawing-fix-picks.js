@@ -4,6 +4,8 @@
  *
  * - 고름은 차례가 아니라 **파일마다** 묶는다(이름 · 크기 · 고친 때 · 같은 파일 차례) — 파일을 빼면 그 파일 고름만 사라진다.
  * - 다른 파일이 이미 고른 도면 · 막힌 시트(고른 전달 대기 시트의 새 판이 바꾸는 도면)는 단추를 끈다 — 서버는 400 PICK_TARGET.
+ * - 단, 같은 시트 자리의 전달 대기 마법사 도면이 차지한 도면은 누를 수 있다 — 누르면 그 마법사 도면을 이번 전달에서 빼고
+ *   (opts.releaseSheet) 이 파일로 바꾼다(2026-12-15 사장님 "최종도면 수동으로 올려 > 기존 도면 교체가 안 되고 중복으로 등록", 주문 6385).
  * - 부르는 쪽이 창을 열 때 · 주문이 바뀔 때 reset() 한다.
  */
 (function () {
@@ -26,19 +28,23 @@
 
   /**
    * 고르기 하나 — opts: {rows(): 줄 칸, wrap(): 감싼 칸(파일이 없으면 숨김), files(): File[], currents(): [{key, sheet_id}],
-   * blockedSheets(): 막힌 시트 id[], blockedKeys(): 이번 시트가 바꾸거나 빼는 도면 key[](R1 sheet_taken), onChange(): 고름이 바뀐 뒤}.
+   * blockedSheets(): 막힌 시트 id[], blockedKeys(): 이번 시트가 바꾸거나 빼는 도면 key[](R1 sheet_taken), onChange(): 고름이 바뀐 뒤,
+   * releaseSheet(sheetId, key): 그 전달 대기 시트를 이번 전달에서 뺀다(없으면 그 도면 단추는 꺼진 채)}.
    */
   function create(opts) {
     var picks = {};
 
     function list() { return fileKeys(opts.files()).map(function (k) { return picks[k] || ''; }); }
 
-    /** 못 고르는 도면 key → 까닭('sheet' = 함께 보내는 마법사 도면 몫 · 'file' = 다른 파일이 고름). */
+    /** 못 고르는 도면 key → 까닭('own' = 같은 시트 자리의 마법사 도면 몫 — 누르면 그 시트를 뺀다 · 'sheet' = 함께 보내는 마법사
+        도면 몫 · 'file' = 다른 파일이 고름). */
     function takenFor(fileKey) {
       var sheets = opts.blockedSheets ? opts.blockedSheets() : [];
       var taken = {};
-      opts.currents().forEach(function (f) { if (f.sheet_id && sheets.indexOf(f.sheet_id) >= 0) { taken[f.key] = 'sheet'; } });
       (opts.blockedKeys ? opts.blockedKeys() : []).forEach(function (k) { taken[k] = 'sheet'; });   // 지운 시트의 옛 판 등(셋째 판 4)
+      opts.currents().forEach(function (f) {
+        if (f.sheet_id && sheets.indexOf(f.sheet_id) >= 0) { taken[f.key] = opts.releaseSheet ? 'own' : 'sheet'; }
+      });
       Object.keys(picks).forEach(function (k) { if (k !== fileKey && picks[k] !== NEW && !taken[picks[k]]) { taken[picks[k]] = 'file'; } });
       return taken;
     }
@@ -48,12 +54,15 @@
 
     /** 꺼진 단추 까닭 한 줄(2026-12-15 사장님 "도면 1 버튼은 눌리지 않아") — 없으면 빈 글. */
     function whyOff(taken) {
+      var byOwn = [];
       var bySheet = [];
       var byFile = [];
       opts.currents().forEach(function (f, n) {
-        if (taken[f.key] === 'sheet') { bySheet.push(n + 1); } else if (taken[f.key] === 'file') { byFile.push(n + 1); }
+        var why = taken[f.key];
+        (why === 'own' ? byOwn : why === 'sheet' ? bySheet : why === 'file' ? byFile : []).push(n + 1);
       });
       var parts = [];
+      if (byOwn.length) { parts.push(topic(byOwn) + ' 전달 대기 마법사 도면이 바꿀 자리예요. 누르면 그 마법사 도면은 이번에 빼고 이 파일로 바꿔요.'); }
       if (bySheet.length) { parts.push(topic(bySheet) + ' 함께 보내는 마법사 도면으로 바뀌어서 고를 수 없어요.'); }
       if (byFile.length) { parts.push(topic(byFile) + ' 다른 파일이 이미 골랐어요.'); }
       return parts.join(' ');
@@ -90,15 +99,16 @@
       return thumbBox(fileUrls[key] || '', file && file.name);
     }
 
-    function chip(label, value, fileKey, taken, thumb) {
+    function chip(label, value, fileKey, taken, thumb, sheetId) {
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'dfx-chip' + (picks[fileKey] === value ? ' is-on' : '') + (thumb ? ' has-thumb' : '');
       if (thumb) { btn.appendChild(thumb); }
       btn.appendChild(document.createTextNode(label));
-      btn.disabled = value !== NEW && !!taken[value];
+      btn.disabled = value !== NEW && !!taken[value] && taken[value] !== 'own';
       btn.setAttribute('aria-pressed', picks[fileKey] === value ? 'true' : 'false');
       btn.addEventListener('click', function () {
+        if (taken[value] === 'own') { opts.releaseSheet(sheetId, value); }   // 같은 자리 마법사 도면을 빼고 이 파일로
         picks[fileKey] = value;
         render();
         if (opts.onChange) { opts.onChange(); }
@@ -129,7 +139,7 @@
         name.appendChild(document.createTextNode(file.name));
         var chips = document.createElement('div');
         chips.className = 'dfx-pick-chips';
-        opts.currents().forEach(function (f, n) { chips.appendChild(chip('도면 ' + (n + 1), f.key, keys[i], taken, currentThumb(f))); });
+        opts.currents().forEach(function (f, n) { chips.appendChild(chip('도면 ' + (n + 1), f.key, keys[i], taken, currentThumb(f), f.sheet_id)); });
         chips.appendChild(chip('새 도면', NEW, keys[i], taken));
         row.appendChild(name);
         row.appendChild(chips);

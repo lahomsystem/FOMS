@@ -52,11 +52,21 @@
         currents: function () { return (cfg().drawing_files || []).filter(function (f) { return f && f.key; }); },
         blockedSheets: function () { return checkedValues('#dw-transfer-pending-cards .dw-pending-checkbox:checked'); },
         blockedKeys: function () { return sheetTaken; },
+        releaseSheet: releaseSheet,
         onChange: function () { refresh(); }
       });
     }
     if (picks && pickOrder !== cfg().order_id) { picks.reset(); pickOrder = cfg().order_id; }
     return picks;
+  }
+  /** 그 전달 대기 시트 체크를 푼다 — 다음 미리 보기 전까지 그 도면도 막힌 목록에서 뺀다(주문 6385, 2026-12-15). */
+  function releaseSheet(sheetId, key) {
+    sheetTaken = sheetTaken.filter(function (k) { return k !== key; });
+    Array.prototype.forEach.call(document.querySelectorAll('#dw-transfer-pending-cards .dw-pending-checkbox'), function (box) {
+      if (box.value !== sheetId || !box.checked) { return; }
+      box.checked = false;
+      if (typeof Event === 'function' && box.dispatchEvent) { box.dispatchEvent(new Event('change', { bubbles: true })); }
+    });
   }
   function pickWrap() { var m = modal(); return m ? m.querySelector('[data-dfx-picks]') : null; }
   function renderPicks() { if (pickBox()) { picks.render(); } }

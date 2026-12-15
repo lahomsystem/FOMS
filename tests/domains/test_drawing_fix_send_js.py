@@ -113,18 +113,23 @@ def test_removing_the_middle_file_keeps_each_pick_on_its_own_file():
     assert out["confirm"]["text"] == "L\n\nH"                               # 확인 글 = '바뀐 도면' 줄 + 생산 확인 글
 
 
-def test_a_drawing_taken_by_another_file_or_a_waiting_sheet_is_switched_off():
+def test_a_drawing_taken_by_another_file_is_off_and_a_waiting_sheet_slot_can_be_taken_over():
     out = _wb("same")
-    one, tried = out["steps"]
-    # 꺼진 단추마다 까닭 한 줄(2026-12-15 사장님 "도면 1 버튼은 눌리지 않아")
-    other = "도면 2는 함께 보내는 마법사 도면으로 바뀌어서 고를 수 없어요. 도면 1은 다른 파일이 이미 골랐어요."
-    assert out["whys"] == ["도면 2는 함께 보내는 마법사 도면으로 바뀌어서 고를 수 없어요.", other, other]
+    one, tried, released = out["steps"]
+    # 대기 마법사 시트 자리는 누를 수 있다 — 누르면 그 시트를 빼고 이 파일로(2026-12-15 주문 6385 "기존 도면 교체가 안 되고 중복으로 등록")
+    own = "도면 2는 전달 대기 마법사 도면이 바꿀 자리예요. 누르면 그 마법사 도면은 이번에 빼고 이 파일로 바꿔요."
+    assert out["whys"] == [own, own + " 도면 1은 다른 파일이 이미 골랐어요.", own + " 도면 1은 다른 파일이 이미 골랐어요."]
     # 단추마다 그 도면의 작은 그림(2026-12-15 사장님 "도면 미리보기를 보여줘") — 새 도면은 그림 없음
     assert out["thumbs"] == ["/api/files/view/k/d1.png", "/api/files/view/k/d2.png", "/api/files/view/k/d3.png", None]
     assert out["fileThumb"] is not None   # 올린 파일 칸에도 그림 칸(node 에는 파일 주소가 없어 확장자 글자)
-    assert one["view"][0]["chips"] == ["도면 1*", "도면 2(off)", "도면 3", "새 도면"]       # 도면 2 = 대기 시트 s2 새 판
-    assert one["view"][1]["chips"] == ["도면 1(off)", "도면 2(off)", "도면 3", "새 도면"]   # 도면 1 = a 가 고름
+    assert one["view"][0]["chips"] == ["도면 1*", "도면 2", "도면 3", "새 도면"]          # 도면 2 = 대기 시트 s2 자리(누를 수 있음)
+    assert one["view"][1]["chips"] == ["도면 1(off)", "도면 2", "도면 3", "새 도면"]      # 도면 1 = a 가 고름
     assert tried["check"] == "바꿀 도면을 골라 주세요."                                   # 꺼진 단추는 안 골라짐
+    assert released["pending"] == []                                                      # 대기 시트 s2 체크가 풀림
+    assert released["view"][1]["chips"] == ["도면 1(off)", "도면 2*", "도면 3", "새 도면"]
+    assert released["view"][2]["chips"] == ["도면 1(off)", "도면 2(off)", "도면 3", "새 도면"]
+    assert released["whys"][0] == "도면 2는 다른 파일이 이미 골랐어요."
+    assert out["lastPreview"]["sheets"] == []                                             # 미리 보기도 s2 없이
 
 
 def test_a_drawing_the_sheets_take_is_switched_off_after_the_preview():
