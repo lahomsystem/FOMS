@@ -54,6 +54,7 @@ from foms.services.ai_staff import evals_handoff as handoff_judge
 from foms.services.ai_staff import evals_marks as marks
 from foms.services.ai_staff import evals_meaning as meaning
 from foms.services.ai_staff import evals_repeat as repeat
+from foms.services.ai_staff import evals_resume as resume
 from foms.services.ai_staff.evals_repeat import COPIED, SAFE
 from foms.services.ai_staff.evals_quote import with_quote
 from foms.services.cs_agent import brain
@@ -70,7 +71,7 @@ from foms.services.cs_agent.knowledge import load_approved
 from foms.services.cs_agent.knowledge_doc import HUMAN_ONLY_MARK, ApprovedKnowledge
 from foms.services.cs_agent.masking import MaskLeak, call_with_masked, mask, require_masked
 from foms.services.cs_agent.onto_settings import (
-    ONTO_CASES_FIELD, date_rule_from, eval_cases_on, general_rule_mode, with_general_rule,
+    ONTO_CASES_FIELD, date_rule_from, eval_cases_on, with_general_rule,
 )
 from foms.services.cs_agent.onto_common import common_lines
 from foms.services.cs_agent.onto_wide import onto_lines
@@ -104,6 +105,8 @@ class _Run:
     photos: dict[int, tuple[Any, ...]] = field(default_factory=dict)  # 차례 번호 → 초안이 받은 사진 칸
     blocks: dict[int, tuple[str, ...]] = field(default_factory=dict)  # 차례 번호 → 걸린 물건 칸(검사 허용 글)
     note: Optional[tuple[str, str]] = None  # 방금 푼 풀이의 판정 메모(표 목록 글 · 까닭 — 채점 표 줄에만 남는다)
+    row: dict[str, Any] = field(default_factory=dict)  # 잡은 결과 줄(이어 풀 때 :mod:`.evals_resume` 이 읽는다)
+    attempt: int = 0  # 이어 푼 횟수 — 결과 줄을 고칠 때마다 넘겨, 옛 컨테이너가 새로 이어 푸는 줄을 덮지 못하게 한다
 
     def now(self) -> datetime.datetime:
         """지금(KST) — 시험이 넘긴 때가 있으면 그 때."""
@@ -338,12 +341,14 @@ def _one(run: _Run, case: store.EvalCase) -> None:
 
 # ── 한 번 돌리기 ──────────────────────────────────────────────────────────
 def _finish(run_id: int, session: Any, now: datetime.datetime, status: str, code: Optional[str],
-            tally: Optional[_Tally] = None) -> tuple[str, Optional[str]]:
-    """결과 줄을 끝 상태로 적고 커밋한다. (상태, 코드) — 그 사이 다른 쪽이 '멈춘 채 끝남'으로 풀었으면 덮어쓰지 않고 그 상태."""
-    written = store.update_run(session, run_id, now, status=status, code=code, **(tally.fields() if tally else {}))
-    session.commit()
+            tally: Optional[_Tally] = None, attempt: Optional[int] = None) -> tuple[str, Optional[str]]:
+    """결과 줄을 끝 상태로 적고 커밋한다. (상태, 코드) — 그 사이 다른 쪽이 '멈춘 채 끝남'으로 풀었으면 덮어쓰지 않고(되돌린다) 그 상태."""
+    written = store.update_run(session, run_id, now, attempt=attempt, status=status, code=code,
+                               **(tally.fields() if tally else {}))
     if not written:
+        session.rollback()  # 풀린 줄에 이 평가가 남긴 채점 줄을 커밋하지 않는다
         return _released(run_id)
+    session.commit()
     logger.info("[AI 시험] 끝 run=%s status=%s code=%s old_set=%s risk_set=%s cost=%s", run_id, status, code,
                 tally.past if tally else None, tally.risk if tally else None,
                 store.money_text(tally.spent) if tally else None)
@@ -370,33 +375,27 @@ def _loop(run: _Run) -> tuple[str, Optional[str]]:
     """묶음을 만들고 차례마다 돈다 — 상한 · 시간 · 준비 안 됨이면 거기서 멈춘다. 차례마다 제 결과 줄이 아직 도는 중인지
     (마지막 소식을 적을 수 있는지) 보고, 풀렸으면 다음 차례를 부르지 않고(돈을 더 쓰지 않고) 멈춘다."""
     session = run.session
-    eval_set = repeat.without_excluded(run.settings, store.build_eval_set(session, run.now(), run.settings))
-    run.tally.past["total"], run.tally.risk["total"] = len(eval_set.past), len(eval_set.risk)
-    run.tally.setup = {"knowledge_versions": {brand: item.version for brand, item in run.knowledge.items()},
-                       "eval_cases_enabled": bool(eval_cases_on(run.cfg)), "general_rule_answer_mode": general_rule_mode(run.cfg),
-                       **repeat.setup_fields(run.settings, eval_set)}
-    alive = store.update_run(session, run.run_id, run.now(), model=run.cfg.model_for(prompt.PURPOSE_DRAFT),
-                             **run.tally.fields())
-    session.commit()
-    if not alive:
-        return _released(run.run_id)
-    for case in (*eval_set.past, *eval_set.risk):
+    cases, stop = resume.begin(run)  # 처음이면 묶음 · 이어 풀면 남은 차례(:mod:`.evals_resume`)
+    if cases is None:
+        return stop
+    for case in cases:
         if _monotonic() - run.started > RUN_SECONDS:
-            return _finish(run.run_id, session, run.now(), store.TIME_STOPPED, None, run.tally)
+            return _finish(run.run_id, session, run.now(), store.TIME_STOPPED, None, run.tally, run.attempt)
         try:
             _one(run, case)
         except SpendCapReached as exc:
-            return _finish(run.run_id, session, run.now(), store.CAP_STOPPED, exc.code, run.tally)
+            return _finish(run.run_id, session, run.now(), store.CAP_STOPPED, exc.code, run.tally, run.attempt)
         except BrainNotReady as exc:
-            return _finish(run.run_id, session, run.now(), store.NOT_READY, exc.code, run.tally)
-        alive = store.update_run(session, run.run_id, run.now(), **run.tally.fields())
-        session.commit()
-        if not alive:
+            return _finish(run.run_id, session, run.now(), store.NOT_READY, exc.code, run.tally, run.attempt)
+        if not store.update_run(session, run.run_id, run.now(), attempt=run.attempt, **run.tally.fields()):
+            session.rollback()  # 풀린 줄이면 이 차례의 채점 줄만 남기지 않는다
             return _released(run.run_id)
-    return _finish(run.run_id, session, run.now(), store.DONE, None, run.tally)
+        session.commit()
+    return _finish(run.run_id, session, run.now(), store.DONE, None, run.tally, run.attempt)
 
 
-def _run(session: Any, run_id: int, *, now: Optional[datetime.datetime], client: Any) -> tuple[str, Optional[str]]:
+def _run(session: Any, run_id: int, *, now: Optional[datetime.datetime], client: Any,
+         row: Optional[dict[str, Any]] = None) -> tuple[str, Optional[str]]:
     """잡은 평가 한 번 — 90일 지난 초안 비우기 → 준비 → 묶음 · 차례 → 끝(모듈 설명 2 ~ 7)."""
     blanked = marks.blank_old(session, kst_now(now))
     session.commit()
@@ -412,7 +411,8 @@ def _run(session: Any, run_id: int, *, now: Optional[datetime.datetime], client:
     cfg = read_settings(session, log=False)
     knowledge = {brand: with_general_rule(item, cfg, evaluating=True) for brand, item in knowledge.items()}  # 'eval' · 'on' 이면 켬
     run = _Run(session=session, run_id=run_id, settings=settings, cfg=cfg, api=api,
-               knowledge=knowledge, fixed_now=now, started=_monotonic())
+               knowledge=knowledge, fixed_now=now, started=_monotonic(), row=row or {},
+               attempt=resume.attempt_of(row))
     try:
         return _loop(run)
     finally:
@@ -436,11 +436,11 @@ def _claim(session: Any, *, actor_id: Optional[int], now: datetime.datetime,
     return run, None if run is not None else "not_queued"
 
 
-def _mark_failed(session: Any, run_id: int, now: datetime.datetime, code: str) -> None:
+def _mark_failed(session: Any, run_id: int, now: datetime.datetime, code: str, attempt: Optional[int] = None) -> None:
     """예상 밖 오류 — 결과 줄을 '실패'로(이것도 못 쓰면 로그만 — 멈춘 줄은 :data:`.evals.STALE_AFTER` 뒤 풀린다)."""
     try:
         session.rollback()
-        store.update_run(session, run_id, now, status=store.FAILED, code=code)
+        store.update_run(session, run_id, now, attempt=attempt, status=store.FAILED, code=code)
         session.commit()
     except SQLAlchemyError:
         session.rollback()
@@ -469,10 +469,10 @@ def run_eval(session: Any, *, actor_id: Optional[int], now: Optional[datetime.da
     if run is None:
         return {"status": "skipped", "code": refused, "run": run_id}
     try:
-        status, code = _run(session, run["id"], now=now, client=client)
+        status, code = _run(session, run["id"], now=now, client=client, row=run)
     except Exception as exc:
         logger.error("[AI 시험] 돌리다 멈춤 run=%s err=%s", run["id"], type(exc).__name__)
-        _mark_failed(session, run["id"], kst_now(now), type(exc).__name__[:40])
+        _mark_failed(session, run["id"], kst_now(now), type(exc).__name__[:40], resume.attempt_of(run))
         raise
     return {"status": status, "code": code, "run": run["id"]}
 

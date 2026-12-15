@@ -34,6 +34,7 @@ from foms.services.ai_staff.evals import (
 )
 from foms.services.ai_staff.evals_calibrate import calibrate, wilson_range
 from foms.services.ai_staff.evals_cq import cq_exam
+from foms.services.ai_staff.evals_resume import RESUME_CHANGED, attempt_of
 from foms.services.brain.ontology_view import ontology_summary
 from foms.services.brain.scope import Viewer
 from foms.services.cs_agent.checks import REASONS
@@ -50,6 +51,10 @@ STATUS_LABELS: dict[str, str] = {
 }
 #: WORKER 가 다시 켜져 끊긴 시험(까닭 코드 :data:`.evals.RESTART_CODE`)의 마지막 시험 줄 글.
 RESTART_LABEL = "서버가 다시 켜져서 끊겼습니다. 다시 돌려 주세요."
+#: 끊긴 곳부터 이어 푼 시험(이어 푼 횟수 1 이상)의 글 — 도는 중 진행 글 끝 · 끝난 시험 상태 글 · 이어 풀지 못한 시험(:data:`.evals_resume.RESUME_CHANGED`).
+RESUMING_TAIL = " · 끊긴 곳부터 이어 푸는 중"
+RESUMED_LABEL = "완료(끊긴 곳부터 이어 풂)"
+RESUME_CHANGED_LABEL = "그사이 지식이나 설정이 바뀌어 이어 풀지 못했습니다. 다시 돌려 주세요."
 SET_LABELS = {SET_PAST: "지난 상담", SET_RISK: "위험 문장"}
 RUNNING_VERDICT = ("진행 중", "primary")
 #: 틀린 까닭 코드 → 화면 말(검사 코드는 :data:`foms.services.cs_agent.checks.REASONS` 의 말).
@@ -255,13 +260,17 @@ def _last(run: Optional[Mapping[str, Any]], at: datetime.datetime, admin: bool) 
     status = _status_of(run, at)
     past, risk = _part(run, SET_PAST), _part(run, SET_RISK)
     code = run.get("code") if isinstance(run.get("code"), str) else None
-    restarted = status == STALE and code == RESTART_CODE  # 서버가 다시 켜져 끊긴 줄 — 상태 글이 곧 까닭 말
+    resumed = attempt_of(run) > 0  # 끊긴 곳부터 이어 푼 시험
+    label = (RESTART_LABEL if status == STALE and code == RESTART_CODE  # 서버가 다시 켜져 끊긴 줄 — 상태 글이 곧 까닭 말
+             else RESUME_CHANGED_LABEL if status == STALE and code == RESUME_CHANGED  # 이어 풀지 못한 줄도 같다
+             else RESUMED_LABEL if status == DONE and resumed else None)
     out = {"at": format_datetime_kst(run.get("started_at"), "%m-%d %H:%M"), "status": status,
-           "status_label": RESTART_LABEL if restarted else STATUS_LABELS.get(status, status), "code": code,
-           "reason": None if restarted else STOP_LABELS.get(code or ""),
+           "status_label": label or STATUS_LABELS.get(status, status), "code": code,
+           "reason": None if label else STOP_LABELS.get(code or ""),
            "model": MODEL_NAMES.get(run.get("model"), run.get("model")),
            "progress": f"지난 상담 {past.get('total', 0)}문제 중 {past.get('done', 0)}문제, "
-                       f"위험 문장 {risk.get('total', 0)}문제 중 {risk.get('done', 0)}문제 채점"}
+                       f"위험 문장 {risk.get('total', 0)}문제 중 {risk.get('done', 0)}문제 채점"
+                       + (RESUMING_TAIL if resumed and status in ACTIVE else "")}
     if admin:
         cost = parse_money(run.get("cost_usd", "0"))
         out["cost"] = f"${cost:,.2f}" if cost is not None else None
