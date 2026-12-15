@@ -8,7 +8,10 @@
 * 같은 주문 · 같은 날 둘 다면 시공 줄 하나 + "AS 방문도".
 
 본 흐름이 닫힌 AS 주문은 날짜와 무관하게 AS 줄이다 — 옛 흐름은 AS 방문일을 시공일 칸에 적기도 해서,
-AS 상태의 시공 줄을 통째로 풀면 지난 AS 가 시공 줄로 되살아난다.
+AS 상태의 시공 줄을 통째로 풀면 지난 AS 가 시공 줄로 되살아난다. 단 본 시공자 칸(``shipment.main_installers``)이 적힌
+주문은 AS 접수가 칸을 비울 때 처음 시공일이 남은 주문이라 열린 주문처럼 날짜로 가른다 — 시공일은 끝난 시공 줄,
+AS 방문일만 AS 줄(설계서 ``docs/specs/2026-12-15-as-main-installer-and-as-pay_SPEC.md`` §2.3, 사장님 "출고 화면엔 안 띄움").
+칸이 없는 옛 주문은 그대로 닫힘 = AS 줄이다.
 
 출고 화면만 "열림"을 도면 · 컨펌 단계까지 넓혀 본다(:data:`SHIPMENT_OPEN_STAGE_CODES`, 사장님 2026-12-01 "출고도 세기"):
 아직 만들기 전 주문이라 생산 첫 화면이 그 날에 세므로 출고 날짜 단추 · 출고 줄도 시공으로 센다. 완료된 주문의 AS 도면은
@@ -21,7 +24,7 @@ from __future__ import annotations
 
 from typing import Any, NamedTuple
 
-from sqlalchemy import case, or_
+from sqlalchemy import case, func, or_
 
 #: 본 흐름이 열려 있는 단계 코드(생산 + 시공 진행).
 MAIN_FLOW_OPEN_STAGE_CODES: tuple[str, ...] = ("PRODUCTION", "생산", "CONSTRUCTION", "시공", "CONSTRUCTING")
@@ -31,6 +34,8 @@ BEFORE_PRODUCTION_STAGE_CODES: tuple[str, ...] = ("DRAWING", "도면", "CONFIRM"
 SHIPMENT_OPEN_STAGE_CODES: tuple[str, ...] = MAIN_FLOW_OPEN_STAGE_CODES + BEFORE_PRODUCTION_STAGE_CODES
 #: AS 상태 글. AS 를 끝내도 현재 건 표시가 남아 상태가 계속 ``AS_COMPLETED`` 라 세 값 모두 다룬다.
 AS_ORDER_STATUSES: tuple[str, ...] = ("AS", "AS_RECEIVED", "AS_COMPLETED")
+#: 본 시공자 칸 이름(``foms.services.shipment.main_installers.MAIN_INSTALLERS_KEY`` 와 같은 값 — 시험이 견준다).
+MAIN_INSTALLERS_KEY = "main_installers"
 #: 시공 줄에 붙이는 작은 글(같은 날 AS 방문도 있을 때).
 AS_VISIT_TOO_TEXT = "AS 방문도"
 #: 읽기 모델이 줄 객체에 붙이는 칸 이름 — 그날 일정으로 정한 줄 종류.
@@ -55,9 +60,24 @@ def is_main_flow_open(order: Any, stages: tuple[str, ...] = MAIN_FLOW_OPEN_STAGE
     return str(getattr(order, "erp_stage_code", None) or "").strip().upper() in stages
 
 
+def has_main_installers(order: Any) -> bool:
+    """본 시공자 칸이 적힌 주문인가 — ``main_installers.has_main`` 과 같은 판정(시험이 견준다).
+
+    그 모듈은 무거운 묶음을 끌어오므로 이 잎 모듈은 같은 규칙(이름 하나라도 공백 아닌 글)을 직접 본다.
+    """
+    sd = getattr(order, "structured_data", None)
+    shipment = sd.get("shipment") if isinstance(sd, dict) else None
+    raw = shipment.get(MAIN_INSTALLERS_KEY) if isinstance(shipment, dict) else None
+    return isinstance(raw, list) and any(
+        str((n.get("name") if isinstance(n, dict) else n) or "").strip() for n in raw)
+
+
 def as_hides_main_flow(order: Any, stages: tuple[str, ...] = MAIN_FLOW_OPEN_STAGE_CODES) -> bool:
-    """AS 상태이고 본 흐름이 닫힌 주문인가 — 그 주문의 줄 · 카드는 날짜와 무관하게 AS 로 그린다."""
-    return is_as_status(order) and not is_main_flow_open(order, stages)
+    """AS 상태이고 본 흐름이 닫힌 옛 주문인가 — 그 주문의 줄 · 카드는 날짜와 무관하게 AS 로 그린다.
+
+    본 시공자 칸이 적힌 주문은 날짜로 가르므로(시공일 = 시공 줄, AS 방문일 = AS 줄) 여기에 들지 않는다.
+    """
+    return is_as_status(order) and not is_main_flow_open(order, stages) and not has_main_installers(order)
 
 
 def row_kind(order: Any, *, on_construction_date: bool, on_as_visit_date: bool,
@@ -71,12 +91,13 @@ def row_kind(order: Any, *, on_construction_date: bool, on_as_visit_date: bool,
         stages: "본 흐름 열림"으로 볼 단계. 출고 화면은 :data:`SHIPMENT_OPEN_STAGE_CODES`.
 
     Returns:
-        AS 상태가 아니면 시공 줄. 본 흐름이 닫힌 AS 주문이면 AS 줄. 본 흐름이 열린 AS 주문은
-        AS 방문일에만 걸린 날이면 AS 줄, 그 밖은 시공 줄(같은 날 AS 방문도 있으면 ``as_visit_too``).
+        AS 상태가 아니면 시공 줄. 본 흐름이 닫힌 옛 AS 주문(본 시공자 칸 없음)이면 AS 줄. 본 흐름이 열렸거나
+        본 시공자 칸이 적힌 AS 주문은 AS 방문일에만 걸린 날이면 AS 줄, 그 밖은 시공 줄(같은 날 AS 방문도 있으면
+        ``as_visit_too``).
     """
     if not is_as_status(order):
         return RowKind(False, False)
-    if not is_main_flow_open(order, stages):
+    if not is_main_flow_open(order, stages) and not has_main_installers(order):
         return RowKind(True, False)
     if on_as_visit_date and not on_construction_date:
         return RowKind(True, False)
@@ -104,15 +125,27 @@ def not_as_status_clause(entity: Any) -> Any:
     return or_(entity.status.is_(None), ~entity.status.in_(AS_ORDER_STATUSES))
 
 
+def main_installers_clause(entity: Any) -> Any:
+    """SQL — 본 시공자 칸이 비지 않은 배열인 주문(파이썬 :func:`has_main_installers` 와 같은 판정).
+
+    첫 칸 글자를 꺼내 앞뒤 공백을 뺀 값이 빈 글이 아니면 적힌 것으로 본다. JSON 경로 꺼내기라 PostgreSQL(``#>>``) ·
+    SQLite(``JSON_EXTRACT``) 둘 다 같은 식이고, 칸이 없거나 배열이 아니면 NULL → 빈 글로 바꿔 거짓이 된다(NULL 이 안 남는다).
+    """
+    first = entity.structured_data[("shipment", MAIN_INSTALLERS_KEY, 0)].as_string()
+    return func.coalesce(func.trim(first), "") != ""
+
+
 def construction_line_clause(entity: Any) -> Any:
-    """SQL — 시공 일정 줄을 시공 줄로 그리는 주문: AS 아님 또는 본 흐름 열림.
+    """SQL — 시공 일정 줄을 시공 줄로 그리는 주문: AS 아님 또는 본 흐름 열림 또는 본 시공자 칸이 적힘.
 
     OR 은 주문 표 한 곳 안에만 둔다(두 표에 걸치면 PostgreSQL 계획 세우기가 느려진다 — :func:`kind_pair_case`).
+    본 시공자 칸 조건은 맨 뒤에 둔다 — 앞 조건이 거짓인 줄(본 흐름이 닫힌 AS 주문)에서만 JSONB 를 연다.
     """
     return or_(
         entity.status.is_(None),
         ~entity.status.in_(AS_ORDER_STATUSES),
         entity.erp_stage_code.in_(MAIN_FLOW_OPEN_STAGE_CODES),
+        main_installers_clause(entity),
     )
 
 

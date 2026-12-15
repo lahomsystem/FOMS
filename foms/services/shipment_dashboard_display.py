@@ -20,8 +20,8 @@ from foms.services.orders.schedule_row_kind import (
     ROW_AS_VISIT_TOO_ATTR,
     ROW_IS_AS_ATTR,
     SHIPMENT_OPEN_STAGE_CODES,
+    as_hides_main_flow,
     is_as_status,
-    is_main_flow_open,
     row_as_visit_too,
     row_is_as,
     row_kind,
@@ -64,7 +64,7 @@ def attach_shipment_row_kinds(
     """목록 rows 에 그날(또는 기간) 줄 종류를 붙인다 — 시공 줄인가 AS 방문 줄인가, 같은 날 AS 방문도 있는가.
 
     정렬 · PC 표 · 하루치 출고표 · 폰 카드가 같은 값을 읽는다(``schedule_row_kind.row_is_as``).
-    날짜가 필요한 것은 본 흐름이 열린 AS 주문뿐이라 그 주문만 일정 줄을 읽는다(그 밖은 추가 조회 없음).
+    날짜가 필요한 것은 본 흐름이 열렸거나 본 시공자 칸이 적힌 AS 주문뿐이라 그 주문만 일정 줄을 읽는다(그 밖은 추가 조회 없음).
     출고는 도면 · 컨펌 단계도 열림으로 본다(``SHIPMENT_OPEN_STAGE_CODES`` — 날짜 단추 수와 같은 판정이라
     "표 줄 = 단추 + AS 줄"이 맞는다).
 
@@ -85,7 +85,8 @@ def attach_shipment_row_kinds(
         return days
 
     for r in rows:
-        dated = is_as_status(r) and is_main_flow_open(r, SHIPMENT_OPEN_STAGE_CODES)
+        # 날짜로 가르는 AS 주문 = 본 흐름이 열렸거나 본 시공자 칸이 적힌 주문(닫힌 옛 AS 주문만 날짜와 무관하게 AS 줄).
+        dated = is_as_status(r) and not as_hides_main_flow(r, SHIPMENT_OPEN_STAGE_CODES)
         cons_days = _in_scope(extract_all_construction_dates(r)) if dated else set()
         visit_days = _in_scope(extract_as_visit_dates(r)) if dated else set()
         kind = row_kind(r, on_construction_date=bool(cons_days), on_as_visit_date=bool(visit_days),
@@ -122,12 +123,12 @@ def attach_shipment_separate(
     """
     use_range = bool(date_from and date_to) and not target_date
     for r in rows:
-        items = getattr(r, 'shipment_visible_items', None)
+        items, is_as = getattr(r, 'shipment_visible_items', None), row_is_as(r)
         if use_range:
-            view = judge_order_span(r, date_from, date_to, sep_map, today=today, known=known, items=items)
+            view = judge_order_span(r, date_from, date_to, sep_map, today=today, known=known, items=items, as_row=is_as)
         else:
-            view = judge_order(r, target_date, sep_map, today=today, known=known, items=items)
-        r.shipment_separate = as_row_view(view) if row_is_as(r) else view
+            view = judge_order(r, target_date, sep_map, today=today, known=known, items=items, as_row=is_as)
+        r.shipment_separate = as_row_view(view) if is_as else view
 
 
 def _as_recommendation_link(r: Any, sd: Any) -> dict[str, Any] | None:
