@@ -74,11 +74,11 @@
               <dt>AS</dt>
               <dd>{{ meta.as_content_text }}</dd>
             </div>
-            {% elif meta.as_visit_too %}
-            {# 시공 카드인데 같은 날 AS 방문도 있다(schedule_row_kind) — 한 줄로만 알린다. #}
+            {% elif meta.as_visit_text %}
+            {# 시공 카드인데 AS 방문도 있다(schedule_row_kind) — 같은 날 "AS 방문도", 기간 보기의 다른 날 "AS 방문 12/14". 한 줄로만 알린다. #}
             <div class="erp-shipment-mobile-card__full" data-shipment-as-too>
               <dt>AS</dt>
-              <dd>AS 방문도</dd>
+              <dd>{{ meta.as_visit_text }}</dd>
             </div>
             {% endif %}
           </dl>

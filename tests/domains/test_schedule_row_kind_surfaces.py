@@ -316,11 +316,16 @@ def test_range_view_and_as_visit_only_day_kinds(app) -> None:
     attach_shipment_row_kinds([row], target_date=_d(3))
     assert (row.schedule_row_is_as, row.schedule_as_visit_too) == (False, False)  # 시공일 = 시공 줄
     attach_shipment_row_kinds([row], date_from=_d(0), date_to=_d(4))
-    assert (row.schedule_row_is_as, row.schedule_as_visit_too) == (False, False)  # 기간에 둘 다 있어도 다른 날이면 안 붙인다
+    assert (row.schedule_row_is_as, row.schedule_as_visit_too) == (False, False)  # 기간에 둘 다 있어도 다른 날이면 "AS 방문도"는 안 붙인다
+    v = datetime.date.fromisoformat(_d(1))
+    assert row.schedule_as_visit_text == f"AS 방문 {v.month}/{v.day}"  # 대신 날짜를 붙여 알린다(사장님 12-15)
+    attach_shipment_row_kinds([row], target_date=_d(3))
+    assert row.schedule_as_visit_text == ""  # 하루 보기의 시공일엔 다른 날 방문을 붙이지 않는다
     same = _order("가짜기간같은날AS", stage="CONSTRUCTION", status="AS_RECEIVED", cons=_d(3), as_visit=_d(3))
     (same_row,) = _loaded(same)
     attach_shipment_row_kinds([same_row], date_from=_d(0), date_to=_d(4))
     assert (same_row.schedule_row_is_as, same_row.schedule_as_visit_too) == (False, True)  # 같은 날일 때만 "AS 방문도"
+    assert same_row.schedule_as_visit_text == "AS 방문도"
 
 
 def test_tablet_ship_grid_puts_as_visit_note_in_the_customer_cell(app) -> None:
@@ -452,3 +457,11 @@ def test_shipment_map_data_numbers_and_as_pins(app, client, monkeypatch) -> None
     # 번호 없이 연 지도도 그날 집을 찾는다.
     bare = client.get(f"/api/map_data?dashboard=shipment&date={_d(1)}&enqueue=0").get_json()
     assert {plain, done_as} <= {r["id"] for r in bare["orders"]}
+
+
+def test_as_visit_text_formats_other_days() -> None:
+    from foms.services.orders.schedule_row_kind import as_visit_text
+
+    assert as_visit_text(same_day=True, other_days=["2026-12-14"]) == "AS 방문도"
+    assert as_visit_text(same_day=False, other_days=["2026-12-16", "2026-12-04"]) == "AS 방문 12/4 · 12/16"
+    assert as_visit_text(same_day=False) == ""
