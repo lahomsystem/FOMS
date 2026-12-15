@@ -22,6 +22,9 @@
   {% set erp_sub_nav_active = 'drawing_workbench' %}
   {% include 'partials/shared/erp_sub_nav.html' %}
 
+  {# PC 첫 화면 새 판(사람별 스위치 drawing_board_b4) — 켜져 있으면 프로세스 맵 · 옛 PC 카드 대신 날짜 판을 그린다. 꺼져 있으면 지금 화면 그대로. #}
+  {% set _board_b4_on = board_b4 and (wide_viewport_surfaces or not erp_mobile_v2_enabled) %}
+  {% if not _board_b4_on %}
   <!-- ERP 프로세스 맵 스타일 요약 (모바일 v2는 chip-strip로 대체) -->
   <div class="erp-pro-card mb-2 dw-process-map{% if erp_mobile_v2_enabled %} d-none d-lg-block{% endif %}">
     <div class="erp-pro-card__header py-2">
@@ -87,6 +90,7 @@
       </div>
     </div>
   </div>
+  {% endif %}
 
   {# 광폭 마우스 PC(foms_ptr=fine + foms_vw=wide)에선 이 표면이 CSS 로 꺼지므로 렌더하지 않고
      표식만 남긴다 — 창이 좁아지면 erp-shell.js 가 표식을 보고 화면을 다시 받는다
@@ -105,9 +109,11 @@
   {# 폰(터치 + 992 미만 창)엔 PC 카드(거르기 · 표 · 쪽 넘김)를 안 그린다 — 코호트에선 d-lg-block 이라 992 미만에서 늘 숨는다
      (판정 feature_flags.wants_wide_viewport_surfaces, 표식은 아래 태블릿 작업실 자리 하나). 폰이 쓰는 것은 모두 카드 밖이다:
      workbench-dashboard.js 가 화면 판정에 쓰는 .dw-process-map(위) · 담당 지정 창(아래 modal) · 모바일 큐. 카드 안 id(일괄 바 ·
-     select-all · selected-count)와 select[name=status] 는 없으면 건너뛰는 조회뿐이다. #}{% if wide_viewport_surfaces or not erp_mobile_v2_enabled %}<div class="erp-pro-card erp-drawing-dashboard-desktop-card{% if erp_mobile_v2_enabled %} d-none d-lg-block{% endif %}">
+     select-all · selected-count)와 select[name=status] 는 없으면 건너뛰는 조회뿐이다. #}{% if _board_b4_on %}{% include 'drawing/partials/workbench_board_b4.html' %}{% elif wide_viewport_surfaces or not erp_mobile_v2_enabled %}<div class="erp-pro-card erp-drawing-dashboard-desktop-card{% if erp_mobile_v2_enabled %} d-none d-lg-block{% endif %}">
     <div class="erp-pro-card__header erp-pro-card__header--filter{% if erp_mobile_v2_enabled %} d-none d-lg-block{% endif %}">
       <form class="erp-pro-filter-form erp-pro-filter-form--inline-mobile" method="get">
+        {#- 새 판 스위치가 켜진 사람이 [목록으로 보기](?list=1)로 왔으면 거르기 · 조회 뒤에도 목록에 남는다(쪽 · 정렬 링크는 주소 인자를 그대로 잇는다). #}
+        {%- if request.args.get('list') %}<input type="hidden" name="list" value="1">{% endif %}
         <div class="erp-pro-filter-group">
           <label class="erp-pro-filter-label">검색</label>
           <input type="text" class="erp-pro-input" name="q" value="{{ filters.get('q') or '' }}"
@@ -155,7 +161,7 @@
           <button class="erp-pro-btn erp-pro-btn--primary" type="submit">
             <i class="fas fa-search"></i><span>조회</span>
           </button>
-          <a class="erp-pro-btn erp-pro-btn--outline" href="{{ url_for('erp_drawing_workbench.erp_drawing_workbench_dashboard') }}">
+          <a class="erp-pro-btn erp-pro-btn--outline" href="{{ url_for('erp_drawing_workbench.erp_drawing_workbench_dashboard', list=1) if request.args.get('list') else url_for('erp_drawing_workbench.erp_drawing_workbench_dashboard') }}">
             <i class="fas fa-undo"></i><span>초기화</span>
           </a>
         </div>
@@ -474,4 +480,4 @@
   </div>
 </div>
 
-<script src="{{ url_for('static', filename='js/drawing/workbench-dashboard.js') }}?v=20260728b" defer></script>
+<script src="{{ url_for('static', filename='js/drawing/workbench-dashboard.js') }}?v=20261215a" defer></script>

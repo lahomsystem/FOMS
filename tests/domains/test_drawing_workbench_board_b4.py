@@ -1,0 +1,185 @@
+"""도면 작업실 PC 첫 화면 새 판(B4) — 화면 틀 · 분기 · 핀 · 인라인 스타일 계약(2026-12-15).
+
+시안 drawing-workbench-mockup.html viewB4(L660-733) · paneB4 의 고정 문구가 판 틀에 그대로 있는지,
+스위치가 꺼지면(board_b4 = None) 지금 화면(프로세스 맵 · 옛 PC 카드)이 그대로인지, 새 파일 핀 · 300줄 · 이스케이프를 잠근다.
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+BODY = "templates/drawing/partials/workbench_dashboard_body.html"
+BOARD = "templates/drawing/partials/workbench_board_b4.html"
+CSS = "static/css/contexts/drawing/workbench-board-b4.css"
+JS_FILES = (
+    "static/js/drawing/workbench-board-data.js",
+    "static/js/drawing/workbench-board-render.js",
+    "static/js/drawing/workbench-board-actions.js",
+)
+DASHBOARD_JS = "static/js/drawing/workbench-dashboard.js"
+PIN = "?v=20261215a"
+
+
+def _read(rel: str) -> str:
+    return (ROOT / rel).read_text(encoding="utf-8")
+
+
+def _render_board(app, rows: list[dict], meta: dict) -> str:
+    with app.test_request_context("/erp/drawing-workbench"):
+        tpl = app.jinja_env.get_template("drawing/partials/workbench_board_b4.html")
+        return tpl.render(board_b4={"rows_json": json.dumps(rows, ensure_ascii=False),
+                                    "meta_json": json.dumps(meta, ensure_ascii=False)},
+                          erp_mobile_v2_enabled=False)
+
+
+# --- 분기 -------------------------------------------------------------------
+
+
+def test_body_branches_on_board_b4() -> None:
+    body = _read(BODY)
+    assert "{% set _board_b4_on = board_b4 and (wide_viewport_surfaces or not erp_mobile_v2_enabled) %}" in body
+    # 켜지면 새 판, 꺼지면 옛 PC 카드 그대로.
+    assert ("{% if _board_b4_on %}{% include 'drawing/partials/workbench_board_b4.html' %}"
+            "{% elif wide_viewport_surfaces or not erp_mobile_v2_enabled %}") in body
+    # 프로세스 맵은 꺼졌을 때만.
+    head, rest = body.split("{% if not _board_b4_on %}", 1)
+    assert "dw-process-map" not in head
+    assert rest.index("dw-process-map") < rest.index("{% endif %}")
+    # 휴대폰 분기 · 담당 지정 창은 분기 밖 그대로.
+    assert "{% if erp_mobile_v2_enabled and mobile_width_surfaces %}" in body
+    assert 'id="singleAssignModal"' in body
+
+
+def test_body_switch_off_keeps_current_screen(app) -> None:
+    """스위치 꺼짐(board_b4 None) — 새 판 틀이 안 나오고 옛 화면 조각이 그대로다."""
+    from jinja2 import Environment
+
+    env: Environment = app.jinja_env
+    src = _read(BODY)
+    # 분기 식만 떼어 그려 본다(전체 본문은 셸 · 하위 메뉴 맥락이 많이 필요하다).
+    probe = env.from_string(
+        "{% set _board_b4_on = board_b4 and (wide_viewport_surfaces or not erp_mobile_v2_enabled) %}"
+        "{% if _board_b4_on %}NEW{% elif wide_viewport_surfaces or not erp_mobile_v2_enabled %}OLD{% endif %}")
+    assert "{% set _board_b4_on" in src
+    assert probe.render(board_b4=None, wide_viewport_surfaces=True, erp_mobile_v2_enabled=True) == "OLD"
+    assert probe.render(board_b4=None, erp_mobile_v2_enabled=False) == "OLD"
+    on = {"rows_json": "[]", "meta_json": "{}"}
+    assert probe.render(board_b4=on, wide_viewport_surfaces=True, erp_mobile_v2_enabled=True) == "NEW"
+    assert probe.render(board_b4=on, wide_viewport_surfaces=False, erp_mobile_v2_enabled=True) == ""
+
+
+# --- 판 틀 문구(시안과 같게) ---------------------------------------------------
+
+
+def test_board_frame_text_matches_mockup(app) -> None:
+    html = _render_board(app, [], {"list_url": "/erp/drawing-workbench?list=1"})
+    for text in (
+        '<span class="name">도면 작업실</span>',
+        ">내 할 일만</button>",
+        'placeholder="고객 · 주문번호 찾기"',
+        'aria-label="단계 켜고 끄기"',
+        "대기중 <b", "작업중 <b", "수정 요청됨 <b", "확정 대기 <b", "<small>영업 차례</small>",
+        "최종 도면 기다림 <b", "생산 넘김 준비됨 <b", "생산 중 <b",
+        ">도면 마감일로 보기</button>", ">시공일로 보기</button>",
+        ">목록으로 보기</a>",
+        "칸마다 내 일 먼저 → 마감 빠른 순",
+        "이 날에 고를 주문이 없어요. 위 날짜 줄에서 다른 날을 눌러 보세요.",
+        "위 날짜 줄에서 날을 누르면 그날 주문이 단계별 칸으로 펼쳐져요. 주문을 누르면 오른쪽에 자세한 내용과 할 일 단추가 나와요.",
+    ):
+        assert text in html, text
+    # 확정 대기는 처음에 꺼 둔다(사장님 결정 2026-12-15).
+    assert 'data-st2="TRANSFERRED" aria-pressed="false"' in html
+    for st in ("WAITING", "IN_PROGRESS", "RETURNED", "FINAL_WAIT", "READY"):
+        assert f'data-st2="{st}" aria-pressed="true"' in html
+
+
+def test_board_json_attrs_are_escaped(app) -> None:
+    rows = [{"id": 1, "c": '"><script>alert(1)</script>', "st": "WAITING"}]
+    html = _render_board(app, rows, {})
+    assert "<script>alert(1)</script>" not in html
+    assert "data-board-rows=" in html and "data-board-meta=" in html
+
+
+# --- 규약 ----------------------------------------------------------------------
+
+
+def test_no_inline_style_in_new_files() -> None:
+    for rel in (BOARD, *JS_FILES):
+        src = _read(rel)
+        assert "style=" not in src, rel
+        assert ".style.cssText" not in src, rel
+
+
+def test_pins_and_defer() -> None:
+    board = _read(BOARD)
+    assert f"workbench-board-b4.css') }}}}{PIN}" in board
+    for rel in JS_FILES:
+        name = rel.rsplit("/", 1)[1]
+        m = re.search(r"<script[^>]*" + re.escape(name) + r"[^>]*>", board)
+        assert m, name
+        assert PIN in m.group(0) and "defer" in m.group(0), name
+    # 스크립트 순서: 셈 → 그리기 → 누르기.
+    assert board.index("workbench-board-data.js") < board.index("workbench-board-render.js") < board.index(
+        "workbench-board-actions.js")
+    body = _read(BODY)
+    assert f"workbench-dashboard.js') }}}}{PIN}" in body
+
+
+def test_js_files_under_300_lines_and_guarded() -> None:
+    guards = ("window.FomsB4Data", "window.FomsB4Render", "window.FomsB4Actions")
+    for rel, guard in zip(JS_FILES, guards):
+        src = _read(rel)
+        assert len(src.splitlines()) <= 300, rel
+        assert f"if ({guard}) return;" in src, rel
+    assert "data-b4-bound" in _read(JS_FILES[2])
+
+
+def test_css_font_sizes_follow_zoom_variable() -> None:
+    css = _read(CSS)
+    sizes = re.findall(r"font-size:\s*([^;}]+)", css)
+    assert sizes
+    for value in sizes:
+        assert value.strip().startswith("calc(") and "var(--foms-fs, 1)" in value, value
+    # 시안 판 높이 · 반응형 자리.
+    assert "@media (max-width: 1800px)" in css
+    assert "@media (max-width: 1400px)" in css
+    assert "@media (max-width: 760px)" in css
+
+
+def test_render_escapes_text_fields() -> None:
+    src = _read(JS_FILES[1])
+    for field in ("esc(r.c)", "esc(r.dr)", "esc(r.sales)", "esc(r.r)"):
+        assert field in src, field
+    # 글 칸을 이스케이프 없이 붙이는 자리가 없다.
+    assert not re.search(r"\+\s*r\.(c|dr|sales)\s*\+", src)
+    assert "safeUrl(r.url)" in src
+
+
+def test_old_list_keeps_list_flag_through_filter_and_reset() -> None:
+    """[목록으로 보기](?list=1)로 온 사람이 조회 · 초기화를 눌러도 새 판으로 튕기지 않는다."""
+    body = _read(BODY)
+    form_at = body.index('erp-pro-filter-form')
+    form_end = body.index('</form>', form_at)
+    form = body[form_at:form_end]
+    assert "request.args.get('list')" in form
+    assert '<input type="hidden" name="list" value="1">' in form
+    assert "erp_drawing_workbench_dashboard', list=1)" in form
+    # 쪽 · 정렬 · 단계 링크는 지금 주소 인자를 그대로 잇는다(list 를 지우지 않는다).
+    js = _read(DASHBOARD_JS)
+    assert "params.delete('list')" not in js
+
+
+def test_dashboard_js_assign_modal_works_on_board() -> None:
+    js = _read(DASHBOARD_JS)
+    assert ".b4-root[data-board-rows]" in js
+    actions = _read(JS_FILES[2])
+    assert "window.openSingleAssignModal(id)" in actions
+
+
+@pytest.mark.parametrize("label", ["대기중", "작업중", "수정 요청됨", "확정 대기", "최종 도면 기다림", "생산 넘김 준비됨"])
+def test_stage_labels_match_mockup(label: str) -> None:
+    assert f"label: '{label}'" in _read(JS_FILES[0])

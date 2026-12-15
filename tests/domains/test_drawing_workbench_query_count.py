@@ -206,3 +206,26 @@ def test_default_list_queries_do_not_grow_with_production_tile(client):
     resp, queries = _count_queries(lambda: _fragment_get(client))
     assert resp.status_code == 200 and "dw-prod-prog" not in resp.get_data(as_text=True)
     assert queries == DEFAULT_LIST_QUERIES, f"기본 목록 쿼리 {queries}건(전 {DEFAULT_LIST_QUERIES}건)"
+
+
+def test_default_list_queries_same_with_board_b4_on(client, monkeypatch):
+    """새 판 스위치(drawing_board_b4)를 켜도 기본 목록 쿼리는 그대로 — 판 줄은 이미 읽은 큐 줄로만 만든다(쿼리 0).
+    시공일을 넣어 마감 · 쉬는 날 셈 경로까지 돌린다."""
+    from tests.support.rendered_contexts import captured
+
+    user = _login_admin(client)
+    monkeypatch.setenv("FOMS_DRAWING_BOARD_B4_ENABLED", "true")
+    monkeypatch.setenv("FOMS_DRAWING_BOARD_B4_COHORT", str(user.id))
+    for i in range(4):
+        order = db_session.get(Order, _seed_order(i))
+        order.erp_construction_date = (get_today_kst() + datetime.timedelta(days=5 + i)).isoformat()
+    for i in range(200, 208):
+        _seed_production_order(i)
+    db_session.commit()
+    _fragment_get(client)  # warmup
+    dc.reset_dashboard_cache_runtime_for_tests()
+    with captured(client.application) as recorded:
+        resp, queries = _count_queries(lambda: _fragment_get(client))
+    boards = [ctx["board_b4"] for ctx in recorded if ctx.get("board_b4")]
+    assert resp.status_code == 200 and boards and all(f'"c":"도면{i}"' in boards[-1]["rows_json"] for i in range(4))
+    assert queries == DEFAULT_LIST_QUERIES, f"새 판 켠 기본 목록 쿼리 {queries}건(꺼짐 {DEFAULT_LIST_QUERIES}건)"
