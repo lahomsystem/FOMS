@@ -24,6 +24,7 @@ from foms.services.datetime_kst import format_datetime_kst
 from foms.services.geocode_helpers import extract_address_from_order
 from foms.services.installer_pay.classify import price_version
 from foms.services.installer_pay.names import norm_name
+from foms.services.installer_pay.pending import pending_by_day, pending_dicts
 from models import InstallerPayEntry, Order, User
 
 __all__ = ["NO_CUSTOMER", "STATUS_ALL", "STATUS_DONE", "STATUS_FILTERS", "STATUS_NOT_DONE", "decorate_people", "entry_meta",
@@ -152,14 +153,19 @@ def _cleared_dict(c: Any, info: Mapping[int, Mapping[str, str]]) -> dict[str, An
 
 
 def decorate_people(people: list[dict[str, Any]], meta: EntryMeta, *, cleared: Iterable[Any] = (),
-                    info: Optional[Mapping[int, Mapping[str, str]]] = None) -> None:
+                    info: Optional[Mapping[int, Mapping[str, str]]] = None, pending: Iterable[Any] = ()) -> None:
     """사람 사전들의 날마다 기록 · ``total`` 칸을 붙인다(날 · 줄 사전은 새로 만든다).
 
     ``cleared`` (:class:`~line_types.ClearedItem`)는 원래 시공자 칸에 적힌 사람마다 ``cleared`` 칸으로 싣는다 — 내역 창이
-    '시공자 지움' 줄과 [되돌리기]를 그린다. ``info`` 는 주문마다 고객 칸."""
+    '시공자 지움' 줄과 [되돌리기]를 그린다. ``info`` 는 주문마다 고객 칸. ``pending`` (:class:`~line_types.PendingItem`)은
+    자수를 못 읽어 줄이 안 생긴 품목 — 날마다 ``pending`` 칸으로 싣는다(보이기만, 합계 · 확인 필요 셈과 무관)."""
     cleared = list(cleared or ())
+    by_day = pending_by_day(pending or ())
     for p in people:
-        p["days"] = [_with_totals(_with_records(d, meta)) for d in p.get("days") or []]
+        wk = p.get("worker_key")
+        p["days"] = [{**_with_totals(_with_records(d, meta)),
+                      "pending": pending_dicts(by_day.get((wk, d.get("day")), []), info or {}, NO_CUSTOMER)}
+                     for d in p.get("days") or []]
         p["cleared"] = [_cleared_dict(c, info or {}) for c in cleared
                         if p.get("worker_key") in {norm_name(n) for n in c.workers}]
 

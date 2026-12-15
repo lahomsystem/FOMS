@@ -359,7 +359,7 @@ def _compute(db: Any, month: str, *, settings: Mapping[str, Any], roster: Roster
                                            day_overrides=inputs["day_overrides"], extras=inputs["extras"])
     totals = person_totals(lines, day_results, workers=settings.get("workers") or [], adjustments=adjustments)
     people = _people_rows(lines, day_results, totals, info := {o.id: order_info(o) for o in orders})
-    decorate_people(people, entry_meta(entries, names, settings), cleared=lines.cleared, info=info)
+    decorate_people(people, entry_meta(entries, names, settings), cleared=lines.cleared, info=info, pending=lines.pending)
     return people, _all_checks(lines, day_checks, totals), readings
 
 

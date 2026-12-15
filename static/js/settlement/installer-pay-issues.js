@@ -94,6 +94,7 @@
   function card(ctx, k, it, mark) {
     var c = el('div', 's-ipi-card' + (mark && !mark.keep ? ' is-fixed' : ''));
     if (it.worker) c.dataset.worker = it.worker;
+    if (it.order_id) { c.dataset.order = it.order_id; c.dataset.item = it.item_ref || ''; c.dataset.code = k.code; }   // 내역 창 [자수 넣기]가 이 카드로 온다
     var tip = [LEFT_OUT[k.left_out], k.how].filter(Boolean).join(' · ');
     add(c, add(el('div', 's-ipi-kind'), P.chip(k.reason, TONE[k.code] || 'info', tip), el('div', 's-ipi-day', dayLabel(it.day))));
     var info = [it.order_id ? (it.order_no || '주문 #' + it.order_id) : ''].concat(place(ctx, it), it.worker && it.item_name ? '시공자 ' + it.worker : '').filter(Boolean);
@@ -164,10 +165,13 @@
 
   /** 이름 옆 '확인 n건'에서 들어오면 그 사람 첫 카드로 데려간다(한 번만). */
   function focus(ctx) {
-    var who = ctx.state.ipFocus, box = ctx.els.issues, hit = null;
-    if (!who) return;
-    box.querySelectorAll('.s-ipi-card[data-worker]').forEach(function (c) { if (!hit && c.dataset.worker === who) hit = c; });
-    ctx.state.ipFocus = null;
+    var who = ctx.state.ipFocus, one = ctx.state.ipFocusItem, box = ctx.els.issues, hit = null;
+    if (!who && !one) return;
+    if (one) box.querySelectorAll('.s-ipi-card[data-order]').forEach(function (c) {   // 자수 0 품목 카드 하나(품목 번호까지 맞는 것)
+      if (!hit && c.dataset.code === 'ZERO_UNITS' && c.dataset.order === String(one.order_id) && c.dataset.item === String(one.item_ref || '')) hit = c;
+    });
+    else box.querySelectorAll('.s-ipi-card[data-worker]').forEach(function (c) { if (!hit && c.dataset.worker === who) hit = c; });
+    ctx.state.ipFocus = ctx.state.ipFocusItem = null;
     if (!hit) return;
     for (var b = hit; hit.hidden && b; b = b.nextElementSibling) if (b.classList.contains('s-ipi-more')) { b.click(); break; }
     hit.classList.add('is-focus');
@@ -181,11 +185,12 @@
     box.hidden = !open;
     if (typeof P.onIssuesView === 'function') P.onIssuesView(ctx, open);
   }
-  /** 확인 필요 화면 열기. opt.worker 가 있으면 그 사람 카드로 내려간다. */
+  /** 확인 필요 화면 열기. opt.worker 가 있으면 그 사람 카드로, opt.order_id · item_ref 가 있으면 그 자수 0 품목 카드로 내려간다. */
   P.showIssues = function (ctx, opt) {
     if (!ctx.els.issues) return;
     ctx.state.ipOpen = true;
     ctx.state.ipFocus = (opt && opt.worker) || null;
+    ctx.state.ipFocusItem = opt && opt.order_id ? { order_id: opt.order_id, item_ref: opt.item_ref } : null;
     view(ctx, true);
     return P.loadIssues(ctx);
   };
