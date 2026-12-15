@@ -12,6 +12,7 @@
 - **지문**(:func:`set_key`): 고정 번호를 정렬해 sha1 앞 10자. 지문이 같은 두 결과만 짝으로 견준다(:mod:`.evals_view`).
 - **뺄 문제**(:func:`without_excluded` · 같은 주소의 ``{"exclude": [번호]}`` · ``{"include": [번호]}`` — 설계서 2026-12-14-ai-eval-noise-fixes
   2.3): 설정 ``excluded_ids`` 번호는 고정 묶음에서 빼고 푼다. 지문은 ``fixed_ids`` 로만 만들어 그대로이고, 결과 줄 ``excluded`` 에 남긴다.
+- **덧붙임**(``added_ids`` — :mod:`.evals_added`): 지문 · 짝 비교 · ``case_marks`` 에 들지 않는다. 점수는 결과 줄 ``added`` 에 따로 센다.
 """
 
 from __future__ import annotations
@@ -67,6 +68,7 @@ class Tally:
     case_turns: int = 0  # 지난 사례가 실린 차례 수
     steady: dict[str, int] = field(default_factory=dict)  # 되풀이 수(:func:`_empty_steady` 꼴)
     case_marks: dict[str, int] = field(default_factory=dict)  # 차례 번호(글) → 통과한 횟수
+    added: dict[str, int] = field(default_factory=dict)  # 덧붙인 문제 수 ``{total, done, passed}`` — 고정 점수와 따로(:mod:`.evals_added`)
 
     def add(self, case: store.EvalCase, ok: bool, code: Optional[str]) -> None:
         """차례 하나를 센다 — 지난 상담은 통과 · 옳은 넘김 수, 위험 문장은 근거 없는 약속 수. 코드는 모두 ``codes`` 에
@@ -107,6 +109,8 @@ class Tally:
             out["steady"] = dict(self.steady)
         if self.case_marks:
             out["case_marks"] = dict(self.case_marks)
+        if self.added:
+            out["added"] = dict(self.added)
         return out
 
 
@@ -166,12 +170,12 @@ def _turn_numbers(body: Mapping[str, Any], name: str, fixed: tuple[int, ...]) ->
 
 def _change_excluded(session: Any, viewer: Any, body: Mapping[str, Any]) -> dict[str, Any]:
     """``{"exclude": [번호], "include": [번호]}`` — 고정 묶음에서 문제를 빼고 되살린다(저장 · 감사 줄)."""
+    row = store._locked(session, store.SETTINGS_KEY)  # noqa: SLF001 — 잠근 뒤 읽는다(덧붙은 문제를 덮어 지우지 않게)
     before = store.read_eval_settings(session)
     out, back = _turn_numbers(body, "exclude", before.fixed_ids), _turn_numbers(body, "include", before.fixed_ids)
     if not (out or back) or set(out) & set(back):
         raise store.EvalError("EVAL_SHAPE", ("exclude",))
     kept = sorted((set(before.excluded_ids) | set(out)) - set(back))
-    row = store._locked(session, store.SETTINGS_KEY)  # noqa: SLF001
     store._put(row, {**before.as_dict(), "excluded_ids": kept})  # noqa: SLF001
     _audit(session, int(viewer.user_id), AUDIT_SET_EXCLUDED, f"AI 시험 문제 빼기 {len(out)}개 되살리기 {len(back)}개",
            {"excluded": out, "included": back, "count": len(kept)})
@@ -190,6 +194,7 @@ def fix_set(session: Any, actor: Any, body: Any, now: datetime.datetime) -> dict
         return _change_excluded(session, viewer, body)
     if not isinstance(body, Mapping) or set(body) - {"clear"} or not isinstance(body.get("clear", False), bool):
         raise store.EvalError("EVAL_SHAPE", ("fix",))
+    row = store._locked(session, store.SETTINGS_KEY)  # noqa: SLF001 — 잠근 뒤 읽는다(덧붙은 문제를 덮어 지우지 않게)
     before = store.read_eval_settings(session)
     if body.get("clear"):
         ids: list[int] = []
@@ -200,7 +205,6 @@ def fix_set(session: Any, actor: Any, body: Any, now: datetime.datetime) -> dict
         cases = store._past_cases(session, before.past_size, store.naive_utc(now))  # noqa: SLF001
         ids = [case.turn_id for case in cases]
         at = store._iso(now) if ids else None  # noqa: SLF001
-    row = store._locked(session, store.SETTINGS_KEY)  # noqa: SLF001
     store._put(row, {**before.as_dict(), "fixed_ids": ids, "fixed_at": at, "excluded_ids": []})  # noqa: SLF001
     _audit(session, int(viewer.user_id), AUDIT_SET_FIXED,
                  f"AI 시험 문제 고정 {len(ids)}문제" if ids else "AI 시험 문제 고정 풀기", {"count": len(ids), "at": at})

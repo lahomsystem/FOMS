@@ -11,7 +11,7 @@
 - 판 ⑪ 글: 새 줄 "보내도 되는 답 N% (M차례 · 옳은 넘김 K · 지난번 P%)" — ``judge`` 칸이 없는 옛 결과 줄은 옛 글
   "AI 답이 직원 답과 같은 뜻 N% …" 그대로 그린다.
 - 매주 단계: 월요일이 아니면 · 6일 안에 돈 결과가 있으면 · 준비가 안 됐으면 · 도는 줄이 있으면 넣지 않는다, 맞으면 한 번만 넣는다.
-- 밤 바퀴 단계는 여섯이고 마지막이 ``weekly_eval`` 이다.
+- 밤 바퀴 단계는 아홉이고 ``weekly_eval`` 다음 마지막이 ``eval_grow`` 이다.
 합성 차례 · 합성 지식만 — 바깥 호출 없음(모델 · 큐 모두 가짜).
 """
 
@@ -256,12 +256,12 @@ def test_a_failed_weekly_enqueue_releases_the_row_and_waits_a_week(world, monkey
     assert _weekly(MONDAY + datetime.timedelta(minutes=15)) == {"off": "already_this_week"}
 
 
-def test_the_learning_pass_has_eight_steps_ending_with_weekly_eval(monkeypatch):
+def test_the_learning_pass_has_nine_steps_ending_with_eval_grow(monkeypatch):
     order = []
     names = {"run_photo_desc": "photo_desc", "run_weekly_fix": "weekly_fix", "run_photo_learning": "photo_learning",
              "run_handoff_learning": "handoff_learning", "run_link_day": "handoff_link_day", "run_case_link": "case_link",
              "resort_cards": "card_resort",
-             "run_weekly_eval": "weekly_eval"}
+             "run_weekly_eval": "weekly_eval", "run_eval_grow": "eval_grow"}
     for attr, name in names.items():
         monkeypatch.setattr(learning_pass, attr, lambda *_a, _n=name, **_k: order.append(_n) or {"off": "x"})
     session = SimpleNamespace(rollback=lambda: None)

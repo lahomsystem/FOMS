@@ -30,6 +30,7 @@ from sqlalchemy import delete
 
 from foms.persistence.graft.models import AiStaffEvalMark
 from foms.services.ai_staff import evals as store
+from foms.services.ai_staff import evals_added as added
 from foms.services.ai_staff import evals_repeat as repeat
 from foms.services.cs_agent import brain_prompt as prompt
 from foms.services.cs_agent.onto_settings import eval_cases_on, general_rule_mode
@@ -44,7 +45,7 @@ RELEASED = "released"  # 제 결과 줄이 이미 풀림 · 다른 이어 푼 �
 _SERVICES = pathlib.Path(__file__).resolve().parents[1]
 #: 결과 줄에 차례마다 통째로 적는 칸(:meth:`.evals_repeat.Tally.fields`) — 같은 이름에서 되살린다.
 _TALLY_FIELDS = ("past", "risk", "codes", "failures", "handoffs", "handoff_kinds", "handoff_cases", "onto_cases", "photo_cases",
-                 "case_turns", "steady", "case_marks")
+                 "case_turns", "steady", "case_marks", "added")
 _SETUP_FIELDS = ("knowledge_versions", "eval_cases_enabled", "general_rule_answer_mode", "repeats", "set_key", "missing", "excluded")
 
 
@@ -81,19 +82,23 @@ def key_of(run: Any) -> str:
     """같은 조건인지 가리는 열쇠 — 판정 판 · 모델 · 조건 칸(묶음에서 빠진 수 ``missing`` 은 빼고) · 관리 칸 판 · 소스 해시."""
     setup = {name: value for name, value in _setup(run, store.EvalSet()).items() if name != "missing"}
     parts = {"judge": store.JUDGE_VERSION, "model": run.cfg.model_for(prompt.PURPOSE_DRAFT), "setup": setup,
-             "panel": int(run.cfg.version or 0), "source": source_hash()}
+             "panel": int(run.cfg.version or 0), "source": source_hash(), "added": list(run.settings.added_ids)}
     return hashlib.sha1(json.dumps(parts, sort_keys=True, ensure_ascii=True).encode("ascii")).hexdigest()[:16]
 
 
 def plan_of(eval_set: store.EvalSet) -> dict[str, list[int]]:
-    """풀 차례 번호 — 이어 풀 때 묶음을 다시 만들지 않고 이 목록에서 센 수 뒤만 푼다."""
-    return {store.SET_PAST: [case.turn_id for case in eval_set.past], store.SET_RISK: [case.turn_id for case in eval_set.risk]}
+    """풀 차례 번호 — 이어 풀 때 묶음을 다시 만들지 않고 이 목록에서 센 수 뒤만 푼다. 덧붙인 문제가 있을 때만 ``added`` 칸이 붙는다."""
+    plan = {store.SET_PAST: [case.turn_id for case in eval_set.past], store.SET_RISK: [case.turn_id for case in eval_set.risk]}
+    if eval_set.added:
+        plan["added"] = [case.turn_id for case in eval_set.added]
+    return plan
 
 
 def changed(row: Mapping[str, Any], key: str) -> bool:
     """이어 풀 수 없나 — 열쇠가 다르거나 · 열쇠 · 풀 차례 목록이 없거나 꼴이 틀리다."""
     plan = row.get("plan")
-    ok = isinstance(plan, Mapping) and all(isinstance(plan.get(kind), list) for kind in (store.SET_PAST, store.SET_RISK))
+    ok = isinstance(plan, Mapping) and all(isinstance(plan.get(kind), list) for kind in (store.SET_PAST, store.SET_RISK)) \
+        and isinstance(plan.get("added", []), list)
     return not ok or row.get("resume_key") != key
 
 
@@ -126,7 +131,9 @@ def _stop(run: Any, status: str, code: str) -> tuple[str, Optional[str]]:
 def _first(run: Any) -> tuple[Optional[list[store.EvalCase]], Optional[tuple[str, Optional[str]]]]:
     """처음 푸는 시험 — 묶음을 만들고 ``plan`` · ``resumes`` · ``resume_key`` 를 첫 소식과 같이 적는다."""
     eval_set = repeat.without_excluded(run.settings, store.build_eval_set(run.session, run.now(), run.settings))
+    eval_set = added.attach(run.session, run.settings, eval_set, run.now())  # 고정 묶음 뒤에 풀 덧붙인 문제
     run.tally.past["total"], run.tally.risk["total"] = len(eval_set.past), len(eval_set.risk)
+    run.tally.added = added.start(eval_set)
     run.tally.setup = _setup(run, eval_set)
     alive = store.update_run(run.session, run.run_id, run.now(), attempt=run.attempt, model=run.cfg.model_for(prompt.PURPOSE_DRAFT),
                              plan=plan_of(eval_set), resumes=0, resume_key=key_of(run), **run.tally.fields())
@@ -134,7 +141,7 @@ def _first(run: Any) -> tuple[Optional[list[store.EvalCase]], Optional[tuple[str
         run.session.rollback()
         return None, (store.STALE, RELEASED)
     run.session.commit()
-    return [*eval_set.past, *eval_set.risk], None
+    return [*eval_set.past, *eval_set.risk, *eval_set.added], None
 
 
 def _again(run: Any) -> tuple[Optional[list[store.EvalCase]], Optional[tuple[str, Optional[str]]]]:
@@ -145,7 +152,8 @@ def _again(run: Any) -> tuple[Optional[list[store.EvalCase]], Optional[tuple[str
     restore(run.tally, row)
     todo_past, todo_risk = remaining(row["plan"], run.tally)
     eval_set = store.cases_of(run.session, todo_past, todo_risk)
-    if eval_set is None:  # 그사이 차례 줄이 지워졌다 — 같은 문제로 이을 수 없다
+    todo_added = added.cases_of(run.session, added.remaining(row["plan"], run.tally))
+    if eval_set is None or todo_added is None:  # 그사이 차례 줄이 지워졌다 — 같은 문제로 이을 수 없다
         return None, _stop(run, store.STALE, RESUME_CHANGED)
     if not store.update_run(run.session, run.run_id, run.now(), attempt=run.attempt):  # 마지막 소식 · 내 몫인지 확인
         run.session.rollback()
@@ -154,7 +162,7 @@ def _again(run: Any) -> tuple[Optional[list[store.EvalCase]], Optional[tuple[str
         run.session.execute(delete(AiStaffEvalMark).where(
             AiStaffEvalMark.run_id == run.run_id, AiStaffEvalMark.turn_id.in_(todo_past), AiStaffEvalMark.owner_answer.is_(None)))
     run.session.commit()
-    return [*eval_set.past, *eval_set.risk], None
+    return [*eval_set.past, *eval_set.risk, *todo_added], None
 
 
 def begin(run: Any) -> tuple[Optional[list[store.EvalCase]], Optional[tuple[str, Optional[str]]]]:

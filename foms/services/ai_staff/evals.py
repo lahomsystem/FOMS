@@ -3,7 +3,8 @@
 화면 값은 :mod:`.evals_view`, 한 번 돌리기는 :mod:`.evals_run`(500줄 상한으로 셋으로 나눴다).
 
 - **설정**(SystemSetting :data:`SETTINGS_KEY`): ``{"cap_usd": "<달러 글>", "past_size", "risk_size", "past_target_pct", "repeats"
-  (1~3), "fixed_ids"(고정 문제 번호), "fixed_at", "excluded_ids"(고정에서 손으로 뺀 번호)}`` — 고정 · 되풀이는 :mod:`.evals_repeat`(설계서 2026-12-14-ai-eval-fixed-set-repeats).
+  (1~3), "fixed_ids"(고정 문제 번호), "fixed_at", "excluded_ids"(고정에서 손으로 뺀 번호), "keep_ids"(자르지 않을 결과 줄 번호), "added_ids"(고정 뒤에 덧붙이는 문제
+  번호, 최대 40개 — :mod:`.evals_added`)}`` — 고정 · 되풀이는 :mod:`.evals_repeat`(설계서 2026-12-14-ai-eval-fixed-set-repeats).
   설정 읽기 · 꼴 검사는 :mod:`.evals_settings` 에 있다. 처음 값은 모두 0 이다 — ADMIN 이 ⑪ 에서 넣기 전에는 돌지 않는다(:attr:`EvalSettings.ready`). 금액 숫자는 저장소에 적지 않는다.
   꼴이 틀린 저장 값은 모두 0(막는 쪽)으로 본다.
 - **묶음**(:func:`build_eval_set`): 돌릴 때 DB 에서 만든다. 읽는 칸은 번호 · 브랜드 · 상담 id · 검사 코드와 가린 칸
@@ -12,7 +13,8 @@
     쓴 차례로 채우지 않는다(답을 이미 본 문제다).
   - '위험 문장': 보내기 전 검사에 걸린 적 있는 차례(``check_codes`` 에 막는 코드가 있음 — 말투 알림만 있는 줄은 뺀다), 최근 것부터.
     JSON 칸을 글자로 바꿔 찾지 않고, 최근 :data:`RISK_POOL` 줄의 코드 칸만 읽어 파이썬으로 거른다.
-- **결과**(SystemSetting :data:`RESULTS_KEY`): ``{"runs": [...]}`` 최근 :data:`KEEP_RUNS` 번 — 시작 · 마지막 소식 · 끝 · 누른 사람
+- **결과**(SystemSetting :data:`RESULTS_KEY`): ``{"runs": [...]}`` 최근 :data:`KEEP_RUNS` 번(설정 ``keep_ids`` 에 든 줄은 더해서
+  남긴다 — :func:`trim_runs`) — 시작 · 마지막 소식 · 끝 · 누른 사람
   번호 · 판정 자의 판(``judge`` — :data:`JUDGE_VERSION`) · 묶음마다 수 · 통과 수(지난 상담은 옳은 넘김 수도 — 설계서
   2026-11-22-ai-eval-meaning-judge 2.3) · 모델 · 쓴 돈 · 상태 · 까닭 코드별 수(``codes`` — 묶음마다 모든 차례) · 넘긴 까닭별 수
   (``handoffs``) · 옳은 넘김이 아닌 넘김의 까닭별 수(``handoff_kinds`` — 설계서 2026-11-23-brain-learning-upgrade 4.3) · 틀린
@@ -39,7 +41,8 @@ from sqlalchemy import select
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.services.ai_staff.evals_settings import (  # noqa: F401 — 옛 이름 그대로 다시 내보낸다
-    MAX_REPEATS, MAX_SET, MESSAGES, SETTINGS_KEY, EvalError, EvalSettings, parse_money, parse_settings, read_eval_settings,
+    ADDED_CAP, KEEP_DEFAULT, MAX_REPEATS, MAX_SET, MESSAGES, SETTINGS_KEY, EvalError, EvalSettings, parse_money, parse_settings,
+    read_eval_settings,
 )
 from foms.services.audit_writer import normalize_security_detail
 from foms.services.brain.scope import Viewer, viewer_of
@@ -55,7 +58,7 @@ logger = logging.getLogger(__name__)
 __all__ = [
     "AUDIT_RUN", "AUDIT_SETTINGS", "JOB_PATH", "JUDGE_VERSION", "RESULTS_KEY", "SETTINGS_KEY", "EvalCase", "EvalError",
     "EvalSet",
-    "EvalSettings", "add_run", "begin_run", "blocking_codes", "build_eval_set", "cases_of", "claim_run", "empty_codes",
+    "EvalSettings", "add_run", "trim_runs", "begin_run", "blocking_codes", "build_eval_set", "cases_of", "claim_run", "empty_codes",
     "empty_past", "enqueue_run", "is_stale", "latest_results", "money_text", "naive_utc", "parse_money", "parse_started",
     "read_eval_settings", "save_eval_settings", "update_run",
 ]
@@ -81,7 +84,7 @@ AUDIT_RUN = "AI_STAFF_EVAL_RUN"
 #: ('직원 답과 같은 뜻인가' — 설계서 2026-11-22-ai-eval-meaning-judge). 3 = 판정자가 초안의 근거 지식도 본다(2026-12-05 · D331). 6 = 계산 값 · 제품 정보도 근거로 보고 두 번 판정한다(2026-12-09).
 JUDGE_VERSION = 6
 _DESCRIPTIONS = {SETTINGS_KEY: "AI 직원 — 상담 AI 평가 한 번 돈 상한 · 묶음 크기 · 기준(설계서 2026-11-14-foms-graft 3.15)",
-                 RESULTS_KEY: "AI 직원 — 상담 AI 평가 결과 최근 10번(수 · 코드만, 글 없음 — 설계서 3.15)"}
+                 RESULTS_KEY: "AI 직원 — 상담 AI 평가 결과 최근 10번과 붙박이 줄(수 · 코드만, 글 없음 — 설계서 3.15)"}
 _MICRO = Decimal("0.000001")
 
 
@@ -98,14 +101,17 @@ class EvalCase:
     staff_reply: str = field(default="", repr=False)
     #: 그 차례가 생긴 때(UTC · 시간대 없음) — 시험 초안은 이 날을 '오늘'로 본다(지난 날짜를 물은 문제가 오늘 기준으로 틀리지 않게).
     asked_at: Optional[datetime.datetime] = None
+    #: 고정 묶음 뒤에 덧붙인 문제인가(:mod:`.evals_added`) — 점수는 따로 센다.
+    added: bool = False
 
 
 @dataclass(frozen=True)
 class EvalSet:
-    """한 번 돌릴 묶음 — '지난 상담' · '위험 문장'."""
+    """한 번 돌릴 묶음 — '지난 상담' · '위험 문장' · 덧붙인 문제(고정 뒤에 푼다)."""
 
     past: tuple[EvalCase, ...] = ()
     risk: tuple[EvalCase, ...] = ()
+    added: tuple[EvalCase, ...] = ()
     missing: int = 0  # 고정 번호 가운데 지금 조건에 안 맞아 빠진 수
 
 
@@ -177,8 +183,8 @@ def save_eval_settings(session: Any, actor: Any, body: Any) -> dict[str, Any]:
     """
     viewer = _admin(actor)
     wanted = parse_settings(body)
+    row = _locked(session, SETTINGS_KEY)  # 잠근 뒤 읽는다 — 그 사이 덧붙은 시험 문제(added_ids)를 덮어 지우지 않게
     before = read_eval_settings(session).as_dict()
-    row = _locked(session, SETTINGS_KEY)
     after = {**before, **wanted}
     changes = {name: [before[name], after[name]] for name in wanted if before[name] != after[name]}
     if changes:
@@ -287,7 +293,7 @@ def _runs_of(row: Optional[SystemSetting]) -> list[dict[str, Any]]:
 
 
 def latest_results(session: Any) -> list[dict[str, Any]]:
-    """저장된 결과 — 새 것부터(최근 :data:`KEEP_RUNS` 번, 글 없음)."""
+    """저장된 결과 — 새 것부터(최근 :data:`KEEP_RUNS` 번 + ``keep_ids`` 줄, 글 없음)."""
     return list(reversed(_runs_of(session.get(SystemSetting, RESULTS_KEY, populate_existing=True))))
 
 
@@ -306,6 +312,14 @@ def _release_stale(runs: list[dict[str, Any]], at: datetime.datetime) -> Optiona
         else:
             alive = run
     return alive
+
+
+def trim_runs(runs: Sequence[dict[str, Any]], keep_ids: Iterable[int]) -> list[dict[str, Any]]:
+    """결과 줄 자르기 — ``keep_ids`` 에 든 줄은 모두 남기고, 나머지는 새 것 :data:`KEEP_RUNS` 개만 남긴다(차례는 그대로)."""
+    pinned = {int(n) for n in keep_ids}
+    loose = [run for run in runs if run.get("id") not in pinned]
+    drop = {id(run) for run in loose[:-KEEP_RUNS]} if len(loose) > KEEP_RUNS else set()
+    return [run for run in runs if id(run) not in drop]
 
 
 def add_run(session: Any, *, actor_id: Optional[int], now: datetime.datetime, settings: EvalSettings) -> dict[str, Any]:
@@ -328,7 +342,7 @@ def add_run(session: Any, *, actor_id: Optional[int], now: datetime.datetime, se
            "finished_at": None, "model": None,
            "cost_usd": "0", "target_pct": settings.past_target_pct, "past": empty_past(),
            "risk": {"total": 0, "done": 0, "bad": 0}, "codes": empty_codes(), "failures": []}
-    _put(row, {"runs": [*runs, run][-KEEP_RUNS:]})
+    _put(row, {"runs": trim_runs([*runs, run], settings.keep_ids)})
     session.flush()
     return copy.deepcopy(run)
 
