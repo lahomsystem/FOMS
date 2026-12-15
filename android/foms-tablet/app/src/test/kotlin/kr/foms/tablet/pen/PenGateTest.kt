@@ -81,16 +81,18 @@ class PenGateTest {
     @Test
     fun 문턱_경계값은_그린다() {
         val gate = PenGate()
-        val (live, _) = run(gate, s(0, 0f, 0.09f), s(4, 1f, 0.09f))
+        // 켜는 문턱 0.09 에서 모으기 시작하고, 확정 문턱 0.2 와 같으면 확정한다
+        val (live, _) = run(gate, s(0, 0f, 0.09f), s(4, 1f, 0.2f))
         assertEquals(2, live.size)
     }
 
     @Test
-    fun 살살_쓴_획도_첫_필압_단계_0_0935면_살아난다() {
+    fun 최대_필압이_0_1133_뿐인_획은_뜬_펜과_같아_버린다() {
+        // 12-15 이전엔 살렸다. 운영 0.3.4 에서 뜬 펜이 바로 이 모양(최대 0.113)으로 가짜 선을 냈다.
         val gate = PenGate()
         val (live, verdict) = run(gate, s(0, 0f, 0.0728f), s(4, 1f, 0.0935f), s(8, 2f, 0.1133f), s(12, 3f, 0.0935f))
-        assertEquals(3, live.size)
-        assertTrue(verdict is PenStrokeVerdict.Save)
+        assertTrue(live.isEmpty())
+        assertEquals(PenStrokeVerdict.Discard(PenStrokeVerdict.Reason.NEVER_ALIVE), verdict)
     }
 
     @Test
@@ -140,4 +142,26 @@ class PenGateTest {
         PenGateConfig(onThreshold = 0.05f, offThreshold = 0.09f)
     }
 
+
+    @Test
+    fun 뜬_펜이_확정_문턱을_못_넘으면_안_그리고_버린다() {
+        // 12-15 운영: 뜬 펜이 0.0935 · 0.1133 을 가끔 넘으며 수백 표본 이어짐
+        val gate = PenGate()
+        val samples = (0 until 60).map { i -> s(i * 4L, i.toFloat(), if (i % 7 == 3) 0.1133f else 0.0508f) }
+        val (live, verdict) = run(gate, *samples.toTypedArray())
+        assertTrue(live.isEmpty())
+        assertEquals(PenStrokeVerdict.Discard(PenStrokeVerdict.Reason.NEVER_ALIVE), verdict)
+    }
+
+    @Test
+    fun 확정_문턱을_넘는_순간_모아둔_점을_한꺼번에_그린다() {
+        val gate = PenGate()
+        assertTrue(gate.accept(s(0, 0f, 0.05f)).isEmpty())
+        assertTrue(gate.accept(s(4, 1f, 0.12f)).isEmpty())
+        assertTrue(gate.accept(s(8, 2f, 0.07f)).isEmpty())
+        val out = gate.accept(s(12, 3f, 0.25f))
+        assertEquals(listOf(1f, 2f, 3f), out.map { it.x })
+        assertEquals(listOf(4f), gate.accept(s(16, 4f, 0.3f)).map { it.x })
+        assertTrue(gate.finish() is PenStrokeVerdict.Save)
+    }
 }
