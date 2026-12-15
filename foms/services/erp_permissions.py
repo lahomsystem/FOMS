@@ -13,6 +13,7 @@ from flask import jsonify, session
 from foms.services.auth.freelancer_lists import freelancer_mine_sql_filter, freelancer_order_related, is_list_freelancer
 from foms.services.orders.order_mutation_policy import normalize_team, team_has_capability
 from foms.services.orders.manager_names import order_manager_match_names
+from foms.services.shipment.main_installers import MAIN_INSTALLERS_KEY
 from foms.web.auth import get_user_by_id
 
 ERP_EDIT_ALLOWED_TEAMS = ("CS", "SALES")
@@ -207,7 +208,10 @@ def is_order_related_to_user(order: Any, user: Any, *, scope: str | None = None)
     drawing_ids.update(_assignment_ids(top_level_drawing_assignees))
     drawing_names = _assignment_names(nested_drawing_assignees)
     drawing_names.update(_assignment_names(top_level_drawing_assignees))
-    construction_names = _assignment_names(shipment.get("construction_workers"))
+    # AS 접수가 시공자 칸을 비워도 본 시공 기사는 자기 주문이다(설계서 2026-12-15-as-main-installer §2.2).
+    construction_names = _assignment_names(shipment.get("construction_workers")) | _assignment_names(
+        shipment.get(MAIN_INSTALLERS_KEY)
+    )
 
     manager_match = bool(identities & manager_names) or (
         _is_admin_user(user)
@@ -334,6 +338,8 @@ def build_mine_sql_filter(user: Any, scope: str | None = None) -> list[Any]:
         manager_conds.append(_json_string_token_condition(Order.structured_data["parties"]["manager"]["names"], value, dialect_name=dialect_name))
         manager_conds.append(_json_string_token_condition(Order.structured_data["workflow"]["current_quest"]["owner_person"], value, dialect_name=dialect_name))
         construction_conds.append(_json_string_token_condition(Order.structured_data["shipment"]["construction_workers"], value, dialect_name=dialect_name))
+        # AS 접수가 시공자 칸을 비워도 본 시공 기사의 내 주문 · 완료 탭에 남는다(ix_orders_sd_main_installers_trgm).
+        construction_conds.append(_json_string_token_condition(Order.structured_data["shipment"][MAIN_INSTALLERS_KEY], value, dialect_name=dialect_name))
         drawing_conds.append(_json_string_token_condition(Order.structured_data["assignments"]["drawing_assignees"], value, dialect_name=dialect_name))
         # 옛 최상위 drawing_assignees 칸만 본다. 예전엔 문서 전체 ILIKE 를 AND 로 앞에 붙였는데(색인 선필터 의도)
         # 영업 이름처럼 거의 모든 주문 문서에 있는 이름이면 색인이 못 거르고 행마다 문서를 풀어

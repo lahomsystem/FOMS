@@ -16,6 +16,7 @@ from foms.services.datetime_kst import format_datetime_kst
 from foms.services.erp_display import _ensure_dict
 from foms.services.orders.as_schedule_link import read_as_visit_date
 from foms.services.orders.item_construction_done import remaining_summary
+from foms.services.shipment.main_installers import has_main, main_names
 from models import Order, OrderConstructionAttempt
 
 # 화면 갈래 — 시공팀 ①, 영업 ④, 그 밖(관리자 · CS 등) ⑤. PC 는 갈래와 상관없이 ③ 꼴로 그린다.
@@ -117,7 +118,13 @@ def latest_attempts(db: Any, order_ids: Iterable[int]) -> dict[int, dict[str, st
 
 
 def worker_names(sd: dict) -> list[str]:
-    """``shipment.construction_workers``(목록 · 쉼표 글 둘 다) → 이름 목록(겹침 없음)."""
+    """완료 탭 줄의 시공 기사 이름 목록 — 본 시공자 칸(``shipment.main_installers``)이 있으면 그것, 없으면 시공자 칸.
+
+    AS 접수가 시공자 칸을 비워도 완료 탭은 본 시공 결과를 보는 곳이라 본 시공자를 보인다.
+    시공자 칸은 목록 · 쉼표 글 둘 다 받는다.
+    """
+    if has_main(sd):
+        return main_names(sd)
     raw = (sd.get("shipment") or {}).get("construction_workers")
     values = raw if isinstance(raw, list) else str(raw or "").replace("\n", ",").split(",")
     names: list[str] = []
