@@ -141,3 +141,17 @@ def test_round_chart_summary_carries_the_mark(client) -> None:
     assert _fault(client, oid, cid, True).status_code == 200
     sd = _reload(oid).structured_data
     assert cycle_summary(sd, _cycles(oid)[-1])["installer_fault"] is True
+
+
+def test_accounting_user_without_erp_edit_can_mark_fault(client, monkeypatch) -> None:
+    """정산 화면 회계 담당자도 고친다(사장님 "둘 다") — ERP 수정 권한이 없어도 회계면 된다."""
+    import foms.api.cs.as_fault_routes as routes
+
+    monkeypatch.setattr(routes, "can_edit_erp", lambda _u: False)
+    monkeypatch.setattr(routes, "is_accounting_or_admin", lambda _u: True)
+    oid, cycle_id = _registered(client)
+    resp = client.post(f"/api/orders/{oid}/as/fault", json={"cycle_id": cycle_id, "value": True})
+    assert resp.status_code == 200, resp.get_data(as_text=True)
+    monkeypatch.setattr(routes, "is_accounting_or_admin", lambda _u: False)
+    resp = client.post(f"/api/orders/{oid}/as/fault", json={"cycle_id": cycle_id, "value": False})
+    assert resp.status_code == 403

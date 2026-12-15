@@ -1,7 +1,7 @@
 """AS 건 '시공 잘못' 표시 API — ``POST /api/orders/<id>/as/fault``.
 
 설계서 2026-12-15-as-main-installer-and-as-pay §2.6. AS 탭(접수 창 · 회차 머리)과 시공비 정산 화면이 이 API 하나를 부른다.
-권한 · 저장 규약은 비용 판정(``api_as_billing``)과 같다 — ``erp_edit_required``, ``_run_sd_mutation``(잠금 · 버전 · 중복 방지).
+권한은 ERP 수정 권한 또는 회계 · 관리자(정산 화면 회계 담당자도 고친다 — 설계서 §2.6), 저장 규약은 비용 판정(``api_as_billing``)과 같다 — ``_run_sd_mutation``(잠금 · 버전 · 중복 방지).
 끝난 건도 고칠 수 있다. 바뀌면 그 건의 AS 기록에 시스템 한 줄을 남긴다.
 
 ``as_orders`` 가 너무 커서(래칫) 라우트만 이 모듈로 뗐다. 같은 블루프린트(``erp_orders_as``)에 붙고,
@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from flask import jsonify, request, session
+from flask import g, jsonify, request, session
 
 from db import get_db
 from foms.api.cs.as_orders import (
@@ -24,7 +24,8 @@ from foms.api.cs.as_orders import (
     login_required,
 )
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.erp_permissions import erp_edit_required
+from foms.services.erp_permissions import can_edit_erp
+from foms.services.settlement_channel_access import is_accounting_or_admin
 from foms.services.orders.as_cycle_view import _find_cycle, cycle_max_round
 from foms.services.orders.as_fault import FAULT_KEY, is_fault, set_fault
 from foms.services.orders.as_log import append_system_log, current_as_cycle_id
@@ -69,12 +70,15 @@ def _apply_fault(sd: dict, *, cycle_id: str, value: bool, user_id: Any, at: str)
 
 @erp_orders_as_bp.route("/<int:order_id>/as/fault", methods=["POST"])
 @login_required
-@erp_edit_required
 def api_as_fault(order_id: int):
     """AS 건의 '시공 잘못' 표시를 켜거나 끈다.
 
     본문 ``{cycle_id, value(bool)}`` → ``{'success', 'data': {cycle_id, installer_fault}, 'error'}``.
     """
+    user = getattr(g, "current_user", None)
+    accounting = user is not None and is_accounting_or_admin(user) and getattr(user, "partner_org_id", None) is None
+    if user is None or not (can_edit_erp(user) or accounting):
+        return _fail("시공 잘못 표시는 주문 수정 권한이 있거나 회계팀만 바꿀 수 있습니다.", 403)
     db = get_db()
     order, err = _load_active_order(db, order_id)
     if err:
