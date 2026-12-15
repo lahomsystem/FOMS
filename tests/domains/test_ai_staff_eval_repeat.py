@@ -173,3 +173,15 @@ def test_bad_repeats_or_fixed_ids_fall_back_to_the_defaults(world):
     with pytest.raises(evals.EvalError):
         evals.save_eval_settings(db_session, world.admin, {"cap_usd": "1", "past_size": 1, "risk_size": 0,
                                                            "past_target_pct": 0, "repeats": 0})
+
+
+def test_added_ids_leave_the_set_key_the_settings_and_the_tally_line_apart():
+    """덧붙인 번호는 지문에 들지 않고, 결과 줄 ``added`` 는 있을 때만 실린다(설계서 2026-12-15-ai-eval-grow 3.2)."""
+    assert evals_repeat.set_key((3, 1, 2)) == evals_repeat.set_key((1, 2, 3))
+    settings = evals.EvalSettings()
+    assert settings.added_ids == () and settings.as_dict()["added_ids"] == []
+    tally = evals_repeat.Tally()
+    assert "added" not in tally.fields()
+    tally.added = {"total": 2, "done": 1, "passed": 1}
+    fields = tally.fields()
+    assert fields["added"] == {"total": 2, "done": 1, "passed": 1} and fields["past"] == tally.past

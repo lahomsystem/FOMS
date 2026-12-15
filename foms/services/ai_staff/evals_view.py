@@ -73,6 +73,8 @@ STOP_LABELS: dict[str, str] = {
     "no_knowledge": "승인된 지식 없음", "brand_not_enabled": "브랜드가 꺼져 있음", "brand_mismatch": "지식의 브랜드가 다름",
     "api_auth": "AI 연결 키가 거절됨", "spend_record_invalid": "비용 기록 형식이 잘못됨", "daily_cap_reached": "1회 비용 한도에 걸림",
     "api_spend_limit": "AI 계정 비용 한도에 걸림", "queue_unavailable": "작업 대기열을 쓸 수 없음",
+    "added_cap": "고정 문제는 모두 풀었고, 고친 답 문제는 비용 한도에서 멈춤",
+    "added_time": "고정 문제는 모두 풀었고, 고친 답 문제는 시간 한도에서 멈춤",
 }
 
 
@@ -279,7 +281,7 @@ def _last(run: Optional[Mapping[str, Any]], at: datetime.datetime, admin: bool) 
 
 def _settings_view(settings: Any) -> dict[str, Any]:
     """ADMIN 설정 칸 — 저장 값(고정 번호 목록 대신 고정 문제 수 · 고정한 날)."""
-    out = {name: value for name, value in settings.as_dict().items() if name not in ("fixed_ids", "fixed_at", "excluded_ids")}
+    out = {name: value for name, value in settings.as_dict().items() if name not in ("fixed_ids", "fixed_at", "excluded_ids", "keep_ids", "added_ids")}
     at = parse_datetime_utc(settings.fixed_at) if settings.fixed_at else None
     month, date = (format_datetime_kst(at, "%m-%d") or "").split("-") if at is not None else ("", "")
     day = f"{int(month)}월 {int(date)}일" if date else None

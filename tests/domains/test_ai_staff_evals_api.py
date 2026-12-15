@@ -97,7 +97,8 @@ def test_run_is_refused_until_an_admin_sets_the_cap(client, queue):
 
 def test_settings_then_run_queues_one_job_and_a_second_press_is_busy(client, queue):
     saved = _body(client.post(f"{BASE}/evals/settings", json=GOOD), 200)["data"]
-    assert saved == {**GOOD, "repeats": 1, "fixed_ids": [], "fixed_at": None, "excluded_ids": []}
+    assert saved == {**GOOD, "repeats": 1, "fixed_ids": [], "fixed_at": None, "excluded_ids": [],
+                     "keep_ids": [61, 63, 64, 65, 66], "added_ids": []}
     first = _body(client.post(f"{BASE}/evals/run", json={}), 202)
     assert first["data"] == {"run": 1}
     assert queue.calls == [((evals.JOB_PATH, 1), {"job_id": "ai_staff_eval_1", "job_timeout": evals.JOB_TIMEOUT})]
