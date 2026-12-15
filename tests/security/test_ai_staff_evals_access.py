@@ -30,6 +30,7 @@ GOOD = {"cap_usd": "4", "past_size": 2, "risk_size": 1, "past_target_pct": 50}
 WRITES = {"ai_staff_api.ai_staff_evals_run": "/api/ai-staff/evals/run",
           "ai_staff_api.ai_staff_evals_settings": "/api/ai-staff/evals/settings",
           "ai_staff_api.ai_staff_evals_mark_save": "/api/ai-staff/evals/marks",  # 사장님 채점(설계서 2026-11-23 4.1)
+          "ai_staff_api.ai_staff_evals_grow_save": "/api/ai-staff/evals/grow",  # 고친 답 시험 문제 정하기(설계서 2026-12-15 grow 3.4)
           "ai_staff_api.ai_staff_evals_fix_set": "/api/ai-staff/evals/fix-set"}  # 문제 고정(설계서 2026-12-14 fixed-set-repeats)
 
 
