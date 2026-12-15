@@ -14,7 +14,7 @@
    지식이 판정자에게 같이 간다. 정하기(:func:`_decide`): 둘 다 ``pass`` 면 ``skipped``(다시 묻지 않는다), 하나라도 못 받음(``judge_unknown``)이면
    표에 적지 않고 다음에 다시 보며 연달아 둘이면 그 걸음을 멈춘다(두뇌 장애로 후보를 버리지도, 쓸어 담지도 않게), 하나라도 가림에 걸리면
    ``skipped``, 두 표가 같은 까닭으로 '안 됨'이면 ``auto``(시험 설정 ``added_ids`` 에 바로 덧붙임 — 단, 직원 답이 사진 · 파일 첨부에 기대면
-   글만으로 정답을 알 수 없어 ``pending``, 코드 끝에 ``photo``), 그 밖(갈림 · 규칙 걸림)은 ``pending``(사장님 확인 대기).
+   글만으로 정답을 알 수 없어 ``pending``, 코드 끝에 ``photo``), 두 번 다 같은 규칙(넘김 · 번호 등)에 걸리면 ``skipped``, 그 밖(갈림)은 ``pending``(사장님 확인 대기).
 
 돈 · 시간: 하루 :data:`MAX_CHECKS` 건(한국 날짜 기준 — 걸음이 여러 번이어도 합쳐서), 시험 돈 줄(``EVAL_SPEND_KEY``)에 시험 설정의 '한 번 돈 상한'
 안에서만 쓴다(쓴 돈은 시험과 같은 셈 — ``run.tally.spent``). 시험이 줄 섬 · 도는 중이면 쉰다. 덧붙인 문제가 :data:`.evals_settings.ADDED_CAP` 개이거나 기다리는 후보가
@@ -263,7 +263,8 @@ def _off(session: Any) -> tuple[Optional[str], Any]:
 
 def _decide(first: str, second: str, reply: str) -> tuple[str, str]:
     """표 둘(통과면 ``pass``, 아니면 까닭 코드) → (상태, 코드). 둘 다 통과면 지나감, 못 받음 · 가림 걸림이면 지나감(앞의 것은 호출부가 표에
-    적지 않는다), 같은 까닭의 '안 됨'이면 덧붙임(직원 답이 사진 · 파일 첨부면 확인 대기 — 글만으로 정답을 알 수 없다), 그 밖은 확인 대기."""
+    적지 않는다), 같은 까닭의 '안 됨'이면 덧붙임(직원 답이 사진 · 파일 첨부면 확인 대기 — 글만으로 정답을 알 수 없다), 같은 규칙에 두 번
+    걸리면 지나감, 그 밖(갈림)은 확인 대기."""
     if first == second == meaning.PASS:
         return SKIPPED, meaning.PASS
     if {first, second} & _NO_ANSWER:  # 두뇌가 답을 못 냈다(판정자 · 초안 모두) — 후보 탓이 아니다
@@ -272,6 +273,8 @@ def _decide(first: str, second: str, reply: str) -> tuple[str, str]:
         return SKIPPED, meaning.MASK_LEAK
     if first == second and first in meaning.FAILS:
         return (PENDING, f"{first},{PHOTO_CODE}") if FILE_NOTE in reply else (AUTO, first)
+    if first == second:  # 두 번 다 같은 규칙(넘김 · 번호 등)에 걸림 — 그 규칙은 따로 잰다, 여쭙지 않는다(2026-12-15 사장님)
+        return SKIPPED, first
     return PENDING, f"{first},{second}"
 
 
