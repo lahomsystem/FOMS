@@ -33,11 +33,11 @@ from foms.services.production.crew_board import CREW_ALL, build_crew, crew_part
 from foms.services.production.defect_board import DEFECTS_TAB, board_on
 from foms.services.production.factory_scope import board_factory, scene_on
 from foms.services.production.my_steps import build_my_steps, finished_rows
-from foms.services.production.part_access import VIEW_ADMIN, VIEW_PART, VIEW_READONLY, VIEW_SUB
+from foms.services.production.part_access import VIEW_ADMIN, VIEW_PART, VIEW_READONLY, VIEW_SUB, writable_parts
 from foms.services.production.part_board import board_head, resolve_board_part
 from foms.services.production.part_board_ctx import board_ctx, card_rows, fetch_part_marks, held_counts
 from foms.services.production.lang import raw_text
-from foms.services.production.part_constants import PRODUCTION_PART_KEYS
+from foms.services.production.part_constants import PRODUCTION_PART_KEYS, VIEW_ONLY_PARTS
 from foms.services.production.part_screen import drawn_order_ids, read_screen_marks
 from foms.services.production_home_days import production_home_days
 from foms.web.production.blueprint import bound_production_lang
@@ -179,6 +179,10 @@ def flow_tab(db: Any, user: Any, tab: str, rows: list[dict[str, Any]], marks: Op
     mode, part = resolve_board_part(user, picked)
     if part is None:
         return None, {'my_steps': None, 'crew': None}
+    if part in VIEW_ONLY_PARTS and mode == VIEW_PART:
+        # 판 머리가 보기만 하는 엣지면 머리 writable · view_only 가 꺼져 '내 공정' 조립 · 검수 카드에서도 [시작 취소][완료]가 사라진다
+        # (2026-12-15 박영태 2공장 — 엣지 · 조립 · 검수 계정의 첫 파트가 엣지). 일하는 파트가 있으면 그 첫 파트를 머리로 쓴다.
+        part = next((p for p in writable_parts(user)), part)
     cards = card_rows(rows)
     # 제작 완료 줄 — 오늘 끝낸 장만 '오늘 끝낸 것'에(답 "제작 완료돼도 남김"). 오늘 손댄 표시 줄을 읽어 온 주문만 맥락에 넣는다(계산을 아낀다)
     marked = {int(m.order_id) for m in marks or []}
