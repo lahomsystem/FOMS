@@ -1,7 +1,7 @@
 /**
  * 정산 대시보드 · 탭 "설치 시공비" — ② 시공비 직접 고치기 창(설계서 §5.1.7 · §5.1.8 · §5.6.2 2-C · 시안 429~465줄 · 1097~1152줄).
  *
- * 품목 줄은 '단가 · 자수 바꾸기'(자수 × 1자 단가) 또는 '금액 직접 넣기'로 고친다. 운임 · 5자 채움은 금액으로만 고친다.
+ * 품목 줄은 '단가 · 자수 바꾸기'(품목 자수 ÷ 나눌 사람 수 × 1자 단가) 또는 '금액 직접 넣기'로 고친다. 나눈 몫(소수 둘째 자리)을 자수로 보낸다(12-15). 운임 · 5자 채움은 금액으로만 고친다.
  * 고치면 그 줄에 '직접 고침' 표시와 원래 금액이 남고, [자동으로 되돌리기]는 고친 입력을 무효로 돌린다.
  * 까닭은 꼭 적는다 — 까닭이 비면 [저장]이 막힌다. 이미 고친 줄을 다시 고치면 앞 입력을 같이 무효로 돌린다(replaces — 한 번에 처리).
  * 품목 줄 · 확정은 넣을 때의 품목 이름 · 자수(snapshot)를 같이 보낸다 — 뒤에 품목이 바뀌면 서버가 '짝 잃은 고침'으로 올린다.
@@ -57,6 +57,22 @@
     return P.unitsExact(line.units) + '자 × ' + won(line.unit_price) + '원 =';
   }
 
+  /** 창을 열 때 채울 품목 자수(나누기 전)와 사람 수. 이미 자수를 고친 줄은 고친 몫 × 사람 수가 품목 자수와 맞을 때만 그 사람 수를 쓴다. */
+  function splitStart(line) {
+    var whole = Number(line.item_units), share = Number(line.share), units = Number(line.units);
+    var n = share > 0 && whole > 0 ? Math.max(1, Math.round(whole / share)) : 1;
+    if (!(whole > 0) || !(units >= 0)) return { whole: line.units, n: 1 };
+    if (Math.abs(units * n - whole) < 0.02) return { whole: whole, n: n };
+    var m = units > 0 ? Math.round(whole / units) : 0;
+    return m >= 1 && Math.abs(units * m - whole) < 0.02 ? { whole: whole, n: m } : { whole: units, n: 1 };
+  }
+  /** 나눈 몫(소수 둘째 자리 — 서버가 받는 자리). 칸이 비었거나 사람 수가 1 미만이면 NaN. */
+  function perPerson(f) {
+    var u = P.parseNum(f.units.value), n = P.parseNum(f.people.value);
+    if (u === null || n === null || Number.isNaN(u) || Number.isNaN(n) || n < 1 || Math.floor(n) !== Number(n)) return NaN;
+    return Math.round(Number(u) / Number(n) * 100) / 100;
+  }
+
   /**
    * 고치기 창. o = { target, person, day, line?, auto, current, entryId, mode, autoNote? } — line 은 품목 줄(target 'ITEM')일 때만.
    * entryId 가 있으면 이미 고친 것이다(고치면 앞 입력을 replaces 로, 되돌리기는 그 입력을 무효로).
@@ -74,16 +90,16 @@
     /** 미리 보기 금액. 칸이 비었거나 숫자가 아니면 NaN. */
     function preview() {
       if (mode() === 'RATE_UNITS') {
-        var u = P.parseNum(f.units.value), r = P.parseWon(f.rate.value);
-        if (u === null || r === null || Number.isNaN(u) || Number.isNaN(r)) return NaN;
-        return Math.round(Number(u) * r);
+        var u = perPerson(f), r = P.parseWon(f.rate.value);
+        if (r === null || Number.isNaN(u) || Number.isNaN(r)) return NaN;
+        return Math.round(u * r);
       }
       var a = P.parseWon(f.amount.value);
       return a === null ? NaN : a;
     }
     function blockText(amt) {
       if (!f.reason.value.trim()) return '고친 까닭을 한 줄 적어 주세요. 까닭이 있어야 저장할 수 있습니다.';
-      if (!isFinite(amt)) return mode() === 'RATE_UNITS' ? '1자 단가와 자수를 0 이상의 숫자로 넣어 주세요.' : '금액을 0원 이상으로 넣어 주세요.';
+      if (!isFinite(amt)) return mode() === 'RATE_UNITS' ? '1자 단가와 자수는 0 이상, 나눌 사람 수는 1 이상의 정수로 넣어 주세요.' : '금액을 0원 이상으로 넣어 주세요.';
       if (mode() === 'AMOUNT' && hasAuto && amt === Number(o.auto)) {
         return o.entryId ? '원래 금액과 같습니다. 자동 계산으로 돌리려면 [자동으로 되돌리기]를 누르세요.' : '원래 금액과 같습니다. 바꿀 금액을 넣어 주세요.';
       }
@@ -93,7 +109,9 @@
       var rate = mode() === 'RATE_UNITS', amt = preview();
       if (f.rateWrap) f.rateWrap.hidden = !rate;
       f.amountWrap.hidden = rate;
-      if (f.calc) f.calc.textContent = (f.units.value.trim() || '0') + '자 × ' + won(P.parseWon(f.rate.value) || 0) + '원 = ' + (isFinite(amt) ? won(amt) + '원' : '—');
+      var per = perPerson(f), ppl = f.people.value.trim() || '1';
+      if (f.calc) f.calc.textContent = (f.units.value.trim() || '0') + '자' + (ppl === '1' ? '' : ' ÷ ' + ppl + '명 = ' + (isFinite(per) ? P.unitsExact(per) + '자' : '—'))
+        + ' × ' + won(P.parseWon(f.rate.value) || 0) + '원 = ' + (isFinite(amt) ? won(amt) + '원' : '—');
       f.newAmt.textContent = isFinite(amt) ? won(amt) + '원' : '—';
       f.diff.textContent = isFinite(amt) && hasAuto ? signed(amt - Number(o.auto)) : '—';
       var m = blockText(amt);
@@ -116,10 +134,11 @@
           add(body, P.field('고치는 방법', f.modes));
         }
         if (isItem) {
-          f.rate = P.input('num', line.unit_price, ''); f.units = P.input('num', line.units, '');
+          var st = splitStart(line);
+          f.rate = P.input('num', line.unit_price, ''); f.units = P.input('num', st.whole, ''); f.people = P.input('num', st.n, '');
           f.calc = P.fieldHelp('');
           f.rateWrap = add(el('div', 's-ip-fld s-ip-fld--pair'),
-            add(el('div', 's-ip-fld-cols'), P.field('1자 단가 (원)', f.rate), P.field('자수', f.units)), f.calc);
+            add(el('div', 's-ip-fld-cols'), P.field('1자 단가 (원)', f.rate), P.field('자수 (나누기 전)', f.units), P.field('나눌 사람 수', f.people)), f.calc);
           body.appendChild(f.rateWrap);
         }
         f.amount = P.input('num', o.current, '');
@@ -150,8 +169,8 @@
             snapshot: { item_name: line.item_name, item_units: line.item_units } });
         }
         if (payload.override_mode === 'RATE_UNITS') {
-          var u = P.parseNum(f.units.value);
-          if (u === null || Number.isNaN(u)) throw new Error('자수를 숫자로 적어 주세요.');
+          var u = perPerson(f);
+          if (Number.isNaN(u)) throw new Error('자수는 숫자로, 나눌 사람 수는 1 이상의 정수로 적어 주세요.');
           Object.assign(payload, { override_units: u, override_rate: needMoney(f.rate.value, '1자 단가') });
         } else {
           payload.amount = needMoney(f.amount.value, '금액');
