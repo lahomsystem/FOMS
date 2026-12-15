@@ -155,3 +155,12 @@ def test_accounting_user_without_erp_edit_can_mark_fault(client, monkeypatch) ->
     monkeypatch.setattr(routes, "is_accounting_or_admin", lambda _u: False)
     resp = client.post(f"/api/orders/{oid}/as/fault", json={"cycle_id": cycle_id, "value": False})
     assert resp.status_code == 403
+
+
+def test_response_carries_fresh_summary_cell(client) -> None:
+    """표시를 바꾸면 응답에 'AS 내용' 요약 칸이 새로 그려져 온다 — 방금 남은 기록 한 줄이 바로 보인다."""
+    oid, cid = _registered(client)
+    html = _fault(client, oid, cid, True).get_json()["data"]["cell_html"]
+    assert "as-tl-cell" in html and "시공 잘못으로 표시함" in html
+    html = _fault(client, oid, cid, False).get_json()["data"]["cell_html"]
+    assert "시공 잘못 표시를 풀었음" in html
