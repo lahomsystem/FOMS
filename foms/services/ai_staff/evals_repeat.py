@@ -12,6 +12,7 @@
 - **지문**(:func:`set_key`): 고정 번호를 정렬해 sha1 앞 10자. 지문이 같은 두 결과만 짝으로 견준다(:mod:`.evals_view`).
 - **뺄 문제**(:func:`without_excluded` · 같은 주소의 ``{"exclude": [번호]}`` · ``{"include": [번호]}`` — 설계서 2026-12-14-ai-eval-noise-fixes
   2.3): 설정 ``excluded_ids`` 번호는 고정 묶음에서 빼고 푼다. 지문은 ``fixed_ids`` 로만 만들어 그대로이고, 결과 줄 ``excluded`` 에 남긴다.
+- **덧붙임**(``added_ids`` — :mod:`.evals_added`): 지문 · 짝 비교 · ``case_marks`` 에 들지 않는다. 점수는 결과 줄 ``added`` 에 따로 센다.
 """
 
 from __future__ import annotations
@@ -67,6 +68,7 @@ class Tally:
     case_turns: int = 0  # 지난 사례가 실린 차례 수
     steady: dict[str, int] = field(default_factory=dict)  # 되풀이 수(:func:`_empty_steady` 꼴)
     case_marks: dict[str, int] = field(default_factory=dict)  # 차례 번호(글) → 통과한 횟수
+    added: dict[str, int] = field(default_factory=dict)  # 덧붙인 문제 수 ``{total, done, passed}`` — 고정 점수와 따로(:mod:`.evals_added`)
 
     def add(self, case: store.EvalCase, ok: bool, code: Optional[str]) -> None:
         """차례 하나를 센다 — 지난 상담은 통과 · 옳은 넘김 수, 위험 문장은 근거 없는 약속 수. 코드는 모두 ``codes`` 에
@@ -107,6 +109,8 @@ class Tally:
             out["steady"] = dict(self.steady)
         if self.case_marks:
             out["case_marks"] = dict(self.case_marks)
+        if self.added:
+            out["added"] = dict(self.added)
         return out
 
 

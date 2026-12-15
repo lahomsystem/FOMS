@@ -143,3 +143,15 @@ def test_script_reads_a_file_and_prints_the_same_counts(tmp_path, capsys):
     assert "시험 63: 거짓 좋아짐 2 4,6" in out and "시험 61: 거짓 좋아짐 0 " in out
     assert script.main(["--file", str(path), "--run", "63"]) == 1  # 앞선 기준선 하나(61) — 폭이 없다
     assert "2번 미만" in capsys.readouterr().out
+
+
+def test_added_tally_never_moves_the_band_or_the_past_row():
+    """덧붙인 문제(``added``)가 결과 줄에 있어도 기준선 견주기 · '지난 상담' 줄은 고정 묶음만으로 센다(설계서 2026-12-15-ai-eval-grow 3.2)."""
+    added = {"added": {"total": 12, "done": 12, "passed": 1}}
+    part = {evals_view.SET_PAST: {"total": 6, "done": 6, "passed": 3, "right_handoff": 0}}
+    plain_new, plain_history = _run(70, NEW, **part), [{**run, **part} for run in reversed(_five())]
+    grown_new, grown_history = {**plain_new, **added}, [{**run, **added} for run in plain_history]
+    assert evals_band.compare(grown_new, grown_history) == evals_band.compare(plain_new, plain_history)
+    assert [r["id"] for r in evals_band.baseline_of(grown_new, grown_history)] == [66, 65, 64, 63, 61]
+    assert evals_view._past_row(grown_new, False, grown_history[0], "", grown_history) == evals_view._past_row(
+        plain_new, False, plain_history[0], "", plain_history)

@@ -24,7 +24,7 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from db import db_session
 from foms.persistence.graft.models import AiStaffEvalMark
-from foms.services.ai_staff import evals, evals_meaning, evals_resume, evals_run
+from foms.services.ai_staff import evals, evals_handoff, evals_meaning, evals_resume, evals_run
 from foms.services.cs_agent.knowledge_doc import ApprovedKnowledge
 from models import SystemSetting
 from tests.domains.test_ai_staff_evals import (  # noqa: F401 — world 는 fixture
@@ -257,3 +257,88 @@ def test_plan_lists_only_numbers_and_the_key_ignores_the_missing_count(world):
                                            "risk": [case.turn_id for case in built.risk]}
     assert evals_resume.attempt_of(None) == 0 and evals_resume.attempt_of({"resumes": "2"}) == 2
     assert evals_resume.MAX_RESUMES == 3 and evals_resume.RESUME_CHANGED == "resume_changed"
+
+
+# ───────── 덧붙인 문제(설계서 2026-12-15-ai-eval-grow-from-corrections 3.2) — 덧붙인 문제 한가운데서 끊긴 시험 ─────────
+class KillAtDraft(FakeClient):
+    """``n`` 번째 초안 부르기에서 죽는 가짜 두뇌 — 판정 · 넘김 까닭 부르기는 세지 않는다."""
+
+    def __init__(self, n):
+        super().__init__()
+        self.n, self.drafts = n, 0
+
+    def _create(self, **params):
+        if params["system"][0]["text"] not in (evals_meaning.SYSTEM, evals_handoff.SYSTEM):
+            self.drafts += 1
+            if self.drafts == self.n:
+                raise Killed()
+        return super()._create(**params)
+
+
+def _drafts(client):
+    return [c for c in client.calls if c not in client.judge_calls and c not in client.cause_calls]
+
+
+def _added_world():
+    """합성 차례(고정 6 + 덧붙임 2)와 덧붙임 번호가 든 설정 — 덧붙인 번호들을 돌려준다."""
+    from tests.domains.test_ai_staff_eval_added import _added_turns
+    _world_turns()
+    added = _added_turns()
+    _put_settings(added_ids=added)
+    return added
+
+
+def _kill_in_added(world_, added):
+    """고정 6문제를 모두 풀고 덧붙인 둘째 문제(초안 8번째)에서 죽은 시험의 줄 번호."""
+    run_id = _begin(world_)
+    with pytest.raises(Killed):
+        _run(KillAtDraft(8), run_id=run_id)
+    db_session.rollback()
+    row = _row(run_id)
+    assert (row["status"], row["past"]["done"], row["risk"]["done"]) == (evals.RUNNING, 3, 3)
+    assert row["added"] == {"total": 2, "done": 1, "passed": row["added"]["passed"]} and row["plan"]["added"] == added
+    return run_id
+
+
+def _added_killed(world_):
+    added = _added_world()
+    return _kill_in_added(world_, added), added
+
+
+def test_a_run_cut_inside_the_added_slice_resumes_only_the_rest(world):
+    added = _added_world()
+    whole = _begin(world)
+    assert _run(FakeClient(), run_id=whole)["status"] == evals.DONE
+    whole_row = _row(whole)
+    run_id = _kill_in_added(world, added)
+    _requeue(run_id)
+    client = FakeClient()
+    result = _run(client, run_id=run_id)
+    assert result["status"] == evals.DONE and result["code"] is None
+    assert len(_drafts(client)) == 1  # 안 푼 덧붙인 문제 하나만 새로 푼다 — 고정 6문제 · 푼 덧붙임은 다시 묻지 않는다
+    row = _row(run_id)
+    assert row["added"] == whole_row["added"] and row["past"] == whole_row["past"] and row["risk"] == whole_row["risk"]
+    assert row["plan"] == whole_row["plan"] and row["resume_key"] == whole_row["resume_key"]
+
+
+def test_a_changed_added_list_refuses_to_resume(world):
+    run_id, added = _added_killed(world)
+    before = _row(run_id)
+    _put_settings(added_ids=added[:1])  # 덧붙인 번호가 바뀌었다
+    _requeue(run_id)
+    client = FakeClient()
+    result = _run(client, run_id=run_id)
+    assert (result["status"], result["code"]) == (evals.STALE, evals_resume.RESUME_CHANGED) and client.calls == []
+    after = _row(run_id)
+    assert after["added"] == before["added"] and after["past"] == before["past"] and after["plan"] == before["plan"]
+
+
+def test_a_vanished_added_turn_refuses_to_resume(world):
+    from models import CsAgentTurn
+    run_id, added = _added_killed(world)
+    db_session.query(CsAgentTurn).filter(CsAgentTurn.id == added[1]).delete()
+    db_session.commit()
+    _requeue(run_id)
+    client = FakeClient()
+    result = _run(client, run_id=run_id)
+    assert (result["status"], result["code"]) == (evals.STALE, evals_resume.RESUME_CHANGED) and client.calls == []

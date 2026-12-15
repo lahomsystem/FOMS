@@ -50,6 +50,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from db import db_session
 from foms.services.ai_staff import evals as store
+from foms.services.ai_staff import evals_added as added
 from foms.services.ai_staff import evals_handoff as handoff_judge
 from foms.services.ai_staff import evals_marks as marks
 from foms.services.ai_staff import evals_meaning as meaning
@@ -316,7 +317,10 @@ def _attempt(run: _Run, case: store.EvalCase) -> tuple[Any, bool, Optional[str]]
 
 def _one(run: _Run, case: store.EvalCase) -> None:
     """차례 하나 — 풀기(지난 상담은 설정 ``repeats`` 번 — :func:`.evals_repeat.solve`) → 첫 풀이로 세기 · (옳은 넘김이 아닌
-    넘김이면) 까닭 · 채점 줄. 상한에서 멈추면 그 차례는 아무것도 세지 않고 올린다."""
+    넘김이면) 까닭 · 채점 줄. 상한에서 멈추면 그 차례는 아무것도 세지 않고 올린다. 덧붙인 문제는 한 번 풀어 ``added`` 에만 센다."""
+    if case.added:
+        added.solve(run.tally, lambda: _attempt(run, case))
+        return
     if case.kind != store.SET_PAST:
         _result, ok, code = _attempt(run, case)
         run.tally.add(case, ok, code)
@@ -343,6 +347,8 @@ def _one(run: _Run, case: store.EvalCase) -> None:
 def _finish(run_id: int, session: Any, now: datetime.datetime, status: str, code: Optional[str],
             tally: Optional[_Tally] = None, attempt: Optional[int] = None) -> tuple[str, Optional[str]]:
     """결과 줄을 끝 상태로 적고 커밋한다. (상태, 코드) — 그 사이 다른 쪽이 '멈춘 채 끝남'으로 풀었으면 덮어쓰지 않고(되돌린다) 그 상태."""
+    if tally:  # 고정 묶음을 다 풀고 덧붙인 문제에서 멈췄으면 '완료'(:func:`.evals_added.settle`)
+        status, code = added.settle(tally, status, code)
     written = store.update_run(session, run_id, now, attempt=attempt, status=status, code=code,
                                **(tally.fields() if tally else {}))
     if not written:
