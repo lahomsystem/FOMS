@@ -339,6 +339,10 @@
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/as/complete"
     },
+    "erp_orders_as.api_as_fault": {
+      "mode": "guard",
+      "rule": "/api/orders/<int:order_id>/as/fault"
+    },
     "erp_orders_as.api_as_log_append": {
       "mode": "guard",
       "rule": "/api/orders/<int:order_id>/as/log"

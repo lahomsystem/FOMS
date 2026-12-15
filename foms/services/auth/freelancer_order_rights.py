@@ -49,6 +49,7 @@ OWN_ORDER_ENDPOINTS: dict[str, tuple[str, ...]] = {endpoint: _ORDER_ID for endpo
     "erp_orders_as.api_as_billing",
     "erp_orders_as.api_as_classification",
     "erp_orders_as.api_as_complete",
+    "erp_orders_as.api_as_fault",
     "erp_orders_as.api_as_log_append",
     "erp_orders_as.api_as_log_delete",
     "erp_orders_as.api_as_log_patch",

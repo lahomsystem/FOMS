@@ -1672,6 +1672,31 @@
         }
       }
 
+      // 시공 잘못 켜기/끄기 → /as/fault. 저장되면 차트를 다시 불러와 머리 배지와 단추 글을 맞춘다.
+      document.addEventListener('click', async function (e) {
+        const btn = e.target.closest && e.target.closest('.as-fault-toggle');
+        if (!btn || btn.dataset.busy === '1') return;
+        const orderId = btn.dataset.orderId;
+        const cycleId = btn.dataset.cycleId;
+        if (!orderId || !cycleId) return;
+        btn.dataset.busy = '1';
+        btn.disabled = true;
+        try {
+          const res = await fetch('/api/orders/' + encodeURIComponent(orderId) + '/as/fault', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+            body: JSON.stringify({ cycle_id: cycleId, value: btn.dataset.faultOn !== '1' }),
+          });
+          const data = await readTimelineJson(res);
+          if (!data.success) throw new Error(data.error || data.message || '시공 잘못 표시를 저장하지 못했습니다');
+          await refreshRoundChart(orderId);
+        } catch (err) {
+          alert(String(err && err.message || err || '시공 잘못 표시를 저장하지 못했습니다'));
+        } finally {
+          btn.dataset.busy = '';
+          btn.disabled = false;
+        }
+      });
+
       // 판정 변경 버튼 → 헤더 아래 인라인 폼(멱등). 접수 모달이 안내하는 "AS 대시보드에서 변경".
       document.addEventListener('click', function (e) {
         const btn = e.target.closest && e.target.closest('.as-billing-edit');

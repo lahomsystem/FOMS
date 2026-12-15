@@ -90,12 +90,13 @@
             billing: billing ? billing.value : '',
             amount: (byId('as-receive-amount') || {}).value || '',
             recurrence: !!(byId('as-receive-recurrence') || {}).checked,
+            installerFault: !!(byId('as-receive-installer-fault') || {}).checked,
             files: currentFiles(),
         };
     }
 
     function isEmpty(state) {
-        return !state.content.trim() && !state.files.length && !state.amount && !state.recurrence;
+        return !state.content.trim() && !state.files.length && !state.amount && !state.recurrence && !state.installerFault;
     }
 
     function saveNow() {
@@ -134,6 +135,8 @@
         if (recurEl && recurWrap && !recurWrap.classList.contains('d-none')) {
             recurEl.checked = !!draft.recurrence;
         }
+        const faultEl = byId('as-receive-installer-fault');
+        if (faultEl) faultEl.checked = !!draft.installerFault;
         const files = Array.isArray(draft.files) ? draft.files : [];
         if (files.length && typeof window.erpAppendAsReceiveFiles === 'function') {
             window.erpAppendAsReceiveFiles(files);
