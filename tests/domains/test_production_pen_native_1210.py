@@ -123,3 +123,12 @@ def test_다리_JS_는_ES5_300줄_아래_innerHTML_인라인_스타일_없음() 
     text = (JS / "foms-production-pen-native.js").read_text(encoding="utf-8")
     assert len(text.splitlines()) < 300
     assert not re.search(r"\b(const|let)\s|=>|innerHTML|style=\"|onerror|jQuery|\$\(", text)
+
+
+def test_앱이_보낸_작은_글자_점은_화면_1px_로_거르지_않는다(client, cohort, monkeypatch, tmp_path) -> None:
+    """12-15 사장님 "떼고 나서 모양이 바뀜" — 웹이 앱 점을 화면 1px 로 걸러 작은 글자 점이 열에 아홉 빠졌다."""
+    page = _page(client, monkeypatch, tmp_path)
+    zig = [[round(200 + i * 0.3, 1), 200 + (0.3 if i % 2 else 0)] for i in range(40)]
+    app = _run(page, OPEN + [READY, _stroke(1, zig), {"do": "btn", "v": "save"}], **APP)
+    pts = _saved(app)[0]["points"]
+    assert len(pts) // 2 == len(zig), len(pts) // 2

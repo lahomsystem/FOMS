@@ -48,7 +48,7 @@ pen · marker 획은 앱이 androidx.ink 로 그린다. PenGate 가 Save 면 str
 - 진단 화면 위에 "서버로 보냄 N획 · 남은 M획" 이 뜬다(N = 웹으로 넘긴 획 수).
 
 ### 앱 잉크 (InkOverlay, 획 하나)
-`{src:'app', gate:'save'|'drop', n:표본 수, ms:시간, pmax:최대 필압(소수 셋째 자리), tail:버린 꼬리 표본 수, tailpx:꼬리 px(소수 첫째 자리), held:되살린 보류 표본 수, stitch:0|1, len:움직인 길이 px, box:그은 범위 긴 변 px, gapms:앞 펜 UP 뒤 ms(-1 = 첫 획), mdl:기기 이름}` — len · box · gapms · mdl 은 0.3.2 부터(작게 쓴 획과 뜬 펜 가짜 가르기). 0.3.3 부터 획 잇기를 꺼서 stitch 는 늘 0, 획은 펜을 떼는 즉시 보낸다. 0.3.4 부터 젖은 선 · 저장 점은 마지막 3점 평균으로 다듬은 점(pen/Smooth.kt), len · box 는 다듬기 전 실제 점 기준 0.3.5 부터 필압이 0.2 를 한 번도 넘지 않은 획은 그리지 않고 버린다(뜬 펜 가짜 선, PenGate confirmThreshold) · cx:1 = 운영체제가 획을 취소함 · palm:N = 획 도중 닿은 손가락·손바닥 수.
+`{src:'app', gate:'save'|'drop', n:표본 수, ms:시간, pmax:최대 필압(소수 셋째 자리), tail:버린 꼬리 표본 수, tailpx:꼬리 px(소수 첫째 자리), held:되살린 보류 표본 수, stitch:0|1, len:움직인 길이 px, box:그은 범위 긴 변 px, gapms:앞 펜 UP 뒤 ms(-1 = 첫 획), mdl:기기 이름}` — len · box · gapms · mdl 은 0.3.2 부터(작게 쓴 획과 뜬 펜 가짜 가르기). 0.3.3 부터 획 잇기를 꺼서 stitch 는 늘 0, 획은 펜을 떼는 즉시 보낸다. 0.3.4 부터 젖은 선 · 저장 점은 마지막 3점 평균으로 다듬은 점(pen/Smooth.kt), len · box 는 다듬기 전 실제 점 기준 0.3.5 부터 필압이 0.2 를 한 번도 넘지 않은 획은 그리지 않고 버린다(뜬 펜 가짜 선, PenGate confirmThreshold) · cx:1 = 운영체제가 획을 취소함 · palm:N = 획 도중 닿은 손가락·손바닥 수. 0.3.6 부터 젖은 선 끝 점이 앞 점과 같으면 0.01px · 1ms 밀어 닫는다(pen/WetClose.kt, 깜빡임). 웹은 앱 획을 화면 1px 대신 기기 1/4px 로 거른다(작은 글자 점 보존).
 ack 가 1초 안에 안 오면 `ack:0` 이 붙는다.
 
 ### 진단 화면 (RawSignalView, 펜 DOWN ~ UP 하나)
