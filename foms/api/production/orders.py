@@ -40,6 +40,7 @@ from foms.services.orders.confirm_drawing_gate import (
     production_block_reason,
     revision_in_flight_block,
 )
+from foms.services.orders.final_drawing_gate import final_drawing_block
 from foms.services.orders.assignment import active_assignee_ids
 from foms.services.orders.erp_policy_permissions import get_assignee_ids
 from foms.services.orders.state_axes import (
@@ -353,6 +354,16 @@ def _drawing_block_response(db: Any, order: Order, sd: dict[str, Any], predicate
     }), 409
 
 
+def _final_drawing_block_response(order: Order, sd: dict[str, Any]):
+    """최종 도면을 다 올리기 전이면 409 FINAL_DRAWING_PENDING 튜플, 아니면 None(2026-12-15 — 넘기기 승인과 같은 판정)."""
+    block = final_drawing_block(order, sd=sd)
+    if block is None:
+        return None
+    return jsonify({
+        "success": False, "code": block.code, "message": block.reason, "drawing_status": block.drawing_status,
+    }), 409
+
+
 # 회차 열기 · 단계 기록은 첫 카드 맡기(§4-8)와 같이 쓰려고 ``foms/services/production/start_run.py`` 로 옮겼다 — 옛 이름은 남긴다.
 _mint_current_production_run = mint_current_production_run
 _append_stage_history = append_stage_history
@@ -583,6 +594,11 @@ def api_production_start(order_id):
                     "DRAWING_STATUS", override, punched)
                 if blocked is not None:
                     return blocked
+                # 확정 뒤 최종 도면을 다 올려야 넘긴다(2026-12-15 — 넘기기 승인과 같은 게이트, 알림은 없다).
+                blocked = _punch_or_return(
+                    _final_drawing_block_response(order, sd), "FINAL_DRAWING_PENDING", override, punched)
+                if blocked is not None:
+                    return blocked
             elif override is None:
                 return jsonify({"success": False, "code": "INVALID_STAGE",
                                 "message": "제작 대기일 때만 제작을 시작할 수 있어요."}), 409
@@ -597,6 +613,8 @@ def api_production_start(order_id):
                 _punch_or_return(
                     _drawing_block_response(db, order, sd, confirm_exit_block),
                     "DRAWING_STATUS", override, punched)
+                _punch_or_return(
+                    _final_drawing_block_response(order, sd), "FINAL_DRAWING_PENDING", override, punched)
 
         if run_only_path:
             # (a) 단계 무변경 — run 발급만 mutation 으로 감싼다(row lock·version++·receipt).
@@ -635,7 +653,7 @@ def api_production_start(order_id):
                 request_hash=_request_hash(body), idempotency_key=idem_key,
                 emergency_override=bool(override),
                 reason=(override.reason if override is not None else None),
-                drawing_gate_waived=("DRAWING_STATUS" in punched),
+                drawing_gate_waived=("DRAWING_STATUS" in punched or "FINAL_DRAWING_PENDING" in punched),
             )
         except (TransitionError, RevisionError) as exc:
             db.rollback()

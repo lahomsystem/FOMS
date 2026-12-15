@@ -35,7 +35,7 @@ data-bar-key="{{ item.key }}"
 {%- if item.key in ('send', 'resend') %} data-bs-toggle="modal" data-bs-target="#dwCustomerSendModal" data-order-id="{{ order_id }}" data-customer-send-mode="{{ 'again' if item.key == 'resend' else 'first' }}"
 {%- elif item.key in ('rev_customer', 'rev_post', 'rev_sales') %} data-bs-toggle="modal" data-bs-target="#dwRevisionModal" data-drawing-handoff-action="revision" data-drawing-key="{{ selected_key }}"
 {%- elif item.key in ('ok', 'ok_no_customer') %} data-bs-toggle="modal" data-bs-target="#dwCustomerOkModal" data-order-id="{{ order_id }}" data-customer-ok-mode="{{ 'no_customer' if item.key == 'ok_no_customer' else 'customer' }}"
-{%- elif item.key == 'approve_confirm' %} data-customer-approve data-order-id="{{ order_id }}"
+{%- elif item.key == 'approve_confirm' %} data-customer-approve data-order-id="{{ order_id }}"{% if item.tone == 'disabled' %} disabled{% endif %}
 {%- elif item.key == 'cancel_revision' %} data-drawing-handoff-action="cancel-revision"
 {%- elif item.key == 'edit_revision' %} data-bs-toggle="modal" data-bs-target="#dwRevisionEditModal" data-order-id="{{ order_id }}"
 {%- endif %}

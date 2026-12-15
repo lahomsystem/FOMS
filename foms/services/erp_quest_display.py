@@ -17,8 +17,7 @@ from foms.services.erp_policy import (
     get_quest_template_for_stage,
 )
 from foms.services.orders.erp_policy_quests import cs_owns_orderer_stages, resolve_required_approval_teams
-from foms.services.orders.order_mutation_policy import team_has_capability
-from foms.services.orders.quest_approve_authz import display_team_axes
+from foms.services.orders.quest_approve_authz import display_team_axes, quest_approve_allowed
 from foms.services.orders.quest_approve_cta import (
     approve_blocked_for,
     build_approve_cta,
@@ -350,9 +349,12 @@ def _compute_can_assignee_approve(
     # ADMIN 은 서버가 role bypass 하므로 여기서도 통과시킨다.
     role = str(getattr(current_user, "role", "") or "").strip().upper()
     if role != "ADMIN":
+        # 고객컨펌 → 생산 넘기기는 도면팀 몫(2026-12-15) 같은 단계별 예외까지 서버와 같은 답을 내도록
+        # 서버 술어(quest_approve_allowed)를 그대로 쓴다 — 영업 휴대폰에 [생산으로 넘기기]가 떠서
+        # 누르면 403 이던 것(2026-12-15 운영 신고).
         required_teams = resolve_required_approval_teams(stage_code, current_quest)
-        if required_teams and not team_has_capability(
-                getattr(current_user, "team", None), required_teams):
+        if required_teams and not quest_approve_allowed(
+                current_user, order, stage_code, current_quest, required_teams):
             return False
 
     # 실측·고객컨펌(SALES_DOMAIN)은 서버 게이트가 **팀 capability 만** 본다 — 담당자 지정·이름

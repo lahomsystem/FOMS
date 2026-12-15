@@ -155,7 +155,7 @@
   <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down{{ ' modal-lg modal-dialog-scrollable' if (ok_scope is defined and ok_scope.show) else '' }}">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title" id="dwCustomerOkTitle" data-ok-title>고객이 {{ cs_round_label }} 도면으로 OK 했나요?</h5>
+        <h5 class="modal-title dw-fh-ok-title" id="dwCustomerOkTitle" data-ok-title>고객컨펌 완료</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
       </div>
       <div class="modal-body">
@@ -170,28 +170,52 @@
           <div class="dw-ok-scope__sum" data-ok-sum aria-live="polite"></div>
         </div>
         {% endif %}
-        <div class="mb-3">
-          <div class="small fw-semibold text-muted mb-1">어떻게 확인했나요 <span class="fw-normal">(선택)</span></div>
-          <div class="btn-group flex-wrap" role="group" aria-label="확인한 방법">
-            <input type="radio" class="btn-check" name="dw-ok-via" id="dw-ok-via-phone" value="phone" autocomplete="off">
-            <label class="btn btn-outline-secondary btn-sm" for="dw-ok-via-phone">전화로</label>
-            <input type="radio" class="btn-check" name="dw-ok-via" id="dw-ok-via-kakao" value="kakao" autocomplete="off">
-            <label class="btn btn-outline-secondary btn-sm" for="dw-ok-via-kakao">카톡 답장</label>
-            <input type="radio" class="btn-check" name="dw-ok-via" id="dw-ok-via-store" value="store" autocomplete="off">
-            <label class="btn btn-outline-secondary btn-sm" for="dw-ok-via-store">매장 방문</label>
-          </div>
+        {# 고객이 어떻게 확인했는지(경로) 칸은 뺐다 — 메모만 남긴다(2026-12-15 사장님). #}
+        <div class="dw-fh-ok-field">
+          <label class="dw-fh-ok-label" for="dw-ok-note">메모</label>
+          <input type="text" class="form-control dw-fh-ok-input" id="dw-ok-note" maxlength="200" autocomplete="off" placeholder="예: 이대로 해 주세요">
         </div>
-        <div class="mb-3">
-          <label class="form-label small fw-semibold text-muted mb-1" for="dw-ok-note">메모 (선택)</label>
-          <textarea class="form-control form-control-sm" id="dw-ok-note" rows="2" maxlength="200" placeholder="예: 이대로 해 주세요"></textarea>
-        </div>
-        {# 확정 = 고객컨펌 완료까지. 생산 넘기기는 도면팀이 최종 도면을 올린 뒤 한다(2026-12-15 사장님). #}
-        <div class="small text-muted mb-0" data-ok-no-approve>확정하면 도면팀에 알려요. 도면팀이 최종 도면을 올리고 생산으로 넘겨요.</div>
+        {# 확정 = 고객컨펌 완료까지. 생산 넘기기는 도면팀이 최종 도면을 올린 뒤 한다(2026-12-15 사장님 · 시안 Sales). #}
+        <div class="dw-fh-ok-notice" data-ok-no-approve>누르면 도면팀에 알림이 가요. 도면팀이 최종 도면을 올리고 생산으로 넘겨요.</div>
         <div class="alert alert-danger py-2 small mt-2 mb-0 d-none" role="alert" data-ok-error data-foms-no-autodismiss></div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">아직이에요</button>
-        <button type="button" class="btn btn-success" data-ok-submit>고객컨펌 완료</button>
+        <button type="button" class="btn dw-fh-btn dw-fh-btn--quiet" data-bs-dismiss="modal">닫기</button>
+        <button type="button" class="btn dw-fh-btn dw-fh-btn--confirm" data-ok-submit>고객 컨펌 완료</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% set hv = cs.handover|default({}) %}
+{% if hv.show and hv.ready and 'approve_confirm' in cs_keys %}
+{# 생산으로 넘기기 확인 창(시안 Handover · 2026-12-15) — 도면팀이 최종 도면을 다 올린 뒤 [생산으로 넘기기]가 연다.
+   값은 drawing_handover_view 뿐, 작은 그림은 휴대폰 도면 목록(mobile_handoff_files)을 그대로 쓴다. 경로는 보이지 않는다. #}
+{% set hv_files = mobile_handoff_files|default([]) %}
+<div class="modal fade" id="dwHandoverModal" tabindex="-1" aria-hidden="true" aria-labelledby="dwHandoverTitle"
+  data-order-id="{{ order.id }}">
+  <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down dw-fh-dialog">
+    <div class="modal-content dw-fh-modal">
+      <h2 class="dw-fh-modal__title" id="dwHandoverTitle">③ 생산으로 넘길까요?</h2>
+      <div class="dw-fh-modal__facts" data-handover-facts>
+        <div>#{{ order.id }}{% if cs_customer %} {{ cs_customer }}{% endif %}</div>
+        <div><span class="dw-fh-label">고객 컨펌</span> · {{ hv.confirmed_day }}{% if hv.confirmed_by %} {{ hv.confirmed_by }}{% endif %}</div>
+        <div><span class="dw-fh-label">최종 도면</span> · {{ hv.total }}장 모두 올림{% if hv.uploaded_day %} · {{ hv.uploaded_day }}{% if hv.uploaded_by %} {{ hv.uploaded_by }}{% endif %}{% endif %}</div>
+      </div>
+      {% if hv_files %}
+      <div class="dw-fh-thumbs" data-handover-thumbs>
+        {% for f in hv_files[:4] %}
+        <span class="dw-fh-thumb">{% if f.is_image and f.view_url %}<img src="{{ f.thumb_url or f.view_url }}" alt="{{ f.no }}번 도면" loading="lazy" decoding="async">{% endif %}</span>
+        {% endfor %}
+        {% if hv_files|length > 4 %}<span class="dw-fh-thumb dw-fh-thumb--more" data-handover-more>+{{ hv_files|length - 4 }}</span>{% endif %}
+      </div>
+      {% endif %}
+      <div class="dw-fh-modal__note" data-handover-note>넘기면 생산 단계로 바뀌고 영업 담당에게 알림이 가요. 생산 화면에는 이 최종 도면 {{ hv.total }}장만 보여요.</div>
+      <div class="alert alert-danger py-2 mb-0 d-none dw-fh-modal__error" role="alert" data-handover-error data-foms-no-autodismiss></div>
+      <div class="dw-fh-actions">
+        <button type="button" class="btn dw-fh-btn dw-fh-btn--quiet" data-bs-dismiss="modal">아직이요</button>
+        <button type="button" class="btn dw-fh-btn dw-fh-btn--go" data-handover-submit>생산으로 넘기기</button>
       </div>
     </div>
   </div>

@@ -181,7 +181,7 @@ def seeded(client):
         "returned_outside": _seed(6, stage="PRODUCTION", drawing_status="RETURNED"),
         "transferred": _seed(7, drawing_status="TRANSFERRED"),
         "confirmed_in_drawing": _seed(8, drawing_status="CONFIRMED"),
-        "confirmed_outside": _seed(9, stage="CONFIRM", drawing_status="CONFIRMED"),
+        "confirmed_outside": _seed(9, stage="PRODUCTION", drawing_status="CONFIRMED"),
         "unknown_status": _seed(10, drawing_status="FOO"),
         # 음성 대조: 도면 모집단 밖(실측 단계 PENDING)은 어떤 칸에도 안 들어간다.
         "outside_measure": _seed(11, stage="MEASURE"),
@@ -247,9 +247,24 @@ def test_confirmed_count_reads_top_level_status_first(client):
     _login_admin(client)
     _seed(21, stage="PRODUCTION", drawing_status="RETURNED", nested_status="CONFIRMED")
     # 양성 대조: 최상위가 비고 중첩만 CONFIRMED 면 완료로 센다(목록 판정과 같은 폴백).
-    _seed(22, stage="CONFIRM", drawing_status=None, nested_status="CONFIRMED")
+    _seed(22, stage="PRODUCTION", drawing_status=None, nested_status="CONFIRMED")
     db_session.commit()
     tiles = _tiles(_get(client))
     assert tiles["RETURNED"] == 1
     assert tiles["CONFIRMED"] == 1
     assert tiles["TOTAL"] == 1
+
+
+def test_confirm_stage_confirmed_order_enters_default_list_with_badge(client):
+    """고객컨펌 단계의 확정 주문(최종 도면 기다림)은 컨펌 포함 없이도 기본 목록 · '전체' 타일에 든다.
+
+    음성 대조군: 생산 단계의 확정 주문은 계속 빠진다.
+    """
+    _login_admin(client)
+    inside = _seed(31, stage="CONFIRM", drawing_status="CONFIRMED")
+    outside = _seed(32, stage="PRODUCTION", drawing_status="CONFIRMED")
+    db_session.commit()
+    body = _get(client)
+    assert _link(inside) in body and _link(outside) not in body
+    assert "최종 도면 기다림" in body
+    assert _tiles(body)["TOTAL"] == 1

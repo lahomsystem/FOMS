@@ -84,7 +84,9 @@ def test_negative_control_other_stages_keep_today_rights(client, quiet, team, pa
     res = send(client, path, oid, "s1", note="")
     assert res.status_code == 200, res.get_json()
     sd = sd_of(oid)
-    assert sd["drawing_status"] == "TRANSFERRED"
+    # 고객컨펌 · 확정(CONFIRMED) 뒤 전달은 최종 도면 올림 — 확정 그대로(2026-12-15). 도면 단계는 지금처럼.
+    assert sd["drawing_status"] == ("CONFIRMED" if stage == "CONFIRM" else "TRANSFERRED")
+    assert bool(_last_transfer(sd).get("final_upload")) is (stage == "CONFIRM")
     assert "changed" not in _last_transfer(sd) and "drawing_fix" not in sd
 
 

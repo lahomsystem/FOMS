@@ -244,8 +244,11 @@ const okBtn = makeEl({});
 okBtn._closest['[data-ok-submit]'] = okBtn;
 const okErr = makeEl({ cls: ['d-none'] });
 Object.assign(okRoot._sel, { '[data-ok-submit]': okBtn, '[data-ok-error]': okErr, '[data-ok-title]': makeEl({}),
-  '[data-ok-lead]': makeEl({}), '#dw-ok-note': makeEl({ value: ' 이대로 해 주세요 ' }),
-  'input[name="dw-ok-via"]:checked': makeEl({ value: 'kakao' }) });
+  '[data-ok-lead]': makeEl({}), '#dw-ok-note': makeEl({ value: ' 이대로 해 주세요 ' }) });
+if (STALE_VIA_DOM) {
+  // 옛 화면이 캐시에 남은 경우 — 경로 라디오가 있어도 JS 는 읽지 않는다(경로 칸은 뺐다, 2026-12-15 사장님).
+  okRoot._sel['input[name="dw-ok-via"]:checked'] = makeEl({ value: 'kakao' });
+}
 if (STALE_APPROVE_DOM) {
   // 옛 화면이 캐시에 남은 경우 — '확정한 뒤: 생산으로' 라디오와 data-can-approve 가 있어도 JS 는 읽지 않는다.
   okRoot.setAttribute('data-can-approve', 'true');
@@ -255,7 +258,6 @@ if (STALE_APPROVE_DOM) {
 }
 loadSources();
 fire('show.bs.modal', okRoot, { relatedTarget: makeEl({ attrs: { 'data-customer-ok-mode': 'customer' } }) });
-okRoot._sel['input[name="dw-ok-via"]:checked'] = makeEl({ value: 'kakao' });
 okRoot._sel['#dw-ok-note'].value = ' 이대로 해 주세요 ';
 """
 
@@ -263,9 +265,11 @@ OK_TOAST = "고객컨펌을 마쳤어요. 도면팀이 최종 도면을 올리�
 OK_STAY = "/erp/drawing-workbench/77?tab=timeline"
 
 
-def _ok(confirm_route: str, approve_route: str = "", *, stale_approve_dom: bool = False) -> dict:
+def _ok(confirm_route: str, approve_route: str = "", *, stale_approve_dom: bool = False,
+        stale_via_dom: bool = False) -> dict:
     driver = (
-        f"const STALE_APPROVE_DOM = {str(stale_approve_dom).lower()};\n" + OK_DOM
+        f"const STALE_APPROVE_DOM = {str(stale_approve_dom).lower()};\n"
+        f"const STALE_VIA_DOM = {str(stale_via_dom).lower()};\n" + OK_DOM
         + confirm_route + approve_route
         + "\nfire('click', okBtn);\nawait flush();\n"
         + "out({ err: hidden(okErr) ? '' : okErr.textContent, disabled: okBtn.disabled });"
@@ -282,7 +286,7 @@ def test_ok_confirm_only_then_stay_on_drawing_tab():
     r = _ok(CONFIRM_OK, "route('/quest/approve', function () {"
             " return Resp(200, { success: true, all_approved: true, auto_transitioned: true, next_stage: '생산' }); });")
     assert _urls(r) == ["/api/orders/77/confirm-drawing-receipt"]
-    assert r["calls"][0]["body"] == {"customer_ok": True, "customer_ok_via": "kakao", "customer_ok_note": "이대로 해 주세요"}
+    assert r["calls"][0]["body"] == {"customer_ok": True, "customer_ok_note": "이대로 해 주세요"}
     assert r["href"] == OK_STAY
     assert r["toasts"] == [OK_TOAST]
     assert r["alerts"] == []
@@ -293,6 +297,13 @@ def test_ok_ignores_stale_approve_radio_and_attribute():
     r = _ok(CONFIRM_OK, stale_approve_dom=True)
     assert _urls(r) == ["/api/orders/77/confirm-drawing-receipt"]
     assert r["toasts"] == [OK_TOAST] and r["href"] == OK_STAY
+
+
+def test_ok_never_sends_confirm_route_even_if_old_radio_left():
+    """확인 경로(카톡 등)는 받지 않는다 — 옛 라디오가 남아 있어도 본문에 customer_ok_via 가 없다(2026-12-15 사장님)."""
+    r = _ok(CONFIRM_OK, stale_via_dom=True)
+    assert "customer_ok_via" not in r["calls"][0]["body"]
+    assert r["calls"][0]["body"]["customer_ok_note"] == "이대로 해 주세요"
 
 
 def test_ok_toast_is_fixed_text_not_server_message():
@@ -351,7 +362,7 @@ BAR_DRIVER = (
 )
 BAR_APPROVE_OK = ("route('/quest/approve', function () { return Resp(200, { success: true, auto_transitioned: true,"
                   " next_stage: '생산' }); });")
-BAR_CONFIRM_TEXT = "CONFIRM:최종 도면을 다 올렸나요? 생산으로 넘기면 생산팀과 영업 담당에게 알림이 가요."
+BAR_CONFIRM_TEXT = "CONFIRM:최종 도면을 다 올렸나요? 생산으로 넘기면 영업 담당에게 알림이 가요."
 
 
 @pytest.mark.parametrize("answer,expect_call", [(True, True), (False, False)])
@@ -398,3 +409,70 @@ def test_revision_extras_always_empty(source, via):
         + "loadSources(); out({ extras: window.fomsDrawingRevisionExtras() });"
     )
     assert run_js([OK_JS], driver)["extras"] == {}
+
+
+# --------------------------------------------------------------------------- 생산으로 넘기기 확인 창(시안 Handover)
+
+HANDOVER_DRIVER = (
+    "loadSources();\n"
+    "const hv = makeEl({{ id: 'dwHandoverModal', attrs: {{ 'data-order-id': '77' }} }});\n"
+    "const go = makeEl({{}}); go._closest['[data-handover-submit]'] = go;\n"
+    "const herr = makeEl({{ cls: ['d-none'] }});\n"
+    "Object.assign(hv._sel, {{ '[data-handover-submit]': go, '[data-handover-error]': herr }});\n"
+    "{route}\n"
+    "const b = makeEl({{ attrs: {{ 'data-order-id': '77' }}, disabled: {bar_disabled} }});"
+    " b._closest['[data-customer-approve]'] = b;\n"
+    "fire('click', b); await flush();\n"
+    "{after}\n"
+    "out({{ err: hidden(herr) ? '' : herr.textContent, goDisabled: go.disabled }});"
+)
+
+
+def _handover(route: str = "", *, submit: bool = True, bar_disabled: bool = False) -> dict:
+    after = "fire('click', go); await flush();" if submit else ""
+    return run_js([OK_JS], HANDOVER_DRIVER.format(route=route, after=after,
+                                                  bar_disabled=str(bar_disabled).lower()))
+
+
+def test_handover_button_opens_confirm_modal_instead_of_browser_confirm():
+    """확인 창이 있으면 [생산으로 넘기기]는 그 창을 연다 — 브라우저 confirm 을 띄우지 않고, 아직 아무것도 부르지 않는다."""
+    r = _handover(BAR_APPROVE_OK, submit=False)
+    assert ["show", "dwHandoverModal"] in r["modalOps"]
+    assert r["alerts"] == [] and _urls(r) == []
+
+
+def test_handover_modal_submit_moves_to_production_and_stays():
+    r = _handover(BAR_APPROVE_OK)
+    assert _urls(r) == ["/api/orders/77/quest/approve"]
+    assert r["href"] == OK_STAY and any("생산으로 넘겼어요" in t for t in r["toasts"])
+    assert r["alerts"] == []
+
+
+def test_handover_pending_409_shows_server_reason_as_is():
+    """최종 도면이 덜 올라왔으면(409 FINAL_DRAWING_PENDING) 서버 글을 그대로 보이고 단추를 다시 켠다."""
+    msg = "최종 도면을 아직 다 올리지 않았어요. 남은 2장을 올린 뒤에 넘겨 주세요."
+    r = _handover("route('/quest/approve', function () {"
+                  f" return Resp(409, {{ success: false, code: 'FINAL_DRAWING_PENDING', message: '{msg}' }}); }});")
+    assert r["err"] == msg
+    assert r["goDisabled"] is False and r["href"] == "" and r["toasts"] == []
+
+
+def test_handover_other_failure_says_could_not_hand_over():
+    r = _handover("route('/quest/approve', function () { return Resp(403, { success: false, message: '권한 없음' }); });")
+    assert r["err"] == "생산으로 넘기지 못했어요 — 권한 없음" and r["href"] == ""
+
+
+def test_disabled_handover_button_does_nothing():
+    """대조군 — 꺼진 [생산으로 넘기기](최종 도면 기다림)는 창도 confirm 도 부르지 않는다."""
+    r = _handover(BAR_APPROVE_OK, submit=False, bar_disabled=True)
+    assert r["modalOps"] == [] and r["alerts"] == [] and _urls(r) == []
+
+
+def test_bar_pending_409_without_modal_alerts_server_reason():
+    """확인 창이 없는 화면(휴대폰 등)에서도 409 FINAL_DRAWING_PENDING 은 서버 글 그대로 알린다."""
+    msg = "최종 도면을 아직 올리지 않았어요. 최종 도면을 올린 뒤에 넘겨 주세요."
+    r = run_js([OK_JS], BAR_DRIVER.format(answer="true", route=(
+        "route('/quest/approve', function () {"
+        f" return Resp(409, {{ success: false, code: 'FINAL_DRAWING_PENDING', message: '{msg}' }}); }});")))
+    assert r["alerts"] == [BAR_CONFIRM_TEXT, msg]
+    assert r["disabled"] is False and r["href"] == ""

@@ -21,6 +21,7 @@ from tests.support.confirm_seed import (
     reload_order,
     seed_erp_order,
     seed_user,
+    upload_final_drawing,
 )
 
 _BLOCKED = "data-production-start-blocked"
@@ -49,8 +50,8 @@ def _walk_to_production_waiting(client, tag: str):
                        json={"files": [{"key": key, "filename": "v1.png"}]}).status_code == 200
     login_as(client, sales)
     assert client.post(f"/api/orders/{oid}/confirm-drawing-receipt", json={}).status_code == 200
-    # 생산으로 넘기는 승인은 도면팀 몫이다(2026-12-15). 영업은 고객컨펌 확인까지만 한다.
-    login_as(client, drafter)
+    # 생산으로 넘기는 승인은 도면팀 몫이다(2026-12-15). 영업은 고객컨펌 확인까지만 하고, 도면팀이 최종 도면을 올린 뒤 넘긴다.
+    upload_final_drawing(client, drafter, oid, "v1.png")
     approved = client.post(f"/api/orders/{oid}/quest/approve", json={})
     assert approved.status_code == 200, approved.get_json()
     assert reload_order(oid).erp_stage_code == "PRODUCTION"

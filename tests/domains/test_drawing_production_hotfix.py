@@ -178,9 +178,9 @@ def test_negative_control_drawing_and_confirm_stage_keep_sales_confirm(client, p
     assert res.status_code == 200, res.get_json()
     assert not res.get_json().get("hotfix")
     _order_row, sd = _sd(oid)
-    assert sd["drawing_status"] == "TRANSFERRED"
-    assert sd["drawing_transfer_history"][-1]["action"] == "TRANSFER"
-    assert "hotfix" not in sd["drawing_transfer_history"][-1]
+    assert sd["drawing_status"] == ("CONFIRMED" if stage == "CONFIRM" else "TRANSFERRED")  # 고객컨펌은 최종 도면 올림(12-15)
+    last = sd["drawing_transfer_history"][-1]
+    assert last["action"] == "TRANSFER" and "hotfix" not in last and bool(last.get("final_upload")) is (stage == "CONFIRM")
 
 
 def test_two_current_drawings_without_mode_append(client, people, pushes):

@@ -16,12 +16,15 @@ from db import db_session
 from foms.services.orders import structured_form_projection as projection
 from foms.services.orders.order_transition_service import COMMAND_REGISTRY
 from tests.support.confirm_seed import (
+    DEFAULT_DRAWING_KEY,
     confirmed_drawing_sd,
     login_as,
+    mark_final_uploaded,
     order_events,
     reload_order,
     seed_erp_order,
     seed_user,
+    upload_final_drawing,
 )
 from tests.support.quest_seed import confirm_quest_completed, confirm_quest_open
 from tests.support.production_steps_seed import mark_order_inspected
@@ -90,7 +93,9 @@ def test_legacy_nested_confirmed_only_order_passes(client):
     """최상위 키가 없고 옛 중첩 ``drawing.status='CONFIRMED'`` 만 있는 주문은 통과(판정 정본 폴백)."""
     sales, drafter = _pair("nested")
     oid = seed_erp_order("CONFIRM", sales=sales, drafter=drafter, drawing={"status": "CONFIRMED"},
+                         drawing_current_files=[{"key": DEFAULT_DRAWING_KEY, "filename": "v1.png"}],
                          quests=[confirm_quest_open()])
+    mark_final_uploaded(oid)  # 최종 도면은 올렸다(2026-12-15 게이트) — 이 시험은 옛 중첩 상태 폴백만 본다
     login_as(client, drafter)
 
     resp = _approve(client, oid)
@@ -260,7 +265,7 @@ def test_m4_revision_retransfer_receipt_then_approve_uses_new_drawing(client):
     login_as(client, sales)
     assert client.post(f"/api/orders/{oid}/confirm-drawing-receipt", json={}).status_code == 200
 
-    login_as(client, drafter)  # 고객컨펌 승인(생산으로 넘기기)은 도면팀 몫(2026-12-15)
+    upload_final_drawing(client, drafter, oid, "v2.png")  # 고객컨펌 승인(생산으로 넘기기)은 도면팀 몫 · 최종 도면 먼저(2026-12-15)
     resp = _approve(client, oid)
 
     assert resp.status_code == 200, resp.get_json()

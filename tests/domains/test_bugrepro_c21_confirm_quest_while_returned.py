@@ -190,6 +190,14 @@ def test_c21_confirm_approve_rejected_while_drawing_returned(client):
 def test_c21_control_confirm_approve_passes_when_drawing_confirmed(client):
     order_id, _sales = _walk_to_confirmed(client, "ctrl")
     # 고객컨펌 승인(생산으로 넘기기)은 도면팀 몫이다(2026-12-15).
+    # 확정 뒤 도면 담당이 최종 도면을 올려야 넘길 수 있다(2026-12-15) — 상태는 CONFIRMED 그대로.
+    _login(client, _Actor(db_session.query(User).filter_by(username="c21_drawer_ctrl").one()))
+    final = client.post(
+        f"/api/orders/{order_id}/transfer-drawing",
+        json={"files": [{"key": f"orders/{order_id}/drawing_wizard/exports/final.png", "filename": "final.png"}]},
+    )
+    assert final.status_code == 200, final.get_json()
+    assert final.get_json()["final_upload"] is True
     _login_drawing_team(client, "ctrl")
 
     resp = client.post(f"/api/orders/{order_id}/quest/approve", json={})

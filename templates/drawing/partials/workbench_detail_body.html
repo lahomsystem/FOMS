@@ -998,12 +998,15 @@
     }
   </style>
 
+  {# 고객컨펌 뒤 생산으로 넘기기 — 도면팀 칸 · 확인 창 · 영업 진행 칸(2026-12-15, 시안 Workbench · Handover · Sales). #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-final-handover.css') }}?v=20261215g">
+  {% set hv = (customer_send|default({})).handover|default({}) %}
   <div class="erp-pro-card mb-3" style="overflow: visible;">
     <div class="card-body py-3" style="overflow: visible;">
       <div class="dw-detail-header-row">
         <div class="dw-detail-header-left">
           <div class="fw-bold" style="font-size:1.05rem;">{{ customer_name }} <span class="text-muted">#{{ order.id
-              }}</span></div>
+              }}</span>{% if hv.show %} <span class="dw-fh-badge dw-fh-badge--{{ 'ready' if hv.ready else 'wait' }}" data-handover-badge>{{ '생산 넘김 준비됨' if hv.ready else '최종 도면 기다림' }}</span>{% endif %}</div>
           <div class="small text-muted mt-1">
             단계: {{ stage }} · 주문 담당: {{ manager_name }} · 도면 담당: {{ assignee_text }}
             <button type="button" class="btn btn-sm btn-outline-primary ms-2" onclick="openDetailAssignModal()"
@@ -1463,7 +1466,7 @@
             {% if revision_requests %}
             {#- 직원 요청 줄 표 "수정 요청 · 영업"(2026-11-26)은 공장 요청 줄 표와 같은 CSS — 생산 · 시공 단계와 공장 요청이 있는 주문은 이미 실려 있다 -#}
             {%- if not drawing_hotfix_stage and not factory_requests and revision_requests | selectattr('staff_tag') | list %}
-            <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261215b">
+            <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261215c">
             {%- endif %}
             {% for r in revision_requests %}
             {% set review = r.review_check if r.review_check is mapping else {} %}
@@ -1550,7 +1553,7 @@
             제품 정보/실측 이미지는 상단 <strong>도면 제작 핵심 자료</strong>에서 크게 확인할 수 있습니다.
           </div>
 
-          <div class="fw-semibold mb-2"><i class="fas fa-file-lines text-primary"></i> 현재 버전</div>
+          <div class="fw-semibold mb-2" id="dw-current-version"><i class="fas fa-file-lines text-primary"></i> 현재 버전</div>
           {%- if sheet_factory %}
           <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/sheet-factory.css') }}?v=20261125a">
           {%- endif %}
@@ -1628,7 +1631,38 @@
 
           <hr />
           <div class="fw-semibold mb-2"><i class="fas fa-bolt text-primary"></i> 결정 바</div>
+          {% set hv_card = hv.show and cs.can_approve_after_confirm and 'approve_confirm' in cs_bar_keys %}
+          {% if hv_card %}
+          {# 도면팀 칸(시안 Workbench L24-49) — 최종 도면을 다 올리기 전엔 [생산으로 넘기기]가 꺼져 있다. 경로는 보이지 않는다(사장님). #}
+          {% if not hv.ready %}
+          <div class="dw-fh-card" data-handover-card data-handover-state="wait">
+            <h3 class="dw-fh-card__title">영업이 고객컨펌을 완료했어요. 최종 도면을 올려 주세요.</h3>
+            <div class="dw-fh-facts">
+              {% if hv.note %}<span><span class="dw-fh-label">메모</span> · {{ hv.note }}</span>{% endif %}
+              {% if hv.confirmed_by or hv.confirmed_at %}<span><span class="dw-fh-label">영업</span> · {{ hv.confirmed_by }}{% if hv.confirmed_at %} · {{ hv.confirmed_at }}{% endif %}</span>{% endif %}
+            </div>
+            <div class="dw-fh-card__hint">컨펌받은 도면 {{ hv.total }}장 · 최종 도면을 다 올리면 [생산으로 넘기기]가 켜져요</div>
+            <div class="dw-fh-actions">
+              <button type="button" class="btn dw-fh-btn dw-fh-btn--upload" data-handover-upload
+                {% if can_transfer and can_open_transfer %}data-bs-toggle="modal" data-bs-target="#dwTransferModal"{% else %}disabled{% endif %}>최종 도면 올리기</button>
+              <button type="button" class="btn dw-fh-btn dw-fh-btn--go" disabled data-bar-key="approve_confirm"
+                data-customer-approve data-order-id="{{ order.id }}">생산으로 넘기기</button>
+            </div>
+          </div>
+          {% else %}
+          <div class="dw-fh-card dw-fh-card--ready" data-handover-card data-handover-state="ready">
+            <span class="dw-fh-badge dw-fh-badge--ready">생산 넘김 준비됨</span>
+            <span class="dw-fh-card__done">최종 도면 {{ hv.total }}장을 다 올렸어요.</span>
+            <div class="dw-fh-actions">
+              <a href="#dw-current-version" class="btn dw-fh-btn dw-fh-btn--review" data-handover-review>최종 도면 다시 보기</a>
+              <button type="button" class="btn dw-fh-btn dw-fh-btn--go" data-bar-key="approve_confirm"
+                data-customer-approve data-order-id="{{ order.id }}">생산으로 넘기기</button>
+            </div>
+          </div>
+          {% endif %}
+          {% else %}
           <div class="small text-dark bg-light border rounded p-2 mb-2">{% if drawing_status == 'CONFIRMED' and stage == '고객컨펌' %}고객컨펌 완료 · 최종 도면을 올리고 생산으로 넘겨 주세요{% else %}{{ next_action }}{% endif %}</div>
+          {% endif %}
           <div class="d-grid gap-2 mb-2 dw-sidebar-actions">
             {% if can_transfer %}
             {% if can_open_transfer %}
@@ -1685,17 +1719,37 @@
               <i class="fas fa-check-double"></i> {% if item.legacy %}{{ item.label }}{% elif k == 'ok_no_customer' %}확정 (고객 답 없이){% else %}{{ item.label or '고객 OK · 확정' }}{% endif %}
             </button>
             {% elif k == 'approve_confirm' %}
-            <button class="btn btn-success btn-sm" type="button" data-bar-key="{{ k }}"
+            {# 도면팀 칸(hv_card)이 이미 [생산으로 넘기기]를 그렸으면 바에서는 다시 그리지 않는다. #}
+            {% if not hv_card %}
+            <button class="btn btn-success btn-sm" type="button" data-bar-key="{{ k }}"{% if item.tone == 'disabled' %} disabled{% endif %}
               data-customer-approve data-order-id="{{ order.id }}">
               <i class="fas fa-industry"></i> {{ item.label or '생산으로 넘기기' }}
             </button>
+            {% endif %}
             {% elif k == 'production' %}
             <a class="btn btn-outline-secondary btn-sm" data-bar-key="{{ k }}"
               href="{{ url_for('erp_dashboard.erp_dashboard') }}?focus_order={{ order.id }}">
               <i class="fas fa-arrow-right"></i> {{ item.label or '생산 현황 보기' }}
             </a>
             {% if drawing_status == 'CONFIRMED' and stage == '고객컨펌' and not cs.can_approve_after_confirm %}
-            <div class="small text-muted" data-approve-role-hint>도면팀이 최종 도면을 올리고 생산으로 넘겨요</div>
+            {# 영업 쪽 — 누른 뒤엔 도면팀이 넘긴다(시안 Sales L49-67). 경로는 보이지 않는다. #}
+            <div class="dw-fh-sales" data-approve-role-hint>
+              <div class="dw-fh-sales__title">도면팀이 최종 도면을 올리고 생산으로 넘겨요</div>
+              <div class="dw-fh-sales__body">영업은 더 누를 게 없어요. 생산으로 넘어가면 알림으로 알려 드려요.</div>
+              {% if hv.show %}
+              <div class="dw-fh-steps-title">진행 상황</div>
+              <ol class="dw-fh-steps" data-handover-steps>
+                <li class="dw-fh-step dw-fh-step--done"><span class="dw-fh-step__dot">✓</span><span>고객컨펌 완료{% if hv.confirmed_at %} · {{ hv.confirmed_at }}{% endif %}{% if hv.confirmed_by %} {{ hv.confirmed_by }}{% endif %}</span></li>
+                {% if hv.ready %}
+                <li class="dw-fh-step dw-fh-step--done"><span class="dw-fh-step__dot">✓</span><span>도면팀 최종 도면 올리기</span></li>
+                <li class="dw-fh-step dw-fh-step--now"><span class="dw-fh-step__dot">3</span><span>도면팀 생산으로 넘기기</span></li>
+                {% else %}
+                <li class="dw-fh-step dw-fh-step--now"><span class="dw-fh-step__dot">2</span><span>도면팀 최종 도면 올리기 · 기다리는 중</span></li>
+                <li class="dw-fh-step dw-fh-step--wait"><span class="dw-fh-step__dot">3</span><span>도면팀 생산으로 넘기기</span></li>
+                {% endif %}
+              </ol>
+              {% endif %}
+            </div>
             {% endif %}
             {% elif k == 'cancel_revision' %}
             <button class="btn btn-outline-warning btn-sm" type="button" id="btn-cancel-revision" data-bar-key="{{ k }}"{% if item.legacy %} data-bar-legacy{% endif %}>
@@ -1856,10 +1910,10 @@
         {% endif %}
         {% if drawing_hotfix_stage %}
         {#- 생산·시공 단계 수정본(설계서 2026-11-25 §2-3, D2) — '바뀐 도면' 줄 · 파일 도면 고르기 · 메모 꼭 적기 · 보내기 전 확인 창 -#}
-        <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261215b">
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261215c">
         <script src="{{ url_for('static', filename='js/drawing/drawing-fix-send.js') }}?v=20261125c" defer></script>
-        <script src="{{ url_for('static', filename='js/drawing/drawing-fix-picks.js') }}?v=20261215c" defer></script>
-        <script src="{{ url_for('static', filename='js/drawing/workbench-transfer-fix.js') }}?v=20261215c" defer></script>
+        <script src="{{ url_for('static', filename='js/drawing/drawing-fix-picks.js') }}?v=20261215d" defer></script>
+        <script src="{{ url_for('static', filename='js/drawing/workbench-transfer-fix.js') }}?v=20261215e" defer></script>
         <div class="dfx-changed" data-dfx-changed role="status" hidden></div>
         {% endif %}
         <div class="mb-3 small text-muted">
@@ -2907,6 +2961,25 @@
       return results;
     }
 
+    /** '교체' 인데 보내고 나서도 안 바뀌고 남는 기존 도면 안내 글(없으면 빈 글). 화면에 있는 값만 쓴다 —
+        파일마다 고른 도면(pickedKeys) · 교체 대상 카드(targetKeys)는 바뀌는 쪽, 마법사 시트 신원이 있는 도면은 세지 않는다
+        (같은 시트 자동 교체를 화면에서 정확히 모른다 — 틀린 경고보다 덜 알리는 쪽). */
+    function leftoverNotice(mode, targetKeys, pickedKeys) {
+      if (mode !== 'REPLACE') return '';
+      const gone = new Set((targetKeys || []).concat(pickedKeys || []).filter(k => k && k !== 'NEW'));
+      const left = [];
+      (drawingFiles || []).forEach((f, i) => {
+        if (!f || !f.key || gone.has(f.key) || f.sheet_id) return;
+        left.push({ no: i + 1, name: String(f.filename || '').trim() });
+      });
+      if (!left.length) return '';
+      const nos = left.map(x => `${x.no}번`).join(' · ');
+      const names = left.map(x => x.name).filter(Boolean);
+      const shown = names.slice(0, 2).join(', ') + (names.length > 2 ? ` 외 ${names.length - 2}장` : '');
+      return `${nos} 도면${shown ? `(${shown})` : ''}은 바뀌지 않고 그대로 남아요. `
+        + '이번에 보내는 도면만 남기려면 전달 모드를 \'전체 교체\'로 바꿔 주세요. 그대로 보낼까요?';
+    }
+
     async function submitTransfer() {
       const submitBtn = document.getElementById('btn-submit-transfer');
       const mode = String(document.getElementById('dw-transfer-mode')?.value || 'APPEND').toUpperCase();
@@ -2974,8 +3047,10 @@
       // 확인은 한 번 — 작업이 닿은 도면 · 시공 대기면 보내기 전 확인 창(물어본 도면 열쇠만 ack), 아니면 '바뀐 도면' 줄 + 생산
       // 확인 글(서버 계획과 같은 계산 — 방식 글은 안 냄). 그 밖 단계는 지금 확인 글 그대로.
       let ack = { idents: [], orderMade: false };
+      const leftover = leftoverNotice(mode, replaceTargetKeys, fix ? fix.picked() : []);
+      if (leftover && !fix) confirmMsg += '\n\n' + leftover;
       if (fix) {
-        const asked = await fix.confirmSend(confirmMsg);
+        const asked = await fix.confirmSend(confirmMsg + (leftover ? '\n\n' + leftover : ''), leftover);
         if (!asked.ok) return;
         ack = asked.ack;
       } else if (!confirm(confirmMsg)) return;
@@ -3378,7 +3453,7 @@
 <script src="{{ url_for('static', filename='js/drawing/sheet-factory.js') }}?v=20261124a" defer></script>
 <script src="{{ url_for('static', filename='js/drawing/workbench-sheet-factory.js') }}?v=20261124b" defer></script>
 {%- endif %}
-<script src="{{ url_for('static', filename='js/foms/drawing-customer-ok.js') }}?v=20261215a" defer></script>
+<script src="{{ url_for('static', filename='js/foms/drawing-customer-ok.js') }}?v=20261215g" defer></script>
 <script src="{{ url_for('static', filename='js/foms/drawing-revision-edit.js') }}?v=20260930b" defer></script>
 <script src="{{ url_for('static', filename='js/foms/drawing-urgent-call-pc.js') }}?v=20261001b" defer></script>
 {% if erp_mobile_v2_enabled %}

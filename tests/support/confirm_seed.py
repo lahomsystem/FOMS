@@ -4,8 +4,8 @@
 (CONFIRM 호환)·전이 엔진 CUSTOMER_CONFIRM/PRODUCTION_START 가 통과한다. 그래서 도면 기록 없이
 CONFIRM 주문을 시드해 그 경로를 부르던 테스트는 이 헬퍼로 "영업이 수령 확정한 최신본" 을 얹는다.
 
-모양은 실제 라우트(전달 → 수령 확정)가 남기는 키와 같다 — 최상위 ``drawing_status``·현재본·
-TRANSFER·CONFIRM_RECEIPT 이력.
+모양은 실제 라우트(전달 → 수령 확정 → 최종 도면 올림)가 남기는 키와 같다 — 최상위 ``drawing_status``·현재본·
+TRANSFER·CONFIRM_RECEIPT·최종 도면 올림 TRANSFER(``final_upload``) 이력.
 """
 from __future__ import annotations
 
@@ -30,6 +30,9 @@ def confirmed_drawing_sd(**overrides: Any) -> dict:
             {"action": "TRANSFER", "transferred_at": "2026-09-15 10:00:00",
              "files": copy.deepcopy(files), "files_count": 1},
             {"action": "CONFIRM_RECEIPT", "at": "2026-09-16 09:00:00",
+             "files": copy.deepcopy(files), "files_count": 1},
+            # 확정 뒤 도면팀이 최종 도면을 올렸다(2026-12-15 — 이게 있어야 생산으로 넘긴다).
+            {"action": "TRANSFER", "transferred_at": "2026-09-16 10:00:00", "final_upload": True,
              "files": copy.deepcopy(files), "files_count": 1},
         ],
     }
@@ -144,3 +147,39 @@ def order_events(order_id: int, event_type: str) -> list:
         .order_by(OrderEvent.id)
         .all()
     )
+
+
+def upload_final_drawing(client: Any, drafter: SeedActor, order_id: int, name: str = "final.png") -> None:
+    """도면 담당이 확정(CONFIRMED) 뒤 최종 도면을 실제 전달 라우트로 올린다(2026-12-15 — 이게 있어야 생산으로 넘긴다).
+
+    부른 뒤 로그인은 ``drafter`` 로 남는다. 올린 뒤 지금 도면이 모두 최종 도면 올림인지까지 확인한다.
+    """
+    from foms.services.orders.final_drawing_gate import final_drawing_progress
+
+    login_as(client, drafter)
+    key = f"orders/{order_id}/drawing_wizard/exports/{name}"
+    sent = client.post(f"/api/orders/{order_id}/transfer-drawing", json={"files": [{"key": key, "filename": name}]})
+    assert sent.status_code == 200, sent.get_json()
+    assert sent.get_json().get("final_upload") is True, sent.get_json()
+    progress = final_drawing_progress(reload_order(order_id).structured_data)
+    assert progress["ready"], progress
+
+
+def mark_final_uploaded(order_id: int) -> None:
+    """지금 도면 전부를 '최종 도면 올림' 줄로 이력에 얹는다(시험 준비 — 실제 라우트 길은 :func:`upload_final_drawing`).
+
+    도면 담당 지정이 없는 주문처럼 라우트로 올릴 수 없는 시험이 생산으로 넘기기 전에 부른다.
+    """
+    from sqlalchemy.orm.attributes import flag_modified
+
+    from db import db_session
+
+    order = reload_order(order_id)
+    sd = copy.deepcopy(order.structured_data or {})
+    files = copy.deepcopy(sd.get("drawing_current_files") or [])
+    sd.setdefault("drawing_transfer_history", []).append(
+        {"action": "TRANSFER", "transferred_at": "2026-09-30 10:00:00", "final_upload": True,
+         "files": files, "files_count": len(files)})
+    order.structured_data = sd
+    flag_modified(order, "structured_data")
+    db_session.commit()

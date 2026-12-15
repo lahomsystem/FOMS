@@ -195,9 +195,14 @@ def test_customer_ok_modal_has_no_approve_radio_and_button_says_customer_confirm
     assert modal.select_one("[data-ok-approve-warning]") is None
     text = modal.get_text()
     assert "확정한 뒤" not in text and "생산팀에 알림이 가요" not in text and "확정하고 생산으로 넘기기" not in text
-    assert modal.select_one("[data-ok-submit]").get_text(strip=True) == "고객컨펌 완료"
+    # 시안 Sales L27-45 — 제목 · 노란 안내 · [닫기] · 파란 [고객 컨펌 완료]. 확인 경로 칸은 뺐다(2026-12-15 사장님).
+    assert modal.select_one("[data-ok-title]").get_text(strip=True) == "고객컨펌 완료"
+    submit = modal.select_one("[data-ok-submit]")
+    assert submit.get_text(strip=True) == "고객 컨펌 완료" and "dw-fh-btn--confirm" in submit["class"]
     assert modal.select_one("[data-ok-no-approve]").get_text(strip=True) == (
-        "확정하면 도면팀에 알려요. 도면팀이 최종 도면을 올리고 생산으로 넘겨요.")
+        "누르면 도면팀에 알림이 가요. 도면팀이 최종 도면을 올리고 생산으로 넘겨요.")
+    assert modal.select_one('input[name="dw-ok-via"]') is None
+    assert "어떻게 확인했나요" not in text and "확인한 경로" not in text and "카톡 답장" not in text
     assert modal.select_one("#dw-ok-note")["maxlength"] == "200"
 
 
