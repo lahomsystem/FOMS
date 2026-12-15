@@ -402,6 +402,24 @@
   white-space: nowrap;
 }
 
+/* 시공 잘못 표시 — 재발(붉은색)과 겹치지 않게 보라 계열. 회색 금지(상태 배지 색 규칙). */
+.as-rchart-cycle-fault {
+  display: inline-block;
+  background: #f3e8ff;
+  color: #7e22ce;
+  border: 1px solid #e4ccfb;
+  border-radius: 6px;
+  padding: 0 7px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.as-fault-toggle {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
 /* 직전 건 한 줄 요약 — 헤더 오른쪽(비용/버튼 앞). 값이 없으면 템플릿이 줄을 안 낸다. */
 .as-rchart-cycle-prev {
   font-size: 0.74rem;

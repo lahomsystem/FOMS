@@ -98,6 +98,8 @@
     if (content) content.value = '';
     var recur = q('[data-as-reintake-recurrence]');
     if (recur) recur.checked = false;
+    var fault = q('[data-as-reintake-fault]');
+    if (fault) fault.checked = false;
     var files = q('[data-as-reintake-files]');
     if (files) files.value = '';
     var count = q('[data-as-reintake-photo-count]');
@@ -209,6 +211,8 @@
     var payload = { as_content: content, source_screen: 'erp_as_dashboard_mobile' };
     var recur = q('[data-as-reintake-recurrence]');
     if (recur && recur.checked) payload.recurrence = true;
+    var fault = q('[data-as-reintake-fault]');
+    if (fault && fault.checked) payload.installer_fault = true;
     var billingType = selectedBillingType();
     if (billingType) {
       payload.billing_type = billingType;

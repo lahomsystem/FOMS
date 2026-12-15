@@ -145,6 +145,7 @@
     <span class="as-rchart-cycle-badge">{{ cyc.ordinal }}번째 AS</span>
     {% endif %}
     {% if cyc and cyc.recurrence %}<span class="as-rchart-cycle-recur">재발</span>{% endif %}
+    {% if cyc and cyc.installer_fault %}<span class="as-rchart-cycle-fault" title="시공자 잘못으로 난 AS — 시공비를 주지 않습니다">시공 잘못</span>{% endif %}
     <span class="as-rchart-head__round">{{ v.current_display_round or v.current_round }}차{% if v.rounds and v.rounds[0].open %} · 진행 중{% else %} · 완결{% endif %}</span>
     {# 직전 건 한 줄 — 값이 없으면 줄 자체를 안 낸다(빈 칸·추정 금지). #}
     {% if cyc and cyc.history_unknown %}
@@ -154,6 +155,11 @@
     {% endif %}
     <span class="as-billing-state" data-billing-type="{{ billing_type }}">비용 {{ billing_state }}</span>
     <button type="button" class="btn btn-sm btn-outline-secondary as-billing-edit" title="무상/유상 판정 변경">판정 변경</button>
+    {% if cyc and cyc.cycle_id %}
+    <button type="button" class="btn btn-sm as-fault-toggle {{ 'btn-outline-secondary' if cyc.installer_fault else 'btn-outline-primary' }}"
+      data-order-id="{{ order_id }}" data-cycle-id="{{ cyc.cycle_id }}" data-fault-on="{{ '1' if cyc.installer_fault else '0' }}"
+      title="시공자 잘못으로 난 AS 면 시공비를 주지 않습니다">{{ '시공 잘못 풀기' if cyc.installer_fault else '시공 잘못으로 표시' }}</button>
+    {% endif %}
     <button type="button"
       class="btn btn-sm as-sales-delivery-btn {{ 'btn-warning' if is_sales_delivery else 'btn-outline-warning' }}"
       data-sales-delivery-active="{{ '1' if is_sales_delivery else '0' }}"

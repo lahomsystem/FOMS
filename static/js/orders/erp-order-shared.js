@@ -2974,12 +2974,16 @@ function erpApplyAsReceiveMode(mode, lastClosed, keepDraft) {
     erpToggleAsReceiveBlock('as-receive-hard-warn', isReintake);
     erpToggleAsReceiveBlock('as-receive-prefill-tools', isReintake);
     erpToggleAsReceiveBlock('as-receive-recurrence-wrap', isReintake && !!lastClosed);
+    // 시공 잘못 표시는 새 건에만 붙는다 — 열린 건을 고쳐 쓰는 모드에서는 숨긴다.
+    erpToggleAsReceiveBlock('as-receive-fault-wrap', mode !== 'edit');
     erpToggleAsReceiveBlock('as-receive-clear-content', false);
     erpToggleAsReceiveBlock('as-receive-load-hint', false);
     erpRenderAsReceivePrevCycle(isReintake ? lastClosed : null);
     if (keepDraft) return;
     const recurEl = document.getElementById('as-receive-recurrence');
     if (recurEl) recurEl.checked = false;
+    const faultEl = document.getElementById('as-receive-installer-fault');
+    if (faultEl) faultEl.checked = false;
     if (!isReintake) return;
     // 새 건은 지난 건 판정·금액을 물려받지 않는다 — 기본값(무상 추정)에서 다시 고른다.
     document.querySelectorAll('input[name="as-receive-billing"]').forEach(function (r) {
@@ -3928,6 +3932,11 @@ ${escapeHtml(sub)}</div>` : ''}`;
                 const recurEl = document.getElementById('as-receive-recurrence');
                 if (recurEl && recurEl.checked && window.__erpAsReceiveMode === 'reintake') {
                     regPayload.recurrence = true;
+                }
+                // 시공 잘못 표시도 새 건 core 에만 붙는다(서버가 열린 건 재접수에는 쓰지 않는다).
+                const faultEl = document.getElementById('as-receive-installer-fault');
+                if (faultEl && faultEl.checked && window.__erpAsReceiveMode !== 'edit') {
+                    regPayload.installer_fault = true;
                 }
                 // 완료 주문 AS 도면 흐름 1: 접수와 같은 저장에서 도면팀에 부탁한다(서버가 같은 mutation 에서 차수를 연다).
                 const drawingReqEl = document.getElementById('as-receive-drawing-request');

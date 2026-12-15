@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
+from foms.services.orders.as_fault import is_fault
 from foms.services.orders.as_cycle_service import (
     AS_COMPLETED,
     LEGACY_BRIDGE_ORIGIN,
@@ -98,6 +99,7 @@ def cycle_summary(sd: Optional[Dict[str, Any]], cycle: Optional[Dict[str, Any]])
         "completed_date": str(cycle.get("completed_date") or ""),
         "billing_text": _billing_text(cycle),
         "recurrence": bool(cycle.get("recurrence")),
+        "installer_fault": is_fault(cycle),
         "history_unknown": unknown,
     }
 

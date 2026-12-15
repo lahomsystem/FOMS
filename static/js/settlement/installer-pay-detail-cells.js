@@ -271,7 +271,7 @@
       var first = i === 0, l = r.l;
       var tr = el('tr', 's-ipp-row' + (first ? ' is-dstart' : '') + ((l.checks || []).length ? ' is-warn' : ''));
       var target = { order_id: r.order_id, item_ref: r.item_ref, item_name: l.item_name || null, customer_name: l.customer_name || '' };
-      var prod = r.kind === 'line' ? prodCell(ctx, p, d, l) : r.kind === 'as' ? asProdCell(l) : add(td(), small('품목 줄 없음'));
+      var prod = r.kind === 'line' ? prodCell(ctx, p, d, l) : r.kind === 'as' ? (P.asProdCell ? P.asProdCell(ctx, l) : asProdCell(l)) : add(td(), small('품목 줄 없음'));
       add(tr, dateCell(d, first), orderCell(l), prod, r.kind === 'line' ? unitsCell(l) : add(td('s-ipp-num'), '—'),
         workCell(ctx, p, d, r, first), extraCell(ctx, p, d, xs[i], target), first ? freightCell(ctx, p, d) : td('s-ipp-num'),
         totalCell(l, d, first));

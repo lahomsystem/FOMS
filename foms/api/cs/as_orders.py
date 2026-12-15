@@ -56,6 +56,7 @@ from foms.services.orders.as_cycle_service import (
     unschedule_as_cycle,
     workers_kept_stage,
 )
+from foms.services.orders.as_fault import set_fault
 from foms.services.orders.as_cancel_policy import CANCEL_FORBIDDEN_MESSAGE, user_may_cancel_as
 from foms.services.orders.as_cycle_cancel import CANCEL_REASON_MAX, cancel_as_cycle
 from foms.services.orders.as_cycle_view import current_cycle_ordinal
@@ -658,6 +659,9 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
     # 재발 표식: "같은 하자가 또 났다"는 접수자 판단. 새 cycle core 에만 봉인한다
     # (열린 건 재접수는 같은 건의 기록 갱신이라 재발 대상이 아니다 — 아래 분기 참조).
     recurrence = bool(data.get("recurrence"))
+    # 시공 잘못 표시: 접수자가 "시공자 잘못으로 난 AS"라고 적은 것. 새 건에만 남기고(재발과 같은 규칙),
+    # 열린 건 재접수에는 쓰지 않는다. 나중에 AS 탭 · 정산 화면에서 api_as_fault 로 바꿀 수 있다.
+    installer_fault = data.get("installer_fault") is True
     shipping = str(data.get("shipping_scheduled_date") or "").strip() or None
     if shipping:
         try:
@@ -843,6 +847,9 @@ def register_as_from_payload(order_id, data, user_id, *, drawing_round=None,
         """
         before_sd = copy.deepcopy(sd)
         _register_side_records(sd, new_cycle=True)
+        if installer_fault:
+            # hook 진입 시점에 새 건이 이미 발급돼 있어 current_cycle 이 그 건이다.
+            set_fault(current_cycle(sd), True, by=user_id, at=now.isoformat())
         _record_as_ledger(before_sd, _register_ledger_after(sd))
 
     def _apply_reregistration(sd: Dict[str, Any], locked: Order) -> None:
@@ -2293,6 +2300,7 @@ __all__ = [
     "api_as_reopen",
     "api_as_classification",
     "api_as_billing",
+    "api_as_fault",
     "api_as_log_append",
     "api_as_verdict",
     "api_as_log_patch",
@@ -2302,3 +2310,7 @@ __all__ = [
     "api_as_upload_anchor",
     "get_today_kst",
 ]
+
+
+# 시공 잘못 표시 API — 같은 Blueprint 에 등록(파일이 커져서 따로 둔 모듈, 아래 import 가 라우트를 붙인다).
+from foms.api.cs.as_fault_routes import api_as_fault  # noqa: E402

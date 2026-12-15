@@ -42,7 +42,9 @@ from foms.services.shipment_dashboard_helpers import (
 from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet, pc_card_rows
 from foms.services.shipment.day_load import day_load_lines
 from foms.services.shipment.item_load import item_load_lines, load_places
-from foms.services.shipment.separate_install import KIND_LABELS, as_row_view, judge_order, known_names, separate_map
+from foms.services.shipment.separate_install import (
+    KIND_LABELS, as_row_view, judge_order, known_names, names_sd, row_names_sd, row_shows_main, separate_map,
+)
 from foms.services.shipment.readiness import READY_MAKE, attach_ship_readiness, is_outsourced, ready_detail, ship_readiness
 from foms.web.shipment.phone_sheet import _is_installer, phone_assign_view, phone_drawings, phone_sheet_context
 from foms.web.shipment.phone_view import build_ship_phone, hide_outsource, search_pairs
@@ -318,8 +320,7 @@ def _compute_shipment_team_group_meta(rows: list, worker_settings: list, sheet: 
         view = getattr(r, 'shipment_separate', None)
         if view is not None and view.separate:
             continue
-        sd = r.structured_data if isinstance(r.structured_data, dict) else {}
-        workers = (sd.get('shipment') or {}).get('construction_workers') or []
+        workers = (row_names_sd(r).get('shipment') or {}).get('construction_workers') or []  # 시공 줄은 본 시공자
         key = ''
         for w in workers:
             s = str(w or '').strip()
@@ -401,7 +402,8 @@ def compute_team_remaining_units_for_date(db, target_date: str | None, worker_se
         .all()
     )
     for o in orders_on_date:
-        sd = o.structured_data if isinstance(o.structured_data, dict) else {}
+        # 시공 일정 줄 = 시공 줄 — AS 를 받은 주문은 본 시공자 칸(설계서 2026-12-15-as-main-installer-and-as-pay §2.3).
+        sd = names_sd(o.structured_data, False, target_date)  # 다시 시공하는 새 시공일이면 지금 시공자 칸
         workers = (sd.get('shipment') or {}).get('construction_workers') or []
         norms = list(dict.fromkeys(n for n in (_normalize_worker_name(w) for w in workers) if n))
         if not norms:
@@ -534,8 +536,9 @@ def erp_shipment_dashboard():
     _agg_fp = {
         # 3 = 본 흐름이 열린 AS 주문의 시공일도 센다(schedule_row_kind), 4 = 도면 · 컨펌 단계 AS 주문도,
         # 5 = 그날 AS 줄 수(as_visit_counts — 날짜 단추 "10 · AS 3"), 6 = 별도 시공(separate_counts · 우리 자수만),
-        # 7 = 제품별 시공자(품목마다 이름 — 인원 · 자수 셈이 그날 품목을 본다)
-        "v": 7,
+        # 7 = 제품별 시공자(품목마다 이름 — 인원 · 자수 셈이 그날 품목을 본다),
+        # 8 = 본 시공자 칸(AS 를 받은 주문의 시공일은 시공 줄 · 본 시공자 이름 — 설계서 2026-12-15-as-main-installer-and-as-pay §2.3)
+        "v": 8,
         "separate_fp": _sep_fp,
         "partner_org": partner_org,
         "user": _shipment_user_visibility_fingerprint(current_user),
@@ -768,6 +771,13 @@ def erp_shipment_dashboard():
         date_from=date_from if use_range else None,
         date_to=date_to if use_range else None,
     )
+    # 표 시공자 칸 글 — 시공 줄은 본 시공자, AS 줄은 지금 시공자 칸(설계서 2026-12-15-as-main-installer-and-as-pay §2.3).
+    # 본 시공자를 보이는 줄은 칸 글을 고치지 않는다(고치면 지금 시공자 칸이 본 시공자 이름으로 덮인다).
+    for r in rows:
+        _row_sd = row_names_sd(r)
+        r.ship_row_workers = [str(w).strip() for w in ((_row_sd.get('shipment') or {}).get('construction_workers') or [])
+                              if str(w or '').strip()]
+        r.ship_row_main = row_shows_main(r)
 
     enrich_shipment_rows(rows)
     if freelancer_viewer:
@@ -1021,10 +1031,6 @@ def erp_shipment_tablet_sheet(order_id):
 
     sd = order.structured_data if isinstance(order.structured_data, dict) else {}
     shipment = sd.get('shipment') or {}
-    current_workers = [
-        str(w).strip() for w in (shipment.get('construction_workers') or [])
-        if str(w or '').strip()
-    ]
     memo_parts = []
     for value in (shipment.get('site_extra') or []):
         text_value = (
@@ -1044,13 +1050,18 @@ def erp_shipment_tablet_sheet(order_id):
     construction_plan = _ensure_dict(_ensure_dict(sd.get('schedule')).get('construction'))
     # 서랍 머리(AS · 'AS 방문')는 그날 줄 종류를 따른다. AS 정보 칸은 AS 상태 주문이면 늘 싣는다(시공 줄로 열어도 읽게).
     attach_shipment_row_kinds([order], target_date=target_date or None)
+    # 시공자 글 — 시공 줄은 본 시공자, AS 줄은 지금 시공자 칸(설계서 2026-12-15-as-main-installer-and-as-pay §2.3).
+    current_workers = [
+        str(w).strip() for w in ((row_names_sd(order).get('shipment') or {}).get('construction_workers') or [])
+        if str(w or '').strip()
+    ]
     # 품목 칸 머리 "품목 n개 · 자수 16.0 (우리 9.0 · 별도 7.0)" — 그날 품목 자수(예전엔 주문 전체 자수였다), 별도 이름뿐인 품목이
     # 있으면 우리 · 별도 몫을 붙인다(설계서 2026-12-03-separate-install-count §8.1). 판정은 표와 같은 함수(쿼리 0, 설정은 요청당 한 번).
     sheet_items = visible_items_for_dates(order, target_date=target_date or None)
     sheet_units = order_spec_units(order, target_date=target_date or None)
     sheet_settings = load_erp_shipment_settings()
     sheet_sep_map = separate_map(sheet_settings)
-    sheet_sep = judge_order(order, target_date or None, sheet_sep_map, items=sheet_items)
+    sheet_sep = judge_order(order, target_date or None, sheet_sep_map, items=sheet_items, as_row=row_is_as(order))
     if phone_face and row_is_as(order):
         sheet_sep = as_row_view(sheet_sep)  # 폰 세부 창 머리 배지 — 목록 줄과 같은 AS 줄 판정(종류 배지만)
     # 세부 창 품목 [별도 시공] 켜기는 걷어냈다(제품별 시공자 답 1 — 품목마다 시공자가 대신한다, §8.4). 품목마다 사람이 갈린 주문은

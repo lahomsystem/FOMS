@@ -207,7 +207,7 @@ def is_order_related_to_user(order: Any, user: Any, *, scope: str | None = None)
     drawing_ids.update(_assignment_ids(top_level_drawing_assignees))
     drawing_names = _assignment_names(nested_drawing_assignees)
     drawing_names.update(_assignment_names(top_level_drawing_assignees))
-    construction_names = _assignment_names(shipment.get("construction_workers"))
+    construction_names = _assignment_names(shipment.get("construction_workers")) | _assignment_names(shipment.get("main_installers"))  # 본 시공자(§2.2)
 
     manager_match = bool(identities & manager_names) or (
         _is_admin_user(user)
@@ -334,6 +334,7 @@ def build_mine_sql_filter(user: Any, scope: str | None = None) -> list[Any]:
         manager_conds.append(_json_string_token_condition(Order.structured_data["parties"]["manager"]["names"], value, dialect_name=dialect_name))
         manager_conds.append(_json_string_token_condition(Order.structured_data["workflow"]["current_quest"]["owner_person"], value, dialect_name=dialect_name))
         construction_conds.append(_json_string_token_condition(Order.structured_data["shipment"]["construction_workers"], value, dialect_name=dialect_name))
+        construction_conds.append(_json_string_token_condition(Order.structured_data["shipment"]["main_installers"], value, dialect_name=dialect_name))  # 본 시공자(§2.2)
         drawing_conds.append(_json_string_token_condition(Order.structured_data["assignments"]["drawing_assignees"], value, dialect_name=dialect_name))
         # 옛 최상위 drawing_assignees 칸만 본다. 예전엔 문서 전체 ILIKE 를 AND 로 앞에 붙였는데(색인 선필터 의도)
         # 영업 이름처럼 거의 모든 주문 문서에 있는 이름이면 색인이 못 거르고 행마다 문서를 풀어

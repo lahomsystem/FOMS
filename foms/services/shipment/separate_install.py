@@ -58,6 +58,8 @@ from foms.services.shipment.item_workers import (
     order_names,
     row_names,
 )
+from foms.services.orders.schedule_row_kind import ROW_DAY_ATTR, row_is_as
+from foms.services.shipment.main_installers import main_applies, main_view
 from foms.services.shipment_dashboard_helpers import _normalize_worker_name, visible_items_for_dates
 
 #: 지방 상차 종류 열쇠(상자에는 없다 — 저절로 판정).
@@ -352,6 +354,29 @@ def judge_span(sd: Any, *, regional: bool, loading_date: Any, stage_code: Any, d
                        items=items, sep_map=sep_map, today=today, known=known)
 
 
+def names_sd(sd: Any, as_row: Optional[bool], day: Any = None) -> dict[str, Any]:
+    """줄 이름을 읽을 주문 칸 — 시공 줄(``as_row=False``)이면 본 시공자 칸을 시공자 칸 자리에 놓은 사본, AS 줄(True)이면 그대로.
+
+    AS 접수가 시공자 칸을 비워도 처음 시공한 날 줄에는 본 시공자가 남게 한다(설계서 2026-12-15-as-main-installer-and-as-pay §2.3).
+    ``None`` = 줄 종류를 모르는 곳(생산 탭 · 달력) — 지금 시공자 칸 그대로. 본 시공자 칸이 없는 주문은 늘 그대로다.
+    ``day`` 가 본 시공자 칸을 적은 AS 접수 날 뒤면(다시 시공하는 새 시공일) 시공 줄도 지금 시공자 칸 그대로다(``main_applies``).
+    """
+    data = sd if isinstance(sd, dict) else {}
+    return main_view(data, day) if as_row is False else data
+
+
+def row_names_sd(order: Any) -> dict[str, Any]:
+    """출고 줄(그날 줄 종류가 붙은 주문)의 이름 칸 — 줄 종류(:func:`~foms.services.orders.schedule_row_kind.row_is_as`)와
+    줄에 붙은 날(``ROW_DAY_ATTR``)로 :func:`names_sd`."""
+    sd = order.structured_data if isinstance(getattr(order, 'structured_data', None), dict) else {}
+    return names_sd(sd, row_is_as(order), getattr(order, ROW_DAY_ATTR, None))
+
+
+def row_shows_main(order: Any) -> bool:
+    """출고 줄이 본 시공자를 보이는 시공 줄인가 — 그 줄에서는 시공자를 고르지 못하게 한다(고르면 지금 칸이 덮인다)."""
+    return not row_is_as(order) and main_applies(getattr(order, 'structured_data', None), getattr(order, ROW_DAY_ATTR, None))
+
+
 def _order_fields(order: Any) -> dict[str, Any]:
     """판정에 쓰는 주문 칸(이미 읽은 칸만 — 쿼리 0)."""
     return {'regional': bool(getattr(order, 'is_regional', False)),
@@ -360,7 +385,8 @@ def _order_fields(order: Any) -> dict[str, Any]:
 
 
 def judge_order(order: Any, day: Any, sep_map: dict[str, str], today: Optional[datetime.date] = None,
-                known: Optional[Iterable[str]] = None, items: Optional[list[Any]] = None) -> SeparateView:
+                known: Optional[Iterable[str]] = None, items: Optional[list[Any]] = None,
+                as_row: Optional[bool] = None) -> SeparateView:
     """``Order`` 한 건의 :func:`judge`(이미 읽은 칸만 — 쿼리 0). 그날 품목은 출고 화면과 같은 ``visible_items_for_dates``.
 
     Args:
@@ -370,12 +396,13 @@ def judge_order(order: Any, day: Any, sep_map: dict[str, str], today: Optional[d
         today: 오늘(KST) — 상차 표 꼬리용.
         known: :func:`known_names` 결과('설정에 없는 이름').
         items: 이미 고른 그날 품목(줄에 붙은 ``shipment_visible_items``). 안 넘기면 여기서 고른다.
+        as_row: 그날 줄이 AS 줄인가(:func:`names_sd` — False 면 본 시공자 이름으로 판정, None 이면 시공자 칸 그대로).
 
     Returns:
         :class:`SeparateView`.
     """
-    sd = order.structured_data if isinstance(getattr(order, 'structured_data', None), dict) else {}
     the_day = _as_date(day)
+    sd = names_sd(getattr(order, 'structured_data', None), as_row, the_day)
     if items is None:
         items = visible_items_for_dates(order, the_day.isoformat() if the_day else None)
     return judge(sd, day=the_day, items=items, sep_map=sep_map, today=today, known=known, **_order_fields(order))
@@ -383,9 +410,9 @@ def judge_order(order: Any, day: Any, sep_map: dict[str, str], today: Optional[d
 
 def judge_order_span(order: Any, date_from: Any, date_to: Any, sep_map: dict[str, str],
                      today: Optional[datetime.date] = None, known: Optional[Iterable[str]] = None,
-                     items: Optional[list[Any]] = None) -> SeparateView:
+                     items: Optional[list[Any]] = None, as_row: Optional[bool] = None) -> SeparateView:
     """``Order`` 한 건의 :func:`judge_span`(기간 보기 — 쿼리 0). 인자는 :func:`judge_order` 와 같고 날만 둘이다."""
-    sd = order.structured_data if isinstance(getattr(order, 'structured_data', None), dict) else {}
+    sd = names_sd(getattr(order, 'structured_data', None), as_row, date_from)  # 기간 보기는 시작일 기준
     if items is None:
         items = visible_items_for_dates(order, date_from=str(date_from or ''), date_to=str(date_to or ''))
     return judge_span(sd, date_from=date_from, date_to=date_to, items=items, sep_map=sep_map, today=today,
@@ -404,5 +431,5 @@ def as_row_view(view: SeparateView) -> SeparateView:
 
 __all__ = [
     'KIND_LABELS', 'SEPARATE_KIND_LOAD', 'SeparateView', 'as_row_view', 'judge', 'judge_order', 'judge_order_span',
-    'judge_span', 'known_names', 'load_mark_text', 'names_hit', 'separate_map',
+    'judge_span', 'known_names', 'load_mark_text', 'names_hit', 'names_sd', 'row_names_sd', 'row_shows_main', 'separate_map',
 ]

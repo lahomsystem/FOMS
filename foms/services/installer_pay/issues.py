@@ -25,6 +25,7 @@ from foms.services.installer_pay.days import (
 from foms.services.installer_pay.line_types import (
     REASON_AS_CHECK,
     REASON_AS_NAME_ON_MAIN,
+    REASON_AS_PAY_DECIDE,
     REASON_NAME_SPLIT_FAILED,
     REASON_NO_CATEGORY,
     REASON_NO_DATE,
@@ -88,6 +89,8 @@ ISSUE_KINDS: tuple[IssueKind, ...] = (
               "시공비 설정에서 이 기사님 지급 방식(3.3% 공제 지급 · 세금계산서 · 세금 없이 지급)을 골라 주세요."),
     IssueKind("AS_CHECK", REASON_AS_CHECK, "LINE",
               "AS 항목이나 금액을 넣고, 다녀온 기사님이 맞는지 확인해 주세요."),
+    IssueKind("AS_PAY_DECIDE", REASON_AS_PAY_DECIDE, "LINE",
+              "AS 기사님이 다녀온 유상 AS 입니다. 시공비를 드릴 거면 금액을 넣고, 안 드릴 거면 [0원으로 닫기]를 눌러 주세요."),
     IssueKind("NO_RATE", REASON_NO_RATE, "LINE",
               "그날 단가표에 이 분류 단가를 넣거나, 이 줄 단가를 직접 넣어 주세요."),
     IssueKind("SIZE_CHECK", REASON_SIZE_CHECK, "LINE",

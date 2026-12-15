@@ -28,7 +28,8 @@ from foms.services.shipment.readiness import READY_LABELS, is_outsourced, ship_r
 from foms.services.shipment.item_workers import day_item_names, split_outsource, union_names
 from foms.services.erp_permissions import is_order_related_to_user
 from foms.services.erp_shipment_settings import current_separate_map
-from foms.services.shipment.separate_install import as_row_view, judge_order
+from foms.services.shipment.main_installers import related_names
+from foms.services.shipment.separate_install import as_row_view, judge_order, row_names_sd
 from foms.services.shipment_dashboard_display import attach_shipment_row_kinds
 from foms.services.shipment_dashboard_helpers import (
     extract_dashboard_target_dates,
@@ -110,8 +111,9 @@ def product_text(items: Optional[list], order: Any) -> str:
 
 
 def worker_names(order: Any) -> list[str]:
-    """출고 칸 시공자 이름(앞뒤 공백 빼고 빈 값 버림, 적힌 차례)."""
-    shipment = _sd(order).get('shipment') or {}
+    """출고 칸 시공자 이름(앞뒤 공백 빼고 빈 값 버림, 적힌 차례) — 시공 줄은 본 시공자 칸, AS 줄은 지금 시공자 칸
+    (:func:`~foms.services.shipment.separate_install.row_names_sd` — 줄에 붙은 그날 줄 종류로 가른다)."""
+    shipment = row_names_sd(order).get('shipment') or {}
     raw = shipment.get('construction_workers') if isinstance(shipment, dict) else None
     return [str(w).strip() for w in (raw if isinstance(raw, list) else []) if str(w or '').strip()]
 
@@ -121,7 +123,7 @@ def day_worker_names(order: Any, items: Optional[list], sep_map: Optional[dict[s
 
     이틀 시공 주문에서 그날 오지 않는 사람이 목록 줄에 적히지 않게 한다(사장님 2026-12-11 '목록 줄도 그날 사람만').
     """
-    names = union_names(day_item_names(_sd(order), items, sep_map)) if items else []
+    names = union_names(day_item_names(row_names_sd(order), items, sep_map)) if items else []
     return names or worker_names(order)
 
 
@@ -247,7 +249,7 @@ def _search_row(order: Any, day: str, *, today: datetime.date, sep_map: dict[str
     order.shipment_visible_items = items
     attach_shipment_row_kinds([order], target_date=day)
     is_as = row_is_as(order)
-    view = judge_order(order, day, sep_map, today=today, known=known, items=items)
+    view = judge_order(order, day, sep_map, today=today, known=known, items=items, as_row=is_as)
     view = as_row_view(view) if is_as else view
     ready = ship_readiness(order, day=day, today=today, outsourced=is_outsourced(view))
     row = phone_row(order, is_as=is_as, as_visit_too=row_as_visit_too(order), view=view, ready=ready, items=items)
@@ -282,13 +284,16 @@ def not_my_day(order: Any, day: str, user: Any, sep_map: Optional[dict[str, str]
     """주문 시공자로만 '내 주문'에 든 사람이 그날 품목 시공자에 없는가(이틀 시공 주문의 다른 날 — 사장님 2026-12-11).
 
     담당 · 영업 · 도면으로 묶인 사람은 날과 상관없이 남긴다. 그날 품목 시공자가 없으면(주문 시공자로 되돌아감) 남긴다.
+    AS 를 받은 주문은 시공 줄이면 본 시공자, AS 줄이면 지금 시공자 칸으로 본다(설계서 2026-12-15-as-main-installer-and-as-pay §2.3)
+    — 그날 줄 종류를 그날 기준으로 다시 붙인 뒤 읽는다.
     """
     me = {str(v or '').strip().lower() for v in (getattr(user, 'name', None), getattr(user, 'username', None))} - {''}
-    if not me or not me & {n.lower() for n in worker_names(order)}:
+    if not me or not me & {n.lower() for n in related_names(_sd(order))}:
         return False
     if is_order_related_to_user(order, user, scope='sales') or is_order_related_to_user(order, user, scope='drawing'):
         return False
     items = visible_items_for_dates(order, target_date=day)
+    attach_shipment_row_kinds([order], target_date=day)
     return not me & {n.lower() for n in day_worker_names(order, items, sep_map)}
 
 

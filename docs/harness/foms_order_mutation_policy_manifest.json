@@ -415,6 +415,11 @@
       "policy_id": "ERP_EDIT",
       "rule": "/api/orders/<int:order_id>/as/complete"
     },
+    "erp_orders_as.api_as_fault": {
+      "mode": "guard",
+      "policy_id": "ERP_EDIT",
+      "rule": "/api/orders/<int:order_id>/as/fault"
+    },
     "erp_orders_as.api_as_log_append": {
       "mode": "guard",
       "policy_id": "ERP_EDIT",

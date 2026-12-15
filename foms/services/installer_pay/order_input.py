@@ -5,15 +5,17 @@
 """
 from __future__ import annotations
 
-from typing import Any, Callable, Iterable, Optional
+from typing import Any, Callable, Iterable, Mapping, Optional
 
+from foms.services.installer_pay.as_cases import as_cases_from_structured
 from foms.services.installer_pay.line_types import ItemIn, OrderIn
 from foms.services.installer_pay.names import norm_name
 from foms.services.orders.construction_dates import split_date_text
 from foms.services.orders.item_construction_done import item_lines, order_construction_dates
-from foms.services.shipment.item_workers import clean_names, order_names, stored_map
+from foms.services.shipment.item_workers import clean_names, day_item_names, order_names, stored_map
+from foms.services.shipment.main_installers import has_main, main_applies, main_names, main_view
 
-__all__ = ["as_workers_changed", "item_height_mm", "item_width_mm", "order_from_structured"]
+__all__ = ["as_workers_changed", "item_height_mm", "item_width_mm", "main_workers_of", "order_from_structured"]
 
 
 def _worker_keys(raw: Any) -> frozenset[str]:
@@ -102,6 +104,27 @@ def item_width_mm(item: Any) -> Optional[int]:
     return values.pop()
 
 
+def main_workers_of(sd: Any, live: list[dict], sep_map: Mapping[str, str]) -> Callable[[dict], tuple[list[str], bool]]:
+    """품목 → ``(본 시공 줄 이름, 주문 칸을 물려받았는가)`` — :func:`order_from_structured` 의 ``workers_of``.
+
+    본 시공 줄 이름은 본 시공자 칸이다. 다만 품목 첫 시공일이 그 칸을 적은 AS 접수 날 뒤면(강제 단계 변경으로 다시 시공)
+    지금 시공자 칸을 읽는다(``main_applies``). 품목 시공자는 살아 있는 품목 전체(``live``)를 한 번에 읽는다.
+    """
+    raw = sd.get("items") if isinstance(sd.get("items"), list) else []
+    first_day = {id(raw[line.index]): min((d for d in line.dates if d), default=None) for line in item_lines(sd)}
+    main = main_view(sd)
+    views = {True: main}   # 열쇠 = 본 시공자 칸을 쓰는가. 다시 시공한 품목이 있을 때만 지금 칸으로도 읽는다.
+    if main is not sd and not all(main_applies(sd, d) for d in first_day.values()):
+        views[False] = sd
+    picked = {key: ({id(it): n for it, n in zip(live, day_item_names(view, live, dict(sep_map)))}, stored_map(view) is None)
+              for key, view in views.items()}
+
+    def _of(item: dict) -> tuple[list[str], bool]:
+        names, from_order = picked[True if len(picked) == 1 else main_applies(sd, first_day.get(id(item)))]
+        return names.get(id(item), []), from_order
+    return _of
+
+
 def order_from_structured(order_id: int, structured_data: Any, *, status: str = "",
                           units_of: Callable[[dict], Any],
                           workers_of: Callable[[dict], tuple[Iterable[str], bool]],
@@ -133,7 +156,13 @@ def order_from_structured(order_id: int, structured_data: Any, *, status: str = 
     schedule = sd.get("schedule") if isinstance(sd.get("schedule"), dict) else {}
     as_visit = schedule.get("as_visit") if isinstance(schedule.get("as_visit"), dict) else {}
     as_date = str(as_visit.get("date") or "").strip()[:10] or None
+    main = has_main(sd)   # 본 시공자 칸이 있으면 본 시공 줄은 그 이름이라 '시공자 바뀜'을 올리지 않는다(옛 주문만 지금 규칙)
+    changed = False if main else as_workers_changed(sd)
+    # 본 시공자 칸이 없어도 AS 접수가 시공자 칸을 안 비웠으면(완료 전 접수 등) 지금 칸이 곧 본 시공자다 — 시공 잘못 0원을
+    # 가릴 때 쓴다. 칸이 바뀐 옛 주문만 누가 본 시공을 했는지 몰라 비운다.
     return OrderIn(order_id=order_id, items=tuple(items), status=str(status or ""),
                    regional_days=frozenset(regional_days or ()), as_visit_date=as_date,
                    as_workers=tuple(as_workers or ()), order_dates=order_dates or fallback,
-                   workers_changed=as_workers_changed(sd))
+                   workers_changed=changed,
+                   main_workers=() if changed else tuple(main_names(sd)),
+                   as_cases=as_cases_from_structured(sd, str(status or "")))

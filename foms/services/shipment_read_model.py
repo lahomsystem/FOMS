@@ -18,7 +18,7 @@ from foms.services.orders.schedule_row_kind import (
     row_kind,
 )
 from foms.services.shipment.item_workers import day_item_names, row_names
-from foms.services.shipment.separate_install import judge_order
+from foms.services.shipment.separate_install import judge_order, names_sd
 from foms.services.shipment_dashboard_helpers import (
     extract_all_construction_dates,
     extract_as_visit_dates,
@@ -140,7 +140,7 @@ def _separate_view(order, day, separate_map):
     """그날 별도 시공 판정 — 지도를 안 넘기면 None(판정 없음 = 지금 그대로)."""
     if separate_map is None:
         return None
-    return judge_order(order, day, separate_map)
+    return judge_order(order, day, separate_map, as_row=False)  # 시공일 줄 = 시공 줄(본 시공자 이름으로 가른다)
 
 
 def day_worker_names(order, day, view):
@@ -156,7 +156,8 @@ def day_worker_names(order, day, view):
     """
     if view is not None and view.names is not None:
         return list(view.names)
-    sd = order.structured_data if isinstance(getattr(order, 'structured_data', None), dict) else {}
+    # 시공일 줄만 부른다 — AS 를 받은 주문은 본 시공자 칸으로 읽는다(설계서 2026-12-15-as-main-installer-and-as-pay §2.3).
+    sd = names_sd(getattr(order, 'structured_data', None), False, day)  # 다시 시공하는 새 시공일이면 지금 시공자 칸
     return row_names(sd, day_item_names(sd, visible_items_for_dates(order, day), None))
 
 

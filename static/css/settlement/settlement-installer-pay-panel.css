@@ -130,3 +130,6 @@
 .foms-settle .s-ipp-adj summary { padding: 10px 12px; cursor: pointer; font-size: calc(15px * var(--s-fs, 1)); color: #4c1d95; }
 .foms-settle .s-ipp-adj .s-ipp-phelp { margin: 0 12px 6px; }
 .foms-settle .s-ipp-adj .s-ipp-det { background: var(--foms-color-neutral-0, #fff); }
+/* AS 줄 — AS 내용 앞부분 · [시공 잘못] 켠 상태(installer-pay-detail-as.js) */
+.foms-settle .s-ipp-ascontent { display: block; margin-top: 4px; color: var(--foms-color-neutral-700, #374151); }
+.foms-settle .s-ipp-addbtn.s-ipp-faulton { border-style: solid; border-color: #f0a3a3; background: #fde8e8; color: #9b1c1c; }

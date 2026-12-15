@@ -97,6 +97,32 @@
     add(side, K.row(sel, go), add(el('label', 's-ipi-rule'), rule, '다음부터 "' + word + '"는 이 분류로 자동 처리'));
   };
 
+  /* ── 유상 AS · 시공비 판단 필요(월급 AS 기사님) — 금액을 넣거나 0원으로 닫으면 AS 확정 행이 이긴다 ── */
+  P.ipAsPayDecide = function (ctx, kind, it, side, done) {
+    var K = kit();
+    if (!K.btn) return;
+    var found = K.findDay(ctx, it), line = null;
+    ((found && found.day.as_lines) || []).forEach(function (a) { if (!line && a.order_id === it.order_id) line = a; });
+    var amt = K.box('드릴 시공비', '드릴 시공비(원)', 'numeric');
+    function send(amount, msg) {
+      K.run(side, async function () {
+        var p = { kind: 'AS_VISIT', work_date: it.day, order_id: it.order_id, worker_name: it.worker,
+          slot_worker: (line && line.slot_worker) || it.worker || '', amount: amount };
+        if (it.entry_id) p.replaces = it.entry_id;
+        await P.request('POST', ctx.urls.entries, p);
+        finish(ctx, msg, done);
+      });
+    }
+    var give = K.btn('시공비 드림', true, function () {
+      var a = P.parseWon(amt.value);
+      if (a === null || Number.isNaN(a) || !(a > 0)) { if (P.toast) P.toast(ctx, '드릴 시공비를 0보다 큰 숫자로 적어 주세요.'); return; }
+      send(a, '시공비 ' + P.won(a) + '원을 드리기로 했습니다 · 합계에 들어갑니다');
+    });
+    var close = K.btn('0원으로 닫기', false, function () { send(0, '시공비 없이 0원으로 닫았습니다'); });
+    if (line && line.customer_amount) add(side, el('p', 's-ipi-how', '고객에게 받는 금액 ' + P.won(line.customer_amount) + '원'));
+    add(side, K.row(amt, give, close));
+  };
+
   P.issuesFix2 = true;
   if (typeof P.mountAll === 'function') P.mountAll();
 })();

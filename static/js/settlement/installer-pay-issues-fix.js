@@ -189,6 +189,8 @@
   FIX.WORKERS_CHANGED = function (ctx, kind, it, side, done) {
     if (!it.worker && P.ipPickWorker) P.ipPickWorker(ctx, kind, it, side, done);
   };
+  /* 월급 AS 기사님이 다녀온 유상 AS — [시공비 드림] · [0원으로 닫기](installer-pay-issues-fix2.js) */
+  FIX.AS_PAY_DECIDE = function (ctx, kind, it, side, done) { if (P.ipAsPayDecide) P.ipAsPayDecide(ctx, kind, it, side, done); };
   FIX.UNKNOWN_NAME = function (ctx, kind, it, side, done) {
     var sel = pick('설정에 있는 이름 고르기', '누구로 바꿀까요', (settings(ctx).workers || []).map(function (w) { return { value: w.name, text: w.name }; }));
     add(side, row(sel, btn('이름 바꾸기', true, function () {
@@ -282,7 +284,8 @@
   };
 
   /** issues-fix2.js 가 같이 쓰는 조각. */
-  P.ipFixKit = { btn: btn, pick: pick, row: row, run: run, settings: settings, categories: categories, saveSettings: saveSettings };
+  P.ipFixKit = { btn: btn, pick: pick, row: row, run: run, settings: settings, categories: categories, saveSettings: saveSettings,
+    box: box, findDay: findDay };
 
   P.issuesFix = true;
   if (typeof P.mountAll === 'function') P.mountAll();

@@ -35,8 +35,10 @@ def absent_pairs(rows: Iterable[Any], *, user: Any = None, mine_only: bool = Fal
         key = (r.order.id, r.day)
         if mine and not_my_day(r.order, r.day, user, sep_map):
             out.add(key)
+        # 이름은 그날 줄(r — 줄 종류가 붙어 있다)로 읽는다: AS 를 받은 주문의 시공 줄 = 본 시공자, AS 줄 = 지금 시공자 칸
+        # (설계서 2026-12-15-as-main-installer-and-as-pay §2.3). 주문(r.order)을 넘기면 줄 종류를 몰라 AS 줄도 본 시공자로 읽는다.
         elif want and want not in {_normalize_worker_name(n)
-                                   for n in day_worker_names(r.order, r.shipment_visible_items, sep_map)}:
+                                   for n in day_worker_names(r, r.shipment_visible_items, sep_map)}:
             out.add(key)
     return out
 

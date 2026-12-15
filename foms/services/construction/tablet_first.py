@@ -55,6 +55,7 @@ from foms.services.production_home_read_model import production_home_steps
 from foms.services.shipment.packing_factory import packing_glance
 from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
 from foms.services.shipment.load_line import load_split_by_item
+from foms.services.shipment.main_installers import MAIN_INSTALLERS_KEY
 from foms.services.shipment_dashboard_helpers import (
     _normalize_worker_name,
     visible_items_for_dates,
@@ -106,11 +107,11 @@ def _day_pairs(days: list[str], *, with_kinds: bool = False) -> Any:
 class _DayRow:
     """그날 하나의 줄 — ORM 주문을 감싸 그날 품목 · 줄 종류를 따로 든다(ORM 객체에 속성을 붙이지 않는다)."""
 
-    __slots__ = ("order", "day", "shipment_visible_items", "schedule_row_is_as", "schedule_as_visit_too")
+    __slots__ = ("order", "day", "shipment_visible_items", "schedule_row_is_as", "schedule_as_visit_too", "schedule_row_day")
 
     def __init__(self, order: Any, day: str, *, has_cons: bool = True, has_as: bool = False) -> None:
         self.order = order
-        self.day = day
+        self.day = self.schedule_row_day = day  # 본 시공자 이름도 그날로 고른다(schedule_row_kind.ROW_DAY_ATTR)
         self.shipment_visible_items = visible_items_for_dates(order, target_date=day)
         # 짝이 맞은 시공 줄이 있으면 시공 줄(같은 날 AS 방문 줄도 있으면 "AS 방문도"), AS 방문 줄만이면 AS 줄.
         self.schedule_row_is_as = not has_cons
@@ -161,9 +162,11 @@ def scope_conditions(*, user: Any, mine_only: bool, partner_org: str, worker: st
         conds.append(clause if clause is not None else Order.id == -1)
     name = str(worker or "").strip()
     if name:
-        conds.append(_json_string_token_condition(
-            Order.structured_data["shipment"]["construction_workers"], name,
-            dialect_name=_current_dialect_name(),
+        dialect = _current_dialect_name()
+        # 지금 시공자 칸 또는 본 시공자 칸(AS 접수가 앞 칸을 비워도 본 시공 기사로 고른다 — 설계서 2026-12-15 §2.2).
+        conds.append(or_(
+            _json_string_token_condition(Order.structured_data["shipment"]["construction_workers"], name, dialect_name=dialect),
+            _json_string_token_condition(Order.structured_data["shipment"][MAIN_INSTALLERS_KEY], name, dialect_name=dialect),
         ))
     return conds
 
