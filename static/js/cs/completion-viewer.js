@@ -155,6 +155,7 @@
       (v.photos.length > 1 ? '<div class="foms-cmp-viewer__strip">' + strip + '</div>' : '') +
       '<div class="foms-cmp-viewer__memo"><div class="foms-cmp-viewer__memo-title">' + memoTitle + '</div>' +
       '<div class="foms-cmp-viewer__memo-body">' + ns.esc(memoBody || '없음') + '</div></div>' + upload + (ns.viewerAsideHtml ? ns.viewerAsideHtml(v, cur) : '');
+    if (ns.attachZoom) ns.attachZoom(v.el.querySelector('.foms-cmp-viewer__frame'));  // 크게 · 작게 보기(completion-zoom.js)
     var shown = v.el.querySelector('.foms-cmp-viewer__frame img');
     if (shown && cur && v.full[cur.url]) shown.replaceWith(v.full[cur.url]);  // 이미 받은 원본은 다시 받지 않는다
     else if (shown && cur && cur.mid) {
