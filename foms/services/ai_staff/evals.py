@@ -33,7 +33,7 @@ import datetime
 import logging
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Any, Iterable, Mapping, Optional
+from typing import Any, Iterable, Mapping, Optional, Sequence
 
 from sqlalchemy import select
 from sqlalchemy.orm.attributes import flag_modified
@@ -55,7 +55,7 @@ logger = logging.getLogger(__name__)
 __all__ = [
     "AUDIT_RUN", "AUDIT_SETTINGS", "JOB_PATH", "JUDGE_VERSION", "RESULTS_KEY", "SETTINGS_KEY", "EvalCase", "EvalError",
     "EvalSet",
-    "EvalSettings", "add_run", "begin_run", "blocking_codes", "build_eval_set", "claim_run", "empty_codes",
+    "EvalSettings", "add_run", "begin_run", "blocking_codes", "build_eval_set", "cases_of", "claim_run", "empty_codes",
     "empty_past", "enqueue_run", "is_stale", "latest_results", "money_text", "naive_utc", "parse_money", "parse_started",
     "read_eval_settings", "save_eval_settings", "update_run",
 ]
@@ -71,7 +71,7 @@ JOB_TIMEOUT = "1h"
 QUEUED, RUNNING, DONE = "queued", "running", "done"
 CAP_STOPPED, TIME_STOPPED, NOT_READY, FAILED, STALE = "cap_stopped", "time_stopped", "not_ready", "failed", "stale"
 ACTIVE = (QUEUED, RUNNING)
-RESTART_CODE = "worker_restart"  # WORKER 가 다시 켜져 끊긴 줄의 까닭 코드(:func:`.evals_restart.release_for_restart`)
+RESTART_CODE = "worker_restart"  # WORKER 가 다시 켜져 끊긴 줄의 까닭 코드(:func:`.evals_restart.sweep_for_restart`)
 SCORED = (DONE, CAP_STOPPED, TIME_STOPPED, RUNNING)
 SET_PAST, SET_RISK = "past", "risk"
 UNSUPPORTED = "unsupported"
@@ -243,6 +243,15 @@ def _risk_cases(session: Any, size: int, at: datetime.datetime) -> tuple[EvalCas
     return tuple(_case(row, SET_RISK) for row in session.execute(stmt))
 
 
+def cases_of(session: Any, past: Sequence[int], risk: Sequence[int]) -> Optional[EvalSet]:
+    """차례 번호로 묶음을 다시 읽는다(이어 풀기 — 묶음을 새로 만들지 않는다). 번호 차례 그대로. 한 줄이라도 없으면 ``None``."""
+    wanted = {*past, *risk}
+    rows = {int(row.id): row for row in session.execute(select(*_TEXT_COLUMNS).where(CsAgentTurn.id.in_(wanted)))} if wanted else {}
+    if len(rows) != len(wanted):
+        return None
+    return EvalSet(past=tuple(_case(rows[n], SET_PAST) for n in past), risk=tuple(_case(rows[n], SET_RISK) for n in risk))
+
+
 def build_eval_set(session: Any, now: datetime.datetime, settings: Optional[EvalSettings] = None) -> EvalSet:
     """돌릴 묶음을 DB 에서 만든다(가린 칸만 — 모듈 설명). ``now`` 뒤에 생긴 차례는 넣지 않는다.
 
@@ -353,10 +362,12 @@ def claim_run(session: Any, run_id: int, now: datetime.datetime) -> Optional[dic
     return copy.deepcopy(run)
 
 
-def update_run(session: Any, run_id: int, now: datetime.datetime, **fields: Any) -> bool:
+def update_run(session: Any, run_id: int, now: datetime.datetime, *, attempt: Optional[int] = None, **fields: Any) -> bool:
     """'줄 섬' · '도는 중' 줄 하나를 고친다(마지막 소식 때도 — 커밋은 부르는 쪽). ``status`` 가 끝 상태면 끝 때를 적는다.
 
     이미 끝난 줄(다른 쪽이 '멈춘 채 끝남'으로 푼 줄 포함) · 없는 줄은 그대로 둔다 — 늦게 깨어난 평가가 끝난 상태를 덮어쓰지 않는다.
+    ``attempt`` 를 주면 줄의 이어 푼 횟수(``resumes`` — 없으면 0)와 같을 때만 고친다 — 다시 켜질 때 넘어간 옛 컨테이너의 평가가
+    새로 이어 푸는 평가의 줄을 덮어쓰지 못한다(설계서 2026-12-15-ai-eval-resume 2.3).
 
     Returns:
         고쳤으면 참. 거짓이면 그 평가는 더 돌지 말아야 한다.
@@ -369,6 +380,9 @@ def update_run(session: Any, run_id: int, now: datetime.datetime, **fields: Any)
         logger.warning("[AI 시험] 도는 결과 줄이 아니라 고치지 않는다 run=%s status=%s", run_id,
                        run.get("status") if run else None)
         return False
+    if attempt is not None and attempt != int(run.get("resumes") or 0):
+        logger.warning("[AI 시험] 이어 푼 횟수가 달라 고치지 않는다 run=%s attempt=%s", run_id, attempt)
+        return False
     run.update(copy.deepcopy(fields), heartbeat_at=_iso(at))
     if run.get("status") not in ACTIVE:
         run["finished_at"] = _iso(at)
@@ -377,13 +391,17 @@ def update_run(session: Any, run_id: int, now: datetime.datetime, **fields: Any)
     return True
 
 
-def enqueue_run(run_id: int) -> bool:
-    """줄 일을 WORKER 의 RQ ``default`` 줄에 넣는다. 큐가 없거나 넣기가 실패하면 거짓(동기로 대신 돌리지 않는다)."""
+def enqueue_run(run_id: int, attempt: int = 0) -> bool:
+    """줄 일을 WORKER 의 RQ ``default`` 줄에 넣는다. 큐가 없거나 넣기가 실패하면 거짓(동기로 대신 돌리지 않는다).
+
+    줄 일 번호는 처음이면 ``ai_staff_eval_<번호>`` 그대로, 이어 풀 때(``attempt`` 1 이상)는 ``_r<attempt>`` 를 붙인다 —
+    RQ 가 같은 번호를 다시 넣을 때 어떻게 하는지에 기대지 않는다."""
     queue = get_rq_queue()
     if queue is None:
         return False
+    job_id = f"ai_staff_eval_{int(run_id)}" + (f"_r{int(attempt)}" if attempt else "")
     try:
-        queue.enqueue(JOB_PATH, int(run_id), job_id=f"ai_staff_eval_{int(run_id)}", job_timeout=JOB_TIMEOUT)
+        queue.enqueue(JOB_PATH, int(run_id), job_id=job_id, job_timeout=JOB_TIMEOUT)
     except Exception as exc:  # 큐 장애 — 화면은 '지금은 돌릴 수 없어요'(까닭은 로그에 종류만)
         logger.error("[AI 시험] 줄 넣기 실패 run=%s err=%s", run_id, type(exc).__name__)
         return False
