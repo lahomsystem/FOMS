@@ -483,3 +483,4 @@ def test_named_title_screens_drop_the_date_and_total_text(client, cohort):
     client.set_cookie("foms_ptr", "fine", domain="localhost")
     pc = bar(_get(client, HOME))
     assert ">생산</h1>" in pc and re.search(r" · 전체 \d+건</span>", pc)
+
