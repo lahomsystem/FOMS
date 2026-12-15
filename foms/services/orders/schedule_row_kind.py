@@ -22,7 +22,7 @@ AS 방문일만 AS 줄(설계서 ``docs/specs/2026-12-15-as-main-installer-and-a
 """
 from __future__ import annotations
 
-from typing import Any, NamedTuple
+from typing import Any, Iterable, NamedTuple
 
 from sqlalchemy import case, func, or_
 
@@ -41,6 +41,8 @@ AS_VISIT_TOO_TEXT = "AS 방문도"
 #: 읽기 모델이 줄 객체에 붙이는 칸 이름 — 그날 일정으로 정한 줄 종류.
 ROW_IS_AS_ATTR = "schedule_row_is_as"
 ROW_AS_VISIT_TOO_ATTR = "schedule_as_visit_too"
+#: 시공 줄에 붙이는 AS 방문 글 — 같은 날이면 "AS 방문도", 기간 보기에서 다른 날이면 "AS 방문 12/14"(사장님 12-15 "날짜 붙여 보이기").
+ROW_AS_VISIT_TEXT_ATTR = "schedule_as_visit_text"
 #: 줄 종류를 정한 날(하루 보기의 그날 · 기간 보기의 시작일, 모르면 None) — 본 시공자 이름을 그날 기준으로 고를 때 읽는다.
 ROW_DAY_ATTR = "schedule_row_day"
 
@@ -115,6 +117,32 @@ def row_is_as(row: Any) -> bool:
 def row_as_visit_too(row: Any) -> bool:
     """시공 줄에 "AS 방문도"를 붙일지(읽기 모델이 붙인 값, 없으면 False)."""
     return getattr(row, ROW_AS_VISIT_TOO_ATTR, None) is True
+
+
+def as_visit_text(*, same_day: bool, other_days: Iterable[str] = ()) -> str:
+    """시공 줄에 붙일 AS 방문 글. 같은 날이면 "AS 방문도", 아니면 다른 날 방문을 "AS 방문 12/14 · 12/16"으로.
+
+    Args:
+        same_day: 시공과 AS 방문이 같은 날인가(하루 보기 · 기간 안 같은 날).
+        other_days: 기간 보기에서 시공일과 다른 AS 방문일(``YYYY-MM-DD``).
+    """
+    if same_day:
+        return AS_VISIT_TOO_TEXT
+    marks = []
+    for day in sorted({str(d) for d in other_days}):
+        try:
+            marks.append(f"{int(day[5:7])}/{int(day[8:10])}")
+        except ValueError:
+            continue
+    return "AS 방문 " + " · ".join(marks) if marks else ""
+
+
+def row_as_visit_text(row: Any) -> str:
+    """시공 줄에 붙일 AS 방문 글(읽기 모델이 붙인 값). 안 붙었으면 "AS 방문도" 여부로만 정한다."""
+    text = getattr(row, ROW_AS_VISIT_TEXT_ATTR, None)
+    if isinstance(text, str):
+        return text
+    return AS_VISIT_TOO_TEXT if row_as_visit_too(row) else ""
 
 
 def as_status_clause(entity: Any) -> Any:

@@ -20,6 +20,7 @@ from foms.api.cs.as_orders import (
     _audit_as,
     _invalidate_shipment_asrec_caches,
     _load_active_order,
+    _render_as_timeline_cell,
     _run_sd_mutation,
     erp_orders_as_bp,
     login_required,
@@ -76,7 +77,8 @@ def _apply_fault(sd: dict, *, cycle_id: str, value: bool, user_id: Any, at: str)
 def api_as_fault(order_id: int):
     """AS 건의 '시공 잘못' 표시를 켜거나 끈다.
 
-    본문 ``{cycle_id, value(bool)}`` → ``{'success', 'data': {cycle_id, installer_fault}, 'error'}``.
+    본문 ``{cycle_id, value(bool)}`` → ``{'success', 'data': {cycle_id, installer_fault, changed, cell_html}, 'error'}``.
+    ``cell_html`` 은 AS 탭 표의 'AS 내용' 요약 칸을 새로 그린 것(방금 남긴 기록 한 줄이 바로 보이게).
     """
     user = getattr(g, "current_user", None)
     accounting = user is not None and is_accounting_or_admin(user) and getattr(user, "partner_org_id", None) is None
@@ -104,7 +106,7 @@ def api_as_fault(order_id: int):
             db, order_id=order_id, actor_user_id=user_id, policy_id=POLICY_AS_FAULT,
             command_id="AS_FAULT", body=data,
             apply=lambda sd, _order: captured.update(
-                changed=_apply_fault(sd, cycle_id=cycle_id, value=value, user_id=user_id, at=at)),
+                changed=_apply_fault(sd, cycle_id=cycle_id, value=value, user_id=user_id, at=at), sd=sd),
         )
     except Exception as exc:  # noqa: BLE001 - 계약 위반은 409, 그 밖은 500 (as_orders 와 같은 매핑)
         logger.warning("api_as_fault 저장 실패 order=%s cycle=%s", order_id, cycle_id, exc_info=True)
@@ -115,11 +117,14 @@ def api_as_fault(order_id: int):
     if captured.get("changed"):
         _audit_as(order, "AS_FAULT_MARKED", user_id, note=("on" if value else "off"),
                   extra={"cycle_id": cycle_id, "installer_fault": value})
+    # 표시를 바꾸면 AS 기록에 한 줄이 붙는다 — 옆 'AS 내용' 요약 칸도 그 줄로 바로 바꾸게 새로 그려 보낸다(commit 앞 렌더).
+    cell_html = _render_as_timeline_cell(order_id, captured.get("sd") or order.structured_data or {})
     db.commit()
     _invalidate_shipment_asrec_caches("api_as_fault", record_only=True)
     return jsonify({
         "success": True,
-        "data": {"cycle_id": cycle_id, FAULT_KEY: value, "changed": bool(captured.get("changed"))},
+        "data": {"cycle_id": cycle_id, FAULT_KEY: value, "changed": bool(captured.get("changed")),
+                 "cell_html": cell_html},
         "error": None,
     })
 

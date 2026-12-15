@@ -17,12 +17,15 @@ from foms.services.orders.as_content_text import current_as_content_text as ship
 from foms.services.orders.as_log import latest_client_log_text
 from foms.services.orders.as_schedule_link import SOURCE_SHIPMENT, read_link
 from foms.services.orders.schedule_row_kind import (
+    ROW_AS_VISIT_TEXT_ATTR,
     ROW_AS_VISIT_TOO_ATTR,
     ROW_DAY_ATTR,
     ROW_IS_AS_ATTR,
     SHIPMENT_OPEN_STAGE_CODES,
     as_hides_main_flow,
+    as_visit_text,
     is_as_status,
+    row_as_visit_text,
     row_as_visit_too,
     row_is_as,
     row_kind,
@@ -95,7 +98,11 @@ def attach_shipment_row_kinds(
         setattr(r, ROW_IS_AS_ATTR, kind.is_as)
         setattr(r, ROW_DAY_ATTR, str(target_date) if target_date else (str(date_from) if use_range else None))
         # "AS 방문도"는 시공과 AS 방문이 같은 날일 때만 — 기간 보기에서 다른 날 방문까지 붙이면 그날 일로 읽힌다.
-        setattr(r, ROW_AS_VISIT_TOO_ATTR, kind.as_visit_too and bool(cons_days & visit_days))
+        same_day = kind.as_visit_too and bool(cons_days & visit_days)
+        setattr(r, ROW_AS_VISIT_TOO_ATTR, same_day)
+        # 기간 보기에서 다른 날 방문은 날짜를 붙여 알린다("AS 방문 12/14" — 사장님 12-15). 그래야 그날 일로 읽히지 않는다.
+        setattr(r, ROW_AS_VISIT_TEXT_ATTR, as_visit_text(
+            same_day=same_day, other_days=(visit_days - cons_days) if kind.as_visit_too else ()))
 
 
 def attach_shipment_separate(
@@ -364,6 +371,7 @@ def _shipment_meta(order: Any, sd: dict[str, Any], shipment: Any, sep: Any) -> d
         # 카드 종류 = 그날 줄 종류(본 흐름이 열린 AS 주문의 시공일 카드는 시공 카드).
         "is_as": row_is_as(order),
         "as_visit_too": row_as_visit_too(order),
+        "as_visit_text": row_as_visit_text(order),
         "as_content_text": getattr(order, "as_content_text", "") or "",
         "recommendation_link": getattr(order, "shipment_as_recommendation_link", None),
         # 모바일 큐·태블릿 그리드 표시용 파생(추가 쿼리 없음 — 이미 로드된 structured_data/scheduled_date만 사용).
