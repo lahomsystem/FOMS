@@ -127,7 +127,7 @@ def test_dashboard_js_tag_carries_version_bump() -> None:
     m = re.search(r"<script[^>]*workbench-dashboard\.js[^>]*>", body)
     assert m is not None, "workbench-dashboard.js not wired in dashboard body"
     tag = m.group(0)
-    assert "?v=20260728b" in tag, "수정된 JS 는 SW staticCacheFirst 회피용 ?v 범프 필수"
+    assert "?v=20261215a" in tag, "수정된 JS 는 SW staticCacheFirst 회피용 ?v 범프 필수"
     assert "defer" in tag, "렌더 차단 동기 스크립트 금지(perf G1)"
 
 

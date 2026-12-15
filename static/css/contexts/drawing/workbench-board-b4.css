@@ -1,0 +1,179 @@
+/* 도면 작업실 가로 모니터 첫 화면(B4) — 시안 drawing-workbench-mockup.html CSS L7-20 · L37-52 · L80-82 · L105-110 · L162-176 · L202-246.
+   모든 규칙은 .b4-root 안에서만 듣는다(앱의 .badge · .toast 와 겹치지 않게 b4- 이름을 썼다).
+   단계 색은 시안의 --s/--b/--t 를 단계 class(.st-wait 등)로 준다. 글자 크기는 화면 배율 변수를 따른다(80% 배율 사용자 — 줄이지 말 것). */
+
+.b4-root {
+  --bg: light-dark(#f1f5f9, #0f172a);
+  --card: light-dark(#ffffff, #1e293b);
+  --ink: light-dark(#0f172a, #e2e8f0);
+  --sub: light-dark(#475569, #a5b4c8);
+  --line: light-dark(#e2e8f0, #334155);
+  --soft: light-dark(#f8fafc, #172235);
+  --pri: light-dark(#2563eb, #60a5fa);
+  --priInk: light-dark(#ffffff, #0b1220);
+  --wait-b: light-dark(#e0f2fe, #0c3a52); --wait-t: light-dark(#075985, #bae6fd); --wait-s: #0ea5e9;
+  --prog-b: light-dark(#dbeafe, #1e3a8a); --prog-t: light-dark(#1e40af, #bfdbfe); --prog-s: #3b82f6;
+  --ret-b: light-dark(#ffedd5, #5a2a0c); --ret-t: light-dark(#9a3412, #fed7aa); --ret-s: #f97316;
+  --tra-b: light-dark(#fef9c3, #4a3f0b); --tra-t: light-dark(#854d0e, #fef08a); --tra-s: #eab308;
+  --fin-b: light-dark(#ede9fe, #3b2370); --fin-t: light-dark(#5b21b6, #ddd6fe); --fin-s: #8b5cf6;
+  --rdy-b: light-dark(#d1fae5, #064e3b); --rdy-t: light-dark(#065f46, #a7f3d0); --rdy-s: #10b981;
+  --pro-b: light-dark(#ccfbf1, #134e4a); --pro-t: light-dark(#115e59, #99f6e4); --pro-s: #14b8a6;
+  --late-b: light-dark(#fee2e2, #5f1515); --late-t: light-dark(#b91c1c, #fecaca);
+  --soon-b: light-dark(#fef3c7, #4a3510); --soon-t: light-dark(#92400e, #fde68a);
+  --as-b: light-dark(#fce7f3, #5b1838); --as-t: light-dark(#9d174d, #fbcfe8);
+  --chg-b: light-dark(#ffe4e6, #5a1a26); --chg-t: light-dark(#be123c, #fecdd3);
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  font-size: calc(16px * var(--foms-fs, 1));
+  line-height: 1.55;
+}
+.b4-root *,
+.b4-root *::before,
+.b4-root *::after { box-sizing: border-box; min-width: 0; }
+.b4-root button { font: inherit; }
+.b4-root button:focus-visible,
+.b4-root a:focus-visible,
+.b4-root input:focus-visible { outline: 3px solid var(--pri); outline-offset: 2px; }
+
+/* 단계 색 — 시안 sv() 를 class 로 */
+.b4-root .st-wait { --s: var(--wait-s); --b: var(--wait-b); --t: var(--wait-t); }
+.b4-root .st-prog { --s: var(--prog-s); --b: var(--prog-b); --t: var(--prog-t); }
+.b4-root .st-ret { --s: var(--ret-s); --b: var(--ret-b); --t: var(--ret-t); }
+.b4-root .st-tra { --s: var(--tra-s); --b: var(--tra-b); --t: var(--tra-t); }
+.b4-root .st-fin { --s: var(--fin-s); --b: var(--fin-b); --t: var(--fin-t); }
+.b4-root .st-rdy { --s: var(--rdy-s); --b: var(--rdy-b); --t: var(--rdy-t); }
+.b4-root .st-pro { --s: var(--pro-s); --b: var(--pro-b); --t: var(--pro-t); }
+.b4-root .b3-bar i.st-wait,
+.b4-root .b3-bar i.st-prog,
+.b4-root .b3-bar i.st-ret,
+.b4-root .b3-bar i.st-tra,
+.b4-root .b3-bar i.st-fin,
+.b4-root .b3-bar i.st-rdy { background: var(--s); }
+
+/* 공용 — 시안 L37-38 · L44-52 · L53 */
+.b4-root .tog { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 2px solid var(--pri); background: var(--card); color: var(--pri); font-weight: 700; cursor: pointer; text-decoration: none; }
+.b4-root .tog[aria-pressed=true] { background: var(--pri); color: var(--priInk); }
+.b4-root .b4-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: calc(14px * var(--foms-fs, 1)); font-weight: 700; white-space: nowrap; background: var(--b); color: var(--t); }
+.b4-root .tag { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700; white-space: nowrap; }
+.b4-root .t-late { background: var(--late-b); color: var(--late-t); }
+.b4-root .t-soon { background: var(--soon-b); color: var(--soon-t); }
+.b4-root .t-as { background: var(--as-b); color: var(--as-t); }
+.b4-root .t-chg { background: var(--chg-b); color: var(--chg-t); }
+.b4-root .t-unread { background: var(--soon-b); color: var(--soon-t); }
+.b4-root .t-ok { background: var(--prog-b); color: var(--prog-t); }
+.b4-root .act { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; font-weight: 700; cursor: pointer; color: #fff; background: var(--pri); text-decoration: none; }
+.b4-root .act:hover { color: #fff; }
+.b4-root .act.fin { background: #7c3aed; }
+.b4-root .act.rdy { background: #059669; }
+.b4-root .act.ret { background: #ea580c; }
+.b4-root .act.wait { background: #0284c7; }
+.b4-root .act.ghost { background: transparent; color: var(--sub); border: 1px solid var(--line); font-weight: 500; }
+.b4-root .muted { color: var(--sub); }
+.b4-root .flags { display: flex; gap: 4px; flex-wrap: wrap; }
+.b4-root .b4-toast { margin: 0; padding: 10px 16px; font-size: calc(15px * var(--foms-fs, 1)); color: var(--sub); border-top: 1px solid var(--line); min-height: 44px; }
+
+/* 날짜 기준 바꾸기 — 시안 L80-82 */
+.b4-root .seg { display: inline-flex; border: 2px solid var(--pri); border-radius: 10px; overflow: hidden; }
+.b4-root .seg button { min-height: 44px; padding: 0 16px; border: 0; background: var(--card); color: var(--pri); font-weight: 700; cursor: pointer; }
+.b4-root .seg button[aria-pressed=true] { background: var(--pri); color: var(--priInk); }
+
+/* 단계 켜고 끄기 — 시안 L105-110 */
+.b4-root .b2-st { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 12px; border-radius: 999px; border: 2px solid var(--s); background: var(--b); color: var(--t); font-weight: 700; cursor: pointer; text-decoration: none; }
+.b4-root .b2-st::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--s); }
+.b4-root .b2-st b { font-size: calc(18px * var(--foms-fs, 1)); }
+.b4-root .b2-st[aria-pressed=false] { background: var(--card); border-color: var(--line); color: var(--sub); }
+.b4-root .b2-st[aria-pressed=false] b { font-weight: 500; }
+.b4-root .b2-st small { font-size: calc(13px * var(--foms-fs, 1)); font-weight: 500; }
+.b4-root .b2-st.b4-prod { border-style: dashed; }
+.b4-root .b2-st.b4-prod:hover { color: var(--t); }
+
+/* 날짜 칸 — 시안 L162-176 */
+.b4-root .b3-tile { display: flex; flex-direction: column; gap: 6px; text-align: left; min-height: 118px; padding: 10px; border-radius: 12px; border: 2px solid transparent; background: var(--soft); color: var(--ink); cursor: pointer; }
+.b4-root .b3-tile:hover { border-color: var(--line); }
+.b4-root .b3-tile[aria-pressed=true] { border-color: var(--pri); background: var(--card); box-shadow: 0 2px 10px rgb(37 99 235 / .18); }
+.b4-root .b3-tile.past { opacity: .45; }
+.b4-root .b3-tile.off { background: repeating-linear-gradient(135deg, var(--soft), var(--soft) 8px, var(--bg) 8px, var(--bg) 16px); cursor: default; }
+.b4-root .b3-th { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-weight: 700; font-size: calc(15px * var(--foms-fs, 1)); }
+.b4-root .b3-th .tdy { background: var(--pri); color: var(--priInk); border-radius: 6px; padding: 1px 7px; font-size: calc(13px * var(--foms-fs, 1)); }
+.b4-root .b3-th .hol { color: var(--late-t); font-size: calc(13px * var(--foms-fs, 1)); }
+.b4-root .b3-n { font-size: calc(30px * var(--foms-fs, 1)); font-weight: 700; line-height: 1; }
+.b4-root .b3-n small { font-size: calc(15px * var(--foms-fs, 1)); font-weight: 500; color: var(--sub); margin-left: 2px; }
+.b4-root .b3-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--line); }
+.b4-root .b3-bar i { display: block; height: 100%; }
+.b4-root .b3-meta { display: flex; gap: 4px; flex-wrap: wrap; }
+.b4-root .b3-meta .tag { font-size: calc(12px * var(--foms-fs, 1)); }
+.b4-root .b3-tag-me { background: var(--pri); color: var(--priInk); }
+
+/* B4 가로 모니터 — 시안 L204-246 */
+.b4-root .b4-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.b4-root .b4-top .name { font-size: calc(19px * var(--foms-fs, 1)); font-weight: 700; margin-right: 4px; }
+.b4-root .b4-top input { height: 44px; width: 220px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; font: inherit; background: var(--card); color: var(--ink); }
+.b4-root .b4-top .stg { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-left: 8px; }
+.b4-root .b4-top .seg { margin-left: auto; }
+.b4-root .b4-strip { display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px; border-bottom: 1px solid var(--line); min-height: 130px; }
+.b4-root .b4-strip .b3-tile { flex: 1 1 0; min-width: 92px; min-height: 104px; padding: 8px 10px; }
+.b4-root .b4-strip .b3-th { flex-wrap: wrap; row-gap: 2px; }
+.b4-root .b4-strip .b3-n { font-size: calc(28px * var(--foms-fs, 1)); }
+.b4-root .b4-strip .b3-tile.late { background: var(--late-b); color: var(--late-t); }
+.b4-root .b4-strip .b3-tile.late .b3-n small { color: var(--late-t); }
+.b4-root .b4-strip .b3-tile.side { flex-grow: 1.15; }
+.b4-root .b4-sep { flex: none; display: flex; align-items: center; justify-content: center; width: 26px; border-left: 2px dashed var(--line); color: var(--sub); font-size: calc(13px * var(--foms-fs, 1)); font-weight: 700; writing-mode: vertical-rl; letter-spacing: 2px; }
+/* 판 높이 = 화면 높이 - (앱 머리 줄 · 하위 메뉴 · 위 줄 · 날짜 줄 · 아래 안내 줄). 1920x1080 80% 배율에서 잰 값 */
+.b4-root .b4-main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; height: calc(100vh - var(--b4-main-top, 170px) - 8px); min-height: 560px; }
+.b4-root .b4-left { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
+.b4-root .b4-bh { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 16px; }
+.b4-root .b4-bh h3 { margin: 0; font-size: calc(19px * var(--foms-fs, 1)); font-weight: 700; line-height: 1.55; }
+.b4-root .b4-board { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 1fr); gap: 8px; padding: 0 16px 14px; overflow-x: auto; }
+.b4-root .b4-col { display: flex; flex-direction: column; min-height: 0; background: var(--soft); border-radius: 12px; border-top: 5px solid var(--s); }
+.b4-root .b4-colh { display: flex; flex-direction: column; gap: 0; padding: 8px 10px 6px; }
+.b4-root .b4-colh .t { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: calc(16px * var(--foms-fs, 1)); color: var(--t); }
+.b4-root .b4-colh .t b { font-size: calc(22px * var(--foms-fs, 1)); color: var(--ink); }
+.b4-root .b4-colh .who { font-size: calc(13px * var(--foms-fs, 1)); color: var(--sub); }
+.b4-root .b4-colb { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 6px; padding: 0 8px 8px; }
+.b4-root .b4-card { display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); border-left: 6px solid var(--s); background: var(--card); color: var(--ink); cursor: pointer; }
+.b4-root .b4-card:hover { border-color: var(--s); }
+.b4-root .b4-card[aria-pressed=true] { box-shadow: 0 0 0 3px var(--pri); }
+.b4-root .b4-card.mine { background: color-mix(in srgb, var(--pri) 7%, var(--card)); }
+.b4-root .b4-card .l1 { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.b4-root .b4-card .nm { font-weight: 700; font-size: calc(16px * var(--foms-fs, 1)); }
+.b4-root .b4-card .l2 { font-size: calc(14px * var(--foms-fs, 1)); color: var(--sub); }
+.b4-root .b4-empty { color: var(--sub); font-size: calc(14px * var(--foms-fs, 1)); text-align: center; padding: 16px 4px; }
+.b4-root .b4-pane { min-height: 0; overflow: auto; padding: 18px 18px 20px; display: flex; flex-direction: column; gap: 14px; border-left: 6px solid var(--s, var(--line)); }
+.b4-root .b4-pane h3 { margin: 0; font-size: calc(22px * var(--foms-fs, 1)); font-weight: 700; line-height: 1.3; }
+.b4-root .b4-pane dl { display: grid; grid-template-columns: 6.5em 1fr; gap: 8px 10px; margin: 0; font-size: calc(16px * var(--foms-fs, 1)); }
+.b4-root .b4-pane dt { color: var(--sub); font-weight: 400; }
+.b4-root .b4-pane dd { margin: 0; }
+.b4-root .b4-pane .next { background: var(--b); color: var(--t); border-radius: 10px; padding: 10px 12px; font-weight: 700; }
+.b4-root .b4-pane .act { width: 100%; min-height: 50px; font-size: calc(17px * var(--foms-fs, 1)); }
+.b4-root .b4-pane .dmsg { color: var(--sub); font-size: calc(15px * var(--foms-fs, 1)); margin: 0; min-height: 1.5em; }
+.b4-root .b4-pane .hint { color: var(--sub); margin: 0; }
+
+@media (max-width: 1800px) {
+  .b4-root .b4-main { grid-template-columns: minmax(0, 1fr) 340px; }
+  .b4-root .b4-board { grid-auto-columns: minmax(200px, 1fr); }
+  .b4-root .b4-strip { gap: 6px; }
+  .b4-root .b4-sep { width: 18px; }
+}
+@media (max-width: 1400px) {
+  .b4-root .b4-main { grid-template-columns: 1fr; height: auto; }
+  .b4-root .b4-left { border-right: 0; }
+  .b4-root .b4-board { max-height: 70vh; }
+  .b4-root .b4-pane { border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 760px) {
+  .b4-root .b4-top input { width: 100%; }
+  .b4-root .b4-top .stg { margin-left: 0; }
+  .b4-root .b4-top .seg { margin-left: 0; }
+  .b4-root .b4-board { grid-auto-flow: row; grid-auto-columns: auto; max-height: none; }
+  .b4-root .b4-colb { max-height: none; }
+  .b4-root .b4-strip .b3-tile { flex: 1 0 96px; min-height: 84px; }
+  .b4-root .b4-strip .b3-n { font-size: calc(22px * var(--foms-fs, 1)); }
+  .b4-root .b4-strip .b3-meta { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .b4-root .act,
+  .b4-root .tog { transition: background .15s; }
+}

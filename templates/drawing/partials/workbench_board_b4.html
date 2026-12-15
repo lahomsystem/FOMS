@@ -1,0 +1,45 @@
+{# 도면 작업실 PC 첫 화면 새 판(가로 모니터 날짜 판 B4) — 시안 drawing-workbench-mockup.html viewB4(L660-733) · paneB4.
+   서버는 틀(위 줄 · 날짜 줄 자리 · 단계 칸 자리 · 오른쪽 칸)만 먼저 그려 높이가 밀리지 않게 하고,
+   날짜 칸 · 카드 · 숫자는 workbench-board-*.js 가 data-board-rows / data-board-meta 로 채운다.
+   맥락 값 board_b4 = {rows_json, meta_json}(foms/web/drawing/workbench_board.py). #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-board-b4.css') }}?v=20261215a">
+<section class="b4-root b4-frame{% if erp_mobile_v2_enabled %} d-none d-lg-block{% endif %}" aria-label="도면 작업 판"
+         data-board-rows="{{ board_b4.rows_json }}" data-board-meta="{{ board_b4.meta_json }}">
+  <div class="b4-top">
+    <span class="name">도면 작업실</span>
+    <button type="button" class="tog" data-b4-mine aria-pressed="false">내 할 일만</button>
+    <input type="search" data-b4-q placeholder="고객 · 주문번호 찾기" aria-label="고객 · 주문번호 찾기" autocomplete="off">
+    <span class="stg" aria-label="단계 켜고 끄기">
+      <button type="button" class="b2-st st-wait" data-st2="WAITING" aria-pressed="true">대기중 <b data-b4-n="WAITING">0</b></button>
+      <button type="button" class="b2-st st-prog" data-st2="IN_PROGRESS" aria-pressed="true">작업중 <b data-b4-n="IN_PROGRESS">0</b></button>
+      <button type="button" class="b2-st st-ret" data-st2="RETURNED" aria-pressed="true">수정 요청됨 <b data-b4-n="RETURNED">0</b></button>
+      <button type="button" class="b2-st st-tra" data-st2="TRANSFERRED" aria-pressed="false">확정 대기 <b data-b4-n="TRANSFERRED">0</b><small>영업 차례</small></button>
+      <button type="button" class="b2-st st-fin" data-st2="FINAL_WAIT" aria-pressed="true">최종 도면 기다림 <b data-b4-n="FINAL_WAIT">0</b></button>
+      <button type="button" class="b2-st st-rdy" data-st2="READY" aria-pressed="true">생산 넘김 준비됨 <b data-b4-n="READY">0</b></button>
+      <a class="b2-st st-pro b4-prod" data-b4-prod href="#" aria-pressed="true">생산 중 <b data-b4-n="PRODUCTION">0</b></a>
+    </span>
+    <span class="seg" role="group" aria-label="날짜 기준">
+      <button type="button" data-k="dl" aria-pressed="true">도면 마감일로 보기</button>
+      <button type="button" data-k="cd" aria-pressed="false">시공일로 보기</button>
+    </span>
+    <a class="tog" data-b4-list href="#">목록으로 보기</a>
+  </div>
+  <div class="b4-strip" data-b4-strip aria-label="날짜 줄"></div>
+  <div class="b4-main">
+    <div class="b4-left">
+      <div class="b4-bh">
+        <h3 data-b4-title>&nbsp;</h3>
+        <button type="button" class="tog" data-b3mine aria-pressed="false">내 일만 <span data-b4-mine-n>0</span></button>
+        <span class="muted">칸마다 내 일 먼저 → 마감 빠른 순</span>
+      </div>
+      <div class="b4-board" data-b4-board aria-live="polite"></div>
+    </div>
+    <aside class="b4-pane" data-b4-pane>
+      <p class="hint">이 날에 고를 주문이 없어요. 위 날짜 줄에서 다른 날을 눌러 보세요.</p>
+    </aside>
+  </div>
+  <p class="b4-toast" data-b4-toast aria-live="polite">위 날짜 줄에서 날을 누르면 그날 주문이 단계별 칸으로 펼쳐져요. 주문을 누르면 오른쪽에 자세한 내용과 할 일 단추가 나와요.</p>
+</section>
+<script src="{{ url_for('static', filename='js/drawing/workbench-board-data.js') }}?v=20261215a" defer></script>
+<script src="{{ url_for('static', filename='js/drawing/workbench-board-render.js') }}?v=20261215a" defer></script>
+<script src="{{ url_for('static', filename='js/drawing/workbench-board-actions.js') }}?v=20261215a" defer></script>

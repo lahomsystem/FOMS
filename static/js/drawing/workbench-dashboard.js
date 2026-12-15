@@ -42,7 +42,7 @@
   }
 
   function isDrawingWorkbenchDashboard() {
-    return !!document.querySelector('#main-content .dw-process-map, .dw-process-map');
+    return !!document.querySelector('#main-content .dw-process-map, .dw-process-map, .b4-root[data-board-rows]');
   }
 
   function toggleSelectAll(checkbox) {
