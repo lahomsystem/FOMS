@@ -6,6 +6,8 @@
  * - 파일로 올린 도면: 파일마다 [도면 1 … n] [새 도면] 고르기(공용 drawing-fix-picks.js — 고름은 파일마다, 다른 파일이 고른 도면 ·
  *   고른 전달 대기 시트의 새 판이 바꾸는 도면은 단추 꺼짐). 창을 열 때마다 · 주문이 바뀌면 고름을 비운다(D2 검토 A · B · D).
  * - 확인 글은 '바뀐 도면' 계산(R1 = 서버 계획) 하나로만 말한다(검토 C).
+ * - '교체 대상 도면 선택' 칸은 R1 이 쓰인다고 할 때만 보인다(targets_needed — 같은 시트 자리를 못 찾은 마법사 시트뿐). 직접 올린
+ *   파일은 아래 고르기 한 곳에서만 고른다(2026-12-15 사장님 "위에서 이미 고르는데 아래 단추는 왜 있냐").
  * - 인라인 submitTransfer 가 check(메모 · 고르기) · confirmSend(확인 한 번) · attachPicks · send(409 안전띠)를 부른다.
  * 자료(주문 · 확정 도면 · 도면 상태)는 지금 페이지의 #erp-drawing-workbench-config 를 읽는다.
  */
@@ -71,12 +73,27 @@
     };
   }
 
+  /** 교체 대상 칸 — 교체 방식에서도 이번 전달에 쓰일 때만 보인다. 숨기면 고른 것도 비운다(미리 보기를 못 받으면 보인 채). */
+  function syncTargets(needed) {
+    var wrap = document.getElementById('dw-transfer-target-wrap');
+    var mode = String((document.getElementById('dw-transfer-mode') || {}).value || '').toUpperCase();
+    if (!wrap || mode !== 'REPLACE') { return; }
+    wrap.style.display = needed ? 'block' : 'none';
+    if (needed) { return; }
+    Array.prototype.forEach.call(document.querySelectorAll('#dw-transfer-target-cards .drawing-target-card'), function (card) {
+      card.classList.remove('selected');
+      var box = card.querySelector('.drawing-target-checkbox');
+      if (box) { box.checked = false; }
+    });
+  }
+
   function refresh() {
     if (!active()) { return; }
     window.clearTimeout(timer);
     timer = window.setTimeout(function () {
       window.FomsFixSend.preview(cfg().order_id, sendPlan()).then(function (plan) {
         window.FomsFixSend.setChanged(changedEl(), plan);
+        syncTargets(!plan || plan.targets_needed !== false);
         var before = pickBox() ? picks.list().join('|') : '';
         sheetTaken = (plan && plan.sheet_taken) || [];
         renderPicks();
@@ -123,7 +140,7 @@
       var t = e.target;
       if (!t || !active()) { return; }
       if (t.id === 'dw-transfer-files' || (t.classList && t.classList.contains('dw-pending-checkbox'))) { renderPicks(); refresh(); }
-      else if (t.id === 'dw-transfer-mode') { refresh(); }
+      else if (t.id === 'dw-transfer-mode') { syncTargets(false); refresh(); }   // 미리 보기가 쓰인다고 하면 다시 보인다
     });
     document.addEventListener('click', function (e) {
       var t = e.target && e.target.closest ? e.target : null;
@@ -138,6 +155,7 @@
     document.addEventListener('show.bs.modal', function (e) {
       if (e.target && e.target.id === 'dwTransferModal' && active()) {
         if (pickBox()) { picks.reset(); }
+        syncTargets(false);
         renderPicks();
         refresh();
       }
