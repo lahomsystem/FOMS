@@ -27,7 +27,7 @@ from foms.services.installer_pay.names import norm_name, split_name
 from foms.services.orders.as_cycle_view import cycle_symptom_text
 from foms.services.orders.as_fault import is_fault
 
-__all__ = ["as_case_dict", "as_cases_from_structured", "auto_as_line", "case_for", "main_keys", "with_case"]
+__all__ = ["as_case_dict", "as_cases_from_structured", "auto_as_line", "case_for", "fault_own_line", "main_keys", "with_case"]
 
 #: AS 줄에 보일 AS 내용 앞부분 글자 수.
 CONTENT_MAX = 40
@@ -141,3 +141,11 @@ def as_case_dict(line: AsLine) -> dict[str, Any]:
     return {"cycle_id": case.cycle_id if case else None, "installer_fault": bool(case and case.fault),
             "billing": case.billing if case else "", "customer_amount": case.customer_amount if case else None,
             "as_content": case.content if case else "", "fault_own": line.fault_own}
+
+
+def fault_own_line(line: AsLine, mains: frozenset[str]) -> AsLine:
+    """확정 행으로 세운 줄도 시공 잘못 건에 본 시공자가 나갔으면 넣은 금액과 상관없이 0원으로 닫는다(사장님: 시공자 잘못이면 무상)."""
+    case = line.case
+    if line.absent or case is None or not case.fault or norm_name(line.worker) not in mains:
+        return line
+    return replace(line, amount=0, confirmed=True, checks=(), fault_own=True)
