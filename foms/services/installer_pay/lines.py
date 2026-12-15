@@ -65,6 +65,7 @@ from foms.services.installer_pay.line_types import (  # noqa: F401  (바깥에�
     Roster,
 )
 from foms.services.installer_pay.order_input import as_workers_changed, order_from_structured
+from foms.services.installer_pay.pending import pending_of
 
 __all__ = [
     "AS_STATUSES",
@@ -317,6 +318,7 @@ class _Builder:
             if (missing or not built) and not self.dismissed(day, order.order_id, item, REASON_ZERO_UNITS):
                 self.result.checks.append(Check(REASON_ZERO_UNITS, day, order.order_id, item.ref, item_name=item.name,
                                                 item_units=units_text(item.units)))
+                self.result.pending.extend(pending_of(ours, self.key, self.used_overrides, day, order.order_id, item))
             return
         share = units / len(ours)
         for n in ours:

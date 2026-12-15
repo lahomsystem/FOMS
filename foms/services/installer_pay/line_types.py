@@ -212,6 +212,18 @@ class ClearedItem:
 
 
 @dataclass(frozen=True)
+class PendingItem:
+    """자수를 못 읽어(0) 줄이 안 생긴 품목 — 그 품목의 시공자(우리 기사님)마다 하나. 내역 창이 '자수를 못 읽음' 줄로만 보인다.
+    돈 셈 · 확인 필요 건수에는 들지 않는다(확인 필요 카드는 :class:`Check` 가 품목당 한 장으로 따로 낸다)."""
+
+    worker_key: str
+    day: str
+    order_id: int
+    item_ref: str
+    item_name: str
+
+
+@dataclass(frozen=True)
 class ProductLine:
     """제품 시공 줄(기사님 · 날 · 주문 · 품목)."""
 
@@ -293,3 +305,4 @@ class LinesResult:
     checks: list[Check] = field(default_factory=list)
     names: dict[str, str] = field(default_factory=dict)   # 기사 열쇠 → 보여 줄 이름(처음 나온 것)
     cleared: list[ClearedItem] = field(default_factory=list)   # 시공자를 지워 시공비에서 뺀 품목
+    pending: list[PendingItem] = field(default_factory=list)   # 자수를 못 읽어 줄이 안 생긴 품목(보이기만, 셈 밖)
