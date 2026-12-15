@@ -27,6 +27,7 @@ from alembic.operations import Operations
 from alembic.script import ScriptDirectory
 from sqlalchemy import JSON, String, Text, create_engine, inspect, select
 from sqlalchemy import text as sql_text
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.dialects.postgresql import JSONB
 
 from db import db_session
@@ -216,7 +217,7 @@ def test_aistaff_01_chains_onto_csagent_09_keeps_one_head_and_matches_the_model(
         assert column.nullable and column.server_default is None and column.default is None, name
         assert isinstance(column.type, type_), name
     assert table.c.judge_votes.type.length == 64
-    assert isinstance(table.c.tries.type.dialect_impl(create_engine("postgresql://u@h/d").dialect), JSONB)
+    assert isinstance(table.c.tries.type.dialect_impl(postgresql.dialect()), JSONB)
     script = ScriptDirectory.from_config(Config(str(ROOT / "alembic.ini")))
     heads = script.get_heads()
     assert len(heads) == 1 and "aistaff_01" in {rev.revision for rev in script.walk_revisions("base", heads[0])}
