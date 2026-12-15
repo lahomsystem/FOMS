@@ -49,7 +49,13 @@ let pendingChecked = [];
 global.window = global;
 global.document = {
   getElementById: (id) => byId[id] || null,
-  querySelectorAll: (sel) => (sel.indexOf('dw-pending-checkbox') >= 0 ? pendingChecked.map((v) => ({ value: v })) : []),
+  querySelectorAll: (sel) => (sel.indexOf('dw-pending-checkbox') < 0 ? [] : sel.indexOf(':checked') >= 0
+    ? pendingChecked.map((v) => ({ value: v }))
+    // 체크 칸 그대로 — 풀면(checked=false) 대기 목록에서 빠지고, change 를 내면 문서 듣개가 받는다(releaseSheet)
+    : pendingChecked.map((v) => ({ value: v,
+      get checked() { return pendingChecked.indexOf(v) >= 0; },
+      set checked(x) { if (!x) { pendingChecked = pendingChecked.filter((p) => p !== v); } },
+      dispatchEvent() { fire('change', { id: 'x', classList: { contains: (c) => c === 'dw-pending-checkbox' } }); return true; } }))),
   createElement: (tag) => el(tag),
   createTextNode: (text) => { const t = el('#text'); t.textContent = text; return t; },
   addEventListener(name, fn, capture) { (docListeners[name] = docListeners[name] || []).push({ fn, capture: !!capture }); },
@@ -111,6 +117,11 @@ const W = window.FomsWorkbenchFix;
     out.fileThumb = thumbOf(rows.children[0].children[0]);
     chip(1, '도면 1');   // 꺼진 단추 — 눌러도 안 바뀐다(가짜 DOM 도 disabled 면 click 을 안 낸다)
     out.steps.push({ at: 'second_tried', check: W.check('메모') });
+    // 대기 시트 s2 자리 도면 2 를 누르면 — s2 를 이번 전달에서 빼고 이 파일로 바꾼다(주문 6385, 2026-12-15)
+    chip(1, '도면 2');
+    out.steps.push({ at: 'released', view: view(), pending: pendingChecked.slice(), whys: rows.children.map((row) => (row.children[2] ? row.children[2].textContent : '')) });
+    await tick();
+    out.lastPreview = previews[previews.length - 1];
   } else if (scenario === 'dropped') {
     chip(0, '도면 3');   // 미리 보기 전 — 아직 고를 수 있다
     out.steps.push({ at: 'before_preview', view: view() });
