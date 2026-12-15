@@ -1688,6 +1688,8 @@
           });
           const data = await readTimelineJson(res);
           if (!data.success) throw new Error(data.error || data.message || '시공 잘못 표시를 저장하지 못했습니다');
+          // 옆 'AS 내용' 요약 칸도 방금 남은 기록 한 줄로 바꾼다(새로 고침 없이).
+          replaceAsCellSummary(orderId, data.data && data.data.cell_html);
           await refreshRoundChart(orderId);
         } catch (err) {
           alert(String(err && err.message || err || '시공 잘못 표시를 저장하지 못했습니다'));
