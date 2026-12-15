@@ -453,7 +453,8 @@ def run_eval_grow(session: Any, *, now: datetime.datetime, client: Any = None) -
         session.rollback()
         try:  # 돈을 쓴 뒤 터졌을 수 있다 — 같은 날 다음 걸음이 같은 차례를 다시 풀지 않게 그날을 닫는다
             _close_day(session, kst_now(now).date().isoformat(), done=True)
-        except Exception:  # noqa: BLE001
+        except Exception as close_exc:  # noqa: BLE001
             session.rollback()
+            logger.warning("[AI 시험 늘리기] 그날 닫기 실패 code=%s", type(close_exc).__name__)
         logger.warning("[AI 시험 늘리기] 실패 — 바퀴는 이어 간다 code=%s", exc.code if isinstance(exc, BrainError) else type(exc).__name__)
         return {"error": type(exc).__name__}
