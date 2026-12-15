@@ -138,12 +138,13 @@ def _final(pg_engine, order_id):
 @pytest.mark.parametrize("mode", ["lock", "plain"])
 def test_confirm_approve_waits_for_concurrent_revision_request(pg_engine, pg_app, monkeypatch, mode):
     """① B=수정요청(RETURNED) · A=고객컨펌 승인 → A 409, 최종 CONFIRM·RETURNED."""
-    oid, sales_actor = _seed(pg_engine, stage="CONFIRM", user_team="SALES",
-                             extra_sd={"quests": [confirm_quest_open()]})
+    # 고객컨펌 → 생산 넘기기는 도면팀 몫(2026-12-15) — 실행자는 도면팀이다.
+    oid, drawing_actor = _seed(pg_engine, stage="CONFIRM", user_team="DRAWING",
+                               extra_sd={"quests": [confirm_quest_open()]})
     if mode == "plain":
         monkeypatch.setattr(quest_api, "lock_order_row", _plain_fetch)
 
-    out = _race(pg_engine, pg_app, oid, sales_actor, f"/api/orders/{oid}/quest/approve")
+    out = _race(pg_engine, pg_app, oid, drawing_actor, f"/api/orders/{oid}/quest/approve")
 
     sd, stage, _runs = _final(pg_engine, oid)
     if mode == "plain":
