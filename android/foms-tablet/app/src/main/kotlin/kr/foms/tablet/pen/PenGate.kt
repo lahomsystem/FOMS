@@ -40,11 +40,19 @@ data class PenGateConfig(
      * 0 이면 살아난 점부터 그린다(기본).
      */
     val leadBackfillPx: Float = 0f,
+    /**
+     * onThreshold 를 넘은 뒤에도 이 값 이상 표본이 나와야 비로소 그린다(그 사이 표본은 모아 두었다 한꺼번에).
+     * 12-15 운영 0.3.4: 펜을 띄운 채 2~4초 움직인 가짜 3획이 최대 필압 0.113 · 0.113 · 0.094 로 0.09 를 넘겨
+     * 저장됐다(되살린 보류 301 · 312 표본). 같은 기록의 실제 획 31개는 최대 0.578 이상, 12-10 원자료 실제 획은
+     * 전부 0.2 이상이고 0.09 → 0.2 까지 0~16ms. 사장님 승인(12-15 "둘 다").
+     */
+    val confirmThreshold: Float = 0.2f,
 ) {
     init {
         require(onThreshold > 0f && offThreshold > 0f) { "문턱은 0 보다 커야 합니다" }
         require(offThreshold <= onThreshold) { "끄는 문턱은 켜는 문턱보다 높을 수 없습니다" }
         require(leadBackfillPx >= 0f) { "leadBackfillPx 는 0 이상" }
+        require(confirmThreshold >= onThreshold) { "확정 문턱은 켜는 문턱 이상" }
     }
 }
 
@@ -93,11 +101,14 @@ data class PenGateStats(
  * 3. 끝 끌림: 살아난 뒤 필압이 offThreshold 미만이면 보류에 쌓는다.
  *    다시 offThreshold 이상이 되면 보류를 그리고 이어 간다. UP 까지 안 오르면 보류는 버린다.
  * 4. 한 번도 살아나지 못한 획은 통째로 버린다.
+ * 5. 확정: onThreshold 를 넘은 뒤 confirmThreshold 이상이 나올 때까지는 그리지 않고 모은다(후보).
+ *    확정되면 후보 전부를 한꺼번에 내고, 끝까지 확정 안 되면 4 처럼 버린다(뜬 펜 가짜 획).
  */
 class PenGate(private val config: PenGateConfig = PenGateConfig()) {
     private var alive = false
     private var active = false
     private val preAlive = ArrayList<PenSample>()
+    private val candidate = ArrayList<PenSample>()
     private val pending = ArrayList<PenSample>()
     private val drawn = ArrayList<PenSample>()
     private var strokeSamples = 0
@@ -128,12 +139,16 @@ class PenGate(private val config: PenGateConfig = PenGateConfig()) {
         strokeSamples++
         val out = ArrayList<PenSample>(1)
         if (!alive) {
-            if (sample.pressure >= config.onThreshold) {
-                alive = true
-                emitLeadBackfill(out, sample)
-                out += sample
-            } else {
+            if (candidate.isEmpty() && sample.pressure < config.onThreshold) {
                 preAlive += sample
+            } else {
+                candidate += sample
+                if (sample.pressure >= config.confirmThreshold) {
+                    alive = true
+                    emitLeadBackfill(out, candidate.first())
+                    out += candidate
+                    candidate.clear()
+                }
             }
         } else if (sample.pressure >= config.offThreshold) {
             if (pending.isNotEmpty()) {
@@ -227,6 +242,7 @@ class PenGate(private val config: PenGateConfig = PenGateConfig()) {
         alive = false
         active = false
         preAlive.clear()
+        candidate.clear()
         pending.clear()
         drawn.clear()
         strokeSamples = 0

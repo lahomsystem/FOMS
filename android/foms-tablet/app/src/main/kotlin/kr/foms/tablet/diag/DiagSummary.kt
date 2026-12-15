@@ -57,6 +57,8 @@ object DiagSummary {
         boxPx: Float = 0f,
         gapMs: Long = -1L,
         model: String = "",
+        canceled: Boolean = false,
+        palm: Int = 0,
     ): Map<String, Any> = linkedMapOf<String, Any>(
         "src" to "app",
         "gate" to if (saved) "save" else "drop",
@@ -71,7 +73,12 @@ object DiagSummary {
         "len" to r1(lenPx),
         "box" to r1(boxPx),
         "gapms" to gapMs,
-    ).also { if (model.isNotEmpty()) it["mdl"] = model }
+    ).also {
+        if (model.isNotEmpty()) it["mdl"] = model
+        // 0.3.5: 안드로이드가 획을 취소했나(손바닥 거부 등) · 획 동안 펜 아닌 손이 몇 번 닿았나
+        if (canceled) it["cx"] = 1
+        if (palm > 0) it["palm"] = palm
+    }
 }
 
 /**

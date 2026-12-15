@@ -86,6 +86,7 @@ class InkOverlay(
     private var segLastMs = 0L
     // 작게 쓴 획과 뜬 펜 가짜를 가르려고 재는 값(12-14 운영: 버린 21획이 필압으로는 둘을 못 가름)
     private var segLen = 0f
+    private var segPalm = 0
     private var segPrevX = 0f
     private var segPrevY = 0f
     private var segMinX = 0f
@@ -209,6 +210,7 @@ class InkOverlay(
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 val i = ev.actionIndex
                 if (penPointer < 0 && canInk(ev, i)) startSegment(ev, i)
+                else if (penPointer >= 0 && !isPen(ev.getToolType(i))) segPalm++
             }
             MotionEvent.ACTION_MOVE -> {
                 val i = if (penPointer >= 0) ev.findPointerIndex(penPointer) else -1
@@ -256,6 +258,7 @@ class InkOverlay(
         segFirstMs = ev.eventTime
         segLastMs = ev.eventTime
         segLen = 0f
+        segPalm = (0 until ev.pointerCount).count { it != i && !isPen(ev.getToolType(it)) }
         segGapMs = if (lastPenUpMs > 0) ev.eventTime - lastPenUpMs else -1L
         segStats = gate.stats()
         if (tool.draws) {
@@ -451,7 +454,7 @@ class InkOverlay(
         segWet = null
         if (tool == null) return
         if (tool.draws) stitcher.onDropped() else if (segFeedDown) segEnd?.let { sendFeed("up", it) }
-        DiagQueue.add(summary(false, false))
+        DiagQueue.add(summary(false, false, canceled = true))
         checkDue()
     }
 
@@ -572,7 +575,7 @@ class InkOverlay(
         return Brush.createWithColorIntArgb(StockBrushes.marker(), color, size, BRUSH_EPSILON)
     }
 
-    private fun summary(saved: Boolean, joined: Boolean): Summary {
+    private fun summary(saved: Boolean, joined: Boolean, canceled: Boolean = false): Summary {
         val st = gate.stats()
         return DiagSummary.app(
             saved = saved,
@@ -587,6 +590,8 @@ class InkOverlay(
             boxPx = maxOf(segMaxX - segMinX, segMaxY - segMinY),
             gapMs = segGapMs,
             model = MODEL_TAG,
+            canceled = canceled,
+            palm = segPalm,
         )
     }
 
