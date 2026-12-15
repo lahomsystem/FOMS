@@ -126,7 +126,7 @@
     var c = td('s-ipp-num');
     add(c, el('div', '', (P.unitsExact || P.units)(l.units) + '자'));   // 둘째 자리까지 — 곱이 맞게
     var n = Number(l.share) > 0 ? Math.round(Number(l.item_units) / Number(l.share)) : 1;   // share = 품목 자수 ÷ 함께한 사람 수
-    if (n > 1) add(c, small(P.unitsExact(l.item_units) + '자를 ' + n + '명이 나눔'));   // 나누기 전 자수도 같이(12-15 사장님) · 혼자면 안 쓴다
+    if (n > 1) add(c, el('span', 's-ipp-small s-ipp-split', P.unitsExact(l.item_units) + '자를 ' + n + '명이 나눔'));   // 나누기 전 자수도 같이(12-15 사장님) · 혼자면 안 쓴다
     // 크기별 값(공틀도어 · 냉장고장 리폼 · 이전 시공 · 홈바장 5자 미만)은 1자 단가 대신 셈한 근거를 보인다
     add(c, small(l.price_label || (l.unit_price == null ? '1자 단가 없음' : '× ' + won(l.unit_price))));
     return c;
