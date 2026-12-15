@@ -114,7 +114,11 @@ def test_removing_the_middle_file_keeps_each_pick_on_its_own_file():
 
 
 def test_a_drawing_taken_by_another_file_or_a_waiting_sheet_is_switched_off():
-    one, tried = _wb("same")["steps"]
+    out = _wb("same")
+    one, tried = out["steps"]
+    # 꺼진 단추마다 까닭 한 줄(2026-12-15 사장님 "도면 1 버튼은 눌리지 않아")
+    other = "도면 2는 함께 보내는 마법사 도면으로 바뀌어서 고를 수 없어요. 도면 1은 다른 파일이 이미 골랐어요."
+    assert out["whys"] == ["도면 2는 함께 보내는 마법사 도면으로 바뀌어서 고를 수 없어요.", other, other]
     assert one["view"][0]["chips"] == ["도면 1*", "도면 2(off)", "도면 3", "새 도면"]       # 도면 2 = 대기 시트 s2 새 판
     assert one["view"][1]["chips"] == ["도면 1(off)", "도면 2(off)", "도면 3", "새 도면"]   # 도면 1 = a 가 고름
     assert tried["check"] == "바꿀 도면을 골라 주세요."                                   # 꺼진 단추는 안 골라짐
@@ -133,3 +137,10 @@ def test_reopening_the_window_or_another_order_clears_the_picks():
     assert all("*" not in chip for row in reopened["view"] for chip in row["chips"])
     assert reopened["check"] == "바꿀 도면을 골라 주세요."
     assert other["check"] == "바꿀 도면을 골라 주세요." and other["noteCheck"] == "공장에 남길 메모를 적어 주세요."
+
+
+def test_replace_target_box_shows_only_when_this_transfer_uses_it():
+    """2026-12-15 사장님 "위에서 이미 고르는데 아래 단추는 왜 있냐" — 생산 · 시공 단계 교체 방식의 '교체 대상' 칸은 미리 보기
+    ``targets_needed`` 가 참일 때만 보인다(직접 올린 파일은 아래 고르기 한 곳). 모르면 보인 채, 교체 방식이 아니면 안 건드림."""
+    steps = {s["at"]: s["display"] for s in _wb("targets")["steps"]}
+    assert steps == {"mode_changed": "none", "unused": "none", "used": "block", "unknown": "block", "append": "none"}
