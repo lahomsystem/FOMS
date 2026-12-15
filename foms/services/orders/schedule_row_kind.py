@@ -41,6 +41,8 @@ AS_VISIT_TOO_TEXT = "AS 방문도"
 #: 읽기 모델이 줄 객체에 붙이는 칸 이름 — 그날 일정으로 정한 줄 종류.
 ROW_IS_AS_ATTR = "schedule_row_is_as"
 ROW_AS_VISIT_TOO_ATTR = "schedule_as_visit_too"
+#: 줄 종류를 정한 날(하루 보기의 그날 · 기간 보기의 시작일, 모르면 None) — 본 시공자 이름을 그날 기준으로 고를 때 읽는다.
+ROW_DAY_ATTR = "schedule_row_day"
 
 
 class RowKind(NamedTuple):

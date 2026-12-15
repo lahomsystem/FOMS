@@ -49,6 +49,7 @@ from foms.services.orders.structured_data_readers import (
     normalize_construction_workers as _normalize_construction_workers,
 )
 from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, is_split, normalize_item_workers
+from foms.services.shipment.main_installers import MAIN_INSTALLERS_KEY, MAIN_ITEM_WORKERS_KEY, MAIN_UNTIL_KEY
 from foms.services.orders.order_field_change_writer import record_field_changes
 from foms.services.orders.order_flag_permissions import (
     can_toggle_factory2_flag,
@@ -498,6 +499,8 @@ _SHIPMENT_SERVER_OWNED_KEYS = (
     'separate_items',
     # 제품별 시공자 품목 칸(설계서 2026-12-04-per-item-installer §5.4) — 출고 저장 API 만 쓴다. 같은 까닭(옛 사본 되싣기).
     ITEM_WORKERS_KEY,
+    # 본 시공자 칸 3개(설계서 2026-12-15-as-main-installer-and-as-pay) — AS 접수 · 접수 취소만 쓴다. 같은 까닭(옛 사본 되싣기).
+    MAIN_INSTALLERS_KEY, MAIN_ITEM_WORKERS_KEY, MAIN_UNTIL_KEY,
     # 제품별 상차지(2026-12-07 상차지 정하기) — 출고 저장 API(/api/erp/shipment/update)만 쓴다. 같은 까닭(옛 사본 되싣기).
     # 도장(load_changed)도 같이 지킨다 — 폼이 옛 도장을 되실으면 이미 돌아온 바뀜이 살아난다.
     'item_load', 'load_changed', 'load_chain',

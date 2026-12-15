@@ -5,7 +5,8 @@
 from __future__ import annotations
 
 from foms.services.shipment.main_installers import (
-    MAIN_INSTALLERS_KEY, MAIN_ITEM_WORKERS_KEY, main_names, main_view, related_names, remember_main,
+    MAIN_INSTALLERS_KEY, MAIN_ITEM_WORKERS_KEY, MAIN_UNTIL_KEY, forget_main, main_applies, main_names, main_view,
+    related_names, remember_main,
 )
 from tests.domains.test_as_cancel import _cancel, _login, _order, _register, _reload
 from tests.domains.test_as_cancel_restore import _edit_sd
@@ -71,3 +72,17 @@ def test_reception_while_still_building_leaves_no_main_installer(client) -> None
     _register(client, oid, source_screen="erp_construction_dashboard")
     shipment = _reload(oid).structured_data["shipment"]
     assert shipment["construction_workers"] == ["가짜기사"] and MAIN_INSTALLERS_KEY not in shipment
+
+
+def test_main_applies_only_up_to_the_reception_day() -> None:
+    shipment: dict = {"construction_workers": []}
+    assert remember_main(shipment, ["가짜본기사"], None, "2026-12-10") is True
+    assert shipment[MAIN_UNTIL_KEY] == "2026-12-10"
+    sd = {"shipment": {**shipment, "construction_workers": ["가짜재시공기사"]}}
+    assert main_applies(sd, "2026-12-03") and main_applies(sd, "2026-12-10") and main_applies(sd, None)
+    assert main_applies(sd, "2026-12-11") is False
+    assert main_view(sd, "2026-12-11") is sd and main_view(sd, "2026-12-10")["shipment"]["construction_workers"] == ["가짜본기사"]
+    # 접수 날이 없는 옛 칸은 모든 날에 쓴다. 칸을 지우면 접수 날도 같이 지운다.
+    assert main_applies({"shipment": {MAIN_INSTALLERS_KEY: ["가짜본기사"]}}, "2027-01-01") is True
+    forget_main(shipment)
+    assert MAIN_INSTALLERS_KEY not in shipment and MAIN_UNTIL_KEY not in shipment

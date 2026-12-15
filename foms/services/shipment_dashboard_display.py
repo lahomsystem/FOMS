@@ -18,6 +18,7 @@ from foms.services.orders.as_log import latest_client_log_text
 from foms.services.orders.as_schedule_link import SOURCE_SHIPMENT, read_link
 from foms.services.orders.schedule_row_kind import (
     ROW_AS_VISIT_TOO_ATTR,
+    ROW_DAY_ATTR,
     ROW_IS_AS_ATTR,
     SHIPMENT_OPEN_STAGE_CODES,
     as_hides_main_flow,
@@ -92,6 +93,7 @@ def attach_shipment_row_kinds(
         kind = row_kind(r, on_construction_date=bool(cons_days), on_as_visit_date=bool(visit_days),
                         stages=SHIPMENT_OPEN_STAGE_CODES)
         setattr(r, ROW_IS_AS_ATTR, kind.is_as)
+        setattr(r, ROW_DAY_ATTR, str(target_date) if target_date else (str(date_from) if use_range else None))
         # "AS 방문도"는 시공과 AS 방문이 같은 날일 때만 — 기간 보기에서 다른 날 방문까지 붙이면 그날 일로 읽힌다.
         setattr(r, ROW_AS_VISIT_TOO_ATTR, kind.as_visit_too and bool(cons_days & visit_days))
 

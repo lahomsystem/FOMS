@@ -100,3 +100,18 @@ def test_no_cycle_before_is_not_target(run_tool):
     order = _order(6, [_cycle([]), _cycle(None)])
     stats, _, _, _ = run_tool([order])
     assert stats["found"] == 0
+
+
+def test_writes_received_day_of_that_cycle(run_tool):
+    first = dict(_cycle(["김철수"]), received_date="2026-11-02")
+    order = _order(7, [dict(_cycle([]), received_date="2026-10-01"), first, dict(_cycle(["이AS"]), received_date="2026-12-01")])
+    _, _, text, _ = run_tool([order], apply=True)
+    assert order.structured_data["shipment"]["main_installers_until"] == "2026-11-02"
+    assert "접수 날=2026-11-02" in text
+
+
+def test_no_received_day_writes_no_until(run_tool):
+    order = _order(8, [dict(_cycle(["김철수"]), received_date="모름")])
+    run_tool([order], apply=True)
+    shipment = order.structured_data["shipment"]
+    assert shipment["main_installers"] == ["김철수"] and "main_installers_until" not in shipment

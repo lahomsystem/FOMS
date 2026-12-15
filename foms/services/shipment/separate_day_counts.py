@@ -54,9 +54,10 @@ def _named_separate_by_day(base: Any, date_strs: list[str], sep_map: dict[str, s
     """
     rows = (_construction_rows(base, date_strs)
             .with_entities(Order.id, OrderScheduleDate.date, _WORKERS, _MAIN_WORKERS).all())
-    # 시공 일정 줄은 시공 줄이다 — 본 시공자 칸이 있으면 그 이름으로(판정의 ``as_row=False`` 와 같다).
+    # 시공 일정 줄은 시공 줄이다 — 본 시공자 칸이 있으면 그 이름으로 읽되, 칸을 적은 AS 접수 날 뒤 시공일(다시 시공)은
+    # 지금 시공자 칸으로 읽으므로 두 칸 어느 쪽이든 별도 이름이 있으면 고르고, 그날 이름은 아래 판정(``as_row=False``)이 가른다.
     pairs = {(int(oid), str(day)) for oid, day, workers, main in rows
-             if names_hit({"shipment": {"construction_workers": main or workers}}, sep_map)}
+             if any(names_hit({"shipment": {"construction_workers": names}}, sep_map) for names in (main, workers) if names)}
     pairs.update((int(oid), str(day)) for oid, day in pending.items())
     if not pairs:
         return {}

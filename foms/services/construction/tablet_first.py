@@ -107,11 +107,11 @@ def _day_pairs(days: list[str], *, with_kinds: bool = False) -> Any:
 class _DayRow:
     """그날 하나의 줄 — ORM 주문을 감싸 그날 품목 · 줄 종류를 따로 든다(ORM 객체에 속성을 붙이지 않는다)."""
 
-    __slots__ = ("order", "day", "shipment_visible_items", "schedule_row_is_as", "schedule_as_visit_too")
+    __slots__ = ("order", "day", "shipment_visible_items", "schedule_row_is_as", "schedule_as_visit_too", "schedule_row_day")
 
     def __init__(self, order: Any, day: str, *, has_cons: bool = True, has_as: bool = False) -> None:
         self.order = order
-        self.day = day
+        self.day = self.schedule_row_day = day  # 본 시공자 이름도 그날로 고른다(schedule_row_kind.ROW_DAY_ATTR)
         self.shipment_visible_items = visible_items_for_dates(order, target_date=day)
         # 짝이 맞은 시공 줄이 있으면 시공 줄(같은 날 AS 방문 줄도 있으면 "AS 방문도"), AS 방문 줄만이면 AS 줄.
         self.schedule_row_is_as = not has_cons

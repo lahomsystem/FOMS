@@ -159,3 +159,27 @@ def test_month_view_main_line_uses_main_installer():
     assert [ln.worker for ln in out.product_lines] == ["김일"]
     assert REASON_WORKERS_CHANGED not in {c.reason for c in out.checks}
     assert [(ln.worker, ln.salaried) for ln in out.as_lines] == [("최에이", True)]
+
+
+def test_fault_own_without_main_cell_uses_current_workers():
+    """본 시공자 칸이 없어도 AS 접수가 시공자 칸을 안 비웠으면 지금 칸이 본 시공자다 — 그 사람이 나간 시공 잘못 AS 는 0원."""
+    sd = _sd(None, cycles=[_cycle("c2", AS_DAY, installer_fault={"value": True})], now=("김일",))
+    sd["schedule"]["as_visit"] = {"date": AS_DAY}
+    got = _from(sd)
+    assert (got.workers_changed, got.main_workers) == (False, ("김일",))
+    [line] = _build([replace(got, as_workers=("김일",))]).as_lines
+    assert (line.worker, line.amount, line.confirmed, line.fault_own) == ("김일", 0, True, True)
+
+
+def test_month_view_reinstall_after_reception_uses_current_workers():
+    """본 시공자 칸은 그 칸을 적은 AS 접수 날까지만 — 그 뒤 새 시공일(다시 시공) 품목은 지금 시공자 칸이다."""
+    _load_app_or_skip()
+    from foms.services.installer_pay.month_view import _order_in
+
+    sd = _sd(["김일"], cycles=[_cycle("c2")], now=("이이",))
+    sd["shipment"]["main_installers_until"] = "2026-12-05"
+    sd["items"] = [{"product_name": "붙박이장"}, {"product_name": "붙박이장", "construction_date": "2026-12-20"}]
+    row = SimpleNamespace(id=9, structured_data=sd, status="CONSTRUCTION", is_regional=False,
+                          shipping_scheduled_date=None, scheduled_date=None)
+    order = _order_in(row, {})
+    assert [(i.dates, i.workers) for i in order.items] == [((D,), ("김일",)), (("2026-12-20",), ("이이",))]
