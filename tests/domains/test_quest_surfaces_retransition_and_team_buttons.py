@@ -250,8 +250,9 @@ def test_대조군_수정권한만_있고_담당자_승인권한이_없으면_�
 
 def test_대조군_담당자_승인권한만_있으면_수정권한이_없어도_승인_버튼이_있다(client):
     """PC 그리드 — can_edit_erp=False·can_assignee_approve=True 는 버튼 1개(막다른 길 0)."""
-    user = _db_user("grid_assignee_prod", role="STAFF", team="PRODUCTION")
-    order = _db_order_with_assignee_quest("CONFIRM", "담당자 승인 양성", ["PRODUCTION"])
+    # 고객컨펌 단계 넘기기는 도면팀 몫(2026-12-15).
+    user = _db_user("grid_assignee_drw", role="STAFF", team="DRAWING")
+    order = _db_order_with_assignee_quest("CONFIRM", "담당자 승인 양성", ["DRAWING"])
     order_id = order.id
 
     html = _grid_html(client, user, "고객컨펌")

@@ -89,6 +89,19 @@
     color: #0b4fbf;
 }
 
+/* 전체 교체에서 어느 파일도 이어받지 않는 옛 도면 — 보내면 빠진다(2026-12-15) */
+.dfx-chip.is-dropped {
+    border-color: #e5484d;
+    background: #fdecec;
+    color: #a1262b;
+}
+
+.dfx-chip-drop {
+    margin-left: 4px;
+    font-size: calc(12px * var(--foms-fs, 1));
+    font-weight: 700;
+}
+
 /* 다른 파일이 고른 도면 · 고른 대기 시트가 바꾸는 도면 — 못 고른다(D2 검토 D) */
 .dfx-chip:disabled {
     border-style: dashed;

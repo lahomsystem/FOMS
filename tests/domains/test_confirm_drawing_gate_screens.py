@@ -82,7 +82,8 @@ def test_pc_grid_non_admin_sees_reason_instead_of_approve_button(client):
     # 대조군: 같은 사람·CONFIRMED 주문은 보통 버튼, 이유 줄 없음.
     control = _grid_row_block(html, ok)
     assert _REASON_ATTR not in control
-    assert 'class="btn btn-primary fw-semibold ms-2 erp-btn-approve-assignee"' in control
+    # 고객컨펌 → 생산 넘기기는 도면팀 몫(2026-12-15) — 영업에게는 넘기기 단추가 없다.
+    assert "erp-btn-approve-assignee" not in control
     # 화면 == 서버: 막힌 주문 승인은 409 DRAWING_STATUS, 문구가 화면 이유와 같다.
     resp = client.post(f"/api/orders/{blocked}/quest/approve", json={})
     assert resp.status_code == 409 and resp.get_json()["message"] == _RETURNED_REASON
@@ -131,7 +132,8 @@ def test_mobile_queue_card_reason_and_admin_warning(client, monkeypatch):
     assert _REASON_ATTR in card and _RETURNED_REASON in card
     assert "erp-queue-card__quest-approve" not in card
     control = _card(html, ok)
-    assert _REASON_ATTR not in control and "erp-queue-card__quest-approve" in control
+    # 고객컨펌 → 생산 넘기기는 도면팀 몫(2026-12-15) — 영업에게는 막힌 까닭도 넘기기 단추도 없다.
+    assert _REASON_ATTR not in control and "erp-queue-card__quest-approve" not in control
 
     login_as(client, admin)
     card = _card(_get(client, "/erp/dashboard?view=queue"), blocked)
@@ -216,7 +218,7 @@ def test_asset_pins_bumped_to_20260929i():
     erp_pro_pin = _read("templates/partials/shared/layout_head.html").split("erp-pro.css') }}?v=", 1)[1].split('"', 1)[0]
     assert erp_pro_pin >= "20261001d", erp_pro_pin
     assert ".foms-gate-blocked-reason" in _read("static/css/foundation/erp-pro.css")
-    assert "erp-dashboard-entry.js') }}?v=20261215c" in _read("templates/partials/shared/layout_scripts.html")
+    assert "erp-dashboard-entry.js') }}?v=20261215d" in _read("templates/partials/shared/layout_scripts.html")
     assert "erp-dashboard-detail-dom.js?v=20261210ev" in _read("static/js/orders/erp-dashboard-entry.js")
     for rel in ("templates/orders/partials/dashboard_main.html",
                 "templates/measurement/metropolitan_dashboard.html",

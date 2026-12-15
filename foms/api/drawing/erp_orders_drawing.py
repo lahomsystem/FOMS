@@ -63,6 +63,12 @@ from foms.services.orders.drawing_fix_transfer import (
     worked_refusal,
 )
 from foms.services.orders.drawing_transfer_plan import changed_detail, changed_numbers, plan_transfer_files
+from foms.services.orders.final_drawing_gate import (
+    FINAL_UPLOAD_FLAG,
+    final_drawing_progress,
+    is_final_upload,
+    is_final_upload_entry,
+)
 from foms.services.orders.drawing_key_safety import history_referenced_keys, split_deletable_keys
 from foms.services.orders.drawing_remove_one import drop_removed, removed_keys_since_latest_transfer
 from foms.services.orders.drawing_revision_files import is_revision_reference_key
@@ -245,6 +251,11 @@ def perform_drawing_transfer(
     (``ack_order_made`` 면 지나감) → 같은 사본에 풀림 · 요청 닫기 · 이어받기 · 손 처리 풀기 · 패킹 풀기. 이력 ``TRANSFER`` 줄에
     ``changed``. 그 밖 단계는 지금 그대로다.
 
+    고객컨펌 단계에서 영업이 확정(CONFIRMED)한 뒤 보내는 전달은 최종 도면 올림이다(2026-12-15 주문 6385 —
+    :func:`~foms.services.orders.final_drawing_gate.is_final_upload`): 도면 상태는 CONFIRMED 그대로, 이력 ``TRANSFER`` 줄에
+    ``final_upload``, 파일마다 바꿀 도면(``files[].replace_of``)은 바로 반영과 같은 교체 규칙. 바로 반영의 메모 · 공장 요청 검사 ·
+    생산팀 알림과 영업 전달 알림은 없다.
+
     drawing_current_files 갱신·drawing_status='TRANSFERRED'·전달 히스토리 append·담당자
     알림(fan_out+push+realtime)·SecurityLog·대시보드 캐시 무효화를 한 트랜잭션으로 수행하고
     커밋한다. 호출측이 ``order``/``current_user``/``user_id`` 를 이미 로드해 전달한다 —
@@ -330,8 +341,10 @@ def perform_drawing_transfer(
     # 도면 장 번호(마법사 시트 순서)와 ERP 번호를 맞춘다(2026-10-12 주문 5600).
     new_files = order_by_wizard_sheets(new_files, s_data)
     old_files = list(s_data.get('drawing_current_files', []) or [])
+    # 고객컨펌 단계 · 영업 확정 뒤 = 최종 도면 올림(도면 상태 그대로 · 바꿀 도면 고르기는 바로 반영과 같은 규칙).
+    final_upload = is_final_upload(order, s_data, drawing_status=drawing_status, hotfix=hotfix)
     # 생산·시공 단계 수정본 앞 검사(설계서 2026-11-25 §5 순서 — 메모 → 파일 바꿀 도면 → 열린 공장 요청).
-    picks = collect_picks(files or []) if hotfix else {}
+    picks = collect_picks(files or []) if hotfix or final_upload else {}
     if hotfix:
         refused = precheck(s_data, note=note, new_files=new_files, picks=picks, old_files=old_files)
         if refused is not None:
@@ -352,9 +365,9 @@ def perform_drawing_transfer(
     # 새 도면 목록 계산(지금 규칙 그대로 — 방식 기본값 · 같은 시트 자리 교체 · 교체 대상 · 한 장이면 교체 · 다른 시트면 더하기,
     # 미리 보기 R1 과 같은 함수). 생산·시공 단계는 직접 올린 파일을 고른 도면 자리에(설계서 2026-11-25 §3-5).
     plan = plan_transfer_files(
-        old_files, new_files, s_data, drawing_status=drawing_status, hotfix=hotfix, mode=mode,
+        old_files, new_files, s_data, drawing_status=drawing_status, hotfix=hotfix or final_upload, mode=mode,
         replace_target_keys=replace_target_keys, is_retransfer=is_retransfer,
-        picks=manual_picks(new_files, picks) if hotfix else None,
+        picks=manual_picks(new_files, picks) if hotfix or final_upload else None,
     )
     if plan.error:
         if plan.error_code:   # 파일마다 고른 도면이 겹침(같은 도면 두 번 · 이번 시트 새 판이 이미 바꾸는 도면) — 400 PICK_TARGET
@@ -404,13 +417,16 @@ def perform_drawing_transfer(
         # 바뀐 도면 번호(설계서 2026-11-25 §3-4) — 공장 '바뀐 것' 글 · 알림 글이 읽는다.
         changed = changed_numbers(old_files, updated_files, plan.pairs)
         transfer_info['changed'] = changed
+    if final_upload:
+        transfer_info[FINAL_UPLOAD_FLAG] = True
 
     if 'drawing_transfer_history' not in s_data:
         s_data['drawing_transfer_history'] = []
     history = list(s_data['drawing_transfer_history'])
     history.append(transfer_info)
     s_data['drawing_transfer_history'] = history
-    s_data['drawing_status'] = 'TRANSFERRED'
+    if not final_upload:   # 최종 도면 올림은 영업 확정(CONFIRMED)을 풀지 않는다 — 다시 확정할 일 없음
+        s_data['drawing_status'] = 'TRANSFERRED'
     s_data['drawing_transferred'] = True
     s_data['last_drawing_transfer'] = transfer_info
     if hotfix:
@@ -486,22 +502,24 @@ def perform_drawing_transfer(
     elif note:
         notification_message += f" 메모: {note}"
 
-    new_notification = Notification(
-        order_id=order_id,
-        notification_type='DRAWING_TRANSFERRED',
-        target_team=target_team,
-        target_manager_name=target_manager_name,
-        target_role=target_role,
-        title='도면 바로 반영됨' if hotfix else '도면 전달됨',
-        message=notification_message,
-        created_by_user_id=user_id,
-        created_by_name=user_name,
-        is_read=False
-    )
-    db.add(new_notification)
-    db.flush()
-    # 같은 트랜잭션에서 수신자 state + 'created' 이벤트 생성(상태 없는 고아 알림 방지).
-    fan_out_new_notification(db, new_notification, actor_user_id=user_id)
+    new_notification = None
+    if not final_upload:   # 최종 도면 올림은 영업 · 고객에게 전달 알림을 보내지 않는다(넘길 때 영업 담당에게 따로 알림)
+        new_notification = Notification(
+            order_id=order_id,
+            notification_type='DRAWING_TRANSFERRED',
+            target_team=target_team,
+            target_manager_name=target_manager_name,
+            target_role=target_role,
+            title='도면 바로 반영됨' if hotfix else '도면 전달됨',
+            message=notification_message,
+            created_by_user_id=user_id,
+            created_by_name=user_name,
+            is_read=False
+        )
+        db.add(new_notification)
+        db.flush()
+        # 같은 트랜잭션에서 수신자 state + 'created' 이벤트 생성(상태 없는 고아 알림 방지).
+        fan_out_new_notification(db, new_notification, actor_user_id=user_id)
     prod_notif = None
     prod_notif_created = False
     try:
@@ -517,7 +535,7 @@ def perform_drawing_transfer(
                                           changed=changed, note=note),
                 actor_user_id=user_id, actor_name=user_name, merge=False,
             )
-        else:
+        elif not final_upload:
             prod_notif, prod_notif_created = apply_production_change_alert(
                 db, order, "drawing", "도면 재전달",
                 actor_user_id=user_id, actor_name=user_name,
@@ -532,7 +550,7 @@ def perform_drawing_transfer(
         action="DRAWING_DELIVERED", target_type="order", target_id=int(order_id),
         detail={"note": note or None, "target_team": target_team,
                 "target_manager_name": target_manager_name,
-                "target_role": target_role, "hotfix": hotfix,
+                "target_role": target_role, "hotfix": hotfix, "final_upload": final_upload,
                 **({"changed": changed} if changed is not None else {}), **context},
         db=db,  # 호출자 소유 세션 — get_db() 를 부르면 teardown 이 호출자 인스턴스를 detach 한다.
     )
@@ -566,26 +584,27 @@ def perform_drawing_transfer(
 
     # 커밋 후 Web Push enqueue(P1 유형: DRAWING_TRANSFERRED).
     from foms.services.notifications.push_sender import enqueue_push_for_notification
-    enqueue_push_for_notification(new_notification.id, db=db)
+    if new_notification is not None:
+        enqueue_push_for_notification(new_notification.id, db=db)
 
-    recipient_user_ids = resolve_notification_recipient_user_ids(
-        db,
-        target_team=target_team,
-        target_manager_name=target_manager_name,
-        include_admin=True,
-        order_id=order_id,  # 담당 이름 경로의 프리랜서는 이 주문 연결 줄이 있어야 받는다(state 와 같은 규칙)
-    )
-    invalidate_badge_cache_for_user_ids(recipient_user_ids)
-    emit_erp_notification_to_users(
-        recipient_user_ids,
-        {
-            'notification_id': new_notification.id,
-            'order_id': order_id,
-            'notification_type': 'DRAWING_TRANSFERRED',
-            'title': new_notification.title,
-            'message': new_notification.message,
-        },
-    )
+        recipient_user_ids = resolve_notification_recipient_user_ids(
+            db,
+            target_team=target_team,
+            target_manager_name=target_manager_name,
+            include_admin=True,
+            order_id=order_id,  # 담당 이름 경로의 프리랜서는 이 주문 연결 줄이 있어야 받는다(state 와 같은 규칙)
+        )
+        invalidate_badge_cache_for_user_ids(recipient_user_ids)
+        emit_erp_notification_to_users(
+            recipient_user_ids,
+            {
+                'notification_id': new_notification.id,
+                'order_id': order_id,
+                'notification_type': 'DRAWING_TRANSFERRED',
+                'title': new_notification.title,
+                'message': new_notification.message,
+            },
+        )
 
     try:
         from foms.services.notifications.production_change import finalize_production_change_alert
@@ -593,6 +612,15 @@ def perform_drawing_transfer(
     except Exception as e:
         logger.warning("production change finalize (transfer) failed: %s", e, exc_info=True)
 
+    if final_upload:
+        progress = final_drawing_progress(s_data)
+        return {
+            'success': True,
+            'final_upload': True,
+            'final_progress': progress,
+            'message': ('최종 도면을 모두 올렸어요. 이제 [생산으로 넘기기]를 누르면 돼요.' if progress['ready']
+                        else f"최종 도면을 올렸어요. 남은 {progress['missing']}장을 마저 올리면 생산으로 넘길 수 있어요."),
+        }, 200
     target_info = _transfer_target_info(target_team, target_manager_name, target_role)
     if hotfix:
         return {
@@ -733,10 +761,13 @@ def api_order_cancel_transfer(order_id):
         if not can_cancel:
             return jsonify({'success': False, 'message': '권한이 없습니다. (관리자/지정 도면담당/마지막 전달 실행자만 가능)'}), 403
 
-        if s_data.get('drawing_status') != 'TRANSFERRED':
+        history = list(s_data.get('drawing_transfer_history', []))
+        # 최종 도면 올림(고객컨펌 단계 · 영업 확정 뒤)은 확정 상태 그대로 취소한다 — 도면 상태는 CONFIRMED 로 남는다.
+        last_entry = next((h for h in reversed(history) if isinstance(h, dict)), None)
+        final_cancel = (s_data.get('drawing_status') == 'CONFIRMED' and is_final_upload_entry(last_entry))
+        if s_data.get('drawing_status') != 'TRANSFERRED' and not final_cancel:
             return jsonify({'success': False, 'message': "확정 대기('TRANSFERRED') 상태에서만 취소할 수 있습니다."}), 400
 
-        history = list(s_data.get('drawing_transfer_history', []))
         current_files = list(s_data.get('drawing_current_files', []) or [])
 
         # ── 1. 취소할 최신 TRANSFER 이력 탐색 ──────────────────────────────────
@@ -789,9 +820,14 @@ def api_order_cancel_transfer(order_id):
         # drawing_current_files 에도 그 파일이 남는다) — 예전에 여기서 PENDING 을 넘겨
         # 영업의 수령 확정 버튼이 사라졌다(버튼 게이트가 TRANSFERRED 전용).
         # 수정요청 취소 경로의 _resolve_revision_restore_status 와 같은 규칙이다.
-        restore_status = 'PENDING'
+        restore_status = 'CONFIRMED' if final_cancel else 'PENDING'
         restored_transfer = None
         for h in reversed(history):
+            if final_cancel:   # 확정은 그대로 — 남은 마지막 전달만 찾는다
+                if isinstance(h, dict) and h.get('action') == 'TRANSFER':
+                    restored_transfer = h
+                    break
+                continue
             if not isinstance(h, dict):
                 continue
             prev_action = h.get('action')
@@ -812,8 +848,9 @@ def api_order_cancel_transfer(order_id):
             db.rollback()
             return jsonify({'success': False, 'message': '전달을 취소하면 남는 도면이 없어요. 전달 취소 대신 고친 도면을 다시 보내 주세요.'}), 409
 
-        s_data['drawing_status'] = restore_status
-        s_data['drawing_transferred'] = (restore_status == 'TRANSFERRED')
+        if not final_cancel:
+            s_data['drawing_status'] = restore_status
+            s_data['drawing_transferred'] = (restore_status == 'TRANSFERRED')
         s_data['drawing_current_files'] = restored_files
         s_data['last_drawing_transfer'] = restored_transfer
         s_data['drawing_transfer_history'] = history
@@ -901,30 +938,32 @@ def api_order_cancel_transfer(order_id):
         cancel_target_team = None
         cancel_target_manager = None
         cancel_target_role = None
-        try:
-            _mgr = order_manager_label(s_data)
-            _cust = (((s_data.get('parties') or {}).get('customer') or {}).get('name') or '').strip()
-            cancel_target_team, cancel_target_manager, cancel_target_role = drawing_notice_target(
-                db, _mgr, partner=is_partner_sd(s_data), order_id=order_id)
-            _msg = f"주문 #{order_id}" + (f" ({_cust})" if _cust else "") + " 도면 전달이 취소되었습니다."
-            cancel_notif = Notification(
-                order_id=order_id,
-                notification_type='DRAWING_TRANSFER_CANCELLED',
-                target_team=cancel_target_team,
-                target_manager_name=cancel_target_manager,
-                target_role=cancel_target_role,
-                title='도면 전달 취소',
-                message=_msg,
-                created_by_user_id=session.get('user_id'),
-                created_by_name=current_user.name,
-                is_read=False,
-            )
-            db.add(cancel_notif)
-            db.flush()
-            fan_out_new_notification(db, cancel_notif, actor_user_id=session.get('user_id'))
-        except Exception as _notif_err:
-            cancel_notif = None
-            logger.warning("cancel-transfer notification build failed: %s", _notif_err, exc_info=True)
+        # 최종 도면 올림은 영업에 전달 알림을 보내지 않았다 — 취소 알림도 없다.
+        if not final_cancel:
+            try:
+                _mgr = order_manager_label(s_data)
+                _cust = (((s_data.get('parties') or {}).get('customer') or {}).get('name') or '').strip()
+                cancel_target_team, cancel_target_manager, cancel_target_role = drawing_notice_target(
+                    db, _mgr, partner=is_partner_sd(s_data), order_id=order_id)
+                _msg = f"주문 #{order_id}" + (f" ({_cust})" if _cust else "") + " 도면 전달이 취소되었습니다."
+                cancel_notif = Notification(
+                    order_id=order_id,
+                    notification_type='DRAWING_TRANSFER_CANCELLED',
+                    target_team=cancel_target_team,
+                    target_manager_name=cancel_target_manager,
+                    target_role=cancel_target_role,
+                    title='도면 전달 취소',
+                    message=_msg,
+                    created_by_user_id=session.get('user_id'),
+                    created_by_name=current_user.name,
+                    is_read=False,
+                )
+                db.add(cancel_notif)
+                db.flush()
+                fan_out_new_notification(db, cancel_notif, actor_user_id=session.get('user_id'))
+            except Exception as _notif_err:
+                cancel_notif = None
+                logger.warning("cancel-transfer notification build failed: %s", _notif_err, exc_info=True)
 
         db.commit()
         # 도메인-스코프: 도면 전달 취소도 stage 무변경(drawing_status 복원만)
@@ -956,7 +995,8 @@ def api_order_cancel_transfer(order_id):
             except Exception as _fin_err:
                 logger.warning("cancel-transfer notification finalize failed: %s", _fin_err, exc_info=True)
 
-        status_label = '수정 요청 상태' if restore_status == 'RETURNED' else '작업중 상태'
+        status_label = ('확정 상태' if final_cancel
+                        else '수정 요청 상태' if restore_status == 'RETURNED' else '작업중 상태')
         return jsonify({
             'success': True,
             'message': (f'도면 전달이 취소되었습니다. ({status_label}로 복귀, '

@@ -39,6 +39,7 @@ from foms.services.erp_display import (
 )
 from foms.services.erp_product_items import build_product_items_for_order
 from foms.services.orders.confirm_drawing_gate import effective_drawing_status
+from foms.web.drawing.workbench_handover_badge import handover_badge_fields
 from foms.services.orders.drawing_customer_send import drawing_round_info, round_text
 from foms.services.orders.drawing_customer_send_view import build_customer_send_view
 from foms.services.orders.drawing_remove_one import can_remove_drawing_before_confirm
@@ -678,8 +679,13 @@ def _workbench_row_in_queue(
     is_drawing_stage: bool,
     is_active_revision: bool,
     is_post_drawing_receipt: bool,
+    is_handover: bool = False,
 ) -> bool:
-    """주문이 도면 작업실 기본 큐에 드는지 가른다."""
+    """주문이 도면 작업실 기본 큐에 드는지 가른다.
+
+    ``is_handover`` = 생산 넘김 배지가 붙는 주문(고객컨펌 + 도면 확정 + 협력사 아님). 도면팀이 최종 도면을 올리고
+    생산으로 넘길 일이 남았으므로 컨펌 포함이 아니어도 기본 큐에 둔다(배지와 같은 판정 함수 ``handover_badge_fields``).
+    """
     # 수령확정 주문은 도면 단계에 남아 있어도(전달·수령확정은 stage 를 안 바꾼다) 기본 목록에서
     # 뺀다 — '전체' 타일(열린 큐 합)과 '전체' 목록 건수가 같은 모집단을 보게 한다.
     # 컨펌 포함(토글·완료 칸·검색)일 때만 단계와 무관하게 넣는다.
@@ -688,7 +694,7 @@ def _workbench_row_in_queue(
     if as_open or as_search_hit:
         pass
     elif is_confirmed:
-        if not include_confirmed:
+        if not include_confirmed and not is_handover:
             in_queue = False
     elif not (is_drawing_stage or is_active_revision or is_post_drawing_receipt):
         in_queue = False
@@ -899,9 +905,10 @@ def _row_queue_scope(
     # 완료 주문 AS 도면: 열린 차수가 있으면 늘 넣고, 검색으로 찾은 완료 주문도 넣는다.
     as_open = current_as_round(sd) is not None
     as_search_hit = bool(as_search_clause is not None) and not as_open and is_as_drawing_stage(o)
+    is_handover = bool(handover_badge_fields(o, sd, stage_code)['handover_badge'])
     in_queue = _workbench_row_in_queue(
         as_open, as_search_hit, is_confirmed, include_confirmed,
-        is_drawing_stage, is_active_revision, is_post_drawing_receipt,
+        is_drawing_stage, is_active_revision, is_post_drawing_receipt, is_handover,
     )
     return (
         stage_code, drawing_status, is_active_revision, is_post_drawing_receipt,
@@ -1302,6 +1309,7 @@ def _build_workbench_row(
             sd, last_event, transfer_round, history, latest_request_note, latest_request_is_customer,
         ),
         **_row_schedule_fields(o, sd, drawing_status),
+        **handover_badge_fields(o, sd, stage_code),
         'unread_count': unchecked_requests,
         'order_change_pending': order_change_pending,
         # 고객컨펌·생산 단계에서 새 도면 확정을 기다리는 주문 — 다음 단계가 멈춰 있어 맨 앞에 둔다.
@@ -1335,10 +1343,13 @@ def _workbench_stats(rows: list[dict[str, Any]], _seed_blob: Mapping[str, Any], 
         if not r.get('in_queue', True):
             continue  # '생산 중' 칸만의 줄은 기본 큐 칸 숫자에 안 센다
         bucket = r.get('bucket') or _workbench_bucket(r)
-        if bucket not in WORKBENCH_OPEN_BUCKETS:
+        is_open = bucket in WORKBENCH_OPEN_BUCKETS
+        if not is_open and not r.get('handover_badge'):
             continue
+        # 생산 넘김 배지 줄(확정 · 고객컨펌)은 기본 목록에 들므로 '전체'에도 센다(타일과 목록 건수가 같은 모집단).
         stats['total'] += 1
-        stats[bucket] += 1
+        if is_open:
+            stats[bucket] += 1
         if r.get('is_overdue'):
             stats['overdue'] += 1
         if r.get('unread_count', 0) > 0:

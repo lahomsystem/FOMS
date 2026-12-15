@@ -248,12 +248,12 @@ def test_고객컨펌_관리자_뚫기는_사유를_남기고_생산으로_넘�
     expected["events"]["ADMIN_OVERRIDE_USED"] = 1
     expected["audit"]["ADMIN_OVERRIDE_USED"] = 1
     assert d == expected
-    used = {"gate": "DRAWING_STATUS", "gates": ["DRAWING_STATUS"], "route": ROUTE, "axis": "QUEST",
+    used = {"gate": "DRAWING_STATUS", "gates": ["DRAWING_STATUS", "FINAL_DRAWING_PENDING"], "route": ROUTE, "axis": "QUEST",
             "from": "", "to": "", "reason": "시험 사유", "bulk": False, "drawing_status": "NONE",
             "actor": {"id": admin.id, "name": "qa-admin 직원", "role": "ADMIN"}}
     assert rows["events"][2] == ("ADMIN_OVERRIDE_USED", used)
     assert rows["audit"][1] == ("ADMIN_OVERRIDE_USED", "order", oid,
-                                f"주문 #{oid} 관리자 강제 진행(건너뛴 검사: DRAWING_STATUS) — {ROUTE} (시험 사유)", used)
+                                f"주문 #{oid} 관리자 강제 진행(건너뛴 검사: DRAWING_STATUS, FINAL_DRAWING_PENDING) — {ROUTE} (시험 사유)", used)
 
 
 @pytest.mark.parametrize("role, body, status, code, message", [

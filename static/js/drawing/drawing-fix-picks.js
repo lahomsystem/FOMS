@@ -29,7 +29,8 @@
   /**
    * 고르기 하나 — opts: {rows(): 줄 칸, wrap(): 감싼 칸(파일이 없으면 숨김), files(): File[], currents(): [{key, sheet_id}],
    * blockedSheets(): 막힌 시트 id[], blockedKeys(): 이번 시트가 바꾸거나 빼는 도면 key[](R1 sheet_taken), onChange(): 고름이 바뀐 뒤,
-   * releaseSheet(sheetId, key): 그 전달 대기 시트를 이번 전달에서 뺀다(없으면 그 도면 단추는 꺼진 채)}.
+   * releaseSheet(sheetId, key): 그 전달 대기 시트를 이번 전달에서 뺀다(없으면 그 도면 단추는 꺼진 채),
+   * mode(): 전달 방식 글(없으면 ''). 'REPLACE_ALL' 이면 안내 · 까닭 글을 '모두 빠지고 올린 것만 남는다' 로 바꾼다}.
    */
   function create(opts) {
     var picks = {};
@@ -53,7 +54,9 @@
     function topic(n) { return '도면 ' + n.join(', ') + ('013678'.indexOf(String(n[n.length - 1]).slice(-1)) >= 0 ? '은' : '는'); }
 
     /** 꺼진 단추 까닭 한 줄(2026-12-15 사장님 "도면 1 버튼은 눌리지 않아") — 없으면 빈 글. */
-    function whyOff(taken) {
+    function whyOff(taken) { return replaceAll() ? whyAll(taken) : whyOffBase(taken); }
+
+    function whyOffBase(taken) {
       var byOwn = [];
       var bySheet = [];
       var byFile = [];
@@ -66,6 +69,40 @@
       if (bySheet.length) { parts.push(topic(bySheet) + ' 함께 보내는 마법사 도면으로 바뀌어서 고를 수 없어요.'); }
       if (byFile.length) { parts.push(topic(byFile) + ' 다른 파일이 이미 골랐어요.'); }
       return parts.join(' ');
+    }
+
+    function replaceAll() { return String(opts.mode ? opts.mode() : '').toUpperCase() === 'REPLACE_ALL'; }
+
+    /** 전체 교체 — 그 도면을 이어받는 파일 이름(없으면 ''). */
+    function takerOf(deviceKey) {
+      var files = opts.files();
+      var keys = fileKeys(files);
+      for (var i = 0; i < keys.length; i++) { if (picks[keys[i]] === deviceKey) { return files[i].name; } }
+      return '';
+    }
+
+    /** 전체 교체에서 '다른 파일이 이미 골랐어요' 대신 — 어느 파일이 이어받는지(2026-12-15 운영 주문 6480). 시트 글은 그대로. */
+    function whyAll(taken) {
+      var parts = [];
+      var rest = Object.assign({}, taken);
+      opts.currents().forEach(function (f, n) {
+        if (taken[f.key] !== 'file') { return; }
+        parts.push(topic([n + 1]) + ' ' + takerOf(f.key) + ' 파일이 이어받아요.');
+        delete rest[f.key];
+      });
+      var others = whyOffBase(rest);
+      return (others ? others + ' ' : '') + parts.join(' ');
+    }
+
+    /** 안내 머리 글 — 전체 교체면 '모두 빠지고 올린 M장만 남아요' + 이어받기 안내, 아니면 원래 글. */
+    var headOrig = null;
+    function renderHead(wrap, count) {
+      var head = wrap.querySelector ? wrap.querySelector('.dfx-pick-head') : null;
+      if (!head) { return; }
+      if (headOrig === null) { headOrig = head.textContent; }
+      head.textContent = !replaceAll() ? headOrig
+        : '전체 교체라 보내면 지금 도면 ' + opts.currents().length + '장은 모두 빠지고 이번에 올린 ' + count + '장만 남아요. '
+          + '올린 파일마다 어느 옛 도면을 이어받는지 골라 주세요. 생산 진행 기록을 이어 줘요. 이어받을 도면이 없으면 \'새 도면\'을 골라요.';
     }
 
     var fileUrls = {};   // 올린 파일 열쇠 → 미리 보기 주소(createObjectURL) — 빠진 파일 주소는 돌려준다
@@ -99,12 +136,18 @@
       return thumbBox(fileUrls[key] || '', file && file.name);
     }
 
-    function chip(label, value, fileKey, taken, thumb, sheetId) {
+    function chip(label, value, fileKey, taken, thumb, sheetId, dropped) {
       var btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'dfx-chip' + (picks[fileKey] === value ? ' is-on' : '') + (thumb ? ' has-thumb' : '');
+      btn.className = 'dfx-chip' + (picks[fileKey] === value ? ' is-on' : '') + (thumb ? ' has-thumb' : '') + (dropped ? ' is-dropped' : '');
       if (thumb) { btn.appendChild(thumb); }
       btn.appendChild(document.createTextNode(label));
+      if (dropped) {   // 전체 교체에서 어느 파일도 이어받지 않는 옛 도면 — 빠진다(2026-12-15)
+        var mark = document.createElement('span');
+        mark.className = 'dfx-chip-drop';
+        mark.textContent = ' 빠짐';
+        btn.appendChild(mark);
+      }
       btn.disabled = value !== NEW && !!taken[value] && taken[value] !== 'own';
       btn.setAttribute('aria-pressed', picks[fileKey] === value ? 'true' : 'false');
       btn.addEventListener('click', function () {
@@ -129,6 +172,10 @@
       dropUrls(keep);
       keys.forEach(function (k) { if (picks[k] && picks[k] !== NEW && takenFor(k)[picks[k]]) { delete picks[k]; } });
       rows.textContent = '';
+      renderHead(wrap, files.length);
+      var all = replaceAll();
+      var inherited = {};
+      keys.forEach(function (k) { if (picks[k]) { inherited[picks[k]] = true; } });
       files.forEach(function (file, i) {
         var taken = takenFor(keys[i]);
         var row = document.createElement('div');
@@ -139,7 +186,7 @@
         name.appendChild(document.createTextNode(file.name));
         var chips = document.createElement('div');
         chips.className = 'dfx-pick-chips';
-        opts.currents().forEach(function (f, n) { chips.appendChild(chip('도면 ' + (n + 1), f.key, keys[i], taken, currentThumb(f), f.sheet_id)); });
+        opts.currents().forEach(function (f, n) { chips.appendChild(chip('도면 ' + (n + 1), f.key, keys[i], taken, currentThumb(f), f.sheet_id, all && !inherited[f.key])); });
         chips.appendChild(chip('새 도면', NEW, keys[i], taken));
         row.appendChild(name);
         row.appendChild(chips);

@@ -1,0 +1,287 @@
+/* 고객컨펌 뒤 생산으로 넘기기 — 도면팀 칸 · 확인 창 · 영업 컨펌 창 · 영업 진행 칸(2026-12-15, 시안 Workbench · Handover · Sales).
+   머리 이름은 dw-fh- 로 둔다(목록 배지 .dw-handover-badge 와 겹치지 않게). 글자 크기는 화면 배율 변수를 따른다. */
+
+/* 머리 카드 배지 */
+.dw-fh-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 700;
+  vertical-align: middle;
+}
+.dw-fh-badge--wait { background: #ede9fe; color: #5b21b6; }
+.dw-fh-badge--ready { background: #d1fae5; color: #065f46; }
+
+/* 도면팀 칸 — 최종 도면 기다림(보라) */
+.dw-fh-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px;
+  margin-bottom: 8px;
+  background: #fff;
+  border: 2px solid #8b5cf6;
+  border-radius: 14px;
+}
+.dw-fh-card__title {
+  margin: 0;
+  font-size: calc(24px * var(--foms-fs, 1));
+  font-weight: 700;
+  line-height: 1.35;
+  color: #0f172a;
+}
+.dw-fh-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 14px 18px;
+  background: #f8fafc;
+  border-radius: 10px;
+  font-size: calc(16px * var(--foms-fs, 1));
+  line-height: 1.55;
+}
+.dw-fh-label { color: #64748b; }
+.dw-fh-card__hint {
+  font-size: calc(16px * var(--foms-fs, 1));
+  color: #475569;
+}
+.dw-fh-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.dw-fh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 10px;
+  font-size: calc(17px * var(--foms-fs, 1));
+  font-weight: 700;
+  text-decoration: none;
+}
+.dw-fh-btn--upload { background: #7c3aed; color: #fff; }
+.dw-fh-btn--upload:hover, .dw-fh-btn--upload:focus { background: #6d28d9; color: #fff; }
+.dw-fh-btn:disabled, .dw-fh-btn[disabled] {
+  background: #e2e8f0;
+  color: #64748b;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+/* 도면팀 칸 — 생산 넘김 준비됨(초록) */
+.dw-fh-card--ready {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 24px;
+  border-color: #10b981;
+}
+.dw-fh-card__done {
+  font-size: calc(17px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: #0f172a;
+}
+.dw-fh-card--ready .dw-fh-actions { margin-left: auto; }
+.dw-fh-btn--review {
+  height: 48px;
+  padding: 0 20px;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  font-size: calc(16px * var(--foms-fs, 1));
+  font-weight: 400;
+}
+.dw-fh-btn--review:hover, .dw-fh-btn--review:focus { background: #f8fafc; color: #334155; }
+.dw-fh-btn--go {
+  height: 48px;
+  padding: 0 24px;
+  background: #059669;
+  color: #fff;
+  font-size: calc(16px * var(--foms-fs, 1));
+}
+.dw-fh-btn--go:hover, .dw-fh-btn--go:focus { background: #047857; color: #fff; }
+
+/* [최종 도면 다시 보기] 로 옮겨 온 현재 버전 칸을 잠깐 짚어 준다 */
+#dw-current-version { scroll-margin-top: 84px; }
+#dw-current-version:target {
+  outline: 2px solid #10b981;
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+/* 생산으로 넘기기 확인 창 */
+.dw-fh-dialog { max-width: 640px; }
+.dw-fh-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 30px 32px;
+  border-radius: 16px;
+}
+.dw-fh-modal__title {
+  margin: 0;
+  font-size: calc(22px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: #0f172a;
+}
+.dw-fh-modal__facts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  background: #f8fafc;
+  border-radius: 12px;
+  font-size: calc(16px * var(--foms-fs, 1));
+  line-height: 1.55;
+}
+.dw-fh-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dw-fh-thumb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 72px;
+  overflow: hidden;
+  background: #e2e8f0;
+  border-radius: 8px;
+}
+.dw-fh-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.dw-fh-thumb--more {
+  font-size: calc(15px * var(--foms-fs, 1));
+  color: #475569;
+}
+.dw-fh-modal__note {
+  padding: 12px 16px;
+  background: #ecfdf5;
+  color: #065f46;
+  border-radius: 10px;
+  font-size: calc(15px * var(--foms-fs, 1));
+  line-height: 1.55;
+}
+.dw-fh-modal .dw-fh-btn--quiet { padding: 0 20px; }
+.dw-fh-modal .dw-fh-btn--go { padding: 0 22px; }
+
+/* 확인 창 · 영업 컨펌 창 공통 흰 단추([아직이요] · [닫기]) */
+.dw-fh-btn--quiet {
+  height: 48px;
+  padding: 0 20px;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  font-size: calc(16px * var(--foms-fs, 1));
+  font-weight: 400;
+}
+.dw-fh-btn--quiet:hover, .dw-fh-btn--quiet:focus { background: #f8fafc; color: #334155; }
+
+/* 영업 고객컨펌 완료 창 */
+.dw-fh-ok-title {
+  font-size: calc(22px * var(--foms-fs, 1));
+  font-weight: 700;
+}
+.dw-fh-ok-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.dw-fh-ok-label {
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 500;
+  color: #334155;
+}
+.dw-fh-ok-input.form-control {
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font-size: calc(16px * var(--foms-fs, 1));
+}
+.dw-fh-ok-notice {
+  padding: 14px 16px;
+  background: #fef3c7;
+  color: #78350f;
+  border-radius: 10px;
+  font-size: calc(15px * var(--foms-fs, 1));
+  line-height: 1.55;
+}
+.dw-fh-btn--confirm {
+  height: 48px;
+  padding: 0 22px;
+  background: #2563eb;
+  color: #fff;
+  font-size: calc(16px * var(--foms-fs, 1));
+}
+.dw-fh-btn--confirm:hover, .dw-fh-btn--confirm:focus { background: #1d4ed8; color: #fff; }
+.dw-fh-btn--confirm:disabled { background: #93c5fd; color: #fff; }
+
+/* 영업 쪽 — 도면팀이 넘겨요 안내 + 진행 상황 */
+.dw-fh-sales {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  background: #f5f3ff;
+  border-radius: 12px;
+}
+.dw-fh-sales__title {
+  font-size: calc(18px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: #5b21b6;
+}
+.dw-fh-sales__body {
+  font-size: calc(15px * var(--foms-fs, 1));
+  color: #475569;
+  line-height: 1.55;
+}
+.dw-fh-steps-title {
+  font-size: calc(15px * var(--foms-fs, 1));
+  font-weight: 500;
+  color: #334155;
+}
+.dw-fh-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: calc(16px * var(--foms-fs, 1));
+}
+.dw-fh-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #0f172a;
+}
+.dw-fh-step__dot {
+  display: inline-flex;
+  flex: 0 0 26px;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: calc(14px * var(--foms-fs, 1));
+  font-weight: 700;
+  color: #fff;
+}
+.dw-fh-step--done .dw-fh-step__dot { background: #10b981; }
+.dw-fh-step--now .dw-fh-step__dot { background: #8b5cf6; }
+.dw-fh-step--now { font-weight: 700; }
+.dw-fh-step--wait .dw-fh-step__dot { background: #e2e8f0; color: #475569; }
+.dw-fh-step--wait { color: #64748b; }

@@ -249,7 +249,7 @@ def test_blank_search_keeps_confirmed_out_of_default_list(client):
     """검색어가 없으면 기본 목록은 그대로 컨펌 주문을 제외한다(노이즈 방지 유지)."""
     _login_admin(client)
     confirmed_id = _seed_order(
-        66, stage="CONFIRM", created_at=_OLD, drawing_status="CONFIRMED"
+        66, stage="PRODUCTION", created_at=_OLD, drawing_status="CONFIRMED"
     )
     db_session.commit()
 
@@ -267,7 +267,7 @@ def test_blank_search_keeps_confirmed_out_of_default_list(client):
 def test_confirmed_tile_count_survives_default_population(client):
     """기본 목록(컨펌 제외)에서도 '완료' 타일 숫자는 실제 컨펌 건수를 보여준다."""
     _login_admin(client)
-    _seed_order(62, stage="CONFIRM", created_at=_OLD, drawing_status="CONFIRMED")
+    _seed_order(62, stage="PRODUCTION", created_at=_OLD, drawing_status="CONFIRMED")
     db_session.commit()
 
     resp = _fragment_get(client)

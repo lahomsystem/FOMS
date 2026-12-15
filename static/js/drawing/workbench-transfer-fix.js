@@ -49,6 +49,7 @@
         rows: function () { var w = pickWrap(); return w ? w.querySelector('[data-dfx-pick-rows]') : null; },
         wrap: pickWrap,
         files: chosenFiles,
+        mode: function () { return (document.getElementById('dw-transfer-mode') || {}).value || ''; },
         currents: function () { return (cfg().drawing_files || []).filter(function (f) { return f && f.key; }); },
         blockedSheets: function () { return checkedValues('#dw-transfer-pending-cards .dw-pending-checkbox:checked'); },
         blockedKeys: function () { return sheetTaken; },
@@ -131,12 +132,28 @@
 
   /** 확인 한 번 — 작업된 도면 · 시공 대기면 보내기 전 확인 창, 아니면 '바뀐 도면' 줄 + 생산 확인 글. 미리 보기를 못 받으면
       지금 확인 글(oldText — 인라인 confirmMsg)로 묻는다(셋째 판 1). {ok, ack}. */
-  function confirmSend(oldText) {
-    var hotfix = window.FomsFixSend.HOTFIX_TEXT;
-    return window.FomsFixSend.gate(cfg().order_id, sendPlan(), function (plan) {
-      return [plan.changed_line, hotfix].filter(Boolean).join('\n\n');
-    }, modal(), oldText);
+  function confirmSend(oldText, extra) {
+    var S = window.FomsFixSend;
+    var hotfix = S.HOTFIX_TEXT;
+    if (!extra) {
+      return S.gate(cfg().order_id, sendPlan(), function (plan) {
+        return [plan.changed_line, hotfix].filter(Boolean).join('\n\n');
+      }, modal(), oldText);
+    }
+    // 교체인데 안 바뀌고 남는 도면이 있다 — 안내(extra)를 확인 글 · 확인 창 맨 아래에 한 줄로 더한다.
+    return S.preview(cfg().order_id, sendPlan()).then(function (plan) {
+      if (!plan) { return { ok: window.confirm(oldText), ack: S.noAck() }; }
+      if (plan.error) { return { ok: true, ack: S.noAck() }; }
+      var warnings = plan.warnings || [];
+      if (warnings.length) {
+        return S.ask(warnings, hotfix + '\n\n' + extra, modal()).then(function (ok) { return { ok: ok, ack: ok ? S.ackOf(warnings) : S.noAck() }; });
+      }
+      return { ok: window.confirm([plan.changed_line, hotfix, extra].filter(Boolean).join('\n\n')), ack: S.noAck() };
+    });
   }
+
+  /** 파일마다 고른 도면 열쇠('' · 'NEW' 포함) — 인라인 submitTransfer 의 '남는 도면' 안내가 쓴다. */
+  function picked() { return pickBox() ? picks.list() : []; }
 
   function attachPicks(created, originals) { return pickBox() ? picks.attach(created, originals) : created; }
 
@@ -150,7 +167,7 @@
       var t = e.target;
       if (!t || !active()) { return; }
       if (t.id === 'dw-transfer-files' || (t.classList && t.classList.contains('dw-pending-checkbox'))) { renderPicks(); refresh(); }
-      else if (t.id === 'dw-transfer-mode') { syncTargets(false); refresh(); }   // 미리 보기가 쓰인다고 하면 다시 보인다
+      else if (t.id === 'dw-transfer-mode') { syncTargets(false); renderPicks(); refresh(); }   // 미리 보기가 쓰인다고 하면 다시 보인다
     });
     document.addEventListener('click', function (e) {
       var t = e.target && e.target.closest ? e.target : null;
@@ -177,6 +194,7 @@
     check: check,
     confirmSend: confirmSend,
     attachPicks: attachPicks,
+    picked: picked,
     send: send,
     refresh: refresh
   };

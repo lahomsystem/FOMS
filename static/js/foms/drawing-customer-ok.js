@@ -1,6 +1,10 @@
 /**
- * 도면 탭 '고객 OK · 확정' 시트(#dwCustomerOkModal) · 바의 [생산으로 넘기기](도면팀).
+ * 도면 탭 '고객 OK · 확정' 시트(#dwCustomerOkModal) · [생산으로 넘기기](도면팀) 확인 창(#dwHandoverModal).
  * 설계서 docs/specs/2026-09-29-drawing-tab-send-to-customer_SPEC.md §3.5(나·다) · §3.6.
+ *
+ * - [생산으로 넘기기]는 확인 창을 연다(시안 Handover, 2026-12-15). 창이 없을 때만 window.confirm 으로 묻는다.
+ *   최종 도면을 다 안 올려 409 FINAL_DRAWING_PENDING 이 오면 서버 글을 창 안에 그대로 보인다.
+ * - 고객이 어떻게 확인했는지(경로)는 받지 않는다(2026-12-15 사장님 — 메모만 남긴다).
  *
  * - 확정(POST confirm-drawing-receipt)은 고객컨펌 완료까지만 한다. 생산 넘기기(POST quest/approve)는
  *   도면팀이 최종 도면을 올린 뒤 바의 [생산으로 넘기기]로 따로 한다(2026-12-15 사장님).
@@ -16,14 +20,12 @@
   window.__FOMS_DRAWING_CUSTOMER_OK_BOUND = true;
 
   var OK_ID = 'dwCustomerOkModal';
+  var HANDOVER_ID = 'dwHandoverModal';
+  var PENDING = 'FINAL_DRAWING_PENDING';
   var busy = false;
 
   function q(root, sel) { return root ? root.querySelector(sel) : null; }
   function attr(el, name) { return el ? String(el.getAttribute(name) || '') : ''; }
-  function checked(root, name) {
-    var el = q(root, 'input[name="' + name + '"]:checked');
-    return el ? el.value : '';
-  }
   function show(el, text) {
     if (!el) return;
     el.textContent = text || '';
@@ -62,7 +64,7 @@
 
   /**
    * 고객컨펌 단계 승인 = 생산으로 넘기기 — 바의 [생산으로 넘기기](도면팀)가 쓴다.
-   * @returns {Promise<{ok: boolean, text: string}>}
+   * @returns {Promise<{ok: boolean, text: string, code: string}>}
    */
   async function approve(orderId) {
     var res = await postJson('/api/orders/' + encodeURIComponent(orderId) + '/quest/approve',
@@ -79,7 +81,8 @@
       return { ok: true, text: '승인 기록됨 · 남은 팀: ' + (teams || '-') };
     }
     if (!res.thrown && d.success) return { ok: true, text: '고객 컨펌을 승인했어요' };
-    return { ok: false, text: d.message || d.error || (res.thrown ? '네트워크 오류' : ('HTTP ' + res.status)) };
+    return { ok: false, code: String(d.code || ''),
+      text: d.message || d.error || (res.thrown ? '네트워크 오류' : ('HTTP ' + res.status)) };
   }
 
   // ---- 고객 OK 시트 --------------------------------------------------------
@@ -92,20 +95,14 @@
     busy = false;
     var mode = okMode(root, opener);
     root.setAttribute('data-mode', mode);
-    var label = attr(root, 'data-round-label');
     var title = q(root, '[data-ok-title]');
     var lead = q(root, '[data-ok-lead]');
-    if (title) {
-      title.textContent = mode === 'no_customer'
-        ? '고객 답 없이 확정할까요?'
-        : '고객이 ' + (label ? label + ' ' : '') + '도면으로 OK 했나요?';
-    }
+    if (title) title.textContent = '고객컨펌 완료';
     if (lead) {
       lead.textContent = mode === 'no_customer'
         ? '매장에서 직접 OK 받았을 때처럼, 보내기 없이 확정할 수 있어요.'
         : '확정하면 이 도면이 최종본이 돼요.';
     }
-    Array.prototype.forEach.call(root.querySelectorAll('input[name="dw-ok-via"]'), function (el) { el.checked = false; });
     var note = q(root, '#dw-ok-note');
     if (note) note.value = '';
     var btn = q(root, '[data-ok-submit]');
@@ -127,7 +124,6 @@
     show(errEl, '');
     var body = {
       customer_ok: mode === 'customer',
-      customer_ok_via: checked(root, 'dw-ok-via') || null,
       customer_ok_note: String((q(root, '#dw-ok-note') || {}).value || '').trim().slice(0, 200) || null,
     };
     if (scope && scope.body) Object.assign(body, scope.body);
@@ -143,14 +139,51 @@
     window.location.href = stayUrl(orderId);
   }
 
+  /** 실패 글 — 최종 도면이 덜 올라왔으면 서버 글 그대로(남은 장 수가 들어 있다). */
+  function failText(result) {
+    return result.code === PENDING ? result.text : '생산으로 넘기지 못했어요 — ' + result.text;
+  }
+
+  // ---- 생산으로 넘기기 확인 창 ------------------------------------------------
+  function openHandover(root) {
+    var Modal = window.bootstrap && window.bootstrap.Modal;
+    if (!root || !Modal || typeof Modal.getOrCreateInstance !== 'function') return false;
+    busy = false;
+    var btn = q(root, '[data-handover-submit]');
+    if (btn) btn.disabled = false;
+    show(q(root, '[data-handover-error]'), '');
+    Modal.getOrCreateInstance(root).show();
+    return true;
+  }
+
+  async function submitHandover(root) {
+    if (busy || !root) return;
+    var orderId = attr(root, 'data-order-id');
+    var btn = q(root, '[data-handover-submit]');
+    var errEl = q(root, '[data-handover-error]');
+    busy = true;
+    if (btn) btn.disabled = true;
+    show(errEl, '');
+    var result = await approve(orderId);
+    if (!result.ok) {
+      show(errEl, failText(result));
+      busy = false;
+      if (btn) btn.disabled = false;
+      return;
+    }
+    notify(result.text);
+    window.location.href = stayUrl(orderId);
+  }
+
   async function approveFromBar(btn) {
     if (btn.disabled) return;
-    if (!window.confirm('최종 도면을 다 올렸나요? 생산으로 넘기면 생산팀과 영업 담당에게 알림이 가요.')) return;
+    if (openHandover(document.getElementById(HANDOVER_ID))) return;
+    if (!window.confirm('최종 도면을 다 올렸나요? 생산으로 넘기면 영업 담당에게 알림이 가요.')) return;
     var orderId = attr(btn, 'data-order-id');
     btn.disabled = true;
     var result = await approve(orderId);
     if (!result.ok) {
-      window.alert('생산으로 넘기지 못했어요 — ' + result.text);
+      window.alert(failText(result));
       btn.disabled = false;
       return;
     }
@@ -171,6 +204,8 @@
     if (!t) return;
     var okBtn = t.closest('[data-ok-submit]');
     if (okBtn) { e.preventDefault(); submitOk(document.getElementById(OK_ID)); return; }
+    var goBtn = t.closest('[data-handover-submit]');
+    if (goBtn) { e.preventDefault(); submitHandover(document.getElementById(HANDOVER_ID)); return; }
     var approveBtn = t.closest('[data-customer-approve]');
     if (approveBtn) { e.preventDefault(); approveFromBar(approveBtn); }
   });

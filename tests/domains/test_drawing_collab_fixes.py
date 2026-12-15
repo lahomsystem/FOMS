@@ -405,16 +405,16 @@ def test_workbench_include_confirmed_toggle(client, monkeypatch):
     admin = _make_user("wb_admin1", role="ADMIN")
     _login(client, admin)
     confirmed = _make_order(
-        status="CONFIRM", stage_code="CONFIRM", customer="컨펌고객UNIQ",
+        status="PRODUCTION", stage_code="PRODUCTION", customer="컨펌고객UNIQ",
         sd={
             "parties": {"customer": {"name": "컨펌고객UNIQ"}, "manager": {"name": "담당"}},
-            "workflow": {"stage": "CONFIRM"},
+            "workflow": {"stage": "PRODUCTION"},
             "drawing_status": "CONFIRMED",
         },
     )
     cid = confirmed.id
 
-    # 기본: 컨펌 주문 제외.
+    # 기본: 컨펌 주문 제외(생산 단계 — 고객컨펌 단계의 확정 주문은 생산 넘김 배지로 기본 목록에 든다).
     rows = _get_workbench_rows(client, monkeypatch)
     assert all(r["id"] != cid for r in rows)
     # include_confirmed=1: 컨펌 주문 포함.

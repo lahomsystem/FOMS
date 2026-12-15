@@ -32,6 +32,9 @@ DRAWING_STAGE_CODES = ('DRAWING', '도면')
 # 곳을 못 찾는다(2026-10-22 주문 5625). 시공 이후 옛 주문(운영 65건)은 넣지 않는다.
 POST_DRAWING_RECEIPT_STAGE_CODES = ('CONFIRM', '고객컨펌', 'PRODUCTION', '생산')
 
+# 고객컨펌 단계 — 코드/한글(생산 넘김 배지 모집단).
+CONFIRM_STAGE_CODES = ('CONFIRM', '고객컨펌')
+
 # 시공이 끝난 단계(완료 주문 AS 도면, 설계서 2026-11-11-as-drawing-after-completion §6.1) — 코드/한글.
 # 검색어가 있을 때만 이 단계 주문을 모집단에 더한다(AS 도면 시작할 주문 찾기). 평소 목록은 그대로다.
 AS_DRAWING_STAGE_CODES = ('CS', 'COMPLETED', '완료')
@@ -112,6 +115,11 @@ def build_drawing_queue_filter(*, include_confirmed: bool = False, as_search_cla
     conditions.append(and_(
         Order.erp_stage_code.in_(POST_DRAWING_RECEIPT_STAGE_CODES),
         or_(nested == 'TRANSFERRED', flat == 'TRANSFERRED'),
+    ))
+    # 고객컨펌 단계의 확정 주문 — 최종 도면을 올리고 생산으로 넘길 일이 남았다(협력사 거르기는 줄 판정이 한다).
+    conditions.append(and_(
+        Order.erp_stage_code.in_(CONFIRM_STAGE_CODES),
+        or_(nested == 'CONFIRMED', flat == 'CONFIRMED'),
     ))
     # 완료 주문 AS 도면 차수 — 차수는 늘 AS 접수에 묶이므로(흐름 1·2) AS 축 부분 색인으로 먼저 좁힌다.
     as_statuses = list(AS_DRAWING_OPEN_STATUSES) + (['CONFIRMED'] if include_confirmed else [])

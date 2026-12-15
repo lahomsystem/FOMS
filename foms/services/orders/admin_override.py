@@ -57,6 +57,8 @@ GATE_EVIDENCE_MISSING = "EVIDENCE_MISSING"
 GATE_OVERRIDE_TARGET = "OVERRIDE_TARGET"
 #: [제작 완료] 검수 전(공정 4칸 미완) — 코드 글자는 공정 모듈 한 곳(``production.steps``)에서 온다(2026-11-21).
 GATE_STEPS_INCOMPLETE = STEPS_INCOMPLETE_CODE
+#: [생산으로 넘기기] 최종 도면을 다 올리기 전(2026-12-15) — 글자는 ``final_drawing_gate.FINAL_DRAWING_PENDING``.
+GATE_FINAL_DRAWING_PENDING = "FINAL_DRAWING_PENDING"
 
 GATE_CODES: tuple[str, ...] = (
     GATE_OVERRIDE_BLOCK,
@@ -71,6 +73,7 @@ GATE_CODES: tuple[str, ...] = (
     GATE_EVIDENCE_MISSING,
     GATE_OVERRIDE_TARGET,
     GATE_STEPS_INCOMPLETE,
+    GATE_FINAL_DRAWING_PENDING,
 )
 
 #: 뚫기 축 이름(이벤트 payload 의 ``axis``).

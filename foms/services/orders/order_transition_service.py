@@ -31,7 +31,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.services.datetime_kst import now_utc_naive
-from foms.services.orders.confirm_drawing_gate import DRAWING_GATED_COMMANDS, confirm_exit_block
+from foms.services.orders.final_drawing_gate import DRAWING_GATED_COMMANDS, handover_block
 from foms.services.orders.draft_guard import ensure_order_promoted
 from foms.services.orders.drawing_fix_marks import release_on_stage_exit
 from foms.services.orders.items_construction_gate import ItemsConstructionOpen, items_gate_message
@@ -97,10 +97,11 @@ class StageConflictError(TransitionError):
 
 
 class DrawingGateBlockedError(TransitionError):
-    """고객컨펌→생산 전이인데 도면이 수령 확정(CONFIRMED)이 아님 — 잠금 아래 방어선(2a-2). 409."""
-
+    """고객컨펌→생산 전이 도면 방어선(2a-2) — 확정 전이면 DRAWING_STATUS, 최종 도면 덜 올림이면 FINAL_DRAWING_PENDING(2026-12-15). 409."""
     status_code = 409
-    error_code = "DRAWING_STATUS"
+    def __init__(self, message: str, code: str = "DRAWING_STATUS"):
+        super().__init__(message)
+        self.error_code = code
 
 
 class ItemsConstructionOpenError(ItemsConstructionOpen, TransitionError):
@@ -405,9 +406,8 @@ def transition_order(
         if actual_from != expected_from:
             raise StageConflictError(command.axis, expected_from, actual_from)
         if command_id in DRAWING_GATED_COMMANDS and not drawing_gate_waived:
-            block = confirm_exit_block(order.structured_data)
-            if block is not None:
-                raise DrawingGateBlockedError(block.reason)
+            if (block := handover_block(order)) is not None:
+                raise DrawingGateBlockedError(block.reason, block.code)
         if command.axis == AXIS_MAIN and (items_block := items_gate_message(order.structured_data, actual_from, target_value)):
             raise ItemsConstructionOpenError(items_block, order_id=order.id)  # 관리자 뚫기로도 못 넘는다
 

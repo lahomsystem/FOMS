@@ -53,6 +53,12 @@ from foms.services.orders.quest_transition_service import (
 from foms.services.orders.regional_checklist import mark_checklist_flag
 from foms.services.orders.revision import RevisionError, lock_order_row
 from foms.services.orders.confirm_drawing_gate import confirm_exit_block, normalize_stage_code
+from foms.services.orders.final_drawing_gate import final_drawing_block
+from foms.services.notifications.drawing_handed_to_production import (
+    apply_drawing_handed_to_production_alert,
+    finalize_drawing_handed_to_production_alert,
+)
+from foms.api.notifications import invalidate_badge_cache_for_user_ids
 from foms.services.orders.admin_override import (
     admin_override_error,
     log_admin_override_denied,
@@ -369,6 +375,32 @@ def _advance_after_approve(db, order, user_id, payload, idempotency_header, reas
     )
 
 
+def _handed_alert_rows(db, order, from_stage, transition_result, user) -> list:
+    """고객컨펌 → 생산 넘김이 실제로 일어났으면 영업 담당 알림 줄을 같은 트랜잭션에 만든다(2026-12-15).
+
+    다시 보낸 요청(replay)이나 다른 단계 전이는 보내지 않는다. 알림이 깨져도 넘김은 그대로(빈 목록).
+    """
+    if normalize_stage_code(from_stage) != 'CONFIRM' or transition_result is None or transition_result.replayed:
+        return []
+    try:
+        with db.begin_nested():  # 알림 줄이 DB 오류로 깨져도 넘김 쪽 쓰기는 살린다
+            return apply_drawing_handed_to_production_alert(
+                db, order, actor_user_id=user.id, actor_name=user.name or '')
+    except Exception:  # noqa: BLE001 - 알림 실패가 넘김을 막으면 안 된다
+        log_handled_exception("quest approve handed-to-production alert rows")
+        return []
+
+
+def _finalize_handed_alert(db, rows) -> None:
+    """커밋 뒤 푸시 · 배지 · 실시간. 실패해도 넘김 결과는 그대로."""
+    if not rows:
+        return
+    try:
+        finalize_drawing_handed_to_production_alert(db, rows, invalidate_badges=invalidate_badge_cache_for_user_ids)
+    except Exception:  # noqa: BLE001
+        log_handled_exception("quest approve handed-to-production alert finalize")
+
+
 def _record_assignee_approval(db, order, current_quest, user_id, username, now, current_stage_code,
                               current_stage_name, current_stage_norm, emergency_override, override_reason):
     """담당자 승인 기록을 quest 에 쓰고 승인 이벤트를 더한다. ``(is_complete, missing_teams)`` 를 돌려준다."""
@@ -654,6 +686,18 @@ def approve_quest_from_payload(order_id, payload, user_id, username, *, idempote
         if not allowed:
             return jsonify({'success': False, 'message': deny_msg}), deny_status
 
+        # 고객컨펌 → 생산: 최종 도면을 다 올려야 넘긴다(2026-12-15). 권한 판정 뒤에 둬서
+        # 넘길 권한이 없는 사람(영업 등)은 지금처럼 403 을 받는다. 관리자는 사유로만 뚫는다.
+        final_block = final_drawing_block(order, sd=sd, stage=current_stage_norm)
+        if final_block is not None:
+            if admin_override is None:
+                return jsonify({
+                    'success': False, 'code': final_block.code,
+                    'message': final_block.reason, 'drawing_status': final_block.drawing_status,
+                }), 409
+            punched.append(final_block.code)
+            drawing_gate_waived = True
+
         username = username or ''
         now = datetime.datetime.now()
 
@@ -707,7 +751,9 @@ def approve_quest_from_payload(order_id, payload, user_id, username, *, idempote
                     db, order, override=admin_override, gates=punched,
                     route='quest.api_order_quest_approve', axis='QUEST',
                     from_value='', to_value='')
+            handed_rows = _handed_alert_rows(db, order, current_stage_code, transition_result, user)
             db.commit()
+            _finalize_handed_alert(db, handed_rows)
             # P1-2: 재전이는 transition_order → execute_order_mutation 이라 MUT-CACHE-01 리스너가
             # 커밋 직후 떠난/도착한 단계 family 를 비운다(도메인 탭 없는 단계가 끼면 broad).
             # 승인 기록은 건드리지 않으므로 여기서는 orders 만 여유로 비운다.
@@ -802,8 +848,10 @@ def approve_quest_from_payload(order_id, payload, user_id, username, *, idempote
         # auto_transitioned(=전이 발생, replay 아님)만 통과시킨다.
         checklist_change_set = _mark_measure_done_after_approve(
             db, order, user_id, auto_transitioned, current_stage_code)
+        handed_rows = _handed_alert_rows(db, order, current_stage_code, transition_result, user)
 
         db.commit()
+        _finalize_handed_alert(db, handed_rows)
         # P1-2: 승인 기록(quests·blueprint.customer_confirmed)은 7 family 캐시 DTO 에 없다 —
         # 승인 배지·고객확인 표시는 캐시 밖 행 DTO 가 만든다. 최종 승인이 단계를 옮기면 그 전이는
         # transition_order → execute_order_mutation 이라 MUT-CACHE-01 리스너가 떠난/도착한 단계
