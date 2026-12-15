@@ -29,7 +29,7 @@ from foms.services.construction.tablet_first import (
     time_sort_key,
 )
 from foms.services.datetime_kst import get_today_kst
-from foms.services.orders.schedule_row_kind import ROW_IS_AS_ATTR, as_hides_main_flow, is_as_status
+from foms.services.orders.schedule_row_kind import ROW_DAY_ATTR, ROW_IS_AS_ATTR, as_hides_main_flow, is_as_status
 from models import OrderScheduleDate
 
 _WEEKDAYS = ("월", "화", "수", "목", "금", "토", "일")
@@ -106,6 +106,7 @@ def build_detail(db: Any, *, focus: Any, user: Any, mine_only: bool, partner_org
         rows = [r for r in rows if (r.order.id, r.day) not in drop]
         for row in rows:
             setattr(row.order, ROW_IS_AS_ATTR, row.schedule_row_is_as)
+            setattr(row.order, ROW_DAY_ATTR, row.day)
         orders = [row.order for row in rows]
     if all(o.id != focus.id for o in orders):
         orders = [focus] + orders

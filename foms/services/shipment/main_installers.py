@@ -6,16 +6,21 @@ AS 접수가 칸을 처음 비울 때 ``shipment.main_installers``(이름 목록
 
 - 적기: :func:`remember_main` — 아직 비어 있을 때만(두 번째 AS 때 칸의 이름은 AS 담당일 수 있다).
 - 읽기: :func:`main_names` · :func:`main_view` — 칸이 없는 주문(AS 를 안 받았거나 칸을 비우지 않은 주문)은 지금 시공자 칸.
+- 날짜: 칸을 적은 AS 접수 날을 ``shipment.main_installers_until`` 에 함께 적는다. 본 시공자 이름은 그날까지(같은 날 포함)의
+  시공일에만 쓴다(:func:`main_applies`) — 강제 단계 변경으로 다시 시공할 때 넣은 새 시공일은 지금 시공자 칸을 읽는다.
 """
 from __future__ import annotations
 
 import copy
+import datetime
 from typing import Any, Optional
 
 from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, ORDER_WORKERS_KEY, clean_names, union_names
 
 MAIN_INSTALLERS_KEY = 'main_installers'
 MAIN_ITEM_WORKERS_KEY = 'main_item_workers'
+# 본 시공자 칸을 적은 AS 접수 날(KST 'YYYY-MM-DD') — 이 날 뒤 시공일(다시 시공)에는 본 시공자 칸을 쓰지 않는다.
+MAIN_UNTIL_KEY = 'main_installers_until'
 # 접수 원장(pre_register)에 "이번 접수가 본 시공자 칸을 적었다" 표시 — 접수 취소가 이 표시가 있을 때만 지운다.
 WROTE_MAIN_KEY = 'wrote_main_installers'
 
@@ -28,6 +33,25 @@ def _shipment(sd: Any) -> dict[str, Any]:
 def has_main(sd: Any) -> bool:
     """본 시공자 칸이 적힌 주문인가."""
     return bool(clean_names(_shipment(sd).get(MAIN_INSTALLERS_KEY)))
+
+
+def _day_text(day: Any) -> str:
+    """날(date · datetime · 'YYYY-MM-DD…' 글) → 'YYYY-MM-DD'. 모르면 빈 글."""
+    if isinstance(day, (datetime.date, datetime.datetime)):
+        return day.isoformat()[:10]
+    return str(day or '').strip()[:10]
+
+
+def main_applies(sd: Any, day: Any = None) -> bool:
+    """그날 시공 줄에 본 시공자 칸을 쓰는가 — 칸이 적혔고, 날을 모르거나 칸을 적은 AS 접수 날까지(같은 날 포함)의 시공일이면 참.
+
+    접수 날이 안 적힌 칸(옛 채우기 · 접수 날을 못 찾은 주문)은 모든 날에 쓴다.
+    """
+    if not has_main(sd):
+        return False
+    until = _day_text(_shipment(sd).get(MAIN_UNTIL_KEY))
+    text = _day_text(day)
+    return not until or not text or text <= until
 
 
 def main_names(sd: Any) -> list[str]:
@@ -43,15 +67,16 @@ def related_names(sd: Any) -> list[str]:
     return union_names([clean_names(shipment.get(ORDER_WORKERS_KEY)), clean_names(shipment.get(MAIN_INSTALLERS_KEY))])
 
 
-def main_view(sd: Any) -> Any:
+def main_view(sd: Any, day: Any = None) -> Any:
     """본 시공자 칸을 시공자 칸 자리에 놓은 얕은 사본 — ``day_item_names`` 같은 기존 읽기 함수에 그대로 넘긴다.
 
-    본 시공자 칸이 없으면 ``sd`` 를 그대로 돌려준다(읽기만 — 사본을 고치지 마라).
+    본 시공자 칸이 없거나 ``day`` 가 칸을 적은 AS 접수 날 뒤면(:func:`main_applies`) ``sd`` 를 그대로 돌려준다
+    (읽기만 — 사본을 고치지 마라). ``day`` 를 안 넘기면 날과 상관없이 본 시공자 칸을 쓴다.
     """
+    if not main_applies(sd, day):
+        return sd
     shipment = _shipment(sd)
     names = clean_names(shipment.get(MAIN_INSTALLERS_KEY))
-    if not names:
-        return sd
     view_shipment = dict(shipment)
     view_shipment[ORDER_WORKERS_KEY] = names
     items = shipment.get(MAIN_ITEM_WORKERS_KEY)
@@ -64,8 +89,11 @@ def main_view(sd: Any) -> Any:
     return view
 
 
-def remember_main(shipment: dict[str, Any], before: Any, items_before: Optional[dict[str, Any]]) -> bool:
+def remember_main(shipment: dict[str, Any], before: Any, items_before: Optional[dict[str, Any]],
+                  until: Optional[str] = None) -> bool:
     """AS 접수가 시공자 칸을 비울 때 비우기 전 값을 본 시공자 칸에 적는다 — 이미 있으면 건드리지 않는다.
+
+    ``until`` 은 그 AS 접수 날(KST 'YYYY-MM-DD') — :data:`MAIN_UNTIL_KEY` 에 같이 적는다. 없으면 안 적는다(모든 날에 씀).
 
     Returns:
         이번에 적었으면 True(접수 원장에 :data:`WROTE_MAIN_KEY` 로 남겨 접수 취소가 지운다).
@@ -76,6 +104,9 @@ def remember_main(shipment: dict[str, Any], before: Any, items_before: Optional[
     shipment[MAIN_INSTALLERS_KEY] = names
     if isinstance(items_before, dict) and items_before:
         shipment[MAIN_ITEM_WORKERS_KEY] = copy.deepcopy(items_before)
+    until_text = _day_text(until)
+    if until_text:
+        shipment[MAIN_UNTIL_KEY] = until_text
     return True
 
 
@@ -83,9 +114,10 @@ def forget_main(shipment: dict[str, Any]) -> None:
     """접수 취소 — 그 접수가 적은 본 시공자 칸을 지운다."""
     shipment.pop(MAIN_INSTALLERS_KEY, None)
     shipment.pop(MAIN_ITEM_WORKERS_KEY, None)
+    shipment.pop(MAIN_UNTIL_KEY, None)
 
 
 __all__ = [
-    'MAIN_INSTALLERS_KEY', 'MAIN_ITEM_WORKERS_KEY', 'WROTE_MAIN_KEY', 'forget_main', 'has_main', 'main_names',
-    'main_view', 'related_names', 'remember_main',
+    'MAIN_INSTALLERS_KEY', 'MAIN_ITEM_WORKERS_KEY', 'MAIN_UNTIL_KEY', 'WROTE_MAIN_KEY', 'forget_main', 'has_main',
+    'main_applies', 'main_names', 'main_view', 'related_names', 'remember_main',
 ]

@@ -661,8 +661,8 @@ def register_as_cycle(
             items_before = pop_item_workers(shipment)
             if items_before is not None:
                 prior[ITEM_WORKERS_KEY] = {"before": items_before, "after": None}
-            # 본 시공자 칸 — 처음 비울 때만 적는다(설계서 2026-12-15-as-main-installer-and-as-pay §2.1).
-            if remember_main(shipment, prior["construction_workers"]["before"], items_before):
+            # 본 시공자 칸 — 처음 비울 때만, 접수 날(KST — 이 날 뒤 시공일은 다시 시공이라 지금 칸을 읽는다)과 함께 적는다(§2.1).
+            if remember_main(shipment, prior["construction_workers"]["before"], items_before, cycle.get("received_date")):
                 prior[WROTE_MAIN_KEY] = True
         _apply_classification_projection(sd, cycle)
         order.as_received_date = cycle.get("received_date")

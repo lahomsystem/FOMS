@@ -123,7 +123,7 @@ class OrderIn:
     as_workers: tuple[str, ...] = ()                # AS 때 ``shipment.construction_workers``
     order_dates: tuple[str, ...] = ()               # 주문 시공일(주문 칸, 없으면 ``order.scheduled_date``)
     workers_changed: bool = False                   # AS 접수 전 시공자와 지금 시공자 칸이 다르다
-    main_workers: tuple[str, ...] = ()              # 본 시공자 칸(``shipment.main_installers``) — 칸이 없는 옛 주문은 비움
+    main_workers: tuple[str, ...] = ()              # 본 시공자 칸(``shipment.main_installers``, 없고 칸을 안 비웠으면 지금 칸) — 칸이 바뀐 옛 주문은 비움
     as_cases: tuple["AsCase", ...] = ()             # AS 건 표(AS 상태 주문만 — :mod:`as_cases`)
 
 

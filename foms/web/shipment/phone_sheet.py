@@ -40,7 +40,8 @@ from foms.services.shipment.item_workers import (clean_names, day_item_names, or
                                                   union_names)
 from foms.services.shipment.packing_factory import packing_glance
 from foms.services.shipment.phone_rows import day_label, row_time_text, time_tone
-from foms.services.shipment.main_installers import has_main
+from foms.services.orders.schedule_row_kind import ROW_DAY_ATTR
+from foms.services.shipment.main_installers import main_applies
 from foms.services.shipment.separate_install import names_sd
 from foms.services.erp_shipment_settings import current_separate_map
 from foms.services.shipment_dashboard_display import enrich_shipment_rows
@@ -114,18 +115,18 @@ def _card(db, order: Any, user: Any, settings: dict[str, Any]) -> tuple[dict[str
 
 
 def _people(card: dict[str, Any], sd: dict[str, Any], shipment: dict[str, Any], items: list,
-            is_as: bool) -> dict[str, Any]:
+            is_as: bool, day: str = '') -> dict[str, Any]:
     """담당 셋 · 현장추가 — 영업(카드와 같은 이름 · 전화 숫자) · 도면 담당 · 시공자(출고 칸) · 현장 추가 정보.
 
     화면 시공자 글은 그날 품목(``items``)의 시공자만(시공일이 나뉜 주문 — 사장님 2026-12-11 '담당 줄도 그날 것만').
     품목마다 시공자를 안 나눈 주문은 주문 시공자 그대로다(``day_item_names`` 읽기 규칙). AS 를 받은 주문의 시공 줄은 화면 글만
-    본 시공자 칸으로 읽는다(``names_sd`` — 설계서 2026-12-15-as-main-installer-and-as-pay §2.3). 고르기 단추(``workers``)는
-    고치는 칸인 지금 시공자 칸 그대로다.
+    본 시공자 칸으로 읽는다(``names_sd`` — 설계서 2026-12-15-as-main-installer-and-as-pay §2.3). 다만 그 줄 날(``day``)이
+    본 시공자 칸을 적은 AS 접수 날 뒤면(다시 시공) 지금 시공자 칸이다. 고르기 단추(``workers``)는 고치는 칸인 지금 시공자 칸 그대로다.
     """
     manager = card.get('manager_name')
     workers = _names(shipment, 'construction_workers')
     sep_map = current_separate_map()
-    shown_sd = names_sd(sd, is_as)
+    shown_sd = names_sd(sd, is_as, day or None)
     shown = _names(shown_sd.get('shipment') or {}, 'construction_workers')
     day_names = (union_names(day_item_names(shown_sd, items, sep_map)) if items else []) or shown  # 그날 이름이 없으면 주문 시공자
     ours, outsource = split_outsource(day_names, sep_map)
@@ -169,7 +170,7 @@ def _load_view(db, order: Any, sd: dict[str, Any], *, is_as: bool, editable: boo
         lines = lines if visible is None else [ln for ln in lines if ln['ref'] in visible]
     if not lines:
         return {'lines': [], 'places': [], 'notify': []}
-    who = names_sd(sd, is_as)  # 시공 줄은 본 시공자 칸(AS 를 받은 주문 — 그날 가는 사람에게 알린다)
+    who = names_sd(sd, is_as, target_date or None)  # 시공 줄은 본 시공자 칸(AS 를 받은 주문 — 그날 가는 사람에게 알린다)
     split = [clean_names(v) for v in (stored_map(who) or {}).values()]
     names = normalize_name_list(union_names([order_names(who), *split]))
     places = sorted({p for ln in lines if not ln['outsource'] for p in places_of_load(ln['load'])})
@@ -218,7 +219,7 @@ def phone_sheet_context(db, order: Any, user: Any, *, target_date: str, settings
         'partner_request': request_text(wish_day_request(sd, order.erp_stage_code or '')),
         'product': _product_names(items) or (strip_product_w_filter(order.product or '') or ''),
         'time': time, 'tone': time_tone(time), 'as_visit_too': row_as_visit_too(order),
-        **_people(card, sd, shipment, items, is_as),
+        **_people(card, sd, shipment, items, is_as, target_date),
         # 이름 옆 '외주 시공' 배지는 뺀다 — 담당 칸 '외주 …' 이름 · 상차 칸 '외주' 표가 이미 알려 준다(사장님 2026-12-14 "외주시공 뱃지가 필요없지").
         'badges': [b for b in getattr(sheet_sep, 'badges', ()) or () if b[0] != 'outsource'],
         'load_mark': getattr(sheet_sep, 'load_mark', None),
@@ -264,7 +265,7 @@ def phone_assign_view(order: Any, items: list, sheet_sep: Any, sep_map: dict[str
     """
     if not can_edit_shipment(user) or is_list_freelancer(user):
         return None
-    if not is_as and has_main(order.structured_data):
+    if not is_as and main_applies(order.structured_data, getattr(order, ROW_DAY_ATTR, None)):
         return None  # 본 시공자를 보이는 끝난 시공 줄은 읽기만 — 고르면 지금 시공자 칸(AS 담당)이 본 시공자로 덮인다(§2.3)
     il = None
     if not is_as:

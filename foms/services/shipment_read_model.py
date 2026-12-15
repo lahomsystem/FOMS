@@ -157,7 +157,7 @@ def day_worker_names(order, day, view):
     if view is not None and view.names is not None:
         return list(view.names)
     # 시공일 줄만 부른다 — AS 를 받은 주문은 본 시공자 칸으로 읽는다(설계서 2026-12-15-as-main-installer-and-as-pay §2.3).
-    sd = names_sd(getattr(order, 'structured_data', None), False)
+    sd = names_sd(getattr(order, 'structured_data', None), False, day)  # 다시 시공하는 새 시공일이면 지금 시공자 칸
     return row_names(sd, day_item_names(sd, visible_items_for_dates(order, day), None))
 
 

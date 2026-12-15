@@ -26,11 +26,13 @@ MAIN, NOW = "가짜본기사", "가짜AS기사"
 _seq = itertools.count(1)
 
 
-def _order(*, main: bool = True) -> Order:
+def _order(*, main: bool = True, until: str | None = None) -> Order:
     n = next(_seq)
     shipment: dict = {"construction_workers": [NOW]}
     if main:
         shipment["main_installers"] = [MAIN]
+    if until:
+        shipment["main_installers_until"] = until
     sd = {
         "parties": {"manager": {"name": "가짜영업"}, "customer": {"name": f"가짜이름손님{n}"}},
         "workflow": {"stage": "COMPLETED"},
@@ -132,3 +134,9 @@ def test_PC_표_본_시공자_줄은_편집_칸을_감춘다(app) -> None:
     cell = src[src.index('<td class="shipment-field-cell shipment-worker-cell'):src.index('data-label="담당자"')]
     assert "r.ship_row_main" in src and "r.ship_row_workers" in src
     assert "can_edit_shipment" not in cell and "_pc_assign" not in cell  # 칸 안 단추는 모두 _wk_edit · _wk_assign 로 막는다
+
+
+def test_본_시공자_칸을_적은_접수_날_뒤의_새_시공일은_지금_칸(app) -> None:
+    """강제 단계 변경으로 다시 시공하면 새 시공일 줄은 지금 시공자 칸이다(본 시공자 칸은 그 칸을 적은 접수 날까지만)."""
+    assert _names_on(_order(until=CONS), CONS) == (False, [MAIN], [MAIN])   # 접수 날 당일까지는 본 시공자
+    assert _names_on(_order(until="2026-12-13"), CONS) == (False, [NOW], [NOW])

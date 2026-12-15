@@ -42,9 +42,8 @@ from foms.services.shipment_dashboard_helpers import (
 from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet, pc_card_rows
 from foms.services.shipment.day_load import day_load_lines
 from foms.services.shipment.item_load import item_load_lines, load_places
-from foms.services.shipment.main_installers import has_main
 from foms.services.shipment.separate_install import (
-    KIND_LABELS, as_row_view, judge_order, known_names, names_sd, row_names_sd, separate_map,
+    KIND_LABELS, as_row_view, judge_order, known_names, names_sd, row_names_sd, row_shows_main, separate_map,
 )
 from foms.services.shipment.readiness import READY_MAKE, attach_ship_readiness, is_outsourced, ready_detail, ship_readiness
 from foms.web.shipment.phone_sheet import _is_installer, phone_assign_view, phone_drawings, phone_sheet_context
@@ -404,7 +403,7 @@ def compute_team_remaining_units_for_date(db, target_date: str | None, worker_se
     )
     for o in orders_on_date:
         # 시공 일정 줄 = 시공 줄 — AS 를 받은 주문은 본 시공자 칸(설계서 2026-12-15-as-main-installer-and-as-pay §2.3).
-        sd = names_sd(o.structured_data, False)
+        sd = names_sd(o.structured_data, False, target_date)  # 다시 시공하는 새 시공일이면 지금 시공자 칸
         workers = (sd.get('shipment') or {}).get('construction_workers') or []
         norms = list(dict.fromkeys(n for n in (_normalize_worker_name(w) for w in workers) if n))
         if not norms:
@@ -778,7 +777,7 @@ def erp_shipment_dashboard():
         _row_sd = row_names_sd(r)
         r.ship_row_workers = [str(w).strip() for w in ((_row_sd.get('shipment') or {}).get('construction_workers') or [])
                               if str(w or '').strip()]
-        r.ship_row_main = not row_is_as(r) and has_main(r.structured_data)
+        r.ship_row_main = row_shows_main(r)
 
     enrich_shipment_rows(rows)
     if freelancer_viewer:
