@@ -119,6 +119,9 @@ def test_a_drawing_taken_by_another_file_or_a_waiting_sheet_is_switched_off():
     # 꺼진 단추마다 까닭 한 줄(2026-12-15 사장님 "도면 1 버튼은 눌리지 않아")
     other = "도면 2는 함께 보내는 마법사 도면으로 바뀌어서 고를 수 없어요. 도면 1은 다른 파일이 이미 골랐어요."
     assert out["whys"] == ["도면 2는 함께 보내는 마법사 도면으로 바뀌어서 고를 수 없어요.", other, other]
+    # 단추마다 그 도면의 작은 그림(2026-12-15 사장님 "도면 미리보기를 보여줘") — 새 도면은 그림 없음
+    assert out["thumbs"] == ["/api/files/view/k/d1.png", "/api/files/view/k/d2.png", "/api/files/view/k/d3.png", None]
+    assert out["fileThumb"] is not None   # 올린 파일 칸에도 그림 칸(node 에는 파일 주소가 없어 확장자 글자)
     assert one["view"][0]["chips"] == ["도면 1*", "도면 2(off)", "도면 3", "새 도면"]       # 도면 2 = 대기 시트 s2 새 판
     assert one["view"][1]["chips"] == ["도면 1(off)", "도면 2(off)", "도면 3", "새 도면"]   # 도면 1 = a 가 고름
     assert tried["check"] == "바꿀 도면을 골라 주세요."                                   # 꺼진 단추는 안 골라짐

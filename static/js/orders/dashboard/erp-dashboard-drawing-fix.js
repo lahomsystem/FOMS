@@ -80,7 +80,7 @@
       headers: { 'Accept': 'application/json' } }).then(function (resp) { return resp.json(); }).then(function (data) {
       if (String(state.orderId) !== String(orderId) || !data || data.success !== true || !data.data || !data.data.hotfix) { return false; }
       state.hotfix = true;
-      state.drawings = (data.data.drawings || []).map(function (d) { return { key: d.key, sheet_id: null }; });
+      state.drawings = (data.data.drawings || []).map(function (d) { return { key: d.key, filename: d.filename || '', sheet_id: null }; });
       show(true);
       picks.render();
       refresh();
