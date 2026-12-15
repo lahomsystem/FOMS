@@ -12,7 +12,7 @@
    '보내도 되나' 판정자)로 **두 번** 풀어 표 둘(통과면 ``pass``, 아니면 까닭 코드)을 얻는다. 저장된 옛 초안으로 묻지 않는 까닭: 옛 초안은
    근거 지식 없이 보게 돼 '바로 넣기' 가 30건 중 28건이나 나왔고 절반이 잘못이었다(2026-12-15 운영 미리 돌려 보기). 새 초안은 근거로 든 승인
    지식이 판정자에게 같이 간다. 정하기(:func:`_decide`): 둘 다 ``pass`` 면 ``skipped``(다시 묻지 않는다), 하나라도 못 받음(``judge_unknown``)이면
-   표에 적지 않고 다음에 다시 보며 연달아 둘이면 그 걸음을 멈춘다(두뇌 장애로 후보를 버리지도, 쓸어 담지도 않게), 하나라도 가림에 걸리면
+   지나감으로 적고(같은 차례를 걸음마다 다시 풀지 않게) 연달아 둘이면 그 걸음을 멈춘다(두뇌 장애 때 후보를 쓸어 담지 않게), 하나라도 가림에 걸리면
    ``skipped``, 두 표가 같은 까닭으로 '안 됨'이면 ``auto``(시험 설정 ``added_ids`` 에 바로 덧붙임 — 단, 직원 답이 사진 · 파일 첨부에 기대면
    글만으로 정답을 알 수 없어 ``pending``, 코드 끝에 ``photo``), 두 번 다 같은 규칙(넘김 · 번호 등)에 걸리면 ``skipped``, 그 밖(갈림)은 ``pending``(사장님 확인 대기).
 
@@ -74,7 +74,7 @@ PER_LINK, MIN_REPLY, SIMILAR = 3, 20, 0.8
 #: 한 번에 훑는 차례 수 상한 · 한 걸음 시간 상한(초).
 SCAN_LIMIT, BUDGET_S = 3000, 8 * 60
 SIMILAR_CODE, PHOTO_CODE, UNKNOWN_STREAK = "similar", "photo", 2
-#: 못 받음으로 보는 코드 — 판정자 못 받음 · 초안 두뇌 못 받음(:class:`BrainUnavailable`) · 재료 꼴. 표에 적지 않고 다음에 다시 본다.
+#: 못 받음으로 보는 코드 — 판정자 못 받음 · 초안 두뇌 못 받음(:class:`BrainUnavailable`) · 재료 꼴. 지나감으로 적는다(다시 풀지 않는다).
 _NO_ANSWER = frozenset({meaning.UNKNOWN, TIMEOUT, RATE_LIMITED, API_ERROR, BAD_RESPONSE, "bad_request"})
 _LINK_MASK = re.compile(r"\[링크:[^\]]*\]")
 _monotonic = time.monotonic  # 시험이 바꾼다
@@ -134,10 +134,11 @@ def _pool_row(session: Any) -> SystemSetting:
 
 
 def _trim(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """기다리는 후보는 모두, 나머지는 새 것 :data:`HISTORY_CAP` 개만."""
-    rest = [item for item in items if item["state"] != PENDING]
+    """기다리는 후보 · 물린 후보(사장님이 넣지 않기 · 빼기 — 다시 찾아 들이지 않게)는 모두, 나머지는 새 것 :data:`HISTORY_CAP` 개만."""
+    held = (PENDING, REJECTED)
+    rest = [item for item in items if item["state"] not in held]
     keep = {id(item) for item in rest[-HISTORY_CAP:]}
-    return [item for item in items if item["state"] == PENDING or id(item) in keep]
+    return [item for item in items if item["state"] in held or id(item) in keep]
 
 
 def _store(row: SystemSetting, doc: dict[str, Any], item: Optional[dict[str, Any]] = None) -> None:
@@ -304,8 +305,7 @@ def _off(session: Any) -> tuple[Optional[str], Any]:
 
 
 def _decide(first: str, second: str, reply: str) -> tuple[str, str]:
-    """표 둘(통과면 ``pass``, 아니면 까닭 코드) → (상태, 코드). 둘 다 통과면 지나감, 못 받음 · 가림 걸림이면 지나감(앞의 것은 호출부가 표에
-    적지 않는다), 같은 까닭의 '안 됨'이면 덧붙임(직원 답이 사진 · 파일 첨부면 확인 대기 — 글만으로 정답을 알 수 없다), 같은 규칙에 두 번
+    """표 둘(통과면 ``pass``, 아니면 까닭 코드) → (상태, 코드). 둘 다 통과면 지나감, 못 받음 · 가림 걸림이면 지나감, 같은 까닭의 '안 됨'이면 덧붙임(직원 답이 사진 · 파일 첨부면 확인 대기 — 글만으로 정답을 알 수 없다), 같은 규칙에 두 번
     걸리면 지나감, 그 밖(갈림)은 확인 대기."""
     if first == second == meaning.PASS:
         return SKIPPED, meaning.PASS
@@ -328,9 +328,11 @@ def _record(session: Any, *, now: datetime.datetime, day: str, item_id: int, sta
     base = doc if doc["day"] == day else {"items": doc["items"], "day": day, "checks": 0, "done": False}
     if add:
         added = list(store.read_eval_settings(session).added_ids)
-        if item_id not in added:
+        if len(added) >= ADDED_CAP and item_id not in added:  # 걸음 도중 사장님이 채웠다 — 넘치게 덧붙이지 않고 여쭙는다
+            state = PENDING
+        elif item_id not in added:
             _set_added(session, [*added, item_id])
-    item = {"id": item_id, "state": state, "code": code, "at": _iso(now)} if state else None  # 판정을 못 받았으면 적지 않는다(다음에 다시)
+    item = {"id": item_id, "state": state, "code": code, "at": _iso(now)} if state else None
     _store(row, {**base, "checks": base["checks"] + int(checked)}, item)
     if state in (AUTO, PENDING):
         _audit(session, None, f"AI 시험 문제 후보 {state}", {"id": item_id, "state": state, "code": code, "by": "system"})
@@ -411,12 +413,12 @@ def _step(session: Any, *, now: datetime.datetime, client: Any) -> dict[str, Any
                 first, second = _judge(run, cand)
             except (BrainNotReady, SpendCapReached) as exc:
                 session.rollback()
-                counts["halted"], exhausted = f"brain_{exc.code}", False
+                counts["halted"], exhausted = f"brain_{exc.code}", isinstance(exc, SpendCapReached)  # 돈을 쓰다 멈췄으면 그날은 닫는다
                 break
             state, code = _decide(first, second, cand.staff_reply_masked or "")
             unknown = unknown + 1 if code == meaning.UNKNOWN else 0
-            if unknown:  # 판정자가 답을 못 냈다 — 후보 표에 적지 않고 다음 날 다시 본다(확인 수만 센다)
-                _record(session, now=now, day=day, item_id=cand.id, state=None, code=code, checked=True, add=False)
+            if unknown:  # 판정자가 답을 못 냈다 — 지나감으로 적는다(같은 차례를 걸음마다 다시 풀어 하루 몫을 다 쓰지 않게)
+                _record(session, now=now, day=day, item_id=cand.id, state=SKIPPED, code=code, checked=True, add=False)
                 counts["checked"] += 1
                 if unknown >= UNKNOWN_STREAK:
                     counts["halted"], exhausted = meaning.UNKNOWN, False
@@ -449,5 +451,9 @@ def run_eval_grow(session: Any, *, now: datetime.datetime, client: Any = None) -
         return _step(session, now=now, client=client)
     except Exception as exc:  # noqa: BLE001 — 학습 바퀴를 깨지 않는다(글 없이 이름만 남긴다)
         session.rollback()
+        try:  # 돈을 쓴 뒤 터졌을 수 있다 — 같은 날 다음 걸음이 같은 차례를 다시 풀지 않게 그날을 닫는다
+            _close_day(session, kst_now(now).date().isoformat(), done=True)
+        except Exception:  # noqa: BLE001
+            session.rollback()
         logger.warning("[AI 시험 늘리기] 실패 — 바퀴는 이어 간다 code=%s", exc.code if isinstance(exc, BrainError) else type(exc).__name__)
         return {"error": type(exc).__name__}

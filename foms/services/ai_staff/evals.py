@@ -183,8 +183,8 @@ def save_eval_settings(session: Any, actor: Any, body: Any) -> dict[str, Any]:
     """
     viewer = _admin(actor)
     wanted = parse_settings(body)
+    row = _locked(session, SETTINGS_KEY)  # 잠근 뒤 읽는다 — 그 사이 덧붙은 시험 문제(added_ids)를 덮어 지우지 않게
     before = read_eval_settings(session).as_dict()
-    row = _locked(session, SETTINGS_KEY)
     after = {**before, **wanted}
     changes = {name: [before[name], after[name]] for name in wanted if before[name] != after[name]}
     if changes:
