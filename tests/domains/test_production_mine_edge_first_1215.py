@@ -20,3 +20,15 @@ def test_edge_first_account_my_steps_keeps_finish_buttons_on_work_part_cards(cli
     assert 'data-flow-parts="edge assemble inspect"' in html  # 머리 파트 목록은 그대로
     edge = _get(client, PARTS + "&part=edge")  # 대조군: 엣지 날짜 판은 지금처럼 보기만
     assert 'data-pp-pick="edge" aria-current="page">엣지</a>' in edge and 'data-pp-act="done"' not in edge
+
+
+def test_edge_first_account_date_tab_opens_the_first_work_part(client, cohort):
+    """날짜 탭 처음 = 일하는 첫 파트(조립) 판 — 엣지는 공정에서 뺐다(사장님 2026-12-15 "엣지는 공정을 없앴잖아"). 엣지는 골라야 보인다."""
+    order = make_order(1)
+    _tablet(client, _user("박세파2", parts=["edge", "assemble", "inspect"]))
+    html = _get(client, PARTS)
+    assert 'data-pp-pick="assemble" aria-current="page">조립</a>' in html and order.keys[0] in html
+    assert 'data-pp-act="take">조립 시작</button>' in html
+    only_edge = _user("박엣지만", parts=["edge"])  # 대조군: 엣지만 맡은 계정은 엣지 판(보기만) 그대로
+    _tablet(client, only_edge)
+    assert 'data-pp-act="' not in _get(client, PARTS).split('class="pp-overlays"')[0]
