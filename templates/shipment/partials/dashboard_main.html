@@ -563,6 +563,8 @@
                    안 붙은 줄(다른 길로 그린 줄)은 주문 상태로만 본다. #}
                 {% set _row_as = r.schedule_row_is_as if (r.schedule_row_is_as is defined and r.schedule_row_is_as is not none) else (r.status in ('AS', 'AS_RECEIVED', 'AS_COMPLETED')) %}
                 {% set _row_as_too = (r.schedule_as_visit_too is defined and r.schedule_as_visit_too is true) %}
+                {#- 시공 줄의 AS 방문 글 — 같은 날 "AS 방문도", 기간 보기의 다른 날 "AS 방문 12/14"(schedule_row_kind.as_visit_text). -#}
+                {% set _row_as_visit_text = r.schedule_as_visit_text if (r.schedule_as_visit_text is defined and r.schedule_as_visit_text) else ('AS 방문도' if _row_as_too else '') %}
                 {% set _as_int = 1 if _row_as else 0 %}
                 {% set _gcomposite = 'sep' if _sep_row else (_as_int ~ '|' ~ (worker_key|lower)) %}
                 {% if _gcomposite != grp_ns.prev %}
@@ -789,7 +791,7 @@
                         {% endif %}
                       </li>
                     </ul>
-                    {% if _row_as_too %}<small class="text-muted d-block" data-shipment-as-too>AS 방문도</small>{% endif %}
+                    {% if _row_as_visit_text %}<small class="text-muted d-block" data-shipment-as-too>{{ _row_as_visit_text }}</small>{% endif %}
                   </td>{% if _ready_col %}{#- '준비' 칸(설계서 2026-12-03-mobile-shipment §4.4) — AS 줄 · 외주 시공 줄 · 단계를 모르는 줄은 빈칸. 그림에는 안 나간다. #}
                   <td class="shipment-ready-cell" data-col-key="ready" data-label="준비">{% if r.ship_ready %}{{ ready_badge(r.ship_ready) }}{% endif %}</td>{% endif %}
                   <td class="shipment-field-cell" data-label="도면담당자">
