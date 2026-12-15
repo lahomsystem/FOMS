@@ -781,7 +781,7 @@
         }));
         const failed = deleteResults.filter(function (res) { return !res.ok; });
         if (failed.length > 0) {
-          if (statusEl) statusEl.innerHTML = '<span class="text-danger">삭제 권한이 없는 파일이 있어 재업로드를 중단했습니다.</span>';
+          if (statusEl) statusEl.innerHTML = '<span class="text-danger">지울 수 없는 사진이 섞여 있어 재업로드를 멈췄습니다.</span>';
           if (reuploadBtn) reuploadBtn.disabled = false;
           return;
         }
@@ -793,7 +793,7 @@
         if (reuploadBtn) reuploadBtn.disabled = false;
         return;
       }
-      if (statusEl) statusEl.innerHTML = `<span class="text-success">기존 이미지 삭제 후 ${result.ok}개 사진 재업로드 완료.</span>`;
+      if (statusEl) statusEl.innerHTML = `<span class="text-success">예전 사진을 지우고 새 사진 ${result.ok}장을 올렸습니다.</span>`;
       const modalEl = document.getElementById('erpConstructionReuploadModal');
       if (modalEl) {
         const modal = bootstrap.Modal.getInstance(modalEl);

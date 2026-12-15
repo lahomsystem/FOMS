@@ -82,7 +82,7 @@
                     {% elif o.stage == '시공완료' %}
                     <div class="erp-grid-quest-stack">
                       <button type="button" class="btn btn-outline-secondary btn-sm erp-construction-action" data-order-id="{{ o.id }}" data-action="reuploadConstructionPhotos">
-                        <i class="fas fa-redo"></i> 재 업로드
+                        <i class="fas fa-redo"></i> 재업로드
                       </button>
                       {% if o.as_received_done | default(false) %}
                       <button type="button" class="btn btn-outline-secondary btn-sm erp-construction-action" data-order-id="{{ o.id }}" data-action="openAsReuploadModal" title="본인이 올린 AS 사진만 삭제 후 새로 업로드">

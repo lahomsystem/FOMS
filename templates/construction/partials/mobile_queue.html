@@ -113,12 +113,12 @@
           {% endif %}
         {% elif o.stage == '시공완료' and o.as_received_done %}
           {% set task_actions = [
-            {'label': '재 업로드', 'icon': 'fas fa-redo', 'data_action': 'reuploadConstructionPhotos', 'button_class': 'erp-construction-action'},
+            {'label': '재업로드', 'icon': 'fas fa-redo', 'data_action': 'reuploadConstructionPhotos', 'button_class': 'erp-construction-action'},
             {'label': 'AS 재업로드', 'icon': 'fas fa-redo', 'data_action': 'openAsReuploadModal', 'button_class': 'erp-construction-action'}
           ] %}
         {% elif o.stage == '시공완료' %}
           {% set task_actions = [
-            {'label': '재 업로드', 'icon': 'fas fa-redo', 'data_action': 'reuploadConstructionPhotos', 'button_class': 'erp-construction-action'},
+            {'label': '재업로드', 'icon': 'fas fa-redo', 'data_action': 'reuploadConstructionPhotos', 'button_class': 'erp-construction-action'},
             {'label': 'AS 접수', 'icon': 'fas fa-tools', 'data_action': 'openAsAcceptModal', 'button_class': 'erp-construction-action'}
           ] %}
         {% endif %}
