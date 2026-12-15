@@ -129,6 +129,11 @@ def actor_teams_for(
         return ["CONSTRUCTION"] if team_has_capability(actor_team, ("CS", "SALES", "CONSTRUCTION")) else []
     if role.upper() == "ADMIN":
         return list(teams)
+    if stage_code == "CONFIRM":
+        # 고객컨펌 → 생산 넘기기는 도면팀 몫이다(2026-12-15 사장님: "최종 도면을 올리고,
+        # 도면팀이 생산으로 넘기게"). 영업·CS 는 고객컨펌 완료(도면 확정)까지만 한다.
+        # 도면팀은 필수 팀 칸(영업·CS) 대신 서므로 슬롯 이름은 필수 팀 그대로 돌려준다.
+        return list(teams) if team_has_capability(actor_team, ("DRAWING",)) else []
     return [t for t in teams if team_has_capability(actor_team, [t])]
 
 

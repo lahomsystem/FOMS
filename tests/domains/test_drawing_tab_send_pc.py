@@ -103,7 +103,7 @@ def test_confirmed_bar_approve_and_send_as_secondary(client, monkeypatch, people
     assert "btn-outline-primary" in pc.select_one('[data-bar-key="send"]')["class"]  # 주 버튼 아님
     approve = pc.select_one('[data-bar-key="approve_confirm"]')
     assert approve.has_attr("data-customer-approve") and approve["data-order-id"] == str(oid)
-    assert "고객 컨펌하고 생산으로" in approve.get_text()
+    assert "생산으로 넘기기" in approve.get_text() and "고객 컨펌하고" not in approve.get_text()
     rev_post = pc.select_one('[data-bar-key="rev_post"]')
     assert not rev_post.has_attr("data-revision-source") and rev_post.get_text(strip=True) == "수정 요청"
     assert soup.select_one("[data-approve-role-hint]") is None
@@ -115,7 +115,7 @@ def test_confirmed_without_approve_power_shows_production_and_hint(client, monke
     soup = _page(client, people["sales"], oid)
     prod = _pc(soup).select_one('[data-bar-key="production"]')
     assert prod.name == "a" and prod["href"].endswith(f"?focus_order={oid}")
-    assert "고객 컨펌은 영업·CS 팀이 해요" in soup.select_one("[data-approve-role-hint]").get_text()
+    assert "도면팀이 최종 도면을 올리고 생산으로 넘겨요" in soup.select_one("[data-approve-role-hint]").get_text()
 
 
 def test_production_stage_has_no_role_hint(client, monkeypatch, people):
@@ -184,19 +184,20 @@ def test_cancel_transfer_without_send_keeps_plain_confirm(client, people):
 
 
 @pytest.mark.parametrize("can_approve", [True, False])
-def test_customer_ok_modal_approve_radio_follows_power(client, monkeypatch, people, can_approve):
+def test_customer_ok_modal_has_no_approve_radio_and_button_says_customer_confirm_done(client, monkeypatch, people, can_approve):
+    """영업의 고객 OK 창은 확정(고객컨펌 완료)만 한다 — 승인 권한이 있어도 '확정한 뒤' 라디오 · 경고가 없다(2026-12-15)."""
     oid = _order(people["drafter"]["id"])
     _inject(monkeypatch, {"bar": _bar("ok"), "can_approve_after_confirm": can_approve, "round_text": "1차"})
     modal = _page(client, people["sales"], oid).select_one("#dwCustomerOkModal")
-    assert modal["data-can-approve"] == ("true" if can_approve else "false")
-    radio = modal.select_one("#dw-ok-after-approve")
+    assert not modal.has_attr("data-can-approve")
+    assert modal.select_one('input[name="dw-ok-after"]') is None
+    assert modal.select_one("#dw-ok-after-approve") is None and modal.select_one("#dw-ok-after-only") is None
+    assert modal.select_one("[data-ok-approve-warning]") is None
     text = modal.get_text()
-    if can_approve:
-        assert radio is not None and radio.has_attr("checked")
-        assert "생산팀에 알림이 가요" in text and "확정하고 생산으로 넘기기" in text
-    else:
-        assert radio is None, "컨펌 권한이 없으면 '컨펌까지' 라디오를 그리지 않는다"
-        assert "고객 컨펌은 영업·CS 팀이 해요" in text and "생산팀에 알림이 가요" not in text
+    assert "확정한 뒤" not in text and "생산팀에 알림이 가요" not in text and "확정하고 생산으로 넘기기" not in text
+    assert modal.select_one("[data-ok-submit]").get_text(strip=True) == "고객컨펌 완료"
+    assert modal.select_one("[data-ok-no-approve]").get_text(strip=True) == (
+        "확정하면 도면팀에 알려요. 도면팀이 최종 도면을 올리고 생산으로 넘겨요.")
     assert modal.select_one("#dw-ok-note")["maxlength"] == "200"
 
 
@@ -358,7 +359,7 @@ def test_sheet_alerts_survive_global_autodismiss(client, monkeypatch, people):
     soup = _page(client, people["sales"], oid)
     ids = ("#dwCustomerSendModal", "#dwCustomerOkModal", "#dwRevisionEditModal", "#fomsUrgentCallModal", "#dwRevisionModal")
     alerts = [a for mid in ids for a in soup.select(f"{mid} .alert")]
-    assert len(alerts) >= 10
+    assert len(alerts) >= 9  # 확정 시트의 '생산팀에 알림이 가요' 경고가 없어져 하나 줄었다(2026-12-15)
     assert [a.get_text(strip=True)[:20] for a in alerts if not a.has_attr("data-foms-no-autodismiss")] == []
 
 

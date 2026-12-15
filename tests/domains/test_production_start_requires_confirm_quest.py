@@ -177,9 +177,10 @@ def test_production_complete_does_not_require_production_quest(client):
 # 7. 운영 1건 재현 — quest 없는 CONFIRM 주문은 막다른 길이 아니다
 # --------------------------------------------------------------------------- #
 def test_missing_confirm_quest_is_recoverable_via_approve_button(client):
-    """start 409 → SALES 담당 승인 `{}`(합성 quest) → CONFIRM→PRODUCTION 자동 전이 → start 200."""
+    """start 409 → 도면팀 승인 `{}`(합성 quest) → CONFIRM→PRODUCTION 자동 전이 → start 200."""
     production_user = _make_user("cq_prod_recover")
-    sales_user = _make_user("cq_sales_recover", team="SALES")
+    # 생산으로 넘기는 고객컨펌 승인은 도면팀 몫이다(2026-12-15). 영업은 403.
+    sales_user = _make_user("cq_drawing_recover", team="DRAWING")
     production_login = (production_user.id, production_user.username, production_user.role)
     sales_login = (sales_user.id, sales_user.username, sales_user.role)
     order_id = _make_order("CONFIRM", None).id

@@ -31,7 +31,7 @@ _LABELS: dict[str, tuple[str, str]] = {
     "ok": ("고객 OK · 확정", "success"),
     "ok_no_customer": ("확정", "secondary"),
     "rev_post": ("수정 요청", "warning"),
-    "approve_confirm": ("고객 컨펌하고 생산으로", "success"),
+    "approve_confirm": ("생산으로 넘기기", "success"),
     "production": ("생산 현황 보기", "link"),
     "cancel_revision": ("수정요청 취소", "secondary"),
     "edit_revision": ("요청 고치기", "secondary"),
@@ -139,6 +139,14 @@ def build_customer_send_bar(
             can_approve_after_confirm=can_approve_after_confirm,
         )
         _assign_slots(items, primary, drawing_mobile_buttons)
+    elif (
+        can_approve_after_confirm
+        and (drawing_status or "").upper() == "CONFIRMED"
+        and normalize_stage_code(str(stage_code or "")) == "CONFIRM"
+    ):
+        # 도면팀 — 고객컨펌 뒤 최종 도면을 올리고 생산으로 넘긴다(2026-12-15 사장님).
+        items = [_item("approve_confirm")]
+        _assign_slots(items, "approve_confirm", drawing_mobile_buttons)
     elif can_edit_revision and (drawing_status or "").upper() == "RETURNED":
         # 담당이 바뀌어 영업 쪽이 아닌 요청자 본인 — 서버·미리 채움과 같은 조건(요청 고치기만).
         items = [_item("edit_revision")]

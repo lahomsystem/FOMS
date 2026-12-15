@@ -31,7 +31,7 @@ JS_FILES = {
 JS_PIN_LOCK = {
     "static/js/foms/drawing-customer-send.js": ("88e124d84f1c", "20261025a"),
     "static/js/foms/drawing-customer-send-self-sms.js": ("d59f62156df3", "20261025a"),
-    "static/js/foms/drawing-customer-ok.js": ("dc13c582b66b", "20261012a"),
+    "static/js/foms/drawing-customer-ok.js": ("5131f8a8e099", "20261215a"),
     "static/js/foms/drawing-item-cancel.js": ("3d18a9c9f6df", "20261204a"),
     "static/js/foms/drawing-ok-scope.js": ("4627345913a8", "20261119s"),
     "static/js/foms/drawing-revision-edit.js": ("43d3ee5cb418", "20260930b"),
@@ -122,8 +122,10 @@ def test_send_rules_live_where_spec_says():
 def test_ok_rules():
     text = _read(JS_FILES["ok"])
     for needle in ("auto_transitioned", "ALREADY_TRANSITIONED", "all_approved", "/erp/drawing-workbench/",
-                   "new_stage === 'CONFIRM'", "window.fomsDrawingRevisionExtras", "idempotency_key"):
+                   "window.fomsDrawingRevisionExtras", "idempotency_key"):
         assert needle in text, needle
+    # 확정은 고객컨펌 완료까지만 — 생산 넘기기는 도면팀 바 단추로 따로(2026-12-15 사장님).
+    assert "new_stage === 'CONFIRM'" not in text and "wantApprove" not in text
     assert not re.search(r"FomsAdminOverride\.\w+\(", text)  # 관리자 뚫기는 붙이지 않는다
 
 

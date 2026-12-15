@@ -91,13 +91,73 @@ def test_bar_returned_edit_then_checked(app, client):
     assert cs2["edit_revision"] == {}
 
 
-def test_bar_confirmed_confirm_stage(app, client):
-    _login(client, _user("bar_e"))
+_CONFIRM_QUEST = {
+    "stage": "CONFIRM", "status": "OPEN", "required_approvals": ["CS", "SALES"],
+    "approval_mode": "assignee", "team_approvals": {}, "created_at": "2026-09-16T00:00:00",
+}
+
+
+def _confirm_stage_order():
     oid = _order(drawing_status="CONFIRMED", stage="CONFIRM")
-    _mutate_sd(oid, lambda sd: sd.update(quests=[{
-        "stage": "CONFIRM", "status": "OPEN", "required_approvals": ["CS", "SALES"],
-        "approval_mode": "assignee", "team_approvals": {}, "created_at": "2026-09-16T00:00:00"}]))
-    assert _keys(_cs(app, client, oid)) == ["rev_post", "send", "approve_confirm"]
+    _mutate_sd(oid, lambda sd: sd.update(quests=[dict(_CONFIRM_QUEST)]))
+    return oid
+
+
+def test_bar_confirmed_confirm_stage_sales_has_no_approve_button(app, client):
+    """영업은 고객컨펌 완료(확정)까지만 — 생산으로 넘기기는 도면팀 몫이라 production 링크만 본다(2026-12-15)."""
+    _login(client, _user("bar_e"))
+    cs = _cs(app, client, _confirm_stage_order())
+    assert _keys(cs) == ["rev_post", "send", "production"]
+    assert "approve_confirm" not in _keys(cs)
+
+
+def test_bar_confirmed_confirm_stage_drawing_team_gets_approve_confirm(app, client):
+    """도면팀 쪽 바: [생산으로 넘기기] 하나 + 긴급 호출."""
+    _login(client, _user("bar_e2", role="STAFF", team="DRAWING", name="도면팀원"))
+    cs = _cs(app, client, _confirm_stage_order())
+    assert _keys(cs) == ["approve_confirm", "urgent_call"]
+    approve = next(b for b in cs["bar"] if b["key"] == "approve_confirm")
+    assert approve["label"] == "생산으로 넘기기" and approve["slot"] == "main"
+    _assert_bar_shape(cs)
+
+
+def test_bar_confirmed_confirm_stage_admin_keeps_approve_confirm(app, client):
+    _login(client, _user("bar_e3", role="ADMIN", team=None, name="관리자"))
+    cs = _cs(app, client, _confirm_stage_order())
+    assert _keys(cs)[:3] == ["rev_post", "send", "approve_confirm"]
+
+
+def test_bar_pure_function_approve_confirm_sides():
+    """순수 함수 — 영업 쪽은 권한 있을 때만, 영업 쪽이 아닌 도면팀은 CONFIRMED · CONFIRM 일 때 단추 하나."""
+    common = dict(
+        sent_this_round=False, can_confirm_receipt=False, can_cancel_revision=False,
+        can_edit_revision=False, show_urgent_call=False, drawing_mobile_buttons=0,
+    )
+    drawing = build_customer_send_bar(
+        drawing_status="CONFIRMED", stage_code="CONFIRM", sales_side=False, can_send=False,
+        can_approve_after_confirm=True, **common,
+    )
+    assert [(b["key"], b["label"], b["slot"]) for b in drawing] == [("approve_confirm", "생산으로 넘기기", "main")]
+    # 대조군 1: 같은 도면팀이라도 승인 권한이 없거나 단계가 고객컨펌이 아니면 단추가 없다.
+    assert build_customer_send_bar(
+        drawing_status="CONFIRMED", stage_code="CONFIRM", sales_side=False, can_send=False,
+        can_approve_after_confirm=False, **common,
+    ) == []
+    assert build_customer_send_bar(
+        drawing_status="CONFIRMED", stage_code="PRODUCTION", sales_side=False, can_send=False,
+        can_approve_after_confirm=True, **common,
+    ) == []
+    # 대조군 2: 영업 쪽은 권한이 없으면 production 링크, 있으면(관리자) approve_confirm.
+    sales = build_customer_send_bar(
+        drawing_status="CONFIRMED", stage_code="CONFIRM", sales_side=True, can_send=True,
+        can_approve_after_confirm=False, **common,
+    )
+    assert [b["key"] for b in sales] == ["rev_post", "send", "production"]
+    admin = build_customer_send_bar(
+        drawing_status="CONFIRMED", stage_code="CONFIRM", sales_side=True, can_send=True,
+        can_approve_after_confirm=True, **common,
+    )
+    assert [b["key"] for b in admin] == ["rev_post", "send", "approve_confirm"]
 
 
 def test_bar_confirmed_other_stage(app, client):

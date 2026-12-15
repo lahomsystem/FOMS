@@ -63,7 +63,7 @@ def _assert_blocked_at_confirm(order_id: int, resp) -> None:
 def test_confirm_approve_blocked_unless_drawing_confirmed(client, tag, sd_extra, expected_status, reason_word):
     sales, drafter = _pair(tag)
     oid = seed_erp_order("CONFIRM", sales=sales, drafter=drafter, quests=[confirm_quest_open()], **sd_extra)
-    login_as(client, sales)
+    login_as(client, drafter)
 
     resp = _approve(client, oid)
 
@@ -78,7 +78,7 @@ def test_korean_confirm_stage_returned_approve_is_blocked(client):
     sales, drafter = _pair("ko")
     oid = seed_erp_order("고객컨펌", erp_stage="CONFIRM", sales=sales, drafter=drafter,
                          drawing_status="RETURNED", quests=[confirm_quest_open(stage="고객컨펌")])
-    login_as(client, sales)
+    login_as(client, drafter)
 
     resp = _approve(client, oid)
 
@@ -91,7 +91,7 @@ def test_legacy_nested_confirmed_only_order_passes(client):
     sales, drafter = _pair("nested")
     oid = seed_erp_order("CONFIRM", sales=sales, drafter=drafter, drawing={"status": "CONFIRMED"},
                          quests=[confirm_quest_open()])
-    login_as(client, sales)
+    login_as(client, drafter)
 
     resp = _approve(client, oid)
 
@@ -136,7 +136,7 @@ def test_retransition_of_completed_confirm_quest_is_blocked_too(client):
     sales, drafter = _pair("retr")
     oid = seed_erp_order("CONFIRM", sales=sales, drafter=drafter, drawing_status="RETURNED",
                          quests=[confirm_quest_completed()])
-    login_as(client, sales)
+    login_as(client, drafter)
 
     _assert_blocked_at_confirm(oid, _approve(client, oid))
 
@@ -242,7 +242,7 @@ def test_m4_revision_retransfer_receipt_then_approve_uses_new_drawing(client):
     """프로브 P4 — CONFIRM 수정요청 → 반영 체크 → 재전달 → 수령 확정 → 승인은 새 도면으로만 통과."""
     oid, sales, drafter = _walk_confirmed(client, "m4")
     assert client.post(f"/api/orders/{oid}/request-revision", json={"note": "손잡이"}).status_code == 200
-    login_as(client, sales)
+    login_as(client, drafter)
     blocked = _approve(client, oid)
     assert blocked.status_code == 409 and blocked.get_json()["code"] == "DRAWING_STATUS"
 
@@ -255,10 +255,12 @@ def test_m4_revision_retransfer_receipt_then_approve_uses_new_drawing(client):
     sent = client.post(f"/api/orders/{oid}/transfer-drawing",
                        json={"files": [{"key": v2}], "mode": "APPEND", "is_retransfer": True})
     assert sent.status_code == 200, sent.get_json()
-    login_as(client, sales)
+    login_as(client, drafter)
     assert _approve(client, oid).status_code == 409  # TRANSFERRED — 아직 수령 확정 전
+    login_as(client, sales)
     assert client.post(f"/api/orders/{oid}/confirm-drawing-receipt", json={}).status_code == 200
 
+    login_as(client, drafter)  # 고객컨펌 승인(생산으로 넘기기)은 도면팀 몫(2026-12-15)
     resp = _approve(client, oid)
 
     assert resp.status_code == 200, resp.get_json()
@@ -272,10 +274,11 @@ def test_m4_revision_retransfer_receipt_then_approve_uses_new_drawing(client):
     reason="2a-1①(서버 소유 키 잠금)과 합친 뒤에만 성립 — 그 전에는 오래된 폼이 도면 상태를 되돌린다",
 )
 def test_m1_stale_form_put_then_approve_still_blocked(client):
-    oid, sales, _drafter = _walk_confirmed(client, "m1")
+    oid, sales, drafter = _walk_confirmed(client, "m1")
     snap = client.get(f"/api/orders/{oid}/structured").get_json()
     assert client.post(f"/api/orders/{oid}/request-revision", json={"note": "색"}).status_code == 200
     client.put(f"/api/orders/{oid}/structured", json={"structured_data": snap["structured_data"]})
+    login_as(client, drafter)  # 고객컨펌 승인(생산으로 넘기기)은 도면팀 몫(2026-12-15)
 
     resp = _approve(client, oid)
 
