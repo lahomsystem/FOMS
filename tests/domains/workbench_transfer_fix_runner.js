@@ -1,5 +1,5 @@
 // workbench-transfer-fix.js 를 작은 가짜 작업실 전달 창에서 실제로 돌린다(node — tests/domains/test_drawing_fix_send_js.py).
-// 시나리오(argv[3]): remove · same · reopen. 출력(stdout JSON): 단계마다 고르기 줄 모습 · 미리 보기 질의 · 붙인 replace_of.
+// 시나리오(argv[3]): remove · same · dropped · reopen · targets. 출력(stdout JSON): 단계마다 고르기 줄 모습 · 미리 보기 질의 · 붙인 replace_of.
 'use strict';
 const fs = require('fs');
 const src = fs.readFileSync(process.argv[2], 'utf8');
@@ -39,8 +39,10 @@ Object.defineProperty(configEl, 'textContent', { get() { return JSON.stringify(c
 const fileInput = el('input', { id: 'dw-transfer-files', files: [] });
 const modeEl = el('select', { id: 'dw-transfer-mode', value: 'APPEND' });
 const noteEl = el('textarea', { id: 'dw-transfer-note', value: '' });
+const targetWrap = el('div', { id: 'dw-transfer-target-wrap', style: { display: 'block' } });
 const byId = { dwTransferModal: modal, 'erp-drawing-workbench-config': configEl, 'dw-transfer-files': fileInput,
-  'dw-transfer-mode': modeEl, 'dw-transfer-note': noteEl };
+  'dw-transfer-mode': modeEl, 'dw-transfer-note': noteEl, 'dw-transfer-target-wrap': targetWrap };
+let targetsNeeded;   // 미리 보기의 targets_needed(없으면 칸을 안 건드리던 옛 응답)
 const docListeners = {};
 let pendingChecked = [];
 global.window = global;
@@ -54,7 +56,7 @@ function fire(name, target) { (docListeners[name] || []).forEach((l) => l.fn({ t
 const previews = [];
 global.FomsFixSend = {
   NOTE_MSG: '공장에 남길 메모를 적어 주세요.', PICK_MSG: '바꿀 도면을 골라 주세요.', HOTFIX_TEXT: 'H',
-  preview: (id, plan) => { previews.push(plan); return Promise.resolve({ changed_line: 'L', sheet_taken: scenario === 'dropped' ? ['k/d3.png'] : [] }); },
+  preview: (id, plan) => { previews.push(plan); return Promise.resolve({ changed_line: 'L', sheet_taken: scenario === 'dropped' ? ['k/d3.png'] : [], targets_needed: targetsNeeded }); },
   setChanged: () => {},
   gate: (id, plan, text) => Promise.resolve({ ok: true, ack: { idents: [], orderMade: false }, plan, text: text({ changed_line: 'L' }) }),
   post: () => Promise.resolve({ success: true }),
@@ -100,6 +102,7 @@ const W = window.FomsWorkbenchFix;
     pendingChecked = ['s2'];   // 전달 대기 시트 s2 의 새 판이 도면 2 를 바꾼다
     fire('change', { id: 'x', classList: { contains: (c) => c === 'dw-pending-checkbox' } });
     out.steps.push({ at: 'one_picked', view: view() });
+    out.whys = rows.children.map((row) => (row.children[2] ? row.children[2].textContent : ''));
     chip(1, '도면 1');   // 꺼진 단추 — 눌러도 안 바뀐다(가짜 DOM 도 disabled 면 click 을 안 낸다)
     out.steps.push({ at: 'second_tried', check: W.check('메모') });
   } else if (scenario === 'dropped') {
@@ -107,6 +110,29 @@ const W = window.FomsWorkbenchFix;
     out.steps.push({ at: 'before_preview', view: view() });
     await tick();       // 미리 보기가 '도면 3 = 이번 시트가 뺌'을 알린다
     out.steps.push({ at: 'after_preview', view: view(), check: W.check('메모') });
+  } else if (scenario === 'targets') {
+    // 교체 방식 · 미리 보기가 '교체 대상이 안 쓰임'이라 하면 칸을 숨기고, 쓰인다 하면 다시 보인다(2026-12-15)
+    modeEl.value = 'REPLACE';
+    targetsNeeded = false;
+    fire('change', modeEl);
+    out.steps.push({ at: 'mode_changed', display: targetWrap.style.display });
+    await tick();
+    out.steps.push({ at: 'unused', display: targetWrap.style.display });
+    targetsNeeded = true;
+    pendingChecked = ['s9'];
+    fire('change', { id: 'x', classList: { contains: (c) => c === 'dw-pending-checkbox' } });
+    await tick();
+    out.steps.push({ at: 'used', display: targetWrap.style.display });
+    targetsNeeded = undefined;   // 옛 응답 · 미리 보기 실패 — 보인 채
+    fire('change', modeEl);
+    await tick();
+    out.steps.push({ at: 'unknown', display: targetWrap.style.display });
+    modeEl.value = 'APPEND';
+    targetWrap.style.display = 'none';
+    targetsNeeded = true;
+    fire('change', modeEl);
+    await tick();
+    out.steps.push({ at: 'append', display: targetWrap.style.display });   // 교체 방식이 아니면 건드리지 않는다
   } else if (scenario === 'reopen') {
     chip(0, '도면 1');
     chip(1, '도면 2');

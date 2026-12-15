@@ -33,6 +33,7 @@ from foms.services.orders.drawing_transfer import (
     is_drawing_hotfix_stage,
     materialize_pending_snapshot,
     order_by_wizard_sheets,
+    replace_same_sheet_files,
 )
 from foms.services.orders.drawing_transfer_plan import (
     NEW_TARGET,
@@ -81,9 +82,10 @@ def _plan(order: Order, sd: dict[str, Any], marks: list[Any], hotfix: bool) -> d
         old_files, new_files, sd, drawing_status=effective_drawing_status(sd, default="PENDING"), hotfix=hotfix,
         mode=str(request.args.get("mode") or ""), replace_target_keys=_arg_list("target"),
         is_retransfer=request.args.get("retransfer") == "1", picks=picks if hotfix else None)
+    targets_needed = _targets_needed(sd, old_files, new_files, hotfix)
     if plan.error:
         return {"error": plan.error, "changed": None, "changed_line": "", "warnings": [], "order_made": False,
-                "sheet_taken": []}
+                "sheet_taken": [], "targets_needed": targets_needed}
     changed = changed_numbers(old_files, plan.updated_files, plan.pairs)
     stage = read_main_stage(order)
     warnings: list[dict[str, Any]] = []
@@ -92,7 +94,22 @@ def _plan(order: Order, sd: dict[str, Any], marks: list[Any], hotfix: bool) -> d
     elif stage == STAGE_PRODUCTION:
         warnings = worked_warnings(sd, marks, changed_old_entries(old_files, plan.updated_files))
     return {"error": None, "changed": changed, "changed_line": changed_line(changed), "warnings": warnings,
-            "order_made": stage == STAGE_CONSTRUCTION, "sheet_taken": _sheet_taken(sd, old_files, new_files, hotfix)}
+            "order_made": stage == STAGE_CONSTRUCTION, "sheet_taken": _sheet_taken(sd, old_files, new_files, hotfix),
+            "targets_needed": targets_needed}
+
+
+def _targets_needed(sd: dict[str, Any], old_files: list, new_files: list, hotfix: bool) -> bool:
+    """전달 창 '교체 대상 도면 선택'이 이번 전달에 쓰이는지 — 생산 · 시공 단계에서 거짓이면 작업실 창이 그 칸을 숨긴다(2026-12-15 사장님
+    "위에서 이미 고르는데 아래 단추는 왜 있냐" — 고르는 곳을 파일마다 고르기 한 곳으로).
+
+    그 단계에서 교체 대상은 같은 시트 자리를 못 찾은 마법사 시트 파일에만 쓰인다(``plan_transfer_files`` — 직접 올린 파일은 파일마다
+    고른 도면으로, 같은 시트 새 판은 제 자리로 간다). 그 밖 단계는 지금 그대로(참).
+    """
+    if not hotfix:
+        return True
+    sheets_only = [f for f in new_files if not is_manual_file(f)]
+    _base, rest, _numbers = replace_same_sheet_files(old_files, sheets_only, sd)
+    return bool(rest)
 
 
 def _sheet_taken(sd: dict[str, Any], old_files: list, new_files: list, hotfix: bool) -> list[str]:

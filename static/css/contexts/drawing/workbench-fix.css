@@ -93,6 +93,13 @@
     cursor: not-allowed;
 }
 
+/* 꺼진 단추 까닭 한 줄(2026-12-15) */
+.dfx-pick-why {
+    margin-top: 4px;
+    color: #4a5562;
+    font-size: calc(13px * var(--foms-fs, 1));
+}
+
 /* 보내기 전 확인 창(<dialog> — 맨 위 층에 뜬다) */
 .dfx-dialog {
     width: min(480px, calc(100vw - 32px));

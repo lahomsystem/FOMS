@@ -1463,7 +1463,7 @@
             {% if revision_requests %}
             {#- 직원 요청 줄 표 "수정 요청 · 영업"(2026-11-26)은 공장 요청 줄 표와 같은 CSS — 생산 · 시공 단계와 공장 요청이 있는 주문은 이미 실려 있다 -#}
             {%- if not drawing_hotfix_stage and not factory_requests and revision_requests | selectattr('staff_tag') | list %}
-            <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261125e">
+            <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261215a">
             {%- endif %}
             {% for r in revision_requests %}
             {% set review = r.review_check if r.review_check is mapping else {} %}
@@ -1856,10 +1856,10 @@
         {% endif %}
         {% if drawing_hotfix_stage %}
         {#- 생산·시공 단계 수정본(설계서 2026-11-25 §2-3, D2) — '바뀐 도면' 줄 · 파일 도면 고르기 · 메모 꼭 적기 · 보내기 전 확인 창 -#}
-        <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261125e">
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-fix.css') }}?v=20261215a">
         <script src="{{ url_for('static', filename='js/drawing/drawing-fix-send.js') }}?v=20261125c" defer></script>
-        <script src="{{ url_for('static', filename='js/drawing/drawing-fix-picks.js') }}?v=20261125b" defer></script>
-        <script src="{{ url_for('static', filename='js/drawing/workbench-transfer-fix.js') }}?v=20261125d" defer></script>
+        <script src="{{ url_for('static', filename='js/drawing/drawing-fix-picks.js') }}?v=20261215a" defer></script>
+        <script src="{{ url_for('static', filename='js/drawing/workbench-transfer-fix.js') }}?v=20261215a" defer></script>
         <div class="dfx-changed" data-dfx-changed role="status" hidden></div>
         {% endif %}
         <div class="mb-3 small text-muted">
@@ -2944,7 +2944,9 @@
         replaceTargetKeys = Array.from(checkedBoxes).map(cb => cb.value);
 
         // 생산·시공 단계에서 파일을 올리면 파일마다 고른 도면이 자리다 — 교체 대상 고름은 쓰지 않는다(서버도 안 씀).
-        if (drawingFiles.length > 0 && replaceTargetKeys.length === 0 && !(fix && files.length)) {
+        // 그 단계에서 교체 대상 칸이 숨었으면(이번 전달에 안 쓰임 — workbench-transfer-fix.js syncTargets) 고르라고 막지 않는다.
+        const targetsHidden = document.getElementById('dw-transfer-target-wrap')?.style.display === 'none';
+        if (drawingFiles.length > 0 && replaceTargetKeys.length === 0 && !(fix && (files.length || targetsHidden))) {
           showWorkbenchToast('교체 모드에서는 대상 도면을 선택해야 합니다.', 'error');
           return;
         }

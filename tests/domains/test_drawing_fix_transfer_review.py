@@ -292,3 +292,23 @@ def test_ack_lists_only_the_asked_drawings_and_missing_ones_are_asked_again(clie
     assert send(client, "drawing", oid, "s1", "s2", ack_worked=True).status_code == 409   # 참 · 거짓은 받지 않음
     assert send(client, "drawing", oid, "s1", "s2", ack_worked=["sheet:s1", "sheet:s2"]).status_code == 200
     assert names(sd_of(oid)) == ["s0.png", "s1-v2.png", "s2-v2.png"]
+
+
+def test_preview_says_whether_the_replace_target_box_is_used(client, quiet, team):
+    """2026-12-15 사장님 "위에서 이미 고르는데 아래 단추는 왜 있냐": 생산 · 시공 단계 교체 대상 칸은 같은 시트 자리를 못 찾은 마법사
+    시트에만 쓰인다 — 미리 보기 ``targets_needed`` 가 거짓이면 작업실 창이 그 칸을 숨긴다. 대조: 새 시트는 참, 그 밖 단계는 늘 참."""
+    oid = make_order(n=2, assignees=(team.drawer.id,))
+    wizard = dict(sd_of(oid)["drawing_wizard"])
+    wizard["sheets"] = list(wizard["sheets"]) + [{"id": "s9", "name": "시트9", "form": {}, "objects": []}]
+    patch(oid, drawing_wizard=wizard)
+    login(client, team.drawer)
+
+    def needed(query: str) -> bool:
+        return client.get(f"/api/orders/{oid}/drawing/fix/progress?{query}").get_json()["data"]["plan"]["targets_needed"]
+
+    assert needed("sheet=s0&pick=NEW&mode=REPLACE&retransfer=1") is False   # 시트는 제 자리 · 파일은 아래 고르기
+    assert needed("pick=&mode=REPLACE&retransfer=1") is False                # 직접 올린 파일만
+    assert needed("sheet=s9&mode=REPLACE&retransfer=1") is True              # 자리 없는 새 시트 — 위 칸이 쓰인다
+    other = make_order(n=2, stage="DRAWING", assignees=(team.drawer.id,))
+    plan = client.get(f"/api/orders/{other}/drawing/fix/progress?sheet=s0&mode=REPLACE").get_json()["data"]["plan"]
+    assert plan["targets_needed"] is True

@@ -32,13 +32,30 @@
 
     function list() { return fileKeys(opts.files()).map(function (k) { return picks[k] || ''; }); }
 
+    /** 못 고르는 도면 key → 까닭('sheet' = 함께 보내는 마법사 도면 몫 · 'file' = 다른 파일이 고름). */
     function takenFor(fileKey) {
       var sheets = opts.blockedSheets ? opts.blockedSheets() : [];
       var taken = {};
-      opts.currents().forEach(function (f) { if (f.sheet_id && sheets.indexOf(f.sheet_id) >= 0) { taken[f.key] = true; } });
-      (opts.blockedKeys ? opts.blockedKeys() : []).forEach(function (k) { taken[k] = true; });   // 지운 시트의 옛 판 등(셋째 판 4)
-      Object.keys(picks).forEach(function (k) { if (k !== fileKey && picks[k] !== NEW) { taken[picks[k]] = true; } });
+      opts.currents().forEach(function (f) { if (f.sheet_id && sheets.indexOf(f.sheet_id) >= 0) { taken[f.key] = 'sheet'; } });
+      (opts.blockedKeys ? opts.blockedKeys() : []).forEach(function (k) { taken[k] = 'sheet'; });   // 지운 시트의 옛 판 등(셋째 판 4)
+      Object.keys(picks).forEach(function (k) { if (k !== fileKey && picks[k] !== NEW && !taken[picks[k]]) { taken[picks[k]] = 'file'; } });
       return taken;
+    }
+
+    /** 숫자 끝소리 조사(1 · 3 · 6 · 7 · 8 · 0 → 은, 2 · 4 · 5 · 9 → 는 — 설계서 §2-3). */
+    function topic(n) { return '도면 ' + n.join(', ') + ('013678'.indexOf(String(n[n.length - 1]).slice(-1)) >= 0 ? '은' : '는'); }
+
+    /** 꺼진 단추 까닭 한 줄(2026-12-15 사장님 "도면 1 버튼은 눌리지 않아") — 없으면 빈 글. */
+    function whyOff(taken) {
+      var bySheet = [];
+      var byFile = [];
+      opts.currents().forEach(function (f, n) {
+        if (taken[f.key] === 'sheet') { bySheet.push(n + 1); } else if (taken[f.key] === 'file') { byFile.push(n + 1); }
+      });
+      var parts = [];
+      if (bySheet.length) { parts.push(topic(bySheet) + ' 함께 보내는 마법사 도면으로 바뀌어서 고를 수 없어요.'); }
+      if (byFile.length) { parts.push(topic(byFile) + ' 다른 파일이 이미 골랐어요.'); }
+      return parts.join(' ');
     }
 
     function chip(label, value, fileKey, taken) {
@@ -79,6 +96,13 @@
         chips.appendChild(chip('새 도면', NEW, keys[i], taken));
         row.appendChild(name);
         row.appendChild(chips);
+        var why = whyOff(taken);
+        if (why) {
+          var note = document.createElement('div');
+          note.className = 'dfx-pick-why';
+          note.textContent = why;
+          row.appendChild(note);
+        }
         rows.appendChild(row);
       });
       wrap.hidden = !files.length;
