@@ -26,6 +26,7 @@ import kr.foms.tablet.pen.PenGateStats
 import kr.foms.tablet.pen.PenSample
 import kr.foms.tablet.pen.PenStrokeVerdict
 import kr.foms.tablet.pen.PenTool
+import kr.foms.tablet.pen.Smoother
 import kr.foms.tablet.pen.Stitch
 import kr.foms.tablet.pen.Stitcher
 import org.json.JSONArray
@@ -57,6 +58,7 @@ class InkOverlay(
     private val predictor = MotionEventPredictor.newInstance(this)
     private val gate = PenGate()
     private val stitcher = Stitcher()
+    private val smoother = Smoother()
     private val palmMajorPx = PALM_MAJOR_MM / 25.4f * resources.displayMetrics.xdpi
 
     // ── 길잡이 ──
@@ -248,6 +250,7 @@ class InkOverlay(
         segEnd = null
         segFeedDown = false
         segPts.clear()
+        smoother.reset()
         segN = 0
         segPmax = 0f
         segFirstMs = ev.eventTime
@@ -289,15 +292,21 @@ class InkOverlay(
             }
         }
         for (p in out) {
-            segEnd = p
             if (tool.draws) {
-                segPts += recordPoint(p.x, p.y)
-                pushWet(p)
+                drawPoint(smoother.add(p))
             } else {
+                segEnd = p
                 sendFeed(if (segFeedDown) "move" else "down", p)
                 segFeedDown = true
             }
         }
+    }
+
+    /** 다듬은 점 하나를 기록 좌표와 젖은 선에 같이 넣는다(저장 · PC 화면 = 젖은 선). */
+    private fun drawPoint(p: PenSample) {
+        segEnd = p
+        segPts += recordPoint(p.x, p.y)
+        pushWet(p)
     }
 
     /** 젖은 선에 점 하나를 넣는다. 마지막 점은 finishStroke 에 쓰려고 하나 늦게 넣는다. */
@@ -380,6 +389,7 @@ class InkOverlay(
         if (tool == null) return
         if (verdict is PenStrokeVerdict.Save) {
             if (tool.draws) {
+                smoother.drain().forEach(::drawPoint)
                 finishWet()
                 val end = checkNotNull(segEnd)
                 val joined = stitcher.onSaved(end.x, end.y, upMs)
