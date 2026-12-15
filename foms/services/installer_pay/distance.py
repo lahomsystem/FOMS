@@ -41,6 +41,7 @@ __all__ = [
     "DistanceReading",
     "MeasureTarget",
     "ROUTE_PRIORITY",
+    "measure_now",
     "measure_target",
     "measure_window",
     "month_window",
@@ -57,6 +58,9 @@ ROUTE_PRIORITY = "RECOMMEND"
 DEFAULT_MAX_PER_NIGHT = 150
 #: 밤 한 번에 쓸 시간(초). 길 찾기 한 번의 기다림 한도가 10초이고, 밤 단계 한 개의 제한이 20분이라 그 안에 끝낸다.
 DEFAULT_TIME_BUDGET_SECONDS = 15 * 60
+#: [거리 다시 재기]를 누른 자리에서 바로 잴 주소 수와 쓸 시간(초). 넘으면 남은 것은 밤에 잰다(사장님 12-15 "바로 재고, 안 되면 밤에").
+NOW_MAX = 20
+NOW_TIME_BUDGET_SECONDS = 15
 #: 밤 재기가 보는 날짜 찾기 표 종류 — 본 시공일과 AS 방문일(AS 방문 줄도 운임 현장이다).
 _MEASURE_KINDS = ("construction", "as_visit")
 #: 셈에서 빼는 주문 상태 글자(설계서 §5.1.1 주의 3).
@@ -354,6 +358,55 @@ def measure_target(
         except IntegrityError:
             return "SKIPPED"  # 같은 시각에 다른 일꾼이 같은 행을 만들었다 — 그쪽 값을 둔다
     return outcome
+
+
+def measure_now(
+    db: Any,
+    orders: Iterable[Any],
+    *,
+    origin: tuple[str, float, float],
+    converter: Any,
+    now: Any = None,
+    limit: int = NOW_MAX,
+    time_budget_seconds: float = NOW_TIME_BUDGET_SECONDS,
+    clock: Callable[[], float] = time.monotonic,
+) -> dict[str, list[int]]:
+    """[거리 다시 재기]를 누른 자리에서 고른 주문의 주소를 바로 잰다. 한 주소마다 커밋한다.
+
+    돌려주는 값: ``{"ok": [...], "later": [...], "route_fail": [...]}`` — 주문 번호 목록.
+    ``later`` 는 잠깐 실패 · 좌표 채우는 중 · 상한이나 시간을 넘김 · 저장 실패라서 밤 일꾼에게 맡긴 것이다
+    (행은 ``REFRESH`` · ``RETRY`` 로 남거나 아직 없으므로 :func:`pick_targets` 가 고른다).
+    손으로 넣은 거리(``MANUAL``)는 부르는 쪽이 미리 뺀다 — 여기서도 :func:`measure_target` 이 건너뛴다.
+    """
+    origin_key, o_lat, o_lng = origin
+    by_hash: dict[str, list[Any]] = {}
+    for order in orders:
+        by_hash.setdefault(getattr(order, "address_hash", None) or "", []).append(order)
+    out: dict[str, list[int]] = {"ok": [], "later": [], "route_fail": []}
+    started = clock()
+    done = 0
+    for address_hash, group in by_hash.items():
+        ids = sorted(int(o.id) for o in group)
+        first = min(group, key=lambda o: int(o.id))
+        if (not address_hash or _address_gate(first) or done >= max(0, int(limit))
+                or clock() - started >= time_budget_seconds):
+            out["later"].extend(ids)
+            continue
+        done += 1
+        target = MeasureTarget(address_hash, float(first.lat), float(first.lng), int(first.id), "REFRESH")
+        try:
+            outcome = measure_target(db, target, origin_key=origin_key, origin_lat=o_lat, origin_lng=o_lng,
+                                     converter=converter, now=now or now_utc_naive())
+            db.commit()
+        except Exception:
+            db.rollback()
+            logger.exception("[INSTALLER_PAY] 바로 재기 저장 실패 order_id=%s", target.order_id)
+            outcome = "RETRY"
+        key = {"OK": "ok", "ROUTE_FAIL": "route_fail"}.get(outcome, "later")
+        out[key].extend(ids)
+    for key in out:
+        out[key].sort()
+    return out
 
 
 def run_nightly(
