@@ -96,13 +96,7 @@
     var mode = okMode(root, opener);
     root.setAttribute('data-mode', mode);
     var title = q(root, '[data-ok-title]');
-    var lead = q(root, '[data-ok-lead]');
     if (title) title.textContent = '고객컨펌 완료';
-    if (lead) {
-      lead.textContent = mode === 'no_customer'
-        ? '매장에서 직접 OK 받았을 때처럼, 보내기 없이 확정할 수 있어요.'
-        : '확정하면 이 도면이 최종본이 돼요.';
-    }
     var note = q(root, '#dw-ok-note');
     if (note) note.value = '';
     var btn = q(root, '[data-ok-submit]');

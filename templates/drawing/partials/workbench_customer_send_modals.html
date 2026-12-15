@@ -159,7 +159,6 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
       </div>
       <div class="modal-body">
-        <p class="small text-muted" data-ok-lead>확정하면 이 도면이 최종본이 돼요.</p>
         {# ①제품 ②최종 생산 도면(설계서 2026-10-12 §5) — 고를 거리가 있을 때만. 줄은 drawing-ok-scope.js 가 data-ok-scope 로 그린다. #}
         {% if ok_scope is defined and ok_scope.show %}
         <div class="dw-ok-scope" data-ok-scope="{{ ok_scope|tojson|forceescape }}">
@@ -173,15 +172,15 @@
         {# 고객이 어떻게 확인했는지(경로) 칸은 뺐다 — 메모만 남긴다(2026-12-15 사장님). #}
         <div class="dw-fh-ok-field">
           <label class="dw-fh-ok-label" for="dw-ok-note">메모</label>
-          <input type="text" class="form-control dw-fh-ok-input" id="dw-ok-note" maxlength="200" autocomplete="off" placeholder="예: 이대로 해 주세요">
+          <input type="text" class="dw-fh-ok-input" id="dw-ok-note" maxlength="200" autocomplete="off" placeholder="예: 이대로 해 주세요">
         </div>
         {# 확정 = 고객컨펌 완료까지. 생산 넘기기는 도면팀이 최종 도면을 올린 뒤 한다(2026-12-15 사장님 · 시안 Sales). #}
         <div class="dw-fh-ok-notice" data-ok-no-approve>누르면 도면팀에 알림이 가요. 도면팀이 최종 도면을 올리고 생산으로 넘겨요.</div>
         <div class="alert alert-danger py-2 small mt-2 mb-0 d-none" role="alert" data-ok-error data-foms-no-autodismiss></div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn dw-fh-btn dw-fh-btn--quiet" data-bs-dismiss="modal">닫기</button>
-        <button type="button" class="btn dw-fh-btn dw-fh-btn--confirm" data-ok-submit>고객 컨펌 완료</button>
+        <button type="button" class="dw-fh-btn dw-fh-btn--quiet" data-bs-dismiss="modal">닫기</button>
+        <button type="button" class="dw-fh-btn dw-fh-btn--confirm" data-ok-submit>고객 컨펌 완료</button>
       </div>
     </div>
   </div>
@@ -214,8 +213,8 @@
       <div class="dw-fh-modal__note" data-handover-note>넘기면 생산 단계로 바뀌고 영업 담당에게 알림이 가요. 생산 화면에는 이 최종 도면 {{ hv.total }}장만 보여요.</div>
       <div class="alert alert-danger py-2 mb-0 d-none dw-fh-modal__error" role="alert" data-handover-error data-foms-no-autodismiss></div>
       <div class="dw-fh-actions">
-        <button type="button" class="btn dw-fh-btn dw-fh-btn--quiet" data-bs-dismiss="modal">아직이요</button>
-        <button type="button" class="btn dw-fh-btn dw-fh-btn--go" data-handover-submit>생산으로 넘기기</button>
+        <button type="button" class="dw-fh-btn dw-fh-btn--quiet" data-bs-dismiss="modal">아직이요</button>
+        <button type="button" class="dw-fh-btn dw-fh-btn--go" data-handover-submit>생산으로 넘기기</button>
       </div>
     </div>
   </div>

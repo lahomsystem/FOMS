@@ -61,7 +61,7 @@ def _run(mode: str) -> dict:
 def test_replace_all_says_everything_goes_and_marks_unclaimed_drawings():
     out = _run("REPLACE_ALL")
     assert out["head"].startswith("전체 교체라 보내면 지금 도면 4장은 모두 빠지고 이번에 올린 2장만 남아요. 올린 파일마다 어느 옛 도면을 이어받는지 골라 주세요.")
-    assert "생산 진행 기록을 이어 줘요. 이어받을 도면이 없으면 '새 도면'을 골라요." in out["head"]
+    assert "그래야 생산 진행 기록이 이어져요. 이어받을 도면이 없으면 '새 도면'을 골라요." in out["head"]
     assert out["chips0"] == ["도면 1", "도면 2(off)", "도면 3 빠짐[dropped]", "도면 4 빠짐[dropped]", "새 도면"]
     assert out["why1"] == "도면 1은 김종천1.jpg 파일이 이어받아요."
     assert out["afterAppendHead"] == "원래 글"                       # 방식을 바꾸면 다시 그리며 원래 글로
@@ -78,5 +78,5 @@ def test_other_modes_keep_todays_text(mode):
 def test_css_and_pins():
     assert ".dfx-chip.is-dropped" in CSS and ".dfx-chip-drop" in CSS and "style=" not in PICKS.read_text(encoding="utf-8")
     body = (ROOT / "templates/drawing/partials/workbench_detail_body.html").read_text(encoding="utf-8")
-    assert "drawing-fix-picks.js') }}?v=20261215d" in body and "workbench-fix.css') }}?v=20261215c" in body
+    assert "drawing-fix-picks.js') }}?v=20261215h" in body and "workbench-fix.css') }}?v=20261215c" in body
     assert "mode: function ()" in (ROOT / "static/js/drawing/workbench-transfer-fix.js").read_text(encoding="utf-8")

@@ -102,7 +102,7 @@
       if (headOrig === null) { headOrig = head.textContent; }
       head.textContent = !replaceAll() ? headOrig
         : '전체 교체라 보내면 지금 도면 ' + opts.currents().length + '장은 모두 빠지고 이번에 올린 ' + count + '장만 남아요. '
-          + '올린 파일마다 어느 옛 도면을 이어받는지 골라 주세요. 생산 진행 기록을 이어 줘요. 이어받을 도면이 없으면 \'새 도면\'을 골라요.';
+          + '올린 파일마다 어느 옛 도면을 이어받는지 골라 주세요. 그래야 생산 진행 기록이 이어져요. 이어받을 도면이 없으면 \'새 도면\'을 골라요.';
     }
 
     var fileUrls = {};   // 올린 파일 열쇠 → 미리 보기 주소(createObjectURL) — 빠진 파일 주소는 돌려준다
