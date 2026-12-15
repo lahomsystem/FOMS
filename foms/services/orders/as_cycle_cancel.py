@@ -52,6 +52,7 @@ from foms.services.orders.as_log import append_system_log, current_reception_ent
 from foms.services.orders.as_schedule_link import clear_link
 from foms.services.orders.revision import MutationResult
 from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, normalize_item_workers
+from foms.services.shipment.main_installers import WROTE_MAIN_KEY, forget_main
 from models import Order
 
 EVENT_AS_CANCELLED = "AS_CANCELLED"
@@ -175,6 +176,8 @@ def _restore_overwritten(sd: Dict[str, Any], order: Order, prior: Optional[Dict[
             shipment.pop("construction_workers", None)
         else:
             shipment["construction_workers"] = copy.deepcopy(workers["before"])
+        if prior.get(WROTE_MAIN_KEY):  # 이 접수가 적은 본 시공자 칸 — 시공자 칸이 돌아왔으니 지운다.
+            forget_main(shipment)
         if split is not None and isinstance(split.get("before"), dict):
             shipment[ITEM_WORKERS_KEY] = copy.deepcopy(split["before"])
             normalize_item_workers(sd)  # 그사이 품목이 바뀌었으면(취소 · 삭제) 품목 칸 · 합친 목록을 맞춘다.

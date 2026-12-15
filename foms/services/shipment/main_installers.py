@@ -1,0 +1,91 @@
+"""본 시공자 칸 — AS 접수가 시공자 칸을 비워도 처음 시공한 사람을 남긴다(설계서 2026-12-15-as-main-installer-and-as-pay §2.1).
+
+시공자 칸(``shipment.construction_workers``)은 "지금 맡은 사람"이라 AS 중이면 AS 담당이다. 본 시공을 누가 했는지는
+AS 접수가 칸을 처음 비울 때 ``shipment.main_installers``(이름 목록) · ``shipment.main_item_workers``(품목마다 나눈 주문의
+품목 칸)에 적어 둔다. 완료 탭 · 내 주문 · 출고 시공 줄 · 시공비 정산 본 시공 줄이 이 칸을 읽는다.
+
+- 적기: :func:`remember_main` — 아직 비어 있을 때만(두 번째 AS 때 칸의 이름은 AS 담당일 수 있다).
+- 읽기: :func:`main_names` · :func:`main_view` — 칸이 없는 주문(AS 를 안 받았거나 칸을 비우지 않은 주문)은 지금 시공자 칸.
+"""
+from __future__ import annotations
+
+import copy
+from typing import Any, Optional
+
+from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, ORDER_WORKERS_KEY, clean_names, union_names
+
+MAIN_INSTALLERS_KEY = 'main_installers'
+MAIN_ITEM_WORKERS_KEY = 'main_item_workers'
+# 접수 원장(pre_register)에 "이번 접수가 본 시공자 칸을 적었다" 표시 — 접수 취소가 이 표시가 있을 때만 지운다.
+WROTE_MAIN_KEY = 'wrote_main_installers'
+
+
+def _shipment(sd: Any) -> dict[str, Any]:
+    shipment = sd.get('shipment') if isinstance(sd, dict) else None
+    return shipment if isinstance(shipment, dict) else {}
+
+
+def has_main(sd: Any) -> bool:
+    """본 시공자 칸이 적힌 주문인가."""
+    return bool(clean_names(_shipment(sd).get(MAIN_INSTALLERS_KEY)))
+
+
+def main_names(sd: Any) -> list[str]:
+    """본 시공자 이름 — 칸이 없으면 지금 시공자 칸."""
+    shipment = _shipment(sd)
+    names = clean_names(shipment.get(MAIN_INSTALLERS_KEY))
+    return names if names else clean_names(shipment.get(ORDER_WORKERS_KEY))
+
+
+def related_names(sd: Any) -> list[str]:
+    """이 주문에 이름이 걸린 사람 전부 — 지금 시공자 칸 + 본 시공자 칸(내 주문 · 완료 탭 판정)."""
+    shipment = _shipment(sd)
+    return union_names([clean_names(shipment.get(ORDER_WORKERS_KEY)), clean_names(shipment.get(MAIN_INSTALLERS_KEY))])
+
+
+def main_view(sd: Any) -> Any:
+    """본 시공자 칸을 시공자 칸 자리에 놓은 얕은 사본 — ``day_item_names`` 같은 기존 읽기 함수에 그대로 넘긴다.
+
+    본 시공자 칸이 없으면 ``sd`` 를 그대로 돌려준다(읽기만 — 사본을 고치지 마라).
+    """
+    shipment = _shipment(sd)
+    names = clean_names(shipment.get(MAIN_INSTALLERS_KEY))
+    if not names:
+        return sd
+    view_shipment = dict(shipment)
+    view_shipment[ORDER_WORKERS_KEY] = names
+    items = shipment.get(MAIN_ITEM_WORKERS_KEY)
+    if isinstance(items, dict) and items:
+        view_shipment[ITEM_WORKERS_KEY] = items
+    else:
+        view_shipment.pop(ITEM_WORKERS_KEY, None)
+    view = dict(sd)
+    view['shipment'] = view_shipment
+    return view
+
+
+def remember_main(shipment: dict[str, Any], before: Any, items_before: Optional[dict[str, Any]]) -> bool:
+    """AS 접수가 시공자 칸을 비울 때 비우기 전 값을 본 시공자 칸에 적는다 — 이미 있으면 건드리지 않는다.
+
+    Returns:
+        이번에 적었으면 True(접수 원장에 :data:`WROTE_MAIN_KEY` 로 남겨 접수 취소가 지운다).
+    """
+    names = clean_names(before)
+    if not names or clean_names(shipment.get(MAIN_INSTALLERS_KEY)):
+        return False
+    shipment[MAIN_INSTALLERS_KEY] = names
+    if isinstance(items_before, dict) and items_before:
+        shipment[MAIN_ITEM_WORKERS_KEY] = copy.deepcopy(items_before)
+    return True
+
+
+def forget_main(shipment: dict[str, Any]) -> None:
+    """접수 취소 — 그 접수가 적은 본 시공자 칸을 지운다."""
+    shipment.pop(MAIN_INSTALLERS_KEY, None)
+    shipment.pop(MAIN_ITEM_WORKERS_KEY, None)
+
+
+__all__ = [
+    'MAIN_INSTALLERS_KEY', 'MAIN_ITEM_WORKERS_KEY', 'WROTE_MAIN_KEY', 'forget_main', 'has_main', 'main_names',
+    'main_view', 'related_names', 'remember_main',
+]

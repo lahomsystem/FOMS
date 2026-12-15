@@ -50,6 +50,7 @@ from foms.services.orders.sales_delivery_link import METHOD_KEY as _SALES_DELIVE
 from foms.services.orders.sales_delivery_link import PARCEL_KEY as _SALES_DELIVERY_PARCEL_KEY
 from foms.services.orders.stage_override import normalize_main_stage
 from foms.services.shipment.item_workers import ITEM_WORKERS_KEY, pop_item_workers
+from foms.services.shipment.main_installers import WROTE_MAIN_KEY, remember_main
 from foms.services.orders.state_axes import (
     AS_VALUES,
     legacy_status_projection,
@@ -660,6 +661,9 @@ def register_as_cycle(
             items_before = pop_item_workers(shipment)
             if items_before is not None:
                 prior[ITEM_WORKERS_KEY] = {"before": items_before, "after": None}
+            # 본 시공자 칸 — 처음 비울 때만 적는다(설계서 2026-12-15-as-main-installer-and-as-pay §2.1).
+            if remember_main(shipment, prior["construction_workers"]["before"], items_before):
+                prior[WROTE_MAIN_KEY] = True
         _apply_classification_projection(sd, cycle)
         order.as_received_date = cycle.get("received_date")
         # 새 RECEIVED cycle 은 이전 완료일의 잔존을 허용하지 않는다. 남기면 AS 대시보드
