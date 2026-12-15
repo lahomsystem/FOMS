@@ -18,7 +18,7 @@ function el(tag, extra) {
     focus() { node.focused = true; }, remove() {}, closest() { return null; },
     classList: { toggle() {}, contains() { return false; }, add() {}, remove() {} },
     querySelector() { return null; }, querySelectorAll() { return []; } }, extra || {});
-  Object.defineProperty(node, 'textContent', { get() { return node._t || ''; }, set(v) { node._t = v; if (v === '') { node.children = []; } } });
+  Object.defineProperty(node, 'textContent', { get() { return node._t || node.children.filter((c) => c.className !== 'dfx-thumb').map((c) => c.textContent).join(''); }, set(v) { node._t = v; if (v === '') { node.children = []; } } });
   if (tag === 'dialog') {
     node.showModal = () => { out.dialogs.push(1); setTimeout(() => node.children[2].children[1].click(), 0); };
     node.close = () => (node.listeners.close || []).forEach((fn) => fn());
@@ -34,6 +34,7 @@ global.window = global;
 global.document = { readyState: 'complete', body: el('body'),
   getElementById: (id) => byId[id] || null,
   createElement: (t) => el(t),
+  createTextNode: (text) => { const n = el('#text'); n.textContent = text; return n; },
   querySelector: (sel) => (sel === '[data-foms-drawing-fix-box]' ? byId.__fixBox || null : null),
   querySelectorAll: () => [],
   addEventListener(n, fn) { (listeners[n] = listeners[n] || []).push(fn); } };

@@ -18,7 +18,8 @@ function el(tag, extra) {
     closest() { return null; },
   }, extra || {});
   Object.defineProperty(node, 'textContent', {
-    get() { return node._text || ''; },
+    // 진짜 화면처럼 자식 글자를 이어 붙인다 — 작은 그림 칸(dfx-thumb)은 빼고 읽는다(단추 이름만 맞대 본다)
+    get() { return node._text || node.children.filter((c) => c.className !== 'dfx-thumb').map((c) => c.textContent).join(''); },
     set(v) { node._text = v; if (v === '') { node.children = []; } },
   });
   return node;
@@ -50,6 +51,7 @@ global.document = {
   getElementById: (id) => byId[id] || null,
   querySelectorAll: (sel) => (sel.indexOf('dw-pending-checkbox') >= 0 ? pendingChecked.map((v) => ({ value: v })) : []),
   createElement: (tag) => el(tag),
+  createTextNode: (text) => { const t = el('#text'); t.textContent = text; return t; },
   addEventListener(name, fn, capture) { (docListeners[name] = docListeners[name] || []).push({ fn, capture: !!capture }); },
 };
 function fire(name, target) { (docListeners[name] || []).forEach((l) => l.fn({ target })); }
@@ -103,6 +105,10 @@ const W = window.FomsWorkbenchFix;
     fire('change', { id: 'x', classList: { contains: (c) => c === 'dw-pending-checkbox' } });
     out.steps.push({ at: 'one_picked', view: view() });
     out.whys = rows.children.map((row) => (row.children[2] ? row.children[2].textContent : ''));
+    // 작은 그림(2026-12-15 "도면 미리보기를 보여줘"): 단추마다 지금 도면 그림 주소 · 새 도면은 그림 없음 · 올린 파일 칸
+    const thumbOf = (node) => { const t = node.children.find((c) => c.className === 'dfx-thumb'); return t ? (t.children[0] ? t.children[0].src : t.textContent) : null; };
+    out.thumbs = rows.children[0].children[1].children.map(thumbOf);
+    out.fileThumb = thumbOf(rows.children[0].children[0]);
     chip(1, '도면 1');   // 꺼진 단추 — 눌러도 안 바뀐다(가짜 DOM 도 disabled 면 click 을 안 낸다)
     out.steps.push({ at: 'second_tried', check: W.check('메모') });
   } else if (scenario === 'dropped') {

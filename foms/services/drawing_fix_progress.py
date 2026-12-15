@@ -177,7 +177,7 @@ def _open_requests_by_ident(sd: Any) -> dict[str, list[dict[str, Any]]]:
 
 
 def drawings_progress(sd: Any, marks: Iterable[Any], entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """R1 자료 — 지금 확정 도면마다 ``{no, ident, key, factory, parts, worked, line, fixing, requests}``.
+    """R1 자료 — 지금 확정 도면마다 ``{no, ident, key, filename, factory, parts, worked, line, fixing, requests}``.
 
     ``requests`` = 그 도면을 막는 열린 요청(공장 요청 ``{id, from: 'factory', checked}`` — [반영 완료]여도 수정본이 갈 때까지 열린 채
     · 영업 요청 ``{from: 'sales'}``).
@@ -191,7 +191,7 @@ def drawings_progress(sd: Any, marks: Iterable[Any], entries: list[dict[str, Any
         ident = fix_ident(entry)
         reasons = block.why.get(ident, ())
         requests = factory.get(ident, []) + ([{"id": None, "from": "sales", "checked": None}] if WHY_SALES in reasons else [])
-        out.append({"no": no, "ident": ident, "key": entry["key"], "factory": sheet_factory(sd, entry), "parts": parts,
+        out.append({"no": no, "ident": ident, "key": entry["key"], "filename": entry.get("filename") or "", "factory": sheet_factory(sd, entry), "parts": parts,
                     "worked": is_worked(parts), "line": progress_line(no, parts),
                     "fixing": WHY_FIXING in reasons, "requests": requests})
     return out
