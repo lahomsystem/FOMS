@@ -8,14 +8,17 @@
    가림 표시를 뺀 뒤 :data:`MIN_REPLY` 자 이상. 배우기에 쓴 차례도 쓴다(``held_out`` 은 보지 않는다 — 시험 묶음에 이미 든 차례만 뺀다).
 2. **겹침 빼기** — 고정 · 뺀 · 덧붙인 번호와 후보 표에 이미 있는 번호는 건너뛴다. 상담(``chat_id``) 하나에 하나, 지식 이음(``knowledge_link``)
    하나에 :data:`PER_LINK` 개까지(이미 덧붙였거나 기다리는 것도 센다), 이미 덧붙인 문제 질문과 글자 비슷함이 :data:`SIMILAR` 이상이면 건너뛴다.
-3. **AI 확인** — 그때 저장된 AI 초안을 시험이 쓰는 '보내도 되나' 판정자(:func:`.evals_meaning.steady_verdict_noted`, 두 번 판정)에게 묻는다.
-   처음 두 표가 같은 까닭으로 '안 됨'이면 ``auto``(시험 설정 ``added_ids`` 에 바로 덧붙임), 두 표가 갈리면 ``pending``(사장님 확인 대기),
-   둘 다 '됨'이면 ``skipped``(다시 묻지 않는다). 가림에 걸린 것도 ``skipped`` 로 적는다. 판정을 못 받은 것(``judge_unknown``)은 표에
-   적지 않고 다음에 다시 보며, 연달아 둘이면 그 걸음을 멈춘다(두뇌 장애로 후보를 버리지도, 쓸어 담지도 않게).
+3. **AI 확인** — 후보 차례를 **오늘의 AI 로 다시 푼다**: 실제 시험과 똑같은 길(:func:`.evals_run._attempt` — 새 초안 → 보내기 전 검사 →
+   '보내도 되나' 판정자)로 **두 번** 풀어 표 둘(통과면 ``pass``, 아니면 까닭 코드)을 얻는다. 저장된 옛 초안으로 묻지 않는 까닭: 옛 초안은
+   근거 지식 없이 보게 돼 '바로 넣기' 가 30건 중 28건이나 나왔고 절반이 잘못이었다(2026-12-15 운영 미리 돌려 보기). 새 초안은 근거로 든 승인
+   지식이 판정자에게 같이 간다. 정하기(:func:`_decide`): 둘 다 ``pass`` 면 ``skipped``(다시 묻지 않는다), 하나라도 못 받음(``judge_unknown``)이면
+   표에 적지 않고 다음에 다시 보며 연달아 둘이면 그 걸음을 멈춘다(두뇌 장애로 후보를 버리지도, 쓸어 담지도 않게), 하나라도 가림에 걸리면
+   ``skipped``, 두 표가 같은 까닭으로 '안 됨'이면 ``auto``(시험 설정 ``added_ids`` 에 바로 덧붙임 — 단, 직원 답이 사진 · 파일 첨부에 기대면
+   글만으로 정답을 알 수 없어 ``pending``, 코드 끝에 ``photo``), 그 밖(갈림 · 규칙 걸림)은 ``pending``(사장님 확인 대기).
 
 돈 · 시간: 하루 :data:`MAX_CHECKS` 건(한국 날짜 기준 — 걸음이 여러 번이어도 합쳐서), 시험 돈 줄(``EVAL_SPEND_KEY``)에 시험 설정의 '한 번 돈 상한'
-안에서만 쓴다. 시험이 줄 섬 · 도는 중이면 쉰다. 덧붙인 문제가 :data:`.evals_settings.ADDED_CAP` 개이거나 기다리는 후보가
-:data:`PENDING_CAP` 개이면 더 찾지 않는다. 저장된 차례에는 그때 초안이 근거로 든 지식 번호가 없어, 판정자는 근거 지식 없이 본다.
+안에서만 쓴다(쓴 돈은 시험과 같은 셈 — ``run.tally.spent``). 시험이 줄 섬 · 도는 중이면 쉰다. 덧붙인 문제가 :data:`.evals_settings.ADDED_CAP` 개이거나 기다리는 후보가
+:data:`PENDING_CAP` 개이면 더 찾지 않는다. 후보 하나는 두 번 풀어 약 0.15달러, 하루 10건이면 약 1.5달러.
 
 저장(SystemSetting :data:`POOL_KEY`): ``{"items": [{"id", "state", "code", "at"}], "day", "checks", "done"}`` — **번호 · 코드 · 때 · 수뿐,
 글은 없다**. 기다리는 후보는 :data:`PENDING_CAP` 개, 나머지(``skipped`` · ``rejected`` · ``auto``)는 새 것 :data:`HISTORY_CAP` 개만 남긴다.
@@ -37,16 +40,18 @@ from sqlalchemy import or_, select
 
 from foms.services.ai_staff import evals as store
 from foms.services.ai_staff import evals_meaning as meaning
+from foms.services.ai_staff import evals_run
 from foms.services.ai_staff.evals_settings import ADDED_CAP, SETTINGS_KEY, EvalError
-from foms.services.cs_agent import brain
 from foms.services.cs_agent.brain_spend import (
-    EVAL_SPEND_KEY, BrainError, BrainNotReady, SpendCapReached, kst_now, spent_today,
+    API_ERROR, BAD_RESPONSE, RATE_LIMITED, TIMEOUT, BrainError, BrainNotReady, SpendCapReached, kst_now,
 )
 from foms.services.cs_agent.case_memory import OUTCOME_DIRECT, OUTCOME_EDITED, text_similarity
 from foms.services.cs_agent.edit_detail_settings import switch_value
 from foms.services.cs_agent.handoff_learn_settings import EVAL_GROW_FIELD
+from foms.services.cs_agent.drafting_read import FILE_NOTE
 from foms.services.cs_agent.learning_brain import OFF_DRAFT, OFF_STOP, OFF_SWITCH
 from foms.services.cs_agent.masking import MASK_TOKENS
+from foms.services.cs_agent.onto_settings import with_general_rule
 from foms.services.cs_agent.settings import read_settings
 from foms.services.cs_agent.turns import DRAFT_OFF, draft_mode, read_switch
 from models import CsAgentTurn, SystemSetting
@@ -68,7 +73,9 @@ MAX_CHECKS, PENDING_CAP, HISTORY_CAP = 10, 50, 500
 PER_LINK, MIN_REPLY, SIMILAR = 3, 20, 0.8
 #: 한 번에 훑는 차례 수 상한 · 한 걸음 시간 상한(초).
 SCAN_LIMIT, BUDGET_S = 3000, 8 * 60
-SIMILAR_CODE, UNKNOWN_STREAK = "similar", 2
+SIMILAR_CODE, PHOTO_CODE, UNKNOWN_STREAK = "similar", "photo", 2
+#: 못 받음으로 보는 코드 — 판정자 못 받음 · 초안 두뇌 못 받음(:class:`BrainUnavailable`) · 재료 꼴. 표에 적지 않고 다음에 다시 본다.
+_NO_ANSWER = frozenset({meaning.UNKNOWN, TIMEOUT, RATE_LIMITED, API_ERROR, BAD_RESPONSE, "bad_request"})
 _LINK_MASK = re.compile(r"\[링크:[^\]]*\]")
 _monotonic = time.monotonic  # 시험이 바꾼다
 
@@ -218,7 +225,8 @@ def _link_key(doc: Any) -> Optional[str]:
 def _scan(session: Any, at: datetime.datetime) -> list[Any]:
     """규칙 거르기(1) — 새 차례부터. 직원 답 길이는 가림 표시를 뺀 뒤 파이썬이 잰다."""
     turn = CsAgentTurn
-    stmt = (select(turn.id, turn.chat_id, turn.knowledge_link, turn.masked_question, turn.staff_reply_masked)
+    stmt = (select(turn.id, turn.brand, turn.chat_id, turn.knowledge_link, turn.masked_question, turn.masked_context,
+                   turn.staff_reply_masked, turn.created_at)
             .where(*store._where(at), turn.masked_draft.isnot(None), turn.masked_draft != "",  # noqa: SLF001
                    turn.staff_reply_masked.isnot(None), turn.outcome.in_((OUTCOME_EDITED, OUTCOME_DIRECT)),
                    or_(turn.edit_reason.is_(None), turn.edit_reason != "tone"))
@@ -253,14 +261,18 @@ def _off(session: Any) -> tuple[Optional[str], Any]:
     return None, cfg
 
 
-def _decide(votes: list[str]) -> tuple[str, str]:
-    """판정 표 목록 → (상태, 코드). 두 표가 같은 까닭의 '안 됨'이면 덧붙임, 갈리면 확인 대기, '됨'이면 지나감."""
-    if len(votes) >= 3:
-        return PENDING, ",".join(votes)
-    first = votes[0]
-    if len(votes) == 2 and votes[1] == first and first in meaning.FAILS:
-        return AUTO, first
-    return SKIPPED, "pass" if first == meaning.PASS else first
+def _decide(first: str, second: str, reply: str) -> tuple[str, str]:
+    """표 둘(통과면 ``pass``, 아니면 까닭 코드) → (상태, 코드). 둘 다 통과면 지나감, 못 받음 · 가림 걸림이면 지나감(앞의 것은 호출부가 표에
+    적지 않는다), 같은 까닭의 '안 됨'이면 덧붙임(직원 답이 사진 · 파일 첨부면 확인 대기 — 글만으로 정답을 알 수 없다), 그 밖은 확인 대기."""
+    if first == second == meaning.PASS:
+        return SKIPPED, meaning.PASS
+    if {first, second} & _NO_ANSWER:  # 두뇌가 답을 못 냈다(판정자 · 초안 모두) — 후보 탓이 아니다
+        return SKIPPED, meaning.UNKNOWN
+    if meaning.MASK_LEAK in (first, second):
+        return SKIPPED, meaning.MASK_LEAK
+    if first == second and first in meaning.FAILS:
+        return (PENDING, f"{first},{PHOTO_CODE}") if FILE_NOTE in reply else (AUTO, first)
+    return PENDING, f"{first},{second}"
 
 
 def _record(session: Any, *, now: datetime.datetime, day: str, item_id: int, state: Optional[str], code: str, checked: bool,
@@ -289,19 +301,22 @@ def _close_day(session: Any, day: str, *, done: bool) -> None:
     session.commit()
 
 
-def _judge(session: Any, api: Any, cfg: Any, now: datetime.datetime, cap: Decimal, cand: Any) -> list[str]:
-    """저장된 AI 초안을 시험과 같은 판정자에게 묻는다 — (표 목록). 쓴 돈은 시험 돈 줄이 늘어난 만큼(부른 쪽이 센다)."""
-    turn = session.execute(select(CsAgentTurn.masked_draft, CsAgentTurn.masked_context)
-                           .where(CsAgentTurn.id == cand.id)).one()
-    _final, votes, _why = meaning.steady_verdict_noted(
-        session, api, cfg=cfg, now=now, cap=cap, question=cand.masked_question or "", staff_reply=cand.staff_reply_masked or "",
-        draft=turn.masked_draft or "", context=turn.masked_context or "", evidence=(), photos=(), figures=())
-    return votes
+def _make_run(session: Any, client: Any, settings: Any, cfg: Any, now: datetime.datetime) -> Any:
+    """시험 한 번과 같은 준비(승인 지식 · 두뇌 · 일반 규칙)로 만든 재료 — 걸음 하나에 한 번. 준비가 안 되면 :class:`BrainNotReady`."""
+    knowledge, api = evals_run._prepare(session, client)  # noqa: SLF001
+    knowledge = {brand: with_general_rule(item, cfg, evaluating=True) for brand, item in knowledge.items()}
+    return evals_run._Run(session=session, run_id=0, settings=settings, cfg=cfg, api=api, knowledge=knowledge,  # noqa: SLF001
+                          fixed_now=now, started=_monotonic())
 
 
-def _api(client: Any) -> Any:
-    brain._check_environment(need_key=client is None)  # noqa: SLF001 — 두뇌 한 곳의 준비 확인
-    return client if client is not None else brain._default_client()  # noqa: SLF001
+def _judge(run: Any, cand: Any) -> tuple[str, str]:
+    """후보를 오늘의 AI 로 두 번 푼다(시험과 같은 길) — (표 하나, 표 둘). 통과면 ``pass``, 아니면 까닭 코드. 쓴 돈은 ``run.tally.spent`` 가 센다."""
+    case = store._case(cand, store.SET_PAST)  # noqa: SLF001
+    votes = []
+    for _ in range(2):
+        _result, ok, code = evals_run._attempt(run, case)  # noqa: SLF001
+        votes.append(meaning.PASS if ok else code or "-")
+    return votes[0], votes[1]
 
 
 def _step(session: Any, *, now: datetime.datetime, client: Any) -> dict[str, Any]:
@@ -327,58 +342,56 @@ def _step(session: Any, *, now: datetime.datetime, client: Any) -> dict[str, Any
     chats = {row.chat_id for row in mine}
     links = Counter(key for key in (_link_key(row.knowledge_link) for row in mine) if key)
     questions = [row.masked_question or "" for row in mine]
-    added_n, pending_n, unknown, spent = len(settings.added_ids), len(held_ids), 0, Decimal(0)
-    api, started, exhausted = None, _monotonic(), True
-    for cand in _scan(session, store.naive_utc(now)):
-        key = _link_key(cand.knowledge_link)
-        if cand.id in known or cand.chat_id in chats or (key and links[key] >= PER_LINK):
-            continue
-        stop = ("day_cap" if checks + counts["checked"] >= MAX_CHECKS else "added_full" if added_n >= ADDED_CAP
-                else "pending_full" if pending_n >= PENDING_CAP else "time" if _monotonic() - started > BUDGET_S
-                else "money_cap" if settings.cap_usd - spent <= 0 else None)
-        if stop is not None:
-            counts["halted"], exhausted = stop, False
-            break
-        if any(text_similarity(cand.masked_question or "", q) >= SIMILAR for q in questions):
-            _record(session, now=now, day=day, item_id=cand.id, state=SKIPPED, code=SIMILAR_CODE, checked=False, add=False)
-            counts["skipped"] += 1
-            continue
-        try:
-            api = api if api is not None else _api(client)
-            session.commit()  # 부르는 동안 읽기 트랜잭션을 열어 두지 않는다
-            before = spent_today(session, now=now, key=EVAL_SPEND_KEY)
-            try:
-                votes = _judge(session, api, cfg, now, before + settings.cap_usd - spent, cand)
-            finally:
-                spent += max(Decimal(0), spent_today(session, now=now, key=EVAL_SPEND_KEY) - before)
-        except (BrainNotReady, SpendCapReached) as exc:
-            session.rollback()
-            counts["halted"], exhausted = f"brain_{exc.code}", False
-            break
-        state, code = _decide(votes)
-        unknown = unknown + 1 if code == meaning.UNKNOWN else 0
-        if unknown:  # 판정자가 답을 못 냈다 — 후보 표에 적지 않고 다음 날 다시 본다(확인 수만 센다)
-            _record(session, now=now, day=day, item_id=cand.id, state=None, code=code, checked=True, add=False)
-            counts["checked"] += 1
-            if unknown >= UNKNOWN_STREAK:
-                counts["halted"], exhausted = meaning.UNKNOWN, False
+    added_n, pending_n, unknown = len(settings.added_ids), len(held_ids), 0
+    run, started, exhausted = None, _monotonic(), True
+    try:
+        for cand in _scan(session, store.naive_utc(now)):
+            key = _link_key(cand.knowledge_link)
+            if cand.id in known or cand.chat_id in chats or (key and links[key] >= PER_LINK):
+                continue
+            spent = run.tally.spent if run is not None else Decimal(0)
+            stop = ("day_cap" if checks + counts["checked"] >= MAX_CHECKS else "added_full" if added_n >= ADDED_CAP
+                    else "pending_full" if pending_n >= PENDING_CAP else "time" if _monotonic() - started > BUDGET_S
+                    else "money_cap" if settings.cap_usd - spent <= 0 else None)
+            if stop is not None:
+                counts["halted"], exhausted = stop, False
                 break
-            continue
-        _record(session, now=now, day=day, item_id=cand.id, state=state, code=code, checked=True, add=state == AUTO)
-        counts["checked"] += 1
-        counts[state] += 1
-        if state in (AUTO, PENDING):
-            chats.add(cand.chat_id)
-            questions.append(cand.masked_question or "")
-            if key:
-                links[key] += 1
-            added_n, pending_n = added_n + (state == AUTO), pending_n + (state == PENDING)
-        if unknown >= UNKNOWN_STREAK:
-            counts["halted"], exhausted = meaning.UNKNOWN, False
-            break
+            if any(text_similarity(cand.masked_question or "", q) >= SIMILAR for q in questions):
+                _record(session, now=now, day=day, item_id=cand.id, state=SKIPPED, code=SIMILAR_CODE, checked=False, add=False)
+                counts["skipped"] += 1
+                continue
+            try:
+                run = run if run is not None else _make_run(session, client, settings, cfg, now)
+                session.commit()  # 부르는 동안 읽기 트랜잭션을 열어 두지 않는다
+                first, second = _judge(run, cand)
+            except (BrainNotReady, SpendCapReached) as exc:
+                session.rollback()
+                counts["halted"], exhausted = f"brain_{exc.code}", False
+                break
+            state, code = _decide(first, second, cand.staff_reply_masked or "")
+            unknown = unknown + 1 if code == meaning.UNKNOWN else 0
+            if unknown:  # 판정자가 답을 못 냈다 — 후보 표에 적지 않고 다음 날 다시 본다(확인 수만 센다)
+                _record(session, now=now, day=day, item_id=cand.id, state=None, code=code, checked=True, add=False)
+                counts["checked"] += 1
+                if unknown >= UNKNOWN_STREAK:
+                    counts["halted"], exhausted = meaning.UNKNOWN, False
+                    break
+                continue
+            _record(session, now=now, day=day, item_id=cand.id, state=state, code=code, checked=True, add=state == AUTO)
+            counts["checked"] += 1
+            counts[state] += 1
+            if state in (AUTO, PENDING):
+                chats.add(cand.chat_id)
+                questions.append(cand.masked_question or "")
+                if key:
+                    links[key] += 1
+                added_n, pending_n = added_n + (state == AUTO), pending_n + (state == PENDING)
+    finally:
+        if run is not None and client is None:  # 우리가 연 두뇌 손님만 닫는다
+            run.api.close()
     if exhausted or counts["halted"] == "day_cap":
         _close_day(session, day, done=True)
-    counts["spent_usd"] = str(spent)
+    counts["spent_usd"] = str(run.tally.spent if run is not None else Decimal(0))
     logger.info("[AI 시험 늘리기] day=%s checked=%d auto=%d pending=%d skipped=%d halted=%s", day, counts["checked"],
                 counts["auto"], counts["pending"], counts["skipped"], counts["halted"])
     return counts
