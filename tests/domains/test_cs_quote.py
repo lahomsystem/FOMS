@@ -134,6 +134,20 @@ def test_unknown_product_is_priced_on_default_products_and_never_asked():
     assert qc.DEFAULT_LINE not in named.lines
 
 
+def test_each_default_line_names_its_door_even_when_the_customer_did_not():
+    """문 방식을 모르는 손님 — 기본 제품 줄마다 문 방식이 붙는다(12-15 시험 3737: '몰딩(푸쉬)' 값만으로는 여닫이인지 모른다)."""
+    names = {str(pid): kind for kind in ("hinged", "sliding") for pid in qc.DEFAULT_PRODUCTS[kind]}
+    lines = evaluate(ask(space(None))).allowed
+    assert len(lines) == len(names)
+    for line in lines:
+        doors = {qb.DOORS[kind] for kind in ("hinged", "sliding") if f" · {qb.DOORS[kind]} · " in line}
+        assert len(doors) == 1, line
+    assert sorted(qb.DOORS[k] for k in names.values()) == sorted(
+        next(d for d in (qb.DOORS["hinged"], qb.DOORS["sliding"]) if f" · {d} · " in line) for line in lines)
+    told = evaluate(ask(space(None, door="sliding"))).allowed  # 손님이 말한 문 방식은 한 번만
+    assert all(line.count(qb.DOORS["sliding"]) >= 1 and f" · {qb.DOORS['sliding']} · " in line for line in told)
+
+
 def test_unknown_product_with_no_default_in_the_catalog_goes_to_a_person_not_to_a_question():
     only_haud = catalog(products=[HAUD])
     outcome = evaluate(ask(space(None)), only_haud)

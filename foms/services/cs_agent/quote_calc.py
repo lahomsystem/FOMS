@@ -209,6 +209,19 @@ def _option_rows(space: QuoteSpace, catalog: Catalog) -> list[dict[str, Any]]:
     return rows
 
 
+def _door_label(pid: int, door: str) -> list[str]:
+    """금액 줄의 문 방식 — 손님이 말한 문 방식, 모르면 기본 제품의 문 방식(:data:`DEFAULT_PRODUCTS`). 둘 다 없으면 빈 목록.
+
+    문 방식을 모르는 손님에게 기본 제품 셋(몰딩 푸쉬 · 무몰딩 푸쉬 · 슬라이딩)의 값을 함께 줄 때, 줄에 문 방식이 없으면 초안이
+    '여닫이 몰딩(푸쉬)'라고 써도 근거에 여닫이라는 말이 없어 채점 · 직원이 맞는 값인지 알 수 없다(12-15 시험 3737)."""
+    if door != "unknown":
+        return [DOORS[door]]
+    for kind in ("hinged", "sliding"):
+        if str(pid) in {str(known) for known in DEFAULT_PRODUCTS[kind]}:
+            return [DOORS[kind]]
+    return []
+
+
 def _space_lines(number: int, space: QuoteSpace, catalog: Catalog,
                  limits: QuoteLimits = DEFAULT_LIMITS) -> tuple[list[str], list[int]]:
     """공간 하나의 계산기 줄 · 값들(후보 × 가로 끝). 모르는 가격 방식이면 ``KeyError`` ``pricing_type``."""
@@ -216,7 +229,6 @@ def _space_lines(number: int, space: QuoteSpace, catalog: Catalog,
     lahom = catalog.products_of()
     label = space.space if space.space != "기타" else f"공간 {number}"
     extra = [f"높이 {space.height_mm:,}mm"] if space.height_mm else []
-    extra += [f"{DOORS[space.door]}"] if space.door != "unknown" else []
     extra += [f"손잡이 {HANDLES[space.handle]}"] if space.handle not in ("unknown", "other") else []
     extra += [f"옵션 {row['name']} × {qty}" for row, (_, qty) in zip(rows, space.options)]
     lines, values = [], []
@@ -230,7 +242,8 @@ def _space_lines(number: int, space: QuoteSpace, catalog: Catalog,
             priced = rule_price(product, width, rows, lahom, categories=catalog.option_categories, limits=limits)
             name = " ".join(str(product.get("name") or "").split())
             used = [f"계산 가로 {priced.width_used:,}mm — {priced.note}"] if priced.note else []
-            lines.append(" · ".join([label, name, f"가로 {width:,}mm", *used, *extra]) + f" = {priced.amount:,}원")
+            door = _door_label(pid, space.door)
+            lines.append(" · ".join([label, name, *door, f"가로 {width:,}mm", *used, *extra]) + f" = {priced.amount:,}원")
             values.append(priced.amount)
     return lines, values
 
