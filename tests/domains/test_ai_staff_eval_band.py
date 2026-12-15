@@ -113,6 +113,16 @@ def test_view_phrase_uses_the_band_and_falls_back_to_the_pair_phrase():
     assert evals_view._band_phrase(_run(70, NEW), [_run(66, TABLE[66], key="other")] * 3) == ""
 
 
+
+def test_past_row_on_screen_uses_the_band_phrase():
+    """화면 '지난 상담' 줄이 흔들림 폭 구절을 쓴다(2026-12-15 사장님 "이 문구로 바꾸기") — 기준선이 모자라면 옛 구절."""
+    part = {evals_view.SET_PAST: {"total": 6, "done": 6, "passed": 3, "right_handoff": 0}}
+    new, history = _run(70, NEW, **part), [{**run, **part} for run in reversed(_five())]
+    text = evals_view._past_row(new, False, history[0], "", history)["text"]
+    assert "같은 문제로 본 지난 시험 5번과 견주면" in text and "지난번과 같은 문제" not in text
+    alone = evals_view._past_row(new, False, history[0], "")["text"]  # 기준선 한 번(바로 앞 시험)뿐
+    assert "지난번과 같은 문제 — 좋아짐 " in alone
+
 def _script():
     spec = importlib.util.spec_from_file_location("ai_eval_compare", ROOT / "scripts" / "ops" / "ai_eval_compare.py")
     module = importlib.util.module_from_spec(spec)
