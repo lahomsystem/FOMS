@@ -2,7 +2,7 @@
    서버는 틀(위 줄 · 날짜 줄 자리 · 단계 칸 자리 · 오른쪽 칸)만 먼저 그려 높이가 밀리지 않게 하고,
    날짜 칸 · 카드 · 숫자는 workbench-board-*.js 가 data-board-rows / data-board-meta 로 채운다.
    맥락 값 board_b4 = {rows_json, meta_json}(foms/web/drawing/workbench_board.py). #}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-board-b4.css') }}?v=20261215a">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contexts/drawing/workbench-board-b4.css') }}?v=20261215b">
 <section class="b4-root b4-frame{% if erp_mobile_v2_enabled %} d-none d-lg-block{% endif %}" aria-label="도면 작업 판"
          data-board-rows="{{ board_b4.rows_json }}" data-board-meta="{{ board_b4.meta_json }}">
   <div class="b4-top">
@@ -19,8 +19,8 @@
       <a class="b2-st st-pro b4-prod" data-b4-prod href="#" aria-pressed="true">생산 중 <b data-b4-n="PRODUCTION">0</b></a>
     </span>
     <span class="seg" role="group" aria-label="날짜 기준">
-      <button type="button" data-k="dl" aria-pressed="true">도면 마감일로 보기</button>
-      <button type="button" data-k="cd" aria-pressed="false">시공일로 보기</button>
+      <button type="button" data-k="dl" aria-pressed="false">도면 마감일로 보기</button>
+      <button type="button" data-k="cd" aria-pressed="true">시공일로 보기</button>
     </span>
     <a class="tog" data-b4-list href="#">목록으로 보기</a>
   </div>
@@ -40,6 +40,6 @@
   </div>
   <p class="b4-toast" data-b4-toast aria-live="polite">위 날짜 줄에서 날을 누르면 그날 주문이 단계별 칸으로 펼쳐져요. 주문을 누르면 오른쪽에 자세한 내용과 할 일 단추가 나와요.</p>
 </section>
-<script src="{{ url_for('static', filename='js/drawing/workbench-board-data.js') }}?v=20261215a" defer></script>
-<script src="{{ url_for('static', filename='js/drawing/workbench-board-render.js') }}?v=20261215a" defer></script>
-<script src="{{ url_for('static', filename='js/drawing/workbench-board-actions.js') }}?v=20261215a" defer></script>
+<script src="{{ url_for('static', filename='js/drawing/workbench-board-data.js') }}?v=20261215b" defer></script>
+<script src="{{ url_for('static', filename='js/drawing/workbench-board-render.js') }}?v=20261215b" defer></script>
+<script src="{{ url_for('static', filename='js/drawing/workbench-board-actions.js') }}?v=20261215b" defer></script>

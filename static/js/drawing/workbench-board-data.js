@@ -65,7 +65,7 @@
   }
 
   function defaultState() {
-    return { key: 'dl', hide: { TRANSFERRED: true }, mine: false, b3mine: false, q: '', day: '', sel: null };
+    return { key: 'cd', hide: { TRANSFERRED: true }, mine: false, b3mine: false, q: '', day: '', sel: null };
   }
   function loadState() {
     var s = defaultState();
