@@ -214,10 +214,16 @@ def test_two_different_failures_wait_for_the_owner(grow):
 
 
 @pytest.mark.parametrize("code", ["handoff", "refund_promise", "right_handoff"])
-def test_a_rule_code_or_handoff_waits_for_the_owner(grow, code):
+def test_the_same_rule_code_twice_is_skipped_not_asked(grow, code):
     row = _turn(1)
     _run(_judge({_q(1): [code, code]}))
-    assert _pool()[row] == ("pending", f"{code},{code}") and _added() == []
+    assert _pool()[row] == ("skipped", code) and _added() == [] and evals_grow.pending(db_session) == []
+
+
+def test_two_different_rule_codes_wait_for_the_owner(grow):
+    row = _turn(1)
+    _run(_judge({_q(1): ["handoff", "number_not_allowed"]}))
+    assert _pool()[row] == ("pending", "handoff,number_not_allowed") and _added() == []
 
 
 def test_the_same_failure_twice_with_a_photo_reply_waits_for_the_owner(grow):
