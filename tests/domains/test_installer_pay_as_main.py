@@ -74,6 +74,16 @@ def test_fault_by_main_installer_is_zero_with_chip():
     assert as_case_dict(_as_lines(_build([order]))["김일"])["fault_own"] is True
 
 
+def test_fault_by_main_installer_zeroes_confirmed_amount_too():
+    """기사님 AS 금액을 이미 넣은 줄도 시공 잘못이면 0원 · '시공 잘못 · 0원'(스테이징 확인 12-15)."""
+    order = _as_order(as_workers=("김일",), main_workers=("김일",), as_cases=(_case(fault=True),))
+    [line] = _build([order], confirms=[AsConfirm(AS_DAY, 9, "김일", "김일", amount=30_000)]).as_lines
+    assert (line.amount, line.confirmed, line.fault_own, line.checks) == (0, True, True, ())
+    off = _as_order(as_workers=("김일",), main_workers=("김일",), as_cases=(_case(fault=False),))
+    [line] = _build([off], confirms=[AsConfirm(AS_DAY, 9, "김일", "김일", amount=30_000)]).as_lines
+    assert (line.amount, line.fault_own) == (30_000, False)
+
+
 def test_fault_covered_by_someone_else_follows_current_rule():
     order = _as_order(as_workers=("이이",), main_workers=("김일",), as_cases=(_case(fault=True),))
     [line] = _build([order]).as_lines

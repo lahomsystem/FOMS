@@ -29,7 +29,7 @@ from foms.services.installer_pay.classify import (
     price_version,
     unit_price,
 )
-from foms.services.installer_pay.as_cases import auto_as_line, case_for, main_keys, with_case
+from foms.services.installer_pay.as_cases import auto_as_line, case_for, fault_own_line, main_keys, with_case
 from foms.services.installer_pay.item_picks import CategoryPick, PickIndex, WorkerPick
 from foms.services.installer_pay.names import names_for_item, norm_name, split_name
 from foms.services.installer_pay.sized import sized_price
@@ -411,19 +411,21 @@ class _Builder:
             k = (line.day, line.order_id, norm_name(line.slot_worker))
             if k in confirmed:
                 used.add(k)
-                self.push_confirmed(confirmed[k], line.slot_worker, line.case)
+                self.push_confirmed(confirmed[k], line.slot_worker, line.case, main_keys(by_id[k[1]], self.roster))
             else:
                 self.push_as(line)
         # 회차가 바뀌어 방문일 칸이 지워져도 확정한 줄은 그 행으로 그대로 세운다(§5.1.10).
         for k, group in confirmed.items():
             if k not in used:
                 o = by_id.get(k[1])
-                self.push_confirmed(group, group[0].slot_worker, case_for(o, k[0]) if o is not None else None)
+                self.push_confirmed(group, group[0].slot_worker, case_for(o, k[0]) if o is not None else None,
+                                    main_keys(o, self.roster) if o is not None else frozenset())
 
-    def push_confirmed(self, group: list[AsConfirm], slot: str, case: Optional[AsCase] = None) -> None:
+    def push_confirmed(self, group: list[AsConfirm], slot: str, case: Optional[AsCase] = None,
+                       mains: frozenset[str] = frozenset()) -> None:
         """한 AS 줄의 확정들. 둘 이상이면 하나를 고르지 않고 모두 확인 필요로 둔다(담당자가 하나를 지우면 풀린다)."""
         for c in group:
-            line = with_case(self.confirmed_line(c, slot), case)
+            line = fault_own_line(with_case(self.confirmed_line(c, slot), case), mains)
             if len(group) > 1:
                 line = replace(line, confirmed=False, checks=(REASON_AS_CHECK,))
             self.push_as(line)
