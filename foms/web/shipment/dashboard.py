@@ -7,7 +7,7 @@ from foms.web.auth import login_required
 import datetime
 import hashlib
 import json
-from sqlalchemy import or_, and_, inspect
+from sqlalchemy import or_, inspect
 from sqlalchemy.orm import load_only
 from sqlalchemy.orm.attributes import set_committed_value
 from foms.services.auth.freelancer_lists import (
@@ -29,7 +29,7 @@ from foms.services.partners.schedule_request import (
     wish_day_request,
 )
 from foms.services.shipment_dashboard_helpers import (
-    AS_SHIPMENT_STATUSES,
+    shipment_as_visit_condition,
     extract_dashboard_target_dates,
     is_as_order,
     _normalize_worker_name,
@@ -252,7 +252,7 @@ def _pick_shipment_search_focus_date(scoped_orders_query, today_kst):
     future = (today_kst + datetime.timedelta(days=half)).strftime('%Y-%m-%d')
     q = scoped_orders_query.join(OrderScheduleDate, Order.id == OrderScheduleDate.order_id).filter(
         or_(
-            and_(Order.status.in_(AS_SHIPMENT_STATUSES), OrderScheduleDate.kind == 'as_visit'),
+            shipment_as_visit_condition(OrderScheduleDate.kind),
             OrderScheduleDate.kind == 'construction',
         ),
         OrderScheduleDate.date >= past,
@@ -491,7 +491,7 @@ def erp_shipment_dashboard():
     panel_query = panel_query.join(OrderScheduleDate, Order.id == OrderScheduleDate.order_id)
     panel_query = panel_query.filter(
         or_(
-            and_(Order.status.in_(AS_SHIPMENT_STATUSES), OrderScheduleDate.kind == 'as_visit'),
+            shipment_as_visit_condition(OrderScheduleDate.kind),
             OrderScheduleDate.kind == 'construction',
         ),
         OrderScheduleDate.date >= panel_range_start,
@@ -705,7 +705,7 @@ def erp_shipment_dashboard():
             rows_query = rows_query.join(OrderScheduleDate, Order.id == OrderScheduleDate.order_id)
             rows_query = rows_query.filter(
                 or_(
-                    and_(Order.status.in_(AS_SHIPMENT_STATUSES), OrderScheduleDate.kind == 'as_visit'),
+                    shipment_as_visit_condition(OrderScheduleDate.kind),
                     OrderScheduleDate.kind == 'construction',
                 )
             )

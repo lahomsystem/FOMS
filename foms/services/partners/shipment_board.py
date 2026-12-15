@@ -17,7 +17,7 @@ from __future__ import annotations
 import datetime
 from typing import Any
 
-from sqlalchemy import and_, or_
+from sqlalchemy import or_
 from sqlalchemy.orm import selectinload
 
 from foms.services.erp_template_filters import strip_product_w_filter
@@ -25,7 +25,7 @@ from foms.services.erp_shipment_settings import load_erp_shipment_settings, norm
 from foms.services.partners.schedule_request import clean_date, pending_request_ids_by_date
 from foms.services.shipment.tablet_day_sheet import build_tablet_day_sheet
 from foms.services.shipment_dashboard_display import attach_shipment_row_kinds, sort_shipment_rows
-from foms.services.shipment_dashboard_helpers import AS_SHIPMENT_STATUSES, visible_items_for_dates
+from foms.services.shipment_dashboard_helpers import shipment_as_visit_condition, visible_items_for_dates
 from foms.services.common.business_calendar import get_holidays_kr
 from models import Order, OrderScheduleDate
 
@@ -55,7 +55,7 @@ def _ids_by_day(base, dates: list[str]) -> dict[str, dict[int, bool]]:
         base.join(OrderScheduleDate, OrderScheduleDate.order_id == Order.id)
         .filter(
             or_(
-                and_(Order.status.in_(AS_SHIPMENT_STATUSES), OrderScheduleDate.kind == "as_visit"),
+                shipment_as_visit_condition(OrderScheduleDate.kind),
                 OrderScheduleDate.kind == "construction",
             ),
             OrderScheduleDate.date.in_(list(dates)),
