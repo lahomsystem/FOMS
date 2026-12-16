@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import copy
 import datetime
+import re
 import uuid
 from typing import Any, Callable, Dict, List, Optional
 
@@ -20,6 +21,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from foms.services.datetime_kst import get_today_kst, now_utc_naive
+from foms.services.notifications.drawing_order_change import format_spec_rows_display
 from foms.services.orders import remake_state as rs
 from foms.services.orders.item_construction_done import item_lines, order_construction_dates
 from foms.services.orders.revision import MutationResult, execute_order_mutation
@@ -124,6 +126,20 @@ def _reproject(order: Order, sd: Dict[str, Any]) -> None:
     order.remake_status = cycle.get("status") if cycle is not None else None
 
 
+def item_spec_text(item: Dict[str, Any]) -> str:
+    """장 한 개의 크기 글 — '900 x 350'(가로 · 깊이 · 높이 순, 줄이 여럿이면 ' / '). 없으면 ''.
+
+    마법사 주문은 크기를 ``spec_rows`` 에만 담고 옛 주문은 품목 맨 위 칸에 담는다. 읽는 규칙은
+    견적 · 도면 변경 알림이 쓰는 공용 ``format_spec_rows_display`` 하나만 쓴다. 화면 네 곳은 ' x ' 를 ' × ' 로 바꿔 보인다.
+    """
+    rows = item.get("spec_rows")
+    text = (format_spec_rows_display(rows) if isinstance(rows, list) else "") or format_spec_rows_display([item])
+    if text:
+        return re.sub(r"(?<=\d)x(?=\d)", " x ", text)
+    spec = item.get("spec")
+    return spec.strip() if isinstance(spec, str) else ""
+
+
 def _picked_items(sd: Dict[str, Any], refs: List[str]) -> List[Dict[str, Any]]:
     """고른 품목 줄(uid, 없으면 'idx:N') → 건에 남길 장 정보. 모르는 줄이 있으면 400."""
     raw = sd.get("items") if isinstance(sd.get("items"), list) else []
@@ -134,8 +150,7 @@ def _picked_items(sd: Dict[str, Any], refs: List[str]) -> List[Dict[str, Any]]:
         if line is None:
             raise RemakeInputError("REMAKE_ITEM_UNKNOWN", "고른 장을 주문에서 찾지 못했습니다. 화면을 새로 고쳐 주세요.")
         item = raw[line.index] if line.index < len(raw) and isinstance(raw[line.index], dict) else {}
-        spec = " x ".join(str(item.get(k)) for k in ("spec_width", "spec_height", "spec_depth")
-                          if str(item.get(k) or "").strip())
+        spec = item_spec_text(item)
         out.append({"uid": line.uid, "ref": line.ref, "index": line.index, "name": line.name, "spec": spec})
     return out
 

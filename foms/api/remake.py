@@ -213,8 +213,7 @@ def api_remake_form(order_id: int):
     for line in item_lines(sd):
         item = raw[line.index] if line.index < len(raw) and isinstance(raw[line.index], dict) else {}
         items.append({"ref": line.ref, "name": line.name, "quantity": item.get("quantity"),
-                      "spec": " x ".join(str(item.get(k)) for k in ("spec_width", "spec_height", "spec_depth")
-                                         if str(item.get(k) or "").strip())})
+                      "spec": svc.item_spec_text(item)})
     return _ok({"order_id": order_id, "items": items, "reasons": list(rs.REASONS),
                 "next_no": rs.cycle_no(sd), "remake": cycle_view(sd)})
 

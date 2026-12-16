@@ -15,7 +15,7 @@ from __future__ import annotations
 from typing import Any, Iterable, Mapping
 
 from foms.services.installer_pay.line_types import OrderIn, RemakeLine, RemakeVisit
-from foms.services.orders.remake_state import enabled
+from foms.services.orders.remake_state import OPEN_STATUSES, enabled
 
 KIND = "remake"
 _CLOSED_OUT = "CANCELLED"
@@ -41,14 +41,18 @@ def _refs(c: Mapping[str, Any]) -> tuple[str, ...]:
 
 
 def remake_open_info(sd: Any) -> dict[str, Any]:
-    """재방문 날이 아직 없는 재시공 접수 건 — 처음 시공 줄 칩 "재시공 접수 · 장만"에 쓴다(줄이 아니라 주문 칸)."""
+    """재방문 날이 아직 없고 아직 열려 있는 재시공 접수 건 — 처음 시공 줄 칩 "재시공 접수 · 장만"에 쓴다(줄이 아니라 주문 칸).
+
+    닫힌 건(관리자 강제 완료로 재방문 없이 닫힌 것 포함)은 접수 중이 아니라 칩이 없다. 재방문까지 해서 닫힌 건의 정산 줄은
+    :func:`remake_visits_from` 이 그대로 낸다.
+    """
     if not enabled():
         return {}
     remake = sd.get("remake") if isinstance(sd, Mapping) else None
     cycles = remake.get("cycles") if isinstance(remake, Mapping) else None
     out = []
     for c in cycles if isinstance(cycles, list) else []:
-        if not isinstance(c, Mapping) or c.get("status") == _CLOSED_OUT:
+        if not isinstance(c, Mapping) or c.get("status") not in OPEN_STATUSES:
             continue
         visit = c.get("visit") if isinstance(c.get("visit"), Mapping) else {}
         if str(visit.get("date") or "").strip():

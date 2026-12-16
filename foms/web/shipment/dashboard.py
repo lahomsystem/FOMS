@@ -543,7 +543,7 @@ def erp_shipment_dashboard():
         # 5 = 그날 AS 줄 수(as_visit_counts — 날짜 단추 "10 · AS 3"), 6 = 별도 시공(separate_counts · 우리 자수만),
         # 7 = 제품별 시공자(품목마다 이름 — 인원 · 자수 셈이 그날 품목을 본다),
         # 8 = 본 시공자 칸(AS 를 받은 주문의 시공일은 시공 줄 · 본 시공자 이름 — 설계서 2026-12-15-as-main-installer-and-as-pay §2.3)
-        "v": 9,  # 9 = 재시공 재방문 날도 센다(remake_board.KIND)
+        "v": 10,  # 9 = 재시공 재방문 날 표시, 10 = 날짜 단추 건수도 재방문 날을 센다(remake_board.KIND — 9 때는 안 셌다)
         "separate_fp": _sep_fp,
         "partner_org": partner_org,
         "user": _shipment_user_visibility_fingerprint(current_user),
