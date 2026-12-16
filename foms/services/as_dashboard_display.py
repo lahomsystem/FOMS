@@ -25,6 +25,7 @@ from foms.services.orders.as_availability import as_availability_label
 from foms.services.orders.as_cycle_view import project_as_cycle_row
 from foms.services.orders.as_installer_done import installer_done_entry
 from foms.services.orders.as_log import build_as_timeline_view
+from foms.services.orders.as_round_visit import round_visit_date
 from foms.services.orders.order_mutation_policy import user_can_read_order
 from foms.services.orders.as_schedule_link import (
     evaluate_drift,
@@ -922,6 +923,9 @@ def apply_as_dashboard_row_display_fields(rows, db, *, mobile_v2_active, viewer=
             status=str(r.status or ""),
             as_pending=bool(r.as_pending),
         )
+        # 미결 뒤 다시 잡지 않은 건은 폰처럼 '날짜 미정' — 읽어 온 방문일을 비운다(정렬 · 거르기는 SQL 그대로).
+        if getattr(r, "as_visit_date", None) and not round_visit_date(r.structured_data):
+            r.as_visit_date = None
         r.as_visit_dday = _as_visit_dday(getattr(r, "as_visit_date", None), _today)
         # 모바일 v2 카드 날짜 표기(접수 한 줄 + 방문·완료 2단 타일). 문자열 조립뿐(신규 쿼리 0).
         r.as_date_view = build_as_mobile_date_view(

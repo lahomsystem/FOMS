@@ -1,0 +1,210 @@
+"""완료 탭에 띄울 AS 방문 줄 — 판정 기록(as_log 의 verdict) 한 건이 한 줄이다.
+
+날짜는 판정 시각의 KST 날짜. 판정 기록이 없는 AS 주문은 건드리지 않는다
+(``Order.as_axis_status`` 부분 인덱스로 AS 이력 있는 주문만 읽고, 필요한 JSON 경로만 가져온다).
+설계서 docs/specs/2026-12-16-as-installer-as-tab_SPEC.md §6.
+"""
+from __future__ import annotations
+
+import datetime
+import json
+import logging
+from typing import Any
+
+from foms.services.as_content_safety import as_content_html_to_text, combined_as_content_text
+from foms.services.cs import completion_feed as feed
+from foms.services.datetime_kst import format_datetime_kst
+from foms.services.erp_display import _ensure_dict
+from foms.services.erp_permissions import is_order_related_to_user
+from foms.services.files.list_thumb import list_thumb_url
+from foms.services.orders.manager_names import manager_label_from_parties
+from models import Order, OrderAttachment
+
+logger = logging.getLogger(__name__)
+
+VERDICT_TYPE = "verdict"
+COMPLETION_TYPE = "completion"
+MAX_PHOTOS_PER_VISIT = 12
+
+
+def as_log_entries(sd: dict[str, Any]) -> list[dict[str, Any]]:
+    """``shipment.as_log`` 에서 지워지지 않은 항목만 돌려준다."""
+    shipment = sd.get("shipment") if isinstance(sd, dict) else None
+    log = shipment.get("as_log") if isinstance(shipment, dict) else None
+    if not isinstance(log, list):
+        return []
+    return [e for e in log if isinstance(e, dict) and not e.get("deleted")]
+
+
+def _plain(html: Any) -> str:
+    """기록 글(정리된 HTML)을 한 줄 글로 바꾼다."""
+    text = str(html or "")
+    if not text:
+        return ""
+    try:
+        return as_content_html_to_text(text, already_sanitized=True).strip()
+    except Exception:  # 글 변환 실패가 목록 전체를 막지 않게
+        logger.warning("completion_as_visits: AS 글 변환 실패", exc_info=True)
+        return text.strip()
+
+
+def kst_parts(ts: Any) -> tuple[str, str]:
+    """UTC 시각 → (KST 날짜 ``YYYY-MM-DD``, KST 시각 ``HH:MM``). 못 읽으면 빈 글."""
+    day = format_datetime_kst(ts, "%Y-%m-%d") or ""
+    clock = format_datetime_kst(ts, "%H:%M") or ""
+    if day in ("-", "None"):
+        return "", ""
+    return day, clock
+
+
+def visit_installer(entries: list[dict[str, Any]], round_no: int, workers: list[str]) -> str:
+    """그 회차 기사 이름: 그 회차 completion 항목의 ``by`` → 현재 시공 기사 첫 사람 → 빈 글."""
+    for e in entries:
+        if e.get("type") == COMPLETION_TYPE and e.get("round") == round_no and e.get("by"):
+            return str(e["by"])
+    return str(workers[0]) if workers else ""
+
+
+def completion_ids_for_round(entries: list[dict[str, Any]], round_no: int) -> list[str]:
+    """그 회차 기사 완료 기록의 id 들(사진이 ``as_log_id`` 로 묶인다)."""
+    return [str(e["id"]) for e in entries
+            if e.get("type") == COMPLETION_TYPE and e.get("round") == round_no and e.get("id")]
+
+
+def installer_note(entries: list[dict[str, Any]], round_no: int, verdict_entry: dict[str, Any]) -> str:
+    """기사님이 남긴 말: 그 회차 completion 글 → 없으면 판정 글."""
+    for e in reversed(entries):
+        if e.get("type") == COMPLETION_TYPE and e.get("round") == round_no:
+            text = _plain(e.get("text"))
+            if text:
+                return text
+    return _plain(verdict_entry.get("text"))
+
+
+def can_see_visit(user: Any, order: Any, installer: str) -> bool:
+    """자기 것만 규칙: AS 담당 계정은 전부, 그 밖은 AS 기사 본인 또는 영업 담당만."""
+    if user is None:
+        return False
+    if getattr(user, "as_installer", None) is True:
+        return True
+    mine = {str(getattr(user, a, "") or "").strip().lower() for a in ("name", "username")} - {""}
+    if installer and installer.strip().lower() in mine:
+        return True
+    return bool(is_order_related_to_user(order, user, scope="sales"))
+
+
+def build_visit_row(order: Any, sd: dict[str, Any], entries: list[dict[str, Any]], verdict_entry: dict[str, Any],
+                    workers: list[str]) -> dict[str, Any] | None:
+    """판정 기록 하나 → 완료 탭 한 줄(사진은 나중에 채운다)."""
+    verdict = verdict_entry.get("verdict")
+    if verdict not in ("resolved", "unresolved"):
+        return None
+    day, clock = kst_parts(verdict_entry.get("ts"))
+    if not day:
+        return None
+    try:
+        round_no = int(verdict_entry.get("round") or 1)
+    except (TypeError, ValueError):
+        round_no = 1
+    parties = sd.get("parties") if isinstance(sd.get("parties"), dict) else {}
+    customer = parties.get("customer") if isinstance(parties.get("customer"), dict) else {}
+    return {
+        "id": f"asv-{order.id}-{verdict_entry.get('id') or day}",
+        "order_id": order.id,
+        "customer_name": str(customer.get("name") or order.customer_name or ""),
+        "order_no": f"#{order.id}",
+        "round": round_no,
+        "verdict": verdict,
+        "visit_date": day,
+        "visit_time": clock,
+        "installer": visit_installer(entries, round_no, workers),
+        "installer_note": installer_note(entries, round_no, verdict_entry),
+        "as_content": str(combined_as_content_text(sd, notes_fallback=getattr(order, "notes", None)) or "").strip(),
+        "manager_name": manager_label_from_parties(parties) or "",
+        "next_round": round_no + 1 if verdict == "unresolved" else None,
+        "photo_count": 0,
+        "photos": [],
+        "_completion_ids": completion_ids_for_round(entries, round_no),
+    }
+
+
+def _in_period(day: str, period: str, today: datetime.date) -> bool:
+    """recent = 최근 30일, older = 그 이전, 빈 값 = 전부(완료 목록과 같은 기준)."""
+    cutoff = feed.recent_cutoff_iso(today)
+    if period == "recent":
+        return day >= cutoff
+    if period == "older":
+        return day < cutoff
+    return True
+
+
+def attach_photos(db: Any, rows: list[dict[str, Any]], view_url: Any) -> None:
+    """방문 줄마다 그 회차 기사 완료 기록에 묶인 AS 사진을 채운다(주문 묶음 한 번 조회)."""
+    order_ids = sorted({r["order_id"] for r in rows if r["_completion_ids"]})
+    if not order_ids:
+        return
+    atts = (db.query(OrderAttachment)
+            .filter(OrderAttachment.order_id.in_(order_ids), OrderAttachment.category == "as",
+                    OrderAttachment.as_log_id.isnot(None), OrderAttachment.deleted_at.is_(None))
+            .order_by(OrderAttachment.id.asc()).all())
+    by_log: dict[tuple[int, str], list[Any]] = {}
+    for a in atts:
+        by_log.setdefault((a.order_id, str(a.as_log_id)), []).append(a)
+    for r in rows:
+        photos = [a for lid in r["_completion_ids"] for a in by_log.get((r["order_id"], lid), [])]
+        r["photo_count"] = len(photos)
+        r["photos"] = [{"id": a.id, "view_url": view_url(a.storage_key), "small_url": list_thumb_url(a.storage_key)}
+                       for a in photos[:MAX_PHOTOS_PER_VISIT]]
+
+
+def load_as_visits(db: Any, user: Any, *, today: datetime.date, period: str = "", scope_filter: Any = None,
+                   focus_order_id: int | None = None, query_text: str = "", view_url: Any = None) -> list[dict[str, Any]]:
+    """기간 안의 AS 판정 기록을 줄로 만든다(날짜 늦은 순). ``scope_filter(query)`` 는 사람 · 협력사 범위."""
+    q = db.query(Order).filter(Order.active_filter(), Order.is_erp_order.is_(True), Order.as_axis_status.isnot(None))
+    if scope_filter is not None:
+        q = scope_filter(q)
+    if focus_order_id:
+        q = q.filter(Order.id == focus_order_id)
+    slim = q.with_entities(Order.id, Order.structured_data["shipment"]["as_log"]).all()
+    hit_ids = [oid for oid, log in slim if _has_verdict(log)]
+    if not hit_ids:
+        return []
+    orders = db.query(Order).filter(Order.id.in_(hit_ids)).all()
+    rows: list[dict[str, Any]] = []
+    needle = (query_text or "").strip().lower()
+    for order in orders:
+        sd = _ensure_dict(order.structured_data)
+        entries = as_log_entries(sd)
+        workers = [str(w) for w in (sd.get("shipment") or {}).get("construction_workers") or [] if w]
+        for e in entries:
+            if e.get("type") != VERDICT_TYPE:
+                continue
+            row = build_visit_row(order, sd, entries, e, workers)
+            if not row or not _in_period(row["visit_date"], period, today):
+                continue
+            if not can_see_visit(user, order, row["installer"]):
+                continue
+            if needle and needle not in f"{row['customer_name']} {order.id}".lower():
+                continue
+            rows.append(row)
+    attach_photos(db, rows, view_url or (lambda key: key))
+    for r in rows:
+        r.pop("_completion_ids", None)
+    rows.sort(key=lambda r: (r["visit_date"], r["visit_time"], r["id"]), reverse=True)
+    return rows
+
+
+def _has_verdict(log: Any) -> bool:
+    """JSON 경로 결과(문자열일 수 있다)에 지워지지 않은 판정 기록이 있는지."""
+    if isinstance(log, str):
+        log = _loads(log)
+    return isinstance(log, list) and any(
+        isinstance(e, dict) and e.get("type") == VERDICT_TYPE and not e.get("deleted") for e in log)
+
+
+def _loads(raw: str) -> Any:
+    """문자열 JSON 을 읽는다. 못 읽으면 None."""
+    try:
+        return json.loads(raw)
+    except (TypeError, ValueError):
+        return None

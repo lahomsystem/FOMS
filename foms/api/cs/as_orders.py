@@ -42,6 +42,7 @@ from foms.services.erp_permissions import can_edit_erp, erp_construction_edit_re
 from foms.services.erp_sync_columns import sync_erp_flat_columns
 from foms.services.erp_utils import ensure_path
 from foms.services.orders.as_cycle_service import (
+    AS_COMPLETED,
     AS_IN_PROGRESS,
     AS_RECEIVED,
     clears_workers_on_register,
@@ -85,6 +86,7 @@ from foms.services.orders.as_log import (
     append_client_log,
     append_system_log,
     append_verdict_log,
+    sync_as_pending_with_verdict,
     build_as_timeline_view,
     coerce_client_log_type,
     current_as_cycle_id,
@@ -1446,9 +1448,14 @@ def api_as_verdict(order_id: int):
 
     def _append(sd: Dict[str, Any], _order: Order) -> None:
         """append_verdict_log 가 판정 대상 회차 스탬프·값 검증을 소유한다."""
+        case_closed = cycle_status(current_cycle(sd)) == AS_COMPLETED
         captured["entry"] = append_verdict_log(
             sd, verdict=verdict, text=text,
             by=(user.name if user else ""), by_id=(user.id if user else None))
+        # 목록 미결 배지도 같이 바꾼다(ASINST-01 §5 — 폰 판정 경로와 같은 도우미).
+        # 단 이미 끝난 AS 에 미결을 붙일 때는 배지를 다시 켜지 않는다(끝난 건이 미결 목록에 되살아나지 않게).
+        if verdict == "resolved" or not case_closed:
+            sync_as_pending_with_verdict(sd, verdict)
         captured["current_round"] = current_as_round(sd)
 
     try:
@@ -1463,7 +1470,8 @@ def api_as_verdict(order_id: int):
     entry = captured["entry"]
     html = _render_as_log_entry(entry)  # commit 앞 렌더(append 와 동일 이유)
     db.commit()
-    _invalidate_shipment_asrec_caches("api_as_verdict", record_only=True)
+    # 판정이 shipment.as_pending 투영을 바꾸므로 분류 토글처럼 출고 family 도 비운다(ASINST-01 §5).
+    _invalidate_shipment_asrec_caches("api_as_verdict", record_only=True, shipment=True)
     return jsonify({
         "success": True, "entry": entry, "html": html,
         "current_round": captured["current_round"],
@@ -2357,3 +2365,6 @@ from foms.api.cs.as_installer_done import (  # noqa: E402,F401
     api_as_installer_done_cancel,
     api_as_installer_done_patch,
 )
+
+# 기사님 폰 AS [완결] / [미결] API — 같은 Blueprint 에 등록(ASINST-01).
+from foms.api.cs.as_installer_verdict import api_as_installer_verdict  # noqa: E402,F401

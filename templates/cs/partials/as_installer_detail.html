@@ -1,0 +1,123 @@
+{# AS 담당 기사님 폰 AS 상세 한 건 — 시안 mobile-as-installer-tab.html 10판 d1 649~733행 · d2 736~838행 · d3 841~925행.
+   값: foms/services/construction/as_installer_detail.py build_installer_detail(d). as-installer-detail.js 가 [data-asi-detail] 에 끼운다. #}
+{% macro photo_grid(p) -%}
+  {% if p['items'] %}
+    {% if p.src %}<div class="asi-psrc">{{ p.src }}</div>{% endif %}
+    <div class="asi-grid">
+      {% for it in p['items'] %}
+      <a class="asi-ph {{ it.kind }}{{ ' video' if it.video }}" href="{{ it.href }}" target="_blank" rel="noopener">
+        {% if it.thumb %}<img src="{{ it.thumb }}" alt="{{ it.name }}" loading="lazy">{% endif %}<span>{{ it.label }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  {% else %}<div class="asi-empty">{{ p.empty }}</div>{% endif %}
+{%- endmacro %}
+{% macro drawing_list(p, kind) -%}
+  {% if p['items'] %}
+    <div class="asi-psrc">{{ p.src }}</div>
+    {% for it in p['items'] %}
+    <a class="asi-dw {{ kind }}" href="{{ it.href }}" target="_blank" rel="noopener">
+      <img src="{{ it.src }}" alt="{{ it.cap }}" loading="lazy">
+      <div class="asi-dw-cap"><b>{{ it.cap }}</b><span>크게 보기 ›</span></div>
+    </a>
+    {% endfor %}
+  {% else %}<div class="asi-empty">{{ p.empty }}</div>{% endif %}
+{%- endmacro %}
+<div class="asi-dpane" data-asi-name="{{ d.name }}" data-asi-round="{{ d.round }}" data-asi-order="{{ d.order_id }}">
+  <div class="asi-dhead">
+    <div class="asi-dhead-row"><button type="button" data-asi-close aria-label="뒤로">←</button><h2>{{ d.name }}</h2><span class="asi-badge b-{{ d.badge.kind }}">{{ d.badge.text }}</span></div>
+  </div>
+  <div class="asi-dscroll">
+    <div class="asi-sec">
+      <h3>일정</h3>
+      <div class="asi-dates">
+        <div>접수<b>{{ d.received_md }}</b></div>
+        <div class="visit">방문<b>{{ d.visit_text }}</b></div>
+        <div>완료<b>{{ d.done_md }}</b></div>
+      </div>
+      {% if d.avail %}<div class="asi-avail">방문 가능 · {{ d.avail }}</div>{% endif %}
+      <div class="asi-avail">AS 기사 · <b>{{ d.workers }}</b></div>
+      {% if d.drift %}<div class="asi-drift">{{ d.drift }}</div>{% endif %}
+    </div>
+
+    <div class="asi-sec">
+      <h3>AS 내용</h3>
+      <div class="asi-body-text">{% if d.content_html %}{{ d.content_html|safe }}{% else %}적힌 내용이 없습니다.{% endif %}</div>
+    </div>
+
+    <div class="asi-sec" data-asi-ptabs>
+      <h3>사진 · 도면</h3>
+      <div class="asi-ptabs" role="tablist">
+        {% for t in d.tabs %}
+        <button type="button" class="asi-ptab" role="tab" aria-selected="{{ 'true' if t.key == d.first_tab else 'false' }}" data-asi-p="{{ t.key }}">{{ t.label }}<span class="n">{{ t.count }}</span></button>
+        {% endfor %}
+      </div>
+      <div class="asi-ppanel" data-asi-p="cust"{{ ' hidden' if d.first_tab != 'cust' }}>{{ photo_grid(d.photos.cust) }}</div>
+      <div class="asi-ppanel" data-asi-p="asdw"{{ ' hidden' if d.first_tab != 'asdw' }}>
+        {{ drawing_list(d.asdw, '') }}
+        {% if d.asdw.req %}<div class="asi-req"><b>도면팀에 부탁한 글</b> · {{ d.asdw.req.head }}
+{{ d.asdw.req.text }}</div>{% endif %}
+      </div>
+      <div class="asi-ppanel" data-asi-p="done" hidden>{{ photo_grid(d.photos.done) }}</div>
+      <div class="asi-ppanel" data-asi-p="orig" hidden>{{ drawing_list(d.orig, 'orig') }}</div>
+      <div class="asi-ppanel" data-asi-p="cons" hidden>{{ photo_grid(d.photos.cons) }}</div>
+    </div>
+
+    <div class="asi-sec">
+      <h3>원래 시공</h3>
+      <dl class="asi-kv">
+        <dt>시공일</dt><dd>{{ d.built.date }}</dd>
+        <dt>시공자</dt><dd>{{ d.built.workers }}</dd>
+        <dt>제품</dt><dd>{{ d.built.product }}</dd>
+      </dl>
+    </div>
+
+    {% if d.rounds %}
+    <div class="asi-sec">
+      <h3>AS 회차</h3>
+      <table class="asi-rounds">
+        <thead><tr><th>회차</th><th>접수</th><th>완료</th><th>결과</th></tr></thead>
+        <tbody>
+          {% for r in d.rounds %}
+          <tr><td>{{ r.no }}회차</td><td>{{ r.received }}</td><td>{{ r.done }}</td><td{% if r.kind %} class="{{ r.kind }}"{% endif %}>{{ r.result }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="asi-sec">
+      <h3>지난 AS</h3>
+      <div class="asi-empty">이번이 첫 AS 입니다.</div>
+    </div>
+    {% endif %}
+
+    <div class="asi-sec">
+      <h3>AS 기록 <small>최근 것이 위</small></h3>
+      {% if d.timeline %}
+      <ul class="asi-tl">
+        {% for t in d.timeline %}
+        <li class="{{ t.kind }}"><div class="when">{{ t.when }}{% if t.who %} · <span class="who">{{ t.who }}</span>{% endif %}</div>{{ t.text|safe }}</li>
+        {% endfor %}
+      </ul>
+      {% else %}<div class="asi-empty">아직 남긴 기록이 없습니다.</div>{% endif %}
+    </div>
+
+    <div class="asi-sec">
+      <h3>고객</h3>
+      <dl class="asi-kv">
+        <dt>전화</dt><dd>{% if d.customer.phone %}<a href="tel:{{ d.customer.phone }}">{{ d.customer.phone }}</a>{% else %}-{% endif %}</dd>
+        <dt>주소</dt><dd>{{ d.customer.address or '-' }}</dd>
+        <dt>발주처</dt><dd>{{ d.customer.orderer }}</dd>
+        <dt>영업 담당</dt><dd>{{ d.customer.manager }}</dd>
+        <dt>방문 방식</dt><dd>{{ d.customer.visit_way }}</dd>
+        <dt>비용</dt><dd><span class="asi-badge b-{{ d.customer.billing.kind }}">{{ d.customer.billing.text }}</span></dd>
+      </dl>
+    </div>
+  </div>
+  <div class="asi-dfoot">
+    {% if not d.foot.can_verdict and d.foot.note %}<div class="asi-dnote">{{ d.foot.note }}</div>{% endif %}
+    {% if d.customer.phone %}<a class="call-btn" href="tel:{{ d.customer.phone }}">전화</a>{% else %}<button type="button" class="call-btn" disabled>전화</button>{% endif %}
+    {% if d.map_query %}<a class="call-btn" href="https://map.kakao.com/link/search/{{ d.map_query|urlencode }}" target="_blank" rel="noopener">길찾기</a>{% else %}<button type="button" class="call-btn" disabled>길찾기</button>{% endif %}
+    {% if d.foot.can_verdict %}<button type="button" class="ok-btn" data-asi-verdict="ok">완결</button><button type="button" class="ng-btn" data-asi-verdict="ng">미결</button>{% endif %}
+  </div>
+</div>
