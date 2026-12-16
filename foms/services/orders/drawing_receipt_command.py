@@ -1,6 +1,6 @@
-"""도면 수령 확정(DRAWING→CONFIRM) 전이 command 등록과 조립 헬퍼.
+"""도면 고객컨펌 완료(DRAWING→CONFIRM) 전이 command 등록과 조립 헬퍼.
 
-도면 수령 확정은 2026-09-20 까지 ``workflow.stage`` 와 ``order.status`` 를 라우트가 직접
+도면 고객컨펌 완료는 2026-09-20 까지 ``workflow.stage`` 와 ``order.status`` 를 라우트가 직접
 써서 버전·영수증·전이 이벤트가 남지 않았다. 여기서 STATE-CORE 엔진 command 를 registry 에
 additive 로 등록해(엔진 파일은 import 만 — 무편집) 라우트가
 :func:`~foms.services.orders.order_transition_service.transition_order` 한 경로만 타게 한다.
@@ -35,7 +35,7 @@ from foms.services.shipment.item_workers import normalize_item_workers
 from foms.services.orders.state_axes import AXIS_MAIN, read_main_stage
 from models import OrderEvent, SecurityLog
 
-#: 도면 수령 확정 command id(registry key).
+#: 도면 고객컨펌 완료 command id(registry key).
 DRAWING_RECEIPT_CONFIRM = "DRAWING_RECEIPT_CONFIRM"
 
 #: REV-00 receipt idempotency scope 식별자(POLICY_REGISTRY 와 무관 — STATE-PROD 관례).
@@ -59,7 +59,7 @@ COMMAND_REGISTRY.setdefault(
 
 
 def receipt_scope_hash(order_id: int) -> str:
-    """도면 수령 확정 전이 scope 의 sha256 hex(영수증 저장용)."""
+    """도면 고객컨펌 완료 전이 scope 의 sha256 hex(영수증 저장용)."""
     return hashlib.sha256(
         f"{DRAWING_RECEIPT_CONFIRM}:{order_id}".encode("utf-8")
     ).hexdigest()
@@ -99,7 +99,7 @@ def advance_receipt_stage(db: Any, order: Any, *, actor_user_id: int,
 def write_receipt_structured(db: Any, order: Any, s_data: dict[str, Any], *,
                              actor_user_id: int, stage_moving: bool,
                              body: dict[str, Any] | None = None) -> None:
-    """수령 확정의 도면 축 쓰기(``structured_data`` 재대입 + flat 컬럼 동기화).
+    """고객컨펌 완료의 도면 축 쓰기(``structured_data`` 재대입 + flat 컬럼 동기화).
 
     * 단계가 옮겨진 경우(``stage_moving``): :func:`advance_receipt_stage` 의 전이가 방금
       ``execute_order_mutation`` 으로 행을 잠그고 버전을 올렸다. 같은 트랜잭션에서 곧바로
@@ -139,14 +139,14 @@ def record_drawing_receipt(db: Any, order: Any, *, actor_user_id: int, actor_nam
                            partial_plan: Any = None, emergency_override: bool = False,
                            override_reason: str | None = None,
                            source_screen: str = "erp_drawing_dashboard") -> str:
-    """도면 수령 확정의 도면 축 기록 — 직원 라우트와 협력사 라우트가 같은 한 경로를 쓴다.
+    """도면 고객컨펌 완료의 도면 축 기록 — 직원 라우트와 협력사 라우트가 같은 한 경로를 쓴다.
 
     :func:`advance_receipt_stage` 로 단계를 옮긴(또는 건너뛴) **뒤에** 부른다. 도면 상태 CONFIRMED ·
     워크플로 이력 · CONFIRM_RECEIPT 전달 이력 · 최종 도면 확정 · 구조화 쓰기 · 이벤트 · 감사 줄을 남긴다.
     커밋은 호출자 몫이다. 협력사 확인(사용자 2026-10-28: FOMS 와 같은 2단계)은 ``actor_name`` 에
     "이름 (협력사)", ``source_screen`` 에 협력사 화면을 넣는다.
 
-    :returns: 수령 확정 뒤의 단계 코드.
+    :returns: 고객컨펌 완료 뒤의 단계 코드.
     """
     order_id = int(order.id)
     next_stage = read_main_stage(order) or old_stage or 'CONFIRM'

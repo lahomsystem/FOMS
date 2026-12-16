@@ -70,7 +70,7 @@ FORM_INTRODUCED_KEYS = frozenset(PROVENANCE_KEYS | {
 SERVER_OWNED_REMOVABLE_KEYS = frozenset({"as_lifecycle"})
 
 #: 폼 전체 저장이 **값을 보내도** 바꾸지 못하는 최상위 키(old-wins, 도면 결함 2차 M1).
-#: 도면 축은 전용 도면 API(전달·수정요청·반영 체크·수령 확정)와 단계 강제 변경만 바꾼다.
+#: 도면 축은 전용 도면 API(전달·수정요청·반영 체크·고객컨펌 완료)와 단계 강제 변경만 바꾼다.
 #: 폼은 페이지를 연 순간의 스냅샷을 되실어 보내므로(태블릿 폼은 If-Match 도 없다), 그 사이
 #: 도면팀이 바꾼 상태·현재 도면을 한 번의 저장으로 되돌렸다 — 1차(확정 때 재계산 제거) 뒤로는
 #: 되돌려진 현재 도면이 그대로 확정본·고객 링크·생산 탭이 된다. ``quests``·``blueprint``

@@ -52,7 +52,7 @@ def invalidate_customer_confirmation(sd: dict, request_entry: dict) -> bool:
 
 
 def _has_open_revision(history: list) -> bool:
-    """마지막 전달·수령 확정 뒤에 남은 수정요청이 있는가."""
+    """마지막 전달·고객컨펌 완료 뒤에 남은 수정요청이 있는가."""
     for entry in reversed(history or []):
         if not isinstance(entry, dict):
             continue

@@ -1,4 +1,4 @@
-"""도면 수령 확정 권한 판정 한 곳(순수 판정, 쓰기 없음).
+"""도면 고객컨펌 완료 권한 판정 한 곳(순수 판정, 쓰기 없음).
 
 라우트 파일이 500줄 래칫을 넘지 않도록 떼어 냈다. 판정 순서와 결과는 옮기기 전과 같다 —
 도메인 권한 → SALES 배정 행(id 대조) → 배정이 하나도 없을 때만 담당자 이름 대조.
@@ -38,7 +38,7 @@ def can_confirm_drawing_receipt(
     db: Any, order: Any, user: Any, s_data: Any, *,
     emergency_override: Any = False, override_reason: Any = '',
 ) -> bool:
-    """이 사용자가 이 주문의 도면 수령 확정을 할 수 있는지 판정한다.
+    """이 사용자가 이 주문의 도면 고객컨펌 완료를 할 수 있는지 판정한다.
 
     Args:
         db: 활성 DB 세션(배정 행 조회용).

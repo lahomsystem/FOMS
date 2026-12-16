@@ -644,7 +644,7 @@ def run_manual_push(db, payload: dict, actor, *, pushed_by_name: str | None = No
 
         # 해당 분류 첨부파일만. AS 기본 선정은 select_as_push_attachments 가
         # sort_order(없으면 id) 순으로 돌려준다. explicit ids 는 **배열 순서 그대로**.
-        # 교체된 옛 도면 행은 뺀다 — 수령 확정이 지우지 않게 된 뒤(2026-09-29) 남는 행이라
+        # 교체된 옛 도면 행은 뺀다 — 고객컨펌 완료가 지우지 않게 된 뒤(2026-09-29) 남는 행이라
         # 발주 PUSH(도면 첨부 전량)가 옛 도면을 발주방으로 보내게 된다.
         attachments = (
             exclude_superseded_drawing_rows(db.query(OrderAttachment), {order.id: sd})

@@ -195,7 +195,7 @@ def _collect_drawing_files(order: Order) -> list[dict[str, str]]:
     deny-list 단독 금지, 플랜 T2). key 기준 dedupe.
 
     첨부 쪽에서는 **교체된 옛 도면**(전달 이력에 올랐지만 지금 현재본에 없는 key —
-    :func:`superseded_drawing_keys`)을 뺀다. 수령 확정이 옛 도면을 지우지 않게 된 뒤
+    :func:`superseded_drawing_keys`)을 뺀다. 고객컨펌 완료가 옛 도면을 지우지 않게 된 뒤
     (2026-09-29) 이 행들이 남기 때문이다. 확정 전 재전달 직후에 1차·2차가 섞여 보이던
     것도 같은 규칙으로 사라진다. 전달 이력에 오른 적 없는 도면 행(첨부 탭 업로드, M10 때문에
     전달에 실패한 모달 업로드)은 확정 전·뒤 모두 보인다 — 예전에는 확정 때 지워졌다(원장 1차 리뷰 R1, 2차 M10).
