@@ -4117,6 +4117,7 @@
       row.type = 'button';
       row.className = 'dws-product';
       row.setAttribute('data-product-index', String(p.index));
+      if (p.no_drawing) { row.classList.add('dws-product-nodraw'); }   // "도면 없음" 품목 — 흐리게(시트는 일부러 만들지 않는다)
       var num = document.createElement('span');
       num.className = 'dws-product-num';
       num.textContent = String(p.index + 1);
@@ -4127,6 +4128,12 @@
       name.className = 'dws-product-name';
       name.textContent = p.name || ('제품 ' + (p.index + 1));
       body.appendChild(name);
+      if (p.no_drawing) {
+        var tag = document.createElement('span');
+        tag.className = 'dws-product-nodraw-tag';
+        tag.textContent = '도면 없음';
+        body.appendChild(tag);
+      }
       if (p.spec) {
         var spec = document.createElement('span');
         spec.className = 'dws-product-spec';
