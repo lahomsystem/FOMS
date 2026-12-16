@@ -45,6 +45,7 @@ from foms.services.orders import regional_auto_share as regional_share_svc
 from foms.services.orders.team_labels import team_label
 from foms.services.drawing_confirm_cleanup import finalize_drawing_files_on_confirm
 from foms.services.orders.as_drawing import is_as_drawing_stage
+from foms.services.orders.drawing_blank_sheet import NO_SHEET_TO_SEND_MESSAGE, blank_sheet_ids
 from foms.services.orders.drawing_transfer import (
     clean_sheet_id,
     is_drawing_hotfix_stage,
@@ -671,6 +672,14 @@ def api_order_transfer_drawing(order_id):
                 for p in materialize_pending_snapshot(order)
                 if p['sheet_id'] in wanted
             ]
+            # 그림 없는 빈 시트는 서버가 한 번 더 뺀다(설계서 2026-12-16-blank-drawing-sheets). 시트를 못 찾으면 빼지 않는다.
+            blank = blank_sheet_ids(order.structured_data, [p['sheet_id'] for p in pending_files])
+            if blank:
+                pending_files = [p for p in pending_files if p['sheet_id'] not in blank]
+                pending_sheet_ids = [x for x in pending_sheet_ids if x not in blank]
+                if not pending_files and not manual_files:
+                    db.rollback()   # 처음 조회에서 잡은 행 잠금을 푼다
+                    return jsonify({'success': False, 'message': NO_SHEET_TO_SEND_MESSAGE}), 400
         # 저장된 대기 도면(primary)을 앞에, 직접 올린 파일(supplementary)을 뒤에 둔다.
         files = pending_files + manual_files
         stale_keys = []

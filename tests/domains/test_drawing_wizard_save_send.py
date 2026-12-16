@@ -57,7 +57,7 @@ def test_popover_markup_sits_with_save_buttons_and_has_no_inline_style():
 
 
 def test_save_send_script_loads_after_wizard_core():
-    assert TPL.index("js/drawing/wizard.js') }}?v=20261207a") < TPL.index("js/drawing/save-send.js') }}?v=20261125b")
+    assert TPL.index("js/drawing/wizard.js') }}?v=20261216a") < TPL.index("js/drawing/save-send.js') }}?v=20261216a")
     # 생산·시공 단계 보내기 전 확인 창(drawing-fix-send.js)은 저장 창보다 먼저 읽힌다(defer 차례).
     assert TPL.index("js/drawing/drawing-fix-send.js") < TPL.index("js/drawing/save-send.js")
 
@@ -235,7 +235,7 @@ def test_server_replaces_both_waiting_sheets_and_keeps_the_rest(client, monkeypa
     oid = order.id
     ids = ["s-a", "s-b", "s-c", "s-d"]
     sd = copy.deepcopy(order.structured_data)
-    sd["drawing_wizard"] = {"v": 1, "sheets": [{"id": i, "name": i, "form": {}, "objects": []} for i in ids]}
+    sd["drawing_wizard"] = {"v": 1, "sheets": [{"id": i, "name": i, "form": {}, "objects": [{"id": "o1", "type": "line", "pts": [0, 0, 10, 10]}]} for i in ids]}
     order.structured_data = sd
     flag_modified(order, "structured_data")
     db_session.commit()
@@ -279,7 +279,7 @@ def test_transfer_keeps_sheet_signature_and_pending_reports_it(client, monkeypat
     order = _order_with_assignee(user.id)
     oid = order.id
     sd = copy.deepcopy(order.structured_data)
-    sd["drawing_wizard"] = {"v": 1, "sheets": [{"id": i, "name": i, "form": {}, "objects": []} for i in ("s-a", "s-b", "s-c")]}
+    sd["drawing_wizard"] = {"v": 1, "sheets": [{"id": i, "name": i, "form": {}, "objects": [{"id": "o1", "type": "line", "pts": [0, 0, 10, 10]}]} for i in ("s-a", "s-b", "s-c")]}
     order.structured_data = sd
     flag_modified(order, "structured_data")
     db_session.commit()
@@ -333,3 +333,40 @@ def test_hotfix_send_without_warnings_sends_without_ack():
     out = _run({"kind": "one", "sheets": ["s-1"], "current": "s-1", "pending": ["s-1"], "send": True, "push": False,
                 "hotfix": True, "note": "메모"})
     assert _transfer_body(out)["ack_worked"] == []   # 서버가 그사이 바뀐 것을 409 로 다시 물을 수 있게
+
+
+# ---- 2026-12-16: 그림이 없는 시트(비었거나 [SR] 같은 자리표시 글자뿐)는 보내지 않는다 ----
+
+def test_send_skips_preset_only_sheet_and_sends_the_drawn_ones():
+    out = _run({"kind": "one", "sheets": ["s-a", "s-p", "s-b"], "current": "s-a", "pending": ["s-a"],
+                "presetOnly": ["s-p"], "sent": {}, "sigs": {"s-a": "a1", "s-p": "p1", "s-b": "b1"},
+                "send": True, "push": False})
+    assert [c["body"] for c in _calls(out, "queueSheets")] == [["s-b"]]
+    assert _transfer_body(out)["pending_sheet_ids"] == ["s-a", "s-b"]
+
+
+def test_send_current_blank_sheet_tells_and_sends_nothing():
+    out = _run({"kind": "one", "sheets": ["s-p"], "current": "s-p", "pending": ["s-p"], "presetOnly": ["s-p"],
+                "sent": {}, "sigs": {"s-p": "p1"}, "send": True, "push": False})
+    assert not [c for c in out["calls"] if c["url"].endswith("/transfer-drawing")]
+    assert out["toasts"] == ["그림이 없는 시트 1장(N-s-p)은 보내지 않았어요"]
+
+
+def test_send_current_blank_sheet_still_sends_other_waiting_sheet():
+    out = _run({"kind": "one", "sheets": ["s-p", "s-b"], "current": "s-p", "pending": ["s-p", "s-b"],
+                "empty": ["s-p"], "sent": {}, "sigs": {"s-p": "p1", "s-b": "b1"}, "send": True, "push": False})
+    assert _transfer_body(out)["pending_sheet_ids"] == ["s-b"]
+    assert "그림이 없는 시트 1장(N-s-p)은 보내지 않았어요" in out["toasts"]
+
+
+def test_send_all_leaves_out_blank_sheets():
+    out = _run({"kind": "all", "sheets": ["s-a", "s-p", "s-e"], "current": "s-a", "pending": ["s-a", "s-p", "s-e"],
+                "presetOnly": ["s-p"], "empty": ["s-e"], "sent": {}, "sigs": {"s-a": "a1", "s-p": "p1", "s-e": "e1"},
+                "send": True, "push": False})
+    assert _transfer_body(out)["pending_sheet_ids"] == ["s-a"]
+
+
+def test_blank_sheet_script_loads_before_save_send_and_is_pinned():
+    assert TPL.index("js/drawing/blank-sheet.js") < TPL.index("js/drawing/save-send.js")
+    assert "FomsBlankSheet" in SEND_JS and "FomsBlankSheet" in JS
+    assert len(SEND_JS.splitlines()) < 300
