@@ -32,6 +32,7 @@ from foms.services.orders.order_transition_service import TransitionError
 from foms.services.orders.revision import RevisionError, execute_order_mutation, lock_order_row
 from foms.services.orders.state_axes import read_main_stage
 from foms.services.production.complete_order import (
+    POLICY_PRODUCTION_COMPLETE,
     AuditFn,
     _apply_complete_side_effects,
     _transition_complete,
@@ -46,13 +47,16 @@ from foms.services.production.date_groups import (
     date_groups,
     group_complete_state,
     group_for_day,
+    order_date_groups,
     remaining_groups,
     write_date_done,
 )
 from foms.services.production.order_write_helpers import (
     _hold_active,
+    _idempotency_receipt_exists,
     _is_rework_completion,
     _merge_event_payload,
+    _replay_from,
     _request_hash,
     _scope_hash,
     _stage_quest_block,
@@ -139,7 +143,7 @@ def _gate(order: Optional[Order], user: Any, day: str, done: bool) -> tuple[Opti
         return _fail(403, LEAD_ONLY_STEPS_CODE, f"[{label} 제작 완료]는 반장이나 관리자, 검수 담당만 할 수 있어요.",
                      date=day), None, []
     sd = _ensure_dict(order.structured_data)
-    groups = date_groups(sd)  # 스위치가 꺼져 있으면 늘 빈 목록 → NOT_SPLIT
+    groups = order_date_groups(order, sd)  # 스위치 꺼짐 · 지방 상차일 주문(한 덩어리)이면 빈 목록 → NOT_SPLIT
     if not groups:
         return _fail(409, "NOT_SPLIT", NOT_SPLIT_MESSAGE), None, []
     group = group_for_day(sd, day, groups=groups)
@@ -217,6 +221,21 @@ def _final_complete(db: Any, order: Order, user: Any, group: DateGroup, sd: dict
     return _ok(_ensure_dict(order.structured_data), stage="CONSTRUCTION", final=True, changed=not result.replayed)
 
 
+def _final_replay(db: Any, order: Order, user: Any, body: dict[str, Any], idem_key: Optional[str]) -> Any:
+    """마지막 날 완료를 같은 멱등 열쇠로 다시 보냄 — 첫 요청이 이미 시공 대기로 옮겼으니 게이트(단계 검사 409)를 건너뛰고 엔진
+    replay 로 같은 답(바뀜 없음). [제작 완료]의 :func:`~foms.services.production.complete_order.complete_production` 과 같은 처리
+    (사장님 2026-11-29 답 78 — :func:`~foms.services.production.order_write_helpers._replay_from`). 몸이 다르면 엔진이 409.
+    """
+    expected = _replay_from("PRODUCTION_COMPLETE", read_main_stage(order), True)
+    try:
+        result = _transition_complete(db, int(order.id), getattr(user, "id", None), expected, body, idem_key, None)
+    except (TransitionError, RevisionError) as exc:
+        db.rollback()
+        return _transition_error_response(exc)
+    db.commit()
+    return _ok(_ensure_dict(order.structured_data), stage=read_main_stage(order), final=True, changed=not result.replayed)
+
+
 def finish_date(db: Any, order_id: int, user: Any, body: dict[str, Any], idem_key: Optional[str], *, day: str, done: bool,
                 audit: AuditFn) -> Any:
     """그 날 제품 제작 완료 · 완료 취소(§9) — 응답 튜플. 잠금 아래에서 판정(마지막 날을 둘이 동시에 눌러도 전이는 한 번).
@@ -233,6 +252,9 @@ def finish_date(db: Any, order_id: int, user: Any, body: dict[str, Any], idem_ke
     """
     try:
         order = lock_order_row(db, order_id)
+        if done and order is not None and read_main_stage(order) != "PRODUCTION" \
+                and _idempotency_receipt_exists(db, getattr(user, "id", None), POLICY_PRODUCTION_COMPLETE, idem_key):
+            return _final_replay(db, order, user, body, idem_key)
         block, group, groups = _gate(order, user, day, done)
         if block is not None:
             return block

@@ -33,6 +33,7 @@ from foms.api.production.part_marks import production_part_marks_bp
 from foms.services.orders.order_mutation_policy import user_can_read_order
 from foms.services.production.home_access import can_view_production_home
 from foms.services.production.part_access import can_revert_completed, own_parts
+from foms.services.production.date_groups import date_groups, split_groups
 from foms.services.production.finish_offer import card_finish, is_inspect_account
 from foms.services.production.part_board import mine_other, other_part_word, part_sync_cursor
 from foms.services.production.part_board_ctx import fetch_part_marks, order_marks_of
@@ -163,9 +164,19 @@ def fetch_finish(db: Any, user: Any, touched: set[int], blocks: dict[str, Any], 
     if need:  # 막힘이 캐시에서 나와 주문 JSON 을 안 읽은 주문 — 쿼리 +1
         loaded.update({int(oid): sd for oid, sd in db.query(Order.id, Order.structured_data).filter(Order.id.in_(need)).all()})
     marks = order_marks_of(fetch_part_marks(db, open_ids))  # 그 주문 표시 줄 전부 — 쿼리 +1
+    groups = _split_groups_of(db, {oid: loaded.get(oid) or {} for oid in open_ids})
     for oid in open_ids:
-        out[str(oid)] = card_finish(loaded.get(oid) or {}, marks.get(oid, []), user, order_id=oid)
+        out[str(oid)] = card_finish(loaded.get(oid) or {}, marks.get(oid, []), user, order_id=oid, groups=groups.get(oid))
     return out
+
+
+def _split_groups_of(db: Any, sds: dict[int, Any]) -> dict[int, list[Any]]:
+    """날짜 묶음이 있는 주문만 지방 · 상차일 칸을 읽어 :func:`split_groups`(날짜 완료 API 와 같은 판정) — 나눔 주문이 없으면 쿼리 0."""
+    split = [oid for oid, sd in sds.items() if date_groups(sd)]
+    if not split:
+        return {}
+    rows = db.query(Order.id, Order.is_regional, Order.shipping_scheduled_date).filter(Order.id.in_(split)).all()  # 쿼리 +1
+    return {int(oid): split_groups(sds[int(oid)], regional=regional, loading_date=loading) for oid, regional, loading in rows}
 
 
 def sync_mark_body(row: ProductionPartMark, viewer_id: Any = None, viewer_parts: tuple[str, ...] = ()) -> dict[str, Any]:

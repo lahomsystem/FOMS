@@ -21,6 +21,7 @@ from foms.services.orders.item_no_drawing import drop_no_drawing
 from foms.services.orders.drawing_factory import has_second_factory, sheet_factory
 from foms.services.orders.drawing_fix import confirm_extras
 from foms.services.production.factory_constants import FACTORY_2, factory_label
+from foms.services.production.date_groups import order_date_groups
 from foms.services.production.date_sheet import date_sheet_view
 from foms.services.production.factory_home import factory_sheet_view
 from foms.services.production.item_cancel_tag import cancel_names, cancel_tag, cancelled_after_confirm
@@ -393,7 +394,7 @@ def build_production_sheet_view(db: Any, order: Order, user: Any, *, full: bool 
             sheet['drawing_files'] = as_items + sheet['drawing_files']
         # 2공장(설계서 2026-11-23 §4-14): 섞인 주문만 공장 줄 · 공장 단추(한 공장 주문은 None — 지금 시트 그대로). 같은 표시 줄(쿼리 0)
         sheet['factory_sheet'] = factory_sheet_view(sd, marks, user, stage_label=stage_label)
-        sheet['date_sheet'] = date_sheet_view(sd, marks, user, stage_label=stage_label)  # 나눠 시공 날짜 단추(2026-12-17 §8-5) — 나눔 아니면 None
+        sheet['date_sheet'] = date_sheet_view(sd, marks, user, stage_label=stage_label, groups=order_date_groups(order, sd))  # 나눠 시공 날짜 단추(2026-12-17 §8-5) — 나눔 아니면 None
         # 파트 계정 · 파트도 반장도 아닌 생산팀 = 공정 단추 읽기 전용 + 한 줄(설계서 §15.4 · '승인 때 고친 것' 5 — 공정 API 403 과 같은 판정)
         # · 반장에게 장이 모두 남의 공장인 주문(비평 C02 — 공정 API 403 OTHER_FACTORY 와 같은 판정, 글 = 남의 공장 카드 글)
         lock = steps_lock(user)

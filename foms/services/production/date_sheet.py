@@ -13,15 +13,18 @@ from __future__ import annotations
 from typing import Any, Iterable, Optional
 
 from foms.services.production.date_complete import _left_message, day_label
-from foms.services.production.date_groups import date_done_map, date_groups, group_complete_state
+from foms.services.production.date_groups import DateGroup, date_done_map, group_complete_state
 from foms.services.production.part_access import can_revert_completed
 
 __all__ = ["date_sheet_view"]
 
 
-def date_sheet_view(sd: Any, marks: Iterable[Any], user: Any, *, stage_label: str) -> Optional[dict[str, Any]]:
-    """``{'buttons': [{day, done, label, ready, why}]}`` — 나눔 주문이 아니면 None, 제작중이 아니면 단추 없는 dict."""
-    groups = date_groups(sd)
+def date_sheet_view(sd: Any, marks: Iterable[Any], user: Any, *, stage_label: str,
+                    groups: list[DateGroup]) -> Optional[dict[str, Any]]:
+    """``{'buttons': [{day, done, label, ready, why}]}`` — 나눔 주문이 아니면 None, 제작중이 아니면 단추 없는 dict.
+
+    ``groups`` = 지방 상차일까지 본 묶음(:func:`~foms.services.production.date_groups.order_date_groups` — 날짜 완료 API 와 같은 판정).
+    """
     if not groups:
         return None
     view: dict[str, Any] = {"buttons": []}
