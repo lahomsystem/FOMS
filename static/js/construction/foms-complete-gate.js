@@ -2,7 +2,7 @@
  * B5 시공 완료 게이트 바텀시트 컨트롤러.
  * - 카드 "완료 준비"([data-action="openCompleteGate"], .erp-construction-action 위임) → 시트를 열고
  *   order-id 주입 + 현재 증빙 상태(structured) 시딩.
- * - before/after: input[file] → 멀티파트 업로드(category=construction) → evidence 등록(kind).
+ * - before/after: input[file] 여러 장 → 공용 올리기(fomsUploadOrderAttachmentsBatch, category=construction) → 한 장씩 차례로 evidence 등록(kind).
  * - 서명: canvas 드로잉 → toBlob(PNG) 업로드 → evidence 등록(kind=signature).
  * - 게이트(after >= 2 AND 서명) 충족 시 [시공 완료] 활성 → 기존 complete API 호출.
  * - document 위임 + __FOMS_CGATE_BOUND 싱글톤 → 셸 프래그먼트 재실행에도 중복 바인딩 없음(G4).
@@ -315,50 +315,6 @@
     return !!file && (/^video\//.test(file.type || '') || /\.(mp4|mov|avi|mkv|webm)$/i.test(file.name || ''));
   }
 
-  // 동영상은 크니 저장소로 바로 올린다(주문 첨부 탭 erpDoDirectUploadOne 과 같은 길) — 안 되면 아래 멀티파트로.
-  function uploadDirect(orderId, file) {
-    var folder = 'orders/' + orderId + '/construction';
-    return mutationFetch('/api/upload/session', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ filename: file.name, size: file.size, folder: folder, category: 'construction' })
-    }).then(function (sess) {
-      var s = sess.data || {};
-      if (!sess.ok || !s.upload_url) {
-        return null;
-      }
-      return fetch(s.upload_url, {
-        method: 'PUT',
-        headers: { 'Content-Type': file.type || 'application/octet-stream' },
-        body: file
-      }).then(function (put) {
-        if (!put.ok) {
-          return null;
-        }
-        return mutationFetch('/api/orders/' + encodeURIComponent(orderId) + '/attachments/complete', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ key: s.key, filename: file.name, category: 'construction', size: file.size })
-        }).then(function (done) {
-          return done.ok && done.data.attachment ? done.data.attachment : null;
-        });
-      }).catch(function () { return null; });
-    });
-  }
-
-  function uploadMedia(orderId, file) {
-    if (!isVideo(file)) {  // 시공 사진도 주문 화면과 같은 규칙으로 줄여 올린다(800KB 넘으면 긴 변 1920px · 품질 0.8)
-      var shrink = typeof window.compressImageFile === 'function'
-        ? window.compressImageFile(file, { quality: 0.8 }).catch(function () { return file; }) : Promise.resolve(file);
-      return shrink.then(function (small) { return uploadAttachment(orderId, small || file, file.name); });
-    }
-    return uploadDirect(orderId, file).then(function (att) {
-      return att || uploadAttachment(orderId, file, file.name);
-    });
-  }
-
   function uploadAttachment(orderId, file, filename) {
     var fd = new FormData();
     fd.append('file', file, filename);
@@ -393,37 +349,80 @@
     });
   }
 
-  function handlePhotoUpload(sheet, kind, file) {
+  // 고른 사진은 공용 올리기(upload-progress.js)에 한꺼번에 넘긴다 — 한 장씩 줄이고 몇 장씩만, 긴 제한 시간으로 올린다.
+  // 예전엔 전부 동시에 15초 쓰기 길(mutationFetch)로 보내 뒤쪽 사진이 시간 초과로 사라졌다(2026-12-16 6장 중 6장 미등록).
+  // 올라온 사진은 차례로 하나씩 증빙에 등록한다. 한 장이 실패해도 그 미리보기만 빠진다.
+  function directUploadOn() {
+    var cfg = document.getElementById ? document.getElementById('foms-construction-config') : null;
+    return !!cfg && cfg.getAttribute('data-foms-direct-upload') === 'true';
+  }
+
+  function handlePhotoUpload(sheet, kind, files) {
     var orderId = sheet.getAttribute('data-order-id');
-    if (!orderId || !file) {
+    if (!orderId || !files.length) {
       return;
     }
     setError(sheet, '');
+    if (typeof window.fomsUploadOrderAttachmentsBatch !== 'function') {
+      setError(sheet, '사진을 올릴 준비가 안 됐습니다. 화면을 새로 고친 뒤 다시 올려 주세요.');
+      return;
+    }
     var thumbs = sheet.querySelector('[data-foms-cgate-thumbs="' + kind + '"]');
-    var img = null;
-    if (thumbs && THUMBS) {
+    var imgs = files.map(function (file) {
+      if (!thumbs || !THUMBS) {
+        return null;
+      }
       var src = '';
       try {
         src = URL.createObjectURL(file);
       } catch (_) { /* preview 실패는 무시 */ }
-      img = THUMBS.add(thumbs, kind, { video: isVideo(file), src: src, name: file.name });
+      var img = THUMBS.add(thumbs, kind, { video: isVideo(file), src: src, name: file.name });
+      return img;
+    });
+    var settled = files.map(function () { return false; });
+    var chain = Promise.resolve();
+    function fail(i, err) {
+      settled[i] = true;
+      var img = imgs[i];
+      // DOM rollback: 실패 시 낙관적으로 붙였던 미리보기 썸네일을 되돌린다.
+      if (img && img.parentNode) {
+        img.parentNode.removeChild(img);
+      }
+      setError(sheet, (err && err.fomsMessage) || '사진 업로드에 실패했습니다. 다시 시도하세요.');
     }
-    var attId = null;
-    uploadMedia(orderId, file)
-      .then(function (att) { attId = att.id; return registerEvidence(orderId, kind, att.id); })
-      .then(function (ev) {
-        if (img) {
-          THUMBS.done(img, attId);
+    function onFileDone(info) {
+      var i = files.indexOf(info.entry && info.entry.originalFile);
+      var res = info.result || {};
+      var att = res.success ? res.attachment : null;
+      if (i < 0) {
+        return;
+      }
+      settled[i] = true;
+      chain = chain.then(function () {
+        if (!att || !att.id) {
+          var err = new Error('upload failed');
+          err.fomsMessage = res.message || res.error;
+          throw err;
         }
-        applyEvidence(sheet, ev);
-      })
-      .catch(function (err) {
-        // DOM rollback: 실패 시 낙관적으로 붙였던 미리보기 썸네일을 되돌린다.
-        if (img && img.parentNode) {
-          img.parentNode.removeChild(img);
-        }
-        setError(sheet, (err && err.fomsMessage) || '사진 업로드에 실패했습니다. 다시 시도하세요.');
-      });
+        return registerEvidence(orderId, kind, att.id).then(function (ev) {
+          if (imgs[i]) {
+            THUMBS.done(imgs[i], att.id);
+          }
+          applyEvidence(sheet, ev);
+        });
+      }).catch(function (err) { fail(i, err); });
+    }
+    window.fomsUploadOrderAttachmentsBatch({
+      orderId: orderId,
+      files: files,
+      folder: 'orders/' + orderId + '/construction',
+      category: 'construction',
+      quality: 0.8,  // 시공 사진도 주문 화면과 같은 규칙으로 줄여 올린다(긴 변 1920px · 품질 0.8)
+      useDirectUpload: directUploadOn(),
+      onFileDone: onFileDone
+    }).catch(function (err) {
+      settled.forEach(function (done, i) { if (!done) { fail(i, err); } });
+    });
   }
 
   function saveSignature(sheet) {
@@ -596,7 +595,7 @@
     }
     var kind = input.getAttribute('data-foms-cgate-input');
     var files = input.files ? Array.prototype.slice.call(input.files) : [];
-    files.forEach(function (f) { handlePhotoUpload(sheet, kind, f); });
+    handlePhotoUpload(sheet, kind, files);
     input.value = '';
   });
 
