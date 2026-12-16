@@ -165,8 +165,8 @@ def test_cancel_guidance_no_longer_claims_files_are_deleted():
     assert "요청 기록과 참고 파일은 남고, 도면 전달 상태로 돌아갑니다." in drawing_js
     assert "요청 기록과 참고 파일은 남고, 도면 전달 상태로 돌아갑니다." in body
     entry = _read("static/js/orders/erp-dashboard-entry.js")
-    assert "erp-dashboard-detail-dom.js?v=20261210ev" in entry
-    assert "erp-dashboard-drawing.js?v=20261125b" in entry
+    assert "erp-dashboard-detail-dom.js?v=20261216d" in entry
+    assert "erp-dashboard-drawing.js?v=20261216d" in entry
     assert "erp-dashboard-entry.js') }}?v=20261215d" in _read("templates/partials/shared/layout_scripts.html")
     grid = _read("templates/orders/partials/dashboard_grid.html")
     assert "REVISION_CANCELLED" in grid and "수정요청 취소" in grid
@@ -185,8 +185,8 @@ def test_detail_summary_latest_event_labels_cover_cancel_and_confirm():
         ("REQUEST_REVISION", "수정 요청"),
         ("CANCEL_TRANSFER", "전달 취소"),
         ("REVISION_CANCELLED", "수정요청 취소"),
-        ("CONFIRM_RECEIPT", "수령 확정"),
+        ("CONFIRM_RECEIPT", "고객컨펌 완료"),
         ("ERP_ORDER_CHANGED", "주문 변경"),
     ):
         assert f"{action}: '{label}'" in block, action
-    assert "erp-dashboard-detail-dom.js?v=20261210ev" in _read("static/js/orders/erp-dashboard-entry.js")
+    assert "erp-dashboard-detail-dom.js?v=20261216d" in _read("static/js/orders/erp-dashboard-entry.js")

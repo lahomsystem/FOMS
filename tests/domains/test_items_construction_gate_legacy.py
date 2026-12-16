@@ -288,7 +288,7 @@ def test_override_js_asks_and_resends_with_close_remaining_items() -> None:
     assert "!body.close_remaining_items" in js                                # 두 번째로는 묻지 않는다
     for rel in ("templates/orders/partials/dashboard_main.html", "templates/measurement/metropolitan_dashboard.html",
                 "templates/measurement/regional_dashboard.html"):
-        assert "erp-stage-override.js') }}?v=20261121c" in (_ROOT / rel).read_text(encoding="utf-8"), rel
+        assert "erp-stage-override.js') }}?v=20261216d" in (_ROOT / rel).read_text(encoding="utf-8"), rel
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")

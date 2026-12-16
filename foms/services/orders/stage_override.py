@@ -85,7 +85,7 @@ DEDICATED_COMMAND_MOVES: frozenset[tuple[str, str]] = frozenset(
     {("DRAWING", "CONFIRM"), ("CONFIRM", "PRODUCTION")}
 )
 DEDICATED_COMMAND_MESSAGE = (
-    "이 단계 이동은 전용 버튼(도면 수령 확정 / 고객 컨펌 완료)으로만 합니다. "
+    "이 단계 이동은 전용 버튼(고객컨펌 완료 / 생산으로 넘기기)으로만 합니다. "
     "관리자는 주문 상세의 그 버튼에서 사유를 적고 진행할 수 있습니다."
 )
 

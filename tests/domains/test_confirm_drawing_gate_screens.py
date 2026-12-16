@@ -78,7 +78,7 @@ def test_pc_grid_non_admin_sees_reason_instead_of_approve_button(client):
     cell = _grid_row_block(html, blocked)
     assert _REASON_ATTR in cell and _RETURNED_REASON in cell
     assert "erp-btn-approve-assignee" not in cell
-    assert "(도면 수령 확정 전)" in cell and "(담당자만 누를 수 있어요)" not in cell
+    assert "(고객컨펌 완료 전)" in cell and "(담당자만 누를 수 있어요)" not in cell
     # 대조군: 같은 사람·CONFIRMED 주문은 보통 버튼, 이유 줄 없음.
     control = _grid_row_block(html, ok)
     assert _REASON_ATTR not in control
@@ -219,11 +219,11 @@ def test_asset_pins_bumped_to_20260929i():
     assert erp_pro_pin >= "20261001d", erp_pro_pin
     assert ".foms-gate-blocked-reason" in _read("static/css/foundation/erp-pro.css")
     assert "erp-dashboard-entry.js') }}?v=20261215d" in _read("templates/partials/shared/layout_scripts.html")
-    assert "erp-dashboard-detail-dom.js?v=20261210ev" in _read("static/js/orders/erp-dashboard-entry.js")
+    assert "erp-dashboard-detail-dom.js?v=20261216d" in _read("static/js/orders/erp-dashboard-entry.js")
     for rel in ("templates/orders/partials/dashboard_main.html",
                 "templates/measurement/metropolitan_dashboard.html",
                 "templates/measurement/regional_dashboard.html"):
         # 2026-11-21: AS 표시 유지 안내(as_overlay_kept)로 20261121a,
         # 남은 제품 문지기 확인(close_remaining_items — 제품마다 '시공 끝' 2단계 N4)으로 20261121b,
         # 일괄 확인 창에 막힌 주문 목록(검수 E2-2)으로 20261121c.
-        assert "erp-stage-override.js') }}?v=20261121c" in _read(rel), rel
+        assert "erp-stage-override.js') }}?v=20261216d" in _read(rel), rel
