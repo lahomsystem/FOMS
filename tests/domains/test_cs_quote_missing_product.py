@@ -82,7 +82,7 @@ def test_the_picker_carries_a_short_item_name_and_old_answers_read_empty():
     assert _read_name() == ""
     assert _read_name(item_name="  책장  ") == "책장"
     assert _read_name(item_name="가" * 30) == "가" * qb.ITEM_NAME_MAX
-    assert _read_name(item_name="책장 01012345678") == "" and _read_name(item_name="a@b.kr") == ""
+    assert _read_name(item_name="책장 2400mm") == "" and _read_name(item_name="a@b.kr") == ""
     assert _read_name(item_name=7) == ""
 
 

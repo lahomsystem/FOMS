@@ -187,8 +187,8 @@ def test_every_server_problem_reads_as_people_words_on_the_card():
     assert picked["reason: 꼭 있어야 한다"] == "사유: 꼭 있어야 합니다"
     assert picked["text: 2000자 이하 글이어야 한다"] == "내용: 2000자 이하 글이어야 합니다"  # 한 글자 이름표도 붙는다
     assert picked["text: 설명 칸이 꼭 있어야 한다"] == "설명 입력란은 꼭 채워야 합니다"  # 틀 글은 이름표가 이미 있다
-    assert picked["payload.quote_kind: 견적 규칙 종류 — hinge / slide / linear / none 가운데 하나여야 한다"] == (
-        "견적 규칙 종류: 여닫이 / 슬라이딩 / cm 비례 / 최소 없음 가운데 하나여야 합니다")  # 고르기 값도 이름표로
+    assert picked["payload.quote_kind: 견적 규칙 종류 — hinge / slide / linear / none / floor 가운데 하나여야 한다"] == (
+        "견적 규칙 종류: 여닫이 / 슬라이딩 / cm 비례 / 최소 없음 / 최소 길이 직접 가운데 하나여야 합니다")  # 고르기 값도 이름표로
     assert picked["payload.decision_no: 결정 번호 — 꼴(D\\d{1,5})이 맞지 않는다"] == "결정 번호: 형식이 맞지 않습니다"
     assert picked["payload.low: 아래 끝이 위 끝보다 크다"] == "아래 끝이 위 끝보다 큽니다"
     assert picked["payload.band_high: 값 위 끝 — 0 ~ 100,000,000원 안이어야 한다"] == (
