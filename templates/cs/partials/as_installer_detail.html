@@ -96,7 +96,7 @@
       {% if d.timeline %}
       <ul class="asi-tl">
         {% for t in d.timeline %}
-        <li class="{{ t.kind }}"><div class="when">{{ t.when }}{% if t.who %} · <span class="who">{{ t.who }}</span>{% endif %}</div>{{ t.text }}</li>
+        <li class="{{ t.kind }}"><div class="when">{{ t.when }}{% if t.who %} · <span class="who">{{ t.who }}</span>{% endif %}</div>{{ t.text|safe }}</li>
         {% endfor %}
       </ul>
       {% else %}<div class="asi-empty">아직 남긴 기록이 없습니다.</div>{% endif %}

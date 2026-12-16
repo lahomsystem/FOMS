@@ -16,6 +16,7 @@
       sub: function (r) { return '다시 가야 하는 AS 입니다. ' + (r + 1) + '회차가 열리고, 사무실이 방문 날짜를 잡습니다.'; } }
   };
   var cur = null;
+  var seq = 0;
 
   function sheet() { return document.querySelector('[data-asi-root] [data-asi-vsheet]'); }
   function toast(msg, kind) { if (typeof window.showToast === 'function') window.showToast(msg, kind || 'info'); }
@@ -34,14 +35,14 @@
     var sh = sheet(), v = V[kind];
     if (!sh || !v || !pane) return;
     var name = pane.dataset.asiName || '', round = Number(pane.dataset.asiRound) || 1;
-    cur = { kind: kind, orderId: pane.dataset.asiOrder, round: round, files: [], urls: [], busy: false };
+    cur = { kind: kind, orderId: pane.dataset.asiOrder, round: round, files: [], urls: [], busy: false, key: '', keyText: '', logId: '', saved: false };
     var title = sh.querySelector('[data-v-title]');
     title.textContent = name + ' 님 ' + round + '회차 AS 를 ' + v.title;
     title.className = kind;
     sh.querySelector('[data-v-sub]').textContent = v.sub(round);
     sh.querySelector('[data-v-label]').textContent = v.label;
     var ta = sh.querySelector('[data-v-text]');
-    ta.value = ''; ta.placeholder = v.ph;
+    ta.value = ''; ta.disabled = false; ta.placeholder = v.ph;
     var save = sh.querySelector('[data-v-save]');
     save.textContent = v.save; save.className = 'vsave ' + kind; save.disabled = false;
     drawThumbs(sh);
@@ -49,10 +50,20 @@
   };
 
   function closeSheet() {
-    var sh = sheet();
+    var sh = sheet(), saved = !!(cur && cur.saved);
     if (sh) sh.hidden = true;
     if (cur) (cur.urls || []).forEach(function (u) { if (u) URL.revokeObjectURL(u); });
     cur = null;
+    if (saved) { if (ns.closeDetail) ns.closeDetail(); refreshBoard(); }
+  }
+
+  // 셸이 /erp/as 조각을 5분 캐시한다 — 판정을 저장했으면 그 캐시를 비워 끝낸 건이 진행 중에 다시 보이지 않게 한다.
+  function refreshBoard() {
+    var shell = window.FOMS_ERP_SHELL;
+    try {
+      if (shell && typeof shell.invalidateFragmentCache === 'function') shell.invalidateFragmentCache(window.location.origin + '/erp/as');
+    } catch (err) { /* 캐시를 못 비워도 아래 다시 읽기로 화면은 맞춘다 */ }
+    if (ns.reload) ns.reload();
   }
 
   async function api(url, body) {
@@ -60,44 +71,70 @@
       var res = await fetch(url, { method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) });
       var data = await res.json().catch(function () { return null; });
-      if (!data || typeof data.success !== 'boolean') return { success: false, error: SERVER_ERR };
+      if (!data || typeof data.success !== 'boolean') return { success: false, error: SERVER_ERR, status: res.status };
+      data.status = res.status;
       return data;
     } catch (err) {
       return { success: false, error: NET_ERR };
     }
   }
 
+  // 올리지 못한 파일 목록을 돌려준다(없으면 빈 배열) — 창에 남겨 다시 올릴 수 있게.
   async function upload(orderId, logId, files) {
-    if (!files.length || !logId || typeof window.fomsUploadOrderAttachmentsBatch !== 'function') return files.length && logId ? files.length : 0;
+    if (!files.length) return [];
+    if (!logId || typeof window.fomsUploadOrderAttachmentsBatch !== 'function') return files.slice();
+    var okFiles = [];
     try {
-      var r = await window.fomsUploadOrderAttachmentsBatch({ orderId: orderId, files: files,
+      await window.fomsUploadOrderAttachmentsBatch({ orderId: orderId, files: files,
         folder: 'orders/' + orderId + '/attachments', category: 'as', asLogId: logId,
-        sortOrders: files.map(function (_f, i) { return i; }), useDirectUpload: true });
-      return r && typeof r.ok === 'number' ? Math.max(0, r.total - r.ok) : files.length;
+        sortOrders: files.map(function (_f, i) { return i; }), useDirectUpload: true,
+        onFileDone: function (p) {
+          if (p && p.result && p.result.success && p.entry) okFiles.push(p.entry.originalFile || p.entry.file);
+        } });
     } catch (err) {
-      return files.length;
+      return files.filter(function (f) { return okFiles.indexOf(f) < 0; });
     }
+    return files.filter(function (f) { return okFiles.indexOf(f) < 0; });
+  }
+
+  async function finishSave(sh, job, btn, failed) {
+    var label = V[job.kind].verdict === 'resolved' ? '완결' : '미결';
+    job.busy = false; btn.disabled = false;
+    if (failed.length) {
+      job.files = failed; drawThumbs(sh);
+      btn.textContent = '사진 다시 올리기';
+      sh.querySelector('[data-v-text]').disabled = true;
+      toast(label + '로 저장했습니다. 사진 ' + failed.length + '장은 올리지 못했습니다. [사진 다시 올리기]를 눌러 주세요.', 'error');
+      return;
+    }
+    job.files = [];
+    closeSheet();
+    toast(label + '로 저장했습니다.', 'success');
   }
 
   async function save(sh) {
     if (!cur || cur.busy) return;
     var job = cur, btn = sh.querySelector('[data-v-save]');
     job.busy = true; btn.disabled = true;
+    if (job.saved) {  // 판정은 이미 저장됨 — 못 올린 사진만 다시 올린다.
+      await finishSave(sh, job, btn, await upload(job.orderId, job.logId, job.files));
+      return;
+    }
+    var text = sh.querySelector('[data-v-text]').value.trim();
+    // 열쇠는 창을 열 때 하나, 판정 · 글이 바뀔 때만 새로 만든다(같은 내용을 다시 보내면 서버가 처음 결과를 돌려준다).
+    var keyBase = V[job.kind].verdict + '|' + text;
+    if (!job.key || job.keyText !== keyBase) { job.key = 'asv-' + job.orderId + '-' + Date.now() + '-' + (seq += 1); job.keyText = keyBase; }
     var res = await api('/api/orders/' + encodeURIComponent(job.orderId) + '/as/installer-verdict', {
-      verdict: V[job.kind].verdict, text: sh.querySelector('[data-v-text]').value.trim(), round: job.round,
-      idempotency_key: 'asv-' + job.orderId + '-' + Date.now()
+      verdict: V[job.kind].verdict, text: text, round: job.round, idempotency_key: job.key
     });
     if (!res.success) {
       job.busy = false; btn.disabled = false;
       toast(res.error || res.message || SERVER_ERR, 'error');
+      if (res.status === 409) { closeSheet(); if (ns.closeDetail) ns.closeDetail(); refreshBoard(); }  // 이미 정한 건 — 목록을 다시 읽는다
       return;
     }
-    var failed = await upload(job.orderId, (res.data || {}).log_id, job.files);
-    closeSheet();
-    if (ns.closeDetail) ns.closeDetail();
-    toast(failed ? (V[job.kind].verdict === 'resolved' ? '완결' : '미결') + '로 저장했습니다. 사진 ' + failed + '장은 올리지 못했습니다.'
-      : (job.kind === 'ok' ? '완결로 저장했습니다.' : '미결로 저장했습니다.'), failed ? 'error' : 'success');
-    if (ns.reload) ns.reload();
+    job.saved = true; job.logId = (res.data || {}).log_id || '';
+    await finishSave(sh, job, btn, await upload(job.orderId, job.logId, job.files));
   }
 
   document.addEventListener('click', function (e) {

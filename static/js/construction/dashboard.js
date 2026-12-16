@@ -610,15 +610,10 @@
     }
   }
 
-  // AS 사진 칸: 갤러리도 열리게(카메라 강제 없음). 안드로이드는 다시 올리기 칸처럼 사진 밖 형식을 섞어 기기 갤러리 앱을 연다.
+  // AS 사진 칸 준비는 공용 파일(static/js/foms/as-photo-input.js — scripts.html 이 이 파일보다 먼저 싣는다)을 부른다.
   function prepAsPhotoInput(fileInput) {
-    if (!fileInput) return;
-    fileInput.value = '';
-    fileInput.removeAttribute('capture');
-    fileInput.setAttribute('accept', /Android/i.test(navigator.userAgent || '') ? 'image/*,video/*,application/x-foms-gallery' : 'image/*,video/*');
+    if (typeof window.fomsPrepAsPhotoInput === 'function') window.fomsPrepAsPhotoInput(fileInput);
   }
-
-  window.fomsPrepAsPhotoInput = prepAsPhotoInput; // 폰 AS 처리 완료 사진 칸(foms-as-done.js)도 같은 길로 갤러리를 연다.
 
   function openAsAcceptModal(orderId) {
     const orderIdInput = document.getElementById('erp-cons-as-order-id');

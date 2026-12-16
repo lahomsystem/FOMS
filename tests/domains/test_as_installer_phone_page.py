@@ -64,3 +64,43 @@ def test_plain_construction_member_cannot_open_detail(client) -> None:
                                  "templates/cs/partials/as_installer_detail.html", "templates/cs/as_installer.html"])
 def test_new_templates_have_no_inline_style(rel: str) -> None:
     assert "style=" not in (ROOT / rel).read_text(encoding="utf-8")
+
+
+def _detail_of(sd: dict, today: str = "2026-12-17") -> dict:
+    import datetime
+    from types import SimpleNamespace
+
+    from foms.services.construction.as_installer_detail import build_installer_detail
+
+    order = SimpleNamespace(id=1, structured_data=sd, customer_name="홍길동", as_completed_date=None)
+    return build_installer_detail(order, SimpleNamespace(name="김대수", username="ds"), datetime.date.fromisoformat(today))
+
+
+def test_detail_after_unresolved_without_new_date_shows_undated() -> None:
+    """미결 뒤 날짜를 다시 잡지 않은 건 — 목록(round_visit_date)처럼 상세도 '날짜 미정' 이다(옛 방문일 지남 아님)."""
+    sd = {"schedule": {"as_visit": {"date": "2026-12-10"}},
+          "shipment": {"as_log": [{"id": "v1", "type": "verdict", "verdict": "unresolved", "round": 1,
+                                   "ts": "2026-12-12T01:00:00", "text": "다시 가야 함"}]}}
+    d = _detail_of(sd)
+    assert d["badge"]["kind"] == "plan" and "날짜 미정" in d["badge"]["text"]
+    assert d["visit_text"] == "미정"
+    # 대조: 미결 기록이 없으면 지난 방문일은 그대로 '방문일 지남'
+    d2 = _detail_of({"schedule": {"as_visit": {"date": "2026-12-10"}}, "shipment": {"as_log": []}})
+    assert d2["badge"]["kind"] == "late"
+
+
+def test_timeline_text_is_sanitized_html_not_double_escaped() -> None:
+    """AS 기록 글은 저장 때 정리된 HTML — 폰도 사무실처럼 |safe 로 찍어 &amp;lt; 로 보이지 않게 한다."""
+    sd = {"shipment": {"as_log": [{"id": "c1", "type": "reception", "round": 1, "ts": "2026-12-12T01:00:00",
+                                   "text": "문 <b>삐걱</b> &amp; 경첩 &lt;교체&gt;<script>x()</script>", "by": "접수"}]}}
+    text = _detail_of(sd)["timeline"][0]["text"]
+    assert "&amp;lt;" not in text and "&amp;amp;" not in text
+    assert "&lt;교체&gt;" in text and "<script" not in text
+    html = (ROOT / "templates/cs/partials/as_installer_detail.html").read_text(encoding="utf-8")
+    assert "{{ t.text|safe }}" in html
+
+
+def test_board_summary_unescapes_entities() -> None:
+    from foms.services.construction.as_board import _short_content
+
+    assert _short_content({"shipment": {"as_content": "<p>문 &amp; 경첩&nbsp;교체</p>"}}) == "문 & 경첩 교체"

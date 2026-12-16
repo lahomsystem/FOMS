@@ -81,4 +81,5 @@ def test_AS_접수_창도_갤러리가_열린다():
     assert "multiple" in m.group(0)
     dash = (ROOT / "static/js/construction/dashboard.js").read_text(encoding="utf-8")
     assert dash.count("prepAsPhotoInput(document.getElementById('erp-cons-as-input'));") == 2  # 접수 · 다시 올리기 둘 다
-    assert "fileInput.removeAttribute('capture');" in dash
+    shared = (ROOT / "static/js/foms/as-photo-input.js").read_text(encoding="utf-8")  # 공용 준비 함수(폰 AS 탭도 씀)
+    assert "fileInput.removeAttribute('capture');" in shared and "window.fomsPrepAsPhotoInput" in shared
